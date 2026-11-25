@@ -9,11 +9,13 @@ Pengujian memakai hasil ekspor statis dan data fiktif. Tampilan diperiksa pada l
 | Hasil build statis dan dapat dibuka | **Lolos.** Next.js menandai `/gaya` sebagai statis, menghasilkan `apps/web/out/gaya/index.html`, dan Playwright membuka `/gaya` lewat server berkas dengan HTTP 200. |
 | A/B/C bisa diganti tanpa memuat ulang dan tiap gaya punya tiga layar | **Lolos.** Playwright membuka sembilan kombinasi dan memeriksa waktu awal navigasi tetap sama. Pergantian tema mempertahankan draf yang sedang dibuka. |
 | Tanpa luapan mendatar di 360 px dan ada tangkapan di 360 dan 1280 px | **Lolos.** Lebar dokumen sama dengan lebar layar di seluruh kombinasi, termasuk saat dialog final dibuka. Ada 18 PNG. Rincian di bawah. |
-| GitHub Actions hijau di `codex/p0` | **Menunggu hasil.** Workflow `CI` menjalankan instalasi, typecheck, lint, unit test, build, dan Playwright. |
+| GitHub Actions hijau di `codex/p0` | **Lolos.** Workflow `CI` menyelesaikan instalasi, typecheck, lint, unit test, build, dan Playwright pada commit implementasi `8063bc8`. [Bukti GitHub Actions](https://github.com/iebtek/ssn-platform/actions/runs/45687079110) |
 | Repo bebas kunci, email, dan data pribadi | **Lolos untuk perubahan P0.** Pemindaian berkas teks baru dan berubah tidak menemukan alamat email atau pola literal kunci. `.env.example` berisi nama variabel dengan nilai kosong. Data di layar fiktif. |
 | Laporan DEV dan QA | **Lolos.** Versi, struktur, dan keputusan tercatat di [DEV.md](DEV.md). Bukti uji dan batasnya tercatat di halaman ini. |
 
 Playwright lulus di Chromium 360 px, Chromium 1280 px, dan WebKit 360 px. Uji mencakup pencarian dan filter kategori, halaman berikutnya, hasil kosong, tambah/hapus barang, hitungan subtotal dan total, simpan draf, penolakan jumlah nol, batal konfirmasi, simpan final, dan pembuatan faktur contoh baru. Pemeriksaan axe tidak menemukan pelanggaran kontras teks pada ketiga layar di setiap tema dan dialog contoh yang diuji.
+
+`pnpm peers check` melaporkan tiga plugin bawaan Next.js yang metadata dukungannya masih mencantumkan ESLint 9. `pnpm lint` dengan ESLint 10 lulus di laptop dan GitHub Actions.
 
 ## Tangkapan layar Chromium
 
