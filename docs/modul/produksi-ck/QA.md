@@ -12,7 +12,7 @@ Pengujian memakai berkas hasil ekspor statis di `apps/web/out`. Playwright membu
 | Chromium 360/1280, WebKit 360, alur stok dan faktur | **Lolos lokal, 12/12.** Tes mencari dan memfilter stok, mengubah halaman, membuka aksi baris, memeriksa hasil kosong, menambah lalu menghapus barang, memeriksa perubahan total, simpan draf, menolak jumlah nol, membatalkan konfirmasi, lalu menyimpan final dan memeriksa penguncian. Workflow memasang Chromium dan WebKit. [Tes browser](../../../tests/gaya.spec.ts) |
 | Kontras teks | **Lolos untuk keadaan yang diuji.** Aturan `color-contrast` axe dijalankan pada galeri, setiap layar awal, dan dialog final. Pada pemeriksaan awal, dua tautan A menghasilkan rasio 4,34:1. Setelah memakai warna teks utama dari template, pemeriksaan ulang lulus. |
 | Lisensi, sumber, dan data | Ketiga lisensi MIT disalin dari revisi sumber masing-masing. Pemetaan layar dan perubahan tersedia di [DEV.md](DEV.md). Pemindaian 115 berkas teks proyek menghasilkan 0 kecocokan pola alamat kontak, nomor HP, dan kunci. Berkas konfigurasi privat dikecualikan. Ketiga lisensi identik byte demi byte dengan sumber. |
-| CI pada cabang | [Hasil GitHub Actions cabang codex/p0b](https://github.com/iebtek/ssn-platform/actions/workflows/ci.yml?query=branch%3Acodex%2Fp0b). |
+| CI pada cabang | **Lolos.** GitHub Actions menyelesaikan instalasi terkunci, pemeriksaan tipe, lint, tes unit, build statis, dan Playwright Chromium/WebKit pada commit implementasi `8867f98`. [Hasil CI](https://github.com/iebtek/ssn-platform/actions/runs/45698868857) · [Status terbaru cabang](https://github.com/iebtek/ssn-platform/actions/workflows/ci.yml?query=branch%3Acodex%2Fp0b) |
 
 ## Bukti per opsi
 
