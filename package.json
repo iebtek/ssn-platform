@@ -1,0 +1,28 @@
+{
+  "name": "ssn-platform",
+  "private": true,
+  "packageManager": "pnpm@12.23.0",
+  "engines": { "node": "^26.0.0" },
+  "scripts": {
+    "dev": "turbo run dev",
+    "typecheck": "turbo run typecheck",
+    "lint": "eslint .",
+    "test": "turbo run test",
+    "build": "turbo run build",
+    "preview": "serve apps/web/out --listen tcp://127.0.0.1:4173 --no-clipboard",
+    "test:e2e": "playwright test",
+    "db:types": "bash -o pipefail -c 'supabase gen types --schema public | sed \"s/[[:blank:]]*$//\" > packages/db/src/database.types.generated.ts.tmp && mv packages/db/src/database.types.generated.ts.tmp packages/db/src/database.types.generated.ts'"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.1",
+    "@types/node": "26.6.10",
+    "eslint": "10.15.0",
+    "eslint-config-next": "16.4.6",
+    "serve": "14.2.8",
+    "supabase": "3.4.0",
+    "turbo": "2.11.13",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "typescript-native": "npm:typescript@7.0.2"
+  }
+}

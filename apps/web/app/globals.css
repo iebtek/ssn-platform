@@ -1,0 +1,27 @@
+@import "tailwindcss";
+@import "@ssn/ui/theme.css";
+@source "../../../packages/ui/src";
+
+@layer base {
+  * { border-color: var(--line); }
+}
+
+body {
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--type-body);
+}
+
+button:not(:disabled), select:not(:disabled) { cursor: pointer; }
+:focus-visible { outline: var(--focus-width) solid var(--brand); outline-offset: 3px; }
+svg { flex-shrink: 0; }
+
+.home {
+  display: grid;
+  justify-items: start;
+  gap: var(--gap);
+  padding: var(--gutter);
+}
+
+.home h1 { font-size: var(--heading-size); font-weight: 700; }
+.home a { color: var(--brand-ink); text-decoration: underline; }

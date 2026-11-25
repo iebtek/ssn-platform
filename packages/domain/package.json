@@ -1,0 +1,8 @@
+{
+  "name": "@ssn/domain",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/format.ts" },
+  "scripts": { "test": "vitest run", "typecheck": "tsc -p tsconfig.json" },
+  "devDependencies": { "vitest": "5.1.2" }
+}
