@@ -44,7 +44,7 @@ export const stock = materials.map((item, index) => {
     adjustment,
     quantity: closing,
     kind: "Bahan",
-    status: closing < 0 ? "Minus" : closing < item.minimum ? "Di bawah Min" : "Normal",
+    status: closing < 0 ? "Minus" : closing < item.minimum ? "Di bawah minimum" : "Normal",
   };
 });
 export type StockItem = (typeof stock)[number];
@@ -72,7 +72,7 @@ export const purchases = [
 
 export const recent = purchases.slice(-5).reverse();
 const onHand = stock.reduce((total, item) => total + item.quantity * item.cost, 0);
-const minimumCount = stock.filter((item) => item.status === "Di bawah Min").length;
+const minimumCount = stock.filter((item) => item.status === "Di bawah minimum").length;
 const monthInvoices = purchases.filter((item) => item.date.startsWith(demoDate.slice(0, 7)));
 export const metrics = [
   {

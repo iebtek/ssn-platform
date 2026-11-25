@@ -1,19 +1,5 @@
-// shadcn/ui examples/tasks/components/data-table-faceted-filter.tsx, shadcn-admin src/components/data-table/faceted-filter.tsx.
 "use client";
-
-import { Check, CirclePlus, Settings2 } from "lucide-react";
-import { Button } from "@ssn/ui/components/button";
-import { Badge } from "@ssn/ui/components/badge";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  CommandSeparator,
-} from "@ssn/ui/components/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@ssn/ui/components/popover";
+import { CirclePlus, Settings2 } from "lucide-react";
 import { Button as ProductButton } from "./b/_ui/button";
 import {
   Faceted,
@@ -35,64 +21,6 @@ type FilterProps = {
   selected: string[];
   onChange: (next: string[]) => void;
 };
-
-export function TaskFilter({ label, values, selected, onChange }: FilterProps) {
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="h-8 border-dashed" aria-label={"Filter " + label}>
-          <CirclePlus />
-          {label}
-          {selected.length > 0 && (
-            <Badge variant="secondary" className="rounded-sm px-1">
-              {selected.length}
-            </Badge>
-          )}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-50 p-0">
-        <Command>
-          <CommandInput placeholder={label} />
-          <CommandList>
-            <CommandEmpty>Tidak ditemukan.</CommandEmpty>
-            <CommandGroup>
-              {values.map((value) => (
-                <CommandItem
-                  key={value}
-                  value={value}
-                  onSelect={() =>
-                    onChange(
-                      selected.includes(value) ? selected.filter((v) => v !== value) : [...selected, value],
-                    )
-                  }
-                >
-                  <span
-                    className={
-                      selected.includes(value)
-                        ? "flex size-4 items-center justify-center rounded-sm border bg-primary text-primary-foreground"
-                        : "size-4 rounded-sm border border-input"
-                    }
-                  >
-                    {selected.includes(value) && <Check />}
-                  </span>
-                  {value}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-            {selected.length > 0 && (
-              <>
-                <CommandSeparator />
-                <CommandGroup>
-                  <CommandItem onSelect={() => onChange([])}>Hapus filter</CommandItem>
-                </CommandGroup>
-              </>
-            )}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
-  );
-}
 
 // Kiranism/next-shadcn-dashboard-starter · src/components/data-table/{data-table-faceted-filter,data-table-view-options}.tsx
 export function ProductFilter({

@@ -43,7 +43,9 @@ export function PieGraph() {
             >
               <LabelList
                 dataKey="count"
-                stroke="none"
+                stroke="var(--card)"
+                strokeWidth={3}
+                paintOrder="stroke"
                 fontSize={12}
                 fontWeight={500}
                 fill="var(--foreground)"

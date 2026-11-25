@@ -19,7 +19,7 @@ export default function StockPage() {
           </Link>
         </Button>
       </div>
-      <StockTable option="b" />
+      <StockTable />
     </section>
   );
 }

@@ -13,7 +13,15 @@ import {
 
 import { formatRupiah } from "@ssn/domain";
 import { purchases } from "../demo-data";
-const chartData = purchases;
+const attendanceData = [
+  [15, 2],
+  [16, 1],
+  [17, 2],
+  [15, 1],
+  [16, 2],
+  [17, 1],
+  [16, 2],
+].map(([onTime, late], i) => ({ label: 20 + i + " Nov", onTime, late }));
 
 const chartConfig = {
   fromOrder: {
@@ -26,33 +34,59 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
-export function BarGraph() {
+export function BarGraph({ attendance = false }: { attendance?: boolean }) {
+  const first = attendance ? "onTime" : "fromOrder";
+  const second = attendance ? "late" : "direct";
+  const config: ChartConfig = attendance
+    ? {
+        onTime: { label: "Tepat waktu", color: "var(--chart-1)" },
+        late: { label: "Terlambat", color: "var(--chart-2)" },
+      }
+    : chartConfig;
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Pembelian dari PO dan tanpa PO</CardTitle>
-        <CardDescription>28 Oktober – 26 November 2026</CardDescription>
+        <CardTitle>{attendance ? "Kehadiran tim" : "Pembelian dari PO dan tanpa PO"}</CardTitle>
+        <CardDescription>
+          {attendance ? "Tepat waktu dan terlambat · 20–26 November" : "28 Oktober – 26 November 2026"}
+        </CardDescription>
       </CardHeader>
       <CardContent>
-        <ChartContainer config={chartConfig}>
-          <BarChart accessibilityLayer data={chartData}>
+        <ChartContainer config={config}>
+          <BarChart<{ label: string; [key: string]: string | number }>
+            accessibilityLayer
+            data={attendance ? attendanceData : purchases}
+          >
             <rect x="0" y="0" width="100%" height="85%" fill="url(#default-multiple-pattern-dots)" />
             <defs>
               <DottedBackgroundPattern />
             </defs>
-            <XAxis dataKey="label" tickLine={false} tickMargin={10} axisLine={false} minTickGap={24} />
+            <XAxis
+              tick={{ fill: "var(--muted-foreground)" }}
+              dataKey="label"
+              tickLine={false}
+              tickMargin={10}
+              axisLine={false}
+              minTickGap={24}
+            />
             <ChartTooltip
               cursor={false}
-              content={<ChartTooltipContent numberFormatter={formatRupiah} indicator="dashed" hideLabel />}
+              content={
+                <ChartTooltipContent
+                  numberFormatter={attendance ? undefined : formatRupiah}
+                  indicator="dashed"
+                  hideLabel
+                />
+              }
             />
             <Bar
-              dataKey="fromOrder"
+              dataKey={first}
               color="var(--chart-1)"
-              fill="var(--color-fromOrder)"
+              fill="var(--chart-1)"
               shape={<CustomHatchedBar isHatched={false} />}
               radius={4}
             />
-            <Bar dataKey="direct" fill="var(--color-direct)" shape={<CustomHatchedBar />} radius={4} />
+            <Bar dataKey={second} fill="var(--chart-2)" shape={<CustomHatchedBar />} radius={4} />
           </BarChart>
         </ChartContainer>
       </CardContent>

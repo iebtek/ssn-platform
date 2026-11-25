@@ -9,7 +9,7 @@ export default function InvoicePage() {
         <h1 className="text-left text-2xl font-bold">Faktur Pembelian</h1>
       </CardHeader>
       <CardContent>
-        <InvoiceForm option="b" />
+        <InvoiceForm />
       </CardContent>
     </Card>
   );

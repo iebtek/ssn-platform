@@ -10,7 +10,7 @@ import { PieGraph } from "./pie-graph";
 export default function Dashboard() {
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <h1 className="text-2xl font-bold tracking-tight">Beranda CK</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Beranda Central Kitchen</h1>
       <SectionCards />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-7">
         <div className="min-w-0 lg:col-span-4">

@@ -38,7 +38,14 @@ export function AreaGraph() {
         <ChartContainer config={chartConfig}>
           <AreaChart accessibilityLayer data={chartData}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
-            <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} />
+            <XAxis
+              tick={{ fill: "var(--muted-foreground)" }}
+              dataKey="label"
+              tickLine={false}
+              axisLine={false}
+              tickMargin={8}
+              minTickGap={24}
+            />
             <ChartTooltip cursor={false} content={<ChartTooltipContent numberFormatter={formatRupiah} />} />
             <defs>
               <DottedBackgroundPattern config={chartConfig} />

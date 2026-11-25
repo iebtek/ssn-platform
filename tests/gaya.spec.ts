@@ -2,7 +2,7 @@ import { mkdir } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const evidence = "docs/modul/produksi-ck/qa-screenshot/p0b";
+const evidence = "docs/modul/produksi-ck/qa-screenshot/p0c";
 const columns = [
   "Nama Barang",
   "Jenis",
@@ -23,67 +23,166 @@ async function checkWidth(page: Page) {
   expect(width[0]).toBe(width[1]);
   expect(width[1]).toBe(page.viewportSize()?.width);
 }
-async function checkContrast(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
-  expect(violations.flatMap((v) => v.nodes.map((n) => [n.target, n.failureSummary]))).toEqual([]);
+async function checkAccessibility(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(
+    violations.map((v) => ({ rule: v.id, nodes: v.nodes.map((n) => [n.target, n.failureSummary]) })),
+  ).toEqual([]);
 }
 
-for (const option of ["a", "b", "c"]) {
-  test(option + " · navigasi, tampilan, tabel lebar dan faktur", async ({ page }, info) => {
+for (const mode of ["terang", "gelap"]) {
+  test(mode + " · tiga workspace, navigasi, stok dan faktur", async ({ page }, info) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     const width = page.viewportSize()!.width;
-    const capture = process.env.P0B_SCREENSHOTS && info.project.name.startsWith("chromium");
+    const mobile = width === 360;
+    const menu = page.locator("header").getByRole("button", { name: "Buka atau tutup menu" });
+    const chooser = page.getByRole("button", { name: /^Pilih workspace/ });
     async function inspect(screen: string) {
       await page.evaluate(() => document.fonts.ready.then(() => true));
       await checkWidth(page);
-      if (capture) {
-        // Recharts animates SVG geometry via JavaScript after the first paint.
-        if (screen === "beranda")
-          await page
-            .locator(".recharts-surface")
-            .first()
-            .evaluate(
-              (svg) =>
-                new Promise<void>((done) => {
-                  let previous = svg.innerHTML;
-                  const timer = window.setInterval(() => {
-                    if (svg.innerHTML === previous) {
-                      clearInterval(timer);
-                      done();
-                    }
-                    previous = svg.innerHTML;
-                  }, 250);
-                }),
-            );
+      await checkAccessibility(page);
+      if (process.env.P0C_SCREENSHOTS && info.project.name.startsWith("chromium")) {
         await mkdir(evidence, { recursive: true });
         await page.screenshot({
-          path: evidence + "/" + option + "-" + width + "-" + screen + ".png",
+          path: evidence + "/" + mode + "-" + width + "-" + screen + ".png",
           animations: "disabled",
         });
       }
-      await checkContrast(page);
     }
-    expect((await page.goto("/gaya/"))?.status()).toBe(200);
-    await expect(page.locator("main a")).toHaveCount(3);
-    await page.locator('a[href="/gaya/' + option + '/"]').click();
-    await expect(page.getByRole("heading", { name: "Beranda CK", exact: true })).toBeVisible();
-    await expect(page.locator(".recharts-surface").first()).toBeVisible();
-    await expect(page.getByText("Nilai stok", { exact: true })).toBeVisible();
-    await inspect("beranda");
-    if (option !== "c") {
+    async function switchWorkspace(name: string) {
+      if (mobile) await menu.click();
+      await chooser.click();
+      await page.getByRole("menuitem", { name, exact: true }).click();
+      await expect(page.getByRole("navigation", { name: "Jejak halaman" })).toContainText(name);
+    }
+    async function searchMenu(term: string) {
       await page.getByRole("button", { name: "Cari menu" }).click();
-      const searchMenu = page.getByRole("dialog", { name: "Cari menu" });
-      await searchMenu.getByRole("combobox").fill("stok");
-      await expect(searchMenu.getByRole("option", { name: "Daftar Stok" })).toBeVisible();
-      await page.keyboard.press("Escape");
+      const dialog = page.getByRole("dialog", { name: "Cari menu" });
+      await dialog.getByRole("combobox").fill(term);
+      return dialog;
     }
-
-    if (width === 360) await page.getByRole("button", { name: "Buka atau tutup menu" }).click();
-    await page.locator('[data-sidebar="menu-button"][href="/gaya/' + option + '/stok/"]:visible').click();
+    expect((await page.goto("/"))?.status()).toBe(200);
+    await expect(page.getByRole("heading", { name: "Beranda Central Kitchen" })).toBeVisible();
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
+    const toggle = page.getByRole("button", { name: "Ganti tema terang atau gelap" });
+    await toggle.click();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    if (mode === "terang") await toggle.click();
+    await page.reload();
+    await expect
+      .poll(() => page.locator("html").evaluate((el) => el.classList.contains("dark")))
+      .toBe(mode === "gelap");
+    const palette = await page.locator("html").evaluate((el) => {
+      const style = getComputedStyle(el);
+      return [
+        "background",
+        "card",
+        "foreground",
+        "muted-foreground",
+        "muted",
+        "border",
+        "primary",
+        "sidebar",
+        "sidebar-accent",
+        "sidebar-accent-foreground",
+        "chart-1",
+        "chart-2",
+        "warning",
+        "warning-foreground",
+      ].map((name) => {
+        const hex = style
+          .getPropertyValue("--" + name)
+          .trim()
+          .toUpperCase();
+        return hex.length === 4 ? "#" + [...hex.slice(1)].map((digit) => digit + digit).join("") : hex;
+      });
+    });
+    expect(palette).toEqual(
+      mode === "terang"
+        ? [
+            "#FFFFFF",
+            "#FFFFFF",
+            "#0A0A0A",
+            "#666666",
+            "#F5F5F5",
+            "#E5E5E5",
+            "#C8102E",
+            "#FAFAFA",
+            "#FBE4E7",
+            "#A00D25",
+            "#C8102E",
+            "#3A3A3A",
+            "#FFF3D6",
+            "#8A5300",
+          ]
+        : [
+            "#0A0A0A",
+            "#141414",
+            "#FAFAFA",
+            "#A3A3A3",
+            "#1F1F1F",
+            "#262626",
+            "#E01010",
+            "#111111",
+            "#2A1212",
+            "#FF7B73",
+            "#FF4D45",
+            "#8A8A8A",
+            "#33270F",
+            "#FFC966",
+          ],
+    );
+    if (!mobile) {
+      await expect(page.getByAltText("Kepala maskot Seblak Ngambek")).toBeVisible();
+      await inspect("menu-ikon");
+      await page.getByRole("button", { name: "Stok", exact: true }).click();
+      await expect(page.getByRole("menuitem", { name: "Daftar Stok" })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await menu.click();
+    }
+    await inspect("beranda-ck");
+    if (mobile) await menu.click();
+    await expect(page.getByAltText("Seblak Ngambek", { exact: true })).toBeVisible();
+    const stokGroup = page.getByRole("button", { name: "Stok", exact: true });
+    await stokGroup.click();
+    await expect(stokGroup).toHaveAttribute("aria-expanded", "true");
+    await inspect("menu-stok");
+    await stokGroup.click();
+    await expect(stokGroup).toHaveAttribute("aria-expanded", "false");
+    await chooser.click();
+    await inspect("pilih-workspace");
+    await page.getByRole("menuitem", { name: "Outlet", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Beranda Outlet" })).toBeVisible();
+    await inspect("beranda-outlet");
+    const missing = await searchMenu("Faktur Pembelian");
+    await expect(missing.getByText("Menu tidak ditemukan.")).toBeVisible();
+    await missing.getByRole("combobox").fill("Absen Team Outlet");
+    await missing.getByRole("option", { name: "Absen Team Outlet" }).click();
+    await expect(page.getByRole("heading", { name: "Absen Team Outlet" })).toBeVisible();
+    await expect(page.getByText("Menu ini masih berjalan di SSN Apps Script.")).toBeVisible();
+    await inspect("segera-hadir");
+    if (mobile) await menu.click();
+    await expect(page.getByRole("button", { name: /^Absensi/ })).toHaveAttribute("aria-expanded", "true");
+    await page.getByRole("link", { name: "Logo Seblak Ngambek · Beranda Outlet" }).click();
+    await expect(page.getByRole("heading", { name: "Beranda Outlet" })).toBeVisible();
+    await switchWorkspace("Head Office");
+    await expect(page.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
+    await inspect("dashboard-ho");
+    await page.locator("main").getByRole("link", { name: "Request jemput barang" }).click();
+    await expect(page.getByRole("heading", { name: "Request jemput barang" })).toBeVisible();
+    await switchWorkspace("Central Kitchen");
+    const dialog = await searchMenu("Daftar Stok");
+    await dialog.getByRole("option", { name: "Daftar Stok" }).click();
     await expect(page.getByRole("heading", { name: "Daftar Stok" })).toBeVisible();
     const table = page.getByRole("table", { name: "Daftar Stok" });
     await expect(table.getByRole("columnheader")).toHaveText(columns);
+    const warning = table.getByText("Di bawah minimum", { exact: true }).first();
+    await expect(warning).toHaveCSS(
+      "background-color",
+      mode === "terang" ? "rgb(255, 243, 214)" : "rgb(51, 39, 15)",
+    );
+    await expect(warning).toHaveCSS("color", mode === "terang" ? "rgb(138, 83, 0)" : "rgb(255, 201, 102)");
     await inspect("stok");
 
     if (width === 360) {
@@ -100,18 +199,13 @@ for (const option of ["a", "b", "c"]) {
         )
         .toBeLessThanOrEqual(width + 1);
       await checkWidth(page);
-      if (capture)
-        await page.screenshot({
-          path: evidence + "/" + option + "-360-stok-aksi.png",
-          animations: "disabled",
-        });
       await wrap.evaluate((el) => {
         el.scrollLeft = 0;
       });
     }
     await page.getByRole("button", { name: "Kolom", exact: true }).click();
-    await page.getByRole(option === "b" ? "option" : "menuitemcheckbox", { name: "Selisih Hitung" }).click();
-    if (option === "b") await page.keyboard.press("Escape");
+    await page.getByRole("option", { name: "Selisih Hitung" }).click();
+    await page.keyboard.press("Escape");
     await expect(table.getByRole("columnheader", { name: "Selisih Hitung" })).toBeAttached();
     await expect(table.getByRole("columnheader", { name: "Selisih Opname" })).toHaveAttribute("colspan", "2");
 
@@ -121,7 +215,7 @@ for (const option of ["a", "b", "c"]) {
     await page.getByRole("option", { name: "Bumbu" }).click();
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Filter Status" }).click();
-    await page.getByRole("option", { name: "Di bawah Min" }).click();
+    await page.getByRole("option", { name: "Di bawah minimum" }).click();
     await page.keyboard.press("Escape");
     const search = page.getByRole("textbox", { name: "Cari barang" });
     await search.fill("cabai");
@@ -158,12 +252,7 @@ for (const option of ["a", "b", "c"]) {
     await quantity.fill("12,5");
     await page.getByRole("button", { name: "Simpan final", exact: true }).click();
     await checkWidth(page);
-    await checkContrast(page);
-    if (capture && width === 360)
-      await page.screenshot({
-        path: evidence + "/" + option + "-360-konfirmasi.png",
-        animations: "disabled",
-      });
+    await checkAccessibility(page);
     await page.getByRole("button", { name: "Batal" }).click();
     await expect(quantity).toBeEnabled();
     await page.getByRole("button", { name: "Simpan final", exact: true }).click();
@@ -173,19 +262,3 @@ for (const option of ["a", "b", "c"]) {
     expect(errors).toEqual([]);
   });
 }
-
-test("galeri statis memuat tiga tangkapan dan tautan", async ({ page }) => {
-  for (const route of ["/", "/gaya/"]) {
-    expect((await page.goto(route))?.status()).toBe(200);
-    for (const option of ["a", "b", "c"]) {
-      const link = page.locator('a[href="/gaya/' + option + '/"]');
-      await expect(link).toBeVisible();
-      await link.locator("img").scrollIntoViewIfNeeded();
-      await expect
-        .poll(() => link.locator("img").evaluate((img) => (img as HTMLImageElement).naturalWidth))
-        .toBe(640);
-    }
-    await checkWidth(page);
-    await checkContrast(page);
-  }
-});

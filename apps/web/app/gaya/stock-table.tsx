@@ -1,28 +1,13 @@
-// satnaing/shadcn-admin · src/features/tasks/components/tasks-table.tsx; Kiranism starter · src/components/data-table/data-table.tsx; shadcn/ui · examples/tasks/components/data-table.tsx
 "use client";
 
-import Link from "next/link";
-import { Fragment, useState } from "react";
-import {
-  ArrowDownUp,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-  Ellipsis,
-  Plus,
-  SlidersHorizontal,
-} from "lucide-react";
+import { useState } from "react";
+import { ArrowDownUp, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Ellipsis } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
-import { Input } from "@ssn/ui/components/input";
-import * as TasksTable from "@ssn/ui/components/table";
-import * as ProductTable from "./b/_ui/table";
+import { Table, TableHead, TableHeader, TableBody, TableRow, TableCell } from "./b/_ui/table";
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@ssn/ui/components/dropdown-menu";
 import {
@@ -35,10 +20,9 @@ import {
   AlertDialogTitle,
 } from "@ssn/ui/components/alert-dialog";
 import { formatNumber } from "@ssn/domain";
-import { TaskFilter, ProductFilter } from "./table-filter";
-import { Input as ProductInput } from "./b/_ui/input";
+import { ProductFilter } from "./table-filter";
+import { Input } from "./b/_ui/input";
 import { categories, stock, type StockItem } from "./demo-data";
-import type { Option } from "./navigation";
 
 type DataKey = keyof StockItem;
 type Column = { label: string; key: DataKey | "action"; group?: string; detail?: boolean };
@@ -61,7 +45,7 @@ const columns: Column[] = [
   { label: "Aksi", key: "action" },
 ];
 
-export function StockTable({ option }: { option: Option }) {
+export function StockTable() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<string[]>([]);
   const [status, setStatus] = useState<string[]>([]);
@@ -70,10 +54,6 @@ export function StockTable({ option }: { option: Option }) {
   const [descending, setDescending] = useState(false);
   const [details, setDetails] = useState<string[]>([]);
   const [selected, setSelected] = useState<StockItem>();
-  const { Table, TableHead, TableHeader, TableBody, TableRow, TableCell } =
-    option === "b" ? ProductTable : TasksTable;
-  const Filter = option === "b" ? ProductFilter : TaskFilter;
-  const SearchInput = option === "b" ? ProductInput : Input;
   const filtered = stock
     .filter(
       (item) =>
@@ -84,7 +64,6 @@ export function StockTable({ option }: { option: Option }) {
     .sort((a, b) => a.name.localeCompare(b.name, "id") * (descending ? -1 : 1));
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const displayed = columns.filter((col) => !col.detail || details.includes(col.label));
-  const pinned = option === "b" ? "sticky right-0 bg-background" : "";
   const hasGroups = details.length > 0;
   const body = filtered.slice((page - 1) * pageSize, page * pageSize);
   const pager = [
@@ -112,24 +91,24 @@ export function StockTable({ option }: { option: Option }) {
   }
 
   return (
-    <div className={option === "b" ? "flex min-h-0 flex-1 flex-col gap-4" : "flex min-w-0 flex-col gap-4"}>
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div
         role="toolbar"
         aria-label="Pencarian dan filter stok"
         className="flex flex-wrap items-start justify-between gap-2"
       >
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          <SearchInput
+          <Input
             aria-label="Cari barang"
             placeholder="Cari barang…"
-            className={option === "b" ? "h-8 w-40 lg:w-56" : "h-8 w-37.5 lg:w-62.5"}
+            className="h-8 w-40 lg:w-56"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
               setPage(1);
             }}
           />
-          <Filter
+          <ProductFilter
             label="Kategori"
             values={categories}
             selected={category}
@@ -138,9 +117,9 @@ export function StockTable({ option }: { option: Option }) {
               setPage(1);
             }}
           />
-          <Filter
+          <ProductFilter
             label="Status"
-            values={["Normal", "Di bawah Min", "Minus"]}
+            values={["Normal", "Di bawah minimum", "Minus"]}
             selected={status}
             onChange={(v) => {
               setStatus(v);
@@ -163,61 +142,18 @@ export function StockTable({ option }: { option: Option }) {
           )}
         </div>
         <div className="flex items-center gap-2">
-          {option === "b" ? (
-            <ProductFilter
-              columns
-              label="Kolom"
-              values={columns.filter((col) => col.detail).map((col) => col.label)}
-              selected={details}
-              onChange={setDetails}
-            />
-          ) : (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8">
-                  <SlidersHorizontal />
-                  Kolom
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel>Rincian pergerakan</DropdownMenuLabel>
-                {columns
-                  .filter((col) => col.detail)
-                  .map((col) => (
-                    <DropdownMenuCheckboxItem
-                      key={col.label}
-                      checked={details.includes(col.label)}
-                      onCheckedChange={(on) =>
-                        setDetails((prev) =>
-                          on ? [...prev, col.label] : prev.filter((v) => v !== col.label),
-                        )
-                      }
-                    >
-                      {col.label}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-          {option === "c" && (
-            <Button asChild size="sm" className="h-8">
-              <Link href="/gaya/c/faktur/">
-                <Plus />
-                Buat faktur
-              </Link>
-            </Button>
-          )}
+          <ProductFilter
+            columns
+            label="Kolom"
+            values={columns.filter((col) => col.detail).map((col) => col.label)}
+            selected={details}
+            onChange={setDetails}
+          />
         </div>
       </div>
-      <div
-        className={
-          option === "b"
-            ? "relative min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]"
-            : "overflow-hidden rounded-md border"
-        }
-      >
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]">
         <Table aria-label="Daftar Stok" className="w-full">
-          <TableHeader className={option === "b" ? "sticky top-0 z-10 bg-muted" : undefined}>
+          <TableHeader className="sticky top-0 z-10 bg-muted">
             <TableRow>
               {displayed
                 .filter((col) => !col.detail)
@@ -238,9 +174,7 @@ export function StockTable({ option }: { option: Option }) {
                       key={col.label}
                       scope="col"
                       rowSpan={hasGroups ? 2 : 1}
-                      className={
-                        col.key === "action" && option === "b" ? "sticky right-0 bg-muted" : undefined
-                      }
+                      className={col.key === "action" ? "sticky right-0 bg-muted" : undefined}
                     >
                       {header(col)}
                     </TableHead>
@@ -269,7 +203,7 @@ export function StockTable({ option }: { option: Option }) {
                 {displayed.map((col) => {
                   if (col.key === "action")
                     return (
-                      <TableCell key={col.label} className={pinned}>
+                      <TableCell key={col.label} className="sticky right-0 bg-background">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button
@@ -297,7 +231,15 @@ export function StockTable({ option }: { option: Option }) {
                           : undefined
                       }
                     >
-                      {typeof value === "number" ? formatNumber(value).replace("-", "−") : value}
+                      {col.key === "status" && value !== "Normal" ? (
+                        <span className="rounded-full bg-warning px-2 py-0.5 text-xs font-medium text-warning-foreground">
+                          {value}
+                        </span>
+                      ) : typeof value === "number" ? (
+                        formatNumber(value).replace("-", "−")
+                      ) : (
+                        value
+                      )}
                     </TableCell>
                   );
                 })}
@@ -334,31 +276,17 @@ export function StockTable({ option }: { option: Option }) {
             {page} dari {pages}
           </span>
           {pager.map(({ label, target, icon: Icon, outside }) => (
-            <Fragment key={label}>
-              {option === "a" &&
-                label === "Halaman berikutnya" &&
-                Array.from({ length: pages }, (_, index) => (
-                  <Button
-                    key={index}
-                    variant={page === index + 1 ? "default" : "outline"}
-                    className="hidden size-8 sm:flex"
-                    aria-label={"Halaman " + (index + 1)}
-                    onClick={() => setPage(index + 1)}
-                  >
-                    {index + 1}
-                  </Button>
-                ))}
-              <Button
-                variant="outline"
-                size="icon"
-                className={outside ? "hidden size-8 lg:flex" : "size-8"}
-                aria-label={label}
-                disabled={target < 1 || target > pages || target === page}
-                onClick={() => setPage(target)}
-              >
-                <Icon />
-              </Button>
-            </Fragment>
+            <Button
+              key={label}
+              variant="outline"
+              size="icon"
+              className={outside ? "hidden size-8 lg:flex" : "size-8"}
+              aria-label={label}
+              disabled={target < 1 || target > pages || target === page}
+              onClick={() => setPage(target)}
+            >
+              <Icon />
+            </Button>
           ))}
         </div>
       </div>

@@ -1,13 +1,8 @@
-// Formulir CK memakai pola profile-form (shadcn-admin), product-form (Kiranism), dan field-demo (shadcn/ui).
 "use client";
 
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { formatNumber, formatRupiah, invoiceSubtotal, parseNonNegativeNumber } from "@ssn/domain";
-import { Button as TaskButton } from "@ssn/ui/components/button";
-import { Input as TaskInput } from "@ssn/ui/components/input";
-import * as TaskField from "@ssn/ui/components/field";
-import * as TaskSelect from "@ssn/ui/components/select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,15 +13,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@ssn/ui/components/alert-dialog";
-import { Button as ProductButton } from "./b/_ui/button";
-import { Input as ProductInput } from "./b/_ui/input";
-import * as ProductField from "./b/_ui/field";
+import { Button } from "./b/_ui/button";
+import { Input } from "./b/_ui/input";
+import { Field, FieldLabel, FieldGroup, FieldSet, FieldLegend, FieldSeparator } from "./b/_ui/field";
 import * as ProductSelect from "./b/_ui/select";
 import { initialInvoice, suppliers, stock } from "./demo-data";
-import type { Option } from "./navigation";
 
 type ChoiceProps = {
-  option: Option;
   id: string;
   value: string;
   onChange: (value: string) => void;
@@ -35,44 +28,29 @@ type ChoiceProps = {
   placeholder: string;
 };
 
-function Choice({ option, id, value, onChange, values, disabled, placeholder }: ChoiceProps) {
-  if (option === "b")
-    return (
-      <ProductSelect.Select
-        items={values.map((item) => ({ label: item.name, value: item.value }))}
-        value={value || null}
-        onValueChange={(v) => onChange(v ?? "")}
-        disabled={disabled}
-      >
-        <ProductSelect.SelectTrigger id={id} className="w-full">
-          <ProductSelect.SelectValue placeholder={placeholder} />
-        </ProductSelect.SelectTrigger>
-        <ProductSelect.SelectContent>
-          {values.map((v) => (
-            <ProductSelect.SelectItem key={v.value} value={v.value}>
-              {v.name}
-            </ProductSelect.SelectItem>
-          ))}
-        </ProductSelect.SelectContent>
-      </ProductSelect.Select>
-    );
+function Choice({ id, value, onChange, values, disabled, placeholder }: ChoiceProps) {
   return (
-    <TaskSelect.Select value={value} onValueChange={onChange} disabled={disabled}>
-      <TaskSelect.SelectTrigger id={id} className="w-full">
-        <TaskSelect.SelectValue placeholder={placeholder} />
-      </TaskSelect.SelectTrigger>
-      <TaskSelect.SelectContent>
+    <ProductSelect.Select
+      items={values.map((item) => ({ label: item.name, value: item.value }))}
+      value={value || null}
+      onValueChange={(v) => onChange(v ?? "")}
+      disabled={disabled}
+    >
+      <ProductSelect.SelectTrigger id={id} className="w-full">
+        <ProductSelect.SelectValue placeholder={placeholder} />
+      </ProductSelect.SelectTrigger>
+      <ProductSelect.SelectContent>
         {values.map((v) => (
-          <TaskSelect.SelectItem key={v.value} value={v.value}>
+          <ProductSelect.SelectItem key={v.value} value={v.value}>
             {v.name}
-          </TaskSelect.SelectItem>
+          </ProductSelect.SelectItem>
         ))}
-      </TaskSelect.SelectContent>
-    </TaskSelect.Select>
+      </ProductSelect.SelectContent>
+    </ProductSelect.Select>
   );
 }
 
-export function InvoiceForm({ option }: { option: Option }) {
+export function InvoiceForm() {
   const [supplier, setSupplier] = useState(initialInvoice.supplier);
   const [date, setDate] = useState(initialInvoice.date);
   const [number, setNumber] = useState(initialInvoice.number);
@@ -84,10 +62,6 @@ export function InvoiceForm({ option }: { option: Option }) {
   const finalButton = useRef<HTMLButtonElement>(null);
   const final = state === "final";
   const total = rows.reduce((sum, row) => sum + invoiceSubtotal(row.quantity, row.price), 0);
-  const { Field, FieldLabel, FieldGroup, FieldSet, FieldLegend, FieldSeparator } =
-    option === "b" ? ProductField : TaskField;
-  const Input = option === "b" ? ProductInput : TaskInput;
-  const Button = option === "b" ? ProductButton : TaskButton;
 
   function edited() {
     setState("editing");
@@ -130,17 +104,16 @@ export function InvoiceForm({ option }: { option: Option }) {
     setConfirming(true);
   }
   return (
-    <form onSubmit={requestFinal} className={option === "c" ? "w-full max-w-md" : "space-y-8"} noValidate>
+    <form onSubmit={requestFinal} className="space-y-8" noValidate>
       <FieldGroup>
         <FieldSet disabled={final}>
           <FieldLegend>Informasi faktur</FieldLegend>
-          <FieldGroup className={option === "b" ? "grid grid-cols-1 gap-6 md:grid-cols-2" : undefined}>
+          <FieldGroup className="grid grid-cols-1 gap-6 md:grid-cols-2">
             {field(
               "Supplier",
               "supplier",
               <Choice
                 id="supplier"
-                option={option}
                 value={supplier}
                 onChange={(v) => {
                   setSupplier(v);
@@ -193,7 +166,6 @@ export function InvoiceForm({ option }: { option: Option }) {
                     "Bahan",
                     "material-" + row.id,
                     <Choice
-                      option={option}
                       id={"material-" + row.id}
                       value={row.material}
                       onChange={(v) => update(row.id, "material", v)}
