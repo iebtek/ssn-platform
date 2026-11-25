@@ -1,0 +1,308 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import {
+  Archive,
+  Building2,
+  Check,
+  ChefHat,
+  ChevronRight,
+  ChevronsUpDown,
+  ClipboardList,
+  Factory,
+  Folder,
+  LayoutDashboard,
+  Package,
+  ReceiptText,
+  Send,
+  ShoppingBasket,
+  Store,
+  Truck,
+  Users,
+  Warehouse,
+} from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@ssn/ui/components/dropdown-menu";
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@ssn/ui/components/sidebar";
+import { menuPath, workspaces, type MenuGroup, type Workspace } from "./workspaces";
+
+const icons = {
+  Stok: Warehouse,
+  Pembelian: ReceiptText,
+  "Bahan Baku": ShoppingBasket,
+  Produksi: Factory,
+  "Penjualan ke Outlet": Truck,
+  Absensi: Users,
+  Pengajuan: Send,
+  "Menu lain": Folder,
+  HRD: ClipboardList,
+  "Logistik dan Maintenance": Truck,
+  Inventory: Archive,
+};
+const workspaceIcons = {
+  "central-kitchen": ChefHat,
+  outlet: Store,
+  "head-office": Building2,
+};
+
+export function LegacyBadge() {
+  return (
+    <span className="shrink-0 rounded border px-1 text-[0.625rem] leading-4 text-muted-foreground">
+      di aplikasi lama
+    </span>
+  );
+}
+
+export function WorkspaceBrand({ space }: { space: Workspace }) {
+  const { state, isMobile, setOpenMobile } = useSidebar();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [wide, setWide] = useState(false);
+  const [edgeGap, setEdgeGap] = useState(0);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1200px)");
+    const update = () => setWide(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  const compact = state === "collapsed" && !isMobile;
+  const Icon = workspaceIcons[space.slug as keyof typeof workspaceIcons];
+  return (
+    <>
+      <Link
+        href={menuPath(space, space.home)}
+        aria-label={"Logo Seblak Ngambek · " + space.home}
+        onClick={() => setOpenMobile(false)}
+        className="flex w-fit max-w-full items-center rounded-md focus-visible:outline-2"
+      >
+        {compact ? (
+          <Image
+            src="/brand/maskot.png"
+            alt="Kepala maskot Seblak Ngambek"
+            width={32}
+            height={32}
+            unoptimized
+            className="rounded-md"
+          />
+        ) : (
+          <Image
+            src="/brand/logo.png"
+            alt="Seblak Ngambek"
+            width={920}
+            height={470}
+            unoptimized
+            className="h-16 w-auto rounded-md object-contain"
+          />
+        )}
+      </Link>
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <DropdownMenu
+            modal={isMobile}
+            onOpenChange={(open) => {
+              const button = trigger.current;
+              const panel = button?.closest("aside")?.parentElement;
+              if (open && button && panel) {
+                setEdgeGap(panel.getBoundingClientRect().right - button.getBoundingClientRect().right);
+              }
+            }}
+          >
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                ref={trigger}
+                className="workspace-trigger"
+                data-compact={compact}
+                title={compact ? "Pilih workspace" : undefined}
+              >
+                <span className="sr-only">Pilih workspace{compact ? ", " + space.name : ","} </span>
+                <span className="workspace-icon">
+                  <Icon className="size-5" />
+                </span>
+                {!compact && (
+                  <>
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate text-sm font-semibold">{space.name} </span>
+                      <span className="text-xs text-muted-foreground">{space.subtitle}</span>
+                    </span>
+                    <ChevronsUpDown className="ml-auto text-muted-foreground" />
+                  </>
+                )}
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              navigationLabel="Pemilih workspace"
+              align="start"
+              side={wide ? "right" : "bottom"}
+              sideOffset={wide ? edgeGap + 12 : 8}
+              className="workspace-popup max-w-[calc(100vw-1rem)] rounded-xl p-2"
+            >
+              <DropdownMenuLabel className="text-xs font-semibold text-muted-foreground">
+                Area kerja
+              </DropdownMenuLabel>
+              {workspaces.map((item) => {
+                const ItemIcon = workspaceIcons[item.slug as keyof typeof workspaceIcons];
+                return (
+                  <DropdownMenuItem key={item.slug} className="workspace-option" asChild>
+                    <Link
+                      href={menuPath(item, item.home)}
+                      aria-current={space === item ? "true" : undefined}
+                      onClick={() => setOpenMobile(false)}
+                    >
+                      <span className="workspace-icon">
+                        <ItemIcon className="size-5 text-sidebar-accent-foreground" />
+                      </span>
+                      <span className="flex flex-col">
+                        <span className="font-semibold">{item.name} </span>
+                        <span className="text-xs text-muted-foreground">{item.subtitle}</span>
+                      </span>
+                      {space === item ? (
+                        <Check className="ml-auto text-primary" />
+                      ) : (
+                        <ChevronRight className="ml-auto text-muted-foreground" />
+                      )}
+                    </Link>
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </SidebarMenuItem>
+      </SidebarMenu>
+    </>
+  );
+}
+
+function MenuBranch({ group, space, current }: { group: MenuGroup; space: Workspace; current: string }) {
+  const { state, isMobile, setOpenMobile } = useSidebar();
+  const active = group.children?.includes(current) ?? group.name === current;
+  const [open, setOpen] = useState(active);
+  const Icon = icons[group.name as keyof typeof icons] ?? Package;
+  if (!group.children)
+    return (
+      <SidebarMenuItem>
+        <SidebarMenuButton className="ssn-menu-row" asChild tooltip={group.name} isActive={active}>
+          <Link
+            href={menuPath(space, group.name)}
+            aria-current={active ? "page" : undefined}
+            onClick={() => setOpenMobile(false)}
+          >
+            <Icon />
+            <span>{group.name}</span>
+          </Link>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    );
+
+  function childLink(name: string) {
+    return (
+      <Link
+        href={menuPath(space, name)}
+        aria-current={name === current ? "page" : undefined}
+        onClick={() => setOpenMobile(false)}
+        className="ssn-menu-row ssn-menu-child"
+      >
+        <span>{name}</span>
+        {group.legacy && <LegacyBadge />}
+      </Link>
+    );
+  }
+  if (state === "collapsed" && !isMobile)
+    return (
+      <SidebarMenuItem>
+        <DropdownMenu modal={isMobile}>
+          <DropdownMenuTrigger asChild>
+            <SidebarMenuButton
+              className="ssn-menu-row"
+              tooltip={group.name}
+              aria-label={group.name}
+              data-current-group={active}
+            >
+              <Icon />
+              <span>{group.name}</span>
+            </SidebarMenuButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            navigationLabel={group.name}
+            side="right"
+            align="start"
+            sideOffset={16}
+            className="min-w-56"
+          >
+            <DropdownMenuLabel>{group.name}</DropdownMenuLabel>
+            {group.children.map((name) => (
+              <DropdownMenuItem key={name} asChild>
+                {childLink(name)}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarMenuItem>
+    );
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        className="ssn-menu-row"
+        data-current-group={active}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <Icon />
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+          <span>{group.name}</span>
+          {group.legacy && <LegacyBadge />}
+        </span>
+        <ChevronRight className={"ml-auto transition-transform " + (open ? "rotate-90" : "")} />
+      </SidebarMenuButton>
+      {open && (
+        <ul className="ml-3.5 flex flex-col gap-0.5 border-l border-sidebar-border pl-2.5 py-1">
+          {group.children.map((name) => (
+            <li key={name}>{childLink(name)}</li>
+          ))}
+        </ul>
+      )}
+    </SidebarMenuItem>
+  );
+}
+
+export function MenuLinks({ space, current }: { space: Workspace; current: string }) {
+  const { setOpenMobile } = useSidebar();
+  return (
+    <nav aria-label={"Menu " + space.name}>
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton
+            className="ssn-menu-row"
+            tooltip={space.home}
+            isActive={current === space.home}
+            asChild
+          >
+            <Link
+              href={menuPath(space, space.home)}
+              aria-current={current === space.home ? "page" : undefined}
+              onClick={() => setOpenMobile(false)}
+            >
+              <LayoutDashboard />
+              <span>{space.home}</span>
+            </Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+        {space.groups.map((group) => (
+          <MenuBranch
+            key={space.slug + group.name + (group.children?.includes(current) ? current : "")}
+            group={group}
+            space={space}
+            current={current}
+          />
+        ))}
+      </SidebarMenu>
+    </nav>
+  );
+}

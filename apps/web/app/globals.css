@@ -1,0 +1,134 @@
+@import "tailwindcss";
+@import "@ssn/ui/theme.css";
+@source "../../../packages/ui/src";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@custom-variant data-horizontal (&[data-orientation='horizontal']);
+@custom-variant data-vertical (&[data-orientation='vertical']);
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  body { @apply bg-background text-foreground; font-family: var(--font-sans); }
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  /* Ensure the outgoing view (old theme) is beneath */
+  z-index: 0;
+}
+
+::view-transition-new(root) {
+  /* Ensure the incoming view (new theme) is always on top */
+  z-index: 1;
+}
+
+@keyframes reveal {
+  from {
+    /* Use CSS variables for the origin, defaulting to center if not set */
+    clip-path: circle(0% at var(--x, 50%) var(--y, 50%));
+    opacity: 0.7;
+  }
+  to {
+    /* Use CSS variables for the origin, defaulting to center if not set */
+    clip-path: circle(150% at var(--x, 50%) var(--y, 50%));
+    opacity: 1;
+  }
+}
+
+::view-transition-new(root) {
+  /* Apply the reveal animation */
+  animation: reveal 0.4s ease-in-out forwards;
+}
+
+/* Menu SSN juga dipakai oleh pop-up di luar panel geser HP. */
+.ssn-menu-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  height: auto;
+  gap: .75rem;
+  padding: .25rem .625rem;
+  border-radius: var(--radius);
+  font-size: .875rem;
+  line-height: 1.25rem;
+}
+.ssn-menu-child { font-size: .8125rem; }
+.ssn-menu-row[aria-expanded="true"] {
+  background: var(--sidebar-open);
+  font-weight: 600;
+}
+.ssn-menu-row[data-current-group="true"] > svg:first-child { color: var(--sidebar-accent-foreground); }
+.ssn-menu-row:is(:hover, :focus-visible, [data-highlighted]) {
+  background: var(--sidebar-hover);
+  color: var(--sidebar-foreground);
+}
+.ssn-menu-row[aria-current="page"] {
+  background: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
+  font-weight: 600;
+}
+.ssn-menu-row[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 1.5rem;
+  border-radius: 1.5px;
+  background: var(--primary);
+}
+.workspace-trigger {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  text-align: start;
+  height: auto;
+  min-height: 4.125rem;
+  padding: .625rem .75rem;
+  gap: .75rem;
+  border-radius: .625rem;
+  background: var(--sidebar-open);
+}
+.workspace-trigger:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.workspace-trigger:is(:hover, :focus-visible, [data-state="open"]) {
+  background: var(--sidebar-hover);
+  color: var(--sidebar-foreground);
+}
+.workspace-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.workspace-trigger[data-compact="true"] {
+  width: 2.25rem;
+  height: 2.25rem;
+  min-height: 0;
+  padding: 0;
+}
+.workspace-popup { width: 17.5rem; }
+.workspace-option {
+  min-height: 3.75rem;
+  gap: .75rem;
+  border-radius: var(--radius);
+}
+.workspace-option .workspace-icon { background: var(--sidebar-accent); }
+.workspace-option[aria-current="true"] { background: var(--sidebar-open); }
+.workspace-option:is(:hover, :focus-visible, [data-highlighted]) { background: var(--sidebar-hover); }
+
+.invoice-remove {
+  background: transparent;
+  color: color-mix(in srgb, var(--destructive) 80%, var(--foreground));
+  border-color: currentColor;
+}
+.invoice-remove:hover { background: color-mix(in srgb, var(--destructive) 8%, var(--card)); }

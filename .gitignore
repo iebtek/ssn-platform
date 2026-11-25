@@ -1,6 +1,15 @@
 .worktrees/
-.env
-.env.*
+.env*
 !.env.example
 node_modules/
 .DS_Store
+.next/
+out/
+.turbo/
+coverage/
+next-env.d.ts
+*.tsbuildinfo
+playwright-report/
+test-results/
+.wrangler/
+*.ts.tmp
