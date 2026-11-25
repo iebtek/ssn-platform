@@ -57,6 +57,7 @@ Login Google, tabel dan RLS, cadangan R2, deploy Prod, menu CK sungguhan.
 PM menyiapkan worktree lebih dulu. Lalu di terminal:
 ```
 cd ~/Documents/claude-project/ssn-platform/.worktrees/p0
-codex
+codex --add-dir ~/Documents/claude-project/ssn-platform/.git
 ```
+`--add-dir` perlu supaya Codex bisa commit (catatan git worktree ada di folder utama). Codex akan minta izin untuk perintah yang butuh internet (`pnpm install`, `git push`, unduhan Docker Supabase): setujui perintah itu saja.
 Kalimat pertama ke Codex: `Kerjakan docs/brief/P0-kerangka-dan-opsi-gaya.md sesuai AGENTS.md. Tulis pemahaman dan pertanyaanmu dulu.`
