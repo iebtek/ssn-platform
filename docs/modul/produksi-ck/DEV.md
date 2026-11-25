@@ -38,3 +38,7 @@
 ## Alternatif lanjutan
 
 D · Pusat Kendali membuka pratinjau dengan navigasi biru malam, kepala layar bergradasi, dan nilai stok sebagai angka utama. E · Buku Stok memakai kertas krem, judul dan angka serif, garis ganda, serta baris stok berselang warna. Keduanya memakai komponen dan data yang sama dengan tiga pilihan awal. Di HP pengalih menampilkan lima huruf dan nama tema aktif.
+
+## Contoh Daftar Stok dengan shadcn/ui
+
+Tautan `/gaya/stok/` membuka Daftar Stok dalam tema netral. Tabel, tombol, input pencarian, dan kartu memakai kode bersama di `packages/ui`. Acuan susunan toolbar berasal dari [shadcn Tasks](https://ui.shadcn.com/examples/tasks). Pengelompokan daftar mengikuti pola [Plane](https://docs.plane.so/introduction/tutorials/organize-and-view-work). Pencarian, kategori, dan status diterapkan sebelum pembagian halaman. Jumlah pada judul kelompok menghitung semua bahan yang sesuai filter. Perubahan ini memakai dependensi yang sudah terpasang.

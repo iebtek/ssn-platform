@@ -23,9 +23,15 @@ const screens = [
 type Theme = (typeof themes)[number]["id"];
 type Screen = (typeof screens)[number]["id"];
 
-export function StylePreview() {
-  const [theme, setTheme] = useState<Theme>("D");
-  const [screen, setScreen] = useState<Screen>("dashboard");
+export function StylePreview({
+  initialTheme = "D",
+  initialScreen = "dashboard",
+}: {
+  initialTheme?: Theme;
+  initialScreen?: Screen;
+}) {
+  const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [screen, setScreen] = useState<Screen>(initialScreen);
 
   function navigate(next: Screen) {
     setScreen(next);

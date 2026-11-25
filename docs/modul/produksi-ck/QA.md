@@ -32,3 +32,7 @@ Playwright lulus di Chromium 360 px, Chromium 1280 px, dan WebKit 360 px. Uji me
 - iPhone fisik, interaksi dengan keyboard asli perangkat, dan kecepatan melalui jaringan seluler. WebKit Playwright berjalan di laptop.
 - Link Staging Cloudflare menunggu penyambungan oleh Owner.
 - Login Google dan transaksi terhadap database CK masuk fase berikutnya.
+
+## Daftar Stok dengan pengelompokan status
+
+Typecheck, lint, lima tes unit, dan build statis lulus. Enam pemeriksaan Playwright lulus di Chromium 360/1280 px dan WebKit 360 px. Tautan `/gaya/stok/` langsung membuka tema netral. Filter status menampilkan tiga bahan di bawah minimum, termasuk Kol Putih yang habis. Pencarian, kategori, paging, dan pengujian kontras serta luapan halaman juga lulus. [Tampilan HP](qa-screenshot/p0/a-360-stok.png) · [Tampilan laptop](qa-screenshot/p0/a-1280-stok.png)

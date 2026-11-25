@@ -63,9 +63,16 @@ test("pratinjau statis, lima tema, tiga layar, dan alur utama CK", async ({ page
   const listing = width === 360
     ? page.getByRole("list", { name: "Stok Bahan Central Kitchen" })
     : page.getByRole("table", { name: "Stok Bahan Central Kitchen" });
+  await expect(listing.getByText("Di Bawah Minimum · 3 bahan")).toBeVisible();
+  await expect(listing.getByText("Kol Putih")).toBeVisible();
+  const statusFilter = page.getByRole("combobox", { name: "Status Stok" });
+  await statusFilter.selectOption("low");
+  await expect(listing.getByText("Ayam Fillet")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Halaman Berikutnya" })).toBeDisabled();
+  await statusFilter.selectOption("");
   await expect(listing.getByText("Ayam Fillet")).toBeVisible();
   await page.getByRole("button", { name: "Halaman Berikutnya" }).click();
-  await expect(listing.getByText("Kol Putih")).toBeVisible();
+  await expect(listing.getByText("Daun Bawang")).toBeVisible();
   await expect(listing.getByText("Ayam Fillet")).toHaveCount(0);
   await page.getByRole("combobox", { name: "Kategori", exact: true }).selectOption("Bumbu");
   await expect(listing.getByText("Bawang Merah")).toBeVisible();
@@ -115,4 +122,11 @@ test("pratinjau statis, lima tema, tiga layar, dan alur utama CK", async ({ page
   await expect(page.getByRole("group", { name: "Barang 1" })).toBeVisible();
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(timeOrigin);
   expect(errors).toEqual([]);
+});
+
+test("tautan contoh tabel langsung membuka Daftar Stok", async ({ page }) => {
+  await page.goto("/gaya/stok/");
+  await expect(page.getByRole("heading", { name: "Daftar Stok", exact: true })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "A — Bersih Netral" })).toBeChecked();
+  await checkOverflow(page);
 });

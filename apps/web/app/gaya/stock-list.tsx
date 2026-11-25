@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { formatNumber, formatRupiah } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
@@ -18,14 +18,26 @@ function StockStatus({ item }: { item: StockItem }) {
 export function StockList() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
+  const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
   const query = search.trim().toLocaleLowerCase("id-ID");
   const filtered = stock.filter((item) =>
     item.name.toLocaleLowerCase("id-ID").includes(query) && (!category || item.category === category),
   );
-  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const low = filtered.filter((item) => item.quantity < item.minimum);
+  const safe = filtered.filter((item) => item.quantity >= item.minimum);
+  const groups = [
+    { key: "low", label: "Di Bawah Minimum", items: low },
+    { key: "ok", label: "Aman", items: safe },
+  ].filter((group) => !status || group.key === status);
+  const ordered = groups.flatMap((group) => group.items);
+  const pages = Math.max(1, Math.ceil(ordered.length / pageSize));
   const offset = (page - 1) * pageSize;
-  const visible = filtered.slice(offset, offset + pageSize);
+  const visible = ordered.slice(offset, offset + pageSize);
+  const pageGroups = groups.map((group) => ({
+    ...group,
+    visibleItems: visible.filter((item) => group.items.includes(item)),
+  })).filter((group) => group.visibleItems.length > 0);
 
   return (
     <section className="screen">
@@ -58,6 +70,16 @@ export function StockList() {
             <option value="">Semua Kategori</option>
             {categories.map((name) => <option key={name}>{name}</option>)}
           </select>
+          <select
+            className="select-control"
+            aria-label="Status Stok"
+            value={status}
+            onChange={(event) => { setStatus(event.target.value); setPage(1); }}
+          >
+            <option value="">Semua Status</option>
+            <option value="low">Di Bawah Minimum</option>
+            <option value="ok">Aman</option>
+          </select>
         </div>
 
         {visible.length > 0 ? (
@@ -76,39 +98,49 @@ export function StockList() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {visible.map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell className="item-name">{item.name}</TableCell>
-                      <TableCell>{item.category}</TableCell>
-                      <TableCell className="align-number">{formatNumber(item.quantity)}</TableCell>
-                      <TableCell>{item.unit}</TableCell>
-                      <TableCell className="align-number">{formatRupiah(item.cost)}</TableCell>
-                      <TableCell><StockStatus item={item} /></TableCell>
-                    </TableRow>
+                  {pageGroups.map((group) => (
+                    <Fragment key={group.key}>
+                      <TableRow><TableHead colSpan={6} className="stock-group">{group.label} · {group.items.length} bahan</TableHead></TableRow>
+                      {group.visibleItems.map((item) => (
+                        <TableRow key={item.id}>
+                          <TableCell className="item-name">{item.name}</TableCell>
+                          <TableCell>{item.category}</TableCell>
+                          <TableCell className="align-number">{formatNumber(item.quantity)}</TableCell>
+                          <TableCell>{item.unit}</TableCell>
+                          <TableCell className="align-number">{formatRupiah(item.cost)}</TableCell>
+                          <TableCell><StockStatus item={item} /></TableCell>
+                        </TableRow>
+                      ))}
+                    </Fragment>
                   ))}
                 </TableBody>
               </Table>
             </div>
             <ul className="stock-cards" aria-label="Stok Bahan Central Kitchen">
-              {visible.map((item) => (
-                <li key={item.id}>
-                  <div className="stock-card-top">
-                    <div><h2>{item.name}</h2><p>{item.category}</p></div>
-                    <StockStatus item={item} />
-                  </div>
-                  <dl>
-                    <div><dt>Stok</dt><dd>{formatNumber(item.quantity)} {item.unit}</dd></div>
-                    <div><dt>Harga Modal</dt><dd>{formatRupiah(item.cost)} / {item.unit}</dd></div>
-                  </dl>
-                </li>
+              {pageGroups.map((group) => (
+                <Fragment key={group.key}>
+                  <li className="stock-group">{group.label} · {group.items.length} bahan</li>
+                  {group.visibleItems.map((item) => (
+                    <li key={item.id}>
+                      <div className="stock-card-top">
+                        <div><h2>{item.name}</h2><p>{item.category}</p></div>
+                        <StockStatus item={item} />
+                      </div>
+                      <dl>
+                        <div><dt>Stok</dt><dd>{formatNumber(item.quantity)} {item.unit}</dd></div>
+                        <div><dt>Harga Modal</dt><dd>{formatRupiah(item.cost)} / {item.unit}</dd></div>
+                      </dl>
+                    </li>
+                  ))}
+                </Fragment>
               ))}
             </ul>
           </>
-        ) : <p className="empty-state">Bahan tidak ditemukan. Coba ubah kata kunci atau kategori.</p>}
+        ) : <p className="empty-state">Bahan tidak ditemukan. Coba ubah pencarian atau filter.</p>}
 
         <footer className="stock-footer">
           <p role="status">
-            {filtered.length ? `${offset + 1}–${offset + visible.length} dari ${filtered.length} bahan` : "0 bahan"}
+            {ordered.length ? `${offset + 1}–${offset + visible.length} dari ${ordered.length} bahan` : "0 bahan"}
           </p>
           <nav className="pagination" aria-label="Halaman Daftar Stok">
             <Button type="button" variant="outline" size="icon" aria-label="Halaman Sebelumnya" disabled={page === 1} onClick={() => setPage(page - 1)}>
