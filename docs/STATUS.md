@@ -1,6 +1,6 @@
 # STATUS — SSN Platform
 
-> Terakhir diperbarui: 26 Nov 2026 (P0 kode selesai, gaya tampilan belum cocok; peta jalan disetujui owner).
+> Terakhir diperbarui: 26 Nov 2026 (P0c gaya B + merek selesai dan lolos tinjauan PM; menunggu owner melihat hasil).
 
 ## Peta jalan sampai live (disetujui owner 26 Nov 2026)
 "P0" = paket kerja nomor **nol** (bukan PO / Purchase Order).
@@ -9,7 +9,7 @@
 |---|---|---|---|---|
 | T0 | Akun | Supabase `SN Group` (Free) dengan `ssn-staging` dan `ssn-prod` (Singapore, RLS otomatis aktif, akses API tabel tidak otomatis); Cloudflare; repo private `iebtek/ssn-platform`; Docker Desktop | Owner | ✅ 26 Nov 2026 |
 | T1 | Rumah proyek | `CLAUDE.md`, `AGENTS.md`, STATUS, salinan kajian + PRD CK + referensi Majoo, brief P0 | PM | ✅ 26 Nov 2026 |
-| P0 | Kerangka + opsi gaya | Monorepo, Supabase lokal, CI, halaman `/gaya` data contoh | Codex | ⏳ kerangka lolos tinjauan PM (CI hijau, `8063bc8`, `1af7373`); **gaya belum cocok** (owner: masih "AI slop"), keputusan 26 Nov: dasar template **shadcn-admin** (salin, bukan desain ulang), brief **P0b** ke chat Codex baru (Astra), gabung `main` setelah P0b. Owner minta alternatif lagi → brief `docs/brief/P0b-tiga-alternatif-dari-template.md` (opsi A shadcn-admin, B next-shadcn-dashboard-starter, C shadcn Blocks resmi; salin, bukan desain), P0b selesai (CI hijau `b42c286`, lolos tinjauan PM); owner pilih **opsi B**. Brief `docs/brief/P0c-gaya-b-merek-dan-workspace.md`: logo, palet Terang 2 (tombol `#C8102E`) + Gelap 1, label peringatan kuning, menu bersubmenu, workspace Outlet/CK/HO. ⏳ menunggu dikirim ke chat Codex baru (`.worktrees/p0c`) |
+| P0 | Kerangka + opsi gaya | Monorepo, Supabase lokal, CI, halaman `/gaya` data contoh | Codex | ⏳ kerangka lolos tinjauan PM (CI hijau, `8063bc8`, `1af7373`); **gaya belum cocok** (owner: masih "AI slop"), keputusan 26 Nov: dasar template **shadcn-admin** (salin, bukan desain ulang), brief **P0b** ke chat Codex baru (Astra), gabung `main` setelah P0b. Owner minta alternatif lagi → brief `docs/brief/P0b-tiga-alternatif-dari-template.md` (opsi A shadcn-admin, B next-shadcn-dashboard-starter, C shadcn Blocks resmi; salin, bukan desain), P0b selesai (CI hijau `b42c286`, lolos tinjauan PM); owner pilih **opsi B**. Brief `docs/brief/P0c-gaya-b-merek-dan-workspace.md`: logo, palet Terang 2 (tombol `#C8102E`) + Gelap 1, label peringatan kuning, menu bersubmenu, workspace Outlet/CK/HO. P0c selesai (CI hijau `e66cbf9`, lolos tinjauan PM 26 Nov: token warna sesuai tabel, menu 3 workspace sesuai brief, 34 tangkapan terang/gelap, WebKit ikut CI). ⏳ menunggu owner melihat hasil sebelum digabung ke `main` |
 | – | Pilih gaya | Sambungkan Cloudflare ke repo, coba di HP dan laptop, pilih gaya | Owner (dipandu PM) | belum |
 | P1 | Login + peran | Login Google lewat undangan, peran Owner/Manager/Inventory/PPIC, kerangka navigasi gaya terpilih (dipindah ke `packages/ui`) | Owner (kunci Google), Codex | belum |
 | P2 | Database CK fase 1 | PM tulis ulang PRD bagian 4 jadi skema Postgres; Codex: migrasi, RLS per peran (PPIC tanpa harga), alat impor data awal | PM, Codex | belum |
@@ -33,5 +33,6 @@ Ringkasan di `docs/kajian-stack.md` bagian 0 dan 10.12. Urutan modul: CK → Inv
 
 ## Catatan
 - PRD CK di `docs/modul/produksi-ck/PRD.md` adalah salinan dari SN-Sistem: aturan bisnis berlaku, keputusan tampilan lama tidak berlaku, bagian Apps Script akan ditulis ulang.
-- Temuan tinjauan P0 (tidak menghalangi): tes WebKit belum ikut CI; tata letak `/gaya` masih CSS khusus halaman (`apps/web/app/gaya/preview.css`).
+- Temuan tinjauan P0 (tes WebKit, `preview.css`) sudah beres di P0b/P0c.
+- Catatan kecil tinjauan P0c (tidak menghalangi): Dashboard Head Office hanya punya satu angka per kartu grup; logo di mode terang juga beralas putih (tampak kotak tipis di menu samping abu muda).
 - Belum dicek: apakah R2 wajib kartu; apakah salinan malam dihitung aktivitas sehingga project gratis tidak dijeda saat libur panjang.
