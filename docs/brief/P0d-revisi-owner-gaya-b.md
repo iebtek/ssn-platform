@@ -24,21 +24,21 @@ Warna Prod dipetakan ke token P0c. Merah Prod `#B8191E` diganti merah kita.
 
 | Bagian | Ukuran dan perilaku (dari Prod) | Terang | Gelap |
 |---|---|---|---|
-| Latar menu samping | – | `#FFFFFF` (sama dengan Prod, menggantikan `#FAFAFA`) | `#111111` |
+| Latar menu samping | – | tetap `#FAFAFA` (keputusan owner) | `#111111` |
 | Baris menu | tinggi min 44 px, padding kiri-kanan 10 px, sudut 8 px, huruf 14 px, jarak ikon 12 px | – | – |
 | Hover baris menu, grup, item pop-up | latar abu-abu | `#EEF0F3` | `#222222` |
 | Halaman aktif | latar + teks tebal 600 + **garis kiri merah** 3×24 px, sudut 1,5 px, di tengah tinggi baris | latar `#FBE4E7`, teks `#A00D25`, garis `#C8102E` | latar `#2A1212`, teks `#FF7B73`, garis `#E01010` |
-| Grup sedang terbuka | latar abu-abu muda + teks tebal 600 | `#F7F8F9` | `#1A1A1A` |
+| Grup sedang terbuka | latar abu-abu muda + teks tebal 600 | `#F3F4F6` (Prod `#F7F8F9` tidak terlihat di atas `#FAFAFA`) | `#1A1A1A` |
 | Ikon grup yang memuat halaman aktif | ikon merah | `#A00D25` | `#FF7B73` |
 | Submenu | menjorok 14 px, padding kiri 10 px, garis rel kiri 1 px warna `border`, huruf 13 px | – | – |
-| Kartu workspace (tombol pemilih) | tinggi min 66 px, padding 10/12 px, sudut 10 px; ikon 36×36 px sudut 8 px **latar merah, ikon putih**; nama 14 px tebal 600 + subjudul 12 px redup; panah atas-bawah redup | latar `#F7F8F9`, hover `#EEF0F3`, ikon `#C8102E` | latar `#1A1A1A`, hover `#222222`, ikon `#E01010` |
-| Pop-up pilihan | lebar 280 px, sudut 12 px, garis 1 px, padding 8 px; judul **"Area kerja"** 12 px tebal redup; tiap item tinggi min 60 px, ikon 36×36 latar merah muda, nama + subjudul; kanan: **centang merah** untuk yang aktif, **panah kanan redup** untuk lainnya | item aktif `#F7F8F9`, ikon latar `#FBE4E7` warna `#A00D25` | item aktif `#1A1A1A`, ikon latar `#2A1212` warna `#FF7B73` |
+| Kartu workspace (tombol pemilih) | tinggi min 66 px, padding 10/12 px, sudut 10 px; ikon 36×36 px sudut 8 px **latar merah, ikon putih**; nama 14 px tebal 600 + subjudul 12 px redup; panah atas-bawah redup | latar `#F3F4F6`, hover `#EEF0F3`, ikon `#C8102E` | latar `#1A1A1A`, hover `#222222`, ikon `#E01010` |
+| Pop-up pilihan | lebar 280 px, sudut 12 px, garis 1 px, padding 8 px; judul **"Area kerja"** 12 px tebal redup; tiap item tinggi min 60 px, ikon 36×36 latar merah muda, nama + subjudul; kanan: **centang merah** untuk yang aktif, **panah kanan redup** untuk lainnya | item aktif `#F3F4F6`, ikon latar `#FBE4E7` warna `#A00D25` | item aktif `#1A1A1A`, ikon latar `#2A1212` warna `#FF7B73` |
 | Posisi pop-up | laptop ≥ 1200 px: muncul di **kanan menu samping** (jarak 12 px), sejajar atas tombol. Lebih sempit (termasuk HP di menu geser): di bawah tombol (jarak 8 px) | – | – |
 | Menu diperkecil | kartu workspace tinggal ikon merah 36 px | – | – |
 
-- Subjudul workspace: Outlet "Tim Outlet", Central Kitchen "Produksi & Tim", Head Office "HRD & Logistik".
-- **Kolom "Cari menu"** pindah ke menu samping, tepat di bawah kartu workspace, seperti Prod. Tinggi 44 px, sudut 10 px, garis 1,5 px `#767C85` (gelap: `#8A8A8A`), ikon kaca pembesar di kiri. Pintasan ⌘/Ctrl+K dan pencarian semua submenu tetap jalan. Tombol cari di header dihapus.
-- Kontras: teks redup dan garis kolom cari diuji axe di kedua mode. Kalau ada pasangan yang gagal, laporkan dulu nilai penggantinya.
+- Subjudul workspace: Outlet "Tim Outlet", Central Kitchen "Produksi & Tim", Head Office "HRD & Logistik". Tulisan "Kode Akses" dari Prod **tidak** dipakai (keputusan owner).
+- **Pencarian menu tetap di header** seperti P0c (keputusan owner).
+- Kontras: teks redup di atas latar abu-abu baru diuji axe di kedua mode. Kalau ada pasangan yang gagal, laporkan dulu nilai penggantinya.
 
 ### 3. Breadcrumb bisa diklik
 - Susunan: **Workspace › Grup › Halaman** (contoh: Central Kitchen › Stok › Daftar Stok). Halaman tanpa grup: Workspace › Halaman.
@@ -67,12 +67,11 @@ Warna Prod dipetakan ke token P0c. Merah Prod `#B8191E` diganti merah kita.
 - [ ] `pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm build` lolos.
 - [ ] Logo lengkap dan maskot tanpa alas putih di kedua mode, dan `maskot.png` benar-benar transparan.
 - [ ] Menu samping, hover, halaman aktif (garis kiri merah), grup terbuka, kartu dan pop-up workspace sesuai tabel bagian 2 di 360 px dan 1280 px, terang dan gelap. Pop-up muncul di kanan menu samping pada 1280 px.
-- [ ] Kolom cari di menu samping berfungsi (ketik, pintasan, hasil lintas submenu).
 - [ ] Breadcrumb Workspace › Grup › Halaman. Klik nama workspace membuka Berandanya.
 - [ ] Faktur: lebar maks 1100 px rata kiri, kartu per bagian, blok per barang, tombol Hapus bergaris merah. Alur tambah/hapus/draf/final P0b tetap lulus.
 - [ ] "Normal" hijau dan "Di bawah minimum" kuning dalam bentuk yang sama.
 - [ ] Tangkapan di `docs/modul/produksi-ck/qa-screenshot/p0d/`, terang dan gelap, 360 px dan 1280 px: Beranda CK, Daftar Stok, Faktur (sampai bagian Ringkasan), menu dengan grup terbuka + halaman aktif, **hover pada satu baris menu**, pop-up workspace terbuka, menu diperkecil (1280 px saja).
-- [ ] Playwright (Chromium + WebKit 360 px, Chromium 1280 px) ditambah: klik breadcrumb workspace, cari dari kolom menu samping, posisi pop-up di 1280 px. axe lolos di kedua mode.
+- [ ] Playwright (Chromium + WebKit 360 px, Chromium 1280 px) ditambah: klik breadcrumb workspace, hover/aktif menu, posisi pop-up di 1280 px. axe lolos di kedua mode.
 - [ ] `DEV.md` dan `QA.md` diperbarui untuk P0d: penyimpangan baru dari template B (menu ala Prod) beserta sumbernya.
 - [ ] CI hijau di `codex/p0c`.
 
