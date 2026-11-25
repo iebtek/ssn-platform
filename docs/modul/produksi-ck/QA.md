@@ -36,3 +36,9 @@ Playwright lulus di Chromium 360 px, Chromium 1280 px, dan WebKit 360 px. Uji me
 ## Daftar Stok dengan pengelompokan status
 
 Typecheck, lint, lima tes unit, dan build statis lulus. Enam pemeriksaan Playwright lulus di Chromium 360/1280 px dan WebKit 360 px. Tautan `/gaya/stok/` langsung membuka tema netral. Filter status menampilkan tiga bahan di bawah minimum, termasuk Kol Putih yang habis. Pencarian, kategori, paging, dan pengujian kontras serta luapan halaman juga lulus. [Tampilan HP](qa-screenshot/p0/a-360-stok.png) · [Tampilan laptop](qa-screenshot/p0/a-1280-stok.png)
+
+## Revisi blok sidebar resmi
+
+- Typecheck, lint, lima tes unit, dan build ekspor statis lulus.
+- Enam tes Playwright lulus di Chromium 360 dan 1280 px serta WebKit 360 px. Pada halaman blok, uji mencakup halaman kedua, pencarian lewat kode bahan, filter status, hasil kosong, buka menu HP, ringkas menu laptop, buka faktur dan kembali ke hasil pencarian yang sama.
+- Pemeriksaan lebar halaman dan kontras teks lulus pada Daftar Stok. Uji fisik iPhone dan tautan Cloudflare masih tertunda. [Tampilan HP](qa-screenshot/p0/shadcn-stok-360.png) · [Tampilan laptop](qa-screenshot/p0/shadcn-stok-1280.png)

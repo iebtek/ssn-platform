@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Boxes, LayoutDashboard, ReceiptText, Soup } from "lucide-react";
 import { Dashboard } from "./dashboard";
@@ -68,6 +69,7 @@ export function StylePreview({
             <strong>Pratinjau Gaya</strong>
             <span className="active-theme-name">{themes.find((option) => option.id === theme)?.name}</span>
             <span>Data Fiktif</span>
+            <Link href="/gaya/stok/" className="text-xs underline underline-offset-2">Coba versi shadcn</Link>
           </div>
           <fieldset className="theme-options">
             <legend className="sr-only">Pilih Gaya Tampilan</legend>

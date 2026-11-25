@@ -79,7 +79,7 @@
   background: var(--panel);
 }
 
-.theme-caption { display: flex; align-items: baseline; gap: var(--space-sm); }
+.theme-caption { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-sm); }
 .theme-caption span { color: var(--muted-ink); font-size: var(--small-size); }
 
 .theme-options {
@@ -373,7 +373,7 @@
 @media (max-width: 47.99rem) {
   .theme-name { display: none; }
   .active-theme-name { display: inline; }
-  .theme-caption > span:last-child { margin-inline-start: auto; }
+  .theme-caption > a:last-child { margin-inline-start: auto; }
 }
 
 .stock-panel .stock-group {

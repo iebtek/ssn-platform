@@ -1,5 +1,5 @@
 import { Fragment, useState } from "react";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleCheck, CircleMinus, CirclePlus, CircleAlert, Search } from "lucide-react";
 import { formatNumber, formatRupiah } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import { Card } from "@ssn/ui/components/card";
@@ -7,23 +7,28 @@ import { Input } from "@ssn/ui/components/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@ssn/ui/components/table";
 import { categories, stock, type StockItem } from "./demo-data";
 
-const pageSize = 6;
-
-function StockStatus({ item }: { item: StockItem }) {
-  if (item.quantity <= 0) return <span className="status" data-status="empty">Habis</span>;
-  if (item.quantity < item.minimum) return <span className="status" data-status="low">Di Bawah Minimum</span>;
-  return <span className="status" data-status="ok">Aman</span>;
+function StockStatus({ item, workspace }: { item: StockItem; workspace: boolean }) {
+  const state = item.quantity <= 0 ? "empty" : item.quantity < item.minimum ? "low" : "ok";
+  const { label, icon: Icon } = {
+    empty: { label: "Habis", icon: CircleMinus },
+    low: { label: "Di Bawah Minimum", icon: CircleAlert },
+    ok: { label: "Aman", icon: CircleCheck },
+  }[state];
+  return <span className="status" data-status={state}>{workspace && <Icon aria-hidden="true" />}{label}</span>;
 }
 
-export function StockList() {
+export function StockList({ workspace = false }: { workspace?: boolean }) {
+  const pageSize = workspace ? 10 : 6;
+  const Panel = workspace ? "div" : Card;
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
   const query = search.trim().toLocaleLowerCase("id-ID");
-  const filtered = stock.filter((item) =>
-    item.name.toLocaleLowerCase("id-ID").includes(query) && (!category || item.category === category),
-  );
+  const filtered = stock.filter((item) => {
+    const searchable = workspace ? `${item.id} ${item.name}` : item.name;
+    return searchable.toLocaleLowerCase("id-ID").includes(query) && (!category || item.category === category);
+  });
   const low = filtered.filter((item) => item.quantity < item.minimum);
   const safe = filtered.filter((item) => item.quantity >= item.minimum);
   const groups = [
@@ -44,42 +49,48 @@ export function StockList() {
       <div className="screen-header">
         <div>
           <h1>Daftar Stok</h1>
-          <p>Stok sekarang dan harga modal rata-rata per satuan.</p>
+          <p>{workspace ? `${stock.length} bahan · ${stock.filter((item) => item.quantity < item.minimum).length} di bawah minimum` : "Stok sekarang dan harga modal rata-rata per satuan."}</p>
         </div>
       </div>
-      <Card className="stock-panel">
+      <Panel className="stock-panel">
         <div className="stock-filters">
           <div className="search-field">
-            <label className="sr-only" htmlFor="stock-search">Cari Nama Bahan</label>
+            <label className="sr-only" htmlFor="stock-search">{workspace ? "Cari kode atau nama bahan" : "Cari Nama Bahan"}</label>
             <Search aria-hidden="true" />
             <Input
               type="search"
               id="stock-search"
-              placeholder="Cari nama bahan…"
+              placeholder={workspace ? "Cari kode atau nama bahan…" : "Cari nama bahan…"}
               value={search}
               onChange={(event) => { setSearch(event.target.value); setPage(1); }}
             />
           </div>
           <label className="sr-only" htmlFor="stock-category">Kategori</label>
-          <select
-            className="select-control"
-            id="stock-category"
-            value={category}
-            onChange={(event) => { setCategory(event.target.value); setPage(1); }}
-          >
-            <option value="">Semua Kategori</option>
-            {categories.map((name) => <option key={name}>{name}</option>)}
-          </select>
-          <select
-            className="select-control"
-            aria-label="Status Stok"
-            value={status}
-            onChange={(event) => { setStatus(event.target.value); setPage(1); }}
-          >
-            <option value="">Semua Status</option>
-            <option value="low">Di Bawah Minimum</option>
-            <option value="ok">Aman</option>
-          </select>
+          <div className="stock-filter-control">
+            {workspace && <CirclePlus aria-hidden="true" />}
+            <select
+              className="select-control"
+              id="stock-category"
+              value={category}
+              onChange={(event) => { setCategory(event.target.value); setPage(1); }}
+            >
+              <option value="">{workspace ? "Kategori" : "Semua Kategori"}</option>
+              {categories.map((name) => <option key={name}>{name}</option>)}
+            </select>
+          </div>
+          <div className="stock-filter-control">
+            {workspace && <CirclePlus aria-hidden="true" />}
+            <select
+              className="select-control"
+              aria-label="Status Stok"
+              value={status}
+              onChange={(event) => { setStatus(event.target.value); setPage(1); }}
+            >
+              <option value="">{workspace ? "Status" : "Semua Status"}</option>
+              <option value="low">Di Bawah Minimum</option>
+              <option value="ok">Aman</option>
+            </select>
+          </div>
         </div>
 
         {visible.length > 0 ? (
@@ -89,6 +100,7 @@ export function StockList() {
                 <caption className="sr-only">Stok Bahan Central Kitchen</caption>
                 <TableHeader>
                   <TableRow>
+                    {workspace && <TableHead scope="col">Kode</TableHead>}
                     <TableHead scope="col">Nama Bahan</TableHead>
                     <TableHead scope="col">Kategori</TableHead>
                     <TableHead scope="col" className="align-number">Stok</TableHead>
@@ -100,15 +112,16 @@ export function StockList() {
                 <TableBody>
                   {pageGroups.map((group) => (
                     <Fragment key={group.key}>
-                      <TableRow><TableHead colSpan={6} className="stock-group">{group.label} · {group.items.length} bahan</TableHead></TableRow>
+                      <TableRow><TableHead colSpan={workspace ? 7 : 6} className="stock-group">{group.label} · {group.items.length} bahan</TableHead></TableRow>
                       {group.visibleItems.map((item) => (
                         <TableRow key={item.id}>
+                          {workspace && <TableCell className="item-code">{item.id}</TableCell>}
                           <TableCell className="item-name">{item.name}</TableCell>
                           <TableCell>{item.category}</TableCell>
                           <TableCell className="align-number">{formatNumber(item.quantity)}</TableCell>
                           <TableCell>{item.unit}</TableCell>
                           <TableCell className="align-number">{formatRupiah(item.cost)}</TableCell>
-                          <TableCell><StockStatus item={item} /></TableCell>
+                          <TableCell><StockStatus item={item} workspace={workspace} /></TableCell>
                         </TableRow>
                       ))}
                     </Fragment>
@@ -123,8 +136,8 @@ export function StockList() {
                   {group.visibleItems.map((item) => (
                     <li key={item.id}>
                       <div className="stock-card-top">
-                        <div><h2>{item.name}</h2><p>{item.category}</p></div>
-                        <StockStatus item={item} />
+                        <div><h2>{item.name}</h2><p>{workspace && <>{item.id} · </>}{item.category}</p></div>
+                        <StockStatus item={item} workspace={workspace} />
                       </div>
                       <dl>
                         <div><dt>Stok</dt><dd>{formatNumber(item.quantity)} {item.unit}</dd></div>
@@ -152,7 +165,7 @@ export function StockList() {
             </Button>
           </nav>
         </footer>
-      </Card>
+      </Panel>
     </section>
   );
 }

@@ -124,9 +124,37 @@ test("pratinjau statis, lima tema, tiga layar, dan alur utama CK", async ({ page
   expect(errors).toEqual([]);
 });
 
-test("tautan contoh tabel langsung membuka Daftar Stok", async ({ page }) => {
+test("blok shadcn untuk stok, filter, dan navigasi", async ({ page }, testInfo) => {
   await page.goto("/gaya/stok/");
   await expect(page.getByRole("heading", { name: "Daftar Stok", exact: true })).toBeVisible();
-  await expect(page.getByRole("radio", { name: "A — Bersih Netral" })).toBeChecked();
+  const width = page.viewportSize()!.width;
+  const menu = page.getByRole("main").getByRole("button", { name: "Buka atau tutup menu" });
+  const search = page.getByRole("searchbox");
+  await page.evaluate(() => document.fonts.ready);
+  await checkOverflow(page);
+  await checkContrast(page, `Daftar Stok shadcn, ${width} px`);
+  if (process.env.P0_SCREENSHOTS && testInfo.project.name.startsWith("chromium")) {
+    await mkdir(screenshotDir, { recursive: true });
+    await page.screenshot({ path: `${screenshotDir}/shadcn-stok-${width}.png`, fullPage: true });
+  }
+  await page.getByRole("button", { name: "Halaman Berikutnya" }).click();
+  await expect(page.getByRole("status")).toHaveText("11–14 dari 14 bahan");
+  await search.fill("bb-004");
+  await expect(page.getByRole("status")).toHaveText("1–1 dari 1 bahan");
+  await page.getByRole("combobox", { name: "Status Stok" }).selectOption("ok");
+  await expect(page.getByText(/Bahan tidak ditemukan/)).toBeVisible();
+  await page.getByRole("combobox", { name: "Status Stok" }).selectOption("");
+  await menu.click();
+  const nav = page.getByRole("navigation", { name: "Menu Central Kitchen" });
+  if (width < 768) {
+    await expect(page.getByRole("dialog")).toBeVisible();
+  } else {
+    await expect(page.locator('[data-collapsible="icon"]')).toBeVisible();
+  }
+  await nav.getByRole("button", { name: "Faktur Pembelian" }).click();
+  await expect(page.getByRole("heading", { name: "Faktur Pembelian", exact: true })).toBeVisible();
+  if (width < 768) await menu.click();
+  await nav.getByRole("button", { name: "Daftar Stok" }).click();
+  await expect(search).toHaveValue("bb-004");
   await checkOverflow(page);
 });

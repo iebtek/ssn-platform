@@ -3,6 +3,12 @@
 @import "@fontsource-variable/inter";
 
 @theme inline {
+  --color-sidebar: var(--soft);
+  --color-sidebar-foreground: var(--ink);
+  --color-sidebar-border: var(--line);
+  --color-sidebar-accent: var(--brand-soft);
+  --color-sidebar-accent-foreground: var(--ink);
+  --color-sidebar-ring: var(--brand);
   --color-background: var(--surface);
   --color-foreground: var(--ink);
   --color-card: var(--panel);
@@ -231,3 +237,22 @@
   background: var(--surface);
 }
 [data-theme="E"] .invoice-total strong { color: var(--brand-ink); }
+
+[data-theme="workspace"] {
+  --surface: #fff;
+  --panel: #fff;
+  --ink: #18181b;
+  --muted-ink: #62626b;
+  --line: #e4e4e7;
+  --control-line: #d4d4d8;
+  --soft: #fafafa;
+  --brand: #27272a;
+  --brand-ink: #18181b;
+  --brand-soft: #ededf0;
+  --control-radius: 0.375rem;
+  --panel-radius: 0.5rem;
+  --panel-shadow: none;
+  --heading-size: 1.875rem;
+  --row-pad: 0.75rem;
+  --control-size: 2.25rem;
+}

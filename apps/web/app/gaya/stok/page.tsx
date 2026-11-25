@@ -1,6 +1,7 @@
-import { StylePreview } from "../style-preview";
+import { StockWorkspace } from "./workspace";
 import "../preview.css";
+import "./workspace.css";
 
 export default function StockPreviewPage() {
-  return <StylePreview initialTheme="A" initialScreen="stock" />;
+  return <StockWorkspace />;
 }

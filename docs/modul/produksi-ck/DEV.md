@@ -41,4 +41,6 @@ D · Pusat Kendali membuka pratinjau dengan navigasi biru malam, kepala layar be
 
 ## Contoh Daftar Stok dengan shadcn/ui
 
-Tautan `/gaya/stok/` membuka Daftar Stok dalam tema netral. Tabel, tombol, input pencarian, dan kartu memakai kode bersama di `packages/ui`. Acuan susunan toolbar berasal dari [shadcn Tasks](https://ui.shadcn.com/examples/tasks). Pengelompokan daftar mengikuti pola [Plane](https://docs.plane.so/introduction/tutorials/organize-and-view-work). Pencarian, kategori, dan status diterapkan sebelum pembagian halaman. Jumlah pada judul kelompok menghitung semua bahan yang sesuai filter. Perubahan ini memakai dependensi yang sudah terpasang.
+Halaman `/gaya/stok/` memakai susunan blok resmi `sidebar-07`. Komponen Sidebar, Sheet (panel menu HP), dan Tooltip (nama menu saat diringkas) diadaptasi dari kode sumber shadcn/ui New York di `packages/ui`. Paket UI memakai Lucide versi yang sudah dipakai aplikasi untuk ikon bawaan ketiga komponen. [Blok sidebar resmi](https://ui.shadcn.com/blocks/sidebar#sidebar-07) · [Kode sidebar New York](https://ui.shadcn.com/r/styles/new-york/sidebar.json)
+
+Susunan pencarian, filter ringkas, dan tabel mengikuti contoh Tasks. Daftar menampilkan kode bahan, mengutamakan bahan di bawah minimum, dan memuat sepuluh bahan per halaman. Di HP tiap baris menampilkan stok dan harga per satuan tanpa perlu menggeser layar ke samping. Pencarian dan filter tetap terisi setelah pengguna membuka faktur lalu kembali. Lima opsi awal tersedia lewat menu **Bandingkan gaya**. [Contoh Tasks](https://ui.shadcn.com/examples/tasks)
