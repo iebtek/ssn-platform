@@ -1,21 +1,37 @@
 # STATUS — SSN Platform
 
-> Terakhir diperbarui: 26 Nov 2026 (T1 disiapkan PM).
+> Terakhir diperbarui: 26 Nov 2026 (P0 kode selesai, gaya tampilan belum cocok; peta jalan disetujui owner).
 
-## Posisi sekarang
-| Tahap | Isi | Status |
-|-------|-----|--------|
-| T0 | Akun: Supabase `SN Group` (Free) dengan project `ssn-staging` dan `ssn-prod` (Singapore, RLS otomatis aktif, akses API tabel tidak otomatis); Cloudflare; repo private `iebtek/ssn-platform`; Docker Desktop di laptop | ✅ 26 Nov 2026 |
-| T1 | Rumah proyek: `CLAUDE.md`, `AGENTS.md`, STATUS, salinan kajian + PRD CK + referensi Majoo, brief P0 | ✅ disiapkan PM 26 Nov 2026 |
-| P0 | Codex: kerangka monorepo + Supabase lokal + CI + 3 opsi gaya tampilan (data contoh) | ⏳ menunggu dikirim ke Codex (`docs/brief/P0-kerangka-dan-opsi-gaya.md`) |
-| — | Owner: sambungkan Cloudflare ke repo (setelah P0 ada kode) | ⏳ dipandu PM |
-| — | Owner pilih gaya tampilan dari link pratinjau | ⏳ setelah P0 |
-| P1 dst | Skema Postgres CK (PM tulis ulang bagian 4 PRD), login Google + peran, menu CK fase 1 | belum |
-| — | Cadangan R2 aktif | wajib sebelum data asli masuk |
+## Peta jalan sampai live (disetujui owner 26 Nov 2026)
+"P0" = paket kerja nomor **nol** (bukan PO / Purchase Order).
+
+| # | Tahap | Isi | Yang mengerjakan | Status |
+|---|---|---|---|---|
+| T0 | Akun | Supabase `SN Group` (Free) dengan `ssn-staging` dan `ssn-prod` (Singapore, RLS otomatis aktif, akses API tabel tidak otomatis); Cloudflare; repo private `iebtek/ssn-platform`; Docker Desktop | Owner | ✅ 26 Nov 2026 |
+| T1 | Rumah proyek | `CLAUDE.md`, `AGENTS.md`, STATUS, salinan kajian + PRD CK + referensi Majoo, brief P0 | PM | ✅ 26 Nov 2026 |
+| P0 | Kerangka + opsi gaya | Monorepo, Supabase lokal, CI, halaman `/gaya` data contoh | Codex | ⏳ kerangka lolos tinjauan PM (CI hijau, `8063bc8`, `1af7373`); **gaya belum cocok** (owner: masih "AI slop"), keputusan 26 Nov: dasar template **shadcn-admin** (salin, bukan desain ulang), brief **P0b** ke chat Codex baru (Astra), gabung `main` setelah P0b. ⏸ menunggu owner memfinalkan pilihan design system |
+| – | Pilih gaya | Sambungkan Cloudflare ke repo, coba di HP dan laptop, pilih gaya | Owner (dipandu PM) | belum |
+| P1 | Login + peran | Login Google lewat undangan, peran Owner/Manager/Inventory/PPIC, kerangka navigasi gaya terpilih (dipindah ke `packages/ui`) | Owner (kunci Google), Codex | belum |
+| P2 | Database CK fase 1 | PM tulis ulang PRD bagian 4 jadi skema Postgres; Codex: migrasi, RLS per peran (PPIC tanpa harga), alat impor data awal | PM, Codex | belum |
+| P3 | Data induk | Bahan Baku (+ satuan), Supplier | Codex | belum |
+| P4 | Pembelian | Purchase Order, Faktur Pembelian (final menambah stok + memperbarui harga modal) | Codex | belum |
+| P5 | Stok | Daftar Stok, Stok Opname, Stok Terbuang, email stok menipis | Codex | belum |
+| P6 | Siap Prod | Cadangan malam R2 + uji pulih, pemantauan galat, siapkan `ssn-prod`, uji kecepatan HP 4G | Codex, PM, Owner | belum |
+| – | Uji owner + tim | Semua menu fase 1 di Staging (HP asli), uji akses per peran | Owner, tim CK | belum |
+| 🚀 | LIVE CK fase 1 | Rilis note, izin owner, undang tim, impor 122 bahan + 52 produk + 28 supplier, Stok Opname awal, lalu transaksi | PM, Owner | belum |
+| – | Jalan paralel | Majoo tetap hidup; SSN dipakai harian ≥ 2 minggu sampai saldo cocok fisik | Tim CK | belum |
+| P7 | Fase 2: Acuan | Acuan Produksi (resep berversi) | Codex | setelah fase 1 dipakai harian |
+| P8 | Fase 2: Produksi | Rencana + Log Produksi + Daftar Log (potong stok bahan) | Codex | belum |
+| P9 | Fase 2: Penjualan | Penjualan CK ke Outlet | Codex | belum |
+| 🚀 | LIVE CK fase 2 | Uji, rilis note, izin owner | PM, Owner | belum |
+| 🏁 | Matikan Majoo CK | Semua butir PRD 5.2 tercentang | Owner | belum |
+
+Perkiraan kajian 7–10 minggu sampai fase 1 live; diukur ulang setelah P1 (P0 kode selesai ±25 menit, penentu kecepatan = uji owner).
 
 ## Keputusan yang berlaku
 Ringkasan di `docs/kajian-stack.md` bagian 0 dan 10.12. Urutan modul: CK → Inventory Outlet → POS + Promo → Shopee/TikTok → HRD.
 
 ## Catatan
 - PRD CK di `docs/modul/produksi-ck/PRD.md` adalah salinan dari SN-Sistem: aturan bisnis berlaku, keputusan tampilan lama tidak berlaku, bagian Apps Script akan ditulis ulang.
+- Temuan tinjauan P0 (tidak menghalangi): tes WebKit belum ikut CI; tata letak `/gaya` masih CSS khusus halaman (`apps/web/app/gaya/preview.css`).
 - Belum dicek: apakah R2 wajib kartu; apakah salinan malam dihitung aktivitas sehingga project gratis tidak dijeda saat libur panjang.
