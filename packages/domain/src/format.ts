@@ -21,3 +21,17 @@ export function invoiceSubtotal(quantity: string, price: string) {
   const unitPrice = parseNonNegativeNumber(price) ?? 0;
   return Math.round(units * unitPrice);
 }
+
+export type StockMovement = {
+  opening: number;
+  invoices: number;
+  waste: number;
+  counted: number;
+  late: number;
+};
+
+export function stockBalance(movement: StockMovement) {
+  const adjustment = movement.counted + movement.late;
+  const closing = movement.opening + movement.invoices - movement.waste + adjustment;
+  return { adjustment, closing: Number(closing.toFixed(3)) };
+}

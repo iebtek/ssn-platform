@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatNumber, formatRupiah, invoiceSubtotal, parseNonNegativeNumber } from "./format";
+import { formatNumber, formatRupiah, invoiceSubtotal, stockBalance, parseNonNegativeNumber } from "./format";
 
 describe("format angka Indonesia", () => {
   it("memisahkan ribuan dengan titik dan pecahan dengan koma", () => {
@@ -34,5 +34,12 @@ describe("subtotal faktur contoh", () => {
     expect(invoiceSubtotal("12,5", "61.000")).toBe(762500);
     expect(invoiceSubtotal("1,5", "1.001")).toBe(1502);
     expect(invoiceSubtotal("", "1.000")).toBe(0);
+  });
+});
+
+describe("saldo fase 1 sesuai keputusan 146", () => {
+  it("menjumlahkan Selisih Hitung dan Telat Input secara bertanda", () => {
+    expect(stockBalance({ opening: 8.5, invoices: 5, waste: 2, counted: -1, late: 0.5 }))
+      .toEqual({ adjustment: -0.5, closing: 11 });
   });
 });

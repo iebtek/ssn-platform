@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "SSN Platform · Central Kitchen",
-  description: "Pratinjau lima gaya tampilan Central Kitchen SSN.",
+  description: "Pratinjau tiga template Central Kitchen SSN.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

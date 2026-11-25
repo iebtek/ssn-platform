@@ -1,3 +1,42 @@
+# QA P0b — Tiga template Central Kitchen
+
+Pengujian memakai berkas hasil ekspor statis di `apps/web/out`. Playwright membuka galeri dan menjalankan alur yang sama pada A, B, dan C. Tinggi layar uji 900 px.
+
+| Kriteria brief | Hasil dan bukti |
+| --- | --- |
+| Instalasi terkunci, typecheck, lint, tes unit, build statis | **Lolos lokal.** Empat paket lulus pemeriksaan tipe, ESLint selesai, enam tes unit lolos. Build menghasilkan galeri dan sembilan layar. Galeri dan tiga gambar kecil juga diuji dari rute utama. |
+| Sembilan layar pada 360 px dan 1280 px | **Lolos.** Pengujian membandingkan lebar dokumen dengan lebar viewport pada setiap layar serta dialog final. Rincian ukuran area gulir stok ada di [DEV.md](DEV.md). |
+| Data stok keputusan 146 | **Lolos.** Tes memeriksa urutan semua 12 judul, mengaktifkan Selisih Hitung melalui Kolom, lalu memeriksa kepala grup Selisih Opname. Tes unit mencakup koreksi hitung negatif dan telat input positif. |
+| Tabel lebar di HP | **Lolos.** Chromium dan WebKit menggeser pembungkus sampai Aksi. Seluruh halaman tetap selebar 360 px. Bukti posisi akhir tersedia untuk setiap opsi di bawah. |
+| Tangkapan layar dan perbandingan demo asli | **Tersedia.** Ada 18 tangkapan layar utama, enam pasang perbandingan dalam PNG 2560 × 900 px, tiga tangkapan stok setelah digeser, dan tiga dialog final di HP. Asal demo B dijelaskan di bawah. |
+| Chromium 360/1280, WebKit 360, alur stok dan faktur | **Lolos lokal, 12/12.** Tes mencari dan memfilter stok, mengubah halaman, membuka aksi baris, memeriksa hasil kosong, menambah lalu menghapus barang, memeriksa perubahan total, simpan draf, menolak jumlah nol, membatalkan konfirmasi, lalu menyimpan final dan memeriksa penguncian. Workflow memasang Chromium dan WebKit. [Tes browser](../../../tests/gaya.spec.ts) |
+| Kontras teks | **Lolos untuk keadaan yang diuji.** Aturan `color-contrast` axe dijalankan pada galeri, setiap layar awal, dan dialog final. Pada pemeriksaan awal, dua tautan A menghasilkan rasio 4,34:1. Setelah memakai warna teks utama dari template, pemeriksaan ulang lulus. |
+| Lisensi, sumber, dan data | Ketiga lisensi MIT disalin dari revisi sumber masing-masing. Pemetaan layar dan perubahan tersedia di [DEV.md](DEV.md). Pemindaian 115 berkas teks proyek menghasilkan 0 kecocokan pola alamat kontak, nomor HP, dan kunci. Berkas konfigurasi privat dikecualikan. Ketiga lisensi identik byte demi byte dengan sumber. |
+| CI pada cabang | [Hasil GitHub Actions cabang codex/p0b](https://github.com/iebtek/ssn-platform/actions/workflows/ci.yml?query=branch%3Acodex%2Fp0b). |
+
+## Bukti per opsi
+
+Setiap gambar perbandingan menempatkan demo sumber di kiri dan SSN di kanan. Keduanya diambil pada 1280 × 900 px.
+
+| Opsi | Perbandingan sumber dan SSN | Layar 360 px | Layar 1280 px | Interaksi 360 px |
+| --- | --- | --- | --- | --- |
+| A | [Beranda](qa-screenshot/p0b/a-banding-beranda.png) · [Stok](qa-screenshot/p0b/a-banding-stok.png) | [Beranda](qa-screenshot/p0b/a-360-beranda.png) · [Stok](qa-screenshot/p0b/a-360-stok.png) · [Faktur](qa-screenshot/p0b/a-360-faktur.png) | [Beranda](qa-screenshot/p0b/a-1280-beranda.png) · [Stok](qa-screenshot/p0b/a-1280-stok.png) · [Faktur](qa-screenshot/p0b/a-1280-faktur.png) | [Aksi](qa-screenshot/p0b/a-360-stok-aksi.png) · [Konfirmasi](qa-screenshot/p0b/a-360-konfirmasi.png) |
+| B | [Beranda](qa-screenshot/p0b/b-banding-beranda.png) · [Stok](qa-screenshot/p0b/b-banding-stok.png) | [Beranda](qa-screenshot/p0b/b-360-beranda.png) · [Stok](qa-screenshot/p0b/b-360-stok.png) · [Faktur](qa-screenshot/p0b/b-360-faktur.png) | [Beranda](qa-screenshot/p0b/b-1280-beranda.png) · [Stok](qa-screenshot/p0b/b-1280-stok.png) · [Faktur](qa-screenshot/p0b/b-1280-faktur.png) | [Aksi](qa-screenshot/p0b/b-360-stok-aksi.png) · [Konfirmasi](qa-screenshot/p0b/b-360-konfirmasi.png) |
+| C | [Beranda](qa-screenshot/p0b/c-banding-beranda.png) · [Stok](qa-screenshot/p0b/c-banding-stok.png) | [Beranda](qa-screenshot/p0b/c-360-beranda.png) · [Stok](qa-screenshot/p0b/c-360-stok.png) · [Faktur](qa-screenshot/p0b/c-360-faktur.png) | [Beranda](qa-screenshot/p0b/c-1280-beranda.png) · [Stok](qa-screenshot/p0b/c-1280-stok.png) · [Faktur](qa-screenshot/p0b/c-1280-faktur.png) | [Aksi](qa-screenshot/p0b/c-360-stok-aksi.png) · [Konfirmasi](qa-screenshot/p0b/c-360-konfirmasi.png) |
+
+Tangkapan A berasal dari demo publik. Untuk C, dashboard diambil dari tampilan blok resmi dan halaman Tasks digulir ke contoh tabel. Informasi kontak pada tangkapan sumber disamarkan. [Demo A](https://shadcn-admin.netlify.app/) · [Dashboard C](https://ui.shadcn.com/view/new-york-v4/dashboard-01) · [Tasks C](https://ui.shadcn.com/examples/tasks)
+
+Hosting B mengembalikan **Deployment Paused** pada rute dashboard dan produk. Dua pembanding B diambil dari revisi resmi yang sama dengan kode SSN, dijalankan di localhost menggunakan fasilitas resmi `node scripts/cleanup.js clerk sentry` pada salinan sementara. Dashboard dan produk memakai halaman serta data asli template. Simbol alat pengembangan disembunyikan saat memotret. Kesamaan dengan versi yang sebelumnya tayang di hosting B belum dapat diperiksa. [Sumber B](https://github.com/Kiranism/next-shadcn-dashboard-starter/tree/89f4e257650905a3a206f8449757f981bb811306)
+
+## Batas bukti
+
+- WebKit desktop dengan viewport dan sentuhan 360 px menguji mesin browser Safari. Kenyamanan menggeser tabel dengan jari di iPhone atau Android fisik masih memerlukan uji Owner.
+- Axe memeriksa kontras teks yang bisa dievaluasi pada keadaan uji. Penilaian visual kemiripan dan pilihan template menunggu Owner/PM.
+- Draf dan final disimulasikan di layar. Login, penyimpanan transaksi, dan pengaruh transaksi ke stok produksi berada pada fase selanjutnya.
+
+<details>
+<summary>Arsip QA P0</summary>
+
 # QA P0 — Kerangka dan Opsi Gaya
 
 Pengujian memakai hasil ekspor statis dan data fiktif. Tampilan diperiksa pada lebar 360 px dan 1280 px.
@@ -42,3 +81,5 @@ Typecheck, lint, lima tes unit, dan build statis lulus. Enam pemeriksaan Playwri
 - Typecheck, lint, lima tes unit, dan build ekspor statis lulus.
 - Enam tes Playwright lulus di Chromium 360 dan 1280 px serta WebKit 360 px. Pada halaman blok, uji mencakup halaman kedua, pencarian lewat kode bahan, filter status, hasil kosong, buka menu HP, ringkas menu laptop, buka faktur dan kembali ke hasil pencarian yang sama.
 - Pemeriksaan lebar halaman dan kontras teks lulus pada Daftar Stok. Uji fisik iPhone dan tautan Cloudflare masih tertunda. [Tampilan HP](qa-screenshot/p0/shadcn-stok-360.png) · [Tampilan laptop](qa-screenshot/p0/shadcn-stok-1280.png)
+
+</details>

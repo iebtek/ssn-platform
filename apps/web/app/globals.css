@@ -1,27 +1,12 @@
 @import "tailwindcss";
 @import "@ssn/ui/theme.css";
 @source "../../../packages/ui/src";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@custom-variant data-horizontal (&[data-orientation='horizontal']);
+@custom-variant data-vertical (&[data-orientation='vertical']);
 
 @layer base {
-  * { border-color: var(--line); }
+  * { @apply border-border outline-ring/50; }
+  body { @apply bg-background text-foreground; font-family: var(--font-sans); }
 }
-
-body {
-  background: var(--surface);
-  color: var(--ink);
-  font-family: var(--type-body);
-}
-
-button:not(:disabled), select:not(:disabled) { cursor: pointer; }
-:focus-visible { outline: var(--focus-width) solid var(--brand); outline-offset: 3px; }
-svg { flex-shrink: 0; }
-
-.home {
-  display: grid;
-  justify-items: start;
-  gap: var(--gap);
-  padding: var(--gutter);
-}
-
-.home h1 { font-size: var(--heading-size); font-weight: 700; }
-.home a { color: var(--brand-ink); text-decoration: underline; }

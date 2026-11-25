@@ -1,11 +1,4 @@
-import Link from "next/link";
+// Galeri SSN P0b · shadcn-ui/ui, apps/v4/registry/new-york-v4/ui/card.tsx.
+import { PreviewGallery } from "./gaya/gallery";
 
-export default function Home() {
-  return (
-    <main className="home">
-      <h1>SSN Platform</h1>
-      <Link href="/gaya/stok/">Buka Daftar Stok Central Kitchen</Link>
-      <Link href="/gaya/">Buka Pratinjau Gaya Central Kitchen</Link>
-    </main>
-  );
-}
+export default PreviewGallery;
