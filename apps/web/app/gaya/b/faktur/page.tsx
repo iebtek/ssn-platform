@@ -1,16 +1,10 @@
-// Kiranism/next-shadcn-dashboard-starter · src/features/products/components/product-form.tsx
-import { Card, CardContent, CardHeader } from "../_ui/card";
 import { InvoiceForm } from "../../invoice";
 
 export default function InvoicePage() {
   return (
-    <Card className="mx-auto w-full max-w-3xl">
-      <CardHeader>
-        <h1 className="text-left text-2xl font-bold">Faktur Pembelian</h1>
-      </CardHeader>
-      <CardContent>
-        <InvoiceForm />
-      </CardContent>
-    </Card>
+    <section className="flex w-full max-w-invoice flex-col gap-4">
+      <h1 className="text-2xl font-bold tracking-tight">Faktur Pembelian</h1>
+      <InvoiceForm />
+    </section>
   );
 }

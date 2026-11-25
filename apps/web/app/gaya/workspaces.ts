@@ -1,5 +1,5 @@
 export type MenuGroup = { name: string; children?: string[]; legacy?: boolean };
-export type Workspace = { slug: string; name: string; home: string; groups: MenuGroup[] };
+export type Workspace = { slug: string; name: string; subtitle: string; home: string; groups: MenuGroup[] };
 
 function staffGroups(team: string): MenuGroup[] {
   return [
@@ -12,6 +12,7 @@ function staffGroups(team: string): MenuGroup[] {
 export const centralKitchen: Workspace = {
   slug: "central-kitchen",
   name: "Central Kitchen",
+  subtitle: "Produksi & Tim",
   home: "Beranda Central Kitchen",
   groups: [
     { name: "Stok", children: ["Daftar Stok", "Stok Opname", "Stok Terbuang"] },
@@ -25,12 +26,14 @@ export const centralKitchen: Workspace = {
 export const outlet: Workspace = {
   slug: "outlet",
   name: "Outlet",
+  subtitle: "Tim Outlet",
   home: "Beranda Outlet",
   groups: staffGroups("Absen Team Outlet"),
 };
 export const headOffice: Workspace = {
   slug: "head-office",
   name: "Head Office",
+  subtitle: "HRD & Logistik",
   home: "Dashboard Head Office",
   groups: [
     { name: "HRD", children: ["Dashboard HRD", "Rekap absen"], legacy: true },

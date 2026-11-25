@@ -231,8 +231,15 @@ export function StockTable() {
                           : undefined
                       }
                     >
-                      {col.key === "status" && value !== "Normal" ? (
-                        <span className="rounded-full bg-warning px-2 py-0.5 text-xs font-medium text-warning-foreground">
+                      {col.key === "status" ? (
+                        <span
+                          className={
+                            "rounded-full px-2 py-0.5 text-xs font-medium " +
+                            (value === "Normal"
+                              ? "bg-success text-success-foreground"
+                              : "bg-warning text-warning-foreground")
+                          }
+                        >
                           {value}
                         </span>
                       ) : typeof value === "number" ? (

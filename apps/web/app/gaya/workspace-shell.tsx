@@ -2,7 +2,15 @@
 "use client";
 import { MenuSearch } from "./menu-search";
 import type { CSSProperties, ReactNode } from "react";
-import { ChevronRight } from "lucide-react";
+import Link from "next/link";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "./b/_ui/breadcrumb";
 import {
   Sidebar,
   SidebarContent,
@@ -16,20 +24,22 @@ import {
 } from "@ssn/ui/components/sidebar";
 import { MenuLinks, WorkspaceBrand } from "./navigation";
 import { usePathname } from "next/navigation";
-import { centralKitchen, menuItems, workspaces } from "./workspaces";
+import { centralKitchen, menuItems, menuPath, workspaces } from "./workspaces";
 import { ThemeToggle } from "./theme-toggle";
 import { Separator } from "./b/_ui/separator";
 
 export function WorkspaceShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const space = workspaces.find((item) => pathname.split("/")[1] === item.slug) ?? centralKitchen;
-  const screen = menuItems(space).find((item) => item.path === pathname)?.name ?? space.home;
+  const item = menuItems(space).find((item) => item.path === pathname);
+  const screen = item?.name ?? space.home;
+  const group = item?.group.children && item.group.name;
   return (
     <div data-template="b">
       <SidebarProvider
         defaultOpen={false}
         className="h-dvh"
-        style={{ "--sidebar-width-icon": "2.375rem" } as CSSProperties}
+        style={{ "--sidebar-width-icon": "3.25rem" } as CSSProperties}
       >
         <Sidebar collapsible="icon" variant="inset">
           <SidebarHeader className="group-data-[collapsible=icon]:px-1">
@@ -45,16 +55,34 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           <SidebarRail />
         </Sidebar>
         <SidebarInset className="min-h-0 min-w-0 overflow-hidden outline-none md:ring-1 md:ring-foreground/10">
-          <header className="flex h-14 shrink-0 items-center gap-3 border-b px-3 md:px-4">
+          <header className="flex h-14 shrink-0 items-center gap-1 border-b px-2 sm:gap-3 sm:px-4">
             <SidebarTrigger />
-            <Separator orientation="vertical" className="mr-3 ml-1.5 h-4 self-center" />
-            <nav aria-label="Jejak halaman" className="flex min-w-0 items-center gap-2 text-sm">
-              <span className="shrink-0 text-muted-foreground">{space.name}</span>
-              <ChevronRight className="size-3" />
-              <span className="truncate" aria-current="page">
-                {screen}
-              </span>
-            </nav>
+            <Separator orientation="vertical" className="hidden h-4 data-vertical:self-center sm:block" />
+            <Breadcrumb aria-label="Jejak halaman" className="min-w-0">
+              <BreadcrumbList className="flex-nowrap gap-0.5 whitespace-nowrap [&_[data-slot=breadcrumb-separator]>svg]:size-2.5 sm:[&_[data-slot=breadcrumb-separator]>svg]:size-3.5 text-xs sm:gap-1.5 sm:text-sm">
+                <BreadcrumbItem className="shrink-0">
+                  <BreadcrumbLink className="truncate" render={<Link href={menuPath(space, space.home)} />}>
+                    {space.name}
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+                {group && (
+                  <>
+                    <BreadcrumbItem className="min-w-0">
+                      <span className="truncate" title={group}>
+                        {group}
+                      </span>
+                    </BreadcrumbItem>
+                    <BreadcrumbSeparator />
+                  </>
+                )}
+                <BreadcrumbItem className="min-w-0 shrink-0">
+                  <BreadcrumbPage className="truncate font-semibold" title={screen}>
+                    {screen}
+                  </BreadcrumbPage>
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
             <MenuSearch space={space} />
             <ThemeToggle />
           </header>

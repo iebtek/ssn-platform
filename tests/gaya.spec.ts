@@ -2,7 +2,7 @@ import { mkdir } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const evidence = "docs/modul/produksi-ck/qa-screenshot/p0c";
+const evidence = "docs/modul/produksi-ck/qa-screenshot/p0d";
 const columns = [
   "Nama Barang",
   "Jenis",
@@ -38,11 +38,11 @@ for (const mode of ["terang", "gelap"]) {
     const mobile = width === 360;
     const menu = page.locator("header").getByRole("button", { name: "Buka atau tutup menu" });
     const chooser = page.getByRole("button", { name: /^Pilih workspace/ });
-    async function inspect(screen: string) {
+    async function inspect(screen?: string) {
       await page.evaluate(() => document.fonts.ready.then(() => true));
       await checkWidth(page);
       await checkAccessibility(page);
-      if (process.env.P0C_SCREENSHOTS && info.project.name.startsWith("chromium")) {
+      if (screen && process.env.P0D_SCREENSHOTS && info.project.name.startsWith("chromium")) {
         await mkdir(evidence, { recursive: true });
         await page.screenshot({
           path: evidence + "/" + mode + "-" + width + "-" + screen + ".png",
@@ -53,7 +53,7 @@ for (const mode of ["terang", "gelap"]) {
     async function switchWorkspace(name: string) {
       if (mobile) await menu.click();
       await chooser.click();
-      await page.getByRole("menuitem", { name, exact: true }).click();
+      await page.getByRole("menuitem", { name: new RegExp("^" + name + " ") }).click();
       await expect(page.getByRole("navigation", { name: "Jejak halaman" })).toContainText(name);
     }
     async function searchMenu(term: string) {
@@ -135,11 +135,26 @@ for (const mode of ["terang", "gelap"]) {
     );
     if (!mobile) {
       await expect(page.getByAltText("Kepala maskot Seblak Ngambek")).toBeVisible();
+      const icon = chooser.locator(".workspace-icon");
+      await expect(chooser).toHaveCSS("width", "36px");
+      expect(await chooser.boundingBox()).toEqual(await icon.boundingBox());
       await inspect("menu-ikon");
       await page.getByRole("button", { name: "Stok", exact: true }).click();
       await expect(page.getByRole("menuitem", { name: "Daftar Stok" })).toBeVisible();
       await page.keyboard.press("Escape");
       await menu.click();
+    }
+    if (!mobile) {
+      for (const [breakpoint, side] of [
+        [1199, "bottom"],
+        [1200, "right"],
+      ] as const) {
+        await page.setViewportSize({ width: breakpoint, height: 900 });
+        await chooser.click();
+        await expect(page.getByRole("menu")).toHaveAttribute("data-side", side);
+        await page.keyboard.press("Escape");
+      }
+      await page.setViewportSize({ width, height: 900 });
     }
     await inspect("beranda-ck");
     if (mobile) await menu.click();
@@ -147,34 +162,91 @@ for (const mode of ["terang", "gelap"]) {
     const stokGroup = page.getByRole("button", { name: "Stok", exact: true });
     await stokGroup.click();
     await expect(stokGroup).toHaveAttribute("aria-expanded", "true");
-    await inspect("menu-stok");
+    await inspect();
     await stokGroup.click();
     await expect(stokGroup).toHaveAttribute("aria-expanded", "false");
+    const card = await chooser.boundingBox();
+    const panel = (await page.locator("aside").count())
+      ? await page.locator("aside").locator("..").boundingBox()
+      : null;
     await chooser.click();
+    const popup = page.getByRole("menu").filter({ hasText: "Area kerja" });
+    await expect(popup).toHaveAttribute("data-side", mobile ? "bottom" : "right");
+    await expect(popup).toHaveCSS("width", "280px");
+    await expect
+      .poll(async () => {
+        const box = await popup.boundingBox();
+        if (!box || !card) return Infinity;
+        return mobile
+          ? Math.abs(box.y - card.y - card.height - 8)
+          : Math.max(Math.abs(box.x - panel!.x - panel!.width - 12), Math.abs(box.y - card.y));
+      })
+      .toBeLessThan(2);
+    await expect(popup.getByRole("menuitem", { name: /Central Kitchen/ })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
     await inspect("pilih-workspace");
-    await page.getByRole("menuitem", { name: "Outlet", exact: true }).click();
+    await popup.getByRole("menuitem", { name: /Tim Outlet/ }).hover();
+    await checkAccessibility(page);
+    await page.getByRole("menuitem", { name: "Outlet Tim Outlet" }).click();
     await expect(page.getByRole("heading", { name: "Beranda Outlet" })).toBeVisible();
-    await inspect("beranda-outlet");
+    await inspect();
     const missing = await searchMenu("Faktur Pembelian");
     await expect(missing.getByText("Menu tidak ditemukan.")).toBeVisible();
     await missing.getByRole("combobox").fill("Absen Team Outlet");
     await missing.getByRole("option", { name: "Absen Team Outlet" }).click();
     await expect(page.getByRole("heading", { name: "Absen Team Outlet" })).toBeVisible();
     await expect(page.getByText("Menu ini masih berjalan di SSN Apps Script.")).toBeVisible();
-    await inspect("segera-hadir");
+    await inspect();
     if (mobile) await menu.click();
     await expect(page.getByRole("button", { name: /^Absensi/ })).toHaveAttribute("aria-expanded", "true");
     await page.getByRole("link", { name: "Logo Seblak Ngambek · Beranda Outlet" }).click();
     await expect(page.getByRole("heading", { name: "Beranda Outlet" })).toBeVisible();
     await switchWorkspace("Head Office");
     await expect(page.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
-    await inspect("dashboard-ho");
+    await inspect();
     await page.locator("main").getByRole("link", { name: "Request jemput barang" }).click();
     await expect(page.getByRole("heading", { name: "Request jemput barang" })).toBeVisible();
+    const homeOffice = page
+      .getByRole("navigation", { name: "Jejak halaman" })
+      .getByRole("link", { name: "Head Office" });
+    await homeOffice.click();
+    await expect(page.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
     await switchWorkspace("Central Kitchen");
     const dialog = await searchMenu("Daftar Stok");
     await dialog.getByRole("option", { name: "Daftar Stok" }).click();
     await expect(page.getByRole("heading", { name: "Daftar Stok" })).toBeVisible();
+    const crumbs = page.getByRole("navigation", { name: "Jejak halaman" });
+    await expect(crumbs.locator("[data-slot=breadcrumb-item]")).toHaveText([
+      "Central Kitchen",
+      "Stok",
+      "Daftar Stok",
+    ]);
+    await crumbs.getByRole("link", { name: "Central Kitchen" }).click();
+    await expect(page.getByRole("heading", { name: "Beranda Central Kitchen" })).toBeVisible();
+    if (mobile) await menu.click();
+    if ((await stokGroup.getAttribute("aria-expanded")) === "false") await stokGroup.click();
+    const activeStock = page
+      .getByRole("navigation", { name: "Menu Central Kitchen" })
+      .getByRole("link", { name: "Daftar Stok" });
+    await activeStock.click();
+    if (mobile) await menu.click();
+    await expect(activeStock).toHaveAttribute("aria-current", "page");
+    await expect(activeStock).toHaveCSS("font-weight", "600");
+    expect(await activeStock.evaluate((el) => getComputedStyle(el, "::before").width)).toBe("3px");
+    expect(await activeStock.evaluate((el) => getComputedStyle(el, "::before").height)).toBe("24px");
+    await expect(stokGroup).toHaveAttribute("aria-expanded", "true");
+    await page.mouse.move(0, 0);
+    await inspect("menu-aktif");
+    const row = page.getByRole("link", { name: "Stok Opname", exact: true });
+    await row.hover();
+    await expect(row).toHaveCSS(
+      "background-color",
+      mode === "terang" ? "rgb(238, 240, 243)" : "rgb(34, 34, 34)",
+    );
+    await inspect("menu-hover");
+    if (mobile) await page.keyboard.press("Escape");
     const table = page.getByRole("table", { name: "Daftar Stok" });
     await expect(table.getByRole("columnheader")).toHaveText(columns);
     const warning = table.getByText("Di bawah minimum", { exact: true }).first();
@@ -183,6 +255,12 @@ for (const mode of ["terang", "gelap"]) {
       mode === "terang" ? "rgb(255, 243, 214)" : "rgb(51, 39, 15)",
     );
     await expect(warning).toHaveCSS("color", mode === "terang" ? "rgb(138, 83, 0)" : "rgb(255, 201, 102)");
+    const normal = table.getByText("Normal", { exact: true }).first();
+    await expect(normal).toHaveCSS(
+      "background-color",
+      mode === "terang" ? "rgb(226, 241, 231)" : "rgb(15, 42, 24)",
+    );
+    await expect(normal).toHaveCSS("color", mode === "terang" ? "rgb(30, 107, 58)" : "rgb(111, 214, 143)");
     await inspect("stok");
 
     if (width === 360) {
@@ -198,7 +276,7 @@ for (const mode of ["terang", "gelap"]) {
             .evaluate((el) => el.getBoundingClientRect().right),
         )
         .toBeLessThanOrEqual(width + 1);
-      await checkWidth(page);
+      await inspect("stok-status");
       await wrap.evaluate((el) => {
         el.scrollLeft = 0;
       });
@@ -229,7 +307,29 @@ for (const mode of ["terang", "gelap"]) {
     await expect(table.getByText("Barang tidak ditemukan.")).toBeVisible();
     await page.getByRole("link", { name: "Buat faktur", exact: true }).last().click();
     await expect(page.getByRole("heading", { name: "Faktur Pembelian" })).toBeVisible();
+    const cards = page.locator("form > [data-slot=card]");
+    await expect(cards.getByRole("heading", { level: 2 })).toHaveText([
+      "Informasi faktur",
+      "Barang diterima",
+      "Ringkasan",
+    ]);
+    const titleBox = await page.getByRole("heading", { name: "Faktur Pembelian" }).boundingBox();
+    const formBox = await cards.first().boundingBox();
+    expect(formBox!.x).toBe(titleBox!.x);
+    expect(formBox!.width).toBeLessThanOrEqual(1100);
+    await expect(cards.first()).toHaveCSS("padding-left", mobile ? "16px" : "24px");
+    for (const label of [crumbs.getByRole("link"), crumbs.locator("[aria-current=page]")]) {
+      expect(await label.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    }
+    if (!mobile) {
+      await menu.click();
+      await expect(cards.first()).toHaveCSS("width", "1100px");
+      await menu.click();
+      await expect(cards.first()).toHaveCSS("width", formBox!.width + "px");
+    }
     await inspect("faktur");
+    await page.getByRole("button", { name: "Simpan final", exact: true }).scrollIntoViewIfNeeded();
+    await inspect("faktur-ringkasan");
     const rows = page.getByTestId("baris-barang");
     const total = page.getByTestId("total");
     await expect(total).toHaveText("Rp1.100.000");

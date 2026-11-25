@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Archive,
   Building2,
@@ -46,7 +46,11 @@ const icons = {
   "Logistik dan Maintenance": Truck,
   Inventory: Archive,
 };
-const workspaceIcons = { "central-kitchen": ChefHat, outlet: Store, "head-office": Building2 };
+const workspaceIcons = {
+  "central-kitchen": ChefHat,
+  outlet: Store,
+  "head-office": Building2,
+};
 
 export function LegacyBadge() {
   return (
@@ -58,6 +62,16 @@ export function LegacyBadge() {
 
 export function WorkspaceBrand({ space }: { space: Workspace }) {
   const { state, isMobile, setOpenMobile } = useSidebar();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [wide, setWide] = useState(false);
+  const [edgeGap, setEdgeGap] = useState(0);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1200px)");
+    const update = () => setWide(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
   const compact = state === "collapsed" && !isMobile;
   const Icon = workspaceIcons[space.slug as keyof typeof workspaceIcons];
   return (
@@ -66,7 +80,7 @@ export function WorkspaceBrand({ space }: { space: Workspace }) {
         href={menuPath(space, space.home)}
         aria-label={"Logo Seblak Ngambek · " + space.home}
         onClick={() => setOpenMobile(false)}
-        className="flex w-fit max-w-full items-center rounded-md bg-brand-plate focus-visible:outline-2"
+        className="flex w-fit max-w-full items-center rounded-md focus-visible:outline-2"
       >
         {compact ? (
           <Image
@@ -90,36 +104,70 @@ export function WorkspaceBrand({ space }: { space: Workspace }) {
       </Link>
       <SidebarMenu>
         <SidebarMenuItem>
-          <DropdownMenu modal={isMobile}>
+          <DropdownMenu
+            modal={isMobile}
+            onOpenChange={(open) => {
+              const button = trigger.current;
+              const panel = button?.closest("aside")?.parentElement;
+              if (open && button && panel) {
+                setEdgeGap(panel.getBoundingClientRect().right - button.getBoundingClientRect().right);
+              }
+            }}
+          >
             <DropdownMenuTrigger asChild>
-              <SidebarMenuButton
-                size="lg"
-                tooltip="Pilih workspace"
-                aria-label={"Pilih workspace, " + space.name}
+              <button
+                type="button"
+                ref={trigger}
+                className="workspace-trigger"
+                data-compact={compact}
+                title={compact ? "Pilih workspace" : undefined}
               >
-                <Icon />
-                <span className="truncate font-medium">{space.name}</span>
-                <ChevronsUpDown className="ml-auto" />
-              </SidebarMenuButton>
+                <span className="sr-only">Pilih workspace{compact ? ", " + space.name : ","} </span>
+                <span className="workspace-icon">
+                  <Icon className="size-5" />
+                </span>
+                {!compact && (
+                  <>
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate text-sm font-semibold">{space.name} </span>
+                      <span className="text-xs text-muted-foreground">{space.subtitle}</span>
+                    </span>
+                    <ChevronsUpDown className="ml-auto text-muted-foreground" />
+                  </>
+                )}
+              </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               navigationLabel="Pemilih workspace"
               align="start"
-              side={isMobile ? "bottom" : "right"}
-              sideOffset={isMobile ? 4 : 8}
-              className="w-72 max-w-[calc(100vw-2rem)]"
+              side={wide ? "right" : "bottom"}
+              sideOffset={wide ? edgeGap + 12 : 8}
+              className="workspace-popup max-w-[calc(100vw-1rem)] rounded-xl p-2"
             >
-              <DropdownMenuLabel>Workspace</DropdownMenuLabel>
+              <DropdownMenuLabel className="text-xs font-semibold text-muted-foreground">
+                Area kerja
+              </DropdownMenuLabel>
               {workspaces.map((item) => {
                 const ItemIcon = workspaceIcons[item.slug as keyof typeof workspaceIcons];
                 return (
-                  <DropdownMenuItem key={item.slug} asChild>
-                    <Link href={menuPath(item, item.home)} onClick={() => setOpenMobile(false)}>
-                      <span className="flex size-7 items-center justify-center rounded-md border">
-                        <ItemIcon className="size-4" />
+                  <DropdownMenuItem key={item.slug} className="workspace-option" asChild>
+                    <Link
+                      href={menuPath(item, item.home)}
+                      aria-current={space === item ? "true" : undefined}
+                      onClick={() => setOpenMobile(false)}
+                    >
+                      <span className="workspace-icon">
+                        <ItemIcon className="size-5 text-sidebar-accent-foreground" />
                       </span>
-                      {item.name}
-                      {space === item && <Check className="ml-auto" />}
+                      <span className="flex flex-col">
+                        <span className="font-semibold">{item.name} </span>
+                        <span className="text-xs text-muted-foreground">{item.subtitle}</span>
+                      </span>
+                      {space === item ? (
+                        <Check className="ml-auto text-primary" />
+                      ) : (
+                        <ChevronRight className="ml-auto text-muted-foreground" />
+                      )}
                     </Link>
                   </DropdownMenuItem>
                 );
@@ -140,7 +188,7 @@ function MenuBranch({ group, space, current }: { group: MenuGroup; space: Worksp
   if (!group.children)
     return (
       <SidebarMenuItem>
-        <SidebarMenuButton asChild tooltip={group.name} isActive={active}>
+        <SidebarMenuButton className="ssn-menu-row" asChild tooltip={group.name} isActive={active}>
           <Link
             href={menuPath(space, group.name)}
             aria-current={active ? "page" : undefined}
@@ -159,7 +207,7 @@ function MenuBranch({ group, space, current }: { group: MenuGroup; space: Worksp
         href={menuPath(space, name)}
         aria-current={name === current ? "page" : undefined}
         onClick={() => setOpenMobile(false)}
-        className="flex min-h-7 items-center gap-2 rounded-md px-2 text-sm hover:bg-accent aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground"
+        className="ssn-menu-row ssn-menu-child"
       >
         <span>{name}</span>
         {group.legacy && <LegacyBadge />}
@@ -171,7 +219,12 @@ function MenuBranch({ group, space, current }: { group: MenuGroup; space: Worksp
       <SidebarMenuItem>
         <DropdownMenu modal={isMobile}>
           <DropdownMenuTrigger asChild>
-            <SidebarMenuButton tooltip={group.name} aria-label={group.name} isActive={active}>
+            <SidebarMenuButton
+              className="ssn-menu-row"
+              tooltip={group.name}
+              aria-label={group.name}
+              data-current-group={active}
+            >
               <Icon />
               <span>{group.name}</span>
             </SidebarMenuButton>
@@ -195,7 +248,12 @@ function MenuBranch({ group, space, current }: { group: MenuGroup; space: Worksp
     );
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton className="h-auto min-h-8 py-1" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <SidebarMenuButton
+        className="ssn-menu-row"
+        data-current-group={active}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
         <Icon />
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
           <span>{group.name}</span>
@@ -204,7 +262,7 @@ function MenuBranch({ group, space, current }: { group: MenuGroup; space: Worksp
         <ChevronRight className={"ml-auto transition-transform " + (open ? "rotate-90" : "")} />
       </SidebarMenuButton>
       {open && (
-        <ul className="mx-3.5 flex flex-col gap-0.5 border-l border-sidebar-border px-2.5 py-1">
+        <ul className="ml-3.5 flex flex-col gap-0.5 border-l border-sidebar-border pl-2.5 py-1">
           {group.children.map((name) => (
             <li key={name}>{childLink(name)}</li>
           ))}
@@ -220,7 +278,12 @@ export function MenuLinks({ space, current }: { space: Workspace; current: strin
     <nav aria-label={"Menu " + space.name}>
       <SidebarMenu>
         <SidebarMenuItem>
-          <SidebarMenuButton tooltip={space.home} isActive={current === space.home} asChild>
+          <SidebarMenuButton
+            className="ssn-menu-row"
+            tooltip={space.home}
+            isActive={current === space.home}
+            asChild
+          >
             <Link
               href={menuPath(space, space.home)}
               aria-current={current === space.home ? "page" : undefined}

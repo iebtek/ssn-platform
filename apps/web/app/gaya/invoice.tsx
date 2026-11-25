@@ -13,9 +13,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@ssn/ui/components/alert-dialog";
+import { Card } from "./b/_ui/card";
 import { Button } from "./b/_ui/button";
 import { Input } from "./b/_ui/input";
-import { Field, FieldLabel, FieldGroup, FieldSet, FieldLegend, FieldSeparator } from "./b/_ui/field";
+import { Field, FieldLabel, FieldGroup, FieldSet } from "./b/_ui/field";
 import * as ProductSelect from "./b/_ui/select";
 import { initialInvoice, suppliers, stock } from "./demo-data";
 
@@ -104,11 +105,13 @@ export function InvoiceForm() {
     setConfirming(true);
   }
   return (
-    <form onSubmit={requestFinal} className="space-y-8" noValidate>
-      <FieldGroup>
-        <FieldSet disabled={final}>
-          <FieldLegend>Informasi faktur</FieldLegend>
-          <FieldGroup className="grid grid-cols-1 gap-6 md:grid-cols-2">
+    <form onSubmit={requestFinal} className="flex flex-col gap-4" noValidate>
+      <Card className="p-4 md:p-6">
+        <h2 id="invoice-info" className="text-base font-semibold">
+          Informasi faktur
+        </h2>
+        <FieldSet disabled={final} aria-labelledby="invoice-info">
+          <FieldGroup className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {field(
               "Supplier",
               "supplier",
@@ -153,99 +156,107 @@ export function InvoiceForm() {
             )}
           </FieldGroup>
         </FieldSet>
-        <FieldSeparator />
-        <FieldSet disabled={final}>
-          <FieldLegend>Barang diterima</FieldLegend>
-          <FieldGroup>
-            {rows.map((row, index) => {
-              const item = stock.find((v) => v.id === row.material);
-              return (
-                <FieldSet key={row.id} data-testid="baris-barang" className="min-w-0">
-                  <FieldLegend variant="label">Barang {index + 1}</FieldLegend>
-                  {field(
-                    "Bahan",
-                    "material-" + row.id,
-                    <Choice
-                      id={"material-" + row.id}
-                      value={row.material}
-                      onChange={(v) => update(row.id, "material", v)}
-                      values={stock.map((v) => ({ name: v.name, value: v.id }))}
-                      disabled={final}
-                      placeholder="Pilih bahan"
-                    />,
-                  )}
-                  <div className="grid min-w-0 grid-cols-2 gap-4">
-                    {field(
-                      "Jumlah",
-                      "qty-" + row.id,
-                      <Input
-                        id={"qty-" + row.id}
-                        inputMode="decimal"
-                        value={row.quantity}
-                        onChange={(e) => update(row.id, "quantity", e.target.value)}
-                      />,
-                    )}
-                    {field(
-                      "Satuan",
-                      "unit-" + row.id,
-                      <Input id={"unit-" + row.id} value={item?.unit ?? ""} readOnly tabIndex={-1} />,
-                    )}
-                    {field(
-                      "Harga",
-                      "price-" + row.id,
-                      <Input
-                        id={"price-" + row.id}
-                        inputMode="decimal"
-                        value={row.price}
-                        onChange={(e) => update(row.id, "price", e.target.value)}
-                      />,
-                    )}
-                    {field(
-                      "Subtotal",
-                      "subtotal-" + row.id,
-                      <output id={"subtotal-" + row.id}>
-                        {formatRupiah(invoiceSubtotal(row.quantity, row.price))}
-                      </output>,
-                    )}
-                  </div>
-                  <div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      type="button"
-                      disabled={rows.length === 1 || final}
-                      aria-label={"Hapus baris " + (index + 1)}
-                      onClick={() => {
-                        setRows((prev) => prev.filter((v) => v.id !== row.id));
-                        edited();
-                      }}
-                    >
-                      <Trash2 />
-                      Hapus
-                    </Button>
-                  </div>
-                </FieldSet>
-              );
-            })}
-          </FieldGroup>
-          <div>
-            <Button
-              type="button"
-              variant="outline"
+      </Card>
+      <Card className="p-4 md:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold">Barang diterima</h2>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={final}
+            onClick={() => {
+              const id = nextId.current++;
+              setRows((prev) => [...prev, { id, material: "", quantity: "", price: "" }]);
+              edited();
+              requestAnimationFrame(() => document.getElementById("material-" + id)?.focus());
+            }}
+          >
+            <Plus />
+            Tambah barang
+          </Button>
+        </div>
+        {rows.map((row, index) => {
+          const item = stock.find((v) => v.id === row.material);
+          return (
+            <FieldSet
+              key={row.id}
+              data-testid="baris-barang"
               disabled={final}
-              onClick={() => {
-                const id = nextId.current++;
-                setRows((prev) => [...prev, { id, material: "", quantity: "", price: "" }]);
-                edited();
-                requestAnimationFrame(() => document.getElementById("material-" + id)?.focus());
-              }}
+              aria-labelledby={"barang-" + row.id}
+              className="min-w-0 rounded-lg border p-4"
             >
-              <Plus />
-              Tambah barang
-            </Button>
-          </div>
-        </FieldSet>
-        <FieldSeparator />
+              <div className="flex items-center justify-between gap-2">
+                <h3 id={"barang-" + row.id} className="font-semibold">
+                  Barang {index + 1}
+                </h3>
+                <Button
+                  variant="destructive"
+                  className="invoice-remove"
+                  size="sm"
+                  type="button"
+                  disabled={rows.length === 1 || final}
+                  aria-label={"Hapus baris " + (index + 1)}
+                  onClick={() => {
+                    setRows((prev) => prev.filter((v) => v.id !== row.id));
+                    edited();
+                  }}
+                >
+                  <Trash2 />
+                  Hapus
+                </Button>
+              </div>
+              <div className="grid min-w-0 grid-cols-2 gap-4 lg:grid-cols-[2fr_repeat(4,minmax(0,1fr))] [&>:first-child]:col-span-2 lg:[&>:first-child]:col-span-1">
+                {field(
+                  "Bahan",
+                  "material-" + row.id,
+                  <Choice
+                    id={"material-" + row.id}
+                    value={row.material}
+                    onChange={(v) => update(row.id, "material", v)}
+                    values={stock.map((v) => ({ name: v.name, value: v.id }))}
+                    disabled={final}
+                    placeholder="Pilih bahan"
+                  />,
+                )}
+                {field(
+                  "Jumlah",
+                  "qty-" + row.id,
+                  <Input
+                    id={"qty-" + row.id}
+                    inputMode="decimal"
+                    value={row.quantity}
+                    onChange={(e) => update(row.id, "quantity", e.target.value)}
+                  />,
+                )}
+                {field(
+                  "Satuan",
+                  "unit-" + row.id,
+                  <Input id={"unit-" + row.id} value={item?.unit ?? ""} readOnly tabIndex={-1} />,
+                )}
+                {field(
+                  "Harga",
+                  "price-" + row.id,
+                  <Input
+                    id={"price-" + row.id}
+                    inputMode="decimal"
+                    value={row.price}
+                    onChange={(e) => update(row.id, "price", e.target.value)}
+                  />,
+                )}
+                {field(
+                  "Subtotal",
+                  "subtotal-" + row.id,
+                  <output id={"subtotal-" + row.id}>
+                    {formatRupiah(invoiceSubtotal(row.quantity, row.price))}
+                  </output>,
+                )}
+              </div>
+            </FieldSet>
+          );
+        })}
+      </Card>
+      <Card className="p-4 md:p-6">
+        <h2 className="text-base font-semibold">Ringkasan</h2>
         <p className="flex items-center justify-between font-medium">
           Total faktur <output data-testid="total">{formatRupiah(total)}</output>
         </p>
@@ -278,7 +289,7 @@ export function InvoiceForm() {
             Simpan final
           </Button>
         </div>
-      </FieldGroup>
+      </Card>
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent
           onCloseAutoFocus={(event) => {
