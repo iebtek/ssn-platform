@@ -9,7 +9,7 @@
 |---|---|---|---|---|
 | T0 | Akun | Supabase `SN Group` (Free) dengan `ssn-staging` dan `ssn-prod` (Singapore, RLS otomatis aktif, akses API tabel tidak otomatis); Cloudflare; repo private `iebtek/ssn-platform`; Docker Desktop | Owner | ✅ 26 Nov 2026 |
 | T1 | Rumah proyek | `CLAUDE.md`, `AGENTS.md`, STATUS, salinan kajian + PRD CK + referensi Majoo, brief P0 | PM | ✅ 26 Nov 2026 |
-| P0 | Kerangka + opsi gaya | Monorepo, Supabase lokal, CI, halaman `/gaya` data contoh | Codex | ⏳ kerangka lolos tinjauan PM (CI hijau, `8063bc8`, `1af7373`); **gaya belum cocok** (owner: masih "AI slop"), sedang dicari acuan template shadcn; belum digabung ke `main` |
+| P0 | Kerangka + opsi gaya | Monorepo, Supabase lokal, CI, halaman `/gaya` data contoh | Codex | ⏳ kerangka lolos tinjauan PM (CI hijau, `8063bc8`, `1af7373`); **gaya belum cocok** (owner: masih "AI slop"), keputusan 26 Nov: dasar template **shadcn-admin** (salin, bukan desain ulang), brief **P0b** ke chat Codex baru (Astra), gabung `main` setelah P0b. ⏸ menunggu owner memfinalkan pilihan design system |
 | – | Pilih gaya | Sambungkan Cloudflare ke repo, coba di HP dan laptop, pilih gaya | Owner (dipandu PM) | belum |
 | P1 | Login + peran | Login Google lewat undangan, peran Owner/Manager/Inventory/PPIC, kerangka navigasi gaya terpilih (dipindah ke `packages/ui`) | Owner (kunci Google), Codex | belum |
 | P2 | Database CK fase 1 | PM tulis ulang PRD bagian 4 jadi skema Postgres; Codex: migrasi, RLS per peran (PPIC tanpa harga), alat impor data awal | PM, Codex | belum |
