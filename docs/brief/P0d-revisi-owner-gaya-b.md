@@ -83,3 +83,17 @@ Bagian logo yang tampak putih (wajah dan mata maskot, garis tepi putih huruf) di
 - Untuk `logo.png` dan `maskot.png`, isi semua area transparan yang **tertutup di dalam** gambar dengan `#FFFFFF` buram penuh. Latar **di luar** gambar tetap transparan: anggap transparan hanya piksel yang tersambung ke tepi kanvas (isi banjir/flood fill dari tepi). Tepi antialias dihaluskan supaya tidak muncul garis bergerigi.
 - Berkas sumber `docs/bahan-desain/logo-seblak-ngambek.png` jangan diubah. Catat langkahnya di `DEV.md`.
 - Bukti: tangkapan logo lengkap dan menu diperkecil di mode gelap dan terang, 1280 px dan 360 px, di `qa-screenshot/p0d/`. Lalu CI hijau.
+
+## Tambahan 2 (revisi owner 26 Nov)
+### Logo: hanya lubang maskot yang putih
+Tambahan 1 mengisi putih **semua** lubang tertutup, termasuk lubang huruf. Itu keliru. Hitungan PM pada berkas sumber (920×470, koordinat dari kiri atas, ambang alfa < 128) menemukan 11 lubang tertutup yang lebih besar dari 20 piksel:
+- **Area maskot (x < 260), diisi `#FFFFFF`:** 5 lubang, yang terbesar adalah wajah (x 60–199, y 149–278). Lainnya telinga, mata, dan sisi rambut di x 37–220. Lubang sangat kecil (≤ 20 piksel) di area ini ikut diisi seperti sekarang.
+- **Lubang huruf (x ≥ 260), tetap transparan:** A di SEBLAK (x 703–720), B di SEBLAK (x 489–511, dua lubang), A di NGAMBEK (x 337–354), dan B di NGAMBEK (x 612–634, dua lubang).
+- Aturannya: isi putih hanya lubang tertutup yang seluruhnya berada di x < 260. Berlaku untuk `logo.png`. `maskot.png` tidak berubah karena hanya memuat area maskot. Perbarui tes piksel: lubang huruf harus alfa 0, wajah dan mata harus putih penuh.
+
+### Tombol Hapus di blok barang
+- Tetap di baris judul "Barang N", rata kanan, tapi **dibuat pendek**: tinggi tombol sama dengan tinggi baris judul (sekitar 24–28 px, pakai ukuran tombol terkecil template B). Letaknya di tengah tegak lurus terhadap judul, jadi tidak terlihat lebih tinggi atau mepet ke sudut atas blok.
+- Gaya garis merah tetap. Area sentuh minimal 24×24 px.
+
+### Bukti
+Tangkapan diperbarui di `qa-screenshot/p0d/`: logo lengkap terang dan gelap (1280 dan 360 px), plus Faktur bagian Barang diterima terang dan gelap (1280 dan 360 px). Lalu CI hijau.
