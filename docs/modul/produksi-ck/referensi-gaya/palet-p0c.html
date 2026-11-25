@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palet P0c</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; background: #e9e9ec; color: #111; padding: 24px 16px 48px; }
+  h1 { font-size: 20px; margin-bottom: 4px; }
+  .lead { color: #444; margin-bottom: 20px; max-width: 760px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr)); gap: 20px; }
+  .opt > h2 { font-size: 15px; margin: 0 0 8px; }
+  .opt > h2 span { font-weight: 400; color: #555; }
+
+  /* mini app — semua warna dari variabel palet */
+  .app { display: grid; grid-template-columns: 170px 1fr; min-height: 330px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: var(--bg); color: var(--fg); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .side { background: var(--side); color: var(--side-fg, var(--fg)); border-right: 1px solid var(--side-border, var(--border)); padding: 12px 10px; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; }
+  .logo { background: var(--plate); border-radius: 8px; padding: 6px 8px; }
+  .logo img { width: 100%; display: block; }
+  .ws { display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--side-border, var(--border)); border-radius: 8px; padding: 6px 8px; background: var(--side-card, var(--card)); }
+  .ws b { display: block; font-size: 12px; }
+  .ws small { color: var(--side-muted, var(--muted)); font-size: 11px; }
+  .nav a { display: block; padding: 5px 8px; border-radius: 6px; color: var(--side-fg, var(--fg)); text-decoration: none; }
+  .nav .grp { font-weight: 600; display: flex; justify-content: space-between; }
+  .nav .sub { padding-left: 18px; color: var(--side-muted, var(--muted)); }
+  .nav .on { background: var(--side-active-bg, var(--active-bg)); color: var(--side-active-fg, var(--active-fg)); font-weight: 600; }
+  body.amber .b-low { background: var(--warn-bg); color: var(--warn-fg); }
+  .toggle { display: inline-flex; gap: 6px; align-items: center; margin-bottom: 18px; background: #fff; border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+  .toggle button { font: inherit; border: 1px solid #ccc; background: #fff; border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+  .toggle button[aria-pressed="true"] { background: #111; color: #fff; border-color: #111; }
+  .main { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .crumb { font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  .crumb b { color: var(--fg); font-weight: 500; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .title { font-size: 17px; font-weight: 700; flex: 1; }
+  .btn { background: var(--primary); color: var(--on-primary); border: 0; border-radius: 7px; padding: 6px 11px; font: inherit; font-size: 12.5px; font-weight: 600; }
+  .btn2 { background: var(--card); color: var(--fg); border: 1px solid var(--border); border-radius: 7px; padding: 5px 10px; font: inherit; font-size: 12.5px; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+  .card small { color: var(--muted); font-size: 11.5px; }
+  .card strong { display: block; font-size: 18px; }
+  .badge { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); }
+  .b-ok { background: var(--muted-bg); color: var(--fg); }
+  .b-low { background: var(--active-bg); color: var(--active-fg); border-color: transparent; font-weight: 600; }
+  .bars { display: flex; align-items: flex-end; gap: 4px; height: 46px; }
+  .bars i { flex: 1; border-radius: 3px 3px 0 0; }
+  .bars i:nth-child(odd) { background: var(--c1); }
+  .bars i:nth-child(even) { background: var(--c2); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  td, th { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; background: var(--muted-bg); }
+  .sw { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: 11.5px; color: #333; }
+  .sw span { display: inline-flex; align-items: center; gap: 4px; background: #fff; border-radius: 6px; padding: 2px 6px 2px 2px; }
+  .sw i { width: 16px; height: 16px; border-radius: 4px; border: 1px solid rgba(0,0,0,.15); }
+  .note { font-size: 12px; color: #444; margin-top: 4px; }
+
+  /* Palet */
+  .L1 { --bg: oklch(0.99 0 0); --card: #fff; --fg: #000; --muted: oklch(0.44 0 0); --muted-bg: oklch(0.97 0 0); --border: oklch(0.92 0 0); --side: oklch(0.965 0 0); --primary: #000; --on-primary: #fff; --active-bg: oklch(0.92 0 0); --active-fg: #000; --c1: oklch(0.81 0.17 75.35); --c2: oklch(0.55 0.22 264.53); --plate: transparent; }
+  .L2 { --bg: #FFFFFF; --card: #FFFFFF; --fg: #0A0A0A; --muted: #666666; --muted-bg: #F5F5F5; --border: #E5E5E5; --side: #FAFAFA; --primary: #E01010; --on-primary: #fff; --active-bg: #FDECEC; --active-fg: #B80D0D; --c1: #E01010; --c2: #3A3A3A; --plate: transparent; }
+  .L3 { --bg: #FFFDFA; --card: #FFFFFF; --fg: #17110F; --muted: #6B5D57; --muted-bg: #F7F1EC; --border: #EDE3DC; --side: #FBF6F1; --primary: #E01010; --on-primary: #fff; --active-bg: #FCE6E3; --active-fg: #B30E0E; --c1: #E01010; --c2: #7A3E2B; --plate: transparent; }
+  .D1 { --bg: #0A0A0A; --card: #141414; --fg: #FAFAFA; --muted: #A3A3A3; --muted-bg: #1F1F1F; --border: #262626; --side: #111111; --primary: #E01010; --on-primary: #fff; --active-bg: #2A1212; --active-fg: #FF7B73; --c1: #FF4D45; --c2: #8A8A8A; --plate: #FFFFFF; }
+  .L4 { --bg: #FFFFFF; --card: #FFFFFF; --fg: #111318; --muted: #5F6470; --muted-bg: #F4F5F7; --border: #E3E5E9; --side: #F7F8FA; --primary: #B3121F; --on-primary: #fff; --active-bg: #F9E7E8; --active-fg: #9E101B; --c1: #B3121F; --c2: #5F6470; --plate: transparent; }
+  .L5 { --bg: #FFFFFF; --card: #FFFFFF; --fg: #141414; --muted: #646464; --muted-bg: #F6F6F6; --border: #E6E6E6; --side: #C8102E; --side-fg: #FFFFFF; --side-muted: #FFE3E6; --side-card: #B00E28; --side-border: #A80D26; --side-active-bg: #FFFFFF; --side-active-fg: #A00D25; --primary: #C8102E; --on-primary: #fff; --active-bg: #FBE4E7; --active-fg: #A00D25; --c1: #C8102E; --c2: #F2A23A; --plate: #FFFFFF; }
+  .D3 { --bg: #111317; --card: #181B20; --fg: #E8EAED; --muted: #9AA0A8; --muted-bg: #1F232A; --border: #2A2F37; --side: #0D0F12; --primary: #C8222A; --on-primary: #fff; --active-bg: #2B1517; --active-fg: #FF8A80; --c1: #E04848; --c2: #6E7681; --plate: #FFFFFF; }
+  .D4 { --bg: #140A0B; --card: #1E1012; --fg: #F5ECEC; --muted: #C2A4A6; --muted-bg: #261417; --border: #3A1E22; --side: #2A0E13; --side-border: #3A1E22; --side-card: #3A1219; --primary: #FF5A3C; --on-primary: #1A0A0A; --active-bg: #4A1620; --active-fg: #FFB4A6; --c1: #FF5A3C; --c2: #E9B872; --plate: #FFF8F3; }
+  .L1, .L2, .L3, .L4, .L5 { --warn-bg: #FFF3D6; --warn-fg: #8A5300; }
+  .D1, .D2, .D3, .D4 { --warn-bg: #33270F; --warn-fg: #FFC966; }
+  .D2 { --bg: #1C1110; --card: #251816; --fg: #F7EEEA; --muted: #BFA9A1; --muted-bg: #2E201D; --border: #3A2925; --side: #170E0D; --primary: #E01010; --on-primary: #fff; --active-bg: #3A1A17; --active-fg: #FF7B73; --c1: #FF4D45; --c2: #D9A07A; --plate: #FFF8F3; }
+
+  @media (max-width: 520px) { .app { grid-template-columns: 1fr; } .side { border-right: 0; border-bottom: 1px solid var(--border); } }
+</style>
+</head>
+<body>
+<h1>Palet usulan P0c (opsi B)</h1>
+<p class="lead">Tata letak di tiap kotak sama: logo, pemilih workspace, menu bersubmenu, kartu angka, tombol, status, grafik, dan tabel. Yang berbeda hanya warnanya. Semua pasangan teks dan latar lolos kontras WCAG AA (≥ 4,5:1). Ini hanya contoh warna, bukan desain akhir. Bentuk komponennya tetap mengikuti template B.</p>
+
+<div class="toggle">Warna label "Di bawah min":
+  <button type="button" data-w="merah" aria-pressed="true">Merah</button>
+  <button type="button" data-w="amber" aria-pressed="false">Kuning peringatan</button>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<template id="tpl">
+  <div class="app">
+    <aside class="side">
+      <div class="logo"><img src="../../../bahan-desain/logo-seblak-ngambek.png" alt="Seblak Ngambek"></div>
+      <div class="ws"><div><b>Central Kitchen</b><small>Workspace</small></div><span>⇅</span></div>
+      <nav class="nav">
+        <a>Beranda Central Kitchen</a>
+        <a class="grp">Stok <span>▾</span></a>
+        <a class="sub on">Daftar Stok</a>
+        <a class="sub">Stok Opname</a>
+        <a class="sub">Stok Terbuang</a>
+        <a class="grp">Pembelian <span>▸</span></a>
+        <a class="grp">Produksi <span>▸</span></a>
+      </nav>
+    </aside>
+    <section class="main">
+      <div class="crumb">CK › Stok › <b>Daftar Stok</b></div>
+      <div class="row"><span class="title">Daftar Stok</span><button class="btn2">Kolom</button><button class="btn">+ Buat faktur</button></div>
+      <div class="cards">
+        <div class="card"><small>Nilai stok</small><strong>Rp6.443.200</strong><div class="bars"><i style="height:40%"></i><i style="height:55%"></i><i style="height:35%"></i><i style="height:70%"></i><i style="height:50%"></i><i style="height:85%"></i><i style="height:60%"></i><i style="height:95%"></i></div></div>
+        <div class="card"><small>Di bawah minimum</small><strong>3</strong><span class="badge b-low">Perlu dicek</span></div>
+      </div>
+      <table>
+        <tr><th>Nama Barang</th><th>Akhir</th><th>Status</th></tr>
+        <tr><td>Cabai Rawit Merah</td><td>3,5 kg</td><td><span class="badge b-low">Di bawah min</span></td></tr>
+        <tr><td>Bawang Putih</td><td>11,5 kg</td><td><span class="badge b-ok">Aman</span></td></tr>
+      </table>
+    </section>
+  </div>
+</template>
+
+<script>
+const opts = [
+  ['L1', 'Terang 1', 'B persis seperti sekarang (netral hitam-putih)', ['latar oklch(.99)', '#000 teks/tombol', 'grafik kuning + biru bawaan']],
+  ['L2', 'Terang 2', 'Putih + aksen merah logo', ['#FFFFFF latar', '#0A0A0A teks', '#E01010 tombol', '#FDECEC/#B80D0D menu aktif', '#3A3A3A grafik 2']],
+  ['L3', 'Terang 3', 'Krem hangat + aksen merah', ['#FFFDFA latar', '#17110F teks', '#E01010 tombol', '#FCE6E3/#B30E0E menu aktif', '#7A3E2B grafik 2 (cokelat rambut maskot)']],
+  ['L4', 'Terang 4', 'Putih + abu dingin + merah tua (crimson)', ['#FFFFFF latar', '#111318 teks', '#B3121F tombol', '#F9E7E8/#9E101B menu aktif', '#5F6470 grafik 2']],
+  ['L5', 'Terang 5', 'Menu samping merah cabai penuh + konten putih', ['#C8102E menu samping & tombol', '#FFFFFF teks menu', '#FFFFFF/#A00D25 menu aktif', '#F2A23A grafik 2 (oranye api)', 'logo di alas putih']],
+  ['D1', 'Gelap 1', 'Gelap netral + aksen merah', ['#0A0A0A latar', '#FAFAFA teks', '#E01010 tombol', '#2A1212/#FF7B73 menu aktif', 'logo di alas putih']],
+  ['D2', 'Gelap 2', 'Gelap hangat kecokelatan + aksen merah', ['#1C1110 latar', '#F7EEEA teks', '#E01010 tombol', '#3A1A17/#FF7B73 menu aktif', 'logo di alas krem']],
+  ['D3', 'Gelap 3', 'Arang kebiruan + merah tua (crimson)', ['#111317 latar', '#E8EAED teks', '#C8222A tombol', '#2B1517/#FF8A80 menu aktif', 'logo di alas putih']],
+  ['D4', 'Gelap 4', 'Merah anggur gelap + merah-oranye menyala', ['#140A0B latar', '#2A0E13 menu samping', '#FF5A3C tombol (teks gelap)', '#4A1620/#FFB4A6 menu aktif', '#E9B872 grafik 2']],
+];
+document.querySelectorAll('.toggle button').forEach(b => b.addEventListener('click', () => {
+  document.body.classList.toggle('amber', b.dataset.w === 'amber');
+  document.querySelectorAll('.toggle button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+}));
+const grid = document.getElementById('grid'), tpl = document.getElementById('tpl');
+for (const [cls, name, desc, sw] of opts) {
+  const wrap = document.createElement('div'); wrap.className = 'opt';
+  wrap.innerHTML = `<h2>${name} <span>· ${desc}</span></h2>`;
+  const app = tpl.content.firstElementChild.cloneNode(true); app.classList.add(cls); wrap.appendChild(app);
+  const s = document.createElement('div'); s.className = 'sw';
+  s.innerHTML = sw.map(t => { const m = t.match(/#[0-9A-F]{6}/i); return `<span>${m ? `<i style="background:${m[0]}"></i>` : '<i></i>'}${t}</span>`; }).join('');
+  wrap.appendChild(s); grid.appendChild(wrap);
+}
+</script>
+</body>
+</html>
