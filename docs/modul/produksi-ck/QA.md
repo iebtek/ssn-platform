@@ -3,18 +3,29 @@
 | Kriteria P0d | Hasil dan bukti |
 | --- | --- |
 | Instalasi, tipe, lint, tes dan build | **Lolos lokal.** Instalasi dengan lockfile terkunci, pemeriksaan tipe empat paket, lint, enam tes unit dan ekspor 39 halaman berhasil. |
-| Logo dan maskot | **Lolos.** Setelah Tambahan 1, seluruh 9.132 piksel transparan yang tertutup pada logo asli menjadi putih buram. Pada kedua aset hasil, semua piksel beralfa nol terhubung ke tepi kanvas. Menu ikon memakai PNG yang sama dengan ikon aplikasi. [Menu ikon gelap](qa-screenshot/p0d/gelap-1280-menu-ikon.png) |
+| Logo dan maskot | **Lolos.** Setelah Tambahan 2, wajah dan mata putih penuh, sedangkan enam lubang huruf A dan B menampilkan latar. Menu ikon memakai PNG yang sama dengan ikon aplikasi. [Menu ikon gelap](qa-screenshot/p0d/gelap-1280-menu-ikon.png) |
 | Menu dan pemilih area kerja | **Lolos.** Grup Stok terbuka, Daftar Stok aktif memiliki garis 3 × 24 px, dan baris Stok Opname berubah abu-abu saat ditunjuk. Pemilih berukuran 280 px, muncul 8 px di bawah tombol pada HP dan 12 px di kanan panel sejajar atas tombol pada laptop. Peralihan posisi juga lulus di 1199 dan 1200 px. [Menu aktif di HP](qa-screenshot/p0d/gelap-360-menu-aktif.png) · [Hover laptop](qa-screenshot/p0d/terang-1280-menu-hover.png) · [Pemilih laptop](qa-screenshot/p0d/terang-1280-pilih-workspace.png) |
 | Jejak halaman | **Lolos.** Nama Central Kitchen dari Daftar Stok dan Head Office dari Request jemput barang membuka Beranda masing-masing. Pada Faktur di 360 px, nama area kerja dan halaman tampil lengkap dalam satu baris. Bagian tengah memakai elipsis. [Faktur HP](qa-screenshot/p0d/terang-360-faktur.png) |
 | Faktur Pembelian | **Lolos.** Tiga kartu rata kiri sejajar judul. Padding kartu 16 px di HP dan 24 px di laptop. Saat menu laptop diperkecil, lebar kartu mencapai batas 1100 px. Tambah barang menaikkan total dari Rp1.100.000 ke Rp1.130.000. Hapus mengembalikan total awal. Simpan draf, penolakan jumlah nol, batal konfirmasi dan penguncian setelah final lulus. [Faktur laptop](qa-screenshot/p0d/terang-1280-faktur.png) · [Ringkasan HP](qa-screenshot/p0d/gelap-360-faktur-ringkasan.png) |
 | Status stok | **Lolos.** Tes memeriksa warna teks dan latar label Normal dan Di bawah minimum pada kedua tema. Tangkapan HP setelah tabel digeser memperlihatkan kedua pil. [Status terang](qa-screenshot/p0d/terang-360-stok-status.png) · [Status gelap](qa-screenshot/p0d/gelap-360-stok-status.png) |
-| Playwright dan axe | **Lolos 9/9 sesudah Tambahan 1.** Tiga uji piksel melengkapi enam alur aplikasi. Tema terang dan gelap pada Chromium 360 dan 1280 px, serta WebKit 360 px. Axe melaporkan nol pelanggaran pada keadaan yang diuji, termasuk pemilih terbuka, item ditunjuk, faktur, dan dialog final. Axe juga lulus saat tombol Hapus ditunjuk di kedua tema pada Chromium 1280 px. Hasil pengukuran lebar dokumen sesuai lebar layar. [Skenario uji](../../../tests/gaya.spec.ts) |
-| Tangkapan dan catatan sumber | **Lengkap.** 34 PNG pada dua tema, termasuk Ringkasan faktur, hover, status stok pada HP, dan menu ikon laptop. Sumber menu SSN dan cara memotong maskot dicatat di DEV. [Tangkapan P0d](qa-screenshot/p0d/) · [DEV](DEV.md) |
+| Playwright dan axe | **Lolos 9/9 sesudah Tambahan 2.** Tiga uji piksel melengkapi enam alur aplikasi. Tema terang dan gelap pada Chromium 360 dan 1280 px, serta WebKit 360 px. Axe melaporkan nol pelanggaran pada keadaan yang diuji, termasuk pemilih terbuka, item ditunjuk, faktur, dan dialog final. Axe juga lulus saat tombol Hapus ditunjuk di kedua tema pada Chromium 1280 px. Hasil pengukuran lebar dokumen sesuai lebar layar. [Skenario uji](../../../tests/gaya.spec.ts) |
+| Tangkapan dan catatan sumber | **Lengkap.** 38 PNG pada dua tema, termasuk Ringkasan faktur, hover, status stok pada HP, dan menu ikon laptop. Sumber menu SSN dan cara memotong maskot dicatat di DEV. [Tangkapan P0d](qa-screenshot/p0d/) · [DEV](DEV.md) |
 | CI cabang | **Lolos.** GitHub menguji commit implementasi `d9b3849` dalam 3 menit 58 detik, termasuk build dan semua skenario browser. [Hasil CI P0d](https://github.com/iebtek/ssn-platform/actions/runs/45714414627) |
 
-## Tambahan 1 — Wajah dan mata maskot
+## Tambahan 2 — Logo dan tombol Hapus
 
-Pemeriksaan piksel pada PNG hasil membuktikan seluruh 256.885 piksel latar luar logo tetap transparan pada posisi aslinya. Seluruh 9.132 piksel kosong di bagian dalam menjadi putih penuh. Logo memiliki 30.619 piksel semi-transparan pada tepi luar. Pada maskot 192 × 192, seluruh 21.755 piksel transparan terhubung ke tepi dan 2.211 piksel semi-transparan menghaluskan kontur. Berkas sumber cocok dengan versi Git sebelum revisi.
+- **Logo lulus.** Pada ambang alfa < 128, sumber memiliki 11 lubang tertutup lebih besar dari 20 piksel. Hasil akhir memiliki enam, semuanya pada huruf A dan B. Seluruh piksel mulai x = 260 sama persis dengan sumber, termasuk tepi halus huruf. Bagian kiri sama persis dengan logo Tambahan 1. Tes browser membaca putih penuh pada wajah dan kedua mata serta alfa nol pada tiap lubang huruf. Berkas ikon maskot identik dengan versi sebelumnya.
+- **Tombol Hapus lulus.** Playwright mengukur dua blok barang di kedua tema. Tombol berada di kanan judul dengan posisi atas dan tinggi yang sama. Tingginya 24 px dan lebarnya memenuhi batas sentuh minimal 24 px. Menghapus barang tambahan mengembalikan total faktur ke nilai awal.
+- **Uji lokal lulus.** Instalasi terkunci, pemeriksaan tipe, lint, enam tes unit, build, dan sembilan tes Playwright selesai. Uji memakai Chromium 360 dan 1280 px serta WebKit 360 px. Pemakaian di HP fisik belum diuji.
+
+| Bukti | HP 360 px | Laptop 1280 px |
+| --- | --- | --- |
+| Logo lengkap | [Terang](qa-screenshot/p0d/terang-360-menu-aktif.png) · [Gelap](qa-screenshot/p0d/gelap-360-menu-aktif.png) | [Terang](qa-screenshot/p0d/terang-1280-beranda-ck.png) · [Gelap](qa-screenshot/p0d/gelap-1280-beranda-ck.png) |
+| Faktur, bagian Barang diterima | [Terang](qa-screenshot/p0d/terang-360-faktur-barang.png) · [Gelap](qa-screenshot/p0d/gelap-360-faktur-barang.png) | [Terang](qa-screenshot/p0d/terang-1280-faktur-barang.png) · [Gelap](qa-screenshot/p0d/gelap-1280-faktur-barang.png) |
+
+## Riwayat Tambahan 1 — Wajah dan mata maskot
+
+Pada commit `e651865`, pemeriksaan piksel membuktikan seluruh 256.885 piksel latar luar logo tetap transparan pada posisi aslinya. Seluruh 9.132 piksel kosong di bagian dalam menjadi putih penuh. Logo memiliki 30.619 piksel semi-transparan pada tepi luar. Pada maskot 192 × 192, seluruh 21.755 piksel transparan terhubung ke tepi dan 2.211 piksel semi-transparan menghaluskan kontur. Berkas sumber cocok dengan versi Git sebelum revisi.
 
 | Bukti | Terang | Gelap |
 | --- | --- | --- |

@@ -186,13 +186,13 @@ export function InvoiceForm() {
               className="min-w-0 rounded-lg border p-4"
             >
               <div className="flex items-center justify-between gap-2">
-                <h3 id={"barang-" + row.id} className="font-semibold">
+                <h3 id={"barang-" + row.id} className="font-semibold leading-6">
                   Barang {index + 1}
                 </h3>
                 <Button
                   variant="destructive"
                   className="invoice-remove"
-                  size="sm"
+                  size="xs"
                   type="button"
                   disabled={rows.length === 1 || final}
                   aria-label={"Hapus baris " + (index + 1)}

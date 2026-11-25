@@ -327,10 +327,23 @@ for (const mode of ["terang", "gelap"]) {
       await menu.click();
       await expect(cards.first()).toHaveCSS("width", formBox!.width + "px");
     }
+    const rows = page.getByTestId("baris-barang");
+    for (const row of await rows.all()) {
+      const heading = await row.getByRole("heading", { level: 3 }).boundingBox();
+      const remove = await row.getByRole("button", { name: /^Hapus baris/ }).boundingBox();
+      expect(remove!.height).toBe(24);
+      expect(remove!.width).toBeGreaterThanOrEqual(24);
+      expect(remove!.height).toBe(heading!.height);
+      expect(remove!.y).toBeCloseTo(heading!.y, 1);
+      expect(remove!.x).toBeGreaterThan(heading!.x + heading!.width);
+    }
     await inspect("faktur");
+    await page.getByRole("heading", { name: "Barang diterima" }).evaluate((title) =>
+      title.closest("[data-slot=card]")!.scrollIntoView({ block: "start" }),
+    );
+    await inspect("faktur-barang");
     await page.getByRole("button", { name: "Simpan final", exact: true }).scrollIntoViewIfNeeded();
     await inspect("faktur-ringkasan");
-    const rows = page.getByTestId("baris-barang");
     const total = page.getByTestId("total");
     await expect(total).toHaveText("Rp1.100.000");
     await page.getByRole("button", { name: "Tambah barang" }).click();

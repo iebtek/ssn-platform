@@ -23,13 +23,15 @@ Dasarnya revisi `89f4e25` Next Shadcn Dashboard Starter, sama dengan P0b. Bentuk
 | Beranda dan halaman kosong | Outlet memakai kartu angka, grafik batang dua seri, dan daftar aktivitas dengan data contoh. Head Office memakai kartu grup untuk mengakses enam menunya. Komponen `empty.tsx` dari B menampilkan nama menu, “Segera hadir”, dan keterangan Apps Script bila berlaku. |
 | Teknologi | Komponen bersama yang sudah ada menangani panel geser, dialog, dan pemilih. Data dan tema berjalan di browser tanpa penambahan paket npm. Seluruh halaman diekspor menjadi HTML statis. |
 
+Pada revisi Tambahan 2, tombol Hapus di setiap blok barang memakai ukuran `xs` template B. Tombol dan baris judul sama-sama setinggi 24 px. Keduanya berada di baris yang sama dengan judul di kiri dan tombol di kanan.
+
 ## Logo dan ikon
 
-Tambahan 1 memakai PNG asli 920 × 470 di `docs/bahan-desain/logo-seblak-ngambek.png` sebagai masukan. Untuk menghasilkan `apps/web/public/brand/logo.png`, baca piksel RGBA dengan Sharp, lalu lakukan langkah berikut.
+Tambahan 2 memakai PNG asli 920 × 470 di `docs/bahan-desain/logo-seblak-ngambek.png` sebagai masukan. Untuk menghasilkan `apps/web/public/brand/logo.png`, baca piksel RGBA dengan Sharp, lalu lakukan langkah berikut.
 
 1. Mulai dari semua piksel tepi kanvas yang alfa-nya nol. Telusuri tetangga atas, bawah, kiri, dan kanan yang juga beralfa nol. Tandai hasilnya sebagai latar luar.
-2. Tandai sisa piksel beralfa nol sebagai lubang dalam. Beri semua lubang warna putih penuh. Untuk menghaluskan tepi, perluas kedua penanda dari piksel nol ke tetangga beralfa 1–254 secara berlapis menurut jarak empat arah. Saat jaraknya sama, dahulukan latar luar.
-3. Pada tepi yang termasuk lubang dalam, campur tiap kanal warna asli di atas putih dengan rumus `bulatkan((warna × alfa + 255 × (255 − alfa)) / 255)`, lalu setel alfa ke 255. Pertahankan nilai piksel asli pada sisi luar dan bagian yang sudah buram.
+2. Kelompokkan sisa piksel beralfa nol menurut sambungan empat arah. Beri putih penuh pada kelompok yang seluruh koordinat x-nya kurang dari 260, termasuk lubang kecil pada maskot. Pertahankan piksel asli pada lubang huruf A dan B. Untuk menghaluskan tepi, perluas kedua penanda dari piksel nol ke tetangga beralfa 1–254 secara berlapis menurut jarak empat arah. Saat jaraknya sama, dahulukan latar luar.
+3. Pada tepi yang termasuk lubang maskot, campur tiap kanal warna asli di atas putih dengan rumus `bulatkan((warna × alfa + 255 × (255 − alfa)) / 255)`, lalu setel alfa ke 255. Pertahankan nilai piksel asli pada sisi luar, bagian yang sudah buram, dan seluruh area huruf mulai x = 260.
 
 Untuk menghasilkan maskot, mulai dari **logo yang sudah diisi putih**. Terapkan masker poligon berikut memakai komposisi `dest-in` di atas kanvas 920 × 470. Koordinat dihitung dari kiri atas.
 
