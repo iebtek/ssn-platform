@@ -84,7 +84,7 @@
 
 .theme-options {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--space-tiny);
   min-width: 0;
   padding: var(--space-tiny);
@@ -366,4 +366,12 @@
   .nav-full { display: inline; }
   .nav-short { display: none; }
   .theme-bar { min-height: var(--theme-bar-size); }
+}
+
+.active-theme-name { display: none; }
+
+@media (max-width: 47.99rem) {
+  .theme-name { display: none; }
+  .active-theme-name { display: inline; }
+  .theme-caption > span:last-child { margin-inline-start: auto; }
 }

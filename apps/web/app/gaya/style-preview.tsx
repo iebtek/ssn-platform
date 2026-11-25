@@ -10,6 +10,8 @@ const themes = [
   { id: "A", name: "Bersih Netral" },
   { id: "B", name: "Hangat" },
   { id: "C", name: "Padat Data" },
+  { id: "D", name: "Pusat Kendali" },
+  { id: "E", name: "Buku Stok" },
 ] as const;
 
 const screens = [
@@ -22,7 +24,7 @@ type Theme = (typeof themes)[number]["id"];
 type Screen = (typeof screens)[number]["id"];
 
 export function StylePreview() {
-  const [theme, setTheme] = useState<Theme>("A");
+  const [theme, setTheme] = useState<Theme>("D");
   const [screen, setScreen] = useState<Screen>("dashboard");
 
   function navigate(next: Screen) {
@@ -58,6 +60,7 @@ export function StylePreview() {
         <header className="theme-bar">
           <div className="theme-caption">
             <strong>Pratinjau Gaya</strong>
+            <span className="active-theme-name">{themes.find((option) => option.id === theme)?.name}</span>
             <span>Data Fiktif</span>
           </div>
           <fieldset className="theme-options">

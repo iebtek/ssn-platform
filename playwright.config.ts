@@ -14,6 +14,7 @@ export default defineConfig({
     }] : []),
   ],
   webServer: {
+    reuseExistingServer: !process.env.CI,
     command: "pnpm preview",
     url: "http://127.0.0.1:4173/gaya/",
   },

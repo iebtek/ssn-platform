@@ -138,3 +138,96 @@
 @media (min-width: 48rem) {
   [data-theme="C"] { --control-size: 2.25rem; }
 }
+
+[data-theme="D"] {
+  --type-body: "Inter Variable", system-ui, sans-serif;
+  --type-heading: "Geist Variable", system-ui, sans-serif;
+  --surface: #f1f4fa;
+  --panel: #fff;
+  --ink: #122039;
+  --muted-ink: #495b74;
+  --line: #d2dbe9;
+  --soft: #e7edf7;
+  --control-line: #8a9bb4;
+  --brand: #284fc8;
+  --brand-ink: #183caa;
+  --brand-soft: #e4edff;
+  --midnight: #101e35;
+  --night-text: #dce9ff;
+  --night-accent: #a6ddff;
+  --control-radius: 0.5rem;
+  --panel-radius: 1rem;
+  --panel-shadow: 0 4px 16px #152a5610;
+  --heading-size: clamp(1.9rem, 3.4vw, 2.8rem);
+}
+
+[data-theme="E"] {
+  --type-body: "DM Sans Variable", system-ui, sans-serif;
+  --type-heading: Georgia, "Times New Roman", serif;
+  --type-number: var(--type-heading);
+  --surface: #f2eee3;
+  --panel: #fffcf3;
+  --ink: #32291f;
+  --muted-ink: #61574b;
+  --line: #c6beac;
+  --control-line: #908575;
+  --soft: #eae4d6;
+  --brand: #833b3e;
+  --brand-ink: #703235;
+  --brand-soft: #f6e7df;
+  --control-radius: 0.15rem;
+  --panel-radius: 0;
+  --panel-shadow: none;
+  --heading-size: clamp(2.15rem, 4.7vw, 3.75rem);
+  --metric-size: clamp(1.35rem, 2.9vw, 2.15rem);
+  --row-pad: 0.72rem;
+}
+
+[data-theme="D"] .sidebar {
+  background: var(--midnight);
+  color: var(--panel);
+  border-color: var(--midnight);
+}
+
+[data-theme="D"] .brand div > span,
+[data-theme="D"] .navigation button { color: var(--night-text); }
+
+[data-theme="D"] .navigation button:is(:hover, [aria-current]) {
+  color: var(--panel);
+  background: var(--brand);
+  box-shadow: none;
+}
+
+[data-theme="D"] .navigation button:focus-visible { outline-color: var(--night-accent); }
+
+[data-theme="D"] .screen-header {
+  padding: var(--panel-pad);
+  border-radius: var(--panel-radius);
+  background: linear-gradient(110deg, var(--midnight), var(--brand));
+  color: var(--panel);
+}
+
+[data-theme="D"] .screen-header p { color: var(--night-text); }
+[data-theme="D"] .metric:first-child { background: var(--brand); color: var(--panel); }
+[data-theme="D"] .metric:first-child :is(h2, p) { color: var(--panel); }
+
+[data-theme="E"] .screen-header {
+  border-block-end: medium double var(--ink);
+  padding-block-end: var(--gap);
+}
+[data-theme="E"] .brand strong,
+[data-theme="E"] .chart-total strong { font-family: var(--type-heading); }
+[data-theme="E"] .metrics {
+  gap: var(--hairline);
+  background: var(--line);
+  border-block: var(--hairline) solid var(--ink);
+}
+[data-theme="E"] .metric { border: 0; }
+[data-theme="E"] .metric-icon { color: var(--brand); background: transparent; }
+[data-theme="E"] :is(.invoice-panel, .chart-panel, .stock-panel) {
+  border-block-start: medium double var(--ink);
+}
+[data-theme="E"] :is(.stock-cards li, .stock-table tbody tr):nth-child(even) {
+  background: var(--surface);
+}
+[data-theme="E"] .invoice-total strong { color: var(--brand-ink); }

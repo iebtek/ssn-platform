@@ -2,7 +2,7 @@ import { mkdir } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const themes = ["A", "B", "C"] as const;
+const themes = ["A", "B", "C", "D", "E"] as const;
 const screens = [
   { heading: "Beranda CK", file: "beranda" },
   { heading: "Daftar Stok", file: "stok" },
@@ -26,12 +26,13 @@ async function checkContrast(page: Page, label: string) {
   })), label).toEqual([]);
 }
 
-test("pratinjau statis, tiga tema, tiga layar, dan alur utama CK", async ({ page }, testInfo) => {
+test("pratinjau statis, lima tema, tiga layar, dan alur utama CK", async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
 
   const response = await page.goto("/gaya");
   expect(response?.status()).toBe(200);
+  await expect(page.getByRole("radio", { name: "D — Pusat Kendali" })).toBeChecked();
   await expect(page.getByRole("heading", { name: "Beranda CK" })).toBeVisible();
   const timeOrigin = await page.evaluate(() => performance.timeOrigin);
   const width = page.viewportSize()?.width;

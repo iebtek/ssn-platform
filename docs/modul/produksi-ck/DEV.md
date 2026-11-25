@@ -34,3 +34,7 @@
 - Fontsource menyimpan font di hasil build. Lucide menyediakan ikon. Komponen shadcn/ui memakai Radix, CVA, clsx, dan tailwind-merge. Recharts dan react-is menjalankan grafik Tremor Raw. Playwright dan axe memeriksa alur dan kontras, sedangkan Serve menyajikan hasil ekspor untuk uji lokal. Paket CLI Supabase dipatok agar cara menjalankan database lokal konsisten.
 - Cache Turborepo ditempatkan di worktree yang sedang dipakai supaya setiap cabang bisa diperiksa dari folder kerjanya sendiri. TypeScript 7 dipakai untuk pengecekan tipe lewat perintah `tsc`, sementara pustaka yang memerlukan API compiler memakai lapisan TypeScript 6. [Catatan rilis TypeScript](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/), [konfigurasi cache Turborepo](https://turborepo.dev/docs/reference/configuration#cachedir)
 - Paket aturan ESLint bawaan Next.js masih mencantumkan ESLint 9 untuk tiga plugin pendukung. `pnpm lint` dengan ESLint 10 berjalan bersih pada versi yang dipatok di lockfile.
+
+## Alternatif lanjutan
+
+D · Pusat Kendali membuka pratinjau dengan navigasi biru malam, kepala layar bergradasi, dan nilai stok sebagai angka utama. E · Buku Stok memakai kertas krem, judul dan angka serif, garis ganda, serta baris stok berselang warna. Keduanya memakai komponen dan data yang sama dengan tiga pilihan awal. Di HP pengalih menampilkan lima huruf dan nama tema aktif.

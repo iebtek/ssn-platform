@@ -7,8 +7,8 @@ Pengujian memakai hasil ekspor statis dan data fiktif. Tampilan diperiksa pada l
 | Instalasi dan pemeriksaan dari folder bersih | **Lolos.** Dari salinan sumber tanpa dependensi dan cache build, jalankan `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan `pnpm build`. Empat paket lolos pemeriksaan tipe dan lima tes unit lulus. |
 | Supabase berjalan di Docker lokal | **Lolos.** `supabase start` keluar dengan kode 0 pada CLI 3.4.0 dan Docker 29.9.3. Kontainer Postgres 17.12 dan Studio sehat. Studio memberi respons HTTP 200 setelah pengalihan. Tipe skema `public` dibuat dari database lokal. |
 | Hasil build statis dan dapat dibuka | **Lolos.** Next.js menandai `/gaya` sebagai statis, menghasilkan `apps/web/out/gaya/index.html`, dan Playwright membuka `/gaya` lewat server berkas dengan HTTP 200. |
-| A/B/C bisa diganti tanpa memuat ulang dan tiap gaya punya tiga layar | **Lolos.** Playwright membuka sembilan kombinasi dan memeriksa waktu awal navigasi tetap sama. Pergantian tema mempertahankan draf yang sedang dibuka. |
-| Tanpa luapan mendatar di 360 px dan ada tangkapan di 360 dan 1280 px | **Lolos.** Lebar dokumen sama dengan lebar layar di seluruh kombinasi, termasuk saat dialog final dibuka. Ada 18 PNG. Rincian di bawah. |
+| A–E bisa diganti tanpa memuat ulang dan tiap gaya punya tiga layar | **Lolos.** Playwright membuka 15 kombinasi dan memeriksa waktu awal navigasi tetap sama. Pergantian tema mempertahankan draf yang sedang dibuka. |
+| Tanpa luapan mendatar di 360 px dan ada tangkapan di 360 dan 1280 px | **Lolos.** Lebar dokumen sama dengan lebar layar di seluruh kombinasi, termasuk saat dialog final dibuka. Ada 30 PNG. Rincian di bawah. |
 | GitHub Actions hijau di `codex/p0` | **Lolos.** Workflow `CI` menyelesaikan instalasi, typecheck, lint, unit test, build, dan Playwright pada commit implementasi `8063bc8`. [Bukti GitHub Actions](https://github.com/iebtek/ssn-platform/actions/runs/45687079110) |
 | Repo bebas kunci, email, dan data pribadi | **Lolos untuk perubahan P0.** Pemindaian berkas teks baru dan berubah tidak menemukan alamat email atau pola literal kunci. `.env.example` berisi nama variabel dengan nilai kosong. Data di layar fiktif. |
 | Laporan DEV dan QA | **Lolos.** Versi, struktur, dan keputusan tercatat di [DEV.md](DEV.md). Bukti uji dan batasnya tercatat di halaman ini. |
@@ -24,6 +24,8 @@ Playwright lulus di Chromium 360 px, Chromium 1280 px, dan WebKit 360 px. Uji me
 | A · Bersih Netral | [Beranda](qa-screenshot/p0/a-360-beranda.png), [Stok](qa-screenshot/p0/a-360-stok.png), [Faktur](qa-screenshot/p0/a-360-faktur.png) | [Beranda](qa-screenshot/p0/a-1280-beranda.png), [Stok](qa-screenshot/p0/a-1280-stok.png), [Faktur](qa-screenshot/p0/a-1280-faktur.png) |
 | B · Hangat | [Beranda](qa-screenshot/p0/b-360-beranda.png), [Stok](qa-screenshot/p0/b-360-stok.png), [Faktur](qa-screenshot/p0/b-360-faktur.png) | [Beranda](qa-screenshot/p0/b-1280-beranda.png), [Stok](qa-screenshot/p0/b-1280-stok.png), [Faktur](qa-screenshot/p0/b-1280-faktur.png) |
 | C · Padat Data | [Beranda](qa-screenshot/p0/c-360-beranda.png), [Stok](qa-screenshot/p0/c-360-stok.png), [Faktur](qa-screenshot/p0/c-360-faktur.png) | [Beranda](qa-screenshot/p0/c-1280-beranda.png), [Stok](qa-screenshot/p0/c-1280-stok.png), [Faktur](qa-screenshot/p0/c-1280-faktur.png) |
+| D · Pusat Kendali | [Beranda](qa-screenshot/p0/d-360-beranda.png), [Stok](qa-screenshot/p0/d-360-stok.png), [Faktur](qa-screenshot/p0/d-360-faktur.png) | [Beranda](qa-screenshot/p0/d-1280-beranda.png), [Stok](qa-screenshot/p0/d-1280-stok.png), [Faktur](qa-screenshot/p0/d-1280-faktur.png) |
+| E · Buku Stok | [Beranda](qa-screenshot/p0/e-360-beranda.png), [Stok](qa-screenshot/p0/e-360-stok.png), [Faktur](qa-screenshot/p0/e-360-faktur.png) | [Beranda](qa-screenshot/p0/e-1280-beranda.png), [Stok](qa-screenshot/p0/e-1280-stok.png), [Faktur](qa-screenshot/p0/e-1280-faktur.png) |
 
 ## Belum diuji
 
