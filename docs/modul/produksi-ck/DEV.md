@@ -25,14 +25,20 @@ Dasarnya revisi `89f4e25` Next Shadcn Dashboard Starter, sama dengan P0b. Bentuk
 
 ## Logo dan ikon
 
-`apps/web/public/brand/logo.png` adalah salinan logo PNG 920 × 470 dari bahan Owner. Kepala maskot diambil dari piksel sumber yang sama dengan Sharp. Untuk memisahkan huruf S dan tulisan di bawah syal, terapkan masker poligon berikut pada kanal transparansi gambar asli, dengan koordinat dihitung dari kiri atas.
+Tambahan 1 memakai PNG asli 920 × 470 di `docs/bahan-desain/logo-seblak-ngambek.png` sebagai masukan. Untuk menghasilkan `apps/web/public/brand/logo.png`, baca piksel RGBA dengan Sharp, lalu lakukan langkah berikut.
+
+1. Mulai dari semua piksel tepi kanvas yang alfa-nya nol. Telusuri tetangga atas, bawah, kiri, dan kanan yang juga beralfa nol. Tandai hasilnya sebagai latar luar.
+2. Tandai sisa piksel beralfa nol sebagai lubang dalam. Beri semua lubang warna putih penuh. Untuk menghaluskan tepi, perluas kedua penanda dari piksel nol ke tetangga beralfa 1–254 secara berlapis menurut jarak empat arah. Saat jaraknya sama, dahulukan latar luar.
+3. Pada tepi yang termasuk lubang dalam, campur tiap kanal warna asli di atas putih dengan rumus `bulatkan((warna × alfa + 255 × (255 − alfa)) / 255)`, lalu setel alfa ke 255. Pertahankan nilai piksel asli pada sisi luar dan bagian yang sudah buram.
+
+Untuk menghasilkan maskot, mulai dari **logo yang sudah diisi putih**. Terapkan masker poligon berikut memakai komposisi `dest-in` di atas kanvas 920 × 470. Koordinat dihitung dari kiri atas.
 
 ```text
 M20 16 H241 V211 L253 234 L236 258 L218 280 L195 288 V319
 L158 318 L146 320 L127 321 L102 330 L89 328 V300 L20 294 Z
 ```
 
-Setelah itu potong dari (24, 18) selebar 234 dan setinggi 310 piksel. Paskan hasilnya ke tengah kanvas transparan 192 × 192 dengan Sharp (`fit: "contain"`, warna pengisi dengan `alpha: 0`). Simpan sebagai `apps/web/public/brand/maskot.png`. Ikon aplikasi dan menu yang diperkecil memakai hasil yang sama. Latar menu terlihat melalui bagian transparan kedua logo, termasuk di mode gelap.
+Setelah itu potong dari (24, 18) selebar 234 dan setinggi 310 piksel. Paskan hasilnya ke tengah kanvas transparan 192 × 192 dengan Sharp (`fit: "contain"`, interpolasi `kernel: "linear"`, warna pengisi dengan `alpha: 0`). Simpan sebagai `apps/web/public/brand/maskot.png`. Ikon aplikasi dan menu yang diperkecil memakai hasil yang sama. Latar menu terlihat melalui bagian transparan kedua logo, termasuk di mode gelap.
 
 ## Menjalankan pratinjau
 
