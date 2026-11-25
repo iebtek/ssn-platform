@@ -77,3 +77,9 @@ Warna Prod dipetakan ke token P0c. Merah Prod `#B8191E` diganti merah kita.
 
 ## Di luar lingkup
 Kode akses Head Office (diganti login + peran di P1), login, database, Cloudflare, Prod, halaman baru.
+
+## Tambahan 1 (temuan tinjauan PM, keputusan owner 26 Nov)
+Bagian logo yang tampak putih (wajah dan mata maskot, garis tepi putih huruf) di berkas sumber ternyata **transparan** (alfa 0), bukan putih. Akibatnya di mode gelap wajah maskot ikut hitam (`qa-screenshot/p0d/gelap-1280-menu-ikon.png`).
+- Untuk `logo.png` dan `maskot.png`, isi semua area transparan yang **tertutup di dalam** gambar dengan `#FFFFFF` buram penuh. Latar **di luar** gambar tetap transparan: anggap transparan hanya piksel yang tersambung ke tepi kanvas (isi banjir/flood fill dari tepi). Tepi antialias dihaluskan supaya tidak muncul garis bergerigi.
+- Berkas sumber `docs/bahan-desain/logo-seblak-ngambek.png` jangan diubah. Catat langkahnya di `DEV.md`.
+- Bukti: tangkapan logo lengkap dan menu diperkecil di mode gelap dan terang, 1280 px dan 360 px, di `qa-screenshot/p0d/`. Lalu CI hijau.
