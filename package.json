@@ -10,7 +10,7 @@
     "test": "turbo run test",
     "build": "turbo run build",
     "preview": "serve apps/web/out --listen tcp://127.0.0.1:4173 --no-clipboard",
-    "test:e2e": "playwright test",
+    "test:e2e": "node tests/run-e2e.mjs",
     "db:types": "bash -o pipefail -c 'supabase gen types --schema public | sed \"s/[[:blank:]]*$//\" > packages/db/src/database.types.generated.ts.tmp && mv packages/db/src/database.types.generated.ts.tmp packages/db/src/database.types.generated.ts'"
   },
   "devDependencies": {

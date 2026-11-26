@@ -224,6 +224,9 @@ importers:
       '@base-ui/utils':
         specifier: 0.5.0
         version: 0.5.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@ssn/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@ssn/domain':
         specifier: workspace:*
         version: link:../../packages/domain

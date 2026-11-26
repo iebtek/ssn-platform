@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { WorkspaceShell } from "./gaya/workspace-shell";
+import { Pintu } from "./masuk/akses";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -21,7 +21,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
-        <WorkspaceShell>{children}</WorkspaceShell>
+        <Pintu>{children}</Pintu>
       </body>
     </html>
   );

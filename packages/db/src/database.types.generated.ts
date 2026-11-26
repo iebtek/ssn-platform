@@ -5,16 +5,61 @@ export type Database = {
 
   "public": {
           Tables: {
-            [_ in never]: never
+            "profil": {
+                  Row: {
+                    "id": string,"nama": string,"undangan_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id": string,"nama": string,"undangan_id": string
+                  }
+                  Update: {
+                    "id"?: string,"nama"?: string,"undangan_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "profil_undangan_id_fkey"
+      columns: ["undangan_id"]
+isOneToOne: true
+      referencedRelation: "undangan"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"undangan": {
+                  Row: {
+                    "aktif": boolean,"alamat": string,"dibuat_pada": string,"diundang_oleh": string | null,"id": string,"peran": Database["public"]['Enums']["peran"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aktif"?: boolean,"alamat": string,"dibuat_pada"?: string,"diundang_oleh"?: string | null,"id"?: string,"peran": Database["public"]['Enums']["peran"]
+                  }
+                  Update: {
+                    "aktif"?: boolean,"alamat"?: string,"dibuat_pada"?: string,"diundang_oleh"?: string | null,"id"?: string,"peran"?: Database["public"]['Enums']["peran"]
+                  }
+                  Relationships: [
+
+                  ]
+                }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "boleh_lihat_harga":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"peran_saya":
+{ Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["peran"]
+                           },
+"periksa_token":
+{ Args: { "event": Json }; Returns: Json
+                           },
+"periksa_undangan_baru":
+{ Args: { "event": Json }; Returns: Json
+                           }
           }
           Enums: {
-            [_ in never]: never
+            "peran": "owner"|"manager"|"inventory"|"ppic"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -130,7 +175,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-
+            "peran": ["owner", "manager", "inventory", "ppic"]
           }
         }
 } as const

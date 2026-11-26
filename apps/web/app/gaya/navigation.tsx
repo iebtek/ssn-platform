@@ -34,6 +34,7 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@ss
 import { menuPath, workspaces, type MenuGroup, type Workspace } from "./workspaces";
 
 const icons = {
+  Pengguna: Users,
   Stok: Warehouse,
   Pembelian: ReceiptText,
   "Bahan Baku": ShoppingBasket,
