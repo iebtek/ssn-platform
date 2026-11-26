@@ -42,11 +42,435 @@ isOneToOne: true
                 }
           }
           Views: {
-            [_ in never]: never
+            "ck_bahan": {
+                  Row: {
+                    "dihapus_pada": string | null,"frekuensi_opname": Json | null,"harga_modal_awal": number | null,"id": string,"kategori_id": string | null,"kode": string,"min_stok": number,"monitor": boolean,"nama": string,"sku": string,"status": "aktif"|"nonaktif"
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "dihapus_pada"?: string | null,"frekuensi_opname"?: Json | null,"harga_modal_awal"?: never,"id"?: string | null,"kategori_id"?: string | null,"kode"?: string | null,"min_stok"?: number | null,"monitor"?: boolean | null,"nama"?: string | null,"sku"?: string | null,"status"?: "aktif"|"nonaktif" | null
+                         }
+                        Update: {
+                           "dihapus_pada"?: string | null,"frekuensi_opname"?: Json | null,"harga_modal_awal"?: never,"id"?: string | null,"kategori_id"?: string | null,"kode"?: string | null,"min_stok"?: number | null,"monitor"?: boolean | null,"nama"?: string | null,"sku"?: string | null,"status"?: "aktif"|"nonaktif" | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "bahan_kategori_id_fkey"
+      columns: ["kategori_id"]
+isOneToOne: false
+      referencedRelation: "ck_kategori"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ck_bahan_satuan": {
+                  Row: {
+                    "bahan_id": string,"harga_beli": number | null,"id": string,"konversi_ke_dasar": number,"satuan": string,"sku": string,"status": "aktif"|"nonaktif","urutan": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "bahan_id"?: string | null,"harga_beli"?: never,"id"?: string | null,"konversi_ke_dasar"?: number | null,"satuan"?: string | null,"sku"?: string | null,"status"?: "aktif"|"nonaktif" | null,"urutan"?: number | null
+                         }
+                        Update: {
+                           "bahan_id"?: string | null,"harga_beli"?: never,"id"?: string | null,"konversi_ke_dasar"?: number | null,"satuan"?: string | null,"sku"?: string | null,"status"?: "aktif"|"nonaktif" | null,"urutan"?: number | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "bahan_satuan_bahan_id_fkey"
+      columns: ["bahan_id"]
+isOneToOne: false
+      referencedRelation: "ck_bahan"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ck_daftar_stok": {
+                  Row: {
+                    "harga_modal": number | null,"item_id": string,"jenis_item": "bahan"|"produk","kategori_id": string | null,"min_stok": number | null,"nama": string | null,"saldo": number,"satuan": string | null,"status_stok": string,"terakhir_opname": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
+                },"ck_faktur": {
+                  Row: {
+                    "alasan_void": string | null,"catatan": string | null,"dibuat_oleh": string,"dibuat_pada": string,"diubah_oleh": string | null,"diubah_pada": string | null,"id": string,"nomor": string,"po_id": string | null,"status": string,"sumber": string,"supplier_id": string | null,"tanggal": string,"total": number | null,"void_oleh": string | null,"void_pada": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "alasan_void"?: string | null,"catatan"?: string | null,"dibuat_oleh"?: string | null,"dibuat_pada"?: string | null,"diubah_oleh"?: string | null,"diubah_pada"?: string | null,"id"?: string | null,"nomor"?: string | null,"po_id"?: string | null,"status"?: string | null,"sumber"?: string | null,"supplier_id"?: string | null,"tanggal"?: string | null,"total"?: never,"void_oleh"?: string | null,"void_pada"?: string | null
+                         }
+                        Update: {
+                           "alasan_void"?: string | null,"catatan"?: string | null,"dibuat_oleh"?: string | null,"dibuat_pada"?: string | null,"diubah_oleh"?: string | null,"diubah_pada"?: string | null,"id"?: string | null,"nomor"?: string | null,"po_id"?: string | null,"status"?: string | null,"sumber"?: string | null,"supplier_id"?: string | null,"tanggal"?: string | null,"total"?: never,"void_oleh"?: string | null,"void_pada"?: string | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "faktur_po_id_fkey"
+      columns: ["po_id"]
+isOneToOne: false
+      referencedRelation: "ck_purchase_order"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "faktur_supplier_id_fkey"
+      columns: ["supplier_id"]
+isOneToOne: false
+      referencedRelation: "ck_supplier"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ck_faktur_baris": {
+                  Row: {
+                    "bahan_id": string,"catatan": string | null,"faktur_id": string,"harga_per_dasar": number | null,"harga_satuan": number | null,"id": string,"konversi": number,"po_baris_id": string | null,"qty_dasar": number | null,"qty_dipesan": number | null,"qty_diterima": number | null,"satuan": string,"subtotal": number | null,"urutan": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "bahan_id"?: string | null,"catatan"?: string | null,"faktur_id"?: string | null,"harga_per_dasar"?: never,"harga_satuan"?: never,"id"?: string | null,"konversi"?: number | null,"po_baris_id"?: string | null,"qty_dasar"?: number | null,"qty_dipesan"?: number | null,"qty_diterima"?: number | null,"satuan"?: string | null,"subtotal"?: never,"urutan"?: number | null
+                         }
+                        Update: {
+                           "bahan_id"?: string | null,"catatan"?: string | null,"faktur_id"?: string | null,"harga_per_dasar"?: never,"harga_satuan"?: never,"id"?: string | null,"konversi"?: number | null,"po_baris_id"?: string | null,"qty_dasar"?: number | null,"qty_dipesan"?: number | null,"qty_diterima"?: number | null,"satuan"?: string | null,"subtotal"?: never,"urutan"?: number | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "faktur_baris_bahan_id_fkey"
+      columns: ["bahan_id"]
+isOneToOne: false
+      referencedRelation: "ck_bahan"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "faktur_baris_faktur_id_fkey"
+      columns: ["faktur_id"]
+isOneToOne: false
+      referencedRelation: "ck_faktur"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "faktur_baris_po_baris_id_fkey"
+      columns: ["po_baris_id"]
+isOneToOne: false
+      referencedRelation: "ck_purchase_order_baris"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "faktur_baris_po_baris_id_fkey"
+      columns: ["po_baris_id"]
+isOneToOne: false
+      referencedRelation: "ck_sisa_po"
+      referencedColumns: ["po_baris_id"]
+    }
+                  ]
+                },"ck_kartu_stok": {
+                  Row: {
+                    "catatan": string | null,"dibuat_oleh": string,"dibuat_pada": string,"dokumen_id": string,"item_id": string,"jenis_dokumen": string,"jenis_item": "bahan"|"produk","jenis_mutasi": string,"kolom_daftar": string,"perubahan": number,"posisi_id": string,"stok_setelah": number,"tanggal": string,"urutan_simpan": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "catatan"?: string | null,"dibuat_oleh"?: string | null,"dibuat_pada"?: string | null,"dokumen_id"?: string | null,"item_id"?: string | null,"jenis_dokumen"?: string | null,"jenis_item"?: "bahan"|"produk" | null,"jenis_mutasi"?: string | null,"kolom_daftar"?: string | null,"perubahan"?: number | null,"posisi_id"?: string | null,"stok_setelah"?: number | null,"tanggal"?: string | null,"urutan_simpan"?: number | null
+                         }
+                        Update: {
+                           "catatan"?: string | null,"dibuat_oleh"?: string | null,"dibuat_pada"?: string | null,"dokumen_id"?: string | null,"item_id"?: string | null,"jenis_dokumen"?: string | null,"jenis_item"?: "bahan"|"produk" | null,"jenis_mutasi"?: string | null,"kolom_daftar"?: string | null,"perubahan"?: number | null,"posisi_id"?: string | null,"stok_setelah"?: number | null,"tanggal"?: string | null,"urutan_simpan"?: number | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "kartu_stok_jenis_item_item_id_fkey"
+      columns: ["jenis_item","item_id"]
+isOneToOne: false
+      referencedRelation: "ck_daftar_stok"
+      referencedColumns: ["jenis_item","item_id"]
+    },{
+      foreignKeyName: "kartu_stok_jenis_item_item_id_fkey"
+      columns: ["jenis_item","item_id"]
+isOneToOne: false
+      referencedRelation: "ck_stok_saldo"
+      referencedColumns: ["jenis_item","item_id"]
+    }
+                  ]
+                },"ck_kategori": {
+                  Row: {
+                    "id": string,"jenis": "bahan"|"produk","nama": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "id"?: string | null,"jenis"?: "bahan"|"produk" | null,"nama"?: string | null
+                         }
+                        Update: {
+                           "id"?: string | null,"jenis"?: "bahan"|"produk" | null,"nama"?: string | null
+                         }
+                        Relationships: [
+
+                  ]
+                },"ck_produk": {
+                  Row: {
+                    "disimpan_sebagai_stok": boolean,"id": string,"jenis_produk": string | null,"kategori_id": string | null,"kemasan": string | null,"kode": string,"konversi_per_kemasan": number | null,"nama": string,"produk_induk_id": string | null,"satuan_hasil": string,"status": "aktif"|"nonaktif"
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "disimpan_sebagai_stok"?: boolean | null,"id"?: string | null,"jenis_produk"?: string | null,"kategori_id"?: string | null,"kemasan"?: string | null,"kode"?: string | null,"konversi_per_kemasan"?: number | null,"nama"?: string | null,"produk_induk_id"?: string | null,"satuan_hasil"?: string | null,"status"?: "aktif"|"nonaktif" | null
+                         }
+                        Update: {
+                           "disimpan_sebagai_stok"?: boolean | null,"id"?: string | null,"jenis_produk"?: string | null,"kategori_id"?: string | null,"kemasan"?: string | null,"kode"?: string | null,"konversi_per_kemasan"?: number | null,"nama"?: string | null,"produk_induk_id"?: string | null,"satuan_hasil"?: string | null,"status"?: "aktif"|"nonaktif" | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "produk_kategori_id_fkey"
+      columns: ["kategori_id"]
+isOneToOne: false
+      referencedRelation: "ck_kategori"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "produk_produk_induk_id_fkey"
+      columns: ["produk_induk_id"]
+isOneToOne: false
+      referencedRelation: "ck_produk"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ck_purchase_order": {
+                  Row: {
+                    "alasan_void": string | null,"catatan": string | null,"dibuat_oleh": string,"dibuat_pada": string,"diubah_oleh": string | null,"diubah_pada": string | null,"id": string,"nomor": string,"status": string,"supplier_id": string | null,"tanggal": string,"total": number | null,"void_oleh": string | null,"void_pada": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "alasan_void"?: string | null,"catatan"?: string | null,"dibuat_oleh"?: string | null,"dibuat_pada"?: string | null,"diubah_oleh"?: string | null,"diubah_pada"?: string | null,"id"?: string | null,"nomor"?: string | null,"status"?: string | null,"supplier_id"?: string | null,"tanggal"?: string | null,"total"?: never,"void_oleh"?: string | null,"void_pada"?: string | null
+                         }
+                        Update: {
+                           "alasan_void"?: string | null,"catatan"?: string | null,"dibuat_oleh"?: string | null,"dibuat_pada"?: string | null,"diubah_oleh"?: string | null,"diubah_pada"?: string | null,"id"?: string | null,"nomor"?: string | null,"status"?: string | null,"supplier_id"?: string | null,"tanggal"?: string | null,"total"?: never,"void_oleh"?: string | null,"void_pada"?: string | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "purchase_order_supplier_id_fkey"
+      columns: ["supplier_id"]
+isOneToOne: false
+      referencedRelation: "ck_supplier"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ck_purchase_order_baris": {
+                  Row: {
+                    "bahan_id": string,"catatan": string | null,"harga_satuan": number | null,"id": string,"konversi": number,"po_id": string,"qty": number | null,"qty_dasar": number | null,"satuan": string,"subtotal": number | null,"urutan": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "bahan_id"?: string | null,"catatan"?: string | null,"harga_satuan"?: never,"id"?: string | null,"konversi"?: number | null,"po_id"?: string | null,"qty"?: number | null,"qty_dasar"?: number | null,"satuan"?: string | null,"subtotal"?: never,"urutan"?: number | null
+                         }
+                        Update: {
+                           "bahan_id"?: string | null,"catatan"?: string | null,"harga_satuan"?: never,"id"?: string | null,"konversi"?: number | null,"po_id"?: string | null,"qty"?: number | null,"qty_dasar"?: number | null,"satuan"?: string | null,"subtotal"?: never,"urutan"?: number | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "purchase_order_baris_bahan_id_fkey"
+      columns: ["bahan_id"]
+isOneToOne: false
+      referencedRelation: "ck_bahan"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "purchase_order_baris_po_id_fkey"
+      columns: ["po_id"]
+isOneToOne: false
+      referencedRelation: "ck_purchase_order"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ck_riwayat_harga_bahan": {
+                  Row: {
+                    "bahan_id": string,"faktur_id": string,"harga_faktur_per_dasar": number | null,"harga_modal_sebelum": number | null,"harga_modal_sesudah": number | null,"id": number,"persen_naik": number | null,"selisih": number | null,"tanggal": string,"void": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "bahan_id"?: string | null,"faktur_id"?: string | null,"harga_faktur_per_dasar"?: never,"harga_modal_sebelum"?: never,"harga_modal_sesudah"?: never,"id"?: number | null,"persen_naik"?: never,"selisih"?: never,"tanggal"?: string | null,"void"?: boolean | null
+                         }
+                        Update: {
+                           "bahan_id"?: string | null,"faktur_id"?: string | null,"harga_faktur_per_dasar"?: never,"harga_modal_sebelum"?: never,"harga_modal_sesudah"?: never,"id"?: number | null,"persen_naik"?: never,"selisih"?: never,"tanggal"?: string | null,"void"?: boolean | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "riwayat_harga_bahan_bahan_id_fkey"
+      columns: ["bahan_id"]
+isOneToOne: false
+      referencedRelation: "ck_bahan"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "riwayat_harga_bahan_faktur_id_fkey"
+      columns: ["faktur_id"]
+isOneToOne: false
+      referencedRelation: "ck_faktur"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ck_riwayat_status": {
+                  Row: {
+                    "catatan": string | null,"dokumen_id": string,"id": number,"jenis_dokumen": string,"oleh": string,"status": string,"waktu": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "catatan"?: string | null,"dokumen_id"?: string | null,"id"?: number | null,"jenis_dokumen"?: string | null,"oleh"?: string | null,"status"?: string | null,"waktu"?: string | null
+                         }
+                        Update: {
+                           "catatan"?: string | null,"dokumen_id"?: string | null,"id"?: number | null,"jenis_dokumen"?: string | null,"oleh"?: string | null,"status"?: string | null,"waktu"?: string | null
+                         }
+                        Relationships: [
+
+                  ]
+                },"ck_sisa_po": {
+                  Row: {
+                    "bahan_id": string,"dipesan": number | null,"po_baris_id": string,"po_id": string,"satuan": string,"sisa": number | null,"sudah_diterima": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "purchase_order_baris_bahan_id_fkey"
+      columns: ["bahan_id"]
+isOneToOne: false
+      referencedRelation: "ck_bahan"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "purchase_order_baris_po_id_fkey"
+      columns: ["po_id"]
+isOneToOne: false
+      referencedRelation: "ck_purchase_order"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ck_stok_opname": {
+                  Row: {
+                    "alasan_void": string | null,"catatan": string | null,"dibuat_oleh": string,"dibuat_pada": string,"diubah_oleh": string | null,"diubah_pada": string | null,"id": string,"nomor": string,"status": string,"tanggal": string,"void_oleh": string | null,"void_pada": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "alasan_void"?: string | null,"catatan"?: string | null,"dibuat_oleh"?: string | null,"dibuat_pada"?: string | null,"diubah_oleh"?: string | null,"diubah_pada"?: string | null,"id"?: string | null,"nomor"?: string | null,"status"?: string | null,"tanggal"?: string | null,"void_oleh"?: string | null,"void_pada"?: string | null
+                         }
+                        Update: {
+                           "alasan_void"?: string | null,"catatan"?: string | null,"dibuat_oleh"?: string | null,"dibuat_pada"?: string | null,"diubah_oleh"?: string | null,"diubah_pada"?: string | null,"id"?: string | null,"nomor"?: string | null,"status"?: string | null,"tanggal"?: string | null,"void_oleh"?: string | null,"void_pada"?: string | null
+                         }
+                        Relationships: [
+
+                  ]
+                },"ck_stok_opname_baris": {
+                  Row: {
+                    "catatan": string | null,"id": string,"item_id": string,"jenis_item": "bahan"|"produk","opname_id": string,"rincian_satuan": NonNullable<Json>,"selisih": number | null,"stok_fisik": number | null,"stok_sistem": number | null,"urutan": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "catatan"?: string | null,"id"?: string | null,"item_id"?: string | null,"jenis_item"?: "bahan"|"produk" | null,"opname_id"?: string | null,"rincian_satuan"?: Json | null,"selisih"?: number | null,"stok_fisik"?: number | null,"stok_sistem"?: number | null,"urutan"?: number | null
+                         }
+                        Update: {
+                           "catatan"?: string | null,"id"?: string | null,"item_id"?: string | null,"jenis_item"?: "bahan"|"produk" | null,"opname_id"?: string | null,"rincian_satuan"?: Json | null,"selisih"?: number | null,"stok_fisik"?: number | null,"stok_sistem"?: number | null,"urutan"?: number | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "stok_opname_baris_opname_id_fkey"
+      columns: ["opname_id"]
+isOneToOne: false
+      referencedRelation: "ck_stok_opname"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ck_stok_saldo": {
+                  Row: {
+                    "diperbarui_pada": string | null,"harga_modal": number | null,"item_id": string,"jenis_item": "bahan"|"produk","saldo": number,"status_stok": string,"terakhir_opname": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "diperbarui_pada"?: string | null,"harga_modal"?: never,"item_id"?: string | null,"jenis_item"?: "bahan"|"produk" | null,"saldo"?: number | null,"status_stok"?: string | null,"terakhir_opname"?: string | null
+                         }
+                        Update: {
+                           "diperbarui_pada"?: string | null,"harga_modal"?: never,"item_id"?: string | null,"jenis_item"?: "bahan"|"produk" | null,"saldo"?: number | null,"status_stok"?: string | null,"terakhir_opname"?: string | null
+                         }
+                        Relationships: [
+
+                  ]
+                },"ck_stok_terbuang": {
+                  Row: {
+                    "alasan_void": string | null,"catatan": string | null,"dibuat_oleh": string,"dibuat_pada": string,"diubah_oleh": string | null,"diubah_pada": string | null,"id": string,"log_rujukan_id": string | null,"nomor": string,"otomatis_qc": boolean,"status": string,"tanggal": string,"void_oleh": string | null,"void_pada": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "alasan_void"?: string | null,"catatan"?: string | null,"dibuat_oleh"?: string | null,"dibuat_pada"?: string | null,"diubah_oleh"?: string | null,"diubah_pada"?: string | null,"id"?: string | null,"log_rujukan_id"?: string | null,"nomor"?: string | null,"otomatis_qc"?: boolean | null,"status"?: string | null,"tanggal"?: string | null,"void_oleh"?: string | null,"void_pada"?: string | null
+                         }
+                        Update: {
+                           "alasan_void"?: string | null,"catatan"?: string | null,"dibuat_oleh"?: string | null,"dibuat_pada"?: string | null,"diubah_oleh"?: string | null,"diubah_pada"?: string | null,"id"?: string | null,"log_rujukan_id"?: string | null,"nomor"?: string | null,"otomatis_qc"?: boolean | null,"status"?: string | null,"tanggal"?: string | null,"void_oleh"?: string | null,"void_pada"?: string | null
+                         }
+                        Relationships: [
+
+                  ]
+                },"ck_stok_terbuang_baris": {
+                  Row: {
+                    "alasan": string | null,"catatan": string | null,"id": string,"item_id": string,"jenis_item": "bahan"|"produk","konversi": number,"qty": number | null,"qty_dasar": number | null,"satuan": string,"terbuang_id": string,"urutan": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "alasan"?: string | null,"catatan"?: string | null,"id"?: string | null,"item_id"?: string | null,"jenis_item"?: "bahan"|"produk" | null,"konversi"?: number | null,"qty"?: number | null,"qty_dasar"?: number | null,"satuan"?: string | null,"terbuang_id"?: string | null,"urutan"?: number | null
+                         }
+                        Update: {
+                           "alasan"?: string | null,"catatan"?: string | null,"id"?: string | null,"item_id"?: string | null,"jenis_item"?: "bahan"|"produk" | null,"konversi"?: number | null,"qty"?: number | null,"qty_dasar"?: number | null,"satuan"?: string | null,"terbuang_id"?: string | null,"urutan"?: number | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "stok_terbuang_baris_terbuang_id_fkey"
+      columns: ["terbuang_id"]
+isOneToOne: false
+      referencedRelation: "ck_stok_terbuang"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ck_supplier": {
+                  Row: {
+                    "alamat": string | null,"dihapus_pada": string | null,"id": string,"keterangan": string | null,"kota": string | null,"nama": string,"status": "aktif"|"nonaktif","telepon": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "alamat"?: string | null,"dihapus_pada"?: string | null,"id"?: string | null,"keterangan"?: string | null,"kota"?: string | null,"nama"?: string | null,"status"?: "aktif"|"nonaktif" | null,"telepon"?: string | null
+                         }
+                        Update: {
+                           "alamat"?: string | null,"dihapus_pada"?: string | null,"id"?: string | null,"keterangan"?: string | null,"kota"?: string | null,"nama"?: string | null,"status"?: "aktif"|"nonaktif" | null,"telepon"?: string | null
+                         }
+                        Relationships: [
+
+                  ]
+                }
           }
           Functions: {
-            "boleh_lihat_harga":
+            "boleh_buka_ck":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"boleh_lihat_harga":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"ck_hapus_bahan":
+{ Args: { "data": Json }; Returns: undefined
+                           },
+"ck_hapus_supplier":
+{ Args: { "data": Json }; Returns: undefined
+                           },
+"ck_rekap_stok":
+{ Args: { "akhir": string,"mulai": string }; Returns: {
+              "awal": number,"item_id": string,"jenis_item": string,"keluar": number,"masuk": number,"saldo_akhir": number,"selisih_hitung": number,"selisih_opname": number,"telat_input": number
+            }[]
+                           },
+"ck_simpan_bahan":
+{ Args: { "data": Json }; Returns: string
+                           },
+"ck_simpan_faktur":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"ck_simpan_opname":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"ck_simpan_po":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"ck_simpan_supplier":
+{ Args: { "data": Json }; Returns: string
+                           },
+"ck_simpan_terbuang":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"ck_void_faktur":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"ck_void_opname":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"ck_void_po":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"ck_void_terbuang":
+{ Args: { "data": Json }; Returns: Json
                            },
 "peran_saya":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["peran"]
