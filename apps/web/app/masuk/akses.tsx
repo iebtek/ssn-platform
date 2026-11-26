@@ -1,18 +1,32 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { db, LoginBelumDisiapkan } from "@ssn/db";
+import { db, LoginBelumDisiapkan, type Peran } from "@ssn/db";
 import Link from "next/link";
-import { areaPeran, centralKitchen, menuItems, menuPath, outlet } from "../gaya/workspaces";
+import { areaPeran, centralKitchen, menuItems, menuPath, outlet, type Workspace } from "../gaya/workspaces";
 import { WorkspaceShell } from "../gaya/workspace-shell";
 
 import { AksesContext, tujuan, type Akses } from "./sesi";
 
-function kembali() {
-  const path = sessionStorage.getItem(tujuan) ?? "/";
+function areaHalaman(areas: Workspace[], pathname: string) {
+  const path = pathname.endsWith("/") ? pathname : pathname + "/";
+  if (path === "/gaya/" || path === "/gaya/b/") return areas.find((a) => a.slug === centralKitchen.slug);
+  return areas.find((a) => menuPath(a, a.home) === path || menuItems(a).some((i) => i.path === path));
+}
+
+const semuaArea = areaPeran("owner");
+
+function kembali(peran: Peran) {
+  const areas = areaPeran(peran);
+  const pertama = areas[1] ?? outlet;
+  let href = menuPath(pertama, pertama.home);
+  const path = sessionStorage.getItem(tujuan);
   sessionStorage.removeItem(tujuan);
-  const url = new URL(path, location.origin);
-  location.replace(url.origin === location.origin && url.pathname !== "/masuk/" ? url.href : "/");
+  if (path?.startsWith("/") && URL.canParse(path, location.origin)) {
+    const url = new URL(path, location.origin);
+    if (url.origin === location.origin && areaHalaman(areas, url.pathname)) href = url.href;
+  }
+  location.replace(href);
 }
 
 export function Pintu({ children }: { children: ReactNode }) {
@@ -23,10 +37,17 @@ export function Pintu({ children }: { children: ReactNode }) {
 
 function PintuSesi({ children, pathname }: { children: ReactNode; pathname: string }) {
   const login = pathname === "/masuk/" || pathname === "/masuk";
-  const publik = pathname === "/" || pathname.startsWith("/outlet/") || pathname === "/outlet";
+  const dikenal = areaHalaman(semuaArea, pathname);
+  const hilang = !login && pathname !== "/" && !dikenal;
+  const publik = pathname === "/" || dikenal?.slug === outlet.slug || hilang;
   const [akses, setAkses] = useState<Akses>({ status: "memeriksa" });
 
   useEffect(() => {
+    // Dokumen 404 statis juga memuat pintu ini. Pertahankan hasil OAuth sampai SDK membacanya.
+    if (location.pathname !== "/masuk/" && /^\/+masuk(?:\/|,|%2c)*$/i.test(location.pathname)) {
+      location.replace("/masuk/" + location.search + location.hash);
+      return;
+    }
     let alive = true;
     let unsubscribe: (() => void) | undefined;
     const params = [new URLSearchParams(location.search), new URLSearchParams(location.hash.slice(1))];
@@ -37,7 +58,7 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
       : message.includes("AKSES_DICABUT")
         ? "dicabut"
         : "gagal";
-    if (error && !login) {
+    if (error && !login && !hilang) {
       location.replace(
         "/masuk/?error=access_denied&error_description=" +
           (callbackStatus === "belum"
@@ -49,7 +70,7 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
       return;
     }
     // Simpan hanya kategori galat selama halaman hidup, termasuk saat efek React dijalankan ulang.
-    if (error) history.replaceState({ ...history.state, ssnMasuk: callbackStatus }, "", location.pathname);
+    if (error && !hilang) history.replaceState({ ...history.state, ssnMasuk: callbackStatus }, "", location.pathname);
     const saved = history.state?.ssnMasuk;
     const callback = saved === "belum" || saved === "dicabut" || saved === "gagal" ? saved : null;
     let checking = false;
@@ -76,10 +97,12 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
         if (!alive) return;
         if (roleError) throw roleError;
         if (!peran) {
-          if (!login) location.replace("/masuk/");
+          if (hilang) setAkses({ status: "masuk" });
+          else if (!login) location.replace("/masuk/");
           else setAkses({ status: "dicabut" });
         } else if (login) {
-          kembali();
+          alive = false;
+          kembali(peran);
         } else {
           setAkses({ status: "aktif", nama: data.session.user.user_metadata.full_name || "Pengguna", peran });
         }
@@ -120,7 +143,7 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [login, publik]);
+  }, [login, publik, hilang]);
 
   let content: ReactNode = (
     <main aria-label="Memeriksa sesi" aria-busy="true" className="min-h-dvh animate-pulse bg-muted/30" />
@@ -133,16 +156,18 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
     if (pathname === "/" && (akses.status === "aktif" || akses.status === "masuk")) location.replace(awal);
   }, [pathname, akses.status, awal]);
   if (!login && pathname !== "/" && (akses.status === "aktif" || (publik && akses.status === "masuk"))) {
-    const slug = pathname.split("/")[1];
-    const area = areas.find((a) => a.slug === (slug === "gaya" ? centralKitchen.slug : slug));
-    const boleh =
-      area &&
-      (area.slug !== "head-office" ||
-        pathname === "/head-office/" ||
-        menuItems(area).some((i) => i.path === pathname));
-    content = (
+    const area = areaHalaman(areas, pathname);
+    content = hilang ? (
+      <main className="grid min-h-dvh place-content-center gap-3 bg-background p-4 text-center">
+        <p className="text-sm text-muted-foreground">404</p>
+        <h1 className="text-2xl font-semibold">Halaman tidak ditemukan</h1>
+        <Link href={awal} className="underline">
+          Kembali ke {pertama.name}
+        </Link>
+      </main>
+    ) : (
       <WorkspaceShell space={area ?? pertama} areas={areas}>
-        {boleh ? (
+        {area ? (
           children
         ) : (
           <section className="space-y-3">
