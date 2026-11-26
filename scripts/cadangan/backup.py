@@ -32,10 +32,57 @@ class Failure(Exception):
     pass
 
 
+# Hanya kategori tetap yang boleh masuk log. Stderr bisa berisi SQL, data, atau URI.
+AWS_CODES = {
+    "AccessDenied", "InvalidAccessKeyId", "SignatureDoesNotMatch", "NoSuchBucket",
+    "NoSuchKey", "ExpiredToken", "InvalidToken", "InvalidRequest", "InvalidArgument",
+    "NotImplemented", "BadDigest", "InvalidDigest", "XAmzContentSHA256Mismatch",
+    "MissingContentLength", "RequestTimeTooSkewed", "InternalError", "SlowDown", "ServiceUnavailable",
+}
+ERROR_PHRASES = {
+    "postgres": ("password authentication failed", "permission denied", "connection refused",
+                 "could not translate host name", "connection timed out", "syntax error",
+                 "server version mismatch", "does not exist", "duplicate key value"),
+    "age": ("no identity matched any of the recipients", "unknown recipient type",
+            "failed to read header", "invalid header", "failed to decrypt"),
+    "aws": ("could not connect to the endpoint URL", "unable to locate credentials",
+            "SSL validation failed", "checksum mismatch"),
+}
+
+
+def command_failure(label, command, status, stderr, env):
+    message = stderr.decode(errors="replace")
+    # Hapus nilai dari lingkungan proses anak juga (misalnya PGPASSWORD terurai).
+    for name, value in env.items():
+        if value and re.search(r"SECRET|TOKEN|KEY|PASSWORD|DATABASE_URL|_DB_URL|^R2_|^AGE_|^PGHOST|^PGUSER", name):
+            for part in value.strip().splitlines():
+                if part:
+                    message = message.replace(part, "[disamarkan]")
+    details = [f"{command} exit {status}"]
+    group = "postgres" if command in ("psql", "pg_dump", "pg_dumpall", "pg_restore") else command
+    if group == "aws":
+        error = re.search(r"An error occurred \(([A-Za-z0-9]+)\) when calling", message)
+        code = error.group(1) if error else ""
+        if code in AWS_CODES:
+            details.append(code)
+        http = re.search(r"\b(?:HTTP(?:/[0-9.]+)?|status code)[:= ]+([45][0-9]{2})\b",
+                         message, re.IGNORECASE)
+        if http:
+            details.append("HTTP " + http.group(1))
+        elif re.fullmatch(r"[45][0-9]{2}", code):
+            details.append("HTTP " + code)
+    for phrase in ERROR_PHRASES.get(group, ()):
+        if phrase.lower() in message.lower():
+            details.append(phrase)
+            break
+    return Failure(f"{label} ({', '.join(details)})")
+
+
 def run(args, label, **kwargs):
-    result = sp.run(args, stderr=sp.DEVNULL, stdout=sp.PIPE, **kwargs)
+    result = sp.run(args, stderr=sp.PIPE, stdout=sp.PIPE, **kwargs)
     if result.returncode:
-        raise Failure(label)
+        raise command_failure(label, args[0], result.returncode, result.stderr,
+                              kwargs.get("env", os.environ))
     return result.stdout
 
 
@@ -113,14 +160,20 @@ def drill_env():
 
 @contextmanager
 def snapshot(env):
-    with sp.Popen(PSQL, env=env, stdin=sp.PIPE, stdout=sp.PIPE, stderr=sp.DEVNULL,
-                  text=True) as session:
+    with tempfile.TemporaryFile() as errors, sp.Popen(
+            PSQL, env=env, stdin=sp.PIPE, stdout=sp.PIPE, stderr=errors,
+            text=True) as session:
         try:
             session.stdin.write("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;\n"
                                 "SELECT pg_export_snapshot();\n")
             session.stdin.flush()
             token = session.stdout.readline().strip()
             if not re.fullmatch(r"[0-9A-Fa-f-]+", token):
+                session.stdin.close()
+                status = session.wait()
+                if status:
+                    errors.seek(0)
+                    raise command_failure("Snapshot database gagal", "psql", status, errors.read(), env)
                 raise Failure("Snapshot database gagal")
             yield token
         finally:
