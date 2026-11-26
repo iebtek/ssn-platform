@@ -29,6 +29,7 @@ begin
       else quote_ident(column_name) end, ', ' order by ordinal_position) into kolom
       from information_schema.columns where table_schema='ck' and table_name=t;
     filter := case when t in ('bahan','supplier') then ' and dihapus_pada is null'
+      when t='bahan_satuan' then ' and exists(select from ck.bahan b where b.id=bahan_id and b.dihapus_pada is null)'
       when t='riwayat_harga_bahan' then ' and public.boleh_lihat_harga()' else '' end;
     execute format('create view public.%I with (security_barrier=true) as select %s from ck.%I where public.boleh_buka_ck()%s',
       'ck_'||t,kolom,t,filter);
@@ -71,11 +72,12 @@ create function public.ck_simpan_bahan(data jsonb) returns uuid language plpgsql
 declare
   hasil uuid;
   dasar text;
-  v_kategori uuid := nullif(data->>'kategori_id','')::uuid;
+  v_kategori uuid;
   unit record;
   satuan_id uuid;
 begin
   perform ck.periksa_akses();
+  v_kategori:=nullif(data->>'kategori_id','')::uuid;
   if jsonb_typeof(data->'satuan') is distinct from 'array' or jsonb_array_length(data->'satuan') not between 1 and 3 then
     raise exception 'SATUAN_TIDAK_VALID';
   end if;

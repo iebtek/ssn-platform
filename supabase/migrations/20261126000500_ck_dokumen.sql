@@ -78,13 +78,15 @@ end $$;
 
 create function ck.dokumen(pref text,data jsonb,batal boolean, limbah_hapus boolean default false) returns jsonb language plpgsql set search_path='' as $$
 declare
- tbl text; fk text; d uuid:=nullif(data->>'id','')::uuid; tgl date:=(data->>'tanggal')::date; no_doc text;
+ tbl text; fk text; d uuid; tgl date; no_doc text;
  p uuid; v_supplier uuid; lama text; baru text; pelaku uuid:=auth.uid(); daftar jsonb:=data->'baris';
  ln record; x jsonb; k uuid; j ck.jenis_item; unit text; barang jsonb; faktor numeric; qty numeric; dasar numeric;
  harga numeric; subtotal numeric; total numeric:=0; e jsonb; hasil jsonb; peringatan jsonb:='[]';
+ detail_galat text; galat_baris jsonb:='[]';
  po_line ck.purchase_order_baris; diterima numeric; fisik numeric; hitung record; n integer:=0; ref uuid;
 begin
  perform ck.periksa_akses();
+ d:=nullif(data->>'id','')::uuid; tgl:=(data->>'tanggal')::date;
  select a,b into strict tbl,fk from (values ('PO','purchase_order','po_id'),('FP','faktur','faktur_id'),
  ('SO','stok_opname','opname_id'),('ST','stok_terbuang','terbuang_id')) z(c,a,b) where c=pref;
  if d is not null then
@@ -201,7 +203,14 @@ begin
      end if;
      if baru<>'Draf' and e is not null then
        if pref='FP' and harga is null then raise exception 'HARGA_WAJIB'; end if;
-       hasil:=ck.catat_pergerakan(j,k,d,e||jsonb_build_object('id',no_doc,'date',tgl),pelaku);
+       begin
+         hasil:=ck.catat_pergerakan(j,k,d,e||jsonb_build_object('id',no_doc,'date',tgl),pelaku);
+       exception when raise_exception then
+         if sqlerrm<>'STOK_MINUS' then raise; end if;
+         get stacked diagnostics detail_galat=pg_exception_detail;
+         galat_baris:=galat_baris||jsonb_build_object('urutan',ln.ordinality,'item_id',k,'galat',detail_galat::jsonb);
+         continue;
+       end;
        if hasil->'warnings' ? no_doc then peringatan:='["Faktur bertanggal mundur. Harga modal dihitung ulang."]'; end if;
        if pref='SO' then
          update ck.stok_opname_baris b set selisih=s.perubahan,stok_sistem=fisik-s.perubahan from ck.kartu_stok s
@@ -211,6 +220,7 @@ begin
      end if;
      total:=total+coalesce(subtotal,0);
    end loop;
+   if galat_baris<>'[]' then raise exception using message='STOK_MINUS',detail=galat_baris::text; end if;
    if baru<>'Draf' and pref in ('FP','SO') and n=0 then raise exception 'JUMLAH_WAJIB'; end if;
    if pref in ('FP','PO') then
      execute format('update ck.%I set total=$2,supplier_id=$3 where id=$1',tbl) using d,total,v_supplier;
