@@ -1,6 +1,6 @@
 # STATUS — SSN Platform
 
-> Terakhir diperbarui: 26 Nov 2026 (P2a digabung; P1 di C#2, P6a di C#3; PM menulis skema P2b).
+> Terakhir diperbarui: 26 Nov 2026 (P2a digabung; P1 di C#2, P6a di C#3; skema + brief P2b siap).
 
 ## Peta jalan sampai live (disetujui owner 26 Nov 2026)
 "P0" = paket kerja nomor **nol** (bukan PO / Purchase Order).
@@ -13,7 +13,7 @@
 | – | Coba di HP | Sambungkan Cloudflare ke repo, coba gaya B (P0c+P0d) di HP dan laptop | Owner (dipandu PM) | Cloudflare tersambung 26 Nov: Worker `app`, alamat https://app.sngroup.workers.dev (subdomain akun diganti ke `sngroup` atas keputusan owner; halaman 200, cek PM), pratinjau cabang aktif. Keputusan owner: Staging pakai alamat tetap `stag.sngroup.workers.dev` (dipasang awal P1). Owner minta revisi Faktur → brief `docs/brief/P0e-revisi-faktur-fokus.md` (kartu warna menu samping, tombol seragam, bilah Ringkasan menempel, Subtotal sejajar). P0e selesai (CI hijau `136e0fb`, lolos tinjauan PM), digabung ke `main` 26 Nov. P0e Tambahan 1 (tombol 36 px seperti Buat faktur, total 24/20 px, Subtotal rata kiri, Hapus turun 4 px): CI hijau `ed396f5`, owner mencoba lokal dan setuju, lolos tinjauan PM, digabung ke `main` 26 Nov. Catatan: pratinjau cabang Cloudflare gagal dibuat, log belum dibaca. ⏳ owner mencoba di HP |
 | P1 | Login + peran + Staging | Login Google lewat undangan, peran Owner/Manager/Inventory/PPIC (RLS), halaman Pengguna khusus Owner, Staging tetap `stag.sngroup.workers.dev` + `ssn-staging`, alur rilis baru (`main` → Staging, `prod` → Prod). Kerangka navigasi tidak dipindah ke `packages/ui` dulu (belum ada aplikasi kedua) | Owner (kunci Google, dasbor), Codex C#2 | brief `docs/brief/P1-login-peran-staging.md` 26 Nov, dikerjakan C#2 |
 | P2a | Aturan hitung CK fase 1 | Satuan + konversi, harga modal rata-rata tertimbang (putar ulang saat Void), saldo + opname patokan + Telat Input, larangan minus, rekap Daftar Stok, sisa + status PO, sebagai TypeScript murni di `packages/domain` + contoh kasus bersama (fixture) | Codex C#1 | brief `docs/brief/P2a-aturan-stok-dan-harga.md` 26 Nov; dipecah dari P2 supaya paralel dengan P1. Selesai: 85 tes unit, cakupan 100%, 81 contoh kasus di `packages/domain/fixtures/` (dipakai lagi di P2b), CI hijau `7f442fd`, lolos tinjauan PM (kasus PRD 6.4 dan rumus 124 dicocokkan). Digabung ke `main` 26 Nov atas izin owner (tanpa perubahan tampilan) ✅ |
-| P2b | Database CK fase 1 | PM tulis ulang PRD bagian 4 jadi skema Postgres; Codex: migrasi, RLS per peran (PPIC tanpa harga), fungsi database yang lolos fixture P2a, alat impor data awal | PM, Codex | PM menulis skema; Codex mulai setelah P1 digabung. Catatan: urutan simpan dua dokumen bersamaan (pertanyaan C#1) dijawab di brief P2b |
+| P2b | Database CK fase 1 | PM tulis ulang PRD bagian 4 jadi skema Postgres; Codex: migrasi, RLS per peran (PPIC tanpa harga), fungsi database yang lolos fixture P2a, alat impor data awal | PM, Codex | Skema `docs/modul/produksi-ck/skema-fase1.md` + brief `docs/brief/P2b-database-ck-fase1.md` ditulis PM 26 Nov (urutan simpan bersamaan dijawab: kunci baris `stok_saldo` per barang). Codex mulai setelah P1 digabung. Impor Excel dipisah ke brief sendiri. ⏳ pertanyaan owner: hak PPIC di Opname/Terbuang |
 | P3 | Data induk | Bahan Baku (+ satuan), Supplier | Codex | belum |
 | P4 | Pembelian | Purchase Order, Faktur Pembelian (final menambah stok + memperbarui harga modal) | Codex | belum |
 | P5 | Stok | Daftar Stok, Stok Opname, Stok Terbuang, email stok menipis | Codex | belum |
@@ -33,7 +33,7 @@ Perkiraan kajian 7–10 minggu sampai fase 1 live; diukur ulang setelah P1 (P0 k
 ## Agent Codex yang berjalan
 | Nama | Worktree / cabang | Tugas |
 |---|---|---|
-| C#1 | – | Tab ditutup setelah P2a digabung; PM menulis skema P2b |
+| C#1 | – | Tab ditutup setelah P2a digabung; P2b siap dikerjakan setelah P1 digabung |
 | C#2 | `.worktrees/p1` / `codex/p1` | P1 login + peran + Staging |
 | C#3 | `.worktrees/p6a` / `codex/p6a` | P6a cadangan malam R2 + uji pulih |
 
