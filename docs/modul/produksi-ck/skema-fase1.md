@@ -8,7 +8,7 @@
 | Prinsip | Isi |
 |---|---|
 | Skema | Tabel CK berada di skema `ck`. Skema `ck` **tidak** dibuka langsung ke Data API. |
-| Baca | Layar membaca lewat **view** di skema yang dibuka API (mis. `public.ck_*` *(usulan)*). View menyembunyikan kolom harga bila `public.boleh_lihat_harga()` salah, sehingga harga **tidak ada di respons jaringan** PPIC (PRD kriteria fase 1, skenario 72). |
+| Baca | Layar membaca lewat **view** di skema yang dibuka API (mis. `public.ck_*` *(usulan)*). View menyembunyikan kolom harga bila `public.boleh_lihat_harga()` salah, sehingga harga **tidak ada di respons jaringan** peran tanpa hak harga (PRD kriteria fase 1, skenario 72). |
 | Tulis | Semua perubahan lewat **fungsi RPC** (`security definer`, `search_path = ''`) yang memeriksa peran dan menjalankan aturan stok dalam **satu transaksi**. Tidak ada `insert/update/delete` langsung dari layar ke tabel `ck`. |
 | Hak | Tiap tabel dan fungsi butuh `GRANT` eksplisit, karena project cloud dibuat tanpa akses API otomatis (sama dengan P1). |
 | Kunci | Antartabel memakai `id` (uuid atau bigint). Kode yang terlihat orang (SKU, nomor dokumen) disimpan sebagai kolom unik tersendiri. |
@@ -18,15 +18,18 @@
 
 ## 2. Hak per peran (Fase 1)
 
-| Tindakan | Owner | Manager | Inventory | PPIC |
+Peran final (owner 26 Nov 2026): **Owner, Manager, HRD, Logistik, Inventory**. PPIC dihapus; tugasnya dipegang Inventory. Area kerja Central Kitchen hanya untuk Owner, Manager, dan Inventory.
+
+| Tindakan | Owner | Manager | Inventory | HRD, Logistik |
 |---|---|---|---|---|
-| Lihat Daftar Stok, Detail Stok, dan dokumen | ✓ | ✓ | ✓ | ✓ tanpa harga |
-| Lihat harga beli, harga modal, nilai PO dan Faktur | ✓ | ✓ | ✓ | ✗ (keputusan 80) |
+| Buka menu Central Kitchen (stok, pembelian, bahan baku) | ✓ | ✓ | ✓ | ✗ (database menolak) |
+| Lihat harga beli, harga modal, nilai PO dan Faktur | ✓ | ✓ | ✓ | ✗ |
 | Buat dan ubah Bahan Baku, Supplier, dan satuan | ✓ | ✓ | ✓ | ✗ |
 | Hapus Bahan Baku dan Supplier | ✓ | ✓ | ✗ | ✗ (keputusan 99) |
-| Buat, simpan, dan Void PO dan Faktur | ✓ | ✓ | ✓ | ✗ |
-| Buat, simpan, dan Void Stok Opname dan Stok Terbuang | ✓ | ✓ | ✓ | ✓ tanpa harga (owner 26 Nov 2026, 1 B) |
+| Buat, simpan, dan Void PO, Faktur, Stok Opname, Stok Terbuang | ✓ | ✓ | ✓ | ✗ |
 | Kelola undangan dan peran | ✓ | ✗ | ✗ | ✗ (P1) |
+
+`boleh_lihat_harga()` tetap benar untuk Owner, Manager, dan Inventory. Karena semua peran yang boleh membuka CK juga boleh melihat harga, view tetap menyaring harga lewat fungsi itu supaya peran baru kelak aman secara bawaan. Sediakan juga fungsi bantu `boleh_buka_ck()` *(usulan)* untuk RLS.
 
 ## 3. Tabel
 
@@ -83,4 +86,4 @@ Nomor dokumen berformat `<awalan>-YYYYMMDD-nnn` (PO, FP, SO, ST). Nomor terbit s
 - Tabel Fase 2 (resep, rencana, log produksi, HPP, penjualan CK): ditulis sebelum Fase 2.
 
 ## 6. Keputusan owner
-1. 26 Nov 2026: PPIC **boleh membuat, menyimpan, dan Void** Stok Opname dan Stok Terbuang, tetap tanpa melihat harga. Fungsi simpan dan respons galatnya juga tidak memuat harga untuk PPIC.
+1. 26 Nov 2026: PPIC sempat diputuskan boleh mencatat Opname dan Terbuang, lalu **peran PPIC dihapus** pada hari yang sama. Tugasnya dipegang Inventory. Peran final: Owner, Manager, HRD, Logistik, Inventory.

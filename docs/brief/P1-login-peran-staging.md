@@ -85,3 +85,12 @@ Keputusan yang sudah ada:
 
 ## Di luar lingkup
 Tabel CK dan aturan harga per tabel (P2), menu per peran, `ssn-prod`, domain sendiri, cadangan R2, perubahan halaman Faktur.
+
+## Tambahan 1 (keputusan owner 26 Nov, setelah mencoba pratinjau)
+Lanjut di cabang `codex/p1`.
+
+1. **Peran final menjadi lima: Owner, Manager, HRD, Logistik, Inventory.** PPIC dihapus. Ubah jenis peran di migrasi P1 (cabang belum digabung, jadi migrasi yang ada boleh diubah langsung), label di layar, pilihan di dialog Undang, `boleh_lihat_harga()` (tetap benar untuk Owner, Manager, dan Inventory), `peran.ts`, serta semua tes yang memakai PPIC. Tes "peran tanpa hak" memakai HRD atau Logistik.
+2. **Pesan galat spesifik di halaman Masuk.** Bila penyedia Google belum aktif atau konfigurasi Supabase kosong, tampilkan "Login Google belum disiapkan di lingkungan ini. Hubungi PM." Galat lain tetap memakai pesan umum.
+3. Undangan tidak mengirim email (keputusan owner). Owner mengabari orangnya sendiri. Tidak ada perubahan kode untuk poin ini, cukup dicatat di `DEV.md`.
+4. Susunan area kerja dan menu per peran **tidak** dikerjakan di sini. Itu masuk brief P1b setelah P1 digabung.
+5. CI hijau, lalu laporkan singkat. Tidak perlu pratinjau ulang (PM memeriksa).
