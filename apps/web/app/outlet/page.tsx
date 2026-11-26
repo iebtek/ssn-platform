@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription } from "../gaya/b/_ui/card";
 import { alamatLama, menuItems, outlet } from "../gaya/workspaces";
@@ -33,6 +34,9 @@ export default function OutletDashboard() {
           </a>
         ))}
       </div>
+      <Link href="/privasi/" className="inline-block text-sm text-muted-foreground underline">
+        Kebijakan Privasi
+      </Link>
     </section>
   );
 }

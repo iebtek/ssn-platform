@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import Image from "next/image";
 import { db, masukGoogle, LoginBelumDisiapkan } from "@ssn/db";
@@ -67,6 +68,9 @@ export default function Masuk() {
             Keluar dan coba akun lain
           </button>
         )}
+        <Link href="/privasi/" className="inline-block text-sm text-muted-foreground underline">
+          Kebijakan Privasi
+        </Link>
       </section>
     </main>
   );

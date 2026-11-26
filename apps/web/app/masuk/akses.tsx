@@ -17,6 +17,11 @@ function kembali() {
 
 export function Pintu({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  if (pathname === "/privasi/" || pathname === "/privasi") return children;
+  return <PintuSesi pathname={pathname}>{children}</PintuSesi>;
+}
+
+function PintuSesi({ children, pathname }: { children: ReactNode; pathname: string }) {
   const login = pathname === "/masuk/" || pathname === "/masuk";
   const publik = pathname === "/" || pathname.startsWith("/outlet/") || pathname === "/outlet";
   const [akses, setAkses] = useState<Akses>({ status: "memeriksa" });

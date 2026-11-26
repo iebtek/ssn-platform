@@ -27,6 +27,19 @@ async function accessible(page: Page) {
   expect(violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
 }
 for (const mode of ["terang", "gelap"]) {
+  test(mode + " · kebijakan privasi publik", async ({ page }, info) => {
+    await page.goto("/masuk/");
+    if (mode === "gelap") await page.getByRole("button", { name: /Ganti tema/ }).click();
+    for (const origin of ["/masuk/", "/outlet/"]) {
+      await page.goto(origin);
+      await page.getByRole("link", { name: "Kebijakan Privasi" }).click();
+      await expect(page).toHaveURL(/\/privasi\/$/);
+      await expect(page.getByRole("heading", { name: "Kebijakan Privasi SSN Platform" })).toBeVisible();
+    }
+    await page.reload();
+    await accessible(page);
+    await capture(page, info, mode, "privasi");
+  });
   test(mode + " · pengunjung dan pintu Masuk", async ({ page }, info) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Beranda Team Outlet/CK" })).toBeVisible();
@@ -123,6 +136,6 @@ test("alamat kosong menonaktifkan semua kartu tim", async ({ page }) => {
   await page.goto("/outlet/");
   const cards = page.locator("main a[aria-disabled=true]");
   await expect(cards).toHaveCount(7);
-  await expect(page.locator("main section a[href]")).toHaveCount(0);
+  await expect(page.locator("main section a[target=_blank][href]")).toHaveCount(0);
   await expect(page.getByText("Alamat aplikasi lama belum diatur", { exact: true })).toHaveCount(7);
 });

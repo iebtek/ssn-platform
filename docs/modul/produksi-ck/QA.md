@@ -1,3 +1,7 @@
+# QA P1b · Tambahan 4c
+
+Typecheck, lint, tes unit dan build lulus. Semua 66 skenario Playwright pada build beralamat contoh lulus, termasuk enam pemeriksaan halaman privasi pada Chromium 360/1280 dan WebKit 360 dalam tema terang dan gelap. Kedua tautan, muat ulang tanpa sesi, lebar layar dan axe lulus. Judul kebijakan ditemukan langsung pada HTML hasil ekspor. Bukti visual tersimpan di [folder P1b](qa-screenshot/p1b/). Persetujuan Owner atas isi kebijakan dan proses Publish Google belum diuji.
+
 # QA P1b · Area kerja per peran
 
 | Kriteria brief | Hasil dan bukti |

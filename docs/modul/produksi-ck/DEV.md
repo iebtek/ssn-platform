@@ -1,3 +1,7 @@
+# P1b bagian 4c · Kebijakan Privasi
+
+Halaman publik `/privasi/` dapat dibuka langsung dari Masuk dan Team Outlet/CK. Konten ikut dalam HTML ekspor statis dan dapat dibaca sebelum pemeriksaan sesi. Tanggal berlaku mengikuti tanggal brief, 26 November 2026. Pengaturan Branding di Google Cloud dikerjakan Owner.
+
 # P1b · Area kerja per peran
 
 Team Outlet/CK terbuka lewat `/outlet/`. Beranda awal memeriksa sesi P1. Pengunjung masuk ke Team Outlet/CK. Owner, Manager dan Inventory mulai di Central Kitchen. HRD dan Logistik mulai di Head Office. Sesudah login dari tautan langsung, aplikasi kembali ke tujuan semula dan memeriksa peran.
