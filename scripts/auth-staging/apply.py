@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -114,9 +115,24 @@ def main():
         print("Kredensial Google akan disinkronkan.", flush=True)
     if changes:
         auth_api(ref, changes)
-    remaining = differences(auth_api(ref), desired)
-    if remaining:
-        raise ValueError("Baca ulang gagal untuk " + ", ".join(remaining))
+    attempts = 5 if changes else 1
+    for attempt in range(attempts):
+        if attempt:
+            time.sleep(3)
+        try:
+            remaining = differences(auth_api(ref), desired)
+        except HTTPError as error:
+            if (error.code not in (408, 429) and error.code < 500) or attempt + 1 == attempts:
+                raise
+            continue
+        except (URLError, TimeoutError):
+            if attempt + 1 == attempts:
+                raise
+            continue
+        if not remaining:
+            break
+        if attempt + 1 == attempts:
+            raise ValueError("Baca ulang gagal untuk " + ", ".join(remaining))
     print("Baca ulang Auth Staging cocok.")
 
 
@@ -125,7 +141,7 @@ if __name__ == "__main__":
         main()
     except HTTPError as error:
         sys.exit(f"Management API mengembalikan HTTP {error.code}.")
-    except (subprocess.CalledProcessError, URLError):
+    except (subprocess.CalledProcessError, URLError, TimeoutError):
         sys.exit("Gagal menghubungi Supabase atau membaca diff CLI. Periksa token dan izin.")
     except (KeyError, ValueError) as error:
         sys.exit(str(error))

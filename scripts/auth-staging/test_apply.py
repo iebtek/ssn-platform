@@ -86,16 +86,19 @@ class StagingTests(unittest.TestCase):
                        "SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET": "fixture-secret"}
         expected = {"hook_before_user_created_enabled": True, "external_google_enabled": True,
                     "external_google_client_id": "fixture-client", "external_google_secret": "fixture-secret"}
-        for after in (self.actual, before):
+        for reads in ([self.actual], [before, self.actual], [TimeoutError(), self.actual], [before] * 5):
             with patch.dict(os.environ, environment, clear=True), \
                     patch("apply.subprocess.run", return_value=subprocess.CompletedProcess([], 0, json.dumps(self.plan))), \
-                    patch("apply.auth_api", side_effect=[before, None, after]) as api, \
+                    patch("apply.auth_api", side_effect=[before, None, *reads]) as api, \
+                    patch("apply.time.sleep") as sleep, \
                     redirect_stdout(io.StringIO()) as stdout, redirect_stderr(io.StringIO()) as stderr:
-                if after is before:
+                if reads[-1] is before:
                     with self.assertRaisesRegex(ValueError, "Baca ulang gagal"):
                         apply.main()
                 else:
                     apply.main()
+                self.assertEqual([item.args for item in sleep.call_args_list], [(3,)] * (len(reads) - 1))
+                self.assertEqual([item.args for item in api.call_args_list[2:]], [(self.ref,)] * len(reads))
                 self.assertEqual(api.call_args_list[1].args, (self.ref, expected))
                 for field in ("external_google_client_id", "external_google_secret"):
                     self.assertNotIn(expected[field], stdout.getvalue() + stderr.getvalue())
