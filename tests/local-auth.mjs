@@ -5,6 +5,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const apiKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const stacks = {
+  "http://127.0.0.1:57321": "supabase_db_ssn-platform-p1b",
   "http://127.0.0.1:54321": "supabase_db_ssn-platform-local",
   "http://127.0.0.1:55321": "supabase_db_ssn-platform-p1",
 };

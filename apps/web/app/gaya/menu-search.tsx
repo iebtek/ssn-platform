@@ -10,7 +10,7 @@ import {
   CommandItem,
   CommandList,
 } from "@ssn/ui/components/command";
-import { menuItems, menuPath, type Workspace } from "./workspaces";
+import { alamatLama, menuItems, menuPath, type Workspace } from "./workspaces";
 
 export function MenuSearch({ space }: { space: Workspace }) {
   const [open, setOpen] = useState(false);
@@ -49,20 +49,23 @@ export function MenuSearch({ space }: { space: Workspace }) {
         <CommandList>
           <CommandEmpty>Menu tidak ditemukan.</CommandEmpty>
           <CommandGroup heading={space.name}>
-            {[{ name: space.home, path: menuPath(space, space.home) }, ...menuItems(space)].map(
-              ({ name, path }) => (
-                <CommandItem
-                  key={name}
-                  onSelect={() => {
-                    setOpen(false);
-                    router.push(path);
-                  }}
-                >
-                  <Search />
-                  {name}
-                </CommandItem>
-              ),
-            )}
+            {[
+              { name: space.home, path: menuPath(space, space.home), group: { legacy: false } },
+              ...menuItems(space),
+            ].map(({ name, path, group }) => (
+              <CommandItem
+                key={name}
+                disabled={group.legacy && !alamatLama}
+                onSelect={() => {
+                  setOpen(false);
+                  if (group.legacy) window.open(alamatLama, "_blank", "noopener,noreferrer");
+                  else router.push(path);
+                }}
+              >
+                <Search />
+                {name}
+              </CommandItem>
+            ))}
           </CommandGroup>
         </CommandList>
       </CommandDialog>

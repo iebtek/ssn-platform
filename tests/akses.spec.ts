@@ -37,7 +37,7 @@ for (const mode of ["terang", "gelap"]) {
     mode + " · undangan Google, akses Owner dan pencabutan sesi",
     async ({ page, browser, alias }, info) => {
       const alamat = alamatUji(alias);
-      await page.goto("/");
+      await page.goto("/masuk/");
       await expect(page).toHaveURL(/\/masuk\/$/);
       const google = page.getByRole("button", { name: "Masuk dengan Google" });
       await expect(google).toBeVisible();
@@ -81,7 +81,10 @@ for (const mode of ["terang", "gelap"]) {
       await expect(page.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
       if (page.viewportSize()!.width === 360)
         await page.getByRole("button", { name: "Buka atau tutup menu" }).click();
-      await page.getByRole("link", { name: "Pengguna", exact: true }).click();
+      await page
+        .getByRole("navigation", { name: "Menu Head Office" })
+        .getByRole("link", { name: "Pengguna", exact: true })
+        .click();
       await expect(page.getByRole("table")).toBeVisible();
       await axe(page);
       await bukti(page, info, mode, "daftar");
@@ -124,7 +127,7 @@ for (const mode of ["terang", "gelap"]) {
         await expect(hrd.getByRole("navigation", { name: "Menu Head Office" })).toBeVisible();
         await expect(hrd.getByRole("link", { name: "Pengguna", exact: true })).toHaveCount(0);
         await hrd.goto("/head-office/pengguna/");
-        await expect(hrd.getByRole("heading", { name: "Akses terbatas" })).toBeVisible();
+        await expect(hrd.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
         const response = await context.request.get(
           process.env.NEXT_PUBLIC_SUPABASE_URL + "/rest/v1/undangan?select=id",
           {
@@ -158,12 +161,14 @@ for (const mode of ["terang", "gelap"]) {
       } finally {
         await context.close();
       }
+      if (page.viewportSize()!.width === 360)
+        await page.getByRole("button", { name: "Buka atau tutup menu" }).click();
       await page.getByRole("button", { name: /Menu akun/ }).click();
       await bukti(page, info, mode, "keluar");
       await page.getByRole("menuitem", { name: "Keluar" }).click();
       await expect(google).toBeVisible();
       await page.goto("/");
-      await expect(page).toHaveURL(/\/masuk\/$/);
+      await expect(page.getByRole("heading", { name: "Beranda Team Outlet/CK" })).toBeVisible();
     },
   );
 }

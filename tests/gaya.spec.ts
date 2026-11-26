@@ -187,32 +187,23 @@ for (const mode of ["terang", "gelap"]) {
       "true",
     );
     await inspect("pilih-workspace");
-    await popup.getByRole("menuitem", { name: /Tim Outlet/ }).hover();
+    await popup.getByRole("menuitem", { name: /Team Outlet/ }).hover();
     await checkAccessibility(page);
-    await page.getByRole("menuitem", { name: "Outlet Tim Outlet" }).click();
-    await expect(page.getByRole("heading", { name: "Beranda Outlet" })).toBeVisible();
+    await page.getByRole("menuitem", { name: "Team Outlet/CK Absen & pengajuan" }).click();
+    await expect(page.getByRole("heading", { name: "Beranda Team Outlet/CK" })).toBeVisible();
     await inspect();
     const missing = await searchMenu("Faktur Pembelian");
     await expect(missing.getByText("Menu tidak ditemukan.")).toBeVisible();
-    await missing.getByRole("combobox").fill("Absen Team Outlet");
-    await missing.getByRole("option", { name: "Absen Team Outlet" }).click();
-    await expect(page.getByRole("heading", { name: "Absen Team Outlet" })).toBeVisible();
-    await expect(page.getByText("Menu ini masih berjalan di SSN Apps Script.")).toBeVisible();
-    await inspect();
-    if (mobile) await menu.click();
-    await expect(page.getByRole("button", { name: /^Absensi/ })).toHaveAttribute("aria-expanded", "true");
-    await page.getByRole("link", { name: "Logo Seblak Ngambek · Beranda Outlet" }).click();
-    await expect(page.getByRole("heading", { name: "Beranda Outlet" })).toBeVisible();
+    await missing.getByRole("combobox").fill("Absensi");
+    await expect(missing.getByRole("option", { name: "Absensi", exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
     await switchWorkspace("Head Office");
     await expect(page.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
     await inspect();
-    await page.locator("main").getByRole("link", { name: "Request jemput barang" }).click();
-    await expect(page.getByRole("heading", { name: "Request jemput barang" })).toBeVisible();
-    const homeOffice = page
-      .getByRole("navigation", { name: "Jejak halaman" })
-      .getByRole("link", { name: "Head Office" });
-    await homeOffice.click();
-    await expect(page.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
+    await expect(page.locator("main").getByRole("link", { name: "Request jemput barang" })).toHaveAttribute(
+      "target",
+      "_blank",
+    );
     await switchWorkspace("Central Kitchen");
     const dialog = await searchMenu("Daftar Stok");
     await dialog.getByRole("option", { name: "Daftar Stok" }).click();
@@ -329,9 +320,9 @@ for (const mode of ["terang", "gelap"]) {
     const rows = page.getByTestId("baris-barang");
     await expect(page.getByRole("region", { name: "Ringkasan" })).toBeVisible();
     await inspect("faktur");
-    await page.getByRole("heading", { name: "Barang diterima" }).evaluate((title) =>
-      title.closest("[data-slot=card]")!.scrollIntoView({ block: "start" }),
-    );
+    await page
+      .getByRole("heading", { name: "Barang diterima" })
+      .evaluate((title) => title.closest("[data-slot=card]")!.scrollIntoView({ block: "start" }));
     await inspect("faktur-barang");
     await page.getByRole("button", { name: "Simpan final", exact: true }).scrollIntoViewIfNeeded();
     await inspect("faktur-ringkasan");

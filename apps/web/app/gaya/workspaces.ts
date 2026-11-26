@@ -1,13 +1,7 @@
+import type { Peran } from "@ssn/domain/peran";
+
 export type MenuGroup = { name: string; children?: string[]; legacy?: boolean };
 export type Workspace = { slug: string; name: string; subtitle: string; home: string; groups: MenuGroup[] };
-
-function staffGroups(team: string): MenuGroup[] {
-  return [
-    { name: "Absensi", children: [team, "Absen freelance"], legacy: true },
-    { name: "Pengajuan", children: ["Perizinan", "Banding absensi", "Kompensasi"], legacy: true },
-    { name: "Menu lain", children: ["Lapor kerusakan", "Data karyawan"], legacy: true },
-  ];
-}
 
 export const centralKitchen: Workspace = {
   slug: "central-kitchen",
@@ -20,15 +14,20 @@ export const centralKitchen: Workspace = {
     { name: "Bahan Baku" },
     { name: "Produksi", children: ["Acuan Produksi", "Rencana Produksi", "Log Produksi", "Daftar Log"] },
     { name: "Penjualan ke Outlet" },
-    ...staffGroups("Absen Team CK"),
   ],
 };
 export const outlet: Workspace = {
   slug: "outlet",
-  name: "Outlet",
-  subtitle: "Tim Outlet",
-  home: "Beranda Outlet",
-  groups: staffGroups("Absen Team Outlet"),
+  name: "Team Outlet/CK",
+  subtitle: "Absen & pengajuan",
+  home: "Beranda Team Outlet/CK",
+  groups: [
+    { name: "Absensi", legacy: true },
+    { name: "Absen freelance", legacy: true },
+    { name: "Pengajuan", children: ["Perizinan", "Banding absensi", "Kompensasi"], legacy: true },
+    { name: "Lapor kerusakan", legacy: true },
+    { name: "Update data karyawan", legacy: true },
+  ],
 };
 export const headOffice: Workspace = {
   slug: "head-office",
@@ -38,7 +37,7 @@ export const headOffice: Workspace = {
   groups: [
     { name: "HRD", children: ["Dashboard HRD", "Rekap absen"], legacy: true },
     {
-      name: "Logistik dan Maintenance",
+      name: "Logistik & Maintenance",
       children: ["CheckPoint logistik", "Ambil barang", "Maintenance"],
       legacy: true,
     },
@@ -50,7 +49,7 @@ export function slug(name: string) {
   return name.toLowerCase().replaceAll(" ", "-");
 }
 export function menuPath(space: Workspace, name: string) {
-  if (name === space.home) return space === centralKitchen ? "/" : "/" + space.slug + "/";
+  if (name === space.home) return "/" + space.slug + "/";
   if (space === centralKitchen && name === "Daftar Stok") return "/gaya/b/stok/";
   if (space === centralKitchen && name === "Faktur Pembelian") return "/gaya/b/faktur/";
   return "/" + space.slug + "/" + slug(name) + "/";
@@ -63,4 +62,14 @@ export function menuItems(space: Workspace) {
       path: menuPath(space, name),
     })),
   );
+}
+
+export const alamatLama = process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL?.trim();
+export function areaPeran(peran?: Peran): Workspace[] {
+  if (!peran) return [outlet];
+  const semua = peran === "owner" || peran === "manager";
+  const grup = { hrd: "HRD", logistik: "Logistik & Maintenance", inventory: "Inventory" };
+  const groups = semua ? [...headOffice.groups] : headOffice.groups.filter((g) => g.name === grup[peran]);
+  if (peran === "owner") groups.push({ name: "Pengguna" });
+  return [outlet, ...(semua || peran === "inventory" ? [centralKitchen] : []), { ...headOffice, groups }];
 }

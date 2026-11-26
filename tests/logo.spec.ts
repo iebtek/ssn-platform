@@ -2,7 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
 test("wajah dan mata putih, enam lubang huruf dan latar luar transparan", async ({ page }, info) => {
-  await page.goto("/");
+  await page.goto("/gaya/b/");
   const iconUrl = await page.locator('link[rel="icon"]').getAttribute("href");
   expect(iconUrl).toBe("/brand/maskot.png");
 

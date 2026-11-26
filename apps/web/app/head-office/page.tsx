@@ -1,35 +1,41 @@
-import Link from "next/link";
+"use client";
+import { useAkses } from "../masuk/sesi";
 import { ArrowUpRight } from "lucide-react";
-import { headOffice, menuPath } from "../gaya/workspaces";
+import { alamatLama, areaPeran, headOffice, menuPath } from "../gaya/workspaces";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "../gaya/b/_ui/card";
 
-const summaries = [
-  "3 rekap absen menunggu pemeriksaan",
-  "2 pengambilan barang terjadwal",
-  "4 permintaan jemput barang",
-];
 export default function HeadOfficeDashboard() {
+  const akses = useAkses();
+  const area = areaPeran(akses.status === "aktif" ? akses.peran : undefined).find(
+    (s) => s.slug === headOffice.slug,
+  );
   return (
     <div className="flex flex-1 flex-col gap-4">
       <h1 className="text-2xl font-bold tracking-tight">{headOffice.home}</h1>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {headOffice.groups.map((group, index) => (
+        {area?.groups.map((group) => (
           <Card key={group.name}>
             <CardHeader>
               <CardTitle>{group.name}</CardTitle>
-              <CardDescription>{summaries[index]}</CardDescription>
+              {group.legacy && (
+                <CardDescription>
+                  {alamatLama ? "di aplikasi lama" : "Alamat aplikasi lama belum diatur"}
+                </CardDescription>
+              )}
             </CardHeader>
             <CardContent className="space-y-2">
-              <p className="text-xs text-muted-foreground">di aplikasi lama</p>
-              {group.children?.map((name) => (
-                <Link
+              {(group.children ?? [group.name]).map((name) => (
+                <a
                   key={name}
-                  href={menuPath(headOffice, name)}
+                  href={group.legacy ? alamatLama || undefined : menuPath(headOffice, name)}
+                  target={group.legacy ? "_blank" : undefined}
+                  rel="noopener noreferrer"
+                  aria-disabled={(group.legacy && !alamatLama) || undefined}
                   className="flex items-center justify-between gap-2 rounded-md py-1 text-sm font-medium hover:underline"
                 >
                   {name}
                   <ArrowUpRight className="size-4 text-muted-foreground" />
-                </Link>
+                </a>
               ))}
             </CardContent>
           </Card>

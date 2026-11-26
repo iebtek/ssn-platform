@@ -1,1 +1,3 @@
-export { default } from "./gaya/b/page";
+export default function Awal() {
+  return null;
+}
