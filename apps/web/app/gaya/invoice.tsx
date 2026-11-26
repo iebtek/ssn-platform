@@ -13,8 +13,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@ssn/ui/components/alert-dialog";
+import { Button } from "@ssn/ui/components/button";
 import { Card } from "./b/_ui/card";
-import { Button } from "./b/_ui/button";
 import { Input } from "./b/_ui/input";
 import { Field, FieldLabel, FieldGroup, FieldSet } from "./b/_ui/field";
 import * as ProductSelect from "./b/_ui/select";
@@ -164,7 +164,6 @@ export function InvoiceForm() {
           <Button
             type="button"
             variant="outline"
-            size="sm"
             disabled={final}
             onClick={() => {
               const id = nextId.current++;
@@ -192,9 +191,8 @@ export function InvoiceForm() {
                   Barang {index + 1}
                 </h3>
                 <Button
-                  variant="destructive"
-                  className="invoice-remove"
-                  size="sm"
+                  variant="outline"
+                  className="invoice-remove mt-2"
                   type="button"
                   disabled={rows.length === 1 || final}
                   aria-label={"Hapus baris " + (index + 1)}
@@ -248,7 +246,7 @@ export function InvoiceForm() {
                 {field(
                   "Subtotal",
                   "subtotal-" + row.id,
-                  <output id={"subtotal-" + row.id} className="flex h-8 items-center justify-end tabular-nums">
+                  <output id={"subtotal-" + row.id} className="flex h-8 items-center tabular-nums">
                     {formatRupiah(invoiceSubtotal(row.quantity, row.price))}
                   </output>,
                 )}
@@ -263,15 +261,14 @@ export function InvoiceForm() {
         aria-label="Ringkasan"
         className="sticky bottom-0 z-10 -mx-4 mt-auto grid gap-2 border-t bg-card px-4 pt-3 pb-[calc(--spacing(3)+env(safe-area-inset-bottom))] md:mx-0 md:grid-cols-[1fr_auto] md:items-center md:px-6"
       >
-        <p className="flex flex-wrap items-baseline justify-between gap-x-2 md:justify-start">
-          <span className="text-sm">Total faktur</span>
-          <output data-testid="total" className="font-bold tabular-nums">{formatRupiah(total)}</output>
+        <p className="flex flex-wrap items-center justify-between gap-x-2 md:justify-start">
+          <span className="text-sm md:text-base">Total faktur</span>
+          <output data-testid="total" className="text-xl font-bold tabular-nums md:text-2xl">{formatRupiah(total)}</output>
         </p>
         <div className="grid grid-cols-2 gap-2 md:flex md:justify-end">
           <Button
             type="button"
             variant="outline"
-            size="sm"
             disabled={final}
             onClick={() => {
               if (!number.trim()) setNumber(initialInvoice.number);
@@ -281,7 +278,7 @@ export function InvoiceForm() {
           >
             Simpan draf
           </Button>
-          <Button ref={finalButton} type="submit" size="sm" disabled={final}>
+          <Button ref={finalButton} type="submit" disabled={final}>
             Simpan final
           </Button>
         </div>
