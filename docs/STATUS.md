@@ -18,7 +18,7 @@
 | P3 | Data induk | Bahan Baku (+ satuan), Supplier | Codex | belum |
 | P4 | Pembelian | Purchase Order, Faktur Pembelian (final menambah stok + memperbarui harga modal) | Codex | belum |
 | P5 | Stok | Daftar Stok, Stok Opname, Stok Terbuang, email stok menipis | Codex | belum |
-| P6a | Cadangan | Cadangan malam terenkripsi ke R2 (30 hari) + uji pulih bulanan, sasaran `ssn-staging` dulu; cek project gratis tertidur | Codex C#3, Owner (R2 + secret) | brief `docs/brief/P6a-cadangan-r2.md` 26 Nov, ditarik maju dari P6 supaya paralel tanpa tabrakan |
+| P6a | Cadangan | Cadangan malam terenkripsi ke R2 (30 hari) + uji pulih bulanan, sasaran `ssn-staging` dulu; cek project gratis tertidur | Codex C#3, Owner (R2 + secret) | brief `docs/brief/P6a-cadangan-r2.md` 26 Nov. Selesai: 28 tabel cocok termasuk Auth, 3 skenario gagal terdeteksi, sakelar `CADANGAN_AKTIF`, CI hijau `9856d80`, lolos tinjauan PM, digabung ke `main` 26 Nov. ⏳ Owner menyiapkan R2 + kunci age + secret sekaligus dengan pengaturan Staging setelah P1 digabung, lalu jalankan cadangan dan uji pulih manual sekali |
 | P6 | Siap Prod | Arahkan cadangan ke `ssn-prod`, pemantauan galat, siapkan `ssn-prod`, uji kecepatan HP 4G | Codex, PM, Owner | belum |
 | – | Uji owner + tim | Semua menu fase 1 di Staging (HP asli), uji akses per peran | Owner, tim CK | belum |
 | 🚀 | LIVE CK fase 1 | Rilis note, izin owner, undang tim, impor 122 bahan + 52 produk + 28 supplier, Stok Opname awal, lalu transaksi | PM, Owner | belum |
@@ -36,7 +36,7 @@ Perkiraan kajian 7–10 minggu sampai fase 1 live; diukur ulang setelah P1 (P0 k
 |---|---|---|
 | C#1 | – | Tab ditutup; berikutnya P2b (database) setelah P1 digabung |
 | C#2 | `.worktrees/p1` / `codex/p1` | P1 Tambahan 1 (peran final + pesan galat), lalu P1b |
-| C#3 | `.worktrees/p6a` / `codex/p6a` | P6a cadangan malam R2 + uji pulih |
+| C#3 | – | P6a selesai dan digabung; tab ditutup |
 
 ## Keputusan yang berlaku
 - 26 Nov 2026 (owner): peran final **Owner, Manager, HRD, Logistik, Inventory** (PPIC dihapus, tugasnya ke Inventory). Area kerja: Team Outlet/CK tanpa login (seperti Prod), Central Kitchen dan Head Office lewat login Gmail sesuai peran. Undangan tanpa email otomatis; Owner mengabari lewat WA.
