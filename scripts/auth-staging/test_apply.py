@@ -20,6 +20,20 @@ class StagingTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 apply.check_ref(ref)
 
+    def test_configured_ref(self):
+        for environment in ({}, {"STAGING_PROJECT_REF": ""}, {"STAGING_PROJECT_REF": "x" * 20}):
+            with self.subTest(environment=environment), patch.dict(os.environ, environment, clear=True), \
+                    patch("builtins.print") as log, patch("apply.subprocess.run") as cli, patch("apply.auth_api") as api:
+                if environment.get("STAGING_PROJECT_REF"):
+                    with self.assertRaisesRegex(ValueError, "berbeda"):
+                        apply.main()
+                else:
+                    apply.main()
+                    self.assertIn("::warning::", log.call_args.args[0])
+                    self.assertIn("SUPABASE_STAGING_PROJECT_REF", log.call_args.args[0])
+                cli.assert_not_called()
+                api.assert_not_called()
+
     def test_foreign_and_default_diff(self):
         for kind in ("update", "local_only", "remote_only"):
             self.plan["changes"] = [{"path": ["auth", "enable_signup"], "class": kind, "local": True}]

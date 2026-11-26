@@ -4,12 +4,12 @@
 | --- | --- |
 | Instalasi terkunci dan pemeriksaan repo | Lolos lokal dengan pnpm 12.23.0. Instalasi, typecheck, lint, test dan build selesai dengan kode 0. CI mengulang semuanya pada push. |
 | Konfigurasi Staging | CLI repo menerima konfigurasi dengan `config validate --workdir scripts/auth-staging`, tanpa galat atau peringatan. Dua referensi environment Google disiapkan untuk aktivasi berikutnya. |
-| Pengaman ref dan selisih | Lima tes pada `python3 -m unittest discover -s scripts/auth-staging` lolos. Ref kosong dan berbeda ditolak. Usulan perubahan pengaturan pendaftaran di luar lingkup menghentikan proses. |
+| Pengaman ref dan selisih | Enam tes pada `python3 -m unittest discover -s scripts/auth-staging` lolos. Variable ref kosong atau belum diisi memberi peringatan dan selesai dengan kode 0. Ref terisi yang berbeda ditolak sebelum koneksi. Usulan perubahan pengaturan pendaftaran di luar lingkup menghentikan proses. |
 | Baca ulang | Data contoh menguji tiap kolom salah, kolom hilang, urutan alamat berbeda, penulisan satu kolom, serta respons sesudah pemasangan yang masih berbeda. |
-| Token belum ada | Jalur pemasangan yang sama diuji dengan token kosong. Peringatan muncul, skrip selesai dengan kode 0 dan tes memastikan tidak ada panggilan jaringan. Pada push cabang, pekerjaan `uji-auth` menjalankan jalur ini tanpa akses ke secret. |
+| Token belum ada | Jalur pemasangan yang sama diuji dengan token kosong. Peringatan muncul, skrip selesai dengan kode 0 dan tes memastikan tidak ada panggilan jaringan. CI menjalankan tes ini dengan data contoh pada push cabang. |
 | Lingkup perubahan | Workflow, skrip pendukung beserta konfigurasi CLI terpisah, serta kedua dokumen platform. Konfigurasi lokal aplikasi tetap memakai berkas sebelumnya. |
 
-Bukti berjalan untuk tiap commit tersedia di [CI cabang](https://github.com/iebtek/ssn-platform/actions/workflows/ci.yml?query=branch%3Acodex%2Fp1c) dan [uji alur Staging cabang](https://github.com/iebtek/ssn-platform/actions/workflows/staging.yml?query=branch%3Acodex%2Fp1c).
+Bukti berjalan untuk tiap commit tersedia di [CI cabang](https://github.com/iebtek/ssn-platform/actions/workflows/ci.yml?query=branch%3Acodex%2Fp1c). Workflow [pemasangan Staging](https://github.com/iebtek/ssn-platform/actions/workflows/staging.yml?query=branch%3Amain) hanya dipicu oleh push ke `main`.
 
 ## Menunggu pembuktian di Staging
 

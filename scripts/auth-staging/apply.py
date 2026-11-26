@@ -16,6 +16,15 @@ def check_ref(ref):
         raise ValueError("Ref tujuan kosong atau berbeda dari ref ssn-staging di repo.")
 
 
+def configured_ref():
+    ref = os.environ.get("STAGING_PROJECT_REF")
+    if not ref:
+        print("::warning::Pemasangan Staging dilewati. Isi repository variable SUPABASE_STAGING_PROJECT_REF.")
+        return None
+    check_ref(ref)
+    return ref
+
+
 def fields(auth):
     # Path CLI -> kolom Management API dan nilai yang akan diverifikasi.
     result = {
@@ -77,8 +86,9 @@ def auth_api(ref, changes=None):
 
 
 def main():
-    ref = os.environ.get("STAGING_PROJECT_REF")
-    check_ref(ref)
+    ref = configured_ref()
+    if ref is None:
+        return
     if not os.environ.get("SUPABASE_ACCESS_TOKEN"):
         print("::warning::Auth Staging dilewati. Isi repository secret SUPABASE_ACCESS_TOKEN.")
         return

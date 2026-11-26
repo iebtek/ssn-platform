@@ -1,7 +1,7 @@
 name: Migrasi ssn-staging
 on:
   push:
-    branches: [main, codex/p1c]
+    branches: [main]
 permissions:
   contents: read
 concurrency:
@@ -26,11 +26,12 @@ jobs:
         run: |
           import os, re, sys
           from urllib.parse import parse_qsl, urlsplit
-          ref = os.environ['STAGING_PROJECT_REF']
           url = os.environ['STAGING_DB_URL']
           sys.path.insert(0, 'scripts/auth-staging')
-          from apply import check_ref
-          check_ref(ref)
+          from apply import configured_ref
+          ref = configured_ref()
+          if ref is None:
+              sys.exit(0)
           if not url:
               print('::warning::Migrasi dilewati. Isi repository variable SUPABASE_STAGING_PROJECT_REF dan repository secret SUPABASE_STAGING_DB_URL.')
               sys.exit(0)
@@ -82,17 +83,4 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ${{ secrets.SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID }}
           SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ${{ secrets.SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET }}
-        run: python3 scripts/auth-staging/apply.py
-  uji-auth:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Uji dengan data contoh
-        run: python3 -m unittest discover -s scripts/auth-staging
-      - name: Jalankan alur tanpa secret
-        env:
-          STAGING_PROJECT_REF: ${{ vars.SUPABASE_STAGING_PROJECT_REF }}
-          SUPABASE_ACCESS_TOKEN: ''
         run: python3 scripts/auth-staging/apply.py
