@@ -2,6 +2,26 @@
 
 > Terakhir diperbarui: 26 Nov 2026 malam (P1, P1b, P1c, P1d, P2a, P2b, P6a, P0f digabung; Staging tayang dengan login Google; P6b di C#3).
 
+## Ringkasan langkah menuju LIVE CK fase 1
+| # | Langkah | Siapa | Status |
+|---|---|---|---|
+| 1 | Akun Supabase, Cloudflare, GitHub | Owner | ✅ |
+| 2 | Rumah proyek (aturan kerja, PRD, brief) | PM | ✅ |
+| 3 | Kerangka aplikasi + gaya tampilan (P0–P0e) | Codex | ✅ |
+| 4 | Login Google + peran + Staging (P1, P1b, P1c, P1d) | Codex, Owner | ✅ (owner uji ulang login setelah P1d) |
+| 5 | Hemat menit CI (P0f) | Codex | ✅ |
+| 6 | Aturan hitung stok dan harga (P2a) | Codex | ✅ |
+| 7 | Database CK (P2b) | PM, Codex | ✅ |
+| 8 | Cadangan malam ke R2 + uji pulih (P6a, P6b) | Codex, PM | ⏳ sedang: P6b di C#3, lalu cadangan pertama |
+| 9 | Layar Data induk: Bahan Baku, Supplier (P3) | Codex | belum |
+| 10 | Layar Pembelian: PO, Faktur (P4) | Codex | belum |
+| 11 | Layar Stok: Daftar Stok, Opname, Terbuang (P5) | Codex | belum |
+| 12 | Alat impor Excel: 122 bahan, 52 produk, 28 supplier | PM, Codex | belum |
+| 13 | Siapkan Prod: login + cadangan `ssn-prod`, pemantauan galat, uji kecepatan HP (P6) | Codex, PM, Owner | belum |
+| 14 | Uji owner + tim CK di Staging (HP asli, per peran) | Owner, tim CK | belum |
+| 15 | Rilis note, izin owner, impor data, Stok Opname awal | PM, Owner | belum |
+| 16 | 🚀 LIVE, lalu jalan paralel dengan Majoo ≥ 2 minggu | Tim CK | belum |
+
 ## Peta jalan sampai live (disetujui owner 26 Nov 2026)
 "P0" = paket kerja nomor **nol** (bukan PO / Purchase Order).
 
