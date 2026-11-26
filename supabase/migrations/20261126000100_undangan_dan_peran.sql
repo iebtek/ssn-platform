@@ -74,21 +74,7 @@ end
 $$;
 create trigger buat_profil after insert on auth.users for each row execute function privat.buat_profil();
 
--- Login ulang akun lama tidak melewati hook pembuatan pengguna.
-create function privat.periksa_sesi() returns trigger
-language plpgsql security definer set search_path = '' as $$
-begin
-  perform 1 from public.profil p join public.undangan u on u.id = p.undangan_id
-    join auth.users a on a.id = p.id and lower(a.email) = u.alamat
-    where p.id = new.user_id and u.aktif for share of u;
-  if not found then raise exception 'AKSES_DICABUT'; end if;
-  return new;
-end
-$$;
--- Tunda pemeriksaan terakhir hingga commit agar Auth Hook bisa mengirim alasan ke browser.
-create constraint trigger periksa_sesi after insert on auth.sessions
-  deferrable initially deferred for each row execute function privat.periksa_sesi();
-
+-- Auth memanggil hook ini saat login dan saat memperbarui token.
 create function public.periksa_token(event jsonb) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin

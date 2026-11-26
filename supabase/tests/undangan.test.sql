@@ -56,7 +56,7 @@ select is_empty('select id from public.undangan','sesi dicabut tidak melihat und
 reset role;
 select is(public.periksa_token(jsonb_build_object('user_id',pg_temp.uid('ppic'))) #>> '{error,message}','AKSES_DICABUT','Auth menolak memperbarui token pengguna dicabut');
 select is(pg_temp.hook('ppic','google') #>> '{error,message}','AKSES_DICABUT','hook membedakan dicabut');
-select throws_ok($$insert into auth.sessions(id,user_id) values(gen_random_uuid(),pg_temp.uid('ppic'))$$,'P0001','AKSES_DICABUT','tidak dapat membuat sesi baru setelah dicabut');
+select is(public.periksa_token(jsonb_build_object('user_id',pg_temp.uid('ppic'),'authentication_method','oauth')) #>> '{error,message}','AKSES_DICABUT','Auth menolak penerbitan token login baru setelah dicabut');
 update public.undangan set aktif=true where alamat=pg_temp.alamat('ppic');
 set local role authenticated;
 select is(public.peran_saya(),'inventory'::public.peran,'aktif kembali memakai peran baru');

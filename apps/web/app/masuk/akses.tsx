@@ -101,7 +101,7 @@ export function Pintu({ children }: { children: ReactNode }) {
     };
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
-    const timer = window.setInterval(refresh, 4000);
+    const timer = window.setInterval(refresh, 60_000);
     return () => {
       alive = false;
       unsubscribe?.();

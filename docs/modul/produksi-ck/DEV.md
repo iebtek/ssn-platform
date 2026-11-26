@@ -4,9 +4,11 @@
 
 Owner mengundang alamat lengkap akun Google pribadi atau Google Workspace. Database merapikan spasi tepi dan huruf besar. Alias dan domain tetap bagian dari alamat. Nama peran dan menu Pengguna mengikuti undangan aktif.
 
-Supabase memanggil `periksa_undangan_baru` sebelum membuat akun. Fungsi memeriksa penyedia Google dan alamat pada daftar undangan. Saat Auth menyimpan akun, pemicu database memeriksa kembali undangan dalam transaksi yang sama dan membuat profil. Akun lama diperiksa saat penerbitan token dan saat transaksi sesi disimpan. Kegagalan membatalkan transaksi. [Before User Created](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook)
+Supabase memanggil `periksa_undangan_baru` sebelum membuat akun. Fungsi memeriksa penyedia Google dan alamat pada daftar undangan. Saat Auth menyimpan akun, pemicu database memeriksa kembali undangan dalam transaksi yang sama dan membuat profil. Custom Access Token memeriksa akun lama setiap kali Auth menerbitkan atau memperbarui token. Kegagalan membatalkan transaksi. [Before User Created](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook)
 
-Profil terhubung ke satu undangan. Fungsi `peran_saya()` membaca peran terbaru berdasarkan identitas sesi. Setiap permintaan tabel menjalankan aturan akses database (RLS). Pencabutan langsung menutup data. Layar memeriksa peran lagi saat tab aktif dan setiap empat detik selama terlihat. Fungsi `boleh_lihat_harga()` tersedia untuk P2. Penurunan atau pencabutan Owner aktif terakhir ditolak, termasuk ketika dua Owner mencoba bersamaan.
+Profil terhubung ke satu undangan. Fungsi `peran_saya()` membaca peran terbaru berdasarkan identitas sesi. Setiap permintaan tabel menjalankan aturan akses database (RLS). Pencabutan langsung menutup data. Layar memeriksa peran lagi saat tab aktif dan setiap 60 detik selama terlihat. Fungsi `boleh_lihat_harga()` tersedia untuk P2. Penurunan atau pencabutan Owner aktif terakhir ditolak, termasuk ketika dua Owner mencoba bersamaan.
+
+**Pemicu Auth di cloud.** Supabase mendokumentasikan pemicu setelah insert pada `auth.users` untuk membuat profil melalui fungsi milik peran migrasi. Dukungan khusus untuk pemasangan pemicu pada `auth.sessions` di proyek hosted belum terkonfirmasi. Migrasi P1 langsung memakai jalur cadangan untuk sesi. Before User Created memeriksa undangan saat pendaftaran, Custom Access Token menolak token untuk akun yang dicabut, dan RLS memeriksa undangan pada setiap permintaan data. Aktifkan kedua hook di Staging sebelum membuka login Google. [Pengelolaan pengguna Supabase](https://supabase.com/docs/guides/auth/managing-user-data) · [Custom Access Token](https://supabase.com/docs/guides/auth/auth-hooks/custom-access-token-hook)
 
 ## Konfigurasi Owner dan PM
 
@@ -15,8 +17,8 @@ Profil terhubung ke satu undangan. Fungsi `peran_saya()` membaca peran terbaru b
 | Lokal, Supabase CLI | `SUPABASE_AUTH_EXTERNAL_GOOGLE_ENABLED` | Isi `true` ketika menyalakan Google. |
 | Lokal, Supabase CLI | `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` | Identitas aplikasi OAuth yang dibuat Owner di Google Cloud. |
 | Build web lokal, Worker Staging dan pratinjaunya | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Alamat API dan kunci **publik/publishable** dari proyek yang dituju. Nilai masuk saat build. |
-| GitHub → Settings → Environments → staging → Environment variables | `SUPABASE_STAGING_PROJECT_REF` | Referensi proyek yang Owner salin dari dasbor **ssn-staging**. |
-| GitHub → Settings → Environments → staging → Environment secrets | `SUPABASE_STAGING_DB_URL` | URI koneksi database proyek yang sama. Pilih **Session pooler** port 5432 untuk runner GitHub IPv4. |
+| Repo GitHub → Settings → Secrets and variables → Actions → Variables | `SUPABASE_STAGING_PROJECT_REF` | Referensi proyek yang Owner salin dari dasbor **ssn-staging**. |
+| Repo GitHub → Settings → Secrets and variables → Actions → Secrets | `SUPABASE_STAGING_DB_URL` | URI koneksi database proyek yang sama. Pilih **Session pooler** port 5432 untuk runner GitHub IPv4. |
 
 **Login lokal.** Di Google Cloud pilih klien OAuth jenis Web. Daftarkan alamat kembali Supabase lokal `http://127.0.0.1:54321/auth/v1/callback`. Pada instans QA P1 di laptop ini port API adalah 55321. Isi tiga variabel lokal Supabase melalui lingkungan terminal pribadi Owner. Mulai ulang Supabase CLI lokal agar konfigurasi Google terbaca. Di Studio lokal, buka Table Editor → undangan → Insert. Isi alamat akun sendiri dan peran `owner`, biarkan aktif. Pada terminal web, isi kedua variabel publik sesuai instans lokal, jalankan `pnpm build` lalu `pnpm preview` dan buka [halaman masuk](http://127.0.0.1:4173/masuk/). Google mengembalikan browser ke aplikasi dan aplikasi membuka halaman asal. [Konfigurasi lingkungan CLI](https://supabase.com/docs/guides/local-development/local-and-hosted-projects) · [Login Google](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
 
@@ -31,7 +33,7 @@ Profil terhubung ke satu undangan. Fungsi `peran_saya()` membaca peran terbaru b
 
 Kedua Worker melayani aset `apps/web/out`. Nama Worker staging pada Wrangler adalah `stag`. Gunakan Wrangler 4.135 atau lebih baru untuk Worker Previews. Bila dasbor Worker stag lama masih memakai Version URLs, periksa mode preview yang tercantum sebelum PM mengubahnya. Perpindahan mode tersebut bersifat permanen. Log kegagalan preview sebelumnya masih menunggu PM. [Perbandingan mode preview](https://developers.cloudflare.com/workers/previews/compare-workflows/)
 
-**Migrasi Staging.** Setiap push ke main menjalankan workflow Migrasi ssn-staging. Ia memeriksa kelengkapan konfigurasi, referensi proyek di alamat koneksi, port dan nama database sebelum menjalankan `supabase db push`. GitHub mengantrekan migrasi agar dua push tidak berjalan bersamaan.
+**Migrasi Staging.** Setiap push ke main menjalankan workflow Migrasi ssn-staging. Jika salah satu pengaturan repo kosong, GitHub menampilkan peringatan, melewati migrasi dan menyelesaikan workflow dengan status hijau. Jika keduanya terisi, workflow memeriksa referensi proyek di alamat koneksi, port dan nama database sebelum menjalankan `supabase db push`. GitHub mengantrekan migrasi agar dua push tidak berjalan bersamaan.
 
 ## Uji lokal
 

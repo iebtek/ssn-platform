@@ -129,9 +129,12 @@ for (const mode of ["terang", "gelap"]) {
         );
         expect(response.status()).toBe(200);
         expect(await response.json()).toEqual([]);
+        await page.bringToFront();
         await tindakan("Cabut", "Cabut");
         await expect(row).toContainText("Dicabut");
         await ppic.bringToFront();
+        // Browser headless dapat mempertahankan fokus ketika berpindah konteks.
+        await ppic.evaluate(() => window.dispatchEvent(new Event("focus")));
         await expect(ppic.getByText("Akses kamu sudah dicabut")).toBeVisible({ timeout: 15000 });
         await bukti(ppic, info, mode, "dicabut");
         const refresh = await context.request.post(
