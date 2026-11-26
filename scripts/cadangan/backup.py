@@ -58,7 +58,8 @@ def source_env():
 
 def drill_env():
     return dict(os.environ, PGHOST="127.0.0.1", PGPORT="57432", PGUSER="supabase_admin",
-                PGDATABASE="p6a_drill", PGPASSWORD="", PGSSLMODE="disable")
+                PGDATABASE="p6a_drill", PGPASSWORD="", PGSSLMODE="disable",
+                PGOPTIONS="-c log_min_messages=panic -c log_min_error_statement=panic -c log_statement=none")
 
 
 @contextmanager
@@ -173,6 +174,7 @@ def backup(work):
     run(["pg_dumpall", "--roles-only", "--no-role-passwords", "--no-password",
          "-f", str(work / "roles.sql")], "Salin peran gagal", env=env)
     with snapshot(env) as token:
+        now = datetime.now(timezone.utc)
         # Pola pg_dump diberi tanda kutip agar nama skema diperlakukan harfiah.
         names = json.loads(sql(transaction(token) + "SELECT json_agg(nspname) FROM ("
                                + SCHEMAS + ") s;", env))
@@ -192,7 +194,6 @@ WHERE nspname='extensions' ORDER BY extname;
              "-f", str(work / "database.dump")], "Salin skema/data gagal", env=env)
         rows = counts(env, token)
         history = migration_history(env, token)
-    now = datetime.now(timezone.utc)
     ident = now.strftime("%Y%m%dT%H%M%SZ-") + uuid4().hex[:12]
     archive = work / "database.tar"
     with tarfile.open(archive, "w") as tar:
@@ -206,7 +207,8 @@ WHERE nspname='extensions' ORDER BY extname;
     store_object(blob, ident + ".tar.age", True)
     # Manifest adalah penanda unggah lengkap, selalu diterbitkan terakhir.
     store_object(encrypt(manifest), ident + ".manifest.age", True)
-    stale = sum(modified < now - timedelta(days=31) for _, modified in inventory())
+    cutoff = datetime.now(timezone.utc) - timedelta(days=31)
+    stale = sum(modified < cutoff for _, modified in inventory())
     if stale:
         raise Failure(f"Periksa retensi R2: {stale} objek berumur lebih dari 31 hari")
     return f"Cadangan {ident} terunggah, {len(rows)} tabel."
@@ -271,6 +273,8 @@ def main():
     parser.add_argument("--directory", type=Path)
     parser.add_argument("--id")
     args = parser.parse_args()
+    if args.action in ("unpack", "verify") and args.directory is None:
+        parser.error("--directory diperlukan untuk membuka atau memeriksa arsip")
     os.umask(0o077)
     if args.action == "unpack":
         args.directory.mkdir(mode=0o700, exist_ok=False)
