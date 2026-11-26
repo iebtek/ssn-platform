@@ -62,11 +62,6 @@ jobs:
         if: steps.scope.outputs.code == 'true'
       - run: pnpm build
         if: steps.scope.outputs.web == 'true'
-      - uses: actions/cache@v4
-        if: steps.scope.outputs.web == 'true'
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm exec playwright install --with-deps chromium webkit
         if: steps.scope.outputs.web == 'true'
       - run: pnpm test:e2e --grep-invert "alamat kosong"
