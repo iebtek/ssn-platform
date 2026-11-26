@@ -24,7 +24,8 @@
 | Lihat harga beli, harga modal, nilai PO dan Faktur | ✓ | ✓ | ✓ | ✗ (keputusan 80) |
 | Buat dan ubah Bahan Baku, Supplier, dan satuan | ✓ | ✓ | ✓ | ✗ |
 | Hapus Bahan Baku dan Supplier | ✓ | ✓ | ✗ | ✗ (keputusan 99) |
-| Buat, simpan, dan Void PO, Faktur, Stok Opname, Stok Terbuang | ✓ | ✓ | ✓ | lihat pertanyaan terbuka 1 |
+| Buat, simpan, dan Void PO dan Faktur | ✓ | ✓ | ✓ | ✗ |
+| Buat, simpan, dan Void Stok Opname dan Stok Terbuang | ✓ | ✓ | ✓ | ✓ tanpa harga (owner 26 Nov 2026, 1 B) |
 | Kelola undangan dan peran | ✓ | ✗ | ✗ | ✗ (P1) |
 
 ## 3. Tabel
@@ -81,5 +82,5 @@ Nomor dokumen berformat `<awalan>-YYYYMMDD-nnn` (PO, FP, SO, ST). Nomor terbit s
 - Email stok menipis tiap 12 jam ke Inventory (keputusan 89): P5.
 - Tabel Fase 2 (resep, rencana, log produksi, HPP, penjualan CK): ditulis sebelum Fase 2.
 
-## 6. Pertanyaan terbuka untuk owner
-1. Apakah PPIC boleh membuat dan menyimpan **Stok Opname** dan **Stok Terbuang** (tanpa melihat harga), atau hanya melihat?
+## 6. Keputusan owner
+1. 26 Nov 2026: PPIC **boleh membuat, menyimpan, dan Void** Stok Opname dan Stok Terbuang, tetap tanpa melihat harga. Fungsi simpan dan respons galatnya juga tidak memuat harga untuk PPIC.
