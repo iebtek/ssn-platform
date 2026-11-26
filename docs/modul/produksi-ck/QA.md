@@ -158,3 +158,18 @@ Kepala maskot di menu laptop yang diperkecil terlihat di [mode terang](qa-screen
 - Pada uji awal, nama yang dibacakan untuk tombol pencarian dan beberapa grup berbeda dari tulisan yang terlihat. Perbaikan memakai label tombol yang terlihat serta area navigasi bernama untuk menu dan pemilih workspace. Pemeriksaan ulang dengan axe lulus.
 - Pada 1280 px, label grup Logistik dan Maintenance serta angka pada kartu CK sempat terpotong saat menu samping terbuka. Baris grup kini mengikuti tinggi teks dan nominal kartu memakai satu baris penuh.
 - Uji perangkat menggunakan browser otomatis. Pemakaian di HP fisik, pembaca layar sungguhan, kecepatan 4G, transaksi di Apps Script dan penggunaan data operasional belum dibuktikan. Pemindaian pola teks juga belum membuktikan seluruh kemungkinan bentuk data pribadi.
+
+## P1d — Callback Staging dan 404
+
+| Kriteria | Hasil dan bukti |
+| --- | --- |
+| Instalasi, tipe, lint, tes, build | Lolos lokal dengan lockfile tetap. Tes unit domain mencatat 87 lolos dan 2 dilewati oleh suite. |
+| Callback koma, %2C, garis miring ganda | Lolos. Sesi Owner tiba di Central Kitchen. Tujuan Head Office yang tersimpan beserta parameter dibuka kembali. HRD dengan tujuan khusus Owner kembali ke Head Office. |
+| Galat login yang melewati callback berkoma | Lolos. Pesan belum diundang terbaca dari parameter maupun fragmen, kemudian alamat menjadi bersih. |
+| Alamat asing | Lolos. Owner mendapat respons HTTP 404 dan tautan ke Central Kitchen pada jalur asing di akar, Head Office, dan CK. Pengunjung mendapat tautan ke Team Outlet/CK. |
+| Hak Owner dan pembatasan peran | Suite area yang sudah ada memeriksa tiga pilihan area Owner, halaman Pengguna, dan pesan pembatasan peran. |
+| Bukti browser | Sembilan pemeriksaan P1d lolos pada Chromium 360/1280 px dan WebKit 360 px. [404 HP](qa-screenshot/p1d/404-360.png) dan [404 laptop](qa-screenshot/p1d/404-1280.png). Lebar dokumen sama dengan lebar layar. |
+| Penelusuran penyebab | DEV bagian P1d mencatat bukti alamat yang dikirim dan format daftar Auth. Asal koma pada transaksi Staging pertama belum terverifikasi. |
+| Batas kerja paralel | Perubahan hanya pada pintu login web, tes browser, serta laporan dan bukti layar CK. |
+
+Login Google sungguhan setelah perubahan dan tampilan pada HP fisik menunggu uji Owner di Staging setelah penggabungan.

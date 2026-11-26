@@ -116,3 +116,13 @@ Setelah itu potong dari (24, 18) selebar 234 dan setinggi 310 piksel. Paskan has
 ## Menjalankan pratinjau
 
 Dari akar worktree, jalankan `pnpm install --frozen-lockfile`, `pnpm build`, lalu `pnpm preview`. Untuk mengulang pengujian dan menyimpan tangkapan, gunakan `P0D_SCREENSHOTS=1 pnpm test:e2e` setelah build. [Beranda lokal](http://127.0.0.1:4173/)
+
+## P1d — Alamat setelah masuk di Staging
+
+Owner melaporkan bahwa browser kembali ke `/masuk/%2C`. Kode `%2C` mewakili koma di jalur alamat. Asal karakter itu pada transaksi Google pertama belum dapat dipastikan dari bukti yang tersedia. Halaman Masuk membentuk alamat dari `location.origin + "/masuk/"`, dan `masukGoogle` meneruskannya langsung ke Supabase. Tes tombol Google di `tests/akses.spec.ts` memeriksa parameter keluar `redirect_to` dan mengharapkan jalur persis `/masuk/`.
+
+Konfigurasi Auth Staging berisi tiga alamat callback (Staging tetap, pratinjau cabang, dan lokal), masing-masing berakhir dengan `/masuk/`. Dalam `scripts/auth-staging/apply.py`, koma berasal dari penggabungan daftar untuk kolom `uri_allow_list`. Saat membaca balik, skrip membelah daftar di setiap koma. Tidak ditemukan koma pada masing-masing entri. Bukti ini menjelaskan format konfigurasi, tetapi belum mengungkap pengalihan mana yang pertama kali menghasilkan koma di browser Owner.
+
+Penyebab salah layar terkonfirmasi di `apps/web/app/masuk/akses.tsx`. Sebelumnya pintu login hanya mengenali dua ejaan persis halaman Masuk. Setelah sesi aktif, jalur berkoma dianggap area kerja yang hilang, lalu tampilan penolakan peran memakai area kerja pertama sebagai judul. Sekarang pintu login membersihkan koma biasa, koma terenkode, dan garis miring berlebih sebelum Supabase membaca hasil login. Parameter dan fragmen diteruskan ke halaman Masuk. Setelah peran terverifikasi, aplikasi membuka halaman asal yang diizinkan atau beranda pertama sesuai peran.
+
+Pemeriksaan halaman memakai daftar menu yang juga membentuk navigasi. Alamat asing mendapat layar 404 dengan tautan kembali. Pesan penolakan peran tetap tersedia untuk halaman terdaftar. Tidak ada paket baru.
