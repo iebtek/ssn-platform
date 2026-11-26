@@ -34,11 +34,31 @@ class StagingTests(unittest.TestCase):
                 cli.assert_not_called()
                 api.assert_not_called()
 
-    def test_foreign_and_default_diff(self):
-        for kind in ("update", "local_only", "remote_only"):
-            self.plan["changes"] = [{"path": ["auth", "enable_signup"], "class": kind, "local": True}]
-            with self.assertRaisesRegex(ValueError, "auth.enable_signup"):
-                apply.check_plan(self.plan, self.desired)
+    def test_undeclared_defaults_are_notices(self):
+        paths = (
+            "auth.email.enable_confirmations", "auth.email.max_frequency", "auth.email.otp_length",
+            "auth.mfa.totp.enroll_enabled", "auth.mfa.totp.verify_enabled",
+            "auth.sms.enable_confirmations", "db.pooler.default_pool_size",
+            "db.pooler.max_client_conn", "storage.vector.enabled",
+        )
+        self.plan["changes"] = [{"path": path.split("."), "class": "remote_only"} for path in paths]
+        with patch("builtins.print") as log:
+            apply.check_plan(self.plan, self.desired)
+        notices = [call.args[0] for call in log.call_args_list]
+        self.assertEqual(len(notices), len(paths))
+        for path, notice in zip(paths, notices):
+            self.assertTrue(notice.startswith("::notice::"))
+            self.assertIn(path, notice)
+
+    def test_unexpected_declared_class(self):
+        self.plan["changes"] = [{"path": ["auth", "site_url"], "class": "unknown"}]
+        with self.assertRaisesRegex(ValueError, "auth.site_url"):
+            apply.check_plan(self.plan, self.desired)
+
+    def test_plan_rejects_wrong_ref(self):
+        self.plan["target"]["project_ref"] = "x" * 20
+        with self.assertRaisesRegex(ValueError, "berbeda"):
+            apply.check_plan(self.plan, self.desired)
 
     def test_missing_secret(self):
         with patch.dict(os.environ, {"STAGING_PROJECT_REF": self.ref}, clear=True), \

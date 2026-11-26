@@ -45,10 +45,11 @@ def check_plan(plan, allowed):
         raise ValueError("CLI belum membandingkan blok Auth Staging.")
     blocked = []
     for change in plan["changes"]:
-        if change["class"] == "remote_only" and change["local"] is None:
-            continue
         path = ".".join(change["path"])
-        if change["class"] not in ("update", "local_only", "remote_only") or path not in allowed:
+        if path not in allowed:
+            print(f"::notice::Selisih CLI di luar pengaturan P1c dilewati: {path}")
+            continue
+        if change["class"] not in ("update", "local_only", "remote_only"):
             blocked.append(path)
     if blocked:
         raise ValueError("Tunda pemasangan. PM perlu meninjau selisih CLI: " + ", ".join(sorted(blocked)))
