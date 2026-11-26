@@ -290,7 +290,7 @@ Susunan fase gratis (keputusan PM):
 | Database, login Google, aturan akses | Supabase Free (DEV + PROD) | Supabase Pro, sekali klik, data tidak pindah |
 | Logika bisnis | Fungsi di Postgres (RPC) + aturan akses per peran (RLS); Edge Functions untuk email dan tugas kecil | Tetap; ditambah kode server Next.js bila perlu |
 | Aplikasi web | Next.js **ekspor statis** di Cloudflare (gratis, boleh komersial). Layar memanggil Supabase langsung | Kode yang sama dipasang di Vercel Pro dengan fitur server |
-| Cadangan | GitHub Actions menyalin database tiap malam ke penyimpanan terpisah; uji pulih otomatis ke DEV sebulan sekali | Cadangan harian Supabase Pro (cadangan sendiri boleh tetap jalan) |
+| Cadangan | GitHub Actions menyalin database tiap malam ke penyimpanan terpisah; uji pulih otomatis sebulan sekali ke database sementara di runner GitHub (diperbarui PM 26 Nov 2026 di brief P6a: memulihkan ke Staging akan menimpa data uji) | Cadangan harian Supabase Pro (cadangan sendiri boleh tetap jalan) |
 | Pemantauan galat | Sentry gratis | Tetap |
 | Repo | GitHub private gratis | Tetap |
 

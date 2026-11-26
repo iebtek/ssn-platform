@@ -1,6 +1,6 @@
 # STATUS — SSN Platform
 
-> Terakhir diperbarui: 26 Nov 2026 (P0e Tambahan 1 digabung; P1 dikerjakan C#2).
+> Terakhir diperbarui: 26 Nov 2026 (P2a digabung; P1 di C#2, P6a di C#3; skema + brief P2b siap).
 
 ## Peta jalan sampai live (disetujui owner 26 Nov 2026)
 "P0" = paket kerja nomor **nol** (bukan PO / Purchase Order).
@@ -12,11 +12,14 @@
 | P0 | Kerangka + opsi gaya | Monorepo, Supabase lokal, CI, halaman `/gaya` data contoh | Codex | ⏳ kerangka lolos tinjauan PM (CI hijau, `8063bc8`, `1af7373`); **gaya belum cocok** (owner: masih "AI slop"), keputusan 26 Nov: dasar template **shadcn-admin** (salin, bukan desain ulang), brief **P0b** ke chat Codex baru (Astra), gabung `main` setelah P0b. Owner minta alternatif lagi → brief `docs/brief/P0b-tiga-alternatif-dari-template.md` (opsi A shadcn-admin, B next-shadcn-dashboard-starter, C shadcn Blocks resmi; salin, bukan desain), P0b selesai (CI hijau `b42c286`, lolos tinjauan PM); owner pilih **opsi B**. Brief `docs/brief/P0c-gaya-b-merek-dan-workspace.md`: logo, palet Terang 2 (tombol `#C8102E`) + Gelap 1, label peringatan kuning, menu bersubmenu, workspace Outlet/CK/HO. P0c selesai (CI hijau `e66cbf9`, lolos tinjauan PM 26 Nov: token warna sesuai tabel, menu 3 workspace sesuai brief, 34 tangkapan terang/gelap, WebKit ikut CI). Owner minta 5 revisi → brief `docs/brief/P0d-revisi-owner-gaya-b.md` (logo transparan, menu ala Prod SSN, breadcrumb bisa diklik, faktur kartu per bagian, status Normal hijau), lanjut di cabang `codex/p0c`. P0d + Tambahan 1 (isi putih wajah maskot) + Tambahan 2 (lubang huruf tetap transparan, tombol Hapus pendek) selesai, CI hijau `ab344d2`, lolos tinjauan PM (piksel logo dicek). Digabung ke `main` 26 Nov (`e906776`). ✅ |
 | – | Coba di HP | Sambungkan Cloudflare ke repo, coba gaya B (P0c+P0d) di HP dan laptop | Owner (dipandu PM) | Cloudflare tersambung 26 Nov: Worker `app`, alamat https://app.sngroup.workers.dev (subdomain akun diganti ke `sngroup` atas keputusan owner; halaman 200, cek PM), pratinjau cabang aktif. Keputusan owner: Staging pakai alamat tetap `stag.sngroup.workers.dev` (dipasang awal P1). Owner minta revisi Faktur → brief `docs/brief/P0e-revisi-faktur-fokus.md` (kartu warna menu samping, tombol seragam, bilah Ringkasan menempel, Subtotal sejajar). P0e selesai (CI hijau `136e0fb`, lolos tinjauan PM), digabung ke `main` 26 Nov. P0e Tambahan 1 (tombol 36 px seperti Buat faktur, total 24/20 px, Subtotal rata kiri, Hapus turun 4 px): CI hijau `ed396f5`, owner mencoba lokal dan setuju, lolos tinjauan PM, digabung ke `main` 26 Nov. Catatan: pratinjau cabang Cloudflare gagal dibuat, log belum dibaca. ⏳ owner mencoba di HP |
 | P1 | Login + peran + Staging | Login Google lewat undangan, peran Owner/Manager/Inventory/PPIC (RLS), halaman Pengguna khusus Owner, Staging tetap `stag.sngroup.workers.dev` + `ssn-staging`, alur rilis baru (`main` → Staging, `prod` → Prod). Kerangka navigasi tidak dipindah ke `packages/ui` dulu (belum ada aplikasi kedua) | Owner (kunci Google, dasbor), Codex C#2 | brief `docs/brief/P1-login-peran-staging.md` 26 Nov, dikerjakan C#2 |
-| P2 | Database CK fase 1 | PM tulis ulang PRD bagian 4 jadi skema Postgres; Codex: migrasi, RLS per peran (PPIC tanpa harga), alat impor data awal | PM, Codex | belum |
+| P1b | Area kerja per peran | Team Outlet/CK tanpa login (tautan ke aplikasi lama, menu gabungan absensi/pengajuan/data karyawan), Central Kitchen untuk Owner/Manager/Inventory, Head Office per peran (HRD, Logistik, Inventory; Owner/Manager semua) | Codex C#2 | brief `docs/brief/P1b-area-kerja-per-peran.md` 26 Nov; mulai setelah P1 digabung, paralel dengan P2b |
+| P2a | Aturan hitung CK fase 1 | Satuan + konversi, harga modal rata-rata tertimbang (putar ulang saat Void), saldo + opname patokan + Telat Input, larangan minus, rekap Daftar Stok, sisa + status PO, sebagai TypeScript murni di `packages/domain` + contoh kasus bersama (fixture) | Codex C#1 | brief `docs/brief/P2a-aturan-stok-dan-harga.md` 26 Nov; dipecah dari P2 supaya paralel dengan P1. Selesai: 85 tes unit, cakupan 100%, 81 contoh kasus di `packages/domain/fixtures/` (dipakai lagi di P2b), CI hijau `7f442fd`, lolos tinjauan PM (kasus PRD 6.4 dan rumus 124 dicocokkan). Digabung ke `main` 26 Nov atas izin owner (tanpa perubahan tampilan) ✅ |
+| P2b | Database CK fase 1 | PM tulis ulang PRD bagian 4 jadi skema Postgres; Codex: migrasi, RLS per peran (PPIC tanpa harga), fungsi database yang lolos fixture P2a, alat impor data awal | PM, Codex | Skema `docs/modul/produksi-ck/skema-fase1.md` + brief `docs/brief/P2b-database-ck-fase1.md` ditulis PM 26 Nov (urutan simpan bersamaan dijawab: kunci baris `stok_saldo` per barang). Codex mulai setelah P1 digabung. Impor Excel dipisah ke brief sendiri. Owner 26 Nov: PPIC boleh membuat/menyimpan/Void Opname dan Terbuang tanpa harga (1 B). |
 | P3 | Data induk | Bahan Baku (+ satuan), Supplier | Codex | belum |
 | P4 | Pembelian | Purchase Order, Faktur Pembelian (final menambah stok + memperbarui harga modal) | Codex | belum |
 | P5 | Stok | Daftar Stok, Stok Opname, Stok Terbuang, email stok menipis | Codex | belum |
-| P6 | Siap Prod | Cadangan malam R2 + uji pulih, pemantauan galat, siapkan `ssn-prod`, uji kecepatan HP 4G | Codex, PM, Owner | belum |
+| P6a | Cadangan | Cadangan malam terenkripsi ke R2 (30 hari) + uji pulih bulanan, sasaran `ssn-staging` dulu; cek project gratis tertidur | Codex C#3, Owner (R2 + secret) | brief `docs/brief/P6a-cadangan-r2.md` 26 Nov, ditarik maju dari P6 supaya paralel tanpa tabrakan |
+| P6 | Siap Prod | Arahkan cadangan ke `ssn-prod`, pemantauan galat, siapkan `ssn-prod`, uji kecepatan HP 4G | Codex, PM, Owner | belum |
 | – | Uji owner + tim | Semua menu fase 1 di Staging (HP asli), uji akses per peran | Owner, tim CK | belum |
 | 🚀 | LIVE CK fase 1 | Rilis note, izin owner, undang tim, impor 122 bahan + 52 produk + 28 supplier, Stok Opname awal, lalu transaksi | PM, Owner | belum |
 | – | Jalan paralel | Majoo tetap hidup; SSN dipakai harian ≥ 2 minggu sampai saldo cocok fisik | Tim CK | belum |
@@ -31,10 +34,12 @@ Perkiraan kajian 7–10 minggu sampai fase 1 live; diukur ulang setelah P1 (P0 k
 ## Agent Codex yang berjalan
 | Nama | Worktree / cabang | Tugas |
 |---|---|---|
-| C#1 | `.worktrees/p0e` / `codex/p0e` | P0e Tambahan 1 selesai dan digabung; menunggu tugas berikutnya |
-| C#2 | `.worktrees/p1` / `codex/p1` | P1 login + peran + Staging |
+| C#1 | – | Tab ditutup; berikutnya P2b (database) setelah P1 digabung |
+| C#2 | `.worktrees/p1` / `codex/p1` | P1 Tambahan 1 (peran final + pesan galat), lalu P1b |
+| C#3 | `.worktrees/p6a` / `codex/p6a` | P6a cadangan malam R2 + uji pulih |
 
 ## Keputusan yang berlaku
+- 26 Nov 2026 (owner): peran final **Owner, Manager, HRD, Logistik, Inventory** (PPIC dihapus, tugasnya ke Inventory). Area kerja: Team Outlet/CK tanpa login (seperti Prod), Central Kitchen dan Head Office lewat login Gmail sesuai peran. Undangan tanpa email otomatis; Owner mengabari lewat WA.
 Ringkasan di `docs/kajian-stack.md` bagian 0 dan 10.12. Urutan modul: CK → Inventory Outlet → POS + Promo → Shopee/TikTok → HRD.
 
 ## Catatan

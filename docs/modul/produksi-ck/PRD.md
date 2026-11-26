@@ -791,6 +791,8 @@ uji yang bisa dijalankan agent tanpa kode akses.
 
 ### 4.3 Struktur Sheet
 
+> **26 Nov 2026 (SSN Platform):** untuk Fase 1, bagian ini digantikan skema Postgres di [`skema-fase1.md`](skema-fase1.md). Tabel Sheet di bawah tetap sebagai riwayat dan acuan makna kolom.
+
 File baru **"Produksi CK"**, owner-only, dibuat Perbarui Sheet. Di DEV memakai salinan DEV sendiri
 dan **tidak boleh** menunjuk ID PROD.
 
