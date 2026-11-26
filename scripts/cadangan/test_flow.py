@@ -1,10 +1,14 @@
 """Sumber khusus dari fixture-config.jsonc, tujuan service Postgres 17 sekali pakai."""
+from contextlib import redirect_stderr
+from io import StringIO
 import os
 from pathlib import Path
 import secrets
 import subprocess as sp
 import sys
 import tempfile
+
+from unittest.mock import patch
 
 import backup
 from pulih_baru import import_data
@@ -30,14 +34,57 @@ def action(name, env, *args, expected=None):
 def check_missing_secrets():
     common = ["R2_BUCKET", "R2_ENDPOINT"]
     groups = {
-        "backup": ["BACKUP_DATABASE_URL", "AGE_RECIPIENT", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"],
+        "backup": ["BACKUP_DATABASE_URL atau SUPABASE_STAGING_DB_URL", "AGE_RECIPIENT", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"],
         "restore": ["AGE_IDENTITY", "R2_READ_ACCESS_KEY_ID", "R2_READ_SECRET_ACCESS_KEY"],
     }
     for command, names in groups.items():
         action(command, {}, expected="GitHub Secret belum diisi: " + ", ".join(common + names))
 
 
+def check_source_selection():
+    primary = "BACKUP_DATABASE_URL"
+    staging = "SUPABASE_STAGING_DB_URL"
+    password = secrets.token_hex(24)
+    host = "contoh.pooler.supabase.com"
+    url = f"postgresql://postgres.contoh:{password}@{host}:5432/postgres"
+    other = url.replace("postgres.contoh", "postgres.kedua")
+    cases = [
+        ({staging: other}, staging, ""),
+        ({primary: url, staging: other}, primary, ""),
+        ({primary: " \t" + url + "\r\n "}, primary, ""),
+    ]
+    for old, new, reason in (
+        ("postgresql:", "https:", "Skema URL harus postgres atau postgresql"),
+        (host, "contoh.invalid", "Host pooler tidak valid"),
+        (":5432/", ":bukan-port/", "Port Session pooler harus 5432"),
+        ("5432/postgres", "5432/lain", "Path database harus /postgres"),
+        ("postgres.contoh", "", "User Session pooler harus menyertakan referensi project"),
+        (password, "", "Kata sandi kosong"),
+    ):
+        cases.append(({primary: url.replace(old, new), staging: other}, staging,
+                      f"::warning::{reason}. Hapus atau betulkan BACKUP_DATABASE_URL.\n"))
+    for values, selected, warning in cases:
+        log = StringIO()
+        with patch.dict(os.environ, values, clear=True), redirect_stderr(log):
+            connection = backup.source_env()
+        user = "postgres.kedua" if selected == staging else "postgres.contoh"
+        assert connection["PGUSER"] == user and connection["PGPASSWORD"] == password
+        assert log.getvalue() == warning + f"Sumber cadangan: {selected}\n"
+
+    with patch.dict(os.environ, {primary: url, staging: other}, clear=True), redirect_stderr(StringIO()):
+        with patch.object(backup, "sql", side_effect=backup.Failure("Kueri PostgreSQL gagal")) as query:
+            try:
+                backup.backup(None)
+            except backup.Failure as error:
+                assert str(error) == "Kueri PostgreSQL gagal"
+            else:
+                raise AssertionError("Koneksi gagal seharusnya menghentikan cadangan")
+            assert query.call_count == 1
+    print("Pemilihan sumber, pesan format, dan kegagalan koneksi sesuai harapan.")
+
+
 def main(root):
+    check_source_selection()
     check_missing_secrets()
     # Hanya fixture lokal ini yang diisi. Tidak ada kredensial tetap di skrip.
     password = secrets.token_hex(32)
