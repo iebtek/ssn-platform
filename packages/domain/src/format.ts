@@ -1,11 +1,15 @@
+import { Fraction } from "#domain/decimal";
+
 const indonesianNumber = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 3 });
 
 export function formatNumber(value: number) {
-  return indonesianNumber.format(value);
+  const text = indonesianNumber.format(value);
+  return text === "-0" ? "0" : text;
 }
 
 export function formatRupiah(value: number) {
-  return value < 0 ? `−Rp${formatNumber(-value)}` : `Rp${formatNumber(value)}`;
+  const amount = formatNumber(Math.abs(value));
+  return (value < 0 && amount !== "0" ? "−Rp" : "Rp") + amount;
 }
 
 export function parseNonNegativeNumber(value: string): number | undefined {
@@ -19,7 +23,7 @@ export function parseNonNegativeNumber(value: string): number | undefined {
 export function invoiceSubtotal(quantity: string, price: string) {
   const units = parseNonNegativeNumber(quantity) ?? 0;
   const unitPrice = parseNonNegativeNumber(price) ?? 0;
-  return Math.round(units * unitPrice);
+  return Number(Fraction.from(units).times(Fraction.from(unitPrice)).decimal(0));
 }
 
 export type StockMovement = {
@@ -31,7 +35,8 @@ export type StockMovement = {
 };
 
 export function stockBalance(movement: StockMovement) {
-  const adjustment = movement.counted + movement.late;
-  const closing = movement.opening + movement.invoices - movement.waste + adjustment;
-  return { adjustment, closing: Number(closing.toFixed(3)) };
+  const adjustment = Fraction.from(movement.counted).plus(Fraction.from(movement.late));
+  const closing = Fraction.from(movement.opening).plus(Fraction.from(movement.invoices))
+    .minus(Fraction.from(movement.waste)).plus(adjustment);
+  return { adjustment: Number(adjustment.decimal(3)), closing: Number(closing.decimal(3)) };
 }

@@ -1,0 +1,818 @@
+{
+  "item": {"name": "Tepung contoh", "base": "g", "conversions": {"kg": 1000, "sak": 25000}},
+  "cases": [
+    {
+      "name": "Faktur telat, fisik tetap 90",
+      "source": "PRD 6.4 baris 1; keputusan 144, 146",
+      "events": [
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 100},
+        {"kind": "count", "id": "C", "date": "2026-11-21", "physical": 90},
+        {"kind": "invoice", "id": "F", "date": "2026-11-20", "amount": 20, "unit": "g", "price": {"perUnit": 16}}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 100, "incoming": 20, "outgoing": 0, "counted": -10, "late": -20, "adjustment": -30, "closing": 90},
+        "errors": [],
+        "warnings": [],
+        "cost": "16",
+        "lateRows": [{"position": "C", "document": "F", "change": -20, "date": "2026-11-21", "column": "late"}]
+      }
+    },
+    {
+      "name": "Terbuang telat",
+      "source": "PRD 6.4 baris 2",
+      "events": [
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 100},
+        {"kind": "count", "id": "C", "date": "2026-11-21", "physical": 90},
+        {"kind": "waste", "id": "T", "date": "2026-11-20", "amount": 5, "unit": "g"}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 100, "incoming": 0, "outgoing": 5, "counted": -10, "late": 5, "adjustment": -5, "closing": 90},
+        "errors": [],
+        "warnings": [],
+        "lateRows": [{"position": "C", "document": "T", "change": 5, "date": "2026-11-21", "column": "late"}]
+      }
+    },
+    {
+      "name": "Void Faktur yang sudah termuat saat hitung",
+      "source": "PRD 6.4 baris 3",
+      "events": [
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 100},
+        {"kind": "invoice", "id": "F", "date": "2026-11-20", "amount": 20, "unit": "g", "price": {"perUnit": 16}},
+        {"kind": "count", "id": "C", "date": "2026-11-21", "physical": 90},
+        {"kind": "void", "id": "VF", "target": "F"}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 100, "incoming": 0, "outgoing": 0, "counted": -30, "late": 20, "adjustment": -10, "closing": 90},
+        "errors": [],
+        "warnings": [],
+        "cost": null,
+        "history": [],
+        "lateRows": [{"position": "C", "document": "VF", "change": 20, "date": "2026-11-21", "column": "late"}]
+      }
+    },
+    {
+      "name": "Void Terbuang yang sudah termuat saat hitung",
+      "source": "PRD 6.4 baris 4; keputusan 129",
+      "events": [
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 100},
+        {"kind": "waste", "id": "T", "date": "2026-11-20", "amount": 5, "unit": "g"},
+        {"kind": "count", "id": "C", "date": "2026-11-21", "physical": 90},
+        {"kind": "void", "id": "VT", "target": "T"}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 100, "incoming": 0, "outgoing": 0, "counted": -5, "late": -5, "adjustment": -10, "closing": 90},
+        "errors": [],
+        "warnings": [],
+        "lateRows": [{"position": "C", "document": "VT", "change": -5, "date": "2026-11-21", "column": "late"}]
+      }
+    },
+    {
+      "name": "Void dokumen telat invoice",
+      "source": "PRD 6.4 baris 5",
+      "events": [
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 100},
+        {"kind": "count", "id": "C", "date": "2026-11-21", "physical": 90},
+        {"kind": "invoice", "id": "F", "date": "2026-11-20", "amount": 20, "unit": "g", "price": {"perUnit": 16}},
+        {"kind": "void", "id": "V", "target": "F"}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 100, "incoming": 0, "outgoing": 0, "counted": -10, "late": 0, "adjustment": -10, "closing": 90},
+        "errors": [],
+        "warnings": [],
+        "lateRows": [
+          {"position": "C", "document": "F", "change": -20, "date": "2026-11-21", "column": "late"},
+          {"position": "C", "document": "V", "change": 20, "date": "2026-11-21", "column": "late"}
+        ]
+      }
+    },
+    {
+      "name": "Void dokumen telat waste",
+      "source": "PRD 6.4 baris 5",
+      "events": [
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 100},
+        {"kind": "count", "id": "C", "date": "2026-11-21", "physical": 90},
+        {"kind": "waste", "id": "T", "date": "2026-11-20", "amount": 5, "unit": "g"},
+        {"kind": "void", "id": "V", "target": "T"}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 100, "incoming": 0, "outgoing": 0, "counted": -10, "late": 0, "adjustment": -10, "closing": 90},
+        "errors": [],
+        "warnings": [],
+        "lateRows": [
+          {"position": "C", "document": "T", "change": 5, "date": "2026-11-21", "column": "late"},
+          {"position": "C", "document": "V", "change": -5, "date": "2026-11-21", "column": "late"}
+        ]
+      }
+    },
+    {
+      "name": "Void patokan tanpa pengganti",
+      "source": "PRD 6.4 baris 6",
+      "events": [
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 100},
+        {"kind": "count", "id": "C", "date": "2026-11-21", "physical": 90},
+        {"kind": "invoice", "id": "F", "date": "2026-11-20", "amount": 20, "unit": "g", "price": {"perUnit": 16}},
+        {"kind": "void", "id": "VC", "target": "C"}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 100, "incoming": 20, "outgoing": 0, "counted": 0, "late": 0, "adjustment": 0, "closing": 120},
+        "errors": [],
+        "warnings": [],
+        "lateRows": [
+          {"position": "C", "document": "F", "change": -20, "date": "2026-11-21", "column": "late"},
+          {"position": "C", "document": "F", "change": 20, "date": "2026-11-21", "column": "late"}
+        ]
+      }
+    },
+    {
+      "name": "Void patokan memindah rujukan ke patokan berikut",
+      "source": "PRD 6.4 baris 6",
+      "events": [
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 100},
+        {"kind": "count", "id": "C", "date": "2026-11-21", "physical": 90},
+        {"kind": "invoice", "id": "F", "date": "2026-11-20", "amount": 20, "unit": "g", "price": {"perUnit": 16}},
+        {"kind": "count", "id": "B", "date": "2026-11-24", "physical": 85},
+        {"kind": "void", "id": "VC", "target": "C"}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 100, "incoming": 20, "outgoing": 0, "counted": -5, "late": -30, "adjustment": -35, "closing": 85},
+        "errors": [],
+        "warnings": [],
+        "lateRows": [
+          {"position": "C", "document": "F", "change": -20, "date": "2026-11-21", "column": "late"},
+          {"position": "B", "document": "VC", "change": -10, "date": "2026-11-24", "column": "late"},
+          {"position": "C", "document": "F", "change": 20, "date": "2026-11-21", "column": "late"},
+          {"position": "B", "document": "F", "change": -20, "date": "2026-11-24", "column": "late"}
+        ]
+      }
+    },
+    {"name": "Penjualan CK baru tersedia di Fase 2.", "source": "PRD 6.4 baris 7", "skip": "Penjualan CK baru tersedia di Fase 2."},
+    {"name": "Log Produksi baru tersedia di Fase 2.", "source": "PRD 6.4 baris 8", "skip": "Log Produksi baru tersedia di Fase 2."},
+    {
+      "name": "Tanggal sesudah patokan",
+      "source": "PRD 6.4 tetap 0 baris 1",
+      "events": [
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 100},
+        {"kind": "count", "id": "C", "date": "2026-11-21", "physical": 90},
+        {"kind": "invoice", "id": "F", "date": "2026-11-22", "amount": 20, "unit": "g", "price": {"perUnit": 16}}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 100, "incoming": 20, "outgoing": 0, "counted": -10, "late": 0, "adjustment": -10, "closing": 110},
+        "errors": [],
+        "warnings": [],
+        "lateRows": []
+      }
+    },
+    {
+      "name": "Disimpan sebelum hitung fisik",
+      "source": "PRD 6.4 tetap 0 baris 2",
+      "events": [
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 100},
+        {"kind": "invoice", "id": "F", "date": "2026-11-20", "amount": 20, "unit": "g", "price": {"perUnit": 16}},
+        {"kind": "count", "id": "C", "date": "2026-11-21", "physical": 90}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 100, "incoming": 20, "outgoing": 0, "counted": -30, "late": 0, "adjustment": -30, "closing": 90},
+        "errors": [],
+        "warnings": [],
+        "lateRows": []
+      }
+    },
+    {
+      "name": "Belum ada opname, opname pertama dengan mutasi masuk Selisih",
+      "source": "PRD 6.4 tetap 0 baris 3; keputusan 148",
+      "events": [
+        {"kind": "invoice", "id": "F", "date": "2026-11-20", "amount": 20, "unit": "g", "price": {"perUnit": 16}},
+        {"kind": "count", "id": "C", "date": "2026-11-21", "physical": 90}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 0, "incoming": 20, "outgoing": 0, "counted": 70, "late": 0, "adjustment": 70, "closing": 90},
+        "errors": [],
+        "warnings": [],
+        "lateRows": []
+      }
+    },
+    {
+      "name": "Hari Awal tetap menerima dan membuang",
+      "source": "PRD 6.4 tetap 0 baris 4; keputusan 148",
+      "events": [
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 100},
+        {"kind": "invoice", "id": "F", "date": "2026-11-15", "amount": 20, "unit": "g", "price": {"perUnit": 16}},
+        {"kind": "waste", "id": "T", "date": "2026-11-15", "amount": 5, "unit": "g"}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 100, "incoming": 20, "outgoing": 5, "counted": 0, "late": 0, "adjustment": 0, "closing": 115},
+        "errors": [],
+        "warnings": [],
+        "lateRows": []
+      }
+    },
+    {
+      "name": "Draf tidak membuat mutasi sebelum atau sesudah opname",
+      "source": "PRD 6.4 tetap 0 baris 5; keputusan 148",
+      "events": [
+        {"kind": "invoice", "id": "F", "date": "2026-11-20", "amount": 20, "unit": "g", "price": {"perUnit": 16}, "draft": true},
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 100},
+        {"kind": "count", "id": "C", "date": "2026-11-21", "physical": 90},
+        {"kind": "invoice", "id": "F", "date": "2026-11-20", "amount": 20, "unit": "g", "price": {"perUnit": 16}, "draft": true}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 100, "incoming": 0, "outgoing": 0, "counted": -10, "late": 0, "adjustment": -10, "closing": 90},
+        "errors": [],
+        "warnings": [],
+        "cost": null,
+        "history": [],
+        "lateRows": []
+      }
+    },
+    {
+      "name": "Finalisasi draf",
+      "source": "keputusan 124, 148",
+      "events": [
+        {"kind": "invoice", "id": "F", "date": "2026-11-20", "amount": 20, "unit": "g", "price": {"perUnit": 16}, "draft": true},
+        {"kind": "invoice", "id": "F", "date": "2026-11-20", "amount": 20, "unit": "g", "price": {"perUnit": 16}}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 0, "incoming": 20, "outgoing": 0, "counted": 0, "late": 0, "adjustment": 0, "closing": 20},
+        "errors": [],
+        "warnings": [],
+        "cost": "16"
+      }
+    },
+    {
+      "name": "Tanggal sama patokan tetap menyesuaikan",
+      "source": "keputusan 144",
+      "events": [
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 100},
+        {"kind": "count", "id": "C", "date": "2026-11-21", "physical": 90},
+        {"kind": "waste", "id": "T", "date": "2026-11-21", "amount": 5, "unit": "g"}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 100, "incoming": 0, "outgoing": 5, "counted": -10, "late": 5, "adjustment": -5, "closing": 90},
+        "errors": [],
+        "warnings": [],
+        "lateRows": [{"position": "C", "document": "T", "change": 5, "date": "2026-11-21", "column": "late"}]
+      }
+    },
+    {
+      "name": "Periode sebelum opname menampilkan faktur saja",
+      "source": "keputusan 146",
+      "events": [
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 100},
+        {"kind": "count", "id": "C", "date": "2026-11-21", "physical": 90},
+        {"kind": "invoice", "id": "F", "date": "2026-11-20", "amount": 20, "unit": "g", "price": {"perUnit": 16}}
+      ],
+      "period": ["2026-11-19", "2026-11-20"],
+      "expected": {
+        "period": {"opening": 100, "incoming": 20, "outgoing": 0, "counted": 0, "late": 0, "adjustment": 0, "closing": 120},
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "name": "Periode tepat pada tanggal opname membawa saldo lalu",
+      "source": "keputusan 146",
+      "events": [
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 100},
+        {"kind": "count", "id": "C", "date": "2026-11-21", "physical": 90},
+        {"kind": "invoice", "id": "F", "date": "2026-11-20", "amount": 20, "unit": "g", "price": {"perUnit": 16}}
+      ],
+      "period": ["2026-11-21", "2026-11-21"],
+      "expected": {
+        "period": {"opening": 120, "incoming": 0, "outgoing": 0, "counted": -10, "late": -20, "adjustment": -30, "closing": 90},
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "name": "Dua opname berselisih +5 lalu -3",
+      "source": "keputusan 146",
+      "events": [
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 100},
+        {"kind": "count", "id": "C", "date": "2026-11-20", "physical": 105},
+        {"kind": "count", "id": "D", "date": "2026-11-21", "physical": 102}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 100, "incoming": 0, "outgoing": 0, "counted": 2, "late": 0, "adjustment": 2, "closing": 102},
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "name": "Void Terbuang mengurangi Keluar 120",
+      "source": "PRD skenario 70; keputusan 129",
+      "events": [
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 188},
+        {"kind": "waste", "id": "T", "date": "2026-11-18", "amount": 120, "unit": "g"},
+        {"kind": "void", "id": "V", "target": "T"}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 188, "incoming": 0, "outgoing": 0, "counted": 0, "late": 0, "adjustment": 0, "closing": 188},
+        "errors": [],
+        "warnings": []
+      }
+    },
+    {
+      "name": "Void opname Awal menghapus stok pembukaan",
+      "source": "keputusan 129, 148",
+      "events": [{"kind": "count", "id": "A", "date": "2026-11-15", "physical": 100}, {"kind": "void", "id": "V", "target": "A"}],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {"period": {"opening": 0, "incoming": 0, "outgoing": 0, "counted": 0, "late": 0, "adjustment": 0, "closing": 0}, "errors": [], "warnings": []}
+    },
+    {
+      "name": "Rata-rata tiga faktur",
+      "source": "PRD skenario 64; keputusan 124",
+      "events": [
+        {"kind": "invoice", "id": "F1", "date": "2026-11-15", "amount": 100, "unit": "g", "price": {"perUnit": 10}},
+        {"kind": "invoice", "id": "F2", "date": "2026-11-16", "amount": 100, "unit": "g", "price": {"perUnit": 20}},
+        {"kind": "invoice", "id": "F3", "date": "2026-11-17", "amount": 100, "unit": "g", "price": {"perUnit": 30}}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 0, "incoming": 300, "outgoing": 0, "counted": 0, "late": 0, "adjustment": 0, "closing": 300},
+        "errors": [],
+        "warnings": [],
+        "cost": "20",
+        "history": [
+          {"document": "F1", "invoicePrice": "10", "before": null, "after": "10", "difference": null, "percent": null},
+          {"document": "F2", "invoicePrice": "20", "before": "10", "after": "15", "difference": "5", "percent": "50"},
+          {"document": "F3", "invoicePrice": "30", "before": "15", "after": "20", "difference": "5", "percent": "33.333333333333"}
+        ]
+      }
+    },
+    {
+      "name": "Void faktur tengah",
+      "source": "PRD skenario 64; keputusan 124",
+      "events": [
+        {"kind": "invoice", "id": "F1", "date": "2026-11-15", "amount": 100, "unit": "g", "price": {"perUnit": 10}},
+        {"kind": "invoice", "id": "F2", "date": "2026-11-16", "amount": 100, "unit": "g", "price": {"perUnit": 20}},
+        {"kind": "invoice", "id": "F3", "date": "2026-11-17", "amount": 100, "unit": "g", "price": {"perUnit": 30}},
+        {"kind": "void", "id": "V", "target": "F2"}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 0, "incoming": 200, "outgoing": 0, "counted": 0, "late": 0, "adjustment": 0, "closing": 200},
+        "errors": [],
+        "warnings": [],
+        "cost": "20",
+        "history": [
+          {"document": "F1", "invoicePrice": "10", "before": null, "after": "10", "difference": null, "percent": null},
+          {"document": "F3", "invoicePrice": "30", "before": "10", "after": "20", "difference": "10", "percent": "100"}
+        ]
+      }
+    },
+    {
+      "name": "Tanpa faktur tengah",
+      "source": "PRD skenario 64; keputusan 124",
+      "events": [
+        {"kind": "invoice", "id": "F1", "date": "2026-11-15", "amount": 100, "unit": "g", "price": {"perUnit": 10}},
+        {"kind": "invoice", "id": "F3", "date": "2026-11-17", "amount": 100, "unit": "g", "price": {"perUnit": 30}}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 0, "incoming": 200, "outgoing": 0, "counted": 0, "late": 0, "adjustment": 0, "closing": 200},
+        "errors": [],
+        "warnings": [],
+        "cost": "20",
+        "history": [
+          {"document": "F1", "invoicePrice": "10", "before": null, "after": "10", "difference": null, "percent": null},
+          {"document": "F3", "invoicePrice": "30", "before": "10", "after": "20", "difference": "10", "percent": "100"}
+        ]
+      }
+    },
+    {
+      "name": "Faktur mundur melalui Terbuang; putar menurut tanggal",
+      "source": "PRD skenario 66; keputusan 124",
+      "events": [
+        {"kind": "invoice", "id": "F1", "date": "2026-11-15", "amount": 100, "unit": "g", "price": {"perUnit": 10}},
+        {"kind": "waste", "id": "T", "date": "2026-11-17", "amount": 100, "unit": "g"},
+        {"kind": "invoice", "id": "F3", "date": "2026-11-20", "amount": 100, "unit": "g", "price": {"perUnit": 30}},
+        {"kind": "invoice", "id": "F2", "date": "2026-11-16", "amount": 100, "unit": "g", "price": {"perUnit": 20}}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 0, "incoming": 300, "outgoing": 100, "counted": 0, "late": 0, "adjustment": 0, "closing": 200},
+        "errors": [],
+        "warnings": ["F2"],
+        "cost": "22.5",
+        "history": [
+          {"document": "F1", "invoicePrice": "10", "before": null, "after": "10", "difference": null, "percent": null},
+          {"document": "F2", "invoicePrice": "20", "before": "10", "after": "15", "difference": "5", "percent": "50"},
+          {"document": "F3", "invoicePrice": "30", "before": "15", "after": "22.5", "difference": "7.5", "percent": "50"}
+        ]
+      }
+    },
+    {
+      "name": "Nomor menentukan urutan harga pada tanggal sama",
+      "source": "keputusan 124",
+      "events": [
+        {"kind": "invoice", "id": "F2", "date": "2026-11-20", "amount": 10, "unit": "g", "price": {"perUnit": 30}},
+        {"kind": "invoice", "id": "F1", "date": "2026-11-20", "amount": 10, "unit": "g", "price": {"perUnit": 10}}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 0, "incoming": 20, "outgoing": 0, "counted": 0, "late": 0, "adjustment": 0, "closing": 20},
+        "errors": [],
+        "warnings": [],
+        "history": [
+          {"document": "F1", "invoicePrice": "10", "before": null, "after": "10", "difference": null, "percent": null},
+          {"document": "F2", "invoicePrice": "30", "before": "10", "after": "20", "difference": "10", "percent": "100"}
+        ],
+        "cost": "20"
+      }
+    },
+    {
+      "name": "Saldo 0 memakai harga faktur berikut",
+      "source": "PRD skenario 65",
+      "events": [
+        {"kind": "invoice", "id": "F1", "date": "2026-11-15", "amount": 20, "unit": "g", "price": {"perUnit": 5}},
+        {"kind": "waste", "id": "T", "date": "2026-11-16", "amount": 20, "unit": "g"},
+        {"kind": "invoice", "id": "F2", "date": "2026-11-17", "amount": 5, "unit": "g", "price": {"perUnit": 15}}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 0, "incoming": 25, "outgoing": 20, "counted": 0, "late": 0, "adjustment": 0, "closing": 5},
+        "errors": [],
+        "warnings": [],
+        "cost": "15"
+      }
+    },
+    {
+      "name": "Faktur nol rupiah dan perubahan dari harga nol",
+      "source": "keputusan 124",
+      "events": [
+        {"kind": "invoice", "id": "F1", "date": "2026-11-15", "amount": 1, "unit": "g", "price": {"perUnit": 0}},
+        {"kind": "invoice", "id": "F2", "date": "2026-11-16", "amount": 1, "unit": "g", "price": {"perUnit": 2}}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 0, "incoming": 2, "outgoing": 0, "counted": 0, "late": 0, "adjustment": 0, "closing": 2},
+        "errors": [],
+        "warnings": [],
+        "cost": "1",
+        "history": [
+          {"document": "F1", "invoicePrice": "0", "before": null, "after": "0", "difference": null, "percent": null},
+          {"document": "F2", "invoicePrice": "2", "before": "0", "after": "1", "difference": "1", "percent": null}
+        ]
+      }
+    },
+    {
+      "name": "Nominal faktur dalam satuan beli, stok dan harga per g",
+      "source": "keputusan 124, 125",
+      "events": [{"kind": "invoice", "id": "F", "date": "2026-11-15", "amount": 2, "unit": "sak", "price": {"total": 800000}}],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 0, "incoming": 50000, "outgoing": 0, "counted": 0, "late": 0, "adjustment": 0, "closing": 50000},
+        "errors": [],
+        "warnings": [],
+        "cost": "16"
+      }
+    },
+    {
+      "name": "Konversi pecahan dan saldo tepat",
+      "source": "brief P2a bagian 7",
+      "events": [
+        {"kind": "invoice", "id": "F1", "date": "2026-11-15", "amount": 0.1, "unit": "g", "price": {"perUnit": 1}},
+        {"kind": "invoice", "id": "F2", "date": "2026-11-16", "amount": 0.2, "unit": "g", "price": {"perUnit": 1}}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 0, "incoming": 0.3, "outgoing": 0, "counted": 0, "late": 0, "adjustment": 0, "closing": 0.3},
+        "errors": [],
+        "warnings": [],
+        "cost": "1"
+      }
+    },
+    {
+      "name": "Terbuang melebihi stok dalam kg dan g; draf boleh",
+      "source": "PRD skenario 67; keputusan 134",
+      "events": [
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 188},
+        {"kind": "waste", "id": "T", "date": "2026-11-17", "amount": 50, "unit": "kg", "draft": true},
+        {"kind": "waste", "id": "T", "date": "2026-11-17", "amount": 50, "unit": "kg"}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 188, "incoming": 0, "outgoing": 0, "counted": 0, "late": 0, "adjustment": 0, "closing": 188},
+        "errors": [
+          {
+            "document": "T",
+            "item": "Tepung contoh",
+            "unit": "kg",
+            "base": "g",
+            "available": 188,
+            "requested": 50000,
+            "availableInUnit": "0.188",
+            "requestedInUnit": "50",
+            "message": "Stok Tepung contoh tersedia 188 g (0,188 kg), jumlah dibuang 50.000 g (50 kg)."
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "name": "Minus baru muncul pada tanggal sesudah dokumen",
+      "source": "PRD skenario 68",
+      "events": [
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 100},
+        {"kind": "waste", "id": "T2", "date": "2026-11-22", "amount": 80, "unit": "g"},
+        {"kind": "waste", "id": "T1", "date": "2026-11-19", "amount": 30, "unit": "g"}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 100, "incoming": 0, "outgoing": 80, "counted": 0, "late": 0, "adjustment": 0, "closing": 20},
+        "errors": [
+          {
+            "document": "T1",
+            "item": "Tepung contoh",
+            "unit": "g",
+            "base": "g",
+            "available": 20,
+            "requested": 30,
+            "availableInUnit": "20",
+            "requestedInUnit": "30",
+            "message": "Stok Tepung contoh tersedia 20 g, jumlah dibuang 30 g."
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "name": "Cek minus sebelum koreksi positif di hari sama",
+      "source": "keputusan 134, 144",
+      "events": [
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 100},
+        {"kind": "count", "id": "C", "date": "2026-11-21", "physical": 150},
+        {"kind": "waste", "id": "T", "date": "2026-11-21", "amount": 110, "unit": "g"}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 100, "incoming": 0, "outgoing": 0, "counted": 50, "late": 0, "adjustment": 50, "closing": 150},
+        "errors": [
+          {
+            "document": "T",
+            "item": "Tepung contoh",
+            "unit": "g",
+            "base": "g",
+            "available": 100,
+            "requested": 110,
+            "availableInUnit": "100",
+            "requestedInUnit": "110",
+            "message": "Stok Tepung contoh tersedia 100 g, jumlah dibuang 110 g."
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "name": "Void faktur akan minus pada tanggal berikut",
+      "source": "PRD skenario 69",
+      "events": [
+        {"kind": "invoice", "id": "F", "date": "2026-11-20", "amount": 20, "unit": "g", "price": {"perUnit": 16}},
+        {"kind": "waste", "id": "T", "date": "2026-11-21", "amount": 15, "unit": "g"},
+        {"kind": "void", "id": "V", "target": "F"}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 0, "incoming": 20, "outgoing": 15, "counted": 0, "late": 0, "adjustment": 0, "closing": 5},
+        "errors": [
+          {
+            "document": "V",
+            "item": "Tepung contoh",
+            "unit": "g",
+            "base": "g",
+            "available": 5,
+            "requested": 20,
+            "availableInUnit": "5",
+            "requestedInUnit": "20",
+            "message": "Stok Tepung contoh akan minus. Catat koreksinya dulu."
+          }
+        ],
+        "warnings": [],
+        "cost": "16"
+      }
+    },
+    {
+      "name": "Void faktur diuji sebelum koreksi opname hari sama",
+      "source": "keputusan 134, 144",
+      "events": [
+        {"kind": "invoice", "id": "F", "date": "2026-11-20", "amount": 20, "unit": "g", "price": {"perUnit": 16}},
+        {"kind": "waste", "id": "T", "date": "2026-11-20", "amount": 15, "unit": "g"},
+        {"kind": "count", "id": "C", "date": "2026-11-20", "physical": 30},
+        {"kind": "void", "id": "V", "target": "F"}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 0, "incoming": 20, "outgoing": 15, "counted": 25, "late": 0, "adjustment": 25, "closing": 30},
+        "errors": [
+          {
+            "document": "V",
+            "item": "Tepung contoh",
+            "unit": "g",
+            "base": "g",
+            "available": 5,
+            "requested": 20,
+            "availableInUnit": "5",
+            "requestedInUnit": "20",
+            "message": "Stok Tepung contoh akan minus. Catat koreksinya dulu."
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "name": "Fisik lebih kecil dari sistem, uji sebelum Telat Input",
+      "source": "keputusan 134, 144",
+      "events": [
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 100},
+        {"kind": "count", "id": "C", "date": "2026-11-21", "physical": 60},
+        {"kind": "waste", "id": "T", "date": "2026-11-21", "amount": 70, "unit": "g"}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 100, "incoming": 0, "outgoing": 0, "counted": -40, "late": 0, "adjustment": -40, "closing": 60},
+        "errors": [
+          {
+            "document": "T",
+            "item": "Tepung contoh",
+            "unit": "g",
+            "base": "g",
+            "available": 60,
+            "requested": 70,
+            "availableInUnit": "60",
+            "requestedInUnit": "70",
+            "message": "Stok Tepung contoh tersedia 60 g, jumlah dibuang 70 g."
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "name": "Pilih patokan terdekat dari dua opname",
+      "source": "PRD 6.4 baris 1, 6",
+      "events": [
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 100},
+        {"kind": "count", "id": "C", "date": "2026-11-21", "physical": 90},
+        {"kind": "count", "id": "B", "date": "2026-11-24", "physical": 85},
+        {"kind": "invoice", "id": "F", "date": "2026-11-20", "amount": 20, "unit": "g", "price": {"perUnit": 16}}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 100, "incoming": 20, "outgoing": 0, "counted": -15, "late": -20, "adjustment": -35, "closing": 85},
+        "errors": [],
+        "warnings": [],
+        "lateRows": [{"position": "C", "document": "F", "change": -20, "date": "2026-11-21", "column": "late"}]
+      }
+    },
+    {
+      "name": "Void setelah patokan sudah dipindah",
+      "source": "PRD 6.4 baris 5, 6",
+      "events": [
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 100},
+        {"kind": "count", "id": "C", "date": "2026-11-21", "physical": 90},
+        {"kind": "count", "id": "B", "date": "2026-11-24", "physical": 85},
+        {"kind": "invoice", "id": "F", "date": "2026-11-20", "amount": 20, "unit": "g", "price": {"perUnit": 16}},
+        {"kind": "void", "id": "VC", "target": "C"},
+        {"kind": "void", "id": "VF", "target": "F"}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 100, "incoming": 0, "outgoing": 0, "counted": -5, "late": -10, "adjustment": -15, "closing": 85},
+        "errors": [],
+        "warnings": [],
+        "cost": null
+      }
+    },
+    {
+      "name": "Saldo sebelum dan sesudah Void identik dengan tanpa faktur tengah meski ada opname",
+      "source": "keputusan 124, 144",
+      "events": [
+        {"kind": "invoice", "id": "F1", "date": "2026-11-15", "amount": 100, "unit": "g", "price": {"perUnit": 10}},
+        {"kind": "invoice", "id": "F2", "date": "2026-11-16", "amount": 100, "unit": "g", "price": {"perUnit": 20}},
+        {"kind": "count", "id": "C", "date": "2026-11-17", "physical": 200},
+        {"kind": "invoice", "id": "F3", "date": "2026-11-18", "amount": 100, "unit": "g", "price": {"perUnit": 40}},
+        {"kind": "void", "id": "V", "target": "F2"}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 0, "incoming": 200, "outgoing": 0, "counted": 0, "late": 100, "adjustment": 100, "closing": 300},
+        "errors": [],
+        "warnings": [],
+        "history": [
+          {"document": "F1", "invoicePrice": "10", "before": null, "after": "10", "difference": null, "percent": null},
+          {"document": "F3", "invoicePrice": "40", "before": "10", "after": "20", "difference": "10", "percent": "100"}
+        ],
+        "cost": "20"
+      }
+    },
+    {
+      "name": "Pembanding tanpa faktur tengah dengan opname",
+      "source": "keputusan 124, 144",
+      "events": [
+        {"kind": "invoice", "id": "F1", "date": "2026-11-15", "amount": 100, "unit": "g", "price": {"perUnit": 10}},
+        {"kind": "count", "id": "C", "date": "2026-11-17", "physical": 200},
+        {"kind": "invoice", "id": "F3", "date": "2026-11-18", "amount": 100, "unit": "g", "price": {"perUnit": 40}}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 0, "incoming": 200, "outgoing": 0, "counted": 100, "late": 0, "adjustment": 100, "closing": 300},
+        "errors": [],
+        "warnings": [],
+        "history": [
+          {"document": "F1", "invoicePrice": "10", "before": null, "after": "10", "difference": null, "percent": null},
+          {"document": "F3", "invoicePrice": "40", "before": "10", "after": "20", "difference": "10", "percent": "100"}
+        ],
+        "cost": "20"
+      }
+    },
+    {
+      "name": "Void mutasi pertama, putar harga seolah opname menjadi Awal",
+      "source": "keputusan 124, 148",
+      "events": [
+        {"kind": "invoice", "id": "X", "date": "2026-11-19", "amount": 1, "unit": "g", "price": {"perUnit": 5}},
+        {"kind": "count", "id": "Z", "date": "2026-11-20", "physical": 100},
+        {"kind": "invoice", "id": "F", "date": "2026-11-20", "amount": 100, "unit": "g", "price": {"perUnit": 30}},
+        {"kind": "void", "id": "V", "target": "X"}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 0, "incoming": 100, "outgoing": 0, "counted": 99, "late": -99, "adjustment": 0, "closing": 100},
+        "errors": [],
+        "warnings": [],
+        "cost": "20",
+        "history": [{"document": "F", "invoicePrice": "30", "before": "10", "after": "20", "difference": "10", "percent": "100"}]
+      },
+      "initialCost": 10
+    },
+    {
+      "name": "Pembanding opname Awal sebelum faktur pada tanggal sama",
+      "source": "keputusan 124, 148",
+      "events": [
+        {"kind": "count", "id": "Z", "date": "2026-11-20", "physical": 100},
+        {"kind": "invoice", "id": "F", "date": "2026-11-20", "amount": 100, "unit": "g", "price": {"perUnit": 30}}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 100, "incoming": 100, "outgoing": 0, "counted": 0, "late": 0, "adjustment": 0, "closing": 200},
+        "errors": [],
+        "warnings": [],
+        "cost": "20",
+        "history": [{"document": "F", "invoicePrice": "30", "before": "10", "after": "20", "difference": "10", "percent": "100"}]
+      },
+      "initialCost": 10
+    },
+    {
+      "name": "Opname dan terbuang mempertahankan harga modal awal",
+      "source": "keputusan 124",
+      "events": [
+        {"kind": "count", "id": "A", "date": "2026-11-15", "physical": 100},
+        {"kind": "count", "id": "C", "date": "2026-11-21", "physical": 90},
+        {"kind": "waste", "id": "T", "date": "2026-11-20", "amount": 5, "unit": "g"}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 100, "incoming": 0, "outgoing": 5, "counted": -10, "late": 5, "adjustment": -5, "closing": 90},
+        "errors": [],
+        "warnings": [],
+        "cost": "12.123456789",
+        "history": []
+      },
+      "initialCost": "12.123456789"
+    },
+    {
+      "name": "Pecahan berulang tidak dibulatkan antar faktur",
+      "source": "keputusan 124; brief bagian 7",
+      "events": [
+        {"kind": "invoice", "id": "F1", "date": "2026-11-15", "amount": 3, "unit": "g", "price": {"total": 1}},
+        {"kind": "invoice", "id": "F2", "date": "2026-11-16", "amount": 3, "unit": "g", "price": {"total": 2}}
+      ],
+      "period": ["2026-11-01", "2026-11-30"],
+      "expected": {
+        "period": {"opening": 0, "incoming": 6, "outgoing": 0, "counted": 0, "late": 0, "adjustment": 0, "closing": 6},
+        "errors": [],
+        "warnings": [],
+        "cost": "0.5",
+        "history": [
+          {"document": "F1", "invoicePrice": "0.333333333333", "before": null, "after": "0.333333333333", "difference": null, "percent": null},
+          {"document": "F2", "invoicePrice": "0.666666666667", "before": "0.333333333333", "after": "0.5", "difference": "0.166666666667", "percent": "50"}
+        ]
+      }
+    }
+  ]
+}
