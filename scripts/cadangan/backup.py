@@ -84,16 +84,33 @@ def transaction(token):
 
 
 def counts(env, token=None):
-    statement = transaction(token) + """
+    statement = transaction(token) + r"""
 SELECT format('SELECT json_build_array(%L,%L,count(*)) FROM %I.%I',
               n.nspname,c.relname,n.nspname,c.relname)
 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-WHERE c.relkind IN ('r','p') AND n.nspname IN (""" + SCHEMAS + """)
+WHERE c.relkind IN ('r','p') AND n.nspname IN (""" + SCHEMAS + r""")
 ORDER BY n.nspname COLLATE "C",c.relname COLLATE "C"
 \gexec
 COMMIT;
 """
     return [json.loads(line) for line in sql(statement, env).splitlines()]
+
+
+def migration_history(env, token=None):
+    query = transaction(token) + r"""
+SELECT format($cmd$
+  SELECT json_build_array(%L,%L,encode(sha256(convert_to(coalesce(
+    string_agg(to_jsonb(t)::text,chr(10) ORDER BY to_jsonb(t)::text COLLATE "C"),''),'UTF8')),'hex'))
+  FROM %I.%I t
+$cmd$,nspname,relname,nspname,relname)
+FROM pg_class JOIN pg_namespace ON relnamespace=pg_namespace.oid
+WHERE relkind='r' AND (nspname='supabase_migrations'
+  OR (nspname='auth' AND relname='schema_migrations'))
+ORDER BY nspname COLLATE "C",relname COLLATE "C"
+\gexec
+COMMIT;
+"""
+    return [json.loads(line) for line in sql(query, env).splitlines()]
 
 
 def checksum(path):
@@ -140,12 +157,16 @@ def encrypt(path):
 
 
 def decrypt(path, target):
-    run(["age", "-d", "-i", "-", "-o", str(target), str(path)], "Kunci/dekripsi gagal",
-        input=os.environ["AGE_IDENTITY"].strip().encode() + b"\n")
+    identity = os.environ.get("AGE_IDENTITY_FILE") or "-"
+    secret = os.environ["AGE_IDENTITY"].strip().encode() + b"\n" if identity == "-" else None
+    run(["age", "-d", "-i", identity, "-o", str(target), str(path)],
+        "Kunci/dekripsi gagal", input=secret)
 
 
 def backup(work):
     env = source_env()
+    if sql("SELECT 1;", env) != "1":
+        raise Failure("Pemeriksaan baca harian gagal")
     version = sql("SELECT current_setting('server_version');", env)
     if not version.startswith("17."):
         raise Failure("Sumber memerlukan peninjauan versi Postgres")
@@ -170,6 +191,7 @@ WHERE nspname='extensions' ORDER BY extname;
         run(["pg_dump", "-w", "-Fc", "--large-objects", "--snapshot", token, *selectors,
              "-f", str(work / "database.dump")], "Salin skema/data gagal", env=env)
         rows = counts(env, token)
+        history = migration_history(env, token)
     now = datetime.now(timezone.utc)
     ident = now.strftime("%Y%m%dT%H%M%SZ-") + uuid4().hex[:12]
     archive = work / "database.tar"
@@ -180,7 +202,7 @@ WHERE nspname='extensions' ORDER BY extname;
     manifest = work / "manifest.json"
     manifest.write_text(json.dumps(dict(id=ident, utc=now.isoformat(), postgres=version,
                                         size=blob.stat().st_size, sha256=checksum(blob),
-                                        rows=rows), ensure_ascii=True))
+                                        rows=rows, history=history), ensure_ascii=True))
     store_object(blob, ident + ".tar.age", True)
     # Manifest adalah penanda unggah lengkap, selalu diterbitkan terakhir.
     store_object(encrypt(manifest), ident + ".manifest.age", True)

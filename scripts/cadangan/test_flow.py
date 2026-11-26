@@ -7,6 +7,7 @@ import sys
 import tempfile
 
 import backup
+from pulih_baru import import_data
 
 HERE = Path(__file__).resolve().parent
 SOURCE = ["docker", "exec", "-i", "supabase_db_ssn-p6a-fixture",
@@ -66,6 +67,17 @@ SELECT (SELECT count(*) FROM auth.users)=1 AND (SELECT count(*) FROM auth.identi
     action("unpack", env, "--directory", str(files))
     backup.sql("DELETE FROM p6a.contoh WHERE id=2;", target)
     action("verify", target, "--directory", str(files), expected="Jumlah baris atau daftar tabel berbeda")
+    try:
+        import_data(files, target)
+    except backup.Failure as error:
+        if str(error) != "Tabel tujuan berbeda atau sudah berisi data":
+            raise
+    else:
+        raise SystemExit("Tujuan terisi seharusnya ditolak")
+    backup.sql("TRUNCATE p6a.contoh, auth.users CASCADE;", target)
+    print("Simulasi impor manual: " + import_data(files, target), flush=True)
+    os.utime(blob, (0, 0))
+    action("backup", env, expected="Periksa retensi R2: 1 objek berumur lebih dari 31 hari")
 
 
 if __name__ == "__main__":
