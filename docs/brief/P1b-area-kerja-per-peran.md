@@ -50,17 +50,24 @@ Gambar acuan ada di `docs/modul/platform/referensi-login-profil/`. **Gambar itu 
 - Pesan galat ("belum diundang", "dicabut", "belum disiapkan", "gagal") tampil di atas tombol dengan gaya peringatan dari design system. Tombol Keluar/coba akun lain tetap ada seperti di P1.
 - Tombol tema tetap di kanan atas. Rapi di 360 px dan 1280 px, terang dan gelap.
 
+**c. Halaman Kebijakan Privasi `/privasi/` (syarat Google untuk Publish login)**
+- Halaman statis, terbuka **tanpa sesi**, gaya B, mudah dibaca di HP. Judul "Kebijakan Privasi SSN Platform" dan tanggal berlaku.
+- Isi singkat dalam Bahasa Indonesia: data yang diambil saat masuk dengan Google (nama dan alamat email akun Google, tanpa password), gunanya (mencocokkan undangan dan peran, mencatat siapa yang menyimpan data), siapa yang bisa melihat (pengguna sesuai peran, Owner mengelola undangan), tempat penyimpanan (Supabase, wilayah Singapura) dan cadangan terenkripsi, data tidak dijual atau dibagikan ke pihak lain, cara meminta akses dicabut atau data dihapus (hubungi Owner perusahaan). Tanpa alamat email, nomor HP, atau nama orang.
+- Tautan kecil "Kebijakan Privasi" di halaman Masuk (di bawah tombol Google) dan di beranda Team Outlet/CK.
+- Alamat halaman ini dan beranda nanti diisi owner di Google Cloud (Branding) agar aplikasi bisa di-Publish.
+
 ### 5. Tes
 - Playwright 360 dan 1280 px, terang dan gelap, untuk: pengunjung tanpa sesi (melihat Team Outlet/CK, tidak bisa membuka CK atau HO), dan masing-masing kelima peran (melihat area dan grup sesuai tabel bagian 1).
 - Tautan aplikasi lama: alamat dari variabel, terbuka di tab baru, dan kartu nonaktif bila variabel kosong.
 - Menu akun di footer sidebar: tampil nama dan peran, Keluar berfungsi, tampil benar saat sidebar diciutkan dan di HP. Tes P1 yang mencari menu akun di header disesuaikan.
 - Halaman Masuk baru: semua pesan galat P1 tetap tampil, dan tidak ada isian email.
+- `/privasi/` terbuka tanpa sesi, tautannya ada di halaman Masuk dan beranda Team Outlet/CK, dan axe lolos.
 - axe lolos di beranda Team Outlet/CK, halaman "bukan untuk peranmu", halaman Masuk, dan menu akun yang terbuka.
 
 ## Kriteria selesai
 - [ ] `pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm build` lolos. CI hijau di `codex/p1b`.
 - [ ] Semua tes bagian 5 lulus di Chromium 360 dan 1280 px serta WebKit 360 px.
-- [ ] Tangkapan di `docs/modul/produksi-ck/qa-screenshot/p1b/`: beranda Team Outlet/CK, pemilih area kerja untuk Owner dan untuk HRD, menu Head Office untuk Logistik, halaman "bukan untuk peranmu", halaman Masuk baru (tanpa galat dan dengan galat), serta menu akun di footer sidebar (tertutup, terbuka, dan sidebar diciutkan). Terang dan gelap, 360 dan 1280 px.
+- [ ] Tangkapan di `docs/modul/produksi-ck/qa-screenshot/p1b/`: beranda Team Outlet/CK, pemilih area kerja untuk Owner dan untuk HRD, menu Head Office untuk Logistik, halaman "bukan untuk peranmu", halaman Masuk baru (tanpa galat dan dengan galat), menu akun di footer sidebar (tertutup, terbuka, dan sidebar diciutkan), serta halaman `/privasi/`. Terang dan gelap, 360 dan 1280 px.
 - [ ] Tidak ada warna, font, atau komponen tiruan baru. Komponen tambahan hanya komponen resmi shadcn yang dipasang ke `packages/ui`.
 - [ ] `git diff --stat main...codex/p1b` tidak menyentuh `supabase/**`, `packages/db/**`, atau `packages/domain/**`.
 - [ ] `DEV.md` dan `QA.md` diperbarui untuk P1b, termasuk nama variabel `NEXT_PUBLIC_APLIKASI_LAMA_URL`.
