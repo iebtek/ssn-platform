@@ -17,7 +17,7 @@
 | Enam barang, digulir | [PNG](qa-screenshot/p0e/terang-360-enam-barang.png) | [PNG](qa-screenshot/p0e/gelap-360-enam-barang.png) | [PNG](qa-screenshot/p0e/terang-1280-enam-barang.png) | [PNG](qa-screenshot/p0e/gelap-1280-enam-barang.png) |
 | Final | [PNG](qa-screenshot/p0e/terang-360-final.png) | [PNG](qa-screenshot/p0e/gelap-360-final.png) | [PNG](qa-screenshot/p0e/terang-1280-final.png) | [PNG](qa-screenshot/p0e/gelap-1280-final.png) |
 
-**Temuan saat uji.** Setelah faktur final terkunci, axe awalnya menemukan area gulir sulit diakses lewat keyboard. Ringkasan sekarang menerima fokus saat dialog final ditutup. [Tes ukuran dan aksesibilitas](../../../tests/faktur.spec.ts) · [Tes alur draf dan final](../../../tests/gaya.spec.ts)
+**Temuan saat uji.** Setelah faktur final terkunci, axe awalnya menemukan area gulir sulit diakses lewat keyboard. Ringkasan sekarang menerima fokus saat dialog final ditutup. Pada uji pertama di GitHub, pengukuran laptop membaca posisi bilah dan kartu pada dua saat berbeda selama menu samping bergerak. Tes kini menunggu transisi menu selesai sebelum membandingkan keduanya dengan toleransi yang sama. [Tes ukuran dan aksesibilitas](../../../tests/faktur.spec.ts) · [Tes alur draf dan final](../../../tests/gaya.spec.ts)
 
 **Belum dibuktikan.** Posisi bilah terhadap penanda gestur dan papan ketik di iPhone fisik, penggunaan pembaca layar sungguhan, serta transaksi operasional. Pengujian menggunakan faktur contoh di pratinjau.
 

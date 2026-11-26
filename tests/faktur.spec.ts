@@ -64,6 +64,11 @@ for (const mode of ["terang", "gelap"]) {
       await expect(bar).toHaveCSS("width", "1100px");
       await menu.click();
       await expect.poll(async () => (await rect(cards.first())).width).toBeLessThan(1100);
+      // Lebar panel dan formulir masih berubah selama transisi menu.
+      await page.evaluate(async () => {
+        const transitions = document.getAnimations().filter((animation) => animation instanceof CSSTransition);
+        await Promise.all(transitions.map((transition) => transition.finished));
+      });
       await checkBar();
     }
     const buttons = [add, ...await rows.getByRole("button", { name: /^Hapus baris/ }).all(), draft, final];
