@@ -44,11 +44,62 @@ begin
   end if;
 end $$;
 select pg_temp.cek_peran(r) from unnest(enum_range(null::public.peran)) r;
+-- Gunakan identitas sementara yang sama untuk menguji RPC dan view CK.
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('inventory')::text,true);
+create temporary table contoh_ck as select
+ public.ck_simpan_bahan('{"nama":"Bahan uji","sku":"U-B","satuan":[{"satuan":"g","sku":"U-G","konversi_ke_dasar":1,"harga_beli":7}]}') bahan,
+ public.ck_simpan_supplier('{"nama":"Supplier uji"}') supplier;
+select throws_ok($q$select public.ck_simpan_bahan(jsonb_build_object('id',(select bahan from contoh_ck),'nama','Bahan uji','sku','U-B','satuan',
+ '[{"satuan":"kg","sku":"U-G","konversi_ke_dasar":1}]'::jsonb))$q$,'P0001','SATUAN_DASAR_TERKUNCI','dasar terkunci sejak simpan');
+create temporary table opname_ck as select public.ck_simpan_opname(jsonb_build_object('tanggal','2026-11-20','baris',
+ jsonb_build_array(jsonb_build_object('item_id',bahan,'rincian_satuan','{"g":100}'::jsonb)))) hasil from contoh_ck;
+select public.ck_simpan_terbuang(jsonb_build_object('tanggal','2026-11-21','baris',
+ jsonb_build_array(jsonb_build_object('item_id',bahan,'qty',30,'alasan','Rusak')))) from contoh_ck;
+select throws_ok($q$select public.ck_void_opname(jsonb_build_object('id',(select hasil->>'id' from opname_ck),'alasan_void','Uji'))$q$,
+ 'P0001','STOK_MINUS','Void Opname gagal jika saldo kemudian minus');
+select is((select saldo::numeric from ck_stok_saldo where item_id=(select bahan from contoh_ck)),70::numeric,'saldo tetap 70');
+select is((select count(*) from ck_kartu_stok where item_id=(select bahan from contoh_ck)),2::bigint,'penolakan tidak menambah kartu');
+select throws_ok($q$select public.ck_hapus_supplier(jsonb_build_object('id',(select supplier from contoh_ck)))$q$,'42501','AKSES_DITOLAK','Inventory tidak menghapus');
+create temporary table pesanan_ck as select public.ck_simpan_po(jsonb_build_object('tanggal','2026-11-22','supplier_id',supplier,'baris',
+ jsonb_build_array(jsonb_build_object('bahan_id',bahan,'qty',10,'harga_satuan',8)))) hasil from contoh_ck;
+create temporary table faktur_ck as select public.ck_simpan_faktur(jsonb_build_object('tanggal','2026-11-22','po_id',b.po_id,'baris',
+ jsonb_build_array(jsonb_build_object('bahan_id',b.bahan_id,'po_baris_id',b.id,'qty_diterima',5,'harga_satuan',8)))) hasil
+ from ck_purchase_order_baris b where b.po_id=(select (hasil->>'id')::uuid from pesanan_ck);
+select is((select status from ck_purchase_order where id=(select (hasil->>'id')::uuid from pesanan_ck)),'Diproses','penerimaan parsial');
+select is((select harga_modal::numeric from ck_stok_saldo where item_id=(select bahan from contoh_ck)),8::numeric,'harga modal faktur');
+select public.ck_void_faktur(jsonb_build_object('id',hasil->>'id','alasan_void','Uji')) from faktur_ck;
+select is((select status from ck_purchase_order where id=(select (hasil->>'id')::uuid from pesanan_ck)),'Menunggu','Void mengembalikan status');
+create function pg_temp.akses_ck(r text) returns setof text language plpgsql as $$
+declare v record; boleh boolean:=r in ('owner','manager','inventory'); q text;
+begin
+ perform set_config('request.jwt.claim.sub',pg_temp.uid(r)::text,true);
+ return next is(public.boleh_buka_ck(),boleh,r||' akses CK');
+ if boleh then
+   return next is((select harga_beli::numeric from public.ck_bahan_satuan where sku='U-G'),7::numeric,r||' dapat harga');
+ else
+   for v in select table_name from information_schema.tables where table_schema='public' and left(table_name,3)='ck_' loop
+     return next is_empty(format('select * from public.%I',v.table_name),r||' '||v.table_name);
+   end loop;
+   for v in select proname from pg_proc where pronamespace='public'::regnamespace and left(proname,3)='ck_' loop
+     q:=case when v.proname='ck_rekap_stok' then 'current_date,current_date' else '''{}''::jsonb' end;
+     return next throws_ok(format('select public.%I(%s)',v.proname,q),'42501','AKSES_DITOLAK',r||' '||v.proname);
+   end loop;
+ end if;
+ return next throws_ok('select * from ck.kartu_stok','42501',null,r||' tabel privat');
+end $$;
+select pg_temp.akses_ck(r) from unnest(array['owner','manager','inventory','hrd','logistik','baru']) r;
+reset role;
+select throws_ok('update ck.kartu_stok set perubahan=0','P0001','KARTU_HANYA_TAMBAH','UPDATE ditolak');
+select throws_ok('delete from ck.kartu_stok','P0001','KARTU_HANYA_TAMBAH','DELETE ditolak');
+
+set local role authenticated;
 select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);
 insert into public.undangan(alamat,peran) values(pg_temp.alamat('lain'),'hrd');
 select is((select diundang_oleh from public.undangan where alamat=pg_temp.alamat('lain')),pg_temp.uid('owner'),'pencatat undangan berasal dari sesi');
 update public.undangan set peran='inventory',aktif=false where alamat=pg_temp.alamat('hrd');
 select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
+select pg_temp.akses_ck('hrd');
 select is(public.peran_saya(),null::public.peran,'sesi dicabut tidak mendapat peran');
 select is(public.boleh_lihat_harga(),false,'sesi dicabut tidak dapat harga');
 select is_empty('select id from public.profil','sesi dicabut tidak melihat profil');

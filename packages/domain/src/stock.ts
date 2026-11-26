@@ -126,14 +126,14 @@ function shortage(rows: Entry[], added: Entry[], source: Posting) {
 function stockError(item: StockItem, source: Posting, id: string, missing: bigint) {
   const requested = source.change < 0n ? -source.change : source.change;
   const available = requested - missing;
-  const unit = (source.doc as Invoice | Waste).unit;
+  const unit = source.doc.kind === "count" ? item.base : source.doc.unit;
   const factor = unitFactor(item, unit);
   const inUnit = (n: bigint) => new Fraction(n, 1000n).over(factor).decimal();
   const display = (n: bigint) => formatNumber(quantity(n)) + " " + item.base +
     (unit === item.base ? "" : " (" + formatNumber(Number(inUnit(n))) + " " + unit + ")");
-  const message = source.doc.kind === "invoice" ? "Stok " + item.name + " akan minus. Catat koreksinya dulu."
+  const message = source.doc.kind !== "waste" ? "Stok " + item.name + " akan minus. Catat koreksinya dulu."
     : "Stok " + item.name + " tersedia " + display(available) + ", jumlah dibuang " + display(requested) + ".";
-  return { document: id, item: item.name, unit, base: item.base, available: quantity(available),
+  return { ...(source.doc.kind === "count" ? { code: "STOK_MINUS" } : {}), document: id, item: item.name, unit, base: item.base, available: quantity(available),
     requested: quantity(requested), availableInUnit: inUnit(available), requestedInUnit: inUnit(requested), message };
 }
 
@@ -171,7 +171,7 @@ function postDocuments(item: StockItem, events: readonly StockEvent[], validate:
     const source = voiding ? active.get(event.target) : makePosting(item, event, rows);
     if (!source) throw new RangeError("Dokumen Void harus final dan masih aktif.");
     const added = prepareEntries(active, rows, source, event.id, voiding);
-    if (validate && (voiding ? source.doc.kind === "invoice" : source.doc.kind === "waste")) {
+    if (validate && (voiding ? source.doc.kind !== "waste" : source.doc.kind === "waste")) {
       const missing = shortage(rows, added, source);
       if (missing) {
         errors.push(stockError(item, source, event.id, missing));

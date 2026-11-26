@@ -56,3 +56,15 @@ export async function masukGoogle(redirectTo: string) {
   });
   if (error) throw error;
 }
+
+type NamaViewCK = Extract<keyof Database["public"]["Views"], `ck_${string}`>;
+type NamaTulisCK = Extract<keyof Database["public"]["Functions"], `ck_${"simpan" | "void" | "hapus"}_${string}`>;
+export function bacaCK(view: NamaViewCK) {
+  return db().from(view).select("*");
+}
+export function tulisCK(nama: NamaTulisCK, data: Database["public"]["Functions"]["ck_simpan_bahan"]["Args"]["data"]) {
+  return db().rpc(nama, { data });
+}
+export function rekapStok(mulai: string, akhir: string) {
+  return db().rpc("ck_rekap_stok", { mulai, akhir });
+}

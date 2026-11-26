@@ -21,6 +21,8 @@ jobs:
       - name: Jalankan Supabase lokal dan terapkan migrasi
         run: pnpm exec supabase start -x studio,edge-runtime,storage-api,imgproxy,realtime,logflare,vector,mailpit >/dev/null
       - run: pnpm exec supabase test db
+      - run: node scripts/ck/uji-fixture.mjs
+      - run: node scripts/ck/uji-bersamaan.mjs
       - name: Atur koneksi publik ke Supabase lokal
         run: |
           echo "NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321" >> "$GITHUB_ENV"
