@@ -61,6 +61,7 @@ export function InvoiceForm() {
   const [confirming, setConfirming] = useState(false);
   const nextId = useRef(3);
   const finalButton = useRef<HTMLButtonElement>(null);
+  const summary = useRef<HTMLElement>(null);
   const final = state === "final";
   const total = rows.reduce((sum, row) => sum + invoiceSubtotal(row.quantity, row.price), 0);
 
@@ -105,8 +106,8 @@ export function InvoiceForm() {
     setConfirming(true);
   }
   return (
-    <form onSubmit={requestFinal} className="flex flex-col gap-4" noValidate>
-      <Card className="p-4 md:p-6">
+    <form onSubmit={requestFinal} className="flex flex-1 flex-col gap-4" noValidate>
+      <Card className="bg-sidebar p-4 md:p-6">
         <h2 id="invoice-info" className="text-base font-semibold">
           Informasi faktur
         </h2>
@@ -157,12 +158,13 @@ export function InvoiceForm() {
           </FieldGroup>
         </FieldSet>
       </Card>
-      <Card className="p-4 md:p-6">
+      <Card className="bg-sidebar p-4 md:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold">Barang diterima</h2>
           <Button
             type="button"
             variant="outline"
+            size="sm"
             disabled={final}
             onClick={() => {
               const id = nextId.current++;
@@ -171,7 +173,7 @@ export function InvoiceForm() {
               requestAnimationFrame(() => document.getElementById("material-" + id)?.focus());
             }}
           >
-            <Plus />
+            <Plus className="size-4" />
             Tambah barang
           </Button>
         </div>
@@ -183,7 +185,7 @@ export function InvoiceForm() {
               data-testid="baris-barang"
               disabled={final}
               aria-labelledby={"barang-" + row.id}
-              className="min-w-0 rounded-lg border p-4"
+              className="min-w-0 rounded-lg border bg-background p-4"
             >
               <div className="flex items-center justify-between gap-2">
                 <h3 id={"barang-" + row.id} className="font-semibold leading-6">
@@ -192,7 +194,7 @@ export function InvoiceForm() {
                 <Button
                   variant="destructive"
                   className="invoice-remove"
-                  size="xs"
+                  size="sm"
                   type="button"
                   disabled={rows.length === 1 || final}
                   aria-label={"Hapus baris " + (index + 1)}
@@ -201,7 +203,7 @@ export function InvoiceForm() {
                     edited();
                   }}
                 >
-                  <Trash2 />
+                  <Trash2 className="size-4" />
                   Hapus
                 </Button>
               </div>
@@ -246,7 +248,7 @@ export function InvoiceForm() {
                 {field(
                   "Subtotal",
                   "subtotal-" + row.id,
-                  <output id={"subtotal-" + row.id}>
+                  <output id={"subtotal-" + row.id} className="flex h-8 items-center justify-end tabular-nums">
                     {formatRupiah(invoiceSubtotal(row.quantity, row.price))}
                   </output>,
                 )}
@@ -255,27 +257,21 @@ export function InvoiceForm() {
           );
         })}
       </Card>
-      <Card className="p-4 md:p-6">
-        <h2 className="text-base font-semibold">Ringkasan</h2>
-        <p className="flex items-center justify-between font-medium">
-          Total faktur <output data-testid="total">{formatRupiah(total)}</output>
+      <section
+        ref={summary}
+        tabIndex={final ? 0 : undefined}
+        aria-label="Ringkasan"
+        className="sticky bottom-0 z-10 -mx-4 mt-auto grid gap-2 border-t bg-card px-4 pt-3 pb-[calc(--spacing(3)+env(safe-area-inset-bottom))] md:mx-0 md:grid-cols-[1fr_auto] md:items-center md:px-6"
+      >
+        <p className="flex flex-wrap items-baseline justify-between gap-x-2 md:justify-start">
+          <span className="text-sm">Total faktur</span>
+          <output data-testid="total" className="font-bold tabular-nums">{formatRupiah(total)}</output>
         </p>
-        {error && (
-          <p role="alert" className="text-sm font-medium">
-            {error}
-          </p>
-        )}
-        <p role="status" className="empty:hidden text-sm">
-          {state === "draft"
-            ? "Draf disimpan di pratinjau."
-            : final
-              ? "Faktur final disimpan di pratinjau."
-              : ""}
-        </p>
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="grid grid-cols-2 gap-2 md:flex md:justify-end">
           <Button
             type="button"
             variant="outline"
+            size="sm"
             disabled={final}
             onClick={() => {
               if (!number.trim()) setNumber(initialInvoice.number);
@@ -285,16 +281,29 @@ export function InvoiceForm() {
           >
             Simpan draf
           </Button>
-          <Button ref={finalButton} type="submit" disabled={final}>
+          <Button ref={finalButton} type="submit" size="sm" disabled={final}>
             Simpan final
           </Button>
         </div>
-      </Card>
+        {error && (
+          <p role="alert" className="text-sm font-medium md:col-span-2">
+            {error}
+          </p>
+        )}
+        <p role="status" className="empty:hidden text-sm md:col-span-2">
+          {state === "draft"
+            ? "Draf disimpan di pratinjau."
+            : final
+              ? "Faktur final disimpan di pratinjau."
+              : ""}
+        </p>
+      </section>
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            finalButton.current?.focus();
+            if (finalButton.current?.disabled) summary.current?.focus();
+            else finalButton.current?.focus();
           }}
         >
           <AlertDialogHeader>

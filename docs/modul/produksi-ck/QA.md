@@ -1,3 +1,29 @@
+# QA P0e — Faktur Pembelian
+
+| Kriteria P0e | Hasil dan bukti |
+| --- | --- |
+| Instalasi terkunci, tipe, lint, unit, build | **Lolos lokal.** Empat paket lolos pemeriksaan tipe, enam tes unit lulus, dan build mengekspor 39 halaman. |
+| Dua kartu dan blok tiap barang | **Lolos.** Browser membaca latar kartu `#FAFAFA` / `#111111` dan latar blok barang `#FFFFFF` / `#0A0A0A` dengan garis tepi. axe melaporkan nol pelanggaran saat faktur dibuka, saat digulir hingga barang keenam, dan setelah final pada kedua tema. |
+| Ukuran tombol dan tepi kanan | **Lolos.** Tinggi empat tombol 28 px (selisih 0 px), padding dan jarak ikon sama, ikon Tambah dan Hapus 16 × 16 px. Tes mengukur tepi kanan Tambah terhadap blok barang dan Hapus terhadap isi blok, dengan toleransi 1 px. |
+| Lebar tombol simpan di HP 360 px | **Lolos.** Simpan draf dan Simpan final masing-masing berukuran 160 × 28 px, dengan jarak 8 px dan ruang tepi 16 px di kiri serta kanan. Tes memeriksa lebar yang sama dan kedua tepi tombol sejajar dengan baris Total faktur saat dibuka, saat digulir dengan enam barang, dan setelah final. [Tangkapan terang](qa-screenshot/p0e/terang-360-atas.png) · [Tangkapan gelap setelah final](qa-screenshot/p0e/gelap-360-final.png) |
+| Ringkasan dan total dengan enam barang | **Lolos.** Bilah berada di dasar area gulir pada posisi atas, tengah dan akhir. Barang keenam dapat digulir sepenuhnya ke atas bilah. Di HP, total di baris pertama dan dua tombol di baris kedua. Di laptop, bilah mengikuti lebar kartu saat menu samping dibuka atau diperkecil, maksimum 1100 px. Empat tambahan masing-masing Rp30.000 mengubah total dari Rp1.100.000 menjadi Rp1.220.000. |
+| Subtotal | **Lolos.** Label sejajar Harga. Area nilai setinggi input, angka rata kanan, dan beda titik tengah teks terhadap kotak Harga paling besar 2 px. |
+| Tambah, hapus, draf, final | **Lolos.** Alur lama memeriksa hitung ulang setelah hapus, draf, penolakan jumlah nol, batal konfirmasi dan kunci final. Uji enam barang juga memeriksa tombol simpan nonaktif, status final terbaca, dan fokus keyboard kembali ke Ringkasan. |
+| Browser dan CI cabang | **15/15 lolos lokal** pada Chromium 360 dan 1280 px serta WebKit 360 px. Kedua tema masuk dalam skenario Faktur. Hasil otomatis untuk commit di cabang dapat dibuka di [GitHub Actions P0e](https://github.com/iebtek/ssn-platform/actions/workflows/ci.yml?query=branch%3Acodex%2Fp0e). |
+| Tangkapan dan dokumentasi | **Lengkap.** Dua belas PNG Chromium mencakup ketiga keadaan di bawah. Alasan bilah menempel dan keputusan 1 B tercatat di [DEV.md](DEV.md). |
+
+| Bukti visual | HP terang | HP gelap | Laptop terang | Laptop gelap |
+| --- | --- | --- | --- | --- |
+| Atas | [PNG](qa-screenshot/p0e/terang-360-atas.png) | [PNG](qa-screenshot/p0e/gelap-360-atas.png) | [PNG](qa-screenshot/p0e/terang-1280-atas.png) | [PNG](qa-screenshot/p0e/gelap-1280-atas.png) |
+| Enam barang, digulir | [PNG](qa-screenshot/p0e/terang-360-enam-barang.png) | [PNG](qa-screenshot/p0e/gelap-360-enam-barang.png) | [PNG](qa-screenshot/p0e/terang-1280-enam-barang.png) | [PNG](qa-screenshot/p0e/gelap-1280-enam-barang.png) |
+| Final | [PNG](qa-screenshot/p0e/terang-360-final.png) | [PNG](qa-screenshot/p0e/gelap-360-final.png) | [PNG](qa-screenshot/p0e/terang-1280-final.png) | [PNG](qa-screenshot/p0e/gelap-1280-final.png) |
+
+**Temuan saat uji.** Setelah faktur final terkunci, axe awalnya menemukan area gulir sulit diakses lewat keyboard. Ringkasan sekarang menerima fokus saat dialog final ditutup. Pada uji pertama di GitHub, pengukuran laptop membaca posisi bilah dan kartu pada dua saat berbeda selama menu samping bergerak. Tes kini menunggu transisi menu selesai sebelum membandingkan keduanya dengan toleransi yang sama. [Tes ukuran dan aksesibilitas](../../../tests/faktur.spec.ts) · [Tes alur draf dan final](../../../tests/gaya.spec.ts)
+
+**Belum dibuktikan.** Posisi bilah terhadap penanda gestur dan papan ketik di iPhone fisik, penggunaan pembaca layar sungguhan, serta transaksi operasional. Pengujian menggunakan faktur contoh di pratinjau.
+
+---
+
 # QA P0d — Revisi Owner atas gaya B
 
 | Kriteria P0d | Hasil dan bukti |

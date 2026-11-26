@@ -1,3 +1,15 @@
+# DEV P0e — Faktur Pembelian
+
+Dua kartu bagian memakai warna menu samping. Tiap blok barang memakai warna halaman dan garis tepi. Keempat tombol aksi memakai ukuran `sm` template B (tinggi 28 px), dengan ikon Tambah dan Hapus 16 px. Nilai Subtotal memakai tinggi yang sama dengan kotak Harga, dipusatkan secara vertikal dan diratakan ke kanan.
+
+Atas permintaan Owner, Ringkasan menyimpang dari template B. Total dan tombol simpan menempel di bawah area gulir agar tetap terjangkau saat memeriksa banyak barang. Bilah tetap mengambil ruang sesuai tinggi isinya, termasuk saat pesan validasi atau status tampil. Di laptop lebarnya mengikuti formulir hingga 1100 px. Di HP bilah selebar layar memperhitungkan area aman bawah. Pilihan **1 B** menempatkan total di baris pertama dan dua tombol berdampingan di baris kedua untuk semua nominal.
+
+Setelah konfirmasi final, isian dan tombol simpan terkunci. Ringkasan bisa menerima fokus keyboard sehingga pengguna masih bisa menggulir faktur. Perubahan memakai paket yang sudah ada.
+
+Untuk mengulang bukti P0e, jalankan `pnpm build` lalu `P0E_SCREENSHOTS=1 pnpm test:e2e`. [Tes tata letak faktur](../../../tests/faktur.spec.ts) · [Bukti visual](qa-screenshot/p0e/)
+
+---
+
 # DEV P0d — Revisi tampilan gaya B
 
 Halaman awal membuka Beranda Central Kitchen. Pemilih workspace membawa pengguna ke Beranda Outlet, Beranda Central Kitchen, atau Dashboard Head Office. Membuka tautan langsung atau menyegarkan halaman mempertahankan konteks workspace dari alamat halaman. Alamat lama gaya B untuk stok dan faktur tetap bisa dibuka.
