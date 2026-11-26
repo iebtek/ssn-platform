@@ -86,7 +86,7 @@ class StagingTests(unittest.TestCase):
                        "SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET": "fixture-secret"}
         expected = {"hook_before_user_created_enabled": True, "external_google_enabled": True,
                     "external_google_client_id": "fixture-client", "external_google_secret": "fixture-secret"}
-        for reads in ([self.actual], [before, self.actual], [before] * 5):
+        for reads in ([self.actual], [before, self.actual], [TimeoutError(), self.actual], [before] * 5):
             with patch.dict(os.environ, environment, clear=True), \
                     patch("apply.subprocess.run", return_value=subprocess.CompletedProcess([], 0, json.dumps(self.plan))), \
                     patch("apply.auth_api", side_effect=[before, None, *reads]) as api, \

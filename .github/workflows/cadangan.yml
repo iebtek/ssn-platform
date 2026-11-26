@@ -3,15 +3,7 @@ on:
   schedule:
     - cron: '7 19 * * *' # 02.07 WIB esok hari
   workflow_dispatch:
-  push:
-    branches: ['**']
-    paths:
-      - 'scripts/cadangan/**'
-      - '.github/workflows/cadangan.yml'
-      - '.github/workflows/uji-pulih.yml'
-concurrency:
-  group: cadangan-${{ github.event_name == 'push' && github.ref != 'refs/heads/main' && github.ref || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'push' && github.ref != 'refs/heads/main' }}
+  workflow_call:
 
 permissions:
   contents: read

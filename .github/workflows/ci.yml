@@ -12,6 +12,8 @@ permissions:
 
 jobs:
   check:
+    outputs:
+      backup: ${{ steps.scope.outputs.backup }}
     env:
       NEXT_PUBLIC_APLIKASI_LAMA_URL: https://example.org/
     runs-on: ubuntu-latest
@@ -23,6 +25,9 @@ jobs:
       - name: Pilih pemeriksaan cabang
         id: scope
         run: python3 scripts/ci/checks.py
+      - name: Uji pemilihan langkah dengan contoh commit
+        if: steps.scope.outputs.code == 'true'
+        run: python3 -m unittest discover -s scripts/ci
       - name: Uji pengaman Auth Staging dengan data contoh
         if: steps.scope.outputs.code == 'true'
         run: python3 -m unittest discover -s scripts/auth-staging
@@ -73,3 +78,8 @@ jobs:
         run: |
           pnpm build
           pnpm exec playwright test tests/area.spec.ts --grep "alamat kosong"
+
+  uji-cadangan:
+    needs: check
+    if: ${{ !cancelled() && needs.check.outputs.backup == 'true' }}
+    uses: ./.github/workflows/cadangan.yml
