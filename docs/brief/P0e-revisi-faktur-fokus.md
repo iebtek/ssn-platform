@@ -14,7 +14,7 @@ Acuan kondisi sekarang: `docs/modul/produksi-ck/qa-screenshot/p0d/terang-1280-fa
 - Kartu **Informasi faktur** dan **Barang diterima** memakai warna latar menu samping (token `sidebar`): terang `#FAFAFA`, gelap `#111111`. Latar halaman tetap (`background`).
 - Blok tiap barang di dalam kartu Barang diterima memakai latar `background` (terang `#FFFFFF`, gelap `#0A0A0A`) dengan garis `border`, supaya tetap terpisah dari kartunya.
 - Kotak isian tetap memakai token input bawaan.
-- Kontras teks redup sudah dihitung PM: `#666666` di atas `#FAFAFA` 5,5:1, dan `#A3A3A3` di atas `#111111` 7,6:1. Tetap buktikan dengan axe.
+- Kontras teks redup sudah dihitung PM: `#666666` di atas `#FAFAFA` 5,5:1, dan `#A3A3A3` di atas `#111111` 7,5:1. Tetap buktikan dengan axe.
 
 ### 2. Tombol seragam dan rapi
 - Semua tombol di halaman ini memakai **satu ukuran**: ukuran `sm` template B (tinggi sama, padding sama, ikon 16 px dengan jarak ikon–teks yang sama). Berlaku untuk Tambah barang, Hapus, Simpan draf, dan Simpan final.
