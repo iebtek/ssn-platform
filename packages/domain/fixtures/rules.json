@@ -1,0 +1,107 @@
+[
+  {"name": "Rata-rata saldo 0", "source": "keputusan 124; PRD skenario 65", "fn": "weightedCost", "args": [0, "5", 20, 15], "expected": "15"},
+  {"name": "Rata-rata saldo -12", "source": "keputusan 124; PRD skenario 65", "fn": "weightedCost", "args": [-12, "100", 20, 15], "expected": "15"},
+  {"name": "Rata-rata saldo 50", "source": "keputusan 124; PRD skenario 65", "fn": "weightedCost", "args": [50, null, 20, 15], "expected": "15"},
+  {"name": "Rata-rata saldo 80", "source": "keputusan 124; PRD skenario 65", "fn": "weightedCost", "args": [80, 20, 20, 15], "expected": "19"},
+  {
+    "name": "Harga langsung tanpa jumlah",
+    "source": "US-2.1; keputusan 124",
+    "fn": "invoiceBasePrice",
+    "args": [{"name": "Tepung contoh", "base": "g", "conversions": {"kg": 1000, "sak": 25000}}, "kg", {"perUnit": 16000}],
+    "expected": "16"
+  },
+  {
+    "name": "Nominal tidak habis dibagi",
+    "source": "US-2.1; keputusan 124",
+    "fn": "invoiceBasePrice",
+    "args": [{"name": "Tepung contoh", "base": "g", "conversions": {"kg": 1000, "sak": 25000}}, "g", {"total": 1}, 3],
+    "expected": "0.333333333333"
+  },
+  {
+    "name": "Dua kilogram",
+    "source": "keputusan 125",
+    "fn": "toBase",
+    "args": [{"name": "Tepung contoh", "base": "g", "conversions": {"kg": 1000, "sak": 25000}}, 2, "kg"],
+    "expected": 2000
+  },
+  {
+    "name": "Harga semua satuan",
+    "source": "keputusan 130",
+    "fn": "formatUnitCosts",
+    "args": [{"name": "Tepung contoh", "base": "g", "conversions": {"kg": 1000, "sak": 25000}}, 16],
+    "expected": "Rp16/g · Rp16.000/kg · Rp400.000/sak"
+  },
+  {
+    "name": "Semua satuan",
+    "source": "keputusan 133",
+    "fn": "countUnits",
+    "args": [{"name": "Tepung contoh", "base": "g", "conversions": {"kg": 1000, "sak": 25000}}, {"sak": 1, "kg": 2, "g": 3}],
+    "expected": {"total": 27003, "details": [{"unit": "sak", "amount": 1}, {"unit": "kg", "amount": 2}, {"unit": "g", "amount": 3}]}
+  },
+  {
+    "name": "Belum dihitung",
+    "source": "keputusan 133",
+    "fn": "countUnits",
+    "args": [{"name": "Tepung contoh", "base": "g", "conversions": {"kg": 1000, "sak": 25000}}, {"sak": "", "g": null}],
+    "expected": {"total": null, "details": [{"unit": "sak", "amount": null}, {"unit": "kg", "amount": null}, {"unit": "g", "amount": null}]}
+  },
+  {
+    "name": "Nol fisik",
+    "source": "keputusan 133",
+    "fn": "countUnits",
+    "args": [{"name": "Tepung contoh", "base": "g", "conversions": {"kg": 1000, "sak": 25000}}, {"g": 0}],
+    "expected": {"total": 0, "details": [{"unit": "sak", "amount": null}, {"unit": "kg", "amount": null}, {"unit": "g", "amount": 0}]}
+  },
+  {"name": "Status stok 9", "source": "keputusan 89", "fn": "stockStatus", "args": [9, 10], "expected": "Di bawah Min"},
+  {"name": "Status stok 10", "source": "keputusan 89", "fn": "stockStatus", "args": [10, 10], "expected": "Normal"},
+  {"name": "Status stok 1000", "source": "keputusan 89", "fn": "stockStatus", "args": [1000, 10], "expected": "Normal"},
+  {"name": "formatNumber -0.0001", "source": "keputusan 126", "fn": "formatNumber", "args": [-0.0001], "expected": "0"},
+  {"name": "formatRupiah -0.0001", "source": "keputusan 126", "fn": "formatRupiah", "args": [-0.0001], "expected": "Rp0"},
+  {"name": "formatRupiah -177776", "source": "keputusan 126", "fn": "formatRupiah", "args": [-177776], "expected": "−Rp177.776"},
+  {"name": "formatNumber 1250.5", "source": "keputusan 126", "fn": "formatNumber", "args": [1250.5], "expected": "1.250,5"},
+  {"name": "parseNonNegativeNumber 1.250,5", "source": "keputusan 126", "fn": "parseNonNegativeNumber", "args": ["1.250,5"], "expected": 1250.5},
+  {"name": "Subtotal rupiah", "source": "keputusan 126", "fn": "invoiceSubtotal", "args": ["1,5", "1.001"], "expected": 1502},
+  {
+    "name": "Selisih 0,1 + 0,2",
+    "source": "keputusan 146",
+    "fn": "stockBalance",
+    "args": [{"opening": 1, "invoices": 0, "waste": 1, "counted": 0.1, "late": 0.2}],
+    "expected": {"adjustment": 0.3, "closing": 0.3}
+  },
+  {"name": "Pembulatan tepat di setengah rupiah", "source": "keputusan 126", "fn": "invoiceSubtotal", "args": ["1,005", "100"], "expected": 101},
+  {
+    "name": "Konversi melebihi tiga desimal satuan dasar",
+    "source": "brief P2a bagian 1, 2, 7",
+    "fn": "toBase",
+    "args": [{"name": "Tepung contoh", "base": "g", "conversions": {"kg": 1000, "sak": 25000}}, "0.0001", "g"],
+    "error": "Jumlah dasar maksimal tiga desimal."
+  },
+  {
+    "name": "Nominal faktur dengan jumlah nol",
+    "source": "brief P2a bagian 1, 2, 7",
+    "fn": "invoiceBasePrice",
+    "args": [{"name": "Tepung contoh", "base": "g", "conversions": {"kg": 1000, "sak": 25000}}, "g", {"total": 10}, 0],
+    "error": "Penyebut harus positif."
+  },
+  {
+    "name": "Nominal tanpa jumlah",
+    "source": "brief P2a bagian 1, 2, 7",
+    "fn": "invoiceBasePrice",
+    "args": [{"name": "Tepung contoh", "base": "g", "conversions": {"kg": 1000, "sak": 25000}}, "g", {"total": 10}],
+    "error": "Jumlah wajib untuk harga dari nominal."
+  },
+  {
+    "name": "Satuan tidak terdaftar",
+    "source": "brief P2a bagian 1, 2, 7",
+    "fn": "toBase",
+    "args": [{"name": "Tepung contoh", "base": "g", "conversions": {"kg": 1000, "sak": 25000}}, 1, "botol"],
+    "error": "Satuan belum terdaftar."
+  },
+  {
+    "name": "Jumlah negatif",
+    "source": "brief P2a bagian 1, 2, 7",
+    "fn": "toBase",
+    "args": [{"name": "Tepung contoh", "base": "g", "conversions": {"kg": 1000, "sak": 25000}}, -1, "g"],
+    "error": "Angka harus nol atau positif."
+  }
+]
