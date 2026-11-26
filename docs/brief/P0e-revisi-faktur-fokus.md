@@ -46,3 +46,13 @@ Acuan kondisi sekarang: `docs/modul/produksi-ck/qa-screenshot/p0d/terang-1280-fa
 
 ## Di luar lingkup
 Halaman selain Faktur, login, database, Cloudflare/Staging, Prod.
+
+## Tambahan 1 (revisi owner 26 Nov, setelah dicoba di app.sngroup)
+Lanjut di cabang `codex/p0e` (sudah digabung dari `main`). Hanya halaman Faktur.
+
+1. **Ukuran tombol = tombol "Buat faktur"** di Daftar Stok (`apps/web/app/gaya/b/stok/page.tsx`, ukuran `default` template B: tinggi 36 px, padding `px-4`, huruf 14 px, ikon 16 px). Berlaku untuk keempat tombol Faktur (Tambah barang, Hapus, Simpan draf, Simpan final), jadi semuanya tetap seragam. Ini menggantikan ukuran `sm`/28 px di P0e. Di HP, tombol Simpan tetap berdampingan setengah lebar.
+2. **Total faktur diperbesar** di bilah Ringkasan: label "Total faktur" 16 px, nominal **24 px tebal**, sejajar tengah tegak lurus dengan tombol Simpan. Di HP: label 14 px, nominal 20 px tebal.
+3. **Subtotal rata kiri tepat di bawah label "Subtotal"**: tepi kiri angka segaris dengan tepi kiri label, bukan rata kanan. Angka tetap sejajar tengah tegak lurus dengan kotak isian di barisnya (selisih ≤ 2 px). Berlaku juga di HP.
+4. **Tombol Hapus turun sedikit**: titik tengah tombol 4 px di bawah titik tengah teks "Barang N". Ruang atas blok barang ditambah seperlunya supaya tombol tidak mepet ke garis atas blok (jarak tepi atas tombol ke garis atas blok ≥ 16 px).
+5. Tes Playwright mengukur poin 1–4. Tangkapan `qa-screenshot/p0e/` diperbarui (terang dan gelap, 360 dan 1280 px), `QA.md` diperbarui, CI hijau.
+6. **Alur pemeriksaan baru (keputusan owner):** setelah CI hijau, jalankan pratinjau lokal (`pnpm build` lalu `pnpm preview`), tulis tautan lokalnya di laporan, dan **tunggu owner mencoba di laptop**. Cabang ini tidak digabung ke `main` sebelum owner setuju.
