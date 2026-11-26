@@ -1,0 +1,11 @@
+{
+  "project_id": "ssn-p6a-fixture",
+  "api": {"port": 57421},
+  "db": {"port": 57422, "shadow_port": 57420, "major_version": 17},
+  "studio": {"enabled": false},
+  "local_smtp": {"enabled": false},
+  "analytics": {"enabled": false},
+  "realtime": {"enabled": false},
+  "storage": {"enabled": false},
+  "edge_runtime": {"enabled": false}
+}

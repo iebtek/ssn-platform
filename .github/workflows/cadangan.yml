@@ -1,0 +1,62 @@
+name: Cadangan database
+on:
+  schedule:
+    - cron: '7 19 * * *' # 02.07 WIB esok hari
+  workflow_dispatch:
+  push:
+    branches: ['codex/p6a']
+
+permissions:
+  contents: read
+
+jobs:
+  cadangan:
+    if: github.event_name != 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: bash scripts/cadangan/install-runner.sh
+      - name: Salin, enkripsi, unggah dan periksa retensi
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          AGE_RECIPIENT: ${{ secrets.AGE_RECIPIENT }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: python3 scripts/cadangan/backup.py backup >> "$GITHUB_STEP_SUMMARY"
+
+  bukti:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:17
+        ports: ['127.0.0.1:57432:5432']
+        env:
+          POSTGRES_USER: supabase_admin
+          POSTGRES_DB: p6a_drill
+          POSTGRES_HOST_AUTH_METHOD: trust
+        options: --health-cmd "pg_isready -U supabase_admin -d p6a_drill" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - run: bash scripts/cadangan/install-runner.sh
+      - name: Mulai Supabase khusus data contoh
+        run: |
+          mkdir -p "$RUNNER_TEMP/p6a/supabase"
+          cp scripts/cadangan/fixture-config.jsonc "$RUNNER_TEMP/p6a/supabase/config.jsonc"
+          npm install --prefix "$RUNNER_TEMP/cli" supabase@3.4.0
+          "$RUNNER_TEMP/cli/node_modules/.bin/supabase" start --workdir "$RUNNER_TEMP/p6a" --agent yes >/dev/null
+      - name: Uji perjalanan cadangan dan tiga kegagalan
+        run: python3 scripts/cadangan/test_flow.py | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
