@@ -1,3 +1,23 @@
+# QA P1b · Tambahan 4c
+
+Typecheck, lint, tes unit dan build lulus. Semua 66 skenario Playwright pada build beralamat contoh lulus, termasuk enam pemeriksaan halaman privasi pada Chromium 360/1280 dan WebKit 360 dalam tema terang dan gelap. Kedua tautan, muat ulang tanpa sesi, lebar layar dan axe lulus. Judul kebijakan ditemukan langsung pada HTML hasil ekspor. Bukti visual tersimpan di [folder P1b](qa-screenshot/p1b/). Persetujuan Owner atas isi kebijakan dan proses Publish Google belum diuji.
+
+# QA P1b · Area kerja per peran
+
+| Kriteria brief | Hasil dan bukti |
+|---|---|
+| Instalasi, tipe, lint, unit, build | Lolos dengan lockfile beku. Empat paket lolos pemeriksaan tipe. Vitest melaporkan 86 lulus dan dua kasus fase berikutnya dilewati. Ekspor statis diuji dengan dua nilai variabel build. |
+| Akses pengunjung dan lima peran | Playwright menguji Chromium 360/1280 dan WebKit 360, dalam tema terang dan gelap. Pengunjung membuka beranda tim. CK dan HO meminta login. Beranda awal, pemilih area dan grup HO sesuai peran. Percobaan membuka halaman terlarang menampilkan pesan dan tautan kembali. Bukti di [tes area](../../../tests/area.spec.ts). |
+| Aplikasi lama | Tujuh kartu memakai satu alamat contoh dari `NEXT_PUBLIC_APLIKASI_LAMA_URL`. Klik membuka tab baru. Build kedua dengan variabel kosong menonaktifkan ketujuh kartu dan menjelaskan alasannya. |
+| Akun dan halaman Masuk | Nama, peran, inisial, menu Keluar dan sidebar HP diperiksa. Halaman Masuk tanpa isian. Uji P1 meliputi akun belum diundang, pencabutan, konfigurasi Google, gangguan layanan dan keluar. Axe memeriksa beranda tim, halaman penolakan, Masuk dan menu akun terbuka. |
+| Bukti visual dan sistem desain | [40 tangkapan layar](qa-screenshot/p1b/) mencakup dua ukuran dan dua tema. Pada desktop, tampilan ringkas berupa sidebar ikon. Pada HP, tampilan ringkas berupa panel tertutup. Komponen memakai paket UI, tema dan template B yang sudah ada. |
+| Pemisahan pekerjaan | Pemeriksaan perubahan terhadap titik cabang bersama dengan main menghasilkan daftar kosong untuk supabase/, packages/db/ dan packages/domain/. |
+| CI dan pratinjau | [CI cabang P1b](https://github.com/iebtek/ssn-platform/actions/workflows/ci.yml?query=branch%3Acodex%2Fp1b). [Pengunjung lokal](http://127.0.0.1:4189/). Tab peran dibuka oleh alat pratinjau di Chrome uji. |
+
+**Temuan selama uji.** Instans Docker P1 sebelumnya masih memakai empat peran. Uji akhir memakai instans P1b terpisah dengan migrasi P1 lima peran. Pemeriksaan aksesibilitas juga menemukan label inisial dan perilaku fokus dropdown desktop. Tombol kini memakai teksnya sebagai nama aksesibel dan menu desktop mempertahankan akses ke konten utama.
+
+**Menunggu uji Owner.** Login Google sungguhan, alamat Apps Script operasional, iPhone fisik, dan pembatasan data CK oleh P2b belum dibuktikan oleh tes P1b. Pengujian ini memakai identitas fiktif dan Supabase lokal.
+
 # QA P1 · Login, peran dan Staging
 
 | Kriteria brief | Hasil dan bukti |

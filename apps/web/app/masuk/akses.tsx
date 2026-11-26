@@ -2,6 +2,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { db, LoginBelumDisiapkan } from "@ssn/db";
+import Link from "next/link";
+import { areaPeran, centralKitchen, menuItems, menuPath, outlet } from "../gaya/workspaces";
 import { WorkspaceShell } from "../gaya/workspace-shell";
 
 import { AksesContext, tujuan, type Akses } from "./sesi";
@@ -15,7 +17,13 @@ function kembali() {
 
 export function Pintu({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  if (pathname === "/privasi/" || pathname === "/privasi") return children;
+  return <PintuSesi pathname={pathname}>{children}</PintuSesi>;
+}
+
+function PintuSesi({ children, pathname }: { children: ReactNode; pathname: string }) {
   const login = pathname === "/masuk/" || pathname === "/masuk";
+  const publik = pathname === "/" || pathname.startsWith("/outlet/") || pathname === "/outlet";
   const [akses, setAkses] = useState<Akses>({ status: "memeriksa" });
 
   useEffect(() => {
@@ -54,7 +62,9 @@ export function Pintu({ children }: { children: ReactNode }) {
         if (!alive) return;
         if (sessionError) throw sessionError;
         if (!data.session || callback) {
-          if (!login) {
+          if (publik && !callback) {
+            setAkses({ status: "masuk" });
+          } else if (!login) {
             sessionStorage.setItem(tujuan, location.pathname + location.search + location.hash);
             location.replace("/masuk/");
           } else {
@@ -75,7 +85,8 @@ export function Pintu({ children }: { children: ReactNode }) {
         }
       } catch (error) {
         if (alive) {
-          if (!login) {
+          if (publik && !callback) setAkses({ status: "masuk" });
+          else if (!login) {
             sessionStorage.setItem(tujuan, location.pathname + location.search);
             location.replace("/masuk/");
           } else setAkses({ status: error instanceof LoginBelumDisiapkan ? "konfigurasi" : "gagal" });
@@ -109,12 +120,40 @@ export function Pintu({ children }: { children: ReactNode }) {
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [login]);
+  }, [login, publik]);
 
   let content: ReactNode = (
     <main aria-label="Memeriksa sesi" aria-busy="true" className="min-h-dvh animate-pulse bg-muted/30" />
   );
   if (login && akses.status !== "aktif" && akses.status !== "memeriksa") content = children;
-  if (!login && akses.status === "aktif") content = <WorkspaceShell>{children}</WorkspaceShell>;
+  const areas = areaPeran(akses.status === "aktif" ? akses.peran : undefined);
+  const pertama = areas[1] ?? outlet;
+  const awal = menuPath(pertama, pertama.home);
+  useEffect(() => {
+    if (pathname === "/" && (akses.status === "aktif" || akses.status === "masuk")) location.replace(awal);
+  }, [pathname, akses.status, awal]);
+  if (!login && pathname !== "/" && (akses.status === "aktif" || (publik && akses.status === "masuk"))) {
+    const slug = pathname.split("/")[1];
+    const area = areas.find((a) => a.slug === (slug === "gaya" ? centralKitchen.slug : slug));
+    const boleh =
+      area &&
+      (area.slug !== "head-office" ||
+        pathname === "/head-office/" ||
+        menuItems(area).some((i) => i.path === pathname));
+    content = (
+      <WorkspaceShell space={area ?? pertama} areas={areas}>
+        {boleh ? (
+          children
+        ) : (
+          <section className="space-y-3">
+            <h1 className="text-2xl font-semibold">Halaman ini bukan untuk peranmu</h1>
+            <Link href={awal} className="underline">
+              Kembali ke {pertama.name}
+            </Link>
+          </section>
+        )}
+      </WorkspaceShell>
+    );
+  }
   return <AksesContext.Provider value={akses}>{content}</AksesContext.Provider>;
 }

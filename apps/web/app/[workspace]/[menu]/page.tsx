@@ -1,6 +1,6 @@
 import { FolderOpen } from "lucide-react";
 import { notFound } from "next/navigation";
-import { menuItems, slug, workspaces } from "../../gaya/workspaces";
+import { alamatLama, menuItems, slug, workspaces } from "../../gaya/workspaces";
 import { Empty, EmptyHeader, EmptyMedia, EmptyDescription } from "../../gaya/b/_ui/empty";
 
 export function generateStaticParams() {
@@ -22,9 +22,18 @@ export default async function Upcoming({ params }: { params: Promise<{ workspace
           <FolderOpen />
         </EmptyMedia>
         <h1 className="text-sm font-medium tracking-tight">{item.name}</h1>
-        <EmptyDescription>Segera hadir</EmptyDescription>
-        {item.group.legacy && (
-          <EmptyDescription>Menu ini masih berjalan di SSN Apps Script.</EmptyDescription>
+        {item.group.legacy ? (
+          <EmptyDescription>
+            {alamatLama ? (
+              <a href={alamatLama} target="_blank" rel="noopener noreferrer" className="underline">
+                Buka di aplikasi lama, lalu pilih {item.name}
+              </a>
+            ) : (
+              "Alamat aplikasi lama belum diatur"
+            )}
+          </EmptyDescription>
+        ) : (
+          <EmptyDescription>Segera hadir</EmptyDescription>
         )}
       </EmptyHeader>
     </Empty>

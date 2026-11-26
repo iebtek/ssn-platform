@@ -1,9 +1,9 @@
 // Kiranism/next-shadcn-dashboard-starter · src/app/dashboard/layout.tsx + src/components/layout/{app-sidebar,header}.tsx
 "use client";
 import { useState } from "react";
-import { UserCircle } from "lucide-react";
+import { ChevronsUpDown } from "lucide-react";
 import { labelPeran } from "@ssn/domain/peran";
-import { useAkses, keluar } from "../masuk/sesi";
+import { useAkses, keluar, type Akses } from "../masuk/sesi";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,23 +31,77 @@ import {
   SidebarInset,
   SidebarProvider,
   SidebarRail,
+  SidebarFooter,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
   SidebarTrigger,
+  useSidebar,
 } from "@ssn/ui/components/sidebar";
 import { MenuLinks, WorkspaceBrand } from "./navigation";
 import { usePathname } from "next/navigation";
-import { centralKitchen, menuItems, menuPath, workspaces } from "./workspaces";
+import { menuItems, menuPath, type Workspace } from "./workspaces";
 import { ThemeToggle } from "./theme-toggle";
 import { Separator } from "./b/_ui/separator";
 
-export function WorkspaceShell({ children }: { children: ReactNode }) {
+function MenuAkun({ akses, onError }: { akses: Extract<Akses, { status: "aktif" }>; onError: () => void }) {
+  const { isMobile } = useSidebar();
+  const inisial = akses.nama
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase();
+  return (
+    <SidebarFooter className="group-data-[collapsible=icon]:px-1">
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <DropdownMenu modal={isMobile}>
+            <DropdownMenuTrigger asChild>
+              <SidebarMenuButton size="lg" tooltip={akses.nama + " · " + labelPeran[akses.peran]}>
+                <span className="sr-only">Menu akun </span>
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-sm font-semibold text-sidebar-accent-foreground">
+                  {inisial}
+                </span>
+                <span className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:sr-only">
+                  <span className="truncate font-medium">{akses.nama}</span>
+                  <span className="text-xs">{labelPeran[akses.peran]}</span>
+                </span>
+                <ChevronsUpDown className="ml-auto group-data-[collapsible=icon]:hidden" />
+              </SidebarMenuButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent navigationLabel="Akun" side="top" align="start">
+              <DropdownMenuLabel>
+                {akses.nama} · {labelPeran[akses.peran]}
+              </DropdownMenuLabel>
+              <DropdownMenuItem
+                onSelect={() => {
+                  void keluar().catch(onError);
+                }}
+              >
+                Keluar
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </SidebarMenuItem>
+      </SidebarMenu>
+    </SidebarFooter>
+  );
+}
+
+export function WorkspaceShell({
+  children,
+  space,
+  areas,
+}: {
+  children: ReactNode;
+  space: Workspace;
+  areas: Workspace[];
+}) {
   const pathname = usePathname();
   const akses = useAkses();
   const [logoutError, setLogoutError] = useState(false);
-  const workspace = workspaces.find((item) => pathname.split("/")[1] === item.slug) ?? centralKitchen;
-  const space =
-    workspace.slug === "head-office" && akses.status === "aktif" && akses.peran === "owner"
-      ? { ...workspace, groups: [...workspace.groups, { name: "Pengguna" }] }
-      : workspace;
   const item = menuItems(space).find((item) => item.path === pathname);
   const screen = item?.name ?? space.home;
   const group = item?.group.children && item.group.name;
@@ -60,7 +114,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       >
         <Sidebar collapsible="icon" variant="inset">
           <SidebarHeader className="group-data-[collapsible=icon]:px-1">
-            <WorkspaceBrand space={workspace} />
+            <WorkspaceBrand space={space} areas={areas} />
           </SidebarHeader>
           <SidebarContent className="overflow-x-hidden">
             <SidebarGroup className="group-data-[collapsible=icon]:px-1">
@@ -69,6 +123,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
             </SidebarGroup>
           </SidebarContent>
 
+          {akses.status === "aktif" && <MenuAkun akses={akses} onError={() => setLogoutError(true)} />}
           <SidebarRail />
         </Sidebar>
         <SidebarInset className="min-h-0 min-w-0 overflow-hidden outline-none md:ring-1 md:ring-foreground/10">
@@ -105,32 +160,10 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
             </Breadcrumb>
             <MenuSearch space={space} />
             <ThemeToggle />
-            {akses.status === "aktif" && (
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  className="flex shrink-0 items-center gap-2 rounded-md p-1"
-                  aria-label={"Menu akun " + akses.nama + ", " + labelPeran[akses.peran]}
-                >
-                  <UserCircle className="size-5" />
-                  <span className="max-w-28 truncate text-left text-xs">
-                    {akses.nama}
-                    <br />
-                    {labelPeran[akses.peran]}
-                  </span>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuLabel>
-                    {akses.nama} · {labelPeran[akses.peran]}
-                  </DropdownMenuLabel>
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      void keluar().catch(() => setLogoutError(true));
-                    }}
-                  >
-                    Keluar
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+            {akses.status !== "aktif" && (
+              <Link href="/masuk/" className="text-xs underline">
+                Masuk (Head Office/CK)
+              </Link>
             )}
           </header>
           {logoutError && <p role="alert">Gagal keluar. Coba lagi.</p>}

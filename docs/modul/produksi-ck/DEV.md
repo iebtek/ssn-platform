@@ -1,3 +1,17 @@
+# P1b bagian 4c · Kebijakan Privasi
+
+Halaman publik `/privasi/` dapat dibuka langsung dari Masuk dan Team Outlet/CK. Konten ikut dalam HTML ekspor statis dan dapat dibaca sebelum pemeriksaan sesi. Tanggal berlaku mengikuti tanggal brief, 26 November 2026. Pengaturan Branding di Google Cloud dikerjakan Owner.
+
+# P1b · Area kerja per peran
+
+Team Outlet/CK terbuka lewat `/outlet/`. Beranda awal memeriksa sesi P1. Pengunjung masuk ke Team Outlet/CK. Owner, Manager dan Inventory mulai di Central Kitchen. HRD dan Logistik mulai di Head Office. Sesudah login dari tautan langsung, aplikasi kembali ke tujuan semula dan memeriksa peran.
+
+Pemilih area, kartu, pencarian dan menu samping memakai daftar grup yang sama. Halaman Head Office juga mencocokkan jalurnya dengan daftar itu sebelum menampilkan konten. Halaman Masuk memakai komponen tombol dan token peringatan yang sudah ada. Menu akun menggunakan footer sidebar, tombol menu dan dropdown dari paket UI. Tidak ada paket tambahan.
+
+Isi variabel build `NEXT_PUBLIC_APLIKASI_LAMA_URL` di Cloudflare dengan alamat awal aplikasi lama, lalu bangun ulang. Kartu dan menu berlabel “di aplikasi lama” membuka alamat tersebut di tab baru. Alamat kosong menonaktifkan kartu. CI memakai alamat contoh, lalu membuat build kedua dengan variabel kosong.
+
+**Pratinjau lokal.** Jalankan server ekspor di port 4189 pada 127.0.0.1. Dengan konfigurasi Supabase QA lokal yang sama dengan build, jalankan `node tests/pratinjau-area.mjs`. Chrome membuka enam tab dengan sesi terpisah per alamat lokal. Di luar Chrome uji, tautan terbuka sebagai pengunjung. Data dan sesi uji dibuat dengan alat QA P1.
+
 # P1 · Login Google, peran dan Staging
 
 ## Akses aplikasi

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Archive,
   Building2,
@@ -31,7 +31,7 @@ import {
   DropdownMenuTrigger,
 } from "@ssn/ui/components/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@ssn/ui/components/sidebar";
-import { menuPath, workspaces, type MenuGroup, type Workspace } from "./workspaces";
+import { alamatLama, menuPath, type MenuGroup, type Workspace } from "./workspaces";
 
 const icons = {
   Pengguna: Users,
@@ -44,7 +44,7 @@ const icons = {
   Pengajuan: Send,
   "Menu lain": Folder,
   HRD: ClipboardList,
-  "Logistik dan Maintenance": Truck,
+  "Logistik & Maintenance": Truck,
   Inventory: Archive,
 };
 const workspaceIcons = {
@@ -61,7 +61,7 @@ export function LegacyBadge() {
   );
 }
 
-export function WorkspaceBrand({ space }: { space: Workspace }) {
+export function WorkspaceBrand({ space, areas }: { space: Workspace; areas: Workspace[] }) {
   const { state, isMobile, setOpenMobile } = useSidebar();
   const trigger = useRef<HTMLButtonElement>(null);
   const [wide, setWide] = useState(false);
@@ -148,7 +148,7 @@ export function WorkspaceBrand({ space }: { space: Workspace }) {
               <DropdownMenuLabel className="text-xs font-semibold text-muted-foreground">
                 Area kerja
               </DropdownMenuLabel>
-              {workspaces.map((item) => {
+              {areas.map((item) => {
                 const ItemIcon = workspaceIcons[item.slug as keyof typeof workspaceIcons];
                 return (
                   <DropdownMenuItem key={item.slug} className="workspace-option" asChild>
@@ -186,34 +186,45 @@ function MenuBranch({ group, space, current }: { group: MenuGroup; space: Worksp
   const active = group.children?.includes(current) ?? group.name === current;
   const [open, setOpen] = useState(active);
   const Icon = icons[group.name as keyof typeof icons] ?? Package;
+  function menuLink(name: string, children: ReactNode, className?: string) {
+    const props = {
+      className,
+      onClick: () => setOpenMobile(false),
+      "aria-current": name === current ? ("page" as const) : undefined,
+    };
+    return group.legacy ? (
+      <a
+        {...props}
+        href={alamatLama || undefined}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-disabled={!alamatLama || undefined}
+      >
+        {children}
+        <LegacyBadge />
+      </a>
+    ) : (
+      <Link {...props} href={menuPath(space, name)}>
+        {children}
+      </Link>
+    );
+  }
   if (!group.children)
     return (
       <SidebarMenuItem>
         <SidebarMenuButton className="ssn-menu-row" asChild tooltip={group.name} isActive={active}>
-          <Link
-            href={menuPath(space, group.name)}
-            aria-current={active ? "page" : undefined}
-            onClick={() => setOpenMobile(false)}
-          >
-            <Icon />
-            <span>{group.name}</span>
-          </Link>
+          {menuLink(
+            group.name,
+            <>
+              <Icon />
+              <span>{group.name}</span>
+            </>,
+          )}
         </SidebarMenuButton>
       </SidebarMenuItem>
     );
-
   function childLink(name: string) {
-    return (
-      <Link
-        href={menuPath(space, name)}
-        aria-current={name === current ? "page" : undefined}
-        onClick={() => setOpenMobile(false)}
-        className="ssn-menu-row ssn-menu-child"
-      >
-        <span>{name}</span>
-        {group.legacy && <LegacyBadge />}
-      </Link>
-    );
+    return menuLink(name, <span>{name}</span>, "ssn-menu-row ssn-menu-child");
   }
   if (state === "collapsed" && !isMobile)
     return (
