@@ -32,15 +32,36 @@ Keputusan owner 26 Nov 2026, disalin dari cara kerja Prod SN-Sistem (PRD fondasi
 - Pemilih area kerja hanya menampilkan area yang boleh dibuka. Team Outlet/CK selalu tampil.
 - Membuka alamat halaman yang bukan haknya menampilkan pesan "Halaman ini bukan untuk peranmu" dengan tautan ke area kerjanya, bukan halaman kosong. Database tetap menjadi penjaga utama: P2b menolak data CK untuk HRD dan Logistik.
 
-### 4. Tes
+### 4. Revisi tampilan dari owner (26 Nov)
+Gambar acuan ada di `docs/modul/platform/referensi-login-profil/`. **Gambar itu hanya acuan susunan.** Warna, huruf, ukuran, radius, dan komponen tetap memakai design system yang sudah ada (`packages/ui`, token tema, template B). Jangan menambah warna, font, atau gaya baru. Bila komponen yang dibutuhkan sudah ada di repo, pakai itu dan jangan membuat versi sendiri.
+
+**a. Menu akun pindah ke kiri bawah sidebar**
+- Sekarang menu akun ada di kanan atas header (`profil-header-sekarang.png`). Pindahkan ke **footer sidebar**, mengikuti pola NavUser di blok sidebar resmi shadcn (mis. `sidebar-07`).
+- Susun dengan komponen yang sudah ada: `SidebarFooter`, `SidebarMenu`, `SidebarMenuButton`, dan `DropdownMenu` dari `packages/ui`. Bila perlu Avatar, tambahkan komponen resmi shadcn ke `packages/ui` lewat CLI, bukan membuat sendiri.
+- Isi tombol: lingkaran inisial nama, lalu **nama** dan **peran** dua baris, dengan ikon panah atas-bawah di kanan. Klik membuka menu yang berisi nama, peran, dan **Keluar**.
+- Saat sidebar diciutkan ke ikon, yang tampil hanya lingkaran inisial dengan tooltip. Di HP, menu akun ada di bagian bawah sidebar yang terbuka dari tombol menu.
+- Header tetap berisi pencarian menu dan tombol tema. Ikon akun di header dihapus.
+- Pengunjung Team Outlet/CK tanpa sesi tidak melihat menu akun. Sebagai gantinya ada tautan "Masuk (Head Office/CK)" (bagian 3).
+
+**b. Halaman Masuk mengikuti susunan blok `login-05` shadcn**
+- Acuan: `login-05-shadcn.png` (dari ui.shadcn.com/blocks/login, `npx shadcn@latest add login-05`). Blok itu boleh dipasang sebagai titik awal, lalu disesuaikan ke design system kita.
+- Susunan: tanpa kartu, rata tengah di halaman. Dari atas ke bawah: logo Seblak Ngambek (`/brand/logo.png`), judul "Masuk ke SSN Platform", satu baris keterangan "Pakai akun Google yang sudah diundang Owner.", lalu satu tombol lebar penuh **Masuk dengan Google** dengan ikon Google.
+- **Dihapus dari acuan**: isian email, tombol Login, garis "Or", tombol Apple, tautan Sign up, dan teks Terms/Privacy. Google tetap satu-satunya cara masuk.
+- Pesan galat ("belum diundang", "dicabut", "belum disiapkan", "gagal") tampil di atas tombol dengan gaya peringatan dari design system. Tombol Keluar/coba akun lain tetap ada seperti di P1.
+- Tombol tema tetap di kanan atas. Rapi di 360 px dan 1280 px, terang dan gelap.
+
+### 5. Tes
 - Playwright 360 dan 1280 px, terang dan gelap, untuk: pengunjung tanpa sesi (melihat Team Outlet/CK, tidak bisa membuka CK atau HO), dan masing-masing kelima peran (melihat area dan grup sesuai tabel bagian 1).
 - Tautan aplikasi lama: alamat dari variabel, terbuka di tab baru, dan kartu nonaktif bila variabel kosong.
-- axe lolos di beranda Team Outlet/CK dan halaman "bukan untuk peranmu".
+- Menu akun di footer sidebar: tampil nama dan peran, Keluar berfungsi, tampil benar saat sidebar diciutkan dan di HP. Tes P1 yang mencari menu akun di header disesuaikan.
+- Halaman Masuk baru: semua pesan galat P1 tetap tampil, dan tidak ada isian email.
+- axe lolos di beranda Team Outlet/CK, halaman "bukan untuk peranmu", halaman Masuk, dan menu akun yang terbuka.
 
 ## Kriteria selesai
 - [ ] `pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm build` lolos. CI hijau di `codex/p1b`.
-- [ ] Semua tes bagian 4 lulus di Chromium 360 dan 1280 px serta WebKit 360 px.
-- [ ] Tangkapan di `docs/modul/produksi-ck/qa-screenshot/p1b/`: beranda Team Outlet/CK, pemilih area kerja untuk Owner dan untuk HRD, menu Head Office untuk Logistik, dan halaman "bukan untuk peranmu". Terang dan gelap, 360 dan 1280 px.
+- [ ] Semua tes bagian 5 lulus di Chromium 360 dan 1280 px serta WebKit 360 px.
+- [ ] Tangkapan di `docs/modul/produksi-ck/qa-screenshot/p1b/`: beranda Team Outlet/CK, pemilih area kerja untuk Owner dan untuk HRD, menu Head Office untuk Logistik, halaman "bukan untuk peranmu", halaman Masuk baru (tanpa galat dan dengan galat), serta menu akun di footer sidebar (tertutup, terbuka, dan sidebar diciutkan). Terang dan gelap, 360 dan 1280 px.
+- [ ] Tidak ada warna, font, atau komponen tiruan baru. Komponen tambahan hanya komponen resmi shadcn yang dipasang ke `packages/ui`.
 - [ ] `git diff --stat main...codex/p1b` tidak menyentuh `supabase/**`, `packages/db/**`, atau `packages/domain/**`.
 - [ ] `DEV.md` dan `QA.md` diperbarui untuk P1b, termasuk nama variabel `NEXT_PUBLIC_APLIKASI_LAMA_URL`.
 - [ ] Setelah CI hijau: jalankan pratinjau lokal, sediakan cara mudah mencoba sebagai pengunjung tanpa sesi dan sebagai beberapa peran fiktif, tulis tautannya di laporan, lalu **tunggu owner mencoba**.
