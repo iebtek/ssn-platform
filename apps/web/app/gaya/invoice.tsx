@@ -267,7 +267,7 @@ export function InvoiceForm() {
           <span className="text-sm">Total faktur</span>
           <output data-testid="total" className="font-bold tabular-nums">{formatRupiah(total)}</output>
         </p>
-        <div className="flex justify-end gap-2">
+        <div className="grid grid-cols-2 gap-2 md:flex md:justify-end">
           <Button
             type="button"
             variant="outline"

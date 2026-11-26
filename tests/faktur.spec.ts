@@ -37,8 +37,13 @@ for (const mode of ["terang", "gelap"]) {
       const saveFinal = await rect(final);
       expect(saveDraft.top).toBe(saveFinal.top);
       expect(saveDraft.right).toBeLessThan(saveFinal.left);
-      if (mobile) expect(value.bottom).toBeLessThan(saveDraft.top);
-      else {
+      if (mobile) {
+        const label = await rect(bar.getByText("Total faktur", { exact: true }));
+        expect(value.bottom).toBeLessThan(saveDraft.top);
+        expect(saveDraft.left).toBe(label.left);
+        expect(saveFinal.right).toBe(value.right);
+        expect(saveDraft.width).toBe(saveFinal.width);
+      } else {
         expect(value.right).toBeLessThan(saveDraft.left);
         expect(value.top).toBeLessThan(saveDraft.bottom);
         expect(value.bottom).toBeGreaterThan(saveDraft.top);
