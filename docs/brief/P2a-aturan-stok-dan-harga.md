@@ -49,7 +49,7 @@ Sumber aturan: `docs/modul/produksi-ck/PRD.md` bagian 6.3, 6.4, dan keputusan 12
 ### 5. Rekap Daftar Stok per periode (keputusan 146)
 - Per barang untuk rentang tanggal: Awal, Masuk (Faktur), Keluar (Terbuang), Selisih Opname (Selisih Hitung + Telat Input), dan Akhir, dengan `Akhir = Awal + Masuk − Keluar + Selisih Opname`. Rincian selalu pas dijumlah ke totalnya.
 - Void Stok Terbuang mengurangi kolom Keluar, dan Void Faktur mengurangi Masuk (keputusan 129).
-- Status stok terhadap Min: di bawah Min, normal, atau di atas Max (6.3).
+- Status stok terhadap Min: "Di bawah Min" atau "Normal". Max sudah dihapus (keputusan 89, menggantikan 6.3).
 
 ### 6. Purchase Order dari Faktur (keputusan 120, 121)
 - `Sisa = Dipesan − Sudah diterima − Diterima ini`. Sisa tidak pernah minus: jumlah yang melebihi sisa menjadi galat.
