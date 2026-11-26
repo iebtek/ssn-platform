@@ -18,3 +18,17 @@ Uji ulang lokal pada 26 November 2026 memakai Supabase CLI lokal, folder sebagai
 **Belum terbukti di layanan asli.** Koneksi Session pooler Staging, izin token S3, unggah/unduh R2, penghapusan otomatis setelah 30 hari, eksekusi sesuai jadwal, penerimaan notifikasi kegagalan, dan status aktif proyek setelah sepekan. Pemulihan ke project Supabase terkelola baru serta login Google sesudahnya juga menunggu uji Owner dan PM. Setelah merge dan pengisian secret, jalankan cadangan manual lalu uji pulih manual dan periksa kedua ringkasannya sebelum memasukkan data asli.
 
 **Revisi sakelar dan pemicu.** Uji di titik masuk skrip membuat proses cadangan gagal dengan enam nama secret yang kosong dan proses pulih gagal dengan lima nama. Pemeriksaan ini juga berjalan dalam job bukti pada push dan pull request yang menyentuh skrip atau salah satu workflow cadangan. Job operasional memerlukan sakelar aktif, cabang utama, serta pemicu manual atau jadwal. Saat sakelar belum aktif, job peringatan menampilkan pesan di GitHub Actions. Pengujian cloud setelah aktivasi tetap menjadi bagian uji Staging.
+
+## P6b — pemilihan sumber Staging
+
+| Pemeriksaan | Bukti |
+|---|---|
+| Prioritas dan spasi | Lolos lokal. Data contoh menguji Staging saja, kedua secret valid dengan alamat khusus terpilih, serta alamat khusus dengan spasi dan baris baru. |
+| Format rusak | Lolos lokal. Enam kasus menguji skema, host, port, path, user, dan kata sandi kosong. Tiap kasus memeriksa alasan peringatan, saran untuk Owner, serta pemilihan Staging. |
+| Koneksi gagal setelah format lolos | Lolos lokal. Simulasi kueri gagal menghentikan cadangan setelah satu percobaan. |
+| Kerahasiaan | Tes membuat kata sandi sementara dan mencocokkan seluruh keluaran pemilihan sumber dengan pesan yang hanya memuat nama secret dan petunjuk format. |
+| Lingkup dan CI | Perubahan terbatas pada workflow cadangan, skrip cadangan, dan dokumen platform terkait. Uji salin sampai pulih memakai data contoh dalam [CI cabang P6b](https://github.com/iebtek/ssn-platform/actions/workflows/ci.yml?query=branch%3Acodex%2Fp6b). |
+
+Pemeriksaan tipe, lint, tes, dan build bersih lulus lokal.
+
+Cadangan dan uji pulih dengan secret Staging asli menunggu PM setelah penggabungan. P6b tidak mengubah layar.

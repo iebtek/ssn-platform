@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess as sp
+import sys
 import tarfile
 import tempfile
 from urllib.parse import unquote, urlsplit
@@ -45,7 +46,9 @@ def sql(statement, env):
 def check_cloud_secrets(action):
     required = {"R2_BUCKET": "R2_BUCKET", "R2_ENDPOINT": "R2_ENDPOINT"}
     if action == "backup":
-        required.update(BACKUP_DATABASE_URL="BACKUP_DATABASE_URL", AGE_RECIPIENT="AGE_RECIPIENT",
+        if not os.environ.get("BACKUP_DATABASE_URL", "").strip():
+            required["BACKUP_DATABASE_URL atau SUPABASE_STAGING_DB_URL"] = "SUPABASE_STAGING_DB_URL"
+        required.update(AGE_RECIPIENT="AGE_RECIPIENT",
                         R2_ACCESS_KEY_ID="AWS_ACCESS_KEY_ID", R2_SECRET_ACCESS_KEY="AWS_SECRET_ACCESS_KEY")
     else:
         required.update(AGE_IDENTITY="AGE_IDENTITY", R2_READ_ACCESS_KEY_ID="AWS_ACCESS_KEY_ID",
@@ -55,18 +58,51 @@ def check_cloud_secrets(action):
         raise Failure("GitHub Secret belum diisi: " + ", ".join(missing))
 
 
+def pooler_env(address):
+    try:
+        uri = urlsplit(address.strip())
+    except ValueError:
+        raise Failure("Host pooler tidak valid") from None
+    if uri.scheme not in ("postgres", "postgresql"):
+        raise Failure("Skema URL harus postgres atau postgresql")
+    if not re.fullmatch(r"[a-z0-9-]+\.pooler\.supabase\.com", uri.hostname or ""):
+        raise Failure("Host pooler tidak valid")
+    try:
+        port = uri.port
+    except ValueError:
+        port = None
+    if port != 5432:
+        raise Failure("Port Session pooler harus 5432")
+    if uri.path != "/postgres":
+        raise Failure("Path database harus /postgres")
+    if not re.fullmatch(r"[^.\s]+\.[a-z0-9]+", unquote(uri.username or "")):
+        raise Failure("User Session pooler harus menyertakan referensi project")
+    if not uri.password:
+        raise Failure("Kata sandi kosong")
+    return dict(PGHOST=uri.hostname, PGPORT="5432", PGUSER=unquote(uri.username),
+                PGPASSWORD=unquote(uri.password), PGDATABASE="postgres", PGSSLMODE="require")
+
+
 def source_env():
     # PG* terpisah mencegah URI dan kata sandi muncul di argumen proses.
     if os.environ.get("LOCAL_STORE"):
         return dict(os.environ, PGHOST="127.0.0.1", PGPORT="57422", PGUSER="postgres",
                     PGDATABASE="postgres")
-    uri = urlsplit(os.environ["BACKUP_DATABASE_URL"])
-    if (uri.scheme not in ("postgres", "postgresql") or not uri.hostname
-            or not uri.hostname.endswith(".pooler.supabase.com") or uri.port != 5432
-            or uri.path != "/postgres" or not uri.password or not uri.username):
-        raise Failure("Periksa koneksi Session pooler IPv4 port 5432")
-    return dict(os.environ, PGHOST=uri.hostname, PGPORT="5432", PGUSER=unquote(uri.username),
-                PGPASSWORD=unquote(uri.password), PGDATABASE="postgres", PGSSLMODE="require")
+    for name in ("BACKUP_DATABASE_URL", "SUPABASE_STAGING_DB_URL"):
+        address = os.environ.get(name, "").strip()
+        if not address:
+            continue
+        try:
+            connection = pooler_env(address)
+        except Failure as error:
+            if name == "SUPABASE_STAGING_DB_URL":
+                raise Failure(f"{name}: {error}") from None
+            print(f"::warning::{error}. Hapus atau betulkan BACKUP_DATABASE_URL.",
+                  file=sys.stderr)
+            continue
+        print(f"Sumber cadangan: {name}", file=sys.stderr)
+        return dict(os.environ, **connection)
+    raise Failure("Isi BACKUP_DATABASE_URL atau SUPABASE_STAGING_DB_URL yang valid")
 
 
 def drill_env():

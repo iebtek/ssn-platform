@@ -22,11 +22,12 @@ Python 3 memakai pustaka standar. Klien resmi PostgreSQL 17 membuat salinan, `ag
 1. Di Cloudflare, aktifkan R2, buat **bucket privat khusus Staging**, lalu buka **Settings → Object lifecycle rules**. Tambahkan aturan aktif untuk menghapus objek berawalan `cadangan/` setelah **30 hari**. Kedua berkas tercakup. R2 biasanya memproses kedaluwarsa dalam 24 jam. Setiap malam skrip menghitung semua objek dalam awalan tersebut dan membuat workflow merah jika ada yang berumur lebih dari 31 hari. [Aturan retensi Cloudflare](https://developers.cloudflare.com/r2/buckets/object-lifecycles/)
 2. Dari **R2 → Manage API tokens**, buat satu token **Object Read & Write** dan satu **Object Read Only**, masing-masing dibatasi ke bucket ini. Simpan endpoint S3 dari dasbor. Saat pindah lingkungan sesuai keputusan Owner, gunakan bucket dan kredensial tersendiri agar pemilihan cadangan terbaru selalu merujuk ke lingkungan yang dimaksud. [Pengaturan API S3 R2](https://developers.cloudflare.com/r2/get-started/s3/)
 3. Owner membuat pasangan kunci di komputer sendiri dengan `age-keygen -o identitas-cadangan.txt` di folder privat di luar repo. Simpan berkas itu di pengelola rahasia dan simpan salinan pemulihan terpisah. Perintah `age-keygen -y identitas-cadangan.txt` menampilkan pasangan publiknya. Kunci publik cukup untuk membuat cadangan. Membaca bucket saja belum membuka data. Siapa pun yang menguasai kunci privat dan arsip dapat membacanya. Bila kunci privat hilang, arsip lama tidak dapat dipulihkan. Saat rotasi, simpan identitas lama sampai semua arsip terkait habis masa retensinya. [Panduan age](https://github.com/FiloSottile/age)
-4. Buka **GitHub → Settings → Secrets and variables → Actions → New repository secret**. Isi nama di tabel. Owner mengambil koneksi dari **Connect → Session pooler** pada `ssn-staging` dan memastikan karakter khusus dalam kata sandi sudah dikodekan sesuai format URL.
+4. Buka **GitHub → Settings → Secrets and variables → Actions → New repository secret**. Isi nama di tabel. Selama Staging, gunakan kembali secret migrasi yang sudah terpasang. Owner dapat menghapus `BACKUP_DATABASE_URL` lama agar cadangan langsung memakai alamat Staging.
 
 | Pengaturan GitHub | Isi yang disiapkan Owner | Dipakai oleh |
 |---|---|---|
-| `BACKUP_DATABASE_URL` | Alamat koneksi Session pooler database Staging | Cadangan |
+| `SUPABASE_STAGING_DB_URL` | Alamat Session pooler Staging yang dipakai migrasi | Cadangan bila alamat khusus kosong atau salah format |
+| `BACKUP_DATABASE_URL` | Opsional selama Staging. Alamat khusus ini mendapat prioritas bila formatnya valid | Cadangan |
 | `AGE_RECIPIENT` | Kunci publik age | Cadangan |
 | `AGE_IDENTITY` | Isi berkas identitas privat age | Uji pulih |
 | `R2_ENDPOINT`, `R2_BUCKET` | Endpoint S3 dan nama bucket khusus | Keduanya |
@@ -36,6 +37,10 @@ Python 3 memakai pustaka standar. Klien resmi PostgreSQL 17 membuat salinan, `ag
 
 5. Saat sakelar belum aktif, peringatan **Cadangan belum diaktifkan** muncul dan pekerjaan terjadwal selesai hijau. Saat aktif, secret yang kosong membuat pekerjaan terkait gagal dengan nama pengaturan yang harus diisi.
 6. Setelah PM menggabungkan cabang, jalankan **Actions → Cadangan database → Run workflow** di `main`. Tunggu hijau dan cek dua objek di R2. Lalu jalankan **Uji pulih bulanan** dan buka **Summary**. Pastikan notifikasi Actions ke surel aktif di pengaturan pribadi akun yang menjalankan atau memperbarui jadwal. Langkah gagal membuat job merah. Pada jadwal berikutnya, PM memeriksa waktu, hasil dan penerima notifikasi sebenarnya.
+
+Spasi dan baris baru di kedua ujung alamat dibuang sebelum pemeriksaan. Bila alamat khusus salah format, Actions memberi peringatan untuk menghapus atau membetulkannya. Bila formatnya valid tetapi koneksinya gagal, cadangan berhenti. Log pemilihan hanya menampilkan nama secret.
+
+Saat Owner menyetujui perpindahan ke Prod kelak, PM menonaktifkan sakelar dan melepas pemetaan `SUPABASE_STAGING_DB_URL` dari workflow cadangan. Owner mengisi `BACKUP_DATABASE_URL` dari **Connect → Session pooler** lingkungan tujuan, port 5432, dengan karakter khusus kata sandi dikodekan untuk URL. Siapkan bucket, akses R2, dan kunci lingkungan tujuan sebelum mengaktifkan kembali dan menguji satu putaran cadangan serta pemulihan.
 
 ## Apakah cadangan mencegah project tertidur?
 
