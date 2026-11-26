@@ -1,14 +1,14 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types.generated";
 
+export class LoginBelumDisiapkan extends Error {}
+
 export function createBrowserClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!url || !anonKey) {
-    throw new Error(
-      "Atur NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY untuk memakai Supabase.",
-    );
+    throw new LoginBelumDisiapkan();
   }
   return createClient<Database>(url, anonKey);
 }
@@ -44,11 +44,12 @@ export async function ubahUndangan(current: Undangan, change: { peran: Peran } |
 export async function masukGoogle(redirectTo: string) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const apikey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !apikey) throw new Error("Konfigurasi login belum lengkap.");
+  if (!url || !apikey) throw new LoginBelumDisiapkan();
   const settings = await fetch(url + "/auth/v1/settings", { headers: { apikey } });
-  if (!settings.ok || !(await settings.json()).external?.google) {
-    throw new Error("Penyedia Google belum aktif.");
-  }
+  if (!settings.ok) throw new Error("Gagal memeriksa konfigurasi login.");
+  const { external } = await settings.json();
+  if (external?.google === false) throw new LoginBelumDisiapkan();
+  if (external?.google !== true) throw new Error("Konfigurasi penyedia tidak terbaca.");
   const { error } = await db().auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo, queryParams: { prompt: "select_account" } },

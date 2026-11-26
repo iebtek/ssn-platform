@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Image from "next/image";
-import { db, masukGoogle } from "@ssn/db";
+import { db, masukGoogle, LoginBelumDisiapkan } from "@ssn/db";
 import { Button } from "@ssn/ui/components/button";
 import { Card, CardContent } from "@ssn/ui/components/card";
 import { TooltipProvider } from "@ssn/ui/components/tooltip";
@@ -11,13 +11,14 @@ import { useAkses } from "./sesi";
 const pesan = {
   belum: "Akun Google ini belum diundang. Minta Owner mengundangmu.",
   dicabut: "Akses kamu sudah dicabut",
+  konfigurasi: "Login Google belum disiapkan di lingkungan ini. Hubungi PM.",
   gagal: "Gagal masuk. Coba lagi atau hubungi Owner.",
 };
 export default function Masuk() {
   const akses = useAkses();
-  const [failed, setFailed] = useState(false);
+  const [galat, setGalat] = useState<"konfigurasi" | "gagal" | null>(null);
   const [busy, setBusy] = useState(false);
-  const message = failed ? pesan.gagal : pesan[akses.status as keyof typeof pesan];
+  const message = galat ? pesan[galat] : pesan[akses.status as keyof typeof pesan];
   async function masuk() {
     setBusy(true);
     try {
@@ -27,8 +28,8 @@ export default function Masuk() {
         if (error && error.name !== "AuthSessionMissingError") throw error;
       }
       await masukGoogle(location.origin + "/masuk/");
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setGalat(error instanceof LoginBelumDisiapkan ? "konfigurasi" : "gagal");
       setBusy(false);
     }
   }

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { db } from "@ssn/db";
+import { db, LoginBelumDisiapkan } from "@ssn/db";
 import { WorkspaceShell } from "../gaya/workspace-shell";
 
 import { AksesContext, tujuan, type Akses } from "./sesi";
@@ -73,12 +73,12 @@ export function Pintu({ children }: { children: ReactNode }) {
         } else {
           setAkses({ status: "aktif", nama: data.session.user.user_metadata.full_name || "Pengguna", peran });
         }
-      } catch {
+      } catch (error) {
         if (alive) {
           if (!login) {
             sessionStorage.setItem(tujuan, location.pathname + location.search);
             location.replace("/masuk/");
-          } else setAkses({ status: "gagal" });
+          } else setAkses({ status: error instanceof LoginBelumDisiapkan ? "konfigurasi" : "gagal" });
         }
       } finally {
         checking = false;

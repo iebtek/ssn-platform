@@ -17,8 +17,8 @@ create function pg_temp.hook(n text, provider text) returns jsonb language sql a
 $$;
 insert into public.undangan (alamat,peran)
   select upper(pg_temp.alamat(r::text)),r from unnest(enum_range(null::public.peran)) r;
-select is((select count(*) from public.undangan where alamat = lower(alamat)),4::bigint,'alamat disimpan huruf kecil');
-select throws_ok($$insert into public.undangan(alamat,peran) values (upper(pg_temp.alamat('owner')),'ppic')$$,'23505',null,'alamat unik');
+select is((select count(*) from public.undangan where alamat = lower(alamat)),5::bigint,'alamat disimpan huruf kecil');
+select throws_ok($$insert into public.undangan(alamat,peran) values (upper(pg_temp.alamat('owner')),'hrd')$$,'23505',null,'alamat unik');
 select is(pg_temp.hook('baru','google') #>> '{error,message}', 'BELUM_DIUNDANG','hook menolak tanpa undangan');
 select is(pg_temp.hook('owner','email') #>> '{error,message}', 'BELUM_DIUNDANG','hook memerlukan Google');
 select is(pg_temp.hook('owner','google'), '{}'::jsonb,'hook mengizinkan Google yang diundang');
@@ -29,15 +29,15 @@ select is((select count(*) from public.profil where id=pg_temp.uid('baru')),0::b
 select throws_ok($$insert into auth.sessions(id,user_id) values(gen_random_uuid(),pg_temp.uid('baru'))$$,'23503',null,'tanpa undangan tidak memperoleh sesi');
 select pg_temp.pengguna(r::text) from unnest(enum_range(null::public.peran)) r;
 select throws_ok($$update public.undangan set aktif=false where peran='owner'$$,'P0001','OWNER_TERAKHIR','Owner terakhir tidak bisa dicabut');
-select throws_ok($$update public.undangan set peran='ppic' where peran='owner'$$,'P0001','OWNER_TERAKHIR','Owner terakhir tidak bisa diturunkan');
+select throws_ok($$update public.undangan set peran='hrd' where peran='owner'$$,'P0001','OWNER_TERAKHIR','Owner terakhir tidak bisa diturunkan');
 set local role authenticated;
 create function pg_temp.cek_peran(r public.peran) returns setof text language plpgsql as $$
 begin
   perform set_config('request.jwt.claim.sub',pg_temp.uid(r::text)::text,true);
   return next is(public.peran_saya(), r, r || ' mendapatkan peran dari undangan');
-  return next is(public.boleh_lihat_harga(),r <> 'ppic',r || ' hak harga sesuai');
+  return next is(public.boleh_lihat_harga(),r in ('owner','manager','inventory'),r || ' hak harga sesuai');
   return next is((select array_agg(id) from public.profil),array[pg_temp.uid(r::text)],r || ' hanya membaca profil sendiri');
-  return next is((select count(*) from public.undangan),case when r='owner' then 4 else 0 end::bigint,r || ' visibilitas undangan');
+  return next is((select count(*) from public.undangan),case when r='owner' then 5 else 0 end::bigint,r || ' visibilitas undangan');
   if r <> 'owner' then
     return next throws_ok($q$insert into public.undangan(alamat,peran) values(pg_temp.alamat('lain'),'owner')$q$,'42501',null,r || ' tidak dapat mengundang');
     return next is_empty($q$update public.undangan set peran='owner' returning id$q$,r || ' tidak dapat mengganti peran');
@@ -45,19 +45,19 @@ begin
 end $$;
 select pg_temp.cek_peran(r) from unnest(enum_range(null::public.peran)) r;
 select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);
-insert into public.undangan(alamat,peran) values(pg_temp.alamat('lain'),'ppic');
+insert into public.undangan(alamat,peran) values(pg_temp.alamat('lain'),'hrd');
 select is((select diundang_oleh from public.undangan where alamat=pg_temp.alamat('lain')),pg_temp.uid('owner'),'pencatat undangan berasal dari sesi');
-update public.undangan set peran='inventory',aktif=false where alamat=pg_temp.alamat('ppic');
-select set_config('request.jwt.claim.sub',pg_temp.uid('ppic')::text,true);
+update public.undangan set peran='inventory',aktif=false where alamat=pg_temp.alamat('hrd');
+select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
 select is(public.peran_saya(),null::public.peran,'sesi dicabut tidak mendapat peran');
 select is(public.boleh_lihat_harga(),false,'sesi dicabut tidak dapat harga');
 select is_empty('select id from public.profil','sesi dicabut tidak melihat profil');
 select is_empty('select id from public.undangan','sesi dicabut tidak melihat undangan');
 reset role;
-select is(public.periksa_token(jsonb_build_object('user_id',pg_temp.uid('ppic'))) #>> '{error,message}','AKSES_DICABUT','Auth menolak memperbarui token pengguna dicabut');
-select is(pg_temp.hook('ppic','google') #>> '{error,message}','AKSES_DICABUT','hook membedakan dicabut');
-select is(public.periksa_token(jsonb_build_object('user_id',pg_temp.uid('ppic'),'authentication_method','oauth')) #>> '{error,message}','AKSES_DICABUT','Auth menolak penerbitan token login baru setelah dicabut');
-update public.undangan set aktif=true where alamat=pg_temp.alamat('ppic');
+select is(public.periksa_token(jsonb_build_object('user_id',pg_temp.uid('hrd'))) #>> '{error,message}','AKSES_DICABUT','Auth menolak memperbarui token pengguna dicabut');
+select is(pg_temp.hook('hrd','google') #>> '{error,message}','AKSES_DICABUT','hook membedakan dicabut');
+select is(public.periksa_token(jsonb_build_object('user_id',pg_temp.uid('hrd'),'authentication_method','oauth')) #>> '{error,message}','AKSES_DICABUT','Auth menolak penerbitan token login baru setelah dicabut');
+update public.undangan set aktif=true where alamat=pg_temp.alamat('hrd');
 set local role authenticated;
 select is(public.peran_saya(),'inventory'::public.peran,'aktif kembali memakai peran baru');
 select throws_ok('select public.periksa_undangan_baru(null)','42501',null,'hook tidak dapat dipanggil pengguna');

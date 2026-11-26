@@ -2,7 +2,7 @@
 
 ## Akses aplikasi
 
-Owner mengundang alamat lengkap akun Google pribadi atau Google Workspace. Database merapikan spasi tepi dan huruf besar. Alias dan domain tetap bagian dari alamat. Nama peran dan menu Pengguna mengikuti undangan aktif.
+Owner mengundang alamat lengkap akun Google pribadi atau Google Workspace. Database merapikan spasi tepi dan huruf besar. Alias dan domain tetap bagian dari alamat. Peran yang tersedia adalah Owner, Manager, HRD, Logistik, dan Inventory. Undangan dicatat di database tanpa mengirim email. Owner mengabari orang yang diundang secara langsung.
 
 Supabase memanggil `periksa_undangan_baru` sebelum membuat akun. Fungsi memeriksa penyedia Google dan alamat pada daftar undangan. Saat Auth menyimpan akun, pemicu database memeriksa kembali undangan dalam transaksi yang sama dan membuat profil. Custom Access Token memeriksa akun lama setiap kali Auth menerbitkan atau memperbarui token. Kegagalan membatalkan transaksi. [Before User Created](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook)
 

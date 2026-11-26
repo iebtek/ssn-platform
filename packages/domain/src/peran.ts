@@ -1,8 +1,9 @@
 export const labelPeran = {
   owner: "Owner",
   manager: "Manager",
+  hrd: "HRD",
+  logistik: "Logistik",
   inventory: "Inventory",
-  ppic: "PPIC",
 } as const;
 export type Peran = keyof typeof labelPeran;
 

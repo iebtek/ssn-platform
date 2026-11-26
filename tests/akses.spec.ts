@@ -88,6 +88,13 @@ for (const mode of ["terang", "gelap"]) {
       await page.getByRole("button", { name: "Undang", exact: true }).click();
       const dialog = page.getByRole("dialog");
       await expect(dialog).toBeVisible();
+      await expect(dialog.getByLabel("Peran").locator("option")).toHaveText([
+        "Owner",
+        "Manager",
+        "HRD",
+        "Logistik",
+        "Inventory",
+      ]);
       await axe(page);
       await bukti(page, info, mode, "undang");
       await dialog.getByLabel("Alamat akun Google").fill(alamat);
@@ -99,25 +106,25 @@ for (const mode of ["terang", "gelap"]) {
       async function tindakan(aksi: string, konfirmasi: string) {
         await kelola.click();
         await page.getByRole("menuitem", { name: aksi, exact: true }).click();
-        if (aksi === "Ganti peran") await dialog.getByLabel("Peran").selectOption("ppic");
+        if (aksi === "Ganti peran") await dialog.getByLabel("Peran").selectOption("hrd");
         await dialog.getByRole("button", { name: konfirmasi, exact: true }).click();
         await expect(dialog).toBeHidden();
       }
       await tindakan("Ganti peran", "Simpan");
-      await expect(row).toContainText("PPIC");
-      const session = await sesiUji(alias, "ppic");
+      await expect(row).toContainText("HRD");
+      const session = await sesiUji(alias, "hrd");
       const context = await browser.newContext({ ...info.project.use, storageState: storageUji(session) });
       try {
-        const ppic = await context.newPage();
-        await ppic.goto("/head-office/");
-        await expect(ppic.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
-        if (mode === "gelap") await ppic.getByRole("button", { name: /Ganti tema/ }).click();
-        if (ppic.viewportSize()!.width === 360)
-          await ppic.getByRole("button", { name: "Buka atau tutup menu" }).click();
-        await expect(ppic.getByRole("navigation", { name: "Menu Head Office" })).toBeVisible();
-        await expect(ppic.getByRole("link", { name: "Pengguna", exact: true })).toHaveCount(0);
-        await ppic.goto("/head-office/pengguna/");
-        await expect(ppic.getByRole("heading", { name: "Akses terbatas" })).toBeVisible();
+        const hrd = await context.newPage();
+        await hrd.goto("/head-office/");
+        await expect(hrd.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
+        if (mode === "gelap") await hrd.getByRole("button", { name: /Ganti tema/ }).click();
+        if (hrd.viewportSize()!.width === 360)
+          await hrd.getByRole("button", { name: "Buka atau tutup menu" }).click();
+        await expect(hrd.getByRole("navigation", { name: "Menu Head Office" })).toBeVisible();
+        await expect(hrd.getByRole("link", { name: "Pengguna", exact: true })).toHaveCount(0);
+        await hrd.goto("/head-office/pengguna/");
+        await expect(hrd.getByRole("heading", { name: "Akses terbatas" })).toBeVisible();
         const response = await context.request.get(
           process.env.NEXT_PUBLIC_SUPABASE_URL + "/rest/v1/undangan?select=id",
           {
@@ -132,11 +139,11 @@ for (const mode of ["terang", "gelap"]) {
         await page.bringToFront();
         await tindakan("Cabut", "Cabut");
         await expect(row).toContainText("Dicabut");
-        await ppic.bringToFront();
+        await hrd.bringToFront();
         // Browser headless dapat mempertahankan fokus ketika berpindah konteks.
-        await ppic.evaluate(() => window.dispatchEvent(new Event("focus")));
-        await expect(ppic.getByText("Akses kamu sudah dicabut")).toBeVisible({ timeout: 15000 });
-        await bukti(ppic, info, mode, "dicabut");
+        await hrd.evaluate(() => window.dispatchEvent(new Event("focus")));
+        await expect(hrd.getByText("Akses kamu sudah dicabut")).toBeVisible({ timeout: 15000 });
+        await bukti(hrd, info, mode, "dicabut");
         const refresh = await context.request.post(
           process.env.NEXT_PUBLIC_SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token",
           {
@@ -160,3 +167,20 @@ for (const mode of ["terang", "gelap"]) {
     },
   );
 }
+
+test("Masuk membedakan Google belum aktif dan gangguan layanan", async ({ page }) => {
+  await page.goto("/masuk/");
+  const login = page.getByRole("button", { name: "Masuk dengan Google" });
+  await page.route("**/auth/v1/settings", (route) =>
+    route.fulfill({ json: { external: { google: false } } }),
+  );
+  await login.click();
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: "Login Google belum disiapkan di lingkungan ini. Hubungi PM." }),
+  ).toBeVisible();
+  await page.route("**/auth/v1/settings", (route) => route.fulfill({ status: 503 }));
+  await login.click();
+  await expect(page.getByText("Gagal masuk. Coba lagi atau hubungi Owner.")).toBeVisible();
+});

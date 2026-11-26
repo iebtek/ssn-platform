@@ -59,7 +59,7 @@ isOneToOne: true
                            }
           }
           Enums: {
-            "peran": "owner"|"manager"|"inventory"|"ppic"
+            "peran": "owner"|"manager"|"hrd"|"logistik"|"inventory"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -175,7 +175,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "peran": ["owner", "manager", "inventory", "ppic"]
+            "peran": ["owner", "manager", "hrd", "logistik", "inventory"]
           }
         }
 } as const

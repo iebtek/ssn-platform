@@ -1,4 +1,4 @@
-create type public.peran as enum ('owner','manager','inventory','ppic');
+create type public.peran as enum ('owner','manager','hrd','logistik','inventory');
 
 create table public.undangan (
   id uuid primary key default gen_random_uuid(),

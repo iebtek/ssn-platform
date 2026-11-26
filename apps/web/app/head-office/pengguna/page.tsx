@@ -40,7 +40,7 @@ function Daftar() {
   const [error, setError] = useState("");
   const [edit, setEdit] = useState<Edit | null>(null);
   const [alamat, setAlamat] = useState("");
-  const [peran, setPeran] = useState<Peran>("ppic");
+  const [peran, setPeran] = useState<Peran>("hrd");
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
   useEffect(() => {
@@ -65,7 +65,7 @@ function Daftar() {
 
   function buka(next: Edit) {
     setAlamat(next.aksi === "Undang" ? "" : next.row.alamat);
-    setPeran(next.aksi === "Undang" ? "ppic" : next.row.peran);
+    setPeran(next.aksi === "Undang" ? "hrd" : next.row.peran);
     setFormError("");
     setEdit(next);
   }
