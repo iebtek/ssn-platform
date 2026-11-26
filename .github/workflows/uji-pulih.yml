@@ -1,0 +1,48 @@
+name: Uji pulih bulanan
+on:
+  schedule:
+    - cron: '17 21 1 * *' # Tanggal 2 pukul 04.17 WIB
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  belum-aktif:
+    if: vars.CADANGAN_AKTIF != 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "::warning::Cadangan belum diaktifkan. Isi seluruh secret lalu set CADANGAN_AKTIF ke true."
+
+  pulih:
+    if: >-
+      vars.CADANGAN_AKTIF == 'true' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17
+        ports: ['127.0.0.1:57432:5432']
+        env:
+          POSTGRES_USER: supabase_admin
+          POSTGRES_DB: p6a_drill
+          POSTGRES_HOST_AUTH_METHOD: trust
+        options: --health-cmd "pg_isready -U supabase_admin -d p6a_drill" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: bash scripts/cadangan/install-runner.sh
+      - name: Buka cadangan terbaru, pulihkan dan cocokkan
+        env:
+          AGE_IDENTITY: ${{ secrets.AGE_IDENTITY }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_READ_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_READ_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        shell: bash
+        run: python3 scripts/cadangan/backup.py restore | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: failure()
+        run: echo "Uji pulih gagal. Periksa langkah merah sebelum memakai cadangan ini." >> "$GITHUB_STEP_SUMMARY"

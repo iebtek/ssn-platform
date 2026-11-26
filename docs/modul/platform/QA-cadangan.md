@@ -1,0 +1,20 @@
+# QA P6a — cadangan dan uji pulih
+
+Uji ulang lokal pada 26 November 2026 memakai Supabase CLI lokal, folder sebagai pengganti bucket, kunci age sementara, serta container PostgreSQL 17 kosong. ID salinan uji terakhir adalah `20261126T014908Z-d8f86cc191c8`.
+
+| Kriteria brief | Hasil dan bukti |
+|---|---|
+| Salin sampai pulih di laptop dan runner | Lolos. Skrip yang sama menyalin, mengenkripsi, mengunggah, mengunduh, membuka dan memulihkan arsip. Daftar serta jumlah baris 28 tabel cocok. [Bukti workflow C#3](https://github.com/iebtek/ssn-platform/actions/runs/45736196542) |
+| Tiga kegagalan disengaja | Lolos. Kunci salah gagal saat dekripsi. Perubahan satu byte gagal saat pemeriksaan checksum. Penghapusan satu baris gagal saat pencocokan. Penguji mensyaratkan kode keluar gagal dan pesan yang sesuai untuk masing-masing kasus. |
+| Data login dan kendali akses | Lolos. Satu pengguna dan satu identitas Auth pulih. Tabel bisnis berisi dua baris. Kebijakan keamanan baris aktif dan peran pembaca memperoleh izin baca. |
+| Retensi dan pengaturan Owner | Lolos dalam simulasi. Satu objek lebih tua dari 31 hari membuat perintah gagal. Nama secret, pemegang kunci, pengaturan token dan aturan hapus 30 hari tercantum di [panduan pengaturan](DEV-cadangan.md). |
+| Kesimpulan proyek tertidur | Lolos untuk kajian. Sumber Supabase, pemeriksaan baca harian dan batas kesimpulannya ada di [DEV-cadangan](DEV-cadangan.md). |
+| Batas berkas | Lolos. Selisih cabang terhadap main hanya memuat dua workflow baru, skrip di scripts/cadangan dan tiga dokumen platform yang diizinkan. |
+| Panduan pemulihan | [Panduan Owner dan PM](PULIH.md) mencakup pemilihan arsip, kunci, penyiapan project baru, impor dan cek login. Simulasi impor menolak tujuan terisi dan berhasil mencocokkan 28 tabel pada tujuan yang sudah disiapkan. Keterbacaan oleh Owner menunggu percobaan langsung. |
+| CI dan perubahan layar | Pemeriksaan tipe, lint, tes dan build lulus lokal. Build ulang terakhir memakai cache hasil build bersih. [CI proyek](https://github.com/iebtek/ssn-platform/actions/runs/45736196681) juga menguji aplikasi. Lingkup P6a tidak mengubah layar sehingga tidak memerlukan pratinjau atau tangkapan layar baru. |
+
+**Temuan yang diperbaiki.** Pemulihan awal terbentur skema public bawaan. Skrip kini melepas skema kosong pada database uji sebelum memulihkan. Di GitHub, klien Postgres 17 memerlukan repositori resmi dan uji pesan gagal perlu bebas peringatan Python. Bukti terbaru untuk setiap push tersedia di [riwayat cadangan cabang](https://github.com/iebtek/ssn-platform/actions/workflows/cadangan.yml?query=branch%3Acodex%2Fp6a) dan [riwayat CI cabang](https://github.com/iebtek/ssn-platform/actions/workflows/ci.yml?query=branch%3Acodex%2Fp6a).
+
+**Belum terbukti di layanan asli.** Koneksi Session pooler Staging, izin token S3, unggah/unduh R2, penghapusan otomatis setelah 30 hari, eksekusi sesuai jadwal, penerimaan notifikasi kegagalan, dan status aktif proyek setelah sepekan. Pemulihan ke project Supabase terkelola baru serta login Google sesudahnya juga menunggu uji Owner dan PM. Setelah merge dan pengisian secret, jalankan cadangan manual lalu uji pulih manual dan periksa kedua ringkasannya sebelum memasukkan data asli.
+
+**Revisi sakelar dan pemicu.** Uji di titik masuk skrip membuat proses cadangan gagal dengan enam nama secret yang kosong dan proses pulih gagal dengan lima nama. Pemeriksaan ini juga berjalan dalam job bukti pada push dan pull request yang menyentuh skrip atau salah satu workflow cadangan. Job operasional memerlukan sakelar aktif, cabang utama, serta pemicu manual atau jadwal. Saat sakelar belum aktif, job peringatan menampilkan pesan di GitHub Actions. Pengujian cloud setelah aktivasi tetap menjadi bagian uji Staging.
