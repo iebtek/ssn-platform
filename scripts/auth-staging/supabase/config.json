@@ -1,0 +1,34 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "ssn-auth-staging",
+  "remotes": {
+    "staging": {
+      "project_id": "jdhoqefyxbxuhcgrotqb",
+      "auth": {
+        "site_url": "https://stag.sngroup.workers.dev",
+        "additional_redirect_urls": [
+          "https://stag.sngroup.workers.dev/masuk/",
+          "https://*-stag.sngroup.workers.dev/masuk/",
+          "http://127.0.0.1:4173/masuk/"
+        ],
+        "hook": {
+          "before_user_created": {
+            "enabled": true,
+            "uri": "pg-functions://postgres/public/periksa_undangan_baru"
+          },
+          "custom_access_token": {
+            "enabled": true,
+            "uri": "pg-functions://postgres/public/periksa_token"
+          }
+        },
+        "external": {
+          "google": {
+            "enabled": false,
+            "client_id": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)",
+            "secret": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
+          }
+        }
+      }
+    }
+  }
+}
