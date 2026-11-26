@@ -38,7 +38,7 @@ Peran final (owner 26 Nov 2026): **Owner, Manager, HRD, Logistik, Inventory**. P
 |---|---|---|
 | `ck.kategori` | id, nama (unik, abaikan besar-kecil huruf), jenis (bahan/produk) | Untuk dropdown "+ Kategori baru" (keputusan 89). |
 | `ck.bahan` | id, kode `BHN-nnnn` (dibuat sistem), sku (wajib), nama, kategori_id, monitor (bool), min_stok (satuan dasar), frekuensi_opname (jsonb, aturan ulang seperti kalender, keputusan 89 dan 92), status (aktif/nonaktif), dihapus_pada | Tanpa Jenis bahan, Max, dan Supplier utama (keputusan 89, 100). |
-| `ck.bahan_satuan` | id, bahan_id, urutan (1 = satuan dasar), satuan, konversi_ke_dasar, harga_beli *(harga)*, sku (wajib), status | Satuan dasar dikunci setelah dipakai (keputusan 93). Satu sampai tiga satuan (keputusan 90). |
+| `ck.bahan_satuan` | id, bahan_id, urutan (1 = satuan dasar), satuan, konversi_ke_dasar, harga_beli *(harga)*, sku (wajib), status | Satuan dasar dikunci sejak bahan pertama kali disimpan (keputusan 93). Satu sampai tiga satuan (keputusan 90). |
 | `ck.sku` *(usulan)* | sku (primary key, unik tanpa memandang besar-kecil huruf), pemilik (bahan atau satuan) | Menegakkan **satu daftar SKU unik** untuk bahan dan semua satuan (keputusan 94). Boleh diganti cara lain yang setara. |
 | `ck.produk` | id, kode, nama, kategori_id, status, jenis_produk (Produksi/Dagang/Kemasan_Ulang/kosong), produk_induk_id, satuan_hasil, kemasan, konversi_per_kemasan, disimpan_sebagai_stok | Fase 1 hanya kolom ini (PRD 4.3). Kolom resep dan hasil menyusul di Fase 2. |
 | `ck.supplier` | id, nama (unik tanpa memandang spasi ujung dan besar-kecil huruf), telepon, alamat, kota, keterangan, status, dihapus_pada | Tanpa nomor rekening (PRD 4.5). Telepon boleh sama (keputusan 95). |
@@ -73,7 +73,7 @@ Nomor dokumen berformat `<awalan>-YYYYMMDD-nnn` (PO, FP, SO, ST). Nomor terbit s
 | `ck_simpan_bahan`, `ck_hapus_bahan`, `ck_simpan_supplier`, `ck_hapus_supplier` | Validasi keputusan 89–95 dan 99. Hapus ditolak selama data masih dipakai aktif, dan galatnya memuat daftar pemakaian. |
 | `ck_simpan_po`, `ck_void_po` | Simpan draf atau final. Status PO hanya dihitung dari Faktur final (keputusan 120). |
 | `ck_simpan_faktur`, `ck_void_faktur` | Faktur final menambah stok dan menghitung ulang harga modal rata-rata tertimbang dengan putar ulang (keputusan 124). Void yang membuat stok minus ditolak (keputusan 134). |
-| `ck_simpan_opname`, `ck_void_opname` | Opname pertama = Awal (keputusan 148). Opname berikutnya menjadi patokan dan menghasilkan Telat Input (PRD 6.4). |
+| `ck_simpan_opname`, `ck_void_opname` | Opname final pertama sebuah barang yang **belum punya baris kartu stok** dicatat Awal (keputusan 148). Bila barang sudah punya mutasi (mis. Faktur), opname pertamanya dicatat Selisih Hitung, sesuai fixture P2a. Void Opname yang membuat saldo pada tanggal opname atau sesudahnya minus ditolak (`STOK_MINUS`, keputusan 134, owner 26 Nov). Opname berikutnya menjadi patokan dan menghasilkan Telat Input (PRD 6.4). |
 | `ck_simpan_terbuang`, `ck_void_terbuang` | Ditolak saat final bila saldo pada tanggal dokumen atau sesudahnya menjadi minus (keputusan 134). |
 
 **Urutan simpan dan dua penyimpanan bersamaan** (menjawab pertanyaan DEV-P2a no. 1): tiap fungsi tulis mengunci baris `ck.stok_saldo` semua barang yang tersentuh dokumen itu (`select ... for update`), diurutkan menurut `(jenis_item, item_id)` supaya tidak saling menunggu (deadlock). `urutan_simpan` di `kartu_stok` diambil setelah kunci didapat, jadi urutan simpan per barang selalu jelas dan sama dengan urutan `events` di P2a.
