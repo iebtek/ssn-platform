@@ -5,10 +5,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: migrasi-ssn-staging
+  group: migrasi-ssn-staging-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   periksa:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       siap: ${{ steps.tujuan.outputs.siap }}
@@ -16,15 +17,22 @@ jobs:
       STAGING_PROJECT_REF: ${{ vars.SUPABASE_STAGING_PROJECT_REF }}
       STAGING_DB_URL: ${{ secrets.SUPABASE_STAGING_DB_URL }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Periksa tujuan Staging
         id: tujuan
         shell: python
         run: |
           import os, re, sys
           from urllib.parse import parse_qsl, urlsplit
-          ref = os.environ['STAGING_PROJECT_REF']
           url = os.environ['STAGING_DB_URL']
-          if not ref or not url:
+          sys.path.insert(0, 'scripts/auth-staging')
+          from apply import configured_ref
+          ref = configured_ref()
+          if ref is None:
+              sys.exit(0)
+          if not url:
               print('::warning::Migrasi dilewati. Isi repository variable SUPABASE_STAGING_PROJECT_REF dan repository secret SUPABASE_STAGING_DB_URL.')
               sys.exit(0)
           db = urlsplit(url)
@@ -56,3 +64,23 @@ jobs:
         env:
           STAGING_DB_URL: ${{ secrets.SUPABASE_STAGING_DB_URL }}
         run: pnpm exec supabase db push --db-url "$STAGING_DB_URL" --yes
+  auth:
+    needs: migrasi
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Pasang dan verifikasi Auth ssn-staging
+        env:
+          STAGING_PROJECT_REF: ${{ vars.SUPABASE_STAGING_PROJECT_REF }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ${{ secrets.SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID }}
+          SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ${{ secrets.SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET }}
+        run: python3 scripts/auth-staging/apply.py

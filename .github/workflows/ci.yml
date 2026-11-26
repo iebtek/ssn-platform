@@ -14,6 +14,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Uji pengaman Auth Staging dengan data contoh
+        run: python3 -m unittest discover -s scripts/auth-staging
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
