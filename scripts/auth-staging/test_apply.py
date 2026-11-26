@@ -1,3 +1,5 @@
+import io
+from contextlib import redirect_stdout, redirect_stderr
 import json
 import os
 import subprocess
@@ -78,14 +80,23 @@ class StagingTests(unittest.TestCase):
 
     def test_apply_and_verify(self):
         before = {**self.actual, "hook_before_user_created_enabled": False, "unrelated": True}
+        before["external_google_enabled"] = False
+        environment = {"STAGING_PROJECT_REF": self.ref, "SUPABASE_ACCESS_TOKEN": "fixture",
+                       "SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID": "fixture-client",
+                       "SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET": "fixture-secret"}
+        expected = {"hook_before_user_created_enabled": True, "external_google_enabled": True,
+                    "external_google_client_id": "fixture-client", "external_google_secret": "fixture-secret"}
         for after in (self.actual, before):
-            with patch.dict(os.environ, {"STAGING_PROJECT_REF": self.ref, "SUPABASE_ACCESS_TOKEN": "fixture"}), \
+            with patch.dict(os.environ, environment, clear=True), \
                     patch("apply.subprocess.run", return_value=subprocess.CompletedProcess([], 0, json.dumps(self.plan))), \
-                    patch("apply.auth_api", side_effect=[before, None, after]) as api:
+                    patch("apply.auth_api", side_effect=[before, None, after]) as api, \
+                    redirect_stdout(io.StringIO()) as stdout, redirect_stderr(io.StringIO()) as stderr:
                 if after is before:
                     with self.assertRaisesRegex(ValueError, "Baca ulang gagal"):
                         apply.main()
                 else:
                     apply.main()
-                self.assertEqual(api.call_args_list[1].args, (self.ref, {"hook_before_user_created_enabled": True}))
+                self.assertEqual(api.call_args_list[1].args, (self.ref, expected))
+                for field in ("external_google_client_id", "external_google_secret"):
+                    self.assertNotIn(expected[field], stdout.getvalue() + stderr.getvalue())
                 self.assertEqual(api.call_args_list[2].args, (self.ref,))

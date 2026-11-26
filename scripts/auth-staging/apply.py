@@ -97,7 +97,7 @@ def main():
     allowed = set(desired)
     google = STAGING["auth"]["external"]["google"]
     if google["enabled"]:
-        allowed.add("auth.external.google.client_id")
+        allowed.update(("auth.external.google.client_id", "auth.external.google.secret"))
         for key in ("client_id", "secret"):
             if not os.environ.get(f"SUPABASE_AUTH_EXTERNAL_GOOGLE_{key.upper()}"):
                 raise ValueError("Lengkapi kedua secret Google sebelum mengaktifkannya.")

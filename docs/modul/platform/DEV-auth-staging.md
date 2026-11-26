@@ -1,6 +1,6 @@
 # Pengaturan login Staging
 
-Sesudah migrasi di `main` berhasil, pekerjaan `auth` pada workflow **Migrasi ssn-staging** memasang dua pemeriksaan login. Sebelum akun dibuat, Supabase memanggil `public.periksa_undangan_baru`. Saat menerbitkan token sesi, Supabase memanggil `public.periksa_token`. Google masih mati.
+Sesudah migrasi di `main` berhasil, pekerjaan `auth` pada workflow **Migrasi ssn-staging** memasang dua pemeriksaan login. Sebelum akun dibuat, Supabase memanggil `public.periksa_undangan_baru`. Saat menerbitkan token sesi, Supabase memanggil `public.periksa_token`. Konfigurasi Staging mengaktifkan login Google.
 
 Konfigurasi ada di `scripts/auth-staging/supabase/config.json`, blok `remotes.staging`. CLI memakai direktori itu khusus untuk Staging. Pengembangan lokal dan CI aplikasi tetap membaca `supabase/config.jsonc`. Ref pada konfigurasi dicocokkan dengan repository variable `SUPABASE_STAGING_PROJECT_REF` sebelum koneksi migrasi atau Auth. Jika variable kosong, workflow memberi peringatan dan melewati pemasangan. Ref yang terisi tetapi berbeda menggagalkan pemeriksaan. Migrasi memakai secret yang sudah ada, `SUPABASE_STAGING_DB_URL`.
 
@@ -35,9 +35,9 @@ P1c memakai `supabase config diff --remote=<ref>` untuk membaca dan PATCH parsia
 3. Setelah PM menggabungkan cabang, buka **Actions → Migrasi ssn-staging → auth** pada run `main`. Jika run sebelumnya melewati Auth karena secret kosong, pilih **Re-run all jobs** setelah secret tersimpan. Tunggu pesan **Baca ulang Auth Staging cocok**.
 4. Di Supabase pilih **ssn-staging → Table Editor → public → undangan → Insert → Insert row**. Isi `alamat` dengan alamat akun Google Owner dalam huruf kecil tanpa spasi tepi. Pilih `peran` = `owner`, biarkan `aktif` bernilai benar serta kolom lain pada nilai bawaan, lalu klik **Save**.
 
-## Saat login Google siap
+## Login Google di Staging
 
-Setelah halaman privasi terbit dan persetujuan Google selesai, Owner menambah dua repository secret, `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` dan `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`. PM mengubah `remotes.staging.auth.external.google.enabled` menjadi `true` lewat tinjauan cabang. Pemasangan berikutnya memakai kedua nilai itu lewat environment runner.
+Workflow memasang kedua repository secret yang disiapkan Owner, `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` dan `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`, bersama status Google aktif. Log pemasangan hanya menyebut sinkronisasi kredensial.
 
 ## Pemakaian ulang kelak
 
