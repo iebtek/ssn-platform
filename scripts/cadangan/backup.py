@@ -42,6 +42,19 @@ def sql(statement, env):
     return run(PSQL, "Kueri PostgreSQL gagal", input=statement.encode(), env=env).decode().strip()
 
 
+def check_cloud_secrets(action):
+    required = {"R2_BUCKET": "R2_BUCKET", "R2_ENDPOINT": "R2_ENDPOINT"}
+    if action == "backup":
+        required.update(BACKUP_DATABASE_URL="BACKUP_DATABASE_URL", AGE_RECIPIENT="AGE_RECIPIENT",
+                        R2_ACCESS_KEY_ID="AWS_ACCESS_KEY_ID", R2_SECRET_ACCESS_KEY="AWS_SECRET_ACCESS_KEY")
+    else:
+        required.update(AGE_IDENTITY="AGE_IDENTITY", R2_READ_ACCESS_KEY_ID="AWS_ACCESS_KEY_ID",
+                        R2_READ_SECRET_ACCESS_KEY="AWS_SECRET_ACCESS_KEY")
+    missing = [secret for secret, env in required.items() if not os.environ.get(env, "").strip()]
+    if missing:
+        raise Failure("GitHub Secret belum diisi: " + ", ".join(missing))
+
+
 def source_env():
     # PG* terpisah mencegah URI dan kata sandi muncul di argumen proses.
     if os.environ.get("LOCAL_STORE"):
@@ -282,6 +295,8 @@ def main():
         return f'Arsip {manifest["id"]} siap.'
     if args.action == "verify":
         return verify(json.loads((args.directory / "manifest.json").read_bytes()), os.environ)
+    if "LOCAL_STORE" not in os.environ:
+        check_cloud_secrets(args.action)
     with tempfile.TemporaryDirectory() as tmp:
         return (backup if args.action == "backup" else restore)(Path(tmp))
 

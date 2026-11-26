@@ -8,8 +8,16 @@ permissions:
   contents: read
 
 jobs:
+  belum-aktif:
+    if: vars.CADANGAN_AKTIF != 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "::warning::Cadangan belum diaktifkan. Isi seluruh secret lalu set CADANGAN_AKTIF ke true."
+
   pulih:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      vars.CADANGAN_AKTIF == 'true' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     services:

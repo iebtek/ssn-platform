@@ -27,7 +27,18 @@ def action(name, env, *args, expected=None):
         print(result.stdout.strip(), flush=True)
 
 
+def check_missing_secrets():
+    common = ["R2_BUCKET", "R2_ENDPOINT"]
+    groups = {
+        "backup": ["BACKUP_DATABASE_URL", "AGE_RECIPIENT", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"],
+        "restore": ["AGE_IDENTITY", "R2_READ_ACCESS_KEY_ID", "R2_READ_SECRET_ACCESS_KEY"],
+    }
+    for command, names in groups.items():
+        action(command, {}, expected="GitHub Secret belum diisi: " + ", ".join(common + names))
+
+
 def main(root):
+    check_missing_secrets()
     # Hanya fixture lokal ini yang diisi. Tidak ada kredensial tetap di skrip.
     password = secrets.token_hex(32)
     seeded = backup.run(SOURCE, "Pemeriksaan fixture gagal",

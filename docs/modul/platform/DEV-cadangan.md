@@ -1,6 +1,6 @@
 # Cadangan database SSN
 
-Cadangan berjalan sekitar **02.07 WIB setiap hari** (19.07 UTC hari sebelumnya). Uji pulih berjalan **tanggal 2 pukul 04.17 WIB** (tanggal 1 pukul 21.17 UTC). GitHub dapat menunda jadwal saat runner sibuk. Kedua workflow punya tombol **Run workflow** di cabang utama. Push ke `codex/p6a` hanya menjalankan bukti dengan data contoh. [Cadangan](../../../.github/workflows/cadangan.yml) · [Uji pulih](../../../.github/workflows/uji-pulih.yml)
+Cadangan berjalan sekitar **02.07 WIB setiap hari** (19.07 UTC hari sebelumnya). Uji pulih berjalan **tanggal 2 pukul 04.17 WIB** (tanggal 1 pukul 21.17 UTC). GitHub dapat menunda jadwal saat runner sibuk. Kedua workflow punya tombol **Run workflow** di cabang utama. Push dan pull request di semua cabang menjalankan uji data contoh bila ada perubahan di `scripts/cadangan/**` atau salah satu dari kedua workflow cadangan. [Cadangan](../../../.github/workflows/cadangan.yml) · [Uji pulih](../../../.github/workflows/uji-pulih.yml)
 
 ## Yang disalin
 
@@ -24,7 +24,7 @@ Python 3 memakai pustaka standar. Klien resmi PostgreSQL 17 membuat salinan, `ag
 3. Owner membuat pasangan kunci di komputer sendiri dengan `age-keygen -o identitas-cadangan.txt` di folder privat di luar repo. Simpan berkas itu di pengelola rahasia dan simpan salinan pemulihan terpisah. Perintah `age-keygen -y identitas-cadangan.txt` menampilkan pasangan publiknya. Kunci publik cukup untuk membuat cadangan. Membaca bucket saja belum membuka data. Siapa pun yang menguasai kunci privat dan arsip dapat membacanya. Bila kunci privat hilang, arsip lama tidak dapat dipulihkan. Saat rotasi, simpan identitas lama sampai semua arsip terkait habis masa retensinya. [Panduan age](https://github.com/FiloSottile/age)
 4. Buka **GitHub → Settings → Secrets and variables → Actions → New repository secret**. Isi nama di tabel. Owner mengambil koneksi dari **Connect → Session pooler** pada `ssn-staging` dan memastikan karakter khusus dalam kata sandi sudah dikodekan sesuai format URL.
 
-| Nama GitHub Secret | Isi yang disiapkan Owner | Dipakai oleh |
+| Pengaturan GitHub | Isi yang disiapkan Owner | Dipakai oleh |
 |---|---|---|
 | `BACKUP_DATABASE_URL` | Alamat koneksi Session pooler database Staging | Cadangan |
 | `AGE_RECIPIENT` | Kunci publik age | Cadangan |
@@ -32,8 +32,10 @@ Python 3 memakai pustaka standar. Klien resmi PostgreSQL 17 membuat salinan, `ag
 | `R2_ENDPOINT`, `R2_BUCKET` | Endpoint S3 dan nama bucket khusus | Keduanya |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Pasangan kredensial token baca-tulis | Cadangan |
 | `R2_READ_ACCESS_KEY_ID`, `R2_READ_SECRET_ACCESS_KEY` | Pasangan kredensial token hanya-baca | Uji pulih |
+| `CADANGAN_AKTIF` (repository variable) | Isi **terakhir**, setelah seluruh secret terpasang. Buka tab **Variables → New repository variable** dan isi `true`. | Keduanya |
 
-5. Setelah PM menggabungkan cabang, jalankan **Actions → Cadangan database → Run workflow** di `main`. Tunggu hijau dan cek dua objek di R2. Lalu jalankan **Uji pulih bulanan** dan buka **Summary**. Pastikan notifikasi Actions ke surel aktif di pengaturan pribadi akun yang menjalankan atau memperbarui jadwal. Langkah gagal membuat job merah. Pada jadwal berikutnya, PM memeriksa waktu, hasil dan penerima notifikasi sebenarnya.
+5. Saat sakelar belum aktif, peringatan **Cadangan belum diaktifkan** muncul dan pekerjaan terjadwal selesai hijau. Saat aktif, secret yang kosong membuat pekerjaan terkait gagal dengan nama pengaturan yang harus diisi.
+6. Setelah PM menggabungkan cabang, jalankan **Actions → Cadangan database → Run workflow** di `main`. Tunggu hijau dan cek dua objek di R2. Lalu jalankan **Uji pulih bulanan** dan buka **Summary**. Pastikan notifikasi Actions ke surel aktif di pengaturan pribadi akun yang menjalankan atau memperbarui jadwal. Langkah gagal membuat job merah. Pada jadwal berikutnya, PM memeriksa waktu, hasil dan penerima notifikasi sebenarnya.
 
 ## Apakah cadangan mencegah project tertidur?
 

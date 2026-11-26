@@ -4,14 +4,31 @@ on:
     - cron: '7 19 * * *' # 02.07 WIB esok hari
   workflow_dispatch:
   push:
-    branches: ['codex/p6a']
+    branches: ['**']
+    paths:
+      - 'scripts/cadangan/**'
+      - '.github/workflows/cadangan.yml'
+      - '.github/workflows/uji-pulih.yml'
+  pull_request:
+    paths:
+      - 'scripts/cadangan/**'
+      - '.github/workflows/cadangan.yml'
+      - '.github/workflows/uji-pulih.yml'
 
 permissions:
   contents: read
 
 jobs:
+  belum-aktif:
+    if: vars.CADANGAN_AKTIF != 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "::warning::Cadangan belum diaktifkan. Isi seluruh secret lalu set CADANGAN_AKTIF ke true."
+
   cadangan:
-    if: github.event_name != 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      vars.CADANGAN_AKTIF == 'true' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -31,7 +48,7 @@ jobs:
         run: python3 scripts/cadangan/backup.py backup >> "$GITHUB_STEP_SUMMARY"
 
   bukti:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     services:
