@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -114,7 +115,12 @@ def main():
         print("Kredensial Google akan disinkronkan.", flush=True)
     if changes:
         auth_api(ref, changes)
-    remaining = differences(auth_api(ref), desired)
+    for attempt in range(5 if changes else 1):
+        if attempt:
+            time.sleep(3)
+        remaining = differences(auth_api(ref), desired)
+        if not remaining:
+            break
     if remaining:
         raise ValueError("Baca ulang gagal untuk " + ", ".join(remaining))
     print("Baca ulang Auth Staging cocok.")
