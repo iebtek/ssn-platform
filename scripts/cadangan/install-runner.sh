@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+aws --version
 sudo apt-get install -y postgresql-common
 sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
 sudo apt-get update -qq

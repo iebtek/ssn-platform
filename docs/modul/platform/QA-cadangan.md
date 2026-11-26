@@ -32,3 +32,13 @@ Uji ulang lokal pada 26 November 2026 memakai Supabase CLI lokal, folder sebagai
 Pemeriksaan tipe, lint, tes, dan build bersih lulus lokal.
 
 Cadangan dan uji pulih dengan secret Staging asli menunggu PM setelah penggabungan. P6b tidak mengubah layar.
+
+## P6b Tambahan 1 — diagnosis galat R2
+
+| Pemeriksaan | Hasil dan bukti |
+|---|---|
+| Galat aman | Lolos lokal. Simulasi proses gagal memeriksa empat kode AWS, HTTP 403 dengan dan tanpa kode layanan, galat tak dikenal, serta galat psql, pg_dump dan age. Tes mencocokkan seluruh pesan dengan hasil yang diizinkan. Nilai sementara dari delapan variabel dan token yang menyerupai kode galat tidak terbit di pesan. |
+| Konfigurasi runner | Kedua workflow mengatur checksum AWS ke `when_required`. Skrip pemasangan bersama mencatat versi CLI sebelum langkah yang menggunakan secret. Dasar pemilihan tercatat di [panduan cadangan](DEV-cadangan.md). |
+| Alur salin dan pulih | Job bukti menjalankan pengujian diagnosis dan perjalanan cadangan terenkripsi dengan data contoh. [CI cabang Tambahan 1](https://github.com/iebtek/ssn-platform/actions/workflows/ci.yml?query=branch%3Acodex%2Fp6b-1) |
+
+Unggah dan unduh lewat akun R2 Staging serta penyebab kegagalan sebelumnya menunggu uji manual PM setelah penggabungan. Perubahan hanya menyentuh proses cadangan dan pemulihan di belakang layar.

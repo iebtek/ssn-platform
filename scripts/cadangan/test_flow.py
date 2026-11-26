@@ -83,7 +83,41 @@ def check_source_selection():
     print("Pemilihan sumber, pesan format, dan kegagalan koneksi sesuai harapan.")
 
 
+def check_command_errors():
+    names = ("R2_ENDPOINT", "R2_BUCKET", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY",
+             "BACKUP_DATABASE_URL", "SUPABASE_STAGING_DB_URL", "PGPASSWORD", "AGE_IDENTITY")
+    env = {name: secrets.token_hex(16) for name in names}
+    sensitive = " ".join(env.values())
+    cases = [
+        ("aws", f"error ({env['R2_BUCKET']}) {sensitive}", "aws exit 1"),
+        ("aws", "An error occurred (403) when calling HeadObject", "aws exit 1, HTTP 403"),
+        ("pg_dump", f"error: permission denied for table {sensitive}", "pg_dump exit 1, permission denied"),
+        ("psql", f"FATAL: password authentication failed for {sensitive}",
+         "psql exit 1, password authentication failed"),
+        ("age", f"error: unknown recipient type {sensitive}", "age exit 1, unknown recipient type"),
+    ]
+    for code in ("SignatureDoesNotMatch", "InvalidAccessKeyId", "AccessDenied", "NoSuchBucket"):
+        cases.append(("aws", f"An error occurred ({code}) when calling PutObject: {sensitive}",
+                      "aws exit 1, " + code))
+    cases.append(("aws", "An error occurred (AccessDenied) when calling PutObject: HTTP 403",
+                  "aws exit 1, AccessDenied, HTTP 403"))
+    # Nilai yang kebetulan menyerupai kode layanan juga harus tersamarkan.
+    env["AWS_SESSION_TOKEN"] = "InvalidToken"
+    cases.append(("aws", "An error occurred (InvalidToken) when calling PutObject", "aws exit 1"))
+    for command, message, expected in cases:
+        result = sp.CompletedProcess([command], 1, b"", (message + "\n" + sensitive).encode())
+        with patch.object(backup.sp, "run", return_value=result):
+            try:
+                backup.run([command], "Gagal", env=env)
+            except backup.Failure as error:
+                assert str(error) == f"Gagal ({expected})"
+            else:
+                raise AssertionError("Proses gagal seharusnya menghentikan cadangan")
+    print("Galat AWS, PostgreSQL dan age aman pada data contoh.")
+
+
 def main(root):
+    check_command_errors()
     check_source_selection()
     check_missing_secrets()
     # Hanya fixture lokal ini yang diisi. Tidak ada kredensial tetap di skrip.
@@ -102,7 +136,7 @@ def main(root):
     env["AGE_IDENTITY"] = (root / "owner").read_text()
     action("backup", env)
     action("restore", dict(env, AGE_IDENTITY=(root / "salah").read_text()),
-           expected="Kunci/dekripsi gagal")
+           expected="Kunci/dekripsi gagal (age exit 1, no identity matched any of the recipients)")
     blob, = (root / "bucket" / "cadangan").glob("*.tar.age")
     with blob.open("r+b") as stream:
         original = stream.read(1)
