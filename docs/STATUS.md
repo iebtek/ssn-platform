@@ -1,6 +1,6 @@
 # STATUS — SSN Platform
 
-> Terakhir diperbarui: 26 Nov 2026 (P1 di C#2, P2a di C#1).
+> Terakhir diperbarui: 26 Nov 2026 (P1 di C#2, P2a di C#1, P6a di C#3).
 
 ## Peta jalan sampai live (disetujui owner 26 Nov 2026)
 "P0" = paket kerja nomor **nol** (bukan PO / Purchase Order).
@@ -17,7 +17,8 @@
 | P3 | Data induk | Bahan Baku (+ satuan), Supplier | Codex | belum |
 | P4 | Pembelian | Purchase Order, Faktur Pembelian (final menambah stok + memperbarui harga modal) | Codex | belum |
 | P5 | Stok | Daftar Stok, Stok Opname, Stok Terbuang, email stok menipis | Codex | belum |
-| P6 | Siap Prod | Cadangan malam R2 + uji pulih, pemantauan galat, siapkan `ssn-prod`, uji kecepatan HP 4G | Codex, PM, Owner | belum |
+| P6a | Cadangan | Cadangan malam terenkripsi ke R2 (30 hari) + uji pulih bulanan, sasaran `ssn-staging` dulu; cek project gratis tertidur | Codex C#3, Owner (R2 + secret) | brief `docs/brief/P6a-cadangan-r2.md` 26 Nov, ditarik maju dari P6 supaya paralel tanpa tabrakan |
+| P6 | Siap Prod | Arahkan cadangan ke `ssn-prod`, pemantauan galat, siapkan `ssn-prod`, uji kecepatan HP 4G | Codex, PM, Owner | belum |
 | – | Uji owner + tim | Semua menu fase 1 di Staging (HP asli), uji akses per peran | Owner, tim CK | belum |
 | 🚀 | LIVE CK fase 1 | Rilis note, izin owner, undang tim, impor 122 bahan + 52 produk + 28 supplier, Stok Opname awal, lalu transaksi | PM, Owner | belum |
 | – | Jalan paralel | Majoo tetap hidup; SSN dipakai harian ≥ 2 minggu sampai saldo cocok fisik | Tim CK | belum |
@@ -34,6 +35,7 @@ Perkiraan kajian 7–10 minggu sampai fase 1 live; diukur ulang setelah P1 (P0 k
 |---|---|---|
 | C#1 | `.worktrees/p2a` / `codex/p2a` | P2a aturan hitung stok dan harga (P0e selesai) |
 | C#2 | `.worktrees/p1` / `codex/p1` | P1 login + peran + Staging |
+| C#3 | `.worktrees/p6a` / `codex/p6a` | P6a cadangan malam R2 + uji pulih |
 
 ## Keputusan yang berlaku
 Ringkasan di `docs/kajian-stack.md` bagian 0 dan 10.12. Urutan modul: CK → Inventory Outlet → POS + Promo → Shopee/TikTok → HRD.
