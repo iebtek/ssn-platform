@@ -12,7 +12,7 @@
 | 5 | Hemat menit CI (P0f) | Codex | ✅ |
 | 6 | Aturan hitung stok dan harga (P2a) | Codex | ✅ |
 | 7 | Database CK (P2b) | PM, Codex | ✅ |
-| 8 | Cadangan malam ke R2 + uji pulih (P6a, P6b) | Codex, PM | ⏳ sedang: P6b di C#3, lalu cadangan pertama |
+| 8 | Cadangan malam ke R2 + uji pulih (P6a, P6b) | Codex, PM | ⏳ sedang: database tersalin, unggah R2 masih gagal (P6b Tambahan 1 di C#3) |
 | 9 | Layar Data induk: Bahan Baku, Supplier (P3) | Codex | belum |
 | 10 | Layar Pembelian: PO, Faktur (P4) | Codex | belum |
 | 11 | Layar Stok: Daftar Stok, Opname, Terbuang (P5) | Codex | belum |
@@ -41,7 +41,7 @@
 | P3 | Data induk | Bahan Baku (+ satuan), Supplier | Codex | belum |
 | P4 | Pembelian | Purchase Order, Faktur Pembelian (final menambah stok + memperbarui harga modal) | Codex | belum |
 | P5 | Stok | Daftar Stok, Stok Opname, Stok Terbuang, email stok menipis | Codex | belum |
-| P6b | Cadangan pakai secret Staging | Run manual cadangan gagal 2× karena `BACKUP_DATABASE_URL` tempelan owner tidak cocok. Selama Staging, cadangan memakai `SUPABASE_STAGING_DB_URL` (terbukti jalan) + buang spasi di ujung alamat (owner 1 B) | Codex C#3 | brief `docs/brief/P6b-cadangan-pakai-secret-staging.md` 26 Nov. R2 siap: bucket `ssn-cadangan-staging`, aturan 30 hari, 2 kunci R2, kunci age, semua secret terisi. `CADANGAN_AKTIF` sementara `false`. C#3 sudah push `2dd2d62` (pilih sumber alamat dari format koneksi), CI berjalan. ⏳ Tinjauan PM → gabung (izin owner) → PM jalankan cadangan + uji pulih manual → sakelar dinyalakan |
+| P6b | Cadangan pakai secret Staging | Run manual cadangan gagal 2× karena `BACKUP_DATABASE_URL` tempelan owner tidak cocok. Selama Staging, cadangan memakai `SUPABASE_STAGING_DB_URL` (terbukti jalan) + buang spasi di ujung alamat (owner 1 B) | Codex C#3 | brief `docs/brief/P6b-cadangan-pakai-secret-staging.md` 26 Nov. R2 siap: bucket `ssn-cadangan-staging`, aturan 30 hari, 2 kunci R2, kunci age, semua secret terisi. `CADANGAN_AKTIF` sementara `false`. ✅ Digabung 26 Nov (`f0843a6`, CI hijau), `BACKUP_DATABASE_URL` dihapus (owner 2 A). Run manual `45855657195`: salin database dari secret Staging berhasil, **unggah ke R2 gagal** tanpa keterangan → Tambahan 1 (tampilkan galat aman + pengaturan AWS CLI untuk R2) di C#3, cabang `codex/p6b-1`. `CADANGAN_AKTIF` kembali `false` |
 | P6a | Cadangan | Cadangan malam terenkripsi ke R2 (30 hari) + uji pulih bulanan, sasaran `ssn-staging` dulu; cek project gratis tertidur | Codex C#3, Owner (R2 + secret) | brief `docs/brief/P6a-cadangan-r2.md` 26 Nov. Selesai: 28 tabel cocok termasuk Auth, 3 skenario gagal terdeteksi, sakelar `CADANGAN_AKTIF`, CI hijau `9856d80`, lolos tinjauan PM, digabung ke `main` 26 Nov. ✅ R2 + kunci age + secret terisi 26 Nov. Run manual pertama gagal 2× karena isi `BACKUP_DATABASE_URL` → diperbaiki di P6b |
 | P6 | Siap Prod | Arahkan cadangan ke `ssn-prod`, pemantauan galat, siapkan `ssn-prod`, uji kecepatan HP 4G | Codex, PM, Owner | belum |
 | – | Uji owner + tim | Semua menu fase 1 di Staging (HP asli), uji akses per peran | Owner, tim CK | belum |
@@ -60,7 +60,7 @@ Perkiraan kajian 7–10 minggu sampai fase 1 live; diukur ulang setelah P1 (P0 k
 |---|---|---|
 | C#1 | – | P2b selesai dan digabung; tab boleh ditutup |
 | C#2 | – | P1d selesai dan digabung; tab boleh ditutup |
-| C#3 | `.worktrees/p6b` / `codex/p6b` | P6b cadangan pakai secret Staging |
+| C#3 | `.worktrees/p6b` / `codex/p6b-1` | P6b Tambahan 1: galat unggah R2 |
 
 ## Keputusan yang berlaku
 - 26 Nov 2026 (owner): peran final **Owner, Manager, HRD, Logistik, Inventory** (PPIC dihapus, tugasnya ke Inventory). Area kerja: Team Outlet/CK tanpa login (seperti Prod), Central Kitchen dan Head Office lewat login Gmail sesuai peran. Undangan tanpa email otomatis; Owner mengabari lewat WA.

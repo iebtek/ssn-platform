@@ -25,3 +25,14 @@ Secret `SUPABASE_STAGING_DB_URL` berisi alamat Session pooler `ssn-staging` yang
 
 ## Di luar lingkup
 `ssn-prod`, mengubah jadwal, mengubah format arsip atau enkripsi.
+
+## Tambahan 1 — Unggah ke R2 gagal tanpa keterangan (PM, 26 Nov)
+P6b sudah digabung (`f0843a6`). `BACKUP_DATABASE_URL` dihapus atas keputusan owner. Run manual `45855657195`: log menulis `Sumber cadangan: SUPABASE_STAGING_DB_URL`, salin database dan enkripsi berjalan (±80 detik), lalu gagal di unggah pertama dengan "Transfer berkas R2 gagal". Penyebab tidak terlihat karena `run()` membuang stderr (`sp.DEVNULL`). `CADANGAN_AKTIF` dikembalikan ke `false`.
+
+Lingkup (cabang baru `codex/p6b-1` dari `main`, worktree `.worktrees/p6b`):
+1. Bila perintah `aws`, `pg_dump`, `psql`, atau `age` gagal, tampilkan keterangan galat yang aman: kode galat dan status HTTP dari AWS CLI (mis. `SignatureDoesNotMatch`, `InvalidAccessKeyId`, `AccessDenied`, `NoSuchBucket`), atau baris galat Postgres. Sebelum dicetak, samarkan semua nilai secret dari environment (endpoint, bucket, kunci, alamat database, kata sandi). Tes untuk penyamaran ini.
+2. Cek dokumentasi Cloudflare R2 terbaru untuk AWS CLI v2 (versi di runner GitHub). Bila ada pengaturan yang dianjurkan, mis. `AWS_REQUEST_CHECKSUM_CALCULATION=when_required` dan `AWS_RESPONSE_CHECKSUM_VALIDATION=when_required`, pasang di `cadangan.yml` dan `uji-pulih.yml`, dengan sumber di DEV.
+3. Catat versi AWS CLI di log run.
+4. Perbarui `DEV-cadangan.md` dan `QA-cadangan.md`.
+
+Kriteria selesai: CI hijau di `codex/p6b-1`, diff hanya `scripts/cadangan/**`, `.github/workflows/cadangan.yml`, `.github/workflows/uji-pulih.yml`, dan dokumen cadangan, tanpa nilai secret, laporan singkat. Setelah digabung, PM menjalankan ulang cadangan manual. Bila galatnya menunjuk kunci R2 yang salah, PM memandu owner membuat ulang kunci.
