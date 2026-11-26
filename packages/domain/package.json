@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "imports": { "#domain/*": "./src/*.ts" },
-  "exports": { ".": "./src/index.ts" },
+  "exports": { ".": "./src/index.ts", "./peran": "./src/peran.ts" },
   "scripts": {
     "test": "vitest run && node --run coverage",
     "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/*.ts\" --test-coverage-exclude=\"src/*.test.ts\" --test-coverage-lines=90 test/coverage.mjs",

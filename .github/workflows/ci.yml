@@ -18,6 +18,13 @@ jobs:
           node-version: "26"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Jalankan Supabase lokal dan terapkan migrasi
+        run: pnpm exec supabase start -x studio,edge-runtime,storage-api,imgproxy,realtime,logflare,vector,mailpit >/dev/null
+      - run: pnpm exec supabase test db
+      - name: Atur koneksi publik ke Supabase lokal
+        run: |
+          echo "NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321" >> "$GITHUB_ENV"
+          pnpm exec supabase status -o json | jq -er '"NEXT_PUBLIC_SUPABASE_ANON_KEY=" + (.PUBLISHABLE_KEY // .ANON_KEY)' >> "$GITHUB_ENV"
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test

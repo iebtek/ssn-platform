@@ -1,3 +1,48 @@
+# P1 · Login Google, peran dan Staging
+
+## Akses aplikasi
+
+Owner mengundang alamat lengkap akun Google pribadi atau Google Workspace. Database merapikan spasi tepi dan huruf besar. Alias dan domain tetap bagian dari alamat. Peran yang tersedia adalah Owner, Manager, HRD, Logistik, dan Inventory. Undangan dicatat di database tanpa mengirim email. Owner mengabari orang yang diundang secara langsung.
+
+Supabase memanggil `periksa_undangan_baru` sebelum membuat akun. Fungsi memeriksa penyedia Google dan alamat pada daftar undangan. Saat Auth menyimpan akun, pemicu database memeriksa kembali undangan dalam transaksi yang sama dan membuat profil. Custom Access Token memeriksa akun lama setiap kali Auth menerbitkan atau memperbarui token. Kegagalan membatalkan transaksi. [Before User Created](https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook)
+
+Profil terhubung ke satu undangan. Fungsi `peran_saya()` membaca peran terbaru berdasarkan identitas sesi. Setiap permintaan tabel menjalankan aturan akses database (RLS). Pencabutan langsung menutup data. Layar memeriksa peran lagi saat tab aktif dan setiap 60 detik selama terlihat. Fungsi `boleh_lihat_harga()` tersedia untuk P2. Penurunan atau pencabutan Owner aktif terakhir ditolak, termasuk ketika dua Owner mencoba bersamaan.
+
+**Pemicu Auth di cloud.** Supabase mendokumentasikan pemicu setelah insert pada `auth.users` untuk membuat profil melalui fungsi milik peran migrasi. Dukungan khusus untuk pemasangan pemicu pada `auth.sessions` di proyek hosted belum terkonfirmasi. Migrasi P1 langsung memakai jalur cadangan untuk sesi. Before User Created memeriksa undangan saat pendaftaran, Custom Access Token menolak token untuk akun yang dicabut, dan RLS memeriksa undangan pada setiap permintaan data. Aktifkan kedua hook di Staging sebelum membuka login Google. [Pengelolaan pengguna Supabase](https://supabase.com/docs/guides/auth/managing-user-data) · [Custom Access Token](https://supabase.com/docs/guides/auth/auth-hooks/custom-access-token-hook)
+
+## Konfigurasi Owner dan PM
+
+| Tempat | Nama | Kegunaan |
+| --- | --- | --- |
+| Lokal, Supabase CLI | `SUPABASE_AUTH_EXTERNAL_GOOGLE_ENABLED` | Isi `true` ketika menyalakan Google. |
+| Lokal, Supabase CLI | `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` | Identitas aplikasi OAuth yang dibuat Owner di Google Cloud. |
+| Build web lokal, Worker Staging dan pratinjaunya | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Alamat API dan kunci **publik/publishable** dari proyek yang dituju. Nilai masuk saat build. |
+| Repo GitHub → Settings → Secrets and variables → Actions → Variables | `SUPABASE_STAGING_PROJECT_REF` | Referensi proyek yang Owner salin dari dasbor **ssn-staging**. |
+| Repo GitHub → Settings → Secrets and variables → Actions → Secrets | `SUPABASE_STAGING_DB_URL` | URI koneksi database proyek yang sama. Pilih **Session pooler** port 5432 untuk runner GitHub IPv4. |
+
+**Login lokal.** Di Google Cloud pilih klien OAuth jenis Web. Daftarkan alamat kembali Supabase lokal `http://127.0.0.1:54321/auth/v1/callback`. Pada instans QA P1 di laptop ini port API adalah 55321. Isi tiga variabel lokal Supabase melalui lingkungan terminal pribadi Owner. Mulai ulang Supabase CLI lokal agar konfigurasi Google terbaca. Di Studio lokal, buka Table Editor → undangan → Insert. Isi alamat akun sendiri dan peran `owner`, biarkan aktif. Pada terminal web, isi kedua variabel publik sesuai instans lokal, jalankan `pnpm build` lalu `pnpm preview` dan buka [halaman masuk](http://127.0.0.1:4173/masuk/). Google mengembalikan browser ke aplikasi dan aplikasi membuka halaman asal. [Konfigurasi lingkungan CLI](https://supabase.com/docs/guides/local-development/local-and-hosted-projects) · [Login Google](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+
+**Staging.** Sebelum menyambungkan build, PM memandu Owner memindahkan cabang terbit Worker app ke prod dan mematikan preview untuk Worker itu. Pada ssn-staging, terapkan migrasi melalui alur GitHub di bawah. Di Authentication → Hooks, pilih Before User Created dan fungsi Postgres `public.periksa_undangan_baru`. Pasang juga Custom Access Token dengan `public.periksa_token` agar Auth mengirim alasan pencabutan saat masuk kembali atau memperbarui sesi. Nyalakan penyedia Google saja dan isi kredensial di dasbor. Daftarkan callback Supabase yang ditampilkan di Google Cloud. Atur Site URL ke `https://stag.sngroup.workers.dev`, tambahkan alamat kembali dengan jalur `/masuk/` untuk Staging, pratinjau cabang Worker stag yang dipercaya, dan lokal. Tambahkan undangan Owner pertama lewat Studio seperti di atas.
+
+**Workers Builds.** Hubungkan dua Worker ke akar repo. Di Settings → Build → Branch control pilih cabang sesuai tabel. Untuk stag nyalakan Preview builds, gunakan Worker Previews, isi variabel build publik untuk build cabang utama dan preview. Gunakan Node 26 dan pnpm sesuai packageManager repo. Perintah berikut untuk dasbor masing-masing Worker. [Pengaturan Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) · [Cabang dan Worker Previews](https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/)
+
+| Worker | Cabang terbit | Build | Deploy | Preview cabang |
+| --- | --- | --- | --- | --- |
+| stag | main | `pnpm build` | `npx wrangler deploy --env staging` | `npx wrangler preview --env staging` untuk cabang pengembangan termasuk codex/* |
+| app | prod, setelah izin Owner | `pnpm build` | `npx wrangler deploy` | Nonaktif |
+
+Kedua Worker melayani aset `apps/web/out`. Nama Worker staging pada Wrangler adalah `stag`. Gunakan Wrangler 4.135 atau lebih baru untuk Worker Previews. Bila dasbor Worker stag lama masih memakai Version URLs, periksa mode preview yang tercantum sebelum PM mengubahnya. Perpindahan mode tersebut bersifat permanen. Log kegagalan preview sebelumnya masih menunggu PM. [Perbandingan mode preview](https://developers.cloudflare.com/workers/previews/compare-workflows/)
+
+**Migrasi Staging.** Setiap push ke main menjalankan workflow Migrasi ssn-staging. Jika salah satu pengaturan repo kosong, GitHub menampilkan peringatan, melewati migrasi dan menyelesaikan workflow dengan status hijau. Jika keduanya terisi, workflow memeriksa referensi proyek di alamat koneksi, port dan nama database sebelum menjalankan `supabase db push`. GitHub mengantrekan migrasi agar dua push tidak berjalan bersamaan.
+
+## Uji lokal
+
+Gunakan Docker dan proyek CLI lokal untuk data uji. Jalankan `pnpm install --frozen-lockfile`, `pnpm exec supabase start`, lalu `pnpm exec supabase test db`. Atur dua variabel publik untuk build web. Jalankan `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build` dan `pnpm test:e2e`. Tambahkan `P1_SCREENSHOTS=1` untuk membuat bukti Chromium. Alamat pada tangkapan disamarkan.
+
+Alat QA di tests/ membuat identitas fiktif lewat Docker dan menukar sesi awal lewat Supabase Auth lokal. Browser menggunakan sesi yang diterbitkan Auth, dan semua permintaan tabel melewati RLS. Alat hanya menerima alamat loopback instans lokal yang dikenal. Sesi uji dikirim melalui memori proses. Alat ini berada di luar aplikasi dan ekspor statis. P1 memakai paket workspace yang sudah ada.
+
+---
+
 # DEV P0e — Faktur Pembelian
 
 Dua kartu bagian memakai warna menu samping. Tiap blok barang memakai warna halaman dan garis tepi. Tambahan 1 memakai komponen dan ukuran bawaan tombol Buat faktur di Daftar Stok untuk keempat tombol aksi. Tingginya 36 px dengan huruf 14 px. Tambah dan Hapus memakai ikon 16 px dan jarak tepi 12 px. Kedua tombol Simpan memakai jarak tepi 16 px. Titik tengah Hapus berada 4 px di bawah titik tengah judul barang. Nilai Subtotal dimulai tepat di bawah labelnya dan tetap sejajar tengah dengan kotak Harga.

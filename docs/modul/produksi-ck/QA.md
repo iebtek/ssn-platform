@@ -1,3 +1,32 @@
+# QA P1 · Login, peran dan Staging
+
+| Kriteria brief | Hasil dan bukti |
+| --- | --- |
+| Instalasi, tipe, lint, unit dan build | Lolos lokal dengan lockfile beku, 4 paket diperiksa, 86 tes unit lulus (dua kasus Fase 2 dilewati) dan ekspor statis menghasilkan 41 halaman. |
+| Undangan, profil, peran, harga dan pencabutan | 51 pemeriksaan pgTAP lulus pada Supabase lokal. Mencakup lima peran, alamat unik huruf kecil, penyedia Google, akun tanpa undangan, profil sendiri, pencatatan pengundang, Owner terakhir, pencabutan, pengaktifan kembali, pembuatan sesi dan penolakan perpanjangan token. [Tes database](../../../supabase/tests/undangan.test.sql) |
+| Enam alur browser | Chromium 360/1280 dan WebKit 360 px, terang dan gelap. Pengunjung diarahkan ke Masuk. Callback akun tanpa undangan menampilkan pesan. Owner kembali ke halaman asal, mengundang, mengganti peran, mencabut dan mengaktifkan kembali. HRD tidak mendapat menu Pengguna, halaman langsung menampilkan Akses terbatas, dan API mengembalikan nol baris undangan. Saat tab kembali fokus, sesi terbuka menampilkan pesan dicabut dan Auth menolak pembaruan token. Keluar mengunci halaman kembali. [Tes alur P1](../../../tests/akses.spec.ts) |
+| Galat Masuk Tambahan 1 | Build dengan kedua variabel Supabase kosong diuji di Chromium setelah pengalihan dan setelah tombol diklik. Google nonaktif menampilkan “Login Google belum disiapkan di lingkungan ini. Hubungi PM.” Respons layanan 503 menampilkan pesan umum. |
+| Regresi dan aksesibilitas | Tes navigasi, stok, Faktur dan logo lama ikut dijalankan. axe memeriksa Masuk, Pengguna dan dialog Undang pada kedua tema. CI cabang menjalankan suite yang sama dari migrasi bersih. [Hasil CI cabang](https://github.com/iebtek/ssn-platform/actions/workflows/ci.yml?query=branch%3Acodex%2Fp1) |
+| Tangkapan | 24 PNG Chromium mencakup enam keadaan pada empat kombinasi tema dan lebar. Tabel pada HP menyusun peran, status dan tanggal di bawah alamat akun. [Folder bukti](qa-screenshot/p1/) |
+| Privasi | Pemeriksaan pola pada perubahan P1 tidak menemukan alamat lengkap atau pola kunci rahasia. Contoh konfigurasi hanya memuat nama variabel kosong. Nama akun dan pembuat sesi QA tidak ditemukan di JavaScript ekspor. |
+| Build, deploy, migrasi dan login lokal | Petunjuk akun Google, pengaturan dua Worker, hook Supabase, variabel build dan GitHub tersedia di DEV. Pada revisi PM, lima skenario lokal memeriksa langkah penentu migrasi. Kedua isian kosong, hanya secret kosong, dan hanya variable kosong masing-masing menghasilkan peringatan dan keluar sukses tanpa mengizinkan migrasi. Tujuan berbeda gagal. Tujuan valid mengizinkan langkah migrasi berikutnya. Eksekusi cloud menunggu push ke main dan konfigurasi Owner. [Panduan](DEV.md) |
+| Pratinjau dan persetujuan Owner | Port 4173 sedang dipakai aplikasi lokal lain. Pratinjau P1 menggunakan port 4175. Owner sudah mencoba alur Pengguna dan menyatakan sesuai. PM memeriksa Tambahan 1. [Masuk lokal](http://127.0.0.1:4175/masuk/) |
+
+| Layar | 360 terang | 360 gelap | 1280 terang | 1280 gelap |
+| --- | --- | --- | --- | --- |
+| Masuk | [PNG](qa-screenshot/p1/terang-360-masuk.png) | [PNG](qa-screenshot/p1/gelap-360-masuk.png) | [PNG](qa-screenshot/p1/terang-1280-masuk.png) | [PNG](qa-screenshot/p1/gelap-1280-masuk.png) |
+| Belum diundang | [PNG](qa-screenshot/p1/terang-360-belum-diundang.png) | [PNG](qa-screenshot/p1/gelap-360-belum-diundang.png) | [PNG](qa-screenshot/p1/terang-1280-belum-diundang.png) | [PNG](qa-screenshot/p1/gelap-1280-belum-diundang.png) |
+| Akses dicabut | [PNG](qa-screenshot/p1/terang-360-dicabut.png) | [PNG](qa-screenshot/p1/gelap-360-dicabut.png) | [PNG](qa-screenshot/p1/terang-1280-dicabut.png) | [PNG](qa-screenshot/p1/gelap-1280-dicabut.png) |
+| Daftar pengguna | [PNG](qa-screenshot/p1/terang-360-daftar.png) | [PNG](qa-screenshot/p1/gelap-360-daftar.png) | [PNG](qa-screenshot/p1/terang-1280-daftar.png) | [PNG](qa-screenshot/p1/gelap-1280-daftar.png) |
+| Dialog Undang | [PNG](qa-screenshot/p1/terang-360-undang.png) | [PNG](qa-screenshot/p1/gelap-360-undang.png) | [PNG](qa-screenshot/p1/terang-1280-undang.png) | [PNG](qa-screenshot/p1/gelap-1280-undang.png) |
+| Menu Keluar | [PNG](qa-screenshot/p1/terang-360-keluar.png) | [PNG](qa-screenshot/p1/gelap-360-keluar.png) | [PNG](qa-screenshot/p1/terang-1280-keluar.png) | [PNG](qa-screenshot/p1/gelap-1280-keluar.png) |
+
+**Temuan yang diperbaiki.** Header HP memakai dua baris agar nama akun, peran dan jejak halaman tetap terbaca. Logo Masuk kini dilayani langsung dari aset statis. Tes memeriksa lebar asli logo setelah dimuat.
+
+**Batas bukti.** Perjalanan ke situs Google digantikan oleh respons pengujian yang menggunakan hasil hook penolakan dari database lokal. Supabase Auth menerbitkan sesi untuk identitas fiktif lokal. Login Google pribadi/Workspace sungguhan, perangkat fisik, callback Staging/preview, migrasi cloud dan penerbitan Worker menunggu konfigurasi dan uji Owner. Penyebab kegagalan preview Cloudflare lama menunggu log dari PM.
+
+---
+
 # QA P0e — Faktur Pembelian
 
 | Kriteria P0e | Hasil dan bukti |

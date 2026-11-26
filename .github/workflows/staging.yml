@@ -1,0 +1,58 @@
+name: Migrasi ssn-staging
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: migrasi-ssn-staging
+  cancel-in-progress: false
+jobs:
+  periksa:
+    runs-on: ubuntu-latest
+    outputs:
+      siap: ${{ steps.tujuan.outputs.siap }}
+    env:
+      STAGING_PROJECT_REF: ${{ vars.SUPABASE_STAGING_PROJECT_REF }}
+      STAGING_DB_URL: ${{ secrets.SUPABASE_STAGING_DB_URL }}
+    steps:
+      - name: Periksa tujuan Staging
+        id: tujuan
+        shell: python
+        run: |
+          import os, re, sys
+          from urllib.parse import parse_qsl, urlsplit
+          ref = os.environ['STAGING_PROJECT_REF']
+          url = os.environ['STAGING_DB_URL']
+          if not ref or not url:
+              print('::warning::Migrasi dilewati. Isi repository variable SUPABASE_STAGING_PROJECT_REF dan repository secret SUPABASE_STAGING_DB_URL.')
+              sys.exit(0)
+          db = urlsplit(url)
+          direct = db.hostname == f'db.{ref}.supabase.co' and db.username == 'postgres'
+          pooler = re.fullmatch(r'[a-z0-9-]+\.pooler\.supabase\.com', db.hostname or '') and db.username == f'postgres.{ref}'
+          tls = all(key == 'sslmode' and value in ('require', 'verify-ca', 'verify-full')
+                    for key, value in parse_qsl(db.query, keep_blank_values=True))
+          if not (re.fullmatch('[a-z0-9]{20}', ref) and (direct or pooler) and tls
+                  and db.port in (None, 5432) and db.scheme in ('postgres', 'postgresql')
+                  and db.path == '/postgres' and not db.fragment):
+              sys.exit('Tujuan migrasi tidak cocok dengan referensi ssn-staging. Periksa koneksi langsung atau session pooler.')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print('siap=true', file=output)
+  migrasi:
+    needs: periksa
+    if: needs.periksa.outputs.siap == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Terapkan migrasi ke ssn-staging
+        env:
+          STAGING_DB_URL: ${{ secrets.SUPABASE_STAGING_DB_URL }}
+        run: pnpm exec supabase db push --db-url "$STAGING_DB_URL" --yes

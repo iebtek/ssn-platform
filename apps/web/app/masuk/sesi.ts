@@ -1,0 +1,17 @@
+"use client";
+import { createContext, useContext } from "react";
+import { db, type Peran } from "@ssn/db";
+
+export type Akses =
+  | { status: "aktif"; nama: string; peran: Peran }
+  | { status: "memeriksa" | "masuk" | "dicabut" | "belum" | "gagal" | "konfigurasi" };
+export const AksesContext = createContext<Akses>({ status: "memeriksa" });
+export const useAkses = () => useContext(AksesContext);
+export const tujuan = "ssn-kembali";
+
+export async function keluar() {
+  const { error } = await db().auth.signOut({ scope: "local" });
+  if (error) throw error;
+  sessionStorage.removeItem(tujuan);
+  location.replace("/masuk/");
+}
