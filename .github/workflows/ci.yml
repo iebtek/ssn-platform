@@ -1,7 +1,11 @@
 name: CI
 
+# Hemat menit (owner 27 Nov): otomatis hanya di main; cabang codex/* dijalankan PM lewat
+# tombol "Run workflow" (gh workflow run CI --ref codex/pN) setelah owner OK di pratinjau.
 on:
   push:
+    branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
