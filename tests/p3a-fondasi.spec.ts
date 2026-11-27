@@ -22,8 +22,8 @@ for (const role of ["owner", "manager", "inventory", "hrd", "logistik"]) {
         if (role === "hrd" || role === "logistik") {
           await expect(page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
         } else {
+          // Gelombang 1 mengganti "Segera hadir" dengan layar asli; judul halaman tetap nama menu.
           await expect(page.getByRole("heading", { name: nama, exact: true })).toBeVisible();
-          await expect(page.getByText("Segera hadir", { exact: true })).toBeVisible();
         }
       }
     } finally {
