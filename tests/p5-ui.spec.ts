@@ -495,11 +495,13 @@ for (const tema of ["terang", "gelap"])
         await page.goto(dir + slug + "/");
         await expect(page.getByText(nomor, { exact: true })).toBeVisible();
         await tabel();
+        const buatDokumen = page.getByRole("button", { name: "Buat dokumen" });
         await sama(
           ref.getByRole("link", { name: "Buat faktur", exact: true }).last(),
-          page.getByRole("button", { name: "Buat dokumen" }),
+          buatDokumen,
           viewport?.width === 360 ? bentuk.filter((p) => p !== "height") : bentuk,
         );
+        if (viewport?.width === 360) expect((await buatDokumen.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await expect(
           page.getByRole("cell", { name: "27/11/2026" }).first(),
         ).toBeVisible();

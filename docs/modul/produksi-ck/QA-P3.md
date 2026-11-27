@@ -163,3 +163,7 @@ Pengujian menggunakan akun dan data fiktif lokal. Login Google sungguhan, perang
 Typecheck, lint, unit test, dan build lokal lulus. pgTAP meluluskan 327 pemeriksaan di sembilan berkas. Perbandingan hitungan database meluluskan 80 kasus dengan dua kasus yang dilewati sesuai fixture. Uji dua Faktur bersamaan juga lulus dan saldo berubah dari 70 ke 75.
 
 Uji terfokus meluluskan 13 skenario Chromium dan WebKit. Enam salinan uji lebar dilewati karena skenario itu mengatur ukuran sendiri di Chromium. Tangkapan `qa-screenshot/p3/chromium-360-l15-*.png` memperlihatkan tombol utama yang diperbaiki di 360 px dengan tinggi 44 px.
+
+Regresi penuh menjalankan 238 skenario. Sebanyak 206 lulus pada percobaan pertama, 2 lulus saat diulang, 4 gagal, dan 26 dilewati sesuai cakupan perangkat. Kegagalan terjadi pada tes yang memeriksa form, hasil pencarian, atau pesan sukses saat pembacaan katalog masih berjalan. Uji kerangka detail PO juga bergantung pada katalog di luar skenarionya. Ketiga skenario build alamat aplikasi lama kosong lulus.
+
+Setelah perbaikan kesiapan layar dan fixture, 22 skenario terdampak lulus tanpa percobaan ulang di Chromium 360/1280 dan WebKit 360. Uji ulang mencakup semua kegagalan dan tes yang sempat perlu diulang pada regresi penuh, serta kesamaan visual dan tinggi tombol utama.

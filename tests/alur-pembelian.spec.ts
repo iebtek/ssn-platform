@@ -88,10 +88,11 @@ test("Alur pembelian CK dari PO sampai stok dan Void Faktur", async ({ browser }
       await page.getByRole("combobox", { name: "Supplier", exact: true }).click();
       await page.getByRole("option", { name: pemasok, exact: true }).click();
     }
-    async function simpanFinal() {
+    async function simpanFinal(aksiDetail = "Void") {
       await tombol("Simpan Final").click();
       await expect(tombol("Batal")).toBeFocused();
       await tombol("Ya, Simpan").click();
+      await expect(tombol(aksiDetail)).toBeEnabled({ timeout: 20_000 });
       await expect(page.getByText(/tersimpan\./)).toBeVisible();
     }
     async function mulaiVoid() {
@@ -111,7 +112,7 @@ test("Alur pembelian CK dari PO sampai stok dan Void Faktur", async ({ browser }
     await pilihSak(nama);
     await baris(nama).getByLabel("Jumlah", { exact: true }).fill("2");
     await baris(namaLain).getByLabel("Jumlah", { exact: true }).fill("1");
-    await simpanFinal();
+    await simpanFinal("Cetak");
     const [pesanan] = await call("ck_purchase_order?supplier_id=eq." + supplier_id);
     expect(pesanan).toMatchObject({ nomor: /^PO-20261127-\d+$/, status: "Menunggu" });
     const statusPO = async () => (await call("ck_purchase_order?id=eq." + pesanan.id))[0].status;

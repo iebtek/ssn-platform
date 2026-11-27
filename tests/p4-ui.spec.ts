@@ -160,12 +160,14 @@ for (const tema of ["terang", "gelap"])
         ref.getByRole("textbox", { name: "Cari barang" }),
         bentuk,
       );
+      const buatDokumen = page.getByRole("button", { name: "Buat Dokumen" });
       await cocok(
         "tombol utama",
-        page.getByRole("button", { name: "Buat Dokumen" }),
+        buatDokumen,
         ref.getByRole("link", { name: "Buat faktur" }),
         viewport!.width === 360 ? bentuk.filter((p) => p !== "height") : bentuk,
       );
+      if (viewport!.width === 360) expect((await buatDokumen.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       for (const selector of [
         "[role=toolbar]",
         ...(viewport!.width === 360 ? [] : ["[role=toolbar] > div:first-child"]),
@@ -454,14 +456,15 @@ for (const tema of ["terang", "gelap"])
           ref.getByRole("region", { name: "Ringkasan" }),
           ["position", "bottom", "gap", "padding-left", "padding-bottom", "background-color"],
         );
-        if (layar === "form")
+        if (layar === "form") {
+          const simpan = page.getByRole("button", { name: "Simpan Final", exact: true });
           await cocok(
             "simpan",
-            page.getByRole("button", { name: "Simpan Final", exact: true }),
+            simpan,
             ref.getByRole("button", { name: "Simpan final", exact: true }),
             viewport!.width === 360 ? bentuk.filter((p) => p !== "height") : bentuk,
           );
-        if (layar === "form") {
+          if (viewport!.width === 360) expect((await simpan.boundingBox())!.height).toBeGreaterThanOrEqual(44);
           const catatan = page.getByLabel("Catatan");
           await expect(catatan).toHaveAttribute("rows", "4");
           await expect(catatan).toBeEnabled();
