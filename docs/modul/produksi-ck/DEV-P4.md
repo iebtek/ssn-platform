@@ -9,3 +9,9 @@ Data berasal dari view P2b lewat `@ssn/db`. Daftar dan rincian dibaca per 500 ba
 Cetak memilih lembar A4 tegak dengan logo Seblak Ngambek dari bahan desain proyek. Ringkasan di layar dan kepala tabel di kertas memakai susunan tersendiri. Hak harga diperiksa lewat `bolehLihatHarga` dan berlaku juga pada cetak. Database menerapkan pembatasan yang sama untuk permintaan langsung.
 
 Untuk menjalankan tes P4 pada jalur C#2 dengan Supabase lokal aktif, jalankan `SSN_JALUR=2 pnpm jalur build`, lalu `SSN_JALUR=2 P4_SCREENSHOTS=1 pnpm jalur test tests/p4-pembelian.spec.ts`. Tes membuat supplier dan bahan fiktif tersendiri untuk tiap percobaan. Atur direktori browser sesuai instalasi lokal bila perlu.
+
+## Tambahan 1 · Tautan detail
+
+Kedua halaman membaca parameter `id` dari alamat setelah penjaga akses CK mengizinkan halaman dibuka. Layar mencari ID pada daftar dokumen yang dapat dibaca oleh sesi tersebut, lalu memuat rincian melalui fungsi yang sama dengan tombol Detail. Perubahan parameter dan muat ulang membuka dokumen sesuai alamat. Tautan kembali menghapus parameter ID.
+
+Untuk peran CK, ID kosong, salah format, tidak ada, atau tidak terdapat di daftar dokumen yang dapat dibaca menghasilkan pesan dokumen tidak ditemukan. Kegagalan permintaan data menampilkan pesan gagal memuat tersendiri. Sesuai keputusan PM, peran di luar CK tetap mendapat pesan dari penjaga akses dan tautan ke area perannya.

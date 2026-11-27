@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
-import { sesiUji } from "./local-auth.mjs";
+import { sesiUji, storagePeran } from "./local-auth.mjs";
 
 async function api(role: "inventory" | "hrd", alias: string) {
   const sesi = await sesiUji("qa-p4-" + alias, role, true);
@@ -195,3 +195,49 @@ for (const tema of ["terang", "gelap"])
       expect(await tanpaHarga(view + "?select=*")).toEqual([]);
     }
   });
+
+test("P4 · tautan langsung kedua dokumen", async ({ page, browser, baseURL, viewport }) => {
+  const kode = randomUUID().slice(0, 8);
+  const call = await api("inventory", kode);
+  const supplier_id = await call("rpc/ck_simpan_supplier", {
+    data: { nama: "[C#2] Tautan " + kode, telepon: "0".repeat(10) },
+  });
+  const data = { tanggal: "2026-11-10", supplier_id, draf: true, baris: [] };
+  const hrd = await browser.newContext({ baseURL, viewport, storageState: await storagePeran("hrd") });
+  try {
+    const terbatas = await hrd.newPage();
+    for (const [rpc, slug, judul] of [
+      ["po", "purchase-order", "Purchase Order"],
+      ["faktur", "faktur-pembelian", "Faktur Pembelian"],
+    ]) {
+      const doc = await call("rpc/ck_simpan_" + rpc, { data });
+      const daftar = "/central-kitchen/" + slug + "/";
+      const alamat = daftar + "?id=" + doc.id;
+      await page.goto(alamat);
+      await expect(page.getByRole("heading", { name: "Informasi Dokumen" })).toBeVisible();
+      await expect(page.getByText(doc.nomor, { exact: true }).filter({ visible: true })).toBeVisible();
+      await page.reload();
+      await expect(page.getByRole("button", { name: "Ubah Draf" })).toBeVisible();
+      await page.getByRole("button", { name: "Kembali ke Daftar " + judul }).click();
+      await expect(page).toHaveURL(new URL(daftar, baseURL!).href);
+      await expect(page.getByRole("button", { name: "Buat Dokumen" })).toBeEnabled();
+      for (const id of [randomUUID(), "bukan-id"]) {
+        await page.goto(daftar + "?id=" + id);
+        await expect(page.getByRole("alert").filter({ hasText: judul + " tidak ditemukan." })).toBeVisible();
+        const kembali = page.getByRole("link", { name: "Kembali ke Daftar " + judul });
+        await expect(kembali).toHaveAttribute("href", daftar);
+        await kembali.click();
+        await expect(page.getByRole("button", { name: "Buat Dokumen" })).toBeEnabled();
+      }
+      await terbatas.goto(alamat);
+      await expect(terbatas.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
+      await expect(terbatas.getByText(doc.nomor, { exact: true })).toHaveCount(0);
+      const area = terbatas.getByRole("link", { name: /^Kembali ke / });
+      await expect(area).toHaveAttribute("href", "/head-office/");
+      await area.click();
+      await expect(terbatas).toHaveURL(new URL("/head-office/", baseURL!).href);
+    }
+  } finally {
+    await hrd.close();
+  }
+});

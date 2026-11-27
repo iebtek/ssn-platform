@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { jalankanCK } from "@ssn/db";
 import {
   formatNumber,
@@ -53,7 +55,22 @@ function kosong(): Dok {
 }
 
 export function Pembelian({ jenis }: { jenis: Jenis }) {
+  return (
+    <Suspense fallback={<p role="status">Memuat pembelian…</p>}>
+      <DariAlamat jenis={jenis} />
+    </Suspense>
+  );
+}
+
+function DariAlamat({ jenis }: { jenis: Jenis }) {
+  const id = useSearchParams().get("id");
+  return <LayarPembelian key={JSON.stringify([jenis, id])} jenis={jenis} id={id} />;
+}
+
+function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
+  const router = useRouter();
   const faktur = jenis === "faktur";
+  const alamatDaftar = faktur ? "/central-kitchen/faktur-pembelian/" : "/central-kitchen/purchase-order/";
   const judul = faktur ? "Faktur Pembelian" : "Purchase Order";
   const [data, setData] = useState<Katalog>();
   const [dok, setDok] = useState<Dok>(kosong);
@@ -87,17 +104,30 @@ export function Pembelian({ jenis }: { jenis: Jenis }) {
   const total = rows.reduce((sum, b) => sum + subtotal(b), 0);
   useEffect(() => {
     let aktif = true;
-    katalog(jenis)
-      .then((k) => {
-        if (aktif) setData(k);
-      })
-      .catch(() => {
-        if (aktif) setGalat("Daftar pembelian gagal dimuat. Muat ulang halaman.");
-      });
+    async function muat() {
+      const k = await katalog(jenis);
+      if (!aktif) return;
+      if (id !== null) {
+        const dokumen = k.daftar.find((d) => d.id.toLowerCase() === id.toLowerCase());
+        if (!dokumen) {
+          setGalat(judul + " tidak ditemukan.");
+          return;
+        }
+        const items = await barisDok(jenis, dokumen);
+        if (!aktif) return;
+        setDok(dokumen);
+        setRows(items);
+        setLayar("detail");
+      }
+      setData(k);
+    }
+    muat().catch(() => {
+      if (aktif) setGalat("Data pembelian gagal dimuat. Muat ulang halaman.");
+    });
     return () => {
       aktif = false;
     };
-  }, [jenis]);
+  }, [jenis, id, judul]);
   async function kerja(fn: () => Promise<void>) {
     if (kunci.current) return;
     kunci.current = true;
@@ -144,6 +174,10 @@ export function Pembelian({ jenis }: { jenis: Jenis }) {
     posisiDaftar.current = pembungkus.current?.closest(".overflow-y-auto")?.scrollTop ?? 0;
   }
   function kembali() {
+    if (id !== null) {
+      router.replace(alamatDaftar);
+      return;
+    }
     setLayar("daftar");
     setGalat("");
     setPesan("");
@@ -284,6 +318,23 @@ export function Pembelian({ jenis }: { jenis: Jenis }) {
       {pesan && <p role="status">{pesan}</p>}
     </>
   );
+  if (id !== null && !data) {
+    return (
+      <section className={kartu}>
+        <h1 className="text-2xl font-semibold">{judul}</h1>
+        {galat ? (
+          <>
+            {umpan}
+            <Link href={alamatDaftar} className="underline">
+              Kembali ke Daftar {judul}
+            </Link>
+          </>
+        ) : (
+          <p role="status">Memuat detail dokumen…</p>
+        )}
+      </section>
+    );
+  }
   return (
     <div ref={pembungkus} className="grid min-w-0 gap-4">
       {layar === "daftar" && umpan}

@@ -26,3 +26,7 @@ Daftar PO diuji dengan filter rentang tanggal, status Draf dan supplier sekaligu
 - Belum diuji pada iPhone fisik, printer kertas, login Google sungguhan, atau data operasional. Persetujuan tampilan oleh Owner masih menunggu uji pratinjau.
 
 CI pertama berhenti saat menyiapkan supplier fiktif karena kolom telepon wajib pada migrasi P3i. Data uji kini mengikuti pola seed proyek, memakai deretan nol.
+
+## Tambahan 1 · Tautan langsung
+
+Lolos pada Chromium 360 px, Chromium 1280 px dan WebKit 360 px di Supabase lokal jalur 2. Untuk kedua rute, tes membuat dokumen fiktif dan membuka URL berisi ID. Nomor di detail sesuai dokumen, muat ulang tetap di detail, dan kembali membuka daftar yang dapat digunakan. ID acak yang tidak terdaftar dan ID salah format menampilkan pesan serta tautan ke daftar masing-masing. Untuk peran HRD, kedua URL menampilkan penolakan, menyembunyikan nomor dokumen, dan tautan kembali berhasil membuka Head Office.
