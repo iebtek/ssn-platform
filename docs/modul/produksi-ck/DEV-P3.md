@@ -60,3 +60,9 @@ Supabase JS tetap di `2.119.2 → 2.119.2`. Repo sudah memakai rilis stabil yang
 Setelah tab kembali aktif dari latar selama 60 detik, layout CK meminta refresh sesi dan kemudian memberi sinyal untuk memperbarui data layar. Form pembelian yang sedang diedit mempertahankan isian lokalnya. Transport membaca data CK dengan batas 15 detik, termasuk membaca isi respons, dan mengulang satu kali ketika transport gagal. Galat database diteruskan ke penanganan layar yang ada. Perintah simpan, hapus dan Void tidak dikirim ulang otomatis. PostgREST memakai kebijakan retry aplikasi untuk menghindari dua lapis pengulangan.
 
 Playwright mensimulasikan Web Locks yang tertahan. Simulasi membuktikan layar tetap memuat data tanpa Web Locks, sementara penyebab kejadian asli di Staging belum terkonfirmasi. [Laporan Supabase #2013](https://github.com/supabase/supabase-js/issues/2013)
+
+## Putaran C
+
+Tabel CK berbagi pembatas teks satu baris, tinggi isian 36 px, dan tampilan nilai lengkap lewat atribut judul. Teks konversi tetap tampil untuk satuan yang berbeda, sejajar dengan jumlah agar tinggi baris seragam. Tabel detail dan formulir memakai ukuran awal 10 serta pilihan 10/25/50/100. Status CK memakai ikon dan label yang sama di daftar, judul, filter yang menampilkan lencana, serta Riwayat status. Riwayat menampilkan tanggal dan jam WIB.
+
+Peramban tanpa `AbortSignal.any` atau `AbortSignal.timeout` memakai `AbortController`, pewaktu yang dibersihkan setelah permintaan, dan penerusan sinyal pembatalan. Playwright menjalankan skenario PO dengan kedua API modern dihapus dari konteks browser.

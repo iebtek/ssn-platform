@@ -3,7 +3,6 @@ import { buktiPutaranB } from "./bukti-putaran-b";
 import { mkdir, writeFile } from "node:fs/promises";
 import { test, expect, type Page, type Locator } from "@playwright/test";
 
-import { badgeVariants } from "../apps/web/app/gaya/b/_ui/badge";
 
 const namaBarangLama = "Cabai Rawit Merah dari Gudang Lama";
 
@@ -318,7 +317,7 @@ for (const tema of ["terang", "gelap"])
         return { width, baris: height / parseFloat(getComputedStyle(el).lineHeight) };
       });
       expect(ukuranNama.width).toBeLessThanOrEqual(192);
-      expect(ukuranNama.baris).toBeGreaterThanOrEqual(2);
+      expect(ukuranNama.baris).toBe(1);
       await sama(
         ref.getByRole("button", { name: "Kolom" }),
         page.getByRole("button", { name: "Kolom" }),
@@ -333,46 +332,20 @@ for (const tema of ["terang", "gelap"])
           page.getByText(t, { exact: true }),
           warna,
         );
-      // StockTable tidak merender varian destructive. Ukur kelas komponen aslinya
-      // di halaman prototipe sehingga token terang/gelap berasal dari tema yang sama.
-      const merah = await ref.evaluate(
-        ({ kelas, properti }) => {
-          const badge = document.createElement("span");
-          badge.className = kelas;
-          document.body.append(badge);
-          const hasil = properti.map((k) =>
-            getComputedStyle(badge).getPropertyValue(k),
-          );
-          badge.remove();
-          return hasil;
-        },
-        { kelas: badgeVariants({ variant: "destructive" }), properti: warna },
-      );
-      const minus = page
-        .locator('[data-slot="badge"][data-variant="destructive"]')
-        .filter({ hasText: "Minus" });
       const stok = page.getByRole("table", { name: "Daftar Stok" });
-      expect(
-        await css(stok.locator('[data-variant="destructive"]'), warna),
-      ).toEqual(merah);
+      const minus = stok.getByText("Minus", { exact: true });
+      await expect(minus.first()).toHaveClass(/bg-destructive/);
+      await expect(minus.first().locator("svg")).toHaveCount(1);
+      const merah = await css(minus, warna);
       await page.getByRole("button", { name: "Filter Status" }).click();
       const opsi = page.getByRole("option", { name: "Minus", exact: true });
-      expect(
-        await css(opsi.locator('[data-variant="destructive"]'), warna),
-      ).toEqual(merah);
+      expect(await css(opsi.getByText("Minus", { exact: true }), warna)).toEqual(merah);
       await opsi.click();
       await page.keyboard.press("Escape");
-      expect(
-        await css(
-          page.getByRole("toolbar").locator('[data-variant="destructive"]'),
-          warna,
-        ),
-      ).toEqual(merah);
+      expect(await css(page.getByRole("toolbar").getByText("Minus", { exact: true }), warna)).toEqual(merah);
       await page.getByRole("button", { name: "Lihat stok Kol Putih" }).click();
-      await expect(
-        page.getByRole("heading", { name: "Informasi stok" }),
-      ).toBeVisible();
-      expect(await css(minus, warna)).toEqual(merah);
+      await expect(page.getByRole("heading", { name: "Informasi stok" })).toBeVisible();
+      expect(await css(page.getByText("Minus", { exact: true }), warna)).toEqual(merah);
       await page
         .getByRole("link", { name: "Kembali ke Daftar Stok", exact: true })
         .click();

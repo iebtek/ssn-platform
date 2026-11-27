@@ -378,7 +378,8 @@ test.describe("batas nama pada impor dan form", () => {
     await page.goto(base + "bahan-baku/");
     const selNama = row(page, nama).getByRole("cell", { name: nama, exact: true }).locator("span");
     expect(await selNama.evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)))
-      .toBeGreaterThanOrEqual(2);
+      .toBe(1);
+    await expect(selNama).toHaveAttribute("title", nama);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
     await aksi(page, nama, "Ubah");
     await expect(page.getByText("36/30")).toBeVisible();

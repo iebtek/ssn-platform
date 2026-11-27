@@ -84,7 +84,7 @@ export function StatusInduk({ nilai }: { nilai?: Status }) {
       <Isian label="Status">
         <Sakelar label="Status" aktif={aktif} ubah={ubah} />
       </Isian>
-      <span className="text-sm">{aktif ? "Aktif" : "Nonaktif"}</span>
+      <Status nilai={aktif ? "Aktif" : "Nonaktif"} />
       <input type="hidden" name="status" value={aktif ? "aktif" : "nonaktif"} />
     </div>
   );

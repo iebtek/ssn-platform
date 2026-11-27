@@ -3,7 +3,7 @@ import { BarisKerangka, GarisMemuat } from "./muat";
 import { useState, type ReactNode } from "react";
 import { ChevronsLeft, ChevronLeft, ChevronRight, ChevronsRight } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./tabel-dasar";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "./tabel-dasar";
 import { BilahFilter } from "./bilah-filter";
 import { Pilihan } from "./pilihan";
 import { ProductFilter } from "./filter";
@@ -12,18 +12,7 @@ export const judulHalaman = "text-2xl font-bold tracking-tight";
 export const formHalaman = "-mb-4 flex w-full max-w-invoice flex-1 flex-col gap-4";
 export const ringkasanKelas =
   "sticky bottom-0 z-10 -mx-4 mt-auto grid gap-2 border-t bg-card px-4 pt-3 pb-[calc(--spacing(3)+env(safe-area-inset-bottom))] md:mx-0 md:grid-cols-[1fr_auto] md:items-center md:px-6";
-export function Status({ nilai }: { nilai: string }) {
-  const warna = ["Aktif", "Normal", "Diterima", "Tersimpan", "Final"].includes(nilai)
-    ? "bg-success text-success-foreground"
-    : nilai === "Draf"
-      ? "bg-muted text-muted-foreground"
-      : ["Void", "Minus"].includes(nilai)
-        ? "bg-destructive/10 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]"
-        : nilai === "Diproses"
-          ? "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200"
-          : "bg-warning text-warning-foreground";
-  return <span className={"rounded-full px-2 py-0.5 text-xs font-medium " + warna}>{nilai}</span>;
-}
+export { Status } from "./status";
 export function TabelCK({
   judul,
   kolom,
@@ -117,9 +106,8 @@ export function TabelCK({
                         (k === "Nama" || k === "Nomor" ? "font-medium" : "")
                       }
                     >
-                      {k === "Nama" ? (
-                        <span className="block w-max max-w-44 whitespace-normal wrap-anywhere">{r.sel[i]}</span>
-                      ) : r.sel[i]}
+                      {k === "Nama" && typeof r.sel[i] === "string"
+                        ? <TeksSel>{String(r.sel[i])}</TeksSel> : r.sel[i]}
                     </TableCell>
                   ),
                 )}

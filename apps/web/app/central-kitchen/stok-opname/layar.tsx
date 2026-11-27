@@ -15,7 +15,8 @@ import {
   DialogTitle,
   DialogDescription,
 } from "../../gaya/b/_ui/dialog";
-import { formatTanggal } from "../_bersama/isian";
+import { TeksSel } from "../_bersama/tabel-dasar";
+import { RiwayatStatus } from "../_bersama/status";
 import { bersihkanFoto, FotoTerbuang } from "../stok-terbuang/foto";
 
 import { hariIni, katalog, periode } from "../daftar-stok/data";
@@ -100,6 +101,7 @@ function NilaiTersimpan({ label, nilai }: { label: string; nilai: string }) {
   return (
     <Input
       aria-label={label}
+      title={nilai || "—"}
       value={nilai || "—"}
       disabled
       className="min-w-20"
@@ -547,9 +549,9 @@ export function Layar({ jenis }: { jenis: Jenis }) {
   );
   function namaBarang(n: string, sku: string, galat?: string) {
     return (
-      <div className="min-w-28 max-w-48 whitespace-normal wrap-anywhere">
-        <strong>{n}</strong>
-        <div className="text-xs text-muted-foreground">{sku}</div>
+      <div className="flex w-28 items-center gap-2 whitespace-nowrap lg:w-52">
+        <TeksSel className="min-w-0 font-semibold">{n}</TeksSel>
+        <TeksSel className="min-w-0 text-xs text-muted-foreground">{sku}</TeksSel>
         {galat && (
           <p className="border-l-4 border-destructive p-2">{galat}</p>
         )}
@@ -703,7 +705,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                     sel: [
                       namaSel,
                       qty(sistem),
-                      <div key="fisik" className="grid gap-1">
+                      <div key="fisik" className="flex items-center gap-2">
                         <div className="flex items-center gap-2">
                         {b.satuan.map((s) => (
                           <label
@@ -829,6 +831,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
               />
             </label>
             <Tabel
+              pagerAktif={false}
               kolom={
                 so
                   ? [
@@ -873,7 +876,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                         ? [
                             namaSel,
                             qty(sistem),
-                            <div key="fisik" className="grid gap-1">
+                            <div key="fisik" className="flex items-center gap-2">
                               <div className="flex items-center gap-2">
                               {satuanFisik.map((u) => (
                                 <div key={u} className="flex items-center gap-1">
@@ -903,7 +906,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                                   ? (saldoTanggal.data.get(r.id) ?? 0)
                                   : null),
                             ),
-                            <div key="jumlah" className="grid gap-1">
+                            <div key="jumlah" className="flex items-center gap-2">
                               <NilaiTersimpan label={"Jumlah " + n} nilai={r.qty} />
                               {dasar && r.satuan !== dasar && total != null && <span>= {qty(total)}</span>}
                             </div>,
@@ -919,13 +922,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
             />
           </Card>
           <Card className={kartu}>
-            <h2 className="font-semibold">Riwayat status</h2>
-            {isi.data?.riwayat.map((s) => (
-              <p key={s.id}>
-                {formatTanggal(s.waktu.slice(0, 10))} · {s.status}
-                {s.catatan ? " · " + s.catatan : ""}
-              </p>
-            ))}
+            <RiwayatStatus baris={isi.data?.riwayat ?? []} />
           </Card>
           <KartuCatatan nilai={doc!.catatan ?? ""} />
           <Ringkasan jumlah={isi.data?.baris.length ?? 0}>
@@ -1012,7 +1009,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
               </Button>
             )}
           </div>
-          <div className="flex min-h-0 min-w-0 flex-col [&>div]:flex lg:[&_td]:whitespace-normal lg:[&_td]:[overflow-wrap:anywhere]">
+          <div className="flex min-h-0 min-w-0 flex-col [&>div]:flex">
             <Tabel
               nama="Pilihan barang"
               pagerAktif={false}
@@ -1057,12 +1054,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                       )
                     }
                   />,
-                  <span
-                    key="nama"
-                    className="block min-w-28 max-w-48 whitespace-normal wrap-anywhere"
-                  >
-                    {b.nama}
-                  </span>,
+                  <TeksSel key="nama" className="min-w-28">{b.nama}</TeksSel>,
                   b.sku,
                   b.kategori,
                   b.satuan.map((s) => s.nama).join(", "),

@@ -112,11 +112,9 @@ for (const mode of ["terang", "gelap"])
       await sama(ref.locator("th"), page.locator("th"), ukuran.filter((p) => !p.startsWith("padding-")));
       await sama(ref.locator("tbody tr"), page.locator("tbody tr"), ["height", "border-bottom-width"]);
       await sama(ref.getByText("Normal", { exact: true }), page.getByText("Aktif", { exact: true }), warna);
-      await sama(
-        ref.getByText("Di bawah minimum", { exact: true }),
-        page.getByText("Nonaktif", { exact: true }),
-        warna,
-      );
+      const nonaktif = page.getByText("Nonaktif", { exact: true }).first();
+      await expect(nonaktif).toHaveClass(/bg-muted/);
+      await expect(nonaktif.locator("svg")).toHaveCount(1);
       await expect(page.locator("select")).toHaveCount(0);
       const pager = page.getByRole("combobox", { name: "Baris per halaman" });
       const nilaiPager = pager.locator("[data-slot=select-value]");

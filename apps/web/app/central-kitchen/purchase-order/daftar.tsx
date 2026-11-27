@@ -31,19 +31,7 @@ import {
   DropdownMenuItem,
 } from "@ssn/ui/components/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@ssn/ui/components/tooltip";
-export function Status({ nilai }: { nilai: string }) {
-  const warna = (
-    {
-      Draf: "bg-muted text-muted-foreground",
-      Menunggu: "bg-warning text-warning-foreground",
-      Diproses: "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200",
-      Diterima: "bg-success text-success-foreground",
-      Tersimpan: "bg-success text-success-foreground",
-      Void: "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200",
-    } as Record<string, string>
-  )[nilai];
-  return <span className={"rounded-full px-2 py-0.5 text-xs font-medium " + warna}>{nilai}</span>;
-}
+import { Status } from "../_bersama/status";
 import { aksiDok, type AksiDok, type Jenis, type Katalog, type Dok } from "./data";
 
 const aksiBaris = {

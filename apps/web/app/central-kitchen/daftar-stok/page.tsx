@@ -1,6 +1,7 @@
 "use client";
 import { BilahFilter } from "../_bersama/bilah-filter";
 import Link from "next/link";
+import { TeksSel } from "../_bersama/tabel-dasar";
 import { GalatMuat, KerangkaMuat } from "../_bersama/muat";
 import { useCallback, useState, useEffect } from "react";
 import { Eye, Plus } from "lucide-react";
@@ -124,6 +125,7 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
           <Card className={kartu}>
             <h2 className="font-semibold">Pergerakan Stok</h2>
             <Tabel
+              pagerAktif={false}
               kolom={[
                 "Tanggal",
                 "Gerakan",
@@ -150,6 +152,7 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
             <Card className={kartu}>
               <h2 className="font-semibold">Riwayat Harga Beli</h2>
               <Tabel
+                pagerAktif={false}
                 kolom={[
                   "Tanggal",
                   "Harga faktur",
@@ -163,7 +166,7 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
                     tanggalTabel(r.tanggal),
                     formatRupiah(r.harga_faktur_per_dasar ?? 0),
                     formatRupiah(r.harga_modal_sesudah ?? 0),
-                    r.void ? "Void" : "Final",
+                    <LabelStatus key="status" nilai={r.void ? "Void" : "Final"} />,
                     link(r.faktur_id),
                   ],
                 }))}
@@ -241,9 +244,7 @@ export default function Page() {
     )
       return [];
     const sel = [
-      <span key="nama" className="block min-w-36 max-w-48 whitespace-normal wrap-anywhere">
-        {b.nama}
-      </span>,
+      <TeksSel key="nama" className="min-w-36 max-w-48">{b.nama}</TeksSel>,
       labelJenis[b.jenis],
       b.kategori,
       b.dasar,

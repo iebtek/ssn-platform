@@ -128,3 +128,13 @@ Typecheck, lint, 88 tes unit, dan build lokal lolos. Regresi Playwright mencakup
 Kasus asli di Staging, login Google sungguhan, dan iPhone fisik belum diuji.
 
 Typecheck, lint, 90 tes unit, dan build lokal lolos. Regresi Playwright penuh lulus 167 skenario. Dua salinan uji batas waktu dilewati karena durasi nyata diperiksa di Chromium 1280. Uji ulang perubahan terakhir lulus 31 skenario, termasuk enam pemeriksaan baru atas kerangka daftar dan detail PO di tiga proyek browser. Tiga skenario konfigurasi alamat kosong juga lulus.
+
+## Putaran C · C#1
+
+- Playwright membuka mockup yang disetujui di 360 dan 1280 px. Pengukuran menunjukkan isian mockup 36 px. Tes CK memakai acuan ini untuk membandingkan Select, jumlah, dan Satuan baca saja. Data uji mencakup satuan `Dus (1.000pcs)` dan nama lama yang dipotong dengan judul lengkap.
+- Tes paging memakai 11 barang untuk menguji ukuran awal 10, lalu menghapus satu barang dan memeriksa bahwa bilah paging hilang. Riwayat status Opname menguji ikon Draf dan Tersimpan serta konversi jam ke WIB.
+- Menu Data Utama, breadcrumb grup, dan tabel penyuntingan Satuan Bahan berada di bagian C#2/C#3. Pengecekan gabungan di Staging dan pada iPhone lama fisik masih menunggu.
+
+Typecheck, lint, 90 tes unit, dan build lokal lulus. Regresi penuh awal menjalankan 182 skenario. Sebanyak 163 lulus dan dua salinan uji timeout dilewati sesuai konfigurasi. Kegagalan awal diulang setelah perbaikan selector tes, lebar kolom, dan elipsis. Putaran uji terakhir lulus 15 skenario visual P3/P4/P5 di Chromium dan WebKit. Uji ulang nama lama dan alur stok lulus pada putaran sebelumnya. Tiga skenario konfigurasi alamat kosong lulus.
+
+Bukti PO disimpan sebagai `chromium-360-putaran-c-terang-po.png`, `chromium-1280-putaran-c-terang-po.png`, dan `chromium-1280-putaran-c-gelap-po.png`. Bukti 360 px memperlihatkan teks nama berelipsis dan satuan panjang utuh setelah tabel digeser.

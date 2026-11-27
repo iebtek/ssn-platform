@@ -20,7 +20,7 @@ import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Field, FieldLabel, FieldGroup, FieldSet } from "../../gaya/b/_ui/field";
 import { Pilihan, pilihanSatuan } from "../_bersama/pilihan";
 import { PilihTanggal } from "../_bersama/pilih-tanggal";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../_bersama/tabel-dasar";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel, kolomNamaBarang } from "../_bersama/tabel-dasar";
 import { ArrowLeft, CheckCircle2, Plus, Trash2 } from "lucide-react";
 import {
   AlertDialog,
@@ -40,7 +40,9 @@ import {
   DialogDescription,
   DialogFooter,
 } from "../../gaya/b/_ui/dialog";
-import { Daftar, Status, gulirTabel } from "./daftar";
+import { usePagingDetail } from "../_bersama/paging-detail";
+import { Status } from "../_bersama/status";
+import { Daftar, gulirTabel } from "./daftar";
 
 import {
   bisaFaktur,
@@ -198,6 +200,7 @@ function LayarPembelian({
   const versiTerakhir = useRef({ sesi, versiSegar });
   const [dok, setDok] = useState<Dok>(kosong);
   const [rows, setRows] = useState<Baris[]>([]);
+  const halamanBarang = usePagingDetail(rows);
   const [layar, setLayar] = useState<"daftar" | "form" | "detail">("daftar");
   const [dialog, setDialog] = useState<"" | "barang" | "final" | "void" | "cetak" | "hapus">("");
   const [pilihan, setPilihan] = useState<string[]>([]);
@@ -814,7 +817,7 @@ function LayarPembelian({
                   >
                     <TableHeader className="bg-muted">
                       <TableRow>
-                        <TableHead scope="col" className="lg:w-full">
+                        <TableHead scope="col" className={kolomNamaBarang}>
                           {faktur ? "Produk" : "Bahan"}
                         </TableHead>
                         {data.izin && (
@@ -822,7 +825,7 @@ function LayarPembelian({
                             {faktur ? "Harga Beli (Rp)" : "Harga Satuan (Rp)"}
                           </TableHead>
                         )}
-                        <TableHead scope="col">Satuan</TableHead>
+                        <TableHead scope="col" className="lg:w-full!">Satuan</TableHead>
                         <TableHead scope="col" className="text-right">
                           {faktur ? "Diterima" : "Jumlah"}
                         </TableHead>
@@ -844,7 +847,8 @@ function LayarPembelian({
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {rows.map((b, i) => {
+                      {halamanBarang.baris.map((b) => {
+                        const i = rows.indexOf(b);
                         const item = data.bahan.find((x) => x.id === b.bahan);
                         const nama = item?.nama ?? "Bahan terhapus";
                         const units = data.satuan.filter((s) => s.bahan_id === b.bahan);
@@ -862,11 +866,9 @@ function LayarPembelian({
                             : b.harga;
                         return (
                           <TableRow key={b.bahan} data-testid="baris-barang">
-                            <TableCell className="w-44 min-w-36 max-w-44 whitespace-normal wrap-anywhere lg:w-full lg:max-w-none">
+                            <TableCell className={kolomNamaBarang}>
                               {baca || dariPO ? (
-                                <span className="block max-w-40 font-medium lg:line-clamp-2 lg:max-w-none">
-                                  {nama}
-                                </span>
+                                <TeksSel className={dariPO || (!faktur && baca) ? "max-w-20 font-medium lg:max-w-44" : "max-w-32 font-medium lg:max-w-80"}>{nama}</TeksSel>
                               ) : (
                                 <>
                                   <span id={"label-produk-" + i} className="sr-only">
@@ -878,7 +880,7 @@ function LayarPembelian({
                                     value={b.bahan}
                                     placeholder="Pilih bahan"
                                     disabled={sibuk}
-                                    triggerClassName="min-h-8 w-full py-1 whitespace-normal wrap-anywhere data-[size=default]:h-auto *:data-[slot=select-value]:block lg:*:data-[slot=select-value]:line-clamp-2"
+                                    triggerClassName="w-full max-w-32 lg:max-w-82"
                                     values={[
                                       { name: nama, value: b.bahan },
                                       ...data.bahan
@@ -890,15 +892,10 @@ function LayarPembelian({
                                 </>
                               )}
                               {!faktur && baca && (
-                                <p className="text-xs text-muted-foreground">
-                                  Sisa {formatNumber(Math.max(0, (b.dipesan ?? 0) - b.lalu))} {b.satuan}
-                                </p>
+                                <TeksSel className="max-w-10 text-xs text-muted-foreground lg:max-w-36">{` · Sisa ${formatNumber(Math.max(0, (b.dipesan ?? 0) - b.lalu))} ${b.satuan}`}</TeksSel>
                               )}
                               {dariPO && (
-                                <p className="text-xs text-muted-foreground">
-                                  Dipesan {formatNumber(b.dipesan ?? 0)} · Sudah diterima{" "}
-                                  {formatNumber(b.lalu)}
-                                </p>
+                                <TeksSel className="max-w-10 text-xs text-muted-foreground lg:max-w-36">{`Dipesan ${formatNumber(b.dipesan ?? 0)} · Sudah diterima ${formatNumber(b.lalu)}`}</TeksSel>
                               )}
                             </TableCell>
                             {data.izin && (
@@ -952,28 +949,31 @@ function LayarPembelian({
                               )}
                             </TableCell>
                             <TableCell className="min-w-28 lg:min-w-0">
-                              <Input
-                                id={"qty-" + i}
-                                aria-label={faktur ? "Diterima" : "Jumlah"}
-                                className="text-right tabular-nums lg:w-24"
-                                disabled={terkunci}
-                                inputMode="decimal"
-                                value={b.jumlah}
-                                aria-invalid={berlebih || (!!galat && lokasiGalat === "qty-" + i)}
-                                onChange={(e) => baris(b.bahan, { jumlah: isian(e.target.value) })}
-                              />
-                              {lengkap ? (
-                                <p className="text-right text-xs text-muted-foreground">Lengkap</p>
-                              ) : b.satuan !== dasar && (
-                                <p className="text-right text-xs text-muted-foreground">
-                                  = {formatNumber((angka(b.jumlah) ?? 0) * b.faktor)} {dasar}
-                                </p>
-                              )}
-                              {berlebih && (
-                                <p className="whitespace-normal text-xs text-red-900 lg:max-w-24 dark:text-red-200">
-                                  Diterima melebihi sisa.
-                                </p>
-                              )}
+                              <div className="flex items-center gap-2">
+                                <Input
+                                  title={b.jumlah}
+                                  id={"qty-" + i}
+                                  aria-label={faktur ? "Diterima" : "Jumlah"}
+                                  className="text-right tabular-nums lg:w-24"
+                                  disabled={terkunci}
+                                  inputMode="decimal"
+                                  value={b.jumlah}
+                                  aria-invalid={berlebih || (!!galat && lokasiGalat === "qty-" + i)}
+                                  onChange={(e) => baris(b.bahan, { jumlah: isian(e.target.value) })}
+                                />
+                                {lengkap ? (
+                                  <p className="text-right text-xs text-muted-foreground">Lengkap</p>
+                                ) : b.satuan !== dasar && (
+                                  <p className="text-right text-xs text-muted-foreground">
+                                    = {formatNumber((angka(b.jumlah) ?? 0) * b.faktor)} {dasar}
+                                  </p>
+                                )}
+                                {berlebih && (
+                                  <p className="text-xs text-destructive">
+                                    Diterima melebihi sisa.
+                                  </p>
+                                )}
+                              </div>
                             </TableCell>
                             {dariPO && (
                               <TableCell className="min-w-24 lg:min-w-0">
@@ -988,7 +988,7 @@ function LayarPembelian({
                             {data.izin && (
                               <TableCell className="min-w-32 lg:min-w-0">
                                 {!faktur ? (
-                                  <output aria-label="Subtotal" className="flex h-8 items-center justify-end tabular-nums lg:w-28">
+                                  <output aria-label="Subtotal" className="flex h-9 items-center justify-end tabular-nums lg:w-28">
                                     {formatRupiah(subtotal(b))}
                                   </output>
                                 ) : (
@@ -1033,6 +1033,7 @@ function LayarPembelian({
                   </Table>
                 </div>
               )}
+              {halamanBarang.paging}
             </Card>
             {(!baca || dok.catatan) && (
               <Card className="p4-kartu-isian bg-sidebar p-4 md:p-6">
@@ -1221,7 +1222,7 @@ function LayarPembelian({
                             }
                           />
                         </TableCell>
-                        <TableCell className="max-w-40 whitespace-normal">{b.nama}</TableCell>
+                        <TableCell>{b.nama}</TableCell>
                         <TableCell>{b.sku}</TableCell>
                         <TableCell>{b.kategori}</TableCell>
                         <TableCell>

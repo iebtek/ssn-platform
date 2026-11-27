@@ -120,7 +120,7 @@ export function JumlahSatuan({
 
 export function SatuanTersimpan({ nilai }: { nilai: string }) {
   return (
-    <span className="block min-h-8 w-fit min-w-20 max-w-44 rounded-lg border border-input bg-input/50 px-2.5 py-1 text-base whitespace-normal wrap-anywhere text-muted-foreground md:text-sm dark:bg-input/80">
+    <span title={nilai} className="block h-9 w-44 truncate rounded-lg border border-input bg-input/25 px-2.5 text-base leading-[calc(--spacing(9)-2px)] text-muted-foreground md:text-sm dark:bg-input/40">
       {nilai || "—"}
     </span>
   );
