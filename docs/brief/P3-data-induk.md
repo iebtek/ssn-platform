@@ -29,3 +29,17 @@ Dilarang: folder layar C#2 dan C#3, `supabase/**` (perlu fungsi database baru: b
 
 ## Di luar lingkup
 Layar Pembelian dan Stok, stok awal (lewat Stok Opname di P5), email stok menipis (keputusan 153), resep dan produksi (fase 2).
+
+## Tambahan 2 — Samakan UI 100% dengan prototipe (owner, 27 Nov)
+Owner mencoba pratinjau: fungsi sudah jalan, tetapi tampilan **tidak sama** dengan prototipe gaya B yang sudah disetujui (`/gaya/b/stok/` dan `/gaya/b/faktur/`). Kode acuan: `apps/web/app/gaya/stock-table.tsx`, `table-filter.tsx`, `invoice.tsx`, `b/stok/page.tsx`, `b/faktur/page.tsx`, dan `b/_ui/*`. Aturan brief P3a "jangan pakai salinan `gaya/b/_ui`" **dicabut** (kesalahan PM): komponen di sana berbeda gaya dengan `packages/ui` (mis. isian 32 px sudut besar vs 36 px).
+1. Acuan visual wajib = prototipe itu, sama 100%. Pakai komponen **persis seperti yang dipakai prototipe**, termasuk campurannya: tabel, isian, select, field, card, dialog, filter faceted dari `gaya/b/_ui`; tombol utama, dropdown, dan alert dialog dari `@ssn/ui` seperti di prototipe. Samakan ukuran, jarak, warna, sudut, judul halaman (`text-2xl font-bold tracking-tight` + subjudul abu), toolbar (cari, filter, Kolom), pager, menu Aksi titik tiga, badge status, kartu per bagian, dan bilah Ringkasan menempel.
+2. Halaman daftar mengikuti pola Daftar Stok prototipe; halaman form dan detail mengikuti pola Faktur prototipe (owner 3 A). Label dan istilah tetap mengikuti PRD.
+3. Boleh mengimpor langsung dari `apps/web/app/gaya/b/_ui/*` dan meniru pola berkas prototipe. **Jangan mengubah berkas di `apps/web/app/gaya/**`** (prototipe tetap acuan).
+4. Perilaku, kontrak data, dan tes fungsi yang sudah lolos tidak berubah. Cetak A4 tetap.
+5. Kamu pemilik `_bersama/`: samakan juga tampilan komponen bersama (`DaftarInduk`, `DaftarDokumen`, `FormDokumen`, `Pemilih`, `JumlahSatuan`, `Status`, kelas isian) dengan prototipe **tanpa mengubah nama ekspor dan props** (C#2 dan C#3 sudah memakainya). Dialog Impor memakai gaya dialog prototipe.
+6. Mulai dengan `git fetch origin && git merge origin/main`. Cabang **belum** digabung ke main sampai owner menyetujui tampilan (owner 1 B).
+
+Kriteria selesai tambahan:
+- [ ] Tes `tests/p3-ui.spec.ts`: dalam satu tes buka prototipe dan layar CK, lalu bandingkan nilai CSS terhitung elemen kunci (tinggi dan sudut isian, tombol, kepala dan baris tabel, warna badge per status, judul, jarak toolbar, kartu) di Chromium 360/1280 dan WebKit 360, terang dan gelap. Nilainya harus sama.
+- [ ] Tangkapan berdampingan prototipe vs layar baru untuk tiap layar di `qa-screenshot/p3/banding-*.png` (360 dan 1280, terang dan gelap). Catat di `QA-P3.md`.
+- [ ] CI hijau, laporan singkat dengan link pratinjau, lalu tunggu owner mencoba.
