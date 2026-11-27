@@ -24,7 +24,7 @@ Gelombang 1 nanti menjalankan tiga layar bersamaan: C#1 P3 Data induk (Bahan Bak
 7. **Tulis `DEV-P3a.md`** sebagai panduan gelombang 1: daftar komponen bersama dan cara memakainya, rute tiap menu, cara menyalakan jalur 1/2/3, cara memuat data contoh, dan wilayah berkas tiap layar.
 
 ## Wilayah berkas
-Boleh: `apps/web/app/central-kitchen/**`, `apps/web/app/gaya/workspaces.ts`, `apps/web/app/[workspace]/**`, `packages/ui/**`, `packages/db/**`, `package.json`, `pnpm-lock.yaml`, `supabase/config.jsonc` (hanya untuk jalur lokal), `supabase/seed*` atau skrip data contoh, `playwright.config.ts`, `tests/local-auth.mjs`, `tests/run-e2e.mjs`, `tests/p3a-*.spec.ts`, skrip pendukung lokal, `docs/modul/produksi-ck/DEV-P3a.md`, `QA-P3a.md`, `qa-screenshot/p3a/`.
+Boleh: `apps/web/app/central-kitchen/**`, `apps/web/app/gaya/workspaces.ts`, `apps/web/app/[workspace]/**`, `packages/ui/**`, `packages/db/**`, `package.json`, `pnpm-lock.yaml`, `supabase/config.jsonc` (hanya untuk jalur lokal), `supabase/seed*` atau skrip data contoh, `playwright.config.ts`, `tests/local-auth.mjs`, `tests/run-e2e.mjs`, `tests/p3a-*.spec.ts`, tes lama yang terdampak perubahan rute (mis. `tests/gaya.spec.ts`, `tests/faktur.spec.ts`, `tests/area.spec.ts`; pemeriksaan lama tetap dipertahankan dengan membuka `/gaya/b/...` langsung, tambahan PM 27 Nov), skrip pendukung lokal, `docs/modul/produksi-ck/DEV-P3a.md`, `QA-P3a.md`, `qa-screenshot/p3a/`.
 Dilarang: `supabase/migrations/**`, `supabase/tests/**`, `packages/domain/**`, `.github/**`, `scripts/auth-*/**`, `scripts/cadangan/**`.
 
 ## Kriteria selesai
