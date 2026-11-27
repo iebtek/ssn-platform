@@ -1,0 +1,48 @@
+# P3–P5 · Langkah 15 — Uji alur lengkap CK fase 1 (27 Nov 2026)
+
+> P3, P4, P5 dan putaran B sudah di `main` (CI hijau `e956ed8`). Putaran ini membuktikan fase 1 jalan **dari ujung ke ujung** dan memperbaiki yang rusak. Acuan: PRD `docs/modul/produksi-ck/PRD.md` bagian 7 "Fase 1 — Stok dan Pembelian" (istilah Sheet di sana dibaca sebagai tabel Postgres P2b: `Kartu_Stok` = buku stok, `Stok_Saldo` = saldo, `Riwayat_Harga_Bahan` = riwayat harga). Aturan UI U1–U20 tetap berlaku.
+> Peran di aplikasi: `owner`, `manager`, `inventory` boleh membuka CK dan melihat harga; `hrd`, `logistik` tidak boleh membuka CK. Hapus data induk hanya Owner/Manager; Hapus Draf dan Void boleh Inventory (PRD 99, 154).
+
+## Cara mulai (semua)
+- Cabangmu sendiri: C#1 `codex/p3`, C#2 `codex/p4`, C#3 `codex/p5`. `git fetch origin && git merge origin/main` (tanpa rebase).
+- Data uji dibuat sendiri di spec (lewat layar atau RPC), fiktif, diberi awalan agen, mis. `[C#2] Tepung Uji`. Jangan bergantung pada data spec lain.
+- **Bug di wilayahmu: perbaiki.** Bug di wilayah agen lain: jangan diubah, tulis di laporan (layar, langkah, hasil, harapan) supaya PM meneruskan.
+- Perubahan database hanya lewat migrasi baru di commit tersendiri, nama `20261128000<N>00_*` dengan N = nomor agen (1, 2, 3) agar tidak bentrok. Jalankan seluruh `pnpm exec supabase test db` bila ada migrasi.
+- Tiap butir di bawah: tes otomatis (Playwright di 1280 px; pgTAP untuk aturan database). Catat lolos/gagal + bukti di `QA-<id>.md`.
+
+## C#2 — Alur Pembelian (`tests/alur-pembelian.spec.ts`)
+1. Bahan baru dengan satuan beli `sak` = 25.000 g → PO 2 sak + 1 bahan lain → Simpan final lewat popup; nomor terbit saat pertama disimpan.
+2. Faktur dari PO: terima sebagian (1 sak) → status PO **Diproses**; Faktur Draf tidak mengubah status; terima sisanya → **Diterima**; Sisa tidak pernah negatif; Simpan nonaktif dengan petunjuk bila semua Diterima 0 atau melebihi.
+3. Faktur final menambah stok `Qty × konversi` (2 sak → 50.000 g) dan tercatat di buku stok (kolom Masuk) serta riwayat harga.
+4. Harga modal rata-rata tertimbang (keputusan 124) dengan 3 kasus: saldo positif, saldo 0/minus, Faktur bertanggal mundur (peringatan satu baris). **Void Faktur** → harga modal dan stok seolah Faktur tidak pernah ada, status PO kembali.
+5. Void Faktur yang membuat stok minus pada tanggal mana pun ditolak dengan pesan jelas (134).
+6. Faktur tanpa PO: alur yang sama untuk stok dan harga.
+7. Cetak PO A4: logo, tanpa diskon/pajak/sisa tagihan, baris kosong tidak ditulis "-" (119).
+8. Dua penyimpanan PO bersamaan menghasilkan nomor berbeda (cukup tes database yang sudah ada bila sudah mencakup; sebut di QA).
+
+Wilayah: `apps/web/app/central-kitchen/{purchase-order,faktur-pembelian}/**`, `tests/alur-pembelian.spec.ts`, `tests/p4-*.spec.ts`, `supabase/migrations/20261128000200_*`, `supabase/tests/p4_*`, `docs/modul/produksi-ck/{DEV,QA}-P4.md`, `qa-screenshot/p4/`.
+
+## C#3 — Alur Stok (`tests/alur-stok.spec.ts`)
+1. Daftar Stok satu periode: `Akhir = Awal + Masuk − Keluar + Selisih Opname` untuk barang yang mendapat Faktur, Terbuang, dan Opname; angka rincian (Faktur, Terbuang, Selisih Hitung, Telat Input) cocok dengan dokumen.
+2. Skenario Telat Input (tabel 6.4): Opname −10 g, lalu Faktur +20 g bertanggal **sebelum** opname → saldo tetap = fisik, Telat Input −20, Selisih Opname −30 = Selisih Hitung −10 + Telat Input −20; Detail Dokumen opname menampilkan ketiganya. Dua opname +5 lalu −3 dalam satu periode → Selisih Hitung +2.
+3. Opname per satuan `1 sak + 2 kg + 3 g` tersimpan **27.003 g** beserta rincian; dibuka lagi isiannya sama; baris kosong = belum dihitung.
+4. Stok Terbuang manual: foto wajib saat Simpan final (157), stok minus ditolak per baris pada tanggal dokumen atau sesudahnya, Draf tetap boleh; Void Terbuang mengurangi Terbuang dan Keluar, bukan menambah Masuk (129, 146).
+5. Detail Stok: Stok Sekarang, harga modal per satuan dalam satu baris, Pergerakan Stok dengan Stok Setelah, ikon mata membuka dokumen rujukan (130).
+6. **Aturan buku besar**: tes database yang memastikan saldo = jumlah perubahan di buku stok untuk semua barang setelah seluruh alur di atas (termasuk Void).
+7. Barang di bawah Min muncul di peringatan / status Menipis; minus tampil status Minus. Email stok menipis **tidak** dikerjakan (keputusan 153).
+
+Wilayah: `apps/web/app/central-kitchen/{daftar-stok,stok-opname,stok-terbuang}/**`, `tests/alur-stok.spec.ts`, `tests/p5-*.spec.ts`, `supabase/migrations/20261128000300_*`, `supabase/tests/p5_*`, `docs/modul/produksi-ck/{DEV,QA}-P5.md`, `qa-screenshot/p5/`.
+
+## C#1 — Akses per peran dan layar (`tests/akses-peran-ck.spec.ts`)
+1. Matriks per peran (Owner, Manager, Inventory, HRD, Logistik) untuk semua menu CK: menu terlihat atau tidak; tombol Hapus data induk hanya Owner/Manager dan ditolak database untuk Inventory; Hapus Draf dan Void boleh Inventory; HRD/Logistik ditolak di layar **dan** di RPC/view (respons jaringan tidak memuat data CK).
+2. Harga beli, harga modal, nilai PO/Faktur: diperiksa di **respons jaringan** untuk peran yang tidak boleh lihat harga (keputusan 80); untuk peran CK saat ini semua boleh, jadi uji dengan HRD/Logistik dan catat di QA bahwa belum ada peran CK tanpa harga.
+3. Data induk: SKU bahan dan semua satuan unik, kembar ditolak dengan pesan yang menyebut pemakainya (94); nama Supplier kembar ditolak (95); satuan dasar terkunci setelah dipakai; Hapus ditolak selama masih dipakai (99).
+4. Semua layar CK di **360, 768, dan 1280 px**: tanpa gulir horizontal halaman (tabel boleh bergulir di dalam pembungkusnya), tombol utama ≥ 44 px di HP. Tangkapan layar hanya untuk yang gagal lalu diperbaiki.
+5. Sembunyikan grup menu **"Contoh gaya"** dan halaman Contoh Komponen dari menu untuk peran mana pun di Staging/Prod (catatan langkah 9; halaman boleh tetap ada untuk pengembang, tidak tampil di menu).
+
+Wilayah: `apps/web/app/central-kitchen/{_bersama,bahan-baku,supplier,contoh-komponen}/**`, `apps/web/app/gaya/workspaces.ts` (hanya menu Contoh gaya), `tests/akses-peran-ck.spec.ts`, `tests/p3-*.spec.ts`, `supabase/migrations/20261128000100_*`, `supabase/tests/p3_*`, `docs/modul/produksi-ck/{DEV,QA}-P3.md`, `qa-screenshot/p3/`. Bila perlu mengubah layar P4/P5 untuk butir 4, tulis di laporan, jangan diubah.
+
+## Kriteria selesai (semua)
+- Semua butir bagianmu punya tes dan lolos, atau ditulis jujur sebagai gagal + alasan.
+- `pnpm typecheck && pnpm lint && pnpm test && pnpm build` + Playwright spec bagianmu lolos lokal.
+- Matikan Supabase lokal jalurmu, push cabang, laporan singkat: butir lolos, bug yang diperbaiki, bug untuk agen lain, migrasi (bila ada). Berhenti.

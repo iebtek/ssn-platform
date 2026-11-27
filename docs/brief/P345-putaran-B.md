@@ -56,7 +56,7 @@ Gambar: `docs/modul/produksi-ck/referensi-owner-putaran-b/`.
 4. Isian Tanggal di detail tersimpan masih putih seperti bisa diisi. Samakan dengan isian baca saja lain (abu, U11).
 5. Tambahkan satu tes Playwright bersama yang memeriksa jarak tepi (sel pertama dan terakhir ≥ 12 px dari tepi tabel) untuk beberapa tabel CK, supaya tidak terulang.
 
-## Revisi owner ke-3 (27 Nov): samakan persis dengan mockup
+## ~~Revisi owner ke-3~~ DIBATALKAN owner (27 Nov): versi 08b00bd sudah sesuai, jangan dikerjakan
 Gambar `5a-*.png`, `5b-*.png` (masih mepet), `5c-acuan-mockup.png` (acuan), mockup `4b-mockup-jarak-tabel.html`. Ukuran PM di pratinjau 08b00bd: tepi sudah 16 px, tetapi antarkolom 12 px dan isian terasa rapat.
 1. Ukuran mengikuti CSS mockup `.baru`: tepi kiri/kanan **16 px**, antarkolom **18 px** (kanan 6 + kiri 12), padding vertikal sel **10 px**, tinggi kepala ±44 px. Ubah konstanta di `_bersama/tabel-dasar.tsx` saja, lalu sesuaikan `tests/cek-jarak-tabel.ts` (tepi ≥ 16, antarkolom ≥ 18).
 2. Kotak baca saja **Satuan** di detail Faktur warnanya lebih gelap dan teksnya di atas, tidak sama dengan kotak Harga/Diterima/Sisa/Total. Samakan: warna abu sama, teks rata tengah vertikal, tinggi sama.
