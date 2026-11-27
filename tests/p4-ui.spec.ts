@@ -144,11 +144,13 @@ for (const tema of ["terang", "gelap"])
           [...warna, "border-radius", "font-size", "font-weight"],
         );
       }
-      for (const tab of [ref, page]) {
-        const select = await tab.getByLabel("Baris per halaman").boundingBox();
-        const next = await tab.getByRole("button", { name: "Halaman berikutnya" }).boundingBox();
-        expect(Math.abs(select!.y - next!.y), "pager satu baris").toBeLessThanOrEqual(1);
-      }
+      const ukuranHalaman = await page.getByLabel("Baris per halaman").boundingBox();
+      const halamanBerikut = await page.getByRole("button", { name: "Halaman berikutnya" }).boundingBox();
+      expect(
+        Math.abs(ukuranHalaman!.y - halamanBerikut!.y),
+        slug + " · pager satu baris",
+      ).toBeLessThanOrEqual(1);
+      expect(halamanBerikut!.x + halamanBerikut!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
       await cocok(
         "filter tanggal",
         page.getByRole("button", { name: "Tanggal", exact: true }),

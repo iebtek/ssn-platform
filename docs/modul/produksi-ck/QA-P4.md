@@ -50,6 +50,6 @@ Hasil lokal Tambahan 2: enam skenario perbandingan CSS lulus, enam alur transaks
 
 ### Enam catatan tinjauan PM
 
-Pemeriksaan posisi membandingkan koordinat vertikal pemilih jumlah baris dan tombol halaman berikutnya pada daftar acuan serta kedua daftar pembelian (toleransi 1 px). Filter Tanggal diuji terhadap ukuran, sudut dan jenis garis filter Kategori pada acuan. Tes juga memeriksa tanggal tabel berbentuk 27/11/2026, teks Kembali pada form dan detail, serta tombol Simpan Final pada form.
+Pemeriksaan posisi membandingkan koordinat vertikal pemilih jumlah baris dan tombol halaman berikutnya pada kedua daftar pembelian (toleransi 1 px). Filter Tanggal diuji terhadap ukuran, sudut dan jenis garis filter Kategori pada acuan. Tes juga memeriksa tanggal tabel berbentuk 27/11/2026, teks Kembali pada form dan detail, serta tombol Simpan Final pada form.
 
 Untuk detail, tes memastikan Hapus dan Atur Barang tersembunyi serta setiap isian kartu yang terlihat memiliki properti baca-saja, aktif, dan opasitas penuh. Bukti pada tabel perbandingan di atas diperbarui untuk keenam layar.
