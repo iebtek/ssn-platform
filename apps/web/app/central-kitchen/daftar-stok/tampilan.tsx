@@ -228,7 +228,9 @@ export function Tabel({
       : "";
   }
   function lebar(k: string) {
-    return kolomAngka.includes(k) ? "w-28 min-w-28 text-right tabular-nums" : "";
+    return kolomAngka.includes(k)
+      ? "w-28 min-w-28 max-w-28 text-right tabular-nums"
+      : "";
   }
   const pages = Math.max(1, Math.ceil(baris.length / ukuran)),
     page = Math.min(pages, halaman);
@@ -325,7 +327,11 @@ export function Tabel({
                 {kolom
                   .filter((k) => grup[k])
                   .map((k) => (
-                    <TableHead scope="col" key={k} className={lebar(k) + " " + tepi(k)}>
+                    <TableHead
+                      scope="col"
+                      key={k}
+                      className={lebar(k) + " " + tepi(k) + " whitespace-normal wrap-anywhere text-center"}
+                    >
                       {grup[k] === k ? "Total" : k}
                     </TableHead>
                   ))}
