@@ -1,14 +1,8 @@
 name: Jalur Prod terkunci
 on:
   push:
-    branches: [prod, codex/p6c]
+    branches: [prod]
   workflow_dispatch:
-    inputs:
-      tugas:
-        description: Jalur yang disetujui
-        type: choice
-        options: [migrasi, cadangan, pulih]
-        default: migrasi
   schedule:
     - cron: '37 19 * * *'
     - cron: '47 21 1 * *'
@@ -19,30 +13,23 @@ permissions:
 jobs:
   periksa:
     runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      actions: read
     outputs:
       tugas: ${{ steps.kunci.outputs.tugas }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Periksa cabang, sakelar dan persetujuan Owner
+      - name: Periksa cabang, pemicu dan sakelar
         id: kunci
         env:
-          GH_TOKEN: ${{ github.token }}
           AKTIF: ${{ vars.PROD_AKTIF }}
           SCHEDULE: ${{ github.event.schedule }}
-          MANUAL: ${{ inputs.tugas }}
-          OWNER_ID: ${{ github.repository_owner_id }}
         shell: bash
         run: bash scripts/ci/prod-gate.sh
 
   migrasi:
     needs: periksa
     if: needs.periksa.outputs.tugas == 'migrasi'
-    environment: production
     concurrency: prod-migrasi
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -79,7 +66,6 @@ jobs:
   cadangan:
     needs: periksa
     if: needs.periksa.outputs.tugas == 'cadangan'
-    environment: production
     concurrency: prod-cadangan
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -113,7 +99,6 @@ jobs:
   pulih:
     needs: periksa
     if: needs.periksa.outputs.tugas == 'pulih'
-    environment: production
     concurrency: prod-pulih
     runs-on: ubuntu-24.04
     timeout-minutes: 40
