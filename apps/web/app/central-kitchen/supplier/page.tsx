@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { bacaCK, jalankanCK, pesanGalatCK } from "@ssn/db";
 import { Textarea } from "../../gaya/b/_ui/textarea";
+import { KartuCatatan, latarIsian } from "../_bersama/kartu-catatan";
 import { Card } from "../../gaya/b/_ui/card";
 import { formHalaman, judulHalaman, ringkasanKelas } from "../_bersama/tabel";
 import { Button } from "@ssn/ui/components/button";
@@ -18,7 +19,6 @@ import {
   Isian,
   kartu,
   nilai,
-  pilihan,
   StatusInduk,
   useDaftar,
   type Status,
@@ -126,18 +126,12 @@ export default function Page() {
             </Isian>
             <StatusInduk nilai={edit?.status} />
           </div>
-          {(["alamat", "keterangan"] as const).map((k) => (
-            <Isian key={k} label={k === "alamat" ? "Alamat *" : "Keterangan *"}>
-              <Textarea
-                rows={k === "keterangan" ? 4 : 2}
-                className={pilihan + " h-auto py-2"}
-                name={k}
-                defaultValue={edit?.[k] ?? ""}
-              />
-            </Isian>
-          ))}
+          <Isian label="Alamat *">
+            <Textarea rows={2} className={latarIsian} name="alamat" defaultValue={edit?.alamat ?? ""} />
+          </Isian>
           <p className="text-sm text-muted-foreground">* opsional</p>
         </Card>
+        <KartuCatatan judul="Keterangan *" name="keterangan" defaultValue={edit?.keterangan ?? ""} />
         <section aria-label="Ringkasan" className={ringkasanKelas}>
           <p className="text-sm md:text-base">Data supplier</p>
           <div className="grid grid-cols-2 gap-2 md:flex md:justify-end">

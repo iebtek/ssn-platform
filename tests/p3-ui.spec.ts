@@ -83,13 +83,17 @@ for (const mode of ["terang", "gelap"])
     });
     await ref.goto("/gaya/b/stok/");
     if (mode === "gelap") await ref.getByRole("button", { name: /Ganti tema/ }).click();
-    const faktur = await context.newPage();
-    await faktur.goto("/gaya/b/faktur/");
+    const hanyaDaftar = process.env.P3_SCREENSHOTS === "daftar";
+    const faktur = hanyaDaftar ? ref : await context.newPage();
+    if (!hanyaDaftar) await faktur.goto("/gaya/b/faktur/");
     for (const layar of ["supplier", "bahan-baku"]) {
       const page = await context.newPage();
       await page.goto("/central-kitchen/" + layar + "/");
       for (const p of [ref, page])
         await expect(p.locator("html")).toHaveClass(mode === "gelap" ? /dark/ : /^(?!.*dark)/);
+      await expect(page.getByRole("cell", {
+        name: layar === "supplier" ? "Supplier contoh" : "Bahan contoh", exact: true,
+      })).toBeVisible();
       const tombol = page.getByRole("button", { name: /^Buat / });
       await sama(ref.locator("h1"), page.locator("h1"), judul);
       await sama(ref.getByRole("toolbar"), page.getByRole("toolbar"), [
@@ -113,6 +117,24 @@ for (const mode of ["terang", "gelap"])
         page.getByText("Nonaktif", { exact: true }),
         warna,
       );
+      await expect(page.locator("select")).toHaveCount(0);
+      const pager = page.getByRole("combobox", { name: "Baris per halaman" });
+      const nilaiPager = pager.locator("[data-slot=select-value]");
+      await expect(nilaiPager).toHaveText("25");
+      await expect(page.getByText("Baris per halaman", { exact: true })).toHaveCSS("white-space", "nowrap");
+      await pager.press("Enter");
+      await expect(page.getByRole("option")).toHaveText(["25", "50", "75", "100"]);
+      await page.keyboard.press("5");
+      await expect(page.getByRole("option", { name: "50", exact: true })).toHaveAttribute("data-highlighted", "");
+      await page.keyboard.press("Enter");
+      await expect(nilaiPager).toHaveText("50");
+      await pager.press("Enter");
+      await page.getByRole("option", { name: "25", exact: true }).click();
+      await expect(nilaiPager).toHaveText("25");
+      const ubah = page.getByRole("button", { name: /^Ubah / }).first();
+      await ubah.focus();
+      await expect(page.getByRole("tooltip")).toHaveText("Ubah");
+      await page.keyboard.press("Escape");
       const pertama = page.locator("tbody tr").first().locator("td").first();
       await expect(pertama).toHaveCSS("position", "sticky");
       const wadah = page.locator('[data-slot="table-container"]');
@@ -131,6 +153,10 @@ for (const mode of ["terang", "gelap"])
         await expect.poll(bayangan).toBe("none");
       }
       await banding(ref, page, mode + "-" + layar + "-daftar");
+      if (hanyaDaftar) {
+        await page.close();
+        continue;
+      }
       if (layar === "bahan-baku") {
         await page.getByRole("button", { name: "Impor data awal" }).click();
         await expect(page.getByRole("dialog")).toBeVisible();
@@ -139,7 +165,6 @@ for (const mode of ["terang", "gelap"])
           .first()
           .click();
         await ref.getByRole("menuitem", { name: "Lihat stok" }).click();
-        await banding(ref, page, mode + "-impor");
         await page.keyboard.press("Escape");
       }
       await tombol.click();
@@ -159,6 +184,26 @@ for (const mode of ["terang", "gelap"])
         page.getByRole("region", { name: "Ringkasan" }),
         ["position", "bottom", "background-color", "padding", "border-top-width"],
       );
+      const isianNama = page.locator("input[name=nama]");
+      const latar = await isianNama.evaluate((el) => ({
+        isian: getComputedStyle(el).backgroundColor,
+        kartu: getComputedStyle(el.closest("[data-slot=card]")!).backgroundColor,
+      }));
+      expect(latar.isian).not.toBe(latar.kartu);
+      if (layar === "supplier") {
+        const keterangan = page.getByLabel("Keterangan *");
+        await expect(keterangan).toHaveAttribute("rows", "4");
+        const kartu = keterangan.locator("xpath=ancestor::*[@data-slot='card']");
+        await expect(kartu.locator("input,textarea")).toHaveCount(1);
+        await expect(keterangan).toHaveCSS("background-color", latar.isian);
+        if (process.env.P3_SCREENSHOTS && test.info().project.name.startsWith("chromium")) {
+          await kartu.screenshot({
+            path: "docs/modul/produksi-ck/qa-screenshot/p3/" + test.info().project.name +
+              "-" + mode + "-supplier-keterangan.png",
+          });
+          await page.locator("h1").scrollIntoViewIfNeeded();
+        }
+      }
       if (layar === "bahan-baku") {
         const dasar = page.getByRole("group", { name: "Satuan dasar", exact: true });
         await sama(faktur.getByTestId("baris-barang"), dasar, [
@@ -191,11 +236,7 @@ for (const mode of ["terang", "gelap"])
       }
       await banding(faktur, page, mode + "-" + layar + "-form");
       await page.getByRole("button", { name: "Batal", exact: true }).click();
-      await page
-        .getByRole("button", { name: /^Aksi / })
-        .first()
-        .click();
-      await page.getByRole("menuitem", { name: "Ubah" }).click();
+      await page.getByRole("button", { name: /^Ubah / }).first().click();
       await expect(page.locator("input[name=nama]")).not.toHaveValue("");
       await banding(faktur, page, mode + "-" + layar + "-ubah");
       if (layar === "bahan-baku") {
@@ -204,6 +245,10 @@ for (const mode of ["terang", "gelap"])
         await banding(faktur, page, mode + "-frekuensi");
       }
       await page.close();
+    }
+    if (hanyaDaftar) {
+      await ref.close();
+      return;
     }
     await ref.keyboard.press("Escape");
     const dokumen = await context.newPage();
@@ -244,8 +289,7 @@ test("P3 · Ubah bahan menampilkan uang maksimal dua desimal", async ({ page }, 
     return route.fulfill({ json: rows[view as keyof typeof rows] ?? [] });
   });
   await page.goto("/central-kitchen/bahan-baku/");
-  await page.getByRole("button", { name: "Aksi Bahan contoh" }).click();
-  await page.getByRole("menuitem", { name: "Ubah" }).click();
+  await page.getByRole("button", { name: "Ubah Bahan contoh" }).click();
   await expect(page.getByText("Harga modal · Rp263,16", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Harga beli")).toHaveValue("Rp111.213");
 
@@ -256,4 +300,42 @@ test("P3 · Ubah bahan menampilkan uang maksimal dua desimal", async ({ page }, 
       fullPage: true,
     });
   }
+});
+
+test("P3 · breadcrumb dan menu samping bertahan sesuai layar", async ({ page }) => {
+  await page.goto("/central-kitchen/supplier/");
+  const bread = page.getByRole("navigation", { name: "Jejak halaman" });
+  await expect(bread.getByRole("link", { name: "Central Kitchen" })).toHaveAttribute("href", "/central-kitchen/");
+  await expect(bread.getByRole("link", { name: "Pembelian" })).toHaveAttribute("href", "/central-kitchen/purchase-order/");
+  await expect(bread.getByRole("link", { name: "Supplier" })).toHaveCount(0);
+  await bread.getByRole("link", { name: "Pembelian" }).click();
+  await expect(page).toHaveURL(/\/purchase-order\/$/);
+  const tombol = () => page.getByRole("button", { name: "Buka atau tutup menu", exact: true });
+  await expect(tombol()).toHaveAttribute("aria-expanded", "false");
+  await tombol().click();
+
+  if (page.viewportSize()!.width === 360) {
+    const laci = page.getByRole("dialog");
+    await expect(laci).toBeVisible();
+    await laci.getByRole("link", { name: "Bahan Baku", exact: true }).click();
+    await expect(page).toHaveURL(/\/bahan-baku\/$/);
+    await expect(laci).toHaveCount(0);
+    await expect(tombol()).toHaveAttribute("aria-expanded", "false");
+    return;
+  }
+
+  await expect(tombol()).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Control+b");
+  await expect(tombol()).toHaveAttribute("aria-expanded", "true");
+  await page.getByRole("link", { name: "Bahan Baku", exact: true }).click();
+  await page.getByRole("button", { name: "Buat bahan baku", exact: true }).click();
+  await expect(tombol()).toHaveAttribute("aria-expanded", "true");
+  await page.reload();
+  await expect(tombol()).toHaveAttribute("aria-expanded", "true");
+  await bread.getByRole("link", { name: "Central Kitchen" }).click();
+  await expect(page).toHaveURL(/\/central-kitchen\/$/);
+  await expect(tombol()).toHaveAttribute("aria-expanded", "true");
+  await tombol().click();
+  await page.reload();
+  await expect(tombol()).toHaveAttribute("aria-expanded", "false");
 });

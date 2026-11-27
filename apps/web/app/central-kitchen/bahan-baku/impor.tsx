@@ -12,6 +12,7 @@ import {
 } from "../../gaya/b/_ui/dialog";
 import { db, pesanGalatCK } from "@ssn/db";
 import type { bacaImpor } from "./baca-impor";
+import { panjangNama, maksNama, pesanBatasNama, periksaNamaImpor } from "./batas-nama";
 import { formatUangP3 } from "./uang";
 import { formatNumber } from "@ssn/domain";
 import { galat, PesanInduk } from "../_bersama/induk";
@@ -80,17 +81,30 @@ export function DialogImpor({
 }) {
   const [excel, setExcel] = useState<File>(),
     [csv, setCsv] = useState<File>();
+  const [namaDitolak, setNamaDitolak] = useState<{ jenis: string; nama: string; baris: number }[]>([]);
   const [lap, setLap] = useState<ReturnType<typeof bacaImpor>>(),
     [error, setError] = useState("");
   const [hasil, setHasil] = useState(""),
     [sibuk, setSibuk] = useState(false);
+  async function bacaBatas(hasil: ReturnType<typeof bacaImpor>) {
+    const jenisBarang = ["bahan", "produk"] as const;
+    const adaNamaPanjang = jenisBarang.some((jenis) =>
+      hasil.data[jenis].some(({ nama }) => panjangNama(nama) > maksNama),
+    );
+    const ditolak = adaNamaPanjang ? await periksaNamaImpor(hasil.data) : { bahan: [], produk: [] };
+    setNamaDitolak(jenisBarang.flatMap((jenis) => ditolak[jenis].map((nama) => ({
+      jenis, nama, baris: hasil.cariBarisNama(jenis, nama),
+    }))));
+  }
   async function periksa() {
     if (!excel || !csv || sibuk) return;
     setSibuk(true);
     setError("");
     try {
       const { bacaImpor } = await import("./baca-impor");
-      setLap(bacaImpor(await excel.arrayBuffer(), await csv.text()));
+      const hasil = bacaImpor(await excel.arrayBuffer(), await csv.text());
+      await bacaBatas(hasil);
+      setLap(hasil);
     } catch (e) {
       setError(galat(e));
     } finally {
@@ -98,12 +112,15 @@ export function DialogImpor({
     }
   }
   async function simpan() {
-    if (!lap || sibuk) return;
+    if (!lap || sibuk || namaDitolak.length) return;
     setSibuk(true);
     setError("");
     try {
       const { data, error } = await db().rpc("ck_impor_awal", { data: lap.data });
-      if (error) throw new Error(pesanGalatCK(error));
+      if (error) {
+        if (error.message === pesanBatasNama) await bacaBatas(lap);
+        throw new Error(error.message === pesanBatasNama ? pesanBatasNama : pesanGalatCK(error));
+      }
       if (!data || typeof data !== "object" || Array.isArray(data))
         throw new Error("Ringkasan impor tidak terbaca.");
       setHasil(
@@ -130,6 +147,7 @@ export function DialogImpor({
           setExcel(undefined);
           setCsv(undefined);
           setLap(undefined);
+          setNamaDitolak([]);
           setHasil("");
           setError("");
         }
@@ -186,7 +204,17 @@ export function DialogImpor({
                     ))}
                   </ul>
                 </details>
-                <Button disabled={sibuk} onClick={simpan}>
+                {namaDitolak.length > 0 && (
+                  <div>
+                    <PesanInduk gagal>{pesanBatasNama}. Perbaiki nama berikut di berkas, lalu unggah ulang.</PesanInduk>
+                    <ul className="space-y-2 py-2 text-sm">
+                      {namaDitolak.map(({ jenis, nama, baris }, i) => (
+                        <li key={i}>{jenis}{baris > 0 && " · baris " + formatNumber(baris)} · {nama} · {pesanBatasNama}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <Button disabled={sibuk || namaDitolak.length > 0} onClick={simpan}>
                   Konfirmasi impor
                 </Button>
               </>

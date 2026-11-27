@@ -1,4 +1,5 @@
 "use client";
+import { Pilihan } from "./pilihan";
 import { namaiPenjagaFokus } from "../_bersama/fokus";
 import { useState, type ReactNode } from "react";
 import { Command, CommandInput, CommandList, CommandItem, CommandEmpty } from "../../gaya/b/_ui/command";
@@ -108,11 +109,9 @@ export function JumlahSatuan({
         <Input inputMode="decimal" value={jumlah} onChange={(e) => ubah(e.target.value, satuan)} />
       </Isian>
       <Isian label="Satuan">
-        <select className={kelasPilih} value={satuan} onChange={(e) => ubah(jumlah, e.target.value)}>
-          {[...new Set([units.base, ...Object.keys(units.conversions)])].map((unit) => (
-            <option key={unit}>{unit}</option>
-          ))}
-        </select>
+        <Pilihan value={satuan} ubah={(unit) => ubah(jumlah, unit)}
+          opsi={[...new Set([units.base, ...Object.keys(units.conversions)])]
+            .map((unit) => ({ value: unit, label: unit }))} />
       </Isian>
       <output aria-label="Jumlah dasar" className="text-sm">
         {hasil}
