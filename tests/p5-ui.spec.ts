@@ -22,6 +22,25 @@ async function contoh(page: Page) {
       min_stok: 10,
       kategori_id: "1",
     })),
+    ck_produk: [
+      {
+        id: "3",
+        nama: "Produk Contoh",
+        kode: "PRD-001",
+        status: "aktif",
+        satuan_hasil: "pcs",
+        jenis_produk: "jadi",
+      },
+    ],
+    ck_riwayat_harga_bahan: [
+      {
+        id: 1,
+        tanggal: "2026-11-26",
+        harga_faktur_per_dasar: 48200,
+        harga_modal_sesudah: 48200,
+        faktur_id: "FP-001",
+      },
+    ],
     ck_bahan_satuan: nama.map((_, i) => ({
       id: String(i),
       bahan_id: String(i),
@@ -152,7 +171,35 @@ for (const tema of ["terang", "gelap"])
       const warna = ["color", "background-color"],
         font = ["font-size", "font-weight", "letter-spacing", "line-height"];
       const judul = () => sama(ref.locator("h1"), page.locator("h1"), font);
+      async function cekPager() {
+        if (viewport?.width !== 360) return;
+        const pemilih = page.getByLabel("Baris per halaman");
+        for (const select of await pemilih.all()) {
+          const pager = select.locator("../..");
+          const kontrol = [
+            select,
+            pager.getByText(/^[0-9]+ dari [0-9]+$/),
+            pager.getByRole("button", { name: "Halaman sebelumnya" }),
+            pager.getByRole("button", { name: "Halaman berikutnya" }),
+          ];
+          const tengah = await Promise.all(
+            kontrol.map((el) =>
+              el.evaluate((n) => {
+                const r = n.getBoundingClientRect();
+                return r.top + r.height / 2;
+              }),
+            ),
+          );
+          expect(Math.max(...tengah) - Math.min(...tengah)).toBeLessThanOrEqual(
+            1,
+          );
+        }
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBe(360);
+      }
       const tabel = async () => {
+        await cekPager();
         await judul();
         await sama(ref.getByRole("toolbar"), page.getByRole("toolbar"), [
           "display",
@@ -198,6 +245,20 @@ for (const tema of ["terang", "gelap"])
           page.getByText(t, { exact: true }),
           warna,
         );
+      await expect(
+        page
+          .getByRole("row")
+          .filter({ hasText: "Ayam Fillet" })
+          .getByRole("cell")
+          .nth(1),
+      ).toHaveText("Bahan");
+      await expect(
+        page
+          .getByRole("row")
+          .filter({ hasText: "Produk Contoh" })
+          .getByRole("cell")
+          .nth(1),
+      ).toHaveText("Produk");
       await gambar("daftar-stok");
       await page.getByRole("button", { name: "Aksi Ayam Fillet" }).click();
       await page.getByRole("menuitem", { name: "Lihat stok" }).click();
@@ -213,6 +274,23 @@ for (const tema of ["terang", "gelap"])
       ).toBeVisible();
       await judul();
       await kartu();
+      const kembali = page.getByRole("button", {
+        name: "Kembali",
+        exact: true,
+      });
+      const cekKembali = async () => {
+        await expect(kembali).toHaveAttribute("data-variant", "outline");
+        await expect(kembali).toHaveAttribute("data-size", "default");
+      };
+      await cekKembali();
+      await expect(page.getByText(/BHN-000 · Bahan/)).toBeVisible();
+      await expect(
+        page.getByRole("cell", { name: "27/11/2026" }).first(),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("cell", { name: "26/11/2026", exact: true }),
+      ).toBeVisible();
+      await cekPager();
       await gambar("detail-stok");
       for (const [slug, nomor] of [
         ["stok-opname", "SO-20261127-001"],
@@ -227,6 +305,9 @@ for (const tema of ["terang", "gelap"])
           page.getByRole("button", { name: "Buat dokumen" }),
           bentuk,
         );
+        await expect(
+          page.getByRole("cell", { name: "27/11/2026" }).first(),
+        ).toBeVisible();
         await gambar("daftar-" + slug);
         await ref.goto("/gaya/b/faktur/");
         await page.getByRole("button", { name: "Buat dokumen" }).click();
@@ -241,6 +322,7 @@ for (const tema of ["terang", "gelap"])
           page.getByRole("region", { name: "Ringkasan" }),
           ["position", "padding", "background-color", "display", "gap"],
         );
+        await cekKembali();
         await gambar("form-" + slug);
         await page.goto(dir + slug + "/?id=" + nomor);
         await expect(
@@ -248,6 +330,8 @@ for (const tema of ["terang", "gelap"])
         ).toBeVisible();
         await judul();
         await kartu();
+        await cekPager();
+        await cekKembali();
         await gambar("detail-" + slug);
       }
       await ref.close();

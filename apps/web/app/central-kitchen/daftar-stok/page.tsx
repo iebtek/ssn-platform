@@ -27,11 +27,13 @@ import {
   formLayout,
   daftarLayout,
   toolbar,
+  tanggalTabel,
   Tabel,
   kartu,
   judul,
   useMuat,
 } from "./tampilan";
+const labelJenis = { bahan: "Bahan", produk: "Produk" } as const;
 const kolom = [
   "Nama Barang",
   "Jenis",
@@ -83,7 +85,7 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
         <h2 className="text-base font-semibold">Informasi stok</h2>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <p>
-            {b.sku} · {b.jenis} · {b.kategori}
+            {b.sku} · {labelJenis[b.jenis]} · {b.kategori}
           </p>
           <p>Satuan dasar · {b.dasar}</p>
           <p>
@@ -131,7 +133,7 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
               baris={data.kartu.map((k) => ({
                 id: String(k.urutan_simpan),
                 sel: [
-                  k.tanggal,
+                  tanggalTabel(k.tanggal),
                   (k.jenis_mutasi === "void" ? "Void · " : "") +
                     (k.kolom_daftar === "Telat Input"
                       ? "Penyesuaian telat input"
@@ -157,7 +159,7 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
                 baris={data.riwayat.map((r) => ({
                   id: String(r.id),
                   sel: [
-                    r.tanggal,
+                    tanggalTabel(r.tanggal),
                     formatRupiah(r.harga_faktur_per_dasar ?? 0),
                     formatRupiah(r.harga_modal_sesudah ?? 0),
                     r.void ? "Void" : "Final",
@@ -198,14 +200,14 @@ export default function Page() {
       st = statusBarang(b, r?.saldo_akhir ?? 0);
     if (
       !(b.nama + " " + b.sku).toLowerCase().includes(cari.toLowerCase()) ||
-      (jenis.length && !jenis.includes(b.jenis)) ||
+      (jenis.length && !jenis.includes(labelJenis[b.jenis])) ||
       (kategori.length && !kategori.includes(b.kategori)) ||
       (status.length && !status.includes(st))
     )
       return [];
     const sel = [
       b.nama,
-      b.jenis,
+      labelJenis[b.jenis],
       b.kategori,
       b.dasar,
       b.min == null ? "—" : angka(b.min),
@@ -277,7 +279,7 @@ export default function Page() {
               </label>
               <ProductFilter
                 label="Jenis"
-                values={["bahan", "produk"]}
+                values={Object.values(labelJenis)}
                 selected={jenis}
                 onChange={setJenis}
               />

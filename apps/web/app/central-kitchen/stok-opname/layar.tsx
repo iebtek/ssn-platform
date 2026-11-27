@@ -47,6 +47,7 @@ import {
   toolbar,
   Ringkasan,
   Tabel,
+  tanggalTabel,
   kartu,
   judul,
   useMuat,
@@ -334,7 +335,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                 sel: [
                   d.nomor,
                   ...(kolomDok.includes("Tanggal")
-                    ? [formatTanggal(d.tanggal)]
+                    ? [tanggalTabel(d.tanggal)]
                     : []),
                   ...(kolomDok.includes("Status")
                     ? [<StatusDokumen key="s" nilai={d.status} />]
@@ -362,7 +363,9 @@ export function Layar({ jenis }: { jenis: Jenis }) {
             {docs.data && !doc ? "Dokumen tidak ditemukan." : "Memuat dokumen…"}
           </p>
         )}
-        <Button onClick={() => arah("")}>Kembali</Button>
+        <Button variant="outline" onClick={() => arah("")}>
+          Kembali
+        </Button>
       </section>
     );
   const title = edit ? (id ? "Ubah Draf " : "Buat ") + nama : "Detail " + nama;
@@ -376,8 +379,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
           {doc && <p className="text-muted-foreground">{doc.nomor}</p>}
         </div>
         <Button
-          variant="ghost"
-          size="sm"
+          variant="outline"
           disabled={sibuk}
           onClick={() => (edit && id ? setEdit(false) : arah(""))}
         >

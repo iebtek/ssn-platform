@@ -127,6 +127,11 @@ export function useMuat<T>(ambil: () => Promise<T>): {
   }, [ambil]);
   return hasil?.ambil === ambil ? hasil : {};
 }
+export function tanggalTabel(iso: string) {
+  const [tahun, bulan, hari] = iso.split("-");
+  return [hari, bulan, tahun].join("/");
+}
+
 export function Tabel({
   kolom,
   baris,
@@ -261,8 +266,8 @@ export function Tabel({
           </TableBody>
         </Table>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 px-2 text-sm">
-        <label className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-1 whitespace-nowrap text-sm sm:gap-2 sm:px-2">
+        <label className="flex items-center gap-1 sm:gap-2">
           <span>Baris per halaman</span>
           <select
             className="h-8 rounded-md border bg-background px-2"
@@ -277,7 +282,7 @@ export function Tabel({
             ))}
           </select>
         </label>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           <span className="font-medium">
             {page} dari {pages}
           </span>

@@ -27,3 +27,7 @@ Hasil akhir jalur 3 adalah 12 dari 12 pengujian Playwright lulus dan 48 tangkapa
 Gambar di `qa-screenshot/p5/banding-*.png` menempatkan prototipe di kiri dan layar CK di kanan. Delapan layar yang diperiksa adalah Daftar Stok, Detail Stok, serta daftar, form dan detail untuk Stok Opname dan Stok Terbuang. Nama berkas menyebut browser, lebar, dan tema. Data contoh visual dibuat tetap agar ketiga status stok dapat diperiksa setiap kali. Kesamaan seluruh piksel dan penerimaan tampilan pada perangkat fisik memerlukan penilaian Owner.
 
 Hasil revisi jalur 3 adalah 18 kasus lulus di seluruh matriks (12 fungsi dan 6 perbandingan CSS). Tersimpan 48 gambar berdampingan untuk delapan layar dan enam kombinasi browser, lebar dan tema. Pada WebKit, tes visual memakai konteks browser tersendiri untuk tab acuan. Uji Void menunggu riwayat selesai dimuat setelah dokumen disimpan. Pemeriksaan tipe, lint, unit dan build lulus.
+
+## Perapian setelah tinjauan PM
+
+Enam uji perbandingan lulus pada Chromium 360/1280 dan WebKit 360 dalam tema terang dan gelap. Pada lebar 360, tes mengukur titik tengah vertikal pilihan jumlah baris, keterangan halaman, dan kedua panah. Selisihnya maksimal 1 px pada daftar maupun detail. Tes juga memeriksa label Bahan/Produk di kolom Jenis, label Bahan pada Informasi stok, tombol Kembali outline ukuran standar, dan tanggal pendek pada Pergerakan Stok, Riwayat Harga Beli, serta daftar Opname dan Terbuang. Seluruh 48 gambar banding diperbarui. Pemeriksaan tipe, lint, unit dan build lulus.

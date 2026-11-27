@@ -19,3 +19,7 @@ Daftar memakai tabel, input, tombol filter dan pilihan bertanda centang dari gay
 - Pager mengikuti susunan prototipe, termasuk tombol pertama dan terakhir di laptop. Pilihan jumlah baris mengikuti keputusan 114. Nama status mengikuti PRD. Tautan Buka faktur menuju menu Faktur Pembelian.
 - Filter memakai komposisi prototipe di wilayah P5. Saat badge jumlah pilihan tampil, nama aksesibel tombol mengikuti teks yang tampak. Penyesuaian ini diperlukan agar pemakai perintah suara bisa menyebut label yang terlihat.
 - Tes visual memakai data tetap dengan tiga keadaan stok dan membandingkan properti CSS browser. Tes transaksi tetap memakai database lokal dengan data uji unik. Berkas prototipe tetap menjadi acuan baca.
+
+## Perapian setelah tinjauan PM
+
+Daftar, filter Jenis, dan Informasi stok memakai label Bahan dan Produk. Nilai transaksi tetap memakai jenis barang dari database. Tanggal kalender pada tabel ditampilkan dengan urutan hari/bulan/tahun tanpa konversi zona waktu. Seluruh tombol Kembali P5 memakai tombol outline ukuran standar. Pager menggunakan satu baris dengan jarak kontrol yang lebih rapat pada HP agar pilihan sampai 100 baris tetap muat.
