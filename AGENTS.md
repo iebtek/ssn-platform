@@ -14,8 +14,16 @@ Satu chat Codex merangkap **desainer UI/UX, developer, dan QA** (keputusan owner
 - Boleh: `git add <jalur eksplisit>` (dilarang `git add -A` / `git add .`), `git commit`, dan `git push origin codex/<id-brief>`.
 - Dilarang: push atau merge ke `main`, force push, tag, rebase cabang orang lain, menghapus cabang.
 
+## Kerja paralel 3 agent (C#1, C#2, C#3) — owner 27 Nov 2026
+- **Wilayah berkas**: tiap brief menulis wilayah yang boleh kamu ubah. Di luar itu jangan diubah. Bila perlu mengubah berkas di luar wilayah, berhenti dan tanya PM.
+- **Berkas bersama** (hanya boleh diubah bila brief-mu menyebutnya): `package.json`, `pnpm-lock.yaml`, `packages/ui/**`, `packages/db/**`, `packages/domain/src/index.ts`, `apps/web/app/gaya/workspaces.ts`, `apps/web/app/[workspace]/**`, `supabase/migrations/**`, `supabase/config.jsonc`, `.github/workflows/**`, `playwright.config.ts`, `tests/local-auth.mjs`, `tests/run-e2e.mjs`.
+- **Catatan per brief**: `docs/modul/<modul>/DEV-<id>.md` dan `QA-<id>.md` (bukan `DEV.md`/`QA.md` bersama), tes `tests/<id>-*.spec.ts`, tangkapan `docs/modul/<modul>/qa-screenshot/<id>/`.
+- **Menyusul `main`**: setelah PM menggabungkan cabang lain, jalankan `git fetch origin && git merge origin/main` di cabangmu sendiri (bukan rebase, tanpa force push). Konflik `pnpm-lock.yaml` dibereskan dengan `pnpm install` lalu commit. Konflik lain: berhenti dan lapor PM.
+- **Supabase lokal dan port**: sampai P3a digabung, hanya C#1 yang menjalankan Supabase lokal; agent lain menguji SQL lewat CI. Setelah P3a digabung, pakai port jalurmu sendiri sesuai `DEV-P3a.md`.
+- **Data Staging dipakai bersama**: data uji di Staging fiktif dan diberi awalan agentmu, mis. `[C#2] Supplier Uji`.
+
 ## Boleh diedit
-Semua berkas di worktree, **kecuali**: `CLAUDE.md`, `AGENTS.md`, `docs/STATUS.md`, `docs/kajian-stack.md`, `docs/modul/*/PRD.md`, `docs/brief/*`, `docs/rilis/*`. Laporanmu ditulis ke `docs/modul/<modul>/DEV.md` dan `docs/modul/<modul>/QA.md`.
+Semua berkas di worktree, **kecuali**: `CLAUDE.md`, `AGENTS.md`, `docs/STATUS.md`, `docs/kajian-stack.md`, `docs/modul/*/PRD.md`, `docs/brief/*`, `docs/rilis/*`. Laporanmu ditulis ke `docs/modul/<modul>/DEV-<id>.md` dan `QA-<id>.md` (lihat Kerja paralel).
 
 ## Larangan mutlak
 - Tidak menyentuh **Prod**: tidak menjalankan migrasi atau perintah apa pun ke project Supabase `ssn-prod`, tidak deploy Prod di Cloudflare.

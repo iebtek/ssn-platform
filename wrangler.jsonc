@@ -4,6 +4,7 @@
   "env": {
     "staging": {
       "name": "stag",
+      "previews": {},
       "assets": {
         "directory": "./apps/web/out",
         "html_handling": "force-trailing-slash",
