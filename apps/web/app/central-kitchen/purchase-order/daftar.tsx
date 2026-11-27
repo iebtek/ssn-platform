@@ -1,3 +1,4 @@
+import { tombolUtamaHP } from "../_bersama/tabel";
 import { BarisKerangka, GarisMemuat } from "../_bersama/muat";
 import { BilahFilter } from "../_bersama/bilah-filter";
 import { Pilihan } from "../_bersama/pilihan";
@@ -114,7 +115,7 @@ export function Daftar({
             {judul === "Purchase Order" ? "Pesanan barang ke supplier" : "Penerimaan barang dari supplier"}
           </p>
         </div>
-        <Button disabled={!data || sibuk} onClick={buat}>
+        <Button className={tombolUtamaHP} disabled={!data || sibuk} onClick={buat}>
           <Plus />
           Buat Dokumen
         </Button>

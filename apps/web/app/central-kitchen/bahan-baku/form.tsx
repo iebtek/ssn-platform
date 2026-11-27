@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel 
 import { Status as LencanaStatus } from "../_bersama/status";
 import { latarIsian } from "../_bersama/kartu-catatan";
 import { Card } from "../../gaya/b/_ui/card";
-import { formHalaman, ringkasanKelas } from "../_bersama/tabel";
+import { formHalaman, ringkasanKelas, tombolUtamaHP } from "../_bersama/tabel";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { jalankanCK } from "@ssn/db";
@@ -300,7 +300,7 @@ export function FormBahan({
             <Button type="button" variant="outline" disabled={sibuk} onClick={() => kembali(false)}>
               Batal
             </Button>
-            <Button className="min-h-11 md:min-h-0" disabled={sibuk}>Simpan</Button>
+            <Button className={tombolUtamaHP} disabled={sibuk}>Simpan</Button>
           </div>
         </section>
       </form>

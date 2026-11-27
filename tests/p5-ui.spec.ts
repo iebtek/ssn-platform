@@ -498,7 +498,7 @@ for (const tema of ["terang", "gelap"])
         await sama(
           ref.getByRole("link", { name: "Buat faktur", exact: true }).last(),
           page.getByRole("button", { name: "Buat dokumen" }),
-          bentuk,
+          viewport?.width === 360 ? bentuk.filter((p) => p !== "height") : bentuk,
         );
         await expect(
           page.getByRole("cell", { name: "27/11/2026" }).first(),

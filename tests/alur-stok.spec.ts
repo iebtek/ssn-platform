@@ -9,11 +9,9 @@ const opname = ck + "stok-opname/";
 const terbuang = ck + "stok-terbuang/";
 
 async function siapkan() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!url || !/^http:\/\/127\.0\.0\.1:(54321|60301)$/.test(url))
-    throw Error("Alur stok membutuhkan Supabase lokal jalur 3 atau CI.");
   const kode = randomUUID().slice(0, 8);
   const akun = await sesiUji("qa-alur-stok-" + kode, "inventory", true);
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
   async function request(path: string, body?: unknown) {
     const r = await fetch(url + "/rest/v1/" + path, {
       method: body === undefined ? "GET" : "POST",

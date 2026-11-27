@@ -11,7 +11,6 @@ test("Alur pembelian CK dari PO sampai stok dan Void Faktur", async ({ browser }
   const kode = randomUUID().slice(0, 8);
   const sesi = await sesiUji("qa-alur-p4-" + kode, "inventory", true);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  if (!/^http:\/\/127\.0\.0\.1:(54321|60201)$/.test(url)) throw new Error("Gunakan Supabase lokal C#2.");
 
   const call = Object.assign(
     async (path: string, data?: unknown) => {

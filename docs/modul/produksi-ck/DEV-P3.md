@@ -78,3 +78,9 @@ Daftar Stok membatasi lebar nama di HP agar nama panjang terpotong dengan elipsi
 Commit awal `90a8e5b` dikirim sebelum matriks akses. `KepalaDetail` menerima tautan Kembali, judul, status, dan identitas. Layar pembelian dan stok menggunakannya pada blok kepala. Untuk U25, `TabelCK` menerima `kolomAngka` berisi nama kolom. Tabel yang merakit baris sendiri memakai prop `angka` pada `TableHead` dan `TableCell`. Harga, modal, dan konversi di tabel Satuan Bahan memakai opsi tersebut. SKU dan telepon merupakan identitas teks.
 
 Data Utama mempertahankan data yang sudah dimuat saat penyegaran sesi gagal. Form yang sedang dibuka tetap aktif dan menampilkan Coba lagi. Pengambilan ulang dari form tidak mereset isian lokal. Tes akses memakai sesi dan data fiktif yang dibuat sendiri untuk setiap skenario. Aturan SQL ditambah melalui pgTAP. Tidak ada migrasi.
+
+### Integrasi langkah 15
+
+Merge `81ff3d8` memasukkan `a7140e4` (P4) dan `cf3eac0` (P5). Konflik tunggal di `tests/p5-ui.spec.ts` diselesaikan dengan nama U24 yang tepat untuk tiap rute. Ukuran 36 px berasal dari tombol bawaan di tiap layar. Commit kepala detail hanya menyentuh blok judul dan perubahan Data Utama hanya mengatur tombol P3. Tombol Buat Dokumen dan Simpan Final kini memakai kelas bersama untuk minimal 44 px di HP.
+
+Tes alur Pembelian dan Stok memakai pemeriksaan koneksi di `sesiUji`, yang membatasi penyiapan data ke Supabase lokal. Dengan begitu, kedua alur dapat dijalankan sekaligus dari jalur 1. Tes pemilih ukuran halaman menunggu opsi yang disorot mendapat fokus sebelum mengirim Enter.

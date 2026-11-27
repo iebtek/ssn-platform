@@ -6,7 +6,7 @@ import { KartuCatatan, latarIsian } from "../_bersama/kartu-catatan";
 import { Card } from "../../gaya/b/_ui/card";
 import { GalatMuat } from "../_bersama/muat";
 import { KepalaDetail } from "../_bersama/kepala-detail";
-import { formHalaman, ringkasanKelas } from "../_bersama/tabel";
+import { formHalaman, ringkasanKelas, tombolUtamaHP } from "../_bersama/tabel";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { useAkses } from "../../masuk/sesi";
@@ -144,7 +144,7 @@ export default function Page() {
             <Button type="button" variant="outline" disabled={sibuk} onClick={() => setEdit(undefined)}>
               Batal
             </Button>
-            <Button className="min-h-11 md:min-h-0" disabled={sibuk}>Simpan</Button>
+            <Button className={tombolUtamaHP} disabled={sibuk}>Simpan</Button>
           </div>
         </section>
       </form>

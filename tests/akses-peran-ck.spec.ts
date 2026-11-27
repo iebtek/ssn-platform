@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { sesiUji, storageUji } from "./local-auth.mjs";
 
 const kelompok = {
@@ -217,14 +217,19 @@ async function halamanUji(page: Page) {
 }
 
 for (const lebar of [360, 768, 1280]) {
-  test("CK · ukuran daftar, detail dan form di " + lebar + " px", async ({ browser, baseURL }, info) => {
+  test("CK · ukuran daftar, detail dan form di " + lebar + " px", async ({ browser, baseURL }) => {
     const akun = await klien("owner", kodeUji());
     const context = await browser.newContext({ baseURL, viewport: { width: lebar, height: 900 }, storageState: storageUji(akun.sesi) });
     try {
       const page = await context.newPage();
       await halamanUji(page);
       const luapan = () => page.evaluate(() => document.documentElement.scrollWidth);
-      const kecil: string[] = [];
+      async function tangkapTombol(tombol: Locator, menu: string, aksi: string) {
+        if (lebar === 360 && process.env.P3L15_SCREENSHOTS) {
+          await tombol.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p3/chromium-360-l15-" +
+            menu.toLowerCase().replaceAll(" ", "-") + "-" + aksi + ".png" });
+        }
+      }
       for (const menu of menuCK) {
         await page.goto(rute(menu));
         await expect(page.getByRole("heading", { name: menu, exact: true })).toBeVisible();
@@ -234,22 +239,26 @@ for (const lebar of [360, 768, 1280]) {
           await expect(buat).toBeEnabled({ timeout: 20_000 });
           if (lebar === 360) {
             const tinggi = (await buat.boundingBox())!.height;
-            if (p3) expect(tinggi, menu).toBeGreaterThanOrEqual(44);
-            else if (tinggi < 44) kecil.push(menu + " (" + tinggi + " px)");
+            expect(tinggi, menu).toBeGreaterThanOrEqual(44);
           }
         }
         expect(await luapan(), menu + " daftar").toBe(lebar);
         if (p3) {
-          if (lebar === 360 && process.env.P3L15_SCREENSHOTS) {
-            await buat.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p3/chromium-360-l15-" +
-              menu.toLowerCase().replaceAll(" ", "-") + "-tombol.png" });
-          }
+          await tangkapTombol(buat, menu, "tombol");
           await buat.click();
           const simpan = page.getByRole("button", { name: "Simpan", exact: true });
           await expect(simpan).toBeVisible();
           if (lebar === 360) expect((await simpan.boundingBox())!.height, menu).toBeGreaterThanOrEqual(44);
           expect(await luapan(), menu + " form").toBe(lebar);
         } else if (menu !== "Daftar Stok") {
+          await tangkapTombol(buat, menu, "buat");
+          await buat.click();
+          const simpanBaru = page.getByRole("button", { name: "Simpan Final", exact: true });
+          await expect(simpanBaru).toBeVisible();
+          if (lebar === 360) {
+            expect((await simpanBaru.boundingBox())!.height, "Simpan Final baru " + menu).toBeGreaterThanOrEqual(44);
+          }
+          expect(await luapan(), menu + " form baru").toBe(lebar);
           const id = ({ "Purchase Order": "po-c1", "Faktur Pembelian": "fp-c1",
             "Stok Opname": "so-c1", "Stok Terbuang": "st-c1" } as Record<string, string>)[menu];
           await page.goto(rute(menu) + "?id=" + id);
@@ -261,7 +270,8 @@ for (const lebar of [360, 768, 1280]) {
           if (lebar === 360) {
             const simpan = page.getByRole("button", { name: "Simpan Final", exact: true });
             const tinggi = (await simpan.boundingBox())!.height;
-            if (tinggi < 44) kecil.push("Simpan Final " + menu + " (" + tinggi + " px)");
+            expect(tinggi, "Simpan Final " + menu).toBeGreaterThanOrEqual(44);
+            await tangkapTombol(simpan, menu, "simpan-final");
           }
           expect(await luapan(), menu + " form").toBe(lebar);
         } else {
@@ -270,8 +280,6 @@ for (const lebar of [360, 768, 1280]) {
           expect(await luapan(), "Detail Stok").toBe(lebar);
         }
       }
-      if (kecil.length) info.annotations.push({ type: "Temuan P4/P5", description: kecil.join(", ") });
-      if (kecil.length) console.log("Tombol utama kurang dari 44 px: " + kecil.join(", "));
     } finally {
       await context.close();
     }

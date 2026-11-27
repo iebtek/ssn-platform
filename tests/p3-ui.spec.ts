@@ -124,7 +124,9 @@ for (const mode of ["terang", "gelap"])
       await pager.press("Enter");
       await expect(page.getByRole("option")).toHaveText(["25", "50", "75", "100"]);
       await page.keyboard.press("5");
-      await expect(page.getByRole("option", { name: "50", exact: true })).toHaveAttribute("data-highlighted", "");
+      const opsi50 = page.getByRole("option", { name: "50", exact: true });
+      await expect(opsi50).toHaveAttribute("data-highlighted", "");
+      await expect(opsi50).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(nilaiPager).toHaveText("50");
       await pager.press("Enter");

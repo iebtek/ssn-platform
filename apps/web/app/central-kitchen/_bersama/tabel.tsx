@@ -8,6 +8,7 @@ import { BilahFilter } from "./bilah-filter";
 import { Pilihan } from "./pilihan";
 import { ProductFilter } from "./filter";
 
+export const tombolUtamaHP = "min-h-11 md:min-h-0";
 export const judulHalaman = "text-2xl font-bold tracking-tight";
 export const formHalaman = "-mb-4 flex w-full max-w-invoice flex-1 flex-col gap-4";
 export const ringkasanKelas =

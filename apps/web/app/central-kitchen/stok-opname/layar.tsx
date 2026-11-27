@@ -1,4 +1,5 @@
 "use client";
+import { tombolUtamaHP } from "../_bersama/tabel";
 import { SatuanTersimpan } from "../_bersama/isian";
 import { BilahFilter } from "../_bersama/bilah-filter";
 import { GalatMuat, GarisMemuat, KerangkaMuat } from "../_bersama/muat";
@@ -401,7 +402,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                 : "Riwayat pengeluaran barang terbuang"}
             </p>
           </div>
-          <Button onClick={() => form()} disabled={sibuk || !katalogData.data}>
+          <Button className={tombolUtamaHP} onClick={() => form()} disabled={sibuk || !katalogData.data}>
             <Plus />
             Buat dokumen
           </Button>
@@ -806,7 +807,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
             >
               Simpan Draf
             </Button>
-            <Button disabled={sibuk} onClick={() => setDialog("final")}>
+            <Button className={tombolUtamaHP} disabled={sibuk} onClick={() => setDialog("final")}>
               Simpan Final
             </Button>
           </Ringkasan>
@@ -946,7 +947,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                 >
                   Ubah
                 </Button>
-                <Button disabled={sibuk} onClick={() => aksi("final")}>
+                <Button className={tombolUtamaHP} disabled={sibuk} onClick={() => aksi("final")}>
                   Simpan Final
                 </Button>
               </>

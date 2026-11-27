@@ -164,7 +164,7 @@ for (const tema of ["terang", "gelap"])
         "tombol utama",
         page.getByRole("button", { name: "Buat Dokumen" }),
         ref.getByRole("link", { name: "Buat faktur" }),
-        bentuk,
+        viewport!.width === 360 ? bentuk.filter((p) => p !== "height") : bentuk,
       );
       for (const selector of [
         "[role=toolbar]",
@@ -459,7 +459,7 @@ for (const tema of ["terang", "gelap"])
             "simpan",
             page.getByRole("button", { name: "Simpan Final", exact: true }),
             ref.getByRole("button", { name: "Simpan final", exact: true }),
-            bentuk,
+            viewport!.width === 360 ? bentuk.filter((p) => p !== "height") : bentuk,
           );
         if (layar === "form") {
           const catatan = page.getByLabel("Catatan");

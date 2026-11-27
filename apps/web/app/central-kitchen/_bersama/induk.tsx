@@ -14,7 +14,7 @@ import { GalatMuat, useVersiSesiCK } from "./muat";
 import { AksiBaris } from "./aksi-baris";
 import { kartuIsian, latarIsian } from "./kartu-catatan";
 import { ProductFilter } from "./filter";
-import { TabelCK, Status, judulHalaman } from "./tabel";
+import { TabelCK, Status, judulHalaman, tombolUtamaHP } from "./tabel";
 
 import { jalankanCK, pesanGalatCK } from "@ssn/db";
 
@@ -269,7 +269,7 @@ export function DaftarInduk<T extends Baris>(p: {
         </div>
         <div className="flex flex-wrap gap-2">
           {p.aksi}
-          <Button className="min-h-11 md:min-h-0" disabled={!p.rows || !!p.error} onClick={() => p.edit(null)}>
+          <Button className={tombolUtamaHP} disabled={!p.rows || !!p.error} onClick={() => p.edit(null)}>
             <Plus />
             Buat {p.judul.toLowerCase()}
           </Button>

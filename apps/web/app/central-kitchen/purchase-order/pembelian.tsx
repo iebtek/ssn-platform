@@ -1,4 +1,5 @@
 "use client";
+import { tombolUtamaHP } from "../_bersama/tabel";
 import { SatuanTersimpan } from "../_bersama/isian";
 
 import { GalatMuat, KerangkaMuat, useVersiSesiCK } from "../_bersama/muat";
@@ -1062,7 +1063,7 @@ function LayarPembelian({
                     <Button variant="outline" disabled={sibuk} onClick={() => kirim(true)}>
                       Simpan Draf
                     </Button>
-                    <Button disabled={sibuk || !!petunjuk} onClick={() => kirim(false)}>
+                    <Button className={tombolUtamaHP} disabled={sibuk || !!petunjuk} onClick={() => kirim(false)}>
                       Simpan Final
                     </Button>
                   </>
@@ -1092,7 +1093,7 @@ function LayarPembelian({
                       </Button>
                     )}
                     {tindakan.includes("final") && (
-                      <Button disabled={sibuk || !!petunjuk} onClick={() => siapkanFinal(dok, rows)}>
+                      <Button className={tombolUtamaHP} disabled={sibuk || !!petunjuk} onClick={() => siapkanFinal(dok, rows)}>
                         Simpan Final
                       </Button>
                     )}
