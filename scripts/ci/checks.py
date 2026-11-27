@@ -15,7 +15,7 @@ def select(ref):
             continue
         code = True
         backup |= path.startswith(("scripts/cadangan/", "scripts/ci/")) or path in {
-            ".github/workflows/cadangan.yml", ".github/workflows/uji-pulih.yml", ".github/workflows/ci.yml",
+            ".github/workflows/prod.yml", ".github/workflows/cadangan.yml", ".github/workflows/uji-pulih.yml", ".github/workflows/ci.yml",
         }
         shared = path.startswith(("packages/db/", "packages/domain/", "scripts/ci/")) or path in {
             ".github/workflows/ci.yml", "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml",

@@ -1,6 +1,8 @@
-"""Pasang pengaturan Auth yang dideklarasikan untuk ssn-staging."""
+"""Pasang pengaturan Auth yang dideklarasikan per lingkungan."""
 import json
 import os
+import re
+import tempfile
 from pathlib import Path
 import subprocess
 import sys
@@ -12,7 +14,25 @@ WORKDIR = Path(__file__).resolve().parent
 STAGING = json.loads((WORKDIR / "supabase/config.json").read_text())["remotes"]["staging"]
 
 
-def check_ref(ref):
+def prod_ref():
+    ref = os.environ.get("PROD_PROJECT_REF", "")
+    if not re.fullmatch("[a-z0-9]{20}", ref) or ref in (
+            STAGING["project_id"], os.environ.get("STAGING_PROJECT_REF")):
+        raise ValueError("Ref Prod kosong, tidak valid, atau sama dengan Staging.")
+    return ref
+
+
+def prod_config():
+    site = "https://app.sngroup.workers.dev"
+    auth = dict(STAGING["auth"], site_url=site, additional_redirect_urls=[site + "/masuk/"])
+    return {"project_id": "ssn-auth-prod", "remotes": {"prod": {"project_id": prod_ref(), "auth": auth}}}
+
+
+def check_ref(ref, environment="staging"):
+    if environment == "prod":
+        if ref != prod_ref():
+            raise ValueError("Ref tujuan berbeda dari variable Prod.")
+        return
     if not ref or ref != STAGING["project_id"]:
         raise ValueError("Ref tujuan kosong atau berbeda dari ref ssn-staging di repo.")
 
@@ -39,11 +59,11 @@ def fields(auth):
     return result
 
 
-def check_plan(plan, allowed):
+def check_plan(plan, allowed, environment="staging"):
     target = plan["target"]
-    check_ref(target["project_ref"])
-    if target["local_scope"] != "remotes.staging" or "auth" not in plan["scope"]["present"]:
-        raise ValueError("CLI belum membandingkan blok Auth Staging.")
+    check_ref(target["project_ref"], environment)
+    if target["local_scope"] != "remotes." + environment or "auth" not in plan["scope"]["present"]:
+        raise ValueError("CLI belum membandingkan blok Auth tujuan.")
     blocked = []
     for change in plan["changes"]:
         path = ".".join(change["path"])
@@ -75,8 +95,8 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def auth_api(ref, changes=None):
-    check_ref(ref)
+def auth_api(ref, changes=None, *, environment="staging"):
+    check_ref(ref, environment)
     url = f"https://api.supabase.com/v1/projects/{ref}/config/auth"
     headers = {"Authorization": "Bearer " + os.environ["SUPABASE_ACCESS_TOKEN"],
                "Content-Type": "application/json"}
@@ -87,26 +107,43 @@ def auth_api(ref, changes=None):
             return json.load(response)
 
 
-def main():
-    ref = configured_ref()
+def main(environment="staging"):
+    if environment == "prod":
+        config = prod_config()
+        with tempfile.TemporaryDirectory() as directory:
+            workdir = Path(directory)
+            (workdir / "supabase").mkdir()
+            (workdir / "supabase/config.json").write_text(json.dumps(config))
+            remote = config["remotes"]["prod"]
+            synchronize(environment, workdir, remote["project_id"], remote["auth"])
+    elif environment == "staging":
+        synchronize(environment, WORKDIR, configured_ref(), STAGING["auth"])
+    else:
+        raise ValueError("Lingkungan Auth tidak dikenal.")
+
+
+def synchronize(environment, workdir, ref, auth):
     if ref is None:
         return
     if not os.environ.get("SUPABASE_ACCESS_TOKEN"):
+        if environment == "prod":
+            raise ValueError("Token Auth Prod belum diisi.")
         print("::warning::Auth Staging dilewati. Isi repository secret SUPABASE_ACCESS_TOKEN.")
         return
-    desired = fields(STAGING["auth"])
+    desired = fields(auth)
     allowed = set(desired)
-    google = STAGING["auth"]["external"]["google"]
+    google = auth["external"]["google"]
     if google["enabled"]:
         allowed.update(("auth.external.google.client_id", "auth.external.google.secret"))
         for key in ("client_id", "secret"):
             if not os.environ.get(f"SUPABASE_AUTH_EXTERNAL_GOOGLE_{key.upper()}"):
                 raise ValueError("Lengkapi kedua secret Google sebelum mengaktifkannya.")
     diff = subprocess.run(["pnpm", "exec", "supabase", "config", "diff", "--remote=" + ref,
-                           "--workdir", str(WORKDIR), "--output-format", "json"],
+                           "--workdir", str(workdir), "--output-format", "json"],
                           capture_output=True, check=True)
-    check_plan(json.loads(diff.stdout), allowed)
-    changes = differences(auth_api(ref), desired)
+    check_plan(json.loads(diff.stdout), allowed, environment)
+    api_options = {"environment": environment}
+    changes = differences(auth_api(ref, **api_options), desired)
     for key, value in changes.items():
         print(f"{key} → {value}", flush=True)
     if google["enabled"]:
@@ -114,13 +151,13 @@ def main():
             changes["external_google_" + key] = os.environ[f"SUPABASE_AUTH_EXTERNAL_GOOGLE_{key.upper()}"]
         print("Kredensial Google akan disinkronkan.", flush=True)
     if changes:
-        auth_api(ref, changes)
+        auth_api(ref, changes, **api_options)
     attempts = 5 if changes else 1
     for attempt in range(attempts):
         if attempt:
             time.sleep(3)
         try:
-            remaining = differences(auth_api(ref), desired)
+            remaining = differences(auth_api(ref, **api_options), desired)
         except HTTPError as error:
             if (error.code not in (408, 429) and error.code < 500) or attempt + 1 == attempts:
                 raise
@@ -133,12 +170,12 @@ def main():
             break
         if attempt + 1 == attempts:
             raise ValueError("Baca ulang gagal untuk " + ", ".join(remaining))
-    print("Baca ulang Auth Staging cocok.")
+    print(f"Baca ulang Auth {environment.title()} cocok.")
 
 
 if __name__ == "__main__":
     try:
-        main()
+        main(*sys.argv[1:])
     except HTTPError as error:
         sys.exit(f"Management API mengembalikan HTTP {error.code}.")
     except (subprocess.CalledProcessError, URLError, TimeoutError):
