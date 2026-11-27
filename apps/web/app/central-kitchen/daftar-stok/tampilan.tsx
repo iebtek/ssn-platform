@@ -48,7 +48,7 @@ export function Ringkasan({
       <p className="flex flex-wrap items-center justify-between gap-x-2 md:justify-start">
         <span className="text-sm md:text-base">Jumlah barang</span>
         <output className="text-xl font-bold tabular-nums md:text-2xl">
-          {jumlah}
+          {angka(jumlah)}
         </output>
       </p>
       <div className="grid grid-cols-2 gap-2 md:flex md:justify-end">
@@ -122,14 +122,10 @@ export function LabelStatus({ nilai }: { nilai: string }) {
 }
 export function Aksi({
   nama,
-  label,
-  buka,
-  href,
+  pilihan,
 }: {
   nama: string;
-  label: string;
-  buka?: () => void;
-  href?: string;
+  pilihan: ({ label: string; href: string } | { label: string; buka: () => void })[];
 }) {
   return (
     <DropdownMenu>
@@ -139,17 +135,22 @@ export function Aksi({
           size="icon"
           className="size-8"
           aria-label={"Aksi " + nama}
+          title={"Aksi " + nama}
         >
           <Ellipsis />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {href ? (
-          <DropdownMenuItem asChild>
-            <a href={href}>{label}</a>
-          </DropdownMenuItem>
-        ) : (
-          <DropdownMenuItem onSelect={buka}>{label}</DropdownMenuItem>
+        {pilihan.map((aksi) =>
+          "href" in aksi ? (
+            <DropdownMenuItem key={aksi.label} asChild>
+              <a href={aksi.href} aria-label={aksi.label}>{aksi.label}</a>
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem key={aksi.label} onSelect={aksi.buka}>
+              {aksi.label}
+            </DropdownMenuItem>
+          ),
         )}
       </DropdownMenuContent>
     </DropdownMenu>
@@ -189,6 +190,10 @@ export function Tabel({
   kolom,
   baris,
   grup = {},
+  rincianAktif = [],
+  toggleGrup,
+  rapat = false,
+  kolomAngka = [],
   pilihSemua,
   pagerAktif = true,
   nama,
@@ -197,6 +202,10 @@ export function Tabel({
   kolom: string[];
   baris: { id: string; sel: ReactNode[] }[];
   grup?: Record<string, string>;
+  rincianAktif?: string[];
+  toggleGrup?: (grup: string) => void;
+  rapat?: boolean;
+  kolomAngka?: string[];
   pilihSemua?: ReactNode;
   pagerAktif?: boolean;
   nama?: string;
@@ -216,6 +225,11 @@ export function Tabel({
         ]
           .filter(Boolean)
           .join(" ")
+      : "";
+  }
+  function lebar(k: string) {
+    return kolomAngka.includes(k)
+      ? "w-28 min-w-28 max-w-28 text-right tabular-nums"
       : "";
   }
   const pages = Math.max(1, Math.ceil(baris.length / ukuran)),
@@ -241,6 +255,7 @@ export function Tabel({
           styles.wrap,
           pilihSemua && styles.picker,
           geser && styles.scrolled,
+          rapat && "md:[&_tbody_td]:py-1.5 md:[&_tbody_td:last-child_button]:size-7",
           "relative min-w-0 min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]",
         ]
           .filter(Boolean)
@@ -262,9 +277,20 @@ export function Tabel({
                       key={k}
                       scope="colgroup"
                       colSpan={kolom.filter((c) => grup[c] === g).length}
-                      className="border-x text-center"
+                      className="whitespace-normal border-x text-center"
                     >
-                      {g.toLocaleUpperCase("id-ID")}
+                      {toggleGrup ? (
+                        <button
+                          type="button"
+                          className="inline-flex items-center justify-center gap-1 font-semibold"
+                          aria-expanded={rincianAktif.includes(g)}
+                          aria-label={"Rincian " + g}
+                          onClick={() => toggleGrup(g)}
+                        >
+                          {g.toLocaleUpperCase("id-ID")}
+                          <span aria-hidden="true">{rincianAktif.includes(g) ? "▾" : "▸"}</span>
+                        </button>
+                      ) : g.toLocaleUpperCase("id-ID")}
                     </TableHead>
                   );
                 }
@@ -273,13 +299,13 @@ export function Tabel({
                     key={k}
                     scope="col"
                     rowSpan={Object.keys(grup).length ? 2 : 1}
-                    className={
+                    className={lebar(k) + " " + (
                       k === "Aksi" && pagerAktif
                         ? "sticky right-0 bg-muted"
                         : !i
-                          ? "sticky left-0 bg-muted"
-                          : undefined
-                    }
+                          ? "sticky left-0 bg-muted " + (kolomAngka.length ? "w-full" : "")
+                          : ""
+                    )}
                   >
                     {!i && urut ? (
                       <button
@@ -301,7 +327,11 @@ export function Tabel({
                 {kolom
                   .filter((k) => grup[k])
                   .map((k) => (
-                    <TableHead scope="col" key={k} className={tepi(k)}>
+                    <TableHead
+                      scope="col"
+                      key={k}
+                      className={lebar(k) + " " + tepi(k) + " whitespace-normal wrap-anywhere text-center"}
+                    >
                       {grup[k] === k ? "Total" : k}
                     </TableHead>
                   ))}
@@ -317,13 +347,13 @@ export function Tabel({
                 {r.sel.map((s, i) => (
                   <TableCell
                     key={kolom[i]}
-                    className={
+                    className={lebar(kolom[i]) + " " + (
                       kolom[i] === "Aksi" && pagerAktif
                         ? "sticky right-0 bg-background"
                         : !i
                           ? "font-medium"
                           : tepi(kolom[i])
-                    }
+                    )}
                   >
                     {s}
                   </TableCell>

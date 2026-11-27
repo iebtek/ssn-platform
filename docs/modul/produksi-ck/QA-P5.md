@@ -53,3 +53,39 @@ Bukti otomatis ada di `tests/p5-ui.spec.ts` (data tampilan tetap) dan `tests/p5-
 Cakupan perangkat meliputi Chromium 360/1280 dan WebKit 360 dalam tema terang dan gelap. Pemeriksaan axe dijalankan pada alur transaksi. iPhone fisik, login Google sungguhan dan penerimaan visual owner pada pratinjau perlu pemeriksaan terpisah. Untuk Faktur, pengujian P5 memeriksa alamat yang dibuat dari Detail Stok.
 
 Hasil jalur 3 untuk revisi ini: typecheck, lint, tes unit dan build lulus. Semua 18 tes P5 lulus pada putaran akhir, termasuk kontras Void setelah penyesuaian tinta tema. Sebanyak 48 pasang tangkapan banding diperbarui.
+
+## Tambahan 4 · Tinjauan owner kedua
+
+| Butir | Hasil dan bukti |
+| --- | --- |
+| U10 · Aksi per status | Lolos. Kedua draf menampilkan Hapus, Ubah, dan Simpan Final. Tes browser membuka aksi dari daftar, membatalkan Hapus lewat popup, lalu menghapus draf dan mengecek dokumennya hilang dari API. Simpan Final dari detail memakai isian tersimpan. Dokumen Tersimpan bisa di-Void dan dokumen Void bisa dibuka lewat nomor di daftar. |
+| Keputusan 154 · Database | Lolos. `supabase/tests/p5_hapus_draf.test.sql` memeriksa penolakan Void pada draf, akses Inventory, penolakan bagi peran di luar CK, pembersihan baris dan riwayat, serta nomor yang tidak dipakai ulang. Hapus ditolak untuk dokumen final atau Void. |
+| U11 dan U12 · Detail dan Catatan | Lolos. Tes memeriksa isian tersimpan nonaktif, termasuk jumlah fisik, alasan, tanggal, nomor, dan Catatan. Warna latar Catatan form sama dengan token halaman dan berbeda dari kartu di kedua tema. |
+| P5 3b dan 3c · Daftar Stok | Lolos. Tes memeriksa urutan subkolom, lebar kolom angka dengan toleransi 1 px, dan nol untuk Hasil Produksi, Terjual, serta Pakai Produksi. Tes transaksi tetap membuktikan total periode, Selisih Hitung, Telat Input, dan saldo akhir dari data. |
+| U17 dan U18 · Tabel P5 | Lolos untuk menu titik tiga dan ikon mata Daftar Stok. Nama lama yang panjang turun baris dan kolom Nama di Atur Barang tetap beku saat digulir di HP. Penegakan nama baru atau yang diubah adalah bagian C#1. |
+| U13–U16 | U13 dan U14 dijadwalkan di putaran komponen bersama. U15 dan U16 adalah bagian kerangka aplikasi C#1. |
+
+Jalur 3 lulus pemeriksaan tipe, lint, unit, dan build. Seluruh 258 cek pgTAP lulus, termasuk 22 cek migrasi P5. Pembanding aturan database lulus 80 kasus dengan 2 kasus fase 2 dilewati. Playwright mencakup 18 kasus P5 pada Chromium 360/1280 px dan WebKit 360 px. Alur dan visual diuji dalam tema terang dan gelap. Alur transaksi menjalankan axe untuk memeriksa aksesibilitas dan mengecek lebar halaman.
+
+Sebanyak 42 tangkapan alur dan 54 tangkapan berdampingan di `qa-screenshot/p5/` diperbarui untuk Daftar Stok, serta daftar, form, detail, dan dialog Atur Barang di Opname dan Terbuang. Tangkapan Detail Stok memakai bukti putaran sebelumnya.
+
+Belum diuji di iPhone fisik dan dengan login Google sungguhan. Penerapan migrasi di Staging dan CI menunggu tindak lanjut PM.
+
+## Tinjauan PM · Label menu Aksi
+
+Kedua daftar menampilkan **Lihat detail** dengan label aksesibilitas yang sama. Enam tes Playwright jalur 3 lulus di Chromium 360/1280 dan WebKit 360, masing-masing dalam tema terang dan gelap. Tes memeriksa teks, label aksesibilitas, dan tujuan tautan. Dua belas tangkapan menu terbuka memakai nama `*-aksi-stok-*.png`. Pemeriksaan tipe, lint, unit, dan build juga lulus. Staging dan CI belum diperiksa pada putaran ini.
+
+## Tambahan 5 · Tinjauan owner ketiga
+
+| Butir | Hasil dan bukti |
+| --- | --- |
+| 1 · Tabel rapat | Lolos. Tes visual mengukur baris 38–43 px di lebar 1280 pada Daftar Stok, daftar Opname, dan daftar Terbuang. |
+| 2 · Kolom per grup | Lolos. Tujuh centang kolom biasa, tiga sakelar, buka/tutup dari judul tabel, dan pilihan semua rincian diuji terhadap status yang sama. Ketiga Total tetap ada. Tangkapan menu memakai nama `banding-*-menu-kolom-daftar-stok.png`. |
+| 3 dan 4 · Label dan jumlah | Lolos. Satuan dan Alasan terbaca di kepala tabel dan tersedia bagi pembaca layar di isian. Jumlah satuan dasar tampil sekali. Konversi terlihat pada Opname dan Terbuang saat memakai satuan lain. |
+| 5 · Foto wajib | Lolos. Playwright menguji penolakan tanpa foto, unggah JPEG fiktif 1600 px yang tersimpan pada 1280 px, tetap terlihat setelah gagal final karena minus, penggantian foto, pembesaran, pembersihan saat hapus draf, dan penyimpanan foto setelah Void. pgTAP menguji bucket privat, pembatasan akses, jalur foto berdasarkan baris, dan penyesuaian otomatis tanpa foto. |
+
+Pemeriksaan tipe, lint, unit, dan build lulus. Seluruh `supabase test db` jalur 3 lulus, 314 cek dari enam berkas. Pembanding database lulus 80 kasus dengan dua kasus fase 2 dilewati. Uji dua transaksi bersamaan juga lulus dari skema hasil migrasi. Playwright P5 mencakup Chromium 360/1280 dan WebKit 360, tema terang dan gelap, serta axe pada alur transaksi. Tangkapan disimpan untuk Daftar Stok serta daftar, form, dan detail Opname dan Terbuang.
+
+Data uji `undangan.test.sql`, `p5_hapus_draf.test.sql`, dan Playwright P4/P5 disesuaikan agar skenario lama memakai foto. Regresi tambahan P4 di Chromium 1280 melewati pembuangan stok dan penolakan Void Faktur karena saldo minus, lalu dua skenario berhenti pada pemeriksaan lama yang masih mengharapkan Void PO Draf berhasil. Fungsi P4 di main sekarang menolak Void pada Draf.
+
+Belum diuji dengan kamera HP fisik, login Google sungguhan, Staging, atau CI.

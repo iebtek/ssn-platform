@@ -2,13 +2,14 @@ import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
+import { terbuangDenganFoto, unggahFotoUji } from "./p5-foto-fixture.mjs";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
 
 async function api(role: "inventory" | "hrd", alias: string) {
   const sesi = await sesiUji("qa-p4-" + alias, role, true);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  if (!/^http:\/\/127\.0\.0\.1:(54321|60201)$/.test(url)) throw Error("Gunakan database lokal P4.");
-  return async (path: string, data?: unknown) => {
+  if (!/^http:\/\/127\.0\.0\.1:(54321|60201|60301)$/.test(url)) throw Error("Gunakan database lokal P4.");
+  async function baca(path: string, data?: unknown) {
     const r = await fetch(url + "/rest/v1/" + path, {
       method: data === undefined ? "GET" : "POST",
       headers: {
@@ -20,7 +21,8 @@ async function api(role: "inventory" | "hrd", alias: string) {
     });
     if (!r.ok) throw Error("Permintaan " + path.split("?")[0] + " gagal: " + (await r.json()).message);
     return r.json();
-  };
+  }
+  return Object.assign(baca, { foto: (path: string) => unggahFotoUji(url, sesi, path) });
 }
 for (const tema of ["terang", "gelap"])
   test("P4 · pembelian " + tema, async ({ page }, info) => {
@@ -204,7 +206,7 @@ for (const tema of ["terang", "gelap"])
     const rekap = await call("rpc/ck_rekap_stok", { mulai: "2026-10-19", akhir: "2026-10-19" });
     expect(rekap.find((r: { item_id: string }) => r.item_id === bahan).masuk).toBe(50000);
     expect((await call("ck_daftar_stok?item_id=eq." + bahan))[0].harga_modal).toBe(8);
-    await rpc("simpan_terbuang", {
+    await terbuangDenganFoto(call, {
       tanggal,
       baris: [{ item_id: bahan, qty: 60000, satuan: "g", alasan: "Lainnya", catatan: "Uji konsumsi stok" }],
     });

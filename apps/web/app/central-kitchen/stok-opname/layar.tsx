@@ -13,6 +13,7 @@ import {
   DialogDescription,
 } from "../../gaya/b/_ui/dialog";
 import { formatTanggal } from "../_bersama/isian";
+import { bersihkanFoto, FotoTerbuang } from "../stok-terbuang/foto";
 
 import { hariIni, katalog, periode } from "../daftar-stok/data";
 import { Card } from "../../gaya/b/_ui/card";
@@ -57,12 +58,51 @@ import {
   daftar,
   detail,
   fisik,
+  hapusDraf,
   simpan,
   units,
   type Isian,
   type Jenis,
 } from "./transaksi";
 const alasan = ["Kedaluwarsa", "Rusak", "Gagal QC", "Lainnya"];
+const latarIsian = "bg-background dark:bg-background";
+type Dokumen = Awaited<ReturnType<typeof daftar>>[number];
+type AksiDokumen = "void" | "final" | "hapus";
+
+function KartuCatatan({
+  nilai,
+  ubah,
+}: {
+  nilai: string;
+  ubah?: (nilai: string) => void;
+}) {
+  return (
+    <Card className={kartu}>
+      <Field>
+        <FieldLabel htmlFor="catatan-dokumen">Catatan</FieldLabel>
+        <Textarea
+          id="catatan-dokumen"
+          className={"min-h-30 " + latarIsian}
+          disabled={!ubah}
+          rows={4}
+          value={nilai}
+          onChange={ubah && ((e) => ubah(e.target.value))}
+        />
+      </Field>
+    </Card>
+  );
+}
+
+function NilaiTersimpan({ label, nilai }: { label: string; nilai: string }) {
+  return (
+    <Input
+      aria-label={label}
+      value={nilai || "—"}
+      disabled
+      className="min-w-20"
+    />
+  );
+}
 function Pilihan({
   label,
   values,
@@ -77,13 +117,13 @@ function Pilihan({
   const id = useId();
   return (
     <Field className="min-w-0">
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id} className="sr-only">{label}</FieldLabel>
       <Select.Select
         items={values.map((v) => ({ value: v, label: v }))}
         value={value || null}
         onValueChange={(v) => onChange(v ?? "")}
       >
-        <Select.SelectTrigger id={id} className="w-full">
+        <Select.SelectTrigger id={id} className={"w-full " + latarIsian}>
           <Select.SelectValue placeholder={"Pilih " + label.toLowerCase()} />
         </Select.SelectTrigger>
         <Select.SelectContent>
@@ -97,6 +137,16 @@ function Pilihan({
     </Field>
   );
 }
+function useSaldoTanggal(tanggal: string) {
+  return useMuat(
+    useCallback(async () => {
+      if (!tanggal) return new Map<string, number>();
+      const data = await periode(tanggal, tanggal);
+      return new Map(data.map((r) => [r.item_id, r.saldo_akhir]));
+    }, [tanggal]),
+  );
+}
+
 export function Layar({ jenis }: { jenis: Jenis }) {
   const so = jenis === "opname",
     nama = so ? "Stok Opname" : "Stok Terbuang";
@@ -105,7 +155,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
     [versi, refresh] = useState(0);
   const [tanggal, setTanggal] = useState(hariIni),
     [rows, setRows] = useState<Isian[]>([]);
-  const [dialog, setDialog] = useState<"" | "barang" | "void" | "final">(""),
+  const [dialog, setDialog] = useState<"" | "barang" | AksiDokumen>(""),
     [pilih, setPilih] = useState<string[]>([]);
   const [q, setQ] = useState(""),
     [qDetail, cariDetail] = useState(""),
@@ -151,20 +201,16 @@ export function Layar({ jenis }: { jenis: Jenis }) {
     : !so && doc?.status === "Draf"
       ? doc.tanggal
       : "";
-  const saldoTanggal = useMuat(
-    useCallback(async () => {
-      if (!tanggalSaldo) return new Map<string, number>();
-      const data = await periode(tanggalSaldo, tanggalSaldo);
-      return new Map(data.map((r) => [r.item_id, r.saldo_akhir]));
-    }, [tanggalSaldo]),
-  );
+  const saldoTanggal = useSaldoTanggal(tanggalSaldo);
   useEffect(() => {
     function sync() {
       setAsalStok(new URLSearchParams(location.search).get("stok") || "");
       setSukses("");
+      setDialog("");
       setId(new URLSearchParams(location.search).get("id") ?? "");
       setEdit(false);
       setGalat("");
+      setGalatBaris({});
       cariDetail("");
     }
     sync();
@@ -184,31 +230,71 @@ export function Layar({ jenis }: { jenis: Jenis }) {
     );
     if (!next) setAsalStok("");
     setSukses("");
+    setDialog("");
     setId(next);
     setEdit(false);
     setGalat("");
+    setGalatBaris({});
     cariDetail("");
   }
-  function form() {
+  function form(draf = doc, baris = isi.data?.baris) {
     setSukses("");
-    setCatatan(doc?.catatan ?? "");
+    setCatatan(draf?.catatan ?? "");
     setGalatBaris({});
-    setRows(id ? (isi.data?.baris.map((b) => b.row) ?? []) : []);
-    setTanggal(doc?.tanggal ?? hariIni());
+    setRows(draf ? (baris?.map((b) => b.row) ?? []) : []);
+    setTanggal(draf?.tanggal ?? hariIni());
     setGalat("");
     setEdit(true);
+  }
+  function aksi(mode: AksiDokumen, dokumen?: Dokumen) {
+    if (kunci.current) return;
+    if (dokumen) arah(dokumen.id);
+    isiAlasan("");
+    setDialog(mode);
+  }
+  async function ubahDariDaftar(draf: Dokumen) {
+    if (kunci.current) return;
+    kunci.current = true;
+    setSibuk(true);
+    setGalat("");
+    try {
+      const { baris } = await detail(jenis, draf.id);
+      arah(draf.id);
+      form(draf, baris);
+    } catch (e) {
+      setGalat(e instanceof Error ? e.message : "Gagal membuka draf.");
+    } finally {
+      kunci.current = false;
+      setSibuk(false);
+    }
   }
   function ubah(k: string, patch: Partial<Isian>) {
     setRows((rs) => rs.map((r) => (r.id === k ? { ...r, ...patch } : r)));
   }
-  async function kirim(mode: "draf" | "final" | "void") {
+  async function kirim(mode: "draf" | AksiDokumen) {
     if (kunci.current) return;
     setGalatBaris({});
     kunci.current = true;
     setSibuk(true);
     setGalat("");
     setDialog("");
+    let idDrafBaru: string | undefined;
     try {
+      if (mode === "hapus") {
+        await hapusDraf(jenis, id);
+        refresh((v) => v + 1);
+        arah("");
+        if (!so) {
+          try {
+            await bersihkanFoto(id);
+          } catch {
+            setGalat("Draf dihapus, tetapi fotonya belum bisa dibersihkan.");
+            return;
+          }
+        }
+        setSukses((doc?.nomor ?? nama) + " dihapus.");
+        return;
+      }
       const hasil =
         mode === "void"
           ? await jalankanCK(so ? "ck_void_opname" : "ck_void_terbuang", {
@@ -218,23 +304,33 @@ export function Layar({ jenis }: { jenis: Jenis }) {
           : await simpan(
               jenis,
               id || undefined,
-              tanggal,
-              rows,
+              edit ? tanggal : doc!.tanggal,
+              edit ? rows : (isi.data?.baris.map((b) => b.row) ?? []),
               mode === "draf",
-              catatan,
+              edit ? catatan : (doc?.catatan ?? ""),
+              (item) => map.get(item)?.nama ?? "barang",
+              (draf) => { if (draf !== id) idDrafBaru = draf; },
             );
       if (!hasil.id)
         throw Error("Nomor dokumen belum terbaca. Periksa daftar.");
       refresh((v) => v + 1);
       arah(hasil.id);
-      setSukses(
+      const hasilAksi =
         mode === "void"
           ? "dibatalkan."
           : mode === "draf"
             ? "tersimpan sebagai draf."
-            : "tersimpan.",
-      );
+            : "tersimpan.";
+      setSukses([ (hasil.nomor ?? doc?.nomor ?? nama) + " " + hasilAksi,
+        ...hasil.peringatan ].join(" "));
     } catch (e) {
+      if (idDrafBaru) {
+        const query = new URLSearchParams(location.search);
+        query.set("id", idDrafBaru);
+        history.replaceState(null, "", location.pathname + "?" + query);
+        setId(idDrafBaru);
+        refresh((v) => v + 1);
+      }
       if (
         e instanceof Error &&
         e.cause &&
@@ -264,7 +360,18 @@ export function Layar({ jenis }: { jenis: Jenis }) {
           /* Pesan umum dari database tetap ditampilkan. */
         }
       }
-      setGalat(e instanceof Error ? e.message : "Gagal menyimpan dokumen.");
+      const pesan = e instanceof Error ? e.message : "Gagal memproses dokumen.";
+      const penyebab = e instanceof Error ? e.cause : undefined;
+      setGalat(
+        penyebab && typeof penyebab === "object" &&
+          "message" in penyebab && penyebab.message === "VOID_HANYA_FINAL"
+          ? "Hanya dokumen tersimpan yang bisa di-Void."
+          : penyebab && typeof penyebab === "object" &&
+              "message" in penyebab && penyebab.message === "FOTO_TERBUANG_WAJIB" &&
+              "details" in penyebab && typeof penyebab.details === "string"
+            ? "Foto wajib untuk " + penyebab.details + "."
+            : pesan,
+      );
     } finally {
       kunci.current = false;
       setSibuk(false);
@@ -283,13 +390,13 @@ export function Layar({ jenis }: { jenis: Jenis }) {
     >
       {error}
     </p>
-  ) : sukses && doc ? (
+  ) : sukses ? (
     <p
       role="status"
       className="flex items-center gap-2 rounded-lg bg-success p-3 text-success-foreground"
     >
       <Check size={16} />
-      {doc.nomor} {sukses}
+      {sukses}
     </p>
   ) : null;
   if (!id && !edit)
@@ -304,7 +411,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                 : "Riwayat pengeluaran barang terbuang"}
             </p>
           </div>
-          <Button onClick={form} disabled={!katalogData.data}>
+          <Button onClick={() => form()} disabled={sibuk || !katalogData.data}>
             <Plus />
             Buat dokumen
           </Button>
@@ -349,6 +456,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
           <p role="alert">Periksa urutan tanggal.</p>
         ) : docs.data ? (
           <Tabel
+            rapat
             kolom={[
               "Nomor",
               ...["Tanggal", "Status"].filter((k) => kolomDok.includes(k)),
@@ -365,19 +473,35 @@ export function Layar({ jenis }: { jenis: Jenis }) {
               .map((d) => ({
                 id: d.id,
                 sel: [
-                  d.nomor,
+                  d.status === "Void" ? (
+                    <a key="nomor" className="underline" href={"?id=" + d.id}>
+                      {d.nomor}
+                    </a>
+                  ) : (
+                    d.nomor
+                  ),
                   ...(kolomDok.includes("Tanggal")
                     ? [tanggalTabel(d.tanggal)]
                     : []),
                   ...(kolomDok.includes("Status")
                     ? [<StatusDokumen key="s" nilai={d.status} />]
                     : []),
-                  <Aksi
-                    key="aksi"
-                    nama={d.nomor}
-                    label="Lihat dokumen"
-                    href={"?id=" + d.id}
-                  />,
+                  d.status !== "Void" && (
+                    <Aksi
+                      key="aksi"
+                      nama={d.nomor}
+                      pilihan={[
+                        { label: "Lihat detail", href: "?id=" + d.id },
+                        ...(d.status === "Draf"
+                          ? [
+                              { label: "Hapus", buka: () => aksi("hapus", d) },
+                              { label: "Ubah", buka: () => void ubahDariDaftar(d) },
+                              { label: "Simpan Final", buka: () => aksi("final", d) },
+                            ]
+                          : [{ label: "Void", buka: () => aksi("void", d) }]),
+                      ]}
+                    />
+                  ),
                 ],
               }))}
           />
@@ -400,6 +524,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
         buka={() => {
           setEdit(false);
           setGalat("");
+          setGalatBaris({});
           setSukses("");
         }}
       />
@@ -433,11 +558,14 @@ export function Layar({ jenis }: { jenis: Jenis }) {
       (b.nama + " " + b.sku).toLowerCase().includes(q.toLowerCase()) &&
       (!kategori.length || kategori.includes(b.kategori)),
   );
-  function namaBarang(n: string, sku: string) {
+  function namaBarang(n: string, sku: string, galat?: string) {
     return (
-      <div>
+      <div className="min-w-28 max-w-48 whitespace-normal wrap-anywhere">
         <strong>{n}</strong>
         <div className="text-xs text-muted-foreground">{sku}</div>
+        {galat && (
+          <p className="border-l-4 border-destructive p-2">{galat}</p>
+        )}
       </div>
     );
   }
@@ -461,7 +589,8 @@ export function Layar({ jenis }: { jenis: Jenis }) {
               <Input
                 id="tanggal"
                 type="date"
-                readOnly={!edit}
+                className={latarIsian}
+                disabled={!edit}
                 value={edit ? tanggal : doc!.tanggal}
                 onChange={(e) => setTanggal(e.target.value)}
               />
@@ -470,7 +599,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
               <FieldLabel htmlFor="nomor">Nomor dokumen</FieldLabel>
               <Input
                 id="nomor"
-                readOnly
+                disabled
                 value={doc?.nomor ?? "Otomatis saat disimpan"}
               />
             </Field>
@@ -478,6 +607,9 @@ export function Layar({ jenis }: { jenis: Jenis }) {
               <span className="font-medium">Status</span>
               <div>
                 <StatusDokumen nilai={doc?.status ?? "Draf"} />
+                {doc && "otomatis_sistem" in doc && doc.otomatis_sistem === true && (
+                  <span className="ml-2 text-sm text-muted-foreground">Penyesuaian otomatis</span>
+                )}
               </div>
             </Field>
           </FieldGroup>
@@ -520,6 +652,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                       "Jumlah",
                       "Satuan",
                       "Alasan",
+                      "Foto",
                       "Aksi",
                     ]
               }
@@ -534,6 +667,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                       "—",
                       "—",
                       "—",
+                      ...(!so ? ["—"] : []),
                       <Button
                         key="hapus"
                         variant="ghost"
@@ -565,20 +699,12 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                     <Trash2 />
                   </Button>
                 );
-                const namaSel = (
-                  <div key="nama">
-                    {namaBarang(b.nama, b.sku)}
-                    {galatBaris[r.id] && (
-                      <p className="whitespace-normal border-l-4 border-destructive p-2">
-                        {galatBaris[r.id]}
-                      </p>
-                    )}
-                  </div>
-                );
+                const namaSel = namaBarang(b.nama, b.sku, galatBaris[r.id]);
                 const cat = (
                   <Input
                     key="catatan"
                     aria-label={"Catatan " + b.nama}
+                    className={"min-w-32 " + latarIsian}
                     value={r.catatan}
                     onChange={(e) => ubah(r.id, { catatan: e.target.value })}
                   />
@@ -596,7 +722,8 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                     sel: [
                       namaSel,
                       qty(sistem),
-                      <div key="fisik" className="flex items-center gap-2">
+                      <div key="fisik" className="grid gap-1">
+                        <div className="flex items-center gap-2">
                         {b.satuan.map((s) => (
                           <label
                             key={s.nama}
@@ -604,7 +731,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                           >
                             <Input
                               aria-label={s.nama}
-                              className="w-20"
+                              className={"w-20 " + latarIsian}
                               inputMode="decimal"
                               value={r.rincian[s.nama] ?? ""}
                               onChange={(e) =>
@@ -619,12 +746,15 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                             {s.nama}
                           </label>
                         ))}
+                        </div>
                         <output>
                           {invalid
                             ? "Periksa jumlah."
                             : total === null
                               ? "Belum dihitung"
-                              : "= " + qty(total)}
+                              : Object.entries(r.rincian).some(([u, v]) => u !== b.dasar && v.trim())
+                                ? "= " + qty(total)
+                                : null}
                         </output>
                       </div>,
                       sistem !== null && total !== null
@@ -638,8 +768,8 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                 let dasar = "";
                 try {
                   const n = parseNonNegativeNumber(r.qty);
-                  if (n !== undefined)
-                    dasar = qty(toBase(units(b), n, r.satuan));
+                  if (n !== undefined && r.satuan !== b.dasar)
+                    dasar = "= " + qty(toBase(units(b), n, r.satuan));
                 } catch {
                   dasar = "Periksa jumlah dan satuan.";
                 }
@@ -651,14 +781,14 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                     <div key="jumlah">
                       <Input
                         aria-label="Jumlah"
-                        className="w-24"
+                        className={"w-24 " + latarIsian}
                         inputMode="decimal"
                         value={r.qty}
                         onChange={(e) =>
                           ubah(r.id, { qty: ketikAngka(e.target.value) })
                         }
                       />
-                      <output aria-label="Jumlah dasar">{dasar}</output>
+                      {dasar && <output className="block" aria-label="Jumlah dasar">{dasar}</output>}
                     </div>,
                     <Pilihan
                       key="satuan"
@@ -674,22 +804,21 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                       value={r.alasan}
                       onChange={(alasan) => ubah(r.id, { alasan })}
                     />,
+                    <FotoTerbuang
+                      key="foto"
+                      nama={b.nama}
+                      file={r.fotoBaru}
+                      path={r.fotoPath}
+                      sibuk={sibuk}
+                      pilih={(fotoBaru) => ubah(r.id, { fotoBaru })}
+                    />,
                     hapus,
                   ],
                 };
               })}
             />
           </Card>
-          <Card className={kartu}>
-            <label>
-              Catatan
-              <Textarea
-                rows={4}
-                value={catatan}
-                onChange={(e) => setCatatan(e.target.value)}
-              />
-            </label>
-          </Card>
+          <KartuCatatan nilai={catatan} ubah={setCatatan} />
           <Ringkasan jumlah={rows.length}>
             <Button
               variant="outline"
@@ -710,6 +839,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
             <label>
               Cari barang
               <Input
+                className={latarIsian}
                 value={qDetail}
                 onChange={(e) => cariDetail(e.target.value)}
               />
@@ -733,6 +863,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                       "Satuan",
                       "Alasan",
                       "Catatan",
+                      "Foto",
                     ]
               }
               baris={(isi.data?.baris ?? []).flatMap(
@@ -744,18 +875,33 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                     return [];
                   const qty = (v: number | null) =>
                     v == null ? "—" : angka(v) + " " + dasar;
+                  const namaSel = namaBarang(n, b?.sku ?? "", galatBaris[r.id]);
+                  const satuanFisik = [
+                    ...new Set([
+                      ...(b?.satuan.map((s) => s.nama) ?? []),
+                      ...Object.keys(r.rincian),
+                    ]),
+                  ];
                   return [
                     {
                       id: r.id,
                       sel: so
                         ? [
-                            namaBarang(n, b?.sku ?? ""),
+                            namaSel,
                             qty(sistem),
-                            (Object.entries(r.rincian)
-                              .filter(([, v]) => v !== "")
-                              .map(([u, v]) => v + " " + u)
-                              .join(" + ") || "Belum dihitung") +
-                              (total === null ? "" : " = " + qty(total)),
+                            <div key="fisik" className="grid gap-1">
+                              <div className="flex items-center gap-2">
+                              {satuanFisik.map((u) => (
+                                <div key={u} className="flex items-center gap-1">
+                                  <NilaiTersimpan label={u + " · " + n} nilai={r.rincian[u] ?? ""} />
+                                  <span>{u}</span>
+                                </div>
+                              ))}
+                              </div>
+                              {total === null ? <span>Belum dihitung</span> :
+                                Object.entries(r.rincian).some(([u, v]) => u !== dasar && v.trim()) &&
+                                  <span>= {qty(total)}</span>}
+                            </div>,
                             awal ? "Awal · " + qty(selisih) : qty(selisih),
                             qty(telat),
                             qty(
@@ -763,20 +909,24 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                                 ? null
                                 : (awal ? 0 : selisih) + telat,
                             ),
-                            r.catatan || "—",
+                            <NilaiTersimpan key="catatan" label={"Catatan " + n} nilai={r.catatan} />,
                           ]
                         : [
-                            namaBarang(n, b?.sku ?? ""),
+                            namaSel,
                             qty(
                               sistem ??
                                 (saldoTanggal.data && tanggalSaldo
                                   ? (saldoTanggal.data.get(r.id) ?? 0)
                                   : null),
                             ),
-                            r.qty + " (" + qty(total) + ")",
-                            r.satuan,
-                            r.alasan || "—",
-                            r.catatan || "—",
+                            <div key="jumlah" className="grid gap-1">
+                              <NilaiTersimpan label={"Jumlah " + n} nilai={r.qty} />
+                              {dasar && r.satuan !== dasar && total != null && <span>= {qty(total)}</span>}
+                            </div>,
+                            <NilaiTersimpan key="satuan" label={"Satuan " + n} nilai={r.satuan} />,
+                            <NilaiTersimpan key="alasan" label={"Alasan " + n} nilai={r.alasan} />,
+                            <NilaiTersimpan key="catatan" label={"Catatan " + n} nilai={r.catatan} />,
+                            <FotoTerbuang key="foto" nama={n} path={r.fotoPath} />,
                           ],
                     },
                   ];
@@ -793,32 +943,40 @@ export function Layar({ jenis }: { jenis: Jenis }) {
               </p>
             ))}
           </Card>
-          {doc?.catatan && (
-            <Card className={kartu}>
-              <h2 className="font-semibold">Catatan</h2>
-              <p className="whitespace-pre-wrap">{doc.catatan}</p>
-            </Card>
-          )}
+          <KartuCatatan nilai={doc!.catatan ?? ""} />
           <Ringkasan jumlah={isi.data?.baris.length ?? 0}>
-            {doc?.status !== "Void" && (
+            {doc?.status === "Tersimpan" && (
               <Button
                 variant="outline"
                 className="border-destructive text-foreground"
                 disabled={sibuk}
-                onClick={() => {
-                  isiAlasan("");
-                  setDialog("void");
-                }}
+                onClick={() => aksi("void")}
               >
                 Void
               </Button>
             )}
             {doc?.status === "Draf" && (
-              <Button onClick={form}>Ubah Draf</Button>
+              <>
+                <Button
+                  variant="outline"
+                  className="border-destructive text-foreground"
+                  disabled={sibuk}
+                  onClick={() => aksi("hapus")}
+                >
+                  Hapus
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={sibuk}
+                  onClick={() => form()}
+                >
+                  Ubah
+                </Button>
+                <Button disabled={sibuk} onClick={() => aksi("final")}>
+                  Simpan Final
+                </Button>
+              </>
             )}
-            <Button variant="outline" onClick={() => arah("")}>
-              Tutup
-            </Button>
           </Ringkasan>
         </>
       )}
@@ -915,7 +1073,12 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                       )
                     }
                   />,
-                  b.nama,
+                  <span
+                    key="nama"
+                    className="block min-w-28 max-w-48 whitespace-normal wrap-anywhere"
+                  >
+                    {b.nama}
+                  </span>,
                   b.sku,
                   b.kategori,
                   b.satuan.map((s) => s.nama).join(", "),
@@ -948,7 +1111,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
         </DialogContent>
       </Dialog>
       <AlertDialog
-        open={dialog === "final" || dialog === "void"}
+        open={dialog === "final" || dialog === "void" || dialog === "hapus"}
         onOpenChange={(o) => {
           if (!o) setDialog("");
         }}
@@ -956,12 +1119,18 @@ export function Layar({ jenis }: { jenis: Jenis }) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {dialog === "void" ? "Void dokumen" : "Simpan final?"}
+              {dialog === "void"
+                ? "Void dokumen"
+                : dialog === "hapus"
+                  ? "Hapus draf?"
+                  : "Simpan final?"}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {dialog === "void"
                 ? "Pembatalan disimpan di riwayat dokumen."
-                : "Dokumen final memperbarui saldo stok."}
+                : dialog === "hapus"
+                  ? `Draf ${doc?.nomor} akan dihapus permanen. Nomornya tidak akan dipakai ulang.`
+                  : "Dokumen final memperbarui saldo stok."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {dialog === "void" && (
@@ -969,6 +1138,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
               <FieldLabel htmlFor="alasan-void">Alasan Void</FieldLabel>
               <Textarea
                 id="alasan-void"
+                className={"min-h-30 " + latarIsian}
                 rows={4}
                 value={alasanVoid}
                 onChange={(e) => isiAlasan(e.target.value)}
@@ -979,9 +1149,16 @@ export function Layar({ jenis }: { jenis: Jenis }) {
             <AlertDialogCancel>Batal</AlertDialogCancel>
             <AlertDialogAction
               disabled={sibuk || (dialog === "void" && !alasanVoid.trim())}
-              onClick={() => kirim(dialog === "void" ? "void" : "final")}
+              onClick={() => {
+                if (dialog === "void" || dialog === "hapus" || dialog === "final")
+                  void kirim(dialog);
+              }}
             >
-              {dialog === "void" ? "Void dokumen" : "Ya, simpan"}
+              {dialog === "void"
+                ? "Void dokumen"
+                : dialog === "hapus"
+                  ? "Ya, hapus"
+                  : "Ya, simpan"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

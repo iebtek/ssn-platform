@@ -1,7 +1,26 @@
-import { bacaCK, jalankanCK } from "@ssn/db";
+import { bacaCK, db, jalankanCK, pesanGalatCK } from "@ssn/db";
 import { countUnits, formatNumber, parseNonNegativeNumber } from "@ssn/domain";
 import { semua, type Barang } from "../daftar-stok/data";
+import {
+  bersihkanFoto,
+  kecilkanFoto,
+  pathFoto,
+  unggahFoto,
+} from "../stok-terbuang/foto";
 export type Jenis = "opname" | "terbuang";
+type HapusDraf = "ck_hapus_opname_draf" | "ck_hapus_terbuang_draf";
+
+export async function hapusDraf(jenis: Jenis, id: string) {
+  // Tipe RPC baru masih lokal ke P5 sampai tipe bersama disegarkan.
+  const { error } = await (db().rpc as unknown as (
+    nama: HapusDraf,
+    argumen: { data: { id: string } },
+  ) => PromiseLike<{ error: { message: string; details?: string } | null }>)(
+    jenis === "opname" ? "ck_hapus_opname_draf" : "ck_hapus_terbuang_draf",
+    { data: { id } },
+  );
+  if (error) throw new Error(pesanGalatCK(error), { cause: error });
+}
 export type Isian = {
   id: string;
   jenis: Barang["jenis"];
@@ -10,6 +29,8 @@ export type Isian = {
   satuan: string;
   alasan: string;
   catatan: string;
+  fotoPath?: string;
+  fotoBaru?: File;
 };
 export function baru(b: Barang): Isian {
   return {
@@ -87,6 +108,10 @@ export async function detail(j: Jenis, id: string) {
       satuan: opname ? "" : g.satuan,
       qty: !opname && g.qty != null ? formatNumber(g.qty) : "",
       alasan: opname ? "" : (g.alasan ?? ""),
+      fotoPath:
+        "foto_path" in g && typeof g.foto_path === "string"
+          ? g.foto_path
+          : undefined,
     };
     if (opname && g.rincian_satuan && typeof g.rincian_satuan === "object")
       for (const [s, n] of Object.entries(g.rincian_satuan))
@@ -123,6 +148,8 @@ export async function simpan(
   rows: Isian[],
   draf: boolean,
   catatan: string,
+  namaBarang?: (id: string) => string,
+  simpanIdDraf?: (id: string) => void,
 ) {
   if (!tanggal) throw Error("Isi tanggal dokumen.");
   if (!draf && !rows.length) throw Error("Pilih barang dahulu.");
@@ -145,20 +172,73 @@ export async function simpan(
         catatan: r.catatan,
       })),
     });
-  return jalankanCK("ck_simpan_terbuang", {
-    ...doc,
-    baris: rows.map((r) => {
-      const n = jumlah(r.qty);
-      if (!draf && (!n || !r.alasan))
-        throw Error("Isi jumlah dan alasan pada setiap barang.");
-      return {
-        item_id: r.id,
-        jenis_item: r.jenis,
-        satuan: r.satuan,
-        qty: n ?? 0,
-        ...(r.alasan ? { alasan: r.alasan } : {}),
-        catatan: r.catatan,
-      };
-    }),
-  } as Parameters<typeof jalankanCK<"ck_simpan_terbuang">>[1]);
+  if (!draf) {
+    const kosong = rows.filter((r) => !r.fotoBaru && !r.fotoPath);
+    if (kosong.length) {
+      const nama = kosong.map((r) => namaBarang?.(r.id) ?? "barang").join(", ");
+      throw Error("Foto wajib untuk " + nama + ".");
+    }
+  }
+  type DataTerbuang = Parameters<typeof jalankanCK<"ck_simpan_terbuang">>[1];
+  const baris = rows.map((r) => {
+    const n = jumlah(r.qty);
+    if (!draf && (!n || !r.alasan))
+      throw Error("Isi jumlah dan alasan pada setiap barang.");
+    return {
+      item_id: r.id,
+      jenis_item: r.jenis,
+      satuan: r.satuan,
+      qty: n ?? 0,
+      ...(r.alasan ? { alasan: r.alasan } : {}),
+      catatan: r.catatan,
+    };
+  }) as DataTerbuang["baris"];
+  const foto = new Map<string, Blob>();
+  for (const r of rows) {
+    if (!r.fotoBaru) continue;
+    try {
+      foto.set(r.id, await kecilkanFoto(r.fotoBaru));
+    } catch {
+      throw Error("Foto " + (namaBarang?.(r.id) ?? "barang") + " tidak bisa diproses. Pilih foto lain.");
+    }
+  }
+  if (foto.size) {
+    const draft = await jalankanCK("ck_simpan_terbuang", { ...doc, baris, draf: true });
+    if (!draft.id) throw Error("Nomor draf belum terbaca.");
+    const idDraf = draft.id;
+    id = idDraf;
+    simpanIdDraf?.(idDraf);
+    const drafBaris = await semua((a, b) =>
+      bacaCK("ck_stok_terbuang_baris").eq("terbuang_id", idDraf).order("urutan").range(a, b),
+    );
+    for (const [item, file] of foto) {
+      const tujuan = drafBaris.find((b) => b.item_id === item);
+      if (!tujuan) throw Error("Baris foto tidak ditemukan. Muat ulang draf.");
+      try {
+        await unggahFoto(pathFoto(idDraf, tujuan.id), file);
+      } catch {
+        // Bila sebagian unggahan berhasil, ikat fotonya ke draf agar bisa dibuka lagi.
+        await jalankanCK("ck_simpan_terbuang", { ...doc, id: idDraf, baris, draf: true })
+          .catch(() => undefined);
+        throw Error("Foto " + (namaBarang?.(item) ?? "barang") + " gagal diunggah. Coba simpan lagi.");
+      }
+    }
+    if (!draf) {
+      // Simpan foto ke draf sebelum validasi final yang bisa menolak stok minus.
+      await jalankanCK("ck_simpan_terbuang", { ...doc, id: idDraf, baris, draf: true });
+    }
+  }
+  const hasil = await jalankanCK("ck_simpan_terbuang", { ...doc, id, baris });
+  const idSimpan = hasil.id;
+  if (idSimpan && id) {
+    try {
+      const simpan = await semua((a, b) =>
+        bacaCK("ck_stok_terbuang_baris").eq("terbuang_id", idSimpan).order("urutan").range(a, b),
+      );
+      await bersihkanFoto(idSimpan, simpan.map((b) => pathFoto(idSimpan, b.id)));
+    } catch {
+      hasil.peringatan.push("Foto dari baris yang dilepas belum bisa dibersihkan.");
+    }
+  }
+  return hasil;
 }
