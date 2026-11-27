@@ -1,6 +1,6 @@
 # P3–P5 · Langkah 15 — Uji alur lengkap CK fase 1 (27 Nov 2026, diperbarui 28 Nov)
 
-> P3, P4, P5, putaran B, perbaikan "Memuat…" dan putaran C sudah di `main` (CI hijau `85f0baa`). Putaran ini membuktikan fase 1 jalan **dari ujung ke ujung** dan memperbaiki yang rusak. Acuan: PRD `docs/modul/produksi-ck/PRD.md` bagian 7 "Fase 1 — Stok dan Pembelian" (istilah Sheet di sana dibaca sebagai tabel Postgres P2b: `Kartu_Stok` = buku stok, `Stok_Saldo` = saldo, `Riwayat_Harga_Bahan` = riwayat harga). Aturan UI U1–U24 tetap berlaku (`AGENTS.md`).
+> P3, P4, P5, putaran B, perbaikan "Memuat…" dan putaran C sudah di `main` (CI hijau `85f0baa`). Putaran ini membuktikan fase 1 jalan **dari ujung ke ujung** dan memperbaiki yang rusak. Acuan: PRD `docs/modul/produksi-ck/PRD.md` bagian 7 "Fase 1 — Stok dan Pembelian" (istilah Sheet di sana dibaca sebagai tabel Postgres P2b: `Kartu_Stok` = buku stok, `Stok_Saldo` = saldo, `Riwayat_Harga_Bahan` = riwayat harga). Aturan UI U1–U28 tetap berlaku (`AGENTS.md`).
 > Sudah selesai di putaran C, jangan dikerjakan ulang: grup menu "Contoh gaya" tersembunyi; Bahan Baku dan Supplier pindah ke grup **Data Utama** (breadcrumb Central Kitchen › Data Utama › …); status berikon bersama (`_bersama/status.tsx`); paging detail (`_bersama/paging-detail.tsx`); kerangka memuat + "Coba lagi" (`_bersama/muat.tsx`). Pola judul halaman detail diputuskan owner (U24): dikerjakan **C#1** saja (butir 6 di bawah).
 > Peran di aplikasi: `owner`, `manager`, `inventory` boleh membuka CK dan melihat harga; `hrd`, `logistik` tidak boleh membuka CK. Hapus data induk hanya Owner/Manager; Hapus Draf dan Void boleh Inventory (PRD 99, 154).
 
@@ -11,6 +11,13 @@
 - **Bug di wilayahmu: perbaiki.** Bug di wilayah agen lain: jangan diubah, tulis di laporan (layar, langkah, hasil, harapan) supaya PM meneruskan.
 - Perubahan database hanya lewat migrasi baru di commit tersendiri, nama `20261128000<N>00_*` dengan N = nomor agen (1, 2, 3) agar tidak bentrok. Jalankan seluruh `pnpm exec supabase test db` bila ada migrasi.
 - Tiap butir di bawah: tes otomatis (Playwright di 1280 px; pgTAP untuk aturan database). Catat lolos/gagal + bukti di `QA-<id>.md`.
+
+## Butir awal: temuan owner di Staging 28 Nov (kerjakan lebih dulu, commit tersendiri)
+Gambar: `docs/modul/produksi-ck/referensi-owner-tinjauan-28nov-b/`. Aturan U25–U28 di `P345-tinjauan-owner-27nov-b.md`.
+- **C#1**: (a) U28 label Aktif di kanan toggle, form Bahan Baku dan Supplier (`1-*.png`); (b) U25 opsi kolom angka/uang rata kanan (sel **dan** judul) di komponen tabel bersama + terapkan di layar P3 (daftar Bahan Baku dll.). Push segera bersama butir 6 supaya C#2/C#3 bisa memakai opsi kolom itu.
+- **C#2**: (a) U27 keterangan "Dipesan · Sudah diterima" di Faktur dari PO dan "Sisa …" di detail PO pindah ke baris kecil di bawah nama sesuai mockup `5b-mockup-dipesan-diterima.html`, tinggi baris tetap (`5-*.png`); (b) U26 hapus SKU di tabel barang PO/Faktur; (c) U25 semua kolom harga rata kanan di daftar/formulir/detail/cetak PO dan Faktur (`4-*.png`, mis. kolom Total di daftar Faktur).
+- **C#3**: (a) hapus tulisan "Belum dihitung" di formulir Stok Opname; di detail tersimpan isian kosong tampil "—" (`2-*.png`); (b) U26 hapus SKU di tabel barang Stok Opname dan Stok Terbuang (`3-*.png`); (c) U25 kolom harga rata kanan di Daftar Stok dan Detail Stok.
+- Tes: tambah/ubah tes Playwright untuk tiap butir (mis. sel dan judul kolom harga `text-align: right`; tidak ada teks SKU di baris tabel barang; tinggi baris Faktur dari PO sama dengan baris tanpa keterangan ±1 px; label Aktif sebaris dengan toggle).
 
 ## C#2 — Alur Pembelian (`tests/alur-pembelian.spec.ts`)
 1. Bahan baru dengan satuan beli `sak` = 25.000 g → PO 2 sak + 1 bahan lain → Simpan final lewat popup; nomor terbit saat pertama disimpan.

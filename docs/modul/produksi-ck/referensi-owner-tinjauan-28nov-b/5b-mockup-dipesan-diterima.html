@@ -1,0 +1,96 @@
+<title>Keterangan Dipesan di Faktur</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: tabel Barang Diterima sebelum/sesudah, bingkai HP 360 px; token sama dengan mockup CK sebelumnya */
+:root{--bg:#f4f4f5;--card:#fafafa;--surface:#fff;--border:#e4e4e7;--muted:#f4f4f5;--ro:#f1f1f2;--text:#18181b;--sub:#71717a;--primary:#c8102e;--danger:#dc2626;--ok-bg:#e7f6ec;--ok:#1f7a3d;--mark:#fde8e8}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#09090b;--card:#111113;--surface:#18181b;--border:#2a2a2e;--muted:#1f1f23;--ro:#232327;--text:#fafafa;--sub:#a1a1aa;--primary:#e11d48;--danger:#f87171;--ok-bg:#12301d;--ok:#6ee7a0;--mark:#3a1212;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#09090b;--card:#111113;--surface:#18181b;--border:#2a2a2e;--muted:#1f1f23;--ro:#232327;--text:#fafafa;--sub:#a1a1aa;--primary:#e11d48;--danger:#f87171;--ok-bg:#12301d;--ok:#6ee7a0;--mark:#3a1212;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:20px;margin:0 0 4px;text-wrap:balance}.lead{color:var(--sub);margin:0 0 16px;max-width:780px}
+.bar{display:flex;flex-wrap:wrap;gap:8px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;color:var(--text);padding:8px 14px;font:inherit;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--primary);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+.sec{margin-top:30px}
+.sec>h2{font-size:16px;margin:0 0 4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sec>p{margin:0 0 12px;color:var(--sub);font-size:13px;max-width:780px}
+.rec{font-size:11px;background:var(--ok-bg);color:var(--ok);border-radius:999px;padding:2px 8px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;min-width:0}
+body.hp .card{max-width:360px;padding:16px}
+.card h3{font-size:17px;margin:0 0 14px}
+.tbl{border:1px solid var(--border);border-radius:10px;background:var(--surface);overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:middle;white-space:nowrap;padding:10px 6px}
+th:first-child,td:first-child{padding-left:16px}th:last-child,td:last-child{padding-right:16px}
+th+th,td+td{padding-left:12px}
+th{background:var(--muted);font-weight:600;font-size:13.5px}
+tbody tr+tr td{border-top:1px solid var(--border)}
+.r{text-align:right}
+body.hp td:first-child,body.hp th:first-child{position:sticky;left:0;background:var(--surface);z-index:1;box-shadow:1px 0 0 var(--border)}
+body.hp th:first-child{background:var(--muted)}
+.in{height:36px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);display:flex;align-items:center;padding:0 12px;min-width:110px}
+.in.r{justify-content:flex-end}.in.ro{background:var(--ro);border-color:transparent;color:var(--sub)}
+.sel{justify-content:space-between;min-width:160px}
+.del{color:var(--danger);display:grid;place-items:center;width:34px;height:34px}
+.del svg{width:18px;height:18px}
+/* sel produk */
+.nm{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;max-width:300px}
+.cap{display:block;font-size:12px;line-height:16px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;max-width:300px}
+body.hp .nm,body.hp .cap{max-width:140px}
+.stack{display:flex;flex-direction:column;justify-content:center;height:36px}
+.stack .nm{line-height:20px}
+.old .nm{display:inline;max-width:none}
+.old .cap{display:inline;max-width:150px;margin-left:2px}
+.ann{margin-top:10px;font-size:12.5px;color:var(--sub)}
+.ann b{color:var(--text)}
+.hl{background:var(--mark);border-radius:4px;padding:0 3px}
+</style>
+
+<div class="wrap">
+  <h1>Keterangan "Dipesan · Sudah diterima" di bawah nama barang</h1>
+  <p class="lead">Contoh di Faktur Pembelian dari PO (tabel Barang Diterima) dan detail Purchase Order. Keterangan pindah ke baris kecil di bawah nama barang, sehingga nama tidak lagi bertabrakan dengan keterangan. Tinggi baris tabel tetap sama karena dua baris teks itu muat di tinggi isian (36 px). Contoh ini juga sudah memakai harga rata kanan dan tanpa SKU.</p>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Tema"><button type="button" data-t="light" aria-pressed="false">Terang</button><button type="button" data-t="dark" aria-pressed="false">Gelap</button></div>
+    <div class="seg" role="group" aria-label="Ukuran layar"><button type="button" data-w="lp" aria-pressed="true">Laptop</button><button type="button" data-w="hp" aria-pressed="false">HP 360 px</button></div>
+  </div>
+
+  <section class="sec">
+    <h2>Sekarang</h2>
+    <p>Keterangan menempel di kanan nama dan terpotong.</p>
+    <div class="card old"><h3>Barang Diterima</h3><div class="tbl"><table id="tOld"></table></div></div>
+  </section>
+
+  <section class="sec">
+    <h2>Usulan: keterangan kecil di bawah nama <span class="rec">rekomendasi</span></h2>
+    <p>Nama barang tebal di atas, keterangan abu 12 px di bawahnya. Bila kolom sempit (HP), keduanya dipotong "…" dan teks lengkap muncul saat disentuh atau disorot.</p>
+    <div class="card"><h3>Barang Diterima</h3><div class="tbl"><table id="tNew"></table></div>
+      <div class="ann">Tinggi baris: <b>56 px, sama seperti sekarang</b> (isian 36 px + jarak atas-bawah). Nama 20 px + keterangan 16 px = 36 px.</div></div>
+  </section>
+
+  <section class="sec">
+    <h2>Pola yang sama di detail Purchase Order</h2>
+    <p>Keterangan sisa di PO yang sudah tersimpan juga pindah ke bawah nama.</p>
+    <div class="card"><h3>Barang Dipesan</h3><div class="tbl"><table id="tPO"></table></div></div>
+  </section>
+</div>
+
+<script>
+const trash='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>';
+const rows=[
+ {n:'CK-Plastik Pouch 10x16cm',h:'111',s:'Pcs',p:11,l:0,d:'',t:'—'},
+ {n:'CK_Cup Sablon22oz',h:'22',s:'Dus (1.000pcs)',p:11,l:4,d:'5',t:'110'},
+ {n:'Tepung Terigu Protein Sedang',h:'312.500',s:'Sak (25.000 g)',p:6,l:2,d:'4',t:'1.250.000'}
+];
+const head=`<thead><tr><th>Produk</th><th class="r">Harga Beli (Rp)</th><th>Satuan</th><th class="r">Diterima</th><th class="r">Sisa</th><th class="r">Total (Rp)</th><th></th></tr></thead>`;
+const cells=r=>`<td><div class="in r">Rp${r.h}</div></td><td><div class="in ro sel">${r.s}<span>⌃</span></div></td><td><div class="in r">${r.d}</div></td><td class="r">${r.p-r.l-(+r.d||0)}</td><td class="r">${r.t==='—'?'—':'Rp'+r.t}</td><td><span class="del">${trash}</span></td>`;
+const cap=r=>`Dipesan ${r.p} · Sudah diterima ${r.l}`;
+document.getElementById('tOld').innerHTML=head+'<tbody>'+rows.map(r=>`<tr><td><span class="nm">${r.n}</span><span class="cap">${cap(r)}</span></td>${cells(r)}</tr>`).join('')+'</tbody>';
+document.getElementById('tNew').innerHTML=head+'<tbody>'+rows.map(r=>`<tr><td><div class="stack" title="${r.n} — ${cap(r)}"><span class="nm">${r.n}</span><span class="cap">${cap(r)}</span></div></td>${cells(r)}</tr>`).join('')+'</tbody>';
+const po=[{n:'CK-Plastik Pouch 10x16cm',h:'111',j:'11',s:'Pcs',sisa:'11 Pcs',t:'1.221'},{n:'CK_Cup Sablon22oz',h:'22.000',j:'11',s:'Dus (1.000pcs)',sisa:'2 Dus (1.000pcs)',t:'242.000'}];
+document.getElementById('tPO').innerHTML=`<thead><tr><th>Bahan</th><th class="r">Harga Satuan (Rp)</th><th>Satuan</th><th class="r">Jumlah</th><th class="r">Subtotal (Rp)</th></tr></thead><tbody>`+po.map(r=>`<tr><td><div class="stack" title="${r.n} — Sisa ${r.sisa}"><span class="nm">${r.n}</span><span class="cap">Sisa ${r.sisa}</span></div></td><td><div class="in ro r">Rp${r.h}</div></td><td><div class="in ro sel">${r.s}<span>⌃</span></div></td><td><div class="in ro r">${r.j}</div></td><td class="r">Rp${r.t}</td></tr>`).join('')+'</tbody>';
+document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{document.documentElement.dataset.theme=b.dataset.t;document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b));}));
+document.querySelectorAll('[data-w]').forEach(b=>b.addEventListener('click',()=>{document.body.classList.toggle('hp',b.dataset.w==='hp');document.querySelectorAll('[data-w]').forEach(x=>x.setAttribute('aria-pressed',x===b));}));
+</script>
