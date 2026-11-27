@@ -49,7 +49,12 @@ select is_empty($$select dokumen_id from ck_kartu_stok, kasus where dokumen_id i
 
 alter table kasus add column so_baru jsonb, add column st_baru jsonb;
 update kasus set so_baru = ck_simpan_opname(data || '{"draf":false}');
-update kasus set st_baru = ck_simpan_terbuang(data || '{"draf":false,"tanggal":"2026-01-18"}');
+update kasus set st_baru = ck_simpan_terbuang(data || '{"draf":true,"tanggal":"2026-01-18"}');
+insert into storage.objects(bucket_id, name, metadata)
+ select 'ck-terbuang-foto', b.terbuang_id || '/' || b.id || '.jpg', '{"mimetype":"image/jpeg","size":100}'
+ from ck_stok_terbuang_baris b, kasus where b.terbuang_id=(st_baru->>'id')::uuid;
+update kasus set st_baru = ck_simpan_terbuang(data || '{"draf":false,"tanggal":"2026-01-18"}'
+  || jsonb_build_object('id',st_baru->>'id'));
 select isnt(so_baru->>'nomor', so->>'nomor', 'nomor opname tidak dipakai ulang') from kasus;
 select isnt(ck_simpan_terbuang(data)->>'nomor', st->>'nomor', 'nomor terbuang tidak dipakai ulang') from kasus;
 select throws_ok($$select ck_hapus_opname_draf(jsonb_build_object('id', so_baru->>'id')) from kasus$$,
