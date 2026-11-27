@@ -828,112 +828,123 @@ export function Layar({ jenis }: { jenis: Jenis }) {
           if (!o) setDialog("");
         }}
       >
-        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-4xl">
-          <DialogHeader>
+        <DialogContent className="flex max-h-[85dvh] flex-col overflow-hidden sm:max-w-[min(calc(100%-2rem),72rem)]">
+          <DialogHeader className="shrink-0">
             <DialogTitle>Atur Barang</DialogTitle>
             <DialogDescription>
               Pilih barang yang akan dicatat.
             </DialogDescription>
           </DialogHeader>
-          <label>
-            Cari nama atau SKU
-            <Input
-              placeholder="Cari nama atau SKU"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </label>
-          <ProductFilter
-            label="Kategori"
-            values={[...new Set(active.map((b) => b.kategori))]}
-            selected={kategori}
-            onChange={setKategori}
-          />
-          {so && (
-            <Button
-              variant="outline"
-              onClick={() =>
-                setPilih([
-                  ...new Set([
-                    ...pilih,
-                    ...active
-                      .filter((b) => b.jenis === "bahan")
-                      .map((b) => b.id),
-                  ]),
-                ])
-              }
-            >
-              Pilih semua bahan
-            </Button>
-          )}
-          <Tabel
-            nama="Pilihan barang"
-            pagerAktif={false}
-            pilihSemua={
-              <input
-                aria-label="Pilih semua hasil"
-                type="checkbox"
-                checked={
-                  hasil.length > 0 && hasil.every((b) => chosen.has(b.id))
-                }
-                onChange={(e) =>
-                  setPilih(
-                    e.target.checked
-                      ? [...new Set([...pilih, ...hasil.map((b) => b.id)])]
-                      : pilih.filter((id) => !hasil.some((b) => b.id === id)),
-                  )
-                }
+          <div className="flex shrink-0 flex-wrap items-end gap-2">
+            <label className="min-w-0 flex-1 basis-40">
+              Cari nama atau SKU
+              <Input
+                className="h-8"
+                placeholder="Cari nama atau SKU"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
               />
-            }
-            kolom={[
-              "Pilih",
-              "Nama",
-              "SKU",
-              "Kategori",
-              "Satuan",
-              "Jenis",
-              so ? "Stok Sistem" : "Stok Tersedia",
-            ]}
-            baris={hasil.map((b) => ({
-              id: b.id,
-              sel: [
+            </label>
+            <ProductFilter
+              label="Kategori"
+              values={[...new Set(active.map((b) => b.kategori))]}
+              selected={kategori}
+              onChange={setKategori}
+            />
+            {so && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  setPilih([
+                    ...new Set([
+                      ...pilih,
+                      ...active
+                        .filter((b) => b.jenis === "bahan")
+                        .map((b) => b.id),
+                    ]),
+                  ])
+                }
+              >
+                Pilih semua bahan
+              </Button>
+            )}
+          </div>
+          <div className="flex min-h-0 min-w-0 flex-col [&>div]:flex lg:[&_td]:whitespace-normal lg:[&_td]:[overflow-wrap:anywhere]">
+            <Tabel
+              nama="Pilihan barang"
+              pagerAktif={false}
+              pilihSemua={
                 <input
-                  key="centang"
+                  aria-label="Pilih semua hasil"
                   type="checkbox"
-                  aria-label={b.nama + " " + b.sku}
-                  checked={chosen.has(b.id)}
+                  checked={
+                    hasil.length > 0 && hasil.every((b) => chosen.has(b.id))
+                  }
                   onChange={(e) =>
                     setPilih(
                       e.target.checked
-                        ? [...pilih, b.id]
-                        : pilih.filter((id) => id !== b.id),
+                        ? [...new Set([...pilih, ...hasil.map((b) => b.id)])]
+                        : pilih.filter((id) => !hasil.some((b) => b.id === id)),
                     )
                   }
-                />,
-                b.nama,
-                b.sku,
-                b.kategori,
-                b.satuan.map((s) => s.nama).join(", "),
-                b.jenis === "produk" ? "Produk" : "Bahan",
-                saldoTanggal.data
-                  ? angka(saldoTanggal.data.get(b.id) ?? 0) + " " + b.dasar
-                  : "…",
-              ],
-            }))}
-          />
-          <p>{angka(pilih.length)} dipilih</p>
-          <Button
-            onClick={() => {
-              setRows(
-                pilih.map(
-                  (k) => rows.find((r) => r.id === k) ?? baru(map.get(k)!),
-                ),
-              );
-              setDialog("");
-            }}
-          >
-            Terapkan
-          </Button>
+                />
+              }
+              kolom={[
+                "Pilih",
+                "Nama",
+                "SKU",
+                "Kategori",
+                "Satuan",
+                "Jenis",
+                so ? "Stok Sistem" : "Stok Tersedia",
+              ]}
+              baris={hasil.map((b) => ({
+                id: b.id,
+                sel: [
+                  <input
+                    key="centang"
+                    type="checkbox"
+                    aria-label={b.nama + " " + b.sku}
+                    checked={chosen.has(b.id)}
+                    onChange={(e) =>
+                      setPilih(
+                        e.target.checked
+                          ? [...pilih, b.id]
+                          : pilih.filter((id) => id !== b.id),
+                      )
+                    }
+                  />,
+                  b.nama,
+                  b.sku,
+                  b.kategori,
+                  b.satuan.map((s) => s.nama).join(", "),
+                  b.jenis === "produk" ? "Produk" : "Bahan",
+                  saldoTanggal.data
+                    ? angka(saldoTanggal.data.get(b.id) ?? 0) + " " + b.dasar
+                    : "…",
+                ],
+              }))}
+            />
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t pt-3">
+            <p className="mr-auto">{angka(pilih.length)} dipilih</p>
+            <Button variant="outline" onClick={() => setDialog("")}>
+              Batal
+            </Button>
+            <Button
+              onClick={() => {
+                setRows(
+                  pilih.map(
+                    (k) => rows.find((r) => r.id === k) ?? baru(map.get(k)!),
+                  ),
+                );
+                setDialog("");
+              }}
+            >
+              Terapkan
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
       <AlertDialog

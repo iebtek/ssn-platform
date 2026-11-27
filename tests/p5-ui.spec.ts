@@ -115,6 +115,11 @@ async function banding(ref: Page, ck: Page, nama: string) {
     !/-(daftar|detail)-stok$/.test(nama)
   )
     return;
+  if (
+    process.env.P5_SCREENSHOTS === "dialog" &&
+    !nama.includes("-atur-barang-")
+  )
+    return;
   const [a, b] = await Promise.all([ref.screenshot(), ck.screenshot()]);
   const img = await ck.evaluate(
     async ([a, b]) => {
@@ -411,6 +416,90 @@ for (const tema of ["terang", "gelap"])
         await ref.goto("/gaya/b/faktur/");
         await page.getByRole("button", { name: "Buat dokumen" }).click();
         await page.getByRole("button", { name: "Atur Barang" }).click();
+        const pemilih = page.getByRole("dialog", { name: "Atur Barang" });
+        const kategori = pemilih.getByRole("button", {
+          name: "Filter Kategori",
+        });
+        const daftar = pemilih.locator('[data-slot="table-container"]');
+        const terapkan = pemilih.getByRole("button", { name: "Terapkan" });
+        const batal = pemilih.getByRole("button", {
+          name: "Batal",
+          exact: true,
+        });
+        expect((await kategori.boundingBox())!.width).toBeLessThan(160);
+        await expect(terapkan).toBeInViewport({ ratio: 1 });
+        await expect(batal).toBeInViewport({ ratio: 1 });
+        if (viewport?.width === 1280) {
+          await expect
+            .poll(() =>
+              daftar.evaluate((el) => el.scrollWidth - el.clientWidth),
+            )
+            .toBe(0);
+          const tinggiAwal = viewport.height;
+          await page.setViewportSize({ width: 1280, height: 340 });
+          await expect
+            .poll(() =>
+              daftar.evaluate((el) => el.scrollHeight - el.clientHeight),
+            )
+            .toBeGreaterThan(0);
+          await daftar.evaluate((el) => {
+            el.scrollTop = el.scrollHeight;
+          });
+          await expect
+            .poll(() => daftar.evaluate((el) => el.scrollTop))
+            .toBeGreaterThan(0);
+          expect(await pemilih.evaluate((el) => el.scrollTop)).toBe(0);
+          await expect
+            .poll(() =>
+              terapkan.evaluate(
+                (el) =>
+                  el.closest('[role="dialog"]')!.getBoundingClientRect()
+                    .bottom - el.getBoundingClientRect().bottom,
+              ),
+            )
+            .toBeGreaterThanOrEqual(15);
+          await expect(terapkan).toBeInViewport({ ratio: 1 });
+          await expect(batal).toBeInViewport({ ratio: 1 });
+          await page.setViewportSize({ width: 1280, height: tinggiAwal });
+        } else {
+          const sel = daftar
+            .locator("tbody tr")
+            .first()
+            .getByRole("cell")
+            .nth(1);
+          const posisi = await sel.evaluate(
+            (el) =>
+              el.getBoundingClientRect().left -
+              el
+                .closest('[data-slot="table-container"]')!
+                .getBoundingClientRect().left,
+          );
+          await daftar.evaluate((el) => {
+            el.scrollLeft = el.scrollWidth;
+          });
+          await expect
+            .poll(() => daftar.evaluate((el) => el.scrollLeft))
+            .toBeGreaterThan(0);
+          expect(
+            await sel.evaluate(
+              (el) =>
+                el.getBoundingClientRect().left -
+                el
+                  .closest('[data-slot="table-container"]')!
+                  .getBoundingClientRect().left,
+            ),
+          ).toBeCloseTo(posisi, 0);
+          await daftar.evaluate((el) => {
+            el.scrollLeft = 0;
+          });
+        }
+        await gambar("atur-barang-" + slug);
+        await page.getByRole("checkbox", { name: /Ayam Fillet/ }).check();
+        await batal.click();
+        await page.getByRole("button", { name: "Atur Barang" }).click();
+        await expect(
+          page.getByRole("checkbox", { name: /Ayam Fillet/ }),
+        ).not.toBeChecked();
         await page.getByRole("checkbox", { name: /Ayam Fillet/ }).check();
         await page.getByRole("button", { name: "Terapkan" }).click();
         await judul();
