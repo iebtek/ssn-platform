@@ -12,7 +12,8 @@ import {
 } from "../../gaya/b/_ui/dialog";
 import { db, pesanGalatCK } from "@ssn/db";
 import type { bacaImpor } from "./baca-impor";
-import { formatNumber, formatRupiah } from "@ssn/domain";
+import { formatUangP3 } from "./uang";
+import { formatNumber } from "@ssn/domain";
 import { galat, PesanInduk } from "../_bersama/induk";
 
 function PilihanBerkas({
@@ -179,7 +180,7 @@ export function DialogImpor({
                       <li key={i}>
                         {r.sumber} · baris {formatNumber(r.baris)} {r.nama} · {r.jenis} · {r.alasan}{" "}
                         {r.alasan.startsWith("Harga modal") && r.nilai
-                          ? formatRupiah(Number(r.nilai))
+                          ? formatUangP3(Number(r.nilai))
                           : r.nilai}
                       </li>
                     ))}

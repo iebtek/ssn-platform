@@ -222,3 +222,38 @@ for (const mode of ["terang", "gelap"])
     await faktur.close();
     await ref.close();
   });
+
+test("P3 · Ubah bahan menampilkan uang maksimal dua desimal", async ({ page }, info) => {
+  const bahan = { id: "bahan-uji", nama: "Bahan contoh", sku: "CK-UJI", status: "aktif", min_stok: 0 };
+  await page.route("**/rest/v1/ck_*", (route) => {
+    const view = new URL(route.request().url()).pathname.split("/").pop();
+    const rows = {
+      ck_bahan: [bahan],
+      ck_bahan_satuan: [
+        {
+          bahan_id: bahan.id,
+          satuan: "gram",
+          konversi_ke_dasar: 1,
+          urutan: 1,
+          harga_beli: 111213,
+          status: "aktif",
+        },
+      ],
+      ck_stok_saldo: [{ item_id: bahan.id, harga_modal: 263.158 }],
+    };
+    return route.fulfill({ json: rows[view as keyof typeof rows] ?? [] });
+  });
+  await page.goto("/central-kitchen/bahan-baku/");
+  await page.getByRole("button", { name: "Aksi Bahan contoh" }).click();
+  await page.getByRole("menuitem", { name: "Ubah" }).click();
+  await expect(page.getByText("Harga modal · Rp263,16", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Harga beli")).toHaveValue("Rp111.213");
+
+  if (process.env.P3_SCREENSHOTS && info.project.name.startsWith("chromium")) {
+    const dir = "docs/modul/produksi-ck/qa-screenshot/p3";
+    await page.screenshot({
+      path: dir + "/" + info.project.name + "-ubah-bahan-format-uang.png",
+      fullPage: true,
+    });
+  }
+});

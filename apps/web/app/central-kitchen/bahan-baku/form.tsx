@@ -7,7 +7,7 @@ import { formHalaman, judulHalaman, ringkasanKelas } from "../_bersama/tabel";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { jalankanCK } from "@ssn/db";
-import { formatRupiah } from "../_bersama/isian";
+import { formatUangP3 } from "./uang";
 import {
   galat,
   KembaliInduk,
@@ -184,7 +184,7 @@ export function FormBahan({
                     </Isian>
                     <p className="text-sm">
                       Harga modal ·{" "}
-                      {bahan?.modal != null && s.faktor ? formatRupiah(bahan.modal * Number(s.faktor)) : "—"}
+                      {bahan?.modal != null && s.faktor ? formatUangP3(bahan.modal * Number(s.faktor)) : "—"}
                     </p>
                   </>
                 )}

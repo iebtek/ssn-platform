@@ -50,3 +50,5 @@ Revisi ini lulus 51/51 tes lokal pada Chromium 360/1280 dan WebKit 360. Seluruh 
 | U5, U8, U9 | P3 tidak memiliki Atur Barang, daftar bertanggal, atau Daftar Stok. |
 
 Chromium 360/1280 dan WebKit 360 diuji dalam tema terang dan gelap. Uji axe mendeteksi kontras pesan galat dan akses ke latar dialog impor. Teks galat diperjelas dan daftar dijadikan inert saat dialog terbuka. Tangkapan berdampingan diperbarui di `qa-screenshot/p3/banding-*`. Pemeriksaan perangkat fisik, login Google sungguhan, dan penerapan migrasi di Staging berada di luar pengujian lokal ini.
+
+Tes Ubah Bahan Baku memastikan modal 263,158 tampil sebagai Rp263,16 dan harga beli bulat tampil sebagai Rp111.213. Lulus di Chromium 360/1280 dan WebKit 360. Tangkapan khusus form ada di `qa-screenshot/p3/*-ubah-bahan-format-uang.png`.
