@@ -244,7 +244,7 @@ export default function Page() {
     )
       return [];
     const sel = [
-      <TeksSel key="nama" className="min-w-36 max-w-48">{b.nama}</TeksSel>,
+      <TeksSel key="nama" className="block w-36 md:w-auto md:min-w-36 md:max-w-48">{b.nama}</TeksSel>,
       labelJenis[b.jenis],
       b.kategori,
       b.dasar,

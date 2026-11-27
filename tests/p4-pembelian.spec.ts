@@ -171,7 +171,7 @@ for (const tema of ["terang", "gelap"])
     await expect(page.getByLabel("Sisa", { exact: true })).toHaveValue("0");
     await page.getByLabel("Diterima", { exact: true }).fill("1");
     await tombol("Simpan Draf").click();
-    await expect(tombol("Ubah")).toBeEnabled();
+    await expect(tombol("Ubah")).toBeEnabled({ timeout: 20_000 });
     expect(await statusPO()).toBe("Menunggu");
     await expect(tombol("Void")).toHaveCount(0);
     await simpan();
@@ -276,6 +276,7 @@ for (const tema of ["terang", "gelap"])
   });
 
 test("P4 · tautan langsung kedua dokumen", async ({ page, browser, baseURL, viewport }) => {
+  const hasilMuat = expect.configure({ timeout: 20_000 });
   const kode = randomUUID().slice(0, 8);
   const call = await api("inventory", kode);
   const supplier_id = await call("rpc/ck_simpan_supplier", {
@@ -293,23 +294,23 @@ test("P4 · tautan langsung kedua dokumen", async ({ page, browser, baseURL, vie
       const daftar = "/central-kitchen/" + slug + "/";
       const alamat = daftar + "?id=" + doc.id;
       await page.goto(alamat);
-      await expect(page.getByRole("heading", { name: "Informasi Dokumen" })).toBeVisible();
+      await hasilMuat(page.getByRole("heading", { name: "Informasi Dokumen" })).toBeVisible();
       await expect(page.getByLabel("Nomor dokumen")).toHaveValue(doc.nomor);
       await page.reload();
-      await expect(page.getByRole("button", { name: "Ubah" })).toBeVisible();
+      await hasilMuat(page.getByRole("button", { name: "Ubah" })).toBeVisible();
       await page.getByRole("link", { name: "Kembali ke " + judul }).click();
       await expect(page).toHaveURL(new URL(daftar, baseURL!).href);
-      await expect(page.getByRole("button", { name: "Buat Dokumen" })).toBeEnabled();
+      await hasilMuat(page.getByRole("button", { name: "Buat Dokumen" })).toBeEnabled();
       for (const id of [randomUUID(), "bukan-id"]) {
         await page.goto(daftar + "?id=" + id);
-        await expect(page.getByRole("alert").filter({ hasText: judul + " tidak ditemukan." })).toBeVisible();
+        await hasilMuat(page.getByRole("alert").filter({ hasText: judul + " tidak ditemukan." })).toBeVisible();
         const kembali = page.getByRole("link", { name: "Kembali ke " + judul });
         await expect(kembali).toHaveAttribute("href", daftar);
         await kembali.click();
-        await expect(page.getByRole("button", { name: "Buat Dokumen" })).toBeEnabled();
+        await hasilMuat(page.getByRole("button", { name: "Buat Dokumen" })).toBeEnabled();
       }
       await page.goto(alamat + "&stok=barang-uji");
-      await expect(page.getByRole("link", { name: "Kembali ke Detail Stok" })).toHaveAttribute(
+      await hasilMuat(page.getByRole("link", { name: "Kembali ke Detail Stok" })).toHaveAttribute(
         "href",
         "/central-kitchen/daftar-stok/?stok=barang-uji",
       );

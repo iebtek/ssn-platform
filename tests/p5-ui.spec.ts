@@ -318,6 +318,18 @@ for (const tema of ["terang", "gelap"])
       });
       expect(ukuranNama.width).toBeLessThanOrEqual(192);
       expect(ukuranNama.baris).toBe(1);
+      await expect(namaPanjang).toHaveAttribute("title", namaBarangLama);
+      await expect(namaPanjang).toHaveCSS("white-space", "nowrap");
+      await expect(namaPanjang).toHaveCSS("text-overflow", "ellipsis");
+      if (viewport?.width === 360) {
+        expect(await namaPanjang.evaluate((el) => el.scrollWidth)).toBeGreaterThan(ukuranNama.width);
+      }
+      if (process.env.P3CI_SCREENSHOTS && tema === "terang" && info.project.name.startsWith("chromium")) {
+        const tabelStok = page.getByRole("table", { name: "Daftar Stok" });
+        await tabelStok.locator("..").screenshot({
+          path: "docs/modul/produksi-ck/qa-screenshot/p3/" + info.project.name + "-integrasi-c-stok.png",
+        });
+      }
       await sama(
         ref.getByRole("button", { name: "Kolom" }),
         page.getByRole("button", { name: "Kolom" }),

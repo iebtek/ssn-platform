@@ -138,3 +138,12 @@ Typecheck, lint, 90 tes unit, dan build lokal lolos. Regresi Playwright penuh lu
 Typecheck, lint, 90 tes unit, dan build lokal lulus. Regresi penuh awal menjalankan 182 skenario. Sebanyak 163 lulus dan dua salinan uji timeout dilewati sesuai konfigurasi. Kegagalan awal diulang setelah perbaikan selector tes, lebar kolom, dan elipsis. Putaran uji terakhir lulus 15 skenario visual P3/P4/P5 di Chromium dan WebKit. Uji ulang nama lama dan alur stok lulus pada putaran sebelumnya. Tiga skenario konfigurasi alamat kosong lulus.
 
 Bukti PO disimpan sebagai `chromium-360-putaran-c-terang-po.png`, `chromium-1280-putaran-c-terang-po.png`, dan `chromium-1280-putaran-c-gelap-po.png`. Bukti 360 px memperlihatkan teks nama berelipsis dan satuan panjang utuh setelah tabel digeser.
+
+### Integrasi Putaran C
+
+- Breadcrumb Supplier membuka Data Utama dan menunjukkan Supplier sebagai menu aktif. Tes sidebar memakai area navigasi yang tepat saat breadcrumb juga memiliki tombol Stok.
+- Visual P3 memeriksa Harga Modal (Rp) dan format Rupiah di baris satuan dasar. Tes Satuan Bahan memeriksa isian 36 px, lencana status berikon, teks satu baris, serta kolom nama yang tetap terlihat saat tabel digeser.
+- Daftar Stok diperiksa di 360 dan 1280 px. Tes mengukur tinggi satu baris, elipsis, dan judul lengkap. Pada 360 px tes juga memastikan teks contoh benar-benar melebihi lebar yang tersedia.
+- Bukti tabel ada di `qa-screenshot/p3/*-integrasi-c-*.png`. Staging, login Google sungguhan, dan iPhone fisik belum diuji.
+
+Typecheck, lint, 90 tes unit, dan build lulus. Regresi lengkap terakhir memakai dua pekerja dan meluluskan 190 skenario tanpa percobaan ulang. Dua salinan skenario batas waktu dilewati karena durasi nyata diperiksa satu kali di Chromium 1280. Tiga skenario alamat aplikasi lama kosong juga lulus. Putaran awal menemukan pemeriksaan yang masih merujuk kartu satuan lama, nama tombol sidebar yang sama dengan breadcrumb, serta tes yang mengasumsikan Supplier tersedia di halaman pertama dan daftar selesai dalam lima detik. Tes sekarang menunggu keadaan layar yang relevan dan menemukan Supplier uji berdasarkan nama.

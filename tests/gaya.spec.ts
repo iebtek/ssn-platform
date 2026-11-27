@@ -159,7 +159,8 @@ for (const mode of ["terang", "gelap"]) {
     await inspect("beranda-ck");
     if (mobile) await menu.click();
     await expect(page.getByAltText("Seblak Ngambek", { exact: true })).toBeVisible();
-    const stokGroup = page.getByRole("button", { name: "Stok", exact: true });
+    const stokGroup = page.getByRole("navigation", { name: "Menu Central Kitchen" })
+      .getByRole("button", { name: "Stok", exact: true });
     await stokGroup.click();
     await expect(stokGroup).toHaveAttribute("aria-expanded", "true");
     await inspect();

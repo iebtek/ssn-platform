@@ -66,3 +66,9 @@ Playwright mensimulasikan Web Locks yang tertahan. Simulasi membuktikan layar te
 Tabel CK berbagi pembatas teks satu baris, tinggi isian 36 px, dan tampilan nilai lengkap lewat atribut judul. Teks konversi tetap tampil untuk satuan yang berbeda, sejajar dengan jumlah agar tinggi baris seragam. Tabel detail dan formulir memakai ukuran awal 10 serta pilihan 10/25/50/100. Status CK memakai ikon dan label yang sama di daftar, judul, filter yang menampilkan lencana, serta Riwayat status. Riwayat menampilkan tanggal dan jam WIB.
 
 Peramban tanpa `AbortSignal.any` atau `AbortSignal.timeout` memakai `AbortController`, pewaktu yang dibersihkan setelah permintaan, dan penerusan sinyal pembatalan. Playwright menjalankan skenario PO dengan kedua API modern dihapus dari konteks browser.
+
+### Integrasi Putaran C
+
+Cabang `codex/p3` menggabungkan `origin/main`, `origin/codex/p4` (`2a3a720`) dan `origin/codex/p5` (`d8e0f72`). Git menggabungkan perubahan tes Data Induk secara otomatis. Kedua perubahan tetap tercakup, yaitu nama lama satu baris dengan teks lengkap pada judul dan label Nama satuan mengikuti tabel baru. Penggabungan selesai tanpa konflik manual.
+
+Daftar Stok membatasi lebar nama di HP agar nama panjang terpotong dengan elipsis. Tabel Satuan Bahan memakai tinggi isian dan lencana status dari komponen CK bersama. Kolom status membaca nilai satuan yang tersimpan.

@@ -2,7 +2,8 @@
 import { Pilihan } from "../_bersama/pilihan";
 import { useId, useState, type FormEvent } from "react";
 import { LockKeyhole, Plus, Trash2 } from "lucide-react";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../_bersama/tabel-dasar";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "../_bersama/tabel-dasar";
+import { Status as LencanaStatus } from "../_bersama/status";
 import { latarIsian } from "../_bersama/kartu-catatan";
 import { Card } from "../../gaya/b/_ui/card";
 import { formHalaman, judulHalaman, ringkasanKelas } from "../_bersama/tabel";
@@ -163,7 +164,7 @@ export function FormBahan({
             )}
           </div>
           <div className="min-w-0 overflow-hidden rounded-lg border">
-            <Table aria-label="Satuan bahan" className="bg-background [&_input]:h-9">
+            <Table aria-label="Satuan bahan" className="bg-background [&_input]:text-ellipsis">
               <TableHeader className="bg-muted">
                 <TableRow>
                   <TableHead scope="col" className="sticky left-0 z-10 w-full bg-muted">
@@ -179,6 +180,7 @@ export function FormBahan({
                       <TableHead scope="col" className="text-right">Harga Modal (Rp)</TableHead>
                     </>
                   )}
+                  <TableHead scope="col">Status</TableHead>
                   <TableHead scope="col"><span className="sr-only">Aksi</span></TableHead>
                 </TableRow>
               </TableHeader>
@@ -234,9 +236,14 @@ export function FormBahan({
                             <Angka id={s.key + "-harga"} uang placeholder="0" value={s.harga}
                               ubah={(v) => ubah(i, "harga", v)} />
                           </TableCell>
-                          <TableCell className="text-right tabular-nums">{modal}</TableCell>
+                          <TableCell>
+                            <div className="flex h-9 items-center justify-end tabular-nums">
+                              <TeksSel>{modal}</TeksSel>
+                            </div>
+                          </TableCell>
                         </>
                       )}
+                      <TableCell><LencanaStatus nilai={s.status === "aktif" ? "Aktif" : "Nonaktif"} /></TableCell>
                       <TableCell className="text-right">
                         {dasar ? (
                           <span

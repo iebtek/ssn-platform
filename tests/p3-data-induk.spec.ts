@@ -123,6 +123,7 @@ for (const mode of ["terang", "gelap"]) {
       await cek(page, mode + "-bahan-form");
       await btn(page, "Simpan").click();
       await page.getByLabel("Cari", { exact: true }).fill(nama);
+      await expect(page.getByRole("table", { name: "Bahan Baku" })).not.toHaveAttribute("aria-busy", "true", { timeout: 20_000 });
       await expect(row(page, nama)).toBeVisible();
       await aksi(page, nama, "Ubah");
       await expect(page.getByLabel("SKU satuan").first()).toHaveValue("");
@@ -220,6 +221,7 @@ for (const mode of ["terang", "gelap"]) {
       }
       if (volume) {
         await page.getByRole("searchbox").fill("Gandum " + unik);
+        await expect(page.getByRole("table", { name: "Bahan Baku" })).not.toHaveAttribute("aria-busy", "true", { timeout: 30_000 });
         await expect(page.getByText("1 dari 5")).toBeVisible();
         await btn(page, "Halaman berikutnya").click();
         await expect(page.getByText("2 dari 5")).toBeVisible();
@@ -230,28 +232,31 @@ for (const mode of ["terang", "gelap"]) {
       await page.route(
         "**/rest/v1/ck_supplier?**",
         async (route) => {
-          const hasil = await route.fetch(),
-            suppliers = await hasil.json();
-          const s = suppliers.find((v: { nama: string }) => v.nama === nama);
-          if (s) {
-            const bahan = await route.fetch({
-              url: lokal.origin + "/rest/v1/ck_bahan?select=id&sku=eq.U-" + unik,
-            });
-            const id = (await bahan.json())[0].id;
-            const draft = await route.fetch({
-              url: lokal.origin + "/rest/v1/rpc/ck_simpan_po",
-              method: "POST",
-              postData: {
-                data: {
-                  supplier_id: s.id,
-                  tanggal: "2026-11-27",
-                  draf: true,
-                  baris: [{ bahan_id: id, satuan: "g", qty: 1, harga_satuan: 2 }],
-                },
+          const hasil = await route.fetch();
+          const supplier = new URL("/rest/v1/ck_supplier", lokal.origin);
+          supplier.searchParams.set("select", "id");
+          supplier.searchParams.set("nama", "eq." + nama);
+          const pencarian = await route.fetch({ url: supplier.href });
+          expect(pencarian.ok()).toBe(true);
+          const [s] = await pencarian.json();
+          expect(s?.id).toBeTruthy();
+          const bahan = await route.fetch({
+            url: lokal.origin + "/rest/v1/ck_bahan?select=id&sku=eq.U-" + unik,
+          });
+          const id = (await bahan.json())[0].id;
+          const draft = await route.fetch({
+            url: lokal.origin + "/rest/v1/rpc/ck_simpan_po",
+            method: "POST",
+            postData: {
+              data: {
+                supplier_id: s.id,
+                tanggal: "2026-11-27",
+                draf: true,
+                baris: [{ bahan_id: id, satuan: "g", qty: 1, harga_satuan: 2 }],
               },
-            });
-            expect(draft.ok()).toBe(true);
-          }
+            },
+          });
+          expect(draft.ok()).toBe(true);
           await route.fulfill({ response: hasil });
         },
         { times: 1 },

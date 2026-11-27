@@ -4,14 +4,19 @@ import { expect, test, type Page } from "@playwright/test";
 async function cekTabel(page: Page) {
   const tabel = page.getByRole("table", { name: "Satuan bahan" });
   await expect(tabel.getByRole("columnheader")).toHaveText([
-    "Nama Satuan", "Konversi ke ml", "SKU Satuan", "Harga Beli (Rp)", "Harga Modal (Rp)", "Aksi",
+    "Nama Satuan", "Konversi ke ml", "SKU Satuan", "Harga Beli (Rp)", "Harga Modal (Rp)", "Status", "Aksi",
   ]);
   await expect(tabel.getByText("· satuan dasar")).toBeVisible();
   const dasar = tabel.getByRole("row", { name: "Satuan dasar", exact: true });
   await expect(dasar.getByRole("img", { name: "Satuan dasar tidak bisa dihapus" })).toBeVisible();
   await expect(dasar.getByRole("button")).toHaveCount(0);
   await expect(dasar.getByLabel("Konversi ke ml")).toBeDisabled();
-  await expect(tabel.getByLabel("Nama satuan").first()).toHaveCSS("height", "36px");
+  for (const label of ["Nama satuan", "Konversi ke ml", "SKU satuan", "Harga beli"]) {
+    await expect(dasar.getByLabel(label)).toHaveCSS("height", "36px");
+  }
+  const status = dasar.getByRole("cell", { name: "Aktif", exact: true });
+  await expect(status.locator("svg")).toHaveCount(1);
+  await expect(status).toHaveCSS("white-space", "nowrap");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
   if (page.viewportSize()!.width === 360) {
     const scroller = tabel.locator("..");
