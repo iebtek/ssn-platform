@@ -35,3 +35,21 @@ Enam uji perbandingan lulus pada Chromium 360/1280 dan WebKit 360 dalam tema ter
 ## Pemeriksaan warna stok Minus
 
 Enam uji visual lulus pada Chromium 360/1280 dan WebKit 360, masing-masing dalam tema terang dan gelap. Tes membandingkan warna teks dan latar Minus pada daftar, detail, opsi filter, dan filter terpilih. Acuan merah diukur di halaman prototipe dengan kelas dari `badgeVariants({ variant: "destructive" })` milik gaya B. Normal dan Menipis dibandingkan langsung dengan badge hijau dan kuning di tabel prototipe. Dua belas gambar berdampingan Daftar Stok dan Detail Stok diperbarui. Pada lebar 360, tangkapan daftar memperlihatkan kolom Status.
+
+## Tinjauan owner 27 November
+
+Bukti otomatis ada di `tests/p5-ui.spec.ts` (data tampilan tetap) dan `tests/p5-stok.spec.ts` (transaksi Supabase lokal). Berkas `qa-screenshot/p5/banding-*` memasangkan acuan gaya B di kiri dan P5 di kanan.
+
+| Butir | Pemeriksaan dan bukti |
+| --- | --- |
+| 4a | Di 360 px posisi sel pertama tetap setelah digulir dan bayangan muncul. Latar hover memakai token baris yang sama. Lihat banding daftar-stok. |
+| 4b | Panel Kolom membuka rincian periode. Skenario transaksi memeriksa saldo 26.993, awal 27.003 dan selisih −30. Grup memakai judul kapital, Total di depan dan garis di kedua tepi. |
+| 4c | Detail menampilkan nama, SKU dan jenis di kartu Informasi stok. Lihat banding detail-stok. |
+| 4d, 4e, 5a | Kalender menampilkan satu bulan di HP dan dua di laptop. Tes memilih 5–17 November lalu membatalkan, serta menerapkan Bulan Lalu pada rekap. Ikon mata membuka barang. Tautan Faktur dan Opname membawa ID dokumen dan barang. Tes mengikuti tautan Opname dan kembali ke Detail Stok. |
+| 5b, 5c | Tabel opname menghitung 1 sak + 2 kg + 3 g menjadi 27.003 g. Draf yang dimuat ulang mempertahankan satuan dan Catatan. Tes UI menghapus baris dengan tombol berlabel nama barang. |
+| 5d | Draf kosong dapat dibuka kembali. Final tanpa hitungan menampilkan alasan dan pengguna tetap di form. Setelah jumlah diisi dan Final dikonfirmasi, detail menampilkan Tersimpan. Pesan sukses hilang saat berpindah. Sesi owner sebelumnya tidak direkam, jadi penyebab spesifik sesi itu belum dapat dipastikan. |
+| 6 | Tabel Terbuang memformat jumlah saat diketik. Percobaan mengeluarkan 30.000 melampaui saldo dan mendapat pesan per barang. Draf, Final dan Void diuji terhadap saldo. Tangkapan daftar, form dan detail tersedia untuk kedua dokumen. |
+
+Cakupan perangkat meliputi Chromium 360/1280 dan WebKit 360 dalam tema terang dan gelap. Pemeriksaan axe dijalankan pada alur transaksi. iPhone fisik, login Google sungguhan dan penerimaan visual owner pada pratinjau perlu pemeriksaan terpisah. Untuk Faktur, pengujian P5 memeriksa alamat yang dibuat dari Detail Stok.
+
+Hasil jalur 3 untuk revisi ini: typecheck, lint, tes unit dan build lulus. Semua 18 tes P5 lulus pada putaran akhir, termasuk kontras Void setelah penyesuaian tinta tema. Sebanyak 48 pasang tangkapan banding diperbarui.

@@ -1,5 +1,8 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
+import styles from "./tabel.module.css";
+import { formatNumber } from "@ssn/domain";
+import { ArrowLeft } from "lucide-react";
 import { Badge } from "../../gaya/b/_ui/badge";
 import { Button } from "@ssn/ui/components/button";
 import {
@@ -54,15 +57,63 @@ export function Ringkasan({
     </section>
   );
 }
+export function angka(n: number) {
+  return formatNumber(n === 0 ? 0 : n).replace(/^-/, "−");
+}
+export function ketikAngka(v: string) {
+  if (!/^[0-9.]+(,\d*)?$/.test(v)) return v;
+  const [bulat, desimal] = v.split(",");
+  if (/^\.|\.\./.test(bulat)) return v;
+  const digit = bulat.replaceAll(".", "").replace(/^0+(?=\d)/, "");
+  return (
+    digit.replace(/\B(?=(\d{3})+(?!\d))/g, ".") +
+    (desimal === undefined ? "" : "," + desimal)
+  );
+}
+export function Kembali({
+  href,
+  asal,
+  buka,
+}: {
+  href: string;
+  asal: string;
+  buka?: () => void;
+}) {
+  return (
+    <a
+      className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      href={href}
+      onClick={(e) => {
+        if (buka && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+          e.preventDefault();
+          buka();
+        }
+      }}
+    >
+      <ArrowLeft size={16} />
+      Kembali ke {asal}
+    </a>
+  );
+}
 export function LabelStatus({ nilai }: { nilai: string }) {
-  if (nilai === "Minus") return <Badge variant="destructive">{nilai}</Badge>;
+  if (["Minus", "Void"].includes(nilai))
+    return (
+      <Badge
+        variant="destructive"
+        className={nilai === "Void" ? styles.void : undefined}
+      >
+        {nilai}
+      </Badge>
+    );
   return (
     <span
       className={
         "rounded-full px-2 py-0.5 text-xs font-medium " +
-        (["Normal", "Tersimpan"].includes(nilai)
+        (["Normal", "Tersimpan", "Diterima"].includes(nilai)
           ? "bg-success text-success-foreground"
-          : "bg-warning text-warning-foreground")
+          : nilai === "Draf"
+            ? "bg-muted text-muted-foreground"
+            : "bg-warning text-warning-foreground")
       }
     >
       {nilai}
@@ -138,19 +189,35 @@ export function Tabel({
   kolom,
   baris,
   grup = {},
-  beku = false,
+  pilihSemua,
+  pagerAktif = true,
   nama,
   urut,
 }: {
   kolom: string[];
   baris: { id: string; sel: ReactNode[] }[];
   grup?: Record<string, string>;
-  beku?: boolean;
+  pilihSemua?: ReactNode;
+  pagerAktif?: boolean;
   nama?: string;
   urut?: () => void;
 }) {
   const [halaman, setHalaman] = useState(1),
     [ukuran, setUkuran] = useState(25);
+  const [geser, setGeser] = useState(false);
+  function tepi(k: string) {
+    const i = kolom.indexOf(k),
+      g = grup[k];
+    return g
+      ? [
+          grup[kolom[i - 1]] !== g && "border-l",
+          grup[kolom[i + 1]] !== g && "border-r",
+          k === g && "font-bold",
+        ]
+          .filter(Boolean)
+          .join(" ")
+      : "";
+  }
   const pages = Math.max(1, Math.ceil(baris.length / ukuran)),
     page = Math.min(pages, halaman);
   const pager = [
@@ -166,7 +233,19 @@ export function Tabel({
   ];
   return (
     <>
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]">
+      <div
+        onScrollCapture={(e) =>
+          setGeser((e.target as HTMLElement).scrollLeft > 0)
+        }
+        className={[
+          styles.wrap,
+          pilihSemua && styles.picker,
+          geser && styles.scrolled,
+          "relative min-w-0 min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+      >
         <Table
           tabIndex={0}
           aria-label={nama ?? kolom.join(", ")}
@@ -185,7 +264,7 @@ export function Tabel({
                       colSpan={kolom.filter((c) => grup[c] === g).length}
                       className="border-x text-center"
                     >
-                      {g}
+                      {g.toLocaleUpperCase("id-ID")}
                     </TableHead>
                   );
                 }
@@ -195,9 +274,9 @@ export function Tabel({
                     scope="col"
                     rowSpan={Object.keys(grup).length ? 2 : 1}
                     className={
-                      k === "Aksi"
+                      k === "Aksi" && pagerAktif
                         ? "sticky right-0 bg-muted"
-                        : beku && !i
+                        : !i
                           ? "sticky left-0 bg-muted"
                           : undefined
                     }
@@ -211,7 +290,7 @@ export function Tabel({
                         <ArrowDownUp className="size-3" />
                       </button>
                     ) : (
-                      k
+                      (!i && pilihSemua) || k
                     )}
                   </TableHead>
                 );
@@ -222,13 +301,7 @@ export function Tabel({
                 {kolom
                   .filter((k) => grup[k])
                   .map((k) => (
-                    <TableHead
-                      scope="col"
-                      key={k}
-                      className={
-                        grup[k] === k ? "border-l font-semibold" : undefined
-                      }
-                    >
+                    <TableHead scope="col" key={k} className={tepi(k)}>
                       {grup[k] === k ? "Total" : k}
                     </TableHead>
                   ))}
@@ -236,21 +309,20 @@ export function Tabel({
             )}
           </TableHeader>
           <TableBody>
-            {baris.slice((page - 1) * ukuran, page * ukuran).map((r) => (
+            {(pagerAktif
+              ? baris.slice((page - 1) * ukuran, page * ukuran)
+              : baris
+            ).map((r) => (
               <TableRow key={r.id}>
                 {r.sel.map((s, i) => (
                   <TableCell
                     key={kolom[i]}
                     className={
-                      kolom[i] === "Aksi"
+                      kolom[i] === "Aksi" && pagerAktif
                         ? "sticky right-0 bg-background"
                         : !i
-                          ? beku
-                            ? "sticky left-0 bg-background font-medium"
-                            : "font-medium"
-                          : kolom[i] === grup[kolom[i]]
-                            ? "font-medium"
-                            : undefined
+                          ? "font-medium"
+                          : tepi(kolom[i])
                     }
                   >
                     {s}
@@ -268,41 +340,43 @@ export function Tabel({
           </TableBody>
         </Table>
       </div>
-      <div className="flex items-center justify-between gap-1 whitespace-nowrap text-sm sm:gap-2 sm:px-2">
-        <label className="flex items-center gap-1 sm:gap-2">
-          <span>Baris per halaman</span>
-          <select
-            className="h-8 rounded-md border bg-background px-2"
-            value={ukuran}
-            onChange={(e) => {
-              setUkuran(Number(e.target.value));
-              setHalaman(1);
-            }}
-          >
-            {[25, 50, 75, 100].map((n) => (
-              <option key={n}>{n}</option>
-            ))}
-          </select>
-        </label>
-        <div className="flex items-center gap-1 sm:gap-2">
-          <span className="font-medium">
-            {page} dari {pages}
-          </span>
-          {pager.map(({ label, target, icon: Icon, outside }) => (
-            <Button
-              key={label}
-              variant="outline"
-              size="icon"
-              className={outside ? "hidden size-8 lg:flex" : "size-8"}
-              aria-label={label}
-              disabled={target < 1 || target > pages || target === page}
-              onClick={() => setHalaman(target)}
+      {pagerAktif && (
+        <div className="flex items-center justify-between gap-1 whitespace-nowrap text-sm sm:gap-2 sm:px-2">
+          <label className="flex items-center gap-1 sm:gap-2">
+            <span>Baris per halaman</span>
+            <select
+              className="h-8 rounded-md border bg-background px-2"
+              value={ukuran}
+              onChange={(e) => {
+                setUkuran(Number(e.target.value));
+                setHalaman(1);
+              }}
             >
-              <Icon />
-            </Button>
-          ))}
+              {[25, 50, 75, 100].map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+            </select>
+          </label>
+          <div className="flex items-center gap-1 sm:gap-2">
+            <span className="font-medium">
+              {page} dari {pages}
+            </span>
+            {pager.map(({ label, target, icon: Icon, outside }) => (
+              <Button
+                key={label}
+                variant="outline"
+                size="icon"
+                className={outside ? "hidden size-8 lg:flex" : "size-8"}
+                aria-label={label}
+                disabled={target < 1 || target > pages || target === page}
+                onClick={() => setHalaman(target)}
+              >
+                <Icon />
+              </Button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </>
   );
 }

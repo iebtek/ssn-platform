@@ -67,14 +67,12 @@ export async function detail(j: Jenis, id: string) {
             .range(a, b),
         );
   const [gerak, riwayat] = await Promise.all([
-    j === "opname"
-      ? semua((a, b) =>
-          bacaCK("ck_kartu_stok")
-            .eq("posisi_id", id)
-            .order("urutan_simpan")
-            .range(a, b),
-        )
-      : [],
+    semua((a, b) =>
+      bacaCK("ck_kartu_stok")
+        .eq(j === "opname" ? "posisi_id" : "dokumen_id", id)
+        .order("urutan_simpan")
+        .range(a, b),
+    ),
     semua((a, b) =>
       bacaCK("ck_riwayat_status").eq("dokumen_id", id).order("id").range(a, b),
     ),
@@ -98,10 +96,17 @@ export async function detail(j: Jenis, id: string) {
         (k) => k.item_id === g.item_id && k.kolom_daftar === "Telat Input",
       )
       .reduce((n, k) => n + k.perubahan, 0);
+    const mutasi = gerak.find(
+      (k) => k.item_id === g.item_id && k.jenis_mutasi !== "void",
+    );
     return {
       row,
       total: opname ? g.stok_fisik : g.qty_dasar,
-      sistem: opname ? g.stok_sistem : null,
+      sistem: opname
+        ? g.stok_sistem
+        : mutasi
+          ? mutasi.stok_setelah - mutasi.perubahan
+          : null,
       selisih: opname ? g.selisih : null,
       telat,
       awal: gerak.some(
@@ -117,10 +122,19 @@ export async function simpan(
   tanggal: string,
   rows: Isian[],
   draf: boolean,
+  catatan: string,
 ) {
   if (!tanggal) throw Error("Isi tanggal dokumen.");
   if (!draf && !rows.length) throw Error("Pilih barang dahulu.");
-  const doc = { id, tanggal, draf };
+  if (
+    j === "opname" &&
+    !draf &&
+    rows.every((r) => Object.values(r.rincian).every((v) => !v.trim()))
+  )
+    throw Error(
+      "Belum ada stok fisik yang dihitung. Isi setidaknya satu jumlah, termasuk nol bila stok kosong.",
+    );
+  const doc = { id, tanggal, draf, catatan };
   if (j === "opname")
     return jalankanCK("ck_simpan_opname", {
       ...doc,

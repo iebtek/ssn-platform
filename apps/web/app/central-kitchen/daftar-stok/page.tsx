@@ -1,10 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useState } from "react";
-import { ChevronDown, Eye, Plus } from "lucide-react";
+import { useCallback, useState, useEffect } from "react";
+import { Eye, Plus } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
-import { formatNumber as angka, formatRupiah } from "../_bersama/isian";
+import { formatRupiah } from "../_bersama/isian";
 import {
   hariIni,
   katalog,
@@ -13,16 +13,12 @@ import {
   statusBarang,
   type Barang,
 } from "./data";
-import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-  PopoverTitle,
-} from "../../gaya/b/_ui/popover";
+import { FilterTanggal, pilihanCepat, ringkas } from "./tanggal";
 import { Card } from "../../gaya/b/_ui/card";
 import { ProductFilter } from "../daftar-stok/filter";
 import {
-  Aksi,
+  Kembali,
+  angka,
   LabelStatus,
   formLayout,
   daftarLayout,
@@ -60,7 +56,7 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
     return d ? (
       <a
         className="inline-flex items-center gap-2 underline"
-        href={d.href}
+        href={d.href + "&stok=" + encodeURIComponent(b.id)}
         aria-label={"Buka " + d.nomor}
       >
         <Eye size={16} />
@@ -72,17 +68,17 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
   }
   return (
     <section className={formLayout}>
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className={judul}>Detail Stok</h1>
-          <p className="text-muted-foreground">{b.nama}</p>
-        </div>
-        <Button variant="outline" onClick={kembali}>
-          Kembali
-        </Button>
+      <header className="grid gap-2">
+        <Kembali
+          href="/central-kitchen/daftar-stok/"
+          asal="Daftar Stok"
+          buka={kembali}
+        />
+        <h1 className={judul}>Detail Stok</h1>
       </header>
       <Card className={kartu}>
         <h2 className="text-base font-semibold">Informasi stok</h2>
+        <p className="text-lg font-semibold">{b.nama}</p>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <p>
             {b.sku} · {labelJenis[b.jenis]} · {b.kategori}
@@ -175,26 +171,64 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
   );
 }
 export default function Page() {
-  const [mulai, dari] = useState(() => hariIni().slice(0, 7) + "-01"),
-    [akhir, sampai] = useState(hariIni);
+  const [mulai, dari] = useState(() => pilihanCepat(hariIni())["Bulan Ini"][0]),
+    [akhir, sampai] = useState(() => pilihanCepat(hariIni())["Bulan Ini"][1]);
   const [cari, setCari] = useState(""),
     [jenis, setJenis] = useState<string[]>([]),
     [kategori, setKategori] = useState<string[]>([]),
     [status, setStatus] = useState<string[]>([]);
-  const [detail, buka] = useState<Barang>(),
+  const [detailId, setDetailId] = useState(""),
     [balik, setBalik] = useState(false),
     [pilih, setPilih] = useState(kolom.filter((k) => !rincian.includes(k)));
   const items = useMuat(katalog),
     rekap = useMuat(
       useCallback(async () => {
-        if (!mulai || !akhir || mulai > akhir)
-          throw Error("Periksa urutan tanggal.");
-        return periode(mulai, akhir);
+        return periode(mulai || "0001-01-01", akhir || "9999-12-31");
       }, [mulai, akhir]),
     );
-  if (detail) return <Detail b={detail} kembali={() => buka(undefined)} />;
+  useEffect(() => {
+    function sync() {
+      setDetailId(new URLSearchParams(location.search).get("stok") || "");
+    }
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
+  function buka(id: string) {
+    history.pushState(
+      null,
+      "",
+      location.pathname + (id ? "?stok=" + encodeURIComponent(id) : ""),
+    );
+    setDetailId(id);
+  }
+  if (detailId) {
+    const detail = items.data?.find((b) => b.id === detailId);
+    return detail ? (
+      <Detail b={detail} kembali={() => buka("")} />
+    ) : (
+      <section>
+        <Kembali
+          href="/central-kitchen/daftar-stok/"
+          asal="Daftar Stok"
+          buka={() => buka("")}
+        />
+        <p role="status">
+          {items.galat ||
+            (items.data ? "Barang tidak ditemukan." : "Memuat stok…")}
+        </p>
+      </section>
+    );
+  }
   const totals = new Map(rekap.data?.map((r) => [r.item_id, r]));
-  const cols = kolom.filter((k) => pilih.includes(k));
+  const cols = kolom.filter(
+    (k) =>
+      pilih.includes(k) ||
+      (k === "Masuk" && pilih.includes("Faktur")) ||
+      (k === "Keluar" && pilih.includes("Terbuang")) ||
+      (k === "Selisih Opname" &&
+        pilih.some((x) => ["Selisih Hitung", "Telat Input"].includes(x))),
+  );
   const rows = (items.data ?? []).flatMap((b) => {
     const r = totals.get(b.id),
       st = statusBarang(b, r?.saldo_akhir ?? 0);
@@ -221,7 +255,16 @@ export default function Page() {
       angka(r?.telat_input ?? 0),
       angka(r?.saldo_akhir ?? 0),
       <LabelStatus key="status" nilai={st} />,
-      <Aksi key="aksi" nama={b.nama} label="Lihat stok" buka={() => buka(b)} />,
+      <Button
+        key="aksi"
+        variant="ghost"
+        size="icon"
+        className="size-8"
+        aria-label={"Lihat stok " + b.nama}
+        onClick={() => buka(b.id)}
+      >
+        <Eye />
+      </Button>,
     ];
     return [{ id: b.id, sel: sel.filter((_, i) => cols.includes(kolom[i])) }];
   });
@@ -242,49 +285,9 @@ export default function Page() {
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className={judul}>Daftar Stok</h1>
-          <Popover>
-            <PopoverTrigger
-              className="inline-flex items-center gap-1 text-muted-foreground hover:underline"
-              title="Atur periode dan jenis barang"
-            >
-              Pergerakan barang ·{" "}
-              {mulai && akhir && mulai.slice(0, 7) === akhir.slice(0, 7)
-                ? new Intl.DateTimeFormat("id-ID", {
-                    month: "long",
-                    year: "numeric",
-                    timeZone: "UTC",
-                  }).format(new Date(akhir + "T00:00:00Z"))
-                : "Pilih periode"}
-              <ChevronDown className="size-3" />
-            </PopoverTrigger>
-            <PopoverContent align="start">
-              <PopoverTitle>Periode dan jenis barang</PopoverTitle>
-              <label>
-                Dari tanggal
-                <Input
-                  aria-label="Dari tanggal"
-                  type="date"
-                  value={mulai}
-                  onChange={(e) => dari(e.target.value)}
-                />
-              </label>
-              <label>
-                Sampai tanggal
-                <Input
-                  aria-label="Sampai tanggal"
-                  type="date"
-                  value={akhir}
-                  onChange={(e) => sampai(e.target.value)}
-                />
-              </label>
-              <ProductFilter
-                label="Jenis"
-                values={Object.values(labelJenis)}
-                selected={jenis}
-                onChange={setJenis}
-              />
-            </PopoverContent>
-          </Popover>
+          <p className="text-muted-foreground">
+            Pergerakan barang · {ringkas([mulai, akhir])}
+          </p>
         </div>
         <Button asChild>
           <Link href="/central-kitchen/faktur-pembelian/">
@@ -305,6 +308,19 @@ export default function Page() {
             className="h-8 w-40 lg:w-56"
             value={cari}
             onChange={(e) => setCari(e.target.value)}
+          />
+          <FilterTanggal
+            nilai={[mulai, akhir]}
+            ubah={(a, b) => {
+              dari(a);
+              sampai(b);
+            }}
+          />
+          <ProductFilter
+            label="Jenis"
+            values={Object.values(labelJenis)}
+            selected={jenis}
+            onChange={setJenis}
           />
           <ProductFilter
             label="Kategori"
@@ -353,7 +369,6 @@ export default function Page() {
         <Tabel
           key={[cari, jenis, kategori, status, mulai, akhir, balik].join("|")}
           nama="Daftar Stok"
-          beku
           urut={() => setBalik(!balik)}
           grup={grup}
           kolom={cols}
