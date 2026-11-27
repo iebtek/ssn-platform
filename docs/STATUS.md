@@ -3,7 +3,7 @@
 > Terakhir diperbarui: 27 Nov 2026 (langkah 1–8 selesai: Staging tayang dengan login Google, cadangan malam ke R2 aktif dan uji pulih lolos; berikutnya P3 Data induk).
 
 ## Ringkasan langkah menuju LIVE CK fase 1
-Kerja paralel 3 agent Codex (C#1, C#2, C#3) dalam gelombang, tiap agent punya wilayah berkas sendiri supaya tidak bentrok (usulan PM 27 Nov, menunggu konfirmasi owner).
+Kerja paralel 3 agent Codex (C#1, C#2, C#3) dalam gelombang, tiap agent punya wilayah berkas sendiri supaya tidak bentrok (owner 1 A, 27 Nov). Aturan di `AGENTS.md` bagian "Kerja paralel 3 agent". Email stok menipis ditunda sampai setelah live (owner 2 A, keputusan 153). Owner mencoba hasil lewat link pratinjau Cloudflare per cabang (owner 3 A): `https://codex-<id>-stag.sngroup.workers.dev`, terbukti jalan 27 Nov setelah blok `previews` ditambahkan ke `wrangler.jsonc`.
 
 | # | Langkah | PIC | Status |
 |---|---|---|---|
@@ -15,9 +15,9 @@ Kerja paralel 3 agent Codex (C#1, C#2, C#3) dalam gelombang, tiap agent punya wi
 | 6 | Aturan hitung stok dan harga (P2a) | Codex | ✅ |
 | 7 | Database CK (P2b) | PM, Codex | ✅ |
 | 8 | Cadangan malam ke R2 + uji pulih (P6a, P6b) | Codex, PM | ✅ aktif 27 Nov (Staging) |
-| 9 | **Gelombang 0** · Fondasi layar CK: rute per menu, komponen bersama, data contoh, port lokal per agent | C#1 | belum |
-| 10 | **Gelombang 0** · Logika impor data awal: 122 bahan + satuan + harga, 52 produk, 28 supplier | C#2 | belum |
-| 11 | **Gelombang 0** · Jalur Prod (migrasi, login, cadangan `ssn-prod`) ditulis tapi terkunci | C#3 | belum |
+| 9 | **Gelombang 0** · Fondasi layar CK: rute per menu, komponen bersama, data contoh, port lokal per agent (`P3a`) | C#1 | ⏳ brief siap, `.worktrees/p3a` |
+| 10 | **Gelombang 0** · Logika impor data awal: 122 bahan + satuan + harga, 52 produk, 28 supplier (`P3i`) | C#2 | ⏳ brief siap, `.worktrees/p3i` |
+| 11 | **Gelombang 0** · Jalur Prod (migrasi, login, cadangan `ssn-prod`) ditulis tapi terkunci (`P6c`) | C#3 | ⏳ brief siap, `.worktrees/p6c` |
 | 12 | **Gelombang 1** · P3 Data induk: Bahan Baku, Supplier, dialog Impor | C#1 | belum (setelah 9) |
 | 13 | **Gelombang 1** · P4 Pembelian: Purchase Order, Faktur | C#2 | belum (setelah 9) |
 | 14 | **Gelombang 1** · P5 Stok: Daftar Stok, Stok Opname (termasuk opname awal), Stok Terbuang | C#3 | belum (setelah 9) |
@@ -45,7 +45,7 @@ Kerja paralel 3 agent Codex (C#1, C#2, C#3) dalam gelombang, tiap agent punya wi
 | P2b | Database CK fase 1 | PM tulis ulang PRD bagian 4 jadi skema Postgres; Codex: migrasi, RLS per peran (PPIC tanpa harga), fungsi database yang lolos fixture P2a, alat impor data awal | PM, Codex | ✅ Digabung ke `main` 26 Nov (`53496dd`). 6 migrasi CK, 206 cek database, 80/82 contoh P2a cocok di database (2 fase 2 dilewati), uji simpan bersamaan lolos, Void Opname minus ditolak (owner 1 A). Migrasi tayang ke `ssn-staging` lewat workflow. Catatan: CI kini ±20 menit per push, perlu penghematan menit GitHub Actions (repo private, jatah 2.000 menit/bulan) |
 | P3 | Data induk | Bahan Baku (+ satuan), Supplier, dialog impor (keputusan 148–149) | C#1 (fondasi + layar), C#2 (logika impor) | belum |
 | P4 | Pembelian | Purchase Order, Faktur Pembelian (final menambah stok + memperbarui harga modal) | C#2 | belum |
-| P5 | Stok | Daftar Stok, Stok Opname, Stok Terbuang, email stok menipis (usulan PM: email ditunda setelah live, menunggu owner) | C#3 | belum |
+| P5 | Stok | Daftar Stok, Stok Opname, Stok Terbuang, email stok menipis ditunda setelah live (keputusan 153) | C#3 | belum |
 | P6b | Cadangan pakai secret Staging | Run manual cadangan gagal 2× karena `BACKUP_DATABASE_URL` tempelan owner tidak cocok. Selama Staging, cadangan memakai `SUPABASE_STAGING_DB_URL` (terbukti jalan) + buang spasi di ujung alamat (owner 1 B) | Codex C#3 | brief `docs/brief/P6b-cadangan-pakai-secret-staging.md` 26 Nov. R2 siap: bucket `ssn-cadangan-staging`, aturan 30 hari, 2 kunci R2, kunci age, semua secret terisi. `CADANGAN_AKTIF` sementara `false`. ✅ Digabung 26 Nov (`f0843a6`, CI hijau), `BACKUP_DATABASE_URL` dihapus (owner 2 A). Run manual `45855657195`: salin database dari secret Staging berhasil, **unggah ke R2 gagal** tanpa keterangan → Tambahan 1 digabung (`f64161e`, CI hijau): run `45857584244` gagal `InvalidArgument`. Cek bentuk secret tanpa nilai: `R2_ACCESS_KEY_ID` panjang 64 (seharusnya 32, kemungkinan tertukar dengan Secret Access Key); kunci baca, endpoint, bucket benar. Owner isi ulang 2 secret R2 tulis (27 Nov). ✅ Cadangan manual `45931368395` berhasil, ✅ uji pulih `45931604232` berhasil (50 tabel cocok, termasuk Auth). ✅ `CADANGAN_AKTIF` = `true`: cadangan tiap malam 02.07 WIB, uji pulih tiap tanggal 2 |
 | P6a | Cadangan | Cadangan malam terenkripsi ke R2 (30 hari) + uji pulih bulanan, sasaran `ssn-staging` dulu; cek project gratis tertidur | Codex C#3, Owner (R2 + secret) | brief `docs/brief/P6a-cadangan-r2.md` 26 Nov. Selesai: 28 tabel cocok termasuk Auth, 3 skenario gagal terdeteksi, sakelar `CADANGAN_AKTIF`, CI hijau `9856d80`, lolos tinjauan PM, digabung ke `main` 26 Nov. ✅ R2 + kunci age + secret terisi 26 Nov. Run manual pertama gagal 2× karena isi `BACKUP_DATABASE_URL` → diperbaiki di P6b |
 | P6 | Siap Prod | Arahkan cadangan ke `ssn-prod`, pemantauan galat, siapkan `ssn-prod`, uji kecepatan HP 4G | C#3, PM, Owner | belum |
@@ -63,11 +63,11 @@ Perkiraan kajian 7–10 minggu sampai fase 1 live; diukur ulang setelah P1 (P0 k
 ## Agent Codex yang berjalan
 | Nama | Gelombang 0 | Gelombang 1 |
 |---|---|---|
-| C#1 | Fondasi layar CK | P3 Data induk |
-| C#2 | Logika impor data awal | P4 Pembelian |
-| C#3 | Jalur Prod terkunci | P5 Stok |
+| C#1 | P3a Fondasi layar CK (`.worktrees/p3a`) | P3 Data induk |
+| C#2 | P3i Logika impor (`.worktrees/p3i`) | P4 Pembelian |
+| C#3 | P6c Jalur Prod terkunci (`.worktrees/p6c`) | P5 Stok |
 
-Semua tab lama boleh ditutup. Brief gelombang 0 ditulis setelah owner mengonfirmasi pola kerja.
+Brief gelombang 0: `docs/brief/P3a-fondasi-layar-ck.md`, `P3i-logika-impor-awal.md`, `P6c-jalur-prod-terkunci.md`. Semua tab lama boleh ditutup.
 
 ## Keputusan yang berlaku
 - 26 Nov 2026 (owner): peran final **Owner, Manager, HRD, Logistik, Inventory** (PPIC dihapus, tugasnya ke Inventory). Area kerja: Team Outlet/CK tanpa login (seperti Prod), Central Kitchen dan Head Office lewat login Gmail sesuai peran. Undangan tanpa email otomatis; Owner mengabari lewat WA.
