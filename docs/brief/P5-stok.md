@@ -29,3 +29,6 @@ Dilarang: folder layar C#1 dan C#2, `_bersama/`, `packages/**`, `package.json`, 
 
 ## Di luar lingkup
 Data induk (P3), Pembelian (P4), email stok menipis (keputusan 153), produksi dan penjualan (fase 2).
+
+## Tambahan 1 — Tautan langsung ke dokumen (PM, 27 Nov)
+Kesepakatan untuk semua layar dokumen CK: alamat `?id=<id-dokumen>` membuka Detail Dokumen itu langsung. Ikon mata di Detail Stok memakai `/central-kitchen/faktur-pembelian/?id=<id>` (dibangun C#2 di P4) dan alamat yang sama untuk Stok Opname dan Stok Terbuang (dibangun C#3). Jangan membuat tampilan Faktur kedua di P5. Selama P4 belum digabung, tes P5 cukup memeriksa bahwa tautannya benar.
