@@ -67,7 +67,7 @@ Perkiraan kajian 7–10 minggu sampai fase 1 live; diukur ulang setelah P1 (P0 k
 | C#2 | ✅ P3i digabung | P4 Pembelian (`.worktrees/p4`) |
 | C#3 | ✅ P6c digabung | P5 Stok (`.worktrees/p5`) |
 
-Brief gelombang 0: `docs/brief/P3a-fondasi-layar-ck.md`, `P3i-logika-impor-awal.md`, `P6c-jalur-prod-terkunci.md`. Semua tab lama boleh ditutup.
+Cara kerja baru mulai gelombang 1 (owner 27 Nov): PM menjalankan Codex langsung (`codex exec`), owner memantau lewat `python3 ~/Documents/claude-project/alat-pm/pantau-codex.py`. Nomor sesi agent di `~/Documents/claude-project/alat-pm/agents.json`. Sesi gelombang 1: C#1 `01a21b3d-0039-7772-8843-bb2759deba2d`, C#2 `01a21b3d-0039-70e1-8d6c-9a76e1a509e3`, C#3 menyusul. Brief gelombang 0: `docs/brief/P3a-fondasi-layar-ck.md`, `P3i-logika-impor-awal.md`, `P6c-jalur-prod-terkunci.md`. Semua tab lama boleh ditutup.
 
 ## Keputusan yang berlaku
 - 26 Nov 2026 (owner): peran final **Owner, Manager, HRD, Logistik, Inventory** (PPIC dihapus, tugasnya ke Inventory). Area kerja: Team Outlet/CK tanpa login (seperti Prod), Central Kitchen dan Head Office lewat login Gmail sesuai peran. Undangan tanpa email otomatis; Owner mengabari lewat WA.
