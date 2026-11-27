@@ -1,0 +1,50 @@
+.wrap tbody td {
+  background-color: var(--background);
+}
+.wrap tr:hover td {
+  background-color: var(--muted);
+}
+.wrap tbody td:first-child,
+.picker tbody td:nth-child(2) {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background-color: var(--background);
+}
+.wrap tbody tr:hover td:first-child,
+.picker tbody tr:hover td:nth-child(2) {
+  background-color: var(--muted);
+}
+.wrap thead tr:first-child th:first-child,
+.picker thead th:nth-child(2) {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background-color: var(--muted);
+}
+.picker tr > :first-child {
+  width: 3rem;
+  min-width: 3rem;
+  max-width: 3rem;
+}
+.picker tr > :nth-child(2):nth-child(2) {
+  left: 3rem;
+}
+.scrolled:not(.picker) tbody td:first-child::after,
+.scrolled:not(.picker) thead tr:first-child th:first-child::after,
+.picker.scrolled tr > :nth-child(2)::after {
+  content: "";
+  position: absolute;
+  inset: 0 -5px 0 auto;
+  width: 5px;
+  pointer-events: none;
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--foreground) 20%, transparent),
+    transparent
+  );
+}
+
+.void {
+  color: color-mix(in srgb, var(--destructive) 68%, var(--foreground));
+}

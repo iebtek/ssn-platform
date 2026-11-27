@@ -1,0 +1,35 @@
+# P5 · Stok CK
+
+Daftar Stok membaca katalog bahan dan produk serta rekap periode dari P2b. Periode awal adalah bulan berjalan sampai hari ini di Jakarta. Status pada daftar mengikuti saldo akhir periode dan pengaturan monitor barang. Detail Stok menampilkan saldo sekarang. Pencarian mencakup nama dan SKU.
+
+- Kolom utama tampil saat dibuka. Panel Kolom mengatur rincian per kelompok. Pada fase 1 seluruh Masuk berasal dari Faktur dan seluruh Keluar berasal dari Terbuang. Nilai Void sudah diperhitungkan oleh rekap database.
+- Stok Opname memakai rincian satuan, termasuk nol. Semua isian kosong berarti barang belum dihitung. Form memakai saldo pada tanggal dokumen sebagai petunjuk. Detail memakai hasil final yang disimpan dan menjumlahkan gerakan Telat Input berdasarkan ID opname patokan.
+- Atur Barang menyimpan pilihan saat pencarian berganti. Tombol Pilih semua bahan memilih bahan aktif. Stok Terbuang memakai satu jumlah dan satuan pilihan pada setiap baris sesuai kontrak P2b. Simpan final dan Void memakai konfirmasi. Galat minus menyebut barang, tersedia dan diminta.
+- Daftar, form, dan detail kedua dokumen memakai komponen lokal P5. Alamat detail mengikuti kesepakatan PM di Tambahan 1. Ikon mata menggunakan ID dokumen pemicu, termasuk pada baris penyesuaian.
+- Pembacaan katalog memakai kolom eksplisit. Detail meminta hak lihat harga sebelum mengambil modal atau riwayat harga. P5 memakai proteksi database P1/P2b. Pembacaan daftar dibagi per 500 baris dengan urutan tetap.
+- Tombol Void memakai garis merah dari token tema dan teks warna utama. Tabel dapat menerima fokus untuk digulir memakai papan ketik. Kedua keputusan mengikuti temuan axe di jalur 3.
+
+Paket, fungsi database, dan komponen bersama yang dipakai sudah tersedia di cabang. Tes berada di `tests/p5-stok.spec.ts`.
+
+## Tambahan 2 · Tampilan gaya B
+
+Daftar memakai tabel, input, tombol filter dan pilihan bertanda centang dari gaya B. Menu Aksi memakai dropdown dan tombol titik tiga dari komponen platform. Form serta detail memakai kartu Faktur, field, input dan pilihan gaya B. Konfirmasi simpan atau Void memakai alert dialog. Bilah Ringkasan menghitung baris barang supaya satuan berbeda tidak dijumlahkan menjadi satu angka.
+
+- Di Daftar Stok, klik periode di bawah judul untuk mengatur tanggal dan jenis barang. Ini menjaga posisi pencarian, Kategori, Status dan Kolom pada HP. Filter Menipis dan peringatan stok minus tetap tersedia.
+- Pager mengikuti susunan prototipe, termasuk tombol pertama dan terakhir di laptop. Pilihan jumlah baris mengikuti keputusan 114. Nama status mengikuti PRD. Tautan Buka faktur menuju menu Faktur Pembelian.
+- Filter memakai komposisi prototipe di wilayah P5. Saat badge jumlah pilihan tampil, nama aksesibel tombol mengikuti teks yang tampak. Penyesuaian ini diperlukan agar pemakai perintah suara bisa menyebut label yang terlihat.
+- Tes visual memakai data tetap dengan tiga keadaan stok dan membandingkan properti CSS browser. Tes transaksi tetap memakai database lokal dengan data uji unik. Berkas prototipe tetap menjadi acuan baca.
+
+## Perapian setelah tinjauan PM
+
+Daftar, filter Jenis, dan Informasi stok memakai label Bahan dan Produk. Nilai transaksi tetap memakai jenis barang dari database. Tanggal kalender pada tabel ditampilkan dengan urutan hari/bulan/tahun tanpa konversi zona waktu. Seluruh tombol Kembali P5 memakai tombol outline ukuran standar. Pager menggunakan satu baris dengan jarak kontrol yang lebih rapat pada HP agar pilihan sampai 100 baris tetap muat.
+
+Badge Minus memakai komponen Badge destructive dari gaya B di daftar, detail dan pilihan Status. Bila satu status dipilih, tombol filter menampilkan badge status itu. Bila beberapa dipilih, tombol menampilkan jumlah pilihan.
+
+## Tinjauan owner 27 November · P5
+
+- **4a–4b.** Daftar, detail, tabel isian dan pemilih memakai pembungkus tabel P5 yang sama. Tabel menampilkan bayangan saat posisi gulir horizontal melewati awal. Di pemilih, centang dan nama ikut beku. Saat rincian grup dipilih, Total ikut tampil di depan untuk menjaga konteks.
+- **4c–5a.** Nama barang berada di Informasi stok. Ikon mata membuka alamat barang yang bisa dimuat ulang. Tautan dokumen membawa parameter stok, dan tautan kembali di Opname serta Terbuang memakai alamat barang tersebut. Kalender memakai tanggal WIB dan aritmetika tanggal UTC untuk menghindari pergeseran hari di zona perangkat. Preset mengikuti stkP5Preset. Menghapus tanggal di Daftar Stok menghitung seluruh periode.
+- **5b–5d.** Tabel opname memakai stok sistem pada tanggal dokumen dan menampilkan hasil konversi di samping isian satuan. Nilai nol dihitung. Baris kosong boleh disimpan dalam draf. Final memerlukan sedikitnya satu angka stok fisik. Catatan per barang terpisah dari Catatan dokumen. Pesan keberhasilan memakai nomor dokumen setelah data dimuat kembali.
+- **6.** Form Terbuang menampilkan saldo pada tanggal pilihan. Detail final memakai stok sebelum pengeluaran dari kartu stok, dihitung dari stok setelah dikurangi perubahan. Draf memakai saldo pada tanggal dokumen. Catatan baris lama tetap terbaca. Untuk Void, tinta badge destructive dicampur dengan token teks tema agar huruf kecil memenuhi kontras. Minus memakai varian destructive sesuai keputusan owner sebelumnya.
+- Isian jumlah memformat ribuan saat mengetik dan mempertahankan koma desimal. Penyimpanan memakai pengurai angka domain yang sudah ada. Harga di Detail Stok memakai pemformat rupiah domain.
