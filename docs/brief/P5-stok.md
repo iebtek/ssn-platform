@@ -48,3 +48,6 @@ Kriteria selesai tambahan:
 - [ ] CI hijau, laporan singkat dengan link pratinjau, lalu tunggu owner mencoba.
 
 Keputusan owner sesudah tinjauan PM (27 Nov): badge status **Minus berwarna merah** (gaya badge merah/destructive prototipe), supaya beda dari Menipis yang kuning. Normal hijau dan Menipis kuning tetap seperti prototipe.
+
+## Tambahan 3 — Tinjauan owner di pratinjau (27 Nov)
+Lihat `docs/brief/P345-tinjauan-owner-27nov.md` (aturan bersama U1–U9 dan butir per agent).
