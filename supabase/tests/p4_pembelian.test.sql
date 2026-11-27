@@ -38,7 +38,7 @@ select is((select nomor_supplier::text from ck_faktur where id=(select (d->>'id'
   null,'nomor supplier bisa dikosongkan');
 
 select set_config('request.jwt.claim.sub',md5('p4-tap-logistik')::uuid::text,true);
-select throws_ok($$select ck_hapus_po_draf((d->>'id')::uuid) from dokumen where jenis='PO'$$,
+select throws_ok($$select ck_hapus_po_draf(d) from dokumen where jenis='PO'$$,
   '42501','AKSES_DITOLAK','Logistik tidak bisa menghapus draf');
 select is_empty($$select nomor_supplier from ck_faktur$$,'Logistik tidak dapat membaca view faktur');
 
@@ -47,8 +47,8 @@ select throws_ok($$select ck_void_po(d||'{"alasan_void":"Uji"}') from dokumen wh
   'P0001','DOKUMEN_TERKUNCI','Void PO draf ditolak');
 select throws_ok($$select ck_void_faktur(d||'{"alasan_void":"Uji"}') from dokumen where jenis='FP'$$,
   'P0001','DOKUMEN_TERKUNCI','Void faktur draf ditolak');
-select lives_ok($$select ck_hapus_po_draf((d->>'id')::uuid) from dokumen where jenis='PO'$$,'Inventory dapat menghapus PO draf');
-select lives_ok($$select ck_hapus_faktur_draf((d->>'id')::uuid) from dokumen where jenis='FP'$$,'Inventory dapat menghapus faktur draf');
+select lives_ok($$select ck_hapus_po_draf(d) from dokumen where jenis='PO'$$,'Inventory dapat menghapus PO draf');
+select lives_ok($$select ck_hapus_faktur_draf(d) from dokumen where jenis='FP'$$,'Inventory dapat menghapus faktur draf');
 select is_empty($$select id from ck_purchase_order where id=(select (d->>'id')::uuid from dokumen where jenis='PO')$$,'kepala PO terhapus');
 select is_empty($$select id from ck_purchase_order_baris where po_id=(select (d->>'id')::uuid from dokumen where jenis='PO')$$,'baris PO terhapus');
 select is_empty($$select id from ck_faktur where id=(select (d->>'id')::uuid from dokumen where jenis='FP')$$,'kepala faktur terhapus');
@@ -59,9 +59,9 @@ insert into dokumen select 'PO-final',ck_simpan_po(d||'{"draf":false}') from pay
 insert into dokumen select 'FP-final',ck_simpan_faktur(d||'{"draf":false,"nomor_supplier":"FAK-FINAL"}') from payload;
 select isnt((select d->>'nomor' from dokumen where jenis='PO-final'),(select d->>'nomor' from dokumen where jenis='PO'),'nomor PO tidak dipakai ulang');
 select isnt((select d->>'nomor' from dokumen where jenis='FP-final'),(select d->>'nomor' from dokumen where jenis='FP'),'nomor faktur tidak dipakai ulang');
-select throws_ok($$select ck_hapus_po_draf((d->>'id')::uuid) from dokumen where jenis='PO-final'$$,
+select throws_ok($$select ck_hapus_po_draf(d) from dokumen where jenis='PO-final'$$,
   'P0001','DOKUMEN_TERKUNCI','PO final tidak bisa dihapus');
-select throws_ok($$select ck_hapus_faktur_draf((d->>'id')::uuid) from dokumen where jenis='FP-final'$$,
+select throws_ok($$select ck_hapus_faktur_draf(d) from dokumen where jenis='FP-final'$$,
   'P0001','DOKUMEN_TERKUNCI','faktur final tidak bisa dihapus');
 
 select * from finish();
