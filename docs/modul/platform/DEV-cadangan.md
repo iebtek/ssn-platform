@@ -40,7 +40,7 @@ Python 3 memakai pustaka standar. Klien resmi PostgreSQL 17 membuat salinan, `ag
 
 Spasi dan baris baru di kedua ujung alamat dibuang sebelum pemeriksaan. Bila alamat khusus salah format, Actions memberi peringatan untuk menghapus atau membetulkannya. Bila formatnya valid tetapi koneksinya gagal, cadangan berhenti. Log pemilihan hanya menampilkan nama secret.
 
-Saat Owner menyetujui perpindahan ke Prod kelak, PM menonaktifkan sakelar dan melepas pemetaan `SUPABASE_STAGING_DB_URL` dari workflow cadangan. Owner mengisi `BACKUP_DATABASE_URL` dari **Connect → Session pooler** lingkungan tujuan, port 5432, dengan karakter khusus kata sandi dikodekan untuk URL. Siapkan bucket, akses R2, dan kunci lingkungan tujuan sebelum mengaktifkan kembali dan menguji satu putaran cadangan serta pemulihan.
+Jalur Prod menggunakan workflow, bucket dan kredensial terpisah. Owner membukanya melalui [panduan Prod](DEV-prod.md). Cadangan Staging tetap memakai pengaturan di atas.
 
 ## Apakah cadangan mencegah project tertidur?
 

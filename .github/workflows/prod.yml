@@ -1,0 +1,140 @@
+name: Jalur Prod terkunci
+on:
+  push:
+    branches: [prod]
+  workflow_dispatch:
+  schedule:
+    - cron: '37 19 * * *'
+    - cron: '47 21 1 * *'
+
+permissions:
+  contents: read
+
+jobs:
+  periksa:
+    runs-on: ubuntu-24.04
+    outputs:
+      tugas: ${{ steps.kunci.outputs.tugas }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Periksa cabang, pemicu dan sakelar
+        id: kunci
+        env:
+          AKTIF: ${{ vars.PROD_AKTIF }}
+          SCHEDULE: ${{ github.event.schedule }}
+        shell: bash
+        run: bash scripts/ci/prod-gate.sh
+
+  migrasi:
+    needs: periksa
+    if: needs.periksa.outputs.tugas == 'migrasi'
+    concurrency: prod-migrasi
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      PROD_PROJECT_REF: ${{ vars.SUPABASE_PROD_PROJECT_REF }}
+      STAGING_PROJECT_REF: ${{ vars.SUPABASE_STAGING_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Periksa tujuan sebelum koneksi
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.SUPABASE_PROD_DB_URL }}
+        run: python3 scripts/auth-staging/prod_guard.py migrasi
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Terapkan migrasi
+        env:
+          PROD_DB_URL: ${{ secrets.SUPABASE_PROD_DB_URL }}
+          PGSSLMODE: require
+        run: pnpm exec supabase db push --db-url "$PROD_DB_URL" --yes
+      - name: Bandingkan, pasang dan baca ulang Auth Prod
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_PROD_ACCESS_TOKEN }}
+          SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ${{ secrets.PROD_GOOGLE_CLIENT_ID }}
+          SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ${{ secrets.PROD_GOOGLE_SECRET }}
+        run: python3 scripts/auth-staging/apply.py prod
+
+  cadangan:
+    needs: periksa
+    if: needs.periksa.outputs.tugas == 'cadangan'
+    concurrency: prod-cadangan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      PROD_PROJECT_REF: ${{ vars.SUPABASE_PROD_PROJECT_REF }}
+      STAGING_PROJECT_REF: ${{ vars.SUPABASE_STAGING_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Periksa tujuan sebelum koneksi
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.SUPABASE_PROD_DB_URL }}
+          R2_BUCKET: ssn-cadangan-prod
+        run: python3 scripts/auth-staging/prod_guard.py cadangan
+      - run: bash scripts/cadangan/install-runner.sh
+      - name: Salin, enkripsi, unggah dan periksa retensi
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.SUPABASE_PROD_DB_URL }}
+          AGE_RECIPIENT: ${{ secrets.PROD_AGE_RECIPIENT }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.PROD_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.PROD_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ENDPOINT: ${{ secrets.PROD_R2_ENDPOINT }}
+          R2_BUCKET: ssn-cadangan-prod
+        run: python3 scripts/cadangan/backup.py backup >> "$GITHUB_STEP_SUMMARY"
+
+  pulih:
+    needs: periksa
+    if: needs.periksa.outputs.tugas == 'pulih'
+    concurrency: prod-pulih
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17
+        ports: ['127.0.0.1:57432:5432']
+        env:
+          POSTGRES_USER: supabase_admin
+          POSTGRES_DB: p6a_drill
+          POSTGRES_HOST_AUTH_METHOD: trust
+        options: --health-cmd "pg_isready -U supabase_admin -d p6a_drill" --health-interval 5s --health-retries 20
+    env:
+      PROD_PROJECT_REF: ${{ vars.SUPABASE_PROD_PROJECT_REF }}
+      STAGING_PROJECT_REF: ${{ vars.SUPABASE_STAGING_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Periksa tujuan sebelum koneksi
+        env:
+          R2_BUCKET: ssn-cadangan-prod
+        run: python3 scripts/auth-staging/prod_guard.py pulih
+      - run: bash scripts/cadangan/install-runner.sh
+      - name: Buka cadangan terbaru, pulihkan dan cocokkan
+        env:
+          AGE_IDENTITY: ${{ secrets.PROD_AGE_IDENTITY }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.PROD_R2_READ_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.PROD_R2_READ_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ENDPOINT: ${{ secrets.PROD_R2_ENDPOINT }}
+          R2_BUCKET: ssn-cadangan-prod
+        shell: bash
+        run: python3 scripts/cadangan/backup.py restore | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: failure()
+        run: echo "Uji pulih gagal. Periksa langkah merah sebelum memakai cadangan ini." >> "$GITHUB_STEP_SUMMARY"
