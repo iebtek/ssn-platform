@@ -10,9 +10,8 @@
 ## Mengaktifkan di Staging
 
 1. Di Cloudflare, buka **Workers & Pages → stag → Settings → Build**. Di **Build Variables and Secrets**, tambahkan variabel `NEXT_PUBLIC_SENTRY_DSN`, tempel nilai yang disalin, lalu simpan.
-2. Di **Build configuration**, isi **Build command** dengan `pnpm --filter @ssn/web build`. Perintah ini membuat versi web dengan membaca DSN dan kode versi dari Cloudflare. Build web repo melalui Turbo saat ini menyaring kedua variabel tersebut.
-3. Buka **Deployments → View build history**. Jalankan ulang build terbaru di cabang `main` agar Staging memakai pengaturan baru.
-4. Untuk Prod nanti, ulangi langkah ini pada Worker **app** ketika Owner mengizinkan rilis. Untuk mematikan pemantauan, hapus variabel DSN dan jalankan ulang build.
+2. Buka **Deployments → View build history**. Jalankan ulang build terbaru di cabang `main` agar Staging memakai pengaturan baru. Cloudflare memasukkan kode versi secara otomatis.
+3. Untuk Prod nanti, ulangi langkah ini pada Worker **app** ketika Owner mengizinkan rilis. Untuk mematikan pemantauan, hapus variabel DSN dan jalankan ulang build.
 
 [Pengaturan build Cloudflare](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
 

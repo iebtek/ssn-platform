@@ -9,7 +9,7 @@ Supabase lokal `ssn-ck-jalur-3`, Chromium 360 px. Playwright melayani URL Stagin
 | Galat CK | Respons `SKU_KEMBAR` menghasilkan pesan validasi pada layar tanpa laporan. HTTP 500 pada simpan bahan menambah satu laporan dengan nama operasi. Isi formulir dan pesan mentah server tidak ikut. |
 | DSN kosong | Build terpisah tanpa DSN menghasilkan nol permintaan ke Sentry saat galat browser sengaja dipicu. |
 | Panduan Owner | [Pengaturan Staging, email dan pembacaan laporan](DEV-P6g.md). |
-| Perintah build Worker | `pnpm --filter @ssn/web build` lulus secara lokal dengan konfigurasi palsu. DSN dan kode versi uji muncul di hasil ekspor. |
+| Perintah build Worker | `pnpm build` lewat Turbo lulus secara lokal. DSN palsu dan kode versi uji muncul di ekspor `apps/web/out`. Build kedua tanpa DSN tidak memuat alamat DSN palsu. |
 
 Tes `tests/p6g-pantau.spec.ts` dijalankan dua kali sesuai jenis build. Gunakan `P6G_UJI_AKTIF=1` dengan DSN palsu yang memakai host `*.ingest.sentry.io` dan `WORKERS_CI_COMMIT_SHA=p6g-uji` saat membuat build uji. Untuk build tanpa DSN, jalankan tes tanpa `P6G_UJI_AKTIF`. Pada tiap putaran hanya skenario yang cocok dengan build tersebut dijalankan.
 
