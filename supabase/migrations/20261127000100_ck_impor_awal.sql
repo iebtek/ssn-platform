@@ -9,6 +9,20 @@ begin
   return ck.ck_simpan_supplier(data);
 end $$;
 
+-- Saat ada konflik, parameter kode ($1) berbeda dari kolom ck.bahan.kode.
+create or replace function ck.daftarkan_sku(kode text,bahan uuid,satuan uuid) returns void
+language plpgsql set search_path='' as $$
+declare pemilik jsonb;
+begin
+  insert into ck.sku values(lower(btrim($1)),bahan,satuan) on conflict do nothing;
+  if not found then
+    select jsonb_build_object('bahan',b.nama,'satuan',s.satuan,'sku',$1) into pemilik
+      from ck.sku k join ck.bahan b on b.id=k.bahan_id left join ck.bahan_satuan s on s.id=k.satuan_id
+      where k.sku=lower(btrim($1));
+    raise exception using message='SKU_KEMBAR',detail=pemilik::text;
+  end if;
+end $$;
+
 create function ck.kategori_impor(n text, tipe ck.jenis_item) returns uuid
 language plpgsql set search_path='' as $$
 declare k uuid;
