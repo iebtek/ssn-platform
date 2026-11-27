@@ -714,7 +714,7 @@ function LayarPembelian({
                       </>,
                     )}
                   {field(
-                    faktur && baca ? "Pemasok" : "Supplier",
+                    "Supplier",
                     "supplier",
                     <Choice
                       readOnly={baca}
@@ -772,7 +772,7 @@ function LayarPembelian({
                 </FieldGroup>
               </FieldSet>
               {faktur && baca && (
-                <dl aria-label="Detail pemasok" className="grid gap-2 md:grid-cols-3">
+                <dl aria-label="Detail supplier" className="grid gap-2 md:grid-cols-3">
                   {[
                     ["Alamat", pemasok?.alamat],
                     ["Kota", pemasok?.kota],
@@ -816,11 +816,13 @@ function LayarPembelian({
                   <Table
                     aria-label="Penerimaan Faktur"
                     tabIndex={0}
-                    className="w-full focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&_td]:align-top"
+                    className="w-full focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&_td]:align-top lg:[&_th:not(:first-child)]:w-px"
                   >
                     <TableHeader className="bg-muted">
                       <TableRow>
-                        <TableHead scope="col">Produk</TableHead>
+                        <TableHead scope="col" className="lg:w-full">
+                          Produk
+                        </TableHead>
                         {data.izin && (
                           <TableHead scope="col" className="text-right">
                             Harga Beli (Rp)
@@ -866,9 +868,11 @@ function LayarPembelian({
                             : b.harga;
                         return (
                           <TableRow key={b.bahan} data-testid="baris-barang">
-                            <TableCell className="w-44 min-w-36 max-w-44 whitespace-normal wrap-anywhere">
+                            <TableCell className="w-44 min-w-36 max-w-44 whitespace-normal wrap-anywhere lg:w-full lg:max-w-none">
                               {baca || dariPO ? (
-                                <span className="block max-w-40 font-medium">{nama}</span>
+                                <span className="block max-w-40 font-medium lg:line-clamp-2 lg:max-w-none">
+                                  {nama}
+                                </span>
                               ) : (
                                 <>
                                   <span id={"label-produk-" + i} className="sr-only">
@@ -880,7 +884,7 @@ function LayarPembelian({
                                     value={b.bahan}
                                     placeholder="Pilih bahan"
                                     disabled={sibuk}
-                                    triggerClassName="min-h-8 w-full py-1 whitespace-normal wrap-anywhere data-[size=default]:h-auto *:data-[slot=select-value]:block"
+                                    triggerClassName="min-h-8 w-full py-1 whitespace-normal wrap-anywhere data-[size=default]:h-auto *:data-[slot=select-value]:block lg:*:data-[slot=select-value]:line-clamp-2"
                                     values={[
                                       { name: nama, value: b.bahan },
                                       ...data.bahan
@@ -899,11 +903,11 @@ function LayarPembelian({
                               )}
                             </TableCell>
                             {data.izin && (
-                              <TableCell className="min-w-32">
+                              <TableCell className="min-w-32 lg:min-w-0">
                                 <Input
                                   id={"harga-" + i}
                                   aria-label="Harga Beli"
-                                  className="text-right tabular-nums"
+                                  className="text-right tabular-nums lg:w-28"
                                   disabled={terkunci}
                                   inputMode="decimal"
                                   value={uang(harga)}
@@ -916,13 +920,14 @@ function LayarPembelian({
                                 />
                               </TableCell>
                             )}
-                            <TableCell className="min-w-24">
+                            <TableCell className="min-w-24 lg:min-w-0">
                               <span id={"label-unit-" + i} className="sr-only">
                                 Satuan
                               </span>
                               <Choice
                                 id={"unit-" + i}
                                 labelId={"label-unit-" + i}
+                                triggerClassName="w-full lg:w-24"
                                 value={b.satuan}
                                 readOnly={baca}
                                 disabled={terkunci || dariPO}
@@ -944,11 +949,11 @@ function LayarPembelian({
                                 }}
                               />
                             </TableCell>
-                            <TableCell className="min-w-28">
+                            <TableCell className="min-w-28 lg:min-w-0">
                               <Input
                                 id={"qty-" + i}
                                 aria-label="Diterima"
-                                className="text-right tabular-nums"
+                                className="text-right tabular-nums lg:w-24"
                                 disabled={terkunci}
                                 inputMode="decimal"
                                 value={b.jumlah}
@@ -963,27 +968,27 @@ function LayarPembelian({
                                 </p>
                               )}
                               {berlebih && (
-                                <p className="whitespace-normal text-xs text-red-900 dark:text-red-200">
+                                <p className="whitespace-normal text-xs text-red-900 lg:max-w-24 dark:text-red-200">
                                   Diterima melebihi sisa.
                                 </p>
                               )}
                             </TableCell>
                             {dariPO && (
-                              <TableCell className="min-w-24">
+                              <TableCell className="min-w-24 lg:min-w-0">
                                 <Input
                                   aria-label="Sisa"
                                   disabled
-                                  className="text-right tabular-nums"
+                                  className="text-right tabular-nums lg:w-24"
                                   value={formatNumber(sisa)}
                                 />
                               </TableCell>
                             )}
                             {data.izin && (
-                              <TableCell className="min-w-32">
+                              <TableCell className="min-w-32 lg:min-w-0">
                                 <Input
                                   id={"nominal-" + i}
                                   aria-label="Total (Rp)"
-                                  className="text-right tabular-nums"
+                                  className="text-right tabular-nums lg:w-28"
                                   disabled={terkunci}
                                   inputMode="decimal"
                                   value={

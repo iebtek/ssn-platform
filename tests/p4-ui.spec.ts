@@ -147,7 +147,8 @@ for (const tema of ["terang", "gelap"])
           tema === "gelap",
         );
       const shot = (layar: string) =>
-        info.project.name.startsWith("chromium")
+        info.project.name.startsWith("chromium") &&
+        (process.env.P4_SCREENSHOTS !== "kompat" || (jenis === "FP" && ["form", "detail"].includes(layar)))
           ? banding(ref, page, [jenis, layar, page.viewportSize()!.width, tema].join("-"))
           : Promise.resolve();
       await cocok("judul daftar", page.locator("h1"), ref.locator("h1"), judul);
@@ -273,9 +274,10 @@ for (const tema of ["terang", "gelap"])
         await expect(tabel.getByRole("button", { name: /^Hapus / })).toHaveCount(0);
         const produk = lengkap.getByRole("cell").first();
         await expect(produk).toHaveCSS("white-space", "normal");
-        expect((await produk.getByText(namaLama, { exact: true }).boundingBox())!.width).toBeLessThanOrEqual(
-          160,
-        );
+        if (viewport!.width === 360)
+          expect(
+            (await produk.getByText(namaLama, { exact: true }).boundingBox())!.width,
+          ).toBeLessThanOrEqual(160);
       }
       await page.goto("/central-kitchen/" + slug + "/?id=" + jenis + "0");
       await expect(page.getByRole("button", { name: "Ubah" })).toBeEnabled();
@@ -300,8 +302,8 @@ for (const tema of ["terang", "gelap"])
           await expect(page.getByLabel("Catatan")).toBeDisabled();
           if (jenis === "FP") {
             await expect(page.getByLabel("No. Faktur Supplier")).toHaveValue("REF-1");
-            await expect(page.getByLabel("Pemasok", { exact: true })).toHaveValue("Supplier Tepung");
-            await expect(page.getByLabel("Detail pemasok")).toContainText("Kota Contoh");
+            await expect(page.getByLabel("Supplier", { exact: true })).toHaveValue("Supplier Tepung");
+            await expect(page.getByLabel("Detail supplier")).toContainText("Kota Contoh");
           }
         }
         await cocok("judul " + layar, page.locator("h1:visible"), ref.locator("h1"), judul);
@@ -342,6 +344,22 @@ for (const tema of ["terang", "gelap"])
           const qtyY = (await penerimaan.getByLabel("Diterima", { exact: true }).boundingBox())!.y;
           expect(Math.abs(hargaY - qtyY)).toBeLessThan(1);
           if (viewport!.width === 360) await cekBeku(penerimaan, 0);
+          else {
+            const [produk, ...kolomLain] = await penerimaan
+              .getByRole("columnheader")
+              .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+            expect(produk).toBeGreaterThan(Math.max(...kolomLain));
+            expect(kolomLain[0]).toBeLessThanOrEqual(128);
+            expect(kolomLain[2]).toBeLessThanOrEqual(112);
+            const nama = penerimaan.getByText(namaLama, { exact: true });
+            const ukuran = await nama.evaluate((el) => ({
+              tinggi: el.getBoundingClientRect().height,
+              satuBaris: parseFloat(getComputedStyle(el).lineHeight),
+              tinggiIsi: el.scrollHeight,
+            }));
+            expect(ukuran.tinggi).toBeLessThanOrEqual(2 * ukuran.satuBaris + 1);
+            expect(ukuran.tinggiIsi).toBeLessThanOrEqual(ukuran.tinggi + 1);
+          }
         }
         await cocok(
           "ringkasan",

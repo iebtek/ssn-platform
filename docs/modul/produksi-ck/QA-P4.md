@@ -95,3 +95,10 @@ Tangkapan diperbarui untuk daftar, kalender, dan dialog Atur Barang. Tes memakai
 | U13–U16 dan batas nama pada master | Wilayah C#1 | Komponen tanggal dan Select bersama, breadcrumb, status menu samping, serta penegakan batas nama saat simpan atau impor mengikuti putaran C#1. P4 menguji ulang perilaku filter yang sudah ada. |
 
 Typecheck, lint, tes unit, dan build lokal lulus. Supabase jalur 2 lulus 19 pemeriksaan SQL. Playwright lulus 6 alur transaksi dengan axe, 6 uji tampilan, dan 3 uji tautan langsung di Chromium 360/1280 dan WebKit 360. Alur transaksi dan tampilan memakai tema terang dan gelap. Clipboard perangkat asli, iPhone fisik, Google sungguhan, CI, serta pemasangan migrasi dan pratinjau Staging belum diverifikasi.
+
+## Perbaikan tinjauan PM
+
+- Seluruh `pnpm exec supabase test db` lulus di jalur 2. Lima berkas memuat 300 tes, termasuk `undangan.test.sql` untuk peran tanpa akses CK. P4 menguji hapus draf lewat argumen JSONB.
+- Uji tampilan Faktur mengukur Produk sebagai kolom terlebar di 1280 px dan nama contoh lama tampil utuh dalam maksimal dua baris. Uji juga memeriksa lebar Harga Beli dan Diterima, label Supplier di detail, dan kolom Produk tetap beku di 360 px. [Form 1280](qa-screenshot/p4/banding-FP-form-1280-terang.png) · [Detail 1280](qa-screenshot/p4/banding-FP-detail-1280-terang.png)
+- CI main, pemasangan migrasi perbaikan di Staging, dan iPhone fisik belum diverifikasi di putaran ini.
+- Typecheck, lint, unit, dan build lulus. Playwright lulus 12 skenario di Chromium 360/1280 dan WebKit 360 pada tema terang dan gelap, termasuk pemeriksaan axe pada alur transaksi.

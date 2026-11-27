@@ -49,3 +49,7 @@ Header form dan detail menempatkan status di samping judul dan tombol outline Ke
 - No. Faktur Supplier disimpan terpisah dari nomor sistem, dibatasi 50 karakter di form dan database, dan bisa dipakai untuk mencari Faktur. Nomor dari dokumen lama tetap kosong. Permintaan simpan dari pemanggil lama yang belum mengirim kolom baru mempertahankan nilai yang ada. Detail membaca kontak dari data supplier saat ini.
 - Tabel Faktur menggunakan kolom Produk beku saat digulir, angka rata kanan, serta Total yang tetap bisa diisi untuk alur nominal pembelian. Baris PO lengkap terkunci. Catatan memakai kartu tersendiri, dengan label Catatan di cetak PO.
 - Pemilih tanggal dan pilihan komponen bersama, breadcrumb, serta status menu samping mengikuti pembagian wilayah putaran ini. P4 hanya membatasi lebar nama produk di tabel. Batas nama baru pada master dan impor ada di P3.
+
+## Perbaikan tinjauan PM
+
+Migrasi `20261127000600_ck_p4_hapus_draf_jsonb.sql` mengganti kedua fungsi hapus draf P4 dengan kontrak `data jsonb` berisi ID, seragam dengan P5. Fungsi memeriksa peran sebelum membaca ID. Migrasi awal tetap utuh karena sudah diterapkan di Staging. Tabel penerimaan Faktur memberi ruang utama untuk Produk pada laptop dan membatasi tampilan nama hingga dua baris. Detail memakai label Supplier seperti form.

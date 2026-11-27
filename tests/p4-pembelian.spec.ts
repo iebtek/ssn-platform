@@ -49,7 +49,10 @@ for (const tema of ["terang", "gelap"])
       );
       const { violations } = await new AxeBuilder({ page }).analyze();
       expect(violations.map((v) => [v.id, v.nodes.map((n) => [n.target, n.failureSummary])])).toEqual([]);
-      if (process.env.P4_SCREENSHOTS) {
+      if (
+        process.env.P4_SCREENSHOTS &&
+        (process.env.P4_SCREENSHOTS !== "kompat" || ["faktur", "penerimaan"].includes(nama))
+      ) {
         const dir = "docs/modul/produksi-ck/qa-screenshot/p4";
         await mkdir(dir, { recursive: true });
         if (nama === "penerimaan" && page.viewportSize()!.width === 360) {
@@ -206,7 +209,7 @@ for (const tema of ["terang", "gelap"])
     await periksa("faktur");
     await expect(page.getByLabel("No. Faktur Supplier", { exact: true })).toBeDisabled();
     await expect(page.getByLabel("No. Faktur Supplier", { exact: true })).toHaveValue(nomorSupplier);
-    await expect(page.getByLabel("Pemasok", { exact: true })).toHaveValue(supplier);
+    await expect(page.getByLabel("Supplier", { exact: true })).toHaveValue(supplier);
     const kartu = await call("ck_kartu_stok?item_id=eq." + bahan + "&tanggal=eq.2026-10-19");
     expect(kartu).toEqual([expect.objectContaining({ kolom_daftar: "Faktur", perubahan: 50000 })]);
     const rekap = await call("rpc/ck_rekap_stok", { mulai: "2026-10-19", akhir: "2026-10-19" });

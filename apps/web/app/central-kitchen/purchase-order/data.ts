@@ -165,12 +165,12 @@ export async function hapusDraf(jenis: Jenis, id: string) {
   // Kontrak lokal migrasi P4 sampai tipe database bersama dibuat ulang.
   type RpcHapus = (
     nama: "ck_hapus_po_draf" | "ck_hapus_faktur_draf",
-    args: { id: string },
+    args: { data: { id: string } },
   ) => PromiseLike<{ error: { message: string; details?: string } | null }>;
   const client = db();
   const rpc = client.rpc as unknown as RpcHapus;
   const { error } = await rpc.call(client, jenis === "po" ? "ck_hapus_po_draf" : "ck_hapus_faktur_draf", {
-    id,
+    data: { id },
   });
   if (error) throw new Error(pesanGalatCK(error));
 }
