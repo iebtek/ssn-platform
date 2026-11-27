@@ -1,3 +1,4 @@
+import { buktiPutaranB } from "./bukti-putaran-b";
 import { mkdir, writeFile } from "node:fs/promises";
 import { test, expect, type Page, type Locator } from "@playwright/test";
 
@@ -266,14 +267,16 @@ for (const tema of ["terang", "gelap"])
         viewport?.width === 360 ? 1 : 2,
       );
       await kalender
-        .getByRole("button", { name: "5 Nov 2026", exact: true })
+        .getByRole("button", { name: "5 November 2026", exact: true })
         .click();
       await kalender
-        .getByRole("button", { name: "17 Nov 2026", exact: true })
+        .getByRole("button", { name: "17 November 2026", exact: true })
         .click();
       await expect(
-        kalender.getByText("5 Nov 2026 – 17 Nov 2026", { exact: true }),
+        kalender.getByText("05 November 2026 - 17 November 2026", { exact: true }),
       ).toBeVisible();
+      await expect(kalender.getByRole("button", { name: "Hapus filter" })).toHaveCount(0);
+      await buktiPutaranB(page, info, "daftar-stok-filter-" + tema);
       await kalender.getByRole("button", { name: "Batal" }).click();
       await expect(
         page.getByRole("button", { name: /Filter Tanggal/ }),
@@ -484,8 +487,18 @@ for (const tema of ["terang", "gelap"])
           page.getByRole("cell", { name: "27/11/2026" }).first(),
         ).toBeVisible();
         await gambar("daftar-" + slug);
+        await page.getByRole("button", { name: "Filter Tanggal", exact: true }).click();
+        const kalenderDaftar = page.getByRole("dialog", { name: "Pilih rentang tanggal" });
+        await expect(kalenderDaftar.getByRole("status")).toHaveText("Semua tanggal");
+        await buktiPutaranB(page, info, slug + "-filter-" + tema);
+        await kalenderDaftar.getByRole("button", { name: "Batal", exact: true }).click();
         await ref.goto("/gaya/b/faktur/");
         await page.getByRole("button", { name: "Buat dokumen" }).click();
+        await page.getByLabel("Tanggal", { exact: true }).click();
+        const kalenderForm = page.getByRole("dialog", { name: "Pilih tanggal", exact: true });
+        await expect(kalenderForm.getByRole("button", { pressed: true })).toHaveCount(1);
+        await buktiPutaranB(page, info, slug + "-form-" + tema);
+        await page.keyboard.press("Escape");
         await page.getByRole("button", { name: "Atur Barang" }).click();
         const pemilih = page.getByRole("dialog", { name: "Atur Barang" });
         const kategori = pemilih.getByRole("button", {
@@ -594,8 +607,7 @@ for (const tema of ["terang", "gelap"])
           for (const label of ["Satuan", "Alasan"]) {
             await expect(sel.getByRole("columnheader", { name: label, exact: true })).toBeVisible();
             await expect(sel.getByRole("combobox", { name: label, exact: true })).toBeVisible();
-            const kelasLabel = sel.locator("tbody label").getByText(label, { exact: true });
-            await expect(kelasLabel).toHaveClass(/sr-only/);
+            await expect(sel.locator("tbody").getByText(label, { exact: true })).toHaveCount(0);
           }
         }
         await gambar("form-" + slug);

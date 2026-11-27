@@ -28,6 +28,8 @@ jobs:
           fetch-depth: 0
       - name: Pilih pemeriksaan cabang
         id: scope
+        env:
+          PUSH_BEFORE: ${{ github.event.before }}
         run: python3 scripts/ci/checks.py
       - name: Uji pemilihan langkah dengan contoh commit
         if: steps.scope.outputs.code == 'true'
@@ -66,12 +68,29 @@ jobs:
         if: steps.scope.outputs.code == 'true'
       - run: pnpm build
         if: steps.scope.outputs.web == 'true'
-      - run: pnpm exec playwright install --with-deps chromium webkit
+      - name: Baca versi Playwright
+        id: playwright
         if: steps.scope.outputs.web == 'true'
-      - run: pnpm test:e2e --grep-invert "alamat kosong"
+        run: node -p '"version=" + require("@playwright/test/package.json").version' >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v5
+        id: browser
+        if: steps.scope.outputs.web == 'true'
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+      - run: pnpm exec playwright install-deps chromium webkit
+        if: steps.scope.outputs.web == 'true'
+      - run: pnpm exec playwright install chromium webkit
+        if: steps.scope.outputs.web == 'true' && steps.browser.outputs.cache-hit != 'true'
+      - name: Uji browser sesuai cakupan
+        env:
+          PW_SPECS: ${{ steps.scope.outputs.specs }}
+        run: |
+          mapfile -t specs < <(jq -r '.[]' <<< "$PW_SPECS")
+          pnpm test:e2e "${specs[@]}" --grep-invert "alamat kosong"
         if: steps.scope.outputs.web == 'true'
       - name: Uji aplikasi lama tanpa alamat
-        if: steps.scope.outputs.web == 'true'
+        if: steps.scope.outputs.web == 'true' && (steps.scope.outputs.specs == '[]' || contains(fromJSON(steps.scope.outputs.specs), 'tests/area.spec.ts'))
         env:
           NEXT_PUBLIC_APLIKASI_LAMA_URL: ""
         run: |

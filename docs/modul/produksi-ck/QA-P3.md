@@ -78,3 +78,16 @@ Bahan Baku dan Supplier memakai 25 baris secara bawaan, dengan pilihan 25/50/75/
 ### Peraga U13 dan U14
 
 Halaman Contoh Komponen menampilkan rentang bawaan 1–30 November 2026, versi Semua tanggal dengan Hapus filter setelah memilih rentang, dan Select untuk kategori serta paging. Tiga skenario Playwright lolos di Chromium 360/1280 dan WebKit 360. Tes memeriksa jumlah kalender, pilihan cepat bergulir di HP, warna dan bentuk rentang, Batal/Terapkan, Hapus filter, serta paging 25/50/75/100 lewat keyboard. Axe pada kalender lolos. Tangkapan halaman ini tersimpan sebagai `*-peraga-*.png`. Typecheck, lint, tes unit, dan build lokal lolos.
+
+## Putaran B · U13/U14 dan CI
+
+| Kriteria | Bukti lokal |
+| --- | --- |
+| Komponen CK bersama | Pencarian kode tidak menemukan tag Select bawaan atau isian tanggal bawaan. Kedua modul kalender lokal P4/P5 sudah dihapus. |
+| Kalender daftar | PO, Faktur, Opname, Terbuang, dan Contoh Komponen membuka RentangTanggal dari bar filter. Tes memeriksa perilaku Batal, Terapkan dan Hapus filter. Daftar Stok tetap Bulan Ini dan tes memastikan Hapus filter tidak tersedia. |
+| Kalender form dan Select | Playwright mengubah tanggal lewat kalender dan memeriksa tanggal tersimpan serta isian detail nonaktif. Kontrol paging memakai pilihan 25/50/75/100. Bukti visual `*-putaran-b-*.png` dan `*-peraga-*-kalender.png` mencakup 360 dan 1280 px. Tema gelap diuji di Chromium 1280. |
+| Pemetaan CI dan fixture | Uji Python mencakup pemilihan tes area, perubahan bersama, dan push dokumen saja. Fixture browser dibundel sebelum navigasi dan tes menunggu render sebelum mengecek Catatan. |
+
+Waktu cache di GitHub Actions, Staging, dan iPhone fisik belum diuji di putaran ini.
+
+Typecheck, lint, tes unit, tiga tes Python CI dan build lokal lolos. Playwright lulus 150 skenario utama dan 3 skenario alamat aplikasi lama kosong. Tes fixture di WebKit 360 lulus lima kali berturut-turut. Empat skenario visual P5 lulus ulang pada build final sesudah reset paging disambungkan juga ke daftar Opname dan Terbuang.

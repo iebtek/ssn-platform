@@ -1,5 +1,5 @@
 "use client";
-import { useId, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Check, Trash2 } from "lucide-react";
 import { jalankanCK } from "@ssn/db";
 import { toBase, parseNonNegativeNumber } from "@ssn/domain";
@@ -24,8 +24,9 @@ import {
   FieldLabel,
 } from "../../gaya/b/_ui/field";
 import { Textarea } from "../../gaya/b/_ui/textarea";
-import * as Select from "../../gaya/b/_ui/select";
-import { FilterTanggal } from "../daftar-stok/tanggal";
+import { Pilihan } from "../_bersama/pilihan";
+import { PilihTanggal } from "../_bersama/pilih-tanggal";
+import { RentangTanggal } from "../_bersama/rentang-tanggal";
 import { ProductFilter } from "../daftar-stok/filter";
 import {
   AlertDialog,
@@ -103,40 +104,7 @@ function NilaiTersimpan({ label, nilai }: { label: string; nilai: string }) {
     />
   );
 }
-function Pilihan({
-  label,
-  values,
-  value,
-  onChange,
-}: {
-  label: string;
-  values: string[];
-  value: string;
-  onChange: (v: string) => void;
-}) {
-  const id = useId();
-  return (
-    <Field className="min-w-0">
-      <FieldLabel htmlFor={id} className="sr-only">{label}</FieldLabel>
-      <Select.Select
-        items={values.map((v) => ({ value: v, label: v }))}
-        value={value || null}
-        onValueChange={(v) => onChange(v ?? "")}
-      >
-        <Select.SelectTrigger id={id} className={"w-full " + latarIsian}>
-          <Select.SelectValue placeholder={"Pilih " + label.toLowerCase()} />
-        </Select.SelectTrigger>
-        <Select.SelectContent>
-          {values.map((v) => (
-            <Select.SelectItem key={v} value={v}>
-              {v}
-            </Select.SelectItem>
-          ))}
-        </Select.SelectContent>
-      </Select.Select>
-    </Field>
-  );
-}
+
 function useSaldoTanggal(tanggal: string) {
   return useMuat(
     useCallback(async () => {
@@ -430,7 +398,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
               value={nomor}
               onChange={(e) => cariNomor(e.target.value)}
             />
-            <FilterTanggal
+            <RentangTanggal semuaTanggal
               nilai={[dari, akhir]}
               ubah={(a, b) => {
                 setDari(a);
@@ -456,6 +424,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
           <p role="alert">Periksa urutan tanggal.</p>
         ) : docs.data ? (
           <Tabel
+            periode={dari + "/" + akhir}
             rapat
             kolom={[
               "Nomor",
@@ -586,14 +555,8 @@ export function Layar({ jenis }: { jenis: Jenis }) {
           <FieldGroup className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <Field className="min-w-0">
               <FieldLabel htmlFor="tanggal">Tanggal</FieldLabel>
-              <Input
-                id="tanggal"
-                type="date"
-                className={latarIsian}
-                disabled={!edit}
-                value={edit ? tanggal : doc!.tanggal}
-                onChange={(e) => setTanggal(e.target.value)}
-              />
+              <PilihTanggal id="tanggal" disabled={!edit}
+                nilai={edit ? tanggal : doc!.tanggal} ubah={setTanggal} />
             </Field>
             <Field className="min-w-0">
               <FieldLabel htmlFor="nomor">Nomor dokumen</FieldLabel>
@@ -793,16 +756,18 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                     <Pilihan
                       key="satuan"
                       label="Satuan"
-                      values={b.satuan.map((s) => s.nama)}
+                      opsi={b.satuan.map((s) => ({ label: s.nama, value: s.nama }))}
+                      placeholder="Pilih satuan"
                       value={r.satuan}
-                      onChange={(satuan) => ubah(r.id, { satuan })}
+                      ubah={(satuan) => ubah(r.id, { satuan })}
                     />,
                     <Pilihan
                       key="alasan"
                       label="Alasan"
-                      values={alasan}
+                      opsi={alasan.map((label) => ({ label, value: label }))}
+                      placeholder="Pilih alasan"
                       value={r.alasan}
-                      onChange={(alasan) => ubah(r.id, { alasan })}
+                      ubah={(alasan) => ubah(r.id, { alasan })}
                     />,
                     <FotoTerbuang
                       key="foto"

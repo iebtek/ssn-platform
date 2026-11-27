@@ -1,3 +1,4 @@
+import { buktiPutaranB } from "./bukti-putaran-b";
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { sesiUji, storageUji } from "./local-auth.mjs";
 import { randomUUID } from "node:crypto";
@@ -243,15 +244,16 @@ for (const tema of ["terang", "gelap"])
       ]) {
         await expect(kalender.getByRole("button", { name: nama, exact: true })).toBeVisible();
       }
+      await buktiPutaranB(page, info, slug + "-filter-" + tema);
       if (process.env.P4_SCREENSHOTS !== "tinjauan-b") await shot("filter-tanggal");
       await kalender.getByRole("button", { name: "Kemarin", exact: true }).click();
       await kalender.getByRole("button", { name: "Batal", exact: true }).click();
       await expect(tanggal).toBeVisible();
       await expect(tabelDokumen.getByRole("row")).toHaveCount(jumlahBaris);
       await tanggal.click();
-      await kalender.getByRole("button", { name: "26 Nov 2026", exact: true }).click();
+      await kalender.getByRole("button", { name: "26 November 2026", exact: true }).click();
       await expect(kalender.getByRole("button", { name: "Terapkan" })).toBeDisabled();
-      await kalender.getByRole("button", { name: "27 Nov 2026", exact: true }).click();
+      await kalender.getByRole("button", { name: "27 November 2026", exact: true }).click();
       await kalender.getByRole("button", { name: "Terapkan" }).click();
       await expect(tabelDokumen.getByRole("row")).toHaveCount(jumlahBaris - 1);
       await page
@@ -315,7 +317,16 @@ for (const tema of ["terang", "gelap"])
           });
         expect((await posisi(nyata)).x).toEqual((await posisi(contoh)).x);
         expect((await posisi(nyata)).width).toEqual((await posisi(contoh)).width);
-        await cocok("tanggal", page.locator("#tanggal"), ref.locator("#date"), bentuk);
+        const tanggalForm = page.getByLabel("Tanggal", { exact: true });
+        await cocok("tanggal", tanggalForm, ref.locator("#date"), bentuk);
+        if (layar === "detail") await expect(tanggalForm).toBeDisabled();
+        else {
+          await tanggalForm.click();
+          const kalenderForm = page.getByRole("dialog", { name: "Pilih tanggal", exact: true });
+          await expect(kalenderForm.getByRole("button", { pressed: true })).toHaveCount(1);
+          await buktiPutaranB(page, info, slug + "-form-" + tema);
+          await page.keyboard.press("Escape");
+        }
         await cocok(
           "supplier",
           page.locator("#supplier"),

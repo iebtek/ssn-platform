@@ -1,3 +1,4 @@
+import { Pilihan } from "../_bersama/pilihan";
 import { useState, type ReactNode, type UIEvent } from "react";
 import {
   ArrowDownUp,
@@ -20,7 +21,7 @@ import { Input } from "../../gaya/b/_ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../gaya/b/_ui/table";
 import { formatRupiah } from "../_bersama/isian";
 import { ProductFilter } from "./filter";
-import { FilterTanggal } from "./tanggal";
+import { RentangTanggal } from "../_bersama/rentang-tanggal";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -143,7 +144,7 @@ export function Daftar({
                 setPage(1);
               }}
             />
-            <FilterTanggal
+            <RentangTanggal semuaTanggal
               nilai={[awal, akhir]}
               ubah={(a, b) => {
                 setAwal(a);
@@ -297,22 +298,16 @@ export function Daftar({
             </TableBody>
           </Table>
         </div>{" "}
-        <div className="flex items-center justify-between gap-1 px-1 text-sm sm:gap-2 sm:px-2">
-          <label className="flex items-center gap-2">
-            <span>Baris per halaman</span>
-            <select
-              className="h-8 rounded-md border bg-background px-1 sm:px-2"
-              value={pageSize}
-              onChange={(e) => {
-                setPageSize(Number(e.target.value));
+        <div className="flex flex-wrap items-center justify-between gap-1 px-1 text-sm sm:gap-2 sm:px-2">
+          <div className="flex items-center gap-1 sm:gap-2">
+            <span className="whitespace-nowrap">Baris per halaman</span>
+            <Pilihan label="Baris per halaman" className="w-auto gap-1 px-1 sm:px-2" value={String(pageSize)}
+              ubah={(nilai) => {
+                setPageSize(Number(nilai));
                 setPage(1);
               }}
-            >
-              {[25, 50, 75, 100].map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-          </label>
+              opsi={[25, 50, 75, 100].map((n) => ({ value: String(n), label: String(n) }))} />
+          </div>
           <div className="flex items-center gap-2">
             <span className="font-medium">
               {current} dari {pages}

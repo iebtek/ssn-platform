@@ -106,14 +106,20 @@ function Kalender({ awal, rentang, pilih }: { awal: string; rentang: Periode; pi
   );
 }
 
-export function RentangTanggal({
+export function PemilihKalender({
   nilai,
   ubah,
   semuaTanggal = false,
+  satuTanggal = false,
+  id,
+  disabled,
 }: {
   nilai: Periode;
   ubah: (mulai: string, sampai: string) => void;
   semuaTanggal?: boolean;
+  satuTanggal?: boolean;
+  id?: string;
+  disabled?: boolean;
 }) {
   const hp = useSyncExternalStore(pantauLayar, layarHp, layarAwal);
   const [terbuka, aturTerbuka] = useState(false);
@@ -130,22 +136,22 @@ export function RentangTanggal({
     ubah(...rentang);
     aturTerbuka(false);
   }
-  const teks = nilai[0] && nilai[1]
-    ? [...new Set(nilai)].map((d) => singkat.format(tanggal(d))).join(" – ")
-    : "Tanggal";
+  const teks = nilai[0] && nilai[1] ? ringkasRentang(nilai) : "Tanggal";
+  const judul = satuTanggal ? "Pilih tanggal" : "Pilih rentang tanggal";
   const drafTampil = [...new Set(draft.filter(Boolean))]
     .map((d) => lengkap.format(tanggal(d))).join(" - ");
   const trigger = (
-    <TombolFilter type="button" variant="outline" className="max-w-full whitespace-normal border-dashed"
-      aria-label={"Filter Tanggal" + (teks === "Tanggal" ? "" : " · " + teks)}>
+    <TombolFilter id={id} type="button" variant="outline" disabled={disabled}
+      className={satuTanggal ? "w-full justify-start bg-background text-base md:text-sm dark:bg-background" : "max-w-full whitespace-normal border-dashed"}
+      aria-label={satuTanggal ? undefined : "Filter Tanggal" + (teks === "Tanggal" ? "" : " · " + teks)}>
       <CalendarDays />
       {teks}
     </TombolFilter>
   );
   const isi = (
     <>
-      <div className="grid min-w-0 gap-3 md:grid-cols-[auto_1fr] md:gap-4">
-        <div aria-label="Rentang cepat" role="group"
+      <div className={"grid min-w-0 gap-3 " + (satuTanggal ? "" : "md:grid-cols-[auto_1fr] md:gap-4")}>
+        {!satuTanggal && <div aria-label="Rentang cepat" role="group"
           className="flex min-w-0 gap-1 overflow-x-auto pb-1 md:flex-col md:overflow-visible md:border-r md:pr-3">
           {Object.entries(pilihanCepatTanggal(hariIni())).map(([nama, rentang]) => {
             const aktif = draft[0] === rentang[0] && draft[1] === rentang[1];
@@ -160,8 +166,8 @@ export function RentangTanggal({
               </Button>
             );
           })}
-        </div>
-        <div className="relative grid min-w-0 gap-4 md:grid-cols-2">
+        </div>}
+        <div className={"relative grid min-w-0 gap-4 " + (satuTanggal ? "" : "md:grid-cols-2")}>
           <Button type="button" variant="outline" size="icon" className="absolute top-0 left-0 size-6"
             aria-label="Bulan sebelumnya" onClick={() => aturBulan(bulan(bulanAwal, -1))}>
             <ChevronLeft />
@@ -170,15 +176,16 @@ export function RentangTanggal({
             aria-label="Bulan berikutnya" onClick={() => aturBulan(bulan(bulanAwal, 1))}>
             <ChevronRight />
           </Button>
-          {(hp ? [bulanAwal] : [bulanAwal, bulan(bulanAwal, 1)]).map((m) => (
+          {(hp || satuTanggal ? [bulanAwal] : [bulanAwal, bulan(bulanAwal, 1)]).map((m) => (
             <Kalender key={m} awal={m} rentang={draft} pilih={(hari) => {
-              if (!draft[0] || draft[1]) aturDraft([hari, ""]);
+              if (satuTanggal) terapkan([hari, hari]);
+              else if (!draft[0] || draft[1]) aturDraft([hari, ""]);
               else aturDraft(hari < draft[0] ? [hari, draft[0]] : [draft[0], hari]);
             }} />
           ))}
         </div>
       </div>
-      <footer className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+      {!satuTanggal && <footer className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
         <div className="text-sm">
           <p role="status">{drafTampil || "Semua tanggal"}</p>
           {semuaTanggal && (nilai[0] || draft[0]) && (
@@ -190,24 +197,36 @@ export function RentangTanggal({
           <Button type="button" variant="outline" onClick={() => aturTerbuka(false)}>Batal</Button>
           <Button type="button" disabled={!draft[1]} onClick={() => terapkan(draft)}>Terapkan</Button>
         </div>
-      </footer>
+      </footer>}
     </>
   );
   return hp ? (
     <Dialog open={terbuka} onOpenChange={buka}>
       <DialogTrigger render={trigger} />
       <DialogContent ref={namaiPenjagaFokus} className="max-h-[90dvh] overflow-y-auto">
-        <DialogTitle>Pilih rentang tanggal</DialogTitle>
+        <DialogTitle>{judul}</DialogTitle>
         {isi}
       </DialogContent>
     </Dialog>
   ) : (
     <Popover open={terbuka} onOpenChange={buka}>
       <PopoverTrigger render={trigger} />
-      <PopoverContent align="start" aria-label="Pilih rentang tanggal"
-        className="w-[41rem] max-w-[calc(100vw-2rem)]">
+      <PopoverContent align="start" aria-label={judul}
+        className={(satuTanggal ? "w-72" : "w-[41rem]") + " max-w-[calc(100vw-2rem)]"}>
         {isi}
       </PopoverContent>
     </Popover>
   );
+}
+
+export function ringkasRentang(nilai: Periode) {
+  return nilai[0] ? [...new Set(nilai.filter(Boolean))].map((d) => singkat.format(tanggal(d))).join(" – ") : "Semua tanggal";
+}
+
+export function RentangTanggal(props: {
+  nilai: Periode;
+  ubah: (mulai: string, sampai: string) => void;
+  semuaTanggal?: boolean;
+}) {
+  return <PemilihKalender {...props} />;
 }

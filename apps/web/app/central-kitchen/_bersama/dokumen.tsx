@@ -7,6 +7,8 @@ import { Input } from "../../gaya/b/_ui/input";
 import { ProductFilter } from "./filter";
 import { formatTanggal } from "./isian";
 import { TabelCK, Status, judulHalaman, formHalaman, ringkasanKelas } from "./tabel";
+import { RentangTanggal } from "./rentang-tanggal";
+import { PilihTanggal } from "./pilih-tanggal";
 import { Isian, kartu } from "./induk";
 export { Status };
 export type BarisDaftar = { id: string; nomor: string; tanggal: string; status: string; sel?: ReactNode[] };
@@ -89,6 +91,11 @@ export function DaftarDokumen({
                 setPage(1);
               }}
             />
+            <RentangTanggal nilai={[mulai, akhir]} semuaTanggal ubah={(a, b) => {
+              dari(a);
+              sampai(b);
+              setPage(1);
+            }} />
             <ProductFilter
               label="Status"
               values={status}
@@ -98,26 +105,6 @@ export function DaftarDokumen({
                 setPage(1);
               }}
             />
-            <Isian label="Dari tanggal">
-              <Input
-                type="date"
-                value={mulai}
-                onChange={(e) => {
-                  dari(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </Isian>
-            <Isian label="Sampai tanggal">
-              <Input
-                type="date"
-                value={akhir}
-                onChange={(e) => {
-                  sampai(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </Isian>
           </>
         }
       />
@@ -160,10 +147,9 @@ export function FormDokumen({
         <fieldset disabled={sibuk || !simpan} className="grid min-w-0 gap-4">
           <legend className="text-base font-semibold">Informasi dokumen</legend>
           <div className="flex flex-wrap items-center gap-4">
-            <label>
-              Tanggal
-              <Input type="date" value={tanggal} onChange={(e) => ubahTanggal(e.target.value)} />
-            </label>
+            <Isian label="Tanggal">
+              <PilihTanggal nilai={tanggal} ubah={ubahTanggal} disabled={sibuk || !simpan} />
+            </Isian>
             <span>Nomor · {nomor || "Otomatis saat disimpan"}</span>
             <Status nilai={status} />
           </div>

@@ -2,6 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 import { portJalur } from "./scripts/lokal/port.mjs";
 
+const temaGelap = /\bgelap\b/i;
 const testAddress = "127.0.0.1:" + portJalur().tes;
 
 export default defineConfig({
@@ -17,10 +18,11 @@ export default defineConfig({
     storageState: process.env.SSN_QA_STORAGE ? JSON.parse(process.env.SSN_QA_STORAGE) : undefined,
   },
   projects: [
-    { name: "chromium-360", use: { viewport: { width: 360, height: 900 }, isMobile: true, hasTouch: true } },
+    { name: "chromium-360", grepInvert: temaGelap, use: { viewport: { width: 360, height: 900 }, isMobile: true, hasTouch: true } },
     { name: "chromium-1280", use: { viewport: { width: 1280, height: 900 } } },
     {
       name: "webkit-360",
+      grepInvert: temaGelap,
       use: { browserName: "webkit", viewport: { width: 360, height: 900 }, isMobile: true, hasTouch: true },
     },
   ],

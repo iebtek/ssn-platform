@@ -16,7 +16,8 @@ import { Input } from "../../gaya/b/_ui/input";
 import { Card } from "../../gaya/b/_ui/card";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Field, FieldLabel, FieldGroup, FieldSet } from "../../gaya/b/_ui/field";
-import * as ProductSelect from "../../gaya/b/_ui/select";
+import { Pilihan } from "../_bersama/pilihan";
+import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../gaya/b/_ui/table";
 import { ArrowLeft, CheckCircle2, Plus, Trash2 } from "lucide-react";
 import {
@@ -89,23 +90,9 @@ function Choice({
       />
     );
   return (
-    <ProductSelect.Select
-      items={values.map((item) => ({ label: item.name, value: item.value }))}
-      value={value || null}
-      onValueChange={(v) => onChange(v ?? "")}
-      disabled={disabled}
-    >
-      <ProductSelect.SelectTrigger id={id} aria-labelledby={labelId} className={triggerClassName ?? "w-full"}>
-        <ProductSelect.SelectValue placeholder={placeholder} />
-      </ProductSelect.SelectTrigger>
-      <ProductSelect.SelectContent>
-        {values.map((v) => (
-          <ProductSelect.SelectItem key={v.value} value={v.value}>
-            {v.name}
-          </ProductSelect.SelectItem>
-        ))}
-      </ProductSelect.SelectContent>
-    </ProductSelect.Select>
+    <Pilihan id={id} labelledBy={labelId} value={value} ubah={onChange} disabled={disabled}
+      placeholder={placeholder} className={triggerClassName}
+      opsi={values.map((item) => ({ label: item.name, value: item.value }))} />
   );
 }
 
@@ -695,14 +682,8 @@ function LayarPembelian({
                   {field(
                     "Tanggal",
                     "tanggal",
-                    <Input
-                      id="tanggal"
-                      disabled={baca}
-                      className="max-w-full"
-                      type="date"
-                      value={dok.tanggal}
-                      onChange={(e) => ubah({ tanggal: e.target.value })}
-                    />,
+                    <PilihTanggal id="tanggal" disabled={baca} nilai={dok.tanggal}
+                      ubah={(tanggal) => ubah({ tanggal })} />,
                   )}
                   {field(
                     "Nomor dokumen",

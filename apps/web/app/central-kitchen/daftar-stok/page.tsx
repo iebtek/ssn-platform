@@ -13,7 +13,7 @@ import {
   statusBarang,
   type Barang,
 } from "./data";
-import { FilterTanggal, pilihanCepat, ringkas } from "./tanggal";
+import { RentangTanggal, pilihanCepatTanggal, ringkasRentang } from "../_bersama/rentang-tanggal";
 import { grupKolom, kolomBiasa, MenuKolom, namaGrup } from "./kolom";
 import { Card } from "../../gaya/b/_ui/card";
 import { ProductFilter } from "../daftar-stok/filter";
@@ -175,8 +175,8 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
   );
 }
 export default function Page() {
-  const [mulai, dari] = useState(() => pilihanCepat(hariIni())["Bulan Ini"][0]),
-    [akhir, sampai] = useState(() => pilihanCepat(hariIni())["Bulan Ini"][1]);
+  const [mulai, dari] = useState(() => pilihanCepatTanggal(hariIni())["Bulan Ini"][0]),
+    [akhir, sampai] = useState(() => pilihanCepatTanggal(hariIni())["Bulan Ini"][1]);
   const [cari, setCari] = useState(""),
     [jenis, setJenis] = useState<string[]>([]),
     [kategori, setKategori] = useState<string[]>([]),
@@ -282,7 +282,7 @@ export default function Page() {
         <div>
           <h1 className={judul}>Daftar Stok</h1>
           <p className="text-muted-foreground">
-            Pergerakan barang · {ringkas([mulai, akhir])}
+            Pergerakan barang · {ringkasRentang([mulai, akhir])}
           </p>
         </div>
         <Button asChild>
@@ -305,7 +305,7 @@ export default function Page() {
             value={cari}
             onChange={(e) => setCari(e.target.value)}
           />
-          <FilterTanggal
+          <RentangTanggal
             nilai={[mulai, akhir]}
             ubah={(a, b) => {
               dari(a);
@@ -362,6 +362,7 @@ export default function Page() {
         <p role="status">Memuat stok…</p>
       ) : (
         <Tabel
+          periode={mulai + "/" + akhir}
           key={[cari, jenis, kategori, status, mulai, akhir, balik].join("|")}
           nama="Daftar Stok"
           urut={() => setBalik(!balik)}
