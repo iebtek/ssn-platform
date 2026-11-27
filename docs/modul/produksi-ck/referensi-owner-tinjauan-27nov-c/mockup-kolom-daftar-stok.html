@@ -1,0 +1,176 @@
+<title>Mockup Kolom Daftar Stok</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: satu kartu layar Daftar Stok + popover Kolom; meniru gaya aplikasi SSN (shadcn, aksen merah) */
+:root{
+  --bg:#f2f3f5; --card:#ffffff; --fg:#17181b; --muted:#6b6f78; --line:#e4e5e9;
+  --head:#f5f5f6; --accent:#c8102e; --accent-soft:#fdecef; --ok:#1f7a45; --ok-soft:#e5f4ea;
+  --note:#fff7e0; --note-line:#f1d48a;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111214; --card:#1a1b1e; --fg:#ececee; --muted:#9a9ea8; --line:#2c2e33;
+  --head:#222327; --accent:#ef4058; --accent-soft:#3a1a20; --ok:#5fcb8a; --ok-soft:#173222;
+  --note:#2c2614; --note-line:#6b5a25; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111214; --card:#1a1b1e; --fg:#ececee; --muted:#9a9ea8; --line:#2c2e33;
+  --head:#222327; --accent:#ef4058; --accent-soft:#3a1a20; --ok:#5fcb8a; --ok-soft:#173222;
+  --note:#2c2614; --note-line:#6b5a25; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px}
+.wrap{max-width:1280px;margin:0 auto;display:grid;gap:16px}
+.note{background:var(--note);border:1px solid var(--note-line);border-radius:10px;padding:12px 14px;line-height:1.5;max-width:75ch}
+.note b{font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:14px;min-width:0}
+h1{font-size:24px;margin:0;font-weight:700}
+.sub{color:var(--muted);margin-top:2px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;height:34px;padding:0 12px;font:inherit;font-weight:500;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.btn:focus-visible,.chip:focus-visible,label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.search{height:34px;border:1px solid var(--line);border-radius:8px;padding:0 10px;min-width:200px;background:var(--card);color:var(--fg);font:inherit}
+.chip{border:1px dashed var(--line);background:var(--card);color:var(--fg);border-radius:8px;height:34px;padding:0 10px;font:inherit;font-weight:500}
+.spacer{flex:1}
+.kolom-box{position:relative}
+.pop{position:absolute;right:0;top:40px;z-index:5;width:300px;max-width:calc(100vw - 32px);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:12px;display:grid;gap:10px}
+.pop h3{margin:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}
+.ck{display:flex;align-items:center;gap:8px;padding:6px 4px;border-radius:6px;cursor:pointer}
+.ck:hover{background:var(--head)}
+.ck input{accent-color:var(--accent);width:16px;height:16px}
+.grp{display:flex;align-items:flex-start;gap:10px;padding:8px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.grp:hover{background:var(--head)}
+.grp small{display:block;color:var(--muted);margin-top:2px}
+.sw{appearance:none;width:34px;height:20px;border-radius:999px;background:var(--line);position:relative;flex:none;cursor:pointer;margin-top:1px}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.sw:checked{background:var(--accent)}
+.sw:checked::after{left:16px}
+.all{display:flex;justify-content:space-between;align-items:center}
+.link{background:none;border:0;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:4px}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line)}
+thead th{background:var(--head);font-weight:600;font-size:13px}
+th.g{text-align:center;text-transform:uppercase;letter-spacing:.05em;font-size:12px;border-left:1px solid var(--line)}
+.gl{border-left:1px solid var(--line)}
+td.num,th.num{text-align:right}
+td.tot{font-weight:700}
+td.name{font-weight:600;white-space:normal;min-width:150px;max-width:190px}
+th.sticky,td.sticky{position:sticky;left:0;background:var(--card);z-index:1}
+thead th.sticky{background:var(--head)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--ok-soft);color:var(--ok)}
+.hbtn{border:0;background:none;color:var(--muted);cursor:pointer;font:inherit;font-size:12px;padding:0 0 0 4px}
+.eye{color:var(--muted)}
+.legend{color:var(--muted);font-size:13px}
+@media (max-width:600px){.search{min-width:0;flex:1}}
+</style>
+
+<div class="wrap">
+  <div class="note"><b>Mockup untuk dikoreksi, bukan aplikasi asli.</b> Klik tombol <b>Kolom</b>: bagian <b>Rincian</b> punya 3 sakelar per grup. Satu klik "Keluar" langsung memunculkan Terjual, Terbuang, dan Pakai Produksi. Bisa juga klik tanda <b>▸</b> di judul grup tabel. Tinggi baris sudah dirapatkan (poin 3). Angka contoh.</div>
+
+  <section class="card">
+    <div class="top">
+      <div><h1>Daftar Stok</h1><div class="sub">Pergerakan barang · 1 Nov 2026 – 30 Nov 2026</div></div>
+      <button class="btn primary" type="button">+ Buka faktur</button>
+    </div>
+
+    <div class="bar">
+      <input class="search" id="cari" placeholder="Cari barang…" aria-label="Cari barang">
+      <button class="chip" type="button">📅 1 Nov 2026 – 30 Nov 2026</button>
+      <button class="chip" type="button">⊕ Jenis</button>
+      <button class="chip" type="button">⊕ Kategori</button>
+      <button class="chip" type="button">⊕ Status</button>
+      <span class="spacer"></span>
+      <div class="kolom-box">
+        <button class="btn" type="button" id="btnKolom" aria-expanded="true" aria-controls="pop">⚙ Kolom</button>
+        <div class="pop" id="pop">
+          <h3>Kolom</h3>
+          <div class="grid2" id="kolomBiasa"></div>
+          <div class="all"><h3>Rincian</h3><button class="link" type="button" id="semua">Tampilkan semua</button></div>
+          <div id="grupList" style="display:grid;gap:6px"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tbl-wrap"><table id="tbl"></table></div>
+    <div class="legend">Baris per halaman 25 · 1 dari 7</div>
+  </section>
+</div>
+
+<script>
+const grup = {
+  Masuk: ["Faktur","Hasil Produksi"],
+  Keluar: ["Terjual","Terbuang","Pakai Produksi"],
+  "Selisih Opname": ["Selisih Hitung","Telat Input"],
+};
+const biasa = ["Jenis","Kategori","Satuan","Min","Awal","Akhir","Status"];
+const tampil = new Set(biasa);
+const buka = new Set();
+const data = [
+  ["Air Biasa","Bahan","Produksi CK","ml",0,222,{Faktur:11,"Hasil Produksi":0},{Terjual:0,Terbuang:0,"Pakai Produksi":0},{"Selisih Hitung":0,"Telat Input":0}],
+  ["Air Galon","Bahan","Produksi CK","Liter",0,40,{Faktur:20,"Hasil Produksi":0},{Terjual:0,Terbuang:2,"Pakai Produksi":0},{"Selisih Hitung":-1,"Telat Input":0}],
+  ["CK Kresek Bening 24","Bahan","Online Shop","Pcs",0,0,{Faktur:0,"Hasil Produksi":0},{Terjual:0,Terbuang:0,"Pakai Produksi":0},{"Selisih Hitung":0,"Telat Input":0}],
+  ["CK-Alu Sachet 7x9","Bahan","Online Shop","Pcs",0,0,{Faktur:330,"Hasil Produksi":0},{Terjual:0,Terbuang:5,"Pakai Produksi":0},{"Selisih Hitung":0,"Telat Input":2}],
+  ["CK-Adonan Wonton","Produk","Topping Produksi","gram","—",0,{Faktur:0,"Hasil Produksi":0},{Terjual:0,Terbuang:0,"Pakai Produksi":0},{"Selisih Hitung":0,"Telat Input":0}],
+  ["CK-Aluminium Foil Tray Ekonomis","Produk","Topping Produksi","Pcs","—",0,{Faktur:0,"Hasil Produksi":0},{Terjual:0,Terbuang:0,"Pakai Produksi":0},{"Selisih Hitung":0,"Telat Input":0}],
+];
+const fmt = n => typeof n==="number" ? n.toLocaleString("id-ID") : n;
+const jumlah = o => Object.values(o).reduce((a,b)=>a+b,0);
+
+function render(){
+  const g = Object.keys(grup);
+  const col = c => tampil.has(c);
+  let h1 = `<tr><th rowspan="2" class="sticky">Nama Barang</th>`;
+  ["Jenis","Kategori","Satuan","Min","Awal"].forEach(c=>{ if(col(c)) h1+=`<th rowspan="2">${c}</th>`; });
+  let h2 = "";
+  g.forEach(k=>{
+    const n = 1 + (buka.has(k) ? grup[k].length : 0);
+    h1 += `<th class="g" colspan="${n}">${k}<button class="hbtn" type="button" data-g="${k}" aria-label="${buka.has(k)?"Tutup":"Buka"} rincian ${k}">${buka.has(k)?"▾":"▸"}</button></th>`;
+    h2 += `<th class="num gl">Total</th>` + (buka.has(k) ? grup[k].map(s=>`<th class="num">${s}</th>`).join("") : "");
+  });
+  ["Akhir","Status"].forEach(c=>{ if(col(c)) h1+=`<th rowspan="2" class="${c==="Akhir"?"num gl":""}">${c}</th>`; });
+  h1 += `<th rowspan="2">Aksi</th></tr>`;
+  let body = data.map(r=>{
+    const [nama,jenis,kat,sat,min,awal,m,k,s] = r;
+    const parts = {Masuk:m,Keluar:k,"Selisih Opname":s};
+    const akhir = awal + jumlah(m) - jumlah(k) + jumlah(s);
+    let tr = `<tr><td class="name sticky">${nama}</td>`;
+    if(col("Jenis")) tr+=`<td>${jenis}</td>`;
+    if(col("Kategori")) tr+=`<td>${kat}</td>`;
+    if(col("Satuan")) tr+=`<td>${sat}</td>`;
+    if(col("Min")) tr+=`<td class="num">${fmt(min)}</td>`;
+    if(col("Awal")) tr+=`<td class="num">${fmt(awal)}</td>`;
+    g.forEach(key=>{
+      tr += `<td class="num tot gl">${fmt(jumlah(parts[key]))}</td>`;
+      if(buka.has(key)) tr += grup[key].map(x=>`<td class="num">${fmt(parts[key][x])}</td>`).join("");
+    });
+    if(col("Akhir")) tr+=`<td class="num gl">${fmt(akhir)}</td>`;
+    if(col("Status")) tr+=`<td><span class="pill">Normal</span></td>`;
+    return tr + `<td class="eye">👁</td></tr>`;
+  }).join("");
+  document.getElementById("tbl").innerHTML = `<thead>${h1}<tr>${h2}</tr></thead><tbody>${body}</tbody>`;
+
+  document.getElementById("kolomBiasa").innerHTML = biasa.map(c=>
+    `<label class="ck"><input type="checkbox" id="k-${c}" ${col(c)?"checked":""} data-k="${c}">${c}</label>`).join("");
+  document.getElementById("grupList").innerHTML = g.map(k=>
+    `<label class="grp"><input class="sw" type="checkbox" id="g-${k}" role="switch" ${buka.has(k)?"checked":""} data-sw="${k}">
+     <span><b>${k}</b><small>${grup[k].join(", ")}</small></span></label>`).join("");
+  document.getElementById("semua").textContent = buka.size===g.length ? "Sembunyikan semua" : "Tampilkan semua";
+}
+document.addEventListener("click", e=>{
+  const t = e.target;
+  if(t.id==="btnKolom"){ const p=document.getElementById("pop"); p.hidden=!p.hidden; t.setAttribute("aria-expanded", String(!p.hidden)); }
+  if(t.dataset.g){ buka.has(t.dataset.g)?buka.delete(t.dataset.g):buka.add(t.dataset.g); render(); }
+  if(t.id==="semua"){ const g=Object.keys(grup); if(buka.size===g.length) buka.clear(); else g.forEach(x=>buka.add(x)); render(); }
+});
+document.addEventListener("change", e=>{
+  const t = e.target;
+  if(t.dataset.k){ t.checked?tampil.add(t.dataset.k):tampil.delete(t.dataset.k); render(); }
+  if(t.dataset.sw){ t.checked?buka.add(t.dataset.sw):buka.delete(t.dataset.sw); render(); }
+});
+buka.add("Keluar");
+render();
+</script>

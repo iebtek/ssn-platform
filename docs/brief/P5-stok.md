@@ -54,3 +54,6 @@ Lihat `docs/brief/P345-tinjauan-owner-27nov.md` (aturan bersama U1–U9 dan buti
 
 ## Tambahan 4 — Tinjauan owner kedua (27 Nov)
 Lihat `docs/brief/P345-tinjauan-owner-27nov-b.md` (aturan U10–U18, butir per agent, cabang mulai dari main terbaru).
+
+## Tambahan 5 — Tinjauan owner ketiga (27 Nov)
+Lihat `docs/brief/P345-tinjauan-owner-27nov-c.md`.
