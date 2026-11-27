@@ -76,7 +76,7 @@ type Induk = { id?: string; nama: string; status?: "aktif" | "nonaktif" };
 type Satuan = {
   satuan: string;
   konversi_ke_dasar: number;
-  sku: string;
+  sku?: string | null;
   harga_beli?: number;
   status?: "aktif" | "nonaktif";
 };

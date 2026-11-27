@@ -12,7 +12,8 @@ import {
 } from "../../gaya/b/_ui/dialog";
 import { db, pesanGalatCK } from "@ssn/db";
 import type { bacaImpor } from "./baca-impor";
-import { galat } from "../_bersama/induk";
+import { formatNumber, formatRupiah } from "@ssn/domain";
+import { galat, PesanInduk } from "../_bersama/induk";
 
 function PilihanBerkas({
   label,
@@ -67,9 +68,16 @@ function PilihanBerkas({
   );
 }
 
-export function DialogImpor({ selesai }: { selesai: () => void }) {
-  const [open, setOpen] = useState(false),
-    [excel, setExcel] = useState<File>(),
+export function DialogImpor({
+  selesai,
+  terbuka,
+  aturTerbuka,
+}: {
+  selesai: () => void;
+  terbuka: boolean;
+  aturTerbuka: (nilai: boolean) => void;
+}) {
+  const [excel, setExcel] = useState<File>(),
     [csv, setCsv] = useState<File>();
   const [lap, setLap] = useState<ReturnType<typeof bacaImpor>>(),
     [error, setError] = useState("");
@@ -97,7 +105,14 @@ export function DialogImpor({ selesai }: { selesai: () => void }) {
       if (error) throw new Error(pesanGalatCK(error));
       if (!data || typeof data !== "object" || Array.isArray(data))
         throw new Error("Ringkasan impor tidak terbaca.");
-      setHasil("Dibuat " + data.dibuat + " · Diperbarui " + data.diperbarui + " · Dilewati " + data.dilewati);
+      setHasil(
+        "Dibuat " +
+          formatNumber(Number(data.dibuat)) +
+          " · Diperbarui " +
+          formatNumber(Number(data.diperbarui)) +
+          " · Dilewati " +
+          formatNumber(Number(data.dilewati)),
+      );
       selesai();
     } catch (e) {
       setError(galat(e));
@@ -107,7 +122,7 @@ export function DialogImpor({ selesai }: { selesai: () => void }) {
   }
   return (
     <Dialog
-      open={open}
+      open={terbuka}
       onOpenChange={(v) => {
         if (sibuk) return;
         if (v) {
@@ -117,7 +132,7 @@ export function DialogImpor({ selesai }: { selesai: () => void }) {
           setHasil("");
           setError("");
         }
-        setOpen(v);
+        aturTerbuka(v);
       }}
     >
       <DialogTrigger render={<Button variant="outline" />}>Impor data awal</DialogTrigger>
@@ -126,8 +141,9 @@ export function DialogImpor({ selesai }: { selesai: () => void }) {
         <DialogDescription>
           {hasil ? "Hasil penyimpanan data induk." : "Periksa laporan kedua berkas sebelum menyimpan."}
         </DialogDescription>
+        {error && <PesanInduk gagal>{error}</PesanInduk>}
         {hasil ? (
-          <p role="status">{hasil}</p>
+          <PesanInduk>{hasil}</PesanInduk>
         ) : (
           <>
             <PilihanBerkas
@@ -153,15 +169,18 @@ export function DialogImpor({ selesai }: { selesai: () => void }) {
             {lap ? (
               <>
                 <p role="status">
-                  {lap.data.bahan.length} bahan · {lap.data.produk.length} produk · {lap.data.supplier.length}{" "}
-                  supplier
+                  {formatNumber(lap.data.bahan.length)} bahan · {formatNumber(lap.data.produk.length)} produk
+                  · {formatNumber(lap.data.supplier.length)} supplier
                 </p>
                 <details>
-                  <summary>Catatan pemeriksaan ({lap.laporan.length})</summary>
+                  <summary>Catatan pemeriksaan ({formatNumber(lap.laporan.length)})</summary>
                   <ul className="space-y-2 py-2 text-sm">
                     {lap.laporan.map((r, i) => (
                       <li key={i}>
-                        {r.sumber} · baris {r.baris} {r.nama} · {r.jenis} · {r.alasan} {r.nilai}
+                        {r.sumber} · baris {formatNumber(r.baris)} {r.nama} · {r.jenis} · {r.alasan}{" "}
+                        {r.alasan.startsWith("Harga modal") && r.nilai
+                          ? formatRupiah(Number(r.nilai))
+                          : r.nilai}
                       </li>
                     ))}
                   </ul>
@@ -177,7 +196,6 @@ export function DialogImpor({ selesai }: { selesai: () => void }) {
             )}
           </>
         )}
-        {error && <p role="alert">{error}</p>}
       </DialogContent>
     </Dialog>
   );

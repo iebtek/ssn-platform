@@ -11,6 +11,7 @@ export default function Page() {
     daftar = useDaftar(daftarBahan);
   const [edit, setEdit] = useState<Bahan | null>(),
     [pesan, setPesan] = useState("");
+  const [imporTerbuka, setImporTerbuka] = useState(false);
   const owner = akses.status === "aktif" && akses.peran === "owner";
   const kategori = daftar.data?.kategori ?? [];
   if (edit !== undefined && daftar.data)
@@ -30,6 +31,7 @@ export default function Page() {
     );
   return (
     <DaftarInduk
+      inert={imporTerbuka}
       judul="Bahan Baku"
       rows={daftar.data?.rows}
       error={daftar.error}
@@ -46,9 +48,14 @@ export default function Page() {
         r.status === "aktif" ? "Aktif" : "Nonaktif",
       ]}
       cari={(r) => r.nama + " " + r.sku}
-      edit={setEdit}
+      edit={(r) => {
+        setPesan("");
+        setEdit(r);
+      }}
       hapus={owner || (akses.status === "aktif" && akses.peran === "manager") ? "ck_hapus_bahan" : undefined}
-      aksi={owner && <DialogImpor selesai={daftar.muat} />}
+      aksi={
+        owner && <DialogImpor selesai={daftar.muat} terbuka={imporTerbuka} aturTerbuka={setImporTerbuka} />
+      }
     />
   );
 }

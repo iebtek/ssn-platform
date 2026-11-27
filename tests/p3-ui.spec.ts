@@ -113,6 +113,23 @@ for (const mode of ["terang", "gelap"])
         page.getByText("Nonaktif", { exact: true }),
         warna,
       );
+      const pertama = page.locator("tbody tr").first().locator("td").first();
+      await expect(pertama).toHaveCSS("position", "sticky");
+      const wadah = page.locator('[data-slot="table-container"]');
+      if (await wadah.evaluate((el) => el.scrollWidth > el.clientWidth)) {
+        const posisi = await pertama.boundingBox();
+        const bayangan = () => pertama.evaluate((el) => getComputedStyle(el, "::after").backgroundImage);
+        expect(await bayangan()).toBe("none");
+        await wadah.evaluate((el) => {
+          el.scrollLeft = el.scrollWidth;
+        });
+        await expect.poll(bayangan).not.toBe("none");
+        expect((await pertama.boundingBox())!.x).toBeCloseTo(posisi!.x, 0);
+        await wadah.evaluate((el) => {
+          el.scrollLeft = 0;
+        });
+        await expect.poll(bayangan).toBe("none");
+      }
       await banding(ref, page, mode + "-" + layar + "-daftar");
       if (layar === "bahan-baku") {
         await page.getByRole("button", { name: "Impor data awal" }).click();
@@ -128,11 +145,8 @@ for (const mode of ["terang", "gelap"])
       await tombol.click();
       await sama(faktur.locator("h1"), page.locator("h1"), judul);
       await sama(faktur.locator("#invoice-number"), page.locator("input[name=nama]"), ukuran);
-      await sama(
-        faktur.locator("#supplier"),
-        page.getByRole("combobox", { name: "Status", exact: true }),
-        ukuran,
-      );
+      await expect(page.getByRole("switch", { name: "Status", exact: true })).toBeChecked();
+      await expect(page.getByRole("link", { name: /^Kembali ke / })).toBeVisible();
       await sama(faktur.locator("[data-slot=card]"), page.locator("[data-slot=card]"), [
         "gap",
         "padding",
@@ -162,6 +176,13 @@ for (const mode of ["terang", "gelap"])
           .first()
           .evaluate((el) => el.scrollIntoView({ block: "start" }));
         await dasar.evaluate((el) => el.scrollIntoView({ block: "start" }));
+        await page.getByLabel("Harga beli").first().fill("111213");
+        await page
+          .getByLabel(/^Konversi ke/)
+          .last()
+          .fill("10000");
+        await expect(page.getByLabel("Harga beli").first()).toHaveValue("Rp111.213");
+        await expect(page.getByLabel(/^Konversi ke/).last()).toHaveValue("10.000");
         await banding(faktur, page, mode + "-kartu-satuan");
         await hapus.click();
         await expect(page.getByRole("heading", { name: "Satuan 2" })).toHaveCount(0);

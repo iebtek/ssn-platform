@@ -12,9 +12,13 @@ export const ringkasanKelas =
 export function Status({ nilai }: { nilai: string }) {
   const warna = ["Aktif", "Normal", "Diterima", "Tersimpan", "Final"].includes(nilai)
     ? "bg-success text-success-foreground"
-    : ["Void", "Draf"].includes(nilai)
+    : nilai === "Draf"
       ? "bg-muted text-muted-foreground"
-      : "bg-warning text-warning-foreground";
+      : ["Void", "Minus"].includes(nilai)
+        ? "bg-destructive/10 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]"
+        : nilai === "Diproses"
+          ? "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200"
+          : "bg-warning text-warning-foreground";
   return <span className={"rounded-full px-2 py-0.5 text-xs font-medium " + warna}>{nilai}</span>;
 }
 export function TabelCK({
@@ -38,6 +42,12 @@ export function TabelCK({
 }) {
   const [disembunyikan, sembunyikan] = useState<string[]>([]),
     [ukuran, aturUkuran] = useState(10);
+  const [tergulir, setTergulir] = useState(false);
+  const beku =
+    "sticky left-0 z-[1] " +
+    (tergulir
+      ? "after:absolute after:inset-y-0 after:left-full after:w-1 after:bg-linear-to-r after:from-foreground/15 after:to-transparent"
+      : "");
   const tampil = kolom.filter((k) => !disembunyikan.includes(k));
   const pages = Math.max(1, Math.ceil(rows.length / ukuran)),
     current = Math.min(page, pages);
@@ -65,12 +75,15 @@ export function TabelCK({
           />
         </div>
       </div>
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]">
+      <div
+        onScrollCapture={(e) => setTergulir((e.target as HTMLElement).scrollLeft > 0)}
+        className="relative min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]"
+      >
         <Table aria-label={judul} className="w-full">
           <TableHeader className="sticky top-0 z-10 bg-muted">
             <TableRow>
-              {tampil.map((k) => (
-                <TableHead key={k} scope="col">
+              {tampil.map((k, i) => (
+                <TableHead key={k} scope="col" className={i === 0 ? beku + " bg-muted" : undefined}>
                   {k}
                 </TableHead>
               ))}
@@ -79,10 +92,16 @@ export function TabelCK({
           </TableHeader>
           <TableBody>
             {rows.slice((current - 1) * ukuran, current * ukuran).map((r) => (
-              <TableRow key={r.id}>
+              <TableRow key={r.id} className="group hover:bg-muted">
                 {kolom.map((k, i) =>
                   disembunyikan.includes(k) ? null : (
-                    <TableCell key={k} className={k === "Nama" || k === "Nomor" ? "font-medium" : undefined}>
+                    <TableCell
+                      key={k}
+                      className={
+                        (i === 0 ? beku + " bg-background group-hover:bg-muted " : "") +
+                        (k === "Nama" || k === "Nomor" ? "font-medium" : "")
+                      }
+                    >
                       {r.sel[i]}
                     </TableCell>
                   ),
@@ -118,7 +137,7 @@ export function TabelCK({
         </label>
         <div className="flex items-center gap-2">
           <span className="font-medium">
-            {current} dari {pages}
+            {current.toLocaleString("id-ID")} dari {pages.toLocaleString("id-ID")}
           </span>
           {pager.map(({ label, target, icon: Icon, outside }) => (
             <Button

@@ -1,6 +1,8 @@
 "use client";
 import { namaiPenjagaFokus } from "../_bersama/fokus";
 import { useState } from "react";
+import { Angka } from "./angka";
+import { formatNumber } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import {
@@ -39,7 +41,7 @@ function ringkas(j: Jadwal) {
           ? "tanggal " + j.tanggal
           : j.hari[0] + " " + j.urutan
         : "";
-  return "Setiap " + j.setiap + " " + j.periode + (pada ? " pada " + pada : "") + ".";
+  return "Setiap " + formatNumber(j.setiap) + " " + j.periode + (pada ? " pada " + pada : "") + ".";
 }
 export function Frekuensi({ tersimpan }: { tersimpan: unknown }) {
   const lama =
@@ -83,11 +85,13 @@ export function Frekuensi({ tersimpan }: { tersimpan: unknown }) {
           <DialogDescription>Atur pengulangan jadwal hitung stok.</DialogDescription>
           <div className="grid grid-cols-2 gap-3">
             <Isian label="Ulangi setiap">
-              <Input
-                type="number"
-                min={1}
-                value={draft.setiap || ""}
-                onChange={(e) => field("setiap", Number(e.target.value))}
+              <Angka
+                value={String(draft.setiap || "")}
+                ubah={(v) => {
+                  if (/^\d*$/.test(v)) field("setiap", Number(v));
+                }}
+                positif
+                desimal={0}
               />
             </Isian>
             <Isian label="Periode">

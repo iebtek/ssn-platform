@@ -52,7 +52,7 @@ export async function daftarBahan() {
       .map((s) => ({
         nama: s.satuan,
         faktor: String(s.konversi_ke_dasar),
-        sku: s.sku,
+        sku: s.sku ?? "",
         status: s.status,
         harga: "harga_beli" in s && s.harga_beli != null ? String(s.harga_beli) : "",
       })),

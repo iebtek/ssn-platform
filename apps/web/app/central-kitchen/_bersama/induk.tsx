@@ -1,5 +1,5 @@
 "use client";
-import { cloneElement, isValidElement, useId, useEffect, useState, type ReactNode } from "react";
+import { cloneElement, isValidElement, useId, useRef, useEffect, useState, type ReactNode } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import {
@@ -16,7 +16,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@ssn/ui/components/dropdown-menu";
-import { Plus, Ellipsis } from "lucide-react";
+import { Plus, Ellipsis, ArrowLeft, CircleCheck, CircleAlert } from "lucide-react";
 import { ProductFilter } from "./filter";
 import { TabelCK, Status, judulHalaman } from "./tabel";
 
@@ -64,21 +64,98 @@ export function PilihInduk({
     </S.Select>
   );
 }
-export function StatusInduk({ nilai }: { nilai?: Status }) {
-  const [status, ubah] = useState<string>(nilai ?? "aktif");
+export function Sakelar({
+  id,
+  label,
+  aktif,
+  ubah,
+}: {
+  id?: string;
+  label: string;
+  aktif: boolean;
+  ubah: (v: boolean) => void;
+}) {
   return (
-    <Isian label="Status">
-      <PilihInduk
-        name="status"
-        value={status}
-        ubah={ubah}
-        opsi={[
-          { label: "Aktif", value: "aktif" },
-          { label: "Nonaktif", value: "nonaktif" },
-        ]}
-      />
-    </Isian>
+    <button
+      id={id}
+      aria-label={label}
+      type="button"
+      role="switch"
+      aria-checked={aktif}
+      onClick={() => ubah(!aktif)}
+      className="inline-flex h-8 w-fit items-center rounded-full focus-visible:outline-ring"
+    >
+      <span
+        className={
+          "inline-flex h-6 w-11 items-center rounded-full border border-input px-0.5 " +
+          (aktif ? "bg-primary" : "bg-muted-foreground")
+        }
+      >
+        <span
+          className={
+            "size-5 rounded-full bg-background shadow-sm transition-transform " +
+            (aktif ? "translate-x-4" : "")
+          }
+        />
+      </span>
+    </button>
   );
+}
+export function StatusInduk({ nilai }: { nilai?: Status }) {
+  const [aktif, ubah] = useState(nilai !== "nonaktif");
+  return (
+    <div>
+      <Isian label="Status">
+        <Sakelar label="Status" aktif={aktif} ubah={ubah} />
+      </Isian>
+      <span className="text-sm">{aktif ? "Aktif" : "Nonaktif"}</span>
+      <input type="hidden" name="status" value={aktif ? "aktif" : "nonaktif"} />
+    </div>
+  );
+}
+export function KembaliInduk({ judul, kembali }: { judul: string; kembali: () => void }) {
+  return (
+    <a
+      href={judul === "Supplier" ? "/central-kitchen/supplier/" : "/central-kitchen/bahan-baku/"}
+      className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      onClick={(e) => {
+        e.preventDefault();
+        kembali();
+      }}
+    >
+      <ArrowLeft className="size-4" />
+      Kembali ke {judul}
+    </a>
+  );
+}
+export function PesanInduk({ children, gagal }: { children: ReactNode; gagal?: boolean }) {
+  const kotak = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (gagal) kotak.current?.scrollIntoView({ block: "nearest" });
+  }, [gagal, children]);
+  const Ikon = gagal ? CircleAlert : CircleCheck;
+  return (
+    <div
+      ref={kotak}
+      role={gagal ? "alert" : "status"}
+      className={
+        "flex items-center gap-2 rounded-lg p-3 text-sm " +
+        (gagal
+          ? "bg-destructive/10 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]"
+          : "bg-success text-success-foreground")
+      }
+    >
+      <Ikon aria-hidden="true" className="size-4 shrink-0" />
+      {children}
+    </div>
+  );
+}
+export function periksaForm(form: HTMLFormElement) {
+  const salah = form.querySelector<HTMLInputElement>("input:invalid,textarea:invalid");
+  if (!salah) return "";
+  salah.reportValidity();
+  const label = salah.labels?.[0]?.textContent ?? "Isian";
+  return salah.validity.valueMissing ? label + " wajib diisi." : label + ": " + salah.validationMessage;
 }
 export const nilai = (form: FormData, nama: string) => String(form.get(nama) ?? "").trim();
 export const galat = (e: unknown) => (e instanceof Error ? e.message : "Gagal memuat data.");
@@ -130,14 +207,12 @@ type Pemakaian = { jenis: string; nomor: string; id: string };
 function referensi(e: unknown): Pemakaian[] {
   if (!(e instanceof Error) || !e.cause || typeof e.cause !== "object") return [];
   const cause = e.cause;
-  if (
-    !(
-      "message" in cause &&
-      cause.message === "MASIH_DIPAKAI" &&
-      "details" in cause &&
-      typeof cause.details === "string"
-    )
-  )
+  if (!(
+    "message" in cause &&
+    cause.message === "MASIH_DIPAKAI" &&
+    "details" in cause &&
+    typeof cause.details === "string"
+  ))
     return [];
   try {
     return JSON.parse(cause.details);
@@ -158,6 +233,7 @@ export function DaftarInduk<T extends Baris>(p: {
   hapus?: "ck_hapus_supplier" | "ck_hapus_bahan";
   kategori?: { id: string; nama: string }[];
   cocokKategori?: (r: T, id: string) => boolean;
+  inert?: boolean;
   aksi?: ReactNode;
   pesan?: string;
 }) {
@@ -193,7 +269,7 @@ export function DaftarInduk<T extends Baris>(p: {
     }
   }
   return (
-    <section className="flex min-h-0 flex-1 flex-col gap-4">
+    <section inert={p.inert} className="flex min-h-0 flex-1 flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className={judulHalaman}>{p.judul}</h1>
@@ -211,7 +287,7 @@ export function DaftarInduk<T extends Baris>(p: {
           </Button>
         </div>
       </header>
-      {(pesan || p.pesan) && <p role="status">{pesan || p.pesan}</p>}
+      {(pesan || p.pesan) && <PesanInduk>{pesan || p.pesan}</PesanInduk>}
       <TabelCK
         judul={p.judul}
         page={page}
@@ -318,7 +394,7 @@ export function DaftarInduk<T extends Baris>(p: {
         <DialogContent>
           <DialogTitle>Hapus {p.judul.toLowerCase()}?</DialogTitle>
           <DialogDescription>{target?.nama} akan hilang dari daftar dan pilihan.</DialogDescription>
-          {error && <p role="alert">{error}</p>}
+          {error && <PesanInduk gagal>{error}</PesanInduk>}
           {pemakaian.map((r) => (
             <p key={r.jenis + r.id}>
               {r.jenis} · {r.nomor}{" "}

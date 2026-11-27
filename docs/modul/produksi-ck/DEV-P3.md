@@ -27,3 +27,10 @@ Perubahan navigasi yang disebut pada P3 awal sudah ada sebelum tambahan ini. Ref
 ## Tiga catatan tinjauan PM
 
 Dialog impor memakai tombol outline “Pilih berkas” untuk masing-masing sumber. Label menjelaskan jenis berkas, teks pendamping menyebut nama pilihan, dan pembaca layar mendapat pemberitahuan ketika pilihan berubah. Kartu satuan mengikuti struktur kartu barang Faktur, dengan judul di dalam kartu dan aksi Hapus untuk satuan tambahan. Pemformat tanggal tabel CK bersama menampilkan dua digit hari dan bulan dalam zona waktu UTC, misalnya 07/01/2026.
+
+## Tinjauan owner 27 November
+
+- **1a–1b / U1.** Isian harga, konversi dan Min memisahkan teks Indonesia dari nilai angka yang dikirim ke RPC. Koma desimal dapat diketik bertahap. Harga modal, ringkasan pengulangan dan jumlah dalam laporan impor mengikuti format Indonesia. Telepon dan SKU tetap berupa teks agar nol awal terjaga.
+- **1c.** Monitor serta status aktif bahan dan supplier memakai sakelar dengan status yang dapat dibaca pembaca layar.
+- **1d.** Commit migrasi tersendiri `ec2ec7d`. SKU bahan wajib dan unik sesuai keputusan 89. Saat bahan baru diimpor tanpa SKU sumber, kode BHN yang diterbitkan menjadi SKU. SKU satuan kosong disimpan sebagai NULL dan tidak dimasukkan ke registri. Migrasi membersihkan SKU satuan IMP beserta entri registrinya. Jumlah SKU bahan IMP di jalur 1 sebelum migrasi adalah 0. Data SKU bahan lama dibiarkan sesuai arahan PM.
+- **U2–U7.** Form kembali ke daftar melalui tautan di atas judul. Kotak galat menampilkan alasan dan kotak sukses berlaku untuk kunjungan daftar tersebut. Keterangan supplier berada di bawah alamat. Tabel bersama membekukan kolom pertama dan menampilkan bayangan ketika bergulir. Badge dokumen dan stok mengikuti warna owner. P3 tidak memiliki dialog Atur Barang, daftar bertanggal, atau Daftar Stok (U5, U8, U9).

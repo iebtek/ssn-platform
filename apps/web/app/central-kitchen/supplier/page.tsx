@@ -11,6 +11,9 @@ import {
   ambilSemua,
   DaftarInduk,
   galat,
+  KembaliInduk,
+  PesanInduk,
+  periksaForm,
   identitas,
   Isian,
   kartu,
@@ -36,7 +39,13 @@ export default function Page() {
     if (sibuk) return;
     const f = new FormData(e.currentTarget),
       telepon = nilai(f, "telepon");
+    const masalah = periksaForm(e.currentTarget);
+    if (masalah) {
+      setError(masalah);
+      return;
+    }
     if (!telepon) {
+      setError(pesanGalatCK({ message: "TELEPON_WAJIB" }));
       setTel(pesanGalatCK({ message: "TELEPON_WAJIB" }));
       e.currentTarget.querySelector<HTMLInputElement>("[name=telepon]")?.focus();
       return;
@@ -58,7 +67,7 @@ export default function Page() {
       daftar.muat();
     } catch (e) {
       if (galat(e) === pesanGalatCK({ message: "TELEPON_WAJIB" })) setTel(galat(e));
-      else setError(galat(e));
+      setError(galat(e));
     } finally {
       setSibuk(false);
     }
@@ -74,6 +83,7 @@ export default function Page() {
         cari={(r) => r.nama}
         edit={(r) => {
           setEdit(r);
+          setPesan("");
           setError("");
           setTel("");
         }}
@@ -87,8 +97,10 @@ export default function Page() {
     );
   return (
     <section className={formHalaman}>
+      <KembaliInduk judul="Supplier" kembali={() => setEdit(undefined)} />
       <h1 className={judulHalaman}>Supplier</h1>
-      <form className="flex flex-1 flex-col gap-4" onSubmit={simpan}>
+      {error && <PesanInduk gagal>{error}</PesanInduk>}
+      <form noValidate className="flex flex-1 flex-col gap-4" onSubmit={simpan}>
         <Card className={kartu}>
           <h2 className="text-base font-semibold">{edit ? "Ubah" : "Buat"} supplier</h2>
           <div className={identitas}>
@@ -107,11 +119,7 @@ export default function Page() {
                   onChange={() => setTel("")}
                 />
               </Isian>
-              {tel && (
-                <p id="galat-telepon" role="alert">
-                  {tel}
-                </p>
-              )}
+              {tel && <p id="galat-telepon">{tel}</p>}
             </div>
             <Isian label="Kota *">
               <Input name="kota" defaultValue={edit?.kota ?? ""} />
@@ -120,12 +128,16 @@ export default function Page() {
           </div>
           {(["alamat", "keterangan"] as const).map((k) => (
             <Isian key={k} label={k === "alamat" ? "Alamat *" : "Keterangan *"}>
-              <Textarea className={pilihan + " h-auto py-2"} name={k} defaultValue={edit?.[k] ?? ""} />
+              <Textarea
+                rows={k === "keterangan" ? 4 : 2}
+                className={pilihan + " h-auto py-2"}
+                name={k}
+                defaultValue={edit?.[k] ?? ""}
+              />
             </Isian>
           ))}
           <p className="text-sm text-muted-foreground">* opsional</p>
         </Card>
-        {error && <p role="alert">{error}</p>}
         <section aria-label="Ringkasan" className={ringkasanKelas}>
           <p className="text-sm md:text-base">Data supplier</p>
           <div className="grid grid-cols-2 gap-2 md:flex md:justify-end">

@@ -10,6 +10,10 @@ import { jalankanCK } from "@ssn/db";
 import { formatRupiah } from "../_bersama/isian";
 import {
   galat,
+  KembaliInduk,
+  PesanInduk,
+  periksaForm,
+  Sakelar,
   identitas,
   Isian,
   PilihInduk,
@@ -19,6 +23,7 @@ import {
   type Status,
 } from "../_bersama/induk";
 import type { Bahan } from "./data";
+import { Angka } from "./angka";
 import { Frekuensi } from "./jadwal";
 
 const kosong = () => ({
@@ -41,8 +46,9 @@ export function FormBahan({
   kembali: (simpan: boolean) => void;
 }) {
   const [units, setUnits] = useState(() =>
-    bahan ? bahan.satuan.map((s) => ({ ...s, key: s.sku })) : [kosong()],
+    bahan ? bahan.satuan.map((s) => ({ ...s, key: crypto.randomUUID() })) : [kosong()],
   );
+  const [min, setMin] = useState(String(bahan?.min_stok ?? 0));
   const [kat, setKat] = useState(bahan?.kategori_id ?? ""),
     [monitor, setMonitor] = useState(bahan?.monitor ?? false);
   const [error, setError] = useState(""),
@@ -53,7 +59,16 @@ export function FormBahan({
   async function simpan(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (sibuk) return;
+    const masalah = periksaForm(e.currentTarget);
+    if (masalah) {
+      setError(masalah);
+      return;
+    }
     const f = new FormData(e.currentTarget);
+    if (!nilai(f, "sku")) {
+      setError("SKU bahan wajib diisi.");
+      return;
+    }
     setSibuk(true);
     setError("");
     try {
@@ -64,12 +79,12 @@ export function FormBahan({
         status: nilai(f, "status") as Status,
         kategori_id: kat === "baru" ? undefined : kat || undefined,
         kategori_baru: kat === "baru" ? nilai(f, "kategori_baru") : undefined,
-        min_stok: Number(nilai(f, "min")),
+        min_stok: Number(min),
         monitor,
         frekuensi_opname: JSON.parse(nilai(f, "jadwal")),
         satuan: units.map((s) => ({
           satuan: s.nama.trim(),
-          sku: s.sku.trim(),
+          sku: s.sku.trim() || null,
           konversi_ke_dasar: Number(s.faktor),
           harga_beli: harga && s.harga !== "" ? Number(s.harga) : undefined,
           status: s.status,
@@ -84,8 +99,10 @@ export function FormBahan({
   }
   return (
     <section className={formHalaman}>
+      <KembaliInduk judul="Bahan Baku" kembali={() => kembali(false)} />
       <h1 className={judulHalaman}>Bahan Baku</h1>
-      <form onSubmit={simpan} className="flex flex-1 flex-col gap-4">
+      {error && <PesanInduk gagal>{error}</PesanInduk>}
+      <form noValidate onSubmit={simpan} className="flex flex-1 flex-col gap-4">
         <Card className={kartu}>
           <h2 className="text-base font-semibold">{bahan ? "Ubah" : "Buat"} bahan baku</h2>
           <div className={identitas}>
@@ -149,29 +166,21 @@ export function FormBahan({
                   />
                 </Isian>
                 <Isian label={"Konversi ke " + (units[0]?.nama || "dasar")}>
-                  <Input
-                    required
+                  <Angka
+                    wajib
+                    positif
                     disabled={i === 0}
-                    type="number"
-                    step="any"
-                    min="0.000000000001"
                     value={s.faktor}
-                    onChange={(e) => ubah(i, "faktor", e.target.value)}
+                    ubah={(v) => ubah(i, "faktor", v)}
                   />
                 </Isian>
                 <Isian label="SKU satuan">
-                  <Input required value={s.sku} onChange={(e) => ubah(i, "sku", e.target.value)} />
+                  <Input value={s.sku} onChange={(e) => ubah(i, "sku", e.target.value)} />
                 </Isian>
                 {harga && (
                   <>
                     <Isian label="Harga beli">
-                      <Input
-                        type="number"
-                        step="any"
-                        min="0"
-                        value={s.harga}
-                        onChange={(e) => ubah(i, "harga", e.target.value)}
-                      />
+                      <Angka uang value={s.harga} ubah={(v) => ubah(i, "harga", v)} />
                     </Isian>
                     <p className="text-sm">
                       Harga modal ·{" "}
@@ -197,34 +206,14 @@ export function FormBahan({
           <div className="flex flex-wrap items-end gap-4">
             <div className="space-y-1">
               <p>Monitor</p>
-              <Button
-                aria-label="Monitor"
-                role="switch"
-                aria-checked={monitor}
-                type="button"
-                variant="outline"
-                className={
-                  monitor ? "rounded-full bg-success text-success-foreground" : "rounded-full bg-muted"
-                }
-                onClick={() => setMonitor(!monitor)}
-              >
-                {monitor ? "ON" : "OFF"}
-              </Button>
+              <Sakelar label="Monitor" aktif={monitor} ubah={setMonitor} />
             </div>
             <Isian label={"Min (" + (units[0]?.nama || "satuan dasar") + ")"}>
-              <Input
-                name="min"
-                type="number"
-                min="0"
-                step="0.001"
-                defaultValue={bahan?.min_stok ?? 0}
-                required
-              />
+              <Angka value={min} ubah={setMin} wajib desimal={3} />
             </Isian>
           </div>
           <Frekuensi tersimpan={bahan?.frekuensi_opname} />
         </Card>
-        {error && <p role="alert">{error}</p>}
         <section aria-label="Ringkasan" className={ringkasanKelas}>
           <p className="text-sm md:text-base">Jumlah satuan · {units.length}</p>
           <div className="grid grid-cols-2 gap-2 md:flex md:justify-end">

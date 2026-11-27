@@ -37,3 +37,16 @@ Seluruh 51 skenario P3 dan P3a lolos dalam pengujian lokal lintas tiga konfigura
 
 Tes impor memeriksa dua teks “Belum ada berkas”, membuka masing-masing pemilih lewat tombol dengan Enter, memilih XLSX dan CSV fiktif, lalu memeriksa nama keduanya sebelum mengirim. Tes kartu satuan membandingkan padding, sudut, latar, jarak, judul dan tombol Hapus dengan kartu barang Faktur, kemudian menghapus satuan tambahan. Tes dokumen memeriksa tanggal tabel persis 27/11/2026. Empat gambar baru dengan akhiran `-kartu-satuan.png` memperlihatkan judul dan posisi tombol di kedua tema dan ukuran layar.
 Revisi ini lulus 51/51 tes lokal pada Chromium 360/1280 dan WebKit 360. Seluruh 44 tangkapan berdampingan dibuat kembali pada layar terang dan gelap.
+
+## Tinjauan owner 27 November
+
+| Butir | Bukti di jalur lokal 1 |
+| --- | --- |
+| 1a–1b / U1 | Ketik 111213 pada Harga beli menjadi Rp111.213 dan nilainya sama setelah dibuka ulang. Konversi 1250,5 menjadi 1.250,5 dan Min tersimpan sebagai 10.000. Lihat tangkapan `banding-*-kartu-satuan.png` dan tes P3 Data Induk. |
+| 1c | Monitor dapat dinyalakan. Status aktif dapat dimatikan, disimpan dan ditemukan melalui filter Nonaktif. Kedua kontrol memiliki role switch. |
+| 1d | SKU bahan kosong menghasilkan pesan, SKU ganda ditolak, bahan dengan SKU satuan kosong dapat disimpan dan dibuka ulang. Dalam 21 pemeriksaan SQL berbasis transaksi, impor memberikan SKU bahan dari kode sistem, membiarkan SKU satuan kosong dan melewati data identik saat diulang. |
+| U2–U4 | Tautan kembali diuji di kedua form. Tes supplier membuka form lalu kembali dan memastikan pesan lama hilang. Tes memeriksa pesan galat validasi dan simpan. Keterangan supplier empat baris di bawah alamat terlihat di tangkapan form. |
+| U6–U7 | Tes CSS memeriksa badge aktif/nonaktif dan posisi kolom pertama. Pada tabel yang lebih lebar dari pembungkus, tes mengukur posisi sel dan bayangannya sebelum, selama, dan setelah gulir. |
+| U5, U8, U9 | P3 tidak memiliki Atur Barang, daftar bertanggal, atau Daftar Stok. |
+
+Chromium 360/1280 dan WebKit 360 diuji dalam tema terang dan gelap. Uji axe mendeteksi kontras pesan galat dan akses ke latar dialog impor. Teks galat diperjelas dan daftar dijadikan inert saat dialog terbuka. Tangkapan berdampingan diperbarui di `qa-screenshot/p3/banding-*`. Pemeriksaan perangkat fisik, login Google sungguhan, dan penerapan migrasi di Staging berada di luar pengujian lokal ini.

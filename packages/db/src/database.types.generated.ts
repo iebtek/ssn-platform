@@ -64,7 +64,7 @@ isOneToOne: false
                   ]
                 },"ck_bahan_satuan": {
                   Row: {
-                    "bahan_id": string,"harga_beli": number | null,"id": string,"konversi_ke_dasar": number,"satuan": string,"sku": string,"status": "aktif"|"nonaktif","urutan": number
+                    "bahan_id": string,"harga_beli": number | null,"id": string,"konversi_ke_dasar": number,"satuan": string,"sku": string | null,"status": "aktif"|"nonaktif","urutan": number
                   }
                   ComputedFields: never
                   Insert: {
