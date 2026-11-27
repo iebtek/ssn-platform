@@ -144,6 +144,20 @@ for (const tema of ["terang", "gelap"])
           [...warna, "border-radius", "font-size", "font-weight"],
         );
       }
+      for (const tab of [ref, page]) {
+        const select = await tab.getByLabel("Baris per halaman").boundingBox();
+        const next = await tab.getByRole("button", { name: "Halaman berikutnya" }).boundingBox();
+        expect(Math.abs(select!.y - next!.y), "pager satu baris").toBeLessThanOrEqual(1);
+      }
+      await cocok(
+        "filter tanggal",
+        page.getByRole("button", { name: "Tanggal", exact: true }),
+        ref.getByRole("button", { name: "Filter Kategori" }),
+        [...bentuk, "border-style"],
+      );
+      await expect(
+        page.getByRole("table").getByRole("cell", { name: "27/11/2026", exact: true }).first(),
+      ).toBeVisible();
       await shot("daftar");
       await page.goto("/central-kitchen/" + slug + "/?id=" + jenis + "0");
       await expect(page.getByRole("button", { name: "Ubah Draf" })).toBeEnabled();
@@ -153,6 +167,15 @@ for (const tema of ["terang", "gelap"])
         if (layar === "form") await page.getByRole("button", { name: "Ubah Draf" }).click();
         const nyata = page.locator("[data-slot=card]:visible"),
           contoh = ref.locator("[data-slot=card]:visible");
+        await expect(page.getByRole("button", { name: /Kembali ke Daftar/ })).toHaveText("Kembali");
+        if (layar === "detail") {
+          await expect(page.getByRole("button", { name: /Hapus baris|Atur Barang/ })).toHaveCount(0);
+          for (const input of await page.locator("[data-slot=card]:visible input:visible").all()) {
+            await expect(input).toHaveJSProperty("readOnly", true);
+            await expect(input).toBeEnabled();
+            await expect(input).toHaveCSS("opacity", "1");
+          }
+        }
         await cocok("judul " + layar, page.locator("h1:visible"), ref.locator("h1"), judul);
         for (let i = 0; i < 2; i++) await cocok("kartu " + i, nyata.nth(i), contoh.nth(i), kartu);
         const posisi = (l: Locator) =>
@@ -162,7 +185,12 @@ for (const tema of ["terang", "gelap"])
           });
         expect(await posisi(nyata), "letak dan ukuran kartu informasi").toEqual(await posisi(contoh));
         await cocok("tanggal", page.locator("#tanggal"), ref.locator("#date"), bentuk);
-        await cocok("supplier", page.locator("#supplier"), ref.locator("#supplier"), bentuk);
+        await cocok(
+          "supplier",
+          page.locator("#supplier"),
+          ref.locator(layar === "detail" ? "#invoice-number" : "#supplier"),
+          bentuk,
+        );
         await cocok("jumlah", page.locator('[id^="qty-"]'), ref.locator('[id^="qty-"]'), bentuk);
         await cocok("baris barang", page.getByTestId("baris-barang"), ref.getByTestId("baris-barang"), kartu);
         await cocok(
@@ -174,7 +202,7 @@ for (const tema of ["terang", "gelap"])
         if (layar === "form")
           await cocok(
             "simpan",
-            page.getByRole("button", { name: "Simpan", exact: true }),
+            page.getByRole("button", { name: "Simpan Final", exact: true }),
             ref.getByRole("button", { name: "Simpan final", exact: true }),
             bentuk,
           );

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   ArrowDownUp,
+  CirclePlus,
   Plus,
   ChevronLeft,
   ChevronRight,
@@ -9,9 +10,10 @@ import {
   Ellipsis,
 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
+import { Button as FilterButton } from "../../gaya/b/_ui/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../gaya/b/_ui/table";
-import { formatRupiah, formatTanggal } from "../_bersama/isian";
+import { formatRupiah } from "../_bersama/isian";
 import { ProductFilter } from "./filter";
 import {
   DropdownMenu,
@@ -122,14 +124,15 @@ export function Daftar({
                 setPage(1);
               }}
             />
-            <Button
-              size="sm"
+            <FilterButton
+              className="border-dashed"
               variant="outline"
               aria-expanded={tanggalTerbuka}
               onClick={() => setTanggalTerbuka(!tanggalTerbuka)}
             >
+              <CirclePlus />
               Tanggal
-            </Button>
+            </FilterButton>
             {(supplier.length > 0 || pilihStatus.length > 0 || search || awal || akhir) && (
               <Button
                 size="sm"
@@ -208,7 +211,9 @@ export function Daftar({
               {body.map((d) => (
                 <TableRow key={d.id}>
                   <TableCell className="sticky left-0 bg-background font-medium">{d.nomor}</TableCell>
-                  {kolom.includes("Tanggal") && <TableCell>{formatTanggal(d.tanggal)}</TableCell>}
+                  {kolom.includes("Tanggal") && (
+                    <TableCell>{d.tanggal.split("-").reverse().join("/")}</TableCell>
+                  )}
                   {kolom.includes("Status") && (
                     <TableCell>
                       <Status nilai={d.status} />
@@ -249,11 +254,11 @@ export function Daftar({
             </TableBody>
           </Table>
         </div>{" "}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-2 text-sm">
+        <div className="flex items-center justify-between gap-1 px-1 text-sm sm:gap-2 sm:px-2">
           <label className="flex items-center gap-2">
             <span>Baris per halaman</span>
             <select
-              className="h-8 rounded-md border bg-background px-2"
+              className="h-8 rounded-md border bg-background px-1 sm:px-2"
               value={pageSize}
               onChange={(e) => {
                 setPageSize(Number(e.target.value));

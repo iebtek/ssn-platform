@@ -18,7 +18,7 @@ import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Field, FieldLabel, FieldGroup, FieldSet } from "../../gaya/b/_ui/field";
 import * as ProductSelect from "../../gaya/b/_ui/select";
 import { Popover, PopoverTrigger, PopoverContent } from "../../gaya/b/_ui/popover";
-import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -49,9 +49,11 @@ type ChoiceProps = {
   values: { name: string; value: string }[];
   disabled: boolean;
   placeholder: string;
+  readOnly?: boolean;
 };
 
-function Choice({ id, value, onChange, values, disabled, placeholder }: ChoiceProps) {
+function Choice({ id, value, onChange, values, disabled, placeholder, readOnly }: ChoiceProps) {
+  if (readOnly) return <Input id={id} readOnly value={values.find((v) => v.value === value)?.name ?? ""} />;
   return (
     <ProductSelect.Select
       items={values.map((item) => ({ label: item.name, value: item.value }))}
@@ -403,24 +405,21 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
       </div>
       {layar !== "daftar" && data && (
         <>
-          <header className="flex flex-wrap items-center justify-between gap-2">
-            <div>
+          <header className="flex items-center justify-between gap-1 sm:gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-1 sm:gap-2">
               <h1 className="text-2xl font-bold tracking-tight">{judul}</h1>
-            </div>
-            <div className="flex items-center gap-2">
               <Status nilai={dok.status} />
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-8"
-                aria-label={"Kembali ke Daftar " + judul}
-                title={"Kembali ke Daftar " + judul}
-                disabled={sibuk}
-                onClick={kembali}
-              >
-                <ArrowLeft />
-              </Button>
             </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="px-2 sm:px-3"
+              aria-label={"Kembali ke Daftar " + judul}
+              disabled={sibuk}
+              onClick={kembali}
+            >
+              Kembali
+            </Button>
           </header>
           <div className="flex flex-1 flex-col gap-4">
             <Card className="bg-sidebar p-4 md:p-6">
@@ -440,6 +439,7 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
                           "Sumber",
                           "sumber",
                           <Choice
+                            readOnly={baca}
                             id="sumber"
                             value={dok.po || "manual"}
                             onChange={(id) => sumber(id === "manual" ? "" : id)}
@@ -458,7 +458,8 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
                         "catatan",
                         <Textarea
                           id="catatan"
-                          disabled={sibuk || baca}
+                          readOnly={baca}
+                          disabled={sibuk && !baca}
                           value={dok.catatan}
                           onChange={(e) => ubah({ catatan: e.target.value })}
                         />,
@@ -467,12 +468,13 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
                   </Popover>
                 </div>
               </div>
-              <FieldSet disabled={sibuk || baca} aria-labelledby="info-dok">
+              <FieldSet disabled={sibuk && !baca} aria-labelledby="info-dok">
                 <FieldGroup className="grid grid-cols-1 gap-4 md:grid-cols-3">
                   {field(
                     "Supplier",
                     "supplier",
                     <Choice
+                      readOnly={baca}
                       id="supplier"
                       value={dok.supplier}
                       onChange={(supplier) => ubah({ supplier })}
@@ -488,6 +490,7 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
                     "tanggal",
                     <Input
                       id="tanggal"
+                      readOnly={baca}
                       className="max-w-full"
                       type="date"
                       value={dok.tanggal}
@@ -534,14 +537,14 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
                     aria-labelledby={"barang-" + i}
                     data-testid="baris-barang"
                     key={b.bahan}
-                    disabled={sibuk || baca || lengkap}
+                    disabled={!baca && (sibuk || lengkap)}
                     className="min-w-0 rounded-lg border bg-background p-4"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <h3 id={"barang-" + i} className="font-semibold leading-6">
                         Barang {i + 1}
                       </h3>
-                      {!dariPO && (
+                      {!baca && !dariPO && (
                         <Button
                           variant="outline"
                           className="invoice-remove mt-2"
@@ -582,6 +585,7 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
                         "Bahan",
                         "material-" + i,
                         <Choice
+                          readOnly={baca}
                           id={"material-" + i}
                           value={b.bahan}
                           disabled={baca || sibuk || dariPO}
@@ -609,6 +613,7 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
                         "qty-" + i,
                         <Input
                           id={"qty-" + i}
+                          readOnly={baca}
                           inputMode="decimal"
                           value={b.jumlah}
                           onChange={(e) => baris(b.bahan, { jumlah: isian(e.target.value) })}
@@ -618,6 +623,7 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
                         "Satuan",
                         "unit-" + i,
                         <Choice
+                          readOnly={baca}
                           id={"unit-" + i}
                           value={b.satuan}
                           disabled={baca || sibuk || dariPO}
@@ -645,6 +651,7 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
                           "harga-" + i,
                           <Input
                             id={"harga-" + i}
+                            readOnly={baca}
                             inputMode="decimal"
                             value={
                               b.nominal !== undefined && angka(b.jumlah)
@@ -672,6 +679,7 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
                         "nominal-" + i,
                         <Input
                           id={"nominal-" + i}
+                          readOnly={baca}
                           inputMode="decimal"
                           value={b.nominal ?? (b.harga && formatNumber(subtotal(b)))}
                           onChange={(e) => baris(b.bahan, { nominal: isian(e.target.value) })}
@@ -701,7 +709,7 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
                       Simpan Draf
                     </Button>
                     <Button disabled={sibuk || !!petunjuk} onClick={() => kirim(false)}>
-                      Simpan
+                      Simpan Final
                     </Button>
                   </>
                 ) : (

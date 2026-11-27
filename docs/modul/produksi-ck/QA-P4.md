@@ -47,3 +47,9 @@ Tes [p4-ui.spec.ts](../../../tests/p4-ui.spec.ts) membuka halaman acuan dan hala
 Setiap gambar menempatkan prototipe di kiri dan layar P4 di kanan. Gambar memakai Chromium. Pengukuran CSS juga dijalankan di WebKit 360 px. Uji browser memakai data tetap untuk bukti visual, sedangkan uji alur pembelian, akses dan tautan langsung memakai Supabase lokal. Penilaian akhir tampilan di perangkat Owner menunggu uji pratinjau.
 
 Hasil lokal Tambahan 2: enam skenario perbandingan CSS lulus, enam alur transaksi dengan axe lulus, dan tiga skenario tautan langsung lulus. Pemeriksaan tipe, lint, tes unit dan build juga lulus.
+
+### Enam catatan tinjauan PM
+
+Pemeriksaan posisi membandingkan koordinat vertikal pemilih jumlah baris dan tombol halaman berikutnya pada daftar acuan serta kedua daftar pembelian (toleransi 1 px). Filter Tanggal diuji terhadap ukuran, sudut dan jenis garis filter Kategori pada acuan. Tes juga memeriksa tanggal tabel berbentuk 27/11/2026, teks Kembali pada form dan detail, serta tombol Simpan Final pada form.
+
+Untuk detail, tes memastikan Hapus dan Atur Barang tersembunyi serta setiap isian kartu yang terlihat memiliki properti baca-saja, aktif, dan opasitas penuh. Bukti pada tabel perbandingan di atas diperbarui untuk keenam layar.

@@ -23,3 +23,9 @@ Daftar mengikuti `stock-table.tsx` untuk judul, pencarian, filter, pemilihan kol
 Form dan detail PO/Faktur memakai Card, Field, Input, Textarea, dan Select gaya B. Kartu barang memakai susunan baris dari `invoice.tsx`, termasuk Subtotal rata kiri dan tombol Hapus pada dokumen manual. Sumber PO, nominal, konversi, sisa, serta Atur Barang mengikuti aturan pembelian. Simpan final memakai AlertDialog yang sama dengan acuan. Filter faceted lokal memakai komponen gaya B dan membiarkan pembaca layar membaca teks tombol beserta jumlah pilihan aktif.
 
 Sumber PO dan catatan dibuka dari kepala kartu Informasi Dokumen. Tombol kembali dan badge status berada di baris judul agar tiga isian utama mendapat ruang yang sama dengan acuan pada HP. Perbandingan visual memakai data contoh tetap agar status dapat dibandingkan satu per satu. Tes transaksi terpisah tetap memakai database lokal.
+
+### Penyelarasan setelah tinjauan PM
+
+Pager mempertahankan pilihan 25/50/75/100 baris dalam satu baris pada HP. Filter Tanggal memakai tombol gaya B dengan ikon tambah melingkar dan garis putus seperti filter Supplier dan Status. Daftar menampilkan tanggal dokumen dalam urutan hari/bulan/tahun tanpa konversi zona waktu.
+
+Header form dan detail menempatkan status di samping judul dan tombol outline Kembali di kanan. Tombol final berlabel Simpan Final. Saat melihat detail, pilihan dan angka ditampilkan sebagai isian baca-saja. Atur Barang dan Hapus hanya tersedia saat mengedit dokumen manual.

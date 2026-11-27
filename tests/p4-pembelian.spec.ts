@@ -72,7 +72,7 @@ for (const tema of ["terang", "gelap"])
       await page.getByLabel("Jumlah", { exact: true }).fill("2");
     }
     async function simpan() {
-      await tombol("Simpan").click();
+      await tombol("Simpan Final").click();
       await expect(tombol("Batal")).toBeFocused();
       await tombol("Ya, Simpan").click();
       await expect(page.getByText(/tersimpan\./)).toBeVisible();
@@ -115,12 +115,12 @@ for (const tema of ["terang", "gelap"])
       await page.keyboard.press("Escape");
       await expect(page.getByText(nama, { exact: true })).toBeVisible();
       await expect(tombol("Atur Barang")).toHaveCount(0);
-      await expect(tombol("Simpan")).toBeDisabled();
+      await expect(tombol("Simpan Final")).toBeDisabled();
     }
     const statusPO = async () => (await call("ck_purchase_order?id=eq." + draft.id))[0].status;
     await penerimaan();
     await page.getByLabel("Diterima", { exact: true }).fill("3");
-    await expect(tombol("Simpan")).toBeDisabled();
+    await expect(tombol("Simpan Final")).toBeDisabled();
     await expect(page.getByText(/Sisa 0 sak/)).toBeVisible();
     await page.getByLabel("Diterima", { exact: true }).fill("1");
     await tombol("Simpan Draf").click();
