@@ -74,3 +74,7 @@ Typecheck, lint, tes unit, dan build lokal lolos. Seluruh 243 pemeriksaan SQL lo
 ### Perbaikan paging dari tinjauan PM
 
 Bahan Baku dan Supplier memakai 25 baris secara bawaan, dengan pilihan 25/50/75/100. Playwright memeriksa perubahan lewat keyboard dan label satu baris pada Chromium 360/1280 dan WebKit 360 di kedua tema. Enam skenario lolos. Tangkapan pembanding diperbarui untuk dua daftar tersebut. Typecheck, lint, tes unit, dan build lokal lolos.
+
+### Peraga U13 dan U14
+
+Halaman Contoh Komponen menampilkan rentang bawaan 1–30 November 2026, versi Semua tanggal dengan Hapus filter setelah memilih rentang, dan Select untuk kategori serta paging. Tiga skenario Playwright lolos di Chromium 360/1280 dan WebKit 360. Tes memeriksa jumlah kalender, pilihan cepat bergulir di HP, warna dan bentuk rentang, Batal/Terapkan, Hapus filter, serta paging 25/50/75/100 lewat keyboard. Axe pada kalender lolos. Tangkapan halaman ini tersimpan sebagai `*-peraga-*.png`. Typecheck, lint, tes unit, dan build lokal lolos.
