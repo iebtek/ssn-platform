@@ -46,3 +46,8 @@ Kriteria selesai tambahan:
 - [ ] Tes `tests/p5-ui.spec.ts`: dalam satu tes buka prototipe dan layar CK, lalu bandingkan nilai CSS terhitung elemen kunci (tinggi dan sudut isian, tombol, kepala dan baris tabel, warna badge per status, judul, jarak toolbar, kartu) di Chromium 360/1280 dan WebKit 360, terang dan gelap. Nilainya harus sama.
 - [ ] Tangkapan berdampingan prototipe vs layar baru untuk tiap layar di `qa-screenshot/p5/banding-*.png` (360 dan 1280, terang dan gelap). Catat di `QA-P5.md`.
 - [ ] CI hijau, laporan singkat dengan link pratinjau, lalu tunggu owner mencoba.
+
+Keputusan owner sesudah tinjauan PM (27 Nov): badge status **Minus berwarna merah** (gaya badge merah/destructive prototipe), supaya beda dari Menipis yang kuning. Normal hijau dan Menipis kuning tetap seperti prototipe.
+
+## Tambahan 3 — Tinjauan owner di pratinjau (27 Nov)
+Lihat `docs/brief/P345-tinjauan-owner-27nov.md` (aturan bersama U1–U9 dan butir per agent).
