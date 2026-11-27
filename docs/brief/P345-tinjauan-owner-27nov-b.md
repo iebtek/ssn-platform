@@ -12,6 +12,7 @@
   - **Final** (Menunggu, Diproses, Diterima, Tersimpan): Void (dengan alasan), plus Cetak (PO) dan Buat Faktur Pembelian (PO Menunggu/Diproses). Void hanya untuk dokumen final.
   - **Void**: tanpa tombol aksi (Cetak PO boleh tetap).
   - Tombol "Tutup" dihapus di semua detail (tautan Kembali U2 sudah ada). Menu Aksi di daftar mengikuti aturan yang sama per status.
+  - Jawaban PM (PRD keputusan 154): U10 menggantikan keputusan 117 dan aturan lama "draf boleh di-Void"; fungsi Void di database juga menolak draf. Hapus Draf boleh oleh peran yang boleh Void (Owner, Manager, Inventory). Salin teks PO tetap di Tindakan.
 - **U11. Detail dokumen tersimpan = baca saja** (`p4-2b-*.png`). Semua isian, termasuk Catatan, tampil nonaktif (gaya isian disabled prototipe, tanpa cincin fokus, tidak bisa diketik). Mengubah hanya lewat Ubah (Draf).
 - **U12. Catatan di dalam kartu, isian putih** (`p4-2a-*.png`, `p5-3e-*.png`). Catatan berada di kartu sendiri seperti kartu bagian lain (border + latar kartu prototipe), judul "Catatan". Semua isian (input, textarea, pilihan) berlatar putih di atas kartu abu-abu, terang dan gelap mengikuti token prototipe. Cetak PO: isi catatan diberi judul kecil **"Catatan:"** di atasnya (`p4-2c-*.png`).
 - **U13. Pemilih rentang tanggal versi 2** (mengganti tampilan U8; acuan Majoo `p5-3a-acuan-majoo-filter-tanggal.png`, warna merah kita).
@@ -25,6 +26,7 @@
 - **U16. Menu samping hanya berubah saat ikonnya diklik** (`p5-3f-*.png`). Buka/tutup menu samping di laptop hanya lewat tombol ikon; status tersimpan dan tetap sama saat pindah halaman, buka detail, atau muat ulang. Di HP menu samping tetap berupa laci yang tertutup setelah memilih menu.
 - **U17. Kolom Aksi** (owner 6 B, mengganti U9 untuk daftar dokumen): maksimal **2 aksi → tombol ikon** (ghost, `aria-label` + tooltip berisi nama aksi); **3 aksi atau lebih → menu ⋯**. Ditentukan per tabel dari jumlah aksi terbanyak di tabel itu supaya semua baris seragam. Daftar Stok tetap ikon mata.
 - **U18. Nama barang maksimal 30 karakter** (owner; data 155 barang: 90% ≤ 26 karakter, terpanjang 36). Berlaku untuk bahan dan produk **baru** atau yang namanya **diubah**, di form dan impor (laporan impor menulis alasan "Nama lebih dari 30 karakter"). Nama lama yang lebih panjang tetap sah selama tidak diubah. Penegakan di fungsi simpan/impor database dan di form (penghitung karakter `12/30`); bukan constraint tabel. Kolom Nama di tabel dibatasi lebarnya dan teks panjang turun ke baris kedua, tidak melebarkan tabel.
+  - Jawaban PM (PRD keputusan 155): **impor awal data lama tidak dibatasi**. Bila tabel bahan/produk CK masih kosong saat fungsi impor mulai, nama > 30 karakter diterima (owner: nama lama "terlanjur, gpp"); impor berikutnya dibatasi. Target 122 bahan dan 52 produk tetap.
 
 ## C#1 — P3 + komponen bersama + kerangka aplikasi
 
