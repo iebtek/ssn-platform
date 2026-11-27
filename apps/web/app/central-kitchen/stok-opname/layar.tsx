@@ -1,4 +1,5 @@
 "use client";
+import { BilahFilter } from "../_bersama/bilah-filter";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Check, Trash2 } from "lucide-react";
 import { jalankanCK } from "@ssn/db";
@@ -46,7 +47,6 @@ import {
   LabelStatus as StatusDokumen,
   formLayout,
   daftarLayout,
-  toolbar,
   Ringkasan,
   Tabel,
   tanggalTabel,
@@ -385,41 +385,44 @@ export function Layar({ jenis }: { jenis: Jenis }) {
           </Button>
         </header>
         {pesan}
-        <div
-          role="toolbar"
-          aria-label="Pencarian dan filter dokumen"
-          className={toolbar}
-        >
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        <BilahFilter
+          label="Pencarian dan filter dokumen"
+          cari={
             <Input
-              className="h-8 w-40 lg:w-56"
+              className="h-8 w-40 max-w-full lg:w-56"
               aria-label="Cari nomor"
               placeholder="Cari nomor…"
               value={nomor}
               onChange={(e) => cariNomor(e.target.value)}
             />
-            <RentangTanggal semuaTanggal
-              nilai={[dari, akhir]}
-              ubah={(a, b) => {
-                setDari(a);
-                setAkhir(b);
-              }}
-            />
+          }
+          filter={
+            <>
+              <RentangTanggal semuaTanggal
+                nilai={[dari, akhir]}
+                ubah={(a, b) => {
+                  setDari(a);
+                  setAkhir(b);
+                }}
+              />
+              <ProductFilter
+                label="Status"
+                values={["Draf", "Tersimpan", "Void"]}
+                selected={status}
+                onChange={setStatus}
+              />
+            </>
+          }
+          kolom={
             <ProductFilter
-              label="Status"
-              values={["Draf", "Tersimpan", "Void"]}
-              selected={status}
-              onChange={setStatus}
+              columns
+              label="Kolom"
+              values={["Tanggal", "Status"]}
+              selected={kolomDok}
+              onChange={setKolomDok}
             />
-          </div>
-          <ProductFilter
-            columns
-            label="Kolom"
-            values={["Tanggal", "Status"]}
-            selected={kolomDok}
-            onChange={setKolomDok}
-          />
-        </div>
+          }
+        />
         {dari && akhir && dari > akhir ? (
           <p role="alert">Periksa urutan tanggal.</p>
         ) : docs.data ? (
@@ -640,7 +643,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                           setRows((rs) => rs.filter((x) => x.id !== r.id))
                         }
                       >
-                        <Trash2 />
+                        <Trash2 className="text-destructive" />
                       </Button>,
                     ],
                   };
@@ -659,7 +662,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                       setRows((rs) => rs.filter((x) => x.id !== r.id))
                     }
                   >
-                    <Trash2 />
+                    <Trash2 className="text-destructive" />
                   </Button>
                 );
                 const namaSel = namaBarang(b.nama, b.sku, galatBaris[r.id]);

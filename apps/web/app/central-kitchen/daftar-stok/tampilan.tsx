@@ -33,7 +33,6 @@ export const judul = "text-2xl font-bold tracking-tight";
 export const daftarLayout = "flex min-h-0 flex-1 flex-col gap-4";
 export const formLayout =
   "-mb-4 flex w-full max-w-invoice flex-1 flex-col gap-4";
-export const toolbar = "flex flex-wrap items-start justify-between gap-2";
 export function Ringkasan({
   jumlah,
   children,
@@ -236,9 +235,12 @@ export function Tabel({
       : "";
   }
   function lebar(k: string) {
-    return kolomAngka.includes(k)
-      ? "w-28 min-w-28 max-w-28 text-right tabular-nums"
-      : "";
+    if (kolomAngka.includes(k)) {
+      const ukuran = ["Min", "Awal", "Akhir"].includes(k) ? "w-24 min-w-24" : "w-28 min-w-28";
+      return ukuran + " text-right tabular-nums";
+    }
+    if (kolomAngka.length && k !== "Nama Barang") return "w-px";
+    return "";
   }
   const pages = Math.max(1, Math.ceil(baris.length / ukuran)),
     page = Math.min(pages, halaman);

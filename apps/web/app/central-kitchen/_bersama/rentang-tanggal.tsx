@@ -27,6 +27,9 @@ const urutHari = (d: string) => (tanggal(d).getUTCDay() + 6) % 7;
 const singkat = new Intl.DateTimeFormat("id-ID", {
   day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
 });
+const hariBulanSingkat = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric", month: "short", timeZone: "UTC",
+});
 const lengkap = new Intl.DateTimeFormat("id-ID", {
   day: "2-digit", month: "long", year: "numeric", timeZone: "UTC",
 });
@@ -140,12 +143,13 @@ export function PemilihKalender({
   const judul = satuTanggal ? "Pilih tanggal" : "Pilih rentang tanggal";
   const drafTampil = [...new Set(draft.filter(Boolean))]
     .map((d) => lengkap.format(tanggal(d))).join(" - ");
+  const teksTombol = hp && !satuTanggal && nilai[0] && nilai[1] ? ringkasHP(nilai) : teks;
   const trigger = (
     <TombolFilter id={id} type="button" variant="outline" disabled={disabled}
-      className={satuTanggal ? "w-full justify-start bg-background text-base md:text-sm dark:bg-background" : "max-w-full whitespace-normal border-dashed"}
-      aria-label={satuTanggal ? undefined : "Filter Tanggal" + (teks === "Tanggal" ? "" : " · " + teks)}>
+      className={satuTanggal ? "w-full justify-start bg-background text-base md:text-sm dark:bg-background" : "whitespace-nowrap border-dashed"}
+      aria-label={satuTanggal ? undefined : "Filter Tanggal" + (teksTombol === "Tanggal" ? "" : " · " + teksTombol)}>
       <CalendarDays />
-      {teks}
+      {teksTombol}
     </TombolFilter>
   );
   const isi = (
@@ -229,4 +233,15 @@ export function RentangTanggal(props: {
   semuaTanggal?: boolean;
 }) {
   return <PemilihKalender {...props} />;
+}
+
+function ringkasHP([mulai, akhir]: Periode) {
+  if (mulai === akhir) return singkat.format(tanggal(akhir));
+  const [tahun, , hari] = mulai.split("-");
+  const akhirTampil = singkat.format(tanggal(akhir));
+  if (mulai.slice(0, 7) === akhir.slice(0, 7)) return Number(hari) + "–" + akhirTampil;
+  const bagianAwal = tahun === akhir.slice(0, 4)
+    ? hariBulanSingkat.format(tanggal(mulai))
+    : singkat.format(tanggal(mulai));
+  return bagianAwal + " – " + akhirTampil;
 }

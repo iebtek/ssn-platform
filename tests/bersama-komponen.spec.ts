@@ -104,17 +104,17 @@ for (const mode of ["terang", "gelap"]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
     const axe = await new AxeBuilder({ page }).analyze();
     expect(axe.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
-    if (process.env.P3_SCREENSHOTS && test.info().project.name.startsWith("chromium")) {
+    if (process.env.P3_SCREENSHOTS && process.env.P3B_SCREENSHOTS !== "revisi" && test.info().project.name.startsWith("chromium")) {
       await page.screenshot({
         path: "docs/modul/produksi-ck/qa-screenshot/p3/" + test.info().project.name + "-rentang-" + mode + ".png",
       });
     }
     await popup.getByRole("button", { name: "Terapkan", exact: true }).click();
-    await expect(trigger).toHaveText("5 Nov 2026 – 10 Nov 2026");
+    await expect(trigger).toHaveText(hp ? "5–10 Nov 2026" : "5 Nov 2026 – 10 Nov 2026");
     await trigger.click();
     await popup.getByRole("button", { name: "Kemarin", exact: true }).click();
     await popup.getByRole("button", { name: "Batal", exact: true }).click();
-    await expect(trigger).toHaveText("5 Nov 2026 – 10 Nov 2026");
+    await expect(trigger).toHaveText(hp ? "5–10 Nov 2026" : "5 Nov 2026 – 10 Nov 2026");
     await trigger.click();
     await popup.getByRole("button", { name: "Hapus filter", exact: true }).click();
     await expect(trigger).toHaveText("Tanggal");

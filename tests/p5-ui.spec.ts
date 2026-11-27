@@ -228,7 +228,7 @@ for (const tema of ["terang", "gelap"])
         await cekPager();
         await judul();
         await sama(ref.getByRole("toolbar"), page.getByRole("toolbar"), [
-          "display",
+          ...(viewport?.width === 360 ? [] : ["display"]),
           "gap",
           "align-items",
         ]);
@@ -280,7 +280,15 @@ for (const tema of ["terang", "gelap"])
       await kalender.getByRole("button", { name: "Batal" }).click();
       await expect(
         page.getByRole("button", { name: /Filter Tanggal/ }),
-      ).toContainText("1 Nov 2026 – 30 Nov 2026");
+      ).toHaveText(viewport?.width === 360 ? "1–30 Nov 2026" : "1 Nov 2026 – 30 Nov 2026");
+      const header = (name: string) => page.getByRole("columnheader", { name, exact: true });
+      const [namaKolom, satuanKolom, minKolom] = await Promise.all(
+        [header("Nama Barang"), header("Satuan"), header("Min")].map((el) => el.boundingBox()),
+      );
+      expect(namaKolom!.width).toBeGreaterThan(satuanKolom!.width);
+      expect(satuanKolom!.width).toBeLessThan(minKolom!.width);
+      expect(minKolom!.width).toBeCloseTo(96, 0);
+      await buktiPutaranB(page, info, "revisi-daftar-stok-" + tema);
       if (viewport?.width === 360) {
         const cell = page.locator("tbody td").first(),
           wrap = page.locator('[data-slot="table-container"]').first();
@@ -487,6 +495,7 @@ for (const tema of ["terang", "gelap"])
           page.getByRole("cell", { name: "27/11/2026" }).first(),
         ).toBeVisible();
         await gambar("daftar-" + slug);
+        await buktiPutaranB(page, info, "revisi-" + slug + "-daftar-" + tema);
         await page.getByRole("button", { name: "Filter Tanggal", exact: true }).click();
         const kalenderDaftar = page.getByRole("dialog", { name: "Pilih rentang tanggal" });
         await expect(kalenderDaftar.getByRole("status")).toHaveText("Semua tanggal");
@@ -611,7 +620,11 @@ for (const tema of ["terang", "gelap"])
           }
         }
         await gambar("form-" + slug);
-        await page.getByRole("button", { name: "Hapus Ayam Fillet" }).click();
+        const hapusBarang = page.getByRole("button", { name: "Hapus Ayam Fillet" });
+        await expect(hapusBarang.locator("svg")).toHaveClass(/text-destructive/);
+        await hapusBarang.scrollIntoViewIfNeeded();
+        await buktiPutaranB(page, info, "revisi-" + slug + "-barang-" + tema);
+        await hapusBarang.click();
         await expect(
           page.getByRole("table", { name: "Rincian Barang" }),
         ).toContainText("Data kosong.");

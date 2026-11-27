@@ -1,3 +1,4 @@
+import { BilahFilter } from "../_bersama/bilah-filter";
 import { Pilihan } from "../_bersama/pilihan";
 import { useState, type ReactNode, type UIEvent } from "react";
 import {
@@ -128,67 +129,70 @@ export function Daftar({
       </div>
       {umpan}
       <div className="flex min-h-0 flex-1 flex-col gap-4">
-        <div
-          role="toolbar"
-          aria-label="Pencarian dan filter dokumen"
-          className="flex flex-wrap items-start justify-between gap-2"
-        >
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        <BilahFilter
+          label="Pencarian dan filter dokumen"
+          cari={
             <Input
               aria-label="Cari dokumen"
               placeholder="Cari dokumen…"
-              className="h-8 w-40 lg:w-56"
+              className="h-8 w-40 max-w-full lg:w-56"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
                 setPage(1);
               }}
             />
-            <RentangTanggal semuaTanggal
-              nilai={[awal, akhir]}
-              ubah={(a, b) => {
-                setAwal(a);
-                setAkhir(b);
-                setPage(1);
-              }}
-            />
-            <ProductFilter
-              label="Supplier"
-              values={data?.supplier.map((s) => s.nama) ?? []}
-              selected={supplier}
-              onChange={(v) => {
-                setSupplier(v);
-                setPage(1);
-              }}
-            />
-            <ProductFilter
-              label="Status"
-              values={status}
-              selected={pilihStatus}
-              onChange={(v) => {
-                setStatus(v);
-                setPage(1);
-              }}
-            />
-            {(supplier.length > 0 || pilihStatus.length > 0 || search || awal || akhir) && (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setSupplier([]);
-                  setStatus([]);
-                  setAwal("");
-                  setAkhir("");
-                  setSearch("");
+          }
+          filter={
+            <>
+              <RentangTanggal semuaTanggal
+                nilai={[awal, akhir]}
+                ubah={(a, b) => {
+                  setAwal(a);
+                  setAkhir(b);
                   setPage(1);
                 }}
-              >
-                Reset
-              </Button>
-            )}
-          </div>
-          <ProductFilter columns label="Kolom" values={opsi} selected={kolom} onChange={setKolom} />
-        </div>
+              />
+              <ProductFilter
+                label="Supplier"
+                values={data?.supplier.map((s) => s.nama) ?? []}
+                selected={supplier}
+                onChange={(v) => {
+                  setSupplier(v);
+                  setPage(1);
+                }}
+              />
+              <ProductFilter
+                label="Status"
+                values={status}
+                selected={pilihStatus}
+                onChange={(v) => {
+                  setStatus(v);
+                  setPage(1);
+                }}
+              />
+              {(supplier.length > 0 || pilihStatus.length > 0 || search || awal || akhir) && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setSupplier([]);
+                    setStatus([]);
+                    setAwal("");
+                    setAkhir("");
+                    setSearch("");
+                    setPage(1);
+                  }}
+                >
+                  Reset
+                </Button>
+              )}
+            </>
+          }
+          kolom={
+            <ProductFilter columns label="Kolom" values={opsi} selected={kolom} onChange={setKolom} />
+          }
+        />
         <div
           onScrollCapture={gulirTabel}
           className="p4-beku relative min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]"

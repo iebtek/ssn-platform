@@ -91,3 +91,15 @@ Halaman Contoh Komponen menampilkan rentang bawaan 1–30 November 2026, versi S
 Waktu cache di GitHub Actions, Staging, dan iPhone fisik belum diuji di putaran ini.
 
 Typecheck, lint, tes unit, tiga tes Python CI dan build lokal lolos. Playwright lulus 150 skenario utama dan 3 skenario alamat aplikasi lama kosong. Tes fixture di WebKit 360 lulus lima kali berturut-turut. Empat skenario visual P5 lulus ulang pada build final sesudah reset paging disambungkan juga ke daftar Opname dan Terbuang.
+
+### Revisi Owner setelah pratinjau Putaran B
+
+| Butir | Bukti lokal |
+| --- | --- |
+| Filter tanggal HP | Rentang satu baris, termasuk contoh lintas bulan. Cari dan Kolom sejajar, filter tanggal dan Reset berada di baris kedua dengan tinggi tombol sama. Playwright memeriksa format lengkap di 1280 px dan format ringkas di 360 px. |
+| Lebar Daftar Stok | Kolom teks pendek mengikuti isi, Min berukuran 96 px pada data uji, dan Nama Barang mengambil ruang sisa. Tangkapan memperlihatkan tabel di 360 dan 1280 px. |
+| Barang Dipesan PO | Tabel mengikuti mockup yang disetujui. Tes memeriksa kolom Bahan beku di HP, konversi hanya untuk satuan berbeda, kolom harga mengikuti izin, serta ikon merah yang menghapus satu baris. Ikon Faktur, Opname, dan Terbuang juga diperiksa. |
+
+Bukti visual hanya untuk layar yang berubah di tema terang. Gunakan berkas `*-putaran-b-revisi-*-terang.png` dan `*-peraga-daftar-revisi-b.png`. Staging dan iPhone fisik belum diuji.
+
+Typecheck, lint, tes unit, build, dan 40 skenario Playwright terdampak lolos di jalur 1. Browser yang dipakai Chromium 360/1280 dan WebKit 360.

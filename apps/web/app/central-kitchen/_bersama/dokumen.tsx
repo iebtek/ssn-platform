@@ -79,18 +79,20 @@ export function DaftarDokumen({
             <p role="status">{memuat ? "Memuat dokumen…" : "Belum ada dokumen untuk pilihan ini."}</p>
           )
         }
+        cari={
+          <Input
+            aria-label="Cari dokumen"
+            placeholder="Cari dokumen…"
+            className="h-8 w-40 lg:w-56"
+            value={cari}
+            onChange={(e) => {
+              setCari(e.target.value);
+              setPage(1);
+            }}
+          />
+        }
         toolbar={
           <>
-            <Input
-              aria-label="Cari dokumen"
-              placeholder="Cari dokumen…"
-              className="h-8 w-40 lg:w-56"
-              value={cari}
-              onChange={(e) => {
-                setCari(e.target.value);
-                setPage(1);
-              }}
-            />
             <RentangTanggal nilai={[mulai, akhir]} semuaTanggal ubah={(a, b) => {
               dari(a);
               sampai(b);
