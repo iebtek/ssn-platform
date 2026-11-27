@@ -14,6 +14,7 @@ export function Angka({
   disabled,
   positif,
   desimal,
+  placeholder,
 }: {
   id?: string;
   value: string;
@@ -23,6 +24,7 @@ export function Angka({
   disabled?: boolean;
   positif?: boolean;
   desimal?: number;
+  placeholder?: string;
 }) {
   const [fokus, setFokus] = useState(false);
   const negatif = value.startsWith("-");
@@ -50,6 +52,7 @@ export function Angka({
       className={latarIsian}
       type="text"
       inputMode="decimal"
+      placeholder={placeholder}
       value={tampilanUang ? formatUangP3(Number(value)) : tampil}
       required={wajib}
       disabled={disabled}
