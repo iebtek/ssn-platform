@@ -1,3 +1,4 @@
+import { tombolUtamaHP } from "../_bersama/tabel";
 import { BarisKerangka, GarisMemuat } from "../_bersama/muat";
 import { BilahFilter } from "../_bersama/bilah-filter";
 import { Pilihan } from "../_bersama/pilihan";
@@ -114,7 +115,7 @@ export function Daftar({
             {judul === "Purchase Order" ? "Pesanan barang ke supplier" : "Penerimaan barang dari supplier"}
           </p>
         </div>
-        <Button disabled={!data || sibuk} onClick={buat}>
+        <Button className={tombolUtamaHP} disabled={!data || sibuk} onClick={buat}>
           <Plus />
           Buat Dokumen
         </Button>
@@ -207,7 +208,7 @@ export function Daftar({
                 {opsi
                   .filter((k) => kolom.includes(k))
                   .map((k) => (
-                    <TableHead scope="col" key={k}>
+                    <TableHead scope="col" key={k} angka={k === "Total"}>
                       {k}
                     </TableHead>
                   ))}
@@ -229,7 +230,7 @@ export function Daftar({
                     </TableCell>
                   )}
                   {kolom.includes("Supplier") && <TableCell>{nama(d)}</TableCell>}
-                  {data?.izin && kolom.includes("Total") && <TableCell>{formatRupiah(d.total)}</TableCell>}
+                  {data?.izin && kolom.includes("Total") && <TableCell angka>{formatRupiah(d.total)}</TableCell>}
                   <TableCell className="sticky right-0 bg-background">
                     {pakaiMenu ? (
                       <DropdownMenu>

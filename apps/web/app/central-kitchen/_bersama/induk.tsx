@@ -14,7 +14,7 @@ import { GalatMuat, useVersiSesiCK } from "./muat";
 import { AksiBaris } from "./aksi-baris";
 import { kartuIsian, latarIsian } from "./kartu-catatan";
 import { ProductFilter } from "./filter";
-import { TabelCK, Status, judulHalaman } from "./tabel";
+import { TabelCK, Status, judulHalaman, tombolUtamaHP } from "./tabel";
 
 import { jalankanCK, pesanGalatCK } from "@ssn/db";
 
@@ -77,14 +77,16 @@ export function Sakelar({
     </button>
   );
 }
-export function StatusInduk({ nilai }: { nilai?: Status }) {
+export function StatusInduk({ nilai, onUbah }: { nilai?: Status; onUbah?: (aktif: boolean) => void }) {
   const [aktif, ubah] = useState(nilai !== "nonaktif");
   return (
     <div>
       <Isian label="Status">
-        <Sakelar label="Status" aktif={aktif} ubah={ubah} />
+        <div className="flex items-center gap-2">
+          <Sakelar label="Status" aktif={aktif} ubah={(v) => { ubah(v); onUbah?.(v); }} />
+          <Status nilai={aktif ? "Aktif" : "Nonaktif"} />
+        </div>
       </Isian>
-      <Status nilai={aktif ? "Aktif" : "Nonaktif"} />
       <input type="hidden" name="status" value={aktif ? "aktif" : "nonaktif"} />
     </div>
   );
@@ -169,7 +171,6 @@ export function useDaftar<T>(ambil: () => Promise<T>) {
       })
       .catch((e) => {
         if (aktif) {
-          setData(undefined);
           setError(galat(e));
         }
       });
@@ -177,12 +178,15 @@ export function useDaftar<T>(ambil: () => Promise<T>) {
       aktif = false;
     };
   }, [ambil, versi, sesi]);
-  function muat() {
+  function segarkan() {
     setError("");
-    setData(undefined);
     setVersi((v) => v + 1);
   }
-  return { data, error, muat };
+  function muat() {
+    setData(undefined);
+    segarkan();
+  }
+  return { data, error, muat, segarkan };
 }
 
 type Baris = { id: string; nama: string; status: Status };
@@ -210,6 +214,7 @@ export function DaftarInduk<T extends Baris>(p: {
   error: string;
   muat: () => void;
   kolom: string[];
+  kolomAngka?: string[];
   sel: (row: T) => ReactNode[];
   cari: (r: T) => string;
   edit: (r: T | null) => void;
@@ -264,7 +269,7 @@ export function DaftarInduk<T extends Baris>(p: {
         </div>
         <div className="flex flex-wrap gap-2">
           {p.aksi}
-          <Button disabled={!p.rows} onClick={() => p.edit(null)}>
+          <Button className={tombolUtamaHP} disabled={!p.rows || !!p.error} onClick={() => p.edit(null)}>
             <Plus />
             Buat {p.judul.toLowerCase()}
           </Button>
@@ -276,6 +281,7 @@ export function DaftarInduk<T extends Baris>(p: {
         page={page}
         setPage={setPage}
         kolom={p.kolom}
+        kolomAngka={p.kolomAngka}
         aksi
         toolbar={
           <>
@@ -328,7 +334,7 @@ export function DaftarInduk<T extends Baris>(p: {
         }
         memuat={!p.rows && !p.error}
         pesan={p.error ? <GalatMuat galat={p.error} coba={p.muat} ulangGalatBiasa /> : undefined}
-        rows={rows.map((r) => ({
+        rows={(p.error ? [] : rows).map((r) => ({
           id: r.id,
           sel: p
             .sel(r)

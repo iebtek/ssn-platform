@@ -147,3 +147,23 @@ Bukti PO disimpan sebagai `chromium-360-putaran-c-terang-po.png`, `chromium-1280
 - Bukti tabel ada di `qa-screenshot/p3/*-integrasi-c-*.png`. Staging, login Google sungguhan, dan iPhone fisik belum diuji.
 
 Typecheck, lint, 90 tes unit, dan build lulus. Regresi lengkap terakhir memakai dua pekerja dan meluluskan 190 skenario tanpa percobaan ulang. Dua salinan skenario batas waktu dilewati karena durasi nyata diperiksa satu kali di Chromium 1280. Tiga skenario alamat aplikasi lama kosong juga lulus. Putaran awal menemukan pemeriksaan yang masih merujuk kartu satuan lama, nama tombol sidebar yang sama dengan breadcrumb, serta tes yang mengasumsikan Supplier tersedia di halaman pertama dan daftar selesai dalam lima detik. Tes sekarang menunggu keadaan layar yang relevan dan menemukan Supplier uji berdasarkan nama.
+
+## Langkah 15 · C#1 dan integrasi
+
+| Butir | Bukti |
+| --- | --- |
+| 1–2 · Akses dan harga | `akses-peran-ck.spec.ts` memeriksa kelima peran, menu CK dan breadcrumb, hak hapus data induk, serta hak Inventory untuk Hapus Draf dan Void. Respons server HRD dan Logistik tidak memuat harga beli, harga modal, total PO, atau total Faktur. Semua peran CK saat ini memiliki akses harga. |
+| 3 · Aturan Data Utama | Playwright memeriksa pesan konflik SKU yang menyebut pemakai, duplikat Supplier, satuan dasar terkunci, dan larangan hapus ketika data dipakai PO draf. Sembilan pemeriksaan pgTAP baru mencakup aturan SKU, Supplier, satuan dasar, dan pemakaian. |
+| 4 · Ukuran layar | Playwright memeriksa daftar, detail, dan formulir di 360, 768 dan 1280 px. Di 360 px, tombol utama daftar dan formulir diukur minimal 44 px. Tabel masih dapat digeser di pembungkusnya. |
+| 5 · Koneksi | Playwright memutus lalu menyambungkan kembali pembacaan daftar dan detail di Data Utama, Pembelian, serta Stok. Tes memeriksa isian Supplier dan Catatan yang belum disimpan tetap ada setelah penyegaran yang gagal. |
+| 6 dan butir awal · U24, U25, U28 | `p3-kepala-detail.spec.ts` memeriksa posisi Kembali, judul, status berikon, dan nomor. `p3-ui.spec.ts` memeriksa kolom Harga Modal beserta kepala kolom rata kanan dan label Aktif tepat di kanan toggle. Bukti PO dan Opname ada di `qa-screenshot/p3/*-u24-*.png`. |
+
+Pengujian menggunakan akun dan data fiktif lokal. Login Google sungguhan, perangkat iPhone fisik, serta Staging belum diuji.
+
+Typecheck, lint, unit test, dan build lokal lulus. pgTAP meluluskan 327 pemeriksaan di sembilan berkas. Perbandingan hitungan database meluluskan 80 kasus dengan dua kasus yang dilewati sesuai fixture. Uji dua Faktur bersamaan juga lulus dan saldo berubah dari 70 ke 75.
+
+Uji terfokus meluluskan 13 skenario Chromium dan WebKit. Enam salinan uji lebar dilewati karena skenario itu mengatur ukuran sendiri di Chromium. Tangkapan `qa-screenshot/p3/chromium-360-l15-*.png` memperlihatkan tombol utama yang diperbaiki di 360 px dengan tinggi 44 px.
+
+Regresi penuh menjalankan 238 skenario. Sebanyak 206 lulus pada percobaan pertama, 2 lulus saat diulang, 4 gagal, dan 26 dilewati sesuai cakupan perangkat. Kegagalan terjadi pada tes yang memeriksa form, hasil pencarian, atau pesan sukses saat pembacaan katalog masih berjalan. Uji kerangka detail PO juga bergantung pada katalog di luar skenarionya. Ketiga skenario build alamat aplikasi lama kosong lulus.
+
+Setelah perbaikan kesiapan layar dan fixture, 22 skenario terdampak lulus tanpa percobaan ulang di Chromium 360/1280 dan WebKit 360. Uji ulang mencakup semua kegagalan dan tes yang sempat perlu diulang pada regresi penuh, serta kesamaan visual dan tinggi tombol utama.

@@ -133,6 +133,11 @@ async function banding(ref: Page, ck: Page, nama: string) {
     /-(detail-stok|atur-barang-.*)$/.test(nama)
   )
     return;
+  if (
+    process.env.P5_SCREENSHOTS === "langkah-15" &&
+    !/-(?:terang|gelap)-(daftar-stok|detail-stok|(?:form|detail)-stok-(?:opname|terbuang))$/.test(nama)
+  )
+    return;
   const [a, b] = await Promise.all([ref.screenshot(), ck.screenshot()]);
   const img = await ck.evaluate(
     async ([a, b]) => {
@@ -467,6 +472,13 @@ for (const tema of ["terang", "gelap"])
       };
       await cekKembali();
       await expect(page.getByText(/BHN-000 · Bahan/)).toBeVisible();
+      const riwayatHarga = page.getByRole("table", { name: /Harga faktur/ });
+      for (const nama of ["Harga faktur", "Modal sesudah"]) {
+        const kepalaHarga = riwayatHarga.getByRole("columnheader", { name: nama, exact: true });
+        await expect(kepalaHarga).toHaveCSS("text-align", "right");
+        const indeks = await kepalaHarga.evaluate((el: HTMLTableCellElement) => el.cellIndex);
+        await expect(riwayatHarga.locator("tbody td").nth(indeks)).toHaveCSS("text-align", "right");
+      }
       await expect(
         page.getByRole("cell", { name: "27/11/2026" }).first(),
       ).toBeVisible();
@@ -483,11 +495,13 @@ for (const tema of ["terang", "gelap"])
         await page.goto(dir + slug + "/");
         await expect(page.getByText(nomor, { exact: true })).toBeVisible();
         await tabel();
+        const buatDokumen = page.getByRole("button", { name: "Buat dokumen" });
         await sama(
           ref.getByRole("link", { name: "Buat faktur", exact: true }).last(),
-          page.getByRole("button", { name: "Buat dokumen" }),
-          bentuk,
+          buatDokumen,
+          viewport?.width === 360 ? bentuk.filter((p) => p !== "height") : bentuk,
         );
+        if (viewport?.width === 360) expect((await buatDokumen.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await expect(
           page.getByRole("cell", { name: "27/11/2026" }).first(),
         ).toBeVisible();
@@ -508,6 +522,7 @@ for (const tema of ["terang", "gelap"])
         await page.keyboard.press("Escape");
         await page.getByRole("button", { name: "Atur Barang" }).click();
         const pemilih = page.getByRole("dialog", { name: "Atur Barang" });
+        await expect(pemilih.getByRole("cell", { name: "BHN-000", exact: true })).toBeVisible();
         const kategori = pemilih.getByRole("button", {
           name: "Filter Kategori",
         });
@@ -593,6 +608,10 @@ for (const tema of ["terang", "gelap"])
         ).not.toBeChecked();
         await page.getByRole("checkbox", { name: /Ayam Fillet/ }).check();
         await page.getByRole("button", { name: "Terapkan" }).click();
+        const tabelIsian = page.getByRole("table", { name: "Rincian Barang" });
+        await expect(tabelIsian.getByText("Ayam Fillet", { exact: true })).toBeVisible();
+        await expect(tabelIsian.getByText("BHN-000", { exact: true })).toHaveCount(0);
+        await expect(tabelIsian.getByText("Belum dihitung", { exact: true })).toHaveCount(0);
         await judul();
         await kartu();
         await sama(ref.locator("#date"), page.locator("#tanggal"), bentuk);
@@ -684,6 +703,6 @@ for (const tema of ["terang", "gelap"])
       }
       await aksi.click();
       await expect(page).toHaveURL(new RegExp("\\?id=" + nomor + "$"));
-      await expect(page.getByRole("heading", { name: /^Detail Stok (Opname|Terbuang)$/ })).toBeVisible();
+      await expect(page.getByRole("heading", { name: slug === "stok-opname" ? "Stok Opname" : "Stok Terbuang", exact: true })).toBeVisible();
     }
   });

@@ -1,4 +1,5 @@
 "use client";
+import { tombolUtamaHP } from "../_bersama/tabel";
 import { SatuanTersimpan } from "../_bersama/isian";
 
 import { GalatMuat, KerangkaMuat, useVersiSesiCK } from "../_bersama/muat";
@@ -41,7 +42,7 @@ import {
   DialogFooter,
 } from "../../gaya/b/_ui/dialog";
 import { usePagingDetail } from "../_bersama/paging-detail";
-import { Status } from "../_bersama/status";
+import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
 import { Daftar, gulirTabel } from "./daftar";
 
 import {
@@ -599,19 +600,13 @@ function LayarPembelian({
   if ((id !== null || poAwal !== null) && !data) {
     return (
       <Card className="bg-sidebar p-4 md:p-6">
-        <h1 className="text-2xl font-bold tracking-tight">{judul}</h1>
-        {galat || galatMuat ? (
-          <>
-            {umpan}
-            <Link
-              href={kembaliKe}
-              className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-            >
-              <ArrowLeft size={14} />
-              {labelKembali}
-            </Link>
-          </>
-        ) : (
+        <KepalaDetail judul={judul} kembali={
+          <Link href={kembaliKe} className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+            <ArrowLeft size={14} />
+            {labelKembali}
+          </Link>
+        } />
+        {galat || galatMuat ? umpan : (
           <KerangkaMuat kolom={kolomBarang} />
         )}
       </Card>
@@ -642,6 +637,7 @@ function LayarPembelian({
       {aksiMuat?.sibuk && <KerangkaMuat kolom={kolomBarang} />}
       {layar !== "daftar" && data && (
         <>
+          <KepalaDetail judul={judul} status={dok.status} identitas={dok.nomor || nomorOtomatis} kembali={
           <Link
             className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
             href={kembaliKe}
@@ -659,12 +655,7 @@ function LayarPembelian({
             <ArrowLeft size={14} />
             {labelKembali}
           </Link>
-          <header className="flex items-center justify-between gap-1 sm:gap-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-1 sm:gap-2">
-              <h1 className="text-2xl font-bold tracking-tight">{judul}</h1>
-              <Status nilai={dok.status} />
-            </div>
-          </header>
+          } />
           {umpan}
           <div className="flex flex-1 flex-col gap-4">
             <Card className="p4-kartu-isian bg-sidebar p-4 md:p-6">
@@ -821,21 +812,21 @@ function LayarPembelian({
                           {faktur ? "Produk" : "Bahan"}
                         </TableHead>
                         {data.izin && (
-                          <TableHead scope="col" className="text-right">
+                          <TableHead scope="col" angka>
                             {faktur ? "Harga Beli (Rp)" : "Harga Satuan (Rp)"}
                           </TableHead>
                         )}
                         <TableHead scope="col" className="lg:w-full!">Satuan</TableHead>
-                        <TableHead scope="col" className="text-right">
+                        <TableHead scope="col" angka>
                           {faktur ? "Diterima" : "Jumlah"}
                         </TableHead>
                         {dariPO && (
-                          <TableHead scope="col" className="text-right">
+                          <TableHead scope="col" angka>
                             Sisa
                           </TableHead>
                         )}
                         {data.izin && (
-                          <TableHead scope="col" className="text-right">
+                          <TableHead scope="col" angka>
                             {faktur ? "Total (Rp)" : "Subtotal (Rp)"}
                           </TableHead>
                         )}
@@ -864,11 +855,23 @@ function LayarPembelian({
                           b.nominal !== undefined && angka(b.jumlah)
                             ? formatNumber((angka(b.nominal) ?? 0) / angka(b.jumlah)!)
                             : b.harga;
+                        const keterangan = dariPO
+                          ? `Dipesan ${formatNumber(b.dipesan ?? 0)} · Sudah diterima ${formatNumber(b.lalu)}`
+                          : !faktur && baca
+                            ? `Sisa ${formatNumber(Math.max(0, (b.dipesan ?? 0) - b.lalu))} ${b.satuan}`
+                            : "";
                         return (
                           <TableRow key={b.bahan} data-testid="baris-barang">
                             <TableCell className={kolomNamaBarang}>
                               {baca || dariPO ? (
-                                <TeksSel className={dariPO || (!faktur && baca) ? "max-w-20 font-medium lg:max-w-44" : "max-w-32 font-medium lg:max-w-80"}>{nama}</TeksSel>
+                                <div className="flex h-9 min-w-0 flex-col justify-center">
+                                  <TeksSel className="block max-w-32 leading-5 font-medium lg:max-w-80">{nama}</TeksSel>
+                                  {keterangan && (
+                                    <TeksSel className="block max-w-32 text-xs leading-4 text-muted-foreground lg:max-w-80">
+                                      {keterangan}
+                                    </TeksSel>
+                                  )}
+                                </div>
                               ) : (
                                 <>
                                   <span id={"label-produk-" + i} className="sr-only">
@@ -891,15 +894,9 @@ function LayarPembelian({
                                   />
                                 </>
                               )}
-                              {!faktur && baca && (
-                                <TeksSel className="max-w-10 text-xs text-muted-foreground lg:max-w-36">{` · Sisa ${formatNumber(Math.max(0, (b.dipesan ?? 0) - b.lalu))} ${b.satuan}`}</TeksSel>
-                              )}
-                              {dariPO && (
-                                <TeksSel className="max-w-10 text-xs text-muted-foreground lg:max-w-36">{`Dipesan ${formatNumber(b.dipesan ?? 0)} · Sudah diterima ${formatNumber(b.lalu)}`}</TeksSel>
-                              )}
                             </TableCell>
                             {data.izin && (
-                              <TableCell className="min-w-32 lg:min-w-0">
+                              <TableCell angka className="min-w-32 lg:min-w-0">
                                 <Input
                                   id={"harga-" + i}
                                   aria-label={faktur ? "Harga Beli" : "Harga satuan"}
@@ -986,7 +983,7 @@ function LayarPembelian({
                               </TableCell>
                             )}
                             {data.izin && (
-                              <TableCell className="min-w-32 lg:min-w-0">
+                              <TableCell angka className="min-w-32 lg:min-w-0">
                                 {!faktur ? (
                                   <output aria-label="Subtotal" className="flex h-9 items-center justify-end tabular-nums lg:w-28">
                                     {formatRupiah(subtotal(b))}
@@ -1066,7 +1063,7 @@ function LayarPembelian({
                     <Button variant="outline" disabled={sibuk} onClick={() => kirim(true)}>
                       Simpan Draf
                     </Button>
-                    <Button disabled={sibuk || !!petunjuk} onClick={() => kirim(false)}>
+                    <Button className={tombolUtamaHP} disabled={sibuk || !!petunjuk} onClick={() => kirim(false)}>
                       Simpan Final
                     </Button>
                   </>
@@ -1096,7 +1093,7 @@ function LayarPembelian({
                       </Button>
                     )}
                     {tindakan.includes("final") && (
-                      <Button disabled={sibuk || !!petunjuk} onClick={() => siapkanFinal(dok, rows)}>
+                      <Button className={tombolUtamaHP} disabled={sibuk || !!petunjuk} onClick={() => siapkanFinal(dok, rows)}>
                         Simpan Final
                       </Button>
                     )}

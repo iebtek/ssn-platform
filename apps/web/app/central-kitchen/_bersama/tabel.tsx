@@ -8,6 +8,7 @@ import { BilahFilter } from "./bilah-filter";
 import { Pilihan } from "./pilihan";
 import { ProductFilter } from "./filter";
 
+export const tombolUtamaHP = "min-h-11 md:min-h-0";
 export const judulHalaman = "text-2xl font-bold tracking-tight";
 export const formHalaman = "-mb-4 flex w-full max-w-invoice flex-1 flex-col gap-4";
 export const ringkasanKelas =
@@ -16,6 +17,7 @@ export { Status } from "./status";
 export function TabelCK({
   judul,
   kolom,
+  kolomAngka = [],
   rows,
   toolbar,
   cari,
@@ -27,6 +29,7 @@ export function TabelCK({
 }: {
   judul: string;
   kolom: string[];
+  kolomAngka?: string[];
   rows: { id: string; sel: ReactNode[]; aksi?: ReactNode }[];
   toolbar: ReactNode;
   cari?: ReactNode;
@@ -87,7 +90,7 @@ export function TabelCK({
           <TableHeader className="sticky top-0 z-10 bg-muted">
             <TableRow>
               {tampil.map((k, i) => (
-                <TableHead key={k} scope="col" className={i === 0 ? beku + " bg-muted" : undefined}>
+                <TableHead key={k} scope="col" angka={kolomAngka.includes(k)} className={i === 0 ? beku + " bg-muted" : undefined}>
                   {k}
                 </TableHead>
               ))}
@@ -101,6 +104,7 @@ export function TabelCK({
                   disembunyikan.includes(k) ? null : (
                     <TableCell
                       key={k}
+                      angka={kolomAngka.includes(k)}
                       className={
                         (i === 0 ? beku + " bg-background group-hover:bg-muted " : "") +
                         (k === "Nama" || k === "Nomor" ? "font-medium" : "")

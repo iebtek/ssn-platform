@@ -1,4 +1,5 @@
 "use client";
+import { tombolUtamaHP } from "../_bersama/tabel";
 import { SatuanTersimpan } from "../_bersama/isian";
 import { BilahFilter } from "../_bersama/bilah-filter";
 import { GalatMuat, GarisMemuat, KerangkaMuat } from "../_bersama/muat";
@@ -16,6 +17,7 @@ import {
   DialogDescription,
 } from "../../gaya/b/_ui/dialog";
 import { TeksSel } from "../_bersama/tabel-dasar";
+import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
 import { RiwayatStatus } from "../_bersama/status";
 import { bersihkanFoto, FotoTerbuang } from "../stok-terbuang/foto";
 
@@ -400,7 +402,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                 : "Riwayat pengeluaran barang terbuang"}
             </p>
           </div>
-          <Button onClick={() => form()} disabled={sibuk || !katalogData.data}>
+          <Button className={tombolUtamaHP} onClick={() => form()} disabled={sibuk || !katalogData.data}>
             <Plus />
             Buat dokumen
           </Button>
@@ -530,8 +532,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
   if (id && (!docs.data || !isi.data || !katalogData.data || !doc))
     return (
       <section className={kartu}>
-        {kembali}
-        <h1 className={judul}>Detail {nama}</h1>
+        <KepalaDetail kembali={kembali} judul={nama} />
         {pesan || (docs.data && !doc ? <p role="status">Dokumen tidak ditemukan.</p> : (
           <KerangkaMuat kolom={so
             ? ["Barang", "Stok Sistem", "Stok Fisik", "Selisih saat hitung", "Telat Input", "Total", "Catatan"]
@@ -539,7 +540,6 @@ export function Layar({ jenis }: { jenis: Jenis }) {
         ))}
       </section>
     );
-  const title = edit ? (id ? "Ubah Draf " : "Buat ") + nama : "Detail " + nama;
   const active = items.filter((b) => b.bolehPilih),
     chosen = new Set(pilih);
   const hasil = active.filter(
@@ -547,11 +547,10 @@ export function Layar({ jenis }: { jenis: Jenis }) {
       (b.nama + " " + b.sku).toLowerCase().includes(q.toLowerCase()) &&
       (!kategori.length || kategori.includes(b.kategori)),
   );
-  function namaBarang(n: string, sku: string, galat?: string) {
+  function namaBarang(n: string, galat?: string) {
     return (
       <div className="flex w-28 items-center gap-2 whitespace-nowrap lg:w-52">
         <TeksSel className="min-w-0 font-semibold">{n}</TeksSel>
-        <TeksSel className="min-w-0 text-xs text-muted-foreground">{sku}</TeksSel>
         {galat && (
           <p className="border-l-4 border-destructive p-2">{galat}</p>
         )}
@@ -561,13 +560,8 @@ export function Layar({ jenis }: { jenis: Jenis }) {
 
   return (
     <section className={formLayout}>
-      <header className="grid gap-2">
-        {kembali}
-        <div>
-          <h1 className={judul}>{title}</h1>
-          {doc && <p className="text-muted-foreground">{doc.nomor}</p>}
-        </div>
-      </header>
+      <KepalaDetail kembali={kembali} judul={nama} status={doc?.status ?? "Draf"}
+        identitas={doc?.nomor || nomorOtomatis} />
       {pesan}
       <Card className={kartu}>
         <h2 className="text-base font-semibold">Informasi dokumen</h2>
@@ -682,7 +676,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                     <Trash2 className="text-destructive" />
                   </Button>
                 );
-                const namaSel = namaBarang(b.nama, b.sku, galatBaris[r.id]);
+                const namaSel = namaBarang(b.nama, galatBaris[r.id]);
                 const cat = (
                   <Input
                     key="catatan"
@@ -734,7 +728,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                           {invalid
                             ? "Periksa jumlah."
                             : total === null
-                              ? "Belum dihitung"
+                              ? null
                               : Object.entries(r.rincian).some(([u, v]) => u !== b.dasar && v.trim())
                                 ? "= " + qty(total)
                                 : null}
@@ -813,7 +807,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
             >
               Simpan Draf
             </Button>
-            <Button disabled={sibuk} onClick={() => setDialog("final")}>
+            <Button className={tombolUtamaHP} disabled={sibuk} onClick={() => setDialog("final")}>
               Simpan Final
             </Button>
           </Ringkasan>
@@ -862,7 +856,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                     return [];
                   const qty = (v: number | null) =>
                     v == null ? "—" : angka(v) + " " + dasar;
-                  const namaSel = namaBarang(n, b?.sku ?? "", galatBaris[r.id]);
+                  const namaSel = namaBarang(n, galatBaris[r.id]);
                   const satuanFisik = [
                     ...new Set([
                       ...(b?.satuan.map((s) => s.nama) ?? []),
@@ -885,7 +879,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                                 </div>
                               ))}
                               </div>
-                              {total === null ? <span>Belum dihitung</span> :
+                              {total !== null &&
                                 Object.entries(r.rincian).some(([u, v]) => u !== dasar && v.trim()) &&
                                   <span>= {qty(total)}</span>}
                             </div>,
@@ -953,7 +947,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                 >
                   Ubah
                 </Button>
-                <Button disabled={sibuk} onClick={() => aksi("final")}>
+                <Button className={tombolUtamaHP} disabled={sibuk} onClick={() => aksi("final")}>
                   Simpan Final
                 </Button>
               </>

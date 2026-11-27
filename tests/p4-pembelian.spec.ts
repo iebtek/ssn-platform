@@ -28,6 +28,7 @@ async function api(role: "inventory" | "hrd", alias: string) {
 for (const tema of ["terang", "gelap"])
   test("P4 · pembelian " + tema, async ({ page }, info) => {
     page.setDefaultTimeout(10000);
+    const siap = expect.configure({ timeout: 20_000 });
     const kode = randomUUID().slice(0, 8);
     const call = await api("inventory", kode);
     const rpc = (nama: string, data: unknown) => call("rpc/ck_" + nama, { data });
@@ -69,6 +70,7 @@ for (const tema of ["terang", "gelap"])
     }
     async function buat(path: string) {
       await page.goto(path);
+      await siap(tombol("Buat Dokumen")).toBeEnabled();
       await tombol("Buat Dokumen").click();
       await pilihTanggal(page, tanggal);
     }
@@ -89,8 +91,8 @@ for (const tema of ["terang", "gelap"])
       await tombol("Simpan Final").click();
       await expect(tombol("Batal")).toBeFocused();
       await tombol("Ya, Simpan").click();
+      await siap(tombol("Void")).toBeEnabled();
       await expect(page.getByText(/tersimpan\./)).toBeVisible();
-      await expect(tombol("Void")).toBeEnabled();
     }
     await buat(po);
     if (tema === "gelap") {
@@ -104,7 +106,7 @@ for (const tema of ["terang", "gelap"])
     await expect(harga).toHaveValue("Rp111.213");
     await page.getByLabel("Catatan", { exact: true }).fill("Catatan uji PO");
     await tombol("Simpan Draf").click();
-    await expect(tombol("Ubah")).toBeEnabled();
+    await siap(tombol("Ubah")).toBeEnabled();
     await expect(tombol("Hapus")).toBeEnabled();
     await expect(tombol("Simpan Final")).toBeEnabled();
     await expect(tombol("Void")).toHaveCount(0);
@@ -130,6 +132,12 @@ for (const tema of ["terang", "gelap"])
     await page.emulateMedia({ media: "print" });
     await expect(page.locator(".po-cetak")).toContainText(draft.nomor);
     await expect(page.locator(".po-cetak img")).toBeVisible();
+    const cetak = page.locator(".po-cetak");
+    for (const uang of ["Harga", "Subtotal"]) {
+      await expect(cetak.getByRole("columnheader", { name: uang, exact: true })).toHaveCSS("text-align", "right");
+    }
+    await expect(cetak.locator("tbody tr").first().getByRole("cell").nth(5)).toHaveCSS("text-align", "right");
+    await expect(cetak.locator("tbody tr").first().getByRole("cell").nth(6)).toHaveCSS("text-align", "right");
     await expect(page.locator(".po-cetak").getByRole("heading", { name: "Catatan:" })).toBeVisible();
     if (info.project.name === "chromium-1280") {
       const pdf = await page.pdf({ preferCSSPageSize: true });
@@ -160,6 +168,7 @@ for (const tema of ["terang", "gelap"])
     }
     const statusPO = async () => (await call("ck_purchase_order?id=eq." + draft.id))[0].status;
     await tombol("Buat Faktur Pembelian").click();
+    await siap(page.getByRole("heading", { name: "Informasi Dokumen" })).toBeVisible();
     await expect(page.getByRole("combobox", { name: "Purchase Order", exact: true })).toContainText(
       draft.nomor,
     );
@@ -251,15 +260,16 @@ for (const tema of ["terang", "gelap"])
 
     await page.goto(fp);
     await page.getByRole("textbox", { name: "Cari dokumen" }).fill(nomorSupplier.toLowerCase());
-    await expect(page.getByRole("table", { name: "Faktur Pembelian" }).getByRole("row")).toHaveCount(2);
     const [dicari] = await call("ck_faktur?nomor_supplier=eq." + nomorSupplier);
-    await expect(page.getByRole("cell", { name: dicari.nomor, exact: true })).toBeVisible();
+    const tabelFaktur = page.getByRole("table", { name: "Faktur Pembelian" });
+    await siap(tabelFaktur.getByRole("cell", { name: dicari.nomor, exact: true })).toBeVisible();
+    await expect(tabelFaktur.getByRole("row")).toHaveCount(2);
 
     const drafFaktur = await rpc("simpan_faktur", draf);
     await page.goto(fp + "?id=" + drafFaktur.id);
     await tombol("Hapus").click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Ya, Hapus" }).click();
-    await expect(page.getByRole("button", { name: "Buat Dokumen" })).toBeEnabled();
+    await siap(tombol("Buat Dokumen")).toBeEnabled();
     expect(await call("ck_faktur?id=eq." + drafFaktur.id)).toEqual([]);
     const tanpaHarga = await api("hrd", "hrd-" + kode);
     for (const view of [

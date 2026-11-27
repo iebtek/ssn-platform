@@ -163,6 +163,9 @@ test("detail Purchase Order memakai kerangka selama isi dokumen dimuat", async (
   const id = data[0].id;
   let lanjut!: () => void;
   const tunda = new Promise<void>((resolve) => { lanjut = resolve; });
+  for (const view of ["ck_supplier", "ck_bahan", "ck_bahan_satuan", "ck_kategori"]) {
+    await page.route("**/rest/v1/" + view + "?*", (r) => r.fulfill({ json: [] }));
+  }
   await page.route("**/rest/v1/ck_purchase_order?*", (r) =>
     r.fulfill({ json: [{ ...data[0], nomor: "PO-UJI-MUAT", total: 0 }] }),
   );
@@ -171,7 +174,9 @@ test("detail Purchase Order memakai kerangka selama isi dokumen dimuat", async (
     await r.fulfill({ json: [] });
   });
   try {
+    const muatBaris = page.waitForRequest("**/rest/v1/ck_purchase_order_baris?*");
     await page.goto("/central-kitchen/purchase-order/?id=" + id);
+    await muatBaris;
     await expect(kerangka(page)).toHaveCount(5);
     lanjut();
     await expect(page.getByRole("heading", { name: "Barang Dipesan" })).toBeVisible();

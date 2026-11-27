@@ -1,12 +1,13 @@
 "use client";
+import { KepalaDetail } from "../_bersama/kepala-detail";
 import { Pilihan } from "../_bersama/pilihan";
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { LockKeyhole, Plus, Trash2 } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "../_bersama/tabel-dasar";
 import { Status as LencanaStatus } from "../_bersama/status";
 import { latarIsian } from "../_bersama/kartu-catatan";
 import { Card } from "../../gaya/b/_ui/card";
-import { formHalaman, judulHalaman, ringkasanKelas } from "../_bersama/tabel";
+import { formHalaman, ringkasanKelas, tombolUtamaHP } from "../_bersama/tabel";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { jalankanCK } from "@ssn/db";
@@ -42,13 +43,16 @@ export function FormBahan({
   kategori,
   harga,
   kembali,
+  galatDaftar,
 }: {
   bahan: Bahan | null;
   kategori: { id: string; nama: string }[];
   harga: boolean;
   kembali: (simpan: boolean) => void;
+  galatDaftar?: ReactNode;
 }) {
   const petunjukNama = useId();
+  const [aktif, setAktif] = useState(bahan?.status !== "nonaktif");
   const [nama, setNama] = useState(bahan?.nama ?? "");
   const jumlahKarakter = panjangNama(nama);
   const namaKepanjangan = jumlahKarakter > maksNama && nama.trim() !== bahan?.nama;
@@ -111,8 +115,10 @@ export function FormBahan({
   }
   return (
     <section className={formHalaman}>
-      <KembaliInduk judul="Bahan Baku" kembali={() => kembali(false)} />
-      <h1 className={judulHalaman}>Bahan Baku</h1>
+      <KepalaDetail judul="Bahan Baku" status={aktif ? "Aktif" : "Nonaktif"}
+        identitas={bahan ? bahan.sku + " · " + bahan.nama : "Data baru"}
+        kembali={<KembaliInduk judul="Bahan Baku" kembali={() => kembali(false)} />} />
+      {galatDaftar}
       {error && <PesanInduk gagal>{error}</PesanInduk>}
       <form noValidate onSubmit={simpan} className="flex flex-1 flex-col gap-4">
         <Card className={kartu}>
@@ -141,7 +147,7 @@ export function FormBahan({
                 ]}
               />
             </Isian>
-            <StatusInduk nilai={bahan?.status} />
+            <StatusInduk nilai={bahan?.status} onUbah={setAktif} />
           </div>
           {kat === "baru" && (
             <Isian label="Kategori baru">
@@ -170,14 +176,14 @@ export function FormBahan({
                   <TableHead scope="col" className="sticky left-0 z-10 w-full bg-muted">
                     Nama Satuan
                   </TableHead>
-                  <TableHead scope="col" className="text-right">
+                  <TableHead scope="col" angka>
                     Konversi ke {units[0]?.nama || "dasar"}
                   </TableHead>
                   <TableHead scope="col">SKU Satuan</TableHead>
                   {harga && (
                     <>
-                      <TableHead scope="col" className="text-right">Harga Beli (Rp)</TableHead>
-                      <TableHead scope="col" className="text-right">Harga Modal (Rp)</TableHead>
+                      <TableHead scope="col" angka>Harga Beli (Rp)</TableHead>
+                      <TableHead scope="col" angka>Harga Modal (Rp)</TableHead>
                     </>
                   )}
                   <TableHead scope="col">Status</TableHead>
@@ -213,7 +219,7 @@ export function FormBahan({
                           )}
                         </div>
                       </TableCell>
-                      <TableCell className="min-w-28 [&_input]:text-right">
+                      <TableCell angka className="min-w-28 [&_input]:text-right">
                         <label htmlFor={s.key + "-faktor"} className="sr-only">{konversi}</label>
                         <Angka
                           id={s.key + "-faktor"}
@@ -231,12 +237,12 @@ export function FormBahan({
                       </TableCell>
                       {harga && (
                         <>
-                          <TableCell className="min-w-28 [&_input]:text-right [&_input]:placeholder:text-muted-foreground">
+                          <TableCell angka className="min-w-28 [&_input]:text-right [&_input]:placeholder:text-muted-foreground">
                             <label htmlFor={s.key + "-harga"} className="sr-only">Harga beli</label>
                             <Angka id={s.key + "-harga"} uang placeholder="0" value={s.harga}
                               ubah={(v) => ubah(i, "harga", v)} />
                           </TableCell>
-                          <TableCell>
+                          <TableCell angka>
                             <div className="flex h-9 items-center justify-end tabular-nums">
                               <TeksSel>{modal}</TeksSel>
                             </div>
@@ -294,7 +300,7 @@ export function FormBahan({
             <Button type="button" variant="outline" disabled={sibuk} onClick={() => kembali(false)}>
               Batal
             </Button>
-            <Button disabled={sibuk}>Simpan</Button>
+            <Button className={tombolUtamaHP} disabled={sibuk}>Simpan</Button>
           </div>
         </section>
       </form>

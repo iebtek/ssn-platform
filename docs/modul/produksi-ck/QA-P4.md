@@ -119,3 +119,21 @@ Lolos. Typecheck, lint, tes unit, build, dan enam skenario Playwright lulus di j
 Typecheck, lint, tes unit, dan build lulus. Enam uji kerangka lulus di Chromium 360/1280 dan WebKit 360, masing-masing terang dan gelap. Lima puluh uji regresi area dan fondasi juga lulus dengan alamat aplikasi lama fiktif. CI, pratinjau Staging, dan perangkat fisik belum diverifikasi.
 
 Temuan untuk C#1. Tes breadcrumb lama di `tests/p3-ui.spec.ts` masih mencari tautan Pembelian di halaman Supplier dan masih mengharapkan Bahan Baku sebagai tautan langsung dari menu samping. Putaran C menempatkan keduanya di Data Utama. Pada Daftar Stok di 360 px, nama bahan juga masih dapat turun baris. Hasil yang diharapkan menurut U21 adalah satu baris dengan elipsis bila perlu. [Bukti Daftar Stok 360](qa-screenshot/p4/putaran-c-chromium-360-light-breadcrumb.png)
+
+## Langkah 15 · Temuan awal Staging dan alur pembelian
+
+| Butir | Hasil | Bukti |
+| --- | --- | --- |
+| U25 | Lolos | Playwright memeriksa judul dan isi kolom Total di daftar PO/Faktur, uang di tabel form/detail, serta judul dan sel Harga/Subtotal pada cetak PO. |
+| U26 | Lolos | Tes memastikan SKU tidak muncul di tabel transaksi dan dialog Atur Barang tetap dapat mencarinya. SKU di cetak PO mengikuti keputusan 119. |
+| U27 | Lolos | Chromium membuka mockup 5b dan mengukur tinggi blok 36 px, terdiri dari nama 20 px dan keterangan 16 px. Playwright memeriksa Dipesan/Sudah diterima di bawah nama, Sisa di detail PO, tooltip, dan selisih tinggi baris Faktur dari PO dengan Faktur manual maksimal 1 px. [Faktur dari PO 360](qa-screenshot/p4/alur-chromium-360-faktur-dari-po.png) · [Detail PO 1280](qa-screenshot/p4/alur-chromium-1280-detail-po.png) |
+| 1 · Buat PO dua bahan | Lolos | Tepung 2 sak = 50.000 g dan Bumbu 1 g disimpan langsung final dengan konfirmasi. Nomor pertama terbit saat simpan. |
+| 2 · Penerimaan dari PO | Lolos | Simpan nonaktif dan menampilkan petunjuk pada jumlah nol atau berlebih. Nilai Sisa paling rendah 0. Draf mempertahankan Menunggu dan tidak menulis buku stok. Penerimaan parsial mengubah PO menjadi Diproses, lalu penerimaan sisanya menjadi Diterima. |
+| 3 · Buku stok dan riwayat harga | Lolos | Dua penerimaan sak mencatat masing-masing +25.000 g pada kolom Faktur di buku stok. Rekap per periode memasukkannya ke Masuk. Riwayat harga aktif berisi masing-masing penerimaan. |
+| 4 · Harga modal dan Void | Lolos | Dua penerimaan masing-masing 25.000 g pada Rp10/g dan Rp20/g menghasilkan Rp15/g. Void penerimaan kedua mengembalikan stok ke 25.000 g, modal Rp10/g, stok Bumbu ke 0, serta PO ke Diproses. Faktur mundur menampilkan satu peringatan. pgTAP menguji rumus modal ketika saldo positif, nol, dan minus. Kasus saldo minus diuji pada fungsi database karena alur fase 1 mencegah saldo minus. |
+| 5 · Void ditolak | Lolos | Setelah Terbuang 60.000 g, Faktur baru membuat saldo akhir 65.000 g. Void Faktur mundur ditolak karena menyebabkan stok minus pada tanggal sebelumnya. Pesan menyebut bahan dan saldo akhir tetap 65.000 g. [Penolakan Void 1280](qa-screenshot/p4/alur-chromium-1280-void-ditolak.png) |
+| 6 · Faktur tanpa PO | Lolos | Faktur manual mundur 2 sak senilai Rp200.000 menambah 50.000 g pada Rp4/g. Hitung ulang dari urutan tanggal menghasilkan saldo 75.000 g dan modal Rp6/g. Rekap dan riwayat harga sesuai. |
+| 7 · Cetak PO | Lolos | Chromium memeriksa dimensi PDF A4 tegak, logo, dua baris barang, dan ketiadaan diskon, pajak, sisa tagihan, serta tanda pengisi kosong. |
+| 8 · Nomor serentak | Lolos | Dua RPC pembuatan draf PO dipanggil bersamaan untuk supplier dan tanggal yang sama. Nomornya berbeda. |
+
+Pemeriksaan lokal memakai jalur 2. Typecheck, lint, tes unit, dan build lulus. Seluruh pgTAP lulus 317 tes di 7 berkas. Uji alur baru lulus di Chromium 360 dan 1280. Uji tampilan P4 lulus 4 skenario dan regresi P4 lulus 7 skenario di Chromium dan WebKit. Cetak fisik, perangkat asli, Staging, serta CI belum diverifikasi.
