@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup Jarak Tabel</title>
+<style>
+:root{
+  --bg:#f4f4f5; --card:#fafafa; --surface:#ffffff; --border:#e4e4e7; --muted:#f4f4f5; --ro:#f1f1f2;
+  --text:#18181b; --sub:#71717a; --primary:#c8102e; --danger:#dc2626; --ok-bg:#e7f6ec; --ok:#1f7a3d;
+  --guide:#2563eb;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#09090b; --card:#111113; --surface:#18181b; --border:#2a2a2e; --muted:#1f1f23; --ro:#232327;
+    --text:#fafafa; --sub:#a1a1aa; --primary:#e11d48; --danger:#f87171; --ok-bg:#12301d; --ok:#6ee7a0; --guide:#60a5fa;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#09090b; --card:#111113; --surface:#18181b; --border:#2a2a2e; --muted:#1f1f23; --ro:#232327;
+  --text:#fafafa; --sub:#a1a1aa; --primary:#e11d48; --danger:#f87171; --ok-bg:#12301d; --ok:#6ee7a0; --guide:#60a5fa;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:20px;margin:0 0 4px}
+.lead{color:var(--sub);margin:0 0 18px;max-width:780px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;color:var(--text);padding:8px 14px;font:inherit;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--primary);color:#fff}
+.label{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--sub);margin:26px 0 8px;display:flex;gap:8px;align-items:center}
+.tag{font-size:11px;border-radius:999px;padding:2px 8px;text-transform:none;letter-spacing:0}
+.tag.new{background:var(--ok-bg);color:var(--ok)}
+.tag.old{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px}
+.card h2{font-size:17px;margin:0 0 14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.f b{display:block;font-weight:600;margin-bottom:6px}
+.ro{height:38px;border-radius:8px;background:var(--ro);color:var(--sub);display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid transparent}
+.ro.white{background:var(--surface);border-color:var(--border)}
+.ro svg{width:16px;height:16px}
+.tbl{border:1px solid var(--border);border-radius:10px;background:var(--surface);overflow-x:auto;position:relative}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;white-space:nowrap}
+th{background:var(--muted);font-weight:600;font-size:13.5px}
+tbody tr+tr td{border-top:1px solid var(--border)}
+.r{text-align:right}
+/* jarak: baru vs lama */
+.baru th,.baru td{padding:10px 6px}
+.baru th:first-child,.baru td:first-child{padding-left:16px}
+.baru th:last-child,.baru td:last-child{padding-right:16px}
+.baru th+th,.baru td+td{padding-left:12px}
+.lama th,.lama td{padding:10px 4px}
+.lama th:first-child,.lama td:first-child{padding-left:8px}
+.lama th:last-child,.lama td:last-child{padding-right:0}
+.val{height:34px;border-radius:8px;background:var(--ro);color:var(--sub);display:flex;align-items:center;justify-content:flex-end;padding:0 12px;min-width:84px}
+.val.l{justify-content:flex-start}
+.sat{min-width:76px}
+.lama .sat{min-width:0;width:46px;overflow:hidden;padding:0 8px}
+.hint{font-size:12px;color:var(--sub);text-align:right;margin-top:3px}
+.nm{font-weight:500}
+.nm small{display:block;color:var(--sub);font-weight:400;font-size:12.5px;margin-top:2px}
+.badge{display:inline-block;background:var(--ok-bg);color:var(--ok);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:500;margin-left:8px;vertical-align:middle}
+.title{font-size:24px;font-weight:700;margin:4px 0 16px}
+.guide .tbl::before,.guide .tbl::after{content:"";position:absolute;top:0;bottom:0;width:16px;background:color-mix(in srgb,var(--guide) 14%,transparent);pointer-events:none;z-index:2}
+.guide .tbl::before{left:0}.guide .tbl::after{right:0}
+.guide .lama .tbl::before,.guide .lama .tbl::after{display:none}
+.note{margin-top:10px;font-size:13px;color:var(--sub)}
+.list{display:grid;gap:4px;margin:6px 0 0;padding-left:18px;color:var(--sub);font-size:13px}
+.hide{display:none}
+.phone{width:360px;max-width:100%;margin:0 auto;border:1px solid var(--border);border-radius:24px;background:var(--bg);padding:14px 10px}
+.phone .card{padding:14px;border-radius:14px}
+.phone .grid3{grid-template-columns:1fr}
+.phone .title{font-size:21px}
+.beku{position:sticky;left:0;z-index:1;background:var(--surface);box-shadow:1px 0 0 var(--border)}
+th.beku{background:var(--muted)}
+.del{color:var(--danger);display:grid;place-items:center;height:34px}
+.del svg{width:18px;height:18px}
+@media (max-width:760px){.grid3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Jarak tepi tabel (U19) — mockup</h1>
+  <p class="lead">Semua tabel memakai jarak yang sama: isi kolom pertama dan terakhir berjarak <b>16 px</b> dari garis tepi, antarkolom <b>12 px</b>. Diatur sekali di komponen tabel bersama, jadi PO, Faktur, Daftar Stok, Opname, Terbuang, Bahan Baku dan Supplier otomatis ikut.</p>
+
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Ukuran layar">
+      <button type="button" data-view="laptop" aria-pressed="true">Laptop</button>
+      <button type="button" data-view="hp" aria-pressed="false">HP</button>
+    </div>
+    <div class="seg" role="group" aria-label="Tema">
+      <button type="button" data-theme-btn="light" aria-pressed="false">Terang</button>
+      <button type="button" data-theme-btn="dark" aria-pressed="false">Gelap</button>
+    </div>
+    <div class="seg" role="group" aria-label="Garis bantu">
+      <button type="button" id="guideBtn" aria-pressed="false">Tampilkan jarak 16 px</button>
+    </div>
+  </div>
+
+  <div id="laptop">
+    <div class="label">Sesudah <span class="tag new">usulan</span> · Detail Faktur tersimpan</div>
+    <div class="baru">
+      <div class="title">Faktur Pembelian <span class="badge">Diterima</span></div>
+      <section class="card" style="margin-bottom:14px">
+        <h2>Informasi Dokumen</h2>
+        <div class="grid3">
+          <div class="f"><b>Sumber</b><div class="ro">Dari PO</div></div>
+          <div class="f"><b>Purchase Order</b><div class="ro">PO-20261127-005</div></div>
+          <div class="f"><b>Supplier</b><div class="ro">Pabrik Tahu Batu</div></div>
+          <div class="f"><b>Tanggal</b><div class="ro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>27 Nov 2026</div></div>
+          <div class="f"><b>Nomor dokumen</b><div class="ro">FP-20261127-002</div></div>
+          <div class="f"><b>No. Faktur Supplier</b><div class="ro">—</div></div>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Barang Diterima</h2>
+        <div class="tbl"><table>
+          <thead><tr><th style="width:100%">Produk</th><th class="r">Harga Beli (Rp)</th><th>Satuan</th><th class="r">Diterima</th><th class="r">Sisa</th><th class="r">Total (Rp)</th></tr></thead>
+          <tbody>
+            <tr><td class="nm">Air Biasa<small>Dipesan 11 · Sudah diterima 9</small></td><td><div class="val">Rp12.111</div></td><td><div class="val l sat">ml</div></td><td><div class="val">2</div></td><td><div class="val">0</div></td><td><div class="val">Rp24.222</div></td></tr>
+            <tr><td class="nm">CK-Alu Sachet 7x9<small>Dipesan 110 · Sudah diterima 99</small></td><td><div class="val">Rp1.111</div></td><td><div class="val l sat">Pack</div></td><td><div class="val">11</div><div class="hint">= 33 Pcs</div></td><td><div class="val">0</div></td><td><div class="val">Rp12.221</div></td></tr>
+          </tbody>
+        </table></div>
+        <ul class="list">
+          <li>Kolom Total tidak lagi menempel ke tepi kanan.</li>
+          <li>"Pack" tampil utuh.</li>
+          <li>"2 ml" hilang karena satuannya sama dengan satuan dasar. "= 33 Pcs" tetap tampil karena Pack ≠ Pcs.</li>
+          <li>Tanggal abu seperti isian baca saja lainnya.</li>
+        </ul>
+      </section>
+    </div>
+
+    <div class="label">Sesudah <span class="tag new">usulan</span> · Formulir PO (dengan ikon hapus)</div>
+    <div class="baru">
+      <section class="card">
+        <h2>Barang Dipesan</h2>
+        <div class="tbl"><table>
+          <thead><tr><th style="width:100%">Bahan</th><th class="r">Harga Satuan (Rp)</th><th>Satuan</th><th class="r">Jumlah</th><th class="r">Subtotal (Rp)</th><th></th></tr></thead>
+          <tbody>
+            <tr><td><div class="val l" style="background:var(--surface);border:1px solid var(--border);color:var(--text)">Tepung Terigu Kemasan CK</div></td><td><div class="val" style="background:var(--surface);border:1px solid var(--border)">150.000</div></td><td><div class="val l sat" style="background:var(--surface);border:1px solid var(--border);color:var(--text)">sak</div></td><td><div class="val" style="background:var(--surface);border:1px solid var(--border);color:var(--text)">1</div><div class="hint">= 25 kg</div></td><td class="r" style="padding-top:17px">150.000</td><td><div class="del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></div></td></tr>
+          </tbody>
+        </table></div>
+        <p class="note">Jarak tepi kanan sama, baik ada ikon hapus (formulir) maupun tidak (detail tersimpan).</p>
+      </section>
+    </div>
+
+    <div class="label">Sebelum <span class="tag old">sekarang</span> · Detail Faktur tersimpan</div>
+    <div class="lama">
+      <section class="card">
+        <h2>Barang Diterima</h2>
+        <div class="tbl"><table>
+          <thead><tr><th style="width:100%">Produk</th><th class="r">Harga Beli (Rp)</th><th>Satuan</th><th class="r">Diterima</th><th class="r">Sisa</th><th class="r">Total (Rp)</th></tr></thead>
+          <tbody>
+            <tr><td class="nm">Air Biasa<small>Dipesan 11 · Sudah diterima 9</small></td><td><div class="val">Rp12.111</div></td><td><div class="val l sat">ml</div></td><td><div class="val">2</div><div class="hint">2 ml</div></td><td><div class="val">0</div></td><td><div class="val">Rp24.222</div></td></tr>
+            <tr><td class="nm">CK-Alu Sachet 7x9<small>Dipesan 110 · Sudah diterima 99</small></td><td><div class="val">Rp1.111</div></td><td><div class="val l sat">Pack</div></td><td><div class="val">11</div><div class="hint">33 Pcs</div></td><td><div class="val">0</div></td><td><div class="val">Rp12.221</div></td></tr>
+          </tbody>
+        </table></div>
+      </section>
+    </div>
+  </div>
+
+  <div id="hp" class="hide">
+    <div class="label">Sesudah <span class="tag new">usulan</span> · HP 360 px</div>
+    <div class="phone baru">
+      <div class="title">Faktur Pembelian <span class="badge">Diterima</span></div>
+      <section class="card">
+        <h2>Barang Diterima</h2>
+        <div class="tbl"><table>
+          <thead><tr><th class="beku">Produk</th><th class="r">Harga Beli (Rp)</th><th>Satuan</th><th class="r">Diterima</th><th class="r">Sisa</th><th class="r">Total (Rp)</th></tr></thead>
+          <tbody>
+            <tr><td class="nm beku">Air Biasa<small>Dipesan 11 · Diterima 9</small></td><td><div class="val">Rp12.111</div></td><td><div class="val l sat">ml</div></td><td><div class="val">2</div></td><td><div class="val">0</div></td><td><div class="val">Rp24.222</div></td></tr>
+            <tr><td class="nm beku">CK-Alu Sachet 7x9<small>Dipesan 110 · Diterima 99</small></td><td><div class="val">Rp1.111</div></td><td><div class="val l sat">Pack</div></td><td><div class="val">11</div><div class="hint">= 33 Pcs</div></td><td><div class="val">0</div></td><td><div class="val">Rp12.221</div></td></tr>
+          </tbody>
+        </table></div>
+      </section>
+    </div>
+    <p class="note" style="text-align:center">Geser tabel ke kanan sampai ujung: kolom Total tetap berjarak 16 px dari tepi.</p>
+  </div>
+</div>
+<script>
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  document.getElementById('laptop').classList.toggle('hide',b.dataset.view!=='laptop');
+  document.getElementById('hp').classList.toggle('hide',b.dataset.view!=='hp');
+}));
+document.querySelectorAll('[data-theme-btn]').forEach(b=>b.addEventListener('click',()=>{
+  document.documentElement.dataset.theme=b.dataset.themeBtn;
+  document.querySelectorAll('[data-theme-btn]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+}));
+const g=document.getElementById('guideBtn');
+g.addEventListener('click',()=>{const on=g.getAttribute('aria-pressed')!=='true';g.setAttribute('aria-pressed',on);document.body.classList.toggle('guide',on);});
+</script>
+</body>
+</html>
