@@ -50,7 +50,7 @@ Gambar: `docs/modul/produksi-ck/referensi-owner-putaran-b/`.
    - Di HP tetap mengikuti pola Faktur di HP.
 
 ## Revisi owner ke-2 (27 Nov)
-1. **U19** (`4-tabel-mepet-kanan.png`): detail Faktur tersimpan, kolom Total (Rp) menempel ke tepi kanan tabel. Terapkan jarak tepi ±16 px dan antarkolom ±12 px **di satu tempat** (komponen tabel bersama: `_bersama/tabel.tsx` atau pembungkus di atas `packages/ui` Table; boleh mengubah `packages/ui/src/components/table.tsx` bila itu cara paling sederhana). Lepaskan padding khusus per layar yang bentrok. Periksa semua tabel CK: Bahan Baku, Supplier, PO, Faktur (isi dan baca saja), Daftar Stok, Opname, Terbuang, Contoh Komponen, di 360 dan 1280 px.
+1. **U19** (`4-tabel-mepet-kanan.png`; mockup disetujui owner: `4b-mockup-jarak-tabel.html`): detail Faktur tersimpan, kolom Total (Rp) menempel ke tepi kanan tabel. Terapkan jarak tepi ±16 px dan antarkolom ±12 px **di satu tempat** (komponen tabel bersama: `_bersama/tabel.tsx` atau pembungkus di atas `packages/ui` Table; boleh mengubah `packages/ui/src/components/table.tsx` bila itu cara paling sederhana). Lepaskan padding khusus per layar yang bentrok. Periksa semua tabel CK: Bahan Baku, Supplier, PO, Faktur (isi dan baca saja), Daftar Stok, Opname, Terbuang, Contoh Komponen, di 360 dan 1280 px.
 2. Di gambar yang sama, Satuan "Pack" terpotong jadi "Pac". Lebar kolom Satuan cukup untuk satuan terpanjang yang dipakai, atau teks turun baris.
 3. **U20**: "2 ml" di bawah Diterima tampil padahal satuan = satuan dasar. Sembunyikan teks konversi bila satuan sama, di semua formulir dan detail.
 4. Isian Tanggal di detail tersimpan masih putih seperti bisa diisi. Samakan dengan isian baca saja lain (abu, U11).
