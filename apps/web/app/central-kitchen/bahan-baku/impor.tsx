@@ -8,7 +8,6 @@ import {
   DialogContent,
   DialogTitle,
   DialogDescription,
-  DialogTrigger,
 } from "../../gaya/b/_ui/dialog";
 import { db, pesanGalatCK } from "@ssn/db";
 import type { bacaImpor } from "./baca-impor";
@@ -123,6 +122,7 @@ export function DialogImpor({
       }
       if (!data || typeof data !== "object" || Array.isArray(data))
         throw new Error("Ringkasan impor tidak terbaca.");
+      window.dispatchEvent(new Event("ssn:mutasi-ck"));
       setHasil(
         "Dibuat " +
           formatNumber(Number(data.dibuat)) +
@@ -154,7 +154,6 @@ export function DialogImpor({
         aturTerbuka(v);
       }}
     >
-      <DialogTrigger render={<Button variant="outline" />}>Impor data awal</DialogTrigger>
       <DialogContent ref={namaiPenjagaFokus} className="max-h-[85dvh] overflow-y-auto">
         <DialogTitle>Impor data awal</DialogTitle>
         <DialogDescription>

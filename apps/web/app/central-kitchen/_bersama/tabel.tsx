@@ -23,6 +23,7 @@ export function TabelCK({
   cari,
   pesan,
   memuat,
+  menyegarkan,
   aksi,
   page,
   setPage,
@@ -35,6 +36,7 @@ export function TabelCK({
   cari?: ReactNode;
   pesan?: ReactNode;
   memuat?: boolean;
+  menyegarkan?: boolean;
   aksi?: boolean;
   page: number;
   setPage: (n: number) => void;
@@ -85,8 +87,8 @@ export function TabelCK({
         onScrollCapture={(e) => setTergulir((e.target as HTMLElement).scrollLeft > 0)}
         className="relative min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]"
       >
-        {memuat && <GarisMemuat />}
-        <Table aria-busy={memuat || undefined} aria-label={judul} className="w-full">
+        {(memuat || menyegarkan) && <GarisMemuat />}
+        <Table aria-busy={memuat || menyegarkan || undefined} aria-label={judul} className="w-full">
           <TableHeader className="sticky top-0 z-10 bg-muted">
             <TableRow>
               {tampil.map((k, i) => (

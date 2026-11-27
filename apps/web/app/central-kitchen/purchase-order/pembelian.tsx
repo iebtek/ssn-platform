@@ -1,4 +1,5 @@
 "use client";
+import { bacaCacheDaftar, segarkanCacheDaftar } from "../_bersama/cache-ck";
 import { tombolUtamaHP } from "../_bersama/tabel";
 import { SatuanTersimpan } from "../_bersama/isian";
 
@@ -192,7 +193,9 @@ function LayarPembelian({
   const faktur = jenis === "faktur";
   const alamatDaftar = faktur ? "/central-kitchen/faktur-pembelian/" : "/central-kitchen/purchase-order/";
   const judul = faktur ? "Faktur Pembelian" : "Purchase Order";
-  const [data, setData] = useState<Katalog>();
+  const cacheDaftar = "pembelian:" + jenis;
+  const [data, setData] = useState(() => id || poAwal ? undefined : bacaCacheDaftar<Katalog>(cacheDaftar));
+  const [menyegarkan, setMenyegarkan] = useState(true);
   const [galatMuat, setGalatMuat] = useState("");
   const [versiMuat, setVersiMuat] = useState(0);
   const [versiSegar, setVersiSegar] = useState(0);
@@ -224,7 +227,7 @@ function LayarPembelian({
   useEffect(() => {
     let aktif = true;
     async function muat() {
-      const k = await katalog(jenis);
+      const k = await segarkanCacheDaftar(cacheDaftar, () => katalog(jenis));
       if (!aktif) return;
       if (id !== null) {
         const dokumen = k.daftar.find((d) => d.id.toLowerCase() === id.toLowerCase());
@@ -252,14 +255,18 @@ function LayarPembelian({
       }
       setData(k);
     }
-    muat().catch((e: unknown) => {
+    void Promise.resolve().then(() => {
+      if (!aktif) return;
+      setMenyegarkan(true);
+      return muat();
+    }).catch((e: unknown) => {
       if (aktif) setGalatMuat(e instanceof Error && e.message.includes(galatKoneksiCK)
         ? galatKoneksiCK : "Data pembelian gagal dimuat. Muat ulang halaman.");
-    });
+    }).finally(() => { if (aktif) setMenyegarkan(false); });
     return () => {
       aktif = false;
     };
-  }, [jenis, id, judul, poAwal, versiMuat]);
+  }, [cacheDaftar, jenis, id, judul, poAwal, versiMuat]);
   const terapkanDetailSegar = useEffectEvent((awal: Dok, d: Dok, items: Baris[]) => {
     if (layar !== "detail" || dialog || kunci.current || dok !== awal) return;
     setDok(d);
@@ -628,7 +635,7 @@ function LayarPembelian({
           buat={baru}
           pilihAksi={buka}
           data={data}
-          memuat={!data && !galatMuat}
+          memuat={menyegarkan && !galatMuat}
           status={status}
           sibuk={sibuk}
         />

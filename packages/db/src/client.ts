@@ -117,11 +117,17 @@ type InputCK = InputSimpan &
 export async function jalankanCK<N extends keyof InputCK>(nama: N, input: InputCK[N]) {
   const { data, error } = await tulisCK(nama, input);
   if (error) throw new Error(pesanGalatCK(error), { cause: error });
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("ssn:mutasi-ck"));
   const doc = data && typeof data === "object" && !Array.isArray(data) ? data : undefined;
   return {
     id: typeof data === "string" ? data : typeof doc?.id === "string" ? doc.id : input.id,
     nomor: typeof doc?.nomor === "string" ? doc.nomor : undefined,
     status: typeof doc?.status === "string" ? doc.status : undefined,
+    baris: Array.isArray(doc?.baris) ? doc.baris.flatMap((item) => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+      const { id, item_id } = item;
+      return typeof id === "string" && typeof item_id === "string" ? [{ id, item_id }] : [];
+    }) : undefined,
     peringatan: Array.isArray(doc?.peringatan)
       ? doc.peringatan.filter((s): s is string => typeof s === "string")
       : [],

@@ -3,8 +3,8 @@ import { countUnits, formatNumber, parseNonNegativeNumber } from "@ssn/domain";
 import { semua, type Barang } from "../daftar-stok/data";
 import {
   bersihkanFoto,
-  kecilkanFoto,
   pathFoto,
+  siapkanFoto,
   unggahFoto,
 } from "../stok-terbuang/foto";
 export type Jenis = "opname" | "terbuang";
@@ -20,6 +20,7 @@ export async function hapusDraf(jenis: Jenis, id: string) {
     { data: { id } },
   );
   if (error) throw new Error(pesanGalatCK(error), { cause: error });
+  window.dispatchEvent(new Event("ssn:mutasi-ck"));
 }
 export type Isian = {
   id: string;
@@ -194,22 +195,20 @@ export async function simpan(
       catatan: r.catatan,
     };
   }) as DataTerbuang["baris"];
-  const foto = new Map<string, Blob>();
-  for (const r of rows) {
-    if (!r.fotoBaru) continue;
-    try {
-      foto.set(r.id, await kecilkanFoto(r.fotoBaru));
-    } catch {
-      throw Error("Foto " + (namaBarang?.(r.id) ?? "barang") + " tidak bisa diproses. Pilih foto lain.");
-    }
-  }
+  const foto = new Map(await Promise.all(rows.flatMap((r) => r.fotoBaru
+    ? [siapkanFoto(r.fotoBaru).then((blob) => {
+        if (!blob) throw Error("Foto " + (namaBarang?.(r.id) ?? "barang") + " tidak bisa diproses. Pilih foto lain.");
+        return [r.id, blob] as const;
+      })]
+    : [],
+  )));
   if (foto.size) {
     const draft = await jalankanCK("ck_simpan_terbuang", { ...doc, baris, draf: true });
     if (!draft.id) throw Error("Nomor draf belum terbaca.");
     const idDraf = draft.id;
     id = idDraf;
     simpanIdDraf?.(idDraf);
-    const drafBaris = await semua((a, b) =>
+    const drafBaris = draft.baris ?? await semua((a, b) =>
       bacaCK("ck_stok_terbuang_baris").eq("terbuang_id", idDraf).order("urutan").range(a, b),
     );
     for (const [item, file] of foto) {
@@ -224,16 +223,18 @@ export async function simpan(
         throw Error("Foto " + (namaBarang?.(item) ?? "barang") + " gagal diunggah. Coba simpan lagi.");
       }
     }
-    if (!draf) {
-      // Simpan foto ke draf sebelum validasi final yang bisa menolak stok minus.
-      await jalankanCK("ck_simpan_terbuang", { ...doc, id: idDraf, baris, draf: true });
-    }
   }
-  const hasil = await jalankanCK("ck_simpan_terbuang", { ...doc, id, baris });
+  const hasil = await jalankanCK("ck_simpan_terbuang", { ...doc, id, baris }).catch(async (galat: unknown) => {
+    if (id && foto.size && !draf) {
+      // Simpan foto di draf apabila finalisasi menolak transaksi.
+      await jalankanCK("ck_simpan_terbuang", { ...doc, id, baris, draf: true }).catch(() => undefined);
+    }
+    throw galat;
+  });
   const idSimpan = hasil.id;
   if (idSimpan && dokumenLama) {
     try {
-      const simpan = await semua((a, b) =>
+      const simpan = hasil.baris ?? await semua((a, b) =>
         bacaCK("ck_stok_terbuang_baris").eq("terbuang_id", idSimpan).order("urutan").range(a, b),
       );
       await bersihkanFoto(idSimpan, simpan.map((b) => pathFoto(idSimpan, b.id)));

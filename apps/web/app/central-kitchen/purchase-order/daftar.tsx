@@ -282,7 +282,7 @@ export function Daftar({
                   </TableCell>
                 </TableRow>
               ))}
-              {memuat ? <BarisKerangka kolom={["Nomor", ...opsi.filter((k) => kolom.includes(k)), "Aksi"]} /> : !body.length && data && (
+              {memuat && !data ? <BarisKerangka kolom={["Nomor", ...opsi.filter((k) => kolom.includes(k)), "Aksi"]} /> : !body.length && data && (
                 <TableRow>
                   <TableCell
                     colSpan={opsi.filter((k) => kolom.includes(k)).length + 2}

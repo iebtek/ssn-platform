@@ -204,16 +204,29 @@ try {
         const jsGzip = (
           await Promise.all([...js].map(async (url) => gzipSync(await readFile(out + url)).length))
         ).reduce((a, b) => a + b, 0);
-        await page.goto(alamat + path(slug ? "" : "purchase-order"));
-        await siap(page, slug ? "" : "purchase-order");
-        await tombol(page, "Buka atau tutup menu").click();
-        const nav = page.getByRole("navigation", { name: "Menu Central Kitchen", exact: true });
-        if (grup) await nav.getByRole("button", { name: grup, exact: true }).click();
-        mulai = performance.now();
-        await nav.getByRole("link", { name: judul, exact: true }).click();
-        await siap(page, slug);
-        samples.push({ buka, pindah: detik(mulai), jsGzip, permintaan: jumlah });
         await context.close();
+        const navigasi = await halaman();
+        const halamanMenu = navigasi.page;
+        await halamanMenu.goto(alamat + path(slug ? "" : "purchase-order"));
+        await siap(halamanMenu, slug ? "" : "purchase-order");
+        const nav = halamanMenu.getByRole("navigation", { name: "Menu Central Kitchen", exact: true });
+        const pindahKe = async (tujuan, label, grupMenu) => {
+          await tombol(halamanMenu, "Buka atau tutup menu").click();
+          if (grupMenu) {
+            const menu = nav.getByRole("button", { name: grupMenu, exact: true });
+            if (await menu.getAttribute("aria-expanded") !== "true") await menu.click();
+          }
+          const mulai = performance.now();
+          await nav.getByRole("link", { name: label, exact: true }).click();
+          await siap(halamanMenu, tujuan);
+          return detik(mulai);
+        };
+        const pindah = await pindahKe(slug, judul, grup);
+        const lain = slug ? menus[0] : menus[4];
+        await pindahKe(...lain);
+        const ulang = await pindahKe(slug, judul, grup);
+        samples.push({ buka, pindah, ulang, jsGzip, permintaan: jumlah });
+        await navigasi.context.close();
       }
       const row = Object.fromEntries(
         Object.keys(samples[0]).map((key) => [key, median(samples.map((s) => s[key]))]),

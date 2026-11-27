@@ -3,7 +3,7 @@ import { BilahFilter } from "../_bersama/bilah-filter";
 import Link from "next/link";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { TeksSel } from "../_bersama/tabel-dasar";
-import { GalatMuat, KerangkaMuat } from "../_bersama/muat";
+import { GalatMuat, GarisMemuat, KerangkaMuat } from "../_bersama/muat";
 import { useCallback, useState, useEffect } from "react";
 import { Eye, Plus } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
@@ -186,11 +186,12 @@ export default function Page() {
     [balik, setBalik] = useState(false),
     [pilih, setPilih] = useState(kolomBiasa),
     [rincian, setRincian] = useState<string[]>([]);
-  const items = useMuat(katalog),
+  const items = useMuat(katalog, "stok:katalog"),
     rekap = useMuat(
       useCallback(async () => {
         return periode(mulai || "0001-01-01", akhir || "9999-12-31");
       }, [mulai, akhir]),
+      "stok:rekap:" + mulai + "/" + akhir,
     );
   useEffect(() => {
     function sync() {
@@ -211,7 +212,10 @@ export default function Page() {
   if (detailId) {
     const detail = items.data?.find((b) => b.id === detailId);
     return detail ? (
-      <Detail b={detail} kembali={() => buka("")} />
+      <div className="relative">
+        {items.menyegarkan && <GarisMemuat />}
+        <Detail b={detail} kembali={() => buka("")} />
+      </div>
     ) : (
       <section>
         <Kembali
@@ -275,7 +279,7 @@ export default function Page() {
   });
   const minus = [...totals.values()].filter((r) => r.saldo_akhir < 0).length;
   return (
-    <section className={daftarLayout}>
+    <section className={"relative " + daftarLayout}>
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className={judul}>Daftar Stok</h1>
@@ -357,6 +361,7 @@ export default function Page() {
       {minus > 0 && (
         <p className="text-sm text-muted-foreground">{angka(minus)} stok minus</p>
       )}
+      {items.data && rekap.data && (items.menyegarkan || rekap.menyegarkan) && <GarisMemuat />}
       {items.galat || rekap.galat ? (
         <GalatMuat galat={items.galat || rekap.galat!} coba={() => {
           if (items.galat) items.muat();

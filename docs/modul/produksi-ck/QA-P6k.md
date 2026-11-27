@@ -1,36 +1,34 @@
 # QA P6k · Kecepatan CK sebelum live
 
-Build statis sebelum perubahan berasal dari `a4b1e32`. Kedua versi memakai Supabase lokal jalur 2, Chromium 360 px, CPU 4× lebih lambat, unduh 9 Mbps, unggah 1,5 Mbps, dan tambahan 150 ms per permintaan Supabase di atas latensi dasar 20 ms. Angka adalah median tiga percobaan. Buka memakai konteks browser baru sampai isi tampil. Pindah dihitung dari klik tautan sidebar sampai isi tampil. Simpan dihitung dari konfirmasi final sampai pesan tersimpan. JS dihitung dari berkas unik yang diminta sebelum isi tampil dan dikompresi gzip. Jumlah permintaan mencakup semua permintaan Supabase sampai titik yang sama.
+## Putaran 2 pada database bersih
 
-Seed menambahkan sekitar 120 bahan, 30 supplier, dan 50 dokumen per menu. Jalur 2 juga menyimpan data uji dari putaran sebelumnya. Potret saat benchmark berisi 233 bahan, 171 supplier, 341 PO, 363 Faktur, 51 Opname, dan 139 Terbuang. Simpan menambah dokumen selama pengujian. Beban ini lebih besar dari acuan brief dan laptop dipakai bersama. Angka tidak mewakili uji perangkat asli.
+Kedua pengukuran dimulai dari database lokal jalur 2 yang baru direset dan diisi fixture yang sama, yaitu 120 bahan, 30 supplier, dan 50 dokumen per menu transaksi. Pengukuran selesai sebelum perubahan ke Staging. Build sebelum berasal dari `a4b1e32` dan build sesudah dari putaran 2. Setiap pengukuran simpan membuat tiga dokumen.
 
-## Sebelum → sesudah
+Angka adalah median tiga percobaan di Chromium 360 px dengan CPU 4× lebih lambat, unduh 9 Mbps, unggah 1,5 Mbps, dan latensi 20 ms ditambah 150 ms untuk tiap permintaan Supabase. Buka diukur dari konteks browser baru sampai isi tampil. Pindah pertama dan ulang diukur antara klik sidebar dan isi tampil, dalam sesi yang sama. Pada kunjungan ulang, isi boleh tampil dari salinan sesi disertai garis memuat. Simpan diukur dari konfirmasi final sampai pesan berhasil. JS menunjukkan jumlah gzip berkas unik yang diminta sampai isi tampil. Kolom API menghitung permintaan Supabase sampai titik yang sama pada buka pertama.
 
-Target yang dinilai di brief adalah buka Beranda, Daftar Stok, dan PO ≤ 2.000 ms, pindah semua menu ≤ 500 ms, dan simpan final ≤ 1.000 ms. Target buka juga ditampilkan sebagai pembanding untuk layar lain yang ikut diukur.
+Target buka ≤ 2.000 ms, pindah ≤ 500 ms, simpan ≤ 1.000 ms, dan JS awal ≤ 300 KiB. Setiap sel menampilkan sebelum → sesudah.
 
-| Layar | Buka (ms) | Pindah (ms) | Simpan (ms) | JS gzip (KiB) | Permintaan Supabase |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Beranda CK | 1.098 ✅ → 1.273 ✅ | 320 ✅ → 359 ✅ | — | 417,8 → 417,8 | 1 → 1 |
-| Bahan Baku | 1.446 ✅ → 1.518 ✅ | 1.193 ❌ → 1.174 ❌ | — | 489,3 → 489,3 | 6 → 6 |
-| Supplier | 1.489 ✅ → 1.549 ✅ | 727 ❌ → 728 ❌ | — | 482,5 → 482,5 | 2 → 2 |
-| Daftar Stok | 1.709 ✅ → 1.672 ✅ | 1.203 ❌ → 1.222 ❌ | — | 520,0 → 520,1 | 7 → 7 |
-| Purchase Order | 2.074 ❌ → 1.596 ✅ | 1.242 ❌ → 1.217 ❌ | 1.499 ❌ → 962 ✅ | 498,4 → 498,4 | 7 → 7 |
-| Faktur Pembelian | 2.043 ❌ → 2.079 ❌ | 1.696 ❌ → 1.220 ❌ | 1.514 ❌ → 995 ✅ | 498,4 → 498,4 | 8 → 8 |
-| Stok Opname | 1.762 ✅ → 1.529 ✅ | 830 ❌ → 698 ❌ | 260 ✅ → 344 ✅ | 497,4 → 497,4 | 7 → 7 |
-| Stok Terbuang | 1.640 ✅ → 1.454 ✅ | 1.274 ❌ → 1.167 ❌ | 1.906 ❌ → 1.385 ❌ | 497,4 → 497,4 | 7 → 7 |
+| Layar | Buka (ms) | Pindah pertama (ms) | Pindah ulang (ms) | Simpan final (ms) | JS gzip (KiB) | API |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Beranda CK | 1.137 ✅ → 867 ✅ | 345 ✅ → 129 ✅ | 187 ✅ → 101 ✅ | — | 417,8 ❌ → 286,2 ✅ | 1 → 1 |
+| Bahan Baku | 1.486 ✅ → 1.439 ✅ | 1.182 ❌ → 562 ❌ | 916 ❌ → 112 ✅ | — | 489,3 ❌ → 350,9 ❌ | 6 → 6 |
+| Supplier | 1.432 ✅ → 1.459 ✅ | 582 ❌ → 385 ✅ | 431 ✅ → 121 ✅ | — | 482,5 ❌ → 351,1 ❌ | 2 → 2 |
+| Daftar Stok | 1.466 ✅ → 1.463 ✅ | 748 ❌ → 661 ❌ | 446 ✅ → 116 ✅ | — | 520,0 ❌ → 380,7 ❌ | 7 → 8 |
+| Purchase Order | 1.470 ✅ → 1.457 ✅ | 1.159 ❌ → 660 ❌ | 929 ❌ → 104 ✅ | 912 ✅ → 937 ✅ | 498,4 ❌ → 367,9 ❌ | 7 → 7 |
+| Faktur Pembelian | 1.464 ✅ → 1.478 ✅ | 1.149 ❌ → 664 ❌ | 954 ❌ → 109 ✅ | 1.428 ❌ → 923 ✅ | 498,4 ❌ → 367,9 ❌ | 8 → 8 |
+| Stok Opname | 1.466 ✅ → 1.430 ✅ | 640 ❌ → 631 ❌ | 469 ✅ → 118 ✅ | 337 ✅ → 345 ✅ | 497,4 ❌ → 365,9 ❌ | 7 → 8 |
+| Stok Terbuang | 1.432 ✅ → 1.451 ✅ | 675 ❌ → 631 ❌ | 435 ✅ → 124 ✅ | 1.875 ❌ → 849 ✅ | 497,4 ❌ → 365,9 ❌ | 7 → 8 |
 
-Buka Beranda, Daftar Stok, dan PO memenuhi target. Buka Faktur masih 2.079 ms pada pengukuran tambahan, dengan 8 permintaan dan sekitar 498 KiB JS sampai siap. Simpan PO dan Faktur sekarang memenuhi target setelah membaca ulang katalog dan baris secara paralel. Simpan Terbuang masih melewati 1 detik. Foto membutuhkan penerbitan draf, pembacaan ID baris, unggah, dan finalisasi. Usulan untuk putaran berikutnya adalah fungsi khusus yang mengembalikan ID baris bersama hasil simpan draf dan menangani finalisasi sesuai aturan pemulihan foto.
+## Hasil dan sisa target
 
-Pindah ke daftar data dan dokumen masih melewati 500 ms. Daftar memuat ulang data setelah pindah rute, memakai maksimal 8 permintaan Supabase dan sekitar 480–520 KiB JS pada pembukaan awal. Usulan berikutnya adalah uji ulang pada database jalur bersih sesuai ukuran brief, lalu ukur pemuatan awal daftar bersama di Beranda dengan penyimpanan sementara per sesi dan pembaruan setelah mutasi. Uji perangkat asli tetap diperlukan pada langkah 17.
+- Semua buka pertama dan kunjungan ulang memenuhi target. Pindah pertama ke Beranda dari PO dan ke Supplier dari Beranda memenuhi 500 ms. Enam layar lain masih menunggu chunk daftar dan respons data segar. Bahan Baku masih menunggu izin sebelum membaca harga modal. Putaran berikutnya bisa memisahkan daftar dari formulir dan memuat rute yang dituju saat grup menu dibuka.
+- Analisis chunk baseline menemukan Recharts sekitar 134 KiB gzip dan pembaca XLSX sekitar 119 KiB. Pembaca XLSX sudah berupa chunk terpisah dan dimuat saat pemeriksaan berkas. Beranda memenuhi 300 KiB setelah grafik ditunda. Layar lain masih mengirim kode React/Next sekitar 114 KiB, Supabase sekitar 59 KiB, serta paket komponen dan kode layar. Pemecahan formulir dokumen dan kerangka yang dipakai bersama perlu diukur terpisah.
+- Stok Opname, Stok Terbuang, dan Daftar Stok masing-masing memiliki satu permintaan tambahan pada buka pertama untuk izin harga data satuan yang dipakai bersama. Kunjungan ulang memakai data induk sesi dan tetap menyegarkan daftar atau rekap.
 
-## Menu dan gladi impor
+## Gladi impor dan pemeriksaan
 
-- **Menu lulus.** Tes memastikan menu acuan absen dari sidebar dan hasil pencarian. Menu operasional tetap bisa ditemukan. [Tangkapan Chromium 360](qa-screenshot/p6k/menu-chromium-360.png)
-- **Gladi impor sebagian.** Owner memilih kedua berkas dari sumber acuan di dialog lokal. Pemeriksaan selesai dalam 2.905 ms dan jumlah cocok, yaitu 122 bahan, 52 produk, serta 28 supplier. Konfirmasi terkunci karena jalur 2 sudah berisi data dan aturan nama lama lebih dari 30 karakter hanya berlaku pada impor awal ke database kosong. Data jalur dipertahankan. Durasi simpan dan pemeriksaan tiga layar setelah impor asli belum terbukti. Tes P3 dengan data fiktif berhasil menyimpan impor dan memeriksa datanya setelah simpan.
-
-## Pemeriksaan lokal
-
-- Typecheck, lint, tes unit, build statis, dan seluruh 327 tes SQL lulus.
-- Chromium 360 meluluskan 10 tes menu, data induk, serta PO/Faktur. Alat ukur juga menyelesaikan tiga simpan final Opname dan Terbuang per build, termasuk foto Terbuang.
-- Tiga tes regresi P5 berhenti sebelum membuka layar. `tests/p5-stok.spec.ts` hanya mengizinkan port 54321, 60101, dan 60301, sementara jalur 2 memakai 60201. Perlu penyesuaian dari pemilik spec bila akan dijalankan di jalur 2.
-- CI cabang, Staging, 1280 px, dan perangkat asli belum diverifikasi di putaran ini.
+- **Gladi impor lulus.** Owner membuka dialog Impor di build `5d21884` dengan database lokal kosong. Pemeriksaan berkas sumber selesai dalam 2.845 ms. Simpan selesai dalam 922 ms dan membuat 202 entri, sesuai acuan 122 bahan, 52 produk, dan 28 supplier. Bahan Baku, Supplier, dan Daftar Stok menampilkan data sesudah impor. Database direset sesudah gladi sebelum memasukkan data contoh. Berkas sumber dan data asli tidak masuk commit.
+- **Menu contoh tetap tersembunyi.** Bukti dari putaran 1 ada pada [tangkapan hasil pencarian](qa-screenshot/p6k/menu-chromium-360.png).
+- **Build dan regresi lokal lulus.** Typecheck, lint, tes unit, build statis, 332 tes SQL, serta 10 tes Chromium 360 untuk Bahan Baku, Supplier, PO/Faktur, dan cache Daftar Stok. Benchmark juga menyelesaikan tiga simpan final per dokumen, termasuk Stok Opname dan Stok Terbuang dengan foto.
+- **Penyegaran saldo lulus.** Tes menahan respons rekap setelah kembali ke Daftar Stok. Daftar lama tampil dengan garis memuat, data bahan tidak dibaca ulang, dan garis hilang ketika respons masuk. [Tangkapan Chromium 360](qa-screenshot/p6k/stok-menyegarkan-chromium-360.png)
+- **Belum diuji.** `tests/p5-stok.spec.ts` belum mendukung port 60201 jalur 2. Spec milik C#1 tidak diubah. CI, Staging, Chromium 1280, dan HP asli belum diverifikasi pada putaran ini.

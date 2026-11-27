@@ -1,4 +1,5 @@
-import { bacaCK, bolehLihatHarga, db, pesanGalatCK } from "@ssn/db";
+import { bacaCK, db, pesanGalatCK } from "@ssn/db";
+import { bahanCK, izinHarga, kategoriCK, satuanCK, supplierCK } from "../_bersama/master-ck";
 import { formatNumber } from "@ssn/domain";
 
 const tanggalWIB = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" });
@@ -51,10 +52,7 @@ async function semua<T>(
 
 export async function katalog(jenis: Jenis) {
   const [izin, supplier, bahan, satuan, po, faktur, kategori] = await Promise.all([
-    bolehLihatHarga(),
-    semua((a, b) => db().from("ck_supplier").select("id,nama,status,alamat,kota,telepon").order("id").range(a, b)),
-    semua((a, b) => db().from("ck_bahan").select("id,nama,sku,kategori_id,status").order("id").range(a, b)),
-    semua((a, b) => bacaCK("ck_bahan_satuan").order("bahan_id").order("urutan").range(a, b)),
+    izinHarga(), supplierCK(), bahanCK(), satuanCK(),
     semua((a, b) =>
       bacaCK("ck_purchase_order")
         .order("tanggal", { ascending: false })
@@ -70,7 +68,7 @@ export async function katalog(jenis: Jenis) {
             .overrideTypes<{ nomor_supplier: string | null }[]>(),
         )
       : [],
-    semua((a, b) => db().from("ck_kategori").select("id,nama").order("id").range(a, b)),
+    kategoriCK(),
   ]);
   function dok(d: (typeof po)[number], asal = "", nomorSupplier = ""): Dok {
     return {
@@ -173,6 +171,7 @@ export async function hapusDraf(jenis: Jenis, id: string) {
     data: { id },
   });
   if (error) throw new Error(pesanGalatCK(error));
+  window.dispatchEvent(new Event("ssn:mutasi-ck"));
 }
 
 export type AksiDok = "lihat" | "hapus" | "ubah" | "final" | "void" | "cetak" | "faktur";

@@ -152,12 +152,14 @@ export function Layar({ jenis }: { jenis: Jenis }) {
       void versi;
       return katalog();
     }, [versi]),
+    "stok:katalog",
   );
   const docs = useMuat(
     useCallback(() => {
       void versi;
       return daftar(jenis);
     }, [jenis, versi]),
+    "stok:dokumen:" + jenis,
   );
   const isi = useMuat(
     useCallback(() => {
@@ -392,7 +394,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
   if (!id && !edit)
     return (
       <section className={"relative " + daftarLayout}>
-        {!docs.data && !error && <GarisMemuat />}
+        {docs.menyegarkan && !error && <GarisMemuat />}
         <header className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className={judul}>{nama}</h1>

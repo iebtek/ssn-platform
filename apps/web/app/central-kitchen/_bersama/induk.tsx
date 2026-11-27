@@ -10,7 +10,7 @@ import {
 } from "@ssn/ui/components/alert-dialog";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { Plus, Pencil, Trash2, ArrowLeft, CircleCheck, CircleAlert } from "lucide-react";
-import { GalatMuat, useVersiSesiCK } from "./muat";
+import { GalatMuat, useMuatDaftar } from "./muat";
 import { AksiBaris } from "./aksi-baris";
 import { kartuIsian, latarIsian } from "./kartu-catatan";
 import { ProductFilter } from "./filter";
@@ -155,38 +155,9 @@ export async function ambilSemua<T>(
   }
 }
 
-export function useDaftar<T>(ambil: () => Promise<T>) {
-  const [data, setData] = useState<T>();
-  const [error, setError] = useState("");
-  const [versi, setVersi] = useState(0);
-  const sesi = useVersiSesiCK();
-  useEffect(() => {
-    let aktif = true;
-    ambil()
-      .then((hasil) => {
-        if (aktif) {
-          setError("");
-          setData(hasil);
-        }
-      })
-      .catch((e) => {
-        if (aktif) {
-          setError(galat(e));
-        }
-      });
-    return () => {
-      aktif = false;
-    };
-  }, [ambil, versi, sesi]);
-  function segarkan() {
-    setError("");
-    setVersi((v) => v + 1);
-  }
-  function muat() {
-    setData(undefined);
-    segarkan();
-  }
-  return { data, error, muat, segarkan };
+export function useDaftar<T>(ambil: () => Promise<T>, kunci: string) {
+  const { data, galat, muat, menyegarkan } = useMuatDaftar(ambil, kunci);
+  return { data, error: galat ?? "", muat, segarkan: muat, menyegarkan };
 }
 
 type Baris = { id: string; nama: string; status: Status };
@@ -210,6 +181,7 @@ function referensi(e: unknown): Pemakaian[] {
 
 export function DaftarInduk<T extends Baris>(p: {
   judul: string;
+  menyegarkan?: boolean;
   rows: T[] | undefined;
   error: string;
   muat: () => void;
@@ -333,6 +305,7 @@ export function DaftarInduk<T extends Baris>(p: {
           </>
         }
         memuat={!p.rows && !p.error}
+        menyegarkan={p.menyegarkan && !!p.rows}
         pesan={p.error ? <GalatMuat galat={p.error} coba={p.muat} ulangGalatBiasa /> : undefined}
         rows={(p.error ? [] : rows).map((r) => ({
           id: r.id,

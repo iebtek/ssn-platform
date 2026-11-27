@@ -1,6 +1,6 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { bacaCK, jalankanCK, pesanGalatCK } from "@ssn/db";
+import { jalankanCK, pesanGalatCK } from "@ssn/db";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { KartuCatatan, latarIsian } from "../_bersama/kartu-catatan";
 import { Card } from "../../gaya/b/_ui/card";
@@ -11,7 +11,6 @@ import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { useAkses } from "../../masuk/sesi";
 import {
-  ambilSemua,
   DaftarInduk,
   galat,
   KembaliInduk,
@@ -26,11 +25,13 @@ import {
   type Status,
 } from "../_bersama/induk";
 
-const ambil = () => ambilSemua((a, b) => bacaCK("ck_supplier").order("nama").order("id").range(a, b));
+import { supplierCK } from "../_bersama/master-ck";
+
+const ambil = supplierCK;
 type Supplier = Awaited<ReturnType<typeof ambil>>[number];
 export default function Page() {
   const akses = useAkses(),
-    daftar = useDaftar(ambil);
+    daftar = useDaftar(ambil, "supplier");
   const [aktif, setAktif] = useState(true);
   const [edit, setEdit] = useState<Supplier | null>(),
     [sibuk, setSibuk] = useState(false);

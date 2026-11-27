@@ -3,13 +3,24 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { db, galatKoneksiCK } from "@ssn/db";
 import { Button } from "../../gaya/b/_ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./tabel-dasar";
+import { useAkses } from "../../masuk/sesi";
+import { awasiCacheCK, bacaCacheDaftar, buangCacheCK, segarkanCacheDaftar } from "./cache-ck";
 import styles from "./muat.module.css";
 
 const VersiSesi = createContext(0);
 export const useVersiSesiCK = () => useContext(VersiSesi);
 
 export function SesiMuatCK({ children }: { children: ReactNode }) {
+  const akses = useAkses();
+  const peran = akses.status === "aktif" ? akses.peran : undefined;
+  const [peranCache, setPeranCache] = useState(peran);
   const [versi, setVersi] = useState(0);
+  useEffect(() => {
+    if (peranCache === peran) return;
+    buangCacheCK();
+    const timer = window.setTimeout(() => setPeranCache(peran), 0);
+    return () => window.clearTimeout(timer);
+  }, [peran, peranCache]);
   useEffect(() => {
     let tersembunyi = document.hidden ? Date.now() : undefined;
     let aktif = true;
@@ -30,13 +41,47 @@ export function SesiMuatCK({ children }: { children: ReactNode }) {
           });
       }
     }
+    let lepasCache: (() => void) | undefined;
+    try { lepasCache = awasiCacheCK(() => { if (aktif) setVersi((v) => v + 1); }); } catch { buangCacheCK(); }
     document.addEventListener("visibilitychange", berubah);
     return () => {
+      lepasCache?.();
       document.removeEventListener("visibilitychange", berubah);
       aktif = false;
     };
   }, []);
-  return <VersiSesi.Provider value={versi}>{children}</VersiSesi.Provider>;
+  return peranCache === peran
+    ? <VersiSesi.Provider key={peran} value={versi}>{children}</VersiSesi.Provider>
+    : null;
+}
+
+export function useMuatDaftar<T>(ambil: () => Promise<T>, kunci?: string) {
+  const sesi = useVersiSesiCK();
+  const [versi, setVersi] = useState(0);
+  type Hasil = { ambil: typeof ambil; kunci?: string; sesi: number; versi: number; data?: T; galat?: string };
+  const [hasil, setHasil] = useState<Hasil>();
+  const [snapshot, setSnapshot] = useState(() => ({ kunci, sesi, data: bacaCacheDaftar<T>(kunci) }));
+  if (snapshot.kunci !== kunci)
+    setSnapshot({ kunci, sesi, data: bacaCacheDaftar<T>(kunci) });
+
+  useEffect(() => {
+    let aktif = true;
+    segarkanCacheDaftar(kunci, ambil).then(
+      (data) => { if (aktif) setHasil({ ambil, kunci, sesi, versi, data }); },
+      (e: unknown) => {
+        if (aktif) setHasil({ ambil, kunci, sesi, versi, galat: e instanceof Error ? e.message : "Gagal memuat data." });
+      },
+    );
+    return () => { aktif = false; };
+  }, [ambil, kunci, sesi, versi]);
+
+  const selesai = hasil?.ambil === ambil && hasil.kunci === kunci && hasil.sesi === sesi && hasil.versi === versi;
+  return {
+    data: selesai ? hasil.data : versi === 0 && sesi === snapshot.sesi ? snapshot.data : undefined,
+    galat: selesai ? hasil.galat : undefined,
+    menyegarkan: !selesai,
+    muat: () => setVersi((v) => v + 1),
+  };
 }
 
 export function GarisMemuat() {

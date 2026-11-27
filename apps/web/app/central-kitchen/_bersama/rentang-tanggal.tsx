@@ -1,29 +1,18 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useState, useSyncExternalStore } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { Button as TombolFilter } from "../../gaya/b/_ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "../../gaya/b/_ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "../../gaya/b/_ui/popover";
 import { namaiPenjagaFokus } from "./fokus";
+import { bulan, hariIni, setelah, tanggal, urutHari } from "./tanggal-ck";
+
+const Kalender = lazy(() => import("./kalender-grid"));
 
 export type Periode = [mulai: string, sampai: string];
 
-const tanggal = (iso: string) => new Date(iso + "T00:00:00Z");
-const iso = (d: Date) => d.toISOString().slice(0, 10);
-const hariIni = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
-const setelah = (awal: string, hari: number) => {
-  const d = tanggal(awal);
-  d.setUTCDate(d.getUTCDate() + hari);
-  return iso(d);
-};
-const bulan = (awal: string, selisih: number) => {
-  const d = tanggal(awal.slice(0, 7) + "-01");
-  d.setUTCMonth(d.getUTCMonth() + selisih);
-  return iso(d);
-};
-const urutHari = (d: string) => (tanggal(d).getUTCDay() + 6) % 7;
 const singkat = new Intl.DateTimeFormat("id-ID", {
   day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
 });
@@ -33,13 +22,6 @@ const hariBulanSingkat = new Intl.DateTimeFormat("id-ID", {
 const lengkap = new Intl.DateTimeFormat("id-ID", {
   day: "2-digit", month: "long", year: "numeric", timeZone: "UTC",
 });
-const untukPembaca = new Intl.DateTimeFormat("id-ID", {
-  day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
-});
-const judulBulan = new Intl.DateTimeFormat("id-ID", {
-  month: "long", year: "numeric", timeZone: "UTC",
-});
-
 export function pilihanCepatTanggal(t: string): Record<string, Periode> {
   const senin = setelah(t, -urutHari(t));
   return {
@@ -63,51 +45,6 @@ function pantauLayar(ubah: () => void) {
 const layarHp = () => matchMedia(mediaHp).matches;
 const layarAwal = () => false;
 const kosong: Periode = ["", ""];
-
-function Kalender({ awal, rentang, pilih }: { awal: string; rentang: Periode; pilih: (d: string) => void }) {
-  const offset = urutHari(awal);
-  const hariTerakhir = bulan(awal, 1);
-  const jumlahHari = Number(setelah(hariTerakhir, -1).slice(-2));
-  const sel = Math.ceil((offset + jumlahHari) / 7) * 7;
-  const [dari, sampai] = rentang;
-  const akhir = sampai || dari;
-  return (
-    <section className="min-w-0 text-center" aria-label={judulBulan.format(tanggal(awal))}>
-      <h2 className="mb-2 px-8 font-semibold">{judulBulan.format(tanggal(awal))}</h2>
-      <div className="grid grid-cols-7 text-sm">
-        {["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((h) => (
-          <span key={h} className="mb-1 text-muted-foreground">{h}</span>
-        ))}
-        {Array.from({ length: sel }, (_, i) => {
-          const hari = setelah(awal, i - offset);
-          const luar = hari < awal || hari >= hariTerakhir;
-          const terpilih = !luar && hari >= dari && hari <= akhir;
-          const ujung = terpilih && (hari === dari || hari === akhir);
-          const pita = terpilih && dari !== akhir;
-          return (
-            <div key={hari} className={"my-0.5 flex min-w-0 justify-center " + (pita
-              ? "bg-primary/15 " + (hari === dari || i % 7 === 0 ? "rounded-l-full " : "")
-                + (hari === akhir || i % 7 === 6 ? "rounded-r-full" : "") : "")}>
-              {luar ? (
-                <span aria-hidden="true" className="grid size-8 place-items-center text-muted-foreground">
-                  {Number(hari.slice(-2))}
-                </span>
-              ) : (
-                <button type="button" aria-label={untukPembaca.format(tanggal(hari))}
-                  aria-pressed={terpilih}
-                  onClick={() => pilih(hari)}
-                  className={"size-8 rounded-full focus-visible:outline-2 focus-visible:outline-ring " +
-                    (ujung ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
-                  {Number(hari.slice(-2))}
-                </button>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
 
 export function PemilihKalender({
   nilai,
@@ -152,7 +89,7 @@ export function PemilihKalender({
       {teksTombol}
     </TombolFilter>
   );
-  const isi = (
+  const isi = terbuka && (
     <>
       <div className={"grid min-w-0 gap-3 " + (satuTanggal ? "" : "md:grid-cols-[auto_1fr] md:gap-4")}>
         {!satuTanggal && <div aria-label="Rentang cepat" role="group"
@@ -180,13 +117,15 @@ export function PemilihKalender({
             aria-label="Bulan berikutnya" onClick={() => aturBulan(bulan(bulanAwal, 1))}>
             <ChevronRight />
           </Button>
-          {(hp || satuTanggal ? [bulanAwal] : [bulanAwal, bulan(bulanAwal, 1)]).map((m) => (
-            <Kalender key={m} awal={m} rentang={draft} pilih={(hari) => {
-              if (satuTanggal) terapkan([hari, hari]);
-              else if (!draft[0] || draft[1]) aturDraft([hari, ""]);
-              else aturDraft(hari < draft[0] ? [hari, draft[0]] : [draft[0], hari]);
-            }} />
-          ))}
+          <Suspense fallback={<p role="status">Memuat kalender…</p>}>
+            {(hp || satuTanggal ? [bulanAwal] : [bulanAwal, bulan(bulanAwal, 1)]).map((m) => (
+              <Kalender key={m} awal={m} rentang={draft} pilih={(hari) => {
+                if (satuTanggal) terapkan([hari, hari]);
+                else if (!draft[0] || draft[1]) aturDraft([hari, ""]);
+                else aturDraft(hari < draft[0] ? [hari, draft[0]] : [draft[0], hari]);
+              }} />
+            ))}
+          </Suspense>
         </div>
       </div>
       {!satuTanggal && <footer className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
