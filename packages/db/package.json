@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "exports": { ".": "./src/client.ts" },
-  "scripts": { "typecheck": "tsc -p tsconfig.json" },
+  "scripts": { "typecheck": "tsc -p tsconfig.json", "test": "node --test src/kunci-tab.test.mjs" },
   "dependencies": { "@supabase/supabase-js": "2.119.2" }
 }

@@ -1,3 +1,4 @@
+import { BarisKerangka, GarisMemuat } from "../_bersama/muat";
 import { BilahFilter } from "../_bersama/bilah-filter";
 import { Pilihan } from "../_bersama/pilihan";
 import { useState, type ReactNode, type UIEvent } from "react";
@@ -30,19 +31,7 @@ import {
   DropdownMenuItem,
 } from "@ssn/ui/components/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@ssn/ui/components/tooltip";
-export function Status({ nilai }: { nilai: string }) {
-  const warna = (
-    {
-      Draf: "bg-muted text-muted-foreground",
-      Menunggu: "bg-warning text-warning-foreground",
-      Diproses: "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200",
-      Diterima: "bg-success text-success-foreground",
-      Tersimpan: "bg-success text-success-foreground",
-      Void: "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200",
-    } as Record<string, string>
-  )[nilai];
-  return <span className={"rounded-full px-2 py-0.5 text-xs font-medium " + warna}>{nilai}</span>;
-}
+import { Status } from "../_bersama/status";
 import { aksiDok, type AksiDok, type Jenis, type Katalog, type Dok } from "./data";
 
 const aksiBaris = {
@@ -69,9 +58,11 @@ export function Daftar({
   buat,
   pilihAksi,
   umpan,
+  memuat,
 }: {
   jenis: Jenis;
   umpan: ReactNode;
+  memuat: boolean;
   judul: string;
   data?: Katalog;
   status: string[];
@@ -114,7 +105,8 @@ export function Daftar({
   ];
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col gap-4">
+    <section className="relative flex min-h-0 flex-1 flex-col gap-4">
+      {memuat && <GarisMemuat />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{judul}</h1>
@@ -197,7 +189,7 @@ export function Daftar({
           onScrollCapture={gulirTabel}
           className="p4-beku relative min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]"
         >
-          <Table aria-label={judul} className="w-full">
+          <Table aria-busy={memuat || undefined} aria-label={judul} className="w-full">
             <TableHeader className="sticky top-0 z-10 bg-muted">
               <TableRow>
                 <TableHead scope="col" className="sticky left-0 bg-muted">
@@ -289,13 +281,13 @@ export function Daftar({
                   </TableCell>
                 </TableRow>
               ))}
-              {!body.length && (
+              {memuat ? <BarisKerangka kolom={["Nomor", ...opsi.filter((k) => kolom.includes(k)), "Aksi"]} /> : !body.length && data && (
                 <TableRow>
                   <TableCell
                     colSpan={opsi.filter((k) => kolom.includes(k)).length + 2}
                     className="h-24 text-center"
                   >
-                    {data ? "Dokumen tidak ditemukan." : "Memuat dokumen…"}
+                    Dokumen tidak ditemukan.
                   </TableCell>
                 </TableRow>
               )}

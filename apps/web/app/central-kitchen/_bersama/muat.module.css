@@ -1,0 +1,52 @@
+.jalur {
+  position: absolute;
+  z-index: 20;
+  inset: 0 0 auto;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.garis {
+  width: 40%;
+  height: 100%;
+  border-radius: 0 0 var(--radius-sm) 0;
+  background: var(--primary);
+  animation: melintas 1.6s ease-in-out infinite;
+}
+
+.bayang {
+  display: block;
+  height: calc(var(--spacing) * 3);
+  min-width: calc(var(--spacing) * 4);
+  margin-block: calc(var(--spacing) * 1.5);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--muted) 0%, color-mix(in oklab, var(--muted), var(--foreground) 15%) 50%, var(--muted) 100%);
+  background-size: 200% 100%;
+  animation: kilau 1.3s ease-in-out infinite;
+}
+
+.pil {
+  width: min(100%, calc(var(--spacing) * 17.5));
+  height: calc(var(--spacing) * 4.5);
+  margin-block: calc(var(--spacing) * .75);
+  border-radius: calc(infinity * 1px);
+}
+
+.judulGalat {
+  color: color-mix(in oklab, var(--destructive) 75%, var(--foreground));
+}
+
+@keyframes melintas {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+@keyframes kilau {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garis, .bayang { animation: none; }
+}

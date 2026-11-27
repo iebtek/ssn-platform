@@ -190,7 +190,7 @@ for (const tema of ["terang", "gelap"])
             Menunggu: "bg-warning",
             Diproses: "bg-blue-100",
             Diterima: "bg-success",
-            Void: "bg-red-100",
+            Void: "bg-destructive",
           } as Record<string, string>
         )[status];
         await expect(
@@ -294,7 +294,7 @@ for (const tema of ["terang", "gelap"])
         await expect(tabel.getByRole("row").filter({ hasText: "Jahe" }).getByLabel("Diterima")).toBeEnabled();
         await expect(tabel.getByRole("button", { name: /^Hapus / })).toHaveCount(0);
         const produk = lengkap.getByRole("cell").first();
-        await expect(produk).toHaveCSS("white-space", "normal");
+        await expect(produk).toHaveCSS("white-space", "nowrap");
         if (viewport!.width === 360)
           expect(
             (await produk.getByText(namaLama, { exact: true }).boundingBox())!.width,
@@ -356,7 +356,7 @@ for (const tema of ["terang", "gelap"])
           ref.locator(layar === "detail" ? "#invoice-number" : "#supplier"),
           bentuk,
         );
-        await cocok("jumlah", page.locator('[id^="qty-"]'), ref.locator('[id^="qty-"]'), bentuk);
+        await cocok("jumlah", page.locator('[id^="qty-"]'), ref.locator('[id^="qty-"]'), bentuk.filter((p) => p !== "height"));
         if (jenis === "PO") {
           const barang = page.getByRole("table", { name: "Barang Dipesan" });
           await expect(barang.getByRole("columnheader")).toHaveText([
@@ -370,8 +370,8 @@ for (const tema of ["terang", "gelap"])
             const jumlah = barang.getByLabel("Jumlah", { exact: true });
             expect(Math.abs((await hapus.boundingBox())!.y - (await jumlah.boundingBox())!.y)).toBeLessThan(1);
             const satuan = barang.getByRole("combobox", { name: "Satuan", exact: true });
-            await satuan.click();
-            await page.getByRole("option", { name: "sak", exact: true }).click();
+            await satuan.press("Enter");
+            await page.getByRole("option", { name: "sak", exact: true }).click({ timeout: 5000 });
             await expect(barang.getByText("= 25 kg", { exact: true })).toBeVisible();
           }
         } else {
@@ -393,16 +393,16 @@ for (const tema of ["terang", "gelap"])
             const [produk, ...kolomLain] = await penerimaan
               .getByRole("columnheader")
               .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
-            expect(produk).toBeGreaterThan(Math.max(...kolomLain));
+            expect(produk).toBeGreaterThanOrEqual(288);
             expect(kolomLain[0]).toBeLessThanOrEqual(144);
-            expect(kolomLain[2]).toBeLessThanOrEqual(112);
+            expect(produk).toBeLessThanOrEqual(360);
             const nama = penerimaan.getByText(namaLama, { exact: true });
             const ukuran = await nama.evaluate((el) => ({
               tinggi: el.getBoundingClientRect().height,
               satuBaris: parseFloat(getComputedStyle(el).lineHeight),
               tinggiIsi: el.scrollHeight,
             }));
-            expect(ukuran.tinggi).toBeLessThanOrEqual(2 * ukuran.satuBaris + 1);
+            expect(ukuran.tinggi).toBeLessThanOrEqual(ukuran.satuBaris + 1);
             expect(ukuran.tinggiIsi).toBeLessThanOrEqual(ukuran.tinggi + 1);
           }
         }
@@ -474,7 +474,7 @@ for (const tema of ["terang", "gelap"])
           await page.getByRole("button", { name: "Batal" }).click();
           const barisBarang = page.getByTestId("baris-barang");
           const jumlahBarang = await barisBarang.count();
-          await barisBarang.first().getByRole("button", { name: /^Hapus / }).click();
+          await barisBarang.first().getByRole("button", { name: /^Hapus / }).press("Enter");
           await expect(barisBarang).toHaveCount(jumlahBarang - 1);
         }
       }

@@ -1,8 +1,10 @@
 "use client";
 import { Pilihan } from "../_bersama/pilihan";
 import { useId, useState, type FormEvent } from "react";
-import { Trash2 } from "lucide-react";
-import { FieldSet } from "../../gaya/b/_ui/field";
+import { LockKeyhole, Plus, Trash2 } from "lucide-react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "../_bersama/tabel-dasar";
+import { Status as LencanaStatus } from "../_bersama/status";
+import { latarIsian } from "../_bersama/kartu-catatan";
 import { Card } from "../../gaya/b/_ui/card";
 import { formHalaman, judulHalaman, ringkasanKelas } from "../_bersama/tabel";
 import { Button } from "@ssn/ui/components/button";
@@ -148,74 +150,130 @@ export function FormBahan({
           )}
         </Card>
         <Card className={kartu}>
-          <h2 className="text-base font-semibold">Satuan bahan</h2>
-          {units.map((s, i) => (
-            <FieldSet
-              key={s.key}
-              aria-labelledby={"satuan-" + i}
-              className="min-w-0 rounded-lg border bg-background p-4"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h3 id={"satuan-" + i} className="font-semibold leading-6">
-                  {i === 0 ? "Satuan dasar" : "Satuan " + (i + 1)}
-                </h3>
-                {i > 0 && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="invoice-remove mt-2"
-                    aria-label={"Hapus satuan " + (i + 1)}
-                    onClick={() => setUnits(units.filter((_, idx) => i !== idx))}
-                  >
-                    <Trash2 className="size-4" />
-                    Hapus
-                  </Button>
-                )}
-              </div>
-              <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <Isian label="Nama satuan">
-                  <Input
-                    required
-                    disabled={!!bahan && i === 0}
-                    value={s.nama}
-                    onChange={(e) => ubah(i, "nama", e.target.value)}
-                  />
-                </Isian>
-                <Isian label={"Konversi ke " + (units[0]?.nama || "dasar")}>
-                  <Angka
-                    wajib
-                    positif
-                    disabled={i === 0}
-                    value={s.faktor}
-                    ubah={(v) => ubah(i, "faktor", v)}
-                  />
-                </Isian>
-                <Isian label="SKU satuan">
-                  <Input value={s.sku} onChange={(e) => ubah(i, "sku", e.target.value)} />
-                </Isian>
-                {harga && (
-                  <>
-                    <Isian label="Harga beli">
-                      <Angka uang value={s.harga} ubah={(v) => ubah(i, "harga", v)} />
-                    </Isian>
-                    <p className="text-sm">
-                      Harga modal ·{" "}
-                      {bahan?.modal != null && s.faktor ? formatUangP3(bahan.modal * Number(s.faktor)) : "—"}
-                    </p>
-                  </>
-                )}
-              </div>
-            </FieldSet>
-          ))}
-          {units.length < 3 && (
-            <Button
-              variant="outline"
-              type="button"
-              onClick={() => setUnits([...units, { ...kosong(), faktor: "" }])}
-            >
-              Tambah satuan
-            </Button>
-          )}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold">Satuan bahan</h2>
+            {units.length < 3 && (
+              <Button
+                variant="outline"
+                type="button"
+                onClick={() => setUnits([...units, { ...kosong(), faktor: "" }])}
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                Tambah satuan
+              </Button>
+            )}
+          </div>
+          <div className="min-w-0 overflow-hidden rounded-lg border">
+            <Table aria-label="Satuan bahan" className="bg-background [&_input]:text-ellipsis">
+              <TableHeader className="bg-muted">
+                <TableRow>
+                  <TableHead scope="col" className="sticky left-0 z-10 w-full bg-muted">
+                    Nama Satuan
+                  </TableHead>
+                  <TableHead scope="col" className="text-right">
+                    Konversi ke {units[0]?.nama || "dasar"}
+                  </TableHead>
+                  <TableHead scope="col">SKU Satuan</TableHead>
+                  {harga && (
+                    <>
+                      <TableHead scope="col" className="text-right">Harga Beli (Rp)</TableHead>
+                      <TableHead scope="col" className="text-right">Harga Modal (Rp)</TableHead>
+                    </>
+                  )}
+                  <TableHead scope="col">Status</TableHead>
+                  <TableHead scope="col"><span className="sr-only">Aksi</span></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {units.map((s, i) => {
+                  const dasar = i === 0;
+                  const konversi = "Konversi ke " + (units[0]?.nama || "dasar");
+                  const modal = bahan?.modal != null && s.faktor
+                    ? formatUangP3(bahan.modal * Number(s.faktor))
+                    : "—";
+                  return (
+                    <TableRow key={s.key} aria-label={dasar ? "Satuan dasar" : "Satuan " + (i + 1)}
+                      className={dasar ? "bg-muted" : undefined}>
+                      <TableCell className={"sticky left-0 z-10 min-w-40 " + (dasar ? "bg-muted" : "bg-background")}>
+                        <div className="relative max-w-90">
+                          <label htmlFor={s.key + "-nama"} className="sr-only">Nama satuan</label>
+                          <Input
+                            id={s.key + "-nama"}
+                            className={(dasar ? "pr-22 text-ellipsis " : "text-ellipsis ") + latarIsian}
+                            required
+                            disabled={!!bahan && dasar}
+                            title={s.nama}
+                            value={s.nama}
+                            onChange={(e) => ubah(i, "nama", e.target.value)}
+                          />
+                          {dasar && (
+                            <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 whitespace-nowrap text-xs text-muted-foreground">
+                              · satuan dasar
+                            </span>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="min-w-28 [&_input]:text-right">
+                        <label htmlFor={s.key + "-faktor"} className="sr-only">{konversi}</label>
+                        <Angka
+                          id={s.key + "-faktor"}
+                          wajib
+                          positif
+                          disabled={dasar}
+                          value={s.faktor}
+                          ubah={(v) => ubah(i, "faktor", v)}
+                        />
+                      </TableCell>
+                      <TableCell className="min-w-28">
+                        <label htmlFor={s.key + "-sku"} className="sr-only">SKU satuan</label>
+                        <Input id={s.key + "-sku"} className={latarIsian} placeholder="Opsional"
+                          title={s.sku} value={s.sku} onChange={(e) => ubah(i, "sku", e.target.value)} />
+                      </TableCell>
+                      {harga && (
+                        <>
+                          <TableCell className="min-w-28 [&_input]:text-right [&_input]:placeholder:text-muted-foreground">
+                            <label htmlFor={s.key + "-harga"} className="sr-only">Harga beli</label>
+                            <Angka id={s.key + "-harga"} uang placeholder="0" value={s.harga}
+                              ubah={(v) => ubah(i, "harga", v)} />
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex h-9 items-center justify-end tabular-nums">
+                              <TeksSel>{modal}</TeksSel>
+                            </div>
+                          </TableCell>
+                        </>
+                      )}
+                      <TableCell><LencanaStatus nilai={s.status === "aktif" ? "Aktif" : "Nonaktif"} /></TableCell>
+                      <TableCell className="text-right">
+                        {dasar ? (
+                          <span
+                            role="img"
+                            aria-label="Satuan dasar tidak bisa dihapus"
+                            title="Satuan dasar tidak bisa dihapus"
+                            className="inline-flex size-9 items-center justify-center text-muted-foreground"
+                          >
+                            <LockKeyhole className="size-4" aria-hidden="true" />
+                          </span>
+                        ) : (
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="outline"
+                            className="invoice-remove"
+                            aria-label={"Hapus satuan " + (i + 1)}
+                            title={s.nama ? "Hapus " + s.nama : "Hapus satuan " + (i + 1)}
+                            onClick={() => setUnits((lama) => lama.filter((item) => item.key !== s.key))}
+                          >
+                            <Trash2 className="size-4" aria-hidden="true" />
+                          </Button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
         </Card>
         <Card className={kartu}>
           <h2 className="text-base font-semibold">Persediaan</h2>

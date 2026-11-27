@@ -1,3 +1,5 @@
+import { galatKoneksiCK } from "./permintaan";
+
 const pesan: Record<string, string> = {
   TELEPON_WAJIB: "Isi telepon supplier.",
   NAMA_BAHAN_KEMBAR: "Nama bahan memiliki lebih dari satu pemakai.",
@@ -54,6 +56,7 @@ function detailMinus(data: unknown): string[] {
 }
 
 export function pesanGalatCK(error: { message: string; details?: string }) {
+  if (error.message.includes(galatKoneksiCK)) return galatKoneksiCK;
   const teks = pesan[error.message] ?? "Permintaan gagal. Muat ulang data dan coba lagi.";
   if (!error.details) return teks;
   try {

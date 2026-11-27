@@ -1,7 +1,7 @@
 // Kiranism/next-shadcn-dashboard-starter · src/app/dashboard/layout.tsx + src/components/layout/{app-sidebar,header}.tsx
 "use client";
 import { useState, useSyncExternalStore } from "react";
-import { ChevronsUpDown, PanelLeft } from "lucide-react";
+import { ChevronDown, ChevronsUpDown, PanelLeft } from "lucide-react";
 import { labelPeran } from "@ssn/domain/peran";
 import { useAkses, keluar, type Akses } from "../masuk/sesi";
 import {
@@ -39,7 +39,7 @@ import {
 } from "@ssn/ui/components/sidebar";
 import { MenuLinks, WorkspaceBrand } from "../gaya/navigation";
 import { usePathname } from "next/navigation";
-import { menuItems, menuPath, type Workspace } from "../gaya/workspaces";
+import { centralKitchen, menuItems, menuPath, type Workspace } from "../gaya/workspaces";
 import { ThemeToggle } from "../gaya/theme-toggle";
 import { Separator } from "../gaya/b/_ui/separator";
 
@@ -135,7 +135,10 @@ export function WorkspaceShell({
   const item = menuItems(space).find((item) => item.path === pathname);
   const screen = item?.name ?? space.home;
   const group = item?.group.children?.length ? item.group : undefined;
-  const menuPertama = group?.children?.[0];
+  const menuGrup = group?.children;
+  const menuPertama = menuGrup?.[0];
+  const ck = space.slug === centralKitchen.slug;
+  const gayaTautan = "truncate hover:underline focus-visible:underline underline-offset-4";
   const beranda = menuPath(space, space.home);
   const sidebarTerbuka = useSyncExternalStore(pantauSidebar, bacaSidebar, sidebarAwal);
   return (
@@ -170,7 +173,7 @@ export function WorkspaceShell({
                 {screen !== space.home && (
                   <>
                     <BreadcrumbItem className="min-w-0">
-                      <BreadcrumbLink className="truncate" render={<Link href={beranda} />}>
+                      <BreadcrumbLink className={gayaTautan} render={<Link href={beranda} />}>
                         {space.name}
                       </BreadcrumbLink>
                     </BreadcrumbItem>
@@ -180,10 +183,38 @@ export function WorkspaceShell({
                 {group && menuPertama && (
                   <>
                     <BreadcrumbItem className="min-w-0">
-                      <BreadcrumbLink className="truncate" title={group.name}
-                        render={<Link href={menuPath(space, menuPertama)} />}>
-                        {group.name}
-                      </BreadcrumbLink>
+                      {ck ? (
+                        <DropdownMenu modal={false}>
+                          <DropdownMenuTrigger asChild>
+                            <button
+                              type="button"
+                              className="inline-flex min-w-0 items-center gap-0.5 rounded-md px-1 py-0.5 underline-offset-4 hover:bg-muted hover:text-foreground hover:underline focus-visible:underline data-[state=open]:bg-muted data-[state=open]:text-foreground data-[state=open]:underline"
+                              title={group.name}
+                            >
+                              <span className="truncate">{group.name}</span>
+                              <ChevronDown aria-hidden className="size-3 shrink-0" />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start" className="min-w-44">
+                            {menuGrup?.map((nama) => (
+                              <DropdownMenuItem key={nama} asChild>
+                                <Link
+                                  href={menuPath(space, nama)}
+                                  aria-current={nama === screen ? "page" : undefined}
+                                  className="aria-[current=page]:bg-muted aria-[current=page]:font-semibold"
+                                >
+                                  {nama}
+                                </Link>
+                              </DropdownMenuItem>
+                            ))}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      ) : (
+                        <BreadcrumbLink className={gayaTautan} title={group.name}
+                          render={<Link href={menuPath(space, menuPertama)} />}>
+                          {group.name}
+                        </BreadcrumbLink>
+                      )}
                     </BreadcrumbItem>
                     <BreadcrumbSeparator />
                   </>

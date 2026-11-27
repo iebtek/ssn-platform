@@ -13,7 +13,8 @@ test("U19 · jarak tepi beberapa tabel CK", async ({ page }, info) => {
   for (const slug of ["bahan-baku", "supplier", "contoh-komponen"]) {
     await page.goto("/central-kitchen/" + slug + "/");
     const tabel = page.getByRole("table");
-    await expect(tabel.locator("tbody tr").first().locator("td").first()).not.toContainText(/Memuat/);
+    await expect(tabel.locator("tbody tr").first()).toBeVisible();
+    await expect(tabel.locator("[data-kerangka]")).toHaveCount(0);
     await cekJarakTabel(tabel);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
     await buktiJarakTabel(tabel, info, slug);

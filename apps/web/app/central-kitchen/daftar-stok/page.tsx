@@ -1,6 +1,8 @@
 "use client";
 import { BilahFilter } from "../_bersama/bilah-filter";
 import Link from "next/link";
+import { TeksSel } from "../_bersama/tabel-dasar";
+import { GalatMuat, KerangkaMuat } from "../_bersama/muat";
 import { useCallback, useState, useEffect } from "react";
 import { Eye, Plus } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
@@ -54,7 +56,7 @@ const kolom = [
 ];
 const kolomAngka = kolom.slice(kolom.indexOf("Min"), kolom.indexOf("Status"));
 function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
-  const { data, galat } = useMuat(useCallback(() => rincianStok(b.id), [b.id]));
+  const { data, galat, muat } = useMuat(useCallback(() => rincianStok(b.id), [b.id]));
   function link(id: string) {
     const d = data?.dok.get(id);
     return d ? (
@@ -115,14 +117,15 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
         </div>
       </Card>
       {galat ? (
-        <p role="alert">{galat}</p>
+        <GalatMuat galat={galat} coba={muat} />
       ) : !data ? (
-        <p role="status">Memuat pergerakan…</p>
+        <KerangkaMuat kolom={["Tanggal", "Gerakan", "Perubahan", "Stok Setelah", "Dokumen"]} />
       ) : (
         <>
           <Card className={kartu}>
             <h2 className="font-semibold">Pergerakan Stok</h2>
             <Tabel
+              pagerAktif={false}
               kolom={[
                 "Tanggal",
                 "Gerakan",
@@ -149,6 +152,7 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
             <Card className={kartu}>
               <h2 className="font-semibold">Riwayat Harga Beli</h2>
               <Tabel
+                pagerAktif={false}
                 kolom={[
                   "Tanggal",
                   "Harga faktur",
@@ -162,7 +166,7 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
                     tanggalTabel(r.tanggal),
                     formatRupiah(r.harga_faktur_per_dasar ?? 0),
                     formatRupiah(r.harga_modal_sesudah ?? 0),
-                    r.void ? "Void" : "Final",
+                    <LabelStatus key="status" nilai={r.void ? "Void" : "Final"} />,
                     link(r.faktur_id),
                   ],
                 }))}
@@ -218,10 +222,9 @@ export default function Page() {
           asal="Daftar Stok"
           buka={() => buka("")}
         />
-        <p role="status">
-          {items.galat ||
-            (items.data ? "Barang tidak ditemukan." : "Memuat stok…")}
-        </p>
+        {items.galat ? <GalatMuat galat={items.galat} coba={items.muat} /> : items.data ? (
+          <p role="status">Barang tidak ditemukan.</p>
+        ) : <KerangkaMuat kolom={["Tanggal", "Gerakan", "Dokumen", "Stok Setelah"]} />}
       </section>
     );
   }
@@ -241,9 +244,7 @@ export default function Page() {
     )
       return [];
     const sel = [
-      <span key="nama" className="block min-w-36 max-w-48 whitespace-normal wrap-anywhere">
-        {b.nama}
-      </span>,
+      <TeksSel key="nama" className="block w-36 md:w-auto md:min-w-36 md:max-w-48">{b.nama}</TeksSel>,
       labelJenis[b.jenis],
       b.kategori,
       b.dasar,
@@ -360,9 +361,12 @@ export default function Page() {
         <p className="text-sm text-muted-foreground">{angka(minus)} stok minus</p>
       )}
       {items.galat || rekap.galat ? (
-        <p role="alert">{items.galat || rekap.galat}</p>
+        <GalatMuat galat={items.galat || rekap.galat!} coba={() => {
+          if (items.galat) items.muat();
+          if (rekap.galat) rekap.muat();
+        }} />
       ) : !items.data || !rekap.data ? (
-        <p role="status">Memuat stok…</p>
+        <KerangkaMuat kolom={cols} />
       ) : (
         <Tabel
           periode={mulai + "/" + akhir}

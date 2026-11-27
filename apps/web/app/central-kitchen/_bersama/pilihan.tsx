@@ -3,7 +3,7 @@
 import { cn } from "@ssn/ui/utils";
 import * as Select from "../../gaya/b/_ui/select";
 
-export const pilihanSatuan = "min-h-8 w-28 whitespace-normal wrap-anywhere data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:block";
+export const pilihanSatuan = "w-44";
 
 export function Pilihan({
   id,
@@ -32,8 +32,9 @@ export function Pilihan({
     <Select.Select name={name} items={opsi} value={value === "" && !opsi.some((o) => o.value === "") ? null : value} disabled={disabled}
       onValueChange={(nilai) => ubah(nilai ?? "")}>
       <Select.SelectTrigger id={id} aria-label={label} aria-labelledby={labelledBy}
-        className={cn("w-full min-w-0 bg-background dark:bg-background dark:hover:bg-background", className)}>
-        <Select.SelectValue placeholder={placeholder} className="min-w-0" />
+        className={cn("w-full min-w-0 *:data-[slot=select-value]:block *:data-[slot=select-value]:line-clamp-none bg-background dark:bg-background dark:hover:bg-background", className)}>
+        <Select.SelectValue placeholder={placeholder} title={opsi.find((o) => o.value === value)?.label}
+          className="block! min-w-0 overflow-hidden! text-ellipsis! whitespace-nowrap!" />
       </Select.SelectTrigger>
       <Select.SelectContent alignItemWithTrigger={false}>
         {opsi.map((o) => (

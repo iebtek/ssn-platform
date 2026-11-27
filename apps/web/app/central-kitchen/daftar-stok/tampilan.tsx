@@ -1,10 +1,11 @@
 "use client";
+import { useVersiSesiCK } from "../_bersama/muat";
 import { Pilihan } from "../_bersama/pilihan";
 import { useEffect, useState, type ReactNode } from "react";
 import styles from "./tabel.module.css";
 import { formatNumber } from "@ssn/domain";
 import { ArrowLeft } from "lucide-react";
-import { Badge } from "../../gaya/b/_ui/badge";
+import { usePagingDetail } from "../_bersama/paging-detail";
 import { Button } from "@ssn/ui/components/button";
 import {
   Table,
@@ -95,31 +96,7 @@ export function Kembali({
     </a>
   );
 }
-export function LabelStatus({ nilai }: { nilai: string }) {
-  if (["Minus", "Void"].includes(nilai))
-    return (
-      <Badge
-        variant="destructive"
-        className={nilai === "Void" ? styles.void : undefined}
-      >
-        {nilai}
-      </Badge>
-    );
-  return (
-    <span
-      className={
-        "rounded-full px-2 py-0.5 text-xs font-medium " +
-        (["Normal", "Tersimpan", "Diterima"].includes(nilai)
-          ? "bg-success text-success-foreground"
-          : nilai === "Draf"
-            ? "bg-muted text-muted-foreground"
-            : "bg-warning text-warning-foreground")
-      }
-    >
-      {nilai}
-    </span>
-  );
-}
+export { Status as LabelStatus } from "../_bersama/status";
 export function Aksi({
   nama,
   pilihan,
@@ -159,12 +136,15 @@ export function Aksi({
 export function useMuat<T>(ambil: () => Promise<T>): {
   data?: T;
   galat?: string;
+  muat: () => void;
 } {
   const [hasil, set] = useState<{
     ambil: typeof ambil;
     data?: T;
     galat?: string;
   }>();
+  const sesi = useVersiSesiCK();
+  const [versi, setVersi] = useState(0);
   useEffect(() => {
     let aktif = true;
     ambil().then(
@@ -178,8 +158,11 @@ export function useMuat<T>(ambil: () => Promise<T>): {
     return () => {
       aktif = false;
     };
-  }, [ambil]);
-  return hasil?.ambil === ambil ? hasil : {};
+  }, [ambil, sesi, versi]);
+  return {
+    ...(hasil?.ambil === ambil ? hasil : {}),
+    muat: () => { set(undefined); setVersi((v) => v + 1); },
+  };
 }
 export function tanggalTabel(iso: string) {
   const [tahun, bulan, hari] = iso.split("-");
@@ -242,6 +225,7 @@ export function Tabel({
     if (kolomAngka.length && k !== "Nama Barang") return "w-px";
     return "";
   }
+  const detail = usePagingDetail(baris);
   const pages = Math.max(1, Math.ceil(baris.length / ukuran)),
     page = Math.min(pages, halaman);
   const pager = [
@@ -351,7 +335,7 @@ export function Tabel({
           <TableBody>
             {(pagerAktif
               ? baris.slice((page - 1) * ukuran, page * ukuran)
-              : baris
+              : detail.baris
             ).map((r) => (
               <TableRow key={r.id}>
                 {r.sel.map((s, i) => (
@@ -380,6 +364,7 @@ export function Tabel({
           </TableBody>
         </Table>
       </div>
+      {!pagerAktif && detail.paging}
       {pagerAktif && (
         <div className="flex flex-wrap items-center justify-between gap-1 whitespace-nowrap text-sm sm:gap-2 sm:px-2">
           <div className="flex items-center gap-1 sm:gap-2">

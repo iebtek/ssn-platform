@@ -1,0 +1,54 @@
+import { Ban, CircleCheck, CircleMinus, Clock, Pencil, RotateCw, TriangleAlert } from "lucide-react";
+
+const netral = "bg-muted text-muted-foreground";
+const hijau = "bg-success text-success-foreground";
+const kuning = "bg-warning text-warning-foreground";
+const merah = "bg-destructive/10 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]";
+
+const status = {
+  Draf: [Pencil, netral],
+  Menunggu: [Clock, kuning],
+  Diproses: [RotateCw, "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200"],
+  Tersimpan: [CircleCheck, hijau],
+  Diterima: [CircleCheck, hijau],
+  Final: [CircleCheck, hijau],
+  Normal: [CircleCheck, hijau],
+  Aktif: [CircleCheck, hijau],
+  Void: [Ban, merah],
+  Minus: [CircleMinus, merah],
+  Menipis: [TriangleAlert, kuning],
+  Nonaktif: [CircleMinus, netral],
+} as const;
+const waktuWIB = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta", day: "2-digit", month: "2-digit", year: "numeric",
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+
+export function Status({ nilai }: { nilai: string }) {
+  const [Ikon, warna] = status[nilai as keyof typeof status] ?? [CircleMinus, netral];
+  return (
+    <span className={"inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium " + warna}>
+      <Ikon aria-hidden="true" className="size-3 shrink-0" />
+      {nilai}
+    </span>
+  );
+}
+
+export function RiwayatStatus({ baris }: {
+  baris: { id: string | number; waktu: string; status: string; catatan?: string | null }[];
+}) {
+  return (
+    <>
+      <h2 className="font-semibold">Riwayat status</h2>
+      <ul className="divide-y">
+        {baris.map((s) => (
+          <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+            <time dateTime={s.waktu} className="text-sm text-muted-foreground">{waktuWIB.format(new Date(s.waktu))}</time>
+            <Status nilai={s.status} />
+            {s.catatan && <span className="text-sm">{s.catatan}</span>}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}

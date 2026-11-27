@@ -52,3 +52,23 @@ Nominal P3 dibulatkan saat ditampilkan dengan maksimum dua desimal. Harga beli l
 - Cache browser memakai versi Playwright, OS dan arsitektur. Langkah instalasi browser serta pustaka sistem di dua run lama (46001899982, 45999140169) memakan 46 dan 44 detik. Pemeriksaan instalasi dengan biner lokal tersedia memakan 0,72 detik di Mac, di luar instalasi pustaka dan pengunduhan cache. Waktu CI dengan cache hit menunggu pengukuran di GitHub.
 - Percobaan cache Docker untuk lima image jalur 1 menghasilkan arsip 641 MiB. Simpan dan kompres memakan 20,29 detik, pemuatan ulang lokal 11,20 detik dengan image masih tersedia. Langkah Supabase lama di dua run CI memakan 64 dan 81 detik termasuk boot database. Karena pemuatan lokal belum menghitung unduhan cache dan penerapan layer di runner kosong, percepatan belum terbukti. Cache image belum dipasang.
 - Fixture tes komponen dulu dilayani oleh server pengembangan sambil mengompilasi dependensi. Gaya yang selesai dipasang belum menjadi tanda React sudah merender Catatan, dan optimizer masih bisa memuat ulang halaman saat menemukan dependensi. Sekarang fixture dibundel sebelum server melayani halaman. Tes menunggu judul yang dirender React, baru memasang stylesheet dan memeriksa Catatan, dengan batas waktu aslinya.
+
+## Pemuat CK dan sesi tab
+
+Supabase JS tetap di `2.119.2 → 2.119.2`. Repo sudah memakai rilis stabil yang tercantum di GitHub. SDK telah menghapus ketergantungan bawaan ke Web Locks sejak 2.107.0. Klien SSN memakai antrean lokal eksplisit. Bila antrean tertahan, pekerjaan boleh berjalan setelah 5 detik. Dua tab dapat menyegarkan token bersamaan karena antrean tidak dibagi antartab. Risiko persaingan refresh diterima agar tab aktif tidak ikut macet. Keberhasilan pertukaran token di dua tab sungguhan pada Staging belum diperiksa. [Rilis Supabase JS](https://github.com/supabase/supabase-js/releases) · [Perubahan koordinasi Auth](https://github.com/supabase/supabase-js/blob/master/packages/core/auth-js/migrations/lockless-coordination.md)
+
+Setelah tab kembali aktif dari latar selama 60 detik, layout CK meminta refresh sesi dan kemudian memberi sinyal untuk memperbarui data layar. Form pembelian yang sedang diedit mempertahankan isian lokalnya. Transport membaca data CK dengan batas 15 detik, termasuk membaca isi respons, dan mengulang satu kali ketika transport gagal. Galat database diteruskan ke penanganan layar yang ada. Perintah simpan, hapus dan Void tidak dikirim ulang otomatis. PostgREST memakai kebijakan retry aplikasi untuk menghindari dua lapis pengulangan.
+
+Playwright mensimulasikan Web Locks yang tertahan. Simulasi membuktikan layar tetap memuat data tanpa Web Locks, sementara penyebab kejadian asli di Staging belum terkonfirmasi. [Laporan Supabase #2013](https://github.com/supabase/supabase-js/issues/2013)
+
+## Putaran C
+
+Tabel CK berbagi pembatas teks satu baris, tinggi isian 36 px, dan tampilan nilai lengkap lewat atribut judul. Teks konversi tetap tampil untuk satuan yang berbeda, sejajar dengan jumlah agar tinggi baris seragam. Tabel detail dan formulir memakai ukuran awal 10 serta pilihan 10/25/50/100. Status CK memakai ikon dan label yang sama di daftar, judul, filter yang menampilkan lencana, serta Riwayat status. Riwayat menampilkan tanggal dan jam WIB.
+
+Peramban tanpa `AbortSignal.any` atau `AbortSignal.timeout` memakai `AbortController`, pewaktu yang dibersihkan setelah permintaan, dan penerusan sinyal pembatalan. Playwright menjalankan skenario PO dengan kedua API modern dihapus dari konteks browser.
+
+### Integrasi Putaran C
+
+Cabang `codex/p3` menggabungkan `origin/main`, `origin/codex/p4` (`2a3a720`) dan `origin/codex/p5` (`d8e0f72`). Git menggabungkan perubahan tes Data Induk secara otomatis. Kedua perubahan tetap tercakup, yaitu nama lama satu baris dengan teks lengkap pada judul dan label Nama satuan mengikuti tabel baru. Penggabungan selesai tanpa konflik manual.
+
+Daftar Stok membatasi lebar nama di HP agar nama panjang terpotong dengan elipsis. Tabel Satuan Bahan memakai tinggi isian dan lencana status dari komponen CK bersama. Kolom status membaca nilai satuan yang tersimpan.
