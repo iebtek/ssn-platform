@@ -32,3 +32,7 @@ Target buka ≤ 2.000 ms, pindah ≤ 500 ms, simpan ≤ 1.000 ms, dan JS awal �
 - **Build dan regresi lokal lulus.** Typecheck, lint, tes unit, build statis, 332 tes SQL, serta 10 tes Chromium 360 untuk Bahan Baku, Supplier, PO/Faktur, dan cache Daftar Stok. Benchmark juga menyelesaikan tiga simpan final per dokumen, termasuk Stok Opname dan Stok Terbuang dengan foto.
 - **Penyegaran saldo lulus.** Tes menahan respons rekap setelah kembali ke Daftar Stok. Daftar lama tampil dengan garis memuat, data bahan tidak dibaca ulang, dan garis hilang ketika respons masuk. [Tangkapan Chromium 360](qa-screenshot/p6k/stok-menyegarkan-chromium-360.png)
 - **Belum diuji.** `tests/p5-stok.spec.ts` belum mendukung port 60201 jalur 2. Spec milik C#1 tidak diubah. CI, Staging, Chromium 1280, dan HP asli belum diverifikasi pada putaran ini.
+
+## Tindak lanjut cache data induk
+
+Setelah tinjauan PM, data induk disegarkan ketika layar atau formulir dibuka. Daftar yang sudah pernah dibuka tetap langsung menampilkan salinan sesi. Pemilih barang dan supplier mengikuti hasil terbaru tanpa mengosongkan isian formulir. Tes Chromium 360 membuka PO sebagai Inventory, menambahkan bahan melalui API sebagai Manager, lalu memastikan bahan muncul di dialog yang masih terbuka tanpa muat ulang. Tes Daftar Stok kini memeriksa bahwa bahan dan rekap dibaca lagi saat kunjungan ulang. Angka benchmark di atas berasal dari putaran 2 sebelum tindak lanjut ini.

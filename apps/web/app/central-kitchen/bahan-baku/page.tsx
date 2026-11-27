@@ -57,6 +57,7 @@ export default function Page() {
       cari={(r) => r.nama + " " + r.sku}
       edit={(r) => {
         setPesan("");
+        daftar.segarkan();
         setEdit(r);
       }}
       hapus={owner || (akses.status === "aktif" && akses.peran === "manager") ? "ck_hapus_bahan" : undefined}

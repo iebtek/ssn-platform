@@ -86,6 +86,7 @@ export default function Page() {
         sel={(r) => [r.nama, r.telepon || "—", r.status === "aktif" ? "Aktif" : "Nonaktif"]}
         cari={(r) => r.nama}
         edit={(r) => {
+          daftar.segarkan();
           setEdit(r);
           setAktif(r?.status !== "nonaktif");
           setPesan("");

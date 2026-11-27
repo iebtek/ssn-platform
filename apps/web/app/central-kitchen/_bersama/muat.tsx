@@ -57,30 +57,46 @@ export function SesiMuatCK({ children }: { children: ReactNode }) {
 
 export function useMuatDaftar<T>(ambil: () => Promise<T>, kunci?: string) {
   const sesi = useVersiSesiCK();
-  const [versi, setVersi] = useState(0);
-  type Hasil = { ambil: typeof ambil; kunci?: string; sesi: number; versi: number; data?: T; galat?: string };
+  const [permintaan, setPermintaan] = useState({ nomor: 0, pertahankan: false });
+  type Hasil = { ambil: typeof ambil; kunci?: string; sesi: number; nomor: number; data?: T; galat?: string };
   const [hasil, setHasil] = useState<Hasil>();
   const [snapshot, setSnapshot] = useState(() => ({ kunci, sesi, data: bacaCacheDaftar<T>(kunci) }));
   if (snapshot.kunci !== kunci)
     setSnapshot({ kunci, sesi, data: bacaCacheDaftar<T>(kunci) });
 
+  const salinan = sesi === snapshot.sesi && kunci === snapshot.kunci ? snapshot.data : undefined;
   useEffect(() => {
     let aktif = true;
+    const asal = { ambil, kunci, sesi, nomor: permintaan.nomor };
     segarkanCacheDaftar(kunci, ambil).then(
-      (data) => { if (aktif) setHasil({ ambil, kunci, sesi, versi, data }); },
+      (data) => { if (aktif) setHasil({ ...asal, data }); },
       (e: unknown) => {
-        if (aktif) setHasil({ ambil, kunci, sesi, versi, galat: e instanceof Error ? e.message : "Gagal memuat data." });
+        if (aktif) setHasil((lama) => ({
+          ...asal,
+          data: permintaan.pertahankan
+            ? (lama?.ambil === ambil && lama.kunci === kunci && lama.sesi === sesi ? lama.data : undefined) ?? salinan
+            : undefined,
+          galat: e instanceof Error ? e.message : "Gagal memuat data.",
+        }));
       },
     );
     return () => { aktif = false; };
-  }, [ambil, kunci, sesi, versi]);
+  }, [ambil, kunci, sesi, permintaan, salinan]);
 
-  const selesai = hasil?.ambil === ambil && hasil.kunci === kunci && hasil.sesi === sesi && hasil.versi === versi;
+  const hasilLayar = hasil?.ambil === ambil && hasil.kunci === kunci && hasil.sesi === sesi ? hasil : undefined;
+  const selesai = hasilLayar?.nomor === permintaan.nomor;
+  function minta(pertahankan: boolean) {
+    setPermintaan((lama) => ({ nomor: lama.nomor + 1, pertahankan }));
+  }
   return {
-    data: selesai ? hasil.data : versi === 0 && sesi === snapshot.sesi ? snapshot.data : undefined,
-    galat: selesai ? hasil.galat : undefined,
+    data: selesai
+      ? hasilLayar.data
+      : (permintaan.pertahankan ? hasilLayar?.data : undefined)
+        ?? (permintaan.nomor === 0 || permintaan.pertahankan ? salinan : undefined),
+    galat: selesai ? hasilLayar.galat : undefined,
     menyegarkan: !selesai,
-    muat: () => setVersi((v) => v + 1),
+    muat: () => minta(false),
+    segarkan: () => minta(true),
   };
 }
 

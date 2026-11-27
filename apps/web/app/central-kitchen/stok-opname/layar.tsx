@@ -220,6 +220,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
     setRows(draf ? (baris?.map((b) => b.row) ?? []) : []);
     setTanggal(draf?.tanggal ?? hariIni());
     setGalat("");
+    katalogData.segarkan();
     setEdit(true);
   }
   function aksi(mode: AksiDokumen, dokumen?: Dokumen) {
@@ -561,7 +562,8 @@ export function Layar({ jenis }: { jenis: Jenis }) {
   }
 
   return (
-    <section className={formLayout}>
+    <section className={"relative " + formLayout}>
+      {edit && katalogData.menyegarkan && <GarisMemuat />}
       <KepalaDetail kembali={kembali} judul={nama} status={doc?.status ?? "Draf"}
         identitas={doc?.nomor || nomorOtomatis} />
       {pesan}
@@ -605,6 +607,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                   setPilih(rows.map((r) => r.id));
                   setQ("");
                   setKategori([]);
+                  katalogData.segarkan();
                   setDialog("barang");
                 }}
               >
@@ -1069,12 +1072,15 @@ export function Layar({ jenis }: { jenis: Jenis }) {
             </Button>
             <Button
               onClick={() => {
-                setRows(
-                  pilih.map(
-                    (k) => rows.find((r) => r.id === k) ?? baru(map.get(k)!),
-                  ),
-                );
+                const berikut = pilih.flatMap((k) => {
+                  const lama = rows.find((r) => r.id === k);
+                  if (lama) return [lama];
+                  const barang = map.get(k);
+                  return barang?.bolehPilih ? [baru(barang)] : [];
+                });
+                setRows(berikut);
                 setDialog("");
+                setGalat(berikut.length < pilih.length ? "Sebagian barang yang dipilih sudah tidak tersedia." : "");
               }}
             >
               Terapkan

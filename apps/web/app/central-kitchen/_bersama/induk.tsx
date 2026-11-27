@@ -156,8 +156,8 @@ export async function ambilSemua<T>(
 }
 
 export function useDaftar<T>(ambil: () => Promise<T>, kunci: string) {
-  const { data, galat, muat, menyegarkan } = useMuatDaftar(ambil, kunci);
-  return { data, error: galat ?? "", muat, segarkan: muat, menyegarkan };
+  const { data, galat, muat, segarkan, menyegarkan } = useMuatDaftar(ambil, kunci);
+  return { data, error: galat ?? "", muat, segarkan, menyegarkan };
 }
 
 type Baris = { id: string; nama: string; status: Status };

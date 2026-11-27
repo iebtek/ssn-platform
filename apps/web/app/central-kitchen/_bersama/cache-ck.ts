@@ -1,22 +1,9 @@
 import { db } from "@ssn/db";
 
-const master = new Map<string, Promise<unknown>>();
 const daftar = new Map<string, { nilai: unknown; sedang?: Promise<unknown> }>();
 
 export function buangCacheCK() {
-  master.clear();
   daftar.clear();
-}
-
-export function cacheMaster<T>(kunci: string, ambil: () => Promise<T>): Promise<T> {
-  const lama = master.get(kunci);
-  if (lama) return lama as Promise<T>;
-  const sedang = ambil().catch((galat: unknown) => {
-    if (master.get(kunci) === sedang) master.delete(kunci);
-    throw galat;
-  });
-  master.set(kunci, sedang);
-  return sedang;
 }
 
 export function bacaCacheDaftar<T>(kunci?: string) {

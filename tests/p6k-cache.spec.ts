@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { sesiUji, storagePeran } from "./local-auth.mjs";
 
 test("Daftar Stok menampilkan data sesi sambil mengambil saldo terbaru", async ({ page }) => {
   let bahanDibaca = 0;
@@ -35,6 +37,7 @@ test("Daftar Stok menampilkan data sesi sambil mengambil saldo terbaru", async (
   }
   await navigasi("Beranda Central Kitchen");
   await expect(page.getByRole("heading", { name: "Beranda Central Kitchen" })).toBeVisible();
+  const dibacaSebelum = bahanDibaca;
   kunjunganUlang = true;
   try {
     await navigasi("Daftar Stok", "Stok");
@@ -43,7 +46,7 @@ test("Daftar Stok menampilkan data sesi sambil mengambil saldo terbaru", async (
     await expect(status).toBeAttached();
     const garis = status.locator("xpath=following-sibling::div[1]/div");
     await expect(garis).toBeVisible();
-    expect(bahanDibaca).toBe(1);
+    await expect.poll(() => bahanDibaca).toBeGreaterThan(dibacaSebelum);
     if (process.env.P6K_SCREENSHOTS) {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await expect(garis).toHaveCSS("animation-name", "none");
@@ -57,4 +60,61 @@ test("Daftar Stok menampilkan data sesi sambil mengambil saldo terbaru", async (
   }
   await expect(page.getByRole("status").filter({ hasText: "Memuat dokumen" })).toHaveCount(0);
   await expect(bahan).toBeVisible();
+});
+
+test.describe("Penyegaran data induk", () => {
+  test.use({ storageState: async ({}, lanjut) => lanjut(await storagePeran("inventory")) });
+
+  test("Bahan yang ditambah Manager muncul di pemilih PO Inventory tanpa muat ulang", async ({ page, request }) => {
+    const manager = await sesiUji("qa-p6k-master-manager", "manager", true);
+    const api = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const headers = {
+      apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      Authorization: "Bearer " + manager.access_token,
+    };
+    const kode = randomUUID().slice(0, 8);
+    const nama = "Tepung Segar " + kode;
+    const sku = "P6K-" + kode;
+
+    await page.goto("/central-kitchen/purchase-order/");
+    const buat = page.getByRole("button", { name: /Buat Dokumen/i });
+    await expect(buat).toBeEnabled();
+    let muatUlang = 0;
+    page.on("domcontentloaded", () => muatUlang++);
+
+    const simpan = await request.post(api + "/rest/v1/rpc/ck_simpan_bahan", {
+      headers,
+      data: { data: {
+        nama,
+        sku,
+        satuan: [{ satuan: "g", sku: sku + "-G", konversi_ke_dasar: 1 }],
+      } },
+    });
+    expect(simpan.ok()).toBeTruthy();
+    const id = await simpan.json();
+
+    let lepas: () => void = () => {};
+    const tunggu = new Promise<void>((resolve) => { lepas = resolve; });
+    const polaBahan = "**/rest/v1/ck_bahan?*";
+    await page.route(polaBahan, async (route) => {
+      await tunggu;
+      await route.continue();
+    });
+    try {
+      const bacaMaster = page.waitForRequest(polaBahan);
+      await buat.click();
+      await bacaMaster;
+      await page.getByRole("button", { name: "Atur Barang" }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("textbox", { name: /Cari/ }).fill(nama);
+      const pilihan = dialog.getByRole("checkbox", { name: new RegExp(nama) });
+      await expect(pilihan).toHaveCount(0);
+      lepas();
+      await expect(pilihan).toBeVisible();
+      expect(muatUlang).toBe(0);
+    } finally {
+      lepas();
+      await request.post(api + "/rest/v1/rpc/ck_hapus_bahan", { headers, data: { data: { id } } });
+    }
+  });
 });

@@ -5,7 +5,7 @@ import { bahanCK, izinHarga, kategoriCK, satuanCK } from "../_bersama/master-ck"
 export async function daftarBahan() {
   const izin = izinHarga();
   const [harga, bahan, kategori, satuan, saldo] = await Promise.all([
-    izin, bahanCK(), kategoriCK(), satuanCK(),
+    izin, bahanCK(), kategoriCK(), satuanCK(izin),
     izin.then((boleh) =>
       boleh
         ? ambilSemua((a, b) =>

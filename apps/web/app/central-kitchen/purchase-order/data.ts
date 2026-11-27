@@ -50,41 +50,11 @@ async function semua<T>(
   }
 }
 
-export async function katalog(jenis: Jenis) {
-  const [izin, supplier, bahan, satuan, po, faktur, kategori] = await Promise.all([
-    izinHarga(), supplierCK(), bahanCK(), satuanCK(),
-    semua((a, b) =>
-      bacaCK("ck_purchase_order")
-        .order("tanggal", { ascending: false })
-        .order("nomor", { ascending: false })
-        .range(a, b),
-    ),
-    jenis === "faktur"
-      ? semua((a, b) =>
-          bacaCK("ck_faktur")
-            .order("tanggal", { ascending: false })
-            .order("nomor", { ascending: false })
-            .range(a, b)
-            .overrideTypes<{ nomor_supplier: string | null }[]>(),
-        )
-      : [],
-    kategoriCK(),
+export async function masterPembelian() {
+  const cekIzin = izinHarga();
+  const [izin, supplier, bahan, satuan, kategori] = await Promise.all([
+    cekIzin, supplierCK(), bahanCK(), satuanCK(cekIzin), kategoriCK(),
   ]);
-  function dok(d: (typeof po)[number], asal = "", nomorSupplier = ""): Dok {
-    return {
-      id: d.id!,
-      nomor: d.nomor!,
-      nomorSupplier,
-      tanggal: d.tanggal!,
-      status: d.status!,
-      supplier: d.supplier_id!,
-      catatan: d.catatan ?? "",
-      total: d.total ?? 0,
-      alasan: d.alasan_void ?? "",
-      po: asal,
-      dibuat: tanggalWIB.format(new Date(d.dibuat_pada!)),
-    };
-  }
   return {
     izin,
     supplier: supplier.map((s) => ({
@@ -103,6 +73,45 @@ export async function katalog(jenis: Jenis) {
       aktif: s.status === "aktif",
     })),
     satuan,
+  };
+}
+
+export async function katalog(jenis: Jenis) {
+  const [master, po, faktur] = await Promise.all([
+    masterPembelian(),
+    semua((a, b) =>
+      bacaCK("ck_purchase_order")
+        .order("tanggal", { ascending: false })
+        .order("nomor", { ascending: false })
+        .range(a, b),
+    ),
+    jenis === "faktur"
+      ? semua((a, b) =>
+          bacaCK("ck_faktur")
+            .order("tanggal", { ascending: false })
+            .order("nomor", { ascending: false })
+            .range(a, b)
+            .overrideTypes<{ nomor_supplier: string | null }[]>(),
+        )
+      : [],
+  ]);
+  function dok(d: (typeof po)[number], asal = "", nomorSupplier = ""): Dok {
+    return {
+      id: d.id!,
+      nomor: d.nomor!,
+      nomorSupplier,
+      tanggal: d.tanggal!,
+      status: d.status!,
+      supplier: d.supplier_id!,
+      catatan: d.catatan ?? "",
+      total: d.total ?? 0,
+      alasan: d.alasan_void ?? "",
+      po: asal,
+      dibuat: tanggalWIB.format(new Date(d.dibuat_pada!)),
+    };
+  }
+  return {
+    ...master,
     po: po.map((d) => dok(d)),
     daftar:
       jenis === "po"
