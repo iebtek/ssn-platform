@@ -19,3 +19,11 @@ Data transaksi fiktif diuji di Supabase lokal jalur 3. Bukti otomatis ada di `te
 Instalasi dengan lockfile tetap, pemeriksaan tipe, lint, tes unit, dan build lulus. Tes unit bawaan mencatat dua kasus dilewati. Playwright memakai Chromium 360 dan 1280 serta WebKit 360, tema terang dan gelap. Pemeriksaan axe dan lebar halaman dijalankan pada alur stok. Pengujian memakai sesi QA lokal. iPhone fisik, login Google sungguhan, dan data Staging belum diuji.
 
 Hasil akhir jalur 3 adalah 12 dari 12 pengujian Playwright lulus dan 48 tangkapan layar tersimpan. Axe sempat menemukan kontras tulisan Void dan tabel gulir yang belum menerima fokus. Keduanya sudah diperbaiki dan diuji ulang pada versi akhir.
+
+## Tambahan 2 · Bukti perbandingan tampilan
+
+`tests/p5-ui.spec.ts` membuka prototipe dan layar CK pada ukuran dan tema yang sama. Di daftar, tes membandingkan judul, jarak toolbar, tinggi dan sudut input, tombol, kepala tabel, baris isi serta pager. Warna Normal dibandingkan dengan badge normal. Menipis dan Minus memakai pasangan warna peringatan dari prototipe. Pada form dan detail, tes membandingkan kartu dengan Faktur, serta input tanggal dan bilah Ringkasan pada form. Nilai yang dibandingkan harus sama persis.
+
+Gambar di `qa-screenshot/p5/banding-*.png` menempatkan prototipe di kiri dan layar CK di kanan. Delapan layar yang diperiksa adalah Daftar Stok, Detail Stok, serta daftar, form dan detail untuk Stok Opname dan Stok Terbuang. Nama berkas menyebut browser, lebar, dan tema. Data contoh visual dibuat tetap agar ketiga status stok dapat diperiksa setiap kali. Kesamaan seluruh piksel dan penerimaan tampilan pada perangkat fisik memerlukan penilaian Owner.
+
+Hasil revisi jalur 3 adalah 18 kasus lulus di seluruh matriks (12 fungsi dan 6 perbandingan CSS). Tersimpan 48 gambar berdampingan untuk delapan layar dan enam kombinasi browser, lebar dan tema. Pada WebKit, tes visual memakai konteks browser tersendiri untuk tab acuan. Uji Void menunggu riwayat selesai dimuat setelah dokumen disimpan. Pemeriksaan tipe, lint, unit dan build lulus.

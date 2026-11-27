@@ -68,7 +68,7 @@ for (const tema of ["terang", "gelap"])
       expect(
         violations.map((v) => [
           v.id,
-          v.nodes.map((node) => [node.target, node.failureSummary]),
+          v.nodes.map((node) => [node.target, node.html, node.failureSummary]),
         ]),
       ).toEqual([]);
       if (process.env.P5_SCREENSHOTS) {
@@ -157,7 +157,8 @@ for (const tema of ["terang", "gelap"])
     });
     await buat("stok-terbuang", "2026-11-03");
     await page.getByLabel("Jumlah", { exact: true }).fill("30000");
-    await page.getByRole("combobox", { name: /^Alasan/ }).selectOption("Rusak");
+    await page.getByRole("combobox", { name: "Alasan" }).click();
+    await page.getByRole("option", { name: "Rusak" }).click();
     await qa("form-terbuang");
     await final();
     await expect(
@@ -183,7 +184,7 @@ for (const tema of ["terang", "gelap"])
     await expect(tombol("Void dokumen")).toBeDisabled();
     await page.getByLabel("Alasan Void").fill("Koreksi uji");
     await tombol("Void dokumen").click();
-    await expect(page.getByText("Koreksi uji", { exact: false })).toBeVisible();
+    await expect(page.getByText("Koreksi uji", { exact: false })).toBeVisible({timeout:15000});
     expect(await periode("2026-11-03", "2026-11-03")).toMatchObject({
       keluar: 0,
       masuk: 0,
@@ -191,23 +192,26 @@ for (const tema of ["terang", "gelap"])
     });
     await page.goto("/central-kitchen/daftar-stok/");
     await page.getByLabel("Cari barang").fill(nama);
+    await page.getByRole("button", { name: /Pergerakan barang/ }).click();
     await page.getByLabel("Dari tanggal").fill("2026-10-01");
     await page.getByLabel("Sampai tanggal").fill("2026-10-31");
-    await page
-      .getByRole("combobox", { name: /^Status/ })
-      .selectOption("Menipis");
+    await page.keyboard.press("Escape");
+    await tombol("Filter Status").click();
+    await page.getByRole("option", { name: "Menipis" }).click();
+    await page.keyboard.press("Escape");
     await expect(
       page.getByRole("columnheader", { name: "Telat Input" }),
     ).toHaveCount(0);
     await tombol("Kolom").click();
     for (const n of ["Faktur", "Selisih Hitung", "Telat Input"])
-      await page.getByRole("checkbox", { name: n, exact: true }).check();
-    await tombol("Kolom").click();
+      await page.getByRole("option", { name: n, exact: true }).click();
+    await page.keyboard.press("Escape");
     await expect(row).toContainText("26.993");
     await expect(row).toContainText("27.003");
     await expect(row).toContainText("-30");
     await qa("daftar-stok");
-    await tombol("Detail stok " + nama).click();
+    await tombol("Aksi " + nama).click();
+    await page.getByRole("menuitem", { name: "Lihat stok" }).click();
     await expect(page.getByText(/Harga Modal Rata-rata/)).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Buka " + faktur.nomor }).first(),

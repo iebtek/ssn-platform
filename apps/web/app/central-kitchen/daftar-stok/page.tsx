@@ -1,13 +1,10 @@
 "use client";
+import Link from "next/link";
 import { useCallback, useState } from "react";
-import { Eye } from "lucide-react";
+import { ChevronDown, Eye, Plus } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
-import { Input } from "@ssn/ui/components/input";
-import {
-  formatNumber as angka,
-  formatRupiah,
-  kelasPilih,
-} from "../_bersama/isian";
+import { Input } from "../../gaya/b/_ui/input";
+import { formatNumber as angka, formatRupiah } from "../_bersama/isian";
 import {
   hariIni,
   katalog,
@@ -16,7 +13,25 @@ import {
   statusBarang,
   type Barang,
 } from "./data";
-import { Tabel, kartu, judul, useMuat } from "./tampilan";
+import {
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+  PopoverTitle,
+} from "../../gaya/b/_ui/popover";
+import { Card } from "../../gaya/b/_ui/card";
+import { ProductFilter } from "../daftar-stok/filter";
+import {
+  Aksi,
+  LabelStatus,
+  formLayout,
+  daftarLayout,
+  toolbar,
+  Tabel,
+  kartu,
+  judul,
+  useMuat,
+} from "./tampilan";
 const kolom = [
   "Nama Barang",
   "Jenis",
@@ -54,48 +69,56 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
     );
   }
   return (
-    <section className="grid min-w-0 gap-4">
-      <div className={kartu}>
+    <section className={formLayout}>
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 className={judul}>Detail Stok</h1>
+          <p className="text-muted-foreground">{b.nama}</p>
+        </div>
         <Button variant="outline" onClick={kembali}>
           Kembali
         </Button>
-        <h1 className={judul}>Detail Stok</h1>
-        <h2 className="font-semibold">{b.nama}</h2>
-        <p>
-          {b.sku} · {b.jenis} · {b.kategori}
-        </p>
-        <p>Satuan dasar · {b.dasar}</p>
-        <p>
-          {b.satuan
-            .map((s) => s.nama + " = " + angka(s.faktor) + " " + b.dasar)
-            .join(" · ")}
-        </p>
-        <p>
-          Stok Sekarang · {angka(b.saldo)} {b.dasar}
-        </p>
-        <p>
-          Min · {b.min ?? "—"} · {statusBarang(b, b.saldo)}
-        </p>
-        {data?.harga && (
+      </header>
+      <Card className={kartu}>
+        <h2 className="text-base font-semibold">Informasi stok</h2>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <p>
-            Harga Modal Rata-rata ·{" "}
+            {b.sku} · {b.jenis} · {b.kategori}
+          </p>
+          <p>Satuan dasar · {b.dasar}</p>
+          <p>
             {b.satuan
-              .map((s) =>
-                data.modal == null
-                  ? "—/" + s.nama
-                  : formatRupiah(data.modal * s.faktor) + "/" + s.nama,
-              )
+              .map((s) => s.nama + " = " + angka(s.faktor) + " " + b.dasar)
               .join(" · ")}
           </p>
-        )}
-      </div>
+          <p>
+            Stok Sekarang · {angka(b.saldo)} {b.dasar}
+          </p>
+          <p>
+            Min · {b.min == null ? "—" : angka(b.min)} ·{" "}
+            {statusBarang(b, b.saldo)}
+          </p>
+          {data?.harga && (
+            <p>
+              Harga Modal Rata-rata ·{" "}
+              {b.satuan
+                .map((s) =>
+                  data.modal == null
+                    ? "—/" + s.nama
+                    : formatRupiah(data.modal * s.faktor) + "/" + s.nama,
+                )
+                .join(" · ")}
+            </p>
+          )}
+        </div>
+      </Card>
       {galat ? (
         <p role="alert">{galat}</p>
       ) : !data ? (
         <p role="status">Memuat pergerakan…</p>
       ) : (
         <>
-          <div className={kartu}>
+          <Card className={kartu}>
             <h2 className="font-semibold">Pergerakan Stok</h2>
             <Tabel
               kolom={[
@@ -119,9 +142,9 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
                 ],
               }))}
             />
-          </div>
+          </Card>
           {data.harga && b.jenis === "bahan" && (
-            <div className={kartu}>
+            <Card className={kartu}>
               <h2 className="font-semibold">Riwayat Harga Beli</h2>
               <Tabel
                 kolom={[
@@ -142,7 +165,7 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
                   ],
                 }))}
               />
-            </div>
+            </Card>
           )}
         </>
       )}
@@ -153,11 +176,11 @@ export default function Page() {
   const [mulai, dari] = useState(() => hariIni().slice(0, 7) + "-01"),
     [akhir, sampai] = useState(hariIni);
   const [cari, setCari] = useState(""),
-    [jenis, setJenis] = useState(""),
-    [kategori, setKategori] = useState(""),
-    [status, setStatus] = useState("");
+    [jenis, setJenis] = useState<string[]>([]),
+    [kategori, setKategori] = useState<string[]>([]),
+    [status, setStatus] = useState<string[]>([]);
   const [detail, buka] = useState<Barang>(),
-    [panel, toggle] = useState(false),
+    [balik, setBalik] = useState(false),
     [pilih, setPilih] = useState(kolom.filter((k) => !rincian.includes(k)));
   const items = useMuat(katalog),
     rekap = useMuat(
@@ -170,21 +193,14 @@ export default function Page() {
   if (detail) return <Detail b={detail} kembali={() => buka(undefined)} />;
   const totals = new Map(rekap.data?.map((r) => [r.item_id, r]));
   const cols = kolom.filter((k) => pilih.includes(k));
-  const kelompok = [
-    ["Barang", kolom.slice(0, 6)],
-    ["Masuk", kolom.slice(6, 8)],
-    ["Keluar", kolom.slice(8, 10)],
-    ["Selisih Opname", kolom.slice(10, 13)],
-    ["Hasil", kolom.slice(13)],
-  ] as const;
   const rows = (items.data ?? []).flatMap((b) => {
     const r = totals.get(b.id),
       st = statusBarang(b, r?.saldo_akhir ?? 0);
     if (
       !(b.nama + " " + b.sku).toLowerCase().includes(cari.toLowerCase()) ||
-      (jenis && b.jenis !== jenis) ||
-      (kategori && b.kategori !== kategori) ||
-      (status && st !== status)
+      (jenis.length && !jenis.includes(b.jenis)) ||
+      (kategori.length && !kategori.includes(b.kategori)) ||
+      (status.length && !status.includes(st))
     )
       return [];
     const sel = [
@@ -202,124 +218,144 @@ export default function Page() {
       angka(r?.selisih_hitung ?? 0),
       angka(r?.telat_input ?? 0),
       angka(r?.saldo_akhir ?? 0),
-      st,
-      <Button
-        key="detail"
-        variant="ghost"
-        aria-label={"Detail stok " + b.nama}
-        onClick={() => buka(b)}
-      >
-        <Eye />
-      </Button>,
+      <LabelStatus key="status" nilai={st} />,
+      <Aksi key="aksi" nama={b.nama} label="Lihat stok" buka={() => buka(b)} />,
     ];
     return [{ id: b.id, sel: sel.filter((_, i) => cols.includes(kolom[i])) }];
   });
+  const minus = [...totals.values()].filter((r) => r.saldo_akhir < 0).length;
+  const grup = rincian.some((k) => cols.includes(k))
+    ? {
+        Masuk: "Masuk",
+        Faktur: "Masuk",
+        Keluar: "Keluar",
+        Terbuang: "Keluar",
+        "Selisih Opname": "Selisih Opname",
+        "Selisih Hitung": "Selisih Opname",
+        "Telat Input": "Selisih Opname",
+      }
+    : undefined;
   return (
-    <section className={kartu}>
-      <h1 className={judul}>Daftar Stok</h1>
-      <div className="flex flex-wrap items-end gap-3">
-        <label>
-          Cari barang
-          <Input value={cari} onChange={(e) => setCari(e.target.value)} />
-        </label>
-        <label>
-          Dari tanggal
-          <Input
-            type="date"
-            value={mulai}
-            onChange={(e) => dari(e.target.value)}
-          />
-        </label>
-        <label>
-          Sampai tanggal
-          <Input
-            type="date"
-            value={akhir}
-            onChange={(e) => sampai(e.target.value)}
-          />
-        </label>
-        {(
-          [
-            ["Jenis", jenis, setJenis, ["bahan", "produk"]],
-            [
-              "Kategori",
-              kategori,
-              setKategori,
-              [...new Set(items.data?.map((b) => b.kategori))],
-            ],
-            ["Status", status, setStatus, ["Normal", "Menipis", "Minus"]],
-          ] as const
-        ).map(([label, value, set, opts]) => (
-          <label key={label} className="grid">
-            {label}
-            <select
-              className={kelasPilih}
-              value={value}
-              onChange={(e) => set(e.target.value)}
+    <section className={daftarLayout}>
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 className={judul}>Daftar Stok</h1>
+          <Popover>
+            <PopoverTrigger
+              className="inline-flex items-center gap-1 text-muted-foreground hover:underline"
+              title="Atur periode dan jenis barang"
             >
-              <option value="">Semua</option>
-              {opts.map((o) => (
-                <option key={o}>{o}</option>
-              ))}
-            </select>
-          </label>
-        ))}
-        <Button
-          variant="outline"
-          aria-expanded={panel}
-          onClick={() => toggle(!panel)}
-        >
-          Kolom
+              Pergerakan barang ·{" "}
+              {mulai && akhir && mulai.slice(0, 7) === akhir.slice(0, 7)
+                ? new Intl.DateTimeFormat("id-ID", {
+                    month: "long",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  }).format(new Date(akhir + "T00:00:00Z"))
+                : "Pilih periode"}
+              <ChevronDown className="size-3" />
+            </PopoverTrigger>
+            <PopoverContent align="start">
+              <PopoverTitle>Periode dan jenis barang</PopoverTitle>
+              <label>
+                Dari tanggal
+                <Input
+                  aria-label="Dari tanggal"
+                  type="date"
+                  value={mulai}
+                  onChange={(e) => dari(e.target.value)}
+                />
+              </label>
+              <label>
+                Sampai tanggal
+                <Input
+                  aria-label="Sampai tanggal"
+                  type="date"
+                  value={akhir}
+                  onChange={(e) => sampai(e.target.value)}
+                />
+              </label>
+              <ProductFilter
+                label="Jenis"
+                values={["bahan", "produk"]}
+                selected={jenis}
+                onChange={setJenis}
+              />
+            </PopoverContent>
+          </Popover>
+        </div>
+        <Button asChild>
+          <Link href="/central-kitchen/faktur-pembelian/">
+            <Plus />
+            Buka faktur
+          </Link>
         </Button>
+      </header>
+      <div
+        role="toolbar"
+        aria-label="Pencarian dan filter stok"
+        className={toolbar}
+      >
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <Input
+            aria-label="Cari barang"
+            placeholder="Cari barang…"
+            className="h-8 w-40 lg:w-56"
+            value={cari}
+            onChange={(e) => setCari(e.target.value)}
+          />
+          <ProductFilter
+            label="Kategori"
+            values={[...new Set(items.data?.map((b) => b.kategori))]}
+            selected={kategori}
+            onChange={setKategori}
+          />
+          <ProductFilter
+            label="Status"
+            values={["Normal", "Menipis", "Minus"]}
+            selected={status}
+            onChange={setStatus}
+          />
+          {(cari || jenis.length + kategori.length + status.length > 0) && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setCari("");
+                setJenis([]);
+                setKategori([]);
+                setStatus([]);
+              }}
+            >
+              Reset
+            </Button>
+          )}
+        </div>
+        <ProductFilter
+          columns
+          label="Kolom"
+          values={kolom.filter((k) => k !== "Nama Barang" && k !== "Aksi")}
+          selected={pilih}
+          onChange={(v) => setPilih(["Nama Barang", "Aksi", ...v])}
+        />
       </div>
-      {panel && (
-        <fieldset className="flex flex-wrap gap-3 rounded-md border p-3">
-          <legend>Pilih kolom</legend>
-          {kolom.map((k) => (
-            <label key={k}>
-              <input
-                type="checkbox"
-                disabled={k === "Nama Barang" || k === "Aksi"}
-                checked={pilih.includes(k)}
-                onChange={(e) =>
-                  setPilih(
-                    e.target.checked
-                      ? [...pilih, k]
-                      : pilih.filter((x) => x !== k),
-                  )
-                }
-              />{" "}
-              {k}
-            </label>
-          ))}
-        </fieldset>
+      {minus > 0 && (
+        <p className="text-sm text-muted-foreground">{minus} stok minus</p>
       )}
       {items.galat || rekap.galat ? (
         <p role="alert">{items.galat || rekap.galat}</p>
       ) : !items.data || !rekap.data ? (
         <p role="status">Memuat stok…</p>
       ) : (
-        <>
-          <p>
-            {[...totals.values()].filter((r) => r.saldo_akhir < 0).length} stok
-            minus
-          </p>
-          <Tabel
-            beku
-            grup={
-              rincian.some((k) => cols.includes(k))
-                ? kelompok
-                    .map(([nama, ks]) => ({
-                      nama,
-                      n: ks.filter((k) => cols.includes(k)).length,
-                    }))
-                    .filter((g) => g.n)
-                : undefined
-            }
-            kolom={cols}
-            baris={rows}
-          />
-        </>
+        <Tabel
+          key={[cari, jenis, kategori, status, mulai, akhir, balik].join("|")}
+          nama="Daftar Stok"
+          beku
+          urut={() => setBalik(!balik)}
+          grup={grup}
+          kolom={cols}
+          baris={balik ? rows.reverse() : rows}
+        />
       )}
     </section>
   );

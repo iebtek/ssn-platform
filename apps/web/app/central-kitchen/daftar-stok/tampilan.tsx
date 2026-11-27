@@ -8,10 +8,100 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@ssn/ui/components/table";
-import { kelasPilih } from "../_bersama/isian";
-export const kartu = "min-w-0 space-y-4 rounded-lg border bg-card p-4";
-export const judul = "text-2xl font-semibold tracking-tight";
+} from "../../gaya/b/_ui/table";
+import {
+  ArrowDownUp,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Ellipsis,
+} from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@ssn/ui/components/dropdown-menu";
+export const kartu = "bg-sidebar p-4 md:p-6";
+export const judul = "text-2xl font-bold tracking-tight";
+export const daftarLayout = "flex min-h-0 flex-1 flex-col gap-4";
+export const formLayout =
+  "-mb-4 flex w-full max-w-invoice flex-1 flex-col gap-4";
+export const toolbar = "flex flex-wrap items-start justify-between gap-2";
+export function Ringkasan({
+  jumlah,
+  children,
+}: {
+  jumlah: number;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-label="Ringkasan"
+      className="sticky bottom-0 z-10 -mx-4 mt-auto grid gap-2 border-t bg-card px-4 pt-3 pb-[calc(--spacing(3)+env(safe-area-inset-bottom))] md:mx-0 md:grid-cols-[1fr_auto] md:items-center md:px-6"
+    >
+      <p className="flex flex-wrap items-center justify-between gap-x-2 md:justify-start">
+        <span className="text-sm md:text-base">Jumlah barang</span>
+        <output className="text-xl font-bold tabular-nums md:text-2xl">
+          {jumlah}
+        </output>
+      </p>
+      <div className="grid grid-cols-2 gap-2 md:flex md:justify-end">
+        {children}
+      </div>
+    </section>
+  );
+}
+export function LabelStatus({ nilai }: { nilai: string }) {
+  return (
+    <span
+      className={
+        "rounded-full px-2 py-0.5 text-xs font-medium " +
+        (["Normal", "Tersimpan"].includes(nilai)
+          ? "bg-success text-success-foreground"
+          : "bg-warning text-warning-foreground")
+      }
+    >
+      {nilai}
+    </span>
+  );
+}
+export function Aksi({
+  nama,
+  label,
+  buka,
+  href,
+}: {
+  nama: string;
+  label: string;
+  buka?: () => void;
+  href?: string;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-8"
+          aria-label={"Aksi " + nama}
+        >
+          <Ellipsis />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {href ? (
+          <DropdownMenuItem asChild>
+            <a href={href}>{label}</a>
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem onSelect={buka}>{label}</DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 export function useMuat<T>(ambil: () => Promise<T>): {
   data?: T;
   galat?: string;
@@ -40,62 +130,146 @@ export function useMuat<T>(ambil: () => Promise<T>): {
 export function Tabel({
   kolom,
   baris,
-  grup,
+  grup = {},
   beku = false,
+  nama,
+  urut,
 }: {
   kolom: string[];
   baris: { id: string; sel: ReactNode[] }[];
-  grup?: { nama: string; n: number }[];
+  grup?: Record<string, string>;
   beku?: boolean;
+  nama?: string;
+  urut?: () => void;
 }) {
-  const [halaman, setHalaman] = useState(0),
+  const [halaman, setHalaman] = useState(1),
     [ukuran, setUkuran] = useState(25);
-  const maks = Math.max(0, Math.ceil(baris.length / ukuran) - 1),
-    h = Math.min(halaman, maks);
-  const kiri = beku ? "sticky left-0 z-10 bg-card" : "";
-  if (!baris.length) return <p role="status">Data kosong.</p>;
+  const pages = Math.max(1, Math.ceil(baris.length / ukuran)),
+    page = Math.min(pages, halaman);
+  const pager = [
+    { label: "Halaman pertama", target: 1, icon: ChevronsLeft, outside: true },
+    { label: "Halaman sebelumnya", target: page - 1, icon: ChevronLeft },
+    { label: "Halaman berikutnya", target: page + 1, icon: ChevronRight },
+    {
+      label: "Halaman terakhir",
+      target: pages,
+      icon: ChevronsRight,
+      outside: true,
+    },
+  ];
   return (
     <>
-      <Table tabIndex={0} aria-label={kolom.join(", ")}>
-        <TableHeader>
-          {grup && (
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]">
+        <Table
+          tabIndex={0}
+          aria-label={nama ?? kolom.join(", ")}
+          className="w-full"
+        >
+          <TableHeader className="sticky top-0 z-10 bg-muted">
             <TableRow>
-              {grup.map((g) => (
-                <TableHead key={g.nama} scope="colgroup" colSpan={g.n}>
-                  {g.nama}
-                </TableHead>
-              ))}
+              {kolom.map((k, i) => {
+                const g = grup[k];
+                if (g) {
+                  if (kolom.find((c) => grup[c] === g) !== k) return null;
+                  return (
+                    <TableHead
+                      key={k}
+                      scope="colgroup"
+                      colSpan={kolom.filter((c) => grup[c] === g).length}
+                      className="border-x text-center"
+                    >
+                      {g}
+                    </TableHead>
+                  );
+                }
+                return (
+                  <TableHead
+                    key={k}
+                    scope="col"
+                    rowSpan={Object.keys(grup).length ? 2 : 1}
+                    className={
+                      k === "Aksi"
+                        ? "sticky right-0 bg-muted"
+                        : beku && !i
+                          ? "sticky left-0 bg-muted"
+                          : undefined
+                    }
+                  >
+                    {!i && urut ? (
+                      <button
+                        className="flex items-center gap-2"
+                        onClick={urut}
+                      >
+                        {k}
+                        <ArrowDownUp className="size-3" />
+                      </button>
+                    ) : (
+                      k
+                    )}
+                  </TableHead>
+                );
+              })}
             </TableRow>
-          )}
-          <TableRow>
-            {kolom.map((k, i) => (
-              <TableHead key={k} scope="col" className={i === 0 ? kiri : ""}>
-                {k}
-              </TableHead>
+            {Object.keys(grup).length > 0 && (
+              <TableRow>
+                {kolom
+                  .filter((k) => grup[k])
+                  .map((k) => (
+                    <TableHead
+                      scope="col"
+                      key={k}
+                      className={
+                        grup[k] === k ? "border-l font-semibold" : undefined
+                      }
+                    >
+                      {grup[k] === k ? "Total" : k}
+                    </TableHead>
+                  ))}
+              </TableRow>
+            )}
+          </TableHeader>
+          <TableBody>
+            {baris.slice((page - 1) * ukuran, page * ukuran).map((r) => (
+              <TableRow key={r.id}>
+                {r.sel.map((s, i) => (
+                  <TableCell
+                    key={kolom[i]}
+                    className={
+                      kolom[i] === "Aksi"
+                        ? "sticky right-0 bg-background"
+                        : !i
+                          ? beku
+                            ? "sticky left-0 bg-background font-medium"
+                            : "font-medium"
+                          : kolom[i] === grup[kolom[i]]
+                            ? "font-medium"
+                            : undefined
+                    }
+                  >
+                    {s}
+                  </TableCell>
+                ))}
+              </TableRow>
             ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {baris.slice(h * ukuran, (h + 1) * ukuran).map((row) => (
-            <TableRow key={row.id}>
-              {row.sel.map((s, i) => (
-                <TableCell key={kolom[i]} className={i === 0 ? kiri : ""}>
-                  {s}
+            {!baris.length && (
+              <TableRow>
+                <TableCell colSpan={kolom.length} className="h-24 text-center">
+                  Data kosong.
                 </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-      <div className="flex flex-wrap items-center gap-2">
-        <label>
-          Baris per halaman{" "}
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-2 text-sm">
+        <label className="flex items-center gap-2">
+          <span>Baris per halaman</span>
           <select
-            className={kelasPilih}
+            className="h-8 rounded-md border bg-background px-2"
             value={ukuran}
             onChange={(e) => {
               setUkuran(Number(e.target.value));
-              setHalaman(0);
+              setHalaman(1);
             }}
           >
             {[25, 50, 75, 100].map((n) => (
@@ -103,23 +277,24 @@ export function Tabel({
             ))}
           </select>
         </label>
-        <Button
-          variant="outline"
-          disabled={!h}
-          onClick={() => setHalaman(h - 1)}
-        >
-          Sebelumnya
-        </Button>
-        <span>
-          {h + 1} / {maks + 1}
-        </span>
-        <Button
-          variant="outline"
-          disabled={h >= maks}
-          onClick={() => setHalaman(h + 1)}
-        >
-          Selanjutnya
-        </Button>
+        <div className="flex items-center gap-2">
+          <span className="font-medium">
+            {page} dari {pages}
+          </span>
+          {pager.map(({ label, target, icon: Icon, outside }) => (
+            <Button
+              key={label}
+              variant="outline"
+              size="icon"
+              className={outside ? "hidden size-8 lg:flex" : "size-8"}
+              aria-label={label}
+              disabled={target < 1 || target > pages || target === page}
+              onClick={() => setHalaman(target)}
+            >
+              <Icon />
+            </Button>
+          ))}
+        </div>
       </div>
     </>
   );

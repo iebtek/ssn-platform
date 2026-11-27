@@ -10,3 +10,12 @@ Daftar Stok membaca katalog bahan dan produk serta rekap periode dari P2b. Perio
 - Tombol Void memakai garis merah dari token tema dan teks warna utama. Tabel dapat menerima fokus untuk digulir memakai papan ketik. Kedua keputusan mengikuti temuan axe di jalur 3.
 
 Paket, fungsi database, dan komponen bersama yang dipakai sudah tersedia di cabang. Tes berada di `tests/p5-stok.spec.ts`.
+
+## Tambahan 2 · Tampilan gaya B
+
+Daftar memakai tabel, input, tombol filter dan pilihan bertanda centang dari gaya B. Menu Aksi memakai dropdown dan tombol titik tiga dari komponen platform. Form serta detail memakai kartu Faktur, field, input dan pilihan gaya B. Konfirmasi simpan atau Void memakai alert dialog. Bilah Ringkasan menghitung baris barang supaya satuan berbeda tidak dijumlahkan menjadi satu angka.
+
+- Di Daftar Stok, klik periode di bawah judul untuk mengatur tanggal dan jenis barang. Ini menjaga posisi pencarian, Kategori, Status dan Kolom pada HP. Filter Menipis dan peringatan stok minus tetap tersedia.
+- Pager mengikuti susunan prototipe, termasuk tombol pertama dan terakhir di laptop. Pilihan jumlah baris mengikuti keputusan 114. Nama status mengikuti PRD. Tautan Buka faktur menuju menu Faktur Pembelian.
+- Filter memakai komposisi prototipe di wilayah P5. Saat badge jumlah pilihan tampil, nama aksesibel tombol mengikuti teks yang tampak. Penyesuaian ini diperlukan agar pemakai perintah suara bisa menyebut label yang terlihat.
+- Tes visual memakai data tetap dengan tiga keadaan stok dan membandingkan properti CSS browser. Tes transaksi tetap memakai database lokal dengan data uji unik. Berkas prototipe tetap menjadi acuan baca.

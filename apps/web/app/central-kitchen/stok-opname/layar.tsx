@@ -1,22 +1,56 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Eye } from "lucide-react";
+import { useId, useCallback, useEffect, useRef, useState } from "react";
+import { Plus } from "lucide-react";
 import { jalankanCK } from "@ssn/db";
-import { formatNumber as angka } from "@ssn/domain";
+import {
+  toBase,
+  parseNonNegativeNumber,
+  formatNumber as angka,
+} from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
-import { Input } from "@ssn/ui/components/input";
+import { Input } from "../../gaya/b/_ui/input";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
-} from "@ssn/ui/components/dialog";
-import { formatTanggal, JumlahSatuan, kelasPilih } from "../_bersama/isian";
-import { Badge } from "@ssn/ui/components/badge";
-import { Status } from "../_bersama/dokumen";
+} from "../../gaya/b/_ui/dialog";
+import { formatTanggal } from "../_bersama/isian";
+
 import { hariIni, katalog, periode } from "../daftar-stok/data";
-import { Tabel, kartu, judul, useMuat } from "../daftar-stok/tampilan";
+import { Card } from "../../gaya/b/_ui/card";
+import {
+  Field,
+  FieldSet,
+  FieldGroup,
+  FieldLabel,
+} from "../../gaya/b/_ui/field";
+import { Textarea } from "../../gaya/b/_ui/textarea";
+import * as Select from "../../gaya/b/_ui/select";
+import { ProductFilter } from "../daftar-stok/filter";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from "@ssn/ui/components/alert-dialog";
+import {
+  Aksi,
+  LabelStatus as StatusDokumen,
+  formLayout,
+  daftarLayout,
+  toolbar,
+  Ringkasan,
+  Tabel,
+  kartu,
+  judul,
+  useMuat,
+} from "../daftar-stok/tampilan";
 import {
   baru,
   daftar,
@@ -28,13 +62,38 @@ import {
   type Jenis,
 } from "./transaksi";
 const alasan = ["Kedaluwarsa", "Rusak", "Gagal QC", "Lainnya"];
-function StatusDokumen({ nilai }: { nilai: string }) {
-  return nilai === "Void" ? (
-    <Badge variant="outline" className="border-destructive text-foreground">
-      Void
-    </Badge>
-  ) : (
-    <Status nilai={nilai} />
+function Pilihan({
+  label,
+  values,
+  value,
+  onChange,
+}: {
+  label: string;
+  values: string[];
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const id = useId();
+  return (
+    <Field className="min-w-0">
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Select.Select
+        items={values.map((v) => ({ value: v, label: v }))}
+        value={value || null}
+        onValueChange={(v) => onChange(v ?? "")}
+      >
+        <Select.SelectTrigger id={id} className="w-full">
+          <Select.SelectValue placeholder={"Pilih " + label.toLowerCase()} />
+        </Select.SelectTrigger>
+        <Select.SelectContent>
+          {values.map((v) => (
+            <Select.SelectItem key={v} value={v}>
+              {v}
+            </Select.SelectItem>
+          ))}
+        </Select.SelectContent>
+      </Select.Select>
+    </Field>
   );
 }
 export function Layar({ jenis }: { jenis: Jenis }) {
@@ -51,7 +110,9 @@ export function Layar({ jenis }: { jenis: Jenis }) {
     [qDetail, cariDetail] = useState(""),
     [dari, setDari] = useState(""),
     [akhir, setAkhir] = useState(""),
-    [status, setStatus] = useState("");
+    [status, setStatus] = useState<string[]>([]),
+    [nomor, cariNomor] = useState("");
+  const [kolomDok, setKolomDok] = useState(["Tanggal", "Status"]);
   const [alasanVoid, isiAlasan] = useState(""),
     [galat, setGalat] = useState(""),
     [sibuk, setSibuk] = useState(false),
@@ -193,54 +254,78 @@ export function Layar({ jenis }: { jenis: Jenis }) {
   ) : null;
   if (!id && !edit)
     return (
-      <section className={kartu}>
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className={judul}>{nama}</h1>
+      <section className={daftarLayout}>
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h1 className={judul}>{nama}</h1>
+            <p className="text-muted-foreground">
+              {so
+                ? "Riwayat penghitungan fisik barang"
+                : "Riwayat pengeluaran barang terbuang"}
+            </p>
+          </div>
           <Button onClick={form} disabled={!katalogData.data}>
+            <Plus />
             Buat dokumen
           </Button>
         </header>
         {pesan}
-        <div className="flex flex-wrap items-end gap-3">
-          <label>
-            Dari tanggal
+        <div
+          role="toolbar"
+          aria-label="Pencarian dan filter dokumen"
+          className={toolbar}
+        >
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <Input
+              className="h-8 w-40 lg:w-56"
+              aria-label="Cari nomor"
+              placeholder="Cari nomor…"
+              value={nomor}
+              onChange={(e) => cariNomor(e.target.value)}
+            />
+            <ProductFilter
+              label="Status"
+              values={["Draf", "Tersimpan", "Void"]}
+              selected={status}
+              onChange={setStatus}
+            />
+            <Input
+              className="w-auto max-w-full"
+              aria-label="Dari tanggal"
               type="date"
               value={dari}
               onChange={(e) => setDari(e.target.value)}
             />
-          </label>
-          <label>
-            Sampai tanggal
             <Input
+              className="w-auto max-w-full"
+              aria-label="Sampai tanggal"
               type="date"
               value={akhir}
               onChange={(e) => setAkhir(e.target.value)}
             />
-          </label>
-          <label className="grid">
-            Status
-            <select
-              className={kelasPilih}
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-            >
-              <option value="">Semua</option>
-              {["Draf", "Tersimpan", "Void"].map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-          </label>
+          </div>
+          <ProductFilter
+            columns
+            label="Kolom"
+            values={["Tanggal", "Status"]}
+            selected={kolomDok}
+            onChange={setKolomDok}
+          />
         </div>
         {dari && akhir && dari > akhir ? (
           <p role="alert">Periksa urutan tanggal.</p>
         ) : docs.data ? (
           <Tabel
-            kolom={["Nomor", "Tanggal", "Status", "Aksi"]}
+            kolom={[
+              "Nomor",
+              ...["Tanggal", "Status"].filter((k) => kolomDok.includes(k)),
+              "Aksi",
+            ]}
             baris={docs.data
               .filter(
                 (d) =>
-                  (!status || d.status === status) &&
+                  (!status.length || status.includes(d.status)) &&
+                  d.nomor.toLowerCase().includes(nomor.toLowerCase()) &&
                   (!dari || d.tanggal >= dari) &&
                   (!akhir || d.tanggal <= akhir),
               )
@@ -248,15 +333,18 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                 id: d.id,
                 sel: [
                   d.nomor,
-                  formatTanggal(d.tanggal),
-                  <StatusDokumen key="s" nilai={d.status} />,
-                  <a
-                    key="a"
+                  ...(kolomDok.includes("Tanggal")
+                    ? [formatTanggal(d.tanggal)]
+                    : []),
+                  ...(kolomDok.includes("Status")
+                    ? [<StatusDokumen key="s" nilai={d.status} />]
+                    : []),
+                  <Aksi
+                    key="aksi"
+                    nama={d.nomor}
+                    label="Lihat dokumen"
                     href={"?id=" + d.id}
-                    aria-label={"Buka " + d.nomor}
-                  >
-                    <Eye />
-                  </a>,
+                  />,
                 ],
               }))}
           />
@@ -280,50 +368,73 @@ export function Layar({ jenis }: { jenis: Jenis }) {
   const title = edit ? (id ? "Ubah Draf " : "Buat ") + nama : "Detail " + nama;
   const active = items.filter((b) => b.bolehPilih),
     chosen = new Set(pilih);
-  const inputCatatan =
-    "w-full rounded-md border border-input bg-background p-2";
   return (
-    <section className="grid min-w-0 gap-4">
-      <div className={kartu}>
+    <section className={formLayout}>
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 className={judul}>{title}</h1>
+          {doc && <p className="text-muted-foreground">{doc.nomor}</p>}
+        </div>
         <Button
-          variant="outline"
+          variant="ghost"
+          size="sm"
           disabled={sibuk}
           onClick={() => (edit && id ? setEdit(false) : arah(""))}
         >
           Kembali
         </Button>
-        <h1 className={judul}>{title}</h1>
-        {pesan}
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          {edit ? (
-            <label>
-              Tanggal
+      </header>
+      {pesan}
+      <Card className={kartu}>
+        <h2 className="text-base font-semibold">Informasi dokumen</h2>
+        <FieldSet>
+          <FieldGroup className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <Field className="min-w-0">
+              <FieldLabel htmlFor="tanggal">Tanggal</FieldLabel>
               <Input
+                id="tanggal"
                 type="date"
-                value={tanggal}
+                readOnly={!edit}
+                value={edit ? tanggal : doc!.tanggal}
                 onChange={(e) => setTanggal(e.target.value)}
               />
-            </label>
-          ) : (
-            <p>Tanggal · {formatTanggal(doc!.tanggal)}</p>
-          )}
-          <p>{doc?.nomor ?? "Nomor otomatis saat disimpan"}</p>
-        </div>
-        <StatusDokumen nilai={doc?.status ?? "Draf"} />
-      </div>
+            </Field>
+            <Field className="min-w-0">
+              <FieldLabel htmlFor="nomor">Nomor dokumen</FieldLabel>
+              <Input
+                id="nomor"
+                readOnly
+                value={doc?.nomor ?? "Otomatis saat disimpan"}
+              />
+            </Field>
+            <Field className="min-w-0">
+              <span className="font-medium">Status</span>
+              <div>
+                <StatusDokumen nilai={doc?.status ?? "Draf"} />
+              </div>
+            </Field>
+          </FieldGroup>
+        </FieldSet>
+      </Card>
       {edit ? (
         <>
-          <div className={kartu}>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setPilih(rows.map((r) => r.id));
-                setQ("");
-                setDialog("barang");
-              }}
-            >
-              Atur Barang
-            </Button>
+          <Card className={kartu}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-semibold">
+                Barang {so ? "dihitung" : "terbuang"}
+              </h2>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setPilih(rows.map((r) => r.id));
+                  setQ("");
+                  setDialog("barang");
+                }}
+              >
+                <Plus className="size-4" />
+                Atur Barang
+              </Button>
+            </div>
             {rows.map((r) => {
               const b = map.get(r.id);
               if (!b) return <p key={r.id}>Barang tidak tersedia.</p>;
@@ -339,11 +450,11 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                   invalid = true;
                 }
               return (
-                <fieldset
+                <FieldSet
                   key={r.id}
-                  className="grid min-w-0 gap-3 rounded-md border p-3"
+                  className="min-w-0 rounded-lg border bg-background p-4"
                 >
-                  <legend className="font-medium">{b.nama}</legend>
+                  <h3 className="font-semibold leading-6">{b.nama}</h3>
                   {galatBaris[r.id] && (
                     <p className="border-l-4 border-destructive p-2">
                       {galatBaris[r.id]}
@@ -355,11 +466,14 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                         Stok sistem · {sistem === null ? "…" : angka(sistem)}{" "}
                         {b.dasar}
                       </p>
-                      <div className="flex flex-wrap gap-2">
+                      <FieldGroup className="grid min-w-0 grid-cols-2 gap-4 lg:grid-cols-3">
                         {b.satuan.map((s) => (
-                          <label key={s.nama} className="min-w-0 flex-1">
-                            {s.nama}
+                          <Field key={s.nama} className="min-w-0">
+                            <FieldLabel htmlFor={r.id + s.nama}>
+                              {s.nama}
+                            </FieldLabel>
                             <Input
+                              id={r.id + s.nama}
                               inputMode="decimal"
                               value={r.rincian[s.nama] ?? ""}
                               onChange={(e) =>
@@ -371,9 +485,9 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                                 })
                               }
                             />
-                          </label>
+                          </Field>
                         ))}
-                      </div>
+                      </FieldGroup>
                       <p>
                         {invalid
                           ? "Periksa jumlah."
@@ -391,43 +505,65 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                     </>
                   ) : (
                     <>
-                      <JumlahSatuan
-                        units={units(b)}
-                        jumlah={r.qty}
-                        satuan={r.satuan}
-                        ubah={(qty, satuan) => ubah(r.id, { qty, satuan })}
-                      />
-                      <label className="grid">
-                        Alasan
-                        <select
-                          className={kelasPilih}
+                      <FieldGroup className="grid min-w-0 grid-cols-2 gap-4 lg:grid-cols-3">
+                        <Field>
+                          <FieldLabel htmlFor={"qty-" + r.id}>
+                            Jumlah
+                          </FieldLabel>
+                          <Input
+                            id={"qty-" + r.id}
+                            inputMode="decimal"
+                            value={r.qty}
+                            onChange={(e) =>
+                              ubah(r.id, { qty: e.target.value })
+                            }
+                          />
+                        </Field>
+                        <Pilihan
+                          label="Satuan"
+                          value={r.satuan}
+                          values={b.satuan.map((s) => s.nama)}
+                          onChange={(satuan) => ubah(r.id, { satuan })}
+                        />
+                        <Pilihan
+                          label="Alasan"
+                          values={alasan}
                           value={r.alasan}
-                          onChange={(e) =>
-                            ubah(r.id, { alasan: e.target.value })
+                          onChange={(alasan) => ubah(r.id, { alasan })}
+                        />
+                      </FieldGroup>
+                      <output aria-label="Jumlah dasar">
+                        {(() => {
+                          if (!r.qty) return "";
+                          try {
+                            const n = parseNonNegativeNumber(r.qty);
+                            if (n === undefined) throw Error();
+                            return (
+                              angka(toBase(units(b), n, r.satuan)) +
+                              " " +
+                              b.dasar
+                            );
+                          } catch {
+                            return "Periksa jumlah dan satuan.";
                           }
-                        >
-                          <option value="">Pilih alasan</option>
-                          {alasan.map((a) => (
-                            <option key={a}>{a}</option>
-                          ))}
-                        </select>
-                      </label>
+                        })()}
+                      </output>
                     </>
                   )}
                   <label>
                     Catatan
-                    <textarea
+                    <Textarea
                       rows={4}
-                      className={inputCatatan}
+
                       value={r.catatan}
                       onChange={(e) => ubah(r.id, { catatan: e.target.value })}
                     />
                   </label>
-                </fieldset>
+                </FieldSet>
               );
             })}
-          </div>
-          <div className="flex flex-wrap justify-end gap-2">
+          </Card>
+          <Ringkasan jumlah={rows.length}>
             <Button
               variant="outline"
               disabled={sibuk}
@@ -438,11 +574,11 @@ export function Layar({ jenis }: { jenis: Jenis }) {
             <Button disabled={sibuk} onClick={() => setDialog("final")}>
               Simpan Final
             </Button>
-          </div>
+          </Ringkasan>
         </>
       ) : (
         <>
-          <div className={kartu}>
+          <Card className={kartu}>
             <h2 className="font-semibold">Detail barang</h2>
             <label>
               Cari barang
@@ -508,8 +644,8 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                 },
               )}
             />
-          </div>
-          <div className={kartu}>
+          </Card>
+          <Card className={kartu}>
             <h2 className="font-semibold">Riwayat status</h2>
             {isi.data?.riwayat.map((s) => (
               <p key={s.id}>
@@ -517,8 +653,8 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                 {s.catatan ? " · " + s.catatan : ""}
               </p>
             ))}
-          </div>
-          <div className="flex flex-wrap gap-2">
+          </Card>
+          <Ringkasan jumlah={isi.data?.baris.length ?? 0}>
             {doc?.status !== "Void" && (
               <Button
                 variant="outline"
@@ -538,119 +674,118 @@ export function Layar({ jenis }: { jenis: Jenis }) {
             <Button variant="outline" onClick={() => arah("")}>
               Tutup
             </Button>
-          </div>
+          </Ringkasan>
         </>
       )}
       <Dialog
-        open={!!dialog}
+        open={dialog === "barang"}
         onOpenChange={(o) => {
           if (!o) setDialog("");
         }}
       >
         <DialogContent className="max-h-[85dvh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>
-              {dialog === "barang"
-                ? "Atur Barang"
-                : dialog === "void"
-                  ? "Void dokumen"
-                  : "Simpan final?"}
-            </DialogTitle>
+            <DialogTitle>Atur Barang</DialogTitle>
             <DialogDescription>
-              {dialog === "barang"
-                ? "Pilih barang yang akan dicatat."
-                : dialog === "void"
-                  ? "Pembatalan disimpan di riwayat dokumen."
-                  : "Dokumen final akan memperbarui stok."}
+              Pilih barang yang akan dicatat.
             </DialogDescription>
           </DialogHeader>
-          {dialog === "barang" ? (
-            <>
-              <label>
-                Cari barang
-                <Input value={q} onChange={(e) => setQ(e.target.value)} />
-              </label>
-              {so && (
-                <Button
-                  variant="outline"
-                  onClick={() =>
-                    setPilih([
-                      ...new Set([
-                        ...pilih,
-                        ...active
-                          .filter((b) => b.jenis === "bahan")
-                          .map((b) => b.id),
-                      ]),
-                    ])
-                  }
-                >
-                  Pilih semua bahan
-                </Button>
-              )}
-              <div className="grid max-h-64 gap-2 overflow-y-auto">
-                {active
-                  .filter((b) =>
-                    (b.nama + " " + b.sku)
-                      .toLowerCase()
-                      .includes(q.toLowerCase()),
-                  )
-                  .map((b) => (
-                    <label key={b.id}>
-                      <input
-                        type="checkbox"
-                        checked={chosen.has(b.id)}
-                        onChange={(e) =>
-                          setPilih(
-                            e.target.checked
-                              ? [...pilih, b.id]
-                              : pilih.filter((k) => k !== b.id),
-                          )
-                        }
-                      />{" "}
-                      {b.nama} · {b.sku}
-                    </label>
-                  ))}
-              </div>
-              <Button
-                onClick={() => {
-                  setRows(
-                    pilih.map(
-                      (k) => rows.find((r) => r.id === k) ?? baru(map.get(k)!),
-                    ),
-                  );
-                  setDialog("");
-                }}
-              >
-                Terapkan
-              </Button>
-            </>
-          ) : dialog === "void" ? (
-            <>
-              <label>
-                Alasan Void
-                <textarea
-                  rows={4}
-                  className={inputCatatan}
-                  value={alasanVoid}
-                  onChange={(e) => isiAlasan(e.target.value)}
-                />
-              </label>
-              <Button
-                variant="outline"
-                className="border-destructive text-foreground"
-                disabled={!alasanVoid.trim() || sibuk}
-                onClick={() => kirim("void")}
-              >
-                Void dokumen
-              </Button>
-            </>
-          ) : (
-            <Button disabled={sibuk} onClick={() => kirim("final")}>
-              Ya, simpan
+          <label>
+            Cari barang
+            <Input value={q} onChange={(e) => setQ(e.target.value)} />
+          </label>
+          {so && (
+            <Button
+              variant="outline"
+              onClick={() =>
+                setPilih([
+                  ...new Set([
+                    ...pilih,
+                    ...active
+                      .filter((b) => b.jenis === "bahan")
+                      .map((b) => b.id),
+                  ]),
+                ])
+              }
+            >
+              Pilih semua bahan
             </Button>
           )}
+          <div className="grid max-h-64 gap-2 overflow-y-auto">
+            {active
+              .filter((b) =>
+                (b.nama + " " + b.sku).toLowerCase().includes(q.toLowerCase()),
+              )
+              .map((b) => (
+                <label key={b.id}>
+                  <input
+                    type="checkbox"
+                    checked={chosen.has(b.id)}
+                    onChange={(e) =>
+                      setPilih(
+                        e.target.checked
+                          ? [...pilih, b.id]
+                          : pilih.filter((k) => k !== b.id),
+                      )
+                    }
+                  />{" "}
+                  {b.nama} · {b.sku}
+                </label>
+              ))}
+          </div>
+          <Button
+            onClick={() => {
+              setRows(
+                pilih.map(
+                  (k) => rows.find((r) => r.id === k) ?? baru(map.get(k)!),
+                ),
+              );
+              setDialog("");
+            }}
+          >
+            Terapkan
+          </Button>
         </DialogContent>
       </Dialog>
+      <AlertDialog
+        open={dialog === "final" || dialog === "void"}
+        onOpenChange={(o) => {
+          if (!o) setDialog("");
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {dialog === "void" ? "Void dokumen" : "Simpan final?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {dialog === "void"
+                ? "Pembatalan disimpan di riwayat dokumen."
+                : "Dokumen final memperbarui saldo stok."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {dialog === "void" && (
+            <Field>
+              <FieldLabel htmlFor="alasan-void">Alasan Void</FieldLabel>
+              <Textarea
+                id="alasan-void"
+                rows={4}
+                value={alasanVoid}
+                onChange={(e) => isiAlasan(e.target.value)}
+              />
+            </Field>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={sibuk || (dialog === "void" && !alasanVoid.trim())}
+              onClick={() => kirim(dialog === "void" ? "void" : "final")}
+            >
+              {dialog === "void" ? "Void dokumen" : "Ya, simpan"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }
