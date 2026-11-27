@@ -1,10 +1,13 @@
 // Alat QA Node untuk Supabase CLI di loopback. Tidak diimpor aplikasi.
 import { execFileSync } from "node:child_process";
+import { portJalur } from "../scripts/lokal/port.mjs";
 import { randomBytes, randomUUID } from "node:crypto";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const apiKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const lane = portJalur();
 const stacks = {
+  ...(lane.id && { ["http://127.0.0.1:" + lane.api]: "supabase_db_" + lane.id }),
   "http://127.0.0.1:57321": "supabase_db_ssn-platform-p1b",
   "http://127.0.0.1:54321": "supabase_db_ssn-platform-local",
   "http://127.0.0.1:55321": "supabase_db_ssn-platform-p1",
@@ -71,9 +74,13 @@ export function storageUji(session) {
     cookies: [],
     origins: [
       {
-        origin: "http://127.0.0.1:4174",
+        origin: "http://127.0.0.1:" + lane.tes,
         localStorage: [{ name: "sb-127-auth-token", value: JSON.stringify(session) }],
       },
     ],
   };
+}
+
+export async function storagePeran(peran) {
+  return storageUji(await sesiUji("qa-p3a-" + peran, peran, true));
 }
