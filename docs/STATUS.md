@@ -1,6 +1,6 @@
 # STATUS — SSN Platform
 
-> Terakhir diperbarui: 26 Nov 2026 malam (P1, P1b, P1c, P1d, P2a, P2b, P6a, P0f digabung; Staging tayang dengan login Google; P6b di C#3).
+> Terakhir diperbarui: 27 Nov 2026 (langkah 1–8 selesai: Staging tayang dengan login Google, cadangan malam ke R2 aktif dan uji pulih lolos; berikutnya P3 Data induk).
 
 ## Ringkasan langkah menuju LIVE CK fase 1
 | # | Langkah | Siapa | Status |
@@ -12,7 +12,7 @@
 | 5 | Hemat menit CI (P0f) | Codex | ✅ |
 | 6 | Aturan hitung stok dan harga (P2a) | Codex | ✅ |
 | 7 | Database CK (P2b) | PM, Codex | ✅ |
-| 8 | Cadangan malam ke R2 + uji pulih (P6a, P6b) | Codex, PM | ⏳ sedang: database tersalin, unggah R2 gagal karena kunci R2 tulis salah isi → owner isi ulang |
+| 8 | Cadangan malam ke R2 + uji pulih (P6a, P6b) | Codex, PM | ✅ aktif 27 Nov (Staging) |
 | 9 | Layar Data induk: Bahan Baku, Supplier (P3) | Codex | belum |
 | 10 | Layar Pembelian: PO, Faktur (P4) | Codex | belum |
 | 11 | Layar Stok: Daftar Stok, Opname, Terbuang (P5) | Codex | belum |
@@ -41,7 +41,7 @@
 | P3 | Data induk | Bahan Baku (+ satuan), Supplier | Codex | belum |
 | P4 | Pembelian | Purchase Order, Faktur Pembelian (final menambah stok + memperbarui harga modal) | Codex | belum |
 | P5 | Stok | Daftar Stok, Stok Opname, Stok Terbuang, email stok menipis | Codex | belum |
-| P6b | Cadangan pakai secret Staging | Run manual cadangan gagal 2× karena `BACKUP_DATABASE_URL` tempelan owner tidak cocok. Selama Staging, cadangan memakai `SUPABASE_STAGING_DB_URL` (terbukti jalan) + buang spasi di ujung alamat (owner 1 B) | Codex C#3 | brief `docs/brief/P6b-cadangan-pakai-secret-staging.md` 26 Nov. R2 siap: bucket `ssn-cadangan-staging`, aturan 30 hari, 2 kunci R2, kunci age, semua secret terisi. `CADANGAN_AKTIF` sementara `false`. ✅ Digabung 26 Nov (`f0843a6`, CI hijau), `BACKUP_DATABASE_URL` dihapus (owner 2 A). Run manual `45855657195`: salin database dari secret Staging berhasil, **unggah ke R2 gagal** tanpa keterangan → Tambahan 1 digabung (`f64161e`, CI hijau): run `45857584244` gagal `InvalidArgument`. Cek bentuk secret tanpa nilai: `R2_ACCESS_KEY_ID` panjang 64 (seharusnya 32, kemungkinan tertukar dengan Secret Access Key); kunci baca, endpoint, bucket benar. ⏳ Owner putar ulang kunci R2 tulis lalu isi ulang 2 secret tulis. `CADANGAN_AKTIF` `false` |
+| P6b | Cadangan pakai secret Staging | Run manual cadangan gagal 2× karena `BACKUP_DATABASE_URL` tempelan owner tidak cocok. Selama Staging, cadangan memakai `SUPABASE_STAGING_DB_URL` (terbukti jalan) + buang spasi di ujung alamat (owner 1 B) | Codex C#3 | brief `docs/brief/P6b-cadangan-pakai-secret-staging.md` 26 Nov. R2 siap: bucket `ssn-cadangan-staging`, aturan 30 hari, 2 kunci R2, kunci age, semua secret terisi. `CADANGAN_AKTIF` sementara `false`. ✅ Digabung 26 Nov (`f0843a6`, CI hijau), `BACKUP_DATABASE_URL` dihapus (owner 2 A). Run manual `45855657195`: salin database dari secret Staging berhasil, **unggah ke R2 gagal** tanpa keterangan → Tambahan 1 digabung (`f64161e`, CI hijau): run `45857584244` gagal `InvalidArgument`. Cek bentuk secret tanpa nilai: `R2_ACCESS_KEY_ID` panjang 64 (seharusnya 32, kemungkinan tertukar dengan Secret Access Key); kunci baca, endpoint, bucket benar. Owner isi ulang 2 secret R2 tulis (27 Nov). ✅ Cadangan manual `45931368395` berhasil, ✅ uji pulih `45931604232` berhasil (50 tabel cocok, termasuk Auth). ✅ `CADANGAN_AKTIF` = `true`: cadangan tiap malam 02.07 WIB, uji pulih tiap tanggal 2 |
 | P6a | Cadangan | Cadangan malam terenkripsi ke R2 (30 hari) + uji pulih bulanan, sasaran `ssn-staging` dulu; cek project gratis tertidur | Codex C#3, Owner (R2 + secret) | brief `docs/brief/P6a-cadangan-r2.md` 26 Nov. Selesai: 28 tabel cocok termasuk Auth, 3 skenario gagal terdeteksi, sakelar `CADANGAN_AKTIF`, CI hijau `9856d80`, lolos tinjauan PM, digabung ke `main` 26 Nov. ✅ R2 + kunci age + secret terisi 26 Nov. Run manual pertama gagal 2× karena isi `BACKUP_DATABASE_URL` → diperbaiki di P6b |
 | P6 | Siap Prod | Arahkan cadangan ke `ssn-prod`, pemantauan galat, siapkan `ssn-prod`, uji kecepatan HP 4G | Codex, PM, Owner | belum |
 | – | Uji owner + tim | Semua menu fase 1 di Staging (HP asli), uji akses per peran | Owner, tim CK | belum |
