@@ -3,15 +3,17 @@ import { test, expect, type Page, type Locator } from "@playwright/test";
 
 import { badgeVariants } from "../apps/web/app/gaya/b/_ui/badge";
 
+const namaBarangLama = "Cabai Rawit Merah dari Gudang Lama";
+
 // Data tetap untuk mengisolasi ukuran, warna, dan susunan layar dari transaksi QA paralel.
 async function contoh(page: Page) {
-  const nama = ["Ayam Fillet", "Cabai Rawit Merah", "Kol Putih"];
+  const nama = ["Ayam Fillet", namaBarangLama, "Kol Putih"];
   const saldo = [25, 3.5, -1];
   const dok = (nomor: string) => ({
     id: nomor,
     nomor,
     tanggal: "2026-11-27",
-    status: "Tersimpan",
+    status: nomor.endsWith("-002") ? "Draf" : "Tersimpan",
   });
   const baris = { item_id: "0", jenis_item: "bahan", urutan: 1, catatan: "" };
   const data: Record<string, unknown> = {
@@ -118,6 +120,11 @@ async function banding(ref: Page, ck: Page, nama: string) {
   if (
     process.env.P5_SCREENSHOTS === "dialog" &&
     !nama.includes("-atur-barang-")
+  )
+    return;
+  if (
+    process.env.P5_SCREENSHOTS === "tinjauan-b" &&
+    nama.endsWith("-detail-stok")
   )
     return;
   const [a, b] = await Promise.all([ref.screenshot(), ck.screenshot()]);
@@ -282,6 +289,13 @@ for (const tema of ["terang", "gelap"])
         });
       }
       await tabel();
+      const namaPanjang = page.getByText(namaBarangLama, { exact: true });
+      const ukuranNama = await namaPanjang.evaluate((el) => {
+        const { width, height } = el.getBoundingClientRect();
+        return { width, baris: height / parseFloat(getComputedStyle(el).lineHeight) };
+      });
+      expect(ukuranNama.width).toBeLessThanOrEqual(192);
+      expect(ukuranNama.baris).toBeGreaterThanOrEqual(2);
       await sama(
         ref.getByRole("button", { name: "Kolom" }),
         page.getByRole("button", { name: "Kolom" }),
@@ -354,6 +368,38 @@ for (const tema of ["terang", "gelap"])
           .getByRole("cell")
           .nth(1),
       ).toHaveText("Produk");
+      const rincian = [
+        "Faktur", "Hasil Produksi", "Terjual", "Terbuang", "Pakai Produksi",
+        "Selisih Hitung", "Telat Input",
+      ];
+      await page.getByRole("button", { name: "Kolom" }).click();
+      for (const nama of rincian)
+        await page.getByRole("option", { name: nama, exact: true }).click();
+      await page.keyboard.press("Escape");
+      const kepala = stok.locator("thead tr");
+      await expect(kepala.first().locator('th[scope="colgroup"]')).toHaveText([
+        "MASUK", "KELUAR", "SELISIH OPNAME",
+      ]);
+      const subkolom = kepala.nth(1).locator("th");
+      await expect(subkolom).toHaveText([
+        "Total", "Faktur", "Hasil Produksi",
+        "Total", "Terjual", "Terbuang", "Pakai Produksi",
+        "Total", "Selisih Hitung", "Telat Input",
+      ]);
+      const lebar = await subkolom.evaluateAll((sel) =>
+        sel.map((th) => th.getBoundingClientRect().width),
+      );
+      expect(Math.max(...lebar) - Math.min(...lebar)).toBeLessThanOrEqual(1);
+      for (const i of [8, 10, 12])
+        await expect(
+          stok.getByRole("row").filter({ hasText: "Ayam Fillet" }).getByRole("cell").nth(i),
+        ).toHaveText("0");
+      if (viewport?.width === 1280) {
+        await stok.locator("tbody td").first().hover();
+        expect(await css(stok.locator("tbody td"), ["background-color"])).toEqual(
+          await css(stok.locator("tbody td").nth(1), ["background-color"]),
+        );
+      }
       if (process.env.P5_SCREENSHOTS && viewport?.width === 360) {
         for (const layar of [ref, page])
           await layar
@@ -505,6 +551,13 @@ for (const tema of ["terang", "gelap"])
         await judul();
         await kartu();
         await sama(ref.locator("#date"), page.locator("#tanggal"), bentuk);
+        const catatan = page.getByLabel("Catatan", { exact: true });
+        expect(
+          await css(catatan, ["background-color"]),
+        ).toEqual(await css(page.locator("body"), ["background-color"]));
+        expect(await css(catatan, ["background-color"])).not.toEqual(
+          await css(catatan.locator('xpath=ancestor::*[@data-slot="card"]'), ["background-color"]),
+        );
         await sama(
           ref.getByRole("region", { name: "Ringkasan" }),
           page.getByRole("region", { name: "Ringkasan" }),
@@ -517,10 +570,16 @@ for (const tema of ["terang", "gelap"])
           page.getByRole("table", { name: "Rincian Barang" }),
         ).toContainText("Data kosong.");
 
-        await page.goto(dir + slug + "/?id=" + nomor + "&stok=barang-uji");
+        const nomorDraf = nomor.replace(/001$/, "002");
+        await page.goto(dir + slug + "/?id=" + nomorDraf + "&stok=barang-uji");
         await expect(
           page.getByRole("heading", { name: "Detail barang" }),
         ).toBeVisible();
+        await expect(catatan).toBeDisabled();
+        await expect(
+          page.getByRole("region", { name: "Ringkasan" }).getByRole("button"),
+        ).toHaveText(["Hapus", "Ubah", "Simpan Final"]);
+        await expect(page.getByRole("button", { name: "Tutup", exact: true })).toHaveCount(0);
         await judul();
         await kartu();
         await cekPager();

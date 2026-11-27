@@ -1,7 +1,20 @@
-import { bacaCK, jalankanCK } from "@ssn/db";
+import { bacaCK, db, jalankanCK, pesanGalatCK } from "@ssn/db";
 import { countUnits, formatNumber, parseNonNegativeNumber } from "@ssn/domain";
 import { semua, type Barang } from "../daftar-stok/data";
 export type Jenis = "opname" | "terbuang";
+type HapusDraf = "ck_hapus_opname_draf" | "ck_hapus_terbuang_draf";
+
+export async function hapusDraf(jenis: Jenis, id: string) {
+  // Tipe RPC baru masih lokal ke P5 sampai tipe bersama disegarkan.
+  const { error } = await (db().rpc as unknown as (
+    nama: HapusDraf,
+    argumen: { data: { id: string } },
+  ) => PromiseLike<{ error: { message: string; details?: string } | null }>)(
+    jenis === "opname" ? "ck_hapus_opname_draf" : "ck_hapus_terbuang_draf",
+    { data: { id } },
+  );
+  if (error) throw new Error(pesanGalatCK(error), { cause: error });
+}
 export type Isian = {
   id: string;
   jenis: Barang["jenis"];

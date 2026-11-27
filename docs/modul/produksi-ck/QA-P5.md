@@ -53,3 +53,20 @@ Bukti otomatis ada di `tests/p5-ui.spec.ts` (data tampilan tetap) dan `tests/p5-
 Cakupan perangkat meliputi Chromium 360/1280 dan WebKit 360 dalam tema terang dan gelap. Pemeriksaan axe dijalankan pada alur transaksi. iPhone fisik, login Google sungguhan dan penerimaan visual owner pada pratinjau perlu pemeriksaan terpisah. Untuk Faktur, pengujian P5 memeriksa alamat yang dibuat dari Detail Stok.
 
 Hasil jalur 3 untuk revisi ini: typecheck, lint, tes unit dan build lulus. Semua 18 tes P5 lulus pada putaran akhir, termasuk kontras Void setelah penyesuaian tinta tema. Sebanyak 48 pasang tangkapan banding diperbarui.
+
+## Tambahan 4 · Tinjauan owner kedua
+
+| Butir | Hasil dan bukti |
+| --- | --- |
+| U10 · Aksi per status | Lolos. Kedua draf menampilkan Hapus, Ubah, dan Simpan Final. Tes browser membuka aksi dari daftar, membatalkan Hapus lewat popup, lalu menghapus draf dan mengecek dokumennya hilang dari API. Simpan Final dari detail memakai isian tersimpan. Dokumen Tersimpan bisa di-Void dan dokumen Void bisa dibuka lewat nomor di daftar. |
+| Keputusan 154 · Database | Lolos. `supabase/tests/p5_hapus_draf.test.sql` memeriksa penolakan Void pada draf, akses Inventory, penolakan bagi peran di luar CK, pembersihan baris dan riwayat, serta nomor yang tidak dipakai ulang. Hapus ditolak untuk dokumen final atau Void. |
+| U11 dan U12 · Detail dan Catatan | Lolos. Tes memeriksa isian tersimpan nonaktif, termasuk jumlah fisik, alasan, tanggal, nomor, dan Catatan. Warna latar Catatan form sama dengan token halaman dan berbeda dari kartu di kedua tema. |
+| P5 3b dan 3c · Daftar Stok | Lolos. Tes memeriksa urutan subkolom, lebar kolom angka dengan toleransi 1 px, dan nol untuk Hasil Produksi, Terjual, serta Pakai Produksi. Tes transaksi tetap membuktikan total periode, Selisih Hitung, Telat Input, dan saldo akhir dari data. |
+| U17 dan U18 · Tabel P5 | Lolos untuk menu titik tiga dan ikon mata Daftar Stok. Nama lama yang panjang turun baris dan kolom Nama di Atur Barang tetap beku saat digulir di HP. Penegakan nama baru atau yang diubah adalah bagian C#1. |
+| U13–U16 | U13 dan U14 dijadwalkan di putaran komponen bersama. U15 dan U16 adalah bagian kerangka aplikasi C#1. |
+
+Jalur 3 lulus pemeriksaan tipe, lint, unit, dan build. Seluruh 258 cek pgTAP lulus, termasuk 22 cek migrasi P5. Pembanding aturan database lulus 80 kasus dengan 2 kasus fase 2 dilewati. Playwright mencakup 18 kasus P5 pada Chromium 360/1280 px dan WebKit 360 px. Alur dan visual diuji dalam tema terang dan gelap. Alur transaksi menjalankan axe untuk memeriksa aksesibilitas dan mengecek lebar halaman.
+
+Sebanyak 42 tangkapan alur dan 54 tangkapan berdampingan di `qa-screenshot/p5/` diperbarui untuk Daftar Stok, serta daftar, form, detail, dan dialog Atur Barang di Opname dan Terbuang. Tangkapan Detail Stok memakai bukti putaran sebelumnya.
+
+Belum diuji di iPhone fisik dan dengan login Google sungguhan. Penerapan migrasi di Staging dan CI menunggu tindak lanjut PM.
