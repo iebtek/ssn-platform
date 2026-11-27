@@ -29,3 +29,6 @@ Dilarang: folder layar C#1 dan C#3, `_bersama/`, `packages/**`, `package.json`, 
 
 ## Di luar lingkup
 Data induk (P3), Daftar Stok dan Opname (P5), pembayaran/tagihan supplier, pajak dan diskon.
+
+## Tambahan 1 — Tautan langsung ke dokumen (PM, 27 Nov)
+Kesepakatan untuk semua layar dokumen CK: alamat `?id=<id-dokumen>` membuka Detail Dokumen itu langsung (mis. `/central-kitchen/faktur-pembelian/?id=<id>` dan `/central-kitchen/purchase-order/?id=<id>`); id tidak dikenal atau bukan hak peran menampilkan pesan yang jelas dan tautan kembali ke daftar. Dipakai ikon mata di Detail Stok P5 (keputusan 130). Tambahkan tes Playwright untuk keduanya.
