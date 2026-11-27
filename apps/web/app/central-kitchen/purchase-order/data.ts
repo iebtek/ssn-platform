@@ -1,6 +1,11 @@
 import { bacaCK, bolehLihatHarga, pesanGalatCK } from "@ssn/db";
 import { formatNumber } from "@ssn/domain";
 
+const tanggalWIB = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" });
+export function hariIni() {
+  return tanggalWIB.format(new Date());
+}
+
 export type Jenis = "po" | "faktur";
 export type Dok = {
   id: string;
@@ -76,7 +81,7 @@ export async function katalog(jenis: Jenis) {
       total: d.total ?? 0,
       alasan: d.alasan_void ?? "",
       po: asal,
-      dibuat: new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" }).format(new Date(d.dibuat_pada!)),
+      dibuat: tanggalWIB.format(new Date(d.dibuat_pada!)),
     };
   }
   return {

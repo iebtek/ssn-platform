@@ -36,3 +36,8 @@ Header form dan detail menempatkan status di samping judul dan tombol outline Ke
 - Isian harga dan nominal menampilkan awalan Rp. Pembentuk muatan transaksi tetap memakai angka bersih dan menjaga presisi harga tersimpan saat pengguna mengubah isian lain.
 - Tautan dari Detail Stok membawa parameter `stok` menurut kesepakatan PM. Form Faktur menerima `po` dan, untuk asal Detail PO, `asal=detail`. Form memeriksa ulang status PO melalui katalog sebelum memuat barang. Hak akses tetap mengikuti penjaga CK dan pemeriksaan database.
 - Cetak A4 memakai SKU satuan lalu SKU bahan, mengabaikan SKU sementara impor pada kedua tingkat. Cetak memakai nilai subtotal tersimpan bila tersedia.
+
+## Filter tanggal dan Kategori
+
+- Kalender rentang mengikuti salinan komponen C#3 dari `origin/codex/p5` (`5a911dd`). P4 memakai tombol dari komponen prototipe Gaya B agar tinggi dan gaya garisnya sama dengan Supplier dan Status. Rentang awal kosong agar semua tanggal tampil.
+- Dialog Atur Barang memakai komponen faceted yang sama dengan daftar. Beberapa kategori bisa dipilih sekaligus. Urutan Nama memakai pembanding bahasa Indonesia.

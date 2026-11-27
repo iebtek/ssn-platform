@@ -9,7 +9,7 @@ function docs(prefix: string, statuses: string[]) {
   return statuses.map((status, i) => ({
     id: prefix + i,
     nomor: prefix + "-20261127-00" + (i + 1),
-    tanggal: "2026-11-27",
+    tanggal: i === 0 ? "2026-11-25" : "2026-11-27",
     dibuat_pada: "2026-11-27T00:00:00Z",
     status,
     supplier_id: "s",
@@ -199,7 +199,7 @@ for (const tema of ["terang", "gelap"])
       expect(halamanBerikut!.x + halamanBerikut!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
       await cocok(
         "filter tanggal",
-        page.getByRole("button", { name: "Tanggal", exact: true }),
+        page.getByRole("button", { name: "Filter Tanggal", exact: true }),
         ref.getByRole("button", { name: "Filter Kategori" }),
         [...bentuk, "border-style"],
       );
@@ -212,6 +212,43 @@ for (const tema of ["terang", "gelap"])
           0,
         );
       await shot("daftar");
+      const tanggal = page.getByRole("button", { name: "Filter Tanggal", exact: true });
+      const tabelDokumen = page.getByRole("table");
+      const jumlahBaris = jenis === "PO" ? 6 : 4;
+      await expect(tabelDokumen.getByRole("row")).toHaveCount(jumlahBaris);
+      await page.clock.setFixedTime(new Date("2026-11-26T18:00:00Z"));
+      await tanggal.click();
+      const kalender = page.getByRole("dialog", { name: "Pilih rentang tanggal" });
+      await expect(kalender.getByText("Sen", { exact: true })).toHaveCount(viewport!.width === 360 ? 1 : 2);
+      for (const nama of [
+        "Hari Ini",
+        "Kemarin",
+        "7 Hari Terakhir",
+        "Minggu Ini",
+        "Minggu Lalu",
+        "30 Hari Terakhir",
+        "Bulan Ini",
+        "Bulan Lalu",
+      ]) {
+        await expect(kalender.getByRole("button", { name: nama, exact: true })).toBeVisible();
+      }
+      await shot("filter-tanggal");
+      await kalender.getByRole("button", { name: "Kemarin", exact: true }).click();
+      await kalender.getByRole("button", { name: "Batal", exact: true }).click();
+      await expect(tanggal).toBeVisible();
+      await expect(tabelDokumen.getByRole("row")).toHaveCount(jumlahBaris);
+      await tanggal.click();
+      await kalender.getByRole("button", { name: "26 Nov 2026", exact: true }).click();
+      await expect(kalender.getByRole("button", { name: "Terapkan" })).toBeDisabled();
+      await kalender.getByRole("button", { name: "27 Nov 2026", exact: true }).click();
+      await kalender.getByRole("button", { name: "Terapkan" }).click();
+      await expect(tabelDokumen.getByRole("row")).toHaveCount(jumlahBaris - 1);
+      await page
+        .getByRole("button", { name: "Filter Tanggal · 26 Nov 2026 – 27 Nov 2026", exact: true })
+        .click();
+      await kalender.getByRole("button", { name: "Hapus filter" }).click();
+      await expect(tabelDokumen.getByRole("row")).toHaveCount(jumlahBaris);
+      await page.clock.setFixedTime(new Date());
       if (jenis === "PO") {
         await page.getByRole("button", { name: "Aksi PO-20261127-002" }).click();
         await page.getByRole("menuitem", { name: "Buat Faktur Pembelian" }).click();
@@ -287,7 +324,7 @@ for (const tema of ["terang", "gelap"])
               "sumber",
             );
         }
-        await shot(layar);
+        if (process.env.P4_SCREENSHOTS !== "tinjauan-u8") await shot(layar);
         if (layar === "form") {
           await page.getByRole("button", { name: "Atur Barang" }).click();
           const tabel = page.getByRole("table", { name: "Pilih barang" });
@@ -296,14 +333,18 @@ for (const tema of ["terang", "gelap"])
           await expect(pilihSemua).toHaveJSProperty("indeterminate", true);
           await expect(tabel.getByRole("cell", { name: "sak, kg", exact: true })).toBeVisible();
           if (viewport!.width === 360) await cekBeku(tabel, 1);
-          await page
-            .getByRole("combobox", { name: "Kategori", exact: true })
-            .selectOption({ label: "Rempah" });
+          await expect(tabel.locator("tbody tr td:nth-child(2)")).toHaveText(["Jahe", "Tepung Terigu"]);
+          await page.getByRole("button", { name: "Filter Kategori" }).click();
+          await page.getByRole("option", { name: "Rempah", exact: true }).click();
+          await page.keyboard.press("Escape");
           await expect(tabel.getByText("Tepung Terigu")).toHaveCount(0);
           await pilihSemua.check();
           await expect(page.getByText("2 dipilih")).toBeVisible();
           await pilihSemua.uncheck();
-          await page.getByRole("combobox", { name: "Kategori", exact: true }).selectOption("");
+          await page.getByRole("button", { name: /^Kategori/ }).click();
+          await page.getByText("Hapus filter", { exact: true }).click();
+          await page.keyboard.press("Escape");
+          await expect(tabel.getByText("Tepung Terigu")).toBeVisible();
           await page.getByLabel("Cari barang").fill("P4-UI");
           await expect(pilihSemua).toBeChecked();
           await page.getByLabel("Cari barang").fill("");

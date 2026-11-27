@@ -72,3 +72,12 @@ Untuk detail, tes memastikan Hapus dan Atur Barang tersembunyi serta setiap isia
 Pemeriksaan visual memakai Chromium 360/1280 dan WebKit 360, terang dan gelap. Perubahan sesuai keputusan Owner dibandingkan dengan brief. Ukuran dan gaya komponen lain tetap dibandingkan dengan prototipe. Untuk tangkapan dialog, panel kiri memperlihatkan halaman form prototipe dan panel kanan memperlihatkan dialog sesuai acuan Apps Script. Login Google nyata dan iPhone fisik belum diuji.
 
 Hasil lokal jalur 2 sesudah revisi: pemeriksaan tipe, lint, unit, dan build lolos. Seluruh 15 skenario Playwright P4 lolos (9 pemeriksaan transaksi/tautan dan 6 perbandingan visual). Pemeriksaan axe pada alur transaksi tidak menemukan pelanggaran.
+
+## Putaran filter Tanggal dan Kategori
+
+| Butir | Bukti |
+| --- | --- |
+| 1 · U8 | Daftar PO dan Faktur mulai dari semua tanggal. Tes memeriksa delapan pilihan cepat, tanggal WIB, kalender satu bulan di 360 px dan dua bulan di 1280 px, Batal, Terapkan, Hapus filter, serta hasil daftar sesuai rentang. Uji transaksi memakai preset Hari Ini bersama filter Supplier dan Status. [Kalender PO di HP](qa-screenshot/p4/banding-PO-filter-tanggal-360-terang.png) · [Kalender Faktur di laptop](qa-screenshot/p4/banding-FP-filter-tanggal-1280-gelap.png) |
+| 2 · Atur Barang | Tes memeriksa urutan Nama A–Z, filter Kategori faceted, hapus filter, serta centang hasil tanpa mengubah pilihan di luar filter. [Dialog PO di HP](qa-screenshot/p4/banding-PO-atur-barang-360-terang.png) · [Dialog Faktur di laptop](qa-screenshot/p4/banding-FP-atur-barang-1280-gelap.png) |
+
+Tangkapan diperbarui untuk daftar, kalender, dan dialog Atur Barang. Tes memakai Chromium 360/1280 dan WebKit 360 pada tema terang dan gelap. iPhone fisik belum diuji.

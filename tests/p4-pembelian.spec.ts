@@ -188,9 +188,11 @@ for (const tema of ["terang", "gelap"])
     await tombol("Filter Status").click();
     await page.getByRole("option", { name: "Draf", exact: true }).click();
     await page.keyboard.press("Escape");
-    await tombol("Tanggal").click();
-    await page.getByLabel("Dari tanggal").fill(tanggal);
-    await page.getByLabel("Sampai tanggal").fill(tanggal);
+    await page.clock.setFixedTime(new Date(tanggal + "T05:00:00Z"));
+    await tombol("Filter Tanggal").click();
+    await tombol("Hari Ini").click();
+    await tombol("Terapkan").click();
+    await page.clock.setFixedTime(new Date());
     await expect(page.getByRole("table", { name: "Purchase Order" }).getByRole("row")).toHaveCount(3);
     await periksa("daftar");
     await tombol("Aksi " + a.nomor).click();

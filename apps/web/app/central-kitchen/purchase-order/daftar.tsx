@@ -1,7 +1,6 @@
 import { useState, type ReactNode, type UIEvent } from "react";
 import {
   ArrowDownUp,
-  CirclePlus,
   Plus,
   ChevronLeft,
   ChevronRight,
@@ -10,11 +9,11 @@ import {
   Ellipsis,
 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
-import { Button as FilterButton } from "../../gaya/b/_ui/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../gaya/b/_ui/table";
 import { formatRupiah } from "../_bersama/isian";
 import { ProductFilter } from "./filter";
+import { FilterTanggal } from "./tanggal";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -64,8 +63,7 @@ export function Daftar({
     [supplier, setSupplier] = useState<string[]>([]),
     [pilihStatus, setStatus] = useState<string[]>([]);
   const [awal, setAwal] = useState(""),
-    [akhir, setAkhir] = useState(""),
-    [tanggalTerbuka, setTanggalTerbuka] = useState(false);
+    [akhir, setAkhir] = useState("");
   const [page, setPage] = useState(1),
     [pageSize, setPageSize] = useState(25),
     [urut, setUrut] = useState(false);
@@ -124,6 +122,14 @@ export function Daftar({
                 setPage(1);
               }}
             />
+            <FilterTanggal
+              nilai={[awal, akhir]}
+              ubah={(a, b) => {
+                setAwal(a);
+                setAkhir(b);
+                setPage(1);
+              }}
+            />
             <ProductFilter
               label="Supplier"
               values={data?.supplier.map((s) => s.nama) ?? []}
@@ -142,15 +148,6 @@ export function Daftar({
                 setPage(1);
               }}
             />
-            <FilterButton
-              className="border-dashed"
-              variant="outline"
-              aria-expanded={tanggalTerbuka}
-              onClick={() => setTanggalTerbuka(!tanggalTerbuka)}
-            >
-              <CirclePlus />
-              Tanggal
-            </FilterButton>
             {(supplier.length > 0 || pilihStatus.length > 0 || search || awal || akhir) && (
               <Button
                 size="sm"
@@ -170,33 +167,6 @@ export function Daftar({
           </div>
           <ProductFilter columns label="Kolom" values={opsi} selected={kolom} onChange={setKolom} />
         </div>
-        {tanggalTerbuka && (
-          <div className="flex flex-wrap gap-2">
-            <label>
-              Dari tanggal
-              <Input
-                type="date"
-                value={awal}
-                onChange={(e) => {
-                  setAwal(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </label>
-            <label>
-              Sampai tanggal
-              <Input
-                type="date"
-                value={akhir}
-                onChange={(e) => {
-                  setAkhir(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </label>
-          </div>
-        )}
-        {akhir && awal > akhir && <p role="alert">Periksa urutan tanggal.</p>}
         <div
           onScrollCapture={gulirTabel}
           className="p4-beku relative min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]"

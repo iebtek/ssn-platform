@@ -41,6 +41,7 @@ import { Daftar, Status, gulirTabel } from "./daftar";
 
 import {
   bisaFaktur,
+  hariIni,
   barisDok,
   barisPO,
   katalog,
@@ -50,6 +51,7 @@ import {
   type Katalog,
 } from "./data";
 import { Cetak } from "./cetak";
+import { ProductFilter } from "./filter";
 
 type ChoiceProps = {
   id: string;
@@ -106,7 +108,7 @@ function kosong(): Dok {
   return {
     id: "",
     nomor: "",
-    tanggal: new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" }).format(new Date()),
+    tanggal: hariIni(),
     status: "Draf",
     supplier: "",
     catatan: "",
@@ -167,7 +169,7 @@ function LayarPembelian({
   const [dialog, setDialog] = useState<"" | "barang" | "final" | "void" | "cetak">("");
   const [pilihan, setPilihan] = useState<string[]>([]);
   const [cari, setCari] = useState("");
-  const [kategori, setKategori] = useState("");
+  const [kategori, setKategori] = useState<string[]>([]);
   const [pilihPO, setPilihPO] = useState(false);
   const [alasan, setAlasan] = useState("");
   const [galat, setGalat] = useState("");
@@ -433,12 +435,14 @@ function LayarPembelian({
       setPesan("Dokumen berhasil di-Void.");
     });
   }
-  const hasilCari = (data?.bahan ?? []).filter(
-    (b) =>
-      b.aktif &&
-      (!kategori || b.kategori === kategori) &&
-      (b.nama + " " + b.sku).toLowerCase().includes(cari.toLowerCase()),
-  );
+  const barangAktif = (data?.bahan ?? []).filter((b) => b.aktif);
+  const hasilCari = barangAktif
+    .filter(
+      (b) =>
+        (!kategori.length || kategori.includes(b.kategori)) &&
+        (b.nama + " " + b.sku).toLowerCase().includes(cari.toLowerCase()),
+    )
+    .sort((a, b) => a.nama.localeCompare(b.nama, "id"));
   const semuaTerpilih = hasilCari.length > 0 && hasilCari.every((b) => pilihan.includes(b.id));
   const info = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -634,7 +638,7 @@ function LayarPembelian({
                     onClick={() => {
                       setPilihan(rows.map((b) => b.bahan));
                       setCari("");
-                      setKategori("");
+                      setKategori([]);
                       setDialog("barang");
                     }}
                   >
@@ -926,25 +930,23 @@ function LayarPembelian({
           </DialogHeader>
           {dialog === "barang" && (
             <>
-              <Input
-                aria-label="Cari barang"
-                placeholder="Cari nama atau SKU"
-                value={cari}
-                onChange={(e) => setCari(e.target.value)}
-              />
-              <label>
-                Kategori
-                <select
-                  className="ml-2 rounded-md border bg-background p-1"
-                  value={kategori}
-                  onChange={(e) => setKategori(e.target.value)}
-                >
-                  <option value="">Semua kategori</option>
-                  {[...new Set(data?.bahan.filter((b) => b.aktif).map((b) => b.kategori))].sort().map((k) => (
-                    <option key={k}>{k}</option>
-                  ))}
-                </select>
-              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  aria-label="Cari barang"
+                  placeholder="Cari nama atau SKU"
+                  className="w-44 sm:w-56"
+                  value={cari}
+                  onChange={(e) => setCari(e.target.value)}
+                />
+                <ProductFilter
+                  label="Kategori"
+                  values={[...new Set(barangAktif.map((b) => b.kategori))].sort((a, b) =>
+                    a.localeCompare(b, "id"),
+                  )}
+                  selected={kategori}
+                  onChange={setKategori}
+                />
+              </div>
               <div
                 onScrollCapture={gulirTabel}
                 className="p4-beku p4-picker min-w-0 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[40dvh]"
