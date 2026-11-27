@@ -29,3 +29,15 @@ Tidak ada perintah, token, atau koneksi apa pun ke `ssn-prod`. Tidak membuat Env
 
 ## Di luar lingkup
 Membuka kunci dan menjalankan apa pun ke Prod (langkah 16, bersama PM dan owner); pemantauan galat dan uji kecepatan HP (langkah 16).
+
+## Tambahan 1 — Kunci Prod tanpa GitHub Environment (PM, 27 Nov, owner 2 A)
+Tinjauan PM atas `861db3f`: dokumentasi GitHub menyatakan "Users with GitHub Free plans can only configure environments for public repositories", dan required reviewers untuk repo privat tidak tersedia di Free, Pro, maupun Team. Repo ini privat di paket gratis, jadi gerbang `production` + reviewer tidak akan pernah terbuka. Selain itu cadangan malam yang memakai Environment ber-reviewer akan menunggu persetujuan Owner setiap hari. Owner memilih tetap gratis.
+
+Lanjut di cabang `codex/p6c` (worktree `.worktrees/p6c`, jalankan `git fetch origin && git merge origin/main` dulu):
+1. Hapus pemakaian GitHub Environment dan pemeriksaan reviewer. Kunci = repository variable `PROD_AKTIF=true` **dan** pemicu yang sah: push ke `prod` atau tombol manual dari `prod` untuk migrasi/Auth; jadwal dari `main` untuk cadangan dan uji pulih. Persetujuan Owner terjadi di chat sebelum PM mengisi cabang `prod` (alur rilis yang sudah berlaku), tulis ini di DEV-prod.
+2. Secret Prod menjadi **repository secret** berawalan jelas (nama di tabel DEV-prod tetap). Penjaga ref tetap: tolak bila ref Prod kosong, sama dengan Staging, atau tidak cocok dengan akhiran user pooler.
+3. Cadangan malam dan uji pulih bulanan Prod berjalan **otomatis** tanpa klik Owner setelah dibuka. Gagal = email GitHub seperti Staging.
+4. Hapus pemicu `codex/p6c` di `prod.yml`. Bukti mode terkunci cukup dengan tes skrip gerbang dan run manual dari cabang selain `prod` yang terlewati dengan peringatan.
+5. Perbarui `DEV-prod.md` (langkah buka kunci tanpa Environment) dan `QA-prod.md`.
+
+Wilayah, larangan mutlak, dan kriteria selesai sama seperti di atas.
