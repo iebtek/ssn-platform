@@ -1,0 +1,31 @@
+# Brief P5 — Stok: Daftar Stok, Detail Stok, Stok Opname, Stok Terbuang (gelombang 1)
+
+> Dari PM, 27 Nov 2026. Untuk Codex **C#3**, chat baru. Baca `AGENTS.md` (terutama "Kerja paralel 3 agent" dan "Hemat jatah Codex") dulu.
+> Cabang: `codex/p5` dari `main`. Worktree: `.worktrees/p5`. Jalur lokal: `SSN_JALUR=3`.
+> Paralel dengan C#1 (P3 Data induk, jalur 1) dan C#2 (P4 Pembelian, jalur 2).
+
+## Bahan wajib dibaca
+- PRD `docs/modul/produksi-ck/PRD.md`: US-2.3, US-2.4, US-2.5 (tanpa email), bagian 2.7, bagian 6.3 dan 6.4 (Telat Input), bagian 7 "Fase 1" kelompok *Stok*, keputusan 80, 93, 129, 130, 133, 134, 144, 145, 146, 148, 153 (email ditunda).
+- Fondasi dan kontrak: `DEV-P3a.md`, `DEV-P2b.md` (view `ck_daftar_stok`, `ck_rekap_stok(mulai,akhir)`, `ck_kartu_stok`, RPC `ck_simpan_opname`, `ck_void_opname`, `ck_simpan_terbuang`, `ck_void_terbuang`, galat).
+- Acuan susunan: Majoo `referensi-majoo/04-daftar-stok-*.png`, `05-stok-opname-*.png`, `06-stok-terbuang-*.png`; prototipe gaya B yang sudah disetujui owner di `/gaya/b/stok/`.
+
+## Lingkup
+1. **Daftar Stok** (`/central-kitchen/daftar-stok/`): bahan dan produk, pilih periode, kolom Nama Barang, Jenis, Kategori, Satuan, Min, Awal, Masuk, Keluar, Selisih Opname, Akhir, Status, Aksi dengan `Akhir = Awal + Masuk − Keluar + Selisih Opname`; panel **Kolom** untuk rincian (tersembunyi bawaan) dengan judul dua tingkat; status Normal/Menipis/Minus dan filter Menipis (pengganti email, keputusan 153); kolom kiri beku dan gulir yang disengaja di HP.
+2. **Detail Stok**: Stok Sekarang, Harga Modal Rata-rata per semua satuan dalam satu baris (hanya peran berhak), Pergerakan Stok dengan Stok Setelah, ikon mata membuka Detail Dokumen rujukan (keputusan 130). Boleh berupa halaman atau panel di dalam folder Daftar Stok.
+3. **Stok Opname** (`/central-kitchen/stok-opname/`): daftar dan form dengan Atur Barang (termasuk pilihan semua bahan untuk **opname awal**), isian per satuan (`1 sak + 2 kg + 3 g` → 27.003 g, dibuka lagi menampilkan isian sama), baris kosong = belum dihitung, nol sah; Detail Dokumen menampilkan Selisih saat hitung, Telat Input, dan Total; opname pertama barang tercatat sebagai **Awal** (keputusan 148); Void dengan alasan, ditolak bila membuat minus.
+4. **Stok Terbuang** (`/central-kitchen/stok-terbuang/`): daftar dan form (barang, jumlah per satuan, alasan wajib); Simpan final ditolak dengan galat per baris bila saldo pada tanggal itu atau sesudahnya jadi minus; Simpan Draf tetap boleh; Void.
+5. Harga tidak tampil dan tidak ada di respons jaringan untuk peran tanpa hak lihat harga (keputusan 80).
+6. Butuh komponen bersama yang belum ada atau perubahan `_bersama/`, `packages/db`, paket npm: **jangan ubah**, buat versi lokal di folder layarmu bila kecil, atau tanya PM (PM meneruskan ke C#1).
+
+## Wilayah berkas
+Boleh: `apps/web/app/central-kitchen/daftar-stok/**`, `apps/web/app/central-kitchen/stok-opname/**`, `apps/web/app/central-kitchen/stok-terbuang/**`, `tests/p5-*.spec.ts`, `docs/modul/produksi-ck/DEV-P5.md`, `QA-P5.md`, `qa-screenshot/p5/`.
+Dilarang: folder layar C#1 dan C#2, `_bersama/`, `packages/**`, `package.json`, `pnpm-lock.yaml`, `supabase/**` (perlu fungsi database baru: berhenti dan tanya PM), `.github/**`.
+
+## Kriteria selesai
+- [ ] `pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm build` lolos. CI hijau di `codex/p5`.
+- [ ] Playwright Chromium 360/1280 dan WebKit 360, terang dan gelap, axe lolos, memakai data contoh jalur 3: rumus Daftar Stok per periode; panel Kolom; opname awal tercatat Awal; skenario PRD "opname −10 g lalu Faktur +20 g bertanggal sebelum opname" (Selisih Opname −30 = Selisih Hitung −10 + Telat Input −20); dua opname +5 dan −3 → Selisih Hitung +2; opname per satuan 27.003 g; Stok Terbuang minus ditolak per baris; Void Stok Terbuang mengurangi Terbuang; harga tersembunyi di respons.
+- [ ] `QA-P5.md` memetakan tiap butir PRD bagian 7 kelompok *Stok* ke lolos/gagal + bukti; butir email ditandai "ditunda, keputusan 153"; butir khusus Apps Script ditandai "tidak berlaku di platform baru".
+- [ ] Tangkapan di `qa-screenshot/p5/`. Diff hanya di wilayah berkas. Laporan singkat dengan link pratinjau `https://codex-p5-stag.sngroup.workers.dev`, lalu tunggu owner mencoba.
+
+## Di luar lingkup
+Data induk (P3), Pembelian (P4), email stok menipis (keputusan 153), produksi dan penjualan (fase 2).

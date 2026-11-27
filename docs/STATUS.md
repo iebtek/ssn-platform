@@ -18,9 +18,9 @@ Kerja paralel 3 agent Codex (C#1, C#2, C#3) dalam gelombang, tiap agent punya wi
 | 9 | **Gelombang 0** · Fondasi layar CK: rute per menu, komponen bersama, data contoh, port lokal per agent (`P3a`) | C#1 | ✅ digabung 27 Nov (`6e650d0`): 7 rute CK, komponen bersama, 3 jalur lokal (33/33 tes serentak, 669 MB). Catatan: grup menu "Contoh gaya" wajib disembunyikan sebelum live |
 | 10 | **Gelombang 0** · Logika impor data awal: 122 bahan + satuan + harga, 52 produk, 28 supplier (`P3i`) | C#2 | ✅ digabung 27 Nov (`addcdd8`): angka berkas asli cocok PRD (122/74/48/119, 52 produk, 28 supplier), RPC `ck_impor_awal` khusus Owner, telepon wajib simpan manual |
 | 11 | **Gelombang 0** · Jalur Prod (migrasi, login, cadangan `ssn-prod`) ditulis tapi terkunci (`P6c`) | C#3 | ✅ digabung 27 Nov: kunci = `PROD_AKTIF` + cabang `prod` (GitHub Free tidak mendukung Environment di repo privat), izin rilis lewat chat, cadangan Prod otomatis setelah dibuka. Panduan buka kunci `docs/modul/platform/DEV-prod.md` |
-| 12 | **Gelombang 1** · P3 Data induk: Bahan Baku, Supplier, dialog Impor | C#1 | belum (setelah 9) |
-| 13 | **Gelombang 1** · P4 Pembelian: Purchase Order, Faktur | C#2 | belum (setelah 9) |
-| 14 | **Gelombang 1** · P5 Stok: Daftar Stok, Stok Opname (termasuk opname awal), Stok Terbuang | C#3 | belum (setelah 9) |
+| 12 | **Gelombang 1** · P3 Data induk: Bahan Baku, Supplier, dialog Impor (`P3`) | C#1 | ⏳ brief siap, `.worktrees/p3`, jalur 1 |
+| 13 | **Gelombang 1** · P4 Pembelian: Purchase Order, Faktur (`P4`) | C#2 | ⏳ brief siap, `.worktrees/p4`, jalur 2 |
+| 14 | **Gelombang 1** · P5 Stok: Daftar Stok, Detail Stok, Stok Opname (termasuk opname awal), Stok Terbuang (`P5`) | C#3 | ⏳ brief siap, `.worktrees/p5`, jalur 3 |
 | 15 | Uji alur lengkap PO → Faktur → Stok → Opname + perbaikan | C#1, C#2, C#3, PM | belum |
 | 16 | Siapkan Prod: buka kunci jalur Prod, pemantauan galat, uji kecepatan HP 4G | PM, Owner, C#3 | belum |
 | 17 | Uji owner + tim CK di Staging (HP asli, per peran) | Owner, tim CK | belum |
@@ -63,9 +63,9 @@ Perkiraan kajian 7–10 minggu sampai fase 1 live; diukur ulang setelah P1 (P0 k
 ## Agent Codex yang berjalan
 | Nama | Gelombang 0 | Gelombang 1 |
 |---|---|---|
-| C#1 | ✅ P3a digabung | P3 Data induk |
-| C#2 | ✅ P3i digabung | P4 Pembelian |
-| C#3 | ✅ P6c digabung | P5 Stok |
+| C#1 | ✅ P3a digabung | P3 Data induk (`.worktrees/p3`) |
+| C#2 | ✅ P3i digabung | P4 Pembelian (`.worktrees/p4`) |
+| C#3 | ✅ P6c digabung | P5 Stok (`.worktrees/p5`) |
 
 Brief gelombang 0: `docs/brief/P3a-fondasi-layar-ck.md`, `P3i-logika-impor-awal.md`, `P6c-jalur-prod-terkunci.md`. Semua tab lama boleh ditutup.
 
