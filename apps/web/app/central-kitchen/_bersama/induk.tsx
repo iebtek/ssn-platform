@@ -171,7 +171,6 @@ export function useDaftar<T>(ambil: () => Promise<T>) {
       })
       .catch((e) => {
         if (aktif) {
-          setData(undefined);
           setError(galat(e));
         }
       });
@@ -179,12 +178,15 @@ export function useDaftar<T>(ambil: () => Promise<T>) {
       aktif = false;
     };
   }, [ambil, versi, sesi]);
-  function muat() {
+  function segarkan() {
     setError("");
-    setData(undefined);
     setVersi((v) => v + 1);
   }
-  return { data, error, muat };
+  function muat() {
+    setData(undefined);
+    segarkan();
+  }
+  return { data, error, muat, segarkan };
 }
 
 type Baris = { id: string; nama: string; status: Status };
@@ -267,7 +269,7 @@ export function DaftarInduk<T extends Baris>(p: {
         </div>
         <div className="flex flex-wrap gap-2">
           {p.aksi}
-          <Button disabled={!p.rows} onClick={() => p.edit(null)}>
+          <Button className="min-h-11 md:min-h-0" disabled={!p.rows || !!p.error} onClick={() => p.edit(null)}>
             <Plus />
             Buat {p.judul.toLowerCase()}
           </Button>
@@ -332,7 +334,7 @@ export function DaftarInduk<T extends Baris>(p: {
         }
         memuat={!p.rows && !p.error}
         pesan={p.error ? <GalatMuat galat={p.error} coba={p.muat} ulangGalatBiasa /> : undefined}
-        rows={rows.map((r) => ({
+        rows={(p.error ? [] : rows).map((r) => ({
           id: r.id,
           sel: p
             .sel(r)

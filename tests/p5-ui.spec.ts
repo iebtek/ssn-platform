@@ -684,6 +684,6 @@ for (const tema of ["terang", "gelap"])
       }
       await aksi.click();
       await expect(page).toHaveURL(new RegExp("\\?id=" + nomor + "$"));
-      await expect(page.getByRole("heading", { name: /^Detail Stok (Opname|Terbuang)$/ })).toBeVisible();
+      await expect(page.getByRole("heading", { name: slug === "stok-opname" ? "Stok Opname" : "Stok Terbuang", exact: true })).toBeVisible();
     }
   });

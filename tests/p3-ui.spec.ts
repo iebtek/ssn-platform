@@ -102,7 +102,8 @@ for (const mode of ["terang", "gelap"])
         "justify-content",
       ]);
       await sama(ref.getByRole("textbox", { name: "Cari barang" }), page.getByRole("searchbox"), ukuran);
-      await sama(ref.getByRole("link", { name: "Buat faktur" }), tombol, ukuran);
+      const ukuranTombol = page.viewportSize()!.width === 360 ? ukuran.filter((p) => p !== "height") : ukuran;
+      await sama(ref.getByRole("link", { name: "Buat faktur" }), tombol, ukuranTombol);
       await sama(
         ref.getByRole("button", { name: "Filter Status" }),
         page.getByRole("button", { name: "Filter Status" }),

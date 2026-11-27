@@ -1,7 +1,7 @@
 "use client";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { Pilihan } from "../_bersama/pilihan";
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { LockKeyhole, Plus, Trash2 } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "../_bersama/tabel-dasar";
 import { Status as LencanaStatus } from "../_bersama/status";
@@ -43,11 +43,13 @@ export function FormBahan({
   kategori,
   harga,
   kembali,
+  galatDaftar,
 }: {
   bahan: Bahan | null;
   kategori: { id: string; nama: string }[];
   harga: boolean;
   kembali: (simpan: boolean) => void;
+  galatDaftar?: ReactNode;
 }) {
   const petunjukNama = useId();
   const [aktif, setAktif] = useState(bahan?.status !== "nonaktif");
@@ -116,6 +118,7 @@ export function FormBahan({
       <KepalaDetail judul="Bahan Baku" status={aktif ? "Aktif" : "Nonaktif"}
         identitas={bahan ? bahan.sku + " · " + bahan.nama : "Data baru"}
         kembali={<KembaliInduk judul="Bahan Baku" kembali={() => kembali(false)} />} />
+      {galatDaftar}
       {error && <PesanInduk gagal>{error}</PesanInduk>}
       <form noValidate onSubmit={simpan} className="flex flex-1 flex-col gap-4">
         <Card className={kartu}>
@@ -297,7 +300,7 @@ export function FormBahan({
             <Button type="button" variant="outline" disabled={sibuk} onClick={() => kembali(false)}>
               Batal
             </Button>
-            <Button disabled={sibuk}>Simpan</Button>
+            <Button className="min-h-11 md:min-h-0" disabled={sibuk}>Simpan</Button>
           </div>
         </section>
       </form>

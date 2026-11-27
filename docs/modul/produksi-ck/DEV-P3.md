@@ -72,3 +72,9 @@ Peramban tanpa `AbortSignal.any` atau `AbortSignal.timeout` memakai `AbortContro
 Cabang `codex/p3` menggabungkan `origin/main`, `origin/codex/p4` (`2a3a720`) dan `origin/codex/p5` (`d8e0f72`). Git menggabungkan perubahan tes Data Induk secara otomatis. Kedua perubahan tetap tercakup, yaitu nama lama satu baris dengan teks lengkap pada judul dan label Nama satuan mengikuti tabel baru. Penggabungan selesai tanpa konflik manual.
 
 Daftar Stok membatasi lebar nama di HP agar nama panjang terpotong dengan elipsis. Tabel Satuan Bahan memakai tinggi isian dan lencana status dari komponen CK bersama. Kolom status membaca nilai satuan yang tersimpan.
+
+## Langkah 15 · C#1
+
+Commit awal `90a8e5b` dikirim sebelum matriks akses. `KepalaDetail` menerima tautan Kembali, judul, status, dan identitas. Layar pembelian dan stok menggunakannya pada blok kepala. Untuk U25, `TabelCK` menerima `kolomAngka` berisi nama kolom. Tabel yang merakit baris sendiri memakai prop `angka` pada `TableHead` dan `TableCell`. Harga, modal, dan konversi di tabel Satuan Bahan memakai opsi tersebut. SKU dan telepon merupakan identitas teks.
+
+Data Utama mempertahankan data yang sudah dimuat saat penyegaran sesi gagal. Form yang sedang dibuka tetap aktif dan menampilkan Coba lagi. Pengambilan ulang dari form tidak mereset isian lokal. Tes akses memakai sesi dan data fiktif yang dibuat sendiri untuk setiap skenario. Aturan SQL ditambah melalui pgTAP. Tidak ada migrasi.

@@ -4,6 +4,7 @@ import { bacaCK, jalankanCK, pesanGalatCK } from "@ssn/db";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { KartuCatatan, latarIsian } from "../_bersama/kartu-catatan";
 import { Card } from "../../gaya/b/_ui/card";
+import { GalatMuat } from "../_bersama/muat";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { formHalaman, ringkasanKelas } from "../_bersama/tabel";
 import { Button } from "@ssn/ui/components/button";
@@ -103,6 +104,7 @@ export default function Page() {
       <KepalaDetail judul="Supplier" status={aktif ? "Aktif" : "Nonaktif"}
         identitas={edit?.nama ?? "Data baru"}
         kembali={<KembaliInduk judul="Supplier" kembali={() => setEdit(undefined)} />} />
+      {daftar.error && <GalatMuat galat={daftar.error} coba={daftar.segarkan} />}
       {error && <PesanInduk gagal>{error}</PesanInduk>}
       <form noValidate className="flex flex-1 flex-col gap-4" onSubmit={simpan}>
         <Card className={kartu}>
@@ -142,7 +144,7 @@ export default function Page() {
             <Button type="button" variant="outline" disabled={sibuk} onClick={() => setEdit(undefined)}>
               Batal
             </Button>
-            <Button disabled={sibuk}>Simpan</Button>
+            <Button className="min-h-11 md:min-h-0" disabled={sibuk}>Simpan</Button>
           </div>
         </section>
       </form>

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useAkses } from "../../masuk/sesi";
+import { GalatMuat } from "../_bersama/muat";
 import { DaftarInduk, useDaftar } from "../_bersama/induk";
 import { daftarBahan, type Bahan } from "./data";
 import { FormBahan } from "./form";
@@ -20,6 +21,7 @@ export default function Page() {
         bahan={edit}
         kategori={kategori}
         harga={daftar.data.harga}
+        galatDaftar={daftar.error && <GalatMuat galat={daftar.error} coba={daftar.segarkan} />}
         kembali={(ok) => {
           setEdit(undefined);
           if (ok) {
