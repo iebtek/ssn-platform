@@ -462,7 +462,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                       key="aksi"
                       nama={d.nomor}
                       pilihan={[
-                        { label: "Lihat dokumen", href: "?id=" + d.id },
+                        { label: "Lihat detail", href: "?id=" + d.id },
                         ...(d.status === "Draf"
                           ? [
                               { label: "Hapus", buka: () => aksi("hapus", d) },

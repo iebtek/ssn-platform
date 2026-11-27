@@ -144,7 +144,7 @@ export function Aksi({
         {pilihan.map((aksi) =>
           "href" in aksi ? (
             <DropdownMenuItem key={aksi.label} asChild>
-              <a href={aksi.href}>{aksi.label}</a>
+              <a href={aksi.href} aria-label={aksi.label}>{aksi.label}</a>
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem key={aksi.label} onSelect={aksi.buka}>

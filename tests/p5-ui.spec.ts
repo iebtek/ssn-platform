@@ -595,3 +595,31 @@ for (const tema of ["terang", "gelap"])
       await ref.close();
     },
   );
+
+for (const tema of ["terang", "gelap"])
+  test("P5 · label aksi daftar " + tema, async ({ page, context }, info) => {
+    await contoh(page);
+    await context.addInitScript(
+      (t) => localStorage.setItem("ssn-theme", t),
+      tema === "gelap" ? "dark" : "light",
+    );
+    for (const [slug, nomor] of [
+      ["stok-opname", "SO-20261127-001"],
+      ["stok-terbuang", "ST-20261127-001"],
+    ]) {
+      await page.goto("/central-kitchen/" + slug + "/");
+      await page.getByRole("button", { name: "Aksi " + nomor }).click();
+      const aksi = page.getByRole("menuitem", { name: "Lihat detail", exact: true });
+      await expect(aksi).toHaveText("Lihat detail");
+      await expect(aksi).toHaveAttribute("aria-label", "Lihat detail");
+      if (process.env.P5_SCREENSHOTS) {
+        const dir = "docs/modul/produksi-ck/qa-screenshot/p5";
+        await mkdir(dir, { recursive: true });
+        await page.screenshot({
+          path: dir + "/" + info.project.name + "-" + tema + "-aksi-" + slug + ".png",
+        });
+      }
+      await aksi.click();
+      await expect(page).toHaveURL(new RegExp("\\?id=" + nomor + "$"));
+    }
+  });

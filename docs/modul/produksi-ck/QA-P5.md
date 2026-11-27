@@ -70,3 +70,7 @@ Jalur 3 lulus pemeriksaan tipe, lint, unit, dan build. Seluruh 258 cek pgTAP lul
 Sebanyak 42 tangkapan alur dan 54 tangkapan berdampingan di `qa-screenshot/p5/` diperbarui untuk Daftar Stok, serta daftar, form, detail, dan dialog Atur Barang di Opname dan Terbuang. Tangkapan Detail Stok memakai bukti putaran sebelumnya.
 
 Belum diuji di iPhone fisik dan dengan login Google sungguhan. Penerapan migrasi di Staging dan CI menunggu tindak lanjut PM.
+
+## Tinjauan PM · Label menu Aksi
+
+Kedua daftar menampilkan **Lihat detail** dengan label aksesibilitas yang sama. Enam tes Playwright jalur 3 lulus di Chromium 360/1280 dan WebKit 360, masing-masing dalam tema terang dan gelap. Tes memeriksa teks, label aksesibilitas, dan tujuan tautan. Dua belas tangkapan menu terbuka memakai nama `*-aksi-stok-*.png`. Pemeriksaan tipe, lint, unit, dan build juga lulus. Staging dan CI belum diperiksa pada putaran ini.

@@ -303,7 +303,7 @@ for (const tema of ["terang", "gelap"])
       const aksi = tombol("Aksi " + draft.nomor);
       await aksi.click();
       await expect(page.getByRole("menuitem")).toHaveText([
-        "Lihat dokumen", "Hapus", "Ubah", "Simpan Final",
+        "Lihat detail", "Hapus", "Ubah", "Simpan Final",
       ]);
       await page.getByRole("menuitem", { name: "Ubah", exact: true }).click();
       await expect(page.getByRole("heading", { name: /Ubah Draf Stok/ })).toBeVisible();
