@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode, type UIEvent } from "react";
 import {
   ArrowDownUp,
   CirclePlus,
@@ -22,12 +22,25 @@ import {
   DropdownMenuItem,
 } from "@ssn/ui/components/dropdown-menu";
 export function Status({ nilai }: { nilai: string }) {
-  const warna =
-    nilai === "Diterima" ? "bg-success text-success-foreground" : "bg-warning text-warning-foreground";
+  const warna = (
+    {
+      Draf: "bg-muted text-muted-foreground",
+      Menunggu: "bg-warning text-warning-foreground",
+      Diproses: "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200",
+      Diterima: "bg-success text-success-foreground",
+      Tersimpan: "bg-success text-success-foreground",
+      Void: "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200",
+    } as Record<string, string>
+  )[nilai];
   return <span className={"rounded-full px-2 py-0.5 text-xs font-medium " + warna}>{nilai}</span>;
 }
-import type { Katalog, Dok } from "./data";
+import { bisaFaktur, type Katalog, type Dok } from "./data";
 
+export function gulirTabel(e: UIEvent<HTMLDivElement>) {
+  const target = e.target;
+  if (target instanceof HTMLElement && target.matches("[data-slot=table-container]"))
+    e.currentTarget.toggleAttribute("data-bergeser", target.scrollLeft > 0);
+}
 export function Daftar({
   judul,
   data,
@@ -35,7 +48,11 @@ export function Daftar({
   sibuk,
   buat,
   buka,
+  buatFaktur,
+  umpan,
 }: {
+  buatFaktur?: (d: Dok) => void;
+  umpan: ReactNode;
   judul: string;
   data?: Katalog;
   status: string[];
@@ -89,6 +106,7 @@ export function Daftar({
           Buat Dokumen
         </Button>
       </div>
+      {umpan}
       <div className="flex min-h-0 flex-1 flex-col gap-4">
         <div
           role="toolbar"
@@ -179,7 +197,10 @@ export function Daftar({
           </div>
         )}
         {akhir && awal > akhir && <p role="alert">Periksa urutan tanggal.</p>}
-        <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]">
+        <div
+          onScrollCapture={gulirTabel}
+          className="p4-beku relative min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]"
+        >
           <Table aria-label={judul} className="w-full">
             <TableHeader className="sticky top-0 z-10 bg-muted">
               <TableRow>
@@ -235,6 +256,11 @@ export function Daftar({
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
+                        {buatFaktur && bisaFaktur(d) && (
+                          <DropdownMenuItem onSelect={() => buatFaktur(d)}>
+                            Buat Faktur Pembelian
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuItem onSelect={() => buka(d)}>Lihat detail</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>

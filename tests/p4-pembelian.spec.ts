@@ -84,11 +84,19 @@ for (const tema of ["terang", "gelap"])
       await expect(page.locator("html")).toHaveClass(/dark/);
     }
     await manual();
+    const harga = page.getByLabel("Harga satuan", { exact: true });
+    await harga.fill("");
+    await harga.pressSequentially("111213");
+    await expect(harga).toHaveValue("Rp111.213");
     await tombol("Simpan Draf").click();
     await expect(tombol("Ubah Draf")).toBeEnabled();
     const [draft] = await call("ck_purchase_order?supplier_id=eq." + sid);
     expect(draft.status).toBe("Draf");
+    await expect(harga).toHaveValue("Rp111.213");
+    expect((await call("ck_purchase_order_baris?po_id=eq." + draft.id))[0].harga_satuan).toBe(111213);
+    await expect(tombol("Buat Faktur Pembelian")).toHaveCount(0);
     await tombol("Ubah Draf").click();
+    await harga.fill("300000");
     await simpan();
     await periksa("po");
     await tombol("Cetak").click();
@@ -109,16 +117,22 @@ for (const tema of ["terang", "gelap"])
     await page.emulateMedia({ media: "screen" });
     async function penerimaan() {
       await buat(fp);
-      await tombol("Sumber & catatan").click();
       await page.getByRole("combobox", { name: "Sumber" }).click();
+      await page.getByRole("option", { name: "Dari PO", exact: true }).click();
+      await page.getByRole("combobox", { name: "Purchase Order", exact: true }).click();
       await page.getByRole("option", { name: draft.nomor, exact: true }).click();
-      await page.keyboard.press("Escape");
       await expect(page.getByText(nama, { exact: true })).toBeVisible();
       await expect(tombol("Atur Barang")).toHaveCount(0);
       await expect(tombol("Simpan Final")).toBeDisabled();
     }
     const statusPO = async () => (await call("ck_purchase_order?id=eq." + draft.id))[0].status;
-    await penerimaan();
+    await tombol("Buat Faktur Pembelian").click();
+    await expect(page.getByRole("combobox", { name: "Purchase Order", exact: true })).toContainText(
+      draft.nomor,
+    );
+    await expect(page.getByLabel("Sumber", { exact: true })).toContainText("Dari PO");
+    await expect(page.getByText(nama, { exact: true })).toBeVisible();
+    await page.getByLabel("Tanggal", { exact: true }).fill(tanggal);
     await page.getByLabel("Diterima", { exact: true }).fill("3");
     await expect(tombol("Simpan Final")).toBeDisabled();
     await expect(page.getByText(/Sisa 0 sak/)).toBeVisible();
@@ -186,7 +200,8 @@ for (const tema of ["terang", "gelap"])
     await page.getByLabel("Alasan Void").fill("Batalkan draf uji");
     await tombol("Void Dokumen").click();
     await expect(page.getByText("Dokumen berhasil di-Void.")).toBeVisible();
-    await tombol("Kembali ke Daftar Purchase Order").click();
+    await page.getByRole("link", { name: "Kembali ke Purchase Order" }).click();
+    await expect(page.getByText("Dokumen berhasil di-Void.")).toHaveCount(0);
     await expect(page.getByRole("table", { name: "Purchase Order" }).getByRole("row")).toHaveCount(2);
     const tanpaHarga = await api("hrd", "hrd-" + kode);
     for (const view of [
@@ -224,17 +239,22 @@ test("P4 · tautan langsung kedua dokumen", async ({ page, browser, baseURL, vie
       await expect(page.getByLabel("Nomor dokumen")).toHaveValue(doc.nomor);
       await page.reload();
       await expect(page.getByRole("button", { name: "Ubah Draf" })).toBeVisible();
-      await page.getByRole("button", { name: "Kembali ke Daftar " + judul }).click();
+      await page.getByRole("link", { name: "Kembali ke " + judul }).click();
       await expect(page).toHaveURL(new URL(daftar, baseURL!).href);
       await expect(page.getByRole("button", { name: "Buat Dokumen" })).toBeEnabled();
       for (const id of [randomUUID(), "bukan-id"]) {
         await page.goto(daftar + "?id=" + id);
         await expect(page.getByRole("alert").filter({ hasText: judul + " tidak ditemukan." })).toBeVisible();
-        const kembali = page.getByRole("link", { name: "Kembali ke Daftar " + judul });
+        const kembali = page.getByRole("link", { name: "Kembali ke " + judul });
         await expect(kembali).toHaveAttribute("href", daftar);
         await kembali.click();
         await expect(page.getByRole("button", { name: "Buat Dokumen" })).toBeEnabled();
       }
+      await page.goto(alamat + "&stok=barang-uji");
+      await expect(page.getByRole("link", { name: "Kembali ke Detail Stok" })).toHaveAttribute(
+        "href",
+        "/central-kitchen/daftar-stok/?stok=barang-uji",
+      );
       await terbatas.goto(alamat);
       await expect(terbatas.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
       await expect(terbatas.getByText(doc.nomor, { exact: true })).toHaveCount(0);

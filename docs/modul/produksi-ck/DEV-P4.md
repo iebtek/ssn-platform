@@ -29,3 +29,10 @@ Sumber PO dan catatan dibuka dari kepala kartu Informasi Dokumen. Tombol kembali
 Pager mempertahankan pilihan 25/50/75/100 baris dalam satu baris pada HP. Filter Tanggal memakai tombol gaya B dengan ikon tambah melingkar dan garis putus seperti filter Supplier dan Status. Daftar menampilkan tanggal dokumen dalam urutan hari/bulan/tahun tanpa konversi zona waktu.
 
 Header form dan detail menempatkan status di samping judul dan tombol outline Kembali di kanan. Tombol final berlabel Simpan Final. Saat melihat detail, pilihan dan angka ditampilkan sebagai isian baca-saja. Atur Barang dan Hapus hanya tersedia saat mengedit dokumen manual.
+
+## Tinjauan Owner 27 November
+
+- PO dan Faktur memakai pola tabel pemilih barang yang sama. Centang semua hanya mengubah hasil filter saat itu. Pilihan di luar hasil filter tetap tersimpan. Kolom centang dan Nama memiliki latar buram serta bayangan saat bergeser.
+- Isian harga dan nominal menampilkan awalan Rp. Pembentuk muatan transaksi tetap memakai angka bersih dan menjaga presisi harga tersimpan saat pengguna mengubah isian lain.
+- Tautan dari Detail Stok membawa parameter `stok` menurut kesepakatan PM. Form Faktur menerima `po` dan, untuk asal Detail PO, `asal=detail`. Form memeriksa ulang status PO melalui katalog sebelum memuat barang. Hak akses tetap mengikuti penjaga CK dan pemeriksaan database.
+- Cetak A4 memakai SKU satuan lalu SKU bahan, mengabaikan SKU sementara impor pada kedua tingkat. Cetak memakai nilai subtotal tersimpan bila tersedia.

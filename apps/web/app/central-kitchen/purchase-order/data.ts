@@ -45,7 +45,7 @@ async function semua<T>(
 
 export async function katalog(jenis: Jenis) {
   const izin = await bolehLihatHarga();
-  const [supplier, bahan, satuan, po, faktur] = await Promise.all([
+  const [supplier, bahan, satuan, po, faktur, kategori] = await Promise.all([
     semua((a, b) => bacaCK("ck_supplier").order("id").range(a, b)),
     semua((a, b) => bacaCK("ck_bahan").order("id").range(a, b)),
     semua((a, b) => bacaCK("ck_bahan_satuan").order("bahan_id").order("urutan").range(a, b)),
@@ -63,6 +63,7 @@ export async function katalog(jenis: Jenis) {
             .range(a, b),
         )
       : [],
+    semua((a, b) => bacaCK("ck_kategori").order("id").range(a, b)),
   ]);
   function dok(d: (typeof po)[number], asal = ""): Dok {
     return {
@@ -81,7 +82,13 @@ export async function katalog(jenis: Jenis) {
   return {
     izin,
     supplier: supplier.map((s) => ({ id: s.id!, nama: s.nama!, aktif: s.status === "aktif" })),
-    bahan: bahan.map((s) => ({ id: s.id!, nama: s.nama!, sku: s.sku!, aktif: s.status === "aktif" })),
+    bahan: bahan.map((s) => ({
+      id: s.id!,
+      nama: s.nama!,
+      sku: s.sku!,
+      kategori: kategori.find((k) => k.id === s.kategori_id)?.nama ?? "Tanpa kategori",
+      aktif: s.status === "aktif",
+    })),
     satuan,
     po: po.map((d) => dok(d)),
     daftar: jenis === "po" ? po.map((d) => dok(d)) : faktur.map((d) => dok(d, d.po_id ?? "")),
@@ -130,4 +137,8 @@ export async function barisDok(jenis: Jenis, d: Dok): Promise<Baris[]> {
   return d.po && d.status === "Draf"
     ? asal.map((b) => tersimpan.find((t) => t.ref === b.ref) ?? b)
     : tersimpan;
+}
+
+export function bisaFaktur(d: Dok) {
+  return ["Menunggu", "Diproses"].includes(d.status);
 }

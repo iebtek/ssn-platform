@@ -53,3 +53,22 @@ Hasil lokal Tambahan 2: enam skenario perbandingan CSS lulus, enam alur transaks
 Pemeriksaan posisi membandingkan koordinat vertikal pemilih jumlah baris dan tombol halaman berikutnya pada kedua daftar pembelian (toleransi 1 px). Filter Tanggal diuji terhadap ukuran, sudut dan jenis garis filter Kategori pada acuan. Tes juga memeriksa tanggal tabel berbentuk 27/11/2026, teks Kembali pada form dan detail, serta tombol Simpan Final pada form.
 
 Untuk detail, tes memastikan Hapus dan Atur Barang tersembunyi serta setiap isian kartu yang terlihat memiliki properti baca-saja, aktif, dan opasitas penuh. Bukti pada tabel perbandingan di atas diperbarui untuk keenam layar.
+
+## Tinjauan Owner 27 November
+
+| Butir | Pemeriksaan dan bukti |
+| --- | --- |
+| 2a · U5, U7 | PO dan Faktur manual menampilkan pemilih barang dengan pencarian SKU/nama, filter kategori, centang semua hasil, jumlah dipilih, serta daftar satuan. Tes visual memeriksa posisi sel dan bayangan sebelum, selama, dan sesudah gulir pada 360 px. [Dialog PO](qa-screenshot/p4/banding-PO-atur-barang-360-terang.png) · [Dialog Faktur](qa-screenshot/p4/banding-FP-atur-barang-1280-gelap.png) |
+| 2b · U3 | Tes transaksi memeriksa pesan sukses, penolakan Void karena stok minus, dan hilangnya pesan ketika kembali ke daftar. Pesan sukses muncul setelah pemuatan ulang dokumen selesai. |
+| 2c · U2 | Tautan panah berada di atas judul. Tes tautan langsung memeriksa alamat balik yang memuat ID barang untuk kedua jenis dokumen. Membuka layar tujuan Detail Stok lintas cabang masih perlu integrasi P5. |
+| 2d · U4 | Catatan empat baris tersedia di bawah barang. Detail menampilkan catatan secara baca saja bila terisi. [Form PO](qa-screenshot/p4/banding-PO-form-1280-terang.png) |
+| 2e · U1 | Cetak PO menampilkan Status dan SKU bahan saat SKU satuan berawalan IMP-. Tes memeriksa perataan kanan ringkasan cetak dan keluaran A4 Chromium. Cetak fisik belum diuji. |
+| 3a · U4 | Sumber menjadi pilihan pertama di Faktur. Mode Dari PO menampilkan pemilih PO final dan petunjuk bila daftar kosong. [Form Faktur](qa-screenshot/p4/banding-FP-form-360-terang.png) |
+| 3b | Dari menu Aksi dan Detail PO, form Faktur terbuka dengan PO terpilih. Tes transaksi meneruskan penerimaan parsial lalu penerimaan sisa. Tes juga memeriksa penolakan tautan yang menunjuk PO Draf. |
+| 3c · U6 | Tes visual memeriksa warna masing-masing status dan bentuk badge pada tema terang/gelap. [Daftar PO](qa-screenshot/p4/banding-PO-daftar-1280-terang.png) |
+| U1 | Ketik 111213 menghasilkan Rp111.213. Tes membaca kembali harga 111213 dari database dan Rp111.213 pada detail tersimpan. Alur Faktur manual memeriksa 2 sak menjadi 50.000 g dan mutasi stok yang dihasilkan. |
+| U7 | Daftar PO/Faktur membekukan Nomor. Pemilih membekukan centang dan Nama. Latar sel beku mengikuti hover baris. |
+
+Pemeriksaan visual memakai Chromium 360/1280 dan WebKit 360, terang dan gelap. Perubahan sesuai keputusan Owner dibandingkan dengan brief. Ukuran dan gaya komponen lain tetap dibandingkan dengan prototipe. Untuk tangkapan dialog, panel kiri memperlihatkan halaman form prototipe dan panel kanan memperlihatkan dialog sesuai acuan Apps Script. Login Google nyata dan iPhone fisik belum diuji.
+
+Hasil lokal jalur 2 sesudah revisi: pemeriksaan tipe, lint, unit, dan build lolos. Seluruh 15 skenario Playwright P4 lolos (9 pemeriksaan transaksi/tautan dan 6 perbandingan visual). Pemeriksaan axe pada alur transaksi tidak menemukan pelanggaran.

@@ -15,6 +15,7 @@ export function Cetak({ dok, data, baris }: { dok: Dok; data: Katalog; baris: Ba
       <p>
         No. {dok.nomor} · Tanggal dibuat {formatTanggal(dok.dibuat)}
       </p>
+      <p>Status · {dok.status}</p>
       <p>Dibuat oleh Central Kitchen</p>
       <p>Kepada {data.supplier.find((s) => s.id === dok.supplier)?.nama}</p>
       <table>
@@ -36,7 +37,9 @@ export function Cetak({ dok, data, baris }: { dok: Dok; data: Katalog; baris: Ba
               <tr key={r.bahan}>
                 <td>{i + 1}</td>
                 <td>
-                  {data.satuan.find((s) => s.bahan_id === r.bahan && s.satuan === r.satuan)?.sku ?? b?.sku}
+                  {[data.satuan.find((s) => s.bahan_id === r.bahan && s.satuan === r.satuan)?.sku, b?.sku]
+                    .map((s) => s?.trim())
+                    .find((s) => s && !s.startsWith("IMP-")) ?? ""}
                 </td>
                 <td>{b?.nama}</td>
                 <td>{formatNumber(qty)}</td>
@@ -44,7 +47,9 @@ export function Cetak({ dok, data, baris }: { dok: Dok; data: Katalog; baris: Ba
                 {data.izin && (
                   <>
                     <td>{r.harga && formatRupiah(harga)}</td>
-                    <td>{r.harga && formatRupiah(Math.round(harga * qty))}</td>
+                    <td>
+                      {r.harga && formatRupiah(r.nilaiTersimpan ?? Math.round((r.hargaAsli ?? harga) * qty))}
+                    </td>
                   </>
                 )}
               </tr>
@@ -53,12 +58,12 @@ export function Cetak({ dok, data, baris }: { dok: Dok; data: Katalog; baris: Ba
         </tbody>
       </table>
       {data.izin && (
-        <>
+        <footer>
           <p>
             Subtotal {baris.length} Barang · {formatRupiah(dok.total)}
           </p>
           <strong>Total {formatRupiah(dok.total)}</strong>
-        </>
+        </footer>
       )}
       {dok.catatan && <p>{dok.catatan}</p>}
     </article>,

@@ -17,8 +17,8 @@ import { Card } from "../../gaya/b/_ui/card";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Field, FieldLabel, FieldGroup, FieldSet } from "../../gaya/b/_ui/field";
 import * as ProductSelect from "../../gaya/b/_ui/select";
-import { Popover, PopoverTrigger, PopoverContent } from "../../gaya/b/_ui/popover";
-import { Plus, Trash2 } from "lucide-react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../gaya/b/_ui/table";
+import { ArrowLeft, CheckCircle2, Plus, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -37,9 +37,18 @@ import {
   DialogDescription,
   DialogFooter,
 } from "../../gaya/b/_ui/dialog";
-import { Daftar, Status } from "./daftar";
+import { Daftar, Status, gulirTabel } from "./daftar";
 
-import { barisDok, barisPO, katalog, type Baris, type Dok, type Jenis, type Katalog } from "./data";
+import {
+  bisaFaktur,
+  barisDok,
+  barisPO,
+  katalog,
+  type Baris,
+  type Dok,
+  type Jenis,
+  type Katalog,
+} from "./data";
 import { Cetak } from "./cetak";
 
 type ChoiceProps = {
@@ -75,20 +84,19 @@ function Choice({ id, value, onChange, values, disabled, placeholder, readOnly }
   );
 }
 
-function field(label: string, id: string, control: ReactNode) {
-  return (
-    <Field className="min-w-0">
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      {control}
-    </Field>
-  );
-}
 const angka = parseNonNegativeNumber;
 function isian(teks: string) {
-  const bersih = teks.replaceAll(".", "");
+  const negatif = /^[-−]/.test(teks);
+  const bersih = teks.replace(/^[-−]/, "").replaceAll(".", "");
+  if (negatif && !bersih) return "−";
   if (!/^\d*(,\d{0,3})?$/.test(bersih) || !bersih) return teks;
   const [awal, desimal] = bersih.split(",");
-  return formatNumber(Number(awal)) + (desimal === undefined ? "" : "," + desimal);
+  const tanda = negatif && Number(bersih.replace(",", ".")) !== 0 ? "−" : "";
+  return tanda + formatNumber(Number(awal)) + (desimal === undefined ? "" : "," + desimal);
+}
+function uang(teks: string) {
+  if (teks.startsWith("−")) return "−Rp" + teks.slice(1);
+  return teks ? "Rp" + teks : "";
 }
 function subtotal(b: Baris) {
   if (b.nilaiTersimpan !== undefined) return b.nilaiTersimpan;
@@ -118,11 +126,36 @@ export function Pembelian({ jenis }: { jenis: Jenis }) {
 }
 
 function DariAlamat({ jenis }: { jenis: Jenis }) {
-  const id = useSearchParams().get("id");
-  return <LayarPembelian key={JSON.stringify([jenis, id])} jenis={jenis} id={id} />;
+  const params = useSearchParams();
+  const id = params.get("id"),
+    stok = params.get("stok"),
+    po = params.get("po");
+  const detailPO = params.get("asal") === "detail";
+  return (
+    <LayarPembelian
+      key={params.toString() + jenis}
+      jenis={jenis}
+      id={id}
+      stok={stok}
+      poAwal={po}
+      detailPO={detailPO}
+    />
+  );
 }
 
-function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
+function LayarPembelian({
+  jenis,
+  id,
+  stok,
+  poAwal,
+  detailPO,
+}: {
+  jenis: Jenis;
+  id: string | null;
+  stok: string | null;
+  poAwal: string | null;
+  detailPO: boolean;
+}) {
   const router = useRouter();
   const faktur = jenis === "faktur";
   const alamatDaftar = faktur ? "/central-kitchen/faktur-pembelian/" : "/central-kitchen/purchase-order/";
@@ -134,8 +167,11 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
   const [dialog, setDialog] = useState<"" | "barang" | "final" | "void" | "cetak">("");
   const [pilihan, setPilihan] = useState<string[]>([]);
   const [cari, setCari] = useState("");
+  const [kategori, setKategori] = useState("");
+  const [pilihPO, setPilihPO] = useState(false);
   const [alasan, setAlasan] = useState("");
   const [galat, setGalat] = useState("");
+  const [lokasiGalat, setLokasiGalat] = useState("");
   const [pesan, setPesan] = useState("");
   const [sibuk, setSibuk] = useState(false);
   const kunci = useRef(false);
@@ -170,9 +206,21 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
         }
         const items = await barisDok(jenis, dokumen);
         if (!aktif) return;
+        setPilihPO(!!dokumen.po);
         setDok(dokumen);
         setRows(items);
         setLayar("detail");
+      }
+      if (jenis === "faktur" && poAwal !== null && id === null) {
+        const po = k.po.find((d) => d.id === poAwal && bisaFaktur(d));
+        const items = po ? await barisPO(po.id, true) : [];
+        if (!aktif) return;
+        setPilihPO(true);
+        if (po) {
+          setDok({ ...kosong(), po: po.id, supplier: po.supplier });
+          setRows(items);
+        } else setGalat("PO ini tidak tersedia untuk penerimaan.");
+        setLayar("form");
       }
       setData(k);
     }
@@ -182,11 +230,12 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
     return () => {
       aktif = false;
     };
-  }, [jenis, id, judul]);
+  }, [jenis, id, judul, poAwal]);
   async function kerja(fn: () => Promise<void>) {
     if (kunci.current) return;
     kunci.current = true;
     setSibuk(true);
+    setLokasiGalat("");
     setGalat("");
     setPesan("");
     try {
@@ -228,11 +277,22 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
   function ingatPosisi() {
     posisiDaftar.current = pembungkus.current?.closest(".overflow-y-auto")?.scrollTop ?? 0;
   }
+  const asalStok = !!(id && stok);
+  const asalPO = faktur && poAwal !== null;
+  const kembaliKe = asalStok
+    ? "/central-kitchen/daftar-stok/?stok=" + encodeURIComponent(stok!)
+    : asalPO
+      ? "/central-kitchen/purchase-order/" + (detailPO ? "?id=" + encodeURIComponent(poAwal!) : "")
+      : alamatDaftar;
+  const labelKembali =
+    "Kembali ke " +
+    (asalStok ? "Detail Stok" : asalPO ? (detailPO ? "Detail Purchase Order" : "Purchase Order") : judul);
+  function buatFaktur(d: Dok, detail: boolean) {
+    router.push(
+      "/central-kitchen/faktur-pembelian/?po=" + encodeURIComponent(d.id) + (detail ? "&asal=detail" : ""),
+    );
+  }
   function kembali() {
-    if (id !== null) {
-      router.replace(alamatDaftar);
-      return;
-    }
     setLayar("daftar");
     setGalat("");
     setPesan("");
@@ -242,6 +302,7 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
     ingatPosisi();
     void kerja(async () => {
       const items = await barisDok(jenis, d);
+      setPilihPO(!!d.po);
       setDok(d);
       setRows(items);
       setLayar("detail");
@@ -250,6 +311,7 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
   function baru() {
     if (!data || sibuk) return;
     ingatPosisi();
+    setPilihPO(false);
     setDok(kosong());
     setRows([]);
     setLayar("form");
@@ -283,23 +345,36 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
     setDialog("");
     setGalat("");
   }
+  function field(label: string, id: string, control: ReactNode) {
+    return (
+      <Field className="min-w-0">
+        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        {control}
+        {galat && lokasiGalat === id && <p className="text-sm text-destructive">{galat}</p>}
+      </Field>
+    );
+  }
   function validasi(draf: boolean) {
-    if (!dok.tanggal || !dok.supplier) return "Isi tanggal dan pilih supplier.";
-    if (!draf && !rows.length) return "Pilih minimal satu barang.";
-    if (!draf && petunjuk) return petunjuk;
-    for (const b of rows) {
+    if (faktur && pilihPO && !dok.po) return ["sumber-po", "Pilih PO final terlebih dahulu."];
+    if (!dok.tanggal || !dok.supplier)
+      return [!dok.tanggal ? "tanggal" : "supplier", "Isi tanggal dan pilih supplier."];
+    if (!draf && !rows.length) return ["barang", "Pilih minimal satu barang."];
+    if (!draf && petunjuk) return ["barang", petunjuk];
+    for (const [i, b] of rows.entries()) {
       const qty = angka(b.jumlah);
-      if ((b.jumlah && qty === undefined) || (!draf && !dariPO && !qty)) return "Periksa jumlah barang.";
+      if ((b.jumlah && qty === undefined) || (!draf && !dariPO && !qty))
+        return ["qty-" + i, "Periksa jumlah barang."];
       const nilai = b.nominal ?? b.harga;
       if ((nilai && angka(nilai) === undefined) || (!draf && (qty ?? 0) > 0 && angka(nilai) === undefined))
-        return "Periksa harga atau nominal barang.";
+        return [(b.nominal === undefined ? "harga-" : "nominal-") + i, "Periksa harga atau nominal barang."];
     }
-    return "";
+    return null;
   }
   function kirim(draf: boolean) {
     const salah = validasi(draf);
     if (salah) {
-      setGalat(salah);
+      setLokasiGalat(salah[0]);
+      setGalat(salah[1]);
       return;
     }
     if (!draf && dialog !== "final") {
@@ -337,12 +412,12 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
       };
       setDok(baru);
       setLayar("detail");
-      setPesan([baru.nomor + " tersimpan.", ...hasil.peringatan].join(" "));
       const fresh = await katalog(jenis);
       setData(fresh);
       const saved = fresh.daftar.find((d) => d.id === baru.id)!;
       setDok(saved);
       setRows(await barisDok(jenis, saved));
+      setPesan([baru.nomor + " tersimpan.", ...hasil.peringatan].join(" "));
     });
   }
   function voidDok() {
@@ -350,27 +425,48 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
     void kerja(async () => {
       await jalankanCK(faktur ? "ck_void_faktur" : "ck_void_po", { id: dok.id, alasan_void: alasan.trim() });
       setDok({ ...dok, status: "Void", alasan });
-      setPesan("Dokumen berhasil di-Void.");
       const fresh = await katalog(jenis);
       setData(fresh);
       const saved = fresh.daftar.find((d) => d.id === dok.id)!;
       setDok(saved);
       setRows(await barisDok(jenis, saved));
+      setPesan("Dokumen berhasil di-Void.");
     });
   }
   const hasilCari = (data?.bahan ?? []).filter(
-    (b) => b.aktif && (b.nama + " " + b.sku).toLowerCase().includes(cari.toLowerCase()),
+    (b) =>
+      b.aktif &&
+      (!kategori || b.kategori === kategori) &&
+      (b.nama + " " + b.sku).toLowerCase().includes(cari.toLowerCase()),
   );
   const semuaTerpilih = hasilCari.length > 0 && hasilCari.every((b) => pilihan.includes(b.id));
+  const info = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (galat || pesan) info.current?.scrollIntoView({ block: "nearest" });
+  }, [galat, pesan]);
+  const daftarPO = data?.po.filter(bisaFaktur) ?? [];
   const namaSupplier = (id: string) => data?.supplier.find((s) => s.id === id)?.nama ?? "Supplier terhapus";
   const umpan = (
     <>
       {galat && (
-        <p role="alert" className="rounded-md border border-destructive p-3">
+        <p
+          ref={info}
+          role="alert"
+          className="rounded-lg border border-red-300 bg-red-50 p-3 text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
+        >
           {galat}
         </p>
       )}
-      {pesan && <p role="status">{pesan}</p>}
+      {pesan && (
+        <p
+          ref={info}
+          role="status"
+          className="flex items-center gap-2 rounded-lg border border-green-300 bg-green-50 p-3 text-green-900 dark:border-green-900 dark:bg-green-950 dark:text-green-200"
+        >
+          <CheckCircle2 className="size-4 shrink-0" />
+          {pesan}
+        </p>
+      )}
     </>
   );
   if (id !== null && !data) {
@@ -380,8 +476,12 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
         {galat ? (
           <>
             {umpan}
-            <Link href={alamatDaftar} className="underline">
-              Kembali ke Daftar {judul}
+            <Link
+              href={kembaliKe}
+              className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+            >
+              <ArrowLeft size={14} />
+              {labelKembali}
             </Link>
           </>
         ) : (
@@ -399,77 +499,94 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
           : "-mb-4 flex w-full min-w-0 max-w-invoice flex-1 flex-col gap-4"
       }
     >
-      {layar === "daftar" && umpan}
       <div className={layar === "daftar" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
-        <Daftar judul={judul} buat={baru} buka={buka} data={data} status={status} sibuk={sibuk} />
+        <Daftar
+          umpan={layar === "daftar" && umpan}
+          buatFaktur={!faktur ? (d) => buatFaktur(d, false) : undefined}
+          judul={judul}
+          buat={baru}
+          buka={buka}
+          data={data}
+          status={status}
+          sibuk={sibuk}
+        />
       </div>
       {layar !== "daftar" && data && (
         <>
+          <Link
+            className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+            href={kembaliKe}
+            onClick={(e) => {
+              if (sibuk) {
+                e.preventDefault();
+                return;
+              }
+              if (id === null && !asalPO && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                e.preventDefault();
+                kembali();
+              }
+            }}
+          >
+            <ArrowLeft size={14} />
+            {labelKembali}
+          </Link>
           <header className="flex items-center justify-between gap-1 sm:gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-1 sm:gap-2">
               <h1 className="text-2xl font-bold tracking-tight">{judul}</h1>
               <Status nilai={dok.status} />
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="px-2 sm:px-3"
-              aria-label={"Kembali ke Daftar " + judul}
-              disabled={sibuk}
-              onClick={kembali}
-            >
-              Kembali
-            </Button>
           </header>
+          {umpan}
           <div className="flex flex-1 flex-col gap-4">
             <Card className="bg-sidebar p-4 md:p-6">
               <div className="flex items-center justify-between gap-2">
                 <h2 id="info-dok" className="text-base font-semibold">
                   Informasi Dokumen
                 </h2>
-                <div className="flex items-center gap-2">
-                  <Popover>
-                    <PopoverTrigger className="text-sm underline underline-offset-4">
-                      {faktur ? "Sumber & catatan" : "Catatan"}
-                    </PopoverTrigger>
-                    <PopoverContent align="end" aria-label="Rincian dokumen">
-                      {" "}
-                      {faktur &&
-                        field(
-                          "Sumber",
-                          "sumber",
-                          <Choice
-                            readOnly={baca}
-                            id="sumber"
-                            value={dok.po || "manual"}
-                            onChange={(id) => sumber(id === "manual" ? "" : id)}
-                            values={[
-                              { name: "Tanpa PO", value: "manual" },
-                              ...data.po
-                                .filter((d) => ["Menunggu", "Diproses"].includes(d.status) || d.id === dok.po)
-                                .map((d) => ({ name: d.nomor, value: d.id })),
-                            ]}
-                            disabled={sibuk || baca}
-                            placeholder="Pilih sumber"
-                          />,
-                        )}
-                      {field(
-                        "Catatan",
-                        "catatan",
-                        <Textarea
-                          id="catatan"
-                          readOnly={baca}
-                          disabled={sibuk && !baca}
-                          value={dok.catatan}
-                          onChange={(e) => ubah({ catatan: e.target.value })}
-                        />,
-                      )}
-                    </PopoverContent>
-                  </Popover>
-                </div>
               </div>
               <FieldSet disabled={sibuk && !baca} aria-labelledby="info-dok">
                 <FieldGroup className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                  {faktur &&
+                    field(
+                      "Sumber",
+                      "sumber",
+                      <Choice
+                        id="sumber"
+                        readOnly={baca}
+                        value={pilihPO ? "po" : "manual"}
+                        onChange={(v) => {
+                          setPilihPO(v === "po");
+                          sumber("");
+                        }}
+                        values={[
+                          { name: "Tanpa PO", value: "manual" },
+                          { name: "Dari PO", value: "po" },
+                        ]}
+                        disabled={sibuk}
+                        placeholder="Pilih sumber"
+                      />,
+                    )}
+                  {faktur &&
+                    pilihPO &&
+                    field(
+                      "Purchase Order",
+                      "sumber-po",
+                      <>
+                        <Choice
+                          id="sumber-po"
+                          readOnly={baca}
+                          value={dok.po}
+                          onChange={sumber}
+                          values={(baca ? data.po.filter((d) => d.id === dok.po) : daftarPO).map((d) => ({
+                            value: d.id,
+                            name: d.nomor,
+                          }))}
+                          disabled={sibuk}
+                          placeholder="Pilih PO final"
+                        />
+                        {!baca && !daftarPO.length && <p>Belum ada PO final. Simpan final PO dulu.</p>}
+                      </>,
+                    )}
                   {field(
                     "Supplier",
                     "supplier",
@@ -481,7 +598,7 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
                       values={data.supplier
                         .filter((s) => s.aktif || s.id === dok.supplier)
                         .map((s) => ({ name: s.nama, value: s.id }))}
-                      disabled={sibuk || baca || dariPO}
+                      disabled={sibuk || baca || pilihPO}
                       placeholder="Pilih supplier"
                     />,
                   )}
@@ -509,7 +626,7 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
             <Card className="bg-sidebar p-4 md:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-semibold">{faktur ? "Barang Diterima" : "Barang Dipesan"}</h2>
-                {!baca && !dariPO && (
+                {!baca && !pilihPO && (
                   <Button
                     variant="outline"
                     className="justify-self-start"
@@ -517,6 +634,7 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
                     onClick={() => {
                       setPilihan(rows.map((b) => b.bahan));
                       setCari("");
+                      setKategori("");
                       setDialog("barang");
                     }}
                   >
@@ -525,7 +643,7 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
                   </Button>
                 )}
               </div>
-              {!rows.length && <p>Belum ada barang.</p>}
+              {!rows.length && <p>{galat && lokasiGalat === "barang" ? galat : "Belum ada barang."}</p>}
               {rows.map((b, i) => {
                 const item = data.bahan.find((x) => x.id === b.bahan);
                 const units = data.satuan.filter((s) => s.bahan_id === b.bahan);
@@ -544,7 +662,7 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
                       <h3 id={"barang-" + i} className="font-semibold leading-6">
                         Barang {i + 1}
                       </h3>
-                      {!baca && !dariPO && (
+                      {!baca && !pilihPO && (
                         <Button
                           variant="outline"
                           className="invoice-remove mt-2"
@@ -615,9 +733,16 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
                           id={"qty-" + i}
                           readOnly={baca}
                           inputMode="decimal"
+                          aria-invalid={
+                            (!!galat && lokasiGalat === "qty-" + i) ||
+                            (!baca && dariPO && !!penerimaan.lines[i]?.error)
+                          }
                           value={b.jumlah}
                           onChange={(e) => baris(b.bahan, { jumlah: isian(e.target.value) })}
                         />,
+                      )}
+                      {!baca && dariPO && penerimaan.lines[i]?.error && (
+                        <p className="text-sm text-destructive">Diterima melebihi sisa.</p>
                       )}
                       {field(
                         "Satuan",
@@ -653,13 +778,16 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
                             id={"harga-" + i}
                             readOnly={baca}
                             inputMode="decimal"
-                            value={
+                            value={uang(
                               b.nominal !== undefined && angka(b.jumlah)
                                 ? formatNumber((angka(b.nominal) ?? 0) / angka(b.jumlah)!)
-                                : b.harga
-                            }
+                                : b.harga,
+                            )}
                             onChange={(e) =>
-                              baris(b.bahan, { harga: isian(e.target.value), nominal: undefined })
+                              baris(b.bahan, {
+                                harga: isian(e.target.value.replace(/^([−-]?)Rp/, "$1")),
+                                nominal: undefined,
+                              })
                             }
                           />,
                         )}
@@ -681,8 +809,10 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
                           id={"nominal-" + i}
                           readOnly={baca}
                           inputMode="decimal"
-                          value={b.nominal ?? (b.harga && formatNumber(subtotal(b)))}
-                          onChange={(e) => baris(b.bahan, { nominal: isian(e.target.value) })}
+                          value={uang(b.nominal ?? (b.harga && formatNumber(subtotal(b))))}
+                          onChange={(e) =>
+                            baris(b.bahan, { nominal: isian(e.target.value.replace(/^([−-]?)Rp/, "$1")) })
+                          }
                         />,
                       )}
                     <output>
@@ -692,6 +822,20 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
                 );
               })}
             </Card>
+            {(!baca || dok.catatan) &&
+              field(
+                "Catatan",
+                "catatan",
+                <Textarea
+                  id="catatan"
+                  rows={4}
+                  className="min-h-24 w-full"
+                  readOnly={baca}
+                  disabled={sibuk && !baca}
+                  value={dok.catatan}
+                  onChange={(e) => ubah({ catatan: e.target.value })}
+                />,
+              )}
             <section
               aria-label="Ringkasan"
               className="sticky bottom-0 z-10 -mx-4 mt-auto grid gap-2 border-t bg-card px-4 pt-3 pb-[calc(--spacing(3)+env(safe-area-inset-bottom))] md:mx-0 md:grid-cols-[1fr_auto] md:items-center md:px-6"
@@ -726,6 +870,11 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
                         Ubah Draf
                       </Button>
                     )}
+                    {!faktur && bisaFaktur(dok) && (
+                      <Button disabled={sibuk} onClick={() => buatFaktur(dok, true)}>
+                        Buat Faktur Pembelian
+                      </Button>
+                    )}
                     {!faktur && (
                       <Button variant="outline" disabled={sibuk} onClick={() => setDialog("cetak")}>
                         Cetak
@@ -747,7 +896,6 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
                 )}
               </div>
               {!baca && petunjuk && <p className="text-sm md:col-span-2">{petunjuk}</p>}
-              <div className="empty:hidden text-sm md:col-span-2">{umpan}</div>
             </section>
           </div>
           {!faktur && baca && <Cetak dok={dok} data={data} baris={rows} />}
@@ -759,7 +907,7 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
           if (!o) setDialog("");
         }}
       >
-        <DialogContent>
+        <DialogContent className={dialog === "barang" ? "min-w-0 sm:max-w-3xl" : undefined}>
           <DialogHeader>
             <DialogTitle>
               {dialog === "barang"
@@ -784,36 +932,80 @@ function LayarPembelian({ jenis, id }: { jenis: Jenis; id: string | null }) {
                 value={cari}
                 onChange={(e) => setCari(e.target.value)}
               />
-              <div className="grid max-h-64 overflow-y-auto">
-                <label className="flex min-h-11 items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={semuaTerpilih}
-                    onChange={(e) =>
-                      setPilihan(
-                        e.target.checked
-                          ? [...new Set([...pilihan, ...hasilCari.map((b) => b.id)])]
-                          : pilihan.filter((id) => !hasilCari.some((b) => b.id === id)),
-                      )
-                    }
-                  />
-                  Pilih semua hasil
-                </label>
-                {hasilCari.map((b) => (
-                  <label className="flex min-h-11 items-center gap-2" key={b.id}>
-                    <input
-                      type="checkbox"
-                      checked={pilihan.includes(b.id)}
-                      onChange={(e) =>
-                        setPilihan(
-                          e.target.checked ? [...pilihan, b.id] : pilihan.filter((id) => id !== b.id),
-                        )
-                      }
-                    />
-                    {b.nama} · {b.sku}
-                  </label>
-                ))}
+              <label>
+                Kategori
+                <select
+                  className="ml-2 rounded-md border bg-background p-1"
+                  value={kategori}
+                  onChange={(e) => setKategori(e.target.value)}
+                >
+                  <option value="">Semua kategori</option>
+                  {[...new Set(data?.bahan.filter((b) => b.aktif).map((b) => b.kategori))].sort().map((k) => (
+                    <option key={k}>{k}</option>
+                  ))}
+                </select>
+              </label>
+              <div
+                onScrollCapture={gulirTabel}
+                className="p4-beku p4-picker min-w-0 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[40dvh]"
+              >
+                <Table aria-label="Pilih barang">
+                  <TableHeader className="sticky top-0 z-10 bg-muted">
+                    <TableRow>
+                      <TableHead>
+                        <input
+                          aria-label="Pilih semua hasil"
+                          type="checkbox"
+                          checked={semuaTerpilih}
+                          ref={(el) => {
+                            if (el)
+                              el.indeterminate =
+                                !semuaTerpilih && hasilCari.some((b) => pilihan.includes(b.id));
+                          }}
+                          onChange={(e) =>
+                            setPilihan(
+                              e.target.checked
+                                ? [...new Set([...pilihan, ...hasilCari.map((b) => b.id)])]
+                                : pilihan.filter((id) => !hasilCari.some((b) => b.id === id)),
+                            )
+                          }
+                        />
+                      </TableHead>
+                      {["Nama", "SKU", "Kategori", "Satuan"].map((c) => (
+                        <TableHead key={c}>{c}</TableHead>
+                      ))}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {hasilCari.map((b) => (
+                      <TableRow key={b.id}>
+                        <TableCell>
+                          <input
+                            type="checkbox"
+                            aria-label={b.nama + " " + b.sku}
+                            checked={pilihan.includes(b.id)}
+                            onChange={(e) =>
+                              setPilihan(
+                                e.target.checked ? [...pilihan, b.id] : pilihan.filter((id) => id !== b.id),
+                              )
+                            }
+                          />
+                        </TableCell>
+                        <TableCell className="max-w-40 whitespace-normal">{b.nama}</TableCell>
+                        <TableCell>{b.sku}</TableCell>
+                        <TableCell>{b.kategori}</TableCell>
+                        <TableCell>
+                          {data?.satuan
+                            .filter((u) => u.bahan_id === b.id && u.status === "aktif")
+                            .map((u) => u.satuan)
+                            .join(", ")}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               </div>
+              <p>{pilihan.length} dipilih</p>
             </>
           )}
           {dialog === "void" && (

@@ -45,3 +45,47 @@
     break-inside: avoid;
   }
 }
+@media print {
+  .po-cetak :is(th, td):last-child,
+  .po-cetak footer {
+    text-align: right;
+  }
+  .po-cetak footer {
+    padding-inline: 2mm;
+  }
+  .po-cetak footer strong {
+    font-weight: bold;
+    font-size: 14pt;
+  }
+}
+.p4-beku :is(td, th):first-child,
+.p4-picker :is(td, th):nth-child(2) {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background-color: var(--background);
+}
+.p4-picker :is(td, th):first-child {
+  width: 2.75rem;
+  min-width: 2.75rem;
+  max-width: 2.75rem;
+}
+.p4-picker :is(td, th):nth-child(2) {
+  left: 2.75rem;
+}
+.p4-beku thead th:first-child,
+.p4-picker thead th:nth-child(2) {
+  background-color: var(--muted);
+}
+.p4-beku tbody tr:hover td {
+  background-color: color-mix(in srgb, var(--muted) 50%, var(--background));
+}
+.p4-beku[data-bergeser]:not(.p4-picker) :is(td, th):first-child::after,
+.p4-picker[data-bergeser] :is(td, th):nth-child(2)::after {
+  content: "";
+  position: absolute;
+  inset: 0 -5px 0 auto;
+  width: 5px;
+  background: linear-gradient(to right, color-mix(in srgb, var(--foreground) 18%, transparent), transparent);
+  pointer-events: none;
+}

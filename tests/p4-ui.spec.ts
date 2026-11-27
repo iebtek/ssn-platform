@@ -30,9 +30,26 @@ const data: Record<string, unknown> = {
   ck_purchase_order: docs("PO", states),
   ck_faktur: docs("FP", ["Draf", "Diterima", "Void"]),
   ck_supplier: [{ id: "s", nama: "Supplier Tepung", status: "aktif" }],
-  ck_bahan: [{ id: "b", nama: "Tepung Terigu", sku: "P4-UI", status: "aktif" }],
+  ck_kategori: [
+    { id: "k", nama: "Bahan kering" },
+    { id: "k2", nama: "Rempah" },
+  ],
+  ck_bahan: [
+    { id: "b", nama: "Tepung Terigu", sku: "P4-UI", kategori_id: "k", status: "aktif" },
+    { id: "b2", nama: "Jahe", sku: "P4-JAHE", kategori_id: "k2", status: "aktif" },
+  ],
   ck_bahan_satuan: [
-    { bahan_id: "b", satuan: "kg", urutan: 1, konversi_ke_dasar: 1, harga_beli: 61000, status: "aktif" },
+    { bahan_id: "b2", satuan: "g", urutan: 1, konversi_ke_dasar: 1, status: "aktif" },
+    { bahan_id: "b", satuan: "sak", urutan: 2, konversi_ke_dasar: 25, status: "aktif" },
+    {
+      sku: "IMP-unit",
+      bahan_id: "b",
+      satuan: "kg",
+      urutan: 1,
+      konversi_ke_dasar: 1,
+      harga_beli: 61000,
+      status: "aktif",
+    },
   ],
   ck_purchase_order_baris: [baris],
   ck_faktur_baris: [baris],
@@ -43,6 +60,23 @@ async function cocok(label: string, nyata: Locator, acuan: Locator, properti: st
     l.first().evaluate((el, keys) => keys.map((k) => getComputedStyle(el).getPropertyValue(k)), properti);
   await expect(nyata.first(), label).toBeVisible();
   expect(await css(nyata), label + " · " + properti.join(", ")).toEqual(await css(acuan));
+}
+async function cekBeku(tabel: Locator, index: number) {
+  const wadah = tabel.locator("..");
+  const batas = tabel.locator("tbody tr").first().getByRole("cell").nth(index);
+  const before = (await batas.boundingBox())!;
+  const shadow = () => batas.evaluate((el) => getComputedStyle(el, "::after").content);
+  expect(await shadow()).toBe("none");
+  await wadah.evaluate((el) => {
+    el.scrollLeft = el.scrollWidth;
+  });
+  await expect.poll(() => wadah.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  await expect.poll(shadow).not.toBe("none");
+  expect(Math.abs((await batas.boundingBox())!.x - before.x)).toBeLessThan(1);
+  await wadah.evaluate((el) => {
+    el.scrollLeft = 0;
+  });
+  await expect.poll(shadow).toBe("none");
 }
 async function banding(kiri: Page, kanan: Page, nama: string) {
   if (!process.env.P4_SCREENSHOTS) return;
@@ -87,7 +121,7 @@ for (const tema of ["terang", "gelap"])
       r.fulfill({ json: data[new URL(r.request().url()).pathname.split("/").pop()!] ?? [] }),
     );
     const bentuk = ["height", "border-radius", "font-size", "padding-left", "padding-right"];
-    const warna = ["background-color", "color"];
+
     const judul = ["font-size", "font-weight", "letter-spacing", "line-height"];
     const kartu = ["padding-top", "padding-left", "gap", "border-radius", "box-shadow", "background-color"];
     for (const [jenis, slug] of [
@@ -136,12 +170,24 @@ for (const tema of ["terang", "gelap"])
         );
       }
       for (const status of jenis === "PO" ? states : ["Draf", "Diterima", "Void"]) {
+        const nada = (
+          {
+            Draf: "bg-muted",
+            Menunggu: "bg-warning",
+            Diproses: "bg-blue-100",
+            Diterima: "bg-success",
+            Void: "bg-red-100",
+          } as Record<string, string>
+        )[status];
+        await expect(
+          page.locator("tbody span").filter({ hasText: new RegExp("^" + status + "$") }),
+        ).toHaveClass(new RegExp(nada));
         const acuan = ref.locator(status === "Diterima" ? "tbody span.bg-success" : "tbody span.bg-warning");
         await cocok(
           "badge " + status,
           page.locator("tbody span").filter({ hasText: new RegExp("^" + status + "$") }),
           acuan,
-          [...warna, "border-radius", "font-size", "font-weight"],
+          ["border-radius", "font-size", "font-weight"],
         );
       }
       const ukuranHalaman = await page.getByLabel("Baris per halaman").boundingBox();
@@ -160,7 +206,19 @@ for (const tema of ["terang", "gelap"])
       await expect(
         page.getByRole("table").getByRole("cell", { name: "27/11/2026", exact: true }).first(),
       ).toBeVisible();
+      if (viewport!.width === 360)
+        await cekBeku(
+          page.getByRole("table", { name: jenis === "PO" ? "Purchase Order" : "Faktur Pembelian" }),
+          0,
+        );
       await shot("daftar");
+      if (jenis === "PO") {
+        await page.getByRole("button", { name: "Aksi PO-20261127-002" }).click();
+        await page.getByRole("menuitem", { name: "Buat Faktur Pembelian" }).click();
+        await expect(page.getByRole("combobox", { name: "Purchase Order", exact: true })).toContainText(
+          "PO-20261127-002",
+        );
+      }
       await page.goto("/central-kitchen/" + slug + "/?id=" + jenis + "0");
       await expect(page.getByRole("button", { name: "Ubah Draf" })).toBeEnabled();
       await ref.goto("/gaya/b/faktur/", { waitUntil: "domcontentloaded" });
@@ -169,8 +227,20 @@ for (const tema of ["terang", "gelap"])
         if (layar === "form") await page.getByRole("button", { name: "Ubah Draf" }).click();
         const nyata = page.locator("[data-slot=card]:visible"),
           contoh = ref.locator("[data-slot=card]:visible");
-        await expect(page.getByRole("button", { name: /Kembali ke Daftar/ })).toHaveText("Kembali");
+        const balik = page.getByRole("link", { name: /Kembali ke (Purchase Order|Faktur Pembelian)/ });
+        expect((await balik.boundingBox())!.y).toBeLessThan(
+          (await page.locator("h1:visible").boundingBox())!.y,
+        );
+        await expect(page.locator("#harga-0")).toHaveValue("Rp61.000");
         if (layar === "detail") {
+          if (jenis === "PO") {
+            await page.emulateMedia({ media: "print" });
+            const cetak = page.locator(".po-cetak");
+            await expect(cetak.getByText("Status · Draf")).toBeVisible();
+            await expect(cetak.locator("tbody td").nth(1)).toHaveText("P4-UI");
+            await expect(cetak.locator("footer")).toHaveCSS("text-align", "right");
+            await page.emulateMedia({ media: "screen" });
+          }
           await expect(page.getByRole("button", { name: /Hapus baris|Atur Barang/ })).toHaveCount(0);
           for (const input of await page.locator("[data-slot=card]:visible input:visible").all()) {
             await expect(input).toHaveJSProperty("readOnly", true);
@@ -185,7 +255,8 @@ for (const tema of ["terang", "gelap"])
             const { x, y, width, height } = el.getBoundingClientRect();
             return { x, y, width, height };
           });
-        expect(await posisi(nyata), "letak dan ukuran kartu informasi").toEqual(await posisi(contoh));
+        expect((await posisi(nyata)).x).toEqual((await posisi(contoh)).x);
+        expect((await posisi(nyata)).width).toEqual((await posisi(contoh)).width);
         await cocok("tanggal", page.locator("#tanggal"), ref.locator("#date"), bentuk);
         await cocok(
           "supplier",
@@ -208,8 +279,46 @@ for (const tema of ["terang", "gelap"])
             ref.getByRole("button", { name: "Simpan final", exact: true }),
             bentuk,
           );
+        if (layar === "form") {
+          await expect(page.getByLabel("Catatan")).toHaveAttribute("rows", "4");
+          if (jenis === "FP")
+            await expect(page.locator("fieldset").first().getByRole("combobox").first()).toHaveAttribute(
+              "id",
+              "sumber",
+            );
+        }
         await shot(layar);
+        if (layar === "form") {
+          await page.getByRole("button", { name: "Atur Barang" }).click();
+          const tabel = page.getByRole("table", { name: "Pilih barang" });
+          await expect(tabel.getByRole("columnheader")).toHaveCount(5);
+          const pilihSemua = tabel.getByRole("checkbox", { name: "Pilih semua hasil" });
+          await expect(pilihSemua).toHaveJSProperty("indeterminate", true);
+          await expect(tabel.getByRole("cell", { name: "sak, kg", exact: true })).toBeVisible();
+          if (viewport!.width === 360) await cekBeku(tabel, 1);
+          await page
+            .getByRole("combobox", { name: "Kategori", exact: true })
+            .selectOption({ label: "Rempah" });
+          await expect(tabel.getByText("Tepung Terigu")).toHaveCount(0);
+          await pilihSemua.check();
+          await expect(page.getByText("2 dipilih")).toBeVisible();
+          await pilihSemua.uncheck();
+          await page.getByRole("combobox", { name: "Kategori", exact: true }).selectOption("");
+          await page.getByLabel("Cari barang").fill("P4-UI");
+          await expect(pilihSemua).toBeChecked();
+          await page.getByLabel("Cari barang").fill("");
+          await expect(page.getByText("1 dipilih")).toBeVisible();
+          await shot("atur-barang");
+          await page.getByRole("button", { name: "Batal" }).click();
+        }
       }
     }
+    await page.route("**/rest/v1/ck_purchase_order?*", (r) => r.fulfill({ json: docs("PO", ["Draf"]) }));
+    await page.goto("/central-kitchen/faktur-pembelian/?po=PO0");
+    await expect(page.getByRole("alert").filter({ hasText: "PO ini tidak tersedia" })).toBeVisible();
+    await expect(page.getByText("Belum ada PO final. Simpan final PO dulu.")).toBeVisible();
+    await expect(page.getByTestId("baris-barang")).toHaveCount(0);
+    await page.getByRole("button", { name: "Simpan Draf" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Pilih PO final terlebih dahulu" })).toBeVisible();
     await ref.close();
   });
