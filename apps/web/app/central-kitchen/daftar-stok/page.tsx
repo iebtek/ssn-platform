@@ -241,7 +241,7 @@ export default function Page() {
     )
       return [];
     const sel = [
-      <span key="nama" className="block min-w-36 whitespace-normal wrap-anywhere">
+      <span key="nama" className="block min-w-36 max-w-48 whitespace-normal wrap-anywhere">
         {b.nama}
       </span>,
       labelJenis[b.jenis],

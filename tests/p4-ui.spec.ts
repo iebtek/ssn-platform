@@ -1,3 +1,4 @@
+import { cekJarakTabel, buktiJarakTabel } from "./cek-jarak-tabel";
 import { buktiPutaranB } from "./bukti-putaran-b";
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { sesiUji, storageUji } from "./local-auth.mjs";
@@ -178,7 +179,8 @@ for (const tema of ["terang", "gelap"])
           selector,
           page.locator(selector),
           ref.locator(selector),
-          selector.includes("toolbar") ? ["gap", "align-items"] : bentuk,
+          selector.includes("toolbar") ? ["gap", "align-items"] :
+            /^(thead th|tbody td)$/.test(selector) ? bentuk.filter((p) => !p.startsWith("padding-")) : bentuk,
         );
       }
       for (const status of jenis === "PO" ? states : ["Draf", "Diterima", "Void"]) {
@@ -228,6 +230,8 @@ for (const tema of ["terang", "gelap"])
       const tabelDokumen = page.getByRole("table");
       const jumlahBaris = jenis === "PO" ? 6 : 4;
       await expect(tabelDokumen.getByRole("row")).toHaveCount(jumlahBaris);
+      await cekJarakTabel(tabelDokumen);
+      if (tema === "terang") await buktiJarakTabel(tabelDokumen, info, slug + "-daftar");
       await page.clock.setFixedTime(new Date("2026-11-26T18:00:00Z"));
       await tanggal.click();
       const kalender = page.getByRole("dialog", { name: "Pilih rentang tanggal" });
@@ -334,7 +338,11 @@ for (const tema of ["terang", "gelap"])
         expect((await posisi(nyata)).width).toEqual((await posisi(contoh)).width);
         const tanggalForm = page.getByLabel("Tanggal", { exact: true });
         await cocok("tanggal", tanggalForm, ref.locator("#date"), bentuk);
-        if (layar === "detail") await expect(tanggalForm).toBeDisabled();
+        if (layar === "detail") {
+          await expect(tanggalForm).toBeDisabled();
+          const latarNonaktif = await page.getByLabel("Nomor dokumen").evaluate((el) => getComputedStyle(el).backgroundColor);
+          await expect(tanggalForm).toHaveCSS("background-color", latarNonaktif);
+        }
         else {
           await tanggalForm.click();
           const kalenderForm = page.getByRole("dialog", { name: "Pilih tanggal", exact: true });
@@ -376,6 +384,7 @@ for (const tema of ["terang", "gelap"])
             "Total (Rp)",
             ...(layar === "form" ? ["Aksi"] : []),
           ]);
+          await expect(penerimaan.getByText(/^= /)).toHaveCount(0);
           const hargaY = (await penerimaan.getByLabel("Harga Beli", { exact: true }).boundingBox())!.y;
           const qtyY = (await penerimaan.getByLabel("Diterima", { exact: true }).boundingBox())!.y;
           expect(Math.abs(hargaY - qtyY)).toBeLessThan(1);
@@ -385,7 +394,7 @@ for (const tema of ["terang", "gelap"])
               .getByRole("columnheader")
               .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
             expect(produk).toBeGreaterThan(Math.max(...kolomLain));
-            expect(kolomLain[0]).toBeLessThanOrEqual(128);
+            expect(kolomLain[0]).toBeLessThanOrEqual(144);
             expect(kolomLain[2]).toBeLessThanOrEqual(112);
             const nama = penerimaan.getByText(namaLama, { exact: true });
             const ukuran = await nama.evaluate((el) => ({
@@ -397,6 +406,9 @@ for (const tema of ["terang", "gelap"])
             expect(ukuran.tinggiIsi).toBeLessThanOrEqual(ukuran.tinggi + 1);
           }
         }
+        const tabelBarang = page.getByRole("table", { name: jenis === "PO" ? "Barang Dipesan" : "Penerimaan Faktur" });
+        await cekJarakTabel(tabelBarang);
+        if (tema === "terang") await buktiJarakTabel(tabelBarang, info, slug + "-" + layar);
         if (layar === "form") {
           const hapus = page.getByTestId("baris-barang").first().getByRole("button", { name: /^Hapus / });
           await expect(hapus.locator("svg")).toHaveClass(/text-destructive/);
@@ -476,6 +488,34 @@ for (const tema of ["terang", "gelap"])
     await expect(page.getByRole("button", { name: /^Aksi FP-/ })).toHaveCount(0);
     await ikon.focus();
     await expect(page.getByRole("tooltip")).toHaveText("Lihat detail");
+
+    await page.route("**/rest/v1/ck_faktur_baris?*", (r) => r.fulfill({
+      json: [{ ...baris, satuan: "Pack", konversi: 3, qty: 11, qty_diterima: 11 }],
+    }));
+    await page.route("**/rest/v1/ck_bahan_satuan?*", (r) => r.fulfill({
+      json: [{ bahan_id: "b", satuan: "Pcs", urutan: 1, konversi_ke_dasar: 1, status: "aktif" }],
+    }));
+    await page.goto("/central-kitchen/faktur-pembelian/?id=FP0");
+    const fakturPack = page.getByRole("table", { name: "Penerimaan Faktur" });
+    const pack = fakturPack.getByText("Pack", { exact: true });
+    await expect(pack).toBeVisible();
+    expect(await pack.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(
+      await pack.evaluate((el) => el.clientWidth),
+    );
+    await expect(fakturPack.getByText("= 33 Pcs", { exact: true })).toBeVisible();
+    await cekJarakTabel(fakturPack);
+    if (tema === "terang") {
+      await buktiJarakTabel(fakturPack, info, "faktur-pack-detail", true);
+      if (process.env.P3_U19_SCREENSHOTS && info.project.name === "chromium-360") {
+        await pack.evaluate((el) => {
+          const tabel = el.closest("table")!;
+          const wadah = tabel.parentElement!;
+          const beku = tabel.querySelector("th")!.getBoundingClientRect().right;
+          wadah.scrollLeft += el.getBoundingClientRect().left - beku - 6;
+        });
+        await buktiJarakTabel(fakturPack, info, "faktur-pack-satuan");
+      }
+    }
 
     await page.route("**/rest/v1/ck_purchase_order?*", (r) => r.fulfill({ json: docs("PO", ["Draf"]) }));
     await page.goto("/central-kitchen/faktur-pembelian/?po=PO0");

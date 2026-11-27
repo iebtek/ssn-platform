@@ -146,7 +146,7 @@ export function PemilihKalender({
   const teksTombol = hp && !satuTanggal && nilai[0] && nilai[1] ? ringkasHP(nilai) : teks;
   const trigger = (
     <TombolFilter id={id} type="button" variant="outline" disabled={disabled}
-      className={satuTanggal ? "w-full justify-start bg-background text-base md:text-sm dark:bg-background" : "whitespace-nowrap border-dashed"}
+      className={satuTanggal ? "w-full justify-start bg-background text-base md:text-sm dark:bg-background disabled:bg-input/50 dark:disabled:bg-input/80" : "whitespace-nowrap border-dashed"}
       aria-label={satuTanggal ? undefined : "Filter Tanggal" + (teksTombol === "Tanggal" ? "" : " · " + teksTombol)}>
       <CalendarDays />
       {teksTombol}

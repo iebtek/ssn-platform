@@ -3,6 +3,8 @@
 import { cn } from "@ssn/ui/utils";
 import * as Select from "../../gaya/b/_ui/select";
 
+export const pilihanSatuan = "min-h-8 w-28 whitespace-normal wrap-anywhere data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:block";
+
 export function Pilihan({
   id,
   name,

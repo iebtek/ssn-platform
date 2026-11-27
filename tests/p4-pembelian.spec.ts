@@ -194,7 +194,7 @@ for (const tema of ["terang", "gelap"])
     const nomorSupplier = "SUP-" + kode;
     await page.getByLabel("No. Faktur Supplier", { exact: true }).fill(nomorSupplier);
     await page.getByLabel("Total (Rp)", { exact: true }).fill("300000");
-    await expect(page.getByText("50.000 g", { exact: true })).toBeVisible();
+    await expect(page.getByText("= 50.000 g", { exact: true })).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Sisa", exact: true })).toHaveCount(0);
     await simpan();
     await expect(page.getByText(/Faktur bertanggal mundur/)).toBeVisible();

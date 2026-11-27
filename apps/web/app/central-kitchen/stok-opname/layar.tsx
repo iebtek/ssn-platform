@@ -1,4 +1,5 @@
 "use client";
+import { SatuanTersimpan } from "../_bersama/isian";
 import { BilahFilter } from "../_bersama/bilah-filter";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Check, Trash2 } from "lucide-react";
@@ -25,7 +26,7 @@ import {
   FieldLabel,
 } from "../../gaya/b/_ui/field";
 import { Textarea } from "../../gaya/b/_ui/textarea";
-import { Pilihan } from "../_bersama/pilihan";
+import { Pilihan, pilihanSatuan } from "../_bersama/pilihan";
 import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { RentangTanggal } from "../_bersama/rentang-tanggal";
 import { ProductFilter } from "../daftar-stok/filter";
@@ -759,6 +760,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                     <Pilihan
                       key="satuan"
                       label="Satuan"
+                      className={pilihanSatuan}
                       opsi={b.satuan.map((s) => ({ label: s.nama, value: s.nama }))}
                       placeholder="Pilih satuan"
                       value={r.satuan}
@@ -891,7 +893,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                               <NilaiTersimpan label={"Jumlah " + n} nilai={r.qty} />
                               {dasar && r.satuan !== dasar && total != null && <span>= {qty(total)}</span>}
                             </div>,
-                            <NilaiTersimpan key="satuan" label={"Satuan " + n} nilai={r.satuan} />,
+                            <SatuanTersimpan key="satuan" nilai={r.satuan} />,
                             <NilaiTersimpan key="alasan" label={"Alasan " + n} nilai={r.alasan} />,
                             <NilaiTersimpan key="catatan" label={"Catatan " + n} nilai={r.catatan} />,
                             <FotoTerbuang key="foto" nama={n} path={r.fotoPath} />,

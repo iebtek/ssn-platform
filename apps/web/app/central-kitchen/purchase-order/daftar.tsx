@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../gaya/b/_ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../_bersama/tabel-dasar";
 import { formatRupiah } from "../_bersama/isian";
 import { ProductFilter } from "./filter";
 import { RentangTanggal } from "../_bersama/rentang-tanggal";

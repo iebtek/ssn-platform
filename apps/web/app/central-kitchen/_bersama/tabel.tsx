@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from "react";
 import { ChevronsLeft, ChevronLeft, ChevronRight, ChevronsRight } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../gaya/b/_ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./tabel-dasar";
 import { BilahFilter } from "./bilah-filter";
 import { Pilihan } from "./pilihan";
 import { ProductFilter } from "./filter";

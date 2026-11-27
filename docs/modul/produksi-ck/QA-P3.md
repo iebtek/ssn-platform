@@ -103,3 +103,15 @@ Typecheck, lint, tes unit, tiga tes Python CI dan build lokal lolos. Playwright 
 Bukti visual hanya untuk layar yang berubah di tema terang. Gunakan berkas `*-putaran-b-revisi-*-terang.png` dan `*-peraga-daftar-revisi-b.png`. Staging dan iPhone fisik belum diuji.
 
 Typecheck, lint, tes unit, build, dan 40 skenario Playwright terdampak lolos di jalur 1. Browser yang dipakai Chromium 360/1280 dan WebKit 360.
+
+### Revisi Owner ke-2 · U19 dan U20
+
+| Kriteria | Bukti lokal |
+| --- | --- |
+| Jarak tabel CK | Playwright mengukur padding kiri dan kanan 16 px serta gabungan padding antarsel 12 px. Bahan Baku, Supplier, Contoh Komponen, PO, Faktur, Daftar Stok, Opname, dan Terbuang diperiksa di 360 dan 1280 px. Form dan detail diperiksa dengan konfigurasi kolom yang berbeda. |
+| Satuan dan konversi | Faktur tersimpan menampilkan satuan Pack utuh. Tes memeriksa awalan `=` untuk konversi 11 Pack ke satuan dasar dan memastikan teks konversi hilang saat satuannya sama. |
+| Tanggal tersimpan | Warna latar tombol tanggal nonaktif sama dengan latar isian dokumen lain yang baca saja. |
+
+Tangkapan `*-u19-*.png` hanya memuat tabel yang berubah, dalam tema terang di Chromium 360 dan 1280 px. Staging dan iPhone fisik belum diuji.
+
+Typecheck, lint, 88 tes unit, dan build lokal lolos. Regresi Playwright mencakup 153 skenario utama dan 3 skenario alamat kosong. Dua skenario pembelian yang sempat gagal karena kontras teks satuan lolos setelah perbaikan, bersama 17 skenario P4/P5 lain yang diuji ulang.

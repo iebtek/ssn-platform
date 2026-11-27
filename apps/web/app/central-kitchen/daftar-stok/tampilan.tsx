@@ -13,7 +13,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "../../gaya/b/_ui/table";
+} from "../_bersama/tabel-dasar";
 import {
   ArrowDownUp,
   ChevronLeft,

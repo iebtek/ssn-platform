@@ -1,3 +1,4 @@
+import { cekJarakTabel, buktiJarakTabel } from "./cek-jarak-tabel";
 import { buktiPutaranB } from "./bukti-putaran-b";
 import { mkdir, writeFile } from "node:fs/promises";
 import { test, expect, type Page, type Locator } from "@playwright/test";
@@ -226,6 +227,7 @@ for (const tema of ["terang", "gelap"])
       }
       const tabel = async (stok = false) => {
         await cekPager();
+        await cekJarakTabel(page.getByRole("table"));
         await judul();
         await sama(ref.getByRole("toolbar"), page.getByRole("toolbar"), [
           ...(viewport?.width === 360 ? [] : ["display"]),
@@ -240,7 +242,7 @@ for (const tema of ["terang", "gelap"])
         await sama(
           ref.getByRole("columnheader"),
           page.getByRole("columnheader"),
-          stok ? ["padding-left", "font-weight"] : ["height", "padding-left", "font-weight"],
+          stok ? ["font-weight"] : ["height", "font-weight"],
         );
         await sama(ref.locator("tbody tr"), page.locator("tbody tr"), [
           "border-bottom-width",
@@ -288,6 +290,7 @@ for (const tema of ["terang", "gelap"])
       expect(namaKolom!.width).toBeGreaterThan(satuanKolom!.width);
       expect(satuanKolom!.width).toBeLessThan(minKolom!.width);
       expect(minKolom!.width).toBeCloseTo(96, 0);
+      if (tema === "terang") await buktiJarakTabel(page.getByRole("table"), info, "daftar-stok");
       await buktiPutaranB(page, info, "revisi-daftar-stok-" + tema);
       if (viewport?.width === 360) {
         const cell = page.locator("tbody td").first(),
@@ -404,7 +407,16 @@ for (const tema of ["terang", "gelap"])
       await expect(rincianKeluar).toHaveAttribute("aria-expanded", "true");
       await gambar("menu-kolom-daftar-stok");
       await page.keyboard.press("Escape");
-      await rincianKeluar.click();
+      // Geser tombol ke tengah area yang tersisa di sebelah kanan kolom beku.
+      await rincianKeluar.evaluate((el) => {
+        const tabel = el.closest("table")!;
+        const wadah = tabel.parentElement!;
+        const beku = tabel.querySelector("th")!.getBoundingClientRect().width;
+        const area = wadah.getBoundingClientRect();
+        const tombol = el.getBoundingClientRect();
+        wadah.scrollLeft += tombol.left + tombol.width / 2 - (area.left + (area.width + beku) / 2);
+      });
+      await rincianKeluar.click({ timeout: 8000 });
       await filterKolom.click();
       await expect(sakelarKeluar).not.toBeChecked();
       await page.getByRole("button", { name: "Tampilkan semua", exact: true }).click();
@@ -494,6 +506,7 @@ for (const tema of ["terang", "gelap"])
         await expect(
           page.getByRole("cell", { name: "27/11/2026" }).first(),
         ).toBeVisible();
+        if (tema === "terang") await buktiJarakTabel(page.getByRole("table"), info, slug + "-daftar");
         await gambar("daftar-" + slug);
         await buktiPutaranB(page, info, "revisi-" + slug + "-daftar-" + tema);
         await page.getByRole("button", { name: "Filter Tanggal", exact: true }).click();
@@ -619,6 +632,9 @@ for (const tema of ["terang", "gelap"])
             await expect(sel.locator("tbody").getByText(label, { exact: true })).toHaveCount(0);
           }
         }
+        const rincianBarang = page.getByRole("table", { name: "Rincian Barang" });
+        await cekJarakTabel(rincianBarang);
+        if (tema === "terang") await buktiJarakTabel(rincianBarang, info, slug + "-form");
         await gambar("form-" + slug);
         const hapusBarang = page.getByRole("button", { name: "Hapus Ayam Fillet" });
         await expect(hapusBarang.locator("svg")).toHaveClass(/text-destructive/);
@@ -649,6 +665,9 @@ for (const tema of ["terang", "gelap"])
           "href",
           "/central-kitchen/daftar-stok/?stok=barang-uji",
         );
+        const tabelDetail = page.getByRole("table");
+        await cekJarakTabel(tabelDetail);
+        if (tema === "terang") await buktiJarakTabel(tabelDetail, info, slug + "-detail");
         await gambar("detail-" + slug);
       }
       await ref.close();
