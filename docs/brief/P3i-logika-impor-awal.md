@@ -22,7 +22,7 @@ Berkas sumber ada di laptop owner di `~/Documents/claude-project/SN-Sistem/data-
 6. **Tulis `DEV-P3i.md`**: kontrak fungsi untuk dialog Impor di P3 (masukan, keluaran, laporan, pemanggilan RPC), dan apa yang perlu C#1 pasang di gelombang 1 (pembaca xlsx di browser, pembaruan tipe `packages/db`).
 
 ## Wilayah berkas
-Boleh: `packages/domain/src/impor/**`, `packages/domain/fixtures/impor/**`, `supabase/migrations/` (berkas migrasi baru untuk impor saja), `supabase/tests/` (tes impor saja), `scripts/ck/cek-impor*`, `docs/modul/produksi-ck/DEV-P3i.md`, `QA-P3i.md`.
+Boleh: `packages/domain/src/impor/**`, `packages/domain/fixtures/impor/**`, `supabase/migrations/` (berkas migrasi baru untuk impor saja), `supabase/tests/` (tes impor, plus data uji P2b yang terdampak aturan telepon), migrasi baru yang mewajibkan Telepon pada `ck_simpan_supplier` untuk simpan manual sementara jalur impor tetap boleh kosong (keputusan 91 dan 149, tambahan PM 27 Nov), `scripts/ck/cek-impor*`, `docs/modul/produksi-ck/DEV-P3i.md`, `QA-P3i.md`.
 Dilarang: `packages/db/**` (tipe diperbarui C#1 di gelombang 1), `packages/ui/**`, `apps/**`, `package.json`, `pnpm-lock.yaml`, `packages/domain/src/index.ts` (ekspor lewat jalur `@ssn/domain/impor` di `packages/domain/package.json` boleh bila perlu, sebut di DEV), `.github/**`, migrasi lama.
 
 ## Kriteria selesai
