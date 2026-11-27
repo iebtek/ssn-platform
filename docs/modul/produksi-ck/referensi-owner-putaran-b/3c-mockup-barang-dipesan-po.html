@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup Barang Dipesan</title>
+<style>
+:root{
+  --bg:#f4f4f5; --card:#fafafa; --surface:#ffffff; --border:#e4e4e7; --muted:#f4f4f5;
+  --text:#18181b; --sub:#71717a; --primary:#c8102e; --primary-soft:#fde8eb; --danger:#dc2626;
+  --focus:#c8102e33;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#09090b; --card:#111113; --surface:#18181b; --border:#27272a; --muted:#1f1f23;
+    --text:#fafafa; --sub:#a1a1aa; --primary:#e11d48; --primary-soft:#3b0d16; --danger:#f87171; --focus:#e11d4844;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#09090b; --card:#111113; --surface:#18181b; --border:#27272a; --muted:#1f1f23;
+  --text:#fafafa; --sub:#a1a1aa; --primary:#e11d48; --primary-soft:#3b0d16; --danger:#f87171; --focus:#e11d4844;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:20px;margin:0 0 4px}
+.lead{color:var(--sub);margin:0 0 18px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;color:var(--text);padding:8px 14px;font:inherit;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--primary);color:#fff}
+.label{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--sub);margin:22px 0 8px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.head h2{font-size:17px;margin:0}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:8px;padding:7px 12px;font:inherit;font-weight:500;cursor:pointer}
+.tbl-wrap{border:1px solid var(--border);border-radius:10px;background:var(--surface);overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 10px;text-align:left;vertical-align:top;white-space:nowrap}
+th{background:var(--muted);font-weight:600;font-size:13.5px;padding-top:11px;padding-bottom:11px}
+tbody tr+tr td{border-top:1px solid var(--border)}
+.r{text-align:right}
+.inp,.sel{height:34px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);padding:0 10px;font:inherit;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.inp{justify-content:flex-end}
+.sel::after{content:"";width:8px;height:8px;border-right:1.5px solid var(--sub);border-bottom:1.5px solid var(--sub);transform:rotate(45deg) translateY(-2px);flex:none}
+.w-bahan{min-width:260px}.w-harga{width:130px}.w-sat{width:120px}.w-jml{width:110px}
+.hint{font-size:12px;color:var(--sub);text-align:right;margin-top:3px}
+.sub{padding-top:15px;font-variant-numeric:tabular-nums}
+.del{width:34px;height:34px;border:0;background:transparent;color:var(--danger);border-radius:8px;display:grid;place-items:center;cursor:pointer}
+.del:hover{background:color-mix(in srgb,var(--danger) 12%,transparent)}
+.del svg{width:18px;height:18px}
+.total{display:flex;justify-content:flex-end;gap:24px;padding:12px 4px 0;font-weight:600}
+.note{margin-top:10px;font-size:13px;color:var(--sub)}
+/* HP */
+.phone{width:360px;max-width:100%;margin:0 auto;border:1px solid var(--border);border-radius:24px;background:var(--bg);padding:14px 12px}
+.phone .card{padding:14px;border-radius:14px}
+.phone .w-bahan{min-width:170px}
+.beku{position:sticky;left:0;z-index:1;background:var(--surface);box-shadow:1px 0 0 var(--border)}
+th.beku{background:var(--muted)}
+/* sebelum */
+.old{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-top:10px}
+.old-top{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.old-del{border:1px solid #c0393b;color:#b33a3a;background:transparent;border-radius:8px;padding:6px 12px;font:inherit}
+.old-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr .8fr;gap:10px;margin-top:10px;font-size:13px}
+.old-grid b{display:block;margin-bottom:4px}
+.compare{display:grid;gap:16px}
+@media (max-width:720px){.old-grid{grid-template-columns:1fr 1fr}}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Barang Dipesan (Purchase Order) — mockup</h1>
+  <p class="lead">Usulan: daftar barang di formulir PO memakai tabel seperti <b>Barang Diterima</b> di Faktur. Ikon hapus merah di ujung kanan, sejajar dengan isian.</p>
+
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Ukuran layar">
+      <button type="button" data-view="laptop" aria-pressed="true">Laptop</button>
+      <button type="button" data-view="hp" aria-pressed="false">HP</button>
+    </div>
+    <div class="seg" role="group" aria-label="Tema">
+      <button type="button" data-theme-btn="light" aria-pressed="false">Terang</button>
+      <button type="button" data-theme-btn="dark" aria-pressed="false">Gelap</button>
+    </div>
+  </div>
+
+  <div id="laptop">
+    <div class="label">Sesudah (usulan)</div>
+    <section class="card">
+      <div class="head"><h2>Barang Dipesan</h2><button class="btn" type="button">＋ Atur Barang</button></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th style="width:100%">Bahan</th><th class="r">Harga Satuan (Rp)</th><th>Satuan</th><th class="r">Jumlah</th><th class="r">Subtotal (Rp)</th><th><span style="position:absolute;left:-9999px">Hapus</span></th>
+          </tr></thead>
+          <tbody id="rows-laptop"></tbody>
+        </table>
+      </div>
+      <div class="total"><span>Total</span><span>Rp1.090.000</span></div>
+    </section>
+    <p class="note">Kolom Harga Satuan dan Subtotal hanya tampil untuk peran yang boleh melihat harga (sama seperti sekarang).</p>
+
+    <div class="label">Sebelum (sekarang)</div>
+    <section class="card">
+      <div class="head"><h2>Barang Dipesan</h2><button class="btn" type="button">＋ Atur Barang</button></div>
+      <div class="old">
+        <div class="old-top"><span>Barang 1</span><button class="old-del" type="button">🗑 Hapus</button></div>
+        <div class="old-grid">
+          <div><b>Bahan</b><div class="sel">CK Kresek Bening 24</div></div>
+          <div><b>Jumlah</b><div class="inp">200</div></div>
+          <div><b>Satuan</b><div class="sel">Pcs</div></div>
+          <div><b>Harga satuan</b><div class="inp">450</div></div>
+          <div><b>Subtotal</b><div style="padding-top:7px">Rp90.000</div></div>
+        </div>
+        <div style="margin-top:8px;font-size:13px">Jumlah dasar · 200 Pcs</div>
+      </div>
+    </section>
+  </div>
+
+  <div id="hp" class="hide">
+    <div class="label">Sesudah (usulan) · HP 360 px</div>
+    <div class="phone">
+      <section class="card">
+        <div class="head"><h2>Barang Dipesan</h2><button class="btn" type="button">＋ Atur</button></div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr>
+              <th class="beku">Bahan</th><th class="r">Harga Satuan (Rp)</th><th>Satuan</th><th class="r">Jumlah</th><th class="r">Subtotal (Rp)</th><th></th>
+            </tr></thead>
+            <tbody id="rows-hp"></tbody>
+          </table>
+        </div>
+        <div class="total"><span>Total</span><span>Rp1.090.000</span></div>
+      </section>
+    </div>
+    <p class="note" style="text-align:center">Geser tabel ke kanan. Kolom Bahan tetap terlihat (beku), sama seperti tabel Faktur di HP.</p>
+  </div>
+</div>
+
+<script>
+const data=[
+  {bahan:"CK Kresek Bening 24",harga:"450",sat:"Pcs",jml:"200",dasar:"200 Pcs",sub:"90.000"},
+  {bahan:"CK_Cup Sablon16oz",harga:"500.000",sat:"Dus (2.000pcs)",jml:"2",dasar:"4.000 pcs",sub:"1.000.000"},
+];
+const trash='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
+function row(d,hp){
+  const beda=d.sat!=="Pcs";
+  return `<tr>
+    <td class="${hp?'beku':''}"><div class="sel w-bahan">${d.bahan}</div></td>
+    <td class="r"><div class="inp w-harga">${d.harga}</div></td>
+    <td><div class="sel w-sat">${d.sat}</div></td>
+    <td class="r"><div class="inp w-jml">${d.jml}</div>${beda?`<div class="hint">= ${d.dasar}</div>`:''}</td>
+    <td class="r sub">${d.sub}</td>
+    <td><button class="del" type="button" aria-label="Hapus ${d.bahan}">${trash}</button></td>
+  </tr>`;
+}
+document.getElementById('rows-laptop').innerHTML=data.map(d=>row(d,false)).join('');
+document.getElementById('rows-hp').innerHTML=data.map(d=>row(d,true)).join('');
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  document.getElementById('laptop').classList.toggle('hide',b.dataset.view!=='laptop');
+  document.getElementById('hp').classList.toggle('hide',b.dataset.view!=='hp');
+}));
+document.querySelectorAll('[data-theme-btn]').forEach(b=>b.addEventListener('click',()=>{
+  document.documentElement.dataset.theme=b.dataset.themeBtn;
+  document.querySelectorAll('[data-theme-btn]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+}));
+</script>
+</body>
+</html>
