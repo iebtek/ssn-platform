@@ -148,6 +148,7 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
             <Card className={kartu}>
               <h2 className="font-semibold">Riwayat Harga Beli</h2>
               <Tabel
+                kolomAngka={["Harga faktur", "Modal sesudah"]}
                 pagerAktif={false}
                 kolom={[
                   "Tanggal",

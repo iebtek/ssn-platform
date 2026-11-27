@@ -2,7 +2,7 @@ import { createPortal } from "react-dom";
 import logo from "../../../../../docs/bahan-desain/logo-seblak-ngambek.png";
 import { formatNumber, formatRupiah, formatTanggal } from "../_bersama/isian";
 import type { Baris, Dok, Katalog } from "./data";
-import { jarakTabel } from "../_bersama/tabel-dasar";
+import { jarakTabel, TableCell, TableHead } from "../_bersama/tabel-dasar";
 import "./cetak.css";
 
 export function Cetak({ dok, data, baris }: { dok: Dok; data: Katalog; baris: Baris[] }) {
@@ -24,7 +24,7 @@ export function Cetak({ dok, data, baris }: { dok: Dok; data: Katalog; baris: Ba
           <tr>
             {["No.", "SKU", "Produk", "QTY", "Satuan", ...(data.izin ? ["Harga", "Subtotal"] : [])].map(
               (s) => (
-                <th key={s}>{s}</th>
+                <TableHead key={s} scope="col" angka={s === "Harga" || s === "Subtotal"}>{s}</TableHead>
               ),
             )}
           </tr>
@@ -47,10 +47,10 @@ export function Cetak({ dok, data, baris }: { dok: Dok; data: Katalog; baris: Ba
                 <td>{r.satuan}</td>
                 {data.izin && (
                   <>
-                    <td>{r.harga && formatRupiah(harga)}</td>
-                    <td>
+                    <TableCell angka>{r.harga && formatRupiah(harga)}</TableCell>
+                    <TableCell angka>
                       {r.harga && formatRupiah(r.nilaiTersimpan ?? Math.round((r.hargaAsli ?? harga) * qty))}
-                    </td>
+                    </TableCell>
                   </>
                 )}
               </tr>

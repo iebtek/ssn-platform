@@ -811,21 +811,21 @@ function LayarPembelian({
                           {faktur ? "Produk" : "Bahan"}
                         </TableHead>
                         {data.izin && (
-                          <TableHead scope="col" className="text-right">
+                          <TableHead scope="col" angka>
                             {faktur ? "Harga Beli (Rp)" : "Harga Satuan (Rp)"}
                           </TableHead>
                         )}
                         <TableHead scope="col" className="lg:w-full!">Satuan</TableHead>
-                        <TableHead scope="col" className="text-right">
+                        <TableHead scope="col" angka>
                           {faktur ? "Diterima" : "Jumlah"}
                         </TableHead>
                         {dariPO && (
-                          <TableHead scope="col" className="text-right">
+                          <TableHead scope="col" angka>
                             Sisa
                           </TableHead>
                         )}
                         {data.izin && (
-                          <TableHead scope="col" className="text-right">
+                          <TableHead scope="col" angka>
                             {faktur ? "Total (Rp)" : "Subtotal (Rp)"}
                           </TableHead>
                         )}
@@ -854,11 +854,23 @@ function LayarPembelian({
                           b.nominal !== undefined && angka(b.jumlah)
                             ? formatNumber((angka(b.nominal) ?? 0) / angka(b.jumlah)!)
                             : b.harga;
+                        const keterangan = dariPO
+                          ? `Dipesan ${formatNumber(b.dipesan ?? 0)} · Sudah diterima ${formatNumber(b.lalu)}`
+                          : !faktur && baca
+                            ? `Sisa ${formatNumber(Math.max(0, (b.dipesan ?? 0) - b.lalu))} ${b.satuan}`
+                            : "";
                         return (
                           <TableRow key={b.bahan} data-testid="baris-barang">
                             <TableCell className={kolomNamaBarang}>
                               {baca || dariPO ? (
-                                <TeksSel className={dariPO || (!faktur && baca) ? "max-w-20 font-medium lg:max-w-44" : "max-w-32 font-medium lg:max-w-80"}>{nama}</TeksSel>
+                                <div className="flex h-9 min-w-0 flex-col justify-center">
+                                  <TeksSel className="block max-w-32 leading-5 font-medium lg:max-w-80">{nama}</TeksSel>
+                                  {keterangan && (
+                                    <TeksSel className="block max-w-32 text-xs leading-4 text-muted-foreground lg:max-w-80">
+                                      {keterangan}
+                                    </TeksSel>
+                                  )}
+                                </div>
                               ) : (
                                 <>
                                   <span id={"label-produk-" + i} className="sr-only">
@@ -881,15 +893,9 @@ function LayarPembelian({
                                   />
                                 </>
                               )}
-                              {!faktur && baca && (
-                                <TeksSel className="max-w-10 text-xs text-muted-foreground lg:max-w-36">{` · Sisa ${formatNumber(Math.max(0, (b.dipesan ?? 0) - b.lalu))} ${b.satuan}`}</TeksSel>
-                              )}
-                              {dariPO && (
-                                <TeksSel className="max-w-10 text-xs text-muted-foreground lg:max-w-36">{`Dipesan ${formatNumber(b.dipesan ?? 0)} · Sudah diterima ${formatNumber(b.lalu)}`}</TeksSel>
-                              )}
                             </TableCell>
                             {data.izin && (
-                              <TableCell className="min-w-32 lg:min-w-0">
+                              <TableCell angka className="min-w-32 lg:min-w-0">
                                 <Input
                                   id={"harga-" + i}
                                   aria-label={faktur ? "Harga Beli" : "Harga satuan"}
@@ -976,7 +982,7 @@ function LayarPembelian({
                               </TableCell>
                             )}
                             {data.izin && (
-                              <TableCell className="min-w-32 lg:min-w-0">
+                              <TableCell angka className="min-w-32 lg:min-w-0">
                                 {!faktur ? (
                                   <output aria-label="Subtotal" className="flex h-9 items-center justify-end tabular-nums lg:w-28">
                                     {formatRupiah(subtotal(b))}

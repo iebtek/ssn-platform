@@ -63,3 +63,9 @@ Keputusan 156 menghapus aksi Salin teks dari detail dan daftar Purchase Order. B
 Data Utama berada setelah Beranda Central Kitchen dan berisi Bahan Baku serta Supplier. Pembelian berisi Purchase Order dan Faktur Pembelian. Menu samping memakai grup ruang kerja, sedangkan pencarian menyaring Contoh gaya. Rute Contoh Komponen tetap tersedia lewat alamat langsung.
 
 Breadcrumb grup di CK memakai menu dengan indikator halaman aktif dan mendukung navigasi keyboard. Tautan Central Kitchen kembali ke Beranda. Aturan klik grup Putaran C menggantikan perilaku buka menu pertama dari U15.
+
+## Langkah 15 · Temuan awal Staging
+
+Keterangan U27 memakai satu blok 36 px dengan nama 20 px di atas dan keterangan 16 px di bawah. Kedua teks bisa dipotong dengan elipsis dan dibaca lengkap lewat tooltip. Tabel transaksi memakai nama barang sesuai U26. Pencarian Atur Barang dan format cetak PO tetap memakai SKU.
+
+Kolom harga dan nilai PO/Faktur memakai opsi `angka` dari tabel bersama untuk judul dan isi. Opsi yang sama dipakai di cetak PO.

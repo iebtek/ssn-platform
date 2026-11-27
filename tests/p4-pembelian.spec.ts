@@ -130,6 +130,12 @@ for (const tema of ["terang", "gelap"])
     await page.emulateMedia({ media: "print" });
     await expect(page.locator(".po-cetak")).toContainText(draft.nomor);
     await expect(page.locator(".po-cetak img")).toBeVisible();
+    const cetak = page.locator(".po-cetak");
+    for (const uang of ["Harga", "Subtotal"]) {
+      await expect(cetak.getByRole("columnheader", { name: uang, exact: true })).toHaveCSS("text-align", "right");
+    }
+    await expect(cetak.locator("tbody tr").first().getByRole("cell").nth(5)).toHaveCSS("text-align", "right");
+    await expect(cetak.locator("tbody tr").first().getByRole("cell").nth(6)).toHaveCSS("text-align", "right");
     await expect(page.locator(".po-cetak").getByRole("heading", { name: "Catatan:" })).toBeVisible();
     if (info.project.name === "chromium-1280") {
       const pdf = await page.pdf({ preferCSSPageSize: true });

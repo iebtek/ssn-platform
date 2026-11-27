@@ -53,3 +53,9 @@ Badge Minus memakai komponen Badge destructive dari gaya B di daftar, detail dan
 ## Putaran C · Tabel Satuan Bahan
 
 Form Bahan Baku memakai `_bersama/tabel-dasar.tsx` untuk menampilkan satuan dalam satu tabel. Nama Satuan tetap terlihat saat tabel digeser di HP. Konversi, SKU, harga beli dan harga modal memakai kolom sendiri. Satuan dasar ditandai dengan baris abu-abu dan ikon gembok, dan nama satuan dasar bisa diisi saat membuat bahan. Tombol Tambah satuan ada di kepala kartu sampai batas tiga satuan tercapai.
+
+## Langkah 15 · Stok fase 1
+
+Tabel barang di form dan detail Opname serta Terbuang menampilkan nama barang. Dialog Atur Barang tetap menampilkan dan mencari SKU. Form Opname membiarkan isian kosong dan detail menampilkannya sebagai tanda pisah. Daftar Stok dan Riwayat Harga Beli memakai opsi angka bersama untuk meratakan judul dan nilai.
+
+`tests/alur-stok.spec.ts` membuat data fiktif sendiri dan menghubungkan Faktur, Opname, Terbuang, serta Void dengan rekap bulanan dan Detail Stok. `supabase/tests/p5_buku_stok.test.sql` mencocokkan saldo setiap barang dengan jumlah perubahan buku stok. Jalankan tes SQL sesudah Playwright untuk mencakup data yang dibuat alur tersebut.
