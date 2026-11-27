@@ -9,9 +9,9 @@ export const centralKitchen: Workspace = {
   subtitle: "Produksi & Tim",
   home: "Beranda Central Kitchen",
   groups: [
+    { name: "Data Utama", children: ["Bahan Baku", "Supplier"] },
     { name: "Stok", children: ["Daftar Stok", "Stok Opname", "Stok Terbuang"] },
-    { name: "Pembelian", children: ["Purchase Order", "Faktur Pembelian", "Supplier"] },
-    { name: "Bahan Baku" },
+    { name: "Pembelian", children: ["Purchase Order", "Faktur Pembelian"] },
     { name: "Produksi", children: ["Acuan Produksi", "Rencana Produksi", "Log Produksi", "Daftar Log"] },
     { name: "Penjualan ke Outlet" },
   ],
