@@ -10,6 +10,7 @@ import {
 } from "@ssn/ui/components/alert-dialog";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { Plus, Pencil, Trash2, ArrowLeft, CircleCheck, CircleAlert } from "lucide-react";
+import { GalatMuat, useVersiSesiCK } from "./muat";
 import { AksiBaris } from "./aksi-baris";
 import { kartuIsian, latarIsian } from "./kartu-catatan";
 import { ProductFilter } from "./filter";
@@ -156,19 +157,26 @@ export function useDaftar<T>(ambil: () => Promise<T>) {
   const [data, setData] = useState<T>();
   const [error, setError] = useState("");
   const [versi, setVersi] = useState(0);
+  const sesi = useVersiSesiCK();
   useEffect(() => {
     let aktif = true;
     ambil()
       .then((hasil) => {
-        if (aktif) setData(hasil);
+        if (aktif) {
+          setError("");
+          setData(hasil);
+        }
       })
       .catch((e) => {
-        if (aktif) setError(galat(e));
+        if (aktif) {
+          setData(undefined);
+          setError(galat(e));
+        }
       });
     return () => {
       aktif = false;
     };
-  }, [ambil, versi]);
+  }, [ambil, versi, sesi]);
   function muat() {
     setError("");
     setData(undefined);
@@ -318,18 +326,8 @@ export function DaftarInduk<T extends Baris>(p: {
             )}
           </>
         }
-        pesan={
-          p.error ? (
-            <span role="alert">
-              {p.error}{" "}
-              <Button variant="outline" onClick={p.muat}>
-                Coba lagi
-              </Button>
-            </span>
-          ) : !p.rows ? (
-            <span role="status">Memuat daftar…</span>
-          ) : undefined
-        }
+        memuat={!p.rows && !p.error}
+        pesan={p.error ? <GalatMuat galat={p.error} coba={p.muat} ulangGalatBiasa /> : undefined}
         rows={rows.map((r) => ({
           id: r.id,
           sel: p

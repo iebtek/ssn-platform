@@ -56,6 +56,7 @@ export function DaftarDokumen({
       </header>
       <TabelCK
         judul={judul}
+        memuat={memuat && !error}
         page={page}
         setPage={setPage}
         kolom={["Nomor", "Tanggal", "Status", ...kolom]}
@@ -76,7 +77,7 @@ export function DaftarDokumen({
           error ? (
             <p role="alert">{error}</p>
           ) : (
-            <p role="status">{memuat ? "Memuat dokumen…" : "Belum ada dokumen untuk pilihan ini."}</p>
+            <p role="status">Belum ada dokumen untuk pilihan ini.</p>
           )
         }
         cari={

@@ -115,3 +115,16 @@ Typecheck, lint, tes unit, build, dan 40 skenario Playwright terdampak lolos di 
 Tangkapan `*-u19-*.png` hanya memuat tabel yang berubah, dalam tema terang di Chromium 360 dan 1280 px. Staging dan iPhone fisik belum diuji.
 
 Typecheck, lint, 88 tes unit, dan build lokal lolos. Regresi Playwright mencakup 153 skenario utama dan 3 skenario alamat kosong. Dua skenario pembelian yang sempat gagal karena kontras teks satuan lolos setelah perbaikan, bersama 17 skenario P4/P5 lain yang diuji ulang.
+
+## Perbaikan pemuat CK (28 Nov)
+
+| Kriteria | Bukti lokal |
+| --- | --- |
+| Kunci sesi | Dua tes unit memeriksa urutan, pelepasan saat galat, dan pembatasan waktu tunggu. Playwright memasang Web Locks yang tidak pernah selesai sebelum klien dibuat. Data Stok Opname tetap tampil dalam 6 detik. |
+| Tab kembali aktif | Playwright mensimulasikan 61 detik di latar dan memeriksa urutan permintaan refresh sesi lalu daftar Stok Opname. |
+| Waktu habis dan coba lagi | Playwright menahan kedua permintaan Stok Opname sampai melewati batas 15 detik masing-masing. Kotak galat muncul dan tombol Coba lagi memuat kembali data. Respons database `AKSES_DITOLAK` tetap tampil dan hanya satu permintaan dikirim. |
+| Animasi pilihan C | Playwright memeriksa lima baris kerangka, kepala tabel asli, tepi 16 px, dan animasi yang berhenti dalam mode kurangi gerakan. Tangkapan `*-memuat-*-kerangka.png` dan `*-memuat-*-galat.png` mencakup terang 360/1280 dan gelap 1280. |
+
+Kasus asli di Staging, login Google sungguhan, dan iPhone fisik belum diuji.
+
+Typecheck, lint, 90 tes unit, dan build lokal lolos. Regresi Playwright penuh lulus 167 skenario. Dua salinan uji batas waktu dilewati karena durasi nyata diperiksa di Chromium 1280. Uji ulang perubahan terakhir lulus 31 skenario, termasuk enam pemeriksaan baru atas kerangka daftar dan detail PO di tiga proyek browser. Tiga skenario konfigurasi alamat kosong juga lulus.

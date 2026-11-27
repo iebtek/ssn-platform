@@ -1,6 +1,7 @@
 "use client";
 import { BilahFilter } from "../_bersama/bilah-filter";
 import Link from "next/link";
+import { GalatMuat, KerangkaMuat } from "../_bersama/muat";
 import { useCallback, useState, useEffect } from "react";
 import { Eye, Plus } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
@@ -54,7 +55,7 @@ const kolom = [
 ];
 const kolomAngka = kolom.slice(kolom.indexOf("Min"), kolom.indexOf("Status"));
 function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
-  const { data, galat } = useMuat(useCallback(() => rincianStok(b.id), [b.id]));
+  const { data, galat, muat } = useMuat(useCallback(() => rincianStok(b.id), [b.id]));
   function link(id: string) {
     const d = data?.dok.get(id);
     return d ? (
@@ -115,9 +116,9 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
         </div>
       </Card>
       {galat ? (
-        <p role="alert">{galat}</p>
+        <GalatMuat galat={galat} coba={muat} />
       ) : !data ? (
-        <p role="status">Memuat pergerakan…</p>
+        <KerangkaMuat kolom={["Tanggal", "Gerakan", "Perubahan", "Stok Setelah", "Dokumen"]} />
       ) : (
         <>
           <Card className={kartu}>
@@ -218,10 +219,9 @@ export default function Page() {
           asal="Daftar Stok"
           buka={() => buka("")}
         />
-        <p role="status">
-          {items.galat ||
-            (items.data ? "Barang tidak ditemukan." : "Memuat stok…")}
-        </p>
+        {items.galat ? <GalatMuat galat={items.galat} coba={items.muat} /> : items.data ? (
+          <p role="status">Barang tidak ditemukan.</p>
+        ) : <KerangkaMuat kolom={["Tanggal", "Gerakan", "Dokumen", "Stok Setelah"]} />}
       </section>
     );
   }
@@ -360,9 +360,12 @@ export default function Page() {
         <p className="text-sm text-muted-foreground">{angka(minus)} stok minus</p>
       )}
       {items.galat || rekap.galat ? (
-        <p role="alert">{items.galat || rekap.galat}</p>
+        <GalatMuat galat={items.galat || rekap.galat!} coba={() => {
+          if (items.galat) items.muat();
+          if (rekap.galat) rekap.muat();
+        }} />
       ) : !items.data || !rekap.data ? (
-        <p role="status">Memuat stok…</p>
+        <KerangkaMuat kolom={cols} />
       ) : (
         <Tabel
           periode={mulai + "/" + akhir}

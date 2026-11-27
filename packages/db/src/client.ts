@@ -1,8 +1,13 @@
 import { pesanGalatCK } from "./galat-ck";
+import { buatKunciTab } from "./kunci-tab";
+import { fetchBerbatas } from "./permintaan";
+export { galatKoneksiCK } from "./permintaan";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types.generated";
 
 export class LoginBelumDisiapkan extends Error {}
+
+const kunciTab = buatKunciTab();
 
 export function createBrowserClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -11,7 +16,11 @@ export function createBrowserClient() {
   if (!url || !anonKey) {
     throw new LoginBelumDisiapkan();
   }
-  return createClient<Database>(url, anonKey);
+  return createClient<Database>(url, anonKey, {
+    auth: { lock: kunciTab },
+    db: { retry: false },
+    global: { fetch: fetchBerbatas },
+  });
 }
 
 export type Undangan = Database["public"]["Tables"]["undangan"]["Row"];

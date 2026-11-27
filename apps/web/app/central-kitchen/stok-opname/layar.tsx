@@ -1,9 +1,10 @@
 "use client";
 import { SatuanTersimpan } from "../_bersama/isian";
 import { BilahFilter } from "../_bersama/bilah-filter";
+import { GalatMuat, GarisMemuat, KerangkaMuat } from "../_bersama/muat";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Check, Trash2 } from "lucide-react";
-import { jalankanCK } from "@ssn/db";
+import { galatKoneksiCK, jalankanCK } from "@ssn/db";
 import { toBase, parseNonNegativeNumber } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
@@ -221,17 +222,22 @@ export function Layar({ jenis }: { jenis: Jenis }) {
     isiAlasan("");
     setDialog(mode);
   }
+  const [drafMuat, setDrafMuat] = useState<Dokumen>();
   async function ubahDariDaftar(draf: Dokumen) {
     if (kunci.current) return;
     kunci.current = true;
     setSibuk(true);
     setGalat("");
+    setDrafMuat(draf);
     try {
       const { baris } = await detail(jenis, draf.id);
+      setDrafMuat(undefined);
       arah(draf.id);
       form(draf, baris);
     } catch (e) {
-      setGalat(e instanceof Error ? e.message : "Gagal membuka draf.");
+      const pesan = e instanceof Error ? e.message : "Gagal membuka draf.";
+      if (!pesan.includes(galatKoneksiCK)) setDrafMuat(undefined);
+      setGalat(pesan);
     } finally {
       kunci.current = false;
       setSibuk(false);
@@ -352,7 +358,18 @@ export function Layar({ jenis }: { jenis: Jenis }) {
     docs.galat ||
     katalogData.galat ||
     (id && isi.galat);
-  const pesan = error ? (
+  const kolomDaftar = ["Nomor", ...["Tanggal", "Status"].filter((k) => kolomDok.includes(k)), "Aksi"];
+  const pesan = error && error.includes(galatKoneksiCK) ? (
+    <GalatMuat galat={error} coba={() => {
+      if (galat) {
+        setGalat("");
+        if (drafMuat) void ubahDariDaftar(drafMuat);
+      }
+      for (const sumber of [docs, katalogData, isi, saldoTanggal]) {
+        if (sumber.galat) sumber.muat();
+      }
+    }} />
+  ) : error ? (
     <p
       role="alert"
       className="rounded-lg border border-destructive bg-destructive/10 p-3 text-foreground"
@@ -370,7 +387,8 @@ export function Layar({ jenis }: { jenis: Jenis }) {
   ) : null;
   if (!id && !edit)
     return (
-      <section className={daftarLayout}>
+      <section className={"relative " + daftarLayout}>
+        {!docs.data && !error && <GarisMemuat />}
         <header className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className={judul}>{nama}</h1>
@@ -430,11 +448,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
           <Tabel
             periode={dari + "/" + akhir}
             rapat
-            kolom={[
-              "Nomor",
-              ...["Tanggal", "Status"].filter((k) => kolomDok.includes(k)),
-              "Aksi",
-            ]}
+            kolom={kolomDaftar}
             baris={docs.data
               .filter(
                 (d) =>
@@ -479,7 +493,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
               }))}
           />
         ) : (
-          !error && <p role="status">Memuat dokumen…</p>
+          !error && <KerangkaMuat kolom={kolomDaftar} garis={false} />
         )}
       </section>
     );
@@ -516,11 +530,11 @@ export function Layar({ jenis }: { jenis: Jenis }) {
       <section className={kartu}>
         {kembali}
         <h1 className={judul}>Detail {nama}</h1>
-        {pesan || (
-          <p role="status">
-            {docs.data && !doc ? "Dokumen tidak ditemukan." : "Memuat dokumen…"}
-          </p>
-        )}
+        {pesan || (docs.data && !doc ? <p role="status">Dokumen tidak ditemukan.</p> : (
+          <KerangkaMuat kolom={so
+            ? ["Barang", "Stok Sistem", "Stok Fisik", "Selisih saat hitung", "Telat Input", "Total", "Catatan"]
+            : ["Barang", "Stok Tersedia", "Jumlah", "Satuan", "Alasan", "Catatan", "Foto"]} />
+        ))}
       </section>
     );
   const title = edit ? (id ? "Ubah Draf " : "Buat ") + nama : "Detail " + nama;

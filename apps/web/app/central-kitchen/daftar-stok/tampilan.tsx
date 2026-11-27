@@ -1,4 +1,5 @@
 "use client";
+import { useVersiSesiCK } from "../_bersama/muat";
 import { Pilihan } from "../_bersama/pilihan";
 import { useEffect, useState, type ReactNode } from "react";
 import styles from "./tabel.module.css";
@@ -159,12 +160,15 @@ export function Aksi({
 export function useMuat<T>(ambil: () => Promise<T>): {
   data?: T;
   galat?: string;
+  muat: () => void;
 } {
   const [hasil, set] = useState<{
     ambil: typeof ambil;
     data?: T;
     galat?: string;
   }>();
+  const sesi = useVersiSesiCK();
+  const [versi, setVersi] = useState(0);
   useEffect(() => {
     let aktif = true;
     ambil().then(
@@ -178,8 +182,11 @@ export function useMuat<T>(ambil: () => Promise<T>): {
     return () => {
       aktif = false;
     };
-  }, [ambil]);
-  return hasil?.ambil === ambil ? hasil : {};
+  }, [ambil, sesi, versi]);
+  return {
+    ...(hasil?.ambil === ambil ? hasil : {}),
+    muat: () => { set(undefined); setVersi((v) => v + 1); },
+  };
 }
 export function tanggalTabel(iso: string) {
   const [tahun, bulan, hari] = iso.split("-");

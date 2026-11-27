@@ -1,4 +1,5 @@
 "use client";
+import { BarisKerangka, GarisMemuat } from "./muat";
 import { useState, type ReactNode } from "react";
 import { ChevronsLeft, ChevronLeft, ChevronRight, ChevronsRight } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
@@ -30,6 +31,7 @@ export function TabelCK({
   toolbar,
   cari,
   pesan,
+  memuat,
   aksi,
   page,
   setPage,
@@ -40,6 +42,7 @@ export function TabelCK({
   toolbar: ReactNode;
   cari?: ReactNode;
   pesan?: ReactNode;
+  memuat?: boolean;
   aksi?: boolean;
   page: number;
   setPage: (n: number) => void;
@@ -90,7 +93,8 @@ export function TabelCK({
         onScrollCapture={(e) => setTergulir((e.target as HTMLElement).scrollLeft > 0)}
         className="relative min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]"
       >
-        <Table aria-label={judul} className="w-full">
+        {memuat && <GarisMemuat />}
+        <Table aria-busy={memuat || undefined} aria-label={judul} className="w-full">
           <TableHeader className="sticky top-0 z-10 bg-muted">
             <TableRow>
               {tampil.map((k, i) => (
@@ -122,7 +126,7 @@ export function TabelCK({
                 {aksi && <TableCell className="sticky right-0 bg-background">{r.aksi}</TableCell>}
               </TableRow>
             ))}
-            {!rows.length && (
+            {memuat ? <BarisKerangka kolom={[...tampil, ...(aksi ? ["Aksi"] : [])]} /> : !rows.length && (
               <TableRow>
                 <TableCell className="h-24 text-center" colSpan={tampil.length + Number(!!aksi)}>
                   {pesan || <span role="status">Belum ada data yang sesuai.</span>}

@@ -1,10 +1,11 @@
 "use client";
 import { SatuanTersimpan } from "../_bersama/isian";
 
+import { GalatMuat, KerangkaMuat, useVersiSesiCK } from "../_bersama/muat";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { jalankanCK } from "@ssn/db";
+import { Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { galatKoneksiCK, jalankanCK } from "@ssn/db";
 import {
   formatNumber,
   formatRupiah,
@@ -147,7 +148,7 @@ function kosong(): Dok {
 
 export function Pembelian({ jenis }: { jenis: Jenis }) {
   return (
-    <Suspense fallback={<p role="status">Memuat pembelian…</p>}>
+    <Suspense fallback={<KerangkaMuat kolom={["Nomor", "Tanggal", "Status", "Supplier", "Aksi"]} />}>
       <DariAlamat jenis={jenis} />
     </Suspense>
   );
@@ -189,6 +190,12 @@ function LayarPembelian({
   const alamatDaftar = faktur ? "/central-kitchen/faktur-pembelian/" : "/central-kitchen/purchase-order/";
   const judul = faktur ? "Faktur Pembelian" : "Purchase Order";
   const [data, setData] = useState<Katalog>();
+  const [galatMuat, setGalatMuat] = useState("");
+  const [versiMuat, setVersiMuat] = useState(0);
+  const [versiSegar, setVersiSegar] = useState(0);
+  const [aksiMuat, setAksiMuat] = useState<{ ulang: () => void; sibuk: boolean }>();
+  const sesi = useVersiSesiCK();
+  const versiTerakhir = useRef({ sesi, versiSegar });
   const [dok, setDok] = useState<Dok>(kosong);
   const [rows, setRows] = useState<Baris[]>([]);
   const [layar, setLayar] = useState<"daftar" | "form" | "detail">("daftar");
@@ -241,24 +248,65 @@ function LayarPembelian({
       }
       setData(k);
     }
-    muat().catch(() => {
-      if (aktif) setGalat("Data pembelian gagal dimuat. Muat ulang halaman.");
+    muat().catch((e: unknown) => {
+      if (aktif) setGalatMuat(e instanceof Error && e.message.includes(galatKoneksiCK)
+        ? galatKoneksiCK : "Data pembelian gagal dimuat. Muat ulang halaman.");
     });
     return () => {
       aktif = false;
     };
-  }, [jenis, id, judul, poAwal]);
-  async function kerja(fn: () => Promise<void>) {
+  }, [jenis, id, judul, poAwal, versiMuat]);
+  const terapkanDetailSegar = useEffectEvent((awal: Dok, d: Dok, items: Baris[]) => {
+    if (layar !== "detail" || dialog || kunci.current || dok !== awal) return;
+    setDok(d);
+    setRows(items);
+  });
+  const segarkan = useEffectEvent(async (aktif: () => boolean) => {
+    if (!data) {
+      setVersiMuat((v) => v + 1);
+      return;
+    }
+    const k = await katalog(jenis);
+    if (!aktif()) return;
+    setData((lama) => lama === data ? k : lama);
+    if (layar !== "detail" || dialog || kunci.current) return;
+    const d = k.daftar.find((item) => item.id === dok.id);
+    if (!d) return;
+    const items = await barisDok(jenis, d);
+    if (aktif()) terapkanDetailSegar(dok, d, items);
+  });
+  useEffect(() => {
+    if (versiTerakhir.current.sesi === sesi && versiTerakhir.current.versiSegar === versiSegar) return;
+    versiTerakhir.current = { sesi, versiSegar };
+    let aktif = true;
+    segarkan(() => aktif).then(
+      () => { if (aktif) setGalatMuat(""); },
+      (e: unknown) => {
+        if (aktif) setGalatMuat(e instanceof Error ? e.message : "Gagal memuat data.");
+      },
+    );
+    return () => { aktif = false; };
+  }, [sesi, versiSegar]);
+  function ulangMuat() {
+    setGalatMuat("");
+    if (data) setVersiSegar((v) => v + 1);
+    else setVersiMuat((v) => v + 1);
+  }
+  async function kerja(fn: () => Promise<void>, ulang?: () => void) {
     if (kunci.current) return;
     kunci.current = true;
     setSibuk(true);
+    setAksiMuat(ulang ? { ulang, sibuk: true } : undefined);
     setLokasiGalat("");
     setGalat("");
     setPesan("");
     try {
       await fn();
+      setAksiMuat(undefined);
     } catch (e) {
-      setGalat(e instanceof Error ? e.message : "Permintaan gagal. Coba lagi.");
+      const pesan = e instanceof Error ? e.message : "Permintaan gagal. Coba lagi.";
+      setAksiMuat(ulang && pesan.includes(galatKoneksiCK) ? { ulang, sibuk: false } : undefined);
+      setGalat(pesan);
     } finally {
       kunci.current = false;
       setSibuk(false);
@@ -332,7 +380,7 @@ function LayarPembelian({
         setDialog(aksi);
       }
       if (aksi === "final") siapkanFinal(d, items);
-    });
+    }, () => buka(d, aksi));
   }
   function baru() {
     if (!data || sibuk) return;
@@ -350,7 +398,7 @@ function LayarPembelian({
       const items = po ? await barisPO(id, true) : [];
       ubah({ po: id, supplier: po?.supplier ?? "" });
       setRows(items);
-    });
+    }, () => sumber(id));
   }
   function simpanBarang() {
     setRows(
@@ -520,9 +568,11 @@ function LayarPembelian({
   const namaSupplier = (id: string) => data?.supplier.find((s) => s.id === id)?.nama ?? "Supplier terhapus";
   const pemasok = data?.supplier.find((s) => s.id === dok.supplier);
   const tindakan = aksiDok(jenis, dok);
+  const kolomBarang = [faktur ? "Produk" : "Bahan", faktur ? "Harga Beli (Rp)" : "Harga Satuan (Rp)", "Satuan", faktur ? "Diterima" : "Jumlah", ...(dariPO ? ["Sisa"] : []), faktur ? "Total (Rp)" : "Subtotal (Rp)"];
   const umpan = (
     <>
-      {galat && (
+      {galatMuat && <GalatMuat galat={galatMuat} coba={ulangMuat} />}
+      {galat && aksiMuat ? <GalatMuat galat={galat} coba={aksiMuat.ulang} /> : galat && (
         <p
           ref={info}
           role="alert"
@@ -543,11 +593,11 @@ function LayarPembelian({
       )}
     </>
   );
-  if (id !== null && !data) {
+  if ((id !== null || poAwal !== null) && !data) {
     return (
       <Card className="bg-sidebar p-4 md:p-6">
         <h1 className="text-2xl font-bold tracking-tight">{judul}</h1>
-        {galat ? (
+        {galat || galatMuat ? (
           <>
             {umpan}
             <Link
@@ -559,7 +609,7 @@ function LayarPembelian({
             </Link>
           </>
         ) : (
-          <p role="status">Memuat detail dokumen…</p>
+          <KerangkaMuat kolom={kolomBarang} />
         )}
       </Card>
     );
@@ -581,10 +631,12 @@ function LayarPembelian({
           buat={baru}
           pilihAksi={buka}
           data={data}
+          memuat={!data && !galatMuat}
           status={status}
           sibuk={sibuk}
         />
       </div>
+      {aksiMuat?.sibuk && <KerangkaMuat kolom={kolomBarang} />}
       {layar !== "daftar" && data && (
         <>
           <Link
