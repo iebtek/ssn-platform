@@ -207,7 +207,7 @@ export function Daftar({
                 {opsi
                   .filter((k) => kolom.includes(k))
                   .map((k) => (
-                    <TableHead scope="col" key={k}>
+                    <TableHead scope="col" key={k} angka={k === "Total"}>
                       {k}
                     </TableHead>
                   ))}
@@ -229,7 +229,7 @@ export function Daftar({
                     </TableCell>
                   )}
                   {kolom.includes("Supplier") && <TableCell>{nama(d)}</TableCell>}
-                  {data?.izin && kolom.includes("Total") && <TableCell>{formatRupiah(d.total)}</TableCell>}
+                  {data?.izin && kolom.includes("Total") && <TableCell angka>{formatRupiah(d.total)}</TableCell>}
                   <TableCell className="sticky right-0 bg-background">
                     {pakaiMenu ? (
                       <DropdownMenu>

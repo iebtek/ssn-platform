@@ -36,6 +36,8 @@
   .po-cetak td {
     border-bottom: 1px solid;
     padding-block: 2mm;
+  }
+  .po-cetak :is(th, td):not(.text-right) {
     text-align: left;
   }
   .po-cetak thead {
@@ -46,7 +48,6 @@
   }
 }
 @media print {
-  .po-cetak :is(th, td):last-child,
   .po-cetak footer {
     text-align: right;
   }
