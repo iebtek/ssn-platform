@@ -1,0 +1,114 @@
+<title>Pola Judul Halaman Detail CK</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: daftar contoh kepala halaman, dikelompokkan per pilihan; bingkai HP menyempit ke 360 px */
+:root{--bg:#f4f4f5;--card:#fafafa;--surface:#fff;--border:#e4e4e7;--muted:#f4f4f5;--text:#18181b;--sub:#71717a;--primary:#c8102e;
+--g-bg:#e7f6ec;--g:#1f7a3d;--r-bg:#fde8e8;--r:#b42318;--n-bg:#efeff1;--n:#52525b;--y-bg:#fdf3d7;--y:#8a5a00;--ok-bg:#e7f6ec;--ok:#1f7a3d}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#09090b;--card:#111113;--surface:#18181b;--border:#2a2a2e;--muted:#1f1f23;--text:#fafafa;--sub:#a1a1aa;--primary:#e11d48;
+--g-bg:#12301d;--g:#6ee7a0;--r-bg:#3a1212;--r:#fca5a5;--n-bg:#27272a;--n:#d4d4d8;--y-bg:#33270a;--y:#fcd34d;--ok-bg:#12301d;--ok:#6ee7a0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#09090b;--card:#111113;--surface:#18181b;--border:#2a2a2e;--muted:#1f1f23;--text:#fafafa;--sub:#a1a1aa;--primary:#e11d48;
+--g-bg:#12301d;--g:#6ee7a0;--r-bg:#3a1212;--r:#fca5a5;--n-bg:#27272a;--n:#d4d4d8;--y-bg:#33270a;--y:#fcd34d;--ok-bg:#12301d;--ok:#6ee7a0;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:20px;margin:0 0 4px;text-wrap:balance}.lead{color:var(--sub);margin:0 0 16px;max-width:780px}
+.bar{display:flex;flex-wrap:wrap;gap:8px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;color:var(--text);padding:8px 14px;font:inherit;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--primary);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+.sec{margin-top:30px}
+.sec>h2{font-size:16px;margin:0 0 4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sec>p{margin:0 0 12px;color:var(--sub);font-size:13px;max-width:780px}
+.rec{font-size:11px;background:var(--ok-bg);color:var(--ok);border-radius:999px;padding:2px 8px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+body.hp .grid{grid-template-columns:repeat(auto-fill,minmax(300px,360px))}
+.frame{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;min-width:0}
+body.hp .frame{max-width:360px}
+.cap{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--sub);margin-bottom:10px}
+.back{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--sub);margin-bottom:6px}
+.trow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.t{font-size:24px;font-weight:700;letter-spacing:-.01em;line-height:1.2;margin:0}
+body.hp .t{font-size:22px}
+.subl{color:var(--sub);margin-top:2px;font-variant-numeric:tabular-nums}
+.st{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px 2px 8px;font-size:13px;font-weight:500;white-space:nowrap}
+.st svg{width:14px;height:14px}
+.st.g{background:var(--g-bg);color:var(--g)}.st.r{background:var(--r-bg);color:var(--r)}.st.n{background:var(--n-bg);color:var(--n)}.st.y{background:var(--y-bg);color:var(--y)}
+.box{margin-top:12px;border:1px dashed var(--border);border-radius:10px;padding:10px 12px;color:var(--sub);font-size:12.5px}
+.note{margin-top:8px;font-size:12.5px;color:var(--sub)}
+.warn{color:var(--r)}
+.rules{margin:0;padding-left:18px;color:var(--sub);font-size:13px;max-width:780px;display:grid;gap:4px}
+</style>
+
+<div class="wrap">
+  <h1>Pola judul halaman detail — 2 pilihan</h1>
+  <p class="lead">Saat ini judul halaman detail belum seragam. Purchase Order memakai "Purchase Order" + status, sedangkan Stok Opname memakai "Detail Stok Opname" + nomor di bawah. Pilih satu pola untuk semua: PO, Faktur, Stok Opname, Stok Terbuang, Bahan Baku, Supplier, Detail Stok. Yang berubah hanya kepala halaman; kartu "Informasi dokumen" di bawahnya tetap.</p>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Tema"><button type="button" data-t="light" aria-pressed="false">Terang</button><button type="button" data-t="dark" aria-pressed="false">Gelap</button></div>
+    <div class="seg" role="group" aria-label="Ukuran layar"><button type="button" data-w="lp" aria-pressed="true">Laptop</button><button type="button" data-w="hp" aria-pressed="false">HP 360 px</button></div>
+  </div>
+
+  <section class="sec">
+    <h2>Sekarang (belum seragam)</h2>
+    <p>Dua pola yang dipakai saat ini.</p>
+    <div class="grid" id="now"></div>
+  </section>
+
+  <section class="sec">
+    <h2>A. Nama menu + status, nomor di bawah <span class="rec">rekomendasi</span></h2>
+    <p>Judul tidak pernah berubah (sama dengan nama menu di breadcrumb). Status langsung terlihat di samping judul, nomor di baris kecil di bawahnya. Pendek, jadi muat satu baris di HP. Ini pola PO sekarang ditambah nomor.</p>
+    <div class="grid" id="optA"></div>
+  </section>
+
+  <section class="sec">
+    <h2>B. Kata kerja + nama menu + status, nomor di bawah</h2>
+    <p>Judul menyebut sedang apa ("Buat", "Ubah Draf", "Detail"). Lebih jelas tentang mode layar, tetapi judul lebih panjang dan di HP sering turun ke baris kedua.</p>
+    <div class="grid" id="optB"></div>
+  </section>
+
+  <section class="sec">
+    <h2>Aturan yang akan ditulis bila A dipilih (U24)</h2>
+    <ul class="rules">
+      <li>Judul = nama menu persis seperti di breadcrumb, tanpa "Buat", "Ubah", atau "Detail".</li>
+      <li>Di samping judul: lencana status bersama (U23). Dokumen baru tampil "Draf".</li>
+      <li>Baris kecil di bawah judul: nomor dokumen ("Nomor otomatis saat disimpan" bila baru). Data utama: SKU atau "Data baru". Detail Stok: nama barang · SKU.</li>
+      <li>Satu komponen kepala halaman bersama di <code>_bersama/</code>, dipakai semua layar detail CK.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+const ic={
+  draf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>',
+  void:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg>',
+  tipis:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3 2 20h20Z"/><path d="M12 10v4M12 17h.01"/></svg>'
+};
+const st={Draf:['n',ic.draf],Tersimpan:['g',ic.ok],Diterima:['g',ic.ok],Aktif:['g',ic.ok],Void:['r',ic.void],Menipis:['y',ic.tipis]};
+const pill=s=>s?`<span class="st ${st[s][0]}">${st[s][1]}${s}</span>`:'';
+function frame(cap,back,title,status,sub,extra){
+  return `<div class="frame"><div class="cap">${cap}</div><div class="back">← Kembali ke ${back}</div>
+  <div class="trow"><p class="t">${title}</p>${pill(status)}</div>${sub?`<div class="subl">${sub}</div>`:''}
+  <div class="box">Kartu "Informasi dokumen" (tetap seperti sekarang)</div>${extra?`<div class="note">${extra}</div>`:''}</div>`;
+}
+document.getElementById('now').innerHTML=
+  frame('Purchase Order · draf tersimpan','Purchase Order','Purchase Order','Draf','','Nomor hanya ada di dalam kartu, tidak di kepala.')+
+  frame('Stok Opname · tersimpan','Stok Opname','Detail Stok Opname','','SO-2611-0004','Status hanya ada di dalam kartu, tidak di kepala.')+
+  frame('Bahan Baku · ubah','Bahan Baku','Bahan Baku','','','Tanpa status dan SKU di kepala.');
+document.getElementById('optA').innerHTML=
+  frame('Purchase Order · baru','Purchase Order','Purchase Order','Draf','Nomor otomatis saat disimpan')+
+  frame('Purchase Order · draf tersimpan','Purchase Order','Purchase Order','Draf','PO-2611-0012')+
+  frame('Faktur Pembelian · tersimpan','Faktur Pembelian','Faktur Pembelian','Tersimpan','FB-2611-0007')+
+  frame('Stok Opname · tersimpan','Stok Opname','Stok Opname','Tersimpan','SO-2611-0004')+
+  frame('Stok Terbuang · void','Stok Terbuang','Stok Terbuang','Void','ST-2611-0002')+
+  frame('Bahan Baku · ubah','Bahan Baku','Bahan Baku','Aktif','TPG-001 · Tepung Terigu Protein Sedang')+
+  frame('Detail Stok','Daftar Stok','Detail Stok','Menipis','Tepung Terigu Protein Sedang · TPG-001');
+document.getElementById('optB').innerHTML=
+  frame('Purchase Order · baru','Purchase Order','Buat Purchase Order','Draf','Nomor otomatis saat disimpan')+
+  frame('Purchase Order · draf tersimpan','Purchase Order','Ubah Draf Purchase Order','Draf','PO-2611-0012','<span class="warn">Di HP judul ini turun ke 2 baris.</span>')+
+  frame('Faktur Pembelian · tersimpan','Faktur Pembelian','Detail Faktur Pembelian','Tersimpan','FB-2611-0007','<span class="warn">Di HP judul ini turun ke 2 baris.</span>')+
+  frame('Stok Opname · tersimpan','Stok Opname','Detail Stok Opname','Tersimpan','SO-2611-0004')+
+  frame('Bahan Baku · ubah','Bahan Baku','Ubah Bahan Baku','Aktif','TPG-001 · Tepung Terigu Protein Sedang');
+document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{document.documentElement.dataset.theme=b.dataset.t;document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b));}));
+document.querySelectorAll('[data-w]').forEach(b=>b.addEventListener('click',()=>{document.body.classList.toggle('hp',b.dataset.w==='hp');document.querySelectorAll('[data-w]').forEach(x=>x.setAttribute('aria-pressed',x===b));}));
+</script>

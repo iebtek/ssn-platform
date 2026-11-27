@@ -32,6 +32,7 @@
 - **U21. Isi tabel tidak turun 2 baris** (owner 28 Nov, `referensi-owner-tinjauan-28nov/1-*.png`, `2-*.png`): teks dan isian di sel tabel selalu satu baris (`nowrap`); kolom nama dipersempit agar kolom pendek (mis. Satuan "Dus (1.000pcs)") muat; bila tetap kepanjangan dipotong "…" dengan teks lengkap di tooltip. Isian dalam satu baris tingginya sama (36 px), termasuk Select dan kotak baca saja. Diatur di komponen bersama.
 - **U22. Paging di halaman detail** (owner 28 Nov): tabel di halaman detail/formulir tanpa paging bila ≤ 10 baris, bila lebih paging bawaan 10 baris. Daftar menu utama tetap 25/50/75/100.
 - **U23. Status selalu berwarna dengan ikon** (owner 28 Nov, mockup `referensi-owner-tinjauan-28nov/mockup-revisi-28nov.html`): satu komponen status bersama di semua tempat (daftar, judul detail, Riwayat Status), warna + ikon, terang dan gelap.
+- **U24. Pola judul halaman detail** (owner 28 Nov, pilihan A, mockup `referensi-owner-tinjauan-28nov/mockup-judul-detail.html`): judul = nama menu persis seperti di breadcrumb (tanpa "Buat", "Ubah Draf", "Detail"), lencana status bersama U23 di sampingnya (dokumen baru "Draf"); baris kecil di bawah judul: nomor dokumen atau "Nomor otomatis saat disimpan"; data utama: SKU · nama, atau "Data baru"; Detail Stok: nama barang · SKU. Satu komponen kepala halaman bersama di `_bersama/`, dipakai semua layar detail CK. Kartu "Informasi dokumen" tidak berubah.
 
 ## C#1 — P3 + komponen bersama + kerangka aplikasi
 
