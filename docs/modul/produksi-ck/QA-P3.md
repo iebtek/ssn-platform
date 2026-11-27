@@ -1,0 +1,54 @@
+# QA P3 · Data induk Central Kitchen
+
+Pengujian memakai Supabase lokal jalur 1, fungsi database asli, dan data transaksi fiktif. Skenario browser ada di `tests/p3-data-induk.spec.ts`. Tangkapan Chromium ada di `qa-screenshot/p3/`.
+
+| PRD bagian 7 / kriteria brief | Hasil dan bukti |
+|---|---|
+| Pembuatan file dan data awal · Sheet, 18 tab, Perbarui Sheet dua kali, durasi langkah dan kode akses | Tidak berlaku di platform baru. |
+| Bahan dan produk dari sumber asli | Pemeriksaan parser dalam memori menghasilkan 122 bahan, 52 produk dan 28 supplier. Bukti pemilahan 74 SKU sumber, 48 SKU kosong, 119 harga, 17 baris produk dan 24 bahan lama ada di QA-P3i. |
+| Impor dan impor ulang dalam browser | Data fiktif berukuran sama menghasilkan 202 dibuat pada putaran pertama dan 202 dilewati pada putaran kedua. Dialog menampilkan hitungan per jenis dan alasan baris dilewati sebelum konfirmasi. |
+| Impor sumber asli ke database | Belum terbukti. Review izin otomatis menolak pemindahan sumber asli ke database lokal karena kemungkinan memuat data pemasok. Pengujian 202 master memakai data fiktif. |
+| Daftar produk dan saldo awal | P3 memeriksa jumlah produk melalui laporan dan hasil simpan. P3i menguji saldo awal di database. Tampilan Daftar Stok milik P5. |
+| Data Stok · SKU bersama, nama supplier unik | SKU bahan yang disalin ke satuan ditolak dan pesan menyebut pemakai. Nama supplier dengan spasi tepi dan kapitalisasi berbeda ditolak. |
+| Data Stok · satuan dasar dan Min | Dua satuan tersimpan, satuan pertama terkunci saat dibuka ulang, Min menampilkan satuan dasar. Harga beli, jadwal opname dan status bertahan setelah simpan. |
+| Data Stok · hapus dibatasi peran dan pemakaian | Owner dapat menghapus kedua jenis data yang bebas. PO draf menahan penghapusan keduanya, dengan tautan ke halaman PO. Inventory tanpa tombol Hapus. Hak database Owner/Manager berasal dari P2b. |
+| Daftar dan form | Pencarian, kategori baru, filter status dan kategori, ganti halaman, buat, ubah serta hapus diuji. Telepon kosong saat membuat atau mengubah supplier impor menampilkan galat di isian telepon. |
+| Harga di respons jaringan | HRD ditolak sebelum permintaan data CK. Pada sesi CK dengan respons izin harga disimulasikan false, tes memeriksa daftar kolom permintaan dan isi respons view bahan/satuan serta absennya isian harga. |
+| Navigasi | Pencarian Contoh tidak menemukan entri. Halaman contoh komponen dapat dibuka lewat alamat langsung oleh peran CK. |
+| Pemeriksaan proyek | Instalasi dengan lockfile terkunci, typecheck, lint, tes unit, dan build produksi lokal lolos. Dua contoh unit fase berikutnya dilewati oleh suite yang sudah ada. |
+
+Login Google sungguhan, perangkat iPhone fisik, kecepatan jaringan 4G dan uji Owner di pratinjau belum dijalankan.
+
+Playwright lokal lulus 21/21 di Chromium 360 dan 1280 serta WebKit 360. Daftar, form dan dialog diuji pada tema terang dan gelap dengan axe dan pemeriksaan lebar halaman. Bukti visual berjumlah 20 PNG.
+
+## Tambahan 2 · Pembanding prototipe gaya B
+
+Tes `tests/p3-ui.spec.ts` membuka prototipe dan aplikasi dalam sesi dan tema yang sama. Tes membaca nilai CSS yang dihitung browser untuk judul, ukuran dan sudut isian, tombol, filter, toolbar, kepala dan baris tabel, badge Aktif/Nonaktif, select, kartu dan Ringkasan. Data dua status pada tes visual dibuat tetap supaya kedua warna selalu diperiksa. Tes fungsi di `p3-data-induk.spec.ts` tetap menggunakan database lokal.
+
+Bukti `qa-screenshot/p3/banding-*.png` menempatkan prototipe di kiri dan layar CK di kanan. Setiap ukuran dan tema mencakup daftar, buat dan ubah untuk kedua master, dialog impor, dialog frekuensi, daftar dokumen contoh dan form dokumen contoh. Dialog impor dibandingkan dengan konteks dialog stok, frekuensi dengan konteks form Faktur. Pergantian filter Status pada P3a tetap memeriksa hasil pilihan Void. Pemilih tetap diuji lewat tombol, dialog pencarian, dan pilihan; JumlahSatuan tetap diuji melalui hasil dalam satuan dasar.
+
+Pemeriksaan CSS mencakup elemen yang disebut di atas. Persetujuan visual akhir diberikan Owner di pratinjau. Cetak A4 modul transaksi dan integrasi lintas cabang P4/P5 belum diuji di cabang ini.
+
+Tersimpan 40 pasangan gambar (10 tampilan × 2 ukuran × 2 tema). Pada uji WebKit, axe menemukan dua tombol penjaga fokus dialog tanpa nama. Keduanya kini memiliki nama sesuai arah perpindahan fokus. Skenario impor yang menemukan masalah itu berhasil dijalankan kembali di WebKit terang. Hasil regresi seluruh browser untuk commit yang dikirim tersedia di [CI cabang P3](https://github.com/iebtek/ssn-platform/actions/workflows/ci.yml?query=branch%3Acodex%2Fp3).
+
+Seluruh 51 skenario P3 dan P3a lolos dalam pengujian lokal lintas tiga konfigurasi browser, termasuk uji ulang setelah temuan WebKit. Untuk menghindari navigasi yang terpotong oleh pemeriksaan sesi ketika beberapa tab berpindah, tes CSS membuka tiap layar pada tab tersendiri. Verifikasi CSS WebKit terang/gelap dengan pola tersebut lolos dua putaran berturut-turut.
+
+## Tiga catatan tinjauan PM
+
+Tes impor memeriksa dua teks “Belum ada berkas”, membuka masing-masing pemilih lewat tombol dengan Enter, memilih XLSX dan CSV fiktif, lalu memeriksa nama keduanya sebelum mengirim. Tes kartu satuan membandingkan padding, sudut, latar, jarak, judul dan tombol Hapus dengan kartu barang Faktur, kemudian menghapus satuan tambahan. Tes dokumen memeriksa tanggal tabel persis 27/11/2026. Empat gambar baru dengan akhiran `-kartu-satuan.png` memperlihatkan judul dan posisi tombol di kedua tema dan ukuran layar.
+Revisi ini lulus 51/51 tes lokal pada Chromium 360/1280 dan WebKit 360. Seluruh 44 tangkapan berdampingan dibuat kembali pada layar terang dan gelap.
+
+## Tinjauan owner 27 November
+
+| Butir | Bukti di jalur lokal 1 |
+| --- | --- |
+| 1a–1b / U1 | Ketik 111213 pada Harga beli menjadi Rp111.213 dan nilainya sama setelah dibuka ulang. Konversi 1250,5 menjadi 1.250,5 dan Min tersimpan sebagai 10.000. Lihat tangkapan `banding-*-kartu-satuan.png` dan tes P3 Data Induk. |
+| 1c | Monitor dapat dinyalakan. Status aktif dapat dimatikan, disimpan dan ditemukan melalui filter Nonaktif. Kedua kontrol memiliki role switch. |
+| 1d | SKU bahan kosong menghasilkan pesan, SKU ganda ditolak, bahan dengan SKU satuan kosong dapat disimpan dan dibuka ulang. Dalam 21 pemeriksaan SQL berbasis transaksi, impor memberikan SKU bahan dari kode sistem, membiarkan SKU satuan kosong dan melewati data identik saat diulang. |
+| U2–U4 | Tautan kembali diuji di kedua form. Tes supplier membuka form lalu kembali dan memastikan pesan lama hilang. Tes memeriksa pesan galat validasi dan simpan. Keterangan supplier empat baris di bawah alamat terlihat di tangkapan form. |
+| U6–U7 | Tes CSS memeriksa badge aktif/nonaktif dan posisi kolom pertama. Pada tabel yang lebih lebar dari pembungkus, tes mengukur posisi sel dan bayangannya sebelum, selama, dan setelah gulir. |
+| U5, U8, U9 | P3 tidak memiliki Atur Barang, daftar bertanggal, atau Daftar Stok. |
+
+Chromium 360/1280 dan WebKit 360 diuji dalam tema terang dan gelap. Uji axe mendeteksi kontras pesan galat dan akses ke latar dialog impor. Teks galat diperjelas dan daftar dijadikan inert saat dialog terbuka. Tangkapan berdampingan diperbarui di `qa-screenshot/p3/banding-*`. Pemeriksaan perangkat fisik, login Google sungguhan, dan penerapan migrasi di Staging berada di luar pengujian lokal ini.
+
+Tes Ubah Bahan Baku memastikan modal 263,158 tampil sebagai Rp263,16 dan harga beli bulat tampil sebagai Rp111.213. Lulus di Chromium 360/1280 dan WebKit 360. Tangkapan khusus form ada di `qa-screenshot/p3/*-ubah-bahan-format-uang.png`.

@@ -64,7 +64,7 @@ isOneToOne: false
                   ]
                 },"ck_bahan_satuan": {
                   Row: {
-                    "bahan_id": string,"harga_beli": number | null,"id": string,"konversi_ke_dasar": number,"satuan": string,"sku": string,"status": "aktif"|"nonaktif","urutan": number
+                    "bahan_id": string,"harga_beli": number | null,"id": string,"konversi_ke_dasar": number,"satuan": string,"sku": string | null,"status": "aktif"|"nonaktif","urutan": number
                   }
                   ComputedFields: never
                   Insert: {
@@ -436,6 +436,9 @@ isOneToOne: false
                            },
 "ck_hapus_supplier":
 { Args: { "data": Json }; Returns: undefined
+                           },
+"ck_impor_awal":
+{ Args: { "data": Json }; Returns: Json
                            },
 "ck_rekap_stok":
 { Args: { "akhir": string,"mulai": string }; Returns: {

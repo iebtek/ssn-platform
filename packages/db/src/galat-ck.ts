@@ -1,4 +1,12 @@
 const pesan: Record<string, string> = {
+  TELEPON_WAJIB: "Isi telepon supplier.",
+  NAMA_BAHAN_KEMBAR: "Nama bahan memiliki lebih dari satu pemakai.",
+  NAMA_PRODUK_KEMBAR: "Nama produk memiliki lebih dari satu pemakai.",
+  BAHAN_SUDAH_BERTRANSAKSI: "Bahan sudah memiliki transaksi. Perubahan impor dibatalkan.",
+  PRODUK_SUDAH_BERTRANSAKSI: "Produk sudah memiliki transaksi. Perubahan impor dibatalkan.",
+  INDUK_TIDAK_VALID: "Periksa produk induk untuk kemasan ulang.",
+  FORMAT_IMPOR: "Format data impor tidak sesuai.",
+  NAMA_WAJIB: "Isi nama pada data induk.",
   AKSES_DITOLAK: "Peranmu belum memiliki akses ke data ini.",
   TIDAK_DITEMUKAN: "Data tidak ditemukan. Muat ulang daftar.",
   BARANG_TIDAK_AKTIF: "Pilih barang yang masih aktif.",
@@ -47,9 +55,12 @@ function detailMinus(data: unknown): string[] {
 
 export function pesanGalatCK(error: { message: string; details?: string }) {
   const teks = pesan[error.message] ?? "Permintaan gagal. Muat ulang data dan coba lagi.";
-  if (error.message !== "STOK_MINUS" || !error.details) return teks;
+  if (!error.details) return teks;
   try {
-    return [teks, ...detailMinus(JSON.parse(error.details))].join(" ");
+    const detail = JSON.parse(error.details);
+    if (error.message === "SKU_KEMBAR" && typeof detail?.bahan === "string")
+      return teks + " Pemakai: " + detail.bahan + (detail.satuan ? " · " + detail.satuan : "") + ".";
+    return error.message === "STOK_MINUS" ? [teks, ...detailMinus(detail)].join(" ") : teks;
   } catch {
     return teks;
   }
