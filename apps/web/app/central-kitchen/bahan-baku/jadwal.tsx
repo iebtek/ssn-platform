@@ -1,4 +1,5 @@
 "use client";
+import { Pilihan } from "../_bersama/pilihan";
 import { namaiPenjagaFokus } from "../_bersama/fokus";
 import { useState } from "react";
 import { Angka } from "./angka";
@@ -12,7 +13,7 @@ import {
   DialogDescription,
   DialogTrigger,
 } from "../../gaya/b/_ui/dialog";
-import { Isian, PilihInduk } from "../_bersama/induk";
+import { Isian } from "../_bersama/induk";
 
 const hari = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
 const urutan = ["pertama", "kedua", "ketiga", "keempat", "kelima", "terakhir"];
@@ -95,7 +96,7 @@ export function Frekuensi({ tersimpan }: { tersimpan: unknown }) {
               />
             </Isian>
             <Isian label="Periode">
-              <PilihInduk
+              <Pilihan
                 value={draft.periode}
                 ubah={(periode) =>
                   setDraft({ ...draft, periode, hari: draft.hari.length ? draft.hari : [hari[0]] })
@@ -129,7 +130,7 @@ export function Frekuensi({ tersimpan }: { tersimpan: unknown }) {
           {draft.periode === "bulan" && (
             <>
               <Isian label="Ulangi berdasarkan">
-                <PilihInduk
+                <Pilihan
                   value={draft.bulanan}
                   ubah={(v) => field("bulanan", v)}
                   opsi={[
@@ -151,14 +152,14 @@ export function Frekuensi({ tersimpan }: { tersimpan: unknown }) {
               ) : (
                 <div className="grid grid-cols-2 gap-3">
                   <Isian label="Hari">
-                    <PilihInduk
+                    <Pilihan
                       value={draft.hari[0] ?? hari[0]}
                       ubah={(v) => field("hari", [v])}
                       opsi={hari.map((v) => ({ value: v, label: v }))}
                     />
                   </Isian>
                   <Isian label="Urutan">
-                    <PilihInduk
+                    <Pilihan
                       value={draft.urutan}
                       ubah={(v) => field("urutan", v)}
                       opsi={urutan.map((v) => ({ value: v, label: v }))}

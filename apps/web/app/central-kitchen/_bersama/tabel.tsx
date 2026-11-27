@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { ChevronsLeft, ChevronLeft, ChevronRight, ChevronsRight } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../gaya/b/_ui/table";
+import { Pilihan } from "./pilihan";
 import { ProductFilter } from "./filter";
 
 export const judulHalaman = "text-2xl font-bold tracking-tight";
@@ -102,7 +103,9 @@ export function TabelCK({
                         (k === "Nama" || k === "Nomor" ? "font-medium" : "")
                       }
                     >
-                      {r.sel[i]}
+                      {k === "Nama" ? (
+                        <span className="block w-max max-w-44 whitespace-normal wrap-anywhere">{r.sel[i]}</span>
+                      ) : r.sel[i]}
                     </TableCell>
                   ),
                 )}
@@ -120,21 +123,18 @@ export function TabelCK({
         </Table>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 px-2 text-sm">
-        <label className="flex items-center gap-2">
+        <div className="flex items-center gap-2">
           <span>Baris per halaman</span>
-          <select
-            className="h-8 rounded-md border bg-background px-2"
-            value={ukuran}
-            onChange={(e) => {
-              aturUkuran(Number(e.target.value));
+          <Pilihan
+            label="Baris per halaman"
+            value={String(ukuran)}
+            ubah={(v) => {
+              aturUkuran(Number(v));
               setPage(1);
             }}
-          >
-            {[5, 10, 20].map((n) => (
-              <option key={n}>{n}</option>
-            ))}
-          </select>
-        </label>
+            opsi={[5, 10, 20].map((n) => ({ label: String(n), value: String(n) }))}
+          />
+        </div>
         <div className="flex items-center gap-2">
           <span className="font-medium">
             {current.toLocaleString("id-ID")} dari {pages.toLocaleString("id-ID")}

@@ -4,7 +4,8 @@ import { usePathname } from "next/navigation";
 import { db, LoginBelumDisiapkan, type Peran } from "@ssn/db";
 import Link from "next/link";
 import { areaPeran, centralKitchen, menuItems, menuPath, outlet, type Workspace } from "../gaya/workspaces";
-import { WorkspaceShell } from "../gaya/workspace-shell";
+import { WorkspaceShell } from "../_kerangka/workspace-shell";
+import { WorkspaceShell as KerangkaPrototipe } from "../gaya/workspace-shell";
 
 import { AksesContext, tujuan, type Akses } from "./sesi";
 
@@ -157,6 +158,7 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
   }, [pathname, akses.status, awal]);
   if (!login && pathname !== "/" && (akses.status === "aktif" || (publik && akses.status === "masuk"))) {
     const area = areaHalaman(areas, pathname);
+    const Kerangka = /^\/gaya(?:\/|$)/.test(pathname) ? KerangkaPrototipe : WorkspaceShell;
     content = hilang ? (
       <main className="grid min-h-dvh place-content-center gap-3 bg-background p-4 text-center">
         <p className="text-sm text-muted-foreground">404</p>
@@ -166,7 +168,7 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
         </Link>
       </main>
     ) : (
-      <WorkspaceShell space={area ?? pertama} areas={areas}>
+      <Kerangka space={area ?? pertama} areas={areas}>
         {area ? (
           children
         ) : (
@@ -177,7 +179,7 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
             </Link>
           </section>
         )}
-      </WorkspaceShell>
+      </Kerangka>
     );
   }
   return <AksesContext.Provider value={akses}>{content}</AksesContext.Provider>;

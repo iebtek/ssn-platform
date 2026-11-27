@@ -1,0 +1,53 @@
+"use client";
+
+import { Ellipsis, type LucideIcon } from "lucide-react";
+import { Button } from "@ssn/ui/components/button";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from "@ssn/ui/components/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ssn/ui/components/tooltip";
+
+export type TindakanBaris = { nama: string; ikon: LucideIcon; jalankan: () => void };
+
+export function AksiBaris({
+  nama,
+  tindakan,
+  jumlahMaks,
+}: {
+  nama: string;
+  tindakan: TindakanBaris[];
+  jumlahMaks: number;
+}) {
+  if (!tindakan.length) return null;
+  if (jumlahMaks > 2) {
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" variant="ghost" size="icon" aria-label={"Aksi " + nama}>
+            <Ellipsis />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {tindakan.map((aksi) => (
+            <DropdownMenuItem key={aksi.nama} onSelect={aksi.jalankan}>{aksi.nama}</DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
+  return (
+    <div className="flex gap-1">
+      {tindakan.map(({ nama: label, ikon: Ikon, jalankan }) => (
+        <Tooltip key={label}>
+          <TooltipTrigger asChild>
+            <Button type="button" variant="ghost" size="icon" className="size-8"
+              aria-label={label + " " + nama} onClick={jalankan}>
+              <Ikon />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{label}</TooltipContent>
+        </Tooltip>
+      ))}
+    </div>
+  );
+}

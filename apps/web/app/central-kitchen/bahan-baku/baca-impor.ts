@@ -32,6 +32,11 @@ export function bacaImpor(excel: ArrayBuffer, csv: string) {
   const { data, laporan } = siapkanImpor(sumber);
   return {
     data,
+    cariBarisNama(jenis: "bahan" | "produk", nama: string) {
+      const rows = sumber[jenis];
+      const kolom = rows[1]?.map((sel) => String(sel ?? "").trim()).indexOf(jenis === "bahan" ? "Nama" : "Nama Produk");
+      return rows.findIndex((row, i) => i > 1 && String(row[kolom] ?? "").trim() === nama) + 1;
+    },
     laporan: laporan.map((catatan) => {
       const rows = sumber[catatan.sumber];
       const kolom = rows[catatan.sumber === "supplier" ? 0 : 1]?.indexOf(

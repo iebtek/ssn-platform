@@ -1,5 +1,6 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { Pilihan } from "../_bersama/pilihan";
+import { useId, useState, type FormEvent } from "react";
 import { Trash2 } from "lucide-react";
 import { FieldSet } from "../../gaya/b/_ui/field";
 import { Card } from "../../gaya/b/_ui/card";
@@ -16,7 +17,6 @@ import {
   Sakelar,
   identitas,
   Isian,
-  PilihInduk,
   kartu,
   nilai,
   StatusInduk,
@@ -24,6 +24,7 @@ import {
 } from "../_bersama/induk";
 import type { Bahan } from "./data";
 import { Angka } from "./angka";
+import { maksNama, panjangNama, pesanBatasNama } from "./batas-nama";
 import { Frekuensi } from "./jadwal";
 
 const kosong = () => ({
@@ -45,6 +46,10 @@ export function FormBahan({
   harga: boolean;
   kembali: (simpan: boolean) => void;
 }) {
+  const petunjukNama = useId();
+  const [nama, setNama] = useState(bahan?.nama ?? "");
+  const jumlahKarakter = panjangNama(nama);
+  const namaKepanjangan = jumlahKarakter > maksNama && nama.trim() !== bahan?.nama;
   const [units, setUnits] = useState(() =>
     bahan ? bahan.satuan.map((s) => ({ ...s, key: crypto.randomUUID() })) : [kosong()],
   );
@@ -62,6 +67,11 @@ export function FormBahan({
     const masalah = periksaForm(e.currentTarget);
     if (masalah) {
       setError(masalah);
+      return;
+    }
+    if (namaKepanjangan) {
+      setError(pesanBatasNama);
+      e.currentTarget.querySelector<HTMLInputElement>("[name=nama]")?.focus();
       return;
     }
     const f = new FormData(e.currentTarget);
@@ -92,7 +102,7 @@ export function FormBahan({
       });
       kembali(true);
     } catch (e) {
-      setError(galat(e));
+      setError(e instanceof Error && e.cause && typeof e.cause === "object" && "message" in e.cause && e.cause.message === pesanBatasNama ? pesanBatasNama : galat(e));
     } finally {
       setSibuk(false);
     }
@@ -106,14 +116,20 @@ export function FormBahan({
         <Card className={kartu}>
           <h2 className="text-base font-semibold">{bahan ? "Ubah" : "Buat"} bahan baku</h2>
           <div className={identitas}>
-            <Isian label="Nama bahan">
-              <Input name="nama" defaultValue={bahan?.nama} required />
-            </Isian>
+            <div className="min-w-0 space-y-1">
+              <Isian label="Nama bahan">
+                <Input name="nama" value={nama} required onChange={(e) => setNama(e.target.value)}
+                  aria-invalid={namaKepanjangan} aria-describedby={petunjukNama} />
+              </Isian>
+              <p id={petunjukNama} className="text-sm text-muted-foreground">
+                {jumlahKarakter}/{maksNama}{namaKepanjangan && " · " + pesanBatasNama}
+              </p>
+            </div>
             <Isian label="SKU bahan">
               <Input name="sku" defaultValue={bahan?.sku} required />
             </Isian>
             <Isian label="Kategori">
-              <PilihInduk
+              <Pilihan
                 value={kat}
                 ubah={setKat}
                 opsi={[

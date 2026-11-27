@@ -14,15 +14,14 @@ const btn = (page: Page, name: string) => page.getByRole("button", { name, exact
 const row = (page: Page, nama: string) =>
   page.getByRole("row").filter({ has: page.getByRole("cell", { name: nama, exact: true }) });
 async function aksi(page: Page, nama: string, pilihan: string) {
-  await page.getByRole("button", { name: "Aksi " + nama, exact: true }).click();
-  await page.getByRole("menuitem", { name: pilihan, exact: true }).click();
+  await btn(page, pilihan + " " + nama).click();
 }
 async function filter(page: Page, nama: string, pilihan: string) {
   await btn(page, "Filter " + nama).click();
   await page.getByRole("option", { name: pilihan, exact: true }).click();
   await page.keyboard.press("Escape");
 }
-async function cek(page: Page, key: string) {
+async function cek(page: Page, key: string, simpanBukti = true) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
   // Tunggu warna tombol stabil setelah data selesai dimuat.
   await page.evaluate(async () => {
@@ -33,7 +32,7 @@ async function cek(page: Page, key: string) {
   expect(violations.violations.map((v) => [v.id, v.nodes.map((n) => [n.target, n.failureSummary])])).toEqual(
     [],
   );
-  if (process.env.P3_SCREENSHOTS && test.info().project.name.startsWith("chromium")) {
+  if (simpanBukti && process.env.P3_SCREENSHOTS && test.info().project.name.startsWith("chromium")) {
     const dir = "docs/modul/produksi-ck/qa-screenshot/p3";
     await mkdir(dir, { recursive: true });
     await page.screenshot({
@@ -79,6 +78,7 @@ for (const mode of ["terang", "gelap"]) {
       await page.getByRole("searchbox").fill(supplier);
       await aksi(page, supplier, "Ubah");
       await page.getByLabel("Kota").fill("Kota Uji");
+      await page.getByLabel("Keterangan *").fill("Catatan fiktif");
       await btn(page, "Simpan").click();
       await page.getByRole("searchbox").fill(supplier);
       await expect(row(page, supplier)).toBeVisible();
@@ -95,6 +95,11 @@ for (const mode of ["terang", "gelap"]) {
       await page.getByRole("option", { name: "+ Kategori baru", exact: true }).click();
       await page.getByRole("textbox", { name: "Kategori baru", exact: true }).fill("Kategori " + kode);
       await page.getByLabel("Nama satuan").fill("g");
+      await page.getByLabel("Nama bahan").fill("X".repeat(31));
+      await expect(page.getByText("31/30 · Nama lebih dari 30 karakter")).toBeVisible();
+      await btn(page, "Simpan").click();
+      await expect(page.locator("section").getByRole("alert")).toContainText("Nama lebih dari 30 karakter");
+      await page.getByLabel("Nama bahan").fill(nama);
       await page.getByLabel("SKU bahan").fill("");
       await btn(page, "Simpan").click();
       await expect(page.locator("section").getByRole("alert")).toContainText("SKU bahan wajib");
@@ -204,7 +209,7 @@ for (const mode of ["terang", "gelap"]) {
         );
         await dialog.locator("summary").click();
         await expect(dialog.getByText(/Nama kembar/).first()).toBeVisible();
-        if (!ulang) await cek(page, mode + "-impor");
+        if (!ulang) await cek(page, mode + "-impor", false);
         await btn(page, "Konfirmasi impor").click();
         await expect(dialog.getByRole("status")).toContainText(
           ulang
@@ -294,14 +299,10 @@ for (const role of ["inventory", "manager", "hrd"])
       await btn(page, "Buat bahan baku").click();
       await expect(page.getByLabel("Harga beli")).toBeVisible();
       await btn(page, "Batal").click();
-      const tindakan = page.getByRole("button", { name: /^Aksi / }).first();
-      if (await tindakan.count()) {
-        await tindakan.click();
-        const hapus = page.getByRole("menuitem", { name: "Hapus", exact: true });
-        if (role === "inventory") await expect(hapus).toHaveCount(0);
-        else await expect(hapus).toBeVisible();
-        await page.keyboard.press("Escape");
-      }
+      await expect(page.getByRole("button", { name: /^Ubah / }).first()).toBeVisible();
+      const hapus = page.getByRole("button", { name: /^Hapus / });
+      if (role === "inventory") await expect(hapus).toHaveCount(0);
+      else await expect(hapus.first()).toBeVisible();
       // Periksa isi respons ketika izin harga dinonaktifkan pada sesi CK.
       await page.route("**/rpc/boleh_lihat_harga", (route) =>
         route.fulfill({ contentType: "application/json", body: "false" }),
@@ -323,3 +324,66 @@ for (const role of ["inventory", "manager", "hrd"])
       await expect(page.getByText("Menu tidak ditemukan.")).toBeVisible();
     });
   });
+
+test.describe("batas nama pada impor dan form", () => {
+  test.use({ storageState: async ({}, lanjut) => lanjut(await storagePeran("owner")) });
+
+  for (const mode of ["terang", "gelap"])
+    test("P3 · laporan impor lanjutan menautkan nama panjang ke baris sumber" + (mode === "gelap" ? " · gelap" : ""), async ({ page }) => {
+      const sumber = JSON.parse(await readFile("packages/domain/fixtures/impor/contoh.json", "utf8"));
+      const bahanPanjang = "Bahan fiktif " + "A".repeat(20);
+      const produkPanjang = "Produk fiktif " + "P".repeat(20);
+      sumber.bahan[2][2] = bahanPanjang;
+      sumber.produk.push(sumber.produk[3].map((nilai: unknown, i: number) => i === 2 ? produkPanjang : nilai));
+      const wb = excel.utils.book_new();
+      excel.utils.book_append_sheet(wb, excel.utils.aoa_to_sheet(sumber.bahan), "Stock Master-CK");
+      excel.utils.book_append_sheet(wb, excel.utils.aoa_to_sheet(sumber.produk), "HPP Database");
+      await page.goto(base + "bahan-baku/");
+      await tema(page, mode);
+      await btn(page, "Impor data awal").click();
+      const dialog = page.getByRole("dialog");
+      await dialog.locator('input[type="file"][aria-label="Berkas stok (.xlsx)"]').setInputFiles({
+        name: "nama-panjang.xlsx",
+        mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        buffer: excel.write(wb, { type: "buffer", bookType: "xlsx" }),
+      });
+      await dialog.locator('input[type="file"][aria-label="Berkas supplier (.csv)"]').setInputFiles({
+        name: "fiktif.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from("Nama,Keterangan\n"),
+      });
+      await btn(page, "Periksa berkas").click();
+      await expect(dialog.getByRole("alert")).toContainText("Nama lebih dari 30 karakter");
+      await expect(dialog.getByText("bahan · baris 3 · " + bahanPanjang + " · Nama lebih dari 30 karakter")).toBeVisible();
+      await expect(dialog.getByText("produk · baris " + sumber.produk.length + " · " + produkPanjang + " · Nama lebih dari 30 karakter")).toBeVisible();
+      await expect(btn(page, "Konfirmasi impor")).toBeDisabled();
+      await cek(page, mode + "-impor-nama-ditolak");
+    });
+
+  test("P3 · nama lama 36 karakter bisa disimpan tanpa diubah", async ({ page }) => {
+    const nama = "L".repeat(36);
+    const id = "bahan-nama-lama";
+    await page.route("**/rest/v1/ck_*", (route) => {
+      const view = new URL(route.request().url()).pathname.split("/").pop();
+      const rows = {
+        ck_bahan: [{ id, nama, sku: "CK-LAMA", status: "aktif", min_stok: 0 }],
+        ck_bahan_satuan: [{ bahan_id: id, satuan: "gram", konversi_ke_dasar: 1, urutan: 1, status: "aktif" }],
+      };
+      return route.fulfill({ json: rows[view as keyof typeof rows] ?? [] });
+    });
+    await page.route("**/rpc/ck_simpan_bahan", (route) => {
+      expect(route.request().postDataJSON().data.nama).toBe(nama);
+      return route.fulfill({ json: id });
+    });
+    await page.goto(base + "bahan-baku/");
+    const selNama = row(page, nama).getByRole("cell", { name: nama, exact: true }).locator("span");
+    expect(await selNama.evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)))
+      .toBeGreaterThanOrEqual(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
+    await aksi(page, nama, "Ubah");
+    await expect(page.getByText("36/30")).toBeVisible();
+    await expect(page.getByLabel("Nama bahan")).toHaveAttribute("aria-invalid", "false");
+    await btn(page, "Simpan").click();
+    await expect(page.getByRole("status").filter({ hasText: "Bahan baku tersimpan." })).toBeVisible();
+  });
+});

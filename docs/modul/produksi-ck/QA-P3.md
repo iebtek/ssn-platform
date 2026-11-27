@@ -7,7 +7,7 @@ Pengujian memakai Supabase lokal jalur 1, fungsi database asli, dan data transak
 | Pembuatan file dan data awal · Sheet, 18 tab, Perbarui Sheet dua kali, durasi langkah dan kode akses | Tidak berlaku di platform baru. |
 | Bahan dan produk dari sumber asli | Pemeriksaan parser dalam memori menghasilkan 122 bahan, 52 produk dan 28 supplier. Bukti pemilahan 74 SKU sumber, 48 SKU kosong, 119 harga, 17 baris produk dan 24 bahan lama ada di QA-P3i. |
 | Impor dan impor ulang dalam browser | Data fiktif berukuran sama menghasilkan 202 dibuat pada putaran pertama dan 202 dilewati pada putaran kedua. Dialog menampilkan hitungan per jenis dan alasan baris dilewati sebelum konfirmasi. |
-| Impor sumber asli ke database | Belum terbukti. Review izin otomatis menolak pemindahan sumber asli ke database lokal karena kemungkinan memuat data pemasok. Pengujian 202 master memakai data fiktif. |
+| Impor sumber asli ke database | Workbook bahan dan produk diuji pada Tambahan 4. Impor browser 202 master memakai data fiktif, termasuk 28 supplier. |
 | Daftar produk dan saldo awal | P3 memeriksa jumlah produk melalui laporan dan hasil simpan. P3i menguji saldo awal di database. Tampilan Daftar Stok milik P5. |
 | Data Stok · SKU bersama, nama supplier unik | SKU bahan yang disalin ke satuan ditolak dan pesan menyebut pemakai. Nama supplier dengan spasi tepi dan kapitalisasi berbeda ditolak. |
 | Data Stok · satuan dasar dan Min | Dua satuan tersimpan, satuan pertama terkunci saat dibuka ulang, Min menampilkan satuan dasar. Harga beli, jadwal opname dan status bertahan setelah simpan. |
@@ -52,3 +52,21 @@ Revisi ini lulus 51/51 tes lokal pada Chromium 360/1280 dan WebKit 360. Seluruh 
 Chromium 360/1280 dan WebKit 360 diuji dalam tema terang dan gelap. Uji axe mendeteksi kontras pesan galat dan akses ke latar dialog impor. Teks galat diperjelas dan daftar dijadikan inert saat dialog terbuka. Tangkapan berdampingan diperbarui di `qa-screenshot/p3/banding-*`. Pemeriksaan perangkat fisik, login Google sungguhan, dan penerapan migrasi di Staging berada di luar pengujian lokal ini.
 
 Tes Ubah Bahan Baku memastikan modal 263,158 tampil sebagai Rp263,16 dan harga beli bulat tampil sebagai Rp111.213. Lulus di Chromium 360/1280 dan WebKit 360. Tangkapan khusus form ada di `qa-screenshot/p3/*-ubah-bahan-format-uang.png`.
+
+## Tambahan 4 · Putaran kedua 27 November
+
+| Butir | Hasil di jalur lokal 1 |
+| --- | --- |
+| U1–U9 yang menyentuh P3 | Regresi cek format uang dan jumlah, sakelar, SKU satuan kosong, pesan sukses/galat, navigasi kembali, badge, dan kolom kiri beku. Harga modal tersimpan tetap tampil dengan format yang sama. |
+| U10–U11 | Aksi dokumen mengikuti lingkup P4/P5. Satuan dasar bahan tersimpan nonaktif. Tes komponen juga memastikan Catatan baca saja nonaktif. |
+| U12 | Keterangan Supplier di kartu tersendiri dengan satu textarea empat baris. Isian mengikuti warna tema dan berbeda dari latar kartu. Cek `*-supplier-keterangan.png` dan `banding-*-supplier-form.png`. |
+| U13 | Kalender diuji di halaman khusus komponen. Dua bulan dan pilihan cepat vertikal di laptop, satu bulan dan pilihan cepat bergulir di HP. Tes memeriksa WIB, tanggal awal/akhir, rentang terbalik, navigasi bulan, Terapkan, Batal, dan Hapus filter. Cek `*-rentang-*.png`. |
+| U14 | Pilihan kategori, satuan contoh, frekuensi, dan jumlah baris memakai Pilihan prototipe. Tes membuka pilihan jumlah baris dengan keyboard serta memeriksa nilai yang dipilih. |
+| U15–U16 | Breadcrumb Pembelian membuka Purchase Order, Central Kitchen membuka beranda, dan judul halaman terakhir berupa teks. Menu laptop bertahan saat pindah, membuka form, dan muat ulang. Di HP, memilih menu menutup laci. |
+| U17 | Owner/Manager melihat ikon Ubah dan Hapus. Inventory melihat ikon Ubah. Tes memeriksa tooltip dan perilaku menu ⋯ pada tabel dengan tiga aksi. |
+| U18 | SQL dan browser memeriksa penolakan 31 karakter serta simpan ulang nama lama 36 karakter. Tes SQL memeriksa batas 30, kondisi tabel kosong per jenis, impor ulang identik, dan penolakan server saat dipanggil langsung. Dialog impor lanjutan menunjukkan alasan dan nomor baris di workbook. Cek `*-impor-nama-ditolak.png`. |
+| Workbook asli | Fungsi database membuat 122 bahan dan 52 produk dalam transaksi lokal yang dibatalkan setelah pemeriksaan. Impor ulang melewati 174 baris dan membuat 0. Impor berukuran sama dari browser memakai 28 supplier fiktif. |
+
+Bukti visual hanya diperbarui untuk layar yang berubah. Pengujian browser mencakup Chromium 360/1280 serta WebKit 360, tema terang/gelap, dan pemeriksaan aksesibilitas otomatis dengan axe. Google sungguhan, iPhone fisik, dan Staging masih menunggu pengujian di lingkungannya.
+
+Typecheck, lint, tes unit, dan build lokal lolos. Seluruh 243 pemeriksaan SQL lolos. Total 96 skenario browser berbeda lolos setelah uji ulang, termasuk 72 skenario P3/P3a/komponen dan 24 skenario regresi akses serta navigasi lintas ruang kerja. Pemisahan kerangka aplikasi dan prototipe diperiksa ulang dalam 15 skenario.

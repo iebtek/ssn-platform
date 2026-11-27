@@ -8,62 +8,37 @@ import {
   AlertDialogTitle as DialogTitle,
   AlertDialogDescription as DialogDescription,
 } from "@ssn/ui/components/alert-dialog";
-import * as S from "../../gaya/b/_ui/select";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from "@ssn/ui/components/dropdown-menu";
-import { Plus, Ellipsis, ArrowLeft, CircleCheck, CircleAlert } from "lucide-react";
+import { Plus, Pencil, Trash2, ArrowLeft, CircleCheck, CircleAlert } from "lucide-react";
+import { AksiBaris } from "./aksi-baris";
+import { kartuIsian, latarIsian } from "./kartu-catatan";
 import { ProductFilter } from "./filter";
 import { TabelCK, Status, judulHalaman } from "./tabel";
 
 import { jalankanCK, pesanGalatCK } from "@ssn/db";
 
-export const kartu = "bg-sidebar p-4 md:p-6";
+export { Pilihan as PilihInduk } from "./pilihan";
+export const kartu = kartuIsian;
+export const pilihan = "h-8 w-full rounded-lg border border-input bg-background px-2 text-sm";
 export const identitas =
   "grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1fr)]";
-export const pilihan = "h-8 w-full rounded-lg border border-input bg-background px-2 text-sm";
 export function Isian({ label, children }: { label: string; children: ReactNode }) {
   const id = useId();
   return (
     <Field className="min-w-0">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      {isValidElement<{ id?: string }>(children) ? cloneElement(children, { id }) : children}
+      {isValidElement<{ id?: string; className?: string }>(children)
+        ? cloneElement(children, {
+            id,
+            ...(children.type === Input && {
+              className: [latarIsian, children.props.className].filter(Boolean).join(" "),
+            }),
+          })
+        : children}
     </Field>
   );
 }
 export type Status = "aktif" | "nonaktif";
-export function PilihInduk({
-  id,
-  name,
-  value,
-  ubah,
-  opsi,
-}: {
-  id?: string;
-  name?: string;
-  value: string;
-  ubah: (s: string) => void;
-  opsi: { label: string; value: string }[];
-}) {
-  return (
-    <S.Select name={name} items={opsi} value={value} onValueChange={(v) => ubah(v ?? "")}>
-      <S.SelectTrigger id={id} className="w-full">
-        <S.SelectValue />
-      </S.SelectTrigger>
-      <S.SelectContent>
-        {opsi.map((o) => (
-          <S.SelectItem key={o.value} value={o.value}>
-            {o.label}
-          </S.SelectItem>
-        ))}
-      </S.SelectContent>
-    </S.Select>
-  );
-}
 export function Sakelar({
   id,
   label,
@@ -361,27 +336,24 @@ export function DaftarInduk<T extends Baris>(p: {
             .sel(r)
             .map((v, i) => (p.kolom[i] === "Status" ? <Status key={p.kolom[i]} nilai={String(v)} /> : v)),
           aksi: (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="size-8" aria-label={"Aksi " + r.nama}>
-                  <Ellipsis />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => p.edit(r)}>Ubah</DropdownMenuItem>
-                {p.hapus && (
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      setTarget(r);
-                      setError("");
-                      setPemakaian([]);
-                    }}
-                  >
-                    Hapus
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <AksiBaris
+              nama={r.nama}
+              jumlahMaks={p.hapus ? 2 : 1}
+              tindakan={[
+                { nama: "Ubah", ikon: Pencil, jalankan: () => p.edit(r) },
+                ...(p.hapus
+                  ? [{
+                      nama: "Hapus",
+                      ikon: Trash2,
+                      jalankan: () => {
+                        setTarget(r);
+                        setError("");
+                        setPemakaian([]);
+                      },
+                    }]
+                  : []),
+              ]}
+            />
           ),
         }))}
       />

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { formatUangP3 } from "./uang";
+import { latarIsian } from "../_bersama/kartu-catatan";
 import { Input } from "../../gaya/b/_ui/input";
 
 // State memakai titik desimal; tampilan mempertahankan koma dan nol saat pengguna mengetik.
@@ -46,6 +47,7 @@ export function Angka({
   return (
     <Input
       id={id}
+      className={latarIsian}
       type="text"
       inputMode="decimal"
       value={tampilanUang ? formatUangP3(Number(value)) : tampil}

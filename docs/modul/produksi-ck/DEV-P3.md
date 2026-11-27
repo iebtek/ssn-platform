@@ -36,3 +36,10 @@ Dialog impor memakai tombol outline “Pilih berkas” untuk masing-masing sumbe
 - **U2–U7.** Form kembali ke daftar melalui tautan di atas judul. Kotak galat menampilkan alasan dan kotak sukses berlaku untuk kunjungan daftar tersebut. Keterangan supplier berada di bawah alamat. Tabel bersama membekukan kolom pertama dan menampilkan bayangan ketika bergulir. Badge dokumen dan stok mengikuti warna owner. P3 tidak memiliki dialog Atur Barang, daftar bertanggal, atau Daftar Stok (U5, U8, U9).
 
 Nominal P3 dibulatkan saat ditampilkan dengan maksimum dua desimal. Harga beli lama tetap menyimpan presisi aslinya selama pengguna belum mengubah isian.
+
+## Tambahan 4 · Data induk dan komponen bersama
+
+- Migrasi `4028baf` memeriksa batas 30 karakter saat simpan bahan dan impor bahan/produk. Impor mengambil kondisi masing-masing tabel setelah dikunci dan sebelum baris pertama ditulis. Tabel kosong boleh menerima nama lama yang panjang. Simpan dan impor ulang menerima nama panjang yang persis sama. Perubahan kapitalisasi dihitung sebagai perubahan nama.
+- Dialog meminta pemeriksaan baca-saja untuk berkas dengan nama panjang. Pelanggaran menampilkan jenis barang, nomor baris sumber, dan alasan. Tombol konfirmasi tetap nonaktif hingga berkas diperbaiki. Fungsi simpan tetap memeriksa ulang sehingga hasil pemeriksaan yang sudah berubah tidak bisa disimpan.
+- `_bersama/` menyediakan `Pilihan`, `KartuCatatan`, `AksiBaris`, dan `RentangTanggal`. Gunakan `disabled` untuk Input/Angka/Pilihan yang baca saja dan `bacaSaja` untuk KartuCatatan. Isi memakai token latar tema. P3 belum punya daftar dengan filter tanggal sehingga komponen rentang diuji di halaman khusus pengujian.
+- Kerangka aplikasi di `app/_kerangka/` menyimpan pilihan buka/tutup menu laptop di browser. Di HP, laci tetap ditutup setelah memilih menu. Breadcrumb grup membuka menu pertamanya. P3 memakai ikon Ubah/Hapus sesuai hak peran. Rute prototipe menggunakan kerangka acuannya sendiri.
