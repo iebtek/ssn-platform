@@ -145,6 +145,29 @@ for (const mode of ["terang", "gelap"])
         page.getByRole("region", { name: "Ringkasan" }),
         ["position", "bottom", "background-color", "padding", "border-top-width"],
       );
+      if (layar === "bahan-baku") {
+        const dasar = page.getByRole("group", { name: "Satuan dasar", exact: true });
+        await sama(faktur.getByTestId("baris-barang"), dasar, [
+          "padding",
+          "border-radius",
+          "background-color",
+          "gap",
+        ]);
+        await sama(faktur.getByRole("heading", { name: "Barang 1" }), dasar.getByRole("heading"), judul);
+        await page.getByRole("button", { name: "Tambah satuan" }).click();
+        const hapus = page.getByRole("button", { name: "Hapus satuan 2" });
+        await sama(faktur.getByRole("button", { name: "Hapus baris 2" }), hapus, ukuran);
+        await faktur
+          .getByTestId("baris-barang")
+          .first()
+          .evaluate((el) => el.scrollIntoView({ block: "start" }));
+        await dasar.evaluate((el) => el.scrollIntoView({ block: "start" }));
+        await banding(faktur, page, mode + "-kartu-satuan");
+        await hapus.click();
+        await expect(page.getByRole("heading", { name: "Satuan 2" })).toHaveCount(0);
+        await page.locator("h1").scrollIntoViewIfNeeded();
+        await faktur.locator("h1").scrollIntoViewIfNeeded();
+      }
       await banding(faktur, page, mode + "-" + layar + "-form");
       await page.getByRole("button", { name: "Batal", exact: true }).click();
       await page
@@ -165,6 +188,7 @@ for (const mode of ["terang", "gelap"])
     const dokumen = await context.newPage();
     await dokumen.goto("/central-kitchen/contoh-komponen/");
     await sama(ref.locator("th"), dokumen.locator("th"), ukuran);
+    await expect(dokumen.getByRole("cell", { name: "27/11/2026", exact: true })).toBeVisible();
     await banding(ref, dokumen, mode + "-dokumen-daftar");
     await dokumen.getByRole("button", { name: "Buat dokumen" }).click();
     await sama(faktur.locator("[data-slot=card]"), dokumen.locator("[data-slot=card]"), [

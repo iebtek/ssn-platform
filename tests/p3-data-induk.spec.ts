@@ -24,6 +24,11 @@ async function filter(page: Page, nama: string, pilihan: string) {
 }
 async function cek(page: Page, key: string) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
+  // Tunggu warna tombol stabil setelah data selesai dimuat.
+  await page.evaluate(async () => {
+    const transitions = document.getAnimations().filter((animation) => animation instanceof CSSTransition);
+    await Promise.allSettled(transitions.map((animation) => animation.finished));
+  });
   const violations = await new AxeBuilder({ page }).analyze();
   expect(violations.violations.map((v) => [v.id, v.nodes.map((n) => [n.target, n.failureSummary])])).toEqual(
     [],
@@ -173,8 +178,16 @@ for (const mode of ["terang", "gelap"]) {
       for (const ulang of [false, true]) {
         await btn(page, "Impor data awal").click();
         const dialog = page.getByRole("dialog");
-        await dialog.getByLabel("CK Stock (4).xlsx").setInputFiles(xlsx);
-        await dialog.getByLabel("supplier-awal.csv").setInputFiles(csv);
+        await expect(dialog.getByText("Belum ada berkas", { exact: true })).toHaveCount(2);
+        for (const [label, file] of [
+          ["Berkas stok (.xlsx)", xlsx],
+          ["Berkas supplier (.csv)", csv],
+        ] as const) {
+          const memilih = page.waitForEvent("filechooser");
+          await dialog.getByRole("button", { name: "Pilih berkas " + label, exact: true }).press("Enter");
+          await (await memilih).setFiles(file);
+          await expect(dialog.getByText(file.name, { exact: true })).toBeVisible();
+        }
         await btn(page, "Periksa berkas").click();
         await expect(dialog.getByRole("status")).toHaveText(
           volume ? "122 bahan · 52 produk · 28 supplier" : "2 bahan · 3 produk · 1 supplier",

@@ -9,7 +9,12 @@ import { Button } from "@ssn/ui/components/button";
 import { formatNumber, parseNonNegativeNumber, toBase, type ItemUnits } from "@ssn/domain";
 
 export { formatNumber, formatRupiah } from "@ssn/domain";
-const tanggalID = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeZone: "UTC" });
+const tanggalID = new Intl.DateTimeFormat("id-ID", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone: "UTC",
+});
 export function formatTanggal(tanggal: string) {
   return tanggalID.format(new Date(tanggal + "T00:00:00Z"));
 }

@@ -51,7 +51,7 @@ for (const mode of ["terang", "gelap"]) {
         await page.screenshot({ path: dir + "/" + mode + "-" + lebar + "-" + nama + ".png" });
       }
     }
-    await expect(page.getByRole("table")).toContainText("27 November 2026");
+    await expect(page.getByRole("table")).toContainText("27/11/2026");
     await periksa("daftar");
     await page.getByRole("button", { name: "Filter Status" }).click();
     await page.getByRole("option", { name: "Void", exact: true }).click();

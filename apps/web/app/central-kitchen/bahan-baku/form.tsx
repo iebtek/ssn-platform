@@ -1,5 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
+import { Trash2 } from "lucide-react";
+import { FieldSet } from "../../gaya/b/_ui/field";
 import { Card } from "../../gaya/b/_ui/card";
 import { formHalaman, judulHalaman, ringkasanKelas } from "../_bersama/tabel";
 import { Button } from "@ssn/ui/components/button";
@@ -115,60 +117,70 @@ export function FormBahan({
         <Card className={kartu}>
           <h2 className="text-base font-semibold">Satuan bahan</h2>
           {units.map((s, i) => (
-            <fieldset
-              className="grid min-w-0 gap-4 rounded-lg border bg-background p-4 sm:grid-cols-2 xl:grid-cols-4"
+            <FieldSet
               key={s.key}
+              aria-labelledby={"satuan-" + i}
+              className="min-w-0 rounded-lg border bg-background p-4"
             >
-              <legend className="font-medium">{i === 0 ? "Satuan dasar" : "Satuan " + (i + 1)}</legend>
-              <Isian label="Nama satuan">
-                <Input
-                  required
-                  disabled={!!bahan && i === 0}
-                  value={s.nama}
-                  onChange={(e) => ubah(i, "nama", e.target.value)}
-                />
-              </Isian>
-              <Isian label={"Konversi ke " + (units[0]?.nama || "dasar")}>
-                <Input
-                  required
-                  disabled={i === 0}
-                  type="number"
-                  step="any"
-                  min="0.000000000001"
-                  value={s.faktor}
-                  onChange={(e) => ubah(i, "faktor", e.target.value)}
-                />
-              </Isian>
-              <Isian label="SKU satuan">
-                <Input required value={s.sku} onChange={(e) => ubah(i, "sku", e.target.value)} />
-              </Isian>
-              {harga && (
-                <>
-                  <Isian label="Harga beli">
-                    <Input
-                      type="number"
-                      step="any"
-                      min="0"
-                      value={s.harga}
-                      onChange={(e) => ubah(i, "harga", e.target.value)}
-                    />
-                  </Isian>
-                  <p className="text-sm">
-                    Harga modal ·{" "}
-                    {bahan?.modal != null && s.faktor ? formatRupiah(bahan.modal * Number(s.faktor)) : "—"}
-                  </p>
-                </>
-              )}
-              {i > 0 && (
-                <Button
-                  variant="outline"
-                  type="button"
-                  onClick={() => setUnits(units.filter((_, idx) => i !== idx))}
-                >
-                  Hapus satuan
-                </Button>
-              )}
-            </fieldset>
+              <div className="flex items-center justify-between gap-2">
+                <h3 id={"satuan-" + i} className="font-semibold leading-6">
+                  {i === 0 ? "Satuan dasar" : "Satuan " + (i + 1)}
+                </h3>
+                {i > 0 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="invoice-remove mt-2"
+                    aria-label={"Hapus satuan " + (i + 1)}
+                    onClick={() => setUnits(units.filter((_, idx) => i !== idx))}
+                  >
+                    <Trash2 className="size-4" />
+                    Hapus
+                  </Button>
+                )}
+              </div>
+              <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <Isian label="Nama satuan">
+                  <Input
+                    required
+                    disabled={!!bahan && i === 0}
+                    value={s.nama}
+                    onChange={(e) => ubah(i, "nama", e.target.value)}
+                  />
+                </Isian>
+                <Isian label={"Konversi ke " + (units[0]?.nama || "dasar")}>
+                  <Input
+                    required
+                    disabled={i === 0}
+                    type="number"
+                    step="any"
+                    min="0.000000000001"
+                    value={s.faktor}
+                    onChange={(e) => ubah(i, "faktor", e.target.value)}
+                  />
+                </Isian>
+                <Isian label="SKU satuan">
+                  <Input required value={s.sku} onChange={(e) => ubah(i, "sku", e.target.value)} />
+                </Isian>
+                {harga && (
+                  <>
+                    <Isian label="Harga beli">
+                      <Input
+                        type="number"
+                        step="any"
+                        min="0"
+                        value={s.harga}
+                        onChange={(e) => ubah(i, "harga", e.target.value)}
+                      />
+                    </Isian>
+                    <p className="text-sm">
+                      Harga modal ·{" "}
+                      {bahan?.modal != null && s.faktor ? formatRupiah(bahan.modal * Number(s.faktor)) : "—"}
+                    </p>
+                  </>
+                )}
+              </div>
+            </FieldSet>
           ))}
           {units.length < 3 && (
             <Button

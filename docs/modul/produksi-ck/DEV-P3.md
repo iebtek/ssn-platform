@@ -23,3 +23,7 @@ Daftar memakai tabel, isian, dan filter pilihan dari gaya B. Tombol utama, menu 
 Form menggunakan kartu, field, select dan dialog dari gaya B. Ringkasan dan tombol simpan menempel di bawah seperti Faktur. Data dan operasi penyimpanan tetap memakai kontrak P3. Filter di folder bersama menambahkan jumlah pilihan ke nama aksesibel tombol agar pembaca layar juga membacakan jumlahnya. Nama ekspor dan props komponen bersama dipertahankan. Pemilih tetap menyediakan tombol berlabel per jenis, pencarian dalam dialog, dan pilihan barang. JumlahSatuan mempertahankan select satuan bawaan untuk interaksi pemanggil P4, dengan ukuran dan sudut gaya B.
 
 Perubahan navigasi yang disebut pada P3 awal sudah ada sebelum tambahan ini. Referensi di folder gaya dibaca langsung oleh layar dan tes pembanding. Izin PM untuk tes P3a digunakan untuk mengganti cara memilih status Void, dengan pemeriksaan daftar kosong yang sama.
+
+## Tiga catatan tinjauan PM
+
+Dialog impor memakai tombol outline “Pilih berkas” untuk masing-masing sumber. Label menjelaskan jenis berkas, teks pendamping menyebut nama pilihan, dan pembaca layar mendapat pemberitahuan ketika pilihan berubah. Kartu satuan mengikuti struktur kartu barang Faktur, dengan judul di dalam kartu dan aksi Hapus untuk satuan tambahan. Pemformat tanggal tabel CK bersama menampilkan dua digit hari dan bulan dalam zona waktu UTC, misalnya 07/01/2026.

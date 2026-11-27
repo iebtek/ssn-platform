@@ -32,3 +32,8 @@ Pemeriksaan CSS mencakup elemen yang disebut di atas. Persetujuan visual akhir d
 Tersimpan 40 pasangan gambar (10 tampilan × 2 ukuran × 2 tema). Pada uji WebKit, axe menemukan dua tombol penjaga fokus dialog tanpa nama. Keduanya kini memiliki nama sesuai arah perpindahan fokus. Skenario impor yang menemukan masalah itu berhasil dijalankan kembali di WebKit terang. Hasil regresi seluruh browser untuk commit yang dikirim tersedia di [CI cabang P3](https://github.com/iebtek/ssn-platform/actions/workflows/ci.yml?query=branch%3Acodex%2Fp3).
 
 Seluruh 51 skenario P3 dan P3a lolos dalam pengujian lokal lintas tiga konfigurasi browser, termasuk uji ulang setelah temuan WebKit. Untuk menghindari navigasi yang terpotong oleh pemeriksaan sesi ketika beberapa tab berpindah, tes CSS membuka tiap layar pada tab tersendiri. Verifikasi CSS WebKit terang/gelap dengan pola tersebut lolos dua putaran berturut-turut.
+
+## Tiga catatan tinjauan PM
+
+Tes impor memeriksa dua teks “Belum ada berkas”, membuka masing-masing pemilih lewat tombol dengan Enter, memilih XLSX dan CSV fiktif, lalu memeriksa nama keduanya sebelum mengirim. Tes kartu satuan membandingkan padding, sudut, latar, jarak, judul dan tombol Hapus dengan kartu barang Faktur, kemudian menghapus satuan tambahan. Tes dokumen memeriksa tanggal tabel persis 27/11/2026. Empat gambar baru dengan akhiran `-kartu-satuan.png` memperlihatkan judul dan posisi tombol di kedua tema dan ukuran layar.
+Revisi ini lulus 51/51 tes lokal pada Chromium 360/1280 dan WebKit 360. Seluruh 44 tangkapan berdampingan dibuat kembali pada layar terang dan gelap.
