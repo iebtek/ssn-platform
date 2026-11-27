@@ -17,22 +17,28 @@ function sql(query, db = database) {
   });
 }
 // Klon template0 diisi hanya skema dan identitas uji. Produksi dan Staging tidak menjadi sasaran.
-if (!/^supabase_db_ssn-platform-(local|p2b)$/.test(container)) throw Error("Kontainer lokal diperlukan");
+if (!/^supabase_db_ssn-(platform-(local|p2b)|ck-jalur-[123])$/.test(container)) throw Error("Kontainer lokal diperlukan");
 await sql("create database "+database+" template template0","postgres");
 try {
   const dump = spawn("docker", ["exec",container,"pg_dump","-U","postgres","-d","postgres","--schema-only","--no-owner","--no-acl",
-    "--schema=auth","--exclude-extension=pgtap"]);
+    "--schema=auth","--schema=storage","--exclude-extension=pgtap"]);
   let schema = "", err = "";
   dump.stdout.on("data", chunk=>schema+=chunk);
   dump.stderr.on("data", chunk=>err+=chunk);
   const exit = await new Promise(resolve=>dump.once("close",resolve));
   if(exit) throw Error(err);
-  await sql("grant usage on schema public to authenticated,anon; create schema extensions; grant usage on schema extensions to authenticated,anon; create extension if not exists pgcrypto with schema extensions;\n"+schema.replace(/^CREATE TRIGGER buat_profil .*;$/m,"").replace(/^CREATE SCHEMA public;$/m,""));
+  const skemaDasar = schema
+    .replace(/^CREATE TRIGGER buat_profil .*;$/m,"")
+    .replace(/^CREATE SCHEMA public;$/m,"")
+    // Kebijakan P5 mengacu ke skema aplikasi yang baru dibuat saat migrasi.
+    .replace(/^CREATE POLICY ck_terbuang_foto_[\s\S]*?;$/gm,"");
+  await sql("grant usage on schema public to authenticated,anon; create schema extensions; grant usage on schema extensions to authenticated,anon; create extension if not exists pgcrypto with schema extensions;\n"+skemaDasar);
   const { readdirSync } = await import("node:fs");
   const migrations = new URL("../../supabase/migrations/",import.meta.url);
   for (const file of readdirSync(migrations).filter(f=>f.endsWith(".sql")).sort()) {
     await sql(readFileSync(new URL(file,migrations),"utf8"));
   }
+  await sql("grant usage on schema storage to authenticated; grant select, insert on storage.objects to authenticated;");
   const setup = readFileSync(new URL("../../supabase/tests/undangan.test.sql",import.meta.url),"utf8");
   const seed=await sql(setup.replace(/rollback;\s*$/,"commit;"));
   assert.doesNotMatch(seed,/^not ok /m);

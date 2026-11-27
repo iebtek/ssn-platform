@@ -54,8 +54,15 @@ select throws_ok($q$select public.ck_simpan_bahan(jsonb_build_object('id',(selec
  '[{"satuan":"kg","sku":"U-G","konversi_ke_dasar":1}]'::jsonb))$q$,'P0001','SATUAN_DASAR_TERKUNCI','dasar terkunci sejak simpan');
 create temporary table opname_ck as select public.ck_simpan_opname(jsonb_build_object('tanggal','2026-11-20','baris',
  jsonb_build_array(jsonb_build_object('item_id',bahan,'rincian_satuan','{"g":100}'::jsonb)))) hasil from contoh_ck;
-select public.ck_simpan_terbuang(jsonb_build_object('tanggal','2026-11-21','baris',
- jsonb_build_array(jsonb_build_object('item_id',bahan,'qty',30,'alasan','Rusak')))) from contoh_ck;
+create temporary table terbuang_ck as
+select jsonb_build_object('tanggal','2026-11-21','baris',
+ jsonb_build_array(jsonb_build_object('item_id',bahan,'qty',30,'alasan','Rusak'))) payload from contoh_ck;
+alter table terbuang_ck add column hasil jsonb;
+update terbuang_ck set hasil = public.ck_simpan_terbuang(payload || '{"draf":true}');
+insert into storage.objects(bucket_id, name, metadata)
+ select 'ck-terbuang-foto', b.terbuang_id || '/' || b.id || '.jpg', '{"mimetype":"image/jpeg","size":100}'
+ from ck_stok_terbuang_baris b, terbuang_ck t where b.terbuang_id=(t.hasil->>'id')::uuid;
+select public.ck_simpan_terbuang(payload || jsonb_build_object('id',hasil->>'id')) from terbuang_ck;
 select throws_ok($q$select public.ck_void_opname(jsonb_build_object('id',(select hasil->>'id' from opname_ck),'alasan_void','Uji'))$q$,
  'P0001','STOK_MINUS','Void Opname gagal jika saldo kemudian minus');
 select is((select saldo::numeric from ck_stok_saldo where item_id=(select bahan from contoh_ck)),70::numeric,'saldo tetap 70');
