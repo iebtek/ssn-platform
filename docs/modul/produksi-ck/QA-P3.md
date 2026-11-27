@@ -70,3 +70,7 @@ Tes Ubah Bahan Baku memastikan modal 263,158 tampil sebagai Rp263,16 dan harga b
 Bukti visual hanya diperbarui untuk layar yang berubah. Pengujian browser mencakup Chromium 360/1280 serta WebKit 360, tema terang/gelap, dan pemeriksaan aksesibilitas otomatis dengan axe. Google sungguhan, iPhone fisik, dan Staging masih menunggu pengujian di lingkungannya.
 
 Typecheck, lint, tes unit, dan build lokal lolos. Seluruh 243 pemeriksaan SQL lolos. Total 96 skenario browser berbeda lolos setelah uji ulang, termasuk 72 skenario P3/P3a/komponen dan 24 skenario regresi akses serta navigasi lintas ruang kerja. Pemisahan kerangka aplikasi dan prototipe diperiksa ulang dalam 15 skenario.
+
+### Perbaikan paging dari tinjauan PM
+
+Bahan Baku dan Supplier memakai 25 baris secara bawaan, dengan pilihan 25/50/75/100. Playwright memeriksa perubahan lewat keyboard dan label satu baris pada Chromium 360/1280 dan WebKit 360 di kedua tema. Enam skenario lolos. Tangkapan pembanding diperbarui untuk dua daftar tersebut. Typecheck, lint, tes unit, dan build lokal lolos.

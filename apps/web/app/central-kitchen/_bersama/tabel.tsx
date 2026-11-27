@@ -42,7 +42,7 @@ export function TabelCK({
   setPage: (n: number) => void;
 }) {
   const [disembunyikan, sembunyikan] = useState<string[]>([]),
-    [ukuran, aturUkuran] = useState(10);
+    [ukuran, aturUkuran] = useState(25);
   const [tergulir, setTergulir] = useState(false);
   const beku =
     "sticky left-0 z-[1] " +
@@ -124,7 +124,7 @@ export function TabelCK({
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 px-2 text-sm">
         <div className="flex items-center gap-2">
-          <span>Baris per halaman</span>
+          <span className="whitespace-nowrap">Baris per halaman</span>
           <Pilihan
             label="Baris per halaman"
             value={String(ukuran)}
@@ -132,7 +132,7 @@ export function TabelCK({
               aturUkuran(Number(v));
               setPage(1);
             }}
-            opsi={[5, 10, 20].map((n) => ({ label: String(n), value: String(n) }))}
+            opsi={[25, 50, 75, 100].map((n) => ({ label: String(n), value: String(n) }))}
           />
         </div>
         <div className="flex items-center gap-2">

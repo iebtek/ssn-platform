@@ -220,9 +220,9 @@ for (const mode of ["terang", "gelap"]) {
       }
       if (volume) {
         await page.getByRole("searchbox").fill("Gandum " + unik);
-        await expect(page.getByText("1 dari 12")).toBeVisible();
+        await expect(page.getByText("1 dari 5")).toBeVisible();
         await btn(page, "Halaman berikutnya").click();
-        await expect(page.getByText("2 dari 12")).toBeVisible();
+        await expect(page.getByText("2 dari 5")).toBeVisible();
       }
       // Siapkan satu PO draf melalui API lokal dengan sesi browser yang sama.
       const lokal = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!);

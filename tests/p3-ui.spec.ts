@@ -83,8 +83,9 @@ for (const mode of ["terang", "gelap"])
     });
     await ref.goto("/gaya/b/stok/");
     if (mode === "gelap") await ref.getByRole("button", { name: /Ganti tema/ }).click();
-    const faktur = await context.newPage();
-    await faktur.goto("/gaya/b/faktur/");
+    const hanyaDaftar = process.env.P3_SCREENSHOTS === "daftar";
+    const faktur = hanyaDaftar ? ref : await context.newPage();
+    if (!hanyaDaftar) await faktur.goto("/gaya/b/faktur/");
     for (const layar of ["supplier", "bahan-baku"]) {
       const page = await context.newPage();
       await page.goto("/central-kitchen/" + layar + "/");
@@ -118,13 +119,18 @@ for (const mode of ["terang", "gelap"])
       );
       await expect(page.locator("select")).toHaveCount(0);
       const pager = page.getByRole("combobox", { name: "Baris per halaman" });
-      await pager.focus();
+      const nilaiPager = pager.locator("[data-slot=select-value]");
+      await expect(nilaiPager).toHaveText("25");
+      await expect(page.getByText("Baris per halaman", { exact: true })).toHaveCSS("white-space", "nowrap");
       await pager.press("Enter");
-      await expect(page.getByRole("option", { name: "10", exact: true })).toBeVisible();
-      await page.keyboard.press("2");
-      await expect(page.getByRole("option", { name: "20", exact: true })).toHaveAttribute("data-highlighted", "");
+      await expect(page.getByRole("option")).toHaveText(["25", "50", "75", "100"]);
+      await page.keyboard.press("5");
+      await expect(page.getByRole("option", { name: "50", exact: true })).toHaveAttribute("data-highlighted", "");
       await page.keyboard.press("Enter");
-      await expect(pager.locator("[data-slot=select-value]")).toHaveText("20");
+      await expect(nilaiPager).toHaveText("50");
+      await pager.press("Enter");
+      await page.getByRole("option", { name: "25", exact: true }).click();
+      await expect(nilaiPager).toHaveText("25");
       const ubah = page.getByRole("button", { name: /^Ubah / }).first();
       await ubah.focus();
       await expect(page.getByRole("tooltip")).toHaveText("Ubah");
@@ -147,6 +153,10 @@ for (const mode of ["terang", "gelap"])
         await expect.poll(bayangan).toBe("none");
       }
       await banding(ref, page, mode + "-" + layar + "-daftar");
+      if (hanyaDaftar) {
+        await page.close();
+        continue;
+      }
       if (layar === "bahan-baku") {
         await page.getByRole("button", { name: "Impor data awal" }).click();
         await expect(page.getByRole("dialog")).toBeVisible();
@@ -235,6 +245,10 @@ for (const mode of ["terang", "gelap"])
         await banding(faktur, page, mode + "-frekuensi");
       }
       await page.close();
+    }
+    if (hanyaDaftar) {
+      await ref.close();
+      return;
     }
     await ref.keyboard.press("Escape");
     const dokumen = await context.newPage();
