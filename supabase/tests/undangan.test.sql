@@ -49,7 +49,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub',pg_temp.uid('inventory')::text,true);
 create temporary table contoh_ck as select
  public.ck_simpan_bahan('{"nama":"Bahan uji","sku":"U-B","satuan":[{"satuan":"g","sku":"U-G","konversi_ke_dasar":1,"harga_beli":7}]}') bahan,
- public.ck_simpan_supplier('{"nama":"Supplier uji"}') supplier;
+ public.ck_simpan_supplier('{"nama":"Supplier uji","telepon":"fiktif"}') supplier;
 select throws_ok($q$select public.ck_simpan_bahan(jsonb_build_object('id',(select bahan from contoh_ck),'nama','Bahan uji','sku','U-B','satuan',
  '[{"satuan":"kg","sku":"U-G","konversi_ke_dasar":1}]'::jsonb))$q$,'P0001','SATUAN_DASAR_TERKUNCI','dasar terkunci sejak simpan');
 create temporary table opname_ck as select public.ck_simpan_opname(jsonb_build_object('tanggal','2026-11-20','baris',

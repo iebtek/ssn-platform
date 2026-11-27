@@ -238,6 +238,13 @@ for (const mode of ["terang", "gelap"]) {
     );
     await inspect("menu-hover");
     if (mobile) await page.keyboard.press("Escape");
+    await expect(page).toHaveURL(/\/central-kitchen\/daftar-stok\/$/);
+    await expect(page.getByText("Segera hadir", { exact: true })).toBeVisible();
+    await page.goto("/gaya/b/stok/");
+    if (!mobile) {
+      await menu.click();
+      await expect(page.locator("[data-sidebar=group-label]")).toHaveCSS("opacity", "1");
+    }
     const table = page.getByRole("table", { name: "Daftar Stok" });
     await expect(table.getByRole("columnheader")).toHaveText(columns);
     const warning = table.getByText("Di bawah minimum", { exact: true }).first();

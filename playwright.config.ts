@@ -1,11 +1,14 @@
 import { defineConfig } from "@playwright/test";
 
-const testAddress = "127.0.0.1:4174";
+import { portJalur } from "./scripts/lokal/port.mjs";
+
+const testAddress = "127.0.0.1:" + portJalur().tes;
 
 export default defineConfig({
   testDir: "./tests",
+  outputDir: process.env.SSN_JALUR ? "test-results/jalur-" + process.env.SSN_JALUR : "test-results",
   fullyParallel: true,
-  workers: 3,
+  workers: process.env.SSN_JALUR ? 1 : 3,
   timeout: 120_000,
   use: {
     reducedMotion: "reduce",
@@ -23,7 +26,7 @@ export default defineConfig({
   ],
   webServer: {
     reuseExistingServer: false,
-    command: `pnpm exec serve apps/web/out --listen tcp://${testAddress} --no-clipboard`,
+    command: "node scripts/lokal/jalur.mjs serve-test",
     url: `http://${testAddress}/gaya/`,
   },
 });

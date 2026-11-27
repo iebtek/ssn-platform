@@ -1,0 +1,17 @@
+{
+  "bahan": [
+    [], ["Kategori","SKU","Nama","Satuan #1","Modal Satuan #1","Satuan #2","Satuan #3"],
+    ["Kering Uji","U-A","Butir Uji","g",3,"Kotak (25 gr)","Karton (2 kotak)"],
+    ["","","Serbuk Uji","kg","?","Sak","Kotak (2 ml)"],
+    ["","","BUTIR UJI","g",1], ["","","Produk Kosong","",2],
+    ["","","Item Lama"], ["","","Bahan Lama","g",4]
+  ],
+  "produk": [
+    [], ["Kategori","","Nama Produk","","","Satuan","","","","","","","Hasil Produksi","Satuan","","","","","","","Konversi (g/pcs)","Kemasan"],
+    ["Jadi Uji","","Pangan Uji 10pcs","","","","","","","","","",10,"pcs"],
+    ["","","Pangan Uji","","","","","","","","","",50,"pcs","","","","","","",10,"Kotak"],
+    ["","","Pangan Uji"], ["","","Riset"], ["","","Arsip Uji"],
+    ["Kategori Uji","","Tanpa Awalan","","","","","","","","","",1,"g"]
+  ],
+  "supplier": [["Nama","Keterangan"],["Toko Fiktif","Catatan uji"],["TOKO FIKTIF"],["","Tanpa nama"]]
+}

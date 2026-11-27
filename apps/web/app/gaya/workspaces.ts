@@ -50,18 +50,25 @@ export function slug(name: string) {
 }
 export function menuPath(space: Workspace, name: string) {
   if (name === space.home) return "/" + space.slug + "/";
-  if (space === centralKitchen && name === "Daftar Stok") return "/gaya/b/stok/";
-  if (space === centralKitchen && name === "Faktur Pembelian") return "/gaya/b/faktur/";
   return "/" + space.slug + "/" + slug(name) + "/";
 }
 export function menuItems(space: Workspace) {
-  return space.groups.flatMap((group) =>
+  const items = space.groups.flatMap((group) =>
     (group.children ?? [group.name]).map((name) => ({
       name,
       group,
       path: menuPath(space, name),
     })),
   );
+  if (space.slug === centralKitchen.slug) {
+    const group = { name: "Contoh gaya" };
+    items.push(
+      { name: "Contoh stok", path: "/gaya/b/stok/", group },
+      { name: "Contoh faktur", path: "/gaya/b/faktur/", group },
+      { name: "Contoh komponen CK", path: "/central-kitchen/contoh-komponen/", group },
+    );
+  }
+  return items;
 }
 
 export const alamatLama = process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL?.trim();

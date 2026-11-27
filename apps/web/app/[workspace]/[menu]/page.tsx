@@ -7,6 +7,7 @@ export function generateStaticParams() {
   return workspaces.flatMap((space) =>
     menuItems(space)
       .filter((item) => item.path.startsWith("/" + space.slug + "/"))
+      .filter((item) => space.slug !== "central-kitchen" || item.group.name === "Produksi" || item.name === "Penjualan ke Outlet")
       .map((item) => ({ workspace: space.slug, menu: slug(item.name) })),
   );
 }

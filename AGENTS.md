@@ -21,6 +21,7 @@ Satu chat Codex merangkap **desainer UI/UX, developer, dan QA** (keputusan owner
 - **Menyusul `main`**: setelah PM menggabungkan cabang lain, jalankan `git fetch origin && git merge origin/main` di cabangmu sendiri (bukan rebase, tanpa force push). Konflik `pnpm-lock.yaml` dibereskan dengan `pnpm install` lalu commit. Konflik lain: berhenti dan lapor PM.
 - **Supabase lokal dan port**: sampai P3a digabung, hanya C#1 yang menjalankan Supabase lokal; agent lain menguji SQL lewat CI. Setelah P3a digabung, pakai port jalurmu sendiri sesuai `DEV-P3a.md`.
 - **Link pratinjau cabang** (dibuat Cloudflare otomatis tiap push, memakai `ssn-staging`): `https://<nama-cabang, garis miring jadi tanda minus>-stag.sngroup.workers.dev`, mis. `codex/p3a` → `https://codex-p3a-stag.sngroup.workers.dev`. Login Google sudah diizinkan untuk pola ini. Tulis link-nya di laporan.
+- **Laporan progres untuk pantauan PM**: di awal tugas susun 4–10 langkah kerja. Tiap mulai atau selesai satu langkah, timpa berkas `/tmp/ssn-pantau/<C1|C2|C3>.json` dengan `{"persen": 0-100, "langkah": "3/7", "sekarang": "kalimat singkat yang sedang dikerjakan"}`. Persen = perkiraan jujur porsi brief yang sudah selesai, termasuk QA dan CI. Tanpa rahasia atau data pribadi.
 - **Data Staging dipakai bersama**: data uji di Staging fiktif dan diberi awalan agentmu, mis. `[C#2] Supplier Uji`.
 
 ## Boleh diedit
