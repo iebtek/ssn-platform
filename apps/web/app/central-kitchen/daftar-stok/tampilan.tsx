@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
+import { Badge } from "../../gaya/b/_ui/badge";
 import { Button } from "@ssn/ui/components/button";
 import {
   Table,
@@ -54,6 +55,7 @@ export function Ringkasan({
   );
 }
 export function LabelStatus({ nilai }: { nilai: string }) {
+  if (nilai === "Minus") return <Badge variant="destructive">{nilai}</Badge>;
   return (
     <span
       className={

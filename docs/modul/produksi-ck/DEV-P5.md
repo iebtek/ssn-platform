@@ -23,3 +23,5 @@ Daftar memakai tabel, input, tombol filter dan pilihan bertanda centang dari gay
 ## Perapian setelah tinjauan PM
 
 Daftar, filter Jenis, dan Informasi stok memakai label Bahan dan Produk. Nilai transaksi tetap memakai jenis barang dari database. Tanggal kalender pada tabel ditampilkan dengan urutan hari/bulan/tahun tanpa konversi zona waktu. Seluruh tombol Kembali P5 memakai tombol outline ukuran standar. Pager menggunakan satu baris dengan jarak kontrol yang lebih rapat pada HP agar pilihan sampai 100 baris tetap muat.
+
+Badge Minus memakai komponen Badge destructive dari gaya B di daftar, detail dan pilihan Status. Bila satu status dipilih, tombol filter menampilkan badge status itu. Bila beberapa dipilih, tombol menampilkan jumlah pilihan.

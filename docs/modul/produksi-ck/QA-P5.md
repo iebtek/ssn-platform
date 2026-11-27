@@ -22,7 +22,7 @@ Hasil akhir jalur 3 adalah 12 dari 12 pengujian Playwright lulus dan 48 tangkapa
 
 ## Tambahan 2 · Bukti perbandingan tampilan
 
-`tests/p5-ui.spec.ts` membuka prototipe dan layar CK pada ukuran dan tema yang sama. Di daftar, tes membandingkan judul, jarak toolbar, tinggi dan sudut input, tombol, kepala tabel, baris isi serta pager. Warna Normal dibandingkan dengan badge normal. Menipis dan Minus memakai pasangan warna peringatan dari prototipe. Pada form dan detail, tes membandingkan kartu dengan Faktur, serta input tanggal dan bilah Ringkasan pada form. Nilai yang dibandingkan harus sama persis.
+`tests/p5-ui.spec.ts` membuka prototipe dan layar CK pada ukuran dan tema yang sama. Di daftar, tes membandingkan judul, jarak toolbar, tinggi dan sudut input, tombol, kepala tabel, baris isi serta pager. Warna Normal dibandingkan dengan badge normal. Menipis memakai warna peringatan kuning. Minus memakai varian merah destructive gaya B sesuai keputusan Owner pada 27 November. Pada form dan detail, tes membandingkan kartu dengan Faktur, serta input tanggal dan bilah Ringkasan pada form. Nilai yang dibandingkan harus sama persis.
 
 Gambar di `qa-screenshot/p5/banding-*.png` menempatkan prototipe di kiri dan layar CK di kanan. Delapan layar yang diperiksa adalah Daftar Stok, Detail Stok, serta daftar, form dan detail untuk Stok Opname dan Stok Terbuang. Nama berkas menyebut browser, lebar, dan tema. Data contoh visual dibuat tetap agar ketiga status stok dapat diperiksa setiap kali. Kesamaan seluruh piksel dan penerimaan tampilan pada perangkat fisik memerlukan penilaian Owner.
 
@@ -31,3 +31,7 @@ Hasil revisi jalur 3 adalah 18 kasus lulus di seluruh matriks (12 fungsi dan 6 p
 ## Perapian setelah tinjauan PM
 
 Enam uji perbandingan lulus pada Chromium 360/1280 dan WebKit 360 dalam tema terang dan gelap. Pada lebar 360, tes mengukur titik tengah vertikal pilihan jumlah baris, keterangan halaman, dan kedua panah. Selisihnya maksimal 1 px pada daftar maupun detail. Tes juga memeriksa label Bahan/Produk di kolom Jenis, label Bahan pada Informasi stok, tombol Kembali outline ukuran standar, dan tanggal pendek pada Pergerakan Stok, Riwayat Harga Beli, serta daftar Opname dan Terbuang. Seluruh 48 gambar banding diperbarui. Pemeriksaan tipe, lint, unit dan build lulus.
+
+## Pemeriksaan warna stok Minus
+
+Enam uji visual lulus pada Chromium 360/1280 dan WebKit 360, masing-masing dalam tema terang dan gelap. Tes membandingkan warna teks dan latar Minus pada daftar, detail, opsi filter, dan filter terpilih. Acuan merah diukur di halaman prototipe dengan kelas dari `badgeVariants({ variant: "destructive" })` milik gaya B. Normal dan Menipis dibandingkan langsung dengan badge hijau dan kuning di tabel prototipe. Dua belas gambar berdampingan Daftar Stok dan Detail Stok diperbarui. Pada lebar 360, tangkapan daftar memperlihatkan kolom Status.

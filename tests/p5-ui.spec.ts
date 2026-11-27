@@ -1,6 +1,8 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { test, expect, type Page, type Locator } from "@playwright/test";
 
+import { badgeVariants } from "../apps/web/app/gaya/b/_ui/badge";
+
 // Data tetap untuk mengisolasi ukuran, warna, dan susunan layar dari transaksi QA paralel.
 async function contoh(page: Page) {
   const nama = ["Ayam Fillet", "Cabai Rawit Merah", "Kol Putih"];
@@ -108,6 +110,11 @@ async function sama(a: Locator, b: Locator, keys: string[]) {
 }
 async function banding(ref: Page, ck: Page, nama: string) {
   if (!process.env.P5_SCREENSHOTS) return;
+  if (
+    process.env.P5_SCREENSHOTS === "stok" &&
+    !/-(daftar|detail)-stok$/.test(nama)
+  )
+    return;
   const [a, b] = await Promise.all([ref.screenshot(), ck.screenshot()]);
   const img = await ck.evaluate(
     async ([a, b]) => {
@@ -238,13 +245,55 @@ for (const tema of ["terang", "gelap"])
       for (const [s, t] of [
         ["Normal", "Normal"],
         ["Di bawah minimum", "Menipis"],
-        ["Di bawah minimum", "Minus"],
       ])
         await sama(
           ref.getByText(s, { exact: true }),
           page.getByText(t, { exact: true }),
           warna,
         );
+      // StockTable tidak merender varian destructive. Ukur kelas komponen aslinya
+      // di halaman prototipe sehingga token terang/gelap berasal dari tema yang sama.
+      const merah = await ref.evaluate(
+        ({ kelas, properti }) => {
+          const badge = document.createElement("span");
+          badge.className = kelas;
+          document.body.append(badge);
+          const hasil = properti.map((k) =>
+            getComputedStyle(badge).getPropertyValue(k),
+          );
+          badge.remove();
+          return hasil;
+        },
+        { kelas: badgeVariants({ variant: "destructive" }), properti: warna },
+      );
+      const minus = page
+        .locator('[data-slot="badge"][data-variant="destructive"]')
+        .filter({ hasText: "Minus" });
+      const stok = page.getByRole("table", { name: "Daftar Stok" });
+      expect(
+        await css(stok.locator('[data-variant="destructive"]'), warna),
+      ).toEqual(merah);
+      await page.getByRole("button", { name: "Filter Status" }).click();
+      const opsi = page.getByRole("option", { name: "Minus", exact: true });
+      expect(
+        await css(opsi.locator('[data-variant="destructive"]'), warna),
+      ).toEqual(merah);
+      await opsi.click();
+      await page.keyboard.press("Escape");
+      expect(
+        await css(
+          page.getByRole("toolbar").locator('[data-variant="destructive"]'),
+          warna,
+        ),
+      ).toEqual(merah);
+      await page.getByRole("button", { name: "Aksi Kol Putih" }).click();
+      await page.getByRole("menuitem", { name: "Lihat stok" }).click();
+      await expect(
+        page.getByRole("heading", { name: "Informasi stok" }),
+      ).toBeVisible();
+      expect(await css(minus, warna)).toEqual(merah);
+      await page.getByRole("button", { name: "Kembali", exact: true }).click();
+      await page.getByRole("button", { name: "Reset", exact: true }).click();
       await expect(
         page
           .getByRole("row")
@@ -259,6 +308,15 @@ for (const tema of ["terang", "gelap"])
           .getByRole("cell")
           .nth(1),
       ).toHaveText("Produk");
+      if (process.env.P5_SCREENSHOTS && viewport?.width === 360) {
+        for (const layar of [ref, page])
+          await layar
+            .locator('[data-slot="table-container"]')
+            .first()
+            .evaluate((el) => {
+              el.scrollLeft = el.scrollWidth;
+            });
+      }
       await gambar("daftar-stok");
       await page.getByRole("button", { name: "Aksi Ayam Fillet" }).click();
       await page.getByRole("menuitem", { name: "Lihat stok" }).click();

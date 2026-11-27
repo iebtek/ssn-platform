@@ -15,6 +15,8 @@ import {
   FacetedTrigger,
 } from "../../gaya/b/_ui/faceted";
 
+import { LabelStatus } from "./tampilan";
+
 type FilterProps = {
   label: string;
   values: string[];
@@ -29,7 +31,8 @@ export function ProductFilter({
   selected,
   onChange,
   columns = false,
-}: FilterProps & { columns?: boolean }) {
+  badgeStok = false,
+}: FilterProps & { columns?: boolean; badgeStok?: boolean }) {
   return (
     <Faceted
       multiple
@@ -50,9 +53,13 @@ export function ProductFilter({
       >
         {columns ? <Settings2 /> : <CirclePlus />}
         {label}
-        {!columns && selected.length > 0 && (
-          <FacetedBadge>{selected.length}</FacetedBadge>
-        )}
+        {!columns &&
+          selected.length > 0 &&
+          (badgeStok && selected.length === 1 ? (
+            <LabelStatus nilai={selected[0]} />
+          ) : (
+            <FacetedBadge>{selected.length}</FacetedBadge>
+          ))}
       </FacetedTrigger>
       <FacetedContent
         aria-label={label}
@@ -65,7 +72,9 @@ export function ProductFilter({
           <FacetedGroup>
             {values.map((v) => (
               <FacetedItem key={v} value={v}>
-                <span className="flex-1 truncate">{v}</span>
+                <span className="flex-1 truncate">
+                  {badgeStok ? <LabelStatus nilai={v} /> : v}
+                </span>
                 <FacetedItemIndicator />
               </FacetedItem>
             ))}

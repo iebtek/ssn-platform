@@ -98,7 +98,7 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
           </p>
           <p>
             Min · {b.min == null ? "—" : angka(b.min)} ·{" "}
-            {statusBarang(b, b.saldo)}
+            <LabelStatus nilai={statusBarang(b, b.saldo)} />
           </p>
           {data?.harga && (
             <p>
@@ -314,6 +314,7 @@ export default function Page() {
           />
           <ProductFilter
             label="Status"
+            badgeStok
             values={["Normal", "Menipis", "Minus"]}
             selected={status}
             onChange={setStatus}
