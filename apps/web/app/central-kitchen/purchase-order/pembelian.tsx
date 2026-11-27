@@ -517,11 +517,10 @@ function LayarPembelian({
       };
       setDok(baru);
       setLayar("detail");
-      const fresh = await katalog(jenis);
+      const [fresh, barisTersimpan] = await Promise.all([katalog(jenis), barisDok(jenis, baru)]);
       setData(fresh);
-      const saved = fresh.daftar.find((d) => d.id === baru.id)!;
-      setDok(saved);
-      setRows(await barisDok(jenis, saved));
+      setDok(fresh.daftar.find((d) => d.id === baru.id) ?? baru);
+      setRows(barisTersimpan);
       setPesan([baru.nomor + " tersimpan.", ...hasil.peringatan].join(" "));
     });
   }

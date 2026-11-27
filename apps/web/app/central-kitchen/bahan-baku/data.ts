@@ -2,8 +2,9 @@ import { bolehLihatHarga, db } from "@ssn/db";
 import { ambilSemua } from "../_bersama/induk";
 
 export async function daftarBahan() {
-  const harga = await bolehLihatHarga();
-  const [bahan, kategori, satuan, saldo] = await Promise.all([
+  const izin = bolehLihatHarga();
+  const [harga, bahan, kategori, satuan, saldo] = await Promise.all([
+    izin,
     ambilSemua((a, b) =>
       db()
         .from("ck_bahan")
@@ -15,33 +16,37 @@ export async function daftarBahan() {
     ambilSemua((a, b) =>
       db().from("ck_kategori").select("id,nama").eq("jenis", "bahan").order("nama").order("id").range(a, b),
     ),
-    harga
-      ? ambilSemua((a, b) =>
-          db()
-            .from("ck_bahan_satuan")
-            .select("bahan_id,satuan,urutan,konversi_ke_dasar,sku,status,harga_beli")
-            .order("bahan_id")
-            .order("urutan")
-            .range(a, b),
-        )
-      : ambilSemua((a, b) =>
-          db()
-            .from("ck_bahan_satuan")
-            .select("bahan_id,satuan,urutan,konversi_ke_dasar,sku,status")
-            .order("bahan_id")
-            .order("urutan")
-            .range(a, b),
-        ),
-    harga
-      ? ambilSemua((a, b) =>
-          db()
-            .from("ck_stok_saldo")
-            .select("item_id,harga_modal")
-            .eq("jenis_item", "bahan")
-            .order("item_id")
-            .range(a, b),
-        )
-      : [],
+    izin.then((boleh) =>
+      boleh
+        ? ambilSemua((a, b) =>
+            db()
+              .from("ck_bahan_satuan")
+              .select("bahan_id,satuan,urutan,konversi_ke_dasar,sku,status,harga_beli")
+              .order("bahan_id")
+              .order("urutan")
+              .range(a, b),
+          )
+        : ambilSemua((a, b) =>
+            db()
+              .from("ck_bahan_satuan")
+              .select("bahan_id,satuan,urutan,konversi_ke_dasar,sku,status")
+              .order("bahan_id")
+              .order("urutan")
+              .range(a, b),
+          ),
+    ),
+    izin.then((boleh) =>
+      boleh
+        ? ambilSemua((a, b) =>
+            db()
+              .from("ck_stok_saldo")
+              .select("item_id,harga_modal")
+              .eq("jenis_item", "bahan")
+              .order("item_id")
+              .range(a, b),
+          )
+        : [],
+    ),
   ]);
   const modal = new Map(saldo.map((s) => [s.item_id, s.harga_modal]));
   const rows = bahan.map((b) => ({

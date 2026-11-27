@@ -52,7 +52,7 @@ export function menuPath(space: Workspace, name: string) {
   if (name === space.home) return "/" + space.slug + "/";
   return "/" + space.slug + "/" + slug(name) + "/";
 }
-export function menuItems(space: Workspace) {
+export function menuItems(space: Workspace, sertakanAcuan = true) {
   const items = space.groups.flatMap((group) =>
     (group.children ?? [group.name]).map((name) => ({
       name,
@@ -60,7 +60,7 @@ export function menuItems(space: Workspace) {
       path: menuPath(space, name),
     })),
   );
-  if (space.slug === centralKitchen.slug) {
+  if (sertakanAcuan && space.slug === centralKitchen.slug) {
     const group = { name: "Contoh gaya" };
     items.push(
       { name: "Contoh stok", path: "/gaya/b/stok/", group },

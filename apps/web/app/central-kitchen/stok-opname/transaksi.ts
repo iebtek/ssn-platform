@@ -161,6 +161,7 @@ export async function simpan(
     throw Error(
       "Belum ada stok fisik yang dihitung. Isi setidaknya satu jumlah, termasuk nol bila stok kosong.",
     );
+  const dokumenLama = id;
   const doc = { id, tanggal, draf, catatan };
   if (j === "opname")
     return jalankanCK("ck_simpan_opname", {
@@ -230,7 +231,7 @@ export async function simpan(
   }
   const hasil = await jalankanCK("ck_simpan_terbuang", { ...doc, id, baris });
   const idSimpan = hasil.id;
-  if (idSimpan && id) {
+  if (idSimpan && dokumenLama) {
     try {
       const simpan = await semua((a, b) =>
         bacaCK("ck_stok_terbuang_baris").eq("terbuang_id", idSimpan).order("urutan").range(a, b),

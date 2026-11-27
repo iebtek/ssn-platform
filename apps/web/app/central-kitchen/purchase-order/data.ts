@@ -50,10 +50,10 @@ async function semua<T>(
 }
 
 export async function katalog(jenis: Jenis) {
-  const izin = await bolehLihatHarga();
-  const [supplier, bahan, satuan, po, faktur, kategori] = await Promise.all([
-    semua((a, b) => bacaCK("ck_supplier").order("id").range(a, b)),
-    semua((a, b) => bacaCK("ck_bahan").order("id").range(a, b)),
+  const [izin, supplier, bahan, satuan, po, faktur, kategori] = await Promise.all([
+    bolehLihatHarga(),
+    semua((a, b) => db().from("ck_supplier").select("id,nama,status,alamat,kota,telepon").order("id").range(a, b)),
+    semua((a, b) => db().from("ck_bahan").select("id,nama,sku,kategori_id,status").order("id").range(a, b)),
     semua((a, b) => bacaCK("ck_bahan_satuan").order("bahan_id").order("urutan").range(a, b)),
     semua((a, b) =>
       bacaCK("ck_purchase_order")
@@ -70,7 +70,7 @@ export async function katalog(jenis: Jenis) {
             .overrideTypes<{ nomor_supplier: string | null }[]>(),
         )
       : [],
-    semua((a, b) => bacaCK("ck_kategori").order("id").range(a, b)),
+    semua((a, b) => db().from("ck_kategori").select("id,nama").order("id").range(a, b)),
   ]);
   function dok(d: (typeof po)[number], asal = "", nomorSupplier = ""): Dok {
     return {
