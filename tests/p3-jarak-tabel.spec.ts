@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { cekJarakTabel, buktiJarakTabel } from "./cek-jarak-tabel";
+import { cekJarakTabel } from "./cek-jarak-tabel";
 import { storagePeran } from "./local-auth.mjs";
 
 test.use({ storageState: async ({}, lanjut) => lanjut(await storagePeran("owner")) });
 
-test("U19 · jarak tepi beberapa tabel CK", async ({ page }, info) => {
+test("U19 · jarak tepi beberapa tabel CK", async ({ page }) => {
   const baris = { id: "u19", nama: "Contoh CK", sku: "U19", status: "aktif", telepon: "Uji" };
   await page.route("**/rest/v1/ck_*", (r) => {
     const view = new URL(r.request().url()).pathname.split("/").pop();
@@ -17,6 +17,5 @@ test("U19 · jarak tepi beberapa tabel CK", async ({ page }, info) => {
     await expect(tabel.locator("[data-kerangka]")).toHaveCount(0);
     await cekJarakTabel(tabel);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
-    await buktiJarakTabel(tabel, info, slug);
   }
 });

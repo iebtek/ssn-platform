@@ -22,7 +22,7 @@ Satu chat Codex merangkap **desainer UI/UX, developer, dan QA** (keputusan owner
 - **Supabase lokal dan port**: sampai P3a digabung, hanya C#1 yang menjalankan Supabase lokal; agent lain menguji SQL lewat CI. Setelah P3a digabung, pakai port jalurmu sendiri sesuai `DEV-P3a.md`.
 - **Link pratinjau cabang** (dibuat Cloudflare otomatis tiap push, memakai `ssn-staging`): `https://<nama-cabang, garis miring jadi tanda minus>-stag.sngroup.workers.dev`, mis. `codex/p3a` → `https://codex-p3a-stag.sngroup.workers.dev`. Login Google sudah diizinkan untuk pola ini. Tulis link-nya di laporan.
 - **Laporan progres untuk pantauan PM**: di awal tugas susun 4–10 langkah kerja. Tiap mulai atau selesai satu langkah, timpa berkas `/tmp/ssn-pantau/<C1|C2|C3>.json` dengan `{"persen": 0-100, "langkah": "3/7", "sekarang": "kalimat singkat yang sedang dikerjakan"}`. Persen = perkiraan jujur porsi brief yang sudah selesai, termasuk QA dan CI. Tanpa rahasia atau data pribadi.
-- **Hemat jatah Codex** (3 agent berbagi satu jatah): cari dengan `rg` dan baca bagian yang perlu, bukan berkas besar utuh; jangan membaca ulang berkas yang sudah dibaca; **jangan menunggu CI**: CI tidak lagi berjalan otomatis di cabang `codex/*` (hanya di `main`; PM menjalankannya sekali setelah owner OK di pratinjau), jadi **wajib** jalankan `pnpm typecheck && pnpm lint && pnpm test && pnpm build` dan tes Playwright layar yang berubah di jalurmu sebelum push, lalu kirim laporan dan berhenti (PM melanjutkan sesimu bila CI gagal); jangan menjalankan seluruh tes berulang bila hanya satu bagian yang berubah; tangkapan layar dan `banding-*` dibuat ulang **hanya untuk layar yang berubah** (owner 27 Nov).
+- **Hemat jatah Codex** (3 agent berbagi satu jatah): cari dengan `rg` dan baca bagian yang perlu. Sebelum push jalankan `pnpm typecheck && pnpm lint && pnpm test && pnpm build` dan `pnpm test:e2e:cepat <berkas tes layar yang berubah>` di jalurmu. Suite tiga proyek dijalankan di CI. Setelah push, kirim laporan dan berhenti tanpa menunggu CI. Utamakan tes alur, akses per peran, dan cek terukur. Tes baru perlu memeriksa perilaku atau ukuran, selain tangkapan yang dibutuhkan untuk laporan.
 - **Matikan Supabase lokal setelah selesai** (owner 27 Nov, laptop panas): sesudah tes terakhir dan sebelum laporan akhir, jalankan `pnpm exec supabase stop --project-id ssn-ck-jalur-<N>` untuk jalurmu (data uji tetap tersimpan). Hapus juga hasil sementara Playwright (`test-results/`) bila tidak dipakai di laporan.
 - **Data Staging dipakai bersama**: data uji di Staging fiktif dan diberi awalan agentmu, mis. `[C#2] Supplier Uji`.
 
@@ -47,7 +47,7 @@ Semua berkas di worktree, **kecuali**: `CLAUDE.md`, `AGENTS.md`, `docs/STATUS.md
 ## QA (kamu sendiri, di chat yang sama)
 Sebelum melapor selesai, wajib:
 1. `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build` lolos.
-2. Playwright: alur utama brief di 360 px dan 1280 px, tangkapan layar disimpan di `docs/modul/<modul>/qa-screenshot/`.
+2. Playwright lokal: jalankan `pnpm test:e2e:cepat <berkas tes layar yang berubah>` dengan `SSN_JALUR` milikmu. CI menjalankan tiga proyek. Untuk laporan QA, simpan tangkapan layar yang berubah saja, 360 px dan 1280 px terang, di `docs/modul/<modul>/qa-screenshot/`. Buat `banding-*` hanya bila brief memintanya.
 3. `QA.md`: tiap kriteria selesai di brief → lolos/gagal + bukti; daftar yang **tidak** bisa kamu uji (mis. iPhone asli, login Google sungguhan).
 Karena kamu menguji kerjamu sendiri, tulis temuan apa adanya, termasuk yang gagal.
 

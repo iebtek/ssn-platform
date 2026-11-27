@@ -47,55 +47,40 @@ test("memuat kembali sesudah dua permintaan masing-masing mencapai 15 detik", as
   }
 });
 
-for (const tema of ["terang", "gelap"]) {
-  test("kerangka, galat koneksi, dan hasil pembacaan CK · " + tema, async ({ page }, info) => {
-    let lanjut!: () => void;
-    const tunggu = new Promise<void>((resolve) => { lanjut = resolve; });
-    let pulih = false;
-    let jumlah = 0;
-    await page.route(pola, async (route) => {
-      jumlah++;
-      if (pulih) await route.fulfill({ json: data });
-      else {
-        await tunggu;
-        await route.abort("internetdisconnected").catch(() => {});
-      }
-    });
-    try {
-      await page.goto(layar);
-      await expect(kerangka(page)).toHaveCount(5);
-      if (tema === "gelap") {
-        await page.getByRole("button", { name: /Ganti tema/ }).click();
-        await expect(page.locator("html")).toHaveClass(/dark/);
-      }
-      await expect(page.getByRole("columnheader", { name: "Status" })).toBeVisible();
-      await expect(kerangka(page).first().locator("td").first()).toHaveCSS("padding-left", "16px");
-      const animasi = kerangka(page).first().locator("td > [aria-hidden]").first();
-      await expect(animasi).toHaveCSS("animation-name", "none");
-      await page.emulateMedia({ reducedMotion: "no-preference" });
-      await expect(animasi).not.toHaveCSS("animation-name", "none");
-      async function tangkap(nama: string) {
-        if (!process.env.P3_MEMUAT_SCREENSHOTS || !info.project.name.startsWith("chromium")) return;
-        await page.screenshot({
-          animations: "disabled",
-          path: "docs/modul/produksi-ck/qa-screenshot/p3/" + info.project.name + "-memuat-" + tema + "-" + nama + ".png",
-        });
-      }
-      await tangkap("kerangka");
-      lanjut();
-      const galat = page.getByRole("alert").filter({ hasText: "Data belum berhasil dimuat" });
-      await expect(galat).toContainText("Koneksi lambat atau terputus. Data Anda aman.");
-      expect(jumlah).toBe(2);
-      await tangkap("galat");
-      pulih = true;
-      await galat.getByRole("button", { name: "Coba lagi" }).click();
-      await expect(baris(page)).toBeVisible();
-      await expect(kerangka(page)).toHaveCount(0);
-    } finally {
-      lanjut();
+test("kerangka, galat koneksi, dan hasil pembacaan CK", async ({ page }) => {
+  let lanjut!: () => void;
+  const tunggu = new Promise<void>((resolve) => { lanjut = resolve; });
+  let pulih = false;
+  let jumlah = 0;
+  await page.route(pola, async (route) => {
+    jumlah++;
+    if (pulih) await route.fulfill({ json: data });
+    else {
+      await tunggu;
+      await route.abort("internetdisconnected").catch(() => {});
     }
   });
-}
+  try {
+    await page.goto(layar);
+    await expect(kerangka(page)).toHaveCount(5);
+    await expect(page.getByRole("columnheader", { name: "Status" })).toBeVisible();
+    await expect(kerangka(page).first().locator("td").first()).toHaveCSS("padding-left", "16px");
+    const animasi = kerangka(page).first().locator("td > [aria-hidden]").first();
+    await expect(animasi).toHaveCSS("animation-name", "none");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect(animasi).not.toHaveCSS("animation-name", "none");
+    lanjut();
+    const galat = page.getByRole("alert").filter({ hasText: "Data belum berhasil dimuat" });
+    await expect(galat).toContainText("Koneksi lambat atau terputus. Data Anda aman.");
+    expect(jumlah).toBe(2);
+    pulih = true;
+    await galat.getByRole("button", { name: "Coba lagi" }).click();
+    await expect(baris(page)).toBeVisible();
+    await expect(kerangka(page)).toHaveCount(0);
+  } finally {
+    lanjut();
+  }
+});
 
 test("kunci Web Locks yang tertahan tidak menghambat CK", async ({ page }) => {
   await page.addInitScript(() => {

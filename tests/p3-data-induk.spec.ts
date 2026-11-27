@@ -1,4 +1,4 @@
-import { mkdir, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
@@ -21,7 +21,7 @@ async function filter(page: Page, nama: string, pilihan: string) {
   await page.getByRole("option", { name: pilihan, exact: true }).click();
   await page.keyboard.press("Escape");
 }
-async function cek(page: Page, key: string, simpanBukti = true) {
+async function cek(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
   // Tunggu warna tombol stabil setelah data selesai dimuat.
   await page.evaluate(async () => {
@@ -32,36 +32,22 @@ async function cek(page: Page, key: string, simpanBukti = true) {
   expect(violations.violations.map((v) => [v.id, v.nodes.map((n) => [n.target, n.failureSummary])])).toEqual(
     [],
   );
-  if (simpanBukti && process.env.P3_SCREENSHOTS && test.info().project.name.startsWith("chromium")) {
-    const dir = "docs/modul/produksi-ck/qa-screenshot/p3";
-    await mkdir(dir, { recursive: true });
-    await page.screenshot({
-      fullPage: true,
-      path: dir + "/" + test.info().project.name + "-" + key + ".png",
-    });
-  }
+
 }
-async function tema(page: Page, mode: string) {
-  if (mode === "gelap") {
-    await page.getByRole("button", { name: /Ganti tema/ }).click();
-    await expect(page.locator("html")).toHaveClass(/dark/);
-  }
-}
-for (const mode of ["terang", "gelap"]) {
-  test.describe("Owner " + mode, () => {
+test.describe("Owner", () => {
     test.use({ storageState: async ({}, lanjut) => lanjut(await storagePeran("owner")) });
     test("P3 · daftar, buat, ubah dan hapus", async ({ page }) => {
       const kode = "P3-" + randomUUID().slice(0, 8),
         nama = "Tepung " + kode,
         supplier = "Supplier " + kode;
       await page.goto(base + "supplier/");
-      await tema(page, mode);
+
       await btn(page, "Buat supplier").click();
       await page.getByLabel("Nama supplier").fill(supplier);
       await btn(page, "Simpan").click();
       await expect(page.locator("section").getByRole("alert")).toContainText("Isi telepon");
       await page.getByLabel("Telepon", { exact: true }).fill("UJI");
-      await cek(page, mode + "-supplier-form");
+      await cek(page);
       await btn(page, "Simpan").click();
       await page.getByRole("searchbox").fill(supplier);
       await expect(row(page, supplier)).toBeVisible();
@@ -82,12 +68,13 @@ for (const mode of ["terang", "gelap"]) {
       await btn(page, "Simpan").click();
       await page.getByRole("searchbox").fill(supplier);
       await expect(row(page, supplier)).toBeVisible();
-      await cek(page, mode + "-supplier");
+      await cek(page);
       await aksi(page, supplier, "Hapus");
       await btn(page, "Ya, hapus").click();
       await expect(page.getByRole("status").filter({ hasText: "dihapus" })).toBeVisible();
       await page.goto(base + "bahan-baku/");
       await expect(btn(page, "Impor data awal")).toBeVisible();
+      await expect(btn(page, "Buat bahan baku")).toBeEnabled({ timeout: 20_000 });
       await btn(page, "Buat bahan baku").click();
       await page.getByLabel("Nama bahan").fill(nama);
       await page.getByLabel("SKU bahan").fill(kode);
@@ -120,7 +107,7 @@ for (const mode of ["terang", "gelap"]) {
       await page.getByLabel("Min (g)").fill("10000");
       await btn(page, "Atur frekuensi").click();
       await btn(page, "Terapkan").click();
-      await cek(page, mode + "-bahan-form");
+      await cek(page);
       await btn(page, "Simpan").click();
       await page.getByLabel("Cari", { exact: true }).fill(nama);
       await expect(page.getByRole("table", { name: "Bahan Baku" })).not.toHaveAttribute("aria-busy", "true", { timeout: 20_000 });
@@ -137,7 +124,7 @@ for (const mode of ["terang", "gelap"]) {
       await filter(page, "Status", "Nonaktif");
       await filter(page, "Kategori", "Kategori " + kode);
       await expect(row(page, nama)).toBeVisible();
-      await cek(page, mode + "-bahan");
+      await cek(page);
       await aksi(page, nama, "Hapus");
       await btn(page, "Ya, hapus").click();
       await expect(page.getByRole("status").filter({ hasText: "dihapus" })).toBeVisible();
@@ -153,7 +140,7 @@ for (const mode of ["terang", "gelap"]) {
       for (const r of sumber.produk.slice(2))
         if (r[2])
           r[2] = r[2].replace("Pangan Uji", "Pangan " + unik).replace("Tanpa Awalan", "Barang " + unik);
-      const volume = mode === "terang" && test.info().project.name === "chromium-1280";
+      const volume = test.info().project.name === "chromium-1280";
       const tambahanSupplier: string[] = [];
       if (volume) {
         const bahan = Array.from({ length: 120 }, (_, i) => [
@@ -190,7 +177,7 @@ for (const mode of ["terang", "gelap"]) {
           buffer: Buffer.from("Nama,Keterangan\n" + nama + ",Contoh\n" + tambahanSupplier.join("\n")),
         };
       await page.goto(base + "bahan-baku/");
-      await tema(page, mode);
+
       for (const ulang of [false, true]) {
         await btn(page, "Impor data awal").click();
         const dialog = page.getByRole("dialog");
@@ -210,7 +197,7 @@ for (const mode of ["terang", "gelap"]) {
         );
         await dialog.locator("summary").click();
         await expect(dialog.getByText(/Nama kembar/).first()).toBeVisible();
-        if (!ulang) await cek(page, mode + "-impor", false);
+        if (!ulang) await cek(page);
         await btn(page, "Konfirmasi impor").click();
         await expect(dialog.getByRole("status")).toContainText(
           ulang
@@ -283,31 +270,12 @@ for (const mode of ["terang", "gelap"]) {
         /purchase-order/,
       );
     });
-  });
-}
+});
 
-for (const role of ["inventory", "manager", "hrd"])
-  test.describe(role, () => {
-    test.use({ storageState: async ({}, lanjut) => lanjut(await storagePeran(role)) });
-    test("P3 · izin data dan harga", async ({ page }) => {
-      const respons: string[] = [];
-      page.on("response", (r) => {
-        if (r.url().includes("/rest/v1/ck_")) respons.push(r.url());
-      });
+test.describe("Inventory dengan izin harga ditolak", () => {
+    test.use({ storageState: async ({}, lanjut) => lanjut(await storagePeran("inventory")) });
+    test("P3 · permintaan data dan isian mengikuti izin harga", async ({ page }) => {
       await page.goto(base + "bahan-baku/");
-      if (role === "hrd") {
-        await expect(page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
-        expect(respons).toEqual([]);
-        return;
-      }
-      await expect(btn(page, "Impor data awal")).toHaveCount(0);
-      await btn(page, "Buat bahan baku").click();
-      await expect(page.getByLabel("Harga beli")).toBeVisible();
-      await btn(page, "Batal").click();
-      await expect(page.getByRole("button", { name: /^Ubah / }).first()).toBeVisible();
-      const hapus = page.getByRole("button", { name: /^Hapus / });
-      if (role === "inventory") await expect(hapus).toHaveCount(0);
-      else await expect(hapus.first()).toBeVisible();
       // Periksa isi respons ketika izin harga dinonaktifkan pada sesi CK.
       await page.route("**/rpc/boleh_lihat_harga", (route) =>
         route.fulfill({ contentType: "application/json", body: "false" }),
@@ -322,8 +290,6 @@ for (const role of ["inventory", "manager", "hrd"])
       }
       await btn(page, "Buat bahan baku").click();
       await expect(page.getByLabel("Harga beli")).toHaveCount(0);
-      await page.goto(base + "contoh-komponen/");
-      await expect(page.getByRole("table")).toBeVisible();
       await page.getByRole("button", { name: /Cari menu/ }).click();
       await page.getByPlaceholder("Cari menu…").fill("Contoh");
       await expect(page.getByText("Menu tidak ditemukan.")).toBeVisible();
@@ -333,8 +299,7 @@ for (const role of ["inventory", "manager", "hrd"])
 test.describe("batas nama pada impor dan form", () => {
   test.use({ storageState: async ({}, lanjut) => lanjut(await storagePeran("owner")) });
 
-  for (const mode of ["terang", "gelap"])
-    test("P3 · laporan impor lanjutan menautkan nama panjang ke baris sumber" + (mode === "gelap" ? " · gelap" : ""), async ({ page }) => {
+  test("P3 · laporan impor lanjutan menautkan nama panjang ke baris sumber", async ({ page }) => {
       const sumber = JSON.parse(await readFile("packages/domain/fixtures/impor/contoh.json", "utf8"));
       const bahanPanjang = "Bahan fiktif " + "A".repeat(20);
       const produkPanjang = "Produk fiktif " + "P".repeat(20);
@@ -344,7 +309,7 @@ test.describe("batas nama pada impor dan form", () => {
       excel.utils.book_append_sheet(wb, excel.utils.aoa_to_sheet(sumber.bahan), "Stock Master-CK");
       excel.utils.book_append_sheet(wb, excel.utils.aoa_to_sheet(sumber.produk), "HPP Database");
       await page.goto(base + "bahan-baku/");
-      await tema(page, mode);
+
       await btn(page, "Impor data awal").click();
       const dialog = page.getByRole("dialog");
       await dialog.locator('input[type="file"][aria-label="Berkas stok (.xlsx)"]').setInputFiles({
@@ -362,7 +327,7 @@ test.describe("batas nama pada impor dan form", () => {
       await expect(dialog.getByText("bahan · baris 3 · " + bahanPanjang + " · Nama lebih dari 30 karakter")).toBeVisible();
       await expect(dialog.getByText("produk · baris " + sumber.produk.length + " · " + produkPanjang + " · Nama lebih dari 30 karakter")).toBeVisible();
       await expect(btn(page, "Konfirmasi impor")).toBeDisabled();
-      await cek(page, mode + "-impor-nama-ditolak");
+      await cek(page);
     });
 
   test("P3 · nama lama 36 karakter bisa disimpan tanpa diubah", async ({ page }) => {

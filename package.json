@@ -12,6 +12,7 @@
     "preview": "node scripts/lokal/jalur.mjs preview",
     "jalur": "node scripts/lokal/jalur.mjs",
     "test:e2e": "node tests/run-e2e.mjs",
+    "test:e2e:cepat": "node scripts/lokal/jalur.mjs test --project=chromium-360",
     "db:types": "bash -o pipefail -c 'supabase gen types --schema public | sed \"s/[[:blank:]]*$//\" > packages/db/src/database.types.generated.ts.tmp && mv packages/db/src/database.types.generated.ts.tmp packages/db/src/database.types.generated.ts'"
   },
   "devDependencies": {

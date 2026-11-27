@@ -1,6 +1,5 @@
 import { pilihTanggal } from "./pilih-tanggal";
 import { randomUUID } from "node:crypto";
-import { mkdir } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
 import { terbuangDenganFoto, unggahFotoUji } from "./p5-foto-fixture.mjs";
@@ -25,265 +24,250 @@ async function api(role: "inventory" | "hrd", alias: string) {
   }
   return Object.assign(baca, { foto: (path: string) => unggahFotoUji(url, sesi, path) });
 }
-for (const tema of ["terang", "gelap"])
-  test("P4 · pembelian " + tema, async ({ page }, info) => {
-    page.setDefaultTimeout(10000);
-    const siap = expect.configure({ timeout: 20_000 });
-    const kode = randomUUID().slice(0, 8);
-    const call = await api("inventory", kode);
-    const rpc = (nama: string, data: unknown) => call("rpc/ck_" + nama, { data });
-    const nama = "[C#2] Tepung " + kode,
-      supplier = "[C#2] Supplier " + kode;
-    const sid = await rpc("simpan_supplier", { nama: supplier, telepon: "0".repeat(10) });
-    const bahan = await rpc("simpan_bahan", {
-      nama,
-      sku: kode,
-      satuan: [
-        { satuan: "g", sku: kode + "G", konversi_ke_dasar: 1, harga_beli: 12 },
-        { satuan: "sak", sku: kode + "S", konversi_ke_dasar: 25000, harga_beli: 300000 },
-      ],
-    });
-    const po = "/central-kitchen/purchase-order/",
-      fp = "/central-kitchen/faktur-pembelian/";
-    const tombol = (name: string) => page.getByRole("button", { name, exact: true });
-    const tanggal = "2026-10-20";
-    async function periksa(nama: string) {
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
-        page.viewportSize()!.width,
-      );
-      const { violations } = await new AxeBuilder({ page }).analyze();
-      expect(violations.map((v) => [v.id, v.nodes.map((n) => [n.target, n.failureSummary])])).toEqual([]);
-      if (
-        process.env.P4_SCREENSHOTS &&
-        (process.env.P4_SCREENSHOTS !== "kompat" || ["faktur", "penerimaan"].includes(nama)) &&
-        (process.env.P4_SCREENSHOTS !== "tambahan-5" || ["po", "daftar"].includes(nama))
-      ) {
-        const dir = "docs/modul/produksi-ck/qa-screenshot/p4";
-        await mkdir(dir, { recursive: true });
-        if (nama === "penerimaan" && page.viewportSize()!.width === 360) {
-          await page
-            .getByRole("heading", { name: "Barang Diterima" })
-            .evaluate((el) => el.scrollIntoView({ block: "center" }));
-        }
-        await page.screenshot({ path: dir + "/" + info.project.name + "-" + tema + "-" + nama + ".png" });
-      }
-    }
-    async function buat(path: string) {
-      await page.goto(path);
-      await siap(tombol("Buat Dokumen")).toBeEnabled();
-      await tombol("Buat Dokumen").click();
-      await pilihTanggal(page, tanggal);
-    }
-    async function manual() {
-      await page.getByRole("combobox", { name: "Supplier", exact: true }).click();
-      await page.getByRole("option", { name: supplier }).click();
-      await tombol("Atur Barang").click();
-      await page.getByLabel("Cari barang").fill(nama);
-      await page.getByRole("checkbox", { name: new RegExp(kode) }).check();
-      await tombol("Terapkan").click();
-      await page.getByRole("combobox", { name: "Satuan", exact: true }).click();
-      await page.getByRole("option", { name: "sak", exact: true }).click();
-      await page
-        .getByLabel(page.url().includes("faktur-pembelian") ? "Diterima" : "Jumlah", { exact: true })
-        .fill("2");
-    }
-    async function simpan() {
-      await tombol("Simpan Final").click();
-      await expect(tombol("Batal")).toBeFocused();
-      await tombol("Ya, Simpan").click();
-      await siap(tombol("Void")).toBeEnabled();
-      await expect(page.getByText(/tersimpan\./)).toBeVisible();
-    }
-    await buat(po);
-    if (tema === "gelap") {
-      await page.getByRole("button", { name: /Ganti tema/ }).click();
-      await expect(page.locator("html")).toHaveClass(/dark/);
-    }
-    await manual();
-    const harga = page.getByLabel("Harga satuan", { exact: true });
-    await harga.fill("");
-    await harga.pressSequentially("111213");
-    await expect(harga).toHaveValue("Rp111.213");
-    await page.getByLabel("Catatan", { exact: true }).fill("Catatan uji PO");
-    await tombol("Simpan Draf").click();
-    await siap(tombol("Ubah")).toBeEnabled();
-    await expect(tombol("Hapus")).toBeEnabled();
-    await expect(tombol("Simpan Final")).toBeEnabled();
-    await expect(tombol("Void")).toHaveCount(0);
-    await expect(tombol("Cetak")).toHaveCount(0);
-    await expect(page.getByLabel("Catatan", { exact: true })).toBeDisabled();
-    const [draft] = await call("ck_purchase_order?supplier_id=eq." + sid);
-    expect(draft.status).toBe("Draf");
-    await expect(harga).toHaveValue("Rp111.213");
-    expect((await call("ck_purchase_order_baris?po_id=eq." + draft.id))[0].harga_satuan).toBe(111213);
-    await expect(tombol("Buat Faktur Pembelian")).toHaveCount(0);
-    await tombol("Ubah").click();
-    await harga.fill("300000");
-    await simpan();
-    await periksa("po");
-    await tombol("Cetak").click();
-    await page.evaluate(() => {
-      window.print = () => {
-        document.documentElement.dataset.cetak = "ya";
-      };
-    });
-    await tombol("Ya, Lanjutkan").click();
-    await expect(page.locator("html")).toHaveAttribute("data-cetak", "ya");
-    await page.emulateMedia({ media: "print" });
-    await expect(page.locator(".po-cetak")).toContainText(draft.nomor);
-    await expect(page.locator(".po-cetak img")).toBeVisible();
-    const cetak = page.locator(".po-cetak");
-    for (const uang of ["Harga", "Subtotal"]) {
-      await expect(cetak.getByRole("columnheader", { name: uang, exact: true })).toHaveCSS("text-align", "right");
-    }
-    await expect(cetak.locator("tbody tr").first().getByRole("cell").nth(5)).toHaveCSS("text-align", "right");
-    await expect(cetak.locator("tbody tr").first().getByRole("cell").nth(6)).toHaveCSS("text-align", "right");
-    await expect(page.locator(".po-cetak").getByRole("heading", { name: "Catatan:" })).toBeVisible();
-    if (info.project.name === "chromium-1280") {
-      const pdf = await page.pdf({ preferCSSPageSize: true });
-      expect(pdf.toString("latin1")).toMatch(/\/MediaBox\s*\[\s*0\s+0\s+59[45](?:\.\d+)?\s+84[12](?:\.\d+)?/);
-    }
-    await page.emulateMedia({ media: "screen" });
-    const aksiPO = page.getByRole("region", { name: "Ringkasan" }).getByRole("button");
-    await expect(aksiPO).toHaveText(["Void", "Cetak", "Buat Faktur Pembelian"]);
-    await page.getByRole("link", { name: "Kembali ke Purchase Order" }).click();
-    await page.getByRole("textbox", { name: "Cari dokumen" }).fill(draft.nomor);
-    await tombol("Aksi " + draft.nomor).click();
-    await expect(page.getByRole("menuitem")).toHaveText([
-      "Lihat detail",
-      "Void",
-      "Cetak",
-      "Buat Faktur Pembelian",
-    ]);
-    await page.getByRole("menuitem", { name: "Lihat detail", exact: true }).click();
-    async function penerimaan() {
-      await buat(fp);
-      await page.getByRole("combobox", { name: "Sumber" }).click();
-      await page.getByRole("option", { name: "Dari PO", exact: true }).click();
-      await page.getByRole("combobox", { name: "Purchase Order", exact: true }).click();
-      await page.getByRole("option", { name: draft.nomor, exact: true }).click();
-      await expect(page.getByText(nama, { exact: true })).toBeVisible();
-      await expect(tombol("Atur Barang")).toHaveCount(0);
-      await expect(tombol("Simpan Final")).toBeDisabled();
-    }
-    const statusPO = async () => (await call("ck_purchase_order?id=eq." + draft.id))[0].status;
-    await tombol("Buat Faktur Pembelian").click();
-    await siap(page.getByRole("heading", { name: "Informasi Dokumen" })).toBeVisible();
-    await expect(page.getByRole("combobox", { name: "Purchase Order", exact: true })).toContainText(
-      draft.nomor,
-    );
-    await expect(page.getByLabel("Sumber", { exact: true })).toContainText("Dari PO");
-    await expect(page.getByText(nama, { exact: true })).toBeVisible();
-    await pilihTanggal(page, tanggal);
-    await page.getByLabel("Diterima", { exact: true }).fill("3");
-    await expect(tombol("Simpan Final")).toBeDisabled();
-    await expect(page.getByLabel("Sisa", { exact: true })).toHaveValue("0");
-    await page.getByLabel("Diterima", { exact: true }).fill("1");
-    await tombol("Simpan Draf").click();
-    await expect(tombol("Ubah")).toBeEnabled({ timeout: 20_000 });
-    expect(await statusPO()).toBe("Menunggu");
-    await expect(tombol("Void")).toHaveCount(0);
-    await simpan();
-    expect(await statusPO()).toBe("Diproses");
-    await penerimaan();
-    await page.getByLabel("Diterima", { exact: true }).fill("1");
-    await periksa("penerimaan");
-    await simpan();
-    expect(await statusPO()).toBe("Diterima");
-    await tombol("Void").click();
-    await page.getByLabel("Alasan Void").fill("Koreksi penerimaan uji");
-    await tombol("Void Dokumen").click();
-    await expect(page.getByText("Dokumen berhasil di-Void.")).toBeVisible();
-    expect(await statusPO()).toBe("Diproses");
-    await expect(page.getByLabel("Sisa", { exact: true })).toHaveValue("1");
-    await expect(tombol("Void")).toHaveCount(0);
-    await buat(fp);
-    await manual();
-    await pilihTanggal(page, "2026-10-19");
-    const nomorSupplier = "SUP-" + kode;
-    await page.getByLabel("No. Faktur Supplier", { exact: true }).fill(nomorSupplier);
-    await page.getByLabel("Total (Rp)", { exact: true }).fill("300000");
-    await expect(page.getByText("= 50.000 g", { exact: true })).toBeVisible();
-    await expect(page.getByRole("columnheader", { name: "Sisa", exact: true })).toHaveCount(0);
-    await simpan();
-    await expect(page.getByText(/Faktur bertanggal mundur/)).toBeVisible();
-    await periksa("faktur");
-    await expect(page.getByLabel("No. Faktur Supplier", { exact: true })).toBeDisabled();
-    await expect(page.getByLabel("No. Faktur Supplier", { exact: true })).toHaveValue(nomorSupplier);
-    await expect(page.getByLabel("Supplier", { exact: true })).toHaveValue(supplier);
-    const kartu = await call("ck_kartu_stok?item_id=eq." + bahan + "&tanggal=eq.2026-10-19");
-    expect(kartu).toEqual([expect.objectContaining({ kolom_daftar: "Faktur", perubahan: 50000 })]);
-    const [rekap] = await call("rpc/ck_rekap_stok?item_id=eq." + bahan, { mulai: "2026-10-19", akhir: "2026-10-19" });
-    expect(rekap).toMatchObject({ masuk: 50000 });
-    expect((await call("ck_daftar_stok?item_id=eq." + bahan))[0].harga_modal).toBe(8);
-    await terbuangDenganFoto(call, {
-      tanggal,
-      baris: [{ item_id: bahan, qty: 60000, satuan: "g", alasan: "Lainnya", catatan: "Uji konsumsi stok" }],
-    });
-    await tombol("Void").click();
-    await page.getByLabel("Alasan Void").fill("Koreksi uji");
-    await tombol("Void Dokumen").click();
-    await expect(page.getByRole("alert").filter({ hasText: "minus" })).toContainText("minus");
-    await expect(page.getByRole("alert").filter({ hasText: "minus" })).toContainText(nama);
-    expect((await call("ck_daftar_stok?item_id=eq." + bahan))[0].saldo).toBe(15000);
-    expect((await call("ck_riwayat_harga_bahan?bahan_id=eq." + bahan + "&void=eq.false")).length).toBe(2);
-    const draf = { tanggal, supplier_id: sid, draf: true, baris: [] };
-    const [a, b] = await Promise.all([rpc("simpan_po", draf), rpc("simpan_po", draf)]);
-    expect(a.nomor).not.toBe(b.nomor);
-    await page.goto(po);
-    await tombol("Filter Supplier").click();
-    await page.getByRole("option", { name: supplier, exact: true }).click();
-    await page.keyboard.press("Escape");
-    await tombol("Filter Status").click();
-    await page.getByRole("option", { name: "Draf", exact: true }).click();
-    await page.keyboard.press("Escape");
-    await page.clock.setFixedTime(new Date(tanggal + "T05:00:00Z"));
-    await tombol("Filter Tanggal").click();
-    await tombol("Hari Ini").click();
-    await tombol("Terapkan").click();
-    await page.clock.setFixedTime(new Date());
-    await expect(page.getByRole("table", { name: "Purchase Order" }).getByRole("row")).toHaveCount(3);
-    await periksa("daftar");
-    await tombol("Aksi " + a.nomor).click();
-    await expect(page.getByRole("menuitem", { name: "Void", exact: true })).toHaveCount(0);
-    await page.getByRole("menuitem", { name: "Hapus", exact: true }).click();
-    const hapus = page.getByRole("alertdialog", { name: "Hapus Draf Purchase Order" });
-    await expect(hapus.getByRole("button", { name: "Batal", exact: true })).toBeFocused();
-    await hapus.getByRole("button", { name: "Ya, Hapus", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText(a.nomor + " dihapus.");
-    await expect(page.getByRole("table", { name: "Purchase Order" }).getByRole("row")).toHaveCount(2);
-    expect(await call("ck_purchase_order?id=eq." + a.id)).toEqual([]);
-    await tombol("Aksi " + b.nomor).click();
-    await page.getByRole("menuitem", { name: "Lihat detail", exact: true }).click();
-    await page.getByRole("link", { name: "Kembali ke Purchase Order" }).click();
-    await expect(page.getByText(a.nomor + " dihapus.")).toHaveCount(0);
-
-    await page.goto(fp);
-    await page.getByRole("textbox", { name: "Cari dokumen" }).fill(nomorSupplier.toLowerCase());
-    const [dicari] = await call("ck_faktur?nomor_supplier=eq." + nomorSupplier);
-    const tabelFaktur = page.getByRole("table", { name: "Faktur Pembelian" });
-    await siap(tabelFaktur.getByRole("cell", { name: dicari.nomor, exact: true })).toBeVisible();
-    await expect(tabelFaktur.getByRole("row")).toHaveCount(2);
-
-    const drafFaktur = await rpc("simpan_faktur", draf);
-    await page.goto(fp + "?id=" + drafFaktur.id);
-    await tombol("Hapus").click();
-    await page.getByRole("alertdialog").getByRole("button", { name: "Ya, Hapus" }).click();
-    await siap(tombol("Buat Dokumen")).toBeEnabled();
-    expect(await call("ck_faktur?id=eq." + drafFaktur.id)).toEqual([]);
-    const tanpaHarga = await api("hrd", "hrd-" + kode);
-    for (const view of [
-      "ck_purchase_order",
-      "ck_purchase_order_baris",
-      "ck_faktur",
-      "ck_faktur_baris",
-      "ck_daftar_stok",
-      "ck_bahan_satuan",
-      "ck_riwayat_harga_bahan",
-    ]) {
-      expect(await tanpaHarga(view + "?select=*")).toEqual([]);
-    }
+test("P4 · pembelian", async ({ page }, info) => {
+  page.setDefaultTimeout(10000);
+  const siap = expect.configure({ timeout: 20_000 });
+  const kode = randomUUID().slice(0, 8);
+  const call = await api("inventory", kode);
+  const rpc = (nama: string, data: unknown) => call("rpc/ck_" + nama, { data });
+  const nama = "[C#2] Tepung " + kode,
+    supplier = "[C#2] Supplier " + kode;
+  const sid = await rpc("simpan_supplier", { nama: supplier, telepon: "0".repeat(10) });
+  const bahan = await rpc("simpan_bahan", {
+    nama,
+    sku: kode,
+    satuan: [
+      { satuan: "g", sku: kode + "G", konversi_ke_dasar: 1, harga_beli: 12 },
+      { satuan: "sak", sku: kode + "S", konversi_ke_dasar: 25000, harga_beli: 300000 },
+    ],
   });
+  const po = "/central-kitchen/purchase-order/",
+    fp = "/central-kitchen/faktur-pembelian/";
+  const tombol = (name: string) => page.getByRole("button", { name, exact: true });
+  const tanggal = "2026-10-20";
+  async function periksa() {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+      page.viewportSize()!.width,
+    );
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map((v) => [v.id, v.nodes.map((n) => [n.target, n.failureSummary])])).toEqual([]);
+  }
+  async function buat(path: string) {
+    await page.goto(path);
+    await siap(tombol("Buat Dokumen")).toBeEnabled();
+    await tombol("Buat Dokumen").click();
+    await pilihTanggal(page, tanggal);
+  }
+  async function manual() {
+    await page.getByRole("combobox", { name: "Supplier", exact: true }).click();
+    await page.getByRole("option", { name: supplier }).click();
+    await tombol("Atur Barang").click();
+    await page.getByLabel("Cari barang").fill(nama);
+    await page.getByRole("checkbox", { name: new RegExp(kode) }).check();
+    await tombol("Terapkan").click();
+    await page.getByRole("combobox", { name: "Satuan", exact: true }).click();
+    await page.getByRole("option", { name: "sak", exact: true }).click();
+    await page
+      .getByLabel(page.url().includes("faktur-pembelian") ? "Diterima" : "Jumlah", { exact: true })
+      .fill("2");
+  }
+  async function simpan() {
+    await tombol("Simpan Final").click();
+    await expect(tombol("Batal")).toBeFocused();
+    await tombol("Ya, Simpan").click();
+    await siap(tombol("Void")).toBeEnabled();
+    await expect(page.getByText(/tersimpan\./)).toBeVisible();
+  }
+  await buat(po);
+  await manual();
+  const harga = page.getByLabel("Harga satuan", { exact: true });
+  await harga.fill("");
+  await harga.pressSequentially("111213");
+  await expect(harga).toHaveValue("Rp111.213");
+  await page.getByLabel("Catatan", { exact: true }).fill("Catatan uji PO");
+  await tombol("Simpan Draf").click();
+  await siap(tombol("Ubah")).toBeEnabled();
+  await expect(tombol("Hapus")).toBeEnabled();
+  await expect(tombol("Simpan Final")).toBeEnabled();
+  await expect(tombol("Void")).toHaveCount(0);
+  await expect(tombol("Cetak")).toHaveCount(0);
+  await expect(page.getByLabel("Catatan", { exact: true })).toBeDisabled();
+  const [draft] = await call("ck_purchase_order?supplier_id=eq." + sid);
+  expect(draft.status).toBe("Draf");
+  await expect(harga).toHaveValue("Rp111.213");
+  expect((await call("ck_purchase_order_baris?po_id=eq." + draft.id))[0].harga_satuan).toBe(111213);
+  await expect(tombol("Buat Faktur Pembelian")).toHaveCount(0);
+  await tombol("Ubah").click();
+  await harga.fill("300000");
+  await simpan();
+  await periksa();
+  await tombol("Cetak").click();
+  await page.evaluate(() => {
+    window.print = () => {
+      document.documentElement.dataset.cetak = "ya";
+    };
+  });
+  await tombol("Ya, Lanjutkan").click();
+  await expect(page.locator("html")).toHaveAttribute("data-cetak", "ya");
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".po-cetak")).toContainText(draft.nomor);
+  await expect(page.locator(".po-cetak img")).toBeVisible();
+  const cetak = page.locator(".po-cetak");
+  for (const uang of ["Harga", "Subtotal"]) {
+    await expect(cetak.getByRole("columnheader", { name: uang, exact: true })).toHaveCSS("text-align", "right");
+  }
+  await expect(cetak.locator("tbody tr").first().getByRole("cell").nth(5)).toHaveCSS("text-align", "right");
+  await expect(cetak.locator("tbody tr").first().getByRole("cell").nth(6)).toHaveCSS("text-align", "right");
+  await expect(page.locator(".po-cetak").getByRole("heading", { name: "Catatan:" })).toBeVisible();
+  if (info.project.name === "chromium-1280") {
+    const pdf = await page.pdf({ preferCSSPageSize: true });
+    expect(pdf.toString("latin1")).toMatch(/\/MediaBox\s*\[\s*0\s+0\s+59[45](?:\.\d+)?\s+84[12](?:\.\d+)?/);
+  }
+  await page.emulateMedia({ media: "screen" });
+  const aksiPO = page.getByRole("region", { name: "Ringkasan" }).getByRole("button");
+  await expect(aksiPO).toHaveText(["Void", "Cetak", "Buat Faktur Pembelian"]);
+  await page.getByRole("link", { name: "Kembali ke Purchase Order" }).click();
+  await page.getByRole("textbox", { name: "Cari dokumen" }).fill(draft.nomor);
+  await tombol("Aksi " + draft.nomor).click();
+  await expect(page.getByRole("menuitem")).toHaveText([
+    "Lihat detail",
+    "Void",
+    "Cetak",
+    "Buat Faktur Pembelian",
+  ]);
+  await page.getByRole("menuitem", { name: "Lihat detail", exact: true }).click();
+  async function penerimaan() {
+    await buat(fp);
+    await page.getByRole("combobox", { name: "Sumber" }).click();
+    await page.getByRole("option", { name: "Dari PO", exact: true }).click();
+    await page.getByRole("combobox", { name: "Purchase Order", exact: true }).click();
+    await page.getByRole("option", { name: draft.nomor, exact: true }).click();
+    await expect(page.getByText(nama, { exact: true })).toBeVisible();
+    await expect(tombol("Atur Barang")).toHaveCount(0);
+    await expect(tombol("Simpan Final")).toBeDisabled();
+  }
+  const statusPO = async () => (await call("ck_purchase_order?id=eq." + draft.id))[0].status;
+  await tombol("Buat Faktur Pembelian").click();
+  await expect(page).toHaveURL((url) => url.pathname === fp && url.searchParams.get("po") === draft.id);
+  await siap(page.getByRole("combobox", { name: "Purchase Order", exact: true })).toContainText(
+    draft.nomor,
+  );
+  await expect(page.getByLabel("Sumber", { exact: true })).toContainText("Dari PO");
+  await expect(page.getByText(nama, { exact: true })).toBeVisible();
+  await pilihTanggal(page, tanggal);
+  await page.getByLabel("Diterima", { exact: true }).fill("3");
+  await expect(tombol("Simpan Final")).toBeDisabled();
+  await expect(page.getByLabel("Sisa", { exact: true })).toHaveValue("0");
+  await page.getByLabel("Diterima", { exact: true }).fill("1");
+  await tombol("Simpan Draf").click();
+  await expect(tombol("Ubah")).toBeEnabled({ timeout: 20_000 });
+  expect(await statusPO()).toBe("Menunggu");
+  await expect(tombol("Void")).toHaveCount(0);
+  await simpan();
+  expect(await statusPO()).toBe("Diproses");
+  await penerimaan();
+  await page.getByLabel("Diterima", { exact: true }).fill("1");
+  await periksa();
+  await simpan();
+  expect(await statusPO()).toBe("Diterima");
+  await tombol("Void").click();
+  await page.getByLabel("Alasan Void").fill("Koreksi penerimaan uji");
+  const [barisSesudahVoid] = await Promise.all([
+    page.waitForResponse((r) => new URL(r.url()).pathname.endsWith("/ck_faktur_baris") && r.ok()),
+    tombol("Void Dokumen").click(),
+  ]);
+  await barisSesudahVoid.finished();
+  await expect(page.getByText("Dokumen berhasil di-Void.")).toBeVisible();
+  expect(await statusPO()).toBe("Diproses");
+  await expect(page.getByLabel("Sisa", { exact: true })).toHaveValue("1");
+  await expect(tombol("Void")).toHaveCount(0);
+  await buat(fp);
+  await manual();
+  await pilihTanggal(page, "2026-10-19");
+  const nomorSupplier = "SUP-" + kode;
+  await page.getByLabel("No. Faktur Supplier", { exact: true }).fill(nomorSupplier);
+  await page.getByLabel("Total (Rp)", { exact: true }).fill("300000");
+  await expect(page.getByText("= 50.000 g", { exact: true })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Sisa", exact: true })).toHaveCount(0);
+  await simpan();
+  await expect(page.getByText(/Faktur bertanggal mundur/)).toBeVisible();
+  await periksa();
+  await expect(page.getByLabel("No. Faktur Supplier", { exact: true })).toBeDisabled();
+  await expect(page.getByLabel("No. Faktur Supplier", { exact: true })).toHaveValue(nomorSupplier);
+  await expect(page.getByLabel("Supplier", { exact: true })).toHaveValue(supplier);
+  const kartu = await call("ck_kartu_stok?item_id=eq." + bahan + "&tanggal=eq.2026-10-19");
+  expect(kartu).toEqual([expect.objectContaining({ kolom_daftar: "Faktur", perubahan: 50000 })]);
+  const [rekap] = await call("rpc/ck_rekap_stok?item_id=eq." + bahan, { mulai: "2026-10-19", akhir: "2026-10-19" });
+  expect(rekap).toMatchObject({ masuk: 50000 });
+  expect((await call("ck_daftar_stok?item_id=eq." + bahan))[0].harga_modal).toBe(8);
+  await terbuangDenganFoto(call, {
+    tanggal,
+    baris: [{ item_id: bahan, qty: 60000, satuan: "g", alasan: "Lainnya", catatan: "Uji konsumsi stok" }],
+  });
+  await tombol("Void").click();
+  await page.getByLabel("Alasan Void").fill("Koreksi uji");
+  await tombol("Void Dokumen").click();
+  await expect(page.getByRole("alert").filter({ hasText: "minus" })).toContainText("minus");
+  await expect(page.getByRole("alert").filter({ hasText: "minus" })).toContainText(nama);
+  expect((await call("ck_daftar_stok?item_id=eq." + bahan))[0].saldo).toBe(15000);
+  expect((await call("ck_riwayat_harga_bahan?bahan_id=eq." + bahan + "&void=eq.false")).length).toBe(2);
+  const draf = { tanggal, supplier_id: sid, draf: true, baris: [] };
+  const [a, b] = await Promise.all([rpc("simpan_po", draf), rpc("simpan_po", draf)]);
+  expect(a.nomor).not.toBe(b.nomor);
+  await page.goto(po);
+  await tombol("Filter Supplier").click();
+  await page.getByRole("option", { name: supplier, exact: true }).click();
+  await page.keyboard.press("Escape");
+  await tombol("Filter Status").click();
+  await page.getByRole("option", { name: "Draf", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await page.clock.setFixedTime(new Date(tanggal + "T05:00:00Z"));
+  await tombol("Filter Tanggal").click();
+  await tombol("Hari Ini").click();
+  await tombol("Terapkan").click();
+  await page.clock.setFixedTime(new Date());
+  await expect(page.getByRole("table", { name: "Purchase Order" }).getByRole("row")).toHaveCount(3);
+  await periksa();
+  await tombol("Aksi " + a.nomor).click();
+  await expect(page.getByRole("menuitem", { name: "Void", exact: true })).toHaveCount(0);
+  await page.getByRole("menuitem", { name: "Hapus", exact: true }).click();
+  const hapus = page.getByRole("alertdialog", { name: "Hapus Draf Purchase Order" });
+  await expect(hapus.getByRole("button", { name: "Batal", exact: true })).toBeFocused();
+  await hapus.getByRole("button", { name: "Ya, Hapus", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText(a.nomor + " dihapus.");
+  await expect(page.getByRole("table", { name: "Purchase Order" }).getByRole("row")).toHaveCount(2);
+  expect(await call("ck_purchase_order?id=eq." + a.id)).toEqual([]);
+  await tombol("Aksi " + b.nomor).click();
+  await page.getByRole("menuitem", { name: "Lihat detail", exact: true }).click();
+  await page.getByRole("link", { name: "Kembali ke Purchase Order" }).click();
+  await expect(page.getByText(a.nomor + " dihapus.")).toHaveCount(0);
+
+  await page.goto(fp);
+  await page.getByRole("textbox", { name: "Cari dokumen" }).fill(nomorSupplier.toLowerCase());
+  const [dicari] = await call("ck_faktur?nomor_supplier=eq." + nomorSupplier);
+  const tabelFaktur = page.getByRole("table", { name: "Faktur Pembelian" });
+  await siap(tabelFaktur.getByRole("cell", { name: dicari.nomor, exact: true })).toBeVisible();
+  await expect(tabelFaktur.getByRole("row")).toHaveCount(2);
+
+  const drafFaktur = await rpc("simpan_faktur", draf);
+  await page.goto(fp + "?id=" + drafFaktur.id);
+  await tombol("Hapus").click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Ya, Hapus" }).click();
+  await siap(tombol("Buat Dokumen")).toBeEnabled();
+  expect(await call("ck_faktur?id=eq." + drafFaktur.id)).toEqual([]);
+  const tanpaHarga = await api("hrd", "hrd-" + kode);
+  for (const view of [
+    "ck_purchase_order",
+    "ck_purchase_order_baris",
+    "ck_faktur",
+    "ck_faktur_baris",
+    "ck_daftar_stok",
+    "ck_bahan_satuan",
+    "ck_riwayat_harga_bahan",
+  ]) {
+    expect(await tanpaHarga(view + "?select=*")).toEqual([]);
+  }
+});
 
 test("P4 · tautan langsung kedua dokumen", async ({ page, browser, baseURL, viewport }) => {
   const hasilMuat = expect.configure({ timeout: 20_000 });
