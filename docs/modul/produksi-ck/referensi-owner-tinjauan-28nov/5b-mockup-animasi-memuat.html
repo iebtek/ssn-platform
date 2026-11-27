@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pilihan Animasi Memuat</title>
+<style>
+:root{--bg:#f4f4f5;--card:#fafafa;--surface:#fff;--border:#e4e4e7;--muted:#f4f4f5;--sk:#e9e9ec;--sk2:#f6f6f7;--text:#18181b;--sub:#71717a;--primary:#c8102e;--danger:#dc2626}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#09090b;--card:#111113;--surface:#18181b;--border:#2a2a2e;--muted:#1f1f23;--sk:#27272b;--sk2:#323237;--text:#fafafa;--sub:#a1a1aa;--primary:#e11d48;--danger:#f87171}}
+:root[data-theme="dark"]{--bg:#09090b;--card:#111113;--surface:#18181b;--border:#2a2a2e;--muted:#1f1f23;--sk:#27272b;--sk2:#323237;--text:#fafafa;--sub:#a1a1aa;--primary:#e11d48;--danger:#f87171}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:20px;margin:0 0 4px}.lead{color:var(--sub);margin:0 0 16px;max-width:760px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;color:var(--text);padding:8px 14px;font:inherit;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--primary);color:#fff}
+.opt{margin-top:26px}
+.opt h2{font-size:15px;margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.opt p{margin:0 0 10px;color:var(--sub);font-size:13px;max-width:760px}
+.rec{font-size:11px;background:#e7f6ec;color:#1f7a3d;border-radius:999px;padding:2px 8px;font-weight:600}
+.page{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;position:relative;overflow:hidden}
+.ph{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+.ph b{font-size:20px;display:block}.ph span{color:var(--sub)}
+.btn{background:var(--primary);color:#fff;border-radius:8px;padding:8px 14px;font-weight:600;white-space:nowrap}
+.filters{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.f{border:1px solid var(--border);background:var(--surface);border-radius:8px;padding:6px 12px;color:var(--sub)}
+.f.dash{border-style:dashed;color:var(--text)}
+.tbl{border:1px solid var(--border);border-radius:10px;background:var(--surface);overflow:hidden}
+.tr{display:grid;grid-template-columns:2fr 1.2fr 1fr .6fr;gap:18px;padding:12px 16px;align-items:center}
+.tr+.tr{border-top:1px solid var(--border)}
+.th{background:var(--muted);font-weight:600}
+.sk{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--sk) 0%,var(--sk2) 50%,var(--sk) 100%);background-size:200% 100%;animation:sh 1.3s ease-in-out infinite}
+.sk.pill{height:18px;width:70px;border-radius:999px}
+@keyframes sh{0%{background-position:150% 0}100%{background-position:-50% 0}}
+.center{display:grid;place-items:center;gap:10px;padding:56px 0;color:var(--sub)}
+.spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--sk);border-top-color:var(--primary);animation:rt .8s linear infinite}
+@keyframes rt{to{transform:rotate(360deg)}}
+.top{position:absolute;left:0;top:0;height:3px;width:40%;background:var(--primary);border-radius:0 3px 3px 0;animation:pg 1.6s ease-in-out infinite}
+@keyframes pg{0%{left:-40%}100%{left:100%}}
+.err{border:1px solid color-mix(in srgb,var(--danger) 35%,transparent);background:color-mix(in srgb,var(--danger) 7%,transparent);border-radius:10px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.err b{display:block;color:var(--danger)}.err span{color:var(--sub);font-size:13px}
+.retry{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:8px;padding:7px 14px;font:inherit;font-weight:500;cursor:pointer}
+.src{margin-top:28px;font-size:13px;color:var(--sub)}.src a{color:inherit}
+@media (prefers-reduced-motion:reduce){.sk,.spin,.top{animation:none}}
+@media (max-width:640px){.tr{grid-template-columns:1.6fr 1fr .8fr}.tr>:nth-child(4){display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Animasi saat memuat data — 3 pilihan</h1>
+  <p class="lead">Contoh di layar Stok Opname. Ketiganya memakai warna tema kita dan otomatis diam bila HP diatur "kurangi gerakan". Di bawahnya ada tampilan bila data <b>gagal dimuat</b> (pengganti "Memuat dokumen…" yang tidak pernah berhenti).</p>
+  <div class="bar"><div class="seg" role="group" aria-label="Tema"><button type="button" data-t="light" aria-pressed="false">Terang</button><button type="button" data-t="dark" aria-pressed="false">Gelap</button></div></div>
+
+  <section class="opt">
+    <h2>A. Kerangka tabel berkilau (skeleton) <span class="rec">rekomendasi</span></h2>
+    <p>Bentuk tabel langsung muncul dengan baris abu yang berkilau, lalu terisi data di tempat yang sama, tanpa halaman "melompat". Dipakai di Majoo, Shopify, GitHub, dan pola resmi komponen shadcn yang kita pakai.</p>
+    <div class="page">
+      <div class="ph"><div><b>Stok Opname</b><span>Riwayat penghitungan fisik barang</span></div><div class="btn">＋ Buat dokumen</div></div>
+      <div class="filters"><div class="f">Cari nomor…</div><div class="f dash">📅 Tanggal</div><div class="f dash">⊕ Status</div></div>
+      <div class="tbl">
+        <div class="tr th"><div>Nomor</div><div>Tanggal</div><div>Status</div><div>Aksi</div></div>
+        <div class="tr"><div class="sk" style="width:70%"></div><div class="sk" style="width:60%"></div><div class="sk pill"></div><div class="sk" style="width:24px"></div></div>
+        <div class="tr"><div class="sk" style="width:62%"></div><div class="sk" style="width:55%"></div><div class="sk pill"></div><div class="sk" style="width:24px"></div></div>
+        <div class="tr"><div class="sk" style="width:75%"></div><div class="sk" style="width:60%"></div><div class="sk pill"></div><div class="sk" style="width:24px"></div></div>
+        <div class="tr"><div class="sk" style="width:58%"></div><div class="sk" style="width:52%"></div><div class="sk pill"></div><div class="sk" style="width:24px"></div></div>
+        <div class="tr"><div class="sk" style="width:66%"></div><div class="sk" style="width:58%"></div><div class="sk pill"></div><div class="sk" style="width:24px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="opt">
+    <h2>B. Lingkaran berputar + teks</h2>
+    <p>Sederhana dan jelas, tetapi area tabel kosong lalu "melompat" saat data datang. Cocok untuk proses tunggal, mis. menyimpan.</p>
+    <div class="page">
+      <div class="ph"><div><b>Stok Opname</b><span>Riwayat penghitungan fisik barang</span></div><div class="btn">＋ Buat dokumen</div></div>
+      <div class="filters"><div class="f">Cari nomor…</div><div class="f dash">📅 Tanggal</div><div class="f dash">⊕ Status</div></div>
+      <div class="tbl"><div class="center"><div class="spin" aria-hidden="true"></div>Memuat dokumen…</div></div>
+    </div>
+  </section>
+
+  <section class="opt">
+    <h2>C. Garis merah tipis di atas + kerangka tabel</h2>
+    <p>Gabungan A dengan garis berjalan di tepi atas (seperti YouTube/GitHub), memberi tanda "sedang bekerja" juga saat pindah halaman. Paling informatif, sedikit lebih ramai.</p>
+    <div class="page">
+      <div class="top" aria-hidden="true"></div>
+      <div class="ph"><div><b>Stok Opname</b><span>Riwayat penghitungan fisik barang</span></div><div class="btn">＋ Buat dokumen</div></div>
+      <div class="filters"><div class="f">Cari nomor…</div><div class="f dash">📅 Tanggal</div><div class="f dash">⊕ Status</div></div>
+      <div class="tbl">
+        <div class="tr th"><div>Nomor</div><div>Tanggal</div><div>Status</div><div>Aksi</div></div>
+        <div class="tr"><div class="sk" style="width:70%"></div><div class="sk" style="width:60%"></div><div class="sk pill"></div><div class="sk" style="width:24px"></div></div>
+        <div class="tr"><div class="sk" style="width:62%"></div><div class="sk" style="width:55%"></div><div class="sk pill"></div><div class="sk" style="width:24px"></div></div>
+        <div class="tr"><div class="sk" style="width:75%"></div><div class="sk" style="width:60%"></div><div class="sk pill"></div><div class="sk" style="width:24px"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="opt">
+    <h2>Bila gagal (berlaku untuk pilihan mana pun)</h2>
+    <p>Bila data belum datang dalam 15 detik atau koneksi putus, animasi berhenti dan muncul kotak ini. Tidak ada lagi loading tanpa akhir.</p>
+    <div class="page">
+      <div class="err"><div><b>Data belum berhasil dimuat</b><span>Koneksi lambat atau terputus. Data Anda aman.</span></div><button class="retry" type="button">Coba lagi</button></div>
+    </div>
+  </section>
+
+  <div class="src">Referensi: <a href="https://blog.logrocket.com/ux-design/skeleton-loading-screen-design">LogRocket — skeleton loading screen design</a> · <a href="https://www.shadcn.io/blocks/tables-loading">shadcn.io — tables loading</a> · <a href="https://www.shadcnblocks.com/component/skeleton/skeleton-table-1">shadcnblocks — skeleton table</a></div>
+</div>
+<script>
+document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{document.documentElement.dataset.theme=b.dataset.t;document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b));}));
+</script>
+</body>
+</html>
