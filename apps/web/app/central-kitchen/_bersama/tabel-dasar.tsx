@@ -1,8 +1,8 @@
 import type { ComponentProps } from "react";
 import { cn } from "@ssn/ui/utils";
-import { Table as TablePrototipe, TableCell as SelPrototipe } from "../../gaya/b/_ui/table";
+import { Table as TablePrototipe, TableCell as SelPrototipe, TableHead as KepalaPrototipe } from "../../gaya/b/_ui/table";
 
-export { TableBody, TableHead, TableHeader, TableRow } from "../../gaya/b/_ui/table";
+export { TableBody, TableHeader, TableRow } from "../../gaya/b/_ui/table";
 
 // Dua sel bersebelahan memberi jarak 12 px. Kepala bertingkat hanya punya
 // tepi luar pada baris pertamanya karena kolom di tepi memakai rowSpan.
@@ -22,6 +22,12 @@ export function TeksSel({ children, className }: { children: string; className?:
 
 export const kolomNamaBarang = "w-36 min-w-36 max-w-36 lg:w-90 lg:min-w-72 lg:max-w-90";
 
-export function TableCell({ children, ...props }: ComponentProps<typeof SelPrototipe>) {
-  return <SelPrototipe {...props}>{typeof children === "string" ? <TeksSel>{children}</TeksSel> : children}</SelPrototipe>;
+const perataanAngka = "text-right tabular-nums";
+
+export function TableHead({ angka, className, ...props }: ComponentProps<typeof KepalaPrototipe> & { angka?: boolean }) {
+  return <KepalaPrototipe className={cn(className, angka && perataanAngka)} {...props} />;
+}
+
+export function TableCell({ children, angka, className, ...props }: ComponentProps<typeof SelPrototipe> & { angka?: boolean }) {
+  return <SelPrototipe className={cn(className, angka && perataanAngka)} {...props}>{typeof children === "string" ? <TeksSel>{children}</TeksSel> : children}</SelPrototipe>;
 }

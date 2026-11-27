@@ -4,7 +4,8 @@ import { bacaCK, jalankanCK, pesanGalatCK } from "@ssn/db";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { KartuCatatan, latarIsian } from "../_bersama/kartu-catatan";
 import { Card } from "../../gaya/b/_ui/card";
-import { formHalaman, judulHalaman, ringkasanKelas } from "../_bersama/tabel";
+import { KepalaDetail } from "../_bersama/kepala-detail";
+import { formHalaman, ringkasanKelas } from "../_bersama/tabel";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { useAkses } from "../../masuk/sesi";
@@ -29,6 +30,7 @@ type Supplier = Awaited<ReturnType<typeof ambil>>[number];
 export default function Page() {
   const akses = useAkses(),
     daftar = useDaftar(ambil);
+  const [aktif, setAktif] = useState(true);
   const [edit, setEdit] = useState<Supplier | null>(),
     [sibuk, setSibuk] = useState(false);
   const [error, setError] = useState(""),
@@ -83,6 +85,7 @@ export default function Page() {
         cari={(r) => r.nama}
         edit={(r) => {
           setEdit(r);
+          setAktif(r?.status !== "nonaktif");
           setPesan("");
           setError("");
           setTel("");
@@ -97,8 +100,9 @@ export default function Page() {
     );
   return (
     <section className={formHalaman}>
-      <KembaliInduk judul="Supplier" kembali={() => setEdit(undefined)} />
-      <h1 className={judulHalaman}>Supplier</h1>
+      <KepalaDetail judul="Supplier" status={aktif ? "Aktif" : "Nonaktif"}
+        identitas={edit?.nama ?? "Data baru"}
+        kembali={<KembaliInduk judul="Supplier" kembali={() => setEdit(undefined)} />} />
       {error && <PesanInduk gagal>{error}</PesanInduk>}
       <form noValidate className="flex flex-1 flex-col gap-4" onSubmit={simpan}>
         <Card className={kartu}>
@@ -124,7 +128,7 @@ export default function Page() {
             <Isian label="Kota *">
               <Input name="kota" defaultValue={edit?.kota ?? ""} />
             </Isian>
-            <StatusInduk nilai={edit?.status} />
+            <StatusInduk nilai={edit?.status} onUbah={setAktif} />
           </div>
           <Isian label="Alamat *">
             <Textarea rows={2} className={latarIsian} name="alamat" defaultValue={edit?.alamat ?? ""} />

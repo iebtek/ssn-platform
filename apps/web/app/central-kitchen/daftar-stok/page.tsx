@@ -1,6 +1,7 @@
 "use client";
 import { BilahFilter } from "../_bersama/bilah-filter";
 import Link from "next/link";
+import { KepalaDetail } from "../_bersama/kepala-detail";
 import { TeksSel } from "../_bersama/tabel-dasar";
 import { GalatMuat, KerangkaMuat } from "../_bersama/muat";
 import { useCallback, useState, useEffect } from "react";
@@ -74,14 +75,9 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
   }
   return (
     <section className={formLayout}>
-      <header className="grid gap-2">
-        <Kembali
-          href="/central-kitchen/daftar-stok/"
-          asal="Daftar Stok"
-          buka={kembali}
-        />
-        <h1 className={judul}>Detail Stok</h1>
-      </header>
+      <KepalaDetail judul="Detail Stok" status={statusBarang(b, b.saldo)}
+        identitas={b.nama + " · " + b.sku}
+        kembali={<Kembali href="/central-kitchen/daftar-stok/" asal="Daftar Stok" buka={kembali} />} />
       <Card className={kartu}>
         <h2 className="text-base font-semibold">Informasi stok</h2>
         <p className="text-lg font-semibold">{b.nama}</p>

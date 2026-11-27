@@ -168,7 +168,12 @@ for (const mode of ["terang", "gelap"])
       await tombol.click();
       await sama(faktur.locator("h1"), page.locator("h1"), judul);
       await sama(faktur.locator("#invoice-number"), page.locator("input[name=nama]"), ukuran);
-      await expect(page.getByRole("switch", { name: "Status", exact: true })).toBeChecked();
+      const toggle = page.getByRole("switch", { name: "Status", exact: true });
+      await expect(toggle).toBeChecked();
+      const labelAktif = toggle.locator("..").getByText("Aktif", { exact: true });
+      const [posisiToggle, posisiLabel] = await Promise.all([toggle.boundingBox(), labelAktif.boundingBox()]);
+      expect(posisiLabel!.x).toBeGreaterThan(posisiToggle!.x + posisiToggle!.width - 1);
+      expect(Math.abs(posisiLabel!.y + posisiLabel!.height / 2 - posisiToggle!.y - posisiToggle!.height / 2)).toBeLessThan(1);
       await expect(page.getByRole("link", { name: /^Kembali ke / })).toBeVisible();
       await sama(faktur.locator("[data-slot=card]"), page.locator("[data-slot=card]"), [
         "gap",
@@ -278,9 +283,9 @@ test("P3 · Ubah bahan menampilkan uang maksimal dua desimal", async ({ page }, 
   await page.goto("/central-kitchen/bahan-baku/");
   await page.getByRole("button", { name: "Ubah Bahan contoh" }).click();
   const satuan = page.getByRole("table", { name: "Satuan bahan" });
-  await expect(satuan.getByRole("columnheader", { name: "Harga Modal (Rp)" })).toBeVisible();
+  await expect(satuan.getByRole("columnheader", { name: "Harga Modal (Rp)" })).toHaveCSS("text-align", "right");
   const dasar = satuan.getByRole("row", { name: "Satuan dasar" });
-  await expect(dasar.getByRole("cell", { name: "Rp263,16" })).toBeVisible();
+  await expect(dasar.getByRole("cell", { name: "Rp263,16" })).toHaveCSS("text-align", "right");
   await expect(dasar.getByLabel("Harga beli")).toHaveValue("Rp111.213");
 
   if (process.env.P3CI_SCREENSHOTS && info.project.name.startsWith("chromium")) {

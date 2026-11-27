@@ -77,14 +77,16 @@ export function Sakelar({
     </button>
   );
 }
-export function StatusInduk({ nilai }: { nilai?: Status }) {
+export function StatusInduk({ nilai, onUbah }: { nilai?: Status; onUbah?: (aktif: boolean) => void }) {
   const [aktif, ubah] = useState(nilai !== "nonaktif");
   return (
     <div>
       <Isian label="Status">
-        <Sakelar label="Status" aktif={aktif} ubah={ubah} />
+        <div className="flex items-center gap-2">
+          <Sakelar label="Status" aktif={aktif} ubah={(v) => { ubah(v); onUbah?.(v); }} />
+          <Status nilai={aktif ? "Aktif" : "Nonaktif"} />
+        </div>
       </Isian>
-      <Status nilai={aktif ? "Aktif" : "Nonaktif"} />
       <input type="hidden" name="status" value={aktif ? "aktif" : "nonaktif"} />
     </div>
   );
@@ -210,6 +212,7 @@ export function DaftarInduk<T extends Baris>(p: {
   error: string;
   muat: () => void;
   kolom: string[];
+  kolomAngka?: string[];
   sel: (row: T) => ReactNode[];
   cari: (r: T) => string;
   edit: (r: T | null) => void;
@@ -276,6 +279,7 @@ export function DaftarInduk<T extends Baris>(p: {
         page={page}
         setPage={setPage}
         kolom={p.kolom}
+        kolomAngka={p.kolomAngka}
         aksi
         toolbar={
           <>

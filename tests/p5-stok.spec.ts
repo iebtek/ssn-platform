@@ -333,7 +333,7 @@ for (const tema of ["terang", "gelap"])
         "Lihat detail", "Hapus", "Ubah", "Simpan Final",
       ]);
       await page.getByRole("menuitem", { name: "Ubah", exact: true }).click();
-      await expect(page.getByRole("heading", { name: /Ubah Draf Stok/ })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Stok " + (jenis === "opname" ? "Opname" : "Terbuang"), exact: true })).toBeVisible();
       await page.getByRole("link", { name: /Kembali ke Detail Stok/ }).click();
       await tombol("Hapus").click();
       await page.getByRole("alertdialog").getByRole("button", { name: "Batal" }).click();

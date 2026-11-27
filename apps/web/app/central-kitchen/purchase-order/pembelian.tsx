@@ -41,7 +41,7 @@ import {
   DialogFooter,
 } from "../../gaya/b/_ui/dialog";
 import { usePagingDetail } from "../_bersama/paging-detail";
-import { Status } from "../_bersama/status";
+import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
 import { Daftar, gulirTabel } from "./daftar";
 
 import {
@@ -599,19 +599,13 @@ function LayarPembelian({
   if ((id !== null || poAwal !== null) && !data) {
     return (
       <Card className="bg-sidebar p-4 md:p-6">
-        <h1 className="text-2xl font-bold tracking-tight">{judul}</h1>
-        {galat || galatMuat ? (
-          <>
-            {umpan}
-            <Link
-              href={kembaliKe}
-              className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-            >
-              <ArrowLeft size={14} />
-              {labelKembali}
-            </Link>
-          </>
-        ) : (
+        <KepalaDetail judul={judul} kembali={
+          <Link href={kembaliKe} className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+            <ArrowLeft size={14} />
+            {labelKembali}
+          </Link>
+        } />
+        {galat || galatMuat ? umpan : (
           <KerangkaMuat kolom={kolomBarang} />
         )}
       </Card>
@@ -642,6 +636,7 @@ function LayarPembelian({
       {aksiMuat?.sibuk && <KerangkaMuat kolom={kolomBarang} />}
       {layar !== "daftar" && data && (
         <>
+          <KepalaDetail judul={judul} status={dok.status} identitas={dok.nomor || nomorOtomatis} kembali={
           <Link
             className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
             href={kembaliKe}
@@ -659,12 +654,7 @@ function LayarPembelian({
             <ArrowLeft size={14} />
             {labelKembali}
           </Link>
-          <header className="flex items-center justify-between gap-1 sm:gap-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-1 sm:gap-2">
-              <h1 className="text-2xl font-bold tracking-tight">{judul}</h1>
-              <Status nilai={dok.status} />
-            </div>
-          </header>
+          } />
           {umpan}
           <div className="flex flex-1 flex-col gap-4">
             <Card className="p4-kartu-isian bg-sidebar p-4 md:p-6">

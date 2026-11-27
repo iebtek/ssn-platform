@@ -16,6 +16,7 @@ import {
   DialogDescription,
 } from "../../gaya/b/_ui/dialog";
 import { TeksSel } from "../_bersama/tabel-dasar";
+import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
 import { RiwayatStatus } from "../_bersama/status";
 import { bersihkanFoto, FotoTerbuang } from "../stok-terbuang/foto";
 
@@ -530,8 +531,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
   if (id && (!docs.data || !isi.data || !katalogData.data || !doc))
     return (
       <section className={kartu}>
-        {kembali}
-        <h1 className={judul}>Detail {nama}</h1>
+        <KepalaDetail kembali={kembali} judul={nama} />
         {pesan || (docs.data && !doc ? <p role="status">Dokumen tidak ditemukan.</p> : (
           <KerangkaMuat kolom={so
             ? ["Barang", "Stok Sistem", "Stok Fisik", "Selisih saat hitung", "Telat Input", "Total", "Catatan"]
@@ -539,7 +539,6 @@ export function Layar({ jenis }: { jenis: Jenis }) {
         ))}
       </section>
     );
-  const title = edit ? (id ? "Ubah Draf " : "Buat ") + nama : "Detail " + nama;
   const active = items.filter((b) => b.bolehPilih),
     chosen = new Set(pilih);
   const hasil = active.filter(
@@ -561,13 +560,8 @@ export function Layar({ jenis }: { jenis: Jenis }) {
 
   return (
     <section className={formLayout}>
-      <header className="grid gap-2">
-        {kembali}
-        <div>
-          <h1 className={judul}>{title}</h1>
-          {doc && <p className="text-muted-foreground">{doc.nomor}</p>}
-        </div>
-      </header>
+      <KepalaDetail kembali={kembali} judul={nama} status={doc?.status ?? "Draf"}
+        identitas={doc?.nomor || nomorOtomatis} />
       {pesan}
       <Card className={kartu}>
         <h2 className="text-base font-semibold">Informasi dokumen</h2>
