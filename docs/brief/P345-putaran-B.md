@@ -1,0 +1,38 @@
+# P3–P5 · Putaran B — Komponen bersama di P4/P5 + CI lebih hemat (27 Nov 2026)
+
+> Dikerjakan **C#1** di cabang `codex/p3` (lanjut). P3, P4, P5 sudah digabung ke `main` (owner approve 27 Nov). Aturan U1–U18 (`P345-tinjauan-owner-27nov.md`, `-b.md`) dan keputusan PRD 154–158 tetap berlaku.
+> Acuan tampilan yang sudah disetujui owner: bagian **Peraga filter tanggal dan Select** di halaman `central-kitchen/contoh-komponen` (pratinjau `codex/p3`).
+
+## Cara mulai
+`git fetch origin && git merge origin/main` (tanpa rebase). C#2 dan C#3 tidak bekerja selama putaran ini, jadi kamu boleh menyentuh folder P4/P5 yang disebut di wilayah.
+
+## Bagian 1 — U13/U14 di semua layar CK
+1. Ganti **semua** `<select>` bawaan dengan `Pilihan` dari `_bersama/pilihan.tsx` (Baris per halaman 25/50/75/100, Kategori, Satuan, Supplier, Bahan, Alasan, dsb.). Berkas yang masih memakainya sekarang: `purchase-order/daftar.tsx`, `purchase-order/pembelian.tsx`, `daftar-stok/tampilan.tsx`, `stok-opname/layar.tsx`, `_bersama/dokumen.tsx`. Periksa ulang dengan `rg '<select|type="date"' apps/web/app/central-kitchen`. Hasil akhirnya harus kosong.
+2. Filter tanggal di daftar PO, Faktur, Daftar Stok, Stok Opname, dan Stok Terbuang memakai `RentangTanggal`. Hapus salinan lokal `purchase-order/tanggal.tsx` dan `daftar-stok/tanggal.tsx` beserta impornya. Perilaku filter (rentang bawaan per layar, reset halaman ke 1, Hapus filter) tetap seperti sekarang.
+3. Isian **satu tanggal** di formulir (tanggal PO, Faktur, Opname, Terbuang, `FormDokumen`) memakai pemilih satu tanggal bergaya kalender `RentangTanggal`: bulatan merah di tanggal terpilih, popover di laptop, dialog di HP. Buat `_bersama/pilih-tanggal.tsx` (ekspor `PilihTanggal`) yang memakai ulang kalendernya. Aturan tanggal yang sudah ada (mis. tidak boleh tanggal depan) tetap dicek.
+4. `_bersama/dokumen.tsx`: dua isian "Dari tanggal / Sampai tanggal" di `DaftarDokumen` diganti satu tombol `RentangTanggal` di baris filter. Kolom Tanggal di `FormDokumen` memakai `PilihTanggal`. Bagian peraga di halaman contoh tetap.
+5. Dropdown punya panah rata tengah vertikal dan tidak memunculkan pop-up bawaan browser, di 360 px dan 1280 px, terang dan gelap.
+
+## Bagian 2 — CI lebih hemat (owner 27 Nov: 1 A, 2 A, 3 A)
+Patokan sekarang: satu run ±14 menit, Playwright ±10 menit (±180 skenario: 3 proyek × terang/gelap).
+1. **Cabang hanya menjalankan tes areanya** (`scripts/ci/checks.py` + `ci.yml`). Untuk ref `codex/*`, pilih berkas `tests/*.spec.ts` dari perubahan cabang terhadap `origin/main`:
+   - Folder layar diubah → tes area itu, dipetakan di satu tabel yang mudah dibaca. Contoh: `purchase-order/`, `faktur-pembelian/` → `p4-*` dan `faktur`; `daftar-stok/`, `stok-opname/`, `stok-terbuang/` → `p5-*`; `bahan-baku/`, `supplier/` → `p3-*`.
+   - Berkas tes yang diubah ikut dijalankan.
+   - Selalu jalankan tes komponen bersama (`bersama-komponen`, `p3-peraga`); `contoh-komponen/` cukup memicu dua tes ini.
+   - Perubahan bersama (`_bersama/`, `packages/**`, `playwright.config.ts`, `tests/` pembantu non-spec, `package.json`, `pnpm-lock.yaml`, `ci.yml`, `supabase/migrations/**`) → **seluruh** tes.
+   - `main` tetap menjalankan seluruh tes.
+   - Tambahkan uji unit untuk pemetaan ini di `scripts/ci/` (pola uji yang sudah ada).
+2. **Cache.** Simpan browser Playwright (`~/.cache/ms-playwright`) dengan `actions/cache`, kunci = versi `@playwright/test`. Pustaka sistem tetap dipasang (`playwright install-deps`). Coba juga cache image Docker Supabase. Pertahankan **hanya bila terbukti lebih cepat**: tulis waktu sebelum dan sesudah di DEV-P3.md.
+3. **Tema gelap hanya di `chromium-1280`.** Skenario `gelap` dilewati di `chromium-360` dan `webkit-360` (mis. `test.skip` berdasar nama proyek, dibuat satu fungsi pembantu yang dipakai semua spec). Tangkapan layar gelap 360 px yang sudah ada boleh tetap disimpan, tidak perlu dibuat ulang.
+4. **Push ke `main` yang hanya mengubah dokumen** (`docs/**`, `*.md`) tidak menjalankan tes (pakai `paths-ignore` di pemicu `push`, atau langkah `scope` yang sama untuk `main`). Workflow "Migrasi ssn-staging" jangan diubah.
+5. Jangan menambah job paralel atau sharding: menit GitHub terbatas.
+
+## Wilayah
+`apps/web/app/central-kitchen/**`, `tests/**`, `scripts/ci/**`, `.github/workflows/ci.yml` (hanya job `check`), `playwright.config.ts`, `docs/modul/produksi-ck/{DEV,QA}-P3.md`, `qa-screenshot/p3/`. Jangan mengubah migrasi atau `packages/db`. Bila perlu, berhenti dan tanya PM.
+
+## Kriteria selesai
+- `rg '<select|type="date"' apps/web/app/central-kitchen` kosong. Tidak ada `purchase-order/tanggal.tsx` dan `daftar-stok/tanggal.tsx`.
+- `pnpm typecheck && pnpm lint && pnpm test && pnpm build` lolos. Playwright **seluruh** tes lolos lokal sekali (perubahan menyentuh banyak area).
+- Tangkapan layar hanya untuk layar yang berubah: daftar dan formulir dengan filter/pemilih tanggal, 360 px dan 1280 px.
+- DEV-P3.md: pemetaan tes cabang, hasil cache (waktu sebelum dan sesudah), perkiraan jumlah skenario sebelum dan sesudah.
+- Push `codex/p3`, laporan singkat, berhenti.
