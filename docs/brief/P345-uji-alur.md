@@ -1,6 +1,7 @@
-# P3–P5 · Langkah 15 — Uji alur lengkap CK fase 1 (27 Nov 2026)
+# P3–P5 · Langkah 15 — Uji alur lengkap CK fase 1 (27 Nov 2026, diperbarui 28 Nov)
 
-> P3, P4, P5 dan putaran B sudah di `main` (CI hijau `e956ed8`). Putaran ini membuktikan fase 1 jalan **dari ujung ke ujung** dan memperbaiki yang rusak. Acuan: PRD `docs/modul/produksi-ck/PRD.md` bagian 7 "Fase 1 — Stok dan Pembelian" (istilah Sheet di sana dibaca sebagai tabel Postgres P2b: `Kartu_Stok` = buku stok, `Stok_Saldo` = saldo, `Riwayat_Harga_Bahan` = riwayat harga). Aturan UI U1–U20 tetap berlaku.
+> P3, P4, P5, putaran B, perbaikan "Memuat…" dan putaran C sudah di `main` (CI hijau `85f0baa`). Putaran ini membuktikan fase 1 jalan **dari ujung ke ujung** dan memperbaiki yang rusak. Acuan: PRD `docs/modul/produksi-ck/PRD.md` bagian 7 "Fase 1 — Stok dan Pembelian" (istilah Sheet di sana dibaca sebagai tabel Postgres P2b: `Kartu_Stok` = buku stok, `Stok_Saldo` = saldo, `Riwayat_Harga_Bahan` = riwayat harga). Aturan UI U1–U23 tetap berlaku (`AGENTS.md`).
+> Sudah selesai di putaran C, jangan dikerjakan ulang: grup menu "Contoh gaya" tersembunyi; Bahan Baku dan Supplier pindah ke grup **Data Utama** (breadcrumb Central Kitchen › Data Utama › …); status berikon bersama (`_bersama/status.tsx`); paging detail (`_bersama/paging-detail.tsx`); kerangka memuat + "Coba lagi" (`_bersama/muat.tsx`). Pola judul halaman detail masih menunggu keputusan owner: **jangan diubah** di putaran ini.
 > Peran di aplikasi: `owner`, `manager`, `inventory` boleh membuka CK dan melihat harga; `hrd`, `logistik` tidak boleh membuka CK. Hapus data induk hanya Owner/Manager; Hapus Draf dan Void boleh Inventory (PRD 99, 154).
 
 ## Cara mulai (semua)
@@ -34,13 +35,13 @@ Wilayah: `apps/web/app/central-kitchen/{purchase-order,faktur-pembelian}/**`, `t
 Wilayah: `apps/web/app/central-kitchen/{daftar-stok,stok-opname,stok-terbuang}/**`, `tests/alur-stok.spec.ts`, `tests/p5-*.spec.ts`, `supabase/migrations/20261128000300_*`, `supabase/tests/p5_*`, `docs/modul/produksi-ck/{DEV,QA}-P5.md`, `qa-screenshot/p5/`.
 
 ## C#1 — Akses per peran dan layar (`tests/akses-peran-ck.spec.ts`)
-1. Matriks per peran (Owner, Manager, Inventory, HRD, Logistik) untuk semua menu CK: menu terlihat atau tidak; tombol Hapus data induk hanya Owner/Manager dan ditolak database untuk Inventory; Hapus Draf dan Void boleh Inventory; HRD/Logistik ditolak di layar **dan** di RPC/view (respons jaringan tidak memuat data CK).
+1. Matriks per peran (Owner, Manager, Inventory, HRD, Logistik) untuk semua menu CK (termasuk grup Data Utama dan menu kecil breadcrumb grup): menu terlihat atau tidak; tombol Hapus data induk hanya Owner/Manager dan ditolak database untuk Inventory; Hapus Draf dan Void boleh Inventory; HRD/Logistik ditolak di layar **dan** di RPC/view (respons jaringan tidak memuat data CK).
 2. Harga beli, harga modal, nilai PO/Faktur: diperiksa di **respons jaringan** untuk peran yang tidak boleh lihat harga (keputusan 80); untuk peran CK saat ini semua boleh, jadi uji dengan HRD/Logistik dan catat di QA bahwa belum ada peran CK tanpa harga.
 3. Data induk: SKU bahan dan semua satuan unik, kembar ditolak dengan pesan yang menyebut pemakainya (94); nama Supplier kembar ditolak (95); satuan dasar terkunci setelah dipakai; Hapus ditolak selama masih dipakai (99).
 4. Semua layar CK di **360, 768, dan 1280 px**: tanpa gulir horizontal halaman (tabel boleh bergulir di dalam pembungkusnya), tombol utama ≥ 44 px di HP. Tangkapan layar hanya untuk yang gagal lalu diperbaiki.
-5. Sembunyikan grup menu **"Contoh gaya"** dan halaman Contoh Komponen dari menu untuk peran mana pun di Staging/Prod (catatan langkah 9; halaman boleh tetap ada untuk pengembang, tidak tampil di menu).
+5. Galat koneksi: matikan jaringan sesaat (`page.route` abort) di satu daftar dan satu detail tiap grup menu (Data Utama, Pembelian, Stok) → kotak "Coba lagi" tampil, klik → data tampil; tidak ada data yang hilang dari isian yang belum disimpan.
 
-Wilayah: `apps/web/app/central-kitchen/{_bersama,bahan-baku,supplier,contoh-komponen}/**`, `apps/web/app/gaya/workspaces.ts` (hanya menu Contoh gaya), `tests/akses-peran-ck.spec.ts`, `tests/p3-*.spec.ts`, `supabase/migrations/20261128000100_*`, `supabase/tests/p3_*`, `docs/modul/produksi-ck/{DEV,QA}-P3.md`, `qa-screenshot/p3/`. Bila perlu mengubah layar P4/P5 untuk butir 4, tulis di laporan, jangan diubah.
+Wilayah: `apps/web/app/central-kitchen/{_bersama,bahan-baku,supplier}/**`, `tests/akses-peran-ck.spec.ts`, `tests/p3-*.spec.ts`, `supabase/migrations/20261128000100_*`, `supabase/tests/p3_*`, `docs/modul/produksi-ck/{DEV,QA}-P3.md`, `qa-screenshot/p3/`. Bila perlu mengubah layar P4/P5 atau kerangka menu (`_kerangka/`) untuk butir 1 dan 4, tulis di laporan, jangan diubah.
 
 ## Kriteria selesai (semua)
 - Semua butir bagianmu punya tes dan lolos, atau ditulis jujur sebagai gagal + alasan.
