@@ -467,6 +467,13 @@ for (const tema of ["terang", "gelap"])
       };
       await cekKembali();
       await expect(page.getByText(/BHN-000 · Bahan/)).toBeVisible();
+      const riwayatHarga = page.getByRole("table", { name: /Harga faktur/ });
+      for (const nama of ["Harga faktur", "Modal sesudah"]) {
+        const kepalaHarga = riwayatHarga.getByRole("columnheader", { name: nama, exact: true });
+        await expect(kepalaHarga).toHaveCSS("text-align", "right");
+        const indeks = await kepalaHarga.evaluate((el: HTMLTableCellElement) => el.cellIndex);
+        await expect(riwayatHarga.locator("tbody td").nth(indeks)).toHaveCSS("text-align", "right");
+      }
       await expect(
         page.getByRole("cell", { name: "27/11/2026" }).first(),
       ).toBeVisible();
@@ -508,6 +515,7 @@ for (const tema of ["terang", "gelap"])
         await page.keyboard.press("Escape");
         await page.getByRole("button", { name: "Atur Barang" }).click();
         const pemilih = page.getByRole("dialog", { name: "Atur Barang" });
+        await expect(pemilih.getByRole("cell", { name: "BHN-000", exact: true })).toBeVisible();
         const kategori = pemilih.getByRole("button", {
           name: "Filter Kategori",
         });
@@ -593,6 +601,10 @@ for (const tema of ["terang", "gelap"])
         ).not.toBeChecked();
         await page.getByRole("checkbox", { name: /Ayam Fillet/ }).check();
         await page.getByRole("button", { name: "Terapkan" }).click();
+        const tabelIsian = page.getByRole("table", { name: "Rincian Barang" });
+        await expect(tabelIsian.getByText("Ayam Fillet", { exact: true })).toBeVisible();
+        await expect(tabelIsian.getByText("BHN-000", { exact: true })).toHaveCount(0);
+        await expect(tabelIsian.getByText("Belum dihitung", { exact: true })).toHaveCount(0);
         await judul();
         await kartu();
         await sama(ref.locator("#date"), page.locator("#tanggal"), bentuk);

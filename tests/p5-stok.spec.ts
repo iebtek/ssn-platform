@@ -120,6 +120,7 @@ for (const tema of ["terang", "gelap"])
     await expect(
       page.getByRole("status").filter({ hasText: "tersimpan sebagai draf" }),
     ).toBeVisible();
+    await expect(page.getByLabel("g · " + nama, { exact: true })).toHaveValue("—");
     const ringkasan = page.getByRole("region", { name: "Ringkasan" });
     await expect(ringkasan.getByRole("button")).toHaveText([
       "Hapus", "Ubah", "Simpan Final",

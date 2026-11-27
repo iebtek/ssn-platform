@@ -546,11 +546,10 @@ export function Layar({ jenis }: { jenis: Jenis }) {
       (b.nama + " " + b.sku).toLowerCase().includes(q.toLowerCase()) &&
       (!kategori.length || kategori.includes(b.kategori)),
   );
-  function namaBarang(n: string, sku: string, galat?: string) {
+  function namaBarang(n: string, galat?: string) {
     return (
       <div className="flex w-28 items-center gap-2 whitespace-nowrap lg:w-52">
         <TeksSel className="min-w-0 font-semibold">{n}</TeksSel>
-        <TeksSel className="min-w-0 text-xs text-muted-foreground">{sku}</TeksSel>
         {galat && (
           <p className="border-l-4 border-destructive p-2">{galat}</p>
         )}
@@ -676,7 +675,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                     <Trash2 className="text-destructive" />
                   </Button>
                 );
-                const namaSel = namaBarang(b.nama, b.sku, galatBaris[r.id]);
+                const namaSel = namaBarang(b.nama, galatBaris[r.id]);
                 const cat = (
                   <Input
                     key="catatan"
@@ -728,7 +727,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                           {invalid
                             ? "Periksa jumlah."
                             : total === null
-                              ? "Belum dihitung"
+                              ? null
                               : Object.entries(r.rincian).some(([u, v]) => u !== b.dasar && v.trim())
                                 ? "= " + qty(total)
                                 : null}
@@ -856,7 +855,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                     return [];
                   const qty = (v: number | null) =>
                     v == null ? "—" : angka(v) + " " + dasar;
-                  const namaSel = namaBarang(n, b?.sku ?? "", galatBaris[r.id]);
+                  const namaSel = namaBarang(n, galatBaris[r.id]);
                   const satuanFisik = [
                     ...new Set([
                       ...(b?.satuan.map((s) => s.nama) ?? []),
@@ -879,7 +878,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                                 </div>
                               ))}
                               </div>
-                              {total === null ? <span>Belum dihitung</span> :
+                              {total !== null &&
                                 Object.entries(r.rincian).some(([u, v]) => u !== dasar && v.trim()) &&
                                   <span>= {qty(total)}</span>}
                             </div>,

@@ -218,9 +218,9 @@ export function Tabel({
       : "";
   }
   function lebar(k: string) {
+    if (!toggleGrup) return "";
     if (kolomAngka.includes(k)) {
-      const ukuran = ["Min", "Awal", "Akhir"].includes(k) ? "w-24 min-w-24" : "w-28 min-w-28";
-      return ukuran + " text-right tabular-nums";
+      return ["Min", "Awal", "Akhir"].includes(k) ? "w-24 min-w-24" : "w-28 min-w-28";
     }
     if (kolomAngka.length && k !== "Nama Barang") return "w-px";
     return "";
@@ -293,11 +293,12 @@ export function Tabel({
                     key={k}
                     scope="col"
                     rowSpan={Object.keys(grup).length ? 2 : 1}
+                    angka={kolomAngka.includes(k)}
                     className={lebar(k) + " " + (
                       k === "Aksi" && pagerAktif
                         ? "sticky right-0 bg-muted"
                         : !i
-                          ? "sticky left-0 bg-muted " + (kolomAngka.length ? "w-full" : "")
+                          ? "sticky left-0 bg-muted " + (toggleGrup ? "w-full" : "")
                           : ""
                     )}
                   >
@@ -324,7 +325,8 @@ export function Tabel({
                     <TableHead
                       scope="col"
                       key={k}
-                      className={lebar(k) + " " + tepi(k) + " whitespace-normal wrap-anywhere text-center"}
+                      angka={kolomAngka.includes(k)}
+                      className={lebar(k) + " " + tepi(k) + " whitespace-normal wrap-anywhere"}
                     >
                       {grup[k] === k ? "Total" : k}
                     </TableHead>
@@ -341,6 +343,7 @@ export function Tabel({
                 {r.sel.map((s, i) => (
                   <TableCell
                     key={kolom[i]}
+                    angka={kolomAngka.includes(kolom[i])}
                     className={lebar(kolom[i]) + " " + (
                       kolom[i] === "Aksi" && pagerAktif
                         ? "sticky right-0 bg-background"
