@@ -1,6 +1,7 @@
 import { pesanGalatCK } from "./galat-ck";
 import { buatKunciTab } from "./kunci-tab";
-import { fetchBerbatas } from "./permintaan";
+import { fetchPantauCK } from "./pantau-galat";
+export { pantauGalatCK, type GalatPermintaanCK } from "./pantau-galat";
 export { galatKoneksiCK } from "./permintaan";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types.generated";
@@ -19,7 +20,7 @@ export function createBrowserClient() {
   return createClient<Database>(url, anonKey, {
     auth: { lock: kunciTab },
     db: { retry: false },
-    global: { fetch: fetchBerbatas },
+    global: { fetch: fetchPantauCK },
   });
 }
 
