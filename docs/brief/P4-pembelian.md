@@ -49,3 +49,6 @@ Kriteria selesai tambahan:
 
 ## Tambahan 3 — Tinjauan owner di pratinjau (27 Nov)
 Lihat `docs/brief/P345-tinjauan-owner-27nov.md` (aturan bersama U1–U9 dan butir per agent).
+
+## Tambahan 4 — Tinjauan owner kedua (27 Nov)
+Lihat `docs/brief/P345-tinjauan-owner-27nov-b.md` (aturan U10–U18, butir per agent, cabang mulai dari main terbaru).

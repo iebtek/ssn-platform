@@ -40,6 +40,7 @@ Semua berkas di worktree, **kecuali**: `CLAUDE.md`, `AGENTS.md`, `docs/STATUS.md
 - Aturan bisnis di `packages/domain` (TypeScript murni) dengan tes unit. Akses data lewat `packages/db`. Keamanan data lewat RLS di database, bukan hanya di layar.
 - Perubahan database hanya lewat berkas migrasi di `supabase/migrations/` (diuji di Supabase lokal).
 - Tampilan: komponen shadcn dari `packages/ui`; jangan menulis warna/ukuran mentah di halaman, pakai token tema.
+- **Aturan UI tetap (owner 27 Nov, jangan terulang)**: semua layar mengikuti aturan **U1–U18** di `docs/brief/P345-tinjauan-owner-27nov.md` dan `P345-tinjauan-owner-27nov-b.md`. Ringkasnya: format angka Indonesia; Kembali = tautan di atas judul; pesan dalam kotak; Catatan di kartu sendiri paling bawah dengan isian putih; Draf = Hapus/Ubah/Simpan Final, Void hanya dokumen final, tanpa tombol Tutup; detail tersimpan baca saja; pemilih tanggal dan Select dari `_bersama/` (tanpa `<select>` bawaan browser); breadcrumb bisa diklik (grup → menu pertama); menu samping hanya berubah lewat ikonnya; Aksi ≤ 2 ikon, ≥ 3 menu ⋯; nama barang baru ≤ 30 karakter.
 - **HP dan laptop sama penting**: cek tiap layar di lebar 360 px dan 1280 px. Tidak ada elemen lebih lebar dari layar tanpa pembungkus gulir yang disengaja. Kolom `date`/`time` tidak diberi lebar tetap (WebKit iOS berbeda dari Chrome).
 
 ## QA (kamu sendiri, di chat yang sama)
