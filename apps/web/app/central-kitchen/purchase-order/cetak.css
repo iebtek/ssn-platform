@@ -35,7 +35,7 @@
   .po-cetak th,
   .po-cetak td {
     border-bottom: 1px solid;
-    padding: 2mm;
+    padding-block: 2mm;
     text-align: left;
   }
   .po-cetak thead {

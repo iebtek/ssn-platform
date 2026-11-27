@@ -1,4 +1,5 @@
 "use client";
+import { Pilihan } from "../_bersama/pilihan";
 import { useEffect, useState, type ReactNode } from "react";
 import styles from "./tabel.module.css";
 import { formatNumber } from "@ssn/domain";
@@ -12,7 +13,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "../../gaya/b/_ui/table";
+} from "../_bersama/tabel-dasar";
 import {
   ArrowDownUp,
   ChevronLeft,
@@ -32,7 +33,6 @@ export const judul = "text-2xl font-bold tracking-tight";
 export const daftarLayout = "flex min-h-0 flex-1 flex-col gap-4";
 export const formLayout =
   "-mb-4 flex w-full max-w-invoice flex-1 flex-col gap-4";
-export const toolbar = "flex flex-wrap items-start justify-between gap-2";
 export function Ringkasan({
   jumlah,
   children,
@@ -196,6 +196,7 @@ export function Tabel({
   kolomAngka = [],
   pilihSemua,
   pagerAktif = true,
+  periode,
   nama,
   urut,
 }: {
@@ -208,12 +209,18 @@ export function Tabel({
   kolomAngka?: string[];
   pilihSemua?: ReactNode;
   pagerAktif?: boolean;
+  periode?: string;
   nama?: string;
   urut?: () => void;
 }) {
   const [halaman, setHalaman] = useState(1),
     [ukuran, setUkuran] = useState(25);
   const [geser, setGeser] = useState(false);
+  const [periodeSebelum, setPeriodeSebelum] = useState(periode);
+  if (periode !== periodeSebelum) {
+    setPeriodeSebelum(periode);
+    setHalaman(1);
+  }
   function tepi(k: string) {
     const i = kolom.indexOf(k),
       g = grup[k];
@@ -228,9 +235,12 @@ export function Tabel({
       : "";
   }
   function lebar(k: string) {
-    return kolomAngka.includes(k)
-      ? "w-28 min-w-28 max-w-28 text-right tabular-nums"
-      : "";
+    if (kolomAngka.includes(k)) {
+      const ukuran = ["Min", "Awal", "Akhir"].includes(k) ? "w-24 min-w-24" : "w-28 min-w-28";
+      return ukuran + " text-right tabular-nums";
+    }
+    if (kolomAngka.length && k !== "Nama Barang") return "w-px";
+    return "";
   }
   const pages = Math.max(1, Math.ceil(baris.length / ukuran)),
     page = Math.min(pages, halaman);
@@ -371,22 +381,16 @@ export function Tabel({
         </Table>
       </div>
       {pagerAktif && (
-        <div className="flex items-center justify-between gap-1 whitespace-nowrap text-sm sm:gap-2 sm:px-2">
-          <label className="flex items-center gap-1 sm:gap-2">
-            <span>Baris per halaman</span>
-            <select
-              className="h-8 rounded-md border bg-background px-2"
-              value={ukuran}
-              onChange={(e) => {
-                setUkuran(Number(e.target.value));
+        <div className="flex flex-wrap items-center justify-between gap-1 whitespace-nowrap text-sm sm:gap-2 sm:px-2">
+          <div className="flex items-center gap-1 sm:gap-2">
+            <span className="whitespace-nowrap">Baris per halaman</span>
+            <Pilihan label="Baris per halaman" className="w-auto gap-1 px-1 sm:px-2" value={String(ukuran)}
+              ubah={(nilai) => {
+                setUkuran(Number(nilai));
                 setHalaman(1);
               }}
-            >
-              {[25, 50, 75, 100].map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-          </label>
+              opsi={[25, 50, 75, 100].map((n) => ({ value: String(n), label: String(n) }))} />
+          </div>
           <div className="flex items-center gap-1 sm:gap-2">
             <span className="font-medium">
               {page} dari {pages}

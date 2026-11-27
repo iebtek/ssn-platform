@@ -1,5 +1,6 @@
 """Jalankan pemilih CI pada commit satu berkas di repo Git sementara."""
 from pathlib import Path
+from checks import pilih_spec
 import os
 import subprocess
 import sys
@@ -14,6 +15,7 @@ class BranchChecksTest(unittest.TestCase):
             "docs/contoh.md": ("false", "false", "false", "false"),
             "apps/web/contoh.tsx": ("true", "false", "true", "false"),
             "supabase/contoh.sql": ("true", "true", "false", "false"),
+            "supabase/migrations/contoh.sql": ("true", "true", "true", "false"),
             "scripts/ck/contoh.mjs": ("true", "true", "false", "false"),
             "scripts/auth-staging/contoh.py": ("true", "false", "false", "false"),
             "packages/domain/contoh.ts": ("true", "true", "true", "false"),
@@ -48,5 +50,45 @@ class BranchChecksTest(unittest.TestCase):
                         subprocess.run([sys.executable, script], cwd=root, check=True, env={
                             **os.environ, "GITHUB_REF": f"refs/heads/{ref}", "GITHUB_OUTPUT": str(output),
                         })
-                        self.assertEqual(output.read_text().splitlines(),
+                        self.assertEqual(output.read_text().splitlines()[:4],
                                          [f"{k}={v}" for k, v in zip(("code", "db", "web", "backup"), values)])
+
+
+                if path.startswith("docs/"):
+                    subprocess.run([sys.executable, script], cwd=root, check=True, env={
+                        **os.environ, "GITHUB_REF": "refs/heads/main", "GITHUB_OUTPUT": str(output),
+                        "PUSH_BEFORE": subprocess.check_output(["git", "rev-parse", "main"], cwd=root, text=True).strip(),
+                    })
+                    self.assertEqual(output.read_text().splitlines()[-5:], [
+                        "code=false", "db=false", "web=false", "backup=false", "specs=[]",
+                    ])
+
+    def test_area_specs(self):
+        tersedia = [
+            "bersama-komponen.spec.ts", "p3-peraga.spec.ts", "p3-ui.spec.ts",
+            "p4-ui.spec.ts", "faktur.spec.ts", "p5-ui.spec.ts", "area.spec.ts",
+        ]
+        dasar = {"bersama-komponen.spec.ts", "p3-peraga.spec.ts"}
+        cases = {
+            "apps/web/app/central-kitchen/contoh-komponen/page.tsx": set(),
+            "apps/web/app/central-kitchen/bahan-baku/page.tsx": {"p3-ui.spec.ts"},
+            "apps/web/app/central-kitchen/supplier/page.tsx": {"p3-ui.spec.ts"},
+            "apps/web/app/central-kitchen/purchase-order/page.tsx": {"p4-ui.spec.ts", "faktur.spec.ts"},
+            "apps/web/app/central-kitchen/faktur-pembelian/page.tsx": {"p4-ui.spec.ts", "faktur.spec.ts"},
+            "apps/web/app/central-kitchen/daftar-stok/page.tsx": {"p5-ui.spec.ts"},
+            "apps/web/app/central-kitchen/stok-opname/page.tsx": {"p5-ui.spec.ts"},
+            "apps/web/app/central-kitchen/stok-terbuang/page.tsx": {"p5-ui.spec.ts"},
+            "tests/area.spec.ts": {"area.spec.ts"},
+        }
+        for path, tambahan in cases.items():
+            with self.subTest(path=path):
+                self.assertEqual(pilih_spec([path, "docs/QA.md"], tersedia), [
+                    "tests/" + nama for nama in sorted(dasar | tambahan)
+                ])
+        for path in [
+            "apps/web/app/central-kitchen/_bersama/dokumen.tsx", "packages/ui/tema.css",
+            "tests/local-auth.mjs", "playwright.config.ts", "package.json", "pnpm-lock.yaml",
+            ".github/workflows/ci.yml", "supabase/migrations/contoh.sql",
+        ]:
+            with self.subTest(path=path):
+                self.assertEqual(pilih_spec(["tests/area.spec.ts", path], tersedia), [])

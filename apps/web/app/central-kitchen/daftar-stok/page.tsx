@@ -1,4 +1,5 @@
 "use client";
+import { BilahFilter } from "../_bersama/bilah-filter";
 import Link from "next/link";
 import { useCallback, useState, useEffect } from "react";
 import { Eye, Plus } from "lucide-react";
@@ -13,7 +14,7 @@ import {
   statusBarang,
   type Barang,
 } from "./data";
-import { FilterTanggal, pilihanCepat, ringkas } from "./tanggal";
+import { RentangTanggal, pilihanCepatTanggal, ringkasRentang } from "../_bersama/rentang-tanggal";
 import { grupKolom, kolomBiasa, MenuKolom, namaGrup } from "./kolom";
 import { Card } from "../../gaya/b/_ui/card";
 import { ProductFilter } from "../daftar-stok/filter";
@@ -23,7 +24,6 @@ import {
   LabelStatus,
   formLayout,
   daftarLayout,
-  toolbar,
   tanggalTabel,
   Tabel,
   kartu,
@@ -175,8 +175,8 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
   );
 }
 export default function Page() {
-  const [mulai, dari] = useState(() => pilihanCepat(hariIni())["Bulan Ini"][0]),
-    [akhir, sampai] = useState(() => pilihanCepat(hariIni())["Bulan Ini"][1]);
+  const [mulai, dari] = useState(() => pilihanCepatTanggal(hariIni())["Bulan Ini"][0]),
+    [akhir, sampai] = useState(() => pilihanCepatTanggal(hariIni())["Bulan Ini"][1]);
   const [cari, setCari] = useState(""),
     [jenis, setJenis] = useState<string[]>([]),
     [kategori, setKategori] = useState<string[]>([]),
@@ -241,7 +241,7 @@ export default function Page() {
     )
       return [];
     const sel = [
-      <span key="nama" className="block max-w-48 whitespace-normal wrap-anywhere">
+      <span key="nama" className="block min-w-36 max-w-48 whitespace-normal wrap-anywhere">
         {b.nama}
       </span>,
       labelJenis[b.jenis],
@@ -282,7 +282,7 @@ export default function Page() {
         <div>
           <h1 className={judul}>Daftar Stok</h1>
           <p className="text-muted-foreground">
-            Pergerakan barang · {ringkas([mulai, akhir])}
+            Pergerakan barang · {ringkasRentang([mulai, akhir])}
           </p>
         </div>
         <Button asChild>
@@ -292,67 +292,70 @@ export default function Page() {
           </Link>
         </Button>
       </header>
-      <div
-        role="toolbar"
-        aria-label="Pencarian dan filter stok"
-        className={toolbar}
-      >
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+      <BilahFilter
+        label="Pencarian dan filter stok"
+        cari={
           <Input
             aria-label="Cari barang"
             placeholder="Cari barang…"
-            className="h-8 w-40 lg:w-56"
+            className="h-8 w-40 max-w-full lg:w-56"
             value={cari}
             onChange={(e) => setCari(e.target.value)}
           />
-          <FilterTanggal
-            nilai={[mulai, akhir]}
-            ubah={(a, b) => {
-              dari(a);
-              sampai(b);
-            }}
-          />
-          <ProductFilter
-            label="Jenis"
-            values={Object.values(labelJenis)}
-            selected={jenis}
-            onChange={setJenis}
-          />
-          <ProductFilter
-            label="Kategori"
-            values={[...new Set(items.data?.map((b) => b.kategori))]}
-            selected={kategori}
-            onChange={setKategori}
-          />
-          <ProductFilter
-            label="Status"
-            badgeStok
-            values={["Normal", "Menipis", "Minus"]}
-            selected={status}
-            onChange={setStatus}
-          />
-          {(cari || jenis.length + kategori.length + status.length > 0) && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                setCari("");
-                setJenis([]);
-                setKategori([]);
-                setStatus([]);
+        }
+        filter={
+          <>
+            <RentangTanggal
+              nilai={[mulai, akhir]}
+              ubah={(a, b) => {
+                dari(a);
+                sampai(b);
               }}
-            >
-              Reset
-            </Button>
-          )}
-        </div>
-        <MenuKolom
-          kolom={pilih}
-          rincian={rincian}
-          ubahKolom={setPilih}
-          ubahRincian={setRincian}
-        />
-      </div>
+            />
+            <ProductFilter
+              label="Jenis"
+              values={Object.values(labelJenis)}
+              selected={jenis}
+              onChange={setJenis}
+            />
+            <ProductFilter
+              label="Kategori"
+              values={[...new Set(items.data?.map((b) => b.kategori))]}
+              selected={kategori}
+              onChange={setKategori}
+            />
+            <ProductFilter
+              label="Status"
+              badgeStok
+              values={["Normal", "Menipis", "Minus"]}
+              selected={status}
+              onChange={setStatus}
+            />
+            {(cari || jenis.length + kategori.length + status.length > 0) && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setCari("");
+                  setJenis([]);
+                  setKategori([]);
+                  setStatus([]);
+                }}
+              >
+                Reset
+              </Button>
+            )}
+          </>
+        }
+        kolom={
+          <MenuKolom
+            kolom={pilih}
+            rincian={rincian}
+            ubahKolom={setPilih}
+            ubahRincian={setRincian}
+          />
+        }
+      />
       {minus > 0 && (
         <p className="text-sm text-muted-foreground">{angka(minus)} stok minus</p>
       )}
@@ -362,6 +365,7 @@ export default function Page() {
         <p role="status">Memuat stok…</p>
       ) : (
         <Tabel
+          periode={mulai + "/" + akhir}
           key={[cari, jenis, kategori, status, mulai, akhir, balik].join("|")}
           nama="Daftar Stok"
           urut={() => setBalik(!balik)}

@@ -67,7 +67,7 @@ for (const mode of ["terang", "gelap"]) {
       await page.getByRole("dialog").getByRole("option").click();
     }
     await page.getByLabel("Jumlah", { exact: true }).fill("1,5");
-    await expect(page.getByLabel("Jumlah dasar")).toHaveText("750 gram");
+    await expect(page.getByLabel("Jumlah dasar")).toHaveText("= 750 gram");
     await expect(page.getByRole("region", { name: "Ringkasan" })).toContainText("Rp12.000");
     await page.getByRole("button", { name: "Simpan Draf" }).click();
     await periksa("form");

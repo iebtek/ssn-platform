@@ -1,3 +1,4 @@
+import { pilihTanggal } from "./pilih-tanggal";
 import { randomUUID } from "node:crypto";
 import { fotoContoh, terbuangDenganFoto, unggahFotoUji } from "./p5-foto-fixture.mjs";
 import { mkdir } from "node:fs/promises";
@@ -7,7 +8,7 @@ import { sesiUji } from "./local-auth.mjs";
 
 async function api(peran: "inventory" | "hrd", kode: string) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!url || !/^http:\/\/127\.0\.0\.1:(54321|60301)$/.test(url))
+  if (!url || !/^http:\/\/127\.0\.0\.1:(54321|60101|60301)$/.test(url))
     throw Error("QA P5 memakai Supabase lokal.");
   const sesi = await sesiUji("qa-p5-" + kode, peran, true);
   async function baca(path: string, body?: unknown) {
@@ -89,7 +90,7 @@ for (const tema of ["terang", "gelap"])
       await expect(tombol("Buat dokumen")).toBeEnabled();
       await qa("daftar-" + slug);
       await tombol("Buat dokumen").click();
-      await page.getByLabel("Tanggal", { exact: true }).fill(tgl);
+      await pilihTanggal(page, tgl);
       await tombol("Atur Barang").click();
       const dialog = page.getByRole("dialog");
       await dialog.getByLabel("Cari nama atau SKU").fill(nama);
@@ -189,9 +190,7 @@ for (const tema of ["terang", "gelap"])
     await hitung("2026-11-01", 26998);
     await hitung("2026-11-02", 26995);
     const periode = async (mulai: string, akhir: string) =>
-      (await call("rpc/ck_rekap_stok", { mulai, akhir })).find(
-        (r: { item_id: string }) => r.item_id === bahan,
-      );
+      (await call("rpc/ck_rekap_stok?item_id=eq." + bahan, { mulai, akhir }))[0];
     expect(await periode("2026-11-01", "2026-11-02")).toMatchObject({
       selisih_hitung: 2,
     });

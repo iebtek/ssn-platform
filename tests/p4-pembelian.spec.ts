@@ -1,3 +1,4 @@
+import { pilihTanggal } from "./pilih-tanggal";
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
@@ -8,7 +9,7 @@ import { sesiUji, storagePeran } from "./local-auth.mjs";
 async function api(role: "inventory" | "hrd", alias: string) {
   const sesi = await sesiUji("qa-p4-" + alias, role, true);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  if (!/^http:\/\/127\.0\.0\.1:(54321|60201|60301)$/.test(url)) throw Error("Gunakan database lokal P4.");
+  if (!/^http:\/\/127\.0\.0\.1:(54321|60101|60201|60301)$/.test(url)) throw Error("Gunakan database lokal P4.");
   async function baca(path: string, data?: unknown) {
     const r = await fetch(url + "/rest/v1/" + path, {
       method: data === undefined ? "GET" : "POST",
@@ -69,7 +70,7 @@ for (const tema of ["terang", "gelap"])
     async function buat(path: string) {
       await page.goto(path);
       await tombol("Buat Dokumen").click();
-      await page.getByLabel("Tanggal", { exact: true }).fill(tanggal);
+      await pilihTanggal(page, tanggal);
     }
     async function manual() {
       await page.getByRole("combobox", { name: "Supplier", exact: true }).click();
@@ -164,7 +165,7 @@ for (const tema of ["terang", "gelap"])
     );
     await expect(page.getByLabel("Sumber", { exact: true })).toContainText("Dari PO");
     await expect(page.getByText(nama, { exact: true })).toBeVisible();
-    await page.getByLabel("Tanggal", { exact: true }).fill(tanggal);
+    await pilihTanggal(page, tanggal);
     await page.getByLabel("Diterima", { exact: true }).fill("3");
     await expect(tombol("Simpan Final")).toBeDisabled();
     await expect(page.getByLabel("Sisa", { exact: true })).toHaveValue("0");
@@ -189,11 +190,11 @@ for (const tema of ["terang", "gelap"])
     await expect(tombol("Void")).toHaveCount(0);
     await buat(fp);
     await manual();
-    await page.getByLabel("Tanggal", { exact: true }).fill("2026-10-19");
+    await pilihTanggal(page, "2026-10-19");
     const nomorSupplier = "SUP-" + kode;
     await page.getByLabel("No. Faktur Supplier", { exact: true }).fill(nomorSupplier);
     await page.getByLabel("Total (Rp)", { exact: true }).fill("300000");
-    await expect(page.getByText("50.000 g", { exact: true })).toBeVisible();
+    await expect(page.getByText("= 50.000 g", { exact: true })).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Sisa", exact: true })).toHaveCount(0);
     await simpan();
     await expect(page.getByText(/Faktur bertanggal mundur/)).toBeVisible();
@@ -203,8 +204,8 @@ for (const tema of ["terang", "gelap"])
     await expect(page.getByLabel("Supplier", { exact: true })).toHaveValue(supplier);
     const kartu = await call("ck_kartu_stok?item_id=eq." + bahan + "&tanggal=eq.2026-10-19");
     expect(kartu).toEqual([expect.objectContaining({ kolom_daftar: "Faktur", perubahan: 50000 })]);
-    const rekap = await call("rpc/ck_rekap_stok", { mulai: "2026-10-19", akhir: "2026-10-19" });
-    expect(rekap.find((r: { item_id: string }) => r.item_id === bahan).masuk).toBe(50000);
+    const [rekap] = await call("rpc/ck_rekap_stok?item_id=eq." + bahan, { mulai: "2026-10-19", akhir: "2026-10-19" });
+    expect(rekap).toMatchObject({ masuk: 50000 });
     expect((await call("ck_daftar_stok?item_id=eq." + bahan))[0].harga_modal).toBe(8);
     await terbuangDenganFoto(call, {
       tanggal,

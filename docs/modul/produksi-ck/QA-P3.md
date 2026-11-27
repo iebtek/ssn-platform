@@ -78,3 +78,40 @@ Bahan Baku dan Supplier memakai 25 baris secara bawaan, dengan pilihan 25/50/75/
 ### Peraga U13 dan U14
 
 Halaman Contoh Komponen menampilkan rentang bawaan 1–30 November 2026, versi Semua tanggal dengan Hapus filter setelah memilih rentang, dan Select untuk kategori serta paging. Tiga skenario Playwright lolos di Chromium 360/1280 dan WebKit 360. Tes memeriksa jumlah kalender, pilihan cepat bergulir di HP, warna dan bentuk rentang, Batal/Terapkan, Hapus filter, serta paging 25/50/75/100 lewat keyboard. Axe pada kalender lolos. Tangkapan halaman ini tersimpan sebagai `*-peraga-*.png`. Typecheck, lint, tes unit, dan build lokal lolos.
+
+## Putaran B · U13/U14 dan CI
+
+| Kriteria | Bukti lokal |
+| --- | --- |
+| Komponen CK bersama | Pencarian kode tidak menemukan tag Select bawaan atau isian tanggal bawaan. Kedua modul kalender lokal P4/P5 sudah dihapus. |
+| Kalender daftar | PO, Faktur, Opname, Terbuang, dan Contoh Komponen membuka RentangTanggal dari bar filter. Tes memeriksa perilaku Batal, Terapkan dan Hapus filter. Daftar Stok tetap Bulan Ini dan tes memastikan Hapus filter tidak tersedia. |
+| Kalender form dan Select | Playwright mengubah tanggal lewat kalender dan memeriksa tanggal tersimpan serta isian detail nonaktif. Kontrol paging memakai pilihan 25/50/75/100. Bukti visual `*-putaran-b-*.png` dan `*-peraga-*-kalender.png` mencakup 360 dan 1280 px. Tema gelap diuji di Chromium 1280. |
+| Pemetaan CI dan fixture | Uji Python mencakup pemilihan tes area, perubahan bersama, dan push dokumen saja. Fixture browser dibundel sebelum navigasi dan tes menunggu render sebelum mengecek Catatan. |
+
+Waktu cache di GitHub Actions, Staging, dan iPhone fisik belum diuji di putaran ini.
+
+Typecheck, lint, tes unit, tiga tes Python CI dan build lokal lolos. Playwright lulus 150 skenario utama dan 3 skenario alamat aplikasi lama kosong. Tes fixture di WebKit 360 lulus lima kali berturut-turut. Empat skenario visual P5 lulus ulang pada build final sesudah reset paging disambungkan juga ke daftar Opname dan Terbuang.
+
+### Revisi Owner setelah pratinjau Putaran B
+
+| Butir | Bukti lokal |
+| --- | --- |
+| Filter tanggal HP | Rentang satu baris, termasuk contoh lintas bulan. Cari dan Kolom sejajar, filter tanggal dan Reset berada di baris kedua dengan tinggi tombol sama. Playwright memeriksa format lengkap di 1280 px dan format ringkas di 360 px. |
+| Lebar Daftar Stok | Kolom teks pendek mengikuti isi, Min berukuran 96 px pada data uji, dan Nama Barang mengambil ruang sisa. Tangkapan memperlihatkan tabel di 360 dan 1280 px. |
+| Barang Dipesan PO | Tabel mengikuti mockup yang disetujui. Tes memeriksa kolom Bahan beku di HP, konversi hanya untuk satuan berbeda, kolom harga mengikuti izin, serta ikon merah yang menghapus satu baris. Ikon Faktur, Opname, dan Terbuang juga diperiksa. |
+
+Bukti visual hanya untuk layar yang berubah di tema terang. Gunakan berkas `*-putaran-b-revisi-*-terang.png` dan `*-peraga-daftar-revisi-b.png`. Staging dan iPhone fisik belum diuji.
+
+Typecheck, lint, tes unit, build, dan 40 skenario Playwright terdampak lolos di jalur 1. Browser yang dipakai Chromium 360/1280 dan WebKit 360.
+
+### Revisi Owner ke-2 · U19 dan U20
+
+| Kriteria | Bukti lokal |
+| --- | --- |
+| Jarak tabel CK | Playwright mengukur padding kiri dan kanan 16 px serta gabungan padding antarsel 12 px. Bahan Baku, Supplier, Contoh Komponen, PO, Faktur, Daftar Stok, Opname, dan Terbuang diperiksa di 360 dan 1280 px. Form dan detail diperiksa dengan konfigurasi kolom yang berbeda. |
+| Satuan dan konversi | Faktur tersimpan menampilkan satuan Pack utuh. Tes memeriksa awalan `=` untuk konversi 11 Pack ke satuan dasar dan memastikan teks konversi hilang saat satuannya sama. |
+| Tanggal tersimpan | Warna latar tombol tanggal nonaktif sama dengan latar isian dokumen lain yang baca saja. |
+
+Tangkapan `*-u19-*.png` hanya memuat tabel yang berubah, dalam tema terang di Chromium 360 dan 1280 px. Staging dan iPhone fisik belum diuji.
+
+Typecheck, lint, 88 tes unit, dan build lokal lolos. Regresi Playwright mencakup 153 skenario utama dan 3 skenario alamat kosong. Dua skenario pembelian yang sempat gagal karena kontras teks satuan lolos setelah perbaikan, bersama 17 skenario P4/P5 lain yang diuji ulang.

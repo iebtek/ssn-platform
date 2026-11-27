@@ -2,7 +2,8 @@
 import { useState, type ReactNode } from "react";
 import { ChevronsLeft, ChevronLeft, ChevronRight, ChevronsRight } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../gaya/b/_ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./tabel-dasar";
+import { BilahFilter } from "./bilah-filter";
 import { Pilihan } from "./pilihan";
 import { ProductFilter } from "./filter";
 
@@ -27,6 +28,7 @@ export function TabelCK({
   kolom,
   rows,
   toolbar,
+  cari,
   pesan,
   aksi,
   page,
@@ -36,6 +38,7 @@ export function TabelCK({
   kolom: string[];
   rows: { id: string; sel: ReactNode[]; aksi?: ReactNode }[];
   toolbar: ReactNode;
+  cari?: ReactNode;
   pesan?: ReactNode;
   aksi?: boolean;
   page: number;
@@ -58,24 +61,31 @@ export function TabelCK({
     { label: "Halaman berikutnya", target: current + 1, icon: ChevronRight },
     { label: "Halaman terakhir", target: pages, icon: ChevronsRight, outside: true },
   ];
+  const pilihKolom = (
+    <ProductFilter
+      columns
+      label="Kolom"
+      values={kolom.slice(1)}
+      selected={tampil.slice(1)}
+      onChange={(v) => sembunyikan(kolom.slice(1).filter((k) => !v.includes(k)))}
+    />
+  );
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div
-        role="toolbar"
-        aria-label={"Pencarian dan filter " + judul}
-        className="flex flex-wrap items-start justify-between gap-2"
-      >
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{toolbar}</div>
-        <div className="flex items-center gap-2">
-          <ProductFilter
-            columns
-            label="Kolom"
-            values={kolom.slice(1)}
-            selected={tampil.slice(1)}
-            onChange={(v) => sembunyikan(kolom.slice(1).filter((k) => !v.includes(k)))}
-          />
+      {cari ? (
+        <BilahFilter label={"Pencarian dan filter " + judul} cari={cari} filter={toolbar} kolom={pilihKolom} />
+      ) : (
+        <div
+          role="toolbar"
+          aria-label={"Pencarian dan filter " + judul}
+          className="flex flex-wrap items-start justify-between gap-2"
+        >
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{toolbar}</div>
+          <div className="flex items-center gap-2">
+            {pilihKolom}
+          </div>
         </div>
-      </div>
+      )}
       <div
         onScrollCapture={(e) => setTergulir((e.target as HTMLElement).scrollLeft > 0)}
         className="relative min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]"

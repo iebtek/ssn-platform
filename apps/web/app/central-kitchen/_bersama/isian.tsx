@@ -98,7 +98,7 @@ export function JumlahSatuan({
     try {
       const angka = parseNonNegativeNumber(jumlah);
       if (angka === undefined) throw new RangeError();
-      hasil = formatNumber(toBase(units, angka, satuan)) + " " + units.base;
+      if (satuan !== units.base) hasil = "= " + formatNumber(toBase(units, angka, satuan)) + " " + units.base;
     } catch {
       hasil = "Periksa jumlah dan satuan.";
     }
@@ -113,9 +113,15 @@ export function JumlahSatuan({
           opsi={[...new Set([units.base, ...Object.keys(units.conversions)])]
             .map((unit) => ({ value: unit, label: unit }))} />
       </Isian>
-      <output aria-label="Jumlah dasar" className="text-sm">
-        {hasil}
-      </output>
+      {hasil && <output aria-label="Jumlah dasar" className="text-sm">{hasil}</output>}
     </div>
+  );
+}
+
+export function SatuanTersimpan({ nilai }: { nilai: string }) {
+  return (
+    <span className="block min-h-8 w-fit min-w-20 max-w-44 rounded-lg border border-input bg-input/50 px-2.5 py-1 text-base whitespace-normal wrap-anywhere text-muted-foreground md:text-sm dark:bg-input/80">
+      {nilai || "—"}
+    </span>
   );
 }

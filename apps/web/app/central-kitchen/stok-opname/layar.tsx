@@ -1,5 +1,7 @@
 "use client";
-import { useId, useCallback, useEffect, useRef, useState } from "react";
+import { SatuanTersimpan } from "../_bersama/isian";
+import { BilahFilter } from "../_bersama/bilah-filter";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Check, Trash2 } from "lucide-react";
 import { jalankanCK } from "@ssn/db";
 import { toBase, parseNonNegativeNumber } from "@ssn/domain";
@@ -24,8 +26,9 @@ import {
   FieldLabel,
 } from "../../gaya/b/_ui/field";
 import { Textarea } from "../../gaya/b/_ui/textarea";
-import * as Select from "../../gaya/b/_ui/select";
-import { FilterTanggal } from "../daftar-stok/tanggal";
+import { Pilihan, pilihanSatuan } from "../_bersama/pilihan";
+import { PilihTanggal } from "../_bersama/pilih-tanggal";
+import { RentangTanggal } from "../_bersama/rentang-tanggal";
 import { ProductFilter } from "../daftar-stok/filter";
 import {
   AlertDialog,
@@ -45,7 +48,6 @@ import {
   LabelStatus as StatusDokumen,
   formLayout,
   daftarLayout,
-  toolbar,
   Ringkasan,
   Tabel,
   tanggalTabel,
@@ -103,40 +105,7 @@ function NilaiTersimpan({ label, nilai }: { label: string; nilai: string }) {
     />
   );
 }
-function Pilihan({
-  label,
-  values,
-  value,
-  onChange,
-}: {
-  label: string;
-  values: string[];
-  value: string;
-  onChange: (v: string) => void;
-}) {
-  const id = useId();
-  return (
-    <Field className="min-w-0">
-      <FieldLabel htmlFor={id} className="sr-only">{label}</FieldLabel>
-      <Select.Select
-        items={values.map((v) => ({ value: v, label: v }))}
-        value={value || null}
-        onValueChange={(v) => onChange(v ?? "")}
-      >
-        <Select.SelectTrigger id={id} className={"w-full " + latarIsian}>
-          <Select.SelectValue placeholder={"Pilih " + label.toLowerCase()} />
-        </Select.SelectTrigger>
-        <Select.SelectContent>
-          {values.map((v) => (
-            <Select.SelectItem key={v} value={v}>
-              {v}
-            </Select.SelectItem>
-          ))}
-        </Select.SelectContent>
-      </Select.Select>
-    </Field>
-  );
-}
+
 function useSaldoTanggal(tanggal: string) {
   return useMuat(
     useCallback(async () => {
@@ -417,45 +386,49 @@ export function Layar({ jenis }: { jenis: Jenis }) {
           </Button>
         </header>
         {pesan}
-        <div
-          role="toolbar"
-          aria-label="Pencarian dan filter dokumen"
-          className={toolbar}
-        >
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        <BilahFilter
+          label="Pencarian dan filter dokumen"
+          cari={
             <Input
-              className="h-8 w-40 lg:w-56"
+              className="h-8 w-40 max-w-full lg:w-56"
               aria-label="Cari nomor"
               placeholder="Cari nomor…"
               value={nomor}
               onChange={(e) => cariNomor(e.target.value)}
             />
-            <FilterTanggal
-              nilai={[dari, akhir]}
-              ubah={(a, b) => {
-                setDari(a);
-                setAkhir(b);
-              }}
-            />
+          }
+          filter={
+            <>
+              <RentangTanggal semuaTanggal
+                nilai={[dari, akhir]}
+                ubah={(a, b) => {
+                  setDari(a);
+                  setAkhir(b);
+                }}
+              />
+              <ProductFilter
+                label="Status"
+                values={["Draf", "Tersimpan", "Void"]}
+                selected={status}
+                onChange={setStatus}
+              />
+            </>
+          }
+          kolom={
             <ProductFilter
-              label="Status"
-              values={["Draf", "Tersimpan", "Void"]}
-              selected={status}
-              onChange={setStatus}
+              columns
+              label="Kolom"
+              values={["Tanggal", "Status"]}
+              selected={kolomDok}
+              onChange={setKolomDok}
             />
-          </div>
-          <ProductFilter
-            columns
-            label="Kolom"
-            values={["Tanggal", "Status"]}
-            selected={kolomDok}
-            onChange={setKolomDok}
-          />
-        </div>
+          }
+        />
         {dari && akhir && dari > akhir ? (
           <p role="alert">Periksa urutan tanggal.</p>
         ) : docs.data ? (
           <Tabel
+            periode={dari + "/" + akhir}
             rapat
             kolom={[
               "Nomor",
@@ -586,14 +559,8 @@ export function Layar({ jenis }: { jenis: Jenis }) {
           <FieldGroup className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <Field className="min-w-0">
               <FieldLabel htmlFor="tanggal">Tanggal</FieldLabel>
-              <Input
-                id="tanggal"
-                type="date"
-                className={latarIsian}
-                disabled={!edit}
-                value={edit ? tanggal : doc!.tanggal}
-                onChange={(e) => setTanggal(e.target.value)}
-              />
+              <PilihTanggal id="tanggal" disabled={!edit}
+                nilai={edit ? tanggal : doc!.tanggal} ubah={setTanggal} />
             </Field>
             <Field className="min-w-0">
               <FieldLabel htmlFor="nomor">Nomor dokumen</FieldLabel>
@@ -677,7 +644,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                           setRows((rs) => rs.filter((x) => x.id !== r.id))
                         }
                       >
-                        <Trash2 />
+                        <Trash2 className="text-destructive" />
                       </Button>,
                     ],
                   };
@@ -696,7 +663,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                       setRows((rs) => rs.filter((x) => x.id !== r.id))
                     }
                   >
-                    <Trash2 />
+                    <Trash2 className="text-destructive" />
                   </Button>
                 );
                 const namaSel = namaBarang(b.nama, b.sku, galatBaris[r.id]);
@@ -793,16 +760,19 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                     <Pilihan
                       key="satuan"
                       label="Satuan"
-                      values={b.satuan.map((s) => s.nama)}
+                      className={pilihanSatuan}
+                      opsi={b.satuan.map((s) => ({ label: s.nama, value: s.nama }))}
+                      placeholder="Pilih satuan"
                       value={r.satuan}
-                      onChange={(satuan) => ubah(r.id, { satuan })}
+                      ubah={(satuan) => ubah(r.id, { satuan })}
                     />,
                     <Pilihan
                       key="alasan"
                       label="Alasan"
-                      values={alasan}
+                      opsi={alasan.map((label) => ({ label, value: label }))}
+                      placeholder="Pilih alasan"
                       value={r.alasan}
-                      onChange={(alasan) => ubah(r.id, { alasan })}
+                      ubah={(alasan) => ubah(r.id, { alasan })}
                     />,
                     <FotoTerbuang
                       key="foto"
@@ -923,7 +893,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                               <NilaiTersimpan label={"Jumlah " + n} nilai={r.qty} />
                               {dasar && r.satuan !== dasar && total != null && <span>= {qty(total)}</span>}
                             </div>,
-                            <NilaiTersimpan key="satuan" label={"Satuan " + n} nilai={r.satuan} />,
+                            <SatuanTersimpan key="satuan" nilai={r.satuan} />,
                             <NilaiTersimpan key="alasan" label={"Alasan " + n} nilai={r.alasan} />,
                             <NilaiTersimpan key="catatan" label={"Catatan " + n} nilai={r.catatan} />,
                             <FotoTerbuang key="foto" nama={n} path={r.fotoPath} />,

@@ -1,3 +1,5 @@
+import { cekJarakTabel, buktiJarakTabel } from "./cek-jarak-tabel";
+import { buktiPutaranB } from "./bukti-putaran-b";
 import { mkdir, writeFile } from "node:fs/promises";
 import { test, expect, type Page, type Locator } from "@playwright/test";
 
@@ -225,9 +227,10 @@ for (const tema of ["terang", "gelap"])
       }
       const tabel = async (stok = false) => {
         await cekPager();
+        await cekJarakTabel(page.getByRole("table"));
         await judul();
         await sama(ref.getByRole("toolbar"), page.getByRole("toolbar"), [
-          "display",
+          ...(viewport?.width === 360 ? [] : ["display"]),
           "gap",
           "align-items",
         ]);
@@ -239,7 +242,7 @@ for (const tema of ["terang", "gelap"])
         await sama(
           ref.getByRole("columnheader"),
           page.getByRole("columnheader"),
-          stok ? ["padding-left", "font-weight"] : ["height", "padding-left", "font-weight"],
+          stok ? ["font-weight"] : ["height", "font-weight"],
         );
         await sama(ref.locator("tbody tr"), page.locator("tbody tr"), [
           "border-bottom-width",
@@ -266,18 +269,29 @@ for (const tema of ["terang", "gelap"])
         viewport?.width === 360 ? 1 : 2,
       );
       await kalender
-        .getByRole("button", { name: "5 Nov 2026", exact: true })
+        .getByRole("button", { name: "5 November 2026", exact: true })
         .click();
       await kalender
-        .getByRole("button", { name: "17 Nov 2026", exact: true })
+        .getByRole("button", { name: "17 November 2026", exact: true })
         .click();
       await expect(
-        kalender.getByText("5 Nov 2026 – 17 Nov 2026", { exact: true }),
+        kalender.getByText("05 November 2026 - 17 November 2026", { exact: true }),
       ).toBeVisible();
+      await expect(kalender.getByRole("button", { name: "Hapus filter" })).toHaveCount(0);
+      await buktiPutaranB(page, info, "daftar-stok-filter-" + tema);
       await kalender.getByRole("button", { name: "Batal" }).click();
       await expect(
         page.getByRole("button", { name: /Filter Tanggal/ }),
-      ).toContainText("1 Nov 2026 – 30 Nov 2026");
+      ).toHaveText(viewport?.width === 360 ? "1–30 Nov 2026" : "1 Nov 2026 – 30 Nov 2026");
+      const header = (name: string) => page.getByRole("columnheader", { name, exact: true });
+      const [namaKolom, satuanKolom, minKolom] = await Promise.all(
+        [header("Nama Barang"), header("Satuan"), header("Min")].map((el) => el.boundingBox()),
+      );
+      expect(namaKolom!.width).toBeGreaterThan(satuanKolom!.width);
+      expect(satuanKolom!.width).toBeLessThan(minKolom!.width);
+      expect(minKolom!.width).toBeCloseTo(96, 0);
+      if (tema === "terang") await buktiJarakTabel(page.getByRole("table"), info, "daftar-stok");
+      await buktiPutaranB(page, info, "revisi-daftar-stok-" + tema);
       if (viewport?.width === 360) {
         const cell = page.locator("tbody td").first(),
           wrap = page.locator('[data-slot="table-container"]').first();
@@ -393,7 +407,16 @@ for (const tema of ["terang", "gelap"])
       await expect(rincianKeluar).toHaveAttribute("aria-expanded", "true");
       await gambar("menu-kolom-daftar-stok");
       await page.keyboard.press("Escape");
-      await rincianKeluar.click();
+      // Geser tombol ke tengah area yang tersisa di sebelah kanan kolom beku.
+      await rincianKeluar.evaluate((el) => {
+        const tabel = el.closest("table")!;
+        const wadah = tabel.parentElement!;
+        const beku = tabel.querySelector("th")!.getBoundingClientRect().width;
+        const area = wadah.getBoundingClientRect();
+        const tombol = el.getBoundingClientRect();
+        wadah.scrollLeft += tombol.left + tombol.width / 2 - (area.left + (area.width + beku) / 2);
+      });
+      await rincianKeluar.click({ timeout: 8000 });
       await filterKolom.click();
       await expect(sakelarKeluar).not.toBeChecked();
       await page.getByRole("button", { name: "Tampilkan semua", exact: true }).click();
@@ -483,9 +506,21 @@ for (const tema of ["terang", "gelap"])
         await expect(
           page.getByRole("cell", { name: "27/11/2026" }).first(),
         ).toBeVisible();
+        if (tema === "terang") await buktiJarakTabel(page.getByRole("table"), info, slug + "-daftar");
         await gambar("daftar-" + slug);
+        await buktiPutaranB(page, info, "revisi-" + slug + "-daftar-" + tema);
+        await page.getByRole("button", { name: "Filter Tanggal", exact: true }).click();
+        const kalenderDaftar = page.getByRole("dialog", { name: "Pilih rentang tanggal" });
+        await expect(kalenderDaftar.getByRole("status")).toHaveText("Semua tanggal");
+        await buktiPutaranB(page, info, slug + "-filter-" + tema);
+        await kalenderDaftar.getByRole("button", { name: "Batal", exact: true }).click();
         await ref.goto("/gaya/b/faktur/");
         await page.getByRole("button", { name: "Buat dokumen" }).click();
+        await page.getByLabel("Tanggal", { exact: true }).click();
+        const kalenderForm = page.getByRole("dialog", { name: "Pilih tanggal", exact: true });
+        await expect(kalenderForm.getByRole("button", { pressed: true })).toHaveCount(1);
+        await buktiPutaranB(page, info, slug + "-form-" + tema);
+        await page.keyboard.press("Escape");
         await page.getByRole("button", { name: "Atur Barang" }).click();
         const pemilih = page.getByRole("dialog", { name: "Atur Barang" });
         const kategori = pemilih.getByRole("button", {
@@ -594,12 +629,18 @@ for (const tema of ["terang", "gelap"])
           for (const label of ["Satuan", "Alasan"]) {
             await expect(sel.getByRole("columnheader", { name: label, exact: true })).toBeVisible();
             await expect(sel.getByRole("combobox", { name: label, exact: true })).toBeVisible();
-            const kelasLabel = sel.locator("tbody label").getByText(label, { exact: true });
-            await expect(kelasLabel).toHaveClass(/sr-only/);
+            await expect(sel.locator("tbody").getByText(label, { exact: true })).toHaveCount(0);
           }
         }
+        const rincianBarang = page.getByRole("table", { name: "Rincian Barang" });
+        await cekJarakTabel(rincianBarang);
+        if (tema === "terang") await buktiJarakTabel(rincianBarang, info, slug + "-form");
         await gambar("form-" + slug);
-        await page.getByRole("button", { name: "Hapus Ayam Fillet" }).click();
+        const hapusBarang = page.getByRole("button", { name: "Hapus Ayam Fillet" });
+        await expect(hapusBarang.locator("svg")).toHaveClass(/text-destructive/);
+        await hapusBarang.scrollIntoViewIfNeeded();
+        await buktiPutaranB(page, info, "revisi-" + slug + "-barang-" + tema);
+        await hapusBarang.click();
         await expect(
           page.getByRole("table", { name: "Rincian Barang" }),
         ).toContainText("Data kosong.");
@@ -624,6 +665,9 @@ for (const tema of ["terang", "gelap"])
           "href",
           "/central-kitchen/daftar-stok/?stok=barang-uji",
         );
+        const tabelDetail = page.getByRole("table");
+        await cekJarakTabel(tabelDetail);
+        if (tema === "terang") await buktiJarakTabel(tabelDetail, info, slug + "-detail");
         await gambar("detail-" + slug);
       }
       await ref.close();

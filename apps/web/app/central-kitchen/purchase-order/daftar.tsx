@@ -1,3 +1,5 @@
+import { BilahFilter } from "../_bersama/bilah-filter";
+import { Pilihan } from "../_bersama/pilihan";
 import { useState, type ReactNode, type UIEvent } from "react";
 import {
   ArrowDownUp,
@@ -17,10 +19,10 @@ import {
 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../gaya/b/_ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../_bersama/tabel-dasar";
 import { formatRupiah } from "../_bersama/isian";
 import { ProductFilter } from "./filter";
-import { FilterTanggal } from "./tanggal";
+import { RentangTanggal } from "../_bersama/rentang-tanggal";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -127,67 +129,70 @@ export function Daftar({
       </div>
       {umpan}
       <div className="flex min-h-0 flex-1 flex-col gap-4">
-        <div
-          role="toolbar"
-          aria-label="Pencarian dan filter dokumen"
-          className="flex flex-wrap items-start justify-between gap-2"
-        >
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        <BilahFilter
+          label="Pencarian dan filter dokumen"
+          cari={
             <Input
               aria-label="Cari dokumen"
               placeholder="Cari dokumen…"
-              className="h-8 w-40 lg:w-56"
+              className="h-8 w-40 max-w-full lg:w-56"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
                 setPage(1);
               }}
             />
-            <FilterTanggal
-              nilai={[awal, akhir]}
-              ubah={(a, b) => {
-                setAwal(a);
-                setAkhir(b);
-                setPage(1);
-              }}
-            />
-            <ProductFilter
-              label="Supplier"
-              values={data?.supplier.map((s) => s.nama) ?? []}
-              selected={supplier}
-              onChange={(v) => {
-                setSupplier(v);
-                setPage(1);
-              }}
-            />
-            <ProductFilter
-              label="Status"
-              values={status}
-              selected={pilihStatus}
-              onChange={(v) => {
-                setStatus(v);
-                setPage(1);
-              }}
-            />
-            {(supplier.length > 0 || pilihStatus.length > 0 || search || awal || akhir) && (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setSupplier([]);
-                  setStatus([]);
-                  setAwal("");
-                  setAkhir("");
-                  setSearch("");
+          }
+          filter={
+            <>
+              <RentangTanggal semuaTanggal
+                nilai={[awal, akhir]}
+                ubah={(a, b) => {
+                  setAwal(a);
+                  setAkhir(b);
                   setPage(1);
                 }}
-              >
-                Reset
-              </Button>
-            )}
-          </div>
-          <ProductFilter columns label="Kolom" values={opsi} selected={kolom} onChange={setKolom} />
-        </div>
+              />
+              <ProductFilter
+                label="Supplier"
+                values={data?.supplier.map((s) => s.nama) ?? []}
+                selected={supplier}
+                onChange={(v) => {
+                  setSupplier(v);
+                  setPage(1);
+                }}
+              />
+              <ProductFilter
+                label="Status"
+                values={status}
+                selected={pilihStatus}
+                onChange={(v) => {
+                  setStatus(v);
+                  setPage(1);
+                }}
+              />
+              {(supplier.length > 0 || pilihStatus.length > 0 || search || awal || akhir) && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setSupplier([]);
+                    setStatus([]);
+                    setAwal("");
+                    setAkhir("");
+                    setSearch("");
+                    setPage(1);
+                  }}
+                >
+                  Reset
+                </Button>
+              )}
+            </>
+          }
+          kolom={
+            <ProductFilter columns label="Kolom" values={opsi} selected={kolom} onChange={setKolom} />
+          }
+        />
         <div
           onScrollCapture={gulirTabel}
           className="p4-beku relative min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]"
@@ -297,22 +302,16 @@ export function Daftar({
             </TableBody>
           </Table>
         </div>{" "}
-        <div className="flex items-center justify-between gap-1 px-1 text-sm sm:gap-2 sm:px-2">
-          <label className="flex items-center gap-2">
-            <span>Baris per halaman</span>
-            <select
-              className="h-8 rounded-md border bg-background px-1 sm:px-2"
-              value={pageSize}
-              onChange={(e) => {
-                setPageSize(Number(e.target.value));
+        <div className="flex flex-wrap items-center justify-between gap-1 px-1 text-sm sm:gap-2 sm:px-2">
+          <div className="flex items-center gap-1 sm:gap-2">
+            <span className="whitespace-nowrap">Baris per halaman</span>
+            <Pilihan label="Baris per halaman" className="w-auto gap-1 px-1 sm:px-2" value={String(pageSize)}
+              ubah={(nilai) => {
+                setPageSize(Number(nilai));
                 setPage(1);
               }}
-            >
-              {[25, 50, 75, 100].map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-          </label>
+              opsi={[25, 50, 75, 100].map((n) => ({ value: String(n), label: String(n) }))} />
+          </div>
           <div className="flex items-center gap-2">
             <span className="font-medium">
               {current} dari {pages}

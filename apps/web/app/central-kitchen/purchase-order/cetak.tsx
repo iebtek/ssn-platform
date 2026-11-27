@@ -2,6 +2,7 @@ import { createPortal } from "react-dom";
 import logo from "../../../../../docs/bahan-desain/logo-seblak-ngambek.png";
 import { formatNumber, formatRupiah, formatTanggal } from "../_bersama/isian";
 import type { Baris, Dok, Katalog } from "./data";
+import { jarakTabel } from "../_bersama/tabel-dasar";
 import "./cetak.css";
 
 export function Cetak({ dok, data, baris }: { dok: Dok; data: Katalog; baris: Baris[] }) {
@@ -18,7 +19,7 @@ export function Cetak({ dok, data, baris }: { dok: Dok; data: Katalog; baris: Ba
       <p>Status · {dok.status}</p>
       <p>Dibuat oleh Central Kitchen</p>
       <p>Kepada {data.supplier.find((s) => s.id === dok.supplier)?.nama}</p>
-      <table>
+      <table className={jarakTabel}>
         <thead>
           <tr>
             {["No.", "SKU", "Produk", "QTY", "Satuan", ...(data.izin ? ["Harga", "Subtotal"] : [])].map(

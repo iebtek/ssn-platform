@@ -1,6 +1,5 @@
 import { createRequire } from "node:module";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { createServer } from "node:http";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
@@ -12,47 +11,51 @@ const viteDariVitest = createRequire(pkg("packages/domain").resolve("vitest/pack
 let alamat: string;
 let tutup: () => Promise<void>;
 test.beforeAll(async () => {
-  // Pakai Vite bawaan Vitest untuk merender komponen yang belum dipasang ke halaman P4/P5.
-  const { createServer } = await import(pathToFileURL(viteDariVitest).href);
-  const mulai = await mkdtemp(join(tmpdir(), "ssn-bersama-"));
+  // Bundel sebelum navigasi supaya browser tidak terkena reload saat optimizer menemukan dependensi.
+  const { build } = await import(pathToFileURL(viteDariVitest).href);
   const paketWeb = pkg("apps/web");
-  const server = await createServer({
+  const hasil = await build({
     configFile: false,
-    cacheDir: mulai,
+    logLevel: "error",
+    publicDir: false,
     oxc: { jsx: { runtime: "automatic" } },
-    server: { host: "127.0.0.1", port: 0, hmr: false },
     resolve: {
       alias: Object.fromEntries(["react", "react-dom", "lucide-react"].map((p) => [
         p, paketWeb.resolve(p + "/package.json").replace(/\/package\.json$/, ""),
       ])),
     },
-    plugins: [{
-      name: "ssn-uji-komponen",
-      configureServer(vite: {
-        middlewares: { use: (fn: (req: { url?: string }, res: {
-          setHeader: (name: string, value: string) => void;
-          end: (html: string) => void;
-        }, next: () => void) => void) => void };
-      }) {
-        vite.middlewares.use((req, res, next) => {
-          const url = new URL(req.url ?? "/", "http://127.0.0.1");
-          if (url.pathname !== "/uji") return next();
-          res.setHeader("Content-Type", "text/html");
-          res.end(`<!doctype html><html lang="id" class="${url.searchParams.has("gelap") ? "dark" : ""}">
-            <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>Uji komponen CK</title><body data-template="b" class="bg-background text-foreground">
-            <div id="root"></div><script type="module" src="/tests/bersama-tanggal-fixture.tsx"></script></body></html>`);
-        });
+    build: {
+      write: false,
+      rollupOptions: {
+        input: join(process.cwd(), "tests/bersama-tanggal-fixture.tsx"),
+        output: { inlineDynamicImports: true },
       },
-    }],
+    },
   });
-  await server.listen();
-  const port = server.httpServer.address().port;
-  alamat = "http://127.0.0.1:" + port;
-  tutup = async () => {
-    await server.close();
-    await rm(mulai, { recursive: true, force: true });
-  };
+  const modul = hasil.output.find((bagian: { type: string }) => bagian.type === "chunk").code;
+  const server = createServer((req, res) => {
+    const url = new URL(req.url ?? "/", "http://127.0.0.1");
+    if (url.pathname === "/uji.js") {
+      res.setHeader("Content-Type", "text/javascript");
+      res.end(modul);
+    } else if (url.pathname === "/uji") {
+      res.setHeader("Content-Type", "text/html");
+      res.end(`<!doctype html><html lang="id" class="${url.searchParams.has("gelap") ? "dark" : ""}">
+        <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Uji komponen CK</title><body data-template="b" class="bg-background text-foreground">
+        <div id="root"></div><script type="module" src="/uji.js"></script></body></html>`);
+    } else {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise<void>((lanjut, gagal) => {
+    server.once("error", gagal);
+    server.listen(0, "127.0.0.1", lanjut);
+  });
+  const port = server.address();
+  if (!port || typeof port === "string") throw new Error("Alamat peraga tidak tersedia.");
+  alamat = "http://127.0.0.1:" + port.port;
+  tutup = () => new Promise<void>((lanjut, gagal) => server.close((error) => error ? gagal(error) : lanjut()));
 });
 test.afterAll(async () => { await tutup?.(); });
 
@@ -66,6 +69,7 @@ for (const mode of ["terang", "gelap"]) {
     }, await halaman.text());
     await page.clock.setFixedTime(new Date("2026-11-26T18:00:00Z"));
     await page.goto(alamat + "/uji?semua&" + mode);
+    await expect(page.getByRole("heading", { name: "Komponen Central Kitchen" })).toBeVisible();
     for (const href of css) await page.addStyleTag({ url: new URL(href, halaman.url()).href });
 
     await expect(page.getByLabel("Catatan")).toBeDisabled();
@@ -100,22 +104,24 @@ for (const mode of ["terang", "gelap"]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
     const axe = await new AxeBuilder({ page }).analyze();
     expect(axe.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
-    if (process.env.P3_SCREENSHOTS && test.info().project.name.startsWith("chromium")) {
+    if (process.env.P3_SCREENSHOTS && process.env.P3B_SCREENSHOTS !== "revisi" && test.info().project.name.startsWith("chromium")) {
       await page.screenshot({
         path: "docs/modul/produksi-ck/qa-screenshot/p3/" + test.info().project.name + "-rentang-" + mode + ".png",
       });
     }
     await popup.getByRole("button", { name: "Terapkan", exact: true }).click();
-    await expect(trigger).toHaveText("5 Nov 2026 – 10 Nov 2026");
+    await expect(trigger).toHaveText(hp ? "5–10 Nov 2026" : "5 Nov 2026 – 10 Nov 2026");
     await trigger.click();
     await popup.getByRole("button", { name: "Kemarin", exact: true }).click();
     await popup.getByRole("button", { name: "Batal", exact: true }).click();
-    await expect(trigger).toHaveText("5 Nov 2026 – 10 Nov 2026");
+    await expect(trigger).toHaveText(hp ? "5–10 Nov 2026" : "5 Nov 2026 – 10 Nov 2026");
     await trigger.click();
     await popup.getByRole("button", { name: "Hapus filter", exact: true }).click();
     await expect(trigger).toHaveText("Tanggal");
 
     await page.goto(alamat + "/uji?" + mode);
+    await expect(page.getByRole("heading", { name: "Komponen Central Kitchen" })).toBeVisible();
+    for (const href of css) await page.addStyleTag({ url: new URL(href, halaman.url()).href });
     await trigger.click();
     await expect(popup.getByRole("button", { name: "Hapus filter", exact: true })).toHaveCount(0);
   });

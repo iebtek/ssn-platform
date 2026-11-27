@@ -109,7 +109,7 @@ for (const mode of ["terang", "gelap"])
         ukuran,
       );
       await sama(ref.locator("thead"), page.locator("thead"), ["background-color", "position"]);
-      await sama(ref.locator("th"), page.locator("th"), ukuran);
+      await sama(ref.locator("th"), page.locator("th"), ukuran.filter((p) => !p.startsWith("padding-")));
       await sama(ref.locator("tbody tr"), page.locator("tbody tr"), ["height", "border-bottom-width"]);
       await sama(ref.getByText("Normal", { exact: true }), page.getByText("Aktif", { exact: true }), warna);
       await sama(
@@ -253,7 +253,7 @@ for (const mode of ["terang", "gelap"])
     await ref.keyboard.press("Escape");
     const dokumen = await context.newPage();
     await dokumen.goto("/central-kitchen/contoh-komponen/");
-    await sama(ref.locator("th"), dokumen.locator("th"), ukuran);
+    await sama(ref.locator("th"), dokumen.locator("th"), ukuran.filter((p) => !p.startsWith("padding-")));
     await expect(dokumen.getByRole("cell", { name: "27/11/2026", exact: true })).toBeVisible();
     await banding(ref, dokumen, mode + "-dokumen-daftar");
     await dokumen.getByRole("button", { name: "Buat dokumen" }).click();
