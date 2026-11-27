@@ -44,7 +44,7 @@ Header form dan detail menempatkan status di samping judul dan tombol outline Ke
 
 ## Tinjauan Owner kedua, 27 November
 
-- Aksi daftar dan detail memakai aturan status yang sama. Daftar memilih ikon ber-tooltip atau menu titik tiga dari jumlah aksi terbanyak di daftar. Salin teks PO tersedia lewat Tindakan pada detail final.
+- Aksi daftar dan detail memakai aturan status yang sama. Daftar memilih ikon ber-tooltip atau menu titik tiga dari jumlah aksi terbanyak di daftar.
 - Migrasi `20261127000400_ck_p4_hapus_draf_nomor_supplier.sql` menambah dua fungsi hapus draf. Keduanya mengunci dokumen sebelum cek status, menghapus baris dan riwayat di transaksi yang sama, dan mempertahankan nomor yang sudah terbit. Fungsi Void PO dan Faktur juga mengunci dokumen dan menolak draf. Akses mengikuti peran CK, yaitu Owner, Manager, dan Inventory.
 - No. Faktur Supplier disimpan terpisah dari nomor sistem, dibatasi 50 karakter di form dan database, dan bisa dipakai untuk mencari Faktur. Nomor dari dokumen lama tetap kosong. Permintaan simpan dari pemanggil lama yang belum mengirim kolom baru mempertahankan nilai yang ada. Detail membaca kontak dari data supplier saat ini.
 - Tabel Faktur menggunakan kolom Produk beku saat digulir, angka rata kanan, serta Total yang tetap bisa diisi untuk alur nominal pembelian. Baris PO lengkap terkunci. Catatan memakai kartu tersendiri, dengan label Catatan di cetak PO.
@@ -53,3 +53,7 @@ Header form dan detail menempatkan status di samping judul dan tombol outline Ke
 ## Perbaikan tinjauan PM
 
 Migrasi `20261127000600_ck_p4_hapus_draf_jsonb.sql` mengganti kedua fungsi hapus draf P4 dengan kontrak `data jsonb` berisi ID, seragam dengan P5. Fungsi memeriksa peran sebelum membaca ID. Migrasi awal tetap utuh karena sudah diterapkan di Staging. Tabel penerimaan Faktur memberi ruang utama untuk Produk pada laptop dan membatasi tampilan nama hingga dua baris. Detail memakai label Supplier seperti form.
+
+## Tambahan 5
+
+Keputusan 156 menghapus aksi Salin teks dari detail dan daftar Purchase Order. Bilah detail PO final memakai tombol langsung untuk Void dan Cetak, serta Buat Faktur Pembelian saat status Menunggu atau Diproses.

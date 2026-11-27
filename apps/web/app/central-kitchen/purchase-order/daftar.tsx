@@ -13,7 +13,6 @@ import {
   Check,
   Ban,
   Printer,
-  Copy,
   Receipt,
 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
@@ -51,7 +50,6 @@ const aksiBaris = {
   final: { label: "Simpan Final", icon: Check },
   void: { label: "Void", icon: Ban },
   cetak: { label: "Cetak", icon: Printer },
-  salin: { label: "Salin teks", icon: Copy },
   faktur: { label: "Buat Faktur Pembelian", icon: Receipt },
 };
 

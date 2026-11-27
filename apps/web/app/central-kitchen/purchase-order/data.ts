@@ -175,11 +175,11 @@ export async function hapusDraf(jenis: Jenis, id: string) {
   if (error) throw new Error(pesanGalatCK(error));
 }
 
-export type AksiDok = "lihat" | "hapus" | "ubah" | "final" | "void" | "cetak" | "salin" | "faktur";
+export type AksiDok = "lihat" | "hapus" | "ubah" | "final" | "void" | "cetak" | "faktur";
 
 export function aksiDok(jenis: Jenis, d: Dok): AksiDok[] {
   if (d.status === "Draf") return ["hapus", "ubah", "final"];
   if (d.status === "Void") return jenis === "po" ? ["cetak"] : [];
   if (jenis === "faktur") return ["void"];
-  return ["void", "cetak", "salin", ...(bisaFaktur(d) ? ["faktur" as const] : [])];
+  return ["void", "cetak", ...(bisaFaktur(d) ? ["faktur" as const] : [])];
 }

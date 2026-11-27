@@ -18,13 +18,7 @@ import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Field, FieldLabel, FieldGroup, FieldSet } from "../../gaya/b/_ui/field";
 import * as ProductSelect from "../../gaya/b/_ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../gaya/b/_ui/table";
-import { ArrowLeft, CheckCircle2, ChevronDown, Plus, Trash2 } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@ssn/ui/components/dropdown-menu";
+import { ArrowLeft, CheckCircle2, Plus, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -338,10 +332,6 @@ function LayarPembelian({
       buatFaktur(d, false);
       return;
     }
-    if (aksi === "salin") {
-      void kerja(() => salinPO(d));
-      return;
-    }
     ingatPosisi();
     void kerja(async () => {
       const items = await barisDok(jenis, d);
@@ -511,36 +501,6 @@ function LayarPembelian({
       setLayar("daftar");
       setPesan(dok.nomor + " dihapus.");
     });
-  }
-  async function salinPO(d: Dok, items?: Baris[]) {
-    const teks = (baris: Baris[]) =>
-      [
-        "Purchase Order " + d.nomor,
-        namaSupplier(d.supplier),
-        ...baris.map((b) =>
-          [
-            data?.bahan.find((x) => x.id === b.bahan)?.nama ?? "Bahan terhapus",
-            b.jumlah + " " + b.satuan,
-            ...(data?.izin ? [formatRupiah(subtotal(b))] : []),
-          ].join(" · "),
-        ),
-        ...(data?.izin ? ["Total " + formatRupiah(d.total)] : []),
-        ...(d.catatan ? ["Catatan: " + d.catatan] : []),
-      ].join("\n");
-    try {
-      if (items) {
-        await navigator.clipboard.writeText(teks(items));
-      } else if (typeof ClipboardItem === "function") {
-        // WebKit mengharuskan clipboard dipanggil saat klik, sebelum selesai memuat baris.
-        const isi = barisDok("po", d).then((baris) => new Blob([teks(baris)], { type: "text/plain" }));
-        await navigator.clipboard.write([new ClipboardItem({ "text/plain": isi })]);
-      } else {
-        await navigator.clipboard.writeText(teks(await barisDok("po", d)));
-      }
-    } catch {
-      throw new Error("Teks PO gagal disalin. Coba lagi.");
-    }
-    setPesan("Teks " + d.nomor + " disalin.");
   }
   function voidDok() {
     setDialog("");
@@ -1236,20 +1196,6 @@ function LayarPembelian({
                       <Button variant="outline" disabled={sibuk} onClick={() => setDialog("cetak")}>
                         Cetak
                       </Button>
-                    )}
-                    {tindakan.includes("salin") && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="outline" disabled={sibuk}>
-                            Tindakan <ChevronDown />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onSelect={() => void kerja(() => salinPO(dok, rows))}>
-                            Salin teks
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
                     )}
                     {tindakan.includes("faktur") && (
                       <Button disabled={sibuk} onClick={() => buatFaktur(dok, true)}>
