@@ -53,7 +53,9 @@ for (const mode of ["terang", "gelap"]) {
     }
     await expect(page.getByRole("table")).toContainText("27 November 2026");
     await periksa("daftar");
-    await page.getByRole("combobox", { name: /^Status/ }).selectOption("Void");
+    await page.getByRole("button", { name: "Filter Status" }).click();
+    await page.getByRole("option", { name: "Void", exact: true }).click();
+    await page.keyboard.press("Escape");
     await expect(page.getByRole("status")).toContainText("Belum ada");
     await page.getByRole("button", { name: "Buat dokumen" }).click();
     for (const [label, query] of [

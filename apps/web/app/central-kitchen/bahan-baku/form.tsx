@@ -1,10 +1,21 @@
 "use client";
 import { useState, type FormEvent } from "react";
+import { Card } from "../../gaya/b/_ui/card";
+import { formHalaman, judulHalaman, ringkasanKelas } from "../_bersama/tabel";
 import { Button } from "@ssn/ui/components/button";
-import { Input } from "@ssn/ui/components/input";
+import { Input } from "../../gaya/b/_ui/input";
 import { jalankanCK } from "@ssn/db";
 import { formatRupiah } from "../_bersama/isian";
-import { galat, identitas, Isian, kartu, nilai, pilihan, StatusInduk, type Status } from "../_bersama/induk";
+import {
+  galat,
+  identitas,
+  Isian,
+  PilihInduk,
+  kartu,
+  nilai,
+  StatusInduk,
+  type Status,
+} from "../_bersama/induk";
 import type { Bahan } from "./data";
 import { Frekuensi } from "./jadwal";
 
@@ -70,11 +81,11 @@ export function FormBahan({
     }
   }
   return (
-    <section className="min-w-0 space-y-4">
-      <h1 className="text-2xl font-semibold">Bahan Baku</h1>
-      <form onSubmit={simpan} className="space-y-4">
-        <div className={kartu}>
-          <h2 className="text-lg font-semibold">{bahan ? "Ubah" : "Buat"} bahan baku</h2>
+    <section className={formHalaman}>
+      <h1 className={judulHalaman}>Bahan Baku</h1>
+      <form onSubmit={simpan} className="flex flex-1 flex-col gap-4">
+        <Card className={kartu}>
+          <h2 className="text-base font-semibold">{bahan ? "Ubah" : "Buat"} bahan baku</h2>
           <div className={identitas}>
             <Isian label="Nama bahan">
               <Input name="nama" defaultValue={bahan?.nama} required />
@@ -83,15 +94,15 @@ export function FormBahan({
               <Input name="sku" defaultValue={bahan?.sku} required />
             </Isian>
             <Isian label="Kategori">
-              <select className={pilihan} value={kat} onChange={(e) => setKat(e.target.value)}>
-                <option value="">Pilih kategori</option>
-                {kategori.map((k) => (
-                  <option key={k.id} value={k.id}>
-                    {k.nama}
-                  </option>
-                ))}
-                <option value="baru">+ Kategori baru</option>
-              </select>
+              <PilihInduk
+                value={kat}
+                ubah={setKat}
+                opsi={[
+                  { label: "Pilih kategori", value: "" },
+                  ...kategori.map((k) => ({ label: k.nama, value: k.id })),
+                  { label: "+ Kategori baru", value: "baru" },
+                ]}
+              />
             </Isian>
             <StatusInduk nilai={bahan?.status} />
           </div>
@@ -100,11 +111,14 @@ export function FormBahan({
               <Input name="kategori_baru" required />
             </Isian>
           )}
-        </div>
-        <div className={kartu}>
-          <h2 className="text-lg font-semibold">Satuan bahan</h2>
+        </Card>
+        <Card className={kartu}>
+          <h2 className="text-base font-semibold">Satuan bahan</h2>
           {units.map((s, i) => (
-            <fieldset className="grid min-w-0 gap-3 border-t pt-3 sm:grid-cols-2 xl:grid-cols-4" key={s.key}>
+            <fieldset
+              className="grid min-w-0 gap-4 rounded-lg border bg-background p-4 sm:grid-cols-2 xl:grid-cols-4"
+              key={s.key}
+            >
               <legend className="font-medium">{i === 0 ? "Satuan dasar" : "Satuan " + (i + 1)}</legend>
               <Isian label="Nama satuan">
                 <Input
@@ -165,9 +179,9 @@ export function FormBahan({
               Tambah satuan
             </Button>
           )}
-        </div>
-        <div className={kartu}>
-          <h2 className="text-lg font-semibold">Persediaan</h2>
+        </Card>
+        <Card className={kartu}>
+          <h2 className="text-base font-semibold">Persediaan</h2>
           <div className="flex flex-wrap items-end gap-4">
             <div className="space-y-1">
               <p>Monitor</p>
@@ -197,14 +211,17 @@ export function FormBahan({
             </Isian>
           </div>
           <Frekuensi tersimpan={bahan?.frekuensi_opname} />
-        </div>
+        </Card>
         {error && <p role="alert">{error}</p>}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" disabled={sibuk} onClick={() => kembali(false)}>
-            Batal
-          </Button>
-          <Button disabled={sibuk}>Simpan</Button>
-        </div>
+        <section aria-label="Ringkasan" className={ringkasanKelas}>
+          <p className="text-sm md:text-base">Jumlah satuan · {units.length}</p>
+          <div className="grid grid-cols-2 gap-2 md:flex md:justify-end">
+            <Button type="button" variant="outline" disabled={sibuk} onClick={() => kembali(false)}>
+              Batal
+            </Button>
+            <Button disabled={sibuk}>Simpan</Button>
+          </div>
+        </section>
       </form>
     </section>
   );

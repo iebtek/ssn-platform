@@ -1,14 +1,15 @@
 "use client";
+import { namaiPenjagaFokus } from "../_bersama/fokus";
 import { useState } from "react";
 import { Button } from "@ssn/ui/components/button";
-import { Input } from "@ssn/ui/components/input";
+import { Input } from "../../gaya/b/_ui/input";
 import {
   Dialog,
   DialogContent,
   DialogTitle,
   DialogDescription,
   DialogTrigger,
-} from "@ssn/ui/components/dialog";
+} from "../../gaya/b/_ui/dialog";
 import { db, pesanGalatCK } from "@ssn/db";
 import type { bacaImpor } from "./baca-impor";
 import { galat, Isian } from "../_bersama/induk";
@@ -66,10 +67,8 @@ export function DialogImpor({ selesai }: { selesai: () => void }) {
         setOpen(v);
       }}
     >
-      <DialogTrigger asChild>
-        <Button variant="outline">Impor data awal</Button>
-      </DialogTrigger>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto">
+      <DialogTrigger render={<Button variant="outline" />}>Impor data awal</DialogTrigger>
+      <DialogContent ref={namaiPenjagaFokus} className="max-h-[85dvh] overflow-y-auto">
         <DialogTitle>Impor data awal</DialogTitle>
         <DialogDescription>
           {hasil ? "Hasil penyimpanan data induk." : "Periksa laporan kedua berkas sebelum menyimpan."}

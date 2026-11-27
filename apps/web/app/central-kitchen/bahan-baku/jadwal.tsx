@@ -1,15 +1,16 @@
 "use client";
+import { namaiPenjagaFokus } from "../_bersama/fokus";
 import { useState } from "react";
 import { Button } from "@ssn/ui/components/button";
-import { Input } from "@ssn/ui/components/input";
+import { Input } from "../../gaya/b/_ui/input";
 import {
   Dialog,
   DialogContent,
   DialogTitle,
   DialogDescription,
   DialogTrigger,
-} from "@ssn/ui/components/dialog";
-import { Isian, pilihan } from "../_bersama/induk";
+} from "../../gaya/b/_ui/dialog";
+import { Isian, PilihInduk } from "../_bersama/induk";
 
 const hari = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
 const urutan = ["pertama", "kedua", "ketiga", "keempat", "kelima", "terakhir"];
@@ -76,12 +77,8 @@ export function Frekuensi({ tersimpan }: { tersimpan: unknown }) {
           setUbah(open);
         }}
       >
-        <DialogTrigger asChild>
-          <Button variant="outline" type="button">
-            Atur frekuensi
-          </Button>
-        </DialogTrigger>
-        <DialogContent>
+        <DialogTrigger render={<Button variant="outline" type="button" />}>Atur frekuensi</DialogTrigger>
+        <DialogContent ref={namaiPenjagaFokus}>
           <DialogTitle>Frekuensi opname</DialogTitle>
           <DialogDescription>Atur pengulangan jadwal hitung stok.</DialogDescription>
           <div className="grid grid-cols-2 gap-3">
@@ -94,21 +91,13 @@ export function Frekuensi({ tersimpan }: { tersimpan: unknown }) {
               />
             </Isian>
             <Isian label="Periode">
-              <select
-                className={pilihan}
+              <PilihInduk
                 value={draft.periode}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    periode: e.target.value,
-                    hari: draft.hari.length ? draft.hari : [hari[0]],
-                  })
+                ubah={(periode) =>
+                  setDraft({ ...draft, periode, hari: draft.hari.length ? draft.hari : [hari[0]] })
                 }
-              >
-                {["hari", "minggu", "bulan"].map((v) => (
-                  <option key={v}>{v}</option>
-                ))}
-              </select>
+                opsi={["hari", "minggu", "bulan"].map((v) => ({ label: v, value: v }))}
+              />
             </Isian>
           </div>
           {draft.periode === "minggu" && (
@@ -136,14 +125,14 @@ export function Frekuensi({ tersimpan }: { tersimpan: unknown }) {
           {draft.periode === "bulan" && (
             <>
               <Isian label="Ulangi berdasarkan">
-                <select
-                  className={pilihan}
+                <PilihInduk
                   value={draft.bulanan}
-                  onChange={(e) => field("bulanan", e.target.value)}
-                >
-                  <option value="hari">Hari dalam bulan</option>
-                  <option value="tanggal">Tanggal</option>
-                </select>
+                  ubah={(v) => field("bulanan", v)}
+                  opsi={[
+                    { label: "Hari dalam bulan", value: "hari" },
+                    { label: "Tanggal", value: "tanggal" },
+                  ]}
+                />
               </Isian>
               {draft.bulanan === "tanggal" ? (
                 <Isian label="Tanggal">
@@ -158,26 +147,18 @@ export function Frekuensi({ tersimpan }: { tersimpan: unknown }) {
               ) : (
                 <div className="grid grid-cols-2 gap-3">
                   <Isian label="Hari">
-                    <select
-                      className={pilihan}
+                    <PilihInduk
                       value={draft.hari[0] ?? hari[0]}
-                      onChange={(e) => field("hari", [e.target.value])}
-                    >
-                      {hari.map((h) => (
-                        <option key={h}>{h}</option>
-                      ))}
-                    </select>
+                      ubah={(v) => field("hari", [v])}
+                      opsi={hari.map((v) => ({ value: v, label: v }))}
+                    />
                   </Isian>
                   <Isian label="Urutan">
-                    <select
-                      className={pilihan}
+                    <PilihInduk
                       value={draft.urutan}
-                      onChange={(e) => field("urutan", e.target.value)}
-                    >
-                      {urutan.map((u) => (
-                        <option key={u}>{u}</option>
-                      ))}
-                    </select>
+                      ubah={(v) => field("urutan", v)}
+                      opsi={urutan.map((v) => ({ value: v, label: v }))}
+                    />
                   </Isian>
                 </div>
               )}

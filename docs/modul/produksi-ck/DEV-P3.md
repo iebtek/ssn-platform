@@ -1,6 +1,6 @@
 # P3 · Data induk Central Kitchen
 
-Bahan Baku dan Supplier memakai judul persis nama menu. Daftar mengambil data terurut dari view CK per 500 baris, lalu menampilkan 20 baris per halaman setelah pencarian dan filter. Kedua form memakai fungsi simpan dan hapus P2b. Penolakan hapus menampilkan dokumen atau saldo dari rincian database serta tautan menuju layar terkait.
+Bahan Baku dan Supplier memakai judul persis nama menu. Daftar mengambil data terurut dari view CK per 500 baris, lalu menerapkan pencarian, filter, dan ukuran halaman pilihan pengguna. Kedua form memakai fungsi simpan dan hapus P2b. Penolakan hapus menampilkan dokumen atau saldo dari rincian database serta tautan menuju layar terkait.
 
 Bahan menyimpan satu sampai tiga satuan. Faktor tiap satuan langsung terhadap satuan dasar. Satuan dasar terkunci setelah simpan. Min memakai satuan dasar. Frekuensi opname mendukung hari, minggu dengan pilihan hari, serta bulan menurut tanggal atau urutan hari. Jadwal lama dipertahankan saat isian lain diubah.
 
@@ -15,3 +15,11 @@ Dialog memakai dua tab yang ditetapkan P3i, menjaga nomor baris sumber, dan menj
 ## Navigasi bersama
 
 PM mengizinkan C#1 menyunting navigasi bersama di gelombang 1. Perubahan cukup di menu-search.tsx untuk menyembunyikan grup Contoh gaya dari pencarian. Pintu akses tetap mengenali alamat contoh untuk Owner, Manager dan Inventory.
+
+## Tambahan 2 · Tampilan gaya B
+
+Daftar memakai tabel, isian, dan filter pilihan dari gaya B. Tombol utama, menu Aksi dan konfirmasi hapus memakai paket UI yang sama dengan prototipe. Filter mendukung beberapa pilihan. Pengguna dapat menampilkan kolom, memilih 5, 10 atau 20 baris per halaman dan berpindah halaman lewat tombol pager. Jumlah awal mengikuti prototipe, 10 baris. Badge Aktif memakai warna Normal, Nonaktif memakai warna peringatan.
+
+Form menggunakan kartu, field, select dan dialog dari gaya B. Ringkasan dan tombol simpan menempel di bawah seperti Faktur. Data dan operasi penyimpanan tetap memakai kontrak P3. Filter di folder bersama menambahkan jumlah pilihan ke nama aksesibel tombol agar pembaca layar juga membacakan jumlahnya. Nama ekspor dan props komponen bersama dipertahankan. Pemilih tetap menyediakan tombol berlabel per jenis, pencarian dalam dialog, dan pilihan barang. JumlahSatuan mempertahankan select satuan bawaan untuk interaksi pemanggil P4, dengan ukuran dan sudut gaya B.
+
+Perubahan navigasi yang disebut pada P3 awal sudah ada sebelum tambahan ini. Referensi di folder gaya dibaca langsung oleh layar dan tes pembanding. Izin PM untuk tes P3a digunakan untuk mengganti cara memilih status Void, dengan pemeriksaan daftar kosong yang sama.

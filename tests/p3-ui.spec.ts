@@ -1,0 +1,175 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { mkdir } from "node:fs/promises";
+import { storagePeran } from "./local-auth.mjs";
+
+test.use({ storageState: async ({}, lanjut) => lanjut(await storagePeran("owner")) });
+async function sama(acuan: Locator, nyata: Locator, properti: string[]) {
+  const css = (node: Locator) =>
+    node
+      .first()
+      .evaluate((el, props) => props.map((p) => getComputedStyle(el).getPropertyValue(p)), properti);
+  await expect(nyata.first()).toBeVisible();
+  expect(await css(nyata), properti.join(", ")).toEqual(await css(acuan));
+}
+async function banding(kiri: Page, kanan: Page, nama: string) {
+  if (!process.env.P3_SCREENSHOTS || !test.info().project.name.startsWith("chromium")) return;
+  const gambar = await Promise.all([kiri, kanan].map((p) => p.screenshot({ animations: "disabled" })));
+  const lebar = kiri.viewportSize()!.width,
+    tinggi = kiri.viewportSize()!.height;
+  const gabung = await kiri.context().newPage();
+  try {
+    await gabung.setViewportSize({ width: lebar * 2, height: tinggi });
+    await gabung.setContent(
+      '<meta name="viewport" content="width=device-width, initial-scale=1"><style>*{margin:0}body{display:flex}img{display:block}</style>' +
+        gambar
+          .map(
+            (b) =>
+              '<img width="' +
+              lebar +
+              '" height="' +
+              tinggi +
+              '" src="data:image/png;base64,' +
+              b.toString("base64") +
+              '">',
+          )
+          .join(""),
+    );
+    await gabung
+      .locator("img")
+      .evaluateAll(async (imgs) => Promise.all(imgs.map((i) => (i as HTMLImageElement).decode())));
+    const dir = "docs/modul/produksi-ck/qa-screenshot/p3";
+    await mkdir(dir, { recursive: true });
+    await gabung.screenshot({ path: dir + "/banding-" + lebar + "-" + nama + ".png" });
+  } finally {
+    await gabung.close();
+  }
+}
+const ukuran = ["height", "border-radius", "font-size", "padding-left", "padding-right"];
+const warna = ["color", "background-color", "border-radius", "font-weight"];
+const judul = ["font-size", "font-weight", "letter-spacing", "line-height"];
+for (const mode of ["terang", "gelap"])
+  test("P3 · CSS prototipe dan layar CK · " + mode, async ({ page, context }) => {
+    const ref = await context.newPage();
+    const data = ["aktif", "nonaktif"].map((status, i) => ({
+      id: String(i + 1),
+      nama: i ? "Bahan cadangan" : "Bahan contoh",
+      sku: "CK-" + i,
+      status,
+      monitor: false,
+      min_stok: 0,
+    }));
+    await page.route("**/rest/v1/ck_*", (route) => {
+      const view = new URL(route.request().url()).pathname.split("/").pop();
+      const rows =
+        view === "ck_bahan"
+          ? data
+          : view === "ck_supplier"
+            ? data.map((d, i) => ({
+                ...d,
+                nama: i ? "Supplier cadangan" : "Supplier contoh",
+                telepon: "Uji",
+              }))
+            : view === "ck_bahan_satuan"
+              ? data.map((d) => ({
+                  bahan_id: d.id,
+                  satuan: "gram",
+                  sku: d.sku + "-G",
+                  konversi_ke_dasar: 1,
+                  status: "aktif",
+                  urutan: 1,
+                }))
+              : [];
+      return route.fulfill({ json: rows });
+    });
+    await ref.goto("/gaya/b/stok/");
+    if (mode === "gelap") await ref.getByRole("button", { name: /Ganti tema/ }).click();
+    for (const layar of ["supplier", "bahan-baku"]) {
+      await ref.goto("/gaya/b/stok/");
+      await page.goto("/central-kitchen/" + layar + "/");
+      for (const p of [ref, page])
+        await expect(p.locator("html")).toHaveClass(mode === "gelap" ? /dark/ : /^(?!.*dark)/);
+      const tombol = page.getByRole("button", { name: /^Buat / });
+      await sama(ref.locator("h1"), page.locator("h1"), judul);
+      await sama(ref.getByRole("toolbar"), page.getByRole("toolbar"), [
+        "gap",
+        "align-items",
+        "justify-content",
+      ]);
+      await sama(ref.getByRole("textbox", { name: "Cari barang" }), page.getByRole("searchbox"), ukuran);
+      await sama(ref.getByRole("link", { name: "Buat faktur" }), tombol, ukuran);
+      await sama(
+        ref.getByRole("button", { name: "Filter Status" }),
+        page.getByRole("button", { name: "Filter Status" }),
+        ukuran,
+      );
+      await sama(ref.locator("thead"), page.locator("thead"), ["background-color", "position"]);
+      await sama(ref.locator("th"), page.locator("th"), ukuran);
+      await sama(ref.locator("tbody tr"), page.locator("tbody tr"), ["height", "border-bottom-width"]);
+      await sama(ref.getByText("Normal", { exact: true }), page.getByText("Aktif", { exact: true }), warna);
+      await sama(
+        ref.getByText("Di bawah minimum", { exact: true }),
+        page.getByText("Nonaktif", { exact: true }),
+        warna,
+      );
+      await banding(ref, page, mode + "-" + layar + "-daftar");
+      if (layar === "bahan-baku") {
+        await page.getByRole("button", { name: "Impor data awal" }).click();
+        await expect(page.getByRole("dialog")).toBeVisible();
+        await ref
+          .getByRole("button", { name: /^Aksi / })
+          .first()
+          .click();
+        await ref.getByRole("menuitem", { name: "Lihat stok" }).click();
+        await banding(ref, page, mode + "-impor");
+        await page.keyboard.press("Escape");
+      }
+      await ref.goto("/gaya/b/faktur/");
+      await tombol.click();
+      await sama(ref.locator("h1"), page.locator("h1"), judul);
+      await sama(ref.locator("#invoice-number"), page.locator("input[name=nama]"), ukuran);
+      await sama(
+        ref.locator("#supplier"),
+        page.getByRole("combobox", { name: "Status", exact: true }),
+        ukuran,
+      );
+      await sama(ref.locator("[data-slot=card]"), page.locator("[data-slot=card]"), [
+        "gap",
+        "padding",
+        "border-radius",
+        "background-color",
+        "box-shadow",
+      ]);
+      await sama(
+        ref.getByRole("region", { name: "Ringkasan" }),
+        page.getByRole("region", { name: "Ringkasan" }),
+        ["position", "bottom", "background-color", "padding", "border-top-width"],
+      );
+      await banding(ref, page, mode + "-" + layar + "-form");
+      await page.getByRole("button", { name: "Batal", exact: true }).click();
+      await page
+        .getByRole("button", { name: /^Aksi / })
+        .first()
+        .click();
+      await page.getByRole("menuitem", { name: "Ubah" }).click();
+      await expect(page.locator("input[name=nama]")).not.toHaveValue("");
+      await banding(ref, page, mode + "-" + layar + "-ubah");
+      if (layar === "bahan-baku") {
+        await page.getByRole("button", { name: "Atur frekuensi" }).click();
+        await expect(page.getByRole("dialog")).toBeVisible();
+        await banding(ref, page, mode + "-frekuensi");
+      }
+    }
+    await ref.goto("/gaya/b/stok/");
+    await page.goto("/central-kitchen/contoh-komponen/");
+    await sama(ref.locator("th"), page.locator("th"), ukuran);
+    await banding(ref, page, mode + "-dokumen-daftar");
+    await ref.goto("/gaya/b/faktur/");
+    await page.getByRole("button", { name: "Buat dokumen" }).click();
+    await sama(ref.locator("[data-slot=card]"), page.locator("[data-slot=card]"), [
+      "padding",
+      "border-radius",
+      "background-color",
+    ]);
+    await banding(ref, page, mode + "-dokumen-form");
+    await ref.close();
+  });

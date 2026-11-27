@@ -1,30 +1,82 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { cloneElement, isValidElement, useId, useEffect, useState, type ReactNode } from "react";
 import { Button } from "@ssn/ui/components/button";
-import { Input } from "@ssn/ui/components/input";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@ssn/ui/components/dialog";
+import { Input } from "../../gaya/b/_ui/input";
+import {
+  AlertDialog as Dialog,
+  AlertDialogContent as DialogContent,
+  AlertDialogTitle as DialogTitle,
+  AlertDialogDescription as DialogDescription,
+} from "@ssn/ui/components/alert-dialog";
+import * as S from "../../gaya/b/_ui/select";
+import { Field, FieldLabel } from "../../gaya/b/_ui/field";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@ssn/ui/components/dropdown-menu";
+import { Plus, Ellipsis } from "lucide-react";
+import { ProductFilter } from "./filter";
+import { TabelCK, Status, judulHalaman } from "./tabel";
+
 import { jalankanCK, pesanGalatCK } from "@ssn/db";
 
-export const kartu = "min-w-0 space-y-4 rounded-xl border bg-card p-4 text-card-foreground sm:p-6";
+export const kartu = "bg-sidebar p-4 md:p-6";
 export const identitas =
-  "grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1fr)]";
-export const pilihan = "h-9 w-full rounded-md border border-input bg-background px-2 text-sm";
+  "grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1fr)]";
+export const pilihan = "h-8 w-full rounded-lg border border-input bg-background px-2 text-sm";
 export function Isian({ label, children }: { label: string; children: ReactNode }) {
+  const id = useId();
   return (
-    <label className="grid min-w-0 content-start gap-1.5 text-sm font-medium">
-      {label}
-      {children}
-    </label>
+    <Field className="min-w-0">
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      {isValidElement<{ id?: string }>(children) ? cloneElement(children, { id }) : children}
+    </Field>
   );
 }
 export type Status = "aktif" | "nonaktif";
+export function PilihInduk({
+  id,
+  name,
+  value,
+  ubah,
+  opsi,
+}: {
+  id?: string;
+  name?: string;
+  value: string;
+  ubah: (s: string) => void;
+  opsi: { label: string; value: string }[];
+}) {
+  return (
+    <S.Select name={name} items={opsi} value={value} onValueChange={(v) => ubah(v ?? "")}>
+      <S.SelectTrigger id={id} className="w-full">
+        <S.SelectValue />
+      </S.SelectTrigger>
+      <S.SelectContent>
+        {opsi.map((o) => (
+          <S.SelectItem key={o.value} value={o.value}>
+            {o.label}
+          </S.SelectItem>
+        ))}
+      </S.SelectContent>
+    </S.Select>
+  );
+}
 export function StatusInduk({ nilai }: { nilai?: Status }) {
+  const [status, ubah] = useState<string>(nilai ?? "aktif");
   return (
     <Isian label="Status">
-      <select className={pilihan} name="status" defaultValue={nilai ?? "aktif"}>
-        <option value="aktif">Aktif</option>
-        <option value="nonaktif">Nonaktif</option>
-      </select>
+      <PilihInduk
+        name="status"
+        value={status}
+        ubah={ubah}
+        opsi={[
+          { label: "Aktif", value: "aktif" },
+          { label: "Nonaktif", value: "nonaktif" },
+        ]}
+      />
     </Isian>
   );
 }
@@ -110,8 +162,8 @@ export function DaftarInduk<T extends Baris>(p: {
   pesan?: string;
 }) {
   const [cari, setCari] = useState(""),
-    [status, setStatus] = useState(""),
-    [kategori, setKategori] = useState("");
+    [status, setStatus] = useState<string[]>([]),
+    [kategori, setKategori] = useState<string[]>([]);
   const [page, setPage] = useState(1),
     [target, setTarget] = useState<T | null>(null);
   const [error, setError] = useState(""),
@@ -120,12 +172,11 @@ export function DaftarInduk<T extends Baris>(p: {
     [pesan, setPesan] = useState("");
   const rows = (p.rows ?? []).filter(
     (r) =>
-      (!status || r.status === status) &&
-      (!kategori || p.cocokKategori?.(r, kategori)) &&
+      (!status.length || status.includes(r.status === "aktif" ? "Aktif" : "Nonaktif")) &&
+      (!kategori.length ||
+        p.kategori?.some((k) => kategori.includes(k.nama) && p.cocokKategori?.(r, k.id))) &&
       p.cari(r).toLowerCase().includes(cari.trim().toLowerCase()),
   );
-  const pages = Math.max(1, Math.ceil(rows.length / 20)),
-    current = Math.min(page, pages);
   async function hapus() {
     if (!target || !p.hapus || sibuk) return;
     setSibuk(true);
@@ -142,131 +193,122 @@ export function DaftarInduk<T extends Baris>(p: {
     }
   }
   return (
-    <section className="min-w-0 space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{p.judul}</h1>
+    <section className="flex min-h-0 flex-1 flex-col gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 className={judulHalaman}>{p.judul}</h1>
+          <p className="text-muted-foreground">
+            {p.judul === "Supplier"
+              ? "Daftar pemasok Central Kitchen"
+              : "Satuan dan persediaan bahan Central Kitchen"}
+          </p>
+        </div>
         <div className="flex flex-wrap gap-2">
           {p.aksi}
-          <Button onClick={() => p.edit(null)}>Buat {p.judul.toLowerCase()}</Button>
+          <Button disabled={!p.rows} onClick={() => p.edit(null)}>
+            <Plus />
+            Buat {p.judul.toLowerCase()}
+          </Button>
         </div>
       </header>
       {(pesan || p.pesan) && <p role="status">{pesan || p.pesan}</p>}
-      <div className={kartu}>
-        <div className="flex flex-wrap items-end gap-3">
-          <Isian label="Cari">
+      <TabelCK
+        judul={p.judul}
+        page={page}
+        setPage={setPage}
+        kolom={p.kolom}
+        aksi
+        toolbar={
+          <>
             <Input
+              aria-label="Cari"
               type="search"
+              placeholder={"Cari " + p.judul.toLowerCase() + "…"}
+              className="h-8 w-40 lg:w-56"
               value={cari}
               onChange={(e) => {
                 setCari(e.target.value);
                 setPage(1);
               }}
             />
-          </Isian>
-          {p.kategori && (
-            <Isian label="Kategori">
-              <select
-                className={pilihan}
-                value={kategori}
-                onChange={(e) => {
-                  setKategori(e.target.value);
+            {p.kategori && (
+              <ProductFilter
+                label="Kategori"
+                values={p.kategori.map((k) => k.nama)}
+                selected={kategori}
+                onChange={(v) => {
+                  setKategori(v);
+                  setPage(1);
+                }}
+              />
+            )}
+            <ProductFilter
+              label="Status"
+              values={["Aktif", "Nonaktif"]}
+              selected={status}
+              onChange={(v) => {
+                setStatus(v);
+                setPage(1);
+              }}
+            />
+            {(cari || kategori.length > 0 || status.length > 0) && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setCari("");
+                  setKategori([]);
+                  setStatus([]);
                   setPage(1);
                 }}
               >
-                <option value="">Semua kategori</option>
-                {p.kategori.map((k) => (
-                  <option key={k.id} value={k.id}>
-                    {k.nama}
-                  </option>
-                ))}
-              </select>
-            </Isian>
-          )}
-          <Isian label="Status">
-            <select
-              className={pilihan}
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">Semua status</option>
-              <option value="aktif">Aktif</option>
-              <option value="nonaktif">Nonaktif</option>
-            </select>
-          </Isian>
-        </div>
-        {p.error ? (
-          <div role="alert">
-            {p.error}{" "}
-            <Button variant="outline" onClick={p.muat}>
-              Coba lagi
-            </Button>
-          </div>
-        ) : !p.rows ? (
-          <p role="status">Memuat daftar…</p>
-        ) : !rows.length ? (
-          <p role="status">Belum ada data yang sesuai.</p>
-        ) : (
-          <>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b">
-                    {[...p.kolom, "Aksi"].map((k) => (
-                      <th className="p-2" key={k}>
-                        {k}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.slice((current - 1) * 20, current * 20).map((r) => (
-                    <tr key={r.id} className="border-b">
-                      {p.sel(r).map((s, i) => (
-                        <td className="p-2" key={p.kolom[i]}>
-                          {s}
-                        </td>
-                      ))}
-                      <td className="p-2">
-                        <div className="flex gap-2">
-                          <Button variant="outline" onClick={() => p.edit(r)}>
-                            Ubah
-                          </Button>
-                          {p.hapus && (
-                            <Button
-                              variant="outline"
-                              onClick={() => {
-                                setTarget(r);
-                                setError("");
-                                setPemakaian([]);
-                              }}
-                            >
-                              Hapus
-                            </Button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="flex flex-wrap items-center justify-end gap-2 text-sm">
-              <span>
-                Halaman {current} dari {pages}
-              </span>
-              <Button variant="outline" disabled={current === 1} onClick={() => setPage(current - 1)}>
-                Sebelumnya
+                Reset
               </Button>
-              <Button variant="outline" disabled={current === pages} onClick={() => setPage(current + 1)}>
-                Berikutnya
-              </Button>
-            </div>
+            )}
           </>
-        )}
-      </div>
+        }
+        pesan={
+          p.error ? (
+            <span role="alert">
+              {p.error}{" "}
+              <Button variant="outline" onClick={p.muat}>
+                Coba lagi
+              </Button>
+            </span>
+          ) : !p.rows ? (
+            <span role="status">Memuat daftar…</span>
+          ) : undefined
+        }
+        rows={rows.map((r) => ({
+          id: r.id,
+          sel: p
+            .sel(r)
+            .map((v, i) => (p.kolom[i] === "Status" ? <Status key={p.kolom[i]} nilai={String(v)} /> : v)),
+          aksi: (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="size-8" aria-label={"Aksi " + r.nama}>
+                  <Ellipsis />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => p.edit(r)}>Ubah</DropdownMenuItem>
+                {p.hapus && (
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      setTarget(r);
+                      setError("");
+                      setPemakaian([]);
+                    }}
+                  >
+                    Hapus
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ),
+        }))}
+      />
       <Dialog
         open={!!target}
         onOpenChange={(open) => {

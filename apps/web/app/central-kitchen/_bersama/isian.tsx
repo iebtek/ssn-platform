@@ -1,8 +1,10 @@
 "use client";
+import { namaiPenjagaFokus } from "../_bersama/fokus";
 import { useState, type ReactNode } from "react";
-import { Command, CommandInput, CommandList, CommandItem, CommandEmpty } from "@ssn/ui/components/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@ssn/ui/components/popover";
-import { Input } from "@ssn/ui/components/input";
+import { Command, CommandInput, CommandList, CommandItem, CommandEmpty } from "../../gaya/b/_ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "../../gaya/b/_ui/popover";
+import { Input } from "../../gaya/b/_ui/input";
+import { Isian } from "./induk";
 import { Button } from "@ssn/ui/components/button";
 import { formatNumber, parseNonNegativeNumber, toBase, type ItemUnits } from "@ssn/domain";
 
@@ -30,21 +32,23 @@ export function Pemilih({
   const current = pilihan.find((item) => item.id === nilai);
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          className="max-w-full justify-start"
-        >
-          <span className="sr-only">{jenis}: </span>
-          <span className="truncate">
-            {current
-              ? [current.nama, current.satuan].filter(Boolean).join(" · ")
-              : "Pilih " + jenis.toLowerCase()}
-          </span>
-        </Button>
+      <PopoverTrigger
+        render={<Button type="button" variant="outline" className={kelasPilih + " justify-between"} />}
+      >
+        <span className="sr-only">{jenis}: </span>
+        <span className="truncate">
+          {current
+            ? [current.nama, current.satuan].filter(Boolean).join(" · ")
+            : "Pilih " + jenis.toLowerCase()}
+        </span>
       </PopoverTrigger>
-      <PopoverContent aria-label={"Pilih " + jenis} align="start" className="p-0">
+      <PopoverContent
+        ref={namaiPenjagaFokus}
+        role="dialog"
+        aria-label={"Pilih " + jenis}
+        align="start"
+        className="p-0"
+      >
         <Command label={"Cari " + jenis}>
           <CommandInput
             aria-label={"Cari " + jenis}
@@ -70,7 +74,8 @@ export function Pemilih({
     </Popover>
   );
 }
-export const kelasPilih = "h-9 max-w-full rounded-md border border-input bg-background px-3 text-sm";
+export const kelasPilih =
+  "h-8 max-w-full rounded-lg border border-input bg-transparent px-2.5 text-sm dark:bg-input/30";
 export function JumlahSatuan({
   units,
   jumlah,
@@ -93,19 +98,17 @@ export function JumlahSatuan({
     }
   }
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      <label className="min-w-0 flex-1">
-        Jumlah
+    <div className="flex flex-wrap items-end gap-4">
+      <Isian label="Jumlah">
         <Input inputMode="decimal" value={jumlah} onChange={(e) => ubah(e.target.value, satuan)} />
-      </label>
-      <label className="grid">
-        Satuan
+      </Isian>
+      <Isian label="Satuan">
         <select className={kelasPilih} value={satuan} onChange={(e) => ubah(jumlah, e.target.value)}>
           {[...new Set([units.base, ...Object.keys(units.conversions)])].map((unit) => (
             <option key={unit}>{unit}</option>
           ))}
         </select>
-      </label>
+      </Isian>
       <output aria-label="Jumlah dasar" className="text-sm">
         {hasil}
       </output>

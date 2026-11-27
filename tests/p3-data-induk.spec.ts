@@ -13,6 +13,15 @@ const base = "/central-kitchen/";
 const btn = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const row = (page: Page, nama: string) =>
   page.getByRole("row").filter({ has: page.getByRole("cell", { name: nama, exact: true }) });
+async function aksi(page: Page, nama: string, pilihan: string) {
+  await page.getByRole("button", { name: "Aksi " + nama, exact: true }).click();
+  await page.getByRole("menuitem", { name: pilihan, exact: true }).click();
+}
+async function filter(page: Page, nama: string, pilihan: string) {
+  await btn(page, "Filter " + nama).click();
+  await page.getByRole("option", { name: pilihan, exact: true }).click();
+  await page.keyboard.press("Escape");
+}
 async function cek(page: Page, key: string) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
   const violations = await new AxeBuilder({ page }).analyze();
@@ -59,13 +68,13 @@ for (const mode of ["terang", "gelap"]) {
       await expect(page.locator("section").getByRole("alert")).toContainText("sudah dipakai");
       await btn(page, "Batal").click();
       await page.getByRole("searchbox").fill(supplier);
-      await row(page, supplier).getByText("Ubah").click();
+      await aksi(page, supplier, "Ubah");
       await page.getByLabel("Kota").fill("Kota Uji");
       await btn(page, "Simpan").click();
       await page.getByRole("searchbox").fill(supplier);
       await expect(row(page, supplier)).toBeVisible();
       await cek(page, mode + "-supplier");
-      await row(page, supplier).getByText("Hapus").click();
+      await aksi(page, supplier, "Hapus");
       await btn(page, "Ya, hapus").click();
       await expect(page.getByRole("status").filter({ hasText: "dihapus" })).toBeVisible();
       await page.goto(base + "bahan-baku/");
@@ -73,7 +82,8 @@ for (const mode of ["terang", "gelap"]) {
       await btn(page, "Buat bahan baku").click();
       await page.getByLabel("Nama bahan").fill(nama);
       await page.getByLabel("SKU bahan").fill(kode);
-      await page.getByRole("combobox", { name: "Kategori", exact: true }).selectOption("baru");
+      await page.getByRole("combobox", { name: "Kategori", exact: true }).click();
+      await page.getByRole("option", { name: "+ Kategori baru", exact: true }).click();
       await page.getByRole("textbox", { name: "Kategori baru", exact: true }).fill("Kategori " + kode);
       await page.getByLabel("Nama satuan").fill("g");
       await page.getByLabel("SKU satuan").fill(kode);
@@ -94,21 +104,20 @@ for (const mode of ["terang", "gelap"]) {
       await btn(page, "Simpan").click();
       await page.getByLabel("Cari", { exact: true }).fill(nama);
       await expect(row(page, nama)).toBeVisible();
-      await row(page, nama).getByText("Ubah").click();
+      await aksi(page, nama, "Ubah");
       await expect(page.getByLabel("Nama satuan").first()).toBeDisabled();
       await expect(page.getByLabel("Min (g)")).toHaveValue("3");
       await expect(page.getByLabel("Harga beli").first()).toHaveValue("42");
       await expect(page.getByText("Setiap 1 minggu pada Senin.")).toBeVisible();
-      await page.getByRole("combobox", { name: "Status", exact: true }).selectOption("nonaktif");
+      await page.getByRole("combobox", { name: "Status", exact: true }).click();
+      await page.getByRole("option", { name: "Nonaktif", exact: true }).click();
       await btn(page, "Simpan").click();
       await expect(page.getByRole("searchbox")).toBeVisible();
-      await page.getByRole("combobox", { name: "Status", exact: true }).selectOption("nonaktif");
-      await page
-        .getByRole("combobox", { name: "Kategori", exact: true })
-        .selectOption({ label: "Kategori " + kode });
+      await filter(page, "Status", "Nonaktif");
+      await filter(page, "Kategori", "Kategori " + kode);
       await expect(row(page, nama)).toBeVisible();
       await cek(page, mode + "-bahan");
-      await row(page, nama).getByText("Hapus").click();
+      await aksi(page, nama, "Hapus");
       await btn(page, "Ya, hapus").click();
       await expect(page.getByRole("status").filter({ hasText: "dihapus" })).toBeVisible();
     });
@@ -183,9 +192,9 @@ for (const mode of ["terang", "gelap"]) {
       }
       if (volume) {
         await page.getByRole("searchbox").fill("Gandum " + unik);
-        await expect(page.getByText("Halaman 1 dari 6")).toBeVisible();
-        await btn(page, "Berikutnya").click();
-        await expect(page.getByText("Halaman 2 dari 6")).toBeVisible();
+        await expect(page.getByText("1 dari 12")).toBeVisible();
+        await btn(page, "Halaman berikutnya").click();
+        await expect(page.getByText("2 dari 12")).toBeVisible();
       }
       // Siapkan satu PO draf melalui API lokal dengan sesi browser yang sama.
       const lokal = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!);
@@ -221,24 +230,22 @@ for (const mode of ["terang", "gelap"]) {
       );
       await page.goto(base + "supplier/");
       await page.getByLabel("Cari", { exact: true }).fill(nama);
-      await row(page, nama).getByText("Ubah").click();
+      await aksi(page, nama, "Ubah");
       await btn(page, "Simpan").click();
       await expect(page.locator("section").getByRole("alert")).toContainText("Isi telepon");
       await btn(page, "Batal").click();
       await page.getByLabel("Cari", { exact: true }).fill(nama);
-      await row(page, nama).getByText("Hapus").click();
+      await aksi(page, nama, "Hapus");
       await btn(page, "Ya, hapus").click();
-      await expect(page.getByRole("dialog").getByRole("link", { name: "Buka" })).toHaveAttribute(
+      await expect(page.getByRole("alertdialog").getByRole("link", { name: "Buka" })).toHaveAttribute(
         "href",
         /purchase-order/,
       );
       await page.goto(base + "bahan-baku/");
       await page.getByLabel("Cari", { exact: true }).fill("Butir " + unik);
-      await row(page, "Butir " + unik)
-        .getByText("Hapus")
-        .click();
+      await aksi(page, "Butir " + unik, "Hapus");
       await btn(page, "Ya, hapus").click();
-      await expect(page.getByRole("dialog").getByRole("link", { name: "Buka" })).toHaveAttribute(
+      await expect(page.getByRole("alertdialog").getByRole("link", { name: "Buka" })).toHaveAttribute(
         "href",
         /purchase-order/,
       );
@@ -264,9 +271,14 @@ for (const role of ["inventory", "manager", "hrd"])
       await btn(page, "Buat bahan baku").click();
       await expect(page.getByLabel("Harga beli")).toBeVisible();
       await btn(page, "Batal").click();
-      if (role === "inventory") await expect(btn(page, "Hapus")).toHaveCount(0);
-      else if ((await page.getByRole("row").count()) > 1)
-        await expect(btn(page, "Hapus").first()).toBeVisible();
+      const tindakan = page.getByRole("button", { name: /^Aksi / }).first();
+      if (await tindakan.count()) {
+        await tindakan.click();
+        const hapus = page.getByRole("menuitem", { name: "Hapus", exact: true });
+        if (role === "inventory") await expect(hapus).toHaveCount(0);
+        else await expect(hapus).toBeVisible();
+        await page.keyboard.press("Escape");
+      }
       // Periksa isi respons ketika izin harga dinonaktifkan pada sesi CK.
       await page.route("**/rpc/boleh_lihat_harga", (route) =>
         route.fulfill({ contentType: "application/json", body: "false" }),

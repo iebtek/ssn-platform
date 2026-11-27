@@ -1,8 +1,11 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { bacaCK, jalankanCK, pesanGalatCK } from "@ssn/db";
+import { Textarea } from "../../gaya/b/_ui/textarea";
+import { Card } from "../../gaya/b/_ui/card";
+import { formHalaman, judulHalaman, ringkasanKelas } from "../_bersama/tabel";
 import { Button } from "@ssn/ui/components/button";
-import { Input } from "@ssn/ui/components/input";
+import { Input } from "../../gaya/b/_ui/input";
 import { useAkses } from "../../masuk/sesi";
 import {
   ambilSemua,
@@ -83,50 +86,55 @@ export default function Page() {
       />
     );
   return (
-    <section className="space-y-4">
-      <h1 className="text-2xl font-semibold">Supplier</h1>
-      <form className={kartu} onSubmit={simpan}>
-        <h2 className="text-lg font-semibold">{edit ? "Ubah" : "Buat"} supplier</h2>
-        <div className={identitas}>
-          <Isian label="Nama supplier">
-            <Input name="nama" defaultValue={edit?.nama} required />
-          </Isian>
-          <div>
-            <Isian label="Telepon">
-              <Input
-                name="telepon"
-                type="tel"
-                aria-required="true"
-                defaultValue={edit?.telepon ?? ""}
-                aria-invalid={!!tel}
-                aria-describedby={tel ? "galat-telepon" : undefined}
-                onChange={() => setTel("")}
-              />
+    <section className={formHalaman}>
+      <h1 className={judulHalaman}>Supplier</h1>
+      <form className="flex flex-1 flex-col gap-4" onSubmit={simpan}>
+        <Card className={kartu}>
+          <h2 className="text-base font-semibold">{edit ? "Ubah" : "Buat"} supplier</h2>
+          <div className={identitas}>
+            <Isian label="Nama supplier">
+              <Input name="nama" defaultValue={edit?.nama} required />
             </Isian>
-            {tel && (
-              <p id="galat-telepon" role="alert">
-                {tel}
-              </p>
-            )}
+            <div>
+              <Isian label="Telepon">
+                <Input
+                  name="telepon"
+                  type="tel"
+                  aria-required="true"
+                  defaultValue={edit?.telepon ?? ""}
+                  aria-invalid={!!tel}
+                  aria-describedby={tel ? "galat-telepon" : undefined}
+                  onChange={() => setTel("")}
+                />
+              </Isian>
+              {tel && (
+                <p id="galat-telepon" role="alert">
+                  {tel}
+                </p>
+              )}
+            </div>
+            <Isian label="Kota *">
+              <Input name="kota" defaultValue={edit?.kota ?? ""} />
+            </Isian>
+            <StatusInduk nilai={edit?.status} />
           </div>
-          <Isian label="Kota *">
-            <Input name="kota" defaultValue={edit?.kota ?? ""} />
-          </Isian>
-          <StatusInduk nilai={edit?.status} />
-        </div>
-        {(["alamat", "keterangan"] as const).map((k) => (
-          <Isian key={k} label={k === "alamat" ? "Alamat *" : "Keterangan *"}>
-            <textarea className={pilihan + " h-auto py-2"} name={k} defaultValue={edit?.[k] ?? ""} />
-          </Isian>
-        ))}
-        <p className="text-sm text-muted-foreground">* opsional</p>
+          {(["alamat", "keterangan"] as const).map((k) => (
+            <Isian key={k} label={k === "alamat" ? "Alamat *" : "Keterangan *"}>
+              <Textarea className={pilihan + " h-auto py-2"} name={k} defaultValue={edit?.[k] ?? ""} />
+            </Isian>
+          ))}
+          <p className="text-sm text-muted-foreground">* opsional</p>
+        </Card>
         {error && <p role="alert">{error}</p>}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" disabled={sibuk} onClick={() => setEdit(undefined)}>
-            Batal
-          </Button>
-          <Button disabled={sibuk}>Simpan</Button>
-        </div>
+        <section aria-label="Ringkasan" className={ringkasanKelas}>
+          <p className="text-sm md:text-base">Data supplier</p>
+          <div className="grid grid-cols-2 gap-2 md:flex md:justify-end">
+            <Button type="button" variant="outline" disabled={sibuk} onClick={() => setEdit(undefined)}>
+              Batal
+            </Button>
+            <Button disabled={sibuk}>Simpan</Button>
+          </div>
+        </section>
       </form>
     </section>
   );

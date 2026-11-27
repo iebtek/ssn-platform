@@ -20,3 +20,13 @@ Pengujian memakai Supabase lokal jalur 1, fungsi database asli, dan data transak
 Login Google sungguhan, perangkat iPhone fisik, kecepatan jaringan 4G dan uji Owner di pratinjau belum dijalankan.
 
 Playwright lokal lulus 21/21 di Chromium 360 dan 1280 serta WebKit 360. Daftar, form dan dialog diuji pada tema terang dan gelap dengan axe dan pemeriksaan lebar halaman. Bukti visual berjumlah 20 PNG.
+
+## Tambahan 2 · Pembanding prototipe gaya B
+
+Tes `tests/p3-ui.spec.ts` membuka prototipe dan aplikasi dalam sesi dan tema yang sama. Tes membaca nilai CSS yang dihitung browser untuk judul, ukuran dan sudut isian, tombol, filter, toolbar, kepala dan baris tabel, badge Aktif/Nonaktif, select, kartu dan Ringkasan. Data dua status pada tes visual dibuat tetap supaya kedua warna selalu diperiksa. Tes fungsi di `p3-data-induk.spec.ts` tetap menggunakan database lokal.
+
+Bukti `qa-screenshot/p3/banding-*.png` menempatkan prototipe di kiri dan layar CK di kanan. Setiap ukuran dan tema mencakup daftar, buat dan ubah untuk kedua master, dialog impor, dialog frekuensi, daftar dokumen contoh dan form dokumen contoh. Dialog impor dibandingkan dengan konteks dialog stok, frekuensi dengan konteks form Faktur. Pergantian filter Status pada P3a tetap memeriksa hasil pilihan Void. Pemilih tetap diuji lewat tombol, dialog pencarian, dan pilihan; JumlahSatuan tetap diuji melalui hasil dalam satuan dasar.
+
+Pemeriksaan CSS mencakup elemen yang disebut di atas. Persetujuan visual akhir diberikan Owner di pratinjau. Cetak A4 modul transaksi dan integrasi lintas cabang P4/P5 belum diuji di cabang ini.
+
+Tersimpan 40 pasangan gambar (10 tampilan × 2 ukuran × 2 tema). Pada uji WebKit, axe menemukan dua tombol penjaga fokus dialog tanpa nama. Keduanya kini memiliki nama sesuai arah perpindahan fokus. Skenario impor yang menemukan masalah itu berhasil dijalankan kembali di WebKit terang. Hasil regresi seluruh browser untuk commit yang dikirim tersedia di [CI cabang P3](https://github.com/iebtek/ssn-platform/actions/workflows/ci.yml?query=branch%3Acodex%2Fp3).
