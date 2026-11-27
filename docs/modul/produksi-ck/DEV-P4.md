@@ -57,3 +57,9 @@ Migrasi `20261127000600_ck_p4_hapus_draf_jsonb.sql` mengganti kedua fungsi hapus
 ## Tambahan 5
 
 Keputusan 156 menghapus aksi Salin teks dari detail dan daftar Purchase Order. Bilah detail PO final memakai tombol langsung untuk Void dan Cetak, serta Buat Faktur Pembelian saat status Menunggu atau Diproses.
+
+## Putaran C · Navigasi Central Kitchen
+
+Data Utama berada setelah Beranda Central Kitchen dan berisi Bahan Baku serta Supplier. Pembelian berisi Purchase Order dan Faktur Pembelian. Menu samping memakai grup ruang kerja, sedangkan pencarian menyaring Contoh gaya. Rute Contoh Komponen tetap tersedia lewat alamat langsung.
+
+Breadcrumb grup di CK memakai menu dengan indikator halaman aktif dan mendukung navigasi keyboard. Tautan Central Kitchen kembali ke Beranda. Aturan klik grup Putaran C menggantikan perilaku buka menu pertama dari U15.

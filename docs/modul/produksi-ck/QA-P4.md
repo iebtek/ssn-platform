@@ -108,3 +108,14 @@ Typecheck, lint, tes unit, dan build lokal lulus. Supabase jalur 2 lulus 19 peme
 Lolos. Typecheck, lint, tes unit, build, dan enam skenario Playwright lulus di jalur 2. Chromium 360/1280 dan WebKit 360 menguji tema terang dan gelap, termasuk aksesibilitas dengan axe. Tes memeriksa aksi di detail dan daftar PO final, cetak, dan alur membuat Faktur dari PO. Tangkapan diperbarui untuk daftar dan detail PO. CI, pratinjau Staging, dan iPhone fisik belum diuji di putaran ini.
 
 [Detail PO 360](qa-screenshot/p4/chromium-360-terang-po.png) · [Detail PO 1280](qa-screenshot/p4/chromium-1280-terang-po.png)
+
+## Putaran C · Butir 3 dan 7
+
+| Butir | Hasil | Bukti |
+| --- | --- | --- |
+| 3 · Data Utama | Lolos | Grup tampil setelah Beranda. Bahan Baku dan Supplier dapat dibuka dari grup yang sama. Supplier hanya muncul sekali saat Pembelian dibuka. Contoh gaya dan tautan contoh tidak tampil di menu samping. [HP 360](qa-screenshot/p4/putaran-c-chromium-360-light-data-utama.png) · [Laptop 1280 gelap](qa-screenshot/p4/putaran-c-chromium-1280-dark-data-utama.png) |
+| 7 · Breadcrumb | Lolos | Playwright membuka mockup dan membandingkan daftar menu Stok serta halaman aktif. Tes memeriksa garis bawah saat fokus, sorotan item aktif, perpindahan lewat panah dan Enter, klik Supplier dari Data Utama, dan tautan Central Kitchen ke Beranda. [HP 360](qa-screenshot/p4/putaran-c-chromium-360-light-breadcrumb.png) · [Laptop 1280 gelap](qa-screenshot/p4/putaran-c-chromium-1280-dark-breadcrumb.png) |
+
+Typecheck, lint, tes unit, dan build lulus. Enam uji kerangka lulus di Chromium 360/1280 dan WebKit 360, masing-masing terang dan gelap. Lima puluh uji regresi area dan fondasi juga lulus dengan alamat aplikasi lama fiktif. CI, pratinjau Staging, dan perangkat fisik belum diverifikasi.
+
+Temuan untuk C#1. Tes breadcrumb lama di `tests/p3-ui.spec.ts` masih mencari tautan Pembelian di halaman Supplier dan masih mengharapkan Bahan Baku sebagai tautan langsung dari menu samping. Putaran C menempatkan keduanya di Data Utama. Pada Daftar Stok di 360 px, nama bahan juga masih dapat turun baris. Hasil yang diharapkan menurut U21 adalah satu baris dengan elipsis bila perlu. [Bukti Daftar Stok 360](qa-screenshot/p4/putaran-c-chromium-360-light-breadcrumb.png)
