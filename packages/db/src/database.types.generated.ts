@@ -437,6 +437,9 @@ isOneToOne: false
 "ck_hapus_supplier":
 { Args: { "data": Json }; Returns: undefined
                            },
+"ck_impor_awal":
+{ Args: { "data": Json }; Returns: Json
+                           },
 "ck_rekap_stok":
 { Args: { "akhir": string,"mulai": string }; Returns: {
               "awal": number,"item_id": string,"jenis_item": string,"keluar": number,"masuk": number,"saldo_akhir": number,"selisih_hitung": number,"selisih_opname": number,"telat_input": number

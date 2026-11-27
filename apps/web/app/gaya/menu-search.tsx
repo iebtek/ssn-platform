@@ -51,7 +51,7 @@ export function MenuSearch({ space }: { space: Workspace }) {
           <CommandGroup heading={space.name}>
             {[
               { name: space.home, path: menuPath(space, space.home), group: { legacy: false } },
-              ...menuItems(space),
+              ...menuItems(space).filter((item) => item.group.name !== "Contoh gaya"),
             ].map(({ name, path, group }) => (
               <CommandItem
                 key={name}

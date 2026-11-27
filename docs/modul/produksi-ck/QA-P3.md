@@ -1,0 +1,22 @@
+# QA P3 · Data induk Central Kitchen
+
+Pengujian memakai Supabase lokal jalur 1, fungsi database asli, dan data transaksi fiktif. Skenario browser ada di `tests/p3-data-induk.spec.ts`. Tangkapan Chromium ada di `qa-screenshot/p3/`.
+
+| PRD bagian 7 / kriteria brief | Hasil dan bukti |
+|---|---|
+| Pembuatan file dan data awal · Sheet, 18 tab, Perbarui Sheet dua kali, durasi langkah dan kode akses | Tidak berlaku di platform baru. |
+| Bahan dan produk dari sumber asli | Pemeriksaan parser dalam memori menghasilkan 122 bahan, 52 produk dan 28 supplier. Bukti pemilahan 74 SKU sumber, 48 SKU kosong, 119 harga, 17 baris produk dan 24 bahan lama ada di QA-P3i. |
+| Impor dan impor ulang dalam browser | Data fiktif berukuran sama menghasilkan 202 dibuat pada putaran pertama dan 202 dilewati pada putaran kedua. Dialog menampilkan hitungan per jenis dan alasan baris dilewati sebelum konfirmasi. |
+| Impor sumber asli ke database | Belum terbukti. Review izin otomatis menolak pemindahan sumber asli ke database lokal karena kemungkinan memuat data pemasok. Pengujian 202 master memakai data fiktif. |
+| Daftar produk dan saldo awal | P3 memeriksa jumlah produk melalui laporan dan hasil simpan. P3i menguji saldo awal di database. Tampilan Daftar Stok milik P5. |
+| Data Stok · SKU bersama, nama supplier unik | SKU bahan yang disalin ke satuan ditolak dan pesan menyebut pemakai. Nama supplier dengan spasi tepi dan kapitalisasi berbeda ditolak. |
+| Data Stok · satuan dasar dan Min | Dua satuan tersimpan, satuan pertama terkunci saat dibuka ulang, Min menampilkan satuan dasar. Harga beli, jadwal opname dan status bertahan setelah simpan. |
+| Data Stok · hapus dibatasi peran dan pemakaian | Owner dapat menghapus kedua jenis data yang bebas. PO draf menahan penghapusan keduanya, dengan tautan ke halaman PO. Inventory tanpa tombol Hapus. Hak database Owner/Manager berasal dari P2b. |
+| Daftar dan form | Pencarian, kategori baru, filter status dan kategori, ganti halaman, buat, ubah serta hapus diuji. Telepon kosong saat membuat atau mengubah supplier impor menampilkan galat di isian telepon. |
+| Harga di respons jaringan | HRD ditolak sebelum permintaan data CK. Pada sesi CK dengan respons izin harga disimulasikan false, tes memeriksa daftar kolom permintaan dan isi respons view bahan/satuan serta absennya isian harga. |
+| Navigasi | Pencarian Contoh tidak menemukan entri. Halaman contoh komponen dapat dibuka lewat alamat langsung oleh peran CK. |
+| Pemeriksaan proyek | Instalasi dengan lockfile terkunci, typecheck, lint, tes unit, dan build produksi lokal lolos. Dua contoh unit fase berikutnya dilewati oleh suite yang sudah ada. |
+
+Login Google sungguhan, perangkat iPhone fisik, kecepatan jaringan 4G dan uji Owner di pratinjau belum dijalankan.
+
+Playwright lokal lulus 21/21 di Chromium 360 dan 1280 serta WebKit 360. Daftar, form dan dialog diuji pada tema terang dan gelap dengan axe dan pemeriksaan lebar halaman. Bukti visual berjumlah 20 PNG.
