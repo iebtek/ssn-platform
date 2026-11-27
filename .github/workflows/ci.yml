@@ -46,7 +46,7 @@ jobs:
         if: steps.scope.outputs.code == 'true'
       - name: Jalankan Supabase lokal dan terapkan migrasi
         if: steps.scope.outputs.db == 'true' || steps.scope.outputs.web == 'true'
-        run: pnpm exec supabase start -x studio,edge-runtime,storage-api,imgproxy,realtime,logflare,vector,mailpit >/dev/null
+        run: pnpm exec supabase start -x studio,edge-runtime,imgproxy,realtime,logflare,vector,mailpit >/dev/null
       - run: pnpm exec supabase test db
         if: steps.scope.outputs.db == 'true'
       - run: node scripts/ck/uji-fixture.mjs
