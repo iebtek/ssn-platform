@@ -1,3 +1,4 @@
+import { pesanGalatCK } from "./galat-ck";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types.generated";
 
@@ -59,7 +60,7 @@ export async function masukGoogle(redirectTo: string) {
 
 type NamaViewCK = Extract<keyof Database["public"]["Views"], `ck_${string}`>;
 type NamaTulisCK = Extract<keyof Database["public"]["Functions"], `ck_${"simpan" | "void" | "hapus"}_${string}`>;
-export function bacaCK(view: NamaViewCK) {
+export function bacaCK<N extends NamaViewCK>(view: N) {
   return db().from(view).select("*");
 }
 export function tulisCK(nama: NamaTulisCK, data: Database["public"]["Functions"]["ck_simpan_bahan"]["Args"]["data"]) {
@@ -67,4 +68,58 @@ export function tulisCK(nama: NamaTulisCK, data: Database["public"]["Functions"]
 }
 export function rekapStok(mulai: string, akhir: string) {
   return db().rpc("ck_rekap_stok", { mulai, akhir });
+}
+
+export { pesanGalatCK };
+
+type Induk = { id?: string; nama: string; status?: "aktif" | "nonaktif" };
+type Satuan = {
+  satuan: string;
+  konversi_ke_dasar: number;
+  sku: string;
+  harga_beli?: number;
+  status?: "aktif" | "nonaktif";
+};
+type Dokumen<Baris> = { id?: string; tanggal: string; catatan?: string; draf?: boolean; baris: Baris[] };
+type Barang = { bahan_id: string; satuan: string; qty: number; harga_satuan?: number };
+type Item = { item_id: string; jenis_item?: "bahan" | "produk" };
+type InputSimpan = {
+  ck_simpan_bahan: Induk & {
+    sku: string;
+    satuan: Satuan[];
+    kategori_id?: string;
+    kategori_baru?: string;
+    monitor?: boolean;
+    min_stok?: number;
+    frekuensi_opname?: Database["public"]["Functions"]["ck_simpan_bahan"]["Args"]["data"];
+  };
+  ck_simpan_supplier: Induk & { alamat?: string; kota?: string; telepon?: string; keterangan?: string };
+  ck_simpan_po: Dokumen<Barang> & { supplier_id: string };
+  ck_simpan_faktur: Dokumen<
+    Omit<Barang, "qty"> & { qty?: number; qty_diterima?: number; po_baris_id?: string; nominal?: number }
+  > & { supplier_id: string; po_id?: string };
+  ck_simpan_opname: Dokumen<Item & { rincian_satuan: Record<string, number | null>; catatan?: string }>;
+  ck_simpan_terbuang: Dokumen<Item & { qty: number; satuan: string; alasan: string; catatan?: string }>;
+};
+type InputCK = InputSimpan &
+  Record<Extract<NamaTulisCK, `ck_void_${string}`>, { id: string; alasan_void: string }> &
+  Record<Extract<NamaTulisCK, `ck_hapus_${string}`>, { id: string }>;
+
+export async function jalankanCK<N extends keyof InputCK>(nama: N, input: InputCK[N]) {
+  const { data, error } = await tulisCK(nama, input);
+  if (error) throw new Error(pesanGalatCK(error), { cause: error });
+  const doc = data && typeof data === "object" && !Array.isArray(data) ? data : undefined;
+  return {
+    id: typeof data === "string" ? data : typeof doc?.id === "string" ? doc.id : input.id,
+    nomor: typeof doc?.nomor === "string" ? doc.nomor : undefined,
+    status: typeof doc?.status === "string" ? doc.status : undefined,
+    peringatan: Array.isArray(doc?.peringatan)
+      ? doc.peringatan.filter((s): s is string => typeof s === "string")
+      : [],
+  };
+}
+export async function bolehLihatHarga() {
+  const { data, error } = await db().rpc("boleh_lihat_harga");
+  if (error) throw new Error(pesanGalatCK(error), { cause: error });
+  return data === true;
 }
