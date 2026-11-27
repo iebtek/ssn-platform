@@ -17,7 +17,7 @@
 5. Harga tidak tampil dan tidak ada di respons jaringan untuk peran tanpa hak lihat harga (keputusan 80, dicek di Playwright lewat respons, bukan hanya layar).
 
 ## Wilayah berkas
-Boleh: `apps/web/app/central-kitchen/bahan-baku/**`, `apps/web/app/central-kitchen/supplier/**`, `apps/web/app/central-kitchen/_bersama/**`, `apps/web/app/gaya/workspaces.ts`, `packages/db/**`, `package.json`, `pnpm-lock.yaml`, `apps/web/package.json`, `tests/p3-*.spec.ts`, `docs/modul/produksi-ck/DEV-P3.md`, `QA-P3.md`, `qa-screenshot/p3/`.
+Boleh: `apps/web/app/central-kitchen/bahan-baku/**`, `apps/web/app/central-kitchen/supplier/**`, `apps/web/app/central-kitchen/_bersama/**`, `apps/web/app/gaya/workspaces.ts`, berkas navigasi bersama di `apps/web/app/gaya/` (mis. `menu-search.tsx`, `navigation.tsx`) dan `apps/web/app/masuk/akses.tsx` seperlunya untuk menyembunyikan menu contoh (tambahan PM 27 Nov), `packages/db/**`, `package.json`, `pnpm-lock.yaml`, `apps/web/package.json`, `tests/p3-*.spec.ts`, `docs/modul/produksi-ck/DEV-P3.md`, `QA-P3.md`, `qa-screenshot/p3/`.
 Dilarang: folder layar C#2 dan C#3, `supabase/**` (perlu fungsi database baru: berhenti dan tanya PM), `packages/domain/**` kecuali memakai, `.github/**`, `scripts/auth-*/**`, `scripts/cadangan/**`.
 
 ## Kriteria selesai
