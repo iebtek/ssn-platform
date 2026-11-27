@@ -1,0 +1,47 @@
+.po-cetak {
+  display: none;
+}
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 15mm;
+  }
+  body:has(.po-cetak) > :not(.po-cetak) {
+    display: none !important;
+  }
+  body:has(.po-cetak),
+  .po-cetak {
+    display: block;
+    background: white;
+    color: black;
+  }
+  .po-cetak header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .po-cetak img {
+    width: 24mm;
+  }
+  .po-cetak h1 {
+    font-size: 20pt;
+    font-weight: bold;
+  }
+  .po-cetak table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-block: 6mm;
+  }
+  .po-cetak th,
+  .po-cetak td {
+    border-bottom: 1px solid;
+    padding: 2mm;
+    text-align: left;
+  }
+  .po-cetak thead {
+    display: table-header-group;
+  }
+  .po-cetak tr {
+    break-inside: avoid;
+  }
+}
