@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup Revisi 28 Nov</title>
+<style>
+:root{--bg:#f4f4f5;--card:#fafafa;--surface:#fff;--border:#e4e4e7;--muted:#f4f4f5;--ro:#f1f1f2;--text:#18181b;--sub:#71717a;--primary:#c8102e;--danger:#dc2626;
+--g-bg:#e7f6ec;--g:#1f7a3d;--y-bg:#fdf3d7;--y:#8a5a00;--b-bg:#e3eefc;--b:#1d4f91;--r-bg:#fde8e8;--r:#b42318;--n-bg:#efeff1;--n:#52525b}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#09090b;--card:#111113;--surface:#18181b;--border:#2a2a2e;--muted:#1f1f23;--ro:#232327;--text:#fafafa;--sub:#a1a1aa;--primary:#e11d48;--danger:#f87171;
+--g-bg:#12301d;--g:#6ee7a0;--y-bg:#33270a;--y:#fcd34d;--b-bg:#0f2540;--b:#93c5fd;--r-bg:#3a1212;--r:#fca5a5;--n-bg:#27272a;--n:#d4d4d8}}
+:root[data-theme="dark"]{--bg:#09090b;--card:#111113;--surface:#18181b;--border:#2a2a2e;--muted:#1f1f23;--ro:#232327;--text:#fafafa;--sub:#a1a1aa;--primary:#e11d48;--danger:#f87171;
+--g-bg:#12301d;--g:#6ee7a0;--y-bg:#33270a;--y:#fcd34d;--b-bg:#0f2540;--b:#93c5fd;--r-bg:#3a1212;--r:#fca5a5;--n-bg:#27272a;--n:#d4d4d8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:20px;margin:0 0 4px}.lead{color:var(--sub);margin:0 0 16px;max-width:780px}
+.bar{display:flex;flex-wrap:wrap;gap:8px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;color:var(--text);padding:8px 14px;font:inherit;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--primary);color:#fff}
+.sec{margin-top:30px}
+.sec>h2{font-size:16px;margin:0 0 4px}.sec>p{margin:0 0 12px;color:var(--sub);font-size:13px;max-width:780px}
+.label{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--sub);margin:16px 0 8px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.head h3{font-size:17px;margin:0}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:8px;padding:7px 12px;font:inherit;font-weight:500;cursor:pointer}
+.tbl{border:1px solid var(--border);border-radius:10px;background:var(--surface);overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:middle;white-space:nowrap;padding:10px 6px}
+th:first-child,td:first-child{padding-left:16px}th:last-child,td:last-child{padding-right:16px}
+th+th,td+td{padding-left:12px}
+th{background:var(--muted);font-weight:600;font-size:13.5px}
+tbody tr+tr td{border-top:1px solid var(--border)}
+.r{text-align:right}
+.in{height:36px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);display:flex;align-items:center;padding:0 12px;min-width:120px}
+.in.r{justify-content:flex-end}.in.ph{color:var(--sub)}
+.in.ro{background:var(--ro);border-color:transparent;color:var(--sub)}
+.tag{font-size:12px;color:var(--sub)}
+.del{color:var(--danger);display:grid;place-items:center;width:34px;height:34px;border-radius:8px}
+.del svg{width:18px;height:18px}
+.lock{color:var(--sub);display:grid;place-items:center;width:34px;height:34px}
+.lock svg{width:16px;height:16px}
+.note{margin-top:10px;font-size:13px;color:var(--sub)}
+.old{opacity:.85}
+.oldbox{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-top:10px}
+.oldtop{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.oldbtn{border:1px solid #c0393b;color:#b33a3a;background:transparent;border-radius:8px;padding:6px 12px;font:inherit}
+.oldgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px;font-size:13px}
+.oldgrid b{display:block;margin-bottom:4px}
+/* status */
+.st{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px 2px 8px;font-size:13px;font-weight:500}
+.st svg{width:14px;height:14px}
+.st.g{background:var(--g-bg);color:var(--g)}.st.y{background:var(--y-bg);color:var(--y)}.st.b{background:var(--b-bg);color:var(--b)}.st.r{background:var(--r-bg);color:var(--r)}.st.n{background:var(--n-bg);color:var(--n)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.hist{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.hist li{display:flex;align-items:center;gap:12px}
+.hist time{color:var(--sub);min-width:120px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+/* breadcrumb */
+.topbar{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:8px;position:relative;min-height:180px;align-items:flex-start}
+.crumb{display:flex;align-items:center;gap:6px;color:var(--sub)}
+.crumb a{color:var(--sub);text-decoration:none;border-radius:6px;padding:2px 6px}
+.crumb a:hover,.crumb a.on{color:var(--text);background:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.crumb b{color:var(--text);padding:2px 6px}
+.crumb .caret{display:inline-block;font-size:10px;margin-left:3px}
+.menu{position:absolute;top:44px;left:150px;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:6px;min-width:180px}
+.menu div{padding:7px 10px;border-radius:6px}
+.menu div.cur{background:var(--muted);font-weight:600}
+.menu div:hover{background:var(--muted)}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}.oldgrid{grid-template-columns:1fr 1fr}.menu{left:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Mockup revisi owner 28 Nov</h1>
+  <p class="lead">Tiga bagian untuk dicek: (1) tabel Satuan bahan, (3) status berwarna dengan ikon, (4) breadcrumb. Poin 2 (paging di halaman detail) cukup aturan, tanpa mockup.</p>
+  <div class="bar"><div class="seg" role="group" aria-label="Tema"><button type="button" data-t="light" aria-pressed="false">Terang</button><button type="button" data-t="dark" aria-pressed="false">Gelap</button></div></div>
+
+  <section class="sec">
+    <h2>1. Satuan bahan: tabel seperti Barang Dipesan di PO</h2>
+    <p>Satu baris per satuan, ikon hapus merah di ujung kanan. Baris satuan dasar dikunci (abu, tanpa ikon hapus) karena tidak boleh dihapus. Tombol "+ Tambah Satuan" di kanan atas seperti "Atur Barang". Harga modal pindah jadi kolom.</p>
+    <div class="label">Sesudah (usulan)</div>
+    <section class="card">
+      <div class="head"><h3>Satuan Bahan</h3><button class="btn" type="button">＋ Tambah Satuan</button></div>
+      <div class="tbl"><table>
+        <thead><tr><th style="width:100%">Nama Satuan</th><th class="r">Konversi ke ml</th><th>SKU Satuan</th><th class="r">Harga Beli (Rp)</th><th class="r">Harga Modal (Rp)</th><th></th></tr></thead>
+        <tbody>
+          <tr><td><div class="in ro">ml <span class="tag" style="margin-left:8px">· satuan dasar</span></div></td><td><div class="in ro r">1</div></td><td><div class="in ph">Opsional</div></td><td><div class="in r ph">0</div></td><td class="r">1.095,37</td><td><div class="lock" title="Satuan dasar tidak bisa dihapus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div></td></tr>
+          <tr><td><div class="in">Liter</div></td><td><div class="in r">1.000</div></td><td><div class="in">AIR-LTR</div></td><td><div class="in r">15.000</div></td><td class="r">1.095.370</td><td><div class="del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></div></td></tr>
+          <tr><td><div class="in">Dus (1.000pcs)</div></td><td><div class="in r">1.000.000</div></td><td><div class="in ph">Opsional</div></td><td><div class="in r ph">0</div></td><td class="r">—</td><td><div class="del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></div></td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">Di HP: tabel bisa digeser, kolom Nama Satuan tetap terlihat (sama seperti tabel PO di HP).</p>
+    </section>
+    <div class="label">Sebelum (sekarang)</div>
+    <section class="card old">
+      <div class="oldbox"><div class="oldtop"><span>Satuan 2</span><button class="oldbtn" type="button">🗑 Hapus</button></div>
+        <div class="oldgrid"><div><b>Nama satuan</b><div class="in"></div></div><div><b>Konversi ke ml</b><div class="in"></div></div><div><b>SKU satuan</b><div class="in"></div></div><div><b>Harga beli</b><div class="in"></div></div></div>
+        <div style="margin-top:8px;font-size:13px">Harga modal · —</div></div>
+    </section>
+  </section>
+
+  <section class="sec">
+    <h2>3. Status selalu berwarna dengan ikon (semua tempat)</h2>
+    <p>Satu komponen status dipakai di daftar, judul detail, dan Riwayat status. Warna + ikon, jadi tetap terbaca walau warna sulit dibedakan.</p>
+    <div class="grid2">
+      <section class="card">
+        <div class="head"><h3>Riwayat Status</h3></div>
+        <ul class="hist">
+          <li><time>27/11/2026 09.12</time><span class="st n"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Draf</span></li>
+          <li><time>27/11/2026 09.40</time><span class="st n"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Draf</span></li>
+          <li><time>27/11/2026 10.05</time><span class="st g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Tersimpan</span></li>
+        </ul>
+      </section>
+      <section class="card">
+        <div class="head"><h3>Semua status</h3></div>
+        <div class="chips">
+          <span class="st n"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Draf</span>
+          <span class="st y"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Menunggu</span>
+          <span class="st b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>Diproses</span>
+          <span class="st g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Diterima</span>
+          <span class="st g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Tersimpan</span>
+          <span class="st r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg>Void</span>
+          <span class="st g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Normal</span>
+          <span class="st y"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3 2 20h20Z"/><path d="M12 10v4M12 17h.01"/></svg>Menipis</span>
+          <span class="st r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>Minus</span>
+          <span class="st g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Aktif</span>
+          <span class="st n"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M9 12h6"/></svg>Nonaktif</span>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>U21. Isi tabel tidak turun 2 baris (kolom Satuan)</h2>
+    <p>Kolom Bahan dipersempit (maks. ±360 px di laptop), kolom Satuan cukup untuk satuan terpanjang seperti "Dus (1.000pcs)", semua isian satu baris tingginya sama (36 px). Bila teks tetap lebih panjang dari kolom, dipotong "…" dan teks lengkap muncul saat disentuh/disorot, tidak pernah turun baris.</p>
+    <section class="card">
+      <div class="head"><h3>Barang Dipesan</h3><button class="btn" type="button">＋ Atur Barang</button></div>
+      <div class="tbl"><table>
+        <thead><tr><th style="width:360px">Bahan</th><th class="r">Harga Satuan (Rp)</th><th style="width:100%">Satuan</th><th class="r">Jumlah</th><th class="r">Subtotal (Rp)</th><th></th></tr></thead>
+        <tbody>
+          <tr><td><div class="in" style="min-width:300px">Air Galon</div></td><td><div class="in r ph">0</div></td><td><div class="in" style="min-width:170px">Liter</div></td><td><div class="in r ph">0</div></td><td class="r">Rp0</td><td><div class="del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></div></td></tr>
+          <tr><td><div class="in" style="min-width:300px">CK_Cup Sablon22oz</div></td><td><div class="in r ph">0</div></td><td><div class="in" style="min-width:170px">Dus (1.000pcs)</div></td><td><div class="in r ph">0</div></td><td class="r">Rp0</td><td><div class="del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></div></td></tr>
+          <tr><td><div class="in" style="min-width:300px">CK-Gula pasir</div></td><td><div class="in r ph">0</div></td><td><div class="in" style="min-width:170px">gram</div></td><td><div class="in r ph">0</div></td><td class="r">Rp0</td><td><div class="del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></div></td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">Detail tersimpan memakai lebar yang sama: "Dus (1.000pcs)" tetap satu baris.</p>
+    </section>
+  </section>
+
+  <section class="sec">
+    <h2>4. Breadcrumb</h2>
+    <p>Hasil cek PM: "Central Kitchen" sudah bisa diklik ke Beranda. "Stok" di halaman Daftar Stok menuju Daftar Stok juga (menu pertama grup), jadi terasa "tidak terjadi apa-apa". Usulan: tautan diberi garis bawah saat disorot, dan nama grup membuka daftar menu grup itu.</p>
+    <div class="topbar">
+      <div class="crumb"><a href="#" onclick="return false">Central Kitchen</a>›<a href="#" class="on" onclick="return false">Stok<span class="caret">▾</span></a>›<b>Daftar Stok</b></div>
+      <div class="menu" role="menu"><div class="cur">Daftar Stok</div><div>Stok Opname</div><div>Stok Terbuang</div></div>
+    </div>
+  </section>
+</div>
+<script>
+document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{document.documentElement.dataset.theme=b.dataset.t;document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b));}));
+</script>
+</body>
+</html>
