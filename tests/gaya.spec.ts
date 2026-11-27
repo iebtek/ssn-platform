@@ -239,7 +239,7 @@ for (const mode of ["terang", "gelap"]) {
     await inspect("menu-hover");
     if (mobile) await page.keyboard.press("Escape");
     await expect(page).toHaveURL(/\/central-kitchen\/daftar-stok\/$/);
-    await expect(page.getByText("Segera hadir", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Daftar Stok", level: 1, exact: true })).toBeVisible();
     await page.goto("/gaya/b/stok/");
     if (!mobile) {
       await menu.click();
