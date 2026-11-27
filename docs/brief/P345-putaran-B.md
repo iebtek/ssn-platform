@@ -48,3 +48,10 @@ Gambar: `docs/modul/produksi-ck/referensi-owner-putaran-b/`.
    - Daftar **Barang Dipesan** di PO memakai tata letak yang sama dengan **Barang Diterima** di Faktur: tabel satu baris per barang, ikon tempat sampah di ujung kanan baris, sejajar dengan isian. Tidak lagi kartu "Barang 1" dengan tombol "Hapus" bergaris.
    - Ikon tempat sampah **merah** (token warna destruktif) di PO dan Faktur, juga di formulir lain yang memakai ikon hapus baris (Opname, Terbuang).
    - Di HP tetap mengikuti pola Faktur di HP.
+
+## Revisi owner ke-2 (27 Nov)
+1. **U19** (`4-tabel-mepet-kanan.png`): detail Faktur tersimpan, kolom Total (Rp) menempel ke tepi kanan tabel. Terapkan jarak tepi ±16 px dan antarkolom ±12 px **di satu tempat** (komponen tabel bersama: `_bersama/tabel.tsx` atau pembungkus di atas `packages/ui` Table; boleh mengubah `packages/ui/src/components/table.tsx` bila itu cara paling sederhana). Lepaskan padding khusus per layar yang bentrok. Periksa semua tabel CK: Bahan Baku, Supplier, PO, Faktur (isi dan baca saja), Daftar Stok, Opname, Terbuang, Contoh Komponen, di 360 dan 1280 px.
+2. Di gambar yang sama, Satuan "Pack" terpotong jadi "Pac". Lebar kolom Satuan cukup untuk satuan terpanjang yang dipakai, atau teks turun baris.
+3. **U20**: "2 ml" di bawah Diterima tampil padahal satuan = satuan dasar. Sembunyikan teks konversi bila satuan sama, di semua formulir dan detail.
+4. Isian Tanggal di detail tersimpan masih putih seperti bisa diisi. Samakan dengan isian baca saja lain (abu, U11).
+5. Tambahkan satu tes Playwright bersama yang memeriksa jarak tepi (sel pertama dan terakhir ≥ 12 px dari tepi tabel) untuk beberapa tabel CK, supaya tidak terulang.
