@@ -89,3 +89,11 @@ Pemeriksaan tipe, lint, unit, dan build lulus. Seluruh `supabase test db` jalur 
 Data uji `undangan.test.sql`, `p5_hapus_draf.test.sql`, dan Playwright P4/P5 disesuaikan agar skenario lama memakai foto. Regresi tambahan P4 di Chromium 1280 melewati pembuangan stok dan penolakan Void Faktur karena saldo minus, lalu dua skenario berhenti pada pemeriksaan lama yang masih mengharapkan Void PO Draf berhasil. Fungsi P4 di main sekarang menolak Void pada Draf.
 
 Belum diuji dengan kamera HP fisik, login Google sungguhan, Staging, atau CI.
+
+## Putaran C · Butir 4
+
+- Lolos. Mockup dibuka di Chromium Playwright pada 360 dan 1280 px dalam tema terang dan gelap. Tabel aplikasi memuat urutan kolom sesuai acuan, penanda satuan dasar, dan tombol hapus merah untuk satuan tambahan. Bukti ada pada tiga berkas `qa-screenshot/p5/*-putaran-c-satuan-*.png`.
+- Lolos. `tests/satuan-bahan.spec.ts` menguji posisi kolom Nama Satuan saat tabel digeser, lebar halaman 360 px, tinggi isian 36 px, format angka, serta simpan, buka ulang, dan hapus satuan tambahan. Empat tes tabel dan empat tes regresi buat/ubah/hapus di `tests/p3-data-induk.spec.ts` lulus. Tema gelap di 360 px diperiksa dengan mengubah ukuran Chromium saat tes.
+- Lolos. Typecheck, lint, unit, dan build.
+- Untuk C#1. `tests/p3-ui.spec.ts` masih mencari kartu satuan sebagai grup dan harga modal sebagai teks gabungan. Sesudah butir 4, locator perlu memeriksa baris Satuan dasar dan sel Harga Modal. Di Chromium 1280, tes harga gagal mencari `Harga modal · Rp263,16` padahal layar menampilkan sel `Rp263,16`. Tes tersebut berada di wilayah C#1.
+- Belum diverifikasi di Staging atau pada HP fisik.

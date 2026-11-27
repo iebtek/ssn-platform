@@ -111,7 +111,7 @@ for (const mode of ["terang", "gelap"]) {
       await page.getByLabel("Harga beli").pressSequentially("111213");
       await expect(page.getByLabel("Harga beli")).toHaveValue("Rp111.213");
       await btn(page, "Tambah satuan").click();
-      const pak = page.getByRole("group", { name: "Satuan 2" });
+      const pak = page.getByRole("row", { name: "Satuan 2" });
       await pak.getByLabel("Nama satuan").fill("pak");
       await pak.getByLabel("Konversi ke g").fill("1250,5");
       await expect(pak.getByLabel("Konversi ke g")).toHaveValue("1.250,5");
