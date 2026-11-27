@@ -1,0 +1,185 @@
+import { test, expect, type Locator, type Page } from "@playwright/test";
+import { sesiUji, storageUji } from "./local-auth.mjs";
+import { randomUUID } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
+
+// Data tampilan tetap untuk perbandingan. Tes transaksi P4 memakai Supabase lokal.
+const states = ["Draf", "Menunggu", "Diproses", "Diterima", "Void"];
+function docs(prefix: string, statuses: string[]) {
+  return statuses.map((status, i) => ({
+    id: prefix + i,
+    nomor: prefix + "-20261127-00" + (i + 1),
+    tanggal: "2026-11-27",
+    dibuat_pada: "2026-11-27T00:00:00Z",
+    status,
+    supplier_id: "s",
+    total: 61000,
+  }));
+}
+const baris = {
+  id: "b1",
+  bahan_id: "b",
+  satuan: "kg",
+  konversi: 1,
+  qty: 1,
+  qty_diterima: 1,
+  harga_satuan: 61000,
+  subtotal: 61000,
+};
+const data: Record<string, unknown> = {
+  ck_purchase_order: docs("PO", states),
+  ck_faktur: docs("FP", ["Draf", "Diterima", "Void"]),
+  ck_supplier: [{ id: "s", nama: "Supplier Tepung", status: "aktif" }],
+  ck_bahan: [{ id: "b", nama: "Tepung Terigu", sku: "P4-UI", status: "aktif" }],
+  ck_bahan_satuan: [
+    { bahan_id: "b", satuan: "kg", urutan: 1, konversi_ke_dasar: 1, harga_beli: 61000, status: "aktif" },
+  ],
+  ck_purchase_order_baris: [baris],
+  ck_faktur_baris: [baris],
+  ck_sisa_po: [{ po_baris_id: "b1", sudah_diterima: 0 }],
+};
+async function cocok(label: string, nyata: Locator, acuan: Locator, properti: string[]) {
+  const css = (l: Locator) =>
+    l.first().evaluate((el, keys) => keys.map((k) => getComputedStyle(el).getPropertyValue(k)), properti);
+  await expect(nyata.first(), label).toBeVisible();
+  expect(await css(nyata), label + " · " + properti.join(", ")).toEqual(await css(acuan));
+}
+async function banding(kiri: Page, kanan: Page, nama: string) {
+  if (!process.env.P4_SCREENSHOTS) return;
+  const images = await Promise.all(
+    [kiri, kanan].map(async (p) => (await p.screenshot({ animations: "disabled" })).toString("base64")),
+  );
+  const hasil = await kanan.evaluate(async (sumber) => {
+    const [a, b] = await Promise.all(
+      sumber.map(async (src) => {
+        const im = new Image();
+        im.src = "data:image/png;base64," + src;
+        await im.decode();
+        return im;
+      }),
+    );
+    const c = document.createElement("canvas");
+    c.width = a.width + b.width;
+    c.height = Math.max(a.height, b.height);
+    const ctx = c.getContext("2d")!;
+    ctx.drawImage(a, 0, 0);
+    ctx.drawImage(b, a.width, 0);
+    return c.toDataURL("image/png").split(",")[1];
+  }, images);
+  const dir = "docs/modul/produksi-ck/qa-screenshot/p4";
+  await mkdir(dir, { recursive: true });
+  await writeFile(dir + "/banding-" + nama + ".png", Buffer.from(hasil, "base64"));
+}
+for (const tema of ["terang", "gelap"])
+  test("P4 · kesamaan visual " + tema, async ({ page, browser, baseURL, viewport }, info) => {
+    const ref = await browser.newPage({
+      baseURL,
+      viewport,
+      reducedMotion: "reduce",
+      storageState: storageUji(await sesiUji("qa-p4-ui-" + randomUUID(), "manager", true)),
+    });
+    for (const tab of [page, ref])
+      await tab.addInitScript(
+        (t) => localStorage.setItem("ssn-theme", t),
+        tema === "gelap" ? "dark" : "light",
+      );
+    await page.route("**/rest/v1/ck_*", (r) =>
+      r.fulfill({ json: data[new URL(r.request().url()).pathname.split("/").pop()!] ?? [] }),
+    );
+    const bentuk = ["height", "border-radius", "font-size", "padding-left", "padding-right"];
+    const warna = ["background-color", "color"];
+    const judul = ["font-size", "font-weight", "letter-spacing", "line-height"];
+    const kartu = ["padding-top", "padding-left", "gap", "border-radius", "box-shadow", "background-color"];
+    for (const [jenis, slug] of [
+      ["PO", "purchase-order"],
+      ["FP", "faktur-pembelian"],
+    ]) {
+      await ref.goto("/gaya/b/stok/", { waitUntil: "domcontentloaded" });
+      await expect(ref.getByRole("button", { name: "Filter Kategori" })).toBeVisible();
+      await page.goto("/central-kitchen/" + slug + "/");
+      await expect(page.getByRole("button", { name: "Buat Dokumen" })).toBeEnabled();
+      for (const tab of [page, ref])
+        expect(await tab.locator("html").evaluate((el) => el.classList.contains("dark"))).toBe(
+          tema === "gelap",
+        );
+      const shot = (layar: string) =>
+        info.project.name.startsWith("chromium")
+          ? banding(ref, page, [jenis, layar, page.viewportSize()!.width, tema].join("-"))
+          : Promise.resolve();
+      await cocok("judul daftar", page.locator("h1"), ref.locator("h1"), judul);
+      await cocok(
+        "isian cari",
+        page.getByRole("textbox", { name: "Cari dokumen" }),
+        ref.getByRole("textbox", { name: "Cari barang" }),
+        bentuk,
+      );
+      await cocok(
+        "tombol utama",
+        page.getByRole("button", { name: "Buat Dokumen" }),
+        ref.getByRole("link", { name: "Buat faktur" }),
+        bentuk,
+      );
+      for (const selector of [
+        "[role=toolbar]",
+        "[role=toolbar] > div:first-child",
+        "thead th",
+        "tbody tr",
+        "tbody td",
+        "button[aria-label^=Aksi]",
+        'button[aria-label="Halaman berikutnya"]',
+      ]) {
+        await cocok(
+          selector,
+          page.locator(selector),
+          ref.locator(selector),
+          selector.includes("toolbar") ? ["gap", "align-items"] : bentuk,
+        );
+      }
+      for (const status of jenis === "PO" ? states : ["Draf", "Diterima", "Void"]) {
+        const acuan = ref.locator(status === "Diterima" ? "tbody span.bg-success" : "tbody span.bg-warning");
+        await cocok(
+          "badge " + status,
+          page.locator("tbody span").filter({ hasText: new RegExp("^" + status + "$") }),
+          acuan,
+          [...warna, "border-radius", "font-size", "font-weight"],
+        );
+      }
+      await shot("daftar");
+      await page.goto("/central-kitchen/" + slug + "/?id=" + jenis + "0");
+      await expect(page.getByRole("button", { name: "Ubah Draf" })).toBeEnabled();
+      await ref.goto("/gaya/b/faktur/", { waitUntil: "domcontentloaded" });
+      await expect(ref.getByRole("button", { name: "Simpan final" })).toBeVisible();
+      for (const layar of ["detail", "form"]) {
+        if (layar === "form") await page.getByRole("button", { name: "Ubah Draf" }).click();
+        const nyata = page.locator("[data-slot=card]:visible"),
+          contoh = ref.locator("[data-slot=card]:visible");
+        await cocok("judul " + layar, page.locator("h1:visible"), ref.locator("h1"), judul);
+        for (let i = 0; i < 2; i++) await cocok("kartu " + i, nyata.nth(i), contoh.nth(i), kartu);
+        const posisi = (l: Locator) =>
+          l.first().evaluate((el) => {
+            const { x, y, width, height } = el.getBoundingClientRect();
+            return { x, y, width, height };
+          });
+        expect(await posisi(nyata), "letak dan ukuran kartu informasi").toEqual(await posisi(contoh));
+        await cocok("tanggal", page.locator("#tanggal"), ref.locator("#date"), bentuk);
+        await cocok("supplier", page.locator("#supplier"), ref.locator("#supplier"), bentuk);
+        await cocok("jumlah", page.locator('[id^="qty-"]'), ref.locator('[id^="qty-"]'), bentuk);
+        await cocok("baris barang", page.getByTestId("baris-barang"), ref.getByTestId("baris-barang"), kartu);
+        await cocok(
+          "ringkasan",
+          page.getByRole("region", { name: "Ringkasan" }),
+          ref.getByRole("region", { name: "Ringkasan" }),
+          ["position", "bottom", "gap", "padding-left", "padding-bottom", "background-color"],
+        );
+        if (layar === "form")
+          await cocok(
+            "simpan",
+            page.getByRole("button", { name: "Simpan", exact: true }),
+            ref.getByRole("button", { name: "Simpan final", exact: true }),
+            bentuk,
+          );
+        await shot(layar);
+      }
+    }
+    await ref.close();
+  });

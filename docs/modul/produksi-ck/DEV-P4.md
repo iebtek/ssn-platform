@@ -15,3 +15,11 @@ Untuk menjalankan tes P4 pada jalur C#2 dengan Supabase lokal aktif, jalankan `S
 Kedua halaman membaca parameter `id` dari alamat setelah penjaga akses CK mengizinkan halaman dibuka. Layar mencari ID pada daftar dokumen yang dapat dibaca oleh sesi tersebut, lalu memuat rincian melalui fungsi yang sama dengan tombol Detail. Perubahan parameter dan muat ulang membuka dokumen sesuai alamat. Tautan kembali menghapus parameter ID.
 
 Untuk peran CK, ID kosong, salah format, tidak ada, atau tidak terdapat di daftar dokumen yang dapat dibaca menghasilkan pesan dokumen tidak ditemukan. Kegagalan permintaan data menampilkan pesan gagal memuat tersendiri. Sesuai keputusan PM, peran di luar CK tetap mendapat pesan dari penjaga akses dan tautan ke area perannya.
+
+## Tambahan 2 · Acuan tampilan gaya B
+
+Daftar mengikuti `stock-table.tsx` untuk judul, pencarian, filter, pemilihan kolom, tabel, menu Aksi, dan pager. Filter tanggal dapat dibuka dari toolbar. Pilihan jumlah baris mengikuti kebutuhan daftar dokumen. Badge memakai dua pasangan warna dari tabel acuan, dengan Diterima memakai warna sukses dan status lainnya memakai warna peringatan. Teks status tetap membedakan tiap tahap.
+
+Form dan detail PO/Faktur memakai Card, Field, Input, Textarea, dan Select gaya B. Kartu barang memakai susunan baris dari `invoice.tsx`, termasuk Subtotal rata kiri dan tombol Hapus pada dokumen manual. Sumber PO, nominal, konversi, sisa, serta Atur Barang mengikuti aturan pembelian. Simpan final memakai AlertDialog yang sama dengan acuan. Filter faceted lokal memakai komponen gaya B dan membiarkan pembaca layar membaca teks tombol beserta jumlah pilihan aktif.
+
+Sumber PO dan catatan dibuka dari kepala kartu Informasi Dokumen. Tombol kembali dan badge status berada di baris judul agar tiga isian utama mendapat ruang yang sama dengan acuan pada HP. Perbandingan visual memakai data contoh tetap agar status dapat dibandingkan satu per satu. Tes transaksi terpisah tetap memakai database lokal.

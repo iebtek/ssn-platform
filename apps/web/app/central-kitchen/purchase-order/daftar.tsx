@@ -1,10 +1,29 @@
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import {
+  ArrowDownUp,
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Ellipsis,
+} from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
-import { Input } from "@ssn/ui/components/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@ssn/ui/components/table";
-import { formatRupiah, formatTanggal, kelasPilih } from "../_bersama/isian";
-import { Status } from "../_bersama/dokumen";
+import { Input } from "../../gaya/b/_ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../gaya/b/_ui/table";
+import { formatRupiah, formatTanggal } from "../_bersama/isian";
+import { ProductFilter } from "./filter";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@ssn/ui/components/dropdown-menu";
+export function Status({ nilai }: { nilai: string }) {
+  const warna =
+    nilai === "Diterima" ? "bg-success text-success-foreground" : "bg-warning text-warning-foreground";
+  return <span className={"rounded-full px-2 py-0.5 text-xs font-medium " + warna}>{nilai}</span>;
+}
 import type { Katalog, Dok } from "./data";
 
 export function Daftar({
@@ -22,165 +41,250 @@ export function Daftar({
   buat: () => void;
   buka: (d: Dok) => void;
 }) {
-  const [supplier, setSupplier] = useState(""),
-    [pilihStatus, setStatus] = useState("");
+  const [search, setSearch] = useState(""),
+    [supplier, setSupplier] = useState<string[]>([]),
+    [pilihStatus, setStatus] = useState<string[]>([]);
   const [awal, setAwal] = useState(""),
-    [akhir, setAkhir] = useState("");
-  const [ukuran, setUkuran] = useState(25),
-    [nomor, setNomor] = useState(1);
-  const daftar = (data?.daftar ?? []).filter(
+    [akhir, setAkhir] = useState(""),
+    [tanggalTerbuka, setTanggalTerbuka] = useState(false);
+  const [page, setPage] = useState(1),
+    [pageSize, setPageSize] = useState(25),
+    [urut, setUrut] = useState(false);
+  const opsi = ["Tanggal", "Status", "Supplier", ...(data?.izin ? ["Total"] : [])];
+  const [kolom, setKolom] = useState(["Tanggal", "Status", "Supplier", "Total"]);
+  const pemasok = new Map(data?.supplier.map((s) => [s.id, s.nama]));
+  const nama = (d: Dok) => pemasok.get(d.supplier) ?? "Supplier terhapus";
+  const filtered = (data?.daftar ?? []).filter(
     (d) =>
       (!awal || d.tanggal >= awal) &&
       (!akhir || d.tanggal <= akhir) &&
-      (!supplier || supplier === d.supplier) &&
-      (!pilihStatus || pilihStatus === d.status),
+      (!pilihStatus.length || pilihStatus.includes(d.status)) &&
+      (!supplier.length || supplier.includes(nama(d))) &&
+      (d.nomor + " " + nama(d)).toLowerCase().includes(search.trim().toLowerCase()),
   );
-  const halaman = Math.min(nomor, Math.max(1, Math.ceil(daftar.length / ukuran)));
-  const potong = (halaman - 1) * ukuran;
+  if (urut) filtered.sort((a, b) => a.nomor.localeCompare(b.nomor));
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const current = Math.min(page, pages);
+  const body = filtered.slice((current - 1) * pageSize, current * pageSize);
+  const pager = [
+    { label: "Halaman pertama", target: 1, icon: ChevronsLeft, outside: true },
+    { label: "Halaman sebelumnya", target: current - 1, icon: ChevronLeft },
+    { label: "Halaman berikutnya", target: current + 1, icon: ChevronRight },
+    { label: "Halaman terakhir", target: pages, icon: ChevronsRight, outside: true },
+  ];
+
   return (
-    <section className="grid min-w-0 gap-4 rounded-lg border bg-card p-4 md:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{judul}</h1>
-        <Button className="transition-none hover:bg-primary" disabled={!data || sibuk} onClick={buat}>
+    <section className="flex min-h-0 flex-1 flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">{judul}</h1>
+          <p className="text-muted-foreground">
+            {judul === "Purchase Order" ? "Pesanan barang ke supplier" : "Penerimaan barang dari supplier"}
+          </p>
+        </div>
+        <Button disabled={!data || sibuk} onClick={buat}>
           <Plus />
           Buat Dokumen
         </Button>
-      </header>
-      <div className="flex flex-wrap items-end gap-3">
-        <label>
-          Dari tanggal
-          <Input
-            type="date"
-            value={awal}
-            onChange={(e) => {
-              setAwal(e.target.value);
-              setNomor(1);
-            }}
-          />
-        </label>
-        <label>
-          Sampai tanggal
-          <Input
-            type="date"
-            value={akhir}
-            onChange={(e) => {
-              setAkhir(e.target.value);
-              setNomor(1);
-            }}
-          />
-        </label>
-        <label className="grid">
-          Status
-          <select
-            className={kelasPilih}
-            value={pilihStatus}
-            onChange={(e) => {
-              setStatus(e.target.value);
-              setNomor(1);
-            }}
-          >
-            <option value="">Semua status</option>
-            {status.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </label>
-        <label className="grid min-w-0">
-          Filter supplier
-          <select
-            className={kelasPilih}
-            value={supplier}
-            onChange={(e) => {
-              setSupplier(e.target.value);
-              setNomor(1);
-            }}
-          >
-            <option value="">Semua supplier</option>
-            {data?.supplier.map((s) => (
-              <option value={s.id} key={s.id}>
-                {s.nama}
-              </option>
-            ))}
-          </select>
-        </label>
       </div>
-      {akhir && awal > akhir ? (
-        <p role="alert">Periksa urutan tanggal.</p>
-      ) : !data ? (
-        <p role="status">Memuat dokumen…</p>
-      ) : !daftar.length ? (
-        <p role="status">Belum ada dokumen untuk pilihan ini.</p>
-      ) : (
-        <>
-          <Table aria-label={judul}>
-            <TableHeader>
+      <div className="flex min-h-0 flex-1 flex-col gap-4">
+        <div
+          role="toolbar"
+          aria-label="Pencarian dan filter dokumen"
+          className="flex flex-wrap items-start justify-between gap-2"
+        >
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <Input
+              aria-label="Cari dokumen"
+              placeholder="Cari dokumen…"
+              className="h-8 w-40 lg:w-56"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+            />
+            <ProductFilter
+              label="Supplier"
+              values={data?.supplier.map((s) => s.nama) ?? []}
+              selected={supplier}
+              onChange={(v) => {
+                setSupplier(v);
+                setPage(1);
+              }}
+            />
+            <ProductFilter
+              label="Status"
+              values={status}
+              selected={pilihStatus}
+              onChange={(v) => {
+                setStatus(v);
+                setPage(1);
+              }}
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              aria-expanded={tanggalTerbuka}
+              onClick={() => setTanggalTerbuka(!tanggalTerbuka)}
+            >
+              Tanggal
+            </Button>
+            {(supplier.length > 0 || pilihStatus.length > 0 || search || awal || akhir) && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setSupplier([]);
+                  setStatus([]);
+                  setAwal("");
+                  setAkhir("");
+                  setSearch("");
+                  setPage(1);
+                }}
+              >
+                Reset
+              </Button>
+            )}
+          </div>
+          <ProductFilter columns label="Kolom" values={opsi} selected={kolom} onChange={setKolom} />
+        </div>
+        {tanggalTerbuka && (
+          <div className="flex flex-wrap gap-2">
+            <label>
+              Dari tanggal
+              <Input
+                type="date"
+                value={awal}
+                onChange={(e) => {
+                  setAwal(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+            <label>
+              Sampai tanggal
+              <Input
+                type="date"
+                value={akhir}
+                onChange={(e) => {
+                  setAkhir(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+          </div>
+        )}
+        {akhir && awal > akhir && <p role="alert">Periksa urutan tanggal.</p>}
+        <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]">
+          <Table aria-label={judul} className="w-full">
+            <TableHeader className="sticky top-0 z-10 bg-muted">
               <TableRow>
-                <TableHead className="sticky left-0 bg-card">Nomor</TableHead>
-                <TableHead>Tanggal</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Supplier</TableHead>
-                {data.izin && <TableHead className="text-right">Total</TableHead>}
-                <TableHead>Aksi</TableHead>
+                <TableHead scope="col" className="sticky left-0 bg-muted">
+                  <button
+                    className="flex items-center gap-2"
+                    onClick={() => {
+                      setUrut(!urut);
+                      setPage(1);
+                    }}
+                  >
+                    Nomor
+                    <ArrowDownUp className="size-3" />
+                  </button>
+                </TableHead>
+                {opsi
+                  .filter((k) => kolom.includes(k))
+                  .map((k) => (
+                    <TableHead scope="col" key={k}>
+                      {k}
+                    </TableHead>
+                  ))}
+                <TableHead scope="col" className="sticky right-0 bg-muted">
+                  Aksi
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {daftar.slice(potong, potong + ukuran).map((d) => (
+              {body.map((d) => (
                 <TableRow key={d.id}>
-                  <TableCell className="sticky left-0 bg-card">{d.nomor}</TableCell>
-                  <TableCell>{formatTanggal(d.tanggal)}</TableCell>
-                  <TableCell>
-                    <Status nilai={d.status} />
-                  </TableCell>
-                  <TableCell>
-                    {data.supplier.find((s) => s.id === d.supplier)?.nama ?? "Supplier terhapus"}
-                  </TableCell>
-                  {data.izin && <TableCell className="text-right">{formatRupiah(d.total)}</TableCell>}
-                  <TableCell>
-                    <Button
-                      variant="outline"
-                      disabled={sibuk}
-                      aria-label={"Detail " + d.nomor}
-                      onClick={() => buka(d)}
-                    >
-                      Detail
-                    </Button>
+                  <TableCell className="sticky left-0 bg-background font-medium">{d.nomor}</TableCell>
+                  {kolom.includes("Tanggal") && <TableCell>{formatTanggal(d.tanggal)}</TableCell>}
+                  {kolom.includes("Status") && (
+                    <TableCell>
+                      <Status nilai={d.status} />
+                    </TableCell>
+                  )}
+                  {kolom.includes("Supplier") && <TableCell>{nama(d)}</TableCell>}
+                  {data?.izin && kolom.includes("Total") && <TableCell>{formatRupiah(d.total)}</TableCell>}
+                  <TableCell className="sticky right-0 bg-background">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-8"
+                          aria-label={"Aksi " + d.nomor}
+                          disabled={sibuk}
+                        >
+                          <Ellipsis />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onSelect={() => buka(d)}>Lihat detail</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </TableCell>
                 </TableRow>
               ))}
+              {!body.length && (
+                <TableRow>
+                  <TableCell
+                    colSpan={opsi.filter((k) => kolom.includes(k)).length + 2}
+                    className="h-24 text-center"
+                  >
+                    {data ? "Dokumen tidak ditemukan." : "Memuat dokumen…"}
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
-          <div className="flex flex-wrap items-center gap-2">
-            <label>
-              Baris per halaman{" "}
-              <select
-                className={kelasPilih}
-                value={ukuran}
-                onChange={(e) => {
-                  setUkuran(Number(e.target.value));
-                  setNomor(1);
-                }}
-              >
-                {[25, 50, 75, 100].map((n) => (
-                  <option key={n}>{n}</option>
-                ))}
-              </select>
-            </label>
-            <span>
-              {potong + 1}–{Math.min(daftar.length, potong + ukuran)} dari {daftar.length}
-            </span>
-            <Button variant="outline" disabled={halaman === 1} onClick={() => setNomor(halaman - 1)}>
-              Sebelumnya
-            </Button>
-            <Button
-              variant="outline"
-              disabled={potong + ukuran >= daftar.length}
-              onClick={() => setNomor(halaman + 1)}
+        </div>{" "}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-2 text-sm">
+          <label className="flex items-center gap-2">
+            <span>Baris per halaman</span>
+            <select
+              className="h-8 rounded-md border bg-background px-2"
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setPage(1);
+              }}
             >
-              Berikutnya
-            </Button>
+              {[25, 50, 75, 100].map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+            </select>
+          </label>
+          <div className="flex items-center gap-2">
+            <span className="font-medium">
+              {current} dari {pages}
+            </span>
+            {pager.map(({ label, target, icon: Icon, outside }) => (
+              <Button
+                key={label}
+                variant="outline"
+                size="icon"
+                className={outside ? "hidden size-8 lg:flex" : "size-8"}
+                aria-label={label}
+                disabled={target < 1 || target > pages || target === current}
+                onClick={() => setPage(target)}
+              >
+                <Icon />
+              </Button>
+            ))}
           </div>
-        </>
-      )}
+        </div>
+      </div>
     </section>
   );
 }

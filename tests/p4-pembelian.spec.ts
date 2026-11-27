@@ -57,21 +57,18 @@ for (const tema of ["terang", "gelap"])
     }
     async function buat(path: string) {
       await page.goto(path);
-      await expect(
-        page.getByLabel("Filter supplier").locator("option").filter({ hasText: supplier }),
-      ).toHaveCount(1);
       await tombol("Buat Dokumen").click();
       await page.getByLabel("Tanggal", { exact: true }).fill(tanggal);
     }
     async function manual() {
-      await page.getByRole("button", { name: /^Supplier:/ }).click();
-      await page.getByRole("dialog").getByRole("combobox").fill(supplier);
+      await page.getByRole("combobox", { name: "Supplier", exact: true }).click();
       await page.getByRole("option", { name: supplier }).click();
       await tombol("Atur Barang").click();
       await page.getByLabel("Cari barang").fill(nama);
       await page.getByRole("checkbox", { name: new RegExp(kode) }).check();
       await tombol("Terapkan").click();
-      await page.getByRole("combobox", { name: "Satuan", exact: true }).selectOption("sak");
+      await page.getByRole("combobox", { name: "Satuan", exact: true }).click();
+      await page.getByRole("option", { name: "sak", exact: true }).click();
       await page.getByLabel("Jumlah", { exact: true }).fill("2");
     }
     async function simpan() {
@@ -112,7 +109,10 @@ for (const tema of ["terang", "gelap"])
     await page.emulateMedia({ media: "screen" });
     async function penerimaan() {
       await buat(fp);
-      await page.getByLabel("Sumber").selectOption(draft.id);
+      await tombol("Sumber & catatan").click();
+      await page.getByRole("combobox", { name: "Sumber" }).click();
+      await page.getByRole("option", { name: draft.nomor, exact: true }).click();
+      await page.keyboard.press("Escape");
       await expect(page.getByText(nama, { exact: true })).toBeVisible();
       await expect(tombol("Atur Barang")).toHaveCount(0);
       await expect(tombol("Simpan")).toBeDisabled();
@@ -168,13 +168,19 @@ for (const tema of ["terang", "gelap"])
     const [a, b] = await Promise.all([rpc("simpan_po", draf), rpc("simpan_po", draf)]);
     expect(a.nomor).not.toBe(b.nomor);
     await page.goto(po);
-    await page.getByRole("combobox", { name: "Filter supplier" }).selectOption(sid);
-    await page.getByRole("combobox", { name: "Status", exact: true }).selectOption("Draf");
+    await tombol("Filter Supplier").click();
+    await page.getByRole("option", { name: supplier, exact: true }).click();
+    await page.keyboard.press("Escape");
+    await tombol("Filter Status").click();
+    await page.getByRole("option", { name: "Draf", exact: true }).click();
+    await page.keyboard.press("Escape");
+    await tombol("Tanggal").click();
     await page.getByLabel("Dari tanggal").fill(tanggal);
     await page.getByLabel("Sampai tanggal").fill(tanggal);
     await expect(page.getByRole("table", { name: "Purchase Order" }).getByRole("row")).toHaveCount(3);
     await periksa("daftar");
-    await tombol("Detail " + a.nomor).click();
+    await tombol("Aksi " + a.nomor).click();
+    await page.getByRole("menuitem", { name: "Lihat detail" }).click();
     await tombol("Void").click();
     await expect(tombol("Void Dokumen")).toBeDisabled();
     await page.getByLabel("Alasan Void").fill("Batalkan draf uji");
@@ -215,7 +221,7 @@ test("P4 · tautan langsung kedua dokumen", async ({ page, browser, baseURL, vie
       const alamat = daftar + "?id=" + doc.id;
       await page.goto(alamat);
       await expect(page.getByRole("heading", { name: "Informasi Dokumen" })).toBeVisible();
-      await expect(page.getByText(doc.nomor, { exact: true }).filter({ visible: true })).toBeVisible();
+      await expect(page.getByLabel("Nomor dokumen")).toHaveValue(doc.nomor);
       await page.reload();
       await expect(page.getByRole("button", { name: "Ubah Draf" })).toBeVisible();
       await page.getByRole("button", { name: "Kembali ke Daftar " + judul }).click();

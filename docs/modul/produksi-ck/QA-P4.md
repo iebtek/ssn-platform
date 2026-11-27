@@ -30,3 +30,20 @@ CI pertama berhenti saat menyiapkan supplier fiktif karena kolom telepon wajib p
 ## Tambahan 1 · Tautan langsung
 
 Lolos pada Chromium 360 px, Chromium 1280 px dan WebKit 360 px di Supabase lokal jalur 2. Untuk kedua rute, tes membuat dokumen fiktif dan membuka URL berisi ID. Nomor di detail sesuai dokumen, muat ulang tetap di detail, dan kembali membuka daftar yang dapat digunakan. ID acak yang tidak terdaftar dan ID salah format menampilkan pesan serta tautan ke daftar masing-masing. Untuk peran HRD, kedua URL menampilkan penolakan, menyembunyikan nomor dokumen, dan tautan kembali berhasil membuka Head Office.
+
+## Tambahan 2 · Perbandingan dengan gaya B
+
+Tes [p4-ui.spec.ts](../../../tests/p4-ui.spec.ts) membuka halaman acuan dan halaman CK pada browser yang sama dengan sesi terpisah dan tema yang sama. Daftar dibandingkan dengan Daftar Stok. Form dan detail dibandingkan dengan Faktur. Pengujian membandingkan nilai CSS yang benar-benar dihitung browser, termasuk tinggi dan sudut kontrol, tipografi judul, jarak toolbar, tinggi kepala dan baris tabel, warna badge tiap status, kartu informasi dan barang, serta Ringkasan. Koordinat, lebar dan tinggi kartu informasi juga diperiksa. Label, data dokumen dan tindakan yang tersedia mengikuti fungsi pembelian.
+
+| Layar | HP 360 terang | HP 360 gelap | Laptop 1280 terang | Laptop 1280 gelap |
+| --- | --- | --- | --- | --- |
+| Purchase Order · daftar | [Bandingkan](qa-screenshot/p4/banding-PO-daftar-360-terang.png) | [Bandingkan](qa-screenshot/p4/banding-PO-daftar-360-gelap.png) | [Bandingkan](qa-screenshot/p4/banding-PO-daftar-1280-terang.png) | [Bandingkan](qa-screenshot/p4/banding-PO-daftar-1280-gelap.png) |
+| Purchase Order · form | [Bandingkan](qa-screenshot/p4/banding-PO-form-360-terang.png) | [Bandingkan](qa-screenshot/p4/banding-PO-form-360-gelap.png) | [Bandingkan](qa-screenshot/p4/banding-PO-form-1280-terang.png) | [Bandingkan](qa-screenshot/p4/banding-PO-form-1280-gelap.png) |
+| Purchase Order · detail | [Bandingkan](qa-screenshot/p4/banding-PO-detail-360-terang.png) | [Bandingkan](qa-screenshot/p4/banding-PO-detail-360-gelap.png) | [Bandingkan](qa-screenshot/p4/banding-PO-detail-1280-terang.png) | [Bandingkan](qa-screenshot/p4/banding-PO-detail-1280-gelap.png) |
+| Faktur · daftar | [Bandingkan](qa-screenshot/p4/banding-FP-daftar-360-terang.png) | [Bandingkan](qa-screenshot/p4/banding-FP-daftar-360-gelap.png) | [Bandingkan](qa-screenshot/p4/banding-FP-daftar-1280-terang.png) | [Bandingkan](qa-screenshot/p4/banding-FP-daftar-1280-gelap.png) |
+| Faktur · form | [Bandingkan](qa-screenshot/p4/banding-FP-form-360-terang.png) | [Bandingkan](qa-screenshot/p4/banding-FP-form-360-gelap.png) | [Bandingkan](qa-screenshot/p4/banding-FP-form-1280-terang.png) | [Bandingkan](qa-screenshot/p4/banding-FP-form-1280-gelap.png) |
+| Faktur · detail | [Bandingkan](qa-screenshot/p4/banding-FP-detail-360-terang.png) | [Bandingkan](qa-screenshot/p4/banding-FP-detail-360-gelap.png) | [Bandingkan](qa-screenshot/p4/banding-FP-detail-1280-terang.png) | [Bandingkan](qa-screenshot/p4/banding-FP-detail-1280-gelap.png) |
+
+Setiap gambar menempatkan prototipe di kiri dan layar P4 di kanan. Gambar memakai Chromium. Pengukuran CSS juga dijalankan di WebKit 360 px. Uji browser memakai data tetap untuk bukti visual, sedangkan uji alur pembelian, akses dan tautan langsung memakai Supabase lokal. Penilaian akhir tampilan di perangkat Owner menunggu uji pratinjau.
+
+Hasil lokal Tambahan 2: enam skenario perbandingan CSS lulus, enam alur transaksi dengan axe lulus, dan tiga skenario tautan langsung lulus. Pemeriksaan tipe, lint, tes unit dan build juga lulus.
