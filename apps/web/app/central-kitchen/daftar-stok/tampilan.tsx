@@ -190,6 +190,9 @@ export function Tabel({
   kolom,
   baris,
   grup = {},
+  rincianAktif = [],
+  toggleGrup,
+  rapat = false,
   kolomAngka = [],
   pilihSemua,
   pagerAktif = true,
@@ -199,6 +202,9 @@ export function Tabel({
   kolom: string[];
   baris: { id: string; sel: ReactNode[] }[];
   grup?: Record<string, string>;
+  rincianAktif?: string[];
+  toggleGrup?: (grup: string) => void;
+  rapat?: boolean;
   kolomAngka?: string[];
   pilihSemua?: ReactNode;
   pagerAktif?: boolean;
@@ -222,7 +228,7 @@ export function Tabel({
       : "";
   }
   function lebar(k: string) {
-    return kolomAngka.includes(k) ? "w-28 min-w-28 text-left tabular-nums" : "";
+    return kolomAngka.includes(k) ? "w-28 min-w-28 text-right tabular-nums" : "";
   }
   const pages = Math.max(1, Math.ceil(baris.length / ukuran)),
     page = Math.min(pages, halaman);
@@ -247,6 +253,7 @@ export function Tabel({
           styles.wrap,
           pilihSemua && styles.picker,
           geser && styles.scrolled,
+          rapat && "md:[&_tbody_td]:py-1.5 md:[&_tbody_td:last-child_button]:size-7",
           "relative min-w-0 min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]",
         ]
           .filter(Boolean)
@@ -270,7 +277,18 @@ export function Tabel({
                       colSpan={kolom.filter((c) => grup[c] === g).length}
                       className="whitespace-normal border-x text-center"
                     >
-                      {g.toLocaleUpperCase("id-ID")}
+                      {toggleGrup ? (
+                        <button
+                          type="button"
+                          className="inline-flex items-center justify-center gap-1 font-semibold"
+                          aria-expanded={rincianAktif.includes(g)}
+                          aria-label={"Rincian " + g}
+                          onClick={() => toggleGrup(g)}
+                        >
+                          {g.toLocaleUpperCase("id-ID")}
+                          <span aria-hidden="true">{rincianAktif.includes(g) ? "▾" : "▸"}</span>
+                        </button>
+                      ) : g.toLocaleUpperCase("id-ID")}
                     </TableHead>
                   );
                 }

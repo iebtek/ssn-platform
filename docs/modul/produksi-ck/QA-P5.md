@@ -74,3 +74,18 @@ Belum diuji di iPhone fisik dan dengan login Google sungguhan. Penerapan migrasi
 ## Tinjauan PM · Label menu Aksi
 
 Kedua daftar menampilkan **Lihat detail** dengan label aksesibilitas yang sama. Enam tes Playwright jalur 3 lulus di Chromium 360/1280 dan WebKit 360, masing-masing dalam tema terang dan gelap. Tes memeriksa teks, label aksesibilitas, dan tujuan tautan. Dua belas tangkapan menu terbuka memakai nama `*-aksi-stok-*.png`. Pemeriksaan tipe, lint, unit, dan build juga lulus. Staging dan CI belum diperiksa pada putaran ini.
+
+## Tambahan 5 · Tinjauan owner ketiga
+
+| Butir | Hasil dan bukti |
+| --- | --- |
+| 1 · Tabel rapat | Lolos. Tes visual mengukur baris 38–43 px di lebar 1280 pada Daftar Stok, daftar Opname, dan daftar Terbuang. |
+| 2 · Kolom per grup | Lolos. Tujuh centang kolom biasa, tiga sakelar, buka/tutup dari judul tabel, dan pilihan semua rincian diuji terhadap status yang sama. Ketiga Total tetap ada. Tangkapan menu memakai nama `banding-*-menu-kolom-daftar-stok.png`. |
+| 3 dan 4 · Label dan jumlah | Lolos. Satuan dan Alasan terbaca di kepala tabel dan tersedia bagi pembaca layar di isian. Jumlah satuan dasar tampil sekali. Konversi terlihat pada Opname dan Terbuang saat memakai satuan lain. |
+| 5 · Foto wajib | Lolos. Playwright menguji penolakan tanpa foto, unggah JPEG fiktif 1600 px yang tersimpan pada 1280 px, tetap terlihat setelah gagal final karena minus, penggantian foto, pembesaran, pembersihan saat hapus draf, dan penyimpanan foto setelah Void. pgTAP menguji bucket privat, pembatasan akses, jalur foto berdasarkan baris, dan penyesuaian otomatis tanpa foto. |
+
+Pemeriksaan tipe, lint, unit, dan build lulus. Seluruh `supabase test db` jalur 3 lulus, 314 cek dari enam berkas. Pembanding database lulus 80 kasus dengan dua kasus fase 2 dilewati. Uji dua transaksi bersamaan juga lulus dari skema hasil migrasi. Playwright P5 mencakup Chromium 360/1280 dan WebKit 360, tema terang dan gelap, serta axe pada alur transaksi. Tangkapan disimpan untuk Daftar Stok serta daftar, form, dan detail Opname dan Terbuang.
+
+Data uji `undangan.test.sql`, `p5_hapus_draf.test.sql`, dan Playwright P4/P5 disesuaikan agar skenario lama memakai foto. Regresi tambahan P4 di Chromium 1280 melewati pembuangan stok dan penolakan Void Faktur karena saldo minus, lalu dua skenario berhenti pada pemeriksaan lama yang masih mengharapkan Void PO Draf berhasil. Fungsi P4 di main sekarang menolak Void pada Draf.
+
+Belum diuji dengan kamera HP fisik, login Google sungguhan, Staging, atau CI.

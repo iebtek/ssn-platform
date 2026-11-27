@@ -14,6 +14,7 @@ import {
   type Barang,
 } from "./data";
 import { FilterTanggal, pilihanCepat, ringkas } from "./tanggal";
+import { grupKolom, kolomBiasa, MenuKolom, namaGrup } from "./kolom";
 import { Card } from "../../gaya/b/_ui/card";
 import { ProductFilter } from "../daftar-stok/filter";
 import {
@@ -51,15 +52,6 @@ const kolom = [
   "Status",
   "Aksi",
 ];
-const rincian: Record<string, string> = {
-  Faktur: "Masuk",
-  "Hasil Produksi": "Masuk",
-  Terjual: "Keluar",
-  Terbuang: "Keluar",
-  "Pakai Produksi": "Keluar",
-  "Selisih Hitung": "Selisih Opname",
-  "Telat Input": "Selisih Opname",
-};
 const kolomAngka = kolom.slice(kolom.indexOf("Min"), kolom.indexOf("Status"));
 function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
   const { data, galat } = useMuat(useCallback(() => rincianStok(b.id), [b.id]));
@@ -191,7 +183,8 @@ export default function Page() {
     [status, setStatus] = useState<string[]>([]);
   const [detailId, setDetailId] = useState(""),
     [balik, setBalik] = useState(false),
-    [pilih, setPilih] = useState(kolom.filter((k) => !rincian[k]));
+    [pilih, setPilih] = useState(kolomBiasa),
+    [rincian, setRincian] = useState<string[]>([]);
   const items = useMuat(katalog),
     rekap = useMuat(
       useCallback(async () => {
@@ -233,8 +226,9 @@ export default function Page() {
     );
   }
   const totals = new Map(rekap.data?.map((r) => [r.item_id, r]));
-  const cols = kolom.filter(
-    (k) => pilih.includes(k) || pilih.some((x) => rincian[x] === k),
+  const cols = kolom.filter((k) =>
+    k === "Nama Barang" || k === "Aksi" || namaGrup.includes(k) ||
+    pilih.includes(k) || rincian.includes(grupKolom[k]),
   );
   const rows = (items.data ?? []).flatMap((b) => {
     const r = totals.get(b.id),
@@ -282,14 +276,6 @@ export default function Page() {
     return [{ id: b.id, sel: sel.filter((_, i) => cols.includes(kolom[i])) }];
   });
   const minus = [...totals.values()].filter((r) => r.saldo_akhir < 0).length;
-  const grup = cols.some((k) => rincian[k])
-    ? {
-        Masuk: "Masuk",
-        Keluar: "Keluar",
-        "Selisih Opname": "Selisih Opname",
-        ...rincian,
-      }
-    : undefined;
   return (
     <section className={daftarLayout}>
       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -360,12 +346,11 @@ export default function Page() {
             </Button>
           )}
         </div>
-        <ProductFilter
-          columns
-          label="Kolom"
-          values={kolom.filter((k) => k !== "Nama Barang" && k !== "Aksi")}
-          selected={pilih}
-          onChange={(v) => setPilih(["Nama Barang", "Aksi", ...v])}
+        <MenuKolom
+          kolom={pilih}
+          rincian={rincian}
+          ubahKolom={setPilih}
+          ubahRincian={setRincian}
         />
       </div>
       {minus > 0 && (
@@ -380,7 +365,12 @@ export default function Page() {
           key={[cari, jenis, kategori, status, mulai, akhir, balik].join("|")}
           nama="Daftar Stok"
           urut={() => setBalik(!balik)}
-          grup={grup}
+          rapat
+          grup={grupKolom}
+          rincianAktif={rincian}
+          toggleGrup={(g) => setRincian((lama) =>
+            lama.includes(g) ? lama.filter((k) => k !== g) : [...lama, g],
+          )}
           kolomAngka={kolomAngka}
           kolom={cols}
           baris={balik ? rows.reverse() : rows}
