@@ -5,6 +5,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 
 // Data tampilan tetap untuk perbandingan. Tes transaksi P4 memakai Supabase lokal.
 const states = ["Draf", "Menunggu", "Diproses", "Diterima", "Void"];
+const namaLama = "Tepung Terigu Contoh Kemasan Lama CK";
 function docs(prefix: string, statuses: string[]) {
   return statuses.map((status, i) => ({
     id: prefix + i,
@@ -14,6 +15,8 @@ function docs(prefix: string, statuses: string[]) {
     status,
     supplier_id: "s",
     total: 61000,
+    catatan: "Catatan contoh",
+    ...(prefix === "FP" ? { nomor_supplier: "REF-" + (i + 1) } : {}),
   }));
 }
 const baris = {
@@ -29,13 +32,13 @@ const baris = {
 const data: Record<string, unknown> = {
   ck_purchase_order: docs("PO", states),
   ck_faktur: docs("FP", ["Draf", "Diterima", "Void"]),
-  ck_supplier: [{ id: "s", nama: "Supplier Tepung", status: "aktif" }],
+  ck_supplier: [{ id: "s", nama: "Supplier Tepung", status: "aktif", kota: "Kota Contoh" }],
   ck_kategori: [
     { id: "k", nama: "Bahan kering" },
     { id: "k2", nama: "Rempah" },
   ],
   ck_bahan: [
-    { id: "b", nama: "Tepung Terigu", sku: "P4-UI", kategori_id: "k", status: "aktif" },
+    { id: "b", nama: namaLama, sku: "P4-UI", kategori_id: "k", status: "aktif" },
     { id: "b2", nama: "Jahe", sku: "P4-JAHE", kategori_id: "k2", status: "aktif" },
   ],
   ck_bahan_satuan: [
@@ -117,9 +120,16 @@ for (const tema of ["terang", "gelap"])
         (t) => localStorage.setItem("ssn-theme", t),
         tema === "gelap" ? "dark" : "light",
       );
-    await page.route("**/rest/v1/ck_*", (r) =>
-      r.fulfill({ json: data[new URL(r.request().url()).pathname.split("/").pop()!] ?? [] }),
-    );
+    await page.route("**/rest/v1/ck_*", (r) => {
+      const url = new URL(r.request().url());
+      const view = url.pathname.split("/").pop()!;
+      if (url.searchParams.get("po_id") === "eq.PO2") {
+        if (view === "ck_purchase_order_baris")
+          return r.fulfill({ json: [baris, { ...baris, id: "b2-bar", bahan_id: "b2", satuan: "g" }] });
+        if (view === "ck_sisa_po") return r.fulfill({ json: [{ po_baris_id: "b1", sudah_diterima: 1 }] });
+      }
+      return r.fulfill({ json: data[view] ?? [] });
+    });
     const bentuk = ["height", "border-radius", "font-size", "padding-left", "padding-right"];
 
     const judul = ["font-size", "font-weight", "letter-spacing", "line-height"];
@@ -232,7 +242,7 @@ for (const tema of ["terang", "gelap"])
       ]) {
         await expect(kalender.getByRole("button", { name: nama, exact: true })).toBeVisible();
       }
-      await shot("filter-tanggal");
+      if (process.env.P4_SCREENSHOTS !== "tinjauan-b") await shot("filter-tanggal");
       await kalender.getByRole("button", { name: "Kemarin", exact: true }).click();
       await kalender.getByRole("button", { name: "Batal", exact: true }).click();
       await expect(tanggal).toBeVisible();
@@ -250,18 +260,29 @@ for (const tema of ["terang", "gelap"])
       await expect(tabelDokumen.getByRole("row")).toHaveCount(jumlahBaris);
       await page.clock.setFixedTime(new Date());
       if (jenis === "PO") {
-        await page.getByRole("button", { name: "Aksi PO-20261127-002" }).click();
+        await page.getByRole("button", { name: "Aksi PO-20261127-003" }).click();
         await page.getByRole("menuitem", { name: "Buat Faktur Pembelian" }).click();
         await expect(page.getByRole("combobox", { name: "Purchase Order", exact: true })).toContainText(
-          "PO-20261127-002",
+          "PO-20261127-003",
+        );
+        const tabel = page.getByRole("table", { name: "Penerimaan Faktur" });
+        const lengkap = tabel.getByRole("row").filter({ hasText: namaLama });
+        await expect(lengkap.getByText("Lengkap", { exact: true })).toBeVisible();
+        await expect(lengkap.getByLabel("Diterima", { exact: true })).toBeDisabled();
+        await expect(tabel.getByRole("row").filter({ hasText: "Jahe" }).getByLabel("Diterima")).toBeEnabled();
+        await expect(tabel.getByRole("button", { name: /^Hapus / })).toHaveCount(0);
+        const produk = lengkap.getByRole("cell").first();
+        await expect(produk).toHaveCSS("white-space", "normal");
+        expect((await produk.getByText(namaLama, { exact: true }).boundingBox())!.width).toBeLessThanOrEqual(
+          160,
         );
       }
       await page.goto("/central-kitchen/" + slug + "/?id=" + jenis + "0");
-      await expect(page.getByRole("button", { name: "Ubah Draf" })).toBeEnabled();
+      await expect(page.getByRole("button", { name: "Ubah" })).toBeEnabled();
       await ref.goto("/gaya/b/faktur/", { waitUntil: "domcontentloaded" });
       await expect(ref.getByRole("button", { name: "Simpan final" })).toBeVisible();
       for (const layar of ["detail", "form"]) {
-        if (layar === "form") await page.getByRole("button", { name: "Ubah Draf" }).click();
+        if (layar === "form") await page.getByRole("button", { name: "Ubah" }).click();
         const nyata = page.locator("[data-slot=card]:visible"),
           contoh = ref.locator("[data-slot=card]:visible");
         const balik = page.getByRole("link", { name: /Kembali ke (Purchase Order|Faktur Pembelian)/ });
@@ -270,19 +291,17 @@ for (const tema of ["terang", "gelap"])
         );
         await expect(page.locator("#harga-0")).toHaveValue("Rp61.000");
         if (layar === "detail") {
-          if (jenis === "PO") {
-            await page.emulateMedia({ media: "print" });
-            const cetak = page.locator(".po-cetak");
-            await expect(cetak.getByText("Status · Draf")).toBeVisible();
-            await expect(cetak.locator("tbody td").nth(1)).toHaveText("P4-UI");
-            await expect(cetak.locator("footer")).toHaveCSS("text-align", "right");
-            await page.emulateMedia({ media: "screen" });
-          }
+          const ringkasan = page.getByRole("region", { name: "Ringkasan" });
+          await expect(ringkasan.getByRole("button")).toHaveText(["Hapus", "Ubah", "Simpan Final"]);
           await expect(page.getByRole("button", { name: /Hapus baris|Atur Barang/ })).toHaveCount(0);
           for (const input of await page.locator("[data-slot=card]:visible input:visible").all()) {
-            await expect(input).toHaveJSProperty("readOnly", true);
-            await expect(input).toBeEnabled();
-            await expect(input).toHaveCSS("opacity", "1");
+            await expect(input).toBeDisabled();
+          }
+          await expect(page.getByLabel("Catatan")).toBeDisabled();
+          if (jenis === "FP") {
+            await expect(page.getByLabel("No. Faktur Supplier")).toHaveValue("REF-1");
+            await expect(page.getByLabel("Pemasok", { exact: true })).toHaveValue("Supplier Tepung");
+            await expect(page.getByLabel("Detail pemasok")).toContainText("Kota Contoh");
           }
         }
         await cocok("judul " + layar, page.locator("h1:visible"), ref.locator("h1"), judul);
@@ -302,7 +321,28 @@ for (const tema of ["terang", "gelap"])
           bentuk,
         );
         await cocok("jumlah", page.locator('[id^="qty-"]'), ref.locator('[id^="qty-"]'), bentuk);
-        await cocok("baris barang", page.getByTestId("baris-barang"), ref.getByTestId("baris-barang"), kartu);
+        if (jenis === "PO") {
+          await cocok(
+            "baris barang",
+            page.getByTestId("baris-barang"),
+            ref.getByTestId("baris-barang"),
+            kartu,
+          );
+        } else {
+          const penerimaan = page.getByRole("table", { name: "Penerimaan Faktur" });
+          await expect(penerimaan.getByRole("columnheader")).toHaveText([
+            "Produk",
+            "Harga Beli (Rp)",
+            "Satuan",
+            "Diterima",
+            "Total (Rp)",
+            ...(layar === "form" ? ["Aksi"] : []),
+          ]);
+          const hargaY = (await penerimaan.getByLabel("Harga Beli", { exact: true }).boundingBox())!.y;
+          const qtyY = (await penerimaan.getByLabel("Diterima", { exact: true }).boundingBox())!.y;
+          expect(Math.abs(hargaY - qtyY)).toBeLessThan(1);
+          if (viewport!.width === 360) await cekBeku(penerimaan, 0);
+        }
         await cocok(
           "ringkasan",
           page.getByRole("region", { name: "Ringkasan" }),
@@ -317,7 +357,14 @@ for (const tema of ["terang", "gelap"])
             bentuk,
           );
         if (layar === "form") {
-          await expect(page.getByLabel("Catatan")).toHaveAttribute("rows", "4");
+          const catatan = page.getByLabel("Catatan");
+          await expect(catatan).toHaveAttribute("rows", "4");
+          await expect(catatan).toBeEnabled();
+          const latar = await catatan.evaluate((el) => [
+            getComputedStyle(el).backgroundColor,
+            getComputedStyle(el.closest("[data-slot=card]")!).backgroundColor,
+          ]);
+          expect(latar[0]).not.toBe(latar[1]);
           if (jenis === "FP")
             await expect(page.locator("fieldset").first().getByRole("combobox").first()).toHaveAttribute(
               "id",
@@ -333,27 +380,37 @@ for (const tema of ["terang", "gelap"])
           await expect(pilihSemua).toHaveJSProperty("indeterminate", true);
           await expect(tabel.getByRole("cell", { name: "sak, kg", exact: true })).toBeVisible();
           if (viewport!.width === 360) await cekBeku(tabel, 1);
-          await expect(tabel.locator("tbody tr td:nth-child(2)")).toHaveText(["Jahe", "Tepung Terigu"]);
+          await expect(tabel.locator("tbody tr td:nth-child(2)")).toHaveText(["Jahe", namaLama]);
           await page.getByRole("button", { name: "Filter Kategori" }).click();
           await page.getByRole("option", { name: "Rempah", exact: true }).click();
           await page.keyboard.press("Escape");
-          await expect(tabel.getByText("Tepung Terigu")).toHaveCount(0);
+          await expect(tabel.getByText(namaLama)).toHaveCount(0);
           await pilihSemua.check();
           await expect(page.getByText("2 dipilih")).toBeVisible();
           await pilihSemua.uncheck();
           await page.getByRole("button", { name: /^Kategori/ }).click();
           await page.getByText("Hapus filter", { exact: true }).click();
           await page.keyboard.press("Escape");
-          await expect(tabel.getByText("Tepung Terigu")).toBeVisible();
+          await expect(tabel.getByText(namaLama)).toBeVisible();
           await page.getByLabel("Cari barang").fill("P4-UI");
           await expect(pilihSemua).toBeChecked();
           await page.getByLabel("Cari barang").fill("");
           await expect(page.getByText("1 dipilih")).toBeVisible();
-          await shot("atur-barang");
+          if (process.env.P4_SCREENSHOTS !== "tinjauan-b") await shot("atur-barang");
           await page.getByRole("button", { name: "Batal" }).click();
         }
       }
     }
+    await page.route("**/rest/v1/ck_faktur?*", (r) => r.fulfill({ json: docs("FP", ["Diterima", "Void"]) }));
+    await page.goto("/central-kitchen/faktur-pembelian/");
+    const ikon = page.getByRole("button", { name: "Lihat detail FP-20261127-001" });
+    await expect(ikon).toBeVisible();
+    await expect(page.getByRole("button", { name: "Void FP-20261127-001" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Void FP-20261127-002" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Aksi FP-/ })).toHaveCount(0);
+    await ikon.focus();
+    await expect(page.getByRole("tooltip")).toHaveText("Lihat detail");
+
     await page.route("**/rest/v1/ck_purchase_order?*", (r) => r.fulfill({ json: docs("PO", ["Draf"]) }));
     await page.goto("/central-kitchen/faktur-pembelian/?po=PO0");
     await expect(page.getByRole("alert").filter({ hasText: "PO ini tidak tersedia" })).toBeVisible();

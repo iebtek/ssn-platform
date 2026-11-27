@@ -18,7 +18,13 @@ import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Field, FieldLabel, FieldGroup, FieldSet } from "../../gaya/b/_ui/field";
 import * as ProductSelect from "../../gaya/b/_ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../gaya/b/_ui/table";
-import { ArrowLeft, CheckCircle2, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ChevronDown, Plus, Trash2 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@ssn/ui/components/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -41,10 +47,13 @@ import { Daftar, Status, gulirTabel } from "./daftar";
 
 import {
   bisaFaktur,
+  aksiDok,
   hariIni,
+  hapusDraf,
   barisDok,
   barisPO,
   katalog,
+  type AksiDok,
   type Baris,
   type Dok,
   type Jenis,
@@ -55,16 +64,36 @@ import { ProductFilter } from "./filter";
 
 type ChoiceProps = {
   id: string;
+  labelId?: string;
   value: string;
   onChange: (value: string) => void;
   values: { name: string; value: string }[];
   disabled: boolean;
   placeholder: string;
   readOnly?: boolean;
+  triggerClassName?: string;
 };
 
-function Choice({ id, value, onChange, values, disabled, placeholder, readOnly }: ChoiceProps) {
-  if (readOnly) return <Input id={id} readOnly value={values.find((v) => v.value === value)?.name ?? ""} />;
+function Choice({
+  id,
+  labelId,
+  value,
+  onChange,
+  values,
+  disabled,
+  placeholder,
+  readOnly,
+  triggerClassName,
+}: ChoiceProps) {
+  if (readOnly)
+    return (
+      <Input
+        id={id}
+        aria-labelledby={labelId}
+        disabled
+        value={values.find((v) => v.value === value)?.name ?? ""}
+      />
+    );
   return (
     <ProductSelect.Select
       items={values.map((item) => ({ label: item.name, value: item.value }))}
@@ -72,7 +101,7 @@ function Choice({ id, value, onChange, values, disabled, placeholder, readOnly }
       onValueChange={(v) => onChange(v ?? "")}
       disabled={disabled}
     >
-      <ProductSelect.SelectTrigger id={id} className="w-full">
+      <ProductSelect.SelectTrigger id={id} aria-labelledby={labelId} className={triggerClassName ?? "w-full"}>
         <ProductSelect.SelectValue placeholder={placeholder} />
       </ProductSelect.SelectTrigger>
       <ProductSelect.SelectContent>
@@ -104,10 +133,25 @@ function subtotal(b: Baris) {
   if (b.nilaiTersimpan !== undefined) return b.nilaiTersimpan;
   return b.nominal !== undefined ? Math.round(angka(b.nominal) ?? 0) : invoiceSubtotal(b.jumlah, b.harga);
 }
+function hitungPenerimaan(rows: Baris[]) {
+  return purchaseOrder(
+    Object.fromEntries(rows.map((b) => [b.bahan, b.dipesan ?? 0])),
+    "Final",
+    [{ id: "sebelum", state: "Final", amounts: Object.fromEntries(rows.map((b) => [b.bahan, b.lalu])) }],
+    Object.fromEntries(rows.map((b) => [b.bahan, angka(b.jumlah) ?? 0])),
+  );
+}
+function pesanValidasiPenerimaan(dariPO: boolean, hasil: ReturnType<typeof hitungPenerimaan>) {
+  if (!dariPO || hasil.canSave) return "";
+  return hasil.lines.some((b) => b.error)
+    ? "Diterima melebihi sisa."
+    : "Isi Diterima pada minimal satu barang.";
+}
 function kosong(): Dok {
   return {
     id: "",
     nomor: "",
+    nomorSupplier: "",
     tanggal: hariIni(),
     status: "Draf",
     supplier: "",
@@ -166,7 +210,7 @@ function LayarPembelian({
   const [dok, setDok] = useState<Dok>(kosong);
   const [rows, setRows] = useState<Baris[]>([]);
   const [layar, setLayar] = useState<"daftar" | "form" | "detail">("daftar");
-  const [dialog, setDialog] = useState<"" | "barang" | "final" | "void" | "cetak">("");
+  const [dialog, setDialog] = useState<"" | "barang" | "final" | "void" | "cetak" | "hapus">("");
   const [pilihan, setPilihan] = useState<string[]>([]);
   const [cari, setCari] = useState("");
   const [kategori, setKategori] = useState<string[]>([]);
@@ -181,19 +225,8 @@ function LayarPembelian({
   const baca = layar === "detail";
   const dariPO = faktur && !!dok.po;
   const status = faktur ? ["Draf", "Diterima", "Void"] : ["Draf", "Menunggu", "Diproses", "Diterima", "Void"];
-  const penerimaan = purchaseOrder(
-    Object.fromEntries(rows.map((b) => [b.bahan, b.dipesan ?? 0])),
-    "Final",
-    [{ id: "sebelum", state: "Final", amounts: Object.fromEntries(rows.map((b) => [b.bahan, b.lalu])) }],
-    Object.fromEntries(rows.map((b) => [b.bahan, angka(b.jumlah) ?? 0])),
-  );
-  const lebih = penerimaan.lines.some((b) => b.error);
-  const petunjuk =
-    dariPO && !penerimaan.canSave
-      ? lebih
-        ? "Diterima melebihi sisa."
-        : "Isi Diterima pada minimal satu barang."
-      : "";
+  const penerimaan = hitungPenerimaan(rows);
+  const petunjuk = pesanValidasiPenerimaan(dariPO, penerimaan);
   const total = rows.reduce((sum, b) => sum + subtotal(b), 0);
   useEffect(() => {
     let aktif = true;
@@ -300,14 +333,27 @@ function LayarPembelian({
     setPesan("");
     setDialog("");
   }
-  function buka(d: Dok) {
+  function buka(d: Dok, aksi: AksiDok) {
+    if (aksi === "faktur") {
+      buatFaktur(d, false);
+      return;
+    }
+    if (aksi === "salin") {
+      void kerja(() => salinPO(d));
+      return;
+    }
     ingatPosisi();
     void kerja(async () => {
       const items = await barisDok(jenis, d);
       setPilihPO(!!d.po);
       setDok(d);
       setRows(items);
-      setLayar("detail");
+      setLayar(aksi === "ubah" ? "form" : "detail");
+      if (aksi === "hapus" || aksi === "cetak" || aksi === "void") {
+        setAlasan("");
+        setDialog(aksi);
+      }
+      if (aksi === "final") siapkanFinal(d, items);
     });
   }
   function baru() {
@@ -356,15 +402,29 @@ function LayarPembelian({
       </Field>
     );
   }
-  function validasi(draf: boolean) {
-    if (faktur && pilihPO && !dok.po) return ["sumber-po", "Pilih PO final terlebih dahulu."];
-    if (!dok.tanggal || !dok.supplier)
-      return [!dok.tanggal ? "tanggal" : "supplier", "Isi tanggal dan pilih supplier."];
-    if (!draf && !rows.length) return ["barang", "Pilih minimal satu barang."];
-    if (!draf && petunjuk) return ["barang", petunjuk];
-    for (const [i, b] of rows.entries()) {
+  function pilihBahan(b: Baris, id: string) {
+    const unit = data?.satuan.find((s) => s.bahan_id === id && s.urutan === 1);
+    if (!unit) return;
+    baris(b.bahan, {
+      bahan: id,
+      satuan: unit.satuan!,
+      faktor: 1,
+      harga: unit.harga_beli == null ? "" : formatNumber(unit.harga_beli),
+      nominal: undefined,
+    });
+  }
+  function validasi(draf: boolean, d: Dok, items: Baris[], pakaiPO: boolean) {
+    if (faktur && pakaiPO && !d.po) return ["sumber-po", "Pilih PO final terlebih dahulu."];
+    if (!d.tanggal || !d.supplier)
+      return [!d.tanggal ? "tanggal" : "supplier", "Isi tanggal dan pilih supplier."];
+    if (Array.from(d.nomorSupplier).length > 50)
+      return ["nomor-supplier", "No. Faktur Supplier maksimal 50 karakter."];
+    if (!draf && !items.length) return ["barang", "Pilih minimal satu barang."];
+    const pesanPenerimaan = pesanValidasiPenerimaan(!!d.po, hitungPenerimaan(items));
+    if (!draf && pesanPenerimaan) return ["barang", pesanPenerimaan];
+    for (const [i, b] of items.entries()) {
       const qty = angka(b.jumlah);
-      if ((b.jumlah && qty === undefined) || (!draf && !dariPO && !qty))
+      if ((b.jumlah && qty === undefined) || (!draf && !d.po && !qty))
         return ["qty-" + i, "Periksa jumlah barang."];
       const nilai = b.nominal ?? b.harga;
       if ((nilai && angka(nilai) === undefined) || (!draf && (qty ?? 0) > 0 && angka(nilai) === undefined))
@@ -372,11 +432,23 @@ function LayarPembelian({
     }
     return null;
   }
-  function kirim(draf: boolean) {
-    const salah = validasi(draf);
+  function tampilkanValidasi(salah: string[]) {
+    setLokasiGalat(salah[0]);
+    setGalat(salah[1]);
+  }
+  function siapkanFinal(d: Dok, items: Baris[]) {
+    const salah = validasi(false, d, items, !!d.po);
     if (salah) {
-      setLokasiGalat(salah[0]);
-      setGalat(salah[1]);
+      tampilkanValidasi(salah);
+      return;
+    }
+    setDialog("final");
+  }
+  function kirim(draf: boolean) {
+    const salah = validasi(draf, dok, rows, pilihPO);
+    if (salah) {
+      setDialog("");
+      tampilkanValidasi(salah);
       return;
     }
     if (!draf && dialog !== "final") {
@@ -401,8 +473,9 @@ function LayarPembelian({
           po_baris_id: dariPO ? b.ref : undefined,
         })),
       };
+      const payloadFaktur = { ...payload, po_id: dok.po || undefined, nomor_supplier: dok.nomorSupplier };
       const hasil = faktur
-        ? await jalankanCK("ck_simpan_faktur", { ...payload, po_id: dok.po || undefined })
+        ? await jalankanCK("ck_simpan_faktur", payloadFaktur)
         : await jalankanCK("ck_simpan_po", payload);
       const baru = {
         ...dok,
@@ -421,6 +494,53 @@ function LayarPembelian({
       setRows(await barisDok(jenis, saved));
       setPesan([baru.nomor + " tersimpan.", ...hasil.peringatan].join(" "));
     });
+  }
+  function hapusDok() {
+    setDialog("");
+    void kerja(async () => {
+      await hapusDraf(jenis, dok.id);
+      setData(
+        (lama) =>
+          lama && {
+            ...lama,
+            daftar: lama.daftar.filter((d) => d.id !== dok.id),
+            po: faktur ? lama.po : lama.po.filter((d) => d.id !== dok.id),
+          },
+      );
+      if (id || poAwal) router.replace(alamatDaftar);
+      setLayar("daftar");
+      setPesan(dok.nomor + " dihapus.");
+    });
+  }
+  async function salinPO(d: Dok, items?: Baris[]) {
+    const teks = (baris: Baris[]) =>
+      [
+        "Purchase Order " + d.nomor,
+        namaSupplier(d.supplier),
+        ...baris.map((b) =>
+          [
+            data?.bahan.find((x) => x.id === b.bahan)?.nama ?? "Bahan terhapus",
+            b.jumlah + " " + b.satuan,
+            ...(data?.izin ? [formatRupiah(subtotal(b))] : []),
+          ].join(" · "),
+        ),
+        ...(data?.izin ? ["Total " + formatRupiah(d.total)] : []),
+        ...(d.catatan ? ["Catatan: " + d.catatan] : []),
+      ].join("\n");
+    try {
+      if (items) {
+        await navigator.clipboard.writeText(teks(items));
+      } else if (typeof ClipboardItem === "function") {
+        // WebKit mengharuskan clipboard dipanggil saat klik, sebelum selesai memuat baris.
+        const isi = barisDok("po", d).then((baris) => new Blob([teks(baris)], { type: "text/plain" }));
+        await navigator.clipboard.write([new ClipboardItem({ "text/plain": isi })]);
+      } else {
+        await navigator.clipboard.writeText(teks(await barisDok("po", d)));
+      }
+    } catch {
+      throw new Error("Teks PO gagal disalin. Coba lagi.");
+    }
+    setPesan("Teks " + d.nomor + " disalin.");
   }
   function voidDok() {
     setDialog("");
@@ -450,6 +570,8 @@ function LayarPembelian({
   }, [galat, pesan]);
   const daftarPO = data?.po.filter(bisaFaktur) ?? [];
   const namaSupplier = (id: string) => data?.supplier.find((s) => s.id === id)?.nama ?? "Supplier terhapus";
+  const pemasok = data?.supplier.find((s) => s.id === dok.supplier);
+  const tindakan = aksiDok(jenis, dok);
   const umpan = (
     <>
       {galat && (
@@ -505,11 +627,11 @@ function LayarPembelian({
     >
       <div className={layar === "daftar" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
         <Daftar
+          jenis={jenis}
           umpan={layar === "daftar" && umpan}
-          buatFaktur={!faktur ? (d) => buatFaktur(d, false) : undefined}
           judul={judul}
           buat={baru}
-          buka={buka}
+          pilihAksi={buka}
           data={data}
           status={status}
           sibuk={sibuk}
@@ -542,7 +664,7 @@ function LayarPembelian({
           </header>
           {umpan}
           <div className="flex flex-1 flex-col gap-4">
-            <Card className="bg-sidebar p-4 md:p-6">
+            <Card className="p4-kartu-isian bg-sidebar p-4 md:p-6">
               <div className="flex items-center justify-between gap-2">
                 <h2 id="info-dok" className="text-base font-semibold">
                   Informasi Dokumen
@@ -592,16 +714,20 @@ function LayarPembelian({
                       </>,
                     )}
                   {field(
-                    "Supplier",
+                    faktur && baca ? "Pemasok" : "Supplier",
                     "supplier",
                     <Choice
                       readOnly={baca}
                       id="supplier"
                       value={dok.supplier}
                       onChange={(supplier) => ubah({ supplier })}
-                      values={data.supplier
-                        .filter((s) => s.aktif || s.id === dok.supplier)
-                        .map((s) => ({ name: s.nama, value: s.id }))}
+                      values={
+                        baca
+                          ? [{ name: pemasok?.nama ?? "—", value: dok.supplier }]
+                          : data.supplier
+                              .filter((s) => s.aktif || s.id === dok.supplier)
+                              .map((s) => ({ name: s.nama, value: s.id }))
+                      }
                       disabled={sibuk || baca || pilihPO}
                       placeholder="Pilih supplier"
                     />,
@@ -611,7 +737,7 @@ function LayarPembelian({
                     "tanggal",
                     <Input
                       id="tanggal"
-                      readOnly={baca}
+                      disabled={baca}
                       className="max-w-full"
                       type="date"
                       value={dok.tanggal}
@@ -621,13 +747,47 @@ function LayarPembelian({
                   {field(
                     "Nomor dokumen",
                     "nomor",
-                    <Input id="nomor" readOnly value={dok.nomor} placeholder="Otomatis saat disimpan" />,
+                    <Input id="nomor" disabled value={dok.nomor} placeholder="Otomatis saat disimpan" />,
                   )}
+                  {faktur &&
+                    field(
+                      "No. Faktur Supplier",
+                      "nomor-supplier",
+                      <>
+                        <Input
+                          id="nomor-supplier"
+                          maxLength={50}
+                          disabled={baca}
+                          value={baca ? dok.nomorSupplier || "—" : dok.nomorSupplier}
+                          aria-describedby={baca ? undefined : "nomor-supplier-petunjuk"}
+                          onChange={(e) => ubah({ nomorSupplier: e.target.value })}
+                        />
+                        {!baca && (
+                          <p id="nomor-supplier-petunjuk" className="text-sm text-muted-foreground">
+                            Boleh dikosongkan
+                          </p>
+                        )}
+                      </>,
+                    )}
                 </FieldGroup>
               </FieldSet>
+              {faktur && baca && (
+                <dl aria-label="Detail pemasok" className="grid gap-2 md:grid-cols-3">
+                  {[
+                    ["Alamat", pemasok?.alamat],
+                    ["Kota", pemasok?.kota],
+                    ["Telepon", pemasok?.telepon],
+                  ].map(([label, nilai]) => (
+                    <div key={label} className="min-w-0">
+                      <dt className="text-muted-foreground">{label}</dt>
+                      <dd className="wrap-break-word">{nilai?.trim() || "—"}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
               {dok.alasan && <p>Alasan Void · {dok.alasan}</p>}
             </Card>
-            <Card className="bg-sidebar p-4 md:p-6">
+            <Card className="p4-kartu-isian min-w-0 bg-sidebar p-4 md:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-semibold">{faktur ? "Barang Diterima" : "Barang Dipesan"}</h2>
                 {!baca && !pilihPO && (
@@ -648,198 +808,362 @@ function LayarPembelian({
                 )}
               </div>
               {!rows.length && <p>{galat && lokasiGalat === "barang" ? galat : "Belum ada barang."}</p>}
-              {rows.map((b, i) => {
-                const item = data.bahan.find((x) => x.id === b.bahan);
-                const units = data.satuan.filter((s) => s.bahan_id === b.bahan);
-                const dasar = units.find((s) => s.urutan === 1)?.satuan ?? b.satuan;
-                const lengkap = dariPO && b.lalu === (b.dipesan ?? 0);
-                const label = dariPO ? "Diterima" : "Jumlah";
-                return (
-                  <FieldSet
-                    aria-labelledby={"barang-" + i}
-                    data-testid="baris-barang"
-                    key={b.bahan}
-                    disabled={!baca && (sibuk || lengkap)}
-                    className="min-w-0 rounded-lg border bg-background p-4"
+              {faktur && rows.length > 0 && (
+                <div
+                  onScrollCapture={gulirTabel}
+                  className="p4-beku min-w-0 overflow-hidden rounded-lg border bg-background"
+                >
+                  <Table
+                    aria-label="Penerimaan Faktur"
+                    tabIndex={0}
+                    className="w-full focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&_td]:align-top"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 id={"barang-" + i} className="font-semibold leading-6">
-                        Barang {i + 1}
-                      </h3>
-                      {!baca && !pilihPO && (
-                        <Button
-                          variant="outline"
-                          className="invoice-remove mt-2"
-                          disabled={baca || sibuk}
-                          aria-label={"Hapus baris " + (i + 1)}
-                          onClick={() => setRows(rows.filter((r) => r.bahan !== b.bahan))}
-                        >
-                          <Trash2 className="size-4" />
-                          Hapus
-                        </Button>
-                      )}
-                    </div>
-                    {dariPO && baca && dok.status !== "Draf" && (
-                      <p>
-                        Dipesan {formatNumber(b.dipesan ?? 0)} · Sisa PO saat ini{" "}
-                        {formatNumber(
+                    <TableHeader className="bg-muted">
+                      <TableRow>
+                        <TableHead scope="col">Produk</TableHead>
+                        {data.izin && (
+                          <TableHead scope="col" className="text-right">
+                            Harga Beli (Rp)
+                          </TableHead>
+                        )}
+                        <TableHead scope="col">Satuan</TableHead>
+                        <TableHead scope="col" className="text-right">
+                          Diterima
+                        </TableHead>
+                        {dariPO && (
+                          <TableHead scope="col" className="text-right">
+                            Sisa
+                          </TableHead>
+                        )}
+                        {data.izin && (
+                          <TableHead scope="col" className="text-right">
+                            Total (Rp)
+                          </TableHead>
+                        )}
+                        {!baca && !dariPO && (
+                          <TableHead scope="col" className="sr-only">
+                            Aksi
+                          </TableHead>
+                        )}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {rows.map((b, i) => {
+                        const item = data.bahan.find((x) => x.id === b.bahan);
+                        const nama = item?.nama ?? "Bahan terhapus";
+                        const units = data.satuan.filter((s) => s.bahan_id === b.bahan);
+                        const dasar = units.find((s) => s.urutan === 1)?.satuan ?? b.satuan;
+                        const lengkap = dariPO && b.lalu >= (b.dipesan ?? 0);
+                        const terkunci = baca || sibuk || lengkap;
+                        const berlebih = !baca && dariPO && !!penerimaan.lines[i]?.error;
+                        const sisa =
                           dok.status === "Void"
                             ? Math.max(0, (b.dipesan ?? 0) - b.lalu)
-                            : penerimaan.lines[i].remaining,
-                        )}{" "}
-                        {b.satuan}
-                      </p>
-                    )}
-                    {dariPO && (!baca || dok.status === "Draf") && (
-                      <p>
-                        Dipesan {formatNumber(b.dipesan ?? 0)} · Sudah diterima {formatNumber(b.lalu)} · Sisa{" "}
-                        {formatNumber(penerimaan.lines[i].remaining)} {b.satuan}
-                        {lengkap && " · Lengkap"}
-                      </p>
-                    )}
-                    {!faktur && baca && (
-                      <p>
-                        Sisa {formatNumber(Math.max(0, (b.dipesan ?? 0) - b.lalu))} {b.satuan}
-                      </p>
-                    )}
-                    <div className="grid min-w-0 grid-cols-2 gap-4 lg:grid-cols-[2fr_repeat(4,minmax(0,1fr))] [&>:first-child]:col-span-2 lg:[&>:first-child]:col-span-1">
-                      {field(
-                        "Bahan",
-                        "material-" + i,
-                        <Choice
-                          readOnly={baca}
-                          id={"material-" + i}
-                          value={b.bahan}
-                          disabled={baca || sibuk || dariPO}
-                          placeholder="Pilih bahan"
-                          values={[
-                            { name: item?.nama ?? "Bahan terhapus", value: b.bahan },
-                            ...data.bahan
-                              .filter((x) => x.aktif && !rows.some((r) => r.bahan === x.id))
-                              .map((x) => ({ name: x.nama, value: x.id })),
-                          ]}
-                          onChange={(id) => {
-                            const u = data.satuan.find((s) => s.bahan_id === id && s.urutan === 1)!;
-                            baris(b.bahan, {
-                              bahan: id,
-                              satuan: u.satuan!,
-                              faktor: 1,
-                              harga: u.harga_beli == null ? "" : formatNumber(u.harga_beli),
-                              nominal: undefined,
-                            });
-                          }}
-                        />,
-                      )}
-                      {field(
-                        label,
-                        "qty-" + i,
-                        <Input
-                          id={"qty-" + i}
-                          readOnly={baca}
-                          inputMode="decimal"
-                          aria-invalid={
-                            (!!galat && lokasiGalat === "qty-" + i) ||
-                            (!baca && dariPO && !!penerimaan.lines[i]?.error)
-                          }
-                          value={b.jumlah}
-                          onChange={(e) => baris(b.bahan, { jumlah: isian(e.target.value) })}
-                        />,
-                      )}
-                      {!baca && dariPO && penerimaan.lines[i]?.error && (
-                        <p className="text-sm text-destructive">Diterima melebihi sisa.</p>
-                      )}
-                      {field(
-                        "Satuan",
-                        "unit-" + i,
-                        <Choice
-                          readOnly={baca}
-                          id={"unit-" + i}
-                          value={b.satuan}
-                          disabled={baca || sibuk || dariPO}
-                          values={[
-                            ...new Set([
-                              b.satuan,
-                              ...units.filter((s) => s.status === "aktif").map((s) => s.satuan!),
-                            ]),
-                          ].map((u) => ({ name: u, value: u }))}
-                          placeholder="Pilih satuan"
-                          onChange={(v) => {
-                            const u = units.find((s) => s.satuan === v)!;
-                            baris(b.bahan, {
-                              satuan: v,
-                              faktor: u.konversi_ke_dasar!,
-                              harga: u.harga_beli == null ? "" : formatNumber(u.harga_beli),
-                              nominal: undefined,
-                            });
-                          }}
-                        />,
-                      )}
-                      {data.izin &&
-                        field(
-                          "Harga satuan",
-                          "harga-" + i,
-                          <Input
-                            id={"harga-" + i}
-                            readOnly={baca}
-                            inputMode="decimal"
-                            value={uang(
-                              b.nominal !== undefined && angka(b.jumlah)
-                                ? formatNumber((angka(b.nominal) ?? 0) / angka(b.jumlah)!)
-                                : b.harga,
+                            : (penerimaan.lines[i]?.remaining ?? 0);
+                        const harga =
+                          b.nominal !== undefined && angka(b.jumlah)
+                            ? formatNumber((angka(b.nominal) ?? 0) / angka(b.jumlah)!)
+                            : b.harga;
+                        return (
+                          <TableRow key={b.bahan} data-testid="baris-barang">
+                            <TableCell className="w-44 min-w-36 max-w-44 whitespace-normal wrap-anywhere">
+                              {baca || dariPO ? (
+                                <span className="block max-w-40 font-medium">{nama}</span>
+                              ) : (
+                                <>
+                                  <span id={"label-produk-" + i} className="sr-only">
+                                    Produk
+                                  </span>
+                                  <Choice
+                                    id={"material-" + i}
+                                    labelId={"label-produk-" + i}
+                                    value={b.bahan}
+                                    placeholder="Pilih bahan"
+                                    disabled={sibuk}
+                                    triggerClassName="min-h-8 w-full py-1 whitespace-normal wrap-anywhere data-[size=default]:h-auto *:data-[slot=select-value]:block"
+                                    values={[
+                                      { name: nama, value: b.bahan },
+                                      ...data.bahan
+                                        .filter((x) => x.aktif && !rows.some((r) => r.bahan === x.id))
+                                        .map((x) => ({ name: x.nama, value: x.id })),
+                                    ]}
+                                    onChange={(id) => pilihBahan(b, id)}
+                                  />
+                                </>
+                              )}
+                              {dariPO && (
+                                <p className="text-xs text-muted-foreground">
+                                  Dipesan {formatNumber(b.dipesan ?? 0)} · Sudah diterima{" "}
+                                  {formatNumber(b.lalu)}
+                                </p>
+                              )}
+                            </TableCell>
+                            {data.izin && (
+                              <TableCell className="min-w-32">
+                                <Input
+                                  id={"harga-" + i}
+                                  aria-label="Harga Beli"
+                                  className="text-right tabular-nums"
+                                  disabled={terkunci}
+                                  inputMode="decimal"
+                                  value={uang(harga)}
+                                  onChange={(e) =>
+                                    baris(b.bahan, {
+                                      harga: isian(e.target.value.replace(/^([−-]?)Rp/, "$1")),
+                                      nominal: undefined,
+                                    })
+                                  }
+                                />
+                              </TableCell>
                             )}
-                            onChange={(e) =>
-                              baris(b.bahan, {
-                                harga: isian(e.target.value.replace(/^([−-]?)Rp/, "$1")),
-                                nominal: undefined,
-                              })
-                            }
+                            <TableCell className="min-w-24">
+                              <span id={"label-unit-" + i} className="sr-only">
+                                Satuan
+                              </span>
+                              <Choice
+                                id={"unit-" + i}
+                                labelId={"label-unit-" + i}
+                                value={b.satuan}
+                                readOnly={baca}
+                                disabled={terkunci || dariPO}
+                                placeholder="Pilih satuan"
+                                values={[
+                                  ...new Set([
+                                    b.satuan,
+                                    ...units.filter((s) => s.status === "aktif").map((s) => s.satuan!),
+                                  ]),
+                                ].map((u) => ({ name: u, value: u }))}
+                                onChange={(v) => {
+                                  const u = units.find((s) => s.satuan === v)!;
+                                  baris(b.bahan, {
+                                    satuan: v,
+                                    faktor: u.konversi_ke_dasar!,
+                                    harga: u.harga_beli == null ? "" : formatNumber(u.harga_beli),
+                                    nominal: undefined,
+                                  });
+                                }}
+                              />
+                            </TableCell>
+                            <TableCell className="min-w-28">
+                              <Input
+                                id={"qty-" + i}
+                                aria-label="Diterima"
+                                className="text-right tabular-nums"
+                                disabled={terkunci}
+                                inputMode="decimal"
+                                value={b.jumlah}
+                                aria-invalid={berlebih || (!!galat && lokasiGalat === "qty-" + i)}
+                                onChange={(e) => baris(b.bahan, { jumlah: isian(e.target.value) })}
+                              />
+                              {lengkap ? (
+                                <p className="text-right text-xs text-muted-foreground">Lengkap</p>
+                              ) : (
+                                <p className="text-right text-xs text-muted-foreground">
+                                  {formatNumber((angka(b.jumlah) ?? 0) * b.faktor)} {dasar}
+                                </p>
+                              )}
+                              {berlebih && (
+                                <p className="whitespace-normal text-xs text-red-900 dark:text-red-200">
+                                  Diterima melebihi sisa.
+                                </p>
+                              )}
+                            </TableCell>
+                            {dariPO && (
+                              <TableCell className="min-w-24">
+                                <Input
+                                  aria-label="Sisa"
+                                  disabled
+                                  className="text-right tabular-nums"
+                                  value={formatNumber(sisa)}
+                                />
+                              </TableCell>
+                            )}
+                            {data.izin && (
+                              <TableCell className="min-w-32">
+                                <Input
+                                  id={"nominal-" + i}
+                                  aria-label="Total (Rp)"
+                                  className="text-right tabular-nums"
+                                  disabled={terkunci}
+                                  inputMode="decimal"
+                                  value={
+                                    baca
+                                      ? formatRupiah(subtotal(b))
+                                      : uang(b.nominal ?? (b.harga && formatNumber(subtotal(b))))
+                                  }
+                                  onChange={(e) =>
+                                    baris(b.bahan, {
+                                      nominal: isian(e.target.value.replace(/^([−-]?)Rp/, "$1")),
+                                    })
+                                  }
+                                />
+                              </TableCell>
+                            )}
+                            {!baca && !dariPO && (
+                              <TableCell>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="size-8"
+                                  disabled={sibuk}
+                                  aria-label={"Hapus " + nama}
+                                  onClick={() => setRows((lama) => lama.filter((r) => r.bahan !== b.bahan))}
+                                >
+                                  <Trash2 className="size-4" />
+                                </Button>
+                              </TableCell>
+                            )}
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+              {!faktur &&
+                rows.map((b, i) => {
+                  const item = data.bahan.find((x) => x.id === b.bahan);
+                  const units = data.satuan.filter((s) => s.bahan_id === b.bahan);
+                  const dasar = units.find((s) => s.urutan === 1)?.satuan ?? b.satuan;
+                  return (
+                    <FieldSet
+                      aria-labelledby={"barang-" + i}
+                      data-testid="baris-barang"
+                      key={b.bahan}
+                      disabled={baca || sibuk}
+                      className="min-w-0 rounded-lg border bg-background p-4"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 id={"barang-" + i} className="font-semibold leading-6">
+                          Barang {i + 1}
+                        </h3>
+                        {!baca && (
+                          <Button
+                            variant="outline"
+                            className="invoice-remove mt-2"
+                            disabled={baca || sibuk}
+                            aria-label={"Hapus baris " + (i + 1)}
+                            onClick={() => setRows(rows.filter((r) => r.bahan !== b.bahan))}
+                          >
+                            <Trash2 className="size-4" />
+                            Hapus
+                          </Button>
+                        )}
+                      </div>
+                      {baca && (
+                        <p>
+                          Sisa {formatNumber(Math.max(0, (b.dipesan ?? 0) - b.lalu))} {b.satuan}
+                        </p>
+                      )}
+                      <div className="grid min-w-0 grid-cols-2 gap-4 lg:grid-cols-[2fr_repeat(4,minmax(0,1fr))] [&>:first-child]:col-span-2 lg:[&>:first-child]:col-span-1">
+                        {field(
+                          "Bahan",
+                          "material-" + i,
+                          <Choice
+                            readOnly={baca}
+                            id={"material-" + i}
+                            value={b.bahan}
+                            disabled={baca || sibuk}
+                            placeholder="Pilih bahan"
+                            values={[
+                              { name: item?.nama ?? "Bahan terhapus", value: b.bahan },
+                              ...data.bahan
+                                .filter((x) => x.aktif && !rows.some((r) => r.bahan === x.id))
+                                .map((x) => ({ name: x.nama, value: x.id })),
+                            ]}
+                            onChange={(id) => pilihBahan(b, id)}
                           />,
                         )}
-                      {data.izin &&
-                        field(
-                          "Subtotal",
-                          "subtotal-" + i,
-                          <output id={"subtotal-" + i} className="flex h-8 items-center tabular-nums">
-                            {formatRupiah(subtotal(b))}
-                          </output>,
+                        {field(
+                          "Jumlah",
+                          "qty-" + i,
+                          <Input
+                            id={"qty-" + i}
+                            disabled={baca}
+                            inputMode="decimal"
+                            aria-invalid={!!galat && lokasiGalat === "qty-" + i}
+                            value={b.jumlah}
+                            onChange={(e) => baris(b.bahan, { jumlah: isian(e.target.value) })}
+                          />,
                         )}
-                    </div>
-                    {data.izin &&
-                      faktur &&
-                      field(
-                        "Nominal",
-                        "nominal-" + i,
-                        <Input
-                          id={"nominal-" + i}
-                          readOnly={baca}
-                          inputMode="decimal"
-                          value={uang(b.nominal ?? (b.harga && formatNumber(subtotal(b))))}
-                          onChange={(e) =>
-                            baris(b.bahan, { nominal: isian(e.target.value.replace(/^([−-]?)Rp/, "$1")) })
-                          }
-                        />,
-                      )}
-                    <output>
-                      Jumlah dasar · {formatNumber((angka(b.jumlah) ?? 0) * b.faktor)} {dasar}
-                    </output>
-                  </FieldSet>
-                );
-              })}
+                        {field(
+                          "Satuan",
+                          "unit-" + i,
+                          <Choice
+                            readOnly={baca}
+                            id={"unit-" + i}
+                            value={b.satuan}
+                            disabled={baca || sibuk}
+                            values={[
+                              ...new Set([
+                                b.satuan,
+                                ...units.filter((s) => s.status === "aktif").map((s) => s.satuan!),
+                              ]),
+                            ].map((u) => ({ name: u, value: u }))}
+                            placeholder="Pilih satuan"
+                            onChange={(v) => {
+                              const u = units.find((s) => s.satuan === v)!;
+                              baris(b.bahan, {
+                                satuan: v,
+                                faktor: u.konversi_ke_dasar!,
+                                harga: u.harga_beli == null ? "" : formatNumber(u.harga_beli),
+                                nominal: undefined,
+                              });
+                            }}
+                          />,
+                        )}
+                        {data.izin &&
+                          field(
+                            "Harga satuan",
+                            "harga-" + i,
+                            <Input
+                              id={"harga-" + i}
+                              disabled={baca}
+                              inputMode="decimal"
+                              value={uang(
+                                b.nominal !== undefined && angka(b.jumlah)
+                                  ? formatNumber((angka(b.nominal) ?? 0) / angka(b.jumlah)!)
+                                  : b.harga,
+                              )}
+                              onChange={(e) =>
+                                baris(b.bahan, {
+                                  harga: isian(e.target.value.replace(/^([−-]?)Rp/, "$1")),
+                                  nominal: undefined,
+                                })
+                              }
+                            />,
+                          )}
+                        {data.izin &&
+                          field(
+                            "Subtotal",
+                            "subtotal-" + i,
+                            <output id={"subtotal-" + i} className="flex h-8 items-center tabular-nums">
+                              {formatRupiah(subtotal(b))}
+                            </output>,
+                          )}
+                      </div>
+                      <output>
+                        Jumlah dasar · {formatNumber((angka(b.jumlah) ?? 0) * b.faktor)} {dasar}
+                      </output>
+                    </FieldSet>
+                  );
+                })}
             </Card>
-            {(!baca || dok.catatan) &&
-              field(
-                "Catatan",
-                "catatan",
+            {(!baca || dok.catatan) && (
+              <Card className="p4-kartu-isian bg-sidebar p-4 md:p-6">
+                <h2 className="text-base font-semibold">
+                  <label htmlFor="catatan">Catatan</label>
+                </h2>
                 <Textarea
                   id="catatan"
                   rows={4}
                   className="min-h-24 w-full"
-                  readOnly={baca}
-                  disabled={sibuk && !baca}
+                  disabled={baca || sibuk}
                   value={dok.catatan}
                   onChange={(e) => ubah({ catatan: e.target.value })}
-                />,
-              )}
+                />
+              </Card>
+            )}
             <section
               aria-label="Ringkasan"
               className="sticky bottom-0 z-10 -mx-4 mt-auto grid gap-2 border-t bg-card px-4 pt-3 pb-[calc(--spacing(3)+env(safe-area-inset-bottom))] md:mx-0 md:grid-cols-[1fr_auto] md:items-center md:px-6"
@@ -862,8 +1186,19 @@ function LayarPembelian({
                   </>
                 ) : (
                   <>
-                    {dok.status === "Draf" && (
+                    {tindakan.includes("hapus") && (
                       <Button
+                        variant="outline"
+                        className="text-red-900 dark:text-red-200"
+                        disabled={sibuk}
+                        onClick={() => setDialog("hapus")}
+                      >
+                        Hapus
+                      </Button>
+                    )}
+                    {tindakan.includes("ubah") && (
+                      <Button
+                        variant="outline"
                         disabled={sibuk}
                         onClick={() => {
                           setLayar("form");
@@ -871,22 +1206,18 @@ function LayarPembelian({
                           setGalat("");
                         }}
                       >
-                        Ubah Draf
+                        Ubah
                       </Button>
                     )}
-                    {!faktur && bisaFaktur(dok) && (
-                      <Button disabled={sibuk} onClick={() => buatFaktur(dok, true)}>
-                        Buat Faktur Pembelian
+                    {tindakan.includes("final") && (
+                      <Button disabled={sibuk || !!petunjuk} onClick={() => siapkanFinal(dok, rows)}>
+                        Simpan Final
                       </Button>
                     )}
-                    {!faktur && (
-                      <Button variant="outline" disabled={sibuk} onClick={() => setDialog("cetak")}>
-                        Cetak
-                      </Button>
-                    )}
-                    {dok.status !== "Void" && (
+                    {tindakan.includes("void") && (
                       <Button
                         variant="outline"
+                        className="text-red-900 dark:text-red-200"
                         disabled={sibuk}
                         onClick={() => {
                           setAlasan("");
@@ -896,17 +1227,43 @@ function LayarPembelian({
                         Void
                       </Button>
                     )}
+                    {tindakan.includes("cetak") && (
+                      <Button variant="outline" disabled={sibuk} onClick={() => setDialog("cetak")}>
+                        Cetak
+                      </Button>
+                    )}
+                    {tindakan.includes("salin") && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="outline" disabled={sibuk}>
+                            Tindakan <ChevronDown />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onSelect={() => void kerja(() => salinPO(dok, rows))}>
+                            Salin teks
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+                    {tindakan.includes("faktur") && (
+                      <Button disabled={sibuk} onClick={() => buatFaktur(dok, true)}>
+                        Buat Faktur Pembelian
+                      </Button>
+                    )}
                   </>
                 )}
               </div>
-              {!baca && petunjuk && <p className="text-sm md:col-span-2">{petunjuk}</p>}
+              {(!baca || dok.status === "Draf") && petunjuk && (
+                <p className="text-sm md:col-span-2">{petunjuk}</p>
+              )}
             </section>
           </div>
-          {!faktur && baca && <Cetak dok={dok} data={data} baris={rows} />}
+          {tindakan.includes("cetak") && baca && <Cetak dok={dok} data={data} baris={rows} />}
         </>
       )}
       <Dialog
-        open={dialog !== "" && dialog !== "final"}
+        open={dialog === "barang" || dialog === "void" || dialog === "cetak"}
         onOpenChange={(o) => {
           if (!o) setDialog("");
         }}
@@ -1040,6 +1397,30 @@ function LayarPembelian({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <AlertDialog
+        open={dialog === "hapus"}
+        onOpenChange={(v) => {
+          if (!v) setDialog("");
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus Draf {judul}</AlertDialogTitle>
+            <AlertDialogDescription>
+              Draf {dok.nomor} dan riwayatnya akan dihapus permanen. Lanjutkan?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-900 text-background hover:bg-red-800 dark:bg-red-300 dark:hover:bg-red-200"
+              onClick={hapusDok}
+            >
+              Ya, Hapus
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog
         open={dialog === "final"}
         onOpenChange={(v) => {

@@ -1,4 +1,4 @@
-import { bacaCK, bolehLihatHarga, pesanGalatCK } from "@ssn/db";
+import { bacaCK, bolehLihatHarga, db, pesanGalatCK } from "@ssn/db";
 import { formatNumber } from "@ssn/domain";
 
 const tanggalWIB = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" });
@@ -10,6 +10,7 @@ export type Jenis = "po" | "faktur";
 export type Dok = {
   id: string;
   nomor: string;
+  nomorSupplier: string;
   tanggal: string;
   status: string;
   supplier: string;
@@ -65,15 +66,17 @@ export async function katalog(jenis: Jenis) {
           bacaCK("ck_faktur")
             .order("tanggal", { ascending: false })
             .order("nomor", { ascending: false })
-            .range(a, b),
+            .range(a, b)
+            .overrideTypes<{ nomor_supplier: string | null }[]>(),
         )
       : [],
     semua((a, b) => bacaCK("ck_kategori").order("id").range(a, b)),
   ]);
-  function dok(d: (typeof po)[number], asal = ""): Dok {
+  function dok(d: (typeof po)[number], asal = "", nomorSupplier = ""): Dok {
     return {
       id: d.id!,
       nomor: d.nomor!,
+      nomorSupplier,
       tanggal: d.tanggal!,
       status: d.status!,
       supplier: d.supplier_id!,
@@ -86,7 +89,14 @@ export async function katalog(jenis: Jenis) {
   }
   return {
     izin,
-    supplier: supplier.map((s) => ({ id: s.id!, nama: s.nama!, aktif: s.status === "aktif" })),
+    supplier: supplier.map((s) => ({
+      id: s.id!,
+      nama: s.nama!,
+      aktif: s.status === "aktif",
+      alamat: s.alamat,
+      kota: s.kota,
+      telepon: s.telepon,
+    })),
     bahan: bahan.map((s) => ({
       id: s.id!,
       nama: s.nama!,
@@ -96,7 +106,10 @@ export async function katalog(jenis: Jenis) {
     })),
     satuan,
     po: po.map((d) => dok(d)),
-    daftar: jenis === "po" ? po.map((d) => dok(d)) : faktur.map((d) => dok(d, d.po_id ?? "")),
+    daftar:
+      jenis === "po"
+        ? po.map((d) => dok(d))
+        : faktur.map((d) => dok(d, d.po_id ?? "", d.nomor_supplier ?? "")),
   };
 }
 export type Katalog = Awaited<ReturnType<typeof katalog>>;
@@ -146,4 +159,27 @@ export async function barisDok(jenis: Jenis, d: Dok): Promise<Baris[]> {
 
 export function bisaFaktur(d: Dok) {
   return ["Menunggu", "Diproses"].includes(d.status);
+}
+
+export async function hapusDraf(jenis: Jenis, id: string) {
+  // Kontrak lokal migrasi P4 sampai tipe database bersama dibuat ulang.
+  type RpcHapus = (
+    nama: "ck_hapus_po_draf" | "ck_hapus_faktur_draf",
+    args: { id: string },
+  ) => PromiseLike<{ error: { message: string; details?: string } | null }>;
+  const client = db();
+  const rpc = client.rpc as unknown as RpcHapus;
+  const { error } = await rpc.call(client, jenis === "po" ? "ck_hapus_po_draf" : "ck_hapus_faktur_draf", {
+    id,
+  });
+  if (error) throw new Error(pesanGalatCK(error));
+}
+
+export type AksiDok = "lihat" | "hapus" | "ubah" | "final" | "void" | "cetak" | "salin" | "faktur";
+
+export function aksiDok(jenis: Jenis, d: Dok): AksiDok[] {
+  if (d.status === "Draf") return ["hapus", "ubah", "final"];
+  if (d.status === "Void") return jenis === "po" ? ["cetak"] : [];
+  if (jenis === "faktur") return ["void"];
+  return ["void", "cetak", "salin", ...(bisaFaktur(d) ? ["faktur" as const] : [])];
 }
