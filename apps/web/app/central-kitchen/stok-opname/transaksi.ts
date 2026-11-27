@@ -1,0 +1,150 @@
+import { bacaCK, jalankanCK } from "@ssn/db";
+import { countUnits, formatNumber, parseNonNegativeNumber } from "@ssn/domain";
+import { semua, type Barang } from "../daftar-stok/data";
+export type Jenis = "opname" | "terbuang";
+export type Isian = {
+  id: string;
+  jenis: Barang["jenis"];
+  rincian: Record<string, string>;
+  qty: string;
+  satuan: string;
+  alasan: string;
+  catatan: string;
+};
+export function baru(b: Barang): Isian {
+  return {
+    id: b.id,
+    jenis: b.jenis,
+    rincian: {},
+    qty: "",
+    satuan: b.dasar,
+    alasan: "",
+    catatan: "",
+  };
+}
+export function units(b: Barang) {
+  return {
+    base: b.dasar,
+    conversions: Object.fromEntries(b.satuan.map((s) => [s.nama, s.faktor])),
+  };
+}
+export function jumlah(s: string) {
+  if (!s.trim()) return null;
+  const n = parseNonNegativeNumber(s);
+  if (n === undefined)
+    throw Error("Periksa jumlah. Gunakan koma untuk desimal.");
+  return n;
+}
+function angkaRincian(row: Isian) {
+  return Object.fromEntries(
+    Object.entries(row.rincian).map(([s, v]) => [s, jumlah(v)]),
+  );
+}
+export function fisik(row: Isian, b: Barang) {
+  return countUnits(units(b), angkaRincian(row)).total;
+}
+export async function daftar(j: Jenis) {
+  return semua((a, b) =>
+    bacaCK(j === "opname" ? "ck_stok_opname" : "ck_stok_terbuang")
+      .order("dibuat_pada", { ascending: false })
+      .order("id")
+      .range(a, b),
+  );
+}
+export async function detail(j: Jenis, id: string) {
+  const garis =
+    j === "opname"
+      ? await semua((a, b) =>
+          bacaCK("ck_stok_opname_baris")
+            .eq("opname_id", id)
+            .order("urutan")
+            .range(a, b),
+        )
+      : await semua((a, b) =>
+          bacaCK("ck_stok_terbuang_baris")
+            .eq("terbuang_id", id)
+            .order("urutan")
+            .range(a, b),
+        );
+  const [gerak, riwayat] = await Promise.all([
+    j === "opname"
+      ? semua((a, b) =>
+          bacaCK("ck_kartu_stok")
+            .eq("posisi_id", id)
+            .order("urutan_simpan")
+            .range(a, b),
+        )
+      : [],
+    semua((a, b) =>
+      bacaCK("ck_riwayat_status").eq("dokumen_id", id).order("id").range(a, b),
+    ),
+  ]);
+  const baris = garis.map((g) => {
+    const opname = "stok_fisik" in g;
+    const row: Isian = {
+      id: g.item_id,
+      jenis: g.jenis_item,
+      catatan: g.catatan ?? "",
+      rincian: {},
+      satuan: opname ? "" : g.satuan,
+      qty: !opname && g.qty != null ? formatNumber(g.qty) : "",
+      alasan: opname ? "" : (g.alasan ?? ""),
+    };
+    if (opname && g.rincian_satuan && typeof g.rincian_satuan === "object")
+      for (const [s, n] of Object.entries(g.rincian_satuan))
+        row.rincian[s] = n == null ? "" : formatNumber(Number(n));
+    const telat = gerak
+      .filter(
+        (k) => k.item_id === g.item_id && k.kolom_daftar === "Telat Input",
+      )
+      .reduce((n, k) => n + k.perubahan, 0);
+    return {
+      row,
+      total: opname ? g.stok_fisik : g.qty_dasar,
+      sistem: opname ? g.stok_sistem : null,
+      selisih: opname ? g.selisih : null,
+      telat,
+      awal: gerak.some(
+        (k) => k.item_id === g.item_id && k.kolom_daftar === "Awal",
+      ),
+    };
+  });
+  return { baris, riwayat };
+}
+export async function simpan(
+  j: Jenis,
+  id: string | undefined,
+  tanggal: string,
+  rows: Isian[],
+  draf: boolean,
+) {
+  if (!tanggal) throw Error("Isi tanggal dokumen.");
+  if (!draf && !rows.length) throw Error("Pilih barang dahulu.");
+  const doc = { id, tanggal, draf };
+  if (j === "opname")
+    return jalankanCK("ck_simpan_opname", {
+      ...doc,
+      baris: rows.map((r) => ({
+        item_id: r.id,
+        jenis_item: r.jenis,
+        rincian_satuan: angkaRincian(r),
+        catatan: r.catatan,
+      })),
+    });
+  return jalankanCK("ck_simpan_terbuang", {
+    ...doc,
+    baris: rows.map((r) => {
+      const n = jumlah(r.qty);
+      if (!draf && (!n || !r.alasan))
+        throw Error("Isi jumlah dan alasan pada setiap barang.");
+      return {
+        item_id: r.id,
+        jenis_item: r.jenis,
+        satuan: r.satuan,
+        qty: n ?? 0,
+        ...(r.alasan ? { alasan: r.alasan } : {}),
+        catatan: r.catatan,
+      };
+    }),
+  } as Parameters<typeof jalankanCK<"ck_simpan_terbuang">>[1]);
+}

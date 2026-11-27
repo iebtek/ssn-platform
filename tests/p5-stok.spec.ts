@@ -1,0 +1,295 @@
+import { randomUUID } from "node:crypto";
+import { mkdir } from "node:fs/promises";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import { sesiUji } from "./local-auth.mjs";
+
+async function api(peran: "inventory" | "hrd", kode: string) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!url || !/^http:\/\/127\.0\.0\.1:(54321|60301)$/.test(url))
+    throw Error("QA P5 memakai Supabase lokal.");
+  const sesi = await sesiUji("qa-p5-" + kode, peran, true);
+  return async function baca(path: string, body?: unknown) {
+    const r = await fetch(url + "/rest/v1/" + path, {
+      method: body === undefined ? "GET" : "POST",
+      headers: {
+        apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        Authorization: "Bearer " + sesi.access_token,
+        "Content-Type": "application/json",
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (!r.ok)
+      throw Error(
+        "Gagal " + path.split("?")[0] + " · " + (await r.json()).message,
+      );
+    return r.json();
+  };
+}
+for (const tema of ["terang", "gelap"])
+  test("P5 · alur stok " + tema, async ({ page }, info) => {
+    page.setDefaultTimeout(10000);
+    const kode = randomUUID().slice(0, 8),
+      nama = "[C#3] Tepung " + kode;
+    const call = await api("inventory", kode),
+      rpc = (nama: string, data: unknown) => call("rpc/ck_" + nama, { data });
+    const bahan = await rpc("simpan_bahan", {
+      nama,
+      sku: kode,
+      monitor: true,
+      min_stok: 28000,
+      satuan: [
+        { satuan: "g", sku: kode + "G", konversi_ke_dasar: 1 },
+        { satuan: "kg", sku: kode + "K", konversi_ke_dasar: 1000 },
+        { satuan: "sak", sku: kode + "S", konversi_ke_dasar: 25000 },
+      ],
+    });
+    const supplier = await rpc("simpan_supplier", {
+      nama: "[C#3] Pemasok " + kode,
+      telepon: "0".repeat(10),
+    });
+    const tombol = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    async function qa(n: string) {
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(page.viewportSize()!.width);
+      await page.evaluate(async () => {
+        await Promise.allSettled(
+          document
+            .getAnimations()
+            .filter(
+              (a) => a.effect?.getComputedTiming().iterations !== Infinity,
+            )
+            .map((a) => a.finished),
+        );
+      });
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      expect(
+        violations.map((v) => [
+          v.id,
+          v.nodes.map((node) => [node.target, node.failureSummary]),
+        ]),
+      ).toEqual([]);
+      if (process.env.P5_SCREENSHOTS) {
+        const dir = "docs/modul/produksi-ck/qa-screenshot/p5";
+        await mkdir(dir, { recursive: true });
+        await page.screenshot({
+          path: dir + "/" + info.project.name + "-" + tema + "-" + n + ".png",
+        });
+      }
+    }
+    async function buat(slug: string, tgl: string) {
+      await page.goto("/central-kitchen/" + slug + "/");
+      await expect(tombol("Buat dokumen")).toBeEnabled();
+      await qa("daftar-" + slug);
+      await tombol("Buat dokumen").click();
+      await page.getByLabel("Tanggal", { exact: true }).fill(tgl);
+      await tombol("Atur Barang").click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel("Cari barang").fill(nama);
+      if (slug === "stok-opname") {
+        await tombol("Pilih semua bahan").click();
+        await expect(
+          dialog.getByRole("checkbox", { name: new RegExp(kode) }),
+        ).toBeChecked();
+        await page.keyboard.press("Escape");
+        await tombol("Atur Barang").click();
+        await dialog.getByLabel("Cari barang").fill(nama);
+      }
+      await dialog.getByRole("checkbox", { name: new RegExp(kode) }).check();
+      await tombol("Terapkan").click();
+    }
+    async function final() {
+      await tombol("Simpan Final").click();
+      await tombol("Ya, simpan").click();
+    }
+    if (tema === "gelap") {
+      await page.goto("/central-kitchen/stok-opname/");
+      await page.getByRole("button", { name: /Ganti tema/ }).click();
+      await expect(page.locator("html")).toHaveClass(/dark/);
+    }
+    await buat("stok-opname", "2026-10-01");
+    for (const [s, v] of [
+      ["sak", "1"],
+      ["kg", "2"],
+      ["g", "3"],
+    ])
+      await page.getByLabel(s, { exact: true }).fill(v);
+    await expect(page.getByText(/Stok fisik · 27.003 g/)).toBeVisible();
+    await qa("form-opname");
+    await tombol("Simpan Draf").click();
+    await expect(tombol("Ubah Draf")).toBeEnabled();
+    await page.reload();
+    await tombol("Ubah Draf").click();
+    await expect(page.getByLabel("sak", { exact: true })).toHaveValue("1");
+    await final();
+    await expect(tombol("Void")).toBeVisible();
+    const idAwal = new URL(page.url()).searchParams.get("id");
+    expect(idAwal).toBeTruthy();
+    await expect(page.getByRole("table")).toContainText("Awal · 27.003 g");
+    const hitung = (tanggal: string, g: number) =>
+      rpc("simpan_opname", {
+        tanggal,
+        baris: [{ item_id: bahan, rincian_satuan: { g } }],
+      });
+    const kedua = await hitung("2026-10-12", 26993);
+    const faktur = await rpc("simpan_faktur", {
+      tanggal: "2026-10-11",
+      supplier_id: supplier,
+      baris: [{ bahan_id: bahan, satuan: "g", qty: 20, harga_satuan: 12 }],
+    });
+    await page.goto("/central-kitchen/stok-opname/?id=" + kedua.id);
+    const row = page.getByRole("row").filter({ hasText: nama });
+    for (const v of ["-10 g", "-20 g", "-30 g"])
+      await expect(
+        row.getByRole("cell", { name: v, exact: true }),
+      ).toBeVisible();
+    await qa("detail-opname");
+    await hitung("2026-11-01", 26998);
+    await hitung("2026-11-02", 26995);
+    const periode = async (mulai: string, akhir: string) =>
+      (await call("rpc/ck_rekap_stok", { mulai, akhir })).find(
+        (r: { item_id: string }) => r.item_id === bahan,
+      );
+    expect(await periode("2026-11-01", "2026-11-02")).toMatchObject({
+      selisih_hitung: 2,
+    });
+    await buat("stok-terbuang", "2026-11-03");
+    await page.getByLabel("Jumlah", { exact: true }).fill("30000");
+    await page.getByRole("combobox", { name: /^Alasan/ }).selectOption("Rusak");
+    await qa("form-terbuang");
+    await final();
+    await expect(
+      page.getByRole("alert").filter({ hasText: "stok minus" }),
+    ).toContainText(nama);
+    await expect(
+      page.getByRole("alert").filter({ hasText: "stok minus" }),
+    ).toContainText("30.000");
+    await tombol("Simpan Draf").click();
+    await tombol("Ubah Draf").click();
+    await page.getByLabel("Jumlah", { exact: true }).fill("120");
+    await final();
+    await expect(tombol("Void")).toBeEnabled();
+    const waste = page.url();
+    await page.goto(waste);
+    await expect(page.getByRole("table")).toContainText("120 g");
+    await qa("detail-terbuang");
+    expect(await periode("2026-11-03", "2026-11-03")).toMatchObject({
+      keluar: 120,
+      saldo_akhir: 26875,
+    });
+    await tombol("Void").click();
+    await expect(tombol("Void dokumen")).toBeDisabled();
+    await page.getByLabel("Alasan Void").fill("Koreksi uji");
+    await tombol("Void dokumen").click();
+    await expect(page.getByText("Koreksi uji", { exact: false })).toBeVisible();
+    expect(await periode("2026-11-03", "2026-11-03")).toMatchObject({
+      keluar: 0,
+      masuk: 0,
+      saldo_akhir: 26995,
+    });
+    await page.goto("/central-kitchen/daftar-stok/");
+    await page.getByLabel("Cari barang").fill(nama);
+    await page.getByLabel("Dari tanggal").fill("2026-10-01");
+    await page.getByLabel("Sampai tanggal").fill("2026-10-31");
+    await page
+      .getByRole("combobox", { name: /^Status/ })
+      .selectOption("Menipis");
+    await expect(
+      page.getByRole("columnheader", { name: "Telat Input" }),
+    ).toHaveCount(0);
+    await tombol("Kolom").click();
+    for (const n of ["Faktur", "Selisih Hitung", "Telat Input"])
+      await page.getByRole("checkbox", { name: n, exact: true }).check();
+    await tombol("Kolom").click();
+    await expect(row).toContainText("26.993");
+    await expect(row).toContainText("27.003");
+    await expect(row).toContainText("-30");
+    await qa("daftar-stok");
+    await tombol("Detail stok " + nama).click();
+    await expect(page.getByText(/Harga Modal Rata-rata/)).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Buka " + faktur.nomor }).first(),
+    ).toHaveAttribute(
+      "href",
+      "/central-kitchen/faktur-pembelian/?id=" + faktur.id,
+    );
+    await expect(
+      page.getByRole("link", { name: "Buka " + kedua.nomor }).first(),
+    ).toHaveAttribute("href", "/central-kitchen/stok-opname/?id=" + kedua.id);
+    await qa("detail-stok");
+  });
+test("P5 · saldo buku besar dan respons harga", async () => {
+  const kode = randomUUID().slice(0, 8),
+    call = await api("inventory", kode),
+    read = await api("hrd", kode + "h");
+  for (const view of [
+    "ck_daftar_stok",
+    "ck_riwayat_harga_bahan",
+    "ck_faktur_baris",
+  ])
+    expect(await read(view + "?limit=1")).toEqual([]);
+  const ids = [];
+  for (let i = 0; i < 10; i++) {
+    const sku = kode + "-" + i;
+    ids.push(
+      await call("rpc/ck_simpan_bahan", {
+        data: {
+          nama: "[C#3] Buku " + sku,
+          sku,
+          satuan: [{ satuan: "g", sku: sku + "G", konversi_ke_dasar: 1 }],
+        },
+      }),
+    );
+  }
+  await call("rpc/ck_simpan_opname", {
+    data: {
+      tanggal: "2026-10-01",
+      baris: ids.map((item_id, i) => ({
+        item_id,
+        rincian_satuan: { g: i === 9 ? null : i },
+      })),
+    },
+  });
+  const filter = "?item_id=in.(" + ids.join(",") + ")";
+  const kartu = await call("ck_kartu_stok" + filter),
+    saldo = await call("ck_stok_saldo" + filter);
+  expect(saldo).toHaveLength(10);
+  expect(kartu).toHaveLength(9);
+  for (const s of saldo)
+    expect(s.saldo).toBe(
+      kartu
+        .filter((k: { item_id: string }) => k.item_id === s.item_id)
+        .reduce((n: number, k: { perubahan: number }) => n + k.perubahan, 0),
+    );
+});
+
+test("P5 · minus pada tanggal berikut dan Void patokan ditolak", async () => {
+  const kode = randomUUID().slice(0, 8),
+    call = await api("inventory", kode);
+  const rpc = (nama: string, data: unknown) => call("rpc/ck_" + nama, { data });
+  const item_id = await rpc("simpan_bahan", {
+    nama: "[C#3] Saldo " + kode,
+    sku: kode,
+    satuan: [{ satuan: "g", sku: kode + "G", konversi_ke_dasar: 1 }],
+  });
+  const awal = await rpc("simpan_opname", {
+    tanggal: "2026-10-01",
+    baris: [{ item_id, rincian_satuan: { g: 100 } }],
+  });
+  const buang = (tanggal: string, qty: number) =>
+    rpc("simpan_terbuang", {
+      tanggal,
+      baris: [{ item_id, qty, satuan: "g", alasan: "Rusak" }],
+    });
+  await buang("2026-10-22", 80);
+  await expect(buang("2026-10-19", 30)).rejects.toThrow("STOK_MINUS");
+  await expect(
+    rpc("void_opname", { id: awal.id, alasan_void: "Koreksi uji" }),
+  ).rejects.toThrow("STOK_MINUS");
+  const [s] = await call("ck_stok_saldo?item_id=eq." + item_id);
+  expect(s.saldo).toBe(20);
+  const [doc] = await call("ck_stok_opname?id=eq." + awal.id);
+  expect(doc.status).toBe("Tersimpan");
+});

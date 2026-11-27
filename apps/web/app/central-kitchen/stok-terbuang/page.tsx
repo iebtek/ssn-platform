@@ -1,5 +1,4 @@
-import { SegeraHadir } from "../_bersama/segera-hadir";
-
+import { Layar } from "../stok-opname/layar";
 export default function Page() {
-  return <SegeraHadir judul="Stok Terbuang" />;
+  return <Layar jenis="terbuang" />;
 }
