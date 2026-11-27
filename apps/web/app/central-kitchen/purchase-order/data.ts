@@ -1,0 +1,149 @@
+import { bacaCK, bolehLihatHarga, pesanGalatCK } from "@ssn/db";
+import { formatNumber } from "@ssn/domain";
+
+const tanggalWIB = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" });
+export function hariIni() {
+  return tanggalWIB.format(new Date());
+}
+
+export type Jenis = "po" | "faktur";
+export type Dok = {
+  id: string;
+  nomor: string;
+  tanggal: string;
+  status: string;
+  supplier: string;
+  catatan: string;
+  total: number;
+  alasan: string;
+  po: string;
+  dibuat: string;
+};
+export type Baris = {
+  bahan: string;
+  satuan: string;
+  jumlah: string;
+  harga: string;
+  nominal?: string;
+  hargaAsli?: number;
+  nilaiTersimpan?: number;
+  ref?: string;
+  dipesan?: number;
+  lalu: number;
+  faktor: number;
+};
+
+async function semua<T>(
+  query: (
+    awal: number,
+    akhir: number,
+  ) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+) {
+  const hasil: T[] = [];
+  for (let awal = 0; ; awal += 500) {
+    const { data, error } = await query(awal, awal + 499);
+    if (error) throw new Error(pesanGalatCK(error));
+    hasil.push(...(data ?? []));
+    if (!data || data.length < 500) return hasil;
+  }
+}
+
+export async function katalog(jenis: Jenis) {
+  const izin = await bolehLihatHarga();
+  const [supplier, bahan, satuan, po, faktur, kategori] = await Promise.all([
+    semua((a, b) => bacaCK("ck_supplier").order("id").range(a, b)),
+    semua((a, b) => bacaCK("ck_bahan").order("id").range(a, b)),
+    semua((a, b) => bacaCK("ck_bahan_satuan").order("bahan_id").order("urutan").range(a, b)),
+    semua((a, b) =>
+      bacaCK("ck_purchase_order")
+        .order("tanggal", { ascending: false })
+        .order("nomor", { ascending: false })
+        .range(a, b),
+    ),
+    jenis === "faktur"
+      ? semua((a, b) =>
+          bacaCK("ck_faktur")
+            .order("tanggal", { ascending: false })
+            .order("nomor", { ascending: false })
+            .range(a, b),
+        )
+      : [],
+    semua((a, b) => bacaCK("ck_kategori").order("id").range(a, b)),
+  ]);
+  function dok(d: (typeof po)[number], asal = ""): Dok {
+    return {
+      id: d.id!,
+      nomor: d.nomor!,
+      tanggal: d.tanggal!,
+      status: d.status!,
+      supplier: d.supplier_id!,
+      catatan: d.catatan ?? "",
+      total: d.total ?? 0,
+      alasan: d.alasan_void ?? "",
+      po: asal,
+      dibuat: tanggalWIB.format(new Date(d.dibuat_pada!)),
+    };
+  }
+  return {
+    izin,
+    supplier: supplier.map((s) => ({ id: s.id!, nama: s.nama!, aktif: s.status === "aktif" })),
+    bahan: bahan.map((s) => ({
+      id: s.id!,
+      nama: s.nama!,
+      sku: s.sku!,
+      kategori: kategori.find((k) => k.id === s.kategori_id)?.nama ?? "Tanpa kategori",
+      aktif: s.status === "aktif",
+    })),
+    satuan,
+    po: po.map((d) => dok(d)),
+    daftar: jenis === "po" ? po.map((d) => dok(d)) : faktur.map((d) => dok(d, d.po_id ?? "")),
+  };
+}
+export type Katalog = Awaited<ReturnType<typeof katalog>>;
+export async function barisPO(id: string, penerimaan = false): Promise<Baris[]> {
+  const [items, sisa] = await Promise.all([
+    semua((a, b) => bacaCK("ck_purchase_order_baris").eq("po_id", id).order("urutan").range(a, b)),
+    semua((a, b) => bacaCK("ck_sisa_po").eq("po_id", id).order("po_baris_id").range(a, b)),
+  ]);
+  return items.map((r) => ({
+    bahan: r.bahan_id!,
+    satuan: r.satuan!,
+    jumlah: penerimaan ? "" : formatNumber(r.qty ?? 0),
+    hargaAsli: r.harga_satuan ?? undefined,
+    harga: r.harga_satuan == null ? "" : formatNumber(r.harga_satuan),
+    ref: r.id!,
+    dipesan: r.qty ?? 0,
+    lalu: sisa.find((s) => s.po_baris_id === r.id)?.sudah_diterima ?? 0,
+    faktor: r.konversi!,
+  }));
+}
+export async function barisDok(jenis: Jenis, d: Dok): Promise<Baris[]> {
+  if (jenis === "po") return barisPO(d.id);
+  const [items, asal] = await Promise.all([
+    semua((a, b) => bacaCK("ck_faktur_baris").eq("faktur_id", d.id).order("urutan").range(a, b)),
+    d.po ? barisPO(d.po, true) : [],
+  ]);
+  const tersimpan = items.map((r) => ({
+    bahan: r.bahan_id!,
+    satuan: r.satuan!,
+    jumlah: formatNumber(r.qty_diterima ?? 0),
+    hargaAsli: r.harga_satuan ?? undefined,
+    harga: r.harga_satuan == null ? "" : formatNumber(r.harga_satuan),
+    ref: r.po_baris_id ?? undefined,
+    dipesan: r.qty_dipesan ?? undefined,
+    lalu: Math.max(
+      0,
+      (asal.find((b) => b.ref === r.po_baris_id)?.lalu ?? 0) -
+        (d.status === "Diterima" ? (r.qty_diterima ?? 0) : 0),
+    ),
+    faktor: r.konversi!,
+    nilaiTersimpan: r.subtotal ?? undefined,
+  }));
+  return d.po && d.status === "Draf"
+    ? asal.map((b) => tersimpan.find((t) => t.ref === b.ref) ?? b)
+    : tersimpan;
+}
+
+export function bisaFaktur(d: Dok) {
+  return ["Menunggu", "Diproses"].includes(d.status);
+}

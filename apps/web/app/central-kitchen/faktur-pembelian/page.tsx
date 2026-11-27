@@ -1,5 +1,4 @@
-import { SegeraHadir } from "../_bersama/segera-hadir";
-
+import { Pembelian } from "../purchase-order/pembelian";
 export default function Page() {
-  return <SegeraHadir judul="Faktur Pembelian" />;
+  return <Pembelian jenis="faktur" />;
 }
