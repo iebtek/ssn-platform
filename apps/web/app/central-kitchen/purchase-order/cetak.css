@@ -89,3 +89,7 @@
   background: linear-gradient(to right, color-mix(in srgb, var(--foreground) 18%, transparent), transparent);
   pointer-events: none;
 }
+
+.p4-kartu-isian :is(input, textarea, [data-slot="select-trigger"]):not(:disabled) {
+  background-color: var(--background);
+}

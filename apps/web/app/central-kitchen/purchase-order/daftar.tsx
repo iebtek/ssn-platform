@@ -7,6 +7,13 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Ellipsis,
+  Eye,
+  Pencil,
+  Trash2,
+  Check,
+  Ban,
+  Printer,
+  Receipt,
 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
@@ -20,6 +27,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@ssn/ui/components/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@ssn/ui/components/tooltip";
 export function Status({ nilai }: { nilai: string }) {
   const warna = (
     {
@@ -33,7 +41,17 @@ export function Status({ nilai }: { nilai: string }) {
   )[nilai];
   return <span className={"rounded-full px-2 py-0.5 text-xs font-medium " + warna}>{nilai}</span>;
 }
-import { bisaFaktur, type Katalog, type Dok } from "./data";
+import { aksiDok, type AksiDok, type Jenis, type Katalog, type Dok } from "./data";
+
+const aksiBaris = {
+  lihat: { label: "Lihat detail", icon: Eye },
+  hapus: { label: "Hapus", icon: Trash2 },
+  ubah: { label: "Ubah", icon: Pencil },
+  final: { label: "Simpan Final", icon: Check },
+  void: { label: "Void", icon: Ban },
+  cetak: { label: "Cetak", icon: Printer },
+  faktur: { label: "Buat Faktur Pembelian", icon: Receipt },
+};
 
 export function gulirTabel(e: UIEvent<HTMLDivElement>) {
   const target = e.target;
@@ -41,23 +59,23 @@ export function gulirTabel(e: UIEvent<HTMLDivElement>) {
     e.currentTarget.toggleAttribute("data-bergeser", target.scrollLeft > 0);
 }
 export function Daftar({
+  jenis,
   judul,
   data,
   status,
   sibuk,
   buat,
-  buka,
-  buatFaktur,
+  pilihAksi,
   umpan,
 }: {
-  buatFaktur?: (d: Dok) => void;
+  jenis: Jenis;
   umpan: ReactNode;
   judul: string;
   data?: Katalog;
   status: string[];
   sibuk: boolean;
   buat: () => void;
-  buka: (d: Dok) => void;
+  pilihAksi: (d: Dok, aksi: AksiDok) => void;
 }) {
   const [search, setSearch] = useState(""),
     [supplier, setSupplier] = useState<string[]>([]),
@@ -77,8 +95,11 @@ export function Daftar({
       (!akhir || d.tanggal <= akhir) &&
       (!pilihStatus.length || pilihStatus.includes(d.status)) &&
       (!supplier.length || supplier.includes(nama(d))) &&
-      (d.nomor + " " + nama(d)).toLowerCase().includes(search.trim().toLowerCase()),
+      [d.nomor, nama(d), d.nomorSupplier].some((teks) =>
+        teks.toLowerCase().includes(search.trim().toLowerCase()),
+      ),
   );
+  const pakaiMenu = data?.daftar.some((d) => aksiDok(jenis, d).length >= 2);
   if (urut) filtered.sort((a, b) => a.nomor.localeCompare(b.nomor));
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = Math.min(page, pages);
@@ -213,27 +234,53 @@ export function Daftar({
                   {kolom.includes("Supplier") && <TableCell>{nama(d)}</TableCell>}
                   {data?.izin && kolom.includes("Total") && <TableCell>{formatRupiah(d.total)}</TableCell>}
                   <TableCell className="sticky right-0 bg-background">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-8"
-                          aria-label={"Aksi " + d.nomor}
-                          disabled={sibuk}
-                        >
-                          <Ellipsis />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        {buatFaktur && bisaFaktur(d) && (
-                          <DropdownMenuItem onSelect={() => buatFaktur(d)}>
-                            Buat Faktur Pembelian
-                          </DropdownMenuItem>
-                        )}
-                        <DropdownMenuItem onSelect={() => buka(d)}>Lihat detail</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    {pakaiMenu ? (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-8"
+                            aria-label={"Aksi " + d.nomor}
+                            disabled={sibuk}
+                          >
+                            <Ellipsis />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {(["lihat", ...aksiDok(jenis, d)] as const).map((aksi) => (
+                            <DropdownMenuItem key={aksi} onSelect={() => pilihAksi(d, aksi)}>
+                              {aksiBaris[aksi].label}
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    ) : (
+                      <TooltipProvider>
+                        <div className="flex gap-1">
+                          {(["lihat", ...aksiDok(jenis, d)] as const).map((aksi) => {
+                            const { icon: Ikon, label } = aksiBaris[aksi];
+                            return (
+                              <Tooltip key={aksi}>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="size-8"
+                                    aria-label={label + " " + d.nomor}
+                                    disabled={sibuk}
+                                    onClick={() => pilihAksi(d, aksi)}
+                                  >
+                                    <Ikon />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>{label}</TooltipContent>
+                              </Tooltip>
+                            );
+                          })}
+                        </div>
+                      </TooltipProvider>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}

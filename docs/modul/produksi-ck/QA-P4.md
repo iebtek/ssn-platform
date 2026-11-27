@@ -16,7 +16,7 @@ PM mengonfirmasi keputusan 146 menggantikan redaksi bagian 7 yang masih menyebut
 
 Void Faktur yang berpotensi membuat stok minus diuji setelah stok terpakai 60.000 g. Layar menyebut bahan terkait dan alasan penolakan dari database. Saldo sesudah penolakan tetap 15.000 g.
 
-Daftar PO diuji dengan filter rentang tanggal, status Draf dan supplier sekaligus. Dari dua hasil, satu draf dibuka dan di-Void dengan alasan wajib. Kembali ke daftar mempertahankan filter dan menyisakan satu hasil.
+Daftar PO diuji dengan filter rentang tanggal, status Draf dan supplier sekaligus. Pada putaran kedua, satu dari dua draf dihapus lewat konfirmasi. Daftar mempertahankan filter dan menyisakan satu hasil.
 
 **Bukti pelaksanaan**
 
@@ -81,3 +81,30 @@ Hasil lokal jalur 2 sesudah revisi: pemeriksaan tipe, lint, unit, dan build lolo
 | 2 · Atur Barang | Tes memeriksa urutan Nama A–Z, filter Kategori faceted, hapus filter, serta centang hasil tanpa mengubah pilihan di luar filter. [Dialog PO di HP](qa-screenshot/p4/banding-PO-atur-barang-360-terang.png) · [Dialog Faktur di laptop](qa-screenshot/p4/banding-FP-atur-barang-1280-gelap.png) |
 
 Tangkapan diperbarui untuk daftar, kalender, dan dialog Atur Barang. Tes memakai Chromium 360/1280 dan WebKit 360 pada tema terang dan gelap. iPhone fisik belum diuji.
+
+## Tinjauan Owner kedua, 27 November
+
+| Kriteria | Hasil | Bukti |
+| --- | --- | --- |
+| U10 · Aksi dan hapus draf | Lolos | Tes membuka konfirmasi Simpan Final langsung dari detail Faktur draf, menghapus PO draf dari daftar dan Faktur draf dari detail, serta membaca kembali hasilnya dari database. Tes SQL memeriksa penghapusan kepala, baris, dan riwayat, penolakan Void draf dan hapus final, serta nomor yang tetap unik sesudah penghapusan. |
+| U11–U12 · Detail dan Catatan | Lolos | Isian dan Catatan di detail nonaktif. Catatan form berada di kartu tersendiri dengan latar isian berbeda dari kartu. Cetak A4 PO menampilkan judul Catatan. [Detail PO 360](qa-screenshot/p4/banding-PO-detail-360-terang.png) · [Form PO 1280](qa-screenshot/p4/banding-PO-form-1280-gelap.png) |
+| 2f · Tabel penerimaan | Lolos | Tes memeriksa urutan kolom, posisi angka, Produk beku dan bayangan saat gulir di 360 px, batas penerimaan, baris Lengkap yang terkunci, dan perbedaan Faktur manual dengan dari PO. [Penerimaan 360](qa-screenshot/p4/chromium-360-gelap-penerimaan.png) · [Form Faktur 1280](qa-screenshot/p4/banding-FP-form-1280-terang.png) |
+| 2g · Informasi Faktur | Lolos | Tes mengisi No. Faktur Supplier, membaca ulang dari detail dan database, dan mencari dari daftar. Tes SQL memeriksa batas 50 karakter, nilai kosong, dan pemanggil lama. Tes tampilan memeriksa Pemasok dan Kota dengan data fiktif. [Detail Faktur 1280](qa-screenshot/p4/banding-FP-detail-1280-gelap.png) |
+| U17 · Aksi di daftar | Lolos | Tes membuktikan menu titik tiga saat ada draf dengan lebih dari dua aksi, ikon Lihat detail dan Void saat aksi maksimal dua, serta tooltip yang muncul ketika ikon menerima fokus. [Daftar Faktur 360](qa-screenshot/p4/banding-FP-daftar-360-terang.png) |
+| U18 · Nama di tabel P4 | Lolos | Nama barang lama di atas 30 karakter tetap tampil. Tes memeriksa batas lebar dan pengaturan agar teks dapat turun baris. |
+| U13–U16 dan batas nama pada master | Wilayah C#1 | Komponen tanggal dan Select bersama, breadcrumb, status menu samping, serta penegakan batas nama saat simpan atau impor mengikuti putaran C#1. P4 menguji ulang perilaku filter yang sudah ada. |
+
+Typecheck, lint, tes unit, dan build lokal lulus. Supabase jalur 2 lulus 19 pemeriksaan SQL. Playwright lulus 6 alur transaksi dengan axe, 6 uji tampilan, dan 3 uji tautan langsung di Chromium 360/1280 dan WebKit 360. Alur transaksi dan tampilan memakai tema terang dan gelap. Clipboard perangkat asli, iPhone fisik, Google sungguhan, CI, serta pemasangan migrasi dan pratinjau Staging belum diverifikasi.
+
+## Perbaikan tinjauan PM
+
+- Seluruh `pnpm exec supabase test db` lulus di jalur 2. Lima berkas memuat 300 tes, termasuk `undangan.test.sql` untuk peran tanpa akses CK. P4 menguji hapus draf lewat argumen JSONB.
+- Uji tampilan Faktur mengukur Produk sebagai kolom terlebar di 1280 px dan nama contoh lama tampil utuh dalam maksimal dua baris. Uji juga memeriksa lebar Harga Beli dan Diterima, label Supplier di detail, dan kolom Produk tetap beku di 360 px. [Form 1280](qa-screenshot/p4/banding-FP-form-1280-terang.png) · [Detail 1280](qa-screenshot/p4/banding-FP-detail-1280-terang.png)
+- CI main, pemasangan migrasi perbaikan di Staging, dan iPhone fisik belum diverifikasi di putaran ini.
+- Typecheck, lint, unit, dan build lulus. Playwright lulus 12 skenario di Chromium 360/1280 dan WebKit 360 pada tema terang dan gelap, termasuk pemeriksaan axe pada alur transaksi.
+
+## Tambahan 5 · Keputusan 156
+
+Lolos. Typecheck, lint, tes unit, build, dan enam skenario Playwright lulus di jalur 2. Chromium 360/1280 dan WebKit 360 menguji tema terang dan gelap, termasuk aksesibilitas dengan axe. Tes memeriksa aksi di detail dan daftar PO final, cetak, dan alur membuat Faktur dari PO. Tangkapan diperbarui untuk daftar dan detail PO. CI, pratinjau Staging, dan iPhone fisik belum diuji di putaran ini.
+
+[Detail PO 360](qa-screenshot/p4/chromium-360-terang-po.png) · [Detail PO 1280](qa-screenshot/p4/chromium-1280-terang-po.png)

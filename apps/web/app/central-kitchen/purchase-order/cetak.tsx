@@ -65,7 +65,12 @@ export function Cetak({ dok, data, baris }: { dok: Dok; data: Katalog; baris: Ba
           <strong>Total {formatRupiah(dok.total)}</strong>
         </footer>
       )}
-      {dok.catatan && <p>{dok.catatan}</p>}
+      {dok.catatan && (
+        <section>
+          <h2>Catatan:</h2>
+          <p>{dok.catatan}</p>
+        </section>
+      )}
     </article>,
     document.body,
   );
