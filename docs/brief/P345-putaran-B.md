@@ -36,3 +36,15 @@ Patokan sekarang: satu run ±14 menit, Playwright ±10 menit (±180 skenario: 3 
 - Tangkapan layar hanya untuk layar yang berubah: daftar dan formulir dengan filter/pemilih tanggal, 360 px dan 1280 px.
 - DEV-P3.md: pemetaan tes cabang, hasil cache (waktu sebelum dan sesudah), perkiraan jumlah skenario sebelum dan sesudah.
 - Push `codex/p3`, laporan singkat, berhenti.
+
+## Revisi owner setelah pratinjau putaran B (27 Nov)
+Gambar: `docs/modul/produksi-ck/referensi-owner-putaran-b/`.
+1. **Filter tanggal di HP belum rapi** (`1-*.png`). Teks rentang di tombol turun 2 baris dan baris filter berantakan ("Reset" sendirian di baris baru).
+   - Tombol `RentangTanggal` tidak boleh turun baris (`whitespace-nowrap`). Di 360 px pakai format ringkas: "5–12 Nov 2026" untuk bulan yang sama, "28 Okt – 3 Nov 2026" untuk bulan berbeda. Laptop tetap format penuh.
+   - Baris filter di HP: Cari + Kolom di baris pertama. Tanggal, Supplier/Status, dan Reset di baris kedua yang rapi (satu baris geser horizontal atau wrap sejajar), tinggi tombol sama.
+   - Berlaku di semua daftar CK yang memakai pola ini.
+2. **Daftar Stok: jarak Satuan ke Min terlalu jauh** (`2-*.png`). Kolom teks pendek (Jenis, Kategori, Satuan) selebar isinya. Kolom angka (Min, Awal, Akhir) lebar tetap yang cukup untuk angka. Sisa lebar tabel jatuh ke kolom **Nama Barang**, bukan ke Satuan. Jarak antarkolom terasa sama.
+3. **Tombol hapus barang di formulir PO** (`3a-*.png` sekarang, `3b-*.png` acuan Faktur).
+   - Daftar **Barang Dipesan** di PO memakai tata letak yang sama dengan **Barang Diterima** di Faktur: tabel satu baris per barang, ikon tempat sampah di ujung kanan baris, sejajar dengan isian. Tidak lagi kartu "Barang 1" dengan tombol "Hapus" bergaris.
+   - Ikon tempat sampah **merah** (token warna destruktif) di PO dan Faktur, juga di formulir lain yang memakai ikon hapus baris (Opname, Terbuang).
+   - Di HP tetap mengikuti pola Faktur di HP.
