@@ -133,6 +133,11 @@ async function banding(ref: Page, ck: Page, nama: string) {
     /-(detail-stok|atur-barang-.*)$/.test(nama)
   )
     return;
+  if (
+    process.env.P5_SCREENSHOTS === "langkah-15" &&
+    !/-(?:terang|gelap)-(daftar-stok|detail-stok|(?:form|detail)-stok-(?:opname|terbuang))$/.test(nama)
+  )
+    return;
   const [a, b] = await Promise.all([ref.screenshot(), ck.screenshot()]);
   const img = await ck.evaluate(
     async ([a, b]) => {
@@ -696,6 +701,6 @@ for (const tema of ["terang", "gelap"])
       }
       await aksi.click();
       await expect(page).toHaveURL(new RegExp("\\?id=" + nomor + "$"));
-      await expect(page.getByRole("heading", { name: /^Detail Stok (Opname|Terbuang)$/ })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /^(Stok Opname|Stok Terbuang)$/ })).toBeVisible();
     }
   });

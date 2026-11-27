@@ -97,3 +97,18 @@ Belum diuji dengan kamera HP fisik, login Google sungguhan, Staging, atau CI.
 - Lolos. Typecheck, lint, unit, dan build.
 - Untuk C#1. `tests/p3-ui.spec.ts` masih mencari kartu satuan sebagai grup dan harga modal sebagai teks gabungan. Sesudah butir 4, locator perlu memeriksa baris Satuan dasar dan sel Harga Modal. Di Chromium 1280, tes harga gagal mencari `Harga modal · Rp263,16` padahal layar menampilkan sel `Rp263,16`. Tes tersebut berada di wilayah C#1.
 - Belum diverifikasi di Staging atau pada HP fisik.
+
+## Langkah 15 · Stok fase 1
+
+| Butir | Hasil dan bukti |
+| --- | --- |
+| Temuan awal | Lolos. Isian Opname kosong tanpa tulisan tambahan di form dan tampil “—” di detail. SKU hilang dari tabel rincian dan tetap ada di Atur Barang. Kepala dan isi kedua kolom uang di Riwayat Harga Beli rata kanan. |
+| 1 · Rekap periode | Lolos. Awal 27.003 g + Masuk 20 g − Keluar 120 g − Selisih Opname 28 g = Akhir 26.875 g. Rincian di tabel cocok dengan hasil database. |
+| 2 · Telat Input | Lolos. Faktur mundur +20 g meninggalkan saldo fisik 26.993 g. Detail Opname menampilkan −10 g, −20 g, dan total −30 g. Dua hitungan berikutnya menghasilkan selisih +2 g untuk periodenya. |
+| 3 · Opname per satuan | Lolos. 1 sak, 2 kg, dan 3 g tersimpan dan terbaca lagi sebagai 27.003 g. Baris kosong menyimpan nilai fisik kosong dan tampil “—”. |
+| 4 · Terbuang dan Void | Lolos. Draf tersimpan tanpa foto. Layar dan database menolak final tanpa foto. Database menolak per baris ketika saldo minus pada tanggal dokumen atau sesudahnya. Void menurunkan Terbuang dan Keluar ke 0 dengan Masuk tetap 20 g. |
+| 5 · Detail Stok | Lolos. Stok Sekarang, tiga harga modal satuan, dan Stok Setelah tampil. Ikon mata membuka Faktur, Opname, dan Terbuang rujukan. |
+| 6 · Buku stok | Lolos. pgTAP setelah alur browser membandingkan saldo seluruh barang di jalur 3 dengan jumlah perubahan buku stok. |
+| 7 · Peringatan | Lolos. Menipis berasal dari saldo uji di bawah Min. Minus dan jumlah barang minus diuji melalui simulasi respons rekap. Email ditunda sesuai keputusan 153. |
+
+Typecheck, lint, unit, dan build lulus. Tiga tes alur dan 18 tes regresi P5 lulus pada Chromium 360/1280 dan WebKit 360. Seluruh 315 cek SQL lulus. Perbandingan layar diperbarui untuk Daftar Stok, Detail Stok, serta form dan detail Opname dan Terbuang. Staging, login Google sungguhan, HP fisik, dan CI cabang belum diverifikasi.
