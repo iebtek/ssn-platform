@@ -24,3 +24,5 @@ Daftar PO diuji dengan filter rentang tanggal, status Draf dan supplier sekaligu
 - `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan build dari `pnpm jalur build` lulus. Dua kasus berstatus skip pada paket tes domain bawaan.
 - Butir periksa penulisan ke Sheet atau eksekusi Apps Script lama **tidak berlaku di platform baru**. Bukti transaksi P4 dibaca dari Supabase lokal.
 - Belum diuji pada iPhone fisik, printer kertas, login Google sungguhan, atau data operasional. Persetujuan tampilan oleh Owner masih menunggu uji pratinjau.
+
+CI pertama berhenti saat menyiapkan supplier fiktif karena kolom telepon wajib pada migrasi P3i. Data uji kini mengikuti pola seed proyek, memakai deretan nol.

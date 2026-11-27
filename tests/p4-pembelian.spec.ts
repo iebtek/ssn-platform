@@ -30,7 +30,7 @@ for (const tema of ["terang", "gelap"])
     const rpc = (nama: string, data: unknown) => call("rpc/ck_" + nama, { data });
     const nama = "[C#2] Tepung " + kode,
       supplier = "[C#2] Supplier " + kode;
-    const sid = await rpc("simpan_supplier", { nama: supplier });
+    const sid = await rpc("simpan_supplier", { nama: supplier, telepon: "0".repeat(10) });
     const bahan = await rpc("simpan_bahan", {
       nama,
       sku: kode,
