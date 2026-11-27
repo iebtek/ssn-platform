@@ -30,3 +30,5 @@ Bukti `qa-screenshot/p3/banding-*.png` menempatkan prototipe di kiri dan layar C
 Pemeriksaan CSS mencakup elemen yang disebut di atas. Persetujuan visual akhir diberikan Owner di pratinjau. Cetak A4 modul transaksi dan integrasi lintas cabang P4/P5 belum diuji di cabang ini.
 
 Tersimpan 40 pasangan gambar (10 tampilan × 2 ukuran × 2 tema). Pada uji WebKit, axe menemukan dua tombol penjaga fokus dialog tanpa nama. Keduanya kini memiliki nama sesuai arah perpindahan fokus. Skenario impor yang menemukan masalah itu berhasil dijalankan kembali di WebKit terang. Hasil regresi seluruh browser untuk commit yang dikirim tersedia di [CI cabang P3](https://github.com/iebtek/ssn-platform/actions/workflows/ci.yml?query=branch%3Acodex%2Fp3).
+
+Seluruh 51 skenario P3 dan P3a lolos dalam pengujian lokal lintas tiga konfigurasi browser, termasuk uji ulang setelah temuan WebKit. Untuk menghindari navigasi yang terpotong oleh pemeriksaan sesi ketika beberapa tab berpindah, tes CSS membuka tiap layar pada tab tersendiri. Verifikasi CSS WebKit terang/gelap dengan pola tersebut lolos dua putaran berturut-turut.

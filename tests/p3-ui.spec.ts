@@ -48,7 +48,7 @@ const ukuran = ["height", "border-radius", "font-size", "padding-left", "padding
 const warna = ["color", "background-color", "border-radius", "font-weight"];
 const judul = ["font-size", "font-weight", "letter-spacing", "line-height"];
 for (const mode of ["terang", "gelap"])
-  test("P3 · CSS prototipe dan layar CK · " + mode, async ({ page, context }) => {
+  test("P3 · CSS prototipe dan layar CK · " + mode, async ({ context }) => {
     const ref = await context.newPage();
     const data = ["aktif", "nonaktif"].map((status, i) => ({
       id: String(i + 1),
@@ -58,7 +58,7 @@ for (const mode of ["terang", "gelap"])
       monitor: false,
       min_stok: 0,
     }));
-    await page.route("**/rest/v1/ck_*", (route) => {
+    await context.route("**/rest/v1/ck_*", (route) => {
       const view = new URL(route.request().url()).pathname.split("/").pop();
       const rows =
         view === "ck_bahan"
@@ -83,8 +83,10 @@ for (const mode of ["terang", "gelap"])
     });
     await ref.goto("/gaya/b/stok/");
     if (mode === "gelap") await ref.getByRole("button", { name: /Ganti tema/ }).click();
+    const faktur = await context.newPage();
+    await faktur.goto("/gaya/b/faktur/");
     for (const layar of ["supplier", "bahan-baku"]) {
-      await ref.goto("/gaya/b/stok/");
+      const page = await context.newPage();
       await page.goto("/central-kitchen/" + layar + "/");
       for (const p of [ref, page])
         await expect(p.locator("html")).toHaveClass(mode === "gelap" ? /dark/ : /^(?!.*dark)/);
@@ -123,16 +125,15 @@ for (const mode of ["terang", "gelap"])
         await banding(ref, page, mode + "-impor");
         await page.keyboard.press("Escape");
       }
-      await ref.goto("/gaya/b/faktur/");
       await tombol.click();
-      await sama(ref.locator("h1"), page.locator("h1"), judul);
-      await sama(ref.locator("#invoice-number"), page.locator("input[name=nama]"), ukuran);
+      await sama(faktur.locator("h1"), page.locator("h1"), judul);
+      await sama(faktur.locator("#invoice-number"), page.locator("input[name=nama]"), ukuran);
       await sama(
-        ref.locator("#supplier"),
+        faktur.locator("#supplier"),
         page.getByRole("combobox", { name: "Status", exact: true }),
         ukuran,
       );
-      await sama(ref.locator("[data-slot=card]"), page.locator("[data-slot=card]"), [
+      await sama(faktur.locator("[data-slot=card]"), page.locator("[data-slot=card]"), [
         "gap",
         "padding",
         "border-radius",
@@ -140,11 +141,11 @@ for (const mode of ["terang", "gelap"])
         "box-shadow",
       ]);
       await sama(
-        ref.getByRole("region", { name: "Ringkasan" }),
+        faktur.getByRole("region", { name: "Ringkasan" }),
         page.getByRole("region", { name: "Ringkasan" }),
         ["position", "bottom", "background-color", "padding", "border-top-width"],
       );
-      await banding(ref, page, mode + "-" + layar + "-form");
+      await banding(faktur, page, mode + "-" + layar + "-form");
       await page.getByRole("button", { name: "Batal", exact: true }).click();
       await page
         .getByRole("button", { name: /^Aksi / })
@@ -152,24 +153,27 @@ for (const mode of ["terang", "gelap"])
         .click();
       await page.getByRole("menuitem", { name: "Ubah" }).click();
       await expect(page.locator("input[name=nama]")).not.toHaveValue("");
-      await banding(ref, page, mode + "-" + layar + "-ubah");
+      await banding(faktur, page, mode + "-" + layar + "-ubah");
       if (layar === "bahan-baku") {
         await page.getByRole("button", { name: "Atur frekuensi" }).click();
         await expect(page.getByRole("dialog")).toBeVisible();
-        await banding(ref, page, mode + "-frekuensi");
+        await banding(faktur, page, mode + "-frekuensi");
       }
+      await page.close();
     }
-    await ref.goto("/gaya/b/stok/");
-    await page.goto("/central-kitchen/contoh-komponen/");
-    await sama(ref.locator("th"), page.locator("th"), ukuran);
-    await banding(ref, page, mode + "-dokumen-daftar");
-    await ref.goto("/gaya/b/faktur/");
-    await page.getByRole("button", { name: "Buat dokumen" }).click();
-    await sama(ref.locator("[data-slot=card]"), page.locator("[data-slot=card]"), [
+    await ref.keyboard.press("Escape");
+    const dokumen = await context.newPage();
+    await dokumen.goto("/central-kitchen/contoh-komponen/");
+    await sama(ref.locator("th"), dokumen.locator("th"), ukuran);
+    await banding(ref, dokumen, mode + "-dokumen-daftar");
+    await dokumen.getByRole("button", { name: "Buat dokumen" }).click();
+    await sama(faktur.locator("[data-slot=card]"), dokumen.locator("[data-slot=card]"), [
       "padding",
       "border-radius",
       "background-color",
     ]);
-    await banding(ref, page, mode + "-dokumen-form");
+    await banding(faktur, dokumen, mode + "-dokumen-form");
+    await dokumen.close();
+    await faktur.close();
     await ref.close();
   });
