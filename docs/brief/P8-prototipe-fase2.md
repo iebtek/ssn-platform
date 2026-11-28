@@ -48,7 +48,7 @@
    - **Outlet**: Outlet Contoh 1, 2, 3.
    - **Harga jual channel Outlet**: Bumbu Kencur 250 g Rp35.000, Wonton Rp1.500/pcs, Kerupuk Kemasan Rp12.000.
 3. **Peran.**
-   - Menu Produksi dan Penjualan dibuka Owner, Manager, Inventory. Peran lain melihat "bukan untuk peranmu", seperti fase 1.
+   - Menu Produksi dan Penjualan dibuka Owner, Manager, Inventory (PRD keputusan 160: tanpa peran PPIC). Peran lain melihat "bukan untuk peranmu", seperti fase 1.
    - HPP, harga bahan, dan margin **hanya untuk Owner/Manager** (pakai pola `boleh_lihat_harga` fase 1 di sisi tampilan).
    - **Aktifkan resep** dan **Acuan Baru** hanya Owner/Manager.
    - **Tanpa HPP/margin di layar Rencana dan Log**, untuk peran apa pun (keputusan PRD).

@@ -1,0 +1,949 @@
+<title>Mockup Packing Kemasan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: layar desktop 1180 px bertumpuk, satu kolom isi seperti form fase 1 (kartu abu, isian putih, bilah ringkasan + tombol menempel di bawah). Token disalin dari packages/ui/src/theme.css. */
+:root{
+  --bg:#F4F4F5; --card:#FFFFFF; --fg:#0A0A0A; --muted:#F5F5F5; --muted-fg:#666666; --border:#E5E5E5;
+  --sidebar:#FAFAFA; --primary:#C8102E; --primary-fg:#FFFFFF; --destructive:#C8102E;
+  --success:#E2F1E7; --success-fg:#1E6B3A; --warning:#FFF3D6; --warning-fg:#8A5300; --blue:#DBEAFE; --blue-fg:#1E3A8A; --red:#FBE7EA; --red-fg:#7A1020;
+  --input:#FFFFFF; --side-on:#FBE4E7; --side-on-fg:#A00D25; --paper:#FFFFFF; --paper-fg:#111111;
+  --font:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#050505; --card:#0A0A0A; --fg:#FAFAFA; --muted:#1F1F1F; --muted-fg:#A3A3A3; --border:#262626;
+  --sidebar:#111111; --primary:#E01010; --destructive:#E01010;
+  --success:#0F2A18; --success-fg:#6FD68F; --warning:#33270A; --warning-fg:#F2C14E; --blue:#172554; --blue-fg:#BFDBFE; --red:#3A1015; --red-fg:#FF9AA3;
+  --input:#0A0A0A; --side-on:#2A1212; --side-on-fg:#FF7B73; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#050505; --card:#0A0A0A; --fg:#FAFAFA; --muted:#1F1F1F; --muted-fg:#A3A3A3; --border:#262626;
+  --sidebar:#111111; --primary:#E01010; --destructive:#E01010;
+  --success:#0F2A18; --success-fg:#6FD68F; --warning:#33270A; --warning-fg:#F2C14E; --blue:#172554; --blue-fg:#BFDBFE; --red:#3A1015; --red-fg:#FF9AA3;
+  --input:#0A0A0A; --side-on:#2A1212; --side-on-fg:#FF7B73; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 56px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+.lead{color:var(--muted-fg);margin:4px 0 0;max-width:84ch}
+.toggle{display:flex;gap:8px;flex-wrap:wrap}
+.toggle button{font:inherit;font-size:13px;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:8px;padding:6px 12px;cursor:pointer}
+.toggle button[aria-pressed="true"]{background:var(--fg);color:var(--card);border-color:var(--fg)}
+.toggle button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.answers{display:grid;gap:10px;max-width:88ch;line-height:1.55}
+.answers div{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.answers b.h{display:block;margin-bottom:2px}
+.answers ol{margin:4px 0 0;padding-left:18px}
+.toc{display:flex;flex-wrap:wrap;gap:6px}
+.toc a{font-size:13px;color:var(--fg);text-decoration:none;border:1px solid var(--border);background:var(--card);border-radius:999px;padding:4px 10px}
+.toc a:focus-visible{outline:2px solid var(--primary)}
+.legend{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px}
+.screen{display:flex;flex-direction:column;gap:8px;min-width:0;scroll-margin-top:16px}
+.cap{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted-fg)}
+.cap b{color:var(--primary)}
+.scroll{overflow-x:auto;border-radius:14px;border:1px solid var(--border)}
+.desk{width:1180px;background:var(--card);display:grid;grid-template-columns:200px 1fr;min-height:520px}
+.side{background:var(--sidebar);border-right:1px solid var(--border);padding:14px 10px;display:flex;flex-direction:column;gap:2px;font-size:13px}
+.side .ws{font-weight:700;padding:4px 8px 10px}
+.side .grp{color:var(--muted-fg);font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:10px 8px 4px}
+.side span.it{padding:6px 8px;border-radius:6px}
+.side span.on{background:var(--side-on);color:var(--side-on-fg);font-weight:600}
+.main{display:flex;flex-direction:column;min-width:0}
+.top{display:flex;align-items:center;gap:6px;padding:10px 24px;border-bottom:1px solid var(--border);font-size:13px;color:var(--muted-fg)}
+.top b{color:var(--fg)}
+.content{padding:20px 24px 20px;display:flex;flex-direction:column;gap:16px}
+.back{font-size:14px;color:var(--muted-fg)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+.head h2{font-size:24px;font-weight:700;margin:0;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.head .no{color:var(--muted-fg);font-size:16px;margin-top:2px}
+/* status = komponen Status fase 1: lencana bulat, ikon 12 px, teks 12 px */
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;white-space:nowrap;line-height:18px}
+.st svg{width:12px;height:12px;flex:none}
+.st.netral{background:var(--muted);color:var(--muted-fg)}
+.st.biru{background:var(--blue);color:var(--blue-fg)}
+.st.kuning{background:var(--warning);color:var(--warning-fg)}
+.st.hijau{background:var(--success);color:var(--success-fg)}
+.st.merah{background:var(--red);color:var(--red-fg)}
+.prog{display:flex;align-items:center;gap:6px}
+.prog .st{opacity:.4}
+.prog .st.on,.prog .st.past{opacity:1}
+.prog .ar{color:var(--muted-fg);font-size:12px}
+/* kartu = kartuIsian fase 1: latar sidebar, isian putih */
+.card{background:var(--sidebar);border:1px solid var(--border);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:14px}
+.card h3{font-size:16px;font-weight:600;margin:0}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ch small{font-size:13px;color:var(--muted-fg)}
+.card.ro{background:var(--card)}
+.hint{font-size:13px;color:var(--muted-fg)}
+.grid4{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+.grid4e{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label{font-size:14px;font-weight:500;white-space:nowrap}
+.field label i{color:var(--primary);font-style:normal}
+.inp{display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--input);white-space:nowrap;overflow:hidden}
+.inp.num{justify-content:flex-end}
+.inp.sel::after{content:"";width:7px;height:7px;border-right:1.5px solid var(--muted-fg);border-bottom:1.5px solid var(--muted-fg);transform:rotate(45deg) translateY(-2px);margin-left:10px}
+.inp.ro{background:var(--muted)}
+.inp.focus{border-color:var(--fg);box-shadow:0 0 0 3px color-mix(in srgb,var(--fg) 12%,transparent)}
+.inp.err{border-color:var(--destructive)}
+.err-t{font-size:13px;color:var(--destructive)}
+.sw{display:flex;align-items:center;gap:8px;height:36px}
+.switch{width:36px;height:20px;border-radius:999px;background:var(--primary);position:relative;flex:none}
+.switch::after{content:"";position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:999px;background:#fff}
+.chk{display:inline-grid;place-items:center;width:16px;height:16px;border:1px solid var(--border);border-radius:4px;font-size:11px;background:var(--input)}
+.chk.on{background:var(--fg);color:var(--card);border-color:var(--fg)}
+/* tabel = Table fase 1: tepi kiri/kanan 16 px, antarkolom 12 px (U19), satu baris (U21) */
+.tbl{border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--muted-fg);text-align:left;padding:10px 6px;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--muted)}
+td{padding:6px 6px;border-bottom:1px solid var(--border);white-space:nowrap;vertical-align:middle;height:48px}
+tr>:first-child{padding-left:16px} tr>:last-child{padding-right:16px}
+tr:last-child td{border-bottom:0}
+tr.lock td{color:var(--muted-fg)}
+.r{text-align:right}
+td .inp{height:36px;min-width:100px}
+td .inp.w{min-width:190px}
+.small{display:block;font-size:12px;color:var(--muted-fg);line-height:14px}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:4px;background:var(--blue);color:var(--blue-fg);margin-left:6px;vertical-align:1px}
+.del{color:var(--muted-fg);width:32px}
+.del svg{width:16px;height:16px}
+.sum{display:grid;grid-template-columns:1fr auto;gap:6px 16px;font-size:14px;font-variant-numeric:tabular-nums;max-width:440px;margin-left:auto;width:100%}
+.sum .t{color:var(--muted-fg)}
+.sum .big{font-weight:700}
+.line{height:1px;background:var(--border);grid-column:1/-1;margin:2px 0}
+.kv{display:flex;flex-wrap:wrap;gap:8px 32px;font-size:14px}
+.kv span b{font-weight:600;margin-left:6px}
+.kv span{color:var(--muted-fg)} .kv span b{color:var(--fg)}
+.minus{color:var(--destructive)}
+/* bilah ringkasan fase 1: menempel bawah, kiri ringkasan, kanan tombol */
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--border);padding:12px 24px;background:var(--card);margin-top:auto}
+.bar .info{font-size:14px;color:var(--muted-fg);display:flex;gap:20px;flex-wrap:wrap}
+.bar .info b{color:var(--fg);font-weight:600;margin-left:4px}
+.bar .btns{display:flex;gap:8px}
+.btn{font-size:14px;font-weight:500;height:36px;display:inline-flex;align-items:center;padding:0 14px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--fg);white-space:nowrap}
+.btn.p{background:var(--primary);border-color:var(--primary);color:var(--primary-fg)}
+.btn.d{border-color:var(--destructive)}
+.btn svg{width:16px;height:16px;margin-right:6px}
+/* kertas A4 */
+.paperwrap{overflow-x:auto;background:var(--muted);border:1px solid var(--border);border-radius:14px;padding:24px}
+.paper{width:794px;min-height:900px;margin:0 auto;background:var(--paper);color:var(--paper-fg);padding:48px 56px;box-shadow:0 2px 10px rgba(0,0,0,.12);font-size:13px;display:flex;flex-direction:column;gap:18px}
+.paper h4{margin:0;font-size:22px}
+.paper .ph{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:12px}
+.paper .logo{font-weight:800;font-size:14px;letter-spacing:.04em}
+.paper .meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 16px}
+.paper .meta span{display:block;font-size:11px;color:#555}
+.paper .tbl{background:#fff;border-color:#CCC}
+.paper table{font-size:13px}
+.paper th{background:#F2F2F2;color:#333;border-color:#CCC}
+.paper td{height:34px;border-color:#DDD;color:#111}
+.paper .box{border:1px solid #CCC;border-radius:6px;padding:10px 12px;min-height:70px;color:#555}
+.paper .sign{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:auto}
+.paper .sign div{border-top:1px solid #999;padding-top:6px;font-size:11px;color:#555}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.side-card{background:var(--sidebar);border:1px solid var(--border);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px;position:sticky;top:16px}
+.side-card h3{font-size:16px;font-weight:600;margin:0}
+.side-card .sum{max-width:none;margin:0}
+.side-card .sum>span:not(.t):not(.line){text-align:right}
+.cols{grid-template-columns:minmax(0,1fr) 280px}
+.cols .card{padding:16px}
+.cols td .inp{min-width:64px} .cols td .inp.w{min-width:116px}
+th.w2{white-space:normal;line-height:1.2;vertical-align:bottom}
+td.wrap{white-space:normal;min-width:150px}
+.wrap.show-a .lay-b,.wrap.show-b .lay-a{display:none}
+.phones{display:flex;gap:20px;overflow-x:auto;padding-bottom:10px;align-items:flex-start}
+.phone{flex:none;width:360px;display:flex;flex-direction:column;gap:8px}
+.pcap{font-size:12px;color:var(--muted-fg);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.pscr{height:760px;border:1px solid var(--border);border-radius:24px;background:var(--card);overflow:hidden;display:flex;flex-direction:column}
+.ptop{display:flex;align-items:center;gap:10px;height:48px;padding:0 16px;border-bottom:1px solid var(--border);font-size:14px;flex:none}
+.burger{width:18px;height:12px;border-top:2px solid var(--fg);border-bottom:2px solid var(--fg);position:relative}
+.burger::after{content:"";position:absolute;left:0;right:0;top:3px;border-top:2px solid var(--fg)}
+.pbody{flex:1;overflow:hidden;padding:16px;display:flex;flex-direction:column;gap:12px}
+.pbody .card{padding:16px;gap:12px}
+.pbody .side-card{position:static;padding:16px}
+.pbody .head h2{font-size:22px;flex-wrap:wrap}
+.pbody .head .no{font-size:16px}
+.pbody .kv{gap:6px 20px}
+.pg2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pg2 .field label{white-space:normal}
+.tbl.px{overflow-x:auto}
+.tbl.px table{min-width:max-content}
+.tbl.px td .inp{min-width:64px} .tbl.px td .inp.w{min-width:130px}
+.pbar{flex:none;border-top:1px solid var(--border);padding:12px 16px 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--card)}
+.pbar .btn{justify-content:center}
+.pnum{grid-column:1/-1;margin:0;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.pnum b{font-size:20px}
+.opt{font-size:14px;font-weight:700;color:var(--fg);text-transform:none;letter-spacing:0}
+.dialog{border:1px solid var(--border);border-radius:12px;background:var(--card);padding:20px;max-width:440px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);margin:8px 24px 0 auto}
+.dialog h4{margin:0;font-size:16px}
+.notes{border-top:1px solid var(--border);padding-top:18px;display:grid;gap:8px;max-width:88ch;line-height:1.55}
+.notes h2{font-size:15px;margin:0}
+.notes ul{margin:0;padding-left:18px;display:grid;gap:5px}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+    <symbol id="i-ban" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap show-b">
+  <header>
+    <h1>Packing banyak kemasan dalam satu Log</h1>
+    <p class="lead">Mockup revisi 6 (banding satu kolom vs dua kolom untuk semua form Produksi, plus tampilan HP). Gaya disamakan dengan layar fase 1: kartu abu muda, isian putih, tabel berjarak 16 px di tepi, lencana status berikon, bilah ringkasan dan tombol menempel di bawah, tombol tanpa ikon kecuali "Atur …" seperti "Atur Barang" di fase 1.</p>
+  </header>
+
+  <div class="answers">
+    <div><b class="h">Packing dua hari, caranya:</b>
+      <ol>
+        <li>Hari 1: isi Packing ke-1, tekan <b>Simpan packing</b>. Status jadi Dipacking. Stok kemasan langsung bertambah.</li>
+        <li>Hari 2: buka Log yang sama dari daftar. Tekan <b>Tambah packing</b>, isi Packing ke-2, lalu <b>Simpan packing</b> lagi.</li>
+        <li>Kalau sudah tidak ada yang dipacking, tekan <b>Selesaikan Log</b>. Muncul konfirmasi berisi sisa curah, yang tetap jadi stok curah.</li>
+      </ol>
+      Jadi "Selesaikan Log" tombol terpisah dan tidak wajib ditekan di hari yang sama (layar 8, 9, dan 10).</div>
+    <div><b class="h">Kartu Hasil di Acuan Produksi disederhanakan.</b>"Hasil real awal" dihapus. Angka itu dulu dipakai pembanding "kebiasaan", yang sudah diganti cara hitung waste baru. "Biaya tambahan" pindah ke kartu Bahan masak dengan keterangan "gas, tenaga" dan langsung terlihat rupiahnya. Kartu Hasil tinggal "Hasil standar per batch" dan "Toleransi waste", masing-masing dengan keterangan singkat.</div>
+  </div>
+
+  <div class="legend" aria-label="Warna status Log">
+    <strong>Status Log:</strong>
+    <span class="st netral"><svg><use href="#i-clock"/></svg>Belum dicatat</span>
+    <span class="st biru"><svg><use href="#i-flame"/></svg>Dimasak</span>
+    <span class="st kuning"><svg><use href="#i-box"/></svg>Dipacking</span>
+    <span class="st hijau"><svg><use href="#i-check"/></svg>Selesai</span>
+    <span class="st merah"><svg><use href="#i-ban"/></svg>Void</span>
+  </div>
+
+  <div class="toggle" role="group" aria-label="Tema contoh">
+    <button id="t-sys" aria-pressed="true" data-t="">Ikut sistem</button>
+    <button id="t-light" aria-pressed="false" data-t="light">Terang</button>
+    <button id="t-dark" aria-pressed="false" data-t="dark">Gelap</button>
+  </div>
+
+  <nav class="toc" aria-label="Daftar layar">
+    <a href="#banding">Tata letak</a><a href="#hp">Tampilan HP</a><a href="#s1">1 Acuan Packing</a><a href="#s2">2 Acuan Produksi</a><a href="#s3">3 Cetak kartu resep</a><a href="#s4">4 Rencana Produksi</a><a href="#s5">5 Daftar Log</a><a href="#s6">6 Log · catat masak</a><a href="#s7">7 Log · Dimasak, packing ke-1</a><a href="#s8">8 Log · Dipacking, siap lanjut</a><a href="#s9">9 Log · packing ke-2</a><a href="#s10">10 Selesaikan Log</a><a href="#s11">11 Log · Selesai</a>
+  </nav>
+
+    <section class="screen" id="banding">
+    <span class="cap" style="font-size:14px"><b>Tata letak terpilih: Opsi C</b> · dua kolom di laptop, satu angka penting di bilah bawah HP</span>
+    <span class="hint">Tiap form Produksi kini punya dua versi berurutan: Opsi A lalu Opsi B. Isi dan gaya sama, bedanya hanya letak ringkasan angka. Halaman daftar (layar 5), cetak resep (3), dan dialog (10) sama di kedua opsi. Pakai tombol di bawah untuk menampilkan satu opsi saja.</span>
+    <div class="toggle" role="group" aria-label="Tampilkan opsi">
+      <button aria-pressed="false" data-lay="both">Tampilkan keduanya</button>
+      <button aria-pressed="false" data-lay="a">Hanya Opsi A (lama)</button>
+      <button aria-pressed="true" data-lay="b">Hanya dua kolom</button>
+    </div>
+    <div class="answers"><div><b class="h">Yang berubah di Opsi B supaya muat dua kolom</b>Kolom kiri jadi lebih sempit (sekitar 600 px di laptop). Jadi beberapa kolom tabel dipindah ke teks kecil di bawah nama: modal satuan (Acuan Packing, Acuan Produksi), nama di stok (Kemasan jual), perkiraan hasil dan status Log (Rencana), isi terpakai (Log packing). Judul "Takaran sebelum/setelah ditimbang" dipecah dua baris.</div></div>
+  </section>
+
+  <section class="screen" id="hp">
+    <span class="cap" style="font-size:14px"><b>Tampilan HP</b> · lebar 360 px</span>
+    <span class="hint">Pilihan owner (Opsi C): di HP kartu ringkasan ada di paling atas, dan satu angka terpenting tetap menempel di bilah bawah bersama tombol, sama seperti form fase 1. Tabel lebar bisa digeser ke samping.</span>
+    <div class="phones">
+
+      <div class="phone"><div class="pcap"><span class="opt">Opsi C</span> · Acuan Packing</div><div class="pscr">
+        <div class="ptop"><span class="burger"></span><b>Acuan Packing</b></div>
+        <div class="pbody">
+          <span class="back">← Kembali</span>
+          <div class="head"><div><h2>Acuan Packing</h2><div class="no">PK-003 · Botol 150 ml</div></div></div>
+          <div class="side-card"><h3>Modal packing</h3><div class="sum"><span class="t">Jumlah bahan</span><span>3</span><span class="line"></span><span class="t">Modal per botol</span><span class="big">Rp3.000</span></div></div>
+          <div class="card"><h3>Informasi</h3>
+            <div class="field"><label>Nama packing <i>*</i></label><span class="inp">Botol 150 ml</span></div>
+            <div class="pg2"><div class="field"><label>Satuan <i>*</i></label><span class="inp sel">botol</span></div><div class="field"><label>Status</label><span class="sw"><span class="switch"></span><span class="st hijau"><svg><use href="#i-check"/></svg>Aktif</span></span></div></div></div>
+          <div class="card"><div class="ch"><h3>Komposisi</h3><span class="btn"><svg><use href="#i-plus"/></svg>Atur Bahan</span></div>
+            <div class="tbl px"><table><tr><th>Bahan Baku</th><th class="r">Jumlah</th><th class="r">Subtotal</th><th class="del"></th></tr>
+              <tr><td>Botol 150 ml<span class="small">Rp2.500/pcs</span></td><td class="r"><span class="inp num">1</span></td><td class="r">Rp2.500</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+              <tr><td>Segel Botol<span class="small">Rp300/pcs</span></td><td class="r"><span class="inp num">1</span></td><td class="r">Rp300</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+              <tr><td>Label Roll<span class="small">Rp200/pcs</span></td><td class="r"><span class="inp num">1</span></td><td class="r">Rp200</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr></table></div></div>
+        </div>
+        <div class="pbar"><p class="pnum"><span>Modal per botol</span><b>Rp3.000</b></p><span class="btn">Batal</span><span class="btn p">Simpan</span></div>
+      </div></div>
+
+      <div class="phone"><div class="pcap"><span class="opt">Opsi C</span> · Acuan Produksi</div><div class="pscr">
+        <div class="ptop"><span class="burger"></span><b>Acuan Produksi</b></div>
+        <div class="pbody">
+          <span class="back">← Kembali</span>
+          <div class="head"><div><h2>Acuan Produksi <span class="st netral"><svg><use href="#i-pencil"/></svg>Draf</span></h2><div class="no">AP-007 · Minyak Bawang · versi 3</div></div></div>
+          <div class="side-card"><h3>Modal resep</h3><div class="sum"><span class="t">Total per batch</span><span>Rp198.000</span><span class="t">Hasil standar</span><span>4.500 g</span><span class="line"></span><span class="t">Modal per 100 g</span><span class="big">Rp4.400</span><span class="t">Versi aktif</span><span>Rp4.200</span></div></div>
+          <div class="card"><h3>Informasi produk</h3>
+            <div class="field"><label>Nama produk <i>*</i></label><span class="inp">Minyak Bawang</span></div>
+            <div class="pg2"><div class="field"><label>Kategori</label><span class="inp sel">Topping</span></div><div class="field"><label>Satuan hasil <i>*</i></label><span class="inp sel">gram</span></div></div></div>
+          <div class="card"><div class="ch"><h3>Bahan masak</h3><span class="btn"><svg><use href="#i-plus"/></svg>Atur Bahan</span></div>
+            <div class="tbl px"><table><tr><th>Sumber</th><th class="r">Takaran</th><th>Menyusut</th><th class="r">Subtotal</th></tr>
+              <tr><td>Kulit Ayam<span class="small">Rp3.200/100 g</span></td><td class="r"><span class="inp num">3.000 g</span></td><td><span class="chk on">✓</span></td><td class="r">Rp96.000</td></tr>
+              <tr><td>Minyak Goreng<span class="small">Rp1.800/100 ml</span></td><td class="r"><span class="inp num">4.000 ml</span></td><td><span class="chk"></span></td><td class="r">Rp72.000</td></tr></table></div></div>
+        </div>
+        <div class="pbar"><p class="pnum"><span>Modal per 100 g</span><b>Rp4.400</b></p><span class="btn d">Hapus</span><span class="btn">Cetak kartu resep</span><span class="btn">Simpan Draf</span><span class="btn p">Aktifkan</span></div>
+      </div></div>
+
+      <div class="phone"><div class="pcap"><span class="opt">Opsi C</span> · Rencana Produksi</div><div class="pscr">
+        <div class="ptop"><span class="burger"></span><b>Rencana Produksi</b></div>
+        <div class="pbody">
+          <div class="head"><div><h2>Rencana Produksi</h2><div class="no">Rencana masak per tanggal</div></div></div>
+          <div class="side-card"><h3>Ringkasan rencana</h3><div class="sum"><span class="t">Produk · batch</span><span>3 · 4</span><span class="t">Bahan kurang</span><span class="big minus">1</span></div><span class="st kuning" style="width:fit-content"><svg><use href="#i-alert"/></svg>Bawang Putih kurang 300 g</span></div>
+          <div class="card"><div class="field"><label>Tanggal produksi <i>*</i></label><span class="inp">Sen, 30/11/2026</span></div></div>
+          <div class="card"><div class="ch"><h3>Produk dimasak</h3><span class="btn"><svg><use href="#i-plus"/></svg>Atur Produk</span></div>
+            <div class="tbl px"><table><tr><th>Produk</th><th class="r">Batch</th><th>PIC</th><th>Prioritas</th></tr>
+              <tr><td>Minyak Bawang<span class="small">± 9.000 g</span></td><td class="r"><span class="inp num">2</span></td><td><span class="inp w">Tim masak pagi</span></td><td><span class="inp sel">Tinggi</span></td></tr>
+              <tr><td>Bumbu Kencur<span class="small">± 25.000 g</span></td><td class="r"><span class="inp num">1</span></td><td><span class="inp w">Tim masak pagi</span></td><td><span class="inp sel">Sedang</span></td></tr></table></div></div>
+        </div>
+        <div class="pbar"><p class="pnum"><span>Bahan kurang</span><b class="minus">1</b></p><span class="btn d">Void</span><span class="btn">Batal</span><span class="btn p" style="grid-column:1/-1">Simpan</span></div>
+      </div></div>
+
+      <div class="phone"><div class="pcap"><span class="opt">Opsi C</span> · Log, packing ke-1</div><div class="pscr">
+        <div class="ptop"><span class="burger"></span><b>Log Produksi</b></div>
+        <div class="pbody">
+          <span class="back">← Kembali</span>
+          <div class="head"><div><h2>Log Produksi <span class="st biru"><svg><use href="#i-flame"/></svg>Dimasak</span></h2><div class="no">LP-20261128-001 · Minyak Bawang</div></div></div>
+          <div class="side-card"><h3>Curah dari Log ini</h3><div class="sum"><span class="t">Hasil masak</span><span>8.700 g</span><span class="t">Packing ke-1</span><span>−7.500 g</span><span class="line"></span><span class="t">Sisa curah</span><span class="big">1.200 g</span></div><span class="st kuning" style="width:fit-content"><svg><use href="#i-alert"/></svg>QC lolos sebagian</span></div>
+          <div class="card ro"><div class="ch"><h3>Hasil masak</h3><small>28 Nov</small></div><div class="kv"><span>Batch<b>2</b></span><span>Hasil real<b>8.700 g</b></span></div></div>
+          <div class="card"><div class="ch"><h3>Packing ke-1</h3><span class="btn"><svg><use href="#i-plus"/></svg>Atur Kemasan</span></div>
+            <div class="pg2"><div class="field"><label>Tanggal <i>*</i></label><span class="inp">28/11/2026</span></div><div class="field"><label>PIC</label><span class="inp">Tim packing</span></div></div>
+            <div class="tbl px"><table><tr><th>Acuan Packing</th><th class="r">Dipacking</th><th class="r">Tidak lolos QC</th><th class="r">Masuk stok</th></tr>
+              <tr><td>Botol 150 ml<span class="small">isi 3.000 g</span></td><td class="r"><span class="inp num">20</span></td><td class="r"><span class="inp num">2</span></td><td class="r">18</td></tr>
+              <tr><td>Botol 250 ml<span class="small">isi 2.500 g</span></td><td class="r"><span class="inp num">10</span></td><td class="r"><span class="inp num">0</span></td><td class="r">10</td></tr></table></div></div>
+        </div>
+        <div class="pbar"><p class="pnum"><span>Sisa curah</span><b>1.200 g</b></p><span class="btn">Batal</span><span class="btn p">Simpan packing</span></div>
+      </div></div>
+
+    </div>
+  </section>
+
+  <!-- 1 ACUAN PACKING -->
+  <section class="screen lay-a" data-lay="a" id="s1">
+    <span class="cap"><b>1</b> · <span class="opt">Opsi A · satu kolom</span> · Acuan Packing · sedang diubah</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="grp">Produksi</span><span class="it">Acuan Produksi</span><span class="it on">Acuan Packing</span><span class="it">Rencana Produksi</span><span class="it">Log Produksi</span><span class="grp">Penjualan</span><span class="it">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Produksi › <b>Acuan Packing</b></div>
+        <div class="content">
+          <span class="back">← Kembali</span>
+          <div class="head"><div><h2>Acuan Packing <span class="st hijau"><svg><use href="#i-check"/></svg>Aktif</span></h2><div class="no">PK-003 · Botol 150 ml</div></div></div>
+          <div class="card">
+            <h3>Informasi</h3>
+            <div class="grid4">
+              <div class="field"><label>Nama packing <i>*</i></label><span class="inp focus">Botol 150 ml</span><span class="hint">12/40</span></div>
+              <div class="field"><label>Satuan kemasan <i>*</i></label><span class="inp sel">botol</span></div>
+              <div class="field"><label>Kode</label><span class="inp ro">PK-003</span></div>
+              <div class="field"><label>Status</label><span class="sw"><span class="switch" aria-hidden="true"></span><span class="st hijau"><svg><use href="#i-check"/></svg>Aktif</span></span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="ch"><h3>Komposisi <small style="font-weight:400">· untuk 1 botol</small></h3><span class="btn"><svg><use href="#i-plus"/></svg>Atur Bahan</span></div>
+            <div class="tbl"><table>
+              <tr><th>Bahan Baku</th><th class="r">Jumlah</th><th>Satuan</th><th class="r">Modal satuan</th><th class="r">Subtotal</th><th class="del"></th></tr>
+              <tr><td>Botol 150 ml</td><td class="r"><span class="inp num">1</span></td><td>pcs</td><td class="r">Rp2.500/pcs</td><td class="r">Rp2.500</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+              <tr><td>Segel Botol</td><td class="r"><span class="inp num">1</span></td><td>pcs</td><td class="r">Rp300/pcs</td><td class="r">Rp300</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+              <tr><td>Label Roll 10×15</td><td class="r"><span class="inp num focus">1</span></td><td>pcs</td><td class="r">Rp200/pcs</td><td class="r">Rp200</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+            </table></div>
+          </div>
+        </div>
+        <div class="bar"><div class="info"><span>3 bahan</span><span>Modal per botol<b>Rp3.000</b></span></div><div class="btns"><span class="btn">Batal</span><span class="btn p">Simpan</span></div></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="screen lay-b" data-lay="b">
+    <span class="cap"><b>1</b> · <span class="opt">Opsi B · dua kolom</span> · Acuan Packing</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="grp">Produksi</span><span class="it">Acuan Produksi</span><span class="it on">Acuan Packing</span><span class="it">Rencana Produksi</span><span class="it">Log Produksi</span><span class="grp">Penjualan</span><span class="it">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Produksi › <b>Acuan Packing</b></div>
+        <div class="content">
+          <span class="back">← Kembali</span><div class="head"><div><h2>Acuan Packing <span class="st hijau"><svg><use href="#i-check"/></svg>Aktif</span></h2><div class="no">PK-003 · Botol 150 ml</div></div></div>
+          <div class="cols">
+            <div class="stack"><div class="card"><h3>Informasi</h3><div class="grid4e" style="grid-template-columns:2fr 1.3fr 1fr"><div class="field"><label>Nama packing <i>*</i></label><span class="inp focus">Botol 150 ml</span><span class="hint">12/40</span></div><div class="field"><label>Satuan kemasan <i>*</i></label><span class="inp sel">botol</span></div><div class="field"><label>Status</label><span class="sw"><span class="switch"></span><span class="st hijau"><svg><use href="#i-check"/></svg>Aktif</span></span></div></div></div>
+  <div class="card"><div class="ch"><h3>Komposisi <small style="font-weight:400">· untuk 1 botol</small></h3><span class="btn"><svg><use href="#i-plus"/></svg>Atur Bahan</span></div>
+   <div class="tbl"><table><tr><th>Bahan Baku</th><th class="r">Jumlah</th><th>Satuan</th><th class="r">Subtotal</th><th class="del"></th></tr>
+   <tr><td>Botol 150 ml<span class="small">Rp2.500/pcs</span></td><td class="r"><span class="inp num">1</span></td><td>pcs</td><td class="r">Rp2.500</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+   <tr><td>Segel Botol<span class="small">Rp300/pcs</span></td><td class="r"><span class="inp num">1</span></td><td>pcs</td><td class="r">Rp300</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+   <tr><td>Label Roll 10×15<span class="small">Rp200/pcs</span></td><td class="r"><span class="inp num focus">1</span></td><td>pcs</td><td class="r">Rp200</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr></table></div></div></div>
+            <div class="side-card"><h3>Modal packing</h3><div class="sum"><span class="t">Botol 150 ml</span><span>Rp2.500</span><span class="t">Segel Botol</span><span>Rp300</span><span class="t">Label Roll 10×15</span><span>Rp200</span><span class="line"></span><span class="t">Modal per botol</span><span class="big">Rp3.000</span></div><span class="hint">Kode PK-003</span></div>
+          </div>
+        </div>
+        <div class="bar" style="justify-content:flex-end"><div class="btns"><span class="btn">Batal</span><span class="btn p">Simpan</span></div></div>
+      </div>
+    </div></div>
+  </section>
+
+
+  <!-- 2 ACUAN PRODUKSI -->
+  <section class="screen lay-a" data-lay="a" id="s2">
+    <span class="cap"><b>2</b> · <span class="opt">Opsi A · satu kolom</span> · Acuan Produksi · draf versi 3 sedang diubah</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="grp">Produksi</span><span class="it on">Acuan Produksi</span><span class="it">Acuan Packing</span><span class="it">Rencana Produksi</span><span class="it">Log Produksi</span><span class="grp">Penjualan</span><span class="it">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Produksi › <b>Acuan Produksi</b></div>
+        <div class="content">
+          <span class="back">← Kembali</span>
+          <div class="head"><div><h2>Acuan Produksi <span class="st netral"><svg><use href="#i-pencil"/></svg>Draf</span></h2><div class="no">AP-007 · Minyak Bawang · versi 3 (aktif: versi 2)</div></div></div>
+          <div class="card">
+            <h3>Informasi produk</h3>
+            <div class="grid4">
+              <div class="field"><label>Nama produk <i>*</i></label><span class="inp">Minyak Bawang</span><span class="hint">13/30</span></div>
+              <div class="field"><label>Kategori</label><span class="inp sel">Topping Produksi</span></div>
+              <div class="field"><label>Satuan hasil <i>*</i></label><span class="inp sel">gram</span></div>
+              <div class="field"><label>Status</label><span class="sw"><span class="switch" aria-hidden="true"></span><span class="st hijau"><svg><use href="#i-check"/></svg>Aktif</span></span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="ch"><h3>Bahan masak <small style="font-weight:400">· untuk 1 batch</small></h3><span class="btn"><svg><use href="#i-plus"/></svg>Atur Bahan</span></div>
+            <div class="tbl"><table>
+              <tr><th>Sumber</th><th class="r">Takaran</th><th>Satuan</th><th>Menyusut</th><th class="r">Modal satuan</th><th class="r">Subtotal</th><th class="del"></th></tr>
+              <tr><td>Kulit Ayam<span class="small">Bahan Baku</span></td><td class="r"><span class="inp num">3.000</span></td><td>g</td><td><span class="chk on">✓</span></td><td class="r">Rp3.200/100 g</td><td class="r">Rp96.000</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+              <tr><td>Minyak Goreng<span class="small">Bahan Baku</span></td><td class="r"><span class="inp num focus">4.000</span></td><td>ml</td><td><span class="chk"></span></td><td class="r">Rp1.800/100 ml</td><td class="r">Rp72.000</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+              <tr><td>Bawang Putih<span class="small">Bahan Baku</span></td><td class="r"><span class="inp num">600</span></td><td>g</td><td><span class="chk on">✓</span></td><td class="r">Rp2.000/100 g</td><td class="r">Rp12.000</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+            </table></div>
+            <div class="sum">
+              <span class="t">Total bahan masak</span><span>Rp180.000</span>
+              <span class="t" style="display:flex;align-items:center;gap:8px">Biaya tambahan (gas, tenaga) <span class="inp num" style="width:72px;height:32px">10 %</span></span><span>Rp18.000</span>
+              <span class="line"></span>
+              <span class="t">Total per batch</span><span class="big">Rp198.000</span>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Hasil</h3>
+            <div class="grid4e">
+              <div class="field"><label>Hasil standar per batch <i>*</i></label><span class="inp num">4.500 g</span><span class="hint">Hasil yang dipakai resep</span></div>
+              <div class="field"><label>Toleransi waste</label><span class="inp num">5 %</span><span class="hint">Batas wajar hasil kurang + gagal QC</span></div>
+              <div class="field"><label>Modal per 100 g</label><span class="inp ro" style="justify-content:flex-end">Rp4.400</span><span class="hint">Rp198.000 ÷ 4.500 g × 100</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="ch"><h3>Kemasan jual</h3><span class="btn"><svg><use href="#i-plus"/></svg>Atur Kemasan</span></div>
+            <div class="tbl"><table>
+              <tr><th>Acuan Packing</th><th class="r">Isi per kemasan</th><th>Nama di stok</th><th class="r">Modal per kemasan</th><th class="del"></th></tr>
+              <tr><td>Botol 150 ml</td><td class="r"><span class="inp num">150 g</span></td><td>Minyak Bawang Botol 150 ml</td><td class="r">Rp9.600</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+              <tr><td>Botol 250 ml</td><td class="r"><span class="inp num">250 g</span></td><td>Minyak Bawang Botol 250 ml</td><td class="r">Rp14.500</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+              <tr><td>Refill Pouch 250 g</td><td class="r"><span class="inp num">250 g</span></td><td>Minyak Bawang Refill 250 g</td><td class="r">Rp12.000</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+            </table></div>
+          </div>
+        </div>
+        <div class="bar"><div class="info"><span>3 bahan</span><span>Modal per 100 g<b>Rp4.400</b></span><span>Versi aktif<b>Rp4.200</b></span></div><div class="btns"><span class="btn d">Hapus</span><span class="btn">Cetak kartu resep</span><span class="btn">Simpan Draf</span><span class="btn p">Aktifkan</span></div></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="screen lay-b" data-lay="b">
+    <span class="cap"><b>2</b> · <span class="opt">Opsi B · dua kolom</span> · Acuan Produksi</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="grp">Produksi</span><span class="it on">Acuan Produksi</span><span class="it">Acuan Packing</span><span class="it">Rencana Produksi</span><span class="it">Log Produksi</span><span class="grp">Penjualan</span><span class="it">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Produksi › <b>Acuan Produksi</b></div>
+        <div class="content">
+          <span class="back">← Kembali</span><div class="head"><div><h2>Acuan Produksi <span class="st netral"><svg><use href="#i-pencil"/></svg>Draf</span></h2><div class="no">AP-007 · Minyak Bawang · versi 3 (aktif: versi 2)</div></div></div>
+          <div class="cols">
+            <div class="stack"><div class="card"><h3>Informasi produk</h3><div class="grid4e" style="grid-template-columns:1.6fr 1.3fr 1fr"><div class="field"><label>Nama produk <i>*</i></label><span class="inp">Minyak Bawang</span><span class="hint">13/30</span></div><div class="field"><label>Kategori</label><span class="inp sel">Topping Produksi</span></div><div class="field"><label>Satuan hasil <i>*</i></label><span class="inp sel">gram</span></div><div class="field"><label>Status</label><span class="sw"><span class="switch"></span><span class="st hijau"><svg><use href="#i-check"/></svg>Aktif</span></span></div></div></div>
+  <div class="card"><div class="ch"><h3>Bahan masak <small style="font-weight:400">· untuk 1 batch</small></h3><span class="btn"><svg><use href="#i-plus"/></svg>Atur Bahan</span></div>
+   <div class="tbl"><table><tr><th>Sumber</th><th class="r">Takaran</th><th>Satuan</th><th>Menyusut</th><th class="r">Subtotal</th><th class="del"></th></tr>
+   <tr><td>Kulit Ayam<span class="small">Bahan Baku · Rp3.200/100 g</span></td><td class="r"><span class="inp num">3.000</span></td><td>g</td><td><span class="chk on">✓</span></td><td class="r">Rp96.000</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+   <tr><td>Minyak Goreng<span class="small">Bahan Baku · Rp1.800/100 ml</span></td><td class="r"><span class="inp num focus">4.000</span></td><td>ml</td><td><span class="chk"></span></td><td class="r">Rp72.000</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+   <tr><td>Bawang Putih<span class="small">Bahan Baku · Rp2.000/100 g</span></td><td class="r"><span class="inp num">600</span></td><td>g</td><td><span class="chk on">✓</span></td><td class="r">Rp12.000</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr></table></div>
+   <div class="field" style="max-width:260px"><label>Biaya tambahan (gas, tenaga)</label><span class="inp num">10 %</span></div></div>
+  <div class="card"><h3>Hasil</h3><div class="grid4e" style="grid-template-columns:1fr 1fr"><div class="field"><label>Hasil standar per batch <i>*</i></label><span class="inp num">4.500 g</span><span class="hint">Hasil yang dipakai resep</span></div><div class="field"><label>Toleransi waste</label><span class="inp num">5 %</span><span class="hint">Batas wajar hasil kurang + gagal QC</span></div></div></div>
+  <div class="card"><div class="ch"><h3>Kemasan jual</h3><span class="btn"><svg><use href="#i-plus"/></svg>Atur Kemasan</span></div>
+   <div class="tbl"><table><tr><th>Acuan Packing</th><th class="r">Isi per kemasan</th><th class="r">Modal per kemasan</th><th class="del"></th></tr>
+   <tr><td>Botol 150 ml<span class="small">di stok: Minyak Bawang Botol 150 ml</span></td><td class="r"><span class="inp num">150 g</span></td><td class="r">Rp9.600</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+   <tr><td>Botol 250 ml<span class="small">di stok: Minyak Bawang Botol 250 ml</span></td><td class="r"><span class="inp num">250 g</span></td><td class="r">Rp14.500</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+   <tr><td>Refill Pouch 250 g<span class="small">di stok: Minyak Bawang Refill 250 g</span></td><td class="r"><span class="inp num">250 g</span></td><td class="r">Rp12.000</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr></table></div></div></div>
+            <div class="side-card"><h3>Modal resep</h3><div class="sum"><span class="t">Bahan masak (3)</span><span>Rp180.000</span><span class="t">Biaya tambahan 10%</span><span>Rp18.000</span><span class="line"></span><span class="t">Total per batch</span><span>Rp198.000</span><span class="t">Hasil standar</span><span>4.500 g</span><span class="line"></span><span class="t">Modal per 100 g</span><span class="big">Rp4.400</span><span class="t">Versi aktif</span><span>Rp4.200</span></div><span class="hint">Naik Rp200 dari versi aktif.</span></div>
+          </div>
+        </div>
+        <div class="bar" style="justify-content:flex-end"><div class="btns"><span class="btn d">Hapus</span><span class="btn">Cetak kartu resep</span><span class="btn">Simpan Draf</span><span class="btn p">Aktifkan</span></div></div>
+      </div>
+    </div></div>
+  </section>
+
+
+  <!-- 3 CETAK RESEP -->
+  <section class="screen" id="s3">
+    <span class="cap"><b>3</b> · Cetak kartu resep · A4, tanpa harga</span>
+    <div class="paperwrap"><div class="paper">
+      <div class="ph"><div><div class="logo">SEBLAK NGAMBEK · CENTRAL KITCHEN</div><h4>Kartu Resep · Minyak Bawang</h4></div><div style="text-align:right;font-size:12px;color:#555">Versi 2<br>Berlaku sejak 20/11/2026</div></div>
+      <div class="meta">
+        <div><span>Hasil standar</span>4.500 g per batch</div>
+        <div><span>Kategori</span>Topping Produksi</div>
+        <div><span>Toleransi waste</span>5%</div>
+      </div>
+      <div class="tbl"><table>
+        <tr><th>No</th><th>Bahan</th><th class="r">1 batch</th><th class="r">2 batch</th><th class="r">3 batch</th><th>Catatan</th></tr>
+        <tr><td>1</td><td>Kulit Ayam</td><td class="r">3.000 g</td><td class="r">6.000 g</td><td class="r">9.000 g</td><td>timbang sebelum dan sesudah</td></tr>
+        <tr><td>2</td><td>Minyak Goreng</td><td class="r">4.000 ml</td><td class="r">8.000 ml</td><td class="r">12.000 ml</td><td></td></tr>
+        <tr><td>3</td><td>Bawang Putih</td><td class="r">600 g</td><td class="r">1.200 g</td><td class="r">1.800 g</td><td>timbang sebelum dan sesudah</td></tr>
+      </table></div>
+      <div><strong>Kemasan jual</strong>
+        <div class="tbl" style="margin-top:6px"><table>
+          <tr><th>Kemasan</th><th class="r">Isi</th><th>Bahan packing</th></tr>
+          <tr><td>Botol 150 ml</td><td class="r">150 g</td><td>botol 150 ml, segel, label</td></tr>
+          <tr><td>Botol 250 ml</td><td class="r">250 g</td><td>botol 250 ml, segel, label</td></tr>
+          <tr><td>Refill Pouch 250 g</td><td class="r">250 g</td><td>pouch, label</td></tr>
+        </table></div>
+      </div>
+      <div><strong>Catatan resep</strong><div class="box">Goreng kulit ayam sampai kering, saring, lalu masukkan bawang putih. Simpan di wadah tertutup.</div></div>
+      <div class="sign"><div>Dicetak 28/11/2026 · Inventory</div><div>Disetujui · Owner / Manager</div></div>
+    </div></div>
+  </section>
+
+  <!-- 4 RENCANA PRODUKSI -->
+  <section class="screen lay-a" data-lay="a" id="s4">
+    <span class="cap"><b>4</b> · <span class="opt">Opsi A · satu kolom</span> · Rencana Produksi · sedang diisi</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="grp">Produksi</span><span class="it">Acuan Produksi</span><span class="it">Acuan Packing</span><span class="it on">Rencana Produksi</span><span class="it">Log Produksi</span><span class="grp">Penjualan</span><span class="it">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Produksi › <b>Rencana Produksi</b></div>
+        <div class="content">
+          <div class="head"><div><h2>Rencana Produksi</h2><div class="no">Rencana masak per tanggal</div></div></div>
+          <div class="card">
+            <div class="grid4e"><div class="field"><label>Tanggal produksi <i>*</i></label><span class="inp">Sen, 30/11/2026</span></div></div>
+          </div>
+          <div class="card">
+            <div class="ch"><h3>Produk yang dimasak</h3><span class="btn"><svg><use href="#i-plus"/></svg>Atur Produk</span></div>
+            <div class="tbl"><table>
+              <tr><th>Produk</th><th class="r">Batch</th><th class="r">Perkiraan hasil</th><th>PIC</th><th>Prioritas</th><th>Log</th><th class="del"></th></tr>
+              <tr><td>Minyak Bawang</td><td class="r"><span class="inp num focus">2</span></td><td class="r">9.000 g</td><td><span class="inp">Tim masak pagi</span></td><td><span class="inp sel">Tinggi</span></td><td><span class="st netral"><svg><use href="#i-clock"/></svg>Belum dicatat</span></td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+              <tr><td>Bumbu Kencur</td><td class="r"><span class="inp num">1</span></td><td class="r">25.000 g</td><td><span class="inp">Tim masak pagi</span></td><td><span class="inp sel">Sedang</span></td><td><span class="st netral"><svg><use href="#i-clock"/></svg>Belum dicatat</span></td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+              <tr class="lock"><td>Adonan Wonton<span class="small">terkunci, Log sudah disimpan</span></td><td class="r">1</td><td class="r">24.000 g</td><td>Tim siang</td><td>Tinggi</td><td><span class="st biru"><svg><use href="#i-flame"/></svg>Dimasak</span></td><td class="del"></td></tr>
+            </table></div>
+          </div>
+          <div class="card">
+            <h3>Total kebutuhan bahan</h3>
+            <div class="tbl"><table>
+              <tr><th>Bahan</th><th class="r">Stok tersedia</th><th class="r">Dibutuhkan</th><th class="r">Kurang</th></tr>
+              <tr><td>Kulit Ayam</td><td class="r">12.000 g</td><td class="r">6.000 g</td><td class="r">—</td></tr>
+              <tr><td>Minyak Goreng</td><td class="r">20.000 ml</td><td class="r">8.000 ml</td><td class="r">—</td></tr>
+              <tr><td>Bawang Putih</td><td class="r">900 g</td><td class="r">1.200 g</td><td class="r minus">300 g</td></tr>
+              <tr><td>Kencur</td><td class="r">10.000 g</td><td class="r">8.000 g</td><td class="r">—</td></tr>
+            </table></div>
+            <span class="err-t">Bawang Putih kurang 300 g untuk rencana ini. Rencana tetap bisa disimpan.</span>
+          </div>
+        </div>
+        <div class="bar"><div class="info"><span>3 produk</span><span>Total batch<b>4</b></span><span>Bahan kurang<b class="minus">1</b></span></div><div class="btns"><span class="btn d">Void</span><span class="btn">Batal</span><span class="btn p">Simpan</span></div></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="screen lay-b" data-lay="b">
+    <span class="cap"><b>4</b> · <span class="opt">Opsi B · dua kolom</span> · Rencana Produksi</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="grp">Produksi</span><span class="it">Acuan Produksi</span><span class="it">Acuan Packing</span><span class="it on">Rencana Produksi</span><span class="it">Log Produksi</span><span class="grp">Penjualan</span><span class="it">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Produksi › <b>Rencana Produksi</b></div>
+        <div class="content">
+          <div class="head"><div><h2>Rencana Produksi</h2><div class="no">Rencana masak per tanggal</div></div></div>
+          <div class="cols">
+            <div class="stack"><div class="card"><div class="grid4e" style="grid-template-columns:1fr 1fr"><div class="field"><label>Tanggal produksi <i>*</i></label><span class="inp">Sen, 30/11/2026</span></div></div></div>
+  <div class="card"><div class="ch"><h3>Produk yang dimasak</h3><span class="btn"><svg><use href="#i-plus"/></svg>Atur Produk</span></div>
+   <div class="tbl"><table><tr><th>Produk</th><th class="r">Batch</th><th>PIC</th><th>Prioritas</th><th class="del"></th></tr>
+   <tr><td>Minyak Bawang<span class="small">± 9.000 g · belum dicatat</span></td><td class="r"><span class="inp num focus">2</span></td><td><span class="inp w">Tim masak pagi</span></td><td><span class="inp sel">Tinggi</span></td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+   <tr><td>Bumbu Kencur<span class="small">± 25.000 g · belum dicatat</span></td><td class="r"><span class="inp num">1</span></td><td><span class="inp w">Tim masak pagi</span></td><td><span class="inp sel">Sedang</span></td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+   <tr class="lock"><td>Adonan Wonton<span class="small">± 24.000 g · Dimasak, terkunci</span></td><td class="r">1</td><td>Tim siang</td><td>Tinggi</td><td class="del"></td></tr></table></div></div>
+  <div class="card"><h3>Total kebutuhan bahan</h3>
+   <div class="tbl"><table><tr><th>Bahan</th><th class="r">Stok tersedia</th><th class="r">Dibutuhkan</th><th class="r">Kurang</th></tr>
+   <tr><td>Kulit Ayam</td><td class="r">12.000 g</td><td class="r">6.000 g</td><td class="r">—</td></tr>
+   <tr><td>Minyak Goreng</td><td class="r">20.000 ml</td><td class="r">8.000 ml</td><td class="r">—</td></tr>
+   <tr><td>Bawang Putih</td><td class="r">900 g</td><td class="r">1.200 g</td><td class="r minus">300 g</td></tr>
+   <tr><td>Kencur</td><td class="r">10.000 g</td><td class="r">8.000 g</td><td class="r">—</td></tr></table></div></div></div>
+            <div class="side-card"><h3>Ringkasan rencana</h3><div class="sum"><span class="t">Produk</span><span>3</span><span class="t">Total batch</span><span>4</span><span class="t">Sudah dimasak</span><span>1</span><span class="line"></span><span class="t">Bahan kurang</span><span class="big minus">1</span></div><span class="st kuning" style="width:fit-content"><svg><use href="#i-alert"/></svg>Bawang Putih kurang 300 g</span><span class="hint">Rencana tetap bisa disimpan.</span></div>
+          </div>
+        </div>
+        <div class="bar" style="justify-content:flex-end"><div class="btns"><span class="btn d">Void</span><span class="btn">Batal</span><span class="btn p">Simpan</span></div></div>
+      </div>
+    </div></div>
+  </section>
+
+
+  <!-- 5 DAFTAR LOG -->
+  <section class="screen" id="s5">
+    <span class="cap"><b>5</b> · Log Produksi · daftar</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="grp">Produksi</span><span class="it">Acuan Produksi</span><span class="it">Acuan Packing</span><span class="it">Rencana Produksi</span><span class="it on">Log Produksi</span><span class="grp">Penjualan</span><span class="it">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Produksi › <b>Log Produksi</b></div>
+        <div class="content">
+          <div class="head"><div><h2>Log Produksi</h2><div class="no">Catatan masak, packing, dan QC</div></div><span class="btn p"><svg><use href="#i-plus"/></svg>Di luar rencana</span></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="inp" style="width:240px;color:var(--muted-fg)">Cari nomor atau produk…</span><span class="inp" style="border-style:dashed">Tanggal</span><span class="inp" style="border-style:dashed">Status</span></div>
+          <div class="tbl"><table>
+            <tr><th>Nomor</th><th>Tanggal masak</th><th>Produk</th><th class="r">Batch</th><th class="r">Hasil</th><th>QC</th><th>Status</th><th class="r">Aksi</th></tr>
+            <tr><td>LP-20261130-001</td><td>30/11/2026</td><td>Minyak Bawang</td><td class="r">2</td><td class="r">—</td><td>—</td><td><span class="st netral"><svg><use href="#i-clock"/></svg>Belum dicatat</span></td><td class="r del"><svg><use href="#i-pencil"/></svg></td></tr>
+            <tr><td>LP-20261129-002</td><td>29/11/2026</td><td>Adonan Wonton</td><td class="r">1</td><td class="r">24.300 g</td><td>—</td><td><span class="st biru"><svg><use href="#i-flame"/></svg>Dimasak</span></td><td class="r del"><svg><use href="#i-pencil"/></svg></td></tr>
+            <tr><td>LP-20261128-001</td><td>28/11/2026</td><td>Minyak Bawang</td><td class="r">2</td><td class="r">8.700 g</td><td>Lolos sebagian</td><td><span class="st kuning"><svg><use href="#i-box"/></svg>Dipacking</span></td><td class="r del"><svg><use href="#i-pencil"/></svg></td></tr>
+            <tr><td>LP-20261127-003</td><td>27/11/2026</td><td>Bumbu Kencur</td><td class="r">1</td><td class="r">25.600 g</td><td>Lolos</td><td><span class="st hijau"><svg><use href="#i-check"/></svg>Selesai</span></td><td class="r del"><svg><use href="#i-eye"/></svg></td></tr>
+            <tr><td>LP-20261127-001</td><td>27/11/2026</td><td>Saos Mentai</td><td class="r">1</td><td class="r">800 g</td><td>—</td><td><span class="st merah"><svg><use href="#i-ban"/></svg>Void</span></td><td class="r del"><svg><use href="#i-eye"/></svg></td></tr>
+          </table></div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- 6 LOG BELUM DICATAT -->
+  <section class="screen lay-a" data-lay="a" id="s6">
+    <span class="cap"><b>6</b> · <span class="opt">Opsi A · satu kolom</span> · Log Produksi · catat hasil masak</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="grp">Produksi</span><span class="it">Acuan Produksi</span><span class="it">Acuan Packing</span><span class="it">Rencana Produksi</span><span class="it on">Log Produksi</span><span class="grp">Penjualan</span><span class="it">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Produksi › <b>Log Produksi</b></div>
+        <div class="content">
+          <span class="back">← Kembali</span>
+          <div class="head"><div><h2>Log Produksi <span class="st netral"><svg><use href="#i-clock"/></svg>Belum dicatat</span></h2><div class="no">LP-20261128-001 · Minyak Bawang</div></div>
+            <div class="prog"><span class="st biru on"><svg><use href="#i-flame"/></svg>Dimasak</span><span class="ar">›</span><span class="st kuning"><svg><use href="#i-box"/></svg>Dipacking</span><span class="ar">›</span><span class="st hijau"><svg><use href="#i-check"/></svg>Selesai</span></div></div>
+          <div class="card">
+            <div class="ch"><h3>Kebutuhan bahan</h3><small>2 batch · resep versi 2</small></div>
+            <div class="tbl"><table>
+              <tr><th>Bahan</th><th class="r">Stok tersedia</th><th class="r">Takaran sebelum ditimbang</th><th class="r">Takaran setelah ditimbang</th><th class="r">Susut</th></tr>
+              <tr><td>Kulit Ayam<span class="tag">menyusut</span></td><td class="r">12.000 g</td><td class="r">6.000 g</td><td class="r"><span class="inp num focus" style="margin-left:auto;width:120px">5.100 g</span></td><td class="r">15%</td></tr>
+              <tr><td>Minyak Goreng</td><td class="r">20.000 ml</td><td class="r">8.000 ml</td><td class="r">8.000 ml</td><td class="r">—</td></tr>
+              <tr><td>Bawang Putih<span class="tag">menyusut</span></td><td class="r minus">900 g</td><td class="r">1.200 g</td><td class="r"><span class="inp num" style="margin-left:auto;width:120px">1.080 g</span></td><td class="r">10%</td></tr>
+            </table></div>
+            <span class="err-t">Bawang Putih akan minus 300 g. Log tetap bisa disimpan, lalu catat Faktur atau Opname-nya.</span>
+          </div>
+          <div class="card">
+            <h3>Hasil masak</h3>
+            <div class="grid4e">
+              <div class="field"><label>Tanggal masak <i>*</i></label><span class="inp">28/11/2026</span></div>
+              <div class="field"><label>Batch <i>*</i></label><span class="inp num">2</span></div>
+              <div class="field"><label>Hasil real <i>*</i></label><span class="inp num focus">8.700 g</span></div>
+              <div class="field"><label>PIC</label><span class="inp">Tim masak pagi</span></div>
+            </div>
+            <div class="kv"><span>Hasil standar<b>9.000 g</b></span><span>Kurang dari standar<b class="minus">300 g · 3,3%</b></span><span><span class="st hijau"><svg><use href="#i-check"/></svg>Dalam toleransi 5%</span></span></div>
+          </div>
+          <div class="card">
+            <h3>Catatan</h3>
+            <span class="inp" style="color:var(--muted-fg)">Tulis catatan bila perlu</span>
+          </div>
+        </div>
+        <div class="bar"><div class="info"><span>Hasil<b>8.700 g</b></span><span>Modal per 100 g<b>Rp4.552</b></span></div><div class="btns"><span class="btn">Batal</span><span class="btn p">Simpan hasil masak</span></div></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="screen lay-b" data-lay="b">
+    <span class="cap"><b>6</b> · <span class="opt">Opsi B · dua kolom</span> · Log Produksi · catat hasil masak</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="grp">Produksi</span><span class="it">Acuan Produksi</span><span class="it">Acuan Packing</span><span class="it">Rencana Produksi</span><span class="it on">Log Produksi</span><span class="grp">Penjualan</span><span class="it">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Produksi › <b>Log Produksi</b></div>
+        <div class="content">
+          <span class="back">← Kembali</span><div class="head"><div><h2>Log Produksi <span class="st netral"><svg><use href="#i-clock"/></svg>Belum dicatat</span></h2><div class="no">LP-20261128-001 · Minyak Bawang</div></div><div class="prog"><span class="st biru on"><svg><use href="#i-flame"/></svg>Dimasak</span><span class="ar">›</span><span class="st kuning "><svg><use href="#i-box"/></svg>Dipacking</span><span class="ar">›</span><span class="st hijau "><svg><use href="#i-check"/></svg>Selesai</span></div></div>
+          <div class="cols">
+            <div class="stack"><div class="card"><div class="ch"><h3>Kebutuhan bahan</h3><small>2 batch · resep versi 2</small></div>
+   <div class="tbl"><table><tr><th>Bahan</th><th class="r">Stok tersedia</th><th class="r w2">Takaran sebelum<br>ditimbang</th><th class="r w2">Takaran setelah<br>ditimbang</th><th class="r">Susut</th></tr>
+   <tr><td>Kulit Ayam<span class="small">menyusut</span></td><td class="r">12.000 g</td><td class="r">6.000 g</td><td class="r"><span class="inp num focus" style="margin-left:auto;width:96px;min-width:0">5.100 g</span></td><td class="r">15%</td></tr>
+   <tr><td>Minyak Goreng</td><td class="r">20.000 ml</td><td class="r">8.000 ml</td><td class="r">8.000 ml</td><td class="r">—</td></tr>
+   <tr><td>Bawang Putih<span class="small">menyusut</span></td><td class="r minus">900 g</td><td class="r">1.200 g</td><td class="r"><span class="inp num" style="margin-left:auto;width:96px;min-width:0">1.080 g</span></td><td class="r">10%</td></tr></table></div>
+   <span class="err-t">Bawang Putih akan minus 300 g. Log tetap bisa disimpan, lalu catat Faktur atau Opname-nya.</span></div>
+  <div class="card"><h3>Hasil masak</h3><div class="grid4e"><div class="field"><label>Tanggal masak <i>*</i></label><span class="inp">28/11/2026</span></div><div class="field"><label>Batch <i>*</i></label><span class="inp num">2</span></div><div class="field"><label>Hasil real <i>*</i></label><span class="inp num focus">8.700 g</span></div><div class="field"><label>PIC</label><span class="inp">Tim pagi</span></div></div></div>
+  <div class="card"><h3>Catatan</h3><span class="inp" style="color:var(--muted-fg)">Tulis catatan bila perlu</span></div></div>
+            <div class="side-card"><h3>Hasil vs standar</h3><div class="sum"><span class="t">Hasil standar</span><span>9.000 g</span><span class="t">Hasil real</span><span>8.700 g</span><span class="t">Kurang</span><span class="minus">300 g · 3,3%</span><span class="line"></span><span class="t">Modal per 100 g</span><span class="big">Rp4.552</span></div><span class="st hijau" style="width:fit-content"><svg><use href="#i-check"/></svg>Dalam toleransi 5%</span></div>
+          </div>
+        </div>
+        <div class="bar" style="justify-content:flex-end"><div class="btns"><span class="btn">Batal</span><span class="btn p">Simpan hasil masak</span></div></div>
+      </div>
+    </div></div>
+  </section>
+
+
+  <!-- 7 LOG DIMASAK -> packing 1 -->
+  <section class="screen lay-a" data-lay="a" id="s7">
+    <span class="cap"><b>7</b> · <span class="opt">Opsi A · satu kolom</span> · Log Produksi · status Dimasak, isi packing ke-1 dan QC</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="grp">Produksi</span><span class="it">Acuan Produksi</span><span class="it">Acuan Packing</span><span class="it">Rencana Produksi</span><span class="it on">Log Produksi</span><span class="grp">Penjualan</span><span class="it">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Produksi › <b>Log Produksi</b></div>
+        <div class="content">
+          <span class="back">← Kembali</span>
+          <div class="head"><div><h2>Log Produksi <span class="st biru"><svg><use href="#i-flame"/></svg>Dimasak</span></h2><div class="no">LP-20261128-001 · Minyak Bawang</div></div>
+            <div class="prog"><span class="st biru past"><svg><use href="#i-flame"/></svg>Dimasak</span><span class="ar">›</span><span class="st kuning on"><svg><use href="#i-box"/></svg>Dipacking</span><span class="ar">›</span><span class="st hijau"><svg><use href="#i-check"/></svg>Selesai</span></div></div>
+          <div class="card ro">
+            <div class="ch"><h3>Hasil masak</h3><small>Sab, 28 Nov · tersimpan</small></div>
+            <div class="kv"><span>Batch<b>2</b></span><span>Hasil real<b>8.700 g</b></span><span>Kurang dari standar<b>300 g · 3,3%</b></span><span>PIC<b>Tim masak pagi</b></span></div>
+          </div>
+          <div class="card">
+            <div class="ch"><h3>Packing ke-1</h3><span class="btn"><svg><use href="#i-plus"/></svg>Atur Kemasan</span></div>
+            <div class="grid4e"><div class="field"><label>Tanggal packing <i>*</i></label><span class="inp">28/11/2026</span></div><div class="field"><label>PIC</label><span class="inp">Tim packing</span></div></div>
+            <div class="tbl"><table>
+              <tr><th>Acuan Packing</th><th class="r">Dipacking</th><th class="r">Tidak lolos QC</th><th class="r">Masuk stok</th><th class="r">Isi terpakai</th><th class="del"></th></tr>
+              <tr><td>Botol 150 ml</td><td class="r"><span class="inp num">20</span></td><td class="r"><span class="inp num focus">2</span></td><td class="r">18</td><td class="r">3.000 g</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+              <tr><td>Botol 250 ml</td><td class="r"><span class="inp num">10</span></td><td class="r"><span class="inp num">0</span></td><td class="r">10</td><td class="r">2.500 g</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+              <tr><td>Refill Pouch 250 g</td><td class="r"><span class="inp num">8</span></td><td class="r"><span class="inp num">0</span></td><td class="r">8</td><td class="r">2.000 g</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+              <tr><td>Curah dibuang<span class="small">gagal QC sebelum dikemas</span></td><td class="r">—</td><td class="r"><span class="inp num">0 g</span></td><td class="r">—</td><td class="r">0 g</td><td class="del"></td></tr>
+            </table></div>
+            <div class="kv"><span>Status QC <span class="st kuning" style="margin-left:6px"><svg><use href="#i-alert"/></svg>Lolos sebagian</span></span><span>2 botol otomatis masuk Stok Terbuang "Gagal QC" 28/11/2026</span></div>
+          </div>
+          <div class="card">
+            <h3>Catatan QC <span style="font-weight:400;font-size:13px;color:var(--destructive)">wajib bila ada yang tidak lolos</span></h3>
+            <span class="inp">2 botol segel bocor</span>
+          </div>
+        </div>
+        <div class="bar"><div class="info"><span>Hasil masak<b>8.700 g</b></span><span>Dipacking<b>7.500 g</b></span><span>Sisa curah<b>1.200 g</b></span></div><div class="btns"><span class="btn">Batal</span><span class="btn p">Simpan packing</span></div></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="screen lay-b" data-lay="b">
+    <span class="cap"><b>7</b> · <span class="opt">Opsi B · dua kolom</span> · Log Produksi · Dimasak, isi packing ke-1 dan QC</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="grp">Produksi</span><span class="it">Acuan Produksi</span><span class="it">Acuan Packing</span><span class="it">Rencana Produksi</span><span class="it on">Log Produksi</span><span class="grp">Penjualan</span><span class="it">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Produksi › <b>Log Produksi</b></div>
+        <div class="content">
+          <span class="back">← Kembali</span><div class="head"><div><h2>Log Produksi <span class="st biru"><svg><use href="#i-flame"/></svg>Dimasak</span></h2><div class="no">LP-20261128-001 · Minyak Bawang</div></div><div class="prog"><span class="st biru past"><svg><use href="#i-flame"/></svg>Dimasak</span><span class="ar">›</span><span class="st kuning on"><svg><use href="#i-box"/></svg>Dipacking</span><span class="ar">›</span><span class="st hijau "><svg><use href="#i-check"/></svg>Selesai</span></div></div>
+          <div class="cols">
+            <div class="stack"><div class="card ro"><div class="ch"><h3>Hasil masak</h3><small>Sab, 28 Nov · tersimpan</small></div><div class="kv"><span>Batch<b>2</b></span><span>Hasil real<b>8.700 g</b></span><span>PIC<b>Tim masak pagi</b></span></div></div>
+  <div class="card"><div class="ch"><h3>Packing ke-1</h3><span class="btn"><svg><use href="#i-plus"/></svg>Atur Kemasan</span></div>
+   <div class="grid4e" style="grid-template-columns:1fr 1fr"><div class="field"><label>Tanggal packing <i>*</i></label><span class="inp">28/11/2026</span></div><div class="field"><label>PIC</label><span class="inp">Tim packing</span></div></div>
+   <div class="tbl"><table><tr><th>Acuan Packing</th><th class="r">Dipacking</th><th class="r">Tidak lolos QC</th><th class="r">Masuk stok</th><th class="del"></th></tr>
+   <tr><td>Botol 150 ml<span class="small">isi 3.000 g</span></td><td class="r"><span class="inp num">20</span></td><td class="r"><span class="inp num focus">2</span></td><td class="r">18</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+   <tr><td>Botol 250 ml<span class="small">isi 2.500 g</span></td><td class="r"><span class="inp num">10</span></td><td class="r"><span class="inp num">0</span></td><td class="r">10</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+   <tr><td>Refill Pouch 250 g<span class="small">isi 2.000 g</span></td><td class="r"><span class="inp num">8</span></td><td class="r"><span class="inp num">0</span></td><td class="r">8</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+   <tr><td>Curah dibuang<span class="small">gagal QC sebelum dikemas</span></td><td class="r">—</td><td class="r"><span class="inp num">0 g</span></td><td class="r">—</td><td class="del"></td></tr></table></div></div>
+  <div class="card"><h3>Catatan QC <span style="font-weight:400;font-size:13px;color:var(--destructive)">wajib bila ada yang tidak lolos</span></h3><span class="inp">2 botol segel bocor</span></div></div>
+            <div class="side-card"><h3>Curah dari Log ini</h3><div class="sum"><span class="t">Hasil masak</span><span>8.700 g</span><span class="t">Packing ke-1</span><span>−7.500 g</span><span class="line"></span><span class="t">Sisa curah</span><span class="big">1.200 g</span></div><span class="st kuning" style="width:fit-content"><svg><use href="#i-alert"/></svg>QC lolos sebagian</span><span class="hint">2 botol otomatis masuk Stok Terbuang "Gagal QC" 28/11/2026.</span></div>
+          </div>
+        </div>
+        <div class="bar" style="justify-content:flex-end"><div class="btns"><span class="btn">Batal</span><span class="btn p">Simpan packing</span></div></div>
+      </div>
+    </div></div>
+  </section>
+
+
+  <!-- 8 LOG DIPACKING idle -->
+  <section class="screen lay-a" data-lay="a" id="s8">
+    <span class="cap"><b>8</b> · <span class="opt">Opsi A · satu kolom</span> · Log Produksi · status Dipacking, dibuka lagi besok</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="grp">Produksi</span><span class="it">Acuan Produksi</span><span class="it">Acuan Packing</span><span class="it">Rencana Produksi</span><span class="it on">Log Produksi</span><span class="grp">Penjualan</span><span class="it">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Produksi › <b>Log Produksi</b></div>
+        <div class="content">
+          <span class="back">← Kembali</span>
+          <div class="head"><div><h2>Log Produksi <span class="st kuning"><svg><use href="#i-box"/></svg>Dipacking</span></h2><div class="no">LP-20261128-001 · Minyak Bawang</div></div>
+            <div class="prog"><span class="st biru past"><svg><use href="#i-flame"/></svg>Dimasak</span><span class="ar">›</span><span class="st kuning on"><svg><use href="#i-box"/></svg>Dipacking</span><span class="ar">›</span><span class="st hijau"><svg><use href="#i-check"/></svg>Selesai</span></div></div>
+          <div class="card ro">
+            <div class="ch"><h3>Hasil masak</h3><small>Sab, 28 Nov · tersimpan</small></div>
+            <div class="kv"><span>Batch<b>2</b></span><span>Hasil real<b>8.700 g</b></span><span>Kurang dari standar<b>300 g · 3,3%</b></span></div>
+          </div>
+          <div class="card ro">
+            <div class="ch"><h3>Packing ke-1</h3><small>Sab, 28 Nov · tersimpan · Ubah</small></div>
+            <div class="tbl"><table>
+              <tr><th>Acuan Packing</th><th class="r">Dipacking</th><th class="r">Tidak lolos QC</th><th class="r">Masuk stok</th><th class="r">Isi terpakai</th></tr>
+              <tr><td>Botol 150 ml</td><td class="r">20</td><td class="r">2</td><td class="r">18</td><td class="r">3.000 g</td></tr>
+              <tr><td>Botol 250 ml</td><td class="r">10</td><td class="r">0</td><td class="r">10</td><td class="r">2.500 g</td></tr>
+              <tr><td>Refill Pouch 250 g</td><td class="r">8</td><td class="r">0</td><td class="r">8</td><td class="r">2.000 g</td></tr>
+            </table></div>
+          </div>
+        </div>
+        <div class="bar"><div class="info"><span>Sisa curah<b>1.200 g</b></span></div><div class="btns"><span class="btn">Tambah packing</span><span class="btn p">Selesaikan Log</span></div></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="screen lay-b" data-lay="b">
+    <span class="cap"><b>8</b> · <span class="opt">Opsi B · dua kolom</span> · Log Produksi · Dipacking, dibuka lagi besok</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="grp">Produksi</span><span class="it">Acuan Produksi</span><span class="it">Acuan Packing</span><span class="it">Rencana Produksi</span><span class="it on">Log Produksi</span><span class="grp">Penjualan</span><span class="it">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Produksi › <b>Log Produksi</b></div>
+        <div class="content">
+          <span class="back">← Kembali</span><div class="head"><div><h2>Log Produksi <span class="st kuning"><svg><use href="#i-box"/></svg>Dipacking</span></h2><div class="no">LP-20261128-001 · Minyak Bawang</div></div><div class="prog"><span class="st biru past"><svg><use href="#i-flame"/></svg>Dimasak</span><span class="ar">›</span><span class="st kuning on"><svg><use href="#i-box"/></svg>Dipacking</span><span class="ar">›</span><span class="st hijau "><svg><use href="#i-check"/></svg>Selesai</span></div></div>
+          <div class="cols">
+            <div class="stack"><div class="card ro"><div class="ch"><h3>Hasil masak</h3><small>Sab, 28 Nov · tersimpan</small></div><div class="kv"><span>Batch<b>2</b></span><span>Hasil real<b>8.700 g</b></span><span>PIC<b>Tim masak pagi</b></span></div></div>
+  <div class="card ro"><div class="ch"><h3>Packing ke-1</h3><small>Sab, 28 Nov · tersimpan · Ubah</small></div>
+   <div class="tbl"><table><tr><th>Acuan Packing</th><th class="r">Dipacking</th><th class="r">Tidak lolos QC</th><th class="r">Masuk stok</th></tr>
+   <tr><td>Botol 150 ml<span class="small">isi 3.000 g</span></td><td class="r">20</td><td class="r">2</td><td class="r">18</td></tr>
+   <tr><td>Botol 250 ml<span class="small">isi 2.500 g</span></td><td class="r">10</td><td class="r">0</td><td class="r">10</td></tr>
+   <tr><td>Refill Pouch 250 g<span class="small">isi 2.000 g</span></td><td class="r">8</td><td class="r">0</td><td class="r">8</td></tr></table></div></div></div>
+            <div class="side-card"><h3>Curah dari Log ini</h3><div class="sum"><span class="t">Hasil masak</span><span>8.700 g</span><span class="t">Packing ke-1</span><span>−7.500 g</span><span class="line"></span><span class="t">Sisa curah</span><span class="big">1.200 g</span></div><span class="hint">Sisa curah bisa dipacking lagi lewat "Tambah packing", atau dibiarkan jadi stok curah saat Log diselesaikan.</span></div>
+          </div>
+        </div>
+        <div class="bar" style="justify-content:flex-end"><div class="btns"><span class="btn">Tambah packing</span><span class="btn p">Selesaikan Log</span></div></div>
+      </div>
+    </div></div>
+  </section>
+
+
+  <!-- 9 LOG DIPACKING -> packing 2 -->
+  <section class="screen lay-a" data-lay="a" id="s9">
+    <span class="cap"><b>9</b> · <span class="opt">Opsi A · satu kolom</span> · Log Produksi · status Dipacking, isi packing ke-2</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="grp">Produksi</span><span class="it">Acuan Produksi</span><span class="it">Acuan Packing</span><span class="it">Rencana Produksi</span><span class="it on">Log Produksi</span><span class="grp">Penjualan</span><span class="it">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Produksi › <b>Log Produksi</b></div>
+        <div class="content">
+          <span class="back">← Kembali</span>
+          <div class="head"><div><h2>Log Produksi <span class="st kuning"><svg><use href="#i-box"/></svg>Dipacking</span></h2><div class="no">LP-20261128-001 · Minyak Bawang</div></div>
+            <div class="prog"><span class="st biru past"><svg><use href="#i-flame"/></svg>Dimasak</span><span class="ar">›</span><span class="st kuning on"><svg><use href="#i-box"/></svg>Dipacking</span><span class="ar">›</span><span class="st hijau"><svg><use href="#i-check"/></svg>Selesai</span></div></div>
+          <div class="card ro">
+            <div class="ch"><h3>Hasil masak</h3><small>Sab, 28 Nov · tersimpan</small></div>
+            <div class="kv"><span>Batch<b>2</b></span><span>Hasil real<b>8.700 g</b></span><span>Kurang dari standar<b>300 g · 3,3%</b></span></div>
+          </div>
+          <div class="card ro">
+            <div class="ch"><h3>Packing ke-1</h3><small>Sab, 28 Nov · tersimpan</small></div>
+            <div class="kv"><span>Botol 150 ml<b>18</b> <small>(2 gagal QC)</small></span><span>Botol 250 ml<b>10</b></span><span>Refill 250 g<b>8</b></span></div>
+          </div>
+          <div class="card">
+            <div class="ch"><h3>Packing ke-2</h3><span class="btn"><svg><use href="#i-plus"/></svg>Atur Kemasan</span></div>
+            <div class="grid4e"><div class="field"><label>Tanggal packing <i>*</i></label><span class="inp">29/11/2026</span></div><div class="field"><label>PIC</label><span class="inp">Tim packing</span></div></div>
+            <div class="tbl"><table>
+              <tr><th>Acuan Packing</th><th class="r">Dipacking</th><th class="r">Tidak lolos QC</th><th class="r">Masuk stok</th><th class="r">Isi terpakai</th><th class="del"></th></tr>
+              <tr><td>Refill Pouch 250 g</td><td class="r"><span class="inp num err">5</span></td><td class="r"><span class="inp num">0</span></td><td class="r">5</td><td class="r minus">1.250 g</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
+            </table></div>
+            <span class="err-t">Melebihi sisa curah Log ini. Tersedia 1.200 g, dibutuhkan 1.250 g (paling banyak 4 refill).</span>
+          </div>
+        </div>
+        <div class="bar"><div class="info"><span>Sisa curah<b>1.200 g</b></span><span>Packing ke-2<b class="minus">1.250 g</b></span></div><div class="btns"><span class="btn">Batal</span><span class="btn p">Simpan packing</span></div></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="screen lay-b" data-lay="b">
+    <span class="cap"><b>9</b> · <span class="opt">Opsi B · dua kolom</span> · Log Produksi · Dipacking, isi packing ke-2</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="grp">Produksi</span><span class="it">Acuan Produksi</span><span class="it">Acuan Packing</span><span class="it">Rencana Produksi</span><span class="it on">Log Produksi</span><span class="grp">Penjualan</span><span class="it">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Produksi › <b>Log Produksi</b></div>
+        <div class="content">
+          <span class="back">← Kembali</span><div class="head"><div><h2>Log Produksi <span class="st kuning"><svg><use href="#i-box"/></svg>Dipacking</span></h2><div class="no">LP-20261128-001 · Minyak Bawang</div></div><div class="prog"><span class="st biru past"><svg><use href="#i-flame"/></svg>Dimasak</span><span class="ar">›</span><span class="st kuning on"><svg><use href="#i-box"/></svg>Dipacking</span><span class="ar">›</span><span class="st hijau "><svg><use href="#i-check"/></svg>Selesai</span></div></div>
+          <div class="cols">
+            <div class="stack"><div class="card ro"><div class="ch"><h3>Hasil masak</h3><small>Sab, 28 Nov · tersimpan</small></div><div class="kv"><span>Batch<b>2</b></span><span>Hasil real<b>8.700 g</b></span><span>PIC<b>Tim masak pagi</b></span></div></div>
+  <div class="card ro"><div class="ch"><h3>Packing ke-1</h3><small>Sab, 28 Nov · tersimpan</small></div><div class="kv"><span>Botol 150 ml<b>18</b> <small>(2 gagal QC)</small></span><span>Botol 250 ml<b>10</b></span><span>Refill 250 g<b>8</b></span></div></div>
+  <div class="card"><div class="ch"><h3>Packing ke-2</h3><span class="btn"><svg><use href="#i-plus"/></svg>Atur Kemasan</span></div>
+   <div class="grid4e" style="grid-template-columns:1fr 1fr"><div class="field"><label>Tanggal packing <i>*</i></label><span class="inp">29/11/2026</span></div><div class="field"><label>PIC</label><span class="inp">Tim packing</span></div></div>
+   <div class="tbl"><table><tr><th>Acuan Packing</th><th class="r">Dipacking</th><th class="r">Tidak lolos QC</th><th class="r">Masuk stok</th><th class="del"></th></tr>
+   <tr><td>Refill Pouch 250 g<span class="small minus">isi 1.250 g</span></td><td class="r"><span class="inp num err">5</span></td><td class="r"><span class="inp num">0</span></td><td class="r">5</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr></table></div>
+   <span class="err-t">Melebihi sisa curah Log ini. Tersedia 1.200 g, dibutuhkan 1.250 g (paling banyak 4 refill).</span></div></div>
+            <div class="side-card"><h3>Curah dari Log ini</h3><div class="sum"><span class="t">Hasil masak</span><span>8.700 g</span><span class="t">Packing ke-1</span><span>−7.500 g</span><span class="t">Packing ke-2</span><span class="minus">−1.250 g</span><span class="line"></span><span class="t">Sisa curah</span><span class="big minus">−50 g</span></div><span class="err-t">Kurangi packing ke-2 supaya sisa tidak minus.</span></div>
+          </div>
+        </div>
+        <div class="bar" style="justify-content:flex-end"><div class="btns"><span class="btn">Batal</span><span class="btn p">Simpan packing</span></div></div>
+      </div>
+    </div></div>
+  </section>
+
+
+  <!-- 10 SELESAIKAN LOG dialog -->
+  <section class="screen" id="s10">
+    <span class="cap"><b>10</b> · Konfirmasi Selesaikan Log</span>
+    <div class="scroll"><div class="desk" style="min-height:260px">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="grp">Produksi</span><span class="it">Acuan Produksi</span><span class="it">Acuan Packing</span><span class="it">Rencana Produksi</span><span class="it on">Log Produksi</span></aside>
+      <div class="main" style="background:color-mix(in srgb,var(--fg) 6%,var(--card));padding:32px 0">
+        <div class="dialog" style="margin:0 auto">
+          <h4>Selesaikan Log LP-20261128-001?</h4>
+          <span class="hint">Sisa curah 200 g tetap tercatat sebagai stok Minyak Bawang dan bisa dijual curah atau dipakai Log lain. Setelah selesai, packing tidak bisa ditambah lagi di Log ini.</span>
+          <div style="display:flex;gap:8px;justify-content:flex-end"><span class="btn">Batal</span><span class="btn p">Selesaikan</span></div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- 11 LOG SELESAI -->
+  <section class="screen lay-a" data-lay="a" id="s11">
+    <span class="cap"><b>11</b> · <span class="opt">Opsi A · satu kolom</span> · Log Produksi · status Selesai, baca saja</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="grp">Produksi</span><span class="it">Acuan Produksi</span><span class="it">Acuan Packing</span><span class="it">Rencana Produksi</span><span class="it on">Log Produksi</span><span class="grp">Penjualan</span><span class="it">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Produksi › <b>Log Produksi</b></div>
+        <div class="content">
+          <span class="back">← Kembali</span>
+          <div class="head"><div><h2>Log Produksi <span class="st hijau"><svg><use href="#i-check"/></svg>Selesai</span></h2><div class="no">LP-20261128-001 · Minyak Bawang</div></div>
+            <div class="prog"><span class="st biru past"><svg><use href="#i-flame"/></svg>Dimasak</span><span class="ar">›</span><span class="st kuning past"><svg><use href="#i-box"/></svg>Dipacking</span><span class="ar">›</span><span class="st hijau on"><svg><use href="#i-check"/></svg>Selesai</span></div></div>
+          <div class="card ro">
+            <h3>Ringkasan tahap</h3>
+            <div class="tbl"><table>
+              <tr><th>Tahap</th><th>Tanggal</th><th>Isi</th><th class="r">Masuk stok</th><th class="r">Gagal QC</th></tr>
+              <tr><td>Masak · 2 batch</td><td>28/11/2026</td><td>Minyak Bawang curah</td><td class="r">8.700 g</td><td class="r">—</td></tr>
+              <tr><td>Packing ke-1</td><td>28/11/2026</td><td>Botol 150 ml · Botol 250 ml · Refill 250 g</td><td class="r">18 · 10 · 8</td><td class="r">2 botol 150 ml</td></tr>
+              <tr><td>Packing ke-2</td><td>29/11/2026</td><td>Refill 250 g</td><td class="r">4</td><td class="r">—</td></tr>
+              <tr><td>Sisa curah</td><td></td><td>tetap di stok curah</td><td class="r">200 g</td><td class="r">—</td></tr>
+            </table></div>
+          </div>
+          <div class="card ro">
+            <h3>Susut bahan</h3>
+            <div class="tbl"><table>
+              <tr><th>Bahan</th><th class="r">Sebelum ditimbang</th><th class="r">Setelah ditimbang</th><th class="r">Susut</th></tr>
+              <tr><td>Kulit Ayam</td><td class="r">6.000 g</td><td class="r">5.100 g</td><td class="r">15%</td></tr>
+              <tr><td>Bawang Putih</td><td class="r">1.200 g</td><td class="r">1.080 g</td><td class="r">10%</td></tr>
+            </table></div>
+          </div>
+          <div class="card ro">
+            <h3>Waste dan modal</h3>
+            <div class="tbl"><table>
+              <tr><th>Waste</th><th class="r">Jumlah</th><th>Modal aktual</th><th class="r">Nilai</th></tr>
+              <tr><td>Kurang dari standar</td><td class="r">300 g</td><td>Per 100 g curah</td><td class="r">Rp4.552</td></tr>
+              <tr><td>Gagal QC (2 × 150 g)</td><td class="r">300 g</td><td>Botol 150 ml</td><td class="r">Rp9.828</td></tr>
+              <tr><td><b>Total waste</b></td><td class="r"><b>600 g · 6,7%</b></td><td>Botol 250 ml</td><td class="r">Rp14.880</td></tr>
+              <tr><td><span class="st kuning"><svg><use href="#i-alert"/></svg>Di atas toleransi 5%</span></td><td></td><td>Refill 250 g</td><td class="r">Rp12.380</td></tr>
+            </table></div>
+          </div>
+        </div>
+        <div class="bar"><div class="info"><span>Total waste<b>600 g · 6,7%</b></span></div><div class="btns"><span class="btn d">Void</span><span class="btn">Cetak</span></div></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="screen lay-b" data-lay="b">
+    <span class="cap"><b>11</b> · <span class="opt">Opsi B · dua kolom</span> · Log Produksi · Selesai, baca saja</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="grp">Produksi</span><span class="it">Acuan Produksi</span><span class="it">Acuan Packing</span><span class="it">Rencana Produksi</span><span class="it on">Log Produksi</span><span class="grp">Penjualan</span><span class="it">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Produksi › <b>Log Produksi</b></div>
+        <div class="content">
+          <span class="back">← Kembali</span><div class="head"><div><h2>Log Produksi <span class="st hijau"><svg><use href="#i-check"/></svg>Selesai</span></h2><div class="no">LP-20261128-001 · Minyak Bawang</div></div><div class="prog"><span class="st biru past"><svg><use href="#i-flame"/></svg>Dimasak</span><span class="ar">›</span><span class="st kuning past"><svg><use href="#i-box"/></svg>Dipacking</span><span class="ar">›</span><span class="st hijau on"><svg><use href="#i-check"/></svg>Selesai</span></div></div>
+          <div class="cols">
+            <div class="stack"><div class="card ro"><h3>Ringkasan tahap</h3>
+   <div class="tbl"><table><tr><th>Tahap</th><th>Tanggal</th><th>Isi</th><th class="r">Masuk stok</th></tr>
+   <tr><td>Masak · 2 batch</td><td>28/11/2026</td><td class="wrap">Minyak Bawang curah</td><td class="r">8.700 g</td></tr>
+   <tr><td>Packing ke-1</td><td>28/11/2026</td><td class="wrap">Botol 150 ml · Botol 250 ml · Refill 250 g</td><td class="r">18 · 10 · 8</td></tr>
+   <tr><td>Packing ke-2</td><td>29/11/2026</td><td class="wrap">Refill 250 g</td><td class="r">4</td></tr>
+   <tr><td>Sisa curah</td><td></td><td class="wrap">tetap di stok curah</td><td class="r">200 g</td></tr></table></div></div>
+  <div class="card ro"><h3>Susut bahan</h3>
+   <div class="tbl"><table><tr><th>Bahan</th><th class="r">Sebelum ditimbang</th><th class="r">Setelah ditimbang</th><th class="r">Susut</th></tr>
+   <tr><td>Kulit Ayam</td><td class="r">6.000 g</td><td class="r">5.100 g</td><td class="r">15%</td></tr>
+   <tr><td>Bawang Putih</td><td class="r">1.200 g</td><td class="r">1.080 g</td><td class="r">10%</td></tr></table></div></div>
+  <div class="card ro"><h3>Modal aktual</h3>
+   <div class="tbl"><table><tr><th>Isi</th><th class="r">Modal</th></tr>
+   <tr><td>Per 100 g curah</td><td class="r">Rp4.552</td></tr><tr><td>Botol 150 ml</td><td class="r">Rp9.828</td></tr><tr><td>Botol 250 ml</td><td class="r">Rp14.880</td></tr><tr><td>Refill 250 g</td><td class="r">Rp12.380</td></tr></table></div></div></div>
+            <div class="side-card"><h3>Waste</h3><div class="sum"><span class="t">Kurang dari standar</span><span>300 g</span><span class="t">Gagal QC (2 × 150 g)</span><span>300 g</span><span class="line"></span><span class="t">Total waste</span><span class="big">600 g · 6,7%</span></div><span class="st kuning" style="width:fit-content"><svg><use href="#i-alert"/></svg>Di atas toleransi 5%</span></div>
+          </div>
+        </div>
+        <div class="bar" style="justify-content:flex-end"><div class="btns"><span class="btn d">Void</span><span class="btn">Cetak</span></div></div>
+      </div>
+    </div></div>
+  </section>
+
+
+  <section class="notes">
+    <h2>Yang berubah di revisi 5</h2>
+    <ul>
+      <li>Status Aktif memakai sakelar + lencana di kartu Informasi, sama seperti Bahan Baku dan Supplier. Tombol "Nonaktifkan" dihapus (layar 1 dan 2).</li>
+      <li>Gaya disamakan dengan fase 1: kartu abu muda, isian putih, tabel 16 px di tepi dan 12 px antarkolom, lencana status berikon, bilah ringkasan + tombol menempel di bawah, tombol tanpa ikon. Tambah baris memakai tombol "Atur …" seperti "Atur Barang" di Stok Opname.</li>
+      <li>Keterangan rumus di bawah Kemasan jual dihapus.</li>
+      <li>Kartu Hasil: tinggal Hasil standar dan Toleransi waste. Biaya tambahan pindah ke Bahan masak. "Hasil real awal" dihapus.</li>
+      <li>Urutan Log mengikuti waktu: Hasil masak → Packing ke-1 → Packing ke-2.</li>
+      <li>Alur packing dua hari: Simpan packing (layar 7) → buka lagi besok, Tambah packing (layar 8, 9) → Selesaikan Log dengan konfirmasi (layar 10).</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+document.querySelectorAll('.toggle:not([aria-label="Tampilkan opsi"]) button').forEach(function(b){
+  b.addEventListener('click',function(){
+    var t=b.dataset.t;
+    if(t){document.documentElement.setAttribute('data-theme',t);}else{document.documentElement.removeAttribute('data-theme');}
+    document.querySelectorAll('.toggle:not([aria-label="Tampilkan opsi"]) button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});
+  });
+});
+document.querySelectorAll('#banding .toggle button').forEach(function(b){
+  b.addEventListener('click',function(){
+    var w=document.querySelector('.wrap');w.classList.remove('show-a','show-b');
+    if(b.dataset.lay!=='both')w.classList.add('show-'+b.dataset.lay);
+    document.querySelectorAll('#banding .toggle button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});
+  });
+});
+</script>
