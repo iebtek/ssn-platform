@@ -141,7 +141,7 @@ td .inp.w{min-width:190px}
 .paper .sign div{border-top:1px solid #999;padding-top:6px;font-size:11px;color:#555}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
 .stack{display:flex;flex-direction:column;gap:16px;min-width:0}
-.side-card{background:var(--sidebar);border:1px solid var(--border);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px;position:sticky;top:16px}
+.side-card{background:var(--sidebar);border:1px solid var(--border);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:12px;position:sticky;top:16px}
 .side-card h3{font-size:16px;font-weight:600;margin:0}
 .side-card .sum{max-width:none;margin:0}
 .side-card .sum>span:not(.t):not(.line){text-align:right}
@@ -181,7 +181,11 @@ td.wrap{white-space:normal;min-width:150px}
 .notes ul{margin:0;padding-left:18px;display:grid;gap:5px}
 
 .inner{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px 14px}
-.inner .sum .t,.side-card .sum .t{white-space:nowrap}
+.inner .sum,.side-card .sum{grid-template-columns:minmax(0,1fr) auto}
+.inner{padding:12px}
+.inner .sum{column-gap:12px}
+.side-card.opsiA{padding:20px}
+.inner .sum>span,.side-card .sum>span{min-width:0;overflow-wrap:anywhere}
 .side-card.putih{background:var(--card)}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,300px));gap:24px;align-items:start}
 .pair>div{display:flex;flex-direction:column;gap:8px}
@@ -231,12 +235,12 @@ td.wrap{white-space:normal;min-width:150px}
     <span class="cap" style="font-size:14px"><b>Nomor 2</b> · Kartu ringkasan kanan, isi berlatar putih</span>
     <span class="hint">Sekarang angka ditulis langsung di atas abu. Opsi A: kartu tetap abu (seperti kartu isian), angka di kotak putih di dalamnya, sama seperti tabel di dalam kartu. Opsi B: seluruh kartu ringkasan putih.</span>
     <div class="stage">
-      <div class="pair" style="grid-template-columns:repeat(3,minmax(0,280px))">
+      <div class="pair" style="grid-template-columns:repeat(3,300px)">
         <div><span class="lbl">Sekarang</span><div class="side-card" style="position:static"><h3>Modal resep</h3><div class="sum"><span class="t">Bahan masak (3)</span><span>Rp180.000</span><span class="t">Biaya tambahan 10%</span><span>Rp18.000</span><span class="line"></span><span class="t">Total per batch</span><span>Rp198.000</span><span class="t">Hasil standar</span><span>4.500 g</span><span class="line"></span><span class="t">Modal per 100 g</span><span class="big">Rp4.400</span><span class="t">Versi aktif</span><span>Rp4.200</span></div><span class="hint">Naik Rp200 dari versi aktif.</span></div></div>
-        <div><span class="lbl">Opsi A · kotak putih di dalam kartu abu</span><div class="side-card" style="position:static"><h3>Modal resep</h3><div class="inner"><div class="sum"><span class="t">Bahan masak (3)</span><span>Rp180.000</span><span class="t">Biaya tambahan 10%</span><span>Rp18.000</span><span class="line"></span><span class="t">Total per batch</span><span>Rp198.000</span><span class="t">Hasil standar</span><span>4.500 g</span><span class="line"></span><span class="t">Modal per 100 g</span><span class="big">Rp4.400</span><span class="t">Versi aktif</span><span>Rp4.200</span></div></div><span class="hint">Naik Rp200 dari versi aktif.</span></div></div>
+        <div><span class="lbl">Opsi A · kotak putih di dalam kartu abu (dipilih)</span><div class="side-card opsiA" style="position:static"><h3>Modal resep</h3><div class="inner"><div class="sum"><span class="t">Bahan masak (3)</span><span>Rp180.000</span><span class="t">Biaya tambahan 10%</span><span>Rp18.000</span><span class="line"></span><span class="t">Total per batch</span><span>Rp198.000</span><span class="t">Hasil standar</span><span>4.500 g</span><span class="line"></span><span class="t">Modal per 100 g</span><span class="big">Rp4.400</span><span class="t">Versi aktif</span><span>Rp4.200</span></div></div><span class="hint">Naik Rp200 dari versi aktif.</span></div></div>
         <div><span class="lbl">Opsi B · kartu putih penuh</span><div class="side-card putih" style="position:static"><h3>Modal resep</h3><div class="sum"><span class="t">Bahan masak (3)</span><span>Rp180.000</span><span class="t">Biaya tambahan 10%</span><span>Rp18.000</span><span class="line"></span><span class="t">Total per batch</span><span>Rp198.000</span><span class="t">Hasil standar</span><span>4.500 g</span><span class="line"></span><span class="t">Modal per 100 g</span><span class="big">Rp4.400</span><span class="t">Versi aktif</span><span>Rp4.200</span></div><span class="hint">Naik Rp200 dari versi aktif.</span></div></div>
         <div><div class="side-card" style="position:static"><h3>Curah dari Log ini</h3><div class="sum"><span class="t">Hasil masak</span><span>8.700 g</span><span class="t">Packing ke-1</span><span>−7.500 g</span><span class="line"></span><span class="t">Sisa curah</span><span class="big">1.200 g</span></div><span class="st kuning" style="width:fit-content"><svg><use href="#i-alert"/></svg>QC lolos sebagian</span></div></div>
-        <div><div class="side-card" style="position:static"><h3>Curah dari Log ini</h3><div class="inner"><div class="sum"><span class="t">Hasil masak</span><span>8.700 g</span><span class="t">Packing ke-1</span><span>−7.500 g</span><span class="line"></span><span class="t">Sisa curah</span><span class="big">1.200 g</span></div></div><span class="st kuning" style="width:fit-content"><svg><use href="#i-alert"/></svg>QC lolos sebagian</span></div></div>
+        <div><div class="side-card opsiA" style="position:static"><h3>Curah dari Log ini</h3><div class="inner"><div class="sum"><span class="t">Hasil masak</span><span>8.700 g</span><span class="t">Packing ke-1</span><span>−7.500 g</span><span class="line"></span><span class="t">Sisa curah</span><span class="big">1.200 g</span></div></div><span class="st kuning" style="width:fit-content"><svg><use href="#i-alert"/></svg>QC lolos sebagian</span></div></div>
         <div><div class="side-card putih" style="position:static"><h3>Curah dari Log ini</h3><div class="sum"><span class="t">Hasil masak</span><span>8.700 g</span><span class="t">Packing ke-1</span><span>−7.500 g</span><span class="line"></span><span class="t">Sisa curah</span><span class="big">1.200 g</span></div><span class="st kuning" style="width:fit-content"><svg><use href="#i-alert"/></svg>QC lolos sebagian</span></div></div>
       </div>
     </div>
