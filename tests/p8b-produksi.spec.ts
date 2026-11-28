@@ -50,7 +50,8 @@ for (const tema of ["terang", "gelap"]) {
     const tangkap = async (nama: string) => {
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport!.width);
       await expect(page.locator("main")).not.toContainText(/\bHPP\b|margin|PPIC/i);
-      if (tema === "terang" && process.env.P8B_SCREENSHOTS) {
+      if (tema === "terang" && process.env.P8B_SCREENSHOTS &&
+        (process.env.P8B_SCREENSHOTS !== "rencana" || nama.startsWith("rencana-"))) {
         const folder = "docs/modul/produksi-ck/qa-screenshot/p8b/";
         if (nama === "log-form" || nama === "log-packing")
           await page.screenshot({ path: folder + nama + "-rincian-" + viewport!.width + ".png", animations: "disabled" });
@@ -58,6 +59,12 @@ for (const tema of ["terang", "gelap"]) {
           (document.activeElement as HTMLElement | null)?.blur();
           document.querySelector("main > .overflow-y-auto")?.scrollTo({ top: 0, behavior: "instant" });
         });
+        if (nama === "rencana-form" && viewport!.width === 360) {
+          await page.getByRole("table", { name: "Produk Dipilih" }).evaluate((tabel) => {
+            const [produk, , pic] = tabel.querySelectorAll("thead th");
+            tabel.parentElement!.scrollLeft = (pic as HTMLElement).offsetLeft - (produk as HTMLElement).offsetWidth;
+          });
+        }
         await page.screenshot({ path: folder + nama + "-" + viewport!.width + ".png", animations: "disabled" });
       }
     };
@@ -89,11 +96,26 @@ for (const tema of ["terang", "gelap"]) {
     await expect(page.locator("main").getByRole("alert")).toContainText("batch minimal 1");
     await page.getByRole("textbox", { name: "Batch " + adonan, exact: true }).fill("1");
     await page.getByRole("textbox", { name: "Batch " + wonton, exact: true }).fill("6");
-    await pilih(page, "PIC " + adonan, "Inventory");
+    const pic = page.getByRole("textbox", { name: "PIC " + adonan, exact: true });
+    await expect(pic).toHaveValue("");
+    await expect(pic).toHaveAccessibleDescription("0/40");
+    await aksi("Simpan Rencana").click();
+    await expect(page.locator("main").getByRole("alert")).toContainText("PIC");
+    await aksi("Simpan Draf").click();
+    await expect(page.getByRole("status")).toContainText("Draf rencana tersimpan.");
+    await aksi("Atur Rencana").click();
+    await expect(pic).toHaveValue("");
+    await pic.fill("U".repeat(41));
+    await expect(pic).toHaveValue("U".repeat(40));
+    await expect(pic).toHaveAccessibleDescription("40/40");
+    await pic.fill("[Contoh] Tim Olah");
+    await expect(pic).toHaveAccessibleDescription("17/40");
     await tangkap("rencana-form");
     await tanpaPelanggaran();
     await aksi("Simpan Rencana").click();
     await expect(page.getByRole("status")).toContainText("Rencana produksi tersimpan.");
+    await expect(page.getByRole("cell", { name: "[Contoh] Tim Olah", exact: true })).toBeVisible();
+    await tangkap("rencana-daftar");
     await aksi("Void " + adonan).click();
     await page.getByLabel("Alasan Void").fill("Rencana contoh dibatalkan");
     await aksi("Void Rencana").click();

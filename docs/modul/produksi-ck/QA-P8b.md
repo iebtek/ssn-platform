@@ -15,7 +15,7 @@
 
 | Kriteria | Hasil |
 | --- | --- |
-| Rencana per tanggal | Tes membuka kalender, memilih beberapa produk Produksi, memeriksa penolakan tanggal lampau dan batch 0, menyimpan, lalu membatalkan satu baris lewat konfirmasi. |
+| Rencana per tanggal | Tes membuka kalender, memilih beberapa produk Produksi, memeriksa penolakan tanggal lampau dan batch 0, menolak PIC kosong saat simpan aktif, membuka ulang draf dengan PIC kosong, dan memeriksa batas 40 karakter serta penghitung. Rencana aktif menampilkan PIC teks bebas sebelum satu baris dibatalkan lewat konfirmasi. |
 | Rencana dan Log terhubung | Tes masuk lewat grup Produksi di sidebar. Draf mempertahankan ID. Final menampilkan pratinjau bahan dan mengunci hanya baris Rencana yang terkait. Kartu Ubah Log tetap membuka ID yang sama. |
 | Lanjutan dan di luar rencana | Tes melanjutkan draf packing dari olah Jumat, menolak QC sebagian yang melebihi jumlah packing, menyimpan, dan memeriksa bahwa kartu Selesai keluar dari Lanjutan. Produk Urgent dapat disimpan sebagai draf dan muncul dari hari yang sama. |
 | Waste dan stok | Tiga tes unit memeriksa 0, 2, 3, dan 5+ batch serta beda tanda Selisih Standar dan Waste. Tes browser memeriksa bahwa Wonton mengurangi Adonan Wonton dan kekurangan stok tetap menghasilkan log final. |

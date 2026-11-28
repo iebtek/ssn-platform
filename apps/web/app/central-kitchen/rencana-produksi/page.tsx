@@ -9,15 +9,18 @@ import { Input } from "../../gaya/b/_ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@ssn/ui/components/alert-dialog";
 import { AksiBaris } from "../_bersama/aksi-baris";
+import { TeksSel } from "../_bersama/tabel-dasar";
 import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
 import { Status } from "../_bersama/status";
 import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { formHalaman, TabelCK, tombolUtamaHP } from "../_bersama/tabel";
-import { kartuIsian } from "../_bersama/kartu-catatan";
+import { kartuIsian, latarIsian } from "../_bersama/kartu-catatan";
 import { setelah } from "../_bersama/tanggal-ck";
 import { desimal, hariIni, idBaru, logOlah, simpanSesi, useSesiProduksi, type Rencana } from "../log-produksi/sesi";
-import { produksi, cariProduk, kebutuhan, pic, prioritas } from "./contoh";
+import { produksi, cariProduk, kebutuhan, prioritas } from "./contoh";
 import { Angka, Isian, jumlahSatuan, Kembali, LencanaPrototipe, opsi, Pesan, Pilih, TabelProduksi } from "./tampilan";
+
+const maksPic = 40;
 
 type BarisForm = { id?: string; produk: string; batch: string; pic: string; prioritas: string };
 
@@ -57,13 +60,16 @@ export default function RencanaProduksi() {
     if (!form?.length) return setGalat("Pilih minimal satu produk.");
     const invalid = form.find((r) => {
       const n = desimal(r.batch);
-      return !n || n < 1 || !r.pic || !r.prioritas;
+      return !n || n < 1 || !r.prioritas || r.pic.length > maksPic || (status === "Aktif" && !r.pic.trim());
     });
-    if (invalid) return setGalat("Lengkapi batch minimal 1, PIC, dan prioritas untuk " + cariProduk(invalid.produk)?.nama + ".");
+    if (invalid) {
+      const syarat = status === "Aktif" ? "batch minimal 1, PIC, dan prioritas" : "batch minimal 1 dan prioritas";
+      return setGalat("Lengkapi " + syarat + " untuk " + cariProduk(invalid.produk)?.nama + ".");
+    }
     const data = form.map((r): Rencana => {
       const lama = sesi.rencana.find((x) => x.id === r.id);
       if (lama && terkunci(lama.id)) return lama;
-      return { ...r, id: r.id ?? idBaru("RP", hari), status, tanggal: hari, batch: desimal(r.batch)! };
+      return { ...r, id: r.id ?? idBaru("RP", hari), status, tanggal: hari, batch: desimal(r.batch)!, pic: r.pic.trim() };
     });
     simpanSesi((lama) => ({
       rencana: [...lama.rencana.filter((r) => !data.some((x) => x.id === r.id)), ...data],
@@ -105,7 +111,7 @@ export default function RencanaProduksi() {
       <h2 className="font-semibold">{cariProduk(detail.produk)?.nama}</h2>
       <dl className="grid gap-2 sm:grid-cols-3">
         <div><dt className="text-muted-foreground">Batch</dt><dd>{formatNumber(detail.batch)}</dd></div>
-        <div><dt className="text-muted-foreground">PIC</dt><dd>{detail.pic}</dd></div>
+        <div><dt className="text-muted-foreground">PIC</dt><dd className="break-all">{detail.pic || "—"}</dd></div>
         <div><dt className="text-muted-foreground">Prioritas</dt><dd>{detail.prioritas}</dd></div>
       </dl>
       {detail.alasan && <p>Alasan Void: {detail.alasan}</p>}
@@ -127,7 +133,7 @@ export default function RencanaProduksi() {
         kolomAngka={["Batch"]} toolbar={null} aksi page={halaman} setPage={setHalaman}
         pesan="Belum ada rencana pada tanggal ini." rows={baris.map((r) => {
           const nama = cariProduk(r.produk)?.nama ?? "";
-          return { id: r.id, sel: [nama, formatNumber(r.batch), r.pic, r.prioritas, <Status key="status" nilai={r.status} />],
+          return { id: r.id, sel: [nama, formatNumber(r.batch), <TeksSel key="pic">{r.pic || "—"}</TeksSel>, r.prioritas, <Status key="status" nilai={r.status} />],
             aksi: <AksiBaris nama={nama} jumlahMaks={2} tindakan={[
               { nama: "Lihat", ikon: Eye, jalankan: () => { setPesan(""); setGalat(""); setDetailId(r.id); } },
               ...(r.status === "Aktif" ? [{ nama: "Void", ikon: Ban, jalankan: () => { setVoidId(r.id); setAlasan(""); } }] : []),
@@ -152,12 +158,21 @@ export default function RencanaProduksi() {
             const p = cariProduk(r.produk)!;
             const kunci = terkunci(r.id);
             return { id: r.produk, nilai: [
-              <div key="produk" className="min-w-32 max-w-48 truncate" title={p.nama}>
+              <div key="produk" className="w-24 truncate md:w-auto md:min-w-32 md:max-w-48" title={p.nama}>
                 <p className="truncate">{p.nama}</p>
                 <p className="truncate text-xs text-muted-foreground">{kunci ? "Log Tersimpan · terkunci" : r.id ?? ("Resep v" + p.versi)}</p>
               </div>,
               <div key="batch" className="ml-auto w-20"><Angka label={"Batch " + p.nama} nilai={r.batch} ubah={(batch) => ubah(r.produk, { batch })} disabled={kunci} /></div>,
-              <div key="pic" className="w-32"><Pilih label={"PIC " + p.nama} nilai={r.pic} ubah={(pic) => ubah(r.produk, { pic })} pilihan={opsi(pic)} disabled={kunci} /></div>,
+              <div key="pic" className="relative w-40 md:w-44">
+                <Input aria-label={"PIC " + p.nama} aria-describedby={"panjang-pic-" + p.id}
+                  value={r.pic} maxLength={maksPic} disabled={kunci} placeholder="Nama PIC"
+                  className={latarIsian + " pr-12"}
+                  onChange={(e) => ubah(r.produk, { pic: e.target.value.slice(0, maksPic) })} />
+                <span id={"panjang-pic-" + p.id}
+                  className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-xs text-muted-foreground tabular-nums">
+                  {r.pic.length}/{maksPic}
+                </span>
+              </div>,
               <div key="prioritas" className="w-28"><Pilih label={"Prioritas " + p.nama} nilai={r.prioritas} ubah={(prioritas) => ubah(r.produk, { prioritas })} pilihan={opsi(prioritas)} disabled={kunci} /></div>,
               r.id ? "—" : <Button key="lepas" variant="ghost" size="icon" aria-label={"Lepas " + p.nama} onClick={() => setForm(form.filter((x) => x.produk !== r.produk))}><Trash2 aria-hidden="true" /></Button>,
             ] };

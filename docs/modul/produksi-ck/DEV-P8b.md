@@ -6,8 +6,8 @@
 - Baseline memakai median hasil per batch dari maksimal lima log historis yang lolos QC dan sesuai resep, minimal tiga. Cadangannya Real awal, lalu Standar. Selisih Standar dan Waste dihitung terpisah. Hasil real yang dimasukkan diperlakukan sebagai total log untuk dibandingkan terhadap standar per batch × jumlah batch.
 - Pratinjau bahan memakai BOM × batch. Wonton mengambil Adonan Wonton sebagai stok sub-resep. Kekurangan saldo contoh ditampilkan bersama jumlah tersedia, diminta, dan saldo sesudah. Jumlah yang gagal QC tampil sebagai pratinjau Stok Terbuang.
 
-## Pertanyaan untuk PM
+## Keputusan PM
 
-1. Untuk Log lintas hari dengan packing bertahap, apakah jumlah yang gagal QC perlu mengurangi angka “Total packing” di layar, atau ditampilkan terpisah? Prototipe menampilkan total hasil packing dan jumlah gagal sebagai angka berbeda.
-2. Untuk integrasi nanti, apakah PIC pada tiap baris dipilih dari daftar anggota tim atau tetap pilihan peran? Prototipe menampilkan Inventory, Manager, dan Owner sebagai pilihan PIC bernama peran. Pencatat tetap pengguna login.
-3. Apakah koreksi dan Void Log final perlu titik aksi tersendiri di Daftar Log? P8b memakai alur Ubah Log tersimpan dari kartu, dengan ID yang sama. Retensi transaksi, buku stok, koreksi dan dokumen otomatis masuk pekerjaan integrasi.
+- Jumlah gagal QC tampil terpisah dari total packing.
+- PIC pada Rencana Produksi berupa teks bebas hingga 40 karakter dengan penghitung, sesuai PRD 161. Draf boleh tanpa PIC. Rencana aktif memerlukan PIC. Pencatat Log tetap pengguna login.
+- Void dan koreksi Log diputuskan saat integrasi.
