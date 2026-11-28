@@ -1,0 +1,9 @@
+# Antrean feedback minor untuk putaran fase 2
+
+> Dicatat PM, 28 Nov 2026, atas permintaan owner: dikerjakan saat putaran pengembangan fase 2, bukan sekarang. Gambar ada di `docs/modul/produksi-ck/referensi-owner-fase2-minor/`.
+
+| No | Layar | Permintaan owner | Status |
+|----|-------|------------------|--------|
+| 1 | Daftar Stok | Hapus tombol "Buka faktur" di kanan atas. Subjudul cukup "Pergerakan barang", tanpa rentang tanggal, karena tanggal sudah ada di filter (`1-daftar-stok-buka-faktur-tanggal.png`). | Siap dikerjakan |
+| 2 | Kerangka (menu profil kiri bawah) | Popup profil dirapikan mengikuti design system. Acuan: `2-mockup-menu-profil.html`. Lebar sama dengan tombol, kepala berisi inisial + nama + peran, garis pemisah, "Keluar" berikon. Gaya sama dengan menu Aksi ⋯. Isi menu tidak bertambah. Berkas: `_kerangka/workspace-shell.tsx`. | Menunggu OK mockup |
+| 3 | Daftar Stok Opname dan Stok Terbuang | Owner bertanya kenapa kolom Aksi memakai ⋯ (`3a-*.png`, `3b-*.png`). Menurut U17, ⋯ dipakai bila aksi terbanyak di tabel ≥ 3; baris Draf punya 4 aksi (Lihat detail, Hapus, Ubah, Simpan Final). | Menunggu keputusan owner |

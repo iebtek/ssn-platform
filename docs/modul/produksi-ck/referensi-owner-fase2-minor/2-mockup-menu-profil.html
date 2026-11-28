@@ -1,0 +1,144 @@
+<title>Mockup Menu Profil</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: kolom banding "Sekarang" vs "Usulan", tiap kolom berisi potongan sidebar bawah dengan popup terbuka. Token = tema aplikasi SSN. */
+:root{
+  --bg:#FFFFFF; --fg:#0A0A0A; --muted:#F5F5F5; --muted-fg:#666666; --border:#E5E5E5;
+  --sidebar:#FAFAFA; --sidebar-hover:#EEF0F3; --accent:#FBE4E7; --accent-fg:#A00D25;
+  --primary:#C8102E; --popover:#FFFFFF; --shadow:0 4px 16px rgba(0,0,0,.08);
+  --danger:#C8102E;
+  --font:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0A0A0A; --fg:#FAFAFA; --muted:#1F1F1F; --muted-fg:#A3A3A3; --border:#262626;
+  --sidebar:#111111; --sidebar-hover:#222222; --accent:#2A1212; --accent-fg:#FF7B73;
+  --primary:#E01010; --popover:#141414; --shadow:0 4px 16px rgba(0,0,0,.5); --danger:#FF7B73; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0A0A0A; --fg:#FAFAFA; --muted:#1F1F1F; --muted-fg:#A3A3A3; --border:#262626;
+  --sidebar:#111111; --sidebar-hover:#222222; --accent:#2A1212; --accent-fg:#FF7B73;
+  --primary:#E01010; --popover:#141414; --shadow:0 4px 16px rgba(0,0,0,.5); --danger:#FF7B73; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1{font-size:22px;font-weight:700;letter-spacing:-.01em;margin:0}
+.sub{color:var(--muted-fg);margin:4px 0 0;line-height:1.5;max-width:65ch}
+.toggle{display:flex;gap:8px;flex-wrap:wrap}
+.toggle button{font:inherit;font-size:13px;border:1px solid var(--border);background:var(--bg);color:var(--fg);border-radius:8px;padding:6px 12px;cursor:pointer}
+.toggle button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.toggle button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.tag{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-fg)}
+.tag.ok{color:var(--primary)}
+.stage{background:var(--sidebar);border:1px solid var(--border);border-radius:12px;height:330px;position:relative;overflow:hidden;width:256px;max-width:100%}
+.stage.collapsed{width:64px;overflow:visible}
+.stage-note{font-size:12px;color:var(--muted-fg);line-height:1.5}
+/* tombol profil di kaki sidebar */
+.foot{position:absolute;left:8px;right:8px;bottom:8px}
+.trigger{display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;background:var(--sidebar-hover)}
+.av{width:32px;height:32px;border-radius:999px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.av.sq{border-radius:8px}
+.nm{display:grid;line-height:1.25;min-width:0}
+.nm b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm span{font-size:12px;color:var(--muted-fg)}
+.chev{margin-left:auto;color:var(--muted-fg)}
+/* popup sekarang */
+.old{position:absolute;left:8px;right:8px;bottom:64px;background:var(--popover);border:1px solid var(--border);border-radius:8px;padding:4px}
+.old div{padding:6px 8px;font-size:14px}
+.old .lbl{font-weight:600}
+/* popup usulan: lebar = lebar tombol, gaya menu Aksi */
+.menu{position:absolute;left:8px;right:8px;bottom:64px;background:var(--popover);border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow);padding:4px}
+.menu.side{left:72px;right:auto;bottom:8px;width:224px}
+.head{display:flex;align-items:center;gap:8px;padding:6px 8px}
+.sep{height:1px;background:var(--border);margin:4px -4px}
+.item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;font-size:14px;color:var(--fg)}
+.item svg{width:16px;height:16px;color:var(--muted-fg);flex:none}
+.item.hover{background:var(--muted)}
+.mini{position:absolute;left:8px;bottom:8px}
+.mini .trigger{padding:0;width:48px;height:48px;justify-content:center}
+.notes{border-top:1px solid var(--border);padding-top:20px;display:grid;gap:10px;line-height:1.55;max-width:70ch}
+.notes h2{font-size:15px;margin:0}
+.notes ul{margin:0;padding-left:18px;display:grid;gap:6px}
+code{font-size:12.5px;background:var(--muted);padding:1px 5px;border-radius:4px}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Menu profil kiri bawah</h1>
+    <p class="sub">Feedback owner nomor 2, dikerjakan saat putaran fase 2. Popup memakai gaya yang sama dengan menu Aksi ⋯ di tabel: kotak berbayang, lebarnya sama dengan tombol profil, dan setiap baris punya ikon.</p>
+  </header>
+
+  <div class="toggle" role="group" aria-label="Tema contoh">
+    <button id="t-sys" aria-pressed="true" data-t="">Ikut sistem</button>
+    <button id="t-light" aria-pressed="false" data-t="light">Terang</button>
+    <button id="t-dark" aria-pressed="false" data-t="dark">Gelap</button>
+  </div>
+
+  <div class="grid">
+    <section class="col">
+      <span class="tag">Sekarang</span>
+      <div class="stage" aria-label="Tampilan sekarang">
+        <div class="old">
+          <div class="lbl">Seblak Ngambek · Owner</div>
+          <div>Keluar</div>
+        </div>
+        <div class="foot"><div class="trigger"><span class="av">SN</span><span class="nm"><b>Seblak Ngambek</b><span>Owner</span></span><span class="chev">⇕</span></div></div>
+      </div>
+      <p class="stage-note">Nama dan peran diulang persis seperti di tombol. "Keluar" tanpa ikon dan tanpa pemisah, popup tanpa bayangan, jadi tidak mirip menu lain di aplikasi.</p>
+    </section>
+
+    <section class="col">
+      <span class="tag ok">Usulan · sidebar terbuka</span>
+      <div class="stage" aria-label="Usulan sidebar terbuka">
+        <div class="menu">
+          <div class="head"><span class="av">SN</span><span class="nm"><b>Seblak Ngambek</b><span>Owner · Central Kitchen</span></span></div>
+          <div class="sep"></div>
+          <div class="item hover">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+            Keluar
+          </div>
+        </div>
+        <div class="foot"><div class="trigger"><span class="av">SN</span><span class="nm"><b>Seblak Ngambek</b><span>Owner</span></span><span class="chev">⇕</span></div></div>
+      </div>
+      <p class="stage-note">Bagian atas popup jadi "kartu nama" kecil: inisial, nama, dan peran beserta unit. Di bawah garis pemisah ada aksi berikon, dengan sorotan abu saat disentuh, sama seperti menu Aksi.</p>
+    </section>
+
+    <section class="col">
+      <span class="tag ok">Usulan · sidebar tertutup (laptop)</span>
+      <div class="stage collapsed" aria-label="Usulan sidebar tertutup">
+        <div class="mini"><div class="trigger"><span class="av">SN</span></div></div>
+        <div class="menu side">
+          <div class="head"><span class="av">SN</span><span class="nm"><b>Seblak Ngambek</b><span>Owner · Central Kitchen</span></span></div>
+          <div class="sep"></div>
+          <div class="item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+            Keluar
+          </div>
+        </div>
+      </div>
+      <p class="stage-note">Saat sidebar tinggal ikon, popup muncul di samping kanan inisial dengan isi yang sama. Di HP, popup muncul di atas tombol seperti kolom tengah.</p>
+    </section>
+  </div>
+
+  <section class="notes">
+    <h2>Yang berubah</h2>
+    <ul>
+      <li>Lebar popup sama dengan tombol profil, tidak lagi kotak lepas.</li>
+      <li>Kepala popup berisi inisial, nama, dan peran (teks peran abu kecil), lalu garis pemisah.</li>
+      <li>"Keluar" diberi ikon pintu. Tinggi baris, sudut, bayangan, dan warna sorot sama dengan menu Aksi ⋯ di tabel.</li>
+      <li>Isi menu tetap hanya "Keluar". Tidak ada menu baru, supaya tidak menambah fitur tanpa keputusan.</li>
+      <li>Berkas yang diubah nanti: <code>_kerangka/workspace-shell.tsx</code> saja.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+document.querySelectorAll('.toggle button').forEach(function(b){
+  b.addEventListener('click',function(){
+    var t=b.dataset.t;
+    if(t){document.documentElement.setAttribute('data-theme',t);}else{document.documentElement.removeAttribute('data-theme');}
+    document.querySelectorAll('.toggle button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});
+  });
+});
+</script>
