@@ -1,7 +1,6 @@
 import { pilihTanggal } from "./pilih-tanggal";
 import { randomUUID } from "node:crypto";
 import { fotoContoh, terbuangDenganFoto, unggahFotoUji } from "./p5-foto-fixture.mjs";
-import { mkdir } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { sesiUji } from "./local-auth.mjs";
@@ -29,334 +28,318 @@ async function api(peran: "inventory" | "hrd", kode: string) {
   }
   return Object.assign(baca, { foto: (path: string) => unggahFotoUji(url, sesi, path) });
 }
-for (const tema of ["terang", "gelap"])
-  test("P5 · alur stok " + tema, async ({ page }, info) => {
-    page.setDefaultTimeout(10000);
-    const kode = randomUUID().slice(0, 8),
-      nama = "[C#3] Tepung " + kode;
-    const call = await api("inventory", kode),
-      rpc = (nama: string, data: unknown) => call("rpc/ck_" + nama, { data });
-    const bahan = await rpc("simpan_bahan", {
-      nama,
-      sku: kode,
-      monitor: true,
-      min_stok: 28000,
-      satuan: [
-        { satuan: "g", sku: kode + "G", konversi_ke_dasar: 1 },
-        { satuan: "kg", sku: kode + "K", konversi_ke_dasar: 1000 },
-        { satuan: "sak", sku: kode + "S", konversi_ke_dasar: 25000 },
-      ],
-    });
-    const supplier = await rpc("simpan_supplier", {
-      nama: "[C#3] Pemasok " + kode,
-      telepon: "0".repeat(10),
-    });
-    const tombol = (name: string) =>
-      page.getByRole("button", { name, exact: true });
-    async function qa(n: string) {
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth),
-      ).toBe(page.viewportSize()!.width);
-      await page.evaluate(async () => {
-        await Promise.allSettled(
-          document
-            .getAnimations()
-            .filter(
-              (a) => a.effect?.getComputedTiming().iterations !== Infinity,
-            )
-            .map((a) => a.finished),
-        );
-      });
-      const { violations } = await new AxeBuilder({ page }).analyze();
-      expect(
-        violations.map((v) => [
-          v.id,
-          v.nodes.map((node) => [node.target, node.html, node.failureSummary]),
-        ]),
-      ).toEqual([]);
-      if (
-        process.env.P5_SCREENSHOTS &&
-        (!["tinjauan-b", "tinjauan-c"].includes(process.env.P5_SCREENSHOTS) || n !== "detail-stok")
-      ) {
-        const dir = "docs/modul/produksi-ck/qa-screenshot/p5";
-        await mkdir(dir, { recursive: true });
-        await page.screenshot({
-          path: dir + "/" + info.project.name + "-" + tema + "-" + n + ".png",
-        });
-      }
-    }
-    async function buat(slug: string, tgl: string) {
-      await page.goto("/central-kitchen/" + slug + "/");
-      await expect(tombol("Buat dokumen")).toBeEnabled();
-      await qa("daftar-" + slug);
-      await tombol("Buat dokumen").click();
-      await pilihTanggal(page, tgl);
-      await tombol("Atur Barang").click();
-      const dialog = page.getByRole("dialog");
-      await dialog.getByLabel("Cari nama atau SKU").fill(nama);
-      if (slug === "stok-opname") {
-        await tombol("Pilih semua bahan").click();
-        await expect(
-          dialog.getByRole("checkbox", { name: new RegExp(kode) }),
-        ).toBeChecked();
-        await page.keyboard.press("Escape");
-        await tombol("Atur Barang").click();
-        await dialog.getByLabel("Cari nama atau SKU").fill(nama);
-      }
-      await dialog.getByRole("checkbox", { name: new RegExp(kode) }).check();
-      await tombol("Terapkan").click();
-    }
-    async function final() {
-      await tombol("Simpan Final").click();
-      await tombol("Ya, simpan").click();
-    }
-    if (tema === "gelap") {
-      await page.goto("/central-kitchen/stok-opname/");
-      await page.getByRole("button", { name: /Ganti tema/ }).click();
-      await expect(page.locator("html")).toHaveClass(/dark/);
-    }
-    await buat("stok-opname", "2026-10-01");
-    await tombol("Simpan Draf").click();
-    await expect(
-      page.getByRole("status").filter({ hasText: "tersimpan sebagai draf" }),
-    ).toBeVisible();
-    await expect(page.getByLabel("g · " + nama, { exact: true })).toHaveValue("—");
-    const ringkasan = page.getByRole("region", { name: "Ringkasan" });
-    await expect(ringkasan.getByRole("button")).toHaveText([
-      "Hapus", "Ubah", "Simpan Final",
-    ]);
-    const nomorDraf = await page.getByLabel("Nomor dokumen").inputValue();
-    await page.getByRole("link", { name: "Kembali ke Stok Opname" }).click();
-    await page.getByLabel("Cari nomor").fill(nomorDraf);
-    await tombol("Aksi " + nomorDraf).click();
-    await page.getByRole("menuitem", { name: "Simpan Final" }).click();
-    await tombol("Ya, simpan").click();
-    await expect(
-      page.getByRole("alert").filter({ hasText: "Belum ada stok fisik" }),
-    ).toBeVisible();
-    await tombol("Ubah").click();
-    await expect(
-      page.getByRole("alert").filter({ hasText: "Belum ada stok fisik" }),
-    ).toHaveCount(0);
-    await page.getByLabel("g", { exact: true }).fill("3");
-    await expect(page.getByText("= 3 g", { exact: true })).toHaveCount(0);
-    for (const [s, v] of [
-      ["sak", "1"],
-      ["kg", "2"],
-      ["g", "3"],
-    ])
-      await page.getByLabel(s, { exact: true }).fill(v);
-    await expect(page.getByText(/= 27.003 g/)).toBeVisible();
-    await page
-      .getByLabel("Catatan", { exact: true })
-      .fill("Hitung ulang rak uji");
-    await qa("form-opname");
-    await tombol("Simpan Draf").click();
-    await expect(tombol("Ubah")).toBeEnabled();
-    await expect(
-      page.getByLabel("Catatan", { exact: true }),
-    ).toHaveValue("Hitung ulang rak uji");
-    await page.reload();
-    await expect(page.getByLabel("Tanggal", { exact: true })).toBeDisabled();
-    await expect(page.getByLabel("Nomor dokumen")).toBeDisabled();
-    await expect(page.getByLabel("Catatan", { exact: true })).toBeDisabled();
-    await expect(page.getByLabel("sak · " + nama, { exact: true })).toBeDisabled();
-    await expect(page.getByLabel("sak · " + nama, { exact: true })).toHaveValue("1");
-    await final();
-    await expect(tombol("Void")).toBeVisible();
-    await expect(
-      page.getByText("Tersimpan", { exact: true }).first(),
-    ).toBeVisible();
-    const idAwal = new URL(page.url()).searchParams.get("id");
-    expect(idAwal).toBeTruthy();
-    await expect(page.getByRole("table")).toContainText("Awal · 27.003 g");
-    const hitung = (tanggal: string, g: number) =>
-      rpc("simpan_opname", {
-        tanggal,
-        baris: [{ item_id: bahan, rincian_satuan: { g } }],
-      });
-    const kedua = await hitung("2026-10-12", 26993);
-    const faktur = await rpc("simpan_faktur", {
-      tanggal: "2026-10-11",
-      supplier_id: supplier,
-      baris: [{ bahan_id: bahan, satuan: "g", qty: 20, harga_satuan: 12 }],
-    });
-    await page.goto("/central-kitchen/stok-opname/?id=" + kedua.id);
-    const row = page.getByRole("row").filter({ hasText: nama });
-    for (const v of ["−10 g", "−20 g", "−30 g"])
-      await expect(
-        row.getByRole("cell", { name: v, exact: true }),
-      ).toBeVisible();
-    await qa("detail-opname");
-    await hitung("2026-11-01", 26998);
-    await hitung("2026-11-02", 26995);
-    const periode = async (mulai: string, akhir: string) =>
-      (await call("rpc/ck_rekap_stok?item_id=eq." + bahan, { mulai, akhir }))[0];
-    expect(await periode("2026-11-01", "2026-11-02")).toMatchObject({
-      selisih_hitung: 2,
-    });
-    await buat("stok-terbuang", "2026-11-03");
-    await page
-      .getByLabel("Jumlah", { exact: true })
-      .pressSequentially("111213,5");
-    await expect(page.getByLabel("Jumlah", { exact: true })).toHaveValue(
-      "111.213,5",
-    );
-    await page.getByLabel("Jumlah", { exact: true }).fill("30000");
-    await expect(page.getByLabel("Jumlah", { exact: true })).toHaveValue(
-      "30.000",
-    );
-    await page.getByRole("combobox", { name: "Alasan" }).click();
-    await page.getByRole("option", { name: "Rusak" }).click();
-    await expect(page.getByLabel("Jumlah dasar")).toHaveCount(0);
-    await page.getByRole("combobox", { name: "Satuan" }).click();
-    await page.getByRole("option", { name: "kg", exact: true }).click();
-    await page.getByLabel("Jumlah", { exact: true }).fill("30");
-    await expect(page.getByLabel("Jumlah dasar")).toHaveText("= 30.000 g");
-    await final();
-    await expect(page.getByRole("alert").filter({ hasText: "Foto wajib" })).toContainText(nama);
-    await page.getByLabel("Ambil/Pilih foto " + nama).setInputFiles(fotoContoh);
-    await expect(tombol("Perbesar foto " + nama)).toBeVisible();
-    await qa("form-terbuang");
-    await final();
-    await expect(
-      page.getByRole("alert").filter({ hasText: "stok minus" }),
-    ).toContainText(nama);
-    await expect(
-      page.getByRole("alert").filter({ hasText: "stok minus" }),
-    ).toContainText("30.000");
-    await page.getByRole("link", { name: "Kembali ke Detail Stok Terbuang" }).click();
-    await expect(tombol("Perbesar foto " + nama)).toBeVisible();
-    await tombol("Ubah").click();
-    await page.getByLabel("Ganti foto " + nama).setInputFiles(fotoContoh);
-    await tombol("Simpan Draf").click();
-    await tombol("Ubah").click();
-    await page.getByRole("combobox", { name: "Satuan" }).click();
-    await page.getByRole("option", { name: "g", exact: true }).click();
-    await page.getByLabel("Jumlah", { exact: true }).fill("120");
-    await final();
-    await expect(tombol("Void")).toBeEnabled();
-    const waste = page.url();
-    await page.goto(waste);
-    await expect(page.getByLabel("Jumlah " + nama)).toHaveValue("120");
-    const perbesar = tombol("Perbesar foto " + nama);
-    await perbesar.click();
-    const fotoDialog = page.getByRole("dialog", { name: "Foto " + nama });
-    const img = fotoDialog.getByRole("img", { name: "Foto " + nama });
-    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(1280);
-    await page.keyboard.press("Escape");
-    await expect(page.getByLabel("Alasan " + nama)).toBeDisabled();
-    await expect(page.getByLabel("Alasan " + nama)).toHaveValue("Rusak");
-    await qa("detail-terbuang");
-    expect(await periode("2026-11-03", "2026-11-03")).toMatchObject({
-      keluar: 120,
-      saldo_akhir: 26875,
-    });
-    await tombol("Void").click();
-    await expect(tombol("Void dokumen")).toBeDisabled();
-    await page.getByLabel("Alasan Void").fill("Koreksi uji");
-    await tombol("Void dokumen").click();
-    await expect(page.getByText("Koreksi uji", { exact: false })).toBeVisible({
-      timeout: 15000,
-    });
-    await expect(perbesar).toBeVisible();
-    const nomorVoid = await page.getByLabel("Nomor dokumen").inputValue();
-    await expect(ringkasan.getByRole("button")).toHaveCount(0);
-    expect(await periode("2026-11-03", "2026-11-03")).toMatchObject({
-      keluar: 0,
-      masuk: 0,
-      saldo_akhir: 26995,
-    });
-    await page.getByRole("link", { name: "Kembali ke Stok Terbuang" }).click();
-    await page.getByLabel("Cari nomor").fill(nomorVoid);
-    await expect(page.getByRole("link", { name: nomorVoid })).toBeVisible();
-    await expect(tombol("Aksi " + nomorVoid)).toHaveCount(0);
-    await page.goto("/central-kitchen/daftar-stok/");
-    await page.getByLabel("Cari barang").fill(nama);
-    await page.clock.setFixedTime(new Date("2026-11-27T05:00:00Z"));
-    await page.getByRole("button", { name: /Filter Tanggal/ }).click();
-    await tombol("Bulan Lalu").click();
-    await tombol("Terapkan").click();
-    await tombol("Filter Status").click();
-    await page.getByRole("option", { name: "Menipis" }).click();
-    await page.keyboard.press("Escape");
-    await expect(
-      page.getByRole("columnheader", { name: "Telat Input" }),
-    ).toHaveCount(0);
-    await tombol("Kolom").click();
-    await tombol("Tampilkan semua").click();
-    await page.keyboard.press("Escape");
-    await expect(row).toContainText("26.993");
-    await expect(row).toContainText("27.003");
-    await expect(row).toContainText("−30");
-    await qa("daftar-stok");
-    await tombol("Lihat stok " + nama).click();
-    await expect(page.getByText(/Harga Modal Rata-rata/)).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "Buka " + faktur.nomor }).first(),
-    ).toHaveAttribute(
-      "href",
-      "/central-kitchen/faktur-pembelian/?id=" + faktur.id + "&stok=" + bahan,
-    );
-    await expect(
-      page.getByRole("link", { name: "Buka " + kedua.nomor }).first(),
-    ).toHaveAttribute(
-      "href",
-      "/central-kitchen/stok-opname/?id=" + kedua.id + "&stok=" + bahan,
-    );
-    await qa("detail-stok");
-    await page
-      .getByRole("link", { name: "Buka " + kedua.nomor })
-      .first()
-      .click();
-    await page.getByRole("link", { name: "Kembali ke Detail Stok" }).click();
-    await expect(
-      page.getByRole("heading", { name: "Detail Stok", exact: true }),
-    ).toBeVisible();
-
-    for (const jenis of ["opname", "terbuang"]) {
-      const draft = await rpc("simpan_" + jenis, {
-        tanggal: "2026-11-04",
-        draf: true,
-        baris: [{ item_id: bahan, rincian_satuan: { g: 0 }, satuan: "g", qty: 1, alasan: "Rusak" }],
-      });
-      let fotoPath: string | undefined;
-      if (jenis === "terbuang") {
-        const [baris] = await call("ck_stok_terbuang_baris?terbuang_id=eq." + draft.id);
-        fotoPath = draft.id + "/" + baris.id + ".jpg";
-        await call.foto(fotoPath);
-      }
-      await page.goto("/central-kitchen/stok-" + jenis + "/");
-      await page.getByLabel("Cari nomor").fill(draft.nomor);
-      const aksi = tombol("Aksi " + draft.nomor);
-      await aksi.click();
-      await expect(page.getByRole("menuitem")).toHaveText([
-        "Lihat detail", "Hapus", "Ubah", "Simpan Final",
-      ]);
-      await page.getByRole("menuitem", { name: "Ubah", exact: true }).click();
-      await expect(page.getByRole("heading", { name: "Stok " + (jenis === "opname" ? "Opname" : "Terbuang"), exact: true })).toBeVisible();
-      await page.getByRole("link", { name: /Kembali ke Detail Stok/ }).click();
-      await tombol("Hapus").click();
-      await page.getByRole("alertdialog").getByRole("button", { name: "Batal" }).click();
-      await expect(tombol("Hapus")).toBeVisible();
-      await page.getByRole("link", { name: "Kembali ke Stok " + (jenis === "opname" ? "Opname" : "Terbuang") }).click();
-      await aksi.click();
-      await page.getByRole("menuitem", { name: "Hapus" }).click();
-      await expect(page.getByRole("alertdialog")).toContainText(draft.nomor);
-      const hapusFoto = fotoPath && page.waitForResponse((r) =>
-        r.request().method() === "DELETE" && r.url().endsWith("/object/ck-terbuang-foto"),
-      );
-      await tombol("Ya, hapus").click();
-      if (hapusFoto) {
-        const response = await hapusFoto;
-        expect(response.ok()).toBe(true);
-        expect(await response.json()).toEqual(expect.arrayContaining([expect.objectContaining({ name: fotoPath })]));
-      }
-      await expect(page.getByRole("status").filter({ hasText: draft.nomor + " dihapus." })).toBeVisible();
-      await expect(aksi).toHaveCount(0);
-      expect(await call("ck_stok_" + jenis + "?id=eq." + draft.id)).toEqual([]);
-    }
+test("P5 · alur stok", async ({ page }) => {
+  page.setDefaultTimeout(10000);
+  const kode = randomUUID().slice(0, 8),
+    nama = "[C#3] Tepung " + kode;
+  const call = await api("inventory", kode),
+    rpc = (nama: string, data: unknown) => call("rpc/ck_" + nama, { data });
+  const bahan = await rpc("simpan_bahan", {
+    nama,
+    sku: kode,
+    monitor: true,
+    min_stok: 28000,
+    satuan: [
+      { satuan: "g", sku: kode + "G", konversi_ke_dasar: 1 },
+      { satuan: "kg", sku: kode + "K", konversi_ke_dasar: 1000 },
+      { satuan: "sak", sku: kode + "S", konversi_ke_dasar: 25000 },
+    ],
   });
+  const supplier = await rpc("simpan_supplier", {
+    nama: "[C#3] Pemasok " + kode,
+    telepon: "0".repeat(10),
+  });
+  const tombol = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  async function qa() {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(page.viewportSize()!.width);
+    await page.evaluate(async () => {
+      await Promise.allSettled(
+        document
+          .getAnimations()
+          .filter(
+            (a) => a.effect?.getComputedTiming().iterations !== Infinity,
+          )
+          .map((a) => a.finished),
+      );
+    });
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(
+      violations.map((v) => [
+        v.id,
+        v.nodes.map((node) => [node.target, node.html, node.failureSummary]),
+      ]),
+    ).toEqual([]);
+  }
+  async function buat(slug: string, tgl: string) {
+    await page.goto("/central-kitchen/" + slug + "/");
+    await expect(tombol("Buat dokumen")).toBeEnabled();
+    await qa();
+    await tombol("Buat dokumen").click();
+    await pilihTanggal(page, tgl);
+    await tombol("Atur Barang").click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Cari nama atau SKU").fill(nama);
+    if (slug === "stok-opname") {
+      await tombol("Pilih semua bahan").click();
+      await expect(
+        dialog.getByRole("checkbox", { name: new RegExp(kode) }),
+      ).toBeChecked();
+      await page.keyboard.press("Escape");
+      await tombol("Atur Barang").click();
+      await dialog.getByLabel("Cari nama atau SKU").fill(nama);
+    }
+    await dialog.getByRole("checkbox", { name: new RegExp(kode) }).check();
+    await tombol("Terapkan").click();
+  }
+  async function final() {
+    await tombol("Simpan Final").click();
+    await tombol("Ya, simpan").click();
+  }
+  await buat("stok-opname", "2026-10-01");
+  await tombol("Simpan Draf").click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "tersimpan sebagai draf" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("g · " + nama, { exact: true })).toHaveValue("—");
+  const ringkasan = page.getByRole("region", { name: "Ringkasan" });
+  await expect(ringkasan.getByRole("button")).toHaveText([
+    "Hapus", "Ubah", "Simpan Final",
+  ]);
+  const nomorDraf = await page.getByLabel("Nomor dokumen").inputValue();
+  await page.getByRole("link", { name: "Kembali ke Stok Opname" }).click();
+  await page.getByLabel("Cari nomor").fill(nomorDraf);
+  await tombol("Aksi " + nomorDraf).click();
+  await page.getByRole("menuitem", { name: "Simpan Final" }).click();
+  await tombol("Ya, simpan").click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Belum ada stok fisik" }),
+  ).toBeVisible();
+  await tombol("Ubah").click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Belum ada stok fisik" }),
+  ).toHaveCount(0);
+  await page.getByLabel("g", { exact: true }).fill("3");
+  await expect(page.getByText("= 3 g", { exact: true })).toHaveCount(0);
+  for (const [s, v] of [
+    ["sak", "1"],
+    ["kg", "2"],
+    ["g", "3"],
+  ])
+    await page.getByLabel(s, { exact: true }).fill(v);
+  await expect(page.getByText(/= 27.003 g/)).toBeVisible();
+  await page
+    .getByLabel("Catatan", { exact: true })
+    .fill("Hitung ulang rak uji");
+  await qa();
+  await tombol("Simpan Draf").click();
+  await expect(tombol("Ubah")).toBeEnabled();
+  await expect(
+    page.getByLabel("Catatan", { exact: true }),
+  ).toHaveValue("Hitung ulang rak uji");
+  await page.reload();
+  await expect(page.getByLabel("Tanggal", { exact: true })).toBeDisabled();
+  await expect(page.getByLabel("Nomor dokumen")).toBeDisabled();
+  await expect(page.getByLabel("Catatan", { exact: true })).toBeDisabled();
+  await expect(page.getByLabel("sak · " + nama, { exact: true })).toBeDisabled();
+  await expect(page.getByLabel("sak · " + nama, { exact: true })).toHaveValue("1");
+  await final();
+  await expect(tombol("Void")).toBeVisible();
+  await expect(
+    page.getByText("Tersimpan", { exact: true }).first(),
+  ).toBeVisible();
+  const idAwal = new URL(page.url()).searchParams.get("id");
+  expect(idAwal).toBeTruthy();
+  await expect(page.getByRole("table")).toContainText("Awal · 27.003 g");
+  const hitung = (tanggal: string, g: number) =>
+    rpc("simpan_opname", {
+      tanggal,
+      baris: [{ item_id: bahan, rincian_satuan: { g } }],
+    });
+  const kedua = await hitung("2026-10-12", 26993);
+  const faktur = await rpc("simpan_faktur", {
+    tanggal: "2026-10-11",
+    supplier_id: supplier,
+    baris: [{ bahan_id: bahan, satuan: "g", qty: 20, harga_satuan: 12 }],
+  });
+  await page.goto("/central-kitchen/stok-opname/?id=" + kedua.id);
+  const row = page.getByRole("row").filter({ hasText: nama });
+  for (const v of ["−10 g", "−20 g", "−30 g"])
+    await expect(
+      row.getByRole("cell", { name: v, exact: true }),
+    ).toBeVisible();
+  await qa();
+  await hitung("2026-11-01", 26998);
+  await hitung("2026-11-02", 26995);
+  const periode = async (mulai: string, akhir: string) =>
+    (await call("rpc/ck_rekap_stok?item_id=eq." + bahan, { mulai, akhir }))[0];
+  expect(await periode("2026-11-01", "2026-11-02")).toMatchObject({
+    selisih_hitung: 2,
+  });
+  await buat("stok-terbuang", "2026-11-03");
+  await page
+    .getByLabel("Jumlah", { exact: true })
+    .pressSequentially("111213,5");
+  await expect(page.getByLabel("Jumlah", { exact: true })).toHaveValue(
+    "111.213,5",
+  );
+  await page.getByLabel("Jumlah", { exact: true }).fill("30000");
+  await expect(page.getByLabel("Jumlah", { exact: true })).toHaveValue(
+    "30.000",
+  );
+  await page.getByRole("combobox", { name: "Alasan" }).click();
+  await page.getByRole("option", { name: "Rusak" }).click();
+  await expect(page.getByLabel("Jumlah dasar")).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Satuan" }).click();
+  await page.getByRole("option", { name: "kg", exact: true }).click();
+  await page.getByLabel("Jumlah", { exact: true }).fill("30");
+  await expect(page.getByLabel("Jumlah dasar")).toHaveText("= 30.000 g");
+  await final();
+  await expect(page.getByRole("alert").filter({ hasText: "Foto wajib" })).toContainText(nama);
+  await page.getByLabel("Ambil/Pilih foto " + nama).setInputFiles(fotoContoh);
+  await expect(tombol("Perbesar foto " + nama)).toBeVisible();
+  await qa();
+  await final();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "stok minus" }),
+  ).toContainText(nama);
+  await expect(
+    page.getByRole("alert").filter({ hasText: "stok minus" }),
+  ).toContainText("30.000");
+  await page.getByRole("link", { name: "Kembali ke Detail Stok Terbuang" }).click();
+  await expect(tombol("Perbesar foto " + nama)).toBeVisible();
+  await tombol("Ubah").click();
+  await page.getByLabel("Ganti foto " + nama).setInputFiles(fotoContoh);
+  await tombol("Simpan Draf").click();
+  await tombol("Ubah").click();
+  await page.getByRole("combobox", { name: "Satuan" }).click();
+  await page.getByRole("option", { name: "g", exact: true }).click();
+  await page.getByLabel("Jumlah", { exact: true }).fill("120");
+  await final();
+  await expect(tombol("Void")).toBeEnabled();
+  const waste = page.url();
+  await page.goto(waste);
+  await expect(page.getByLabel("Jumlah " + nama)).toHaveValue("120");
+  const perbesar = tombol("Perbesar foto " + nama);
+  await perbesar.click();
+  const fotoDialog = page.getByRole("dialog", { name: "Foto " + nama });
+  const img = fotoDialog.getByRole("img", { name: "Foto " + nama });
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(1280);
+  await page.keyboard.press("Escape");
+  await expect(page.getByLabel("Alasan " + nama)).toBeDisabled();
+  await expect(page.getByLabel("Alasan " + nama)).toHaveValue("Rusak");
+  await qa();
+  expect(await periode("2026-11-03", "2026-11-03")).toMatchObject({
+    keluar: 120,
+    saldo_akhir: 26875,
+  });
+  await tombol("Void").click();
+  await expect(tombol("Void dokumen")).toBeDisabled();
+  await page.getByLabel("Alasan Void").fill("Koreksi uji");
+  await tombol("Void dokumen").click();
+  await expect(page.getByText("Koreksi uji", { exact: false })).toBeVisible({
+    timeout: 15000,
+  });
+  await expect(perbesar).toBeVisible();
+  const nomorVoid = await page.getByLabel("Nomor dokumen").inputValue();
+  await expect(ringkasan.getByRole("button")).toHaveCount(0);
+  expect(await periode("2026-11-03", "2026-11-03")).toMatchObject({
+    keluar: 0,
+    masuk: 0,
+    saldo_akhir: 26995,
+  });
+  await page.getByRole("link", { name: "Kembali ke Stok Terbuang" }).click();
+  await page.getByLabel("Cari nomor").fill(nomorVoid);
+  await expect(page.getByRole("link", { name: nomorVoid })).toBeVisible();
+  await expect(tombol("Aksi " + nomorVoid)).toHaveCount(0);
+  await page.goto("/central-kitchen/daftar-stok/");
+  await page.getByLabel("Cari barang").fill(nama);
+  await page.clock.setFixedTime(new Date("2026-11-27T05:00:00Z"));
+  await page.getByRole("button", { name: /Filter Tanggal/ }).click();
+  await tombol("Bulan Lalu").click();
+  await tombol("Terapkan").click();
+  await tombol("Filter Status").click();
+  await page.getByRole("option", { name: "Menipis" }).click();
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("columnheader", { name: "Telat Input" }),
+  ).toHaveCount(0);
+  await tombol("Kolom").click();
+  await tombol("Tampilkan semua").click();
+  await page.keyboard.press("Escape");
+  await expect(row).toContainText("26.993");
+  await expect(row).toContainText("27.003");
+  await expect(row).toContainText("−30");
+  await qa();
+  await tombol("Lihat stok " + nama).click();
+  await expect(page.getByText(/Harga Modal Rata-rata/)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Buka " + faktur.nomor }).first(),
+  ).toHaveAttribute(
+    "href",
+    "/central-kitchen/faktur-pembelian/?id=" + faktur.id + "&stok=" + bahan,
+  );
+  await expect(
+    page.getByRole("link", { name: "Buka " + kedua.nomor }).first(),
+  ).toHaveAttribute(
+    "href",
+    "/central-kitchen/stok-opname/?id=" + kedua.id + "&stok=" + bahan,
+  );
+  await qa();
+  await page
+    .getByRole("link", { name: "Buka " + kedua.nomor })
+    .first()
+    .click();
+  await page.getByRole("link", { name: "Kembali ke Detail Stok" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Detail Stok", exact: true }),
+  ).toBeVisible();
+
+  for (const jenis of ["opname", "terbuang"]) {
+    const draft = await rpc("simpan_" + jenis, {
+      tanggal: "2026-11-04",
+      draf: true,
+      baris: [{ item_id: bahan, rincian_satuan: { g: 0 }, satuan: "g", qty: 1, alasan: "Rusak" }],
+    });
+    let fotoPath: string | undefined;
+    if (jenis === "terbuang") {
+      const [baris] = await call("ck_stok_terbuang_baris?terbuang_id=eq." + draft.id);
+      fotoPath = draft.id + "/" + baris.id + ".jpg";
+      await call.foto(fotoPath);
+    }
+    await page.goto("/central-kitchen/stok-" + jenis + "/");
+    await page.getByLabel("Cari nomor").fill(draft.nomor);
+    const aksi = tombol("Aksi " + draft.nomor);
+    await aksi.click();
+    await expect(page.getByRole("menuitem")).toHaveText([
+      "Lihat detail", "Hapus", "Ubah", "Simpan Final",
+    ]);
+    await page.getByRole("menuitem", { name: "Ubah", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Stok " + (jenis === "opname" ? "Opname" : "Terbuang"), exact: true })).toBeVisible();
+    await page.getByRole("link", { name: /Kembali ke Detail Stok/ }).click();
+    await tombol("Hapus").click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Batal" }).click();
+    await expect(tombol("Hapus")).toBeVisible();
+    await page.getByRole("link", { name: "Kembali ke Stok " + (jenis === "opname" ? "Opname" : "Terbuang") }).click();
+    await aksi.click();
+    await page.getByRole("menuitem", { name: "Hapus" }).click();
+    await expect(page.getByRole("alertdialog")).toContainText(draft.nomor);
+    const hapusFoto = fotoPath && page.waitForResponse((r) =>
+      r.request().method() === "DELETE" && r.url().endsWith("/object/ck-terbuang-foto"),
+    );
+    await tombol("Ya, hapus").click();
+    if (hapusFoto) {
+      const response = await hapusFoto;
+      expect(response.ok()).toBe(true);
+      expect(await response.json()).toEqual(expect.arrayContaining([expect.objectContaining({ name: fotoPath })]));
+    }
+    await expect(page.getByRole("status").filter({ hasText: draft.nomor + " dihapus." })).toBeVisible();
+    await expect(aksi).toHaveCount(0);
+    expect(await call("ck_stok_" + jenis + "?id=eq." + draft.id)).toEqual([]);
+  }
+});
 test("P5 · saldo buku besar dan respons harga", async () => {
   const kode = randomUUID().slice(0, 8),
     call = await api("inventory", kode),

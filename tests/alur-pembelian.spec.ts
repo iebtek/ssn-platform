@@ -176,7 +176,11 @@ test("Alur pembelian CK dari PO sampai stok dan Void Faktur", async ({ browser }
     ]);
     expect(await riwayatHarga()).toHaveLength(2);
 
-    await mulaiVoid();
+    const [barisSesudahVoid] = await Promise.all([
+      page.waitForResponse((r) => new URL(r.url()).pathname.endsWith("/ck_faktur_baris") && r.ok()),
+      mulaiVoid(),
+    ]);
+    await barisSesudahVoid.finished();
     await expect(page.getByText("Dokumen berhasil di-Void.")).toBeVisible();
     expect(await statusPO()).toBe("Diproses");
     await saldo(25000, 10);
