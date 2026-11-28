@@ -12,7 +12,7 @@ import { KartuCatatan, kartuIsian } from "../_bersama/kartu-catatan";
 import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { tombolUtamaHP } from "../_bersama/tabel";
 import { AturPilihan } from "../rencana-produksi/atur-pilihan";
-import { DuaKolom } from "../rencana-produksi/dua-kolom";
+import { DuaKolom } from "../_bersama/dua-kolom";
 import { KartuRingkasan } from "../rencana-produksi/kartu-ringkasan";
 import { Angka, Isian, jumlahSatuan, Kembali, LencanaPrototipe, PIC, Pilih, TabelProduksi, UmpanProduksi } from "../rencana-produksi/tampilan";
 import { hitungWaste, modalAktual, sisaCurah, susut } from "./aturan";
@@ -190,7 +190,7 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
   </Card>;
 
   return <div className={style.log + " flex min-w-0 flex-1 flex-col"}>
-    <DuaKolom kepala={<>
+    <DuaKolom jenis="produksi" kepala={<>
       <LencanaPrototipe />
       <Kembali href="/central-kitchen/log-produksi/" judul="Log Produksi" aksi={kembali} />
       <div className={style.barisKepala}>

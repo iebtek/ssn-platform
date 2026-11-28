@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import AxeBuilder from "@axe-core/playwright";
+import { auditAksesibilitas } from "./audit-aksesibilitas";
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { sesiUji, storageUji } from "./local-auth.mjs";
 import { bahanContoh, packingContoh, produkContoh } from "../apps/web/app/central-kitchen/acuan-produksi/contoh";
@@ -25,29 +25,9 @@ async function bukaMenu(page: Page, menu: "Acuan Produksi" | "Acuan Packing") {
   if (page.viewportSize()!.width > 768 && await sidebar.getAttribute("aria-expanded") === "true") await sidebar.click();
 }
 
-async function tungguTampilanStabil(page: Page) {
-  await page.evaluate(async () => {
-    const frame = () => new Promise<void>((selesai) => requestAnimationFrame(() => selesai()));
-    for (let tenang = 0; tenang < 2;) {
-      await frame();
-      const berjalan = document.getAnimations().filter((animasi) =>
-        (animasi.pending || animasi.playState === "running") &&
-        Number.isFinite(animasi.effect?.getComputedTiming().endTime));
-      if (berjalan.length) {
-        tenang = 0;
-        await Promise.allSettled(berjalan.map((animasi) => animasi.finished));
-      } else {
-        tenang++;
-      }
-    }
-  });
-}
-
 async function cek(page: Page) {
-  await tungguTampilanStabil(page);
+  const { violations } = await auditAksesibilitas(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
-  // Base UI memakai tombol tersembunyi sebagai penjaga fokus VoiceOver di WebKit.
-  const { violations } = await new AxeBuilder({ page }).exclude("[data-base-ui-focus-guard][role='button']").analyze();
   expect(violations.map(({ id, nodes }) => [id, nodes.map((n) => [n.target, n.failureSummary])])).toEqual([]);
 }
 async function aturTema(page: Page, gelap: boolean) {

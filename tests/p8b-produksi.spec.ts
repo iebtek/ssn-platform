@@ -1,4 +1,4 @@
-import AxeBuilder from "@axe-core/playwright";
+import { auditAksesibilitas } from "./audit-aksesibilitas";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
@@ -11,24 +11,6 @@ const ruta = "/central-kitchen/";
 const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
-
-async function tungguTampilanStabil(page: Page) {
-  await page.evaluate(async () => {
-    const frame = () => new Promise<void>((selesai) => requestAnimationFrame(() => selesai()));
-    for (let tenang = 0; tenang < 2;) {
-      await frame();
-      const berjalan = document.getAnimations().filter((animasi) =>
-        (animasi.pending || animasi.playState === "running") &&
-        Number.isFinite(animasi.effect?.getComputedTiming().endTime));
-      if (berjalan.length) {
-        tenang = 0;
-        await Promise.allSettled(berjalan.map((animasi) => animasi.finished));
-      } else {
-        tenang++;
-      }
-    }
-  });
-}
 
 async function menuProduksi(page: Page, menu: string) {
   const sidebar = tombol(page, "Buka atau tutup menu");
@@ -92,9 +74,7 @@ for (const tema of ["terang", "gelap"]) {
       }
     }
     async function axe() {
-      await tungguTampilanStabil(page);
-      // Base UI memakai tombol tersembunyi sebagai penjaga fokus VoiceOver di WebKit.
-      const { violations } = await new AxeBuilder({ page }).exclude("[data-base-ui-focus-guard][role='button']").analyze();
+      const { violations } = await auditAksesibilitas(page);
       expect(violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
     }
     async function posisiPesan(pesan: Locator) {

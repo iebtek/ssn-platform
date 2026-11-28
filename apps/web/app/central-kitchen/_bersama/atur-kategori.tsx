@@ -14,12 +14,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel 
 
 export type Kategori = { id: string; nama: string; dipakai: number };
 
-export function PilihanKategori({ id, nilai, daftar, pilih, atur }: {
+export function PilihanKategori({ id, nilai, daftar, pilih, atur, jenis = "bahan" }: {
   id?: string;
   nilai: string;
   daftar: Pick<Kategori, "id" | "nama">[];
   pilih: (id: string) => void;
   atur: () => void;
+  jenis?: "bahan" | "produk";
 }) {
   const itemAtur = { value: "atur-kategori", label: "Atur kategori…" };
   const pilihan = [{ value: "", label: "Pilih kategori" }, ...daftar.map(({ id, nama }) => ({ value: id, label: nama }))];
@@ -34,7 +35,7 @@ export function PilihanKategori({ id, nilai, daftar, pilih, atur }: {
     <SelectContent alignItemWithTrigger={false}>
       {pilihan.map(({ value, label }) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
       <SelectSeparator />
-      <SelectItem value={itemAtur.value} className="font-medium">
+      <SelectItem value={itemAtur.value} className={jenis === "bahan" ? "font-medium" : undefined}>
         <Pencil aria-hidden="true" />{itemAtur.label}
       </SelectItem>
     </SelectContent>
@@ -45,11 +46,11 @@ export function AturKategori({ data, jenis, tutup, gagalMuat, muat, tambah, ubah
   data: Kategori[] | undefined;
   jenis: "bahan" | "produk";
   tutup: () => void;
-  gagalMuat: string;
-  muat: () => void;
-  tambah: (nama: string) => Promise<void>;
-  ubah: (id: string, nama: string) => Promise<void>;
-  hapus: (id: string) => Promise<void>;
+  gagalMuat?: string;
+  muat?: () => void;
+  tambah: (nama: string) => void | Promise<void>;
+  ubah: (id: string, nama: string) => void | Promise<void>;
+  hapus: (id: string) => void | Promise<void>;
 }) {
   const [baru, setBaru] = useState("");
   const [sunting, setSunting] = useState<{ id: string; nama: string }>();
@@ -57,19 +58,21 @@ export function AturKategori({ data, jenis, tutup, gagalMuat, muat, tambah, ubah
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState("");
   const [keteranganId, setKeteranganId] = useState<string>();
+  const produk = jenis === "produk";
   const awalanDeskripsi = useId();
   const keterangan = data?.find((k) => k.id === keteranganId && k.dipakai);
   const alasanHapus = (k: Kategori) =>
-    "Dipakai " + formatNumber(k.dipakai) + " " + jenis + ". Pindahkan dulu ke kategori lain.";
+    "Dipakai " + formatNumber(k.dipakai) + " " + jenis + ". Pindahkan dulu " +
+    (produk ? "produknya " : "") + "ke kategori lain.";
 
-  async function jalankan(aksi: () => Promise<void>) {
+  async function jalankan(aksi: () => void | Promise<void>) {
     if (sibuk) return;
     setSibuk(true);
     setGalat("");
     try {
       await aksi();
     } catch (e) {
-      setGalat(e instanceof Error ? e.message : "Kategori gagal diperbarui.");
+      setGalat(e instanceof Error ? e.message : produk ? "Kategori gagal disimpan." : "Kategori gagal diperbarui.");
     } finally {
       setSibuk(false);
     }
@@ -98,7 +101,7 @@ export function AturKategori({ data, jenis, tutup, gagalMuat, muat, tambah, ubah
       else tutup();
     }}>
       <DialogContent ref={namaiPenjagaFokus} className="max-h-[85dvh] min-w-0 overflow-y-auto sm:max-w-[460px]"
-        showCloseButton={false} role={calonHapus ? "alertdialog" : "dialog"}>
+        showCloseButton={false} role={calonHapus && !produk ? "alertdialog" : "dialog"}>
         <DialogHeader>
           <DialogTitle>{calonHapus ? 'Hapus kategori "' + calonHapus.nama + '"?' : "Atur Kategori"}</DialogTitle>
           <DialogDescription>{calonHapus ? "Tidak ada " + jenis + " yang memakai kategori ini."
@@ -106,12 +109,16 @@ export function AturKategori({ data, jenis, tutup, gagalMuat, muat, tambah, ubah
         </DialogHeader>
         {galat && <PesanInduk gagal>{galat}</PesanInduk>}
         {calonHapus ? <DialogFooter>
-          <Button type="button" variant="outline" ref={(tombol) => tombol?.focus()}
+          <Button type="button" variant="outline" ref={produk ? undefined : (tombol) => tombol?.focus()}
             onClick={() => setCalonHapus(undefined)}>Batal</Button>
-          <Button type="button" variant="outline" className="text-destructive hover:text-destructive"
+          <Button type="button" variant="outline"
+            className={produk ? "text-red-900 dark:text-red-200" : "text-destructive hover:text-destructive"}
             onClick={() => {
-              setCalonHapus(undefined);
-              void jalankan(() => hapus(calonHapus.id));
+              if (!produk) setCalonHapus(undefined);
+              void jalankan(async () => {
+                await hapus(calonHapus.id);
+                if (produk) setCalonHapus(undefined);
+              });
             }}>Hapus</Button>
         </DialogFooter> : <>
           {gagalMuat ? <div className="grid gap-2">
@@ -127,7 +134,7 @@ export function AturKategori({ data, jenis, tutup, gagalMuat, muat, tambah, ubah
               </Button>
             </div>
             <div className="min-w-0 overflow-hidden rounded-lg border bg-card [&>[data-slot=table-container]]:max-h-[40dvh]">
-              <Table aria-label="Kategori" tabIndex={0} className="table-fixed">
+              <Table aria-label={produk ? "Kategori produk" : "Kategori"} tabIndex={0} className="table-fixed">
                 <TableHeader className="sticky top-0 z-10 bg-muted"><TableRow>
                   <TableHead scope="col">Nama kategori</TableHead>
                   <TableHead scope="col" angka className="w-16">Dipakai</TableHead>
@@ -138,7 +145,7 @@ export function AturKategori({ data, jenis, tutup, gagalMuat, muat, tambah, ubah
                     <TableRow key={k.id}>
                       <TableCell>
                         {sunting?.id === k.id ?
-                          <Input className={"min-w-0 w-full " + latarIsian} aria-label={"Nama kategori " + k.nama} value={sunting.nama} maxLength={30}
+                          <Input className={"min-w-0 w-full " + latarIsian} aria-label={produk ? "Nama kategori" : "Nama kategori " + k.nama} value={sunting.nama} maxLength={30}
                             disabled={sibuk} onChange={(e) => setSunting({ id: k.id, nama: e.target.value })}
                             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); simpanNama(); } }} />
                           : <TeksSel className="block max-w-full">{k.nama}</TeksSel>}
@@ -157,7 +164,13 @@ export function AturKategori({ data, jenis, tutup, gagalMuat, muat, tambah, ubah
                               }}>
                               <Pencil />
                             </Button>
-                            {k.dipakai ? (
+                            {k.dipakai ? produk ? (
+                              <span role="group" tabIndex={0} className="inline-flex rounded-md" aria-label={"Keterangan hapus " + k.nama}
+                                onFocus={() => setKeteranganId(k.id)} onPointerEnter={() => setKeteranganId(k.id)} onClick={() => setKeteranganId(k.id)}>
+                                <Button type="button" variant="ghost" size="icon-sm" disabled className="disabled:opacity-35"
+                                  aria-label={"Hapus " + k.nama}><Trash2 /></Button>
+                              </span>
+                            ) : (
                               <>
                                 <Button type="button" variant="ghost" size="icon-sm" className="opacity-35"
                                   aria-disabled="true" aria-label={"Hapus " + k.nama}
