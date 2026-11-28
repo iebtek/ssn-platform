@@ -26,4 +26,9 @@
 
 - Hasil standar dan Draf diberi lebar minimum di daftar. Judul dan isi Draf berada di tengah kolom dengan jarak dasar mengikuti tabel bersama U19. Di HP, kolom Nama tetap beku dan Aksi ikut bergulir agar Hasil standar dan Draf punya ruang untuk tampil.
 - Pada Acuan Baru, Owner dan Manager dapat menyimpan draf atau mengaktifkan langsung. Dialog yang sama menyediakan alasan awal “Versi pertama” yang bisa diganti. Validasi aktivasi dan pencatatan alasan tetap berlaku.
-- Ringkasan putih dan pengelolaan kategori menunggu mockup Owner.
+
+## Ringkasan dan kategori setelah mockup disetujui
+
+- U33 memakai opsi A untuk Produksi dan Packing. Lebar ringkasan desktop 300 px. Kartu abu membungkus kotak bertema putih dengan padding dan jarak kolom 12 px. Label panjang tetap satu baris dengan nama lengkap pada tooltip. Angka panjang dapat turun baris di dalam kotak.
+- Pemilih kategori Produk membuka dialog lokal dari opsi terakhir. Nama kategori diubah lewat ID, sehingga semua pemakai langsung melihat nama baru. Jumlah pemakai dihitung dari data tab, termasuk produk nonaktif dan produk yang dihapus dari daftar. Hapus diperiksa lagi saat konfirmasi.
+- Dialog dan data prototipe tetap di folder Acuan Produksi. Komponen Bahan Baku dikerjakan C#3 memakai mockup yang sama.

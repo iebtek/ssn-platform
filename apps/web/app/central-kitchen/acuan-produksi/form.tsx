@@ -66,10 +66,10 @@ export function RincianModal({ judul, baris, keterangan }: {
   keterangan?: string;
 }) {
   return <Kartu judul={judul}>
-    <dl className="grid gap-2 text-sm">{baris.map(({ label, nilai, garis, tebal }) =>
-      <div key={label} className={"flex justify-between gap-2 " + (garis ? "border-t pt-2" : "")}>
-        <dt className="min-w-0 break-words text-muted-foreground">{label}</dt>
-        <dd className={"whitespace-nowrap tabular-nums " + (tebal ? "text-base font-semibold" : "")}>{nilai}</dd>
+    <dl data-kotak-ringkasan className="grid min-w-0 gap-1.5 rounded-lg border bg-card p-3 text-sm leading-5">{baris.map(({ label, nilai, garis, tebal }) =>
+      <div key={label} className={"flex min-w-0 items-baseline gap-3 " + (garis ? "border-t pt-1.5" : "")}>
+        <dt title={label} className="min-w-0 flex-1 truncate text-muted-foreground">{label}</dt>
+        <dd className={"min-w-0 max-w-[55%] shrink-0 wrap-anywhere text-right tabular-nums " + (tebal ? "text-base font-semibold" : "")}>{nilai}</dd>
       </div>)}</dl>
     {keterangan && <p className="text-xs text-muted-foreground">{keterangan}</p>}
   </Kartu>;

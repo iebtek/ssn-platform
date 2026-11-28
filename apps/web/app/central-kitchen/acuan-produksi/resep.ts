@@ -23,7 +23,8 @@ export type Versi = {
   };
 };
 export type Produk = {
-  id: string; kode: string; nama: string; kategori: string; satuan: string; aktif: boolean; versi: Versi[];
+  id: string; kode: string; nama: string; kategoriId: string; satuan: string; aktif: boolean; versi: Versi[];
+  terhapus?: boolean;
 };
 
 export function hitungModal(subtotal: number[], persen: number, hasil: number) {

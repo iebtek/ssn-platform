@@ -9,7 +9,7 @@ export function DuaKolom({ kepala, ringkasan, children, bilah }: {
   return (
     <section className="@container flex min-w-0 flex-1 flex-col gap-4">
       {kepala}
-      <div className="grid min-w-0 items-start gap-4 @min-[1000px]:grid-cols-[minmax(0,1fr)_17rem]">
+      <div className="grid min-w-0 items-start gap-4 @min-[1000px]:grid-cols-[minmax(0,1fr)_300px]">
         <aside className="min-w-0 @min-[1000px]:sticky @min-[1000px]:top-2 @min-[1000px]:col-start-2 @min-[1000px]:row-start-1">
           {ringkasan}
         </aside>

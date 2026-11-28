@@ -15,8 +15,8 @@ import { Kembali, tandaPrototipe } from "./form";
 import type { Packing, Produk, Versi } from "./resep";
 import "./cetak.css";
 
-export function CetakResep({ produk, versi, semua, packing, kembali }: {
-  produk: Produk; versi: Versi; semua: Produk[]; packing: Packing[]; kembali: () => void;
+export function CetakResep({ produk, versi, semua, packing, kategori, kembali }: {
+  produk: Produk; versi: Versi; semua: Produk[]; packing: Packing[]; kategori?: string; kembali: () => void;
 }) {
   const akses = useAkses();
   const awal = useRef<HTMLElement>(null);
@@ -38,7 +38,7 @@ export function CetakResep({ produk, versi, semua, packing, kembali }: {
     </header>
     <dl className="grid grid-cols-2 gap-3 rounded-md border p-3 text-sm sm:grid-cols-3">
       <div><dt>Hasil standar</dt><dd className="font-semibold">{formatNumber(versi.hasil)} {satuan} per batch</dd></div>
-      <div><dt>Kategori</dt><dd className="font-semibold">{produk.kategori || "—"}</dd></div>
+      <div><dt>Kategori</dt><dd className="font-semibold">{kategori || "—"}</dd></div>
       <div><dt>Toleransi waste</dt><dd className="font-semibold">{formatNumber(versi.toleransi)}%</dd></div>
     </dl>
     <div className="kartu-resep-tabel overflow-x-auto rounded-md border" tabIndex={0} role="region" aria-label="Takaran bahan">

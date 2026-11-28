@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { packingContoh, produkContoh } from "./contoh";
+import { kategoriProdukContoh, packingContoh, produkContoh } from "./contoh";
 
 function simpanDiTab<T extends { id: string }>(awal: T[]) {
   let daftar = awal;
@@ -23,8 +23,26 @@ function simpanDiTab<T extends { id: string }>(awal: T[]) {
     daftar = daftar.filter((item) => item.id !== id);
     pelanggan.forEach((ubah) => ubah());
   }
-  return { useDaftar, simpan, hapus };
+  return { useDaftar, simpan, hapus, baca: () => daftar };
 }
 
 export const { useDaftar: useDaftarPacking, simpan: simpanPacking } = simpanDiTab(packingContoh);
-export const { useDaftar: useDaftarProduk, simpan: simpanProduk, hapus: hapusProduk } = simpanDiTab(produkContoh);
+const produk = simpanDiTab(produkContoh);
+const kategori = simpanDiTab(kategoriProdukContoh);
+export const { useDaftar: useDaftarProduk, simpan: simpanProduk } = produk;
+export const useKategoriProduk = kategori.useDaftar;
+
+export function simpanKategoriProduk(teks: string, id?: string) {
+  const nama = teks.trim().replace(/\s+/g, " ");
+  if (!nama || nama.length > 30) throw new Error("Isi nama kategori maksimal 30 karakter.");
+  if (kategori.baca().some((item) => item.id !== id && item.nama.toLocaleLowerCase("id") === nama.toLocaleLowerCase("id"))) {
+    throw new Error("Nama kategori sudah ada.");
+  }
+  kategori.simpan({ id: id ?? crypto.randomUUID(), nama });
+}
+
+export function hapusKategoriProduk(id: string) {
+  const dipakai = produk.baca().filter((item) => item.kategoriId === id).length;
+  if (dipakai) throw new Error("Dipakai " + dipakai + " produk. Pindahkan dulu produknya ke kategori lain.");
+  kategori.hapus(id);
+}

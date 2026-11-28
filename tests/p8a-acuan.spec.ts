@@ -9,7 +9,8 @@ const minyak = "[Contoh] Minyak Bawang";
 const botol = "[Contoh] Botol 150 ml";
 const catatanUji = "Saring minyak sesudah bawang matang.";
 const kembaliProduksi = "Kembali ke Acuan Produksi";
-const tangkapanTerdampak = new Set(["daftar", "acuan-baru", "aktivasi-pertama"]);
+const tangkapanTerdampak = new Set(["packing-detail", "packing-form", "detail", "draf", "riwayat", "catatan", "acuan-baru",
+  "simpan-draf", "kemasan-jual", "pilihan-kategori", "atur-kategori", "ubah-kategori", "kategori-dipakai", "hapus-kategori"]);
 const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 async function bukaMenu(page: Page, menu: "Acuan Produksi" | "Acuan Packing") {
@@ -37,11 +38,14 @@ async function cek(page: Page) {
 async function aturTema(page: Page, gelap: boolean) {
   await page.locator("html").evaluate((el, gelap) => el.classList.toggle("dark", gelap), gelap);
 }
-async function bukti(page: Page, info: TestInfo, layar: string) {
-  await cek(page);
+async function tangkap(page: Page, info: TestInfo, layar: string) {
   if (process.env.P8A_SCREENSHOTS && info.project.name.startsWith("chromium") && tangkapanTerdampak.has(layar)) {
     await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8a/" + page.viewportSize()!.width + "-" + layar + ".png" });
   }
+}
+async function bukti(page: Page, info: TestInfo, layar: string) {
+  await cek(page);
+  await tangkap(page, info, layar);
   await aturTema(page, true);
   try {
     await cek(page);
@@ -61,6 +65,7 @@ async function cekDuaKolom(page: Page, ringkasan: string, informasi: string, mod
   };
   if (asal.width === 1280) {
     expect((await posisiRingkasan.boundingBox())!.x).toBeGreaterThan((await posisiInformasi.boundingBox())!.x);
+    expect((await posisiRingkasan.locator("xpath=ancestor::aside").boundingBox())!.width).toBe(300);
     await expect(angkaBilah).toBeHidden();
     const sidebar = tombol(page, "Buka atau tutup menu");
     await sidebar.click();
@@ -81,6 +86,27 @@ async function cekDuaKolom(page: Page, ringkasan: string, informasi: string, mod
     await aturTema(page, false);
     await page.setViewportSize(asal);
   }
+}
+
+async function cekKotakRingkasan(page: Page) {
+  const kotak = page.locator("[data-kotak-ringkasan]");
+  await expect(kotak).toBeVisible();
+  const ukuran = await kotak.evaluate((el) => {
+    const batas = el.getBoundingClientRect();
+    const nilai = [...el.querySelectorAll("dd")].map((dd) => {
+      const range = document.createRange();
+      range.selectNodeContents(dd);
+      return [...range.getClientRects()].every((r) =>
+        r.left >= batas.left && r.right <= batas.right && r.top >= batas.top && r.bottom <= batas.bottom);
+    });
+    const label = [...el.querySelectorAll("dt")].map((dt) =>
+      Math.abs(dt.getBoundingClientRect().height - parseFloat(getComputedStyle(dt).lineHeight)) < 1);
+    return { nilai, label, jarak: getComputedStyle(el.querySelector("div")!).columnGap };
+  });
+  expect(ukuran.nilai.length).toBeGreaterThan(0);
+  expect(ukuran.nilai.every(Boolean)).toBe(true);
+  if (page.viewportSize()!.width === 1280) expect(ukuran.label.every(Boolean)).toBe(true);
+  expect(ukuran.jarak).toBe("12px");
 }
 
 test("Modal Minyak Bawang dan batas sumber produk", () => {
@@ -126,9 +152,14 @@ test("Owner menyimpan Packing, mengaktifkan resep, dan mencetak tanpa modal", as
     await bukaMenu(page, "Acuan Packing");
     await tombol(page, "Lihat " + botol).click();
     await expect(page.getByRole("link", { name: "Kembali ke Acuan Packing", exact: true })).toBeVisible();
+    await cekKotakRingkasan(page);
     await bukti(page, info, "packing-detail");
     await page.locator("footer[aria-label='Aksi acuan']").getByRole("button", { name: "Ubah" }).click();
     await cekDuaKolom(page, "Modal packing", "Informasi", "Rp3.000");
+    const jumlahBotol = page.getByLabel("Jumlah " + botol, { exact: true });
+    await jumlahBotol.fill("9000000000000000");
+    await cekKotakRingkasan(page);
+    await jumlahBotol.fill("1");
     await bukti(page, info, "packing-form");
     await tombol(page, "Batal").click();
     await tombol(page, "Tambah Acuan Packing").click();
@@ -184,6 +215,7 @@ test("Owner menyimpan Packing, mengaktifkan resep, dan mencetak tanpa modal", as
     await bukti(page, info, "detail");
     await tombol(page, "Ubah").click();
     await cekDuaKolom(page, "Modal resep", "Informasi produk", "Rp4.400");
+    await cekKotakRingkasan(page);
     await expect(page.getByRole("checkbox", { name: "Menyusut [Contoh] Kulit Ayam" })).toBeChecked();
     await expect(page.getByRole("table", { name: "Kemasan jual" }).getByText("Rp9.600")).toBeVisible();
     const bilah = page.locator("footer[aria-label='Aksi acuan']");
@@ -285,9 +317,38 @@ test("Owner menyimpan Packing, mengaktifkan resep, dan mencetak tanpa modal", as
     await expect(satuan).toHaveAttribute("maxlength", "15");
     await expect(page.locator("#acuan-saran-satuan option")).toHaveCount(3);
     await satuan.fill("mangkuk");
-    await page.getByRole("combobox", { name: "Kategori", exact: true }).click();
-    await page.getByRole("option", { name: "+ Kategori baru", exact: true }).click();
-    await page.getByLabel("Kategori baru", { exact: true }).fill("Sambal");
+    const pilihanKategori = page.getByRole("combobox", { name: "Kategori", exact: true });
+    const aturKategori = page.getByRole("option", { name: "Atur kategori…", exact: true });
+    await pilihanKategori.click();
+    await expect(page.getByRole("option").last()).toHaveText("Atur kategori…");
+    await tangkap(page, info, "pilihan-kategori");
+    await page.keyboard.press("End");
+    await expect(aturKategori).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dialog.getByRole("heading", { name: "Atur Kategori" })).toBeVisible();
+    await bukti(page, info, "atur-kategori");
+    await expect(dialog.getByRole("button", { name: "Hapus Topping Produksi" })).toBeDisabled();
+    await dialog.getByLabel("Keterangan hapus Topping Produksi").focus();
+    await expect(dialog.getByText("Dipakai 2 produk. Pindahkan dulu produknya ke kategori lain.")).toBeVisible();
+    await bukti(page, info, "kategori-dipakai");
+    await dialog.getByRole("button", { name: "Ubah Topping Produksi" }).click();
+    await dialog.getByLabel("Nama kategori", { exact: true }).fill("Topping Harian");
+    await bukti(page, info, "ubah-kategori");
+    await tombol(page, "Simpan").click();
+    await dialog.getByLabel("Nama kategori baru").fill("Sambal");
+    await tombol(page, "Tambah").click();
+    await expect(dialog.getByRole("cell", { name: "Sambal", exact: true })).toBeVisible();
+    await dialog.getByRole("button", { name: "Hapus Lainnya" }).click();
+    await expect(dialog.getByRole("heading", { name: 'Hapus kategori "Lainnya"?' })).toBeVisible();
+    await bukti(page, info, "hapus-kategori");
+    await tombol(page, "Batal").click();
+    await expect(dialog.getByRole("cell", { name: "Lainnya", exact: true })).toBeVisible();
+    await dialog.getByRole("button", { name: "Hapus Lainnya" }).click();
+    await tombol(page, "Hapus").click();
+    await expect(dialog.getByRole("cell", { name: "Lainnya", exact: true })).toHaveCount(0);
+    await tombol(page, "Selesai").click();
+    await pilihanKategori.click();
+    await page.getByRole("option", { name: "Sambal", exact: true }).click();
     await page.getByLabel("Hasil standar per batch").fill("100");
     await tombol(page, "Atur Bahan").click();
     await dialog.getByRole("searchbox", { name: "Cari barang" }).fill("Kencur");
@@ -319,6 +380,11 @@ test("Owner menyimpan Packing, mengaktifkan resep, dan mencetak tanpa modal", as
     await tombol(page, "Aktifkan versi").click();
     await expect(page.getByText("Versi 1 berhasil diaktifkan.")).toBeVisible();
     await expect(riwayat.getByRole("row").filter({ hasText: "Versi 1" })).toContainText("Acuan awal untuk dapur");
+    for (const nama of [minyak, "[Contoh] Wonton"]) {
+      await page.getByRole("link", { name: kembaliProduksi, exact: true }).click();
+      await tombol(page, "Lihat " + nama).click();
+      await expect(page.getByText("Topping Harian", { exact: true })).toBeVisible();
+    }
   } finally {
     await context.close();
   }

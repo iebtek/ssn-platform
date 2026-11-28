@@ -40,14 +40,20 @@ const minyak: Versi = {
 };
 const awal = (hasil: number, baris: BarisResep[], kemasan: Versi["kemasan"] = []): Versi =>
   ({ nomor: 1, status: "Aktif", hasil, baris, kemasan, addCost: 0, toleransi: 5, catatan: "", dari: "2026-11-20", alasan: "Acuan awal" });
+export const kategoriProdukContoh = [
+  { id: "topping", nama: "Topping Produksi" },
+  { id: "bumbu", nama: "Bumbu" },
+  { id: "adonan", nama: "Adonan" },
+  { id: "lainnya", nama: "Lainnya" },
+];
 const produkAwal: Produk[] = [
-  { id: "minyak-bawang", kode: "AP-007", nama: "[Contoh] Minyak Bawang", kategori: "Topping Produksi", satuan: "g", aktif: true,
+  { id: "minyak-bawang", kode: "AP-007", nama: "[Contoh] Minyak Bawang", kategoriId: "topping", satuan: "g", aktif: true,
     versi: [minyak, { ...minyak, nomor: 3, status: "Draf", addCost: 10, dari: undefined, alasan: undefined }] },
-  { id: "bumbu-kencur", kode: "AP-008", nama: "[Contoh] Bumbu Kencur", kategori: "Bumbu", satuan: "g", aktif: true,
+  { id: "bumbu-kencur", kode: "AP-008", nama: "[Contoh] Bumbu Kencur", kategoriId: "bumbu", satuan: "g", aktif: true,
     versi: [awal(25000, [{ id: "kencur", takaran: 8000 }, { id: "bawang-putih", takaran: 4000 }, { id: "garam", takaran: 500 }, { id: "minyak", takaran: 12000 }], [{ id: "vakum", isi: 250 }])] },
-  { id: "adonan-wonton", kode: "AP-009", nama: "[Contoh] Adonan Wonton", kategori: "Adonan", satuan: "g", aktif: true,
+  { id: "adonan-wonton", kode: "AP-009", nama: "[Contoh] Adonan Wonton", kategoriId: "adonan", satuan: "g", aktif: true,
     versi: [awal(24000, [{ id: "ayam", takaran: 20000 }, { id: "tapioka", takaran: 4000 }])] },
-  { id: "wonton", kode: "AP-010", nama: "[Contoh] Wonton", kategori: "Topping Produksi", satuan: "pcs", aktif: true,
+  { id: "wonton", kode: "AP-010", nama: "[Contoh] Wonton", kategoriId: "topping", satuan: "pcs", aktif: true,
     versi: [awal(400, [{ id: "adonan-wonton", takaran: 6000 }, { id: "kulit-pangsit", takaran: 400 }])] },
 ];
 export const produkContoh = produkAwal.map((produk) => ({

@@ -18,19 +18,23 @@ import { hariIni } from "../_bersama/tanggal-ck";
 import { DetailResep } from "./detail";
 import { cariNama, namaBersih, tandaPrototipe, UmpanAcuan } from "./form";
 import { bahanContoh, sumberContoh } from "./contoh";
-import { hapusProduk, simpanProduk, useDaftarPacking, useDaftarProduk } from "./data-acuan";
+import { simpanProduk, useDaftarPacking, useDaftarProduk, useKategoriProduk } from "./data-acuan";
 import { ambilDraf, bekukanHarga, nilaiResep, type Produk, type Versi } from "./resep";
 import { CetakResep } from "./cetak";
 
 const judul = "Acuan Produksi";
 const kolom = ["Nama", "Jenis", "Versi aktif", "Hasil standar", "Draf"];
-type Detail = { produk: Produk; versi: Versi; edit: boolean; kategoriBaru?: boolean };
+type Detail = { produk: Produk; versi: Versi; edit: boolean };
 
 export default function AcuanProduksi() {
   const akses = useAkses();
   const bolehAktifkan = akses.status === "aktif" && (akses.peran === "owner" || akses.peran === "manager");
   const packing = useDaftarPacking();
-  const produk = useDaftarProduk();
+  const semuaProduk = useDaftarProduk();
+  const produk = semuaProduk.filter((item) => !item.terhapus);
+  const kategori = useKategoriProduk().map((item) => ({
+    ...item, dipakai: semuaProduk.filter((p) => p.kategoriId === item.id).length,
+  }));
   const [cari, setCari] = useState("");
   const [halaman, setHalaman] = useState(1);
   const [detail, setDetail] = useState<Detail>();
@@ -63,7 +67,7 @@ export default function AcuanProduksi() {
   }
   function buat() {
     if (!bolehAktifkan) return;
-    const baru: Produk = { id: crypto.randomUUID(), kode: "", nama: "", kategori: "", satuan: "", aktif: true, versi: [] };
+    const baru: Produk = { id: crypto.randomUUID(), kode: "", nama: "", kategoriId: "", satuan: "", aktif: true, versi: [] };
     const draf = { ...ambilDraf(baru), hasil: Number.NaN };
     buka({ ...baru, versi: [draf] }, draf, true);
   }
@@ -77,11 +81,10 @@ export default function AcuanProduksi() {
     try {
       const nama = item.nama.trim().replace(/\s+/g, " ");
       const satuan = item.satuan.trim();
-      const kategori = item.kategori.trim().replace(/\s+/g, " ");
       const alasanBersih = alasan.trim();
       validasiNama(nama, item.id);
       if (!satuan || satuan.length > 15) throw new Error("Isi satuan hasil maksimal 15 karakter.");
-      if (detail.kategoriBaru && !kategori) throw new Error("Isi nama kategori baru.");
+      if (item.kategoriId && !kategori.some((k) => k.id === item.kategoriId)) throw new Error("Pilih kategori yang masih tersedia.");
       if (final && !alasanBersih) throw new Error("Isi alasan perubahan sebelum mengaktifkan resep.");
       if (!(versi.hasil > 0) || !(versi.addCost >= 0) || !(versi.toleransi >= 0 && versi.toleransi <= 100))
         throw new Error("Isi satuan hasil, hasil standar lebih dari nol, biaya tambahan, dan toleransi 0–100%.");
@@ -96,9 +99,9 @@ export default function AcuanProduksi() {
         ...versi, status: "Aktif", dari: tanggal, alasan: alasanBersih,
         hargaAktivasi: bekukanHarga(satuan, harga, versi.kemasan, packing, bahanContoh),
       } : versi;
-      const kode = item.kode || "AP-" + String(Math.max(0, ...produk.map((p) => Number(p.kode.slice(3)))) + 1).padStart(3, "0");
+      const kode = item.kode || "AP-" + String(Math.max(0, ...semuaProduk.map((p) => Number(p.kode.slice(3)))) + 1).padStart(3, "0");
       const tersimpan: Produk = {
-        ...item, kode, nama, satuan, kategori: produk.find((p) => cariNama(p.kategori) === cariNama(kategori))?.kategori ?? kategori,
+        ...item, kode, nama, satuan,
         versi: item.versi.map((v) => v.nomor === versi.nomor ? terbaru
           : final && v.status === "Aktif" ? { ...v, status: "Diganti", sampai: tanggal } : v),
       };
@@ -118,7 +121,7 @@ export default function AcuanProduksi() {
     if (!asal) return;
     const sisa = asal.versi.filter((v) => v.status !== "Draf");
     if (sisa.length) simpanProduk({ ...asal, versi: sisa });
-    else hapusProduk(asal.id);
+    else simpanProduk({ ...asal, versi: [], terhapus: true });
     buka();
     setDialog(undefined);
     setPesan("Draf berhasil dihapus.");
@@ -147,16 +150,14 @@ export default function AcuanProduksi() {
     }];
   });
 
-  if (detail && cetak) return <CetakResep produk={detail.produk} versi={detail.versi} semua={produk} packing={packing} kembali={() => setCetak(false)} />;
+  if (detail && cetak) return <CetakResep produk={detail.produk} versi={detail.versi} semua={produk} packing={packing}
+    kategori={kategori.find((k) => k.id === detail.produk.kategoriId)?.nama} kembali={() => setCetak(false)} />;
   const versiPertama = detail?.versi.nomor === 1 && detail.produk.versi.every((versi) => versi.status === "Draf");
   const umpan = <UmpanAcuan galat={galat} pesan={pesan} />;
   return <div className="flex min-w-0 flex-1 flex-col gap-4">
-    {detail ? <DetailResep key={detail.produk.id + ":" + detail.versi.nomor + ":" + detail.edit} {...detail} semua={produk} packing={packing} umpan={umpan}
+    {detail ? <DetailResep key={detail.produk.id + ":" + detail.versi.nomor + ":" + detail.edit} {...detail} semua={produk} packing={packing} kategori={kategori} umpan={umpan}
       kembali={() => buka()} bukaVersi={(versi) => buka(produk.find(({ id }) => id === detail.produk.id), versi)}
       ubahProduk={(patch) => setDetail((asal) => asal && { ...asal, produk: { ...asal.produk, ...patch } })}
-      pilihKategori={(kategori, kategoriBaru) => setDetail((asal) => asal && {
-        ...asal, kategoriBaru, produk: { ...asal.produk, kategori },
-      })}
       ubahVersi={(patch) => setDetail((asal) => asal && { ...asal, versi: { ...asal.versi, ...patch } })}
       aksi={<>
         {detail.edit && detail.produk.kode && <Button className={tombolUtamaHP + " text-red-900 dark:text-red-200"} variant="outline" onClick={() => bukaDialog("hapus")}>Hapus</Button>}
