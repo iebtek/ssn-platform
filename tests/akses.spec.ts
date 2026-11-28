@@ -238,21 +238,15 @@ for (const [alamat, judul, tampilTamu] of [
   });
 }
 
-for (const [alamat, peran, tujuan, judul] of [
-  ["/", "hrd", "/head-office/", "Dashboard Head Office"],
-  ["/central-kitchen/", "inventory", "/central-kitchen/", "Beranda Central Kitchen"],
+for (const [alamat, peran, tujuan, judul, label] of [
+  ["/", "hrd", "/head-office/", "Dashboard Head Office", "HRD"],
+  ["/central-kitchen/", "inventory", "/central-kitchen/", "Beranda Central Kitchen", "Inventory"],
 ] as const) {
-  test("Pemeriksaan akses dapat dicoba ulang dari " + alamat, async ({ browser, alias }, info) => {
-    const sesi = await sesiUji(alias, peran, true);
-    const context = await browser.newContext({ ...info.project.use, storageState: storageUji(sesi) });
-    try {
-      const page = await context.newPage();
-      let peranDiterima: unknown;
-      await page.route(periksaPeran, async (route) => {
-        const respons = await route.fetch();
-        peranDiterima = await respons.json();
-        await route.fulfill({ response: respons });
-      });
+  test.describe("Akses " + peran, () => {
+    test.use({ storageState: async ({ alias }, lanjut) => lanjut(storageUji(await sesiUji(alias, peran, true))) });
+
+    test("Pemeriksaan akses dapat dicoba ulang dari " + alamat, async ({ page, isMobile }) => {
+      // Ganggu sekali. Setelah itu browser membaca respons Supabase langsung.
       await page.route(periksaPeran, (route) => route.abort("internetdisconnected"), { times: 1 });
       await page.goto(alamat);
 
@@ -264,13 +258,12 @@ for (const [alamat, peran, tujuan, judul] of [
         galat.getByRole("button", { name: "Coba lagi", exact: true }).click(),
       ]);
       expect(izin.ok()).toBe(true);
-      expect(peranDiterima).toBe(peran);
       await expect(page).toHaveURL((url) => url.pathname === tujuan);
       await expect(page.getByRole("heading", { name: judul, exact: true })).toBeVisible();
       await expect(galat).toHaveCount(0);
-    } finally {
-      await context.close();
-    }
+      if (isMobile) await page.getByRole("button", { name: "Buka atau tutup menu" }).click();
+      await expect(page.getByRole("button", { name: /Menu akun/ }).getByText(label, { exact: true })).toBeVisible();
+    });
   });
 }
 

@@ -308,6 +308,14 @@ test.describe("batas nama pada impor dan form", () => {
       const wb = excel.utils.book_new();
       excel.utils.book_append_sheet(wb, excel.utils.aoa_to_sheet(sumber.bahan), "Stock Master-CK");
       excel.utils.book_append_sheet(wb, excel.utils.aoa_to_sheet(sumber.produk), "HPP Database");
+      // Impor awal boleh menerima nama lama yang panjang. Tetapkan respons impor lanjutan
+      // supaya laporan UI tidak bergantung pada apakah tes lain sudah mengisi stok dan produk.
+      await page.route("**/rest/v1/rpc/ck_periksa_nama_impor", async (route) => {
+        const { data } = route.request().postDataJSON();
+        expect(data.bahan).toEqual(expect.arrayContaining([expect.objectContaining({ nama: bahanPanjang })]));
+        expect(data.produk).toEqual(expect.arrayContaining([expect.objectContaining({ nama: produkPanjang })]));
+        await route.fulfill({ json: { bahan: [bahanPanjang], produk: [produkPanjang] } });
+      });
       await page.goto(base + "bahan-baku/");
 
       await btn(page, "Impor data awal").click();
