@@ -16,6 +16,7 @@ import { produk, cariProduk, totalBahan, prioritas } from "./contoh";
 import { Angka, Isian, jumlahSatuan, Kembali, LencanaPrototipe, opsi, PIC, Pilih, TabelProduksi, UmpanProduksi } from "./tampilan";
 import { AturPilihan } from "./atur-pilihan";
 import { DuaKolom } from "./dua-kolom";
+import { KartuRingkasan } from "./kartu-ringkasan";
 
 type Baris = Omit<Rencana, "batch"> & { batch: string };
 
@@ -125,18 +126,18 @@ export function FormRencana({ sesi, tanggalAwal, baru, kembali }: {
         }}>Void Rencana</AlertDialogAction></AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-  </>} ringkasan={<Card className={kartuIsian} aria-label="Ringkasan rencana">
-    <h2 className="font-semibold">Ringkasan Rencana</h2>
-    <dl className="grid grid-cols-[1fr_auto] gap-2 text-sm">
-      <dt>Produk</dt><dd>{baris.length}</dd>
-      <dt>Total batch</dt><dd>{formatNumber(baris.reduce((n, r) => n + batch(r), 0))}</dd>
-      <dt>Sudah dimasak</dt><dd>{baris.filter(dikunci).length}</dd>
-      <dt className="border-t pt-2">Bahan kurang</dt><dd className="border-t pt-2 font-semibold">{kurang.length}</dd>
-    </dl>
-    {kurang.map((r) => <div key={r.id} className="space-y-1"><Status nilai="Menipis" />
-      <p className="text-sm">{r.nama} kurang {jumlahSatuan(r.kurang, r.satuan)}</p></div>)}
-    {kurang.length > 0 && <p className="text-xs text-muted-foreground">Rencana tetap bisa disimpan.</p>}
-  </Card>} angka={{ label: "Bahan kurang", nilai: formatNumber(kurang.length) }} tindakan={batalSemua ? null : <>
+  </>} ringkasan={<KartuRingkasan judul="Ringkasan Rencana" baris={[
+    ["Produk", formatNumber(baris.length)],
+    ["Total batch", formatNumber(baris.reduce((n, r) => n + batch(r), 0))],
+    ["Sudah dimasak", formatNumber(baris.filter(dikunci).length)],
+    ["Bahan kurang", formatNumber(kurang.length)],
+  ]} tambahan={kurang.length > 0 && <>
+    {kurang.map((r) => <div key={r.id} className="space-y-1">
+      <Status nilai="Menipis" />
+      <p className="text-sm">{r.nama} kurang {jumlahSatuan(r.kurang, r.satuan)}</p>
+    </div>)}
+    <p className="text-xs text-muted-foreground">Rencana tetap bisa disimpan.</p>
+  </>} />} angka={{ label: "Bahan kurang", nilai: formatNumber(kurang.length) }} tindakan={batalSemua ? null : <>
     <Button variant="outline" className={tombolUtamaHP + " border-destructive/35 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))] hover:bg-destructive/10"} disabled={!bisaVoid} onClick={() => setKonfirmasi(true)}>Void</Button>
     <Button variant="outline" className={tombolUtamaHP} onClick={kembali}>Batal</Button>
     <Button className={tombolUtamaHP + " col-span-2"} onClick={simpan}>Simpan</Button>

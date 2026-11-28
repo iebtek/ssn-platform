@@ -13,6 +13,7 @@ import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { tombolUtamaHP } from "../_bersama/tabel";
 import { AturPilihan } from "../rencana-produksi/atur-pilihan";
 import { DuaKolom } from "../rencana-produksi/dua-kolom";
+import { KartuRingkasan } from "../rencana-produksi/kartu-ringkasan";
 import { Angka, Isian, jumlahSatuan, Kembali, LencanaPrototipe, PIC, Pilih, TabelProduksi, UmpanProduksi } from "../rencana-produksi/tampilan";
 import { hitungWaste, modalAktual, sisaCurah, susut } from "./aturan";
 import { acuanPacking, bahan, cariProduk, produk, totalBahan, type Bahan, type JenisKemasan } from "./contoh";
@@ -291,13 +292,13 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
           {log.catatanSelesai && <p>{log.catatanSelesai}</p>}
         </Card>
       </>}
-    </>} ringkasan={!log ? <Ringkas judul="Hasil vs Standar" baris={[
+    </>} ringkasan={!log ? <KartuRingkasan judul="Hasil vs Standar" baris={[
       ["Hasil standar", p ? qty(wasteMasak.standar) : "—"], ["Hasil real", real ? qty(hasilMasak) : "—"],
       ["Kurang", real ? qty(wasteMasak.kurang) + " · " + persen(wasteMasak.persen) : "—"],
       ["Modal " + labelModal.toLowerCase(), modal === undefined ? "—" : uang(modal)],
-    ]} tambahan={real && statusToleransi(wasteMasak.diAtas)} /> : baca ? <Ringkas judul="Waste" baris={[
+    ]} tambahan={real ? statusToleransi(wasteMasak.diAtas) : undefined} /> : baca ? <KartuRingkasan judul="Waste" baris={[
       ["Kurang dari standar", qty(waste.kurang)], ["Gagal QC", qty(gagal)], ["Total waste", qty(waste.total) + " · " + persen(waste.persen)],
-    ]} tambahan={statusToleransi(waste.diAtas)} /> : <Ringkas judul="Curah dari Log Ini" baris={[
+    ]} tambahan={statusToleransi(waste.diAtas)} /> : <KartuRingkasan judul="Curah dari Log Ini" baris={[
       ["Hasil masak", qty(hasilMasak)], ...angkaPacking.map((v, i) => ["Packing ke-" + (i + 1), "−" + qty(v.terpakai)] as const),
       ["Sisa curah", qty(sisa)],
     ]} tambahan={sisa >= 0 && <>
@@ -351,24 +352,6 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
     </AlertDialog>
   </div>;
 }
-
-function Ringkas({ judul, baris, tambahan }: {
-  judul: string; baris: readonly (readonly [string, string])[]; tambahan?: ReactNode;
-}) {
-  return <Card className={kartuIsian}>
-    <h2 className="font-semibold">{judul}</h2>
-    <dl className="grid grid-cols-[1fr_auto] gap-2 text-sm">
-      {baris.map(([label, nilai], i) => <Pasangan key={label} label={label} nilai={nilai} total={i === baris.length - 1} />)}
-    </dl>
-    {tambahan}
-  </Card>;
-}
-
-function Pasangan({ label, nilai, total }: { label: string; nilai: string; total: boolean }) {
-  return <><dt className={total ? "border-t pt-2 font-semibold" : "text-muted-foreground"}>{label}</dt>
-    <dd className={"text-right tabular-nums " + (total ? "border-t pt-2 font-semibold" : "")}>{nilai}</dd></>;
-}
-
 
 function LencanaHasil({ peringatan, children }: { peringatan: boolean; children: ReactNode }) {
   const Ikon = peringatan ? TriangleAlert : CircleCheck;

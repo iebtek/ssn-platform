@@ -21,6 +21,7 @@ Tinjauan Owner putaran A mencakup tampilan popup Atur Produk ([360](qa-screensho
 
 ## Kriteria dan bukti
 
+- U33: empat ringkasan memakai kartu abu dan kotak angka berlatar kartu, dengan lebar 300 px pada 1280 px. Tes mengukur garis tepi kotak, tinggi satu baris label, padding dan jarak kolom, serta semua potongan teks angka, termasuk nilai panjang yang harus turun baris.
 - Putaran B butir 08: tes mengukur penanda tahap di kanan dan sejajar dengan batas bawah identitas pada 1280 px, serta di bawah identitas pada 360 dan 820 px. Teks lencana 14 px dan ikon 16 px.
 - Putaran B: tes mencakup satu Rencana per tanggal, Batal tanpa menyimpan, keempat status, tanggal ganda ditolak, serta pencarian dan filter tanggal/status. Log Dimasak yang dibuka dari daftar langsung masuk ke Packing ke-1. Tes juga memeriksa posisi bilah relatif ke area gulir, dan kesamaan warna sel normal serta sel beku saat disorot.
 - Tinjauan Owner: tes memeriksa jarak isi dan garis tepi kartu, posisi pesan di antara kepala dokumen dan kartu, serta pencarian, pilihan massal, baris terkunci, dan tombol Terapkan pada pemilih.

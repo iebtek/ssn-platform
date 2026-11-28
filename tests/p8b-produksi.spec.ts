@@ -92,6 +92,45 @@ for (const tema of ["terang", "gelap"]) {
         await expect(kartu).not.toHaveCSS("box-shadow", "none");
       }
     }
+    async function kotakRingkasan(judul: string) {
+      const ringkasan = page.locator("[data-ringkasan]");
+      const kotak = ringkasan.locator("[data-kotak-ringkasan]");
+      await expect(ringkasan.getByRole("heading", { name: judul, exact: true })).toBeVisible();
+      await expect(kotak).toHaveCSS("padding", "12px");
+      await expect(kotak).toHaveCSS("border-radius", "8px");
+      await expect(kotak).toHaveCSS("border-top-width", "1px");
+      await expect(kotak.locator("div").first()).toHaveCSS("column-gap", "12px");
+      if (lebar === 1280) expect((await ringkasan.boundingBox())!.width).toBe(300);
+
+      const ukuran = await kotak.evaluate((el) => {
+        const batas = el.getBoundingClientRect();
+        const teks = (node: Element) => {
+          const jangkauan = document.createRange();
+          jangkauan.selectNodeContents(node);
+          return Array.from(jangkauan.getClientRects(), ({ left, right, top, bottom }) => ({ left, right, top, bottom }));
+        };
+        return Array.from(el.querySelectorAll("dt"), (label) => {
+          const nilai = label.nextElementSibling!;
+          return {
+            label: label.textContent,
+            jumlahBaris: teks(label).length,
+            tinggi: label.getBoundingClientRect().height,
+            tinggiBaris: Number.parseFloat(getComputedStyle(label).lineHeight),
+            diDalamKotak: teks(nilai).every(({ left, right, top, bottom }) =>
+              left >= batas.left && right <= batas.right && top >= batas.top && bottom <= batas.bottom),
+            barisNilai: teks(nilai).length,
+          };
+        });
+      });
+      expect(ukuran.length).toBeGreaterThan(0);
+      for (const baris of ukuran) {
+        expect(baris.barisNilai, baris.label ?? "").toBeGreaterThan(0);
+        expect(baris.diDalamKotak, baris.label ?? "").toBe(true);
+        expect(baris.jumlahBaris, baris.label ?? "").toBe(1);
+        expect(baris.tinggi, baris.label ?? "").toBeCloseTo(baris.tinggiBaris);
+      }
+      return ukuran;
+    }
     async function bilahMenempel() {
       const bilah = page.locator("[data-bilah]");
       await expect(bilah).toHaveCSS("position", "sticky");
@@ -198,6 +237,7 @@ for (const tema of ["terang", "gelap"]) {
     await input("Batch " + minyak).fill("2");
     await aksi("Simpan").click();
     await posisiPesan(page.getByRole("status").filter({ hasText: "Rencana produksi tersimpan" }));
+    await kotakRingkasan("Ringkasan Rencana");
     await tangkap("rencana");
     await axe();
     await input("Batch " + minyak).fill("4");
@@ -216,6 +256,7 @@ for (const tema of ["terang", "gelap"]) {
     await expect(page.getByText("QC lolos", { exact: true })).toHaveCount(0);
     await expect(aksi("Selesaikan Log")).toHaveCount(0);
     await bilahMenempel();
+    await kotakRingkasan("Curah dari Log Ini");
     await tangkap("log-packing-curah");
     await aksi("Batal").click();
     const rencana = page.getByRole("row").filter({ hasText: minyak }).filter({ hasText: "Belum dicatat" });
@@ -227,6 +268,9 @@ for (const tema of ["terang", "gelap"]) {
       await tahap(0, false);
       await page.setViewportSize(viewport!);
     }
+    await input("Hasil Real").fill("9007199254740991");
+    const nilaiPanjang = await kotakRingkasan("Hasil vs Standar");
+    if (lebar === 1280) expect(nilaiPanjang.find((r) => r.label === "Hasil real")!.barisNilai).toBeGreaterThan(1);
     await input("Hasil Real").fill("8700");
     await input("Takaran setelah ditimbang [Contoh] Kulit Ayam").fill("5100");
     await input("Takaran setelah ditimbang [Contoh] Bawang Putih").fill("1080");
@@ -235,6 +279,7 @@ for (const tema of ["terang", "gelap"]) {
     await expect(peringatan).toContainText("300 g");
     await posisiPesan(peringatan);
     await tahap(0);
+    await kotakRingkasan("Hasil vs Standar");
     await tangkap("log-masak");
     await axe();
     await kirim("Simpan hasil masak");
@@ -264,6 +309,7 @@ for (const tema of ["terang", "gelap"]) {
     await input("Catatan QC").fill("Segel bocor");
     await expect(aksi("Atur Kemasan").locator("svg.lucide-plus")).toBeVisible();
     await tahap(1);
+    await kotakRingkasan("Curah dari Log Ini");
     await tangkap("log-packing-1");
     await axe();
     await kirim("Simpan packing");
@@ -290,6 +336,7 @@ for (const tema of ["terang", "gelap"]) {
     await expect(page.getByRole("heading", { name: "Modal Aktual" })).toBeVisible();
     await tahap(2);
     await kartuFaseSatu();
+    await kotakRingkasan("Waste");
     await tangkap("log-selesai");
     await axe();
 

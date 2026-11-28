@@ -7,7 +7,7 @@
   .bilah { display: none; }
 }
 @container (min-width: 1000px) {
-  .isi { grid-template-columns: minmax(0, 1fr) 17rem; align-items: start; }
+  .isi { grid-template-columns: minmax(0, 1fr) calc(var(--spacing) * 75); align-items: start; }
   .samping { order: 0; position: sticky; top: 1rem; }
   .angka { display: none; }
   .tombol { display: flex; justify-content: end; grid-column: 1 / -1; }
