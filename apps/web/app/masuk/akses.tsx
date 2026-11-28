@@ -1,11 +1,12 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { db, LoginBelumDisiapkan, type Peran } from "@ssn/db";
+import { db, galatKoneksiCK, LoginBelumDisiapkan, type Peran } from "@ssn/db";
 import Link from "next/link";
 import { areaPeran, centralKitchen, menuItems, menuPath, outlet, type Workspace } from "../gaya/workspaces";
 import { WorkspaceShell } from "../_kerangka/workspace-shell";
 import { WorkspaceShell as KerangkaPrototipe } from "../gaya/workspace-shell";
+import { GalatMuat } from "../central-kitchen/_bersama/muat";
 
 import { AksesContext, tujuan, type Akses } from "./sesi";
 
@@ -41,7 +42,8 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
   const dikenal = areaHalaman(semuaArea, pathname);
   const hilang = !login && pathname !== "/" && !dikenal;
   const publik = pathname === "/" || dikenal?.slug === outlet.slug || hilang;
-  const [akses, setAkses] = useState<Akses>({ status: "memeriksa" });
+  const [akses, setAkses] = useState<Akses | { status: "galat-periksa" }>({ status: "memeriksa" });
+  const cobaLagi = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     // Dokumen 404 statis juga memuat pintu ini. Pertahankan hasil OAuth sampai SDK membacanya.
@@ -76,7 +78,7 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
     const callback = saved === "belum" || saved === "dicabut" || saved === "gagal" ? saved : null;
     let checking = false;
     async function periksa() {
-      if (checking) return;
+      if (!alive || checking) return;
       checking = true;
       try {
         const client = db();
@@ -109,18 +111,21 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
         }
       } catch (error) {
         if (alive) {
-          if (publik && !callback) setAkses({ status: "masuk" });
-          else if (!login) {
-            sessionStorage.setItem(tujuan, location.pathname + location.search);
-            location.replace("/masuk/");
-          } else setAkses({ status: error instanceof LoginBelumDisiapkan ? "konfigurasi" : "gagal" });
+          setAkses((sebelumnya) => {
+            if (sebelumnya.status === "aktif") return sebelumnya;
+            if (login && callback) return { status: callback };
+            if (login && error instanceof LoginBelumDisiapkan) return { status: "konfigurasi" };
+            return { status: "galat-periksa" };
+          });
         }
       } finally {
         checking = false;
       }
     }
+    cobaLagi.current = () => { void periksa(); };
     try {
-      const { data } = db().auth.onAuthStateChange(() => {
+      const { data } = db().auth.onAuthStateChange((event) => {
+        if (event === "INITIAL_SESSION") return; // Sudah diperiksa saat efek dimulai.
         // Tunggu callback Auth melepas kunci sesi sebelum meminta peran.
         setTimeout(() => {
           if (alive) void periksa();
@@ -139,6 +144,7 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
     const timer = window.setInterval(refresh, 60_000);
     return () => {
       alive = false;
+      cobaLagi.current = null;
       unsubscribe?.();
       clearInterval(timer);
       window.removeEventListener("focus", refresh);
@@ -156,6 +162,16 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
   useEffect(() => {
     if (pathname === "/" && (akses.status === "aktif" || akses.status === "masuk")) location.replace(awal);
   }, [pathname, akses.status, awal]);
+  if (akses.status === "galat-periksa") {
+    return (
+      <main className="grid min-h-dvh place-items-center bg-background p-4">
+        <section className="w-full max-w-lg space-y-4">
+          <h1 className="text-2xl font-semibold">Akses belum berhasil diperiksa</h1>
+          <GalatMuat galat={galatKoneksiCK} coba={() => cobaLagi.current?.()} />
+        </section>
+      </main>
+    );
+  }
   if (!login && pathname !== "/" && (akses.status === "aktif" || (publik && akses.status === "masuk"))) {
     const area = areaHalaman(areas, pathname);
     const Kerangka = /^\/gaya(?:\/|$)/.test(pathname) ? KerangkaPrototipe : WorkspaceShell;

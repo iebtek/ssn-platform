@@ -7,3 +7,10 @@
 | Typecheck, lint, unit, dan build jalur 1 | Lulus. Dua varian build untuk tes alamat lama lulus. |
 
 Pengujian peran memakai akun fiktif baru untuk setiap tes. Tiap tes memeriksa respons peran, tujuan navigasi, judul, dan pembatasan menu yang sama seperti sebelumnya. Inventaris dan temuan untuk C#2 ada di [DEV-P7u.md](DEV-P7u.md). Kejadian pengalihan HRD ke Outlet belum terulang secara lokal. CI untuk commit P7u, Staging, dan iPhone fisik belum diperiksa.
+
+## Tindak lanjut tinjauan PM
+
+- `akses.spec.ts`, `area.spec.ts`, dan `p1d.spec.ts` lulus 45 skenario di Chromium 360, Chromium 1280, dan WebKit 360. Varian alamat aplikasi lama kosong menambah 3 skenario lulus.
+- Satu kegagalan jaringan pada `peran_saya` menampilkan Coba lagi di akar untuk HRD dan di CK untuk Inventory. Setelah klik, respons peran berhasil dan halaman tujuan tampil tanpa login ulang.
+- Jam browser memicu dua pemeriksaan berkala. Pemeriksaan pertama gagal, pemeriksaan kedua berhasil, dan judul CK tetap terpasang sepanjang tes.
+- Typecheck, lint, unit, dan kedua varian build lulus. Uji lokal mensimulasikan putus jaringan. Perangkat fisik dan Staging belum diperiksa.

@@ -20,3 +20,11 @@ Run lama untuk baris P4 pesan Void adalah `45978965602`, `45984725993`, `4599332
 ## Bukti yang perlu diketahui PM
 
 Di `46085613972` percobaan pertama, kegagalan terjadi saat membuka akar untuk akun HRD. Pintu aplikasi bisa masuk ke jalur tamu ketika sesi kosong atau pemeriksaan akses gagal. Potongan log tidak memuat respons akses saat kejadian. Perubahan tes mempertahankan akses nyata dan kini membedakan respons peran yang salah dari kegagalan pengalihan yang terjadi sesudahnya.
+
+## Tindak lanjut tinjauan PM
+
+Pemeriksaan sesi dan peran yang gagal saat membuka halaman menampilkan galat koneksi dengan tombol Coba lagi. Tombol menjalankan pemeriksaan yang sama pada halaman tersebut. Sesi kosong yang berhasil diperiksa mengikuti jalur tamu. Peran kosong dengan sesi yang ada mengikuti jalur pencabutan akses.
+
+Galat setelah pengguna aktif mempertahankan peran terakhir dan komponen layar yang sudah tampil. Pemeriksaan berikutnya tetap berjalan pada interval 60 detik. Pemeriksaan awal dilakukan langsung sehingga peristiwa `INITIAL_SESSION` dapat dilewati.
+
+Tes membaca isi respons layanan peran sebelum meneruskannya ke peramban. Chromium dapat membuang isi respons ketika halaman segera berpindah setelah menerima peran.

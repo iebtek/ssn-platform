@@ -84,12 +84,19 @@ for (const [role, groups] of Object.entries(roles)) {
     try {
       const page = await context.newPage();
       const ck = ["Owner", "Manager", "Inventory"].includes(role);
+      const periksaPeran = "**/rest/v1/rpc/peran_saya";
+      let peranDiterima: unknown;
+      await page.route(periksaPeran, async (route) => {
+        const respons = await route.fetch();
+        peranDiterima = await respons.json();
+        await route.fulfill({ response: respons });
+      }, { times: 1 });
       const [izin] = await Promise.all([
-        page.waitForResponse((r) => new URL(r.url()).pathname === "/rest/v1/rpc/peran_saya"),
+        page.waitForResponse(periksaPeran),
         page.goto("/"),
       ]);
       expect(izin.ok()).toBe(true);
-      expect(await izin.json()).toBe(peran);
+      expect(peranDiterima).toBe(peran);
       await expect(page).toHaveURL((url) => url.pathname === (ck ? "/central-kitchen/" : "/head-office/"));
       await expect(
         page.getByRole("heading", { name: ck ? "Beranda Central Kitchen" : "Dashboard Head Office" }),
