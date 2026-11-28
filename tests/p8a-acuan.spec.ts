@@ -25,14 +25,29 @@ async function bukaMenu(page: Page, menu: "Acuan Produksi" | "Acuan Packing") {
   if (page.viewportSize()!.width > 768 && await sidebar.getAttribute("aria-expanded") === "true") await sidebar.click();
 }
 
-async function cek(page: Page) {
+async function tungguTampilanStabil(page: Page) {
   await page.evaluate(async () => {
-    await new Promise<void>((selesai) => requestAnimationFrame(() => requestAnimationFrame(() => selesai())));
-    await Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition)
-      .map((a) => a.finished.catch(() => undefined)));
+    const frame = () => new Promise<void>((selesai) => requestAnimationFrame(() => selesai()));
+    for (let tenang = 0; tenang < 2;) {
+      await frame();
+      const berjalan = document.getAnimations().filter((animasi) =>
+        (animasi.pending || animasi.playState === "running") &&
+        Number.isFinite(animasi.effect?.getComputedTiming().endTime));
+      if (berjalan.length) {
+        tenang = 0;
+        await Promise.allSettled(berjalan.map((animasi) => animasi.finished));
+      } else {
+        tenang++;
+      }
+    }
   });
+}
+
+async function cek(page: Page) {
+  await tungguTampilanStabil(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
-  const { violations } = await new AxeBuilder({ page }).analyze();
+  // Base UI memakai tombol tersembunyi sebagai penjaga fokus VoiceOver di WebKit.
+  const { violations } = await new AxeBuilder({ page }).exclude("[data-base-ui-focus-guard][role='button']").analyze();
   expect(violations.map(({ id, nodes }) => [id, nodes.map((n) => [n.target, n.failureSummary])])).toEqual([]);
 }
 async function aturTema(page: Page, gelap: boolean) {
@@ -319,8 +334,9 @@ test("Owner menyimpan Packing, mengaktifkan resep, dan mencetak tanpa modal", as
     await satuan.fill("mangkuk");
     const pilihanKategori = page.getByRole("combobox", { name: "Kategori", exact: true });
     const aturKategori = page.getByRole("option", { name: "Atur kategori…", exact: true });
-    await pilihanKategori.click();
+    await pilihanKategori.press("ArrowDown");
     await expect(page.getByRole("option").last()).toHaveText("Atur kategori…");
+    await expect(page.locator('[role="option"]:focus')).toHaveCount(1);
     await tangkap(page, info, "pilihan-kategori");
     await page.keyboard.press("End");
     await expect(aturKategori).toBeFocused();

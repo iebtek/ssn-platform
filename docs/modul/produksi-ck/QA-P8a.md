@@ -43,3 +43,10 @@
 | Nama di Daftar Stok | [360](qa-screenshot/p8a/360-kemasan-jual.png) · [1280](qa-screenshot/p8a/1280-kemasan-jual.png) | Nama acuan packing dan produk stok terbaca utuh. |
 
 Acuan Packing lewat menu diverifikasi dari build cabang setelah menyusul perubahan menu dan U29 di main. Axe lulus pada form dan dialog kategori. Saat daftar Select terbuka, audit penuh menandai penjaga fokus dan portal bawaan Base UI. Daftar tersebut diuji dengan keyboard sampai dialog terbuka. Perbandingan langsung dengan implementasi C#3, Staging, iPhone fisik, cetak fisik, login Google sungguhan, dan catatan dari impor asli belum diuji.
+
+## Pengulangan lokal WebKit setelah P7k dan P8b
+
+- Pada kode tes awal, WebKit macOS menandai penjaga fokus internal Base UI untuk VoiceOver sebelum sampai ke dialog Ubah kategori. Tes sekarang mengecualikan hanya elemen internal tersebut. Pemeriksaan kontras tetap aktif di tema terang dan gelap. Sebelum audit, tes menunggu transisi dan animasi terbatas selesai serta dua bingkai stabil. Pembukaan daftar kategori dengan keyboard menunggu fokus masuk ke pilihan sebelum menekan End.
+- Setelah perubahan, skenario Owner P8a lulus 3/3 di WebKit 360. Kontras rendah dari CI tidak muncul pada tampilan stabil sehingga warna aplikasi tidak diubah. Pemicu persis kegagalan CI belum terkonfirmasi.
+- Alur stok lulus 0/3 di WebKit 360 setelah Storage lokal diaktifkan. Pada ketiganya, detail Opname masih menampilkan “Memuat dokumen…” ketika cek baris habis waktu. Percobaan diagnostik terpisah juga masih memuat setelah 15 detik. Timeout `browserContext.close` dari CI tidak terulang. Jalur uji lokal berisi 3.688 bahan saat diperiksa. Tes stok dan batas waktunya tetap.
+- Typecheck, lint, unit, dan build lulus. Seluruh spec P8a lulus 3/3 di Chromium 360 dan 3/3 di Chromium 1280. CI GitHub tidak dijalankan.
