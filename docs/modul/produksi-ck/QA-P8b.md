@@ -1,24 +1,23 @@
-# QA P8b · Rencana dan Log Produksi
+# QA P8b · Revisi P8r
 
 ## Yang perlu Owner nilai
 
-| Layar | Tangkapan terang | Yang perlu dinilai |
+| Layar mockup | Tangkapan terang | Yang perlu dinilai |
 | --- | --- | --- |
-| Rencana Produksi | [360](qa-screenshot/p8b/rencana-daftar-360.png) · [1280](qa-screenshot/p8b/rencana-daftar-1280.png) | Pilih tanggal dan temukan aksi per baris. |
-| Form Rencana | [360](qa-screenshot/p8b/rencana-form-360.png) · [1280](qa-screenshot/p8b/rencana-form-1280.png) | Pilih beberapa produk. Cek keterbacaan Batch, PIC, Prioritas, dan kebutuhan bahan. |
-| Log hari ini | [360](qa-screenshot/p8b/log-hari-ini-360.png) · [1280](qa-screenshot/p8b/log-hari-ini-1280.png) | Bedakan Catat Hasil, Lanjutkan, dan Ubah Log dari kartu. |
-| Form Log | [360](qa-screenshot/p8b/log-form-360.png) · [1280](qa-screenshot/p8b/log-form-1280.png) | Cek Hasil Real dan QC. Selisih Standar dan Waste ada di rincian [360](qa-screenshot/p8b/log-form-rincian-360.png) · [1280](qa-screenshot/p8b/log-form-rincian-1280.png). |
-| Lanjutan Packing | [360](qa-screenshot/p8b/log-packing-360.png) · [1280](qa-screenshot/p8b/log-packing-1280.png) | Cek riwayat packing dan Jumlah Tidak Lolos di rincian [360](qa-screenshot/p8b/log-packing-rincian-360.png) · [1280](qa-screenshot/p8b/log-packing-rincian-1280.png). |
-| Produk di Luar Rencana | [360](qa-screenshot/p8b/log-urgent-360.png) · [1280](qa-screenshot/p8b/log-urgent-1280.png) | Cek pemilih produk, PIC awal Inventory, dan prioritas awal Urgent. |
+| 4 · Rencana Produksi | [360](qa-screenshot/p8b/rencana-360.png) · [1280](qa-screenshot/p8b/rencana-1280.png) | Ringkasan, peringatan bahan kurang, PIC bebas, dan baris terkunci. |
+| 5 · Log Produksi | [360](qa-screenshot/p8b/log-daftar-360.png) · [1280](qa-screenshot/p8b/log-daftar-1280.png) | Filter tanggal/status, baris belum dicatat, dan aksi di tabel gabungan. |
+| 6 · Catat hasil masak | [360](qa-screenshot/p8b/log-masak-360.png) · [1280](qa-screenshot/p8b/log-masak-1280.png) | Bahan menyusut, stok minus, dan modal aktual di ringkasan. |
+| 7 · Packing ke-1 | [360](qa-screenshot/p8b/log-packing-1-360.png) · [1280](qa-screenshot/p8b/log-packing-1-1280.png) | Isian per kemasan, jumlah gagal QC, dan sisa 1.200 g. |
+| 8 · Dipacking | [360](qa-screenshot/p8b/log-dipacking-360.png) · [1280](qa-screenshot/p8b/log-dipacking-1280.png) | Packing tersimpan, aksi Ubah, dan pilihan Tambah Packing atau Selesaikan Log. |
+| 9 · Packing ke-2 | [360](qa-screenshot/p8b/log-packing-2-360.png) · [1280](qa-screenshot/p8b/log-packing-2-1280.png) | Penolakan 1.250 g ketika curah tersedia 1.200 g. |
+| 10 · Konfirmasi | [360](qa-screenshot/p8b/log-konfirmasi-360.png) · [1280](qa-screenshot/p8b/log-konfirmasi-1280.png) | Penjelasan 200 g tetap tercatat sebagai stok curah. |
+| 11 · Selesai | [360](qa-screenshot/p8b/log-selesai-360.png) · [1280](qa-screenshot/p8b/log-selesai-1280.png) | Ringkasan tahap, susut bahan, modal aktual, dan waste 600 g atau 6,7%. |
+
+Tangkapan tambahan HP menampilkan [peringatan packing kedua](qa-screenshot/p8b/log-packing-2-rincian-360.png), dan [rincian Log selesai](qa-screenshot/p8b/log-selesai-rincian-360.png).
 
 ## Kriteria dan bukti
 
-| Kriteria | Hasil |
-| --- | --- |
-| Rencana per tanggal | Tes membuka kalender, memilih beberapa produk Produksi, memeriksa penolakan tanggal lampau dan batch 0, menolak PIC kosong saat simpan aktif, membuka ulang draf dengan PIC kosong, dan memeriksa batas 40 karakter serta penghitung. Rencana aktif menampilkan PIC teks bebas sebelum satu baris dibatalkan lewat konfirmasi. |
-| Rencana dan Log terhubung | Tes masuk lewat grup Produksi di sidebar. Draf mempertahankan ID. Final menampilkan pratinjau bahan dan mengunci hanya baris Rencana yang terkait. Kartu Ubah Log tetap membuka ID yang sama. |
-| Lanjutan dan di luar rencana | Tes melanjutkan draf packing dari olah Jumat, menolak QC sebagian yang melebihi jumlah packing, menyimpan, dan memeriksa bahwa kartu Selesai keluar dari Lanjutan. Produk Urgent dapat disimpan sebagai draf dan muncul dari hari yang sama. |
-| Waste dan stok | Tiga tes unit memeriksa 0, 2, 3, dan 5+ batch serta beda tanda Selisih Standar dan Waste. Tes browser memeriksa bahwa Wonton mengurangi Adonan Wonton dan kekurangan stok tetap menghasilkan log final. |
-| Akses, tata letak dan axe | Chromium 360 dan 1280 menjalankan alur dalam tema terang dan gelap. Inventory dapat mengisi Rencana dan Log tanpa HPP/margin, HRD ditolak. Ukuran halaman dan axe diperiksa lewat tes P8b. |
-
-Typecheck, lint, tes unit repo, dan build statis lulus. Tiga tes unit P8b dan enam tes Playwright lulus. Tes browser juga memastikan alur prototipe tidak mengirim permintaan transaksi/data CK. Bukti otomatis ada di [tes alur P8b](../../../tests/p8b-produksi.spec.ts) dan [tes unit P8b](../../../tests/p8b-aturan.test.mjs). Prototipe belum diuji di HP fisik, WebKit, login Google langsung, atau Staging. Pengurangan bahan dan Gagal QC diuji sebagai pratinjau lokal. Validasi transaksi database dan sinkronisasi dengan layar cabang P8a/P8c menunggu integrasi.
+- `pnpm typecheck`, `pnpm lint`, `pnpm test`, build statis jalur 2, dan tiga tes fungsi murni P8b lulus.
+- Empat alur Playwright P8b mencakup 360 dan 1280 dalam tema terang dan gelap. Tes memeriksa axe, tidak ada luapan halaman, serta U30 pada 820 dan 1280 untuk Rencana dan Log.
+- Inventory melihat modal Rp4.552 per 100 g sebelum dikemas. Tes memeriksa simpan walau stok minus, kewajiban catatan QC, batas curah sebelum packing kedua, sisa curah 200 g, waste 600 g atau 6,7%, dan kunci baris Rencana setelah tahapan Log. [Tes browser](../../../tests/p8b-produksi.spec.ts) · [Tes fungsi murni](../../../tests/p8b-aturan.test.mjs)
+- Prototipe belum diuji di HP fisik, WebKit, Staging, atau CI. Pemotongan buku stok dan transaksi otomatis tetap berupa pratinjau. Menu utama gabungan, rute Daftar Log lama, serta identitas U29 menunggu perubahan C#3.

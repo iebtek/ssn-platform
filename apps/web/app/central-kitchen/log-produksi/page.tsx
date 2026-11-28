@@ -1,205 +1,74 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { Eye, Flame, Plus } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
-import { formatNumber } from "@ssn/domain";
-import { Card } from "../../gaya/b/_ui/card";
+import { Input } from "../../gaya/b/_ui/input";
 import { useAkses } from "../../masuk/sesi";
-import { PilihTanggal } from "../_bersama/pilih-tanggal";
-import { kartuIsian } from "../_bersama/kartu-catatan";
+import { AksiBaris } from "../_bersama/aksi-baris";
+import { ProductFilter } from "../_bersama/filter";
 import { KepalaDetail } from "../_bersama/kepala-detail";
-import { Status } from "../_bersama/status";
-import { tombolUtamaHP } from "../_bersama/tabel";
-import { Isian, jumlahSatuan, LencanaPrototipe, Pesan } from "../rencana-produksi/tampilan";
-import { cariProduk, kebutuhan } from "./contoh";
-import { desimal, hariIni, idBaru, isianBaru, logOlah, riwayatPacking, simpanSesi, stokSebelum, tanggalID, useSesiProduksi, type IsianLog, type Log, type Rencana } from "./sesi";
+import { RentangTanggal, type Periode } from "../_bersama/rentang-tanggal";
+import { TabelCK, tombolUtamaHP } from "../_bersama/tabel";
+import { jumlahSatuan, LencanaPrototipe } from "../rencana-produksi/tampilan";
+import { cariProduk } from "./contoh";
 import { FormLog } from "./form-log";
+import { logRencana, simpanSesi, statusLog, statusQC, tanggalID, useSesiProduksi, type Log, type Rencana } from "./sesi";
 
-type Edit = { isian: IsianLog; log?: Log; rencana?: Rencana; asal?: Log; urgent?: boolean };
-type HasilSimpan = {
-  pesan: string; bahan: ReturnType<typeof kebutuhan>;
-  kurang: { id: string; nama: string; satuan: string; tersedia: number; diminta: number }[];
-  qc?: string;
-};
+import { badge, LencanaLog, type StatusLog } from "./lencana";
+
+type Dipilih = { logId?: string; rencana?: Rencana };
 
 export default function LogProduksi() {
   const sesi = useSesiProduksi();
   const akses = useAkses();
   const pencatat = akses.status === "aktif" ? akses.nama : "Pengguna";
-  const [tanggal, setTanggal] = useState("");
-  const [segmen, setSegmen] = useState("Hari Ini");
-  const [edit, setEdit] = useState<Edit>();
-  const [hasil, setHasil] = useState<HasilSimpan>();
-  const hari = tanggal || hariIni();
-  const aktif = sesi.rencana.filter((r) => r.status === "Aktif");
-  const hariIniRows = aktif.filter((r) => r.tanggal === hari);
-  const lanjutan = sesi.logs.filter((log) => {
-    if (log.asal || log.status !== "Tersimpan" || log.isian.tanggal >= hari ||
-      !aktif.some((r) => r.id === log.rencanaId)) return false;
-    const terakhir = riwayatPacking(sesi.logs, log).filter((l) => l.isian.tanggal <= hari).at(-1);
-    return (terakhir ?? log).isian.tahap !== "Selesai";
-  });
-  const packingHari = sesi.logs.filter((l) => l.status === "Tersimpan" && l.isian.tanggal === hari &&
-    (desimal(l.isian.packing) ?? 0) > 0 && aktif.some((r) => r.id === l.rencanaId));
-  const packingAsal = edit?.asal ? riwayatPacking(sesi.logs, edit.asal, edit.log?.id) : [];
+  const [periode, setPeriode] = useState<Periode>(["", ""]);
+  const [status, setStatus] = useState<string[]>([]);
+  const [cari, setCari] = useState("");
+  const [halaman, setHalaman] = useState(1);
+  const [edit, setEdit] = useState<Dipilih>();
+  const [pesan, setPesan] = useState("");
+  const aktif = sesi.logs.find((l) => l.id === edit?.logId);
+  if (edit) return <FormLog key={edit.rencana?.id ?? edit.logId ?? "baru"} log={aktif} rencana={edit.rencana}
+    sesi={sesi} pencatat={pencatat} kembali={() => { setPesan(""); setEdit(undefined); }}
+    simpan={(log: Log, msg: string) => {
+      simpanSesi((s) => ({ ...s, logs: [...s.logs.filter((l) => l.id !== log.id), log] }));
+      setEdit((lama) => ({ ...lama, logId: log.id }));
+      setPesan(msg);
+    }} pesan={pesan} />;
 
-  function bukaOlah(r: Rencana) {
-    const log = logOlah(sesi, r.id);
-    setHasil(undefined);
-    setEdit({ isian: log ? {
-      ...log.isian,
-      pic: r.pic, prioritas: r.prioritas,
-    } : isianBaru(r), rencana: r, log });
-  }
-
-  function bukaPacking(asal: Log, sudah?: Log) {
-    const log = sudah ?? sesi.logs.find((l) => l.asal === asal.id && l.isian.tanggal === hari && l.status === "Draf");
-    setHasil(undefined);
-    setEdit({
-      log, asal, rencana: aktif.find((r) => r.id === asal.rencanaId),
-      isian: log?.isian ?? { ...isianBaru({ ...asal.isian, batch: desimal(asal.isian.batch) ?? 1, tanggal: hari }),
-        tahap: "Packing" },
-    });
-  }
-
-  function simpan(isian: IsianLog, status: Log["status"]) {
-    if (!edit) return;
-    const lama = edit.log;
-    const rencana = edit.rencana;
-    const batch = desimal(isian.batch)!;
-    if (!rencana && sesi.rencana.some((r) => r.status !== "Void" && r.produk === isian.produk && r.tanggal === isian.tanggal))
-      return "Produk sudah ada pada rencana tanggal itu. Buka kartunya dari Log Produksi.";
-    const rp: Rencana = rencana ?? {
-      id: idBaru("RP", isian.tanggal), produk: isian.produk, tanggal: isian.tanggal, batch,
-      pic: isian.pic, prioritas: isian.prioritas, status: "Aktif",
-    };
-    const log: Log = { id: lama?.id ?? idBaru("LP", isian.tanggal), asal: edit.asal?.id,
-      rencanaId: rp.id, status, isian, pembuat: lama?.pembuat ?? pencatat,
-      pengubah: lama ? pencatat : undefined };
-    const bahan = status === "Tersimpan" && !edit.asal ? kebutuhan([{ produk: isian.produk, batch }]) : [];
-    const saldo = stokSebelum(sesi.logs, lama?.id);
-    const kurang = bahan.flatMap((b) => saldo[b.id] < b.mentah
-      ? [{ id: b.id, nama: b.nama, satuan: b.satuan, tersedia: saldo[b.id], diminta: b.mentah }] : []);
-    const gagal = isian.qcPacking === "Tidak Lolos" ? desimal(isian.gagal)
-      : (edit.asal?.isian.qcOlah ?? isian.qcOlah) === "Tidak Lolos" && !isian.qcPacking ? desimal(isian.packing) : undefined;
-    simpanSesi((awal) => ({
-      rencana: rencana ? awal.rencana : [...awal.rencana, rp],
-      logs: [...awal.logs.filter((l) => l.id !== log.id), log],
-    }));
-    setTanggal(isian.tanggal);
-    setEdit(undefined);
-    setHasil({
-      pesan: log.id + (status === "Draf" ? " tersimpan sebagai draf." : lama?.status === "Tersimpan" ? " berhasil diperbarui." : " tersimpan."),
-      bahan, kurang,
-      qc: status === "Tersimpan" && gagal ? jumlahSatuan(gagal, cariProduk(isian.produk)?.satuan) : undefined,
-    });
-  }
-
-  if (edit) return <FormLog edit={edit} riwayat={packingAsal} logs={sesi.logs}
-    kembali={() => setEdit(undefined)} simpan={simpan} />;
-
-  const segmenTampil = [
-    { nama: "Hari Ini", jumlah: hariIniRows.length },
-    { nama: "Lanjutan", jumlah: lanjutan.length },
-    { nama: "Rekap Packing", jumlah: packingHari.length },
-  ];
-  const dipilih = segmenTampil.find((s) => s.nama === segmen) ?? segmenTampil[0];
-
+  const baris = [
+    ...sesi.logs.map((l) => ({ id: l.id, nama: cariProduk(l.produk).nama, tanggal: l.masak.tanggal, batch: l.masak.batch,
+      hasil: jumlahSatuan(l.masak.hasil, cariProduk(l.produk).satuan), qc: statusQC(l), status: statusLog(l) as StatusLog, edit: { logId: l.id } })),
+    ...sesi.rencana.filter((r) => !r.void && !logRencana(sesi, r.id)).map((r) => ({
+      id: r.nomorLog ?? r.id, nama: cariProduk(r.produk).nama, tanggal: r.tanggal, batch: r.batch,
+      hasil: "—", qc: "—", status: "Belum dicatat" as const, edit: { rencana: r },
+    })),
+  ].filter((r) => [r.id, r.nama].some((teks) => teks.toLowerCase().includes(cari.trim().toLowerCase())) &&
+    (!periode[0] || r.tanggal >= periode[0] && r.tanggal <= periode[1]) &&
+    (!status.length || status.includes(r.status)))
+    .sort((a, b) => b.tanggal.localeCompare(a.tanggal) || a.id.localeCompare(b.id));
   return <section className="grid min-w-0 gap-4">
     <LencanaPrototipe />
-    <KepalaDetail judul="Log Produksi" />
-    {hasil && <>
-      <Pesan>{hasil.pesan}</Pesan>
-      {hasil.bahan.length > 0 && <Card className={kartuIsian}>
-        <h2 className="font-semibold">Bahan Berkurang</h2>
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {hasil.bahan.map((b) => <li key={b.id} className="flex min-w-0 flex-wrap justify-between gap-x-3 border-b pb-2 text-sm">
-            <span>{b.nama}</span><strong className="tabular-nums">{jumlahSatuan(b.mentah, b.satuan)}</strong>
-          </li>)}
-        </ul>
-      </Card>}
-      {hasil.kurang.length > 0 && <Pesan jenis="peringatan">
-        <p className="font-semibold">Stok tidak cukup</p>
-        <ul className="mt-1 grid gap-1">{hasil.kurang.map((b) => <li key={b.id}>
-          {b.nama}: tersedia {jumlahSatuan(b.tersedia, b.satuan)}, diminta {jumlahSatuan(b.diminta, b.satuan)}.
-          Saldo menjadi {jumlahSatuan(b.tersedia - b.diminta, b.satuan)}.
-        </li>)}</ul>
-      </Pesan>}
-      {hasil.qc && <Pesan jenis="peringatan">Pratinjau Stok Terbuang Gagal QC: {hasil.qc}.</Pesan>}
-    </>}
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <div className="w-full max-w-64"><Isian id="tanggal-log" label="Tanggal Produksi">
-        <PilihTanggal id="tanggal-log" nilai={hari} ubah={(nilai) => { setTanggal(nilai); setHasil(undefined); }} />
-      </Isian></div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" asChild><Link href="/central-kitchen/daftar-log/">Daftar Log</Link></Button>
-        <Button className={tombolUtamaHP} onClick={() => {
-          setHasil(undefined);
-          setEdit({ isian: isianBaru({ tanggal: hari, produk: "", batch: 1, pic: "Inventory", prioritas: "Urgent" }), urgent: true });
-        }}><Plus aria-hidden="true" /> Produk di Luar Rencana</Button>
-      </div>
-    </div>
-    <div role="group" aria-label="Bagian Log Produksi" className="flex w-fit max-w-full flex-wrap gap-1 rounded-lg bg-muted p-1">
-      {segmenTampil.map(({ nama, jumlah }) => <Button key={nama} size="sm"
-        variant={nama === dipilih.nama ? "secondary" : "ghost"}
-        aria-pressed={nama === dipilih.nama} onClick={() => setSegmen(nama)}>{nama} ({jumlah})</Button>)}
-    </div>
-    <section className="grid min-w-0 gap-3">
-      <h2 className="text-base font-semibold">{dipilih.nama === "Lanjutan" ? "Lanjutan dari Hari Produksi Sebelumnya"
-        : dipilih.nama === "Hari Ini" ? "Produksi Hari Ini" : "Rekap Packing"}</h2>
-      {!dipilih.jumlah && <Card className={kartuIsian}>
-        <p className="text-sm text-muted-foreground">Belum ada data pada bagian ini.</p>
-      </Card>}
-      <div className="grid min-w-0 gap-3 lg:grid-cols-2">
-        {dipilih.nama === "Hari Ini" && hariIniRows.map((r) => {
-          const log = logOlah(sesi, r.id);
-          const p = cariProduk(r.produk);
-          return <KartuLog key={r.id} nama={p?.nama ?? ""} status={log?.status ?? "Belum Diisi"}
-            info={formatNumber(r.batch) + " batch · Resep v" + p?.versi + " · " + r.pic + " · " + r.prioritas}
-            nomor={log?.id} aksi={log?.status === "Draf" ? "Lanjutkan" : log ? "Ubah Log" : "Catat Hasil"}
-            buka={() => bukaOlah(r)} />;
-        })}
-        {dipilih.nama === "Lanjutan" && lanjutan.map((l) => {
-          const p = cariProduk(l.isian.produk);
-          const packing = riwayatPacking(sesi.logs, l).filter((p) => p.isian.tanggal <= hari);
-          const draf = sesi.logs.find((x) => x.asal === l.id && x.isian.tanggal === hari && x.status === "Draf");
-          const total = packing.reduce((n, x) => n + (desimal(x.isian.packing) ?? 0), 0);
-          return <KartuLog key={l.id} nama={p?.nama ?? ""} status={draf?.status ?? "Packing"}
-            info={"Olah " + tanggalID(l.isian.tanggal) + " · Hasil " + jumlahSatuan(desimal(l.isian.hasil) ?? 0, p?.satuan) +
-              " · Packing " + jumlahSatuan(total, p?.satuan)}
-            nomor={draf?.id ?? l.id} aksi={draf ? "Lanjutkan Draf Packing" : "Lanjutkan Packing"}
-            buka={() => bukaPacking(l, draf)} />;
-        })}
-        {dipilih.nama === "Rekap Packing" && packingHari.map((l) => {
-          const p = cariProduk(l.isian.produk);
-          const asal = sesi.logs.find((doc) => doc.id === l.asal);
-          const r = aktif.find((doc) => doc.id === l.rencanaId);
-          return <KartuLog key={l.id} nama={p?.nama ?? ""} status={l.isian.tahap}
-            info={jumlahSatuan(desimal(l.isian.packing) ?? 0, p?.satuan) + " · QC " + (l.isian.qcPacking || "Belum diisi")}
-            nomor={l.id} aksi="Ubah Log" buka={() => {
-              if (asal) bukaPacking(asal, l);
-              else if (r) bukaOlah(r);
-            }} />;
-        })}
-      </div>
-    </section>
+    <header className="flex flex-wrap items-center justify-between gap-3">
+      <div><KepalaDetail judul="Log Produksi" /><p className="text-sm text-muted-foreground">Catatan masak, packing, dan QC</p></div>
+      <Button className={tombolUtamaHP} onClick={() => { setPesan(""); setEdit({}); }}>
+        <Plus aria-hidden="true" /> Di luar rencana
+      </Button>
+    </header>
+    <TabelCK judul="Log Produksi" kolom={["Nomor", "Tanggal masak", "Produk", "Batch", "Hasil", "QC", "Status"]} kolomAngka={["Batch", "Hasil"]}
+      aksi page={halaman} setPage={setHalaman}
+      cari={<Input aria-label="Cari nomor atau produk" placeholder="Cari nomor atau produk…" value={cari}
+        onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />}
+      toolbar={<><RentangTanggal nilai={periode} semuaTanggal ubah={(a, b) => { setPeriode([a, b]); setHalaman(1); }} />
+        <ProductFilter label="Status" values={Object.keys(badge)} selected={status} onChange={(v) => { setStatus(v); setHalaman(1); }} /></>}
+      rows={baris.map((r) => ({
+        id: r.id, sel: [r.id, tanggalID(r.tanggal), r.nama, r.batch, r.hasil, r.qc, <LencanaLog key="status" status={r.status} />],
+        aksi: <AksiBaris nama={r.nama} jumlahMaks={1} tindakan={[{
+          nama: r.status === "Belum dicatat" ? "Catat hasil masak" : "Lihat", ikon: r.status === "Belum dicatat" ? Flame : Eye,
+          jalankan: () => { setPesan(""); setEdit(r.edit); },
+        }]} />,
+      }))} />
   </section>;
-}
-
-function KartuLog({ nama, info, nomor, status, aksi, buka }: {
-  nama: string; info: string; nomor?: string; status: string; aksi: string; buka: () => void;
-}) {
-  return <Card className={kartuIsian}>
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="font-semibold">{nama}</h3>
-      <Status nilai={status} />
-    </div>
-    <div className="grid gap-1 text-sm text-muted-foreground">
-      <p>{info}</p>
-      {nomor && <p>{nomor}</p>}
-    </div>
-    <Button className={"w-fit " + tombolUtamaHP} variant="outline" onClick={buka}>{aksi}</Button>
-  </Card>;
 }

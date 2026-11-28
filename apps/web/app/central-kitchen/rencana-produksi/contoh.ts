@@ -1,2 +1,2 @@
-// Satu sumber contoh untuk dua layar yang terhubung dalam P8b.
-export { bahan, produk, outlet, produksi, cariProduk, kebutuhan, prioritas } from "../log-produksi/contoh";
+// Rencana dan Log Produksi membaca data contoh yang sama.
+export { bahan, acuanPacking, produk, outlet, prioritas, cariProduk, totalBahan } from "../log-produksi/contoh";

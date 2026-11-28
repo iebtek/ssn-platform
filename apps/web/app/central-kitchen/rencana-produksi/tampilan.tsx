@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { formatNumber } from "@ssn/domain";
 import { ArrowLeft, CircleAlert, CircleCheck } from "lucide-react";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
@@ -83,3 +83,17 @@ export function TabelProduksi({ nama, kolom, angka = [], baris }: {
 }
 
 export const jumlahSatuan = (n: number, satuan?: string) => (formatNumber(n) + (satuan ? " " + satuan : ""));
+
+export function PIC({ label = "PIC", nilai, ubah, disabled, id }: {
+  label?: string; nilai: string; ubah: (nilai: string) => void; disabled?: boolean; id?: string;
+}) {
+  const deskripsi = useId();
+  return <div className="relative min-w-0">
+    <Input id={id} aria-label={label} aria-describedby={deskripsi} value={nilai}
+      maxLength={40} disabled={disabled} placeholder="Nama PIC" className={latarIsian + " pr-12"}
+      onChange={(e) => ubah(e.target.value)} />
+    <span id={deskripsi} className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-xs text-muted-foreground tabular-nums">
+      {nilai.length}/40
+    </span>
+  </div>;
+}

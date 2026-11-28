@@ -1,13 +1,13 @@
-# DEV P8b · Rencana dan Log Produksi
+# DEV P8b · Revisi P8r Rencana dan Log Produksi
 
-- Kedua rute berada di bawah grup Produksi. Bentuk rute statis menang atas halaman “Segera hadir”. Pengaman workspace memakai peran yang sudah ada. Inventory mengisi Rencana dan Log bersama Owner dan Manager sesuai keputusan 160.
-- `log-produksi/contoh.ts` menyimpan fixture yang dipakai oleh kedua layar P8b. Keadaan di memori bertahan selama navigasi dalam aplikasi. Muat ulang mengembalikan fixture. Login uji memakai layanan lokal, sedangkan Rencana dan Log membaca serta menulis data di memori.
-- Setiap baris Rencana memiliki ID dan satu Log olah. Draf dapat dilanjutkan dan tidak mengunci Rencana. Log final mengunci batch, PIC, dan prioritas barisnya. Ubah Log tersimpan memakai ID yang sama dan menghitung ulang pratinjau. Lanjutan membuat baris packing baru yang menunjuk Log olah. Konfirmasi Rencana dan transaksi menggunakan komponen yang sudah dipakai Fase 1.
-- Baseline memakai median hasil per batch dari maksimal lima log historis yang lolos QC dan sesuai resep, minimal tiga. Cadangannya Real awal, lalu Standar. Selisih Standar dan Waste dihitung terpisah. Hasil real yang dimasukkan diperlakukan sebagai total log untuk dibandingkan terhadap standar per batch × jumlah batch.
-- Pratinjau bahan memakai BOM × batch. Wonton mengambil Adonan Wonton sebagai stok sub-resep. Kekurangan saldo contoh ditampilkan bersama jumlah tersedia, diminta, dan saldo sesudah. Jumlah yang gagal QC tampil sebagai pratinjau Stok Terbuang.
+- Rencana tampil langsung per tanggal. PIC tetap teks bebas dengan penghitung 40 karakter. Baris dengan Log aktif menjadi baca saja. Void Rencana membatalkan baris yang belum dimasak.
+- Satu Log memegang hasil masak, daftar packing bertanggal, status QC per baris, dan hasil penyelesaian. Packing yang gagal QC tetap termasuk jumlah dipacking dan pemakaian curah, tetapi hanya yang lolos masuk stok kemasan. Prototipe menampilkan kejadian Stok Terbuang dan tanggalnya.
+- Inventory melihat modal aktual sesuai keputusan 169. Rencana dan Log menyimpan keadaan di memori, memakai sesi login dari platform, dan memakai fixture bersama untuk kedua layar.
+- Pembungkus U30 memakai lebar area isi 1.000 px. Ringkasan menempel di kanan pada area lebar. Pada area sempit, ringkasan di atas dan satu angka ada di bilah bawah. Pembungkus berada dalam folder Rencana Produksi untuk digabung PM nanti.
+- Mengikuti mockup layar 5, produk Hari Ini muncul di tabel Log yang sama dengan baris historis. PRD 168 menyebut kartu Hari Ini. Layar 7–11 menampilkan curah dan QC dari penyimpanan yang sama. Bahan tanpa varian packing dapat diselesaikan langsung dengan sisa tetap sebagai curah.
+- P8b menghapus tautan Daftar Log dari layar Log. Perubahan menu utama dan identitas U29 berada di wilayah C#3. Hasil Fase 1 lainnya dipertahankan.
 
-## Keputusan PM
+## Pertanyaan untuk PM
 
-- Jumlah gagal QC tampil terpisah dari total packing.
-- PIC pada Rencana Produksi berupa teks bebas hingga 40 karakter dengan penghitung, sesuai PRD 161. Draf boleh tanpa PIC. Rencana aktif memerlukan PIC. Pencatat Log tetap pengguna login.
-- Void dan koreksi Log diputuskan saat integrasi.
+1. Saat integrasi, apakah Void Rencana per tanggal tetap hanya membatalkan baris yang belum dimasak, seperti prototipe ini? Bagaimana tampilannya jika semua baris sudah dimasak?
+2. Untuk perubahan packing yang sudah tersimpan, prototipe menghitung ulang baris yang sama. Integrasi perlu menetapkan tanggal koreksi buku stok ketika tanggal packing yang lama ikut diedit.
