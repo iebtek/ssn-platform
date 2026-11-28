@@ -1,0 +1,279 @@
+<title>Mockup Ringkasan dan Kategori</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: layar desktop 1180 px bertumpuk, satu kolom isi seperti form fase 1 (kartu abu, isian putih, bilah ringkasan + tombol menempel di bawah). Token disalin dari packages/ui/src/theme.css. */
+:root{
+  --bg:#F4F4F5; --card:#FFFFFF; --fg:#0A0A0A; --muted:#F5F5F5; --muted-fg:#666666; --border:#E5E5E5;
+  --sidebar:#FAFAFA; --primary:#C8102E; --primary-fg:#FFFFFF; --destructive:#C8102E;
+  --success:#E2F1E7; --success-fg:#1E6B3A; --warning:#FFF3D6; --warning-fg:#8A5300; --blue:#DBEAFE; --blue-fg:#1E3A8A; --red:#FBE7EA; --red-fg:#7A1020;
+  --input:#FFFFFF; --side-on:#FBE4E7; --side-on-fg:#A00D25; --paper:#FFFFFF; --paper-fg:#111111;
+  --font:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#050505; --card:#0A0A0A; --fg:#FAFAFA; --muted:#1F1F1F; --muted-fg:#A3A3A3; --border:#262626;
+  --sidebar:#111111; --primary:#E01010; --destructive:#E01010;
+  --success:#0F2A18; --success-fg:#6FD68F; --warning:#33270A; --warning-fg:#F2C14E; --blue:#172554; --blue-fg:#BFDBFE; --red:#3A1015; --red-fg:#FF9AA3;
+  --input:#0A0A0A; --side-on:#2A1212; --side-on-fg:#FF7B73; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#050505; --card:#0A0A0A; --fg:#FAFAFA; --muted:#1F1F1F; --muted-fg:#A3A3A3; --border:#262626;
+  --sidebar:#111111; --primary:#E01010; --destructive:#E01010;
+  --success:#0F2A18; --success-fg:#6FD68F; --warning:#33270A; --warning-fg:#F2C14E; --blue:#172554; --blue-fg:#BFDBFE; --red:#3A1015; --red-fg:#FF9AA3;
+  --input:#0A0A0A; --side-on:#2A1212; --side-on-fg:#FF7B73; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 56px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+.lead{color:var(--muted-fg);margin:4px 0 0;max-width:84ch}
+.toggle{display:flex;gap:8px;flex-wrap:wrap}
+.toggle button{font:inherit;font-size:13px;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:8px;padding:6px 12px;cursor:pointer}
+.toggle button[aria-pressed="true"]{background:var(--fg);color:var(--card);border-color:var(--fg)}
+.toggle button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.answers{display:grid;gap:10px;max-width:88ch;line-height:1.55}
+.answers div{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.answers b.h{display:block;margin-bottom:2px}
+.answers ol{margin:4px 0 0;padding-left:18px}
+.toc{display:flex;flex-wrap:wrap;gap:6px}
+.toc a{font-size:13px;color:var(--fg);text-decoration:none;border:1px solid var(--border);background:var(--card);border-radius:999px;padding:4px 10px}
+.toc a:focus-visible{outline:2px solid var(--primary)}
+.legend{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px}
+.screen{display:flex;flex-direction:column;gap:8px;min-width:0;scroll-margin-top:16px}
+.cap{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted-fg)}
+.cap b{color:var(--primary)}
+.scroll{overflow-x:auto;border-radius:14px;border:1px solid var(--border)}
+.desk{width:1180px;background:var(--card);display:grid;grid-template-columns:200px 1fr;min-height:520px}
+.side{background:var(--sidebar);border-right:1px solid var(--border);padding:14px 10px;display:flex;flex-direction:column;gap:2px;font-size:13px}
+.side .ws{font-weight:700;padding:4px 8px 10px}
+.side .grp{color:var(--muted-fg);font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:10px 8px 4px}
+.side span.it{padding:6px 8px;border-radius:6px}
+.side span.on{background:var(--side-on);color:var(--side-on-fg);font-weight:600}
+.main{display:flex;flex-direction:column;min-width:0}
+.top{display:flex;align-items:center;gap:6px;padding:10px 24px;border-bottom:1px solid var(--border);font-size:13px;color:var(--muted-fg)}
+.top b{color:var(--fg)}
+.content{padding:20px 24px 20px;display:flex;flex-direction:column;gap:16px}
+.back{font-size:14px;color:var(--muted-fg)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+.head h2{font-size:24px;font-weight:700;margin:0;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.head .no{color:var(--muted-fg);font-size:16px;margin-top:2px}
+/* status = komponen Status fase 1: lencana bulat, ikon 12 px, teks 12 px */
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;white-space:nowrap;line-height:18px}
+.st svg{width:12px;height:12px;flex:none}
+.st.netral{background:var(--muted);color:var(--muted-fg)}
+.st.biru{background:var(--blue);color:var(--blue-fg)}
+.st.kuning{background:var(--warning);color:var(--warning-fg)}
+.st.hijau{background:var(--success);color:var(--success-fg)}
+.st.merah{background:var(--red);color:var(--red-fg)}
+.prog{display:flex;align-items:center;gap:6px}
+.prog .st{opacity:.4}
+.prog .st.on,.prog .st.past{opacity:1}
+.prog .ar{color:var(--muted-fg);font-size:12px}
+/* kartu = kartuIsian fase 1: latar sidebar, isian putih */
+.card{background:var(--sidebar);border:1px solid var(--border);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:14px}
+.card h3{font-size:16px;font-weight:600;margin:0}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ch small{font-size:13px;color:var(--muted-fg)}
+.card.ro{background:var(--card)}
+.hint{font-size:13px;color:var(--muted-fg)}
+.grid4{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+.grid4e{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label{font-size:14px;font-weight:500;white-space:nowrap}
+.field label i{color:var(--primary);font-style:normal}
+.inp{display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--input);white-space:nowrap;overflow:hidden}
+.inp.num{justify-content:flex-end}
+.inp.sel::after{content:"";width:7px;height:7px;border-right:1.5px solid var(--muted-fg);border-bottom:1.5px solid var(--muted-fg);transform:rotate(45deg) translateY(-2px);margin-left:10px}
+.inp.ro{background:var(--muted)}
+.inp.focus{border-color:var(--fg);box-shadow:0 0 0 3px color-mix(in srgb,var(--fg) 12%,transparent)}
+.inp.err{border-color:var(--destructive)}
+.err-t{font-size:13px;color:var(--destructive)}
+.sw{display:flex;align-items:center;gap:8px;height:36px}
+.switch{width:36px;height:20px;border-radius:999px;background:var(--primary);position:relative;flex:none}
+.switch::after{content:"";position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:999px;background:#fff}
+.chk{display:inline-grid;place-items:center;width:16px;height:16px;border:1px solid var(--border);border-radius:4px;font-size:11px;background:var(--input)}
+.chk.on{background:var(--fg);color:var(--card);border-color:var(--fg)}
+/* tabel = Table fase 1: tepi kiri/kanan 16 px, antarkolom 12 px (U19), satu baris (U21) */
+.tbl{border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--muted-fg);text-align:left;padding:10px 6px;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--muted)}
+td{padding:6px 6px;border-bottom:1px solid var(--border);white-space:nowrap;vertical-align:middle;height:48px}
+tr>:first-child{padding-left:16px} tr>:last-child{padding-right:16px}
+tr:last-child td{border-bottom:0}
+tr.lock td{color:var(--muted-fg)}
+.r{text-align:right}
+td .inp{height:36px;min-width:100px}
+td .inp.w{min-width:190px}
+.small{display:block;font-size:12px;color:var(--muted-fg);line-height:14px}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:4px;background:var(--blue);color:var(--blue-fg);margin-left:6px;vertical-align:1px}
+.del{color:var(--muted-fg);width:32px}
+.del svg{width:16px;height:16px}
+.sum{display:grid;grid-template-columns:1fr auto;gap:6px 16px;font-size:14px;font-variant-numeric:tabular-nums;max-width:440px;margin-left:auto;width:100%}
+.sum .t{color:var(--muted-fg)}
+.sum .big{font-weight:700}
+.line{height:1px;background:var(--border);grid-column:1/-1;margin:2px 0}
+.kv{display:flex;flex-wrap:wrap;gap:8px 32px;font-size:14px}
+.kv span b{font-weight:600;margin-left:6px}
+.kv span{color:var(--muted-fg)} .kv span b{color:var(--fg)}
+.minus{color:var(--destructive)}
+/* bilah ringkasan fase 1: menempel bawah, kiri ringkasan, kanan tombol */
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--border);padding:12px 24px;background:var(--card);margin-top:auto}
+.bar .info{font-size:14px;color:var(--muted-fg);display:flex;gap:20px;flex-wrap:wrap}
+.bar .info b{color:var(--fg);font-weight:600;margin-left:4px}
+.bar .btns{display:flex;gap:8px}
+.btn{font-size:14px;font-weight:500;height:36px;display:inline-flex;align-items:center;padding:0 14px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--fg);white-space:nowrap}
+.btn.p{background:var(--primary);border-color:var(--primary);color:var(--primary-fg)}
+.btn.d{border-color:var(--destructive)}
+.btn svg{width:16px;height:16px;margin-right:6px}
+/* kertas A4 */
+.paperwrap{overflow-x:auto;background:var(--muted);border:1px solid var(--border);border-radius:14px;padding:24px}
+.paper{width:794px;min-height:900px;margin:0 auto;background:var(--paper);color:var(--paper-fg);padding:48px 56px;box-shadow:0 2px 10px rgba(0,0,0,.12);font-size:13px;display:flex;flex-direction:column;gap:18px}
+.paper h4{margin:0;font-size:22px}
+.paper .ph{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:12px}
+.paper .logo{font-weight:800;font-size:14px;letter-spacing:.04em}
+.paper .meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 16px}
+.paper .meta span{display:block;font-size:11px;color:#555}
+.paper .tbl{background:#fff;border-color:#CCC}
+.paper table{font-size:13px}
+.paper th{background:#F2F2F2;color:#333;border-color:#CCC}
+.paper td{height:34px;border-color:#DDD;color:#111}
+.paper .box{border:1px solid #CCC;border-radius:6px;padding:10px 12px;min-height:70px;color:#555}
+.paper .sign{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:auto}
+.paper .sign div{border-top:1px solid #999;padding-top:6px;font-size:11px;color:#555}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.side-card{background:var(--sidebar);border:1px solid var(--border);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px;position:sticky;top:16px}
+.side-card h3{font-size:16px;font-weight:600;margin:0}
+.side-card .sum{max-width:none;margin:0}
+.side-card .sum>span:not(.t):not(.line){text-align:right}
+.cols{grid-template-columns:minmax(0,1fr) 280px}
+.cols .card{padding:16px}
+.cols td .inp{min-width:64px} .cols td .inp.w{min-width:116px}
+th.w2{white-space:normal;line-height:1.2;vertical-align:bottom}
+td.wrap{white-space:normal;min-width:150px}
+.wrap.show-a .lay-b,.wrap.show-b .lay-a{display:none}
+.phones{display:flex;gap:20px;overflow-x:auto;padding-bottom:10px;align-items:flex-start}
+.phone{flex:none;width:360px;display:flex;flex-direction:column;gap:8px}
+.pcap{font-size:12px;color:var(--muted-fg);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.pscr{height:760px;border:1px solid var(--border);border-radius:24px;background:var(--card);overflow:hidden;display:flex;flex-direction:column}
+.ptop{display:flex;align-items:center;gap:10px;height:48px;padding:0 16px;border-bottom:1px solid var(--border);font-size:14px;flex:none}
+.burger{width:18px;height:12px;border-top:2px solid var(--fg);border-bottom:2px solid var(--fg);position:relative}
+.burger::after{content:"";position:absolute;left:0;right:0;top:3px;border-top:2px solid var(--fg)}
+.pbody{flex:1;overflow:hidden;padding:16px;display:flex;flex-direction:column;gap:12px}
+.pbody .card{padding:16px;gap:12px}
+.pbody .side-card{position:static;padding:16px}
+.pbody .head h2{font-size:22px;flex-wrap:wrap}
+.pbody .head .no{font-size:16px}
+.pbody .kv{gap:6px 20px}
+.pg2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pg2 .field label{white-space:normal}
+.tbl.px{overflow-x:auto}
+.tbl.px table{min-width:max-content}
+.tbl.px td .inp{min-width:64px} .tbl.px td .inp.w{min-width:130px}
+.pbar{flex:none;border-top:1px solid var(--border);padding:12px 16px 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--card)}
+.pbar .btn{justify-content:center}
+.pnum{grid-column:1/-1;margin:0;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.pnum b{font-size:20px}
+.opt{font-size:14px;font-weight:700;color:var(--fg);text-transform:none;letter-spacing:0}
+.dialog{border:1px solid var(--border);border-radius:12px;background:var(--card);padding:20px;max-width:440px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);margin:8px 24px 0 auto}
+.dialog h4{margin:0;font-size:16px}
+.notes{border-top:1px solid var(--border);padding-top:18px;display:grid;gap:8px;max-width:88ch;line-height:1.55}
+.notes h2{font-size:15px;margin:0}
+.notes ul{margin:0;padding-left:18px;display:grid;gap:5px}
+
+.inner{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px 14px}
+.inner .sum .t,.side-card .sum .t{white-space:nowrap}
+.side-card.putih{background:var(--card)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,300px));gap:24px;align-items:start}
+.pair>div{display:flex;flex-direction:column;gap:8px}
+.lbl{font-size:13px;font-weight:600}
+.stage{background:color-mix(in srgb,var(--fg) 6%,var(--card));border:1px solid var(--border);border-radius:14px;padding:24px;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.dd{width:260px;border:1px solid var(--border);border-radius:8px;background:var(--card);box-shadow:0 6px 16px rgba(0,0,0,.12);padding:4px;font-size:14px}
+.dd div{padding:7px 10px;border-radius:6px}
+.dd .on{background:var(--muted)}
+.dd hr{border:0;border-top:1px solid var(--border);margin:4px 0}
+.dd .atur{display:flex;align-items:center;gap:6px;color:var(--fg);font-weight:500}
+.dd .atur svg{width:14px;height:14px}
+.dlg{width:min(460px,100%);border:1px solid var(--border);border-radius:12px;background:var(--card);box-shadow:0 8px 24px rgba(0,0,0,.14);display:flex;flex-direction:column}
+.dlg .hd{padding:18px 20px 8px}
+.dlg h4{margin:0;font-size:16px}
+.dlg .bd{padding:8px 20px 16px;display:flex;flex-direction:column;gap:12px}
+.dlg .ft{border-top:1px solid var(--border);background:var(--sidebar);padding:12px 20px;display:flex;justify-content:flex-end;gap:8px;border-radius:0 0 12px 12px}
+.row{display:flex;gap:8px}
+.row .inp{flex:1}
+.ico{display:inline-flex;gap:10px;justify-content:flex-end;color:var(--muted-fg)}
+.ico svg{width:16px;height:16px}
+.ico .dim{opacity:.35}
+.ico .red{color:var(--destructive)}
+.tip{font-size:12px;background:var(--fg);color:var(--card);border-radius:6px;padding:4px 8px;width:fit-content;margin-left:auto}
+.w100{width:100%}
+
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+    <symbol id="i-ban" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  </defs>
+</svg>
+<div class="wrap">
+  <header><h1>Kartu ringkasan dan atur kategori</h1><p class="lead">Dua mockup dari tinjauan owner 28 Nov (nomor 2 dan 3). Gaya mengikuti fase 1: kartu abu, isian dan tabel putih.</p></header>
+  <div class="toggle" role="group" aria-label="Tema contoh"><button aria-pressed="true" data-t="">Ikut sistem</button><button aria-pressed="false" data-t="light">Terang</button><button aria-pressed="false" data-t="dark">Gelap</button></div>
+
+  <section class="screen">
+    <span class="cap" style="font-size:14px"><b>Nomor 2</b> · Kartu ringkasan kanan, isi berlatar putih</span>
+    <span class="hint">Sekarang angka ditulis langsung di atas abu. Opsi A: kartu tetap abu (seperti kartu isian), angka di kotak putih di dalamnya, sama seperti tabel di dalam kartu. Opsi B: seluruh kartu ringkasan putih.</span>
+    <div class="stage">
+      <div class="pair" style="grid-template-columns:repeat(3,minmax(0,280px))">
+        <div><span class="lbl">Sekarang</span><div class="side-card" style="position:static"><h3>Modal resep</h3><div class="sum"><span class="t">Bahan masak (3)</span><span>Rp180.000</span><span class="t">Biaya tambahan 10%</span><span>Rp18.000</span><span class="line"></span><span class="t">Total per batch</span><span>Rp198.000</span><span class="t">Hasil standar</span><span>4.500 g</span><span class="line"></span><span class="t">Modal per 100 g</span><span class="big">Rp4.400</span><span class="t">Versi aktif</span><span>Rp4.200</span></div><span class="hint">Naik Rp200 dari versi aktif.</span></div></div>
+        <div><span class="lbl">Opsi A · kotak putih di dalam kartu abu</span><div class="side-card" style="position:static"><h3>Modal resep</h3><div class="inner"><div class="sum"><span class="t">Bahan masak (3)</span><span>Rp180.000</span><span class="t">Biaya tambahan 10%</span><span>Rp18.000</span><span class="line"></span><span class="t">Total per batch</span><span>Rp198.000</span><span class="t">Hasil standar</span><span>4.500 g</span><span class="line"></span><span class="t">Modal per 100 g</span><span class="big">Rp4.400</span><span class="t">Versi aktif</span><span>Rp4.200</span></div></div><span class="hint">Naik Rp200 dari versi aktif.</span></div></div>
+        <div><span class="lbl">Opsi B · kartu putih penuh</span><div class="side-card putih" style="position:static"><h3>Modal resep</h3><div class="sum"><span class="t">Bahan masak (3)</span><span>Rp180.000</span><span class="t">Biaya tambahan 10%</span><span>Rp18.000</span><span class="line"></span><span class="t">Total per batch</span><span>Rp198.000</span><span class="t">Hasil standar</span><span>4.500 g</span><span class="line"></span><span class="t">Modal per 100 g</span><span class="big">Rp4.400</span><span class="t">Versi aktif</span><span>Rp4.200</span></div><span class="hint">Naik Rp200 dari versi aktif.</span></div></div>
+        <div><div class="side-card" style="position:static"><h3>Curah dari Log ini</h3><div class="sum"><span class="t">Hasil masak</span><span>8.700 g</span><span class="t">Packing ke-1</span><span>−7.500 g</span><span class="line"></span><span class="t">Sisa curah</span><span class="big">1.200 g</span></div><span class="st kuning" style="width:fit-content"><svg><use href="#i-alert"/></svg>QC lolos sebagian</span></div></div>
+        <div><div class="side-card" style="position:static"><h3>Curah dari Log ini</h3><div class="inner"><div class="sum"><span class="t">Hasil masak</span><span>8.700 g</span><span class="t">Packing ke-1</span><span>−7.500 g</span><span class="line"></span><span class="t">Sisa curah</span><span class="big">1.200 g</span></div></div><span class="st kuning" style="width:fit-content"><svg><use href="#i-alert"/></svg>QC lolos sebagian</span></div></div>
+        <div><div class="side-card putih" style="position:static"><h3>Curah dari Log ini</h3><div class="sum"><span class="t">Hasil masak</span><span>8.700 g</span><span class="t">Packing ke-1</span><span>−7.500 g</span><span class="line"></span><span class="t">Sisa curah</span><span class="big">1.200 g</span></div><span class="st kuning" style="width:fit-content"><svg><use href="#i-alert"/></svg>QC lolos sebagian</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen">
+    <span class="cap" style="font-size:14px"><b>Nomor 3</b> · Atur kategori (tambah, ubah, hapus)</span>
+    <span class="hint">Pilihan "+ Kategori baru" diganti "Atur kategori…" di paling bawah daftar. Popup berisi semua kategori dengan jumlah produk yang memakainya. Kategori yang masih dipakai tidak bisa dihapus.</span>
+    <div class="stage">
+      <div style="display:flex;flex-direction:column;gap:8px"><span class="lbl">1 · Daftar kategori di form</span>
+        <div class="field" style="width:260px"><label>Kategori</label><span class="inp sel focus">Topping Produksi</span></div>
+        <div class="dd"><div class="on">Topping Produksi</div><div>Bumbu</div><div>Adonan</div><div>Lainnya</div><hr><div class="atur"><svg><use href="#i-pencil"/></svg>Atur kategori…</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;flex:1;min-width:300px;max-width:460px"><span class="lbl">2 · Popup Atur Kategori</span>
+        <div class="dlg"><div class="hd"><h4>Atur Kategori</h4><span class="hint">Kategori untuk Acuan Produksi.</span></div>
+          <div class="bd"><div class="row"><span class="inp" style="color:var(--muted-fg)">Nama kategori baru</span><span class="btn"><svg><use href="#i-plus"/></svg>Tambah</span></div>
+            <div class="tbl"><table><tr><th>Nama kategori</th><th class="r">Dipakai</th><th class="r">Aksi</th></tr><tr><td>Topping Produksi</td><td class="r">3</td><td class="r"><span class="ico"><svg><use href="#i-pencil"/></svg><span class="dim"><svg><use href="#i-trash"/></svg></span></span></td></tr><tr><td>Bumbu</td><td class="r">1</td><td class="r"><span class="ico"><svg><use href="#i-pencil"/></svg><span class="dim"><svg><use href="#i-trash"/></svg></span></span></td></tr><tr><td>Adonan</td><td class="r">1</td><td class="r"><span class="ico"><svg><use href="#i-pencil"/></svg><span class="dim"><svg><use href="#i-trash"/></svg></span></span></td></tr><tr><td>Lainnya</td><td class="r">—</td><td class="r"><span class="ico"><svg><use href="#i-pencil"/></svg><span class="red"><svg><use href="#i-trash"/></svg></span></span></td></tr></table></div></div>
+          <div class="ft"><span class="btn p">Selesai</span></div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;flex:1;min-width:300px;max-width:460px"><span class="lbl">3 · Ubah nama (klik pensil)</span>
+        <div class="dlg"><div class="hd"><h4>Atur Kategori</h4></div>
+          <div class="bd"><div class="tbl"><table><tr><th>Nama kategori</th><th class="r">Dipakai</th><th class="r">Aksi</th></tr><tr><td>Topping Produksi</td><td class="r">3</td><td class="r"><span class="ico"><svg><use href="#i-pencil"/></svg><span class="dim"><svg><use href="#i-trash"/></svg></span></span></td></tr><tr><td><span class="inp focus w100">Bumbu Kering</span></td><td class="r">1</td><td class="r"><span class="ico"><span class="btn" style="height:30px;padding:0 10px">Simpan</span></span></td></tr><tr><td>Adonan</td><td class="r">1</td><td class="r"><span class="ico"><svg><use href="#i-pencil"/></svg><span class="dim"><svg><use href="#i-trash"/></svg></span></span></td></tr><tr><td>Lainnya</td><td class="r">—</td><td class="r"><span class="ico"><svg><use href="#i-pencil"/></svg><span class="red"><svg><use href="#i-trash"/></svg></span></span></td></tr></table></div><span class="hint">Nama baru langsung berlaku di semua produk yang memakainya.</span></div>
+          <div class="ft"><span class="btn p">Selesai</span></div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;flex:1;min-width:300px;max-width:460px"><span class="lbl">4 · Hapus kategori yang masih dipakai</span>
+        <div class="dlg"><div class="hd"><h4>Atur Kategori</h4></div>
+          <div class="bd"><div class="tbl"><table><tr><th>Nama kategori</th><th class="r">Dipakai</th><th class="r">Aksi</th></tr><tr><td>Topping Produksi</td><td class="r">3</td><td class="r"><span class="ico"><svg><use href="#i-pencil"/></svg><span class="dim"><svg><use href="#i-trash"/></svg></span></span></td></tr></table></div><span class="tip">Dipakai 3 produk. Pindahkan dulu produknya ke kategori lain.</span></div>
+          <div class="ft"><span class="btn p">Selesai</span></div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;flex:1;min-width:300px;max-width:460px"><span class="lbl">5 · Hapus kategori yang tidak dipakai</span>
+        <div class="dlg"><div class="hd"><h4>Hapus kategori "Lainnya"?</h4></div>
+          <div class="bd"><span class="hint">Tidak ada produk yang memakai kategori ini.</span></div>
+          <div class="ft"><span class="btn">Batal</span><span class="btn d">Hapus</span></div></div>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+document.querySelectorAll('.toggle button').forEach(function(b){b.addEventListener('click',function(){var t=b.dataset.t;if(t){document.documentElement.setAttribute('data-theme',t);}else{document.documentElement.removeAttribute('data-theme');}document.querySelectorAll('.toggle button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});});});
+</script>
