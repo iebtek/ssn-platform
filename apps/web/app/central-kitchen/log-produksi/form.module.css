@@ -1,0 +1,18 @@
+.log { min-width: 0; }
+.barisKepala { display: grid; gap: calc(var(--spacing) * 2); }
+@container (min-width: 1000px) {
+  .barisKepala { grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: calc(var(--spacing) * 4); }
+}
+.kepala { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; column-gap: calc(var(--spacing) * 2); }
+.kepala > :global([data-kepala-detail]),
+.kepala > :global([data-kepala-detail] > div) { display: contents; }
+.kepala > :global([data-kepala-detail] > div > p) { grid-column: 1 / -1; grid-row: 2; }
+@media print {
+  @page { size: A4 portrait; margin: 15mm; }
+  :global(body):has(.log) { overflow: visible; }
+  :global(body):has(.log) :global([data-sidebar]),
+  :global(body):has(.log) :global(main > header) { display: none; }
+  :global(body):has(.log) :global(main),
+  :global(body):has(.log) :global(main > div) { height: auto; overflow: visible; }
+  .log { break-inside: auto; }
+}
