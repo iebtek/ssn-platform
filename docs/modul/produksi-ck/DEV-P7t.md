@@ -1,0 +1,6 @@
+# P7t · Telat Input di layar CK
+
+- Migrasi `20261128000500_ck_pratinjau_telat_input.sql` menambah RPC baca untuk Faktur dan Stok Terbuang. Popup mengirim ID barang dengan jumlah positif dalam satu permintaan, lalu menunggu hasil sebelum mengaktifkan konfirmasi. Kegagalan pembacaan bisa dicoba ulang dari popup.
+- RPC memeriksa akses CK dan memakai baris hitung fisik dari buku stok yang masih berstatus Tersimpan. Baris Awal, draf, dan opname Void dikecualikan. Jika barang terdampak punya beberapa tanggal patokan, popup menampilkan tanggal paling akhir serta jumlah semua barang terdampak. Hitungan mutasi tetap berasal dari buku stok.
+- Pergerakan Stok mempertahankan tautan pemicu. Caption di kolom Gerakan menampilkan tanggal dokumen dan tanggal input WIB. Tanggal input diambil dari mutasi utama milik dokumen dan fase Final atau Void, sehingga pemindahan patokan tidak mengganti tanggal input pemicu.
+- Detail Opname mempertahankan kolom Selisih saat hitung, Telat Input, dan Total. Jumlah dokumen aktif tampil di bawah nama barang. Penyesuaian dikelompokkan per dokumen pemicu dengan presisi tiga desimal. Dokumen yang penyesuaiannya habis dibalik tidak lagi dihitung. Void atas dokumen yang sudah masuk saat opname tetap dihitung bila menghasilkan penyesuaian aktif.

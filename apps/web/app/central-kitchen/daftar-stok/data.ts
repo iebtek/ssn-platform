@@ -96,13 +96,13 @@ export async function rincianStok(id: string) {
         .range(a, b),
     ),
     semua((a, b) =>
-      db().from("ck_faktur").select("id,nomor").order("id").range(a, b),
+      db().from("ck_faktur").select("id,nomor,tanggal").order("id").range(a, b),
     ),
     semua((a, b) =>
-      db().from("ck_stok_opname").select("id,nomor").order("id").range(a, b),
+      db().from("ck_stok_opname").select("id,nomor,tanggal").order("id").range(a, b),
     ),
     semua((a, b) =>
-      db().from("ck_stok_terbuang").select("id,nomor").order("id").range(a, b),
+      db().from("ck_stok_terbuang").select("id,nomor,tanggal").order("id").range(a, b),
     ),
     harga
       ? db()
@@ -121,7 +121,7 @@ export async function rincianStok(id: string) {
         )
       : [],
   ]);
-  const dok = new Map<string, { nomor: string; href: string }>();
+  const dok = new Map<string, { nomor: string; href: string; tanggal: string }>();
   for (const [slug, rows] of [
     ["faktur-pembelian", faktur],
     ["stok-opname", opname],
@@ -131,6 +131,11 @@ export async function rincianStok(id: string) {
       dok.set(r.id, {
         nomor: r.nomor,
         href: "/central-kitchen/" + slug + "/?id=" + encodeURIComponent(r.id),
+        tanggal: r.tanggal,
       });
-  return { kartu, dok, modal: modal?.data?.harga_modal, harga, riwayat };
+  // Pemindahan patokan dapat menambah baris Telat Input jauh setelah transaksi pemicunya.
+  const inputDokumen = new Map(kartu
+    .filter((k) => k.kolom_daftar !== "Telat Input")
+    .map((k) => [k.dokumen_id + "/" + k.jenis_mutasi, k.dibuat_pada]));
+  return { kartu, dok, inputDokumen, modal: modal?.data?.harga_modal, harga, riwayat };
 }

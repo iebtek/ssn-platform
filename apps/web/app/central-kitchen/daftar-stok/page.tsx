@@ -56,6 +56,9 @@ const kolom = [
   "Aksi",
 ];
 const kolomAngka = kolom.slice(kolom.indexOf("Min"), kolom.indexOf("Status"));
+const tanggalInputWIB = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta", day: "2-digit", month: "2-digit", year: "numeric",
+});
 function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
   const { data, galat, muat } = useMuat(useCallback(() => rincianStok(b.id), [b.id]));
   function link(id: string) {
@@ -129,19 +132,35 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
                 "Stok Setelah",
                 "Dokumen",
               ]}
-              baris={data.kartu.map((k) => ({
-                id: String(k.urutan_simpan),
-                sel: [
-                  tanggalTabel(k.tanggal),
-                  (k.jenis_mutasi === "void" ? "Void · " : "") +
-                    (k.kolom_daftar === "Telat Input"
-                      ? "Penyesuaian telat input"
-                      : k.kolom_daftar),
-                  angka(k.perubahan),
-                  angka(k.stok_setelah),
-                  link(k.dokumen_id),
-                ],
-              }))}
+              baris={data.kartu.map((k) => {
+                const telat = k.kolom_daftar === "Telat Input";
+                const tanggal = data.dok.get(k.dokumen_id)?.tanggal;
+                const input = data.inputDokumen.get(k.dokumen_id + "/" + k.jenis_mutasi) ?? k.dibuat_pada;
+                return {
+                  id: String(k.urutan_simpan),
+                  sel: [
+                    tanggalTabel(k.tanggal),
+                    telat ? (
+                      <div key="telat">
+                        Penyesuaian telat input{k.jenis_mutasi === "void" && " · Void"}
+                        {tanggal && <span className="block text-xs text-muted-foreground">
+                          <span className="block whitespace-nowrap md:inline">
+                            <abbr title="Tanggal dokumen" className="no-underline">Dok.</abbr>{" "}
+                            {tanggalTabel(tanggal)}
+                          </span>
+                          <span className="hidden md:inline">{" · "}</span>
+                          <span className="block whitespace-nowrap md:inline">
+                            Input {tanggalInputWIB.format(new Date(input))}
+                          </span>
+                        </span>}
+                      </div>
+                    ) : (k.jenis_mutasi === "void" ? "Void · " : "") + k.kolom_daftar,
+                    angka(k.perubahan),
+                    angka(k.stok_setelah),
+                    link(k.dokumen_id),
+                  ],
+                };
+              })}
             />
           </Card>
           {data.harga && b.jenis === "bahan" && (

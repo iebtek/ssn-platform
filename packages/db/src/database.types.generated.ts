@@ -440,6 +440,11 @@ isOneToOne: false
 "ck_impor_awal":
 { Args: { "data": Json }; Returns: Json
                            },
+"ck_pratinjau_telat_input":
+{ Args: { "data": Json }; Returns: {
+              "jumlah_barang": number,"tanggal_opname": string | null
+            }[]
+                           },
 "ck_rekap_stok":
 { Args: { "akhir": string,"mulai": string }; Returns: {
               "awal": number,"item_id": string,"jenis_item": string,"keluar": number,"masuk": number,"saldo_akhir": number,"selisih_hitung": number,"selisih_opname": number,"telat_input": number

@@ -3,6 +3,7 @@ export const galatKoneksiCK = "Koneksi lambat atau terputus. Data Anda aman.";
 const rpcBacaCK = new Set([
   "/rest/v1/rpc/boleh_lihat_harga",
   "/rest/v1/rpc/ck_rekap_stok",
+  "/rest/v1/rpc/ck_pratinjau_telat_input",
   "/rest/v1/rpc/ck_periksa_nama_impor",
 ]);
 

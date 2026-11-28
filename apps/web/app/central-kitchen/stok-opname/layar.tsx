@@ -1,6 +1,7 @@
 "use client";
 import { tombolUtamaHP } from "../_bersama/tabel";
 import { SatuanTersimpan } from "../_bersama/isian";
+import { InfoTelatInput, useInfoTelatInput } from "../_bersama/info-telat-input";
 import { BilahFilter } from "../_bersama/bilah-filter";
 import { GalatMuat, GarisMemuat, KerangkaMuat } from "../_bersama/muat";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -174,6 +175,13 @@ export function Layar({ jenis }: { jenis: Jenis }) {
   const doc = docs.data?.find((d) => d.id === id),
     items = katalogData.data ?? [],
     map = new Map(items.map((b) => [b.id, b]));
+  const cekTelat = !so && dialog === "final";
+  const menungguDraf = cekTelat && !edit && (!doc || !isi.data);
+  const infoTelat = useInfoTelatInput(
+    cekTelat && !menungguDraf ? (edit ? tanggal : doc?.tanggal ?? "") : "",
+    (edit ? rows : isi.data?.baris.map((b) => b.row) ?? [])
+      .filter((b) => (parseNonNegativeNumber(b.qty) ?? 0) > 0).map((b) => b.id),
+  );
   const tanggalSaldo = edit
     ? tanggal
     : !so && doc?.status === "Draf"
@@ -880,7 +888,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                     ]
               }
               baris={(isi.data?.baris ?? []).flatMap(
-                ({ row: r, total, sistem, selisih, telat, awal }) => {
+                ({ row: r, total, sistem, selisih, telat, jumlahDokumen, awal }) => {
                   const b = map.get(r.id),
                     n = b?.nama ?? "Barang terhapus",
                     dasar = b?.dasar ?? "";
@@ -900,7 +908,12 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                       id: r.id,
                       sel: so
                         ? [
-                            namaSel,
+                            <div key="barang">
+                              {namaSel}
+                              {selisih !== null && <span className="block text-xs text-muted-foreground">
+                                Telat input · {angka(jumlahDokumen)} dokumen
+                              </span>}
+                            </div>,
                             qty(sistem),
                             <div key="fisik" className="flex items-center gap-2">
                               <div className="flex items-center gap-2">
@@ -1138,6 +1151,9 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                   : "Dokumen final memperbarui saldo stok."}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {menungguDraf
+            ? <p role="status" className="text-sm">Memuat isi draf…</p>
+            : cekTelat && <InfoTelatInput hasil={infoTelat} />}
           {dialog === "void" && (
             <Field>
               <FieldLabel htmlFor="alasan-void">Alasan Void</FieldLabel>
@@ -1153,7 +1169,8 @@ export function Layar({ jenis }: { jenis: Jenis }) {
           <AlertDialogFooter>
             <AlertDialogCancel>Batal</AlertDialogCancel>
             <AlertDialogAction
-              disabled={sibuk || (dialog === "void" && !alasanVoid.trim())}
+              disabled={sibuk || (dialog === "void" && !alasanVoid.trim()) ||
+                (cekTelat && (menungguDraf || infoTelat.menyegarkan || !!infoTelat.galat))}
               onClick={() => {
                 if (dialog === "void" || dialog === "hapus" || dialog === "final")
                   void kirim(dialog);
