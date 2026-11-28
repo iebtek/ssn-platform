@@ -5,7 +5,8 @@
 - Inventory melihat modal aktual sesuai keputusan 169. Rencana dan Log menyimpan keadaan di memori, memakai sesi login dari platform, dan memakai fixture bersama untuk kedua layar.
 - Pembungkus U30 memakai lebar area isi 1.000 px. Ringkasan menempel di kanan pada area lebar. Pada area sempit, ringkasan di atas dan satu angka ada di bilah bawah. Pembungkus berada dalam folder Rencana Produksi untuk digabung PM nanti.
 - Mengikuti mockup layar 5, produk Hari Ini muncul di tabel Log yang sama dengan baris historis. PRD 168 menyebut kartu Hari Ini. Layar 7–11 menampilkan curah dan QC dari penyimpanan yang sama. Bahan tanpa varian packing dapat diselesaikan langsung dengan sisa tetap sebagai curah.
-- P8b menghapus tautan Daftar Log dari layar Log. Perubahan menu utama dan identitas U29 berada di wilayah C#3. Hasil Fase 1 lainnya dipertahankan.
+- Menu Produksi gabungan dan identitas U29 tersedia melalui perubahan C#3 yang sudah masuk ke main.
+- Tinjauan Owner putaran A: form, bagian baca saja, dan ringkasan memakai Card beserta `kartuIsian` Fase 1. Pesan berada sesudah kepala dokumen seperti PO dan Opname. Pemilih Produk dan Kemasan memakai pola tabel Atur Barang PO, dengan pencarian nama, pilih semua hasil, jumlah terpilih, Batal, dan Terapkan. Kolom pemilih mengikuti data yang tersedia, yaitu satuan produk atau isi per kemasan.
 
 ## Keputusan untuk integrasi
 

@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
 const minyak = "[Contoh] Minyak Bawang";
@@ -77,6 +77,21 @@ for (const tema of ["terang", "gelap"]) {
       const { violations } = await new AxeBuilder({ page }).analyze();
       expect(violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
     }
+    async function posisiPesan(pesan: Locator) {
+      await expect(pesan).toBeVisible();
+      const judul = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+      const kotak = (await pesan.boundingBox())!;
+      const ringkasan = (await page.locator("[data-ringkasan]").boundingBox())!;
+      expect(kotak.y).toBeGreaterThan(judul.y + judul.height);
+      expect(kotak.y + kotak.height).toBeLessThanOrEqual(ringkasan.y);
+    }
+    async function kartuFaseSatu() {
+      for (const kartu of await page.locator("[data-isian] > [data-slot=card], [data-ringkasan] > [data-slot=card]").all()) {
+        await expect(kartu).toHaveClass(/\bbg-sidebar\b/);
+        await expect(kartu).toHaveCSS("padding-top", lebar === 1280 ? "24px" : "16px");
+        await expect(kartu).not.toHaveCSS("box-shadow", "none");
+      }
+    }
     async function tahap(aktif: number) {
       const daftar = page.getByRole("list", { name: "Tahap Log Produksi" });
       const langkah = daftar.getByRole("listitem");
@@ -103,6 +118,17 @@ for (const tema of ["terang", "gelap"]) {
       await page.setViewportSize(viewport!);
     }
     await expect(aksi("Atur Produk").locator("svg.lucide-plus")).toBeVisible();
+    await kartuFaseSatu();
+    await aksi("Atur Produk").click();
+    const aturProduk = page.getByRole("dialog", { name: "Atur Produk" });
+    await expect(aturProduk.getByRole("columnheader", { name: "Satuan" })).toBeVisible();
+    await expect(aturProduk.getByRole("checkbox", { name: adonan })).toBeDisabled();
+    await tangkap("rencana-atur-produk");
+    await aturProduk.getByRole("textbox", { name: "Cari produk" }).fill("Minyak");
+    await expect(aturProduk.getByRole("checkbox", { name: adonan })).toHaveCount(0);
+    await aturProduk.getByRole("checkbox", { name: "Pilih semua hasil" }).uncheck();
+    await expect(aturProduk.getByRole("checkbox", { name: minyak })).not.toBeChecked();
+    await aturProduk.getByRole("button", { name: "Batal", exact: true }).click();
     await expect(input("Batch " + adonan)).toBeDisabled();
     await expect(page.getByRole("button", { name: /Aktifkan|Acuan Baru|Tambah Acuan Packing/i })).toHaveCount(0);
     await expect(input("PIC " + minyak)).toHaveAccessibleDescription("14/40");
@@ -111,7 +137,7 @@ for (const tema of ["terang", "gelap"]) {
     await expect(page.getByRole("alert").filter({ hasText: "Batch minimal 1" })).toBeVisible();
     await input("Batch " + minyak).fill("2");
     await aksi("Simpan").click();
-    await expect(page.getByRole("status").filter({ hasText: "Rencana produksi tersimpan" })).toBeVisible();
+    await posisiPesan(page.getByRole("status").filter({ hasText: "Rencana produksi tersimpan" }));
     await tangkap("rencana");
     await axe();
 
@@ -129,12 +155,23 @@ for (const tema of ["terang", "gelap"]) {
     await input("Takaran setelah ditimbang [Contoh] Kulit Ayam").fill("5100");
     await input("Takaran setelah ditimbang [Contoh] Bawang Putih").fill("1080");
     await expect(page.locator("[data-ringkasan]")).toContainText(/Rp\s*4\.552/);
-    await expect(page.getByRole("status").filter({ hasText: "akan minus" })).toContainText("300 g");
+    const peringatan = page.getByRole("status").filter({ hasText: "akan minus" });
+    await expect(peringatan).toContainText("300 g");
+    await posisiPesan(peringatan);
     await tahap(0);
     await tangkap("log-masak");
     await axe();
     await kirim("Simpan hasil masak");
-    await expect(page.getByRole("status").filter({ hasText: "tersimpan sebagai Dimasak" })).toBeVisible();
+    await posisiPesan(page.getByRole("status").filter({ hasText: "tersimpan sebagai Dimasak" }));
+    await aksi("Atur Kemasan").click();
+    const aturKemasan = page.getByRole("dialog", { name: "Atur Kemasan" });
+    await expect(aturKemasan.getByRole("columnheader", { name: "Isi", exact: true })).toBeVisible();
+    await tangkap("log-atur-kemasan");
+    await axe();
+    await aturKemasan.getByRole("textbox", { name: "Cari kemasan" }).fill("Refill");
+    await expect(aturKemasan.getByRole("row").filter({ hasText: pouch })).toContainText("250 g");
+    await expect(aturKemasan.getByRole("checkbox", { name: botol150 })).toHaveCount(0);
+    await aturKemasan.getByRole("button", { name: "Terapkan", exact: true }).click();
 
     await input("Dipacking " + botol150).fill("20");
     await input("Tidak lolos QC " + botol150).fill("2");
@@ -167,6 +204,7 @@ for (const tema of ["terang", "gelap"]) {
     await expect(page.locator("[data-ringkasan]")).toContainText("600 g · 6,7%");
     await expect(page.getByRole("heading", { name: "Modal Aktual" })).toBeVisible();
     await tahap(2);
+    await kartuFaseSatu();
     await tangkap("log-selesai");
     await axe();
 

@@ -6,8 +6,6 @@ import { Button } from "@ssn/ui/components/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@ssn/ui/components/alert-dialog";
 import { formatNumber } from "@ssn/domain";
 import { Card } from "../../gaya/b/_ui/card";
-import { Input } from "../../gaya/b/_ui/input";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { Status } from "../_bersama/status";
 import { PilihTanggal } from "../_bersama/pilih-tanggal";
@@ -15,7 +13,8 @@ import { tombolUtamaHP } from "../_bersama/tabel";
 import { kartuIsian } from "../_bersama/kartu-catatan";
 import { desimal, hariIni, idBaru, logRencana, simpanSesi, statusLog, stokKini, useSesiProduksi, type Rencana } from "../log-produksi/sesi";
 import { produk, cariProduk, totalBahan, prioritas } from "./contoh";
-import { Angka, Isian, jumlahSatuan, LencanaPrototipe, opsi, Pesan, PIC, Pilih, TabelProduksi } from "./tampilan";
+import { Angka, Isian, jumlahSatuan, LencanaPrototipe, opsi, PIC, Pilih, TabelProduksi, UmpanProduksi } from "./tampilan";
+import { AturPilihan } from "./atur-pilihan";
 import { DuaKolom } from "./dua-kolom";
 
 type Baris = Omit<Rencana, "batch"> & { batch: string };
@@ -25,7 +24,6 @@ export default function RencanaProduksi() {
   const [tanggal, setTanggal] = useState("");
   const [edit, setEdit] = useState<Baris[]>();
   const [pilih, setPilih] = useState<string[]>();
-  const [cari, setCari] = useState("");
   const [konfirmasi, setKonfirmasi] = useState(false);
   const [pesan, setPesan] = useState("");
   const [galat, setGalat] = useState("");
@@ -66,8 +64,7 @@ export default function RencanaProduksi() {
     <LencanaPrototipe />
     <KepalaDetail judul="Rencana Produksi" />
     <p className="text-sm text-muted-foreground">Rencana masak per tanggal</p>
-    {pesan && <Pesan>{pesan}</Pesan>}
-    {galat && <Pesan jenis="galat">{galat}</Pesan>}
+    <UmpanProduksi pesan={pesan} galat={galat} />
   </>} isi={<>
     <Card className={kartuIsian}>
       <div className="max-w-64"><Isian id="tanggal-rencana" label="Tanggal Produksi">
@@ -80,7 +77,7 @@ export default function RencanaProduksi() {
     <Card className={kartuIsian}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">Produk yang Dimasak</h2>
-        <Button variant="outline" onClick={() => { setPilih(baris.map((r) => r.produk)); setCari(""); }}><Plus aria-hidden="true" className="size-4" /> Atur Produk</Button>
+        <Button variant="outline" onClick={() => setPilih(baris.map((r) => r.produk))}><Plus aria-hidden="true" className="size-4" /> Atur Produk</Button>
       </div>
       {baris.length ? <TabelProduksi nama="Produk yang Dimasak" kolom={["Produk", "Batch", "PIC", "Prioritas"]} angka={["Batch"]}
         baris={baris.map((r) => {
@@ -104,30 +101,15 @@ export default function RencanaProduksi() {
           r.kurang ? <span key="kurang" className="font-medium text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]">{jumlahSatuan(r.kurang, r.satuan)}</span> : "—",
         ] }))} /> : <p className="text-sm text-muted-foreground">Pilih produk untuk melihat kebutuhan bahan.</p>}
     </Card>
-    <Dialog open={!!pilih} onOpenChange={(open) => { if (!open) setPilih(undefined); }}>
-      <DialogContent>
-        <DialogTitle>Atur Produk</DialogTitle><DialogDescription>Pilih produk yang akan dimasak.</DialogDescription>
-        <Input aria-label="Cari produk" placeholder="Cari produk…" value={cari} onChange={(e) => setCari(e.target.value)} />
-        <div className="grid gap-1">
-          {produk.filter((p) => p.nama.toLowerCase().includes(cari.trim().toLowerCase())).map((p) => {
-            const ada = baris.find((r) => r.produk === p.id);
-            return <label key={p.id} className="flex min-h-11 items-center gap-2 rounded-md border px-3">
-              <input type="checkbox" checked={pilih?.includes(p.id) ?? false} disabled={!!ada && dikunci(ada)}
-                onChange={(e) => setPilih(e.target.checked ? [...(pilih ?? []), p.id] : pilih?.filter((v) => v !== p.id))} />
-              {p.nama}
-            </label>;
-          })}
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setPilih(undefined)}>Batal</Button>
-          <Button onClick={() => {
-            setEdit((pilih ?? []).map((p) => baris.find((r) => r.produk === p) ??
-              { id: "", tanggal: hari, produk: p, batch: "1", pic: "", prioritas: "Sedang" }));
-            setPilih(undefined); setPesan(""); setGalat("");
-          }}>Terapkan</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <AturPilihan judul="Atur Produk" deskripsi="Pilih produk yang akan dimasak." namaPilihan="produk" kolomRincian="Satuan"
+      opsi={produk.map((p) => ({
+        id: p.id, nama: p.nama, rincian: p.satuan, terkunci: baris.some((r) => r.produk === p.id && dikunci(r)),
+      }))}
+      dipilih={pilih} ubah={setPilih} batal={() => setPilih(undefined)} terapkan={(idProduk) => {
+        setEdit(idProduk.map((p) => baris.find((r) => r.produk === p) ??
+          { id: "", tanggal: hari, produk: p, batch: "1", pic: "", prioritas: "Sedang" }));
+        setPilih(undefined); setPesan(""); setGalat("");
+      }} />
     <AlertDialog open={konfirmasi} onOpenChange={setKonfirmasi}>
       <AlertDialogContent>
         <AlertDialogTitle>Void Rencana?</AlertDialogTitle>

@@ -7,13 +7,13 @@ import { Button } from "@ssn/ui/components/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@ssn/ui/components/alert-dialog";
 import { Card } from "../../gaya/b/_ui/card";
 import { Textarea } from "../../gaya/b/_ui/textarea";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
 import { KartuCatatan, kartuIsian } from "../_bersama/kartu-catatan";
 import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { tombolUtamaHP } from "../_bersama/tabel";
+import { AturPilihan } from "../rencana-produksi/atur-pilihan";
 import { DuaKolom } from "../rencana-produksi/dua-kolom";
-import { Angka, Isian, jumlahSatuan, Kembali, LencanaPrototipe, Pesan, PIC, Pilih, TabelProduksi } from "../rencana-produksi/tampilan";
+import { Angka, Isian, jumlahSatuan, Kembali, LencanaPrototipe, PIC, Pilih, TabelProduksi, UmpanProduksi } from "../rencana-produksi/tampilan";
 import { hitungWaste, modalAktual, sisaCurah, susut } from "./aturan";
 import { acuanPacking, bahan, cariProduk, produk, totalBahan, type Bahan, type JenisKemasan } from "./contoh";
 import { desimal, hariIni, idBaru, statusLog, statusQC, stokKini, tanggalID, ukuranPacking, type Log, type Packing, type Rencana, type Sesi } from "./sesi";
@@ -172,6 +172,11 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
         <KepalaDetail judul="Log Produksi" identitas={(log?.id ?? rencana?.nomorLog ?? nomorOtomatis) + (p ? " · " + p.nama : "")} />
         <LencanaLog status={status} />
       </div>
+      <UmpanProduksi pesan={pesan} galat={galat}
+        peringatan={log?.alasanVoid ? "Alasan Void: " + log.alasanVoid
+          : !log && kurang.length > 0
+            ? kurang.map((r) => r.nama + " akan minus " + jumlahSatuan(r.butuh - saldo[r.id], r.satuan)).join(" · ") + ". Log tetap bisa disimpan."
+            : sisa < 0 ? "Kurangi packing supaya sisa tidak minus." : undefined} />
       <ol aria-label="Tahap Log Produksi" className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
         {(["Dimasak", "Dipacking", "Selesai"] as const).map((tahap, i) => (
           <li key={tahap} aria-current={i === tahapAktif ? "step" : undefined} className="flex items-center gap-1.5">
@@ -180,8 +185,6 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
           </li>
         ))}
       </ol>
-      {pesan && <Pesan>{pesan}</Pesan>}
-      {galat && <Pesan jenis="galat">{galat}</Pesan>}
     </>} isi={<>
       {!log && p && <Card className={kartuIsian}>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -202,7 +205,6 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
               menyusut && berat !== undefined && r.butuh > 0 ? persen(susut(r.butuh, berat)!) : "—",
             ] };
           })} />
-        {kurang.length > 0 && <Pesan jenis="peringatan">{kurang.map((r) => r.nama + " akan minus " + jumlahSatuan(r.butuh - saldo[r.id], r.satuan)).join(" · ")}. Log tetap bisa disimpan.</Pesan>}
       </Card>}
       {!baca && cardMasak}
       {!log && <KartuCatatan value={catatan} onChange={(e) => setCatatan(e.target.value)} placeholder="Tulis catatan bila perlu" />}
@@ -279,7 +281,6 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
                 uang(modal * k.isi / satuanModal + acuanPacking[k.id].bahan.reduce((total, b) => total + bahan[b].harga, 0)),
               ] }))]} />
           {log.catatanSelesai && <p>{log.catatanSelesai}</p>}
-          {log.alasanVoid && <Pesan jenis="peringatan">Alasan Void: {log.alasanVoid}</Pesan>}
         </Card>
       </>}
     </>} ringkasan={!log ? <Ringkas judul="Hasil vs Standar" baris={[
@@ -291,7 +292,7 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
     ]} tambahan={statusToleransi(waste.diAtas)} /> : <Ringkas judul="Curah dari Log Ini" baris={[
       ["Hasil masak", qty(hasilMasak)], ...angkaPacking.map((v, i) => ["Packing ke-" + (i + 1), "−" + qty(v.terpakai)] as const),
       ["Sisa curah", qty(sisa)],
-    ]} tambahan={sisa < 0 ? <Pesan jenis="galat">Kurangi packing supaya sisa tidak minus.</Pesan> : <>
+    ]} tambahan={sisa >= 0 && <>
       {qc && qc !== "—" && <LencanaHasil peringatan={qc !== "Lolos"}>QC {qc.toLowerCase()}</LencanaHasil>}
       {pending && dataPending && p && ukuranPacking(p.id, dataPending).gagal > 0
         ? <p className="text-xs">Gagal QC {qty(ukuranPacking(p.id, dataPending).gagal)} masuk Stok Terbuang {tanggalID(dataPending.tanggal)}.</p>
@@ -315,20 +316,14 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
           onClick={() => { setGalat(""); setFormPacking(isianPacking(log.produk, hariIni(), semuaPacking.length)); }}>Tambah packing</Button>
         <Button className={tombolUtamaHP} onClick={() => setDialog("selesai")}>Selesaikan Log</Button>
       </>} />
-    <Dialog open={!!kemasanDipilih} onOpenChange={(open) => { if (!open) setKemasanDipilih(undefined); }}>
-      <DialogContent>
-        <DialogTitle>Atur Kemasan</DialogTitle><DialogDescription>Pilih dari Acuan Packing produk ini.</DialogDescription>
-        {p?.kemasan.map((k) => <label key={k.id} className="flex min-h-11 items-center gap-2 rounded-md border px-3">
-          <input type="checkbox" checked={kemasanDipilih?.includes(k.id) ?? false} onChange={(e) =>
-            setKemasanDipilih(e.target.checked ? [...(kemasanDipilih ?? []), k.id] : kemasanDipilih?.filter((id) => id !== k.id))} />
-          {acuanPacking[k.id].nama}
-        </label>)}
-        <DialogFooter><Button variant="outline" onClick={() => setKemasanDipilih(undefined)}>Batal</Button><Button onClick={() => {
-          ubahPacking((awal) => ({ ...awal, baris: (kemasanDipilih ?? []).map((id) => awal.baris.find((r) => r.id === id) ?? { id, jumlah: "", gagal: "" }) }));
-          setKemasanDipilih(undefined);
-        }}>Terapkan</Button></DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <AturPilihan judul="Atur Kemasan" deskripsi="Pilih dari Acuan Packing produk ini."
+      namaPilihan="kemasan" kolomRincian="Isi"
+      opsi={(p?.kemasan ?? []).map((k) => ({ id: k.id, nama: acuanPacking[k.id].nama, rincian: qty(k.isi) }))}
+      dipilih={kemasanDipilih} ubah={setKemasanDipilih} batal={() => setKemasanDipilih(undefined)} terapkan={(idKemasan) => {
+        ubahPacking((awal) => ({ ...awal, baris: idKemasan.map((id) =>
+          awal.baris.find((r) => r.id === id) ?? { id, jumlah: "", gagal: "" }) }));
+        setKemasanDipilih(undefined);
+      }} />
     <AlertDialog open={!!dialog} onOpenChange={(open) => { if (!open) setDialog(undefined); }}>
       <AlertDialogContent>
         <AlertDialogTitle>{dialog === "selesai" ? "Selesaikan Log " + log?.id + "?" :

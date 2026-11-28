@@ -1,8 +1,8 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { formatNumber } from "@ssn/domain";
-import { ArrowLeft, CircleAlert, CircleCheck } from "lucide-react";
+import { ArrowLeft, Check, TriangleAlert } from "lucide-react";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { Input } from "../../gaya/b/_ui/input";
 import { usePagingDetail } from "../_bersama/paging-detail";
@@ -15,15 +15,23 @@ export function LencanaPrototipe() {
   return <p className="w-fit rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">Prototipe · data contoh, belum tersimpan</p>;
 }
 
-export function Pesan({ children, jenis = "sukses" }: { children: ReactNode; jenis?: "sukses" | "galat" | "peringatan" }) {
-  const Ikon = jenis === "sukses" ? CircleCheck : CircleAlert;
-  const warna = jenis === "sukses" ? "bg-success text-success-foreground"
-    : jenis === "peringatan" ? "bg-warning text-warning-foreground"
-    : "border border-destructive/35 bg-destructive/10 text-foreground";
-  return <div role={jenis === "galat" ? "alert" : "status"} className={"flex min-w-0 items-start gap-2 rounded-lg p-3 text-sm " + warna}>
-    <Ikon aria-hidden="true" className="size-4 shrink-0" />
-    <div className="min-w-0">{children}</div>
-  </div>;
+export function UmpanProduksi({ pesan, galat, peringatan }: { pesan: string; galat: string; peringatan?: string }) {
+  const info = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (galat || pesan) info.current?.scrollIntoView({ block: "nearest" });
+  }, [galat, pesan]);
+
+  if (galat) return <p ref={info} role="alert"
+    className="rounded-lg border border-destructive bg-destructive/10 p-3 text-foreground">{galat}</p>;
+  if (pesan) return <p ref={info} role="status"
+    className="flex items-center gap-2 rounded-lg bg-success p-3 text-success-foreground">
+    <Check aria-hidden="true" className="size-4 shrink-0" />
+    {pesan}{peringatan && " " + peringatan}
+  </p>;
+  return peringatan ? <p role="status" className="flex items-center gap-2 rounded-lg bg-warning p-3 text-warning-foreground">
+    <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
+    {peringatan}
+  </p> : null;
 }
 
 export function Kembali({ href, judul, aksi }: { href: string; judul: string; aksi: () => void }) {

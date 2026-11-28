@@ -15,11 +15,14 @@
 
 Tangkapan tambahan HP menampilkan [peringatan packing kedua](qa-screenshot/p8b/log-packing-2-rincian-360.png), dan [rincian Log selesai](qa-screenshot/p8b/log-selesai-rincian-360.png).
 
+Tinjauan Owner putaran A mencakup tampilan popup Atur Produk ([360](qa-screenshot/p8b/rencana-atur-produk-360.png) · [1280](qa-screenshot/p8b/rencana-atur-produk-1280.png)) dan Atur Kemasan ([360](qa-screenshot/p8b/log-atur-kemasan-360.png) · [1280](qa-screenshot/p8b/log-atur-kemasan-1280.png)).
+
 ## Kriteria dan bukti
 
+- Tinjauan Owner: tes memeriksa jarak isi dan garis tepi kartu, posisi pesan di antara kepala dokumen dan kartu, serta pencarian, pilihan massal, baris terkunci, dan tombol Terapkan pada pemilih.
 - Tinjauan PM: kedua tombol Atur memakai ikon Plus. Lencana tahap aktif dan tahap lewat memakai warna penuh, sementara latar dan ikon tahap berikutnya dibuat pudar dengan kontras teks tetap terbaca. Bilah bawah menampilkan label di kiri dan angka tebal 20 px di kanan. Tes memeriksa ikon, tahap aktif, dan posisi serta ukuran angka.
 
 - `pnpm typecheck`, `pnpm lint`, `pnpm test`, build statis jalur 2, dan tiga tes fungsi murni P8b lulus.
 - Empat alur Playwright P8b mencakup 360 dan 1280 dalam tema terang dan gelap. Tes memeriksa axe, tidak ada luapan halaman, serta U30 pada 820 dan 1280 untuk Rencana dan Log.
 - Inventory melihat modal Rp4.552 per 100 g sebelum dikemas. Tes memeriksa simpan walau stok minus, kewajiban catatan QC, batas curah sebelum packing kedua, sisa curah 200 g, waste 600 g atau 6,7%, dan kunci baris Rencana setelah tahapan Log. [Tes browser](../../../tests/p8b-produksi.spec.ts) · [Tes fungsi murni](../../../tests/p8b-aturan.test.mjs)
-- Prototipe belum diuji di HP fisik, WebKit, Staging, atau CI. Pemotongan buku stok dan transaksi otomatis tetap berupa pratinjau. Menu utama gabungan, rute Daftar Log lama, serta identitas U29 menunggu perubahan C#3.
+- Prototipe belum diuji di HP fisik, WebKit, Staging, atau CI. Pemotongan buku stok dan transaksi otomatis tetap berupa pratinjau. Menu gabungan dan identitas U29 sudah tersedia dari perubahan C#3 di main.
