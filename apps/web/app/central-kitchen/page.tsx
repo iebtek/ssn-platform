@@ -12,12 +12,16 @@ const PieGraph = lazy(() => import("../gaya/b/pie-graph").then((m) => ({ default
 export default function Dashboard() {
   const [grafik, tampilkanGrafik] = useState(false);
   useEffect(() => {
-    // Siapkan data yang dipakai bersama saat pengguna mulai membuka menu CK.
-    const siapkanMaster = () => {
+    let disiapkan = false;
+    function siapkanMaster(event: Event) {
+      if (disiapkan || !(event.target instanceof Element) ||
+        !event.target.closest('nav[aria-label="Menu Central Kitchen"]')) return;
+      if (event instanceof KeyboardEvent && event.key !== "Enter" && event.key !== " ") return;
+      disiapkan = true;
       void Promise.allSettled([bahanCK(), kategoriCK(), produkCK(), satuanCK(), supplierCK()]);
-    };
-    document.addEventListener("pointerdown", siapkanMaster, { once: true });
-    document.addEventListener("keydown", siapkanMaster, { once: true });
+    }
+    document.addEventListener("pointerdown", siapkanMaster);
+    document.addEventListener("keydown", siapkanMaster);
     const tunda = window.setTimeout(() => tampilkanGrafik(true), 1500);
     return () => {
       document.removeEventListener("pointerdown", siapkanMaster);
@@ -26,8 +30,9 @@ export default function Dashboard() {
     };
   }, []);
   return (
-    <div className="flex flex-1 flex-col gap-4">
-      <h1 className="text-2xl font-bold tracking-tight">Beranda Central Kitchen</h1>
+    <section tabIndex={0} aria-labelledby="judul-beranda-ck"
+      className="flex flex-1 flex-col gap-4 focus-visible:outline-2 focus-visible:outline-ring">
+      <h1 id="judul-beranda-ck" className="text-2xl font-bold tracking-tight">Beranda Central Kitchen</h1>
       <SectionCards />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-7">
         <div className="min-w-0 lg:col-span-4">
@@ -49,6 +54,6 @@ export default function Dashboard() {
           {grafik && <Suspense fallback={null}><PieGraph /></Suspense>}
         </div>
       </div>
-    </div>
+    </section>
   );
 }

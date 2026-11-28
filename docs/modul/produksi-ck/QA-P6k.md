@@ -36,3 +36,10 @@ Target buka ≤ 2.000 ms, pindah ≤ 500 ms, simpan ≤ 1.000 ms, dan JS awal �
 ## Tindak lanjut cache data induk
 
 Setelah tinjauan PM, data induk disegarkan ketika layar atau formulir dibuka. Daftar yang sudah pernah dibuka tetap langsung menampilkan salinan sesi. Pemilih barang dan supplier mengikuti hasil terbaru tanpa mengosongkan isian formulir. Tes Chromium 360 membuka PO sebagai Inventory, menambahkan bahan melalui API sebagai Manager, lalu memastikan bahan muncul di dialog yang masih terbuka tanpa muat ulang. Tes Daftar Stok kini memeriksa bahwa bahan dan rekap dibaca lagi saat kunjungan ulang. Angka benchmark di atas berasal dari putaran 2 sebelum tindak lanjut ini.
+
+## Regresi CI setelah penggabungan langkah 15b
+
+Typecheck, lint, tes unit, dan build statis jalur 2 lulus. Ketiga berkas `gaya.spec.ts`, `p5-ui.spec.ts`, dan `p6k-cache.spec.ts` meluluskan 12 tes di Chromium 360, Chromium 1280, dan WebKit 360. Pemeriksaan keyboard memastikan area Beranda menerima fokus dan merespons Page Down pada layar 360. Dialog kalender hanya memiliki satu status untuk ringkasan rentang.
+
+- Beranda dengan fokus keyboard. [360 px](qa-screenshot/p6k/beranda-fokus-360.png) · [1280 px](qa-screenshot/p6k/beranda-fokus-1280.png)
+- Kalender setelah dimuat. [360 px](qa-screenshot/p6k/kalender-status-360.png) · [1280 px](qa-screenshot/p6k/kalender-status-1280.png)

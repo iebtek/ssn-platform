@@ -3,6 +3,8 @@ import { expect, test } from "@playwright/test";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
 
 test("Daftar Stok menampilkan data sesi sambil mengambil saldo terbaru", async ({ page }) => {
+  // Isolasi daftar agar salinan satu bahan selalu tampil pada halaman pertama.
+  await page.route("**/rest/v1/ck_produk?*", (route) => route.fulfill({ json: [] }));
   let bahanDibaca = 0;
   await page.route("**/rest/v1/ck_bahan?*", (route) => {
     bahanDibaca++;
@@ -17,7 +19,8 @@ test("Daftar Stok menampilkan data sesi sambil mengambil saldo terbaru", async (
   let lepasRefresh: () => void = () => {};
   const tungguRefresh = new Promise<void>((resolve) => { lepasRefresh = resolve; });
   let kunjunganUlang = false;
-  await page.route("**/rest/v1/rpc/ck_rekap_stok", async (route) => {
+  const rekap = "**/rest/v1/rpc/ck_rekap_stok*";
+  await page.route(rekap, async (route) => {
     if (kunjunganUlang) await tungguRefresh;
     await route.fulfill({ json: [] });
   });
@@ -27,7 +30,8 @@ test("Daftar Stok menampilkan data sesi sambil mengambil saldo terbaru", async (
   await expect(bahan).toBeVisible();
 
   async function navigasi(nama: string, grup?: string) {
-    await page.getByRole("button", { name: "Buka atau tutup menu", exact: true }).click();
+    const sidebar = page.getByRole("button", { name: "Buka atau tutup menu", exact: true });
+    if (await sidebar.getAttribute("aria-expanded") !== "true") await sidebar.click();
     const menu = page.getByRole("navigation", { name: "Menu Central Kitchen", exact: true });
     if (grup) {
       const tombol = menu.getByRole("button", { name: grup, exact: true });
@@ -40,7 +44,9 @@ test("Daftar Stok menampilkan data sesi sambil mengambil saldo terbaru", async (
   const dibacaSebelum = bahanDibaca;
   kunjunganUlang = true;
   try {
+    const bacaRekap = page.waitForRequest(rekap);
     await navigasi("Daftar Stok", "Stok");
+    await bacaRekap;
     await expect(bahan).toBeVisible();
     const status = page.getByRole("status").filter({ hasText: "Memuat dokumen" });
     await expect(status).toBeAttached();

@@ -117,7 +117,7 @@ export function PemilihKalender({
             aria-label="Bulan berikutnya" onClick={() => aturBulan(bulan(bulanAwal, 1))}>
             <ChevronRight />
           </Button>
-          <Suspense fallback={<p role="status">Memuat kalender…</p>}>
+          <Suspense fallback={<p>Memuat kalender…</p>}>
             {(hp || satuTanggal ? [bulanAwal] : [bulanAwal, bulan(bulanAwal, 1)]).map((m) => (
               <Kalender key={m} awal={m} rentang={draft} pilih={(hari) => {
                 if (satuTanggal) terapkan([hari, hari]);
