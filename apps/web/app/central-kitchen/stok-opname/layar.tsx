@@ -992,7 +992,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                 >
                   Ubah
                 </Button>
-                <Button className={tombolUtamaHP} disabled={sibuk} onClick={() => aksi("final")}>
+                <Button className={tombolUtamaHP + " max-md:col-start-2"} disabled={sibuk} onClick={() => aksi("final")}>
                   Simpan Final
                 </Button>
               </>

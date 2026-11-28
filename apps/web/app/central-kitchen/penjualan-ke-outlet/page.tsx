@@ -26,7 +26,7 @@ import { usePagingDetail } from "../_bersama/paging-detail";
 import { Angka } from "../bahan-baku/angka";
 import { Kembali } from "../daftar-stok/tampilan";
 import { CetakNota } from "./cetak";
-import { angka, barang, cekStok, notaContoh, outlet, produk, subtotal, total, type Baris, type Barang, type Nota } from "./contoh";
+import { angka, barang, cekStok, notaContoh, outlet, katalogOutlet, subtotal, total, type Baris, type Barang, type Nota } from "./contoh";
 
 const judul = "Penjualan ke Outlet";
 const alamat = "/central-kitchen/penjualan-ke-outlet/";
@@ -36,29 +36,30 @@ const statusNota = ["Draf", "Tersimpan", "Void"];
 type Aksi = "final" | "hapus" | "void" | "cetak";
 
 function PilihBarang({ nilai, tutup, terapkan }: {
-  nilai: Baris["produk"][]; tutup: () => void; terapkan: (pilihan: Baris["produk"][]) => void;
+  nilai: Baris["barang"][]; tutup: () => void; terapkan: (pilihan: Baris["barang"][]) => void;
 }) {
   const [pilihan, pilih] = useState(nilai);
   const [cari, setCari] = useState("");
-  const hasil = produk.filter((p) => p.nama.toLowerCase().includes(cari.trim().toLowerCase()));
+  const hasil = katalogOutlet.filter((p) => p.nama.toLowerCase().includes(cari.trim().toLowerCase()));
   return (
     <Dialog open onOpenChange={(buka) => { if (!buka) tutup(); }}>
       <DialogContent className="max-h-[85dvh] max-w-xl min-w-0">
         <DialogTitle>Atur Barang</DialogTitle>
-        <DialogDescription>Pilih produk yang akan dijual.</DialogDescription>
-        <Input type="search" aria-label="Cari produk" placeholder="Cari produk…" value={cari} onChange={(e) => setCari(e.target.value)} />
+        <DialogDescription>Pilih barang yang akan dijual.</DialogDescription>
+        <Input type="search" aria-label="Cari barang untuk dijual" placeholder="Cari barang untuk dijual…" value={cari} onChange={(e) => setCari(e.target.value)} />
         <div className="max-h-[40dvh] min-w-0 overflow-auto rounded-lg border">
-          <Table aria-label="Pilihan produk">
+          <Table aria-label="Pilihan barang">
             <TableHeader className="sticky top-0 bg-muted"><TableRow>
-              <TableHead scope="col">Pilih</TableHead><TableHead scope="col">Produk</TableHead><TableHead scope="col">Satuan</TableHead>
+              <TableHead scope="col">Pilih</TableHead><TableHead scope="col">Barang</TableHead><TableHead scope="col">Satuan</TableHead>
             </TableRow></TableHeader>
             <TableBody>
               {hasil.map((p) => <TableRow key={p.id}>
                 <TableCell><input type="checkbox" aria-label={p.nama} checked={pilihan.includes(p.id)}
                   onChange={(e) => pilih(e.target.checked ? [...pilihan, p.id] : pilihan.filter((id) => id !== p.id))} /></TableCell>
-                <TableCell>{p.nama}</TableCell><TableCell>{p.satuan}</TableCell>
+                <TableCell><TeksSel className="block">{p.nama}</TeksSel><span className="block text-xs text-muted-foreground">{p.jenis}</span></TableCell>
+                <TableCell>{p.satuan}</TableCell>
               </TableRow>)}
-              {!hasil.length && <TableRow><TableCell colSpan={3}>Tidak ada produk yang cocok.</TableCell></TableRow>}
+              {!hasil.length && <TableRow><TableCell colSpan={3}>Tidak ada barang yang cocok.</TableCell></TableRow>}
             </TableBody>
           </Table>
         </div>
@@ -76,9 +77,9 @@ function Rincian({ nota, edit, tambah, ubah, hapus, minus }: {
   hapus: (id: Barang["id"]) => void; minus: ReturnType<typeof cekStok>;
 }) {
   const [cari, setCari] = useState("");
-  const baris = nota.baris.filter((r) => edit || barang(r.produk).nama.toLowerCase().includes(cari.trim().toLowerCase()));
+  const baris = nota.baris.filter((r) => edit || barang(r.barang).nama.toLowerCase().includes(cari.trim().toLowerCase()));
   const paging = usePagingDetail(baris);
-  const kolom = ["Produk", "Jumlah", "Satuan", "Harga satuan", "Subtotal", ...(edit ? ["Aksi"] : [])];
+  const kolom = ["Barang", "Jumlah", "Satuan", "Harga satuan", "Subtotal", ...(edit ? ["Aksi"] : [])];
   return (
     <Card className={kartuIsian}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -93,7 +94,7 @@ function Rincian({ nota, edit, tambah, ubah, hapus, minus }: {
           </TableRow></TableHeader>
           <TableBody>
             {(edit ? baris : paging.baris).map((r) => {
-              const p = barang(r.produk);
+              const p = barang(r.barang);
               const gagal = minus.find((e) => e.item.id === p.id);
               return <TableRow key={p.id}>
                 <TableCell className={beku + " bg-background"}>
@@ -229,29 +230,29 @@ export default function Penjualan() {
         </div>
       </Card>
       <Rincian key={nota.nomor + Number(edit)} nota={nota} edit={edit} minus={minus} tambah={() => setPilih(true)}
-        ubah={(id, patch) => ubah({ baris: nota.baris.map((r) => r.produk === id ? { ...r, ...patch } : r) })}
-        hapus={(id) => ubah({ baris: nota.baris.filter((r) => r.produk !== id) })} />
+        ubah={(id, patch) => ubah({ baris: nota.baris.map((r) => r.barang === id ? { ...r, ...patch } : r) })}
+        hapus={(id) => ubah({ baris: nota.baris.filter((r) => r.barang !== id) })} />
       {!edit && <Card className={kartuIsian}><RiwayatStatus baris={nota.riwayat} /></Card>}
       <KartuCatatan bacaSaja={!edit} value={nota.catatan} onChange={(e) => ubah({ catatan: e.target.value })} />
       <section className={ringkasanKelas} aria-label="Ringkasan">
         <p className="flex items-center justify-between gap-4 text-sm">Total <strong className="text-lg tabular-nums">{formatRupiah(total(nota))}</strong></p>
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="grid grid-cols-2 gap-2 md:flex md:justify-end">
           {edit ? <>
             <Button variant="outline" className={tombolUtamaHP} onClick={() => simpan(true)}>Simpan Draf</Button>
-            <Button className={tombolUtamaHP} onClick={() => setAksi("final")}>Simpan Final</Button>
+            <Button className={tombolUtamaHP + " max-md:col-start-2"} onClick={() => setAksi("final")}>Simpan Final</Button>
           </> : nota.status === "Draf" ? <>
             <Button variant="outline" onClick={() => setAksi("hapus")}>Hapus</Button>
             <Button variant="outline" onClick={() => buka(nota, true)}>Ubah</Button>
-            <Button className={tombolUtamaHP} onClick={() => setAksi("final")}>Simpan Final</Button>
+            <Button className={tombolUtamaHP + " max-md:col-start-2"} onClick={() => setAksi("final")}>Simpan Final</Button>
           </> : nota.status === "Tersimpan" ? <>
             <Button variant="outline" onClick={() => { setAlasan(""); setAksi("void"); }}>Void</Button>
             <Button variant="outline" onClick={() => setAksi("cetak")}><Printer />Cetak</Button>
           </> : null}
         </div>
       </section>
-      {pilih && <PilihBarang nilai={nota.baris.map((r) => r.produk)} tutup={() => setPilih(false)} terapkan={(daftar) => {
-        ubah({ baris: daftar.map((id) => nota.baris.find((r) => r.produk === id) ?? {
-          produk: id, jumlah: "", harga: barang(id).harga === null ? "" : String(barang(id).harga),
+      {pilih && <PilihBarang nilai={nota.baris.map((r) => r.barang)} tutup={() => setPilih(false)} terapkan={(daftar) => {
+        ubah({ baris: daftar.map((id) => nota.baris.find((r) => r.barang === id) ?? {
+          barang: id, jumlah: "", harga: barang(id).harga === null ? "" : String(barang(id).harga),
         }) });
         setPilih(false);
       }} />}
@@ -279,7 +280,7 @@ export default function Penjualan() {
     <section className="flex min-w-0 flex-col gap-4">
       {labelPrototipe}
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <div><h1 className={judulHalaman}>{judul}</h1><p className="text-muted-foreground">Riwayat penjualan produk CK</p></div>
+        <div><h1 className={judulHalaman}>{judul}</h1><p className="text-muted-foreground">Riwayat penjualan barang CK</p></div>
         <Button className={tombolUtamaHP} onClick={() => buka({
           nomor: "", outlet: "", tanggal: hari, baris: [], catatan: "", status: "Draf", riwayat: [],
         }, true)}><Plus />Buat dokumen</Button>

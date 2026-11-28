@@ -1,7 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { storagePeran } from "./local-auth.mjs";
+import { sesiUji, storagePeran } from "./local-auth.mjs";
 
 const ck = "/central-kitchen/";
 const folder = "docs/modul/produksi-ck/qa-screenshot/p8c";
@@ -33,43 +34,17 @@ test.beforeEach(({ page }) => page.setDefaultTimeout(10_000));
 
 test.use({ storageState: async ({}, lanjut) => lanjut(await storagePeran("inventory")) });
 
-test("P8c · Daftar Log baca saja, filter, paging dan Void", async ({ page }, info) => {
+test("P8c · grup Produksi memuat Acuan Packing dan satu Log Produksi", async ({ page }, info) => {
   await page.goto(ck);
   const nav = await sidebar(page);
-  const log = nav.getByRole("link", { name: "Daftar Log", exact: true });
-  if (!(await log.isVisible())) await nav.getByRole("button", { name: "Produksi", exact: true }).click();
-  await log.click();
-  await expect(page.getByRole("heading", { name: "Daftar Log", exact: true })).toBeVisible();
-  await expect(page.getByRole("row").filter({ hasText: "LP-CONTOH-004" })).toHaveCount(0);
-  await expect(page.getByRole("table")).toContainText("Tidak Lolos · 20 pack");
-  await cek(page);
-  await foto(page, info, "daftar-log");
-  await page.getByRole("button", { name: /^Filter Tanggal/ }).click();
-  await btn(page, "Bulan Lalu").click();
-  await btn(page, "Terapkan").click();
-  await expect(page.getByRole("table")).toContainText("Tidak ada log yang cocok");
-  await page.getByRole("button", { name: /^Filter Tanggal/ }).click();
-  await btn(page, "Bulan Ini").click();
-  await btn(page, "Terapkan").click();
-  await btn(page, "Halaman berikutnya").click();
-  await expect(page.getByRole("table")).not.toContainText("LP-CONTOH-001");
-  await page.getByLabel("Tampilkan Void").check();
-  await page.getByRole("searchbox", { name: "Cari log" }).fill("LP-CONTOH-004");
-  await expect(page.getByRole("table")).toContainText("Void");
-  await page.getByRole("searchbox", { name: "Cari log" }).fill("Kemasan yang tidak lolos");
-  await btn(page, "Lihat detail LP-CONTOH-001").click();
-  await expect(page.getByRole("heading", { name: "Riwayat lanjutan packing" })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Catatan" })).toBeDisabled();
-  await expect(page.getByText(/HPP|margin|harga/i)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /Ekspor|Ubah/ })).toHaveCount(0);
-  await cek(page);
-  await foto(page, info, "detail-log");
-  await btn(page, "Ganti tema terang atau gelap").click();
-  await expect(page.locator("html")).toHaveClass(/dark/);
-  await cek(page);
-  await page.getByRole("link", { name: "Kembali ke Daftar Log" }).click();
-  await expect(page.getByRole("searchbox", { name: "Cari log" })).toHaveValue("Kemasan yang tidak lolos");
-  await cek(page);
+  const produksi = nav.getByRole("button", { name: "Produksi", exact: true });
+  if ((await produksi.getAttribute("aria-expanded")) !== "true") await produksi.click();
+  await expect(nav.getByRole("link", { name: /^(Acuan Produksi|Acuan Packing|Rencana Produksi|Log Produksi)$/ }))
+    .toHaveText(["Acuan Produksi", "Acuan Packing", "Rencana Produksi", "Log Produksi"]);
+  await expect(nav.getByRole("link", { name: "Daftar Log", exact: true })).toHaveCount(0);
+  await foto(page, info, "menu-produksi");
+  await page.goto(ck + "daftar-log/");
+  await expect(page.getByRole("heading", { name: "Halaman tidak ditemukan" })).toBeVisible();
 });
 
 test("P8c · Penjualan dari draf sampai final, cetak dan Void", async ({ page }, info) => {
@@ -85,16 +60,28 @@ test("P8c · Penjualan dari draf sampai final, cetak dan Void", async ({ page },
   await btn(page, "Atur Barang").click();
   const dialog = page.getByRole("dialog", { name: "Atur Barang" });
   await dialog.getByRole("checkbox", { name: "[Contoh] Wonton", exact: true }).check();
-  await expect(dialog.getByRole("checkbox", { name: "[Contoh] Kerupuk Kemasan" })).toBeVisible();
-  await expect(dialog.getByRole("checkbox", { name: "[Contoh] Bumbu Kencur 250 g" })).toBeVisible();
+  const kerupuk = dialog.getByRole("row").filter({ hasText: "[Contoh] Kerupuk Kemasan" });
+  await expect(kerupuk).toContainText("Bahan Baku");
+  await kerupuk.getByRole("checkbox").check();
+  await expect(dialog.getByRole("row").filter({ hasText: "[Contoh] Adonan Wonton" })).toContainText("Sub Produk");
+  await expect(dialog.getByRole("row").filter({ hasText: "[Contoh] Minyak Bawang Botol 150 ml" })).toContainText("Produk kemasan");
+  await expect(dialog.getByRole("checkbox", { name: "[Contoh] Kulit Ayam" })).toHaveCount(0);
+  await expect(dialog.getByText("Dagang", { exact: true })).toHaveCount(0);
+  await foto(page, info, "barang-penjualan");
   await btn(page, "Terapkan").click();
   const jumlah = page.getByLabel("Jumlah [Contoh] Wonton", { exact: true });
   const harga = page.getByLabel("Harga satuan [Contoh] Wonton", { exact: true });
   await expect(harga).toHaveValue(/1\.500/);
   await jumlah.fill("300");
+  await expect(page.getByLabel("Harga satuan [Contoh] Kerupuk Kemasan", { exact: true })).toHaveValue(/12\.000/);
+  await page.getByLabel("Jumlah [Contoh] Kerupuk Kemasan", { exact: true }).fill("2");
   await btn(page, "Simpan Draf").click();
   await expect(page.getByRole("status").filter({ hasText: "tersimpan sebagai draf" })).toBeVisible();
-  await expect(btn(page, "Hapus")).toBeVisible();
+  const ringkasan = page.getByRole("region", { name: "Ringkasan" });
+  await expect(ringkasan.getByRole("button")).toHaveText(["Hapus", "Ubah", "Simpan Final"]);
+  const hapus = await btn(page, "Hapus").boundingBox();
+  const simpan = await btn(page, "Simpan Final").boundingBox();
+  expect(simpan!.x).toBeGreaterThan(hapus!.x);
   await expect(btn(page, "Void")).toHaveCount(0);
   await btn(page, "Ubah").click();
   await cek(page);
@@ -110,7 +97,7 @@ test("P8c · Penjualan dari draf sampai final, cetak dan Void", async ({ page },
   await expect(page.getByRole("table", { name: "Barang Dijual" })).toContainText("tersedia 280 pcs");
   await jumlah.fill("280");
   await harga.fill("2000");
-  await expect(page.getByRole("region", { name: "Ringkasan" })).toContainText(/560\.000/);
+  await expect(page.getByRole("region", { name: "Ringkasan" })).toContainText(/584\.000/);
   await btn(page, "Simpan Final").click();
   await btn(page, "Ya, Simpan").click();
   await expect(page.getByRole("status").filter({ hasText: "tersimpan." })).toBeVisible();
@@ -124,7 +111,7 @@ test("P8c · Penjualan dari draf sampai final, cetak dan Void", async ({ page },
   await page.emulateMedia({ media: "print" });
   const nota = page.locator(".nota-outlet");
   await expect(nota.getByRole("img", { name: "Seblak Ngambek" })).toBeVisible();
-  await expect(nota).toContainText(/560\.000/);
+  await expect(nota).toContainText(/584\.000/);
   if (info.project.name.startsWith("chromium")) {
     const pdf = await page.pdf({ preferCSSPageSize: true });
     expect(pdf.toString("latin1")).toMatch(/\/MediaBox\s*\[\s*0\s+0\s+59[45](?:\.\d+)?\s+84[12](?:\.\d+)?/);
@@ -133,6 +120,11 @@ test("P8c · Penjualan dari draf sampai final, cetak dan Void", async ({ page },
   await btn(page, "Ganti tema terang atau gelap").click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await cek(page);
+  const ukuran = page.viewportSize()!;
+  await page.setViewportSize({ width: 820, height: ukuran.height });
+  await cek(page);
+  await expect(ringkasan.getByRole("button")).toHaveText(["Void", "Cetak"]);
+  await page.setViewportSize(ukuran);
   await btn(page, "Void").click();
   await expect(btn(page, "Void dokumen")).toBeDisabled();
   await page.getByLabel("Alasan Void").fill("[Contoh] Koreksi outlet.");
@@ -144,12 +136,75 @@ test("P8c · Penjualan dari draf sampai final, cetak dan Void", async ({ page },
   await cek(page);
 });
 
-test("P8c · profil dan kepala Daftar Stok", async ({ page }, info) => {
+test("P8c · U29 dan U32 Faktur memuat konversi panjang di dalam sel", async ({ page }, info) => {
+  const kode = randomUUID().slice(0, 8);
+  const sesi = await sesiUji("qa-p8c-" + kode, "inventory", true);
+  async function rpc(nama: string, data: unknown) {
+    const respons = await page.request.post(process.env.NEXT_PUBLIC_SUPABASE_URL + "/rest/v1/rpc/" + nama, {
+      data: { data },
+      headers: {
+        apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        Authorization: "Bearer " + sesi.access_token,
+      },
+    });
+    expect(respons.ok(), nama).toBe(true);
+    return respons.json();
+  }
+
+  const bahan = await rpc("ck_simpan_bahan", {
+    nama: "[Contoh] Konversi " + kode, sku: kode,
+    satuan: [
+      { satuan: "Dus (2.000pcs)", konversi_ke_dasar: 1 },
+      { satuan: "Palet", konversi_ke_dasar: 2000 },
+    ],
+  });
+  const supplier = await rpc("ck_simpan_supplier", { nama: "[Contoh] Pemasok " + kode, telepon: "UJI" });
+  const faktur = await rpc("ck_simpan_faktur", {
+    tanggal: "2026-11-28", supplier_id: supplier, draf: true,
+    baris: [{ bahan_id: bahan, satuan: "Palet", qty: 738, harga_satuan: 12000 }],
+  });
+  await page.goto(ck + "faktur-pembelian/?id=" + faktur.id);
+  await expect(page.locator("[data-kepala-detail]").getByText(faktur.nomor, { exact: true })).toHaveCSS("font-size", "16px");
+  const qp = page.getByRole("textbox", { name: "Diterima", exact: true });
+  const cell = page.getByRole("cell").filter({ has: qp });
+  const konversi = cell.getByText("= 1.476.000 Dus (2.000pcs)", { exact: true });
+  async function muatDiSel() {
+    await expect(konversi).toBeVisible();
+    expect(await konversi.evaluate((el) => {
+      const td = el.closest("td")!;
+      const batas = td.getBoundingClientRect();
+      const isian = td.querySelector("input")!.getBoundingClientRect();
+      const teks = document.createRange();
+      teks.selectNodeContents(el);
+      return Array.from(teks.getClientRects()).every((r) =>
+        r.left >= batas.left && r.right <= batas.right && r.top >= batas.top && r.bottom <= batas.bottom &&
+        (r.top >= isian.bottom - 1 || r.left >= isian.right - 1));
+    })).toBe(true);
+    await cek(page);
+  }
+  await muatDiSel();
+  if (process.env.P8C_GAMBAR) {
+    await cell.evaluate((el) => {
+      const wadah = el.closest<HTMLElement>('[data-slot="table-container"]')!;
+      wadah.scrollLeft += Math.max(0, el.getBoundingClientRect().right - wadah.getBoundingClientRect().right);
+    });
+    await konversi.evaluate((el) => el.scrollIntoView({ block: "center", inline: "nearest" }));
+  }
+  await foto(page, info, "faktur-konversi");
+  const ringkasan = page.getByRole("region", { name: "Ringkasan" });
+  await expect(ringkasan.getByRole("button")).toHaveText(["Hapus", "Ubah", "Simpan Final"]);
+  await btn(page, "Ubah").click();
+  await muatDiSel();
+  await btn(page, "Ganti tema terang atau gelap").click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await muatDiSel();
+});
+
+test("P8c · profil dan kepala Daftar Stok", async ({ page }) => {
   await page.goto(ck + "daftar-stok/");
   await expect(page.getByText("Pergerakan barang", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Buka faktur" })).toHaveCount(0);
   await expect(page.getByRole("table", { name: "Daftar Stok", exact: true })).toBeVisible();
-  await foto(page, info, "daftar-stok");
   await sidebar(page);
   const akun = page.getByRole("button", { name: /Menu akun/ });
   await akun.click();
@@ -163,7 +218,6 @@ test("P8c · profil dan kepala Daftar Stok", async ({ page }, info) => {
     return tombol && popup ? Math.abs(tombol.width - popup.width) : Infinity;
   }).toBeLessThanOrEqual(1);
   await cek(page);
-  await foto(page, info, "menu-profil");
   if (page.viewportSize()!.width >= 768) {
     await page.keyboard.press("Escape");
     await toggle(page).click();
@@ -171,6 +225,5 @@ test("P8c · profil dan kepala Daftar Stok", async ({ page }, info) => {
     await expect(menu).toHaveAttribute("data-side", "right");
     await expect(menu.getByRole("menuitem", { name: "Keluar" })).toBeVisible();
     await cek(page);
-    await foto(page, info, "menu-profil-tertutup");
   }
 });

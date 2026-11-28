@@ -1,28 +1,23 @@
-# P8c · Hasil uji prototipe
+# P8c · Hasil uji revisi P8r
 
-## Pemeriksaan lokal
-
-| Kriteria | Bukti |
+| Kriteria | Bukti lokal |
 | --- | --- |
-| Typecheck, lint, tes unit, build | Lulus dengan build ekspor statis. |
-| Daftar Log | Dari menu samping Inventory. Rentang tanggal, pencarian nomor/catatan, paging, Void yang tersembunyi secara bawaan, dan detail baca-saja diperiksa. QC gagal sebagian tampil dengan jumlah. |
-| Penjualan | Dari menu samping Inventory. Pilih outlet dan produk, cek harga awal, simpan draf, ubah harga, final, cetak, dan Void dengan alasan. Jumlah 300 pcs ditolak karena penjualan contoh besok menyisakan 280 pcs. Penjualan 280 pcs bisa difinalkan. Area nota cetak berlogo, menampilkan total, dan ekspor cetak berukuran A4. |
-| Akses angka biaya | Sesi Inventory tidak melihat HPP, harga bahan, atau margin dalam layar prototipe. Harga jual tetap ditampilkan pada Penjualan. Peran mengikuti pengaman akses CK yang sudah dipakai. |
-| Tampilan dan aksesibilitas | Playwright Chromium 360 dan 1280 menjalankan pemeriksaan axe dan lebar halaman. Tema terang dan gelap diperiksa pada layar prototipe. Profil diperiksa di HP, laptop terbuka, dan laptop ciut. |
-| Antrean minor | Subjudul Stok hanya “Pergerakan barang” dan tombol “Buka faktur” tidak muncul. Profil memiliki satu aksi Keluar dan, ketika di atas tombol, lebarnya sama dengan tombol. |
+| Pemeriksaan proyek | Typecheck, lint, tes unit, dan build ekspor statis lulus. Regresi akses CK, kepala detail, dan Pembelian lulus 15/15 di Chromium 360. |
+| Menu Produksi | Inventory melihat Acuan Produksi, Acuan Packing, Rencana Produksi, dan Log Produksi dalam urutan brief. Tautan dan rute Daftar Log sudah hilang. |
+| Penjualan | Inventory melihat harga jual Outlet. Pilihan barang membedakan Produksi, Sub Produk, Produk kemasan, dan Bahan Baku yang boleh dijual. Bahan yang belum ditandai tidak muncul. Draf, ubah, penolakan stok minus di tanggal berikutnya, final, nota A4, dan Void diuji. |
+| U29 dan U32 | Identitas Faktur 16 px. Cek batas geometris membuktikan konversi `= 1.476.000 Dus (2.000pcs)` muat di dalam sel Diterima serta tidak tumpang tindih dengan isian, pada detail dan form di 360 dan 1280. |
+| U31 | Urutan Hapus, Ubah, Simpan Final dan posisi aksi utama di kanan diuji pada Penjualan. Urutan bilah draf Faktur diuji. Bilah PO, Opname, Terbuang, Bahan Baku, dan Supplier diperiksa terhadap aturan melalui kode. |
+| Tampilan | Playwright Chromium 360 dan 1280 memeriksa alur, axe, serta lebar halaman. Penjualan dicek juga di 820 px dalam tata letak satu kolom. |
 
-## Tangkapan terang untuk Owner
+## Tangkapan terang
 
-| Layar | Bukti | Apa yang perlu Owner nilai |
+| Layar | Bukti | Yang perlu Owner nilai |
 | --- | --- | --- |
-| Daftar Log | [HP](qa-screenshot/p8c/daftar-log-360.png) · [Laptop](qa-screenshot/p8c/daftar-log-1280.png) | Apakah nama produk yang tetap terlihat, filter, dan ikon mata membantu mencari log? |
-| Detail Log | [HP](qa-screenshot/p8c/detail-log-360.png) · [Laptop](qa-screenshot/p8c/detail-log-1280.png) | Apakah hasil, QC, dan riwayat packing mudah dibaca? |
-| Daftar Penjualan | [HP](qa-screenshot/p8c/daftar-penjualan-360.png) · [Laptop](qa-screenshot/p8c/daftar-penjualan-1280.png) | Apakah outlet, nomor dan status mudah ditemukan? |
-| Form Penjualan | [HP](qa-screenshot/p8c/form-penjualan-360.png) · [Laptop](qa-screenshot/p8c/form-penjualan-1280.png) | Apakah pemilihan barang serta letak jumlah dan harga per baris mudah dipakai? |
-| Detail Penjualan | [HP](qa-screenshot/p8c/detail-penjualan-360.png) · [Laptop](qa-screenshot/p8c/detail-penjualan-1280.png) | Apakah tombol Cetak, Void, dan ringkasan total berada di tempat yang pas? |
-| Daftar Stok | [HP](qa-screenshot/p8c/daftar-stok-360.png) · [Laptop](qa-screenshot/p8c/daftar-stok-1280.png) | Apakah subjudul yang lebih singkat terasa cukup? |
-| Menu profil | [HP](qa-screenshot/p8c/menu-profil-360.png) · [Laptop](qa-screenshot/p8c/menu-profil-1280.png) · [Laptop ciut](qa-screenshot/p8c/menu-profil-tertutup-1280.png) | Apakah profil sesuai mockup dan aksi Keluar mudah ditemukan saat sidebar ciut? |
+| Menu Produksi | [HP](qa-screenshot/p8c/menu-produksi-360.png) · [Laptop](qa-screenshot/p8c/menu-produksi-1280.png) | Urutan menu dan posisi Acuan Packing. |
+| Daftar Penjualan | [HP](qa-screenshot/p8c/daftar-penjualan-360.png) · [Laptop](qa-screenshot/p8c/daftar-penjualan-1280.png) | Pencarian dan letak aksi. |
+| Pilihan barang Penjualan | [HP](qa-screenshot/p8c/barang-penjualan-360.png) · [Laptop](qa-screenshot/p8c/barang-penjualan-1280.png) | Keterangan jenis barang di bawah nama. |
+| Form Penjualan | [HP](qa-screenshot/p8c/form-penjualan-360.png) · [Laptop](qa-screenshot/p8c/form-penjualan-1280.png) | Jumlah, harga jual per baris, dan posisi tombol. |
+| Detail Penjualan | [HP](qa-screenshot/p8c/detail-penjualan-360.png) · [Laptop](qa-screenshot/p8c/detail-penjualan-1280.png) | Ukuran nomor dokumen serta posisi Void dan Cetak. |
+| Faktur | [HP](qa-screenshot/p8c/faktur-konversi-360.png) · [Laptop](qa-screenshot/p8c/faktur-konversi-1280.png) | Keterbacaan konversi panjang dalam kolom Diterima. |
 
-## Belum diuji
-
-Cetak fisik, HP asli, login Google nyata, dan integrasi transaksi dengan database. Tautan Lanjutkan dari Draf Daftar Log menuju menu Log Produksi. Draf per dokumen belum berbagi keadaan dengan prototipe P8b, sebagaimana dicatat di DEV P8c. CI cabang dan penilaian Owner dilakukan setelah push.
+Cetak fisik, perangkat asli, serta integrasi Penjualan dengan database belum diuji. Acuan Packing menunggu cabang P8a. Perilaku fase 2 dua kolom di luar wilayah C#3.

@@ -16,10 +16,10 @@ export function CetakNota({ nota }: { nota: Nota }) {
       <p>Dari Central Kitchen · Kepada {nota.outlet}</p>
       <p>Prototipe · data contoh, belum tersimpan</p>
       <table>
-        <thead><tr>{["No.", "Produk", "Jumlah", "Satuan", "Harga satuan", "Subtotal"].map((label, i) =>
+        <thead><tr>{["No.", "Barang", "Jumlah", "Satuan", "Harga satuan", "Subtotal"].map((label, i) =>
           <th key={label} scope="col" className={i >= 4 ? "text-right" : ""}>{label}</th>)}</tr></thead>
-        <tbody>{nota.baris.map((r, i) => <tr key={r.produk}>
-          <td>{i + 1}</td><td>{barang(r.produk).nama}</td><td>{formatNumber(angka(r.jumlah) ?? 0)}</td><td>{barang(r.produk).satuan}</td>
+        <tbody>{nota.baris.map((r, i) => <tr key={r.barang}>
+          <td>{i + 1}</td><td>{barang(r.barang).nama}</td><td>{formatNumber(angka(r.jumlah) ?? 0)}</td><td>{barang(r.barang).satuan}</td>
           <td className="text-right">{formatRupiah(angka(r.harga) ?? 0)}</td><td className="text-right">{formatRupiah(subtotal(r))}</td>
         </tr>)}</tbody>
       </table>

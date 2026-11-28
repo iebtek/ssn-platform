@@ -975,12 +975,14 @@ function LayarPembelian({
                               )}
                             </TableCell>
                             <TableCell className="min-w-28 lg:min-w-0">
-                              <div className="flex items-center gap-2">
+                              <div className={faktur
+                                ? "ml-auto flex w-36 max-w-full flex-wrap items-center justify-end gap-x-2 gap-y-1 lg:w-48"
+                                : "flex items-center gap-2"}>
                                 <Input
                                   title={b.jumlah}
                                   id={"qty-" + i}
                                   aria-label={faktur ? "Diterima" : "Jumlah"}
-                                  className="text-right tabular-nums lg:w-24"
+                                  className={"text-right tabular-nums " + (faktur ? "w-24 shrink-0" : "lg:w-24")}
                                   disabled={terkunci}
                                   inputMode="decimal"
                                   value={b.jumlah}
@@ -990,12 +992,13 @@ function LayarPembelian({
                                 {lengkap ? (
                                   <p className="text-right text-xs text-muted-foreground">Lengkap</p>
                                 ) : b.satuan !== dasar && (
-                                  <p className="text-right text-xs text-muted-foreground">
+                                  <p className={"text-right text-xs text-muted-foreground" +
+                                    (faktur ? " min-w-0 max-w-full whitespace-normal wrap-anywhere" : "")}>
                                     = {formatNumber((angka(b.jumlah) ?? 0) * faktor)} {dasar}
                                   </p>
                                 )}
                                 {berlebih && (
-                                  <p className="text-xs text-destructive">
+                                  <p className="basis-full whitespace-normal text-right text-xs text-destructive">
                                     Diterima melebihi sisa.
                                   </p>
                                 )}
@@ -1098,6 +1101,19 @@ function LayarPembelian({
                   </>
                 ) : (
                   <>
+                    {tindakan.includes("void") && (
+                      <Button
+                        variant="outline"
+                        className="text-red-900 dark:text-red-200"
+                        disabled={sibuk}
+                        onClick={() => {
+                          setAlasan("");
+                          setDialog("void");
+                        }}
+                      >
+                        Void
+                      </Button>
+                    )}
                     {tindakan.includes("hapus") && (
                       <Button
                         variant="outline"
@@ -1122,21 +1138,8 @@ function LayarPembelian({
                       </Button>
                     )}
                     {tindakan.includes("final") && (
-                      <Button className={tombolUtamaHP} disabled={sibuk || !!petunjuk} onClick={() => siapkanFinal(dok, rows)}>
+                      <Button className={tombolUtamaHP + " max-md:col-start-2"} disabled={sibuk || !!petunjuk} onClick={() => siapkanFinal(dok, rows)}>
                         Simpan Final
-                      </Button>
-                    )}
-                    {tindakan.includes("void") && (
-                      <Button
-                        variant="outline"
-                        className="text-red-900 dark:text-red-200"
-                        disabled={sibuk}
-                        onClick={() => {
-                          setAlasan("");
-                          setDialog("void");
-                        }}
-                      >
-                        Void
                       </Button>
                     )}
                     {tindakan.includes("cetak") && (
@@ -1145,7 +1148,7 @@ function LayarPembelian({
                       </Button>
                     )}
                     {tindakan.includes("faktur") && (
-                      <Button disabled={sibuk} onClick={() => buatFaktur(dok, true)}>
+                      <Button className="max-md:col-start-2 max-md:whitespace-normal" disabled={sibuk} onClick={() => buatFaktur(dok, true)}>
                         Buat Faktur Pembelian
                       </Button>
                     )}

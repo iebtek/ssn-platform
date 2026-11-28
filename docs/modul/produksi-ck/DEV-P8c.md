@@ -1,11 +1,11 @@
-# P8c · Daftar Log dan Penjualan ke Outlet
+# P8c · Revisi P8r
 
-- Daftar Log membuka detail baca-saja dan mempertahankan filter saat kembali. Data contoh mencakup lima tahap produksi, draf, Void, serta QC packing yang gagal sebagian. Halaman ini tidak memuat harga, HPP (biaya produksi), atau margin.
-- Penjualan memakai dokumen lokal dalam memori. Draf belum mengurangi saldo. Final menggunakan saldo contoh dan mengurangi jumlah sejak tanggal dokumen. Validasi memeriksa saldo sejak tanggal itu sampai perubahan terakhir. Void memulihkan saldo dan menyimpan alasannya di riwayat. Nota A4 memakai logo Seblak Ngambek.
-- Harga jual Outlet muncul sebagai nilai awal dan boleh diubah. Produk dengan harga contoh yang belum ditentukan memakai isian harga kosong. Tiap produk contoh memakai satu satuan penjualan. Tidak ada penyimpanan atau permintaan data transaksi Prototipe ke Supabase. Masuk dan izin menu tetap lewat sistem login yang ada.
-- Keputusan 160 dipakai untuk akses. Inventory dapat membuka Daftar Log dan mencoba Penjualan bersama Owner dan Manager. Rencana dan Log diisi Inventory. Profil memakai nama workspace yang sedang aktif supaya label Central Kitchen tidak muncul di ruang lain.
+- Grup Produksi mengikuti keputusan 168. Acuan Packing masuk setelah Acuan Produksi, lalu Rencana Produksi dan Log Produksi. Rute Daftar Log dihapus. Halaman Acuan Packing memakai tampilan bawaan “Segera hadir” sampai P8a digabung.
+- Penjualan mengambil Produk, Sub Produk, Produk kemasan, dan Bahan Baku bertanda **Bisa dijual ke Outlet**. Kerupuk Kemasan memakai satu data Bahan Baku dengan harga awal Rp12.000. Jenis Dagang dihapus. Harga awal mengikuti contoh brief. Produk tanpa harga contoh perlu diisi ketika membuat penjualan.
+- Dokumen penjualan dan perubahan saldo tetap di memori. Draf tidak mengurangi saldo. Final memeriksa saldo saat tanggal penjualan hingga transaksi terakhir. Void memulihkan saldo dan alasan tercatat di riwayat. Penjualan tetap satu kolom seperti PO.
+- U29 memakai ukuran 16 px di komponen kepala detail. U31 menempatkan Hapus atau Void sebelum aksi lain dan menggeser aksi utama ke kolom kanan saat tombol ketiga jatuh ke baris kedua di HP. Bilah Bahan Baku dan Supplier sudah tampil Batal lalu Simpan.
+- U32 menggunakan sel Diterima dengan lebar terarah dan isi rata kanan. Konversi turun ke bawah isian bila lebarnya tidak cukup. Jika teks sangat panjang, teks bisa turun baris di dalam sel. Form Faktur tetap satu kolom sesuai brief. Gambar referensi dipakai untuk posisi konversi.
 
 ## Pertanyaan untuk PM
 
-1. Jenis Penjualan di brief menyebut Produksi dan Dagang, sementara Bumbu Kencur 250 g (Kemasan ulang) diberi harga jual Outlet. Prototipe menyertakan produk kemasan itu sesuai harga contoh. Mohon konfirmasi jenis yang boleh dijual sebelum penyambungan data.
-2. Draf Daftar Log memiliki tautan **Lanjutkan** ke menu Log Produksi. Daftar Log dan Log Produksi memakai contoh masing-masing. Penentuan kartu draf yang sama perlu disepakati saat penggabungan atau sambung data.
+Tidak ada keputusan tambahan yang dibutuhkan untuk prototipe ini. Tanda jual dan harga jual di form Bahan Baku menunggu penyambungan database sesuai brief.
