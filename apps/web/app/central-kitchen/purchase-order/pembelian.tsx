@@ -2,6 +2,7 @@
 import { bacaCacheDaftar, segarkanCacheDaftar } from "../_bersama/cache-ck";
 import { tombolUtamaHP } from "../_bersama/tabel";
 import { SatuanTersimpan } from "../_bersama/isian";
+import { InfoTelatInput, useInfoTelatInput } from "../_bersama/info-telat-input";
 
 import { GalatMuat, KerangkaMuat, useVersiSesiCK } from "../_bersama/muat";
 import Link from "next/link";
@@ -208,6 +209,10 @@ function LayarPembelian({
   const halamanBarang = usePagingDetail(rows);
   const [layar, setLayar] = useState<"daftar" | "form" | "detail">("daftar");
   const [dialog, setDialog] = useState<"" | "barang" | "final" | "void" | "cetak" | "hapus">("");
+  const infoTelat = useInfoTelatInput(
+    faktur && dialog === "final" ? dok.tanggal : "",
+    rows.filter((b) => (angka(b.jumlah) ?? 0) > 0).map((b) => b.bahan),
+  );
   const [pilihan, setPilihan] = useState<string[]>([]);
   const [cari, setCari] = useState("");
   const [kategori, setKategori] = useState<string[]>([]);
@@ -1328,9 +1333,15 @@ function LayarPembelian({
               diubah lagi. Lanjutkan?
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {faktur && dialog === "final" && <InfoTelatInput hasil={infoTelat} />}
           <AlertDialogFooter>
             <AlertDialogCancel>Batal</AlertDialogCancel>
-            <AlertDialogAction onClick={() => kirim(false)}>Ya, Simpan</AlertDialogAction>
+            <AlertDialogAction
+              disabled={faktur && (infoTelat.menyegarkan || !!infoTelat.galat)}
+              onClick={() => kirim(false)}
+            >
+              Ya, Simpan
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

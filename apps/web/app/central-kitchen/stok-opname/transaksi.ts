@@ -117,11 +117,13 @@ export async function detail(j: Jenis, id: string) {
     if (opname && g.rincian_satuan && typeof g.rincian_satuan === "object")
       for (const [s, n] of Object.entries(g.rincian_satuan))
         row.rincian[s] = n == null ? "" : formatNumber(Number(n));
-    const telat = gerak
-      .filter(
-        (k) => k.item_id === g.item_id && k.kolom_daftar === "Telat Input",
-      )
-      .reduce((n, k) => n + k.perubahan, 0);
+    const telatPerDokumen = new Map<string, number>();
+    for (const k of gerak) {
+      if (k.item_id !== g.item_id || k.kolom_daftar !== "Telat Input") continue;
+      telatPerDokumen.set(k.dokumen_id, (telatPerDokumen.get(k.dokumen_id) ?? 0) + Math.round(k.perubahan * 1000));
+    }
+    const aktif = [...telatPerDokumen.values()].filter((nilai) => nilai !== 0);
+    const telat = aktif.reduce((jumlah, nilai) => jumlah + nilai, 0) / 1000;
     const mutasi = gerak.find(
       (k) => k.item_id === g.item_id && k.jenis_mutasi !== "void",
     );
@@ -135,6 +137,7 @@ export async function detail(j: Jenis, id: string) {
           : null,
       selisih: opname ? g.selisih : null,
       telat,
+      jumlahDokumen: aktif.length,
       awal: gerak.some(
         (k) => k.item_id === g.item_id && k.kolom_daftar === "Awal",
       ),
