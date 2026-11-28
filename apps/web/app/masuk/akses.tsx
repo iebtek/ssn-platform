@@ -17,6 +17,7 @@ function areaHalaman(areas: Workspace[], pathname: string) {
 }
 
 const semuaArea = areaPeran("owner");
+type AksesPintu = Akses | { status: "galat-periksa" };
 
 function galatSementara(error: unknown) {
   if (!(error instanceof Error)) return false;
@@ -52,7 +53,8 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
   const hilang = !login && pathname !== "/" && !dikenal;
   const publikTanpaAkar = dikenal?.slug === outlet.slug || hilang;
   const publik = pathname === "/" || publikTanpaAkar;
-  const [akses, setAkses] = useState<Akses | { status: "galat-periksa" }>({ status: "memeriksa" });
+  const [akses, setAkses] = useState<AksesPintu>({ status: "memeriksa" });
+  const statusTerakhir = useRef<AksesPintu["status"]>("memeriksa");
   const cobaLagi = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -87,13 +89,17 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
     const saved = history.state?.ssnMasuk;
     const callback = saved === "belum" || saved === "dicabut" || saved === "gagal" ? saved : null;
     let checking = false;
+    function tampilkan(berikutnya: AksesPintu) {
+      statusTerakhir.current = berikutnya.status;
+      setAkses(berikutnya);
+    }
     function keMasuk() {
       alive = false;
       sessionStorage.setItem(tujuan, location.pathname + location.search + location.hash);
       location.replace("/masuk/");
     }
-    async function periksa() {
-      if (!alive || checking) return;
+    async function periksa(bolehLewatiGalat = false) {
+      if (!alive || checking || (!bolehLewatiGalat && statusTerakhir.current === "galat-periksa")) return;
       checking = true;
       try {
         const client = db();
@@ -102,11 +108,11 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
         if (sessionError) throw sessionError;
         if (!data.session || callback) {
           if (publik && !callback) {
-            setAkses({ status: "masuk" });
+            tampilkan({ status: "masuk" });
           } else if (!login) {
             keMasuk();
           } else {
-            setAkses({ status: callback ?? "masuk" });
+            tampilkan({ status: callback ?? "masuk" });
           }
           return;
         }
@@ -120,25 +126,27 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
           throw roleError;
         }
         if (!peran) {
-          if (hilang) setAkses({ status: "masuk" });
+          if (hilang) tampilkan({ status: "masuk" });
           else if (!login) location.replace("/masuk/");
-          else setAkses({ status: "dicabut" });
+          else tampilkan({ status: "dicabut" });
         } else if (login) {
           alive = false;
           kembali(peran);
         } else {
-          setAkses({ status: "aktif", nama: data.session.user.user_metadata.full_name || "Pengguna", peran });
+          tampilkan({ status: "aktif", nama: data.session.user.user_metadata.full_name || "Pengguna", peran });
         }
       } catch (error) {
         if (!alive) return;
         if (login && callback) {
-          setAkses({ status: callback });
+          tampilkan({ status: callback });
         } else if (galatSementara(error)) {
-          setAkses((sebelumnya) => sebelumnya.status === "aktif" ? sebelumnya : { status: "galat-periksa" });
+          if (statusTerakhir.current !== "aktif" && statusTerakhir.current !== "galat-periksa") {
+            tampilkan({ status: "galat-periksa" });
+          }
         } else if (login) {
-          setAkses({ status: error instanceof LoginBelumDisiapkan ? "konfigurasi" : "gagal" });
+          tampilkan({ status: error instanceof LoginBelumDisiapkan ? "konfigurasi" : "gagal" });
         } else if (publikTanpaAkar) {
-          setAkses({ status: "masuk" });
+          tampilkan({ status: "masuk" });
         } else {
           keMasuk();
         }
@@ -146,20 +154,21 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
         checking = false;
       }
     }
-    cobaLagi.current = () => { void periksa(); };
+    // Setelah galat awal, fokus dan interval tidak boleh menutup layar sebelum tombol diklik.
+    cobaLagi.current = () => { void periksa(true); };
     try {
       const { data } = db().auth.onAuthStateChange((event) => {
         if (event === "INITIAL_SESSION") return; // Sudah diperiksa saat efek dimulai.
         // Tunggu callback Auth melepas kunci sesi sebelum meminta peran.
         setTimeout(() => {
-          if (alive) void periksa();
+          void periksa(event === "SIGNED_OUT");
         }, 0);
       });
       unsubscribe = () => data.subscription.unsubscribe();
     } catch {
       /* periksa menampilkan kesalahan konfigurasi */
     }
-    void periksa();
+    void periksa(true);
     const refresh = () => {
       if (!document.hidden) void periksa();
     };

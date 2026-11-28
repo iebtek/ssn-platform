@@ -110,7 +110,7 @@ for (const peran of peranCK) {
       const nav = page.getByRole("navigation", { name: "Menu Central Kitchen" });
       await expect(nav.getByRole("link", { name: "Beranda Central Kitchen" })).toBeVisible();
       for (const [grup, menus] of Object.entries({
-        ...kelompok, Produksi: ["Acuan Produksi", "Rencana Produksi", "Log Produksi", "Daftar Log"],
+        ...kelompok, Produksi: ["Acuan Produksi", "Acuan Packing", "Rencana Produksi", "Log Produksi"],
       })) {
         const tombol = nav.getByRole("button", { name: grup, exact: true });
         if (await tombol.getAttribute("aria-expanded") !== "true") await tombol.click();

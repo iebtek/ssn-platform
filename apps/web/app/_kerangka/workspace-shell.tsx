@@ -1,13 +1,14 @@
 // Kiranism/next-shadcn-dashboard-starter · src/app/dashboard/layout.tsx + src/components/layout/{app-sidebar,header}.tsx
 "use client";
 import { useState, useSyncExternalStore } from "react";
-import { ChevronDown, ChevronsUpDown, PanelLeft } from "lucide-react";
+import { ChevronDown, ChevronsUpDown, LogOut, PanelLeft } from "lucide-react";
 import { labelPeran } from "@ssn/domain/peran";
 import { useAkses, keluar, type Akses } from "../masuk/sesi";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@ssn/ui/components/dropdown-menu";
@@ -43,8 +44,9 @@ import { centralKitchen, menuItems, menuPath, type Workspace } from "../gaya/wor
 import { ThemeToggle } from "../gaya/theme-toggle";
 import { Separator } from "../gaya/b/_ui/separator";
 
-function MenuAkun({ akses, onError }: { akses: Extract<Akses, { status: "aktif" }>; onError: () => void }) {
-  const { isMobile } = useSidebar();
+function MenuAkun({ akses, ruang, onError }: { akses: Extract<Akses, { status: "aktif" }>; ruang: string; onError: () => void }) {
+  const { isMobile, state } = useSidebar();
+  const kecil = !isMobile && state === "collapsed";
   const inisial = akses.nama
     .trim()
     .split(/\s+/)
@@ -70,16 +72,26 @@ function MenuAkun({ akses, onError }: { akses: Extract<Akses, { status: "aktif" 
                 <ChevronsUpDown className="ml-auto group-data-[collapsible=icon]:hidden" />
               </SidebarMenuButton>
             </DropdownMenuTrigger>
-            <DropdownMenuContent navigationLabel="Akun" side="top" align="start">
-              <DropdownMenuLabel>
-                {akses.nama} · {labelPeran[akses.peran]}
+            <DropdownMenuContent navigationLabel="Akun" side={kecil ? "right" : "top"}
+              align={kecil ? "end" : "start"}
+              className={kecil ? "w-56 max-w-(--radix-dropdown-menu-content-available-width)"
+                : "w-(--radix-dropdown-menu-trigger-width) min-w-0"}>
+              <DropdownMenuLabel className="flex min-w-0 items-center gap-2 p-2">
+                <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-sm font-semibold text-sidebar-accent-foreground">
+                  {inisial}
+                </span>
+                <span className="grid min-w-0 gap-0.5">
+                  <span className="truncate">{akses.nama}</span>
+                  <span className="whitespace-normal text-xs font-normal text-muted-foreground">{labelPeran[akses.peran]} · {ruang}</span>
+                </span>
               </DropdownMenuLabel>
+              <DropdownMenuSeparator />
               <DropdownMenuItem
                 onSelect={() => {
                   void keluar().catch(onError);
                 }}
               >
-                Keluar
+                <LogOut aria-hidden="true" /> Keluar
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -159,7 +171,7 @@ export function WorkspaceShell({
             </SidebarGroup>
           </SidebarContent>
 
-          {akses.status === "aktif" && <MenuAkun akses={akses} onError={() => setLogoutError(true)} />}
+          {akses.status === "aktif" && <MenuAkun akses={akses} ruang={space.name} onError={() => setLogoutError(true)} />}
         </Sidebar>
         <SidebarInset className="min-h-0 min-w-0 overflow-hidden outline-none md:ring-1 md:ring-foreground/10">
           <header className="flex shrink-0 flex-wrap items-center gap-1 border-b px-3 py-2 sm:h-14 sm:flex-nowrap sm:gap-3 sm:px-4 sm:py-0">
