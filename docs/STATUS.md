@@ -1,6 +1,6 @@
 # STATUS — SSN Platform
 
-> Terakhir diperbarui: 28 Nov 2026 (langkah 1–15 selesai dan digabung ke `main`; berikutnya 15b pangkas tes layar, lalu 16 persiapan Prod).
+> Terakhir diperbarui: 28 Nov 2026 pagi (langkah 1–15b selesai di `main`; langkah 16 berjalan: pemantauan galat dan kecepatan; berikutnya 17 uji tim CK).
 
 ## Ringkasan langkah menuju LIVE CK fase 1
 Kerja paralel 3 agent Codex (C#1, C#2, C#3) dalam gelombang, tiap agent punya wilayah berkas sendiri supaya tidak bentrok (owner 1 A, 27 Nov). Aturan di `AGENTS.md` bagian "Kerja paralel 3 agent". Email stok menipis ditunda sampai setelah live (owner 2 A, keputusan 153). Owner mencoba hasil lewat link pratinjau Cloudflare per cabang (owner 3 A): `https://codex-<id>-stag.sngroup.workers.dev`, terbukti jalan 27 Nov setelah blok `previews` ditambahkan ke `wrangler.jsonc`.
@@ -24,8 +24,8 @@ Kerja paralel 3 agent Codex (C#1, C#2, C#3) dalam gelombang, tiap agent punya wi
 | 14b | **Putaran B** · Komponen bersama di P4/P5 (filter tanggal model Majoo, Select, pemilih tanggal), Barang Dipesan PO model tabel Faktur, jarak tepi tabel U19, teks konversi U20, CI hemat (cabang hanya tes areanya, cache browser, tema gelap hanya laptop, push dokumen tanpa CI) | C#1 | ✅ owner approve, CI cabang hijau, digabung 27 Nov (`e956ed8`). Mockup HTML disetujui owner sebelum dikerjakan (`referensi-owner-putaran-b/`) |
 | 14c | **Putaran C** · Data Utama, breadcrumb grup, Satuan bahan model tabel, status berikon U23, isi tabel satu baris U21, paging detail U22, perbaikan "Memuat…" tanpa akhir + animasi memuat | C#1, C#2, C#3 | ✅ CI cabang + main hijau, digabung 28 Nov (`85f0baa`); menunggu owner cek sekali di Staging |
 | 15 | Uji alur lengkap PO → Faktur → Stok → Opname + perbaikan (`docs/brief/P345-uji-alur.md`, diperbarui 28 Nov) | C#1, C#2, C#3, PM | ✅ CI cabang hijau (run 46059711396), digabung 28 Nov (`4d54ba8`): U24 kepala detail bersama, U25–U28, tombol utama HP 44 px, uji akses per peran, uji alur pembelian/stok, cocok buku stok (SQL), galat koneksi "Coba lagi"; menunggu owner cek Staging |
-| 15b | Pangkas tes layar: tetap alur, akses, cek terukur; buang tangkapan banding terang/gelap, tes bukti putaran, duplikat; agent di laptop hanya `test:e2e:cepat` (HP Chrome), 3 proyek di CI (`docs/brief/P345-pangkas-tes-layar.md`, owner 1 A, 2 A 28 Nov) | C#1 | berjalan 28 Nov (owner 1 A, 2 A) |
-| 16 | Siapkan Prod: buka kunci jalur Prod, pemantauan galat, uji kecepatan HP 4G | PM, Owner, C#2, C#3 | berjalan 28 Nov (owner 1 A, 2 A): C#2 kecepatan + sembunyikan "Contoh gaya" + gladi impor (`docs/brief/P6k-kecepatan-dan-rapi-live.md`); C#3 pemantauan galat Sentry gratis, owner buat akun (`docs/brief/P6g-pemantauan-galat.md`); buka kunci Prod setelah langkah 17 |
+| 15b | Pangkas tes layar: tetap alur, akses, cek terukur; buang tangkapan banding terang/gelap, tes bukti putaran, duplikat; agent di laptop hanya `test:e2e:cepat` (HP Chrome), 3 proyek di CI (`docs/brief/P345-pangkas-tes-layar.md`) | C#1 | ✅ CI cabang hijau, digabung 28 Nov (`3787fb4`): 241 → 156 skenario, 404 PNG lama dihapus, `referensi-*` utuh. Waktu sesudah (16,8 mnt) diukur saat laptop dipakai 3 agent; patokan nyata = durasi CI. Daftar penilaian owner masuk `PANDUAN-UJI-TIM-CK.md` bagian E |
+| 16 | Siapkan Prod: buka kunci jalur Prod, pemantauan galat, uji kecepatan HP 4G | PM, Owner, C#2, C#3 | ⏳ 28 Nov. **P6g Sentry** (C#3, `codex/p6g`): selesai, ringan 1,4 KB, privasi ketat; owner sudah buat akun Sentry (data di EU), DSN terpasang di Worker `stag`, simpan IP dimatikan; CI cabang: 1 tes WebKit area HRD gagal tak terkait → uji ulang. **P6k kecepatan** (C#2, `codex/p6k`): "Contoh gaya" disembunyikan, gladi impor lulus (122/52/28, simpan 0,9 dtk), kunjungan ulang menu ±0,1 dtk, simpan Terbuang 0,85 dtk; pindah pertama ±0,6 dtk dan JS 290–380 KiB diterima sementara (dinilai di HP asli langkah 17); CI cabang gagal 8 tes (menu gaya + dialog tanggal) → diperbaiki C#2. Buka kunci Prod setelah langkah 17 |
 | 17 | Uji owner + tim CK di Staging (HP asli, per peran) | Owner, tim CK | draf panduan siap: `docs/modul/produksi-ck/PANDUAN-UJI-TIM-CK.md` |
 | 18 | Rilis note, izin owner, impor data ke Prod, Supplier, Stok Opname awal | PM, Owner | belum |
 | 19 | 🚀 LIVE, lalu jalan paralel dengan Majoo ≥ 2 minggu | Tim CK | belum |
@@ -64,11 +64,11 @@ Kerja paralel 3 agent Codex (C#1, C#2, C#3) dalam gelombang, tiap agent punya wi
 Perkiraan kajian 7–10 minggu sampai fase 1 live; diukur ulang setelah P1 (P0 kode selesai ±25 menit, penentu kecepatan = uji owner).
 
 ## Agent Codex yang berjalan
-| Nama | Gelombang 0 | Gelombang 1 |
-|---|---|---|
-| C#1 | ✅ P3a digabung | P3 Data induk (`.worktrees/p3`) |
-| C#2 | ✅ P3i digabung | P4 Pembelian (`.worktrees/p4`) |
-| C#3 | ✅ P6c digabung | P5 Stok (`.worktrees/p5`) |
+| Nama | Gelombang 0 | Gelombang 1 | Langkah 15–16 (28 Nov) |
+|---|---|---|---|
+| C#1 | ✅ P3a digabung | ✅ P3 Data induk | ✅ integrasi langkah 15, ✅ 15b pangkas tes (`.worktrees/p3`) |
+| C#2 | ✅ P3i digabung | ✅ P4 Pembelian | P6k kecepatan, `codex/p6k` (`.worktrees/p4`) |
+| C#3 | ✅ P6c digabung | ✅ P5 Stok | P6g Sentry, `codex/p6g` (`.worktrees/p5`) |
 
 Cara kerja baru mulai gelombang 1 (owner 27 Nov): PM menjalankan Codex langsung (`codex exec`), owner memantau lewat `python3 ~/Documents/claude-project/alat-pm/pantau-codex.py`. Nomor sesi agent di `~/Documents/claude-project/alat-pm/agents.json`. Sesi gelombang 1: C#1 `01a21b3d-0039-7772-8843-bb2759deba2d`, C#2 `01a21b3d-0039-70e1-8d6c-9a76e1a509e3`, C#3 `01a21b4a-b9d0-7980-b274-2c4e093eaa18`. 27 Nov 11.37: ketiganya berhenti karena kredit workspace Codex habis (`workspace_owner_credits_depleted`); kerja tersimpan di worktree, dilanjutkan dengan `codex exec resume <sesi>` setelah kredit tersedia. Brief gelombang 0: `docs/brief/P3a-fondasi-layar-ck.md`, `P3i-logika-impor-awal.md`, `P6c-jalur-prod-terkunci.md`. Semua tab lama boleh ditutup.
 
