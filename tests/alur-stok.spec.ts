@@ -138,7 +138,19 @@ test("Alur CK · Faktur, Opname dan Terbuang bertemu di Daftar Stok", async ({ b
       await expect(link).toHaveAttribute("href", tujuan + "?id=" + dok.id + "&stok=" + id);
       await link.click();
       await expect(page.getByRole("link", { name: "Kembali ke Detail Stok" })).toBeVisible();
-      await page.getByRole("link", { name: "Kembali ke Detail Stok" }).click();
+      // Detail Stok mengambil kartu barang lagi setelah kembali dari dokumen.
+      const kembali = page.getByRole("link", { name: "Kembali ke Detail Stok" });
+      await expect(kembali).toHaveAttribute("href", stok + "?stok=" + id);
+      const [kartu] = await Promise.all([
+        page.waitForResponse((respons) => {
+          const url = new URL(respons.url());
+          return url.pathname === "/rest/v1/ck_kartu_stok" && url.searchParams.get("item_id") === "eq." + id;
+        }),
+        kembali.click(),
+      ]);
+      expect(kartu.ok()).toBe(true);
+      await expect(page).toHaveURL(stok + "?stok=" + id);
+      await expect(page.getByRole("heading", { name: "Pergerakan Stok", exact: true })).toBeVisible();
     }
     await page.goto(terbuang + "?id=" + buang.id);
     await tombol("Void").click();
