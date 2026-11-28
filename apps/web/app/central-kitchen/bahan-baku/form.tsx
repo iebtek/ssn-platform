@@ -1,7 +1,6 @@
 "use client";
 import { KepalaDetail } from "../_bersama/kepala-detail";
-import { AturKategori, type Kategori } from "../_bersama/atur-kategori";
-import { Pilihan } from "../_bersama/pilihan";
+import { AturKategori, PilihanKategori, type Kategori } from "../_bersama/atur-kategori";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { LockKeyhole, Plus, Trash2 } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "../_bersama/tabel-dasar";
@@ -183,21 +182,14 @@ export function FormBahan({
               <Input name="sku" defaultValue={bahan?.sku} required />
             </Isian>
             <Isian label="Kategori">
-              <Pilihan
-                value={kat}
-                ubah={(pilihan) => {
-                  if (pilihan !== "atur") {
-                    setKat(pilihan);
-                    return;
-                  }
+              <PilihanKategori
+                nilai={kat}
+                daftar={daftarKategori}
+                pilih={setKat}
+                atur={() => {
                   setAturKategori(true);
                   void muatKategori();
                 }}
-                opsi={[
-                  { label: "Pilih kategori", value: "" },
-                  ...daftarKategori.map((k) => ({ label: k.nama, value: k.id })),
-                  { label: "Atur kategori…", value: "atur" },
-                ]}
               />
             </Isian>
             <StatusInduk nilai={bahan?.status} onUbah={setAktif} />

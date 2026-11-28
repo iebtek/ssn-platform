@@ -31,13 +31,31 @@ test("P7k · Inventory mengatur kategori Bahan Baku", async ({ page }, info) => 
     has: page.getByRole("cell", { name: nama, exact: true }),
   });
 
-  async function buka() {
+  const folder = "docs/modul/produksi-ck/qa-screenshot/p7k";
+  async function tangkap(nama: string) {
+    if (process.env.P7K_GAMBAR !== "1" || !info.project.name.startsWith("chromium")) return;
+    await mkdir(folder, { recursive: true });
+    await page.screenshot({
+      path: folder + "/" + nama + "-" + page.viewportSize()!.width + ".png",
+      animations: "disabled", scale: "css",
+    });
+  }
+
+  async function buka(gambar = false) {
     await kategori.click();
     const pilihan = page.getByRole("option");
-    await expect(pilihan.last()).toHaveText("Atur kategori…");
+    const atur = pilihan.last();
+    await expect(atur).toHaveText("Atur kategori…");
+    await expect(atur).toHaveCSS("font-weight", "500");
+    await expect(atur.locator("svg.lucide-pencil").first()).toBeVisible();
+    await expect(page.locator('[data-slot="select-separator"] + [role="option"]')).toHaveText("Atur kategori…");
+    if (gambar && process.env.P7K_GAMBAR === "1") {
+      await atur.scrollIntoViewIfNeeded();
+      await tangkap("pilihan-kategori");
+    }
     const [daftar] = await Promise.all([
       page.waitForResponse((r) => new URL(r.url()).pathname.endsWith("/rpc/ck_kategori_daftar")),
-      pilihan.last().click(),
+      atur.click(),
     ]);
     expect(daftar.ok(), daftar.ok() ? undefined : await daftar.text()).toBe(true);
     await expect(dialog.getByRole("table", { name: "Kategori" })).toBeVisible();
@@ -50,7 +68,7 @@ test("P7k · Inventory mengatur kategori Bahan Baku", async ({ page }, info) => 
 
   await page.goto("/central-kitchen/bahan-baku/");
   await page.getByRole("button", { name: "Buat bahan baku", exact: true }).click();
-  await buka();
+  await buka(true);
   await buat(tetap);
   await isian.fill(tetap.toUpperCase());
   await tambah.click();
@@ -82,18 +100,17 @@ test("P7k · Inventory mengatur kategori Bahan Baku", async ({ page }, info) => 
   await expect(row(ganti)).toBeVisible();
   await buat(lepas);
   await cek(page);
-  if (process.env.P7K_GAMBAR === "1" && info.project.name.startsWith("chromium")) {
-    const folder = "docs/modul/produksi-ck/qa-screenshot/p7k";
-    await mkdir(folder, { recursive: true });
+  if (process.env.P7K_GAMBAR === "1") {
     await row(ganti).scrollIntoViewIfNeeded();
-    await page.screenshot({
-      path: folder + "/atur-kategori-" + page.viewportSize()!.width + ".png",
-      animations: "disabled", scale: "css",
-    });
+    await tangkap("atur-kategori");
   }
 
   await row(lepas).getByRole("button", { name: "Hapus " + lepas, exact: true }).click();
   const konfirmasi = page.getByRole("alertdialog");
+  await expect(konfirmasi.getByRole("button", { name: "Batal", exact: true })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(row(lepas)).toBeVisible();
+  await row(lepas).getByRole("button", { name: "Hapus " + lepas, exact: true }).click();
   await konfirmasi.getByRole("button", { name: "Hapus", exact: true }).click();
   await expect(row(lepas)).toHaveCount(0);
   await selesai.click();
