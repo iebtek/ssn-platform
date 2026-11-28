@@ -89,7 +89,14 @@ begin
      return next is_empty(format('select * from public.%I',v.table_name),r||' '||v.table_name);
    end loop;
    for v in select proname from pg_proc where pronamespace='public'::regnamespace and left(proname,3)='ck_' loop
-     q:=case when v.proname='ck_rekap_stok' then 'current_date,current_date' else '''{}''::jsonb' end;
+     q:=case v.proname
+       when 'ck_rekap_stok' then 'current_date,current_date'
+       when 'ck_kategori_daftar' then '''bahan'''
+       when 'ck_kategori_tambah' then 'null::text,''bahan'''
+       when 'ck_kategori_ubah' then 'null::uuid,null::text'
+       when 'ck_kategori_hapus' then 'null::uuid'
+       else '''{}''::jsonb'
+     end;
      return next throws_ok(format('select public.%I(%s)',v.proname,q),'42501','AKSES_DITOLAK',r||' '||v.proname);
    end loop;
  end if;
