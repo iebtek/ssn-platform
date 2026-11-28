@@ -7,7 +7,7 @@
 - Mengikuti mockup layar 5, produk Hari Ini muncul di tabel Log yang sama dengan baris historis. PRD 168 menyebut kartu Hari Ini. Layar 7–11 menampilkan curah dan QC dari penyimpanan yang sama. Bahan tanpa varian packing dapat diselesaikan langsung dengan sisa tetap sebagai curah.
 - P8b menghapus tautan Daftar Log dari layar Log. Perubahan menu utama dan identitas U29 berada di wilayah C#3. Hasil Fase 1 lainnya dipertahankan.
 
-## Pertanyaan untuk PM
+## Keputusan untuk integrasi
 
-1. Saat integrasi, apakah Void Rencana per tanggal tetap hanya membatalkan baris yang belum dimasak, seperti prototipe ini? Bagaimana tampilannya jika semua baris sudah dimasak?
-2. Untuk perubahan packing yang sudah tersimpan, prototipe menghitung ulang baris yang sama. Integrasi perlu menetapkan tanggal koreksi buku stok ketika tanggal packing yang lama ikut diedit.
+1. Void Rencana hanya membatalkan baris yang belum dimasak. Jika semua baris sudah dimasak, tombol Void nonaktif dan tampilkan petunjuk “Semua produk sudah dimasak. Batalkan lewat Void di Log.”
+2. Saat mengoreksi packing tersimpan, balik baris lama pada tanggal packing lama dan catat ulang pada tanggal packing baru. Kedua transaksi memakai label “Koreksi” dan nomor Log.

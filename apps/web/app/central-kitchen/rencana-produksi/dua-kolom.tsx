@@ -3,7 +3,7 @@ import { ringkasanKelas } from "../_bersama/tabel";
 import styles from "./dua-kolom.module.css";
 
 export function DuaKolom({ kepala, isi, ringkasan, angka, tindakan }: {
-  kepala: ReactNode; isi: ReactNode; ringkasan: ReactNode; angka: ReactNode; tindakan: ReactNode;
+  kepala: ReactNode; isi: ReactNode; ringkasan: ReactNode; angka: { label: string; nilai: string }; tindakan: ReactNode;
 }) {
   return <section className={styles.wadah + " grid min-w-0 flex-1 content-start gap-4"}>
     {kepala}
@@ -12,7 +12,10 @@ export function DuaKolom({ kepala, isi, ringkasan, angka, tindakan }: {
       <div data-ringkasan className={styles.samping}>{ringkasan}</div>
     </div>
     <div data-bilah className={ringkasanKelas + " " + styles.bilah}>
-      <div data-angka-bilah className={styles.angka + " text-sm font-medium"}>{angka}</div>
+      <p data-angka-bilah className={styles.angka + " flex items-center justify-between gap-x-2"}>
+        <span className="text-sm">{angka.label}</span>
+        <output className="text-right text-xl font-bold tabular-nums">{angka.nilai}</output>
+      </p>
       <div className={styles.tombol}>{tindakan}</div>
     </div>
   </section>;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { CircleCheck, TriangleAlert } from "lucide-react";
+import { CircleCheck, Plus, TriangleAlert } from "lucide-react";
 import { formatNumber, formatRupiah } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@ssn/ui/components/alert-dialog";
@@ -68,6 +68,7 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
   const semuaPacking = log?.packing ?? [];
   const membuatPackingAwal = !!log && !baca && !!p?.kemasan.length && semuaPacking.length === 0 && formPacking === undefined;
   const pending = formPacking ?? (membuatPackingAwal ? isianPacking(log.produk, log.masak.tanggal, 0) : undefined);
+  const tahapAktif = baca ? 2 : pending || semuaPacking.length > 0 ? 1 : 0;
   const dataPending: Packing | undefined = pending && {
     tanggal: pending.tanggal, pic: pending.pic.trim(), dibuang: n(pending.dibuang), catatan: pending.catatan.trim(),
     baris: pending.baris.map((r) => ({ id: r.id, jumlah: n(r.jumlah), gagal: n(r.gagal) }))
@@ -171,11 +172,13 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
         <KepalaDetail judul="Log Produksi" identitas={(log?.id ?? rencana?.nomorLog ?? nomorOtomatis) + (p ? " · " + p.nama : "")} />
         <LencanaLog status={status} />
       </div>
-      <ol aria-label="Tahap Log Produksi" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-        {["Dimasak", "Dipacking", "Selesai"].map((v, i) => <li key={v} aria-current={v === status ? "step" : undefined}
-          className={v === status ? "font-semibold" : "text-muted-foreground"}>
-          {i > 0 && <span aria-hidden="true" className="mr-2">›</span>}{v}
-        </li>)}
+      <ol aria-label="Tahap Log Produksi" className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+        {(["Dimasak", "Dipacking", "Selesai"] as const).map((tahap, i) => (
+          <li key={tahap} aria-current={i === tahapAktif ? "step" : undefined} className="flex items-center gap-1.5">
+            {i > 0 && <span aria-hidden="true" className="text-xs text-muted-foreground">›</span>}
+            <LencanaLog status={tahap} pudar={i > tahapAktif} />
+          </li>
+        ))}
       </ol>
       {pesan && <Pesan>{pesan}</Pesan>}
       {galat && <Pesan jenis="galat">{galat}</Pesan>}
@@ -221,7 +224,7 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
       </Card>)}
       {pending && p && <Card className={kartuIsian}>
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Packing ke-{pending.indeks + 1}</h2>
-          <Button variant="outline" onClick={() => setKemasanDipilih(pending.baris.map((r) => r.id))}>Atur Kemasan</Button></div>
+          <Button variant="outline" onClick={() => setKemasanDipilih(pending.baris.map((r) => r.id))}><Plus aria-hidden="true" className="size-4" /> Atur Kemasan</Button></div>
         <div className="grid gap-3 sm:grid-cols-2">
           <Isian id="tanggal-packing" label="Tanggal Packing"><PilihTanggal id="tanggal-packing" nilai={pending.tanggal} ubah={(tanggal) => ubahPacking((v) => ({ ...v, tanggal }))} /></Isian>
           <Isian id="pic-packing" label="PIC"><PIC id="pic-packing" nilai={pending.pic} ubah={(pic) => ubahPacking((v) => ({ ...v, pic }))} /></Isian>
@@ -293,7 +296,8 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
       {pending && dataPending && p && ukuranPacking(p.id, dataPending).gagal > 0
         ? <p className="text-xs">Gagal QC {qty(ukuranPacking(p.id, dataPending).gagal)} masuk Stok Terbuang {tanggalID(dataPending.tanggal)}.</p>
         : <p className="text-xs text-muted-foreground">Sisa curah bisa dipacking lagi atau tetap menjadi stok curah.</p>}
-    </>} />} angka={!log ? "Hasil real " + (real ? qty(hasilMasak) : "—") : baca ? "Total waste " + qty(waste.total) : "Sisa curah " + qty(sisa)}
+    </>} />} angka={!log ? { label: "Hasil real", nilai: real ? qty(hasilMasak) : "—" }
+      : baca ? { label: "Total waste", nilai: qty(waste.total) } : { label: "Sisa curah", nilai: qty(sisa) }}
       tindakan={!log ? <>
         <Button variant="outline" className={tombolUtamaHP} onClick={kembali}>Batal</Button>
         <Button className={tombolUtamaHP} onClick={periksaMasak}>Simpan hasil masak</Button>

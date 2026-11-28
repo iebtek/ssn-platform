@@ -35,7 +35,13 @@ async function layout(page: Page, lebar: number, dua: boolean) {
     await expect(page.locator("[data-angka-bilah]")).toBeHidden();
   } else {
     expect(a!.y + a!.height).toBeLessThan(b!.y);
-    await expect(page.locator("[data-angka-bilah]")).toBeVisible();
+    const angka = page.locator("[data-angka-bilah]");
+    const label = angka.locator("span");
+    const nilai = angka.locator("output");
+    await expect(angka).toBeVisible();
+    await expect(nilai).toHaveCSS("font-size", "20px");
+    await expect(nilai).toHaveCSS("font-weight", "700");
+    expect((await label.boundingBox())!.x).toBeLessThan((await nilai.boundingBox())!.x);
   }
 }
 
@@ -71,6 +77,18 @@ for (const tema of ["terang", "gelap"]) {
       const { violations } = await new AxeBuilder({ page }).analyze();
       expect(violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
     }
+    async function tahap(aktif: number) {
+      const daftar = page.getByRole("list", { name: "Tahap Log Produksi" });
+      const langkah = daftar.getByRole("listitem");
+      await expect(langkah).toHaveCount(3);
+      for (const [i, nama] of ["Dimasak", "Dipacking", "Selesai"].entries()) {
+        const lencana = langkah.nth(i).getByText(nama, { exact: true });
+        const ikon = lencana.locator("svg");
+        await expect(ikon).toBeVisible();
+        await expect(ikon).toHaveCSS("opacity", i > aktif ? "0.4" : "1");
+      }
+      await expect(langkah.nth(aktif)).toHaveAttribute("aria-current", "step");
+    }
     const input = (nama: string) => page.getByRole("textbox", { name: nama, exact: true });
     const kirim = async (nama: string) => { await aksi(nama).click(); await aksi("Ya, Simpan").click(); };
 
@@ -84,6 +102,7 @@ for (const tema of ["terang", "gelap"]) {
       await layout(page, 820, false);
       await page.setViewportSize(viewport!);
     }
+    await expect(aksi("Atur Produk").locator("svg.lucide-plus")).toBeVisible();
     await expect(input("Batch " + adonan)).toBeDisabled();
     await expect(page.getByRole("button", { name: /Aktifkan|Acuan Baru|Tambah Acuan Packing/i })).toHaveCount(0);
     await expect(input("PIC " + minyak)).toHaveAccessibleDescription("14/40");
@@ -111,6 +130,7 @@ for (const tema of ["terang", "gelap"]) {
     await input("Takaran setelah ditimbang [Contoh] Bawang Putih").fill("1080");
     await expect(page.locator("[data-ringkasan]")).toContainText(/Rp\s*4\.552/);
     await expect(page.getByRole("status").filter({ hasText: "akan minus" })).toContainText("300 g");
+    await tahap(0);
     await tangkap("log-masak");
     await axe();
     await kirim("Simpan hasil masak");
@@ -123,7 +143,10 @@ for (const tema of ["terang", "gelap"]) {
     await aksi("Simpan packing").click();
     await expect(page.getByRole("alert").filter({ hasText: "Isi Catatan QC" })).toBeVisible();
     await input("Catatan QC").fill("Segel bocor");
+    await expect(aksi("Atur Kemasan").locator("svg.lucide-plus")).toBeVisible();
+    await tahap(1);
     await tangkap("log-packing-1");
+    await axe();
     await kirim("Simpan packing");
     await expect(page.getByRole("status").filter({ hasText: "Stok Terbuang Gagal QC" })).toContainText("300 g");
     await tangkap("log-dipacking");
@@ -143,6 +166,7 @@ for (const tema of ["terang", "gelap"]) {
     await aksi("Selesaikan").click();
     await expect(page.locator("[data-ringkasan]")).toContainText("600 g · 6,7%");
     await expect(page.getByRole("heading", { name: "Modal Aktual" })).toBeVisible();
+    await tahap(2);
     await tangkap("log-selesai");
     await axe();
 

@@ -80,7 +80,7 @@ export default function RencanaProduksi() {
     <Card className={kartuIsian}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">Produk yang Dimasak</h2>
-        <Button variant="outline" onClick={() => { setPilih(baris.map((r) => r.produk)); setCari(""); }}><Plus aria-hidden="true" /> Atur Produk</Button>
+        <Button variant="outline" onClick={() => { setPilih(baris.map((r) => r.produk)); setCari(""); }}><Plus aria-hidden="true" className="size-4" /> Atur Produk</Button>
       </div>
       {baris.length ? <TabelProduksi nama="Produk yang Dimasak" kolom={["Produk", "Batch", "PIC", "Prioritas"]} angka={["Batch"]}
         baris={baris.map((r) => {
@@ -149,7 +149,7 @@ export default function RencanaProduksi() {
     {kurang.map((r) => <div key={r.id} className="space-y-1"><Status nilai="Menipis" />
       <p className="text-sm">{r.nama} kurang {jumlahSatuan(r.kurang, r.satuan)}</p></div>)}
     {kurang.length > 0 && <p className="text-xs text-muted-foreground">Rencana tetap bisa disimpan.</p>}
-  </Card>} angka={kurang.length + " bahan kurang"} tindakan={<>
+  </Card>} angka={{ label: "Bahan kurang", nilai: formatNumber(kurang.length) }} tindakan={<>
     <Button variant="outline" className={tombolUtamaHP + " border-destructive/35 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))] hover:bg-destructive/10"} disabled={!bisaVoid} onClick={() => setKonfirmasi(true)}>Void</Button>
     <Button variant="outline" className={tombolUtamaHP} onClick={lupas}>Batal</Button>
     <Button className={tombolUtamaHP + " col-span-2"} onClick={simpan}>Simpan</Button>

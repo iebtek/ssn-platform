@@ -17,6 +17,8 @@ Tangkapan tambahan HP menampilkan [peringatan packing kedua](qa-screenshot/p8b/l
 
 ## Kriteria dan bukti
 
+- Tinjauan PM: kedua tombol Atur memakai ikon Plus. Lencana tahap aktif dan tahap lewat memakai warna penuh, sementara latar dan ikon tahap berikutnya dibuat pudar dengan kontras teks tetap terbaca. Bilah bawah menampilkan label di kiri dan angka tebal 20 px di kanan. Tes memeriksa ikon, tahap aktif, dan posisi serta ukuran angka.
+
 - `pnpm typecheck`, `pnpm lint`, `pnpm test`, build statis jalur 2, dan tiga tes fungsi murni P8b lulus.
 - Empat alur Playwright P8b mencakup 360 dan 1280 dalam tema terang dan gelap. Tes memeriksa axe, tidak ada luapan halaman, serta U30 pada 820 dan 1280 untuk Rencana dan Log.
 - Inventory melihat modal Rp4.552 per 100 g sebelum dikemas. Tes memeriksa simpan walau stok minus, kewajiban catatan QC, batas curah sebelum packing kedua, sisa curah 200 g, waste 600 g atau 6,7%, dan kunci baris Rencana setelah tahapan Log. [Tes browser](../../../tests/p8b-produksi.spec.ts) · [Tes fungsi murni](../../../tests/p8b-aturan.test.mjs)
