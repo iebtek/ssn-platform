@@ -18,7 +18,7 @@ export function KepalaDetail({ kembali, judul, status, identitas }: {
           <h1 className="text-2xl font-bold tracking-tight">{judul}</h1>
           {status && <Status nilai={status} />}
         </div>
-        {identitas && <p className="text-sm text-muted-foreground"><TeksSel className="block max-w-full">{identitas}</TeksSel></p>}
+        {identitas && <p className="text-base text-muted-foreground"><TeksSel className="block max-w-full">{identitas}</TeksSel></p>}
       </div>
     </header>
   );

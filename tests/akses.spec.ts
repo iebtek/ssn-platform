@@ -246,20 +246,42 @@ for (const [alamat, peran, tujuan, judul, label] of [
     test.use({ storageState: async ({ alias }, lanjut) => lanjut(storageUji(await sesiUji(alias, peran, true))) });
 
     test("Pemeriksaan akses dapat dicoba ulang dari " + alamat, async ({ page, isMobile }) => {
+      const kunci = "qa-coba-akses";
+      await page.addInitScript((kunci) => {
+        const fetchAsli = window.fetch;
+        let sudahPeriksa = false;
+        window.fetch = (input, init) => {
+          const url = input instanceof Request ? input.url : String(input);
+          if (!url.endsWith("/rest/v1/rpc/peran_saya")) return fetchAsli(input, init);
+          if (sudahPeriksa && !sessionStorage.getItem(kunci)) sessionStorage.setItem(kunci, "otomatis");
+          sudahPeriksa = true;
+          return fetchAsli(input, init);
+        };
+      }, kunci);
       // Ganggu sekali. Setelah itu browser membaca respons Supabase langsung.
       await page.route(periksaPeran, (route) => route.abort("internetdisconnected"), { times: 1 });
       await page.goto(alamat);
 
       const galat = page.getByRole("alert").filter({ hasText: "Koneksi lambat atau terputus." });
-      await expect(galat).toContainText("Koneksi lambat atau terputus.");
+      const coba = galat.getByRole("button", { name: "Coba lagi", exact: true });
+      await expect(coba).toBeVisible();
+      await coba.evaluate((tombol, kunci) => {
+        tombol.addEventListener("click", () => {
+          if (!sessionStorage.getItem(kunci)) sessionStorage.setItem(kunci, "klik");
+        }, { once: true, capture: true });
+        window.dispatchEvent(new Event("focus"));
+        document.dispatchEvent(new Event("visibilitychange"));
+      }, kunci);
+      await expect(galat).toBeVisible();
       await expect(page).toHaveURL((url) => url.pathname === alamat);
       const [izin] = await Promise.all([
         page.waitForResponse(periksaPeran),
-        galat.getByRole("button", { name: "Coba lagi", exact: true }).click(),
+        coba.click(),
       ]);
       expect(izin.ok()).toBe(true);
       await expect(page).toHaveURL((url) => url.pathname === tujuan);
       await expect(page.getByRole("heading", { name: judul, exact: true })).toBeVisible();
+      expect(await page.evaluate((kunci) => sessionStorage.getItem(kunci), kunci)).toBe("klik");
       await expect(galat).toHaveCount(0);
       if (isMobile) await page.getByRole("button", { name: "Buka atau tutup menu" }).click();
       await expect(page.getByRole("button", { name: /Menu akun/ }).getByText(label, { exact: true })).toBeVisible();
