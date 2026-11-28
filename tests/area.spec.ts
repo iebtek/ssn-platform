@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { mkdir } from "node:fs/promises";
@@ -73,16 +74,30 @@ test("pengunjung dan pintu Masuk", async ({ page }, info) => {
 });
 for (const [role, groups] of Object.entries(roles)) {
   test("area " + role, async ({ browser }, info) => {
+    const peran = role.toLowerCase();
     const session = await sesiUji(
-      "qa-area-" + role.toLowerCase() + "-" + info.project.name + "-terang",
-      role.toLowerCase(),
+      "qa-area-" + peran + "-" + randomUUID().slice(0, 8),
+      peran,
       true,
     );
     const context = await browser.newContext({ ...info.project.use, storageState: storageUji(session) });
     try {
       const page = await context.newPage();
-      await page.goto("/");
       const ck = ["Owner", "Manager", "Inventory"].includes(role);
+      const periksaPeran = "**/rest/v1/rpc/peran_saya";
+      let peranDiterima: unknown;
+      await page.route(periksaPeran, async (route) => {
+        const respons = await route.fetch();
+        peranDiterima = await respons.json();
+        await route.fulfill({ response: respons });
+      }, { times: 1 });
+      const [izin] = await Promise.all([
+        page.waitForResponse(periksaPeran),
+        page.goto("/"),
+      ]);
+      expect(izin.ok()).toBe(true);
+      expect(peranDiterima).toBe(peran);
+      await expect(page).toHaveURL((url) => url.pathname === (ck ? "/central-kitchen/" : "/head-office/"));
       await expect(
         page.getByRole("heading", { name: ck ? "Beranda Central Kitchen" : "Dashboard Head Office" }),
       ).toBeVisible();

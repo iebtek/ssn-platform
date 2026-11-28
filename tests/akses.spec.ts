@@ -187,3 +187,128 @@ test("Masuk membedakan Google belum aktif dan gangguan layanan", async ({ page }
   await login.click();
   await expect(page.getByText("Gagal masuk. Coba lagi atau hubungi Owner.")).toBeVisible();
 });
+
+const periksaPeran = "**/rest/v1/rpc/peran_saya";
+
+for (const [alamat, judul, tampilTamu] of [
+  ["/central-kitchen/?asal=uji#kembali", "Beranda Central Kitchen", false],
+  ["/outlet/", "Beranda Team Outlet/CK", true],
+] as const) {
+  test("Refresh token yang ditolak " + (tampilTamu ? "mempertahankan Outlet sebagai tamu" : "mengarahkan pengguna ke Masuk"), async ({ browser, alias }, info) => {
+    const sesi = await sesiUji(alias, "inventory", true);
+    const context = await browser.newContext({ ...info.project.use, storageState: storageUji(sesi) });
+    try {
+      const page = await context.newPage();
+      // Tahan pemeriksaan susulan dari peristiwa Auth agar hasil diuji pada kegagalan pertama.
+      const mulai = Date.now();
+      await page.clock.install({ time: mulai });
+      await page.clock.pauseAt(mulai + 5_000);
+      await page.goto(alamat);
+      const halaman = page.getByRole("heading", { name: judul, exact: true });
+      const tautanMasuk = page.getByRole("link", { name: "Masuk (Head Office/CK)" });
+      await expect(halaman).toBeVisible();
+      await expect(tautanMasuk).toHaveCount(0);
+      const sesiKedaluwarsa = storageUji({
+        ...sesi,
+        expires_at: Math.floor(Date.now() / 1000) - 60,
+        refresh_token: randomUUID(),
+      });
+      const ditolak = page.waitForResponse((r) => {
+        const url = new URL(r.url());
+        return url.pathname === "/auth/v1/token" && url.searchParams.get("grant_type") === "refresh_token";
+      });
+      await page.evaluate((simpanan) => {
+        for (const { name, value } of simpanan) localStorage.setItem(name, value);
+        window.dispatchEvent(new Event("focus"));
+      }, sesiKedaluwarsa.origins[0].localStorage);
+      expect((await ditolak).status()).toBe(400);
+      if (tampilTamu) {
+        await expect(tautanMasuk).toBeVisible();
+        await expect(halaman).toBeVisible();
+        await expect(page).toHaveURL(/\/outlet\/$/);
+      } else {
+        await expect(page).toHaveURL(/\/masuk\/$/);
+        await expect(page.getByRole("heading", { name: "Masuk ke SSN Platform" })).toBeVisible();
+        expect(await page.evaluate(() => sessionStorage.getItem("ssn-kembali"))).toBe(alamat);
+      }
+      await expect(page.getByRole("button", { name: "Coba lagi", exact: true })).toHaveCount(0);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+for (const [alamat, peran, tujuan, judul] of [
+  ["/", "hrd", "/head-office/", "Dashboard Head Office"],
+  ["/central-kitchen/", "inventory", "/central-kitchen/", "Beranda Central Kitchen"],
+] as const) {
+  test("Pemeriksaan akses dapat dicoba ulang dari " + alamat, async ({ browser, alias }, info) => {
+    const sesi = await sesiUji(alias, peran, true);
+    const context = await browser.newContext({ ...info.project.use, storageState: storageUji(sesi) });
+    try {
+      const page = await context.newPage();
+      let peranDiterima: unknown;
+      await page.route(periksaPeran, async (route) => {
+        const respons = await route.fetch();
+        peranDiterima = await respons.json();
+        await route.fulfill({ response: respons });
+      });
+      await page.route(periksaPeran, (route) => route.abort("internetdisconnected"), { times: 1 });
+      await page.goto(alamat);
+
+      const galat = page.getByRole("alert").filter({ hasText: "Koneksi lambat atau terputus." });
+      await expect(galat).toContainText("Koneksi lambat atau terputus.");
+      await expect(page).toHaveURL((url) => url.pathname === alamat);
+      const [izin] = await Promise.all([
+        page.waitForResponse(periksaPeran),
+        galat.getByRole("button", { name: "Coba lagi", exact: true }).click(),
+      ]);
+      expect(izin.ok()).toBe(true);
+      expect(peranDiterima).toBe(peran);
+      await expect(page).toHaveURL((url) => url.pathname === tujuan);
+      await expect(page.getByRole("heading", { name: judul, exact: true })).toBeVisible();
+      await expect(galat).toHaveCount(0);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test("Pemeriksaan berkala yang gagal mempertahankan halaman pengguna aktif", async ({ browser, alias }, info) => {
+  const sesi = await sesiUji(alias, "inventory", true);
+  const context = await browser.newContext({ ...info.project.use, storageState: storageUji(sesi) });
+  try {
+    const page = await context.newPage();
+    const mulai = Date.now();
+    await page.clock.install({ time: mulai });
+    await page.clock.pauseAt(mulai + 5_000);
+    await page.goto("/central-kitchen/");
+    const judul = page.getByRole("heading", { name: "Beranda Central Kitchen", exact: true });
+    await expect(judul).toBeVisible();
+    await judul.evaluate((el) => {
+      const root = document.documentElement;
+      root.dataset.ujiPeriksaSesi = "aktif";
+      new MutationObserver(() => {
+        if (!el.isConnected) root.dataset.ujiPeriksaSesi = "terlepas";
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+
+    await page.route(periksaPeran, (route) => route.abort("internetdisconnected"), { times: 1 });
+    const gagal = page.waitForEvent("requestfailed", (r) => new URL(r.url()).pathname === "/rest/v1/rpc/peran_saya");
+    await page.clock.fastForward(60_000);
+    await gagal;
+    await expect(judul).toBeVisible();
+    await expect(page.getByRole("button", { name: "Coba lagi", exact: true })).toHaveCount(0);
+
+    const pulih = page.waitForResponse(periksaPeran);
+    await page.clock.fastForward(60_000);
+    const izin = await pulih;
+    expect(izin.ok()).toBe(true);
+    expect(await izin.json()).toBe("inventory");
+    await expect(page).toHaveURL(/\/central-kitchen\/$/);
+    await expect(judul).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-uji-periksa-sesi", "aktif");
+  } finally {
+    await context.close();
+  }
+});
