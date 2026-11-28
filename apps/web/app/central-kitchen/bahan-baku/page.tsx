@@ -23,6 +23,7 @@ export default function Page() {
         <FormBahan
           bahan={edit}
           kategori={kategori}
+          segarkanKategori={daftar.segarkan}
           harga={daftar.data.harga}
           galatDaftar={daftar.error && <GalatMuat galat={daftar.error} coba={daftar.segarkan} />}
           kembali={(ok) => {

@@ -1,6 +1,6 @@
 "use client";
 import { KepalaDetail } from "../_bersama/kepala-detail";
-import { Pilihan } from "../_bersama/pilihan";
+import { AturKategori, PilihanKategori, type Kategori } from "../_bersama/atur-kategori";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { LockKeyhole, Plus, Trash2 } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "../_bersama/tabel-dasar";
@@ -10,7 +10,7 @@ import { Card } from "../../gaya/b/_ui/card";
 import { formHalaman, ringkasanKelas, tombolUtamaHP } from "../_bersama/tabel";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
-import { jalankanCK } from "@ssn/db";
+import { db, jalankanCK, pesanGalatCK } from "@ssn/db";
 import { formatUangP3 } from "./uang";
 import {
   galat,
@@ -38,18 +38,37 @@ const kosong = () => ({
   harga: "",
   status: "aktif" as Status,
 });
+type ArgumenKategori = {
+  ck_kategori_daftar: { jenis: "bahan" };
+  ck_kategori_tambah: { nama: string; jenis: "bahan" };
+  ck_kategori_ubah: { id: string; nama: string };
+  ck_kategori_hapus: { id: string };
+};
+
+async function kategoriRpc<N extends keyof ArgumenKategori>(nama: N, argumen: ArgumenKategori[N]) {
+  const rpc = db().rpc(nama as never, argumen as never) as unknown as PromiseLike<{
+    data: Kategori[] | null;
+    error: { code: string; message: string } | null;
+  }>;
+  const { data, error } = await rpc;
+  if (error) throw Error(error.code === "P0001" ? error.message : pesanGalatCK(error));
+  return data;
+}
+
 export function FormBahan({
   bahan,
   kategori,
   harga,
   kembali,
   galatDaftar,
+  segarkanKategori,
 }: {
   bahan: Bahan | null;
   kategori: { id: string; nama: string }[];
   harga: boolean;
   kembali: (simpan: boolean) => void;
   galatDaftar?: ReactNode;
+  segarkanKategori: () => void;
 }) {
   const petunjukNama = useId();
   const [aktif, setAktif] = useState(bahan?.status !== "nonaktif");
@@ -64,6 +83,33 @@ export function FormBahan({
     [monitor, setMonitor] = useState(bahan?.monitor ?? false);
   const [error, setError] = useState(""),
     [sibuk, setSibuk] = useState(false);
+  const [aturKategori, setAturKategori] = useState(false);
+  const [kategoriTerkini, setKategoriTerkini] = useState<Kategori[]>();
+  const [galatKategori, setGalatKategori] = useState("");
+  const [kategoriBerubah, setKategoriBerubah] = useState(false);
+  const daftarKategori = kategoriTerkini ?? kategori;
+
+  async function muatKategori() {
+    setGalatKategori("");
+    try {
+      const daftar = await kategoriRpc("ck_kategori_daftar", { jenis: "bahan" });
+      if (!daftar) throw Error("Daftar kategori belum terbaca.");
+      setKategoriTerkini(daftar);
+      setKat((lama) => daftar.some((k) => k.id === lama) ? lama : "");
+    } catch (e) {
+      setGalatKategori(galat(e));
+    }
+  }
+
+  async function mutasiKategori<N extends Exclude<keyof ArgumenKategori, "ck_kategori_daftar">>(
+    nama: N, argumen: ArgumenKategori[N],
+  ) {
+    await kategoriRpc(nama, argumen);
+    window.dispatchEvent(new Event("ssn:mutasi-ck"));
+    setKategoriBerubah(true);
+    await muatKategori();
+  }
+
   function ubah(idx: number, k: "nama" | "sku" | "faktor" | "harga", v: string) {
     setUnits((prev) => prev.map((s, i) => (i === idx ? { ...s, [k]: v } : s)));
   }
@@ -93,8 +139,7 @@ export function FormBahan({
         nama: nilai(f, "nama"),
         sku: nilai(f, "sku"),
         status: nilai(f, "status") as Status,
-        kategori_id: kat === "baru" ? undefined : kat || undefined,
-        kategori_baru: kat === "baru" ? nilai(f, "kategori_baru") : undefined,
+        kategori_id: kat || undefined,
         min_stok: Number(min),
         monitor,
         frekuensi_opname: JSON.parse(nilai(f, "jadwal")),
@@ -137,23 +182,18 @@ export function FormBahan({
               <Input name="sku" defaultValue={bahan?.sku} required />
             </Isian>
             <Isian label="Kategori">
-              <Pilihan
-                value={kat}
-                ubah={setKat}
-                opsi={[
-                  { label: "Pilih kategori", value: "" },
-                  ...kategori.map((k) => ({ label: k.nama, value: k.id })),
-                  { label: "+ Kategori baru", value: "baru" },
-                ]}
+              <PilihanKategori
+                nilai={kat}
+                daftar={daftarKategori}
+                pilih={setKat}
+                atur={() => {
+                  setAturKategori(true);
+                  void muatKategori();
+                }}
               />
             </Isian>
             <StatusInduk nilai={bahan?.status} onUbah={setAktif} />
           </div>
-          {kat === "baru" && (
-            <Isian label="Kategori baru">
-              <Input name="kategori_baru" required />
-            </Isian>
-          )}
         </Card>
         <Card className={kartu}>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -304,6 +344,17 @@ export function FormBahan({
           </div>
         </section>
       </form>
+      {aturKategori && <AturKategori jenis="bahan" data={kategoriTerkini}
+        gagalMuat={galatKategori} muat={() => void muatKategori()}
+        tutup={() => {
+          setAturKategori(false);
+          if (kategoriBerubah) segarkanKategori();
+          setKategoriBerubah(false);
+        }}
+        tambah={(nama) => mutasiKategori("ck_kategori_tambah", { nama, jenis: "bahan" })}
+        ubah={(id, nama) => mutasiKategori("ck_kategori_ubah", { id, nama })}
+        hapus={(id) => mutasiKategori("ck_kategori_hapus", { id })}
+      />}
     </section>
   );
 }
