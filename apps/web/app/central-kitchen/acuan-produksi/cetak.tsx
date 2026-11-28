@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Printer } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { labelPeran } from "@ssn/domain/peran";
 import { formatNumber } from "@ssn/domain";
@@ -25,6 +24,7 @@ export function CetakResep({ produk, versi, semua, packing, kembali }: {
     awal.current?.scrollIntoView({ block: "start" });
   }, []);
   const peran = akses.status === "aktif" ? labelPeran[akses.peran] : "Central Kitchen";
+  const satuan = (versi.status === "Diganti" && versi.hargaAktivasi?.satuan) || produk.satuan;
   const isi = <article className="kartu-resep mx-auto grid w-full max-w-3xl min-w-0 gap-5 rounded-lg border bg-card p-4 md:p-6">
     <header className="flex flex-wrap justify-between gap-3 border-b-2 pb-3">
       <div>
@@ -37,7 +37,7 @@ export function CetakResep({ produk, versi, semua, packing, kembali }: {
       </div>
     </header>
     <dl className="grid grid-cols-2 gap-3 rounded-md border p-3 text-sm sm:grid-cols-3">
-      <div><dt>Hasil standar</dt><dd className="font-semibold">{formatNumber(versi.hasil)} {produk.satuan} per batch</dd></div>
+      <div><dt>Hasil standar</dt><dd className="font-semibold">{formatNumber(versi.hasil)} {satuan} per batch</dd></div>
       <div><dt>Kategori</dt><dd className="font-semibold">{produk.kategori || "—"}</dd></div>
       <div><dt>Toleransi waste</dt><dd className="font-semibold">{formatNumber(versi.toleransi)}%</dd></div>
     </dl>
@@ -62,7 +62,7 @@ export function CetakResep({ produk, versi, semua, packing, kembali }: {
           <tbody>{versi.kemasan.map(({ id, isi }) => {
             const acuan = packing.find((p) => p.id === id);
             return acuan && <tr key={id}><td>{acuan.nama}</td>
-              <td className="text-right whitespace-nowrap">{formatNumber(isi)} {produk.satuan}</td>
+              <td className="text-right whitespace-nowrap">{formatNumber(isi)} {satuan}</td>
               <td>{acuan.baris.map(({ id, takaran }) => {
                 const bahan = bahanContoh.find((b) => b.id === id);
                 return bahan && formatNumber(takaran) + " " + bahan.satuan + " " + bahan.nama;
@@ -83,8 +83,8 @@ export function CetakResep({ produk, versi, semua, packing, kembali }: {
   return <section ref={awal} className="grid min-w-0 gap-4">
     {tandaPrototipe}
     <div className="flex items-center justify-between">
-      <Kembali href={alamatProduksi} aksi={kembali} />
-      <Button className={tombolUtamaHP} onClick={() => window.print()}><Printer />Cetak</Button>
+      <Kembali href={alamatProduksi} tujuan="Acuan Produksi" aksi={kembali} />
+      <Button className={tombolUtamaHP} onClick={() => window.print()}>Cetak</Button>
     </div>
     {isi}
     {createPortal(<div className="kartu-resep-cetak">{isi}</div>, document.body)}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, Pencil, Plus, Printer, Trash2 } from "lucide-react";
+import { Eye, Pencil, Plus } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { formatNumber } from "@ssn/domain";
 import { useAkses } from "../../masuk/sesi";
@@ -16,9 +16,9 @@ import { judulHalaman, TabelCK, tombolUtamaHP } from "../_bersama/tabel";
 import { hariIni } from "../_bersama/tanggal-ck";
 import { DetailResep, satuanProduk } from "./detail";
 import { Angka, cariNama, namaBersih, NamaIsian, PilihIsian, tandaPrototipe } from "./form";
-import { produkContoh, sumberContoh } from "./contoh";
+import { bahanContoh, produkContoh, sumberContoh } from "./contoh";
 import { useDaftarPacking } from "./packing";
-import { ambilDraf, nilaiResep, type Produk, type Versi } from "./resep";
+import { ambilDraf, bekukanHarga, nilaiResep, type Produk, type Versi } from "./resep";
 import { CetakResep } from "./cetak";
 
 const judul = "Acuan Produksi";
@@ -101,10 +101,13 @@ export default function AcuanProduksi() {
       if (final && !versi.baris.length) throw new Error("Pilih setidaknya satu bahan atau produk sumber.");
       if (versi.baris.some((b) => !(b.takaran > 0)) || versi.kemasan.some((k) => !(k.isi > 0)))
         throw new Error("Isi semua takaran dan isi per kemasan lebih dari nol.");
-      const { tanpaHarga } = nilaiResep(item, versi, produk, sumberContoh);
+      const { tanpaHarga, harga } = nilaiResep(item, versi, produk, sumberContoh);
       if (final && tanpaHarga.length) throw new Error("Harga belum lengkap " + tanpaHarga.join(", ") + ".");
       const tanggal = hariIni();
-      const terbaru: Versi = final ? { ...versi, status: "Aktif", dari: tanggal, alasan: alasanBersih } : versi;
+      const terbaru: Versi = final ? {
+        ...versi, status: "Aktif", dari: tanggal, alasan: alasanBersih,
+        hargaAktivasi: bekukanHarga(item.satuan, harga, versi.kemasan, packing, bahanContoh),
+      } : versi;
       const tersimpan: Produk = {
         ...item, nama, versi: item.versi.map((v) => v.nomor === versi.nomor ? terbaru
           : final && v.status === "Aktif" ? { ...v, status: "Diganti", sampai: tanggal } : v),
@@ -164,11 +167,11 @@ export default function AcuanProduksi() {
       ubahProduk={(patch) => setDetail((asal) => asal && { ...asal, produk: { ...asal.produk, ...patch } })}
       ubahVersi={(patch) => setDetail((asal) => asal && { ...asal, versi: { ...asal.versi, ...patch } })}
       aksi={<>
-        {detail.edit && <Button className={tombolUtamaHP} variant="outline" onClick={() => bukaDialog("hapus")}><Trash2 className="text-destructive" />Hapus</Button>}
-        <Button className={tombolUtamaHP} variant="outline" onClick={() => setCetak(true)}><Printer />Cetak kartu resep</Button>
+        {detail.edit && <Button className={tombolUtamaHP + " text-red-900 dark:text-red-200"} variant="outline" onClick={() => bukaDialog("hapus")}>Hapus</Button>}
+        <Button className={tombolUtamaHP} variant="outline" onClick={() => setCetak(true)}>Cetak kartu resep</Button>
         {detail.edit
           ? <Button className={tombolUtamaHP} variant={bolehAktifkan ? "outline" : "default"} onClick={() => simpan(false)}>Simpan Draf</Button>
-          : detail.versi.status !== "Diganti" && <Button className={tombolUtamaHP} onClick={() => masukEdit(detail.produk)}><Pencil />Ubah</Button>}
+          : detail.versi.status !== "Diganti" && <Button className={tombolUtamaHP} onClick={() => masukEdit(detail.produk)}>Ubah</Button>}
         {detail.edit && bolehAktifkan && <Button className={tombolUtamaHP} onClick={() => { setAlasan(""); bukaDialog("aktif"); }}>Aktifkan</Button>}
       </>} /> : <section className="flex min-w-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">

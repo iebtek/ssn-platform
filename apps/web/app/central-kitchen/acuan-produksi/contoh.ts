@@ -1,4 +1,4 @@
-import type { Bahan, BarisResep, Packing, Produk, Versi } from "./resep";
+import { bekukanHarga, nilaiResep, type Bahan, type BarisResep, type Packing, type Produk, type Versi } from "./resep";
 
 export const bahanContoh: Bahan[] = [
   { id: "kulit-ayam", nama: "[Contoh] Kulit Ayam", satuan: "g", harga: 32 },
@@ -36,7 +36,7 @@ const minyak: Versi = {
 };
 const awal = (hasil: number, baris: BarisResep[], kemasan: Versi["kemasan"] = []): Versi =>
   ({ nomor: 1, status: "Aktif", hasil, baris, kemasan, addCost: 0, toleransi: 5, catatan: "", dari: "2026-11-20", alasan: "Acuan awal" });
-export const produkContoh: Produk[] = [
+const produkAwal: Produk[] = [
   { id: "minyak-bawang", kode: "AP-007", nama: "[Contoh] Minyak Bawang", kategori: "Topping Produksi", satuan: "g", aktif: true,
     versi: [minyak, { ...minyak, nomor: 3, status: "Draf", addCost: 10, dari: undefined, alasan: undefined }] },
   { id: "bumbu-kencur", kode: "AP-008", nama: "[Contoh] Bumbu Kencur", kategori: "Bumbu", satuan: "g", aktif: true,
@@ -46,6 +46,14 @@ export const produkContoh: Produk[] = [
   { id: "wonton", kode: "AP-010", nama: "[Contoh] Wonton", kategori: "Topping Produksi", satuan: "pcs", aktif: true,
     versi: [awal(400, [{ id: "adonan-wonton", takaran: 6000 }, { id: "kulit-pangsit", takaran: 400 }])] },
 ];
+export const produkContoh = produkAwal.map((produk) => ({
+  ...produk,
+  versi: produk.versi.map((versi) => versi.status === "Aktif" ? {
+    ...versi,
+    hargaAktivasi: bekukanHarga(produk.satuan, nilaiResep(produk, versi, produkAwal, bahanContoh).harga,
+      versi.kemasan, packingContoh, bahanContoh),
+  } : versi),
+}));
 
 export const produkKemasanContoh = [
   { nama: "[Contoh] Minyak Bawang Botol 150 ml", hargaOutlet: 18000 },

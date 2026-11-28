@@ -34,9 +34,9 @@ export function hargaDalamSatuan(harga: number | undefined, satuan: string, skal
     : "Harga belum ada";
 }
 
-export function Kembali({ href, aksi }: { href: string; aksi: () => void }) {
+export function Kembali({ href, tujuan, aksi }: { href: string; tujuan: string; aksi: () => void }) {
   return <Link href={href} className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-    onClick={(e) => { e.preventDefault(); aksi(); }}><ArrowLeft className="size-4" /> Kembali</Link>;
+    onClick={(e) => { e.preventDefault(); aksi(); }}><ArrowLeft className="size-4" /> Kembali ke {tujuan}</Link>;
 }
 
 export function Kartu({ judul, keterangan, aksi, children }: {

@@ -16,6 +16,11 @@ export type Versi = {
   dari?: string;
   sampai?: string;
   alasan?: string;
+  hargaAktivasi?: {
+    satuan: string;
+    sumber: ReadonlyMap<string, number>;
+    packing: ReadonlyMap<string, number>;
+  };
 };
 export type Produk = {
   id: string; kode: string; nama: string; kategori: string; satuan: string; aktif: boolean; versi: Versi[];
@@ -39,6 +44,23 @@ export function modalPacking(packing: Packing, bahan: Bahan[]) {
     return jumlah + baris.takaran * (harga ?? Number.NaN);
   }, 0);
 }
+export function bekukanHarga(
+  satuan: string, hargaSumber: ReadonlyMap<string, number>, kemasan: KemasanJual[],
+  packing: Packing[], bahan: Bahan[],
+): NonNullable<Versi["hargaAktivasi"]> {
+  const hargaPacking = new Map<string, number>();
+  for (const { id } of kemasan) {
+    const acuan = packing.find((p) => p.id === id);
+    if (acuan) hargaPacking.set(id, modalPacking(acuan, bahan));
+  }
+  return { satuan, sumber: new Map(hargaSumber), packing: hargaPacking };
+}
+export function modalKemasanVersi(versi: Versi, kemasan: KemasanJual, perSatuan: number, packing: Packing, bahan: Bahan[]) {
+  const harga = versi.status === "Diganti"
+    ? versi.hargaAktivasi?.packing.get(kemasan.id)
+    : modalPacking(packing, bahan);
+  return hitungModalKemasan(kemasan.isi, perSatuan, harga ?? Number.NaN);
+}
 export function namaStok(produk: Produk, packing: Packing) {
   const namaPacking = packing.nama.replace(/^\[Contoh\]\s*/, "");
   return produk.nama + " " + (namaPacking === "Refill Pouch 250 g" ? "Refill 250 g" : namaPacking);
@@ -46,6 +68,11 @@ export function namaStok(produk: Produk, packing: Packing) {
 
 export function nilaiResep(produk: Produk, versi: Versi, semua: Produk[], bahan: Bahan[]) {
   const tanpaHarga = new Set<string>();
+  if (versi.status === "Diganti") {
+    const harga = versi.hargaAktivasi?.sumber ?? new Map<string, number>();
+    const subtotal = versi.baris.map(({ id, takaran }) => takaran * (harga.get(id) ?? Number.NaN));
+    return { modal: hitungModal(subtotal, versi.addCost, versi.hasil), harga, tanpaHarga: [] };
+  }
   function hitung(item: Produk, resep: Versi, jalur: string[]) {
     if (jalur.includes(item.id)) throw new Error("Resep berputar. Periksa pilihan sumber.");
     if (jalur.length === 3) throw new Error("Resep maksimal 3 tingkat.");

@@ -3,10 +3,13 @@ import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { sesiUji, storageUji } from "./local-auth.mjs";
 import { bahanContoh, packingContoh, produkContoh } from "../apps/web/app/central-kitchen/acuan-produksi/contoh";
-import { hitungModal, hitungModalKemasan, modalPacking, nilaiResep, type Produk } from "../apps/web/app/central-kitchen/acuan-produksi/resep";
+import { hitungModal, hitungModalKemasan, modalKemasanVersi, modalPacking, nilaiResep, type Produk, type Versi } from "../apps/web/app/central-kitchen/acuan-produksi/resep";
 
 const minyak = "[Contoh] Minyak Bawang";
 const botol = "[Contoh] Botol 150 ml";
+const catatanUji = "Saring minyak sesudah bawang matang.";
+const kembaliProduksi = "Kembali ke Acuan Produksi";
+const tangkapanTerdampak = new Set(["packing-form", "detail", "draf", "atur-kemasan", "atur-bahan", "aktivasi", "riwayat", "cetak", "catatan"]);
 const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 async function bukaMenu(page: Page, menu: "Acuan Produksi" | "Acuan Packing") {
@@ -36,7 +39,7 @@ async function aturTema(page: Page, gelap: boolean) {
 }
 async function bukti(page: Page, info: TestInfo, layar: string) {
   await cek(page);
-  if (process.env.P8A_SCREENSHOTS && info.project.name.startsWith("chromium")) {
+  if (process.env.P8A_SCREENSHOTS && info.project.name.startsWith("chromium") && tangkapanTerdampak.has(layar)) {
     await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8a/" + page.viewportSize()!.width + "-" + layar + ".png" });
   }
   await aturTema(page, true);
@@ -90,6 +93,20 @@ test("Modal Minyak Bawang dan batas sumber produk", () => {
     hitungModalKemasan(isi, hasil.perSatuan, modalPacking(packingContoh.find((p) => p.id === id)!, bahanContoh))))
     .toEqual([9600, 14500, 12000]);
 
+  const [aktif, draf] = minyakBawang.versi;
+  const diganti: Versi = { ...aktif, status: "Diganti" };
+  const hargaBaru = bahanContoh.map((b) => b.id === "kulit-ayam" ? { ...b, harga: 40 } : b);
+  const botolBaru = { ...packingContoh[0], baris: packingContoh[0].baris.map((b) => b.id === "segel" ? { ...b, takaran: 2 } : b) };
+  const versiDenganHarga = [diganti, aktif, draf].map((versi) => {
+    const { modal, harga } = nilaiResep(minyakBawang, versi, produkContoh, hargaBaru);
+    return [harga.get("kulit-ayam"), modal.perSatuan * 100, modalKemasanVersi(versi, versi.kemasan[0], modal.perSatuan, botolBaru, hargaBaru)];
+  });
+  expect(versiDenganHarga[0]).toEqual([32, 4200, 9300]);
+  expect(versiDenganHarga[1]).toEqual([40, 4760, 10440]);
+  expect(versiDenganHarga[2][0]).toBe(40);
+  expect(versiDenganHarga[2][1]).toBeCloseTo(4986.67);
+  expect(versiDenganHarga[2][2]).toBeCloseTo(10780);
+
   const buat = (id: string, sumber: string): Produk => ({
     ...minyakBawang, id, nama: id, versi: [{ ...minyakBawang.versi[0], baris: [{ id: sumber, takaran: 2 }] }],
   });
@@ -109,6 +126,7 @@ test("Owner menyimpan Packing, mengaktifkan resep, dan mencetak tanpa modal", as
     await bukaMenu(page, "Acuan Packing");
     await bukti(page, info, "packing-daftar");
     await tombol(page, "Ubah " + botol).click();
+    await expect(page.getByRole("link", { name: "Kembali ke Acuan Packing", exact: true })).toBeVisible();
     await cekDuaKolom(page, "Modal packing", "Informasi", "Rp3.000");
     await bukti(page, info, "packing-form");
     await tombol(page, "Batal").click();
@@ -134,7 +152,10 @@ test("Owner menyimpan Packing, mengaktifkan resep, dan mencetak tanpa modal", as
     await cekDuaKolom(page, "Modal resep", "Informasi produk", "Rp4.400");
     await expect(page.getByRole("checkbox", { name: "Menyusut [Contoh] Kulit Ayam" })).toBeChecked();
     await expect(page.getByRole("table", { name: "Kemasan jual" }).getByText("Rp9.600")).toBeVisible();
-    await expect(page.locator("footer[aria-label='Aksi acuan']").getByRole("button")).toHaveText(["Hapus", "Cetak kartu resep", "Simpan Draf", "Aktifkan"]);
+    const bilah = page.locator("footer[aria-label='Aksi acuan']");
+    await expect(bilah.getByRole("button")).toHaveText(["Hapus", "Cetak kartu resep", "Simpan Draf", "Aktifkan"]);
+    await expect(bilah.locator("button svg")).toHaveCount(0);
+    await expect(tombol(page, "Hapus")).toHaveClass(/text-red-900/);
     await bukti(page, info, "draf");
 
     await tombol(page, "Atur Kemasan").click();
@@ -157,11 +178,19 @@ test("Owner menyimpan Packing, mengaktifkan resep, dan mencetak tanpa modal", as
     await tombol(page, "Batal").click();
     await page.getByRole("button", { name: "Hapus [Contoh] Bahan tanpa harga" }).click();
 
+    const catatan = page.getByLabel("Catatan", { exact: true });
+    await expect(catatan).toHaveValue(/Goreng kulit ayam/);
+    await catatan.fill(catatanUji);
+    await catatan.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const kotakCatatan = (await catatan.boundingBox())!;
+    expect(kotakCatatan.y + kotakCatatan.height).toBeLessThan((await bilah.boundingBox())!.y);
+    await bukti(page, info, "catatan");
     await tombol(page, "Simpan Draf").click();
     await expect(page.getByText("Draf versi 3 tersimpan.")).toBeVisible();
-    await page.getByRole("link", { name: "Kembali", exact: true }).click();
+    await page.getByRole("link", { name: kembaliProduksi, exact: true }).click();
     await tombol(page, "Ubah " + minyak).click();
     await expect(page.getByText(/versi 3 \(aktif: versi 2\)/)).toBeVisible();
+    await expect(catatan).toHaveValue(catatanUji);
     await tombol(page, "Aktifkan").click();
     await dialog.getByLabel("Alasan perubahan").fill("Uji versi");
     await bukti(page, info, "aktivasi");
@@ -179,17 +208,24 @@ test("Owner menyimpan Packing, mengaktifkan resep, dan mencetak tanpa modal", as
     await expect(kartu.getByText("9.000 g")).toBeVisible();
     await expect(kartu.getByText("timbang sebelum dan sesudah")).toHaveCount(2);
     await expect(kartu.getByRole("table", { name: "Bahan packing" })).toContainText("Segel Botol");
+    await expect(kartu.getByText(catatanUji)).toBeVisible();
+    await expect(tombol(page, "Cetak").locator("svg")).toHaveCount(0);
     await expect(kartu).not.toContainText("Rp");
     await bukti(page, info, "cetak");
     await page.emulateMedia({ media: "print" });
     const cetakan = page.locator(".kartu-resep-cetak");
     await expect(cetakan).toBeVisible();
     await expect(cetakan).not.toContainText("Rp");
+    await expect(cetakan).toContainText(catatanUji);
     await expect(page.getByRole("navigation", { name: "Jejak halaman" })).toHaveCount(0);
     await page.emulateMedia({ media: "screen" });
 
-    await page.getByRole("link", { name: "Kembali", exact: true }).click();
-    await page.getByRole("link", { name: "Kembali", exact: true }).click();
+    await page.getByRole("link", { name: kembaliProduksi, exact: true }).click();
+    await riwayat.getByRole("button", { name: "Versi 2", exact: true }).click();
+    await expect(catatan).toBeDisabled();
+    await expect(catatan).toHaveValue(/Goreng kulit ayam/);
+    await expect(page.getByRole("table", { name: "Kemasan jual" })).toContainText("Rp9.300");
+    await page.getByRole("link", { name: kembaliProduksi, exact: true }).click();
     await tombol(page, "Acuan Baru").click();
     await dialog.getByLabel("Nama produk").fill(" minyak bawang ");
     await tombol(page, "Buat Draf").click();

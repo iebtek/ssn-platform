@@ -96,7 +96,7 @@ export default function AcuanPacking() {
         }))} />
     </section> : <DuaKolom
       kepala={<>{tandaPrototipe}<KepalaDetail judul={judul} status={item.aktif ? "Aktif" : "Nonaktif"}
-        identitas={item.kode + (item.nama ? " · " + item.nama : "")} kembali={<Kembali href={alamat} aksi={() => buka()} />} /></>}
+        identitas={item.kode + (item.nama ? " · " + item.nama : "")} kembali={<Kembali href={alamat} tujuan={judul} aksi={() => buka()} />} /></>}
       ringkasan={<RincianModal judul="Modal packing" keterangan={"Kode " + item.kode} baris={[
         ...baris.map(({ bahan, subtotal }) => ({ label: bahan.nama, nilai: rupiah(subtotal) })),
         { label: labelModal, nilai: modal, garis: true, tebal: true },
