@@ -1,11 +1,10 @@
 "use client";
 import { BilahFilter } from "../_bersama/bilah-filter";
-import Link from "next/link";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { TeksSel } from "../_bersama/tabel-dasar";
 import { GalatMuat, GarisMemuat, KerangkaMuat } from "../_bersama/muat";
 import { useCallback, useState, useEffect } from "react";
-import { Eye, Plus } from "lucide-react";
+import { Eye } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { formatRupiah } from "../_bersama/isian";
@@ -17,7 +16,7 @@ import {
   statusBarang,
   type Barang,
 } from "./data";
-import { RentangTanggal, pilihanCepatTanggal, ringkasRentang } from "../_bersama/rentang-tanggal";
+import { RentangTanggal, pilihanCepatTanggal } from "../_bersama/rentang-tanggal";
 import { grupKolom, kolomBiasa, MenuKolom, namaGrup } from "./kolom";
 import { Card } from "../../gaya/b/_ui/card";
 import { ProductFilter } from "../daftar-stok/filter";
@@ -299,19 +298,9 @@ export default function Page() {
   const minus = [...totals.values()].filter((r) => r.saldo_akhir < 0).length;
   return (
     <section className={"relative " + daftarLayout}>
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className={judul}>Daftar Stok</h1>
-          <p className="text-muted-foreground">
-            Pergerakan barang · {ringkasRentang([mulai, akhir])}
-          </p>
-        </div>
-        <Button asChild>
-          <Link href="/central-kitchen/faktur-pembelian/">
-            <Plus />
-            Buka faktur
-          </Link>
-        </Button>
+      <header>
+        <h1 className={judul}>Daftar Stok</h1>
+        <p className="text-muted-foreground">Pergerakan barang</p>
       </header>
       <BilahFilter
         label="Pencarian dan filter stok"
