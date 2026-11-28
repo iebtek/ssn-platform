@@ -46,17 +46,22 @@ if (cmd === "preview" || cmd === "serve-test") {
   const cli = resolve("node_modules/.bin/supabase");
   const quiet = { cwd: dir, stdio: ["ignore", "ignore", "inherit"] };
   if (cmd === "start") {
+    const kecualikan = "studio,edge-runtime,imgproxy,realtime,logflare,vector,mailpit";
     run(
       cli,
       [
         "start",
         "-x",
-        "studio,edge-runtime,storage-api,imgproxy,realtime,logflare,vector,mailpit,postgres-meta",
+        lane.id === "ssn-ck-jalur-ci" ? kecualikan : kecualikan + ",storage-api,postgres-meta",
       ],
       quiet,
     );
   } else if (cmd === "stop") {
     run(cli, ["stop", "--project-id", lane.id], quiet);
+  } else if (cmd === "test-db") {
+    run(cli, ["test", "db", "--local", resolve("supabase/tests")], { cwd: dir });
+  } else if (cmd === "status") {
+    run(cli, ["status", "-o", "json"], quiet);
   } else if (cmd === "seed" || cmd === "reset-jalur") {
     if (cmd === "reset-jalur") run(cli, ["db", "reset", "--local"], quiet);
     run(
@@ -77,5 +82,5 @@ if (cmd === "preview" || cmd === "serve-test") {
       NEXT_PUBLIC_SUPABASE_ANON_KEY: meta.PUBLISHABLE_KEY ?? meta.ANON_KEY,
     };
     run("pnpm", [cmd === "test" ? "test:e2e" : "build", ...args], { env });
-  } else throw new Error("Gunakan start, seed, build, preview, test, atau stop.");
+  } else throw new Error("Gunakan start, stop, status, seed, reset-jalur, test-db, build, preview, atau test.");
 }
