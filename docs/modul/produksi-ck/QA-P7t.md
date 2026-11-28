@@ -13,3 +13,7 @@ Playwright lulus sekali di Chromium 360, lalu lulus di ketiga proyek (Chromium 3
 ### Opname final dengan selisih nol
 
 Tiga cek tambahan membuktikan opname fisik 90 g saat saldo 90 g tetap menulis baris Selisih Hitung bernilai nol. Pratinjau menampilkan tanggal opname dan satu barang terdampak untuk dokumen pada hari yang sama. Dokumen sehari sesudahnya tidak memicu peringatan. Total 342 cek SQL lulus. Fungsi pratinjau tetap memakai sumber kartu stok. Chromium 360 lulus ulang untuk label, tanggal pemicu, dan perubahan jumlah dokumen setelah Void.
+
+### Caption Pergerakan Stok di HP
+
+Run CI `46091833581` menemukan caption satu baris melampaui batas kanan tabel di Chromium 360 pada Linux. Di HP kedua tanggal kini berada di baris terpisah. Tes mengukur batas kiri dan kanan tiap tanggal pada baris Final dan Void, serta memeriksa halaman bebas gulir horizontal. P7t lulus di Chromium 360 dan WebKit 360 lokal. Tangkapan Pergerakan Stok diperbarui. CI Linux untuk revisi ini belum diuji.

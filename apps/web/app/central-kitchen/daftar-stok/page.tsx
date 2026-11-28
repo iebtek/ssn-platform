@@ -143,9 +143,15 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
                     telat ? (
                       <div key="telat">
                         Penyesuaian telat input{k.jenis_mutasi === "void" && " · Void"}
-                        {tanggal && <span className="block whitespace-nowrap text-xs text-muted-foreground">
-                          <abbr title="Tanggal dokumen" className="no-underline">Dok.</abbr>{" "}
-                          {tanggalTabel(tanggal)} · Input {tanggalInputWIB.format(new Date(input))}
+                        {tanggal && <span className="block text-xs text-muted-foreground">
+                          <span className="block whitespace-nowrap md:inline">
+                            <abbr title="Tanggal dokumen" className="no-underline">Dok.</abbr>{" "}
+                            {tanggalTabel(tanggal)}
+                          </span>
+                          <span className="hidden md:inline">{" · "}</span>
+                          <span className="block whitespace-nowrap md:inline">
+                            Input {tanggalInputWIB.format(new Date(input))}
+                          </span>
                         </span>}
                       </div>
                     ) : (k.jenis_mutasi === "void" ? "Void · " : "") + k.kolom_daftar,

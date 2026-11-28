@@ -60,7 +60,8 @@ test("Telat Input · popup final, kronologi stok dan jumlah dokumen aktif", asyn
       await siap(lanjut).toBeEnabled();
     }
     async function bukti(area: typeof dialog, file: string) {
-      if (process.env.P7T_SCREENSHOTS && info.project.name === "chromium-360") {
+      const pilihan = process.env.P7T_SCREENSHOTS;
+      if ((pilihan === "1" || pilihan === file) && info.project.name === "chromium-360") {
         await area.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p7t/" + file + ".png", animations: "disabled" });
       }
     }
@@ -100,27 +101,39 @@ test("Telat Input · popup final, kronologi stok dan jumlah dokumen aktif", asyn
     const gerak = page.getByRole("row").filter({ hasText: "Penyesuaian telat input" });
     const finalBaris = gerak.filter({ hasNotText: "Void" });
     const [dataFinal] = await api("ck_kartu_stok?dokumen_id=eq." + terlambat.id + "&kolom_daftar=eq.Faktur");
-    await siap(finalBaris.getByText("Dok. 21/11/2026 · Input " + tanggalInput.format(new Date(dataFinal.dibuat_pada)), { exact: true })).toBeVisible();
+    async function cekTanggal(barisGerak: typeof gerak, input: string) {
+      const caption = [
+        barisGerak.getByText("Dok. 21/11/2026", { exact: true }),
+        barisGerak.getByText("Input " + tanggalInput.format(new Date(input)), { exact: true }),
+      ];
+      for (const bagian of caption) {
+        await siap(bagian).toBeVisible();
+        await expect(bagian).toHaveCSS("white-space", "nowrap");
+        if (info.project.name.endsWith("-360")) {
+          expect(await bagian.evaluate((el) => {
+            const teks = document.createRange();
+            teks.selectNodeContents(el);
+            const wadah = el.closest("[data-slot=table-container]")!.getBoundingClientRect();
+            const batas = teks.getBoundingClientRect();
+            return batas.left >= wadah.left - 1 && batas.right <= wadah.right + 1;
+          })).toBe(true);
+        }
+      }
+      if (info.project.name.endsWith("-360")) {
+        expect((await caption[1].boundingBox())!.y).toBeGreaterThan((await caption[0].boundingBox())!.y);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
+    }
+    await cekTanggal(finalBaris, dataFinal.dibuat_pada);
     await expect(finalBaris.getByRole("link", { name: "Buka " + terlambat.nomor }))
       .toHaveAttribute("href", faktur + "?id=" + terlambat.id + "&stok=" + bahan);
-    const caption = finalBaris.getByText(/Dok\. 21/);
-    await expect(caption).toHaveCSS("white-space", "nowrap");
-    if (info.project.name.endsWith("-360")) {
-      expect(await caption.evaluate((el) => {
-        const teks = document.createRange();
-        teks.selectNodeContents(el);
-        const wadah = el.closest("[data-slot=table-container]")!;
-        return teks.getBoundingClientRect().right <= wadah.getBoundingClientRect().right + 1;
-      })).toBe(true);
-    }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
     await bukti(page.getByRole("heading", { name: "Pergerakan Stok" }).locator(".."), "pergerakan-stok");
 
     await rpc("void_faktur", { id: terlambat.id, alasan_void: "Koreksi uji P7t" });
     await page.reload();
     const voidBaris = gerak.filter({ hasText: "Void" });
     const [dataVoid] = await api("ck_kartu_stok?dokumen_id=eq." + terlambat.id + "&kolom_daftar=eq.Faktur&jenis_mutasi=eq.void");
-    await siap(voidBaris.getByText("Dok. 21/11/2026 · Input " + tanggalInput.format(new Date(dataVoid.dibuat_pada)), { exact: true })).toBeVisible();
+    await cekTanggal(voidBaris, dataVoid.dibuat_pada);
     await expect(voidBaris.getByRole("link", { name: "Buka " + terlambat.nomor })).toBeVisible();
     await page.goto(opname + "?id=" + fisik.id);
     await siap(baris.getByText("Telat input · 0 dokumen", { exact: true })).toBeVisible();
