@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Pintu } from "./masuk/akses";
+import { PantauGalat } from "./_galat/pantau";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -21,7 +22,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
-        <Pintu>{children}</Pintu>
+        <PantauGalat
+          dsn={process.env.NEXT_PUBLIC_SENTRY_DSN?.trim() ?? ""}
+          release={process.env.WORKERS_CI_COMMIT_SHA}
+        >
+          <Pintu>{children}</Pintu>
+        </PantauGalat>
       </body>
     </html>
   );

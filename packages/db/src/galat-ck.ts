@@ -36,6 +36,26 @@ const pesan: Record<string, string> = {
   PERIODE_TERBALIK: "Tanggal akhir harus sama atau sesudah tanggal awal.",
 };
 
+// Galat yang ditangani langsung oleh layar, di luar pesan bersama.
+const pesanLayar = new Set([
+  "FOTO_TERBUANG_WAJIB",
+  "VOID_HANYA_FINAL",
+  "Nama lebih dari 30 karakter",
+  "NOMOR_SUPPLIER_TERLALU_PANJANG",
+  "JENIS_TIDAK_VALID",
+  "Angka harus nol atau positif.",
+  "Isi satuan harus positif.",
+  "Jumlah dasar maksimal tiga desimal.",
+  "Jumlah dokumen final harus positif.",
+  "Jumlah wajib untuk harga dari nominal.",
+  "Satuan belum terdaftar.",
+]);
+
+export function pesanGalatDikenalCK(pesanGalat: unknown) {
+  return typeof pesanGalat === "string" &&
+    (Object.hasOwn(pesan, pesanGalat) || pesanLayar.has(pesanGalat));
+}
+
 function detailMinus(data: unknown): string[] {
   if (Array.isArray(data)) return data.flatMap(detailMinus);
   if (!data || typeof data !== "object") return [];

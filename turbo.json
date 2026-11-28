@@ -4,7 +4,13 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "env": ["NEXT_PUBLIC_APLIKASI_LAMA_URL", "NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY"],
+      "env": [
+        "NEXT_PUBLIC_APLIKASI_LAMA_URL",
+        "NEXT_PUBLIC_SUPABASE_URL",
+        "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+        "NEXT_PUBLIC_SENTRY_DSN",
+        "WORKERS_CI_COMMIT_SHA"
+      ],
       "outputs": [".next/**", "!.next/cache/**", "out/**"]
     },
     "dev": { "cache": false, "persistent": true },
