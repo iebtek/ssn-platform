@@ -1,0 +1,331 @@
+<title>Mockup Fase 1 Dua Kolom</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: layar desktop 1180 px bertumpuk, satu kolom isi seperti form fase 1 (kartu abu, isian putih, bilah ringkasan + tombol menempel di bawah). Token disalin dari packages/ui/src/theme.css. */
+:root{
+  --bg:#F4F4F5; --card:#FFFFFF; --fg:#0A0A0A; --muted:#F5F5F5; --muted-fg:#666666; --border:#E5E5E5;
+  --sidebar:#FAFAFA; --primary:#C8102E; --primary-fg:#FFFFFF; --destructive:#C8102E;
+  --success:#E2F1E7; --success-fg:#1E6B3A; --warning:#FFF3D6; --warning-fg:#8A5300; --blue:#DBEAFE; --blue-fg:#1E3A8A; --red:#FBE7EA; --red-fg:#7A1020;
+  --input:#FFFFFF; --side-on:#FBE4E7; --side-on-fg:#A00D25; --paper:#FFFFFF; --paper-fg:#111111;
+  --font:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#050505; --card:#0A0A0A; --fg:#FAFAFA; --muted:#1F1F1F; --muted-fg:#A3A3A3; --border:#262626;
+  --sidebar:#111111; --primary:#E01010; --destructive:#E01010;
+  --success:#0F2A18; --success-fg:#6FD68F; --warning:#33270A; --warning-fg:#F2C14E; --blue:#172554; --blue-fg:#BFDBFE; --red:#3A1015; --red-fg:#FF9AA3;
+  --input:#0A0A0A; --side-on:#2A1212; --side-on-fg:#FF7B73; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#050505; --card:#0A0A0A; --fg:#FAFAFA; --muted:#1F1F1F; --muted-fg:#A3A3A3; --border:#262626;
+  --sidebar:#111111; --primary:#E01010; --destructive:#E01010;
+  --success:#0F2A18; --success-fg:#6FD68F; --warning:#33270A; --warning-fg:#F2C14E; --blue:#172554; --blue-fg:#BFDBFE; --red:#3A1015; --red-fg:#FF9AA3;
+  --input:#0A0A0A; --side-on:#2A1212; --side-on-fg:#FF7B73; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 56px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+.lead{color:var(--muted-fg);margin:4px 0 0;max-width:84ch}
+.toggle{display:flex;gap:8px;flex-wrap:wrap}
+.toggle button{font:inherit;font-size:13px;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:8px;padding:6px 12px;cursor:pointer}
+.toggle button[aria-pressed="true"]{background:var(--fg);color:var(--card);border-color:var(--fg)}
+.toggle button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.answers{display:grid;gap:10px;max-width:88ch;line-height:1.55}
+.answers div{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.answers b.h{display:block;margin-bottom:2px}
+.answers ol{margin:4px 0 0;padding-left:18px}
+.toc{display:flex;flex-wrap:wrap;gap:6px}
+.toc a{font-size:13px;color:var(--fg);text-decoration:none;border:1px solid var(--border);background:var(--card);border-radius:999px;padding:4px 10px}
+.toc a:focus-visible{outline:2px solid var(--primary)}
+.legend{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px}
+.screen{display:flex;flex-direction:column;gap:8px;min-width:0;scroll-margin-top:16px}
+.cap{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted-fg)}
+.cap b{color:var(--primary)}
+.scroll{overflow-x:auto;border-radius:14px;border:1px solid var(--border)}
+.desk{width:1180px;background:var(--card);display:grid;grid-template-columns:200px 1fr;min-height:520px}
+.side{background:var(--sidebar);border-right:1px solid var(--border);padding:14px 10px;display:flex;flex-direction:column;gap:2px;font-size:13px}
+.side .ws{font-weight:700;padding:4px 8px 10px}
+.side .grp{color:var(--muted-fg);font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:10px 8px 4px}
+.side span.it{padding:6px 8px;border-radius:6px}
+.side span.on{background:var(--side-on);color:var(--side-on-fg);font-weight:600}
+.main{display:flex;flex-direction:column;min-width:0}
+.top{display:flex;align-items:center;gap:6px;padding:10px 24px;border-bottom:1px solid var(--border);font-size:13px;color:var(--muted-fg)}
+.top b{color:var(--fg)}
+.content{padding:20px 24px 20px;display:flex;flex-direction:column;gap:16px}
+.back{font-size:14px;color:var(--muted-fg)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+.head h2{font-size:24px;font-weight:700;margin:0;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.head .no{color:var(--muted-fg);font-size:16px;margin-top:2px}
+/* status = komponen Status fase 1: lencana bulat, ikon 12 px, teks 12 px */
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;white-space:nowrap;line-height:18px}
+.st svg{width:12px;height:12px;flex:none}
+.st.netral{background:var(--muted);color:var(--muted-fg)}
+.st.biru{background:var(--blue);color:var(--blue-fg)}
+.st.kuning{background:var(--warning);color:var(--warning-fg)}
+.st.hijau{background:var(--success);color:var(--success-fg)}
+.st.merah{background:var(--red);color:var(--red-fg)}
+.prog{display:flex;align-items:center;gap:6px}
+.prog .st{opacity:.4}
+.prog .st.on,.prog .st.past{opacity:1}
+.prog .ar{color:var(--muted-fg);font-size:12px}
+/* kartu = kartuIsian fase 1: latar sidebar, isian putih */
+.card{background:var(--sidebar);border:1px solid var(--border);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:14px}
+.card h3{font-size:16px;font-weight:600;margin:0}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ch small{font-size:13px;color:var(--muted-fg)}
+.card.ro{background:var(--card)}
+.hint{font-size:13px;color:var(--muted-fg)}
+.grid4{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+.grid4e{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label{font-size:14px;font-weight:500;white-space:nowrap}
+.field label i{color:var(--primary);font-style:normal}
+.inp{display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--input);white-space:nowrap;overflow:hidden}
+.inp.num{justify-content:flex-end}
+.inp.sel::after{content:"";width:7px;height:7px;border-right:1.5px solid var(--muted-fg);border-bottom:1.5px solid var(--muted-fg);transform:rotate(45deg) translateY(-2px);margin-left:10px}
+.inp.ro{background:var(--muted)}
+.inp.focus{border-color:var(--fg);box-shadow:0 0 0 3px color-mix(in srgb,var(--fg) 12%,transparent)}
+.inp.err{border-color:var(--destructive)}
+.err-t{font-size:13px;color:var(--destructive)}
+.sw{display:flex;align-items:center;gap:8px;height:36px}
+.switch{width:36px;height:20px;border-radius:999px;background:var(--primary);position:relative;flex:none}
+.switch::after{content:"";position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:999px;background:#fff}
+.chk{display:inline-grid;place-items:center;width:16px;height:16px;border:1px solid var(--border);border-radius:4px;font-size:11px;background:var(--input)}
+.chk.on{background:var(--fg);color:var(--card);border-color:var(--fg)}
+/* tabel = Table fase 1: tepi kiri/kanan 16 px, antarkolom 12 px (U19), satu baris (U21) */
+.tbl{border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--muted-fg);text-align:left;padding:10px 6px;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--muted)}
+td{padding:6px 6px;border-bottom:1px solid var(--border);white-space:nowrap;vertical-align:middle;height:48px}
+tr>:first-child{padding-left:16px} tr>:last-child{padding-right:16px}
+tr:last-child td{border-bottom:0}
+tr.lock td{color:var(--muted-fg)}
+.r{text-align:right}
+td .inp{height:36px;min-width:100px}
+td .inp.w{min-width:190px}
+.small{display:block;font-size:12px;color:var(--muted-fg);line-height:14px}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:4px;background:var(--blue);color:var(--blue-fg);margin-left:6px;vertical-align:1px}
+.del{color:var(--muted-fg);width:32px}
+.del svg{width:16px;height:16px}
+.sum{display:grid;grid-template-columns:1fr auto;gap:6px 16px;font-size:14px;font-variant-numeric:tabular-nums;max-width:440px;margin-left:auto;width:100%}
+.sum .t{color:var(--muted-fg)}
+.sum .big{font-weight:700}
+.line{height:1px;background:var(--border);grid-column:1/-1;margin:2px 0}
+.kv{display:flex;flex-wrap:wrap;gap:8px 32px;font-size:14px}
+.kv span b{font-weight:600;margin-left:6px}
+.kv span{color:var(--muted-fg)} .kv span b{color:var(--fg)}
+.minus{color:var(--destructive)}
+/* bilah ringkasan fase 1: menempel bawah, kiri ringkasan, kanan tombol */
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--border);padding:12px 24px;background:var(--card);margin-top:auto}
+.bar .info{font-size:14px;color:var(--muted-fg);display:flex;gap:20px;flex-wrap:wrap}
+.bar .info b{color:var(--fg);font-weight:600;margin-left:4px}
+.bar .btns{display:flex;gap:8px}
+.btn{font-size:14px;font-weight:500;height:36px;display:inline-flex;align-items:center;padding:0 14px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--fg);white-space:nowrap}
+.btn.p{background:var(--primary);border-color:var(--primary);color:var(--primary-fg)}
+.btn.d{border-color:var(--destructive)}
+.btn svg{width:16px;height:16px;margin-right:6px}
+/* kertas A4 */
+.paperwrap{overflow-x:auto;background:var(--muted);border:1px solid var(--border);border-radius:14px;padding:24px}
+.paper{width:794px;min-height:900px;margin:0 auto;background:var(--paper);color:var(--paper-fg);padding:48px 56px;box-shadow:0 2px 10px rgba(0,0,0,.12);font-size:13px;display:flex;flex-direction:column;gap:18px}
+.paper h4{margin:0;font-size:22px}
+.paper .ph{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:12px}
+.paper .logo{font-weight:800;font-size:14px;letter-spacing:.04em}
+.paper .meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 16px}
+.paper .meta span{display:block;font-size:11px;color:#555}
+.paper .tbl{background:#fff;border-color:#CCC}
+.paper table{font-size:13px}
+.paper th{background:#F2F2F2;color:#333;border-color:#CCC}
+.paper td{height:34px;border-color:#DDD;color:#111}
+.paper .box{border:1px solid #CCC;border-radius:6px;padding:10px 12px;min-height:70px;color:#555}
+.paper .sign{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:auto}
+.paper .sign div{border-top:1px solid #999;padding-top:6px;font-size:11px;color:#555}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.side-card{background:var(--sidebar);border:1px solid var(--border);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px;position:sticky;top:16px}
+.side-card h3{font-size:16px;font-weight:600;margin:0}
+.side-card .sum{max-width:none;margin:0}
+.side-card .sum>span:not(.t):not(.line){text-align:right}
+.cols{grid-template-columns:minmax(0,1fr) 280px}
+.cols .card{padding:16px}
+.cols td .inp{min-width:64px} .cols td .inp.w{min-width:116px}
+th.w2{white-space:normal;line-height:1.2;vertical-align:bottom}
+td.wrap{white-space:normal;min-width:150px}
+.wrap.show-a .lay-b,.wrap.show-b .lay-a{display:none}
+.phones{display:flex;gap:20px;overflow-x:auto;padding-bottom:10px;align-items:flex-start}
+.phone{flex:none;width:360px;display:flex;flex-direction:column;gap:8px}
+.pcap{font-size:12px;color:var(--muted-fg);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.pscr{height:760px;border:1px solid var(--border);border-radius:24px;background:var(--card);overflow:hidden;display:flex;flex-direction:column}
+.ptop{display:flex;align-items:center;gap:10px;height:48px;padding:0 16px;border-bottom:1px solid var(--border);font-size:14px;flex:none}
+.burger{width:18px;height:12px;border-top:2px solid var(--fg);border-bottom:2px solid var(--fg);position:relative}
+.burger::after{content:"";position:absolute;left:0;right:0;top:3px;border-top:2px solid var(--fg)}
+.pbody{flex:1;overflow:hidden;padding:16px;display:flex;flex-direction:column;gap:12px}
+.pbody .card{padding:16px;gap:12px}
+.pbody .side-card{position:static;padding:16px}
+.pbody .head h2{font-size:22px;flex-wrap:wrap}
+.pbody .head .no{font-size:16px}
+.pbody .kv{gap:6px 20px}
+.pg2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pg2 .field label{white-space:normal}
+.tbl.px{overflow-x:auto}
+.tbl.px table{min-width:max-content}
+.tbl.px td .inp{min-width:64px} .tbl.px td .inp.w{min-width:130px}
+.pbar{flex:none;border-top:1px solid var(--border);padding:12px 16px 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--card)}
+.pbar .btn{justify-content:center}
+.pnum{grid-column:1/-1;margin:0;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.pnum b{font-size:20px}
+.opt{font-size:14px;font-weight:700;color:var(--fg);text-transform:none;letter-spacing:0}
+.dialog{border:1px solid var(--border);border-radius:12px;background:var(--card);padding:20px;max-width:440px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);margin:8px 24px 0 auto}
+.dialog h4{margin:0;font-size:16px}
+.notes{border-top:1px solid var(--border);padding-top:18px;display:grid;gap:8px;max-width:88ch;line-height:1.55}
+.notes h2{font-size:15px;margin:0}
+.notes ul{margin:0;padding-left:18px;display:grid;gap:5px}
+
+.cols.f1{grid-template-columns:minmax(0,1fr) 260px}
+.cols.f1 td .inp.w{min-width:150px;max-width:160px}
+.side-card .sum .t{white-space:nowrap}
+.sum .tot{grid-column:1/-1;text-align:right;font-size:22px;font-weight:700}
+.side-col{display:flex;flex-direction:column;gap:16px;position:sticky;top:16px}
+.side-col .side-card{position:static}
+.ro-v{font-size:14px} .ro-v span{display:block;font-size:13px;color:var(--muted-fg)}
+.note{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;line-height:1.55;max-width:88ch}
+.inp.dis{background:var(--muted);color:var(--muted-fg)}
+.fotob{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px dashed var(--border);border-radius:8px;font-size:13px;color:var(--muted-fg);background:var(--input)}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+    <symbol id="i-ban" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  </defs>
+</svg>
+<div class="wrap">
+  <header>
+    <h1>Form fase 1 dengan tata letak dua kolom</h1>
+    <p class="lead">Mockup untuk dibandingkan, belum dikerjakan. Pola sama dengan fase 2 (Opsi C): di laptop kartu ringkasan di kanan dan ikut menempel saat digulir, bilah bawah hanya tombol. Di HP kartu ringkasan di atas, dan satu angka penting tetap di bilah bawah. Tiap form tampil dua versi: sekarang (satu kolom) lalu dua kolom. Data contoh diambil dari Staging.</p>
+  </header>
+  <div class="toggle" role="group" aria-label="Tema contoh">
+    <button aria-pressed="true" data-t="">Ikut sistem</button><button aria-pressed="false" data-t="light">Terang</button><button aria-pressed="false" data-t="dark">Gelap</button>
+  </div>
+  <div class="answers">
+    <div><b class="h">Yang dibuat dua kolom (4 form)</b>Purchase Order, Faktur Pembelian, Bahan Baku, Stok Terbuang. Supaya tabel muat, beberapa kolom pindah jadi teks kecil: Sisa (Faktur), konversi "= 1.000 gram" (Faktur), Harga Modal (Bahan Baku), Stok Tersedia (Stok Terbuang). Tombol foto dipersingkat jadi "+ Foto".</div>
+    <div><b class="h">Yang tetap satu kolom (2 form)</b><b>Stok Opname</b>: kolom Stok Fisik berisi beberapa kotak satuan sekaligus (Dus, Pcs, …), jadi butuh lebar penuh. <b>Supplier</b>: hanya isian teks tanpa angka ringkasan, jadi kartu kanan tidak ada isinya. Halaman daftar (tabel) juga tetap lebar penuh.</div>
+  </div>
+  <nav class="toc"><a href="#hp">Tampilan HP</a></nav>
+  
+  <section class="screen">
+    <span class="cap"><b>1</b> · <span class="opt">Sekarang · satu kolom</span> · Purchase Order</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="it">Beranda Central Kitchen</span><span class="it" style="font-weight:600">Data Utama</span><span class="it" style="font-weight:600">Stok</span><span class="it" style="font-weight:600">Pembelian</span><span class="it on" style="padding-left:20px">Purchase Order</span><span class="it" style="padding-left:20px">Faktur Pembelian</span><span class="it" style="font-weight:600">Produksi</span><span class="it" style="font-weight:600">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Pembelian › <b>Purchase Order</b></div>
+        <div class="content"><span class="back">← Kembali ke Purchase Order</span><div class="head"><div><h2>Purchase Order <span class="st netral"><svg><use href="#i-pencil"/></svg>Draf</span></h2><div class="no">PO-20261127-002</div></div></div><div class="card"><h3>Informasi Dokumen</h3><div class="grid4e" style="grid-template-columns:repeat(3,1fr)"><div class="field"><label>Supplier</label><span class="inp sel">Bu Hani</span></div><div class="field"><label>Tanggal</label><span class="inp">27 Nov 2026</span></div><div class="field"><label>Nomor dokumen</label><span class="inp dis">PO-20261127-002</span></div></div></div><div class="card"><div class="ch"><h3>Barang Dipesan</h3><span class="btn"><svg><use href="#i-plus"/></svg>Atur Barang</span></div><div class="tbl"><table><tr><th>Bahan</th><th class="r">Harga Satuan (Rp)</th><th>Satuan</th><th class="r">Jumlah</th><th class="r">Subtotal (Rp)</th><th class="del"></th></tr><tr><td><span class="inp sel w">CK-Plastik Pouch 10x16cm</span></td><td class="r"><span class="inp num">Rp10.000</span></td><td><span class="inp sel">Pcs</span></td><td class="r"><span class="inp num">111</span></td><td class="r">Rp1.110.000</td><td class="del"><svg style="color:var(--destructive)"><use href="#i-trash"/></svg></td></tr>
+<tr><td><span class="inp sel w">CK-Daun Bawang</span></td><td class="r"><span class="inp num">Rp22.929</span></td><td><span class="inp sel">gram</span></td><td class="r"><span class="inp num">11</span></td><td class="r">Rp252.219</td><td class="del"><svg style="color:var(--destructive)"><use href="#i-trash"/></svg></td></tr></table></div></div><div class="card"><h3>Catatan</h3><span class="inp" style="height:72px;align-items:flex-start;padding-top:8px;color:var(--muted-fg)">Tulis catatan bila perlu</span></div></div>
+        <div class="bar"><div class="info" style="align-items:baseline"><span style="font-size:16px;color:var(--fg)">Total pesanan</span><b style="font-size:24px;margin-left:8px">Rp1.362.219</b></div><div class="btns"><span class="btn">Simpan Draf</span><span class="btn p">Simpan Final</span></div></div>
+      </div>
+    </div></div>
+  </section>
+  <section class="screen">
+    <span class="cap"><b>1</b> · <span class="opt">Dua kolom</span> · Purchase Order</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="it">Beranda Central Kitchen</span><span class="it" style="font-weight:600">Data Utama</span><span class="it" style="font-weight:600">Stok</span><span class="it" style="font-weight:600">Pembelian</span><span class="it on" style="padding-left:20px">Purchase Order</span><span class="it" style="padding-left:20px">Faktur Pembelian</span><span class="it" style="font-weight:600">Produksi</span><span class="it" style="font-weight:600">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Pembelian › <b>Purchase Order</b></div>
+        <div class="content"><span class="back">← Kembali ke Purchase Order</span><div class="head"><div><h2>Purchase Order <span class="st netral"><svg><use href="#i-pencil"/></svg>Draf</span></h2><div class="no">PO-20261127-002</div></div></div><div class="cols f1"><div class="stack"><div class="card"><h3>Informasi Dokumen</h3><div class="grid4e" style="grid-template-columns:1.3fr 1fr 1fr"><div class="field"><label>Supplier</label><span class="inp sel">Bu Hani</span></div><div class="field"><label>Tanggal</label><span class="inp">27 Nov 2026</span></div><div class="field"><label>Nomor dokumen</label><span class="inp dis">PO-20261127-002</span></div></div></div><div class="card"><div class="ch"><h3>Barang Dipesan</h3><span class="btn"><svg><use href="#i-plus"/></svg>Atur Barang</span></div><div class="tbl"><table><tr><th>Bahan</th><th class="r">Harga Satuan</th><th>Satuan</th><th class="r">Jumlah</th><th class="r">Subtotal</th><th class="del"></th></tr><tr><td><span class="inp sel w">CK-Plastik Pouch 10x16cm</span></td><td class="r"><span class="inp num">Rp10.000</span></td><td><span class="inp sel">Pcs</span></td><td class="r"><span class="inp num">111</span></td><td class="r">Rp1.110.000</td><td class="del"><svg style="color:var(--destructive)"><use href="#i-trash"/></svg></td></tr>
+<tr><td><span class="inp sel w">CK-Daun Bawang</span></td><td class="r"><span class="inp num">Rp22.929</span></td><td><span class="inp sel">gram</span></td><td class="r"><span class="inp num">11</span></td><td class="r">Rp252.219</td><td class="del"><svg style="color:var(--destructive)"><use href="#i-trash"/></svg></td></tr></table></div></div><div class="card"><h3>Catatan</h3><span class="inp" style="height:72px;align-items:flex-start;padding-top:8px;color:var(--muted-fg)">Tulis catatan bila perlu</span></div></div><div class="side-col"><div class="side-card"><h3>Ringkasan pesanan</h3><div class="sum"><span class="t">Supplier</span><span>Bu Hani</span><span class="t">Jumlah barang</span><span>2</span><span class="line"></span><span class="t" style="grid-column:1/-1">Total pesanan</span><span class="tot">Rp1.362.219</span></div></div></div></div></div>
+        <div class="bar" style="justify-content:flex-end"><div class="btns"><span class="btn">Simpan Draf</span><span class="btn p">Simpan Final</span></div></div>
+      </div>
+    </div></div>
+  </section>
+  <section class="screen">
+    <span class="cap"><b>2</b> · <span class="opt">Sekarang · satu kolom</span> · Faktur Pembelian</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="it">Beranda Central Kitchen</span><span class="it" style="font-weight:600">Data Utama</span><span class="it" style="font-weight:600">Stok</span><span class="it" style="font-weight:600">Pembelian</span><span class="it" style="padding-left:20px">Purchase Order</span><span class="it on" style="padding-left:20px">Faktur Pembelian</span><span class="it" style="font-weight:600">Produksi</span><span class="it" style="font-weight:600">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Pembelian › <b>Faktur Pembelian</b></div>
+        <div class="content"><span class="back">← Kembali ke Faktur Pembelian</span><div class="head"><div><h2>Faktur Pembelian <span class="st hijau"><svg><use href="#i-check"/></svg>Diterima</span></h2><div class="no">FP-20261128-001</div></div></div><div class="card"><h3>Informasi Dokumen</h3><div class="grid4e" style="grid-template-columns:repeat(3,1fr)"><div class="field"><label>Sumber</label><span class="inp dis">Dari PO</span></div><div class="field"><label>Purchase Order</label><span class="inp dis">PO-20261127-004</span></div><div class="field"><label>Supplier</label><span class="inp dis">Pabrik Tahu Batu</span></div><div class="field"><label>Tanggal</label><span class="inp dis">28 Nov 2026</span></div><div class="field"><label>Nomor dokumen</label><span class="inp dis">FP-20261128-001</span></div><div class="field"><label>No. Faktur Supplier</label><span class="inp dis">—</span></div></div><div class="grid4e" style="grid-template-columns:repeat(3,1fr)"><div class="ro-v"><span>Alamat</span>—</div><div class="ro-v"><span>Kota</span>—</div><div class="ro-v"><span>Telepon</span>—</div></div></div><div class="card"><h3>Barang Diterima</h3><div class="tbl"><table><tr><th>Produk</th><th class="r">Harga Beli (Rp)</th><th>Satuan</th><th class="r">Diterima</th><th></th><th class="r">Sisa</th><th class="r">Total (Rp)</th></tr><tr><td><b style="font-weight:600">Air Galon</b><span class="small">Dipesan 1 · Sudah diterima 0</span></td><td class="r"><span class="inp num dis">Rp10.000</span></td><td><span class="inp dis" style="min-width:150px">Liter</span></td><td class="r"><span class="inp num dis" style="min-width:80px">1</span></td><td class="small" style="display:table-cell"></td><td class="r"><span class="inp num dis" style="min-width:80px">0</span></td><td class="r"><span class="inp num dis">Rp10.000</span></td></tr><tr><td><b style="font-weight:600">CK-Bawang Merah</b><span class="small">Dipesan 11 · Sudah diterima 0</span></td><td class="r"><span class="inp num dis">Rp11.111</span></td><td><span class="inp dis" style="min-width:150px">Kg</span></td><td class="r"><span class="inp num dis" style="min-width:80px">1</span></td><td class="small" style="display:table-cell">= 1.000 gram</td><td class="r"><span class="inp num dis" style="min-width:80px">10</span></td><td class="r"><span class="inp num dis">Rp11.111</span></td></tr><tr><td><b style="font-weight:600">CK-Alu Sachet 7x9</b><span class="small">Dipesan 112 · Sudah diterima 0</span></td><td class="r"><span class="inp num dis">Rp1.111</span></td><td><span class="inp dis" style="min-width:150px">Pack</span></td><td class="r"><span class="inp num dis" style="min-width:80px">1</span></td><td class="small" style="display:table-cell">= 3 Pcs</td><td class="r"><span class="inp num dis" style="min-width:80px">111</span></td><td class="r"><span class="inp num dis">Rp1.111</span></td></tr></table></div></div></div>
+        <div class="bar"><div class="info" style="align-items:baseline"><span style="font-size:16px;color:var(--fg)">Total faktur</span><b style="font-size:24px;margin-left:8px">Rp22.222</b></div><div class="btns"><span class="btn d">Void</span></div></div>
+      </div>
+    </div></div>
+  </section>
+  <section class="screen">
+    <span class="cap"><b>2</b> · <span class="opt">Dua kolom</span> · Faktur Pembelian</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="it">Beranda Central Kitchen</span><span class="it" style="font-weight:600">Data Utama</span><span class="it" style="font-weight:600">Stok</span><span class="it" style="font-weight:600">Pembelian</span><span class="it" style="padding-left:20px">Purchase Order</span><span class="it on" style="padding-left:20px">Faktur Pembelian</span><span class="it" style="font-weight:600">Produksi</span><span class="it" style="font-weight:600">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Pembelian › <b>Faktur Pembelian</b></div>
+        <div class="content"><span class="back">← Kembali ke Faktur Pembelian</span><div class="head"><div><h2>Faktur Pembelian <span class="st hijau"><svg><use href="#i-check"/></svg>Diterima</span></h2><div class="no">FP-20261128-001</div></div></div><div class="cols f1"><div class="stack"><div class="card"><h3>Informasi Dokumen</h3><div class="grid4e" style="grid-template-columns:repeat(3,1fr)"><div class="field"><label>Sumber</label><span class="inp dis">Dari PO</span></div><div class="field"><label>Purchase Order</label><span class="inp dis">PO-20261127-004</span></div><div class="field"><label>Supplier</label><span class="inp dis">Pabrik Tahu Batu</span></div><div class="field"><label>Tanggal</label><span class="inp dis">28 Nov 2026</span></div><div class="field"><label>Nomor dokumen</label><span class="inp dis">FP-20261128-001</span></div><div class="field"><label>No. Faktur Supplier</label><span class="inp dis">—</span></div></div></div><div class="card"><h3>Barang Diterima</h3><div class="tbl"><table><tr><th>Produk</th><th class="r">Harga Beli</th><th>Satuan</th><th class="r">Diterima</th><th class="r">Total</th></tr><tr><td><b style="font-weight:600">Air Galon</b><span class="small">Dipesan 1 · Diterima 0 · Sisa 0</span></td><td class="r"><span class="inp num dis">Rp10.000</span></td><td><span class="inp dis" style="min-width:72px">Liter</span></td><td class="r"><span class="inp num dis" style="min-width:64px;margin-left:auto;width:64px">1</span><span class="small"></span></td><td class="r">Rp10.000</td></tr><tr><td><b style="font-weight:600">CK-Bawang Merah</b><span class="small">Dipesan 11 · Diterima 0 · Sisa 10</span></td><td class="r"><span class="inp num dis">Rp11.111</span></td><td><span class="inp dis" style="min-width:72px">Kg</span></td><td class="r"><span class="inp num dis" style="min-width:64px;margin-left:auto;width:64px">1</span><span class="small">= 1.000 gram</span></td><td class="r">Rp11.111</td></tr><tr><td><b style="font-weight:600">CK-Alu Sachet 7x9</b><span class="small">Dipesan 112 · Diterima 0 · Sisa 111</span></td><td class="r"><span class="inp num dis">Rp1.111</span></td><td><span class="inp dis" style="min-width:72px">Pack</span></td><td class="r"><span class="inp num dis" style="min-width:64px;margin-left:auto;width:64px">1</span><span class="small">= 3 Pcs</span></td><td class="r">Rp1.111</td></tr></table></div></div></div><div class="side-col"><div class="side-card"><h3>Supplier</h3><div class="ro-v"><span>Nama</span>Pabrik Tahu Batu</div><div class="ro-v"><span>Alamat</span>—</div><div class="pg2"><div class="ro-v"><span>Kota</span>—</div><div class="ro-v"><span>Telepon</span>—</div></div></div><div class="side-card"><h3>Ringkasan faktur</h3><div class="sum"><span class="t">Jumlah barang</span><span>3</span><span class="t">Masih ada sisa</span><span>2</span><span class="line"></span><span class="t" style="grid-column:1/-1">Total faktur</span><span class="tot">Rp22.222</span></div></div></div></div></div>
+        <div class="bar" style="justify-content:flex-end"><div class="btns"><span class="btn d">Void</span></div></div>
+      </div>
+    </div></div>
+  </section>
+  <section class="screen">
+    <span class="cap"><b>3</b> · <span class="opt">Sekarang · satu kolom</span> · Bahan Baku</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="it">Beranda Central Kitchen</span><span class="it" style="font-weight:600">Data Utama</span><span class="it on" style="padding-left:20px">Bahan Baku</span><span class="it" style="padding-left:20px">Supplier</span><span class="it" style="font-weight:600">Stok</span><span class="it" style="font-weight:600">Pembelian</span><span class="it" style="font-weight:600">Produksi</span><span class="it" style="font-weight:600">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Data Utama › <b>Bahan Baku</b></div>
+        <div class="content"><span class="back">← Kembali ke Bahan Baku</span><div class="head"><div><h2>Bahan Baku <span class="st hijau"><svg><use href="#i-check"/></svg>Aktif</span></h2><div class="no">BHN-0088 · CK_Cup Sablon16oz</div></div></div><div class="card"><h3>Ubah bahan baku</h3><div class="grid4e" style="grid-template-columns:1.6fr 1fr 1.2fr auto"><div class="field"><label>Nama bahan</label><span class="inp">CK_Cup Sablon16oz</span><span class="hint">17/30</span></div><div class="field"><label>SKU bahan</label><span class="inp">BHN-0088</span></div><div class="field"><label>Kategori</label><span class="inp sel">Online Shop</span></div><div class="field"><label>Status</label><span class="sw"><span class="switch"></span><span class="st hijau"><svg><use href="#i-check"/></svg>Aktif</span></span></div></div></div><div class="card"><h3>Satuan bahan</h3><div class="tbl"><table><tr><th>Nama Satuan</th><th class="r">Konversi ke Dus (2.000pcs)</th><th>SKU Satuan</th><th class="r">Harga Beli (Rp)</th><th class="r">Harga Modal (Rp)</th><th>Status</th><th class="del"></th></tr><tr><td><span class="inp dis" style="min-width:200px">Dus (2.000pcs) <small>· satuan dasar</small></span></td><td class="r"><span class="inp num dis">1</span></td><td><span class="inp" style="min-width:80px">Sku12</span></td><td class="r"><span class="inp num">Rp100</span></td><td class="r">Rp635.000</td><td><span class="st hijau"><svg><use href="#i-check"/></svg>Aktif</span></td><td class="del"><svg><use href="#i-ban"/></svg></td></tr><tr><td><span class="inp " style="min-width:200px">Dus 10.0000pcs</span></td><td class="r"><span class="inp num ">100</span></td><td><span class="inp" style="min-width:80px">Sku11</span></td><td class="r"><span class="inp num">Rp100.000</span></td><td class="r">Rp63.500.000</td><td><span class="st hijau"><svg><use href="#i-check"/></svg>Aktif</span></td><td class="del"><svg style="color:var(--destructive)"><use href="#i-trash"/></svg></td></tr><tr><td><span class="inp " style="min-width:200px">Dus 10.000022pcs</span></td><td class="r"><span class="inp num ">22</span></td><td><span class="inp" style="min-width:80px">22</span></td><td class="r"><span class="inp num">Rp222</span></td><td class="r">Rp13.970.000</td><td><span class="st hijau"><svg><use href="#i-check"/></svg>Aktif</span></td><td class="del"><svg style="color:var(--destructive)"><use href="#i-trash"/></svg></td></tr></table></div></div><div class="card"><h3>Persediaan</h3><div class="field"><label>Monitor</label><span class="sw"><span class="switch" style="background:var(--border)"></span></span></div><div class="field"><label>Min (Dus (2.000pcs))</label><span class="inp num" style="justify-content:flex-start">0</span></div><div class="field"><label>Frekuensi opname</label><span class="hint">Belum dijadwalkan</span><span class="btn" style="width:fit-content">Atur frekuensi</span></div></div></div>
+        <div class="bar"><div class="info" style="align-items:baseline"><span>Jumlah satuan · 3</span></div><div class="btns"><span class="btn">Batal</span><span class="btn p">Simpan</span></div></div>
+      </div>
+    </div></div>
+  </section>
+  <section class="screen">
+    <span class="cap"><b>3</b> · <span class="opt">Dua kolom</span> · Bahan Baku</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="it">Beranda Central Kitchen</span><span class="it" style="font-weight:600">Data Utama</span><span class="it on" style="padding-left:20px">Bahan Baku</span><span class="it" style="padding-left:20px">Supplier</span><span class="it" style="font-weight:600">Stok</span><span class="it" style="font-weight:600">Pembelian</span><span class="it" style="font-weight:600">Produksi</span><span class="it" style="font-weight:600">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Data Utama › <b>Bahan Baku</b></div>
+        <div class="content"><span class="back">← Kembali ke Bahan Baku</span><div class="head"><div><h2>Bahan Baku <span class="st hijau"><svg><use href="#i-check"/></svg>Aktif</span></h2><div class="no">BHN-0088 · CK_Cup Sablon16oz</div></div></div><div class="cols f1"><div class="stack"><div class="card"><h3>Ubah bahan baku</h3><div class="grid4e" style="grid-template-columns:1.3fr 0.9fr 1fr auto"><div class="field"><label>Nama bahan</label><span class="inp">CK_Cup Sablon16oz</span><span class="hint">17/30</span></div><div class="field"><label>SKU bahan</label><span class="inp">BHN-0088</span></div><div class="field"><label>Kategori</label><span class="inp sel">Online Shop</span></div><div class="field"><label>Status</label><span class="sw"><span class="switch"></span><span class="st hijau"><svg><use href="#i-check"/></svg>Aktif</span></span></div></div></div><div class="card"><h3>Satuan bahan</h3><div class="tbl"><table><tr><th>Nama Satuan</th><th class="r w2">Isi<br>(Dus 2.000pcs)</th><th>SKU</th><th class="r">Harga Beli</th><th>Status</th><th class="del"></th></tr><tr><td><span class="inp dis" style="min-width:150px">Dus (2.000pcs)</span><span class=small>satuan dasar</span></td><td class="r"><span class="inp num dis" style="min-width:64px">1</span></td><td><span class="inp" style="min-width:72px">Sku12</span></td><td class="r"><span class="inp num" style="min-width:92px">Rp100</span><span class="small">modal Rp635.000</span></td><td><span class="st hijau"><svg><use href="#i-check"/></svg>Aktif</span></td><td class="del"><svg><use href="#i-ban"/></svg></td></tr><tr><td><span class="inp " style="min-width:150px">Dus 10.0000pcs</span></td><td class="r"><span class="inp num " style="min-width:64px">100</span></td><td><span class="inp" style="min-width:72px">Sku11</span></td><td class="r"><span class="inp num" style="min-width:92px">Rp100.000</span><span class="small">modal Rp63.500.000</span></td><td><span class="st hijau"><svg><use href="#i-check"/></svg>Aktif</span></td><td class="del"><svg style="color:var(--destructive)"><use href="#i-trash"/></svg></td></tr><tr><td><span class="inp " style="min-width:150px">Dus 10.000022pcs</span></td><td class="r"><span class="inp num " style="min-width:64px">22</span></td><td><span class="inp" style="min-width:72px">22</span></td><td class="r"><span class="inp num" style="min-width:92px">Rp222</span><span class="small">modal Rp13.970.000</span></td><td><span class="st hijau"><svg><use href="#i-check"/></svg>Aktif</span></td><td class="del"><svg style="color:var(--destructive)"><use href="#i-trash"/></svg></td></tr></table></div></div></div><div class="side-col"><div class="side-card"><h3>Ringkasan</h3><div class="sum"><span class="t">Satuan dasar</span><span>Dus (2.000pcs)</span><span class="t">Jumlah satuan</span><span>3</span><span class="t">Harga modal dasar</span><span class="big">Rp635.000</span></div></div><div class="side-card"><h3>Persediaan</h3><div class="field"><label>Monitor</label><span class="sw"><span class="switch" style="background:var(--border)"></span></span></div><div class="field"><label>Min (Dus (2.000pcs))</label><span class="inp num" style="justify-content:flex-start">0</span></div><div class="field"><label>Frekuensi opname</label><span class="hint">Belum dijadwalkan</span><span class="btn" style="width:fit-content">Atur frekuensi</span></div></div></div></div></div>
+        <div class="bar" style="justify-content:flex-end"><div class="btns"><span class="btn">Batal</span><span class="btn p">Simpan</span></div></div>
+      </div>
+    </div></div>
+  </section>
+  <section class="screen">
+    <span class="cap"><b>4</b> · <span class="opt">Sekarang · satu kolom</span> · Stok Terbuang</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="it">Beranda Central Kitchen</span><span class="it" style="font-weight:600">Data Utama</span><span class="it" style="font-weight:600">Stok</span><span class="it" style="padding-left:20px">Daftar Stok</span><span class="it" style="padding-left:20px">Stok Opname</span><span class="it on" style="padding-left:20px">Stok Terbuang</span><span class="it" style="font-weight:600">Pembelian</span><span class="it" style="font-weight:600">Produksi</span><span class="it" style="font-weight:600">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Stok › <b>Stok Terbuang</b></div>
+        <div class="content"><span class="back">← Kembali ke Detail Stok Terbuang</span><div class="head"><div><h2>Stok Terbuang <span class="st netral"><svg><use href="#i-pencil"/></svg>Draf</span></h2><div class="no">ST-20261127-002</div></div></div><div class="card"><h3>Informasi dokumen</h3><div class="grid4e" style="grid-template-columns:repeat(3,1fr)"><div class="field"><label>Tanggal</label><span class="inp">27 Nov 2026</span></div><div class="field"><label>Nomor dokumen</label><span class="inp dis">ST-20261127-002</span></div><div class="field"><label>Status</label><span style="width:fit-content" class="st netral"><svg><use href="#i-pencil"/></svg>Draf</span></div></div></div><div class="card"><div class="ch"><h3>Rincian Barang</h3><span class="btn"><svg><use href="#i-plus"/></svg>Atur Barang</span></div><div class="tbl"><table><tr><th>Barang</th><th>Stok Tersedia</th><th>Jumlah</th><th>Satuan</th><th>Alasan</th><th>Foto</th><th class="del">Aksi</th></tr><tr><td><b style="font-weight:600">CK Kresek Bening 24</b></td><td>0 Pcs</td><td><span class="inp num">22</span></td><td><span class="inp sel" style="min-width:150px">Pcs</span></td><td><span class="inp sel" style="color:var(--muted-fg)">Pilih alasan</span></td><td><span class="inp">Ambil/Pilih foto</span></td><td class="del"><svg style="color:var(--destructive)"><use href="#i-trash"/></svg></td></tr></table></div></div><div class="card"><h3>Catatan</h3><span class="inp" style="height:72px;align-items:flex-start;padding-top:8px;color:var(--muted-fg)">Tulis catatan bila perlu</span></div></div>
+        <div class="bar"><div class="info" style="align-items:baseline"><span style="font-size:16px;color:var(--fg)">Jumlah barang</span><b style="font-size:24px;margin-left:8px">1</b></div><div class="btns"><span class="btn">Simpan Draf</span><span class="btn p">Simpan Final</span></div></div>
+      </div>
+    </div></div>
+  </section>
+  <section class="screen">
+    <span class="cap"><b>4</b> · <span class="opt">Dua kolom</span> · Stok Terbuang</span>
+    <div class="scroll"><div class="desk">
+      <aside class="side"><span class="ws">Central Kitchen</span><span class="it">Beranda Central Kitchen</span><span class="it" style="font-weight:600">Data Utama</span><span class="it" style="font-weight:600">Stok</span><span class="it" style="padding-left:20px">Daftar Stok</span><span class="it" style="padding-left:20px">Stok Opname</span><span class="it on" style="padding-left:20px">Stok Terbuang</span><span class="it" style="font-weight:600">Pembelian</span><span class="it" style="font-weight:600">Produksi</span><span class="it" style="font-weight:600">Penjualan ke Outlet</span></aside>
+      <div class="main">
+        <div class="top">Central Kitchen › Stok › <b>Stok Terbuang</b></div>
+        <div class="content"><span class="back">← Kembali ke Detail Stok Terbuang</span><div class="head"><div><h2>Stok Terbuang <span class="st netral"><svg><use href="#i-pencil"/></svg>Draf</span></h2><div class="no">ST-20261127-002</div></div></div><div class="cols f1"><div class="stack"><div class="card"><h3>Informasi dokumen</h3><div class="grid4e" style="grid-template-columns:repeat(3,1fr)"><div class="field"><label>Tanggal</label><span class="inp">27 Nov 2026</span></div><div class="field"><label>Nomor dokumen</label><span class="inp dis">ST-20261127-002</span></div><div class="field"><label>Status</label><span style="width:fit-content" class="st netral"><svg><use href="#i-pencil"/></svg>Draf</span></div></div></div><div class="card"><div class="ch"><h3>Rincian Barang</h3><span class="btn"><svg><use href="#i-plus"/></svg>Atur Barang</span></div><div class="tbl"><table><tr><th>Barang</th><th class="r">Jumlah</th><th>Satuan</th><th>Alasan</th><th>Foto</th><th class="del"></th></tr><tr><td><b style="font-weight:600">CK Kresek Bening 24</b><span class="small">tersedia 0 Pcs</span></td><td class="r"><span class="inp num">22</span></td><td><span class="inp sel" style="min-width:80px">Pcs</span></td><td><span class="inp sel" style="color:var(--muted-fg)">Pilih alasan</span></td><td><span class="fotob">+ Foto</span></td><td class="del"><svg style="color:var(--destructive)"><use href="#i-trash"/></svg></td></tr></table></div></div><div class="card"><h3>Catatan</h3><span class="inp" style="height:72px;align-items:flex-start;padding-top:8px;color:var(--muted-fg)">Tulis catatan bila perlu</span></div></div><div class="side-col"><div class="side-card"><h3>Ringkasan</h3><div class="sum"><span class="t">Jumlah barang</span><span class="big">1</span><span class="t">Alasan belum diisi</span><span class="minus">1</span><span class="t">Foto belum ada</span><span class="minus">1</span></div><span class="st kuning" style="width:fit-content"><svg><use href="#i-alert"/></svg>Belum bisa Simpan Final</span></div></div></div></div>
+        <div class="bar" style="justify-content:flex-end"><div class="btns"><span class="btn">Simpan Draf</span><span class="btn p">Simpan Final</span></div></div>
+      </div>
+    </div></div>
+  </section>
+  <section class="screen" id="hp">
+    <span class="cap" style="font-size:14px"><b>Tampilan HP</b> · lebar 360 px, Opsi C</span>
+    <div class="phones"><div class="phone"><div class="pcap">Purchase Order</div><div class="pscr"><div class="ptop"><span class="burger"></span><b>Purchase Order</b></div>
+  <div class="pbody"><span class="back">← Kembali</span><div class="head"><div><h2>Purchase Order <span class="st netral"><svg><use href="#i-pencil"/></svg>Draf</span></h2><div class="no">PO-20261127-002</div></div></div>
+  <div class="side-card"><h3>Ringkasan pesanan</h3><div class="sum"><span class="t">Supplier</span><span>Bu Hani</span><span class="t">Jumlah barang</span><span>2</span><span class="line"></span><span class="t">Total pesanan</span><span class="big">Rp1.362.219</span></div></div><div class="card"><h3>Informasi Dokumen</h3><div class="field"><label>Supplier</label><span class="inp sel">Bu Hani</span></div><div class="pg2"><div class="field"><label>Tanggal</label><span class="inp">27 Nov 2026</span></div><div class="field"><label>Nomor</label><span class="inp dis">PO-…-002</span></div></div></div><div class="card"><div class="ch"><h3>Barang Dipesan</h3><span class="btn"><svg><use href="#i-plus"/></svg>Atur Barang</span></div><div class="tbl px"><table><tr><th>Bahan</th><th class="r">Harga Satuan</th><th class="r">Jumlah</th></tr><tr><td><span class="inp sel w">CK-Plastik Pouch</span></td><td class="r"><span class="inp num">Rp10.000</span></td><td class="r"><span class="inp num">111</span></td></tr></table></div></div></div><div class="pbar"><p class="pnum"><span>Total pesanan</span><b>Rp1.362.219</b></p><span class="btn">Simpan Draf</span><span class="btn p">Simpan Final</span></div></div></div><div class="phone"><div class="pcap">Faktur Pembelian</div><div class="pscr"><div class="ptop"><span class="burger"></span><b>Faktur Pembelian</b></div>
+  <div class="pbody"><span class="back">← Kembali</span><div class="head"><div><h2>Faktur Pembelian <span class="st hijau"><svg><use href="#i-check"/></svg>Diterima</span></h2><div class="no">FP-20261128-001</div></div></div>
+  <div class="side-card"><h3>Ringkasan faktur</h3><div class="sum"><span class="t">Supplier</span><span>Pabrik Tahu Batu</span><span class="t">Jumlah barang</span><span>3</span><span class="line"></span><span class="t">Total faktur</span><span class="big">Rp22.222</span></div></div><div class="card"><h3>Informasi Dokumen</h3><div class="pg2"><div class="field"><label>Sumber</label><span class="inp dis">Dari PO</span></div><div class="field"><label>Tanggal</label><span class="inp dis">28 Nov 2026</span></div></div><div class="field"><label>Purchase Order</label><span class="inp dis">PO-20261127-004</span></div></div><div class="card"><h3>Barang Diterima</h3><div class="tbl px"><table><tr><th>Produk</th><th class="r">Diterima</th><th class="r">Total</th></tr><tr><td>Air Galon<span class="small">Sisa 0</span></td><td class="r">1 Liter</td><td class="r">Rp10.000</td></tr><tr><td>CK-Bawang Merah<span class="small">Sisa 10</span></td><td class="r">1 Kg</td><td class="r">Rp11.111</td></tr></table></div></div></div><div class="pbar"><p class="pnum"><span>Total faktur</span><b>Rp22.222</b></p><span class="btn d" style="grid-column:1/-1">Void</span></div></div></div><div class="phone"><div class="pcap">Bahan Baku</div><div class="pscr"><div class="ptop"><span class="burger"></span><b>Bahan Baku</b></div>
+  <div class="pbody"><span class="back">← Kembali</span><div class="head"><div><h2>Bahan Baku <span class="st hijau"><svg><use href="#i-check"/></svg>Aktif</span></h2><div class="no">BHN-0088 · CK_Cup Sablon16oz</div></div></div>
+  <div class="side-card"><h3>Ringkasan</h3><div class="sum"><span class="t">Satuan dasar</span><span>Dus (2.000pcs)</span><span class="t">Jumlah satuan</span><span>3</span><span class="t">Harga modal dasar</span><span class="big">Rp635.000</span></div></div><div class="card"><h3>Ubah bahan baku</h3><div class="field"><label>Nama bahan</label><span class="inp">CK_Cup Sablon16oz</span></div><div class="pg2"><div class="field"><label>SKU bahan</label><span class="inp">BHN-0088</span></div><div class="field"><label>Kategori</label><span class="inp sel">Online Shop</span></div></div></div><div class="card"><h3>Satuan bahan</h3><div class="tbl px"><table><tr><th>Nama Satuan</th><th class="r">Isi</th><th class="r">Harga Beli</th></tr><tr><td>Dus (2.000pcs)<span class="small">satuan dasar</span></td><td class="r">1</td><td class="r"><span class="inp num">Rp100</span></td></tr></table></div></div></div><div class="pbar"><p class="pnum"><span>Jumlah satuan</span><b>3</b></p><span class="btn">Batal</span><span class="btn p">Simpan</span></div></div></div></div>
+  </section>
+</div>
+<script>
+document.querySelectorAll('.toggle button').forEach(function(b){
+  b.addEventListener('click',function(){
+    var t=b.dataset.t; if(t){document.documentElement.setAttribute('data-theme',t);}else{document.documentElement.removeAttribute('data-theme');}
+    document.querySelectorAll('.toggle button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});
+  });
+});
+</script>
