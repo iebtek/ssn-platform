@@ -1523,6 +1523,7 @@ Sumber: `BRIEF-REVISI-5-*.md` sampai `BRIEF-REVISI-10-*.md` (berisi jawaban owne
 | 158 | **Kolom rincian Daftar Stok per grup**: menu Kolom berisi kolom biasa (centang per kolom) dan bagian **Rincian** dengan satu sakelar per grup (Masuk: Faktur, Hasil Produksi; Keluar: Terjual, Terbuang, Pakai Produksi; Selisih Opname: Selisih Hitung, Telat Input) plus "Tampilkan semua"; tanda ▸ di judul grup tabel membuka/menutup rincian yang sama. Bawaan: rincian tertutup. Baris tabel rapat. Acuan `referensi-owner-tinjauan-27nov-c/mockup-kolom-daftar-stok.html` `[owner, 27 Nov 2026]` |
 | 159 | **Halaman pertama setelah login = Beranda Central Kitchen** (mengganti bagian "langsung masuk Daftar Stok" di 150, yang ditulis untuk login kode aplikasi lama). Daftar Stok satu ketukan dari menu samping `[owner, 28 Nov 2026]` |
 | 160 | **Pengisi Rencana dan Log Produksi = peran Inventory** (bersama Owner dan Manager). Tidak ada peran baru PPIC/tim produksi. HPP dan margin tetap hanya untuk Owner/Manager `[owner, 28 Nov 2026]` |
+| 161 | **PIC di Rencana Produksi = ketik nama bebas** (maks 40 karakter), karena sebagian besar tim CK tidak punya akun aplikasi. Pencatat Log tetap pengguna yang login `[owner, 28 Nov 2026]` |
 
 ---
 
