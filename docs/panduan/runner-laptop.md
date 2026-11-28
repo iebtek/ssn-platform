@@ -2,6 +2,8 @@
 
 Runner adalah layanan yang menerima pekerjaan dari GitHub dan menjalankannya di laptop. Pekerjaan CI menguji kode. Migrasi Staging memperbarui database uji.
 
+Jalur `SSN_JALUR=ci` khusus runner GitHub Actions, dan agen memakai jalur masing-masing (1, 2, atau 3).
+
 ## Daftarkan runner sekali
 
 1. Buka **Docker Desktop** dan tunggu sampai mesin Docker siap. Di Terminal, pastikan `docker info` berhasil dan `python3 --version` menunjukkan Python 3.9 atau lebih baru.

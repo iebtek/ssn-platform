@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
-import AxeBuilder from "@axe-core/playwright";
+import { auditAksesibilitas } from "./audit-aksesibilitas";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
 
@@ -15,11 +15,8 @@ async function sidebar(page: Page) {
 }
 
 async function cek(page: Page) {
-  await page.evaluate(async () => {
-    await Promise.allSettled(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished));
-  });
+  const { violations } = await auditAksesibilitas(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
-  const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map(({ id, nodes }) => ({ id, elemen: nodes.map((n) => n.target) }))).toEqual([]);
 }
 

@@ -15,7 +15,7 @@ import { desimal, hariIni, idBaru, logRencana, simpanSesi, statusLog, stokKini, 
 import { produk, cariProduk, totalBahan, prioritas } from "./contoh";
 import { Angka, Isian, jumlahSatuan, Kembali, LencanaPrototipe, opsi, PIC, Pilih, TabelProduksi, UmpanProduksi } from "./tampilan";
 import { AturPilihan } from "./atur-pilihan";
-import { DuaKolom } from "./dua-kolom";
+import { DuaKolom } from "../_bersama/dua-kolom";
 import { KartuRingkasan } from "./kartu-ringkasan";
 
 type Baris = Omit<Rencana, "batch"> & { batch: string };
@@ -66,7 +66,7 @@ export function FormRencana({ sesi, tanggalAwal, baru, kembali }: {
     setPesan("Rencana produksi tersimpan.");
   }
 
-  return <DuaKolom kepala={<>
+  return <DuaKolom jenis="produksi" kepala={<>
     <LencanaPrototipe />
     <KepalaDetail judul="Rencana Produksi" status={batalSemua ? "Void" : undefined}
       kembali={<Kembali href="/central-kitchen/rencana-produksi/" judul="Rencana Produksi" aksi={kembali} />} />

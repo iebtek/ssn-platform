@@ -9,6 +9,8 @@
 @container (min-width: 1000px) {
   .isi { grid-template-columns: minmax(0, 1fr) calc(var(--spacing) * 75); align-items: start; }
   .samping { order: 0; position: sticky; top: 1rem; }
+  .wadah[data-tata-letak="acuan"] .samping { grid-column: 2; grid-row: 1; top: calc(var(--spacing) * 2); }
+  .wadah[data-tata-letak="acuan"] [data-isian] { grid-column: 1; grid-row: 1; }
   .angka { display: none; }
   .tombol { display: flex; justify-content: end; grid-column: 1 / -1; }
 }

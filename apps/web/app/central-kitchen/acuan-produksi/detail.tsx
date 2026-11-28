@@ -10,12 +10,13 @@ import { KartuCatatan, latarIsian } from "../_bersama/kartu-catatan";
 import { formatTanggal } from "../_bersama/isian";
 import { Status } from "../_bersama/status";
 import { TableCell, TableRow } from "../_bersama/tabel-dasar";
-import { BilahAcuan, DuaKolom } from "./_dua-kolom";
+import { BilahAcuan, DuaKolom } from "../_bersama/dua-kolom";
 import { Angka, DialogAtur, HapusBaris, hargaDalamSatuan, Kartu, Kembali, NamaBaris, NamaIsian,
   PilihIsian, RincianModal, rupiah, selBeku, StatusIsian, TabelIsian, tandaPrototipe, TombolAtur } from "./form";
 import { sumberContoh, bahanContoh, kategoriBahanContoh } from "./contoh";
 import { modalKemasanVersi, namaStok, nilaiResep, skalaModal, type BarisResep, type Packing, type Produk, type Versi } from "./resep";
-import { PilihanKategori, type KategoriAcuan } from "./atur-kategori";
+import { AturKategori, PilihanKategori, type Kategori } from "../_bersama/atur-kategori";
+import { hapusKategoriProduk, simpanKategoriProduk } from "./data-acuan";
 
 export const alamatProduksi = "/central-kitchen/acuan-produksi/";
 const kolomBahan = [{ nama: "Sumber" }, { nama: "Takaran", angka: true }, { nama: "Satuan" }, { nama: "Menyusut" }, { nama: "Subtotal", angka: true }];
@@ -35,13 +36,14 @@ const angka = (nilai: number, satuan: string) => Number.isFinite(nilai)
 export function DetailResep({ produk, versi, semua, packing, kategori, edit, aksi, umpan, kembali, ubahProduk, ubahVersi, bukaVersi }: {
   produk: Produk; versi: Versi; semua: Produk[]; packing: Packing[]; edit: boolean; aksi: ReactNode;
   umpan: ReactNode;
-  kategori: KategoriAcuan[];
+  kategori: Kategori[];
   kembali: () => void;
   ubahProduk: (patch: Partial<Produk>) => void;
   ubahVersi: (patch: Partial<Versi>) => void;
   bukaVersi: (versi: Versi) => void;
 }) {
   const [atur, setAtur] = useState<"bahan" | "kemasan">();
+  const [aturKategori, setAturKategori] = useState(false);
   const versiAktif = produk.versi.find((v) => v.status === "Aktif");
   const hasil = rincian(produk, versi, semua);
   const lama = versiAktif ? rincian(produk, versiAktif, semua)?.modal : undefined;
@@ -75,7 +77,7 @@ export function DetailResep({ produk, versi, semua, packing, kategori, edit, aks
   }
 
   return <>
-    <DuaKolom
+    <DuaKolom jenis="acuan"
       kepala={<>{tandaPrototipe}<KepalaDetail judul="Acuan Produksi" status={versi.status}
         identitas={produk.kode ? produk.kode + " · " + produk.nama + " · versi " + versi.nomor +
           (versi.status === "Draf" && versiAktif ? " (aktif: versi " + versiAktif.nomor + ")" : "") : nomorOtomatis}
@@ -96,8 +98,14 @@ export function DetailResep({ produk, versi, semua, packing, kategori, edit, aks
           {edit ? <>
             <Field>
               <FieldLabel htmlFor="acuan-kategori">Kategori</FieldLabel>
-              <PilihanKategori id="acuan-kategori" nilai={produk.kategoriId} daftar={kategori}
-                pilih={(kategoriId) => ubahProduk({ kategoriId })} />
+              <PilihanKategori id="acuan-kategori" jenis="produk" nilai={produk.kategoriId} daftar={kategori}
+                pilih={(kategoriId) => ubahProduk({ kategoriId })} atur={() => setAturKategori(true)} />
+              {aturKategori && <AturKategori jenis="produk" data={kategori} tutup={() => setAturKategori(false)}
+                tambah={simpanKategoriProduk} ubah={(id, nama) => simpanKategoriProduk(nama, id)}
+                hapus={(id) => {
+                  hapusKategoriProduk(id);
+                  if (produk.kategoriId === id) ubahProduk({ kategoriId: "" });
+                }} />}
             </Field>
             <Field>
               <FieldLabel htmlFor="acuan-satuan">Satuan hasil</FieldLabel>

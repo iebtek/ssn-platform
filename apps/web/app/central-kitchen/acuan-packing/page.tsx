@@ -11,7 +11,7 @@ import { KepalaDetail } from "../_bersama/kepala-detail";
 import { Status } from "../_bersama/status";
 import { TableCell, TableRow } from "../_bersama/tabel-dasar";
 import { judulHalaman, TabelCK, tombolUtamaHP } from "../_bersama/tabel";
-import { DuaKolom, BilahAcuan } from "../acuan-produksi/_dua-kolom";
+import { DuaKolom, BilahAcuan } from "../_bersama/dua-kolom";
 import { Angka, cariNama, DialogAtur, HapusBaris, hargaDalamSatuan, Kartu, Kembali, namaBersih, NamaBaris,
   NamaIsian, PilihIsian, RincianModal, rupiah, selBeku, StatusIsian, TabelIsian, tandaPrototipe, TombolAtur, UmpanAcuan } from "../acuan-produksi/form";
 import { bahanContoh, kategoriBahanContoh } from "../acuan-produksi/contoh";
@@ -95,7 +95,7 @@ export default function AcuanPacking() {
             ...(bolehUbah ? [{ nama: "Ubah", ikon: Pencil, jalankan: () => buka(p, true) }] : []),
           ]} />,
         }))} />
-    </section> : <DuaKolom
+    </section> : <DuaKolom jenis="acuan"
       kepala={<>{tandaPrototipe}<KepalaDetail judul={judul} status={item.aktif ? "Aktif" : "Nonaktif"}
         identitas={item.kode + (item.nama ? " · " + item.nama : "")} kembali={<Kembali href={alamat} tujuan={judul} aksi={() => buka()} />} />{umpan}</>}
       ringkasan={<RincianModal judul="Modal packing" keterangan={"Kode " + item.kode} baris={[
