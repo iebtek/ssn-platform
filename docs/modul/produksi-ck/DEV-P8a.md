@@ -21,3 +21,9 @@
 - Satuan hasil menerima teks bebas hingga 15 karakter. Daftar saran memakai satuan dari produk contoh dan draf tersimpan. Kategori baru mengikuti pola Bahan Baku dan tersedia lagi setelah disimpan.
 - Kartu produksi, packing, ringkasan, dan catatan memakai gaya kartu fase 1. Pemilih bahan memakai tabel, filter kategori, pencarian, dan centang semua hasil seperti PO. Kolom tambahan pada Produksi adalah Jenis. Data contoh memakai nama, kategori, dan satuan tanpa SKU.
 - Nama Kemasan dan Nama di Daftar Stok dapat turun baris agar nama lengkap terbaca. Owner dan Manager dapat beralih dari detail Packing ke form lewat tombol Ubah.
+
+## Tinjauan Owner P8r B
+
+- Hasil standar dan Draf diberi lebar minimum di daftar. Judul dan isi Draf berada di tengah kolom dengan jarak dasar mengikuti tabel bersama U19. Di HP, kolom Nama tetap beku dan Aksi ikut bergulir agar Hasil standar dan Draf punya ruang untuk tampil.
+- Pada Acuan Baru, Owner dan Manager dapat menyimpan draf atau mengaktifkan langsung. Dialog yang sama menyediakan alasan awal “Versi pertama” yang bisa diganti. Validasi aktivasi dan pencatatan alasan tetap berlaku.
+- Ringkasan putih dan pengelolaan kategori menunggu mockup Owner.

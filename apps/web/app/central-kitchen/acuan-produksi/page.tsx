@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { AksiBaris } from "../_bersama/aksi-baris";
 import { PesanInduk } from "../_bersama/induk";
 import { Status } from "../_bersama/status";
+import { TeksSel } from "../_bersama/tabel-dasar";
 import { judulHalaman, TabelCK, tombolUtamaHP } from "../_bersama/tabel";
 import { hariIni } from "../_bersama/tanggal-ck";
 import { DetailResep } from "./detail";
@@ -135,10 +136,10 @@ export default function AcuanProduksi() {
     if (!cariNama([p.nama, ...semuaNama].join(" ")).includes(cariNama(cari))) return [];
     return [{
       id: p.id,
-      sel: [p.nama, subProduk.has(p.id) ? "Sub Produk" : "Produk",
+      sel: [<TeksSel key="nama" className="max-sm:max-w-36">{p.nama}</TeksSel>, subProduk.has(p.id) ? "Sub Produk" : "Produk",
         aktif ? <span key="aktif" className="inline-flex items-center gap-2 whitespace-nowrap"><Status nilai={p.aktif ? "Aktif" : "Nonaktif"} /> Versi {aktif.nomor}</span> : "—",
-        formatNumber(tampil.hasil) + " " + p.satuan,
-        <span key="draf" className="inline-flex min-w-14 items-center justify-center whitespace-nowrap">{draf ? <Status nilai="Draf" /> : "—"}</span>],
+        <span key="hasil" className="inline-block min-w-28 whitespace-nowrap">{formatNumber(tampil.hasil)} {p.satuan}</span>,
+        <span key="draf" data-acuan-draf className="flex min-w-24 items-center justify-center whitespace-nowrap">{draf ? <Status nilai="Draf" /> : "—"}</span>],
       aksi: <AksiBaris nama={p.nama} jumlahMaks={2} tindakan={[
         { nama: "Lihat", ikon: Eye, jalankan: () => buka(p, tampil) },
         { nama: "Ubah", ikon: Pencil, jalankan: () => masukEdit(p) },
@@ -147,6 +148,7 @@ export default function AcuanProduksi() {
   });
 
   if (detail && cetak) return <CetakResep produk={detail.produk} versi={detail.versi} semua={produk} packing={packing} kembali={() => setCetak(false)} />;
+  const versiPertama = detail?.versi.nomor === 1 && detail.produk.versi.every((versi) => versi.status === "Draf");
   const umpan = <UmpanAcuan galat={galat} pesan={pesan} />;
   return <div className="flex min-w-0 flex-1 flex-col gap-4">
     {detail ? <DetailResep key={detail.produk.id + ":" + detail.versi.nomor + ":" + detail.edit} {...detail} semua={produk} packing={packing} umpan={umpan}
@@ -160,25 +162,32 @@ export default function AcuanProduksi() {
         {detail.edit && detail.produk.kode && <Button className={tombolUtamaHP + " text-red-900 dark:text-red-200"} variant="outline" onClick={() => bukaDialog("hapus")}>Hapus</Button>}
         {detail.produk.kode && <Button className={tombolUtamaHP} variant="outline" onClick={() => setCetak(true)}>Cetak kartu resep</Button>}
         {detail.edit
-          ? <Button className={tombolUtamaHP} variant={bolehAktifkan && detail.produk.kode ? "outline" : "default"} onClick={() => simpan(false)}>Simpan Draf</Button>
+          ? <Button className={tombolUtamaHP} variant={bolehAktifkan ? "outline" : "default"} onClick={() => simpan(false)}>Simpan Draf</Button>
           : detail.versi.status !== "Diganti" && <Button className={tombolUtamaHP} onClick={() => masukEdit(detail.produk)}>Ubah</Button>}
-        {detail.edit && detail.produk.kode && bolehAktifkan && <Button className={tombolUtamaHP} onClick={() => { setAlasan(""); bukaDialog("aktif"); }}>Aktifkan</Button>}
+        {detail.edit && bolehAktifkan && <Button className={tombolUtamaHP} onClick={() => {
+          setAlasan(versiPertama ? "Versi pertama" : "");
+          bukaDialog("aktif");
+        }}>Aktifkan</Button>}
       </>} /> : <section className="flex min-w-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="grid gap-1">{tandaPrototipe}<h1 className={judulHalaman}>{judul}</h1></div>
         {bolehAktifkan && <Button className={tombolUtamaHP} onClick={buat}><Plus />Acuan Baru</Button>}
       </div>
       {umpan}
-      <TabelCK judul={judul} kolom={kolom} kolomAngka={["Hasil standar"]} rows={daftar} toolbar={null}
+      <div className="contents [&_table:has([data-acuan-draf])_thead_th:nth-last-child(2)]:text-center max-sm:[&_tr>*:last-child]:static">
+        <TabelCK judul={judul} kolom={kolom} kolomAngka={["Hasil standar"]} rows={daftar} toolbar={null}
         page={halaman} setPage={setHalaman} aksi
         cari={<Input type="search" aria-label="Cari produk atau bahan" placeholder="Cari produk atau bahan"
           className="min-w-0 md:max-w-sm" value={cari} onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />} />
+      </div>
     </section>}
     {dialog && <Dialog open onOpenChange={(buka) => { if (!buka) setDialog(undefined); }}>
       <DialogContent showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{dialog === "aktif" ? "Aktifkan resep" : "Hapus draf"}</DialogTitle>
-          <DialogDescription>{dialog === "aktif" ? "Versi Aktif sebelumnya akan menjadi Diganti." : "Draf dihapus dari daftar acuan."}</DialogDescription>
+          <DialogDescription>{dialog === "hapus" ? "Draf dihapus dari daftar acuan."
+            : versiPertama ? "Acuan akan disimpan sebagai versi Aktif pertama."
+              : "Versi Aktif sebelumnya akan menjadi Diganti."}</DialogDescription>
         </DialogHeader>
         {galatDialog && <PesanInduk gagal>{galatDialog}</PesanInduk>}
         {dialog === "aktif" && <Field>
