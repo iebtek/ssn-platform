@@ -197,7 +197,7 @@ td.wrap{white-space:normal;min-width:150px}
   </defs>
 </svg>
 
-<div class="wrap">
+<div class="wrap show-b">
   <header>
     <h1>Packing banyak kemasan dalam satu Log</h1>
     <p class="lead">Mockup revisi 6 (banding satu kolom vs dua kolom untuk semua form Produksi, plus tampilan HP). Gaya disamakan dengan layar fase 1: kartu abu muda, isian putih, tabel berjarak 16 px di tepi, lencana status berikon, bilah ringkasan dan tombol menempel di bawah, tombol tanpa ikon kecuali "Atur …" seperti "Atur Barang" di fase 1.</p>
@@ -230,26 +230,26 @@ td.wrap{white-space:normal;min-width:150px}
   </div>
 
   <nav class="toc" aria-label="Daftar layar">
-    <a href="#banding">Banding Opsi A vs B</a><a href="#hp">Tampilan HP</a><a href="#s1">1 Acuan Packing</a><a href="#s2">2 Acuan Produksi</a><a href="#s3">3 Cetak kartu resep</a><a href="#s4">4 Rencana Produksi</a><a href="#s5">5 Daftar Log</a><a href="#s6">6 Log · catat masak</a><a href="#s7">7 Log · Dimasak, packing ke-1</a><a href="#s8">8 Log · Dipacking, siap lanjut</a><a href="#s9">9 Log · packing ke-2</a><a href="#s10">10 Selesaikan Log</a><a href="#s11">11 Log · Selesai</a>
+    <a href="#banding">Tata letak</a><a href="#hp">Tampilan HP</a><a href="#s1">1 Acuan Packing</a><a href="#s2">2 Acuan Produksi</a><a href="#s3">3 Cetak kartu resep</a><a href="#s4">4 Rencana Produksi</a><a href="#s5">5 Daftar Log</a><a href="#s6">6 Log · catat masak</a><a href="#s7">7 Log · Dimasak, packing ke-1</a><a href="#s8">8 Log · Dipacking, siap lanjut</a><a href="#s9">9 Log · packing ke-2</a><a href="#s10">10 Selesaikan Log</a><a href="#s11">11 Log · Selesai</a>
   </nav>
 
     <section class="screen" id="banding">
-    <span class="cap" style="font-size:14px"><b>Banding tata letak</b> · Opsi A satu kolom vs Opsi B dua kolom</span>
+    <span class="cap" style="font-size:14px"><b>Tata letak terpilih: Opsi C</b> · dua kolom di laptop, satu angka penting di bilah bawah HP</span>
     <span class="hint">Tiap form Produksi kini punya dua versi berurutan: Opsi A lalu Opsi B. Isi dan gaya sama, bedanya hanya letak ringkasan angka. Halaman daftar (layar 5), cetak resep (3), dan dialog (10) sama di kedua opsi. Pakai tombol di bawah untuk menampilkan satu opsi saja.</span>
     <div class="toggle" role="group" aria-label="Tampilkan opsi">
-      <button aria-pressed="true" data-lay="both">Tampilkan keduanya</button>
-      <button aria-pressed="false" data-lay="a">Hanya Opsi A</button>
-      <button aria-pressed="false" data-lay="b">Hanya Opsi B</button>
+      <button aria-pressed="false" data-lay="both">Tampilkan keduanya</button>
+      <button aria-pressed="false" data-lay="a">Hanya Opsi A (lama)</button>
+      <button aria-pressed="true" data-lay="b">Hanya dua kolom</button>
     </div>
     <div class="answers"><div><b class="h">Yang berubah di Opsi B supaya muat dua kolom</b>Kolom kiri jadi lebih sempit (sekitar 600 px di laptop). Jadi beberapa kolom tabel dipindah ke teks kecil di bawah nama: modal satuan (Acuan Packing, Acuan Produksi), nama di stok (Kemasan jual), perkiraan hasil dan status Log (Rencana), isi terpakai (Log packing). Judul "Takaran sebelum/setelah ditimbang" dipecah dua baris.</div></div>
   </section>
 
   <section class="screen" id="hp">
     <span class="cap" style="font-size:14px"><b>Tampilan HP</b> · lebar 360 px</span>
-    <span class="hint">Opsi B di HP: kartu ringkasan di paling atas, bilah bawah hanya tombol. Layar terakhir adalah Opsi A di HP sebagai pembanding: angka penting ada di bilah bawah, sama seperti form fase 1. Tabel lebar bisa digeser ke samping, juga sama seperti fase 1.</span>
+    <span class="hint">Pilihan owner (Opsi C): di HP kartu ringkasan ada di paling atas, dan satu angka terpenting tetap menempel di bilah bawah bersama tombol, sama seperti form fase 1. Tabel lebar bisa digeser ke samping.</span>
     <div class="phones">
 
-      <div class="phone"><div class="pcap"><span class="opt">Opsi B</span> · Acuan Packing</div><div class="pscr">
+      <div class="phone"><div class="pcap"><span class="opt">Opsi C</span> · Acuan Packing</div><div class="pscr">
         <div class="ptop"><span class="burger"></span><b>Acuan Packing</b></div>
         <div class="pbody">
           <span class="back">← Kembali</span>
@@ -264,10 +264,10 @@ td.wrap{white-space:normal;min-width:150px}
               <tr><td>Segel Botol<span class="small">Rp300/pcs</span></td><td class="r"><span class="inp num">1</span></td><td class="r">Rp300</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr>
               <tr><td>Label Roll<span class="small">Rp200/pcs</span></td><td class="r"><span class="inp num">1</span></td><td class="r">Rp200</td><td class="del"><svg><use href="#i-trash"/></svg></td></tr></table></div></div>
         </div>
-        <div class="pbar"><span class="btn">Batal</span><span class="btn p">Simpan</span></div>
+        <div class="pbar"><p class="pnum"><span>Modal per botol</span><b>Rp3.000</b></p><span class="btn">Batal</span><span class="btn p">Simpan</span></div>
       </div></div>
 
-      <div class="phone"><div class="pcap"><span class="opt">Opsi B</span> · Acuan Produksi</div><div class="pscr">
+      <div class="phone"><div class="pcap"><span class="opt">Opsi C</span> · Acuan Produksi</div><div class="pscr">
         <div class="ptop"><span class="burger"></span><b>Acuan Produksi</b></div>
         <div class="pbody">
           <span class="back">← Kembali</span>
@@ -281,10 +281,10 @@ td.wrap{white-space:normal;min-width:150px}
               <tr><td>Kulit Ayam<span class="small">Rp3.200/100 g</span></td><td class="r"><span class="inp num">3.000 g</span></td><td><span class="chk on">✓</span></td><td class="r">Rp96.000</td></tr>
               <tr><td>Minyak Goreng<span class="small">Rp1.800/100 ml</span></td><td class="r"><span class="inp num">4.000 ml</span></td><td><span class="chk"></span></td><td class="r">Rp72.000</td></tr></table></div></div>
         </div>
-        <div class="pbar"><span class="btn">Simpan Draf</span><span class="btn p">Aktifkan</span><span class="btn">Cetak kartu resep</span><span class="btn d">Hapus</span></div>
+        <div class="pbar"><p class="pnum"><span>Modal per 100 g</span><b>Rp4.400</b></p><span class="btn d">Hapus</span><span class="btn">Cetak kartu resep</span><span class="btn">Simpan Draf</span><span class="btn p">Aktifkan</span></div>
       </div></div>
 
-      <div class="phone"><div class="pcap"><span class="opt">Opsi B</span> · Rencana Produksi</div><div class="pscr">
+      <div class="phone"><div class="pcap"><span class="opt">Opsi C</span> · Rencana Produksi</div><div class="pscr">
         <div class="ptop"><span class="burger"></span><b>Rencana Produksi</b></div>
         <div class="pbody">
           <div class="head"><div><h2>Rencana Produksi</h2><div class="no">Rencana masak per tanggal</div></div></div>
@@ -295,10 +295,10 @@ td.wrap{white-space:normal;min-width:150px}
               <tr><td>Minyak Bawang<span class="small">± 9.000 g</span></td><td class="r"><span class="inp num">2</span></td><td><span class="inp w">Tim masak pagi</span></td><td><span class="inp sel">Tinggi</span></td></tr>
               <tr><td>Bumbu Kencur<span class="small">± 25.000 g</span></td><td class="r"><span class="inp num">1</span></td><td><span class="inp w">Tim masak pagi</span></td><td><span class="inp sel">Sedang</span></td></tr></table></div></div>
         </div>
-        <div class="pbar"><span class="btn">Batal</span><span class="btn p">Simpan</span><span class="btn d" style="grid-column:1/-1">Void</span></div>
+        <div class="pbar"><p class="pnum"><span>Bahan kurang</span><b class="minus">1</b></p><span class="btn d">Void</span><span class="btn">Batal</span><span class="btn p" style="grid-column:1/-1">Simpan</span></div>
       </div></div>
 
-      <div class="phone"><div class="pcap"><span class="opt">Opsi B</span> · Log, packing ke-1</div><div class="pscr">
+      <div class="phone"><div class="pcap"><span class="opt">Opsi C</span> · Log, packing ke-1</div><div class="pscr">
         <div class="ptop"><span class="burger"></span><b>Log Produksi</b></div>
         <div class="pbody">
           <span class="back">← Kembali</span>
@@ -310,22 +310,6 @@ td.wrap{white-space:normal;min-width:150px}
             <div class="tbl px"><table><tr><th>Acuan Packing</th><th class="r">Dipacking</th><th class="r">Tidak lolos QC</th><th class="r">Masuk stok</th></tr>
               <tr><td>Botol 150 ml<span class="small">isi 3.000 g</span></td><td class="r"><span class="inp num">20</span></td><td class="r"><span class="inp num">2</span></td><td class="r">18</td></tr>
               <tr><td>Botol 250 ml<span class="small">isi 2.500 g</span></td><td class="r"><span class="inp num">10</span></td><td class="r"><span class="inp num">0</span></td><td class="r">10</td></tr></table></div></div>
-        </div>
-        <div class="pbar"><span class="btn">Batal</span><span class="btn p">Simpan packing</span></div>
-      </div></div>
-
-      <div class="phone"><div class="pcap"><span class="opt">Pembanding Opsi A</span> · Log, packing ke-1</div><div class="pscr">
-        <div class="ptop"><span class="burger"></span><b>Log Produksi</b></div>
-        <div class="pbody">
-          <span class="back">← Kembali</span>
-          <div class="head"><div><h2>Log Produksi <span class="st biru"><svg><use href="#i-flame"/></svg>Dimasak</span></h2><div class="no">LP-20261128-001 · Minyak Bawang</div></div></div>
-          <div class="card ro"><div class="ch"><h3>Hasil masak</h3><small>28 Nov</small></div><div class="kv"><span>Batch<b>2</b></span><span>Hasil real<b>8.700 g</b></span></div></div>
-          <div class="card"><div class="ch"><h3>Packing ke-1</h3><span class="btn"><svg><use href="#i-plus"/></svg>Atur Kemasan</span></div>
-            <div class="pg2"><div class="field"><label>Tanggal <i>*</i></label><span class="inp">28/11/2026</span></div><div class="field"><label>PIC</label><span class="inp">Tim packing</span></div></div>
-            <div class="tbl px"><table><tr><th>Acuan Packing</th><th class="r">Dipacking</th><th class="r">Tidak lolos QC</th><th class="r">Masuk stok</th></tr>
-              <tr><td>Botol 150 ml<span class="small">isi 3.000 g</span></td><td class="r"><span class="inp num">20</span></td><td class="r"><span class="inp num">2</span></td><td class="r">18</td></tr>
-              <tr><td>Botol 250 ml<span class="small">isi 2.500 g</span></td><td class="r"><span class="inp num">10</span></td><td class="r"><span class="inp num">0</span></td><td class="r">10</td></tr></table></div></div>
-          <div class="card"><h3>Catatan QC</h3><span class="inp">2 botol segel bocor</span></div>
         </div>
         <div class="pbar"><p class="pnum"><span>Sisa curah</span><b>1.200 g</b></p><span class="btn">Batal</span><span class="btn p">Simpan packing</span></div>
       </div></div>
@@ -443,7 +427,7 @@ td.wrap{white-space:normal;min-width:150px}
             </table></div>
           </div>
         </div>
-        <div class="bar"><div class="info"><span>3 bahan</span><span>Modal per 100 g<b>Rp4.400</b></span><span>Versi aktif<b>Rp4.200</b></span></div><div class="btns"><span class="btn">Cetak kartu resep</span><span class="btn d">Hapus</span><span class="btn">Simpan Draf</span><span class="btn p">Aktifkan</span></div></div>
+        <div class="bar"><div class="info"><span>3 bahan</span><span>Modal per 100 g<b>Rp4.400</b></span><span>Versi aktif<b>Rp4.200</b></span></div><div class="btns"><span class="btn d">Hapus</span><span class="btn">Cetak kartu resep</span><span class="btn">Simpan Draf</span><span class="btn p">Aktifkan</span></div></div>
       </div>
     </div></div>
   </section>
@@ -473,7 +457,7 @@ td.wrap{white-space:normal;min-width:150px}
             <div class="side-card"><h3>Modal resep</h3><div class="sum"><span class="t">Bahan masak (3)</span><span>Rp180.000</span><span class="t">Biaya tambahan 10%</span><span>Rp18.000</span><span class="line"></span><span class="t">Total per batch</span><span>Rp198.000</span><span class="t">Hasil standar</span><span>4.500 g</span><span class="line"></span><span class="t">Modal per 100 g</span><span class="big">Rp4.400</span><span class="t">Versi aktif</span><span>Rp4.200</span></div><span class="hint">Naik Rp200 dari versi aktif.</span></div>
           </div>
         </div>
-        <div class="bar" style="justify-content:flex-end"><div class="btns"><span class="btn">Cetak kartu resep</span><span class="btn d">Hapus</span><span class="btn">Simpan Draf</span><span class="btn p">Aktifkan</span></div></div>
+        <div class="bar" style="justify-content:flex-end"><div class="btns"><span class="btn d">Hapus</span><span class="btn">Cetak kartu resep</span><span class="btn">Simpan Draf</span><span class="btn p">Aktifkan</span></div></div>
       </div>
     </div></div>
   </section>
