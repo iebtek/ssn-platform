@@ -50,7 +50,7 @@ const produkAwal: Produk[] = [
   { id: "minyak-bawang", kode: "AP-007", nama: "[Contoh] Minyak Bawang", kategoriId: "topping", satuan: "g", aktif: true,
     versi: [minyak, { ...minyak, nomor: 3, status: "Draf", addCost: 10, dari: undefined, alasan: undefined }] },
   { id: "bumbu-kencur", kode: "AP-008", nama: "[Contoh] Bumbu Kencur", kategoriId: "bumbu", satuan: "g", aktif: true,
-    versi: [awal(25000, [{ id: "kencur", takaran: 8000 }, { id: "bawang-putih", takaran: 4000 }, { id: "garam", takaran: 500 }, { id: "minyak", takaran: 12000 }], [{ id: "vakum", isi: 250 }])] },
+    versi: [awal(25000, [{ id: "kencur", takaran: 8000, menyusut: true }, { id: "bawang-putih", takaran: 4000 }, { id: "garam", takaran: 500 }, { id: "minyak", takaran: 12000 }], [{ id: "vakum", isi: 250 }])] },
   { id: "adonan-wonton", kode: "AP-009", nama: "[Contoh] Adonan Wonton", kategoriId: "adonan", satuan: "g", aktif: true,
     versi: [awal(24000, [{ id: "ayam", takaran: 20000 }, { id: "tapioka", takaran: 4000 }])] },
   { id: "wonton", kode: "AP-010", nama: "[Contoh] Wonton", kategoriId: "topping", satuan: "pcs", aktif: true,
