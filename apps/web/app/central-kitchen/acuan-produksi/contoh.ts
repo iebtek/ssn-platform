@@ -1,34 +1,57 @@
-import { nilaiResep, type Bahan, type Produk, type Versi } from "./resep";
+import type { Bahan, BarisResep, Packing, Produk, Versi } from "./resep";
 
 export const bahanContoh: Bahan[] = [
-  { id: "kencur", nama: "[Contoh] Kencur", satuan: "g", harga: 40 },
-  { id: "bawang-putih", nama: "[Contoh] Bawang Putih", satuan: "g", harga: 35 },
-  { id: "garam", nama: "[Contoh] Garam", satuan: "g", harga: 10 },
+  { id: "kulit-ayam", nama: "[Contoh] Kulit Ayam", satuan: "g", harga: 32 },
   { id: "minyak", nama: "[Contoh] Minyak Goreng", satuan: "ml", harga: 18 },
+  { id: "bawang-putih", nama: "[Contoh] Bawang Putih", satuan: "g", harga: 20 },
+  { id: "kencur", nama: "[Contoh] Kencur", satuan: "g", harga: 40 },
+  { id: "garam", nama: "[Contoh] Garam", satuan: "g", harga: 10 },
   { id: "tapioka", nama: "[Contoh] Tepung Tapioka", satuan: "g", harga: 12 },
   { id: "ayam", nama: "[Contoh] Daging Ayam", satuan: "g", harga: 42 },
-  { id: "kulit", nama: "[Contoh] Kulit Pangsit", satuan: "lembar", harga: 130 },
-  { id: "plastik", nama: "[Contoh] Plastik Vakum 250 g", satuan: "pcs", kemasan: true },
+  { id: "kulit-pangsit", nama: "[Contoh] Kulit Pangsit", satuan: "lembar", harga: 130 },
+  { id: "botol-150", nama: "[Contoh] Botol 150 ml", satuan: "pcs", harga: 2500 },
+  { id: "botol-250", nama: "[Contoh] Botol 250 ml", satuan: "pcs", harga: 3000 },
+  { id: "segel", nama: "[Contoh] Segel Botol", satuan: "pcs", harga: 300 },
+  { id: "label", nama: "[Contoh] Label Roll 10×15", satuan: "pcs", harga: 200 },
+  { id: "pouch", nama: "[Contoh] Pouch 250 g", satuan: "pcs", harga: 800 },
+  { id: "plastik", nama: "[Contoh] Plastik Vakum 250 g", satuan: "pcs", harga: 500 },
+  { id: "kerupuk", nama: "[Contoh] Kerupuk Kemasan", satuan: "pcs", harga: 8000, jualOutlet: 12000 },
+];
+export const sumberContoh: Bahan[] = [...bahanContoh, { id: "tanpa-harga", nama: "[Contoh] Bahan tanpa harga", satuan: "g" }];
+
+const packing = (id: string, kode: string, nama: string, satuan: string, bahan: string[]): Packing =>
+  ({ id, kode, nama: "[Contoh] " + nama, satuan, aktif: true, baris: bahan.map((id) => ({ id, takaran: 1 })) });
+export const packingContoh = [
+  packing("botol-150", "PK-003", "Botol 150 ml", "botol", ["botol-150", "segel", "label"]),
+  packing("botol-250", "PK-004", "Botol 250 ml", "botol", ["botol-250", "segel", "label"]),
+  packing("refill", "PK-005", "Refill Pouch 250 g", "pouch", ["pouch", "label"]),
+  packing("vakum", "PK-006", "Plastik Vakum 250 g", "pcs", ["plastik"]),
 ];
 
-const aktif = (hasil: number, addCost: number, baris: Versi["baris"]): Versi => ({
-  nomor: 1, status: "Aktif", hasil, addCost, baris, dari: "2026-11-20", alasan: "Acuan awal",
-});
+const minyak: Versi = {
+  nomor: 2, status: "Aktif", hasil: 4500, addCost: 5, toleransi: 5, dari: "2026-11-20", alasan: "Acuan awal",
+  baris: [{ id: "kulit-ayam", takaran: 3000, menyusut: true }, { id: "minyak", takaran: 4000 }, { id: "bawang-putih", takaran: 600, menyusut: true }],
+  kemasan: [{ id: "botol-150", isi: 150 }, { id: "botol-250", isi: 250 }, { id: "refill", isi: 250 }],
+  catatan: "Goreng kulit ayam sampai kering, saring, lalu masukkan bawang putih. Simpan di wadah tertutup.",
+};
+const awal = (hasil: number, baris: BarisResep[], kemasan: Versi["kemasan"] = []): Versi =>
+  ({ nomor: 1, status: "Aktif", hasil, baris, kemasan, addCost: 0, toleransi: 5, catatan: "", dari: "2026-11-20", alasan: "Acuan awal" });
 export const produkContoh: Produk[] = [
-  { id: "bumbu-kencur", nama: "[Contoh] Bumbu Kencur", jenis: "Produksi", standar: 25000, satuan: "g", realAwal: 25875,
-    ukuranPorsi: 10, isiKemasan: 25, versi: [aktif(25000, 5, [
-      { id: "kencur", takaran: 8000, ditimbang: true, sebelum: 10000, sesudah: 8600, tanggalUkur: "2026-11-16" },
-      { id: "bawang-putih", takaran: 4000 }, { id: "garam", takaran: 500 }, { id: "minyak", takaran: 12000 },
-    ])] },
-  { id: "adonan-wonton", nama: "[Contoh] Adonan Wonton", jenis: "Produksi", standar: 24000, satuan: "g", simpanStok: true,
-    versi: [aktif(24000, 5, [{ id: "ayam", takaran: 20000 }, { id: "tapioka", takaran: 4000 }])] },
-  { id: "wonton", nama: "[Contoh] Wonton", jenis: "Produksi", standar: 400, satuan: "pcs", ukuranPorsi: 1, isiKemasan: 10,
-    hargaOutlet: 1500, versi: [aktif(400, 2, [{ id: "adonan-wonton", takaran: 6000 }, { id: "kulit", takaran: 400 }])] },
-  { id: "bumbu-kencur-250", nama: "[Contoh] Bumbu Kencur 250 g", jenis: "Kemasan ulang", induk: "bumbu-kencur", hargaOutlet: 35000, versi: [] },
-  { id: "kerupuk", nama: "[Contoh] Kerupuk Kemasan", jenis: "Dagang", hargaOutlet: 12000, versi: [] },
+  { id: "minyak-bawang", kode: "AP-007", nama: "[Contoh] Minyak Bawang", kategori: "Topping Produksi", satuan: "g", aktif: true,
+    versi: [minyak, { ...minyak, nomor: 3, status: "Draf", addCost: 10, dari: undefined, alasan: undefined }] },
+  { id: "bumbu-kencur", kode: "AP-008", nama: "[Contoh] Bumbu Kencur", kategori: "Bumbu", satuan: "g", aktif: true,
+    versi: [awal(25000, [{ id: "kencur", takaran: 8000 }, { id: "bawang-putih", takaran: 4000 }, { id: "garam", takaran: 500 }, { id: "minyak", takaran: 12000 }], [{ id: "vakum", isi: 250 }])] },
+  { id: "adonan-wonton", kode: "AP-009", nama: "[Contoh] Adonan Wonton", kategori: "Adonan", satuan: "g", aktif: true,
+    versi: [awal(24000, [{ id: "ayam", takaran: 20000 }, { id: "tapioka", takaran: 4000 }])] },
+  { id: "wonton", kode: "AP-010", nama: "[Contoh] Wonton", kategori: "Topping Produksi", satuan: "pcs", aktif: true,
+    versi: [awal(400, [{ id: "adonan-wonton", takaran: 6000 }, { id: "kulit-pangsit", takaran: 400 }])] },
 ];
-export const outletContoh = ["[Contoh] Outlet Contoh 1", "[Contoh] Outlet Contoh 2", "[Contoh] Outlet Contoh 3"];
 
-for (const produk of produkContoh) {
-  for (const versi of produk.versi) versi.hpp = nilaiResep(produk, versi, produkContoh, bahanContoh).hpp;
-}
+export const produkKemasanContoh = [
+  { nama: "[Contoh] Minyak Bawang Botol 150 ml", hargaOutlet: 18000 },
+  { nama: "[Contoh] Minyak Bawang Botol 250 ml", hargaOutlet: 28000 },
+  { nama: "[Contoh] Minyak Bawang Refill 250 g", hargaOutlet: 24000 },
+  { nama: "[Contoh] Bumbu Kencur Plastik Vakum 250 g", hargaOutlet: 35000 },
+];
+export const hargaOutletWonton = 1500;
+export const outletContoh = ["[Contoh] Outlet Contoh 1", "[Contoh] Outlet Contoh 2", "[Contoh] Outlet Contoh 3"];

@@ -1,23 +1,29 @@
-# QA P8a · Acuan Produksi
+# QA P8a · Revisi prototipe fase 2
 
-| Kriteria selesai | Hasil dan bukti |
-|---|---|
-| Pemeriksaan kode | `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan build lokal lolos. Tes unit repo 88 lulus, 2 dilewati oleh suite. |
-| Alur dari menu Produksi | `tests/p8a-acuan.spec.ts` lulus 3 skenario di Chromium 360 dan 3 di Chromium 1280. Owner membuka layar dari menu samping, mencari bahan, menyimpan dan membuka kembali satu draf, memeriksa penolakan tanpa alasan atau harga, mengaktifkan versi, melihat riwayat, dan membuat acuan baru setelah cek nama kembar. |
-| Peran dan data contoh | Inventory dapat menyimpan draf tanpa HPP, harga bahan, Add cost, atau aksi aktivasi. Jalur Owner menguji layar tanpa permintaan data CK. Supabase jalur 1 menyediakan sesi uji. |
-| Ukuran dan aksesibilitas | Pemeriksaan axe dan lebar halaman lolos pada daftar, detail, draf, riwayat, dan dialog utama dalam tema terang serta gelap di kedua ukuran. Di 360 px, tes memastikan kolom pertama tetap terlihat saat tabel daftar digeser dan tombol utama setinggi minimal 44 px. |
-| Rumus HPP dan batas resep | Tes murni menguji batch, porsi, kemasan, HPP yang tetap sama saat berat proses berubah, biaya sub-resep, resep berputar, dan kedalaman lebih dari tiga tingkat. |
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Pemeriksaan kode | Typecheck, lint, tes unit, dan build lokal lulus. Tes unit repo mencatat 88 lulus dan 2 dilewati. |
+| Playwright | `tests/p8a-acuan.spec.ts` lulus 3/3 di Chromium 360 dan 3/3 di Chromium 1280, tanpa retry. |
+| Rumus dan batas sumber | Contoh Minyak Bawang Rp198.000/batch, Rp4.400/100 g, dan Rp9.600/Rp14.500/Rp12.000 per kemasan. Tes murni memeriksa resep berputar dan batas tiga tingkat. |
+| Alur Owner | Menambah Packing, melihat pilihan Packing baru di Acuan Produksi, menyimpan dan membuka draf, mengecek syarat alasan serta harga, mengaktifkan resep, melihat versi yang diganti, mencetak kartu, dan menolak nama produk kembar. |
+| Alur Inventory | Melihat modal dan menyimpan draf. Aksi Aktifkan, Acuan Baru, serta tambah atau ubah Packing tidak tersedia. |
+| Tata letak dan aksesibilitas | Posisi ringkasan dan angka bilah diukur pada kedua form. Tes juga mengubah 1280 dari sidebar tertutup ke terbuka pada viewport yang sama dan menurunkan viewport ke 820. Axe serta lebar halaman diperiksa dalam tema terang dan gelap. |
+| Cetak | Media cetak menampilkan kartu resep saja. Angka takaran untuk 1–3 batch, bahan kemasan, tanda susut, dan catatan tampil tanpa harga. |
 
-## Tangkapan layar terang
+## Tangkapan terang
 
-| Layar | Bukti | Apa yang perlu Owner nilai |
-|---|---|---|
-| Daftar | [360](qa-screenshot/p8a/360-daftar.png) · [1280](qa-screenshot/p8a/1280-daftar.png) | Ringkasan bahan, status versi, dan kejelasan ikon lihat serta pensil. |
-| Detail Aktif | [360](qa-screenshot/p8a/360-detail.png) · [1280](qa-screenshot/p8a/1280-detail.png) | Urutan informasi hasil, bahan, dan HPP saat membaca resep. |
-| Draf | [360](qa-screenshot/p8a/360-draf.png) · [1280](qa-screenshot/p8a/1280-draf.png) | Penyuntingan hasil standar, peringatan di atas hasil real awal, dan posisi aksi simpan. |
-| Atur bahan dan sub-resep | [360](qa-screenshot/p8a/360-atur-bahan.png) · [1280](qa-screenshot/p8a/1280-atur-bahan.png) | Pencarian dan pemilihan beberapa barang sekaligus. |
-| Aktivasi | [360](qa-screenshot/p8a/360-aktivasi.png) · [1280](qa-screenshot/p8a/1280-aktivasi.png) | Alasan perubahan dan akibat aktivasi pada versi sebelumnya. |
-| Riwayat | [360](qa-screenshot/p8a/360-riwayat.png) · [1280](qa-screenshot/p8a/1280-riwayat.png) | Kejelasan versi Aktif dan Diganti, masa berlaku, dan alasan. |
-| Acuan Baru | [360](qa-screenshot/p8a/360-acuan-baru.png) · [1280](qa-screenshot/p8a/1280-acuan-baru.png) | Isian pembuka sampai terbentuk Draf versi 1. |
+| Layar | Bukti | Yang perlu Owner nilai |
+| --- | --- | --- |
+| Daftar Packing | [360](qa-screenshot/p8a/360-packing-daftar.png) · [1280](qa-screenshot/p8a/1280-packing-daftar.png) | Nama, satuan, jumlah bahan, dan modal di daftar. |
+| Form Packing | [360](qa-screenshot/p8a/360-packing-form.png) · [1280](qa-screenshot/p8a/1280-packing-form.png) | Komposisi satu kemasan dan posisi modal packing. |
+| Daftar Produksi | [360](qa-screenshot/p8a/360-daftar.png) · [1280](qa-screenshot/p8a/1280-daftar.png) | Penanda Sub Produk dan versi Aktif/Draf. |
+| Detail Produksi | [360](qa-screenshot/p8a/360-detail.png) · [1280](qa-screenshot/p8a/1280-detail.png) | Resep aktif dan ringkasan modal baca saja. |
+| Draf Produksi | [360](qa-screenshot/p8a/360-draf.png) · [1280](qa-screenshot/p8a/1280-draf.png) | Susunan dua kolom, biaya tambahan, dan urutan aksi pada bilah bawah. |
+| Atur Bahan | [360](qa-screenshot/p8a/360-atur-bahan.png) · [1280](qa-screenshot/p8a/1280-atur-bahan.png) | Memilih sumber dari bahan dan produk. |
+| Atur Kemasan | [360](qa-screenshot/p8a/360-atur-kemasan.png) · [1280](qa-screenshot/p8a/1280-atur-kemasan.png) | Memilih dari daftar Acuan Packing. |
+| Aktivasi | [360](qa-screenshot/p8a/360-aktivasi.png) · [1280](qa-screenshot/p8a/1280-aktivasi.png) | Dialog alasan sebelum resep menjadi aktif. |
+| Riwayat | [360](qa-screenshot/p8a/360-riwayat.png) · [1280](qa-screenshot/p8a/1280-riwayat.png) | Masa berlaku dan status setelah pergantian versi. |
+| Kartu resep | [360](qa-screenshot/p8a/360-cetak.png) · [1280](qa-screenshot/p8a/1280-cetak.png) | Keterbacaan takaran, komposisi kemasan, dan ruang tanda tangan. |
+| Acuan Baru | [360](qa-screenshot/p8a/360-acuan-baru.png) · [1280](qa-screenshot/p8a/1280-acuan-baru.png) | Nama, satuan, dan hasil standar untuk Draf versi 1. |
 
-Belum diuji di Staging, perangkat fisik, WebKit, atau lewat login Google sungguhan. Kesesuaian angka HPP dengan Excel belum bisa dibuktikan dari angka PRD yang tersedia. Perubahan contoh berlaku selama tab terbuka pada halaman ini.
+Acuan Packing lewat menu diverifikasi dari build salinan lokal yang memuat perubahan menu dan U29 milik C#3. Staging, iPhone fisik, cetak dengan printer fisik, dan login Google sungguhan belum diuji.

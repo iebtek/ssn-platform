@@ -1,13 +1,15 @@
-# P8a · Acuan Produksi
+# P8a · Revisi Acuan Produksi dan Acuan Packing
 
-- Rute Acuan Produksi memakai menu dan kerangka Central Kitchen yang sudah ada. Daftar, detail, status, dan aksi memakai pola fase 1.
-- Bahan, produk, dan harga contoh ada di `contoh.ts`. Halaman menghitung dan menyimpan perubahan di memori tab. Supabase lokal hanya dipakai untuk menguji sesi dan peran.
-- Pensil membuka draf yang ada atau menyalin versi Aktif sekali. Aktivasi menyimpan HPP dan memindahkan versi sebelumnya ke riwayat Diganti. Tanggal riwayat memakai tanggal aktivasi di tab.
-- Inventory dapat menyunting dan menyimpan draf. Owner dan Manager dapat melihat biaya, membuat acuan baru, serta mengaktifkan draf. Keputusan 160 menetapkan Inventory sebagai pengisi Rencana dan Log di lingkup P8b.
-- Takaran bahan memakai satuan dasar bahan contoh. Sub-resep memakai satuan hasil resepnya. Owner menandai bahan dan mengisi berat sebelum, berat sesudah, serta tanggal pengukuran. Faktor hasil bersih dihitung terpisah dari HPP. Plastik Vakum 250 g sengaja belum berharga agar penolakan aktivasi bisa dicoba.
-- Uji rumus memakai angka lengkap dari data uji. Untuk hasil standar 25.000 g, biaya bahan Rp1.500.000, Add cost 5%, porsi 10 g dan 25 porsi per kemasan, hasilnya Rp1.575.000 per batch, Rp630 per porsi, dan Rp15.750 per kemasan. Angka contoh PRD belum cukup untuk merekonsiliasi HPP terhadap Excel.
+- Mengikuti layar 1–3 pada opsi **Hanya dua kolom** di mockup Owner. Pembungkus lokal memakai lebar area isi 1.000 px. Ringkasan menempel di kanan pada area lebar, pindah ke atas pada area sempit, dan nilai utama ikut bilah bawah. Urutan tombol draf mengikuti U31.
+- Acuan Packing mencatat komposisi untuk satu kemasan. Isi produk dan nama stok turunannya berada di Kemasan jual pada Acuan Produksi sesuai keputusan 170. Perubahan Packing dibagikan lewat memori tab saat berpindah menu. Modal kemasan ditampilkan dari isi dikali modal per satuan produk ditambah modal packing.
+- Semua peran CK melihat modal sesuai keputusan 169 yang memperbarui 160 dan 165. Owner dan Manager dapat menambah acuan produksi, mengaktifkan draf, serta membuat dan mengubah Acuan Packing. Inventory dapat menyunting draf resep dan membaca Acuan Packing.
+- Sumber resep berasal dari bahan atau produk dengan resep aktif. Produk sumber diberi penanda Sub Produk. Susut hanya ditandai pada acuan sesuai keputusan 172. Berat aktual masuk lingkup Log. Acuan Baru membuat contoh produk bersama Draf versi 1.
+- Perhitungan Minyak Bawang menggunakan tiga bahan dan biaya tambahan 10%. Versi Aktif contoh menggunakan 5% untuk menampilkan pembanding Rp4.200 per 100 g seperti mockup. Satu bahan ekstra tanpa harga hanya muncul di pemilih sumber agar penolakan aktivasi bisa dicoba. Data contoh bersama tetap di `contoh.ts`.
+- Acuan Packing dan Acuan Produksi menghitung contoh di memori tanpa permintaan data CK. Nama turunan Kemasan jual ditampilkan dari nama produk dan acuan packing. Pengecualian nama Refill mengikuti nama SKU contoh dari brief. Sesi QA memakai Supabase lokal.
+- Catatan contoh ditampilkan pada kartu cetak. Layar 2 pada mockup tidak memiliki isian Catatan resep. Untuk produk baru, kartu cetak menampilkan catatan kosong. Pembanding HPP saat sambung data adalah versi aktif hasil impor HPP Database, sesuai jawaban PM.
+- Menu Acuan Packing dan identitas detail 16 px (U29) menjadi pekerjaan C#3. Pengujian integrasi memakai salinan lokal dengan kedua perubahan tersebut. Berkas bersama pada cabang C#1 tidak diubah.
 
 ## Pertanyaan untuk PM
 
-1. Kontrak layar lama menyebut produk kemasan ulang bisa dibaca dari Acuan. P8a mengikuti brief terbaru yang menyembunyikan kemasan ulang dan dagang dari daftar. Apakah akses baca khusus kemasan ulang masih diperlukan saat sambungan data asli dikerjakan?
-2. Saat angka Excel lengkap tersedia, resep dan versi mana yang menjadi pembanding resmi untuk HPP Bumbu Kencur?
+1. Saat integrasi, apakah Catatan resep akan menjadi isian di Acuan Produksi atau harus dibaca dari hasil impor saja?
+2. Apakah versi lama menampilkan harga bahan dan packing yang dibekukan saat aktivasi, atau menghitung ulang dengan harga yang berlaku saat dibuka?
