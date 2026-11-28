@@ -33,6 +33,13 @@ export type Isian = {
   fotoPath?: string;
   fotoBaru?: File;
 };
+
+export class FotoWajib extends Error {
+  constructor(readonly barang: string[]) {
+    super("Foto wajib.");
+  }
+}
+
 export function baru(b: Barang): Isian {
   return {
     id: b.id,
@@ -176,10 +183,7 @@ export async function simpan(
     });
   if (!draf) {
     const kosong = rows.filter((r) => !r.fotoBaru && !r.fotoPath);
-    if (kosong.length) {
-      const nama = kosong.map((r) => namaBarang?.(r.id) ?? "barang").join(", ");
-      throw Error("Foto wajib untuk " + nama + ".");
-    }
+    if (kosong.length) throw new FotoWajib(kosong.map((r) => r.id));
   }
   type DataTerbuang = Parameters<typeof jalankanCK<"ck_simpan_terbuang">>[1];
   const baris = rows.map((r) => {
