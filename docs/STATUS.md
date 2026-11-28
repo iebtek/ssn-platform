@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **Keputusan owner 29 Nov: LIVE fase 1 + fase 2 sekaligus** (fase 1 sendirian membuat saldo bahan salah karena pemakaian masak belum tercatat). Urutan: owner cek prototipe fase 2 di Staging → PM rancang database fase 2 → 3 agent sambung database → uji tim CK fase 1+2 (langkah 17) → rilis. Target ±2–4 hari kerja, bergantung jeda tinjauan.
+>
 > Terakhir diperbarui: 28 Nov 2026 malam (langkah 1–15b selesai di `main`; 16 berjalan; berikutnya 17 uji tim CK). Fase 2 berjalan paralel: prototipe P8 + revisi P8r (baris 20).
 
 ## Ringkasan langkah menuju LIVE CK fase 1
