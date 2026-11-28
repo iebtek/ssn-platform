@@ -28,3 +28,5 @@ Pemeriksaan sesi dan peran yang gagal saat membuka halaman menampilkan galat kon
 Galat setelah pengguna aktif mempertahankan peran terakhir dan komponen layar yang sudah tampil. Pemeriksaan berikutnya tetap berjalan pada interval 60 detik. Pemeriksaan awal dilakukan langsung sehingga peristiwa `INITIAL_SESSION` dapat dilewati.
 
 Tes membaca isi respons layanan peran sebelum meneruskannya ke peramban. Chromium dapat membuang isi respons ketika halaman segera berpindah setelah menerima peran.
+
+Pemeriksaan akses membedakan galat sementara dari penolakan sesi. Gangguan jaringan, timeout, dan respons 5xx memakai pesan koneksi. PostgREST melaporkan kegagalan fetch sebagai status 0. Penolakan refresh token atau respons seperti 401 dari pemeriksaan peran mengarahkan pengguna ke Masuk sambil menyimpan jalur, parameter, dan fragmen halaman asal. Perlindungan layar yang sudah aktif berlaku untuk gangguan sementara.

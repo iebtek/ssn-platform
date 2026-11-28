@@ -190,6 +190,41 @@ test("Masuk membedakan Google belum aktif dan gangguan layanan", async ({ page }
 
 const periksaPeran = "**/rest/v1/rpc/peran_saya";
 
+test("Refresh token yang ditolak mengarahkan pengguna ke Masuk", async ({ browser, alias }, info) => {
+  const sesi = await sesiUji(alias, "inventory", true);
+  const context = await browser.newContext({ ...info.project.use, storageState: storageUji(sesi) });
+  try {
+    const page = await context.newPage();
+    // Tahan pemeriksaan susulan dari peristiwa Auth agar pengalihan diuji pada kegagalan pertama.
+    const mulai = Date.now();
+    await page.clock.install({ time: mulai });
+    await page.clock.pauseAt(mulai + 5_000);
+    const alamat = "/central-kitchen/?asal=uji#kembali";
+    await page.goto(alamat);
+    await expect(page.getByRole("heading", { name: "Beranda Central Kitchen", exact: true })).toBeVisible();
+    const sesiKedaluwarsa = storageUji({
+      ...sesi,
+      expires_at: Math.floor(Date.now() / 1000) - 60,
+      refresh_token: randomUUID(),
+    });
+    const ditolak = page.waitForResponse((r) => {
+      const url = new URL(r.url());
+      return url.pathname === "/auth/v1/token" && url.searchParams.get("grant_type") === "refresh_token";
+    });
+    await page.evaluate((simpanan) => {
+      for (const { name, value } of simpanan) localStorage.setItem(name, value);
+      window.dispatchEvent(new Event("focus"));
+    }, sesiKedaluwarsa.origins[0].localStorage);
+    expect((await ditolak).status()).toBe(400);
+    await expect(page).toHaveURL(/\/masuk\/$/);
+    await expect(page.getByRole("heading", { name: "Masuk ke SSN Platform" })).toBeVisible();
+    expect(await page.evaluate(() => sessionStorage.getItem("ssn-kembali"))).toBe(alamat);
+    await expect(page.getByRole("button", { name: "Coba lagi", exact: true })).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
 for (const [alamat, peran, tujuan, judul] of [
   ["/", "hrd", "/head-office/", "Dashboard Head Office"],
   ["/central-kitchen/", "inventory", "/central-kitchen/", "Beranda Central Kitchen"],

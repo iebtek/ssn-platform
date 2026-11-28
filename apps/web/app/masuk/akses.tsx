@@ -18,6 +18,15 @@ function areaHalaman(areas: Workspace[], pathname: string) {
 
 const semuaArea = areaPeran("owner");
 
+function galatSementara(error: unknown) {
+  if (!(error instanceof Error)) return false;
+  return error.name === "AuthRetryableFetchError" ||
+    error.name === "AbortError" ||
+    error.name === "TimeoutError" ||
+    error.message === galatKoneksiCK ||
+    ("status" in error && typeof error.status === "number" && error.status >= 500 && error.status < 600);
+}
+
 function kembali(peran: Peran) {
   const areas = areaPeran(peran);
   const pertama = areas[1] ?? outlet;
@@ -77,6 +86,11 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
     const saved = history.state?.ssnMasuk;
     const callback = saved === "belum" || saved === "dicabut" || saved === "gagal" ? saved : null;
     let checking = false;
+    function keMasuk() {
+      alive = false;
+      sessionStorage.setItem(tujuan, location.pathname + location.search + location.hash);
+      location.replace("/masuk/");
+    }
     async function periksa() {
       if (!alive || checking) return;
       checking = true;
@@ -89,16 +103,21 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
           if (publik && !callback) {
             setAkses({ status: "masuk" });
           } else if (!login) {
-            sessionStorage.setItem(tujuan, location.pathname + location.search + location.hash);
-            location.replace("/masuk/");
+            keMasuk();
           } else {
             setAkses({ status: callback ?? "masuk" });
           }
           return;
         }
-        const { data: peran, error: roleError } = await client.rpc("peran_saya");
+        const { data: peran, error: roleError, status } = await client.rpc("peran_saya");
         if (!alive) return;
-        if (roleError) throw roleError;
+        if (roleError) {
+          // PostgREST memakai status 0 ketika fetch gagal sebelum ada respons HTTP.
+          if (status === 0 || (status >= 500 && status < 600)) {
+            throw new Error(galatKoneksiCK, { cause: roleError });
+          }
+          throw roleError;
+        }
         if (!peran) {
           if (hilang) setAkses({ status: "masuk" });
           else if (!login) location.replace("/masuk/");
@@ -110,13 +129,15 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
           setAkses({ status: "aktif", nama: data.session.user.user_metadata.full_name || "Pengguna", peran });
         }
       } catch (error) {
-        if (alive) {
-          setAkses((sebelumnya) => {
-            if (sebelumnya.status === "aktif") return sebelumnya;
-            if (login && callback) return { status: callback };
-            if (login && error instanceof LoginBelumDisiapkan) return { status: "konfigurasi" };
-            return { status: "galat-periksa" };
-          });
+        if (!alive) return;
+        if (login && callback) {
+          setAkses({ status: callback });
+        } else if (galatSementara(error)) {
+          setAkses((sebelumnya) => sebelumnya.status === "aktif" ? sebelumnya : { status: "galat-periksa" });
+        } else if (login) {
+          setAkses({ status: error instanceof LoginBelumDisiapkan ? "konfigurasi" : "gagal" });
+        } else {
+          keMasuk();
         }
       } finally {
         checking = false;

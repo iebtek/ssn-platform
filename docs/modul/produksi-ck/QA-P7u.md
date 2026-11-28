@@ -14,3 +14,5 @@ Pengujian peran memakai akun fiktif baru untuk setiap tes. Tiap tes memeriksa re
 - Satu kegagalan jaringan pada `peran_saya` menampilkan Coba lagi di akar untuk HRD dan di CK untuk Inventory. Setelah klik, respons peran berhasil dan halaman tujuan tampil tanpa login ulang.
 - Jam browser memicu dua pemeriksaan berkala. Pemeriksaan pertama gagal, pemeriksaan kedua berhasil, dan judul CK tetap terpasang sepanjang tes.
 - Typecheck, lint, unit, dan kedua varian build lulus. Uji lokal mensimulasikan putus jaringan. Perangkat fisik dan Staging belum diperiksa.
+
+Pada penajaman penanganan token, 48 skenario akses, area, dan callback serta 3 skenario alamat kosong lulus di tiga proyek. Uji terarah refresh token kemudian lulus lagi di ketiganya. Supabase lokal benar-benar menolak refresh dengan HTTP 400. Tes menahan pemeriksaan susulan dan memastikan pemeriksaan pertama membuka Masuk, menyimpan tujuan asal, serta tidak menampilkan tombol Coba lagi. Typecheck, lint, unit, dan build lulus.
