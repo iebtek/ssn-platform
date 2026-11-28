@@ -2,7 +2,7 @@
 
 Audit C#2 di `codex/p7a` dari `c0b7617`, sesudah P6k digabung. Pembacaan mencakup [PRD bagian 7](PRD.md#7-kriteria-selesai-dipakai-qa), bagian 6.3–6.4, skenario bagian 8, dan keputusan 140–158 yang berlaku untuk Fase 1.
 
-**25 butir bagian 7:** 21 **Ada dan berjalan**, 3 **Sebagian**, 0 **Belum ada**, 1 **Sengaja ditunda**. Di luar hitungan itu, telaah keputusan menemukan satu fitur yang **Belum ada**, yaitu peringatan Telat Input sebelum simpan. Tiga baris warisan tentang Sheet dan pintu berkode dinilai melalui penggantinya, sesuai pengantar PRD dan keputusan 152. Tampilan dinilai melalui U1–U28 dan acuan SSN Platform yang memakai 360 dan 1280 px.
+**25 butir bagian 7:** 22 **Ada dan berjalan**, 2 **Sebagian**, 0 **Belum ada**, 1 **Sengaja ditunda**. Di luar hitungan itu, telaah keputusan menemukan satu fitur yang **Belum ada**, yaitu peringatan Telat Input sebelum simpan. Tiga baris warisan tentang Sheet dan pintu berkode dinilai melalui penggantinya, sesuai pengantar PRD dan keputusan 152. Tampilan dinilai melalui U1–U28 dan acuan SSN Platform yang memakai 360 dan 1280 px.
 
 ## Prioritas sebelum uji tim
 
@@ -20,7 +20,7 @@ Nomor baris mengacu ke versi PRD yang diaudit. Nama tes dan catatan QA pada kolo
 | --- | --- | --- | --- |
 | 1094 · Perbarui Sheet dua kali, 18 tab Fase 1, tanpa duplikat | Ada dan berjalan | Dua kali `supabase migration up --local`; suite SQL jalur 2; `supabase/migrations/`. | Keputusan 152 mengganti Sheet, tab dan ID file dengan skema Postgres dan riwayat migrasi. Ulang pada jalur yang mutakhir melaporkan skema sudah terbaru. |
 | 1095 · Durasi dan pengulangan Perbarui Sheet | Ada dan berjalan | Kedua perintah migrasi lokal selesai; [DEV-P3a](DEV-P3a.md) menjelaskan pembuatan jalur dan pemuatan contoh berulang. | Ambang 60 detik per langkah Sheet milik alur yang diganti oleh 152. Audit menguji ulang pada skema yang sudah terpasang, tanpa mengukur instalasi kosong. |
-| 1096 · Impor 122 bahan, 74 SKU asli, 48 kosong, 24 Item Lama dan 17 produk dilewati, Air Galon | Sebagian | [QA-P3i](QA-P3i.md) membuktikan jumlah dan penyaringan sumber; [QA-P6k](QA-P6k.md) membuktikan simpan asli 122; `impor_awal.test.sql` membuktikan SKU kosong memakai kode sistem dan baris punya ID. | Bukti terdahulu menunjukkan jumlah dan aturan berjalan. Air Galon sebagai baris individual di hasil simpan belum tercatat dalam bukti QA yang ditinjau. Verifikasi saat pemuatan data tim. |
+| 1096 · Impor 122 bahan, 74 SKU asli, 48 kosong, 24 Item Lama dan 17 produk dilewati, Air Galon | Ada dan berjalan | Verifikasi P7v setelah reset jalur 2, dialog Impor sebagai Owner, dan pembandingan baris sumber dengan `ck.bahan` lewat SQL. | Seluruh 122 bahan punya ID. 74 SKU asli dipertahankan dan 48 SKU kosong memakai kode sistem, termasuk Air Galon. Semua 24 baris Item Lama dan 17 baris produk CK dikecualikan dari bahan. |
 | 1097 · Impor 52 produk dan stok awal 0 | Ada dan berjalan | [QA-P3](QA-P3.md) dan [QA-P6k](QA-P6k.md), `impor_awal.test.sql`, migrasi fungsi `ck.impor_produk`. | Skema produk menyimpan nama, jenis, kategori, satuan, status dan saldo 0. Data resep dan hasil berada di lingkup Fase 2. |
 | 1101 · SKU bahan/satuan unik, nama Supplier unik | Ada dan berjalan | `p3_aturan_induk.test.sql`, `akses-peran-ck.spec.ts` “SKU bahan dan satuan berada dalam satu daftar unik”, `p3-data-induk.spec.ts`. | UI menyebut pemakai SKU. Nama Supplier menggunakan pencocokan tanpa spasi tepi dan tanpa pembedaan huruf besar. |
 | 1102 · Satuan dasar terkunci, Min bersatuan dasar, batas Hapus | Ada dan berjalan | `p3_aturan_induk.test.sql`, `undangan.test.sql`, `p3-data-induk.spec.ts`; [QA-P3](QA-P3.md). | Kasus data bebas, dipakai PO, dan penolakan bagi Inventory tercakup. |
@@ -55,7 +55,7 @@ Temuan di bawah menjelaskan hubungan lintas bagian dan tidak dihitung lagi sebag
 | 1071–1072 · Telat Input Penjualan dan Log Produksi | Sengaja ditunda | PRD menandai kedua skenario sebagai Fase 2. Tes domain menyatakan dua skenario dilewati sesuai fase. |
 | 1078–1084 · Pengecualian Telat Input dan tanggal sama | Ada dan berjalan | Tes domain 6.4 menguji tanggal setelah patokan, dokumen sudah masuk sebelum opname, tanpa patokan, hari stok awal, draf dan tanggal sama. Tempat penelusuran di UI tercakup pada 1116, 1117 dan 1119. |
 | 140–141 (1505–1506) · Kolom beku dan acuan desain | Ada dan berjalan | Cek tabel di P3/P4/P5 mengikuti ukuran SSN Platform. Acuan prototipe warisan diganti aturan tampilan platform dan U1–U28. |
-| 142–143 (1507–1508) · Seleksi bahan dan satuan, SKU, Monitor | Sebagian | [QA-P3i](QA-P3i.md), [QA-P3](QA-P3.md), `impor_awal.test.sql`. Lihat bukti impor dan batas verifikasi Air Galon di 1096. |
+| 142–143 (1507–1508) · Seleksi bahan dan satuan, SKU, Monitor | Ada dan berjalan | [QA-P3i](QA-P3i.md), [QA-P3](QA-P3.md), `impor_awal.test.sql`, dan pembandingan SQL P7v di 1096. Air Galon tersimpan dengan SKU yang sama dengan kode sistem. |
 | 144–146 (1509–1511) · Patokan fisik, grup, jejak dan ringkasan | Sebagian | Hitungan dan rincian rekap ada. Bukti uji di 1117 dan 1119 mencatat ketidaklengkapan tanggal pemicu dan jumlah dokumen. |
 | 145–146 (1510–1511) · Info Telat Input di popup Simpan Final | Belum ada | Uji langsung dua dokumen bertanggal 20 Nov terhadap opname 21 Nov. Kedua popup hanya menampilkan konfirmasi umum. `purchase-order/pembelian.tsx` dan `stok-opname/layar.tsx` berisi teks popup itu. Peringatan harga modal Faktur mundur setelah simpan tetap tersedia untuk skenario 66. |
 | 147, 150, 152 (1512, 1515, 1517) · Pintu dan alur masuk | Ada dan berjalan | Cakupan audit memakai login Google/undangan serta menu CK pada platform baru. Aturan kode, Parameter, dan pengalihan setelah kode lama diganti. Pengujian akun uji mencakup pintu dan halaman langsung. |
@@ -71,7 +71,7 @@ Temuan di bawah menjelaskan hubungan lintas bagian dan tidak dihitung lagi sebag
 | Skenario | Hasil audit |
 | --- | --- |
 | 1, 4, 41 | Diganti mengikuti 152. Pengulangan migrasi serta akses Owner, Manager dan peran lain lulus lokal. |
-| 3, 32 | Bukti [QA-P3i](QA-P3i.md), [QA-P3](QA-P3.md) dan [QA-P6k](QA-P6k.md) untuk hasil impor Fase 1. Air Galon per baris belum tercatat. Hasil awal produksi dan pemadanan resep berada di Fase 2. |
+| 3, 32 (1233, 1262) | **Sebagian.** Impor master lulus pada P7v, termasuk Air Galon dan pengecualian Makaroni Pedas, Basreng, dan Dimsum MBG. Pemeriksaan sumber menemukan satu bahan resep tak cocok, tetapi Catatan pemeriksaan dialog Fase 1 belum melaporkannya. Skenario 32 juga mencakup 16 nilai hasil awal produksi untuk Fase 2, yang belum diuji pada P7v. |
 | 14, 74 | Lulus uji ukuran dan alur melalui tes yang dirujuk pada 1129 dan 1130. Ukuran diuji lewat emulasi browser. |
 | 15, 61–66, 69, 72–73 | Lulus tes Pembelian, akses peran, SQL harga dan tes domain. Audit juga menyimpan Faktur langsung dari UI, menguji dua PO serentak dengan sesi berbeda dan menguji PDF A4. |
 | 18–19, 67–68, 70–71 | Lulus menurut bukti P5, domain, dan uji audit jalur 2 pada 1117–1122. |
@@ -84,4 +84,12 @@ Temuan di bawah menjelaskan hubungan lintas bagian dan tidak dihitung lagi sebag
 - `SSN_JALUR=2 pnpm test:e2e:cepat tests/p3-data-induk.spec.ts tests/p4-pembelian.spec.ts tests/p5-ui.spec.ts tests/akses-peran-ck.spec.ts` lulus 20 tes Chromium 360, termasuk variasi viewport 768 dan 1280 di tes akses.
 - Dua tes P4 di Chromium 1280 lulus, termasuk ukuran PDF A4. [Tes pembelian](../../../tests/p4-pembelian.spec.ts)
 - Uji langsung tambahan menggunakan browser Chromium 360 dan API Supabase jalur 2 dengan data fiktif berawalan `[C#2]`. Bukti rinci dicatat pada baris terkait. Tes P5 penuh memakai daftar port lama tanpa 60201. Audit memakai bukti terdahulu dan uji langsung sebagai pelengkap. [Tes UI P5](../../../tests/p5-ui.spec.ts) · [Tes alur P5](../../../tests/p5-stok.spec.ts)
-- Audit tidak mengukur HP fisik, login Google langsung, pencetakan kertas, log penyedia jarak jauh atau kinerja di Staging. Berkas sumber asli dan CI terbaru tidak dijalankan ulang untuk audit.
+- Audit tidak mengukur HP fisik, login Google langsung, pencetakan kertas, log penyedia jarak jauh atau kinerja di Staging. Impor sumber asli diuji ulang pada P7v di bawah. CI terbaru belum diperiksa.
+
+### Verifikasi impor P7v
+
+- Reset `ssn-ck-jalur-2` menghasilkan 0 bahan, 0 produk, dan 0 supplier. Dialog Impor sebagai Owner memeriksa kedua berkas sumber dalam 2.579 ms, lalu menyimpan dalam 923 ms. Dialog mencatat 202 dibuat, 0 diperbarui, dan 0 dilewati saat simpan. Angka tersebut hanya menghitung entri yang sudah lolos pemeriksaan sumber. Bahan Baku, Supplier, dan Daftar Stok terbuka sesudah simpan.
+- SQL mencatat 122 bahan, 52 produk, dan 28 supplier. Pembandingan dengan sumber memastikan seluruh bahan punya ID, 74 SKU asli sesuai, dan 48 SKU kosong sama dengan kode bahan yang dibuat sistem. Air Galon punya satu baris dengan SKU sama dengan kode sistem berawalan `BHN-`.
+- Pemeriksaan sumber mencatat 24 baris Item Lama dan 17 baris produk CK dilewati dari master bahan. SQL hanya berisi baris yang lolos. Satu nama Item Lama sama persis dengan nama aktif. SKU tersimpan cocok dengan baris aktif 65, sementara SKU baris lama 149 berbeda. Makaroni Pedas, Basreng, dan Dimsum MBG tidak ada di tabel produk. Ketiganya mewakili 19 baris produk usang di sumber.
+- Bahan resep tak cocok adalah **Kulit sisa produksi Minyak Bawang**, ditemukan sekali pada `HPP Database!D173` dan tidak ada di master hasil impor. Temuan ini dicatat di audit sesuai PRD 289 dan keputusan 45. Catatan pemeriksaan dialog memakai parser yang memuat data induk dan mengecualikan rincian resep. Parser tidak menghasilkan catatan pencocokan bahan resep. Karena itu skenario 32 tetap **Sebagian**, sementara butir 1096 ditutup.
+- Verifikasi dilakukan di lokal. Berkas mentah dan hasil kueri berisi data sumber tidak masuk commit.
