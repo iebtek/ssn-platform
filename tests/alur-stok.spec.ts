@@ -68,7 +68,12 @@ test("Alur CK · Faktur, Opname dan Terbuang bertemu di Daftar Stok", async ({ b
       expect.objectContaining({ item_id: id, stok_fisik: 27003, rincian_satuan: { sak: 1, kg: 2, g: 3 } }),
       expect.objectContaining({ item_id: kosong, stok_fisik: null, rincian_satuan: { g: null } }),
     ]));
+    const permintaanSatuan = page.waitForRequest((r) =>
+      new URL(r.url()).pathname === "/rest/v1/ck_bahan_satuan");
     await page.goto(opname + "?id=" + awal.id);
+    const kolomSatuan = new URL((await permintaanSatuan).url()).searchParams.get("select")?.split(",");
+    expect(kolomSatuan).toContain("konversi_ke_dasar");
+    expect(kolomSatuan).not.toContain("harga_beli");
     for (const [satuan, nilai] of Object.entries({ sak: "1", kg: "2", g: "3" }))
       await expect(page.getByLabel(satuan + " · " + nama, { exact: true })).toHaveValue(nilai);
     await expect(page.getByLabel("g · [C#3] Kosong " + kode, { exact: true })).toHaveValue("—");

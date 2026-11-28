@@ -1,4 +1,4 @@
-import { bahanCK, izinHarga, kategoriCK, produkCK, satuanCK, semua } from "../_bersama/master-ck";
+import { bahanCK, izinHarga, kategoriCK, produkCK, semua } from "../_bersama/master-ck";
 import { bacaCK, db, rekapStok } from "@ssn/db";
 
 export { semua } from "../_bersama/master-ck";
@@ -23,7 +23,12 @@ export type Barang = {
 };
 export async function katalog() {
   const [bahan, produk, kategori, satuan, saldo] = await Promise.all([
-    bahanCK(), produkCK(), kategoriCK(), satuanCK(),
+    bahanCK(), produkCK(), kategoriCK(),
+    // Katalog stok hanya memerlukan konversi, jadi tidak perlu menghitung hak harga per baris.
+    semua((a, b) =>
+      db().from("ck_bahan_satuan").select("bahan_id,satuan,urutan,konversi_ke_dasar,status")
+        .order("bahan_id").order("urutan").range(a, b),
+    ),
     semua((a, b) =>
       db()
         .from("ck_daftar_stok")
@@ -34,10 +39,14 @@ export async function katalog() {
   ]);
   const kategoriMap = new Map(kategori.map((k) => [k.id, k.nama]));
   const saldoMap = new Map(saldo.map((s) => [s.item_id, s.saldo]));
+  const satuanMap = new Map<string, typeof satuan>();
+  for (const unit of satuan) {
+    const list = satuanMap.get(unit.bahan_id);
+    if (list) list.push(unit);
+    else satuanMap.set(unit.bahan_id, [unit]);
+  }
   const barang: Barang[] = bahan.map((b) => {
-    const units = satuan
-      .filter((u) => u.bahan_id === b.id)
-      .sort((x, y) => x.urutan - y.urutan);
+    const units = satuanMap.get(b.id) ?? [];
     return {
       id: b.id,
       jenis: "bahan",
