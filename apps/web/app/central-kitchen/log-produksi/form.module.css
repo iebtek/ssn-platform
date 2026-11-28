@@ -1,4 +1,8 @@
 .log { min-width: 0; }
+.barisKepala { display: grid; gap: calc(var(--spacing) * 2); }
+@container (min-width: 1000px) {
+  .barisKepala { grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: calc(var(--spacing) * 4); }
+}
 .kepala { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; column-gap: calc(var(--spacing) * 2); }
 .kepala > :global([data-kepala-detail]),
 .kepala > :global([data-kepala-detail] > div) { display: contents; }

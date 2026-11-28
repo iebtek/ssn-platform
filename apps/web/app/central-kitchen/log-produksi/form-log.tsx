@@ -170,23 +170,25 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
     <DuaKolom kepala={<>
       <LencanaPrototipe />
       <Kembali href="/central-kitchen/log-produksi/" judul="Log Produksi" aksi={kembali} />
-      <div className={style.kepala}>
-        <KepalaDetail judul="Log Produksi" identitas={(log?.id ?? rencana?.nomorLog ?? nomorOtomatis) + (p ? " · " + p.nama : "")} />
-        <LencanaLog status={status} />
+      <div className={style.barisKepala}>
+        <div className={style.kepala}>
+          <KepalaDetail judul="Log Produksi" identitas={(log?.id ?? rencana?.nomorLog ?? nomorOtomatis) + (p ? " · " + p.nama : "")} />
+          <LencanaLog status={status} />
+        </div>
+        <ol aria-label="Tahap Log Produksi" className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+          {(["Dimasak", "Dipacking", "Selesai"] as const).map((tahap, i) => (
+            <li key={tahap} aria-current={i === tahapAktif ? "step" : undefined} className="flex items-center gap-1.5">
+              {i > 0 && <span aria-hidden="true" className="text-xs text-muted-foreground">›</span>}
+              <LencanaLog status={tahap} pudar={i > tahapAktif} ukuran="tahap" />
+            </li>
+          ))}
+        </ol>
       </div>
       <UmpanProduksi pesan={pesan} galat={galat}
         peringatan={log?.alasanVoid ? "Alasan Void: " + log.alasanVoid
           : !log && kurang.length > 0
             ? kurang.map((r) => r.nama + " akan minus " + jumlahSatuan(r.butuh - saldo[r.id], r.satuan)).join(" · ") + ". Log tetap bisa disimpan."
             : sisa < 0 ? "Kurangi packing supaya sisa tidak minus." : undefined} />
-      <ol aria-label="Tahap Log Produksi" className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-        {(["Dimasak", "Dipacking", "Selesai"] as const).map((tahap, i) => (
-          <li key={tahap} aria-current={i === tahapAktif ? "step" : undefined} className="flex items-center gap-1.5">
-            {i > 0 && <span aria-hidden="true" className="text-xs text-muted-foreground">›</span>}
-            <LencanaLog status={tahap} pudar={i > tahapAktif} />
-          </li>
-        ))}
-      </ol>
     </>} isi={<>
       {!log && p && <Card className={kartuIsian}>
         <div className="flex flex-wrap items-center justify-between gap-2">

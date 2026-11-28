@@ -21,6 +21,7 @@ Tinjauan Owner putaran A mencakup tampilan popup Atur Produk ([360](qa-screensho
 
 ## Kriteria dan bukti
 
+- Putaran B butir 08: tes mengukur penanda tahap di kanan dan sejajar dengan batas bawah identitas pada 1280 px, serta di bawah identitas pada 360 dan 820 px. Teks lencana 14 px dan ikon 16 px.
 - Putaran B: tes mencakup satu Rencana per tanggal, Batal tanpa menyimpan, keempat status, tanggal ganda ditolak, serta pencarian dan filter tanggal/status. Log Dimasak yang dibuka dari daftar langsung masuk ke Packing ke-1. Tes juga memeriksa posisi bilah relatif ke area gulir, dan kesamaan warna sel normal serta sel beku saat disorot.
 - Tinjauan Owner: tes memeriksa jarak isi dan garis tepi kartu, posisi pesan di antara kepala dokumen dan kartu, serta pencarian, pilihan massal, baris terkunci, dan tombol Terapkan pada pemilih.
 - Tinjauan PM: kedua tombol Atur memakai ikon Plus. Lencana tahap aktif dan tahap lewat memakai warna penuh, sementara latar dan ikon tahap berikutnya dibuat pudar dengan kontras teks tetap terbaca. Bilah bawah menampilkan label di kiri dan angka tebal 20 px di kanan. Tes memeriksa ikon, tahap aktif, dan posisi serta ukuran angka.

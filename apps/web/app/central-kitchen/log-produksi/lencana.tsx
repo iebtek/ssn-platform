@@ -8,9 +8,14 @@ export const badge = {
   Void: [Ban, "bg-destructive/10 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]"],
 } as const;
 export type StatusLog = keyof typeof badge;
-export function LencanaLog({ status, pudar = false }: { status: StatusLog; pudar?: boolean }) {
+export function LencanaLog({ status, pudar = false, ukuran = "biasa" }: {
+  status: StatusLog; pudar?: boolean; ukuran?: "biasa" | "tahap";
+}) {
   const [Ikon, warna, latar = "", latarPudar = latar] = badge[status];
-  return <span className={"inline-flex w-fit items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium " + warna + " " + (pudar ? latarPudar : latar)}>
-    <Ikon aria-hidden="true" className={pudar ? "size-3 opacity-40" : "size-3"} />{status}
+  const ukuranLencana = ukuran === "tahap" ? "px-2.5 py-1 text-sm" : "px-2 py-0.5 text-xs";
+  const ukuranIkon = ukuran === "tahap" ? "size-4" : "size-3";
+  return <span className={"inline-flex w-fit items-center gap-1 whitespace-nowrap rounded-full font-medium " +
+    ukuranLencana + " " + warna + " " + (pudar ? latarPudar : latar)}>
+    <Ikon aria-hidden="true" className={ukuranIkon + (pudar ? " opacity-40" : "")} />{status}
   </span>;
 }

@@ -118,14 +118,26 @@ for (const tema of ["terang", "gelap"]) {
       await contoh.getByRole("cell").first().hover();
       await expect.poll(async () => new Set(await warna()).size).toBe(1);
     }
-    async function tahap(aktif: number) {
+    async function tahap(aktif: number, sejajar = lebar === 1280) {
       const daftar = page.getByRole("list", { name: "Tahap Log Produksi" });
       const langkah = daftar.getByRole("listitem");
       await expect(langkah).toHaveCount(3);
+      const identitas = (await page.locator("[data-kepala-detail] p").boundingBox())!;
+      const penanda = (await daftar.boundingBox())!;
+      if (sejajar) {
+        expect(penanda.x).toBeGreaterThan(identitas.x + identitas.width);
+        expect(Math.abs(penanda.y + penanda.height - (identitas.y + identitas.height))).toBeLessThanOrEqual(2);
+      } else {
+        expect(penanda.y).toBeGreaterThanOrEqual(identitas.y + identitas.height);
+        expect(penanda.x).toBe(identitas.x);
+      }
       for (const [i, nama] of ["Dimasak", "Dipacking", "Selesai"].entries()) {
         const lencana = langkah.nth(i).getByText(nama, { exact: true });
         const ikon = lencana.locator("svg");
         await expect(ikon).toBeVisible();
+        await expect(ikon).toHaveCSS("width", "16px");
+        await expect(ikon).toHaveCSS("height", "16px");
+        await expect(lencana).toHaveCSS("font-size", "14px");
         await expect(ikon).toHaveCSS("opacity", i > aktif ? "0.4" : "1");
       }
       await expect(langkah.nth(aktif)).toHaveAttribute("aria-current", "step");
@@ -212,6 +224,7 @@ for (const tema of ["terang", "gelap"]) {
     if (lebar === 1280) {
       await page.setViewportSize({ width: 820, height: 900 });
       await layout(page, 820, false);
+      await tahap(0, false);
       await page.setViewportSize(viewport!);
     }
     await input("Hasil Real").fill("8700");
