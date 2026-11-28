@@ -1,17 +1,8 @@
-import { bacaCK, bolehLihatHarga, db, rekapStok } from "@ssn/db";
+import { bahanCK, izinHarga, kategoriCK, produkCK, satuanCK, semua } from "../_bersama/master-ck";
+import { bacaCK, db, rekapStok } from "@ssn/db";
 
-type Hasil<T> = { data: T[] | null; error: { message: string } | null };
-export async function semua<T>(
-  query: (awal: number, akhir: number) => PromiseLike<Hasil<T>>,
-) {
-  const hasil: T[] = [];
-  for (let awal = 0; ; awal += 500) {
-    const { data, error } = await query(awal, awal + 499);
-    if (error) throw new Error(error.message);
-    hasil.push(...(data ?? []));
-    if (!data || data.length < 500) return hasil;
-  }
-}
+export { semua } from "../_bersama/master-ck";
+
 export function hariIni() {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" }).format(
     new Date(),
@@ -32,30 +23,7 @@ export type Barang = {
 };
 export async function katalog() {
   const [bahan, produk, kategori, satuan, saldo] = await Promise.all([
-    semua((a, b) =>
-      db()
-        .from("ck_bahan")
-        .select("id,nama,sku,status,kategori_id,min_stok,monitor")
-        .order("id")
-        .range(a, b),
-    ),
-    semua((a, b) =>
-      db()
-        .from("ck_produk")
-        .select(
-          "id,nama,kode,status,kategori_id,satuan_hasil,kemasan,konversi_per_kemasan,jenis_produk",
-        )
-        .order("id")
-        .range(a, b),
-    ),
-    semua((a, b) => bacaCK("ck_kategori").order("id").range(a, b)),
-    semua((a, b) =>
-      db()
-        .from("ck_bahan_satuan")
-        .select("id,bahan_id,satuan,konversi_ke_dasar,urutan,status")
-        .order("id")
-        .range(a, b),
-    ),
+    bahanCK(), produkCK(), kategoriCK(), satuanCK(),
     semua((a, b) =>
       db()
         .from("ck_daftar_stok")
@@ -119,7 +87,7 @@ export function statusBarang(b: Barang, saldo: number) {
       : "Normal";
 }
 export async function rincianStok(id: string) {
-  const harga = await bolehLihatHarga();
+  const harga = await izinHarga();
   const [kartu, faktur, opname, terbuang, modal, riwayat] = await Promise.all([
     semua((a, b) =>
       bacaCK("ck_kartu_stok")

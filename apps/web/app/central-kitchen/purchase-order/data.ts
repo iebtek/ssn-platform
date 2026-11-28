@@ -1,4 +1,5 @@
-import { bacaCK, bolehLihatHarga, db, pesanGalatCK } from "@ssn/db";
+import { bacaCK, db, pesanGalatCK } from "@ssn/db";
+import { bahanCK, izinHarga, kategoriCK, satuanCK, supplierCK } from "../_bersama/master-ck";
 import { formatNumber } from "@ssn/domain";
 
 const tanggalWIB = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" });
@@ -49,44 +50,11 @@ async function semua<T>(
   }
 }
 
-export async function katalog(jenis: Jenis) {
-  const izin = await bolehLihatHarga();
-  const [supplier, bahan, satuan, po, faktur, kategori] = await Promise.all([
-    semua((a, b) => bacaCK("ck_supplier").order("id").range(a, b)),
-    semua((a, b) => bacaCK("ck_bahan").order("id").range(a, b)),
-    semua((a, b) => bacaCK("ck_bahan_satuan").order("bahan_id").order("urutan").range(a, b)),
-    semua((a, b) =>
-      bacaCK("ck_purchase_order")
-        .order("tanggal", { ascending: false })
-        .order("nomor", { ascending: false })
-        .range(a, b),
-    ),
-    jenis === "faktur"
-      ? semua((a, b) =>
-          bacaCK("ck_faktur")
-            .order("tanggal", { ascending: false })
-            .order("nomor", { ascending: false })
-            .range(a, b)
-            .overrideTypes<{ nomor_supplier: string | null }[]>(),
-        )
-      : [],
-    semua((a, b) => bacaCK("ck_kategori").order("id").range(a, b)),
+export async function masterPembelian() {
+  const cekIzin = izinHarga();
+  const [izin, supplier, bahan, satuan, kategori] = await Promise.all([
+    cekIzin, supplierCK(), bahanCK(), satuanCK(cekIzin), kategoriCK(),
   ]);
-  function dok(d: (typeof po)[number], asal = "", nomorSupplier = ""): Dok {
-    return {
-      id: d.id!,
-      nomor: d.nomor!,
-      nomorSupplier,
-      tanggal: d.tanggal!,
-      status: d.status!,
-      supplier: d.supplier_id!,
-      catatan: d.catatan ?? "",
-      total: d.total ?? 0,
-      alasan: d.alasan_void ?? "",
-      po: asal,
-      dibuat: tanggalWIB.format(new Date(d.dibuat_pada!)),
-    };
-  }
   return {
     izin,
     supplier: supplier.map((s) => ({
@@ -105,6 +73,45 @@ export async function katalog(jenis: Jenis) {
       aktif: s.status === "aktif",
     })),
     satuan,
+  };
+}
+
+export async function katalog(jenis: Jenis) {
+  const [master, po, faktur] = await Promise.all([
+    masterPembelian(),
+    semua((a, b) =>
+      bacaCK("ck_purchase_order")
+        .order("tanggal", { ascending: false })
+        .order("nomor", { ascending: false })
+        .range(a, b),
+    ),
+    jenis === "faktur"
+      ? semua((a, b) =>
+          bacaCK("ck_faktur")
+            .order("tanggal", { ascending: false })
+            .order("nomor", { ascending: false })
+            .range(a, b)
+            .overrideTypes<{ nomor_supplier: string | null }[]>(),
+        )
+      : [],
+  ]);
+  function dok(d: (typeof po)[number], asal = "", nomorSupplier = ""): Dok {
+    return {
+      id: d.id!,
+      nomor: d.nomor!,
+      nomorSupplier,
+      tanggal: d.tanggal!,
+      status: d.status!,
+      supplier: d.supplier_id!,
+      catatan: d.catatan ?? "",
+      total: d.total ?? 0,
+      alasan: d.alasan_void ?? "",
+      po: asal,
+      dibuat: tanggalWIB.format(new Date(d.dibuat_pada!)),
+    };
+  }
+  return {
+    ...master,
     po: po.map((d) => dok(d)),
     daftar:
       jenis === "po"
@@ -173,6 +180,7 @@ export async function hapusDraf(jenis: Jenis, id: string) {
     data: { id },
   });
   if (error) throw new Error(pesanGalatCK(error));
+  window.dispatchEvent(new Event("ssn:mutasi-ck"));
 }
 
 export type AksiDok = "lihat" | "hapus" | "ubah" | "final" | "void" | "cetak" | "faktur";

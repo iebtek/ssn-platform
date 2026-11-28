@@ -1,4 +1,5 @@
 "use client";
+import { bacaCacheDaftar, segarkanCacheDaftar } from "../_bersama/cache-ck";
 import { tombolUtamaHP } from "../_bersama/tabel";
 import { SatuanTersimpan } from "../_bersama/isian";
 
@@ -53,6 +54,7 @@ import {
   barisDok,
   barisPO,
   katalog,
+  masterPembelian,
   type AksiDok,
   type Baris,
   type Dok,
@@ -192,7 +194,9 @@ function LayarPembelian({
   const faktur = jenis === "faktur";
   const alamatDaftar = faktur ? "/central-kitchen/faktur-pembelian/" : "/central-kitchen/purchase-order/";
   const judul = faktur ? "Faktur Pembelian" : "Purchase Order";
-  const [data, setData] = useState<Katalog>();
+  const cacheDaftar = "pembelian:" + jenis;
+  const [data, setData] = useState(() => id || poAwal ? undefined : bacaCacheDaftar<Katalog>(cacheDaftar));
+  const [menyegarkan, setMenyegarkan] = useState(true);
   const [galatMuat, setGalatMuat] = useState("");
   const [versiMuat, setVersiMuat] = useState(0);
   const [versiSegar, setVersiSegar] = useState(0);
@@ -224,7 +228,7 @@ function LayarPembelian({
   useEffect(() => {
     let aktif = true;
     async function muat() {
-      const k = await katalog(jenis);
+      const k = await segarkanCacheDaftar(cacheDaftar, () => katalog(jenis));
       if (!aktif) return;
       if (id !== null) {
         const dokumen = k.daftar.find((d) => d.id.toLowerCase() === id.toLowerCase());
@@ -252,14 +256,31 @@ function LayarPembelian({
       }
       setData(k);
     }
-    muat().catch((e: unknown) => {
+    void Promise.resolve().then(() => {
+      if (!aktif) return;
+      setMenyegarkan(true);
+      return muat();
+    }).catch((e: unknown) => {
       if (aktif) setGalatMuat(e instanceof Error && e.message.includes(galatKoneksiCK)
         ? galatKoneksiCK : "Data pembelian gagal dimuat. Muat ulang halaman.");
-    });
+    }).finally(() => { if (aktif) setMenyegarkan(false); });
     return () => {
       aktif = false;
     };
-  }, [jenis, id, judul, poAwal, versiMuat]);
+  }, [cacheDaftar, jenis, id, judul, poAwal, versiMuat]);
+  const dalamForm = layar === "form";
+  const [versiPemilih, setVersiPemilih] = useState(0);
+  useEffect(() => {
+    if (!dalamForm) return;
+    let aktif = true;
+    void masterPembelian().then((master) => {
+      if (aktif) setData((lama) => lama && { ...lama, ...master });
+    }).catch(() => {
+      // Pertahankan isian dan coba lagi saat pemilih atau formulir dibuka.
+    });
+    return () => { aktif = false; };
+  }, [dalamForm, versiPemilih, sesi]);
+
   const terapkanDetailSegar = useEffectEvent((awal: Dok, d: Dok, items: Baris[]) => {
     if (layar !== "detail" || dialog || kunci.current || dok !== awal) return;
     setDok(d);
@@ -405,23 +426,23 @@ function LayarPembelian({
     }, () => sumber(id));
   }
   function simpanBarang() {
-    setRows(
-      pilihan.map((id) => {
-        const lama = rows.find((b) => b.bahan === id);
-        if (lama) return lama;
-        const unit = data!.satuan.find((s) => s.bahan_id === id && s.urutan === 1)!;
-        return {
-          bahan: id,
-          satuan: unit.satuan!,
-          harga: unit.harga_beli == null ? "" : formatNumber(unit.harga_beli),
-          jumlah: "",
-          lalu: 0,
-          faktor: 1,
-        };
-      }),
-    );
+    const berikut = pilihan.flatMap<Baris>((id) => {
+      const lama = rows.find((b) => b.bahan === id);
+      if (lama) return [lama];
+      const unit = data?.satuan.find((s) => s.bahan_id === id && s.urutan === 1);
+      if (!unit?.satuan || !data?.bahan.some((b) => b.id === id && b.aktif)) return [];
+      return [{
+        bahan: id,
+        satuan: unit.satuan,
+        harga: unit.harga_beli == null ? "" : formatNumber(unit.harga_beli),
+        jumlah: "",
+        lalu: 0,
+        faktor: 1,
+      }];
+    });
+    setRows(berikut);
     setDialog("");
-    setGalat("");
+    setGalat(berikut.length < pilihan.length ? "Sebagian barang yang dipilih sudah tidak tersedia." : "");
   }
   function field(label: string, id: string, control: ReactNode) {
     return (
@@ -517,11 +538,10 @@ function LayarPembelian({
       };
       setDok(baru);
       setLayar("detail");
-      const fresh = await katalog(jenis);
+      const [fresh, barisTersimpan] = await Promise.all([katalog(jenis), barisDok(jenis, baru)]);
       setData(fresh);
-      const saved = fresh.daftar.find((d) => d.id === baru.id)!;
-      setDok(saved);
-      setRows(await barisDok(jenis, saved));
+      setDok(fresh.daftar.find((d) => d.id === baru.id) ?? baru);
+      setRows(barisTersimpan);
       setPesan([baru.nomor + " tersimpan.", ...hasil.peringatan].join(" "));
     });
   }
@@ -629,7 +649,7 @@ function LayarPembelian({
           buat={baru}
           pilihAksi={buka}
           data={data}
-          memuat={!data && !galatMuat}
+          memuat={menyegarkan && !galatMuat}
           status={status}
           sibuk={sibuk}
         />
@@ -787,6 +807,7 @@ function LayarPembelian({
                       setPilihan(rows.map((b) => b.bahan));
                       setCari("");
                       setKategori([]);
+                      setVersiPemilih((v) => v + 1);
                       setDialog("barang");
                     }}
                   >
@@ -844,6 +865,8 @@ function LayarPembelian({
                         const nama = item?.nama ?? "Bahan terhapus";
                         const units = data.satuan.filter((s) => s.bahan_id === b.bahan);
                         const dasar = units.find((s) => s.urutan === 1)?.satuan ?? b.satuan;
+                        const faktor = baca || dariPO ? b.faktor
+                          : units.find((s) => s.satuan === b.satuan)?.konversi_ke_dasar ?? b.faktor;
                         const lengkap = dariPO && b.lalu >= (b.dipesan ?? 0);
                         const terkunci = baca || sibuk || lengkap;
                         const berlebih = !baca && dariPO && !!penerimaan.lines[i]?.error;
@@ -933,7 +956,8 @@ function LayarPembelian({
                                       ]),
                                     ].map((u) => ({ name: u, value: u }))}
                                     onChange={(v) => {
-                                      const u = units.find((s) => s.satuan === v)!;
+                                      const u = units.find((s) => s.satuan === v);
+                                      if (!u) return;
                                       baris(b.bahan, {
                                         satuan: v,
                                         faktor: u.konversi_ke_dasar!,
@@ -962,7 +986,7 @@ function LayarPembelian({
                                   <p className="text-right text-xs text-muted-foreground">Lengkap</p>
                                 ) : b.satuan !== dasar && (
                                   <p className="text-right text-xs text-muted-foreground">
-                                    = {formatNumber((angka(b.jumlah) ?? 0) * b.faktor)} {dasar}
+                                    = {formatNumber((angka(b.jumlah) ?? 0) * faktor)} {dasar}
                                   </p>
                                 )}
                                 {berlebih && (

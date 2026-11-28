@@ -1,7 +1,7 @@
 "use client";
-import { useVersiSesiCK } from "../_bersama/muat";
+import { useMuatDaftar } from "../_bersama/muat";
 import { Pilihan } from "../_bersama/pilihan";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import styles from "./tabel.module.css";
 import { formatNumber } from "@ssn/domain";
 import { ArrowLeft } from "lucide-react";
@@ -133,37 +133,8 @@ export function Aksi({
     </DropdownMenu>
   );
 }
-export function useMuat<T>(ambil: () => Promise<T>): {
-  data?: T;
-  galat?: string;
-  muat: () => void;
-} {
-  const [hasil, set] = useState<{
-    ambil: typeof ambil;
-    data?: T;
-    galat?: string;
-  }>();
-  const sesi = useVersiSesiCK();
-  const [versi, setVersi] = useState(0);
-  useEffect(() => {
-    let aktif = true;
-    ambil().then(
-      (data) => {
-        if (aktif) set({ ambil, data });
-      },
-      (e) => {
-        if (aktif) set({ ambil, galat: e?.message || "Gagal memuat data." });
-      },
-    );
-    return () => {
-      aktif = false;
-    };
-  }, [ambil, sesi, versi]);
-  return {
-    ...(hasil?.ambil === ambil ? hasil : {}),
-    muat: () => { set(undefined); setVersi((v) => v + 1); },
-  };
-}
+export const useMuat = useMuatDaftar;
+
 export function tanggalTabel(iso: string) {
   const [tahun, bulan, hari] = iso.split("-");
   return [hari, bulan, tahun].join("/");

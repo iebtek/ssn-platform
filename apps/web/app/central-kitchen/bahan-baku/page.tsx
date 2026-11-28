@@ -1,38 +1,43 @@
 "use client";
-import { useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { useAkses } from "../../masuk/sesi";
-import { GalatMuat } from "../_bersama/muat";
+import { Button } from "@ssn/ui/components/button";
+import { GalatMuat, GarisMemuat } from "../_bersama/muat";
 import { DaftarInduk, useDaftar } from "../_bersama/induk";
 import { daftarBahan, type Bahan } from "./data";
-import { FormBahan } from "./form";
-import { DialogImpor } from "./impor";
+const FormBahan = lazy(() => import("./form").then((m) => ({ default: m.FormBahan })));
+const DialogImpor = lazy(() => import("./impor").then((m) => ({ default: m.DialogImpor })));
 
 export default function Page() {
   const akses = useAkses(),
-    daftar = useDaftar(daftarBahan);
+    daftar = useDaftar(daftarBahan, "bahan-baku");
   const [edit, setEdit] = useState<Bahan | null>(),
     [pesan, setPesan] = useState("");
   const [imporTerbuka, setImporTerbuka] = useState(false);
+  const pemicuImpor = useRef<HTMLButtonElement>(null);
   const owner = akses.status === "aktif" && akses.peran === "owner";
   const kategori = daftar.data?.kategori ?? [];
   if (edit !== undefined && daftar.data)
     return (
-      <FormBahan
-        bahan={edit}
-        kategori={kategori}
-        harga={daftar.data.harga}
-        galatDaftar={daftar.error && <GalatMuat galat={daftar.error} coba={daftar.segarkan} />}
-        kembali={(ok) => {
-          setEdit(undefined);
-          if (ok) {
-            setPesan("Bahan baku tersimpan.");
-            daftar.muat();
-          }
-        }}
-      />
+      <Suspense fallback={<GarisMemuat />}>
+        <FormBahan
+          bahan={edit}
+          kategori={kategori}
+          harga={daftar.data.harga}
+          galatDaftar={daftar.error && <GalatMuat galat={daftar.error} coba={daftar.segarkan} />}
+          kembali={(ok) => {
+            setEdit(undefined);
+            if (ok) {
+              setPesan("Bahan baku tersimpan.");
+              daftar.muat();
+            }
+          }}
+        />
+      </Suspense>
     );
   return (
     <DaftarInduk
+      menyegarkan={daftar.menyegarkan}
       inert={imporTerbuka}
       judul="Bahan Baku"
       rows={daftar.data?.rows}
@@ -52,11 +57,21 @@ export default function Page() {
       cari={(r) => r.nama + " " + r.sku}
       edit={(r) => {
         setPesan("");
+        daftar.segarkan();
         setEdit(r);
       }}
       hapus={owner || (akses.status === "aktif" && akses.peran === "manager") ? "ck_hapus_bahan" : undefined}
       aksi={
-        owner && <DialogImpor selesai={daftar.muat} terbuka={imporTerbuka} aturTerbuka={setImporTerbuka} />
+        owner && <>
+          <Button ref={pemicuImpor} variant="outline" disabled={imporTerbuka}
+            onClick={() => setImporTerbuka(true)}>Impor data awal</Button>
+          {imporTerbuka && <Suspense fallback={<GarisMemuat />}>
+            <DialogImpor selesai={daftar.muat} terbuka={imporTerbuka} aturTerbuka={(buka) => {
+              setImporTerbuka(buka);
+              if (!buka) requestAnimationFrame(() => pemicuImpor.current?.focus());
+            }} />
+          </Suspense>}
+        </>
       }
     />
   );
