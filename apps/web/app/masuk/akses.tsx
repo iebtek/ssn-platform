@@ -50,7 +50,8 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
   const login = pathname === "/masuk/" || pathname === "/masuk";
   const dikenal = areaHalaman(semuaArea, pathname);
   const hilang = !login && pathname !== "/" && !dikenal;
-  const publik = pathname === "/" || dikenal?.slug === outlet.slug || hilang;
+  const publikTanpaAkar = dikenal?.slug === outlet.slug || hilang;
+  const publik = pathname === "/" || publikTanpaAkar;
   const [akses, setAkses] = useState<Akses | { status: "galat-periksa" }>({ status: "memeriksa" });
   const cobaLagi = useRef<(() => void) | null>(null);
 
@@ -136,6 +137,8 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
           setAkses((sebelumnya) => sebelumnya.status === "aktif" ? sebelumnya : { status: "galat-periksa" });
         } else if (login) {
           setAkses({ status: error instanceof LoginBelumDisiapkan ? "konfigurasi" : "gagal" });
+        } else if (publikTanpaAkar) {
+          setAkses({ status: "masuk" });
         } else {
           keMasuk();
         }
@@ -171,7 +174,7 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [login, publik, hilang]);
+  }, [login, publik, publikTanpaAkar, hilang]);
 
   let content: ReactNode = (
     <main aria-label="Memeriksa sesi" aria-busy="true" className="min-h-dvh animate-pulse bg-muted/30" />

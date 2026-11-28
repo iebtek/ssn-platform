@@ -16,3 +16,5 @@ Pengujian peran memakai akun fiktif baru untuk setiap tes. Tiap tes memeriksa re
 - Typecheck, lint, unit, dan kedua varian build lulus. Uji lokal mensimulasikan putus jaringan. Perangkat fisik dan Staging belum diperiksa.
 
 Pada penajaman penanganan token, 48 skenario akses, area, dan callback serta 3 skenario alamat kosong lulus di tiga proyek. Uji terarah refresh token kemudian lulus lagi di ketiganya. Supabase lokal benar-benar menolak refresh dengan HTTP 400. Tes menahan pemeriksaan susulan dan memastikan pemeriksaan pertama membuka Masuk, menyimpan tujuan asal, serta tidak menampilkan tombol Coba lagi. Typecheck, lint, unit, dan build lulus.
+
+Setelah penyesuaian halaman publik, 51 skenario akses, area dan callback serta 3 skenario alamat kosong lulus di tiga proyek. Tes baru memastikan penolakan refresh pertama membuat Team Outlet tetap tampil sebagai tamu di `/outlet/`. Skenario CK tetap memastikan pengalihan ke Masuk dan penyimpanan tujuan. Typecheck, lint, unit, dan build lulus.
