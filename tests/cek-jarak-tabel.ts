@@ -1,4 +1,4 @@
-import { expect, type Locator, type TestInfo } from "@playwright/test";
+import { expect, type Locator } from "@playwright/test";
 
 export async function cekJarakTabel(tabel: Locator) {
   await expect(tabel).toBeVisible();
@@ -15,17 +15,4 @@ export async function cekJarakTabel(tabel: Locator) {
       await expect(sel.nth(1)).toHaveCSS("padding-left", "6px");
     }
   }
-}
-
-export async function buktiJarakTabel(tabel: Locator, info: TestInfo, nama: string, keKanan = false) {
-  if (!process.env.P3_U19_SCREENSHOTS || !info.project.name.startsWith("chromium")) return;
-  const wadah = tabel.locator("..");
-  await wadah.evaluate((el, keKanan) => {
-    el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
-    if (keKanan) el.scrollLeft = el.scrollWidth - el.clientWidth;
-  }, keKanan);
-  await wadah.screenshot({
-    animations: "disabled",
-    path: "docs/modul/produksi-ck/qa-screenshot/p3/" + info.project.name + "-u19-" + nama + ".png",
-  });
 }

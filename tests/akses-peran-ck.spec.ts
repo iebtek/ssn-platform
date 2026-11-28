@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { sesiUji, storageUji } from "./local-auth.mjs";
 
 const kelompok = {
@@ -58,10 +58,6 @@ async function induk(api: Klien, kode: string) {
   };
   return { bahan, supplier, nama, pemasok, satuan, payload };
 }
-
-test.beforeEach(({}, info) => {
-  test.skip(info.project.name !== "chromium-1280", "Matriks memakai 1280 px dan tes lebar mengatur viewport sendiri.");
-});
 
 for (const peran of peranCK) {
   test("CK · akses " + peran + " dari menu, halaman, dan respons server", async ({ browser, baseURL }) => {
@@ -139,6 +135,11 @@ for (const peran of peranCK) {
         await expect(page.getByRole("button", { name: "Ubah " + nama, exact: true })).toBeVisible({ timeout: 20_000 });
         await expect(page.getByRole("button", { name: "Hapus " + nama, exact: true })).toHaveCount(Number(bolehHapus));
       }
+      await page.goto(rute("Bahan Baku"));
+      await expect(page.getByRole("button", { name: "Impor data awal", exact: true }))
+        .toHaveCount(Number(peran === "owner"));
+      await page.getByRole("button", { name: "Buat bahan baku", exact: true }).click();
+      await expect(page.getByLabel("Harga beli")).toBeVisible();
       if (peran === "inventory") {
         for (const [nama, id] of [["bahan", uji.bahan], ["supplier", uji.supplier]]) {
           const hapus = await akun.panggil("rpc/ck_hapus_" + nama, { data: { id } });
@@ -224,12 +225,6 @@ for (const lebar of [360, 768, 1280]) {
       const page = await context.newPage();
       await halamanUji(page);
       const luapan = () => page.evaluate(() => document.documentElement.scrollWidth);
-      async function tangkapTombol(tombol: Locator, menu: string, aksi: string) {
-        if (lebar === 360 && process.env.P3L15_SCREENSHOTS) {
-          await tombol.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p3/chromium-360-l15-" +
-            menu.toLowerCase().replaceAll(" ", "-") + "-" + aksi + ".png" });
-        }
-      }
       for (const menu of menuCK) {
         await page.goto(rute(menu));
         await expect(page.getByRole("heading", { name: menu, exact: true })).toBeVisible();
@@ -244,14 +239,14 @@ for (const lebar of [360, 768, 1280]) {
         }
         expect(await luapan(), menu + " daftar").toBe(lebar);
         if (p3) {
-          await tangkapTombol(buat, menu, "tombol");
+
           await buat.click();
           const simpan = page.getByRole("button", { name: "Simpan", exact: true });
           await expect(simpan).toBeVisible();
           if (lebar === 360) expect((await simpan.boundingBox())!.height, menu).toBeGreaterThanOrEqual(44);
           expect(await luapan(), menu + " form").toBe(lebar);
         } else if (menu !== "Daftar Stok") {
-          await tangkapTombol(buat, menu, "buat");
+
           await buat.click();
           const simpanBaru = page.getByRole("button", { name: "Simpan Final", exact: true });
           await expect(simpanBaru).toBeVisible();
@@ -271,7 +266,7 @@ for (const lebar of [360, 768, 1280]) {
             const simpan = page.getByRole("button", { name: "Simpan Final", exact: true });
             const tinggi = (await simpan.boundingBox())!.height;
             expect(tinggi, "Simpan Final " + menu).toBeGreaterThanOrEqual(44);
-            await tangkapTombol(simpan, menu, "simpan-final");
+
           }
           expect(await luapan(), menu + " form").toBe(lebar);
         } else {

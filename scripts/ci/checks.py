@@ -8,16 +8,16 @@ import subprocess
 
 CK = "apps/web/app/central-kitchen/"
 AREA = {
-    CK + "bahan-baku/": ("p3-",),
-    CK + "supplier/": ("p3-",),
-    CK + "contoh-komponen/": (),
-    CK + "purchase-order/": ("p4-", "faktur.spec.ts"),
-    CK + "faktur-pembelian/": ("p4-", "faktur.spec.ts"),
-    CK + "daftar-stok/": ("p5-",),
-    CK + "stok-opname/": ("p5-",),
-    CK + "stok-terbuang/": ("p5-",),
+    CK + "bahan-baku/": ("p3-", "satuan-bahan.spec.ts"),
+    CK + "supplier/": ("p3-", "satuan-bahan.spec.ts"),
+    CK + "contoh-komponen/": ("p3a-fondasi.spec.ts",),
+    CK + "purchase-order/": ("p4-", "faktur.spec.ts", "alur-"),
+    CK + "faktur-pembelian/": ("p4-", "faktur.spec.ts", "alur-"),
+    CK + "daftar-stok/": ("p5-", "alur-"),
+    CK + "stok-opname/": ("p5-", "alur-"),
+    CK + "stok-terbuang/": ("p5-", "alur-"),
 }
-BERSAMA = ("bersama-komponen.spec.ts", "p3-peraga.spec.ts")
+BERSAMA = ("bersama-komponen.spec.ts", "akses-peran-ck.spec.ts", "ck-tema-gelap.spec.ts")
 
 
 def dokumentasi(path):

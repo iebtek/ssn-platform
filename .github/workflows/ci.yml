@@ -82,7 +82,7 @@ jobs:
         if: steps.scope.outputs.web == 'true'
       - run: pnpm exec playwright install chromium webkit
         if: steps.scope.outputs.web == 'true' && steps.browser.outputs.cache-hit != 'true'
-      - name: Uji browser sesuai cakupan
+      - name: Uji browser di tiga proyek sesuai cakupan
         env:
           PW_SPECS: ${{ steps.scope.outputs.specs }}
         run: |

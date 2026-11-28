@@ -2,7 +2,8 @@ import { defineConfig } from "@playwright/test";
 
 import { portJalur } from "./scripts/lokal/port.mjs";
 
-const temaGelap = /\bgelap\b/i;
+const hanyaLaptop = "**/ck-tema-gelap.spec.ts";
+const matriksCK = "**/akses-peran-ck.spec.ts";
 const testAddress = "127.0.0.1:" + portJalur().tes;
 
 export default defineConfig({
@@ -18,11 +19,11 @@ export default defineConfig({
     storageState: process.env.SSN_QA_STORAGE ? JSON.parse(process.env.SSN_QA_STORAGE) : undefined,
   },
   projects: [
-    { name: "chromium-360", grepInvert: temaGelap, use: { viewport: { width: 360, height: 900 }, isMobile: true, hasTouch: true } },
-    { name: "chromium-1280", use: { viewport: { width: 1280, height: 900 } } },
+    { name: "chromium-360", testIgnore: hanyaLaptop, use: { viewport: { width: 360, height: 900 }, isMobile: true, hasTouch: true } },
+    { name: "chromium-1280", testIgnore: matriksCK, use: { viewport: { width: 1280, height: 900 } } },
     {
       name: "webkit-360",
-      grepInvert: temaGelap,
+      testIgnore: [hanyaLaptop, matriksCK],
       use: { browserName: "webkit", viewport: { width: 360, height: 900 }, isMobile: true, hasTouch: true },
     },
   ],

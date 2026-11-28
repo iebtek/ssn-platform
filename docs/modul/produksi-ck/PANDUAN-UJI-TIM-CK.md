@@ -59,6 +59,15 @@ Contoh: "Inventory, HP Android. Buka Faktur dari PO-2611-0012, isi Diterima 3, t
 - [ ] Minta satu akun berperan **HRD** atau **Logistik** mencoba membuka link CK: harus ditolak, tidak melihat data apa pun.
 - [ ] Bandingkan angka stok `[Uji] Tepung` di Daftar Stok dengan hitungan manual dari semua dokumen yang dibuat tim hari itu.
 
+## Bagian E — Penilaian tampilan khusus Owner
+Sejak langkah 15b, robot tidak lagi memotret dan membandingkan tampilan. Yang di bawah ini hanya dinilai Owner (HP dan laptop, tema terang dan gelap):
+- [ ] Warna, bentuk kartu, toolbar, ikon, garis, bayangan, dan huruf cocok dengan acuan yang sudah disetujui.
+- [ ] Kalender (pilih tanggal dan rentang): bulatan tanggal, pita rentang, pilihan cepat, dan gulir di HP terasa nyaman.
+- [ ] Tabel transaksi dan data utama rapi: proporsi nama/harga, kolom beku saat digeser di HP, catatan kecil di bawah nama, nama satuan terbaca, ikon hapus, dan warna lencana status.
+- [ ] Menu dan judul: penanda menu aktif, breadcrumb, efek saat disorot, jarak antarbagian, bagian bawah halaman, dan tombol konfirmasi.
+- [ ] Tema gelap terbaca di semua layar, termasuk formulir, daftar, pesan galat, dan dialog.
+- [ ] Pindah menu terasa cepat di HP asli. Menu yang pernah dibuka tampil seketika, lalu garis tipis di atas menandakan data sedang diperbarui.
+
 ## Setelah uji
 - PM merangkum semua laporan ke `QA-UJI-TIM.md`, memilah: bug (diperbaiki sebelum Prod), usulan (dibahas Owner), salah paham cara pakai (masuk panduan pengguna).
 - Owner memutuskan apakah fase 1 siap rilis ke Prod. Sebelum rilis, PM menulis rilis note di `docs/rilis/`.
