@@ -40,7 +40,7 @@ export const produk: readonly Produk[] = [
       { id: "refill", isi: 250, produk: "[Contoh] Minyak Bawang Refill 250 g", hargaOutlet: 24000 },
     ] },
   { id: "bumbu", nama: "[Contoh] Bumbu Kencur", standar: 25000, satuan: "g", versi: 1, biaya: 5, toleransi: 5,
-    resep: [{ bahan: "kencur", jumlah: 8000 }, { bahan: "garam", jumlah: 1000 }, { bahan: "minyak", jumlah: 6500 }],
+    resep: [{ bahan: "kencur", jumlah: 8000, susut: true }, { bahan: "garam", jumlah: 1000 }, { bahan: "minyak", jumlah: 6500 }],
     kemasan: [{ id: "vakum", isi: 250, produk: "[Contoh] Bumbu Kencur Plastik Vakum 250 g", hargaOutlet: 35000 }] },
   { id: "adonan", nama: "[Contoh] Adonan Wonton", standar: 24000, satuan: "g", versi: 1, biaya: 0, toleransi: 5,
     subProduk: true, resep: [{ bahan: "ayam", jumlah: 18000 }, { bahan: "tapioka", jumlah: 6500 }, { bahan: "garam", jumlah: 500 }],

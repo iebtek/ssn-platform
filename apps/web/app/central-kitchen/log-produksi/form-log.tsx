@@ -24,6 +24,7 @@ import style from "./form.module.css";
 type IsianPacking = { tanggal: string; pic: string; baris: { id: JenisKemasan; jumlah: string; gagal: string }[]; dibuang: string; catatan: string; indeks: number };
 const n = (v: string) => desimal(v) ?? 0;
 const persen = (v: number) => formatNumber(Math.round(v * 10) / 10) + "%";
+const keteranganSubProduk = "Produk ini tidak punya kemasan jual. Hasil masak masuk stok sebagai Sub Produk.";
 const uang = (v: number) => formatRupiah(Math.round(v));
 
 function isianPacking(produkId: string, tanggal: string, indeks: number, lama?: Packing): IsianPacking {
@@ -46,6 +47,7 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
   const [pic, setPic] = useState(log?.masak.pic ?? rencana?.pic ?? "");
   const [catatan, setCatatan] = useState(log?.masak.catatan ?? "");
   const [timbang, setTimbang] = useState<Partial<Record<Bahan, string>>>({});
+  const [koreksiMasak, setKoreksiMasak] = useState(false);
   const [formPacking, setFormPacking] = useState<IsianPacking>();
   const [kemasanDipilih, setKemasanDipilih] = useState<JenisKemasan[]>();
   const [dialog, setDialog] = useState<"masak" | "packing" | "selesai" | "void">();
@@ -55,8 +57,10 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
   const p = produk.find((r) => r.id === produkId);
   const status = statusLog(log);
   const baca = !!log?.selesai || !!log?.alasanVoid;
-  const hasilMasak = log?.masak.hasil ?? n(real);
-  const jBatch = log?.masak.batch ?? n(batch);
+  const tanpaKemasan = !!p && !p.kemasan.length;
+  const isiMasak = !log || koreksiMasak;
+  const hasilMasak = isiMasak ? n(real) : log.masak.hasil;
+  const jBatch = isiMasak ? n(batch) : log.masak.batch;
   const satuan = p?.satuan ?? "";
   const qty = (v: number) => jumlahSatuan(v, satuan);
   const satuanModal = p?.satuan === "g" || p?.satuan === "ml" ? 100 : 1;
@@ -64,10 +68,10 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
   const kebutuhan = p ? totalBahan([{ produk: p.id, batch: jBatch }]) : [];
   const biaya = kebutuhan.reduce((total, r) => total + r.harga * r.butuh, 0);
   const modal = modalAktual(biaya, p?.biaya ?? 0, hasilMasak, satuanModal);
-  const saldo = stokKini(sesi);
+  const saldo = stokKini(sesi, koreksiMasak ? log?.id : undefined);
   const kurang = kebutuhan.filter((r) => saldo[r.id] < r.butuh);
   const semuaPacking = log?.packing ?? [];
-  const membuatPackingAwal = status === "Dimasak" && !!log && formPacking === undefined;
+  const membuatPackingAwal = status === "Dimasak" && !!log && !tanpaKemasan && formPacking === undefined;
   const pending = formPacking ?? (membuatPackingAwal ? isianPacking(log.produk, log.masak.tanggal, 0) : undefined);
   const tahapAktif = baca ? 2 : pending || semuaPacking.length > 0 ? 1 : 0;
   const dataPending: Packing | undefined = pending && {
@@ -94,6 +98,17 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
     if (pending) setFormPacking(ubah(pending));
     setGalat("");
   };
+
+  function mulaiKoreksi(masak: Log["masak"]) {
+    setTanggal(masak.tanggal);
+    setBatch(formatNumber(masak.batch));
+    setReal(formatNumber(masak.hasil));
+    setPic(masak.pic);
+    setCatatan(masak.catatan);
+    setTimbang(Object.fromEntries(Object.entries(masak.timbang).map(([id, nilai]) => [id, formatNumber(nilai)])));
+    setGalat("");
+    setKoreksiMasak(true);
+  }
 
   function periksaMasak() {
     if (!p || !tanggal || !jBatch || !Number.isInteger(jBatch) || hasilMasak <= 0)
@@ -127,6 +142,12 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
     if (dialog === "masak" && p) {
       const masak = { tanggal, batch: jBatch, hasil: hasilMasak, pic: pic.trim(), catatan: catatan.trim(),
         timbang: Object.fromEntries(kebutuhan.flatMap((r) => timbang[r.id] ? [[r.id, n(timbang[r.id]!)]] : [])) };
+      if (log && koreksiMasak) {
+        simpan({ ...log, masak }, "Koreksi hasil masak tersimpan.");
+        setKoreksiMasak(false);
+        setDialog(undefined);
+        return;
+      }
       const nomorRencana = rencana?.nomorLog;
       const id = nomorRencana && tanggal === rencana?.tanggal && !sesi.logs.some((l) => l.id === nomorRencana)
         ? nomorRencana : idBaru("LP", tanggal);
@@ -149,15 +170,16 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
   const cardMasak = <Card className={kartuIsian}>
     <div className="flex flex-wrap justify-between gap-2">
       <h2 className="font-semibold">Hasil Masak</h2>
-      {log && <p className="text-sm text-muted-foreground">{tanggalID(log.masak.tanggal)} · tersimpan</p>}
+      {log && !isiMasak && <div className="flex flex-wrap items-center gap-2">
+        <p className="text-sm text-muted-foreground">{tanggalID(log.masak.tanggal)} · tersimpan</p>
+        {tanpaKemasan && !baca && <Button variant="outline" size="sm" onClick={() => mulaiKoreksi(log.masak)}>Ubah hasil masak</Button>}
+      </div>}
     </div>
-    {log ? <dl className="grid gap-3 sm:grid-cols-3">
+    {!isiMasak ? <dl className="grid gap-3 sm:grid-cols-3">
       <div><dt className="text-muted-foreground">Batch</dt><dd className="font-semibold">{log.masak.batch}</dd></div>
       <div><dt className="text-muted-foreground">Hasil real</dt><dd className="font-semibold">{qty(log.masak.hasil)}</dd></div>
       <div className="min-w-0"><dt className="text-muted-foreground">PIC</dt><dd className="break-words font-semibold">{log.masak.pic || "—"}</dd></div>
     </dl> : <div className="grid gap-3 sm:grid-cols-2">
-      {!rencana && <Isian id="produk-masak" label="Produk"><Pilih id="produk-masak" label="Produk" nilai={produkId}
-        pilihan={produk.map((x) => ({ label: x.nama, value: x.id }))} ubah={(v) => { setProduk(v); setTimbang({}); }} /></Isian>}
       <Isian id="tanggal-masak" label="Tanggal Masak"><PilihTanggal id="tanggal-masak" nilai={tanggal} ubah={setTanggal} /></Isian>
       <Isian id="batch-masak" label="Batch"><Angka id="batch-masak" label="Batch" nilai={batch} ubah={setBatch} /></Isian>
       <Isian id="real-masak" label={"Hasil Real" + (satuan ? " (" + satuan + ")" : "")}>
@@ -187,32 +209,47 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
       </div>
       <UmpanProduksi pesan={pesan} galat={galat}
         peringatan={log?.alasanVoid ? "Alasan Void: " + log.alasanVoid
-          : !log && kurang.length > 0
+          : isiMasak && kurang.length > 0
             ? kurang.map((r) => r.nama + " akan minus " + jumlahSatuan(r.butuh - saldo[r.id], r.satuan)).join(" · ") + ". Log tetap bisa disimpan."
             : sisa < 0 ? "Kurangi packing supaya sisa tidak minus." : undefined} />
     </>} isi={<>
-      {!log && p && <Card className={kartuIsian}>
+      {isiMasak && <Card className={kartuIsian}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">Kebutuhan Bahan</h2>
-          <p className="text-xs text-muted-foreground">{jBatch} batch · Resep versi {p.versi}</p>
+          {p && <p className="text-xs text-muted-foreground">{jBatch} batch · Resep versi {p.versi}</p>}
         </div>
+        {!log && !rencana ? <div className="max-w-sm">
+          <Isian id="produk-masak" label="Produk"><Pilih id="produk-masak" label="Produk" nilai={produkId}
+            pilihan={produk.map((x) => ({ label: x.nama, value: x.id }))}
+            ubah={(v) => { setProduk(v); setTimbang({}); setReal(""); setGalat(""); }} /></Isian>
+        </div> : <div className="grid gap-1"><span className="font-medium">Produk</span><p>{p?.nama}</p></div>}
+        {p ? <>
         <TabelProduksi nama="Kebutuhan Bahan" kolom={["Bahan", "Stok tersedia", "Takaran sebelum ditimbang", "Takaran setelah ditimbang", "Susut"]}
+          judulKolom={{
+            "Takaran sebelum ditimbang": <>Takaran sebelum<br />ditimbang</>,
+            "Takaran setelah ditimbang": <>Takaran setelah<br />ditimbang</>,
+          }}
           angka={["Stok tersedia", "Takaran sebelum ditimbang", "Takaran setelah ditimbang", "Susut"]} baris={kebutuhan.map((r) => {
             const menyusut = p.resep.some((t) => t.bahan === r.id && t.susut);
             const berat = desimal(setelah(r.id, r.butuh));
             return { id: r.id, nilai: [
-              <div key="nama" className="w-28 truncate sm:w-48" title={r.nama}>{r.nama}{menyusut && <p className="text-xs text-muted-foreground">menyusut</p>}</div>,
+              <div key="nama" className="w-28 truncate sm:w-36" title={r.nama}>{r.nama}{menyusut && <p className="text-xs text-muted-foreground">menyusut</p>}</div>,
               jumlahSatuan(saldo[r.id], r.satuan), jumlahSatuan(r.butuh, r.satuan),
-              menyusut ? <div key="timbang" className="ml-auto w-28">
+              menyusut ? <div key="timbang" className="ml-auto w-24">
                 <Angka label={"Takaran setelah ditimbang " + r.nama} nilai={setelah(r.id, r.butuh)}
                   ubah={(v) => setTimbang({ ...timbang, [r.id]: v })} />
               </div> : jumlahSatuan(r.butuh, r.satuan),
               menyusut && berat !== undefined && r.butuh > 0 ? persen(susut(r.butuh, berat)!) : "—",
             ] };
           })} />
+        <p className="text-xs text-muted-foreground">Takaran setelah ditimbang hanya bisa diisi untuk bahan bertanda menyusut. Susut dihitung otomatis.</p>
+        </> : <p className="text-sm text-muted-foreground">Pilih produk untuk melihat kebutuhan bahan.</p>}
       </Card>}
       {!baca && cardMasak}
-      {!log && <KartuCatatan value={catatan} onChange={(e) => setCatatan(e.target.value)} placeholder="Tulis catatan bila perlu" />}
+      {log && tanpaKemasan && !baca && !isiMasak && <Card className={kartuIsian}>
+        <p>{keteranganSubProduk}</p>
+      </Card>}
+      {isiMasak && <KartuCatatan value={catatan} onChange={(e) => setCatatan(e.target.value)} placeholder="Tulis catatan bila perlu" />}
       {log && !baca && semuaPacking.map((pack, indeks) => pending?.indeks !== indeks && <Card className={kartuIsian} key={indeks}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">Packing ke-{indeks + 1}</h2>
@@ -232,10 +269,6 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
       {pending && p && <Card className={kartuIsian}>
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Packing ke-{pending.indeks + 1}</h2>
           {p.kemasan.length > 0 && <Button variant="outline" onClick={() => setKemasanDipilih(pending.baris.map((r) => r.id))}><Plus aria-hidden="true" className="size-4" /> Atur Kemasan</Button>}</div>
-        {!p.kemasan.length && <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
-          <p>Produk ini tidak punya Acuan Packing. Sisa hasil masak bisa tetap menjadi stok curah.</p>
-          <Button variant="outline" onClick={() => { setGalat(""); setDialog("selesai"); }}>Selesaikan sebagai curah</Button>
-        </div>}
         <div className="grid gap-3 sm:grid-cols-2">
           <Isian id="tanggal-packing" label="Tanggal Packing"><PilihTanggal id="tanggal-packing" nilai={pending.tanggal} ubah={(tanggal) => ubahPacking((v) => ({ ...v, tanggal }))} /></Isian>
           <Isian id="pic-packing" label="PIC"><PIC id="pic-packing" nilai={pending.pic} ubah={(pic) => ubahPacking((v) => ({ ...v, pic }))} /></Isian>
@@ -265,12 +298,12 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
       {log && baca && <>
         <Card className={kartuIsian}><h2 className="font-semibold">Ringkasan Tahap</h2>
           <TabelProduksi nama="Ringkasan Tahap" kolom={["Tahap", "Tanggal", "Isi", "Masuk stok"]} angka={["Masuk stok"]}
-            baris={[{ id: "masak", nilai: ["Masak · " + jBatch + " batch", tanggalID(log.masak.tanggal), p?.nama + " curah", qty(hasilMasak)] },
+            baris={[{ id: "masak", nilai: ["Masak · " + jBatch + " batch", tanggalID(log.masak.tanggal), p?.nama + (tanpaKemasan ? " · Sub Produk" : " curah"), qty(hasilMasak)] },
               ...log.packing.map((v, i) => ({ id: String(i), nilai: [
                 "Packing ke-" + (i + 1), tanggalID(v.tanggal), v.baris.map((x) => acuanPacking[x.id].nama).join(" · ") || "Curah dibuang",
                 v.baris.map((x) => formatNumber(x.jumlah - x.gagal)).join(" · ") || "—",
               ] }))]} />
-          <p>Sisa curah {qty(sisa)} tetap di stok curah.</p>
+          <p>{tanpaKemasan ? keteranganSubProduk : "Sisa curah " + qty(sisa) + " tetap di stok curah."}</p>
         </Card>
         <Card className={kartuIsian}><h2 className="font-semibold">Susut Bahan</h2>
           <TabelProduksi nama="Susut Bahan" kolom={["Bahan", "Sebelum ditimbang", "Setelah ditimbang", "Susut"]}
@@ -285,20 +318,21 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
         </Card>
         <Card className={kartuIsian}><h2 className="font-semibold">Modal Aktual</h2>
           <TabelProduksi nama="Modal Aktual" kolom={["Isi", "Modal"]} angka={["Modal"]}
-            baris={[{ id: "curah", nilai: [labelModal + " curah", modal === undefined ? "—" : uang(modal)] },
+            baris={[{ id: "curah", nilai: [labelModal + (tanpaKemasan ? " Sub Produk" : " curah"), modal === undefined ? "—" : uang(modal)] },
               ...(p?.kemasan ?? []).map((k) => ({ id: k.id, nilai: [acuanPacking[k.id].nama, modal === undefined ? "—" :
                 uang(modal * k.isi / satuanModal + acuanPacking[k.id].bahan.reduce((total, b) => total + bahan[b].harga, 0)),
               ] }))]} />
           {log.catatanSelesai && <p>{log.catatanSelesai}</p>}
         </Card>
       </>}
-    </>} ringkasan={!log ? <KartuRingkasan judul="Hasil vs Standar" baris={[
+    </>} ringkasan={isiMasak ? <KartuRingkasan judul="Hasil vs Standar" baris={[
       ["Hasil standar", p ? qty(wasteMasak.standar) : "—"], ["Hasil real", real ? qty(hasilMasak) : "—"],
       ["Kurang", real ? qty(wasteMasak.kurang) + " · " + persen(wasteMasak.persen) : "—"],
       ["Modal " + labelModal.toLowerCase(), modal === undefined ? "—" : uang(modal)],
     ]} tambahan={real ? statusToleransi(wasteMasak.diAtas) : undefined} /> : baca ? <KartuRingkasan judul="Waste" baris={[
       ["Kurang dari standar", qty(waste.kurang)], ["Gagal QC", qty(gagal)], ["Total waste", qty(waste.total) + " · " + persen(waste.persen)],
-    ]} tambahan={statusToleransi(waste.diAtas)} /> : <KartuRingkasan judul="Curah dari Log Ini" baris={[
+    ]} tambahan={statusToleransi(waste.diAtas)} /> : tanpaKemasan ? <KartuRingkasan judul="Stok Sub Produk" baris={[["Hasil masak", qty(hasilMasak)]]} />
+      : <KartuRingkasan judul="Curah dari Log Ini" baris={[
       ["Hasil masak", qty(hasilMasak)], ...angkaPacking.map((v, i) => ["Packing ke-" + (i + 1), "−" + qty(v.terpakai)] as const),
       ["Sisa curah", qty(sisa)],
     ]} tambahan={sisa >= 0 && <>
@@ -306,14 +340,21 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
       {pending && dataPending && p && ukuranPacking(p.id, dataPending).gagal > 0
         ? <p className="text-xs">Gagal QC {qty(ukuranPacking(p.id, dataPending).gagal)} masuk Stok Terbuang {tanggalID(dataPending.tanggal)}.</p>
         : <p className="text-xs text-muted-foreground">Sisa curah bisa dipacking lagi atau tetap menjadi stok curah.</p>}
-    </>} />} angka={!log ? { label: "Hasil real", nilai: real ? qty(hasilMasak) : "—" }
-      : baca ? { label: "Total waste", nilai: qty(waste.total) } : { label: "Sisa curah", nilai: qty(sisa) }}
-      tindakan={!log ? <>
-        <Button variant="outline" className={tombolUtamaHP} onClick={kembali}>Batal</Button>
+    </>} />} angka={isiMasak ? { label: "Hasil real", nilai: real ? qty(hasilMasak) : "—" }
+      : baca ? { label: "Total waste", nilai: qty(waste.total) }
+        : tanpaKemasan ? { label: "Stok Sub Produk", nilai: qty(hasilMasak) } : { label: "Sisa curah", nilai: qty(sisa) }}
+      tindakan={isiMasak ? <>
+        <Button variant="outline" className={tombolUtamaHP} onClick={() => {
+          if (koreksiMasak) { setKoreksiMasak(false); setGalat(""); }
+          else kembali();
+        }}>Batal</Button>
         <Button className={tombolUtamaHP} onClick={periksaMasak}>Simpan hasil masak</Button>
       </> : baca ? <>
         {!log.alasanVoid && <Button variant="outline" className={tombolUtamaHP + " border-destructive/35 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))] hover:bg-destructive/10"} onClick={() => { setAlasan(""); setDialog("void"); }}>Void</Button>}
         <Button className={tombolUtamaHP} onClick={() => window.print()}>Cetak</Button>
+      </> : tanpaKemasan ? <>
+        <Button variant="outline" className={tombolUtamaHP} onClick={kembali}>Batal</Button>
+        <Button className={tombolUtamaHP} onClick={() => { setGalat(""); setDialog("selesai"); }}>Selesaikan Log</Button>
       </> : pending ? <>
         <Button variant="outline" className={tombolUtamaHP} onClick={() => {
           if (membuatPackingAwal || !semuaPacking.length) kembali();
@@ -337,9 +378,12 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
       <AlertDialogContent>
         <AlertDialogTitle>{dialog === "selesai" ? "Selesaikan Log " + log?.id + "?" :
           dialog === "void" ? "Void Log Produksi?" : dialog === "packing" ? "Simpan packing?" : "Simpan hasil masak?"}</AlertDialogTitle>
-        <AlertDialogDescription>{dialog === "selesai" ? "Sisa curah " + qty(sisa) + " tetap di stok curah. Setelah selesai, packing tidak bisa ditambah lagi." :
+        <AlertDialogDescription>{dialog === "selesai" ? (tanpaKemasan ? "Hasil masak " + qty(hasilMasak) + " tercatat sebagai stok Sub Produk. Setelah selesai, hasil masak tidak bisa dikoreksi."
+          : "Sisa curah " + qty(sisa) + " tetap di stok curah. Setelah selesai, packing tidak bisa ditambah lagi.") :
           dialog === "void" ? "Log tetap terlihat dengan status Void." : dialog === "packing" ?
-            "Jumlah dipacking dan hasil QC akan dicatat." : "Bahan masak berkurang dan hasil masuk ke stok curah."}</AlertDialogDescription>
+            "Jumlah dipacking dan hasil QC akan dicatat." : koreksiMasak ? "Koreksi menggantikan hasil masak yang tersimpan."
+              : tanpaKemasan ? "Bahan masak berkurang dan hasil masak masuk stok sebagai Sub Produk."
+              : "Bahan masak berkurang dan hasil masuk ke stok curah."}</AlertDialogDescription>
         {dialog === "void" && <Isian id="alasan-void-log" label="Alasan Void"><Textarea id="alasan-void-log" value={alasan} onChange={(e) => setAlasan(e.target.value)} /></Isian>}
         {dialog === "selesai" && waste.diAtas && !log?.masak.catatan && !log?.packing.some((v) => v.catatan) &&
           <Isian id="catatan-selesai" label="Catatan Waste"><Textarea id="catatan-selesai" value={catatanSelesai} onChange={(e) => setCatatanSelesai(e.target.value)} /></Isian>}

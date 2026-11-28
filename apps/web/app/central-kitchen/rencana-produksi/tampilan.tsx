@@ -64,8 +64,9 @@ export function Pilih({ id, label, nilai, ubah, pilihan, disabled }: {
 export const tabelLatar = "[&_[data-slot=table-container]]:bg-background " +
   "[&_tbody_tr:hover_td]:bg-[color-mix(in_srgb,var(--muted)_50%,var(--background))]";
 
-export function TabelProduksi({ nama, kolom, angka = [], baris }: {
+export function TabelProduksi({ nama, kolom, angka = [], judulKolom, baris }: {
   nama: string; kolom: string[]; angka?: string[];
+  judulKolom?: Record<string, ReactNode>;
   baris: { id: string; nilai: ReactNode[] }[];
 }) {
   const [acuan, ...lain] = kolom;
@@ -79,7 +80,7 @@ export function TabelProduksi({ nama, kolom, angka = [], baris }: {
     <TableHeader className="bg-muted">
       <TableRow>
         <TableHead className={beku + "bg-muted"}>{acuan}</TableHead>
-        {lain.map((k) => <TableHead key={k} angka={angka.includes(k)}>{k}</TableHead>)}
+        {lain.map((k) => <TableHead key={k} angka={angka.includes(k)}>{judulKolom?.[k] ?? k}</TableHead>)}
       </TableRow>
     </TableHeader>
     <TableBody className="bg-background">

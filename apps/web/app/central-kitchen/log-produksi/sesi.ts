@@ -17,7 +17,7 @@ export type KemasanDipacking = { id: JenisKemasan; jumlah: number; gagal: number
 export type Packing = { tanggal: string; pic: string; baris: KemasanDipacking[]; dibuang: number; catatan: string };
 export type Log = {
   id: string; rencanaId?: string; produk: string; masak: LogMasak; packing: Packing[];
-  pencatat: string; contohAwal?: boolean; selesai?: boolean; alasanVoid?: string; catatanSelesai?: string;
+  pencatat: string; masakAwal?: LogMasak; selesai?: boolean; alasanVoid?: string; catatanSelesai?: string;
 };
 export type Sesi = { rencana: Rencana[]; logs: Log[] };
 const kosong: Sesi = { rencana: [], logs: [] };
@@ -61,10 +61,13 @@ function dataAwal(): Sesi {
     { produk: "bumbu", batch: 1, pic: "Tim masak pagi", prioritas: "Sedang" },
     { produk: "adonan", batch: 1, pic: "Tim siang", prioritas: "Tinggi" },
   ].map((r) => ({ ...r, id: idBaru("RP", hari), nomorLog: idBaru("LP", hari), tanggal: hari }));
-  const log = (produk: string, tgl: string, batch: number, hasil: number, info: Partial<Log> = {}): Log => ({
-    id: idBaru("LP", tgl), produk, pencatat: "Inventory", contohAwal: true,
-    masak: { tanggal: tgl, batch, hasil, pic: "Tim masak pagi", catatan: "", timbang: {} }, packing: [], ...info,
-  });
+  const log = (produk: string, tgl: string, batch: number, hasil: number, info: Partial<Log> = {}): Log => {
+    const masak = { tanggal: tgl, batch, hasil, pic: "Tim masak pagi", catatan: "", timbang: {} };
+    return {
+      id: idBaru("LP", tgl), produk, pencatat: "Inventory", masak, packing: [],
+      masakAwal: info.alasanVoid ? undefined : masak, ...info,
+    };
+  };
   const tgl = setelah(hari, -2);
   return { rencana, logs: [
     log("adonan", hari, 1, 24300, { rencanaId: rencana[2].id, id: rencana[2].nomorLog }),
@@ -91,15 +94,19 @@ export function logRencana(s: Sesi, id: string) {
   return s.logs.find((l) => l.rencanaId === id && !l.alasanVoid);
 }
 
-// Saldo contoh menganggap log bawaan sudah masuk stok. Hanya transaksi baru mengubahnya.
-export function stokKini(s: Sesi) {
+// Saldo awal sudah mencakup hasil masak dari log bawaan. Terapkan selisih setelah koreksi atau Void.
+export function stokKini(s: Sesi, abaikanMasak?: string) {
   const stok = Object.fromEntries(Object.entries(bahan).map(([id, item]) => [id, item.saldo])) as Record<Bahan, number>;
   for (const l of s.logs) {
-    if (l.alasanVoid) continue;
-    if (!l.contohAwal) {
-      for (const r of totalBahan([{ produk: l.produk, batch: l.masak.batch }])) stok[r.id] -= r.butuh;
-      if (l.produk === "adonan") stok.adonan += l.masak.hasil;
+    const masak = l.alasanVoid || l.id === abaikanMasak ? undefined : l.masak;
+    const selisihBatch = (masak?.batch ?? 0) - (l.masakAwal?.batch ?? 0);
+    if (selisihBatch) {
+      for (const r of totalBahan([{ produk: l.produk, batch: Math.abs(selisihBatch) }])) {
+        stok[r.id] -= Math.sign(selisihBatch) * r.butuh;
+      }
     }
+    if (l.produk === "adonan") stok.adonan += (masak?.hasil ?? 0) - (l.masakAwal?.hasil ?? 0);
+    if (l.alasanVoid) continue;
     for (const p of l.packing) {
       for (const r of p.baris) for (const b of acuanPacking[r.id].bahan) stok[b] -= r.jumlah;
     }
