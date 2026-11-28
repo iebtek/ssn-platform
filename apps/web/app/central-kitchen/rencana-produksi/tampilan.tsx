@@ -61,6 +61,9 @@ export function Pilih({ id, label, nilai, ubah, pilihan, disabled }: {
   return <Pilihan id={id} label={label} value={nilai} ubah={ubah} opsi={pilihan} disabled={disabled} placeholder="Pilih" />;
 }
 
+export const tabelLatar = "[&_[data-slot=table-container]]:bg-background " +
+  "[&_tbody_tr:hover_td]:bg-[color-mix(in_srgb,var(--muted)_50%,var(--background))]";
+
 export function TabelProduksi({ nama, kolom, angka = [], baris }: {
   nama: string; kolom: string[]; angka?: string[];
   baris: { id: string; nilai: ReactNode[] }[];
@@ -71,7 +74,7 @@ export function TabelProduksi({ nama, kolom, angka = [], baris }: {
   const beku = "sticky left-0 z-[1] " + (tergeser
     ? "after:absolute after:inset-y-0 after:left-full after:w-1 after:bg-linear-to-r after:from-foreground/15 after:to-transparent "
     : "");
-  return <div className="min-w-0 space-y-2" onScrollCapture={(e) => setTergeser((e.target as HTMLElement).scrollLeft > 0)}>
+  return <div className={"min-w-0 space-y-2 [&>[data-slot=table-container]]:rounded-lg [&>[data-slot=table-container]]:border " + tabelLatar} onScrollCapture={(e) => setTergeser((e.target as HTMLElement).scrollLeft > 0)}>
     <Table tabIndex={0} aria-label={nama} className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
     <TableHeader className="bg-muted">
       <TableRow>
@@ -79,9 +82,9 @@ export function TabelProduksi({ nama, kolom, angka = [], baris }: {
         {lain.map((k) => <TableHead key={k} angka={angka.includes(k)}>{k}</TableHead>)}
       </TableRow>
     </TableHeader>
-    <TableBody>
+    <TableBody className="bg-background">
       {paging.baris.map((r) => <TableRow key={r.id}>
-        {r.nilai.map((v, i) => <TableCell key={kolom[i]} className={i === 0 ? beku + "bg-card font-medium" : undefined}
+        {r.nilai.map((v, i) => <TableCell key={kolom[i]} className={i === 0 ? beku + "bg-background font-medium" : undefined}
           angka={angka.includes(kolom[i])}>{v}</TableCell>)}
       </TableRow>)}
     </TableBody>

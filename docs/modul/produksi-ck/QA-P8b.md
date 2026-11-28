@@ -4,10 +4,12 @@
 
 | Layar mockup | Tangkapan terang | Yang perlu dinilai |
 | --- | --- | --- |
+| 05 · Daftar Rencana Produksi | [360](qa-screenshot/p8b/rencana-daftar-360.png) · [1280](qa-screenshot/p8b/rencana-daftar-1280.png) | Buat Rencana, pencarian, filter tanggal dan status, serta kemajuan tiap tanggal. |
 | 4 · Rencana Produksi | [360](qa-screenshot/p8b/rencana-360.png) · [1280](qa-screenshot/p8b/rencana-1280.png) | Ringkasan, peringatan bahan kurang, PIC bebas, dan baris terkunci. |
 | 5 · Log Produksi | [360](qa-screenshot/p8b/log-daftar-360.png) · [1280](qa-screenshot/p8b/log-daftar-1280.png) | Filter tanggal/status, baris belum dicatat, dan aksi di tabel gabungan. |
 | 6 · Catat hasil masak | [360](qa-screenshot/p8b/log-masak-360.png) · [1280](qa-screenshot/p8b/log-masak-1280.png) | Bahan menyusut, stok minus, dan modal aktual di ringkasan. |
 | 7 · Packing ke-1 | [360](qa-screenshot/p8b/log-packing-1-360.png) · [1280](qa-screenshot/p8b/log-packing-1-1280.png) | Isian per kemasan, jumlah gagal QC, dan sisa 1.200 g. |
+| 07a · Dimasak tanpa Acuan Packing | [360](qa-screenshot/p8b/log-packing-curah-360.png) · [1280](qa-screenshot/p8b/log-packing-curah-1280.png) | Packing ke-1 langsung tersedia, termasuk curah dibuang, Catatan QC, dan opsi menyelesaikan sebagai curah. |
 | 8 · Dipacking | [360](qa-screenshot/p8b/log-dipacking-360.png) · [1280](qa-screenshot/p8b/log-dipacking-1280.png) | Packing tersimpan, aksi Ubah, dan pilihan Tambah Packing atau Selesaikan Log. |
 | 9 · Packing ke-2 | [360](qa-screenshot/p8b/log-packing-2-360.png) · [1280](qa-screenshot/p8b/log-packing-2-1280.png) | Penolakan 1.250 g ketika curah tersedia 1.200 g. |
 | 10 · Konfirmasi | [360](qa-screenshot/p8b/log-konfirmasi-360.png) · [1280](qa-screenshot/p8b/log-konfirmasi-1280.png) | Penjelasan 200 g tetap tercatat sebagai stok curah. |
@@ -19,6 +21,7 @@ Tinjauan Owner putaran A mencakup tampilan popup Atur Produk ([360](qa-screensho
 
 ## Kriteria dan bukti
 
+- Putaran B: tes mencakup satu Rencana per tanggal, Batal tanpa menyimpan, keempat status, tanggal ganda ditolak, serta pencarian dan filter tanggal/status. Log Dimasak yang dibuka dari daftar langsung masuk ke Packing ke-1. Tes juga memeriksa posisi bilah relatif ke area gulir, dan kesamaan warna sel normal serta sel beku saat disorot.
 - Tinjauan Owner: tes memeriksa jarak isi dan garis tepi kartu, posisi pesan di antara kepala dokumen dan kartu, serta pencarian, pilihan massal, baris terkunci, dan tombol Terapkan pada pemilih.
 - Tinjauan PM: kedua tombol Atur memakai ikon Plus. Lencana tahap aktif dan tahap lewat memakai warna penuh, sementara latar dan ikon tahap berikutnya dibuat pudar dengan kontras teks tetap terbaca. Bilah bawah menampilkan label di kiri dan angka tebal 20 px di kanan. Tes memeriksa ikon, tahap aktif, dan posisi serta ukuran angka.
 

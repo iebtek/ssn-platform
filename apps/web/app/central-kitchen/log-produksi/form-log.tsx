@@ -66,7 +66,7 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
   const saldo = stokKini(sesi);
   const kurang = kebutuhan.filter((r) => saldo[r.id] < r.butuh);
   const semuaPacking = log?.packing ?? [];
-  const membuatPackingAwal = !!log && !baca && !!p?.kemasan.length && semuaPacking.length === 0 && formPacking === undefined;
+  const membuatPackingAwal = status === "Dimasak" && !!log && formPacking === undefined;
   const pending = formPacking ?? (membuatPackingAwal ? isianPacking(log.produk, log.masak.tanggal, 0) : undefined);
   const tahapAktif = baca ? 2 : pending || semuaPacking.length > 0 ? 1 : 0;
   const dataPending: Packing | undefined = pending && {
@@ -75,7 +75,9 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
       .filter((r) => r.jumlah > 0 || r.gagal > 0),
   };
   const proyeksi = [...semuaPacking];
-  if (pending && dataPending && p) proyeksi[pending.indeks] = dataPending;
+  if (pending && dataPending && (semuaPacking[pending.indeks] || dataPending.baris.length || dataPending.dibuang > 0)) {
+    proyeksi[pending.indeks] = dataPending;
+  }
   const angkaPacking = p ? proyeksi.map((r) => ukuranPacking(p.id, r)) : [];
   const sisa = sisaCurah(hasilMasak, angkaPacking.map((r) => r.terpakai));
   const gagal = angkaPacking.reduce((jumlah, r) => jumlah + r.gagal, 0);
@@ -164,7 +166,7 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
     </div>}
   </Card>;
 
-  return <div className={style.log}>
+  return <div className={style.log + " flex min-w-0 flex-1 flex-col"}>
     <DuaKolom kepala={<>
       <LencanaPrototipe />
       <Kembali href="/central-kitchen/log-produksi/" judul="Log Produksi" aksi={kembali} />
@@ -226,7 +228,11 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
       </Card>)}
       {pending && p && <Card className={kartuIsian}>
         <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Packing ke-{pending.indeks + 1}</h2>
-          <Button variant="outline" onClick={() => setKemasanDipilih(pending.baris.map((r) => r.id))}><Plus aria-hidden="true" className="size-4" /> Atur Kemasan</Button></div>
+          {p.kemasan.length > 0 && <Button variant="outline" onClick={() => setKemasanDipilih(pending.baris.map((r) => r.id))}><Plus aria-hidden="true" className="size-4" /> Atur Kemasan</Button>}</div>
+        {!p.kemasan.length && <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
+          <p>Produk ini tidak punya Acuan Packing. Sisa hasil masak bisa tetap menjadi stok curah.</p>
+          <Button variant="outline" onClick={() => { setGalat(""); setDialog("selesai"); }}>Selesaikan sebagai curah</Button>
+        </div>}
         <div className="grid gap-3 sm:grid-cols-2">
           <Isian id="tanggal-packing" label="Tanggal Packing"><PilihTanggal id="tanggal-packing" nilai={pending.tanggal} ubah={(tanggal) => ubahPacking((v) => ({ ...v, tanggal }))} /></Isian>
           <Isian id="pic-packing" label="PIC"><PIC id="pic-packing" nilai={pending.pic} ubah={(pic) => ubahPacking((v) => ({ ...v, pic }))} /></Isian>

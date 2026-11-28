@@ -1,11 +1,13 @@
 # DEV P8b · Revisi P8r Rencana dan Log Produksi
 
-- Rencana tampil langsung per tanggal. PIC tetap teks bebas dengan penghitung 40 karakter. Baris dengan Log aktif menjadi baca saja. Void Rencana membatalkan baris yang belum dimasak.
+- Rencana dibuka dari daftar dokumen, satu baris per tanggal. Tanggal menjadi identitas tetap setelah disimpan. Form Buat Rencana menyarankan tanggal kosong terdekat dan menolak tanggal yang sudah punya dokumen, termasuk Void. PIC tetap teks bebas dengan penghitung 40 karakter. Baris dengan Log aktif menjadi baca saja. Void Rencana membatalkan baris yang belum dimasak.
 - Satu Log memegang hasil masak, daftar packing bertanggal, status QC per baris, dan hasil penyelesaian. Packing yang gagal QC tetap termasuk jumlah dipacking dan pemakaian curah, tetapi hanya yang lolos masuk stok kemasan. Prototipe menampilkan kejadian Stok Terbuang dan tanggalnya.
 - Inventory melihat modal aktual sesuai keputusan 169. Rencana dan Log menyimpan keadaan di memori, memakai sesi login dari platform, dan memakai fixture bersama untuk kedua layar.
 - Pembungkus U30 memakai lebar area isi 1.000 px. Ringkasan menempel di kanan pada area lebar. Pada area sempit, ringkasan di atas dan satu angka ada di bilah bawah. Pembungkus berada dalam folder Rencana Produksi untuk digabung PM nanti.
 - Mengikuti mockup layar 5, produk Hari Ini muncul di tabel Log yang sama dengan baris historis. PRD 168 menyebut kartu Hari Ini. Layar 7–11 menampilkan curah dan QC dari penyimpanan yang sama. Bahan tanpa varian packing dapat diselesaikan langsung dengan sisa tetap sebagai curah.
 - Menu Produksi gabungan dan identitas U29 tersedia melalui perubahan C#3 yang sudah masuk ke main.
+- Tinjauan Owner putaran B: daftar menghitung kemajuan dari produk aktif. Setelah Void sebagian, produk yang dibatalkan keluar dari hitungan. Jika semua produk divoid, dokumen tetap tampil dengan status Void dan jumlah awal. Batal meninggalkan form dan mengabaikan perubahan yang belum disimpan.
+- Detail Log mengikuti bilah bawah PO pada konten pendek dan panjang. Log Dimasak membuka Packing ke-1 langsung. Produk tanpa Acuan Packing tetap bisa mencatat curah dibuang, atau menyelesaikan Log dengan sisa sebagai stok curah. Tabel memakai latar Fase 1 termasuk pada sel beku dan saat baris disorot.
 - Tinjauan Owner putaran A: form, bagian baca saja, dan ringkasan memakai Card beserta `kartuIsian` Fase 1. Pesan berada sesudah kepala dokumen seperti PO dan Opname. Pemilih Produk dan Kemasan memakai pola tabel Atur Barang PO, dengan pencarian nama, pilih semua hasil, jumlah terpilih, Batal, dan Terapkan. Kolom pemilih mengikuti data yang tersedia, yaitu satuan produk atau isi per kemasan.
 
 ## Keputusan untuk integrasi

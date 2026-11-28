@@ -1,139 +1,90 @@
 "use client";
 
 import { useState } from "react";
-import { Plus } from "lucide-react";
-import { Button } from "@ssn/ui/components/button";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@ssn/ui/components/alert-dialog";
+import { CircleCheck, Clock, Eye, Flame, Plus } from "lucide-react";
 import { formatNumber } from "@ssn/domain";
-import { Card } from "../../gaya/b/_ui/card";
-import { KepalaDetail } from "../_bersama/kepala-detail";
-import { Status } from "../_bersama/status";
-import { PilihTanggal } from "../_bersama/pilih-tanggal";
-import { tombolUtamaHP } from "../_bersama/tabel";
-import { kartuIsian } from "../_bersama/kartu-catatan";
-import { desimal, hariIni, idBaru, logRencana, simpanSesi, statusLog, stokKini, useSesiProduksi, type Rencana } from "../log-produksi/sesi";
-import { produk, cariProduk, totalBahan, prioritas } from "./contoh";
-import { Angka, Isian, jumlahSatuan, LencanaPrototipe, opsi, PIC, Pilih, TabelProduksi, UmpanProduksi } from "./tampilan";
-import { AturPilihan } from "./atur-pilihan";
-import { DuaKolom } from "./dua-kolom";
+import { Button } from "@ssn/ui/components/button";
+import { Input } from "../../gaya/b/_ui/input";
+import { AksiBaris } from "../_bersama/aksi-baris";
+import { ProductFilter } from "../_bersama/filter";
+import { RentangTanggal, type Periode } from "../_bersama/rentang-tanggal";
+import { setelah } from "../_bersama/tanggal-ck";
+import { Status, TabelCK, tombolUtamaHP } from "../_bersama/tabel";
+import { hariIni, logRencana, tanggalID, useSesiProduksi, type Rencana } from "../log-produksi/sesi";
+import { cariProduk } from "./contoh";
+import { FormRencana } from "./form-rencana";
+import { LencanaPrototipe, tabelLatar } from "./tampilan";
 
-type Baris = Omit<Rencana, "batch"> & { batch: string };
+const statusRencana = {
+  Direncanakan: [Clock, "bg-muted text-muted-foreground"],
+  Berjalan: [Flame, "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200"],
+  Selesai: [CircleCheck, "bg-success text-success-foreground"],
+} as const;
+
+function LencanaRencana({ status }: { status: keyof typeof statusRencana | "Void" }) {
+  if (status === "Void") return <Status nilai="Void" />;
+  const [Ikon, warna] = statusRencana[status];
+  return <span className={"inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium " + warna}>
+    <Ikon aria-hidden="true" className="size-3" />{status}
+  </span>;
+}
 
 export default function RencanaProduksi() {
   const sesi = useSesiProduksi();
-  const [tanggal, setTanggal] = useState("");
-  const [edit, setEdit] = useState<Baris[]>();
-  const [pilih, setPilih] = useState<string[]>();
-  const [konfirmasi, setKonfirmasi] = useState(false);
-  const [pesan, setPesan] = useState("");
-  const [galat, setGalat] = useState("");
-  const hari = tanggal || hariIni();
-  const tersimpan = sesi.rencana.filter((r) => r.tanggal === hari && !r.void);
-  const baris = edit ?? tersimpan.map((r) => ({ ...r, batch: formatNumber(r.batch) }));
-  const dikunci = (r: Baris) => !!logRencana(sesi, r.id);
-  const bisaVoid = tersimpan.some((r) => !logRencana(sesi, r.id));
-  const saldo = stokKini(sesi);
-  const batch = (r: Baris) => desimal(r.batch) ?? 0;
-  const kebutuhan = totalBahan(baris.map((r) => ({ ...r, batch: batch(r) }))).map((r) => ({
-    ...r, kurang: Math.max(0, r.butuh - saldo[r.id]),
-  }));
-  const kurang = kebutuhan.filter((r) => r.kurang > 0);
+  const [periode, setPeriode] = useState<Periode>(["", ""]);
+  const [status, setStatus] = useState<string[]>([]);
+  const [cari, setCari] = useState("");
+  const [halaman, setHalaman] = useState(1);
+  const [buka, setBuka] = useState<{ tanggal: string; baru: boolean }>();
+  if (buka) return <FormRencana sesi={sesi} tanggalAwal={buka.tanggal} baru={buka.baru} kembali={() => setBuka(undefined)} />;
 
-  function lupas() { setEdit(undefined); setGalat(""); setPesan(""); }
-  function ubah(id: string, nilai: Partial<Baris>) {
-    setEdit(baris.map((r) => r.produk === id ? { ...r, ...nilai } : r));
-    setPesan("");
-    setGalat("");
+  const perTanggal = new Map<string, Rencana[]>();
+  for (const r of sesi.rencana) {
+    const semua = perTanggal.get(r.tanggal);
+    if (semua) semua.push(r);
+    else perTanggal.set(r.tanggal, [r]);
   }
-  function simpan() {
-    if (hari < hariIni()) return setGalat("Tanggal produksi sebelum hari ini tidak boleh disimpan.");
-    if (!baris.length) return setGalat("Pilih minimal satu produk.");
-    const salah = baris.find((r) => batch(r) < 1 || !Number.isInteger(batch(r)));
-    if (salah) return setGalat("Batch minimal 1 dan harus bilangan bulat untuk " + cariProduk(salah.produk).nama + ".");
-    if (baris.some((r) => !dikunci(r) && !r.pic.trim())) return setGalat("Isi PIC untuk setiap produk yang akan dimasak.");
-    const data = baris.map((r): Rencana => ({ ...r, id: r.id || idBaru("RP", hari), nomorLog: r.nomorLog ?? idBaru("LP", hari), tanggal: hari, batch: batch(r), pic: r.pic.trim() }));
-    simpanSesi((s) => ({ ...s, rencana: [
-      ...s.rencana.filter((r) => r.tanggal !== hari || r.void || logRencana(s, r.id) && !data.some((x) => x.id === r.id)),
-      ...data,
-    ] }));
-    lupas();
-    setPesan("Rencana produksi tersimpan.");
-  }
+  const kata = cari.trim().toLowerCase();
+  const baris = [...perTanggal].map(([tanggal, semua]) => {
+    const aktif = semua.filter((r) => !r.void);
+    const produk = aktif.length ? aktif : semua;
+    const logs = aktif.map((r) => logRencana(sesi, r.id));
+    const dimasak = logs.filter(Boolean).length;
+    const tahap = !aktif.length ? "Void" : logs.every((l) => l?.selesai) ? "Selesai" : dimasak ? "Berjalan" : "Direncanakan";
+    return { tanggal, produk, dimasak, tahap, batch: produk.reduce((total, r) => total + r.batch, 0) } as const;
+  }).filter((r) => (!periode[0] || r.tanggal >= periode[0] && r.tanggal <= periode[1]) &&
+    (!status.length || status.includes(r.tahap)) &&
+    [r.tanggal, tanggalID(r.tanggal), ...r.produk.map((p) => cariProduk(p.produk).nama)]
+      .some((teks) => teks.toLowerCase().includes(kata)))
+    .sort((a, b) => b.tanggal.localeCompare(a.tanggal));
 
-  return <DuaKolom kepala={<>
+  return <section className={"flex min-w-0 flex-1 flex-col gap-4 " + tabelLatar}>
     <LencanaPrototipe />
-    <KepalaDetail judul="Rencana Produksi" />
-    <p className="text-sm text-muted-foreground">Rencana masak per tanggal</p>
-    <UmpanProduksi pesan={pesan} galat={galat} />
-  </>} isi={<>
-    <Card className={kartuIsian}>
-      <div className="max-w-64"><Isian id="tanggal-rencana" label="Tanggal Produksi">
-        <PilihTanggal id="tanggal-rencana" nilai={hari} ubah={(v) => {
-          lupas(); setTanggal(v);
-          if (v < hariIni()) setGalat("Tanggal produksi sebelum hari ini tidak boleh disimpan.");
-        }} />
-      </Isian></div>
-    </Card>
-    <Card className={kartuIsian}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">Produk yang Dimasak</h2>
-        <Button variant="outline" onClick={() => setPilih(baris.map((r) => r.produk))}><Plus aria-hidden="true" className="size-4" /> Atur Produk</Button>
-      </div>
-      {baris.length ? <TabelProduksi nama="Produk yang Dimasak" kolom={["Produk", "Batch", "PIC", "Prioritas"]} angka={["Batch"]}
-        baris={baris.map((r) => {
-          const p = cariProduk(r.produk);
-          const kunci = dikunci(r);
-          return { id: r.produk, nilai: [
-            <div key="produk" className="w-28 truncate sm:w-48" title={p.nama}><p className="truncate">{p.nama}</p>
-              <p className="truncate text-xs text-muted-foreground">± {jumlahSatuan(p.standar * batch(r), p.satuan)} · {statusLog(logRencana(sesi, r.id))}{kunci && ", terkunci"}</p></div>,
-            <div key="batch" className="ml-auto w-20"><Angka label={"Batch " + p.nama} nilai={r.batch} disabled={kunci} ubah={(batch) => ubah(r.produk, { batch })} /></div>,
-            <div key="pic" className="w-40"><PIC label={"PIC " + p.nama} nilai={r.pic} disabled={kunci} ubah={(pic) => ubah(r.produk, { pic })} /></div>,
-            <div key="prioritas" className="w-28"><Pilih label={"Prioritas " + p.nama} nilai={r.prioritas} disabled={kunci}
-              pilihan={opsi(prioritas)} ubah={(prioritas) => ubah(r.produk, { prioritas })} /></div>,
-          ] };
-        })} /> : <p className="text-sm text-muted-foreground">Belum ada produk pada tanggal ini.</p>}
-    </Card>
-    <Card className={kartuIsian}>
-      <h2 className="font-semibold">Total Kebutuhan Bahan</h2>
-      {kebutuhan.length ? <TabelProduksi nama="Total Kebutuhan Bahan" kolom={["Bahan", "Stok tersedia", "Dibutuhkan", "Kurang"]}
-        angka={["Stok tersedia", "Dibutuhkan", "Kurang"]} baris={kebutuhan.map((r) => ({ id: r.id, nilai: [
-          r.nama, jumlahSatuan(saldo[r.id], r.satuan), jumlahSatuan(r.butuh, r.satuan),
-          r.kurang ? <span key="kurang" className="font-medium text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]">{jumlahSatuan(r.kurang, r.satuan)}</span> : "—",
-        ] }))} /> : <p className="text-sm text-muted-foreground">Pilih produk untuk melihat kebutuhan bahan.</p>}
-    </Card>
-    <AturPilihan judul="Atur Produk" deskripsi="Pilih produk yang akan dimasak." namaPilihan="produk" kolomRincian="Satuan"
-      opsi={produk.map((p) => ({
-        id: p.id, nama: p.nama, rincian: p.satuan, terkunci: baris.some((r) => r.produk === p.id && dikunci(r)),
-      }))}
-      dipilih={pilih} ubah={setPilih} batal={() => setPilih(undefined)} terapkan={(idProduk) => {
-        setEdit(idProduk.map((p) => baris.find((r) => r.produk === p) ??
-          { id: "", tanggal: hari, produk: p, batch: "1", pic: "", prioritas: "Sedang" }));
-        setPilih(undefined); setPesan(""); setGalat("");
-      }} />
-    <AlertDialog open={konfirmasi} onOpenChange={setKonfirmasi}>
-      <AlertDialogContent>
-        <AlertDialogTitle>Void Rencana?</AlertDialogTitle>
-        <AlertDialogDescription>Produk yang belum dimasak dibatalkan. Log yang sudah tercatat tetap tersedia.</AlertDialogDescription>
-        <AlertDialogFooter><AlertDialogCancel>Batal</AlertDialogCancel><AlertDialogAction onClick={() => {
-          simpanSesi((s) => ({ ...s, rencana: s.rencana.map((r) => r.tanggal === hari && !logRencana(s, r.id) ? { ...r, void: true } : r) }));
-          lupas(); setPesan("Rencana produksi di-Void.");
-        }}>Void Rencana</AlertDialogAction></AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  </>} ringkasan={<Card className={kartuIsian} aria-label="Ringkasan rencana">
-    <h2 className="font-semibold">Ringkasan Rencana</h2>
-    <dl className="grid grid-cols-[1fr_auto] gap-2 text-sm">
-      <dt>Produk</dt><dd>{baris.length}</dd>
-      <dt>Total batch</dt><dd>{formatNumber(baris.reduce((n, r) => n + batch(r), 0))}</dd>
-      <dt>Sudah dimasak</dt><dd>{baris.filter(dikunci).length}</dd>
-      <dt className="border-t pt-2">Bahan kurang</dt><dd className="border-t pt-2 font-semibold">{kurang.length}</dd>
-    </dl>
-    {kurang.map((r) => <div key={r.id} className="space-y-1"><Status nilai="Menipis" />
-      <p className="text-sm">{r.nama} kurang {jumlahSatuan(r.kurang, r.satuan)}</p></div>)}
-    {kurang.length > 0 && <p className="text-xs text-muted-foreground">Rencana tetap bisa disimpan.</p>}
-  </Card>} angka={{ label: "Bahan kurang", nilai: formatNumber(kurang.length) }} tindakan={<>
-    <Button variant="outline" className={tombolUtamaHP + " border-destructive/35 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))] hover:bg-destructive/10"} disabled={!bisaVoid} onClick={() => setKonfirmasi(true)}>Void</Button>
-    <Button variant="outline" className={tombolUtamaHP} onClick={lupas}>Batal</Button>
-    <Button className={tombolUtamaHP + " col-span-2"} onClick={simpan}>Simpan</Button>
-  </>} />;
+    <header className="flex flex-wrap items-center justify-between gap-2">
+      <h1 className="text-2xl font-bold tracking-tight">Rencana Produksi</h1>
+      <Button className={tombolUtamaHP} onClick={() => {
+        let tanggal = hariIni();
+        while (perTanggal.has(tanggal)) tanggal = setelah(tanggal, 1);
+        setBuka({ tanggal, baru: true });
+      }}><Plus aria-hidden="true" /> Buat Rencana</Button>
+    </header>
+    <TabelCK judul="Rencana Produksi" kolom={["Tanggal produksi", "Produk", "Total batch", "Sudah dimasak", "Status"]}
+      kolomAngka={["Produk", "Total batch", "Sudah dimasak"]} aksi page={halaman} setPage={setHalaman}
+      cari={<Input aria-label="Cari tanggal atau produk" placeholder="Cari tanggal atau produk…" value={cari}
+        onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />}
+      toolbar={<><RentangTanggal nilai={periode} semuaTanggal ubah={(a, b) => { setPeriode([a, b]); setHalaman(1); }} />
+        <ProductFilter label="Status" values={[...Object.keys(statusRencana), "Void"]} selected={status}
+          onChange={(v) => { setStatus(v); setHalaman(1); }} /></>}
+      rows={baris.map((r) => {
+        const tanggalTampil = tanggalID(r.tanggal);
+        const lihat = () => setBuka({ tanggal: r.tanggal, baru: false });
+        const jumlah = formatNumber(r.produk.length);
+        return {
+          id: r.tanggal,
+          sel: [<Button key="tanggal" variant="link" className="h-auto p-0 text-foreground" onClick={lihat}>{tanggalTampil}</Button>,
+            jumlah, formatNumber(r.batch), formatNumber(r.dimasak) + "/" + jumlah, <LencanaRencana key="status" status={r.tahap} />],
+          aksi: <AksiBaris nama={"rencana " + tanggalTampil} jumlahMaks={1} tindakan={[{ nama: "Lihat", ikon: Eye, jalankan: lihat }]} />,
+        };
+      })} />
+  </section>;
 }

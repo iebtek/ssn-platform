@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { Input } from "../../gaya/b/_ui/input";
+import { tabelLatar } from "./tampilan";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../_bersama/tabel-dasar";
 
 type Opsi<Id extends string> = { id: Id; nama: string; rincian: string; terkunci?: boolean };
@@ -35,7 +36,7 @@ export function AturPilihan<Id extends string>({
         <Input aria-label={"Cari " + namaPilihan} placeholder="Cari nama" className="w-44 sm:w-56"
           value={cari} onChange={(e) => setCari(e.target.value)} />
       </div>
-      <div className="min-w-0 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[40dvh]">
+      <div className={"min-w-0 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[40dvh] " + tabelLatar}>
         <Table aria-label={"Pilih " + namaPilihan}>
           <TableHeader className="sticky top-0 z-10 bg-muted">
             <TableRow>
@@ -50,7 +51,7 @@ export function AturPilihan<Id extends string>({
               <TableHead>{kolomRincian}</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
+          <TableBody className="bg-background">
             {hasil.map((o) => <TableRow key={o.id}>
               <TableCell>
                 <input aria-label={o.nama} type="checkbox" checked={pilihan.includes(o.id)} disabled={o.terkunci}

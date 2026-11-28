@@ -10,7 +10,7 @@ import { ProductFilter } from "../_bersama/filter";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { RentangTanggal, type Periode } from "../_bersama/rentang-tanggal";
 import { TabelCK, tombolUtamaHP } from "../_bersama/tabel";
-import { jumlahSatuan, LencanaPrototipe } from "../rencana-produksi/tampilan";
+import { jumlahSatuan, LencanaPrototipe, tabelLatar } from "../rencana-produksi/tampilan";
 import { cariProduk } from "./contoh";
 import { FormLog } from "./form-log";
 import { logRencana, simpanSesi, statusLog, statusQC, tanggalID, useSesiProduksi, type Log, type Rencana } from "./sesi";
@@ -49,7 +49,7 @@ export default function LogProduksi() {
     (!periode[0] || r.tanggal >= periode[0] && r.tanggal <= periode[1]) &&
     (!status.length || status.includes(r.status)))
     .sort((a, b) => b.tanggal.localeCompare(a.tanggal) || a.id.localeCompare(b.id));
-  return <section className="grid min-w-0 gap-4">
+  return <section className={"grid min-w-0 gap-4 " + tabelLatar}>
     <LencanaPrototipe />
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div><KepalaDetail judul="Log Produksi" /><p className="text-sm text-muted-foreground">Catatan masak, packing, dan QC</p></div>
