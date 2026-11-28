@@ -7,16 +7,15 @@ import { formatNumber } from "@ssn/domain";
 import { useAkses } from "../../masuk/sesi";
 import { Input } from "../../gaya/b/_ui/input";
 import { AksiBaris } from "../_bersama/aksi-baris";
-import { PesanInduk } from "../_bersama/induk";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { Status } from "../_bersama/status";
 import { TableCell, TableRow } from "../_bersama/tabel-dasar";
 import { judulHalaman, TabelCK, tombolUtamaHP } from "../_bersama/tabel";
 import { DuaKolom, BilahAcuan } from "../acuan-produksi/_dua-kolom";
 import { Angka, cariNama, DialogAtur, HapusBaris, hargaDalamSatuan, Kartu, Kembali, namaBersih, NamaBaris,
-  NamaIsian, PilihIsian, RincianModal, rupiah, selBeku, StatusIsian, TabelIsian, tandaPrototipe, TombolAtur } from "../acuan-produksi/form";
-import { bahanContoh } from "../acuan-produksi/contoh";
-import { simpanPacking, useDaftarPacking } from "../acuan-produksi/packing";
+  NamaIsian, PilihIsian, RincianModal, rupiah, selBeku, StatusIsian, TabelIsian, tandaPrototipe, TombolAtur, UmpanAcuan } from "../acuan-produksi/form";
+import { bahanContoh, kategoriBahanContoh } from "../acuan-produksi/contoh";
+import { simpanPacking, useDaftarPacking } from "../acuan-produksi/data-acuan";
 import { modalPacking, type Packing } from "../acuan-produksi/resep";
 
 const judul = "Acuan Packing";
@@ -24,6 +23,7 @@ const alamat = "/central-kitchen/acuan-packing/";
 const satuan = ["botol", "pouch", "pcs", "pack"];
 const kolomDaftar = ["Nama packing", "Satuan", "Jumlah bahan", "Modal packing", "Status"];
 const kolomForm = [{ nama: "Bahan Baku" }, { nama: "Jumlah", angka: true }, { nama: "Satuan" }, { nama: "Subtotal", angka: true }];
+const opsiBahan = bahanContoh.map((b) => ({ ...b, kategori: kategoriBahanContoh(b.id) }));
 
 export default function AcuanPacking() {
   const akses = useAkses();
@@ -70,9 +70,9 @@ export default function AcuanPacking() {
   const modal = item?.baris.length ? rupiah(modalPacking(item, bahanContoh)) : "—";
   const tampil = daftar.filter((p) => cariNama(p.nama).includes(cariNama(cari)));
   const kolom = edit ? [...kolomForm, { nama: "Aksi", ikon: true }] : kolomForm;
+  const umpan = <UmpanAcuan galat={galat} pesan={pesan} />;
 
   return <div className="flex min-w-0 flex-1 flex-col gap-4">
-    {(galat || pesan) && <PesanInduk gagal={!!galat}>{galat || pesan}</PesanInduk>}
     {!item ? <section className="flex min-w-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="grid gap-1">{tandaPrototipe}<h1 className={judulHalaman}>{judul}</h1></div>
@@ -81,6 +81,7 @@ export default function AcuanPacking() {
           nama: "", satuan: "", aktif: true, baris: [],
         }, true)}><Plus />Tambah Acuan Packing</Button>}
       </div>
+      {umpan}
       <TabelCK judul={judul} kolom={kolomDaftar} kolomAngka={["Jumlah bahan", "Modal packing"]} toolbar={null}
         page={halaman} setPage={setHalaman} aksi
         cari={<Input type="search" aria-label="Cari packing" placeholder="Cari packing" className="min-w-0 md:max-w-sm"
@@ -96,7 +97,7 @@ export default function AcuanPacking() {
         }))} />
     </section> : <DuaKolom
       kepala={<>{tandaPrototipe}<KepalaDetail judul={judul} status={item.aktif ? "Aktif" : "Nonaktif"}
-        identitas={item.kode + (item.nama ? " · " + item.nama : "")} kembali={<Kembali href={alamat} tujuan={judul} aksi={() => buka()} />} /></>}
+        identitas={item.kode + (item.nama ? " · " + item.nama : "")} kembali={<Kembali href={alamat} tujuan={judul} aksi={() => buka()} />} />{umpan}</>}
       ringkasan={<RincianModal judul="Modal packing" keterangan={"Kode " + item.kode} baris={[
         ...baris.map(({ bahan, subtotal }) => ({ label: bahan.nama, nilai: rupiah(subtotal) })),
         { label: labelModal, nilai: modal, garis: true, tebal: true },
@@ -104,6 +105,8 @@ export default function AcuanPacking() {
       bilah={edit ? <BilahAcuan label={labelModal} nilai={modal}>
         <Button className={tombolUtamaHP} variant="outline" onClick={() => buka()}>Batal</Button>
         <Button className={tombolUtamaHP} onClick={simpan}>Simpan</Button>
+      </BilahAcuan> : bolehUbah ? <BilahAcuan label={labelModal} nilai={modal}>
+        <Button className={tombolUtamaHP} onClick={() => buka(item, true)}>Ubah</Button>
       </BilahAcuan> : undefined}>
       <Kartu judul="Informasi">
         <div className="grid min-w-0 gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
@@ -131,7 +134,7 @@ export default function AcuanPacking() {
         </TabelIsian>
       </Kartu>
     </DuaKolom>}
-    {item && edit && atur && <DialogAtur judul="Atur Bahan" opsi={bahanContoh} terpilih={item.baris.map(({ id }) => id)}
+    {item && edit && atur && <DialogAtur judul="Atur Bahan" opsi={opsiBahan} tabel="bahan" terpilih={item.baris.map(({ id }) => id)}
       tutup={() => setAtur(false)} simpan={(ids) => {
         ubahItem({ baris: ids.map((id) => item.baris.find((r) => r.id === id) ?? { id, takaran: 1 }) });
         setAtur(false);

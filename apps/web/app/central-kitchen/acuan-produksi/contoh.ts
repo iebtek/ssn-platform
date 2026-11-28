@@ -18,6 +18,10 @@ export const bahanContoh: Bahan[] = [
   { id: "kerupuk", nama: "[Contoh] Kerupuk Kemasan", satuan: "pcs", harga: 8000, jualOutlet: 12000 },
 ];
 export const sumberContoh: Bahan[] = [...bahanContoh, { id: "tanpa-harga", nama: "[Contoh] Bahan tanpa harga", satuan: "g" }];
+const bahanKemasan = new Set(["botol-150", "botol-250", "segel", "label", "pouch", "plastik"]);
+export function kategoriBahanContoh(id: string) {
+  return bahanKemasan.has(id) ? "Kemasan" : "Bahan masak";
+}
 
 const packing = (id: string, kode: string, nama: string, satuan: string, bahan: string[]): Packing =>
   ({ id, kode, nama: "[Contoh] " + nama, satuan, aktif: true, baris: bahan.map((id) => ({ id, takaran: 1 })) });

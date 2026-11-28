@@ -3,22 +3,22 @@
 import { useState, type ReactNode } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { formatNumber } from "@ssn/domain";
-import { Card } from "../../gaya/b/_ui/card";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
-import { Textarea } from "../../gaya/b/_ui/textarea";
-import { KepalaDetail } from "../_bersama/kepala-detail";
+import { Input } from "../../gaya/b/_ui/input";
+import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
+import { KartuCatatan, latarIsian } from "../_bersama/kartu-catatan";
+import { Pilihan } from "../_bersama/pilihan";
 import { formatTanggal } from "../_bersama/isian";
 import { Status } from "../_bersama/status";
 import { TableCell, TableRow } from "../_bersama/tabel-dasar";
 import { BilahAcuan, DuaKolom } from "./_dua-kolom";
 import { Angka, DialogAtur, HapusBaris, hargaDalamSatuan, Kartu, Kembali, NamaBaris, NamaIsian,
   PilihIsian, RincianModal, rupiah, selBeku, StatusIsian, TabelIsian, tandaPrototipe, TombolAtur } from "./form";
-import { sumberContoh, bahanContoh } from "./contoh";
+import { sumberContoh, bahanContoh, kategoriBahanContoh } from "./contoh";
 import { modalKemasanVersi, namaStok, nilaiResep, skalaModal, type BarisResep, type Packing, type Produk, type Versi } from "./resep";
 
 export const alamatProduksi = "/central-kitchen/acuan-produksi/";
-export const kategoriProduk = ["Topping Produksi", "Bumbu", "Adonan", "Lainnya"];
-export const satuanProduk = ["g", "ml", "pcs"];
+const kategoriProduk = ["Topping Produksi", "Bumbu", "Adonan", "Lainnya"];
 const kolomBahan = [{ nama: "Sumber" }, { nama: "Takaran", angka: true }, { nama: "Satuan" }, { nama: "Menyusut" }, { nama: "Subtotal", angka: true }];
 const kolomKemasan = [{ nama: "Acuan Packing" }, { nama: "Isi per kemasan", angka: true }, { nama: "Modal per kemasan", angka: true }];
 const aksiHapus = { nama: "Aksi", ikon: true };
@@ -33,10 +33,13 @@ function rincian(produk: Produk, versi: Versi, semua: Produk[]) {
 const angka = (nilai: number, satuan: string) => Number.isFinite(nilai)
   ? formatNumber(nilai) + (satuan && satuan !== "%" ? " " : "") + satuan : "—";
 
-export function DetailResep({ produk, versi, semua, packing, edit, aksi, kembali, ubahProduk, ubahVersi, bukaVersi }: {
+export function DetailResep({ produk, versi, semua, packing, edit, aksi, umpan, kategoriBaru, kembali, ubahProduk, pilihKategori, ubahVersi, bukaVersi }: {
   produk: Produk; versi: Versi; semua: Produk[]; packing: Packing[]; edit: boolean; aksi: ReactNode;
+  umpan: ReactNode;
+  kategoriBaru?: boolean;
   kembali: () => void;
   ubahProduk: (patch: Partial<Produk>) => void;
+  pilihKategori: (kategori: string, baru: boolean) => void;
   ubahVersi: (patch: Partial<Versi>) => void;
   bukaVersi: (versi: Versi) => void;
 }) {
@@ -47,13 +50,13 @@ export function DetailResep({ produk, versi, semua, packing, edit, aksi, kembali
   const modal = hasil?.modal;
   const satuan = (versi.status === "Diganti" && versi.hargaAktivasi?.satuan) || produk.satuan;
   const skala = skalaModal(satuan);
-  const labelModal = "Modal per " + (skala === 100 ? "100 " : "") + satuan;
+  const labelModal = "Modal per " + (skala === 100 ? "100 " : "") + (satuan || "satuan");
   const modalTampil = versi.baris.length && modal ? modal.perSatuan * skala : Number.NaN;
   const selisih = modal && lama ? Math.round((modal.perSatuan - lama.perSatuan) * skala) : 0;
   const opsiSumber = [
-    ...sumberContoh.map((b) => ({ ...b, jenis: "Bahan Baku" })),
+    ...sumberContoh.map((b) => ({ ...b, jenis: "Bahan Baku", kategori: kategoriBahanContoh(b.id) })),
     ...semua.filter((p) => p.id === produk.id || (p.aktif && p.versi.some((v) => v.status === "Aktif")))
-      .map((p) => ({ id: p.id, nama: p.nama, satuan: p.satuan, harga: undefined, jenis: "Produk" })),
+      .map((p) => ({ id: p.id, nama: p.nama, satuan: p.satuan, harga: undefined, jenis: "Produk", kategori: p.kategori })),
   ];
   const opsiPacking = packing.filter((p) => p.aktif || versi.kemasan.some(({ id }) => id === p.id));
   const bahan = versi.baris.flatMap((baris) => {
@@ -75,9 +78,9 @@ export function DetailResep({ produk, versi, semua, packing, edit, aksi, kembali
   return <>
     <DuaKolom
       kepala={<>{tandaPrototipe}<KepalaDetail judul="Acuan Produksi" status={versi.status}
-        identitas={produk.kode + " · " + produk.nama + " · versi " + versi.nomor +
-          (versi.status === "Draf" && versiAktif ? " (aktif: versi " + versiAktif.nomor + ")" : "")}
-        kembali={<Kembali href={alamatProduksi} tujuan="Acuan Produksi" aksi={kembali} />} /></>}
+        identitas={produk.kode ? produk.kode + " · " + produk.nama + " · versi " + versi.nomor +
+          (versi.status === "Draf" && versiAktif ? " (aktif: versi " + versiAktif.nomor + ")" : "") : nomorOtomatis}
+        kembali={<Kembali href={alamatProduksi} tujuan="Acuan Produksi" aksi={kembali} />} />{umpan}</>}
       ringkasan={<RincianModal judul="Modal resep" baris={[
         { label: "Bahan masak (" + versi.baris.length + ")", nilai: rupiah(modal?.bahan) },
         { label: "Biaya tambahan " + angka(versi.addCost, "%"), nilai: rupiah(modal?.tambahan) },
@@ -91,12 +94,37 @@ export function DetailResep({ produk, versi, semua, packing, edit, aksi, kembali
         <div className="grid min-w-0 gap-4 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
           <NamaIsian id="acuan-nama" label="Nama produk" nilai={produk.nama} batas={30}
             ubah={edit ? (nama) => ubahProduk({ nama }) : undefined} />
-          <PilihIsian id="acuan-kategori" label="Kategori" nilai={produk.kategori} opsi={kategoriProduk}
-            ubah={edit ? (kategori) => ubahProduk({ kategori }) : undefined} />
-          <PilihIsian id="acuan-satuan" label="Satuan hasil" nilai={satuan} opsi={satuanProduk}
-            ubah={edit ? (satuan) => ubahProduk({ satuan }) : undefined} />
+          {edit ? <>
+            <Field>
+              <FieldLabel htmlFor="acuan-kategori">Kategori</FieldLabel>
+              <Pilihan id="acuan-kategori" value={kategoriBaru ? "kategori-baru" : produk.kategori ? "kategori:" + produk.kategori : ""}
+                opsi={[
+                  { label: "Pilih kategori", value: "" },
+                  ...Array.from(new Set([...kategoriProduk, ...semua.map((p) => p.kategori).filter(Boolean)]))
+                    .map((nama) => ({ label: nama, value: "kategori:" + nama })),
+                  { label: "+ Kategori baru", value: "kategori-baru" },
+                ]} ubah={(nilai) => pilihKategori(nilai.startsWith("kategori:") ? nilai.slice("kategori:".length) : "", nilai === "kategori-baru")} />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="acuan-satuan">Satuan hasil</FieldLabel>
+              <Input id="acuan-satuan" list="acuan-saran-satuan" maxLength={15} value={satuan}
+                className={latarIsian} onChange={(e) => ubahProduk({ satuan: e.target.value })} />
+              <datalist id="acuan-saran-satuan">
+                {Array.from(new Set(["g", "ml", "pcs", ...semua.map((p) => p.satuan).filter(Boolean)]))
+                  .map((nilai) => <option key={nilai} value={nilai} />)}
+              </datalist>
+            </Field>
+          </> : <>
+            <PilihIsian id="acuan-kategori" label="Kategori" nilai={produk.kategori} opsi={[]} />
+            <PilihIsian id="acuan-satuan" label="Satuan hasil" nilai={satuan} opsi={[]} />
+          </>}
           <StatusIsian aktif={produk.aktif} ubah={edit ? (aktif) => ubahProduk({ aktif }) : undefined} />
         </div>
+        {edit && kategoriBaru && <Field>
+          <FieldLabel htmlFor="acuan-kategori-baru">Kategori baru</FieldLabel>
+          <Input id="acuan-kategori-baru" className={latarIsian} value={produk.kategori}
+            onChange={(e) => pilihKategori(e.target.value, true)} />
+        </Field>}
       </Kartu>
       <Kartu judul="Bahan masak" keterangan="untuk 1 batch"
         aksi={edit && <TombolAtur anak="Atur Bahan" aksi={() => setAtur("bahan")} />}>
@@ -143,7 +171,10 @@ export function DetailResep({ produk, versi, semua, packing, edit, aksi, kembali
         <TabelIsian judul="Kemasan jual" kolom={kolomJual}>
           {!kemasan.length && <TableRow><TableCell colSpan={kolomJual.length}>Belum ada kemasan jual.</TableCell></TableRow>}
           {kemasan.map(({ baris, acuan }) => <TableRow key={baris.id}>
-            <TableCell className={selBeku}><NamaBaris nama={acuan.nama} keterangan={"di stok: " + namaStok(produk, acuan)} /></TableCell>
+            <TableCell className={selBeku}>
+              <span className="block whitespace-normal wrap-anywhere font-medium">{acuan.nama}</span>
+              <span className="block whitespace-normal wrap-anywhere text-xs text-muted-foreground">Nama di Daftar Stok: {namaStok(produk, acuan)}</span>
+            </TableCell>
             <TableCell angka className="min-w-24">{edit
               ? <Angka ringkas label={"Isi " + acuan.nama} nilai={baris.isi} satuan={satuan} ubah={(isi) => ubahVersi({
                 kemasan: versi.kemasan.map((k) => k.id === baris.id ? { ...k, isi } : k),
@@ -166,13 +197,10 @@ export function DetailResep({ produk, versi, semua, packing, edit, aksi, kembali
           </TableRow>)}
         </TabelIsian>
       </Kartu>
-      <Card className="gap-3 rounded-lg border bg-sidebar p-4 md:p-6">
-        <h2 className="text-base font-semibold"><label htmlFor="acuan-catatan">Catatan</label></h2>
-        <Textarea id="acuan-catatan" rows={4} className="min-h-24 w-full scroll-mb-40 bg-background dark:bg-background"
-          disabled={!edit} value={versi.catatan} onChange={(e) => ubahVersi({ catatan: e.target.value })} />
-      </Card>
+      <KartuCatatan bacaSaja={!edit} className="scroll-mb-40"
+        value={versi.catatan} onChange={(e) => ubahVersi({ catatan: e.target.value })} />
     </DuaKolom>
-    {edit && atur === "bahan" && <DialogAtur judul="Atur Bahan" opsi={opsiSumber}
+    {edit && atur === "bahan" && <DialogAtur judul="Atur Bahan" opsi={opsiSumber} tabel="sumber"
       terpilih={versi.baris.map(({ id }) => id)} tutup={() => setAtur(undefined)} simpan={(ids) => {
         ubahVersi({ baris: ids.map((id) => versi.baris.find((b) => b.id === id) ?? { id, takaran: 0 }) });
         setAtur(undefined);

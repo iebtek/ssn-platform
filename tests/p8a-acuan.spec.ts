@@ -9,7 +9,8 @@ const minyak = "[Contoh] Minyak Bawang";
 const botol = "[Contoh] Botol 150 ml";
 const catatanUji = "Saring minyak sesudah bawang matang.";
 const kembaliProduksi = "Kembali ke Acuan Produksi";
-const tangkapanTerdampak = new Set(["packing-form", "detail", "draf", "atur-kemasan", "atur-bahan", "aktivasi", "riwayat", "cetak", "catatan"]);
+const tangkapanTerdampak = new Set(["daftar", "packing-daftar", "packing-detail", "packing-form", "packing-atur", "detail",
+  "draf", "atur-kemasan", "atur-bahan", "aktivasi", "riwayat", "catatan", "acuan-baru", "simpan-draf", "kemasan-jual"]);
 const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 async function bukaMenu(page: Page, menu: "Acuan Produksi" | "Acuan Packing") {
@@ -124,9 +125,10 @@ test("Owner menyimpan Packing, mengaktifkan resep, dan mencetak tanpa modal", as
     const page = await context.newPage();
     await page.goto("/central-kitchen/");
     await bukaMenu(page, "Acuan Packing");
-    await bukti(page, info, "packing-daftar");
-    await tombol(page, "Ubah " + botol).click();
+    await tombol(page, "Lihat " + botol).click();
     await expect(page.getByRole("link", { name: "Kembali ke Acuan Packing", exact: true })).toBeVisible();
+    await bukti(page, info, "packing-detail");
+    await page.locator("footer[aria-label='Aksi acuan']").getByRole("button", { name: "Ubah" }).click();
     await cekDuaKolom(page, "Modal packing", "Informasi", "Rp3.000");
     await bukti(page, info, "packing-form");
     await tombol(page, "Batal").click();
@@ -135,15 +137,23 @@ test("Owner menyimpan Packing, mengaktifkan resep, dan mencetak tanpa modal", as
     await page.getByRole("combobox", { name: "Satuan kemasan" }).click();
     await page.getByRole("option", { name: "botol", exact: true }).click();
     await tombol(page, "Atur Bahan").click();
-    await page.getByRole("dialog").getByRole("checkbox", { name: /Segel Botol/ }).check();
+    const pemilihPacking = page.getByRole("dialog");
+    await expect(pemilihPacking.getByRole("columnheader", { name: "Kategori" })).toBeVisible();
+    await bukti(page, info, "packing-atur");
+    await pemilihPacking.getByRole("searchbox", { name: "Cari barang" }).fill("Segel Botol");
+    await pemilihPacking.getByRole("checkbox", { name: "Pilih semua hasil" }).check();
+    await expect(pemilihPacking.getByRole("checkbox", { name: /Segel Botol/ })).toBeChecked();
     await tombol(page, "Terapkan").click();
     await tombol(page, "Simpan").click();
     await expect(page.getByText("Acuan Packing berhasil disimpan.")).toBeVisible();
+    await bukti(page, info, "packing-daftar");
 
     await bukaMenu(page, "Acuan Produksi");
     const daftar = page.getByRole("table", { name: "Acuan Produksi" });
     await expect(daftar.getByRole("row")).toHaveCount(5);
     await expect(daftar.getByText("Sub Produk")).toBeVisible();
+    await expect(daftar.getByRole("columnheader", { name: "Jenis" })).toBeVisible();
+    await expect(daftar.getByRole("columnheader", { name: "Ringkasan bahan" })).toHaveCount(0);
     await bukti(page, info, "daftar");
     await tombol(page, "Lihat " + minyak).click();
     await expect(page.getByText("Rp4.200", { exact: true }).first()).toBeVisible();
@@ -165,8 +175,11 @@ test("Owner menyimpan Packing, mengaktifkan resep, dan mencetak tanpa modal", as
 
     await tombol(page, "Atur Bahan").click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByRole("checkbox", { name: /Bahan tanpa harga/ }).check();
+    await expect(dialog.getByRole("columnheader", { name: "Jenis" })).toBeVisible();
     await bukti(page, info, "atur-bahan");
+    await dialog.getByRole("searchbox", { name: "Cari barang" }).fill("tanpa harga");
+    await dialog.getByRole("checkbox", { name: "Pilih semua hasil" }).check();
+    await expect(dialog.getByText("4 dipilih")).toBeVisible();
     await tombol(page, "Terapkan").click();
     await page.getByLabel("Takaran [Contoh] Bahan tanpa harga").fill("1");
     await tombol(page, "Aktifkan").click();
@@ -186,8 +199,13 @@ test("Owner menyimpan Packing, mengaktifkan resep, dan mencetak tanpa modal", as
     expect(kotakCatatan.y + kotakCatatan.height).toBeLessThan((await bilah.boundingBox())!.y);
     await bukti(page, info, "catatan");
     await tombol(page, "Simpan Draf").click();
-    await expect(page.getByText("Draf versi 3 tersimpan.")).toBeVisible();
-    await page.getByRole("link", { name: kembaliProduksi, exact: true }).click();
+    const tersimpan = page.getByRole("status").filter({ hasText: "Draf versi 3 tersimpan." });
+    await expect(tersimpan).toBeInViewport();
+    expect((await tersimpan.boundingBox())!.y).toBeGreaterThan((await page.locator("[data-kepala-detail]").boundingBox())!.y);
+    await page.locator("[data-kepala-detail]").scrollIntoViewIfNeeded();
+    await bukti(page, info, "simpan-draf");
+    await bukaMenu(page, "Acuan Packing");
+    await bukaMenu(page, "Acuan Produksi");
     await tombol(page, "Ubah " + minyak).click();
     await expect(page.getByText(/versi 3 \(aktif: versi 2\)/)).toBeVisible();
     await expect(catatan).toHaveValue(catatanUji);
@@ -225,18 +243,38 @@ test("Owner menyimpan Packing, mengaktifkan resep, dan mencetak tanpa modal", as
     await expect(catatan).toBeDisabled();
     await expect(catatan).toHaveValue(/Goreng kulit ayam/);
     await expect(page.getByRole("table", { name: "Kemasan jual" })).toContainText("Rp9.300");
+    const namaStok = page.getByText("Nama di Daftar Stok: [Contoh] Minyak Bawang Botol 150 ml", { exact: true });
+    await namaStok.scrollIntoViewIfNeeded();
+    expect(await namaStok.evaluate((el) => el.scrollWidth <= el.clientWidth && getComputedStyle(el).whiteSpace === "normal")).toBe(true);
+    await bukti(page, info, "kemasan-jual");
     await page.getByRole("link", { name: kembaliProduksi, exact: true }).click();
     await tombol(page, "Acuan Baru").click();
-    await dialog.getByLabel("Nama produk").fill(" minyak bawang ");
-    await tombol(page, "Buat Draf").click();
-    await expect(dialog.getByRole("alert")).toContainText("Nama produk sudah ada.");
-    await dialog.getByLabel("Nama produk").fill("[Contoh] Resep baru");
-    await dialog.getByRole("combobox", { name: "Satuan hasil" }).click();
-    await page.getByRole("option", { name: "g", exact: true }).click();
-    await dialog.getByLabel("Hasil standar per batch").fill("100");
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText("Nomor otomatis saat disimpan")).toBeVisible();
     await bukti(page, info, "acuan-baru");
-    await tombol(page, "Buat Draf").click();
-    await expect(page.getByText("Acuan baru dibuat sebagai Draf versi 1.")).toBeVisible();
+    await page.getByLabel("Nama produk").fill(" minyak bawang ");
+    await tombol(page, "Simpan Draf").click();
+    await expect(page.getByRole("alert").filter({ hasText: "Nama produk sudah ada." })).toBeVisible();
+    await page.getByLabel("Nama produk").fill("[Contoh] Resep baru");
+    const satuan = page.getByLabel("Satuan hasil", { exact: true });
+    await expect(satuan).toHaveAttribute("maxlength", "15");
+    await expect(page.locator("#acuan-saran-satuan option")).toHaveCount(3);
+    await satuan.fill("mangkuk");
+    await page.getByRole("combobox", { name: "Kategori", exact: true }).click();
+    await page.getByRole("option", { name: "+ Kategori baru", exact: true }).click();
+    await page.getByLabel("Kategori baru", { exact: true }).fill("Sambal");
+    await page.getByLabel("Hasil standar per batch").fill("100");
+    await tombol(page, "Atur Bahan").click();
+    await dialog.getByRole("searchbox", { name: "Cari barang" }).fill("Kencur");
+    await dialog.getByRole("checkbox", { name: "[Contoh] Kencur", exact: true }).check();
+    await tombol(page, "Terapkan").click();
+    await tombol(page, "Simpan Draf").click();
+    await expect(page.getByText("Draf versi 1 tersimpan.")).toBeInViewport();
+    await page.getByRole("link", { name: kembaliProduksi, exact: true }).click();
+    await tombol(page, "Ubah [Contoh] Resep baru").click();
+    await expect(page.getByLabel("Satuan hasil", { exact: true })).toHaveValue("mangkuk");
+    await expect(page.getByRole("combobox", { name: "Kategori", exact: true })).toContainText("Sambal");
+    await expect(page.getByLabel("Takaran [Contoh] Kencur", { exact: true })).toHaveValue("0");
   } finally {
     await context.close();
   }
@@ -256,6 +294,7 @@ test("Inventory melihat modal dan bisa menyimpan draf dengan hak terbatas", asyn
     await tombol(page, "Lihat " + botol).click();
     await expect(page.getByText("Rp3.000", { exact: true })).toBeVisible();
     await expect(tombol(page, "Simpan")).toHaveCount(0);
+    await expect(tombol(page, "Ubah")).toHaveCount(0);
     await cek(page);
 
     await bukaMenu(page, "Acuan Produksi");

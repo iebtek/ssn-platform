@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
@@ -9,10 +9,12 @@ import { Card } from "../../gaya/b/_ui/card";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { Input } from "../../gaya/b/_ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
-import { Sakelar } from "../_bersama/induk";
+import { ProductFilter } from "../_bersama/filter";
+import { PesanInduk, Sakelar } from "../_bersama/induk";
+import { kartuIsian, latarIsian } from "../_bersama/kartu-catatan";
 import { Pilihan } from "../_bersama/pilihan";
 import { Status } from "../_bersama/status";
-import { Table, TableBody, TableHead, TableHeader, TableRow, TeksSel } from "../_bersama/tabel-dasar";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "../_bersama/tabel-dasar";
 import { tombolUtamaHP } from "../_bersama/tabel";
 import { skalaModal } from "./resep";
 
@@ -21,7 +23,7 @@ export const tandaPrototipe = (
     Prototipe · data contoh, belum tersimpan
   </p>
 );
-export const selBeku = "sticky left-0 z-[1] w-36 min-w-36 max-w-36 bg-card sm:w-52 sm:min-w-52 sm:max-w-52";
+export const selBeku = "sticky left-0 z-[1] w-36 min-w-36 max-w-36 bg-background sm:w-52 sm:min-w-52 sm:max-w-52";
 
 export const cariNama = (teks: string) => teks.trim().replace(/\s+/g, " ").toLocaleLowerCase("id-ID");
 export const namaBersih = (teks: string) => cariNama(teks.replace(/^\s*\[Contoh\]\s*/i, ""));
@@ -42,13 +44,20 @@ export function Kembali({ href, tujuan, aksi }: { href: string; tujuan: string; 
 export function Kartu({ judul, keterangan, aksi, children }: {
   judul: string; keterangan?: string; aksi?: ReactNode; children: ReactNode;
 }) {
-  return <Card className="min-w-0 gap-4 rounded-lg border bg-card p-4">
+  return <Card className={kartuIsian}>
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="font-semibold">{judul}{keterangan && <small className="font-normal text-muted-foreground"> · {keterangan}</small>}</h2>
+      <h2 className="text-base font-semibold">{judul}{keterangan && <small className="font-normal text-muted-foreground"> · {keterangan}</small>}</h2>
       {aksi}
     </div>
     {children}
   </Card>;
+}
+export function UmpanAcuan({ galat, pesan }: { galat: string; pesan: string }) {
+  const kotak = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (pesan) kotak.current?.scrollIntoView({ block: "nearest" });
+  }, [pesan]);
+  return galat || pesan ? <div ref={kotak}><PesanInduk gagal={!!galat}>{galat || pesan}</PesanInduk></div> : null;
 }
 
 export function RincianModal({ judul, baris, keterangan }: {
@@ -89,7 +98,7 @@ export function NamaIsian({ id, label, nilai, batas, ubah }: {
   return <Field>
     <FieldLabel htmlFor={ubah ? id : undefined}>{label}</FieldLabel>
     {ubah ? <>
-      <Input id={id} value={nilai} maxLength={batas} onChange={(e) => ubah(e.target.value)} />
+      <Input id={id} className={latarIsian} value={nilai} maxLength={batas} onChange={(e) => ubah(e.target.value)} />
       <span className="text-xs text-muted-foreground">{nilai.length}/{batas}</span>
     </> : <p className="text-sm">{nilai}</p>}
   </Field>;
@@ -123,7 +132,7 @@ export function NamaBaris({ nama, keterangan }: { nama: string; keterangan: stri
 export function TabelIsian({ judul, kolom, children }: {
   judul: string; kolom: { nama: string; angka?: boolean; ikon?: boolean }[]; children: ReactNode;
 }) {
-  return <div className="min-w-0 overflow-hidden rounded-lg border">
+  return <div className="min-w-0 overflow-hidden rounded-lg border bg-background">
     <Table aria-label={judul} tabIndex={0}>
       <TableHeader className="bg-muted"><TableRow>{kolom.map(({ nama, angka, ikon }, i) =>
         <TableHead key={nama} scope="col" angka={angka} className={i === 0 ? selBeku + " bg-muted" : undefined}>
@@ -141,26 +150,71 @@ export function TombolAtur({ anak, aksi }: { anak: string; aksi: () => void }) {
   return <Button variant="outline" className={tombolUtamaHP} onClick={aksi}><Plus />{anak}</Button>;
 }
 
-export type OpsiAtur = { id: string; nama: string; satuan: string };
-export function DialogAtur({ judul, opsi, terpilih, tutup, simpan }: {
-  judul: string; opsi: OpsiAtur[]; terpilih: string[]; tutup: () => void; simpan: (id: string[]) => void;
+type OpsiAtur = { id: string; nama: string; satuan: string; kategori?: string; jenis?: string };
+export function DialogAtur({ judul, opsi, tabel, terpilih, tutup, simpan }: {
+  judul: string; opsi: OpsiAtur[]; tabel?: "bahan" | "sumber"; terpilih: string[]; tutup: () => void; simpan: (id: string[]) => void;
 }) {
   const [pilih, setPilih] = useState(terpilih);
   const [cari, setCari] = useState("");
-  const tampil = opsi.filter((b) => cariNama(b.nama).includes(cariNama(cari)));
+  const [kategori, setKategori] = useState<string[]>([]);
+  const tampil = opsi.filter((b) => cariNama(b.nama).includes(cariNama(cari)) && (!kategori.length || kategori.includes(b.kategori ?? "")));
+  const semua = tampil.length > 0 && tampil.every((b) => pilih.includes(b.id));
+  const opsiKategori = Array.from(new Set(opsi.flatMap((b) => b.kategori || []))).sort((a, b) => a.localeCompare(b, "id"));
+  const bekuCentang = "sticky left-0 z-[1] w-11 min-w-11 max-w-11";
+  const bekuNama = "sticky left-11 z-[1] min-w-36";
+  const labelCari = tabel ? "Cari barang" : "Cari pilihan";
+  function pilihBaris(id: string, dicentang: boolean) {
+    setPilih((lama) => dicentang ? [...lama, id] : lama.filter((item) => item !== id));
+  }
   return <Dialog open onOpenChange={(buka) => { if (!buka) tutup(); }}>
-    <DialogContent showCloseButton={false} className="max-h-[85dvh] min-w-0 overflow-y-auto">
+    <DialogContent showCloseButton={!!tabel} className={"max-h-[85dvh] min-w-0 overflow-y-auto " + (tabel ? "sm:max-w-3xl" : "")}>
       <DialogHeader><DialogTitle>{judul}</DialogTitle><DialogDescription>Centang barang yang akan ditambahkan.</DialogDescription></DialogHeader>
-      <Input type="search" aria-label="Cari pilihan" placeholder="Cari pilihan" value={cari} onChange={(e) => setCari(e.target.value)} />
-      <fieldset className="max-h-[42dvh] divide-y overflow-y-auto rounded-md border px-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Input type="search" aria-label={labelCari} placeholder={tabel ? "Cari nama barang" : labelCari}
+          className={tabel ? "w-44 sm:w-56" : "w-full"} value={cari} onChange={(e) => setCari(e.target.value)} />
+        {tabel && <ProductFilter label="Kategori" values={opsiKategori} selected={kategori} onChange={setKategori} />}
+      </div>
+      {tabel ? <>
+        <div className="min-w-0 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[40dvh]">
+          <Table aria-label="Pilih barang" tabIndex={0}>
+            <TableHeader className="sticky top-0 z-10 bg-muted"><TableRow>
+              <TableHead className={bekuCentang + " bg-muted"}>
+                <input type="checkbox" aria-label="Pilih semua hasil" checked={semua} disabled={!tampil.length}
+                  className="size-4 accent-primary"
+                  ref={(el) => { if (el) el.indeterminate = !semua && tampil.some(({ id }) => pilih.includes(id)); }}
+                  onChange={(e) => {
+                    const idHasil = new Set(tampil.map(({ id }) => id));
+                    setPilih(e.target.checked ? [...new Set([...pilih, ...idHasil])] : pilih.filter((id) => !idHasil.has(id)));
+                  }} />
+              </TableHead>
+              <TableHead scope="col" className={bekuNama + " bg-muted"}>Nama</TableHead>
+              {tabel === "sumber" && <TableHead scope="col">Jenis</TableHead>}
+              <TableHead scope="col">Kategori</TableHead><TableHead scope="col">Satuan</TableHead>
+            </TableRow></TableHeader>
+            <TableBody>
+              {!tampil.length && <TableRow><TableCell colSpan={tabel === "sumber" ? 5 : 4}>Pilihan tidak ditemukan.</TableCell></TableRow>}
+              {tampil.map(({ id, nama, jenis, kategori, satuan }) => <TableRow key={id}>
+                <TableCell className={bekuCentang + " bg-background"}>
+                  <input type="checkbox" aria-label={nama} className="size-4 accent-primary"
+                    checked={pilih.includes(id)} onChange={(e) => pilihBaris(id, e.target.checked)} />
+                </TableCell>
+                <TableCell className={bekuNama + " bg-background"}>{nama}</TableCell>
+                {tabel === "sumber" && <TableCell>{jenis ?? "—"}</TableCell>}
+                <TableCell>{kategori || "—"}</TableCell><TableCell>{satuan}</TableCell>
+              </TableRow>)}
+            </TableBody>
+          </Table>
+        </div>
+        <p>{pilih.length} dipilih</p>
+      </> : <fieldset className="max-h-[42dvh] divide-y overflow-y-auto rounded-md border px-3">
         <legend className="sr-only">Pilihan barang</legend>
         {!tampil.length && <p className="py-3 text-sm text-muted-foreground">Pilihan tidak ditemukan.</p>}
         {tampil.map(({ id, nama, satuan }) => <label key={id} className="flex min-h-11 items-center gap-2 py-2">
           <input type="checkbox" className="size-4 accent-primary" checked={pilih.includes(id)}
-            onChange={(e) => setPilih(e.target.checked ? [...pilih, id] : pilih.filter((item) => item !== id))} />
+            onChange={(e) => pilihBaris(id, e.target.checked)} />
           <span className="min-w-0 flex-1">{nama}</span><span className="text-xs text-muted-foreground">{satuan}</span>
         </label>)}
-      </fieldset>
+      </fieldset>}
       <DialogFooter>
         <Button variant="outline" onClick={tutup}>Batal</Button>
         <Button className={tombolUtamaHP} onClick={() => simpan(pilih)}>Terapkan</Button>

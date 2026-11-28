@@ -11,6 +11,7 @@
 | Cetak | Media cetak menampilkan kartu resep saja. Angka takaran untuk 1–3 batch, bahan kemasan, tanda susut, dan catatan tampil tanpa harga. |
 | Catatan dan riwayat harga | Catatan Draf tetap ada saat dibuka kembali, ikut tampil setelah aktivasi dan pada media cetak. Versi Diganti tetap menampilkan catatannya sendiri. Tes murni mengganti harga bahan dan jumlah bahan packing untuk membuktikan perbedaan harga beku dan harga terkini. |
 | Tombol dan tautan | Bilah aksi produksi dan tombol Cetak tanpa ikon. Hapus memakai gaya teks merah fase 1. Tautan kembali menyebut Acuan Produksi atau Acuan Packing. |
+| Tinjauan Owner P8r A | Daftar punya Jenis dan Draf satu baris. Kartu memakai gaya fase 1. Pesan simpan tampil di bawah kepala halaman. Tes membuka Acuan Baru tanpa popup, memeriksa duplikat, menyimpan satuan bebas, kategori baru dan takaran nol, lalu membuka lagi draf tersimpan setelah pindah menu. Pemilih bahan dua layar menguji cari dan centang semua hasil. Detail Packing punya Ubah untuk Owner. Nama stok panjang diukur agar terbaca tanpa elipsis. |
 
 ## Tangkapan terang
 
@@ -18,6 +19,7 @@
 | --- | --- | --- |
 | Daftar Packing | [360](qa-screenshot/p8a/360-packing-daftar.png) · [1280](qa-screenshot/p8a/1280-packing-daftar.png) | Nama, satuan, jumlah bahan, dan modal di daftar. |
 | Form Packing | [360](qa-screenshot/p8a/360-packing-form.png) · [1280](qa-screenshot/p8a/1280-packing-form.png) | Komposisi satu kemasan dan posisi modal packing. |
+| Detail dan pemilih bahan Packing | [Detail 360](qa-screenshot/p8a/360-packing-detail.png) · [Detail 1280](qa-screenshot/p8a/1280-packing-detail.png) · [Pemilih 360](qa-screenshot/p8a/360-packing-atur.png) · [Pemilih 1280](qa-screenshot/p8a/1280-packing-atur.png) | Tombol Ubah di detail dan tabel yang bisa dicari serta dicentang sekaligus. |
 | Daftar Produksi | [360](qa-screenshot/p8a/360-daftar.png) · [1280](qa-screenshot/p8a/1280-daftar.png) | Penanda Sub Produk dan versi Aktif/Draf. |
 | Detail Produksi | [360](qa-screenshot/p8a/360-detail.png) · [1280](qa-screenshot/p8a/1280-detail.png) | Resep aktif dan ringkasan modal baca saja. |
 | Draf Produksi | [360](qa-screenshot/p8a/360-draf.png) · [1280](qa-screenshot/p8a/1280-draf.png) | Susunan dua kolom, biaya tambahan, dan urutan aksi pada bilah bawah. |
@@ -28,5 +30,7 @@
 | Catatan | [360](qa-screenshot/p8a/360-catatan.png) · [1280](qa-screenshot/p8a/1280-catatan.png) | Kartu paling bawah dengan isian yang mengikuti versi resep. |
 | Kartu resep | [360](qa-screenshot/p8a/360-cetak.png) · [1280](qa-screenshot/p8a/1280-cetak.png) | Keterbacaan takaran, komposisi kemasan, dan ruang tanda tangan. |
 | Acuan Baru | [360](qa-screenshot/p8a/360-acuan-baru.png) · [1280](qa-screenshot/p8a/1280-acuan-baru.png) | Nama, satuan, dan hasil standar untuk Draf versi 1. |
+| Simpan Draf | [360](qa-screenshot/p8a/360-simpan-draf.png) · [1280](qa-screenshot/p8a/1280-simpan-draf.png) | Pesan berhasil di bawah kepala halaman dan detail tersimpan baca saja. |
+| Nama di Daftar Stok | [360](qa-screenshot/p8a/360-kemasan-jual.png) · [1280](qa-screenshot/p8a/1280-kemasan-jual.png) | Nama acuan packing dan produk stok terbaca utuh. |
 
-Acuan Packing lewat menu diverifikasi dari build salinan lokal yang memuat perubahan menu dan U29 milik C#3. Staging, iPhone fisik, cetak dengan printer fisik, login Google sungguhan, dan catatan dari impor asli belum diuji.
+Acuan Packing lewat menu diverifikasi dari build cabang setelah menyusul perubahan menu dan U29 di main. Staging, iPhone fisik, cetak dengan printer fisik, login Google sungguhan, dan catatan dari impor asli belum diuji.

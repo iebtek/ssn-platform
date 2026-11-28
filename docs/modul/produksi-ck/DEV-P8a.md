@@ -14,3 +14,10 @@
 1. Catatan resep menjadi isian putih pada kartu Catatan paling bawah. Catatan mengikuti versi dan tampil pada kartu resep cetak. Saat integrasi, nilai awal diambil dari impor bila tersedia. Prototipe memakai catatan contoh.
 2. Saat aktivasi, versi menyimpan salinan harga per satuan bahan atau produk sumber, modal tiap packing, serta satuan hasil. Versi Diganti memakai salinan tersebut. Versi Aktif dan Draf menghitung dari harga terkini.
 3. Bilah aksi dan tombol Cetak memakai teks saja. Hapus memakai outline dan teks merah seperti di PO. Tautan Kembali menyebut nama menu. Ikon Plus tetap ada pada tombol Atur.
+
+## Tinjauan Owner P8r A
+
+- Acuan Baru mengikuti pola PO. Tombol membuka Draf kosong, nomor dibuat setelah Simpan Draf, lalu detail baca saja menampilkan pesan setelah kepala halaman. Validasi nama, satuan, dan hasil standar berjalan saat simpan. Draf boleh menyimpan takaran nol untuk dilengkapi kemudian. Aktivasi tetap mensyaratkan jumlah positif. Draf tersimpan di memori tab dan dapat dibuka ulang setelah pindah menu.
+- Satuan hasil menerima teks bebas hingga 15 karakter. Daftar saran memakai satuan dari produk contoh dan draf tersimpan. Kategori baru mengikuti pola Bahan Baku dan tersedia lagi setelah disimpan.
+- Kartu produksi, packing, ringkasan, dan catatan memakai gaya kartu fase 1. Pemilih bahan memakai tabel, filter kategori, pencarian, dan centang semua hasil seperti PO. Kolom tambahan pada Produksi adalah Jenis. Data contoh memakai nama, kategori, dan satuan tanpa SKU.
+- Nama Kemasan dan Nama di Daftar Stok dapat turun baris agar nama lengkap terbaca. Owner dan Manager dapat beralih dari detail Packing ke form lewat tombol Ubah.
