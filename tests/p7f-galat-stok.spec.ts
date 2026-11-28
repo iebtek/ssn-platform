@@ -7,7 +7,7 @@ test.beforeEach(({ page }) => page.setDefaultTimeout(10_000));
 
 async function contoh() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (url !== "http://127.0.0.1:60301" && url !== "http://127.0.0.1:54321")
+  if (!url || !/^http:\/\/127\.0\.0\.1:(54321|60301|60401)$/.test(url))
     throw Error("Gunakan Supabase lokal jalur 3 atau CI.");
   const kode = randomUUID().slice(0, 8);
   const sesi = await sesiUji("qa-p7f-" + kode, "inventory", true);

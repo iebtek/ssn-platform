@@ -20,7 +20,9 @@ jobs:
       backup: ${{ steps.scope.outputs.backup }}
     env:
       NEXT_PUBLIC_APLIKASI_LAMA_URL: https://example.org/
-    runs-on: ubuntu-latest
+      SSN_JALUR: ci
+      SUPABASE_CI_PROJECT: ssn-ck-jalur-ci
+    runs-on: ${{ fromJSON(vars.CI_RUNNER == 'github' && '["ubuntu-latest"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -47,57 +49,56 @@ jobs:
       - run: pnpm install --frozen-lockfile
         if: steps.scope.outputs.code == 'true'
       - name: Jalankan Supabase lokal dan terapkan migrasi
+        id: supabase
         if: steps.scope.outputs.db == 'true' || steps.scope.outputs.web == 'true'
-        run: pnpm exec supabase start -x studio,edge-runtime,imgproxy,realtime,logflare,vector,mailpit >/dev/null
-      - run: pnpm exec supabase test db
-        if: steps.scope.outputs.db == 'true'
-      - run: node scripts/ck/uji-fixture.mjs
-        if: steps.scope.outputs.db == 'true'
-      - run: node scripts/ck/uji-bersamaan.mjs
-        if: steps.scope.outputs.db == 'true'
-      - name: Atur koneksi publik ke Supabase lokal
-        if: steps.scope.outputs.web == 'true'
         run: |
-          echo "NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321" >> "$GITHUB_ENV"
-          pnpm exec supabase status -o json | jq -er '"NEXT_PUBLIC_SUPABASE_ANON_KEY=" + (.PUBLISHABLE_KEY // .ANON_KEY)' >> "$GITHUB_ENV"
+          pnpm exec supabase stop --project-id "$SUPABASE_CI_PROJECT" --no-backup
+          pnpm jalur start
+      - run: pnpm jalur test-db
+        if: steps.scope.outputs.db == 'true'
+      - run: node scripts/ck/uji-fixture.mjs "supabase_db_$SUPABASE_CI_PROJECT"
+        if: steps.scope.outputs.db == 'true'
+      - run: node scripts/ck/uji-bersamaan.mjs "supabase_db_$SUPABASE_CI_PROJECT"
+        if: steps.scope.outputs.db == 'true'
       - run: pnpm typecheck
         if: steps.scope.outputs.code == 'true'
       - run: pnpm lint
         if: steps.scope.outputs.code == 'true'
       - run: pnpm test
         if: steps.scope.outputs.code == 'true'
-      - run: pnpm build
+      - run: pnpm jalur build
         if: steps.scope.outputs.web == 'true'
       - name: Baca versi Playwright
         id: playwright
-        if: steps.scope.outputs.web == 'true'
+        if: runner.os == 'Linux' && steps.scope.outputs.web == 'true'
         run: node -p '"version=" + require("@playwright/test/package.json").version' >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v5
         id: browser
-        if: steps.scope.outputs.web == 'true'
+        if: runner.os == 'Linux' && steps.scope.outputs.web == 'true'
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
       - run: pnpm exec playwright install-deps chromium webkit
-        if: steps.scope.outputs.web == 'true'
+        if: runner.os == 'Linux' && steps.scope.outputs.web == 'true'
       - run: pnpm exec playwright install chromium webkit
         if: steps.scope.outputs.web == 'true' && steps.browser.outputs.cache-hit != 'true'
       - name: Uji browser di tiga proyek sesuai cakupan
         env:
           PW_SPECS: ${{ steps.scope.outputs.specs }}
-        run: |
-          mapfile -t specs < <(jq -r '.[]' <<< "$PW_SPECS")
-          pnpm test:e2e "${specs[@]}" --grep-invert "alamat kosong"
+        run: node scripts/ci/playwright.mjs
         if: steps.scope.outputs.web == 'true'
       - name: Uji aplikasi lama tanpa alamat
         if: steps.scope.outputs.web == 'true' && (steps.scope.outputs.specs == '[]' || contains(fromJSON(steps.scope.outputs.specs), 'tests/area.spec.ts'))
         env:
           NEXT_PUBLIC_APLIKASI_LAMA_URL: ""
         run: |
-          pnpm build
+          pnpm jalur build
           pnpm exec playwright test tests/area.spec.ts --grep "alamat kosong"
+      - name: Hentikan Supabase CI tanpa cadangan
+        if: always() && steps.supabase.outcome != '' && steps.supabase.outcome != 'skipped'
+        run: pnpm exec supabase stop --project-id "$SUPABASE_CI_PROJECT" --no-backup
 
   uji-cadangan:
     needs: check
-    if: ${{ !cancelled() && needs.check.outputs.backup == 'true' }}
+    if: ${{ !cancelled() && needs.check.outputs.backup == 'true' && (github.event_name == 'push' || vars.CI_RUNNER == 'github') }}
     uses: ./.github/workflows/cadangan.yml
