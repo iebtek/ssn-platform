@@ -9,3 +9,7 @@
 | Pemeriksaan kode | Typecheck, lint, unit dan build lokal lulus. |
 
 Playwright lulus sekali di Chromium 360, lalu lulus di ketiga proyek (Chromium 360, Chromium 1280, WebKit 360) tanpa percobaan ulang. Kedua tanggal muat pada caption meski kolom setelah Gerakan dapat digeser di HP. Empat bukti HP terang ada di `qa-screenshot/p7t/`. Perangkat fisik, Staging, dan CI cabang belum diuji.
+
+### Opname final dengan selisih nol
+
+Tiga cek tambahan membuktikan opname fisik 90 g saat saldo 90 g tetap menulis baris Selisih Hitung bernilai nol. Pratinjau menampilkan tanggal opname dan satu barang terdampak untuk dokumen pada hari yang sama. Dokumen sehari sesudahnya tidak memicu peringatan. Total 342 cek SQL lulus. Fungsi pratinjau tetap memakai sumber kartu stok. Chromium 360 lulus ulang untuk label, tanggal pemicu, dan perubahan jumlah dokumen setelah Void.

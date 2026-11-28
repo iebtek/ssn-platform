@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(8);
+select plan(11);
 
 insert into public.undangan(alamat, peran)
 values ('qa-p7t-tap' || chr(64) || 'example.test', 'inventory'),
@@ -58,6 +58,24 @@ select ck_void_opname(jsonb_build_object('id', hasil->>'id', 'alasan_void', 'Uji
 from opname_uji where kode='B';
 select is((select tanggal_opname from pg_temp.pratinjau('2026-11-20', array(select id from barang_uji))),
   '2026-11-21'::date, 'patokan Void dikecualikan');
+
+-- Bahan A sudah bersaldo 90 g. Hitung fisik lagi dengan jumlah yang sama.
+create temp table opname_nol_uji as
+select ck_simpan_opname(jsonb_build_object('tanggal','2026-11-23',
+  'baris',jsonb_build_array(jsonb_build_object('item_id',id,'rincian_satuan','{"g":90}'::jsonb)))) as hasil
+from barang_uji where kode='A';
+select is((select perubahan::numeric from ck_kartu_stok
+  where posisi_id=(select (hasil->>'id')::uuid from opname_nol_uji)
+    and jenis_mutasi='count' and kolom_daftar='Selisih Hitung'),
+  0::numeric, 'opname final selisih nol tetap menulis Selisih Hitung ke kartu stok');
+select results_eq(
+  $$select tanggal_opname, jumlah_barang from pg_temp.pratinjau('2026-11-23', array(select id from barang_uji))$$,
+  $$values ('2026-11-23'::date, 1)$$,
+  'dokumen pada tanggal opname selisih nol tetap memicu peringatan untuk satu barang'
+);
+select is((select jumlah_barang from pg_temp.pratinjau('2026-11-24', array(select id from barang_uji))),
+  0, 'dokumen setelah opname selisih nol tidak memicu peringatan');
+
 select set_config('request.jwt.claim.sub', md5('qa-p7t-hrd')::uuid::text, true);
 select throws_ok($$select * from pg_temp.pratinjau('2026-11-20', array(select id from barang_uji))$$,
   '42501', 'AKSES_DITOLAK', 'HRD tidak mendapat data patokan CK');
