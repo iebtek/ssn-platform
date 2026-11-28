@@ -64,6 +64,7 @@ import {
   daftar,
   detail,
   fisik,
+  FotoWajib,
   hapusDraf,
   simpan,
   units,
@@ -147,6 +148,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
     [sukses, setSukses] = useState(""),
     [kategori, setKategori] = useState<string[]>([]);
   const [galatBaris, setGalatBaris] = useState<Record<string, string>>({});
+  const [fotoWajib, setFotoWajib] = useState<string[]>([]);
   const katalogData = useMuat(
     useCallback(() => {
       void versi;
@@ -187,6 +189,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
       setEdit(false);
       setGalat("");
       setGalatBaris({});
+      setFotoWajib([]);
       cariDetail("");
     }
     sync();
@@ -211,12 +214,14 @@ export function Layar({ jenis }: { jenis: Jenis }) {
     setEdit(false);
     setGalat("");
     setGalatBaris({});
+    setFotoWajib([]);
     cariDetail("");
   }
   function form(draf = doc, baris = isi.data?.baris) {
     setSukses("");
     setCatatan(draf?.catatan ?? "");
     setGalatBaris({});
+    setFotoWajib([]);
     setRows(draf ? (baris?.map((b) => b.row) ?? []) : []);
     setTanggal(draf?.tanggal ?? hariIni());
     setGalat("");
@@ -256,11 +261,13 @@ export function Layar({ jenis }: { jenis: Jenis }) {
   async function kirim(mode: "draf" | AksiDokumen) {
     if (kunci.current) return;
     setGalatBaris({});
+    setFotoWajib([]);
     kunci.current = true;
     setSibuk(true);
     setGalat("");
     setDialog("");
     let idDrafBaru: string | undefined;
+    const barisDokumen = edit ? rows : (isi.data?.baris.map((b) => b.row) ?? []);
     try {
       if (mode === "hapus") {
         await hapusDraf(jenis, id);
@@ -287,7 +294,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
               jenis,
               id || undefined,
               edit ? tanggal : doc!.tanggal,
-              edit ? rows : (isi.data?.baris.map((b) => b.row) ?? []),
+              barisDokumen,
               mode === "draf",
               edit ? catatan : (doc?.catatan ?? ""),
               (item) => map.get(item)?.nama ?? "barang",
@@ -306,6 +313,10 @@ export function Layar({ jenis }: { jenis: Jenis }) {
       setSukses([ (hasil.nomor ?? doc?.nomor ?? nama) + " " + hasilAksi,
         ...hasil.peringatan ].join(" "));
     } catch (e) {
+      if (e instanceof FotoWajib) {
+        setFotoWajib(e.barang);
+        return;
+      }
       if (idDrafBaru) {
         const query = new URLSearchParams(location.search);
         query.set("id", idDrafBaru);
@@ -344,23 +355,35 @@ export function Layar({ jenis }: { jenis: Jenis }) {
       }
       const pesan = e instanceof Error ? e.message : "Gagal memproses dokumen.";
       const penyebab = e instanceof Error ? e.cause : undefined;
+      if (penyebab && typeof penyebab === "object" &&
+        "message" in penyebab && penyebab.message === "FOTO_TERBUANG_WAJIB" &&
+        "details" in penyebab && typeof penyebab.details === "string") {
+        const rincian = ", " + penyebab.details + ", ";
+        const barang = barisDokumen.filter((r) => rincian.includes(", " + map.get(r.id)?.nama + ", "));
+        if (barang.length) {
+          setFotoWajib(barang.map((r) => r.id));
+        } else {
+          setGalat("Foto wajib untuk " + penyebab.details + ".");
+        }
+        return;
+      }
       setGalat(
         penyebab && typeof penyebab === "object" &&
           "message" in penyebab && penyebab.message === "VOID_HANYA_FINAL"
           ? "Hanya dokumen tersimpan yang bisa di-Void."
-          : penyebab && typeof penyebab === "object" &&
-              "message" in penyebab && penyebab.message === "FOTO_TERBUANG_WAJIB" &&
-              "details" in penyebab && typeof penyebab.details === "string"
-            ? "Foto wajib untuk " + penyebab.details + "."
-            : pesan,
+          : pesan,
       );
     } finally {
       kunci.current = false;
       setSibuk(false);
     }
   }
+  const fotoKurang = (edit ? rows : (isi.data?.baris.map((b) => b.row) ?? []))
+    .filter((r) => fotoWajib.includes(r.id))
+    .map((r) => map.get(r.id)?.nama ?? "barang");
   const error =
     galat ||
+    (fotoKurang.length ? "Foto wajib untuk " + fotoKurang.join(", ") + "." : "") ||
     saldoTanggal.galat ||
     docs.galat ||
     katalogData.galat ||
@@ -519,6 +542,7 @@ export function Layar({ jenis }: { jenis: Jenis }) {
           setEdit(false);
           setGalat("");
           setGalatBaris({});
+          setFotoWajib([]);
           setSukses("");
         }}
       />
@@ -552,10 +576,10 @@ export function Layar({ jenis }: { jenis: Jenis }) {
   );
   function namaBarang(n: string, galat?: string) {
     return (
-      <div className="flex w-28 items-center gap-2 whitespace-nowrap lg:w-52">
-        <TeksSel className="min-w-0 font-semibold">{n}</TeksSel>
+      <div className="w-28 lg:w-52">
+        <TeksSel className="block font-semibold">{n}</TeksSel>
         {galat && (
-          <p className="border-l-4 border-destructive p-2">{galat}</p>
+          <p className="mt-1 border-l-2 border-destructive pl-2 text-xs whitespace-normal wrap-anywhere">{galat}</p>
         )}
       </div>
     );
@@ -795,7 +819,10 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                       file={r.fotoBaru}
                       path={r.fotoPath}
                       sibuk={sibuk}
-                      pilih={(fotoBaru) => ubah(r.id, { fotoBaru })}
+                      pilih={(fotoBaru) => {
+                        ubah(r.id, { fotoBaru });
+                        if (fotoBaru) setFotoWajib((kurang) => kurang.filter((id) => id !== r.id));
+                      }}
                     />,
                     hapus,
                   ],
