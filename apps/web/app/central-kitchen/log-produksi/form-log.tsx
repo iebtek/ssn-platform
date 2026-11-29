@@ -2,7 +2,10 @@
 
 import { useState, type ReactNode } from "react";
 import { CircleCheck, Plus, TriangleAlert } from "lucide-react";
-import { formatNumber, formatRupiah } from "@ssn/domain";
+import {
+  formatNumber, formatRupiah, hitungWaste, kebutuhanMasakLog, modalAktualLog, modalKemasanLog, sisaBelumDikemas,
+  skalaModalLog, susut, totalGagalPacking, validasiMasakLog, validasiPackingLog, validasiSelesaiLog,
+} from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@ssn/ui/components/alert-dialog";
 import { Card } from "../../gaya/b/_ui/card";
@@ -15,8 +18,8 @@ import { AturPilihan } from "../rencana-produksi/atur-pilihan";
 import { DuaKolom } from "../_bersama/dua-kolom";
 import { KartuRingkasan } from "../rencana-produksi/kartu-ringkasan";
 import { Angka, Isian, jumlahSatuan, Kembali, LencanaPrototipe, PIC, Pilih, TabelProduksi, UmpanProduksi } from "../rencana-produksi/tampilan";
-import { hitungWaste, modalAktual, sisaBelumDikemas, susut } from "./aturan";
-import { acuanPacking, bahan, cariProduk, produk, totalBahan, type Bahan, type JenisKemasan } from "./contoh";
+import { bahanPackingLog, kebutuhanLog, packingLog, resepLog } from "./input-log";
+import { acuanPacking, cariProduk, produk, type Bahan, type JenisKemasan } from "./contoh";
 import { desimal, hariIni, idBaru, statusLog, statusQC, stokKini, tanggalID, ukuranPacking, type Log, type Packing, type Rencana, type Sesi } from "./sesi";
 import { LencanaLog } from "./lencana";
 import { CetakLog, type BagianLog } from "./cetak-log";
@@ -25,10 +28,12 @@ import style from "./form.module.css";
 
 type IsianPacking = { tanggal: string; pic: string; baris: { id: JenisKemasan; jumlah: string; gagal: string }[]; dibuang: string; catatan: string; fotoQC: string[]; indeks: number };
 const n = (v: string) => desimal(v) ?? 0;
-const persen = (v: number) => formatNumber(Math.round(v * 10) / 10) + "%";
+type NilaiHitung = ReturnType<typeof sisaBelumDikemas>;
+const jumlah = (nilai: NilaiHitung) => Number(nilai.decimal(3));
+const persenHitung = (nilai: NilaiHitung | null) => nilai === null ? "—" : formatNumber(Number(nilai.decimal(1))) + "%";
 const labelTerbuang = "Terbuang karena gagal QC";
 const keteranganSubProduk = "Jenis produk ini adalah Sub Produk. Hasil masak langsung masuk stok.";
-const uang = (v: number) => formatRupiah(Math.round(v));
+const uang = (v: NilaiHitung) => formatRupiah(Number(v.decimal(0)));
 
 function isianPacking(produkId: string, tanggal: string, indeks: number, lama?: Packing, rencana?: Rencana["packing"]): IsianPacking {
   return {
@@ -69,9 +74,10 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
   const qty = (v: number) => jumlahSatuan(v, satuan);
   const satuanModal = p?.satuan === "g" || p?.satuan === "ml" ? 100 : 1;
   const labelModal = "Per " + (satuanModal === 100 ? "100 " : "") + satuan;
-  const kebutuhan = p ? totalBahan([{ produk: p.id, batch: jBatch }]) : [];
-  const biaya = kebutuhan.reduce((total, r) => total + r.harga * r.butuh, 0);
-  const modal = modalAktual(biaya, p?.biaya ?? 0, hasilMasak, satuanModal);
+  const kebutuhan = p ? kebutuhanLog(p, jBatch) : [];
+  const resep = p && resepLog(p, log?.masak.timbang);
+  const modalDasar = resep ? modalAktualLog(resep.bahan, jBatch, resep.biayaTambahan, hasilMasak).perDasar : null;
+  const modal = modalDasar === null ? null : skalaModalLog(modalDasar, satuanModal);
   const saldo = stokKini(sesi, koreksiMasak ? log?.id : undefined);
   const kurang = kebutuhan.filter((r) => saldo[r.id] < r.butuh);
   const semuaPacking = log?.packing ?? [];
@@ -88,10 +94,12 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
     proyeksi[pending.indeks] = dataPending;
   }
   const angkaPacking = p ? proyeksi.map((r) => ukuranPacking(p.id, r)) : [];
-  const sisa = sisaBelumDikemas(hasilMasak, angkaPacking.map((r) => r.terpakai));
-  const gagal = angkaPacking.reduce((jumlah, r) => jumlah + r.gagal, 0);
+  const sisaTepat = sisaBelumDikemas(hasilMasak, angkaPacking.map((r) => r.terpakai));
+  const sisa = jumlah(sisaTepat);
+  const gagalTepat = totalGagalPacking(angkaPacking);
+  const gagal = jumlah(gagalTepat);
   const wasteMasak = hitungWaste(p?.standar ?? 0, jBatch, hasilMasak, 0, p?.toleransi ?? 5);
-  const waste = hitungWaste(p?.standar ?? 0, jBatch, hasilMasak, gagal, p?.toleransi ?? 5);
+  const waste = hitungWaste(p?.standar ?? 0, jBatch, hasilMasak, gagalTepat, p?.toleransi ?? 5);
   const qc = log && statusQC({ ...log, packing: proyeksi });
   const setelah = (id: Bahan, butuh: number) => timbang[id] ?? (p?.resep.find((t) => t.bahan === id)?.susut ? "" : formatNumber(butuh));
   const statusToleransi = (melampaui: boolean) => <LencanaHasil peringatan={melampaui}>
@@ -100,7 +108,7 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
   const kemasan = (id: JenisKemasan) => p?.kemasan.find((k) => k.id === id);
   const rincianIsi = (id: JenisKemasan, jumlah: number) => {
     const isi = kemasan(id)!.isi;
-    return "isi " + qty(isi) + " · total " + qty(isi * jumlah);
+    return "isi " + qty(isi) + " · total " + qty(Number(kebutuhanMasakLog(isi, jumlah).decimal(3)));
   };
   const ubahPacking = (ubah: (isi: IsianPacking) => IsianPacking) => {
     if (pending) setFormPacking((awal) => ubah(awal ?? pending));
@@ -119,34 +127,30 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
   }
 
   function periksaMasak() {
-    if (!p || !tanggal || !jBatch || !Number.isInteger(jBatch) || hasilMasak <= 0)
-      return setGalat("Pilih produk dan tanggal, isi batch minimal 1 dan hasil real lebih dari 0.");
-    if (kebutuhan.some((r) => p.resep.some((t) => t.bahan === r.id && t.susut) && setelah(r.id, r.butuh) &&
-      (desimal(setelah(r.id, r.butuh)) ?? Infinity) > r.butuh))
-      return setGalat("Berat setelah diproses tidak boleh melebihi berat sebelum diproses.");
-    if (wasteMasak.diAtas && !catatan.trim()) return setGalat("Isi Catatan bila waste di atas toleransi.");
+    if (!p || !resep || !tanggal || !Number.isInteger(jBatch) || jBatch < 1 || desimal(real) === undefined)
+      return setGalat("Pilih produk dan tanggal, isi batch minimal 1 dan hasil real.");
+    const timbangMasak = Object.fromEntries(kebutuhan.flatMap((r) =>
+      timbang[r.id] ? [[r.id, desimal(timbang[r.id]!) ?? r.butuh + 1]] : []));
+    const masalah = validasiMasakLog(resepLog(p, timbangMasak), { tanggal, batch: jBatch, hasil: hasilMasak, catatan });
+    if (masalah) return setGalat(masalah);
     setGalat(""); setDialog("masak");
   }
   function periksaPacking() {
     if (fotoDiproses || !pending || !log || !p || !dataPending) return;
-    if (!pending.tanggal || pending.tanggal < log.masak.tanggal) return setGalat("Tanggal packing tidak boleh sebelum tanggal masak.");
-    if (pending.baris.some((r) => !Number.isInteger(n(r.jumlah)) || !Number.isInteger(n(r.gagal)) || n(r.gagal) > n(r.jumlah)))
-      return setGalat("Jumlah packing harus bulat. Tidak lolos QC tidak boleh melebihi jumlah dipacking.");
-    const ukuran = ukuranPacking(p.id, dataPending);
     if (pending.dibuang && desimal(pending.dibuang) === undefined) return setGalat("Isi jumlah terbuang karena gagal QC dengan angka yang valid.");
-    if (ukuran.terpakai <= 0) return setGalat("Isi jumlah dipacking atau jumlah terbuang karena gagal QC.");
-    if (sisa < 0) {
-      const tersedia = sisa + ukuran.terpakai;
+    const packing = { ...packingLog(p.id, dataPending, String(pending.indeks)), diisiTerbuang: pending.dibuang !== "" };
+    const masalah = validasiPackingLog(p.jenis, log.masak.tanggal, packing, sisaTepat, waste.diAtas);
+    if (masalah === "Melebihi sisa belum dikemas Log ini.") {
+      const terpakai = ukuranPacking(p.id, dataPending).terpakai;
+      const tersedia = sisaTepat.plus(terpakai);
       const [jenis] = dataPending.baris;
       const batas = dataPending.baris.length === 1
-        ? " Paling banyak " + Math.max(0, Math.floor((tersedia - dataPending.dibuang) / kemasan(jenis.id)!.isi)) +
+        ? " Paling banyak " + Math.max(0, Math.floor((jumlah(tersedia) - dataPending.dibuang) / kemasan(jenis.id)!.isi)) +
           " kemasan " + acuanPacking[jenis.id].nama + "."
         : "";
-      return setGalat("Melebihi sisa belum dikemas Log ini. Tersedia " + qty(tersedia) + ", dibutuhkan " + qty(ukuran.terpakai) + "." + batas);
+      return setGalat(masalah + " Tersedia " + qty(jumlah(tersedia)) + ", dibutuhkan " + qty(jumlah(terpakai)) + "." + batas);
     }
-    if ((pending.dibuang !== "" || ukuran.gagal > 0 || waste.diAtas) && !pending.catatan.trim()) return setGalat("Isi Catatan QC bila ada yang terbuang karena gagal QC, kemasan tidak lolos QC, atau waste di atas toleransi.");
-    if ((pending.dibuang !== "" || ukuran.gagal > 0) && !pending.fotoQC.length)
-      return setGalat("Tambahkan minimal 1 Foto QC bila ada yang terbuang karena gagal QC atau kemasan tidak lolos QC.");
+    if (masalah) return setGalat(masalah);
     setGalat(""); setDialog("packing");
   }
   function konfirmasi() {
@@ -166,13 +170,17 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
         id + " tersimpan sebagai Dimasak." + (kurang.length ? " " + kurang.map((r) => r.nama + " minus " + jumlahSatuan(r.butuh - saldo[r.id], r.satuan)).join(" · ") : ""));
     }
     if (log && dialog === "packing" && pending && dataPending) {
-      const qcGagal = ukuranPacking(log.produk, dataPending).gagal;
+      const qcGagal = jumlah(ukuranPacking(log.produk, dataPending).gagal);
       simpan({ ...log, packing: proyeksi }, "Packing ke-" + (pending.indeks + 1) + " tersimpan." +
         (qcGagal ? " Stok Terbuang Gagal QC · " + qty(qcGagal) + " · " + tanggalID(dataPending.tanggal) + "." : ""));
       setFormPacking(undefined);
     }
-    if (log && dialog === "selesai")
+    if (log && p && dialog === "selesai") {
+      const catatanWaste = [log.masak.catatan, ...log.packing.map((v) => v.catatan), catatanSelesai].join(" ");
+      const masalah = validasiSelesaiLog(p.jenis, true, log.packing.length, waste.diAtas, catatanWaste);
+      if (masalah) { setGalat(masalah); setDialog(undefined); return; }
       simpan({ ...log, selesai: true, catatanSelesai: catatanSelesai.trim() }, "Log Produksi selesai.");
+    }
     if (log && dialog === "void")
       simpan({ ...log, alasanVoid: alasan.trim() }, "Log Produksi di-Void.");
     setDialog(undefined);
@@ -201,9 +209,9 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
   </Card>;
 
   const barisWaste = [
-    ["Kurang dari standar", qty(waste.kurang)],
+    ["Kurang dari standar", qty(jumlah(waste.kurang))],
     ["Gagal QC", qty(gagal)],
-    ["Total waste", qty(waste.total) + " · " + persen(waste.persen)],
+    ["Total waste", qty(jumlah(waste.total)) + " · " + persenHitung(waste.persen)],
   ] as const;
   const bagian: BagianLog[] = log && p && baca ? [
     {
@@ -225,19 +233,19 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
       angka: ["Berat sebelum diproses", "Berat setelah diproses", "Susut"],
       baris: kebutuhan.filter((r) => p.resep.some((t) => t.bahan === r.id && t.susut)).map((r) => {
         const berat = log.masak.timbang[r.id];
-        const persentase = berat === undefined ? undefined : susut(r.butuh, berat);
+        const persentase = berat === undefined ? null : susut(r.butuh, berat);
         return { id: r.id, nilai: [r.nama, jumlahSatuan(r.butuh, r.satuan),
           berat === undefined ? "—" : jumlahSatuan(berat, r.satuan),
-          persentase === undefined ? "—" : persen(persentase)] };
+          persenHitung(persentase)] };
       }),
     },
     {
       judul: "Modal Aktual", kolom: ["Isi", "Modal"], angka: ["Modal"],
       baris: [
         { id: "hasil", nilai: [labelModal + (subProduk ? " Sub Produk" : " (belum dikemas)"),
-          modal === undefined ? "—" : uang(modal)] },
-        ...p.kemasan.map((k) => ({ id: k.id, nilai: [acuanPacking[k.id].nama, modal === undefined ? "—" :
-          uang(modal * k.isi / satuanModal + acuanPacking[k.id].bahan.reduce((total, b) => total + bahan[b].harga, 0))] })),
+          modal === null ? "—" : uang(modal)] },
+        ...p.kemasan.map((k) => ({ id: k.id, nilai: [acuanPacking[k.id].nama, modalDasar === null ? "—" :
+          uang(modalKemasanLog(k.isi, modalDasar, bahanPackingLog(k.id)))] })),
       ],
     },
   ] : [];
@@ -292,7 +300,7 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
                 <Angka label={"Berat setelah diproses " + r.nama} nilai={setelah(r.id, r.butuh)}
                   ubah={(v) => setTimbang({ ...timbang, [r.id]: v })} />
               </div> : jumlahSatuan(r.butuh, r.satuan),
-              menyusut && berat !== undefined && r.butuh > 0 ? persen(susut(r.butuh, berat)!) : "—",
+              menyusut && berat !== undefined && r.butuh > 0 ? persenHitung(susut(r.butuh, berat)) : "—",
             ] };
           })} />
         <p className="text-xs text-muted-foreground">Berat setelah diproses hanya bisa diisi untuk bahan bertanda menyusut. Susut dihitung otomatis.</p>
@@ -372,20 +380,20 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
         {i === bagian.length - 1 && log?.catatanSelesai && <p>{log.catatanSelesai}</p>}
       </Card>)}
     </>} ringkasan={isiMasak ? <KartuRingkasan judul="Hasil vs Standar" baris={[
-      ["Hasil standar", p ? qty(wasteMasak.standar) : "—"], ["Hasil real", real ? qty(hasilMasak) : "—"],
-      ["Kurang", real ? qty(wasteMasak.kurang) + " · " + persen(wasteMasak.persen) : "—"],
-      ["Modal " + labelModal.toLowerCase(), modal === undefined ? "—" : uang(modal)],
+      ["Hasil standar", p ? qty(jumlah(wasteMasak.standar)) : "—"], ["Hasil real", real ? qty(hasilMasak) : "—"],
+      ["Kurang", real ? qty(jumlah(wasteMasak.kurang)) + " · " + persenHitung(wasteMasak.persen) : "—"],
+      ["Modal " + labelModal.toLowerCase(), modal === null ? "—" : uang(modal)],
     ]} tambahan={real ? statusToleransi(wasteMasak.diAtas) : undefined} /> : baca ? <KartuRingkasan judul="Waste" baris={barisWaste} tambahan={statusToleransi(waste.diAtas)} /> : subProduk ? <KartuRingkasan judul="Stok Sub Produk" baris={[["Hasil masak", qty(hasilMasak)]]} />
       : <KartuRingkasan judul="Belum dikemas dari Log ini" baris={[
-      ["Hasil masak", qty(hasilMasak)], ...angkaPacking.map((v, i) => ["Packing ke-" + (i + 1), "−" + qty(v.terpakai)] as const),
+      ["Hasil masak", qty(hasilMasak)], ...angkaPacking.map((v, i) => ["Packing ke-" + (i + 1), "−" + qty(jumlah(v.terpakai))] as const),
       ["Sisa belum dikemas", qty(sisa)],
     ]} tambahan={sisa >= 0 && <>
       {qc && qc !== "—" && <LencanaHasil peringatan={qc !== "Lolos"}>QC {qc.toLowerCase()}</LencanaHasil>}
-      {pending && dataPending && p && ukuranPacking(p.id, dataPending).gagal > 0
-        ? <p className="text-xs">Gagal QC {qty(ukuranPacking(p.id, dataPending).gagal)} masuk Stok Terbuang {tanggalID(dataPending.tanggal)}.</p>
+      {pending && dataPending && p && ukuranPacking(p.id, dataPending).gagal.numerator > 0n
+        ? <p className="text-xs">Gagal QC {qty(jumlah(ukuranPacking(p.id, dataPending).gagal))} masuk Stok Terbuang {tanggalID(dataPending.tanggal)}.</p>
         : <p className="text-xs text-muted-foreground">Sisa belum dikemas bisa dipacking lagi atau tetap di stok.</p>}
     </>} />} angka={isiMasak ? { label: "Hasil real", nilai: real ? qty(hasilMasak) : "—" }
-      : baca ? { label: "Total waste", nilai: qty(waste.total) }
+      : baca ? { label: "Total waste", nilai: qty(jumlah(waste.total)) }
         : subProduk ? { label: "Stok Sub Produk", nilai: qty(hasilMasak) } : { label: "Sisa belum dikemas", nilai: qty(sisa) }}
       tindakan={isiMasak ? <>
         <Button variant="outline" className={tombolUtamaHP} onClick={() => {

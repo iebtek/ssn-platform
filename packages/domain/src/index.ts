@@ -4,3 +4,4 @@ export { invoiceBasePrice, weightedCost, type InvoicePrice } from "#domain/cost"
 export * from "#domain/stock";
 export * from "#domain/purchase";
 export * from "#domain/produksi/acuan";
+export * from "#domain/produksi/log";

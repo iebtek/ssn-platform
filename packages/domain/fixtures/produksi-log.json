@@ -1,0 +1,2434 @@
+[
+  {
+    "name": "Kulit Ayam dua batch",
+    "source": "PRD 172 dan 177",
+    "fn": "kebutuhanMasakLog",
+    "args": [
+      3000,
+      2
+    ],
+    "expected": "6000"
+  },
+  {
+    "name": "Berat koreksi nol menggantikan bawaan",
+    "source": "PRD 172 dan 177",
+    "fn": "kebutuhanMasakLog",
+    "args": [
+      3000,
+      2,
+      0
+    ],
+    "expected": "0"
+  },
+  {
+    "name": "Tiga desimal tetap tepat",
+    "source": "PRD 172 dan 177",
+    "fn": "kebutuhanMasakLog",
+    "args": [
+      "0.001",
+      3
+    ],
+    "expected": "3/1000"
+  },
+  {
+    "name": "Tolakan bila hasil melebihi tiga desimal",
+    "source": "PRD 172 dan 177",
+    "fn": "kebutuhanMasakLog",
+    "args": [
+      "0.001",
+      "0.1"
+    ],
+    "error": "Jumlah dasar maksimal tiga desimal."
+  },
+  {
+    "name": "Modal aktual Minyak Bawang dua batch",
+    "source": "PRD 165 dan 172",
+    "fn": "modalAktualLog",
+    "args": [
+      [{"barang": "kulitAyam", "takaran": 3000, "modal": 32, "menyusut": true, "sesudah": 5100}],
+      2,
+      10,
+      8700
+    ],
+    "expected": {
+      "modalBahan": "192000",
+      "tambahan": "19200",
+      "total": "211200",
+      "perDasar": "704/29"
+    }
+  },
+  {
+    "name": "Hasil real nol tidak dibagi",
+    "source": "PRD 165 dan 6.1",
+    "fn": "modalAktualLog",
+    "args": [
+      [{"barang": "kulitAyam", "takaran": 3000, "modal": 32, "menyusut": true, "sesudah": 5100}],
+      2,
+      10,
+      0
+    ],
+    "expected": {
+      "modalBahan": "192000",
+      "tambahan": "19200",
+      "total": "211200",
+      "perDasar": null
+    }
+  },
+  {
+    "name": "Berat sebelum dikoreksi menjadi 5900 g",
+    "source": "PRD 172",
+    "fn": "modalAktualLog",
+    "args": [
+      [{"barang": "kulitAyam", "takaran": 3000, "modal": 32, "menyusut": true, "sesudah": 5100, "sebelum": 5900}],
+      2,
+      0,
+      8700
+    ],
+    "expected": {
+      "modalBahan": "188800",
+      "tambahan": "0",
+      "total": "188800",
+      "perDasar": "1888/87"
+    }
+  },
+  {
+    "name": "Modal per 100 g",
+    "source": "PRD 171",
+    "fn": "skalaModalLog",
+    "args": [
+      24,
+      100
+    ],
+    "expected": "2400"
+  },
+  {
+    "name": "Kemasan Botol 150 memakai modal stok, biaya kemasan tanpa persen",
+    "source": "PRD 165",
+    "fn": "modalKemasanLog",
+    "args": [
+      150,
+      "25",
+      [
+        {"barang": "botol150", "takaran": 1, "modal": 2500},
+        {"barang": "segel", "takaran": 1, "modal": 300},
+        {"barang": "label", "takaran": 1, "modal": 200}
+      ]
+    ],
+    "expected": "6750"
+  },
+  {
+    "name": "Kemasan tanpa modal curah dan bahan",
+    "source": "PRD 165",
+    "fn": "modalKemasanLog",
+    "args": [
+      150,
+      0,
+      []
+    ],
+    "expected": "0"
+  },
+  {
+    "name": "Packing 20 botol, dua gagal, dan 50 g dibuang",
+    "source": "PRD 165, 171, 176",
+    "fn": "hitungPacking",
+    "args": [
+      [
+        {
+          "barang": "minyak:botol150",
+          "isi": 150,
+          "jumlah": 20,
+          "gagal": 2,
+          "bahan": [
+            {"barang": "botol150", "takaran": 1, "modal": 2500},
+            {"barang": "segel", "takaran": 1, "modal": 300},
+            {"barang": "label", "takaran": 1, "modal": 200}
+          ]
+        }
+      ],
+      50
+    ],
+    "expected": {
+      "terpakai": "3050",
+      "gagal": "350"
+    }
+  },
+  {
+    "name": "Belum ada packing",
+    "source": "PRD 167",
+    "fn": "hitungPacking",
+    "args": [
+      [],
+      0
+    ],
+    "expected": {
+      "terpakai": "0",
+      "gagal": "0"
+    }
+  },
+  {
+    "name": "Sisa setelah dua packing",
+    "source": "PRD 167",
+    "fn": "sisaBelumDikemas",
+    "args": [
+      8700,
+      [3050, 2250]
+    ],
+    "expected": "3400"
+  },
+  {
+    "name": "Sisa negatif menunjukkan packing berlebih",
+    "source": "PRD 167",
+    "fn": "sisaBelumDikemas",
+    "args": [
+      8700,
+      [8700, 150]
+    ],
+    "expected": "-150"
+  },
+  {
+    "name": "Susut Kulit Ayam 900 g dari 6000 g",
+    "source": "PRD 172 dan 177",
+    "fn": "susut",
+    "args": [
+      6000,
+      5100
+    ],
+    "expected": "15"
+  },
+  {
+    "name": "Berat awal nol",
+    "source": "PRD 172 dan 177",
+    "fn": "susut",
+    "args": [
+      0,
+      0
+    ],
+    "expected": null
+  },
+  {
+    "name": "Bahan tidak menyusut mengabaikan berat sesudah",
+    "source": "PRD 172 dan 177",
+    "fn": "susut",
+    "args": [
+      6000,
+      5100,
+      false
+    ],
+    "expected": null
+  },
+  {
+    "name": "Kekurangan 300 g dan gagal QC 350 g",
+    "source": "PRD 171",
+    "fn": "hitungWaste",
+    "args": [
+      4500,
+      2,
+      8700,
+      350,
+      5
+    ],
+    "expected": {
+      "standar": "9000",
+      "kurang": "300",
+      "total": "650",
+      "persen": "65/9",
+      "diAtas": true
+    }
+  },
+  {
+    "name": "Hasil melebihi standar dan toleransi tepat 5%",
+    "source": "PRD 171",
+    "fn": "hitungWaste",
+    "args": [
+      4500,
+      2,
+      9200,
+      450,
+      5
+    ],
+    "expected": {
+      "standar": "9000",
+      "kurang": "0",
+      "total": "450",
+      "persen": "5",
+      "diAtas": false
+    }
+  },
+  {
+    "name": "Standar krusial nol, persen tidak tersedia",
+    "source": "PRD 171 dan 6.1",
+    "fn": "hitungWaste",
+    "args": [
+      0,
+      2,
+      200,
+      50,
+      5
+    ],
+    "expected": {
+      "standar": "0",
+      "kurang": "0",
+      "total": "50",
+      "persen": null,
+      "diAtas": false
+    }
+  },
+  {
+    "name": "Masak sesuai catatan",
+    "source": "PRD 171, 172, 177",
+    "fn": "validasiMasakLog",
+    "args": [
+      {
+        "versi": 2,
+        "barang": "minyak",
+        "jenis": "Produk",
+        "standar": 4500,
+        "biayaTambahan": 10,
+        "toleransi": 5,
+        "bahan": [{"barang": "kulitAyam", "takaran": 3000, "modal": 32, "menyusut": true, "sesudah": 5100}]
+      },
+      {"tanggal": "2026-11-29", "batch": 2, "hasil": 8700, "catatan": "Hasil kurang"}
+    ],
+    "expected": null
+  },
+  {
+    "name": "Batch nol",
+    "source": "PRD 171, 172, 177",
+    "fn": "validasiMasakLog",
+    "args": [
+      {
+        "versi": 2,
+        "barang": "minyak",
+        "jenis": "Produk",
+        "standar": 4500,
+        "biayaTambahan": 10,
+        "toleransi": 5,
+        "bahan": [{"barang": "kulitAyam", "takaran": 3000, "modal": 32, "menyusut": true, "sesudah": 5100}]
+      },
+      {"tanggal": "2026-11-29", "batch": 0, "hasil": 8700, "catatan": ""}
+    ],
+    "expected": "Pilih tanggal dan isi batch minimal 1."
+  },
+  {
+    "name": "Berat sesudah melampaui berat sebelum",
+    "source": "PRD 171, 172, 177",
+    "fn": "validasiMasakLog",
+    "args": [
+      {
+        "versi": 2,
+        "barang": "minyak",
+        "jenis": "Produk",
+        "standar": 4500,
+        "biayaTambahan": 10,
+        "toleransi": 5,
+        "bahan": [{"barang": "kulitAyam", "takaran": 3000, "modal": 32, "menyusut": true, "sesudah": 6001}]
+      },
+      {"tanggal": "2026-11-29", "batch": 2, "hasil": 8700, "catatan": ""}
+    ],
+    "expected": "Berat setelah diproses tidak boleh melebihi berat sebelum diproses."
+  },
+  {
+    "name": "Catatan diperlukan saat kekurangan di atas toleransi",
+    "source": "PRD 171, 172, 177",
+    "fn": "validasiMasakLog",
+    "args": [
+      {
+        "versi": 2,
+        "barang": "minyak",
+        "jenis": "Produk",
+        "standar": 4500,
+        "biayaTambahan": 10,
+        "toleransi": 5,
+        "bahan": [{"barang": "kulitAyam", "takaran": 3000, "modal": 32, "menyusut": true, "sesudah": 5100}]
+      },
+      {"tanggal": "2026-11-29", "batch": 2, "hasil": 8000, "catatan": ""}
+    ],
+    "expected": "Isi Catatan bila waste di atas toleransi."
+  },
+  {
+    "name": "QC lolos, catatan dan foto boleh kosong",
+    "source": "PRD 167, 171, 174, 176, 194",
+    "fn": "validasiPackingLog",
+    "args": [
+      "Produk",
+      "2026-11-29",
+      {
+        "id": "1",
+        "tanggal": "2026-11-30",
+        "dibuang": 0,
+        "catatan": "",
+        "jumlahFoto": 0,
+        "baris": [
+          {
+            "barang": "minyak:botol150",
+            "isi": 150,
+            "jumlah": 20,
+            "gagal": 0,
+            "bahan": [
+              {"barang": "botol150", "takaran": 1, "modal": 2500},
+              {"barang": "segel", "takaran": 1, "modal": 300},
+              {"barang": "label", "takaran": 1, "modal": 200}
+            ]
+          }
+        ]
+      },
+      5750,
+      false
+    ],
+    "expected": null
+  },
+  {
+    "name": "Tiga foto dan gagal QC di batas sisa",
+    "source": "PRD 167, 171, 174, 176, 194",
+    "fn": "validasiPackingLog",
+    "args": [
+      "Produk",
+      "2026-11-29",
+      {
+        "id": "1",
+        "tanggal": "2026-11-30",
+        "dibuang": 50,
+        "catatan": "Segel bocor",
+        "jumlahFoto": 3,
+        "baris": [
+          {
+            "barang": "minyak:botol150",
+            "isi": 150,
+            "jumlah": 20,
+            "gagal": 2,
+            "bahan": [
+              {"barang": "botol150", "takaran": 1, "modal": 2500},
+              {"barang": "segel", "takaran": 1, "modal": 300},
+              {"barang": "label", "takaran": 1, "modal": 200}
+            ]
+          }
+        ]
+      },
+      0,
+      true
+    ],
+    "expected": null
+  },
+  {
+    "name": "Sub Produk tidak bisa packing",
+    "source": "PRD 167, 171, 174, 176, 194",
+    "fn": "validasiPackingLog",
+    "args": [
+      "Sub Produk",
+      "2026-11-29",
+      {
+        "id": "1",
+        "tanggal": "2026-11-30",
+        "dibuang": 50,
+        "catatan": "Segel bocor",
+        "jumlahFoto": 1,
+        "baris": [
+          {
+            "barang": "minyak:botol150",
+            "isi": 150,
+            "jumlah": 20,
+            "gagal": 2,
+            "bahan": [
+              {"barang": "botol150", "takaran": 1, "modal": 2500},
+              {"barang": "segel", "takaran": 1, "modal": 300},
+              {"barang": "label", "takaran": 1, "modal": 200}
+            ]
+          }
+        ]
+      },
+      5750,
+      false
+    ],
+    "expected": "Sub Produk tidak punya kemasan jual."
+  },
+  {
+    "name": "Packing tidak bisa sebelum masak",
+    "source": "PRD 167, 171, 174, 176, 194",
+    "fn": "validasiPackingLog",
+    "args": [
+      "Produk",
+      "2026-11-29",
+      {
+        "id": "1",
+        "tanggal": "2026-11-28",
+        "dibuang": 50,
+        "catatan": "Segel bocor",
+        "jumlahFoto": 1,
+        "baris": [
+          {
+            "barang": "minyak:botol150",
+            "isi": 150,
+            "jumlah": 20,
+            "gagal": 2,
+            "bahan": [
+              {"barang": "botol150", "takaran": 1, "modal": 2500},
+              {"barang": "segel", "takaran": 1, "modal": 300},
+              {"barang": "label", "takaran": 1, "modal": 200}
+            ]
+          }
+        ]
+      },
+      5750,
+      false
+    ],
+    "expected": "Tanggal packing tidak boleh sebelum tanggal masak."
+  },
+  {
+    "name": "Gagal lebih besar dari packing ditolak",
+    "source": "PRD 167, 171, 174, 176, 194",
+    "fn": "validasiPackingLog",
+    "args": [
+      "Produk",
+      "2026-11-29",
+      {
+        "id": "1",
+        "tanggal": "2026-11-30",
+        "dibuang": 50,
+        "catatan": "Segel bocor",
+        "jumlahFoto": 1,
+        "baris": [
+          {
+            "barang": "minyak:botol150",
+            "isi": 150,
+            "jumlah": 20,
+            "gagal": 21,
+            "bahan": [
+              {"barang": "botol150", "takaran": 1, "modal": 2500},
+              {"barang": "segel", "takaran": 1, "modal": 300},
+              {"barang": "label", "takaran": 1, "modal": 200}
+            ]
+          }
+        ]
+      },
+      5750,
+      false
+    ],
+    "expected": "Jumlah packing harus bulat. Tidak lolos QC tidak boleh melebihi jumlah dipacking."
+  },
+  {
+    "name": "Jumlah kemasan pecahan ditolak",
+    "source": "PRD 167, 171, 174, 176, 194",
+    "fn": "validasiPackingLog",
+    "args": [
+      "Produk",
+      "2026-11-29",
+      {
+        "id": "1",
+        "tanggal": "2026-11-30",
+        "dibuang": 50,
+        "catatan": "Segel bocor",
+        "jumlahFoto": 1,
+        "baris": [
+          {
+            "barang": "minyak:botol150",
+            "isi": 150,
+            "jumlah": "20.5",
+            "gagal": 2,
+            "bahan": [
+              {"barang": "botol150", "takaran": 1, "modal": 2500},
+              {"barang": "segel", "takaran": 1, "modal": 300},
+              {"barang": "label", "takaran": 1, "modal": 200}
+            ]
+          }
+        ]
+      },
+      5750,
+      false
+    ],
+    "expected": "Jumlah packing harus bulat. Tidak lolos QC tidak boleh melebihi jumlah dipacking."
+  },
+  {
+    "name": "Tidak ada jumlah packing atau buang",
+    "source": "PRD 167, 171, 174, 176, 194",
+    "fn": "validasiPackingLog",
+    "args": [
+      "Produk",
+      "2026-11-29",
+      {"id": "1", "tanggal": "2026-11-30", "dibuang": 0, "catatan": "Segel bocor", "jumlahFoto": 1, "baris": []},
+      8700,
+      false
+    ],
+    "expected": "Isi jumlah dipacking atau jumlah terbuang karena gagal QC."
+  },
+  {
+    "name": "Satu gram melebihi sisa Log",
+    "source": "PRD 167, 171, 174, 176, 194",
+    "fn": "validasiPackingLog",
+    "args": [
+      "Produk",
+      "2026-11-29",
+      {
+        "id": "1",
+        "tanggal": "2026-11-30",
+        "dibuang": 50,
+        "catatan": "Segel bocor",
+        "jumlahFoto": 1,
+        "baris": [
+          {
+            "barang": "minyak:botol150",
+            "isi": 150,
+            "jumlah": 20,
+            "gagal": 2,
+            "bahan": [
+              {"barang": "botol150", "takaran": 1, "modal": 2500},
+              {"barang": "segel", "takaran": 1, "modal": 300},
+              {"barang": "label", "takaran": 1, "modal": 200}
+            ]
+          }
+        ]
+      },
+      -1,
+      false
+    ],
+    "expected": "Melebihi sisa belum dikemas Log ini."
+  },
+  {
+    "name": "Catatan QC kosong",
+    "source": "PRD 167, 171, 174, 176, 194",
+    "fn": "validasiPackingLog",
+    "args": [
+      "Produk",
+      "2026-11-29",
+      {
+        "id": "1",
+        "tanggal": "2026-11-30",
+        "dibuang": 50,
+        "catatan": " ",
+        "jumlahFoto": 1,
+        "baris": [
+          {
+            "barang": "minyak:botol150",
+            "isi": 150,
+            "jumlah": 20,
+            "gagal": 2,
+            "bahan": [
+              {"barang": "botol150", "takaran": 1, "modal": 2500},
+              {"barang": "segel", "takaran": 1, "modal": 300},
+              {"barang": "label", "takaran": 1, "modal": 200}
+            ]
+          }
+        ]
+      },
+      5750,
+      false
+    ],
+    "expected": "Isi Catatan QC bila ada yang terbuang karena gagal QC, kemasan tidak lolos QC, atau waste di atas toleransi."
+  },
+  {
+    "name": "Catatan wajib karena waste meski QC lolos",
+    "source": "PRD 167, 171, 174, 176, 194",
+    "fn": "validasiPackingLog",
+    "args": [
+      "Produk",
+      "2026-11-29",
+      {
+        "id": "1",
+        "tanggal": "2026-11-30",
+        "dibuang": 0,
+        "catatan": "",
+        "jumlahFoto": 1,
+        "baris": [
+          {
+            "barang": "minyak:botol150",
+            "isi": 150,
+            "jumlah": 20,
+            "gagal": 0,
+            "bahan": [
+              {"barang": "botol150", "takaran": 1, "modal": 2500},
+              {"barang": "segel", "takaran": 1, "modal": 300},
+              {"barang": "label", "takaran": 1, "modal": 200}
+            ]
+          }
+        ]
+      },
+      5750,
+      true
+    ],
+    "expected": "Isi Catatan QC bila ada yang terbuang karena gagal QC, kemasan tidak lolos QC, atau waste di atas toleransi."
+  },
+  {
+    "name": "Foto diperlukan saat buang 50 g tanpa kemasan",
+    "source": "PRD 167, 171, 174, 176, 194",
+    "fn": "validasiPackingLog",
+    "args": [
+      "Produk",
+      "2026-11-29",
+      {"id": "1", "tanggal": "2026-11-30", "dibuang": 50, "catatan": "Segel bocor", "jumlahFoto": 0, "baris": []},
+      8650,
+      false
+    ],
+    "expected": "Tambahkan minimal 1 Foto QC bila ada yang terbuang karena gagal QC atau kemasan tidak lolos QC."
+  },
+  {
+    "name": "Isian terbuang nol tetap butuh foto",
+    "source": "PRD 167, 171, 174, 176, 194",
+    "fn": "validasiPackingLog",
+    "args": [
+      "Produk",
+      "2026-11-29",
+      {
+        "id": "1",
+        "tanggal": "2026-11-30",
+        "dibuang": 0,
+        "catatan": "Segel bocor",
+        "jumlahFoto": 0,
+        "baris": [
+          {
+            "barang": "minyak:botol150",
+            "isi": 150,
+            "jumlah": 20,
+            "gagal": 0,
+            "bahan": [
+              {"barang": "botol150", "takaran": 1, "modal": 2500},
+              {"barang": "segel", "takaran": 1, "modal": 300},
+              {"barang": "label", "takaran": 1, "modal": 200}
+            ]
+          }
+        ],
+        "diisiTerbuang": true
+      },
+      5750,
+      false
+    ],
+    "expected": "Tambahkan minimal 1 Foto QC bila ada yang terbuang karena gagal QC atau kemasan tidak lolos QC."
+  },
+  {
+    "name": "Empat foto ditolak",
+    "source": "PRD 167, 171, 174, 176, 194",
+    "fn": "validasiPackingLog",
+    "args": [
+      "Produk",
+      "2026-11-29",
+      {
+        "id": "1",
+        "tanggal": "2026-11-30",
+        "dibuang": 50,
+        "catatan": "Segel bocor",
+        "jumlahFoto": 4,
+        "baris": [
+          {
+            "barang": "minyak:botol150",
+            "isi": 150,
+            "jumlah": 20,
+            "gagal": 2,
+            "bahan": [
+              {"barang": "botol150", "takaran": 1, "modal": 2500},
+              {"barang": "segel", "takaran": 1, "modal": 300},
+              {"barang": "label", "takaran": 1, "modal": 200}
+            ]
+          }
+        ]
+      },
+      5750,
+      false
+    ],
+    "expected": "Maksimal 3 foto QC."
+  },
+  {
+    "name": "Belum QC",
+    "source": "PRD 171",
+    "fn": "statusQCLog",
+    "args": [
+      []
+    ],
+    "expected": "—"
+  },
+  {
+    "name": "Semua lolos",
+    "source": "PRD 171",
+    "fn": "statusQCLog",
+    "args": [
+      [{"terpakai": 3000, "gagal": 0}]
+    ],
+    "expected": "Lolos"
+  },
+  {
+    "name": "Dua gagal dan lainnya lolos",
+    "source": "PRD 171",
+    "fn": "statusQCLog",
+    "args": [
+      [{"terpakai": 3000, "gagal": 300}]
+    ],
+    "expected": "Lolos sebagian"
+  },
+  {
+    "name": "Semua dibuang",
+    "source": "PRD 171",
+    "fn": "statusQCLog",
+    "args": [
+      [{"terpakai": 50, "gagal": 50}]
+    ],
+    "expected": "Tidak lolos"
+  },
+  {
+    "name": "Dimasak",
+    "source": "PRD 167 dan 174",
+    "fn": "statusTahapLog",
+    "args": [
+      0
+    ],
+    "expected": "Dimasak"
+  },
+  {
+    "name": "Dipacking",
+    "source": "PRD 167 dan 174",
+    "fn": "statusTahapLog",
+    "args": [
+      1
+    ],
+    "expected": "Dipacking"
+  },
+  {
+    "name": "Selesai",
+    "source": "PRD 167 dan 174",
+    "fn": "statusTahapLog",
+    "args": [
+      2,
+      true
+    ],
+    "expected": "Selesai"
+  },
+  {
+    "name": "Void didahulukan",
+    "source": "PRD 167 dan 174",
+    "fn": "statusTahapLog",
+    "args": [
+      2,
+      true,
+      true
+    ],
+    "expected": "Void"
+  },
+  {
+    "name": "Masak belum disimpan",
+    "source": "PRD 167, 171, 174",
+    "fn": "validasiSelesaiLog",
+    "args": [
+      "Produk",
+      false,
+      0,
+      false,
+      ""
+    ],
+    "expected": "Simpan hasil masak sebelum menyelesaikan Log."
+  },
+  {
+    "name": "Produk perlu satu packing",
+    "source": "PRD 167, 171, 174",
+    "fn": "validasiSelesaiLog",
+    "args": [
+      "Produk",
+      true,
+      0,
+      false,
+      ""
+    ],
+    "expected": "Simpan packing sebelum menyelesaikan Log."
+  },
+  {
+    "name": "Produk sesudah packing",
+    "source": "PRD 167, 171, 174",
+    "fn": "validasiSelesaiLog",
+    "args": [
+      "Produk",
+      true,
+      1,
+      false,
+      ""
+    ],
+    "expected": null
+  },
+  {
+    "name": "Sub Produk selesai tanpa packing",
+    "source": "PRD 167, 171, 174",
+    "fn": "validasiSelesaiLog",
+    "args": [
+      "Sub Produk",
+      true,
+      0,
+      false,
+      ""
+    ],
+    "expected": null
+  },
+  {
+    "name": "Sub Produk yang punya packing ditolak",
+    "source": "PRD 167, 171, 174",
+    "fn": "validasiSelesaiLog",
+    "args": [
+      "Sub Produk",
+      true,
+      1,
+      false,
+      ""
+    ],
+    "expected": "Sub Produk tidak punya kemasan jual."
+  },
+  {
+    "name": "Selesai di atas toleransi tanpa catatan",
+    "source": "PRD 167, 171, 174",
+    "fn": "validasiSelesaiLog",
+    "args": [
+      "Produk",
+      true,
+      1,
+      true,
+      " "
+    ],
+    "expected": "Isi Catatan bila waste di atas toleransi."
+  },
+  {
+    "name": "Selesai di atas toleransi dengan catatan",
+    "source": "PRD 167, 171, 174",
+    "fn": "validasiSelesaiLog",
+    "args": [
+      "Produk",
+      true,
+      1,
+      true,
+      "QC dicatat"
+    ],
+    "expected": null
+  },
+  {
+    "name": "Masak dan packing Minyak Bawang dengan snapshot rata-rata, hasil sampingan, QC dan stok minus",
+    "source": "PRD 158, 163, 165, 167, 171 dan 6.3",
+    "fn": "hitungMutasiLog",
+    "args": [
+      {
+        "id": "LP-001",
+        "resep": {
+          "versi": 2,
+          "barang": "minyak",
+          "jenis": "Produk",
+          "standar": 4500,
+          "biayaTambahan": 0,
+          "toleransi": 5,
+          "bahan": [{"barang": "kulitAyam", "takaran": 3000, "modal": 32, "menyusut": true, "sesudah": 5100}]
+        },
+        "masak": {
+          "tanggal": "2026-11-29",
+          "batch": 2,
+          "hasil": 8000,
+          "catatan": "Hasil kurang",
+          "sampingan": [{"barang": "kulitSisa", "jumlah": 100}]
+        },
+        "packing": [
+          {
+            "id": "1",
+            "tanggal": "2026-11-30",
+            "dibuang": 50,
+            "catatan": "Segel bocor",
+            "jumlahFoto": 1,
+            "baris": [
+              {
+                "barang": "minyak:botol150",
+                "isi": 150,
+                "jumlah": 2,
+                "gagal": 1,
+                "bahan": [
+                  {"barang": "botol150", "takaran": 1, "modal": 2500},
+                  {"barang": "segel", "takaran": 1, "modal": 300},
+                  {"barang": "label", "takaran": 1, "modal": 200}
+                ]
+              }
+            ],
+            "modalBelumDikemas": 30
+          }
+        ],
+        "stok": {
+          "kulitAyam": {"saldo": 5900, "modal": 32},
+          "minyak": {"saldo": 2000, "modal": 24},
+          "minyak:botol150": {"saldo": 1, "modal": 6000},
+          "kulitSisa": {"saldo": 10, "modal": 110}
+        }
+      }
+    ],
+    "expected": {
+      "mutasi": [
+        {
+          "log": "LP-001",
+          "tahap": "masak",
+          "tanggal": "2026-11-29",
+          "barang": "kulitAyam",
+          "kolom": "Pakai Produksi",
+          "masuk": "0",
+          "keluar": "6000",
+          "nilaiModal": "192000",
+          "jenis": "Log"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "masak",
+          "tanggal": "2026-11-29",
+          "barang": "minyak",
+          "kolom": "Hasil Produksi",
+          "masuk": "8000",
+          "keluar": "0",
+          "nilaiModal": "192000",
+          "jenis": "Log"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "masak",
+          "tanggal": "2026-11-29",
+          "barang": "kulitSisa",
+          "kolom": "Hasil Produksi",
+          "masuk": "100",
+          "keluar": "0",
+          "nilaiModal": "0",
+          "jenis": "Log"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "minyak",
+          "kolom": "Terbuang",
+          "masuk": "0",
+          "keluar": "50",
+          "nilaiModal": "1500",
+          "jenis": "Log"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "minyak",
+          "kolom": "Pakai Produksi",
+          "masuk": "0",
+          "keluar": "300",
+          "nilaiModal": "9000",
+          "jenis": "Log"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "minyak:botol150",
+          "kolom": "Hasil Produksi",
+          "masuk": "2",
+          "keluar": "0",
+          "nilaiModal": "15000",
+          "jenis": "Log"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "botol150",
+          "kolom": "Pakai Produksi",
+          "masuk": "0",
+          "keluar": "2",
+          "nilaiModal": "5000",
+          "jenis": "Log"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "segel",
+          "kolom": "Pakai Produksi",
+          "masuk": "0",
+          "keluar": "2",
+          "nilaiModal": "600",
+          "jenis": "Log"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "label",
+          "kolom": "Pakai Produksi",
+          "masuk": "0",
+          "keluar": "2",
+          "nilaiModal": "400",
+          "jenis": "Log"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "minyak:botol150",
+          "kolom": "Terbuang",
+          "masuk": "0",
+          "keluar": "1",
+          "nilaiModal": "7500",
+          "jenis": "Log"
+        }
+      ],
+      "terbuang": [
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "alasan": "Gagal QC",
+          "status": "Final",
+          "baris": [
+            {
+              "log": "LP-001",
+              "tahap": "packing:1",
+              "tanggal": "2026-11-30",
+              "barang": "minyak",
+              "kolom": "Terbuang",
+              "masuk": "0",
+              "keluar": "50",
+              "nilaiModal": "1500",
+              "jenis": "Log"
+            },
+            {
+              "log": "LP-001",
+              "tahap": "packing:1",
+              "tanggal": "2026-11-30",
+              "barang": "minyak:botol150",
+              "kolom": "Terbuang",
+              "masuk": "0",
+              "keluar": "1",
+              "nilaiModal": "7500",
+              "jenis": "Log"
+            }
+          ]
+        }
+      ],
+      "modal": {"modalBahan": "192000", "tambahan": "0", "total": "192000", "perDasar": "24"},
+      "sisa": "7650",
+      "waste": {"standar": "9000", "kurang": "1000", "total": "1200", "persen": "40/3", "diAtas": true},
+      "qc": "Lolos sebagian",
+      "status": "Dipacking",
+      "galatMasak": null,
+      "galatPacking": [null],
+      "galatSelesai": null,
+      "saldo": {
+        "kulitAyam": {"saldo": "-100", "modal": "32"},
+        "minyak": {"saldo": "9650", "modal": "24"},
+        "kulitSisa": {"saldo": "110", "modal": "10"},
+        "minyak:botol150": {"saldo": "2", "modal": "7000"},
+        "botol150": {"saldo": "-2", "modal": null},
+        "segel": {"saldo": "-2", "modal": null},
+        "label": {"saldo": "-2", "modal": null}
+      },
+      "peringatan": [
+        {"barang": "kulitAyam", "tanggal": "2026-11-29", "sebelum": "5900", "sesudah": "-100"},
+        {"barang": "botol150", "tanggal": "2026-11-30", "sebelum": "0", "sesudah": "-2"},
+        {"barang": "segel", "tanggal": "2026-11-30", "sebelum": "0", "sesudah": "-2"},
+        {"barang": "label", "tanggal": "2026-11-30", "sebelum": "0", "sesudah": "-2"}
+      ]
+    }
+  },
+  {
+    "name": "Tanpa snapshot packing, modal stok memakai saldo awal dan hasil masak",
+    "source": "PRD 158, 163, 165, 167, 171 dan 6.3",
+    "fn": "hitungMutasiLog",
+    "args": [
+      {
+        "id": "LP-001",
+        "resep": {
+          "versi": 2,
+          "barang": "minyak",
+          "jenis": "Produk",
+          "standar": 4500,
+          "biayaTambahan": 0,
+          "toleransi": 5,
+          "bahan": [{"barang": "kulitAyam", "takaran": 3000, "modal": 32, "menyusut": true, "sesudah": 5100}]
+        },
+        "masak": {
+          "tanggal": "2026-11-29",
+          "batch": 2,
+          "hasil": 8000,
+          "catatan": "Hasil kurang",
+          "sampingan": [{"barang": "kulitSisa", "jumlah": 100}]
+        },
+        "packing": [
+          {
+            "id": "1",
+            "tanggal": "2026-11-30",
+            "dibuang": 50,
+            "catatan": "Segel bocor",
+            "jumlahFoto": 1,
+            "baris": [
+              {
+                "barang": "minyak:botol150",
+                "isi": 150,
+                "jumlah": 2,
+                "gagal": 1,
+                "bahan": [
+                  {"barang": "botol150", "takaran": 1, "modal": 2500},
+                  {"barang": "segel", "takaran": 1, "modal": 300},
+                  {"barang": "label", "takaran": 1, "modal": 200}
+                ]
+              }
+            ]
+          }
+        ],
+        "stok": {
+          "kulitAyam": {"saldo": 5900, "modal": 32},
+          "minyak": {"saldo": 2000, "modal": 48},
+          "minyak:botol150": {"saldo": 1, "modal": 6000},
+          "kulitSisa": {"saldo": 10, "modal": 110}
+        }
+      }
+    ],
+    "expected": {
+      "mutasi": [
+        {
+          "log": "LP-001",
+          "tahap": "masak",
+          "tanggal": "2026-11-29",
+          "barang": "kulitAyam",
+          "kolom": "Pakai Produksi",
+          "masuk": "0",
+          "keluar": "6000",
+          "nilaiModal": "192000",
+          "jenis": "Log"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "masak",
+          "tanggal": "2026-11-29",
+          "barang": "minyak",
+          "kolom": "Hasil Produksi",
+          "masuk": "8000",
+          "keluar": "0",
+          "nilaiModal": "192000",
+          "jenis": "Log"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "masak",
+          "tanggal": "2026-11-29",
+          "barang": "kulitSisa",
+          "kolom": "Hasil Produksi",
+          "masuk": "100",
+          "keluar": "0",
+          "nilaiModal": "0",
+          "jenis": "Log"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "minyak",
+          "kolom": "Terbuang",
+          "masuk": "0",
+          "keluar": "50",
+          "nilaiModal": "1440",
+          "jenis": "Log"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "minyak",
+          "kolom": "Pakai Produksi",
+          "masuk": "0",
+          "keluar": "300",
+          "nilaiModal": "8640",
+          "jenis": "Log"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "minyak:botol150",
+          "kolom": "Hasil Produksi",
+          "masuk": "2",
+          "keluar": "0",
+          "nilaiModal": "14640",
+          "jenis": "Log"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "botol150",
+          "kolom": "Pakai Produksi",
+          "masuk": "0",
+          "keluar": "2",
+          "nilaiModal": "5000",
+          "jenis": "Log"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "segel",
+          "kolom": "Pakai Produksi",
+          "masuk": "0",
+          "keluar": "2",
+          "nilaiModal": "600",
+          "jenis": "Log"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "label",
+          "kolom": "Pakai Produksi",
+          "masuk": "0",
+          "keluar": "2",
+          "nilaiModal": "400",
+          "jenis": "Log"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "minyak:botol150",
+          "kolom": "Terbuang",
+          "masuk": "0",
+          "keluar": "1",
+          "nilaiModal": "7320",
+          "jenis": "Log"
+        }
+      ],
+      "terbuang": [
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "alasan": "Gagal QC",
+          "status": "Final",
+          "baris": [
+            {
+              "log": "LP-001",
+              "tahap": "packing:1",
+              "tanggal": "2026-11-30",
+              "barang": "minyak",
+              "kolom": "Terbuang",
+              "masuk": "0",
+              "keluar": "50",
+              "nilaiModal": "1440",
+              "jenis": "Log"
+            },
+            {
+              "log": "LP-001",
+              "tahap": "packing:1",
+              "tanggal": "2026-11-30",
+              "barang": "minyak:botol150",
+              "kolom": "Terbuang",
+              "masuk": "0",
+              "keluar": "1",
+              "nilaiModal": "7320",
+              "jenis": "Log"
+            }
+          ]
+        }
+      ],
+      "modal": {"modalBahan": "192000", "tambahan": "0", "total": "192000", "perDasar": "24"},
+      "sisa": "7650",
+      "waste": {"standar": "9000", "kurang": "1000", "total": "1200", "persen": "40/3", "diAtas": true},
+      "qc": "Lolos sebagian",
+      "status": "Dipacking",
+      "galatMasak": null,
+      "galatPacking": [null],
+      "galatSelesai": null,
+      "saldo": {
+        "kulitAyam": {"saldo": "-100", "modal": "32"},
+        "minyak": {"saldo": "9650", "modal": "144/5"},
+        "kulitSisa": {"saldo": "110", "modal": "10"},
+        "minyak:botol150": {"saldo": "2", "modal": "6880"},
+        "botol150": {"saldo": "-2", "modal": null},
+        "segel": {"saldo": "-2", "modal": null},
+        "label": {"saldo": "-2", "modal": null}
+      },
+      "peringatan": [
+        {"barang": "kulitAyam", "tanggal": "2026-11-29", "sebelum": "5900", "sesudah": "-100"},
+        {"barang": "botol150", "tanggal": "2026-11-30", "sebelum": "0", "sesudah": "-2"},
+        {"barang": "segel", "tanggal": "2026-11-30", "sebelum": "0", "sesudah": "-2"},
+        {"barang": "label", "tanggal": "2026-11-30", "sebelum": "0", "sesudah": "-2"}
+      ]
+    }
+  },
+  {
+    "name": "Hasil masak tersimpan sebelum packing",
+    "source": "PRD 163, 167 dan 171",
+    "fn": "hitungMutasiLog",
+    "args": [
+      {
+        "id": "LP-001",
+        "resep": {
+          "versi": 2,
+          "barang": "minyak",
+          "jenis": "Produk",
+          "standar": 4500,
+          "biayaTambahan": 0,
+          "toleransi": 5,
+          "bahan": [{"barang": "kulitAyam", "takaran": 3000, "modal": 32, "menyusut": true, "sesudah": 5100}]
+        },
+        "masak": {
+          "tanggal": "2026-11-29",
+          "batch": 2,
+          "hasil": 8000,
+          "catatan": "Hasil kurang",
+          "sampingan": [{"barang": "kulitSisa", "jumlah": 100}]
+        },
+        "packing": [],
+        "stok": {
+          "kulitAyam": {"saldo": 5900, "modal": 32},
+          "minyak": {"saldo": 2000, "modal": 24},
+          "minyak:botol150": {"saldo": 1, "modal": 6000},
+          "kulitSisa": {"saldo": 10, "modal": 110}
+        }
+      }
+    ],
+    "expected": {
+      "mutasi": [
+        {
+          "log": "LP-001",
+          "tahap": "masak",
+          "tanggal": "2026-11-29",
+          "barang": "kulitAyam",
+          "kolom": "Pakai Produksi",
+          "masuk": "0",
+          "keluar": "6000",
+          "nilaiModal": "192000",
+          "jenis": "Log"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "masak",
+          "tanggal": "2026-11-29",
+          "barang": "minyak",
+          "kolom": "Hasil Produksi",
+          "masuk": "8000",
+          "keluar": "0",
+          "nilaiModal": "192000",
+          "jenis": "Log"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "masak",
+          "tanggal": "2026-11-29",
+          "barang": "kulitSisa",
+          "kolom": "Hasil Produksi",
+          "masuk": "100",
+          "keluar": "0",
+          "nilaiModal": "0",
+          "jenis": "Log"
+        }
+      ],
+      "terbuang": [],
+      "modal": {"modalBahan": "192000", "tambahan": "0", "total": "192000", "perDasar": "24"},
+      "sisa": "8000",
+      "waste": {"standar": "9000", "kurang": "1000", "total": "1000", "persen": "100/9", "diAtas": true},
+      "qc": "—",
+      "status": "Dimasak",
+      "galatMasak": null,
+      "galatPacking": [],
+      "galatSelesai": "Simpan packing sebelum menyelesaikan Log.",
+      "saldo": {
+        "kulitAyam": {"saldo": "-100", "modal": "32"},
+        "minyak": {"saldo": "10000", "modal": "24"},
+        "kulitSisa": {"saldo": "110", "modal": "10"}
+      },
+      "peringatan": [{"barang": "kulitAyam", "tanggal": "2026-11-29", "sebelum": "5900", "sesudah": "-100"}]
+    }
+  },
+  {
+    "name": "Packing ditolak bila melebihi hasil Log",
+    "source": "PRD 167",
+    "fn": "hitungMutasiLog",
+    "args": [
+      {
+        "id": "LP-001",
+        "resep": {
+          "versi": 2,
+          "barang": "minyak",
+          "jenis": "Produk",
+          "standar": 4500,
+          "biayaTambahan": 0,
+          "toleransi": 5,
+          "bahan": [{"barang": "kulitAyam", "takaran": 3000, "modal": 32, "menyusut": true, "sesudah": 5100}]
+        },
+        "masak": {
+          "tanggal": "2026-11-29",
+          "batch": 2,
+          "hasil": 8000,
+          "catatan": "Hasil kurang",
+          "sampingan": [{"barang": "kulitSisa", "jumlah": 100}]
+        },
+        "packing": [
+          {
+            "id": "1",
+            "tanggal": "2026-11-30",
+            "dibuang": 9000,
+            "catatan": "Segel bocor",
+            "jumlahFoto": 1,
+            "baris": [
+              {
+                "barang": "minyak:botol150",
+                "isi": 150,
+                "jumlah": 2,
+                "gagal": 1,
+                "bahan": [
+                  {"barang": "botol150", "takaran": 1, "modal": 2500},
+                  {"barang": "segel", "takaran": 1, "modal": 300},
+                  {"barang": "label", "takaran": 1, "modal": 200}
+                ]
+              }
+            ],
+            "modalBelumDikemas": 30
+          }
+        ],
+        "stok": {
+          "kulitAyam": {"saldo": 5900, "modal": 32},
+          "minyak": {"saldo": 2000, "modal": 24},
+          "minyak:botol150": {"saldo": 1, "modal": 6000},
+          "kulitSisa": {"saldo": 10, "modal": 110}
+        }
+      }
+    ],
+    "error": "Melebihi sisa belum dikemas Log ini."
+  },
+  {
+    "name": "Salah isi gagal QC melebihi kemasan",
+    "source": "PRD 171",
+    "fn": "hitungMutasiLog",
+    "args": [
+      {
+        "id": "LP-001",
+        "resep": {
+          "versi": 2,
+          "barang": "minyak",
+          "jenis": "Produk",
+          "standar": 4500,
+          "biayaTambahan": 0,
+          "toleransi": 5,
+          "bahan": [{"barang": "kulitAyam", "takaran": 3000, "modal": 32, "menyusut": true, "sesudah": 5100}]
+        },
+        "masak": {
+          "tanggal": "2026-11-29",
+          "batch": 2,
+          "hasil": 8000,
+          "catatan": "Hasil kurang",
+          "sampingan": [{"barang": "kulitSisa", "jumlah": 100}]
+        },
+        "packing": [
+          {
+            "id": "1",
+            "tanggal": "2026-11-30",
+            "dibuang": 50,
+            "catatan": "Segel bocor",
+            "jumlahFoto": 1,
+            "baris": [
+              {
+                "barang": "minyak:botol150",
+                "isi": 150,
+                "jumlah": 20,
+                "gagal": 21,
+                "bahan": [
+                  {"barang": "botol150", "takaran": 1, "modal": 2500},
+                  {"barang": "segel", "takaran": 1, "modal": 300},
+                  {"barang": "label", "takaran": 1, "modal": 200}
+                ]
+              }
+            ],
+            "modalBelumDikemas": 30
+          }
+        ],
+        "stok": {
+          "kulitAyam": {"saldo": 5900, "modal": 32},
+          "minyak": {"saldo": 2000, "modal": 24},
+          "minyak:botol150": {"saldo": 1, "modal": 6000},
+          "kulitSisa": {"saldo": 10, "modal": 110}
+        }
+      }
+    ],
+    "error": "Tidak lolos QC tidak boleh melebihi jumlah dipacking."
+  },
+  {
+    "name": "Sub Produk menolak semua packing",
+    "source": "PRD 174",
+    "fn": "hitungMutasiLog",
+    "args": [
+      {
+        "id": "LP-001",
+        "resep": {
+          "versi": 2,
+          "barang": "minyak",
+          "jenis": "Sub Produk",
+          "standar": 4500,
+          "biayaTambahan": 0,
+          "toleransi": 5,
+          "bahan": [{"barang": "kulitAyam", "takaran": 3000, "modal": 32, "menyusut": true, "sesudah": 5100}]
+        },
+        "masak": {
+          "tanggal": "2026-11-29",
+          "batch": 2,
+          "hasil": 8000,
+          "catatan": "Hasil kurang",
+          "sampingan": [{"barang": "kulitSisa", "jumlah": 100}]
+        },
+        "packing": [
+          {
+            "id": "1",
+            "tanggal": "2026-11-30",
+            "dibuang": 50,
+            "catatan": "Segel bocor",
+            "jumlahFoto": 1,
+            "baris": [
+              {
+                "barang": "minyak:botol150",
+                "isi": 150,
+                "jumlah": 2,
+                "gagal": 1,
+                "bahan": [
+                  {"barang": "botol150", "takaran": 1, "modal": 2500},
+                  {"barang": "segel", "takaran": 1, "modal": 300},
+                  {"barang": "label", "takaran": 1, "modal": 200}
+                ]
+              }
+            ],
+            "modalBelumDikemas": 30
+          }
+        ],
+        "stok": {
+          "kulitAyam": {"saldo": 5900, "modal": 32},
+          "minyak": {"saldo": 2000, "modal": 24},
+          "minyak:botol150": {"saldo": 1, "modal": 6000},
+          "kulitSisa": {"saldo": 10, "modal": 110}
+        }
+      }
+    ],
+    "error": "Sub Produk tidak punya kemasan jual."
+  },
+  {
+    "name": "Log sebelum tanggal mulai tidak memengaruhi stok",
+    "source": "PRD 6.3",
+    "fn": "hitungMutasiLog",
+    "args": [
+      {
+        "id": "LP-001",
+        "resep": {
+          "versi": 2,
+          "barang": "minyak",
+          "jenis": "Produk",
+          "standar": 4500,
+          "biayaTambahan": 0,
+          "toleransi": 5,
+          "bahan": [{"barang": "kulitAyam", "takaran": 3000, "modal": 32, "menyusut": true, "sesudah": 5100}]
+        },
+        "masak": {
+          "tanggal": "2026-11-29",
+          "batch": 2,
+          "hasil": 8000,
+          "catatan": "Hasil kurang",
+          "sampingan": [{"barang": "kulitSisa", "jumlah": 100}]
+        },
+        "packing": [],
+        "stok": {
+          "kulitAyam": {"saldo": 5900, "modal": 32},
+          "minyak": {"saldo": 2000, "modal": 24},
+          "minyak:botol150": {"saldo": 1, "modal": 6000},
+          "kulitSisa": {"saldo": 10, "modal": 110}
+        },
+        "mulaiStok": "2026-11-30"
+      }
+    ],
+    "expected": {
+      "mutasi": [],
+      "terbuang": [],
+      "modal": {"modalBahan": "192000", "tambahan": "0", "total": "192000", "perDasar": "24"},
+      "sisa": "8000",
+      "waste": {"standar": "9000", "kurang": "1000", "total": "1000", "persen": "100/9", "diAtas": true},
+      "qc": "—",
+      "status": "Dimasak",
+      "galatMasak": null,
+      "galatPacking": [],
+      "galatSelesai": "Simpan packing sebelum menyelesaikan Log.",
+      "saldo": {},
+      "peringatan": []
+    }
+  },
+  {
+    "name": "Koreksi berat 6000 menjadi 5900 g pada tanggal sama",
+    "source": "PRD 167 dan 6.3",
+    "fn": "koreksiMutasiLog",
+    "args": [
+      {
+        "id": "LP-001",
+        "resep": {
+          "versi": 2,
+          "barang": "minyak",
+          "jenis": "Produk",
+          "standar": 4500,
+          "biayaTambahan": 0,
+          "toleransi": 5,
+          "bahan": [{"barang": "kulitAyam", "takaran": 3000, "modal": 32, "menyusut": true, "sesudah": 5100}]
+        },
+        "masak": {
+          "tanggal": "2026-11-29",
+          "batch": 2,
+          "hasil": 8000,
+          "catatan": "Hasil kurang",
+          "sampingan": [{"barang": "kulitSisa", "jumlah": 100}]
+        },
+        "packing": [],
+        "stok": {
+          "kulitAyam": {"saldo": 5900, "modal": 32},
+          "minyak": {"saldo": 2000, "modal": 24},
+          "minyak:botol150": {"saldo": 1, "modal": 6000},
+          "kulitSisa": {"saldo": 10, "modal": 110}
+        }
+      },
+      {
+        "id": "LP-001",
+        "resep": {
+          "versi": 2,
+          "barang": "minyak",
+          "jenis": "Produk",
+          "standar": 4500,
+          "biayaTambahan": 0,
+          "toleransi": 5,
+          "bahan": [{"barang": "kulitAyam", "takaran": 3000, "modal": 32, "menyusut": true, "sesudah": 5100, "sebelum": 5900}]
+        },
+        "masak": {
+          "tanggal": "2026-11-29",
+          "batch": 2,
+          "hasil": 8000,
+          "catatan": "Hasil kurang",
+          "sampingan": [{"barang": "kulitSisa", "jumlah": 100}]
+        },
+        "packing": [],
+        "stok": {
+          "kulitAyam": {"saldo": 5900, "modal": 32},
+          "minyak": {"saldo": 2000, "modal": 24},
+          "minyak:botol150": {"saldo": 1, "modal": 6000},
+          "kulitSisa": {"saldo": 10, "modal": 110}
+        }
+      }
+    ],
+    "expected": {
+      "mutasi": [
+        {
+          "log": "LP-001",
+          "tahap": "masak",
+          "tanggal": "2026-11-29",
+          "barang": "minyak",
+          "kolom": "Hasil Produksi",
+          "masuk": "0",
+          "keluar": "0",
+          "nilaiModal": "-3200",
+          "jenis": "Koreksi"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "masak",
+          "tanggal": "2026-11-29",
+          "barang": "kulitAyam",
+          "kolom": "Pakai Produksi",
+          "masuk": "100",
+          "keluar": "0",
+          "nilaiModal": "3200",
+          "jenis": "Koreksi"
+        }
+      ],
+      "terbuang": []
+    }
+  },
+  {
+    "name": "Koreksi yang tidak mengubah isi tidak membuat mutasi",
+    "source": "PRD 167 dan 6.3",
+    "fn": "koreksiMutasiLog",
+    "args": [
+      {
+        "id": "LP-001",
+        "resep": {
+          "versi": 2,
+          "barang": "minyak",
+          "jenis": "Produk",
+          "standar": 4500,
+          "biayaTambahan": 0,
+          "toleransi": 5,
+          "bahan": [{"barang": "kulitAyam", "takaran": 3000, "modal": 32, "menyusut": true, "sesudah": 5100}]
+        },
+        "masak": {
+          "tanggal": "2026-11-29",
+          "batch": 2,
+          "hasil": 8000,
+          "catatan": "Hasil kurang",
+          "sampingan": [{"barang": "kulitSisa", "jumlah": 100}]
+        },
+        "packing": [
+          {
+            "id": "1",
+            "tanggal": "2026-11-30",
+            "dibuang": 50,
+            "catatan": "Segel bocor",
+            "jumlahFoto": 1,
+            "baris": [
+              {
+                "barang": "minyak:botol150",
+                "isi": 150,
+                "jumlah": 2,
+                "gagal": 1,
+                "bahan": [
+                  {"barang": "botol150", "takaran": 1, "modal": 2500},
+                  {"barang": "segel", "takaran": 1, "modal": 300},
+                  {"barang": "label", "takaran": 1, "modal": 200}
+                ]
+              }
+            ],
+            "modalBelumDikemas": 30
+          }
+        ],
+        "stok": {
+          "kulitAyam": {"saldo": 5900, "modal": 32},
+          "minyak": {"saldo": 2000, "modal": 24},
+          "minyak:botol150": {"saldo": 1, "modal": 6000},
+          "kulitSisa": {"saldo": 10, "modal": 110}
+        }
+      },
+      {
+        "id": "LP-001",
+        "resep": {
+          "versi": 2,
+          "barang": "minyak",
+          "jenis": "Produk",
+          "standar": 4500,
+          "biayaTambahan": 0,
+          "toleransi": 5,
+          "bahan": [{"barang": "kulitAyam", "takaran": 3000, "modal": 32, "menyusut": true, "sesudah": 5100}]
+        },
+        "masak": {
+          "tanggal": "2026-11-29",
+          "batch": 2,
+          "hasil": 8000,
+          "catatan": "Hasil kurang",
+          "sampingan": [{"barang": "kulitSisa", "jumlah": 100}]
+        },
+        "packing": [
+          {
+            "id": "1",
+            "tanggal": "2026-11-30",
+            "dibuang": 50,
+            "catatan": "Segel bocor",
+            "jumlahFoto": 1,
+            "baris": [
+              {
+                "barang": "minyak:botol150",
+                "isi": 150,
+                "jumlah": 2,
+                "gagal": 1,
+                "bahan": [
+                  {"barang": "botol150", "takaran": 1, "modal": 2500},
+                  {"barang": "segel", "takaran": 1, "modal": 300},
+                  {"barang": "label", "takaran": 1, "modal": 200}
+                ]
+              }
+            ],
+            "modalBelumDikemas": 30
+          }
+        ],
+        "stok": {
+          "kulitAyam": {"saldo": 5900, "modal": 32},
+          "minyak": {"saldo": 2000, "modal": 24},
+          "minyak:botol150": {"saldo": 1, "modal": 6000},
+          "kulitSisa": {"saldo": 10, "modal": 110}
+        }
+      }
+    ],
+    "expected": {
+      "mutasi": [],
+      "terbuang": []
+    }
+  },
+  {
+    "name": "Koreksi pindah tanggal membalik packing lama dan mencatat ulang di tanggal baru",
+    "source": "PRD 167 dan 6.3",
+    "fn": "koreksiMutasiLog",
+    "args": [
+      {
+        "id": "LP-001",
+        "resep": {
+          "versi": 2,
+          "barang": "minyak",
+          "jenis": "Produk",
+          "standar": 4500,
+          "biayaTambahan": 0,
+          "toleransi": 5,
+          "bahan": [{"barang": "kulitAyam", "takaran": 3000, "modal": 32, "menyusut": true, "sesudah": 5100}]
+        },
+        "masak": {
+          "tanggal": "2026-11-29",
+          "batch": 2,
+          "hasil": 8000,
+          "catatan": "Hasil kurang",
+          "sampingan": [{"barang": "kulitSisa", "jumlah": 100}]
+        },
+        "packing": [
+          {
+            "id": "1",
+            "tanggal": "2026-11-30",
+            "dibuang": 50,
+            "catatan": "Segel bocor",
+            "jumlahFoto": 1,
+            "baris": [
+              {
+                "barang": "minyak:botol150",
+                "isi": 150,
+                "jumlah": 2,
+                "gagal": 1,
+                "bahan": [
+                  {"barang": "botol150", "takaran": 1, "modal": 2500},
+                  {"barang": "segel", "takaran": 1, "modal": 300},
+                  {"barang": "label", "takaran": 1, "modal": 200}
+                ]
+              }
+            ],
+            "modalBelumDikemas": 30
+          }
+        ],
+        "stok": {
+          "kulitAyam": {"saldo": 5900, "modal": 32},
+          "minyak": {"saldo": 2000, "modal": 24},
+          "minyak:botol150": {"saldo": 1, "modal": 6000},
+          "kulitSisa": {"saldo": 10, "modal": 110}
+        }
+      },
+      {
+        "id": "LP-001",
+        "resep": {
+          "versi": 2,
+          "barang": "minyak",
+          "jenis": "Produk",
+          "standar": 4500,
+          "biayaTambahan": 0,
+          "toleransi": 5,
+          "bahan": [{"barang": "kulitAyam", "takaran": 3000, "modal": 32, "menyusut": true, "sesudah": 5100}]
+        },
+        "masak": {
+          "tanggal": "2026-11-29",
+          "batch": 2,
+          "hasil": 8000,
+          "catatan": "Hasil kurang",
+          "sampingan": [{"barang": "kulitSisa", "jumlah": 100}]
+        },
+        "packing": [
+          {
+            "id": "1",
+            "tanggal": "2026-12-01",
+            "dibuang": 50,
+            "catatan": "Segel bocor",
+            "jumlahFoto": 1,
+            "baris": [
+              {
+                "barang": "minyak:botol150",
+                "isi": 150,
+                "jumlah": 2,
+                "gagal": 1,
+                "bahan": [
+                  {"barang": "botol150", "takaran": 1, "modal": 2500},
+                  {"barang": "segel", "takaran": 1, "modal": 300},
+                  {"barang": "label", "takaran": 1, "modal": 200}
+                ]
+              }
+            ],
+            "modalBelumDikemas": 30
+          }
+        ],
+        "stok": {
+          "kulitAyam": {"saldo": 5900, "modal": 32},
+          "minyak": {"saldo": 2000, "modal": 24},
+          "minyak:botol150": {"saldo": 1, "modal": 6000},
+          "kulitSisa": {"saldo": 10, "modal": 110}
+        }
+      }
+    ],
+    "expected": {
+      "mutasi": [
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "minyak:botol150",
+          "kolom": "Terbuang",
+          "masuk": "1",
+          "keluar": "0",
+          "nilaiModal": "7500",
+          "jenis": "Koreksi"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "label",
+          "kolom": "Pakai Produksi",
+          "masuk": "2",
+          "keluar": "0",
+          "nilaiModal": "400",
+          "jenis": "Koreksi"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "segel",
+          "kolom": "Pakai Produksi",
+          "masuk": "2",
+          "keluar": "0",
+          "nilaiModal": "600",
+          "jenis": "Koreksi"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "botol150",
+          "kolom": "Pakai Produksi",
+          "masuk": "2",
+          "keluar": "0",
+          "nilaiModal": "5000",
+          "jenis": "Koreksi"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "minyak:botol150",
+          "kolom": "Hasil Produksi",
+          "masuk": "0",
+          "keluar": "2",
+          "nilaiModal": "15000",
+          "jenis": "Koreksi"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "minyak",
+          "kolom": "Pakai Produksi",
+          "masuk": "300",
+          "keluar": "0",
+          "nilaiModal": "9000",
+          "jenis": "Koreksi"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "minyak",
+          "kolom": "Terbuang",
+          "masuk": "50",
+          "keluar": "0",
+          "nilaiModal": "1500",
+          "jenis": "Koreksi"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-12-01",
+          "barang": "minyak",
+          "kolom": "Terbuang",
+          "masuk": "0",
+          "keluar": "50",
+          "nilaiModal": "1500",
+          "jenis": "Koreksi"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-12-01",
+          "barang": "minyak",
+          "kolom": "Pakai Produksi",
+          "masuk": "0",
+          "keluar": "300",
+          "nilaiModal": "9000",
+          "jenis": "Koreksi"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-12-01",
+          "barang": "minyak:botol150",
+          "kolom": "Hasil Produksi",
+          "masuk": "2",
+          "keluar": "0",
+          "nilaiModal": "15000",
+          "jenis": "Koreksi"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-12-01",
+          "barang": "botol150",
+          "kolom": "Pakai Produksi",
+          "masuk": "0",
+          "keluar": "2",
+          "nilaiModal": "5000",
+          "jenis": "Koreksi"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-12-01",
+          "barang": "segel",
+          "kolom": "Pakai Produksi",
+          "masuk": "0",
+          "keluar": "2",
+          "nilaiModal": "600",
+          "jenis": "Koreksi"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-12-01",
+          "barang": "label",
+          "kolom": "Pakai Produksi",
+          "masuk": "0",
+          "keluar": "2",
+          "nilaiModal": "400",
+          "jenis": "Koreksi"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-12-01",
+          "barang": "minyak:botol150",
+          "kolom": "Terbuang",
+          "masuk": "0",
+          "keluar": "1",
+          "nilaiModal": "7500",
+          "jenis": "Koreksi"
+        }
+      ],
+      "terbuang": [
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "alasan": "Gagal QC",
+          "status": "Void",
+          "baris": [
+            {
+              "log": "LP-001",
+              "tahap": "packing:1",
+              "tanggal": "2026-11-30",
+              "barang": "minyak",
+              "kolom": "Terbuang",
+              "masuk": "0",
+              "keluar": "50",
+              "nilaiModal": "1500",
+              "jenis": "Log"
+            },
+            {
+              "log": "LP-001",
+              "tahap": "packing:1",
+              "tanggal": "2026-11-30",
+              "barang": "minyak:botol150",
+              "kolom": "Terbuang",
+              "masuk": "0",
+              "keluar": "1",
+              "nilaiModal": "7500",
+              "jenis": "Log"
+            }
+          ]
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-12-01",
+          "alasan": "Gagal QC",
+          "status": "Final",
+          "baris": [
+            {
+              "log": "LP-001",
+              "tahap": "packing:1",
+              "tanggal": "2026-12-01",
+              "barang": "minyak",
+              "kolom": "Terbuang",
+              "masuk": "0",
+              "keluar": "50",
+              "nilaiModal": "1500",
+              "jenis": "Log"
+            },
+            {
+              "log": "LP-001",
+              "tahap": "packing:1",
+              "tanggal": "2026-12-01",
+              "barang": "minyak:botol150",
+              "kolom": "Terbuang",
+              "masuk": "0",
+              "keluar": "1",
+              "nilaiModal": "7500",
+              "jenis": "Log"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "Void membalik seluruh mutasi dan membatalkan Stok Terbuang otomatis",
+    "source": "PRD 167 dan 6.3",
+    "fn": "voidMutasiLog",
+    "args": [
+      {
+        "id": "LP-001",
+        "resep": {
+          "versi": 2,
+          "barang": "minyak",
+          "jenis": "Produk",
+          "standar": 4500,
+          "biayaTambahan": 0,
+          "toleransi": 5,
+          "bahan": [{"barang": "kulitAyam", "takaran": 3000, "modal": 32, "menyusut": true, "sesudah": 5100}]
+        },
+        "masak": {
+          "tanggal": "2026-11-29",
+          "batch": 2,
+          "hasil": 8000,
+          "catatan": "Hasil kurang",
+          "sampingan": [{"barang": "kulitSisa", "jumlah": 100}]
+        },
+        "packing": [
+          {
+            "id": "1",
+            "tanggal": "2026-11-30",
+            "dibuang": 50,
+            "catatan": "Segel bocor",
+            "jumlahFoto": 1,
+            "baris": [
+              {
+                "barang": "minyak:botol150",
+                "isi": 150,
+                "jumlah": 2,
+                "gagal": 1,
+                "bahan": [
+                  {"barang": "botol150", "takaran": 1, "modal": 2500},
+                  {"barang": "segel", "takaran": 1, "modal": 300},
+                  {"barang": "label", "takaran": 1, "modal": 200}
+                ]
+              }
+            ],
+            "modalBelumDikemas": 30
+          }
+        ],
+        "stok": {
+          "kulitAyam": {"saldo": 5900, "modal": 32},
+          "minyak": {"saldo": 2000, "modal": 24},
+          "minyak:botol150": {"saldo": 1, "modal": 6000},
+          "kulitSisa": {"saldo": 10, "modal": 110}
+        }
+      }
+    ],
+    "expected": {
+      "mutasi": [
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "minyak:botol150",
+          "kolom": "Terbuang",
+          "masuk": "1",
+          "keluar": "0",
+          "nilaiModal": "7500",
+          "jenis": "Void"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "label",
+          "kolom": "Pakai Produksi",
+          "masuk": "2",
+          "keluar": "0",
+          "nilaiModal": "400",
+          "jenis": "Void"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "segel",
+          "kolom": "Pakai Produksi",
+          "masuk": "2",
+          "keluar": "0",
+          "nilaiModal": "600",
+          "jenis": "Void"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "botol150",
+          "kolom": "Pakai Produksi",
+          "masuk": "2",
+          "keluar": "0",
+          "nilaiModal": "5000",
+          "jenis": "Void"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "minyak:botol150",
+          "kolom": "Hasil Produksi",
+          "masuk": "0",
+          "keluar": "2",
+          "nilaiModal": "15000",
+          "jenis": "Void"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "minyak",
+          "kolom": "Pakai Produksi",
+          "masuk": "300",
+          "keluar": "0",
+          "nilaiModal": "9000",
+          "jenis": "Void"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "barang": "minyak",
+          "kolom": "Terbuang",
+          "masuk": "50",
+          "keluar": "0",
+          "nilaiModal": "1500",
+          "jenis": "Void"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "masak",
+          "tanggal": "2026-11-29",
+          "barang": "kulitSisa",
+          "kolom": "Hasil Produksi",
+          "masuk": "0",
+          "keluar": "100",
+          "nilaiModal": "0",
+          "jenis": "Void"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "masak",
+          "tanggal": "2026-11-29",
+          "barang": "minyak",
+          "kolom": "Hasil Produksi",
+          "masuk": "0",
+          "keluar": "8000",
+          "nilaiModal": "192000",
+          "jenis": "Void"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "masak",
+          "tanggal": "2026-11-29",
+          "barang": "kulitAyam",
+          "kolom": "Pakai Produksi",
+          "masuk": "6000",
+          "keluar": "0",
+          "nilaiModal": "192000",
+          "jenis": "Void"
+        }
+      ],
+      "terbuang": [
+        {
+          "log": "LP-001",
+          "tahap": "packing:1",
+          "tanggal": "2026-11-30",
+          "alasan": "Gagal QC",
+          "status": "Void",
+          "baris": [
+            {
+              "log": "LP-001",
+              "tahap": "packing:1",
+              "tanggal": "2026-11-30",
+              "barang": "minyak",
+              "kolom": "Terbuang",
+              "masuk": "0",
+              "keluar": "50",
+              "nilaiModal": "1500",
+              "jenis": "Log"
+            },
+            {
+              "log": "LP-001",
+              "tahap": "packing:1",
+              "tanggal": "2026-11-30",
+              "barang": "minyak:botol150",
+              "kolom": "Terbuang",
+              "masuk": "0",
+              "keluar": "1",
+              "nilaiModal": "7500",
+              "jenis": "Log"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "Void tanpa packing membalik hasil dan bahan saja",
+    "source": "PRD 167 dan 6.3",
+    "fn": "voidMutasiLog",
+    "args": [
+      {
+        "id": "LP-001",
+        "resep": {
+          "versi": 2,
+          "barang": "minyak",
+          "jenis": "Produk",
+          "standar": 4500,
+          "biayaTambahan": 0,
+          "toleransi": 5,
+          "bahan": [{"barang": "kulitAyam", "takaran": 3000, "modal": 32, "menyusut": true, "sesudah": 5100}]
+        },
+        "masak": {
+          "tanggal": "2026-11-29",
+          "batch": 2,
+          "hasil": 8000,
+          "catatan": "Hasil kurang",
+          "sampingan": [{"barang": "kulitSisa", "jumlah": 100}]
+        },
+        "packing": [],
+        "stok": {
+          "kulitAyam": {"saldo": 5900, "modal": 32},
+          "minyak": {"saldo": 2000, "modal": 24},
+          "minyak:botol150": {"saldo": 1, "modal": 6000},
+          "kulitSisa": {"saldo": 10, "modal": 110}
+        }
+      }
+    ],
+    "expected": {
+      "mutasi": [
+        {
+          "log": "LP-001",
+          "tahap": "masak",
+          "tanggal": "2026-11-29",
+          "barang": "kulitSisa",
+          "kolom": "Hasil Produksi",
+          "masuk": "0",
+          "keluar": "100",
+          "nilaiModal": "0",
+          "jenis": "Void"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "masak",
+          "tanggal": "2026-11-29",
+          "barang": "minyak",
+          "kolom": "Hasil Produksi",
+          "masuk": "0",
+          "keluar": "8000",
+          "nilaiModal": "192000",
+          "jenis": "Void"
+        },
+        {
+          "log": "LP-001",
+          "tahap": "masak",
+          "tanggal": "2026-11-29",
+          "barang": "kulitAyam",
+          "kolom": "Pakai Produksi",
+          "masuk": "6000",
+          "keluar": "0",
+          "nilaiModal": "192000",
+          "jenis": "Void"
+        }
+      ],
+      "terbuang": []
+    }
+  }
+]
