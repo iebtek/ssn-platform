@@ -108,6 +108,10 @@ export default function AcuanPacking() {
     return <CetakPacking packing={item} satuan={satuanItem} href={alamat} kembali={() => setCetak(false)} />;
   }
 
+  const kembali = <Kembali href={alamat} tujuan={judul} aksi={() => buka()} />;
+  const tombolCetak = tersimpan && !edit && <Button className={tombolUtamaHP} variant={bolehUbah ? "outline" : "default"}
+    onClick={() => setCetak(true)}>Cetak</Button>;
+
   return <div className="flex min-w-0 flex-1 flex-col gap-4">
     {!item ? <section className="flex min-w-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -135,21 +139,23 @@ export default function AcuanPacking() {
         }))} />
     </section> : <DuaKolom jenis="acuan"
       kepala={<>{tandaPrototipe}<KepalaDetail judul={judul} status={item.aktif ? "Aktif" : "Nonaktif"}
-        identitas={item.kode + (item.nama ? " · " + item.nama : "")} kembali={<Kembali href={alamat} tujuan={judul} aksi={() => buka()} />} />{umpan}</>}
+        identitas={item.kode + (item.nama ? " · " + item.nama : "")}
+        kembali={bolehUbah ? kembali : <div className="flex flex-wrap items-center justify-between gap-2">
+          {kembali}{tombolCetak}
+        </div>} />{umpan}</>}
       ringkasan={<RincianModal judul="Modal packing" keterangan={"Kode " + item.kode} baris={[
         ...baris.map(({ bahan, subtotal }) => ({ label: bahan.nama, nilai: rupiah(subtotal) })),
         { label: labelModal, nilai: modal, garis: true, tebal: true },
       ]} />}
-      bilah={(bolehUbah || tersimpan) && <BilahAcuan label={labelModal} nilai={modal}>
-        {bolehUbah && tersimpan && <Button className={tombolUtamaHP + " mr-auto text-red-900 dark:text-red-200"} variant="outline"
+      bilah={bolehUbah && <BilahAcuan label={labelModal} nilai={modal}>
+        {tersimpan && <Button className={tombolUtamaHP + " mr-auto text-red-900 dark:text-red-200"} variant="outline"
           onClick={() => setKonfirmasiHapus(true)}>Hapus</Button>}
         {edit ? <>
           <Button className={tombolUtamaHP} variant="outline" onClick={() => buka()}>Batal</Button>
           <Button className={tombolUtamaHP} onClick={simpan}>Simpan</Button>
         </> : <>
-          {tersimpan && <Button className={tombolUtamaHP} variant={bolehUbah ? "outline" : "default"}
-            onClick={() => setCetak(true)}>Cetak</Button>}
-          {bolehUbah && <Button className={tombolUtamaHP} onClick={() => buka(item, true)}>Ubah</Button>}
+          {tombolCetak}
+          <Button className={tombolUtamaHP} onClick={() => buka(item, true)}>Ubah</Button>
         </>}
       </BilahAcuan>}>
       <Kartu judul="Informasi">

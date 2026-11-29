@@ -16,4 +16,6 @@ Pembeli diuji memakai respons data contoh. Ukuran A4 mengikuti CSS cetak. Printe
 
 Revisi Owner lulus typecheck, lint, unit, dan build. Playwright P8h1 lulus 15/15 di Chromium 360, Chromium 1280, dan WebKit 360 pada Supabase jalur 1.
 
-Uji regresi tambahan di Chromium 360 menemukan satu kegagalan di `tests/p8a-acuan.spec.ts:288`. Tes lama masih menunggu takaran 3 batch (`9.000 g`) dan punya asersi sub-baris bahan packing. Asersi itu perlu diselaraskan dengan PRD 195–196. Wilayah tes revisi ini adalah `tests/p8h1-*`.
+Atas izin PM, asersi cetak kartu resep di P8a diselaraskan dengan PRD 195–196. Uji Inventory sempat menemukan modal packing muncul dua kali setelah penambahan tombol Cetak. Tombol dipindah ke kepala detail untuk Inventory, dan asersi akses serta modal yang sudah ada dipertahankan.
+
+Uji gabungan P8a dan P8h1 di jalur 1 mencakup 27 skenario. Chromium 360 lulus 9/9, WebKit 360 lulus 9/9, dan Chromium 1280 lulus 8/9 pada percobaan gabungan. Satu skenario Chromium 1280 kehabisan waktu di pemeriksaan tema setelah bagian cetak, lalu lulus saat dijalankan sendiri dengan batas waktu yang sama.

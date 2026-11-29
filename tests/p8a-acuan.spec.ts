@@ -285,16 +285,22 @@ test("Owner menyimpan Packing, mengaktifkan resep, dan mencetak tanpa modal", as
     const kartu = page.getByRole("article").filter({ has: page.getByRole("heading", { name: /Kartu Resep/ }) });
     await expect(kartu).toBeVisible();
     await expect(kartu.getByRole("heading", { name: /Kartu Resep/ })).toBeInViewport();
-    await expect(kartu.getByText("9.000 g")).toBeVisible();
+    const takaran = kartu.getByRole("table", { name: "Takaran untuk 1 batch" });
+    await expect(takaran.getByRole("columnheader")).toHaveText(["No", "Bahan", "Takaran (1 batch)", "Catatan"]);
+    await expect(takaran.getByRole("cell", { name: "3.000 g", exact: true })).toBeVisible();
     await expect(kartu.getByText("Berat sebelum diproses / Berat setelah diproses")).toHaveCount(2);
-    const kelompokPacking = (wadah: Locator) => wadah.getByRole("table", { name: "Bahan packing" })
-      .locator("tbody").filter({ has: page.getByRole("rowheader", { name: botol, exact: true }) });
-    const kelompokBotol = kelompokPacking(kartu);
-    await expect(kelompokBotol.getByRole("row")).toHaveCount(4);
-    await expect(kelompokBotol.getByRole("row").first()).toContainText("Isi 150 g");
-    for (const [indeks, nama] of [botol, "[Contoh] Segel Botol", "[Contoh] Label Roll 10×15"].entries()) {
-      await expect(kelompokBotol.getByRole("row").nth(indeks + 1).getByRole("cell")).toHaveText([nama, "1", "pcs"]);
-    }
+    const cekVarianKemasan = async (wadah: Locator) => {
+      const tabel = wadah.getByRole("table", { name: "Kemasan jual" });
+      await expect(tabel.getByRole("columnheader")).toHaveText(["Kemasan", "Isi per kemasan"]);
+      const baris = tabel.locator("tbody").getByRole("row");
+      await expect(baris).toHaveCount(3);
+      for (const [indeks, isi] of [
+        [botol, "150 g"], ["[Contoh] Botol 250 ml", "250 g"], ["[Contoh] Refill Pouch 250 g", "250 g"],
+      ].entries()) {
+        await expect(baris.nth(indeks).getByRole("cell")).toHaveText(isi);
+      }
+    };
+    await cekVarianKemasan(kartu);
     await expect(kartu.getByText(catatanUji)).toBeVisible();
     await expect(tombol(page, "Cetak").locator("svg")).toHaveCount(0);
     await expect(kartu).not.toContainText("Rp");
@@ -304,8 +310,7 @@ test("Owner menyimpan Packing, mengaktifkan resep, dan mencetak tanpa modal", as
     await expect(cetakan).toBeVisible();
     await expect(cetakan).not.toContainText("Rp");
     await expect(cetakan).toContainText(catatanUji);
-    await expect(kelompokPacking(cetakan).getByRole("row").nth(2).getByRole("cell"))
-      .toHaveText(["[Contoh] Segel Botol", "1", "pcs"]);
+    await cekVarianKemasan(cetakan);
     await expect(page.getByRole("navigation", { name: "Jejak halaman" })).toHaveCount(0);
     await page.emulateMedia({ media: "screen" });
 

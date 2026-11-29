@@ -14,3 +14,4 @@ Kartu resep memakai `KopCetak` Snara Food pada tampilan dan media cetak. Versi d
 - PRD 195–196 mengatur takaran 1 batch dan satu baris per varian Kemasan jual. Catatan penyusutan tetap dicetak per bahan yang menyusut.
 - PRD 197 menambahkan Hapus di mode Ubah pada Acuan Packing tersimpan. Mode Lihat dan Ubah memakai dialog serta aturan pemakaian yang sama. Hapus tetap untuk Owner dan Manager.
 - Cetak tersedia di mode Lihat pada Acuan Packing tersimpan bagi pengguna yang bisa membukanya. Kartu resep dan cetak Acuan Packing berbagi lembar A4, kop, dan kaki cetakan. Komposisi Acuan Packing dicetak per bahan, tanpa harga atau Kirim ke WA.
+- Inventory membuka Cetak dari kepala detail. Modal packing tetap tampil sekali di kartu ringkasan.
