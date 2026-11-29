@@ -16,6 +16,8 @@ export function TabelCK({
   judul,
   kolom,
   kolomAngka = [],
+  sembunyiHP = [],
+  ringkas,
   rows,
   toolbar,
   cari,
@@ -29,7 +31,9 @@ export function TabelCK({
   judul: string;
   kolom: string[];
   kolomAngka?: string[];
-  rows: { id: string; sel: ReactNode[]; aksi?: ReactNode }[];
+  sembunyiHP?: string[];
+  ringkas?: boolean;
+  rows: { id: string; sel: ReactNode[]; aksi?: ReactNode; berubah?: boolean }[];
   toolbar: ReactNode;
   cari?: ReactNode;
   pesan?: ReactNode;
@@ -77,14 +81,15 @@ export function TabelCK({
       )}
       <div
         onScrollCapture={(e) => setTergulir((e.target as HTMLElement).scrollLeft > 0)}
-        className="relative min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]"
+        className={"relative min-h-0 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]" + (ringkas ? "" : " flex-1")}
       >
         {(memuat || menyegarkan) && <GarisMemuat />}
         <Table aria-busy={memuat || menyegarkan || undefined} aria-label={judul} className="w-full">
           <TableHeader className="sticky top-0 z-10 bg-muted">
             <TableRow>
               {tampil.map((k, i) => (
-                <TableHead key={k} scope="col" angka={kolomAngka.includes(k)} className={i === 0 ? beku + " bg-muted" : undefined}>
+                <TableHead key={k} scope="col" angka={kolomAngka.includes(k)}
+                  className={(i === 0 ? beku + " bg-muted " : "") + (sembunyiHP.includes(k) ? "hidden md:table-cell" : "")}>
                   {k}
                 </TableHead>
               ))}
@@ -93,15 +98,16 @@ export function TabelCK({
           </TableHeader>
           <TableBody>
             {rows.slice((current - 1) * ukuran, current * ukuran).map((r) => (
-              <TableRow key={r.id} className="group hover:bg-muted">
+              <TableRow key={r.id} className={r.berubah ? "group bg-warning/30 hover:bg-warning/40" : "group hover:bg-muted"}>
                 {kolom.map((k, i) =>
                   disembunyikan.includes(k) ? null : (
                     <TableCell
                       key={k}
                       angka={kolomAngka.includes(k)}
                       className={
-                        (i === 0 ? beku + " bg-background group-hover:bg-muted " : "") +
-                        (k === "Nama" || k === "Nomor" ? "font-medium" : "")
+                        (i === 0 ? beku + (r.berubah ? " bg-transparent " : " bg-background group-hover:bg-muted ") : "") +
+                        (k === "Nama" || k === "Nomor" ? "font-medium " : "") +
+                        (sembunyiHP.includes(k) ? "hidden md:table-cell" : "")
                       }
                     >
                       {k === "Nama" && typeof r.sel[i] === "string"

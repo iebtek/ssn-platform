@@ -5,14 +5,16 @@
   @page { size: A4 portrait; margin: 15mm; }
   body:has(.nota-outlet) > :not(.nota-outlet) { display: none !important; }
   body:has(.nota-outlet), .nota-outlet { background: white; color: black; }
-  .nota-outlet { display: block; font-size: 11pt; }
-  .nota-outlet header { display: flex; justify-content: space-between; align-items: center; }
-  .nota-outlet h1 { font-size: 18pt; font-weight: bold; }
-  .nota-outlet img { width: 36mm; height: 18mm; object-fit: contain; }
-  .nota-outlet p { margin-block: .6em; }
-  .nota-outlet table { width: 100%; border-collapse: collapse; margin-block: 1em; }
-  .nota-outlet :is(th, td) { padding: .4em; border-bottom: 1px solid; }
+  .nota-outlet { display: flex; flex-direction: column; min-height: 245mm; font-size: 10pt; }
+  .nota-outlet header { align-items: flex-start; border-color: currentColor; }
+  .nota-outlet h1 { font-size: 17pt; font-weight: bold; }
+  .nota-outlet table { width: 100%; border-collapse: collapse; }
+  .nota-outlet :is(th, td) { padding: .55em .4em; }
+  .nota-outlet :is(thead, tbody) :is(th, td) { border-bottom: 1px solid var(--border); }
+  .nota-outlet tr > :first-child { padding-inline-start: 1em; }
+  .nota-outlet tr > :last-child { padding-inline-end: 1em; }
   .nota-outlet :is(th, td):not(.text-right) { text-align: left; }
   .nota-outlet thead { display: table-header-group; }
+  .nota-outlet thead th { background: var(--muted); print-color-adjust: exact; }
   .nota-outlet tr { break-inside: avoid; }
 }

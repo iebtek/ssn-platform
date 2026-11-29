@@ -1,83 +1,70 @@
-import { setelah } from "../_bersama/tanggal-ck";
-
-const bahanBaku = [
-  { id: "kulit-ayam", nama: "[Contoh] Kulit Ayam", satuan: "g", modal: 32, menyusut: true },
-  { id: "minyak-goreng", nama: "[Contoh] Minyak Goreng", satuan: "ml", modal: 18 },
-  { id: "bawang-putih", nama: "[Contoh] Bawang Putih", satuan: "g", modal: 20, menyusut: true },
-  { id: "bahan-kencur", nama: "[Contoh] Kencur", satuan: "g", modal: 30 },
-  { id: "garam", nama: "[Contoh] Garam", satuan: "g", modal: 8 },
-  { id: "tapioka", nama: "[Contoh] Tepung Tapioka", satuan: "g", modal: 14 },
-  { id: "daging-ayam", nama: "[Contoh] Daging Ayam", satuan: "g", modal: 40 },
-  { id: "kulit-pangsit", nama: "[Contoh] Kulit Pangsit", satuan: "lembar", modal: 450 },
-  { id: "bahan-botol-150", nama: "[Contoh] Botol 150 ml", satuan: "pcs", modal: 2500 },
-  { id: "bahan-botol-250", nama: "[Contoh] Botol 250 ml", satuan: "pcs", modal: 3000 },
-  { id: "segel", nama: "[Contoh] Segel Botol", satuan: "pcs", modal: 300 },
-  { id: "label", nama: "[Contoh] Label Roll 10×15", satuan: "pcs", modal: 200 },
-  { id: "pouch", nama: "[Contoh] Pouch 250 g", satuan: "pcs", modal: 800 },
-  { id: "plastik", nama: "[Contoh] Plastik Vakum 250 g", satuan: "pcs", modal: 500 },
-  { id: "kerupuk", nama: "[Contoh] Kerupuk Kemasan", satuan: "pcs", modal: 8500, bisaDijualKeOutlet: true, masuk: 80, harga: 12_000 },
+export const katalogJual = [
+  { id: "minyak-150", nama: "[Contoh] Minyak Bawang Botol 150 ml", jenis: "Produk", kategori: "Bumbu", satuan: "botol", masuk: 10, modal: 9600, harga: 18000 },
+  { id: "minyak-250", nama: "[Contoh] Minyak Bawang Botol 250 ml", jenis: "Produk", kategori: "Bumbu", satuan: "botol", masuk: 6, modal: 14500, harga: 28000 },
+  { id: "minyak-refill", nama: "[Contoh] Minyak Bawang Refill 250 g", jenis: "Produk", kategori: "Bumbu", satuan: "pouch", masuk: 6, modal: 12000, harga: 24000 },
+  { id: "kemasan-kencur", nama: "[Contoh] Bumbu Kencur Plastik Vakum 250 g", jenis: "Produk", kategori: "Bumbu", satuan: "pcs", masuk: 100, modal: 8900, harga: 35000 },
+  { id: "wonton-pack", nama: "[Contoh] Wonton Plastik isi 10 pcs", jenis: "Produk", kategori: "Frozen", satuan: "pack", masuk: 20, modal: 16200, harga: 15000 },
+  { id: "kerupuk", nama: "[Contoh] Kerupuk Kemasan", jenis: "Bahan Baku", kategori: "Dagang", satuan: "pcs", masuk: 80, modal: 8500, harga: 12000 },
+  { id: "cup-sablon", nama: "[Contoh] Cup Sablon 16 oz", jenis: "Bahan Baku", kategori: "Dagang", satuan: "pcs", masuk: 30, modal: 650, harga: null },
 ] as const;
 
-const produk = [
-  { id: "minyak-bawang", nama: "[Contoh] Minyak Bawang", jenis: "Produksi", satuan: "g", masuk: 4500, harga: null },
-  { id: "kencur", nama: "[Contoh] Bumbu Kencur", jenis: "Produksi", satuan: "g", masuk: 25_000, harga: null },
-  { id: "adonan", nama: "[Contoh] Adonan Wonton", jenis: "Sub Produk", satuan: "g", masuk: 24_000, harga: null },
-  { id: "wonton", nama: "[Contoh] Wonton", jenis: "Produksi", satuan: "pcs", masuk: 400, harga: 1500 },
-  { id: "minyak-150", nama: "[Contoh] Minyak Bawang Botol 150 ml", jenis: "Produk kemasan", satuan: "pcs", masuk: 10, harga: 18_000 },
-  { id: "minyak-250", nama: "[Contoh] Minyak Bawang Botol 250 ml", jenis: "Produk kemasan", satuan: "pcs", masuk: 6, harga: 28_000 },
-  { id: "minyak-refill", nama: "[Contoh] Minyak Bawang Refill 250 g", jenis: "Produk kemasan", satuan: "pcs", masuk: 6, harga: 24_000 },
-  { id: "kemasan-kencur", nama: "[Contoh] Bumbu Kencur Plastik Vakum 250 g", jenis: "Produk kemasan", satuan: "pcs", masuk: 100, harga: 35_000 },
-] as const;
+export const pembeliContoh = ["Outlet Contoh 1", "Outlet Contoh 2", "Outlet Contoh 3", "Pembeli Umum Contoh"] as const;
 
-export const katalogOutlet = [
-  ...produk,
-  ...bahanBaku.flatMap((bahan) =>
-    "bisaDijualKeOutlet" in bahan && bahan.bisaDijualKeOutlet ? [{ ...bahan, jenis: "Bahan Baku" as const }] : []),
-];
-
-export const outlet = ["Outlet Contoh 1", "Outlet Contoh 2", "Outlet Contoh 3"] as const;
-
-export type Barang = (typeof katalogOutlet)[number];
-export type Baris = { barang: Barang["id"]; jumlah: string; harga: string };
+export type Barang = (typeof katalogJual)[number];
+export type IdBarang = Barang["id"];
+export type Baris = { barang: IdBarang; jumlah: string; harga: string; hargaAwal?: string };
 export type Nota = {
   nomor: string;
   tanggal: string;
-  outlet: string;
-  status: "Draf" | "Tersimpan" | "Void";
+  pembeli: string;
+  pencatat: string;
+  status: "Draf" | "Final" | "Void";
   baris: Baris[];
   catatan: string;
   riwayat: { id: number; status: string; waktu: string; catatan?: string }[];
 };
 
-const besok = (hari: string) => setelah(hari, 1);
-export const barang = (id: Baris["barang"]) => katalogOutlet.find((p) => p.id === id)!;
+export const barang = (id: IdBarang) => katalogJual.find((p) => p.id === id)!;
 export function angka(nilai: string) {
   const parsed = Number(nilai);
-  return nilai && Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
+  return nilai.trim() && Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
 }
 export const subtotal = (row: Baris) => Math.round((angka(row.jumlah) ?? 0) * (angka(row.harga) ?? 0));
 export const total = (nota: Nota) => nota.baris.reduce((jumlah, row) => jumlah + subtotal(row), 0);
 
-export function notaContoh(hari: string): Nota[] {
-  const penjualan: Nota = {
-    nomor: "PJ-CONTOH-001", tanggal: besok(hari), outlet: outlet[0], status: "Tersimpan",
-    baris: [{ barang: "wonton", jumlah: "120", harga: "1500" }], catatan: "[Contoh] Antar bersama pesanan siang.",
-    riwayat: [{ id: 1, status: "Tersimpan", waktu: besok(hari) + "T03:00:00Z" }],
-  };
-  return [penjualan];
+function baris(barang: IdBarang, jumlah: number, harga: number, hargaAwal = harga): Baris {
+  return { barang, jumlah: String(jumlah), harga: String(harga), hargaAwal: String(hargaAwal) };
+}
+function nota(nomor: string, tanggal: string, pembeli: string, status: Nota["status"], baris: Baris[], catatan = ""): Nota {
+  return { nomor, tanggal, pembeli, pencatat: "Inventory", status, baris, catatan,
+    riwayat: [{ id: 1, status, waktu: tanggal + "T03:00:00Z" }] };
+}
+export const notaContoh = [
+  nota("PJ-20261129-003", "2026-11-29", pembeliContoh[1], "Draf", [
+    baris("minyak-150", 15, 19000), baris("wonton-pack", 5, 15000), baris("kerupuk", 10, 10200, 12000),
+  ], "Kirim sore"),
+  nota("PJ-20261129-002", "2026-11-29", pembeliContoh[0], "Final", [
+    baris("minyak-150", 10, 18000), baris("minyak-250", 5, 28000), baris("wonton-pack", 15, 15000), baris("kerupuk", 5, 14000),
+  ]),
+  nota("PJ-20261128-001", "2026-11-28", pembeliContoh[2], "Void", [
+    baris("minyak-250", 6, 28000), baris("minyak-refill", 3, 24000),
+  ]),
+];
+
+function keluar(daftar: Nota[], item: IdBarang, kecuali?: string) {
+  return daftar.reduce((jumlah, d) => jumlah + (d.status === "Final" && d.nomor !== kecuali
+    ? d.baris.reduce((qty, r) => qty + (r.barang === item ? angka(r.jumlah) ?? 0 : 0), 0) : 0), 0);
 }
 
-export function cekStok(nota: Nota, daftar: Nota[], hari: string) {
+export function stokTersedia(item: IdBarang, daftar: Nota[], kecuali?: string) {
+  // Stok contoh merupakan saldo setelah nota Final bawaan.
+  return barang(item).masuk + keluar(notaContoh, item) - keluar(daftar, item, kecuali);
+}
+
+export function cekStok(nota: Nota, daftar: Nota[]) {
   return nota.baris.flatMap((row) => {
-    const item = barang(row.barang);
-    const penjualan = daftar.filter((d) => d.nomor !== nota.nomor && d.status === "Tersimpan")
-      .map((d) => ({ tanggal: d.tanggal, jumlah: angka(d.baris.find((r) => r.barang === row.barang)?.jumlah ?? "") ?? 0 }));
-    const diminta = angka(row.jumlah) ?? 0;
-    const tanggalUji = [...new Set([nota.tanggal, hari, ...penjualan.map((d) => d.tanggal)])].sort();
-    const pertamaMinus = tanggalUji.find((tgl) => tgl >= nota.tanggal && tersedia(tgl) < diminta);
-    function tersedia(tgl: string) {
-      return (tgl >= hari ? item.masuk : 0) - penjualan.reduce((n, d) => n + (d.tanggal <= tgl ? d.jumlah : 0), 0);
-    }
-    return pertamaMinus ? [{ item, tanggal: pertamaMinus, jumlah: tersedia(pertamaMinus), diminta }] : [];
+    const stok = stokTersedia(row.barang, daftar, nota.nomor);
+    const dijual = angka(row.jumlah) ?? 0;
+    return dijual > stok ? [{ item: barang(row.barang), stok, dijual, jadi: stok - dijual }] : [];
   });
 }
