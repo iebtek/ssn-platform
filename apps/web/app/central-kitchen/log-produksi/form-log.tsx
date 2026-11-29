@@ -224,7 +224,7 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
       </div>)}
     </dl> : <div className="grid gap-3 sm:grid-cols-2">
       <Isian id="tanggal-masak" label="Tanggal Masak"><PilihTanggal id="tanggal-masak" nilai={tanggal} ubah={setTanggal} /></Isian>
-      <Isian id="batch-masak" label="Batch"><Angka id="batch-masak" label="Batch" nilai={batch} ubah={setBatch} /></Isian>
+      <Isian id="batch-masak" label="Batch"><Angka id="batch-masak" label="Batch" nilai={batch} desimal={0} ubah={setBatch} /></Isian>
       <Isian id="real-masak" label={"Hasil Real" + (satuan ? " (" + satuan + ")" : "")}>
         <Angka id="real-masak" label="Hasil Real" nilai={real} ubah={setReal} />
       </Isian>
@@ -386,8 +386,8 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
               }));
               return { id: r.id, nilai: [
                 <div key="nama" className="w-44 truncate sm:w-56" title={nama}>{nama}<p className="text-xs text-muted-foreground">{rincianIsi(r.id, n(r.jumlah))}</p></div>,
-                <div key="jumlah" className="ml-auto w-20"><Angka label={"Dipacking " + nama} nilai={r.jumlah} ubah={(v) => ubah("jumlah", v)} /></div>,
-                <div key="gagal" className="ml-auto w-20"><Angka label={"Tidak lolos QC " + nama} nilai={r.gagal} ubah={(v) => ubah("gagal", v)} /></div>,
+                <div key="jumlah" className="ml-auto w-20"><Angka label={"Dipacking " + nama} nilai={r.jumlah} desimal={0} ubah={(v) => ubah("jumlah", v)} /></div>,
+                <div key="gagal" className="ml-auto w-20"><Angka label={"Tidak lolos QC " + nama} nilai={r.gagal} desimal={0} ubah={(v) => ubah("gagal", v)} /></div>,
                 formatNumber(Math.max(0, n(r.jumlah) - n(r.gagal))),
               ] };
           })} />

@@ -44,9 +44,9 @@ export function Kembali({ href, judul, aksi }: { href: string; judul: string; ak
 export function Angka({ label, nilai, ubah, disabled, id, desimal = 3 }: {
   desimal?: number; label: string; nilai: string; ubah: (nilai: string) => void; disabled?: boolean; id?: string;
 }) {
-  return <InputAngka id={id} aria-label={label} value={nilai} disabled={disabled} desimal={desimal} ketat
+  return <InputAngka id={id} aria-label={label} value={nilai} disabled={disabled} desimal={desimal}
     className={latarIsian + " text-right tabular-nums"}
-    ubah={(v) => { if (!v.startsWith("−")) ubah(v); }} />;
+    ubah={ubah} />;
 }
 
 export function Isian({ id, label, children }: { id: string; label: string; children: ReactNode }) {

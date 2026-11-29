@@ -91,9 +91,7 @@ export function Frekuensi({ tersimpan }: { tersimpan: unknown }) {
             <Isian label="Ulangi setiap">
               <Angka
                 value={String(draft.setiap || "")}
-                ubah={(v) => {
-                  if (/^\d*$/.test(v)) field("setiap", Number(v));
-                }}
+                ubah={(v) => field("setiap", Number(v))}
                 positif
                 desimal={0}
               />
@@ -147,10 +145,8 @@ export function Frekuensi({ tersimpan }: { tersimpan: unknown }) {
                   <InputAngka
                     aria-label="Tanggal"
                     value={draft.tanggal ? formatNumber(draft.tanggal) : ""}
-                    ubah={(v) => {
-                      if (!v.includes(",")) field("tanggal", Number(v.replaceAll(".", "")));
-                    }}
-                    ketat nonNegatif desimal={0}
+                    ubah={(v) => field("tanggal", Number(v.replaceAll(".", "")))}
+                    desimal={0}
                     aria-invalid={!tanggalSah}
                   />
                 </Isian>

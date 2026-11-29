@@ -1,13 +1,18 @@
-export function formatIsianAngka(teks: string, kursor: number, { uang = false, desimal, maju = false }: {
+export function formatIsianAngka(teks: string, kursor: number, { uang = false, desimal, maju = false, bolehNegatif = false }: {
   uang?: boolean;
   desimal?: number;
   maju?: boolean;
+  bolehNegatif?: boolean;
 } = {}) {
-  const bersih = teks.trim().replace(/^([-−]?)Rp\s*/i, "$1").replaceAll(".", "");
+  if (/\s/.test(teks)) return;
+  const tanpaRp = uang ? teks.replace(/^([-−]?)Rp/i, "$1") : teks;
+  const bersih = tanpaRp.replaceAll(".", "");
   if (!/^[-−]?\d*(,\d*)?$/.test(bersih)) return;
 
   const negatif = /^[-−]/.test(bersih);
+  if (negatif && !bolehNegatif) return;
   const [bulat, pecahan] = bersih.replace(/^[-−]/, "").split(",");
+  if (desimal === 0 && pecahan !== undefined) return;
   if (desimal !== undefined && (pecahan?.length ?? 0) > desimal) return;
 
   const digit = bulat.replace(/^0+(?=\d)/, "") || (pecahan === undefined ? "" : "0");

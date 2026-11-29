@@ -83,7 +83,7 @@ export function Angka({ label, nilai, ubah, satuan, ringkas }: {
   const galat = Number.isFinite(nilai) ? undefined : teks ? "Periksa nilai angka." : "Isi angka.";
   return <div className={"flex min-w-0 items-center gap-1.5 " + (ringkas ? "ml-auto max-w-28" : "")}>
     <InputAngka className="min-w-0 bg-background text-right tabular-nums" aria-label={label}
-      value={teks} ketat nonNegatif desimal={3}
+      value={teks} desimal={3}
       aria-invalid={!!galat} aria-description={galat} title={galat} placeholder="Isi angka" required
       ref={(el) => el?.setCustomValidity(galat ?? "")}
       ubah={(teks) => {

@@ -35,9 +35,8 @@ export function Angka({
     uang && value && Number.isFinite(Number(value)) && (!fokus || (pecahan?.length ?? 0) > 2);
   const sah =
     !value ||
-    (/^-?\d+(\.\d*)?$/.test(value) &&
+    (/^\d+(\.\d*)?$/.test(value) &&
       Number.isFinite(Number(value)) &&
-      Number(value) >= 0 &&
       (!positif || Number(value) > 0) &&
       (desimal === undefined || (pecahan?.length ?? 0) <= desimal));
   return (
@@ -45,8 +44,7 @@ export function Angka({
       id={id}
       className={latarIsian}
       uang={uang}
-      desimal={uang ? 2 : undefined}
-      ketat
+      desimal={uang ? 2 : desimal === 0 ? 0 : undefined}
       placeholder={placeholder}
       value={tampilanUang ? formatUangP3(Number(value)) : tampil}
       required={wajib}
@@ -59,7 +57,7 @@ export function Angka({
         setFokus(false);
         if (value && Number(value) === 0) ubah("0");
       }}
-      ubah={(nilai) => ubah(nilai.replace("−", "-").replaceAll(".", "").replace(",", "."))}
+      ubah={(nilai) => ubah(nilai.replaceAll(".", "").replace(",", "."))}
     />
   );
 }
