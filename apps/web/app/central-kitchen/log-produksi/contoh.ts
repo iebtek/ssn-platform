@@ -14,6 +14,7 @@ export const bahan = {
   pouch: { nama: "[Contoh] Pouch 250 g", satuan: "pcs", harga: 800, saldo: 500 },
   plastik: { nama: "[Contoh] Plastik Vakum 250 g", satuan: "pcs", harga: 600, saldo: 500 },
   kerupuk: { nama: "[Contoh] Kerupuk Kemasan", satuan: "pcs", harga: 8000, saldo: 250, hargaOutlet: 12000 },
+  kulitSisa: { nama: "[Contoh] Kulit sisa Minyak Bawang", satuan: "g", harga: 0, saldo: 0 },
   adonan: { nama: "[Contoh] Adonan Wonton", satuan: "g", harga: 32, saldo: 4800 },
 };
 export type Bahan = keyof typeof bahan;
@@ -30,10 +31,11 @@ type Takaran = { bahan: Bahan; jumlah: number; susut?: boolean };
 export type Produk = {
   id: string; nama: string; standar: number; satuan: string; versi: number; biaya: number;
   toleransi: number; resep: readonly Takaran[]; kemasan: readonly Kemasan[];
-  jenis: "Produk" | "Sub Produk"; hargaOutlet?: number;
+  jenis: "Produk" | "Sub Produk"; hargaOutlet?: number; sampingan?: Bahan;
 };
 export const produk: readonly Produk[] = [
   { id: "minyak", jenis: "Produk", nama: "[Contoh] Minyak Bawang", standar: 4500, satuan: "g", versi: 2, biaya: 10, toleransi: 5,
+    sampingan: "kulitSisa",
     resep: [{ bahan: "kulitAyam", jumlah: 3000, susut: true }, { bahan: "minyak", jumlah: 4000 }, { bahan: "bawang", jumlah: 600, susut: true }],
     kemasan: [
       { id: "botol150", isi: 150, produk: "[Contoh] Minyak Bawang Botol 150 ml", hargaOutlet: 18000 },

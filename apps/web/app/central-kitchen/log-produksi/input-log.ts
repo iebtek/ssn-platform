@@ -2,11 +2,11 @@ import { kebutuhanMasakLog, type BahanPackingLog, type PackingLog, type ResepLog
 import { acuanPacking, bahan, cariProduk, type JenisKemasan, type Produk } from "./contoh";
 import type { LogMasak, Packing } from "./sesi";
 
-export function resepLog(p: Produk, timbang?: LogMasak["timbang"]): ResepLog {
+export function resepLog(p: Produk, masak?: Pick<LogMasak, "timbang" | "sebelum">): ResepLog {
   return {
     versi: p.versi, barang: p.id, jenis: p.jenis, standar: p.standar, biayaTambahan: p.biaya, toleransi: p.toleransi,
     bahan: p.resep.map((t) => ({
-      barang: t.bahan, takaran: t.jumlah, modal: bahan[t.bahan].harga, menyusut: t.susut, sesudah: timbang?.[t.bahan],
+      barang: t.bahan, takaran: t.jumlah, modal: bahan[t.bahan].harga, menyusut: t.susut, sebelum: masak?.sebelum?.[t.bahan], sesudah: masak?.timbang[t.bahan],
     })),
   };
 }
@@ -25,6 +25,6 @@ export function packingLog(produk: string, packing: Packing, id: string): Packin
   };
 }
 
-export function kebutuhanLog(p: Produk, batch: number) {
-  return p.resep.map((t) => ({ id: t.bahan, ...bahan[t.bahan], butuh: Number(kebutuhanMasakLog(t.jumlah, batch).decimal(3)) }));
+export function kebutuhanLog(p: Produk, batch: number, sebelum?: LogMasak["sebelum"]) {
+  return p.resep.map((t) => ({ id: t.bahan, ...bahan[t.bahan], butuh: Number(kebutuhanMasakLog(t.jumlah, batch, sebelum?.[t.bahan]).decimal(3)) }));
 }
