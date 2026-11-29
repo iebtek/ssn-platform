@@ -92,3 +92,23 @@ Semua mutasi stok memakai fungsi buku stok fase 1 yang sama (penulis tunggal `ka
 | T3 | Log/Penjualan bertanggal mundur | ✅ **Owner 29 Nov (3 A)**, sesuai PRD 6.4 baris 7–8 (keputusan 144/146): Telat Input hanya bila tanggal dokumen ≤ opname final barang itu **dan** disimpan sesudah opname final. Fungsi Telat Input fase 1 diperluas ke mutasi Log dan Penjualan. |
 | T4 | Bentuk audit & rekam kinerja tim | Menunggu bahasan owner (4 B). Kolom jejak + `riwayat_status` + `riwayat_harga_jual` sudah menyiapkan dasarnya. |
 | T5 | Stok awal produk (belum dikemas, Varian, Sub Produk) saat live | Diisi lewat Stok Opname pertama (pola stok awal fase 1). |
+| T6 | **Siapa boleh membuat/mengubah Acuan Packing?** Draf bagian 1 dan P9f: Owner, Manager, Inventory. Prototipe `acuan-packing/page.tsx:46`: hanya Owner/Manager. PRD tidak menyebut. | Menunggu owner. Usulan PM: **Owner/Manager saja**, mengikuti prototipe yang sudah dicoba owner; Acuan Packing menentukan modal semua varian, setara Aktifkan resep. Bila diputuskan, P9f disesuaikan. |
+
+## 7. Masukan audit P9g (29 Nov) — dimasukkan ke rancangan final
+
+Sumber: `AUDIT-FASE2-PROTOTIPE.md` bagian "Masukan untuk skema database fase 2". Usulan PM berikut berlaku saat skema difinalkan (setelah owner OK prototipe + bahasan audit T4).
+
+| # | Masukan | Usulan PM |
+|---|---|---|
+| 1 | Rencana: prototipe = satu dokumen per tanggal berisi beberapa produk (PRD 161/191), draf = satu nomor per produk. | **Ikuti prototipe**: `ck.rencana_produksi` = kepala per tanggal (nomor cetak bersama), `ck.rencana_baris` = produk/versi/batch/pic/prioritas. Unik (tanggal, produk). Log merujuk `rencana_baris_id`. Void sebagian hanya baris yang belum dimasak. |
+| 2 | Packing: tanggal/PIC bercampur dengan baris varian; QC dan foto hanya menunjuk Log. | Tambah `ck.log_packing_kejadian` (id, log_id, tanggal, pic, jumlah_terbuang, catatan_qc). `log_packing` (baris varian) dan `log_foto_qc` (1–3 foto) merujuk kejadian. Dokumen Gagal QC otomatis dan mutasi stok juga merujuk kejadian. |
+| 3 | Dokumen Gagal QC lintas barang. | Stok Terbuang otomatis boleh berisi varian dan hasil belum dikemas. Validator foto manual dikecualikan bila foto QC kejadian sudah ada. Foto privat, hak lihat sama dengan Stok Terbuang. Koreksi/Void hanya lewat Log, atomik. |
+| 4 | Harga Aktif vs Diganti, snapshot packing. | Sesuai P9f: Draf dan Aktif membaca harga sekarang, Diganti membaca salinan saat aktivasi. Log menyimpan snapshot per tahap (harga bahan masak, modal belum dikemas, komposisi + harga bahan packing) supaya koreksi/Void membalik nilai lama persis. |
+| 5 | Hasil sampingan tanpa resep vs aturan "sumber harus Aktif". | Pengecualian: produk hasil sampingan boleh jadi sumber tanpa versi Aktif, modal Rp0. Log menyimpan id + qty sampingan. Tidak muncul di pemilih Rencana. |
+| 6 | Impor resep belum rinci. | Ikuti kontrak DEV-P9c + RPC `ck_impor_resep_draf` P9f (kunci upsert = produk + Draf, laporan dibuat/dilewati/perlu_tinjau). Varian tanpa isi/komposisi masuk sebagai usulan Kemasan jual yang wajib diisi owner sebelum Aktifkan. |
+| 7 | Pembeli: filter Aktif, hapus, snapshot WA. | FK `penjualan.pembeli_id` ON DELETE RESTRICT (Pembeli yang dipakai hanya bisa dinonaktifkan). Nota baru hanya Pembeli aktif. Nota lama tetap tampil. Nama + telepon di-snapshot saat Final untuk cetak/WA. |
+| 8 | Harga acuan server, override, hak Packing. | Harga master dibaca server saat Simpan dan Final (bukan dari klien). Inventory: `harga` dipaksa = master. Owner/Manager: override dicatat `harga_diubah` + `diubah_oleh`. Hak Acuan Packing → T6. |
+| 9 | Cut-off dan Telat Input per tahap. | Waktu simpan per mutasi = `kartu_stok.dibuat_pada`. Tanggal mutasi: masak = tanggal Log, packing = tanggal kejadian, QC = tanggal kejadian, Penjualan = tanggal Nota. Aturan T3 dipakai per barang per mutasi. Void membalik dengan tanggal asli (Telat Input dihitung ulang). Tambah uji tanggal sama dan dokumen sebelum Tanggal Mulai Stok. |
+| 10 | View fase 2 + Beranda. | `ck_daftar_stok` diperluas: induk (belum dikemas) punya kunci Detail Stok sendiri, varian menjorok dengan saldo sendiri, kolom Hasil Produksi/Pakai Produksi/Terjual. `ck_beranda()` diperluas saat integrasi menggantikan bagian [Contoh]: produksi hari ini, belum dikemas, kurang untuk rencana, penjualan, waste. |
+
+**Catatan urutan migrasi:** cabang P9f (ditahan) memakai stempel `20261130000100/200`. Bila ada migrasi lain yang lebih dulu masuk `main` dengan stempel lebih baru, berkas P9f harus diberi stempel baru saat digabung (`supabase db push` menolak migrasi yang disisipkan sebelum yang terakhir).
