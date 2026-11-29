@@ -2,7 +2,7 @@
 
 > **Keputusan owner 29 Nov: LIVE fase 1 + fase 2 sekaligus** (fase 1 sendirian membuat saldo bahan salah karena pemakaian masak belum tercatat). Urutan: owner cek prototipe fase 2 di Staging → PM rancang database fase 2 → 3 agent sambung database → uji tim CK fase 1+2 (langkah 17) → rilis. Target ±2–4 hari kerja, bergantung jeda tinjauan.
 >
-> Terakhir diperbarui: 28 Nov 2026 malam (langkah 1–15b selesai di `main`; 16 berjalan; berikutnya 17 uji tim CK). Fase 2 berjalan paralel: prototipe P8 + revisi P8r (baris 20).
+> Terakhir diperbarui: 30 Nov 2026 siang (lihat entri 30 Nov dan tabel Tindak lanjut). Sebelumnya: 28 Nov 2026 malam (langkah 1–15b selesai di `main`; 16 berjalan; berikutnya 17 uji tim CK). Fase 2 berjalan paralel: prototipe P8 + revisi P8r (baris 20).
 
 ## Serah terima sesi PM (29 Nov 2026, ±16.50 WIB)
 - ✅ Digabung ke `main` (CI cabang hijau, urutan serah terima 14.40): `p8e3b`, `p8g1` (+ perbaikan axe label tombol Status), `p8e1`, `p8g2` (berisi p8e2), `p8g3` (berisi P8f). Migrasi Staging hijau sampai `ck.pembeli`. CI `main` hijau di `93c41a6`.
@@ -15,6 +15,18 @@
 - Tulisan login Google "to continue to …supabase.co": owner 2 C (29 Nov) biarkan dulu. Opsi bila diangkat lagi: verifikasi merek Google (gratis, perlu halaman Kebijakan Privasi) atau domain kustom Supabase (berbayar).
 - **Topik besar menyusul — audit & rekam kinerja tim** (owner 29 Nov): dibahas tersendiri bersama log perubahan. Isi awal usulan PM: riwayat Harga Jual (siapa, kapan, lama → baru), penanda + filter "harga diubah" di Nota, catatan tidak bisa dihapus, pemberitahuan ke Owner (setelah live, bareng email stok menipis); diperluas ke rekam kinerja tim Inventory dan HO dalam menyelesaikan tugas di fitur SSN. Belum masuk PRD; bahas sebelum rancangan database fase 2 final.
 - Menyusul: kelompok varian Daftar Stok menunggu database fase 2; owner OK semua prototipe → PM rancang database fase 2.
+- **30 Nov siang**: ✅ digabung ke `main`: P9g audit prototipe (`e50a665`), P9h ukur kecepatan (`01a4971`), P9k Inventory buat/ubah Acuan Packing PRD 203 (`90a8c3f`), P9i master Pembeli/koreksi Log/hasil sampingan (`b2463b9`), P9d2 Beranda satu tautan + contoh gulir + grafik monotone (`b0386ee`), **P9n** pagination seragam + tes keseragaman semua menu sidebar (`22f55e1`). CI `main` + migrasi Staging hijau. Ditahan di cabang: P9f (`codex/p9f`) dan P9l (`codex/p9l`) database fase 2, tunggu skema final (timestamp migrasi mungkin perlu diganti saat gabung). P9m (`codex/p9m`) CI hijau, tunggu OK owner. P9j (`codex/p9j`) tunggu ukur ulang saat laptop sepi (owner 1a). Berjalan: **P9o** isian angka satu pintu (C#1).
+- **Evaluasi 30 Nov** (owner kesal bug berulang): (1) pagination melayang di menu baru → AGENTS aturan "Menu daftar baru = salinan", tes `keseragaman-daftar` (P9n). (2) isian angka Acuan Produksi/Packing menerima huruf dan "25.000" − satu nol jadi "25.00" → modal "—". Penyebab: DEV-P8e3 sudah mencatat pemanggil di wilayah agen lain yang harus dialihkan, tapi PM tidak membuat brief tindak lanjut. → AGENTS aturan "Isian angka hanya lewat `InputAngka`" + "Perbaikan komponen bersama = semua pemakai" + bagian "Sisa untuk PM" di DEV; brief P9o dengan tes penjaga statis.
+
+## Tindak lanjut terbuka (PM wajib kosongkan sebelum lapor "selesai")
+| Asal | Butir | Status |
+|---|---|---|
+| DEV-P9m bagian C | 19 butir butuh keputusan; 27 butir butuh database fase 2 | ikut finalisasi skema fase 2 |
+| QA-P9h | Simpan Stok Terbuang lambat (unggah foto ±2,6 dtk) | usulan PM menyusul |
+
+- **30 Nov malam**: ✅ P9q digabung: `InputAngka` ketat bawaan, matriks 31 isian (9 menu + Acuan) lulus 360/1280, tes penjaga menolak prop lama. CI main sempat merah: WebKit crash saat laptop penuh (load ±23) dan tes Tanggal P9p `test.fail` yang sudah diperbaiki P9o (salah urut gabung PM, beres oleh P9q).
+- **30 Nov sore (2)**: ✅ P9p digabung (`ab5d940`), ✅ P9o digabung (`12ab70d`), CI cabang hijau. C#1 lanjut P9q (4 isian bilangan bulat ditambah `desimal={0}`, PM setujui perluasan wilayah ke `form-rencana.tsx`/`form-log.tsx`).
+- **30 Nov sore**: ✅ P9m digabung (`72cd028`). P9o (C#1) selesai: Acuan Produksi/Packing + tanggal Frekuensi opname lewat `InputAngka`, tes penjaga statis. P9p (C#2) selesai: tes perilaku 25 isian di 9 menu, 19 bertemuan → brief P9q (`InputAngka` ketat bawaan) untuk C#1. Panel PM: status runner "menganggur" → "idle".
 - **29 Nov ±23.50**: ✅ P9e digabung (`c2ceed3`, tes Supplier WebKit 20/20, gerbang cakupan domain `src/**` 99,29%). ✅ P9d Beranda CK digabung (`56792e3`): kontras merah diperbaiki, Beranda tetap tampil bila data asli gagal; CI `main` + migrasi Staging hijau → owner cek Beranda di Staging. Berjalan: C#1 **P9f** database Acuan (ditahan di cabang), C#2 **P9g** audit prototipe fase 2 vs PRD (laporan), C#3 **P9h** ukur kecepatan semua menu (laporan).
 - **29 Nov ±23.00**: ✅ P9c digabung (`d1c0ea9`), CI `main` hijau. P9d: PM jawab C#3 — tanggal mulai jadwal opname disimpan sebagai kunci `mulai` di jsonb `frekuensi_opname` (jadwal lama berpatokan Senin 5 Jan 2026), tes Beranda lama p8e3 disesuaikan.
 - **29 Nov ±22.30**: ✅ P9b digabung (`08674d3`), CI `main` hijau. **P9c** pembaca resep Excel (C#1, `codex/p9c`): 28 Draf + 10 varian kemasan, 0 bahan tak cocok; data kosong di Excel (isi/komposisi 10 varian, 6 takaran sub-resep, 11 baris janggal) ditinjau owner saat Draf masuk; CI berjalan, owner OK gabung setelah hijau. **Beranda CK** mockup revisi 6 disetujui (PRD 201 opname terlewat, PRD 202 isi Beranda) → **P9d** (C#3, `docs/brief/P9d-beranda-ck.md`). Riwayat opname terlewat masuk topik audit.

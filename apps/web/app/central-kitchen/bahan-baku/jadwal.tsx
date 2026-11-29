@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Angka } from "./angka";
 import { formatNumber } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
-import { Input } from "../../gaya/b/_ui/input";
+import { InputAngka } from "../_bersama/input-angka";
 import {
   Dialog,
   DialogContent,
@@ -63,13 +63,14 @@ export function Frekuensi({ tersimpan }: { tersimpan: unknown }) {
   function field<K extends keyof Jadwal>(k: K, v: Jadwal[K]) {
     setDraft((prev) => ({ ...prev, [k]: v }));
   }
+  const tanggalSah = Number.isInteger(draft.tanggal) && draft.tanggal >= 1 && draft.tanggal <= 31;
   const sah =
     Number.isInteger(draft.setiap) &&
     draft.setiap > 0 &&
     (draft.periode !== "minggu" || draft.hari.length > 0) &&
     (draft.periode !== "bulan" ||
       draft.bulanan !== "tanggal" ||
-      (Number.isInteger(draft.tanggal) && draft.tanggal >= 1 && draft.tanggal <= 31));
+      tanggalSah);
   return (
     <div className="space-y-2">
       <h3 className="font-medium">Frekuensi opname</h3>
@@ -90,9 +91,7 @@ export function Frekuensi({ tersimpan }: { tersimpan: unknown }) {
             <Isian label="Ulangi setiap">
               <Angka
                 value={String(draft.setiap || "")}
-                ubah={(v) => {
-                  if (/^\d*$/.test(v)) field("setiap", Number(v));
-                }}
+                ubah={(v) => field("setiap", Number(v))}
                 positif
                 desimal={0}
               />
@@ -143,12 +142,12 @@ export function Frekuensi({ tersimpan }: { tersimpan: unknown }) {
               </Isian>
               {draft.bulanan === "tanggal" ? (
                 <Isian label="Tanggal">
-                  <Input
-                    type="number"
-                    min={1}
-                    max={31}
-                    value={draft.tanggal || ""}
-                    onChange={(e) => field("tanggal", Number(e.target.value))}
+                  <InputAngka
+                    aria-label="Tanggal"
+                    value={draft.tanggal ? formatNumber(draft.tanggal) : ""}
+                    ubah={(v) => field("tanggal", Number(v.replaceAll(".", "")))}
+                    desimal={0}
+                    aria-invalid={!tanggalSah}
                   />
                 </Isian>
               ) : (

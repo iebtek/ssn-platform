@@ -89,30 +89,25 @@ const dataContoh: DataBeranda = {
   telat: [1, 2, 3].map((i) => ({ id: "t" + i, jenis: "Faktur", nomor: "FP-20261126-00" + i,
     tanggal: "2026-11-26", simpan: "2026-11-28", opname: "2026-11-27" })),
   nilaiStok: 48_200_000, nilaiLalu: 46_700_000, terbuang: 412_000,
-  pembelian: Array.from({ length: 90 }, (_, i) => ({ tanggal: setelah("2026-11-29", i - 89),
-    nilai: 640_000 + ((i * 3 % 11) ** 2) * 27_500 })),
+  pembelian: [2, 9, 10, 23, 43, 60, 76].map((mundur, i) => ({
+    tanggal: setelah("2026-11-29", -mundur), nilai: 640_000 + i * 270_000,
+  })),
   naik: ["Cabai Rawit", "Bawang Merah", "Minyak Goreng", "Telur Ayam", "Gula Pasir"].map((nama, i) =>
     ({ id: "p" + i, nama: "[Contoh] " + nama, persen: [18.4, 9.2, 6, 4.5, 2.1][i] })),
 };
 
-const notaContoh = Array.from({ length: 90 }, (_, i) => ({
-  tanggal: setelah(dataContoh.hari, i - 89),
-  status: "Final",
-  baris: [{ jumlah: "1", harga: String(1_620_000 + ((i * 5 % 13) ** 2) * 17_500) }],
-}));
-
 for (const tema of ["light", "dark"]) {
   test("P9d · kisi, gulir, dan rentang grafik · " + tema, async ({ page }, info) => {
     const lebar = page.viewportSize()!.width;
-    await page.addInitScript(({ tema, laptop, nota }) => {
-      sessionStorage.setItem("ssn:penjualan-contoh-p8f", JSON.stringify({ harga: {}, nota }));
+    await page.addInitScript(({ tema, laptop }) => {
       localStorage.setItem("ssn-theme", tema);
       if (laptop) localStorage.setItem("ssn-sidebar-aplikasi", "terbuka");
-    }, { tema, laptop: lebar === 1280, nota: notaContoh });
+    }, { tema, laptop: lebar === 1280 });
     await page.clock.setFixedTime(new Date("2026-11-29T00:42:00Z"));
     await page.route(rpcBeranda, (route) => route.fulfill({ json: dataContoh }));
     await page.goto("/central-kitchen/");
     const stok = page.getByRole("region", { name: "Daftar Stok perlu dibeli" });
+    const produksi = page.getByRole("region", { name: "Daftar Produksi hari ini" });
     await expect(page.locator("html")).toHaveClass(tema === "dark" ? /\bdark\b/ : /^(?!.*\bdark\b)/);
     await expect(stok.getByText("Minus", { exact: true })).toBeVisible();
     await expect(stok.getByRole("listitem").last()).toContainText("[Contoh] Kecap");
@@ -122,17 +117,27 @@ for (const tema of ["light", "dark"]) {
     await expect(page.getByText("6,7%", { exact: true })).toBeVisible();
     const { violations } = await new AxeBuilder({ page }).include("[data-beranda-siap]").withRules(["color-contrast"]).analyze();
     expect(violations.flatMap((v) => v.nodes.map((n) => [n.target, n.failureSummary]))).toEqual([]);
-    const posisi = await stok.evaluate((el) => {
-      const kotak = el.getBoundingClientRect();
-      const tampak = [...el.querySelectorAll("li")].filter((r) => r.getBoundingClientRect().bottom <= kotak.bottom + 1).length;
-      return { tampak, gulir: el.scrollHeight > el.clientHeight };
-    });
-    expect(posisi.gulir).toBe(true);
-    expect(posisi.tampak).toBeGreaterThan(0);
-    expect(posisi.tampak).toBeLessThanOrEqual(lebar === 360 ? 4 : 5);
     const kartuStok = page.locator("[data-kartu-daftar]").filter({ has: stok });
-    await expect(kartuStok.getByText("gulir untuk melihat semua")).toBeVisible();
-    await expect(kartuStok.locator("[data-pudar]")).toBeVisible();
+    await expect(kartuStok.getByRole("link")).toHaveCount(1);
+    await expect(kartuStok.getByRole("link", { name: "Buka Purchase Order →", exact: true }))
+      .toHaveAttribute("href", "/central-kitchen/purchase-order/");
+    for (const area of [stok, produksi]) {
+      const barisContoh = area.getByRole("list").first().getByRole("listitem");
+      await expect(barisContoh).toHaveCount(6);
+      for (const baris of await barisContoh.all()) await expect(baris).toContainText("[Contoh]");
+      const posisi = await area.evaluate((el) => {
+        const kotak = el.getBoundingClientRect();
+        const tampak = [...el.querySelectorAll("li")].filter((r) => r.getBoundingClientRect().bottom <= kotak.bottom + 1).length;
+        return { tampak, gulir: el.scrollHeight > el.clientHeight };
+      });
+      expect(posisi.gulir).toBe(true);
+      expect(posisi.tampak).toBeGreaterThan(0);
+      expect(posisi.tampak).toBeLessThanOrEqual(lebar === 360 ? 4 : 5);
+      const kartu = page.locator("[data-kartu-daftar]").filter({ has: area });
+      const jumlah = await area.getByRole("listitem").count();
+      await expect(kartu.getByText(jumlah + " item · gulir untuk melihat semua", { exact: true })).toBeVisible();
+      await expect(kartu.locator("[data-pudar]")).toBeVisible();
+    }
     const kaki = await page.locator("[data-kaki]").evaluateAll((els) => els.map((e) => {
       const kartu = e.parentElement!.getBoundingClientRect();
       const kaki = e.getBoundingClientRect();
@@ -150,8 +155,6 @@ for (const tema of ["light", "dark"]) {
       expect(new Set(tinggi).size).toBe(1);
     }
     const grafik = page.locator("[data-grafik-penjualan]");
-    const omset = grafik.getByText("Total penjualan", { exact: true }).locator("..").locator("[title]");
-    const omset30 = await omset.textContent();
     await expect(grafik.getByRole("radio", { name: "30 hari" })).toHaveAttribute("aria-checked", "true");
     if (process.env.P9D_GAMBAR && info.project.name.startsWith("chromium")) {
       // Halaman bergulir di dalam kerangka aplikasi. Tambah tinggi viewport sementara untuk bukti seluruh Beranda.
@@ -161,15 +164,35 @@ for (const tema of ["light", "dark"]) {
       await page.screenshot({ path: `docs/modul/produksi-ck/qa-screenshot/p9d/${lebar}-${tema}.png`, animations: "disabled", scale: "css" });
       await page.setViewportSize(viewport);
     }
-    await grafik.getByRole("radio", { name: "7 hari" }).click();
-    await expect(grafik.getByRole("radio", { name: "7 hari" })).toHaveAttribute("aria-checked", "true");
-    await grafik.getByRole("radio", { name: "3 bulan" }).click();
-    await expect(grafik.getByRole("radio", { name: "3 bulan" })).toHaveAttribute("aria-checked", "true");
-    await expect(omset).not.toHaveText(omset30!);
-    await stok.evaluate((el) => el.scrollTo(0, el.scrollHeight));
-    expect(await stok.evaluate((el) =>
-      el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 1)).toBe(true);
-    await expect(kartuStok.locator("[data-pudar]")).toHaveCount(0);
+    const angkaGrafik = ["Total penjualan", "Total pembelian", "Selisih"].map((judul) =>
+      grafik.getByText(judul, { exact: true }).locator("..").locator("[title]"));
+    const nilaiPerRentang = [];
+    for (const rentang of ["30 hari", "7 hari", "3 bulan"]) {
+      const pilihan = grafik.getByRole("radio", { name: rentang });
+      await pilihan.click();
+      await expect(pilihan).toHaveAttribute("aria-checked", "true");
+      nilaiPerRentang.push(await Promise.all(angkaGrafik.map((angka) => angka.textContent())));
+      const bawahNol = await grafik.locator(".recharts-area").evaluateAll((seri) => seri.map((g) => {
+        const garis = g.querySelector<SVGPathElement>(".recharts-area-curve")!;
+        const isi = g.querySelector(".recharts-area-area")!.getAttribute("d")!;
+        // Area ditutup pada dasar nol. Koordinat Y SVG yang lebih besar berarti di bawah nol.
+        const nol = Number(isi.match(/L[-\d.]+,([-\d.]+)/)?.[1]);
+        if (!Number.isFinite(nol)) throw new Error("Dasar nol grafik tidak ditemukan.");
+        const panjang = garis.getTotalLength();
+        return Array.from({ length: 401 }, (_, i) => garis.getPointAtLength(panjang * i / 400).y)
+          .some((y) => y > nol + 0.1);
+      }));
+      expect(bawahNol).toEqual([false, false]);
+    }
+    for (const i of angkaGrafik.keys()) expect(new Set(nilaiPerRentang.map((nilai) => nilai[i])).size).toBe(3);
+
+    for (const area of [stok, produksi]) {
+      await area.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+      await expect.poll(() => area.evaluate((el) =>
+        el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 1)).toBe(true);
+      const kartu = page.locator("[data-kartu-daftar]").filter({ has: area });
+      await expect(kartu.locator("[data-pudar]")).toHaveCount(0);
+    }
   });
 }
 

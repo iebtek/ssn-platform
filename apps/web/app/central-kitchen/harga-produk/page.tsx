@@ -48,7 +48,7 @@ export default function HargaProduk() {
       {bolehUbah && pesan && <PesanInduk>{pesan}</PesanInduk>}
       <TabelCK judul={judul} kolom={["Barang", "Satuan", "Modal", "Harga Jual", "Margin"]}
         kolomAngka={["Modal", "Harga Jual", "Margin"]} sembunyiHP={["Satuan", "Modal"]}
-        ringkas page={page} setPage={setPage}
+        page={page} setPage={setPage}
         cari={<Input aria-label="Cari barang" type="search" placeholder="Cari barang…" value={cari}
           onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
         toolbar={<>

@@ -4,22 +4,26 @@ Basis audit: commit **56792e3** (termasuk P9a, P9b, P9c, P9e, dan Beranda P9d). 
 
 | Bagian | Ada di prototipe | Sebagian | Belum ada | Menunggu database | Sengaja ditunda | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Keputusan 155–202 | 33 | 14 | 0 | 0 | 3 | 50 |
-| Daftar penerimaan §7 fase 2 | 24 | 23 | 7 | 5 | 2 | 61 |
-| Aturan stok §6.3–6.4 | 4 | 4 | 0 | 5 | 0 | 13 |
+| Keputusan 155–202 | 38 | 9 | 0 | 0 | 3 | 50 |
+| Daftar penerimaan §7 fase 2 | 29 | 18 | 7 | 5 | 2 | 61 |
+| Aturan stok §6.3–6.4 | 6 | 2 | 0 | 5 | 0 | 13 |
 | Skenario §8 yang menyentuh fase 2 | 11 | 17 | 8 | 5 | 0 | 41 |
-| **Total** | 72 | 58 | 15 | 15 | 5 | **165** |
+| **Total** | 84 | 46 | 15 | 15 | 5 | **165** |
 
 Hitungan per baris audit, termasuk butir yang berulang antara bagian 7, skenario, dan keputusan. Rentang yang diuji bersama dihitung sekali. **Belum ada** juga mencatat ketentuan lama yang sudah diganti, dengan alasannya pada tiap baris. **Menunggu database** dipakai ketika layar atau alur contoh sudah ada tetapi bukti utamanya berupa mutasi, izin server, atau konsistensi lintas pengguna. **Sengaja ditunda** memerlukan keputusan tertulis.
 
 ## Lima celah prioritas sebelum uji Owner
 
+Pembaruan P9i menutup celah 1, 3, dan 4 untuk peragaan prototipe. Cek browser tambahan dan batasnya tercatat di [QA-P9i](QA-P9i.md).
+
+P9m menutup butir 1175 dan 1183 dengan contoh aktivasi Acuan dan filter Void Log. Pengelompokan 48 butir **Sebagian** sebelum perubahan dicatat di [DEV-P9m](DEV-P9m.md). Bukti kedua layar ada di [QA-P9m](QA-P9m.md).
+
 | Risiko | Celah | Usulan perbaikan atau bukti yang perlu disiapkan | Ukuran |
 | ---: | --- | --- | --- |
-| 1 | **Pembeli di Nota dan WhatsApp belum memakai master** (186, 192). Pembeli yang baru dibuat tak bisa dipilih dan nomor WA di Nota dibentuk dari data contoh. | Hubungkan pilihan, filter, dan penerima WA ke master Pembeli aktif. Jadikan pengujian WA bagian dari alur Pembeli → Nota. | Sedang |
+| 1 | **Pembeli Nota dan WA memakai master aktif** (186/192), ditutup di P9i. | Proteksi hapus untuk Pembeli yang sudah punya Nota menunggu integrasi. | Sedang |
 | 2 | **Acuan, Rencana, dan Log memakai katalog terpisah** (§7:1142,1156,1159; 162/170). Aktivasi Acuan tidak bisa dibuktikan mengubah pilihan baru atau menjaga versi Log lama. | Pakai satu sumber resep aktif dalam alur contoh, salin identitas versi saat simpan, lalu peragakan versi baru dan Log lama berdampingan. | Besar |
-| 3 | **Koreksi Log belum lengkap** (167/172; §7:1198–1201). Berat sebelum proses masih teks, edit masak terbatas ke Sub Produk, dan minus bahan packing belum terlihat. | Tambah peragaan koreksi berat/tahap masak dan tampilkan peringatan packing yang sudah dihitung domain. | Sedang |
-| 4 | **Hasil sampingan dan Gagal QC belum bisa ditelusuri antar-menu** (163/171/194). Hasil sampingan Rp0 belum bisa dicatat di layar dan bukti Gagal QC berhenti di Log. | Peragakan kuantitas sampingan dan tautan dokumen otomatis dari Log ke rincian Terbuang dengan data contoh sebelum uji silang. | Sedang |
+| 3 | **Koreksi masak dan peringatan minus packing** (167/172; §7:1198–1201), ditutup di P9i. | Berat sebelum proses bisa diisi dan masak bisa dikoreksi untuk semua jenis produk. Jejak koreksi di buku stok menunggu integrasi. | Sedang |
+| 4 | **Hasil sampingan dan rujukan Gagal QC** (163/171/194), ditutup di P9i. | Rincian contoh bisa dibuka dari Log dan kembali ke Log. Daftar Terbuang riil menunggu integrasi. | Sedang |
 | 5 | **Daftar Stok belum punya kelompok induk/varian** (158/189). Owner belum bisa mengikuti hasil produksi dari induk ke saldo varian. | Sediakan peragaan kelompok dan tautan Detail Stok untuk induk/varian, lalu sambungkan mutasi riil saat integrasi. | Besar |
 
 Di luar lima celah tersebut, impor P9c sudah membentuk 28 Draf dan 10 calon varian, tetapi 10 varian belum punya isi/komposisi. QA-P9c juga mencatat 13 hasil real awal dan 96 nama sumber dibanding patokan lama 16 dan 99. Bahan asli dan interpretasi selisih belum diverifikasi ulang pada audit ini.
@@ -49,16 +53,16 @@ Di luar lima celah tersebut, impor P9c sudah membentuk 28 Draf dan 10 calon vari
 | 160 · Inventory, Owner, Manager mengisi Rencana dan Log | Produksi | Ada di prototipe | gaya/workspaces.ts; p8b-produksi.spec.ts | Batas HPP lama diganti 169. |
 | 161 · PIC bebas ≤40; pencatat pengguna login | Rencana, Log | Ada di prototipe | rencana-produksi/form-rencana.tsx; log-produksi/page.tsx:26; QA-P9a3 | PIC berbeda dari pencatat. |
 | 162 · Sumber Bahan/Produk; Acuan Baru membuat Produk + Draf | Acuan Produksi | Ada di prototipe | acuan-produksi/page.tsx:69–98; QA-P8a | Alur contoh lokal; hubungan katalog dengan Rencana/Log belum ada (lihat §7:1159). |
-| 163 · Sub Produk punya stok; hasil sampingan opsional Rp0 | Acuan, Log | Sebagian | log-produksi/contoh.ts; DEV-P9a2; produksi/log.ts | Sub Produk ada; isian hasil sampingan dan alur contoh Rp0 belum ada. Label otomatis diganti pilihan eksplisit 174. |
+| 163 · Sub Produk punya stok; hasil sampingan opsional Rp0 | Acuan, Log | Ada di prototipe | QA-P9i; log-produksi/form-log.tsx; produksi/log.ts | Contoh Minyak Bawang menerima jumlah hasil sampingan, bermodal Rp0 di proyeksi stok. Label otomatis diganti 174. |
 | 164 · Dagang = Bahan Baku bertanda jual, satu stok | Bahan Baku, Nota | Sebagian | penjualan-ke-outlet/contoh.ts:10–11; QA-P9c | Contoh layak jual ada; form Bahan Baku belum punya sakelar dan katalog Nota masih contoh. Belum ada bukti penonaktifan master duplikat. |
 | 165 · Masak dan multi-packing, modal isi + bahan kemasan | Log | Sebagian | form-log.tsx:78,238; QA-P9a2 | Alur dan rumus terlihat; modal kemasan cetak mengambil modal Log, snapshot rata-rata stok saat packing belum dipakai. Packing dari stok terpisah dibatalkan 167. |
 | 166 · Acuan Packing tersendiri; kebutuhan × batch; kartu resep | Acuan, Rencana, Log | Ada di prototipe | QA-P9a1; QA-P8h1; QA-P8g2 | Relasi packing per produk dipindah ke Acuan Produksi oleh 170. |
-| 167 · Dimasak → Dipacking → Selesai; koreksi selisih | Log | Sebagian | log-produksi/form-log.tsx:159–187,398–419; QA-P9a2 | Packing bisa dikoreksi; tombol koreksi masak hanya untuk Sub Produk sebelum selesai. Buku stok dan QC persisten menyusul. |
+| 167 · Dimasak → Dipacking → Selesai; koreksi selisih | Log | Ada di prototipe | QA-P9i; QA-P9a2 | Koreksi masak untuk Produk dan Sub Produk sebelum Selesai, serta koreksi packing. Buku stok persisten menyusul. |
 | 168 · Satu daftar Log, Hari ini dari Rencana | Log | Ada di prototipe | log-produksi/page.tsx:37–70; QA-P8b | Penjualan dipisah ke grupnya oleh 183/187. |
 | 169 · Semua peran CK boleh lihat harga; Aktifkan/Acuan Baru terbatas | Acuan, Log | Ada di prototipe | acuan-produksi/page.tsx:31,171–183; QA-P8a | Hak lihat mengganti 160 dan 165; server baru belum diaudit. |
 | 170 · Packing tanpa produk; komposisi per kemasan; nama varian | Acuan | Ada di prototipe | QA-P9a1; QA-P8e1 | Varian dibentuk pada contoh Acuan; katalog menu lain masih terpisah. |
-| 171 · Waste standar + QC, toleransi/catatan, Terbuang, skala modal | Log | Sebagian | QA-P9a2; log-produksi/form-log.tsx:97–103,173–183 | Rumus dan status terlihat. Dokumen Terbuang yang bisa dibuka dari menu Terbuang belum ada; peristiwa sudah dimodelkan di domain. |
-| 172 · Sesudah proses hanya bahan menyusut; stok ambil sebelum | Log | Sebagian | log-produksi/form-log.tsx:294–307; produksi/log.ts | Timbang sesudah dan kalkulasi ada. Berat sebelum hanya teks BOM; koreksi per bahan ada di domain, belum di layar. |
+| 171 · Waste standar + QC, toleransi/catatan, Terbuang, skala modal | Log | Ada di prototipe | QA-P9i; QA-P9a2; log-produksi/detail-qc.tsx | Rumus, status dan rincian dokumen otomatis dari Log tersedia. Rincian balik ke Log. Daftar Terbuang nyata menunggu integrasi. |
+| 172 · Sesudah proses hanya bahan menyusut; stok ambil sebelum | Log | Ada di prototipe | QA-P9i; QA-P9a2 | Berat sebelum bisa dikoreksi dan memengaruhi stok/modal. Berat sesudah hanya untuk bahan menyusut. |
 | 173 · Atur kategori; tolak hapus yang dipakai | Bahan Baku, Acuan | Ada di prototipe | QA-P8a; p3-data-induk.spec.ts | Alur kategori produk dan bahan tersedia; acuan memakai data contoh. |
 | 174 · Jenis Produk/Sub Produk dan aturan kemasan | Acuan, Log | Ada di prototipe | QA-P9a1; QA-P8b | Sub Produk menyelesaikan Log tanpa packing. |
 | 175 · Istilah belum dikemas | Log, Rencana, cetak | Ada di prototipe | QA-P8e2; QA-P8g2 | Label yang dipakai mengikuti keputusan 175. |
@@ -73,13 +77,13 @@ Di luar lima celah tersebut, impor P9c sudah membentuk 28 Draf dan 10 calon vari
 | 183 · Grup Penjualan dan menu Harga Produk | Navigasi, Harga Produk | Ada di prototipe | gaya/workspaces.ts; QA-P8h4 | Nama submenu disesuaikan 187, hak ubah disesuaikan 199. |
 | 184 · Pembayaran belum dicatat | Penjualan | Sengaja ditunda | PRD 184; penjualan-ke-outlet/page.tsx | Owner menunda sampai ada kebutuhan. |
 | 185 · Satu Nota berharganya, tanpa Surat Jalan | Cetak Penjualan | Ada di prototipe | penjualan-ke-outlet/cetak.tsx; p8f-penjualan.spec.ts | A4 dan harga terlihat. |
-| 186 · Pembeli dari master aktif; blokir hapus jika dipakai | Pembeli, Nota | Sebagian | data-pembeli/page.tsx; penjualan-ke-outlet/page.tsx:282,295,382 | Master CRUD database ada; Nota dan penerima WA tetap dari contoh; perlindungan pemakaian belum bisa dibuktikan. |
+| 186 · Pembeli dari master aktif; blokir hapus jika dipakai | Pembeli, Nota | Sebagian | QA-P9i; data-pembeli/data.ts; penjualan-ke-outlet/page.tsx | Nota dan filter memakai master aktif. Nota lama tetap tampil. Proteksi penghapusan Pembeli yang dirujuk menunggu database Penjualan. |
 | 187 · Nama Penjualan dan satu Harga Jual | Harga Produk, Nota | Ada di prototipe | harga-produk/page.tsx; QA-P8h4 | Perubahan per baris tunduk pada 199. |
 | 188 · Kop Snara Food dan tanda tangan Nota | Cetak | Ada di prototipe | QA-P8h1; QA-P8h2; penjualan-ke-outlet/cetak.tsx | PO, Nota, Log, resep, Rencana, dan Acuan Packing memakai kop. |
 | 189 · Kelompok varian di Harga, Atur Barang, Daftar Stok | Penjualan, Daftar Stok | Sebagian | QA-P8g3; daftar-stok/page.tsx:254–392 | Dua layar penjualan berkelompok; Daftar Stok belum punya kelompok baris dan tautan induk. |
 | 190 · Filter Status ikon, hitungan, hapus | Daftar fase 1/2 | Sebagian | QA-P8h1; log-produksi/page.tsx:66; rencana-produksi/page.tsx | Menu utama memakai pola bersama; matriks semua menu dan keadaan filter belum diaudit visual. |
 | 191 · Rencana packing, kebutuhan dan cetak | Rencana, Log | Ada di prototipe | QA-P8g2; QA-P9a3; p8b-produksi.spec.ts | Batas, bawaan ke Log, dan cetak per varian tersedia. |
-| 192 · WA PO/Nota/Rencana, PDF, penerima | Dialog WA | Sebagian | QA-P8h2; penjualan-ke-outlet/page.tsx:282 | Alur PDF ada; Nota memakai nomor contoh alih-alih Telepon master. Rencana kosong sesuai PRD; 198 mengatur laptop. |
+| 192 · WA PO/Nota/Rencana, PDF, penerima | Dialog WA | Ada di prototipe | QA-P9i; QA-P8h2 | WA Nota memakai telepon master. Rencana kosong sesuai PRD dan 198 mengatur laptop. |
 | 192b · WA Log dan kartu resep menyusul | Cetak | Sengaja ditunda | PRD 192 | Penundaan tertulis. |
 | 193 · Daftar per item, tanpa gabung koma | Tabel/cetak | Sebagian | QA-P8g2; QA-P8h1; QA-P8g3 | Telaah membuktikan layar contoh terkait; cakupan setiap susunan tabel CK belum terverifikasi. Pengecualian kartu resep mengikuti 196. |
 | 194 · 1–3 foto QC; kompres, tampil dan cetak jumlah | Log | Ada di prototipe | log-produksi/foto-qc.tsx; p8b-produksi.spec.ts:477–489,567 | Memori sesuai tahap prototipe; bucket privat menunggu integrasi. |
@@ -118,7 +122,7 @@ Di luar lima celah tersebut, impor P9c sudah membentuk 28 Draf dan 10 calon vari
 | 1155 · Label Waste dan Selisih Standar | Log | Sebagian | log-produksi/form-log.tsx:212–217,374–385 | Waste dan komponen kurang dipisah; selisih bertanda bukan metrik layar saat ini. |
 | 1156 · Validasi tanggal/batch dan snapshot harga | Rencana | Sebagian | rencana-produksi/form-rencana.tsx:77–100; QA-P9a3 | Validasi ada; snapshot versi/harga lintas menu belum ada. |
 | 1157 · Kartu Rencana, catatan wajib, standar nol | Log | Ada di prototipe | log-produksi/page.tsx; QA-P9a2; QA-P8b | Catatan mengikuti toleransi/QC 171/194; persentase standar nol kosong. |
-| 1158 · Satu hasil real; timbang bahan menyusut | Log | Sebagian | log-produksi/form-log.tsx:194–206,294–307 | Berat sebelum read-only; hak koreksi §6.3/172 belum diperagakan. |
+| 1158 · Satu hasil real; timbang bahan menyusut | Log | Ada di prototipe | QA-P9i; QA-P8b | Satu hasil utama dan hasil sampingan opsional sesuai 163. Berat sebelum bisa dikoreksi. Berat sesudah hanya untuk bahan menyusut. |
 | 1159 · Log/Rencana tetap pada versi resep awal | Acuan, Rencana, Log | Belum ada | log-produksi/sesi.ts:14–23; log-produksi/input-log.ts | Nomor versi contoh di katalog, tidak ada rekaman versi per transaksi atau hubungan ke aktivasi Acuan. |
 | 1160 · Packing bertanggal sendiri, masak tetap | Log | Ada di prototipe | QA-P8b; QA-P9a2 | Model satu Log bertahap mengganti Lanjutan harian (167). |
 | 1161 · Packing lintas Jumat–Senin | Log | Ada di prototipe | log-produksi/form-log.tsx:138–156; QA-P9a2 | Tanggal ≥ masak di Log yang sama; tidak ada daftar Lanjutan. |
@@ -132,12 +136,12 @@ Di luar lima celah tersebut, impor P9c sudah membentuk 28 Draf dan 10 calon vari
 | 1172 · Alasan wajib saat Aktifkan | Acuan | Ada di prototipe | QA-P9a1; acuan-produksi/page.tsx | Contoh validasi ada. |
 | 1173 · Harga versi dibekukan saat Aktifkan | Acuan | Sebagian | QA-P9a1 §Harga versi | Diganti memakai snapshot; versi yang masih Aktif mengikuti harga kini. Tafsir dengan skema perlu diluruskan. |
 | 1174 · Tolak siklus/kedalaman >3 | Acuan | Ada di prototipe | QA-P9a1 | Domain dan alur Aktifkan. |
-| 1175 · Peringatan hasil standar > real awal | Acuan | Sebagian | QA-P9a1; QA-P9c | Validasi domain ada; real awal contoh/impor belum terbukti end-to-end di layar. |
+| 1175 · Peringatan hasil standar > real awal | Acuan | Ada di prototipe | QA-P9m; p9m-acuan-produksi.spec.ts | Contoh Bumbu Kencur memunculkan peringatan dan versi tetap berhasil diaktifkan. |
 | 1176 · Susut informatif tanpa efek modal/stok | Log | Ada di prototipe | QA-P9a2; log-produksi/form-log.tsx:236,303 | Persentase susut = 100% dikurangi faktor bersih lama. |
 | 1177 · Cari Acuan menurut bahan dan ringkasan | Acuan | Sebagian | acuan-produksi/page.tsx:25,141–142,189 | Cari ada; tabel memakai Nama/Jenis/Versi/Hasil/Draf. Ringkasan bahan lama perlu diputuskan bersama 193. |
 | 1178 · Acuan Baru + master, unik, penjaga server | Acuan | Sebagian | acuan-produksi/page.tsx:64–98 | Alur tampak; constraint dan pengujian panggilan paksa belum tersedia. |
 | 1179 · Pensil pakai satu Draf | Acuan | Ada di prototipe | QA-P9a1; acuan-produksi/page.tsx:55 | Contoh satu Draf; paralel di database tidak diuji. |
-| 1183 · Daftar Log, filter, paging, Void tersembunyi | Log | Sebagian | log-produksi/page.tsx:43–71; QA-P8b | Filter/paging ada; default tanpa filter juga memuat Void. Lihat cakupan 168. |
+| 1183 · Daftar Log, filter, paging, Void tersembunyi | Log | Ada di prototipe | QA-P9m; p9m-log-produksi.spec.ts; QA-P8b | Void hanya tampil saat dipilih di filter Status, dengan aksi Lihat baca saja. Log yang masih berjalan mengikuti alur bertahap 167. |
 | 1184 · Respons daftar tanpa biaya; tanpa Ekspor | Log | Ada di prototipe | log-produksi/page.tsx:56–71; PRD 169 | Tidak ada Ekspor pada daftar. Larangan HPP untuk peran CK diganti. |
 | 1185 · Draf tanpa mutasi sampai Simpan | Log | Ada di prototipe | log-produksi/form-log.tsx:156–171; PRD 167 | Model Draf lama diganti simpan Dimasak; mutasi riil menunggu buku stok. |
 | 1186 · Catatan divalidasi saat Simpan | Log | Ada di prototipe | log-produksi/form-log.tsx:129–155; QA-P9a2 | Validasi masak dan packing. |
@@ -149,14 +153,14 @@ Di luar lima celah tersebut, impor P9c sudah membentuk 28 Draf dan 10 calon vari
 | 1195 · Mulai stok dan batas tanggal mutasi | Log, kartu stok | Menunggu database | produksi/log.ts; QA-P9a2 | Fixture batas tanggal ada; prototipe saldo belum memakai setting cut-off. |
 | 1196 · Catat pemakaian BOM × batch dengan ID Log | Log, kartu stok | Menunggu database | log-produksi/sesi.ts:86; QA-P9a2 | Saldo contoh dan mutasi domain ada; rujukan buku stok belum persisten. |
 | 1197 · Void menambah baris kebalikan | Log, kartu stok | Menunggu database | QA-P9a2; log-produksi/sesi.ts:86–109 | Saldo contoh pulih; bukti baris historis memerlukan buku stok. |
-| 1198 · Log stok kurang tetap simpan dan tampilkan angka | Log | Sebagian | log-produksi/form-log.tsx:81–82,169–170,173–177; QA-P9a2 | Peringatan masak ada; peringatan minus bahan packing dari domain belum disajikan. |
+| 1198 · Log stok kurang tetap simpan dan tampilkan angka | Log | Ada di prototipe | QA-P9i; QA-P9a2 | Masak dan packing boleh disimpan saat bahan kurang. Jumlah minus tampil sebelum konfirmasi packing. |
 | 1199 · Induk memakai stok Sub Produk tanpa dobel bahan | Log | Ada di prototipe | log-produksi/contoh.ts; log-produksi/sesi.ts:86–109; QA-P9a2 | Contoh dan proyeksi satu tingkat. |
 | 1200 · Mode tanpa stok sub-resep menelusuri bahan | Log | Belum ada | PRD 163,174; skema-fase2.md §2 | Skema menghapus sakelar; pastikan tafsir final §6.3 dicatat. |
-| 1201 · Koreksi batch menambah selisih | Log | Sebagian | QA-P9a2; log-produksi/form-log.tsx:193,398–419 | Koreksi masak prototipe untuk Sub Produk; mutasi append-only baru diuji sebagai fungsi. |
+| 1201 · Koreksi batch menambah selisih | Log | Sebagian | QA-P9i; QA-P9a2 | Masak Produk dan Sub Produk dapat dikoreksi. Mutasi selisih diuji sebagai fungsi domain dan diterapkan pada saldo contoh. Buku stok append-only menunggu database. |
 | 1202 · Saldo sama dengan jumlah buku stok | Daftar Stok | Menunggu database | daftar-stok/page.tsx; skema-fase2.md §4 | Tampilan saldo ada; rekonsiliasi gabungan fase 2 perlu integrasi. |
 | 1203 · Kolom Disimpan_Sebagai_Stok dan pembalikan Ya/Tidak | Impor, Log | Belum ada | skema-fase2.md §2; PRD 163/174 | Mode lama tidak dimodelkan sebagai sakelar. |
 | 1207 · Final Terjual, Void berlawanan | Penjualan | Ada di prototipe | QA-P9a3; p8f-penjualan.spec.ts | Larangan minus diganti 182. Buku stok riil dicatat terpisah. |
-| 1208 · QC otomatis Terbuang dan Void | Log | Sebagian | QA-P9a2; log-produksi/form-log.tsx:173–177 | Tanggal packing sesuai 171, QC parsial; QC olah lama diganti. Dokumen dapat dihitung, belum bisa dibuka dari daftar Terbuang. |
+| 1208 · QC otomatis Terbuang dan Void | Log | Ada di prototipe | QA-P9i; QA-P9a2 | Rincian Gagal QC tersedia di Log dan menautkan balik. Void ditunjukkan pada detail. Penyimpanan dokumen dan daftar Terbuang riil menunggu database. |
 
 ## Aturan stok §6.3–6.4
 
@@ -165,12 +169,12 @@ Di luar lima celah tersebut, impor P9c sudah membentuk 28 Draf dan 10 calon vari
 | 1040 · Satuan simpan dasar | Stok dan Produksi | Ada di prototipe | AUDIT-FASE1 §6.3; QA-P9a2; QA-P9a3 | Data contoh dalam satuan dasar; varian punya satuan kemasan. |
 | 1041–1043 · Konversi pemasok dan tingkatan | Pembelian, Stok | Ada di prototipe | QA-P4; QA-P5; p5-stok.spec.ts | Stok di satuan pakai. Preseden lama dua tingkat tidak membatasi isian satuan tambahan yang kini sudah diuji pada fase 1. |
 | 1044 · Σ kartu dan patokan fisik | Daftar Stok | Menunggu database | AUDIT-FASE1:34; skema-fase2.md §4 | Buku fase 1 bekerja; mutasi Log/Penjualan belum terhubung. |
-| 1045–1047 · Potong BOM saat Simpan, bisa koreksi, minus diizinkan, satu tingkat | Log | Sebagian | QA-P9a2; form-log.tsx:294–307 | Tidak ada isian berat sebelum; kekurangan packing belum tampil. Jalur Ya memakai stok Sub Produk; pilihan Tidak ditinjau di 1200. |
+| 1045–1047 · Potong BOM saat Simpan, bisa koreksi, minus diizinkan, satu tingkat | Log | Ada di prototipe | QA-P9i; QA-P9a2 | Koreksi berat sebelum dan peringatan packing tersedia. Jalur Sub Produk satu tingkat. Pilihan lama Tidak ditinjau di 1200. |
 | 1048–1049 · Log Sub Produk sendiri, baru dipakai induk | Rencana, Log | Ada di prototipe | log-produksi/contoh.ts; QA-P9a2 | Data contoh menghindari pemotongan ganda. |
 | 1050–1052 · Cut-off, tanpa reservasi, koreksi append-only | Rencana, Log, Stok | Menunggu database | QA-P9a2; skema-fase2.md §4 | Sisa dan koreksi contoh ada. Pemutaran riwayat bukan bagian saldo contoh. |
 | 1053–1055 · Modal bahan tertimbang, riwayat, sumber harga | Faktur, Acuan, Log | Sebagian | QA-P4; QA-P9a1; QA-P9a2 | Fase 1 nyata, fase 2 memisah dataset contoh. Modal stok hasil produksi mengikuti keputusan PM P9a. |
 | 1056 · Status stok berdasar Min/Max | Daftar Stok | Sebagian | AUDIT-FASE1 §6.3; daftar-stok/page.tsx | Analisis fase 1 tersedia; aplikasi ke varian belum diuji. |
-| 1057 · Waste produksi vs Terbuang | Log, Terbuang | Sebagian | produksi/log.ts; QA-P9a2 | Domain memisahkan kekurangan hasil dari Gagal QC; keputusan 171 memperluas Terbuang otomatis. |
+| 1057 · Waste produksi vs Terbuang | Log, Terbuang | Ada di prototipe | QA-P9i; QA-P9a2 | Domain dan layar membedakan kekurangan hasil dari Gagal QC. Rincian Terbuang sistem dapat dibuka dari Log. |
 | 1065–1070 · Telat Input Faktur/Terbuang, Void, pindah patokan | Stok, Opname | Ada di prototipe | AUDIT-FASE1 §6.4 | Bukti fase 1. Tidak dihitung sebagai dukungan mutasi produksi. |
 | 1071 · Penjualan mundur +10 pada tanggal opname | Stok, Penjualan | Menunggu database | daftar-stok/page.tsx:53,136; skema-fase2.md T3 | Kolom Telat Input sudah ada; skenario perlu buku stok fase 2. |
 | 1072 · Log mundur bahan +300 dan produk −50 | Stok, Log | Menunggu database | daftar-stok/page.tsx:53,136; skema-fase2.md T3 | Per tahap Log, termasuk hasil dan QC, perlu uji setelah integrasi. |
@@ -194,7 +198,7 @@ Di luar lima celah tersebut, impor P9c sudah membentuk 28 Draf dan 10 calon vari
 | 16–17 (1246–1247) · Buku stok dan pembalikan Void | Log | Menunggu database | QA-P9a2; skema-fase2.md §4 | Mutasi domain ada, buku stok persisten belum. |
 | 21 (1251) · Minus bahan masak diizinkan | Log | Ada di prototipe | log-produksi/form-log.tsx:81–82,169–170; QA-P9a2 | Peringatan masak contoh; packing lihat §7:1198. |
 | 22–23 (1252–1253) · Adonan lalu Wonton tanpa dobel potong | Log, Stok | Menunggu database | log-produksi/contoh.ts; QA-P9a2 | Pemakaian Sub Produk di contoh; pembandingan kartu stok menunggu integrasi. |
-| 24 (1254) · Koreksi batch 2 → 3 | Log | Sebagian | QA-P9a2; log-produksi/form-log.tsx:193 | Fungsi selisih dan contoh koreksi Sub Produk. Produk biasa belum ada tombol. |
+| 24 (1254) · Koreksi batch 2 → 3 | Log | Sebagian | QA-P9i; QA-P9a2 | Koreksi masak semua jenis sebelum Selesai. Fungsi selisih diuji, jejak buku stok persisten menyusul. |
 | 27 (1257) · Balik sakelar Disimpan_Sebagai_Stok | Log | Belum ada | PRD 163/174; skema-fase2.md §2 | Sakelar tidak lagi ada menurut skema, lihat 1200. |
 | 29 (1259) · Modal Bumbu Kencur dan selisih +875 | Acuan, Log | Sebagian | QA-P9a1; QA-P9a2 | Rumus baru teruji; angka persis Excel dan label +875 belum dibuktikan. |
 | 30–31 (1260–1261) · Median baseline dan tanda waste lama | Log | Belum ada | PRD 171; produksi/log.ts | Baseline tidak dipakai. Waste contoh terbaru memakai standar dan QC. |
@@ -219,7 +223,7 @@ Di luar lima celah tersebut, impor P9c sudah membentuk 28 Draf dan 10 calon vari
 | 59 (1289) · Rencana terkunci setelah Log disimpan | Rencana | Ada di prototipe | QA-P8b; QA-P9a3 | Status Dimasak mengganti Tersimpan lama. |
 | 60 (1290) · Simpan Draf Log isi minimal | Log | Belum ada | PRD 167 | Draf lama tidak ada. |
 | 75 (1305) · Penjualan melebihi stok | Penjualan | Ada di prototipe | p8f-penjualan.spec.ts; PRD 182 | Final boleh setelah konfirmasi stok kurang. |
-| 76–77 (1306–1307) · QC otomatis dan Void setelah koreksi | Log, Terbuang | Sebagian | QA-P9a2; log-produksi/form-log.tsx | Mutasi domain dan peringatan UI ada; dokumennya tidak bisa ditelusuri dari daftar Terbuang. |
+| 76–77 (1306–1307) · QC otomatis dan Void setelah koreksi | Log, Terbuang | Sebagian | QA-P9i; QA-P9a2 | Rincian dokumen QC bisa ditelusuri dua arah dari Log. Void dokumen saat koreksi diuji di domain. Daftar Terbuang dan stok riil belum terintegrasi. |
 | 78 (1308) · QC olah lama membuang semua packing | Log | Belum ada | PRD 171; produksi/log.ts | QC pindah ke packing dan dicatat per jumlah gagal. |
 
 ## Masukan untuk skema database fase 2

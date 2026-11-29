@@ -9,10 +9,10 @@ type Properti = Omit<ComponentProps<typeof Input>, "type" | "inputMode" | "onCha
   ubah: (nilai: string) => void;
   uang?: boolean;
   desimal?: number;
-  ketat?: boolean;
+  bolehNegatif?: boolean;
 };
 
-export function InputAngka({ value, ubah, uang, desimal, ketat, ...props }: Properti) {
+export function InputAngka({ value, ubah, uang, desimal, bolehNegatif, ...props }: Properti) {
   const kursor = useRef<{ input: HTMLInputElement; tampil: string; posisi: number }>(null);
   const [, renderUlang] = useReducer((nomor: number) => nomor + 1, 0);
 
@@ -30,11 +30,8 @@ export function InputAngka({ value, ubah, uang, desimal, ketat, ...props }: Prop
   return <Input {...props} value={value} type="text" inputMode="decimal" onChange={(e) => {
     const input = e.currentTarget;
     const maju = e.nativeEvent instanceof InputEvent && e.nativeEvent.inputType === "deleteContentForward";
-    const hasil = formatIsianAngka(input.value, input.selectionStart ?? input.value.length, { uang, desimal, maju });
-    if (!hasil) {
-      if (!ketat) ubah(uang ? input.value.replace(/^([-−]?)Rp\s*/i, "$1") : input.value);
-      return;
-    }
+    const hasil = formatIsianAngka(input.value, input.selectionStart ?? input.value.length, { uang, desimal, maju, bolehNegatif });
+    if (!hasil) return;
 
     kursor.current = { input, tampil: hasil.tampil, posisi: hasil.posisi };
     // Backspace pada titik bisa menghasilkan nilai yang sama dan tetap perlu memindahkan kursor.

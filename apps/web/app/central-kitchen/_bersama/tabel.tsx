@@ -16,7 +16,6 @@ export function TabelCK({
   kolom,
   kolomAngka = [],
   sembunyiHP = [],
-  ringkas,
   rows,
   toolbar,
   cari,
@@ -31,7 +30,6 @@ export function TabelCK({
   kolom: string[];
   kolomAngka?: string[];
   sembunyiHP?: string[];
-  ringkas?: boolean;
   rows: { id: string; sel: ReactNode[]; aksi?: ReactNode; berubah?: boolean; kelompok?: KelompokTabel }[];
   toolbar: ReactNode;
   cari?: ReactNode;
@@ -81,7 +79,7 @@ export function TabelCK({
       )}
       <div
         onScrollCapture={(e) => setTergulir((e.target as HTMLElement).scrollLeft > 0)}
-        className={"relative min-h-0 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]" + (ringkas ? "" : " flex-1")}
+        className="relative min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]"
       >
         {(memuat || menyegarkan) && <GarisMemuat />}
         <Table aria-busy={memuat || menyegarkan || undefined} aria-label={judul} className="w-full">

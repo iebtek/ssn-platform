@@ -1,0 +1,38 @@
+import { expect, test } from "@playwright/test";
+import { storagePeran } from "./local-auth.mjs";
+
+test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
+
+test("Daftar Log menyembunyikan Void sampai dipilih lewat filter Status", async ({ page }, info) => {
+  await page.goto("/central-kitchen/log-produksi/");
+  const tabel = page.getByRole("table", { name: "Log Produksi" });
+  const voidLog = tabel.getByRole("row").filter({ has: page.getByText("Void", { exact: true }) });
+  await expect(tabel.getByText("Selesai", { exact: true })).toBeVisible();
+  await expect(voidLog).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Filter Status", exact: true }).click();
+  const status = page.getByRole("dialog", { name: "Status", exact: true });
+  const opsiVoid = status.getByRole("option", { name: "Void", exact: true });
+  await expect(opsiVoid).toHaveAccessibleDescription("1 baris");
+  await opsiVoid.click();
+  await page.keyboard.press("Escape");
+  await expect(voidLog).toHaveCount(1);
+  await expect(tabel.getByText("Selesai", { exact: true })).toHaveCount(0);
+  const lebar = page.viewportSize()!.width;
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
+  if (process.env.P9M_GAMBAR && info.project.name.startsWith("chromium")) {
+    await tabel.getByRole("columnheader", { name: "Status", exact: true }).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p9m/log-filter-void-" + lebar + ".png", animations: "disabled" });
+  }
+
+  await voidLog.getByRole("button", { name: /^Lihat / }).click();
+  await expect(page.getByRole("heading", { name: /Log Produksi/ })).toBeVisible();
+  await expect(page.getByText("Contoh dibatalkan", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ubah hasil masak" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Kembali ke Log Produksi" }).click();
+  await page.getByRole("button", { name: "Filter Status 1 dipilih", exact: true }).click();
+  await status.getByRole("option", { name: "Hapus filter" }).click();
+  await page.keyboard.press("Escape");
+  await expect(tabel.getByText("Selesai", { exact: true })).toBeVisible();
+  await expect(voidLog).toHaveCount(0);
+});

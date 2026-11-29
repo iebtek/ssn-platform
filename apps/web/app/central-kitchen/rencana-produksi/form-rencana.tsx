@@ -141,7 +141,7 @@ export function FormRencana({ sesi, tanggalAwal, baru, kembali }: {
           }] : [], nilai: [
             <div key="produk" className="w-28 truncate sm:w-48" title={p.nama}><p className="truncate">{p.nama}</p>
               <p className="truncate text-xs text-muted-foreground">{p.jenis === "Sub Produk" && "Sub Produk · "}± {jumlahSatuan(hasilRencana(rencana[i]), p.satuan)} · {statusLog(logRencana(sesi, r.id))}{kunci && ", terkunci"}</p></div>,
-            <div key="batch" className="ml-auto w-20"><Angka label={"Batch " + p.nama} nilai={r.batch} disabled={kunci || batalSemua} ubah={(batch) => ubah(r.produk, { batch })} /></div>,
+            <div key="batch" className="ml-auto w-20"><Angka label={"Batch " + p.nama} nilai={r.batch} desimal={0} disabled={kunci || batalSemua} ubah={(batch) => ubah(r.produk, { batch })} /></div>,
             <div key="pic" className="w-40"><PIC label={"PIC " + p.nama} nilai={r.pic} disabled={kunci || batalSemua} ubah={(pic) => ubah(r.produk, { pic })} /></div>,
             <div key="prioritas" className="w-28"><Pilih label={"Prioritas " + p.nama} nilai={r.prioritas} disabled={kunci || batalSemua}
               pilihan={opsi(prioritas)} ubah={(prioritas) => ubah(r.produk, { prioritas })} /></div>,

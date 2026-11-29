@@ -17,6 +17,8 @@ import { Card } from "../../gaya/b/_ui/card";
 import { Input } from "../../gaya/b/_ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { AksiBaris } from "../_bersama/aksi-baris";
+import { GalatMuat, useMuatDaftar } from "../_bersama/muat";
+import { daftarPembeli } from "../data-pembeli/data";
 import { ProductFilter } from "../_bersama/filter";
 import { JudulKelompok } from "../_bersama/kelompok-tabel";
 import { TindakanCetak } from "../_bersama/kirim-wa";
@@ -34,7 +36,7 @@ import { usePagingDetail } from "../_bersama/paging-detail";
 import { Angka } from "../bahan-baku/angka";
 import { Kembali } from "../daftar-stok/tampilan";
 import { CetakNota } from "./cetak";
-import { angka, barang, barangJual, hargaManual, cekStok, jenisBarang, kategoriBarang, kelompokJual, pembeliContoh, stokTersedia, subtotal, total, type Baris, type Barang, type Nota } from "./contoh";
+import { angka, barang, barangJual, hargaManual, cekStok, jenisBarang, kategoriBarang, kelompokJual, stokTersedia, subtotal, total, type Baris, type Barang, type Nota } from "./contoh";
 
 import { hargaJual, simpanDaftarNota, usePenjualanContoh } from "./sesi";
 
@@ -167,6 +169,8 @@ function Rincian({ nota, edit, bolehUbahHarga, tambah, ubah, hapus, minus, dafta
 export default function Penjualan() {
   const [hari] = useState(hariIni);
   const { nota: daftar, harga } = usePenjualanContoh();
+  const masterPembeli = useMuatDaftar(daftarPembeli, "pembeli");
+  const pembeliAktif = (masterPembeli.data ?? []).filter((p) => p.status === "aktif");
   const akses = useAkses();
   const bolehUbahHarga = akses.status === "aktif" && bolehUbahHargaBaris(akses.peran);
   const [nota, setNota] = useState<Nota>();
@@ -181,6 +185,11 @@ export default function Penjualan() {
   const [pesan, setPesan] = useState("");
   const [galat, setGalat] = useState("");
   const [filterPembeli, setFilterPembeli] = useState<string[]>([]);
+  const pembeliNota = masterPembeli.data?.find((p) => nota?.pembeliId ? p.id === nota.pembeliId : p.nama === nota?.pembeli);
+  const nilaiPembeli = nota?.pembeliId ?? pembeliNota?.id ?? nota?.pembeli ?? "";
+  const opsiPembeli = pembeliAktif.map((p) => ({ value: p.id, label: p.nama }));
+  if (nota?.pembeli && !opsiPembeli.some((p) => p.value === nilaiPembeli))
+    opsiPembeli.push({ value: nilaiPembeli, label: nota.pembeli });
   const minus = nota ? cekStok(nota, daftar) : [];
 
   const buka = useCallback((berikut?: Nota, ubah = false) => {
@@ -198,6 +207,12 @@ export default function Penjualan() {
     if (!nota) return;
     if (!nota.tanggal || !nota.pembeli) {
       setGalat("Isi tanggal dan pilih Pembeli.");
+      return;
+    }
+    const pembeliTersimpan = daftar.find((d) => d.nomor === nota.nomor);
+    const pembeliTetap = pembeliTersimpan?.pembeli === nota.pembeli && pembeliTersimpan?.pembeliId === nota.pembeliId;
+    if (!pembeliTetap && !pembeliAktif.some((p) => p.id === nota.pembeliId)) {
+      setGalat("Pilih Pembeli yang masih aktif.");
       return;
     }
     const drafTersimpan = daftar.find((d) => d.nomor === nota?.nomor && d.status === "Draf");
@@ -265,7 +280,7 @@ export default function Penjualan() {
     : pesan ? <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p> : null;
 
   const dasarFilter = daftar.filter((d) =>
-    (!filterPembeli.length || filterPembeli.includes(d.pembeli)) &&
+    (!filterPembeli.length || filterPembeli.includes(pembeliAktif.find((p) => d.pembeliId ? p.id === d.pembeliId : p.nama === d.pembeli)?.nama ?? d.pembeli)) &&
     (!periode[0] || d.tanggal >= periode[0]) && (!periode[1] || d.tanggal <= periode[1]) &&
     (d.nomor + " " + d.pembeli).toLowerCase().includes(cari.trim().toLowerCase()));
 
@@ -279,7 +294,7 @@ export default function Penjualan() {
         <TindakanCetak cetak={() => setAksi("cetak")} voidDokumen={() => { setAlasan(""); setAksi("void"); }} dokumen={{
           judul: "Kirim Nota ke WhatsApp",
           namaPenerima: nota.pembeli,
-          telepon: "08" + String(pembeliContoh.findIndex((nama) => nama === nota.pembeli) + 2).padStart(8, "0"),
+          telepon: pembeliNota?.telepon,
           pesan: "Halo " + nota.pembeli + ",\nberikut Nota " + nota.nomor + " (" + nota.baris.length +
             " barang, total " + formatRupiah(total(nota)) + ").\n— Snara Food Central Kitchen",
           berkas: "Nota-" + nota.nomor + ".pdf",
@@ -291,8 +306,11 @@ export default function Penjualan() {
         <h2 className="font-semibold">Informasi</h2>
         <div className="grid min-w-0 gap-4 sm:grid-cols-[1fr_1fr_2fr]">
           <label className="grid gap-2 text-sm" htmlFor="p8f-pembeli"><span>Pembeli <span className="text-destructive">*</span></span>
-            <Pilihan id="p8f-pembeli" value={nota.pembeli} ubah={(pembeli) => ubah({ pembeli })} disabled={!edit}
-              opsi={pembeliContoh.map((nama) => ({ value: nama, label: nama }))} placeholder="Pilih pembeli" />
+            <Pilihan id="p8f-pembeli" value={nilaiPembeli} ubah={(id) => {
+              const p = pembeliAktif.find((p) => p.id === id);
+              if (p) ubah({ pembeli: p.nama, pembeliId: p.id });
+            }} disabled={!edit || !pembeliAktif.length}
+              opsi={opsiPembeli} placeholder={masterPembeli.menyegarkan && !masterPembeli.data ? "Memuat pembeli…" : "Pilih pembeli"} />
           </label>
           <label className="grid gap-2 text-sm" htmlFor="p8f-tanggal"><span>Tanggal <span className="text-destructive">*</span></span>
             <PilihTanggal id="p8f-tanggal" nilai={nota.tanggal} ubah={(tanggal) => ubah({ tanggal })} disabled={!edit} />
@@ -302,6 +320,9 @@ export default function Penjualan() {
               onChange={(e) => ubah({ catatan: e.target.value })} />
           </label>
         </div>
+        {edit && masterPembeli.galat && <GalatMuat galat={masterPembeli.galat} coba={masterPembeli.segarkan} />}
+        {edit && masterPembeli.data && !masterPembeli.galat && !pembeliAktif.length &&
+          <p className="text-sm text-muted-foreground">Belum ada pembeli aktif. Tambahkan di menu Pembeli.</p>}
       </Card>
       <Rincian key={nota.nomor + Number(edit)} nota={nota} edit={edit} bolehUbahHarga={bolehUbahHarga} minus={nota.status === "Draf" ? minus : []} daftar={daftar} tambah={() => setPilih(true)}
         ubah={(id, patch) => ubah({ baris: nota.baris.map((r) => r.barang === id ? { ...r, ...patch } : r) })}
@@ -367,7 +388,7 @@ export default function Penjualan() {
       {!edit && nota.status === "Final" && <CetakNota nota={nota} />}
     </section>
   ) : (
-    <section className="flex min-w-0 flex-col gap-4">
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className={judulHalaman}>{judul}</h1>
         <Button className={tombolUtamaHP} onClick={() => buka({
@@ -375,11 +396,11 @@ export default function Penjualan() {
         }, true)}><Plus />Buat dokumen</Button>
       </header>
       {umpan}
-      <TabelCK judul={judul} aksi page={page} setPage={setPage} ringkas kolom={["Nomor", "Tanggal", "Pembeli", "Barang", "Total", "Status"]} kolomAngka={["Barang", "Total"]}
+      <TabelCK judul={judul} aksi page={page} setPage={setPage} kolom={["Nomor", "Tanggal", "Pembeli", "Barang", "Total", "Status"]} kolomAngka={["Barang", "Total"]}
         cari={<Input type="search" aria-label="Cari penjualan" placeholder="Cari nomor atau pembeli…" value={cari} onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
         toolbar={<>
           <RentangTanggal nilai={periode} semuaTanggal ubah={(awal, akhir) => { setPeriode([awal, akhir]); setPage(1); }} />
-          <ProductFilter label="Pembeli" selected={filterPembeli} values={[...pembeliContoh]} onChange={(v) => { setFilterPembeli(v); setPage(1); }} />
+          <ProductFilter label="Pembeli" selected={filterPembeli} values={pembeliAktif.map((p) => p.nama)} onChange={(v) => { setFilterPembeli(v); setPage(1); }} />
           <ProductFilter label="Status" selected={filter} values={statusNota} statusBaris={dasarFilter.map((d) => d.status)}
             onChange={(nilai) => { setFilter(nilai); setPage(1); }} />
         </>}

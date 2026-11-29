@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "next dev",
     "typecheck": "next typegen && tsc -p tsconfig.json",
+    "test": "node --test isian-angka-satu-pintu.test.mjs app/central-kitchen/_bersama/format-isian-angka.test.mjs",
     "build": "next build"
   },
   "dependencies": {
