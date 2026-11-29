@@ -1,5 +1,58 @@
 # QA P9j · Kecepatan menu fase 1
 
+## Tahap 2 · Main dibandingkan dengan P9j pada laptop yang sama
+
+Dua putaran berurutan `main → p9j → main → p9j` membandingkan main `40c9a15` dan P9j `f5bb7d9` di jalur 3. Setiap giliran memakai data uji baru dengan jumlah yang sama. Angka di tabel adalah median tiga sampel per giliran. Setiap sel menampilkan **main → P9j** dalam ms. Profil perangkat dan jaringan sama dengan P9h. Beranda dihitung siap ketika isi data asli tampil. Waktu sampai grafik selesai dimuat berada di luar titik ukur.
+
+Beban laptop dicatat tepat sebelum tiap giliran pengukuran. **Tinggi** berarti angka rata-rata 1 menit lebih dari 6.
+
+| Giliran | Beban 1 menit | 5 menit | 15 menit | Penanda |
+| --- | ---: | ---: | ---: | --- |
+| 1 · main | 4,14 | 3,81 | 7,04 | ≤ 6 |
+| 1 · p9j | 2,30 | 2,88 | 5,76 | ≤ 6 |
+| 2 · main | 3,23 | 2,89 | 5,01 | ≤ 6 |
+| 2 · p9j | 3,72 | 3,67 | 4,82 | ≤ 6 |
+
+| Menu | P1 buka | P1 pindah pertama | P2 buka | P2 pindah pertama |
+| --- | ---: | ---: | ---: | ---: |
+| Beranda CK | 1.368 → 1.377 | 424 → 428 | 1.375 → 1.375 | 451 → 430 |
+| Bahan Baku | 1.442 → 1.437 | 1.176 → 438 | 1.466 → 1.449 | 1.179 → 448 |
+| Supplier | 1.436 → 1.438 | 602 → 422 | 1.464 → 1.449 | 610 → 416 |
+| Pembeli | 1.439 → 1.431 | 560 → 380 | 1.445 → 1.526 | 574 → 382 |
+| Purchase Order | 1.458 → 1.466 | 701 → 460 | 1.483 → 1.460 | 724 → 477 |
+| Faktur Pembelian | 1.470 → 1.464 | 712 → 450 | 1.499 → 1.459 | 737 → 482 |
+| Daftar Stok | 1.448 → 1.458 | 721 → 499 | 1.460 → 1.483 | 736 → 510 |
+| Stok Opname | 1.444 → 1.424 | 704 → 431 | 1.452 → 1.428 | 706 → 440 |
+| Stok Terbuang | 1.433 → 1.428 | 708 → 414 | 1.440 → 1.439 | 704 → 437 |
+| Acuan Produksi | 942 → 953 | 417 → 378 | 972 → 960 | 424 → 383 |
+| Acuan Packing | 955 → 955 | 405 → 386 | 940 → 961 | 419 → 386 |
+| Rencana Produksi | 936 → 935 | 394 → 363 | 949 → 954 | 392 → 389 |
+| Log Produksi | 962 → 951 | 419 → 393 | 953 → 954 | 432 → 398 |
+| Harga Produk | 946 → 952 | 390 → 365 | 951 → 948 | 419 → 368 |
+| Penjualan | 949 → 956 | 409 → 395 | 974 → 949 | 420 → 394 |
+
+| Aksi simpan | Putaran 1 | Putaran 2 |
+| --- | ---: | ---: |
+| Purchase Order | 908 → 311 | 912 → 308 |
+| Faktur Pembelian | 1.139 → 516 | 1.139 → 525 |
+| Stok Terbuang | 1.052 → 1.057 | 1.051 → 1.043 |
+| Stok Opname | 340 → 347 | 340 → 339 |
+| Bahan Baku | 328 → 330 | 338 → 332 |
+| Supplier | 318 → 314 | 325 → 323 |
+| Pembeli | 330 → 337 | 330 → 329 |
+
+Ringkasan menganggap selisih sampai 5% relatif sama. Arah disebut konsisten bila kedua putaran searah atau salah satunya relatif sama.
+
+- **Buka** · 0 lebih cepat, 14 relatif sama, 1 lebih lambat, 0 berubah arah. P9j mencapai target 2.000 ms pada 15 dan 15 dari 15 di putaran 1 dan 2. Relatif sama · Beranda CK, Bahan Baku, Supplier, Purchase Order, Faktur Pembelian, Daftar Stok, Stok Opname, Stok Terbuang, Acuan Produksi, Acuan Packing, Rencana Produksi, Log Produksi, Harga Produk, Penjualan. Lebih lambat · Pembeli.
+- **Pindah pertama** · 14 lebih cepat, 1 relatif sama, 0 lebih lambat, 0 berubah arah. P9j mencapai target 500 ms pada 15 dan 14 dari 15 di putaran 1 dan 2. Lebih cepat · Bahan Baku, Supplier, Pembeli, Purchase Order, Faktur Pembelian, Daftar Stok, Stok Opname, Stok Terbuang, Acuan Produksi, Acuan Packing, Rencana Produksi, Log Produksi, Harga Produk, Penjualan. Relatif sama · Beranda CK.
+- **Simpan** · 2 lebih cepat, 5 relatif sama, 0 lebih lambat, 0 berubah arah. P9j mencapai target 1.000 ms pada 6 dan 6 dari 7 di putaran 1 dan 2. Lebih cepat · Purchase Order, Faktur Pembelian. Relatif sama · Stok Terbuang, Stok Opname, Bahan Baku, Supplier, Pembeli.
+
+Pembeli lebih lambat saat buka pada putaran 2 (1.445 → 1.526 ms), sedangkan putaran 1 hampir sama (1.439 → 1.431 ms). Daftar Stok melampaui target pindah sebesar 10 ms pada putaran 2. Stok Terbuang masih melampaui target simpan pada kedua putaran. Dalam sampel median P9j, satu foto memerlukan tiga langkah berurutan setelah klik Simpan. Pembuatan draf memakan 181–183 ms, unggah foto 211–212 ms, dan simpan final 180–188 ms. Waktu sebelum RPC pertama 251–263 ms dan waktu setelah respons final hingga pesan tampil 206–213 ms.
+
+Pengukuran dilakukan di Chromium dengan data lokal fiktif, tanpa menjalankan suite tes lain selama empat giliran. Build kedua revisi lolos. Pada commit P9j yang diukur, tahap 1 juga sudah meluluskan typecheck, lint, unit, dan 86 tes Chromium 360. Hasil untuk HP fisik, jaringan Staging, dan beberapa foto dalam satu dokumen belum diukur.
+
+## Pengukuran awal · P9h dibandingkan dengan P9j sebelum tahap 2
+
 Pengukuran **P9h → P9j** menggunakan skrip dan titik ukur yang sama. Chromium 360 × 800, CPU diperlambat 4×, jaringan 9 Mbps unduh / 1,5 Mbps unggah, dan latensi 20 ms ditambah 150 ms per panggilan Supabase. Setiap angka adalah median tiga percobaan. Database lokal jalur 3 direset sebelum seed P6k berisi 120 bahan, 30 supplier, dan 50 dokumen per jenis transaksi. Pembeli kosong pada saat ukur daftar. Acuan, Rencana, Log, Harga Produk, dan Penjualan memakai data prototipe. JS adalah ukuran gzip berkas unik yang mulai diminta sampai isi tampil. API adalah jumlah panggilan Supabase saat buka.
 
 Target ✅ adalah 2.000 ms untuk buka, 500 ms untuk pindah, dan 1.000 ms untuk simpan. Target pendamping ukuran JS dari P6k adalah 300 KiB. API tidak memiliki ambang angka.
