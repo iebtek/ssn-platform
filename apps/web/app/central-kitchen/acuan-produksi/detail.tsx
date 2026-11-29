@@ -14,9 +14,9 @@ import { BilahAcuan, DuaKolom } from "../_bersama/dua-kolom";
 import { Angka, DialogAtur, HapusBaris, hargaDalamSatuan, Kartu, Kembali, NamaBaris, NamaIsian,
   PilihIsian, RincianModal, rupiah, selBeku, StatusIsian, TabelIsian, tandaPrototipe, TombolAtur } from "./form";
 import { sumberContoh, bahanContoh, kategoriBahanContoh } from "./contoh";
-import { modalKemasanVersi, namaStok, nilaiResep, skalaModal, type BarisResep, type Packing, type Produk, type Versi } from "./resep";
+import { jenisProduk, modalKemasanVersi, namaStok, nilaiResep, skalaModal, type BarisResep, type Packing, type Produk, type Versi } from "./resep";
 import { AturKategori, PilihanKategori, type Kategori } from "../_bersama/atur-kategori";
-import { hapusKategoriProduk, simpanKategoriProduk } from "./data-acuan";
+import { hapusKategoriProduk, simpanKategoriProduk, useSatuanKemasan } from "./data-acuan";
 
 export const alamatProduksi = "/central-kitchen/acuan-produksi/";
 const kolomBahan = [{ nama: "Sumber" }, { nama: "Takaran", angka: true }, { nama: "Satuan" }, { nama: "Menyusut" }, { nama: "Subtotal", angka: true }];
@@ -48,6 +48,7 @@ export function DetailResep({ produk, versi, semua, packing, kategori, edit, aks
   const hasil = rincian(produk, versi, semua);
   const lama = versiAktif ? rincian(produk, versiAktif, semua)?.modal : undefined;
   const modal = hasil?.modal;
+  const jenis = versi.status === "Draf" ? produk.jenis : versi.jenis ?? produk.jenis;
   const satuan = (versi.status === "Diganti" && versi.hargaAktivasi?.satuan) || produk.satuan;
   const skala = skalaModal(satuan);
   const labelModal = "Modal per " + (skala === 100 ? "100 " : "") + (satuan || "satuan");
@@ -59,7 +60,9 @@ export function DetailResep({ produk, versi, semua, packing, kategori, edit, aks
     ...semua.filter((p) => p.id === produk.id || (p.aktif && p.versi.some((v) => v.status === "Aktif")))
       .map((p) => ({ id: p.id, nama: p.nama, satuan: p.satuan, harga: undefined, jenis: "Produk", kategori: namaKategori.get(p.kategoriId) })),
   ];
-  const opsiPacking = packing.filter((p) => p.aktif || versi.kemasan.some(({ id }) => id === p.id));
+  const satuanKemasan = useSatuanKemasan();
+  const opsiPacking = packing.filter((p) => p.aktif || versi.kemasan.some(({ id }) => id === p.id))
+    .map((p) => ({ ...p, satuan: satuanKemasan.find(({ id }) => id === p.satuanId)?.nama ?? "" }));
   const bahan = versi.baris.flatMap((baris) => {
     const sumber = opsiSumber.find(({ id }) => id === baris.id) ?? semua.find(({ id }) => id === baris.id);
     return sumber ? [{ baris, sumber, jenis: "jenis" in sumber ? sumber.jenis : "Produk",
@@ -120,6 +123,8 @@ export function DetailResep({ produk, versi, semua, packing, kategori, edit, aks
             <PilihIsian id="acuan-kategori" label="Kategori" nilai={namaKategori.get(produk.kategoriId) ?? ""} opsi={[]} />
             <PilihIsian id="acuan-satuan" label="Satuan hasil" nilai={satuan} opsi={[]} />
           </>}
+          <PilihIsian id="acuan-jenis" label="Jenis" nilai={jenis} opsi={jenisProduk}
+            ubah={edit ? (jenis) => ubahProduk({ jenis: jenis === "Sub Produk" ? jenis : "Produk" }) : undefined} />
           <StatusIsian aktif={produk.aktif} ubah={edit ? (aktif) => ubahProduk({ aktif }) : undefined} />
         </div>
       </Kartu>
@@ -164,7 +169,7 @@ export function DetailResep({ produk, versi, semua, packing, kategori, edit, aks
           </Field>
         </div>
       </Kartu>
-      <Kartu judul="Kemasan jual" aksi={edit && <TombolAtur anak="Atur Kemasan" aksi={() => setAtur("kemasan")} />}>
+      {jenis === "Produk" && <Kartu judul="Kemasan jual" aksi={edit && <TombolAtur anak="Atur Kemasan" aksi={() => setAtur("kemasan")} />}>
         <TabelIsian judul="Kemasan jual" kolom={kolomJual}>
           {!kemasan.length && <TableRow><TableCell colSpan={kolomJual.length}>Belum ada kemasan jual.</TableCell></TableRow>}
           {kemasan.map(({ baris, acuan }) => <TableRow key={baris.id}>
@@ -181,7 +186,7 @@ export function DetailResep({ produk, versi, semua, packing, kategori, edit, aks
             {edit && <TableCell><HapusBaris nama={acuan.nama} hapus={() => ubahVersi({ kemasan: versi.kemasan.filter((k) => k.id !== baris.id) })} /></TableCell>}
           </TableRow>)}
         </TabelIsian>
-      </Kartu>
+      </Kartu>}
       <Kartu judul="Riwayat versi">
         <TabelIsian judul="Riwayat versi" kolom={["Versi", "Status", "Berlaku sejak", "Berlaku sampai", "Alasan"].map((nama) => ({ nama }))}>
           {!produk.versi.some((v) => v.status !== "Draf") && <TableRow><TableCell colSpan={5}>Belum ada versi aktif.</TableCell></TableRow>}

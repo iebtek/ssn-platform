@@ -24,6 +24,7 @@ export function CetakResep({ produk, versi, semua, packing, kategori, kembali }:
     awal.current?.scrollIntoView({ block: "start" });
   }, []);
   const peran = akses.status === "aktif" ? labelPeran[akses.peran] : "Central Kitchen";
+  const jenis = versi.status === "Draf" ? produk.jenis : versi.jenis ?? produk.jenis;
   const satuan = (versi.status === "Diganti" && versi.hargaAktivasi?.satuan) || produk.satuan;
   const isi = <article className="kartu-resep mx-auto grid w-full max-w-3xl min-w-0 gap-5 rounded-lg border bg-card p-4 md:p-6">
     <header className="flex flex-wrap justify-between gap-3 border-b-2 pb-3">
@@ -50,27 +51,39 @@ export function CetakResep({ produk, versi, semua, packing, kategori, kembali }:
           const sumber = sumberContoh.find(({ id }) => id === baris.id) ?? semua.find(({ id }) => id === baris.id);
           return sumber && <tr key={baris.id}><td>{i + 1}</td><td>{sumber.nama}</td>
             {[1, 2, 3].map((n) => <td key={n} className="text-right whitespace-nowrap">{formatNumber(baris.takaran * n)} {sumber.satuan}</td>)}
-            <td>{baris.menyusut && "timbang sebelum dan sesudah"}</td></tr>;
+            <td>{baris.menyusut && "Berat sebelum diproses / Berat setelah diproses"}</td></tr>;
         })}</tbody>
       </table>
     </div>
-    <section className="grid gap-2">
+    {jenis === "Produk" && <section className="grid gap-2">
       <h2 className="font-semibold">Kemasan jual</h2>
       <div className="kartu-resep-tabel overflow-x-auto rounded-md border" tabIndex={0} role="region" aria-label="Rincian kemasan jual">
         <table aria-label="Bahan packing">
-          <thead><tr><th scope="col">Kemasan</th><th scope="col" className="text-right">Isi</th><th scope="col">Bahan packing</th></tr></thead>
-          <tbody>{versi.kemasan.map(({ id, isi }) => {
+          <thead><tr>
+            <th scope="col">Kemasan / Bahan packing</th>
+            <th scope="col" className="text-right">Jumlah</th>
+            <th scope="col">Satuan</th>
+          </tr></thead>
+          {versi.kemasan.map(({ id, isi }) => {
             const acuan = packing.find((p) => p.id === id);
-            return acuan && <tr key={id}><td>{acuan.nama}</td>
-              <td className="text-right whitespace-nowrap">{formatNumber(isi)} {satuan}</td>
-              <td>{acuan.baris.map(({ id, takaran }) => {
+            return acuan && <tbody key={id}>
+              <tr className="kelompok-kemasan bg-muted">
+                <th scope="rowgroup" className="wrap-anywhere">{acuan.nama}</th>
+                <td colSpan={2} className="text-right whitespace-nowrap">Isi {formatNumber(isi)} {satuan}</td>
+              </tr>
+              {acuan.baris.map(({ id, takaran }) => {
                 const bahan = bahanContoh.find((b) => b.id === id);
-                return bahan && formatNumber(takaran) + " " + bahan.satuan + " " + bahan.nama;
-              }).filter(Boolean).join(", ")}</td></tr>;
-          })}</tbody>
+                return bahan && <tr key={id}>
+                  <td className="indentasi-bahan-packing wrap-anywhere">{bahan.nama}</td>
+                  <td className="text-right whitespace-nowrap">{formatNumber(takaran)}</td>
+                  <td className="whitespace-nowrap">{bahan.satuan}</td>
+                </tr>;
+              })}
+            </tbody>;
+          })}
         </table>
       </div>
-    </section>
+    </section>}
     <section className="grid gap-2">
       <h2 className="font-semibold">Catatan resep</h2>
       <p className="min-h-14 whitespace-pre-wrap rounded-md border p-3 text-sm">{versi.catatan || "—"}</p>

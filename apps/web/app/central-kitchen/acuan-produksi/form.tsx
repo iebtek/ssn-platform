@@ -105,7 +105,7 @@ export function NamaIsian({ id, label, nilai, batas, ubah }: {
 }
 
 export function PilihIsian({ id, label, nilai, opsi, ubah }: {
-  id: string; label: string; nilai: string; opsi: string[]; ubah?: (nilai: string) => void;
+  id: string; label: string; nilai: string; opsi: readonly string[]; ubah?: (nilai: string) => void;
 }) {
   return <Field>
     <FieldLabel htmlFor={ubah ? id : undefined}>{label}</FieldLabel>

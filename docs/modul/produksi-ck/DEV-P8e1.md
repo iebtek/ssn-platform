@@ -1,0 +1,7 @@
+# DEV P8e1 — Acuan Produksi dan Acuan Packing
+
+- Jenis dipilih di Informasi produk dan ditampilkan di daftar. Produk wajib memiliki Kemasan jual saat Simpan Draf dan Aktifkan. Sub Produk menyembunyikan bagian tersebut dan menyimpan versi tanpa kemasan. Versi Aktif dan Diganti mempertahankan jenis yang disimpan saat aktivasi. Contoh Wonton memakai Plastik isi 10 pcs dengan komposisi plastik dan label.
+- Hapus Acuan Packing menghitung resep pemakai per produk, termasuk resep Draf dan versi Diganti yang masih tersimpan. Penjagaan Hapus produk memakai referensi dari contoh Rencana, Log, dan Penjualan serta riwayat pemakaian sebagai bahan resep lain. Produk terpakai tetap bisa dinonaktifkan lewat dialog. Membuang draf menyisakan produk dan versi lain. Produk yang tinggal tanpa versi dapat dibuka kembali lewat Ubah atau dihapus oleh Owner/Manager dengan konfirmasi.
+- Atur satuan memakai popup Atur Kategori bersama. Satuan memiliki ID tetap, jadi perubahan nama langsung berlaku pada acuan pemakai. Satuan yang dipakai ditolak saat dihapus.
+- Cetak kartu resep memakai “Berat sebelum diproses / Berat setelah diproses” untuk baris bahan menyusut. Nama lengkap di Daftar Stok tetap dapat turun baris di bawah nama kemasan.
+- Semua data masih contoh di memori tab. Isian angka lokal yang ditemukan untuk lingkup C#3 ada di `apps/web/app/central-kitchen/acuan-produksi/form.tsx`, fungsi `Angka`, dipakai kedua layar acuan.
