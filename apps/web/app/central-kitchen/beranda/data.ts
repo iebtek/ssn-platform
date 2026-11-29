@@ -6,6 +6,7 @@ import { bahanRencana } from "../rencana-produksi/rencana-packing";
 import { logRencana, statusLog, stokKini, ukuranPacking, type Sesi } from "../log-produksi/sesi";
 import { hitungWaste, sisaBelumDikemas } from "../log-produksi/aturan";
 import { total, type Nota } from "../penjualan-ke-outlet/contoh";
+import { kekuranganContohBeranda, penjualanContohBeranda, rencanaContohBeranda } from "./contoh";
 
 export type DataBeranda = {
   hari: string;
@@ -84,7 +85,12 @@ export function ringkasanProduksi(sesi: Sesi, hari: string) {
     const persen = w.standar ? w.jumlah / w.standar * 100 : 0;
     return { id, nama: w.nama, persen, toleransi: w.toleransi, diAtas: persen > w.toleransi };
   }).sort((a, b) => b.persen - a.persen);
-  return { rencana, kurang, belumDikemas, kini, batchLalu, waste };
+  return {
+    rencana: [...rencana, ...rencanaContohBeranda(hari)
+      .filter((b) => !rencana.some((r) => r.nama === b.nama)).slice(0, Math.max(0, 6 - rencana.length))],
+    kurang: [...kurang, ...kekuranganContohBeranda.slice(0, Math.max(0, 6 - kurang.length))],
+    belumDikemas, kini, batchLalu, waste,
+  };
 }
 
 export type TitikGrafik = { tanggal: string; pembelian: number; penjualan: number };
@@ -94,11 +100,8 @@ export function seriPenjualan(hari: string, pembelian: DataBeranda["pembelian"],
   for (const n of nota) {
     if (n.status === "Final") jual.set(n.tanggal, (jual.get(n.tanggal) ?? 0) + total(n));
   }
-  const mulai = setelah(hari, -89);
-  return Array.from({ length: 90 }, (_, i): TitikGrafik => {
-    const tanggal = setelah(mulai, i);
-    return { tanggal, pembelian: beli.get(tanggal) ?? 0, penjualan: jual.get(tanggal) ?? 0 };
-  });
+  return penjualanContohBeranda(hari).map(({ tanggal, nilai }): TitikGrafik =>
+    ({ tanggal, pembelian: beli.get(tanggal) ?? 0, penjualan: nilai + (jual.get(tanggal) ?? 0) }));
 }
 
 export function ringkasMingguan(titik: readonly TitikGrafik[]) {
