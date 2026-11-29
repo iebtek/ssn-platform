@@ -182,16 +182,16 @@ test("Acuan Packing · Hapus tersedia saat Ubah dan Cetak tersedia saat Lihat", 
 test.describe("Acuan Packing untuk Inventory", () => {
   test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
 
-  test("Cetak tersedia di kepala detail bersama tautan Kembali", async ({ page }, info) => {
+  test("Cetak tersedia di bilah detail di samping Ubah", async ({ page }, info) => {
     await page.goto("/central-kitchen/acuan-packing/");
     const nama = "[Contoh] Botol 150 ml";
     await page.getByRole("button", { name: "Lihat " + nama, exact: true }).click();
     const kepala = page.locator("[data-kepala-detail]");
-    const cetak = kepala.getByRole("button", { name: "Cetak", exact: true });
+    const cetak = page.getByLabel("Aksi acuan").getByRole("button", { name: "Cetak", exact: true });
     const kembali = kepala.getByRole("link", { name: "Kembali ke Acuan Packing" });
     await expect(kembali).toBeVisible();
     await expect(cetak).toBeVisible();
-    await expect(page.getByText("Rp3.000", { exact: true })).toHaveCount(1);
+    await expect(page.getByRole("complementary").getByText("Rp3.000", { exact: true })).toBeVisible();
     await bukti(page, info, "acuan-packing-inventory");
     await cetak.click();
     await expect(page.getByRole("heading", { name: "Acuan Packing · " + nama, exact: true })).toBeVisible();
