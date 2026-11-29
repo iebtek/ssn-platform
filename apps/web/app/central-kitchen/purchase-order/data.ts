@@ -50,74 +50,51 @@ async function semua<T>(
   }
 }
 
+async function pemasok() {
+  return (await supplierCK()).map((s) => ({
+    id: s.id!, nama: s.nama!, aktif: s.status === "aktif", alamat: s.alamat, kota: s.kota, telepon: s.telepon,
+  }));
+}
+
 export async function masterPembelian() {
-  const cekIzin = izinHarga();
   const [izin, supplier, bahan, satuan, kategori] = await Promise.all([
-    cekIzin, supplierCK(), bahanCK(), satuanCK(cekIzin), kategoriCK(),
+    izinHarga(), pemasok(), bahanCK(), satuanCK(), kategoriCK(),
   ]);
+  const namaKategori = new Map(kategori.map((k) => [k.id, k.nama]));
   return {
-    izin,
-    supplier: supplier.map((s) => ({
-      id: s.id!,
-      nama: s.nama!,
-      aktif: s.status === "aktif",
-      alamat: s.alamat,
-      kota: s.kota,
-      telepon: s.telepon,
-    })),
+    izin, supplier, satuan,
     bahan: bahan.map((s) => ({
-      id: s.id!,
-      nama: s.nama!,
-      sku: s.sku!,
-      kategori: kategori.find((k) => k.id === s.kategori_id)?.nama ?? "Tanpa kategori",
-      aktif: s.status === "aktif",
+      id: s.id!, nama: s.nama!, sku: s.sku!,
+      kategori: namaKategori.get(s.kategori_id ?? "") ?? "Tanpa kategori", aktif: s.status === "aktif",
     })),
-    satuan,
   };
 }
 
-export async function katalog(jenis: Jenis) {
-  const [master, po, faktur] = await Promise.all([
-    masterPembelian(),
-    semua((a, b) =>
-      bacaCK("ck_purchase_order")
-        .order("tanggal", { ascending: false })
-        .order("nomor", { ascending: false })
-        .range(a, b),
-    ),
-    jenis === "faktur"
-      ? semua((a, b) =>
-          bacaCK("ck_faktur")
-            .order("tanggal", { ascending: false })
-            .order("nomor", { ascending: false })
-            .range(a, b)
-            .overrideTypes<{ nomor_supplier: string | null }[]>(),
-        )
-      : [],
-  ]);
-  function dok(d: (typeof po)[number], asal = "", nomorSupplier = ""): Dok {
-    return {
-      id: d.id!,
-      nomor: d.nomor!,
-      nomorSupplier,
-      tanggal: d.tanggal!,
-      status: d.status!,
-      supplier: d.supplier_id!,
-      catatan: d.catatan ?? "",
-      total: d.total ?? 0,
-      alasan: d.alasan_void ?? "",
-      po: asal,
-      dibuat: tanggalWIB.format(new Date(d.dibuat_pada!)),
-    };
-  }
+type RowPO = NonNullable<Awaited<ReturnType<typeof bacaCK<"ck_purchase_order">>>["data"]>[number];
+function dok(d: RowPO, asal = "", nomorSupplier = ""): Dok {
   return {
-    ...master,
-    po: po.map((d) => dok(d)),
-    daftar:
-      jenis === "po"
-        ? po.map((d) => dok(d))
-        : faktur.map((d) => dok(d, d.po_id ?? "", d.nomor_supplier ?? "")),
+    id: d.id!, nomor: d.nomor!, nomorSupplier, tanggal: d.tanggal!, status: d.status!,
+    supplier: d.supplier_id!, catatan: d.catatan ?? "", total: d.total ?? 0,
+    alasan: d.alasan_void ?? "", po: asal, dibuat: tanggalWIB.format(new Date(d.dibuat_pada!)),
   };
+}
+
+export async function daftarPO(id?: string) {
+  return (await semua((a, b) => {
+    const query = bacaCK("ck_purchase_order").order("tanggal", { ascending: false }).order("nomor", { ascending: false });
+    return (id ? query.eq("id", id) : query).range(a, b);
+  })).map((d) => dok(d));
+}
+
+export async function katalog(jenis: Jenis) {
+  const [izin, supplier, daftar] = await Promise.all([
+    izinHarga(), pemasok(),
+    jenis === "po" ? daftarPO() : semua((a, b) =>
+      bacaCK("ck_faktur").order("tanggal", { ascending: false }).order("nomor", { ascending: false })
+        .range(a, b).overrideTypes<{ nomor_supplier: string | null }[]>(),
+    ).then((rows) => rows.map((d) => dok(d, d.po_id ?? "", d.nomor_supplier ?? ""))),
+  ]);
+  return { izin, supplier, daftar };
 }
 export type Katalog = Awaited<ReturnType<typeof katalog>>;
 export async function barisPO(id: string, penerimaan = false): Promise<Baris[]> {

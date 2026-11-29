@@ -6,7 +6,7 @@ import { KartuCatatan, latarIsian } from "../_bersama/kartu-catatan";
 import { Card } from "../../gaya/b/_ui/card";
 import { GalatMuat } from "../_bersama/muat";
 import { KepalaDetail } from "../_bersama/kepala-detail";
-import { formHalaman, ringkasanKelas, tombolUtamaHP } from "../_bersama/tabel";
+import { formHalaman, ringkasanKelas, tombolUtamaHP } from "../_bersama/kelas-tabel";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { useAkses } from "../../masuk/sesi";

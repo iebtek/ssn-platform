@@ -1,6 +1,7 @@
 import { db } from "@ssn/db";
 
-const daftar = new Map<string, { nilai: unknown; sedang?: Promise<unknown> }>();
+type Slot = { nilai: unknown; sedang?: Promise<unknown>; panasSampai?: number };
+const daftar = new Map<string, Slot>();
 
 export function buangCacheCK() {
   daftar.clear();
@@ -10,22 +11,35 @@ export function bacaCacheDaftar<T>(kunci?: string) {
   return kunci ? daftar.get(kunci)?.nilai as T | undefined : undefined;
 }
 
-export function segarkanCacheDaftar<T>(kunci: string | undefined, ambil: () => Promise<T>) {
-  if (!kunci) return ambil();
+function muatCache<T>(kunci: string, ambil: () => Promise<T>, panaskan: boolean) {
   const lama = daftar.get(kunci);
-  if (lama?.sedang) return lama.sedang as Promise<T>;
-  const slot = {
-    nilai: lama?.nilai,
-    sedang: ambil().then((hasil) => {
-      if (daftar.get(kunci) === slot) daftar.set(kunci, { nilai: hasil });
-      return hasil;
-    }, (galat: unknown) => {
-      if (daftar.get(kunci) === slot) daftar.set(kunci, { nilai: lama?.nilai });
-      throw galat;
-    }),
-  };
+  if (lama && (lama.sedang || (lama.panasSampai ?? 0) > Date.now())) {
+    if (!panaskan) delete lama.panasSampai;
+    return (lama.sedang as Promise<T> | undefined) ?? Promise.resolve(lama.nilai as T);
+  }
+  const slot: Slot = { nilai: lama?.nilai, panasSampai: panaskan ? Date.now() + 3000 : undefined };
+  const sedang = ambil().then((hasil) => {
+    if (daftar.get(kunci) === slot) {
+      slot.nilai = hasil;
+      delete slot.sedang;
+    }
+    return hasil;
+  }, (galat: unknown) => {
+    if (daftar.get(kunci) === slot) daftar.set(kunci, { nilai: lama?.nilai });
+    throw galat;
+  });
+  slot.sedang = sedang;
   daftar.set(kunci, slot);
-  return slot.sedang;
+  return sedang;
+}
+
+export function segarkanCacheDaftar<T>(kunci: string | undefined, ambil: () => Promise<T>) {
+  return kunci ? muatCache(kunci, ambil, false) : ambil();
+}
+
+// Hasil yang disiapkan dari klik menu boleh dipakai sekali oleh kunjungan tersebut.
+export function panaskanCacheDaftar<T>(kunci: string, ambil: () => Promise<T>) {
+  return muatCache(kunci, ambil, true);
 }
 
 export function awasiCacheCK(berubah: () => void) {

@@ -9,14 +9,15 @@ import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { formatRupiah } from "../_bersama/isian";
 import {
-  hariIni,
+  kunciRekap,
+  periodeAwal,
   katalog,
   periode,
   rincianStok,
   statusBarang,
   type Barang,
 } from "./data";
-import { RentangTanggal, pilihanCepatTanggal } from "../_bersama/rentang-tanggal";
+import { RentangTanggal } from "../_bersama/rentang-tanggal";
 import { grupKolom, kolomBiasa, MenuKolom, namaGrup } from "./kolom";
 import { Card } from "../../gaya/b/_ui/card";
 import { ProductFilter as FilterStatus } from "../_bersama/filter";
@@ -195,8 +196,8 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
   );
 }
 export default function Page() {
-  const [mulai, dari] = useState(() => pilihanCepatTanggal(hariIni())["Bulan Ini"][0]),
-    [akhir, sampai] = useState(() => pilihanCepatTanggal(hariIni())["Bulan Ini"][1]);
+  const [mulai, dari] = useState(() => periodeAwal()[0]),
+    [akhir, sampai] = useState(() => periodeAwal()[1]);
   const [cari, setCari] = useState(""),
     [jenis, setJenis] = useState<string[]>([]),
     [kategori, setKategori] = useState<string[]>([]),
@@ -210,7 +211,7 @@ export default function Page() {
       useCallback(async () => {
         return periode(mulai || "0001-01-01", akhir || "9999-12-31");
       }, [mulai, akhir]),
-      "stok:rekap:" + mulai + "/" + akhir,
+      kunciRekap(mulai, akhir),
     );
   useEffect(() => {
     function sync() {

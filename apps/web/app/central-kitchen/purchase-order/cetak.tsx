@@ -1,11 +1,11 @@
 import { createPortal } from "react-dom";
 import { KopCetak } from "../_bersama/kop-cetak";
 import { formatNumber, formatRupiah, formatTanggal } from "../_bersama/isian";
-import type { Baris, Dok, Katalog } from "./data";
+import type { Baris, Dok, masterPembelian } from "./data";
 import { jarakTabel, TableCell, TableHead } from "../_bersama/tabel-dasar";
 import "./cetak.css";
 
-export function Cetak({ dok, data, baris }: { dok: Dok; data: Katalog; baris: Baris[] }) {
+export function Cetak({ dok, data, baris }: { dok: Dok; data: Awaited<ReturnType<typeof masterPembelian>>; baris: Baris[] }) {
   return createPortal(
     <article className="po-cetak">
       <KopCetak judul="Purchase Order" />

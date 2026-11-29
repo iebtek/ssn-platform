@@ -38,10 +38,7 @@ export function GrafikPenjualan({ seri }: { seri: ReturnType<typeof seriPenjuala
   const [rentang, setRentang] = useState("30");
   const [siap, setSiap] = useState(false);
   useEffect(() => {
-    if (typeof window.requestIdleCallback === "function") {
-      const idle = window.requestIdleCallback(() => setSiap(true), { timeout: 1500 });
-      return () => window.cancelIdleCallback(idle);
-    }
+    // Jeda setelah kartu siap memberi browser waktu melukis isi sebelum mengunduh grafik.
     const timer = window.setTimeout(() => setSiap(true), 1500);
     return () => window.clearTimeout(timer);
   }, []);
