@@ -45,7 +45,9 @@ jobs:
         if: steps.scope.outputs.code == 'true'
         with:
           node-version: "26"
-          cache: pnpm
+          # Runner laptop: tanpa cache GitHub (unduh 512 MB lambat; store pnpm lokal sudah ada).
+          cache: ${{ vars.CI_RUNNER == 'github' && 'pnpm' || '' }}
+          package-manager-cache: ${{ vars.CI_RUNNER == 'github' }}
       - run: pnpm install --frozen-lockfile
         if: steps.scope.outputs.code == 'true'
       - name: Jalankan Supabase lokal dan terapkan migrasi
