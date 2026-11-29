@@ -38,7 +38,7 @@ Folder: `rencana-produksi/**`, `log-produksi/**`, `tests/p8b-*`.
 
 1. **HP**
    - Daftar dan detail Log tidak boleh membuat halaman bergeser ke samping di 360 px. Tabel lebar menggulir di dalam kotaknya sendiri.
-   - Pagination Log harus sama persis dengan menu lain: pakai komponen tabel/pagination bersama yang dipakai PO dan Faktur, bukan buatan sendiri.
+   - Pagination: dikerjakan C#3 (butir C#3 nomor 3).
 2. **Istilah**
    - "Takaran sebelum/setelah ditimbang" → **"Berat sebelum diproses" / "Berat setelah diproses"** di layar, ringkasan Selesai, dan cetak (PRD 177).
    - Semua "curah" → **"belum dikemas"** (PRD 175). Contoh:
@@ -73,6 +73,15 @@ Folder: `_bersama/**` (kecuali `atur-kategori.tsx` milik C#1 di putaran ini), Be
    - Ukur dulu di Staging (pemuatan pertama, cache kosong): apa yang menunda, misalnya pustaka grafik dimuat belakangan, data, atau animasi.
    - Buat grafik tampil bersamaan dengan kartu lain. Selama memuat, tampilkan kerangka dengan tinggi tetap supaya tata letak tidak lompat.
    - Laporkan waktu sebelum dan sesudah.
+
+3. **Pagination satu model di semua menu** (tambahan owner, gambar `01-pagination-*`)
+   - Di HP 360 px, pagination fase 2 (`_bersama/tabel.tsx` `TabelCK`) turun jadi dua baris. Fase 1 (PO/Faktur/Opname, `purchase-order/daftar.tsx`) tetap satu baris karena jarak dan isiannya rapat (`gap-1 sm:gap-2`, `px-1`, pemilih `w-auto gap-1 px-1`).
+   - Jadikan **satu komponen pagination bersama** di `_bersama/`, dengan ukuran rapat seperti fase 1. Pakai di `TabelCK`, daftar PO/Faktur, Daftar Stok, dan semua daftar lain yang punya pagination. Kamu boleh mengubah `purchase-order/daftar.tsx` dan `daftar-stok/tampilan.tsx` untuk penggantian ini.
+   - Syaratnya:
+     - di 360 px selalu **satu baris**;
+     - di laptop selalu **di bawah tabel** (setelah semua baris);
+     - tampilan fase 1 tidak berubah.
+   - Tes terukur: di 360 px, tinggi baris pagination sama dengan satu tombol (tidak membungkus), untuk setiap menu daftar fase 1 dan 2.
 
 ## Semua agent
 - Tampilan lain tidak berubah. Ikuti U1–U33.
