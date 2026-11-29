@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Plus, Printer } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@ssn/ui/components/alert-dialog";
 import { formatNumber } from "@ssn/domain";
@@ -12,6 +12,7 @@ import { KepalaDetail } from "../_bersama/kepala-detail";
 import { Status } from "../_bersama/status";
 import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { tombolUtamaHP } from "../_bersama/tabel";
+import { TindakanCetak, tanggalPesanWA } from "../_bersama/kirim-wa";
 import { kartuIsian } from "../_bersama/kartu-catatan";
 import { desimal, hariIni, idBaru, logRencana, simpanSesi, statusLog, stokKini, type Sesi, type Rencana } from "../log-produksi/sesi";
 import { produk, cariProduk, totalBahan, prioritas } from "./contoh";
@@ -60,7 +61,13 @@ export function FormRencana({ sesi, tanggalAwal, baru, kembali }: {
   const jumlahKemasan = rencana.flatMap(varianRencana).reduce((total, varian) => total + varian.jumlah, 0);
   const kurang = kelompokBahan.flatMap((k) => k.baris)
     .filter((r) => r.butuh > saldo[r.id]).map((r) => ({ ...r, kurang: r.butuh - saldo[r.id] }));
-  const cetak = batalSemua ? dokumen : tersimpan;
+  const nomorCetak = "RP-" + hari.replaceAll("-", "");
+
+  function catatWaktuCetak() {
+    if (waktuCetak.current) waktuCetak.current.textContent = new Intl.DateTimeFormat("id-ID", {
+      dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta",
+    }).format(new Date());
+  }
 
   function lupas() { setEdit(undefined); setGalat(""); setPesan(""); }
   function ubah(id: string, nilai: Partial<Baris>) {
@@ -152,7 +159,7 @@ export function FormRencana({ sesi, tanggalAwal, baru, kembali }: {
           ] })) : [{ id: "kosong", rentang: 4, nilai: ["—"] }],
         }))} /> : <p className="text-sm text-muted-foreground">Pilih produk untuk melihat kebutuhan bahan.</p>}
     </Card>
-    {cetak.length > 0 && <CetakRencana rencana={cetak} saldo={saldo} waktuCetak={waktuCetak} />}
+    {tersimpan.length > 0 && <CetakRencana rencana={tersimpan} saldo={saldo} waktuCetak={waktuCetak} />}
     <AturPilihan judul="Atur Produk" deskripsi="Pilih produk yang akan dimasak." namaPilihan="produk" kolomRincian="Satuan"
       opsi={produk.map((p) => ({
         id: p.id, nama: p.nama, rincian: p.satuan, terkunci: baris.some((r) => r.produk === p.id && dikunci(r)),
@@ -185,13 +192,17 @@ export function FormRencana({ sesi, tanggalAwal, baru, kembali }: {
     <p className="text-xs text-muted-foreground">Rencana tetap bisa disimpan.</p>
   </>} />} angka={{ label: "Bahan kurang", nilai: formatNumber(kurang.length) }} tindakan={batalSemua ? null : <>
     <Button variant="outline" className={tombolUtamaHP + " border-destructive/35 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))] hover:bg-destructive/10"} disabled={!bisaVoid} onClick={() => setKonfirmasi(true)}>Void</Button>
-    {cetak.length > 0 && <Button variant="outline" className={tombolUtamaHP} onClick={() => {
-      if (waktuCetak.current) waktuCetak.current.textContent = new Intl.DateTimeFormat("id-ID", {
-        dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta",
-      }).format(new Date());
-      window.print();
-    }}><Printer aria-hidden="true" /> Cetak</Button>}
+    {tersimpan.length > 0 && <div onFocus={catatWaktuCetak} className="[&>button]:w-full [&>button]:min-h-11 md:[&>button]:min-h-0">
+      <TindakanCetak cetak={() => { catatWaktuCetak(); window.print(); }} dokumen={{
+        judul: "Kirim Rencana ke WhatsApp",
+        namaPenerima: "",
+        pesan: "Halo Tim Dapur,\nberikut Rencana Produksi tanggal " + tanggalPesanWA(hari) +
+          " (" + formatNumber(tersimpan.length) + " produk).\n— Snara Food Central Kitchen",
+        berkas: "Rencana-" + nomorCetak + ".pdf",
+        tampilanCetak: '[aria-label="Cetak Rencana Produksi"]',
+      }} />
+    </div>}
     <Button variant="outline" className={tombolUtamaHP} onClick={kembali}>Batal</Button>
-    <Button className={tombolUtamaHP + (cetak.length ? "" : " col-span-2")} onClick={simpan}>Simpan</Button>
+    <Button className={tombolUtamaHP + (tersimpan.length ? "" : " col-span-2")} onClick={simpan}>Simpan</Button>
   </>} />;
 }
