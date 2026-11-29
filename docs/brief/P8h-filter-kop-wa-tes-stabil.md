@@ -64,3 +64,7 @@ Wilayah tambahan: `acuan-packing/**`. Tes: perbarui `tests/p8h1-*`.
 3. Di dialog, saat laptop, tampilkan satu baris keterangan kecil di bawah lampiran: "PDF akan terunduh. Lampirkan ke chat di WhatsApp Web." Teks lain tidak berubah.
 4. Berlaku untuk PO, Nota, dan Rencana sekaligus (komponen bersama). Pastikan tes PO/Nota yang memakai dialog ini tetap lulus.
 Wilayah tambahan: `_bersama/dialog-kirim-wa.tsx`, `_bersama/kirim-wa.tsx`, tes yang memakai Kirim ke WA.
+
+### C#1 — P8h1 revisi 2 (owner 29 Nov)
+1. Tombol **Hapus** di bilah Acuan Packing terdorong ke ujung kiri karena `mr-auto`. Hapus kelas itu: tombol merusak menempel di kelompok tombol kanan, urutan `[Hapus] [Batal] [Simpan]` / `[Hapus] [Cetak] [Ubah]`, sama dengan Void di `rencana-produksi/form-rencana.tsx` dan `log-produksi/form-log.tsx` (U31). Gambar `referensi-owner-p8h/05-hapus-terlalu-kiri.png`.
+2. Periksa ulang **semua tata letak baru** di P8h1 (bilah Acuan Packing, tombol Cetak di kepala detail untuk Inventory, layar Cetak Acuan Packing) terhadap layar yang sudah ada, sesuai aturan baru AGENTS.md "Contoh dulu sebelum menata". Tulis di DEV layar contoh yang ditiru untuk tiap tata letak. Bila ada yang tidak punya contoh, laporkan ke PM, jangan mengarang.
