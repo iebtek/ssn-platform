@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { hitungPacking, hitungWaste, modalAktual, sisaCurah, susut } from "../apps/web/app/central-kitchen/log-produksi/aturan.ts";
+import { hitungPacking, hitungWaste, modalAktual, sisaBelumDikemas, susut } from "../apps/web/app/central-kitchen/log-produksi/aturan.ts";
 
 test("dua batch Minyak Bawang menghasilkan waste 600 g atau 6,7%", () => {
   const angka = hitungWaste(4500, 2, 8700, 2 * 150, 5);
@@ -11,12 +11,12 @@ test("dua batch Minyak Bawang menghasilkan waste 600 g atau 6,7%", () => {
   assert.equal(hitungWaste(4500, 2, 9500, 150, 5).total, 150);
 });
 
-test("sisa curah mencakup semua packing, gagal QC dan curah dibuang", () => {
+test("sisa belum dikemas memperhitungkan packing, gagal QC, dan jumlah yang dibuang", () => {
   const pack = hitungPacking([{ isi: 150, jumlah: 20, gagal: 2 },
     { isi: 250, jumlah: 10, gagal: 0 }, { isi: 250, jumlah: 8, gagal: 0 }], 0);
   assert.deepEqual(pack, { terpakai: 7500, gagal: 300 });
-  assert.equal(sisaCurah(8700, [pack.terpakai, 1250]), -50);
-  assert.equal(sisaCurah(8700, [pack.terpakai, 1000]), 200);
+  assert.equal(sisaBelumDikemas(8700, [pack.terpakai, 1250]), -50);
+  assert.equal(sisaBelumDikemas(8700, [pack.terpakai, 1000]), 200);
   assert.deepEqual(hitungPacking([], 80), { terpakai: 80, gagal: 80 });
 });
 

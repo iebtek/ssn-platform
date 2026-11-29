@@ -46,7 +46,7 @@ async function layout(page: Page, lebar: number, dua: boolean) {
 }
 
 for (const tema of ["terang", "gelap"]) {
-  test("P8b · rencana, masak, dua packing, selesai · " + tema, async ({ page, viewport }) => {
+  test("P8b · rencana, masak, dua packing, selesai · " + tema, async ({ page, viewport, browserName }) => {
     const aksi = (nama: string) => tombol(page, nama);
     const lebar = viewport!.width;
     const permintaan: string[] = [];
@@ -56,12 +56,12 @@ for (const tema of ["terang", "gelap"]) {
     });
     async function tangkap(nama: string) {
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
-      if (tema === "terang" && process.env.P8B_SCREENSHOTS) {
+      if (tema === "terang" && process.env.P8B_SCREENSHOTS && nama.startsWith("log-")) {
         await page.evaluate(() => {
           (document.activeElement as HTMLElement | null)?.blur();
           document.querySelector("main > .overflow-y-auto")?.scrollTo({ top: 0, behavior: "instant" });
         });
-        await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8b/" + nama + "-" + lebar + ".png", animations: "disabled" });
+        await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8e2/" + nama + "-" + lebar + ".png", animations: "disabled" });
         const judulRincian: Record<string, string> = {
           "log-packing-2": "Packing ke-2",
           "log-selesai": "Modal Aktual",
@@ -69,7 +69,7 @@ for (const tema of ["terang", "gelap"]) {
         const rincian = judulRincian[nama];
         if (lebar === 360 && rincian) {
           await page.getByRole("heading", { name: rincian, exact: true }).scrollIntoViewIfNeeded();
-          await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8b/" + nama + "-rincian-360.png", animations: "disabled" });
+          await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8e2/" + nama + "-rincian-360.png", animations: "disabled" });
         }
       }
     }
@@ -235,10 +235,55 @@ for (const tema of ["terang", "gelap"]) {
     await aksi("Simpan").click();
     await expect(page.getByRole("alert").filter({ hasText: "Batch minimal 1" })).toBeVisible();
     await input("Batch " + minyak).fill("2");
+    await expect(page.getByRole("textbox", { name: /Jumlah .*Adonan Wonton/ })).toHaveCount(0);
+    const botolRencana = input("Jumlah Botol 150 ml " + minyak);
+    await botolRencana.fill("61");
+    await aksi("Simpan").click();
+    await expect(page.getByRole("alert").filter({ hasText: "melebihi hasil standar" })).toBeVisible();
+    await botolRencana.fill("30");
+    await input("Jumlah Refill 250 g " + minyak).fill("10");
+    await expect(page.getByText("botol · total 4.500 g", { exact: true })).toBeVisible();
+    await expect(page.getByText("Sisa belum dikemas ± 2.000 g", { exact: true })).toBeVisible();
+    await expect(page.getByRole("table", { name: "Total Kebutuhan Bahan" })
+      .getByRole("row").filter({ hasText: "[Contoh] Label Roll" })).toContainText("40 pcs");
     await aksi("Simpan").click();
     await posisiPesan(page.getByRole("status").filter({ hasText: "Rencana produksi tersimpan" }));
     await kotakRingkasan("Ringkasan Rencana");
     await tangkap("rencana");
+    if (tema === "terang" && process.env.P8G2_SCREENSHOTS) {
+      await page.evaluate(() => document.querySelector("main > .overflow-y-auto")?.scrollTo(0, 0));
+      await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8g2/rencana-" + lebar + ".png", animations: "disabled" });
+      await page.getByRole("heading", { name: "Produk yang Dimasak", exact: true })
+        .evaluate((el) => el.scrollIntoView({ block: "start" }));
+      await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8g2/packing-" + lebar + ".png", animations: "disabled" });
+      await page.getByRole("heading", { name: "Total Kebutuhan Bahan", exact: true })
+        .evaluate((el) => el.scrollIntoView({ block: "start" }));
+      await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8g2/kebutuhan-" + lebar + ".png", animations: "disabled" });
+    }
+    await page.evaluate(() => { window.print = () => { document.body.dataset.rencanaDicetak = "ya"; }; });
+    await aksi("Cetak").click();
+    await expect(page.locator("body")).toHaveAttribute("data-rencana-dicetak", "ya");
+    await page.emulateMedia({ media: "print" });
+    const cetakRencana = page.getByRole("article", { name: "Cetak Rencana Produksi" });
+    await expect(cetakRencana.getByRole("table", { name: "Produk yang dimasak" }).getByRole("row")
+      .filter({ hasText: "Botol 150 ml" })).toContainText("30 botol");
+    await expect(cetakRencana.getByRole("table", { name: "Kebutuhan bahan" })).toContainText("Bahan packing");
+    await expect(cetakRencana).toContainText("Diperiksa");
+    await expect(cetakRencana).toContainText("Inventory");
+    await expect(cetakRencana).not.toContainText("Rp");
+    if (browserName === "chromium" && tema === "terang") {
+      const pdf = await page.pdf({ preferCSSPageSize: true });
+      const kertas = pdf.toString("latin1").match(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/);
+      expect(Math.round(Number(kertas?.[1]))).toBe(595);
+      expect(Math.round(Number(kertas?.[2]))).toBe(842);
+      expect(pdf.toString("latin1").match(/\/Type \/Page\b/g)).toHaveLength(1);
+      if (process.env.P8G2_SCREENSHOTS && lebar === 1280) {
+        await page.setViewportSize({ width: 794, height: 1123 });
+        await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8g2/rencana-cetak.png" });
+        await page.setViewportSize(viewport!);
+      }
+    }
+    await page.emulateMedia({ media: "screen" });
     await axe();
     await input("Batch " + minyak).fill("4");
     await aksi("Batal").click();
@@ -246,6 +291,19 @@ for (const tema of ["terang", "gelap"]) {
     await expect(input("Batch " + minyak)).toHaveValue("2");
 
     await menuProduksi(page, "Log Produksi");
+    if (lebar === 360) {
+      const wadah = page.getByRole("table", { name: "Log Produksi" }).locator("..");
+      await wadah.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
+      await expect.poll(() => wadah.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+      await wadah.evaluate((el) => { el.scrollLeft = 0; });
+    }
+    if (lebar === 360) {
+      const pagination = page.getByRole("navigation", { name: "Pagination tabel" });
+      const ukuran = await pagination.getByRole("combobox", { name: "Baris per halaman" }).boundingBox();
+      const berikutnya = await pagination.getByRole("button", { name: "Halaman berikutnya" }).boundingBox();
+      expect(Math.abs(ukuran!.y - berikutnya!.y)).toBeLessThanOrEqual(1);
+    }
     await tangkap("log-daftar");
     await aksi("Di luar rencana").click();
     const kartuBahan = page.locator("[data-slot=card]").filter({ has: page.getByRole("heading", { name: "Kebutuhan Bahan" }) });
@@ -263,7 +321,7 @@ for (const tema of ["terang", "gelap"]) {
     const kencur = tabelBahan.getByRole("row").filter({ hasText: "[Contoh] Kencur" });
     await expect(kencur).toContainText("menyusut");
     await expect(tabelBahan.getByRole("row").filter({ hasText: "[Contoh] Garam" }).getByRole("textbox")).toHaveCount(0);
-    await input("Takaran setelah ditimbang [Contoh] Kencur").fill("7200");
+    await input("Berat setelah diproses [Contoh] Kencur").fill("7200");
     await expect(kencur).toContainText("10%");
     await expect(kartuBahan.getByText("Susut dihitung otomatis.", { exact: false })).toBeVisible();
     const gulir = tabelBahan.locator("..");
@@ -285,7 +343,7 @@ for (const tema of ["terang", "gelap"]) {
 
     const logAdonan = page.getByRole("row").filter({ hasText: adonan });
     await logAdonan.getByRole("button", { name: "Lihat " + adonan }).click();
-    await expect(page.getByText("Produk ini tidak punya kemasan jual. Hasil masak masuk stok sebagai Sub Produk.")).toBeVisible();
+    await expect(page.getByText("Jenis produk ini adalah Sub Produk. Hasil masak langsung masuk stok.")).toBeVisible();
     await expect(page.getByText(/curah/i)).toHaveCount(0);
     await expect(aksi("Simpan packing")).toHaveCount(0);
     await expect(aksi("Selesaikan Log")).toBeVisible();
@@ -314,8 +372,8 @@ for (const tema of ["terang", "gelap"]) {
     const nilaiPanjang = await kotakRingkasan("Hasil vs Standar");
     if (lebar === 1280) expect(nilaiPanjang.find((r) => r.label === "Hasil real")!.barisNilai).toBeGreaterThan(1);
     await input("Hasil Real").fill("8700");
-    await input("Takaran setelah ditimbang [Contoh] Kulit Ayam").fill("5100");
-    await input("Takaran setelah ditimbang [Contoh] Bawang Putih").fill("1080");
+    await input("Berat setelah diproses [Contoh] Kulit Ayam").fill("5100");
+    await input("Berat setelah diproses [Contoh] Bawang Putih").fill("1080");
     await expect(page.locator("[data-ringkasan]")).toContainText(/Rp\s*4\.552/);
     const peringatan = page.getByRole("status").filter({ hasText: "akan minus" });
     await expect(peringatan).toContainText("300 g");
@@ -342,6 +400,12 @@ for (const tema of ["terang", "gelap"]) {
     await expect(aturKemasan.getByRole("checkbox", { name: botol150 })).toHaveCount(0);
     await aturKemasan.getByRole("button", { name: "Terapkan", exact: true }).click();
 
+    await expect(input("Dipacking " + botol150)).toHaveValue("30");
+    await expect(input("Dipacking " + pouch)).toHaveValue("10");
+    await input("Dipacking " + botol150).fill("5");
+    const packingPertama = page.getByRole("table", { name: "Packing ke-1" });
+    await expect(packingPertama.getByText("isi 150 g · total 750 g")).toBeVisible();
+    await expect(packingPertama.getByText(/Terbuang karena gagal QC/)).toHaveCount(0);
     await input("Dipacking " + botol150).fill("20");
     await input("Tidak lolos QC " + botol150).fill("2");
     await input("Dipacking " + botol250).fill("10");
@@ -349,9 +413,40 @@ for (const tema of ["terang", "gelap"]) {
     await aksi("Simpan packing").click();
     await expect(page.getByRole("alert").filter({ hasText: "Isi Catatan QC" })).toBeVisible();
     await input("Catatan QC").fill("Segel bocor");
+    await aksi("Simpan packing").click();
+    await expect(page.getByRole("alert").filter({ hasText: "Tambahkan minimal 1 Foto QC" })).toBeVisible();
+    const gambarUji = await page.evaluate(() => {
+      const kanvas = document.createElement("canvas");
+      kanvas.width = 2000;
+      kanvas.height = 1000;
+      const ctx = kanvas.getContext("2d")!;
+      ctx.fillStyle = "#e6e6e6";
+      ctx.fillRect(0, 0, 2000, 1000);
+      ctx.fillStyle = "#802b31";
+      ctx.fillRect(580, 180, 840, 640);
+      return kanvas.toDataURL().split(",")[1];
+    });
+    const berkasQC = { name: "foto-qc-uji.png", mimeType: "image/png", buffer: Buffer.from(gambarUji, "base64") };
+    const pemilihFoto = page.locator('input[type="file"][aria-label="Foto QC"]');
+    await expect(pemilihFoto).toHaveAttribute("capture", "environment");
+    await pemilihFoto.setInputFiles(Array(4).fill(berkasQC));
+    await expect(page.getByText("Maksimal 3 foto QC.")).toBeVisible();
+    await pemilihFoto.setInputFiles(Array(3).fill(berkasQC));
+    await expect(page.getByRole("img", { name: /^Foto QC/ })).toHaveCount(3);
+    await expect(aksi("Ambil / pilih foto")).toBeDisabled();
+    await aksi("Hapus foto QC 3").click();
+    await aksi("Hapus foto QC 2").click();
+    const fotoQC = page.getByRole("img", { name: "Foto QC 1", exact: true });
+    await expect(fotoQC).toHaveAttribute("src", /^data:image\/jpeg;base64,/);
+    await expect.poll(() => fotoQC.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([1600, 800]);
+    if (tema === "terang" && process.env.P8G2_QC_SCREENSHOTS) {
+      await page.getByRole("heading", { name: "Foto QC", exact: true }).evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8g2/foto-qc-" + lebar + ".png", animations: "disabled" });
+    }
+
     await expect(aksi("Atur Kemasan").locator("svg.lucide-plus")).toBeVisible();
     await tahap(1);
-    await kotakRingkasan("Curah dari Log Ini");
+    await kotakRingkasan("Belum dikemas dari Log ini");
     await tangkap("log-packing-1");
     await axe();
     await kirim("Simpan packing");
@@ -364,23 +459,82 @@ for (const tema of ["terang", "gelap"]) {
     await aksi("Tambah packing").click();
     await input("Dipacking " + pouch).fill("5");
     await aksi("Simpan packing").click();
-    await expect(page.getByRole("alert").filter({ hasText: "Melebihi sisa curah" })).toContainText("1.200 g, dibutuhkan 1.250 g");
+    await expect(page.getByRole("alert").filter({ hasText: "Melebihi sisa belum dikemas" })).toContainText("1.200 g, dibutuhkan 1.250 g");
     await tangkap("log-packing-2");
     await input("Dipacking " + pouch).fill("4");
+    await input("Terbuang karena gagal QC").fill("50");
+    await expect(page.getByText("Terbuang karena gagal QC (g)", { exact: true })).toBeVisible();
+    if (tema === "terang" && process.env.P8B_SCREENSHOTS) {
+      await input("Terbuang karena gagal QC").evaluate((el: HTMLElement) => {
+        el.blur();
+        el.scrollIntoView({ block: "center" });
+      });
+      await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8e2/log-dibuang-" + lebar + ".png", animations: "disabled" });
+    }
+    await aksi("Simpan packing").click();
+    await expect(page.getByRole("alert").filter({ hasText: "Isi Catatan QC bila ada yang terbuang karena gagal QC" })).toBeVisible();
     await input("Catatan QC").fill("QC packing kedua diperiksa");
+    await aksi("Simpan packing").click();
+    await expect(page.getByRole("alert").filter({ hasText: "Tambahkan minimal 1 Foto QC" })).toBeVisible();
+    await pemilihFoto.setInputFiles(berkasQC);
+    await expect(aksi("Simpan packing")).toBeEnabled();
     await kirim("Simpan packing");
     await aksi("Selesaikan Log").click();
-    await expect(page.getByRole("alertdialog")).toContainText("200 g");
+    await expect(page.getByRole("alertdialog")).toContainText("150 g");
     if (tema === "terang" && process.env.P8B_SCREENSHOTS)
-      await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8b/log-konfirmasi-" + lebar + ".png", animations: "disabled" });
+      await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8e2/log-konfirmasi-" + lebar + ".png", animations: "disabled" });
     await aksi("Selesaikan").click();
-    await expect(page.locator("[data-ringkasan]")).toContainText("600 g · 6,7%");
+    await expect(page.locator("[data-ringkasan]")).toContainText("650 g · 7,2%");
     await expect(page.getByRole("heading", { name: "Modal Aktual" })).toBeVisible();
+    const ringkasanTahap = page.getByRole("table", { name: "Ringkasan Tahap" });
+    await expect(ringkasanTahap).toContainText("Terbuang karena gagal QC 50 g");
+    await expect(ringkasanTahap.getByRole("row").filter({ hasText: botol150 })).toContainText("18");
+    await expect(ringkasanTahap.getByRole("row").filter({ hasText: botol150 })).not.toContainText(botol250);
+    await expect(page.getByRole("img", { name: "Foto QC 1", exact: true })).toHaveCount(2);
+    if (tema === "terang" && process.env.P8G2_QC_SCREENSHOTS) {
+      await page.getByRole("heading", { name: "Foto QC · Packing ke-1", exact: true })
+        .evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8g2/foto-qc-detail-" + lebar + ".png", animations: "disabled" });
+    }
     await tahap(2);
     await kartuFaseSatu();
     await kotakRingkasan("Waste");
     await tangkap("log-selesai");
     await axe();
+    if (browserName === "chromium" && tema === "terang") {
+      await page.evaluate(() => { window.print = () => { document.body.dataset.cetakDiminta = "ya"; }; });
+      await aksi("Cetak").click();
+      await expect(page.locator("body")).toHaveAttribute("data-cetak-diminta", "ya");
+      await page.emulateMedia({ media: "print" });
+      const cetak = page.getByRole("article", { name: "Cetak Log Produksi" });
+      await expect(cetak.getByRole("heading", { level: 1 })).toHaveText("Log Produksi");
+      await expect(cetak.getByRole("img", { name: "Seblak Ngambek" })).toBeVisible();
+      await expect(cetak.getByText("Tim masak pagi", { exact: true })).toBeVisible();
+      await expect(cetak.getByRole("table")).toHaveCount(4);
+      await expect(cetak.getByText("[Contoh] Kulit Ayam", { exact: true })).toBeVisible();
+      await expect(cetak.getByRole("table", { name: "Ringkasan Tahap" })).toContainText(pouch);
+      await expect(cetak).toContainText("650 g · 7,2%");
+      await expect(cetak).toContainText("Foto QC: 2 foto");
+      await expect(cetak.getByRole("img", { name: /^Foto QC/ })).toHaveCount(0);
+      await expect(cetak.getByRole("table", { name: "Ringkasan Tahap" }).getByRole("row").filter({ hasText: botol150 })).toContainText("18");
+      await expect(cetak.getByRole("table", { name: "Ringkasan Tahap" })).toContainText("Terbuang karena gagal QC 50 g");
+      await expect(page.getByRole("link", { name: "Kembali ke Log Produksi" })).toBeHidden();
+      await expect(page.getByText("Log Produksi selesai.", { exact: true })).toBeHidden();
+      await expect(page.getByText("Prototipe · data contoh, belum tersimpan")).toBeHidden();
+      await expect(page.getByRole("list", { name: "Tahap Log Produksi" })).toBeHidden();
+      const pdf = await page.pdf({ preferCSSPageSize: true });
+      expect(pdf.toString("latin1").match(/\/Type \/Page\b/g)).toHaveLength(1);
+      const ukuranKertas = pdf.toString("latin1").match(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/);
+      expect(ukuranKertas).not.toBeNull();
+      expect(Math.round(Number(ukuranKertas![1]))).toBe(595);
+      expect(Math.round(Number(ukuranKertas![2]))).toBe(842);
+      if (process.env.P8B_SCREENSHOTS && lebar === 1280) {
+        await page.setViewportSize({ width: 794, height: 1123 });
+        await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8e2/log-cetak-a4.png", fullPage: true });
+        await page.setViewportSize(viewport!);
+      }
+      await page.emulateMedia({ media: "screen" });
+    }
 
     await page.getByRole("link", { name: "Kembali ke Log Produksi" }).click();
     await expect(page.getByRole("row").filter({ hasText: minyak }).filter({ hasText: "Selesai" })).toBeVisible();
@@ -438,6 +592,19 @@ for (const tema of ["terang", "gelap"]) {
     await page.keyboard.press("Escape");
     await expect(diVoid).toBeVisible();
     await expect(selesai).toHaveCount(0);
+    await menuProduksi(page, "Log Produksi");
+    await aksi("Di luar rencana").click();
+    await pilihProduk.click();
+    await page.getByRole("option", { name: "[Contoh] Wonton", exact: true }).click();
+    await input("Hasil Real").fill("400");
+    await kirim("Simpan hasil masak");
+    await expect(input("Dipacking [Contoh] Plastik isi 10 pcs")).toBeVisible();
+    await expect(page.getByText("Terbuang karena gagal QC (pcs)", { exact: true })).toBeVisible();
+    await expect(aksi("Selesaikan Log")).toHaveCount(0);
+    await tangkap("log-packing-wonton");
+    await input("Terbuang karena gagal QC").fill("2");
+    await aksi("Simpan packing").click();
+    await expect(page.getByRole("alert").filter({ hasText: "Isi Catatan QC bila ada yang terbuang karena gagal QC" })).toBeVisible();
     expect(permintaan).toEqual([]);
   });
 }

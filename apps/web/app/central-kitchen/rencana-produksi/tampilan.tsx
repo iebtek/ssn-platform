@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { formatNumber } from "@ssn/domain";
 import { ArrowLeft, Check, TriangleAlert } from "lucide-react";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
@@ -9,7 +9,7 @@ import { usePagingDetail } from "../_bersama/paging-detail";
 import { Pilihan } from "../_bersama/pilihan";
 import { latarIsian } from "../_bersama/kartu-catatan";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../_bersama/tabel-dasar";
-import { ketikJumlah } from "../log-produksi/sesi";
+import { InputAngka } from "../_bersama/input-angka";
 
 export function LencanaPrototipe() {
   return <p className="w-fit rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">Prototipe · data contoh, belum tersimpan</p>;
@@ -41,12 +41,12 @@ export function Kembali({ href, judul, aksi }: { href: string; judul: string; ak
   </a>;
 }
 
-export function Angka({ label, nilai, ubah, disabled, id }: {
-  label: string; nilai: string; ubah: (nilai: string) => void; disabled?: boolean; id?: string;
+export function Angka({ label, nilai, ubah, disabled, id, desimal = 3 }: {
+  desimal?: number; label: string; nilai: string; ubah: (nilai: string) => void; disabled?: boolean; id?: string;
 }) {
-  return <Input id={id} aria-label={label} inputMode="decimal" value={nilai} disabled={disabled}
+  return <InputAngka id={id} aria-label={label} value={nilai} disabled={disabled} desimal={desimal} ketat
     className={latarIsian + " text-right tabular-nums"}
-    onChange={(e) => ubah(ketikJumlah(e.target.value))} />;
+    ubah={(v) => { if (!v.startsWith("−")) ubah(v); }} />;
 }
 
 export function Isian({ id, label, children }: { id: string; label: string; children: ReactNode }) {
@@ -64,10 +64,12 @@ export function Pilih({ id, label, nilai, ubah, pilihan, disabled }: {
 export const tabelLatar = "[&_[data-slot=table-container]]:bg-background " +
   "[&_tbody_tr:hover_td]:bg-[color-mix(in_srgb,var(--muted)_50%,var(--background))]";
 
+type BarisTabel = { id: string; nilai: ReactNode[]; turunan?: BarisTabel[]; kelompok?: boolean; rentang?: number; rentangAkhir?: number };
+
 export function TabelProduksi({ nama, kolom, angka = [], judulKolom, baris }: {
   nama: string; kolom: string[]; angka?: string[];
   judulKolom?: Record<string, ReactNode>;
-  baris: { id: string; nilai: ReactNode[] }[];
+  baris: BarisTabel[];
 }) {
   const [acuan, ...lain] = kolom;
   const [tergeser, setTergeser] = useState(false);
@@ -84,10 +86,13 @@ export function TabelProduksi({ nama, kolom, angka = [], judulKolom, baris }: {
       </TableRow>
     </TableHeader>
     <TableBody className="bg-background">
-      {paging.baris.map((r) => <TableRow key={r.id}>
-        {r.nilai.map((v, i) => <TableCell key={kolom[i]} className={i === 0 ? beku + "bg-background font-medium" : undefined}
-          angka={angka.includes(kolom[i])}>{v}</TableCell>)}
-      </TableRow>)}
+      {paging.baris.map((r) => <Fragment key={r.id}>
+        {[r, ...(r.turunan ?? [])].map((baris) => <TableRow key={baris.id} className={baris.kelompok ? "bg-muted font-semibold" : undefined}>
+          {baris.nilai.map((v, i) => <TableCell key={kolom[i]} colSpan={i === 0 ? baris.rentang : i === baris.nilai.length - 1 ? baris.rentangAkhir : undefined}
+            className={i === 0 && !baris.rentang ? beku + (baris.kelompok ? "bg-muted" : "bg-background font-medium") : undefined}
+            angka={angka.includes(kolom[i])}>{v}</TableCell>)}
+        </TableRow>)}
+      </Fragment>)}
     </TableBody>
     </Table>
     {paging.paging}

@@ -1,13 +1,13 @@
 export type BarisPacking = { isi: number; jumlah: number; gagal: number };
 
-export function hitungPacking(baris: readonly BarisPacking[], curahDibuang: number) {
+export function hitungPacking(baris: readonly BarisPacking[], dibuang: number) {
   return baris.reduce((total, r) => ({
     terpakai: total.terpakai + r.isi * r.jumlah,
     gagal: total.gagal + r.isi * r.gagal,
-  }), { terpakai: curahDibuang, gagal: curahDibuang });
+  }), { terpakai: dibuang, gagal: dibuang });
 }
 
-export function sisaCurah(hasil: number, packing: readonly number[]) {
+export function sisaBelumDikemas(hasil: number, packing: readonly number[]) {
   return hasil - packing.reduce((total, n) => total + n, 0);
 }
 

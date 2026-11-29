@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { Plus } from "lucide-react";
+import { useRef, useState } from "react";
+import { Plus, Printer } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@ssn/ui/components/alert-dialog";
 import { formatNumber } from "@ssn/domain";
+import { labelPeran } from "@ssn/domain/peran";
 import { Card } from "../../gaya/b/_ui/card";
+import { useAkses } from "../../masuk/sesi";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { Status } from "../_bersama/status";
 import { PilihTanggal } from "../_bersama/pilih-tanggal";
@@ -18,11 +20,16 @@ import { AturPilihan } from "./atur-pilihan";
 import { DuaKolom } from "../_bersama/dua-kolom";
 import { KartuRingkasan } from "./kartu-ringkasan";
 
-type Baris = Omit<Rencana, "batch"> & { batch: string };
+import { CetakRencana } from "./cetak-rencana";
+import { kebutuhanPacking, sisaRencana, varianRencana } from "./rencana-packing";
+
+type Baris = Omit<Rencana, "batch" | "packing"> & { packing?: Partial<Record<keyof NonNullable<Rencana["packing"]>, string>>; batch: string };
 
 export function FormRencana({ sesi, tanggalAwal, baru, kembali }: {
   sesi: Sesi; tanggalAwal: string; baru: boolean; kembali: () => void;
 }) {
+  const akses = useAkses();
+  const waktuCetak = useRef<HTMLTimeElement>(null);
   const [hari, setTanggal] = useState(tanggalAwal);
   const [dibuat, setDibuat] = useState(!baru);
   const [edit, setEdit] = useState<Baris[]>();
@@ -33,15 +40,27 @@ export function FormRencana({ sesi, tanggalAwal, baru, kembali }: {
   const dokumen = sesi.rencana.filter((r) => r.tanggal === hari);
   const tersimpan = dibuat ? dokumen.filter((r) => !r.void) : [];
   const batalSemua = dibuat && dokumen.length > 0 && !tersimpan.length;
-  const baris = edit ?? (batalSemua ? dokumen : tersimpan).map((r) => ({ ...r, batch: formatNumber(r.batch) }));
+  const baris = edit ?? (batalSemua ? dokumen : tersimpan).map((r) => ({
+    ...r, batch: formatNumber(r.batch),
+    packing: Object.fromEntries(Object.entries(r.packing ?? {}).map(([id, nilai]) => [id, formatNumber(nilai)])),
+  }));
   const dikunci = (r: Baris) => !!logRencana(sesi, r.id);
   const bisaVoid = tersimpan.some((r) => !logRencana(sesi, r.id));
   const saldo = stokKini(sesi);
   const batch = (r: Baris) => desimal(r.batch) ?? 0;
-  const kebutuhan = totalBahan(baris.map((r) => ({ ...r, batch: batch(r) }))).map((r) => ({
-    ...r, kurang: Math.max(0, r.butuh - saldo[r.id]),
-  }));
-  const kurang = kebutuhan.filter((r) => r.kurang > 0);
+  const angkaRencana = (r: Baris): Rencana => ({
+    ...r, batch: batch(r),
+    packing: Object.fromEntries(Object.entries(r.packing ?? {}).map(([id, nilai]) => [id, desimal(nilai) ?? 0])),
+  });
+  const rencana = baris.map(angkaRencana);
+  const kelompokBahan = [
+    { nama: "Bahan masak", baris: totalBahan(rencana) },
+    { nama: "Bahan packing", baris: kebutuhanPacking(rencana) },
+  ];
+  const jumlahKemasan = rencana.flatMap(varianRencana).reduce((total, varian) => total + varian.jumlah, 0);
+  const kurang = kelompokBahan.flatMap((k) => k.baris)
+    .filter((r) => r.butuh > saldo[r.id]).map((r) => ({ ...r, kurang: r.butuh - saldo[r.id] }));
+  const cetak = batalSemua ? dokumen : tersimpan;
 
   function lupas() { setEdit(undefined); setGalat(""); setPesan(""); }
   function ubah(id: string, nilai: Partial<Baris>) {
@@ -56,7 +75,15 @@ export function FormRencana({ sesi, tanggalAwal, baru, kembali }: {
     const salah = baris.find((r) => batch(r) < 1 || !Number.isInteger(batch(r)));
     if (salah) return setGalat("Batch minimal 1 dan harus bilangan bulat untuk " + cariProduk(salah.produk).nama + ".");
     if (baris.some((r) => !dikunci(r) && !r.pic.trim())) return setGalat("Isi PIC untuk setiap produk yang akan dimasak.");
-    const data = baris.map((r): Rencana => ({ ...r, id: r.id || idBaru("RP", hari), nomorLog: r.nomorLog ?? idBaru("LP", hari), tanggal: hari, batch: batch(r), pic: r.pic.trim() }));
+    if (baris.some((r) => Object.values(r.packing ?? {}).some((v) => v !== "" && !Number.isSafeInteger(desimal(v)))))
+      return setGalat("Jumlah kemasan harus berupa bilangan bulat yang valid.");
+    const berlebih = rencana.find((r) => sisaRencana(r) < 0);
+    if (berlebih) return setGalat("Total isi kemasan " + cariProduk(berlebih.produk).nama + " melebihi hasil standar.");
+    const dibuatOleh = akses.status === "aktif" ? labelPeran[akses.peran] : "—";
+    const data = rencana.map((r): Rencana => ({
+      ...r, dibuatOleh: r.dibuatOleh ?? dibuatOleh, id: r.id || idBaru("RP", hari),
+      nomorLog: r.nomorLog ?? idBaru("LP", hari), tanggal: hari, pic: r.pic.trim(),
+    }));
     simpanSesi((s) => ({ ...s, rencana: [
       ...s.rencana.filter((r) => r.tanggal !== hari || r.void || logRencana(s, r.id) && !data.some((x) => x.id === r.id)),
       ...data,
@@ -86,12 +113,26 @@ export function FormRencana({ sesi, tanggalAwal, baru, kembali }: {
         {!batalSemua && <Button variant="outline" onClick={() => setPilih(baris.map((r) => r.produk))}><Plus aria-hidden="true" className="size-4" /> Atur Produk</Button>}
       </div>
       {baris.length ? <TabelProduksi nama="Produk yang Dimasak" kolom={["Produk", "Batch", "PIC", "Prioritas"]} angka={["Batch"]}
-        baris={baris.map((r) => {
+        baris={baris.map((r, i) => {
           const p = cariProduk(r.produk);
           const kunci = dikunci(r);
-          return { id: r.produk, nilai: [
+          const varian = varianRencana(rencana[i]);
+          const sisa = sisaRencana(rencana[i]);
+          const turunan = varian.map((v) => ({ id: v.id, nilai: [
+            <div key="varian" className="pl-4"><span>{v.nama}</span>
+              <p className="text-xs text-muted-foreground">isi {jumlahSatuan(v.isi, p.satuan)}</p></div>,
+            <div key="jumlah" className="ml-auto w-20"><Angka label={"Jumlah " + v.nama + " " + p.nama}
+              nilai={r.packing?.[v.id] ?? ""} desimal={0} disabled={kunci || batalSemua}
+              ubah={(nilai) => ubah(r.produk, { packing: { ...r.packing, [v.id]: nilai } })} /></div>,
+            <span key="total" className="text-xs text-muted-foreground">{v.satuan}{v.jumlah > 0 && " · total " + jumlahSatuan(v.total, p.satuan)}</span>,
+          ], rentangAkhir: 2 }));
+          return { id: r.produk, kelompok: varian.length > 0, turunan: varian.length ? [...turunan, {
+            id: "sisa", rentang: 4,
+            nilai: [<span key="sisa" className="pl-4 text-xs">{sisa < 0 ? "Melebihi hasil standar " : "Sisa belum dikemas ± "}{jumlahSatuan(Math.abs(sisa), p.satuan)}</span>],
+            rentangAkhir: undefined,
+          }] : [], nilai: [
             <div key="produk" className="w-28 truncate sm:w-48" title={p.nama}><p className="truncate">{p.nama}</p>
-              <p className="truncate text-xs text-muted-foreground">± {jumlahSatuan(p.standar * batch(r), p.satuan)} · {statusLog(logRencana(sesi, r.id))}{kunci && ", terkunci"}</p></div>,
+              <p className="truncate text-xs text-muted-foreground">{p.jenis === "Sub Produk" && "Sub Produk · "}± {jumlahSatuan(p.standar * batch(r), p.satuan)} · {statusLog(logRencana(sesi, r.id))}{kunci && ", terkunci"}</p></div>,
             <div key="batch" className="ml-auto w-20"><Angka label={"Batch " + p.nama} nilai={r.batch} disabled={kunci || batalSemua} ubah={(batch) => ubah(r.produk, { batch })} /></div>,
             <div key="pic" className="w-40"><PIC label={"PIC " + p.nama} nilai={r.pic} disabled={kunci || batalSemua} ubah={(pic) => ubah(r.produk, { pic })} /></div>,
             <div key="prioritas" className="w-28"><Pilih label={"Prioritas " + p.nama} nilai={r.prioritas} disabled={kunci || batalSemua}
@@ -101,12 +142,17 @@ export function FormRencana({ sesi, tanggalAwal, baru, kembali }: {
     </Card>
     <Card className={kartuIsian}>
       <h2 className="font-semibold">Total Kebutuhan Bahan</h2>
-      {kebutuhan.length ? <TabelProduksi nama="Total Kebutuhan Bahan" kolom={["Bahan", "Stok tersedia", "Dibutuhkan", "Kurang"]}
-        angka={["Stok tersedia", "Dibutuhkan", "Kurang"]} baris={kebutuhan.map((r) => ({ id: r.id, nilai: [
-          r.nama, jumlahSatuan(saldo[r.id], r.satuan), jumlahSatuan(r.butuh, r.satuan),
-          r.kurang ? <span key="kurang" className="font-medium text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]">{jumlahSatuan(r.kurang, r.satuan)}</span> : "—",
-        ] }))} /> : <p className="text-sm text-muted-foreground">Pilih produk untuk melihat kebutuhan bahan.</p>}
+      {baris.length ? <TabelProduksi nama="Total Kebutuhan Bahan" kolom={["Bahan", "Stok tersedia", "Dibutuhkan", "Kurang"]}
+        angka={["Stok tersedia", "Dibutuhkan", "Kurang"]} baris={kelompokBahan.map((k) => ({
+          id: k.nama, kelompok: true, rentang: 4,
+          nilai: [<span key="judul">{k.nama}{k.nama === "Bahan packing" && <span className="ml-2 text-xs font-normal text-muted-foreground">dari rencana packing</span>}</span>],
+          turunan: k.baris.length ? k.baris.map((r) => ({ id: r.id, nilai: [
+            r.nama, jumlahSatuan(saldo[r.id], r.satuan), jumlahSatuan(r.butuh, r.satuan),
+            r.butuh > saldo[r.id] ? <span key="kurang" className="font-medium text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]">{jumlahSatuan(r.butuh - saldo[r.id], r.satuan)}</span> : "—",
+          ] })) : [{ id: "kosong", rentang: 4, nilai: ["—"] }],
+        }))} /> : <p className="text-sm text-muted-foreground">Pilih produk untuk melihat kebutuhan bahan.</p>}
     </Card>
+    {cetak.length > 0 && <CetakRencana rencana={cetak} saldo={saldo} waktuCetak={waktuCetak} />}
     <AturPilihan judul="Atur Produk" deskripsi="Pilih produk yang akan dimasak." namaPilihan="produk" kolomRincian="Satuan"
       opsi={produk.map((p) => ({
         id: p.id, nama: p.nama, rincian: p.satuan, terkunci: baris.some((r) => r.produk === p.id && dikunci(r)),
@@ -129,7 +175,7 @@ export function FormRencana({ sesi, tanggalAwal, baru, kembali }: {
   </>} ringkasan={<KartuRingkasan judul="Ringkasan Rencana" baris={[
     ["Produk", formatNumber(baris.length)],
     ["Total batch", formatNumber(baris.reduce((n, r) => n + batch(r), 0))],
-    ["Sudah dimasak", formatNumber(baris.filter(dikunci).length)],
+    ["Kemasan direncanakan", formatNumber(jumlahKemasan)],
     ["Bahan kurang", formatNumber(kurang.length)],
   ]} tambahan={kurang.length > 0 && <>
     {kurang.map((r) => <div key={r.id} className="space-y-1">
@@ -139,7 +185,13 @@ export function FormRencana({ sesi, tanggalAwal, baru, kembali }: {
     <p className="text-xs text-muted-foreground">Rencana tetap bisa disimpan.</p>
   </>} />} angka={{ label: "Bahan kurang", nilai: formatNumber(kurang.length) }} tindakan={batalSemua ? null : <>
     <Button variant="outline" className={tombolUtamaHP + " border-destructive/35 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))] hover:bg-destructive/10"} disabled={!bisaVoid} onClick={() => setKonfirmasi(true)}>Void</Button>
+    {cetak.length > 0 && <Button variant="outline" className={tombolUtamaHP} onClick={() => {
+      if (waktuCetak.current) waktuCetak.current.textContent = new Intl.DateTimeFormat("id-ID", {
+        dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta",
+      }).format(new Date());
+      window.print();
+    }}><Printer aria-hidden="true" /> Cetak</Button>}
     <Button variant="outline" className={tombolUtamaHP} onClick={kembali}>Batal</Button>
-    <Button className={tombolUtamaHP + " col-span-2"} onClick={simpan}>Simpan</Button>
+    <Button className={tombolUtamaHP + (cetak.length ? "" : " col-span-2")} onClick={simpan}>Simpan</Button>
   </>} />;
 }
