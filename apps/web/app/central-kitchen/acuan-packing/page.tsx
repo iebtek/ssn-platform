@@ -12,6 +12,7 @@ import { AturKategori, PilihanKategori } from "../_bersama/atur-kategori";
 import { AksiBaris } from "../_bersama/aksi-baris";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { Status } from "../_bersama/status";
+import { ProductFilter } from "../_bersama/filter";
 import { TableCell, TableRow } from "../_bersama/tabel-dasar";
 import { judulHalaman, TabelCK, tombolUtamaHP } from "../_bersama/tabel";
 import { DuaKolom, BilahAcuan } from "../_bersama/dua-kolom";
@@ -23,10 +24,12 @@ import {
   useDaftarPacking, useDaftarProduk, useSatuanKemasan,
 } from "../acuan-produksi/data-acuan";
 import { modalPacking, type Packing } from "../acuan-produksi/resep";
+import { CetakPacking } from "./cetak";
 
 const judul = "Acuan Packing";
 const alamat = "/central-kitchen/acuan-packing/";
 const kolomDaftar = ["Nama packing", "Satuan", "Jumlah bahan", "Modal packing", "Status"];
+const statusPacking = (p: Packing) => p.aktif ? "Aktif" : "Nonaktif";
 const kolomForm = [{ nama: "Bahan Baku" }, { nama: "Jumlah", angka: true }, { nama: "Satuan" }, { nama: "Subtotal", angka: true }];
 const opsiBahan = bahanContoh.map((b) => ({ ...b, kategori: kategoriBahanContoh(b.id) }));
 
@@ -41,12 +44,14 @@ export default function AcuanPacking() {
   const namaSatuan = (id?: string) => satuan.find((s) => s.id === id)?.nama ?? "";
   const [item, pilih] = useState<Packing>();
   const [ubah, setUbah] = useState(false);
+  const [cetak, setCetak] = useState(false);
   const [atur, setAtur] = useState(false);
   const [aturSatuan, setAturSatuan] = useState(false);
   const [konfirmasiHapus, setKonfirmasiHapus] = useState(false);
   const [pesan, setPesan] = useState("");
   const [galat, setGalat] = useState("");
   const [cari, setCari] = useState("");
+  const [status, setStatus] = useState<string[]>([]);
   const [halaman, setHalaman] = useState(1);
   const edit = ubah && bolehUbah;
   const tersimpan = daftar.some(({ id }) => id === item?.id);
@@ -99,6 +104,14 @@ export default function AcuanPacking() {
   const kolom = edit ? [...kolomForm, { nama: "Aksi", ikon: true }] : kolomForm;
   const umpan = <UmpanAcuan galat={galat} pesan={pesan} />;
 
+  if (item && tersimpan && !edit && cetak) {
+    return <CetakPacking packing={item} satuan={satuanItem} href={alamat} kembali={() => setCetak(false)} />;
+  }
+
+  const kembali = <Kembali href={alamat} tujuan={judul} aksi={() => buka()} />;
+  const tombolCetak = tersimpan && !edit && <Button className={tombolUtamaHP} variant={bolehUbah ? "outline" : "default"}
+    onClick={() => setCetak(true)}>Cetak</Button>;
+
   return <div className="flex min-w-0 flex-1 flex-col gap-4">
     {!item ? <section className="flex min-w-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -109,14 +122,16 @@ export default function AcuanPacking() {
         }, true)}><Plus />Tambah Acuan Packing</Button>}
       </div>
       {umpan}
-      <TabelCK judul={judul} kolom={kolomDaftar} kolomAngka={["Jumlah bahan", "Modal packing"]} toolbar={null}
+      <TabelCK judul={judul} kolom={kolomDaftar} kolomAngka={["Jumlah bahan", "Modal packing"]}
+        toolbar={<ProductFilter label="Status" values={["Aktif", "Nonaktif"]} selected={status}
+          statusBaris={tampil.map(statusPacking)} onChange={(nilai) => { setStatus(nilai); setHalaman(1); }} />}
         page={halaman} setPage={setHalaman} aksi
         cari={<Input type="search" aria-label="Cari packing" placeholder="Cari packing" className="min-w-0 md:max-w-sm"
           value={cari} onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />}
-        rows={tampil.map((p) => ({
+        rows={tampil.filter((p) => !status.length || status.includes(statusPacking(p))).map((p) => ({
           id: p.id,
           sel: [p.nama, namaSatuan(p.satuanId), formatNumber(p.baris.length), rupiah(modalPacking(p, bahanContoh)),
-            <Status key="status" nilai={p.aktif ? "Aktif" : "Nonaktif"} />],
+            <Status key="status" nilai={statusPacking(p)} />],
           aksi: <AksiBaris nama={p.nama} jumlahMaks={2} tindakan={[
             { nama: "Lihat", ikon: Eye, jalankan: () => buka(p) },
             ...(bolehUbah ? [{ nama: "Ubah", ikon: Pencil, jalankan: () => buka(p, true) }] : []),
@@ -124,18 +139,24 @@ export default function AcuanPacking() {
         }))} />
     </section> : <DuaKolom jenis="acuan"
       kepala={<>{tandaPrototipe}<KepalaDetail judul={judul} status={item.aktif ? "Aktif" : "Nonaktif"}
-        identitas={item.kode + (item.nama ? " · " + item.nama : "")} kembali={<Kembali href={alamat} tujuan={judul} aksi={() => buka()} />} />{umpan}</>}
+        identitas={item.kode + (item.nama ? " · " + item.nama : "")}
+        kembali={bolehUbah ? kembali : <div className="flex items-center justify-between">
+          {kembali}{tombolCetak}
+        </div>} />{umpan}</>}
       ringkasan={<RincianModal judul="Modal packing" keterangan={"Kode " + item.kode} baris={[
         ...baris.map(({ bahan, subtotal }) => ({ label: bahan.nama, nilai: rupiah(subtotal) })),
         { label: labelModal, nilai: modal, garis: true, tebal: true },
       ]} />}
       bilah={bolehUbah && <BilahAcuan label={labelModal} nilai={modal}>
-        {!edit && tersimpan && <Button className={tombolUtamaHP + " text-red-900 dark:text-red-200"} variant="outline"
+        {tersimpan && <Button className={tombolUtamaHP + " text-red-900 dark:text-red-200"} variant="outline"
           onClick={() => setKonfirmasiHapus(true)}>Hapus</Button>}
         {edit ? <>
           <Button className={tombolUtamaHP} variant="outline" onClick={() => buka()}>Batal</Button>
           <Button className={tombolUtamaHP} onClick={simpan}>Simpan</Button>
-        </> : <Button className={tombolUtamaHP} onClick={() => buka(item, true)}>Ubah</Button>}
+        </> : <>
+          {tombolCetak}
+          <Button className={tombolUtamaHP} onClick={() => buka(item, true)}>Ubah</Button>
+        </>}
       </BilahAcuan>}>
       <Kartu judul="Informasi">
         <div className="grid min-w-0 gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1fr)]">

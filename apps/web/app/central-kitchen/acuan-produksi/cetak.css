@@ -2,7 +2,6 @@
 .kartu-resep table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 .kartu-resep table :is(th, td) { border-bottom: 1px solid var(--border); padding: 0.5rem; text-align: left; }
 .kartu-resep table .text-right { text-align: right; }
-.kartu-resep table .indentasi-bahan-packing { padding-inline-start: 1.5rem; }
 .kartu-resep thead { background: var(--muted); }
 
 @media print {
@@ -18,6 +17,5 @@
   .kartu-resep-cetak .text-muted-foreground { color: #444; }
   .kartu-resep-cetak thead { display: table-header-group; background: #eee; }
   .kartu-resep-cetak :is(tr, footer) { break-inside: avoid; }
-  .kartu-resep-cetak .kelompok-kemasan { break-after: avoid; }
   .kartu-resep-cetak :is(th, td) { border-color: #ccc; }
 }

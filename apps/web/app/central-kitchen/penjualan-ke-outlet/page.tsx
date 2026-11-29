@@ -245,6 +245,11 @@ export default function Penjualan() {
   const umpan = galat ? <p role="alert" className="rounded-lg border border-destructive bg-destructive/10 p-3">{galat}</p>
     : pesan ? <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p> : null;
 
+  const dasarFilter = daftar.filter((d) =>
+    (!filterPembeli.length || filterPembeli.includes(d.pembeli)) &&
+    (!periode[0] || d.tanggal >= periode[0]) && (!periode[1] || d.tanggal <= periode[1]) &&
+    (d.nomor + " " + d.pembeli).toLowerCase().includes(cari.trim().toLowerCase()));
+
   return nota ? (
     <section className={cn(formHalaman, "max-w-none")}>
       <KepalaDetail judul={judul} status={nota.status} identitas={nota.nomor ? nota.nomor + " · " + nota.pembeli : nomorOtomatis} kembali={
@@ -356,12 +361,10 @@ export default function Penjualan() {
         toolbar={<>
           <RentangTanggal nilai={periode} semuaTanggal ubah={(awal, akhir) => { setPeriode([awal, akhir]); setPage(1); }} />
           <ProductFilter label="Pembeli" selected={filterPembeli} values={[...pembeliContoh]} onChange={(v) => { setFilterPembeli(v); setPage(1); }} />
-          <ProductFilter label="Status" selected={filter} values={statusNota} onChange={(nilai) => { setFilter(nilai); setPage(1); }} />
+          <ProductFilter label="Status" selected={filter} values={statusNota} statusBaris={dasarFilter.map((d) => d.status)}
+            onChange={(nilai) => { setFilter(nilai); setPage(1); }} />
         </>}
-        rows={daftar.filter((d) => (!filter.length || filter.includes(d.status)) &&
-          (!filterPembeli.length || filterPembeli.includes(d.pembeli)) &&
-          (!periode[0] || d.tanggal >= periode[0]) && (!periode[1] || d.tanggal <= periode[1]) &&
-          (d.nomor + " " + d.pembeli).toLowerCase().includes(cari.trim().toLowerCase())).map((d) => {
+        rows={dasarFilter.filter((d) => !filter.length || filter.includes(d.status)).map((d) => {
           const detail = { nama: "Lihat detail", ikon: Eye, jalankan: () => buka(d) };
           return {
             id: d.nomor, sel: [d.nomor, d.tanggal.split("-").reverse().join("/"), d.pembeli, formatNumber(d.baris.length), formatRupiah(total(d)), <Status key="status" nilai={d.status} />],
