@@ -64,7 +64,7 @@ function dataAwal(): Sesi {
         { id: "botol150", jumlah: 20, gagal: 2 }, { id: "botol250", jumlah: 10, gagal: 0 }, { id: "refill", jumlah: 8, gagal: 0 },
       ], dibuang: 0, catatan: "Segel bocor",
     }] }),
-    log("bumbu", setelah(hari, -3), 1, 25600, { selesai: true }),
+    log("bumbu", setelah(hari, -3), 1, 25875, { selesai: true }),
     log("wonton", setelah(hari, -3), 1, 380, { alasanVoid: "Contoh dibatalkan" }),
   ] };
 }

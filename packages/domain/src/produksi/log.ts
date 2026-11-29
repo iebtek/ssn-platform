@@ -64,7 +64,7 @@ export function hitungWaste(standarBatch: Decimal, batch: Decimal, hasil: Decima
   const kurang = positif(selisih) ? selisih : nol;
   const waste = kurang.plus(akar(gagal));
   const persen = positif(standar) ? waste.times(seratus).over(standar) : null;
-  return { standar, kurang, total: waste, persen, diAtas: persen !== null && lebih(persen, nonNegative(toleransi)) };
+  return { standar, kurang, lebih: kurangDariNol(selisih) ? nol.minus(selisih) : nol, total: waste, persen, diAtas: persen !== null && lebih(persen, nonNegative(toleransi)) };
 }
 
 export function susut(sebelum: Decimal, sesudah: Decimal, menyusut = true) {
