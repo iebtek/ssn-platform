@@ -1,5 +1,6 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
+import { useJejakDetail } from "../../_kerangka/workspace-shell";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { KartuCatatan, latarIsian } from "../_bersama/kartu-catatan";
 import { Card } from "../../gaya/b/_ui/card";
@@ -38,6 +39,8 @@ export default function Page() {
   const [error, setError] = useState(""),
     [tel, setTel] = useState(""),
     [pesan, setPesan] = useState("");
+  const kembali = useCallback(() => setEdit(undefined), []);
+  useJejakDetail(edit === undefined ? undefined : edit?.nama ?? "Data baru", kembali);
   async function simpan(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (sibuk) return;
@@ -109,7 +112,7 @@ export default function Page() {
     <section className={formHalaman}>
       <KepalaDetail judul="Pembeli" status={aktif ? "Aktif" : "Nonaktif"}
         identitas={edit?.nama ?? "Data baru"}
-        kembali={<KembaliInduk judul="Pembeli" kembali={() => setEdit(undefined)} />} />
+        kembali={<KembaliInduk judul="Pembeli" kembali={kembali} />} />
       {daftar.error && <GalatMuat galat={daftar.error} coba={daftar.segarkan} />}
       {error && <PesanInduk gagal>{error}</PesanInduk>}
       <form noValidate className="flex flex-1 flex-col gap-4" onSubmit={simpan}>

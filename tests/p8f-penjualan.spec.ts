@@ -65,8 +65,13 @@ test("harga baru dipakai Penjualan dan stok kurang bisa difinalkan", async ({ pa
   await expect(page.getByRole("alert").filter({ hasText: "Harga Jual" })).toBeVisible();
   await page.getByLabel("Harga Jual " + cup, { exact: true }).fill("1000");
   await tombol(page, "Simpan Draf").click();
-  await expect(page.getByRole("status").filter({ hasText: "tersimpan sebagai draf" })).toBeVisible();
+  const tersimpan = page.getByRole("status").filter({ hasText: "tersimpan sebagai draf" });
+  await expect(tersimpan).toBeVisible();
+  const nomor = (await tersimpan.innerText()).split(" ")[0];
   await tombol(page, "Ubah").click();
+  await expect(menu.locator("[data-slot=breadcrumb-item]")).toHaveText(["Central Kitchen", "Penjualan", "Penjualan", nomor]);
+  await expect(menu.locator("[aria-current=page]")).toHaveText(nomor);
+  expect(await menu.locator("[aria-current=page]").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
   await bukti(page, info, 4);
   await tombol(page, "Final").click();
@@ -101,6 +106,9 @@ test("harga baru dipakai Penjualan dan stok kurang bisa difinalkan", async ({ pa
   await page.getByLabel("Alasan Void").fill("[Contoh] Koreksi penjualan.");
   await tombol(page, "Void dokumen").click();
   await expect(page.getByLabel("Stok CK " + minyak, { exact: true })).toHaveText("10");
+  await menu.getByRole("link", { name: "Penjualan", exact: true }).click();
+  await expect(menu.locator("[data-slot=breadcrumb-item]")).toHaveText(["Central Kitchen", "Penjualan", "Penjualan"]);
+  await expect(tombol(page, "Buat dokumen")).toBeVisible();
 });
 
 test("Inventory menyimpan Pembeli di database dengan pola Supplier", async ({ page }, info) => {
@@ -108,6 +116,10 @@ test("Inventory menyimpan Pembeli di database dengan pola Supplier", async ({ pa
   await page.goto(ck + "data-pembeli/");
   await cekDaftar(page);
   await tombol(page, "Tambah pembeli").click();
+  const menu = page.getByRole("navigation", { name: "Jejak halaman" });
+  const jejak = menu.locator("[data-slot=breadcrumb-item]");
+  await expect(jejak).toHaveText(["Central Kitchen", "Data Utama", "Pembeli", "Data baru"]);
+  expect(await menu.evaluate((el) => el.scrollWidth)).toBe(await menu.evaluate((el) => el.clientWidth));
   await page.getByLabel("Nama pembeli").fill(nama);
   await tombol(page, "Simpan").click();
   await expect(page.getByRole("alert").filter({ hasText: "Isi telepon pembeli." })).toBeVisible();
@@ -129,4 +141,9 @@ test("Inventory menyimpan Pembeli di database dengan pola Supplier", async ({ pa
   await expect(row).toBeVisible();
   await page.getByRole("searchbox", { name: "Cari", exact: true }).fill("");
   await bukti(page, info, 7);
+  await row.getByRole("button", { name: "Ubah " + nama, exact: true }).click();
+  await expect(jejak).toHaveText(["Central Kitchen", "Data Utama", "Pembeli", nama]);
+  await menu.getByRole("link", { name: "Pembeli", exact: true }).click();
+  await expect(jejak).toHaveText(["Central Kitchen", "Data Utama", "Pembeli"]);
+  await expect(row).toBeVisible();
 });

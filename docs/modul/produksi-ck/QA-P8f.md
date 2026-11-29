@@ -2,7 +2,7 @@
 
 | Kriteria | Hasil dan bukti |
 | --- | --- |
-| Grup Penjualan dan breadcrumb | Lolos. Dropdown jejak halaman berisi Harga Produk dan Penjualan secara berurutan. |
+| Grup Penjualan dan breadcrumb | Lolos. Dropdown berisi Harga Produk dan Penjualan. Form mengikuti mockup layar 4 dan 8. Nomor Penjualan tampil utuh pada 360 px. Form Pembeli baru berakhir dengan “Data baru”. Nama menu di jejak dapat diklik untuk kembali ke daftar. |
 | Harga Jual tersimpan dan dipakai di dokumen baru | Lolos. Harga contoh Rp18.000 diubah menjadi Rp19.000, disimpan, lalu muncul di Penjualan baru. Pemilih memuat varian kemasan dan barang dagang. Adonan Wonton dan Wonton per pcs tidak bisa dipilih. |
 | Harga wajib saat Final dan konfirmasi stok kurang | Lolos. Baris tanpa harga menampilkan pesan. Konfirmasi menunjukkan 10 tersedia, 15 dijual, dan sisa −5. Setelah Tetap Final, stok menjadi −5. Void mengembalikannya ke 10. |
 | Daftar pada 360 px dan 1280 px | Lolos. Harga Produk, Penjualan dan Pembeli selebar viewport dan tinggi pagination sama dengan tinggi tombolnya (maksimal selisih 1 px). Tabel konfirmasi stok juga muat pada 360 px. |
@@ -10,6 +10,8 @@
 | Pembeli | Lolos. Inventory bisa membuat Pembeli dan membacanya setelah muat ulang, bisa mencari berdasarkan telepon, dan tidak mendapat tombol Hapus. Tes SQL memeriksa baca/simpan/hapus per peran dan validasi data. |
 | Pemeriksaan kode dan database | Lolos. `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`, dan seluruh suite SQL jalur 3 (401 pemeriksaan, 13 berkas). |
 | Playwright lokal | Lolos. Spec P8f dan regresi P8c dijalankan bersama di Chromium 360, Chromium 1280, dan WebKit 360 (18 tes). Setelah penyesuaian lebar Harga Jual, tes alur harga diulang dan lulus di ketiga proyek. |
+| Tinjauan PM · jejak form | Lolos. Kedua tes P8f diulang di Chromium 360, Chromium 1280, dan WebKit 360 (6 tes). |
+| Tinjauan PM · suite lengkap | `SSN_JALUR=3 pnpm test:e2e:cepat` dengan Storage lokal aktif. 102 lulus, 0 gagal, 3 dilewati sesuai kondisi tes untuk alamat aplikasi lama, Chromium 1280, dan DSN palsu. Matriks akses memeriksa menu baru dan alur PO memeriksa nama logo Snara Food. |
 
 ## Tangkapan layar
 
@@ -25,7 +27,6 @@
 
 ## Batas verifikasi
 
-- Delapan layar dibandingkan dengan mockup di Chromium. Jejak halaman memakai komponen aplikasi yang ada, sehingga segmen dokumen pada form di layar 4 dan 8 berbeda dari mockup.
+- Delapan layar dibandingkan dengan mockup di Chromium.
 - Hubungan Penjualan dengan tabel Pembeli dan pencegahan hapus Pembeli yang sudah dipakai baru dapat diuji saat Penjualan tersimpan di database.
-- Spec lama `tests/akses-peran-ck.spec.ts` di luar wilayah P8f masih mengharapkan tautan “Penjualan ke Outlet” dan grup Data Utama tanpa Pembeli.
 - Staging, perangkat HP asli, dan printer fisik belum diuji.

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { useJejakDetail } from "../../_kerangka/workspace-shell";
 import { useAkses } from "../../masuk/sesi";
 import { labelPeran } from "@ssn/domain/peran";
 import { Textarea } from "../../gaya/b/_ui/textarea";
@@ -159,12 +160,13 @@ export default function Penjualan() {
   const [filterPembeli, setFilterPembeli] = useState<string[]>([]);
   const minus = nota ? cekStok(nota, daftar) : [];
 
-  function buka(berikut?: Nota, ubah = false) {
+  const buka = useCallback((berikut?: Nota, ubah = false) => {
     setNota(berikut);
     setEdit(ubah);
     setPesan("");
     setGalat("");
-  }
+  }, []);
+  useJejakDetail(nota ? nota.nomor || nomorOtomatis : undefined, buka);
   function ubah(patch: Partial<Nota>) {
     setNota((lama) => lama && { ...lama, ...patch });
     setGalat("");

@@ -133,7 +133,7 @@ test("Alur pembelian CK dari PO sampai stok dan Void Faktur", async ({ browser }
     await expect(page.locator("html")).toHaveAttribute("data-cetak", "ya");
     await page.emulateMedia({ media: "print" });
     const cetak = page.locator(".po-cetak");
-    await expect(cetak.getByRole("img", { name: "Seblak Ngambek" })).toBeVisible();
+    await expect(cetak.getByRole("img", { name: "Logo Snara Food" })).toBeVisible();
     await expect(cetak.locator("tbody tr")).toHaveCount(2);
     await expect(cetak.getByText("-", { exact: true })).toHaveCount(0);
     await expect(cetak).not.toContainText(/diskon|pajak|sisa tagihan|Catatan:/i);

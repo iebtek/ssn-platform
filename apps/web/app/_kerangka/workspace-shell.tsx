@@ -1,6 +1,6 @@
 // Kiranism/next-shadcn-dashboard-starter · src/app/dashboard/layout.tsx + src/components/layout/{app-sidebar,header}.tsx
 "use client";
-import { useState, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { ChevronDown, ChevronsUpDown, LogOut, PanelLeft } from "lucide-react";
 import { labelPeran } from "@ssn/domain/peran";
 import { useAkses, keluar, type Akses } from "../masuk/sesi";
@@ -43,6 +43,19 @@ import { usePathname } from "next/navigation";
 import { centralKitchen, menuItems, menuPath, type Workspace } from "../gaya/workspaces";
 import { ThemeToggle } from "../gaya/theme-toggle";
 import { Separator } from "../gaya/b/_ui/separator";
+
+type JejakDetail = { path: string; label: string; kembali: () => void };
+const AturJejakDetail = createContext<(detail: JejakDetail | null) => void>(() => {});
+
+export function useJejakDetail(label: string | undefined, kembali: () => void) {
+  const path = usePathname();
+  const atur = useContext(AturJejakDetail);
+  useEffect(() => {
+    if (!label) return;
+    atur({ path, label, kembali });
+    return () => atur(null);
+  }, [atur, path, label, kembali]);
+}
 
 function MenuAkun({ akses, ruang, onError }: { akses: Extract<Akses, { status: "aktif" }>; ruang: string; onError: () => void }) {
   const { isMobile, state } = useSidebar();
@@ -144,6 +157,8 @@ export function WorkspaceShell({
   const pathname = usePathname();
   const akses = useAkses();
   const [logoutError, setLogoutError] = useState(false);
+  const [jejakDetail, aturJejak] = useState<JejakDetail | null>(null);
+  const detail = jejakDetail?.path === pathname ? jejakDetail : null;
   const item = menuItems(space).find((item) => item.path === pathname);
   const screen = item?.name ?? space.home;
   const group = item?.group.children?.length ? item.group : undefined;
@@ -181,10 +196,11 @@ export function WorkspaceShell({
               aria-label="Jejak halaman"
               className="order-last w-full min-w-0 sm:order-none sm:w-auto"
             >
-              <BreadcrumbList className="flex-nowrap gap-0.5 whitespace-nowrap [&_[data-slot=breadcrumb-separator]>svg]:size-2.5 sm:[&_[data-slot=breadcrumb-separator]>svg]:size-3.5 text-xs sm:gap-1.5 sm:text-sm">
+              <BreadcrumbList className={"flex-nowrap gap-0.5 whitespace-nowrap [&_[data-slot=breadcrumb-separator]>svg]:size-2.5 sm:[&_[data-slot=breadcrumb-separator]>svg]:size-3.5 text-xs sm:gap-1.5 sm:text-sm" +
+                (detail ? " max-sm:gap-0 max-sm:[&_[data-slot=breadcrumb-separator]>svg]:size-2" : "")}>
                 {screen !== space.home && (
                   <>
-                    <BreadcrumbItem className="min-w-0">
+                    <BreadcrumbItem className={detail ? "shrink-0" : "min-w-0"}>
                       <BreadcrumbLink className={gayaTautan} render={<Link href={beranda} />}>
                         {space.name}
                       </BreadcrumbLink>
@@ -194,17 +210,18 @@ export function WorkspaceShell({
                 )}
                 {group && menuPertama && (
                   <>
-                    <BreadcrumbItem className="min-w-0">
+                    <BreadcrumbItem className={detail ? "shrink-0" : "min-w-0"}>
                       {ck ? (
                         <DropdownMenu modal={false}>
                           <DropdownMenuTrigger asChild>
                             <button
                               type="button"
-                              className="inline-flex min-w-0 items-center gap-0.5 rounded-md px-1 py-0.5 underline-offset-4 hover:bg-muted hover:text-foreground hover:underline focus-visible:underline data-[state=open]:bg-muted data-[state=open]:text-foreground data-[state=open]:underline"
+                              className={"inline-flex min-w-0 items-center gap-0.5 rounded-md px-1 py-0.5 underline-offset-4 hover:bg-muted hover:text-foreground hover:underline focus-visible:underline data-[state=open]:bg-muted data-[state=open]:text-foreground data-[state=open]:underline" +
+                                (detail ? " max-sm:px-0" : "")}
                               title={group.name}
                             >
                               <span className="truncate">{group.name}</span>
-                              <ChevronDown aria-hidden className="size-3 shrink-0" />
+                              <ChevronDown aria-hidden className={detail ? "hidden size-3 shrink-0 sm:block" : "size-3 shrink-0"} />
                             </button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="start" className="min-w-44">
@@ -231,9 +248,22 @@ export function WorkspaceShell({
                     <BreadcrumbSeparator />
                   </>
                 )}
+                {detail && item && (
+                  <>
+                    <BreadcrumbItem className="shrink-0">
+                      <BreadcrumbLink className={gayaTautan} render={
+                        <Link href={item.path} onNavigate={(e) => {
+                          e.preventDefault();
+                          detail.kembali();
+                        }} />
+                      }>{screen}</BreadcrumbLink>
+                    </BreadcrumbItem>
+                    <BreadcrumbSeparator />
+                  </>
+                )}
                 <BreadcrumbItem className="min-w-0">
-                  <BreadcrumbPage className="truncate font-semibold" title={screen}>
-                    {screen}
+                  <BreadcrumbPage className="truncate font-semibold" title={detail?.label ?? screen}>
+                    {detail?.label ?? screen}
                   </BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
@@ -248,7 +278,9 @@ export function WorkspaceShell({
           </header>
           {logoutError && <p role="alert">Gagal keluar. Coba lagi.</p>}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
-            <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 md:px-6">{children}</div>
+            <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 md:px-6">
+              <AturJejakDetail.Provider value={aturJejak}>{children}</AturJejakDetail.Provider>
+            </div>
           </div>
         </SidebarInset>
       </SidebarProvider>
