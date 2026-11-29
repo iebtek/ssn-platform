@@ -68,3 +68,17 @@ Wilayah tambahan: `_bersama/dialog-kirim-wa.tsx`, `_bersama/kirim-wa.tsx`, tes y
 ### C#1 — P8h1 revisi 2 (owner 29 Nov)
 1. Tombol **Hapus** di bilah Acuan Packing terdorong ke ujung kiri karena `mr-auto`. Hapus kelas itu: tombol merusak menempel di kelompok tombol kanan, urutan `[Hapus] [Batal] [Simpan]` / `[Hapus] [Cetak] [Ubah]`, sama dengan Void di `rencana-produksi/form-rencana.tsx` dan `log-produksi/form-log.tsx` (U31). Gambar `referensi-owner-p8h/05-hapus-terlalu-kiri.png`.
 2. Periksa ulang **semua tata letak baru** di P8h1 (bilah Acuan Packing, tombol Cetak di kepala detail untuk Inventory, layar Cetak Acuan Packing) terhadap layar yang sudah ada, sesuai aturan baru AGENTS.md "Contoh dulu sebelum menata". Tulis di DEV layar contoh yang ditiru untuk tiap tata letak. Bila ada yang tidak punya contoh, laporkan ke PM, jangan mengarang.
+
+## C#2 — P8h4 Harga Produk hanya Owner (owner 29 Nov, PRD 199)
+Cabang `codex/p8h4` dari `origin/main` (`.worktrees/p4`, jalur 2). Wilayah: `harga-produk/**`, `tests/p8h4-*`.
+1. Di menu **Penjualan ▸ Harga Produk**, hanya peran **Owner** yang bisa mengubah Harga Jual. Manager dan Inventory melihat daftar dan harga yang sama, tanpa isian/tombol ubah (hanya-baca).
+2. Contoh pola yang ditiru (aturan AGENTS.md "Contoh dulu sebelum menata"): `acuan-packing/page.tsx` `bolehUbah` (peran dari `useAkses`), lalu tampilan hanya-baca seperti Acuan Packing untuk Inventory. Jangan membuat pola tampilan baru; sebut layar contoh di DEV.
+3. **Harga per baris di Nota Penjualan** hanya bisa diubah **Owner dan Manager**. Untuk Inventory, kolom harga di baris Nota hanya-baca dan terisi dari Harga Jual (contoh pola hanya-baca: kolom/teks angka biasa seperti baris yang tidak bisa diubah di layar lain; sebut contohnya di DEV). Wilayah tambahan: bagian kolom harga baris di `penjualan-ke-outlet/page.tsx` (C#1 mengubah bagian filter di cabang `codex/p8h1`; gabungkan `origin/main` sebelum push bila P8h1 sudah masuk).
+4. Tes: Harga Produk — Owner bisa mengubah, Manager dan Inventory tidak melihat isian ubah. Nota — Owner dan Manager bisa mengubah harga baris, Inventory tidak. Sesuaikan `tests/p8f-penjualan.spec.ts` dan `tests/p8g3-kelompok-wa.spec.ts` yang masih mengubah harga sebagai Inventory. Cek 360 px.
+5. Catat di DEV bahwa RLS fase 2 harus membatasi tulis harga ke Owner (PRD 199).
+
+### C#1 — P8h1 revisi 3: tes `p8a-acuan.spec.ts:147` stabil di WebKit 360
+Skenario "Owner menyimpan Packing, mengaktifkan resep, dan mencetak tanpa modal" gagal 3× di CI (batas 120 dtk terlampaui / browser tertutup) pada cabang berbeda. Gabungkan `origin/main` dulu (berisi P8h3 dan P8h2).
+1. Ukur durasinya di `webkit-360` dengan beban (`--repeat-each 10 --workers 3`). Cari langkah yang lambat atau menunggu tanpa syarat terukur.
+2. Pecah skenario panjang itu menjadi beberapa tes mandiri (mis. simpan Packing, aktifkan resep, cetak kartu resep), masing-masing menyiapkan datanya sendiri. **Jangan** menaikkan batas waktu.
+3. Bukti: `--repeat-each 10` WebKit 360 lulus 100% dua kali, durasi tiap tes jauh di bawah 120 dtk. Catat di QA-P8h1.

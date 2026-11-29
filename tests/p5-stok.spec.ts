@@ -1,3 +1,4 @@
+import { bukaDokumenStok, cariBarang, cariBarangStok, kembaliKeDetailStok } from "./daftar-stok-fixture";
 import { pilihTanggal } from "./pilih-tanggal";
 import { randomUUID } from "node:crypto";
 import { fotoContoh, terbuangDenganFoto, unggahFotoUji } from "./p5-foto-fixture.mjs";
@@ -81,15 +82,16 @@ test("P5 · alur stok", async ({ page }) => {
     await pilihTanggal(page, tgl);
     await tombol("Atur Barang").click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Cari nama atau SKU").fill(nama);
+    await cariBarang(dialog.getByLabel("Cari nama atau SKU"), nama);
     if (slug === "stok-opname") {
       await tombol("Pilih semua bahan").click();
       await expect(
         dialog.getByRole("checkbox", { name: new RegExp(kode) }),
       ).toBeChecked();
       await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
       await tombol("Atur Barang").click();
-      await dialog.getByLabel("Cari nama atau SKU").fill(nama);
+      await cariBarang(dialog.getByLabel("Cari nama atau SKU"), nama);
     }
     await dialog.getByRole("checkbox", { name: new RegExp(kode) }).check();
     await tombol("Terapkan").click();
@@ -97,6 +99,7 @@ test("P5 · alur stok", async ({ page }) => {
   async function final() {
     await tombol("Simpan Final").click();
     await tombol("Ya, simpan").click();
+    await expect(page.getByRole("alertdialog")).toBeHidden();
   }
   await buat("stok-opname", "2026-10-01");
   await tombol("Simpan Draf").click();
@@ -217,7 +220,14 @@ test("P5 · alur stok", async ({ page }) => {
   await page.getByRole("combobox", { name: "Satuan" }).click();
   await page.getByRole("option", { name: "g", exact: true }).click();
   await page.getByLabel("Jumlah", { exact: true }).fill("120");
-  await final();
+  const [terbuangMuat] = await Promise.all([
+    page.waitForResponse((respons) =>
+      respons.request().method() === "GET" &&
+      new URL(respons.url()).pathname === "/rest/v1/ck_stok_terbuang",
+    ),
+    final(),
+  ]);
+  expect(terbuangMuat.ok()).toBe(true);
   await expect(tombol("Void")).toBeEnabled();
   const waste = page.url();
   await page.goto(waste);
@@ -254,9 +264,9 @@ test("P5 · alur stok", async ({ page }) => {
   await page.getByLabel("Cari nomor").fill(nomorVoid);
   await expect(page.getByRole("link", { name: nomorVoid })).toBeVisible();
   await expect(tombol("Aksi " + nomorVoid)).toHaveCount(0);
-  await page.goto("/central-kitchen/daftar-stok/");
-  await page.getByLabel("Cari barang").fill(nama);
   await page.clock.setFixedTime(new Date("2026-11-27T05:00:00Z"));
+  await page.goto("/central-kitchen/daftar-stok/");
+  await cariBarangStok(page, nama);
   await page.getByRole("button", { name: /Filter Tanggal/ }).click();
   await tombol("Bulan Lalu").click();
   await tombol("Terapkan").click();
@@ -288,14 +298,9 @@ test("P5 · alur stok", async ({ page }) => {
     "/central-kitchen/stok-opname/?id=" + kedua.id + "&stok=" + bahan,
   );
   await qa();
-  await page
-    .getByRole("link", { name: "Buka " + kedua.nomor })
-    .first()
-    .click();
-  await page.getByRole("link", { name: "Kembali ke Detail Stok" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Detail Stok", exact: true }),
-  ).toBeVisible();
+  const tautanOpname = page.getByRole("link", { name: "Buka " + kedua.nomor }).first();
+  await bukaDokumenStok(page, tautanOpname, "opname", kedua.id, kedua.nomor);
+  await kembaliKeDetailStok(page, bahan);
 
   for (const jenis of ["opname", "terbuang"]) {
     const draft = await rpc("simpan_" + jenis, {

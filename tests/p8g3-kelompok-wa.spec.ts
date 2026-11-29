@@ -75,8 +75,9 @@ test("Harga Produk dan Atur Barang memakai kelompok varian, form memakai nama le
   await expect(page.getByRole("table", { name: "Barang Dijual" }).getByText("[Contoh] Minyak Bawang Botol 150 ml", { exact: true })).toBeVisible();
 });
 
-test("Nota menawarkan PDF dan pesan ke menu bagikan perangkat", async ({ page }, info) => {
+test("Nota mengirim PDF dan pesan sesuai perangkat", async ({ page, hasTouch }, info) => {
   await page.addInitScript(() => {
+    window.open = (url) => { document.documentElement.dataset.waTujuan = String(url); return null; };
     Object.defineProperty(navigator, "canShare", { value: ({ files }: ShareData) => files?.length === 1 });
     Object.defineProperty(navigator, "share", { value: async ({ files, text }: ShareData) => {
       const file = files![0];
@@ -92,25 +93,38 @@ test("Nota menawarkan PDF dan pesan ke menu bagikan perangkat", async ({ page },
   await bukti(page, info, "menu-nota");
   await page.getByRole("menuitem", { name: "Kirim ke WA" }).click();
   const dialog = page.getByRole("dialog", { name: "Kirim Nota ke WhatsApp" });
-  await expect(dialog.getByRole("textbox", { name: /Penerima/ })).not.toHaveValue("");
+  const penerima = dialog.getByRole("textbox", { name: /Penerima/ });
+  await expect(penerima).not.toHaveValue("");
+  const nomor = "62" + (await penerima.inputValue()).slice(1);
   await expect(dialog.getByRole("textbox", { name: "Pesan" })).toHaveValue(
     "Halo Outlet Contoh 1,\nberikut Nota PJ-20261129-002 (4 barang, total Rp615.000).\n— Snara Food Central Kitchen");
   await expect(dialog.getByText("Nota-PJ-20261129-002.pdf")).toBeVisible();
   await expect(dialog.getByText(/A4 · 1 halaman/)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
   await bukti(page, info, "wa-nota");
-  await dialog.getByRole("textbox", { name: "Pesan" }).fill("[Contoh] Pesan Nota diubah");
+  const teks = "[Contoh] Pesan Nota diubah";
+  await dialog.getByRole("textbox", { name: "Pesan" }).fill(teks);
+  const unduhan = hasTouch ? undefined : page.waitForEvent("download");
   await dialog.getByRole("button", { name: "Kirim ke WA" }).click();
   await expect(dialog).toHaveCount(0);
-  const hasil = await page.evaluate(() => (window as unknown as { hasilWA: { nama: string; mime: string; teks: string; bytes: number[] } }).hasilWA);
-  expect(hasil).toMatchObject({ nama: "Nota-PJ-20261129-002.pdf", mime: "application/pdf", teks: "[Contoh] Pesan Nota diubah" });
-  await muatPDF(new Uint8Array(hasil.bytes), info, "Nota.pdf");
+  if (unduhan) {
+    const file = await unduhan;
+    expect(file.suggestedFilename()).toBe("Nota-PJ-20261129-002.pdf");
+    await expect(page.locator("html")).toHaveAttribute("data-wa-tujuan",
+      "https://web.whatsapp.com/send?" + new URLSearchParams({ text: teks, phone: nomor }));
+    expect(await page.evaluate(() => Reflect.get(window, "hasilWA"))).toBeUndefined();
+    await muatPDF(await readFile((await file.path())!), info, "Nota.pdf");
+  } else {
+    const hasil = await page.evaluate(() => (window as unknown as { hasilWA: { nama: string; mime: string; teks: string; bytes: number[] } }).hasilWA);
+    expect(hasil).toMatchObject({ nama: "Nota-PJ-20261129-002.pdf", mime: "application/pdf", teks });
+    await muatPDF(new Uint8Array(hasil.bytes), info, "Nota.pdf");
+  }
   if (process.env.P8G3_GAMBAR && info.project.name === "chromium-1280") {
     await page.pdf({ path: info.outputPath("Nota-cetak.pdf"), preferCSSPageSize: true, printBackground: true });
   }
 });
 
-test("PO mengambil telepon Supplier dan mengunduh PDF sebelum membuka wa.me bila berbagi berkas tidak didukung", async ({ browser, baseURL }, info) => {
+test("PO memakai nomor Supplier dan mengunduh PDF saat membuka WhatsApp di browser", async ({ browser, baseURL, hasTouch }, info) => {
   const kode = crypto.randomUUID().slice(0, 8);
   const sesi = await sesiUji("qa-p8g3-" + kode, "inventory", true);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -149,13 +163,22 @@ test("PO mengambil telepon Supplier dan mengunduh PDF sebelum membuka wa.me bila
       "Halo " + nama + ",\nberikut Purchase Order " + po.nomor + " tanggal 29 Nov 2026 (1 barang, total Rp185).\nMohon dikonfirmasi. Terima kasih.\n— Snara Food Central Kitchen");
     await expect(dialog.getByText(/A4 · 1 halaman/)).toBeVisible();
     await bukti(page, info, "wa-po");
-    await dialog.getByRole("textbox", { name: "Pesan" }).fill("[Contoh] Pesan PO diubah");
+    const teks = "[Contoh] Pesan PO diubah";
+    await dialog.getByRole("textbox", { name: "Pesan" }).fill(teks);
+    const penerima = dialog.getByRole("textbox", { name: /Penerima/ });
+    await penerima.fill("nomor tidak valid");
+    await dialog.getByRole("button", { name: "Kirim ke WA" }).click();
+    await expect(dialog.getByRole("alert")).toHaveText("Isi nomor WhatsApp penerima yang valid.");
+    await expect(page.locator("html")).not.toHaveAttribute("data-wa-tujuan");
+    await penerima.fill(teleponContoh);
     const download = page.waitForEvent("download");
     await dialog.getByRole("button", { name: "Kirim ke WA" }).click();
     const file = await download;
     expect(file.suggestedFilename()).toBe(po.nomor.replaceAll("/", "-") + ".pdf");
-    await expect(page.locator("html")).toHaveAttribute("data-wa-tujuan",
-      "https://wa.me/62" + teleponContoh.slice(1) + "?text=" + encodeURIComponent("[Contoh] Pesan PO diubah"));
+    const nomor = "62" + teleponContoh.slice(1);
+    await expect(page.locator("html")).toHaveAttribute("data-wa-tujuan", hasTouch
+      ? "https://wa.me/" + nomor + "?" + new URLSearchParams({ text: teks })
+      : "https://web.whatsapp.com/send?" + new URLSearchParams({ text: teks, phone: nomor }));
     await muatPDF(await readFile((await file.path())!), info, "PO.pdf");
     if (process.env.P8G3_GAMBAR && info.project.name === "chromium-1280") {
       await page.pdf({ path: info.outputPath("PO-cetak.pdf"), preferCSSPageSize: true, printBackground: true });
