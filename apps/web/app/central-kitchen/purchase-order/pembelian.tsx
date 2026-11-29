@@ -18,6 +18,7 @@ import {
 } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
+import { InputAngka } from "../_bersama/input-angka";
 import { Card } from "../../gaya/b/_ui/card";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Field, FieldLabel, FieldGroup, FieldSet } from "../../gaya/b/_ui/field";
@@ -105,15 +106,6 @@ function Choice({
 }
 
 const angka = parseNonNegativeNumber;
-function isian(teks: string) {
-  const negatif = /^[-−]/.test(teks);
-  const bersih = teks.replace(/^[-−]/, "").replaceAll(".", "");
-  if (negatif && !bersih) return "−";
-  if (!/^\d*(,\d{0,3})?$/.test(bersih) || !bersih) return teks;
-  const [awal, desimal] = bersih.split(",");
-  const tanda = negatif && Number(bersih.replace(",", ".")) !== 0 ? "−" : "";
-  return tanda + formatNumber(Number(awal)) + (desimal === undefined ? "" : "," + desimal);
-}
 function uang(teks: string) {
   if (teks.startsWith("−")) return "−Rp" + teks.slice(1);
   return teks ? "Rp" + teks : "";
@@ -925,16 +917,16 @@ function LayarPembelian({
                             </TableCell>
                             {data.izin && (
                               <TableCell angka className="min-w-32 lg:min-w-0">
-                                <Input
+                                <InputAngka
                                   id={"harga-" + i}
                                   aria-label={faktur ? "Harga Beli" : "Harga satuan"}
                                   className="text-right tabular-nums lg:w-28"
                                   disabled={terkunci}
-                                  inputMode="decimal"
+                                  desimal={3} uang
                                   value={uang(harga)}
-                                  onChange={(e) =>
+                                  ubah={(nilai) =>
                                     baris(b.bahan, {
-                                      harga: isian(e.target.value.replace(/^([−-]?)Rp/, "$1")),
+                                      harga: nilai,
                                       nominal: undefined,
                                     })
                                   }
@@ -978,16 +970,16 @@ function LayarPembelian({
                               <div className={faktur
                                 ? "ml-auto flex w-36 max-w-full flex-wrap items-center justify-end gap-x-2 gap-y-1 lg:w-48"
                                 : "flex items-center gap-2"}>
-                                <Input
+                                <InputAngka
                                   title={b.jumlah}
                                   id={"qty-" + i}
                                   aria-label={faktur ? "Diterima" : "Jumlah"}
                                   className={"text-right tabular-nums " + (faktur ? "w-24 shrink-0" : "lg:w-24")}
                                   disabled={terkunci}
-                                  inputMode="decimal"
+                                  desimal={3}
                                   value={b.jumlah}
                                   aria-invalid={berlebih || (!!galat && lokasiGalat === "qty-" + i)}
-                                  onChange={(e) => baris(b.bahan, { jumlah: isian(e.target.value) })}
+                                  ubah={(nilai) => baris(b.bahan, { jumlah: nilai })}
                                 />
                                 {lengkap ? (
                                   <p className="text-right text-xs text-muted-foreground">Lengkap</p>
@@ -1021,20 +1013,20 @@ function LayarPembelian({
                                     {formatRupiah(subtotal(b))}
                                   </output>
                                 ) : (
-                                  <Input
+                                  <InputAngka
                                     id={"nominal-" + i}
                                     aria-label="Total (Rp)"
                                     className="text-right tabular-nums lg:w-28"
                                     disabled={terkunci}
-                                    inputMode="decimal"
+                                    desimal={3} uang
                                     value={
                                       baca
                                         ? formatRupiah(subtotal(b))
                                         : uang(b.nominal ?? (b.harga && formatNumber(subtotal(b))))
                                     }
-                                    onChange={(e) =>
+                                    ubah={(nilai) =>
                                       baris(b.bahan, {
-                                        nominal: isian(e.target.value.replace(/^([−-]?)Rp/, "$1")),
+                                        nominal: nilai,
                                       })
                                     }
                                   />

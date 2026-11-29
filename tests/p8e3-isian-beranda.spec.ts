@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
@@ -50,31 +50,65 @@ test("P8e3 · Beranda memberi tempat untuk grafik Pembelian sejak kartu tampil",
   }
 });
 
+async function cekEditAngka(jumlah: Locator, awalan = "") {
+  await jumlah.fill("1000");
+  await expect(jumlah).toHaveValue(awalan + "1.000");
+  await jumlah.evaluate((input: HTMLInputElement, pos) => input.setSelectionRange(pos, pos), awalan.length + 2);
+  await jumlah.press("Backspace");
+  await expect(jumlah).toHaveValue(awalan + "1.000");
+  expect(await jumlah.evaluate((input: HTMLInputElement) => input.selectionStart)).toBe(awalan.length + 1);
+  await jumlah.evaluate((input: HTMLInputElement) => input.setSelectionRange(input.value.length, input.value.length));
+  await jumlah.press("Backspace");
+  await expect(jumlah).toHaveValue(awalan + "100");
+  await jumlah.fill("12345");
+  await expect(jumlah).toHaveValue(awalan + "12.345");
+  await jumlah.evaluate((input: HTMLInputElement, pos) => input.setSelectionRange(pos, pos), awalan.length + 4);
+  await jumlah.press("Backspace");
+  await expect(jumlah).toHaveValue(awalan + "1.245");
+  expect(await jumlah.evaluate((input: HTMLInputElement) => input.selectionStart)).toBe(awalan.length + 3);
+  await jumlah.press("3");
+  await expect(jumlah).toHaveValue(awalan + "12.345");
+  expect(await jumlah.evaluate((input: HTMLInputElement) => input.selectionStart)).toBe(awalan.length + 4);
+  await jumlah.evaluate((input: HTMLInputElement) => input.setSelectionRange(input.value.length, input.value.length));
+  await jumlah.press(",");
+  await jumlah.press("2");
+  await expect(jumlah).toHaveValue(awalan + "12.345,2");
+}
+
 test("P8e3 · angka berkelompok tetap bisa diedit di tengah", async ({ page }, info) => {
   await page.goto("/central-kitchen/contoh-komponen/");
   await page.getByRole("button", { name: "Buat dokumen", exact: true }).click();
   const jumlah = page.getByRole("textbox", { name: "Jumlah", exact: true });
-  await jumlah.fill("1000");
-  await expect(jumlah).toHaveValue("1.000");
-  await jumlah.evaluate((input: HTMLInputElement) => input.setSelectionRange(2, 2));
-  await jumlah.press("Backspace");
-  await expect(jumlah).toHaveValue("1.000");
-  expect(await jumlah.evaluate((input: HTMLInputElement) => input.selectionStart)).toBe(1);
-  await jumlah.press("End");
-  await jumlah.press("Backspace");
-  await expect(jumlah).toHaveValue("100");
-  await jumlah.fill("12345");
-  await expect(jumlah).toHaveValue("12.345");
-  await jumlah.evaluate((input: HTMLInputElement) => input.setSelectionRange(4, 4));
-  await jumlah.press("Backspace");
-  await expect(jumlah).toHaveValue("1.245");
-  expect(await jumlah.evaluate((input: HTMLInputElement) => input.selectionStart)).toBe(3);
-  await jumlah.press("3");
-  await expect(jumlah).toHaveValue("12.345");
-  expect(await jumlah.evaluate((input: HTMLInputElement) => input.selectionStart)).toBe(4);
-  await jumlah.press("End");
-  await jumlah.press(",");
-  await jumlah.press("2");
-  await expect(jumlah).toHaveValue("12.345,2");
+  await cekEditAngka(jumlah);
   await bukti(page, info, "isian-angka");
 });
+
+for (const slug of ["bahan-baku", "purchase-order", "faktur-pembelian", "stok-opname", "stok-terbuang", "penjualan-ke-outlet"]) {
+  test("P8e3 · isian angka di " + slug, async ({ page }, info) => {
+    page.setDefaultTimeout(10_000);
+    await page.goto("/central-kitchen/" + slug + "/");
+    const tombol = (name: string) => page.getByRole("button", { name, exact: true });
+    const bahan = slug === "bahan-baku";
+    await page.getByRole("button", { name: bahan ? /^Buat bahan baku$/i : /^Buat dokumen$/i }).click();
+    if (!bahan) {
+      await tombol("Atur Barang").click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("row").filter({ has: page.getByRole("cell") }).getByRole("checkbox").first().check();
+      await tombol("Terapkan").click();
+    }
+
+    const harga = bahan || slug === "purchase-order" || slug === "faktur-pembelian";
+    const input = (harga ? page.getByRole("textbox", { name: /^Harga (beli|satuan)$/i })
+      : page.locator('main input[inputmode="decimal"]')).first();
+    await cekEditAngka(input, harga ? "Rp" : "");
+    if (process.env.P8E3_GAMBAR) {
+      await input.evaluate((el) => {
+        const tabel = el.closest("[data-slot=table-container]");
+        const geser = tabel?.scrollLeft ?? 0;
+        el.scrollIntoView({ block: "center", inline: "nearest" });
+        if (tabel) tabel.scrollLeft = geser;
+      });
+    }
+    await bukti(page, info, "isian-" + slug);
+  });
+}
