@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { useJejakDetail } from "../../_kerangka/workspace-shell";
 import { useAkses } from "../../masuk/sesi";
+import { bolehUbahHargaBaris, hargaAwalPenjualan, siapkanPenjualan } from "@ssn/domain";
 import { labelPeran } from "@ssn/domain/peran";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Ban, Eye, Pencil, Plus, Printer, Save, Trash2 } from "lucide-react";
@@ -33,7 +34,7 @@ import { usePagingDetail } from "../_bersama/paging-detail";
 import { Angka } from "../bahan-baku/angka";
 import { Kembali } from "../daftar-stok/tampilan";
 import { CetakNota } from "./cetak";
-import { angka, barang, cekStok, jenisBarang, kategoriBarang, kelompokJual, pembeliContoh, stokTersedia, subtotal, total, type Baris, type Barang, type Nota } from "./contoh";
+import { angka, barang, barangJual, hargaManual, cekStok, jenisBarang, kategoriBarang, kelompokJual, pembeliContoh, stokTersedia, subtotal, total, type Baris, type Barang, type Nota } from "./contoh";
 
 import { hargaJual, simpanDaftarNota, usePenjualanContoh } from "./sesi";
 
@@ -131,7 +132,7 @@ function Rincian({ nota, edit, bolehUbahHarga, tambah, ubah, hapus, minus, dafta
                   <div className="w-28 lg:w-72">
                     <TeksSel className="block font-medium">{p.nama}</TeksSel>
                     <span className="block truncate text-xs text-muted-foreground">{p.jenis}
-                      {r.hargaAwal && (r.harga !== r.hargaAwal
+                      {r.hargaAwal && (hargaManual(r)
                         ? " · harga diubah dari " + formatRupiah(angka(r.hargaAwal) ?? 0)
                         : " · harga dari Harga Produk")}
                     </span>
@@ -148,7 +149,7 @@ function Rincian({ nota, edit, bolehUbahHarga, tambah, ubah, hapus, minus, dafta
                 <TableCell>{p.satuan}</TableCell>
                 <TableCell angka>{edit && bolehUbahHarga ? <div className="ml-auto w-28 [&_input]:text-right">
                   <label className="sr-only" htmlFor={"harga-" + p.id}>Harga Jual {p.nama}</label>
-                  <Angka id={"harga-" + p.id} desimal={3} placeholder="Belum ada harga" value={r.harga} ubah={(harga) => ubah(p.id, { harga })} />
+                  <Angka id={"harga-" + p.id} desimal={3} placeholder="Belum ada harga" value={r.harga} ubah={(harga) => ubah(p.id, { harga, hargaDiubah: harga !== r.hargaAwal })} />
                 </div> : r.harga ? formatRupiah(angka(r.harga) ?? 0) : "—"}</TableCell>
                 <TableCell angka>{formatRupiah(subtotal(r))}</TableCell>
                 {edit && <TableCell><Button variant="ghost" size="icon" aria-label={"Hapus " + p.nama} onClick={() => hapus(p.id)}><Trash2 className="text-destructive" /></Button></TableCell>}
@@ -167,7 +168,7 @@ export default function Penjualan() {
   const [hari] = useState(hariIni);
   const { nota: daftar, harga } = usePenjualanContoh();
   const akses = useAkses();
-  const bolehUbahHarga = akses.status === "aktif" && (akses.peran === "owner" || akses.peran === "manager");
+  const bolehUbahHarga = akses.status === "aktif" && bolehUbahHargaBaris(akses.peran);
   const [nota, setNota] = useState<Nota>();
   const [edit, setEdit] = useState(false);
   const [cari, setCari] = useState("");
@@ -193,38 +194,51 @@ export default function Penjualan() {
     setNota((lama) => lama && { ...lama, ...patch });
     setGalat("");
   }
-  function valid(draf: boolean) {
-    if (!nota) return false;
+  function siapkan(draf: boolean) {
+    if (!nota) return;
     if (!nota.tanggal || !nota.pembeli) {
       setGalat("Isi tanggal dan pilih Pembeli.");
-      return false;
+      return;
     }
-    if (!draf && !bolehUbahHarga && nota.baris.some((r) => angka(r.harga) === undefined)) {
-      setGalat("Ada barang yang belum punya Harga Jual. Minta Owner mengisi Harga Produk, lalu tambahkan ulang barang itu.");
-      return false;
-    }
-    if (!draf && (!nota.baris.length || nota.baris.some((r) => !angka(r.jumlah) || angka(r.harga) === undefined))) {
-      setGalat("Pilih barang dan isi jumlah serta Harga Jual pada setiap baris.");
-      return false;
-    }
-    return true;
+    const drafTersimpan = daftar.find((d) => d.nomor === nota?.nomor && d.status === "Draf");
+    const peran = akses.status === "aktif" ? akses.peran : undefined;
+    const hasil = siapkanPenjualan(peran, !draf, nota.baris.map((r) => {
+      const asal = drafTersimpan?.baris.find((b) => b.barang === r.barang);
+      return {
+        id: r.barang, barang: barangJual(barang(r.barang)), jumlah: angka(r.jumlah) ?? null,
+        harga: angka(r.harga) ?? null, hargaJual: hargaJual(r.barang, harga), hargaDiubah: hargaManual(r),
+        tersimpan: asal && { harga: angka(asal.harga) ?? null, hargaDiubah: hargaManual(asal) },
+      };
+    }));
+    if (hasil.galat) { setGalat(hasil.galat); return; }
+    return hasil;
   }
+
   function finalkan() {
-    if (valid(false)) setAksi("final");
+    if (siapkan(false)) setAksi("final");
   }
   function simpan(draf: boolean) {
-    if (!nota || !valid(draf)) return;
+    if (!nota) return;
+    const hasil = siapkan(draf);
+    if (!hasil) return;
     const awalan = "PJ-" + nota.tanggal.replaceAll("-", "") + "-";
     const urut = Math.max(0, ...daftar.filter((d) => d.nomor.startsWith(awalan)).map((d) => Number(d.nomor.slice(awalan.length))));
     const id = nota.nomor || awalan + String(urut + 1).padStart(3, "0");
     const status = draf ? "Draf" : "Final";
     const doc: Nota = {
       ...nota, nomor: id, status,
+      baris: hasil.baris.map((r, i) => ({
+        ...nota.baris[i], harga: String(r.harga ?? ""), hargaAwal: String(r.hargaJualMaster ?? ""), hargaDiubah: r.hargaDiubah,
+      })),
       riwayat: [...nota.riwayat, { id: nota.riwayat.length + 1, status, waktu: new Date().toISOString() }],
     };
     simpanDaftarNota([doc, ...daftar.filter((d) => d.nomor !== id)]);
     buka(doc);
-    setPesan(id + (draf ? " tersimpan sebagai draf." : " tersimpan."));
+    const nominal = (nilai: number | string | null) => nilai === null ? "—" : formatRupiah(Number(nilai));
+    const pembaruan = hasil.diperbarui.map(({ id, lama, baru }) =>
+      barang(id).nama + " " + nominal(lama) + " → " + nominal(baru));
+    setPesan(id + (draf ? " tersimpan sebagai draf." : " tersimpan.") +
+      (pembaruan.length ? " Harga diperbarui: " + pembaruan.join("; ") + "." : ""));
   }
   function jalankan() {
     if (!nota) return;
@@ -312,7 +326,7 @@ export default function Penjualan() {
       </section>
       {pilih && <PilihBarang daftar={daftar} harga={harga} nilai={nota.baris.map((r) => r.barang)} tutup={() => setPilih(false)} terapkan={(daftar) => {
         ubah({ baris: daftar.map((id) => nota.baris.find((r) => r.barang === id) ?? {
-          barang: id, jumlah: "", harga: String(hargaJual(id, harga) ?? ""), hargaAwal: String(hargaJual(id, harga) ?? ""),
+          barang: id, jumlah: "", harga: String(hargaAwalPenjualan(hargaJual(id, harga)) ?? ""), hargaAwal: String(hargaJual(id, harga) ?? ""), hargaDiubah: false,
         }) });
         setPilih(false);
       }} />}

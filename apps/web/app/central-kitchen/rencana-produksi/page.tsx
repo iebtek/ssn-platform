@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CircleCheck, Clock, Eye, Flame, Plus } from "lucide-react";
-import { formatNumber } from "@ssn/domain";
+import { formatNumber, jumlahRencana, statusRencanaProduksi } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { AksiBaris } from "../_bersama/aksi-baris";
@@ -50,8 +50,8 @@ export default function RencanaProduksi() {
     const produk = aktif.length ? aktif : semua;
     const logs = aktif.map((r) => logRencana(sesi, r.id));
     const dimasak = logs.filter(Boolean).length;
-    const tahap = !aktif.length ? "Void" : logs.every((l) => l?.selesai) ? "Selesai" : dimasak ? "Berjalan" : "Direncanakan";
-    return { tanggal, produk, dimasak, tahap, batch: produk.reduce((total, r) => total + r.batch, 0) } as const;
+    const tahap = !aktif.length ? "Void" : statusRencanaProduksi(true, logs.map((l) => l ? { status: "Tersimpan", selesai: l.selesai } : null)) === "Selesai" ? "Selesai" : dimasak ? "Berjalan" : "Direncanakan";
+    return { tanggal, produk, dimasak, tahap, batch: jumlahRencana(produk.map((r) => r.batch)) } as const;
   }).filter((r) => (!periode[0] || r.tanggal >= periode[0] && r.tanggal <= periode[1]) &&
     [r.tanggal, tanggalID(r.tanggal), ...r.produk.map((p) => cariProduk(p.produk).nama)]
       .some((teks) => teks.toLowerCase().includes(kata)));
