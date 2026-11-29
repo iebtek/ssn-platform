@@ -17,7 +17,7 @@ function sql(query, db = database) {
   });
 }
 // Klon template0 diisi hanya skema dan identitas uji. Produksi dan Staging tidak menjadi sasaran.
-if (!/^supabase_db_ssn-(platform-(local|p2b)|ck-jalur-([123]|ci))$/.test(container)) throw Error("Kontainer lokal diperlukan");
+if (!/^supabase_db_ssn-(platform-(local|p2b)|ck-jalur-([123]|ci2?))$/.test(container)) throw Error("Kontainer lokal diperlukan");
 await sql("create database "+database+" template template0","postgres");
 try {
   const dump = spawn("docker", ["exec",container,"pg_dump","-U","postgres","-d","postgres","--schema-only","--no-owner","--no-acl",
