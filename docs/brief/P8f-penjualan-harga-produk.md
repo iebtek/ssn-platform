@@ -1,9 +1,9 @@
 # P8f — Grup menu Penjualan: Harga Produk + Penjualan ke Outlet
 
-> Brief PM, 29 Nov 2026. Keputusan: PRD **180–188** (juga 67, 73, 117, 164, 174). **Mockup wajib (100%)**: `docs/modul/produksi-ck/referensi-owner-p8f/mockup-penjualan.html`. Harga Produk dan Penjualan tetap prototipe (data contoh); **Data Pembeli memakai database**.
+> Brief PM, 29 Nov 2026. Keputusan: PRD **180–188** (juga 67, 73, 117, 164, 174). **Mockup wajib (100%)**: `docs/modul/produksi-ck/referensi-owner-p8f/mockup-penjualan.html`. Harga Produk dan Penjualan tetap prototipe (data contoh); **Pembeli memakai database**.
 > Nama di brief ini mengikuti PRD 187: menu **Penjualan** (dulu "Penjualan ke Outlet"), kolom **Harga Jual** (dulu "Harga Outlet"). Rute boleh tetap `penjualan-ke-outlet/` agar tautan lama tidak putus; judul dan menu memakai nama baru.
 > Agent: C#3, cabang `codex/p8f` dari `origin/main` setelah P8e3 digabung. Jalur Supabase 3.
-> Wilayah: `penjualan-ke-outlet/**`, folder baru `harga-produk/**` dan `data-pembeli/**`, migrasi + tes SQL Data Pembeli, `purchase-order/cetak.tsx` (kop), `_bersama/` (komponen kop cetak), `apps/web/app/gaya/workspaces.ts` (menu), `tests/p8f-*`, dan tes lama P8c yang terdampak.
+> Wilayah: `penjualan-ke-outlet/**`, folder baru `harga-produk/**` dan `data-pembeli/**`, migrasi + tes SQL Pembeli, `purchase-order/cetak.tsx` (kop), `_bersama/` (komponen kop cetak), `apps/web/app/gaya/workspaces.ts` (menu), `tests/p8f-*`, dan tes lama P8c yang terdampak.
 
 ## 1. Menu (PRD 183)
 - Grup baru **Penjualan** di menu CK, berisi **Harga Produk** dan **Penjualan ke Outlet**. Penjualan ke Outlet dipindah dari letaknya sekarang.
@@ -44,8 +44,8 @@ Halaman daftar dengan pola daftar CK yang ada (`TabelCK`, cari, kolom, paginatio
 - **Cetak = satu Nota dengan harga** (PRD 185). Pastikan tidak ada pilihan Surat Jalan; judul cetakan "Nota Penjualan".
 - **Wonton**: varian jual "[Contoh] Wonton Plastik isi 10 pcs" (sama dengan data C#1 P8e1). Wonton per pcs tidak bisa dipilih langsung.
 
-## 4. Data Pembeli (PRD 186, database)
-- Menu **Data Utama › Data Pembeli**, salin pola **Supplier** apa adanya:
+## 4. Pembeli (PRD 186, database)
+- Menu **Data Utama › Pembeli**, salin pola **Supplier** apa adanya:
   - daftar, form, isian (nama, telepon, alamat, kota, catatan, status);
   - akses per peran, RLS, RPC, uji akses.
 - Migrasi baru `ck.pembeli` mengikuti pola tabel supplier. Mockup layar 7 (daftar: Nama, Telepon, Kota, Status) dan layar 8 (form, isian dan tanda * opsional persis Supplier).
