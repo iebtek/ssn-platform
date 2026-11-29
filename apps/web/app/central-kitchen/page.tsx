@@ -76,7 +76,7 @@ function Tindakan({ data, hari, produksi, status }: {
             })) },
           ]} /> : <KartuDataBelumSiap judul="Opname hari ini" status={status} className="lg:col-span-3" />}
         <Daftar judul="Stok perlu dibeli" tambahan={!data && <DataBelumSiap {...status} />} catatan="Kurang untuk rencana, lalu di bawah Min atau minus" lebar="luas"
-          tautan={[["Buka Purchase Order", "purchase-order"], ["Buka Daftar Stok", "daftar-stok"]]} grup={[
+          tautan={[["Buka Purchase Order", "purchase-order"]]} grup={[
             { baris: kurang.map((b) => ({
               id: b.id, nama: b.nama, catatan: `butuh ${qty(b.butuh, b.satuan)} · stok ${qty(b.stok, b.satuan)} · rencana`,
               nilai: <span className={teksMerah}>−{qty(b.kurang, b.satuan)}</span>, warna: "kuning",

@@ -28,7 +28,7 @@ export default function Grafik({ data }: { data: TitikGrafik[] }) {
           ))}
         </defs>
         {(["pembelian", "penjualan"] as const).map((key) => (
-          <Area key={key} dataKey={key} type="natural" fill={`url(#${idPola[key]})`}
+          <Area key={key} dataKey={key} type="monotone" baseValue={0} fill={`url(#${idPola[key]})`}
             fillOpacity={0.4} stroke={`var(--color-${key})`} strokeWidth={0.8} isAnimationActive={false} />
         ))}
       </AreaChart>
