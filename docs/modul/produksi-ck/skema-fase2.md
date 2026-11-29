@@ -127,4 +127,4 @@ PM meringkas 9 pertanyaan. Butir 2 (cakupan audit 190/193) dan 9 (skenario respo
 | K6 | Modal versi Aktif (1173, skenario 37) | Aktif mengikuti harga bahan terkini; Diganti membeku dengan harga saat diganti (sesuai P9a/P9f). PRD 1173 diselaraskan. |
 | K7 | Cari Acuan menurut bahan (1177, skenario 49) | Pertahankan kotak Cari yang ada; ringkasan bahan per baris tidak ditambahkan. |
 
-Sisa sebelum skema final: T4 (audit & rekam kinerja tim) dan OK owner atas prototipe fase 2.
+Sisa sebelum skema final: OK owner atas prototipe fase 2 (termasuk P9v/K4) dan angka modal 2 produk (K3). T4 (audit & rekam kinerja tim) ditunda owner 30 Nov sampai waktu tak ditentukan; skema dirancang tanpa T4 dan audit menyusul sebagai migrasi terpisah.
