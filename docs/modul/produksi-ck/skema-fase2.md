@@ -87,8 +87,8 @@ Semua mutasi stok memakai fungsi buku stok fase 1 yang sama (penulis tunggal `ka
 
 | No | Pertanyaan | Usulan PM |
 |---|---|---|
-| T1 | **Impor resep dari Excel** (±52 produk aktif, PRD bagian 7) atau tim CK mengisi Acuan Produksi manual sebelum live? | Impor otomatis (pola P3i) sebagai Draf, owner cek lalu Aktifkan. Mengisi manual 52 resep memakan waktu tim berhari-hari. |
-| T2 | Impor 69 baris riwayat produksi lama? | **Tidak**: aturan waste baru (PRD 171) tidak memakai baseline riwayat, jadi riwayat lama tidak dibutuhkan. |
-| T3 | Log bertanggal mundur (lupa input kemarin): ditandai **Telat Input** seperti fase 1 (PRD 6.4)? | Ya, pola sama dengan fase 1, supaya celah audit tetap terlihat. |
+| T1 | Impor resep dari Excel? | ✅ **Diputuskan owner 29 Nov (1 A)**: resep diimpor otomatis (pola P3i) sebagai **Draf**, owner cek lalu Aktifkan. |
+| T2 | Impor 69 baris riwayat produksi lama? | ✅ **Diputuskan owner 29 Nov (2 A)**: tidak diimpor; waste baru (PRD 171) tidak memakai baseline riwayat. |
+| T3 | Log/Penjualan bertanggal mundur | ✅ Sudah diatur PRD 6.4 baris 7–8 (keputusan 144/146): Telat Input hanya bila tanggal dokumen ≤ opname final barang itu **dan** disimpan sesudah opname final. Fungsi Telat Input fase 1 diperluas ke mutasi Log dan Penjualan. |
 | T4 | Bentuk audit & rekam kinerja tim | Menunggu bahasan owner (4 B). Kolom jejak + `riwayat_status` + `riwayat_harga_jual` sudah menyiapkan dasarnya. |
 | T5 | Stok awal produk (belum dikemas, Varian, Sub Produk) saat live | Diisi lewat Stok Opname pertama (pola stok awal fase 1). |
