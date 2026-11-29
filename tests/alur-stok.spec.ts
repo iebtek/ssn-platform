@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { bukaDokumenStok, cariBarangStok, kembaliKeDetailStok } from "./daftar-stok-fixture";
 import { sesiUji, storageUji } from "./local-auth.mjs";
 import { terbuangDenganFoto, unggahFotoUji } from "./p5-foto-fixture.mjs";
 
@@ -117,7 +118,7 @@ test("Alur CK · Faktur, Opname dan Terbuang bertemu di Daftar Stok", async ({ b
 
     async function bukaDaftar() {
       await page.goto(stok);
-      await page.getByLabel("Cari barang").fill(nama);
+      await cariBarangStok(page, nama);
       await tombol("Kolom").click();
       await tombol("Tampilkan semua").click();
       await page.keyboard.press("Escape");
@@ -138,23 +139,11 @@ test("Alur CK · Faktur, Opname dan Terbuang bertemu di Daftar Stok", async ({ b
     await expect(page.getByText("Harga Modal Rata-rata · Rp300.000/sak · Rp12.000/kg · Rp12/g", { exact: true })).toBeVisible();
     const pergerakan = page.getByRole("table", { name: /Stok Setelah/ });
     await expect(pergerakan.getByRole("row").filter({ hasText: buang.nomor })).toContainText("26.875");
-    for (const [dok, tujuan] of [[faktur, ck + "faktur-pembelian/"], [fisik, opname], [buang, terbuang]]) {
+    for (const [dok, tujuan, jenis] of [[faktur, ck + "faktur-pembelian/", "faktur"], [fisik, opname, "opname"], [buang, terbuang, "terbuang"]] as const) {
       const link = pergerakan.getByRole("link", { name: "Buka " + dok.nomor }).first();
       await expect(link).toHaveAttribute("href", tujuan + "?id=" + dok.id + "&stok=" + id);
-      await link.click();
-      await expect(page.getByRole("link", { name: "Kembali ke Detail Stok" })).toBeVisible();
-      // Detail Stok mengambil kartu barang lagi setelah kembali dari dokumen.
-      const kembali = page.getByRole("link", { name: "Kembali ke Detail Stok" });
-      await expect(kembali).toHaveAttribute("href", stok + "?stok=" + id);
-      const [kartu] = await Promise.all([
-        page.waitForResponse((respons) => {
-          const url = new URL(respons.url());
-          return url.pathname === "/rest/v1/ck_kartu_stok" && url.searchParams.get("item_id") === "eq." + id;
-        }),
-        kembali.click(),
-      ]);
-      expect(kartu.ok()).toBe(true);
-      await expect(page).toHaveURL(stok + "?stok=" + id);
+      await bukaDokumenStok(page, link, jenis, dok.id, dok.nomor);
+      await kembaliKeDetailStok(page, id);
       await expect(page.getByRole("heading", { name: "Pergerakan Stok", exact: true })).toBeVisible();
     }
     await page.goto(terbuang + "?id=" + buang.id);
@@ -176,7 +165,7 @@ test("Alur CK · Faktur, Opname dan Terbuang bertemu di Daftar Stok", async ({ b
       });
     });
     await page.reload();
-    await page.getByLabel("Cari barang").fill(nama);
+    await cariBarangStok(page, nama);
     await expect(row().getByRole("cell", { name: "Minus", exact: true })).toBeVisible();
     await expect(page.getByText(/\d+ stok minus/)).toBeVisible();
   } finally {
