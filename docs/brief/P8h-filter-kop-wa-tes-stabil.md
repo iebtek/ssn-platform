@@ -73,6 +73,6 @@ Wilayah tambahan: `_bersama/dialog-kirim-wa.tsx`, `_bersama/kirim-wa.tsx`, tes y
 Cabang `codex/p8h4` dari `origin/main` (`.worktrees/p4`, jalur 2). Wilayah: `harga-produk/**`, `tests/p8h4-*`.
 1. Di menu **Penjualan ▸ Harga Produk**, hanya peran **Owner** yang bisa mengubah Harga Jual. Manager dan Inventory melihat daftar dan harga yang sama, tanpa isian/tombol ubah (hanya-baca).
 2. Contoh pola yang ditiru (aturan AGENTS.md "Contoh dulu sebelum menata"): `acuan-packing/page.tsx` `bolehUbah` (peran dari `useAkses`), lalu tampilan hanya-baca seperti Acuan Packing untuk Inventory. Jangan membuat pola tampilan baru; sebut layar contoh di DEV.
-3. Harga per baris di Nota Penjualan **tidak berubah** (tetap bisa diubah pembuat nota, PRD 73).
-4. Tes: Owner bisa mengubah dan menyimpan; Manager dan Inventory tidak melihat isian ubah. Cek 360 px.
+3. **Harga per baris di Nota Penjualan** hanya bisa diubah **Owner dan Manager**. Untuk Inventory, kolom harga di baris Nota hanya-baca dan terisi dari Harga Jual (contoh pola hanya-baca: kolom/teks angka biasa seperti baris yang tidak bisa diubah di layar lain; sebut contohnya di DEV). Wilayah tambahan: bagian kolom harga baris di `penjualan-ke-outlet/page.tsx` (C#1 mengubah bagian filter di cabang `codex/p8h1`; gabungkan `origin/main` sebelum push bila P8h1 sudah masuk).
+4. Tes: Harga Produk — Owner bisa mengubah, Manager dan Inventory tidak melihat isian ubah. Nota — Owner dan Manager bisa mengubah harga baris, Inventory tidak. Sesuaikan `tests/p8f-penjualan.spec.ts` dan `tests/p8g3-kelompok-wa.spec.ts` yang masih mengubah harga sebagai Inventory. Cek 360 px.
 5. Catat di DEV bahwa RLS fase 2 harus membatasi tulis harga ke Owner (PRD 199).
