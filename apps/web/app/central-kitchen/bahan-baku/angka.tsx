@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { formatUangP3 } from "./uang";
 import { latarIsian } from "../_bersama/kartu-catatan";
-import { Input } from "../../gaya/b/_ui/input";
+import { InputAngka } from "../_bersama/input-angka";
+import { formatIsianAngka } from "../_bersama/format-isian-angka";
 
 // State memakai titik desimal; tampilan mempertahankan koma dan nol saat pengguna mengetik.
 export function Angka({
@@ -27,16 +28,9 @@ export function Angka({
   placeholder?: string;
 }) {
   const [fokus, setFokus] = useState(false);
-  const negatif = value.startsWith("-");
-  const [bulat, pecahan] = value.replace(/^-/, "").split(".");
-  const kelompok = bulat.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  const pecahanTampil = uang ? pecahan?.slice(0, 2) : pecahan;
-  const tampil = value
-    ? (negatif ? "−" : "") +
-      (uang ? "Rp" : "") +
-      kelompok +
-      (pecahanTampil === undefined ? "" : "," + pecahanTampil)
-    : "";
+  const pecahan = value.split(".")[1];
+  const teks = value.replace(".", ",");
+  const tampil = formatIsianAngka(teks, teks.length, { uang })?.tampil ?? teks;
   const tampilanUang =
     uang && value && Number.isFinite(Number(value)) && (!fokus || (pecahan?.length ?? 0) > 2);
   const sah =
@@ -47,11 +41,12 @@ export function Angka({
       (!positif || Number(value) > 0) &&
       (desimal === undefined || (pecahan?.length ?? 0) <= desimal));
   return (
-    <Input
+    <InputAngka
       id={id}
       className={latarIsian}
-      type="text"
-      inputMode="decimal"
+      uang={uang}
+      desimal={uang ? 2 : undefined}
+      ketat
       placeholder={placeholder}
       value={tampilanUang ? formatUangP3(Number(value)) : tampil}
       required={wajib}
@@ -64,25 +59,7 @@ export function Angka({
         setFokus(false);
         if (value && Number(value) === 0) ubah("0");
       }}
-      onChange={(e) => {
-        const el = e.currentTarget;
-        const masukan = el.value.replace("−", "-").replace("Rp", "").replaceAll(".", "");
-        if (!(uang ? /^-?\d*(,\d{0,2})?$/ : /^-?\d*(,\d*)?$/).test(masukan)) return;
-        const sisa = el.value.slice(el.selectionStart ?? el.value.length).replace(/[^0-9,]/g, "").length;
-        ubah(
-          masukan
-            .replace(/^0+(?=\d)/, "")
-            .replace(/^,/, "0,")
-            .replace(",", "."),
-        );
-        if (sisa)
-          requestAnimationFrame(() => {
-            let pos = el.value.length,
-              n = sisa;
-            while (pos && n) if (/[0-9,]/.test(el.value[--pos])) n--;
-            el.setSelectionRange(pos, pos);
-          });
-      }}
+      ubah={(nilai) => ubah(nilai.replace("−", "-").replaceAll(".", "").replace(",", "."))}
     />
   );
 }

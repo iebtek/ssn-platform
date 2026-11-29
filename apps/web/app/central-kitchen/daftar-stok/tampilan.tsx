@@ -1,6 +1,6 @@
 "use client";
 import { useMuatDaftar } from "../_bersama/muat";
-import { Pilihan } from "../_bersama/pilihan";
+import { Pagination } from "../_bersama/pagination";
 import { useState, type ReactNode } from "react";
 import styles from "./tabel.module.css";
 import { formatNumber } from "@ssn/domain";
@@ -17,10 +17,6 @@ import {
 } from "../_bersama/tabel-dasar";
 import {
   ArrowDownUp,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
   Ellipsis,
 } from "lucide-react";
 import {
@@ -60,16 +56,6 @@ export function Ringkasan({
 }
 export function angka(n: number) {
   return formatNumber(n === 0 ? 0 : n).replace(/^-/, "−");
-}
-export function ketikAngka(v: string) {
-  if (!/^[0-9.]+(,\d*)?$/.test(v)) return v;
-  const [bulat, desimal] = v.split(",");
-  if (/^\.|\.\./.test(bulat)) return v;
-  const digit = bulat.replaceAll(".", "").replace(/^0+(?=\d)/, "");
-  return (
-    digit.replace(/\B(?=(\d{3})+(?!\d))/g, ".") +
-    (desimal === undefined ? "" : "," + desimal)
-  );
 }
 export function Kembali({
   href,
@@ -199,17 +185,6 @@ export function Tabel({
   const detail = usePagingDetail(baris);
   const pages = Math.max(1, Math.ceil(baris.length / ukuran)),
     page = Math.min(pages, halaman);
-  const pager = [
-    { label: "Halaman pertama", target: 1, icon: ChevronsLeft, outside: true },
-    { label: "Halaman sebelumnya", target: page - 1, icon: ChevronLeft },
-    { label: "Halaman berikutnya", target: page + 1, icon: ChevronRight },
-    {
-      label: "Halaman terakhir",
-      target: pages,
-      icon: ChevronsRight,
-      outside: true,
-    },
-  ];
   return (
     <>
       <div
@@ -340,35 +315,8 @@ export function Tabel({
       </div>
       {!pagerAktif && detail.paging}
       {pagerAktif && (
-        <div className="flex flex-wrap items-center justify-between gap-1 whitespace-nowrap text-sm sm:gap-2 sm:px-2">
-          <div className="flex items-center gap-1 sm:gap-2">
-            <span className="whitespace-nowrap">Baris per halaman</span>
-            <Pilihan label="Baris per halaman" className="w-auto gap-1 px-1 sm:px-2" value={String(ukuran)}
-              ubah={(nilai) => {
-                setUkuran(Number(nilai));
-                setHalaman(1);
-              }}
-              opsi={[25, 50, 75, 100].map((n) => ({ value: String(n), label: String(n) }))} />
-          </div>
-          <div className="flex items-center gap-1 sm:gap-2">
-            <span className="font-medium">
-              {page} dari {pages}
-            </span>
-            {pager.map(({ label, target, icon: Icon, outside }) => (
-              <Button
-                key={label}
-                variant="outline"
-                size="icon"
-                className={outside ? "hidden size-8 lg:flex" : "size-8"}
-                aria-label={label}
-                disabled={target < 1 || target > pages || target === page}
-                onClick={() => setHalaman(target)}
-              >
-                <Icon />
-              </Button>
-            ))}
-          </div>
-        </div>
+        <Pagination halaman={page} jumlah={pages} ukuran={ukuran} setHalaman={setHalaman} setUkuran={setUkuran}
+          className="px-0 sm:px-2" />
       )}
     </>
   );

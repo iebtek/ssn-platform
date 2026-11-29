@@ -10,6 +10,7 @@ import { galatKoneksiCK, jalankanCK } from "@ssn/db";
 import { toBase, parseNonNegativeNumber } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
+import { InputAngka } from "../_bersama/input-angka";
 import {
   Dialog,
   DialogContent,
@@ -48,7 +49,6 @@ import {
 import {
   Aksi,
   Kembali,
-  ketikAngka,
   angka,
   LabelStatus as StatusDokumen,
   formLayout,
@@ -743,16 +743,15 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                             key={s.nama}
                             className="flex items-center gap-1"
                           >
-                            <Input
+                            <InputAngka
                               aria-label={s.nama}
                               className={"w-20 " + latarIsian}
-                              inputMode="decimal"
                               value={r.rincian[s.nama] ?? ""}
-                              onChange={(e) =>
+                              ubah={(nilai) =>
                                 ubah(r.id, {
                                   rincian: {
                                     ...r.rincian,
-                                    [s.nama]: ketikAngka(e.target.value),
+                                    [s.nama]: nilai,
                                   },
                                 })
                               }
@@ -793,13 +792,12 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                     namaSel,
                     qty(sistem),
                     <div key="jumlah">
-                      <Input
+                      <InputAngka
                         aria-label="Jumlah"
                         className={"w-24 " + latarIsian}
-                        inputMode="decimal"
                         value={r.qty}
-                        onChange={(e) =>
-                          ubah(r.id, { qty: ketikAngka(e.target.value) })
+                        ubah={(nilai) =>
+                          ubah(r.id, { qty: nilai })
                         }
                       />
                       {dasar && <output className="block" aria-label="Jumlah dasar">{dasar}</output>}

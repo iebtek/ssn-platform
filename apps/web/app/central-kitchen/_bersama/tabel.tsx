@@ -1,11 +1,9 @@
 "use client";
 import { BarisKerangka, GarisMemuat } from "./muat";
 import { useState, type ReactNode } from "react";
-import { ChevronsLeft, ChevronLeft, ChevronRight, ChevronsRight } from "lucide-react";
-import { Button } from "@ssn/ui/components/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "./tabel-dasar";
 import { BilahFilter } from "./bilah-filter";
-import { Pilihan } from "./pilihan";
+import { Pagination } from "./pagination";
 import { ProductFilter } from "./filter";
 
 export const tombolUtamaHP = "min-h-11 md:min-h-0";
@@ -52,12 +50,6 @@ export function TabelCK({
   const tampil = kolom.filter((k) => !disembunyikan.includes(k));
   const pages = Math.max(1, Math.ceil(rows.length / ukuran)),
     current = Math.min(page, pages);
-  const pager = [
-    { label: "Halaman pertama", target: 1, icon: ChevronsLeft, outside: true },
-    { label: "Halaman sebelumnya", target: current - 1, icon: ChevronLeft },
-    { label: "Halaman berikutnya", target: current + 1, icon: ChevronRight },
-    { label: "Halaman terakhir", target: pages, icon: ChevronsRight, outside: true },
-  ];
   const pilihKolom = (
     <ProductFilter
       columns
@@ -130,38 +122,7 @@ export function TabelCK({
           </TableBody>
         </Table>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 px-2 text-sm">
-        <div className="flex items-center gap-2">
-          <span className="whitespace-nowrap">Baris per halaman</span>
-          <Pilihan
-            label="Baris per halaman"
-            value={String(ukuran)}
-            ubah={(v) => {
-              aturUkuran(Number(v));
-              setPage(1);
-            }}
-            opsi={[25, 50, 75, 100].map((n) => ({ label: String(n), value: String(n) }))}
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="font-medium">
-            {current.toLocaleString("id-ID")} dari {pages.toLocaleString("id-ID")}
-          </span>
-          {pager.map(({ label, target, icon: Icon, outside }) => (
-            <Button
-              key={label}
-              variant="outline"
-              size="icon"
-              className={outside ? "hidden size-8 lg:flex" : "size-8"}
-              aria-label={label}
-              disabled={target < 1 || target > pages || target === current}
-              onClick={() => setPage(target)}
-            >
-              <Icon />
-            </Button>
-          ))}
-        </div>
-      </div>
+      <Pagination halaman={current} jumlah={pages} ukuran={ukuran} setHalaman={setPage} setUkuran={aturUkuran} />
     </div>
   );
 }
