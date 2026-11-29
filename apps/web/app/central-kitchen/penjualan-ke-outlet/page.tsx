@@ -181,6 +181,7 @@ export default function Penjualan() {
   const [page, setPage] = useState(1);
   const [pilih, setPilih] = useState(false);
   const [aksi, setAksi] = useState<Aksi>();
+  const [sasaran, setSasaran] = useState<Nota>();
   const [alasan, setAlasan] = useState("");
   const [pesan, setPesan] = useState("");
   const [galat, setGalat] = useState("");
@@ -191,6 +192,8 @@ export default function Penjualan() {
   if (nota?.pembeli && !opsiPembeli.some((p) => p.value === nilaiPembeli))
     opsiPembeli.push({ value: nilaiPembeli, label: nota.pembeli });
   const minus = nota ? cekStok(nota, daftar) : [];
+  const target = sasaran ?? nota;
+  const minusKonfirmasi = sasaran && aksi === "final" ? cekStok(sasaran, daftar) : minus;
 
   const buka = useCallback((berikut?: Nota, ubah = false) => {
     setNota(berikut);
@@ -203,7 +206,7 @@ export default function Penjualan() {
     setNota((lama) => lama && { ...lama, ...patch });
     setGalat("");
   }
-  function siapkan(draf: boolean) {
+  function siapkan(draf: boolean, nota?: Nota) {
     if (!nota) return;
     if (!nota.tanggal || !nota.pembeli) {
       setGalat("Isi tanggal dan pilih Pembeli.");
@@ -230,11 +233,11 @@ export default function Penjualan() {
   }
 
   function finalkan() {
-    if (siapkan(false)) setAksi("final");
+    if (siapkan(false, nota)) setAksi("final");
   }
-  function simpan(draf: boolean) {
+  function simpan(draf: boolean, nota = target) {
     if (!nota) return;
-    const hasil = siapkan(draf);
+    const hasil = siapkan(draf, nota);
     if (!hasil) return;
     const awalan = "PJ-" + nota.tanggal.replaceAll("-", "") + "-";
     const urut = Math.max(0, ...daftar.filter((d) => d.nomor.startsWith(awalan)).map((d) => Number(d.nomor.slice(awalan.length))));
@@ -248,21 +251,31 @@ export default function Penjualan() {
       riwayat: [...nota.riwayat, { id: nota.riwayat.length + 1, status, waktu: new Date().toISOString() }],
     };
     simpanDaftarNota([doc, ...daftar.filter((d) => d.nomor !== id)]);
-    buka(doc);
+    if (!sasaran) buka(doc);
     const nominal = (nilai: number | string | null) => nilai === null ? "—" : formatRupiah(Number(nilai));
     const pembaruan = hasil.diperbarui.map(({ id, lama, baru }) =>
       barang(id).nama + " " + nominal(lama) + " → " + nominal(baru));
     setPesan(id + (draf ? " tersimpan sebagai draf." : " tersimpan.") +
       (pembaruan.length ? " Harga diperbarui: " + pembaruan.join("; ") + "." : ""));
   }
-  function jalankan() {
-    if (!nota) return;
+  function tutupKonfirmasi() {
     setAksi(undefined);
+    setSasaran(undefined);
+  }
+  function konfirmasiDaftar(dokumen: Nota, tindakan: Aksi) {
+    setSasaran(dokumen);
+    setAlasan("");
+    setAksi(tindakan);
+  }
+  function jalankan() {
+    const nota = target;
+    if (!nota) return;
+    tutupKonfirmasi();
     setGalat("");
     if (aksi === "final") simpan(false);
     if (aksi === "hapus") {
       simpanDaftarNota(daftar.filter((d) => d.nomor !== nota.nomor));
-      buka();
+      if (!sasaran) buka();
       setPesan(nota.nomor + " dihapus.");
     }
     if (aksi === "void") {
@@ -271,7 +284,7 @@ export default function Penjualan() {
         riwayat: [...nota.riwayat, { id: nota.riwayat.length + 1, status: "Void", waktu: new Date().toISOString(), catatan: alasan.trim() }],
       };
       simpanDaftarNota(daftar.map((d) => d.nomor === berikut.nomor ? berikut : d));
-      buka(berikut);
+      if (!sasaran) buka(berikut);
       setPesan(nota.nomor + " dibatalkan.");
     }
     if (aksi === "cetak") window.print();
@@ -283,6 +296,43 @@ export default function Penjualan() {
     (!filterPembeli.length || filterPembeli.includes(pembeliAktif.find((p) => d.pembeliId ? p.id === d.pembeliId : p.nama === d.pembeli)?.nama ?? d.pembeli)) &&
     (!periode[0] || d.tanggal >= periode[0]) && (!periode[1] || d.tanggal <= periode[1]) &&
     (d.nomor + " " + d.pembeli).toLowerCase().includes(cari.trim().toLowerCase()));
+
+  const konfirmasi = target && (
+    <AlertDialog open={!!aksi} onOpenChange={(buka) => { if (!buka) tutupKonfirmasi(); }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{aksi === "void" ? "Void dokumen" : aksi === "hapus" ? "Hapus draf" : aksi === "cetak" ? "Cetak Nota Penjualan" : "Finalkan " + (target.nomor || "penjualan baru") + "?"}</AlertDialogTitle>
+          <AlertDialogDescription>{aksi === "void" ? "Pembatalan dicatat di riwayat dan mengembalikan stok contoh."
+            : aksi === "hapus" ? "Draf ini akan dihapus permanen."
+            : aksi === "cetak" ? "Buka dialog cetak untuk nota ini."
+            : "Stok CK berkurang sesuai jumlah." + (minusKonfirmasi.length ? " Ada barang yang stoknya tidak cukup:" : "")}</AlertDialogDescription>
+        </AlertDialogHeader>
+        {aksi === "final" && minusKonfirmasi.length > 0 && <>
+          <div className="min-w-0 overflow-hidden rounded-lg border">
+            <Table aria-label="Stok kurang" className="table-fixed">
+              <TableHeader className="bg-muted"><TableRow>
+                {["Barang", "Stok", "Dijual", "Jadi"].map((nama, i) => <TableHead key={nama} scope="col" angka={i > 0}
+                  className={i > 0 ? "w-12 sm:w-16" : undefined}>{nama}</TableHead>)}
+              </TableRow></TableHeader>
+              <TableBody>{minusKonfirmasi.map(({ item, stok, dijual, jadi }) => <TableRow key={item.id}>
+                <TableCell><span className="whitespace-normal wrap-anywhere">{item.nama.replace("[Contoh] ", "")}</span></TableCell>
+                <TableCell angka>{formatNumber(stok)}</TableCell><TableCell angka>{formatNumber(dijual)}</TableCell>
+                <TableCell angka className={merah}>{formatNumber(jadi).replace(/^-/, "−")}</TableCell>
+              </TableRow>)}</TableBody>
+            </Table>
+          </div>
+          <p className="rounded-lg bg-warning p-3 text-warning-foreground">Stok minus perlu dikoreksi lewat Log Produksi atau Stok Opname.</p>
+        </>}
+        {aksi === "void" && <label className="grid gap-2 text-sm">Alasan Void<Input value={alasan} onChange={(e) => setAlasan(e.target.value)} /></label>}
+        <AlertDialogFooter>
+          <AlertDialogCancel>Batal</AlertDialogCancel>
+          <AlertDialogAction disabled={aksi === "void" && !alasan.trim()} onClick={jalankan}>
+            {aksi === "void" ? "Void dokumen" : aksi === "hapus" ? "Ya, hapus" : aksi === "cetak" ? "Ya, Lanjutkan" : minusKonfirmasi.length ? "Tetap Final" : "Ya, Simpan"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
 
   return nota ? (
     <section className={cn(formHalaman, "max-w-none")}>
@@ -351,40 +401,7 @@ export default function Penjualan() {
         }) });
         setPilih(false);
       }} />}
-      <AlertDialog open={!!aksi} onOpenChange={(buka) => { if (!buka) setAksi(undefined); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{aksi === "void" ? "Void dokumen" : aksi === "hapus" ? "Hapus draf" : aksi === "cetak" ? "Cetak Nota Penjualan" : "Finalkan " + (nota.nomor || "penjualan baru") + "?"}</AlertDialogTitle>
-            <AlertDialogDescription>{aksi === "void" ? "Pembatalan dicatat di riwayat dan mengembalikan stok contoh."
-              : aksi === "hapus" ? "Draf ini akan dihapus permanen."
-              : aksi === "cetak" ? "Buka dialog cetak untuk nota ini."
-              : "Stok CK berkurang sesuai jumlah." + (minus.length ? " Ada barang yang stoknya tidak cukup:" : "")}</AlertDialogDescription>
-          </AlertDialogHeader>
-          {aksi === "final" && minus.length > 0 && <>
-            <div className="min-w-0 overflow-hidden rounded-lg border">
-              <Table aria-label="Stok kurang" className="table-fixed">
-                <TableHeader className="bg-muted"><TableRow>
-                  {["Barang", "Stok", "Dijual", "Jadi"].map((nama, i) => <TableHead key={nama} scope="col" angka={i > 0}
-                    className={i > 0 ? "w-12 sm:w-16" : undefined}>{nama}</TableHead>)}
-                </TableRow></TableHeader>
-                <TableBody>{minus.map(({ item, stok, dijual, jadi }) => <TableRow key={item.id}>
-                  <TableCell><span className="whitespace-normal wrap-anywhere">{item.nama.replace("[Contoh] ", "")}</span></TableCell>
-                  <TableCell angka>{formatNumber(stok)}</TableCell><TableCell angka>{formatNumber(dijual)}</TableCell>
-                  <TableCell angka className={merah}>{formatNumber(jadi).replace(/^-/, "−")}</TableCell>
-                </TableRow>)}</TableBody>
-              </Table>
-            </div>
-            <p className="rounded-lg bg-warning p-3 text-warning-foreground">Stok minus perlu dikoreksi lewat Log Produksi atau Stok Opname.</p>
-          </>}
-          {aksi === "void" && <label className="grid gap-2 text-sm">Alasan Void<Input value={alasan} onChange={(e) => setAlasan(e.target.value)} /></label>}
-          <AlertDialogFooter>
-            <AlertDialogCancel>Batal</AlertDialogCancel>
-            <AlertDialogAction disabled={aksi === "void" && !alasan.trim()} onClick={jalankan}>
-              {aksi === "void" ? "Void dokumen" : aksi === "hapus" ? "Ya, hapus" : aksi === "cetak" ? "Ya, Lanjutkan" : minus.length ? "Tetap Final" : "Ya, Simpan"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {konfirmasi}
       {!edit && nota.status === "Final" && <CetakNota nota={nota} />}
     </section>
   ) : (
@@ -410,16 +427,18 @@ export default function Penjualan() {
             id: d.nomor, sel: [d.nomor, d.tanggal.split("-").reverse().join("/"), d.pembeli, formatNumber(d.baris.length), formatRupiah(total(d)), <Status key="status" nilai={d.status} />],
             aksi: <AksiBaris nama={d.nomor} jumlahMaks={4} tindakan={d.status === "Draf" ? [
               detail,
-              { nama: "Hapus", ikon: Trash2, jalankan: () => { buka(d); setAksi("hapus"); } },
+              { nama: "Hapus", ikon: Trash2, jalankan: () => konfirmasiDaftar(d, "hapus") },
               { nama: "Ubah", ikon: Pencil, jalankan: () => buka(d, true) },
-              { nama: "Simpan Final", ikon: Save, jalankan: () => { buka(d); setAksi("final"); } },
+              { nama: "Simpan Final", ikon: Save, jalankan: () => konfirmasiDaftar(d, "final") },
             ] : d.status === "Final" ? [
               detail,
-              { nama: "Void", ikon: Ban, jalankan: () => { buka(d); setAlasan(""); setAksi("void"); } },
-              { nama: "Cetak", ikon: Printer, jalankan: () => { buka(d); setAksi("cetak"); } },
+              { nama: "Void", ikon: Ban, jalankan: () => konfirmasiDaftar(d, "void") },
+              { nama: "Cetak", ikon: Printer, jalankan: () => konfirmasiDaftar(d, "cetak") },
             ] : [detail]} />,
           };
         })} />
+      {konfirmasi}
+      {aksi === "cetak" && sasaran && <CetakNota nota={sasaran} />}
     </section>
   );
 }

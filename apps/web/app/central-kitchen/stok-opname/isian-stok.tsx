@@ -1,7 +1,6 @@
 "use client";
 import { tombolUtamaHP } from "../_bersama/kelas-tabel";
 import { SatuanTersimpan } from "../_bersama/isian";
-import { InfoTelatInput } from "../_bersama/info-telat-input";
 import { GarisMemuat } from "../_bersama/muat";
 import { Plus, Trash2 } from "lucide-react";
 import { toBase, parseNonNegativeNumber } from "@ssn/domain";
@@ -20,7 +19,6 @@ import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Pilihan, pilihanSatuan } from "../_bersama/pilihan";
 import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { ProductFilter } from "../inventori-stok/filter";
-import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@ssn/ui/components/alert-dialog";
 import { angka, LabelStatus as StatusDokumen, formLayout, Ringkasan, Tabel, kartu } from "../inventori-stok/tampilan";
 import { baru, fisik, units } from "./transaksi";
 const alasan = ["Kedaluwarsa", "Rusak", "Gagal QC", "Lainnya"];
@@ -65,9 +63,9 @@ function NilaiTersimpan({ label, nilai }: { label: string; nilai: string }) {
 import type { IsianStokProps } from "./layar";
 
 export default function IsianStok({
-    aksi, alasanVoid, cariDetail, catatan, cekTelat, dialog, doc,
-    edit, form, galatBaris, infoTelat, isi, isiAlasan, items,
-    katalogData, kategori, kembali, kirim, map, menungguDraf, nama,
+    aksi, cariDetail, catatan, dialog, doc,
+    edit, form, galatBaris, isi, items,
+    katalogData, kategori, kembali, kirim, map, nama,
     pesan, pilih, q, qDetail, rows, saldoTanggal, setCatatan,
     setDialog, setFotoWajib, setGalat, setKategori, setPilih, setQ, setRows,
     setTanggal, sibuk, so, tanggal, tanggalSaldo, ubah,
@@ -623,63 +621,7 @@ export default function IsianStok({
           </div>
         </DialogContent>
       </Dialog>
-      <AlertDialog
-        open={dialog === "final" || dialog === "void" || dialog === "hapus"}
-        onOpenChange={(o) => {
-          if (!o) setDialog("");
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {dialog === "void"
-                ? "Void dokumen"
-                : dialog === "hapus"
-                  ? "Hapus draf?"
-                  : "Simpan final?"}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {dialog === "void"
-                ? "Pembatalan disimpan di riwayat dokumen."
-                : dialog === "hapus"
-                  ? `Draf ${doc?.nomor} akan dihapus permanen. Nomornya tidak akan dipakai ulang.`
-                  : "Dokumen final memperbarui saldo stok."}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {menungguDraf
-            ? <p role="status" className="text-sm">Memuat isi draf…</p>
-            : cekTelat && <InfoTelatInput hasil={infoTelat} />}
-          {dialog === "void" && (
-            <Field>
-              <FieldLabel htmlFor="alasan-void">Alasan Void</FieldLabel>
-              <Textarea
-                id="alasan-void"
-                className={"min-h-30 " + latarIsian}
-                rows={4}
-                value={alasanVoid}
-                onChange={(e) => isiAlasan(e.target.value)}
-              />
-            </Field>
-          )}
-          <AlertDialogFooter>
-            <AlertDialogCancel>Batal</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={sibuk || (dialog === "void" && !alasanVoid.trim()) ||
-                (cekTelat && (menungguDraf || infoTelat.menyegarkan || !!infoTelat.galat))}
-              onClick={() => {
-                if (dialog === "void" || dialog === "hapus" || dialog === "final")
-                  void kirim(dialog);
-              }}
-            >
-              {dialog === "void"
-                ? "Void dokumen"
-                : dialog === "hapus"
-                  ? "Ya, hapus"
-                  : "Ya, simpan"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+
     </section>
   );
 }
