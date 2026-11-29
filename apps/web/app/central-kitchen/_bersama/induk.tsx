@@ -206,13 +206,13 @@ export function DaftarInduk<T extends Baris>(p: {
     [pemakaian, setPemakaian] = useState<Pemakaian[]>([]);
   const [sibuk, setSibuk] = useState(false),
     [pesan, setPesan] = useState("");
-  const rows = (p.rows ?? []).filter(
+  const dasar = (p.rows ?? []).filter(
     (r) =>
-      (!status.length || status.includes(r.status === "aktif" ? "Aktif" : "Nonaktif")) &&
       (!kategori.length ||
         p.kategori?.some((k) => kategori.includes(k.nama) && p.cocokKategori?.(r, k.id))) &&
       p.cari(r).toLowerCase().includes(cari.trim().toLowerCase()),
   );
+  const rows = dasar.filter((r) => !status.length || status.includes(r.status === "aktif" ? "Aktif" : "Nonaktif"));
   async function hapus() {
     if (!target || !p.hapus || sibuk) return;
     setSibuk(true);
@@ -281,6 +281,7 @@ export function DaftarInduk<T extends Baris>(p: {
             )}
             <ProductFilter
               label="Status"
+              statusBaris={dasar.map((r) => r.status === "aktif" ? "Aktif" : "Nonaktif")}
               values={["Aktif", "Nonaktif"]}
               selected={status}
               onChange={(v) => {

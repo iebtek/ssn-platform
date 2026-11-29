@@ -11,7 +11,7 @@ export function BilahFilter({ label, cari, filter, kolom }: {
       className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-2 md:flex md:justify-between">
       <div className="contents md:flex md:min-w-0 md:flex-1 md:flex-wrap md:items-center md:gap-2">
         {cari}
-        <div className="col-span-2 col-start-1 row-start-2 flex min-w-0 items-center gap-2 overflow-x-auto pb-1 [&>*]:shrink-0 md:flex-wrap md:overflow-visible md:pb-0">
+        <div className="col-span-2 col-start-1 row-start-2 flex min-w-0 items-center gap-2 overflow-x-auto pb-1 has-[[data-status-aktif]]:flex-wrap [&>*]:shrink-0 md:flex-wrap md:overflow-visible md:pb-0">
           {filter}
         </div>
       </div>

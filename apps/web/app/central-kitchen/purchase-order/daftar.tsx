@@ -19,6 +19,7 @@ import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../_bersama/tabel-dasar";
 import { formatRupiah } from "../_bersama/isian";
+import { ProductFilter as FilterStatus } from "../_bersama/filter";
 import { ProductFilter } from "./filter";
 import { RentangTanggal } from "../_bersama/rentang-tanggal";
 import {
@@ -79,16 +80,16 @@ export function Daftar({
   const [kolom, setKolom] = useState(["Tanggal", "Status", "Supplier", "Total"]);
   const pemasok = new Map(data?.supplier.map((s) => [s.id, s.nama]));
   const nama = (d: Dok) => pemasok.get(d.supplier) ?? "Supplier terhapus";
-  const filtered = (data?.daftar ?? []).filter(
+  const dasar = (data?.daftar ?? []).filter(
     (d) =>
       (!awal || d.tanggal >= awal) &&
       (!akhir || d.tanggal <= akhir) &&
-      (!pilihStatus.length || pilihStatus.includes(d.status)) &&
       (!supplier.length || supplier.includes(nama(d))) &&
       [d.nomor, nama(d), d.nomorSupplier].some((teks) =>
         teks.toLowerCase().includes(search.trim().toLowerCase()),
       ),
   );
+  const filtered = dasar.filter((d) => !pilihStatus.length || pilihStatus.includes(d.status));
   const pakaiMenu = data?.daftar.some((d) => aksiDok(jenis, d).length >= 2);
   if (urut) filtered.sort((a, b) => a.nomor.localeCompare(b.nomor));
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
@@ -145,8 +146,9 @@ export function Daftar({
                   setPage(1);
                 }}
               />
-              <ProductFilter
+              <FilterStatus
                 label="Status"
+                statusBaris={dasar.map((d) => d.status)}
                 values={status}
                 selected={pilihStatus}
                 onChange={(v) => {
