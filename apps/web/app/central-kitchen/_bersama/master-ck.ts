@@ -27,15 +27,12 @@ export const produkCK = () => segarkanCacheDaftar("master:produk", () => semua((
   db().from("ck_produk").select("id,nama,kode,status,kategori_id,satuan_hasil,kemasan,konversi_per_kemasan,jenis_produk")
     .order("id").range(a, b),
 ));
-export const satuanCK = (izin?: Promise<boolean>) => segarkanCacheDaftar("master:satuan", async () => {
-  const harga = await (izin ?? izinHarga());
-  const kolom = "id,bahan_id,satuan,urutan,konversi_ke_dasar,sku,status";
-  const rows = harga
-    ? await semua((a, b) => db().from("ck_bahan_satuan").select("id,bahan_id,satuan,urutan,konversi_ke_dasar,sku,status,harga_beli")
-        .order("bahan_id").order("urutan").range(a, b))
-    : await semua((a, b) => db().from("ck_bahan_satuan").select(kolom)
-        .order("bahan_id").order("urutan").range(a, b));
-  return rows.map((r) => ({
-    ...r, harga_beli: "harga_beli" in r && typeof r.harga_beli === "number" ? r.harga_beli : null,
-  }));
-});
+// View menyamarkan harga di database. Pemanggil daftar stok tetap meminta kolom dasar saja.
+export const satuanDasarCK = () => segarkanCacheDaftar("master:satuan-dasar", () => semua((a, b) =>
+  db().from("ck_bahan_satuan").select("id,bahan_id,satuan,urutan,konversi_ke_dasar,sku,status")
+    .order("bahan_id").order("urutan").range(a, b),
+));
+export const satuanCK = () => segarkanCacheDaftar("master:satuan-harga", () => semua((a, b) =>
+  db().from("ck_bahan_satuan").select("id,bahan_id,satuan,urutan,konversi_ke_dasar,sku,status,harga_beli")
+    .order("bahan_id").order("urutan").range(a, b),
+));

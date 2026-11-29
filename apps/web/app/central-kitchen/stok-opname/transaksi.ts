@@ -6,7 +6,7 @@ import {
   pathFoto,
   siapkanFoto,
   unggahFoto,
-} from "../stok-terbuang/foto";
+} from "../stok-terbuang/berkas";
 export type Jenis = "opname" | "terbuang";
 type HapusDraf = "ck_hapus_opname_draf" | "ck_hapus_terbuang_draf";
 
@@ -218,17 +218,17 @@ export async function simpan(
     const drafBaris = draft.baris ?? await semua((a, b) =>
       bacaCK("ck_stok_terbuang_baris").eq("terbuang_id", idDraf).order("urutan").range(a, b),
     );
-    for (const [item, file] of foto) {
+    const unggahan = [...foto].map(([item, blob]) => {
       const tujuan = drafBaris.find((b) => b.item_id === item);
       if (!tujuan) throw Error("Baris foto tidak ditemukan. Muat ulang draf.");
-      try {
-        await unggahFoto(pathFoto(idDraf, tujuan.id), file);
-      } catch {
-        // Bila sebagian unggahan berhasil, ikat fotonya ke draf agar bisa dibuka lagi.
-        await jalankanCK("ck_simpan_terbuang", { ...doc, id: idDraf, baris, draf: true })
-          .catch(() => undefined);
-        throw Error("Foto " + (namaBarang?.(item) ?? "barang") + " gagal diunggah. Coba simpan lagi.");
-      }
+      return { item, blob, path: pathFoto(idDraf, tujuan.id) };
+    });
+    const hasilUnggahan = await Promise.allSettled(unggahan.map(({ path, blob }) => unggahFoto(path, blob)));
+    const gagal = hasilUnggahan.findIndex((hasil) => hasil.status === "rejected");
+    if (gagal !== -1) {
+      // Tunggu semua unggahan selesai agar foto yang berhasil tetap terikat ke draf.
+      await jalankanCK("ck_simpan_terbuang", { ...doc, id: idDraf, baris, draf: true }).catch(() => undefined);
+      throw Error("Foto " + (namaBarang?.(unggahan[gagal].item) ?? "barang") + " gagal diunggah. Coba simpan lagi.");
     }
   }
   const hasil = await jalankanCK("ck_simpan_terbuang", { ...doc, id, baris }).catch(async (galat: unknown) => {

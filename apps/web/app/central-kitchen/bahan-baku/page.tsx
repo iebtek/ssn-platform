@@ -2,9 +2,9 @@
 import { lazy, Suspense, useRef, useState } from "react";
 import { useAkses } from "../../masuk/sesi";
 import { Button } from "@ssn/ui/components/button";
-import { GalatMuat, GarisMemuat } from "../_bersama/muat";
+import { GalatMuat, GarisMemuat, useMuatDaftar } from "../_bersama/muat";
 import { DaftarInduk, useDaftar } from "../_bersama/induk";
-import { daftarBahan, type Bahan } from "./data";
+import { daftarBahan, hargaBahan, isiHargaBahan, type Bahan } from "./data";
 const FormBahan = lazy(() => import("./form").then((m) => ({ default: m.FormBahan })));
 const DialogImpor = lazy(() => import("./impor").then((m) => ({ default: m.DialogImpor })));
 
@@ -20,11 +20,10 @@ export default function Page() {
   if (edit !== undefined && daftar.data)
     return (
       <Suspense fallback={<GarisMemuat />}>
-        <FormBahan
+        <FormDenganHarga
           bahan={edit}
           kategori={kategori}
           segarkanKategori={daftar.segarkan}
-          harga={daftar.data.harga}
           galatDaftar={daftar.error && <GalatMuat galat={daftar.error} coba={daftar.segarkan} />}
           kembali={(ok) => {
             setEdit(undefined);
@@ -76,4 +75,11 @@ export default function Page() {
       }
     />
   );
+}
+
+function FormDenganHarga({ bahan, ...props }: Omit<React.ComponentProps<typeof FormBahan>, "harga">) {
+  const harga = useMuatDaftar(hargaBahan, "bahan-baku:harga");
+  if (harga.galat) return <GalatMuat galat={harga.galat} coba={harga.muat} ulangGalatBiasa />;
+  if (harga.menyegarkan || !harga.data) return <GarisMemuat />;
+  return <FormBahan {...props} bahan={bahan && isiHargaBahan(bahan, harga.data)} harga={harga.data.harga} />;
 }

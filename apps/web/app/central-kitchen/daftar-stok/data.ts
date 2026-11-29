@@ -1,5 +1,6 @@
-import { bahanCK, izinHarga, kategoriCK, produkCK, semua } from "../_bersama/master-ck";
+import { bahanCK, izinHarga, kategoriCK, satuanDasarCK, produkCK, semua } from "../_bersama/master-ck";
 import { bacaCK, db, rekapStok } from "@ssn/db";
+import { bulan, setelah } from "../_bersama/tanggal-ck";
 
 export { semua } from "../_bersama/master-ck";
 
@@ -24,11 +25,7 @@ export type Barang = {
 export async function katalog() {
   const [bahan, produk, kategori, satuan, saldo] = await Promise.all([
     bahanCK(), produkCK(), kategoriCK(),
-    // Katalog stok hanya memerlukan konversi, jadi tidak perlu menghitung hak harga per baris.
-    semua((a, b) =>
-      db().from("ck_bahan_satuan").select("bahan_id,satuan,urutan,konversi_ke_dasar,status")
-        .order("bahan_id").order("urutan").range(a, b),
-    ),
+    satuanDasarCK(),
     semua((a, b) =>
       db()
         .from("ck_daftar_stok")
@@ -85,6 +82,13 @@ export async function katalog() {
     });
   return barang.sort((a, b) => a.nama.localeCompare(b.nama, "id"));
 }
+export function periodeAwal() {
+  const hari = hariIni();
+  return [bulan(hari, 0), setelah(bulan(hari, 1), -1)] as const;
+}
+
+export const kunciRekap = (mulai: string, akhir: string) => "stok:rekap:" + mulai + "/" + akhir;
+
 export function periode(mulai: string, akhir: string) {
   return semua((a, b) => rekapStok(mulai, akhir).order("item_id").range(a, b));
 }

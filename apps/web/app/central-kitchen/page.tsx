@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { formatNumber, ringkasJadwalOpname } from "@ssn/domain";
 import { CircleMinus } from "lucide-react";
 import { Badge } from "../gaya/b/_ui/badge";
-import { bahanCK, kategoriCK, produkCK, satuanCK, supplierCK } from "./_bersama/master-ck";
+import { supplierCK } from "./_bersama/master-ck";
+import { panaskanCacheDaftar } from "./_bersama/cache-ck";
 import { GarisMemuat, useMuatDaftar } from "./_bersama/muat";
 import { Status } from "./_bersama/status";
 import { hariIni, tanggal } from "./_bersama/tanggal-ck";
@@ -104,19 +105,58 @@ export default function Dashboard() {
   const sesi = useSesiProduksi();
   const { nota } = usePenjualanContoh();
   useEffect(() => {
-    let disiapkan = false;
-    function siapkanMaster(event: Event) {
-      if (disiapkan || !(event.target instanceof Element) ||
+    function siapkan(event: Event) {
+      if (!(event.target instanceof Element) ||
         !event.target.closest('nav[aria-label="Menu Central Kitchen"]')) return;
       if (event instanceof KeyboardEvent && event.key !== "Enter" && event.key !== " ") return;
-      disiapkan = true;
-      void Promise.allSettled([bahanCK(), kategoriCK(), produkCK(), satuanCK(), supplierCK()]);
+      const jalan = event.target.closest("a[href]")?.getAttribute("href");
+      const panaskan = async () => {
+        switch (jalan) {
+          case "/central-kitchen/bahan-baku/": {
+            const { daftarBahan } = await import("./bahan-baku/data");
+            await panaskanCacheDaftar("bahan-baku", daftarBahan);
+            break;
+          }
+          case "/central-kitchen/supplier/":
+            await panaskanCacheDaftar("supplier", supplierCK);
+            break;
+          case "/central-kitchen/data-pembeli/": {
+            const { daftarPembeli } = await import("./data-pembeli/data");
+            await panaskanCacheDaftar("pembeli", daftarPembeli);
+            break;
+          }
+          case "/central-kitchen/daftar-stok/": {
+            const { katalog, periode, periodeAwal, kunciRekap } = await import("./daftar-stok/data");
+            const [mulai, akhir] = periodeAwal();
+            await Promise.all([
+              panaskanCacheDaftar("stok:katalog", katalog),
+              panaskanCacheDaftar(kunciRekap(mulai, akhir), () => periode(mulai, akhir)),
+            ]);
+            break;
+          }
+          case "/central-kitchen/purchase-order/":
+          case "/central-kitchen/faktur-pembelian/": {
+            const jenis = jalan.includes("faktur") ? "faktur" : "po";
+            const { katalog } = await import("./purchase-order/data");
+            await panaskanCacheDaftar("pembelian:" + jenis, () => katalog(jenis));
+            break;
+          }
+          case "/central-kitchen/stok-opname/":
+          case "/central-kitchen/stok-terbuang/": {
+            const jenis = jalan.includes("opname") ? "opname" : "terbuang";
+            const { daftar } = await import("./stok-opname/transaksi");
+            await panaskanCacheDaftar("stok:dokumen:" + jenis, () => daftar(jenis));
+            break;
+          }
+        }
+      };
+      void panaskan().catch(() => undefined);
     }
-    document.addEventListener("pointerdown", siapkanMaster);
-    document.addEventListener("keydown", siapkanMaster);
+    document.addEventListener("pointerdown", siapkan);
+    document.addEventListener("keydown", siapkan);
     return () => {
-      document.removeEventListener("pointerdown", siapkanMaster);
-      document.removeEventListener("keydown", siapkanMaster);
+      document.removeEventListener("pointerdown", siapkan);
+      document.removeEventListener("keydown", siapkan);
     };
   }, []);
   const hari = data?.hari ?? hariIni();

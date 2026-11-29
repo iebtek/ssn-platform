@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel 
 import { Status as LencanaStatus } from "../_bersama/status";
 import { latarIsian } from "../_bersama/kartu-catatan";
 import { Card } from "../../gaya/b/_ui/card";
-import { formHalaman, ringkasanKelas, tombolUtamaHP } from "../_bersama/tabel";
+import { formHalaman, ringkasanKelas, tombolUtamaHP } from "../_bersama/kelas-tabel";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { db, jalankanCK, pesanGalatCK } from "@ssn/db";

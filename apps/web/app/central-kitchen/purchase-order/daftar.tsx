@@ -1,4 +1,4 @@
-import { tombolUtamaHP } from "../_bersama/tabel";
+import { tombolUtamaHP } from "../_bersama/kelas-tabel";
 import { BarisKerangka, GarisMemuat } from "../_bersama/muat";
 import { BilahFilter } from "../_bersama/bilah-filter";
 import { Pagination } from "../_bersama/pagination";
