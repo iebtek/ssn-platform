@@ -9,11 +9,11 @@ export const centralKitchen: Workspace = {
   subtitle: "Produksi & Tim",
   home: "Beranda Central Kitchen",
   groups: [
-    { name: "Data Utama", children: ["Bahan Baku", "Supplier"] },
+    { name: "Data Utama", children: ["Bahan Baku", "Supplier", "Pembeli"] },
     { name: "Stok", children: ["Daftar Stok", "Stok Opname", "Stok Terbuang"] },
     { name: "Pembelian", children: ["Purchase Order", "Faktur Pembelian"] },
     { name: "Produksi", children: ["Acuan Produksi", "Acuan Packing", "Rencana Produksi", "Log Produksi"] },
-    { name: "Penjualan ke Outlet" },
+    { name: "Penjualan", children: ["Harga Produk", "Penjualan"] },
   ],
 };
 export const outlet: Workspace = {
@@ -50,6 +50,10 @@ export function slug(name: string) {
 }
 export function menuPath(space: Workspace, name: string) {
   if (name === space.home) return "/" + space.slug + "/";
+  if (space.slug === centralKitchen.slug) {
+    if (name === "Penjualan") return "/central-kitchen/penjualan-ke-outlet/";
+    if (name === "Pembeli") return "/central-kitchen/data-pembeli/";
+  }
   return "/" + space.slug + "/" + slug(name) + "/";
 }
 export function menuItems(space: Workspace, sertakanAcuan = true) {

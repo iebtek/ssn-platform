@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import logo from "../../../../../docs/bahan-desain/logo-seblak-ngambek.png";
+import { KopCetak } from "../_bersama/kop-cetak";
 import { formatNumber, formatRupiah, formatTanggal } from "../_bersama/isian";
 import type { Baris, Dok, Katalog } from "./data";
 import { jarakTabel, TableCell, TableHead } from "../_bersama/tabel-dasar";
@@ -8,11 +8,7 @@ import "./cetak.css";
 export function Cetak({ dok, data, baris }: { dok: Dok; data: Katalog; baris: Baris[] }) {
   return createPortal(
     <article className="po-cetak">
-      <header>
-        <h1>Purchase Order</h1>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={logo.src} alt="Seblak Ngambek" />
-      </header>
+      <KopCetak judul="Purchase Order" />
       <p>
         No. {dok.nomor} · Tanggal dibuat {formatTanggal(dok.dibuat)}
       </p>

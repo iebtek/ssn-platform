@@ -1,30 +1,36 @@
 import { createPortal } from "react-dom";
-import logo from "../../../../../docs/bahan-desain/logo-seblak-ngambek.png";
-import { formatNumber, formatRupiah, formatTanggal } from "../_bersama/isian";
+import { KopCetak } from "../_bersama/kop-cetak";
+import { formatNumber, formatRupiah } from "../_bersama/isian";
 import { angka, barang, subtotal, total, type Nota } from "./contoh";
 import "./cetak.css";
+
+const tanggalPanjang = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeZone: "UTC" });
 
 export function CetakNota({ nota }: { nota: Nota }) {
   return createPortal(
     <article className="nota-outlet">
-      <header>
-        <h1>Nota / Surat Jalan</h1>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={logo.src} alt="Seblak Ngambek" />
-      </header>
-      <p>No. {nota.nomor} · {formatTanggal(nota.tanggal)}</p>
-      <p>Dari Central Kitchen · Kepada {nota.outlet}</p>
-      <p>Prototipe · data contoh, belum tersimpan</p>
-      <table>
-        <thead><tr>{["No.", "Barang", "Jumlah", "Satuan", "Harga satuan", "Subtotal"].map((label, i) =>
-          <th key={label} scope="col" className={i >= 4 ? "text-right" : ""}>{label}</th>)}</tr></thead>
-        <tbody>{nota.baris.map((r, i) => <tr key={r.barang}>
-          <td>{i + 1}</td><td>{barang(r.barang).nama}</td><td>{formatNumber(angka(r.jumlah) ?? 0)}</td><td>{barang(r.barang).satuan}</td>
-          <td className="text-right">{formatRupiah(angka(r.harga) ?? 0)}</td><td className="text-right">{formatRupiah(subtotal(r))}</td>
-        </tr>)}</tbody>
-      </table>
-      <p className="text-right"><strong>Total {formatRupiah(total(nota))}</strong></p>
-      {nota.catatan && <p>Catatan · {nota.catatan}</p>}
+      <KopCetak judul="Nota Penjualan" />
+      <dl className="my-4 grid grid-cols-3 gap-x-4 gap-y-2">
+        {[
+          ["Nomor", nota.nomor], ["Tanggal", tanggalPanjang.format(new Date(nota.tanggal + "T00:00:00Z"))],
+          ["Status", nota.status], ["Pembeli", nota.pembeli],
+          ["Dibuat oleh", nota.pencatat], ["Catatan", nota.catatan || "—"],
+        ].map(([judul, nilai]) => <div key={judul}><dt className="text-xs">{judul}</dt><dd>{nilai}</dd></div>)}
+      </dl>
+      <div className="rounded-lg border border-border">
+        <table>
+          <thead><tr>{["No", "Barang", "Jumlah", "Satuan", "Harga", "Subtotal"].map((label, i) =>
+            <th key={label} scope="col" className={[2, 4, 5].includes(i) ? "text-right" : ""}>{label}</th>)}</tr></thead>
+          <tbody>{nota.baris.map((r, i) => <tr key={r.barang}>
+            <td>{i + 1}</td><td>{barang(r.barang).nama}</td><td className="text-right">{formatNumber(angka(r.jumlah) ?? 0)}</td><td>{barang(r.barang).satuan}</td>
+            <td className="text-right">{formatRupiah(angka(r.harga) ?? 0)}</td><td className="text-right">{formatRupiah(subtotal(r))}</td>
+          </tr>)}</tbody>
+          <tfoot><tr><th colSpan={5} scope="row" className="text-right">Total</th><td className="text-right font-bold">{formatRupiah(total(nota))}</td></tr></tfoot>
+        </table>
+      </div>
+      <footer className="mt-auto grid break-inside-avoid grid-cols-2 gap-6 pt-16 text-xs">
+        {["Diserahkan", "Diterima"].map((label) => <div key={label} className="border-t pt-1">{label}</div>)}
+      </footer>
     </article>,
     document.body,
   );

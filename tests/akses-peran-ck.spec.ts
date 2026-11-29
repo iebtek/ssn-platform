@@ -7,8 +7,16 @@ const kelompok = {
   Pembelian: ["Purchase Order", "Faktur Pembelian"],
   Stok: ["Daftar Stok", "Stok Opname", "Stok Terbuang"],
 };
-const rute = (menu: string) => "/central-kitchen/" + menu.toLowerCase().replaceAll(" ", "-") + "/";
 const menuCK = Object.values(kelompok).flat();
+const kelompokMenu = {
+  ...kelompok,
+  "Data Utama": [...kelompok["Data Utama"], "Pembeli"],
+  Penjualan: ["Harga Produk", "Penjualan"],
+};
+const rute = (menu: string) => "/central-kitchen/" + (
+  menu === "Pembeli" ? "data-pembeli" :
+  menu === "Penjualan" ? "penjualan-ke-outlet" : menu.toLowerCase().replaceAll(" ", "-")
+) + "/";
 const peranCK = ["owner", "manager", "inventory", "hrd", "logistik"] as const;
 type Peran = typeof peranCK[number];
 type Klien = Awaited<ReturnType<typeof klien>>;
@@ -96,7 +104,7 @@ for (const peran of peranCK) {
         page.on("response", (r) => {
           if (/\/rest\/v1\/(rpc\/)?ck_/.test(new URL(r.url()).pathname)) bacaCK.push(new URL(r.url()).pathname);
         });
-        for (const menu of menuCK) {
+        for (const menu of Object.values(kelompokMenu).flat()) {
           await page.goto(rute(menu));
           await expect(page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
           await expect(page.getByRole("navigation", { name: "Menu Central Kitchen" })).toHaveCount(0);
@@ -110,15 +118,14 @@ for (const peran of peranCK) {
       const nav = page.getByRole("navigation", { name: "Menu Central Kitchen" });
       await expect(nav.getByRole("link", { name: "Beranda Central Kitchen" })).toBeVisible();
       for (const [grup, menus] of Object.entries({
-        ...kelompok, Produksi: ["Acuan Produksi", "Acuan Packing", "Rencana Produksi", "Log Produksi"],
+        ...kelompokMenu, Produksi: ["Acuan Produksi", "Acuan Packing", "Rencana Produksi", "Log Produksi"],
       })) {
         const tombol = nav.getByRole("button", { name: grup, exact: true });
         if (await tombol.getAttribute("aria-expanded") !== "true") await tombol.click();
         for (const menu of menus) await expect(nav.getByRole("link", { name: menu, exact: true })).toBeVisible();
       }
-      await expect(nav.getByRole("link", { name: "Penjualan ke Outlet" })).toBeVisible();
       await expect(nav.getByText("Contoh gaya", { exact: true })).toHaveCount(0);
-      for (const [grup, menus] of Object.entries(kelompok)) {
+      for (const [grup, menus] of Object.entries(kelompokMenu)) {
         await page.goto(rute(menus[0]));
         const jejak = page.getByRole("navigation", { name: "Jejak halaman" });
         await jejak.getByRole("button", { name: grup, exact: true }).click();

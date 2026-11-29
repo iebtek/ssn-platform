@@ -1,10 +1,13 @@
 "use client";
 import { BarisKerangka, GarisMemuat } from "./muat";
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
+import { CornerDownRight } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "./tabel-dasar";
 import { BilahFilter } from "./bilah-filter";
 import { Pagination } from "./pagination";
 import { ProductFilter } from "./filter";
+import { JudulKelompok, type KelompokTabel } from "./kelompok-tabel";
+import { potongKelompok } from "./paging-kelompok";
 
 export const tombolUtamaHP = "min-h-11 md:min-h-0";
 export const judulHalaman = "text-2xl font-bold tracking-tight";
@@ -16,6 +19,8 @@ export function TabelCK({
   judul,
   kolom,
   kolomAngka = [],
+  sembunyiHP = [],
+  ringkas,
   rows,
   toolbar,
   cari,
@@ -29,7 +34,9 @@ export function TabelCK({
   judul: string;
   kolom: string[];
   kolomAngka?: string[];
-  rows: { id: string; sel: ReactNode[]; aksi?: ReactNode }[];
+  sembunyiHP?: string[];
+  ringkas?: boolean;
+  rows: { id: string; sel: ReactNode[]; aksi?: ReactNode; berubah?: boolean; kelompok?: KelompokTabel }[];
   toolbar: ReactNode;
   cari?: ReactNode;
   pesan?: ReactNode;
@@ -50,6 +57,7 @@ export function TabelCK({
   const tampil = kolom.filter((k) => !disembunyikan.includes(k));
   const pages = Math.max(1, Math.ceil(rows.length / ukuran)),
     current = Math.min(page, pages);
+  const awal = (current - 1) * ukuran;
   const pilihKolom = (
     <ProductFilter
       columns
@@ -77,14 +85,15 @@ export function TabelCK({
       )}
       <div
         onScrollCapture={(e) => setTergulir((e.target as HTMLElement).scrollLeft > 0)}
-        className="relative min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]"
+        className={"relative min-h-0 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]" + (ringkas ? "" : " flex-1")}
       >
         {(memuat || menyegarkan) && <GarisMemuat />}
         <Table aria-busy={memuat || menyegarkan || undefined} aria-label={judul} className="w-full">
           <TableHeader className="sticky top-0 z-10 bg-muted">
             <TableRow>
               {tampil.map((k, i) => (
-                <TableHead key={k} scope="col" angka={kolomAngka.includes(k)} className={i === 0 ? beku + " bg-muted" : undefined}>
+                <TableHead key={k} scope="col" angka={kolomAngka.includes(k)}
+                  className={(i === 0 ? beku + " bg-muted " : "") + (sembunyiHP.includes(k) ? "hidden md:table-cell" : "")}>
                   {k}
                 </TableHead>
               ))}
@@ -92,25 +101,35 @@ export function TabelCK({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.slice((current - 1) * ukuran, current * ukuran).map((r) => (
-              <TableRow key={r.id} className="group hover:bg-muted">
-                {kolom.map((k, i) =>
-                  disembunyikan.includes(k) ? null : (
-                    <TableCell
-                      key={k}
-                      angka={kolomAngka.includes(k)}
-                      className={
-                        (i === 0 ? beku + " bg-background group-hover:bg-muted " : "") +
-                        (k === "Nama" || k === "Nomor" ? "font-medium" : "")
-                      }
-                    >
-                      {k === "Nama" && typeof r.sel[i] === "string"
-                        ? <TeksSel>{String(r.sel[i])}</TeksSel> : r.sel[i]}
-                    </TableCell>
-                  ),
+            {potongKelompok(rows, awal, ukuran).map(({ baris: r, judul, lanjutan }) => (
+              <Fragment key={r.id}>
+                {r.kelompok && judul && (
+                  <JudulKelompok kelompok={r.kelompok} kolom={tampil.length + Number(!!aksi)}
+                    lanjutan={lanjutan} />
                 )}
-                {aksi && <TableCell className="sticky right-0 bg-background">{r.aksi}</TableCell>}
-              </TableRow>
+                <TableRow className={r.berubah ? "group bg-warning/30 hover:bg-warning/40" : "group hover:bg-muted"}>
+                  {kolom.map((k, i) =>
+                    disembunyikan.includes(k) ? null : (
+                      <TableCell
+                        key={k}
+                        angka={kolomAngka.includes(k)}
+                        className={
+                          (i === 0 ? beku + (r.berubah ? " bg-transparent " : " bg-background group-hover:bg-muted ") : "") +
+                          (k === "Nama" || k === "Nomor" ? "font-medium " : "") +
+                          (sembunyiHP.includes(k) ? "hidden md:table-cell" : "")
+                        }
+                      >
+                      {i === 0 && r.kelompok ? <div className="flex items-start gap-1.5">
+                        <CornerDownRight aria-hidden className="mt-0.5 size-3 shrink-0 text-border" />
+                        {r.sel[i]}
+                      </div> : k === "Nama" && typeof r.sel[i] === "string"
+                        ? <TeksSel>{String(r.sel[i])}</TeksSel> : r.sel[i]}
+                      </TableCell>
+                    ),
+                  )}
+                  {aksi && <TableCell className="sticky right-0 bg-background">{r.aksi}</TableCell>}
+                </TableRow>
+              </Fragment>
             ))}
             {memuat ? <BarisKerangka kolom={[...tampil, ...(aksi ? ["Aksi"] : [])]} /> : !rows.length && (
               <TableRow>

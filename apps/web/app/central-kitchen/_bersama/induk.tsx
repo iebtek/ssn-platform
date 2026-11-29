@@ -190,7 +190,11 @@ export function DaftarInduk<T extends Baris>(p: {
   sel: (row: T) => ReactNode[];
   cari: (r: T) => string;
   edit: (r: T | null) => void;
-  hapus?: "ck_hapus_supplier" | "ck_hapus_bahan";
+  hapus?: "ck_hapus_supplier" | "ck_hapus_bahan" | ((id: string) => Promise<void>);
+  labelBuat?: string;
+  placeholderCari?: string;
+  deskripsi?: string | null;
+  ringkas?: boolean;
   kategori?: { id: string; nama: string }[];
   cocokKategori?: (r: T, id: string) => boolean;
   inert?: boolean;
@@ -217,7 +221,8 @@ export function DaftarInduk<T extends Baris>(p: {
     if (!target || !p.hapus || sibuk) return;
     setSibuk(true);
     try {
-      await jalankanCK(p.hapus, { id: target.id });
+      if (typeof p.hapus === "function") await p.hapus(target.id);
+      else await jalankanCK(p.hapus, { id: target.id });
       setTarget(null);
       setPesan(target.nama + " dihapus.");
       p.muat();
@@ -233,17 +238,17 @@ export function DaftarInduk<T extends Baris>(p: {
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className={judulHalaman}>{p.judul}</h1>
-          <p className="text-muted-foreground">
-            {p.judul === "Supplier"
+          {p.deskripsi !== null && <p className="text-muted-foreground">
+            {p.deskripsi ?? (p.judul === "Supplier"
               ? "Daftar pemasok Central Kitchen"
-              : "Satuan dan persediaan bahan Central Kitchen"}
-          </p>
+              : "Satuan dan persediaan bahan Central Kitchen")}
+          </p>}
         </div>
         <div className="flex flex-wrap gap-2">
           {p.aksi}
           <Button className={tombolUtamaHP} disabled={!p.rows || !!p.error} onClick={() => p.edit(null)}>
             <Plus />
-            Buat {p.judul.toLowerCase()}
+            {p.labelBuat ?? "Buat " + p.judul.toLowerCase()}
           </Button>
         </div>
       </header>
@@ -254,13 +259,14 @@ export function DaftarInduk<T extends Baris>(p: {
         setPage={setPage}
         kolom={p.kolom}
         kolomAngka={p.kolomAngka}
+        ringkas={p.ringkas}
         aksi
         toolbar={
           <>
             <Input
               aria-label="Cari"
               type="search"
-              placeholder={"Cari " + p.judul.toLowerCase() + "…"}
+              placeholder={p.placeholderCari ?? "Cari " + p.judul.toLowerCase() + "…"}
               className="h-8 w-40 lg:w-56"
               value={cari}
               onChange={(e) => {
