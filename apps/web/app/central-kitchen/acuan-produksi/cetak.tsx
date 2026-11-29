@@ -7,6 +7,7 @@ import { labelPeran } from "@ssn/domain/peran";
 import { formatNumber } from "@ssn/domain";
 import { useAkses } from "../../masuk/sesi";
 import { formatTanggal } from "../_bersama/isian";
+import { KopCetak } from "../_bersama/kop-cetak";
 import { hariIni } from "../_bersama/tanggal-ck";
 import { tombolUtamaHP } from "../_bersama/tabel";
 import { bahanContoh, sumberContoh } from "./contoh";
@@ -27,16 +28,13 @@ export function CetakResep({ produk, versi, semua, packing, kategori, kembali }:
   const jenis = versi.status === "Draf" ? produk.jenis : versi.jenis ?? produk.jenis;
   const satuan = (versi.status === "Diganti" && versi.hargaAktivasi?.satuan) || produk.satuan;
   const isi = <article className="kartu-resep mx-auto grid w-full max-w-3xl min-w-0 gap-5 rounded-lg border bg-card p-4 md:p-6">
-    <header className="flex flex-wrap justify-between gap-3 border-b-2 pb-3">
-      <div>
-        <p className="text-xs font-semibold">SEBLAK NGAMBEK · CENTRAL KITCHEN</p>
-        <h1 className="text-xl font-bold tracking-tight">Kartu Resep · {produk.nama}</h1>
-      </div>
-      <div className="text-sm text-muted-foreground">
+    <div className="grid min-w-0 gap-2 [&_h1]:wrap-anywhere [&_h1]:text-xl [&_h1]:font-bold [&_h1]:tracking-tight">
+      <KopCetak judul={"Kartu Resep · " + produk.nama} />
+      <div className="text-sm text-muted-foreground sm:text-right">
         <p>Versi {versi.nomor}{versi.status === "Draf" ? " · Draf" : ""}</p>
         {versi.dari && <p>Berlaku sejak {formatTanggal(versi.dari)}</p>}
       </div>
-    </header>
+    </div>
     <dl className="grid grid-cols-2 gap-3 rounded-md border p-3 text-sm sm:grid-cols-3">
       <div><dt>Hasil standar</dt><dd className="font-semibold">{formatNumber(versi.hasil)} {satuan} per batch</dd></div>
       <div><dt>Kategori</dt><dd className="font-semibold">{kategori || "—"}</dd></div>

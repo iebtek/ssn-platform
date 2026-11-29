@@ -12,6 +12,7 @@ import { AturKategori, PilihanKategori } from "../_bersama/atur-kategori";
 import { AksiBaris } from "../_bersama/aksi-baris";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { Status } from "../_bersama/status";
+import { ProductFilter } from "../_bersama/filter";
 import { TableCell, TableRow } from "../_bersama/tabel-dasar";
 import { judulHalaman, TabelCK, tombolUtamaHP } from "../_bersama/tabel";
 import { DuaKolom, BilahAcuan } from "../_bersama/dua-kolom";
@@ -27,6 +28,7 @@ import { modalPacking, type Packing } from "../acuan-produksi/resep";
 const judul = "Acuan Packing";
 const alamat = "/central-kitchen/acuan-packing/";
 const kolomDaftar = ["Nama packing", "Satuan", "Jumlah bahan", "Modal packing", "Status"];
+const statusPacking = (p: Packing) => p.aktif ? "Aktif" : "Nonaktif";
 const kolomForm = [{ nama: "Bahan Baku" }, { nama: "Jumlah", angka: true }, { nama: "Satuan" }, { nama: "Subtotal", angka: true }];
 const opsiBahan = bahanContoh.map((b) => ({ ...b, kategori: kategoriBahanContoh(b.id) }));
 
@@ -47,6 +49,7 @@ export default function AcuanPacking() {
   const [pesan, setPesan] = useState("");
   const [galat, setGalat] = useState("");
   const [cari, setCari] = useState("");
+  const [status, setStatus] = useState<string[]>([]);
   const [halaman, setHalaman] = useState(1);
   const edit = ubah && bolehUbah;
   const tersimpan = daftar.some(({ id }) => id === item?.id);
@@ -109,14 +112,16 @@ export default function AcuanPacking() {
         }, true)}><Plus />Tambah Acuan Packing</Button>}
       </div>
       {umpan}
-      <TabelCK judul={judul} kolom={kolomDaftar} kolomAngka={["Jumlah bahan", "Modal packing"]} toolbar={null}
+      <TabelCK judul={judul} kolom={kolomDaftar} kolomAngka={["Jumlah bahan", "Modal packing"]}
+        toolbar={<ProductFilter label="Status" values={["Aktif", "Nonaktif"]} selected={status}
+          statusBaris={tampil.map(statusPacking)} onChange={(nilai) => { setStatus(nilai); setHalaman(1); }} />}
         page={halaman} setPage={setHalaman} aksi
         cari={<Input type="search" aria-label="Cari packing" placeholder="Cari packing" className="min-w-0 md:max-w-sm"
           value={cari} onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />}
-        rows={tampil.map((p) => ({
+        rows={tampil.filter((p) => !status.length || status.includes(statusPacking(p))).map((p) => ({
           id: p.id,
           sel: [p.nama, namaSatuan(p.satuanId), formatNumber(p.baris.length), rupiah(modalPacking(p, bahanContoh)),
-            <Status key="status" nilai={p.aktif ? "Aktif" : "Nonaktif"} />],
+            <Status key="status" nilai={statusPacking(p)} />],
           aksi: <AksiBaris nama={p.nama} jumlahMaks={2} tindakan={[
             { nama: "Lihat", ikon: Eye, jalankan: () => buka(p) },
             ...(bolehUbah ? [{ nama: "Ubah", ikon: Pencil, jalankan: () => buka(p, true) }] : []),
