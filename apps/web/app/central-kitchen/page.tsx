@@ -1,74 +1,81 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { formatNumber, ringkasJadwalOpname } from "@ssn/domain";
 import { CircleMinus } from "lucide-react";
 import { Badge } from "../gaya/b/_ui/badge";
 import { bahanCK, kategoriCK, produkCK, satuanCK, supplierCK } from "./_bersama/master-ck";
-import { GalatMuat, GarisMemuat, useMuatDaftar } from "./_bersama/muat";
+import { GarisMemuat, useMuatDaftar } from "./_bersama/muat";
 import { Status } from "./_bersama/status";
 import { hariIni, tanggal } from "./_bersama/tanggal-ck";
 import { useSesiProduksi } from "./log-produksi/sesi";
 import { usePenjualanContoh } from "./penjualan-ke-outlet/sesi";
 import { ambilBeranda, namaCocok, ringkasanProduksi, selisihHari, susunOpname, tanggalPendek, type DataBeranda } from "./beranda/data";
-import { Angka, Daftar, gridAngka, gridDaftar, Lencana, teksMerah } from "./beranda/kartu";
+import { Angka, Daftar, DataBelumSiap, gridAngka, gridDaftar, KartuDataBelumSiap, Lencana, teksMerah, type CobaDataBeranda } from "./beranda/kartu";
 import { Ringkasan } from "./beranda/ringkasan";
 
 const WIB = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Jakarta" });
 const tanggalLengkap = new Intl.DateTimeFormat("id-ID", { dateStyle: "full", timeZone: "UTC" });
 const qty = (n: number, unit?: string | null) => formatNumber(n) + (unit ? " " + unit : "");
 
-function Tindakan({ data, produksi }: { data: DataBeranda; produksi: ReturnType<typeof ringkasanProduksi> }) {
+function Tindakan({ data, hari, produksi, status }: {
+  data?: DataBeranda; hari: string; produksi: ReturnType<typeof ringkasanProduksi>; status: CobaDataBeranda;
+}) {
   const { rencana, kurang, belumDikemas } = produksi;
-  const { target, terlewat, sudah } = susunOpname(data);
+  const opname = data && susunOpname(data);
   const kurangRencana = new Set(kurang.map((b) => namaCocok(b.nama)));
-  const stok = data.stok.filter((b) => b.jenis !== "bahan" || !kurangRencana.has(namaCocok(b.nama)));
-  const minus = data.stok.filter((b) => b.status === "Minus").length;
+  const stok = (data?.stok ?? []).filter((b) => b.jenis !== "bahan" || !kurangRencana.has(namaCocok(b.nama)));
+  const minus = (data?.stok ?? []).filter((b) => b.status === "Minus").length;
   const dibuat = (status: string) => rencana.filter((r) => r.status === status).length;
-  const jenisTelat = [...new Set(data.telat.map((t) => t.jenis))].map((jenis) =>
-    data.telat.filter((t) => t.jenis === jenis).length + " " + jenis).join(" · ");
+  const telat = data?.telat ?? [];
+  const jenisTelat = [...new Set(telat.map((t) => t.jenis))].map((jenis) =>
+    telat.filter((t) => t.jenis === jenis).length + " " + jenis).join(" · ");
   return (
     <>
       <h2 className="text-base font-semibold">Perlu tindakan hari ini</h2>
       <div className={gridAngka} data-kisi-angka>
-        <Angka judul="Perlu dibeli" nilai={kurang.length + stok.length} unit="barang"
-          badge={<Badge variant="outline" className={minus ? "border-transparent bg-destructive/10 " + teksMerah : undefined}>
+        <Angka judul="Perlu dibeli" nilai={data ? kurang.length + stok.length : "—"} unit="barang"
+          badge={data && <Badge variant="outline" className={minus ? "border-transparent bg-destructive/10 " + teksMerah : undefined}>
             {minus > 0 && <CircleMinus aria-hidden="true" />}{minus} Minus
           </Badge>}
-          baris1={`[Contoh] ${kurang.length} kurang untuk rencana`} baris2={`${stok.length} di bawah Min atau minus`} />
+          baris1={`[Contoh] ${kurang.length} kurang untuk rencana`} baris2={data ? `${stok.length} di bawah Min atau minus` : "Stok asli belum tersedia"} />
         <Angka judul="Produksi hari ini" nilai={dibuat("Selesai") + "/" + rencana.length} unit="selesai"
-          badge={<Badge variant="outline">{tanggalPendek(data.hari)}</Badge>}
+          badge={<Badge variant="outline">{tanggalPendek(hari)}</Badge>}
           baris1={`${dibuat("Dipacking")} dipacking · ${dibuat("Dimasak")} dimasak`}
           baris2={`[Contoh] +${belumDikemas.length} belum dikemas`} />
-        <Angka judul="Opname hari ini" nilai={sudah + "/" + target.length} unit="sudah"
-          badge={<Badge variant="outline">Target {target.length}</Badge>}
-          baris1={`${target.length - sudah} belum diopname`} baris2={`+${terlewat.length} terlewat periode lalu`} />
-        <Angka judul="Telat Input" nilai={data.telat.length} unit="dokumen"
-          badge={<Lencana jenis="peringatan">7 hari</Lencana>}
-          baris1={jenisTelat || "Belum ada dokumen telat"} baris2="Diinput sesudah opname" />
+        {opname ? (
+          <Angka judul="Opname hari ini" nilai={opname.sudah + "/" + opname.target.length} unit="sudah"
+            badge={<Badge variant="outline">Target {opname.target.length}</Badge>}
+            baris1={`${opname.target.length - opname.sudah} belum diopname`} baris2={`+${opname.terlewat.length} terlewat periode lalu`} />
+        ) : <KartuDataBelumSiap judul="Opname hari ini" status={status} />}
+        {data ? (
+          <Angka judul="Telat Input" nilai={telat.length} unit="dokumen"
+            badge={<Lencana jenis="peringatan">7 hari</Lencana>}
+            baris1={jenisTelat || "Belum ada dokumen telat"} baris2="Diinput sesudah opname" />
+        ) : <KartuDataBelumSiap judul="Telat Input" status={status} />}
       </div>
       <div className={gridDaftar} data-tindakan>
-        <Daftar judul="Produksi hari ini" catatan={`Rencana Produksi ${tanggalPendek(data.hari)}`} lebar="luas"
+        <Daftar judul="Produksi hari ini" catatan={`Rencana Produksi ${tanggalPendek(hari)}`} lebar="luas"
           tautan={[["Buka Log Produksi", "log-produksi"]]} grup={[
             { baris: rencana.map((r) => ({ id: r.id, nama: r.nama, catatan: `${r.batch} batch · ${r.id}`, nilai: <Status nilai={r.status} /> })) },
             { judul: "Belum dikemas dari hari sebelumnya", baris: belumDikemas.map((b) => ({
               id: b.id, nama: b.nama, catatan: `${b.id} · masak ${tanggalPendek(b.masak.tanggal)}`,
-              nilai: <>sisa {qty(b.sisa, b.satuan)}<Lencana jenis="jam">{selisihHari(b.masak.tanggal, data.hari)} hari</Lencana></>,
+              nilai: <>sisa {qty(b.sisa, b.satuan)}<Lencana jenis="jam">{selisihHari(b.masak.tanggal, hari)} hari</Lencana></>,
             })) },
           ]} />
-        <Daftar judul="Opname hari ini" catatan={`${sudah} dari ${target.length} sudah diopname · sesuai frekuensi di Bahan Baku`} lebar="sempit"
+        {opname ? <Daftar judul="Opname hari ini" catatan={`${opname.sudah} dari ${opname.target.length} sudah diopname · sesuai frekuensi di Bahan Baku`} lebar="sempit"
           tautan={[["Mulai Stok Opname", "stok-opname"]]} grup={[
-            { baris: target.map((b) => ({
+            { baris: opname.target.map((b) => ({
               id: b.id, nama: b.nama,
-              catatan: ringkasJadwalOpname(b.jadwal) + (b.terakhir === data.hari && b.nomor ? " · " + b.nomor : ""),
-              nilai: b.terakhir === data.hari ? <Lencana jenis="sudah">Sudah</Lencana> : <Status nilai="Belum" />,
+              catatan: ringkasJadwalOpname(b.jadwal) + (b.terakhir === hari && b.nomor ? " · " + b.nomor : ""),
+              nilai: b.terakhir === hari ? <Lencana jenis="sudah">Sudah</Lencana> : <Status nilai="Belum" />,
             })) },
-            { judul: "Terlewat dari periode sebelumnya", baris: terlewat.map((b) => ({
+            { judul: "Terlewat dari periode sebelumnya", baris: opname.terlewat.map((b) => ({
               id: b.id, nama: b.nama, catatan: ringkasJadwalOpname(b.jadwal) + " · jadwal " + tanggalPendek(b.jatuh),
               nilai: <Lencana jenis="peringatan">Terlewat</Lencana>, warna: "kuning",
             })) },
-          ]} />
-        <Daftar judul="Stok perlu dibeli" catatan="Kurang untuk rencana, lalu di bawah Min atau minus" lebar="luas"
+          ]} /> : <KartuDataBelumSiap judul="Opname hari ini" status={status} className="lg:col-span-3" />}
+        <Daftar judul="Stok perlu dibeli" tambahan={!data && <DataBelumSiap {...status} />} catatan="Kurang untuk rencana, lalu di bawah Min atau minus" lebar="luas"
           tautan={[["Buka Purchase Order", "purchase-order"], ["Buka Daftar Stok", "daftar-stok"]]} grup={[
             { baris: kurang.map((b) => ({
               id: b.id, nama: b.nama, catatan: `butuh ${qty(b.butuh, b.satuan)} · stok ${qty(b.stok, b.satuan)} · rencana`,
@@ -80,11 +87,11 @@ function Tindakan({ data, produksi }: { data: DataBeranda; produksi: ReturnType<
               warna: b.status === "Minus" ? "merah" : "kuning",
             })) },
           ]} />
-        <Daftar judul="Telat Input" catatan="Diinput sesudah opname, 7 hari terakhir" lebar="sempit"
-          tautan={[["Buka Daftar Stok", "daftar-stok"]]} grup={[{ baris: data.telat.map((b) => ({
+        {data ? <Daftar judul="Telat Input" catatan="Diinput sesudah opname, 7 hari terakhir" lebar="sempit"
+          tautan={[["Buka Daftar Stok", "daftar-stok"]]} grup={[{ baris: telat.map((b) => ({
             id: b.id, nama: b.nomor, catatan: `${b.jenis} ${tanggalPendek(b.tanggal)} · disimpan ${tanggalPendek(b.simpan)} · opname ${tanggalPendek(b.opname)}`,
             nilai: <Lencana jenis="jam">+{selisihHari(b.tanggal, b.simpan)} hari</Lencana>, warna: "kuning",
-          })) }]} />
+          })) }]} /> : <KartuDataBelumSiap judul="Telat Input" status={status} className="lg:col-span-3" />}
       </div>
     </>
   );
@@ -92,6 +99,8 @@ function Tindakan({ data, produksi }: { data: DataBeranda; produksi: ReturnType<
 
 export default function Dashboard() {
   const { data, galat, muat } = useMuatDaftar(ambilBeranda, "ck:beranda");
+  const [dicoba, setDicoba] = useState(false);
+  const status = { galat: !!galat, coba: () => { setDicoba(true); muat(); } };
   const sesi = useSesiProduksi();
   const { nota } = usePenjualanContoh();
   useEffect(() => {
@@ -111,7 +120,8 @@ export default function Dashboard() {
     };
   }, []);
   const hari = data?.hari ?? hariIni();
-  const produksi = data && ringkasanProduksi(sesi, hari);
+  const tampil = !!(data || galat || dicoba);
+  const produksi = tampil && ringkasanProduksi(sesi, hari);
   return (
     <section tabIndex={0} aria-labelledby="judul-beranda-ck" data-beranda-siap={data ? true : undefined}
       className="flex min-w-0 flex-1 flex-col gap-3 focus-visible:outline-2 focus-visible:outline-ring lg:gap-4">
@@ -120,9 +130,11 @@ export default function Dashboard() {
         <p className="text-sm text-muted-foreground" suppressHydrationWarning>{tanggalLengkap.format(tanggal(hari))}
           {data && ` · diperbarui ${WIB.format(new Date(data.waktu))}`}</p>
       </div>
-      {galat ? <GalatMuat galat={galat} coba={muat} ulangGalatBiasa />
-        : data && produksi ? <><Tindakan data={data} produksi={produksi} /><Ringkasan data={data} produksi={produksi} nota={nota} /></>
-          : <GarisMemuat />}
+      {produksi ? <>
+        <span className="sr-only" role="status">{galat ? "Data Beranda belum bisa dimuat." : ""}</span>
+        <Tindakan data={data} hari={hari} produksi={produksi} status={status} />
+        <Ringkasan data={data} hari={hari} produksi={produksi} nota={nota} status={status} />
+      </> : <GarisMemuat />}
     </section>
   );
 }

@@ -10,7 +10,7 @@ import { Empty, EmptyDescription, EmptyHeader } from "../../gaya/b/_ui/empty";
 import { bulan, setelah, tanggal } from "../_bersama/tanggal-ck";
 import type { Nota } from "../penjualan-ke-outlet/contoh";
 import { ringkasMingguan, seriPenjualan, tanggalPendek, type DataBeranda, type ringkasanProduksi } from "./data";
-import { Angka, gridAngka, gridDaftar, Kaki, Kosong, Lencana, teksMerah } from "./kartu";
+import { Angka, gridAngka, gridDaftar, Kaki, KartuDataBelumSiap, Kosong, Lencana, teksMerah, type CobaDataBeranda } from "./kartu";
 
 const Grafik = lazy(() => import("./grafik"));
 const mataUangRingkas = new Intl.NumberFormat("id-ID", { notation: "compact", maximumFractionDigits: 1 });
@@ -120,12 +120,12 @@ function GrafikWaste({ waste }: { waste: ReturnType<typeof ringkasanProduksi>["w
   );
 }
 
-export function Ringkasan({ data, produksi, nota }: {
-  data: DataBeranda; produksi: ReturnType<typeof ringkasanProduksi>; nota: readonly Nota[];
+export function Ringkasan({ data, hari, produksi, nota, status }: {
+  data?: DataBeranda; hari: string; produksi: ReturnType<typeof ringkasanProduksi>; nota: readonly Nota[]; status: CobaDataBeranda;
 }) {
-  const { hari, nilaiStok, nilaiLalu, naik, terbuang } = data;
+  const { nilaiStok = null, nilaiLalu = null, naik = [], terbuang = null } = data ?? {};
   const { kini, batchLalu, waste } = produksi;
-  const seri = seriPenjualan(data, nota);
+  const seri = seriPenjualan(hari, data?.pembelian ?? [], nota);
   const mulai = bulan(hari, 0);
   const lalu = bulan(hari, -1);
   const bulanIni = seri.filter((t) => t.tanggal >= mulai);
@@ -139,24 +139,26 @@ export function Ringkasan({ data, produksi, nota }: {
     <>
       <h2 className="text-base font-semibold">Ringkasan CK</h2>
       <div className={gridAngka} data-kisi-angka>
-        <Angka judul="Nilai stok" nilai={nilaiStok === null ? "—" : rupiah(nilaiStok)}
+        {data ? <Angka judul="Nilai stok" nilai={nilaiStok === null ? "—" : rupiah(nilaiStok)}
           badge={<Perubahan kini={nilaiStok ?? 0} lalu={nilaiLalu ?? 0} />}
           baris1={nilaiStok === null ? "Harga modal tidak tersedia" : `${beda < 0 ? "Turun " : beda > 0 ? "Naik " : ""}${rupiah(Math.abs(beda))} dari ${tanggalPendek(setelah(hari, -7))}`}
-          baris2="Saldo × harga modal" />
+          baris2="Saldo × harga modal" /> : <KartuDataBelumSiap judul="Nilai stok" status={status} />}
         <Angka judul={`Penjualan ${namaBulan(hari, "short")}`} nilai={rupiah(omset)}
           badge={<Perubahan kini={omset} lalu={penjualanLalu} warna />}
-          baris1={`Pembelian ${rupiah(pembelian)}`} baris2={`[Contoh] Selisih ${rupiah(omset - pembelian)}`} />
+          baris1={data ? `Pembelian ${rupiah(pembelian)}` : "[Contoh] Penjualan Final"}
+          baris2={data ? `[Contoh] Selisih ${rupiah(omset - pembelian)}` : "Pembelian belum tersedia"} />
         <Angka judul="Waste 7 hari" nilai={persen(nilaiWaste)}
           badge={<Lencana jenis="peringatan">{menyimpang} produk</Lencana>}
-          baris1={`[Contoh] ${menyimpang} produk > toleransi`} baris2={`Terbuang ${namaBulan(hari, "short")} ${terbuang === null ? "—" : rupiah(terbuang)}`} />
+          baris1={`[Contoh] ${menyimpang} produk > toleransi`} baris2={data ? `Terbuang ${namaBulan(hari, "short")} ${terbuang === null ? "—" : rupiah(terbuang)}` : "Data Terbuang belum tersedia"} />
         <Angka judul={`Produksi ${namaBulan(hari, "short")}`} nilai={formatNumber(kini.batch)} unit="batch"
           badge={<Perubahan kini={kini.batch} lalu={batchLalu} />}
           baris1={`${kini.produk.size} produk · ${kini.selesai} Log Selesai`}
           baris2={`[Contoh] ${namaBulan(lalu, "long")} ${batchLalu} batch`} />
       </div>
       <div className={gridDaftar}>
-        <GrafikPenjualan seri={seri} />
-        <Card className="min-w-0 lg:col-span-3">
+        {data ? <GrafikPenjualan seri={seri} />
+          : <KartuDataBelumSiap judul="Penjualan vs pembelian" status={status} className="lg:col-span-4" />}
+        {data ? <Card className="min-w-0 lg:col-span-3">
           <CardHeader><CardTitle>Harga bahan naik</CardTitle><CardDescription>Kenaikan harga modal terbesar, 30 hari</CardDescription></CardHeader>
           <CardContent>
             {naik.length === 0 ? <Kosong>Belum ada kenaikan harga.</Kosong> : (
@@ -174,7 +176,7 @@ export function Ringkasan({ data, produksi, nota }: {
             )}
           </CardContent>
           <Kaki tautan={[["Buka Bahan Baku", "bahan-baku"]]} />
-        </Card>
+        </Card> : <KartuDataBelumSiap judul="Harga bahan naik" status={status} className="lg:col-span-3" />}
         <Card className="min-w-0 lg:col-span-4">
           <CardHeader><CardTitle>Waste per produk</CardTitle><CardDescription>7 hari terakhir · merah = di atas toleransi · [Contoh]</CardDescription></CardHeader>
           <CardContent>

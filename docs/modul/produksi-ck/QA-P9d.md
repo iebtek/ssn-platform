@@ -27,3 +27,9 @@ Staging, CI setelah push, perangkat HP fisik, login Google asli, dan kinerja pad
 Teks merah pada angka kurang, lencana Minus, tautan kartu, dan label grafik memakai campuran merah dari Status fase 1. Token tema global tetap sama. Pengukuran palet di Chromium memberi rasio merah pada kartu 7,19:1 (terang) dan 8,57:1 (gelap). Untuk lencana Minus pada bagian terpekat dari gradien terang, perkiraan konservatifnya 5,85:1. Pasangan warna status kuning, hijau, dan teks redup yang diukur juga di atas 4,5:1.
 
 Tes P9d menjalankan audit kontras pada Beranda yang berisi contoh stok minus dan di bawah Min, harga naik, serta waste di atas toleransi. Audit dijalankan di Chromium 360 dan 1280 pada kedua tema. Empat tangkapan di atas diperbarui.
+
+## Beranda saat data asli tidak tersedia
+
+Playwright mengganti respons RPC Beranda dengan 404 yang menyimulasikan fungsi belum terpasang. Judul, bagian Produksi dan Penjualan contoh, Waste per produk, serta tempat kartu audit tetap tampil. Kartu yang memerlukan data asli memakai pesan Indonesia dan tombol **Coba lagi**. Rincian teknis dan total pembelian yang belum diketahui tidak muncul. Audit axe lulus pada tampilan ini. Tes juga menahan respons percobaan ulang, memastikan data contoh tetap terlihat, lalu mengembalikan data dan memeriksa bahwa nilai asli muncul.
+
+- Tampilan saat gagal [360 px](qa-screenshot/p9d/galat-360.png) · [1280 px](qa-screenshot/p9d/galat-1280.png)

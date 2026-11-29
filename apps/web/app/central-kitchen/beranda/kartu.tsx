@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CircleCheck, Clock, TriangleAlert } from "lucide-react";
+import { Button } from "../../gaya/b/_ui/button";
 import { Badge } from "../../gaya/b/_ui/badge";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../../gaya/b/_ui/card";
 import { Empty, EmptyDescription, EmptyHeader } from "../../gaya/b/_ui/empty";
@@ -63,8 +64,30 @@ export function Kosong({ children }: { children: ReactNode }) {
   return <Empty><EmptyHeader><EmptyDescription>{children}</EmptyDescription></EmptyHeader></Empty>;
 }
 
-export function Daftar({ judul, catatan, grup, tautan, lebar }: {
-  judul: string; catatan: string; grup: Grup[]; tautan: Tautan[]; lebar: "luas" | "sempit";
+export type CobaDataBeranda = { galat: boolean; coba: () => void };
+
+export function DataBelumSiap({ galat, coba }: CobaDataBeranda) {
+  return (
+    <Empty className="gap-2 p-3">
+      <EmptyDescription>{galat ? "Data Beranda belum bisa dimuat." : "Memuat data Beranda…"}</EmptyDescription>
+      {galat && <Button variant="outline" size="sm" onClick={coba}>Coba lagi</Button>}
+    </Empty>
+  );
+}
+
+export function KartuDataBelumSiap({ judul, status, className }: {
+  judul: string; status: CobaDataBeranda; className?: string;
+}) {
+  return (
+    <Card className={className}>
+      <CardHeader><CardTitle>{judul}</CardTitle></CardHeader>
+      <CardContent><DataBelumSiap {...status} /></CardContent>
+    </Card>
+  );
+}
+
+export function Daftar({ judul, catatan, grup, tautan, lebar, tambahan }: {
+  judul: string; catatan: string; grup: Grup[]; tautan: Tautan[]; lebar: "luas" | "sempit"; tambahan?: ReactNode;
 }) {
   const daftar = grup.filter(({ baris }) => baris.length > 0);
   const jumlah = daftar.reduce((sum, { baris }) => sum + baris.length, 0);
@@ -87,7 +110,7 @@ export function Daftar({ judul, catatan, grup, tautan, lebar }: {
     <Card className={"min-w-0 " + (lebar === "luas" ? "lg:col-span-4" : "lg:col-span-3")} data-kartu-daftar>
       <CardHeader><CardTitle>{judul}</CardTitle><CardDescription>{catatan}</CardDescription></CardHeader>
       <CardContent>
-        {jumlah === 0 ? <Kosong>Belum ada data.</Kosong> : (
+        {jumlah === 0 ? !tambahan && <Kosong>Belum ada data.</Kosong> : (
           <div className="relative">
             <div ref={gulir} className="max-h-51 overflow-y-auto overscroll-contain lg:max-h-65" role="region" aria-label={"Daftar " + judul} tabIndex={0}
               onScroll={({ currentTarget: e }) => setUjung(e.scrollTop + e.clientHeight >= e.scrollHeight - 1)}>
@@ -112,6 +135,7 @@ export function Daftar({ judul, catatan, grup, tautan, lebar }: {
             {bergulir && !ujung && <div aria-hidden="true" data-pudar className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-linear-to-t from-card" />}
           </div>
         )}
+        {tambahan}
       </CardContent>
       <Kaki tautan={tautan} jumlah={jumlah} bergulir={bergulir && jumlah > 0} />
     </Card>

@@ -173,6 +173,59 @@ for (const tema of ["light", "dark"]) {
   });
 }
 
+test("P9d · bagian contoh tetap tampil saat fungsi Beranda belum tersedia", async ({ page }, info) => {
+  const pesanTeknis = "Could not find the function public.ck_beranda without parameters in the schema cache";
+  let lanjut: () => void = () => {};
+  const tahan = new Promise<void>((selesai) => { lanjut = selesai; });
+  let panggilan = 0;
+  await page.clock.setFixedTime(new Date("2026-11-29T00:42:00Z"));
+  await page.route(rpcBeranda, async (route) => {
+    if (++panggilan === 1) {
+      await route.fulfill({ status: 404, json: { code: "PGRST202", message: pesanTeknis } });
+    } else {
+      await tahan;
+      await route.fulfill({ json: dataContoh });
+    }
+  });
+
+  try {
+    await page.goto("/central-kitchen/");
+    const beranda = page.getByRole("region", { name: "Beranda Central Kitchen" });
+    const nilaiStok = beranda.locator('[data-slot="card"]').filter({ hasText: "Nilai stok" });
+    const contoh = beranda.getByRole("region", { name: "Daftar Produksi hari ini" });
+    await expect(nilaiStok.getByText("Data Beranda belum bisa dimuat.", { exact: true })).toBeVisible();
+    await expect(beranda.getByText(pesanTeknis, { exact: false })).toHaveCount(0);
+    await expect(beranda.getByRole("heading", { name: "Perlu tindakan hari ini" })).toBeVisible();
+    await expect(beranda.getByRole("heading", { name: "Ringkasan CK" })).toBeVisible();
+    await expect(contoh.getByText("[Contoh] Minyak Bawang", { exact: true }).first()).toBeVisible();
+    await expect(beranda.getByText("[Contoh] Penjualan Final", { exact: true })).toBeVisible();
+    await expect(beranda.getByText("Waste per produk", { exact: true })).toBeVisible();
+    await expect(beranda.getByText("Ruang untuk kartu audit", { exact: false })).toBeVisible();
+    await expect(beranda.getByText("Belum ada kenaikan harga.", { exact: true })).toHaveCount(0);
+    await expect(beranda.getByText("Total pembelian", { exact: true })).toHaveCount(0);
+
+    const { violations } = await new AxeBuilder({ page }).include('section[aria-labelledby="judul-beranda-ck"]').analyze();
+    expect(violations.map((v) => [v.id, v.nodes.map((n) => [n.target, n.failureSummary])])).toEqual([]);
+
+    if (process.env.P9D_GALAT_GAMBAR && info.project.name.startsWith("chromium")) {
+      await beranda.locator("[data-kisi-angka]").first().screenshot({
+        path: `docs/modul/produksi-ck/qa-screenshot/p9d/galat-${page.viewportSize()!.width}.png`,
+        animations: "disabled", scale: "css",
+      });
+    }
+
+    await nilaiStok.getByRole("button", { name: "Coba lagi" }).click();
+    await expect(nilaiStok.getByText("Memuat data Beranda…", { exact: true })).toBeVisible();
+    await expect(contoh).toBeVisible();
+    lanjut();
+    await expect(beranda.getByText("Data Beranda belum bisa dimuat.", { exact: true })).toHaveCount(0);
+    await expect(beranda.getByText("Total pembelian", { exact: true })).toBeVisible();
+    expect(panggilan).toBe(2);
+  } finally {
+    lanjut();
+  }
+});
+
 test("P9d · ukur buka pertama di HP 4G", async ({ page, context }, info) => {
   test.skip(info.project.name !== "chromium-360" || !process.env.P9D_UKUR, "Benchmark lokal P6k");
   const cdp = await context.newCDPSession(page);

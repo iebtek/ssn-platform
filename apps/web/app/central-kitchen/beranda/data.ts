@@ -88,13 +88,13 @@ export function ringkasanProduksi(sesi: Sesi, hari: string) {
 }
 
 export type TitikGrafik = { tanggal: string; pembelian: number; penjualan: number };
-export function seriPenjualan(data: DataBeranda, nota: readonly Nota[]) {
-  const beli = new Map(data.pembelian.map(({ tanggal, nilai }) => [tanggal, nilai]));
+export function seriPenjualan(hari: string, pembelian: DataBeranda["pembelian"], nota: readonly Nota[]) {
+  const beli = new Map(pembelian.map(({ tanggal, nilai }) => [tanggal, nilai]));
   const jual = new Map<string, number>();
   for (const n of nota) {
     if (n.status === "Final") jual.set(n.tanggal, (jual.get(n.tanggal) ?? 0) + total(n));
   }
-  const mulai = setelah(data.hari, -89);
+  const mulai = setelah(hari, -89);
   return Array.from({ length: 90 }, (_, i): TitikGrafik => {
     const tanggal = setelah(mulai, i);
     return { tanggal, pembelian: beli.get(tanggal) ?? 0, penjualan: jual.get(tanggal) ?? 0 };
