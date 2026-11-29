@@ -23,3 +23,9 @@ Kartu resep memakai `KopCetak` Snara Food pada tampilan dan media cetak. Versi d
 | Bilah Acuan Packing | Bilah Rencana Produksi (`form-rencana.tsx`) dan Log Produksi (`form-log.tsx`). Seperti Void, Hapus menjadi tombol pertama dalam kelompok di sisi kanan laptop. Bilah Acuan tetap memakai susunan dua kolom di HP. |
 | Cetak di kepala detail Inventory | Pratinjau Kartu Resep Acuan Produksi. Baris Kembali dan Cetak memakai susunan yang sama, dengan tautan di kiri dan tombol di kanan. |
 | Layar Cetak Acuan Packing | Pratinjau Kartu Resep Acuan Produksi. Keduanya memakai `LembarCetakAcuan` untuk kop, tombol Cetak, format A4, dan kaki cetakan. |
+
+## Revisi 3 · stabilitas tes WebKit
+
+Skenario Owner di P8a dibagi menjadi enam tes mandiri. Cakupannya meliputi simpan Packing dan pemilih kemasan, tata letak Acuan Produksi, simpan draf dan riwayat aktivasi, cetak resep tanpa modal, pengelolaan kategori dan draf Sub Produk, serta aktivasi versi pertama dan hapus produk. Setiap tes memulai sesi, tab, dan data contoh sendiri. Tes cetak menyiapkan versi aktif dengan catatan lewat layar.
+
+Ke-23 titik pemeriksaan aksesibilitas tema terang dan gelap tetap diuji. Batas waktu tetap 120 detik per tes.
