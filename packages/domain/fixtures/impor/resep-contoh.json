@@ -1,0 +1,40 @@
+{
+  "judul": {"C":"Nama Produk","D":"Nama Bahan","E":"Takaran","F":"Satuan","J":"% Add Cost","M":"Hasil Produksi","N":"Satuan"},
+  "bahan": [
+    {"nama":"Tepung Uji","sku":"SKU-UJI","satuanDasar":"gram"},
+    {"nama":"Air Uji","sku":null,"satuanDasar":"ml"},
+    {"nama":"Garam Uji","satuanDasar":"g"},
+    {"nama":"Kertas Uji","satuanDasar":"pcs"}
+  ],
+  "produk": [
+    {"nama":"CK-Uji Roti","sku":"PRO-UJI","satuanDasar":"pcs"},
+    {"nama":"CK-Uji Adonan","satuanDasar":"g"},
+    {"nama":"CK-Adonan Wonton","satuanDasar":"g"},
+    {"nama":"CK-Minyak Bawang","satuanDasar":"ml"},
+    {"nama":"CK-Chili Oil Dimsum","satuanDasar":"g"},
+    {"nama":"CK-Uji Lanjutan","satuanDasar":"g"},
+    {"nama":"CK-Dimsum Goreng Keju","satuanDasar":"pcs"}
+  ],
+  "padanan": [{"jenis":"bahan","dari":"Air Bersih Uji","ke":"Air Uji"},{"jenis":"produk","dari":"Adonan Sinonim Uji","ke":"CK-Uji Adonan"}],
+  "baris": [
+    {"C":"CK-Uji Roti","D":" tepung   UJI ","E":"0.125","F":"kg","J":"0.075","M":"30","N":"pcs","AB":"Total Produksi","AC":"999","AD":"g"},
+    {"C":"CK-Uji Roti","D":"Air Bersih Uji","E":"0.5","F":"liter","AB":"Hasil Total","AC":"24","AD":"pcs"},
+    {"C":"CK-Uji Roti","D":"Liat Resep Adonan Sinonim Uji diatas","E":"100","F":"g"},
+    {"C":"CK-Uji Roti","D":"Bahan Tak Dikenal Uji","E":"2","F":"g"},
+    {"C":"CK-Uji Roti","D":"Kertas Uji","E":"1","F":"dus"},
+    {"C":"CK-Uji Adonan","D":"Garam Uji","E":"0.001","F":"gram","J":"5%","M":"10","N":"g"},
+    {"D":"Air Uji","E":"2","F":"ml"},
+    {"C":"CK-Adonan Wonton","D":"Tepung Uji","E":"1","F":"g"},
+    {"C":"CK-Dimsum Goreng Keju","D":"Liat Resep ADONAN WONTON diatas (Tapi tanpa daun Pre)","J":"0","M":"20","N":"pcs"},
+    {"C":"CK-Chili Oil Dimsum","D":"Garam Uji","E":"1","F":"g","J":"0","M":"20","N":"g"},
+    {"C":"CK-Uji Lanjutan","D":"Lihat Resep Chili Oil di atas","E":"1","F":"g","J":"0","M":"20","N":"g","AB":"Total Produksi","AC":"25","AD":"g"},
+    {"C":"CK-Minyak Bawang","D":"Kulit sisa produksi Minyak Bawang","E":"1","F":"g","J":"0","M":"100","N":"ml","AB":"Total Produksi","AC":"105","AD":"gram"},
+    {"C":"CK-Makaroni Pedas","D":"Garam Uji"},
+    {"C":"CK-Basreng","D":"Garam Uji"},
+    {"C":"CK-Dimsum MBG","D":"Garam Uji"},
+    {"C":"CK-Mie Telur-3 Ayam","D":"Garam Uji","M":"1","N":"pcs"},
+    {"C":"CK-Uji Roti dan CK-Uji Lanjutan","D":"Garam Uji"},
+    {"A":"Riset","C":"CK-Resep Riset Uji"},
+    {"C":"Bumbu Kuah Creamy Kerry","D":"Garam Uji"}
+  ]
+}
