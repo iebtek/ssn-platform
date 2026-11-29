@@ -1,0 +1,106 @@
+import { expect, test, type Page } from "@playwright/test";
+import { storagePeran } from "./local-auth.mjs";
+
+test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
+
+// Tautan ini menuju beranda, tanpa kartu daftar.
+const tanpaTabel = new Set(["/central-kitchen/"]);
+const urutanGambar = ["supplier", "data-pembeli", "penjualan-ke-outlet", "harga-produk"];
+
+async function menuDaftar(page: Page) {
+  await page.goto("/central-kitchen/");
+  const tombol = page.getByRole("button", { name: "Buka atau tutup menu", exact: true });
+  await expect(tombol).toHaveAttribute("aria-expanded", /^(true|false)$/);
+  if (await tombol.getAttribute("aria-expanded") === "false") await tombol.click();
+  const sidebar = page.getByRole("navigation", { name: "Menu Central Kitchen", exact: true });
+  await expect(sidebar).toBeVisible();
+  const grupTertutup = await sidebar.locator("button[aria-expanded=false]").allTextContents();
+  for (const nama of grupTertutup) {
+    await sidebar.getByRole("button", { name: nama.trim(), exact: true }).click();
+  }
+  const tautan = await sidebar.getByRole("link").evaluateAll((links) =>
+    links.map((link) => ({ nama: link.textContent!.trim(), jalur: new URL((link as HTMLAnchorElement).href).pathname })));
+  if (page.viewportSize()!.width < 768) await page.keyboard.press("Escape");
+  else await tombol.click();
+  const daftar = tautan.filter(({ jalur }) => !tanpaTabel.has(jalur));
+  const supplier = daftar.find(({ jalur }) => jalur === "/central-kitchen/supplier/");
+  expect(supplier, "Supplier harus tersedia sebagai acuan di sidebar").toBeDefined();
+  expect(daftar.length).toBeGreaterThan(1);
+  return [supplier!, ...daftar.filter((menu) => menu !== supplier)];
+}
+
+test("Daftar sidebar CK mengikuti kaki kartu dan tepi kiri Supplier", async ({ page, browser, browserName }, info) => {
+  test.skip(browserName !== "chromium", "Cek ukuran Chromium sesuai brief P9n");
+  test.setTimeout(240_000);
+  const viewport = page.viewportSize()!;
+  const gambar = new Map<string, Buffer>();
+  const utama = page.getByRole("main");
+  const pagination = utama.getByRole("navigation", { name: "Pagination tabel", exact: true });
+  const tabel = utama.getByRole("table");
+  const filter = utama.getByRole("toolbar", { name: /Pencarian dan filter/ });
+  const cari = filter.getByRole("textbox", { name: /^Cari/ }).or(filter.getByRole("searchbox", { name: /^Cari/ }));
+  let dasarSupplier: number | undefined;
+
+  const daftar = await menuDaftar(page);
+  for (const { nama, jalur } of daftar) {
+    await test.step(nama, async () => {
+      await page.goto(jalur);
+      const judul = utama.getByRole("heading", { level: 1 });
+      await expect(judul).toBeVisible();
+      await expect(tabel).toBeVisible();
+      await expect(tabel).not.toHaveAttribute("aria-busy", "true");
+      await expect(pagination).toBeVisible();
+      await expect(cari).toBeVisible();
+      for (const keadaan of ["awal", "kosong"]) {
+        if (keadaan === "kosong") {
+          await cari.fill("p9n-pencarian-tanpa-hasil");
+          await expect(tabel.locator("tbody")).toHaveText(/Belum ada|tidak ditemukan|Data kosong/i);
+        }
+        const [kotakJudul, kotakCari, kotakTabel] = await Promise.all(
+          [judul, cari, tabel].map((bagian) => bagian.boundingBox()),
+        );
+        const jarak = await pagination.evaluate((nav) => {
+          // Kartu aplikasi bisa bergulir. Ukur dasar isinya, termasuk bagian di bawah viewport.
+          let kartu = nav.parentElement;
+          while (kartu && getComputedStyle(kartu).overflowY !== "auto") kartu = kartu.parentElement;
+          if (!kartu) throw new Error("Wadah gulir kartu halaman tidak ditemukan.");
+          const dasar = kartu.getBoundingClientRect().top + kartu.scrollHeight - kartu.scrollTop;
+          return dasar - nav.getBoundingClientRect().bottom;
+        });
+        dasarSupplier ??= jarak;
+        expect(Math.abs(jarak - dasarSupplier), nama + " · " + keadaan + " · dasar kartu").toBeLessThanOrEqual(2);
+        expect(dasarSupplier, "Pagination Supplier menempel dekat dasar kartu").toBeGreaterThanOrEqual(0);
+        expect(dasarSupplier).toBeLessThanOrEqual(18);
+        expect(Math.abs(kotakCari!.x - kotakTabel!.x), nama + " · tepi cari dan tabel").toBeLessThanOrEqual(2);
+        expect(Math.abs(kotakJudul!.x - kotakTabel!.x), nama + " · tepi judul dan tabel").toBeLessThanOrEqual(2);
+        const satuBaris = await pagination.evaluate((nav) => {
+          const kotak = nav.getBoundingClientRect();
+          const kontrol = [...nav.querySelectorAll("button, [role=combobox]")].filter((el) => el.getClientRects().length);
+          return nav.scrollWidth <= nav.clientWidth && kontrol.length >= 3 && kontrol.every((el) => {
+            const tombol = el.getBoundingClientRect();
+            return Math.abs(tombol.top - kotak.top) <= 1 && Math.abs(tombol.bottom - kotak.bottom) <= 1;
+          });
+        });
+        expect(satuBaris, nama + " · " + keadaan + " · satu baris").toBe(true);
+      }
+      const slug = jalur.split("/").at(-2)!;
+      if (process.env.P9N_GAMBAR && urutanGambar.includes(slug)) {
+        await cari.blur();
+        gambar.set(slug, await page.screenshot({ animations: "disabled", scale: "css" }));
+      }
+    });
+  }
+
+  console.log(info.project.name + " · " + daftar.map(({ nama }) => nama).join(", "));
+  if (process.env.P9N_GAMBAR) {
+    expect(gambar.size).toBe(urutanGambar.length);
+    const galeri = await browser.newPage({ viewport: { width: viewport.width * gambar.size, height: viewport.height } });
+    try {
+      await galeri.setContent('<body style="margin:0;display:flex">' + urutanGambar.map((slug) =>
+        '<img width="' + viewport.width + '" height="' + viewport.height + '" src="data:image/png;base64,' + gambar.get(slug)!.toString("base64") + '">').join(""));
+      await galeri.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p9n/banding-daftar-" + viewport.width + ".png" });
+    } finally {
+      await galeri.close();
+    }
+  }
+});

@@ -388,7 +388,7 @@ export default function Penjualan() {
       {!edit && nota.status === "Final" && <CetakNota nota={nota} />}
     </section>
   ) : (
-    <section className="flex min-w-0 flex-col gap-4">
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className={judulHalaman}>{judul}</h1>
         <Button className={tombolUtamaHP} onClick={() => buka({
@@ -396,7 +396,7 @@ export default function Penjualan() {
         }, true)}><Plus />Buat dokumen</Button>
       </header>
       {umpan}
-      <TabelCK judul={judul} aksi page={page} setPage={setPage} ringkas kolom={["Nomor", "Tanggal", "Pembeli", "Barang", "Total", "Status"]} kolomAngka={["Barang", "Total"]}
+      <TabelCK judul={judul} aksi page={page} setPage={setPage} kolom={["Nomor", "Tanggal", "Pembeli", "Barang", "Total", "Status"]} kolomAngka={["Barang", "Total"]}
         cari={<Input type="search" aria-label="Cari penjualan" placeholder="Cari nomor atau pembeli…" value={cari} onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
         toolbar={<>
           <RentangTanggal nilai={periode} semuaTanggal ubah={(awal, akhir) => { setPeriode([awal, akhir]); setPage(1); }} />

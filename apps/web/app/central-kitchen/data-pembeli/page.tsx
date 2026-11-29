@@ -87,8 +87,7 @@ export default function Page() {
         rows={daftar.data}
         kolom={["Nama", "Telepon", "Kota", "Status"]}
         labelBuat="Tambah pembeli"
-        deskripsi={null}
-        ringkas
+        deskripsi="Daftar pembeli Central Kitchen"
         placeholderCari="Cari nama atau telepon…"
         sel={(r) => [r.nama, r.telepon || "—", r.kota || "—", r.status === "aktif" ? "Aktif" : "Nonaktif"]}
         cari={(r) => r.nama + " " + r.telepon}

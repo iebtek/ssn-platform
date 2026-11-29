@@ -194,7 +194,6 @@ export function DaftarInduk<T extends Baris>(p: {
   labelBuat?: string;
   placeholderCari?: string;
   deskripsi?: string | null;
-  ringkas?: boolean;
   kategori?: { id: string; nama: string }[];
   cocokKategori?: (r: T, id: string) => boolean;
   inert?: boolean;
@@ -259,7 +258,6 @@ export function DaftarInduk<T extends Baris>(p: {
         setPage={setPage}
         kolom={p.kolom}
         kolomAngka={p.kolomAngka}
-        ringkas={p.ringkas}
         aksi
         toolbar={
           <>
