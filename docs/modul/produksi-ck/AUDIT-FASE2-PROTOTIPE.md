@@ -5,16 +5,18 @@ Basis audit: commit **56792e3** (termasuk P9a, P9b, P9c, P9e, dan Beranda P9d). 
 | Bagian | Ada di prototipe | Sebagian | Belum ada | Menunggu database | Sengaja ditunda | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Keputusan 155–202 | 38 | 9 | 0 | 0 | 3 | 50 |
-| Daftar penerimaan §7 fase 2 | 27 | 20 | 7 | 5 | 2 | 61 |
+| Daftar penerimaan §7 fase 2 | 29 | 18 | 7 | 5 | 2 | 61 |
 | Aturan stok §6.3–6.4 | 6 | 2 | 0 | 5 | 0 | 13 |
 | Skenario §8 yang menyentuh fase 2 | 11 | 17 | 8 | 5 | 0 | 41 |
-| **Total** | 82 | 48 | 15 | 15 | 5 | **165** |
+| **Total** | 84 | 46 | 15 | 15 | 5 | **165** |
 
 Hitungan per baris audit, termasuk butir yang berulang antara bagian 7, skenario, dan keputusan. Rentang yang diuji bersama dihitung sekali. **Belum ada** juga mencatat ketentuan lama yang sudah diganti, dengan alasannya pada tiap baris. **Menunggu database** dipakai ketika layar atau alur contoh sudah ada tetapi bukti utamanya berupa mutasi, izin server, atau konsistensi lintas pengguna. **Sengaja ditunda** memerlukan keputusan tertulis.
 
 ## Lima celah prioritas sebelum uji Owner
 
 Pembaruan P9i menutup celah 1, 3, dan 4 untuk peragaan prototipe. Cek browser tambahan dan batasnya tercatat di [QA-P9i](QA-P9i.md).
+
+P9m menutup butir 1175 dan 1183 dengan contoh aktivasi Acuan dan filter Void Log. Pengelompokan 48 butir **Sebagian** sebelum perubahan dicatat di [DEV-P9m](DEV-P9m.md). Bukti kedua layar ada di [QA-P9m](QA-P9m.md).
 
 | Risiko | Celah | Usulan perbaikan atau bukti yang perlu disiapkan | Ukuran |
 | ---: | --- | --- | --- |
@@ -134,12 +136,12 @@ Di luar lima celah tersebut, impor P9c sudah membentuk 28 Draf dan 10 calon vari
 | 1172 · Alasan wajib saat Aktifkan | Acuan | Ada di prototipe | QA-P9a1; acuan-produksi/page.tsx | Contoh validasi ada. |
 | 1173 · Harga versi dibekukan saat Aktifkan | Acuan | Sebagian | QA-P9a1 §Harga versi | Diganti memakai snapshot; versi yang masih Aktif mengikuti harga kini. Tafsir dengan skema perlu diluruskan. |
 | 1174 · Tolak siklus/kedalaman >3 | Acuan | Ada di prototipe | QA-P9a1 | Domain dan alur Aktifkan. |
-| 1175 · Peringatan hasil standar > real awal | Acuan | Sebagian | QA-P9a1; QA-P9c | Validasi domain ada; real awal contoh/impor belum terbukti end-to-end di layar. |
+| 1175 · Peringatan hasil standar > real awal | Acuan | Ada di prototipe | QA-P9m; p9m-acuan-produksi.spec.ts | Contoh Bumbu Kencur memunculkan peringatan dan versi tetap berhasil diaktifkan. |
 | 1176 · Susut informatif tanpa efek modal/stok | Log | Ada di prototipe | QA-P9a2; log-produksi/form-log.tsx:236,303 | Persentase susut = 100% dikurangi faktor bersih lama. |
 | 1177 · Cari Acuan menurut bahan dan ringkasan | Acuan | Sebagian | acuan-produksi/page.tsx:25,141–142,189 | Cari ada; tabel memakai Nama/Jenis/Versi/Hasil/Draf. Ringkasan bahan lama perlu diputuskan bersama 193. |
 | 1178 · Acuan Baru + master, unik, penjaga server | Acuan | Sebagian | acuan-produksi/page.tsx:64–98 | Alur tampak; constraint dan pengujian panggilan paksa belum tersedia. |
 | 1179 · Pensil pakai satu Draf | Acuan | Ada di prototipe | QA-P9a1; acuan-produksi/page.tsx:55 | Contoh satu Draf; paralel di database tidak diuji. |
-| 1183 · Daftar Log, filter, paging, Void tersembunyi | Log | Sebagian | log-produksi/page.tsx:43–71; QA-P8b | Filter/paging ada; default tanpa filter juga memuat Void. Lihat cakupan 168. |
+| 1183 · Daftar Log, filter, paging, Void tersembunyi | Log | Ada di prototipe | QA-P9m; p9m-log-produksi.spec.ts; QA-P8b | Void hanya tampil saat dipilih di filter Status, dengan aksi Lihat baca saja. Log yang masih berjalan mengikuti alur bertahap 167. |
 | 1184 · Respons daftar tanpa biaya; tanpa Ekspor | Log | Ada di prototipe | log-produksi/page.tsx:56–71; PRD 169 | Tidak ada Ekspor pada daftar. Larangan HPP untuk peran CK diganti. |
 | 1185 · Draf tanpa mutasi sampai Simpan | Log | Ada di prototipe | log-produksi/form-log.tsx:156–171; PRD 167 | Model Draf lama diganti simpan Dimasak; mutasi riil menunggu buku stok. |
 | 1186 · Catatan divalidasi saat Simpan | Log | Ada di prototipe | log-produksi/form-log.tsx:129–155; QA-P9a2 | Validasi masak dan packing. |

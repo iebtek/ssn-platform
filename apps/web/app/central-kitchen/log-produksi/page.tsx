@@ -48,7 +48,7 @@ export default function LogProduksi() {
     })),
   ].filter((r) => [r.id, r.nama].some((teks) => teks.toLowerCase().includes(cari.trim().toLowerCase())) &&
     (!periode[0] || r.tanggal >= periode[0] && r.tanggal <= periode[1]));
-  const baris = dasar.filter((r) => !status.length || status.includes(r.status))
+  const baris = dasar.filter((r) => status.length ? status.includes(r.status) : r.status !== "Void")
     .sort((a, b) => b.tanggal.localeCompare(a.tanggal) || a.id.localeCompare(b.id));
   return <section className={"flex min-w-0 flex-1 flex-col gap-4 " + tabelLatar}>
     <LencanaPrototipe />
