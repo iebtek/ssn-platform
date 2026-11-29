@@ -79,10 +79,12 @@ function dok(d: RowPO, asal = "", nomorSupplier = ""): Dok {
   };
 }
 
-export async function daftarPO(id?: string) {
+export async function daftarPO(id?: string, hanyaTersedia = false) {
   return (await semua((a, b) => {
     const query = bacaCK("ck_purchase_order").order("tanggal", { ascending: false }).order("nomor", { ascending: false });
-    return (id ? query.eq("id", id) : query).range(a, b);
+    if (id) query.eq("id", id);
+    if (hanyaTersedia) query.in("status", ["Menunggu", "Diproses"]);
+    return query.range(a, b);
   })).map((d) => dok(d));
 }
 

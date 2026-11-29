@@ -4,6 +4,7 @@ import { SatuanTersimpan } from "../_bersama/isian";
 import { InfoTelatInput } from "../_bersama/info-telat-input";
 
 import Link from "next/link";
+import { useEffectEvent, useEffect } from "react";
 import { formatNumber, formatRupiah, invoiceSubtotal, parseNonNegativeNumber } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
@@ -78,15 +79,22 @@ import type { IsianPembelianProps } from "./pembelian";
 
 export default function IsianPembelian({
     alasan, asalPO, baca, barangAktif, baris, batal, buatFaktur,
-    cari, daftarPO, dariPO, data, dialog, dok, faktur,
+    cari, daftarPO, dariPO, data, dialog, dok, dokAksi, faktur, galatRincian,
     field, galat, halamanBarang, hapusDok, hasilCari, id, infoTelat,
     judul, katalogIsian, kategori, kembali, kembaliKe, kerja, kirim,
-    labelKembali, layar, lokasiGalat, namaSupplier, pemasok, penerimaan, petunjuk,
+    labelKembali, layar, lokasiGalat, memuatBarangPO, menungguRincian, masterCetak, namaSupplier, pemasok, penerimaan, petunjuk,
     pilihBahan, pilihPO, pilihSumber, pilihan, poPilihan, rows, semuaTerpilih,
-    setAlasan, setCari, setDialog, setGalat, setKategori, setLayar, setPesan,
+    rowsAksi, setAlasan, setCari, setDialog, setGalat, setKategori, setLayar, setPesan,
     setPilihan, setPoPilihan, setRows, setVersiPemilih, siapkanFinal, sibuk, simpanBarang,
-    sumber, tindakan, total, ubah, umpan, voidDok,
+    sumber, statusPilihanPO, tindakan, total, ubah, ulangPilihanPO, umpan, voidDok,
 }: IsianPembelianProps) {
+  const selesaiCetakDaftar = useEffectEvent(() => setDialog(""));
+  useEffect(() => {
+    if (layar !== "daftar" || dialog !== "cetak") return;
+    const selesai = () => selesaiCetakDaftar();
+    window.addEventListener("afterprint", selesai, { once: true });
+    return () => window.removeEventListener("afterprint", selesai);
+  }, [layar, dialog]);
   return (
     <>
       {layar !== "daftar" && data && (
@@ -166,10 +174,13 @@ export default function IsianPembelian({
                             value: d.id,
                             name: d.nomor,
                           }))}
-                          disabled={sibuk}
-                          placeholder="Pilih PO final"
+                          disabled={sibuk || statusPilihanPO !== "siap"}
+                          placeholder={statusPilihanPO === "memuat" ? "Memuat pilihan PO…" : "Pilih PO final"}
                         />
-                        {!baca && !sibuk && !daftarPO.length && <p>Belum ada PO final. Simpan final PO dulu.</p>}
+                        {!baca && statusPilihanPO === "gagal" && (
+                          <Button variant="outline" size="sm" onClick={ulangPilihanPO}>Coba lagi memuat PO</Button>
+                        )}
+                        {!baca && statusPilihanPO === "siap" && !daftarPO.length && <p>Belum ada PO final. Simpan final PO dulu.</p>}
                       </>,
                     )}
                   {field(
@@ -241,7 +252,7 @@ export default function IsianPembelian({
               {dok.alasan && <p>Alasan Void · {dok.alasan}</p>}
             </Card>
             <Card className="p4-kartu-isian min-w-0 bg-sidebar p-4 md:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className={"flex flex-wrap items-center justify-between gap-2" + (faktur && !baca ? " min-h-8" : "")}>
                 <h2 className="text-base font-semibold">{faktur ? "Barang Diterima" : "Barang Dipesan"}</h2>
                 {!baca && !pilihPO && (
                   <Button
@@ -260,8 +271,11 @@ export default function IsianPembelian({
                     Atur Barang
                   </Button>
                 )}
+                {memuatBarangPO && rows.length > 0 && <p role="status" className="text-sm text-muted-foreground">Memuat barang PO…</p>}
               </div>
-              {!rows.length && <p>{galat && lokasiGalat === "barang" ? galat : "Belum ada barang."}</p>}
+              {!rows.length && <p role={memuatBarangPO ? "status" : undefined}>
+                {memuatBarangPO ? "Memuat barang PO…" : galat && lokasiGalat === "barang" ? galat : "Belum ada barang."}
+              </p>}
               {rows.length > 0 && (
                 <div
                   onScrollCapture={gulirTabel}
@@ -608,6 +622,7 @@ export default function IsianPembelian({
           {tindakan.includes("cetak") && baca && <Cetak dok={dok} data={katalogIsian!} baris={rows} />}
         </>
       )}
+      {dialog === "cetak" && masterCetak && <Cetak dok={dokAksi} data={masterCetak} baris={rowsAksi} />}
       <Dialog
         open={dialog === "barang" || dialog === "void" || dialog === "cetak"}
         onOpenChange={(o) => {
@@ -719,6 +734,8 @@ export default function IsianPembelian({
               <Input value={alasan} onChange={(e) => setAlasan(e.target.value)} />
             </label>
           )}
+          {dialog === "cetak" && galatRincian && <p role="alert" className="text-sm text-destructive">{galatRincian}</p>}
+          {dialog === "cetak" && menungguRincian && !galatRincian && <p role="status" className="text-sm text-muted-foreground">Memuat barang…</p>}
           <DialogFooter>
             <Button ref={batal} variant="outline" onClick={() => setDialog("")}>
               Batal
@@ -732,8 +749,9 @@ export default function IsianPembelian({
             )}
             {dialog === "cetak" && (
               <Button
+                disabled={menungguRincian || !!galatRincian}
                 onClick={() => {
-                  setDialog("");
+                  if (layar !== "daftar") setDialog("");
                   requestAnimationFrame(() => window.print());
                 }}
               >
@@ -753,7 +771,7 @@ export default function IsianPembelian({
           <AlertDialogHeader>
             <AlertDialogTitle>Hapus Draf {judul}</AlertDialogTitle>
             <AlertDialogDescription>
-              Draf {dok.nomor} dan riwayatnya akan dihapus permanen. Lanjutkan?
+              Draf {dokAksi.nomor} dan riwayatnya akan dihapus permanen. Lanjutkan?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -777,15 +795,17 @@ export default function IsianPembelian({
           <AlertDialogHeader>
             <AlertDialogTitle>Simpan {judul}</AlertDialogTitle>
             <AlertDialogDescription>
-              {namaSupplier(dok.supplier)} · {rows.length} baris barang. {judul} akan disimpan dan tidak bisa
-              diubah lagi. Lanjutkan?
+              {namaSupplier(dokAksi.supplier)}{!menungguRincian && " · " + rowsAksi.length + " baris barang"}.
+              {" "}{judul} akan disimpan dan tidak bisa diubah lagi. Lanjutkan?
             </AlertDialogDescription>
           </AlertDialogHeader>
-          {faktur && dialog === "final" && <InfoTelatInput hasil={infoTelat} />}
+          {galatRincian && <p role="alert" className="text-sm text-destructive">{galatRincian}</p>}
+          {menungguRincian && !galatRincian && <p role="status" className="text-sm text-muted-foreground">Memuat barang…</p>}
+          {faktur && dialog === "final" && !menungguRincian && !galatRincian && <InfoTelatInput hasil={infoTelat} />}
           <AlertDialogFooter>
             <AlertDialogCancel>Batal</AlertDialogCancel>
             <AlertDialogAction
-              disabled={faktur && (infoTelat.menyegarkan || !!infoTelat.galat)}
+              disabled={menungguRincian || !!galatRincian || (faktur && (infoTelat.menyegarkan || !!infoTelat.galat))}
               onClick={() => kirim(false)}
             >
               Ya, Simpan
