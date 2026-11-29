@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
-import { formatNumber, formatRupiah, parseNonNegativeNumber } from "@ssn/domain";
+import { formatNumber, formatRupiah, parseNonNegativeNumber, skalaHargaAcuan } from "@ssn/domain";
 import { Card } from "../../gaya/b/_ui/card";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { Input } from "../../gaya/b/_ui/input";
@@ -16,7 +16,7 @@ import { Pilihan } from "../_bersama/pilihan";
 import { Status } from "../_bersama/status";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "../_bersama/tabel-dasar";
 import { tombolUtamaHP } from "../_bersama/tabel";
-import { skalaModal } from "./resep";
+import { angkaModal, skalaModal } from "./resep";
 
 export const tandaPrototipe = (
   <p className="w-fit rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
@@ -30,9 +30,9 @@ export const namaBersih = (teks: string) => cariNama(teks.replace(/^\s*\[Contoh\
 export function rupiah(angka: number | undefined) {
   return angka !== undefined && Number.isFinite(angka) ? formatRupiah(Math.round(angka)) : "—";
 }
-export function hargaDalamSatuan(harga: number | undefined, satuan: string, skala = skalaModal(satuan)) {
-  return harga !== undefined && Number.isFinite(harga)
-    ? rupiah(harga * skala) + "/" + (skala === 100 ? "100 " : "") + satuan
+export function hargaDalamSatuan(harga: Parameters<typeof skalaHargaAcuan>[0] | undefined, satuan: string, skala = skalaModal(satuan)) {
+  return Number.isFinite(angkaModal(harga))
+    ? rupiah(angkaModal(skalaHargaAcuan(harga ?? null, skala))) + "/" + (skala === 100 ? "100 " : "") + satuan
     : "Harga belum ada";
 }
 

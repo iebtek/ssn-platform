@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
-import { formatNumber } from "@ssn/domain";
+import { aktifkanVersiAcuan, alasanHapusAcuan, formatNumber, nilaiResepAcuan, validasiResepAcuan } from "@ssn/domain";
 import { useAkses } from "../../masuk/sesi";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { Input } from "../../gaya/b/_ui/input";
@@ -17,9 +17,9 @@ import { judulHalaman, TabelCK, tombolUtamaHP } from "../_bersama/tabel";
 import { hariIni } from "../_bersama/tanggal-ck";
 import { DetailResep } from "./detail";
 import { cariNama, namaBersih, tandaPrototipe, UmpanAcuan } from "./form";
-import { bahanContoh, sumberContoh } from "./contoh";
+import { sumberContoh } from "./contoh";
 import { hapusProduk, produkPernahDipakai, simpanProduk, useDaftarPacking, useDaftarProduk, useKategoriProduk } from "./data-acuan";
-import { ambilDraf, bekukanHarga, nilaiResep, type Produk, type Versi } from "./resep";
+import { ambilDraf, type Produk, type Versi } from "./resep";
 import { CetakResep } from "./cetak";
 
 const judul = "Acuan Produksi";
@@ -81,35 +81,25 @@ export default function AcuanProduksi() {
     try {
       const nama = item.nama.trim().replace(/\s+/g, " ");
       const satuan = item.satuan.trim();
-      const alasanBersih = alasan.trim();
       validasiNama(nama, item.id);
       if (!satuan || satuan.length > 15) throw new Error("Isi satuan hasil maksimal 15 karakter.");
       if (item.kategoriId && !kategori.some((k) => k.id === item.kategoriId)) throw new Error("Pilih kategori yang masih tersedia.");
-      if (item.jenis === "Produk" && !versi.kemasan.length) throw new Error("Produk wajib memiliki minimal satu Kemasan jual.");
-      if (final && !alasanBersih) throw new Error("Isi alasan perubahan sebelum mengaktifkan resep.");
-      if (!(versi.hasil > 0) || !(versi.addCost >= 0) || !(versi.toleransi >= 0 && versi.toleransi <= 100))
-        throw new Error("Isi satuan hasil, hasil standar lebih dari nol, biaya tambahan, dan toleransi 0–100%.");
-      if (final && !versi.baris.length) throw new Error("Pilih setidaknya satu bahan atau produk sumber.");
-      const jumlah = [...versi.baris.map((b) => b.takaran), ...versi.kemasan.map((k) => k.isi)];
-      if (jumlah.some((n) => !Number.isFinite(n) || n < 0 || (final && n === 0)))
-        throw new Error(final ? "Isi semua takaran dan isi per kemasan lebih dari nol." : "Isi takaran dan isi per kemasan dengan angka nol atau lebih.");
-      const { tanpaHarga, harga } = nilaiResep(item, versi, produk, sumberContoh);
-      if (final && tanpaHarga.length) throw new Error("Harga belum lengkap " + tanpaHarga.join(", ") + ".");
-      const tanggal = hariIni();
-      const terbaru: Versi = final ? {
-        ...versi, status: "Aktif", jenis: item.jenis, dari: tanggal, alasan: alasanBersih,
-        hargaAktivasi: bekukanHarga(satuan, harga, versi.kemasan, packing, bahanContoh),
-      } : versi;
+      const aktivasi = final ? aktifkanVersiAcuan({ ...item, satuan }, versi, alasan, hariIni(), produk, packing, sumberContoh) : null;
+      if (!aktivasi) {
+        validasiResepAcuan(item.jenis, versi);
+        nilaiResepAcuan({ ...item, satuan }, versi, produk, sumberContoh);
+      }
+      const terbaru = aktivasi?.aktif ?? versi;
       const kode = item.kode || "AP-" + String(Math.max(0, ...semuaProduk.map((p) => Number(p.kode.slice(3)))) + 1).padStart(3, "0");
       const tersimpan: Produk = {
         ...item, kode, nama, satuan,
-        versi: item.versi.map((v) => v.nomor === versi.nomor ? terbaru
-          : final && v.status === "Aktif" ? { ...v, status: "Diganti", sampai: tanggal } : v),
+        versi: aktivasi?.versi ?? item.versi.map((v) => v.nomor === versi.nomor ? terbaru : v),
       };
       simpanProduk(tersimpan);
       buka(tersimpan, terbaru);
       setDialog(undefined);
-      setPesan(final ? "Versi " + versi.nomor + " berhasil diaktifkan." : "Draf versi " + versi.nomor + " tersimpan.");
+      setPesan(aktivasi ? ["Versi " + versi.nomor + " berhasil diaktifkan.", aktivasi.peringatan].filter(Boolean).join(" ")
+        : "Draf versi " + versi.nomor + " tersimpan.");
     } catch (error) {
       const teks = error instanceof Error ? error.message : "Resep gagal disimpan.";
       if (final) setGalatDialog(teks);
@@ -128,7 +118,7 @@ export default function AcuanProduksi() {
   }
 
   const sasaranHapus = produk.find(({ id }) => id === calonHapus);
-  const dipakai = sasaranHapus && produkPernahDipakai(sasaranHapus.id, semuaProduk);
+  const dipakai = sasaranHapus && alasanHapusAcuan("Produk", produkPernahDipakai(sasaranHapus.id, semuaProduk));
   function selesaikanHapus() {
     if (!bolehAktifkan || !sasaranHapus) return;
     if (dipakai) {

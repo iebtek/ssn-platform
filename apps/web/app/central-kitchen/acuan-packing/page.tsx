@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Eye, Pencil, Plus } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
-import { formatNumber } from "@ssn/domain";
+import { alasanHapusAcuan, formatNumber, modalPackingAcuan } from "@ssn/domain";
 import { useAkses } from "../../masuk/sesi";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
@@ -23,7 +23,7 @@ import {
   hapusPacking, hapusSatuanKemasan, resepPemakaiPacking, simpanPacking, simpanSatuanKemasan,
   useDaftarPacking, useDaftarProduk, useSatuanKemasan,
 } from "../acuan-produksi/data-acuan";
-import { modalPacking, type Packing } from "../acuan-produksi/resep";
+import { angkaModal, modalPacking, type Packing } from "../acuan-produksi/resep";
 import { CetakPacking } from "./cetak";
 
 const judul = "Acuan Packing";
@@ -32,6 +32,14 @@ const kolomDaftar = ["Nama packing", "Satuan", "Jumlah bahan", "Modal packing", 
 const statusPacking = (p: Packing) => p.aktif ? "Aktif" : "Nonaktif";
 const kolomForm = [{ nama: "Bahan Baku" }, { nama: "Jumlah", angka: true }, { nama: "Satuan" }, { nama: "Subtotal", angka: true }];
 const opsiBahan = bahanContoh.map((b) => ({ ...b, kategori: kategoriBahanContoh(b.id) }));
+
+function hitungPacking(item: Packing) {
+  try {
+    return modalPackingAcuan(item, bahanContoh);
+  } catch {
+    return undefined;
+  }
+}
 
 export default function AcuanPacking() {
   const akses = useAkses();
@@ -55,7 +63,7 @@ export default function AcuanPacking() {
   const [halaman, setHalaman] = useState(1);
   const edit = ubah && bolehUbah;
   const tersimpan = daftar.some(({ id }) => id === item?.id);
-  const dipakai = item ? resepPemakaiPacking(item.id, produk) : 0;
+  const dipakai = item && alasanHapusAcuan("Packing", resepPemakaiPacking(item.id, produk));
   const satuanItem = namaSatuan(item?.satuanId);
   function buka(packing?: Packing, ubah = false) {
     pilih(packing);
@@ -78,6 +86,10 @@ export default function AcuanPacking() {
       setGalat("Nama packing sudah ada.");
       return;
     }
+    if (!hitungPacking(item)) {
+      setGalat("Jumlah bahan maksimal tiga desimal.");
+      return;
+    }
     simpanPacking({ ...item, nama });
     buka();
     setPesan("Acuan Packing berhasil disimpan.");
@@ -94,12 +106,13 @@ export default function AcuanPacking() {
       setGalat(error instanceof Error ? error.message : "Acuan Packing gagal dihapus.");
     }
   }
-  const baris = item?.baris.flatMap((baris) => {
+  const biayaPacking = item && hitungPacking(item);
+  const baris = item?.baris.flatMap((baris, indeks) => {
     const bahan = bahanContoh.find(({ id }) => id === baris.id);
-    return bahan ? [{ baris, bahan, subtotal: baris.takaran * (bahan.harga ?? Number.NaN) }] : [];
+    return bahan ? [{ baris, bahan, subtotal: angkaModal(biayaPacking?.subtotal[indeks]) }] : [];
   }) ?? [];
   const labelModal = "Modal per " + (satuanItem || "kemasan");
-  const modal = item?.baris.length ? rupiah(modalPacking(item, bahanContoh)) : "—";
+  const modal = item?.baris.length ? rupiah(angkaModal(biayaPacking?.total)) : "—";
   const tampil = daftar.filter((p) => cariNama(p.nama).includes(cariNama(cari)));
   const kolom = edit ? [...kolomForm, { nama: "Aksi", ikon: true }] : kolomForm;
   const umpan = <UmpanAcuan galat={galat} pesan={pesan} />;
@@ -197,7 +210,7 @@ export default function AcuanPacking() {
       <DialogContent showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{dipakai ? "Acuan Packing masih dipakai" : "Hapus Acuan Packing?"}</DialogTitle>
-          <DialogDescription>{dipakai ? "Dipakai di " + formatNumber(dipakai) + " resep."
+          <DialogDescription>{dipakai ? dipakai
             : item.nama + " akan dihapus dari daftar Acuan Packing."}</DialogDescription>
         </DialogHeader>
         <DialogFooter className="flex-row flex-wrap">

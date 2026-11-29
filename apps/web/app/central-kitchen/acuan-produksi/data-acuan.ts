@@ -1,5 +1,6 @@
 "use client";
 
+import { alasanHapusAcuan } from "@ssn/domain";
 import { useSyncExternalStore } from "react";
 import { kategoriProdukContoh, packingContoh, produkContoh, produkPernahDipakaiContoh, satuanKemasanContoh } from "./contoh";
 
@@ -41,19 +42,19 @@ export function resepPemakaiPacking(id: string, daftar = produk.baca()) {
 }
 
 export function hapusPacking(id: string) {
-  const dipakai = resepPemakaiPacking(id);
-  if (dipakai) throw new Error("Dipakai di " + dipakai + " resep.");
+  const alasan = alasanHapusAcuan("Packing", resepPemakaiPacking(id));
+  if (alasan) throw new Error(alasan);
   packing.hapus(id);
 }
 
 export function produkPernahDipakai(id: string, daftar = produk.baca()) {
-  return produkPernahDipakaiContoh.has(id) || daftar.some((item) => item.id !== id &&
-    item.versi.some((versi) => versi.baris.some((baris) => baris.id === id)));
+  return Number(produkPernahDipakaiContoh.has(id)) + daftar.filter((item) => item.id !== id &&
+    item.versi.some((versi) => versi.baris.some((baris) => baris.id === id))).length;
 }
 
 export function hapusProduk(id: string) {
   const item = produk.baca().find((p) => p.id === id && !p.terhapus);
-  if (!item || produkPernahDipakai(id)) return false;
+  if (!item || alasanHapusAcuan("Produk", produkPernahDipakai(id))) return false;
   produk.simpan({ ...item, terhapus: true });
   return true;
 }

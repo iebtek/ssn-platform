@@ -1,4 +1,5 @@
-import { bekukanHarga, nilaiResep, type Bahan, type BarisResep, type Packing, type Produk, type Versi } from "./resep";
+import { bekukanHargaAcuan, nilaiResepAcuan } from "@ssn/domain";
+import type { Bahan, BarisResep, Packing, Produk, Versi } from "./resep";
 
 export const bahanContoh: Bahan[] = [
   { id: "kulit-ayam", nama: "[Contoh] Kulit Ayam", satuan: "g", harga: 32 },
@@ -66,7 +67,7 @@ export const produkContoh = produkAwal.map((produk) => ({
   ...produk,
   versi: produk.versi.map((versi) => versi.status === "Aktif" ? {
     ...versi, jenis: produk.jenis,
-    hargaAktivasi: bekukanHarga(produk.satuan, nilaiResep(produk, versi, produkAwal, bahanContoh).harga,
+    hargaAktivasi: bekukanHargaAcuan(produk.satuan, nilaiResepAcuan(produk, versi, produkAwal, bahanContoh).harga,
       versi.kemasan, packingContoh, bahanContoh),
   } : versi),
 }));
