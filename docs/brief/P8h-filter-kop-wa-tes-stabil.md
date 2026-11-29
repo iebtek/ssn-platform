@@ -68,3 +68,11 @@ Wilayah tambahan: `_bersama/dialog-kirim-wa.tsx`, `_bersama/kirim-wa.tsx`, tes y
 ### C#1 — P8h1 revisi 2 (owner 29 Nov)
 1. Tombol **Hapus** di bilah Acuan Packing terdorong ke ujung kiri karena `mr-auto`. Hapus kelas itu: tombol merusak menempel di kelompok tombol kanan, urutan `[Hapus] [Batal] [Simpan]` / `[Hapus] [Cetak] [Ubah]`, sama dengan Void di `rencana-produksi/form-rencana.tsx` dan `log-produksi/form-log.tsx` (U31). Gambar `referensi-owner-p8h/05-hapus-terlalu-kiri.png`.
 2. Periksa ulang **semua tata letak baru** di P8h1 (bilah Acuan Packing, tombol Cetak di kepala detail untuk Inventory, layar Cetak Acuan Packing) terhadap layar yang sudah ada, sesuai aturan baru AGENTS.md "Contoh dulu sebelum menata". Tulis di DEV layar contoh yang ditiru untuk tiap tata letak. Bila ada yang tidak punya contoh, laporkan ke PM, jangan mengarang.
+
+## C#2 — P8h4 Harga Produk hanya Owner (owner 29 Nov, PRD 199)
+Cabang `codex/p8h4` dari `origin/main` (`.worktrees/p4`, jalur 2). Wilayah: `harga-produk/**`, `tests/p8h4-*`.
+1. Di menu **Penjualan ▸ Harga Produk**, hanya peran **Owner** yang bisa mengubah Harga Jual. Manager dan Inventory melihat daftar dan harga yang sama, tanpa isian/tombol ubah (hanya-baca).
+2. Contoh pola yang ditiru (aturan AGENTS.md "Contoh dulu sebelum menata"): `acuan-packing/page.tsx` `bolehUbah` (peran dari `useAkses`), lalu tampilan hanya-baca seperti Acuan Packing untuk Inventory. Jangan membuat pola tampilan baru; sebut layar contoh di DEV.
+3. Harga per baris di Nota Penjualan **tidak berubah** (tetap bisa diubah pembuat nota, PRD 73).
+4. Tes: Owner bisa mengubah dan menyimpan; Manager dan Inventory tidak melihat isian ubah. Cek 360 px.
+5. Catat di DEV bahwa RLS fase 2 harus membatasi tulis harga ke Owner (PRD 199).
