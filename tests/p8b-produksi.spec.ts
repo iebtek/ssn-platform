@@ -352,7 +352,7 @@ for (const tema of ["terang", "gelap"]) {
     await input("Dipacking " + botol150).fill("5");
     const packingPertama = page.getByRole("table", { name: "Packing ke-1" });
     await expect(packingPertama.getByText("isi 150 g · total 750 g")).toBeVisible();
-    await expect(packingPertama.getByText(/Dibuang sebelum dikemas/)).toHaveCount(0);
+    await expect(packingPertama.getByText(/Terbuang karena gagal QC/)).toHaveCount(0);
     await input("Dipacking " + botol150).fill("20");
     await input("Tidak lolos QC " + botol150).fill("2");
     await input("Dipacking " + botol250).fill("10");
@@ -378,17 +378,17 @@ for (const tema of ["terang", "gelap"]) {
     await expect(page.getByRole("alert").filter({ hasText: "Melebihi sisa belum dikemas" })).toContainText("1.200 g, dibutuhkan 1.250 g");
     await tangkap("log-packing-2");
     await input("Dipacking " + pouch).fill("4");
-    await input("Dibuang sebelum dikemas").fill("50");
-    await expect(page.getByText("Dibuang sebelum dikemas (g)", { exact: true })).toBeVisible();
+    await input("Terbuang karena gagal QC").fill("50");
+    await expect(page.getByText("Terbuang karena gagal QC (g)", { exact: true })).toBeVisible();
     if (tema === "terang" && process.env.P8B_SCREENSHOTS) {
-      await input("Dibuang sebelum dikemas").evaluate((el: HTMLElement) => {
+      await input("Terbuang karena gagal QC").evaluate((el: HTMLElement) => {
         el.blur();
         el.scrollIntoView({ block: "center" });
       });
       await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8e2/log-dibuang-" + lebar + ".png", animations: "disabled" });
     }
     await aksi("Simpan packing").click();
-    await expect(page.getByRole("alert").filter({ hasText: "Isi Catatan QC bila ada yang dibuang sebelum dikemas" })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "Isi Catatan QC bila ada yang terbuang karena gagal QC" })).toBeVisible();
     await input("Catatan QC").fill("QC packing kedua diperiksa");
     await kirim("Simpan packing");
     await aksi("Selesaikan Log").click();
@@ -398,6 +398,7 @@ for (const tema of ["terang", "gelap"]) {
     await aksi("Selesaikan").click();
     await expect(page.locator("[data-ringkasan]")).toContainText("650 g · 7,2%");
     await expect(page.getByRole("heading", { name: "Modal Aktual" })).toBeVisible();
+    await expect(page.getByRole("table", { name: "Ringkasan Tahap" })).toContainText("Terbuang karena gagal QC 50 g");
     await tahap(2);
     await kartuFaseSatu();
     await kotakRingkasan("Waste");
@@ -416,6 +417,7 @@ for (const tema of ["terang", "gelap"]) {
       await expect(cetak.getByText("[Contoh] Kulit Ayam", { exact: true })).toBeVisible();
       await expect(cetak.getByRole("table", { name: "Ringkasan Tahap" })).toContainText(pouch);
       await expect(cetak).toContainText("650 g · 7,2%");
+      await expect(cetak.getByRole("table", { name: "Ringkasan Tahap" })).toContainText("Terbuang karena gagal QC 50 g");
       await expect(page.getByRole("link", { name: "Kembali ke Log Produksi" })).toBeHidden();
       await expect(page.getByText("Log Produksi selesai.", { exact: true })).toBeHidden();
       await expect(page.getByText("Prototipe · data contoh, belum tersimpan")).toBeHidden();
@@ -497,12 +499,12 @@ for (const tema of ["terang", "gelap"]) {
     await input("Hasil Real").fill("400");
     await kirim("Simpan hasil masak");
     await expect(input("Dipacking [Contoh] Plastik isi 10 pcs")).toBeVisible();
-    await expect(page.getByText("Dibuang sebelum dikemas (pcs)", { exact: true })).toBeVisible();
+    await expect(page.getByText("Terbuang karena gagal QC (pcs)", { exact: true })).toBeVisible();
     await expect(aksi("Selesaikan Log")).toHaveCount(0);
     await tangkap("log-packing-wonton");
-    await input("Dibuang sebelum dikemas").fill("2");
+    await input("Terbuang karena gagal QC").fill("2");
     await aksi("Simpan packing").click();
-    await expect(page.getByRole("alert").filter({ hasText: "Isi Catatan QC bila ada yang dibuang sebelum dikemas" })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "Isi Catatan QC bila ada yang terbuang karena gagal QC" })).toBeVisible();
     expect(permintaan).toEqual([]);
   });
 }

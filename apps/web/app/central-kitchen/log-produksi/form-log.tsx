@@ -25,6 +25,7 @@ import style from "./form.module.css";
 type IsianPacking = { tanggal: string; pic: string; baris: { id: JenisKemasan; jumlah: string; gagal: string }[]; dibuang: string; catatan: string; indeks: number };
 const n = (v: string) => desimal(v) ?? 0;
 const persen = (v: number) => formatNumber(Math.round(v * 10) / 10) + "%";
+const labelTerbuang = "Terbuang karena gagal QC";
 const keteranganSubProduk = "Jenis produk ini adalah Sub Produk. Hasil masak langsung masuk stok.";
 const uang = (v: number) => formatRupiah(Math.round(v));
 
@@ -130,8 +131,8 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
     if (pending.baris.some((r) => !Number.isInteger(n(r.jumlah)) || !Number.isInteger(n(r.gagal)) || n(r.gagal) > n(r.jumlah)))
       return setGalat("Jumlah packing harus bulat. Tidak lolos QC tidak boleh melebihi jumlah dipacking.");
     const ukuran = ukuranPacking(p.id, dataPending);
-    if (pending.dibuang && desimal(pending.dibuang) === undefined) return setGalat("Isi jumlah dibuang sebelum dikemas dengan angka yang valid.");
-    if (ukuran.terpakai <= 0) return setGalat("Isi jumlah dipacking atau jumlah yang dibuang sebelum dikemas.");
+    if (pending.dibuang && desimal(pending.dibuang) === undefined) return setGalat("Isi jumlah terbuang karena gagal QC dengan angka yang valid.");
+    if (ukuran.terpakai <= 0) return setGalat("Isi jumlah dipacking atau jumlah terbuang karena gagal QC.");
     if (sisa < 0) {
       const tersedia = sisa + ukuran.terpakai;
       const [jenis] = dataPending.baris;
@@ -141,7 +142,7 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
         : "";
       return setGalat("Melebihi sisa belum dikemas Log ini. Tersedia " + qty(tersedia) + ", dibutuhkan " + qty(ukuran.terpakai) + "." + batas);
     }
-    if ((pending.dibuang !== "" || ukuran.gagal > 0 || waste.diAtas) && !pending.catatan.trim()) return setGalat("Isi Catatan QC bila ada yang dibuang sebelum dikemas, tidak lolos QC, atau waste di atas toleransi.");
+    if ((pending.dibuang !== "" || ukuran.gagal > 0 || waste.diAtas) && !pending.catatan.trim()) return setGalat("Isi Catatan QC bila ada yang terbuang karena gagal QC, kemasan tidak lolos QC, atau waste di atas toleransi.");
     setGalat(""); setDialog("packing");
   }
   function konfirmasi() {
@@ -209,7 +210,7 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
         ...log.packing.map((v, i) => ({ id: String(i), nilai: [
           "Packing ke-" + (i + 1), tanggalID(v.tanggal),
           [...v.baris.map((x) => acuanPacking[x.id].nama),
-            ...(v.dibuang ? ["Dibuang sebelum dikemas " + qty(v.dibuang)] : [])].join(" · "),
+            ...(v.dibuang ? [labelTerbuang + " " + qty(v.dibuang)] : [])].join(" · "),
           v.baris.map((x) => formatNumber(x.jumlah - x.gagal)).join(" · ") || "—",
         ] })),
       ],
@@ -310,7 +311,7 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
               <p className="text-xs text-muted-foreground">{rincianIsi(r.id, r.jumlah)}</p></div>,
             r.jumlah, r.gagal, r.jumlah - r.gagal],
           }))} />
-        {pack.dibuang > 0 && <p>Dibuang sebelum dikemas {qty(pack.dibuang)}</p>}
+        {pack.dibuang > 0 && <p>{labelTerbuang} {qty(pack.dibuang)}</p>}
         {pack.catatan && <p className="break-words text-sm text-muted-foreground">{pack.catatan}</p>}
       </Card>)}
       {pending && p && <Card className={kartuIsian}>
@@ -334,13 +335,13 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
               ] };
           })} />
         <div className="max-w-56">
-          <Isian id="dibuang" label={"Dibuang sebelum dikemas (" + satuan + ")"}>
-            <Angka id="dibuang" label="Dibuang sebelum dikemas" nilai={pending.dibuang}
+          <Isian id="dibuang" label={labelTerbuang + " (" + satuan + ")"}>
+            <Angka id="dibuang" label={labelTerbuang} nilai={pending.dibuang}
               ubah={(dibuang) => ubahPacking((v) => ({ ...v, dibuang }))} />
           </Isian>
         </div>
       </Card>}
-      {pending && <KartuCatatan judul="Catatan QC" placeholder="Wajib bila ada yang dibuang atau tidak lolos QC"
+      {pending && <KartuCatatan judul="Catatan QC" placeholder="Wajib bila ada yang terbuang karena gagal QC atau kemasan tidak lolos QC"
         value={pending.catatan} onChange={(e) => ubahPacking((v) => ({ ...v, catatan: e.target.value }))} />}
       {bagian.map(({ judul, kolom, angka, baris }, i) => <Card key={judul} className={kartuIsian}>
         <h2 className="font-semibold">{judul}</h2>
