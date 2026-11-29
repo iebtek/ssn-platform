@@ -100,8 +100,8 @@ function PilihBarang({ nilai, tutup, terapkan, daftar, harga }: {
   );
 }
 
-function Rincian({ nota, edit, tambah, ubah, hapus, minus, daftar }: {
-  nota: Nota; edit: boolean; tambah: () => void; ubah: (id: Barang["id"], nilai: Partial<Baris>) => void;
+function Rincian({ nota, edit, bolehUbahHarga, tambah, ubah, hapus, minus, daftar }: {
+  nota: Nota; edit: boolean; bolehUbahHarga: boolean; tambah: () => void; ubah: (id: Barang["id"], nilai: Partial<Baris>) => void;
   hapus: (id: Barang["id"]) => void; minus: ReturnType<typeof cekStok>;
   daftar: Nota[];
 }) {
@@ -146,7 +146,7 @@ function Rincian({ nota, edit, tambah, ubah, hapus, minus, daftar }: {
                   {gagal && <p className="mt-0.5 whitespace-nowrap text-xs text-warning-foreground">⚠ stok kurang {formatNumber(-gagal.jadi)}</p>}
                 </div> : r.jumlah ? formatNumber(angka(r.jumlah) ?? 0) : "—"}</TableCell>
                 <TableCell>{p.satuan}</TableCell>
-                <TableCell angka>{edit ? <div className="ml-auto w-28 [&_input]:text-right">
+                <TableCell angka>{edit && bolehUbahHarga ? <div className="ml-auto w-28 [&_input]:text-right">
                   <label className="sr-only" htmlFor={"harga-" + p.id}>Harga Jual {p.nama}</label>
                   <Angka id={"harga-" + p.id} desimal={3} placeholder="Belum ada harga" value={r.harga} ubah={(harga) => ubah(p.id, { harga })} />
                 </div> : r.harga ? formatRupiah(angka(r.harga) ?? 0) : "—"}</TableCell>
@@ -167,6 +167,7 @@ export default function Penjualan() {
   const [hari] = useState(hariIni);
   const { nota: daftar, harga } = usePenjualanContoh();
   const akses = useAkses();
+  const bolehUbahHarga = akses.status === "aktif" && (akses.peran === "owner" || akses.peran === "manager");
   const [nota, setNota] = useState<Nota>();
   const [edit, setEdit] = useState(false);
   const [cari, setCari] = useState("");
@@ -196,6 +197,10 @@ export default function Penjualan() {
     if (!nota) return false;
     if (!nota.tanggal || !nota.pembeli) {
       setGalat("Isi tanggal dan pilih Pembeli.");
+      return false;
+    }
+    if (!draf && !bolehUbahHarga && nota.baris.some((r) => angka(r.harga) === undefined)) {
+      setGalat("Ada barang yang belum punya Harga Jual. Minta Owner mengisi Harga Produk, lalu tambahkan ulang barang itu.");
       return false;
     }
     if (!draf && (!nota.baris.length || nota.baris.some((r) => !angka(r.jumlah) || angka(r.harga) === undefined))) {
@@ -279,7 +284,7 @@ export default function Penjualan() {
           </label>
         </div>
       </Card>
-      <Rincian key={nota.nomor + Number(edit)} nota={nota} edit={edit} minus={nota.status === "Draf" ? minus : []} daftar={daftar} tambah={() => setPilih(true)}
+      <Rincian key={nota.nomor + Number(edit)} nota={nota} edit={edit} bolehUbahHarga={bolehUbahHarga} minus={nota.status === "Draf" ? minus : []} daftar={daftar} tambah={() => setPilih(true)}
         ubah={(id, patch) => ubah({ baris: nota.baris.map((r) => r.barang === id ? { ...r, ...patch } : r) })}
         hapus={(id) => ubah({ baris: nota.baris.filter((r) => r.barang !== id) })} />
       {!edit && <Card className={kartuIsian}><RiwayatStatus baris={nota.riwayat} /></Card>}

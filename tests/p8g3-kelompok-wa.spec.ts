@@ -8,7 +8,9 @@ const { PDFDocument, PageSizes } = createRequire(process.cwd() + "/apps/web/pack
 const ck = "/central-kitchen/";
 const teleponContoh = "08" + "0".repeat(7) + "7";
 const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
+const tesInventory = test.extend({
+  storageState: async ({}, pakai) => pakai(await storagePeran("inventory")),
+});
 
 async function bukti(page: Page, info: TestInfo, nama: string) {
   if (!process.env.P8G3_GAMBAR || !info.project.name.startsWith("chromium")) return;
@@ -33,7 +35,11 @@ test("judul kelompok diulang saat varian bersambung ke halaman berikut", () => {
   expect(potongKelompok(row, 2, 2).map(({ judul, lanjutan }) => [judul, lanjutan])).toEqual([[true, true], [true, false]]);
 });
 
-test("Harga Produk dan Atur Barang memakai kelompok varian, form memakai nama lengkap", async ({ page }, info) => {
+const tesHarga = test.extend({
+  storageState: async ({}, pakai) => pakai(await storagePeran("owner")),
+});
+
+tesHarga("Harga Produk dan Atur Barang memakai kelompok varian, form memakai nama lengkap", async ({ page }, info) => {
   await page.goto(ck + "harga-produk/");
   const tabel = page.getByRole("table", { name: "Harga Produk" });
   await expect(tabel.getByRole("columnheader", { name: "Kategori" })).toHaveCount(0);
@@ -58,6 +64,10 @@ test("Harga Produk dan Atur Barang memakai kelompok varian, form memakai nama le
   await expect(tabel.getByText("Refill 250 g", { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(tabel.getByRole("row").filter({ hasText: /Minyak Bawang.*3 varian/ })).toBeVisible();
 
+  const inventory = await storagePeran("inventory");
+  await page.evaluate((simpanan) => {
+    for (const { name, value } of simpanan) localStorage.setItem(name, value);
+  }, inventory.origins[0].localStorage);
   await page.goto(ck + "penjualan-ke-outlet/");
   await tombol(page, "Buat dokumen").click();
   await expect(tombol(page, "Tindakan")).toHaveCount(0);
@@ -75,7 +85,7 @@ test("Harga Produk dan Atur Barang memakai kelompok varian, form memakai nama le
   await expect(page.getByRole("table", { name: "Barang Dijual" }).getByText("[Contoh] Minyak Bawang Botol 150 ml", { exact: true })).toBeVisible();
 });
 
-test("Nota mengirim PDF dan pesan sesuai perangkat", async ({ page, hasTouch }, info) => {
+tesInventory("Nota mengirim PDF dan pesan sesuai perangkat", async ({ page, hasTouch }, info) => {
   await page.addInitScript(() => {
     window.open = (url) => { document.documentElement.dataset.waTujuan = String(url); return null; };
     Object.defineProperty(navigator, "canShare", { value: ({ files }: ShareData) => files?.length === 1 });
