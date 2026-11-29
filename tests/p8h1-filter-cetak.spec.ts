@@ -6,7 +6,9 @@ test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner"))
 async function bukti(page: Page, info: TestInfo, layar: string) {
   const lebar = page.viewportSize()!.width;
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
-  if (process.env.P8H1_GAMBAR && info.project.name.startsWith("chromium")) {
+  const mode = process.env.P8H1_GAMBAR;
+  const direvisi = ["kartu-resep", "kartu-resep-kemasan", "acuan-packing-ubah", "cetak-packing"];
+  if (mode && (mode !== "revisi" || direvisi.includes(layar)) && info.project.name.startsWith("chromium")) {
     await page.screenshot({ path: `docs/modul/produksi-ck/qa-screenshot/p8h1/${layar}-${lebar}.png`,
       animations: "disabled", scale: "css" });
   }
@@ -81,7 +83,7 @@ test("Acuan Packing · Status menyaring daftar dan menghitung hasil pencarian", 
   await bukti(page, info, "acuan-packing");
 });
 
-test("Kartu Resep · kop Snara Food dan tabel packing ikut cetak", async ({ page }, info) => {
+test("Kartu Resep · cetak takaran 1 batch dan satu baris per kemasan jual", async ({ page }, info) => {
   await page.goto("/central-kitchen/acuan-produksi/");
   await page.getByRole("button", { name: "Lihat [Contoh] Minyak Bawang", exact: true }).click();
   await page.getByRole("button", { name: "Cetak kartu resep", exact: true }).click();
@@ -92,11 +94,66 @@ test("Kartu Resep · kop Snara Food dan tabel packing ikut cetak", async ({ page
   await expect(kartu.getByRole("heading", { name: "Kartu Resep · [Contoh] Minyak Bawang", exact: true })).toBeVisible();
   await logo.scrollIntoViewIfNeeded();
   await bukti(page, info, "kartu-resep");
+  if (process.env.P8H1_GAMBAR && info.project.name.startsWith("chromium")) {
+    await kartu.getByRole("heading", { name: "Kemasan jual" }).scrollIntoViewIfNeeded();
+    await bukti(page, info, "kartu-resep-kemasan");
+  }
   await page.emulateMedia({ media: "print" });
   const cetak = page.locator(".kartu-resep-cetak");
   await expect(cetak.getByRole("img", { name: "Logo Snara Food", exact: true })).toBeVisible();
-  const packing = cetak.getByRole("table", { name: "Bahan packing" });
-  await expect(packing.getByRole("columnheader")).toHaveText(["Kemasan / Bahan packing", "Jumlah", "Satuan"]);
-  await expect(packing.getByRole("row").filter({ hasText: "Segel Botol" }).first().getByRole("cell"))
-    .toHaveText(["[Contoh] Segel Botol", "1", "pcs"]);
+  const takaran = cetak.getByRole("table", { name: "Takaran untuk 1 batch" });
+  await expect(takaran.getByRole("columnheader")).toHaveText(["No", "Bahan", "Takaran (1 batch)", "Catatan"]);
+  await expect(takaran.getByRole("row").filter({ hasText: "Kulit Ayam" }).getByRole("cell"))
+    .toHaveText(["1", "[Contoh] Kulit Ayam", "3.000 g", "Berat sebelum diproses / Berat setelah diproses"]);
+  const packing = cetak.getByRole("table", { name: "Kemasan jual" });
+  await expect(packing.getByRole("columnheader")).toHaveText(["Kemasan", "Isi per kemasan"]);
+  await expect(packing.getByRole("cell")).toHaveText([
+    "[Contoh] Botol 150 ml", "150 g", "[Contoh] Botol 250 ml", "250 g", "[Contoh] Refill Pouch 250 g", "250 g",
+  ]);
+});
+
+test("Acuan Packing · Hapus tersedia saat Ubah dan Cetak tersedia saat Lihat", async ({ page }, info) => {
+  await page.goto("/central-kitchen/acuan-packing/");
+  const nama = "[Contoh] Botol 150 ml";
+  const tombol = (name: string) => page.getByRole("button", { name, exact: true });
+  await tombol("Ubah " + nama).click();
+  await expect(tombol("Cetak")).toHaveCount(0);
+  await expect(tombol("Simpan")).toBeVisible();
+  await tombol("Hapus").scrollIntoViewIfNeeded();
+  await bukti(page, info, "acuan-packing-ubah");
+  await tombol("Hapus").click();
+  const dipakai = page.getByRole("dialog", { name: "Acuan Packing masih dipakai" });
+  await expect(dipakai).toBeVisible();
+  await expect(dipakai.getByRole("button", { name: "Hapus Acuan Packing" })).toHaveCount(0);
+  await dipakai.getByRole("button", { name: "Kembali" }).click();
+  await expect(tombol("Simpan")).toBeVisible();
+  await tombol("Batal").click();
+  await tombol("Lihat " + nama).click();
+  await tombol("Cetak").click();
+  const preview = page.getByRole("article");
+  const logo = preview.getByRole("img", { name: "Logo Snara Food" });
+  await expect.poll(() => logo.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+  await expect(preview.getByRole("heading", { name: "Acuan Packing · " + nama, exact: true })).toBeVisible();
+  await logo.scrollIntoViewIfNeeded();
+  await bukti(page, info, "cetak-packing");
+  await expect(tombol("Kirim ke WA")).toHaveCount(0);
+  await page.emulateMedia({ media: "print" });
+  const cetak = page.locator(".kartu-resep-cetak");
+  await expect(cetak.getByRole("img", { name: "Logo Snara Food" })).toBeVisible();
+  for (const teks of ["Kode", "PK-003", "Satuan kemasan", "botol", "Status", "Aktif", "Disetujui · Owner / Manager"]) {
+    await expect(cetak.getByText(teks, { exact: true })).toBeVisible();
+  }
+  const komposisi = cetak.getByRole("table", { name: "Komposisi untuk 1 kemasan" });
+  await expect(komposisi.getByRole("columnheader")).toHaveText(["No", "Bahan", "Jumlah", "Satuan"]);
+  await expect(komposisi.getByRole("cell")).toHaveText([
+    "1", nama, "1", "pcs", "2", "[Contoh] Segel Botol", "1", "pcs",
+    "3", "[Contoh] Label Roll 10×15", "1", "pcs",
+  ]);
+  await expect(cetak).toContainText(/Dicetak.+· Owner/);
+  await expect(cetak).not.toContainText(/Rp|Modal|Subtotal/);
+  await expect(page.getByRole("navigation", { name: "Jejak halaman" })).toHaveCount(0);
+  await page.emulateMedia({ media: "screen" });
+  await page.getByRole("link", { name: "Kembali ke Acuan Packing" }).click();
+  await expect(tombol("Ubah")).toBeVisible();
+  await expect(page.getByText("PK-003 · " + nama)).toBeVisible();
 });

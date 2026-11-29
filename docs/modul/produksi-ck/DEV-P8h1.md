@@ -7,4 +7,10 @@
 | Acuan Packing | Filter Aktif dan Nonaktif ditambahkan. Hitungan mengikuti pencarian, dan perubahan filter mengembalikan daftar ke halaman pertama. |
 | Acuan Produksi | Kolom Versi aktif dan Draf sudah menampilkan lencana masing-masing. Daftar tidak memiliki kolom Status tersendiri. |
 
-Kartu resep memakai `KopCetak` Snara Food pada tampilan dan media cetak. Versi dan tanggal berlaku berada di bawah kop. Susunan satu baris per bahan packing mengikuti PRD 193.
+Kartu resep memakai `KopCetak` Snara Food pada tampilan dan media cetak. Versi dan tanggal berlaku berada di bawah kop.
+
+## Revisi Owner 29 Nov
+
+- PRD 195–196 mengatur takaran 1 batch dan satu baris per varian Kemasan jual. Catatan penyusutan tetap dicetak per bahan yang menyusut.
+- PRD 197 menambahkan Hapus di mode Ubah pada Acuan Packing tersimpan. Mode Lihat dan Ubah memakai dialog serta aturan pemakaian yang sama. Hapus tetap untuk Owner dan Manager.
+- Cetak tersedia di mode Lihat pada Acuan Packing tersimpan bagi pengguna yang bisa membukanya. Kartu resep dan cetak Acuan Packing berbagi lembar A4, kop, dan kaki cetakan. Komposisi Acuan Packing dicetak per bahan, tanpa harga atau Kirim ke WA.

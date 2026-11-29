@@ -24,6 +24,7 @@ import {
   useDaftarPacking, useDaftarProduk, useSatuanKemasan,
 } from "../acuan-produksi/data-acuan";
 import { modalPacking, type Packing } from "../acuan-produksi/resep";
+import { CetakPacking } from "./cetak";
 
 const judul = "Acuan Packing";
 const alamat = "/central-kitchen/acuan-packing/";
@@ -43,6 +44,7 @@ export default function AcuanPacking() {
   const namaSatuan = (id?: string) => satuan.find((s) => s.id === id)?.nama ?? "";
   const [item, pilih] = useState<Packing>();
   const [ubah, setUbah] = useState(false);
+  const [cetak, setCetak] = useState(false);
   const [atur, setAtur] = useState(false);
   const [aturSatuan, setAturSatuan] = useState(false);
   const [konfirmasiHapus, setKonfirmasiHapus] = useState(false);
@@ -102,6 +104,10 @@ export default function AcuanPacking() {
   const kolom = edit ? [...kolomForm, { nama: "Aksi", ikon: true }] : kolomForm;
   const umpan = <UmpanAcuan galat={galat} pesan={pesan} />;
 
+  if (item && tersimpan && !edit && cetak) {
+    return <CetakPacking packing={item} satuan={satuanItem} href={alamat} kembali={() => setCetak(false)} />;
+  }
+
   return <div className="flex min-w-0 flex-1 flex-col gap-4">
     {!item ? <section className="flex min-w-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -134,13 +140,17 @@ export default function AcuanPacking() {
         ...baris.map(({ bahan, subtotal }) => ({ label: bahan.nama, nilai: rupiah(subtotal) })),
         { label: labelModal, nilai: modal, garis: true, tebal: true },
       ]} />}
-      bilah={bolehUbah && <BilahAcuan label={labelModal} nilai={modal}>
-        {!edit && tersimpan && <Button className={tombolUtamaHP + " text-red-900 dark:text-red-200"} variant="outline"
+      bilah={(bolehUbah || tersimpan) && <BilahAcuan label={labelModal} nilai={modal}>
+        {bolehUbah && tersimpan && <Button className={tombolUtamaHP + " mr-auto text-red-900 dark:text-red-200"} variant="outline"
           onClick={() => setKonfirmasiHapus(true)}>Hapus</Button>}
         {edit ? <>
           <Button className={tombolUtamaHP} variant="outline" onClick={() => buka()}>Batal</Button>
           <Button className={tombolUtamaHP} onClick={simpan}>Simpan</Button>
-        </> : <Button className={tombolUtamaHP} onClick={() => buka(item, true)}>Ubah</Button>}
+        </> : <>
+          {tersimpan && <Button className={tombolUtamaHP} variant={bolehUbah ? "outline" : "default"}
+            onClick={() => setCetak(true)}>Cetak</Button>}
+          {bolehUbah && <Button className={tombolUtamaHP} onClick={() => buka(item, true)}>Ubah</Button>}
+        </>}
       </BilahAcuan>}>
       <Kartu judul="Informasi">
         <div className="grid min-w-0 gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
