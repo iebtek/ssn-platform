@@ -7,7 +7,9 @@ const wonton = "[Contoh] Wonton Plastik isi 10 pcs";
 const cup = "[Contoh] Cup Sablon 16 oz";
 const tombol = (page: Page, nama: string) => page.getByRole("button", { name: nama, exact: true });
 
-test.use({ storageState: async ({}, simpan) => simpan(await storagePeran("inventory")) });
+const tesInventory = test.extend({
+  storageState: async ({}, pakai) => pakai(await storagePeran("inventory")),
+});
 
 async function bukti(page: Page, info: TestInfo, layar: number) {
   if (!process.env.P8F_GAMBAR || !info.project.name.startsWith("chromium")) return;
@@ -23,7 +25,11 @@ async function cekDaftar(page: Page) {
   expect(Math.abs(bilah!.height - tombol!.height)).toBeLessThanOrEqual(1);
 }
 
-test("harga baru dipakai Penjualan dan stok kurang bisa difinalkan", async ({ page }, info) => {
+const tesHarga = test.extend({
+  storageState: async ({}, pakai) => pakai(await storagePeran("owner")),
+});
+
+tesHarga("harga baru dipakai Penjualan dan stok kurang bisa difinalkan", async ({ page }, info) => {
   await page.goto(ck + "harga-produk/");
   await expect(page.getByRole("heading", { name: "Harga Produk" })).toBeVisible();
   const menu = page.getByRole("navigation", { name: "Jejak halaman" });
@@ -43,6 +49,10 @@ test("harga baru dipakai Penjualan dan stok kurang bisa difinalkan", async ({ pa
   await ubahan.getByRole("button", { name: /^Simpan( perubahan)?$/ }).click();
   await expect(page.getByRole("status").filter({ hasText: "Harga jual tersimpan." })).toBeVisible();
 
+  const manager = await storagePeran("manager");
+  await page.evaluate((simpanan) => {
+    for (const { name, value } of simpanan) localStorage.setItem(name, value);
+  }, manager.origins[0].localStorage);
   await page.goto(ck + "penjualan-ke-outlet/");
   await cekDaftar(page);
   await bukti(page, info, 3);
@@ -111,7 +121,7 @@ test("harga baru dipakai Penjualan dan stok kurang bisa difinalkan", async ({ pa
   await expect(tombol(page, "Buat dokumen")).toBeVisible();
 });
 
-test("Inventory menyimpan Pembeli di database dengan pola Supplier", async ({ page }, info) => {
+tesInventory("Inventory menyimpan Pembeli di database dengan pola Supplier", async ({ page }, info) => {
   const nama = "[Contoh] Pembeli " + crypto.randomUUID().slice(0, 6);
   await page.goto(ck + "data-pembeli/");
   await cekDaftar(page);

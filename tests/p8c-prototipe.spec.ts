@@ -69,10 +69,13 @@ test("P8c · Penjualan dari draf sampai final, cetak dan Void", async ({ page },
   await foto(page, info, "barang-penjualan");
   await btn(page, "Terapkan").click();
   const jumlah = page.getByLabel("Jumlah [Contoh] Wonton Plastik isi 10 pcs", { exact: true });
-  const harga = page.getByLabel("Harga Jual [Contoh] Wonton Plastik isi 10 pcs", { exact: true });
-  await expect(harga).toHaveValue(/15\.000/);
+  const tabel = page.getByRole("table", { name: "Barang Dijual" });
+  await expect(tabel.getByRole("textbox", { name: /^Harga Jual / })).toHaveCount(0);
+  await expect(tabel.getByRole("row", { name: /Wonton Plastik isi 10 pcs/ })
+    .getByRole("cell", { name: "Rp15.000", exact: true }).first()).toBeVisible();
   await jumlah.fill("25");
-  await expect(page.getByLabel("Harga Jual [Contoh] Kerupuk Kemasan", { exact: true })).toHaveValue(/12\.000/);
+  await expect(tabel.getByRole("row", { name: /Kerupuk Kemasan/ })
+    .getByRole("cell", { name: "Rp12.000", exact: true }).first()).toBeVisible();
   await page.getByLabel("Jumlah [Contoh] Kerupuk Kemasan", { exact: true }).fill("2");
   await btn(page, "Simpan Draf").click();
   await expect(page.getByRole("status").filter({ hasText: "tersimpan sebagai draf" })).toBeVisible();
@@ -95,8 +98,7 @@ test("P8c · Penjualan dari draf sampai final, cetak dan Void", async ({ page },
   await expect(kurang.getByRole("table")).toContainText("−5");
   await btn(page, "Batal").click();
   await jumlah.fill("20");
-  await harga.fill("2000");
-  await expect(page.getByRole("region", { name: "Ringkasan" })).toContainText(/64\.000/);
+  await expect(page.getByRole("region", { name: "Ringkasan" })).toContainText(/324\.000/);
   await btn(page, "Final").click();
   await btn(page, "Ya, Simpan").click();
   await expect(page.getByRole("status").filter({ hasText: "tersimpan." })).toBeVisible();
@@ -110,7 +112,7 @@ test("P8c · Penjualan dari draf sampai final, cetak dan Void", async ({ page },
   await page.emulateMedia({ media: "print" });
   const nota = page.locator(".nota-outlet");
   await expect(nota.getByRole("img", { name: "Logo Snara Food" })).toBeVisible();
-  await expect(nota).toContainText(/64\.000/);
+  await expect(nota).toContainText(/324\.000/);
   if (info.project.name.startsWith("chromium")) {
     const pdf = await page.pdf({ preferCSSPageSize: true });
     expect(pdf.toString("latin1")).toMatch(/\/MediaBox\s*\[\s*0\s+0\s+59[45](?:\.\d+)?\s+84[12](?:\.\d+)?/);

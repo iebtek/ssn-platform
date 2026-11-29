@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
+import { useAkses } from "../../masuk/sesi";
 import { Angka } from "../bahan-baku/angka";
 import { ProductFilter } from "../_bersama/filter";
 import { formatRupiah } from "../_bersama/isian";
@@ -15,6 +16,8 @@ const judul = "Harga Produk";
 const persentase = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export default function HargaProduk() {
+  const akses = useAkses();
+  const bolehUbah = akses.status === "aktif" && akses.peran === "owner";
   const { harga } = usePenjualanContoh();
   const [baru, setBaru] = useState<Partial<Record<IdBarang, string>>>({});
   const [cari, setCari] = useState("");
@@ -22,14 +25,14 @@ export default function HargaProduk() {
   const [kategori, setKategori] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [pesan, setPesan] = useState("");
-  const perubahan = katalogJual.filter(({ id }) => {
+  const perubahan = bolehUbah ? katalogJual.filter(({ id }) => {
     const lama = hargaJual(id, harga);
     return baru[id] !== undefined && baru[id] !== (lama === null ? "" : String(lama));
-  });
+  }) : [];
   const salah = perubahan.some(({ id }) => baru[id] !== "" && angka(baru[id]!) === undefined);
 
   function simpan() {
-    if (salah || !perubahan.length) return;
+    if (!bolehUbah || salah || !perubahan.length) return;
     simpanHarga(Object.fromEntries(perubahan.map(({ id }) => [id, angka(baru[id]!) ?? null])));
     setBaru({});
     setPesan("Harga jual tersimpan.");
@@ -41,7 +44,7 @@ export default function HargaProduk() {
         <h1 className={judulHalaman}>{judul}</h1>
         <p className="hidden text-muted-foreground md:block">Harga jual untuk semua pembeli. Menjadi harga awal di Penjualan dan masih bisa diubah per baris.</p>
       </header>
-      {pesan && <PesanInduk>{pesan}</PesanInduk>}
+      {bolehUbah && pesan && <PesanInduk>{pesan}</PesanInduk>}
       <TabelCK judul={judul} kolom={["Barang", "Satuan", "Modal", "Harga Jual", "Margin"]}
         kolomAngka={["Modal", "Harga Jual", "Margin"]} sembunyiHP={["Satuan", "Modal"]}
         ringkas page={page} setPage={setPage}
@@ -53,7 +56,7 @@ export default function HargaProduk() {
         </>}
         rows={kelompokJual(cari, jenis, kategori).flatMap((g) => g.barang.map((b) => {
           const lama = hargaJual(b.id, harga);
-          const nilai = baru[b.id] ?? (lama === null ? "" : String(lama));
+          const nilai = (bolehUbah ? baru[b.id] : undefined) ?? (lama === null ? "" : String(lama));
           const nominal = angka(nilai);
           const margin = nominal === undefined ? undefined : nominal - b.modal;
           const berubah = perubahan.includes(b);
@@ -76,11 +79,11 @@ export default function HargaProduk() {
               <span className="block text-xs text-muted-foreground md:hidden">Modal {formatRupiah(b.modal)}</span>
             </div>,
             b.satuan, formatRupiah(b.modal),
-            <div key="harga" className={"ml-auto w-24 md:w-32 [&_input]:text-right [&_input]:placeholder:text-[0.65rem] md:[&_input]:placeholder:text-xs " + (diBawah ? "[&_input]:border-destructive" : "")}>
+            bolehUbah ? <div key="harga" className={"ml-auto w-24 md:w-32 [&_input]:text-right [&_input]:placeholder:text-[0.65rem] md:[&_input]:placeholder:text-xs " + (diBawah ? "[&_input]:border-destructive" : "")}>
               <label htmlFor={"harga-jual-" + b.id} className="sr-only">Harga Jual {b.nama}</label>
               <Angka id={"harga-jual-" + b.id} value={nilai} desimal={3}
                 placeholder="Belum ada harga" ubah={(v) => { setPesan(""); setBaru((asal) => ({ ...asal, [b.id]: v })); }} />
-            </div>,
+            </div> : lama === null ? "—" : formatRupiah(lama),
             <div key="margin" className={diBawah ? "text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]" : ""}>
               <span className="md:hidden">{persen}</span>
               <span className="hidden md:inline">{margin === undefined ? "—" : formatRupiah(margin)}</span>
