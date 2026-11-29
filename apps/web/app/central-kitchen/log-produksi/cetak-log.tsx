@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import logo from "../../../../../docs/bahan-desain/logo-seblak-ngambek.png";
+import { KopCetak } from "../_bersama/kop-cetak";
 import style from "./form.module.css";
 
 type BarisCetak = { id: string; nilai: (string | number)[]; kelompok?: boolean; turunan?: BarisCetak[] };
@@ -17,11 +17,7 @@ export function CetakLog({ nomor, produk, tanggal, pic, status, bagian, jumlahFo
 }) {
   return createPortal(
     <article aria-label="Cetak Log Produksi" className={style.cetak}>
-      <header>
-        <div><p>Central Kitchen</p><h1>Log Produksi</h1></div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={logo.src} alt="Seblak Ngambek" />
-      </header>
+      <KopCetak judul="Log Produksi" />
       <dl>
         <div><dt>Nomor</dt><dd>{nomor}</dd></div>
         <div><dt>Produk</dt><dd>{produk}</dd></div>

@@ -46,9 +46,19 @@ async function layout(page: Page, lebar: number, dua: boolean) {
 }
 
 for (const tema of ["terang", "gelap"]) {
-  test("P8b · rencana, masak, dua packing, selesai · " + tema, async ({ page, viewport, browserName }) => {
+  test("P8b · rencana, masak, dua packing, selesai · " + tema, async ({ page, viewport, browserName, hasTouch }) => {
     const aksi = (nama: string) => tombol(page, nama);
     const lebar = viewport!.width;
+    const gambarP8h2 = tema === "terang" && process.env.P8H2_SCREENSHOTS && browserName === "chromium";
+    await page.addInitScript(() => {
+      window.open = (url) => { document.documentElement.dataset.waTujuan = String(url); return null; };
+      Object.defineProperty(navigator, "canShare", { value: ({ files }: ShareData) => files?.length === 1 });
+      Object.defineProperty(navigator, "share", { value: async ({ files, text }: ShareData) => {
+        const file = files![0];
+        const awalPdf = await file.slice(0, 5).text();
+        Object.assign(window, { rencanaDibagikan: { nama: file.name, tipe: file.type, teks: text, awalPdf } });
+      } });
+    });
     const permintaan: string[] = [];
     page.on("request", (r) => {
       const p = new URL(r.url()).pathname;
@@ -196,6 +206,7 @@ for (const tema of ["terang", "gelap"]) {
     await tangkap("rencana-daftar");
     await aksi("Buat Rencana").click();
     await expect(page.getByText("Belum ada produk pada tanggal ini.")).toBeVisible();
+    await expect(aksi("Tindakan")).toHaveCount(0);
     const hari = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
     const tanggalTerpakai = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
       .format(new Date(hari + "T00:00:00Z"));
@@ -261,10 +272,46 @@ for (const tema of ["terang", "gelap"]) {
       await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8g2/kebutuhan-" + lebar + ".png", animations: "disabled" });
     }
     await page.evaluate(() => { window.print = () => { document.body.dataset.rencanaDicetak = "ya"; }; });
-    await aksi("Cetak").click();
+    await aksi("Tindakan").click();
+    await expect(page.getByRole("menuitem")).toHaveText(["Cetak", "Kirim ke WA"]);
+    await page.getByRole("menuitem", { name: "Kirim ke WA", exact: true }).click();
+    const wa = page.getByRole("dialog", { name: "Kirim Rencana ke WhatsApp" });
+    await expect(wa.getByRole("textbox", { name: "Penerima" })).toHaveValue("");
+    const pesanWA = wa.getByRole("textbox", { name: "Pesan" });
+    await expect(pesanWA).toHaveValue(/^Halo Tim Dapur,\nberikut Rencana Produksi tanggal .+\(3 produk\)\.\n— Snara Food Central Kitchen$/);
+    const namaPDF = "Rencana-RP-" + hari.replaceAll("-", "") + ".pdf";
+    await expect(wa.getByText(namaPDF, { exact: true })).toBeVisible();
+    await expect(wa.getByRole("status")).toContainText("A4 · 1 halaman");
+    await expect(wa.getByText("PDF akan terunduh. Lampirkan ke chat di WhatsApp Web.")).toBeVisible({ visible: !hasTouch });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
+    if (gambarP8h2) {
+      await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8h2/rencana-wa-" + lebar + ".png", animations: "disabled" });
+    }
+    const teks = "[Contoh] Rencana untuk tim dapur";
+    await pesanWA.fill(teks);
+    const unduhan = hasTouch ? undefined : page.waitForEvent("download");
+    await wa.getByRole("button", { name: "Kirim ke WA", exact: true }).click();
+    await expect(wa).toHaveCount(0);
+    if (unduhan) {
+      expect((await unduhan).suggestedFilename()).toBe(namaPDF);
+      await expect(page.locator("html")).toHaveAttribute("data-wa-tujuan", "https://web.whatsapp.com/send?" + new URLSearchParams({ text: teks }));
+      expect(await page.evaluate(() => Reflect.get(window, "rencanaDibagikan"))).toBeUndefined();
+    } else {
+      expect(await page.evaluate(() => Reflect.get(window, "rencanaDibagikan"))).toEqual({
+        nama: namaPDF, tipe: "application/pdf", teks, awalPdf: "%PDF-",
+      });
+      await expect(page.locator("html")).not.toHaveAttribute("data-wa-tujuan");
+    }
+    await aksi("Tindakan").click();
+    await page.getByRole("menuitem", { name: "Cetak", exact: true }).click();
     await expect(page.locator("body")).toHaveAttribute("data-rencana-dicetak", "ya");
     await page.emulateMedia({ media: "print" });
     const cetakRencana = page.getByRole("article", { name: "Cetak Rencana Produksi" });
+    await expect(cetakRencana.getByRole("img", { name: "Logo Snara Food" })).toBeVisible();
+    await expect(cetakRencana.locator("time")).not.toBeEmpty();
+    if (gambarP8h2) {
+      await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8h2/rencana-cetak-" + lebar + ".png", fullPage: true });
+    }
     await expect(cetakRencana.getByRole("table", { name: "Produk yang dimasak" }).getByRole("row")
       .filter({ hasText: "Botol 150 ml" })).toContainText("30 botol");
     await expect(cetakRencana.getByRole("table", { name: "Kebutuhan bahan" })).toContainText("Bahan packing");
@@ -507,8 +554,11 @@ for (const tema of ["terang", "gelap"]) {
       await expect(page.locator("body")).toHaveAttribute("data-cetak-diminta", "ya");
       await page.emulateMedia({ media: "print" });
       const cetak = page.getByRole("article", { name: "Cetak Log Produksi" });
+      await expect(cetak.getByRole("img", { name: "Logo Snara Food" })).toBeVisible();
+      if (gambarP8h2) {
+        await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8h2/log-cetak-" + lebar + ".png", fullPage: true });
+      }
       await expect(cetak.getByRole("heading", { level: 1 })).toHaveText("Log Produksi");
-      await expect(cetak.getByRole("img", { name: "Seblak Ngambek" })).toBeVisible();
       await expect(cetak.getByText("Tim masak pagi", { exact: true })).toBeVisible();
       await expect(cetak.getByRole("table")).toHaveCount(4);
       await expect(cetak.getByText("[Contoh] Kulit Ayam", { exact: true })).toBeVisible();
@@ -592,6 +642,8 @@ for (const tema of ["terang", "gelap"]) {
     await page.keyboard.press("Escape");
     await expect(diVoid).toBeVisible();
     await expect(selesai).toHaveCount(0);
+    await diVoid.getByRole("button", { name: /Lihat rencana/ }).click();
+    await expect(aksi("Tindakan")).toHaveCount(0);
     await menuProduksi(page, "Log Produksi");
     await aksi("Di luar rencana").click();
     await pilihProduk.click();

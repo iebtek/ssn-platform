@@ -36,8 +36,9 @@ export default function DialogWA({ dokumen, tutup }: { dokumen: DokumenWA; tutup
   async function kirim() {
     if (!pdf || sibuk) return;
     setGalat("");
+    const hp = window.matchMedia("(pointer: coarse)").matches;
     const data = { files: [pdf.berkas], text: pesan };
-    if (navigator.share && navigator.canShare?.({ files: data.files })) {
+    if (hp && navigator.share && navigator.canShare?.({ files: data.files })) {
       setSibuk(true);
       try {
         await navigator.share(data);
@@ -49,8 +50,9 @@ export default function DialogWA({ dokumen, tutup }: { dokumen: DokumenWA; tutup
       }
       return;
     }
-    const nomor = nomorWA(telepon);
-    if (!/^62[1-9]\d{6,12}$/.test(nomor)) {
+    const tujuan = telepon.trim();
+    const nomor = nomorWA(tujuan);
+    if ((hp || tujuan) && (!/^[+\d().\s-]+$/.test(tujuan) || !/^62[1-9]\d{6,12}$/.test(nomor))) {
       setGalat("Isi nomor WhatsApp penerima yang valid.");
       return;
     }
@@ -60,7 +62,10 @@ export default function DialogWA({ dokumen, tutup }: { dokumen: DokumenWA; tutup
     unduh.download = pdf.berkas.name;
     unduh.click();
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    window.open("https://wa.me/" + nomor + "?text=" + encodeURIComponent(pesan), "_blank", "noopener,noreferrer");
+    const query = new URLSearchParams({ text: pesan });
+    if (!hp && nomor) query.set("phone", nomor);
+    const alamat = hp ? "https://wa.me/" + nomor : "https://web.whatsapp.com/send";
+    window.open(alamat + "?" + query, "_blank", "noopener,noreferrer");
     tutup();
   }
 
@@ -86,6 +91,7 @@ export default function DialogWA({ dokumen, tutup }: { dokumen: DokumenWA; tutup
             galat ? "PDF belum tersedia" : "Menyiapkan PDF…"}</span>
         </div>
       </div>
+      <p className="text-xs text-muted-foreground pointer-coarse:hidden">PDF akan terunduh. Lampirkan ke chat di WhatsApp Web.</p>
       {galat && <p role="alert" className="rounded-lg border border-destructive bg-destructive/10 p-2 text-sm">{galat}</p>}
       <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
         <Button variant="outline" onClick={tutup}>Batal</Button>
