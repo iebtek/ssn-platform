@@ -29,12 +29,12 @@ const labelTerbuang = "Terbuang karena gagal QC";
 const keteranganSubProduk = "Jenis produk ini adalah Sub Produk. Hasil masak langsung masuk stok.";
 const uang = (v: number) => formatRupiah(Math.round(v));
 
-function isianPacking(produkId: string, tanggal: string, indeks: number, lama?: Packing): IsianPacking {
+function isianPacking(produkId: string, tanggal: string, indeks: number, lama?: Packing, rencana?: Rencana["packing"]): IsianPacking {
   return {
     tanggal: lama?.tanggal ?? tanggal, pic: lama?.pic ?? "",
     dibuang: lama ? formatNumber(lama.dibuang) : "", catatan: lama?.catatan ?? "", indeks,
     baris: lama?.baris.map((r) => ({ id: r.id, jumlah: formatNumber(r.jumlah), gagal: formatNumber(r.gagal) }))
-      ?? cariProduk(produkId).kemasan.map((r) => ({ id: r.id, jumlah: "", gagal: "" })),
+      ?? cariProduk(produkId).kemasan.map((r) => ({ id: r.id, jumlah: rencana?.[r.id] ? formatNumber(rencana[r.id]!) : "", gagal: "" })),
   };
 }
 
@@ -74,7 +74,7 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
   const kurang = kebutuhan.filter((r) => saldo[r.id] < r.butuh);
   const semuaPacking = log?.packing ?? [];
   const membuatPackingAwal = status === "Dimasak" && !!log && !subProduk && formPacking === undefined;
-  const pending = formPacking ?? (membuatPackingAwal ? isianPacking(log.produk, log.masak.tanggal, 0) : undefined);
+  const pending = formPacking ?? (membuatPackingAwal ? isianPacking(log.produk, log.masak.tanggal, 0, undefined, sesi.rencana.find((r) => r.id === log.rencanaId)?.packing) : undefined);
   const tahapAktif = baca ? 2 : pending || semuaPacking.length > 0 ? 1 : 0;
   const dataPending: Packing | undefined = pending && {
     tanggal: pending.tanggal, pic: pending.pic.trim(), dibuang: n(pending.dibuang), catatan: pending.catatan.trim(),

@@ -11,7 +11,7 @@ export const tanggalID = (iso: string) => new Intl.DateTimeFormat("id-ID", {
   day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC",
 }).format(new Date(iso + "T00:00:00Z"));
 
-export type Rencana = { id: string; tanggal: string; produk: string; batch: number; pic: string; prioritas: string; nomorLog?: string; void?: boolean };
+export type Rencana = { id: string; tanggal: string; produk: string; batch: number; pic: string; prioritas: string; nomorLog?: string; packing?: Partial<Record<JenisKemasan, number>>; dibuatOleh?: string; void?: boolean };
 export type LogMasak = { tanggal: string; batch: number; hasil: number; pic: string; catatan: string; timbang: Partial<Record<Bahan, number>> };
 export type KemasanDipacking = { id: JenisKemasan; jumlah: number; gagal: number };
 export type Packing = { tanggal: string; pic: string; baris: KemasanDipacking[]; dibuang: number; catatan: string };
@@ -32,10 +32,6 @@ export function idBaru(awalan: "RP" | "LP", tanggal: string) {
 }
 export function desimal(teks: string) {
   try { return parseNonNegativeNumber(teks); } catch { return undefined; }
-}
-export function ketikJumlah(teks: string) {
-  const [bulat = "", ...pecahan] = teks.replace(/[^\d,]/g, "").split(",");
-  return bulat.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (pecahan.length ? "," + pecahan.join("") : "");
 }
 export function ukuranPacking(produk: string, packing: Packing) {
   const p = cariProduk(produk);

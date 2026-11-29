@@ -235,10 +235,55 @@ for (const tema of ["terang", "gelap"]) {
     await aksi("Simpan").click();
     await expect(page.getByRole("alert").filter({ hasText: "Batch minimal 1" })).toBeVisible();
     await input("Batch " + minyak).fill("2");
+    await expect(page.getByRole("textbox", { name: /Jumlah .*Adonan Wonton/ })).toHaveCount(0);
+    const botolRencana = input("Jumlah Botol 150 ml " + minyak);
+    await botolRencana.fill("61");
+    await aksi("Simpan").click();
+    await expect(page.getByRole("alert").filter({ hasText: "melebihi hasil standar" })).toBeVisible();
+    await botolRencana.fill("30");
+    await input("Jumlah Refill 250 g " + minyak).fill("10");
+    await expect(page.getByText("botol · total 4.500 g", { exact: true })).toBeVisible();
+    await expect(page.getByText("Sisa belum dikemas ± 2.000 g", { exact: true })).toBeVisible();
+    await expect(page.getByRole("table", { name: "Total Kebutuhan Bahan" })
+      .getByRole("row").filter({ hasText: "[Contoh] Label Roll" })).toContainText("40 pcs");
     await aksi("Simpan").click();
     await posisiPesan(page.getByRole("status").filter({ hasText: "Rencana produksi tersimpan" }));
     await kotakRingkasan("Ringkasan Rencana");
     await tangkap("rencana");
+    if (tema === "terang" && process.env.P8G2_SCREENSHOTS) {
+      await page.evaluate(() => document.querySelector("main > .overflow-y-auto")?.scrollTo(0, 0));
+      await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8g2/rencana-" + lebar + ".png", animations: "disabled" });
+      await page.getByRole("heading", { name: "Produk yang Dimasak", exact: true })
+        .evaluate((el) => el.scrollIntoView({ block: "start" }));
+      await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8g2/packing-" + lebar + ".png", animations: "disabled" });
+      await page.getByRole("heading", { name: "Total Kebutuhan Bahan", exact: true })
+        .evaluate((el) => el.scrollIntoView({ block: "start" }));
+      await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8g2/kebutuhan-" + lebar + ".png", animations: "disabled" });
+    }
+    await page.evaluate(() => { window.print = () => { document.body.dataset.rencanaDicetak = "ya"; }; });
+    await aksi("Cetak").click();
+    await expect(page.locator("body")).toHaveAttribute("data-rencana-dicetak", "ya");
+    await page.emulateMedia({ media: "print" });
+    const cetakRencana = page.getByRole("article", { name: "Cetak Rencana Produksi" });
+    await expect(cetakRencana.getByRole("table", { name: "Produk yang dimasak" }).getByRole("row")
+      .filter({ hasText: "Botol 150 ml" })).toContainText("30 botol");
+    await expect(cetakRencana.getByRole("table", { name: "Kebutuhan bahan" })).toContainText("Bahan packing");
+    await expect(cetakRencana).toContainText("Diperiksa");
+    await expect(cetakRencana).toContainText("Inventory");
+    await expect(cetakRencana).not.toContainText("Rp");
+    if (browserName === "chromium" && tema === "terang") {
+      const pdf = await page.pdf({ preferCSSPageSize: true });
+      const kertas = pdf.toString("latin1").match(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/);
+      expect(Math.round(Number(kertas?.[1]))).toBe(595);
+      expect(Math.round(Number(kertas?.[2]))).toBe(842);
+      expect(pdf.toString("latin1").match(/\/Type \/Page\b/g)).toHaveLength(1);
+      if (process.env.P8G2_SCREENSHOTS && lebar === 1280) {
+        await page.setViewportSize({ width: 794, height: 1123 });
+        await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8g2/rencana-cetak.png" });
+        await page.setViewportSize(viewport!);
+      }
+    }
+    await page.emulateMedia({ media: "screen" });
     await axe();
     await input("Batch " + minyak).fill("4");
     await aksi("Batal").click();
@@ -349,6 +394,8 @@ for (const tema of ["terang", "gelap"]) {
     await expect(aturKemasan.getByRole("checkbox", { name: botol150 })).toHaveCount(0);
     await aturKemasan.getByRole("button", { name: "Terapkan", exact: true }).click();
 
+    await expect(input("Dipacking " + botol150)).toHaveValue("30");
+    await expect(input("Dipacking " + pouch)).toHaveValue("10");
     await input("Dipacking " + botol150).fill("5");
     const packingPertama = page.getByRole("table", { name: "Packing ke-1" });
     await expect(packingPertama.getByText("isi 150 g · total 750 g")).toBeVisible();
