@@ -36,6 +36,9 @@ export function ProductFilter({
   tampilkanStatusTunggal = false,
 }: FilterProps & { columns?: boolean; statusBaris?: readonly string[]; tampilkanStatusTunggal?: boolean }) {
   const status = !columns && label === "Status";
+  const statusTunggal = tampilkanStatusTunggal && selected.length === 1;
+  const teksJumlah = selected.length + (status ? " dipilih" : "");
+  const teksLencana = statusTunggal ? selected[0] : teksJumlah;
   const jumlah = new Map<string, number>();
   for (const nilai of statusBaris ?? []) jumlah.set(nilai, (jumlah.get(nilai) ?? 0) + 1);
   return (
@@ -50,7 +53,7 @@ export function ProductFilter({
         render={
           <ProductButton
             variant="outline"
-            aria-label={columns ? label : "Filter " + label + (selected.length ? " " + selected.length : "")}
+            aria-label={columns ? label : "Filter " + label + (selected.length ? " " + teksLencana : "")}
             className={columns ? "ms-auto" : status ? "gap-1.5 rounded-lg border-dashed px-2.5 text-[13px]" : "border-dashed"}
           />
         }
@@ -58,9 +61,9 @@ export function ProductFilter({
         {columns ? <Settings2 /> : <CirclePlus />}
         {label}
         {!columns && selected.length > 0 ? " " : ""}
-        {!columns && selected.length > 0 && (tampilkanStatusTunggal && selected.length === 1
+        {!columns && selected.length > 0 && (statusTunggal
           ? <Status nilai={selected[0]} />
-          : <FacetedBadge aria-hidden="true">{selected.length}{status && " dipilih"}</FacetedBadge>)}
+          : <FacetedBadge aria-hidden="true">{teksJumlah}</FacetedBadge>)}
       </FacetedTrigger>
       <FacetedContent
         ref={namaiPenjagaFokus}

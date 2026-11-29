@@ -1,4 +1,5 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { auditAksesibilitas } from "./audit-aksesibilitas";
 import { storagePeran } from "./local-auth.mjs";
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
@@ -50,14 +51,20 @@ test("Purchase Order · lencana, jumlah per status dan hapus filter", async ({ p
     await expect(lencana).toHaveAttribute("class", kelasTabel!);
   }
   await opsi("Draf").click();
+  await expect(page.getByRole("button", { name: "Filter Status 1 dipilih", exact: true })).toBeVisible();
   await opsi("Menunggu").click();
   await expect(opsi("Draf")).toHaveAttribute("aria-checked", "true");
   await expect(opsi("Menunggu")).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByRole("button", { name: "Filter Status 2", exact: true })).toContainText("2 dipilih");
+  await expect(page.getByRole("button", { name: "Filter Status 2 dipilih", exact: true })).toContainText("2 dipilih");
   await expect(tabel.getByRole("row")).toHaveCount(8);
   await expect(opsi("Diterima").locator("[data-status-count]")).toHaveText("14");
   await opsi("Draf").hover();
   await bukti(page, info, "purchase-order");
+  await page.keyboard.press("Escape");
+  await expect(popup).toBeHidden();
+  const { violations } = await auditAksesibilitas(page);
+  expect(violations.filter(({ id }) => id === "label-content-name-mismatch")).toEqual([]);
+  await page.getByRole("button", { name: "Filter Status 2 dipilih", exact: true }).click();
   await opsi("Hapus filter").click();
   await expect(tabel.getByRole("row")).toHaveCount(25);
   await expect(opsi("Draf")).toHaveAttribute("aria-checked", "false");
@@ -79,4 +86,28 @@ test("Log Produksi · status tahap memakai ikon yang sama dengan tabel", async (
   await expect(tabel.getByText("Selesai", { exact: true })).toBeVisible();
   await expect(tabel.getByText("Void", { exact: true })).toHaveCount(0);
   await bukti(page, info, "log-produksi");
+});
+
+test("Daftar Stok · nama tombol memuat lencana status tunggal", async ({ page }) => {
+  const bahan = { id: "contoh", nama: "[C#1] Bahan Contoh", sku: "CONTOH", status: "aktif", monitor: true, min_stok: 10 };
+  const sumber = {
+    ck_bahan: [bahan],
+    ck_bahan_satuan: [{ bahan_id: bahan.id, satuan: "g", urutan: 1, konversi_ke_dasar: 1, status: "aktif" }],
+    ck_produk: [],
+    ck_kategori: [],
+    ck_daftar_stok: [{ item_id: bahan.id, saldo: 0 }],
+  };
+  await page.route(/\/rest\/v1\/ck_(bahan|bahan_satuan|produk|kategori|daftar_stok)\?/, (route) => {
+    const nama = new URL(route.request().url()).pathname.split("/").at(-1) as keyof typeof sumber;
+    return route.fulfill({ json: sumber[nama] });
+  });
+  await page.route("**/rest/v1/rpc/ck_rekap_stok", (route) => route.fulfill({ json: [] }));
+  await page.goto("/central-kitchen/daftar-stok/");
+  await expect(page.getByRole("row").filter({ hasText: bahan.nama })).toContainText("Menipis");
+  await page.getByRole("button", { name: "Filter Status", exact: true }).click();
+  await page.getByRole("option", { name: "Menipis", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Filter Status Menipis", exact: true })).toBeVisible();
+  const { violations } = await auditAksesibilitas(page);
+  expect(violations.filter(({ id }) => id === "label-content-name-mismatch")).toEqual([]);
 });

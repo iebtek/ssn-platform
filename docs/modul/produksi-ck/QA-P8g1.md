@@ -9,3 +9,9 @@
 | Lingkup tersisa | Hitungan Penjualan perlu diteruskan dari halaman wilayah C#3. Filter Acuan dan Pembeli belum tersedia di basis cabang. Uji dilakukan di browser desktop dan simulasi HP. |
 
 Typecheck, lint, tes unit, dan build lulus. Playwright lulus 6/6 di Chromium 360, Chromium 1280, dan WebKit 360 pada Supabase jalur 1. Uji PO memakai respons katalog contoh agar hitungan dan tangkapan mengikuti mockup.
+
+## Tindak lanjut axe
+
+Nama aksesibel tombol Status memuat teks lencana yang terlihat. Playwright dengan axe memeriksa lencana jumlah pada PO dan lencana status tunggal pada Daftar Stok. Spec P8g1 akhir lulus 9/9 di Chromium 360, Chromium 1280, dan WebKit 360. Typecheck, lint, unit, dan build lulus.
+
+Uji cepat keempat spec mencatat 9/12 lulus, termasuk seluruh P5. Dua skenario P3 berhenti saat menunggu daftar atau aksi Bahan Baku. Skenario P4 pembelian berhenti saat menunggu tombol Ubah setelah Simpan Draf. Ketiganya kembali kehabisan waktu pada uji ulang dan belum mencapai audit axe terkait.
