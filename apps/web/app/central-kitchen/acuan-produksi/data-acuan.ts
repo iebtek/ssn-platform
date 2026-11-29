@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { kategoriProdukContoh, packingContoh, produkContoh } from "./contoh";
+import { kategoriProdukContoh, packingContoh, produkContoh, produkPernahDipakaiContoh, satuanKemasanContoh } from "./contoh";
 
 function simpanDiTab<T extends { id: string }>(awal: T[]) {
   let daftar = awal;
@@ -26,11 +26,51 @@ function simpanDiTab<T extends { id: string }>(awal: T[]) {
   return { useDaftar, simpan, hapus, baca: () => daftar };
 }
 
-export const { useDaftar: useDaftarPacking, simpan: simpanPacking } = simpanDiTab(packingContoh);
+const packing = simpanDiTab(packingContoh);
+const satuanKemasan = simpanDiTab(satuanKemasanContoh);
+export const { useDaftar: useDaftarPacking, simpan: simpanPacking } = packing;
+export const useSatuanKemasan = satuanKemasan.useDaftar;
 const produk = simpanDiTab(produkContoh);
 const kategori = simpanDiTab(kategoriProdukContoh);
 export const { useDaftar: useDaftarProduk, simpan: simpanProduk } = produk;
 export const useKategoriProduk = kategori.useDaftar;
+
+export function resepPemakaiPacking(id: string, daftar = produk.baca()) {
+  return daftar.filter((item) => !item.terhapus &&
+    item.versi.some((versi) => versi.kemasan.some((kemasan) => kemasan.id === id))).length;
+}
+
+export function hapusPacking(id: string) {
+  const dipakai = resepPemakaiPacking(id);
+  if (dipakai) throw new Error("Dipakai di " + dipakai + " resep.");
+  packing.hapus(id);
+}
+
+export function produkPernahDipakai(id: string, daftar = produk.baca()) {
+  return produkPernahDipakaiContoh.has(id) || daftar.some((item) => item.id !== id &&
+    item.versi.some((versi) => versi.baris.some((baris) => baris.id === id)));
+}
+
+export function hapusProduk(id: string) {
+  const item = produk.baca().find((p) => p.id === id && !p.terhapus);
+  if (!item || produkPernahDipakai(id)) return false;
+  produk.simpan({ ...item, terhapus: true });
+  return true;
+}
+
+export function simpanSatuanKemasan(teks: string, id?: string) {
+  const nama = teks.trim().replace(/\s+/g, " ");
+  if (!nama || nama.length > 30) throw new Error("Isi nama satuan maksimal 30 karakter.");
+  if (satuanKemasan.baca().some((item) => item.id !== id && item.nama.toLocaleLowerCase("id") === nama.toLocaleLowerCase("id"))) {
+    throw new Error("Nama satuan sudah ada.");
+  }
+  satuanKemasan.simpan({ id: id ?? crypto.randomUUID(), nama });
+}
+
+export function hapusSatuanKemasan(id: string) {
+  if (packing.baca().some((item) => item.satuanId === id)) throw new Error("Satuan masih dipakai di Acuan Packing.");
+  satuanKemasan.hapus(id);
+}
 
 export function simpanKategoriProduk(teks: string, id?: string) {
   const nama = teks.trim().replace(/\s+/g, " ");

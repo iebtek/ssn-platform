@@ -2,9 +2,12 @@ export type Bahan = { id: string; nama: string; satuan: string; harga?: number; 
 export type BarisResep = { id: string; takaran: number; menyusut?: boolean };
 export type KemasanJual = { id: string; isi: number };
 export type Packing = {
-  id: string; kode: string; nama: string; satuan: string; aktif: boolean; baris: BarisResep[];
+  id: string; kode: string; nama: string; satuanId: string; aktif: boolean; baris: BarisResep[];
 };
+export const jenisProduk = ["Produk", "Sub Produk"] as const;
+type JenisProduk = (typeof jenisProduk)[number];
 export type Versi = {
+  jenis?: JenisProduk;
   nomor: number;
   status: "Draf" | "Aktif" | "Diganti";
   hasil: number;
@@ -23,7 +26,7 @@ export type Versi = {
   };
 };
 export type Produk = {
-  id: string; kode: string; nama: string; kategoriId: string; satuan: string; aktif: boolean; versi: Versi[];
+  id: string; kode: string; nama: string; kategoriId: string; jenis: JenisProduk; satuan: string; aktif: boolean; versi: Versi[];
   terhapus?: boolean;
 };
 

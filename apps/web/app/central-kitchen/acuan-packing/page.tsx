@@ -5,7 +5,10 @@ import { Eye, Pencil, Plus } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { formatNumber } from "@ssn/domain";
 import { useAkses } from "../../masuk/sesi";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
+import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { Input } from "../../gaya/b/_ui/input";
+import { AturKategori, PilihanKategori } from "../_bersama/atur-kategori";
 import { AksiBaris } from "../_bersama/aksi-baris";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { Status } from "../_bersama/status";
@@ -15,12 +18,14 @@ import { DuaKolom, BilahAcuan } from "../_bersama/dua-kolom";
 import { Angka, cariNama, DialogAtur, HapusBaris, hargaDalamSatuan, Kartu, Kembali, namaBersih, NamaBaris,
   NamaIsian, PilihIsian, RincianModal, rupiah, selBeku, StatusIsian, TabelIsian, tandaPrototipe, TombolAtur, UmpanAcuan } from "../acuan-produksi/form";
 import { bahanContoh, kategoriBahanContoh } from "../acuan-produksi/contoh";
-import { simpanPacking, useDaftarPacking } from "../acuan-produksi/data-acuan";
+import {
+  hapusPacking, hapusSatuanKemasan, resepPemakaiPacking, simpanPacking, simpanSatuanKemasan,
+  useDaftarPacking, useDaftarProduk, useSatuanKemasan,
+} from "../acuan-produksi/data-acuan";
 import { modalPacking, type Packing } from "../acuan-produksi/resep";
 
 const judul = "Acuan Packing";
 const alamat = "/central-kitchen/acuan-packing/";
-const satuan = ["botol", "pouch", "pcs", "pack"];
 const kolomDaftar = ["Nama packing", "Satuan", "Jumlah bahan", "Modal packing", "Status"];
 const kolomForm = [{ nama: "Bahan Baku" }, { nama: "Jumlah", angka: true }, { nama: "Satuan" }, { nama: "Subtotal", angka: true }];
 const opsiBahan = bahanContoh.map((b) => ({ ...b, kategori: kategoriBahanContoh(b.id) }));
@@ -29,14 +34,24 @@ export default function AcuanPacking() {
   const akses = useAkses();
   const bolehUbah = akses.status === "aktif" && (akses.peran === "owner" || akses.peran === "manager");
   const daftar = useDaftarPacking();
+  const produk = useDaftarProduk();
+  const satuan = useSatuanKemasan().map((s) => ({
+    ...s, dipakai: daftar.filter((p) => p.satuanId === s.id).length,
+  }));
+  const namaSatuan = (id?: string) => satuan.find((s) => s.id === id)?.nama ?? "";
   const [item, pilih] = useState<Packing>();
   const [ubah, setUbah] = useState(false);
   const [atur, setAtur] = useState(false);
+  const [aturSatuan, setAturSatuan] = useState(false);
+  const [konfirmasiHapus, setKonfirmasiHapus] = useState(false);
   const [pesan, setPesan] = useState("");
   const [galat, setGalat] = useState("");
   const [cari, setCari] = useState("");
   const [halaman, setHalaman] = useState(1);
   const edit = ubah && bolehUbah;
+  const tersimpan = daftar.some(({ id }) => id === item?.id);
+  const dipakai = item ? resepPemakaiPacking(item.id, produk) : 0;
+  const satuanItem = namaSatuan(item?.satuanId);
   function buka(packing?: Packing, ubah = false) {
     pilih(packing);
     setUbah(ubah);
@@ -49,7 +64,7 @@ export default function AcuanPacking() {
   function simpan() {
     if (!item || !edit) return;
     const nama = item.nama.trim().replace(/\s+/g, " ");
-    if (!namaBersih(nama) || nama.length > 40 || !item.satuan ||
+    if (!namaBersih(nama) || nama.length > 40 || !satuanItem ||
       !item.baris.length || item.baris.some((baris) => !(baris.takaran > 0))) {
       setGalat("Isi nama, satuan kemasan, dan setidaknya satu bahan dengan jumlah lebih dari nol.");
       return;
@@ -62,11 +77,23 @@ export default function AcuanPacking() {
     buka();
     setPesan("Acuan Packing berhasil disimpan.");
   }
+  function hapus() {
+    if (!item || !bolehUbah || !tersimpan) return;
+    try {
+      hapusPacking(item.id);
+      buka();
+      setKonfirmasiHapus(false);
+      setPesan("Acuan Packing berhasil dihapus.");
+    } catch (error) {
+      setKonfirmasiHapus(false);
+      setGalat(error instanceof Error ? error.message : "Acuan Packing gagal dihapus.");
+    }
+  }
   const baris = item?.baris.flatMap((baris) => {
     const bahan = bahanContoh.find(({ id }) => id === baris.id);
     return bahan ? [{ baris, bahan, subtotal: baris.takaran * (bahan.harga ?? Number.NaN) }] : [];
   }) ?? [];
-  const labelModal = "Modal per " + (item?.satuan || "kemasan");
+  const labelModal = "Modal per " + (satuanItem || "kemasan");
   const modal = item?.baris.length ? rupiah(modalPacking(item, bahanContoh)) : "—";
   const tampil = daftar.filter((p) => cariNama(p.nama).includes(cariNama(cari)));
   const kolom = edit ? [...kolomForm, { nama: "Aksi", ikon: true }] : kolomForm;
@@ -77,8 +104,8 @@ export default function AcuanPacking() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="grid gap-1">{tandaPrototipe}<h1 className={judulHalaman}>{judul}</h1></div>
         {bolehUbah && <Button className={tombolUtamaHP} onClick={() => buka({
-          id: crypto.randomUUID(), kode: "PK-" + String(daftar.length + 3).padStart(3, "0"),
-          nama: "", satuan: "", aktif: true, baris: [],
+          id: crypto.randomUUID(), kode: "PK-" + String(Math.max(2, ...daftar.map((p) => Number(p.kode.slice(3)))) + 1).padStart(3, "0"),
+          nama: "", satuanId: "", aktif: true, baris: [],
         }, true)}><Plus />Tambah Acuan Packing</Button>}
       </div>
       {umpan}
@@ -88,7 +115,7 @@ export default function AcuanPacking() {
           value={cari} onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />}
         rows={tampil.map((p) => ({
           id: p.id,
-          sel: [p.nama, p.satuan, formatNumber(p.baris.length), rupiah(modalPacking(p, bahanContoh)),
+          sel: [p.nama, namaSatuan(p.satuanId), formatNumber(p.baris.length), rupiah(modalPacking(p, bahanContoh)),
             <Status key="status" nilai={p.aktif ? "Aktif" : "Nonaktif"} />],
           aksi: <AksiBaris nama={p.nama} jumlahMaks={2} tindakan={[
             { nama: "Lihat", ikon: Eye, jalankan: () => buka(p) },
@@ -102,22 +129,27 @@ export default function AcuanPacking() {
         ...baris.map(({ bahan, subtotal }) => ({ label: bahan.nama, nilai: rupiah(subtotal) })),
         { label: labelModal, nilai: modal, garis: true, tebal: true },
       ]} />}
-      bilah={edit ? <BilahAcuan label={labelModal} nilai={modal}>
-        <Button className={tombolUtamaHP} variant="outline" onClick={() => buka()}>Batal</Button>
-        <Button className={tombolUtamaHP} onClick={simpan}>Simpan</Button>
-      </BilahAcuan> : bolehUbah ? <BilahAcuan label={labelModal} nilai={modal}>
-        <Button className={tombolUtamaHP} onClick={() => buka(item, true)}>Ubah</Button>
-      </BilahAcuan> : undefined}>
+      bilah={bolehUbah && <BilahAcuan label={labelModal} nilai={modal}>
+        {!edit && tersimpan && <Button className={tombolUtamaHP + " text-red-900 dark:text-red-200"} variant="outline"
+          onClick={() => setKonfirmasiHapus(true)}>Hapus</Button>}
+        {edit ? <>
+          <Button className={tombolUtamaHP} variant="outline" onClick={() => buka()}>Batal</Button>
+          <Button className={tombolUtamaHP} onClick={simpan}>Simpan</Button>
+        </> : <Button className={tombolUtamaHP} onClick={() => buka(item, true)}>Ubah</Button>}
+      </BilahAcuan>}>
       <Kartu judul="Informasi">
         <div className="grid min-w-0 gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
           <NamaIsian id="packing-nama" label="Nama packing" nilai={item.nama} batas={40}
             ubah={edit ? (nama) => ubahItem({ nama }) : undefined} />
-          <PilihIsian id="packing-satuan" label="Satuan kemasan" nilai={item.satuan} opsi={satuan}
-            ubah={edit ? (satuan) => ubahItem({ satuan }) : undefined} />
+          {edit ? <Field>
+            <FieldLabel htmlFor="packing-satuan">Satuan kemasan</FieldLabel>
+            <PilihanKategori id="packing-satuan" jenis="satuan" nilai={item.satuanId} daftar={satuan}
+              pilih={(satuanId) => ubahItem({ satuanId })} atur={() => setAturSatuan(true)} />
+          </Field> : <PilihIsian id="packing-satuan" label="Satuan kemasan" nilai={satuanItem} opsi={[]} />}
           <StatusIsian aktif={item.aktif} ubah={edit ? (aktif) => ubahItem({ aktif }) : undefined} />
         </div>
       </Kartu>
-      <Kartu judul="Komposisi" keterangan={"untuk 1 " + (item.satuan || "kemasan")}
+      <Kartu judul="Komposisi" keterangan={"untuk 1 " + (satuanItem || "kemasan")}
         aksi={edit && <TombolAtur anak="Atur Bahan" aksi={() => setAtur(true)} />}>
         <TabelIsian judul="Komposisi" kolom={kolom}>
           {!baris.length && <TableRow><TableCell colSpan={kolom.length}>Belum ada bahan.</TableCell></TableRow>}
@@ -134,6 +166,25 @@ export default function AcuanPacking() {
         </TabelIsian>
       </Kartu>
     </DuaKolom>}
+    {item && edit && aturSatuan && <AturKategori jenis="satuan" data={satuan} tutup={() => setAturSatuan(false)}
+      tambah={simpanSatuanKemasan} ubah={(id, nama) => simpanSatuanKemasan(nama, id)}
+      hapus={(id) => {
+        hapusSatuanKemasan(id);
+        if (item.satuanId === id) ubahItem({ satuanId: "" });
+      }} />}
+    {item && konfirmasiHapus && <Dialog open onOpenChange={setKonfirmasiHapus}>
+      <DialogContent showCloseButton={false}>
+        <DialogHeader>
+          <DialogTitle>{dipakai ? "Acuan Packing masih dipakai" : "Hapus Acuan Packing?"}</DialogTitle>
+          <DialogDescription>{dipakai ? "Dipakai di " + formatNumber(dipakai) + " resep."
+            : item.nama + " akan dihapus dari daftar Acuan Packing."}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter className="flex-row flex-wrap">
+          {!dipakai && <Button className={tombolUtamaHP + " mr-auto"} variant="destructive" onClick={hapus}>Hapus Acuan Packing</Button>}
+          <Button className={tombolUtamaHP} variant="outline" onClick={() => setKonfirmasiHapus(false)}>{dipakai ? "Kembali" : "Batal"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>}
     {item && edit && atur && <DialogAtur judul="Atur Bahan" opsi={opsiBahan} tabel="bahan" terpilih={item.baris.map(({ id }) => id)}
       tutup={() => setAtur(false)} simpan={(ids) => {
         ubahItem({ baris: ids.map((id) => item.baris.find((r) => r.id === id) ?? { id, takaran: 1 }) });

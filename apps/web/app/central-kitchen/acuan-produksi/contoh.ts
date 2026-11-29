@@ -23,14 +23,20 @@ export function kategoriBahanContoh(id: string) {
   return bahanKemasan.has(id) ? "Kemasan" : "Bahan masak";
 }
 
-const packing = (id: string, kode: string, nama: string, satuan: string, bahan: string[]): Packing =>
-  ({ id, kode, nama: "[Contoh] " + nama, satuan, aktif: true, baris: bahan.map((id) => ({ id, takaran: 1 })) });
+const packing = (id: string, kode: string, nama: string, satuanId: string, bahan: string[]): Packing =>
+  ({ id, kode, nama: "[Contoh] " + nama, satuanId, aktif: true, baris: bahan.map((id) => ({ id, takaran: 1 })) });
 export const packingContoh = [
   packing("botol-150", "PK-003", "Botol 150 ml", "botol", ["botol-150", "segel", "label"]),
   packing("botol-250", "PK-004", "Botol 250 ml", "botol", ["botol-250", "segel", "label"]),
   packing("refill", "PK-005", "Refill Pouch 250 g", "pouch", ["pouch", "label"]),
   packing("vakum", "PK-006", "Plastik Vakum 250 g", "pcs", ["plastik"]),
+  packing("plastik-10", "PK-007", "Plastik isi 10 pcs", "pack", ["plastik", "label"]),
 ];
+
+export const satuanKemasanContoh = ["botol", "pouch", "pcs", "pack"].map((nama) => ({ id: nama, nama }));
+
+// ID produk yang sudah tercatat di contoh Rencana, Log, atau Penjualan.
+export const produkPernahDipakaiContoh = new Set(["minyak-bawang", "bumbu-kencur", "wonton"]);
 
 const minyak: Versi = {
   nomor: 2, status: "Aktif", hasil: 4500, addCost: 5, toleransi: 5, dari: "2026-11-20", alasan: "Acuan awal",
@@ -47,19 +53,19 @@ export const kategoriProdukContoh = [
   { id: "lainnya", nama: "Lainnya" },
 ];
 const produkAwal: Produk[] = [
-  { id: "minyak-bawang", kode: "AP-007", nama: "[Contoh] Minyak Bawang", kategoriId: "topping", satuan: "g", aktif: true,
+  { id: "minyak-bawang", kode: "AP-007", nama: "[Contoh] Minyak Bawang", kategoriId: "topping", jenis: "Produk", satuan: "g", aktif: true,
     versi: [minyak, { ...minyak, nomor: 3, status: "Draf", addCost: 10, dari: undefined, alasan: undefined }] },
-  { id: "bumbu-kencur", kode: "AP-008", nama: "[Contoh] Bumbu Kencur", kategoriId: "bumbu", satuan: "g", aktif: true,
+  { id: "bumbu-kencur", kode: "AP-008", nama: "[Contoh] Bumbu Kencur", kategoriId: "bumbu", jenis: "Produk", satuan: "g", aktif: true,
     versi: [awal(25000, [{ id: "kencur", takaran: 8000, menyusut: true }, { id: "bawang-putih", takaran: 4000 }, { id: "garam", takaran: 500 }, { id: "minyak", takaran: 12000 }], [{ id: "vakum", isi: 250 }])] },
-  { id: "adonan-wonton", kode: "AP-009", nama: "[Contoh] Adonan Wonton", kategoriId: "adonan", satuan: "g", aktif: true,
+  { id: "adonan-wonton", kode: "AP-009", nama: "[Contoh] Adonan Wonton", kategoriId: "adonan", jenis: "Sub Produk", satuan: "g", aktif: true,
     versi: [awal(24000, [{ id: "ayam", takaran: 20000 }, { id: "tapioka", takaran: 4000 }])] },
-  { id: "wonton", kode: "AP-010", nama: "[Contoh] Wonton", kategoriId: "topping", satuan: "pcs", aktif: true,
-    versi: [awal(400, [{ id: "adonan-wonton", takaran: 6000 }, { id: "kulit-pangsit", takaran: 400 }])] },
+  { id: "wonton", kode: "AP-010", nama: "[Contoh] Wonton", kategoriId: "topping", jenis: "Produk", satuan: "pcs", aktif: true,
+    versi: [awal(400, [{ id: "adonan-wonton", takaran: 6000 }, { id: "kulit-pangsit", takaran: 400 }], [{ id: "plastik-10", isi: 10 }])] },
 ];
 export const produkContoh = produkAwal.map((produk) => ({
   ...produk,
   versi: produk.versi.map((versi) => versi.status === "Aktif" ? {
-    ...versi,
+    ...versi, jenis: produk.jenis,
     hargaAktivasi: bekukanHarga(produk.satuan, nilaiResep(produk, versi, produkAwal, bahanContoh).harga,
       versi.kemasan, packingContoh, bahanContoh),
   } : versi),

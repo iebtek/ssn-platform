@@ -24,6 +24,7 @@ export function CetakResep({ produk, versi, semua, packing, kategori, kembali }:
     awal.current?.scrollIntoView({ block: "start" });
   }, []);
   const peran = akses.status === "aktif" ? labelPeran[akses.peran] : "Central Kitchen";
+  const jenis = versi.status === "Draf" ? produk.jenis : versi.jenis ?? produk.jenis;
   const satuan = (versi.status === "Diganti" && versi.hargaAktivasi?.satuan) || produk.satuan;
   const isi = <article className="kartu-resep mx-auto grid w-full max-w-3xl min-w-0 gap-5 rounded-lg border bg-card p-4 md:p-6">
     <header className="flex flex-wrap justify-between gap-3 border-b-2 pb-3">
@@ -50,11 +51,11 @@ export function CetakResep({ produk, versi, semua, packing, kategori, kembali }:
           const sumber = sumberContoh.find(({ id }) => id === baris.id) ?? semua.find(({ id }) => id === baris.id);
           return sumber && <tr key={baris.id}><td>{i + 1}</td><td>{sumber.nama}</td>
             {[1, 2, 3].map((n) => <td key={n} className="text-right whitespace-nowrap">{formatNumber(baris.takaran * n)} {sumber.satuan}</td>)}
-            <td>{baris.menyusut && "timbang sebelum dan sesudah"}</td></tr>;
+            <td>{baris.menyusut && "Berat sebelum diproses / Berat setelah diproses"}</td></tr>;
         })}</tbody>
       </table>
     </div>
-    <section className="grid gap-2">
+    {jenis === "Produk" && <section className="grid gap-2">
       <h2 className="font-semibold">Kemasan jual</h2>
       <div className="kartu-resep-tabel overflow-x-auto rounded-md border" tabIndex={0} role="region" aria-label="Rincian kemasan jual">
         <table aria-label="Bahan packing">
@@ -70,7 +71,7 @@ export function CetakResep({ produk, versi, semua, packing, kategori, kembali }:
           })}</tbody>
         </table>
       </div>
-    </section>
+    </section>}
     <section className="grid gap-2">
       <h2 className="font-semibold">Catatan resep</h2>
       <p className="min-h-14 whitespace-pre-wrap rounded-md border p-3 text-sm">{versi.catatan || "—"}</p>
