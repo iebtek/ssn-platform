@@ -17,7 +17,7 @@ async function bukti(page: Page, info: TestInfo, nama: string) {
 test("P8e3 · Beranda memberi tempat untuk grafik Pembelian sejak kartu tampil", async ({ page }, info) => {
   const folder = join(process.env.SSN_QA_OUT || "apps/web/out", "_next/static/chunks");
   const chunk = readdirSync(folder).find((nama) => nama.endsWith(".js") &&
-    readFileSync(join(folder, nama), "utf8").includes("dotted-background-pattern-direct"));
+    readFileSync(join(folder, nama), "utf8").includes("dotted-background-pattern-penjualan"));
   expect(chunk).toBeDefined();
   let lanjut: () => void = () => {};
   const tahan = new Promise<void>((selesai) => { lanjut = selesai; });
@@ -28,17 +28,15 @@ test("P8e3 · Beranda memberi tempat untuk grafik Pembelian sejak kartu tampil",
 
   await page.goto("/central-kitchen/", { waitUntil: "commit" });
   const kerangka = page.locator("[data-kerangka-pembelian]");
-  const faktur = page.getByText("Faktur terakhir", { exact: true });
+  const kartu = page.locator("[data-grafik-penjualan]");
   try {
-    await expect(faktur).toBeVisible();
-    await expect(kerangka.getByText("Pembelian 30 hari")).toBeVisible();
+    await expect(kartu.getByText("Penjualan vs pembelian")).toBeVisible();
     await expect(kerangka).toHaveAttribute("aria-busy", "true");
-    const awal = await kerangka.boundingBox();
+    const awal = await kartu.boundingBox();
     if (process.env.P8E3_GAMBAR) await kerangka.scrollIntoViewIfNeeded();
     await bukti(page, info, "beranda-memuat");
     lanjut();
-    const grafik = page.locator('[data-slot="card"]').filter({ hasText: "Pembelian 30 hari" })
-      .filter({ has: page.locator(".recharts-area-curve") });
+    const grafik = kartu.filter({ has: page.locator(".recharts-area-curve") });
     await expect(grafik).toBeVisible();
     await expect(kerangka).toHaveCount(0);
     const akhir = await grafik.boundingBox();

@@ -6,3 +6,4 @@ export * from "#domain/purchase";
 export * from "#domain/produksi/acuan";
 export * from "#domain/produksi/log";
 export * from "#domain/penjualan";
+export * from "#domain/opname-jadwal";
