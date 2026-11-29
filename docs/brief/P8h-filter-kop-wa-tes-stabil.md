@@ -47,3 +47,20 @@ Langkah:
 - Tangkapan 360 + 1280 (C#1, C#2) di `docs/modul/produksi-ck/qa-screenshot/p8h<N>/`. QA/DEV di `docs/modul/produksi-ck/QA-P8h<N>.md` / `DEV-P8h<N>.md`.
 - Jangan pakai jalur `ci`/`ci2` (khusus runner CI).
 - Commit, push cabang (`git push -u origin codex/p8h<N>`), lapor singkat, berhenti. PM yang menjalankan CI.
+
+## Revisi owner (29 Nov, setelah cek Staging)
+Kerjakan di cabang yang sama (`codex/p8h1`, `codex/p8h2`), dari `origin/main` terbaru bila tertinggal. Gambar acuan: `docs/modul/produksi-ck/referensi-owner-p8h/`. Aturan PRD 195–198.
+
+### C#1 — P8h1 revisi
+1. **Kartu resep, takaran 1 batch** (PRD 195, gambar 01): kolom 2 batch dan 3 batch dihapus. Tabel: No, Bahan, Takaran (1 batch), Catatan.
+2. **Kartu resep, Kemasan jual** (PRD 196, gambar 03): satu baris per kemasan (nama kemasan, isi per kemasan). Sub-baris bahan packing dihapus.
+3. **Acuan Packing, Hapus di mode Ubah** (PRD 197, gambar 02): tombol Hapus juga tampil saat detail dibuka lewat ikon Ubah (sekarang hanya di mode lihat). Dialog konfirmasi dan aturan "masih dipakai" sama.
+4. **Acuan Packing, Cetak** (PRD 197): tombol Cetak di detail (mode lihat, untuk packing yang sudah tersimpan). A4, `KopCetak` Snara Food, pola kartu resep (`acuan-produksi/cetak.tsx` + gaya cetaknya): judul "Acuan Packing · <nama>", kotak informasi (Kode, Satuan kemasan, Status), tabel komposisi untuk 1 kemasan (No, Bahan, Jumlah, Satuan), kaki Dicetak · peran / Disetujui. **Tanpa harga.** Tidak ada Kirim ke WA.
+Wilayah tambahan: `acuan-packing/**`. Tes: perbarui `tests/p8h1-*`.
+
+### C#2 — P8h2 revisi
+1. **Kirim ke WA di laptop** (PRD 198, gambar 04): di `_bersama/dialog-kirim-wa.tsx`, perangkat laptop/desktop tidak memakai `navigator.share` (menu bagikan macOS tanpa WhatsApp). Alurnya: PDF diunduh, lalu buka `https://web.whatsapp.com/send?text=<pesan>` (tambah `phone=<62…>` bila nomor terisi dan valid). Nomor kosong **boleh** di laptop (WhatsApp Web menampilkan pemilih chat). Nomor terisi tapi tidak valid tetap ditolak dengan pesan yang ada.
+2. HP tetap memakai menu bagikan (berkas PDF + teks). Tentukan "HP" dengan cara yang terukur (mis. `pointer: coarse`), jelaskan pilihanmu di DEV.
+3. Di dialog, saat laptop, tampilkan satu baris keterangan kecil di bawah lampiran: "PDF akan terunduh. Lampirkan ke chat di WhatsApp Web." Teks lain tidak berubah.
+4. Berlaku untuk PO, Nota, dan Rencana sekaligus (komponen bersama). Pastikan tes PO/Nota yang memakai dialog ini tetap lulus.
+Wilayah tambahan: `_bersama/dialog-kirim-wa.tsx`, `_bersama/kirim-wa.tsx`, tes yang memakai Kirim ke WA.
