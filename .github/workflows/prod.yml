@@ -46,6 +46,9 @@ jobs:
           BACKUP_DATABASE_URL: ${{ secrets.SUPABASE_PROD_DB_URL }}
         run: python3 scripts/auth-staging/prod_guard.py migrasi
       - uses: pnpm/action-setup@v6
+        with:
+          # Folder pnpm per runner: dua runner laptop tidak boleh berbagi ~/setup-pnpm (P6r).
+          dest: ${{ runner.tool_cache }}/setup-pnpm
       - uses: actions/setup-node@v7
         with:
           node-version: "26"

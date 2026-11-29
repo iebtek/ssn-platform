@@ -52,6 +52,9 @@ jobs:
         run: python3 -m unittest discover -s scripts/auth-staging
       - uses: pnpm/action-setup@v6
         if: steps.scope.outputs.code == 'true'
+        with:
+          # Folder pnpm per runner: dua runner laptop tidak boleh berbagi ~/setup-pnpm (P6r).
+          dest: ${{ runner.tool_cache }}/setup-pnpm
       - uses: actions/setup-node@v7
         if: steps.scope.outputs.code == 'true'
         with:
