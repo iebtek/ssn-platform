@@ -6,21 +6,23 @@ test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventor
 const ck = "/central-kitchen/";
 const po = "**/rest/v1/ck_purchase_order?*";
 
-test("P9j · Faktur baru meminta daftar PO ketika sumber dipilih", async ({ page }) => {
+test("P9j · Faktur menyiapkan pilihan PO saat form dibuka", async ({ page }) => {
   const baca: string[] = [];
   await page.route(po, async (route) => {
     baca.push(route.request().url());
     await route.continue();
   });
   await page.goto(ck + "faktur-pembelian/");
-  await page.getByRole("button", { name: "Buat Dokumen", exact: true }).click();
-  const sumber = page.getByRole("combobox", { name: "Sumber", exact: true });
-  await expect(sumber.locator("[data-slot=select-value]")).toHaveText("Tanpa PO");
+  const buat = page.getByRole("button", { name: "Buat Dokumen", exact: true });
+  await expect(buat).toBeEnabled();
   expect(baca).toHaveLength(0);
   const respons = page.waitForResponse((r) => new URL(r.url()).pathname === "/rest/v1/ck_purchase_order");
+  await buat.click();
+  expect((await respons).ok()).toBe(true);
+  const sumber = page.getByRole("combobox", { name: "Sumber", exact: true });
+  await expect(sumber.locator("[data-slot=select-value]")).toHaveText("Tanpa PO");
   await sumber.click();
   await page.getByRole("option", { name: "Dari PO", exact: true }).click();
-  expect((await respons).ok()).toBe(true);
   await expect(page.getByRole("combobox", { name: "Purchase Order", exact: true })).toBeEnabled();
   expect(baca).toHaveLength(1);
 });

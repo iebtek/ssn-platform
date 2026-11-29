@@ -101,12 +101,16 @@ function usePembelian({
   const [data, setData] = useState(() => id || poAwal ? undefined : bacaCacheDaftar<Katalog>(cacheDaftar));
   const [master, setMaster] = useState<Awaited<ReturnType<typeof masterPembelian>>>();
   const [poPilihan, setPoPilihan] = useState<Dok[]>([]);
+  const [statusPilihanPO, setStatusPilihanPO] = useState<"siap" | "memuat" | "gagal">("siap");
+  const [versiPilihanPO, setVersiPilihanPO] = useState(0);
+  const [memuatBarangPO, setMemuatBarangPO] = useState(false);
+  const cachePilihanPO = "pembelian:pilihan-po";
   const katalogIsian = data && { ...master, ...data, bahan: master?.bahan ?? [], satuan: master?.satuan ?? [] };
   const [menyegarkan, setMenyegarkan] = useState(true);
   const [galatMuat, setGalatMuat] = useState("");
   const [versiMuat, setVersiMuat] = useState(0);
   const [versiSegar, setVersiSegar] = useState(0);
-  const [aksiMuat, setAksiMuat] = useState<{ ulang: () => void; sibuk: boolean }>();
+  const [aksiMuat, setAksiMuat] = useState<{ ulang: () => void; sibuk: boolean; kerangka: boolean }>();
   const sesi = useVersiSesiCK();
   const versiTerakhir = useRef({ sesi, versiSegar });
   const [dok, setDok] = useState<Dok>(kosong);
@@ -114,9 +118,19 @@ function usePembelian({
   const halamanBarang = usePagingDetail(rows);
   const [layar, setLayar] = useState<"daftar" | "form" | "detail">("daftar");
   const [dialog, setDialog] = useState<"" | "barang" | "final" | "void" | "cetak" | "hapus">("");
+  type KonfirmasiDaftar = {
+    dok: Dok;
+    rows?: Baris[];
+    master?: Awaited<ReturnType<typeof masterPembelian>>;
+    galat?: string;
+  };
+  const [calon, setCalon] = useState<KonfirmasiDaftar>();
+  const dokAksi = calon?.dok ?? dok;
+  const rowsAksi = calon ? calon.rows ?? [] : rows;
+  const menungguRincian = !!calon && !calon.rows;
   const infoTelat = useInfoTelatInput(
-    faktur && dialog === "final" ? dok.tanggal : "",
-    rows.filter((b) => (angka(b.jumlah) ?? 0) > 0).map((b) => b.bahan),
+    faktur && dialog === "final" && !menungguRincian ? dokAksi.tanggal : "",
+    rowsAksi.filter((b) => (angka(b.jumlah) ?? 0) > 0).map((b) => b.bahan),
   );
   const [pilihan, setPilihan] = useState<string[]>([]);
   const [cari, setCari] = useState("");
@@ -186,6 +200,31 @@ function usePembelian({
     };
   }, [cacheDaftar, jenis, id, judul, poAwal, versiMuat]);
   const dalamForm = layar === "form";
+  const fakturTanpaPO = dalamForm && faktur && !dok.po && !poAwal;
+  useEffect(() => {
+    if (!fakturTanpaPO) return;
+    let aktif = true;
+    const cache = bacaCacheDaftar<Dok[]>(cachePilihanPO);
+    const permintaan = Promise.resolve().then(() => {
+      if (!aktif) return;
+      if (cache) return cache;
+      setStatusPilihanPO("memuat");
+      return segarkanCacheDaftar(cachePilihanPO, () => ambilPO(undefined, true));
+    });
+    void permintaan.then((daftar) => {
+      if (!aktif || !daftar) return;
+      setPoPilihan(daftar);
+      setStatusPilihanPO("siap");
+    }, () => {
+      if (aktif) setStatusPilihanPO("gagal");
+    });
+    return () => { aktif = false; };
+  }, [cachePilihanPO, fakturTanpaPO, sesi, versiPilihanPO]);
+  function ulangPilihanPO() {
+    setStatusPilihanPO("memuat");
+    setVersiPilihanPO((v) => v + 1);
+  }
+
   const [versiPemilih, setVersiPemilih] = useState(0);
   useEffect(() => {
     if (!dalamForm) return;
@@ -237,11 +276,11 @@ function usePembelian({
     if (data) setVersiSegar((v) => v + 1);
     else setVersiMuat((v) => v + 1);
   }
-  async function kerja(fn: () => Promise<void>, ulang?: () => void) {
+  async function kerja(fn: () => Promise<void>, ulang?: () => void, kerangka = true) {
     if (kunci.current) return;
     kunci.current = true;
     setSibuk(true);
-    setAksiMuat(ulang ? { ulang, sibuk: true } : undefined);
+    setAksiMuat(ulang ? { ulang, sibuk: true, kerangka } : undefined);
     setLokasiGalat("");
     setGalat("");
     setPesan("");
@@ -250,7 +289,7 @@ function usePembelian({
       setAksiMuat(undefined);
     } catch (e) {
       const pesan = e instanceof Error ? e.message : "Permintaan gagal. Coba lagi.";
-      setAksiMuat(ulang && pesan.includes(galatKoneksiCK) ? { ulang, sibuk: false } : undefined);
+      setAksiMuat(ulang && pesan.includes(galatKoneksiCK) ? { ulang, sibuk: false, kerangka } : undefined);
       setGalat(pesan);
     } finally {
       kunci.current = false;
@@ -302,15 +341,35 @@ function usePembelian({
       "/central-kitchen/faktur-pembelian/?po=" + encodeURIComponent(d.id) + (detail ? "&asal=detail" : ""),
     );
   }
+  function ubahDialog(aksi: typeof dialog) {
+    setDialog(aksi);
+    if (!aksi) setCalon(undefined);
+  }
   function kembali() {
     setLayar("daftar");
     setGalat("");
     setPesan("");
-    setDialog("");
+    ubahDialog("");
   }
   function buka(d: Dok, aksi: AksiDok) {
     if (aksi === "faktur") {
       buatFaktur(d, false);
+      return;
+    }
+    if (aksi !== "lihat" && aksi !== "ubah") {
+      const target: KonfirmasiDaftar = { dok: d };
+      setCalon(target);
+      setAlasan("");
+      setDialog(aksi);
+      if (aksi === "final" || aksi === "cetak") {
+        void Promise.all([barisDok(jenis, d), aksi === "cetak" ? masterPembelian() : undefined]).then(([items, master]) => {
+          const salah = aksi === "final" ? validasi(false, d, items, !!d.po) : null;
+          setCalon((aktif) => aktif === target ? { ...target, rows: items, master, galat: salah?.[1] } : aktif);
+        }, (e: unknown) => {
+          setCalon((aktif) => aktif === target
+            ? { ...target, galat: e instanceof Error ? e.message : "Gagal memuat barang." } : aktif);
+        });
+      }
       return;
     }
     ingatPosisi();
@@ -326,18 +385,15 @@ function usePembelian({
       setDok(d);
       setRows(items);
       setLayar(aksi === "ubah" ? "form" : "detail");
-      if (aksi === "hapus" || aksi === "cetak" || aksi === "void") {
-        setAlasan("");
-        setDialog(aksi);
-      }
-      if (aksi === "final") siapkanFinal(d, items);
     }, () => buka(d, aksi));
   }
   function baru() {
     if (!data || sibuk) return;
     ingatPosisi();
     setPilihPO(false);
-    setPoPilihan([]);
+    const cache = faktur ? bacaCacheDaftar<Dok[]>(cachePilihanPO) : undefined;
+    setPoPilihan(cache ?? []);
+    setStatusPilihanPO(faktur && !cache ? "memuat" : "siap");
     setDok(kosong());
     setRows([]);
     setLayar("form");
@@ -347,19 +403,21 @@ function usePembelian({
 
   function pilihSumber(pakaiPO: boolean) {
     setPilihPO(pakaiPO);
-    void kerja(async () => {
-      if (pakaiPO) setPoPilihan(await ambilPO());
-      ubah({ po: "", supplier: "" });
-      setRows([]);
-    }, () => pilihSumber(pakaiPO));
+    ubah({ po: "", supplier: "" });
+    setRows([]);
   }
   function sumber(id: string) {
     void kerja(async () => {
-      const po = poPilihan.find((d) => d.id === id);
-      const items = po ? await barisPO(id, true) : [];
-      ubah({ po: id, supplier: po?.supplier ?? "" });
-      setRows(items);
-    }, () => sumber(id));
+      setMemuatBarangPO(true);
+      try {
+        const po = poPilihan.find((d) => d.id === id);
+        const items = po ? await barisPO(id, true) : [];
+        ubah({ po: id, supplier: po?.supplier ?? "" });
+        setRows(items);
+      } finally {
+        setMemuatBarangPO(false);
+      }
+    }, () => sumber(id), false);
   }
   function simpanBarang() {
     const berikut = pilihan.flatMap<Baris>((id) => {
@@ -432,9 +490,12 @@ function usePembelian({
     setDialog("final");
   }
   function kirim(draf: boolean) {
-    const salah = validasi(draf, dok, rows, pilihPO);
+    if (calon && (menungguRincian || calon.galat)) return;
+    const d = dokAksi;
+    const items = rowsAksi;
+    const salah = validasi(draf, d, items, calon ? !!d.po : pilihPO);
     if (salah) {
-      setDialog("");
+      ubahDialog("");
       tampilkanValidasi(salah);
       return;
     }
@@ -443,37 +504,39 @@ function usePembelian({
       setDialog("final");
       return;
     }
-    setDialog("");
+    ubahDialog("");
     void kerja(async () => {
       const payload = {
-        id: dok.id || undefined,
-        tanggal: dok.tanggal,
-        supplier_id: dok.supplier,
-        catatan: dok.catatan,
+        id: d.id || undefined,
+        tanggal: d.tanggal,
+        supplier_id: d.supplier,
+        catatan: d.catatan,
         draf,
-        baris: rows.map((b) => ({
+        baris: items.map((b) => ({
           bahan_id: b.bahan,
           satuan: b.satuan,
           qty: angka(b.jumlah) ?? 0,
           harga_satuan: b.nominal === undefined ? (b.hargaAsli ?? angka(b.harga)) : undefined,
           nominal: b.nominal === undefined ? undefined : angka(b.nominal),
-          po_baris_id: dariPO ? b.ref : undefined,
+          po_baris_id: faktur && d.po ? b.ref : undefined,
         })),
       };
-      const payloadFaktur = { ...payload, po_id: dok.po || undefined, nomor_supplier: dok.nomorSupplier };
+      const payloadFaktur = { ...payload, po_id: d.po || undefined, nomor_supplier: d.nomorSupplier };
       const hasil = faktur
         ? await jalankanCK("ck_simpan_faktur", payloadFaktur)
         : await jalankanCK("ck_simpan_po", payload);
       const baru = {
-        ...dok,
-        dibuat: dok.dibuat || kosong().tanggal,
+        ...d,
+        dibuat: d.dibuat || kosong().tanggal,
         id: hasil.id!,
         nomor: hasil.nomor!,
         status: hasil.status!,
-        total,
+        total: items.reduce((sum, b) => sum + subtotal(b), 0),
       };
-      setDok(baru);
-      setLayar("detail");
+      if (!calon) {
+        setDok(baru);
+        setLayar("detail");
+      }
       setData((lama) => lama && { ...lama, daftar: [
         baru, ...lama.daftar.filter((d) => d.id !== baru.id),
       ].sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.nomor.localeCompare(a.nomor)) });
@@ -482,29 +545,38 @@ function usePembelian({
     });
   }
   function hapusDok() {
-    setDialog("");
+    const d = dokAksi;
+    ubahDialog("");
     void kerja(async () => {
-      await hapusDraf(jenis, dok.id);
+      await hapusDraf(jenis, d.id);
       setData(
         (lama) =>
           lama && {
             ...lama,
-            daftar: lama.daftar.filter((d) => d.id !== dok.id),
+            daftar: lama.daftar.filter((item) => item.id !== d.id),
           },
       );
       if (id || poAwal) router.replace(alamatDaftar);
-      setLayar("daftar");
-      setPesan(dok.nomor + " dihapus.");
+      if (!calon) setLayar("daftar");
+      setPesan(d.nomor + " dihapus.");
     });
   }
   function voidDok() {
-    setDialog("");
+    const d = dokAksi;
+    ubahDialog("");
     void kerja(async () => {
-      await jalankanCK(faktur ? "ck_void_faktur" : "ck_void_po", { id: dok.id, alasan_void: alasan.trim() });
-      setDok({ ...dok, status: "Void", alasan });
+      await jalankanCK(faktur ? "ck_void_faktur" : "ck_void_po", { id: d.id, alasan_void: alasan.trim() });
+      if (calon) {
+        setData((lama) => lama && { ...lama, daftar: lama.daftar.map((item) =>
+          item.id === d.id ? { ...item, status: "Void", alasan } : item) });
+        setPesan("Dokumen berhasil di-Void.");
+        setVersiSegar((v) => v + 1);
+        return;
+      }
+      setDok({ ...d, status: "Void", alasan });
       const fresh = await katalog(jenis);
       setData(fresh);
-      const saved = fresh.daftar.find((d) => d.id === dok.id)!;
+      const saved = fresh.daftar.find((item) => item.id === d.id)!;
       setDok(saved);
       setRows(await barisDok(jenis, saved));
       setPesan("Dokumen berhasil di-Void.");
@@ -521,8 +593,8 @@ function usePembelian({
   const semuaTerpilih = hasilCari.length > 0 && hasilCari.every((b) => pilihan.includes(b.id));
   const info = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    if (galat || pesan) info.current?.scrollIntoView({ block: "nearest" });
-  }, [galat, pesan]);
+    if (layar !== "daftar" && (galat || pesan)) info.current?.scrollIntoView({ block: "nearest" });
+  }, [galat, pesan, layar]);
   const daftarPO = poPilihan.filter(bisaFaktur);
   const namaSupplier = (id: string) => data?.supplier.find((s) => s.id === id)?.nama ?? "Supplier terhapus";
   const pemasok = data?.supplier.find((s) => s.id === dok.supplier);
@@ -555,16 +627,16 @@ function usePembelian({
   return {
     isian: {
     alasan, asalPO, baca, barangAktif, baris, batal, buatFaktur,
-    cari, daftarPO, dariPO, data, dialog, dok, faktur,
+    cari, daftarPO, dariPO, data, dialog, dok, dokAksi, faktur, galatRincian: calon?.galat,
     field, galat, halamanBarang, hapusDok, hasilCari, id, infoTelat,
     judul, katalogIsian, kategori, kembali, kembaliKe, kerja, kirim,
-    labelKembali, layar, lokasiGalat, namaSupplier, pemasok, penerimaan, petunjuk,
+    labelKembali, layar, lokasiGalat, memuatBarangPO, menungguRincian, masterCetak: calon?.master, namaSupplier, pemasok, penerimaan, petunjuk,
     pilihBahan, pilihPO, pilihSumber, pilihan, poPilihan, rows, semuaTerpilih,
-    setAlasan, setCari, setDialog, setGalat, setKategori, setLayar, setPesan,
+    rowsAksi, setAlasan, setCari, setDialog: ubahDialog, setGalat, setKategori, setLayar, setPesan,
     setPilihan, setPoPilihan, setRows, setVersiPemilih, siapkanFinal, sibuk, simpanBarang,
-    sumber, tindakan, total, ubah, umpan, voidDok,
+    sumber, statusPilihanPO, tindakan, total, ubah, ulangPilihanPO, umpan, voidDok,
     },
-    aksiMuat, baru, buka, data, galat, galatMuat, id,
+    aksiMuat, baru, buka, calon, data, galat, galatMuat, id,
     jenis, judul, kembaliKe, kolomBarang, labelKembali, layar, menyegarkan,
     pembungkus, poAwal, sibuk, status, umpan,
   };
@@ -575,7 +647,7 @@ export type IsianPembelianProps = ReturnType<typeof usePembelian>["isian"];
 function LayarPembelian(props: Parameters<typeof usePembelian>[0]) {
   const {
     isian,
-    aksiMuat, baru, buka, data, galat, galatMuat, id,
+    aksiMuat, baru, buka, calon, data, galat, galatMuat, id,
     jenis, judul, kembaliKe, kolomBarang, labelKembali, layar, menyegarkan,
     pembungkus, poAwal, sibuk, status, umpan,
   } = usePembelian(props);
@@ -616,9 +688,9 @@ function LayarPembelian(props: Parameters<typeof usePembelian>[0]) {
           sibuk={sibuk}
         />
       </div>
-      {aksiMuat?.sibuk && <KerangkaMuat kolom={kolomBarang} />}
-      {layar !== "daftar" && data && (
-        <Suspense fallback={<KerangkaMuat kolom={kolomBarang} />}>
+      {aksiMuat?.sibuk && aksiMuat.kerangka && <KerangkaMuat kolom={kolomBarang} />}
+      {(layar !== "daftar" || calon) && data && (
+        <Suspense fallback={layar !== "daftar" ? <KerangkaMuat kolom={kolomBarang} /> : null}>
           <IsianPembelian {...isian} />
         </Suspense>
       )}
