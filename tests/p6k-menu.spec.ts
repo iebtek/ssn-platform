@@ -14,8 +14,8 @@ test("Menu CK menunjukkan menu kerja dan menyembunyikan halaman contoh", async (
   await pencarian.fill("Contoh");
   await expect(dialog.getByText("Menu tidak ditemukan.")).toBeVisible();
   await expect(dialog.getByRole("option")).toHaveCount(0);
-  await pencarian.fill("Daftar Stok");
-  await expect(dialog.getByRole("option", { name: "Daftar Stok" })).toBeVisible();
+  await pencarian.fill("Inventori Stok");
+  await expect(dialog.getByRole("option", { name: "Inventori Stok" })).toBeVisible();
   if (process.env.P6K_SCREENSHOTS) {
     await page.screenshot({
       path: "docs/modul/produksi-ck/qa-screenshot/p6k/menu-chromium-360.png",

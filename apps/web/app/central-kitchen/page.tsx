@@ -89,7 +89,7 @@ function Tindakan({ data, hari, produksi, status }: {
             })) },
           ]} />
         {data ? <Daftar judul="Telat Input" catatan="Diinput sesudah opname, 7 hari terakhir" lebar="sempit"
-          tautan={[["Buka Daftar Stok", "daftar-stok"]]} grup={[{ baris: telat.map((b) => ({
+          tautan={[["Buka Inventori Stok", "inventori-stok"]]} grup={[{ baris: telat.map((b) => ({
             id: b.id, nama: b.nomor, catatan: `${b.jenis} ${tanggalPendek(b.tanggal)} · disimpan ${tanggalPendek(b.simpan)} · opname ${tanggalPendek(b.opname)}`,
             nilai: <Lencana jenis="jam">+{selisihHari(b.tanggal, b.simpan)} hari</Lencana>, warna: "kuning",
           })) }]} /> : <KartuDataBelumSiap judul="Telat Input" status={status} className="lg:col-span-3" />}
@@ -125,8 +125,8 @@ export default function Dashboard() {
             await panaskanCacheDaftar("pembeli", daftarPembeli);
             break;
           }
-          case "/central-kitchen/daftar-stok/": {
-            const { katalog, periode, periodeAwal, kunciRekap } = await import("./daftar-stok/data");
+          case "/central-kitchen/inventori-stok/": {
+            const { katalog, periode, periodeAwal, kunciRekap } = await import("./inventori-stok/data");
             const [mulai, akhir] = periodeAwal();
             await Promise.all([
               panaskanCacheDaftar("stok:katalog", katalog),

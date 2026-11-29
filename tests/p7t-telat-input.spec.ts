@@ -6,7 +6,7 @@ const ck = "/central-kitchen/";
 const faktur = ck + "faktur-pembelian/";
 const terbuang = ck + "stok-terbuang/";
 const opname = ck + "stok-opname/";
-const stok = ck + "daftar-stok/";
+const stok = ck + "inventori-stok/";
 const polaPreview = "**/rest/v1/rpc/ck_pratinjau_telat_input";
 const tanggalInput = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta", day: "2-digit", month: "2-digit", year: "numeric",

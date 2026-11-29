@@ -37,7 +37,7 @@ Contoh: "Inventory, HP Android. Buka Faktur dari PO-2611-0012, isi Diterima 3, t
 - [ ] Cetak PO: tampil rapi di A4 dengan logo.
 - [ ] Buat **Faktur Pembelian** dari PO itu, terima **1 sak** saja, Simpan final. Status PO jadi **Diproses**.
 - [ ] Buat Faktur kedua untuk sisanya. Status PO jadi **Diterima**. Kolom Sisa tidak pernah minus.
-- [ ] Buka **Daftar Stok** → `[Uji] Tepung`. Stok bertambah **50.000 g** (2 sak).
+- [ ] Buka **Inventori Stok** → `[Uji] Tepung`. Stok bertambah **50.000 g** (2 sak).
 
 **Stok**
 - [ ] Buat **Stok Opname**. Hitung `[Uji] Tepung` sebagai `1 sak + 2 kg + 3 g`. Setelah disimpan, stok jadi **27.003 g** dan selisihnya terlihat.
@@ -57,7 +57,7 @@ Contoh: "Inventory, HP Android. Buka Faktur dari PO-2611-0012, isi Diterima 3, t
 ## Bagian D — Owner
 - [ ] Semua yang ada di Bagian C bisa dilakukan.
 - [ ] Minta satu akun berperan **HRD** atau **Logistik** mencoba membuka link CK: harus ditolak, tidak melihat data apa pun.
-- [ ] Bandingkan angka stok `[Uji] Tepung` di Daftar Stok dengan hitungan manual dari semua dokumen yang dibuat tim hari itu.
+- [ ] Bandingkan angka stok `[Uji] Tepung` di Inventori Stok dengan hitungan manual dari semua dokumen yang dibuat tim hari itu.
 
 ## Bagian E — Penilaian tampilan khusus Owner
 Sejak langkah 15b, robot tidak lagi memotret dan membandingkan tampilan. Yang di bawah ini hanya dinilai Owner (HP dan laptop, tema terang dan gelap):

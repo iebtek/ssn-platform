@@ -2,7 +2,7 @@
 
 Pilih tugas yang mau kamu kerjakan. Di HP, geser tabel ke samping untuk melihat kolom lain.
 
-[Masuk](#1-masuk-dan-mengenal-menu) · [Bahan Baku](#2-tambah-bahan-baku-dan-satuannya) · [Supplier](#3-tambah-supplier) · [Purchase Order](#4-buat-dan-cetak-purchase-order) · [Faktur](#5-terima-barang-dari-purchase-order) · [Opname](#6-hitung-stok-fisik) · [Barang terbuang](#7-catat-barang-terbuang) · [Stok](#8-baca-daftar-stok-dan-detail-stok) · [Void](#9-batalkan-dokumen-final-dengan-void) · [Status](#10-pahami-status) · [Galat](#11-atasi-pesan-galat)
+[Masuk](#1-masuk-dan-mengenal-menu) · [Bahan Baku](#2-tambah-bahan-baku-dan-satuannya) · [Supplier](#3-tambah-supplier) · [Purchase Order](#4-buat-dan-cetak-purchase-order) · [Faktur](#5-terima-barang-dari-purchase-order) · [Opname](#6-hitung-stok-fisik) · [Barang terbuang](#7-catat-barang-terbuang) · [Stok](#8-baca-inventori-stok-dan-detail-stok) · [Void](#9-batalkan-dokumen-final-dengan-void) · [Status](#10-pahami-status) · [Galat](#11-atasi-pesan-galat)
 
 ## 1. Masuk dan mengenal menu
 
@@ -10,7 +10,7 @@ Pilih tugas yang mau kamu kerjakan. Di HP, geser tabel ke samping untuk melihat 
 
 1. Buka tautan aplikasi dari Owner, lalu tekan **Masuk dengan Google**.
 2. Pilih akun Google yang diundang. Kalau HP menampilkan beberapa akun, cek pilihanmu sebelum lanjut.
-3. Di **Central Kitchen**, tekan ikon menu di kiri atas. **Data Utama** berisi Bahan Baku dan Supplier. **Pembelian** berisi Purchase Order dan Faktur Pembelian. **Stok** berisi Daftar Stok, Stok Opname, dan Stok Terbuang.
+3. Di **Central Kitchen**, tekan ikon menu di kiri atas. **Data Utama** berisi Bahan Baku dan Supplier. **Pembelian** berisi Purchase Order dan Faktur Pembelian. **Stok** berisi Inventori Stok, Stok Opname, dan Stok Terbuang.
 
 ![Menu Central Kitchen di HP](panduan/01-masuk-dan-menu.jpg)
 
@@ -102,11 +102,11 @@ Contoh di atas menunjukkan foto yang baru dipilih setelah pesan **Foto wajib** m
 
 **Kalau gagal…** Lengkapi foto pada baris yang disebut. Kalau stok kurang, cek satuan, jumlah, tanggal, dan penerimaan yang seharusnya sudah tercatat.
 
-## 8. Baca Daftar Stok dan Detail Stok
+## 8. Baca Inventori Stok dan Detail Stok
 
 **Siapa yang boleh:** Owner, Manager, Inventory.
 
-1. Buka **Stok → Daftar Stok** dan cari nama barang. Cek filter tanggal sebelum membaca angka.
+1. Buka **Stok → Inventori Stok** dan cari nama barang. Cek filter tanggal sebelum membaca angka.
 2. Baca **Awal** (saldo pembuka), **Masuk**, **Keluar**, dan **Selisih Opname**. **Akhir** adalah Awal ditambah Masuk, dikurangi Keluar, lalu ditambah Selisih Opname sesuai tandanya.
 3. Tekan **Kolom** atau panah di judul grup untuk melihat rincian seperti Faktur, Terbuang, dan Selisih Opname.
 4. Geser tabel sampai kolom **Aksi** dan tekan ikon mata pada barang. Di **Detail Stok**, cek satuan, saldo, dan riwayat perubahan. Buka tautan nomor dokumen untuk melihat asal satu perubahan.
@@ -137,7 +137,7 @@ Contoh di atas menunjukkan foto yang baru dipilih setelah pesan **Foto wajib** m
 3. **Void** berarti dokumen final sudah dibatalkan. Nomor dan alasan pembatalan masih bisa ditelusuri.
 4. **Menipis** berarti saldo barang yang dipantau berada di bawah **Min**. Buka **Detail Stok** untuk cek saldo dan satuannya.
 
-![Daftar Stok dengan status Menipis pada bahan contoh](panduan/10-status.jpg)
+![Inventori Stok dengan status Menipis pada bahan contoh](panduan/10-status.jpg)
 
 **Kalau gagal…** Buka detail dan cek kembali status serta filter tanggal pada daftar.
 
@@ -157,6 +157,6 @@ Contoh di atas menunjukkan foto yang baru dipilih setelah pesan **Foto wajib** m
 ## Catatan untuk PM
 
 - Bagian peran mengikuti akses aplikasi saat ini. Owner, Manager, dan Inventory dapat membuka CK. PPIC disebut dalam persona PRD bagian 2.1 untuk pekerjaan produksi, tetapi tidak tersedia sebagai peran akses CK pada versi ini.
-- Keputusan 150 menyebut pengguna langsung masuk ke Daftar Stok. Saat masuk tanpa tautan tujuan khusus, aplikasi sekarang membuka Beranda Central Kitchen. Langkah panduan memakai menu samping agar bisa diikuti dari kedua halaman.
+- Keputusan 150 menetapkan halaman daftar persediaan sebagai tujuan setelah masuk. Saat masuk tanpa tautan tujuan khusus, aplikasi sekarang membuka Beranda Central Kitchen. Langkah panduan memakai menu samping agar bisa diikuti dari kedua halaman.
 - Pada tangkapan galat stok minus, rincian di dalam tabel bertumpuk pada lebar 360 px. Pesan merah di atas tabel tetap terbaca. Pada Stok Terbuang, pesan foto wajib masih terlihat setelah pratinjau foto muncul sampai pengguna mencoba simpan lagi.
 - Pemeriksaan panduan memakai aplikasi lokal, Chrome 360 px terang, dan sesi uji Manager. Tautan 11 gambar cocok dengan berkas JPEG berukuran total 438.449 byte. Pemilihan akun Google sungguhan, kamera HP asli, dan hasil cetak di printer belum diuji.

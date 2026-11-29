@@ -58,7 +58,7 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
     expect(await chooser.boundingBox()).toEqual(await icon.boundingBox());
     await inspect();
     await page.getByRole("button", { name: "Stok", exact: true }).click();
-    await expect(page.getByRole("menuitem", { name: "Daftar Stok" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Inventori Stok" })).toBeVisible();
     await page.keyboard.press("Escape");
     await menu.click();
   }
@@ -124,14 +124,14 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
     "_blank",
   );
   await switchWorkspace("Central Kitchen");
-  const dialog = await searchMenu("Daftar Stok");
-  await dialog.getByRole("option", { name: "Daftar Stok" }).click();
-  await expect(page.getByRole("heading", { name: "Daftar Stok" })).toBeVisible();
+  const dialog = await searchMenu("Inventori Stok");
+  await dialog.getByRole("option", { name: "Inventori Stok" }).click();
+  await expect(page.getByRole("heading", { name: "Inventori Stok" })).toBeVisible();
   const crumbs = page.getByRole("navigation", { name: "Jejak halaman" });
   await expect(crumbs.locator("[data-slot=breadcrumb-item]")).toHaveText([
     "Central Kitchen",
     "Stok",
-    "Daftar Stok",
+    "Inventori Stok",
   ]);
   await crumbs.getByRole("link", { name: "Central Kitchen" }).click();
   await expect(page.getByRole("heading", { name: "Beranda Central Kitchen" })).toBeVisible();
@@ -139,7 +139,7 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
   if ((await stokGroup.getAttribute("aria-expanded")) === "false") await stokGroup.click();
   const activeStock = page
     .getByRole("navigation", { name: "Menu Central Kitchen" })
-    .getByRole("link", { name: "Daftar Stok" });
+    .getByRole("link", { name: "Inventori Stok" });
   await activeStock.click();
   if (mobile) await menu.click();
   await expect(activeStock).toHaveAttribute("aria-current", "page");
@@ -147,7 +147,7 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
   await page.mouse.move(0, 0);
   await inspect();
   if (mobile) await page.keyboard.press("Escape");
-  await expect(page).toHaveURL(/\/central-kitchen\/daftar-stok\/$/);
-  await expect(page.getByRole("heading", { name: "Daftar Stok", level: 1, exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/central-kitchen\/inventori-stok\/$/);
+  await expect(page.getByRole("heading", { name: "Inventori Stok", level: 1, exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });

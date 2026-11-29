@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
 
-test("Daftar Stok menampilkan data sesi sambil mengambil saldo terbaru", async ({ page }) => {
+test("Inventori Stok menampilkan data sesi sambil mengambil saldo terbaru", async ({ page }) => {
   // Isolasi daftar agar salinan satu bahan selalu tampil pada halaman pertama.
   await page.route("**/rest/v1/ck_produk?*", (route) => route.fulfill({ json: [] }));
   let bahanDibaca = 0;
@@ -26,7 +26,7 @@ test("Daftar Stok menampilkan data sesi sambil mengambil saldo terbaru", async (
   });
 
   const bahan = page.getByRole("cell", { name: "Tepung Sesi Uji", exact: true });
-  await page.goto("/central-kitchen/daftar-stok/");
+  await page.goto("/central-kitchen/inventori-stok/");
   await expect(bahan).toBeVisible();
 
   async function navigasi(nama: string, grup?: string) {
@@ -45,7 +45,7 @@ test("Daftar Stok menampilkan data sesi sambil mengambil saldo terbaru", async (
   kunjunganUlang = true;
   try {
     const bacaRekap = page.waitForRequest(rekap);
-    await navigasi("Daftar Stok", "Stok");
+    await navigasi("Inventori Stok", "Stok");
     await bacaRekap;
     await expect(bahan).toBeVisible();
     const status = page.getByRole("status").filter({ hasText: "Memuat dokumen" });

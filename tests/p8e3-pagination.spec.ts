@@ -4,7 +4,7 @@ import { storagePeran } from "./local-auth.mjs";
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
 
 const menu = [
-  "bahan-baku", "supplier", "purchase-order", "faktur-pembelian", "daftar-stok", "stok-opname",
+  "bahan-baku", "supplier", "purchase-order", "faktur-pembelian", "inventori-stok", "stok-opname",
   "stok-terbuang", "acuan-produksi", "acuan-packing", "rencana-produksi", "log-produksi",
   "penjualan-ke-outlet", "contoh-komponen",
 ];

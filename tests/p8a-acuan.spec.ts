@@ -301,7 +301,7 @@ ujiOwner("Owner menyimpan draf, mengaktifkan revisi, dan memeriksa versi lama", 
   await expect(catatan).toBeDisabled();
   await expect(catatan).toHaveValue(/Goreng kulit ayam/);
   await expect(page.getByRole("table", { name: "Kemasan jual" })).toContainText("Rp9.300");
-  const namaStok = page.getByText("Nama di Daftar Stok: [Contoh] Minyak Bawang Botol 150 ml", { exact: true });
+  const namaStok = page.getByText("Nama di Inventori Stok: [Contoh] Minyak Bawang Botol 150 ml", { exact: true });
   await namaStok.scrollIntoViewIfNeeded();
   expect(await namaStok.evaluate((el) => el.scrollWidth <= el.clientWidth && getComputedStyle(el).whiteSpace === "normal")).toBe(true);
   await bukti(page, info, "kemasan-jual");

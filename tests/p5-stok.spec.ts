@@ -1,4 +1,4 @@
-import { bukaDokumenStok, cariBarang, cariBarangStok, kembaliKeDetailStok } from "./daftar-stok-fixture";
+import { bukaDokumenStok, cariBarang, cariBarangStok, kembaliKeDetailStok } from "./inventori-stok-fixture";
 import { pilihTanggal } from "./pilih-tanggal";
 import { randomUUID } from "node:crypto";
 import { fotoContoh, terbuangDenganFoto, unggahFotoUji } from "./p5-foto-fixture.mjs";
@@ -8,7 +8,7 @@ import { sesiUji } from "./local-auth.mjs";
 
 async function api(peran: "inventory" | "hrd", kode: string) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!url || !/^http:\/\/127\.0\.0\.1:(54321|60101|60301|60401|60501)$/.test(url))
+  if (!url || !/^http:\/\/127\.0\.0\.1:(54321|60101|60201|60301|60401|60501)$/.test(url))
     throw Error("QA P5 memakai Supabase lokal.");
   const sesi = await sesiUji("qa-p5-" + kode, peran, true);
   async function baca(path: string, body?: unknown) {
@@ -265,7 +265,7 @@ test("P5 · alur stok", async ({ page }) => {
   await expect(page.getByRole("link", { name: nomorVoid })).toBeVisible();
   await expect(tombol("Aksi " + nomorVoid)).toHaveCount(0);
   await page.clock.setFixedTime(new Date("2026-11-27T05:00:00Z"));
-  await page.goto("/central-kitchen/daftar-stok/");
+  await page.goto("/central-kitchen/inventori-stok/");
   await cariBarangStok(page, nama);
   await page.getByRole("button", { name: /Filter Tanggal/ }).click();
   await tombol("Bulan Lalu").click();

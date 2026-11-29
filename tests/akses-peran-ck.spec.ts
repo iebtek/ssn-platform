@@ -5,7 +5,7 @@ import { sesiUji, storageUji } from "./local-auth.mjs";
 const kelompok = {
   "Data Utama": ["Bahan Baku", "Supplier"],
   Pembelian: ["Purchase Order", "Faktur Pembelian"],
-  Stok: ["Daftar Stok", "Stok Opname", "Stok Terbuang"],
+  Stok: ["Inventori Stok", "Stok Opname", "Stok Terbuang"],
 };
 const menuCK = Object.values(kelompok).flat();
 const kelompokMenu = {
@@ -237,7 +237,7 @@ for (const lebar of [360, 768, 1280]) {
         await expect(page.getByRole("heading", { name: menu, exact: true })).toBeVisible();
         const p3 = ["Bahan Baku", "Supplier"].includes(menu);
         const buat = page.getByRole("button", { name: /^Buat (dokumen|bahan baku|supplier)$/i });
-        if (menu !== "Daftar Stok") {
+        if (menu !== "Inventori Stok") {
           await expect(buat).toBeEnabled({ timeout: 20_000 });
           if (lebar === 360) {
             const tinggi = (await buat.boundingBox())!.height;
@@ -252,7 +252,7 @@ for (const lebar of [360, 768, 1280]) {
           await expect(simpan).toBeVisible();
           if (lebar === 360) expect((await simpan.boundingBox())!.height, menu).toBeGreaterThanOrEqual(44);
           expect(await luapan(), menu + " form").toBe(lebar);
-        } else if (menu !== "Daftar Stok") {
+        } else if (menu !== "Inventori Stok") {
 
           await buat.click();
           const simpanBaru = page.getByRole("button", { name: "Simpan Final", exact: true });

@@ -12,11 +12,11 @@ import { Input } from "../../gaya/b/_ui/input";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { bersihkanFoto } from "../stok-terbuang/berkas";
 
-import { hariIni, katalog, periode } from "../daftar-stok/data";
+import { hariIni, katalog, periode } from "../inventori-stok/data";
 import { RentangTanggal } from "../_bersama/rentang-tanggal";
 import { ProductFilter as FilterStatus } from "../_bersama/filter";
-import { ProductFilter } from "../daftar-stok/filter";
-import { Aksi, Kembali, LabelStatus as StatusDokumen, daftarLayout, Tabel, tanggalTabel, kartu, judul, useMuat } from "../daftar-stok/tampilan";
+import { ProductFilter } from "../inventori-stok/filter";
+import { Aksi, Kembali, LabelStatus as StatusDokumen, daftarLayout, Tabel, tanggalTabel, kartu, judul, useMuat } from "../inventori-stok/tampilan";
 import { daftar, detail, FotoWajib, hapusDraf, simpan, type Isian, type Jenis } from "./transaksi";
 const IsianStok = lazy(() => import("./isian-stok"));
 type Dokumen = Awaited<ReturnType<typeof daftar>>[number];
@@ -494,7 +494,7 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
     ) : asalStok ? (
       <Kembali
         href={
-          "/central-kitchen/daftar-stok/?stok=" + encodeURIComponent(asalStok)
+          "/central-kitchen/inventori-stok/?stok=" + encodeURIComponent(asalStok)
         }
         asal="Detail Stok"
       />

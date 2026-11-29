@@ -192,7 +192,7 @@ export function DetailResep({ produk, versi, semua, packing, kategori, edit, aks
           {kemasan.map(({ baris, acuan }) => <TableRow key={baris.id}>
             <TableCell className={selBeku}>
               <span className="block whitespace-normal wrap-anywhere font-medium">{acuan.nama}</span>
-              <span className="block whitespace-normal wrap-anywhere text-xs text-muted-foreground">Nama di Daftar Stok: {namaStok(produk, acuan)}</span>
+              <span className="block whitespace-normal wrap-anywhere text-xs text-muted-foreground">Nama di Inventori Stok: {namaStok(produk, acuan)}</span>
             </TableCell>
             <TableCell angka className="min-w-24">{edit
               ? <Angka ringkas label={"Isi " + acuan.nama} nilai={baris.isi} satuan={satuan} ubah={(isi) => ubahVersi({

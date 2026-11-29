@@ -1,6 +1,6 @@
 import { bacaCK, db, jalankanCK, pesanGalatCK } from "@ssn/db";
 import { countUnits, formatNumber, parseNonNegativeNumber } from "@ssn/domain";
-import { semua, type Barang } from "../daftar-stok/data";
+import { semua, type Barang } from "../inventori-stok/data";
 import {
   bersihkanFoto,
   pathFoto,

@@ -19,9 +19,9 @@ import { Field, FieldSet, FieldGroup, FieldLabel } from "../../gaya/b/_ui/field"
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Pilihan, pilihanSatuan } from "../_bersama/pilihan";
 import { PilihTanggal } from "../_bersama/pilih-tanggal";
-import { ProductFilter } from "../daftar-stok/filter";
+import { ProductFilter } from "../inventori-stok/filter";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@ssn/ui/components/alert-dialog";
-import { angka, LabelStatus as StatusDokumen, formLayout, Ringkasan, Tabel, kartu } from "../daftar-stok/tampilan";
+import { angka, LabelStatus as StatusDokumen, formLayout, Ringkasan, Tabel, kartu } from "../inventori-stok/tampilan";
 import { baru, fisik, units } from "./transaksi";
 const alasan = ["Kedaluwarsa", "Rusak", "Gagal QC", "Lainnya"];
 const latarIsian = "bg-background dark:bg-background";
