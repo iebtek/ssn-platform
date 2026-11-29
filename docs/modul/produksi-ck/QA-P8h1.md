@@ -19,3 +19,9 @@ Revisi Owner lulus typecheck, lint, unit, dan build. Playwright P8h1 lulus 15/15
 Atas izin PM, asersi cetak kartu resep di P8a diselaraskan dengan PRD 195–196. Uji Inventory sempat menemukan modal packing muncul dua kali setelah penambahan tombol Cetak. Tombol dipindah ke kepala detail untuk Inventory, dan asersi akses serta modal yang sudah ada dipertahankan.
 
 Uji gabungan P8a dan P8h1 di jalur 1 mencakup 27 skenario. Chromium 360 lulus 9/9, WebKit 360 lulus 9/9, dan Chromium 1280 lulus 8/9 pada percobaan gabungan. Satu skenario Chromium 1280 kehabisan waktu di pemeriksaan tema setelah bagian cetak, lalu lulus saat dijalankan sendiri dengan batas waktu yang sama.
+
+## Revisi 2
+
+- Bilah lulus cek urutan Hapus, Batal, Simpan dan Hapus, Cetak, Ubah. Uji 1280 px mengukur jarak antartombol dan memastikan kelompok menempel di kanan. Tangkapan mode [Ubah](qa-screenshot/p8h1/acuan-packing-ubah-1280.png) dan [Lihat](qa-screenshot/p8h1/acuan-packing-lihat-1280.png) juga tersedia pada 360 px.
+- Inventory bisa membuka pratinjau Cetak dari baris yang sama dengan tautan Kembali. Nominal modal tampil sekali. Tangkapan tersedia pada [360 px](qa-screenshot/p8h1/acuan-packing-inventory-360.png) dan [1280 px](qa-screenshot/p8h1/acuan-packing-inventory-1280.png).
+- Typecheck, lint, unit, dan build lulus. Playwright P8h1 lulus 18/18 di Chromium 360, Chromium 1280, dan WebKit 360 pada jalur 1.

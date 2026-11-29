@@ -15,3 +15,11 @@ Kartu resep memakai `KopCetak` Snara Food pada tampilan dan media cetak. Versi d
 - PRD 197 menambahkan Hapus di mode Ubah pada Acuan Packing tersimpan. Mode Lihat dan Ubah memakai dialog serta aturan pemakaian yang sama. Hapus tetap untuk Owner dan Manager.
 - Cetak tersedia di mode Lihat pada Acuan Packing tersimpan bagi pengguna yang bisa membukanya. Kartu resep dan cetak Acuan Packing berbagi lembar A4, kop, dan kaki cetakan. Komposisi Acuan Packing dicetak per bahan, tanpa harga atau Kirim ke WA.
 - Inventory membuka Cetak dari kepala detail. Modal packing tetap tampil sekali di kartu ringkasan.
+
+## Acuan tata letak revisi 2
+
+| Bagian | Layar contoh |
+| --- | --- |
+| Bilah Acuan Packing | Bilah Rencana Produksi (`form-rencana.tsx`) dan Log Produksi (`form-log.tsx`). Seperti Void, Hapus menjadi tombol pertama dalam kelompok di sisi kanan laptop. Bilah Acuan tetap memakai susunan dua kolom di HP. |
+| Cetak di kepala detail Inventory | Pratinjau Kartu Resep Acuan Produksi. Baris Kembali dan Cetak memakai susunan yang sama, dengan tautan di kiri dan tombol di kanan. |
+| Layar Cetak Acuan Packing | Pratinjau Kartu Resep Acuan Produksi. Keduanya memakai `LembarCetakAcuan` untuk kop, tombol Cetak, format A4, dan kaki cetakan. |

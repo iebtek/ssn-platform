@@ -140,7 +140,7 @@ export default function AcuanPacking() {
     </section> : <DuaKolom jenis="acuan"
       kepala={<>{tandaPrototipe}<KepalaDetail judul={judul} status={item.aktif ? "Aktif" : "Nonaktif"}
         identitas={item.kode + (item.nama ? " · " + item.nama : "")}
-        kembali={bolehUbah ? kembali : <div className="flex flex-wrap items-center justify-between gap-2">
+        kembali={bolehUbah ? kembali : <div className="flex items-center justify-between">
           {kembali}{tombolCetak}
         </div>} />{umpan}</>}
       ringkasan={<RincianModal judul="Modal packing" keterangan={"Kode " + item.kode} baris={[
@@ -148,7 +148,7 @@ export default function AcuanPacking() {
         { label: labelModal, nilai: modal, garis: true, tebal: true },
       ]} />}
       bilah={bolehUbah && <BilahAcuan label={labelModal} nilai={modal}>
-        {tersimpan && <Button className={tombolUtamaHP + " mr-auto text-red-900 dark:text-red-200"} variant="outline"
+        {tersimpan && <Button className={tombolUtamaHP + " text-red-900 dark:text-red-200"} variant="outline"
           onClick={() => setKonfirmasiHapus(true)}>Hapus</Button>}
         {edit ? <>
           <Button className={tombolUtamaHP} variant="outline" onClick={() => buka()}>Batal</Button>
