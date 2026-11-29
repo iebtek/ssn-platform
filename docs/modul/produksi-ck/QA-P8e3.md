@@ -35,3 +35,10 @@ Grafik muncul sekitar 1,59 detik lebih awal secara lokal. Saat permintaan modul 
 | Pagination Log Produksi | [360](qa-screenshot/p8e3/pagination-log-produksi-360.png) | [1280](qa-screenshot/p8e3/pagination-log-produksi-1280.png) |
 
 Pasangan tangkapan untuk setiap menu dan form ada di [folder tangkapan P8e3](qa-screenshot/p8e3/).
+
+## P8e3b · Posisi kursor saat edit angka
+
+- Versi awal meletakkan kursor di `onChange`, sebelum React menyelesaikan penulisan nilai input. Versi baru memulihkannya setelah nilai terpasang, sebelum layar digambar. Penghapusan titik tetap memindahkan kursor meski angka hasil format sama.
+- Tes menunggu daftar siap dan dialog Atur Barang selesai menutup sebelum mulai mengetik. Setelah Backspace pada titik, tes mengecek posisi kursor langsung dan bahwa digit berikutnya masuk di tengah angka. Cek kursor tetap tanpa polling.
+- Gejala kursor ke posisi 0 dari CI belum terulang di Mac lokal. Ulangan versi awal untuk PO dan Faktur lulus 8/8. Rangkaian awal pada katalog lokal dengan 3.771 bahan tertahan membaca halaman satuan dan saldo sebelum formulir terbuka. Tes isian kini memakai satu bahan aktif beserta satuan dan saldonya dari Supabase. Batas waktu tes tetap.
+- Typecheck, lint, unit, dan build lulus. Kelima putaran `p8e3-isian-beranda` lulus 24/24, total 120/120 di Chromium 360, Chromium 1280, dan WebKit 360. Setiap putaran memakai `SSN_JALUR=1`, `--workers=3 --retries=0`, dan empat proses beban CPU.

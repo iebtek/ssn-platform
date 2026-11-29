@@ -4,6 +4,18 @@
 >
 > Terakhir diperbarui: 28 Nov 2026 malam (langkah 1–15b selesai di `main`; 16 berjalan; berikutnya 17 uji tim CK). Fase 2 berjalan paralel: prototipe P8 + revisi P8r (baris 20).
 
+## Serah terima sesi PM (29 Nov 2026, ±14.40 WIB)
+Semua cabang di bawah **sudah disetujui owner**, tinggal gabung ke `main` **setelah CI cabang hijau** (runner laptop, satu job sekaligus). Urutan gabung:
+1. `codex/p8e3b` — perbaikan kursor isian angka (CI `main` merah sejak gabung P8e3 karena tes kursor).
+2. `codex/p8g1` — Filter Status berikon (PRD 190).
+3. `codex/p8e1` — Acuan: Produk/Sub Produk, hapus aman, Atur satuan, kartu resep satu baris per bahan (PRD 174–179, 193).
+4. `codex/p8g2` — berisi p8e2: Log (istilah, Terbuang karena gagal QC, cetak Log, Foto QC PRD 194) + Rencana packing per varian + cetak Rencana (PRD 191). **Jangan gabung p8e2 terpisah.**
+5. `codex/p8g3` — berisi P8f: Penjualan, Harga Produk, Pembeli (migrasi `ck.pembeli` → Staging), kop Snara Food, kelompok varian (PRD 189), Kirim ke WA PO + Nota (PRD 192, pustaka `pdf-lib`). **Jangan gabung p8f terpisah.**
+- CI: `gh run list`; gabung `--no-ff`, push merge tanpa commit `[skip ci]` di HEAD; pantau CI `main` + Migrasi Staging. Konflik antarcabang (data contoh Wonton, tes) diselesaikan PM atau dikembalikan ke agent pemilik wilayah.
+- Cache pnpm GitHub dimatikan untuk runner laptop (`5c028b5`, unduhan 512 MB macet).
+- Sesudah gabung, tugas lanjutan: (a) filter berikon untuk Penjualan, Pembeli, Acuan (C#1 setelah p8e1/p8g3 masuk); (b) kop Snara Food di kartu resep, cetak Log, cetak Rencana; (c) Kirim ke WA di Rencana Produksi; (d) kelompok varian Daftar Stok menunggu database fase 2; (e) owner OK semua prototipe → PM rancang database fase 2.
+- Agent: C#1 `.worktrees/p3`, C#2 `.worktrees/p4`, C#3 `.worktrees/p5`; semua menganggur. Kredit Codex sering habis — kabari owner.
+
 ## Ringkasan langkah menuju LIVE CK fase 1
 Kerja paralel 3 agent Codex (C#1, C#2, C#3) dalam gelombang, tiap agent punya wilayah berkas sendiri supaya tidak bentrok (owner 1 A, 27 Nov). Aturan di `AGENTS.md` bagian "Kerja paralel 3 agent". Email stok menipis ditunda sampai setelah live (owner 2 A, keputusan 153). Owner mencoba hasil lewat link pratinjau Cloudflare per cabang (owner 3 A): `https://codex-<id>-stag.sngroup.workers.dev`, terbukti jalan 27 Nov setelah blok `previews` ditambahkan ke `wrangler.jsonc`.
 

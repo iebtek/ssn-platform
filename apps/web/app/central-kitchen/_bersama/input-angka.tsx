@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps } from "react";
+import { useLayoutEffect, useReducer, useRef, type ComponentProps } from "react";
 import { Input } from "../../gaya/b/_ui/input";
 import { formatIsianAngka } from "./format-isian-angka";
 
@@ -13,6 +13,20 @@ type Properti = Omit<ComponentProps<typeof Input>, "type" | "inputMode" | "onCha
 };
 
 export function InputAngka({ value, ubah, uang, desimal, ketat, ...props }: Properti) {
+  const kursor = useRef<{ input: HTMLInputElement; tampil: string; posisi: number }>(null);
+  const [, renderUlang] = useReducer((nomor: number) => nomor + 1, 0);
+
+  useLayoutEffect(() => {
+    const edit = kursor.current;
+    kursor.current = null;
+    if (!edit || edit.tampil !== value) return;
+    const { input, posisi } = edit;
+    if (input.ownerDocument.activeElement !== input) return;
+    // React dapat menulis ulang nilai input terkontrol saat commit, termasuk saat titik dikembalikan.
+    if (input.value !== value) input.value = value;
+    input.setSelectionRange(posisi, posisi);
+  });
+
   return <Input {...props} value={value} type="text" inputMode="decimal" onChange={(e) => {
     const input = e.currentTarget;
     const maju = e.nativeEvent instanceof InputEvent && e.nativeEvent.inputType === "deleteContentForward";
@@ -22,8 +36,9 @@ export function InputAngka({ value, ubah, uang, desimal, ketat, ...props }: Prop
       return;
     }
 
-    if (input.value !== hasil.tampil) input.value = hasil.tampil;
-    input.setSelectionRange(hasil.posisi, hasil.posisi);
+    kursor.current = { input, tampil: hasil.tampil, posisi: hasil.posisi };
+    // Backspace pada titik bisa menghasilkan nilai yang sama dan tetap perlu memindahkan kursor.
+    renderUlang();
     ubah(hasil.nilai);
   }} />;
 }
