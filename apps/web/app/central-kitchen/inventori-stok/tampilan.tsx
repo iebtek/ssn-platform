@@ -4,8 +4,9 @@ import { Pagination } from "../_bersama/pagination";
 import { useState, type ReactNode } from "react";
 import styles from "./tabel.module.css";
 import { formatNumber } from "@ssn/domain";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, CornerDownRight } from "lucide-react";
 import { usePagingDetail } from "../_bersama/paging-detail";
+import { potongKelompok } from "../_bersama/paging-kelompok";
 import { Button } from "@ssn/ui/components/button";
 import {
   Table,
@@ -126,6 +127,12 @@ export function tanggalTabel(iso: string) {
   return [hari, bulan, tahun].join("/");
 }
 
+type SelStok = { id: string; sel: ReactNode[] };
+export type BarisStok = SelStok & {
+  induk?: boolean;
+  kelompok?: { id: string; induk: SelStok };
+};
+
 export function Tabel({
   kolom,
   baris,
@@ -141,7 +148,7 @@ export function Tabel({
   urut,
 }: {
   kolom: string[];
-  baris: { id: string; sel: ReactNode[] }[];
+  baris: BarisStok[];
   grup?: Record<string, string>;
   rincianAktif?: string[];
   toggleGrup?: (grup: string) => void;
@@ -185,6 +192,11 @@ export function Tabel({
   const detail = usePagingDetail(baris);
   const pages = Math.max(1, Math.ceil(baris.length / ukuran)),
     page = Math.min(pages, halaman);
+  const isi = pagerAktif
+    ? potongKelompok(baris, (page - 1) * ukuran, ukuran).flatMap(({ baris, judul, lanjutan }) =>
+      judul && baris.kelompok ? [{ baris: { ...baris.kelompok.induk, induk: true }, lanjutan },
+        { baris, lanjutan: false }] : [{ baris, lanjutan: false }])
+    : detail.baris.map((baris) => ({ baris, lanjutan: false }));
   return (
     <>
       <div
@@ -281,11 +293,8 @@ export function Tabel({
             )}
           </TableHeader>
           <TableBody>
-            {(pagerAktif
-              ? baris.slice((page - 1) * ukuran, page * ukuran)
-              : detail.baris
-            ).map((r) => (
-              <TableRow key={r.id}>
+            {isi.map(({ baris: r, lanjutan }) => (
+              <TableRow key={r.id} className={r.induk ? styles.induk + " bg-muted hover:bg-muted" : undefined}>
                 {r.sel.map((s, i) => (
                   <TableCell
                     key={kolom[i]}
@@ -294,11 +303,16 @@ export function Tabel({
                       kolom[i] === "Aksi" && pagerAktif
                         ? "sticky right-0 bg-background"
                         : !i
-                          ? "font-medium"
+                          ? r.induk ? "font-semibold" : "font-medium"
                           : tepi(kolom[i])
                     )}
                   >
-                    {s}
+                    {i === 0 && r.kelompok ? (
+                      <div className="flex items-start gap-1.5">
+                        <CornerDownRight aria-hidden className="mt-0.5 size-3 shrink-0 text-border" />
+                        {s}
+                      </div>
+                    ) : i === 0 && lanjutan ? <>{s}{" (lanjutan)"}</> : s}
                   </TableCell>
                 ))}
               </TableRow>
