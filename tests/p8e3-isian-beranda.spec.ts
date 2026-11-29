@@ -57,6 +57,10 @@ async function cekEditAngka(jumlah: Locator, awalan = "") {
   await jumlah.press("Backspace");
   await expect(jumlah).toHaveValue(awalan + "1.000");
   expect(await jumlah.evaluate((input: HTMLInputElement) => input.selectionStart)).toBe(awalan.length + 1);
+  await jumlah.press("9");
+  await expect(jumlah).toHaveValue(awalan + "19.000");
+  await jumlah.press("Backspace");
+  await expect(jumlah).toHaveValue(awalan + "1.000");
   await jumlah.evaluate((input: HTMLInputElement) => input.setSelectionRange(input.value.length, input.value.length));
   await jumlah.press("Backspace");
   await expect(jumlah).toHaveValue(awalan + "100");
@@ -83,9 +87,35 @@ test("P8e3 · angka berkelompok tetap bisa diedit di tengah", async ({ page }, i
   await bukti(page, info, "isian-angka");
 });
 
+async function katalogSatuBahan(page: Page) {
+  const kolomId = new Map([
+    ["/rest/v1/ck_bahan", "id"],
+    ["/rest/v1/ck_bahan_satuan", "bahan_id"],
+    ["/rest/v1/ck_stok_saldo", "item_id"],
+    ["/rest/v1/ck_daftar_stok", "item_id"],
+  ]);
+  let idBahan: Promise<string> | undefined;
+  // Uji isian memerlukan satu bahan nyata beserta satuannya. Data lain tetap dibaca seperti biasa.
+  await page.route((url) => kolomId.has(url.pathname), async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const url = new URL(route.request().url());
+    idBahan ??= (async () => {
+      const cari = new URL("/rest/v1/ck_bahan?select=id&status=eq.aktif&order=id&limit=1", url);
+      const respons = await route.fetch({ url: cari.href });
+      expect(respons.ok()).toBe(true);
+      const [bahan] = await respons.json() as { id: string }[];
+      expect(bahan?.id).toBeTruthy();
+      return bahan.id;
+    })();
+    url.searchParams.set(kolomId.get(url.pathname)!, "eq." + await idBahan);
+    await route.continue({ url: url.href });
+  });
+}
+
 for (const slug of ["bahan-baku", "purchase-order", "faktur-pembelian", "stok-opname", "stok-terbuang", "penjualan-ke-outlet"]) {
   test("P8e3 · isian angka di " + slug, async ({ page }, info) => {
     page.setDefaultTimeout(10_000);
+    if (slug !== "penjualan-ke-outlet") await katalogSatuBahan(page);
     await page.goto("/central-kitchen/" + slug + "/");
     const tombol = (name: string) => page.getByRole("button", { name, exact: true });
     const bahan = slug === "bahan-baku";
@@ -95,6 +125,8 @@ for (const slug of ["bahan-baku", "purchase-order", "faktur-pembelian", "stok-op
       const dialog = page.getByRole("dialog");
       await dialog.getByRole("row").filter({ has: page.getByRole("cell") }).getByRole("checkbox").first().check();
       await tombol("Terapkan").click();
+      // Dialog dapat mengembalikan fokus saat animasi tutup selesai.
+      await expect(page.locator('[data-slot="dialog-content"]')).toHaveCount(0);
     }
 
     const harga = bahan || slug === "purchase-order" || slug === "faktur-pembelian";
