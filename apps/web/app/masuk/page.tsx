@@ -9,6 +9,7 @@ import { ThemeToggle } from "../gaya/theme-toggle";
 import { useAkses } from "./sesi";
 
 const pesan = {
+  "sesi-berakhir": "Sesi berakhir karena tidak dipakai 24 jam. Silakan masuk lagi.",
   belum: "Akun Google ini belum diundang. Minta Owner mengundangmu.",
   dicabut: "Akses kamu sudah dicabut",
   konfigurasi: "Login Google belum disiapkan di lingkungan ini. Hubungi PM.",
@@ -18,6 +19,7 @@ export default function Masuk() {
   const akses = useAkses();
   const [galat, setGalat] = useState<"konfigurasi" | "gagal" | null>(null);
   const [busy, setBusy] = useState(false);
+  const pesanAkun = akses.status !== "sesi-berakhir" || !!galat;
   const message = galat ? pesan[galat] : pesan[akses.status as keyof typeof pesan];
   async function masuk() {
     setBusy(true);
@@ -63,7 +65,7 @@ export default function Masuk() {
           </svg>
           {busy ? "Membuka Google…" : "Masuk dengan Google"}
         </Button>
-        {message && (
+        {message && pesanAkun && (
           <button className="text-sm underline" disabled={busy} onClick={masuk}>
             Keluar dan coba akun lain
           </button>
