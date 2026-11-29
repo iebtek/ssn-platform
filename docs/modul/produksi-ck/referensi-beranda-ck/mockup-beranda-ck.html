@@ -61,6 +61,21 @@ h1{font-size:22px;margin:0;letter-spacing:-.01em;text-wrap:balance}
 .cf{border-top:1px solid var(--border);background:color-mix(in srgb,var(--muted) 50%,transparent);padding:14px 16px;margin-bottom:-16px;margin-top:auto;display:flex;flex-direction:column;gap:6px;font-size:14px}
 /* kaki selalu menempel di dasar kartu, jadi kartu sebaris sama tinggi dan kakinya sejajar */
 .sc .ch{min-height:76px}
+/* kaki kartu angka: tinggi tetap + teks satu baris (line-clamp-1 seperti template), jadi garis kaki semua kartu sejajar */
+.sc .cf{height:76px;justify-content:center}
+.sc .cf .l1,.sc .cf .l2{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* daftar bergulir: tinggi tetap = 5 baris (laptop) / 4 baris (HP); lebih dari itu bergulir di dalam kartu */
+.gulir{max-height:var(--tinggi-daftar);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;margin-right:-8px;padding-right:8px;
+  mask-image:linear-gradient(to bottom,#000 calc(100% - 28px),transparent);-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 28px),transparent)}
+.gulir.pendek{mask-image:none;-webkit-mask-image:none}
+.desk{--tinggi-daftar:276px}
+.hp{--tinggi-daftar:216px}
+.g7 .card .cc{flex:1}
+.jml{font-size:12px;color:var(--muted-fg)}
+.themebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted-fg)}
+.themebar button{font:inherit;font-size:13px;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:8px;padding:6px 12px;cursor:pointer}
+.themebar button[aria-pressed="true"]{background:var(--fg);color:var(--card);border-color:var(--fg)}
+.themebar button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 .tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-inline:-16px;margin-bottom:12px}
 .tot div{padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .tot div+div{border-left:1px solid var(--border)}
@@ -147,8 +162,12 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
 
 <div class="wrap">
   <header>
-    <h1>Mockup Beranda Central Kitchen · revisi 3</h1>
-    <p class="lead">Revisi owner 29 Nov: tetap memakai tampilan bawaan template (kartu angka bergradien dengan lencana di pojok dan kaki abu, grafik area bertitik, daftar berinisial bulat), tidak semua kotak polos. Revisi 3: Draf menggantung dihapus, kaki kartu disejajarkan, total di grafik Penjualan vs pembelian. Isi dari usulan owner 1 A, 2 A: bagian <b>Perlu tindakan hari ini</b> di atas, <b>Ringkasan CK</b> di bawah. Semua angka adalah <b>contoh</b>.</p>
+    <h1>Mockup Beranda Central Kitchen · revisi 4</h1>
+    <div class="themebar" role="group" aria-label="Mode tampilan" style="margin-top:10px">Mode tampilan:
+      <button type="button" data-tema="light" aria-pressed="true">Terang</button>
+      <button type="button" data-tema="dark" aria-pressed="false">Gelap</button>
+    </div>
+    <p class="lead">Revisi owner 29 Nov: tetap memakai tampilan bawaan template (kartu angka bergradien dengan lencana di pojok dan kaki abu, grafik area bertitik, daftar berinisial bulat), tidak semua kotak polos. Revisi 4: garis kaki kartu angka sejajar, daftar panjang bergulir di dalam kartu, kartu Opname hari ini (sudah/target + terlewat periode lalu), tombol mode Terang/Gelap. Revisi 3: Draf menggantung dihapus, total di grafik Penjualan vs pembelian. Isi dari usulan owner 1 A, 2 A: bagian <b>Perlu tindakan hari ini</b> di atas, <b>Ringkasan CK</b> di bawah. Semua angka adalah <b>contoh</b>.</p>
   </header>
 
   <section class="screen" aria-label="Layar laptop">
@@ -198,6 +217,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
       <li><b>Optimasi 1 — lencana tren</b> di kartu angka Ringkasan (▲ +3,1%), pola dari shadcn dashboard-01. Hijau/merah mengikuti makna, bukan arah panah: nilai stok naik = netral, waste naik = merah.</li>
       <li><b>Optimasi 2 — pilihan rentang</b> 7 hari / 30 hari / 3 bulan di kartu grafik memakai <code>toggle-group</code> dari <code>packages/ui</code> (pola shadcn chart-area-interactive), menggantikan grafik bertanggal tetap.</li>
       <li><b>Optimasi 3 — satu komponen kartu daftar</b>: keempat kartu daftar (Produksi, Bahan kurang, Stok menipis, Opname) memakai satu komponen yang sama (avatar inisial, dua baris teks, nilai kanan, kaki tautan). Kaki kartu selalu menempel di dasar kartu (<code>mt-auto</code> pada <code>CardFooter</code>, kartu sebaris sama tinggi), jadi kaki kartu sebaris sejajar dan tidak ada ruang kosong di bawah kaki.</li>
+      <li><b>Revisi owner 29 Nov (revisi 4)</b>: kaki kartu angka tinggi tetap dan teks satu baris (<code>line-clamp-1</code> seperti template), jadi garis kaki semua kartu sejajar. <b>Aturan gulir kartu daftar</b>: area daftar maksimal 5 baris di laptop dan 4 baris di HP; lebih dari itu bergulir di dalam kartu (judul dan kaki tetap), dengan bayangan pudar di bawah sebagai tanda masih ada isi dan keterangan "N item · gulir untuk melihat semua" di kaki. Kartu sebaris tetap sama tinggi.</li>
       <li><b>Revisi owner 29 Nov (revisi 3)</b>: kartu Draf menggantung dihapus; kartu angka ke-4 diganti Jadwal opname; daftar Belum dikemas digabung ke kartu Produksi hari ini; tombol "Buat Purchase Order" diganti tautan "Buka Purchase Order"; grafik Penjualan vs pembelian diberi total dua seri + selisih per rentang.</li>
       <li><b>Optimasi 4 — grafik dimuat belakangan</b>: kartu angka dan daftar tampil dulu, grafik menyusul (pola <code>lazy</code> yang sudah dipakai Beranda sekarang), menjaga target buka ≤ 2 dtk di HP.</li>
       <li><b>Dihapus</b>: grafik contoh "Barang per kategori", "Pembelian dari PO dan tanpa PO", "Pembelian 30 hari", dan "Faktur terakhir".</li>
@@ -210,7 +230,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;back
       <li><b>Stok menipis &amp; minus</b>: <code>stok_saldo.status_stok</code> Minus dan Di bawah Min, urut minus dulu → Daftar Stok filter Status.</li>
       <li><b>Produksi hari ini</b>: Rencana bertanggal hari ini + status Log → Log Produksi bagian Hari ini.</li>
       <li><b>Bahan kurang untuk rencana</b>: total kebutuhan bahan masak + packing Rencana hari ini dan besok (fungsi P9a3) dibanding saldo; tombol membuat Draf PO berisi bahan kurang.</li>
-      <li><b>Jadwal opname hari ini</b>: <code>bahan.frekuensi_opname</code> yang jatuh hari ini dan belum ada opname final hari ini.</li>
+      <li><b>Opname hari ini</b>: target = bahan yang <code>frekuensi_opname</code>-nya jatuh hari ini; Sudah = ada di Stok Opname final hari ini; angka kartu = sudah/target. <b>Terlewat dari periode sebelumnya</b> = bahan yang jadwal terakhirnya sebelum hari ini tidak punya opname final pada hari jadwal itu sampai hari ini. Peringatan terlewat <b>hilang saat jadwal berikutnya tiba</b> (bahan pindah ke daftar target hari itu), atau saat bahan diopname. Bahan Harian tidak pernah tampil terlewat (jadwal berikutnya selalu hari ini).</li>
       <li><b>Belum dikemas dari hari sebelumnya</b> (bagian bawah kartu Produksi hari ini): Log Produk status Dimasak/Dipacking, sisa belum dikemas &gt; 0, masak ≥ 1 hari lalu.</li>
       <li><b>Nilai stok</b>: Σ saldo × harga modal (minus dihitung 0), dibanding 7 hari lalu.</li>
       <li><b>Penjualan vs pembelian</b>: Penjualan Final vs Faktur final, per hari (7 dan 30 hari) atau per minggu (3 bulan). Baris total di atas grafik = jumlah kedua seri dalam rentang terpilih + selisihnya, ikut berubah saat rentang diganti.</li>
@@ -243,10 +263,10 @@ function kartuAngka(a){
 }
 const baris=r=>`<div class="ri"><span class="av ${r.av||''}">${inisial(r.n)}</span><div class="tx"><b>${r.n}</b><span>${r.s}</span></div><div class="rv">${r.v}</div></div>`;
 function kartuDaftar(o,hp){
-  const rows=hp?o.rows.slice(0,3):o.rows;
+  const rows=o.rows, total=o.rows.length+(o.extra?o.extra.rows.length:0);
   return `<div class="card ${o.span}"><div class="ch"><div class="ct">${o.t}</div><div class="cd">${o.d}</div>${o.act?`<div class="ca">${o.act}</div>`:''}</div>
-  <div class="cc"><div class="recent">${rows.map(baris).join('')}</div>${o.extra?`<div class="subdaftar">${o.extra.t}</div><div class="recent">${(hp?o.extra.rows.slice(0,1):o.extra.rows).map(baris).join('')}</div>`:''}</div>
-  <div class="cf"><div class="foot">${o.foot}</div></div></div>`;
+  <div class="cc"><div class="gulir${total<=(hp?4:5)?' pendek':''}" tabindex="0" aria-label="Daftar ${o.t.replace('&amp;','dan')}, bisa digulir"><div class="recent">${rows.map(baris).join('')}</div>${o.extra?`<div class="subdaftar">${o.extra.t}</div><div class="recent">${o.extra.rows.map(baris).join('')}</div>`:''}</div></div>
+  <div class="cf"><div class="foot">${o.foot}<span class="jml">${total} item${total>(hp?4:5)?' · gulir untuk melihat semua':''}</span></div></div></div>`;
 }
 
 /* grafik area bertitik (meniru area-graph.tsx: type natural, stroke 0.8, pola titik) */
@@ -321,15 +341,15 @@ const rentang='<div class="tg" role="group" aria-label="Rentang"><button type="b
 function isi(hp){
   const angkaA=[
     {label:'Stok menipis',val:'7 <small>barang</small>',badge:bd('dest','2 Minus','minus'),l1:'5 di bawah Min · 2 minus',l2:'Perlu dibeli atau dicek'},
-    {label:'Produksi hari ini',val:'1/4 <small>selesai</small>',badge:bd('outline','29 Nov'),l1:'1 dipacking · 1 dimasak · 1 belum',l2:'+2 Log belum dikemas dari kemarin'},
-    {label:'Bahan kurang',val:'3 <small>bahan</small>',badge:bd('warn','Kurang','warn'),l1:'Untuk rencana hari ini dan besok',l2:'Bahan masak + packing'},
-    {label:'Jadwal opname',val:'5 <small>bahan</small>',badge:bd('outline','Hari ini'),l1:'Sesuai frekuensi di Bahan Baku',l2:'Belum ada opname final hari ini'},
+    {label:'Produksi hari ini',val:'1/4 <small>selesai</small>',badge:bd('outline','29 Nov'),l1:'1 dipacking · 1 dimasak',l2:'+2 belum dikemas kemarin'},
+    {label:'Bahan kurang',val:'3 <small>bahan</small>',badge:bd('warn','Kurang','warn'),l1:'Rencana hari ini + besok',l2:'Bahan masak + packing'},
+    {label:'Opname hari ini',val:'2/5 <small>sudah</small>',badge:bd('outline','Target 5'),l1:'3 belum diopname',l2:'+2 terlewat periode lalu'},
   ];
   const angkaB=[
     {label:'Nilai stok',val:'Rp48,2 jt',badge:bd('outline','+3,1%','up'),l1:'Naik Rp1,5 jt dari 22 Nov',l2:'Saldo × harga modal'},
-    {label:'Penjualan bulan ini',val:'Rp62,4 jt',badge:bd('ok','+8,0%','up'),l1:'Pembelian Rp41,7 jt',l2:'Selisih Rp20,7 jt sebelum biaya lain'},
-    {label:'Waste produksi',val:'3,8%',badge:bd('warn','2 produk','warn'),l1:'2 produk di atas toleransi',l2:'7 hari · Stok Terbuang Rp412 rb'},
-    {label:'Telat Input',val:'3 <small>dokumen</small>',badge:bd('outline','7 hari'),l1:'2 Log Produksi · 1 Faktur',l2:'Diinput sesudah opname'},
+    {label:'Penjualan bulan ini',val:'Rp62,4 jt',badge:bd('ok','+8,0%','up'),l1:'Pembelian Rp41,7 jt',l2:'Selisih Rp20,7 jt'},
+    {label:'Waste 7 hari',val:'3,8%',badge:bd('warn','2 produk','warn'),l1:'2 produk > toleransi',l2:'Terbuang bulan ini Rp412 rb'},
+    {label:'Telat Input',val:'3 <small>dokumen</small>',badge:bd('outline','7 hari'),l1:'2 Log · 1 Faktur',l2:'Diinput sesudah opname'},
   ];
   const produksi={span:'s4',t:'Produksi hari ini',d:'Rencana Produksi 29 Nov',rows:[
     {n:'[Contoh] Minyak Bawang',s:'2 batch · RP-20261129-001',v:st('kuning','box','Dipacking')},
@@ -351,11 +371,19 @@ function isi(hp){
     {n:'[Contoh] Minyak Goreng',s:'Bahan · Min 10.000 ml',v:'3.000 ml'+st('kuning','warn','Di bawah Min'),av:'warn'},
     {n:'[Contoh] Botol 150 ml',s:'Bahan packing · Min 200 pcs',v:'64 pcs'+st('kuning','warn','Di bawah Min'),av:'warn'},
     {n:'[Contoh] Kencur',s:'Bahan · Min 1.000 g',v:'420 g'+st('kuning','warn','Di bawah Min'),av:'warn'},
+    {n:'[Contoh] Plastik Vakum',s:'Bahan packing · Min 500 pcs',v:'310 pcs'+st('kuning','warn','Di bawah Min'),av:'warn'},
+    {n:'[Contoh] Segel Botol',s:'Bahan packing · Min 300 pcs',v:'180 pcs'+st('kuning','warn','Di bawah Min'),av:'warn'},
   ],foot:'<a class="lnk" href="#">Buka Daftar Stok →</a>'};
-  const opname={span:'s3',t:'Jadwal opname hari ini',d:'Sesuai frekuensi di Bahan Baku',rows:[
-    {n:'[Contoh] Bawang Merah',s:'Harian',v:''},{n:'[Contoh] Bawang Putih',s:'Harian',v:''},{n:'[Contoh] Minyak Goreng',s:'Senin dan Kamis',v:''},
-    {n:'[Contoh] Daging Ayam',s:'Harian',v:''},{n:'[Contoh] Cabai Rawit',s:'Harian',v:''},
-  ],foot:'<a class="lnk" href="#">Mulai Stok Opname →</a>'};
+  const opname={span:'s3',t:'Opname hari ini',d:'2 dari 5 sudah diopname · sesuai frekuensi di Bahan Baku',rows:[
+    {n:'[Contoh] Bawang Merah',s:'Harian',v:st('netral','dot','Belum')},
+    {n:'[Contoh] Daging Ayam',s:'Harian',v:st('netral','dot','Belum')},
+    {n:'[Contoh] Cabai Rawit',s:'Senin dan Jumat',v:st('netral','dot','Belum')},
+    {n:'[Contoh] Bawang Putih',s:'Harian · SO-20261129-001',v:st('hijau','ok','Sudah')},
+    {n:'[Contoh] Minyak Goreng',s:'Senin dan Jumat · SO-20261129-001',v:st('hijau','ok','Sudah')},
+  ],extra:{t:'Terlewat dari periode sebelumnya',rows:[
+    {n:'[Contoh] Tepung Terigu',s:'Mingguan (Senin) · jadwal 25 Nov',v:st('kuning','warn','Terlewat'),av:'warn'},
+    {n:'[Contoh] Gula Pasir',s:'Rabu dan Sabtu · jadwal 26 Nov',v:st('kuning','warn','Terlewat'),av:'warn'},
+  ]},foot:'<a class="lnk" href="#">Mulai Stok Opname →</a>'};
   return `<div class="judul"><h2>Beranda Central Kitchen</h2><span class="tgl">Minggu, 29 November 2026 · diperbarui 07.42</span></div>
   <div class="subjudul">Perlu tindakan hari ini</div>
   <div class="sc">${angkaA.map(kartuAngka).join('')}</div>
@@ -369,6 +397,12 @@ function isi(hp){
     <div class="card s3 empty-slot">Ruang untuk kartu audit dan kinerja tim (menunggu bahasan owner).</div>
   </div>`;
 }
+function setTema(t){
+  document.documentElement.setAttribute('data-theme',t);
+  document.querySelectorAll('[data-tema]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tema===t)));
+}
+document.querySelectorAll('[data-tema]').forEach(b=>b.addEventListener('click',()=>setTema(b.dataset.tema)));
+setTema('light');
 document.getElementById('isi-laptop').innerHTML=isi(false);
 document.getElementById('isi-hp').innerHTML=isi(true);
 document.querySelectorAll('.tg').forEach(g=>g.addEventListener('click',e=>{
