@@ -367,7 +367,9 @@ for (const tema of ["terang", "gelap"]) {
     await expect(tabelBahan.getByText("[Contoh] Bawang Putih")).toHaveCount(0);
     const kencur = tabelBahan.getByRole("row").filter({ hasText: "[Contoh] Kencur" });
     await expect(kencur).toContainText("menyusut");
-    await expect(tabelBahan.getByRole("row").filter({ hasText: "[Contoh] Garam" }).getByRole("textbox")).toHaveCount(0);
+    const garam = tabelBahan.getByRole("row").filter({ hasText: "[Contoh] Garam" });
+    await expect(garam.getByRole("textbox", { name: "Berat sebelum diproses [Contoh] Garam" })).toHaveValue("1.000");
+    await expect(garam.getByRole("textbox", { name: "Berat setelah diproses [Contoh] Garam" })).toHaveCount(0);
     await input("Berat setelah diproses [Contoh] Kencur").fill("7200");
     await expect(kencur).toContainText("10%");
     await expect(kartuBahan.getByText("Susut dihitung otomatis.", { exact: false })).toBeVisible();

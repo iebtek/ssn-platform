@@ -1,3 +1,4 @@
+import { pembeliContohUntukTes } from "./p9i-pembeli-fixture";
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { auditAksesibilitas } from "./audit-aksesibilitas";
@@ -45,6 +46,7 @@ test("P8c · grup Produksi memuat Acuan Packing dan satu Log Produksi", async ({
 });
 
 test("P8c · Penjualan dari draf sampai final, cetak dan Void", async ({ page }, info) => {
+  await pembeliContohUntukTes(page);
   await page.goto(ck);
   const nav = await sidebar(page);
   const grup = nav.getByRole("button", { name: "Penjualan", exact: true });

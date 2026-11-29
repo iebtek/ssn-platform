@@ -1,3 +1,4 @@
+import { pembeliContohUntukTes } from "./p9i-pembeli-fixture";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -86,6 +87,7 @@ tesHarga("Harga Produk dan Atur Barang memakai kelompok varian, form memakai nam
 });
 
 tesInventory("Nota mengirim PDF dan pesan sesuai perangkat", async ({ page, hasTouch }, info) => {
+  await page.route("**/rest/v1/ck_pembeli?**", (route) => route.fulfill({ json: [] }));
   await page.addInitScript(() => {
     window.open = (url) => { document.documentElement.dataset.waTujuan = String(url); return null; };
     Object.defineProperty(navigator, "canShare", { value: ({ files }: ShareData) => files?.length === 1 });
@@ -95,7 +97,9 @@ tesInventory("Nota mengirim PDF dan pesan sesuai perangkat", async ({ page, hasT
       Object.assign(window, { hasilWA: hasil });
     } });
   });
+  const master = page.waitForResponse("**/rest/v1/ck_pembeli?**");
   await page.goto(ck + "penjualan-ke-outlet/");
+  await master;
   await tombol(page, "Aksi PJ-20261129-002").click();
   await page.getByRole("menuitem", { name: "Lihat detail", exact: true }).click();
   await tombol(page, "Tindakan").click();
@@ -104,8 +108,7 @@ tesInventory("Nota mengirim PDF dan pesan sesuai perangkat", async ({ page, hasT
   await page.getByRole("menuitem", { name: "Kirim ke WA" }).click();
   const dialog = page.getByRole("dialog", { name: "Kirim Nota ke WhatsApp" });
   const penerima = dialog.getByRole("textbox", { name: /Penerima/ });
-  await expect(penerima).not.toHaveValue("");
-  const nomor = "62" + (await penerima.inputValue()).slice(1);
+  await expect(penerima).toHaveValue("");
   await expect(dialog.getByRole("textbox", { name: "Pesan" })).toHaveValue(
     "Halo Outlet Contoh 1,\nberikut Nota PJ-20261129-002 (4 barang, total Rp615.000).\n— Snara Food Central Kitchen");
   await expect(dialog.getByText("Nota-PJ-20261129-002.pdf")).toBeVisible();
@@ -121,7 +124,7 @@ tesInventory("Nota mengirim PDF dan pesan sesuai perangkat", async ({ page, hasT
     const file = await unduhan;
     expect(file.suggestedFilename()).toBe("Nota-PJ-20261129-002.pdf");
     await expect(page.locator("html")).toHaveAttribute("data-wa-tujuan",
-      "https://web.whatsapp.com/send?" + new URLSearchParams({ text: teks, phone: nomor }));
+      "https://web.whatsapp.com/send?" + new URLSearchParams({ text: teks }));
     expect(await page.evaluate(() => Reflect.get(window, "hasilWA"))).toBeUndefined();
     await muatPDF(await readFile((await file.path())!), info, "Nota.pdf");
   } else {

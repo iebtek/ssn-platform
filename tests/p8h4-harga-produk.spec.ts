@@ -1,3 +1,4 @@
+import { pembeliContohUntukTes } from "./p9i-pembeli-fixture";
 import { expect, test } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
@@ -39,6 +40,7 @@ for (const peran of ["owner", "manager", "inventory"] as const) {
     });
 
     test("akses harga per baris Nota sesuai peran", async ({ page, viewport }, info) => {
+      await pembeliContohUntukTes(page);
       await page.goto("/central-kitchen/penjualan-ke-outlet/");
       const tombol = (name: string) => page.getByRole("button", { name, exact: true });
       await tombol("Buat dokumen").click();

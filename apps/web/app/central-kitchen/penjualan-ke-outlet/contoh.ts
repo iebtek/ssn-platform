@@ -11,7 +11,7 @@ export const katalogJual = [
   { id: "cup-sablon", nama: "[Contoh] Cup Sablon 16 oz", jenis: "Bahan Baku", bisaDijual: true, kategori: "Dagang", satuan: "pcs", masuk: 30, modal: 650, harga: null },
 ] as const;
 
-export const pembeliContoh = ["Outlet Contoh 1", "Outlet Contoh 2", "Outlet Contoh 3", "Pembeli Umum Contoh"] as const;
+const pembeliContoh = ["Outlet Contoh 1", "Outlet Contoh 2", "Outlet Contoh 3", "Pembeli Umum Contoh"] as const;
 
 export type Barang = (typeof katalogJual)[number];
 export type IdBarang = Barang["id"];
@@ -46,6 +46,7 @@ export type Nota = {
   nomor: string;
   tanggal: string;
   pembeli: string;
+  pembeliId?: string;
   pencatat: string;
   status: "Draf" | "Final" | "Void";
   baris: Baris[];

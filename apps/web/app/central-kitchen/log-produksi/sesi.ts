@@ -12,7 +12,7 @@ export const tanggalID = (iso: string) => new Intl.DateTimeFormat("id-ID", {
 }).format(new Date(iso + "T00:00:00Z"));
 
 export type Rencana = { id: string; tanggal: string; produk: string; batch: number; pic: string; prioritas: string; nomorLog?: string; packing?: Partial<Record<JenisKemasan, number>>; dibuatOleh?: string; void?: boolean };
-export type LogMasak = { tanggal: string; batch: number; hasil: number; pic: string; catatan: string; timbang: Partial<Record<Bahan, number>> };
+export type LogMasak = { tanggal: string; batch: number; hasil: number; pic: string; catatan: string; timbang: Partial<Record<Bahan, number>>; sebelum?: Partial<Record<Bahan, number>>; sampingan?: { barang: Bahan; jumlah: number }[] };
 export type KemasanDipacking = { id: JenisKemasan; jumlah: number; gagal: number };
 export type Packing = { tanggal: string; pic: string; baris: KemasanDipacking[]; dibuang: number; catatan: string; fotoQC?: string[] };
 export type Log = {
@@ -82,29 +82,44 @@ export function logRencana(s: Sesi, id: string) {
   return s.logs.find((l) => l.rencanaId === id && !l.alasanVoid);
 }
 
+export function proyeksiLog(log: Log, masak = log.masak, packing = log.packing) {
+  return hitungMutasiLog({
+    id: log.id, resep: resepLog(cariProduk(log.produk), masak), masak, stok: {},
+    packing: packing.map((pack, i) => packingLog(log.produk, pack, String(i))),
+  });
+}
+
 // Saldo contoh sudah memuat hasil masak Log bawaan, tetapi belum memuat packing.
-export function stokKini(s: Sesi, abaikanMasak?: string) {
+export function stokKini(s: Sesi, abaikanMasak?: string, abaikanPacking?: { log: string; indeks: number }) {
   const awal = Object.fromEntries(Object.entries(bahan).map(([id, item]) => [id, { saldo: item.saldo, modal: item.harga }]));
   const mutasi: MutasiLog[] = [];
   for (const l of s.logs) {
-    const p = cariProduk(l.produk);
-    const proyeksi = (masak: LogMasak, packing: Packing[]) => hitungMutasiLog({
-      id: l.id, resep: resepLog(p, masak.timbang), masak, stok: {},
-      packing: packing.map((pack, i) => packingLog(l.produk, pack, String(i))),
-    });
     const kosong = { mutasi: [], terbuang: [] };
-    const sebelum = l.masakAwal ? proyeksi(l.masakAwal, []) : kosong;
+    const sebelum = l.masakAwal ? proyeksiLog(l, l.masakAwal, []) : kosong;
     if (l.alasanVoid) {
       mutasi.push(...voidMutasiLog(sebelum).mutasi);
       continue;
     }
-    const aktif = proyeksi(l.masak, l.packing);
-    const sesudah = l.id === abaikanMasak ? { ...aktif, mutasi: aktif.mutasi.filter((r) => r.tahap !== "masak") } : aktif;
+    const aktif = proyeksiLog(l);
+    const tahapPacking = abaikanPacking?.log === l.id ? "packing:" + abaikanPacking.indeks : undefined;
+    const sesudah = { ...aktif, mutasi: aktif.mutasi.filter((r) =>
+      (l.id !== abaikanMasak || r.tahap !== "masak") && r.tahap !== tahapPacking) };
     mutasi.push(...koreksiMutasiLog(sebelum, sesudah).mutasi);
   }
-  // Produk lain tidak tercantum di tabel saldo bahan contoh.
   const { saldo } = saldoMutasiLog(mutasi, awal);
   return Object.fromEntries(Object.entries(bahan).map(([id, item]) => [
     id, saldo[id] ? Number(saldo[id].saldo.decimal(3)) : item.saldo,
   ])) as Record<Bahan, number>;
+}
+
+export function minusPacking(sesi: Sesi, log: Log, packing: Packing, indeks: number) {
+  const saldo = stokKini(sesi, undefined, { log: log.id, indeks });
+  const { mutasi } = proyeksiLog(log, log.masak, [packing]);
+  const stok = Object.fromEntries(Object.entries(bahan).map(([id, b]) => [id, { saldo: saldo[id as Bahan], modal: b.harga }]));
+  const keluar = mutasi.filter((m) => m.tahap === "packing:0" && m.kolom === "Pakai Produksi" && Object.hasOwn(bahan, m.barang));
+  const { peringatan } = saldoMutasiLog(keluar, stok);
+  return [...new Map(peringatan.map((p) => [p.barang, p])).values()].map((p) => {
+    const b = bahan[p.barang as Bahan];
+    return { nama: b.nama, satuan: b.satuan, saldo: Number(p.sesudah.decimal(3)) };
+  });
 }
