@@ -298,6 +298,12 @@ for (const tema of ["terang", "gelap"]) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
       await wadah.evaluate((el) => { el.scrollLeft = 0; });
     }
+    if (lebar === 360) {
+      const pagination = page.getByRole("navigation", { name: "Pagination tabel" });
+      const ukuran = await pagination.getByRole("combobox", { name: "Baris per halaman" }).boundingBox();
+      const berikutnya = await pagination.getByRole("button", { name: "Halaman berikutnya" }).boundingBox();
+      expect(Math.abs(ukuran!.y - berikutnya!.y)).toBeLessThanOrEqual(1);
+    }
     await tangkap("log-daftar");
     await aksi("Di luar rencana").click();
     const kartuBahan = page.locator("[data-slot=card]").filter({ has: page.getByRole("heading", { name: "Kebutuhan Bahan" }) });
@@ -407,6 +413,37 @@ for (const tema of ["terang", "gelap"]) {
     await aksi("Simpan packing").click();
     await expect(page.getByRole("alert").filter({ hasText: "Isi Catatan QC" })).toBeVisible();
     await input("Catatan QC").fill("Segel bocor");
+    await aksi("Simpan packing").click();
+    await expect(page.getByRole("alert").filter({ hasText: "Tambahkan minimal 1 Foto QC" })).toBeVisible();
+    const gambarUji = await page.evaluate(() => {
+      const kanvas = document.createElement("canvas");
+      kanvas.width = 2000;
+      kanvas.height = 1000;
+      const ctx = kanvas.getContext("2d")!;
+      ctx.fillStyle = "#e6e6e6";
+      ctx.fillRect(0, 0, 2000, 1000);
+      ctx.fillStyle = "#802b31";
+      ctx.fillRect(580, 180, 840, 640);
+      return kanvas.toDataURL().split(",")[1];
+    });
+    const berkasQC = { name: "foto-qc-uji.png", mimeType: "image/png", buffer: Buffer.from(gambarUji, "base64") };
+    const pemilihFoto = page.locator('input[type="file"][aria-label="Foto QC"]');
+    await expect(pemilihFoto).toHaveAttribute("capture", "environment");
+    await pemilihFoto.setInputFiles(Array(4).fill(berkasQC));
+    await expect(page.getByText("Maksimal 3 foto QC.")).toBeVisible();
+    await pemilihFoto.setInputFiles(Array(3).fill(berkasQC));
+    await expect(page.getByRole("img", { name: /^Foto QC/ })).toHaveCount(3);
+    await expect(aksi("Ambil / pilih foto")).toBeDisabled();
+    await aksi("Hapus foto QC 3").click();
+    await aksi("Hapus foto QC 2").click();
+    const fotoQC = page.getByRole("img", { name: "Foto QC 1", exact: true });
+    await expect(fotoQC).toHaveAttribute("src", /^data:image\/jpeg;base64,/);
+    await expect.poll(() => fotoQC.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([1600, 800]);
+    if (tema === "terang" && process.env.P8G2_QC_SCREENSHOTS) {
+      await page.getByRole("heading", { name: "Foto QC", exact: true }).evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8g2/foto-qc-" + lebar + ".png", animations: "disabled" });
+    }
+
     await expect(aksi("Atur Kemasan").locator("svg.lucide-plus")).toBeVisible();
     await tahap(1);
     await kotakRingkasan("Belum dikemas dari Log ini");
@@ -437,6 +474,10 @@ for (const tema of ["terang", "gelap"]) {
     await aksi("Simpan packing").click();
     await expect(page.getByRole("alert").filter({ hasText: "Isi Catatan QC bila ada yang terbuang karena gagal QC" })).toBeVisible();
     await input("Catatan QC").fill("QC packing kedua diperiksa");
+    await aksi("Simpan packing").click();
+    await expect(page.getByRole("alert").filter({ hasText: "Tambahkan minimal 1 Foto QC" })).toBeVisible();
+    await pemilihFoto.setInputFiles(berkasQC);
+    await expect(aksi("Simpan packing")).toBeEnabled();
     await kirim("Simpan packing");
     await aksi("Selesaikan Log").click();
     await expect(page.getByRole("alertdialog")).toContainText("150 g");
@@ -445,7 +486,16 @@ for (const tema of ["terang", "gelap"]) {
     await aksi("Selesaikan").click();
     await expect(page.locator("[data-ringkasan]")).toContainText("650 g · 7,2%");
     await expect(page.getByRole("heading", { name: "Modal Aktual" })).toBeVisible();
-    await expect(page.getByRole("table", { name: "Ringkasan Tahap" })).toContainText("Terbuang karena gagal QC 50 g");
+    const ringkasanTahap = page.getByRole("table", { name: "Ringkasan Tahap" });
+    await expect(ringkasanTahap).toContainText("Terbuang karena gagal QC 50 g");
+    await expect(ringkasanTahap.getByRole("row").filter({ hasText: botol150 })).toContainText("18");
+    await expect(ringkasanTahap.getByRole("row").filter({ hasText: botol150 })).not.toContainText(botol250);
+    await expect(page.getByRole("img", { name: "Foto QC 1", exact: true })).toHaveCount(2);
+    if (tema === "terang" && process.env.P8G2_QC_SCREENSHOTS) {
+      await page.getByRole("heading", { name: "Foto QC · Packing ke-1", exact: true })
+        .evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8g2/foto-qc-detail-" + lebar + ".png", animations: "disabled" });
+    }
     await tahap(2);
     await kartuFaseSatu();
     await kotakRingkasan("Waste");
@@ -464,6 +514,9 @@ for (const tema of ["terang", "gelap"]) {
       await expect(cetak.getByText("[Contoh] Kulit Ayam", { exact: true })).toBeVisible();
       await expect(cetak.getByRole("table", { name: "Ringkasan Tahap" })).toContainText(pouch);
       await expect(cetak).toContainText("650 g · 7,2%");
+      await expect(cetak).toContainText("Foto QC: 2 foto");
+      await expect(cetak.getByRole("img", { name: /^Foto QC/ })).toHaveCount(0);
+      await expect(cetak.getByRole("table", { name: "Ringkasan Tahap" }).getByRole("row").filter({ hasText: botol150 })).toContainText("18");
       await expect(cetak.getByRole("table", { name: "Ringkasan Tahap" })).toContainText("Terbuang karena gagal QC 50 g");
       await expect(page.getByRole("link", { name: "Kembali ke Log Produksi" })).toBeHidden();
       await expect(page.getByText("Log Produksi selesai.", { exact: true })).toBeHidden();

@@ -24,4 +24,5 @@
   .cetak :is(td, th).kanan { text-align: right; }
   .cetak thead { display: table-header-group; }
   .cetak tr { break-inside: avoid; }
+  .kelompokCetak { font-weight: bold; break-after: avoid; }
 }

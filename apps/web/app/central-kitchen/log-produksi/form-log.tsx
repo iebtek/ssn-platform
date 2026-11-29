@@ -8,7 +8,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Card } from "../../gaya/b/_ui/card";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
-import { KartuCatatan, kartuIsian } from "../_bersama/kartu-catatan";
+import { KartuCatatan, kartuIsian, latarIsian } from "../_bersama/kartu-catatan";
 import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { tombolUtamaHP } from "../_bersama/tabel";
 import { AturPilihan } from "../rencana-produksi/atur-pilihan";
@@ -20,9 +20,10 @@ import { acuanPacking, bahan, cariProduk, produk, totalBahan, type Bahan, type J
 import { desimal, hariIni, idBaru, statusLog, statusQC, stokKini, tanggalID, ukuranPacking, type Log, type Packing, type Rencana, type Sesi } from "./sesi";
 import { LencanaLog } from "./lencana";
 import { CetakLog, type BagianLog } from "./cetak-log";
+import { PilihFotoQC, PratinjauFotoQC } from "./foto-qc";
 import style from "./form.module.css";
 
-type IsianPacking = { tanggal: string; pic: string; baris: { id: JenisKemasan; jumlah: string; gagal: string }[]; dibuang: string; catatan: string; indeks: number };
+type IsianPacking = { tanggal: string; pic: string; baris: { id: JenisKemasan; jumlah: string; gagal: string }[]; dibuang: string; catatan: string; fotoQC: string[]; indeks: number };
 const n = (v: string) => desimal(v) ?? 0;
 const persen = (v: number) => formatNumber(Math.round(v * 10) / 10) + "%";
 const labelTerbuang = "Terbuang karena gagal QC";
@@ -32,7 +33,7 @@ const uang = (v: number) => formatRupiah(Math.round(v));
 function isianPacking(produkId: string, tanggal: string, indeks: number, lama?: Packing, rencana?: Rencana["packing"]): IsianPacking {
   return {
     tanggal: lama?.tanggal ?? tanggal, pic: lama?.pic ?? "",
-    dibuang: lama ? formatNumber(lama.dibuang) : "", catatan: lama?.catatan ?? "", indeks,
+    dibuang: lama ? formatNumber(lama.dibuang) : "", catatan: lama?.catatan ?? "", fotoQC: lama?.fotoQC ?? [], indeks,
     baris: lama?.baris.map((r) => ({ id: r.id, jumlah: formatNumber(r.jumlah), gagal: formatNumber(r.gagal) }))
       ?? cariProduk(produkId).kemasan.map((r) => ({ id: r.id, jumlah: rencana?.[r.id] ? formatNumber(rencana[r.id]!) : "", gagal: "" })),
   };
@@ -51,6 +52,7 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
   const [timbang, setTimbang] = useState<Partial<Record<Bahan, string>>>({});
   const [koreksiMasak, setKoreksiMasak] = useState(false);
   const [formPacking, setFormPacking] = useState<IsianPacking>();
+  const [fotoDiproses, setFotoDiproses] = useState(false);
   const [kemasanDipilih, setKemasanDipilih] = useState<JenisKemasan[]>();
   const [dialog, setDialog] = useState<"masak" | "packing" | "selesai" | "void">();
   const [alasan, setAlasan] = useState("");
@@ -77,7 +79,7 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
   const pending = formPacking ?? (membuatPackingAwal ? isianPacking(log.produk, log.masak.tanggal, 0, undefined, sesi.rencana.find((r) => r.id === log.rencanaId)?.packing) : undefined);
   const tahapAktif = baca ? 2 : pending || semuaPacking.length > 0 ? 1 : 0;
   const dataPending: Packing | undefined = pending && {
-    tanggal: pending.tanggal, pic: pending.pic.trim(), dibuang: n(pending.dibuang), catatan: pending.catatan.trim(),
+    tanggal: pending.tanggal, pic: pending.pic.trim(), dibuang: n(pending.dibuang), catatan: pending.catatan.trim(), fotoQC: pending.fotoQC,
     baris: pending.baris.map((r) => ({ id: r.id, jumlah: n(r.jumlah), gagal: n(r.gagal) }))
       .filter((r) => r.jumlah > 0 || r.gagal > 0),
   };
@@ -101,7 +103,7 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
     return "isi " + qty(isi) + " · total " + qty(isi * jumlah);
   };
   const ubahPacking = (ubah: (isi: IsianPacking) => IsianPacking) => {
-    if (pending) setFormPacking(ubah(pending));
+    if (pending) setFormPacking((awal) => ubah(awal ?? pending));
     setGalat("");
   };
 
@@ -126,7 +128,7 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
     setGalat(""); setDialog("masak");
   }
   function periksaPacking() {
-    if (!pending || !log || !p || !dataPending) return;
+    if (fotoDiproses || !pending || !log || !p || !dataPending) return;
     if (!pending.tanggal || pending.tanggal < log.masak.tanggal) return setGalat("Tanggal packing tidak boleh sebelum tanggal masak.");
     if (pending.baris.some((r) => !Number.isInteger(n(r.jumlah)) || !Number.isInteger(n(r.gagal)) || n(r.gagal) > n(r.jumlah)))
       return setGalat("Jumlah packing harus bulat. Tidak lolos QC tidak boleh melebihi jumlah dipacking.");
@@ -143,6 +145,8 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
       return setGalat("Melebihi sisa belum dikemas Log ini. Tersedia " + qty(tersedia) + ", dibutuhkan " + qty(ukuran.terpakai) + "." + batas);
     }
     if ((pending.dibuang !== "" || ukuran.gagal > 0 || waste.diAtas) && !pending.catatan.trim()) return setGalat("Isi Catatan QC bila ada yang terbuang karena gagal QC, kemasan tidak lolos QC, atau waste di atas toleransi.");
+    if ((pending.dibuang !== "" || ukuran.gagal > 0) && !pending.fotoQC.length)
+      return setGalat("Tambahkan minimal 1 Foto QC bila ada yang terbuang karena gagal QC atau kemasan tidak lolos QC.");
     setGalat(""); setDialog("packing");
   }
   function konfirmasi() {
@@ -207,12 +211,13 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
       baris: [
         { id: "masak", nilai: ["Masak · " + formatNumber(jBatch) + " batch", tanggalID(log.masak.tanggal),
           p.nama + (subProduk ? " · Sub Produk" : " (belum dikemas)"), qty(hasilMasak)] },
-        ...log.packing.map((v, i) => ({ id: String(i), nilai: [
-          "Packing ke-" + (i + 1), tanggalID(v.tanggal),
-          [...v.baris.map((x) => acuanPacking[x.id].nama),
-            ...(v.dibuang ? [labelTerbuang + " " + qty(v.dibuang)] : [])].join(" · "),
-          v.baris.map((x) => formatNumber(x.jumlah - x.gagal)).join(" · ") || "—",
-        ] })),
+        ...log.packing.map((v, i) => ({
+          id: String(i), kelompok: true, nilai: ["Packing ke-" + (i + 1), tanggalID(v.tanggal), "", ""],
+          turunan: [
+            ...v.baris.map((x) => ({ id: x.id, nilai: ["", "", acuanPacking[x.id].nama, formatNumber(x.jumlah - x.gagal)] })),
+            ...(v.dibuang ? [{ id: "terbuang", nilai: ["", "", labelTerbuang + " " + qty(v.dibuang), "—"] }] : []),
+          ],
+        })),
       ],
     },
     {
@@ -312,6 +317,7 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
             r.jumlah, r.gagal, r.jumlah - r.gagal],
           }))} />
         {pack.dibuang > 0 && <p>{labelTerbuang} {qty(pack.dibuang)}</p>}
+        {!!pack.fotoQC?.length && <PratinjauFotoQC foto={pack.fotoQC} />}
         {pack.catatan && <p className="break-words text-sm text-muted-foreground">{pack.catatan}</p>}
       </Card>)}
       {pending && p && <Card className={kartuIsian}>
@@ -341,11 +347,27 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
           </Isian>
         </div>
       </Card>}
-      {pending && <KartuCatatan judul="Catatan QC" placeholder="Wajib bila ada yang terbuang karena gagal QC atau kemasan tidak lolos QC"
-        value={pending.catatan} onChange={(e) => ubahPacking((v) => ({ ...v, catatan: e.target.value }))} />}
+      {pending && <Card className={kartuIsian}>
+        <Isian id="catatan-qc" label="Catatan QC">
+          <Textarea id="catatan-qc" rows={4} className={latarIsian + " min-h-24"}
+            placeholder="Wajib bila ada yang terbuang karena gagal QC atau kemasan tidak lolos QC"
+            value={pending.catatan} onChange={(e) => ubahPacking((v) => ({ ...v, catatan: e.target.value }))} />
+        </Isian>
+        <PilihFotoQC key={pending.indeks} foto={pending.fotoQC} sibuk={fotoDiproses} setSibuk={setFotoDiproses}
+          ubah={(fotoQC) => ubahPacking((v) => ({ ...v, fotoQC }))} />
+      </Card>}
       {bagian.map(({ judul, kolom, angka, baris }, i) => <Card key={judul} className={kartuIsian}>
         <h2 className="font-semibold">{judul}</h2>
-        <TabelProduksi nama={judul} kolom={kolom} angka={angka} baris={baris} />
+        <TabelProduksi nama={judul} kolom={kolom} angka={angka} baris={baris.map((r) => ({
+          ...r,
+          turunan: r.turunan?.map((item) => ({
+            ...item, nilai: [item.nilai[0], item.nilai[1], <span className="pl-3" key="isi">{item.nilai[2]}</span>, item.nilai[3]],
+          })),
+        }))} />
+        {i === 0 && semuaPacking.map((pack, indeks) => !!pack.fotoQC?.length && <div key={indeks} className="grid gap-2">
+          <h3 className="font-medium">Foto QC · Packing ke-{indeks + 1}</h3>
+          <PratinjauFotoQC foto={pack.fotoQC} />
+        </div>)}
         {i === 0 && <p>{subProduk ? keteranganSubProduk : "Sisa belum dikemas " + qty(sisa) + " tetap di stok."}</p>}
         {i === bagian.length - 1 && log?.catatanSelesai && <p>{log.catatanSelesai}</p>}
       </Card>)}
@@ -382,14 +404,14 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
           if (membuatPackingAwal || !semuaPacking.length) kembali();
           else { setFormPacking(undefined); setGalat(""); }
         }}>Batal</Button>
-        <Button className={tombolUtamaHP} onClick={periksaPacking}>Simpan packing</Button>
+        <Button className={tombolUtamaHP} disabled={fotoDiproses} onClick={periksaPacking}>Simpan packing</Button>
       </> : <>
         <Button variant="outline" className={tombolUtamaHP} disabled={!p?.kemasan.length || sisa <= 0}
           onClick={() => { setGalat(""); setFormPacking(isianPacking(log.produk, hariIni(), semuaPacking.length)); }}>Tambah packing</Button>
         <Button className={tombolUtamaHP} onClick={() => setDialog("selesai")}>Selesaikan Log</Button>
       </>} />
     {baca && log && p && bagian.length === 3 && <CetakLog nomor={log.id} produk={p.nama}
-      tanggal={tanggalID(log.masak.tanggal)} pic={log.masak.pic} status={status}
+      tanggal={tanggalID(log.masak.tanggal)} pic={log.masak.pic} status={status} jumlahFoto={semuaPacking.reduce((n, pack) => n + (pack.fotoQC?.length ?? 0), 0)}
       bagian={[bagian[0], bagian[1], {
         judul: "Waste", kolom: ["Keterangan", "Jumlah"], angka: ["Jumlah"],
         baris: barisWaste.map(([label, nilai]) => ({ id: label, nilai: [label, nilai] })),

@@ -12,3 +12,12 @@ Tangkapan rincian menampilkan [packing 360](qa-screenshot/p8g2/packing-360.png),
 Printer fisik, Staging, WebKit, dan CI belum diperiksa.
 
 Typecheck, lint, unit test, build, dan empat skenario Chromium lulus di jalur 2. Dua skenario berjalan pada 360 px dan dua pada 1280 px.
+
+## Revisi PRD 193–194
+
+- Alur P8b di spec `tests/p8b-produksi.spec.ts` juga menguji P8g2. Tes memeriksa foto wajib untuk kemasan gagal dan hasil terbuang, batas tiga foto, penghapusan pratinjau, dan kompresi dari 2.000 × 1.000 menjadi JPEG 1.600 × 800. [Form HP](qa-screenshot/p8g2/foto-qc-360.png) · [Form laptop](qa-screenshot/p8g2/foto-qc-1280.png)
+- Tes memeriksa foto tersimpan pada detail, jumlah foto pada cetakan, dan baris terpisah untuk nama varian serta jumlah masuk stok di Ringkasan Tahap. [Detail HP](qa-screenshot/p8g2/foto-qc-detail-360.png) · [Detail laptop](qa-screenshot/p8g2/foto-qc-detail-1280.png)
+- Tes mengukur bahwa pemilih ukuran halaman dan tombol berikutnya berada pada satu baris di daftar Log pada 360 px.
+- Kamera dan galeri perangkat fisik belum diuji.
+
+Revisi lulus typecheck, lint, unit, build, dan empat skenario Chromium pada 360 dan 1280 px di jalur 2.
