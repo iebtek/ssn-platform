@@ -101,8 +101,8 @@ test("P5 · periode, detail dan tabel stok", async ({ page, viewport }) => {
   await contoh(page);
   await page.clock.setFixedTime(new Date("2026-11-27T05:00:00Z"));
   const dir = "/central-kitchen/";
-  await page.goto(dir + "daftar-stok/");
-  const stok = page.getByRole("table", { name: "Daftar Stok" });
+  await page.goto(dir + "inventori-stok/");
+  const stok = page.getByRole("table", { name: "Inventori Stok" });
   await expect(stok.getByText(namaBarangLama, { exact: true })).toBeVisible();
   await cekJarakTabel(stok);
   const filter = page.getByRole("button", { name: /^Filter Tanggal/ });
@@ -153,7 +153,7 @@ test("P5 · periode, detail dan tabel stok", async ({ page, viewport }) => {
   await expect(sakelarKeluar).not.toBeChecked();
   await page.keyboard.press("Escape");
 
-  await page.goto(dir + "daftar-stok/?stok=0");
+  await page.goto(dir + "inventori-stok/?stok=0");
   await expect(page.getByRole("heading", { name: "Pergerakan Stok" })).toBeVisible();
   const riwayatHarga = page.getByRole("table", { name: /Harga faktur/ });
   for (const nama of ["Harga faktur", "Modal sesudah"]) {
@@ -187,7 +187,7 @@ test("P5 · periode, detail dan tabel stok", async ({ page, viewport }) => {
     await expect(ubah).toBeEnabled();
     await expect(page.getByRole("textbox", { name: "Catatan", exact: true })).toBeDisabled();
     await expect(page.getByRole("link", { name: "Kembali ke Detail Stok" }))
-      .toHaveAttribute("href", "/central-kitchen/daftar-stok/?stok=barang-uji");
+      .toHaveAttribute("href", "/central-kitchen/inventori-stok/?stok=barang-uji");
     await ubah.click();
     const barang = page.getByRole("table", { name: "Rincian Barang" });
     await expect(barang.getByText("Ayam Fillet", { exact: true })).toBeVisible();

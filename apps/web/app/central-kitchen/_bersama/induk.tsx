@@ -356,7 +356,7 @@ export function DaftarInduk<T extends Baris>(p: {
                 className="underline"
                 href={
                   "/central-kitchen/" +
-                  { PO: "purchase-order", FP: "faktur-pembelian", Saldo: "daftar-stok" }[r.jenis] +
+                  { PO: "purchase-order", FP: "faktur-pembelian", Saldo: "inventori-stok" }[r.jenis] +
                   "/?id=" +
                   encodeURIComponent(r.id)
                 }

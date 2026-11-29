@@ -21,7 +21,7 @@ import { RentangTanggal } from "../_bersama/rentang-tanggal";
 import { grupKolom, kolomBiasa, MenuKolom, namaGrup } from "./kolom";
 import { Card } from "../../gaya/b/_ui/card";
 import { ProductFilter as FilterStatus } from "../_bersama/filter";
-import { ProductFilter } from "../daftar-stok/filter";
+import { ProductFilter } from "./filter";
 import {
   Kembali,
   angka,
@@ -81,7 +81,7 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
     <section className={formLayout}>
       <KepalaDetail judul="Detail Stok" status={statusBarang(b, b.saldo)}
         identitas={b.nama + " · " + b.sku}
-        kembali={<Kembali href="/central-kitchen/daftar-stok/" asal="Daftar Stok" buka={kembali} />} />
+        kembali={<Kembali href="/central-kitchen/inventori-stok/" asal="Inventori Stok" buka={kembali} />} />
       <Card className={kartu}>
         <h2 className="text-base font-semibold">Informasi stok</h2>
         <p className="text-lg font-semibold">{b.nama}</p>
@@ -239,8 +239,8 @@ export default function Page() {
     ) : (
       <section>
         <Kembali
-          href="/central-kitchen/daftar-stok/"
-          asal="Daftar Stok"
+          href="/central-kitchen/inventori-stok/"
+          asal="Inventori Stok"
           buka={() => buka("")}
         />
         {items.galat ? <GalatMuat galat={items.galat} coba={items.muat} /> : items.data ? (
@@ -303,7 +303,7 @@ export default function Page() {
   return (
     <section className={"relative " + daftarLayout}>
       <header>
-        <h1 className={judul}>Daftar Stok</h1>
+        <h1 className={judul}>Inventori Stok</h1>
         <p className="text-muted-foreground">Pergerakan barang</p>
       </header>
       <BilahFilter
@@ -386,7 +386,7 @@ export default function Page() {
         <Tabel
           periode={mulai + "/" + akhir}
           key={[cari, jenis, kategori, status, mulai, akhir, balik].join("|")}
-          nama="Daftar Stok"
+          nama="Inventori Stok"
           urut={() => setBalik(!balik)}
           rapat
           grup={grupKolom}

@@ -306,7 +306,7 @@ test("P4 · tautan langsung kedua dokumen", async ({ page, browser, baseURL, vie
       await page.goto(alamat + "&stok=barang-uji");
       await hasilMuat(page.getByRole("link", { name: "Kembali ke Detail Stok" })).toHaveAttribute(
         "href",
-        "/central-kitchen/daftar-stok/?stok=barang-uji",
+        "/central-kitchen/inventori-stok/?stok=barang-uji",
       );
       await terbatas.goto(alamat);
       await expect(terbatas.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();

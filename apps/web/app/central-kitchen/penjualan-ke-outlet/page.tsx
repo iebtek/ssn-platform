@@ -34,7 +34,7 @@ import { formHalaman, judulHalaman, ringkasanKelas, TabelCK, tombolUtamaHP } fro
 import { hariIni } from "../_bersama/tanggal-ck";
 import { usePagingDetail } from "../_bersama/paging-detail";
 import { Angka } from "../bahan-baku/angka";
-import { Kembali } from "../daftar-stok/tampilan";
+import { Kembali } from "../inventori-stok/tampilan";
 import { CetakNota } from "./cetak";
 import { angka, barang, barangJual, hargaManual, cekStok, jenisBarang, kategoriBarang, kelompokJual, stokTersedia, subtotal, total, type Baris, type Barang, type Nota } from "./contoh";
 

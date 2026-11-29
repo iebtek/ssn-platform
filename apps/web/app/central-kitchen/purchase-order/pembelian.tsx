@@ -290,7 +290,7 @@ function usePembelian({
   const asalStok = !!(id && stok);
   const asalPO = faktur && poAwal !== null;
   const kembaliKe = asalStok
-    ? "/central-kitchen/daftar-stok/?stok=" + encodeURIComponent(stok!)
+    ? "/central-kitchen/inventori-stok/?stok=" + encodeURIComponent(stok!)
     : asalPO
       ? "/central-kitchen/purchase-order/" + (detailPO ? "?id=" + encodeURIComponent(poAwal!) : "")
       : alamatDaftar;

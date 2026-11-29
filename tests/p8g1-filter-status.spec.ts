@@ -88,7 +88,7 @@ test("Log Produksi · status tahap memakai ikon yang sama dengan tabel", async (
   await bukti(page, info, "log-produksi");
 });
 
-test("Daftar Stok · nama tombol memuat lencana status tunggal", async ({ page }) => {
+test("Inventori Stok · nama tombol memuat lencana status tunggal", async ({ page }) => {
   const bahan = { id: "contoh", nama: "[C#1] Bahan Contoh", sku: "CONTOH", status: "aktif", monitor: true, min_stok: 10 };
   const sumber = {
     ck_bahan: [bahan],
@@ -102,7 +102,7 @@ test("Daftar Stok · nama tombol memuat lencana status tunggal", async ({ page }
     return route.fulfill({ json: sumber[nama] });
   });
   await page.route("**/rest/v1/rpc/ck_rekap_stok", (route) => route.fulfill({ json: [] }));
-  await page.goto("/central-kitchen/daftar-stok/");
+  await page.goto("/central-kitchen/inventori-stok/");
   await expect(page.getByRole("row").filter({ hasText: bahan.nama })).toContainText("Menipis");
   await page.getByRole("button", { name: "Filter Status", exact: true }).click();
   await page.getByRole("option", { name: "Menipis", exact: true }).click();

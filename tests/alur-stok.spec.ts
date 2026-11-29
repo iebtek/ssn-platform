@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { bukaDokumenStok, cariBarangStok, kembaliKeDetailStok } from "./daftar-stok-fixture";
+import { bukaDokumenStok, cariBarangStok, kembaliKeDetailStok } from "./inventori-stok-fixture";
 import { sesiUji, storageUji } from "./local-auth.mjs";
 import { terbuangDenganFoto, unggahFotoUji } from "./p5-foto-fixture.mjs";
 
 const ck = "/central-kitchen/";
-const stok = ck + "daftar-stok/";
+const stok = ck + "inventori-stok/";
 const opname = ck + "stok-opname/";
 const terbuang = ck + "stok-terbuang/";
 
@@ -31,7 +31,7 @@ async function siapkan() {
   return { kode, akun, call, rpc: (nama: string, data: unknown) => call("rpc/ck_" + nama, { data }) };
 }
 
-test("Alur CK · Faktur, Opname dan Terbuang bertemu di Daftar Stok", async ({ browser, baseURL, viewport, isMobile, hasTouch }) => {
+test("Alur CK · Faktur, Opname dan Terbuang bertemu di Inventori Stok", async ({ browser, baseURL, viewport, isMobile, hasTouch }) => {
   const { kode, akun, call, rpc } = await siapkan();
   const nama = "[C#3] Tepung " + kode;
   const buatBahan = (nama: string, sku: string) => rpc("simpan_bahan", {

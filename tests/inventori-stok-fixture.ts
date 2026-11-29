@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 export async function cariBarangStok(page: Page, nama: string) {
-  const tabel = page.getByRole("table", { name: "Daftar Stok", exact: true });
+  const tabel = page.getByRole("table", { name: "Inventori Stok", exact: true });
   await expect(tabel).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Memuat dokumen…" })).toHaveCount(0);
   await cariBarang(page.getByRole("textbox", { name: "Cari barang", exact: true }), nama);
@@ -31,7 +31,7 @@ export async function bukaDokumenStok(
 }
 
 export async function kembaliKeDetailStok(page: Page, id: string) {
-  const tujuan = "/central-kitchen/daftar-stok/?stok=" + id;
+  const tujuan = "/central-kitchen/inventori-stok/?stok=" + id;
   const kembali = page.getByRole("link", { name: "Kembali ke Detail Stok", exact: true });
   await expect(kembali).toHaveAttribute("href", tujuan);
   const [kartu] = await Promise.all([

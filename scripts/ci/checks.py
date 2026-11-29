@@ -13,7 +13,7 @@ AREA = {
     CK + "contoh-komponen/": ("p3a-fondasi.spec.ts",),
     CK + "purchase-order/": ("p4-", "faktur.spec.ts", "alur-"),
     CK + "faktur-pembelian/": ("p4-", "faktur.spec.ts", "alur-"),
-    CK + "daftar-stok/": ("p5-", "alur-"),
+    CK + "inventori-stok/": ("p5-", "alur-", "p9r-inventori-stok.spec.ts"),
     CK + "stok-opname/": ("p5-", "alur-"),
     CK + "stok-terbuang/": ("p5-", "alur-"),
 }

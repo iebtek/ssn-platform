@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventori Stok</title>
+</head>
+<body>
+  <p>Menu ini pindah ke <a id="inventori-stok" href="/central-kitchen/inventori-stok/">Inventori Stok</a>.</p>
+  <script>
+    const tujuan = document.getElementById("inventori-stok");
+    tujuan.href += window.location.search + window.location.hash;
+    window.location.replace(tujuan.href);
+  </script>
+</body>
+</html>

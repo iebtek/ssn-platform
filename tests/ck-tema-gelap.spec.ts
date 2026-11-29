@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 for (const [grup, slug, judul] of [
   ["Data Utama", "bahan-baku", "Bahan Baku"],
   ["Pembelian", "purchase-order", "Purchase Order"],
-  ["Stok", "daftar-stok", "Daftar Stok"],
+  ["Stok", "inventori-stok", "Inventori Stok"],
 ]) {
   test("Tema gelap CK · " + grup, async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("ssn-theme", "dark"));

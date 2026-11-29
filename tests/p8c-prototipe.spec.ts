@@ -204,11 +204,11 @@ test("P8c · U29 dan U32 Faktur memuat konversi panjang di dalam sel", async ({ 
   await muatDiSel();
 });
 
-test("P8c · profil dan kepala Daftar Stok", async ({ page }) => {
-  await page.goto(ck + "daftar-stok/");
+test("P8c · profil dan kepala Inventori Stok", async ({ page }) => {
+  await page.goto(ck + "inventori-stok/");
   await expect(page.getByText("Pergerakan barang", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Buka faktur" })).toHaveCount(0);
-  await expect(page.getByRole("table", { name: "Daftar Stok", exact: true })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Inventori Stok", exact: true })).toBeVisible();
   await sidebar(page);
   const akun = page.getByRole("button", { name: /Menu akun/ });
   await akun.click();
