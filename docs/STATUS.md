@@ -21,10 +21,10 @@
 ## Tindak lanjut terbuka (PM wajib kosongkan sebelum lapor "selesai")
 | Asal | Butir | Status |
 |---|---|---|
-| QA-P9p | 19 dari 25 isian angka di 9 menu CK masih menerima huruf/minus/koma bilangan bulat (`InputAngka` longgar bawaan) | P9q (C#1) |
 | DEV-P9m bagian C | 19 butir butuh keputusan; 27 butir butuh database fase 2 | ikut finalisasi skema fase 2 |
 | QA-P9h | Simpan Stok Terbuang lambat (unggah foto ±2,6 dtk) | usulan PM menyusul |
 
+- **30 Nov malam**: ✅ P9q digabung: `InputAngka` ketat bawaan, matriks 31 isian (9 menu + Acuan) lulus 360/1280, tes penjaga menolak prop lama. CI main sempat merah: WebKit crash saat laptop penuh (load ±23) dan tes Tanggal P9p `test.fail` yang sudah diperbaiki P9o (salah urut gabung PM, beres oleh P9q).
 - **30 Nov sore (2)**: ✅ P9p digabung (`ab5d940`), ✅ P9o digabung (`12ab70d`), CI cabang hijau. C#1 lanjut P9q (4 isian bilangan bulat ditambah `desimal={0}`, PM setujui perluasan wilayah ke `form-rencana.tsx`/`form-log.tsx`).
 - **30 Nov sore**: ✅ P9m digabung (`72cd028`). P9o (C#1) selesai: Acuan Produksi/Packing + tanggal Frekuensi opname lewat `InputAngka`, tes penjaga statis. P9p (C#2) selesai: tes perilaku 25 isian di 9 menu, 19 bertemuan → brief P9q (`InputAngka` ketat bawaan) untuk C#1. Panel PM: status runner "menganggur" → "idle".
 - **29 Nov ±23.50**: ✅ P9e digabung (`c2ceed3`, tes Supplier WebKit 20/20, gerbang cakupan domain `src/**` 99,29%). ✅ P9d Beranda CK digabung (`56792e3`): kontras merah diperbaiki, Beranda tetap tampil bila data asli gagal; CI `main` + migrasi Staging hijau → owner cek Beranda di Staging. Berjalan: C#1 **P9f** database Acuan (ditahan di cabang), C#2 **P9g** audit prototipe fase 2 vs PRD (laporan), C#3 **P9h** ukur kecepatan semua menu (laporan).
