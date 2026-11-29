@@ -10,7 +10,7 @@ import { Empty, EmptyDescription, EmptyHeader } from "../../gaya/b/_ui/empty";
 import { bulan, setelah, tanggal } from "../_bersama/tanggal-ck";
 import type { Nota } from "../penjualan-ke-outlet/contoh";
 import { ringkasMingguan, seriPenjualan, tanggalPendek, type DataBeranda, type ringkasanProduksi } from "./data";
-import { Angka, gridAngka, gridDaftar, Kaki, Kosong, Lencana } from "./kartu";
+import { Angka, gridAngka, gridDaftar, Kaki, Kosong, Lencana, teksMerah } from "./kartu";
 
 const Grafik = lazy(() => import("./grafik"));
 const mataUangRingkas = new Intl.NumberFormat("id-ID", { notation: "compact", maximumFractionDigits: 1 });
@@ -98,7 +98,7 @@ function GrafikWaste({ waste }: { waste: ReturnType<typeof ringkasanProduksi>["w
         {[0, 1, 2].map((i) => <span key={i} className="border-t border-dashed" />)}
         {batas !== null && (
           <div className="absolute inset-x-0 border-t border-dashed border-destructive" style={{ bottom: batas / maksimum * 100 + "%" }}>
-            <span className="absolute right-0 bottom-1 text-xs text-destructive">toleransi {persen(batas)}</span>
+            <span className={"absolute right-0 bottom-1 text-xs " + teksMerah}>toleransi {persen(batas)}</span>
           </div>
         )}
       </div>
@@ -108,7 +108,7 @@ function GrafikWaste({ waste }: { waste: ReturnType<typeof ringkasanProduksi>["w
           return (
             <li key={b.id} className="relative flex min-w-0 flex-col items-center justify-end text-xs tabular-nums"
               aria-label={`${nama}: ${persen(b.persen)}, toleransi ${persen(b.toleransi)}`}>
-              <span className={b.diAtas ? "text-destructive" : "text-muted-foreground"}>{persen(b.persen)}</span>
+              <span className={b.diAtas ? teksMerah : "text-muted-foreground"}>{persen(b.persen)}</span>
               <span aria-hidden="true" className={"w-1/2 rounded-t " + (b.diAtas ? "bg-destructive" : "bg-chart-3")}
                 style={{ height: b.persen / maksimum * 100 + "%" }} />
               <span title={nama} className="absolute top-full mt-2 w-full truncate px-1 text-center text-muted-foreground">{nama}</span>
@@ -164,7 +164,7 @@ export function Ringkasan({ data, produksi, nota }: {
                 {naik.slice(0, 5).map((b, i) => (
                   <li key={b.id} className={"grid grid-cols-[minmax(0,1fr)_auto] gap-x-2.5 gap-y-1 " + (i >= 3 ? "hidden lg:grid" : "")}>
                     <span className="truncate" title={b.nama}>{b.nama}</span>
-                    <span className="font-medium text-destructive tabular-nums">{persen(b.persen, true)}</span>
+                    <span className={"font-medium tabular-nums " + teksMerah}>{persen(b.persen, true)}</span>
                     <span aria-hidden="true" className="col-span-full h-2 overflow-hidden rounded-full bg-muted">
                       <span className="block h-full rounded-full bg-chart-1/85" style={{ width: (b.persen / Math.max(1, naik[0].persen) * 100) + "%" }} />
                     </span>

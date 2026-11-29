@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
@@ -117,6 +118,10 @@ for (const tema of ["light", "dark"]) {
     await expect(stok.getByRole("listitem").last()).toContainText("[Contoh] Kecap");
     await expect(page.locator("[data-grafik-penjualan] .recharts-area-curve")).toHaveCount(2);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
+    await expect(page.getByText("+18,4%", { exact: true })).toBeVisible();
+    await expect(page.getByText("6,7%", { exact: true })).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).include("[data-beranda-siap]").withRules(["color-contrast"]).analyze();
+    expect(violations.flatMap((v) => v.nodes.map((n) => [n.target, n.failureSummary]))).toEqual([]);
     const posisi = await stok.evaluate((el) => {
       const kotak = el.getBoundingClientRect();
       const tampak = [...el.querySelectorAll("li")].filter((r) => r.getBoundingClientRect().bottom <= kotak.bottom + 1).length;

@@ -10,10 +10,13 @@ import { Empty, EmptyDescription, EmptyHeader } from "../../gaya/b/_ui/empty";
 export const gridAngka = "*:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card grid grid-cols-1 gap-3 *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:shadow-xs md:grid-cols-2 lg:grid-cols-4 lg:gap-4";
 export const gridDaftar = "grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-7 lg:gap-4";
 
+// Campuran merah yang juga dipakai Status fase 1 pada tema terang dan gelap.
+export const teksMerah = "text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]";
+
 const warna = {
   kuning: "bg-warning text-warning-foreground",
   hijau: "bg-success text-success-foreground",
-  merah: "bg-destructive/10 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]",
+  merah: "bg-destructive/10 " + teksMerah,
 };
 
 export function Lencana({ jenis, children }: { jenis: "sudah" | "peringatan" | "jam"; children: ReactNode }) {
@@ -48,7 +51,7 @@ type Tautan = [label: string, jalan: string];
 export function Kaki({ tautan, jumlah, bergulir }: { tautan: Tautan[]; jumlah?: number; bergulir?: boolean }) {
   return (
     <CardFooter className="mt-auto flex-wrap justify-between gap-x-3 gap-y-1.5 py-3" data-kaki>
-      {tautan.map(([label, href]) => <Link key={href} href={"/central-kitchen/" + href + "/"} className="text-sm font-medium text-primary hover:underline">{label} →</Link>)}
+      {tautan.map(([label, href]) => <Link key={href} href={"/central-kitchen/" + href + "/"} className={"text-sm font-medium hover:underline " + teksMerah}>{label} →</Link>)}
       {jumlah !== undefined && <p className="text-xs text-muted-foreground">{jumlah} item
         {bergulir && " · gulir untuk melihat semua"}
       </p>}

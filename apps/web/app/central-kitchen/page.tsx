@@ -11,7 +11,7 @@ import { hariIni, tanggal } from "./_bersama/tanggal-ck";
 import { useSesiProduksi } from "./log-produksi/sesi";
 import { usePenjualanContoh } from "./penjualan-ke-outlet/sesi";
 import { ambilBeranda, namaCocok, ringkasanProduksi, selisihHari, susunOpname, tanggalPendek, type DataBeranda } from "./beranda/data";
-import { Angka, Daftar, gridAngka, gridDaftar, Lencana } from "./beranda/kartu";
+import { Angka, Daftar, gridAngka, gridDaftar, Lencana, teksMerah } from "./beranda/kartu";
 import { Ringkasan } from "./beranda/ringkasan";
 
 const WIB = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Jakarta" });
@@ -32,7 +32,7 @@ function Tindakan({ data, produksi }: { data: DataBeranda; produksi: ReturnType<
       <h2 className="text-base font-semibold">Perlu tindakan hari ini</h2>
       <div className={gridAngka} data-kisi-angka>
         <Angka judul="Perlu dibeli" nilai={kurang.length + stok.length} unit="barang"
-          badge={<Badge variant="outline" className={minus ? "border-transparent bg-destructive/10 text-destructive" : undefined}>
+          badge={<Badge variant="outline" className={minus ? "border-transparent bg-destructive/10 " + teksMerah : undefined}>
             {minus > 0 && <CircleMinus aria-hidden="true" />}{minus} Minus
           </Badge>}
           baris1={`[Contoh] ${kurang.length} kurang untuk rencana`} baris2={`${stok.length} di bawah Min atau minus`} />
@@ -72,7 +72,7 @@ function Tindakan({ data, produksi }: { data: DataBeranda; produksi: ReturnType<
           tautan={[["Buka Purchase Order", "purchase-order"], ["Buka Daftar Stok", "daftar-stok"]]} grup={[
             { baris: kurang.map((b) => ({
               id: b.id, nama: b.nama, catatan: `butuh ${qty(b.butuh, b.satuan)} · stok ${qty(b.stok, b.satuan)} · rencana`,
-              nilai: <span className="text-destructive">−{qty(b.kurang, b.satuan)}</span>, warna: "kuning",
+              nilai: <span className={teksMerah}>−{qty(b.kurang, b.satuan)}</span>, warna: "kuning",
             })) },
             { judul: "Di bawah Min atau minus", baris: stok.map((b) => ({
               id: b.id, nama: b.nama, catatan: b.jenis === "produk" ? "Produk" : `Bahan · Min ${qty(b.minimum ?? 0, b.satuan)}`,
