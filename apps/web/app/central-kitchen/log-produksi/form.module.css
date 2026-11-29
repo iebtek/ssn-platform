@@ -1,5 +1,5 @@
 .log { min-width: 0; }
-.barisKepala { display: grid; gap: calc(var(--spacing) * 2); }
+.barisKepala { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--spacing) * 2); }
 @container (min-width: 1000px) {
   .barisKepala { grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: calc(var(--spacing) * 4); }
 }
@@ -7,12 +7,21 @@
 .kepala > :global([data-kepala-detail]),
 .kepala > :global([data-kepala-detail] > div) { display: contents; }
 .kepala > :global([data-kepala-detail] > div > p) { grid-column: 1 / -1; grid-row: 2; }
+.cetak { display: none; }
 @media print {
   @page { size: A4 portrait; margin: 15mm; }
-  :global(body):has(.log) { overflow: visible; }
-  :global(body):has(.log) :global([data-sidebar]),
-  :global(body):has(.log) :global(main > header) { display: none; }
-  :global(body):has(.log) :global(main),
-  :global(body):has(.log) :global(main > div) { height: auto; overflow: visible; }
-  .log { break-inside: auto; }
+  :global(body):has(> .cetak) > :not(.cetak) { display: none !important; }
+  :global(body):has(> .cetak), .cetak { display: block; background: white; color: black; }
+  .cetak { font-size: 10pt; line-height: 1.35; overflow-wrap: anywhere; }
+  .cetak header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid; padding-bottom: 3mm; }
+  .cetak img { width: 24mm; }
+  .cetak h1 { font-size: 20pt; font-weight: bold; }
+  .cetak dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2mm 6mm; margin-block: 4mm; }
+  .cetak dt, .cetak h2 { font-weight: bold; }
+  .cetak h2 { margin-top: 4mm; break-after: avoid; }
+  .cetak table { width: 100%; border-collapse: collapse; margin-top: 1mm; }
+  .cetak th, .cetak td { border-bottom: 1px solid; padding: 1.5mm 2mm; text-align: left; vertical-align: top; }
+  .cetak :is(td, th).kanan { text-align: right; }
+  .cetak thead { display: table-header-group; }
+  .cetak tr { break-inside: avoid; }
 }
