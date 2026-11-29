@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { ProductFilter } from "../_bersama/filter";
 import { PesanInduk, Sakelar } from "../_bersama/induk";
 import { kartuIsian, latarIsian } from "../_bersama/kartu-catatan";
+import { InputAngka } from "../_bersama/input-angka";
 import { Pilihan } from "../_bersama/pilihan";
 import { Status } from "../_bersama/status";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "../_bersama/tabel-dasar";
@@ -79,15 +80,15 @@ export function Angka({ label, nilai, ubah, satuan, ringkas }: {
   label: string; nilai: number; ubah: (n: number) => void; satuan?: string; ringkas?: boolean;
 }) {
   const [teks, setTeks] = useState(() => Number.isFinite(nilai) ? formatNumber(nilai) : "");
+  const galat = Number.isFinite(nilai) ? undefined : teks ? "Periksa nilai angka." : "Isi angka.";
   return <div className={"flex min-w-0 items-center gap-1.5 " + (ringkas ? "ml-auto max-w-28" : "")}>
-    <Input className="min-w-0 bg-background text-right tabular-nums" aria-label={label} inputMode="decimal" value={teks}
-      onBlur={() => {
-        const angka = parseNonNegativeNumber(teks);
-        if (angka !== undefined) setTeks(formatNumber(angka));
-      }}
-      onChange={(e) => {
-        setTeks(e.target.value);
-        ubah(parseNonNegativeNumber(e.target.value) ?? Number.NaN);
+    <InputAngka className="min-w-0 bg-background text-right tabular-nums" aria-label={label}
+      value={teks} ketat nonNegatif desimal={3}
+      aria-invalid={!!galat} aria-description={galat} title={galat} placeholder="Isi angka" required
+      ref={(el) => el?.setCustomValidity(galat ?? "")}
+      ubah={(teks) => {
+        setTeks(teks);
+        ubah(parseNonNegativeNumber(teks.replace(/,$/, "")) ?? Number.NaN);
       }} />
     {satuan && <span aria-hidden className="whitespace-nowrap text-sm text-muted-foreground">{satuan}</span>}
   </div>;
