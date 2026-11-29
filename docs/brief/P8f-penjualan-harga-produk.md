@@ -48,7 +48,8 @@ Halaman daftar dengan pola daftar CK yang ada (`TabelCK`, cari, kolom, paginatio
 - Menu **Data Utama › Data Pembeli**, salin pola **Supplier** apa adanya:
   - daftar, form, isian (nama, telepon, alamat, kota, catatan, status);
   - akses per peran, RLS, RPC, uji akses.
-- Migrasi baru `ck.pembeli` mengikuti pola tabel supplier.
+- Migrasi baru `ck.pembeli` mengikuti pola tabel supplier. Mockup layar 7 (daftar: Nama, Telepon, Kota, Status) dan layar 8 (form, isian dan tanda * opsional persis Supplier).
+- Hanya pembeli Aktif yang muncul di pilihan Penjualan; pembeli yang sudah dipakai Penjualan tidak bisa dihapus, hanya dinonaktifkan.
 - Penjualan memilih **Pembeli** dari data ini (prototipe: daftar contoh "Outlet Contoh 1–3" + "Pembeli Umum Contoh", sambungan ke tabel menyusul saat integrasi).
 - Semua label "Outlet" di Penjualan menjadi "Pembeli": form, kolom daftar, filter, Nota.
 

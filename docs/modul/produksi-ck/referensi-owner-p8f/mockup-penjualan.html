@@ -238,7 +238,7 @@ tr.chg td{background:color-mix(in srgb,var(--warning) 45%,var(--card))}
   <h1>Mockup Menu Penjualan</h1>
   <p class="lead">Grup menu baru <b>Penjualan</b> dengan submenu <b>Harga Produk</b> dan <b>Penjualan</b> (PRD 180–185). Gaya mengikuti aplikasi fase 1. Data contoh.</p>
 </header>
-<nav class="toc"><a href="#s1">1 · Harga Produk (laptop)</a><a href="#s2">2 · Harga Produk (HP)</a><a href="#s3">3 · Daftar Penjualan</a><a href="#s4">4 · Form Penjualan</a><a href="#s5">5 · Final stok kurang</a><a href="#s6">6 · Nota</a></nav>
+<nav class="toc"><a href="#s1">1 · Harga Produk (laptop)</a><a href="#s2">2 · Harga Produk (HP)</a><a href="#s3">3 · Daftar Penjualan</a><a href="#s4">4 · Form Penjualan</a><a href="#s5">5 · Final stok kurang</a><a href="#s6">6 · Nota</a><a href="#s7">7 · Data Pembeli</a><a href="#s8">8 · Tambah Pembeli</a></nav>
 
 <!-- 1 HARGA PRODUK DESKTOP -->
 <section class="screen" id="s1">
@@ -404,6 +404,68 @@ tr.chg td{background:color-mix(in srgb,var(--warning) 45%,var(--card))}
         <tr><td colspan="5" class="r"><b>Total</b></td><td class="r"><b>Rp615.000</b></td></tr>
       </tbody></table></div>
     <div class="sign"><div>Diserahkan</div><div>Diterima</div></div>
+  </div></div>
+</section>
+
+<!-- 7 DATA PEMBELI DAFTAR -->
+<section class="screen" id="s7">
+  <div class="cap">Layar 7 · <b>Data Pembeli</b> · daftar (pola Supplier)</div>
+  <div class="scroll"><div class="desk">
+    <aside class="side">
+      <div class="ws">Central Kitchen</div><span class="it">Beranda</span>
+      <div class="grp">Data Utama</div><span class="it">Bahan Baku</span><span class="it">Supplier</span><span class="it on">Data Pembeli</span>
+      <div class="grp">Penjualan</div><span class="it">Harga Produk</span><span class="it">Penjualan</span>
+    </aside>
+    <div class="main">
+      <div class="top">Central Kitchen › Data Utama › <b>Data Pembeli</b></div>
+      <div class="content">
+        <div class="head"><h2>Data Pembeli</h2><span class="btn p">+ Tambah pembeli</span></div>
+        <div class="toolbar"><div class="search">Cari nama atau telepon…</div><span class="fbtn">⊕ Status</span><span class="fbtn r">⚙ Kolom</span></div>
+        <div class="tbl"><table>
+          <thead><tr><th>Nama</th><th>Telepon</th><th>Kota</th><th>Status</th><th class="r">Aksi</th></tr></thead>
+          <tbody>
+            <tr><td><b>Outlet Contoh 1</b></td><td>08xx-xxxx-0001</td><td>Surabaya</td><td><span class="st hijau">✓ Aktif</span></td><td class="r">···</td></tr>
+            <tr><td><b>Outlet Contoh 2</b></td><td>08xx-xxxx-0002</td><td>Sidoarjo</td><td><span class="st hijau">✓ Aktif</span></td><td class="r">···</td></tr>
+            <tr><td><b>Outlet Contoh 3</b></td><td>08xx-xxxx-0003</td><td>Gresik</td><td><span class="st hijau">✓ Aktif</span></td><td class="r">···</td></tr>
+            <tr><td><b>Pembeli Umum Contoh</b></td><td>08xx-xxxx-0004</td><td>Surabaya</td><td><span class="st hijau">✓ Aktif</span></td><td class="r">···</td></tr>
+            <tr><td><b>Katering Contoh</b></td><td>08xx-xxxx-0005</td><td>Malang</td><td><span class="st netral">Nonaktif</span></td><td class="r">···</td></tr>
+          </tbody></table></div>
+        <div class="pager"><div class="pb">Baris per halaman <span class="mini">25 ⌄</span></div><div class="pb"><b>1 dari 1</b><span class="sq">‹</span><span class="sq">›</span></div></div>
+      </div>
+    </div>
+  </div></div>
+  <p class="hint">Hanya pembeli berstatus Aktif yang muncul di pilihan Pembeli saat membuat Penjualan. Pembeli yang sudah punya Penjualan tidak bisa dihapus, cukup dinonaktifkan.</p>
+</section>
+
+<!-- 8 DATA PEMBELI FORM -->
+<section class="screen" id="s8">
+  <div class="cap">Layar 8 · <b>Data Pembeli</b> · tambah / ubah (isian sama dengan Supplier)</div>
+  <div class="scroll"><div class="desk">
+    <aside class="side">
+      <div class="ws">Central Kitchen</div><span class="it">Beranda</span>
+      <div class="grp">Data Utama</div><span class="it">Bahan Baku</span><span class="it">Supplier</span><span class="it on">Data Pembeli</span>
+      <div class="grp">Penjualan</div><span class="it">Harga Produk</span><span class="it">Penjualan</span>
+    </aside>
+    <div class="main">
+      <div class="top">Central Kitchen › Data Utama › Data Pembeli › <b>Data baru</b></div>
+      <div class="content">
+        <span class="back">← Kembali ke Data Pembeli</span>
+        <div class="head"><div><h2>Data Pembeli <span class="st hijau">✓ Aktif</span></h2><div class="no">Data baru</div></div></div>
+        <div class="card">
+          <h3>Buat pembeli</h3>
+          <div class="grid4e">
+            <div class="field"><label>Nama pembeli</label><div class="inp focus">Outlet Contoh 4</div></div>
+            <div class="field"><label>Telepon</label><div class="inp">08xx-xxxx-0006</div></div>
+            <div class="field"><label>Kota *</label><div class="inp">Surabaya</div></div>
+            <div class="field"><label>Status</label><div class="sw"><span class="switch"></span>Aktif</div></div>
+          </div>
+          <div class="field"><label>Alamat *</label><div class="inp" style="height:56px;align-items:flex-start;padding-top:8px;color:var(--muted-fg)">Jl. Contoh No. 4</div></div>
+          <p class="hint" style="margin:0">* opsional</p>
+        </div>
+        <div class="card"><h3>Keterangan *</h3><div class="inp" style="height:64px;align-items:flex-start;padding-top:8px;color:var(--muted-fg)">Outlet baru, buka Desember</div></div>
+      </div>
+      <div class="bar"><div class="info">Data pembeli</div><div class="btns"><span class="btn">Batal</span><span class="btn p">Simpan</span></div></div>
+    </div>
   </div></div>
 </section>
 
