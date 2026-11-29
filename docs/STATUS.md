@@ -21,11 +21,11 @@
 ## Tindak lanjut terbuka (PM wajib kosongkan sebelum lapor "selesai")
 | Asal | Butir | Status |
 |---|---|---|
-| DEV-P8e3 | `Angka` Acuan Produksi/Packing dialihkan ke `InputAngka` | P9o selesai di cabang, CI berjalan, tunggu OK owner |
 | QA-P9p | 19 dari 25 isian angka di 9 menu CK masih menerima huruf/minus/koma bilangan bulat (`InputAngka` longgar bawaan) | P9q (C#1) |
 | DEV-P9m bagian C | 19 butir butuh keputusan; 27 butir butuh database fase 2 | ikut finalisasi skema fase 2 |
 | QA-P9h | Simpan Stok Terbuang lambat (unggah foto ±2,6 dtk) | usulan PM menyusul |
 
+- **30 Nov sore (2)**: ✅ P9p digabung (`ab5d940`), ✅ P9o digabung (`12ab70d`), CI cabang hijau. C#1 lanjut P9q (4 isian bilangan bulat ditambah `desimal={0}`, PM setujui perluasan wilayah ke `form-rencana.tsx`/`form-log.tsx`).
 - **30 Nov sore**: ✅ P9m digabung (`72cd028`). P9o (C#1) selesai: Acuan Produksi/Packing + tanggal Frekuensi opname lewat `InputAngka`, tes penjaga statis. P9p (C#2) selesai: tes perilaku 25 isian di 9 menu, 19 bertemuan → brief P9q (`InputAngka` ketat bawaan) untuk C#1. Panel PM: status runner "menganggur" → "idle".
 - **29 Nov ±23.50**: ✅ P9e digabung (`c2ceed3`, tes Supplier WebKit 20/20, gerbang cakupan domain `src/**` 99,29%). ✅ P9d Beranda CK digabung (`56792e3`): kontras merah diperbaiki, Beranda tetap tampil bila data asli gagal; CI `main` + migrasi Staging hijau → owner cek Beranda di Staging. Berjalan: C#1 **P9f** database Acuan (ditahan di cabang), C#2 **P9g** audit prototipe fase 2 vs PRD (laporan), C#3 **P9h** ukur kecepatan semua menu (laporan).
 - **29 Nov ±23.00**: ✅ P9c digabung (`d1c0ea9`), CI `main` hijau. P9d: PM jawab C#3 — tanggal mulai jadwal opname disimpan sebagai kunci `mulai` di jsonb `frekuensi_opname` (jadwal lama berpatokan Senin 5 Jan 2026), tes Beranda lama p8e3 disesuaikan.
