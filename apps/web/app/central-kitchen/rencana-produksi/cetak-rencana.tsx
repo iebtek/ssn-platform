@@ -2,9 +2,9 @@ import { formatNumber } from "@ssn/domain";
 import type { RefObject } from "react";
 import { createPortal } from "react-dom";
 import { KopCetak } from "../_bersama/kop-cetak";
-import { cariProduk, totalBahan } from "./contoh";
+import { cariProduk } from "./contoh";
 import { jumlahSatuan } from "./tampilan";
-import { kebutuhanPacking, sisaRencana, varianRencana } from "./rencana-packing";
+import { bahanRencana, hasilRencana, sisaRencana, varianRencana } from "./rencana-packing";
 import type { Rencana, stokKini } from "../log-produksi/sesi";
 import cetak from "../log-produksi/form.module.css";
 
@@ -16,9 +16,7 @@ export function CetakRencana({ rencana, saldo, waktuCetak }: {
 }) {
   const tanggal = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeZone: "UTC" })
     .format(new Date(rencana[0].tanggal + "T00:00:00Z"));
-  const masak = totalBahan(rencana);
-  const packing = kebutuhanPacking(rencana);
-  const kelompok = [{ nama: "Bahan masak", baris: masak, awal: 0 }, { nama: "Bahan packing", baris: packing, awal: masak.length }];
+  const kelompok = bahanRencana(rencana, saldo);
 
   return createPortal(<article aria-label="Cetak Rencana Produksi" className={cetak.cetak}>
     <KopCetak judul="Rencana Produksi" />
@@ -37,7 +35,7 @@ export function CetakRencana({ rencana, saldo, waktuCetak }: {
         return <tbody key={r.id}>
           <tr className={cetak.kelompokRencana}><td>{i + 1}</td><th scope="row">{p.nama}{p.jenis === "Sub Produk" && " (Sub Produk)"}</th>
             <td className={cetak.kanan}>{formatNumber(r.batch)} batch</td>
-            <td className={cetak.kanan}>{jumlahSatuan(p.standar * r.batch, p.satuan)}</td><td>{r.pic || "—"}</td><td>{r.prioritas}</td></tr>
+            <td className={cetak.kanan}>{jumlahSatuan(hasilRencana(r), p.satuan)}</td><td>{r.pic || "—"}</td><td>{r.prioritas}</td></tr>
           {varianRencana(r).filter((v) => v.jumlah > 0).map((v) => <tr key={v.id}><td /><td className={cetak.varianRencana}>{v.nama}</td>
             <td className={cetak.kanan}>{jumlahSatuan(v.jumlah, v.satuan)}</td>
             <td className={cetak.kanan}>{jumlahSatuan(v.total, p.satuan)}</td><td /><td /></tr>)}
@@ -49,12 +47,12 @@ export function CetakRencana({ rencana, saldo, waktuCetak }: {
     <h2>Kebutuhan bahan (total semua batch)</h2>
     <table className={cetak.tabelRencana} aria-label="Kebutuhan bahan">
       <thead><tr><th>No</th><th>Bahan</th><th className={cetak.kanan}>Butuh</th><th>Satuan</th><th className={cetak.kanan}>Stok CK</th><th>Cek</th></tr></thead>
-      {kelompok.map((k) => <tbody key={k.nama}>
+      {kelompok.map((k, grup) => <tbody key={k.nama}>
         <tr className={cetak.kelompokRencana}><th colSpan={6} scope="rowgroup">{k.nama}</th></tr>
-        {k.baris.map((r, i) => <tr key={r.id}><td>{k.awal + i + 1}</td><td>{r.nama}</td>
+        {k.baris.map((r, i) => <tr key={r.id}><td>{(grup ? kelompok[0].baris.length : 0) + i + 1}</td><td>{r.nama}</td>
           <td className={cetak.kanan}>{formatNumber(r.butuh)}</td><td>{r.satuan}</td>
-          <td className={cetak.kanan}>{formatNumber(saldo[r.id])}</td>
-          <td>☐{saldo[r.id] < r.butuh && " kurang " + formatNumber(r.butuh - saldo[r.id])}</td></tr>)}
+          <td className={cetak.kanan}>{formatNumber(r.stok)}</td>
+          <td>☐{r.kurang > 0 && " kurang " + formatNumber(r.kurang)}</td></tr>)}
         {!k.baris.length && <tr><td colSpan={6}>—</td></tr>}
       </tbody>)}
     </table>

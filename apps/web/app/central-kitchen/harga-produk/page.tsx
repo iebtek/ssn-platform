@@ -1,5 +1,6 @@
 "use client";
 
+import { bolehUbahHargaJual, marginPenjualan } from "@ssn/domain";
 import { useState } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
@@ -17,7 +18,7 @@ const persentase = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 1, ma
 
 export default function HargaProduk() {
   const akses = useAkses();
-  const bolehUbah = akses.status === "aktif" && akses.peran === "owner";
+  const bolehUbah = akses.status === "aktif" && bolehUbahHargaJual(akses.peran);
   const { harga } = usePenjualanContoh();
   const [baru, setBaru] = useState<Partial<Record<IdBarang, string>>>({});
   const [cari, setCari] = useState("");
@@ -58,10 +59,11 @@ export default function HargaProduk() {
           const lama = hargaJual(b.id, harga);
           const nilai = (bolehUbah ? baru[b.id] : undefined) ?? (lama === null ? "" : String(lama));
           const nominal = angka(nilai);
-          const margin = nominal === undefined ? undefined : nominal - b.modal;
+          const hitung = nominal === undefined ? undefined : marginPenjualan(nominal, b.modal);
+          const margin = hitung && Number(hitung.nominal);
           const berubah = perubahan.includes(b);
           const diBawah = margin !== undefined && margin < 0;
-          const persen = nominal && margin !== undefined ? persentase.format(100 * margin / nominal) + "%" : "—";
+          const persen = hitung?.persen != null ? persentase.format(Number(hitung.persen)) + "%" : "—";
           const nama = b.jenis === "Produk" ? b.varian : b.nama;
           const jumlah = g.jumlah + (g.kategori ? " varian" : " barang");
           return { id: b.id, berubah, kelompok: {
