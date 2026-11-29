@@ -499,12 +499,13 @@ test("Inventory melihat modal dan bisa menyimpan draf dengan hak terbatas", asyn
     await page.goto("/central-kitchen/");
     await bukaMenu(page, "Acuan Packing");
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
-    await expect(tombol(page, "Tambah Acuan Packing")).toHaveCount(0);
-    await expect(tombol(page, "Ubah " + botol)).toHaveCount(0);
+    await expect(tombol(page, "Tambah Acuan Packing")).toBeVisible();
+    await expect(tombol(page, "Ubah " + botol)).toBeVisible();
     await tombol(page, "Lihat " + botol).click();
-    await expect(page.getByText("Rp3.000", { exact: true })).toBeVisible();
+    await expect(page.getByRole("complementary").getByText("Rp3.000", { exact: true })).toBeVisible();
     await expect(tombol(page, "Simpan")).toHaveCount(0);
-    await expect(tombol(page, "Ubah")).toHaveCount(0);
+    await expect(tombol(page, "Ubah")).toBeVisible();
+    await expect(tombol(page, "Hapus")).toHaveCount(0);
     await cek(page);
 
     await bukaMenu(page, "Acuan Produksi");
