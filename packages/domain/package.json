@@ -6,7 +6,7 @@
   "exports": { ".": "./src/index.ts", "./peran": "./src/peran.ts", "./impor": "./src/impor/index.ts" },
   "scripts": {
     "test": "vitest run && node --run coverage",
-    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/*.ts\" --test-coverage-exclude=\"src/*.test.ts\" --test-coverage-lines=90 test/coverage.mjs",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**/*.ts\" --test-coverage-exclude=\"src/**/*.test.ts\" --test-coverage-lines=90 test/coverage.mjs",
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": { "vitest": "5.1.2" }

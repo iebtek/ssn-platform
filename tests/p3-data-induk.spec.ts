@@ -13,6 +13,27 @@ const base = "/central-kitchen/";
 const btn = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const row = (page: Page, nama: string) =>
   page.getByRole("row").filter({ has: page.getByRole("cell", { name: nama, exact: true }) });
+async function cariSupplier(page: Page, nama: string) {
+  const tabel = page.getByRole("table", { name: "Supplier" });
+  await expect(tabel).toBeVisible();
+  await expect(tabel).not.toHaveAttribute("aria-busy", "true");
+  const cari = page.getByRole("searchbox", { name: "Cari", exact: true });
+  await cari.fill("");
+  await cari.pressSequentially(nama);
+  await expect(cari).toHaveValue(nama);
+  await expect(row(page, nama)).toBeVisible();
+}
+
+async function simpanSupplier(page: Page, nama: string, kota?: string) {
+  const daftar = page.waitForResponse(async (respons) => {
+    if (respons.request().method() !== "GET" || !respons.ok() ||
+      new URL(respons.url()).pathname !== "/rest/v1/ck_supplier") return false;
+    const rows: { nama: string; kota?: string }[] = await respons.json();
+    return rows.some((r) => r.nama === nama && (kota === undefined || r.kota === kota));
+  });
+  await Promise.all([daftar, btn(page, "Simpan").click()]);
+  await expect(page.getByRole("status").filter({ hasText: "Supplier tersimpan." })).toBeVisible();
+}
 async function aksi(page: Page, nama: string, pilihan: string) {
   await btn(page, pilihan + " " + nama).click();
 }
@@ -48,26 +69,24 @@ test.describe("Owner", () => {
       await expect(page.locator("section").getByRole("alert")).toContainText("Isi telepon");
       await page.getByLabel("Telepon", { exact: true }).fill("UJI");
       await cek(page);
-      await btn(page, "Simpan").click();
-      await page.getByRole("searchbox").fill(supplier);
-      await expect(row(page, supplier)).toBeVisible();
+      await simpanSupplier(page, supplier);
+      await cariSupplier(page, supplier);
       await btn(page, "Buat supplier").click();
       await page.getByLabel("Nama supplier").fill(" " + supplier.toUpperCase() + " ");
       await page.getByLabel("Telepon", { exact: true }).fill("UJI");
       await btn(page, "Simpan").click();
       await expect(page.locator("section").getByRole("alert")).toContainText("sudah dipakai");
       await btn(page, "Batal").click();
-      await page.getByRole("searchbox").fill(supplier);
+      await cariSupplier(page, supplier);
       await aksi(page, supplier, "Ubah");
       await page.getByRole("link", { name: "Kembali ke Supplier" }).click();
       await expect(page.getByText("Supplier tersimpan.")).toHaveCount(0);
-      await page.getByRole("searchbox").fill(supplier);
+      await cariSupplier(page, supplier);
       await aksi(page, supplier, "Ubah");
       await page.getByLabel("Kota").fill("Kota Uji");
       await page.getByLabel("Keterangan *").fill("Catatan fiktif");
-      await btn(page, "Simpan").click();
-      await page.getByRole("searchbox").fill(supplier);
-      await expect(row(page, supplier)).toBeVisible();
+      await simpanSupplier(page, supplier, "Kota Uji");
+      await cariSupplier(page, supplier);
       await cek(page);
       await aksi(page, supplier, "Hapus");
       await btn(page, "Ya, hapus").click();
