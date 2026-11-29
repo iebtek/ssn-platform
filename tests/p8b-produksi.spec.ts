@@ -46,11 +46,12 @@ async function layout(page: Page, lebar: number, dua: boolean) {
 }
 
 for (const tema of ["terang", "gelap"]) {
-  test("P8b · rencana, masak, dua packing, selesai · " + tema, async ({ page, viewport, browserName }) => {
+  test("P8b · rencana, masak, dua packing, selesai · " + tema, async ({ page, viewport, browserName, hasTouch }) => {
     const aksi = (nama: string) => tombol(page, nama);
     const lebar = viewport!.width;
     const gambarP8h2 = tema === "terang" && process.env.P8H2_SCREENSHOTS && browserName === "chromium";
     await page.addInitScript(() => {
+      window.open = (url) => { document.documentElement.dataset.waTujuan = String(url); return null; };
       Object.defineProperty(navigator, "canShare", { value: ({ files }: ShareData) => files?.length === 1 });
       Object.defineProperty(navigator, "share", { value: async ({ files, text }: ShareData) => {
         const file = files![0];
@@ -281,17 +282,26 @@ for (const tema of ["terang", "gelap"]) {
     const namaPDF = "Rencana-RP-" + hari.replaceAll("-", "") + ".pdf";
     await expect(wa.getByText(namaPDF, { exact: true })).toBeVisible();
     await expect(wa.getByRole("status")).toContainText("A4 · 1 halaman");
+    await expect(wa.getByText("PDF akan terunduh. Lampirkan ke chat di WhatsApp Web.")).toBeVisible({ visible: !hasTouch });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
     if (gambarP8h2) {
       await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8h2/rencana-wa-" + lebar + ".png", animations: "disabled" });
     }
     const teks = "[Contoh] Rencana untuk tim dapur";
     await pesanWA.fill(teks);
+    const unduhan = hasTouch ? undefined : page.waitForEvent("download");
     await wa.getByRole("button", { name: "Kirim ke WA", exact: true }).click();
     await expect(wa).toHaveCount(0);
-    expect(await page.evaluate(() => Reflect.get(window, "rencanaDibagikan"))).toEqual({
-      nama: namaPDF, tipe: "application/pdf", teks, awalPdf: "%PDF-",
-    });
+    if (unduhan) {
+      expect((await unduhan).suggestedFilename()).toBe(namaPDF);
+      await expect(page.locator("html")).toHaveAttribute("data-wa-tujuan", "https://web.whatsapp.com/send?" + new URLSearchParams({ text: teks }));
+      expect(await page.evaluate(() => Reflect.get(window, "rencanaDibagikan"))).toBeUndefined();
+    } else {
+      expect(await page.evaluate(() => Reflect.get(window, "rencanaDibagikan"))).toEqual({
+        nama: namaPDF, tipe: "application/pdf", teks, awalPdf: "%PDF-",
+      });
+      await expect(page.locator("html")).not.toHaveAttribute("data-wa-tujuan");
+    }
     await aksi("Tindakan").click();
     await page.getByRole("menuitem", { name: "Cetak", exact: true }).click();
     await expect(page.locator("body")).toHaveAttribute("data-rencana-dicetak", "ya");
