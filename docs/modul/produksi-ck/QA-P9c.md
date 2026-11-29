@@ -8,9 +8,15 @@
 | Sesudah Old/Riset | 55 |
 | Sesudah tiga produk usang | 52 |
 | Dagang PRD 164 dilewati | 14 |
-| Draf versi 1 | 38 |
-| Sub Produk | 10 |
-| Sub-resep tertaut | 17 |
+| Draf versi 1 | 28 |
+| Varian kemasan ulang | 10 |
+| Usulan Kemasan jual | 10 |
+| Usulan Kemasan jual perlu ditinjau | 10 |
+| Usulan Acuan Packing | 0 |
+| Usulan Acuan Packing perlu ditinjau | 0 |
+| Varian dengan induk hilang atau ambigu | 0 |
+| Sub Produk | 4 |
+| Sub-resep tertaut | 7 |
 | Penunjuk sub-resep eksplisit | 14 |
 | Penunjuk sub-resep unik | 9 |
 | Nama sumber unik sebelum Dagang dilewati | 96 |
@@ -20,21 +26,24 @@
 | Koreksi | 1 |
 | Usulan hasil sampingan | 1 |
 | Draf dengan hasil real awal | 13 |
-| Produk yang perlu Kemasan jual | 28 |
-| Draf yang perlu ditinjau | 32 |
+| Produk tanpa usulan Kemasan jual | 18 |
+| Draf yang perlu ditinjau | 24 |
 | Ditolak karena putaran, kedalaman, atau nama ambigu | 0 |
 
-Tahapan 61 → 55 → 52 cocok dengan PRD, lalu keputusan 164 menyisakan 38 calon resep. Hitungan sebelum filter Dagang mendapat 96 nama sumber, selisih tiga dari patokan 99 di PRD. Penyebab selisih nama itu belum terverifikasi. Sembilan penunjuk unik tersebar di 14 baris. Tiga baris lain cocok langsung dengan nama produk sumber. Angka 13 hasil real awal dihitung pada 38 Draf tersaring, sedangkan catatan awal PRD menyebut 16 produk. Dua eksekusi skrip menghasilkan ringkasan identik.
+Tahapan 61 → 55 → 52 cocok dengan PRD. Setelah 14 Dagang dilewati, 38 entri terbagi menjadi 28 Draf dan 10 varian. Sembilan penunjuk unik tersebar di 14 baris. Sepuluh penunjuk menjadi tautan varian dan empat tetap sub-resep. Tiga baris tambahan cocok langsung dengan nama sumber, sehingga ada tujuh tautan sub-resep pada Draf.
+
+Hitungan sebelum filter Dagang mendapat 96 nama sumber, selisih tiga dari patokan 99 di PRD. Penyebab selisih belum terverifikasi. Skrip menemukan 13 hasil real awal pada Draf tersaring. Catatan PRD awal menyebut 16 produk. Dua eksekusi skrip menghasilkan ringkasan identik.
 
 ## Masalah untuk Owner
 
-- **Takaran sub-resep, 16 baris.** Minyak Bawang 150ml dan 250ml, Chili Oil Dimsum 10ml, 250ml, dan 300ml, Wonton, Wonton 10pcs, Dimsum 10pcs, Dimsum Goreng Keju, Dimsum Goreng Keju 4pcs, Bakso Keju, Tahu Bakso, Tahu Cirawang, Cilok, Saos Mentai 70g, dan Saos Mentai 250g.
+- **Isi dan komposisi packing, 10 varian.** Minyak Bawang 150ml dan 250ml, Chili Oil Dimsum 10ml, 250ml dan 300ml, Wonton 10pcs, Dimsum 10pcs, Dimsum Goreng Keju 4pcs, serta Saos Mentai 70g dan 250g. Baris induknya menunjuk resep sumber dengan takaran kosong. Kesepuluh varian juga tidak memiliki baris komposisi packing, sehingga skrip belum membentuk Acuan Packing.
+- **Takaran sub-resep, 6 baris.** Wonton, Dimsum Goreng Keju, Bakso Keju, Tahu Bakso, Tahu Cirawang, dan Cilok.
 - **Takaran atau satuan bahan, 11 baris.** Chili Oil Dimsum memakai Ebi/udang kering, Gula pasir, Minyak Goreng, Saos tiram, dan Minyak Wijen. Dimsum Goreng Keju memakai Plastik Vacum 20x30cm. Saos Mentai memakai Plastik Buram 20x35. Bubuk Chocholate dan Bubuk Strawberry masing-masing memakai Plastik PE 6x15 dan Plastik Buram 20x35.
 - **Keputusan Owner.** Bumbu Kuah Creamy Kerry tercatat untuk diputuskan. Dimsum Goreng Keju perlu keputusan soal Adonan Wonton tanpa daun Pre. Kulit sisa produksi Minyak Bawang dicatat sebagai usulan hasil sampingan. Koreksi CK-Adonan Wonton diterapkan sekali.
-- **Kemasan jual.** Owner perlu mengisi 28 Produk. Daftar per produk tersedia di `laporan.perluKemasanJual`.
+- **Kemasan jual.** Owner perlu menambah Kemasan jual untuk 18 Produk yang belum mendapat usulan. Daftar per produk tersedia di `laporan.perluKemasanJual`.
 
 ## Bukti otomatis
 
-Enam tes fixture buatan lulus. Tes memeriksa filter produk, pencocokan tanpa SKU, padanan, satuan dasar, Draf versi 1, hasil real, koreksi M75, hasil sampingan, pertanyaan Owner, siklus, kedalaman, dan pengulangan.
+Delapan tes fixture buatan memeriksa aturan impor dan revisi kemasan. Kasus revisi mencakup konversi isi, pembagian komposisi, gabung packing dengan urutan bahan berbeda, induk hilang dan ambigu, pembagi tak jelas, bahan tak cocok, dan hasil pembagian melebihi tiga desimal.
 
-Tes domain lulus 288 dengan dua kasus lama dilewati. Cakupan baris pengukuran domain 90,05%, dan pembaca resep 99,30%. Typecheck, lint, unit, dan build lulus di jalur 1. Integrasi RPC, penyimpanan, aktivasi, serta peninjauan Owner belum diuji. Browser tidak diperlukan karena perubahan hanya menyentuh parser dan skrip lokal.
+Tes domain lulus 290 dengan dua kasus lama dilewati. Cakupan baris domain 90,05% dan pembaca resep 98,08%. Typecheck, lint, unit, dan build lulus dengan jalur 1. Integrasi RPC dan peninjauan Owner belum diuji. Perubahan hanya pada pembaca dan skrip lokal sehingga tes browser tidak dijalankan.

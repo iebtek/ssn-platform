@@ -7,7 +7,8 @@ try {
   const masukan = {
     baris: sumber.resep,
     bahan: data.bahan.map(({ nama, sku, satuan }) => ({ nama, sku, satuanDasar: satuan[0].satuan })),
-    produk: data.produk.map(({ nama, satuan_hasil }) => ({ nama, satuanDasar: satuan_hasil })),
+    produk: data.produk.map(({ nama, satuan_hasil, produk_induk }) =>
+      ({ nama, satuanDasar: satuan_hasil, produkInduk: produk_induk })),
   };
   const { ringkasan, laporan, draf } = bacaResepImpor(masukan);
   console.log(JSON.stringify({

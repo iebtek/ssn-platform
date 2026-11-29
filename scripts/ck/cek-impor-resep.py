@@ -26,7 +26,7 @@ def baca_hpp(path):
         target = relasi[next(v for k, v in tab.attrib.items() if k.endswith("}id"))]
         lembar = xml(target.lstrip("/") if target.startswith("/") else "xl/" + target)
         kolom = {nama: i for i, nama in enumerate("A B C D E F G H I J K L M N O P Q R S T U V W X Y Z AA AB AC AD".split())}
-        pakai = {"A", "C", "D", "E", "F", "J", "M", "N", "AB", "AC", "AD"}
+        pakai = {"A", "C", "D", "E", "F", "J", "M", "N", "V", "AB", "AC", "AD"}
         hasil = []
         for baris in lembar.findall(".//{*}sheetData/{*}row"):
             nomor = int(baris.get("r"))

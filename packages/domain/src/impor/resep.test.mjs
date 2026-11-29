@@ -118,3 +118,46 @@ test("PRD 162 — dua nama Excel yang mengarah ke satu master ditolak", () => {
   assert.equal(hasil.draf.length, 0);
   assert.deepEqual(hasil.laporan.ditolak.map((p) => p.kode), ["Nama produk ambigu.", "Nama produk ambigu."]);
 });
+
+test("PRD 165, 170, 174 — kemasan ulang menempel pada induk dan komposisi sama digabung", () => {
+  const hasil = baca(contoh.kemasanUji);
+  assert.deepEqual(hasil, baca(contoh.kemasanUji));
+  const { draf, usulanAcuanPacking, laporan, ringkasan } = hasil;
+  const saus = cari(draf, "Uji Saus");
+  const cair = cari(draf, "Uji Cair");
+  assert.deepEqual(draf.map((p) => [p.nama, p.jenis]), [["CK-Uji Saus", "Produk"], ["CK-Uji Cair", "Produk"]]);
+  assert.deepEqual(laporan.perluKemasanJual, []);
+  assert.equal(ringkasan.varianKemasanUlang, 5);
+  assert.equal(ringkasan.varianTanpaInduk, 2);
+  assert.equal(ringkasan.usulanKemasanJual, 3);
+  assert.equal(ringkasan.usulanKemasanPerluTinjau, 1);
+  assert.equal(ringkasan.usulanAcuanPacking, 2);
+  assert.equal(ringkasan.usulanPackingPerluTinjau, 1);
+  assert.equal(ringkasan.subResepTertaut, 0);
+  assert.deepEqual(saus.kemasanJual.map(({ isi }) => isi), ["100", "200"]);
+  const [botol, tidakJelas] = usulanAcuanPacking;
+  assert.ok(saus.kemasanJual.every((varian) => varian.acuanPackingId === botol.id && !varian.perluTinjau));
+  assert.equal(saus.perluTinjau, false);
+  assert.deepEqual([botol.nama, botol.satuanKemasan, botol.namaAlternatif], ["Botol Uji Kecil", "botol", ["Botol Uji Besar"]]);
+  assert.deepEqual(botol.komposisi.map(({ nama, takaran }) => [nama, takaran]), [["Botol Uji", "1"], ["Label Uji", "2"]]);
+  assert.equal(tidakJelas.satuanKemasan, null);
+  assert.equal(tidakJelas.komposisi[0].takaran, null);
+  assert.equal(cair.kemasanJual[0].isi, null);
+  assert.ok(cair.kemasanJual[0].perluTinjau);
+  assert.ok(cair.perluTinjau);
+  assert.deepEqual(laporan.masalah.map(({ kode }) => kode), [
+    "isi-varian-perlu-tinjau", "jumlah-kemasan-per-resep-tidak-jelas", "induk-kemasan-tidak-ditemukan", "induk-kemasan-ambigu",
+  ]);
+});
+
+test("PRD 165, 170 — laporan ketika bahan tak cocok atau takaran tidak bisa dibagi tepat", () => {
+  const isi = { C: "CK-Uji Saus 100g", D: "CK-Uji Saus", E: 100, F: "g", M: 3, N: "pcs" };
+  const sumber = contoh.kemasanUji;
+  const hasil = baca({ ...sumber, baris: [
+    sumber.baris[0], isi, { D: "Bahan Baru Uji", E: 2, F: "pcs" }, { D: "Botol Uji", E: 1, F: "pcs" },
+  ] });
+  assert.equal(hasil.draf.length, 1);
+  assert.deepEqual(hasil.usulanAcuanPacking[0].komposisi.map((p) => p.takaran), [null, null]);
+  assert.deepEqual(hasil.laporan.masalah.map(({ kode }) => kode), ["bahan-tidak-cocok", "takaran-packing-perlu-tinjau"]);
+  assert.equal(hasil.ringkasan.tidakCocok, 1);
+});

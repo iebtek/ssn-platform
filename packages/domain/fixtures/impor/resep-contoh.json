@@ -36,5 +36,37 @@
     {"C":"CK-Uji Roti dan CK-Uji Lanjutan","D":"Garam Uji"},
     {"A":"Riset","C":"CK-Resep Riset Uji"},
     {"C":"Bumbu Kuah Creamy Kerry","D":"Garam Uji"}
-  ]
+  ],
+  "kemasanUji": {
+    "produk": [
+      {"nama":"CK-Uji Saus","satuanDasar":"g"},
+      {"nama":"CK-Uji Saus 100g","satuanDasar":"botol","produkInduk":"CK-Uji Saus"},
+      {"nama":"CK-Uji Saus 200g","satuanDasar":"botol","produkInduk":"CK-Uji Saus"},
+      {"nama":"CK-Uji Cair","satuanDasar":"ml"},
+      {"nama":"CK-Uji Cair 300ml","satuanDasar":"ml","produkInduk":"CK-Uji Cair"},
+      {"nama":"CK-Uji Asing 100g","satuanDasar":"pcs","produkInduk":"CK-Uji Asing"},
+      {"nama":"CK-Uji Saus 400g","satuanDasar":"botol","produkInduk":"CK-Uji Saus"}
+    ],
+    "bahan": [
+      {"nama":"Garam Uji","satuanDasar":"g"},
+      {"nama":"Air Uji","satuanDasar":"ml"},
+      {"nama":"Botol Uji","sku":"B-UJI","satuanDasar":"pcs"},
+      {"nama":"Label Uji","satuanDasar":"pcs"}
+    ],
+    "baris": [
+      {"C":"CK-Uji Saus","D":"Garam Uji","E":10,"F":"g","J":0,"M":1000,"N":"g"},
+      {"C":"CK-Uji Saus 100g","D":"Liat Resep Uji Saus diatas","E":"0.1","F":"kg","M":2,"N":"botol","V":"Botol Uji Kecil"},
+      {"D":"Botol Uji","E":2,"F":"pcs"},
+      {"D":"Label Uji","E":4,"F":"pcs"},
+      {"C":"CK-Uji Saus 200g","D":"CK-Uji Saus","E":200,"F":"g","M":1,"N":"botol","V":"Botol Uji Besar"},
+      {"D":"Label Uji","E":2,"F":"pcs"},
+      {"D":"Botol Uji","E":1,"F":"pcs"},
+      {"C":"CK-Uji Cair","D":"Air Uji","E":100,"F":"ml","J":0,"M":1000,"N":"ml"},
+      {"C":"CK-Uji Cair 300ml","D":"Liat Resep Uji Cair diatas","M":300,"N":"ml","V":"Wadah Uji"},
+      {"D":"Botol Uji","E":1,"F":"pcs"},
+      {"C":"CK-Uji Asing 100g","D":"Liat Resep Uji Asing diatas","M":1,"N":"pcs"},
+      {"C":"CK-Uji Saus 400g","D":"Liat Resep Uji Saus diatas","E":400,"F":"g","M":1,"N":"botol"},
+      {"D":"Liat Resep Uji Cair diatas","E":1,"F":"ml"}
+    ]
+  }
 }

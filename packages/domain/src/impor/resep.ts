@@ -2,7 +2,7 @@ import { Fraction, milli, nonNegative } from "#domain/decimal";
 
 type Sel = string | number | null | undefined;
 type Baris = readonly Sel[];
-type Master = { nama: string; sku?: string | null; satuanDasar: string };
+type Master = { nama: string; sku?: string | null; satuanDasar: string; produkInduk?: string | null };
 type Padanan = { jenis: "bahan" | "produk"; dari: string; ke: string };
 export type MasukanResepImpor = {
   baris: readonly Baris[];
@@ -16,15 +16,23 @@ type SumberResep = {
 };
 type Masalah = { kode: string; produk: string; sumber?: string; barisExcel: number; selisih?: string };
 type Grup = { nama: string; baris: { nomor: number; sel: Baris }[]; arsip: boolean };
+type KomposisiPacking = { nama: string; sku: string | null; satuanDasar: string | null; takaran: string | null };
+type UsulanPacking = {
+  id: string; nama: string; namaAlternatif: string[]; satuanKemasan: string | null;
+  komposisi: KomposisiPacking[]; perluTinjau: boolean;
+};
+type UsulanKemasan = {
+  nama: string; isi: string | null; acuanPackingId: string | null; barisExcel: number; perluTinjau: boolean;
+};
 type Draf = {
   nama: string; sku: string | null; nomor: 1; status: "Draf"; jenis: "Produk" | "Sub Produk";
   satuanDasar: string | null; hasilStandar: string | null; hasilRealAwal: string | null;
   biayaTambahanPersen: string | null; toleransiWastePersen: "5"; baris: SumberResep[];
-  kemasanJual: []; perluTinjau: boolean;
+  kemasanJual: UsulanKemasan[]; perluTinjau: boolean;
 };
 
 const kolom = { kategori: 0, produk: 2, bahan: 3, takaran: 4, satuanBahan: 5, tambahan: 9,
-  hasil: 12, satuanHasil: 13, labelReal: 27, real: 28, satuanReal: 29 } as const;
+  hasil: 12, satuanHasil: 13, kemasan: 21, labelReal: 27, real: 28, satuanReal: 29 } as const;
 const teks = (nilai: Sel) => String(nilai ?? "").trim().replace(/\s+/g, " ");
 const kunci = (nama: string) => teks(nama).toLowerCase();
 const tanpaAwalan = (nama: string) => kunci(nama).replace(/^ck\s*-\s*/, "");
@@ -42,6 +50,8 @@ const kelompokArsip = /^(?:resep lama|old|riset)$/;
 const rujukanResep = /^li(?:h)?at resep\s+(.+?)\s+di\s*atas[.!]?(?:\s*\(.*\))?$/i;
 // Padanan eksplisit dari daftar resep turunan yang dikonfirmasi pada 15 Nov.
 const padananResep = new Map([["chili oil", "chili oil dimsum"]]);
+const ukuranVarian = /\s+(\d+(?:[.,]\d+)?\s*(?:ml|g|pcs))$/i;
+const satuanHitungKemasan = new Set(["pcs", "pack", "botol", "pouch", "plastik", "sachet", "dus", "renceng"]);
 
 function satuan(nilai: Sel) {
   const nama = kunci(teks(nilai));
@@ -57,7 +67,7 @@ function angka(nilai: Sel) {
   try { return nonNegative(teks(nilai).replace(",", ".")); } catch { return null; }
 }
 
-function jumlah(nilai: Sel, asal: string, dasar: string) {
+function jumlahPecahan(nilai: Sel, asal: string, dasar: string) {
   const n = angka(nilai);
   if (!n || !asal || !dasar) return null;
   let hasil = n;
@@ -66,8 +76,17 @@ function jumlah(nilai: Sel, asal: string, dasar: string) {
     else if ((asal === "g" && dasar === "kg") || (asal === "ml" && dasar === "l")) hasil = n.over(Fraction.from(1000));
     else return null;
   }
+  return hasil;
+}
+
+function teksJumlah(hasil: Fraction | null) {
+  if (!hasil) return null;
   try { milli(hasil); } catch { return null; }
   return hasil.decimal(3);
+}
+
+function jumlah(nilai: Sel, asal: string, dasar: string) {
+  return teksJumlah(jumlahPecahan(nilai, asal, dasar));
 }
 
 function cocok(master: readonly Master[], nama: string, padanan?: Padanan, produk = false) {
@@ -140,7 +159,7 @@ export function bacaResepImpor(masukan: MasukanResepImpor) {
   const setelahUsang = setelahArsip.filter(({ nama }) => !usang.has(slug(nama)));
   const bahanSebelumDagang = setelahUsang.flatMap((grup) => grup.baris.map(({ sel }) => String(sel[kolom.bahan] ?? "")).filter(teks));
   const namaProdukDikenal = new Set([...produkTerbaca, ...produk].map(({ nama }) => tanpaAwalan(nama)));
-  const calon = produkTerbaca.filter((grup) => {
+  const calonSemua = produkTerbaca.filter((grup) => {
     const { nama, arsip, baris: [awal] } = grup;
     const id = slug(nama);
     const bagian = String(awal.sel[kolom.produk] ?? "").split(/\s+(?:dan|&|\+|\/)\s+|[\r\n;]+/i).map(tanpaAwalan);
@@ -164,6 +183,17 @@ export function bacaResepImpor(masukan: MasukanResepImpor) {
   function padananProduk(nama: string) {
     return padanan.find((p) => p.jenis === "produk" && tanpaAwalan(p.dari) === tanpaAwalan(nama));
   }
+  const varian = new Map<Grup, { induk: string; ukuran?: string }>();
+  for (const grup of calonSemua) {
+    const { nama } = grup;
+    const indukMaster = cocok(produk, nama, padananProduk(nama), true)?.produkInduk;
+    const ukuran = ukuranVarian.exec(nama);
+    const indukDariNama = ukuran && nama.slice(0, ukuran.index);
+    const punyaPetunjuk = indukDariNama && (namaProdukDikenal.has(tanpaAwalan(indukDariNama)) ||
+      grup.baris.some(({ sel }) => rujukanResep.test(teks(sel[kolom.bahan])) || teks(sel[kolom.kemasan])));
+    if (indukMaster || punyaPetunjuk) varian.set(grup, { induk: indukMaster || indukDariNama || "", ukuran: ukuran?.[1] });
+  }
+  const calon = calonSemua.filter((grup) => !varian.has(grup));
   for (const { nama } of calon) {
     const id = tanpaAwalan(nama);
     if (namaExcel.has(id)) kunciGanda.add(id);
@@ -266,15 +296,110 @@ export function bacaResepImpor(masukan: MasukanResepImpor) {
     const kode = kunciGanda.has(id) ? "Nama produk ambigu." : masalahGraf(id, graf);
     if (kode) { ditolak.push({ kode, produk: nama, barisExcel: awal.nomor }); return false; }
     if (sumberProduk.has(id)) item.jenis = "Sub Produk";
-    const perluTinjau = [masalah, pertanyaan, hasilSampingan].some((daftar) => daftar.some((m) => m.produk === nama));
-    item.perluTinjau = perluTinjau || item.jenis === "Produk";
     return true;
   });
 
+  const indukSiap = new Map<string, Draf>();
+  for (const [i, grup] of calon.entries()) {
+    if (siap.includes(draf[i])) indukSiap.set(grup.nama, draf[i]);
+  }
+  const usulanAcuanPacking: UsulanPacking[] = [];
+  const packingSama = new Map<string, UsulanPacking>();
+  let varianTanpaInduk = 0;
+  for (const [grup, petunjuk] of varian) {
+    const { nama, baris: [awal] } = grup;
+    const catat = (kode: string, sumber?: string, barisExcel = awal.nomor) =>
+      masalah.push({ kode, produk: nama, barisExcel, ...(sumber ? { sumber } : {}) });
+    const bernama = grup.baris.filter(({ sel }) => teks(sel[kolom.bahan]));
+    for (const { sel } of bernama) bahanUnik.add(kunci(teks(sel[kolom.bahan])));
+    const calonInduk = sumberUntuk(petunjuk.induk, false);
+    const rujukan = bernama.map(({ sel }) => {
+      const sumber = teks(sel[kolom.bahan]);
+      const penunjuk = rujukanResep.exec(sumber);
+      return { penunjuk, tujuan: sumberUntuk(penunjuk?.[1] ?? sumber, !!penunjuk) };
+    });
+    const barisIsi = bernama.filter((_, i) => rujukan[i].tujuan && rujukan[i].tujuan === calonInduk);
+    const indukKonflik = rujukan.some(({ penunjuk, tujuan }) => (penunjuk || tujuan) && tujuan !== calonInduk);
+    const induk = calonInduk && indukSiap.get(calonInduk);
+    if (!induk || indukKonflik || barisIsi.length > 1) {
+      const ambigu = indukKonflik || barisIsi.length > 1 ||
+        kunciGanda.has(tanpaAwalan(padananProduk(petunjuk.induk)?.ke ?? petunjuk.induk));
+      catat(ambigu ? "induk-kemasan-ambigu" : "induk-kemasan-tidak-ditemukan", petunjuk.induk);
+      varianTanpaInduk++;
+      continue;
+    }
+    const selIsi = barisIsi[0]?.sel;
+    const isi = jumlah(selIsi?.[kolom.takaran], satuan(selIsi?.[kolom.satuanBahan]), induk.satuanDasar ?? "");
+    const isiValid = isi !== null && isi !== "0" ? isi : null;
+    if (isiValid === null) catat("isi-varian-perlu-tinjau", induk.nama, barisIsi[0]?.nomor);
+    if (induk.jenis === "Sub Produk") catat("varian-pada-sub-produk-perlu-tinjau", induk.nama);
+
+    const namaPacking = grup.baris.map(({ sel }) => teks(sel[kolom.kemasan])).find(Boolean) ??
+      petunjuk.ukuran ?? nama.replace(/^ck\s*-\s*/i, "");
+    const komponen = bernama.filter((_, i) => !rujukan[i].penunjuk && !rujukan[i].tujuan);
+    let packing: UsulanPacking | undefined;
+    if (komponen.length) {
+      const hasil = grup.baris.filter(({ sel }) => teks(sel[kolom.hasil]) && teks(sel[kolom.satuanHasil]));
+      const unit = hasil.length === 1 ? satuan(hasil[0].sel[kolom.satuanHasil]) : "";
+      const total = satuanHitungKemasan.has(unit) ? angka(hasil[0].sel[kolom.hasil]) : null;
+      const jumlahKemasan = total && total.denominator === 1n && total.numerator > 0n ? total : null;
+      if (!jumlahKemasan) catat("jumlah-kemasan-per-resep-tidak-jelas");
+      const komposisi = komponen.map(({ nomor, sel }): KomposisiPacking => {
+        const sumber = teks(sel[kolom.bahan]);
+        const padan = padanan.find((p) => p.jenis === "bahan" && kunci(p.dari) === kunci(sumber));
+        const item = cocok(bahan, sumber, padan);
+        if (!item) {
+          catat("bahan-tidak-cocok", sumber, nomor);
+          return { nama: sumber, sku: null, satuanDasar: null, takaran: null };
+        }
+        cocokBahan.push({ kode: padan ? "padanan" : !item.sku ? "tanpa-sku" : item.nama !== sumber ? "huruf-atau-spasi" : "persis",
+          produk: nama, sumber, barisExcel: nomor });
+        const dasar = satuan(item.satuanDasar);
+        const kuantitas = jumlahPecahan(sel[kolom.takaran], satuan(sel[kolom.satuanBahan]), dasar);
+        const takaran = jumlahKemasan && kuantitas?.numerator ? teksJumlah(kuantitas.over(jumlahKemasan)) : null;
+        if (jumlahKemasan && takaran === null) catat("takaran-packing-perlu-tinjau", sumber, nomor);
+        return { nama: item.nama, sku: item.sku ?? null, satuanDasar: dasar || null, takaran };
+      });
+      const lengkap = komposisi.every((b) => b.takaran !== null);
+      const kunciKomposisi = lengkap ? JSON.stringify(komposisi.map((b) =>
+        JSON.stringify([kunci(b.nama), b.satuanDasar, b.takaran])).sort()) : null;
+      packing = kunciKomposisi ? packingSama.get(kunciKomposisi) : undefined;
+      if (!packing) {
+        packing = { id: "packing:" + awal.nomor, nama: namaPacking, namaAlternatif: [], satuanKemasan: jumlahKemasan ? unit : null,
+          komposisi, perluTinjau: !lengkap };
+        usulanAcuanPacking.push(packing);
+        if (kunciKomposisi) packingSama.set(kunciKomposisi, packing);
+      } else {
+        if (namaPacking !== packing.nama && !packing.namaAlternatif.includes(namaPacking)) {
+          packing.namaAlternatif.push(namaPacking);
+        }
+        if (packing.satuanKemasan !== unit) {
+          packing.satuanKemasan = null;
+          packing.perluTinjau = true;
+          catat("satuan-acuan-packing-berbeda", packing.nama);
+        }
+      }
+    } else {
+      catat("komposisi-packing-kosong");
+    }
+    induk.kemasanJual.push({ nama, isi: isiValid, acuanPackingId: packing?.id ?? null,
+      barisExcel: awal.nomor, perluTinjau: isiValid === null || !packing || packing.perluTinjau || induk.jenis === "Sub Produk" });
+  }
+  const perluKemasanJual = siap.filter((item) => item.jenis === "Produk" && !item.kemasanJual.length);
+  const packingPerluTinjau = new Set(usulanAcuanPacking.filter((p) => p.perluTinjau).map((p) => p.id));
+  for (const [asal, item] of indukSiap) {
+    for (const kemasan of item.kemasanJual) {
+      if (kemasan.acuanPackingId && packingPerluTinjau.has(kemasan.acuanPackingId)) kemasan.perluTinjau = true;
+    }
+    item.perluTinjau = perluKemasanJual.includes(item) || item.kemasanJual.some((k) => k.perluTinjau) ||
+      [masalah, pertanyaan, hasilSampingan].some((daftar) => daftar.some((m) => m.produk === asal));
+  }
+
   return {
     draf: siap,
+    usulanAcuanPacking,
     laporan: { produkTerbaca: produkTerbaca.map(({ nama }) => nama), dilewati, masalah, koreksi, peringatan, pertanyaan,
-      hasilSampingan, subResep, cocokBahan, ditolak, perluKemasanJual: siap.filter((item) => item.jenis === "Produk").map(({ nama }) => nama) },
+      hasilSampingan, subResep, cocokBahan, ditolak, perluKemasanJual: perluKemasanJual.map(({ nama }) => nama) },
     ringkasan: { produkCK: ck.length, setelahOldRiset: setelahArsip.length, setelahUsang: setelahUsang.length, draf: siap.length,
       subProduk: siap.filter((item) => item.jenis === "Sub Produk").length, subResepTertaut: subResep.length, bahanUnik: bahanUnik.size,
       bahanUnikSebelumDagang: new Set(bahanSebelumDagang).size,
@@ -282,6 +407,10 @@ export function bacaResepImpor(masukan: MasukanResepImpor) {
       penunjukSubResepUnikSebelumDagang: new Set(bahanSebelumDagang.filter((nama) => rujukanResep.test(teks(nama))).map(teks)).size,
       cocokOtomatis: new Set(cocokBahan.filter(({ kode }) => kode !== "padanan").map(({ sumber }) => kunci(sumber!))).size,
       tidakCocok: new Set(masalah.filter(({ kode }) => kode === "bahan-tidak-cocok").map(({ sumber }) => kunci(sumber!))).size,
+      varianKemasanUlang: varian.size, usulanKemasanJual: varian.size - varianTanpaInduk, varianTanpaInduk,
+      usulanAcuanPacking: usulanAcuanPacking.length,
+      usulanKemasanPerluTinjau: siap.flatMap((item) => item.kemasanJual).filter((k) => k.perluTinjau).length,
+      usulanPackingPerluTinjau: packingPerluTinjau.size,
       koreksi: koreksi.length },
   };
 }
