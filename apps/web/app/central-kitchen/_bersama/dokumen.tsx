@@ -34,13 +34,13 @@ export function DaftarDokumen({
   const [pilihan, pilih] = useState<string[]>([]),
     [cari, setCari] = useState(""),
     [page, setPage] = useState(1);
-  const rows = daftar.filter(
+  const dasar = daftar.filter(
     (d) =>
       (!mulai || d.tanggal >= mulai) &&
       (!akhir || d.tanggal <= akhir) &&
-      (!pilihan.length || pilihan.includes(d.status)) &&
       d.nomor.toLowerCase().includes(cari.trim().toLowerCase()),
   );
+  const rows = dasar.filter((d) => !pilihan.length || pilihan.includes(d.status));
   const error = galat || (akhir && mulai > akhir && "Periksa urutan tanggal.");
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-4">
@@ -101,6 +101,7 @@ export function DaftarDokumen({
             }} />
             <ProductFilter
               label="Status"
+              statusBaris={dasar.map((d) => d.status)}
               values={status}
               selected={pilihan}
               onChange={(v) => {

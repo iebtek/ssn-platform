@@ -1,14 +1,21 @@
-import { Ban, CircleCheck, CircleMinus, Clock, Pencil, RotateCw, TriangleAlert } from "lucide-react";
+import { Ban, CircleCheck, CircleMinus, Clock, Flame, Package, Pencil, RotateCw, TriangleAlert } from "lucide-react";
 
 const netral = "bg-muted text-muted-foreground";
 const hijau = "bg-success text-success-foreground";
 const kuning = "bg-warning text-warning-foreground";
+const biru = "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200";
 const merah = "bg-destructive/10 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]";
 
 const status = {
   Draf: [Pencil, netral],
   Menunggu: [Clock, kuning],
-  Diproses: [RotateCw, "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200"],
+  Diproses: [RotateCw, biru],
+  Direncanakan: [Clock, netral],
+  Berjalan: [Flame, biru],
+  "Belum dicatat": [Clock, netral],
+  Dimasak: [Flame, biru],
+  Dipacking: [Package, kuning],
+  Selesai: [CircleCheck, hijau],
   Tersimpan: [CircleCheck, hijau],
   Diterima: [CircleCheck, hijau],
   Final: [CircleCheck, hijau],

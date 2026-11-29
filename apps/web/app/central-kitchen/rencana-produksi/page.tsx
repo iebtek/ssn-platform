@@ -45,7 +45,7 @@ export default function RencanaProduksi() {
     else perTanggal.set(r.tanggal, [r]);
   }
   const kata = cari.trim().toLowerCase();
-  const baris = [...perTanggal].map(([tanggal, semua]) => {
+  const dasar = [...perTanggal].map(([tanggal, semua]) => {
     const aktif = semua.filter((r) => !r.void);
     const produk = aktif.length ? aktif : semua;
     const logs = aktif.map((r) => logRencana(sesi, r.id));
@@ -53,9 +53,9 @@ export default function RencanaProduksi() {
     const tahap = !aktif.length ? "Void" : logs.every((l) => l?.selesai) ? "Selesai" : dimasak ? "Berjalan" : "Direncanakan";
     return { tanggal, produk, dimasak, tahap, batch: produk.reduce((total, r) => total + r.batch, 0) } as const;
   }).filter((r) => (!periode[0] || r.tanggal >= periode[0] && r.tanggal <= periode[1]) &&
-    (!status.length || status.includes(r.tahap)) &&
     [r.tanggal, tanggalID(r.tanggal), ...r.produk.map((p) => cariProduk(p.produk).nama)]
-      .some((teks) => teks.toLowerCase().includes(kata)))
+      .some((teks) => teks.toLowerCase().includes(kata)));
+  const baris = dasar.filter((r) => !status.length || status.includes(r.tahap))
     .sort((a, b) => b.tanggal.localeCompare(a.tanggal));
 
   return <section className={"flex min-w-0 flex-1 flex-col gap-4 " + tabelLatar}>
@@ -73,7 +73,7 @@ export default function RencanaProduksi() {
       cari={<Input aria-label="Cari tanggal atau produk" placeholder="Cari tanggal atau produk…" value={cari}
         onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />}
       toolbar={<><RentangTanggal nilai={periode} semuaTanggal ubah={(a, b) => { setPeriode([a, b]); setHalaman(1); }} />
-        <ProductFilter label="Status" values={[...Object.keys(statusRencana), "Void"]} selected={status}
+        <ProductFilter label="Status" statusBaris={dasar.map((r) => r.tahap)} values={[...Object.keys(statusRencana), "Void"]} selected={status}
           onChange={(v) => { setStatus(v); setHalaman(1); }} /></>}
       rows={baris.map((r) => {
         const tanggalTampil = tanggalID(r.tanggal);

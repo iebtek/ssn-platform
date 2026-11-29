@@ -1,6 +1,8 @@
 "use client";
 import { namaiPenjagaFokus } from "../_bersama/fokus";
-import { CirclePlus, Settings2 } from "lucide-react";
+import { formatNumber } from "@ssn/domain";
+import { Status } from "./status";
+import { Check, CirclePlus, Settings2 } from "lucide-react";
 import { Button as ProductButton } from "../../gaya/b/_ui/button";
 import {
   Faceted,
@@ -30,7 +32,15 @@ export function ProductFilter({
   selected,
   onChange,
   columns = false,
-}: FilterProps & { columns?: boolean }) {
+  statusBaris,
+  tampilkanStatusTunggal = false,
+}: FilterProps & { columns?: boolean; statusBaris?: readonly string[]; tampilkanStatusTunggal?: boolean }) {
+  const status = !columns && label === "Status";
+  const statusTunggal = tampilkanStatusTunggal && selected.length === 1;
+  const teksJumlah = selected.length + (status ? " dipilih" : "");
+  const teksLencana = statusTunggal ? selected[0] : teksJumlah;
+  const jumlah = new Map<string, number>();
+  for (const nilai of statusBaris ?? []) jumlah.set(nilai, (jumlah.get(nilai) ?? 0) + 1);
   return (
     <Faceted
       multiple
@@ -39,37 +49,52 @@ export function ProductFilter({
       items={values.map((v) => ({ label: v, value: v }))}
     >
       <FacetedTrigger
+        data-status-aktif={status && selected.length > 0 ? "" : undefined}
         render={
           <ProductButton
             variant="outline"
-            aria-label={columns ? label : "Filter " + label + (selected.length ? " " + selected.length : "")}
-            className={columns ? "ms-auto" : "border-dashed"}
+            aria-label={columns ? label : "Filter " + label + (selected.length ? " " + teksLencana : "")}
+            className={columns ? "ms-auto" : status ? "gap-1.5 rounded-lg border-dashed px-2.5 text-[13px]" : "border-dashed"}
           />
         }
       >
         {columns ? <Settings2 /> : <CirclePlus />}
         {label}
         {!columns && selected.length > 0 ? " " : ""}
-        {!columns && selected.length > 0 && <FacetedBadge aria-hidden="true">{selected.length}</FacetedBadge>}
+        {!columns && selected.length > 0 && (statusTunggal
+          ? <Status nilai={selected[0]} />
+          : <FacetedBadge aria-hidden="true">{teksJumlah}</FacetedBadge>)}
       </FacetedTrigger>
       <FacetedContent
         ref={namaiPenjagaFokus}
         aria-label={label}
         align={columns ? "end" : "start"}
-        className={columns ? "w-44" : "w-50"}
+        className={status
+          ? "w-60 max-w-[calc(100vw-1rem)] rounded-[10px] bg-card p-1 [&_[data-slot=command-input-wrapper]]:px-0 [&_[data-slot=command-input-wrapper]]:pt-0 [&_[data-slot=input-group]]:h-[34px]! [&_[data-slot=input-group]]:rounded-md! [&_[data-slot=faceted-separator]]:mt-1 [&_[data-slot=faceted-separator]+[data-slot=faceted-group]]:p-0"
+          : columns ? "w-44" : "w-50"}
       >
         <FacetedInput placeholder={columns ? "Cari kolom…" : label} />
         <FacetedList>
           <FacetedEmpty>Tidak ditemukan.</FacetedEmpty>
-          <FacetedGroup>
+          <FacetedGroup className={status ? "px-0 pt-1.5 pb-0 [&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:gap-0.5" : undefined}>
             {values.map((v) => (
-              <FacetedItem key={v} value={v}>
-                <span className="flex-1 truncate">{v}</span>
-                <FacetedItemIndicator />
+              <FacetedItem key={v} value={v} aria-label={status ? v : undefined}
+                aria-description={status && statusBaris ? formatNumber(jumlah.get(v) ?? 0) + " baris" : undefined}
+                className={status ? "h-[34px] gap-2.5 px-2 py-0" : undefined}>
+                {status ? <>
+                  <span aria-hidden="true" className="grid size-4 shrink-0 place-items-center rounded-sm border border-border bg-card group-data-checked/command-item:border-foreground group-data-checked/command-item:bg-foreground group-data-checked/command-item:text-background">
+                    <Check className="invisible size-3 group-data-checked/command-item:visible" />
+                  </span>
+                  <Status nilai={v} />
+                  {statusBaris && <span data-status-count className="ml-auto text-xs text-muted-foreground">{formatNumber(jumlah.get(v) ?? 0)}</span>}
+                </> : <>
+                  <span className="flex-1 truncate">{v}</span>
+                  <FacetedItemIndicator />
+                </>}
               </FacetedItem>
             ))}
           </FacetedGroup>
-          {!columns && <FacetedClear>Hapus filter</FacetedClear>}
+          {!columns && <FacetedClear className={status ? "px-2 pt-1.5 pb-0.5 text-[13px] text-muted-foreground" : undefined}>Hapus filter</FacetedClear>}
         </FacetedList>
       </FacetedContent>
     </Faceted>

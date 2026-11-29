@@ -35,6 +35,7 @@ import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Pilihan, pilihanSatuan } from "../_bersama/pilihan";
 import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { RentangTanggal } from "../_bersama/rentang-tanggal";
+import { ProductFilter as FilterStatus } from "../_bersama/filter";
 import { ProductFilter } from "../daftar-stok/filter";
 import {
   AlertDialog,
@@ -423,6 +424,10 @@ export function Layar({ jenis }: { jenis: Jenis }) {
       {sukses}
     </p>
   ) : null;
+  const dasarDaftar = (docs.data ?? []).filter((d) =>
+    d.nomor.toLowerCase().includes(nomor.toLowerCase()) &&
+    (!dari || d.tanggal >= dari) && (!akhir || d.tanggal <= akhir),
+  );
   if (!id && !edit)
     return (
       <section className={"relative " + daftarLayout}>
@@ -462,8 +467,9 @@ export function Layar({ jenis }: { jenis: Jenis }) {
                   setAkhir(b);
                 }}
               />
-              <ProductFilter
+              <FilterStatus
                 label="Status"
+                statusBaris={dasarDaftar.map((d) => d.status)}
                 values={["Draf", "Tersimpan", "Void"]}
                 selected={status}
                 onChange={setStatus}
@@ -487,14 +493,8 @@ export function Layar({ jenis }: { jenis: Jenis }) {
             periode={dari + "/" + akhir}
             rapat
             kolom={kolomDaftar}
-            baris={docs.data
-              .filter(
-                (d) =>
-                  (!status.length || status.includes(d.status)) &&
-                  d.nomor.toLowerCase().includes(nomor.toLowerCase()) &&
-                  (!dari || d.tanggal >= dari) &&
-                  (!akhir || d.tanggal <= akhir),
-              )
+            baris={dasarDaftar
+              .filter((d) => !status.length || status.includes(d.status))
               .map((d) => ({
                 id: d.id,
                 sel: [

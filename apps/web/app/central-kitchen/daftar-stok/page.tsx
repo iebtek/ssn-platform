@@ -19,6 +19,7 @@ import {
 import { RentangTanggal, pilihanCepatTanggal } from "../_bersama/rentang-tanggal";
 import { grupKolom, kolomBiasa, MenuKolom, namaGrup } from "./kolom";
 import { Card } from "../../gaya/b/_ui/card";
+import { ProductFilter as FilterStatus } from "../_bersama/filter";
 import { ProductFilter } from "../daftar-stok/filter";
 import {
   Kembali,
@@ -252,16 +253,18 @@ export default function Page() {
     k === "Nama Barang" || k === "Aksi" || namaGrup.includes(k) ||
     pilih.includes(k) || rincian.includes(grupKolom[k]),
   );
-  const rows = (items.data ?? []).flatMap((b) => {
+  const dasar = (items.data ?? []).flatMap((b) => {
     const r = totals.get(b.id),
       st = statusBarang(b, r?.saldo_akhir ?? 0);
     if (
       !(b.nama + " " + b.sku).toLowerCase().includes(cari.toLowerCase()) ||
       (jenis.length && !jenis.includes(labelJenis[b.jenis])) ||
-      (kategori.length && !kategori.includes(b.kategori)) ||
-      (status.length && !status.includes(st))
+      (kategori.length && !kategori.includes(b.kategori))
     )
       return [];
+    return [{ b, r, st }];
+  });
+  const rows = dasar.filter(({ st }) => !status.length || status.includes(st)).map(({ b, r, st }) => {
     const sel = [
       <TeksSel key="nama" className="block w-36 md:w-auto md:min-w-36 md:max-w-48">{b.nama}</TeksSel>,
       labelJenis[b.jenis],
@@ -293,7 +296,7 @@ export default function Page() {
         <Eye />
       </Button>,
     ];
-    return [{ id: b.id, sel: sel.filter((_, i) => cols.includes(kolom[i])) }];
+    return { id: b.id, sel: sel.filter((_, i) => cols.includes(kolom[i])) };
   });
   const minus = [...totals.values()].filter((r) => r.saldo_akhir < 0).length;
   return (
@@ -334,9 +337,10 @@ export default function Page() {
               selected={kategori}
               onChange={setKategori}
             />
-            <ProductFilter
+            <FilterStatus
               label="Status"
-              badgeStok
+              statusBaris={dasar.map(({ st }) => st)}
+              tampilkanStatusTunggal
               values={["Normal", "Menipis", "Minus"]}
               selected={status}
               onChange={setStatus}

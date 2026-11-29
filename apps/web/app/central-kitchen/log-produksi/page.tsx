@@ -38,7 +38,7 @@ export default function LogProduksi() {
       setPesan(msg);
     }} pesan={pesan} />;
 
-  const baris = [
+  const dasar = [
     ...sesi.logs.map((l) => ({ id: l.id, nama: cariProduk(l.produk).nama, tanggal: l.masak.tanggal, batch: l.masak.batch,
       hasil: jumlahSatuan(l.masak.hasil, cariProduk(l.produk).satuan), qc: statusQC(l), status: statusLog(l) as StatusLog, edit: { logId: l.id } })),
     ...sesi.rencana.filter((r) => !r.void && !logRencana(sesi, r.id)).map((r) => ({
@@ -46,8 +46,8 @@ export default function LogProduksi() {
       hasil: "—", qc: "—", status: "Belum dicatat" as const, edit: { rencana: r },
     })),
   ].filter((r) => [r.id, r.nama].some((teks) => teks.toLowerCase().includes(cari.trim().toLowerCase())) &&
-    (!periode[0] || r.tanggal >= periode[0] && r.tanggal <= periode[1]) &&
-    (!status.length || status.includes(r.status)))
+    (!periode[0] || r.tanggal >= periode[0] && r.tanggal <= periode[1]));
+  const baris = dasar.filter((r) => !status.length || status.includes(r.status))
     .sort((a, b) => b.tanggal.localeCompare(a.tanggal) || a.id.localeCompare(b.id));
   return <section className={"grid min-w-0 gap-4 " + tabelLatar}>
     <LencanaPrototipe />
@@ -62,7 +62,7 @@ export default function LogProduksi() {
       cari={<Input aria-label="Cari nomor atau produk" placeholder="Cari nomor atau produk…" value={cari}
         onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />}
       toolbar={<><RentangTanggal nilai={periode} semuaTanggal ubah={(a, b) => { setPeriode([a, b]); setHalaman(1); }} />
-        <ProductFilter label="Status" values={Object.keys(badge)} selected={status} onChange={(v) => { setStatus(v); setHalaman(1); }} /></>}
+        <ProductFilter label="Status" statusBaris={dasar.map((r) => r.status)} values={Object.keys(badge)} selected={status} onChange={(v) => { setStatus(v); setHalaman(1); }} /></>}
       rows={baris.map((r) => ({
         id: r.id, sel: [r.id, tanggalID(r.tanggal), r.nama, r.batch, r.hasil, r.qc, <LencanaLog key="status" status={r.status} />],
         aksi: <AksiBaris nama={r.nama} jumlahMaks={1} tindakan={[{
