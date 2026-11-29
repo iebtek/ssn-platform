@@ -4,6 +4,10 @@
 .wrap tr:hover td {
   background-color: var(--muted);
 }
+.wrap tbody tr.induk td,
+.wrap tbody tr.induk td:first-child {
+  background-color: var(--muted);
+}
 .wrap tbody td:first-child,
 .picker tbody td:nth-child(2) {
   position: sticky;

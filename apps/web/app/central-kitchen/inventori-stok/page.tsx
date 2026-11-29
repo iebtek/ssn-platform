@@ -18,6 +18,7 @@ import {
   type Barang,
 } from "./data";
 import { RentangTanggal } from "../_bersama/rentang-tanggal";
+import { kelompokContoh, rincianContoh, stokContoh } from "./contoh-kelompok";
 import { grupKolom, kolomBiasa, MenuKolom, namaGrup } from "./kolom";
 import { Card } from "../../gaya/b/_ui/card";
 import { ProductFilter as FilterStatus } from "../_bersama/filter";
@@ -33,6 +34,7 @@ import {
   kartu,
   judul,
   useMuat,
+  type BarisStok,
 } from "./tampilan";
 const labelJenis = { bahan: "Bahan", produk: "Produk" } as const;
 const kolom = [
@@ -60,8 +62,8 @@ const kolomAngka = kolom.slice(kolom.indexOf("Min"), kolom.indexOf("Status"));
 const tanggalInputWIB = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta", day: "2-digit", month: "2-digit", year: "numeric",
 });
-function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
-  const { data, galat, muat } = useMuat(useCallback(() => rincianStok(b.id), [b.id]));
+function Detail({ b, contoh, kembali }: { b: Barang; contoh: boolean; kembali: () => void }) {
+  const { data, galat, muat } = useMuat(useCallback(() => contoh ? rincianContoh() : rincianStok(b.id), [b.id, contoh]));
   function link(id: string) {
     const d = data?.dok.get(id);
     return d ? (
@@ -230,11 +232,12 @@ export default function Page() {
     setDetailId(id);
   }
   if (detailId) {
-    const detail = items.data?.find((b) => b.id === detailId);
+    const contoh = stokContoh.find((b) => b.id === detailId);
+    const detail = contoh ?? items.data?.find((b) => b.id === detailId);
     return detail ? (
       <div className="relative">
         {items.menyegarkan && <GarisMemuat />}
-        <Detail b={detail} kembali={() => buka("")} />
+        <Detail b={detail} contoh={!!contoh} kembali={() => buka("")} />
       </div>
     ) : (
       <section>
@@ -254,25 +257,45 @@ export default function Page() {
     k === "Nama Barang" || k === "Aksi" || namaGrup.includes(k) ||
     pilih.includes(k) || rincian.includes(grupKolom[k]),
   );
-  const dasar = (items.data ?? []).flatMap((b) => {
-    const r = totals.get(b.id),
-      st = statusBarang(b, r?.saldo_akhir ?? 0);
-    if (
-      !(b.nama + " " + b.sku).toLowerCase().includes(cari.toLowerCase()) ||
-      (jenis.length && !jenis.includes(labelJenis[b.jenis])) ||
-      (kategori.length && !kategori.includes(b.kategori))
-    )
-      return [];
-    return [{ b, r, st }];
-  });
-  const rows = dasar.filter(({ st }) => !status.length || status.includes(st)).map(({ b, r, st }) => {
+  const kata = cari.toLowerCase();
+  const cocokNama = (b: Barang) => (b.nama + " " + b.sku).toLowerCase().includes(kata);
+  const cocokFilter = (b: Barang) => (!jenis.length || jenis.includes(labelJenis[b.jenis])) &&
+    (!kategori.length || kategori.includes(b.kategori));
+  const cocokStatus = (st: string) => !status.length || status.includes(st);
+  const dasar = (items.data ?? []).filter((b) => cocokNama(b) && cocokFilter(b));
+  const { induk, varian } = kelompokContoh;
+  const hasilVarian = cocokFilter(induk) ? varian.filter(({ barang }) => cocokNama(induk) || cocokNama(barang)) : [];
+  const tampilInduk = cocokFilter(induk) && (cocokNama(induk) || hasilVarian.length > 0);
+  const statusBiasa = (b: Barang) => statusBarang(b, totals.get(b.id)?.saldo_akhir ?? 0);
+  const statusFilter = [
+    ...dasar.map(statusBiasa),
+    ...(tampilInduk ? [statusBarang(induk, induk.saldo), ...hasilVarian.map(({ barang }) => statusBarang(barang, barang.saldo))] : []),
+  ];
+  function buatBaris(b: Barang, kemasan?: string, judulInduk = false): BarisStok {
+    const r = totals.get(b.id);
+    const barisContoh = judulInduk || !!kemasan;
+    const awalContoh = barisContoh ? b.saldo : 0;
+    const saldo = r?.saldo_akhir ?? awalContoh;
+    const st = statusBarang(b, saldo);
     const sel = [
-      <TeksSel key="nama" className="block w-36 md:w-auto md:min-w-36 md:max-w-48">{b.nama}</TeksSel>,
+      judulInduk ? <>
+        <span title={b.nama} className="md:block md:max-w-36 md:truncate"><span className="hidden md:inline">[Contoh] </span>{b.nama.replace(/^\[Contoh\] /, "")}</span>
+        <span title={"Produk · " + b.kategori + " · " + varian.length + " varian"}
+          className="ml-2 text-xs font-normal text-muted-foreground md:ml-0 md:block md:max-w-36 md:truncate">
+          <span className="hidden md:inline">Produk · {b.kategori} · </span>{varian.length} varian
+        </span>
+      </> : kemasan ? (
+        <div className="min-w-0 leading-tight">
+          <span className="flex max-w-32 items-center gap-1 max-md:text-[13px] md:max-w-none" title={kemasan}>
+            <span className="truncate">{kemasan}</span>
+          </span>
+        </div>
+      ) : <TeksSel key="nama" className="block w-36 md:w-auto md:min-w-36 md:max-w-48">{b.nama}</TeksSel>,
       labelJenis[b.jenis],
-      b.kategori,
+      barisContoh ? <TeksSel key="kategori" className="md:max-w-20">{b.kategori}</TeksSel> : b.kategori,
       b.dasar,
       b.min == null ? "—" : angka(b.min),
-      angka(r?.awal ?? 0),
+      angka(r?.awal ?? awalContoh),
       angka(r?.masuk ?? 0),
       angka(r?.masuk ?? 0),
       angka(0),
@@ -283,7 +306,7 @@ export default function Page() {
       angka(r?.selisih_opname ?? 0),
       angka(r?.selisih_hitung ?? 0),
       angka(r?.telat_input ?? 0),
-      angka(r?.saldo_akhir ?? 0),
+      angka(saldo),
       <LabelStatus key="status" nilai={st} />,
       <Button
         key="aksi"
@@ -298,7 +321,18 @@ export default function Page() {
       </Button>,
     ];
     return { id: b.id, sel: sel.filter((_, i) => cols.includes(kolom[i])) };
-  });
+  }
+  const rows = dasar.filter((b) => cocokStatus(statusBiasa(b))).map((b) => ({ nama: b.nama, baris: [buatBaris(b)] }));
+  if (tampilInduk) {
+    const indukBaris = buatBaris(induk, undefined, true);
+    const anak = hasilVarian.filter(({ barang }) => cocokStatus(statusBarang(barang, barang.saldo)));
+    if (anak.length || (cocokNama(induk) && cocokStatus(statusBarang(induk, induk.saldo)))) {
+      rows.push({ nama: induk.nama, baris: anak.length
+        ? anak.map(({ barang, kemasan }) => ({ ...buatBaris(barang, kemasan), kelompok: { id: induk.id, induk: indukBaris } }))
+        : [{ ...indukBaris, induk: true }] });
+    }
+  }
+  rows.sort((a, b) => balik ? b.nama.localeCompare(a.nama, "id") : a.nama.localeCompare(b.nama, "id"));
   const minus = [...totals.values()].filter((r) => r.saldo_akhir < 0).length;
   return (
     <section className={"relative " + daftarLayout}>
@@ -334,13 +368,13 @@ export default function Page() {
             />
             <ProductFilter
               label="Kategori"
-              values={[...new Set(items.data?.map((b) => b.kategori))]}
+              values={[...new Set([...(items.data ?? []), induk].map((b) => b.kategori))]}
               selected={kategori}
               onChange={setKategori}
             />
             <FilterStatus
               label="Status"
-              statusBaris={dasar.map(({ st }) => st)}
+              statusBaris={statusFilter}
               tampilkanStatusTunggal
               values={["Normal", "Menipis", "Minus"]}
               selected={status}
@@ -396,7 +430,7 @@ export default function Page() {
           )}
           kolomAngka={kolomAngka}
           kolom={cols}
-          baris={balik ? rows.reverse() : rows}
+          baris={rows.flatMap(({ baris }) => baris)}
         />
       )}
     </section>
