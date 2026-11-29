@@ -120,7 +120,9 @@ test("P5 · alur stok", async ({ page }) => {
   await expect(
     page.getByRole("alert").filter({ hasText: "Belum ada stok fisik" }),
   ).toBeVisible();
-  await tombol("Ubah").click();
+  await expect(page).toHaveURL(/\/central-kitchen\/stok-opname\/$/);
+  await tombol("Aksi " + nomorDraf).click();
+  await page.getByRole("menuitem", { name: "Ubah", exact: true }).click();
   await expect(
     page.getByRole("alert").filter({ hasText: "Belum ada stok fisik" }),
   ).toHaveCount(0);
