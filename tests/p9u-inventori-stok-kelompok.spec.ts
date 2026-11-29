@@ -46,6 +46,37 @@ test("Inventori Stok · induk dan varian mengikuti pola Harga Produk dan punya d
   await expect(induk.getByRole("cell", { name: "1.200", exact: true }).last()).toBeVisible();
   await expect(botol150.getByRole("cell", { name: "18", exact: true }).last()).toBeVisible();
 
+  const gulir = daftar.locator("..");
+  const status = daftar.getByRole("columnheader", { name: "Status", exact: true });
+  const aksi = daftar.getByRole("columnheader", { name: "Aksi", exact: true });
+  const lebar = page.viewportSize()!.width;
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
+  if (lebar === 1280) {
+    const utuh = async (label: typeof status) => label.evaluate((el) => {
+      const wadah = el.closest('[data-slot="table-container"]')!.getBoundingClientRect();
+      const aksi = el.closest("tr")!.lastElementChild!.getBoundingClientRect();
+      const teks = document.createRange();
+      teks.selectNodeContents(el);
+      const rect = teks.getBoundingClientRect();
+      const batas = el === el.closest("tr")!.lastElementChild ? wadah.right : Math.min(aksi.left, wadah.right);
+      return rect.left >= wadah.left && rect.right <= batas + 1;
+    });
+    await expect.poll(() => utuh(status)).toBe(true);
+    await expect.poll(() => utuh(aksi)).toBe(true);
+    for (const baris of [biasa, induk, botol150, botol250]) {
+      const lencana = baris.getByText("Normal", { exact: true });
+      const selAksi = baris.getByRole("cell").last();
+      const [kotakLencana, kotakAksi] = await Promise.all([lencana.boundingBox(), selAksi.boundingBox()]);
+      expect(kotakLencana!.x + kotakLencana!.width).toBeLessThanOrEqual(kotakAksi!.x + 1);
+    }
+    expect(await gulir.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  } else if (lebar === 360) {
+    expect(await gulir.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(0);
+    await gulir.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
+    await expect.poll(() => gulir.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    await gulir.evaluate((el) => { el.scrollLeft = 0; });
+  }
+
   const cari = page.getByRole("textbox", { name: "Cari barang", exact: true });
   await cari.fill("Botol 150 ml");
   await expect(induk).toBeVisible();

@@ -273,13 +273,15 @@ export default function Page() {
   ];
   function buatBaris(b: Barang, kemasan?: string, judulInduk = false): BarisStok {
     const r = totals.get(b.id);
-    const awalContoh = judulInduk || kemasan ? b.saldo : 0;
+    const barisContoh = judulInduk || !!kemasan;
+    const awalContoh = barisContoh ? b.saldo : 0;
     const saldo = r?.saldo_akhir ?? awalContoh;
     const st = statusBarang(b, saldo);
     const sel = [
       judulInduk ? <>
-        <span title={b.nama}><span className="hidden md:inline">[Contoh] </span>{b.nama.replace(/^\[Contoh\] /, "")}</span>
-        <span className="ml-2 text-xs font-normal text-muted-foreground md:ml-0 md:block">
+        <span title={b.nama} className="md:block md:max-w-36 md:truncate"><span className="hidden md:inline">[Contoh] </span>{b.nama.replace(/^\[Contoh\] /, "")}</span>
+        <span title={"Produk · " + b.kategori + " · " + varian.length + " varian"}
+          className="ml-2 text-xs font-normal text-muted-foreground md:ml-0 md:block md:max-w-36 md:truncate">
           <span className="hidden md:inline">Produk · {b.kategori} · </span>{varian.length} varian
         </span>
       </> : kemasan ? (
@@ -290,7 +292,7 @@ export default function Page() {
         </div>
       ) : <TeksSel key="nama" className="block w-36 md:w-auto md:min-w-36 md:max-w-48">{b.nama}</TeksSel>,
       labelJenis[b.jenis],
-      b.kategori,
+      barisContoh ? <TeksSel key="kategori" className="md:max-w-20">{b.kategori}</TeksSel> : b.kategori,
       b.dasar,
       b.min == null ? "—" : angka(b.min),
       angka(r?.awal ?? awalContoh),

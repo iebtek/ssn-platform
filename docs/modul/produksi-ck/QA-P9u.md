@@ -9,6 +9,7 @@ Diuji di Supabase lokal jalur 2 dan Chromium 360 serta 1280.
 | Pencarian mempertahankan konteks | Pencarian Botol 150 ml menyisakan induk dan satu varian. Pencarian Minyak Bawang menampilkan dua varian. |
 | Baris biasa dan pagination | Bahan contoh dari respons API fase 1 tetap satu baris Bahan tanpa indentasi. Fixture 24 bahan memotong kelompok di batas halaman. Halaman berikutnya mengulang induk dengan “(lanjutan)”, sesuai pola Harga Produk. |
 | Keseragaman 14 menu | Lulus pada kedua lebar, termasuk jarak pagination ke dasar kartu dan tepi kiri judul, isian cari, serta tabel. |
+| Kolom Status dan Aksi setelah revisi PM | Spec P9u mengukur bahwa judul Status dan Aksi serta lencana Status terlihat utuh di 1280, tanpa gulir horizontal tabel pada data uji. Di 360, tabel masih bisa digulir ke kanan dan lebar halaman tetap 360 px. |
 
 Tangkapan berdampingan, Inventori Stok di kiri dan Harga Produk di kanan. [360 px](qa-screenshot/p9u/banding-360.png) · [1280 px](qa-screenshot/p9u/banding-1280.png)
 
