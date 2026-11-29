@@ -10,7 +10,7 @@ concurrency:
 jobs:
   periksa:
     if: github.ref == 'refs/heads/main'
-    runs-on: ${{ fromJSON(vars.CI_RUNNER == 'github' && '["ubuntu-latest"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER == 'github' && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
     outputs:
       siap: ${{ steps.tujuan.outputs.siap }}
     env:
@@ -49,7 +49,7 @@ jobs:
   migrasi:
     needs: periksa
     if: needs.periksa.outputs.siap == 'true'
-    runs-on: ${{ fromJSON(vars.CI_RUNNER == 'github' && '["ubuntu-latest"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER == 'github' && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -68,7 +68,7 @@ jobs:
         run: pnpm exec supabase db push --db-url "$STAGING_DB_URL" --yes
   auth:
     needs: migrasi
-    runs-on: ${{ fromJSON(vars.CI_RUNNER == 'github' && '["ubuntu-latest"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER == 'github' && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
     steps:
       - uses: actions/checkout@v7
         with:

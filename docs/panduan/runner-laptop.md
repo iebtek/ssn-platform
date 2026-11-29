@@ -1,8 +1,8 @@
-# Menjalankan CI dan migrasi Staging dari laptop
+# Menjalankan CI, migrasi, dan cadangan dari laptop
 
 Runner adalah layanan yang menerima pekerjaan dari GitHub dan menjalankannya di laptop. Pekerjaan CI menguji kode. Migrasi Staging memperbarui database uji.
 
-Jalur `SSN_JALUR=ci` khusus runner GitHub Actions, dan agen memakai jalur masing-masing (1, 2, atau 3).
+Dua runner bisa menguji dua cabang sekaligus. Runner yang menganggur hampir tidak memakai tenaga laptop. Runner 1 memakai jalur `ci`, runner 2 memakai `ci2`, dan agen memakai jalurnya masing-masing (1, 2, atau 3). PM mengisi `SSN_JALUR_RUNNER=ci` di folder `~/actions-runner` dan `SSN_JALUR_RUNNER=ci2` di `~/actions-runner-2`. Pasang label **ssn** pada runner 2 setelah perubahan dua jalur masuk ke `main`.
 
 ## Daftarkan runner sekali
 
@@ -20,10 +20,25 @@ Jalur `SSN_JALUR=ci` khusus runner GitHub Actions, dan agen memakai jalur masing
 3. Jika layanan perlu dimulai ulang, tunggu pekerjaan yang sedang berjalan selesai. Jalankan `./svc.sh stop`, lalu `./svc.sh start`. Muat ulang halaman **Runners** dan cek status **Idle** lagi.
 4. Jika layanan terlihat hidup tetapi workflow gagal menemukan Docker atau Python, cek keduanya dari akun Mac yang memasang layanan. Runner menyimpan jalur pencarian program saat layanan dipasang. Setelah memperbaiki jalur pencarian program, pasang ulang layanan dari Terminal akun yang sama dengan `./svc.sh stop`, `./svc.sh uninstall`, `./svc.sh install`, lalu `./svc.sh start`.
 
+## Biarkan Mac tetap menyala saat cadangan
+
+| Pekerjaan | Jadwal WIB |
+| --- | --- |
+| Cadangan Staging | Setiap malam 02.07 |
+| Pengaman cadangan Prod | Setiap malam 02.37 |
+| Uji pulih Staging | Tanggal 2 pukul 04.17 |
+| Pengaman uji pulih Prod | Tanggal 2 pukul 04.47 |
+
+1. Sambungkan pengisi daya, nyalakan Docker Desktop, dan biarkan Mac tersambung ke internet.
+2. Klik ** → System Settings → Battery → Options**.
+3. Nyalakan **Prevent automatic sleeping on power adapter when the display is off**, lalu klik **Done**. Layar boleh padam. [Panduan Apple](https://support.apple.com/en-qa/guide/mac-help/mchle41a6ccd/mac)
+4. Biarkan tutup Mac terbuka. Menutup tutup laptop biasanya membuat Mac tidur meskipun pengaturan di atas aktif.
+5. Paginya buka **Actions → Cadangan database**. Cari pekerjaan terjadwal terakhir dan lihat tanda ✅ serta ringkasan unggahan.
+
 ## Pindahkan kembali ke runner GitHub
 
 1. Buka **Settings → Secrets and variables → Actions → Variables** di repo.
-2. Buat atau edit **repository variable** bernama `CI_RUNNER`. Isi `github` dan simpan. CI dan migrasi Staging berikutnya memakai Ubuntu di GitHub dan memakai jatah menit GitHub.
+2. Isi `CI_RUNNER=github` untuk CI dan migrasi Staging. Isi `CADANGAN_RUNNER=github` untuk cadangan, rilis Prod, uji pulih, dan tes cadangan dari CI. Pilih sesuai pekerjaan yang ingin dipindah. Runner Ubuntu di GitHub memakai jatah menit GitHub.
 3. Untuk kembali ke laptop, isi `laptop` atau hapus variabelnya, lalu pastikan runner berstatus **Idle**.
 
-Cadangan, rilis Prod, dan uji pulih memakai runner terpisah di GitHub. Batasi akses menjalankan workflow repo ini pada kolaborator yang dipercaya karena runner laptop menjalankan perintah dengan akses akun Mac yang memasangnya.
+Batasi akses menjalankan workflow repo ini pada kolaborator yang dipercaya karena runner laptop menjalankan perintah dengan akses akun Mac yang memasangnya.

@@ -153,7 +153,7 @@ def source_env():
 
 
 def drill_env():
-    return dict(os.environ, PGHOST="127.0.0.1", PGPORT="57432", PGUSER="supabase_admin",
+    return dict(os.environ, PGHOST="127.0.0.1", PGPORT=os.environ.get("SSN_DRILL_PORT", "57432"), PGUSER="supabase_admin",
                 PGDATABASE="p6a_drill", PGPASSWORD="", PGSSLMODE="disable",
                 PGOPTIONS="-c log_min_messages=panic -c log_min_error_statement=panic -c log_statement=none")
 

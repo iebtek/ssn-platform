@@ -20,14 +20,25 @@ jobs:
       backup: ${{ steps.scope.outputs.backup }}
     env:
       NEXT_PUBLIC_APLIKASI_LAMA_URL: https://example.org/
-      SSN_JALUR: ci
-      SUPABASE_CI_PROJECT: ssn-ck-jalur-ci
-    runs-on: ${{ fromJSON(vars.CI_RUNNER == 'github' && '["ubuntu-latest"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER == 'github' && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Pilih jalur Supabase runner
+        env:
+          CI_RUNNER: ${{ vars.CI_RUNNER }}
+        run: |
+          jalur=ci
+          if [[ "${CI_RUNNER:-}" != github ]]; then
+            jalur=${SSN_JALUR_RUNNER:-ci}
+          fi
+          case "$jalur" in
+            ci|ci2) ;;
+            *) echo "::error::SSN_JALUR_RUNNER harus ci atau ci2." >&2; exit 1 ;;
+          esac
+          printf 'SSN_JALUR=%s\nSUPABASE_CI_PROJECT=ssn-ck-jalur-%s\n' "$jalur" "$jalur" >> "$GITHUB_ENV"
       - name: Pilih pemeriksaan cabang
         id: scope
         env:
@@ -102,5 +113,7 @@ jobs:
 
   uji-cadangan:
     needs: check
-    if: ${{ !cancelled() && needs.check.outputs.backup == 'true' && (github.event_name == 'push' || vars.CI_RUNNER == 'github') }}
+    if: ${{ !cancelled() && needs.check.outputs.backup == 'true' }}
     uses: ./.github/workflows/cadangan.yml
+    with:
+      uji: true

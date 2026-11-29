@@ -4,28 +4,33 @@ on:
     - cron: '7 19 * * *' # 02.07 WIB esok hari
   workflow_dispatch:
   workflow_call:
+    inputs:
+      uji:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   belum-aktif:
-    if: github.event_name != 'push' && vars.CADANGAN_AKTIF != 'true'
-    runs-on: ubuntu-24.04
+    if: ${{ !inputs.uji && github.event_name != 'push' && vars.CADANGAN_AKTIF != 'true' }}
+    runs-on: ${{ fromJSON(vars.CADANGAN_RUNNER == 'github' && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
     steps:
       - run: echo "::warning::Cadangan belum diaktifkan. Isi seluruh secret lalu set CADANGAN_AKTIF ke true."
 
   cadangan:
     if: >-
-      vars.CADANGAN_AKTIF == 'true' && github.ref == 'refs/heads/main' &&
-      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-24.04
+      ${{ !inputs.uji && vars.CADANGAN_AKTIF == 'true' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ${{ fromJSON(vars.CADANGAN_RUNNER == 'github' && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - run: bash scripts/cadangan/install-runner.sh
+      - run: bash scripts/cadangan/ruang-kerja.sh siap
       - name: Salin, enkripsi, unggah dan periksa retensi
         env:
           BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
@@ -40,19 +45,15 @@ jobs:
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: python3 scripts/cadangan/backup.py backup >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Hapus berkas sementara cadangan
+        if: always()
+        run: bash scripts/cadangan/ruang-kerja.sh bersihkan
+
   bukti:
-    if: github.event_name == 'push'
-    runs-on: ubuntu-24.04
+    if: inputs.uji
+    concurrency: ssn-p6a-fixture
+    runs-on: ${{ fromJSON(vars.CADANGAN_RUNNER == 'github' && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
     timeout-minutes: 35
-    services:
-      postgres:
-        image: postgres:17
-        ports: ['127.0.0.1:57432:5432']
-        env:
-          POSTGRES_USER: supabase_admin
-          POSTGRES_DB: p6a_drill
-          POSTGRES_HOST_AUTH_METHOD: trust
-        options: --health-cmd "pg_isready -U supabase_admin -d p6a_drill" --health-interval 5s --health-retries 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -61,12 +62,25 @@ jobs:
         with:
           node-version: '26'
       - run: bash scripts/cadangan/install-runner.sh
+      - run: bash scripts/cadangan/ruang-kerja.sh siap
+      - run: bash scripts/cadangan/ruang-kerja.sh postgres
       - name: Mulai Supabase khusus data contoh
+        id: fixture
         run: |
-          mkdir -p "$RUNNER_TEMP/p6a/supabase"
-          cp scripts/cadangan/fixture-config.jsonc "$RUNNER_TEMP/p6a/supabase/config.jsonc"
-          npm install --prefix "$RUNNER_TEMP/cli" supabase@3.4.0
-          "$RUNNER_TEMP/cli/node_modules/.bin/supabase" start --workdir "$RUNNER_TEMP/p6a" --agent yes >/dev/null
+          mkdir -p "$TMPDIR/fixture/supabase"
+          cp scripts/cadangan/fixture-config.jsonc "$TMPDIR/fixture/supabase/config.jsonc"
+          npm install --prefix "$TMPDIR/cli" supabase@3.4.0
+          "$TMPDIR/cli/node_modules/.bin/supabase" start --workdir "$TMPDIR/fixture" --agent yes >/dev/null
       - name: Uji perjalanan cadangan dan tiga kegagalan
-        run: python3 scripts/cadangan/test_flow.py | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python3 -B scripts/cadangan/test_flow.py | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
+      - name: Hentikan Supabase fixture tanpa cadangan
+        if: always() && steps.fixture.outcome != '' && steps.fixture.outcome != 'skipped'
+        run: |
+          cli="$TMPDIR/cli/node_modules/.bin/supabase"
+          if [[ -x "$cli" ]]; then
+            "$cli" stop --project-id ssn-p6a-fixture --no-backup
+          fi
+      - name: Hapus Postgres dan berkas uji
+        if: always()
+        run: bash scripts/cadangan/ruang-kerja.sh bersihkan postgres
