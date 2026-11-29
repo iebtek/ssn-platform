@@ -1,28 +1,29 @@
+// Adaptor angka untuk tes prototipe P8b. Log memakai hasil domain secara langsung.
+import {
+  hitungPacking as packingDomain, hitungWaste as wasteDomain, modalAktualLog, skalaModalLog,
+  sisaBelumDikemas as sisaDomain, susut as susutDomain,
+} from "@ssn/domain";
+
 export type BarisPacking = { isi: number; jumlah: number; gagal: number };
+const angka = (nilai: ReturnType<typeof sisaDomain>) => Number(nilai.decimal());
 
 export function hitungPacking(baris: readonly BarisPacking[], dibuang: number) {
-  return baris.reduce((total, r) => ({
-    terpakai: total.terpakai + r.isi * r.jumlah,
-    gagal: total.gagal + r.isi * r.gagal,
-  }), { terpakai: dibuang, gagal: dibuang });
+  const hasil = packingDomain(baris, dibuang);
+  return { terpakai: angka(hasil.terpakai), gagal: angka(hasil.gagal) };
 }
-
 export function sisaBelumDikemas(hasil: number, packing: readonly number[]) {
-  return hasil - packing.reduce((total, n) => total + n, 0);
+  return angka(sisaDomain(hasil, packing));
 }
-
 export function hitungWaste(standarBatch: number, batch: number, hasil: number, gagal: number, toleransi: number) {
-  const standar = standarBatch * batch;
-  const kurang = Math.max(0, standar - hasil);
-  const total = kurang + gagal;
-  const persen = standar > 0 ? total / standar * 100 : 0;
-  return { standar, kurang, total, persen, diAtas: persen > toleransi };
+  const waste = wasteDomain(standarBatch, batch, hasil, gagal, toleransi);
+  return { standar: angka(waste.standar), kurang: angka(waste.kurang), total: angka(waste.total),
+    persen: waste.persen === null ? 0 : angka(waste.persen), diAtas: waste.diAtas };
 }
-
 export function susut(sebelum: number, sesudah: number) {
-  return sebelum > 0 ? (sebelum - sesudah) / sebelum * 100 : undefined;
+  const hasil = susutDomain(sebelum, sesudah);
+  return hasil === null ? undefined : angka(hasil);
 }
-
 export function modalAktual(bahan: number, biayaTambahan: number, hasil: number, per: number) {
-  return hasil > 0 ? bahan * (1 + biayaTambahan / 100) / hasil * per : undefined;
+  const { perDasar } = modalAktualLog([{ takaran: 1, modal: bahan }], 1, biayaTambahan, hasil);
+  return perDasar === null ? undefined : angka(skalaModalLog(perDasar, per));
 }

@@ -1,10 +1,10 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { parseNonNegativeNumber } from "@ssn/domain";
+import { hitungMutasiLog, hitungPacking, koreksiMutasiLog, parseNonNegativeNumber, saldoMutasiLog, statusQCLog, statusTahapLog, voidMutasiLog, type MutasiLog } from "@ssn/domain";
 import { hariIni, setelah } from "../_bersama/tanggal-ck";
-import { acuanPacking, bahan, cariProduk, totalBahan, type Bahan, type JenisKemasan } from "./contoh";
-import { hitungPacking } from "./aturan";
+import { bahan, cariProduk, type Bahan, type JenisKemasan } from "./contoh";
+import { packingLog, resepLog } from "./input-log";
 
 export { hariIni };
 export const tanggalID = (iso: string) => new Intl.DateTimeFormat("id-ID", {
@@ -34,21 +34,13 @@ export function desimal(teks: string) {
   try { return parseNonNegativeNumber(teks); } catch { return undefined; }
 }
 export function ukuranPacking(produk: string, packing: Packing) {
-  const p = cariProduk(produk);
-  return hitungPacking(packing.baris.map((r) => ({ ...r, isi: p.kemasan.find((k) => k.id === r.id)!.isi })), packing.dibuang);
+  return hitungPacking(packingLog(produk, packing, "").baris, packing.dibuang);
 }
 export function statusLog(log?: Log) {
-  if (!log) return "Belum dicatat";
-  if (log.alasanVoid) return "Void";
-  if (log.selesai) return "Selesai";
-  return log.packing.length ? "Dipacking" : "Dimasak";
+  return log ? statusTahapLog(log.packing.length, log.selesai, !!log.alasanVoid) : "Belum dicatat";
 }
 export function statusQC(log?: Log) {
-  if (!log?.packing.length) return "—";
-  const semua = log.packing.map((p) => ukuranPacking(log.produk, p));
-  const gagal = semua.reduce((n, p) => n + p.gagal, 0);
-  const terpakai = semua.reduce((n, p) => n + p.terpakai, 0);
-  return gagal === 0 ? "Lolos" : gagal === terpakai ? "Tidak lolos" : "Lolos sebagian";
+  return statusQCLog(log?.packing.map((p) => ukuranPacking(log.produk, p)) ?? []);
 }
 function dataAwal(): Sesi {
   const hari = hariIni();
@@ -90,22 +82,29 @@ export function logRencana(s: Sesi, id: string) {
   return s.logs.find((l) => l.rencanaId === id && !l.alasanVoid);
 }
 
-// Saldo awal sudah mencakup hasil masak dari log bawaan. Terapkan selisih setelah koreksi atau Void.
+// Saldo contoh sudah memuat hasil masak Log bawaan, tetapi belum memuat packing.
 export function stokKini(s: Sesi, abaikanMasak?: string) {
-  const stok = Object.fromEntries(Object.entries(bahan).map(([id, item]) => [id, item.saldo])) as Record<Bahan, number>;
+  const awal = Object.fromEntries(Object.entries(bahan).map(([id, item]) => [id, { saldo: item.saldo, modal: item.harga }]));
+  const mutasi: MutasiLog[] = [];
   for (const l of s.logs) {
-    const masak = l.alasanVoid || l.id === abaikanMasak ? undefined : l.masak;
-    const selisihBatch = (masak?.batch ?? 0) - (l.masakAwal?.batch ?? 0);
-    if (selisihBatch) {
-      for (const r of totalBahan([{ produk: l.produk, batch: Math.abs(selisihBatch) }])) {
-        stok[r.id] -= Math.sign(selisihBatch) * r.butuh;
-      }
+    const p = cariProduk(l.produk);
+    const proyeksi = (masak: LogMasak, packing: Packing[]) => hitungMutasiLog({
+      id: l.id, resep: resepLog(p, masak.timbang), masak, stok: {},
+      packing: packing.map((pack, i) => packingLog(l.produk, pack, String(i))),
+    });
+    const kosong = { mutasi: [], terbuang: [] };
+    const sebelum = l.masakAwal ? proyeksi(l.masakAwal, []) : kosong;
+    if (l.alasanVoid) {
+      mutasi.push(...voidMutasiLog(sebelum).mutasi);
+      continue;
     }
-    if (l.produk === "adonan") stok.adonan += (masak?.hasil ?? 0) - (l.masakAwal?.hasil ?? 0);
-    if (l.alasanVoid) continue;
-    for (const p of l.packing) {
-      for (const r of p.baris) for (const b of acuanPacking[r.id].bahan) stok[b] -= r.jumlah;
-    }
+    const aktif = proyeksi(l.masak, l.packing);
+    const sesudah = l.id === abaikanMasak ? { ...aktif, mutasi: aktif.mutasi.filter((r) => r.tahap !== "masak") } : aktif;
+    mutasi.push(...koreksiMutasiLog(sebelum, sesudah).mutasi);
   }
-  return stok;
+  // Produk lain tidak tercantum di tabel saldo bahan contoh.
+  const { saldo } = saldoMutasiLog(mutasi, awal);
+  return Object.fromEntries(Object.entries(bahan).map(([id, item]) => [
+    id, saldo[id] ? Number(saldo[id].saldo.decimal(3)) : item.saldo,
+  ])) as Record<Bahan, number>;
 }
