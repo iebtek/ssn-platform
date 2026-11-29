@@ -1,0 +1,304 @@
+<title>Mockup Beranda CK</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: layar laptop 1180 px (menu samping + isi) lalu layar HP 360 px. Bagian A "Perlu tindakan hari ini" (6 kartu daftar) di atas, bagian B "Ringkasan CK" (5 kartu) di bawah. Token disalin dari packages/ui/src/theme.css (sama dengan mockup P8g). */
+:root{
+  --bg:#F4F4F5; --card:#FFFFFF; --fg:#0A0A0A; --muted:#F5F5F5; --muted-fg:#666666; --border:#E5E5E5;
+  --sidebar:#FAFAFA; --primary:#C8102E; --primary-fg:#FFFFFF;
+  --success:#E2F1E7; --success-fg:#1E6B3A; --warning:#FFF3D6; --warning-fg:#8A5300; --blue:#DBEAFE; --blue-fg:#1E3A8A; --red:#FBE7EA; --red-fg:#7A1020;
+  --side-on:#FBE4E7; --side-on-fg:#A00D25; --note:#FFFBEA; --note-border:#F0D98A;
+  --font:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#050505; --card:#0A0A0A; --fg:#FAFAFA; --muted:#1F1F1F; --muted-fg:#A3A3A3; --border:#262626;
+  --sidebar:#111111; --primary:#E01010;
+  --success:#0F2A18; --success-fg:#6FD68F; --warning:#33270A; --warning-fg:#F2C14E; --blue:#172554; --blue-fg:#BFDBFE; --red:#3A1015; --red-fg:#FF9AA3;
+  --side-on:#2A1212; --side-on-fg:#FF7B73; --note:#1E1A0A; --note-border:#4A3E12; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#050505; --card:#0A0A0A; --fg:#FAFAFA; --muted:#1F1F1F; --muted-fg:#A3A3A3; --border:#262626;
+  --sidebar:#111111; --primary:#E01010;
+  --success:#0F2A18; --success-fg:#6FD68F; --warning:#33270A; --warning-fg:#F2C14E; --blue:#172554; --blue-fg:#BFDBFE; --red:#3A1015; --red-fg:#FF9AA3;
+  --side-on:#2A1212; --side-on-fg:#FF7B73; --note:#1E1A0A; --note-border:#4A3E12; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 56px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1{font-size:22px;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.lead{color:var(--muted-fg);margin:4px 0 0;max-width:84ch}
+.cap{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted-fg)}
+.screen{display:flex;flex-direction:column;gap:8px;min-width:0}
+.scroll{overflow-x:auto;border-radius:14px;border:1px solid var(--border)}
+/* kerangka aplikasi */
+.desk{width:1180px;background:var(--bg);display:grid;grid-template-columns:220px 1fr}
+.side{background:var(--sidebar);border-right:1px solid var(--border);padding:14px 10px;display:flex;flex-direction:column;gap:2px;font-size:13px}
+.side .ws{font-weight:700;padding:4px 8px 0}
+.side .sub{color:var(--muted-fg);font-size:12px;padding:0 8px 10px}
+.side .grp{color:var(--muted-fg);font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:10px 8px 4px}
+.side span.it{padding:6px 8px;border-radius:6px}
+.side span.on{background:var(--side-on);color:var(--side-on-fg);font-weight:600}
+.main{display:flex;flex-direction:column;min-width:0}
+.top{display:flex;align-items:center;gap:6px;padding:10px 24px;border-bottom:1px solid var(--border);font-size:13px;color:var(--muted-fg);background:var(--card)}
+.top b{color:var(--fg)}
+.content{padding:20px 24px 28px;display:flex;flex-direction:column;gap:20px}
+.judul{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.judul h2{font-size:24px;font-weight:700;margin:0;letter-spacing:-.02em}
+.judul .tgl{color:var(--muted-fg);font-size:14px}
+.sec{display:flex;flex-direction:column;gap:12px}
+.sec>h3{font-size:16px;font-weight:600;margin:0;display:flex;align-items:baseline;gap:8px}
+.sec>h3 small{font-size:13px;font-weight:400;color:var(--muted-fg)}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.g-ring{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+/* kartu = Card shadcn (latar putih, garis tipis, sudut 12) */
+.k{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.kh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.kh .t{font-size:14px;font-weight:600}
+.kh .d{font-size:12px;color:var(--muted-fg);margin-top:1px}
+.n{font-size:26px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.n small{font-size:13px;font-weight:500;color:var(--muted-fg);letter-spacing:0;margin-left:4px}
+.list{display:flex;flex-direction:column;border-top:1px solid var(--border)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;min-width:0}
+.row:last-child{border-bottom:0}
+.row .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .nm small{display:block;color:var(--muted-fg);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .v{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.lnk{font-size:13px;font-weight:500;color:var(--primary);text-decoration:none;margin-top:auto;display:inline-flex;align-items:center;gap:4px}
+.btn{font:inherit;font-size:13px;font-weight:500;background:var(--primary);color:var(--primary-fg);border:0;border-radius:8px;height:32px;padding:0 12px;cursor:pointer;align-self:flex-start}
+.btn:focus-visible,.lnk:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;flex-wrap:wrap}
+/* status = komponen Status fase 1 */
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;white-space:nowrap;line-height:18px}
+.st svg{width:12px;height:12px;flex:none}
+.st.netral{background:var(--muted);color:var(--muted-fg)}
+.st.biru{background:var(--blue);color:var(--blue-fg)}
+.st.kuning{background:var(--warning);color:var(--warning-fg)}
+.st.hijau{background:var(--success);color:var(--success-fg)}
+.st.merah{background:var(--red);color:var(--red-fg)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.naik{color:var(--red-fg)}
+.turun{color:var(--success-fg)}
+.bar{height:8px;border-radius:999px;background:var(--muted);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.bar .jual{background:var(--success-fg)}
+.bar .beli{background:var(--muted-fg)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:13px;font-variant-numeric:tabular-nums}
+.kv span:nth-child(odd){color:var(--muted-fg)}
+/* HP */
+.hp{width:360px;background:var(--bg);border:1px solid var(--border);border-radius:24px;overflow:hidden}
+.hp .top{padding:10px 14px}
+.hp .content{padding:14px 14px 24px;gap:16px}
+.hp .g3,.hp .g-ring{grid-template-columns:1fr;gap:12px}
+.hp .judul h2{font-size:20px}
+.duo{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+/* catatan */
+.note{background:var(--note);border:1px solid var(--note-border);border-radius:12px;padding:14px 16px;max-width:96ch;line-height:1.55}
+.note h3{margin:0 0 6px;font-size:15px}
+.note ol,.note ul{margin:4px 0 0;padding-left:20px}
+.note li{margin:2px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:var(--muted);padding:1px 4px;border-radius:4px}
+@media (max-width:640px){.duo{flex-direction:column}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Mockup Beranda Central Kitchen</h1>
+    <p class="lead">Usulan PM 29 Nov 2026 (owner 1 A, 2 A, 3 A). Beranda menjadi papan tugas pagi: bagian atas berisi pekerjaan yang perlu dilakukan hari ini, bagian bawah berisi ringkasan kesehatan CK. Semua angka di bawah adalah <b>contoh</b>. Urutan sama untuk semua peran. Tiap kartu bisa diklik dan membuka menu tujuan yang sudah tersaring.</p>
+  </header>
+
+  <!-- ============ LAPTOP ============ -->
+  <section class="screen" aria-label="Layar laptop">
+    <div class="cap">Layar 1 · Laptop 1280 px</div>
+    <div class="scroll">
+      <div class="desk">
+        <nav class="side" aria-label="Menu contoh">
+          <span class="ws">Central Kitchen</span>
+          <span class="sub">Produksi &amp; Tim</span>
+          <span class="it on">Beranda Central Kitchen</span>
+          <span class="grp">Data Utama</span><span class="it">Bahan Baku</span><span class="it">Supplier</span><span class="it">Pembeli</span>
+          <span class="grp">Stok</span><span class="it">Daftar Stok</span><span class="it">Stok Opname</span><span class="it">Stok Terbuang</span>
+          <span class="grp">Pembelian</span><span class="it">Purchase Order</span><span class="it">Faktur Pembelian</span>
+          <span class="grp">Produksi</span><span class="it">Acuan Produksi</span><span class="it">Acuan Packing</span><span class="it">Rencana Produksi</span><span class="it">Log Produksi</span>
+          <span class="grp">Penjualan</span><span class="it">Harga Produk</span><span class="it">Penjualan</span>
+        </nav>
+        <div class="main">
+          <div class="top"><b>Beranda Central Kitchen</b></div>
+          <div class="content" id="isi-laptop"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HP ============ -->
+  <section class="screen" aria-label="Layar HP">
+    <div class="cap">Layar 2 · HP 360 px (urutan sama, satu kolom)</div>
+    <div class="duo">
+      <div class="hp">
+        <div class="top"><span aria-hidden="true">☰</span> <b>Beranda Central Kitchen</b></div>
+        <div class="content" id="isi-hp"></div>
+      </div>
+      <div class="note" style="flex:1;min-width:260px">
+        <h3>Catatan tampilan HP</h3>
+        <ul>
+          <li>Semua kartu satu kolom, urutan sama dengan laptop.</li>
+          <li>Daftar di dalam kartu maksimal 3 baris di HP (laptop 4–5), sisanya lewat "Lihat semua".</li>
+          <li>Kartu yang kosong tetap tampil dengan pesan pendek, mis. "Semua stok aman", supaya tim tahu sudah dicek, bukan gagal memuat.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="note" aria-label="Catatan untuk agent">
+    <h3>Catatan untuk agent (sumber data tiap kartu)</h3>
+    <ol>
+      <li><b>Stok menipis &amp; minus</b>: <code>stok_saldo.status_stok</code> Minus dan Di bawah Min, urut minus dulu → Daftar Stok filter Status.</li>
+      <li><b>Produksi hari ini</b>: Rencana bertanggal hari ini + status Log (Belum dicatat/Dimasak/Dipacking/Selesai) → Log Produksi bagian Hari ini.</li>
+      <li><b>Bahan kurang untuk rencana</b>: total kebutuhan bahan masak + packing Rencana hari ini dan besok (fungsi P9a3) dibanding saldo; tombol membuat Draf PO berisi bahan kurang.</li>
+      <li><b>Jadwal opname hari ini</b>: <code>bahan.frekuensi_opname</code> yang jatuh hari ini dan belum ada opname final hari ini → Stok Opname baru berisi bahan tersebut.</li>
+      <li><b>Belum dikemas</b>: Log Produk status Dimasak/Dipacking dengan sisa belum dikemas &gt; 0 dan tanggal masak ≥ 1 hari lalu.</li>
+      <li><b>Draf menggantung</b>: dokumen Draf (PO, Faktur, Opname, Terbuang, Penjualan, Rencana) dibuat ≥ 1 hari lalu, dihitung per jenis.</li>
+      <li><b>Nilai stok</b>: Σ saldo × harga modal (saldo minus dihitung 0), dibanding nilai 7 hari lalu.</li>
+      <li><b>Jual vs beli</b>: Penjualan Final vs Faktur final bulan berjalan.</li>
+      <li><b>Waste &amp; terbuang</b>: waste Log 7 hari (PRD 171) + produk di atas toleransi; nilai Stok Terbuang final bulan berjalan.</li>
+      <li><b>Harga bahan naik</b>: <code>riwayat_harga_bahan</code> 30 hari, 5 kenaikan persen terbesar.</li>
+      <li><b>Telat Input</b>: jumlah dokumen yang menghasilkan Telat Input 7 hari terakhir, per jenis dokumen.</li>
+    </ol>
+    <p style="margin:8px 0 0">Semua kartu dimuat lewat <b>satu panggilan</b> (target buka ≤ 2 dtk di HP 4G), lalu disegarkan diam-diam seperti menu lain. Grafik contoh template (Barang per kategori, PO vs tanpa PO, Pembelian 30 hari) dihapus.</p>
+  </section>
+</div>
+
+<script>
+const ik={
+  minus:'<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6" cy="6" r="4.5"/><path d="M3.8 6h4.4"/></svg>',
+  warn:'<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 1.5 11 10.5H1z"/><path d="M6 5v2.4M6 8.8v.1"/></svg>',
+  ok:'<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6" cy="6" r="4.5"/><path d="m4 6.2 1.5 1.4L8.2 4.8"/></svg>',
+  jam:'<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6" cy="6" r="4.5"/><path d="M6 3.6V6l1.6 1"/></svg>',
+  api:'<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 1.5c.3 2 2.5 2.8 2.5 5.2A2.5 2.5 0 0 1 3.5 6.7c0-1.1.6-1.7 1-2.3"/></svg>',
+  box:'<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1.5 3.5 6 1.5l4.5 2v5L6 10.5l-4.5-2z"/><path d="M1.5 3.5 6 5.5l4.5-2M6 5.5v5"/></svg>',
+  dot:'<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6" cy="6" r="4.5" stroke-dasharray="2 2"/></svg>'
+};
+const st=(w,i,t)=>`<span class="st ${w}">${ik[i]}${t}</span>`;
+const panah='<span aria-hidden="true">→</span>';
+
+function kartuA(hp){
+  const m=hp?3:5, cut=a=>a.slice(0,m);
+  const stok=[
+    ['[Contoh] Bawang Putih','Bahan · Min 2.000 g','−1.200 g',st('merah','minus','Minus')],
+    ['[Contoh] Minyak Bawang belum dikemas','Produk','−350 g',st('merah','minus','Minus')],
+    ['[Contoh] Minyak Goreng','Bahan · Min 10.000 ml','3.000 ml',st('kuning','warn','Di bawah Min')],
+    ['[Contoh] Botol 150 ml','Bahan packing · Min 200 pcs','64 pcs',st('kuning','warn','Di bawah Min')],
+    ['[Contoh] Kencur','Bahan · Min 1.000 g','420 g',st('kuning','warn','Di bawah Min')],
+  ];
+  const prod=[
+    ['[Contoh] Minyak Bawang','2 batch · RP-20261129-001',st('kuning','box','Dipacking')],
+    ['[Contoh] Bumbu Kencur','1 batch · RP-20261129-002',st('biru','api','Dimasak')],
+    ['[Contoh] Adonan Wonton','1 batch · RP-20261129-003',st('hijau','ok','Selesai')],
+    ['[Contoh] Wonton','2 batch · RP-20261129-004',st('netral','dot','Belum dicatat')],
+  ];
+  const kurang=[
+    ['[Contoh] Tepung Terigu','butuh 12.000 g · stok 8.500 g','kurang 3.500 g'],
+    ['[Contoh] Kulit Pangsit','butuh 400 lbr · stok 250 lbr','kurang 150 lbr'],
+    ['[Contoh] Botol 150 ml','butuh 120 pcs · stok 64 pcs','kurang 56 pcs'],
+  ];
+  const opname=[
+    ['[Contoh] Bawang Merah','Harian'],['[Contoh] Bawang Putih','Harian'],['[Contoh] Minyak Goreng','Senin & Kamis'],
+    ['[Contoh] Daging Ayam','Harian'],['[Contoh] Cabai Rawit','Harian'],
+  ];
+  const draf=[
+    ['Penjualan','2 Draf · tertua 3 hari'],['Purchase Order','1 Draf · 2 hari'],['Faktur Pembelian','1 Draf · 1 hari'],['Stok Terbuang','1 Draf · 1 hari'],
+  ];
+  const rows=(a,f)=>`<div class="list">${a.map(f).join('')}</div>`;
+  return `
+  <section class="sec" aria-label="Perlu tindakan hari ini">
+    <h3>Perlu tindakan hari ini <small>diperbarui 07.42</small></h3>
+    <div class="g3">
+      <div class="k">
+        <div class="kh"><div><div class="t">Stok menipis &amp; minus</div><div class="d">Barang yang perlu dibeli atau dicek</div></div></div>
+        <div class="n">7<small>barang</small></div>
+        <div class="chips">${st('merah','minus','2 Minus')}${st('kuning','warn','5 Di bawah Min')}</div>
+        ${rows(cut(stok),r=>`<div class="row"><div class="nm">${r[0]}<small>${r[1]}</small></div><div class="v">${r[2]}</div></div>`)}
+        <a class="lnk" href="#">Buka Daftar Stok ${panah}</a>
+      </div>
+      <div class="k">
+        <div class="kh"><div><div class="t">Produksi hari ini</div><div class="d">Rencana Produksi 29 Nov</div></div></div>
+        <div class="n">1<small>dari 4 produk selesai</small></div>
+        ${rows(hp?prod.slice(0,3):prod,r=>`<div class="row"><div class="nm">${r[0]}<small>${r[1]}</small></div><div class="v">${r[2]}</div></div>`)}
+        <a class="lnk" href="#">Buka Log Produksi ${panah}</a>
+      </div>
+      <div class="k">
+        <div class="kh"><div><div class="t">Bahan kurang untuk rencana</div><div class="d">Rencana hari ini dan besok (bahan masak + packing)</div></div></div>
+        <div class="n">3<small>bahan kurang</small></div>
+        ${rows(kurang,r=>`<div class="row"><div class="nm">${r[0]}<small>${r[1]}</small></div><div class="v naik">${r[2]}</div></div>`)}
+        <div class="foot"><button class="btn" type="button">Buat Purchase Order</button><a class="lnk" href="#" style="margin-top:0">Lihat rencana ${panah}</a></div>
+      </div>
+      <div class="k">
+        <div class="kh"><div><div class="t">Jadwal opname hari ini</div><div class="d">Sesuai frekuensi opname di Bahan Baku</div></div></div>
+        <div class="n">5<small>bahan</small></div>
+        ${rows(cut(opname),r=>`<div class="row"><div class="nm">${r[0]}</div><div class="v" style="color:var(--muted-fg)">${r[1]}</div></div>`)}
+        <a class="lnk" href="#">Mulai Stok Opname ${panah}</a>
+      </div>
+      <div class="k">
+        <div class="kh"><div><div class="t">Belum dikemas</div><div class="d">Sudah dimasak, belum selesai dipacking ≥ 1 hari</div></div></div>
+        <div class="n">2<small>Log</small></div>
+        ${rows([
+          ['[Contoh] Minyak Bawang','LP-20261127-002 · masak 27 Nov','sisa 5.450 g',st('kuning','jam','2 hari')],
+          ['[Contoh] Bumbu Kencur','LP-20261128-001 · masak 28 Nov','sisa 1.200 g',st('kuning','jam','1 hari')],
+        ],r=>`<div class="row"><div class="nm">${r[0]}<small>${r[1]}</small></div><div class="v">${r[2]}<br>${r[3]}</div></div>`)}
+        <a class="lnk" href="#">Buka Log Produksi ${panah}</a>
+      </div>
+      <div class="k">
+        <div class="kh"><div><div class="t">Draf menggantung</div><div class="d">Draf belum mengubah stok. Selesaikan atau hapus.</div></div></div>
+        <div class="n">5<small>Draf ≥ 1 hari</small></div>
+        ${rows(cut(draf),r=>`<div class="row"><div class="nm">${r[0]}</div><div class="v" style="color:var(--muted-fg)">${r[1]}</div></div>`)}
+        <a class="lnk" href="#">Lihat semua Draf ${panah}</a>
+      </div>
+    </div>
+  </section>`;
+}
+
+function kartuB(hp){
+  const naik=[['[Contoh] Cabai Rawit','+18,4%'],['[Contoh] Bawang Merah','+9,2%'],['[Contoh] Minyak Goreng','+6,0%'],['[Contoh] Telur Ayam','+4,5%'],['[Contoh] Gula Pasir','+2,1%']];
+  return `
+  <section class="sec" aria-label="Ringkasan CK">
+    <h3>Ringkasan CK <small>November 2026</small></h3>
+    <div class="g-ring">
+      <div class="k">
+        <div class="kh"><div><div class="t">Nilai stok</div><div class="d">Saldo × harga modal, semua barang</div></div></div>
+        <div class="n">Rp48,2 jt</div>
+        <div class="d" style="font-size:13px"><span class="naik">▲ Rp1,5 jt (+3,1%)</span> <span style="color:var(--muted-fg)">dibanding 22 Nov</span></div>
+        <a class="lnk" href="#">Buka Daftar Stok ${panah}</a>
+      </div>
+      <div class="k">
+        <div class="kh"><div><div class="t">Jual vs beli</div><div class="d">Penjualan Final vs Faktur bulan ini</div></div></div>
+        <div class="kv"><span>Penjualan</span><b>Rp62,4 jt</b><span>Pembelian</span><b>Rp41,7 jt</b></div>
+        <div class="bar" role="img" aria-label="Penjualan 60%, pembelian 40%"><i class="jual" style="width:60%"></i><i class="beli" style="width:40%"></i></div>
+        <div class="d" style="font-size:13px;color:var(--muted-fg)">Selisih Rp20,7 jt (sebelum biaya lain)</div>
+      </div>
+      <div class="k">
+        <div class="kh"><div><div class="t">Waste &amp; terbuang</div><div class="d">Waste Log 7 hari, Stok Terbuang bulan ini</div></div></div>
+        <div class="kv"><span>Waste produksi</span><b>3,8%</b><span>Di atas toleransi</span><b>${st('kuning','warn','2 produk')}</b><span>Stok Terbuang</span><b>Rp412 rb</b></div>
+        <a class="lnk" href="#">Buka Log Produksi ${panah}</a>
+      </div>
+      <div class="k">
+        <div class="kh"><div><div class="t">Harga bahan naik</div><div class="d">Kenaikan harga modal terbesar, 30 hari</div></div></div>
+        <div class="list">${(hp?naik.slice(0,3):naik).map(r=>`<div class="row"><div class="nm">${r[0]}</div><div class="v naik">${r[1]}</div></div>`).join('')}</div>
+        <a class="lnk" href="#">Buka Bahan Baku ${panah}</a>
+      </div>
+      <div class="k">
+        <div class="kh"><div><div class="t">Telat Input</div><div class="d">Dokumen diinput sesudah opname, 7 hari</div></div></div>
+        <div class="n">3<small>dokumen</small></div>
+        <div class="kv"><span>Faktur Pembelian</span><b>1</b><span>Log Produksi</span><b>2</b></div>
+        <a class="lnk" href="#">Buka Daftar Stok ${panah}</a>
+      </div>
+      <div class="k" style="background:var(--muted);border-style:dashed;justify-content:center">
+        <div class="d" style="font-size:13px;color:var(--muted-fg)">Ruang kosong untuk kartu audit dan kinerja tim (menunggu bahasan owner).</div>
+      </div>
+    </div>
+  </section>`;
+}
+
+function isi(hp){
+  return `<div class="judul"><h2>Beranda Central Kitchen</h2><span class="tgl">Minggu, 29 November 2026</span></div>${kartuA(hp)}${kartuB(hp)}`;
+}
+document.getElementById('isi-laptop').innerHTML=isi(false);
+document.getElementById('isi-hp').innerHTML=isi(true);
+</script>
