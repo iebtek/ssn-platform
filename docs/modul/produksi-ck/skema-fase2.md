@@ -112,3 +112,19 @@ Sumber: `AUDIT-FASE2-PROTOTIPE.md` bagian "Masukan untuk skema database fase 2".
 | 10 | View fase 2 + Beranda. | `ck_daftar_stok` diperluas: induk (belum dikemas) punya kunci Detail Stok sendiri, varian menjorok dengan saldo sendiri, kolom Hasil Produksi/Pakai Produksi/Terjual. `ck_beranda()` diperluas saat integrasi menggantikan bagian [Contoh]: produksi hari ini, belum dikemas, kurang untuk rencana, penjualan, waste. |
 
 **Catatan urutan migrasi:** cabang P9f (ditahan) memakai stempel `20261130000100/200`. Bila ada migrasi lain yang lebih dulu masuk `main` dengan stempel lebih baru, berkas P9f harus diberi stempel baru saat digabung (`supabase db push` menolak migrasi yang disisipkan sebelum yang terakhir).
+
+## 8. Keputusan owner atas pertanyaan DEV-P9m bagian C (1 Des 2026)
+
+PM meringkas 9 pertanyaan. Butir 2 (cakupan audit 190/193) dan 9 (skenario responsif lama) diputuskan PM: **A** (tinjau per layar; skenario mengikuti aturan terbaru). Owner menjawab 7 sisanya **semua A**:
+
+| # | Pokok | Keputusan |
+|---|---|---|
+| K1 | Inventori Stok induk–varian (189) | Tiru pola Harga Produk: baris induk, varian menjorok di bawahnya, induk punya Detail Stok sendiri (sesuai masukan audit #10). Prototipe lebih dulu: P9u. |
+| K2 | Selisih impor (96/13 vs 99/16, Bumbu Kuah Creamy Kerry) | Dicek satu per satu memakai laporan pembaca saat integrasi. PM menunjukkan nama yang hilang/berbeda ke owner (hanya nama dan jumlah). |
+| K3 | Patokan uji modal (1150, S2) | Excel yang sudah diverifikasi owner. Owner mengirim modal per porsi + satuan untuk 2 produk lagi selain Bumbu Kencur (Rp817,0495) di chat. Dana Cair memakai contoh PRD (Rp60.762 → Rp49.030,56). |
+| K4 | Hasil lebih dari standar (+875, 1154/1155) | Tampil terpisah dari Waste, tanpa chip waste, mis. "Lebih dari standar +875 g". Contoh posisi di Log dibuat sebagai prototipe dan ditinjau owner sebelum digabung. |
+| K5 | Resep tanpa hasil standar (skenario 7) | Tetap wajib hasil standar > 0 sebelum Aktifkan. |
+| K6 | Modal versi Aktif (1173, skenario 37) | Aktif mengikuti harga bahan terkini; Diganti membeku dengan harga saat diganti (sesuai P9a/P9f). PRD 1173 diselaraskan. |
+| K7 | Cari Acuan menurut bahan (1177, skenario 49) | Pertahankan kotak Cari yang ada; ringkasan bahan per baris tidak ditambahkan. |
+
+Sisa sebelum skema final: T4 (audit & rekam kinerja tim) dan OK owner atas prototipe fase 2.
