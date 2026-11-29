@@ -11,3 +11,9 @@
 Typecheck, lint, unit, dan build lolos. Keempat skenario `p8a-acuan` lolos di masing-masing Chromium 360, Chromium 1280, dan WebKit 360 pada jalur 1.
 
 Belum diuji di iPhone fisik, printer fisik, atau dengan data operasional. Jalur 1 memerlukan migrasi kategori dari main untuk tes tambahan tersebut. Perubahan prototipe tersimpan di memori tab. Pengujian akses lokal mencakup Owner dan Inventory.
+
+## PRD 193 · Baris bahan packing di kartu resep
+
+- Kemasan jual adalah satu-satunya daftar dalam cakupan Acuan Produksi dan Acuan Packing yang masih menggabungkan beberapa item dalam satu sel. Tabel bahan masak, Kemasan jual di layar Acuan Produksi, riwayat versi, dan komposisi Acuan Packing sudah memakai baris terpisah. Gabungan nama bahan dalam pesan validasi harga berada di luar tabel dan cetak.
+- Playwright memeriksa Botol 150 ml sebagai baris kelompok berisi “Isi 150 g”, lalu tiga subbaris bahan dengan nama, jumlah, dan satuan di sel terpisah. Pemeriksaan juga mencakup media cetak browser dan lebar halaman 360 px. Tangkapan bagian Kemasan jual tersedia di [360 px](qa-screenshot/p8e1/360-cetak.png) dan [1280 px](qa-screenshot/p8e1/1280-cetak.png).
+- Typecheck, lint, unit, dan build lulus. Spec Acuan lulus 4/4 pada Chromium 360 dan skenario cetak lulus 1/1 pada Chromium 1280. Printer fisik belum diuji.

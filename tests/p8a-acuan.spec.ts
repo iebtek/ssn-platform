@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { auditAksesibilitas } from "./audit-aksesibilitas";
-import { test, expect, type Page, type TestInfo } from "@playwright/test";
+import { test, expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { sesiUji, storageUji } from "./local-auth.mjs";
 import { bahanContoh, packingContoh, produkContoh } from "../apps/web/app/central-kitchen/acuan-produksi/contoh";
 import { hitungModal, hitungModalKemasan, modalKemasanVersi, modalPacking, nilaiResep, type Produk, type Versi } from "../apps/web/app/central-kitchen/acuan-produksi/resep";
@@ -34,8 +34,15 @@ async function aturTema(page: Page, gelap: boolean) {
   await page.locator("html").evaluate((el, gelap) => el.classList.toggle("dark", gelap), gelap);
 }
 async function tangkap(page: Page, info: TestInfo, layar: string) {
-  if (process.env.P8E1_SCREENSHOTS && info.project.name.startsWith("chromium") && tangkapanTerdampak.has(layar)) {
-    await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8e1/" + page.viewportSize()!.width + "-" + layar + ".png" });
+  const pilihan = process.env.P8E1_SCREENSHOTS;
+  if (pilihan && info.project.name.startsWith("chromium") && tangkapanTerdampak.has(layar) &&
+    (pilihan !== "cetak" || layar === "cetak")) {
+    const path = "docs/modul/produksi-ck/qa-screenshot/p8e1/" + page.viewportSize()!.width + "-" + layar + ".png";
+    if (pilihan === "cetak") {
+      await page.getByRole("heading", { name: "Kemasan jual", exact: true })
+        .evaluate((judul) => judul.scrollIntoView({ block: "start" }));
+    }
+    await page.screenshot({ path, animations: "disabled" });
   }
 }
 async function bukti(page: Page, info: TestInfo, layar: string) {
@@ -280,7 +287,14 @@ test("Owner menyimpan Packing, mengaktifkan resep, dan mencetak tanpa modal", as
     await expect(kartu.getByRole("heading", { name: /Kartu Resep/ })).toBeInViewport();
     await expect(kartu.getByText("9.000 g")).toBeVisible();
     await expect(kartu.getByText("Berat sebelum diproses / Berat setelah diproses")).toHaveCount(2);
-    await expect(kartu.getByRole("table", { name: "Bahan packing" })).toContainText("Segel Botol");
+    const kelompokPacking = (wadah: Locator) => wadah.getByRole("table", { name: "Bahan packing" })
+      .locator("tbody").filter({ has: page.getByRole("rowheader", { name: botol, exact: true }) });
+    const kelompokBotol = kelompokPacking(kartu);
+    await expect(kelompokBotol.getByRole("row")).toHaveCount(4);
+    await expect(kelompokBotol.getByRole("row").first()).toContainText("Isi 150 g");
+    for (const [indeks, nama] of [botol, "[Contoh] Segel Botol", "[Contoh] Label Roll 10×15"].entries()) {
+      await expect(kelompokBotol.getByRole("row").nth(indeks + 1).getByRole("cell")).toHaveText([nama, "1", "pcs"]);
+    }
     await expect(kartu.getByText(catatanUji)).toBeVisible();
     await expect(tombol(page, "Cetak").locator("svg")).toHaveCount(0);
     await expect(kartu).not.toContainText("Rp");
@@ -290,6 +304,8 @@ test("Owner menyimpan Packing, mengaktifkan resep, dan mencetak tanpa modal", as
     await expect(cetakan).toBeVisible();
     await expect(cetakan).not.toContainText("Rp");
     await expect(cetakan).toContainText(catatanUji);
+    await expect(kelompokPacking(cetakan).getByRole("row").nth(2).getByRole("cell"))
+      .toHaveText(["[Contoh] Segel Botol", "1", "pcs"]);
     await expect(page.getByRole("navigation", { name: "Jejak halaman" })).toHaveCount(0);
     await page.emulateMedia({ media: "screen" });
 

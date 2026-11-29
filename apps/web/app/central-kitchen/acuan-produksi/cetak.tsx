@@ -59,16 +59,28 @@ export function CetakResep({ produk, versi, semua, packing, kategori, kembali }:
       <h2 className="font-semibold">Kemasan jual</h2>
       <div className="kartu-resep-tabel overflow-x-auto rounded-md border" tabIndex={0} role="region" aria-label="Rincian kemasan jual">
         <table aria-label="Bahan packing">
-          <thead><tr><th scope="col">Kemasan</th><th scope="col" className="text-right">Isi</th><th scope="col">Bahan packing</th></tr></thead>
-          <tbody>{versi.kemasan.map(({ id, isi }) => {
+          <thead><tr>
+            <th scope="col">Kemasan / Bahan packing</th>
+            <th scope="col" className="text-right">Jumlah</th>
+            <th scope="col">Satuan</th>
+          </tr></thead>
+          {versi.kemasan.map(({ id, isi }) => {
             const acuan = packing.find((p) => p.id === id);
-            return acuan && <tr key={id}><td>{acuan.nama}</td>
-              <td className="text-right whitespace-nowrap">{formatNumber(isi)} {satuan}</td>
-              <td>{acuan.baris.map(({ id, takaran }) => {
+            return acuan && <tbody key={id}>
+              <tr className="kelompok-kemasan bg-muted">
+                <th scope="rowgroup" className="wrap-anywhere">{acuan.nama}</th>
+                <td colSpan={2} className="text-right whitespace-nowrap">Isi {formatNumber(isi)} {satuan}</td>
+              </tr>
+              {acuan.baris.map(({ id, takaran }) => {
                 const bahan = bahanContoh.find((b) => b.id === id);
-                return bahan && formatNumber(takaran) + " " + bahan.satuan + " " + bahan.nama;
-              }).filter(Boolean).join(", ")}</td></tr>;
-          })}</tbody>
+                return bahan && <tr key={id}>
+                  <td className="indentasi-bahan-packing wrap-anywhere">{bahan.nama}</td>
+                  <td className="text-right whitespace-nowrap">{formatNumber(takaran)}</td>
+                  <td className="whitespace-nowrap">{bahan.satuan}</td>
+                </tr>;
+              })}
+            </tbody>;
+          })}
         </table>
       </div>
     </section>}
