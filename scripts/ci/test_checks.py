@@ -67,7 +67,7 @@ class BranchChecksTest(unittest.TestCase):
         tersedia = [
             "bersama-komponen.spec.ts", "akses-peran-ck.spec.ts", "ck-tema-gelap.spec.ts",
             "p3-ui.spec.ts", "satuan-bahan.spec.ts", "p3a-fondasi.spec.ts", "alur-pembelian.spec.ts", "alur-stok.spec.ts",
-            "p4-ui.spec.ts", "faktur.spec.ts", "p5-ui.spec.ts", "area.spec.ts",
+            "p4-ui.spec.ts", "faktur.spec.ts", "p5-ui.spec.ts", "p9r-inventori-stok.spec.ts", "area.spec.ts",
         ]
         dasar = {"bersama-komponen.spec.ts", "akses-peran-ck.spec.ts", "ck-tema-gelap.spec.ts"}
         alur = {"alur-pembelian.spec.ts", "alur-stok.spec.ts"}
@@ -77,7 +77,7 @@ class BranchChecksTest(unittest.TestCase):
             "apps/web/app/central-kitchen/supplier/page.tsx": {"p3-ui.spec.ts", "satuan-bahan.spec.ts"},
             "apps/web/app/central-kitchen/purchase-order/page.tsx": {"p4-ui.spec.ts", "faktur.spec.ts"} | alur,
             "apps/web/app/central-kitchen/faktur-pembelian/page.tsx": {"p4-ui.spec.ts", "faktur.spec.ts"} | alur,
-            "apps/web/app/central-kitchen/daftar-stok/page.tsx": {"p5-ui.spec.ts"} | alur,
+            "apps/web/app/central-kitchen/inventori-stok/page.tsx": {"p5-ui.spec.ts", "p9r-inventori-stok.spec.ts"} | alur,
             "apps/web/app/central-kitchen/stok-opname/page.tsx": {"p5-ui.spec.ts"} | alur,
             "apps/web/app/central-kitchen/stok-terbuang/page.tsx": {"p5-ui.spec.ts"} | alur,
             "tests/area.spec.ts": {"area.spec.ts"},

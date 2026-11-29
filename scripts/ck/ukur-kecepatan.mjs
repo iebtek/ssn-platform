@@ -18,7 +18,7 @@ const menus = [
   ["", "Beranda Central Kitchen", null],
   ["bahan-baku", "Bahan Baku", "Data Utama"],
   ["supplier", "Supplier", "Data Utama"],
-  ["daftar-stok", "Daftar Stok", "Stok"],
+  ["inventori-stok", "Inventori Stok", "Stok"],
   ["purchase-order", "Purchase Order", "Pembelian"],
   ["faktur-pembelian", "Faktur Pembelian", "Pembelian"],
   ["stok-opname", "Stok Opname", "Stok"],
@@ -169,7 +169,7 @@ try {
     await ringkasan.waitFor();
     const simpanMs = detik(mulaiImpor);
     const ringkasanImpor = await ringkasan.textContent();
-    for (const slug of ["bahan-baku", "supplier", "daftar-stok"]) {
+    for (const slug of ["bahan-baku", "supplier", "inventori-stok"]) {
       await page.goto(alamat + path(slug));
       await siap(page, slug);
     }
