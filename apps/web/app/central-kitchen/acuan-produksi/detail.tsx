@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Button } from "@ssn/ui/components/button";
-import { formatNumber } from "@ssn/domain";
+import { formatNumber, modalKemasanVersiAcuan, selisihModalAcuan, subtotalModalAcuan, nilaiResepAcuan } from "@ssn/domain";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { Input } from "../../gaya/b/_ui/input";
 import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
@@ -14,7 +14,7 @@ import { BilahAcuan, DuaKolom } from "../_bersama/dua-kolom";
 import { Angka, DialogAtur, HapusBaris, hargaDalamSatuan, Kartu, Kembali, NamaBaris, NamaIsian,
   PilihIsian, RincianModal, rupiah, selBeku, StatusIsian, TabelIsian, tandaPrototipe, TombolAtur } from "./form";
 import { sumberContoh, bahanContoh, kategoriBahanContoh } from "./contoh";
-import { jenisProduk, modalKemasanVersi, namaStok, nilaiResep, skalaModal, type BarisResep, type Packing, type Produk, type Versi } from "./resep";
+import { angkaModal, jenisProduk, namaStok, skalaModal, type BarisResep, type Packing, type Produk, type Versi } from "./resep";
 import { AturKategori, PilihanKategori, type Kategori } from "../_bersama/atur-kategori";
 import { hapusKategoriProduk, simpanKategoriProduk, useSatuanKemasan } from "./data-acuan";
 
@@ -25,7 +25,22 @@ const aksiHapus = { nama: "Aksi", ikon: true };
 
 function rincian(produk: Produk, versi: Versi, semua: Produk[]) {
   try {
-    return nilaiResep(produk, versi, semua, sumberContoh);
+    return nilaiResepAcuan(produk, versi, semua, sumberContoh);
+  } catch {
+    return undefined;
+  }
+}
+function subtotalTerisi(takaran: number, harga: Parameters<typeof subtotalModalAcuan>[1] | undefined) {
+  try {
+    return subtotalModalAcuan(takaran, harga ?? null);
+  } catch {
+    return null;
+  }
+}
+function modalKemasanTampil(versi: Versi, baris: Versi["kemasan"][number],
+  modal: Parameters<typeof modalKemasanVersiAcuan>[2], acuan: Packing) {
+  try {
+    return angkaModal(modalKemasanVersiAcuan(versi, baris, modal, acuan, bahanContoh));
   } catch {
     return undefined;
   }
@@ -52,8 +67,8 @@ export function DetailResep({ produk, versi, semua, packing, kategori, edit, aks
   const satuan = (versi.status === "Diganti" && versi.hargaAktivasi?.satuan) || produk.satuan;
   const skala = skalaModal(satuan);
   const labelModal = "Modal per " + (skala === 100 ? "100 " : "") + (satuan || "satuan");
-  const modalTampil = versi.baris.length && modal ? modal.perSatuan * skala : Number.NaN;
-  const selisih = modal && lama ? Math.round((modal.perSatuan - lama.perSatuan) * skala) : 0;
+  const modalTampil = versi.baris.length ? angkaModal(modal?.perTampilan) : Number.NaN;
+  const selisih = modal && lama ? Math.round(angkaModal(selisihModalAcuan(modal.perSatuan, lama.perSatuan, skala))) : 0;
   const namaKategori = new Map(kategori.map((k) => [k.id, k.nama]));
   const opsiSumber = [
     ...sumberContoh.map((b) => ({ ...b, jenis: "Bahan Baku", kategori: kategoriBahanContoh(b.id) })),
@@ -63,10 +78,12 @@ export function DetailResep({ produk, versi, semua, packing, kategori, edit, aks
   const satuanKemasan = useSatuanKemasan();
   const opsiPacking = packing.filter((p) => p.aktif || versi.kemasan.some(({ id }) => id === p.id))
     .map((p) => ({ ...p, satuan: satuanKemasan.find(({ id }) => id === p.satuanId)?.nama ?? "" }));
-  const bahan = versi.baris.flatMap((baris) => {
+  const bahan = versi.baris.flatMap((baris, indeks) => {
     const sumber = opsiSumber.find(({ id }) => id === baris.id) ?? semua.find(({ id }) => id === baris.id);
-    return sumber ? [{ baris, sumber, jenis: "jenis" in sumber ? sumber.jenis : "Produk",
-      harga: hasil?.harga.get(baris.id) ?? (versi.status !== "Diganti" && "harga" in sumber ? sumber.harga : undefined) }] : [];
+    const harga = hasil ? hasil.harga[baris.id] : versi.status !== "Diganti" && sumber && "harga" in sumber
+      ? sumber.harga : undefined;
+    return sumber ? [{ baris, sumber, jenis: "jenis" in sumber ? sumber.jenis : "Produk", harga,
+      subtotal: hasil?.subtotal[indeks] }] : [];
   });
   const kemasan = versi.kemasan.flatMap((baris) => {
     const acuan = packing.find(({ id }) => id === baris.id);
@@ -86,12 +103,12 @@ export function DetailResep({ produk, versi, semua, packing, kategori, edit, aks
           (versi.status === "Draf" && versiAktif ? " (aktif: versi " + versiAktif.nomor + ")" : "") : nomorOtomatis}
         kembali={<Kembali href={alamatProduksi} tujuan="Acuan Produksi" aksi={kembali} />} />{umpan}</>}
       ringkasan={<RincianModal judul="Modal resep" baris={[
-        { label: "Bahan masak (" + versi.baris.length + ")", nilai: rupiah(modal?.bahan) },
-        { label: "Biaya tambahan " + angka(versi.addCost, "%"), nilai: rupiah(modal?.tambahan) },
-        { label: "Total per batch", nilai: rupiah(modal?.batch), garis: true },
+        { label: "Bahan masak (" + versi.baris.length + ")", nilai: rupiah(angkaModal(modal?.bahan)) },
+        { label: "Biaya tambahan " + angka(versi.addCost, "%"), nilai: rupiah(angkaModal(modal?.tambahan)) },
+        { label: "Total per batch", nilai: rupiah(angkaModal(modal?.batch)), garis: true },
         { label: "Hasil standar", nilai: angka(versi.hasil, satuan) },
         { label: labelModal, nilai: rupiah(modalTampil), garis: true, tebal: true },
-        { label: "Versi aktif", nilai: rupiah(lama && lama.perSatuan * skala) },
+        { label: "Versi aktif", nilai: rupiah(angkaModal(lama?.perTampilan)) },
       ]} keterangan={selisih ? (selisih > 0 ? "Naik " : "Turun ") + rupiah(Math.abs(selisih)) + " dari versi aktif." : undefined} />}
       bilah={<BilahAcuan label={labelModal} nilai={rupiah(modalTampil)}>{aksi}</BilahAcuan>}>
       <Kartu judul="Informasi produk">
@@ -132,7 +149,7 @@ export function DetailResep({ produk, versi, semua, packing, kategori, edit, aks
         aksi={edit && <TombolAtur anak="Atur Bahan" aksi={() => setAtur("bahan")} />}>
         <TabelIsian judul="Bahan masak" kolom={kolomSumber}>
           {!bahan.length && <TableRow><TableCell colSpan={kolomSumber.length}>Belum ada bahan.</TableCell></TableRow>}
-          {bahan.map(({ baris, sumber, jenis, harga }) => <TableRow key={baris.id}>
+          {bahan.map(({ baris, sumber, jenis, harga, subtotal }) => <TableRow key={baris.id}>
             <TableCell className={selBeku}><NamaBaris nama={sumber.nama}
               keterangan={jenis + " · " + hargaDalamSatuan(harga, sumber.satuan)} /></TableCell>
             <TableCell angka className="min-w-20">{edit
@@ -143,7 +160,7 @@ export function DetailResep({ produk, versi, semua, packing, kategori, edit, aks
               ? <input type="checkbox" className="size-4 accent-primary" aria-label={"Menyusut " + sumber.nama}
                 checked={!!baris.menyusut} onChange={(e) => ubahBahan(baris.id, { menyusut: e.target.checked })} />
               : baris.menyusut ? "Ya" : "—"}</TableCell>
-            <TableCell angka>{rupiah(harga === undefined ? undefined : baris.takaran * harga)}</TableCell>
+            <TableCell angka>{rupiah(angkaModal(subtotal ?? subtotalTerisi(baris.takaran, harga)))}</TableCell>
             {edit && <TableCell><HapusBaris nama={sumber.nama} hapus={() => ubahVersi({ baris: versi.baris.filter((b) => b.id !== baris.id) })} /></TableCell>}
           </TableRow>)}
         </TabelIsian>
@@ -182,7 +199,7 @@ export function DetailResep({ produk, versi, semua, packing, kategori, edit, aks
                 kemasan: versi.kemasan.map((k) => k.id === baris.id ? { ...k, isi } : k),
               })} /> : angka(baris.isi, satuan)}</TableCell>
             <TableCell angka>{rupiah(modal && versi.baris.length
-              ? modalKemasanVersi(versi, baris, modal.perSatuan, acuan, bahanContoh) : undefined)}</TableCell>
+              ? modalKemasanTampil(versi, baris, modal.perSatuan, acuan) : undefined)}</TableCell>
             {edit && <TableCell><HapusBaris nama={acuan.nama} hapus={() => ubahVersi({ kemasan: versi.kemasan.filter((k) => k.id !== baris.id) })} /></TableCell>}
           </TableRow>)}
         </TabelIsian>

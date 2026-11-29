@@ -1,0 +1,380 @@
+[
+  {
+    "name": "Minyak Bawang, modal bahan hingga per 100 g",
+    "source": "PRD 165, 171",
+    "fn": "hitungModalAcuan",
+    "args": [[96000, 72000, 12000], 10, 4500, "g"],
+    "expected": {"bahan": "180000", "tambahan": "18000", "batch": "198000", "perSatuan": "44", "perTampilan": "4400"}
+  },
+  {
+    "name": "Per 100 ml tetap tepat untuk pecahan berulang",
+    "source": "PRD 165, 171",
+    "fn": "hitungModalAcuan",
+    "args": [["1.1"], 0, 3, "ml"],
+    "expected": {"bahan": "1.1", "tambahan": "0", "batch": "1.1", "perSatuan": "0.366666666667", "perTampilan": "36.666666666667"}
+  },
+  {
+    "name": "Hasil nol belum punya modal per satuan",
+    "source": "PRD 165, 171",
+    "fn": "hitungModalAcuan",
+    "args": [[100], 0, 0],
+    "expected": {"bahan": "100", "tambahan": "0", "batch": "100", "perSatuan": null, "perTampilan": null}
+  },
+  {
+    "name": "Resep kosong dengan hasil positif",
+    "source": "PRD 165, 171",
+    "fn": "hitungModalAcuan",
+    "args": [[], 0, 1],
+    "expected": {"bahan": "0", "tambahan": "0", "batch": "0", "perSatuan": "0", "perTampilan": "0"}
+  },
+  {
+    "name": "Takaran tidak boleh lebih dari tiga desimal",
+    "source": "PRD 165, 6.3",
+    "fn": "subtotalModalAcuan",
+    "args": ["0.0001", 32],
+    "error": "Jumlah dasar maksimal tiga desimal."
+  },
+  {
+    "name": "Takaran minus ditolak",
+    "source": "PRD 165, 6.3",
+    "fn": "subtotalModalAcuan",
+    "args": [-1, 32],
+    "error": "Angka harus nol atau positif."
+  },
+  {
+    "name": "Takaran tiga desimal menjaga harga tidak bulat",
+    "source": "PRD 165, 6.3",
+    "fn": "subtotalModalAcuan",
+    "args": ["0.001", "0.12345"],
+    "expected": "0.00012345"
+  },
+  {
+    "name": "Selisih modal per 100 g",
+    "source": "PRD 171",
+    "fn": "selisihModalAcuan",
+    "args": ["44", "42", 100],
+    "expected": "200"
+  },
+  {
+    "name": "Selisih modal belum diketahui",
+    "source": "PRD 171",
+    "fn": "selisihModalAcuan",
+    "args": [null, "42", 100],
+    "expected": null
+  },
+  {
+    "name": "Draf Minyak Bawang memakai harga saat ini",
+    "source": "PRD 165, 171",
+    "fn": "nilaiResepAcuan",
+    "args": [{"id": "minyak-bawang", "nama": "[Contoh] Minyak Bawang", "jenis": "Produk", "satuan": "g", "versi": [{"nomor": 2, "status": "Aktif", "hasil": 4500, "addCost": 5, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "dari": "2026-11-20", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}}, {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}]}, {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}, [], [{"id": "kulit-ayam", "nama": "[Contoh] Kulit Ayam", "harga": 32}, {"id": "minyak", "nama": "[Contoh] Minyak Goreng", "harga": 18}, {"id": "bawang-putih", "nama": "[Contoh] Bawang Putih", "harga": 20}, {"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "harga": 2500}, {"id": "segel", "nama": "[Contoh] Segel Botol", "harga": 300}, {"id": "label", "nama": "[Contoh] Label Roll 10×15", "harga": 200}]],
+    "expected": {"modal": {"bahan": "180000", "tambahan": "18000", "batch": "198000", "perSatuan": "44", "perTampilan": "4400"}, "subtotal": ["96000", "72000", "12000"], "harga": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "tanpaHarga": []}
+  },
+  {
+    "name": "Tiga tingkat resep tanpa membulatkan harga Adonan Wonton di tengah",
+    "source": "PRD 165, 174, 6.1",
+    "fn": "nilaiResepAcuan",
+    "args": [{"id": "wonton", "nama": "[Contoh] Wonton", "jenis": "Produk", "satuan": "pcs", "versi": [{"nomor": 1, "status": "Aktif", "hasil": 1, "addCost": 0, "toleransi": 5, "baris": [{"id": "antara", "takaran": 15}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": ""}]}, {"nomor": 1, "status": "Aktif", "hasil": 1, "addCost": 0, "toleransi": 5, "baris": [{"id": "antara", "takaran": 15}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": ""}, [{"id": "antara", "nama": "[Contoh] Adonan Sumber", "jenis": "Sub Produk", "satuan": "g", "versi": [{"nomor": 1, "status": "Aktif", "hasil": 1, "addCost": 0, "toleransi": 5, "baris": [{"id": "adonan", "takaran": 2}], "kemasan": [], "catatan": ""}]}, {"id": "adonan", "nama": "[Contoh] Adonan Wonton", "jenis": "Sub Produk", "satuan": "g", "versi": [{"nomor": 1, "status": "Aktif", "hasil": 3, "addCost": 0, "toleransi": 5, "baris": [{"id": "tapioka", "takaran": 1}], "kemasan": [], "catatan": ""}]}], [{"id": "tapioka", "nama": "[Contoh] Tepung Tapioka", "harga": "0.1"}]],
+    "expected": {"modal": {"bahan": "1", "tambahan": "0", "batch": "1", "perSatuan": "1", "perTampilan": "1"}, "subtotal": ["1"], "harga": {"antara": "0.066666666667"}, "tanpaHarga": []}
+  },
+  {
+    "name": "Empat tingkat resep ditolak",
+    "source": "PRD 174, 6.1",
+    "fn": "nilaiResepAcuan",
+    "args": [{"id": "luar", "nama": "[Contoh] Resep keempat", "jenis": "Sub Produk", "satuan": "g", "versi": [{"nomor": 1, "status": "Aktif", "hasil": 1, "addCost": 0, "toleransi": 5, "baris": [{"id": "wonton", "takaran": 1}], "kemasan": [], "catatan": ""}]}, {"nomor": 1, "status": "Aktif", "hasil": 1, "addCost": 0, "toleransi": 5, "baris": [{"id": "wonton", "takaran": 1}], "kemasan": [], "catatan": ""}, [{"id": "wonton", "nama": "[Contoh] Wonton", "jenis": "Produk", "satuan": "pcs", "versi": [{"nomor": 1, "status": "Aktif", "hasil": 1, "addCost": 0, "toleransi": 5, "baris": [{"id": "antara", "takaran": 15}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": ""}]}, {"id": "antara", "nama": "[Contoh] Adonan Sumber", "jenis": "Sub Produk", "satuan": "g", "versi": [{"nomor": 1, "status": "Aktif", "hasil": 1, "addCost": 0, "toleransi": 5, "baris": [{"id": "adonan", "takaran": 2}], "kemasan": [], "catatan": ""}]}, {"id": "adonan", "nama": "[Contoh] Adonan Wonton", "jenis": "Sub Produk", "satuan": "g", "versi": [{"nomor": 1, "status": "Aktif", "hasil": 3, "addCost": 0, "toleransi": 5, "baris": [{"id": "tapioka", "takaran": 1}], "kemasan": [], "catatan": ""}]}], [{"id": "tapioka", "nama": "[Contoh] Tepung Tapioka", "harga": "0.1"}]],
+    "error": "Resep maksimal 3 tingkat."
+  },
+  {
+    "name": "Resep yang saling menunjuk ditolak",
+    "source": "PRD 174, 6.1",
+    "fn": "nilaiResepAcuan",
+    "args": [{"id": "wonton", "nama": "[Contoh] Wonton", "jenis": "Produk", "satuan": "pcs", "versi": [{"nomor": 1, "status": "Aktif", "hasil": 1, "addCost": 0, "toleransi": 5, "baris": [{"id": "antara", "takaran": 15}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": ""}]}, {"nomor": 1, "status": "Aktif", "hasil": 1, "addCost": 0, "toleransi": 5, "baris": [{"id": "antara", "takaran": 15}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": ""}, [{"id": "antara", "nama": "[Contoh] Adonan Sumber", "jenis": "Sub Produk", "satuan": "g", "versi": [{"nomor": 1, "status": "Aktif", "hasil": 1, "addCost": 0, "toleransi": 5, "baris": [{"id": "wonton", "takaran": 1}], "kemasan": [], "catatan": ""}]}], []],
+    "error": "Resep berputar. Periksa pilihan sumber."
+  },
+  {
+    "name": "Produk sumber tanpa versi aktif ditolak",
+    "source": "PRD 174, 6.1",
+    "fn": "nilaiResepAcuan",
+    "args": [{"id": "wonton", "nama": "[Contoh] Wonton", "jenis": "Produk", "satuan": "pcs", "versi": [{"nomor": 1, "status": "Aktif", "hasil": 1, "addCost": 0, "toleransi": 5, "baris": [{"id": "antara", "takaran": 15}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": ""}]}, {"nomor": 1, "status": "Aktif", "hasil": 1, "addCost": 0, "toleransi": 5, "baris": [{"id": "antara", "takaran": 15}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": ""}, [{"id": "antara", "nama": "[Contoh] Adonan Sumber", "jenis": "Sub Produk", "satuan": "g", "versi": [{"nomor": 1, "status": "Draf", "hasil": 1, "addCost": 0, "toleransi": 5, "baris": [{"id": "adonan", "takaran": 2}], "kemasan": [], "catatan": ""}]}], []],
+    "error": "[Contoh] Adonan Sumber belum memiliki resep Aktif."
+  },
+  {
+    "name": "ID sumber yang tak ditemukan ditolak",
+    "source": "PRD 174, 6.1",
+    "fn": "nilaiResepAcuan",
+    "args": [{"id": "wonton", "nama": "[Contoh] Wonton", "jenis": "Produk", "satuan": "pcs", "versi": [{"nomor": 1, "status": "Aktif", "hasil": 1, "addCost": 0, "toleransi": 5, "baris": [{"id": "antara", "takaran": 15}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": ""}]}, {"nomor": 1, "status": "Aktif", "hasil": 1, "addCost": 0, "toleransi": 5, "baris": [{"id": "antara", "takaran": 15}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": ""}, [], []],
+    "error": "Produk sumber belum memiliki resep Aktif."
+  },
+  {
+    "name": "Komposisi Botol 150 ml untuk satu kemasan",
+    "source": "PRD 170",
+    "fn": "modalPackingAcuan",
+    "args": [{"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "baris": [{"id": "botol-150", "takaran": 1}, {"id": "segel", "takaran": 1}, {"id": "label", "takaran": 1}]}, [{"id": "kulit-ayam", "nama": "[Contoh] Kulit Ayam", "harga": 32}, {"id": "minyak", "nama": "[Contoh] Minyak Goreng", "harga": 18}, {"id": "bawang-putih", "nama": "[Contoh] Bawang Putih", "harga": 20}, {"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "harga": 2500}, {"id": "segel", "nama": "[Contoh] Segel Botol", "harga": 300}, {"id": "label", "nama": "[Contoh] Label Roll 10×15", "harga": 200}]],
+    "expected": {"total": "3000", "subtotal": ["2500", "300", "200"], "tanpaHarga": []}
+  },
+  {
+    "name": "Harga bahan packing kosong tetap tidak diketahui",
+    "source": "PRD 170",
+    "fn": "modalPackingAcuan",
+    "args": [{"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "baris": [{"id": "botol-150", "takaran": 1}, {"id": "segel", "takaran": 1}, {"id": "label", "takaran": 1}]}, [{"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "harga": 2500}, {"id": "label", "nama": "[Contoh] Label Roll 10×15", "harga": 200}, {"id": "segel", "nama": "[Contoh] Segel Botol"}]],
+    "expected": {"total": null, "subtotal": ["2500", null, "200"], "tanpaHarga": ["[Contoh] Segel Botol"]}
+  },
+  {
+    "name": "Packing kosong berbiaya nol",
+    "source": "PRD 170",
+    "fn": "modalPackingAcuan",
+    "args": [{"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "baris": []}, []],
+    "expected": {"total": "0", "subtotal": [], "tanpaHarga": []}
+  },
+  {
+    "name": "Isi Botol 150 ml ditambah komposisi tanpa biaya tambahan packing",
+    "source": "PRD 165, 170",
+    "fn": "hitungModalKemasanAcuan",
+    "args": [150, 44, 3000],
+    "expected": "9600"
+  },
+  {
+    "name": "Modal kemasan belum tersedia bila modal curah kosong",
+    "source": "PRD 165, 170",
+    "fn": "hitungModalKemasanAcuan",
+    "args": [150, null, 3000],
+    "expected": null
+  },
+  {
+    "name": "Nama stock memakai nama packing lengkap",
+    "source": "PRD 170",
+    "fn": "namaStokAcuan",
+    "args": ["Minyak Bawang", "Refill Pouch 250 g"],
+    "expected": "Minyak Bawang Refill Pouch 250 g"
+  },
+  {
+    "name": "Ukuran atau satuan jadi bagian nama varian",
+    "source": "PRD 170",
+    "fn": "namaStokAcuan",
+    "args": ["Wonton", "Plastik isi 10 pcs"],
+    "expected": "Wonton Plastik isi 10 pcs"
+  },
+  {
+    "name": "Snapshot menyimpan harga bahan dan modal packing",
+    "source": "PRD 165, 6.1",
+    "fn": "bekukanHargaAcuan",
+    "args": ["g", {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, [{"id": "botol-150", "isi": 150}], [{"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "baris": [{"id": "botol-150", "takaran": 1}, {"id": "segel", "takaran": 1}, {"id": "label", "takaran": 1}]}], [{"id": "kulit-ayam", "nama": "[Contoh] Kulit Ayam", "harga": 32}, {"id": "minyak", "nama": "[Contoh] Minyak Goreng", "harga": 18}, {"id": "bawang-putih", "nama": "[Contoh] Bawang Putih", "harga": 20}, {"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "harga": 2500}, {"id": "segel", "nama": "[Contoh] Segel Botol", "harga": 300}, {"id": "label", "nama": "[Contoh] Label Roll 10×15", "harga": 200}]],
+    "expected": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}
+  },
+  {
+    "name": "Snapshot packing tak ditemukan menghasilkan harga kosong",
+    "source": "PRD 170, 6.1",
+    "fn": "bekukanHargaAcuan",
+    "args": ["g", {}, [{"id": "botol-150", "isi": 150}], [], []],
+    "expected": {"satuan": "g", "sumber": {}, "packing": {"botol-150": null}}
+  },
+  {
+    "name": "Versi Diganti memakai harga bahan lama",
+    "source": "PRD 165, 6.1",
+    "fn": "nilaiResepAcuan",
+    "args": [{"id": "minyak-bawang", "nama": "[Contoh] Minyak Bawang", "jenis": "Produk", "satuan": "g", "versi": [{"nomor": 2, "status": "Aktif", "hasil": 4500, "addCost": 5, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "dari": "2026-11-20", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}}, {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}]}, {"nomor": 2, "status": "Diganti", "hasil": 4500, "addCost": 5, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "dari": "2026-11-20", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}}, [], [{"id": "kulit-ayam", "nama": "[Contoh] Kulit Ayam", "harga": 40}, {"id": "minyak", "nama": "[Contoh] Minyak Goreng", "harga": 18}, {"id": "bawang-putih", "nama": "[Contoh] Bawang Putih", "harga": 20}, {"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "harga": 2500}, {"id": "segel", "nama": "[Contoh] Segel Botol", "harga": 600}, {"id": "label", "nama": "[Contoh] Label Roll 10×15", "harga": 200}]],
+    "expected": {"modal": {"bahan": "180000", "tambahan": "9000", "batch": "189000", "perSatuan": "42", "perTampilan": "4200"}, "subtotal": ["96000", "72000", "12000"], "harga": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "tanpaHarga": []}
+  },
+  {
+    "name": "Versi Aktif memakai harga bahan terkini",
+    "source": "PRD 165, 6.1",
+    "fn": "nilaiResepAcuan",
+    "args": [{"id": "minyak-bawang", "nama": "[Contoh] Minyak Bawang", "jenis": "Produk", "satuan": "g", "versi": [{"nomor": 2, "status": "Aktif", "hasil": 4500, "addCost": 5, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "dari": "2026-11-20", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}}, {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}]}, {"nomor": 2, "status": "Aktif", "hasil": 4500, "addCost": 5, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "dari": "2026-11-20", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}}, [], [{"id": "kulit-ayam", "nama": "[Contoh] Kulit Ayam", "harga": 40}, {"id": "minyak", "nama": "[Contoh] Minyak Goreng", "harga": 18}, {"id": "bawang-putih", "nama": "[Contoh] Bawang Putih", "harga": 20}, {"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "harga": 2500}, {"id": "segel", "nama": "[Contoh] Segel Botol", "harga": 600}, {"id": "label", "nama": "[Contoh] Label Roll 10×15", "harga": 200}]],
+    "expected": {"modal": {"bahan": "204000", "tambahan": "10200", "batch": "214200", "perSatuan": "47.6", "perTampilan": "4760"}, "subtotal": ["120000", "72000", "12000"], "harga": {"kulit-ayam": 40, "minyak": 18, "bawang-putih": 20}, "tanpaHarga": []}
+  },
+  {
+    "name": "Draf memakai harga bahan terkini",
+    "source": "PRD 165, 6.1",
+    "fn": "nilaiResepAcuan",
+    "args": [{"id": "minyak-bawang", "nama": "[Contoh] Minyak Bawang", "jenis": "Produk", "satuan": "g", "versi": [{"nomor": 2, "status": "Aktif", "hasil": 4500, "addCost": 5, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "dari": "2026-11-20", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}}, {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}]}, {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}, [], [{"id": "kulit-ayam", "nama": "[Contoh] Kulit Ayam", "harga": 40}, {"id": "minyak", "nama": "[Contoh] Minyak Goreng", "harga": 18}, {"id": "bawang-putih", "nama": "[Contoh] Bawang Putih", "harga": 20}, {"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "harga": 2500}, {"id": "segel", "nama": "[Contoh] Segel Botol", "harga": 600}, {"id": "label", "nama": "[Contoh] Label Roll 10×15", "harga": 200}]],
+    "expected": {"modal": {"bahan": "204000", "tambahan": "20400", "batch": "224400", "perSatuan": "49.866666666667", "perTampilan": "4986.666666666667"}, "subtotal": ["120000", "72000", "12000"], "harga": {"kulit-ayam": 40, "minyak": 18, "bawang-putih": 20}, "tanpaHarga": []}
+  },
+  {
+    "name": "Versi Diganti tanpa snapshot tidak memakai harga sekarang",
+    "source": "PRD 165, 6.1",
+    "fn": "nilaiResepAcuan",
+    "args": [{"id": "minyak-bawang", "nama": "[Contoh] Minyak Bawang", "jenis": "Produk", "satuan": "g", "versi": [{"nomor": 2, "status": "Aktif", "hasil": 4500, "addCost": 5, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "dari": "2026-11-20", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}}, {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}]}, {"nomor": 2, "status": "Diganti", "hasil": 4500, "addCost": 5, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "dari": "2026-11-20"}, [], [{"id": "kulit-ayam", "nama": "[Contoh] Kulit Ayam", "harga": 32}, {"id": "minyak", "nama": "[Contoh] Minyak Goreng", "harga": 18}, {"id": "bawang-putih", "nama": "[Contoh] Bawang Putih", "harga": 20}, {"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "harga": 2500}, {"id": "segel", "nama": "[Contoh] Segel Botol", "harga": 300}, {"id": "label", "nama": "[Contoh] Label Roll 10×15", "harga": 200}]],
+    "expected": {"modal": {"bahan": null, "tambahan": null, "batch": null, "perSatuan": null, "perTampilan": null}, "subtotal": [null, null, null], "harga": {}, "tanpaHarga": []}
+  },
+  {
+    "name": "Modal varian Diganti tetap memakai snapshot",
+    "source": "PRD 170, 6.1",
+    "fn": "modalKemasanVersiAcuan",
+    "args": [{"nomor": 2, "status": "Diganti", "hasil": 4500, "addCost": 5, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "dari": "2026-11-20", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}}, {"id": "botol-150", "isi": 150}, 42, {"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "baris": [{"id": "botol-150", "takaran": 1}, {"id": "segel", "takaran": 1}, {"id": "label", "takaran": 1}]}, [{"id": "kulit-ayam", "nama": "[Contoh] Kulit Ayam", "harga": 40}, {"id": "minyak", "nama": "[Contoh] Minyak Goreng", "harga": 18}, {"id": "bawang-putih", "nama": "[Contoh] Bawang Putih", "harga": 20}, {"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "harga": 2500}, {"id": "segel", "nama": "[Contoh] Segel Botol", "harga": 600}, {"id": "label", "nama": "[Contoh] Label Roll 10×15", "harga": 200}]],
+    "expected": "9300"
+  },
+  {
+    "name": "Modal varian Aktif mengikuti harga packing sekarang",
+    "source": "PRD 170, 6.1",
+    "fn": "modalKemasanVersiAcuan",
+    "args": [{"nomor": 2, "status": "Aktif", "hasil": 4500, "addCost": 5, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "dari": "2026-11-20", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}}, {"id": "botol-150", "isi": 150}, "47.6", {"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "baris": [{"id": "botol-150", "takaran": 1}, {"id": "segel", "takaran": 1}, {"id": "label", "takaran": 1}]}, [{"id": "kulit-ayam", "nama": "[Contoh] Kulit Ayam", "harga": 40}, {"id": "minyak", "nama": "[Contoh] Minyak Goreng", "harga": 18}, {"id": "bawang-putih", "nama": "[Contoh] Bawang Putih", "harga": 20}, {"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "harga": 2500}, {"id": "segel", "nama": "[Contoh] Segel Botol", "harga": 600}, {"id": "label", "nama": "[Contoh] Label Roll 10×15", "harga": 200}]],
+    "expected": "10440"
+  },
+  {
+    "name": "Draf mengikuti harga packing sekarang",
+    "source": "PRD 170, 6.1",
+    "fn": "modalKemasanVersiAcuan",
+    "args": [{"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}, {"id": "botol-150", "isi": 150}, "49.5", {"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "baris": [{"id": "botol-150", "takaran": 1}, {"id": "segel", "takaran": 1}, {"id": "label", "takaran": 1}]}, [{"id": "kulit-ayam", "nama": "[Contoh] Kulit Ayam", "harga": 40}, {"id": "minyak", "nama": "[Contoh] Minyak Goreng", "harga": 18}, {"id": "bawang-putih", "nama": "[Contoh] Bawang Putih", "harga": 20}, {"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "harga": 2500}, {"id": "segel", "nama": "[Contoh] Segel Botol", "harga": 600}, {"id": "label", "nama": "[Contoh] Label Roll 10×15", "harga": 200}]],
+    "expected": "10725"
+  },
+  {
+    "name": "Draf baru menyalin isi versi Aktif dan naik nomor",
+    "source": "PRD 6.1, 171",
+    "fn": "ambilDrafAcuan",
+    "args": [[{"nomor": 2, "status": "Aktif", "hasil": 4500, "addCost": 5, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "dari": "2026-11-20", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}}]],
+    "expected": {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 5, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}
+  },
+  {
+    "name": "Draf yang ada dipakai kembali",
+    "source": "PRD 6.1, 171",
+    "fn": "ambilDrafAcuan",
+    "args": [[{"nomor": 2, "status": "Aktif", "hasil": 4500, "addCost": 5, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "dari": "2026-11-20", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}}, {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}]],
+    "expected": {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}
+  },
+  {
+    "name": "Draf pertama memakai toleransi waste 5 persen",
+    "source": "PRD 171",
+    "fn": "ambilDrafAcuan",
+    "args": [[]],
+    "expected": {"nomor": 1, "status": "Draf", "hasil": 0, "addCost": 0, "toleransi": 5, "baris": [], "kemasan": [], "catatan": ""}
+  },
+  {
+    "name": "Aktifkan mengganti versi lama dan memperingatkan hasil standar",
+    "source": "PRD 165, 174, 6.1",
+    "fn": "aktifkanVersiAcuan",
+    "args": [{"id": "minyak-bawang", "nama": "[Contoh] Minyak Bawang", "jenis": "Produk", "satuan": "g", "versi": [{"nomor": 2, "status": "Aktif", "hasil": 4500, "addCost": 5, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "dari": "2026-11-20", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}}, {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}], "hasilRealAwal": 4400}, {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}, " Perbarui resep ", "2026-11-29", [], [{"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "baris": [{"id": "botol-150", "takaran": 1}, {"id": "segel", "takaran": 1}, {"id": "label", "takaran": 1}]}], [{"id": "kulit-ayam", "nama": "[Contoh] Kulit Ayam", "harga": 32}, {"id": "minyak", "nama": "[Contoh] Minyak Goreng", "harga": 18}, {"id": "bawang-putih", "nama": "[Contoh] Bawang Putih", "harga": 20}, {"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "harga": 2500}, {"id": "segel", "nama": "[Contoh] Segel Botol", "harga": 300}, {"id": "label", "nama": "[Contoh] Label Roll 10×15", "harga": 200}]],
+    "expected": {"aktif": {"nomor": 3, "status": "Aktif", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "jenis": "Produk", "dari": "2026-11-29", "alasan": "Perbarui resep", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}}, "versi": [{"nomor": 2, "status": "Diganti", "hasil": 4500, "addCost": 5, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "dari": "2026-11-20", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}, "sampai": "2026-11-29"}, {"nomor": 3, "status": "Aktif", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "jenis": "Produk", "dari": "2026-11-29", "alasan": "Perbarui resep", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}}], "peringatan": "Hasil standar lebih besar dari hasil real awal."}
+  },
+  {
+    "name": "Hasil real awal kosong tidak menghasilkan peringatan",
+    "source": "PRD 165, 174, 6.1",
+    "fn": "aktifkanVersiAcuan",
+    "args": [{"id": "minyak-bawang", "nama": "[Contoh] Minyak Bawang", "jenis": "Produk", "satuan": "g", "versi": [{"nomor": 2, "status": "Aktif", "hasil": 4500, "addCost": 5, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "dari": "2026-11-20", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}}, {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}]}, {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}, "Perbarui resep", "2026-11-29", [], [{"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "baris": [{"id": "botol-150", "takaran": 1}, {"id": "segel", "takaran": 1}, {"id": "label", "takaran": 1}]}], [{"id": "kulit-ayam", "nama": "[Contoh] Kulit Ayam", "harga": 32}, {"id": "minyak", "nama": "[Contoh] Minyak Goreng", "harga": 18}, {"id": "bawang-putih", "nama": "[Contoh] Bawang Putih", "harga": 20}, {"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "harga": 2500}, {"id": "segel", "nama": "[Contoh] Segel Botol", "harga": 300}, {"id": "label", "nama": "[Contoh] Label Roll 10×15", "harga": 200}]],
+    "expected": {"aktif": {"nomor": 3, "status": "Aktif", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "jenis": "Produk", "dari": "2026-11-29", "alasan": "Perbarui resep", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}}, "versi": [{"nomor": 2, "status": "Diganti", "hasil": 4500, "addCost": 5, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "dari": "2026-11-20", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}, "sampai": "2026-11-29"}, {"nomor": 3, "status": "Aktif", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "jenis": "Produk", "dari": "2026-11-29", "alasan": "Perbarui resep", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}}], "peringatan": null}
+  },
+  {
+    "name": "Validasi Sub Produk yang siap aktif",
+    "source": "PRD 165, 174",
+    "fn": "validasiResepAcuan",
+    "args": ["Sub Produk", {"nomor": 1, "status": "Aktif", "hasil": 3, "addCost": 0, "toleransi": 5, "baris": [{"id": "tapioka", "takaran": 1}], "kemasan": [], "catatan": ""}, "Acuan awal"],
+    "expected": null
+  },
+  {
+    "name": "Produk tanpa Kemasan jual ditolak",
+    "source": "PRD 174",
+    "fn": "validasiResepAcuan",
+    "args": ["Produk", {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [], "catatan": "Goreng kulit ayam sampai kering."}, "Acuan awal"],
+    "error": "Produk wajib memiliki minimal satu Kemasan jual."
+  },
+  {
+    "name": "Sub Produk dengan Kemasan jual ditolak",
+    "source": "PRD 174",
+    "fn": "validasiResepAcuan",
+    "args": ["Sub Produk", {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}, "Acuan awal"],
+    "error": "Sub Produk tidak boleh memiliki Kemasan jual."
+  },
+  {
+    "name": "Alasan hanya spasi ditolak",
+    "source": "PRD 6.1",
+    "fn": "validasiResepAcuan",
+    "args": ["Produk", {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}, "  "],
+    "error": "Isi alasan perubahan sebelum mengaktifkan resep."
+  },
+  {
+    "name": "Hasil standar nol ditolak",
+    "source": "PRD 165, 171",
+    "fn": "validasiResepAcuan",
+    "args": ["Produk", {"nomor": 3, "status": "Draf", "hasil": 0, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}, "Acuan awal"],
+    "error": "Isi satuan hasil, hasil standar lebih dari nol, biaya tambahan, dan toleransi 0–100%."
+  },
+  {
+    "name": "Toleransi lebih dari 100 persen ditolak",
+    "source": "PRD 171",
+    "fn": "validasiResepAcuan",
+    "args": ["Produk", {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 101, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}, "Acuan awal"],
+    "error": "Isi satuan hasil, hasil standar lebih dari nol, biaya tambahan, dan toleransi 0–100%."
+  },
+  {
+    "name": "Resep kosong ditolak saat aktifkan",
+    "source": "PRD 165",
+    "fn": "validasiResepAcuan",
+    "args": ["Produk", {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}, "Acuan awal"],
+    "error": "Pilih setidaknya satu bahan atau produk sumber."
+  },
+  {
+    "name": "Takaran nol ditolak saat aktifkan",
+    "source": "PRD 165, 6.3",
+    "fn": "validasiResepAcuan",
+    "args": ["Produk", {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 0}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}, "Acuan awal"],
+    "error": "Isi semua takaran dan isi per kemasan lebih dari nol."
+  },
+  {
+    "name": "Takaran nol tetap boleh untuk simpan draf",
+    "source": "PRD 165, 6.3",
+    "fn": "validasiResepAcuan",
+    "args": ["Produk", {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 0}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}],
+    "expected": null
+  },
+  {
+    "name": "Takaran minus ditolak juga untuk simpan draf",
+    "source": "PRD 165, 6.3",
+    "fn": "validasiResepAcuan",
+    "args": ["Produk", {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": -1}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}],
+    "error": "Isi takaran dan isi per kemasan dengan angka nol atau lebih."
+  },
+  {
+    "name": "Galat menyebut nama bahan masak tanpa harga",
+    "source": "PRD 165",
+    "fn": "aktifkanVersiAcuan",
+    "args": [{"id": "minyak-bawang", "nama": "[Contoh] Minyak Bawang", "jenis": "Produk", "satuan": "g", "versi": [{"nomor": 2, "status": "Aktif", "hasil": 4500, "addCost": 5, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "dari": "2026-11-20", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}}, {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}]}, {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}, "Acuan awal", "2026-11-29", [], [{"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "baris": [{"id": "botol-150", "takaran": 1}, {"id": "segel", "takaran": 1}, {"id": "label", "takaran": 1}]}], [{"id": "kulit-ayam", "nama": "[Contoh] Kulit Ayam"}, {"id": "minyak", "nama": "[Contoh] Minyak Goreng", "harga": 18}, {"id": "bawang-putih", "nama": "[Contoh] Bawang Putih", "harga": 20}, {"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "harga": 2500}, {"id": "segel", "nama": "[Contoh] Segel Botol", "harga": 300}, {"id": "label", "nama": "[Contoh] Label Roll 10×15", "harga": 200}]],
+    "error": "Harga belum lengkap [Contoh] Kulit Ayam."
+  },
+  {
+    "name": "Galat menyebut nama bahan packing tanpa harga",
+    "source": "PRD 165, 170",
+    "fn": "aktifkanVersiAcuan",
+    "args": [{"id": "minyak-bawang", "nama": "[Contoh] Minyak Bawang", "jenis": "Produk", "satuan": "g", "versi": [{"nomor": 2, "status": "Aktif", "hasil": 4500, "addCost": 5, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "dari": "2026-11-20", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}}, {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}]}, {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}, "Acuan awal", "2026-11-29", [], [{"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "baris": [{"id": "botol-150", "takaran": 1}, {"id": "segel", "takaran": 1}, {"id": "label", "takaran": 1}]}], [{"id": "segel", "nama": "[Contoh] Segel Botol"}, {"id": "kulit-ayam", "nama": "[Contoh] Kulit Ayam", "harga": 32}, {"id": "minyak", "nama": "[Contoh] Minyak Goreng", "harga": 18}, {"id": "bawang-putih", "nama": "[Contoh] Bawang Putih", "harga": 20}, {"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "harga": 2500}, {"id": "label", "nama": "[Contoh] Label Roll 10×15", "harga": 200}]],
+    "error": "Harga belum lengkap [Contoh] Segel Botol."
+  },
+  {
+    "name": "Acuan packing yang hilang memblokir aktivasi",
+    "source": "PRD 170",
+    "fn": "aktifkanVersiAcuan",
+    "args": [{"id": "minyak-bawang", "nama": "[Contoh] Minyak Bawang", "jenis": "Produk", "satuan": "g", "versi": [{"nomor": 2, "status": "Aktif", "hasil": 4500, "addCost": 5, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "dari": "2026-11-20", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}}, {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}]}, {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}, "Acuan awal", "2026-11-29", [], [], [{"id": "kulit-ayam", "nama": "[Contoh] Kulit Ayam", "harga": 32}, {"id": "minyak", "nama": "[Contoh] Minyak Goreng", "harga": 18}, {"id": "bawang-putih", "nama": "[Contoh] Bawang Putih", "harga": 20}, {"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "harga": 2500}, {"id": "segel", "nama": "[Contoh] Segel Botol", "harga": 300}, {"id": "label", "nama": "[Contoh] Label Roll 10×15", "harga": 200}]],
+    "error": "Pilih Acuan Packing yang masih tersedia."
+  },
+  {
+    "name": "Versi Aktif tidak bisa diaktifkan lagi",
+    "source": "PRD 6.1",
+    "fn": "aktifkanVersiAcuan",
+    "args": [{"id": "minyak-bawang", "nama": "[Contoh] Minyak Bawang", "jenis": "Produk", "satuan": "g", "versi": [{"nomor": 2, "status": "Aktif", "hasil": 4500, "addCost": 5, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "dari": "2026-11-20", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}}, {"nomor": 3, "status": "Draf", "hasil": 4500, "addCost": 10, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering."}]}, {"nomor": 2, "status": "Aktif", "hasil": 4500, "addCost": 5, "toleransi": 5, "baris": [{"id": "kulit-ayam", "takaran": 3000}, {"id": "minyak", "takaran": 4000}, {"id": "bawang-putih", "takaran": 600}], "kemasan": [{"id": "botol-150", "isi": 150}], "catatan": "Goreng kulit ayam sampai kering.", "dari": "2026-11-20", "hargaAktivasi": {"satuan": "g", "sumber": {"kulit-ayam": 32, "minyak": 18, "bawang-putih": 20}, "packing": {"botol-150": "3000"}}}, "Acuan awal", "2026-11-29", [], [{"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "baris": [{"id": "botol-150", "takaran": 1}, {"id": "segel", "takaran": 1}, {"id": "label", "takaran": 1}]}], [{"id": "kulit-ayam", "nama": "[Contoh] Kulit Ayam", "harga": 32}, {"id": "minyak", "nama": "[Contoh] Minyak Goreng", "harga": 18}, {"id": "bawang-putih", "nama": "[Contoh] Bawang Putih", "harga": 20}, {"id": "botol-150", "nama": "[Contoh] Botol 150 ml", "harga": 2500}, {"id": "segel", "nama": "[Contoh] Segel Botol", "harga": 300}, {"id": "label", "nama": "[Contoh] Label Roll 10×15", "harga": 200}]],
+    "error": "Pilih versi Draf untuk diaktifkan."
+  },
+  {
+    "name": "Hapus Packing dengan 0 pemakaian",
+    "source": "PRD 178",
+    "fn": "alasanHapusAcuan",
+    "args": ["Packing", 0],
+    "expected": null
+  },
+  {
+    "name": "Hapus Packing dengan 2 pemakaian",
+    "source": "PRD 178",
+    "fn": "alasanHapusAcuan",
+    "args": ["Packing", 2],
+    "expected": "Dipakai di 2 resep."
+  },
+  {
+    "name": "Hapus Produk dengan 0 pemakaian",
+    "source": "PRD 178",
+    "fn": "alasanHapusAcuan",
+    "args": ["Produk", 0],
+    "expected": null
+  },
+  {
+    "name": "Hapus Produk dengan 1 pemakaian",
+    "source": "PRD 178",
+    "fn": "alasanHapusAcuan",
+    "args": ["Produk", 1],
+    "expected": "Produk sudah pernah dipakai. Nonaktifkan produk."
+  }
+]
