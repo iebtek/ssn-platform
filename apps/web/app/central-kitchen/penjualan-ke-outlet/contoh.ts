@@ -1,9 +1,10 @@
 export const katalogJual = [
-  { id: "minyak-150", nama: "[Contoh] Minyak Bawang Botol 150 ml", jenis: "Produk", kategori: "Bumbu", satuan: "botol", masuk: 10, modal: 9600, harga: 18000 },
-  { id: "minyak-250", nama: "[Contoh] Minyak Bawang Botol 250 ml", jenis: "Produk", kategori: "Bumbu", satuan: "botol", masuk: 6, modal: 14500, harga: 28000 },
-  { id: "minyak-refill", nama: "[Contoh] Minyak Bawang Refill 250 g", jenis: "Produk", kategori: "Bumbu", satuan: "pouch", masuk: 6, modal: 12000, harga: 24000 },
-  { id: "kemasan-kencur", nama: "[Contoh] Bumbu Kencur Plastik Vakum 250 g", jenis: "Produk", kategori: "Bumbu", satuan: "pcs", masuk: 100, modal: 8900, harga: 35000 },
-  { id: "wonton-pack", nama: "[Contoh] Wonton Plastik isi 10 pcs", jenis: "Produk", kategori: "Frozen", satuan: "pack", masuk: 20, modal: 16200, harga: 15000 },
+  { id: "minyak-150", nama: "[Contoh] Minyak Bawang Botol 150 ml", induk: "Minyak Bawang", varian: "Botol 150 ml", jenis: "Produk", kategori: "Bumbu", satuan: "botol", masuk: 10, modal: 9600, harga: 18000 },
+  { id: "minyak-250", nama: "[Contoh] Minyak Bawang Botol 250 ml", induk: "Minyak Bawang", varian: "Botol 250 ml", jenis: "Produk", kategori: "Bumbu", satuan: "botol", masuk: 6, modal: 14500, harga: 28000 },
+  { id: "minyak-refill", nama: "[Contoh] Minyak Bawang Refill 250 g", induk: "Minyak Bawang", varian: "Refill 250 g", jenis: "Produk", kategori: "Bumbu", satuan: "pouch", masuk: 6, modal: 12000, harga: 24000 },
+  { id: "kencur-150", nama: "[Contoh] Bumbu Kencur Botol 150 ml", induk: "Bumbu Kencur", varian: "Botol 150 ml", jenis: "Produk", kategori: "Bumbu", satuan: "botol", masuk: 24, modal: 7800, harga: 22000 },
+  { id: "kemasan-kencur", nama: "[Contoh] Bumbu Kencur Plastik Vakum 250 g", induk: "Bumbu Kencur", varian: "Plastik Vakum 250 g", jenis: "Produk", kategori: "Bumbu", satuan: "pcs", masuk: 100, modal: 8900, harga: 35000 },
+  { id: "wonton-pack", nama: "[Contoh] Wonton Plastik isi 10 pcs", induk: "Wonton", varian: "Plastik isi 10 pcs", jenis: "Produk", kategori: "Frozen", satuan: "pack", masuk: 20, modal: 16200, harga: 15000 },
   { id: "kerupuk", nama: "[Contoh] Kerupuk Kemasan", jenis: "Bahan Baku", kategori: "Dagang", satuan: "pcs", masuk: 80, modal: 8500, harga: 12000 },
   { id: "cup-sablon", nama: "[Contoh] Cup Sablon 16 oz", jenis: "Bahan Baku", kategori: "Dagang", satuan: "pcs", masuk: 30, modal: 650, harga: null },
 ] as const;
@@ -12,6 +13,26 @@ export const pembeliContoh = ["Outlet Contoh 1", "Outlet Contoh 2", "Outlet Cont
 
 export type Barang = (typeof katalogJual)[number];
 export type IdBarang = Barang["id"];
+
+export const jenisBarang = ["Produk", "Bahan Baku"];
+export const kategoriBarang = [...new Set(katalogJual.map((b) => b.kategori))];
+const produk = katalogJual.filter((b) => b.jenis === "Produk");
+const grupJual = [
+  ...[...new Set(produk.map((b) => b.induk))].sort((a, b) => a.localeCompare(b, "id")).map((id) => {
+    const barang = produk.filter((b) => b.induk === id);
+    return { id, kategori: barang[0].kategori, barang };
+  }),
+  { id: "Bahan Baku", kategori: null, barang: katalogJual.filter((b) => b.jenis === "Bahan Baku") },
+];
+
+export function kelompokJual(cari: string, jenis: string[], kategori: string[]) {
+  const kueri = cari.trim().toLocaleLowerCase("id");
+  return grupJual.flatMap((g) => {
+    const barang = g.barang.filter((b) => (!jenis.length || jenis.includes(b.jenis)) &&
+      (!kategori.length || kategori.includes(b.kategori)) && b.nama.toLocaleLowerCase("id").includes(kueri));
+    return barang.length ? [{ ...g, jumlah: g.barang.length, barang }] : [];
+  });
+}
 export type Baris = { barang: IdBarang; jumlah: string; harga: string; hargaAwal?: string };
 export type Nota = {
   nomor: string;

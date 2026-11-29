@@ -17,6 +17,8 @@ import { Input } from "../../gaya/b/_ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { AksiBaris } from "../_bersama/aksi-baris";
 import { ProductFilter } from "../_bersama/filter";
+import { JudulKelompok } from "../_bersama/kelompok-tabel";
+import { TindakanCetak } from "../_bersama/kirim-wa";
 import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
 import { kartuIsian, latarIsian } from "../_bersama/kartu-catatan";
 import { formatNumber, formatRupiah } from "../_bersama/isian";
@@ -31,7 +33,7 @@ import { usePagingDetail } from "../_bersama/paging-detail";
 import { Angka } from "../bahan-baku/angka";
 import { Kembali } from "../daftar-stok/tampilan";
 import { CetakNota } from "./cetak";
-import { angka, barang, cekStok, katalogJual, pembeliContoh, stokTersedia, subtotal, total, type Baris, type Barang, type Nota } from "./contoh";
+import { angka, barang, cekStok, jenisBarang, kategoriBarang, kelompokJual, pembeliContoh, stokTersedia, subtotal, total, type Baris, type Barang, type Nota } from "./contoh";
 
 import { hargaJual, simpanDaftarNota, usePenjualanContoh } from "./sesi";
 
@@ -42,32 +44,51 @@ const beku = "sticky left-0 z-[1]";
 const statusNota = ["Draf", "Final", "Void"];
 type Aksi = "final" | "hapus" | "void" | "cetak";
 
-function PilihBarang({ nilai, tutup, terapkan }: {
+function PilihBarang({ nilai, tutup, terapkan, daftar, harga }: {
+  daftar: Nota[]; harga: ReturnType<typeof usePenjualanContoh>["harga"];
   nilai: Baris["barang"][]; tutup: () => void; terapkan: (pilihan: Baris["barang"][]) => void;
 }) {
   const [pilihan, pilih] = useState(nilai);
   const [cari, setCari] = useState("");
-  const hasil = katalogJual.filter((p) => p.nama.toLowerCase().includes(cari.trim().toLowerCase()));
+  const [jenis, setJenis] = useState<string[]>([]);
+  const [kategori, setKategori] = useState<string[]>([]);
+  const hasil = kelompokJual(cari, jenis, kategori);
   return (
     <Dialog open onOpenChange={(buka) => { if (!buka) tutup(); }}>
-      <DialogContent className="max-h-[85dvh] max-w-xl min-w-0">
+      <DialogContent className="max-h-[85dvh] min-w-0 sm:max-w-[620px]">
         <DialogTitle>Atur Barang</DialogTitle>
-        <DialogDescription>Pilih barang yang akan dijual.</DialogDescription>
-        <Input type="search" aria-label="Cari barang untuk dijual" placeholder="Cari barang untuk dijual…" value={cari} onChange={(e) => setCari(e.target.value)} />
+        <DialogDescription className="sr-only">Pilih barang yang akan dijual.</DialogDescription>
+        <div className="flex flex-wrap gap-2">
+          <Input type="search" className="min-w-28 flex-1" aria-label="Cari barang untuk dijual" placeholder="Cari barang…" value={cari} onChange={(e) => setCari(e.target.value)} />
+          <ProductFilter label="Jenis" values={jenisBarang} selected={jenis} onChange={setJenis} />
+          <ProductFilter label="Kategori" values={kategoriBarang} selected={kategori} onChange={setKategori} />
+        </div>
         <div className="max-h-[40dvh] min-w-0 overflow-auto rounded-lg border">
-          <Table aria-label="Pilihan barang">
+          <Table aria-label="Pilihan barang" className="max-sm:[&_:is(td,th)]:px-1.5">
             <TableHeader className="sticky top-0 bg-muted"><TableRow>
-              <TableHead scope="col">Pilih</TableHead><TableHead scope="col">Barang</TableHead><TableHead scope="col">Satuan</TableHead>
+              <TableHead scope="col"><span className="sr-only">Pilih</span></TableHead>
+              <TableHead scope="col">Barang</TableHead><TableHead angka scope="col">Stok CK</TableHead>
+              <TableHead scope="col" className="hidden sm:table-cell">Satuan</TableHead><TableHead angka scope="col">Harga Jual</TableHead>
             </TableRow></TableHeader>
-            <TableBody>
-              {hasil.map((p) => <TableRow key={p.id}>
-                <TableCell><input type="checkbox" aria-label={p.nama} checked={pilihan.includes(p.id)}
-                  onChange={(e) => pilih(e.target.checked ? [...pilihan, p.id] : pilihan.filter((id) => id !== p.id))} /></TableCell>
-                <TableCell><TeksSel className="block">{p.nama}</TeksSel><span className="block text-xs text-muted-foreground">{p.jenis}</span></TableCell>
-                <TableCell>{p.satuan}</TableCell>
-              </TableRow>)}
-              {!hasil.length && <TableRow><TableCell colSpan={3}>Tidak ada barang yang cocok.</TableCell></TableRow>}
-            </TableBody>
+            {hasil.map((g) => <TableBody key={g.id}>
+              <JudulKelompok kolom={5} kelompok={{ id: g.id, judul: g.kategori ? "[Contoh] " + g.id : g.id, keterangan: g.kategori }} />
+              {g.barang.map((p) => {
+                const stok = stokTersedia(p.id, daftar);
+                const nominal = hargaJual(p.id, harga);
+                return <TableRow key={p.id}>
+                  <TableCell><input type="checkbox" aria-label={p.nama} checked={pilihan.includes(p.id)}
+                    onChange={(e) => pilih(e.target.checked ? [...pilihan, p.id] : pilihan.filter((id) => id !== p.id))} /></TableCell>
+                  <TableCell>
+                    <span aria-hidden="true"><TeksSel className="block">{p.jenis === "Produk" ? p.varian : p.nama}</TeksSel></span>
+                    <span className="sr-only">{p.nama} · {p.jenis}</span>
+                  </TableCell>
+                  <TableCell angka className={stok < 0 ? merah : undefined}>{formatNumber(stok)}</TableCell>
+                  <TableCell className="hidden sm:table-cell">{p.satuan}</TableCell>
+                  <TableCell angka>{nominal === null ? <span className="text-muted-foreground">Belum ada</span> : formatRupiah(nominal)}</TableCell>
+                </TableRow>;
+              })}
+            </TableBody>)}
+            {!hasil.length && <TableBody><TableRow><TableCell colSpan={5}>Tidak ada barang yang cocok.</TableCell></TableRow></TableBody>}
           </Table>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -230,6 +251,17 @@ export default function Penjualan() {
         <Kembali href={alamat} asal={edit && nota.nomor ? "Detail Penjualan" : judul}
           buka={() => buka(edit && nota.nomor ? daftar.find((d) => d.nomor === nota.nomor) : undefined)} />
       } />
+      {!edit && nota.status === "Final" && <div className="flex justify-end">
+        <TindakanCetak cetak={() => setAksi("cetak")} voidDokumen={() => { setAlasan(""); setAksi("void"); }} dokumen={{
+          judul: "Kirim Nota ke WhatsApp",
+          namaPenerima: nota.pembeli,
+          telepon: "08" + String(pembeliContoh.findIndex((nama) => nama === nota.pembeli) + 2).padStart(8, "0"),
+          pesan: "Halo " + nota.pembeli + ",\nberikut Nota " + nota.nomor + " (" + nota.baris.length +
+            " barang, total " + formatRupiah(total(nota)) + ").\n— Snara Food Central Kitchen",
+          berkas: "Nota-" + nota.nomor + ".pdf",
+          tampilanCetak: ".nota-outlet",
+        }} />
+      </div>}
       {umpan}
       <Card className={kartuIsian}>
         <h2 className="font-semibold">Informasi</h2>
@@ -268,7 +300,7 @@ export default function Penjualan() {
           </> : null}
         </div>
       </section>
-      {pilih && <PilihBarang nilai={nota.baris.map((r) => r.barang)} tutup={() => setPilih(false)} terapkan={(daftar) => {
+      {pilih && <PilihBarang daftar={daftar} harga={harga} nilai={nota.baris.map((r) => r.barang)} tutup={() => setPilih(false)} terapkan={(daftar) => {
         ubah({ baris: daftar.map((id) => nota.baris.find((r) => r.barang === id) ?? {
           barang: id, jumlah: "", harga: String(hargaJual(id, harga) ?? ""), hargaAwal: String(hargaJual(id, harga) ?? ""),
         }) });

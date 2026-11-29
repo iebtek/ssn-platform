@@ -64,6 +64,7 @@ import {
   type Katalog,
 } from "./data";
 import { Cetak } from "./cetak";
+import { TindakanCetak, tanggalPesanWA } from "../_bersama/kirim-wa";
 import { ProductFilter } from "./filter";
 
 type ChoiceProps = {
@@ -673,6 +674,20 @@ function LayarPembelian({
             {labelKembali}
           </Link>
           } />
+          {!faktur && baca && tindakan.includes("cetak") && <div className="flex justify-end">
+            <TindakanCetak cetak={() => setDialog("cetak")}
+              voidDokumen={tindakan.includes("void") ? () => { setAlasan(""); setDialog("void"); } : undefined} dokumen={{
+              judul: "Kirim " + dok.nomor + " ke WhatsApp",
+              namaPenerima: namaSupplier(dok.supplier),
+              telepon: pemasok?.telepon,
+              pesan: "Halo " + namaSupplier(dok.supplier) + ",\nberikut Purchase Order " + dok.nomor +
+                " tanggal " + tanggalPesanWA(dok.tanggal) + " (" + rows.length + " barang" +
+                (data.izin ? ", total " + formatRupiah(dok.total) : "") + ").\n" +
+                "Mohon dikonfirmasi. Terima kasih.\n— Snara Food Central Kitchen",
+              berkas: dok.nomor.replaceAll("/", "-") + ".pdf",
+              tampilanCetak: ".po-cetak",
+            }} />
+          </div>}
           {umpan}
           <div className="flex flex-1 flex-col gap-4">
             <Card className="p4-kartu-isian bg-sidebar p-4 md:p-6">
