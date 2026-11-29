@@ -1,0 +1,14 @@
+[
+  {"name":"Harian selalu masuk target, tidak pernah terlewat","jadwal":{"periode":"hari"},"tanggal":"2026-11-29","sampai":"2026-11-29","sebelum":"2026-11-28","terlewat":null},
+  {"name":"Senin dan Jumat, belum ada opname final","jadwal":{"periode":"minggu","hari":["Senin","Jumat"]},"tanggal":"2026-11-29","sampai":"2026-11-27","terlewat":"2026-11-27"},
+  {"name":"Peringatan hilang saat jadwal berikutnya","jadwal":{"periode":"minggu","hari":["Senin","Jumat"]},"tanggal":"2026-11-30","sampai":"2026-11-30","sebelum":"2026-11-27","terlewat":null},
+  {"name":"Opname final setelah jadwal menghapus peringatan","jadwal":{"periode":"minggu"},"tanggal":"2026-11-29","akhir":"2026-11-25","sampai":"2026-11-23","terlewat":null},
+  {"name":"Dua minggu tanpa mulai memakai Senin 5 Januari","jadwal":{"periode":"minggu","setiap":2},"tanggal":"2026-01-12","sampai":"2026-01-05","terlewat":"2026-01-05"},
+  {"name":"Dua minggu dengan mulai memakai pekan jadwal dibuat","jadwal":{"periode":"minggu","setiap":2,"mulai":"2026-01-12"},"tanggal":"2026-01-26","sampai":"2026-01-26","sebelum":"2026-01-12","terlewat":null},
+  {"name":"Tidak menghitung jadwal sebelum mulai","jadwal":{"periode":"minggu","setiap":2,"mulai":"2026-01-13"},"tanggal":"2026-01-25","sampai":null,"terlewat":null},
+  {"name":"Tanggal bulanan yang tidak ada dilewati","jadwal":{"periode":"bulan","bulanan":"tanggal","tanggal":31},"tanggal":"2026-03-01","sampai":"2026-01-31","terlewat":"2026-01-31"},
+  {"name":"Senin pertama","jadwal":{"periode":"bulan"},"tanggal":"2026-02-01","sampai":"2026-01-05","terlewat":"2026-01-05"},
+  {"name":"Jumat terakhir, dua bulan","jadwal":{"periode":"bulan","setiap":2,"urutan":"terakhir","hari":["Jumat"],"mulai":"2026-02-01"},"tanggal":"2026-04-25","sampai":"2026-04-24","terlewat":"2026-04-24"},
+  {"name":"Bulan tanpa Senin kelima dilewati","jadwal":{"periode":"bulan","urutan":"kelima"},"tanggal":"2026-04-20","sampai":"2026-03-30","terlewat":"2026-03-30"},
+  {"name":"Setiap tiga hari mengikuti tanggal mulai","jadwal":{"periode":"hari","setiap":3,"mulai":"2026-01-20"},"tanggal":"2026-01-24","sampai":"2026-01-23","terlewat":"2026-01-23"}
+]

@@ -32,6 +32,16 @@ export function registerFixtures(test, skip) {
       assert.deepEqual(domain.purchaseOrder(c.ordered, c.state, c.receipts, c.current), c.expected);
     });
   }
+  for (const c of read("opname-jadwal")) {
+    test(c.name, () => {
+      const j = { setiap: 1, hari: ["Senin"], tanggal: 1, urutan: "pertama", bulanan: "hari", ...c.jadwal };
+      assert.equal(domain.jadwalOpnameSampai(j, c.tanggal) ?? null, c.sampai);
+      assert.equal(domain.jatuhJadwalOpname(j, c.tanggal), c.sampai === c.tanggal);
+      if (c.sebelum) assert.equal(domain.jadwalOpnameSebelum(j, c.tanggal), c.sebelum);
+      assert.equal(domain.opnameTerlewat(j, c.tanggal, c.akhir) ?? null, c.terlewat);
+      assert.match(domain.ringkasJadwalOpname(j), new RegExp(j.periode));
+    });
+  }
   for (const c of read("rules")) {
     test(c.source + " — " + c.name, () => {
       const run = () => domain[c.fn](...c.args);

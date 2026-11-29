@@ -13,6 +13,7 @@ import {
   DialogDescription,
   DialogTrigger,
 } from "../../gaya/b/_ui/dialog";
+import { hariIni } from "../_bersama/tanggal-ck";
 import { Isian } from "../_bersama/induk";
 
 const hari = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
@@ -24,6 +25,7 @@ type Jadwal = {
   urutan: string;
   tanggal: number;
   bulanan: string;
+  mulai?: string;
 };
 const awal: Jadwal = {
   setiap: 1,
@@ -190,7 +192,13 @@ export function Frekuensi({ tersimpan }: { tersimpan: unknown }) {
               type="button"
               disabled={!sah}
               onClick={() => {
-                setNilai(draft);
+                const sama = nilai && nilai.setiap === draft.setiap && nilai.periode === draft.periode &&
+                  (draft.periode === "hari" ||
+                    (draft.periode === "minggu" && [...nilai.hari].sort().join() === [...draft.hari].sort().join()) ||
+                    (draft.periode === "bulan" && nilai.bulanan === draft.bulanan &&
+                      (draft.bulanan === "tanggal" ? nilai.tanggal === draft.tanggal
+                        : nilai.hari[0] === draft.hari[0] && nilai.urutan === draft.urutan)));
+                setNilai(sama ? nilai : { ...draft, mulai: hariIni() });
                 setDiganti(true);
                 setUbah(false);
               }}
