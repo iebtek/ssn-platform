@@ -1542,6 +1542,12 @@ Sumber: `BRIEF-REVISI-5-*.md` sampai `BRIEF-REVISI-10-*.md` (berisi jawaban owne
 | 177 | **Istilah berat bahan menyusut**: "Takaran sebelum/setelah ditimbang" (172) diganti **"Berat sebelum diproses"** dan **"Berat setelah diproses"** di semua layar dan cetak `[owner, 29 Nov 2026]` |
 | 178 | **Hapus aman Acuan**. Acuan Packing bisa dihapus bila tidak dipakai di Kemasan jual resep mana pun (bila dipakai, ditolak "Dipakai di N resep"). Produk di Acuan Produksi bisa dihapus bila belum pernah dipakai (tidak ada di Rencana, Log, stok, Penjualan, dan bukan bahan resep lain); bila sudah pernah dipakai, Hapus ditolak dan diarahkan ke **Nonaktifkan** supaya riwayat dan stok aman. Selalu dengan konfirmasi. Draf versi yang belum aktif bisa dibuang tanpa menghapus produknya `[PM, 29 Nov 2026]` |
 | 179 | **Atur satuan kemasan** di Acuan Packing memakai popup seperti Atur kategori (173): tambah, ubah, hapus hanya bila tidak dipakai `[owner, 29 Nov 2026]` |
+| 180 | **Barang Penjualan ke Outlet**: Produk (per varian Kemasan jual) dan Bahan Baku bertanda "Bisa dijual ke Outlet". **Sub Produk tidak bisa dijual**. Barang yang dijual per satuan tetap memakai Acuan Packing nyata (mis. Wonton → "Plastik isi 10 pcs"), sesuai 174 `[owner, 29 Nov 2026]` |
+| 181 | **Alur Penjualan ke Outlet**: Draf → Final (stok CK keluar) → Void (stok kembali). Tahap Dikirim → Diterima outlet ditambahkan saat modul inventory outlet dibuat `[owner, 29 Nov 2026]` |
+| 182 | **Stok kurang saat Final Penjualan boleh** (stok menjadi minus) dengan peringatan berangka sebelum konfirmasi; dikoreksi lewat Log Produksi atau Stok Opname (mengecualikan larangan minus fase 1 khusus Penjualan ke Outlet) `[owner, 29 Nov 2026]` |
+| 183 | **Grup menu Penjualan** dengan submenu **Harga Produk** dan **Penjualan ke Outlet** (mengubah 168 untuk letak Penjualan). Harga jual Outlet diatur di menu **Harga Produk** (bukan di form barang): daftar semua barang yang bisa dijual (180) dengan harga Outlet yang bisa diubah; **semua peran CK** boleh mengubah. Satu harga untuk semua outlet tetap berlaku (73) dan masih bisa diubah per baris di Penjualan `[owner, 29 Nov 2026]` |
+| 184 | **Pembayaran dari outlet belum dicatat** (tanpa status Lunas/Belum lunas) sampai ada kebutuhan `[owner, 29 Nov 2026]` |
+| 185 | **Cetak Penjualan ke Outlet = satu Nota dengan harga** (tanpa Surat Jalan terpisah; menggantikan sebutan surat jalan di 74 dan 87) `[owner, 29 Nov 2026]` |
 
 ---
 
