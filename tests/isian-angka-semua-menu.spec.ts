@@ -62,6 +62,15 @@ async function buatNota(page: Page) {
   await expect(dialog).toHaveCount(0);
 }
 
+async function ubahAcuanProduksi(page: Page) {
+  await tombol(page, "Ubah [Contoh] Bumbu Kencur").click();
+}
+
+async function ubahAcuanPacking(page: Page) {
+  await tombol(page, "Lihat [Contoh] Botol 150 ml").click();
+  await tombol(page, "Ubah").click();
+}
+
 type Isian = {
   menu: string;
   jalur: string;
@@ -71,42 +80,43 @@ type Isian = {
   pilih?: (page: Page) => Locator;
   uang?: boolean;
   bulat?: boolean;
-  gagal?: readonly string[];
 };
-const tandaMinus = ["minus-awal"];
-const masukanBebas = ["c", "spasi", "d", "minus-awal", "minus-akhir"];
-const komaBulat = ["e"];
 const isian: Isian[] = [
-  { menu: "Bahan Baku", jalur: "bahan-baku", peran: "inventory", buka: buatBahan, label: "Harga beli", uang: true, gagal: tandaMinus },
+  { menu: "Bahan Baku", jalur: "bahan-baku", peran: "inventory", buka: buatBahan, label: "Harga beli", uang: true },
   { menu: "Bahan Baku", jalur: "bahan-baku", peran: "inventory", buka: async (page) => {
     await buatBahan(page);
     await tombol(page, "Tambah satuan").click();
-  }, label: "Konversi ke satuan dasar", gagal: tandaMinus, pilih: (page) => page.getByRole("textbox", { name: /^Konversi ke / }).last() },
-  { menu: "Bahan Baku", jalur: "bahan-baku", peran: "inventory", buka: buatBahan, label: "Min", gagal: tandaMinus, pilih: (page) => page.getByRole("textbox", { name: /^Min \(/ }) },
+  }, label: "Konversi ke satuan dasar", pilih: (page) => page.getByRole("textbox", { name: /^Konversi ke / }).last() },
+  { menu: "Bahan Baku", jalur: "bahan-baku", peran: "inventory", buka: buatBahan, label: "Min", pilih: (page) => page.getByRole("textbox", { name: /^Min \(/ }) },
   { menu: "Bahan Baku · Frekuensi opname", jalur: "bahan-baku", peran: "inventory", buka: aturFrekuensi, label: "Ulangi setiap", bulat: true },
-  { menu: "Bahan Baku · Frekuensi opname", jalur: "bahan-baku", peran: "inventory", buka: tanggalBulanan, label: "Tanggal", bulat: true, gagal: ["a", "b", "minus-awal", "minus-akhir"],
+  { menu: "Bahan Baku · Frekuensi opname", jalur: "bahan-baku", peran: "inventory", buka: tanggalBulanan, label: "Tanggal", bulat: true,
     pilih: (page) => page.getByRole("dialog").getByLabel("Tanggal", { exact: true }) },
-  { menu: "Purchase Order", jalur: "purchase-order", peran: "inventory", buka: buatDokumen, label: "Jumlah", gagal: masukanBebas },
-  { menu: "Purchase Order", jalur: "purchase-order", peran: "inventory", buka: buatDokumen, label: "Harga satuan", uang: true, gagal: masukanBebas },
-  { menu: "Faktur Pembelian", jalur: "faktur-pembelian", peran: "inventory", buka: buatDokumen, label: "Diterima", gagal: masukanBebas },
-  { menu: "Faktur Pembelian", jalur: "faktur-pembelian", peran: "inventory", buka: buatDokumen, label: "Harga Beli", uang: true, gagal: masukanBebas },
-  { menu: "Faktur Pembelian", jalur: "faktur-pembelian", peran: "inventory", buka: buatDokumen, label: "Total (Rp)", uang: true, gagal: masukanBebas },
-  { menu: "Stok Opname", jalur: "stok-opname", peran: "inventory", buka: buatDokumen, label: "Jumlah fisik", gagal: masukanBebas,
+  { menu: "Purchase Order", jalur: "purchase-order", peran: "inventory", buka: buatDokumen, label: "Jumlah" },
+  { menu: "Purchase Order", jalur: "purchase-order", peran: "inventory", buka: buatDokumen, label: "Harga satuan", uang: true },
+  { menu: "Faktur Pembelian", jalur: "faktur-pembelian", peran: "inventory", buka: buatDokumen, label: "Diterima" },
+  { menu: "Faktur Pembelian", jalur: "faktur-pembelian", peran: "inventory", buka: buatDokumen, label: "Harga Beli", uang: true },
+  { menu: "Faktur Pembelian", jalur: "faktur-pembelian", peran: "inventory", buka: buatDokumen, label: "Total (Rp)", uang: true },
+  { menu: "Stok Opname", jalur: "stok-opname", peran: "inventory", buka: buatDokumen, label: "Jumlah fisik",
     pilih: (page) => page.getByRole("table").locator("tbody tr").first().getByRole("textbox").first() },
-  { menu: "Stok Terbuang", jalur: "stok-terbuang", peran: "inventory", buka: buatDokumen, label: "Jumlah", gagal: masukanBebas },
-  { menu: "Rencana Produksi", jalur: "rencana-produksi", peran: "inventory", buka: buatRencana, label: "Batch " + minyak, bulat: true, gagal: komaBulat },
-  { menu: "Rencana Produksi", jalur: "rencana-produksi", peran: "inventory", buka: buatRencana, label: "Jumlah Botol 150 ml " + minyak, bulat: true, gagal: komaBulat },
-  { menu: "Log Produksi · Masak", jalur: "log-produksi", peran: "inventory", buka: buatLog, label: "Batch", bulat: true, gagal: komaBulat },
+  { menu: "Stok Terbuang", jalur: "stok-terbuang", peran: "inventory", buka: buatDokumen, label: "Jumlah" },
+  { menu: "Rencana Produksi", jalur: "rencana-produksi", peran: "inventory", buka: buatRencana, label: "Batch " + minyak, bulat: true },
+  { menu: "Rencana Produksi", jalur: "rencana-produksi", peran: "inventory", buka: buatRencana, label: "Jumlah Botol 150 ml " + minyak, bulat: true },
+  { menu: "Log Produksi · Masak", jalur: "log-produksi", peran: "inventory", buka: buatLog, label: "Batch", bulat: true },
   { menu: "Log Produksi · Masak", jalur: "log-produksi", peran: "inventory", buka: buatLog, label: "Hasil Real" },
   { menu: "Log Produksi · Masak", jalur: "log-produksi", peran: "inventory", buka: buatLog, label: "Berat sebelum diproses [Contoh] Kulit Ayam" },
   { menu: "Log Produksi · Masak", jalur: "log-produksi", peran: "inventory", buka: buatLog, label: "Berat setelah diproses [Contoh] Kulit Ayam" },
   { menu: "Log Produksi · Masak", jalur: "log-produksi", peran: "inventory", buka: buatLog, label: "Hasil sampingan" },
-  { menu: "Log Produksi · Packing", jalur: "log-produksi", peran: "inventory", buka: buatPacking, label: "Dipacking [Contoh] Botol 150 ml", bulat: true, gagal: komaBulat },
-  { menu: "Log Produksi · Packing", jalur: "log-produksi", peran: "inventory", buka: buatPacking, label: "Tidak lolos QC [Contoh] Botol 150 ml", bulat: true, gagal: komaBulat },
+  { menu: "Log Produksi · Packing", jalur: "log-produksi", peran: "inventory", buka: buatPacking, label: "Dipacking [Contoh] Botol 150 ml", bulat: true },
+  { menu: "Log Produksi · Packing", jalur: "log-produksi", peran: "inventory", buka: buatPacking, label: "Tidak lolos QC [Contoh] Botol 150 ml", bulat: true },
   { menu: "Log Produksi · Packing", jalur: "log-produksi", peran: "inventory", buka: buatPacking, label: "Terbuang karena gagal QC" },
-  { menu: "Penjualan ke Outlet", jalur: "penjualan-ke-outlet", peran: "inventory", buka: buatNota, label: "Jumlah " + botol, gagal: tandaMinus },
-  { menu: "Penjualan ke Outlet", jalur: "penjualan-ke-outlet", peran: "manager", buka: buatNota, label: "Harga Jual " + botol, gagal: tandaMinus },
-  { menu: "Harga Produk", jalur: "harga-produk", peran: "owner", label: "Harga Jual " + botol, gagal: tandaMinus },
+  { menu: "Penjualan ke Outlet", jalur: "penjualan-ke-outlet", peran: "inventory", buka: buatNota, label: "Jumlah " + botol },
+  { menu: "Penjualan ke Outlet", jalur: "penjualan-ke-outlet", peran: "manager", buka: buatNota, label: "Harga Jual " + botol },
+  { menu: "Harga Produk", jalur: "harga-produk", peran: "owner", label: "Harga Jual " + botol },
+  ...["Takaran [Contoh] Minyak Goreng", "Biaya tambahan (gas, tenaga)", "Hasil standar per batch",
+    "Toleransi waste", "Isi [Contoh] Plastik Vakum 250 g"].map((label): Isian => ({
+    menu: "Acuan Produksi", jalur: "acuan-produksi", peran: "manager", buka: ubahAcuanProduksi, label,
+  })),
+  { menu: "Acuan Packing", jalur: "acuan-packing", peran: "manager", buka: ubahAcuanPacking, label: "Jumlah [Contoh] Botol 150 ml" },
 ];
 
 const tombolUbah = process.platform === "darwin" ? "Meta" : "Control";
@@ -173,15 +183,7 @@ for (const kolom of isian) {
       await input.press("-");
       await periksa("minus-akhir", awalan + "12");
 
-      // Cocokkan daftar gejala dulu agar perubahan perilaku dan kendala otomasi tetap terlihat.
-      if (kolom.gagal) {
-        expect(gagal.map(({ cek }) => cek), JSON.stringify(gagal)).toEqual(kolom.gagal);
-        test.fail(true, "Temuan P9p (" + kolom.gagal.join(", ") + "). Lihat QA-P9p.");
-      }
       expect(gagal).toEqual([]);
     });
   });
 }
-
-test.fixme("Acuan Produksi · aktif setelah P9o digabung", () => {});
-test.fixme("Acuan Packing · aktif setelah P9o digabung", () => {});

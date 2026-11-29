@@ -20,7 +20,7 @@ function nilaiAtribut(atribut) {
 test("isian angka Central Kitchen melewati InputAngka", () => {
   const pelanggaran = [];
   for (const berkas of readdirSync(direktori, { recursive: true })) {
-    if (!berkas.endsWith(".tsx") || berkas === isianBersama) continue;
+    if (!berkas.endsWith(".tsx")) continue;
     const isi = readFileSync(join(fileURLToPath(direktori), berkas), "utf8");
     const sumber = ts.createSourceFile(berkas, isi, ts.ScriptTarget.Latest, true);
     function catat(node, alasan) {
@@ -41,8 +41,12 @@ test("isian angka Central Kitchen melewati InputAngka", () => {
       if (ts.isJsxAttribute(node)) {
         const nama = node.name.getText(sumber);
         const nilai = nilaiAtribut(node);
-        if (nama === "inputMode" && (nilai === "decimal" || nilai === "numeric") ||
-            nama === "type" && nilai === "number") {
+        if (nama === "ketat" || nama === "nonNegatif") {
+          catat(node, `prop ${nama} sudah menjadi bawaan InputAngka`);
+        }
+        const isianAngka = (nama === "inputMode" && (nilai === "decimal" || nilai === "numeric")) ||
+          (nama === "type" && nilai === "number");
+        if (isianAngka && berkas !== isianBersama) {
           catat(node, `${nama}="${nilai}"`);
         }
         if (nama === "onChange" && node.initializer) cariParse(node.initializer);
