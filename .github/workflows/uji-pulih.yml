@@ -10,7 +10,7 @@ permissions:
 jobs:
   belum-aktif:
     if: vars.CADANGAN_AKTIF != 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(vars.CADANGAN_RUNNER == 'github' && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
     steps:
       - run: echo "::warning::Cadangan belum diaktifkan. Isi seluruh secret lalu set CADANGAN_AKTIF ke true."
 
@@ -18,22 +18,15 @@ jobs:
     if: >-
       vars.CADANGAN_AKTIF == 'true' && github.ref == 'refs/heads/main' &&
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(vars.CADANGAN_RUNNER == 'github' && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
     timeout-minutes: 40
-    services:
-      postgres:
-        image: postgres:17
-        ports: ['127.0.0.1:57432:5432']
-        env:
-          POSTGRES_USER: supabase_admin
-          POSTGRES_DB: p6a_drill
-          POSTGRES_HOST_AUTH_METHOD: trust
-        options: --health-cmd "pg_isready -U supabase_admin -d p6a_drill" --health-interval 5s --health-retries 20
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - run: bash scripts/cadangan/install-runner.sh
+      - run: bash scripts/cadangan/ruang-kerja.sh siap
+      - run: bash scripts/cadangan/ruang-kerja.sh postgres
       - name: Buka cadangan terbaru, pulihkan dan cocokkan
         env:
           AGE_IDENTITY: ${{ secrets.AGE_IDENTITY }}
@@ -48,3 +41,6 @@ jobs:
         run: python3 scripts/cadangan/backup.py restore | tee -a "$GITHUB_STEP_SUMMARY"
       - if: failure()
         run: echo "Uji pulih gagal. Periksa langkah merah sebelum memakai cadangan ini." >> "$GITHUB_STEP_SUMMARY"
+      - name: Hapus Postgres dan berkas uji
+        if: always()
+        run: bash scripts/cadangan/ruang-kerja.sh bersihkan postgres

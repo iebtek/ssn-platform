@@ -52,7 +52,7 @@ if (cmd === "preview" || cmd === "serve-test") {
       [
         "start",
         "-x",
-        lane.id === "ssn-ck-jalur-ci" ? kecualikan : kecualikan + ",storage-api,postgres-meta",
+        ["ssn-ck-jalur-ci", "ssn-ck-jalur-ci2"].includes(lane.id) ? kecualikan : kecualikan + ",storage-api,postgres-meta",
       ],
       quiet,
     );
