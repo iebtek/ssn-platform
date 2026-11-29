@@ -1,15 +1,11 @@
 import { tombolUtamaHP } from "../_bersama/tabel";
 import { BarisKerangka, GarisMemuat } from "../_bersama/muat";
 import { BilahFilter } from "../_bersama/bilah-filter";
-import { Pilihan } from "../_bersama/pilihan";
+import { Pagination } from "../_bersama/pagination";
 import { useState, type ReactNode, type UIEvent } from "react";
 import {
   ArrowDownUp,
   Plus,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
   Ellipsis,
   Eye,
   Pencil,
@@ -98,12 +94,6 @@ export function Daftar({
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = Math.min(page, pages);
   const body = filtered.slice((current - 1) * pageSize, current * pageSize);
-  const pager = [
-    { label: "Halaman pertama", target: 1, icon: ChevronsLeft, outside: true },
-    { label: "Halaman sebelumnya", target: current - 1, icon: ChevronLeft },
-    { label: "Halaman berikutnya", target: current + 1, icon: ChevronRight },
-    { label: "Halaman terakhir", target: pages, icon: ChevronsRight, outside: true },
-  ];
 
   return (
     <section className="relative flex min-h-0 flex-1 flex-col gap-4">
@@ -295,35 +285,8 @@ export function Daftar({
             </TableBody>
           </Table>
         </div>{" "}
-        <div className="flex flex-wrap items-center justify-between gap-1 px-1 text-sm sm:gap-2 sm:px-2">
-          <div className="flex items-center gap-1 sm:gap-2">
-            <span className="whitespace-nowrap">Baris per halaman</span>
-            <Pilihan label="Baris per halaman" className="w-auto gap-1 px-1 sm:px-2" value={String(pageSize)}
-              ubah={(nilai) => {
-                setPageSize(Number(nilai));
-                setPage(1);
-              }}
-              opsi={[25, 50, 75, 100].map((n) => ({ value: String(n), label: String(n) }))} />
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="font-medium">
-              {current} dari {pages}
-            </span>
-            {pager.map(({ label, target, icon: Icon, outside }) => (
-              <Button
-                key={label}
-                variant="outline"
-                size="icon"
-                className={outside ? "hidden size-8 lg:flex" : "size-8"}
-                aria-label={label}
-                disabled={target < 1 || target > pages || target === current}
-                onClick={() => setPage(target)}
-              >
-                <Icon />
-              </Button>
-            ))}
-          </div>
-        </div>
+        <Pagination halaman={current} jumlah={pages} ukuran={pageSize} setHalaman={setPage} setUkuran={setPageSize}
+          className="[&>div:last-child]:gap-2" />
       </div>
     </section>
   );

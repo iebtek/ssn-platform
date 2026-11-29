@@ -9,6 +9,20 @@ const AreaGraph = lazy(() => import("../gaya/b/area-graph").then((m) => ({ defau
 const BarGraph = lazy(() => import("../gaya/b/bar-graph").then((m) => ({ default: m.BarGraph })));
 const PieGraph = lazy(() => import("../gaya/b/pie-graph").then((m) => ({ default: m.PieGraph })));
 
+function KerangkaPembelian() {
+  return (
+    <Card aria-busy="true" data-kerangka-pembelian>
+      <CardHeader>
+        <CardTitle>Pembelian 30 hari</CardTitle>
+        <CardDescription>Nilai Faktur Pembelian harian</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div aria-hidden="true" className="aspect-video w-full rounded-lg bg-muted motion-safe:animate-pulse" />
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function Dashboard() {
   const [grafik, tampilkanGrafik] = useState(false);
   useEffect(() => {
@@ -36,7 +50,7 @@ export default function Dashboard() {
       <SectionCards />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-7">
         <div className="min-w-0 lg:col-span-4">
-          {grafik && <Suspense fallback={null}><AreaGraph /></Suspense>}
+          <Suspense fallback={<KerangkaPembelian />}><AreaGraph /></Suspense>
         </div>
         <Card className="lg:col-span-3">
           <CardHeader>

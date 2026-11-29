@@ -4,7 +4,7 @@ import { namaiPenjagaFokus } from "../_bersama/fokus";
 import { useState, type ReactNode } from "react";
 import { Command, CommandInput, CommandList, CommandItem, CommandEmpty } from "../../gaya/b/_ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "../../gaya/b/_ui/popover";
-import { Input } from "../../gaya/b/_ui/input";
+import { InputAngka } from "./input-angka";
 import { Isian } from "./induk";
 import { Button } from "@ssn/ui/components/button";
 import { formatNumber, parseNonNegativeNumber, toBase, type ItemUnits } from "@ssn/domain";
@@ -106,7 +106,7 @@ export function JumlahSatuan({
   return (
     <div className="flex flex-wrap items-end gap-4">
       <Isian label="Jumlah">
-        <Input inputMode="decimal" value={jumlah} onChange={(e) => ubah(e.target.value, satuan)} />
+        <InputAngka value={jumlah} ubah={(nilai) => ubah(nilai, satuan)} />
       </Isian>
       <Isian label="Satuan">
         <Pilihan value={satuan} ubah={(unit) => ubah(jumlah, unit)}
