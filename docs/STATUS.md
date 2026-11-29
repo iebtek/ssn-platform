@@ -24,6 +24,7 @@
 | DEV-P9m bagian C | 19 butir butuh keputusan; 27 butir butuh database fase 2 | ikut finalisasi skema fase 2 |
 | QA-P9h | Simpan Stok Terbuang lambat (unggah foto ±2,6 dtk) | usulan PM menyusul |
 
+- **1 Des dini hari**: ✅ P9j digabung (`c715ecf`): ukur ulang main vs P9j 2 putaran saat laptop sepi (beban 2,3–4,1): pindah pertama lebih cepat di 14/15 menu (Bahan Baku 1,18→0,44 dtk), simpan PO 0,91→0,31 dtk, Faktur 1,14→0,52 dtk, buka relatif sama (semua < 2 dtk); Stok Terbuang simpan masih ±1,05 dtk (3 RPC berurutan) → usulan PM menyusul. Berjalan: C#2 **P9r** Daftar Stok → Inventori Stok (nama + alamat, alamat lama dialihkan).
 - **30 Nov malam**: ✅ P9q digabung: `InputAngka` ketat bawaan, matriks 31 isian (9 menu + Acuan) lulus 360/1280, tes penjaga menolak prop lama. CI main sempat merah: WebKit crash saat laptop penuh (load ±23) dan tes Tanggal P9p `test.fail` yang sudah diperbaiki P9o (salah urut gabung PM, beres oleh P9q).
 - **30 Nov sore (2)**: ✅ P9p digabung (`ab5d940`), ✅ P9o digabung (`12ab70d`), CI cabang hijau. C#1 lanjut P9q (4 isian bilangan bulat ditambah `desimal={0}`, PM setujui perluasan wilayah ke `form-rencana.tsx`/`form-log.tsx`).
 - **30 Nov sore**: ✅ P9m digabung (`72cd028`). P9o (C#1) selesai: Acuan Produksi/Packing + tanggal Frekuensi opname lewat `InputAngka`, tes penjaga statis. P9p (C#2) selesai: tes perilaku 25 isian di 9 menu, 19 bertemuan → brief P9q (`InputAngka` ketat bawaan) untuk C#1. Panel PM: status runner "menganggur" → "idle".
