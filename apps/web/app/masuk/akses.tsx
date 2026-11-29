@@ -8,6 +8,7 @@ import { WorkspaceShell } from "../_kerangka/workspace-shell";
 import { WorkspaceShell as KerangkaPrototipe } from "../gaya/workspace-shell";
 import { GalatMuat } from "../central-kitchen/_bersama/muat";
 
+import { idSesi, pantauAktivitas } from "./aktivitas-sesi";
 import { AksesContext, tujuan, type Akses } from "./sesi";
 
 function areaHalaman(areas: Workspace[], pathname: string) {
@@ -56,6 +57,7 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
   const [akses, setAkses] = useState<AksesPintu>({ status: "memeriksa" });
   const statusTerakhir = useRef<AksesPintu["status"]>("memeriksa");
   const cobaLagi = useRef<(() => void) | null>(null);
+  const layarDibuka = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     // Dokumen 404 statis juga memuat pintu ini. Pertahankan hasil OAuth sampai SDK membacanya.
@@ -88,7 +90,11 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
     if (error && !hilang) history.replaceState({ ...history.state, ssnMasuk: callbackStatus }, "", location.pathname);
     const saved = history.state?.ssnMasuk;
     const callback = saved === "belum" || saved === "dicabut" || saved === "gagal" ? saved : null;
+    const berakhir = login && params[0].get("sesi") === "berakhir";
+    const aktivitas = pantauAktivitas();
+    let sesiDipantau: string | null = null;
     let checking = false;
+    let mengakhiri = false;
     function tampilkan(berikutnya: AksesPintu) {
       statusTerakhir.current = berikutnya.status;
       setAkses(berikutnya);
@@ -97,6 +103,35 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
       alive = false;
       sessionStorage.setItem(tujuan, location.pathname + location.search + location.hash);
       location.replace("/masuk/");
+    }
+    async function akhiriSesi(sudahDiperiksa = false) {
+      if (!alive || mengakhiri) return;
+      mengakhiri = true;
+      try {
+        const auth = db().auth;
+        if (!sudahDiperiksa) {
+          const lama = sesiDipantau;
+          const { data } = await auth.getSession();
+          if (!alive || lama !== sesiDipantau) return;
+          if (data.session && idSesi(data.session.access_token) !== lama) {
+            void periksa(true);
+            return;
+          }
+          if (!aktivitas.cek()) return;
+        }
+        alive = false;
+        aktivitas.berhenti();
+        tampilkan({ status: "memeriksa" });
+        // Supabase meneruskan SIGNED_OUT ke tab lain yang memakai sesi yang sama.
+        await auth.signOut({ scope: "local" });
+      } catch {
+        // Waktu lama tetap mencegah sesi dibuka bila penyimpanan sesi belum terhapus.
+        if (alive) return;
+      } finally {
+        mengakhiri = false;
+      }
+      if (berakhir) tampilkan({ status: "sesi-berakhir" });
+      else location.replace("/masuk/?sesi=berakhir");
     }
     async function periksa(bolehLewatiGalat = false) {
       if (!alive || checking || (!bolehLewatiGalat && statusTerakhir.current === "galat-periksa")) return;
@@ -107,14 +142,25 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
         if (!alive) return;
         if (sessionError) throw sessionError;
         if (!data.session || callback) {
+          sesiDipantau = null;
+          aktivitas.berhenti();
           if (publik && !callback) {
             tampilkan({ status: "masuk" });
           } else if (!login) {
             keMasuk();
           } else {
-            tampilkan({ status: callback ?? "masuk" });
+            tampilkan({ status: callback ?? (berakhir ? "sesi-berakhir" : "masuk") });
           }
           return;
+        }
+        const sesi = idSesi(data.session.access_token);
+        if (sesi !== sesiDipantau) {
+          sesiDipantau = sesi;
+          aktivitas.berhenti();
+          if (sesi && aktivitas.mulai(sesi)) {
+            await akhiriSesi(true);
+            return;
+          }
         }
         const { data: peran, error: roleError, status } = await client.rpc("peran_saya");
         if (!alive) return;
@@ -169,21 +215,45 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
       /* periksa menampilkan kesalahan konfigurasi */
     }
     void periksa(true);
+    const catat = () => { if (alive && aktivitas.catat()) void akhiriSesi(); };
+    layarDibuka.current = () => { if (alive && aktivitas.catat(true)) void akhiriSesi(); };
     const refresh = () => {
-      if (!document.hidden) void periksa();
+      if (document.hidden) {
+        aktivitas.simpan();
+        return;
+      }
+      layarDibuka.current?.();
+      void periksa();
     };
+    const kegiatan = ["pointerdown", "keydown", "input", "scroll"] as const;
+    for (const event of kegiatan) window.addEventListener(event, catat, { capture: true, passive: true });
     window.addEventListener("focus", refresh);
+    window.addEventListener("pagehide", aktivitas.simpan);
+    window.addEventListener("pageshow", refresh);
     document.addEventListener("visibilitychange", refresh);
-    const timer = window.setInterval(refresh, 60_000);
+    const timer = window.setInterval(() => {
+      if (!alive) return;
+      if (aktivitas.cek()) void akhiriSesi();
+      else if (!document.hidden) void periksa();
+    }, 60_000);
     return () => {
       alive = false;
       cobaLagi.current = null;
+      layarDibuka.current = null;
+      aktivitas.simpan();
+      for (const event of kegiatan) window.removeEventListener(event, catat, true);
+      window.removeEventListener("pagehide", aktivitas.simpan);
+      window.removeEventListener("pageshow", refresh);
       unsubscribe?.();
       clearInterval(timer);
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [login, publik, publikTanpaAkar, hilang]);
+
+  useEffect(() => {
+    layarDibuka.current?.();
+  }, [pathname]);
 
   let content: ReactNode = (
     <main aria-label="Memeriksa sesi" aria-busy="true" className="min-h-dvh animate-pulse bg-muted/30" />
