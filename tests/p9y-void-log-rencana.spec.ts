@@ -24,8 +24,10 @@ test("Log Void tampil bersama status lain dan dapat disaring", async ({ page }, 
   await page.getByRole("textbox", { name: "Cari nomor atau produk" }).fill(uji.namaSub);
   const tabel = page.getByRole("table", { name: "Log Produksi", exact: true });
   const daftar = tabel.locator("tbody").getByRole("row");
-  await expect(daftar.getByText("Void", { exact: true })).toBeVisible();
-  await expect(daftar.getByText("Selesai", { exact: true })).toBeVisible();
+  const selesai = daftar.filter({ has: page.getByRole("cell", { name: uji.nomorSelesai, exact: true }) });
+  const voidLog = daftar.filter({ has: page.getByRole("cell", { name: uji.nomorVoid, exact: true }) });
+  await expect(voidLog.getByText("Void", { exact: true })).toBeVisible();
+  await expect(selesai.getByText("Selesai", { exact: true })).toBeVisible();
   if (process.env.P9Y_GAMBAR) {
     await tabel.getByRole("columnheader", { name: "Status", exact: true }).scrollIntoViewIfNeeded();
   }
@@ -35,7 +37,7 @@ test("Log Void tampil bersama status lain dan dapat disaring", async ({ page }, 
   await page.keyboard.press("Escape");
   await expect(daftar).toHaveCount(1);
   await expect(daftar).toContainText(uji.namaSub);
-  await expect(daftar.getByText("Void", { exact: true })).toBeVisible();
+  await expect(voidLog.getByText("Void", { exact: true })).toBeVisible();
 });
 
 test("Void sebagian menjelaskan produk dan menyisakan Rencana Berjalan", async ({ page }, info) => {
@@ -44,7 +46,7 @@ test("Void sebagian menjelaskan produk dan menyisakan Rencana Berjalan", async (
   await page.goto(rencana);
   await page.getByRole("textbox", { name: "Cari tanggal atau produk" }).fill(uji.namaSub);
   const tabel = page.getByRole("table", { name: "Rencana Produksi", exact: true });
-  const berjalan = tabel.getByRole("row").filter({ hasText: "Berjalan" });
+  const berjalan = tabel.getByRole("row").filter({ hasText: uji.kode }).filter({ has: page.getByText("Berjalan", { exact: true }) });
   await berjalan.getByRole("button", { name: /^Lihat rencana / }).click();
   await tombol(page, "Atur Produk").click();
   const atur = page.getByRole("dialog", { name: "Atur Produk" });
@@ -94,6 +96,7 @@ test("Rencana yang seluruh produknya belum dimasak tetap dapat di-Void", async (
   await dialog.getByRole("button", { name: "Void Rencana", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Rencana produksi di-Void." })).toBeVisible();
   await page.getByRole("link", { name: "Kembali ke Rencana Produksi" }).click();
+  await page.getByRole("textbox", { name: "Cari tanggal atau produk" }).fill(uji.nama);
   const tabel = page.getByRole("table", { name: "Rencana Produksi", exact: true });
   await expect(tabel.getByRole("row").filter({ hasText: uji.nama }).getByText("Void", { exact: true })).toBeVisible();
 });

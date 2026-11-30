@@ -79,7 +79,10 @@ export async function fixtureStatusLog() {
   await uji.rpc("ck_selesaikan_log", { id: selesai.id });
   const batal = await masak();
   await uji.rpc("ck_void_log", { id: batal.id, alasan_void: "Contoh dibatalkan" });
-  return { ...uji, selesai: selesai.id, batal: batal.id };
+  const [[logSelesai], [logVoid]] = await Promise.all([selesai.id, batal.id].map((id) =>
+    uji.rpc<{ nomor: string }[]>("ck_log_produksi", { id }),
+  ));
+  return { ...uji, selesai: selesai.id, batal: batal.id, nomorSelesai: logSelesai.nomor, nomorVoid: logVoid.nomor };
 }
 
 export async function fixtureRencana(jumlah = 2, dimasak = true, awalan = "Saus") {

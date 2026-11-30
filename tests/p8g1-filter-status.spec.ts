@@ -79,15 +79,24 @@ test("Log Produksi · status tahap memakai ikon yang sama dengan tabel", async (
   await page.goto("/central-kitchen/log-produksi/");
   await page.getByRole("textbox", { name: "Cari nomor atau produk" }).fill(uji.namaSub);
   const tabel = page.getByRole("table", { name: "Log Produksi" });
-  await expect(tabel.getByText("Selesai", { exact: true })).toBeVisible();
+  const baris = tabel.locator("tbody").getByRole("row");
+  const barisSelesai = baris.filter({ has: page.getByRole("cell", { name: uji.nomorSelesai, exact: true }) });
+  const barisVoid = baris.filter({ has: page.getByRole("cell", { name: uji.nomorVoid, exact: true }) });
+  await expect(barisSelesai.getByText("Selesai", { exact: true })).toBeVisible();
+  await expect(barisVoid.getByText("Void", { exact: true })).toBeVisible();
+  await expect(baris).toHaveCount(2);
   await page.getByRole("button", { name: "Filter Status", exact: true }).click();
   const popup = page.getByRole("dialog", { name: "Status", exact: true });
   for (const nilai of ["Belum dicatat", "Dimasak", "Dipacking", "Selesai", "Void"]) {
     await expect(popup.getByRole("option", { name: nilai, exact: true }).locator("span.rounded-full svg")).toHaveCount(1);
   }
+  const ikonSelesai = barisSelesai.getByText("Selesai", { exact: true }).locator("svg.lucide-circle-check");
+  await expect(ikonSelesai).toHaveCount(1);
+  await expect(popup.getByRole("option", { name: "Selesai", exact: true }).locator("svg.lucide-circle-check")).toHaveCount(1);
   await popup.getByRole("option", { name: "Selesai", exact: true }).click();
-  await expect(tabel.getByText("Selesai", { exact: true })).toBeVisible();
-  await expect(tabel.getByText("Void", { exact: true })).toHaveCount(0);
+  await expect(barisSelesai.getByText("Selesai", { exact: true })).toBeVisible();
+  await expect(barisVoid).toHaveCount(0);
+  await expect(baris).toHaveCount(1);
   await bukti(page, info, "log-produksi");
 });
 
