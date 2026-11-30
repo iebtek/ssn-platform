@@ -19,4 +19,8 @@ Data fiktif diuji di Supabase lokal jalur 3.
 
 Tangkapan terang 360 dan 1280 ada di [qa-screenshot/p11f](qa-screenshot/p11f), mencakup Inventori, Detail Stok varian, dan Beranda.
 
-Tautan Nota diuji dari sisi Inventori terhadap UUID transaksi sebenarnya. Pembukaan Nota yang tepat dari URL itu diuji di cabang P11e pada Chromium 360 dan 1280. Staging, akun Google sungguhan, dan perangkat fisik belum diuji.
+Staging, akun Google sungguhan, dan perangkat fisik belum diuji.
+
+## Gabungan P11c, P11e, dan P11f
+
+P11f menggabungkan `codex/p11e` pada `fa45699`, yang sudah memuat P11c. Di Chromium 360 dan 1280, klik pergerakan Terjual membuka Nota asli dengan nomor dan varian yang sesuai. Regresi Acuan, Penjualan, Inventori, Beranda, alur stok, keseragaman daftar, gaya, serta dialog P9t dan P9x lulus dalam 66 kasus. Dua kasus pengukuran 4G opsional dilewati. Seluruh 777 cek SQL serta typecheck, lint, unit, dan build lulus.

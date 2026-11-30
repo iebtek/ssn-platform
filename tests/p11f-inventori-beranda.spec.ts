@@ -42,11 +42,15 @@ test("P11f · stok produk dan Beranda menampilkan transaksi asli", async ({ page
   await expect(page).toHaveURL(daftar + "?stok=" + produk.id);
   const terjual = page.getByRole("row").filter({ has: page.getByRole("cell", { name: "Terjual", exact: true }) });
   await expect(terjual).toContainText("−2");
-  await expect(terjual.getByRole("link", { name: "Buka " + nomor })).toHaveAttribute("href",
+  const nota = terjual.getByRole("link", { name: "Buka " + nomor, exact: true });
+  await expect(nota).toHaveAttribute("href",
     ck + "penjualan-ke-outlet/?id=" + id + "&stok=" + produk.id);
   await expect(page.getByText("Harga modal rata-rata", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Riwayat Harga Beli" })).toHaveCount(0);
   await gambar(page, "detail-varian");
+  await nota.click();
+  await expect(page.locator("[data-kepala-detail]")).toContainText(nomor);
+  await expect(page.getByRole("table", { name: "Barang Dijual" })).toContainText(produk.nama);
 
   await page.goto(ck);
   await expect(page.getByRole("region", { name: "Daftar Produksi hari ini" }).getByText(nama, { exact: true })).toBeAttached();

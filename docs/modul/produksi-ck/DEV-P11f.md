@@ -10,6 +10,5 @@ Migrasi `20261201002000` menambah kolom di akhir view dan hasil rekap. `20261201
 
 ## Sisa untuk PM
 
-- Gabungkan P11e beserta `7955c62` agar tautan pergerakan Terjual langsung membuka Nota. P11f memeriksa URL terhadap ID dan nomor transaksi yang dipilih.
 - Pratinjau memakai skema Staging. Jadwalkan pemeriksaan data produk dan ringkasan fase 2 setelah migrasi terpasang lewat main.
 - Riwayat Harga Jual menunggu audit T4.
