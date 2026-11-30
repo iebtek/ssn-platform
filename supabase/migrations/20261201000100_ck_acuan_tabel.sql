@@ -1,5 +1,20 @@
 -- Pisahkan perubahan master dan tabel Acuan agar mudah ditinjau sesudah audit.
 
+-- Ubah satuan draf bersama master agar draf lama masih bisa disunting dan difinalkan.
+-- Dokumen final mempertahankan rincian satuan saat transaksi dicatat.
+update ck.stok_opname_baris b
+set rincian_satuan = (b.rincian_satuan - p.satuan_hasil::text) ||
+  jsonb_build_object('g', b.rincian_satuan -> p.satuan_hasil::text)
+from ck.stok_opname d, ck.produk p
+where d.id=b.opname_id and d.status='Draf' and b.jenis_item='produk' and p.id=b.item_id
+  and lower(btrim(p.satuan_hasil)) in ('gram','gr') and b.rincian_satuan ? p.satuan_hasil::text
+  and not (b.rincian_satuan ? 'g');
+
+update ck.stok_terbuang_baris b set satuan='g'
+from ck.stok_terbuang d, ck.produk p
+where d.id=b.terbuang_id and d.status='Draf' and b.jenis_item='produk' and p.id=b.item_id
+  and lower(btrim(p.satuan_hasil)) in ('gram','gr') and b.satuan=p.satuan_hasil;
+
 alter table ck.produk drop constraint produk_jenis_produk_check;
 alter table ck.produk add column dihapus_pada timestamptz,
   add column hasil_real_awal ck.jumlah check (hasil_real_awal >= 0);
