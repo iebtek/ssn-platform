@@ -24,3 +24,7 @@ Staging, akun Google sungguhan, dan perangkat fisik belum diuji.
 ## Gabungan P11c, P11e, dan P11f
 
 P11f menggabungkan `codex/p11e` pada `fa45699`, yang sudah memuat P11c. Di Chromium 360 dan 1280, klik pergerakan Terjual membuka Nota asli dengan nomor dan varian yang sesuai. Regresi Acuan, Penjualan, Inventori, Beranda, alur stok, keseragaman daftar, gaya, serta dialog P9t dan P9x lulus dalam 66 kasus. Dua kasus pengukuran 4G opsional dilewati. Seluruh 777 cek SQL serta typecheck, lint, unit, dan build lulus.
+
+## Setelah kartu HP P10i dan P10j
+
+Setelah menggabungkan P11e `d52bc55`, 16 kasus dari P11f, P9u, dan P9d lulus di Chromium 360 dan 1280. Klik Terjual tetap membuka Nota dengan nomor dan varian yang tepat. Dua kasus pengukuran 4G opsional dilewati. Typecheck, lint, unit, dan build lulus. Berkas migrasi P11e dan P11f tetap sama.
