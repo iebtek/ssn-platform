@@ -37,6 +37,10 @@ const teks = (nilai: Sel) => String(nilai ?? "").trim().replace(/\s+/g, " ");
 const kunci = (nama: string) => teks(nama).toLowerCase();
 const tanpaAwalan = (nama: string) => kunci(nama).replace(/^ck\s*-\s*/, "");
 const slug = (nama: string) => tanpaAwalan(nama).replace(/[^a-z0-9]/g, "");
+const creamyKerry = (nama: string) => kunci(nama) === "bumbu kuah creamy kerry";
+const produkCK = (nama: string) => /^ck\s*-/i.test(nama) || creamyKerry(nama);
+// Keputusan K2 mencakup baris Creamy Kerry yang masih berada di dalam kelompok arsip workbook.
+const produkArsip = ({ nama, arsip }: Grup) => arsip && !creamyKerry(nama);
 const usang = new Set(["makaronipedas", "basreng", "dimsummbg"]);
 const dagang = new Set([
   "miekeritinglombokmerah", "mietelur3ayam", "bubukmachazenlatte22g", "bubukthaiteazenlatte22g",
@@ -154,20 +158,19 @@ export function bacaResepImpor(masukan: MasukanResepImpor) {
   const dilewati: Masalah[] = [], masalah: Masalah[] = [], koreksi: Masalah[] = [], peringatan: Masalah[] = [];
   const pertanyaan: Masalah[] = [], hasilSampingan: Masalah[] = [], subResep: Masalah[] = [], cocokBahan: Masalah[] = [];
   const bahanUnik = new Set<string>();
-  const ck = produkTerbaca.filter(({ nama }) => /^ck\s*-/i.test(nama));
-  const setelahArsip = ck.filter((grup) => !grup.arsip);
+  const ck = produkTerbaca.filter(({ nama }) => produkCK(nama));
+  const setelahArsip = ck.filter((grup) => !produkArsip(grup));
   const setelahUsang = setelahArsip.filter(({ nama }) => !usang.has(slug(nama)));
   const bahanSebelumDagang = setelahUsang.flatMap((grup) => grup.baris.map(({ sel }) => String(sel[kolom.bahan] ?? "")).filter(teks));
   const namaProdukDikenal = new Set([...produkTerbaca, ...produk].map(({ nama }) => tanpaAwalan(nama)));
   const calonSemua = produkTerbaca.filter((grup) => {
-    const { nama, arsip, baris: [awal] } = grup;
+    const { nama, baris: [awal] } = grup;
     const id = slug(nama);
     const bagian = String(awal.sel[kolom.produk] ?? "").split(/\s+(?:dan|&|\+|\/)\s+|[\r\n;]+/i).map(tanpaAwalan);
     const gabungan = (nama.match(/\bck\s*-/gi)?.length ?? 0) > 1 ||
       (!produk.some((p) => kunci(p.nama) === kunci(nama)) && bagian.length > 1 && bagian.every((p) => namaProdukDikenal.has(p)));
-    const kode = id === "bumbukuahcreamykerry" ? "produk-tanpa-awalan-perlu-keputusan"
-      : arsip ? "old-riset" : usang.has(id) ? "produk-usang" : dagang.has(id) ? "dagang-prd-164"
-      : gabungan ? "dua-produk-satu-baris" : !/^ck\s*-/i.test(nama) ? "produk-tanpa-awalan-perlu-keputusan" : null;
+    const kode = produkArsip(grup) ? "old-riset" : usang.has(id) ? "produk-usang" : dagang.has(id) ? "dagang-prd-164"
+      : gabungan ? "dua-produk-satu-baris" : !produkCK(nama) ? "produk-tanpa-awalan-perlu-keputusan" : null;
     if (!kode) return true;
     dilewati.push({ kode, produk: nama, barisExcel: awal.nomor });
     if (kode === "dua-produk-satu-baris" || kode === "produk-tanpa-awalan-perlu-keputusan") {
@@ -281,7 +284,9 @@ export function bacaResepImpor(masukan: MasukanResepImpor) {
       return [{ jenis: "bahan", nama: item.nama, sku: item.sku ?? null, takaran, satuanDasar: unitBahan || null, barisExcel: nomor }];
     });
     if (!resep.length) catat(masalah, "resep-kosong");
-    if (slug(nama) === "dimsumgorengkeju") catat(pertanyaan, "adonan-wonton-tanpa-daun-pre");
+    // RPC impor hanya menerima produk yang sudah ada. Pertahankan rujukan awal untuk diperbaiki sebelum aktivasi.
+    if (slug(nama) === "dimsumgorengkeju")
+      catat(masalah, "sub-resep-tanpa-daun-pre-perlu-dibuat", awal.nomor, "Adonan Wonton tanpa daun Pre");
     graf.set(id, anak);
     return { nama: master?.nama ?? nama, sku: master?.sku ?? null, nomor: 1, status: "Draf", jenis: "Produk",
       satuanDasar: dasar || null, hasilStandar: standar, hasilRealAwal: real,
