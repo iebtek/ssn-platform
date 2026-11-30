@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { acuanPacking, bahan, produk, type Bahan } from "../apps/web/app/central-kitchen/log-produksi/contoh";
-import { aksesProduksi, hariProduksi, tanggalRencana } from "./fixture-produksi-db";
+import { aksesProduksi, hariProduksi } from "./fixture-produksi-db";
 import { sesiUji } from "./local-auth.mjs";
 
-export async function fixtureP8b() {
+export async function fixtureP8b(paralel: number, jumlahPekerja: number) {
   const kode = randomUUID().slice(0, 5);
   const nama = (teks: string) => teks.replace(/^\[Contoh\] /, "") + " " + kode;
   const owner = await sesiUji("qa-p8b-owner-" + kode, "owner", true);
@@ -22,9 +22,8 @@ export async function fixtureP8b() {
     bahan_id: bahanId[id], satuan: b.satuan, qty: b.saldo, harga_satuan: b.harga,
   })) });
 
-  const satuanAda = await rpc<{ id: string; nama: string }[]>("ck_daftar_satuan_kemasan", {});
   const satuan = Object.fromEntries(await Promise.all(["botol", "pouch", "pack"].map(async (n) =>
-    [n, satuanAda.find((s) => s.nama === n)?.id ?? await rpc<string>("ck_atur_satuan_kemasan", { aksi: "tambah", nama: n })] as const,
+    [n, await rpc<string>("ck_atur_satuan_kemasan", { aksi: "tambah", nama: nama(n) })] as const,
   )));
   const satuanKemasan = { botol150: "botol", botol250: "botol", refill: "pouch", vakum: "pack", plastik10: "pack" };
   const kemasan = Object.fromEntries(await Promise.all(Object.entries(acuanPacking).map(async ([id, k]) =>
@@ -54,7 +53,17 @@ export async function fixtureP8b() {
     await rpc("ck_aktifkan_resep", { versi_id, alasan_perubahan: "Fixture database P8b" });
   }
   for (const p of produk) if (p.id !== "wonton") await simpanProduk(p);
-  const tanggal = await tanggalRencana(api);
+  // Spec lain mengambil tanggal kosong terdekat. Tiap pekerja P8b memakai pasangan tanggal sendiri di luar rentang itu.
+  const tanggalTerpakai = new Set((await rpc<{ tanggal: string }[]>("ck_rencana", {})).map((r) => r.tanggal));
+  function tanggalPada(jarak: number) {
+    const hari = new Date(hariProduksi + "T00:00:00Z");
+    hari.setUTCDate(hari.getUTCDate() + jarak);
+    return hari.toISOString().slice(0, 10);
+  }
+  let jarak = 30 + 2 * paralel;
+  while (tanggalTerpakai.has(tanggalPada(jarak)) || tanggalTerpakai.has(tanggalPada(jarak + 1))) jarak += 2 * jumlahPekerja;
+  const tanggal = tanggalPada(jarak);
+  const tanggalBaru = tanggalPada(jarak + 1);
   const simpanInventory = aksesProduksi(inventory.access_token).rpc;
   const { id } = await simpanInventory<{ id: string }>("ck_simpan_rencana", {
     tanggal, baris: [
@@ -69,9 +78,9 @@ export async function fixtureP8b() {
   });
   await simpanProduk(produk[3]);
   return {
-    tanggal, tanggalKosong: await tanggalRencana(api), nomor: rencana.nomor, kode, bahan: (id: Bahan) => nama(bahan[id].nama),
+    tanggal, tanggalBaru, nomor: rencana.nomor, kode, bahan: (id: Bahan) => nama(bahan[id].nama),
     minyak: nama(produk[0].nama), bumbu: nama(produk[1].nama), adonan: nama(produk[2].nama), wonton: nama(produk[3].nama),
-    botol150: nama(acuanPacking.botol150.nama), botol250: nama(acuanPacking.botol250.nama),
+    botol150: nama(acuanPacking.botol150.nama), botol250: nama(acuanPacking.botol250.nama), satuanBotol: nama("botol"),
     pouch: nama(acuanPacking.refill.nama), plastik10: nama(acuanPacking.plastik10.nama),
   };
 }

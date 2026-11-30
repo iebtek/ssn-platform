@@ -21,7 +21,6 @@ async function gambar(page: Page, nama: string) {
 }
 
 test("P11d · Inventory menyimpan Rencana dan Log, Gagal QC, lalu membalik stok", async ({ browser, viewport, baseURL }) => {
-  test.setTimeout(75_000);
   const uji = await fixtureProduksi();
   const context = await browser.newContext({ storageState: await storagePeran("inventory"), viewport, baseURL });
   const page = await context.newPage();
@@ -30,7 +29,10 @@ test("P11d · Inventory menyimpan Rencana dan Log, Gagal QC, lalu membalik stok"
   const pesan = (text: string | RegExp) => expect(page.getByRole("status").filter({ hasText: text })).toBeVisible();
   async function konfirmasi(nama: string, pilihan = "Ya, Simpan") {
     await aksi(nama).click();
-    await page.getByRole("alertdialog").getByRole("button", { name: pilihan, exact: true }).click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("status").filter({ hasText: "Memeriksa patokan opname…" })).toBeHidden({ timeout: 15_000 });
+    await dialog.getByRole("button", { name: pilihan, exact: true }).click();
   }
   try {
     await page.goto(CK + "rencana-produksi/");
@@ -78,6 +80,7 @@ test("P11d · Inventory menyimpan Rencana dan Log, Gagal QC, lalu membalik stok"
 
     await page.goto(CK + "rencana-produksi/");
     const daftar = page.getByRole("table", { name: "Rencana Produksi", exact: true });
+    await page.getByRole("textbox", { name: "Cari tanggal atau produk" }).fill(uji.nama);
     await daftar.getByRole("row").filter({ hasText: uji.nama }).getByRole("button", { name: /Lihat rencana/ }).click();
     await aksi("Void").click();
     const voidRencana = page.getByRole("alertdialog", { name: "Void Rencana?" });
@@ -93,8 +96,10 @@ test("P11d · Inventory menyimpan Rencana dan Log, Gagal QC, lalu membalik stok"
     await expect(isi("Dipacking " + uji.namaPacking)).toHaveValue("5");
     await isi("Tidak lolos QC " + uji.namaPacking).fill("1");
     await aksi("Simpan packing").click();
-    await expect(page.getByRole("alert").filter({ hasText: "Isi Catatan QC" })).toBeVisible();
+    const galatCatatanQC = page.getByRole("alert").filter({ hasText: "Isi Catatan QC" });
+    await expect(galatCatatanQC).toBeVisible();
     await isi("Catatan QC").fill("Wadah bocor");
+    await expect(galatCatatanQC).toBeHidden();
     await aksi("Simpan packing").click();
     await expect(page.getByRole("alert").filter({ hasText: "minimal 1 Foto QC" })).toBeVisible();
     await page.locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "uji.png", mimeType: "image/png", buffer: foto });
