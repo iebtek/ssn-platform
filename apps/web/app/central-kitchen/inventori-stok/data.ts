@@ -104,8 +104,7 @@ export function statusBarang(b: Barang, saldo: number) {
       : "Normal";
 }
 export async function rincianStok(id: string, jenis: Barang["jenis"]) {
-  const harga = await izinHarga();
-  const [kartu, faktur, opname, terbuang, modal, riwayat] = await Promise.all([
+  const [kartu, faktur, opname, terbuang, { harga, modal, riwayat }] = await Promise.all([
     semua((a, b) =>
       bacaCK("ck_kartu_stok")
         .eq("item_id", id)
@@ -121,22 +120,14 @@ export async function rincianStok(id: string, jenis: Barang["jenis"]) {
     semua((a, b) =>
       db().from("ck_stok_terbuang").select("id,nomor,tanggal").order("id").range(a, b),
     ),
-    harga
-      ? db()
-          .from("ck_daftar_stok")
-          .select("harga_modal")
-          .eq("item_id", id)
-          .maybeSingle()
-          .throwOnError()
-      : null,
-    harga && jenis === "bahan"
-      ? semua((a, b) =>
-          bacaCK("ck_riwayat_harga_bahan")
-            .eq("bahan_id", id)
-            .order("id", { ascending: false })
-            .range(a, b),
-        )
-      : [],
+    izinHarga().then(async (harga) => {
+      const [modal, riwayat] = await Promise.all([
+        harga ? db().from("ck_daftar_stok").select("harga_modal").eq("item_id", id).maybeSingle().throwOnError() : null,
+        harga && jenis === "bahan" ? semua((a, b) => bacaCK("ck_riwayat_harga_bahan").eq("bahan_id", id)
+          .order("id", { ascending: false }).range(a, b)) : [],
+      ]);
+      return { harga, modal, riwayat };
+    }),
   ]);
   const dok = new Map<string, { nomor: string; href: string; tanggal: string }>();
   for (const [slug, rows] of [
