@@ -1,0 +1,22 @@
+# QA P10b · Barang pembelian dan filter Acuan Produksi
+
+| Kriteria | Bukti |
+| --- | --- |
+| Purchase Order dan Faktur Pembelian mengikuti urutan kolom mockup | Spec P10b memeriksa urutan kepala tabel, jumlah baris barang, perataan kanan, dan pilihan sembunyi di menu Kolom. |
+| Cari barang dan sorot hasil | Spec mencari nama dengan huruf besar dan spasi, memeriksa dokumen lain tersaring, nama cocok berpindah ke depan dan diberi `mark`, serta daftar lengkap tetap ada pada judul sel. |
+| Database sebelum migrasi | Spec menyimulasikan `42703` untuk PO dan `PGRST204` untuk Faktur. Dokumen tetap terbaca dan kedua sel baru menampilkan “—”. |
+| Acuan Produksi | Spec memeriksa Jenis, Status, Draf, gabungan filter, dan pemulihan daftar setelah pilihan dihapus. Kolom Acuan tetap mengikuti mockup. |
+| Migrasi lokal | 433 cek SQL lulus di Supabase jalur 2, termasuk delapan cek baru untuk urutan, draf kosong, nomor supplier, dan batas akses. |
+| Pemeriksaan kode dan build | Typecheck, lint, tes unit, dan build lulus. Lint mencatat satu peringatan lama di spec P8g3. |
+
+Seluruh 80 hasil tes browser lulus di jalur 2, masing-masing 40 pada Chromium 360 dan 1280 px. Di tiap lebar, lima skenario P10b dan 35 regresi P4, P9t, P8a, P8h1, P9x, dan keseragaman daftar lulus.
+
+Mockup HTML dibuka di Chromium pada tab Purchase Order dan Acuan Produksi (filter). Tangkapan aplikasi memakai Chromium tema terang. Pada 360 px, kolom Barang ditunjukkan setelah tabel digeser secara horizontal. Tes P10b memeriksa lebar halaman dan tes keseragaman membandingkan posisi daftar dengan Supplier.
+
+| Layar | 360 px | 1280 px |
+| --- | --- | --- |
+| Purchase Order | [Gambar](qa-screenshot/p10b/purchase-order-360.png) | [Gambar](qa-screenshot/p10b/purchase-order-1280.png) |
+| Faktur Pembelian | [Gambar](qa-screenshot/p10b/faktur-pembelian-360.png) | [Gambar](qa-screenshot/p10b/faktur-pembelian-1280.png) |
+| Acuan Produksi | [Gambar](qa-screenshot/p10b/acuan-produksi-360.png) | [Gambar](qa-screenshot/p10b/acuan-produksi-1280.png) |
+
+WebKit, HP fisik, login Google, dan pratinjau cabang belum diuji.

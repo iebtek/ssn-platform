@@ -43,6 +43,7 @@ function kosong(): Dok {
     id: "",
     nomor: "",
     nomorSupplier: "",
+    barang: null,
     tanggal: hariIni(),
     status: "Draf",
     supplier: "",
@@ -56,7 +57,7 @@ function kosong(): Dok {
 
 export function Pembelian({ jenis }: { jenis: Jenis }) {
   return (
-    <Suspense fallback={<KerangkaMuat kolom={["Nomor", "Tanggal", "Status", "Supplier", "Aksi"]} />}>
+    <Suspense fallback={<KerangkaMuat kolom={["Nomor", "Tanggal", "Status", "Supplier", "Barang", "Total barang", "Aksi"]} />}>
       <DariAlamat jenis={jenis} />
     </Suspense>
   );
