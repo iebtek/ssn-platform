@@ -81,7 +81,7 @@ for (const { slug, jenis } of kasusStok) {
     }
 
     await page.goto(ck + slug + "/");
-    const cari = page.getByLabel("Cari nomor");
+    const cari = page.getByLabel("Cari nomor atau barang", { exact: true });
     await cari.fill(hapus.nomor);
     const diDaftar = () => expect(page).toHaveURL(alamat(slug));
     let dialog = await konfirmasi(page, hapus.nomor, "Hapus");

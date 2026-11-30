@@ -98,7 +98,7 @@ test("P9x · alasan Void tiga baris dan lebar dialog seragam", async ({ page }, 
   await periksa("Log Produksi", "void-log");
 
   await page.goto(ck + "stok-opname/");
-  await page.getByLabel("Cari nomor").fill(op.nomor);
+  await page.getByLabel("Cari nomor atau barang", { exact: true }).fill(op.nomor);
   await voidDaftar(page, op.nomor);
   await periksa("Stok Opname", "void-opname");
 

@@ -5,6 +5,7 @@ import { CircleCheck, Clock, Eye, Flame, Plus } from "lucide-react";
 import { formatNumber, jumlahRencana, statusRencanaProduksi } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
+import { SelBarang } from "../_bersama/sel-barang";
 import { AksiBaris } from "../_bersama/aksi-baris";
 import { ProductFilter } from "../_bersama/filter";
 import { RentangTanggal, type Periode } from "../_bersama/rentang-tanggal";
@@ -68,8 +69,8 @@ export default function RencanaProduksi() {
         setBuka({ tanggal, baru: true });
       }}><Plus aria-hidden="true" /> Buat Rencana</Button>
     </header>
-    <TabelCK judul="Rencana Produksi" kolom={["Tanggal produksi", "Produk", "Total batch", "Sudah dimasak", "Status"]}
-      kolomAngka={["Produk", "Total batch", "Sudah dimasak"]} aksi page={halaman} setPage={setHalaman}
+    <TabelCK judul="Rencana Produksi" kolom={["Tanggal produksi", "Produk", "Total produk", "Total batch", "Sudah dimasak", "Status"]}
+      kolomAngka={["Total produk", "Total batch", "Sudah dimasak"]} aksi page={halaman} setPage={setHalaman}
       cari={<Input aria-label="Cari tanggal atau produk" placeholder="Cari tanggal atau produk…" value={cari}
         onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />}
       toolbar={<><RentangTanggal nilai={periode} semuaTanggal ubah={(a, b) => { setPeriode([a, b]); setHalaman(1); }} />
@@ -81,7 +82,7 @@ export default function RencanaProduksi() {
         const jumlah = formatNumber(r.produk.length);
         return {
           id: r.tanggal,
-          sel: [<Button key="tanggal" variant="link" className="h-auto p-0 text-foreground" onClick={lihat}>{tanggalTampil}</Button>,
+          sel: [tanggalTampil, <SelBarang key="produk" barang={r.produk.map((p) => cariProduk(p.produk).nama)} cari={cari} />,
             jumlah, formatNumber(r.batch), formatNumber(r.dimasak) + "/" + jumlah, <LencanaRencana key="status" status={r.tahap} />],
           aksi: <AksiBaris nama={"rencana " + tanggalTampil} jumlahMaks={1} tindakan={[{ nama: "Lihat", ikon: Eye, jalankan: lihat }]} />,
         };

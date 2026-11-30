@@ -328,14 +328,14 @@ isOneToOne: false
                   ]
                 },"ck_stok_opname": {
                   Row: {
-                    "alasan_void": string | null,"catatan": string | null,"dibuat_oleh": string,"dibuat_pada": string,"diubah_oleh": string | null,"diubah_pada": string | null,"id": string,"nomor": string,"status": string,"tanggal": string,"void_oleh": string | null,"void_pada": string | null
+                    "alasan_void": string | null,"barang": (string | null)[] | null,"catatan": string | null,"dibuat_oleh": string,"dibuat_pada": string,"diubah_oleh": string | null,"diubah_pada": string | null,"id": string,"nomor": string,"status": string,"tanggal": string,"void_oleh": string | null,"void_pada": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                           "alasan_void"?: string | null,"catatan"?: string | null,"dibuat_oleh"?: string | null,"dibuat_pada"?: string | null,"diubah_oleh"?: string | null,"diubah_pada"?: string | null,"id"?: string | null,"nomor"?: string | null,"status"?: string | null,"tanggal"?: string | null,"void_oleh"?: string | null,"void_pada"?: string | null
+                           "alasan_void"?: string | null,"barang"?: never,"catatan"?: string | null,"dibuat_oleh"?: string | null,"dibuat_pada"?: string | null,"diubah_oleh"?: string | null,"diubah_pada"?: string | null,"id"?: string | null,"nomor"?: string | null,"status"?: string | null,"tanggal"?: string | null,"void_oleh"?: string | null,"void_pada"?: string | null
                          }
                         Update: {
-                           "alasan_void"?: string | null,"catatan"?: string | null,"dibuat_oleh"?: string | null,"dibuat_pada"?: string | null,"diubah_oleh"?: string | null,"diubah_pada"?: string | null,"id"?: string | null,"nomor"?: string | null,"status"?: string | null,"tanggal"?: string | null,"void_oleh"?: string | null,"void_pada"?: string | null
+                           "alasan_void"?: string | null,"barang"?: never,"catatan"?: string | null,"dibuat_oleh"?: string | null,"dibuat_pada"?: string | null,"diubah_oleh"?: string | null,"diubah_pada"?: string | null,"id"?: string | null,"nomor"?: string | null,"status"?: string | null,"tanggal"?: string | null,"void_oleh"?: string | null,"void_pada"?: string | null
                          }
                         Relationships: [
 
@@ -376,14 +376,14 @@ isOneToOne: false
                   ]
                 },"ck_stok_terbuang": {
                   Row: {
-                    "alasan_void": string | null,"catatan": string | null,"dibuat_oleh": string,"dibuat_pada": string,"diubah_oleh": string | null,"diubah_pada": string | null,"id": string,"log_rujukan_id": string | null,"nomor": string,"otomatis_qc": boolean,"status": string,"tanggal": string,"void_oleh": string | null,"void_pada": string | null
+                    "alasan_void": string | null,"barang": (string | null)[] | null,"catatan": string | null,"dibuat_oleh": string,"dibuat_pada": string,"diubah_oleh": string | null,"diubah_pada": string | null,"id": string,"log_rujukan_id": string | null,"nomor": string,"otomatis_qc": boolean,"otomatis_sistem": boolean,"status": string,"tanggal": string,"void_oleh": string | null,"void_pada": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                           "alasan_void"?: string | null,"catatan"?: string | null,"dibuat_oleh"?: string | null,"dibuat_pada"?: string | null,"diubah_oleh"?: string | null,"diubah_pada"?: string | null,"id"?: string | null,"log_rujukan_id"?: string | null,"nomor"?: string | null,"otomatis_qc"?: boolean | null,"status"?: string | null,"tanggal"?: string | null,"void_oleh"?: string | null,"void_pada"?: string | null
+                           "alasan_void"?: string | null,"barang"?: never,"catatan"?: string | null,"dibuat_oleh"?: string | null,"dibuat_pada"?: string | null,"diubah_oleh"?: string | null,"diubah_pada"?: string | null,"id"?: string | null,"log_rujukan_id"?: string | null,"nomor"?: string | null,"otomatis_qc"?: boolean | null,"otomatis_sistem"?: boolean | null,"status"?: string | null,"tanggal"?: string | null,"void_oleh"?: string | null,"void_pada"?: string | null
                          }
                         Update: {
-                           "alasan_void"?: string | null,"catatan"?: string | null,"dibuat_oleh"?: string | null,"dibuat_pada"?: string | null,"diubah_oleh"?: string | null,"diubah_pada"?: string | null,"id"?: string | null,"log_rujukan_id"?: string | null,"nomor"?: string | null,"otomatis_qc"?: boolean | null,"status"?: string | null,"tanggal"?: string | null,"void_oleh"?: string | null,"void_pada"?: string | null
+                           "alasan_void"?: string | null,"barang"?: never,"catatan"?: string | null,"dibuat_oleh"?: string | null,"dibuat_pada"?: string | null,"diubah_oleh"?: string | null,"diubah_pada"?: string | null,"id"?: string | null,"log_rujukan_id"?: string | null,"nomor"?: string | null,"otomatis_qc"?: boolean | null,"otomatis_sistem"?: boolean | null,"status"?: string | null,"tanggal"?: string | null,"void_oleh"?: string | null,"void_pada"?: string | null
                          }
                         Relationships: [
 

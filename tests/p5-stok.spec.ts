@@ -113,7 +113,7 @@ test("P5 · alur stok", async ({ page }) => {
   ]);
   const nomorDraf = await page.getByLabel("Nomor dokumen").inputValue();
   await page.getByRole("link", { name: "Kembali ke Stok Opname" }).click();
-  await page.getByLabel("Cari nomor").fill(nomorDraf);
+  await page.getByLabel("Cari nomor atau barang", { exact: true }).fill(nomorDraf);
   await tombol("Aksi " + nomorDraf).click();
   await page.getByRole("menuitem", { name: "Simpan Final" }).click();
   await tombol("Ya, simpan").click();
@@ -267,8 +267,8 @@ test("P5 · alur stok", async ({ page }) => {
     saldo_akhir: 26995,
   });
   await page.getByRole("link", { name: "Kembali ke Stok Terbuang" }).click();
-  await page.getByLabel("Cari nomor").fill(nomorVoid);
-  await expect(page.getByRole("link", { name: nomorVoid })).toBeVisible();
+  await page.getByLabel("Cari nomor atau barang", { exact: true }).fill(nomorVoid);
+  await expect(tombol("Lihat detail " + nomorVoid)).toBeVisible();
   await expect(tombol("Aksi " + nomorVoid)).toHaveCount(0);
   await page.clock.setFixedTime(new Date("2026-11-27T05:00:00Z"));
   await page.goto("/central-kitchen/inventori-stok/");
@@ -321,7 +321,7 @@ test("P5 · alur stok", async ({ page }) => {
       await call.foto(fotoPath);
     }
     await page.goto("/central-kitchen/stok-" + jenis + "/");
-    await page.getByLabel("Cari nomor").fill(draft.nomor);
+    await page.getByLabel("Cari nomor atau barang", { exact: true }).fill(draft.nomor);
     const aksi = tombol("Aksi " + draft.nomor);
     await aksi.click();
     await expect(page.getByRole("menuitem")).toHaveText([

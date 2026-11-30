@@ -1,12 +1,14 @@
 "use client";
 import { tombolUtamaHP } from "../_bersama/kelas-tabel";
 import { useInfoTelatInput } from "../_bersama/info-telat-input";
+import { AksiBaris } from "../_bersama/aksi-baris";
+import { SelBarang } from "../_bersama/sel-barang";
 import { BilahFilter } from "../_bersama/bilah-filter";
 import { GalatMuat, GarisMemuat, KerangkaMuat } from "../_bersama/muat";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Plus, Check } from "lucide-react";
+import { Eye, Plus, Check } from "lucide-react";
 import { galatKoneksiCK, jalankanCK } from "@ssn/db";
-import { parseNonNegativeNumber } from "@ssn/domain";
+import { formatNumber, parseNonNegativeNumber } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { KepalaDetail } from "../_bersama/kepala-detail";
@@ -21,6 +23,7 @@ import { KonfirmasiStok, type AksiDokumen } from "./konfirmasi-stok";
 import { daftar, detail, FotoWajib, hapusDraf, simpan, type Isian, type Jenis } from "./transaksi";
 const IsianStok = lazy(() => import("./isian-stok"));
 type Dokumen = Awaited<ReturnType<typeof daftar>>[number];
+const kolomPilihan = ["Tanggal", "Barang", "Total barang", "Status"];
 
 
 function useSaldoTanggal(tanggal: string) {
@@ -50,7 +53,7 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
     [akhir, setAkhir] = useState(""),
     [status, setStatus] = useState<string[]>([]),
     [nomor, cariNomor] = useState("");
-  const [kolomDok, setKolomDok] = useState(["Tanggal", "Status"]);
+  const [kolomDok, setKolomDok] = useState(kolomPilihan);
   const [alasanVoid, isiAlasan] = useState(""),
     [galat, setGalat] = useState(""),
     [sibuk, setSibuk] = useState(false),
@@ -327,7 +330,7 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
     docs.galat ||
     katalogData.galat ||
     (id && isi.galat);
-  const kolomDaftar = ["Nomor", ...["Tanggal", "Status"].filter((k) => kolomDok.includes(k)), "Aksi"];
+  const kolomDaftar = ["Nomor", ...kolomPilihan.filter((k) => kolomDok.includes(k)), "Aksi"];
   const pesan = error && error.includes(galatKoneksiCK) ? (
     <GalatMuat galat={error} coba={() => {
       if (galat) {
@@ -390,8 +393,9 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
     setDari, setEdit, setFotoWajib, setGalat, setGalatBaris, setKolomDok, setStatus,
     setSukses, sibuk, so, status, ubahDariDaftar,
   } = useLayarStok(props);
+  const kata = nomor.trim().toLowerCase();
   const dasarDaftar = (docs.data ?? []).filter((d) =>
-    d.nomor.toLowerCase().includes(nomor.toLowerCase()) &&
+    (d.nomor.toLowerCase().includes(kata) || d.barang?.some((b) => b?.toLowerCase().includes(kata))) &&
     (!dari || d.tanggal >= dari) && (!akhir || d.tanggal <= akhir),
   );
   if (!id && !edit)
@@ -418,8 +422,8 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
           cari={
             <Input
               className="h-8 w-40 max-w-full lg:w-56"
-              aria-label="Cari nomor"
-              placeholder="Cari nomor…"
+              aria-label="Cari nomor atau barang"
+              placeholder="Cari nomor atau barang…"
               value={nomor}
               onChange={(e) => cariNomor(e.target.value)}
             />
@@ -446,7 +450,7 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
             <ProductFilter
               columns
               label="Kolom"
-              values={["Tanggal", "Status"]}
+              values={kolomPilihan}
               selected={kolomDok}
               onChange={setKolomDok}
             />
@@ -456,28 +460,31 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
           <p role="alert">Periksa urutan tanggal.</p>
         ) : docs.data ? (
           <Tabel
-            periode={dari + "/" + akhir}
+            periode={dari + "/" + akhir + "/" + kata}
             rapat
+            kolomAngka={["Total barang"]}
             kolom={kolomDaftar}
             baris={dasarDaftar
               .filter((d) => !status.length || status.includes(d.status))
               .map((d) => ({
                 id: d.id,
                 sel: [
-                  d.status === "Void" ? (
-                    <a key="nomor" className="underline" href={"?id=" + d.id}>
-                      {d.nomor}
-                    </a>
-                  ) : (
-                    d.nomor
-                  ),
+                  d.nomor,
                   ...(kolomDok.includes("Tanggal")
                     ? [tanggalTabel(d.tanggal)]
                     : []),
+                  ...(kolomDok.includes("Barang") ? [
+                    <SelBarang key="barang" barang={d.barang?.filter((b): b is string => b !== null) ?? []} cari={nomor} />,
+                  ] : []),
+                  ...(kolomDok.includes("Total barang") ? [d.barang ? formatNumber(d.barang.length) : "—"] : []),
                   ...(kolomDok.includes("Status")
                     ? [<StatusDokumen key="s" nilai={d.status} />]
                     : []),
-                  d.status !== "Void" && (
+                  d.status === "Void" ? (
+                    <AksiBaris key="aksi" nama={d.nomor} jumlahMaks={1} tindakan={[
+                      { nama: "Lihat detail", ikon: Eye, jalankan: () => arah(d.id) },
+                    ]} />
+                  ) : (
                     <Aksi
                       key="aksi"
                       nama={d.nomor}
