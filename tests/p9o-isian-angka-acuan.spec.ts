@@ -1,3 +1,4 @@
+import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 async function posisiKursor(isian: Locator, posisi?: number) {
@@ -59,6 +60,7 @@ const modal = (page: Page, label: string) => page.locator("[data-kotak-ringkasan
 
 test("Acuan Produksi mengelompokkan ulang takaran dan hasil serta menghitung modal", async ({ page, browserName }) => {
   await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
+  await acuanContohUntukTes(page);
   await page.goto("/central-kitchen/acuan-produksi/");
   await tombol(page, "Ubah [Contoh] Bumbu Kencur").click();
   const hasil = page.getByRole("textbox", { name: "Hasil standar per batch", exact: true });
@@ -96,6 +98,7 @@ test("Acuan Produksi mengelompokkan ulang takaran dan hasil serta menghitung mod
 });
 
 test("Acuan Packing mengelompokkan ulang jumlah dan menghitung modal", async ({ page, browserName }) => {
+  await acuanContohUntukTes(page);
   await page.goto("/central-kitchen/acuan-packing/");
   await tombol(page, "Lihat [Contoh] Botol 150 ml").click();
   await tombol(page, "Ubah").click();
