@@ -1,6 +1,6 @@
 # QA P9x — Dialog Void dan Hapus
 
-Pengujian memakai Supabase lokal jalur 2 dan data fiktif. Spec P9x lulus 4/4 di Chromium 360 dan 4/4 di Chromium 1280.
+Pengujian memakai Supabase lokal jalur 2 dan data fiktif. Kelima skenario P9x lulus di Chromium 360 dan 1280 (10/10).
 
 | Kriteria | Bukti |
 | --- | --- |
@@ -10,11 +10,15 @@ Pengujian memakai Supabase lokal jalur 2 dan data fiktif. Spec P9x lulus 4/4 di 
 | Hapus tertolak menjelaskan pemakaian dan membuka Detail Stok | Tes memakai RPC lokal, melihat “Stok masih 1 Galon”, lalu mengikuti tautan sampai heading Detail Stok dan nama bahan uji |
 | PO dan Faktur Draf dirujuk dengan nomor dan ID dokumen yang sesuai | Tes membuat kedua dokumen, meminta Hapus supplier yang dipakai, dan memeriksa kedua tautan |
 | Void Rencana meminta alasan dan mempertahankan baris yang sudah dimasak | Tes memakai contoh 1/3, mengisi alasan sebelum konfirmasi, lalu memeriksa hasil 1/1 |
+| Penolakan Hapus Acuan Produksi mengikuti PRD 178 | Tes memeriksa tawaran Nonaktifkan, riwayat versi sesudah konfirmasi, serta tombol Batal saat produk sudah nonaktif. |
 | Typecheck, lint, unit, dan build | Lolos. Lint masih melaporkan satu peringatan lama pada `tests/p8g3-kelompok-wa.spec.ts` |
 
 ## Regresi Chromium 360
 
-Putaran pertama mencatat 22 lolos dan 4 gagal. Tiga kegagalan P9t berasal dari pilihan dialog berdasarkan peran atau judul lama. Satu kegagalan P7k terjadi saat Escape pada konfirmasi Hapus ikut menutup dialog Atur Kategori. Setelah alur penutupan diperbaiki, P7k lulus ulang di Chromium 360 dan 1280. Lihat [Sisa untuk PM](DEV-P9x.md#sisa-untuk-pm) untuk berkas tes yang menunggu persetujuan penyesuaian.
+- P9t lulus di kedua berkas, termasuk cek Batal, posisi gulir, perubahan status dan penghapusan dari daftar. P7k lulus di 360 dan 1280 setelah perbaikan Escape pada konfirmasi Hapus kategori.
+- Pemeriksaan aksesibilitas P8a menemukan kontras 3,85:1 pada teks tombol Hapus kategori di tema terang. Setelah memakai warna Hapus Draf PO, pemeriksaan aksesibilitas P8a lulus ulang pada tema terang dan gelap di Chromium 360 dan 1280. Pada build akhir, keempat berkas yang pencarinya disesuaikan dijalankan bersama di Chromium 360. Seluruh 25 skenario lulus. [Daftar penyesuaian tes](DEV-P9x.md#tes-lama-yang-disesuaikan).
+
+Di luar empat spec tersebut, alur lama `p8b-produksi.spec.ts` pada tema terang berhenti di dialog Void Rencana setelah 120 detik. Kotak alasan kosong dan tombol konfirmasi nonaktif. Tes memakai opsi berhenti setelah kegagalan pertama, sehingga tema gelap belum berjalan. Pencari dialognya sudah benar. Dua langkah pengisian alasan yang diperlukan tercatat di [Sisa untuk PM](DEV-P9x.md#sisa-untuk-pm).
 
 ## Tangkapan layar
 
@@ -25,6 +29,7 @@ Putaran pertama mencatat 22 lolos dan 4 gagal. Tiga kegagalan P9t berasal dari p
 | Void Log | [Gambar](qa-screenshot/p9x/void-log-360.png) | [Gambar](qa-screenshot/p9x/void-log-1280.png) |
 | Void Stok Opname | [Gambar](qa-screenshot/p9x/void-opname-360.png) | [Gambar](qa-screenshot/p9x/void-opname-1280.png) |
 | Hapus bahan tertolak | [Gambar](qa-screenshot/p9x/hapus-ditolak-360.png) | [Gambar](qa-screenshot/p9x/hapus-ditolak-1280.png) |
+| Hapus Acuan Produksi yang pernah dipakai | [Gambar](qa-screenshot/p9x/hapus-acuan-tertolak-360.png) | [Gambar](qa-screenshot/p9x/hapus-acuan-tertolak-1280.png) |
 
 ## Belum diuji
 

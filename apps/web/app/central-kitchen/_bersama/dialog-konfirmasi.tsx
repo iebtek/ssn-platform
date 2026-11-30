@@ -9,6 +9,8 @@ import {
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 
+const tombolMerah = "bg-red-900 text-background hover:bg-red-800 dark:bg-red-300 dark:hover:bg-red-200";
+
 type Konfirmasi = {
   open: boolean;
   nama: string;
@@ -38,15 +40,16 @@ export function DialogVoid({ open, nama, deskripsi, sibuk, tutup, konfirmasi, la
         </Field>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={sibuk}>Batal</AlertDialogCancel>
-          <Button variant="destructive" disabled={sibuk || !alasan.trim()} onClick={() => void konfirmasi()}>{labelAksi}</Button>
+          <Button variant="destructive" className={tombolMerah} disabled={sibuk || !alasan.trim()} onClick={() => void konfirmasi()}>{labelAksi}</Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   );
 }
 
-export function DialogHapus({ open, nama, deskripsi, sibuk, tutup, konfirmasi, labelAksi = "Ya, hapus", tertolak, children }: Konfirmasi & {
+export function DialogHapus({ open, nama, deskripsi, sibuk, tutup, konfirmasi, labelAksi = "Ya, hapus", tertolak, tindakanTertolak, children }: Konfirmasi & {
   tertolak?: boolean;
+  tindakanTertolak?: ReactNode;
   children?: ReactNode;
 }) {
   const batal = useRef<HTMLButtonElement>(null);
@@ -64,7 +67,7 @@ export function DialogHapus({ open, nama, deskripsi, sibuk, tutup, konfirmasi, l
         {children}
         <AlertDialogFooter>
           <AlertDialogCancel ref={batal} disabled={sibuk}>Batal</AlertDialogCancel>
-          {!tertolak && <Button variant="destructive" disabled={sibuk} onClick={() => void konfirmasi()}>{labelAksi}</Button>}
+          {tertolak ? tindakanTertolak : <Button variant="destructive" className={tombolMerah} disabled={sibuk} onClick={() => void konfirmasi()}>{labelAksi}</Button>}
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

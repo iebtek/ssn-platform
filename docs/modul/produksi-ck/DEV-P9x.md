@@ -1,6 +1,6 @@
 # DEV P9x — Dialog Void dan Hapus
 
-`DialogVoid` dan `DialogHapus` mengikuti struktur AlertDialog di versi awal `stok-opname/konfirmasi-stok.tsx:29–83`. Keduanya memakai lebar dan footer bawaan. Alasan Void memakai `FieldLabel` dan `Textarea` tiga baris. Aksi merah menunggu alasan berisi teks. Untuk Hapus tertolak, hanya tombol Batal dan tautan yang tersedia.
+`DialogVoid` dan `DialogHapus` mengikuti struktur AlertDialog di versi awal `stok-opname/konfirmasi-stok.tsx:29–83`. Keduanya memakai lebar dan footer bawaan. Alasan Void memakai `FieldLabel` dan `Textarea` tiga baris. Aksi Void menunggu alasan berisi teks. Tombol konfirmasi merah memakai warna terang dan gelap dari tombol Hapus Draf PO pada versi awal `purchase-order/isian-pembelian.tsx:780`. Untuk Bahan Baku dan master lain di `_bersama/induk.tsx`, mode tertolak menampilkan pemakaian, tautan yang sesuai dan tombol Batal. Acuan Produksi memakai slot `tindakanTertolak` untuk menawarkan Nonaktifkan selama produk masih aktif, sesuai PRD 178. Riwayat versi tetap bisa dibuka setelah produk dinonaktifkan.
 
 ## Audit pemakai
 
@@ -16,15 +16,23 @@ Jalur aplikasi relatif ke `apps/web/app/central-kitchen/`. Nomor baris mengacu p
 | Contoh gaya CK | `_bersama/dokumen.tsx:174–190` | Void |
 | Bahan Baku, Supplier, dan Data Pembeli | `_bersama/induk.tsx:342–379` | Hapus, termasuk mode tertolak |
 | Kategori bahan, kategori produk, dan satuan kemasan | `_bersama/atur-kategori.tsx:117–139` | Hapus |
-| Acuan Produksi | `acuan-produksi/page.tsx:195–232` | Hapus draf dan Hapus produk |
+| Acuan Produksi | `acuan-produksi/page.tsx:195–232` | Hapus draf dan Hapus produk, termasuk penolakan dan tindakan Nonaktifkan |
 | Acuan Packing | `acuan-packing/page.tsx:212–224` | Hapus, termasuk mode tertolak |
 
 `ck_hapus_bahan` mengembalikan ID barang untuk pemakaian stok. Inventori Stok membaca ID tersebut di `?stok=`. Jumlah memakai format Indonesia dan satuan dasar dari daftar Bahan Baku. PO dan Faktur memakai ID dokumen di `?id=`.
 
 `apps/web/dialog-seragam.test.mjs` ikut perintah `pnpm test` yang sudah dijalankan CI. Tes memeriksa label atau nama isian Alasan Void dan judul konfirmasi Hapus atau Void di luar komponen bersama.
 
+## Tes lama yang disesuaikan
+
+| Berkas | Penyesuaian |
+| --- | --- |
+| `tests/p9t-konfirmasi-di-daftar.spec.ts` | Menemukan konfirmasi Hapus dan Void PO/Faktur melalui peran dan judul lengkap dialog. |
+| `tests/p9t-konfirmasi-di-daftar-a.spec.ts` | Menemukan konfirmasi Hapus produk Acuan terpisah dari pemilih bahan. |
+| `tests/p8a-acuan.spec.ts` | Memilih dialog Hapus kategori, produk dan packing, pesan penolakan pemakaian, serta tombol Batal di dialog packing. |
+| `tests/p8h1-filter-cetak.spec.ts` | Memilih dialog Hapus Acuan Packing berdasarkan judul dan peran baru, lalu kembali ke form lewat Batal. |
+
 ## Sisa untuk PM
 
 - Integrasikan penyimpanan alasan Void Rencana ke skema fase 2 bersama penyimpanan Rencana. Saat ini alasannya tersimpan di data contoh.
-- Konfirmasi cakupan keputusan 3 B untuk Acuan Produksi. Dialog Hapus tertolak dari RPC hanya menampilkan pesan, tautan dan Batal. Alur lokal Nonaktifkan untuk produk Acuan yang sudah dipakai masih mengikuti PRD 178.
-- Izin untuk menyesuaikan tes lama. `tests/p9t-konfirmasi-di-daftar.spec.ts:96,114–126` dan `tests/p9t-konfirmasi-di-daftar-a.spec.ts:242,262–265` masih memakai peran atau judul dialog lama. `tests/p8a-acuan.spec.ts:398,487,536` dan `tests/p8h1-filter-cetak.spec.ts:144–147` juga memeriksa lokasi atau label lama. `tests/p8b-produksi.spec.ts:598,630` perlu mengisi alasan sebelum konfirmasi Void Rencana.
+- Pada integrasi Rencana, `tests/p8b-produksi.spec.ts:598` dan `:630` perlu mengisi Alasan Void sebelum menekan tombol konfirmasi. Ini penambahan langkah interaksi di luar penyesuaian pencari judul/peran yang diizinkan PM. Berkas ini juga dipakai P9y.

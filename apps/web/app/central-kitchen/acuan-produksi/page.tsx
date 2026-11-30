@@ -215,21 +215,12 @@ export default function AcuanProduksi() {
         </DialogFooter>
       </DialogContent>
     </Dialog>}
-    {sasaranHapus && !dipakai && <DialogHapus open nama="produk"
-      deskripsi={sasaranHapus.nama + " dan semua versi resepnya akan dihapus."}
+    {sasaranHapus && <DialogHapus open nama="produk" tertolak={!!dipakai}
+      deskripsi={dipakai
+        ? sasaranHapus.nama + " tidak bisa dihapus karena sudah pernah dipakai." +
+          (sasaranHapus.aktif ? " Nonaktifkan untuk mempertahankan riwayat dan stok." : " Produk sudah nonaktif.")
+        : sasaranHapus.nama + " dan semua versi resepnya akan dihapus."}
+      tindakanTertolak={sasaranHapus.aktif && <Button variant="outline" onClick={selesaikanHapus}>Nonaktifkan</Button>}
       tutup={() => setCalonHapus(undefined)} konfirmasi={selesaikanHapus} labelAksi="Hapus produk" />}
-    {sasaranHapus && dipakai && <Dialog open onOpenChange={(buka) => { if (!buka) setCalonHapus(undefined); }}>
-      <DialogContent showCloseButton={false}>
-        <DialogHeader>
-          <DialogTitle>Produk sudah dipakai</DialogTitle>
-          <DialogDescription>{sasaranHapus.nama} sudah dipakai. Nonaktifkan untuk mempertahankan riwayat dan stok.</DialogDescription>
-        </DialogHeader>
-        <DialogFooter className="flex-row flex-wrap">
-          {sasaranHapus.aktif && <Button className={tombolUtamaHP + " mr-auto"}
-            variant="outline" onClick={selesaikanHapus}>Nonaktifkan</Button>}
-          <Button className={tombolUtamaHP} variant="outline" onClick={() => setCalonHapus(undefined)}>Batal</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>}
   </div>;
 }

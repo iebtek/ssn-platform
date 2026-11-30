@@ -81,7 +81,7 @@ for (const { jenis, jalur, judul, status, baris } of menu) {
       await tombol(page, "Aksi " + nomor).click();
       const sebelum = await posisi();
       await page.getByRole("menuitem", { name: aksi, exact: true }).click();
-      const popup = page.getByRole(aksi === "Void" || aksi === "Cetak" ? "dialog" : "alertdialog", { name: dialog, exact: true });
+      const popup = page.getByRole(aksi === "Cetak" ? "dialog" : "alertdialog", { name: dialog, exact: true });
       await expect(popup).toBeVisible();
       await expect(page).toHaveURL(urlDaftar);
       await expect(tabel).toBeVisible();
@@ -111,18 +111,18 @@ for (const { jenis, jalur, judul, status, baris } of menu) {
       bacaBaris.push(route.request().url());
       return route.continue();
     });
-    const hapus = await pilihAksi(drafHapus.nomor, "Hapus", "Hapus Draf " + judul);
+    const hapus = await pilihAksi(drafHapus.nomor, "Hapus", "Hapus Draf " + judul + "?");
     await gambar(page, info, jalur + "-hapus");
     await batal(hapus, drafHapus.nomor, "Draf");
-    await pilihAksi(drafHapus.nomor, "Hapus", "Hapus Draf " + judul);
+    await pilihAksi(drafHapus.nomor, "Hapus", "Hapus Draf " + judul + "?");
     await hapus.getByRole("button", { name: "Ya, Hapus", exact: true }).click();
     await expect(row(drafHapus.nomor)).toHaveCount(0);
     await expect(page.getByRole("status").filter({ hasText: drafHapus.nomor })).toContainText("dihapus.");
     await expect(page).toHaveURL(urlDaftar);
 
-    const voidDialog = await pilihAksi(tersimpan.nomor, "Void", "Void " + judul);
+    const voidDialog = await pilihAksi(tersimpan.nomor, "Void", "Void " + judul + "?");
     await batal(voidDialog, tersimpan.nomor, status);
-    await pilihAksi(tersimpan.nomor, "Void", "Void " + judul);
+    await pilihAksi(tersimpan.nomor, "Void", "Void " + judul + "?");
     const konfirmasiVoid = voidDialog.getByRole("button", { name: "Void Dokumen", exact: true });
     await expect(konfirmasiVoid).toBeDisabled();
     await voidDialog.getByLabel("Alasan Void").fill("Dibatalkan untuk uji daftar");
