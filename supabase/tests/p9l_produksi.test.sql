@@ -1,0 +1,179 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path=public,extensions;
+select no_plan();
+select is((select mulai from ck.aturan_stok_produksi),null::date,'cut-off produksi bawaan kosong');
+insert into public.undangan(alamat,peran)
+select 'p9l-'||r||chr(64)||'example.test',r from unnest(enum_range(null::public.peran)) r;
+insert into auth.users(id,email,raw_app_meta_data)
+select md5('p9l-'||r)::uuid,'p9l-'||r||chr(64)||'example.test','{"provider":"google"}'
+from unnest(enum_range(null::public.peran)) r;
+create function pg_temp.id(n text) returns uuid language sql immutable as $$select md5('p9l:'||n)::uuid$$;
+create function pg_temp.hari() returns date language sql stable as $$select (now() at time zone 'Asia/Jakarta')::date$$;
+insert into ck.bahan(id,sku,nama,harga_modal_awal) values
+(pg_temp.id('tepung'),'P9L-T','Tepung Uji Log',10),(pg_temp.id('botol'),'P9L-B','Botol Uji Log',2);
+insert into ck.bahan_satuan(bahan_id,urutan,satuan,konversi_ke_dasar) values
+(pg_temp.id('tepung'),1,'g',1),(pg_temp.id('botol'),1,'pcs',1);
+insert into ck.stok_saldo(jenis_item,item_id,harga_modal)
+select 'bahan',id,harga_modal_awal from ck.bahan where id in (pg_temp.id('tepung'),pg_temp.id('botol'));
+insert into ck.produk(id,kode,nama,jenis_produk,satuan_hasil) values
+(pg_temp.id('utama'),'P9L-U','Saus Uji Log','Produk','g'),
+(pg_temp.id('sub'),'P9L-S','Adonan Uji Log','Sub Produk','g'),
+(pg_temp.id('samping'),'P9L-M','Remah Uji Log','Sub Produk','g'),
+(pg_temp.id('pakai-samping'),'P9L-X','Resep Remah Uji','Sub Produk','g');
+set local role authenticated;
+select set_config('request.jwt.claim.sub',md5('p9l-owner')::uuid::text,true);
+create temp table simpan(nama text primary key,data jsonb);
+create function pg_temp.simpan_id(n text) returns uuid language sql as $$select (data->>'id')::uuid from simpan where nama=n$$;
+insert into simpan values ('packing',jsonb_build_object('id',ck_simpan_acuan_packing(jsonb_build_object(
+  'nama','Wadah Uji','satuan_kemasan_id',ck_atur_satuan_kemasan('{"aksi":"tambah","nama":"botol uji"}'),
+  'bahan',jsonb_build_array(jsonb_build_object('bahan_id',pg_temp.id('botol'),'jumlah',1))))));
+insert into simpan select p,ck_aktifkan_resep(jsonb_build_object('alasan_perubahan','Uji','versi_id',
+  ck_simpan_draf_resep(jsonb_build_object('produk_id',pg_temp.id(p),'hasil_standar',100,'biaya_tambahan_pct',10,
+    'hasil_sampingan_id',case when p='utama' then pg_temp.id('samping') end,
+    'baris',jsonb_build_array(jsonb_build_object('jenis_item',case when p='pakai-samping' then 'produk' else 'bahan' end,
+      'item_id',pg_temp.id(case when p='pakai-samping' then 'samping' else 'tepung' end),'takaran',80)),
+    'kemasan',case when p='utama' then jsonb_build_array(jsonb_build_object('acuan_packing_id',pg_temp.simpan_id('packing'),'isi',10))
+      else '[]'::jsonb end)))) from unnest(array['utama','sub','pakai-samping']) p;
+select is((select (data->>'modal_standar_per_satuan')::numeric from simpan where nama='pakai-samping'),0::numeric,
+ 'hasil sampingan tanpa resep dapat menjadi sumber bermodal nol');
+insert into simpan select 'varian',jsonb_build_object('id',id) from ck_produk where produk_induk_id=pg_temp.id('utama');
+
+create function pg_temp.rencana(t date,b numeric) returns jsonb language sql as $$
+select ck_simpan_rencana(jsonb_build_object('tanggal',t,'baris',jsonb_build_array(
+  jsonb_build_object('produk_id',pg_temp.id('utama'),'batch',b,'pic','Tim CK','packing',
+    jsonb_build_array(jsonb_build_object('varian_id',pg_temp.simpan_id('varian'),'jumlah',5))),
+  jsonb_build_object('produk_id',pg_temp.id('sub'),'batch',1,'pic','Tim CK'))))
+$$;
+create function pg_temp.masak() returns jsonb language sql as $$
+select ck_simpan_log_masak(jsonb_build_object('rencana_baris_id',pg_temp.simpan_id('baris-utama'),
+  'tanggal',pg_temp.hari(),'hasil_real',100,'hasil_sampingan_qty',5))
+$$;
+create function pg_temp.packing(n integer,gagal integer,foto jsonb default '[]',dibuang integer default 0) returns jsonb language sql as $$
+select ck_simpan_packing(jsonb_build_object('log_id',pg_temp.simpan_id('log'),'tanggal',pg_temp.hari()+1,
+  'catatan_qc','Pemeriksaan QC','jumlah_terbuang',dibuang,'foto',foto,
+  'baris',jsonb_build_array(jsonb_build_object('varian_id',pg_temp.simpan_id('varian'),'jumlah',n,'tidak_lolos',gagal))))
+$$;
+
+select set_config('request.jwt.claim.sub',md5('p9l-inventory')::uuid::text,true);
+select throws_ok('select pg_temp.rencana(pg_temp.hari()-1,1)','P0001',
+  'Tanggal produksi sebelum hari ini tidak boleh disimpan.','tanggal lampau ditolak');
+select throws_ok('select pg_temp.rencana(pg_temp.hari(),0)','P0001',
+  'Batch minimal 1 dan harus bilangan bulat untuk Saus Uji Log.','batch nol ditolak');
+insert into simpan values ('rp',pg_temp.rencana(pg_temp.hari(),1));
+select is((select jsonb_array_length(ck_rencana(jsonb_build_object('id',pg_temp.simpan_id('rp')))->0->'baris')),2,'satu kepala untuk dua produk');
+select throws_ok('select pg_temp.rencana(pg_temp.hari(),1)','P0001','Rencana pada tanggal ini sudah ada.','tanggal unik');
+insert into simpan select 'baris-utama',b from jsonb_array_elements(ck_rencana(jsonb_build_object('id',pg_temp.simpan_id('rp')))->0->'baris') b
+  where b->>'produk_id'=pg_temp.id('utama')::text;
+insert into simpan values ('log',pg_temp.masak());
+select is((select (data->>'modal_aktual_per_satuan')::numeric from simpan where nama='log'),8.8::numeric,'modal aktual dari stok bahan');
+select is((select (data#>>'{peringatan,0,saldo_sesudah}')::numeric from simpan where nama='log'),-80::numeric,'bahan minus diterima dengan peringatan');
+select throws_ok('select pg_temp.masak()','P0001','Baris Rencana sudah memiliki Log.','satu Log untuk baris Rencana');
+select throws_ok($$select ck_simpan_rencana(jsonb_build_object('id',pg_temp.simpan_id('rp'),'tanggal',pg_temp.hari(),
+  'baris',jsonb_build_array(jsonb_build_object('produk_id',pg_temp.id('utama'),'batch',2))))$$,
+  'P0001','Rencana terkunci oleh Log tersimpan.','baris sudah dimasak terkunci');
+select is((ck_void_rencana(jsonb_build_object('id',pg_temp.simpan_id('rp'),'alasan_void','Uji Void sebagian'))->>'jumlah_void')::int,
+  1,'Void sebagian hanya baris belum dimasak');
+select results_eq($$select b->>'alasan_void', (b->>'void_oleh')::uuid, (b->>'void_pada')::timestamptz
+  from jsonb_array_elements(ck_rencana(jsonb_build_object('id',pg_temp.simpan_id('rp')))->0->'baris') b
+  where b->>'produk_id'=pg_temp.id('sub')::text$$,
+  $$values ('Uji Void sebagian'::text, md5('p9l-inventory')::uuid, now())$$,'rincian Void menyimpan alasan, pelaku, dan waktu');
+select is_empty($$select 1
+  from jsonb_array_elements(ck_rencana(jsonb_build_object('id',pg_temp.simpan_id('rp')))->0->'baris') b
+  where b->>'produk_id'=pg_temp.id('utama')::text
+    and coalesce(b->>'alasan_void',b->>'void_oleh',b->>'void_pada') is not null$$,'baris yang tetap aktif tidak punya jejak Void');
+select throws_ok('select pg_temp.packing(11,0)','P0001','Melebihi sisa belum dikemas Log ini.','packing tidak boleh melebihi sisa');
+select throws_ok('select pg_temp.packing(5,1)','P0001',
+ 'Tambahkan minimal 1 Foto QC bila ada yang terbuang karena gagal QC atau kemasan tidak lolos QC.','foto QC wajib');
+select throws_ok('select pg_temp.packing(5,1,''["uji.jpg"]'')','P0001','Foto QC tidak tersedia untuk kejadian ini.','foto harus punya objek');
+reset role;
+insert into storage.objects(bucket_id,name) values('foto-qc',md5('p9l-inventory')::uuid||'/'||pg_temp.id('foto')||'.jpg');
+set local role authenticated;
+insert into simpan values ('kejadian',pg_temp.packing(5,1,jsonb_build_array(md5('p9l-inventory')::uuid||'/'||pg_temp.id('foto')||'.jpg'),2));
+select is((select data->>'status_qc' from simpan where nama='kejadian'),'Lolos sebagian','QC sebagian');
+select is((select (data->>'sisa_belum_dikemas')::numeric from simpan where nama='kejadian'),48::numeric,'sisa berkurang packing dan gagal curah');
+select is((select (data#>>'{waste,total}')::numeric from simpan where nama='kejadian'),12::numeric,'waste termasuk kedua jenis gagal QC');
+insert into simpan select 'qc',jsonb_build_object('id',data->>'stok_terbuang_id') from simpan where nama='kejadian';
+select is((select count(*) from ck_stok_terbuang_baris where terbuang_id=pg_temp.simpan_id('qc')),2::bigint,'dokumen QC berisi varian dan curah');
+select is((select log_rujukan_id from ck_stok_terbuang where id=pg_temp.simpan_id('qc')),
+  pg_temp.simpan_id('log'),'daftar Stok Terbuang menunjuk ID Log');
+select is((select log_rujukan_nomor from ck_stok_terbuang where id=pg_temp.simpan_id('qc')),
+  ck_log_produksi(jsonb_build_object('id',pg_temp.simpan_id('log')))->0->>'nomor','daftar Stok Terbuang menunjuk nomor LP');
+select set_eq($$select unnest(barang) from ck_stok_terbuang where id=pg_temp.simpan_id('qc')$$,
+  $$select nama::text from ck_produk where id in (pg_temp.id('utama'),pg_temp.simpan_id('varian'))$$,
+  'kolom barang memuat nama produk curah dan varian');
+select throws_ok($$select ck_void_terbuang(jsonb_build_object('id',pg_temp.simpan_id('qc'),'alasan_void','Uji'))$$,
+ 'P0001','Stok Terbuang Gagal QC hanya dapat di-Void lewat Log Produksi.','QC hanya dapat di-Void dari Log');
+select is((select harga_modal::numeric from ck_stok_saldo where item_id=pg_temp.simpan_id('varian')),
+ 90::numeric,'modal kemasan memakai harga curah dan komposisi saat packing');
+select ck_simpan_packing(jsonb_build_object('id',pg_temp.simpan_id('kejadian'),'log_id',pg_temp.simpan_id('log'),
+  'baris',jsonb_build_array(jsonb_build_object('varian_id',pg_temp.simpan_id('varian'),'jumlah',4,'tidak_lolos',1))));
+select is((select saldo::numeric from ck_stok_saldo where item_id=pg_temp.simpan_id('varian')),
+ 3::numeric,'koreksi packing mengurangi satu varian dan mempertahankan satu gagal QC');
+select is((select saldo::numeric from ck_stok_saldo where item_id=pg_temp.id('botol')),
+ -4::numeric,'koreksi packing memakai komposisi tersimpan');
+
+select ck_simpan_log_masak(jsonb_build_object('id',pg_temp.simpan_id('log'),'hasil_real',110,'bahan',
+  jsonb_build_array(jsonb_build_object('urutan',1,'berat_sebelum',90))));
+select is((select saldo::numeric from ck_stok_saldo where item_id=pg_temp.id('tepung')),-90::numeric,'koreksi masak mengubah saldo lewat selisih');
+select is((select perubahan::numeric from ck_kartu_stok where item_id=pg_temp.id('tepung') and jenis_mutasi='production-adjust'),
+ -10::numeric,'baris koreksi menulis selisih, bukan nilai total');
+select is((ck_log_produksi(jsonb_build_object('id',pg_temp.simpan_id('log')))->0->>'lebih_dari_standar')::numeric,
+  10::numeric,'hasil lebih tinggi muncul terpisah di rincian Log');
+select is((ck_selesaikan_log(jsonb_build_object('id',pg_temp.simpan_id('log')))->>'status'),'Selesai','selesaikan Log');
+select is((ck_rencana(jsonb_build_object('id',pg_temp.simpan_id('rp')))->0->>'status'),'Selesai','semua baris non-Void selesai');
+select ck_void_log(jsonb_build_object('id',pg_temp.simpan_id('log'),'alasan_void','Uji balik'));
+select is((select status from ck_stok_terbuang where id=pg_temp.simpan_id('qc')),'Void','Void Log membalik dokumen QC');
+select is((select saldo::numeric from ck_stok_saldo where item_id=pg_temp.id('utama')),0::numeric,'saldo curah kembali');
+select is((select saldo::numeric from ck_stok_saldo where item_id=pg_temp.id('samping')),0::numeric,'saldo sampingan kembali');
+select is((select saldo::numeric from ck_stok_saldo where item_id=pg_temp.simpan_id('varian')),0::numeric,'saldo varian kembali');
+select is((select saldo::numeric from ck_stok_saldo where item_id=pg_temp.id('tepung')),0::numeric,'saldo bahan masak kembali');
+select is((select saldo::numeric from ck_stok_saldo where item_id=pg_temp.id('botol')),0::numeric,'saldo bahan packing kembali');
+
+select ck_simpan_opname(jsonb_build_object('tanggal',pg_temp.hari()-1,'baris',
+  jsonb_build_array(jsonb_build_object('item_id',pg_temp.id('tepung'),'rincian_satuan',jsonb_build_object('g',100)))));
+select ck_simpan_opname(jsonb_build_object('tanggal',pg_temp.hari(),'baris',
+  jsonb_build_array(jsonb_build_object('item_id',pg_temp.id('tepung'),'rincian_satuan',jsonb_build_object('g',100)))));
+insert into simpan values ('telat',ck_simpan_log_masak(jsonb_build_object('produk_id',pg_temp.id('sub'),
+  'tanggal',pg_temp.hari(),'batch',1,'hasil_real',100)));
+select is((select perubahan::numeric from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('telat') and kolom_daftar='Telat Input'),
+  80::numeric,'tanggal yang sama dengan opname menjadi Telat Input per barang');
+select is((select saldo::numeric from ck_stok_saldo where item_id=pg_temp.id('tepung')),100::numeric,'opname tetap patokan');
+select ck_void_log(jsonb_build_object('id',pg_temp.simpan_id('telat'),'alasan_void','Balik telat'));
+select is((select sum(perubahan)::numeric from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('telat') and kolom_daftar='Telat Input'),
+  0::numeric,'Void menghitung ulang Telat Input pada tanggal asli');
+insert into simpan values ('dua-batch',ck_simpan_log_masak(jsonb_build_object(
+  'produk_id',pg_temp.id('sub'),'tanggal',pg_temp.hari()+1,'batch',2,'hasil_real',200)));
+select results_eq($$select (l#>>'{bahan,0,takaran_resep}')::numeric, (l#>>'{bahan,0,berat_sebelum}')::numeric
+  from jsonb_array_elements(ck_log_produksi(jsonb_build_object('id',pg_temp.simpan_id('dua-batch')))) l$$,
+  $$values (160::numeric,160::numeric)$$,'berat sebelum bawaan mengikuti takaran resep dikali batch');
+select ck_simpan_log_masak(jsonb_build_object('id',pg_temp.simpan_id('dua-batch'),'hasil_real',200,
+  'bahan',jsonb_build_array(jsonb_build_object('urutan',1,'berat_sebelum',150))));
+select is((select perubahan::numeric from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('dua-batch')
+  and item_id=pg_temp.id('tepung') and jenis_mutasi='production-adjust'),10::numeric,
+  'koreksi berat sebelum yang lebih kecil hanya mengembalikan selisih');
+reset role;
+update ck.aturan_stok_produksi set mulai=pg_temp.hari();
+set local role authenticated;
+insert into simpan values ('sebelum',ck_simpan_log_masak(jsonb_build_object('produk_id',pg_temp.id('sub'),
+  'tanggal',pg_temp.hari()-1,'batch',1,'hasil_real',100)));
+select is_empty($$select 1 from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('sebelum')$$,'sebelum mulai stok tidak membuat mutasi');
+select ck_void_log(jsonb_build_object('id',pg_temp.simpan_id('sebelum'),'alasan_void','Void sebelum mulai'));
+select is_empty($$select 1 from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('sebelum')$$,'Void sebelum mulai stok tidak membuat mutasi');
+select is_empty($$select 1 from ck_stok_saldo s left join ck_kartu_stok k using(jenis_item,item_id)
+  group by s.jenis_item,s.item_id,s.saldo having s.saldo<>coalesce(sum(k.perubahan),0)$$,'saldo sama dengan jumlah kartu');
+
+select set_config('request.jwt.claim.sub',md5('p9l-hrd')::uuid::text,true);
+select throws_ok('select ck_rencana()','42501','AKSES_DITOLAK','HRD tidak bisa membaca Rencana');
+select throws_ok('select ck_log_produksi()','42501','AKSES_DITOLAK','HRD tidak bisa membaca Log');
+select throws_ok($$select ck_simpan_log_masak('{}')$$,'42501','AKSES_DITOLAK','HRD tidak bisa menyimpan Log');
+reset role;
+select ok(not has_table_privilege('authenticated','ck.log_produksi','select'),'tabel Log tidak dapat dibaca langsung');
+select ok(not (select public from storage.buckets where id='foto-qc'),'bucket Foto QC privat');
+select is(ck.buku('{"initialCost":"8"}',
+  '[{"id":"SO-uji","date":"2026-11-27","kind":"count","physical":20},
+    {"id":"LP-b","date":"2026-11-28","kind":"production-in","change":10,"harga":20},
+    {"id":"LP-a","date":"2026-11-28","kind":"production-in","change":10,"harga":12}]')->>'cost',
+  '12','modal Produk memakai rata-rata tertimbang');
+select * from finish();
+rollback;
