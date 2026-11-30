@@ -1,3 +1,4 @@
+import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { pembeliContohUntukTes } from "./p9i-pembeli-fixture";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
@@ -31,6 +32,7 @@ const tesHarga = test.extend({
 });
 
 tesHarga("harga baru dipakai Penjualan dan stok kurang bisa difinalkan", async ({ page }, info) => {
+  await penjualanContohUntukTes(page);
   await pembeliContohUntukTes(page);
   await page.goto(ck + "harga-produk/");
   await expect(page.getByRole("heading", { name: "Harga Produk" })).toBeVisible();

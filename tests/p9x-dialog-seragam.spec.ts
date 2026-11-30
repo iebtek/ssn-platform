@@ -1,3 +1,4 @@
+import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
@@ -53,6 +54,7 @@ async function voidDaftar(page: Page, nomor: string) {
 }
 
 test("P9x · alasan Void tiga baris dan lebar dialog seragam", async ({ page }, info) => {
+  await penjualanContohUntukTes(page);
   page.setDefaultTimeout(15_000);
   await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
   const { rpc, item_id, opname, kode } = await fixture();

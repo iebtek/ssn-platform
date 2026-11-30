@@ -1,3 +1,4 @@
+import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
@@ -116,6 +117,7 @@ test("P10f · jeda setelah angka di Detail Stok dan daftar pembelian", async ({ 
 });
 
 test("P10f · TabelCK memberi jeda dari Total ke Status di Penjualan", async ({ page }) => {
+  await penjualanContohUntukTes(page);
   await page.goto("/central-kitchen/penjualan-ke-outlet/");
   const tabel = page.getByRole("table", { name: "Penjualan", exact: true });
   await expect(tabel.getByRole("cell", { name: "PJ-20261129-003", exact: true })).toBeVisible();

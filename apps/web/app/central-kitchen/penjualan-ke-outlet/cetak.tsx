@@ -1,7 +1,7 @@
 import { createPortal } from "react-dom";
 import { KopCetak } from "../_bersama/kop-cetak";
 import { formatNumber, formatRupiah } from "../_bersama/isian";
-import { angka, barang, subtotal, total, type Nota } from "./contoh";
+import { angka, barangBaris, subtotal, total, type Nota } from "./contoh";
 import "./cetak.css";
 
 const tanggalPanjang = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeZone: "UTC" });
@@ -22,7 +22,7 @@ export function CetakNota({ nota }: { nota: Nota }) {
           <thead><tr>{["No", "Barang", "Jumlah", "Satuan", "Harga", "Subtotal"].map((label, i) =>
             <th key={label} scope="col" className={[2, 4, 5].includes(i) ? "text-right" : ""}>{label}</th>)}</tr></thead>
           <tbody>{nota.baris.map((r, i) => <tr key={r.barang}>
-            <td>{i + 1}</td><td>{barang(r.barang).nama}</td><td className="text-right">{formatNumber(angka(r.jumlah) ?? 0)}</td><td>{barang(r.barang).satuan}</td>
+            <td>{i + 1}</td><td>{barangBaris(r).nama}</td><td className="text-right">{formatNumber(angka(r.jumlah) ?? 0)}</td><td>{barangBaris(r).satuan}</td>
             <td className="text-right">{formatRupiah(angka(r.harga) ?? 0)}</td><td className="text-right">{formatRupiah(subtotal(r))}</td>
           </tr>)}</tbody>
           <tfoot><tr><th colSpan={5} scope="row" className="text-right">Total</th><td className="text-right font-bold">{formatRupiah(total(nota))}</td></tr></tfoot>
