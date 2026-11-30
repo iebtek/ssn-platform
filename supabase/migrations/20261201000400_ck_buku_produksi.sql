@@ -81,7 +81,7 @@ begin
         rincian:=jsonb_build_object('document',nomor,'item',item->>'name','unit',satuan,'base',item->>'base',
           'available',tersedia,'requested',jumlah,'availableInUnit',ck.desimal(tersedia/faktor),
           'requestedInUnit',ck.desimal(jumlah/faktor),'message',pesan);
-        if batal and kolom='counted' then rincian:=rincian||'{"code":"STOK_MINUS"}'::jsonb; end if;
+        if batal and sumber->>'kind'='count' then rincian:=rincian||'{"code":"STOK_MINUS"}'::jsonb; end if;
         galat:=galat||rincian; continue;
       end if;
     end if;
