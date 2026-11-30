@@ -31,6 +31,8 @@
   {"name": "Draf tetap draf", "source": "PRD 57 dan 6.1", "fn": "statusRencanaProduksi", "args": [false, []], "expected": "Draf"},
   {"name": "Rencana tersimpan tanpa Log", "source": "PRD 57 dan 6.1", "fn": "statusRencanaProduksi", "args": [true, []], "expected": "Aktif"},
   {"name": "Satu Log belum ada", "source": "PRD 57 dan 6.1", "fn": "statusRencanaProduksi", "args": [true, [{"status": "Tersimpan", "selesai": true}, null]], "expected": "Aktif"},
+  {"name": "Produk aktif yang tersisa masih dimasak", "source": "P9y Void sebagian", "fn": "statusRencanaProduksi", "args": [true, [{"status": "Tersimpan", "selesai": false}]], "expected": "Aktif"},
+  {"name": "Produk aktif yang tersisa sudah selesai", "source": "P9y Void sebagian", "fn": "statusRencanaProduksi", "args": [true, [{"status": "Tersimpan", "selesai": true}]], "expected": "Selesai"},
   {"name": "Semua Log selesai", "source": "PRD 57 dan 6.1", "fn": "statusRencanaProduksi", "args": [true, [{"status": "Tersimpan", "selesai": true}, {"status": "Tersimpan", "selesai": true}]], "expected": "Selesai"},
   {"name": "Log tersimpan mengunci", "source": "PRD 57", "fn": "rencanaTerkunci", "args": [{"status": "Tersimpan", "selesai": true}], "expected": true},
   {"name": "Log draf tidak mengunci", "source": "PRD 57", "fn": "rencanaTerkunci", "args": [{"status": "Draf"}], "expected": false},

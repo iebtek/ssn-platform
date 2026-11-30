@@ -596,7 +596,7 @@ for (const tema of ["terang", "gelap"]) {
     await expect(input("Batch " + minyak)).toBeDisabled();
     await aksi("Void").click();
     await aksi("Void Rencana").click();
-    await expect(page.getByRole("status").filter({ hasText: "Rencana produksi di-Void" })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "1 produk dibatalkan. 2 produk sudah dimasak tetap berjalan." })).toBeVisible();
     await expect(input("Batch " + minyak)).toBeDisabled();
     await aksi("Batal").click();
     await expect(rencanaHariIni).toContainText("2/2");
