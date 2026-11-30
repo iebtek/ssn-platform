@@ -1,4 +1,4 @@
-import { cekJarakCetak } from "./cek-jarak-cetak";
+import { cekJarakCetak, cekWarnaCetak } from "./cek-jarak-cetak";
 import { pilihTanggal } from "./pilih-tanggal";
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
@@ -79,6 +79,7 @@ test("P4 · pembelian", async ({ page }, info) => {
     await siap(tombol("Void")).toBeEnabled();
     await expect(page.getByText(/tersimpan\./)).toBeVisible();
   }
+  await page.addInitScript(() => localStorage.setItem("ssn-theme", "dark"));
   await buat(po);
   await manual();
   const harga = page.getByLabel("Harga satuan", { exact: true });
@@ -114,14 +115,15 @@ test("P4 · pembelian", async ({ page }, info) => {
   await expect(page.locator(".po-cetak")).toContainText(draft.nomor);
   await expect(page.locator(".po-cetak img")).toBeVisible();
   const cetak = page.locator(".po-cetak");
-  await expect(cetak.getByRole("columnheader")).toHaveText(["No.", "SKU", "Produk", "QTY", "Satuan", "Harga", "Subtotal"]);
-  await cekJarakCetak(cetak.getByRole("table"), "QTY", "Satuan");
+  await cekWarnaCetak(cetak);
+  await expect(cetak.getByRole("columnheader")).toHaveText(["No", "Barang", "Jumlah", "Satuan", "Harga", "Subtotal"]);
+  await cekJarakCetak(cetak.getByRole("table"), "Jumlah", "Satuan");
   for (const uang of ["Harga", "Subtotal"]) {
     await expect(cetak.getByRole("columnheader", { name: uang, exact: true })).toHaveCSS("text-align", "right");
   }
+  await expect(cetak.locator("tbody tr").first().getByRole("cell").nth(4)).toHaveCSS("text-align", "right");
   await expect(cetak.locator("tbody tr").first().getByRole("cell").nth(5)).toHaveCSS("text-align", "right");
-  await expect(cetak.locator("tbody tr").first().getByRole("cell").nth(6)).toHaveCSS("text-align", "right");
-  await expect(page.locator(".po-cetak").getByRole("heading", { name: "Catatan:" })).toBeVisible();
+  await expect(cetak.locator(".ck-info-cetak")).toContainText("Catatan uji PO");
   if (info.project.name === "chromium-1280") {
     const pdf = await page.pdf({ preferCSSPageSize: true });
     expect(pdf.toString("latin1")).toMatch(/\/MediaBox\s*\[\s*0\s+0\s+59[45](?:\.\d+)?\s+84[12](?:\.\d+)?/);
@@ -200,6 +202,11 @@ test("P4 · pembelian", async ({ page }, info) => {
   await expect(page.getByLabel("No. Faktur Supplier", { exact: true })).toBeDisabled();
   await expect(page.getByLabel("No. Faktur Supplier", { exact: true })).toHaveValue(nomorSupplier);
   await expect(page.getByLabel("Supplier", { exact: true })).toHaveValue(supplier);
+  await page.emulateMedia({ media: "print" });
+  const cetakFaktur = page.locator(".faktur-cetak");
+  await cekWarnaCetak(cetakFaktur);
+  await expect(cetakFaktur).toContainText(nomorSupplier);
+  await page.emulateMedia({ media: "screen" });
   const kartu = await call("ck_kartu_stok?item_id=eq." + bahan + "&tanggal=eq.2026-10-19");
   expect(kartu).toEqual([expect.objectContaining({ kolom_daftar: "Faktur", perubahan: 50000 })]);
   const [rekap] = await call("rpc/ck_rekap_stok?item_id=eq." + bahan, { mulai: "2026-10-19", akhir: "2026-10-19" });

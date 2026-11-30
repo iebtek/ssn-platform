@@ -1,15 +1,57 @@
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { createPortal } from "react-dom";
+import "./lembar-cetak.css";
+
+const waktuCetak = new Intl.DateTimeFormat("id-ID", {
+  day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta",
+});
+
 export function KopCetak({ judul }: { judul: string }) {
-  return (
-    <header className="flex flex-wrap items-center justify-between gap-4 border-b-2 pb-4">
-      <div className="flex items-center gap-3">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/logo-snara-food.png" alt="Logo Snara Food" className="size-16 rounded-md object-contain" />
-        <div>
-          <p className="m-0! text-lg font-bold tracking-wide">SNARA FOOD</p>
-          <p className="m-0! text-xs">Central Kitchen</p>
-        </div>
-      </div>
-      <h1>{judul}</h1>
-    </header>
-  );
+  return <header className="ck-kop-cetak">
+    <div>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/logo-snara-food.png" alt="Logo Snara Food" />
+      <div><p>SNARA FOOD</p><p>Central Kitchen</p></div>
+    </div>
+    <h1>{judul}</h1>
+  </header>;
+}
+
+export function InfoCetak({ isian }: { isian: [string, ReactNode][] }) {
+  return <dl className="ck-info-cetak">
+    {isian.map(([label, nilai]) => <div key={label}><dt>{label}</dt><dd>{nilai === "" || nilai == null ? "—" : nilai}</dd></div>)}
+  </dl>;
+}
+
+export function TotalCetak({ kolom, nilai }: { kolom: number; nilai: ReactNode }) {
+  return <tfoot><tr><th scope="row" colSpan={kolom - 1} data-angka>Total</th><td data-angka>{nilai}</td></tr></tfoot>;
+}
+
+export function LembarCetak({ judul, label, kelas = "", tandaTangan, waktu, pratinjau, children }: {
+  judul: string; label?: string; kelas?: string; tandaTangan?: [string, string]; waktu?: RefObject<HTMLTimeElement | null>;
+  pratinjau?: boolean; children: ReactNode;
+}) {
+  const waktuBawaan = useRef<HTMLTimeElement>(null);
+  const jam = waktu ?? waktuBawaan;
+  useEffect(() => {
+    function perbarui() {
+      const sekarang = new Date();
+      if (jam.current) {
+        jam.current.dateTime = sekarang.toISOString();
+        jam.current.textContent = waktuCetak.format(sekarang) + " WIB";
+      }
+    }
+    perbarui();
+    window.addEventListener("beforeprint", perbarui);
+    return () => window.removeEventListener("beforeprint", perbarui);
+  }, [jam]);
+  const isi = <article aria-label={label} className={"ck-lembar-cetak " + kelas + (pratinjau ? " ck-pratinjau-cetak" : "")}>
+    <KopCetak judul={judul} />
+    {children}
+    {tandaTangan && <footer className="ck-tanda-cetak">{tandaTangan.map((nama) => <div key={nama}>
+      <p>{nama}</p><p>Nama &amp; tanda tangan</p>
+    </div>)}</footer>}
+    <p className="ck-kaki-cetak"><span>Dicetak <time ref={jam} /></span><span>Halaman 1 dari 1</span></p>
+  </article>;
+  return pratinjau ? isi : createPortal(isi, document.body);
 }

@@ -66,7 +66,7 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
   const { data, galat, muat } = useMuat(useCallback(() => rincianStok(b.id, b.jenis), [b.id, b.jenis]));
   const konversi = b.satuan.filter((s) => s.nama !== b.dasar).sort((a, b) => a.faktor - b.faktor);
   const modal = (faktor: number, satuan: string) =>
-    (data?.modal == null ? "—" : formatRupiah(data.modal * faktor)) + " / " + satuan;
+    (data?.modal == null ? "—" : formatRupiah(data.modal * faktor, faktor === 1)) + " / " + satuan;
   function link(id: string) {
     const d = data?.dok.get(id);
     return d ? (
@@ -187,8 +187,8 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
                   id: String(r.id),
                   sel: [
                     tanggalTabel(r.tanggal),
-                    formatRupiah(r.harga_faktur_per_dasar ?? 0),
-                    formatRupiah(r.harga_modal_sesudah ?? 0),
+                    formatRupiah(r.harga_faktur_per_dasar ?? 0, true),
+                    formatRupiah(r.harga_modal_sesudah ?? 0, true),
                     <LabelStatus key="status" nilai={r.void ? "Void" : "Final"} />,
                     link(r.faktur_id),
                   ],

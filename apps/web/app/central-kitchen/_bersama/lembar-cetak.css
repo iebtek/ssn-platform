@@ -1,0 +1,110 @@
+.ck-lembar-cetak { display: none; }
+.ck-pratinjau-cetak,
+.ck-lembar-cetak[data-ekspor-pdf] { display: flex; }
+
+.ck-lembar-cetak {
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: 20px;
+  background: #fff;
+  color: #111;
+  color-scheme: light;
+  font: 13px/1.4 Geist, Inter, system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.ck-pratinjau-cetak {
+  width: 100%;
+  max-width: 794px;
+  margin-inline: auto;
+  padding: clamp(16px, 6vw, 56px);
+}
+.ck-lembar-cetak[data-ekspor-pdf] {
+  position: fixed;
+  inset: 0 auto auto -10000px;
+  width: 180mm;
+  min-height: 268mm;
+}
+.ck-lembar-cetak :is(h1, h2, p, dl, dd) { margin: 0; }
+.ck-kop-cetak {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid #111;
+}
+.ck-kop-cetak > div { display: flex; align-items: center; gap: 12px; }
+.ck-kop-cetak img { width: 48px; height: 48px; flex: none; border-radius: 8px; object-fit: contain; }
+.ck-kop-cetak p:first-child { font-size: 16px; font-weight: 700; }
+.ck-kop-cetak p:last-child { font-size: 12px; color: #444; }
+.ck-kop-cetak h1 { font-size: 22px; font-weight: 700; text-align: right; }
+.ck-info-cetak {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 24px;
+}
+.ck-info-cetak dt { margin-bottom: 2px; font-size: 11px; color: #555; }
+.ck-info-cetak > div:first-child dd, .ck-lembar-cetak h2 { font-weight: 600; }
+.ck-lembar-cetak table { width: 100%; border-collapse: collapse; }
+.ck-lembar-cetak table :is(th, td) {
+  height: auto;
+  padding: 9px 10px;
+  vertical-align: top;
+  text-align: left;
+  white-space: normal;
+  color: #111;
+  border-bottom: 1px solid #d4d4d4;
+}
+.ck-lembar-cetak thead th {
+  background: #f2f2f2;
+  border-block: 1px solid #111;
+  font-weight: 600;
+}
+.ck-lembar-cetak thead th:first-child:has(+ th) { min-width: 36px; }
+.ck-lembar-cetak table [data-angka] { text-align: right; font-variant-numeric: tabular-nums; }
+.ck-lembar-cetak table [data-angka]:has(+ :not([data-angka])) { padding-inline-end: 14px; }
+.ck-lembar-cetak.ck-cetak-produksi { gap: 10px; }
+.ck-cetak-produksi table :is(th, td) { padding-block: 3px; }
+.ck-lembar-cetak tfoot :is(th, td) { padding-block: 10px; font-weight: 700; border-bottom: 2px solid #111; }
+.ck-kelompok-cetak { font-weight: 600; break-after: avoid; }
+.ck-varian-cetak { padding-inline-start: 5mm; }
+.ck-tanda-cetak {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 48px;
+  margin-top: auto;
+  font-size: 12px;
+}
+.ck-tanda-cetak > div { display: grid; gap: 56px; }
+.ck-tanda-cetak p:last-child { border-top: 1px solid #111; padding-top: 6px; color: #444; }
+.ck-kaki-cetak { display: flex; justify-content: space-between; gap: 12px; color: #555; font-size: 11px; }
+
+@media print {
+  @page ck-dokumen {
+    size: A4 portrait;
+    margin: 56px 56px 48px;
+    @bottom-right {
+      content: "Halaman " counter(page) " dari " counter(pages);
+      color: #555;
+      font: 11px Geist, Inter, system-ui, sans-serif;
+    }
+  }
+  body:has(> .ck-lembar-cetak:not([data-ekspor-pdf])) > :not(.ck-lembar-cetak) { display: none !important; }
+  body:has(> .ck-lembar-cetak) { background: #fff; }
+  .ck-lembar-cetak:not([data-ekspor-pdf]) {
+    display: flex;
+    page: ck-dokumen;
+    min-height: 268mm;
+    max-width: none;
+    padding: 0;
+  }
+  .ck-lembar-cetak thead { display: table-header-group; }
+  .ck-lembar-cetak :is(tr, header, dl, footer, .ck-kaki-cetak) { break-inside: avoid; }
+  .ck-lembar-cetak h2 { break-after: avoid; }
+  .ck-lembar-cetak .kartu-resep-tabel { overflow: visible; border: 0; border-radius: 0; }
+  .ck-kaki-cetak > span:last-child { display: none; }
+}
+
+.ck-lembar-cetak[data-ekspor-pdf] .ck-kaki-cetak { display: none; }

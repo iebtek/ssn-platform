@@ -329,6 +329,15 @@ export default function Penjualan() {
     setAksi(undefined);
     setSasaran(undefined);
   }
+  useEffect(() => {
+    if (aksi !== "cetak") return;
+    function selesaiCetak() {
+      setAksi(undefined);
+      setSasaran(undefined);
+    }
+    window.addEventListener("afterprint", selesaiCetak, { once: true });
+    return () => window.removeEventListener("afterprint", selesaiCetak);
+  }, [aksi]);
   function konfirmasiDaftar(dokumen: KepalaNota, tindakan: Aksi) {
     return proses(async () => {
       setSasaran(await bacaNota(dokumen.id));
@@ -339,9 +348,9 @@ export default function Penjualan() {
   function jalankan() {
     if (!target) return;
     const dokumen = target;
+    if (aksi === "cetak") return window.print();
     tutupKonfirmasi();
     if (aksi === "final") return simpan(false, dokumen);
-    if (aksi === "cetak") return window.print();
     if (!dokumen.id) return;
     const id = dokumen.id;
     return proses(async () => {

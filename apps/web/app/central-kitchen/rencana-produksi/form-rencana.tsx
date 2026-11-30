@@ -205,7 +205,7 @@ export function FormRencana({ master, tanggalAwal, idAwal, daftar, logs, kembali
           ] })) : [{ id: "kosong", rentang: 4, nilai: ["—"] }],
         }))} /> : <p className="text-sm text-muted-foreground">Pilih produk untuk melihat kebutuhan bahan.</p>}
     </Card>
-    {tersimpan.length > 0 && <CetakRencana rencana={tersimpan} katalog={katalog} kelompok={bahanRencana(katalog, tersimpan, dok?.kebutuhan)} waktuCetak={waktuCetak} />}
+    {tersimpan.length > 0 && <CetakRencana nomor={nomorCetak} status={dok?.status ?? "Draf"} rencana={tersimpan} katalog={katalog} kelompok={bahanRencana(katalog, tersimpan, dok?.kebutuhan)} waktuCetak={waktuCetak} />}
     <AturPilihan judul="Atur Produk" deskripsi="Pilih produk yang akan dimasak." namaPilihan="produk" kolomRincian="Satuan"
       opsi={katalog.versi.filter((p) => bolehPilihProdukRencana(p) && !dibatalkan.some((r) => r.produk === p.produk_id))
         .map((p) => ({

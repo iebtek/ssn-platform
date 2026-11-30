@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
@@ -60,7 +61,10 @@ export function AturPilihan<Id extends string>({
               <TableCell>{o.nama}</TableCell>
               <TableCell>{o.rincian}</TableCell>
             </TableRow>)}
-            {!hasil.length && <TableRow><TableCell colSpan={3}>Tidak ada hasil.</TableCell></TableRow>}
+            {!hasil.length && <TableRow><TableCell colSpan={3} className="whitespace-normal">{namaPilihan === "produk" ? <div className="space-y-1 py-2">
+              <p>Hanya produk dengan resep Aktif yang bisa direncanakan.</p>
+              <Link href="/central-kitchen/acuan-produksi/" className="font-medium text-primary underline underline-offset-4">Buka Acuan Produksi</Link>
+            </div> : "Tidak ada hasil."}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </div>

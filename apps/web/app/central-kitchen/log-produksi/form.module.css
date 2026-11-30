@@ -7,30 +7,3 @@
 .kepala > :global([data-kepala-detail]),
 .kepala > :global([data-kepala-detail] > div) { display: contents; }
 .kepala > :global([data-kepala-detail] > div > p) { grid-column: 1 / -1; grid-row: 2; }
-.cetak { display: none; }
-@media print {
-  @page { size: A4 portrait; margin: 15mm; }
-  :global(body):has(> .cetak) > :not(.cetak) { display: none !important; }
-  :global(body):has(> .cetak) { background: white; }
-  .cetak { display: block; background: white; color: black; font-size: 10pt; line-height: 1.35; overflow-wrap: anywhere; }
-  .cetak header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid; padding-bottom: 3mm; }
-  .cetak h1 { font-size: 20pt; font-weight: bold; }
-  .cetak dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2mm 6mm; margin-block: 4mm; }
-  .cetak dt, .cetak h2 { font-weight: bold; }
-  .cetak h2 { margin-top: 4mm; break-after: avoid; }
-  .cetak table { width: 100%; border-collapse: collapse; margin-top: 1mm; }
-  .cetak th, .cetak td { border-bottom: 1px solid; padding: 1.5mm 2mm; white-space: normal; vertical-align: top; }
-  .cetak th { height: auto; }
-  .cetak :is(td, th):not([data-angka]) { text-align: left; }
-  .cetak thead { display: table-header-group; }
-  .cetak tr { break-inside: avoid; }
-  .cetak .identitasRencana { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .cetak .tabelRencana { border: 1px solid #bbb; }
-  .cetak .tabelRencana thead, .cetak .kelompokRencana { background: #eee; print-color-adjust: exact; }
-  .cetak .kelompokRencana { break-after: avoid; }
-  .cetak .tabelRencana :is(th, td) { border-color: #bbb; padding-block: 1mm; }
-  .cetak .varianRencana { padding-inline-start: 5mm; }
-  .cetak .tandaTanganRencana { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10mm; margin-top: 10mm; break-inside: avoid; }
-  .cetak .tandaTanganRencana p { border-top: 1px solid; padding-top: 2mm; text-align: center; }
-  .kelompokCetak { font-weight: bold; break-after: avoid; }
-}

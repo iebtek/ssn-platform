@@ -1,5 +1,6 @@
 "use client";
 
+import { formatRupiah } from "../_bersama/format-rupiah";
 import { DialogHapus, DialogVoid } from "../_bersama/dialog-konfirmasi";
 import { LabelBarangHP, paddingKartuBarangHP } from "../_bersama/kartu-barang-hp";
 import { tombolUtamaHP } from "../_bersama/kelas-tabel";
@@ -8,7 +9,7 @@ import { InfoTelatInput } from "../_bersama/info-telat-input";
 
 import Link from "next/link";
 import { useEffectEvent, useEffect } from "react";
-import { formatNumber, formatRupiah, invoiceSubtotal, parseNonNegativeNumber } from "@ssn/domain";
+import { formatNumber, invoiceSubtotal, parseNonNegativeNumber } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { InputAngka } from "../_bersama/input-angka";
@@ -26,6 +27,7 @@ import { gulirTabel } from "./daftar";
 
 import { daftarPO as ambilPO, type Baris } from "./data";
 import { Cetak } from "./cetak";
+import "./isian.css";
 import { TindakanCetak, tanggalPesanWA } from "../_bersama/kirim-wa";
 import { ProductFilter } from "./filter";
 
@@ -466,7 +468,7 @@ export default function IsianPembelian({
                                   className="text-right tabular-nums lg:w-28"
                                   disabled={terkunci}
                                   desimal={3} uang
-                                  value={uang(harga)}
+                                  value={terkunci && harga ? formatRupiah(b.hargaAsli ?? angka(harga) ?? 0) : uang(harga)}
                                   ubah={(nilai) =>
                                     baris(b.bahan, {
                                       harga: nilai,
@@ -628,10 +630,10 @@ export default function IsianPembelian({
               )}
             </section>
           </div>
-          {tindakan.includes("cetak") && baca && <Cetak dok={dok} data={katalogIsian!} baris={rows} />}
+          {tindakan.includes("cetak") && baca && <Cetak faktur={faktur} dok={dok} data={katalogIsian!} baris={rows} />}
         </>
       )}
-      {dialog === "cetak" && masterCetak && <Cetak dok={dokAksi} data={masterCetak} baris={rowsAksi} />}
+      {dialog === "cetak" && masterCetak && <Cetak faktur={faktur} dok={dokAksi} data={masterCetak} baris={rowsAksi} />}
       <Dialog
         open={dialog === "barang" || dialog === "cetak"}
         onOpenChange={(o) => {
