@@ -1,0 +1,92 @@
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { storagePeran } from "./local-auth.mjs";
+
+test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
+
+const log = "/central-kitchen/log-produksi/";
+const rencana = "/central-kitchen/rencana-produksi/";
+const minyak = "[Contoh] Minyak Bawang";
+const kencur = "[Contoh] Bumbu Kencur";
+const adonan = "[Contoh] Adonan Wonton";
+const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const dialogVoid = (page: Page) => page.getByRole("alertdialog", { name: "Void Rencana?" });
+
+async function gambar(page: Page, info: TestInfo, nama: string) {
+  if (!process.env.P9Y_GAMBAR || !info.project.name.startsWith("chromium")) return;
+  await page.screenshot({
+    path: "docs/modul/produksi-ck/qa-screenshot/p9y/" + page.viewportSize()!.width + "-" + nama + ".png",
+    animations: "disabled",
+  });
+}
+
+test("Log Void tampil bersama status lain dan dapat disaring", async ({ page }, info) => {
+  await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
+  await page.goto(log);
+  const tabel = page.getByRole("table", { name: "Log Produksi", exact: true });
+  const daftar = tabel.locator("tbody").getByRole("row");
+  await expect(daftar.getByText("Void", { exact: true })).toBeVisible();
+  await expect(daftar.getByText("Selesai", { exact: true })).toBeVisible();
+  if (process.env.P9Y_GAMBAR) {
+    await tabel.getByRole("columnheader", { name: "Status", exact: true }).scrollIntoViewIfNeeded();
+  }
+  await gambar(page, info, "log-void");
+  await tombol(page, "Filter Status").click();
+  await page.getByRole("option", { name: "Void", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(daftar).toHaveCount(1);
+  await expect(daftar).toContainText("[Contoh] Wonton");
+  await expect(daftar.getByText("Void", { exact: true })).toBeVisible();
+});
+
+test("Void sebagian menjelaskan produk dan menyisakan Rencana Berjalan", async ({ page }, info) => {
+  await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
+  await page.goto(rencana);
+  const tabel = page.getByRole("table", { name: "Rencana Produksi", exact: true });
+  const berjalan = tabel.getByRole("row").filter({ hasText: "Berjalan" });
+  await berjalan.getByRole("button", { name: /^Lihat rencana / }).click();
+  await tombol(page, "Atur Produk").click();
+  const atur = page.getByRole("dialog", { name: "Atur Produk" });
+  await atur.getByRole("checkbox", { name: minyak, exact: true }).uncheck();
+  await atur.getByRole("button", { name: "Terapkan" }).click();
+  await tombol(page, "Simpan").click();
+  await expect(page.getByRole("status").filter({ hasText: "Rencana produksi tersimpan." })).toBeVisible();
+
+  await tombol(page, "Void").click();
+  const dialog = dialogVoid(page);
+  await expect(dialog).toContainText("1 produk belum dimasak akan dibatalkan: " + kencur + ".");
+  await expect(dialog).toContainText("1 produk sudah dimasak tetap berjalan: " + adonan + ".");
+  await expect(dialog).toContainText("Untuk membatalkannya, Void Log-nya.");
+  await gambar(page, info, "void-rencana");
+  await dialog.getByRole("button", { name: "Void Rencana", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "1 produk dibatalkan. 1 produk sudah dimasak tetap berjalan." })).toBeVisible();
+  const produk = page.getByRole("table", { name: "Produk yang Dimasak", exact: true });
+  await expect(produk.getByRole("row").filter({ hasText: kencur }).getByText("Void", { exact: true })).toBeVisible();
+  await expect(produk.getByRole("row").filter({ hasText: adonan })).toContainText("Dimasak");
+  await expect(tombol(page, "Void")).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Batch " + kencur, exact: true })).toBeDisabled();
+  await expect(produk.getByText(/^Sisa belum dikemas/)).toHaveCount(0);
+  await gambar(page, info, "rencana-void-sebagian");
+
+  await page.getByRole("link", { name: "Kembali ke Rencana Produksi" }).click();
+  await expect(berjalan).toContainText("1/1");
+  await berjalan.getByRole("button", { name: /^Lihat rencana / }).click();
+  await expect(tombol(page, "Void")).toHaveCount(0);
+});
+
+test("Rencana yang seluruh produknya belum dimasak tetap dapat di-Void", async ({ page }) => {
+  await page.goto(rencana);
+  await tombol(page, "Buat Rencana").click();
+  await tombol(page, "Atur Produk").click();
+  const atur = page.getByRole("dialog", { name: "Atur Produk" });
+  await atur.getByRole("checkbox", { name: minyak, exact: true }).check();
+  await atur.getByRole("button", { name: "Terapkan" }).click();
+  await page.getByRole("textbox", { name: "PIC " + minyak, exact: true }).fill("Tim masak");
+  await tombol(page, "Simpan").click();
+  await expect(page.getByRole("status").filter({ hasText: "Rencana produksi tersimpan." })).toBeVisible();
+  await tombol(page, "Void").click();
+  await dialogVoid(page).getByRole("button", { name: "Void Rencana", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Rencana produksi di-Void." })).toBeVisible();
+  await page.getByRole("link", { name: "Kembali ke Rencana Produksi" }).click();
+  const tabel = page.getByRole("table", { name: "Rencana Produksi", exact: true });
+  await expect(tabel.getByText("Void", { exact: true })).toBeVisible();
+});

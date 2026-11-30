@@ -10,6 +10,7 @@ import { ProductFilter } from "../_bersama/filter";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { RentangTanggal, type Periode } from "../_bersama/rentang-tanggal";
 import { TeksSel } from "../_bersama/tabel-dasar";
+import { Status } from "../_bersama/status";
 import { TabelCK, tombolUtamaHP } from "../_bersama/tabel";
 import { jumlahSatuan, LencanaPrototipe, tabelLatar } from "../rencana-produksi/tampilan";
 import { cariProduk } from "./contoh";
@@ -48,7 +49,7 @@ export default function LogProduksi() {
     })),
   ].filter((r) => [r.id, r.nama].some((teks) => teks.toLowerCase().includes(cari.trim().toLowerCase())) &&
     (!periode[0] || r.tanggal >= periode[0] && r.tanggal <= periode[1]));
-  const baris = dasar.filter((r) => status.length ? status.includes(r.status) : r.status !== "Void")
+  const baris = dasar.filter((r) => !status.length || status.includes(r.status))
     .sort((a, b) => b.tanggal.localeCompare(a.tanggal) || a.id.localeCompare(b.id));
   return <section className={"flex min-w-0 flex-1 flex-col gap-4 " + tabelLatar}>
     <LencanaPrototipe />
@@ -65,7 +66,7 @@ export default function LogProduksi() {
       toolbar={<><RentangTanggal nilai={periode} semuaTanggal ubah={(a, b) => { setPeriode([a, b]); setHalaman(1); }} />
         <ProductFilter label="Status" statusBaris={dasar.map((r) => r.status)} values={Object.keys(badge)} selected={status} onChange={(v) => { setStatus(v); setHalaman(1); }} /></>}
       rows={baris.map((r) => ({
-        id: r.id, sel: [<TeksSel key="nomor">{r.id}</TeksSel>, tanggalID(r.tanggal), <TeksSel key="produk">{r.nama}</TeksSel>, r.batch, r.hasil, r.qc, <LencanaLog key="status" status={r.status} />],
+        id: r.id, sel: [<TeksSel key="nomor">{r.id}</TeksSel>, tanggalID(r.tanggal), <TeksSel key="produk">{r.nama}</TeksSel>, r.batch, r.hasil, r.qc, r.status === "Void" ? <Status key="status" nilai="Void" /> : <LencanaLog key="status" status={r.status} />],
         aksi: <AksiBaris nama={r.nama} jumlahMaks={1} tindakan={[{
           nama: r.status === "Belum dicatat" ? "Catat hasil masak" : "Lihat", ikon: r.status === "Belum dicatat" ? Flame : Eye,
           jalankan: () => { setPesan(""); setEdit(r.edit); },

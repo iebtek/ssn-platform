@@ -5,6 +5,11 @@ test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventor
 
 // Tautan ini menuju beranda, tanpa kartu daftar.
 const tanpaTabel = new Set(["/central-kitchen/"]);
+// Kedua daftar ini memiliki baris Void bawaan yang tersedia di setiap sesi uji.
+const contohVoid = new Map([
+  ["/central-kitchen/log-produksi/", "[Contoh] Wonton"],
+  ["/central-kitchen/penjualan-ke-outlet/", "PJ-20261128-001"],
+]);
 const urutanGambar = ["supplier", "data-pembeli", "penjualan-ke-outlet", "harga-produk"];
 
 async function menuDaftar(page: Page) {
@@ -51,6 +56,11 @@ test("Daftar sidebar CK mengikuti kaki kartu dan tepi kiri Supplier", async ({ p
       await expect(tabel).not.toHaveAttribute("aria-busy", "true");
       await expect(pagination).toBeVisible();
       await expect(cari).toBeVisible();
+      const nomorAtauProdukVoid = contohVoid.get(jalur);
+      if (nomorAtauProdukVoid) {
+        const baris = tabel.getByRole("row").filter({ hasText: nomorAtauProdukVoid });
+        await expect(baris.getByText("Void", { exact: true })).toBeVisible();
+      }
       for (const keadaan of ["awal", "kosong"]) {
         if (keadaan === "kosong") {
           await cari.fill("p9n-pencarian-tanpa-hasil");

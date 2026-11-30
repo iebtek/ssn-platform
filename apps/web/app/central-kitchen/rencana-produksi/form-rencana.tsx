@@ -43,12 +43,19 @@ export function FormRencana({ sesi, tanggalAwal, baru, kembali }: {
   const dokumen = sesi.rencana.filter((r) => r.tanggal === hari);
   const tersimpan = dibuat ? dokumen.filter((r) => !r.void) : [];
   const batalSemua = dibuat && dokumen.length > 0 && !tersimpan.length;
-  const baris = edit ?? (batalSemua ? dokumen : tersimpan).map((r) => ({
+  const isian = (r: Rencana): Baris => ({
     ...r, batch: formatNumber(r.batch),
     packing: Object.fromEntries(Object.entries(r.packing ?? {}).map(([id, nilai]) => [id, formatNumber(nilai)])),
-  }));
+  });
+  const baris = edit ?? tersimpan.map(isian);
   const dikunci = (r: Pick<Rencana, "id">) => terkunci(sesi, r.id);
-  const bisaVoid = tersimpan.some((r) => !dikunci(r));
+  const sudahDimasak = tersimpan.filter(dikunci);
+  const akanBatal = tersimpan.filter((r) => !dikunci(r));
+  const dibatalkan = dibuat ? dokumen.filter((r) => r.void) : [];
+  const bisaVoid = akanBatal.length > 0;
+  const namaProduk = (daftar: Rencana[]) => daftar.map((r) => cariProduk(r.produk).nama).join(", ");
+  const jumlahBatal = formatNumber(akanBatal.length) + " produk";
+  const jumlahBerjalan = formatNumber(sudahDimasak.length) + " produk sudah dimasak tetap berjalan.";
   const saldo = stokKini(sesi);
   const batch = (r: Baris) => desimal(r.batch) ?? 0;
   const angkaRencana = (r: Baris): Rencana => ({
@@ -56,8 +63,9 @@ export function FormRencana({ sesi, tanggalAwal, baru, kembali }: {
     packing: Object.fromEntries(Object.entries(r.packing ?? {}).map(([id, nilai]) => [id, desimal(nilai) ?? 0])),
   });
   const rencana = baris.map(angkaRencana);
-  const kelompokBahan = bahanRencana(rencana, saldo);
-  const jumlahKemasan = jumlahRencana(rencana.flatMap(varianRencana).map((varian) => varian.jumlah));
+  const ringkasan = batalSemua ? dibatalkan : rencana;
+  const kelompokBahan = bahanRencana(ringkasan, saldo);
+  const jumlahKemasan = jumlahRencana(ringkasan.flatMap(varianRencana).map((varian) => varian.jumlah));
   const kurang = kelompokBahan.flatMap((k) => k.baris).filter((r) => r.kurang > 0);
   const nomorCetak = "RP-" + hari.replaceAll("-", "");
 
@@ -120,37 +128,40 @@ export function FormRencana({ sesi, tanggalAwal, baru, kembali }: {
         <h2 className="font-semibold">Produk yang Dimasak</h2>
         {!batalSemua && <Button variant="outline" onClick={() => setPilih(baris.map((r) => r.produk))}><Plus aria-hidden="true" className="size-4" /> Atur Produk</Button>}
       </div>
-      {baris.length ? <TabelProduksi nama="Produk yang Dimasak" kolom={["Produk", "Batch", "PIC", "Prioritas"]} angka={["Batch"]}
-        baris={baris.map((r, i) => {
+      {baris.length || dibatalkan.length ? <TabelProduksi nama="Produk yang Dimasak" kolom={["Produk", "Batch", "PIC", "Prioritas"]} angka={["Batch"]}
+        baris={[...baris, ...dibatalkan.map(isian)].map((r) => {
           const p = cariProduk(r.produk);
           const kunci = dikunci(r);
-          const varian = varianRencana(rencana[i]);
-          const sisa = sisaRencana(rencana[i]);
+          const bacaSaja = kunci || !!r.void;
+          const angka = angkaRencana(r);
+          const varian = varianRencana(angka);
+          const sisa = sisaRencana(angka);
           const turunan = varian.map((v) => ({ id: v.id, nilai: [
             <div key="varian" className="pl-4"><span>{v.nama}</span>
               <p className="text-xs text-muted-foreground">isi {jumlahSatuan(v.isi, p.satuan)}</p></div>,
             <div key="jumlah" className="ml-auto w-20"><Angka label={"Jumlah " + v.nama + " " + p.nama}
-              nilai={r.packing?.[v.id] ?? ""} desimal={0} disabled={kunci || batalSemua}
+              nilai={r.packing?.[v.id] ?? ""} desimal={0} disabled={bacaSaja}
               ubah={(nilai) => ubah(r.produk, { packing: { ...r.packing, [v.id]: nilai } })} /></div>,
             <span key="total" className="text-xs text-muted-foreground">{v.satuan}{v.jumlah > 0 && " · total " + jumlahSatuan(v.total, p.satuan)}</span>,
           ], rentangAkhir: 2 }));
-          return { id: r.produk, kelompok: varian.length > 0, turunan: varian.length ? [...turunan, {
+          return { id: r.id || r.produk, kelompok: varian.length > 0, turunan: varian.length && !r.void ? [...turunan, {
             id: "sisa", rentang: 4,
             nilai: [<span key="sisa" className="pl-4 text-xs">{sisa < 0 ? "Melebihi hasil standar " : "Sisa belum dikemas ± "}{jumlahSatuan(Math.abs(sisa), p.satuan)}</span>],
             rentangAkhir: undefined,
-          }] : [], nilai: [
+          }] : turunan, nilai: [
             <div key="produk" className="w-28 truncate sm:w-48" title={p.nama}><p className="truncate">{p.nama}</p>
-              <p className="truncate text-xs text-muted-foreground">{p.jenis === "Sub Produk" && "Sub Produk · "}± {jumlahSatuan(hasilRencana(rencana[i]), p.satuan)} · {statusLog(logRencana(sesi, r.id))}{kunci && ", terkunci"}</p></div>,
-            <div key="batch" className="ml-auto w-20"><Angka label={"Batch " + p.nama} nilai={r.batch} desimal={0} disabled={kunci || batalSemua} ubah={(batch) => ubah(r.produk, { batch })} /></div>,
-            <div key="pic" className="w-40"><PIC label={"PIC " + p.nama} nilai={r.pic} disabled={kunci || batalSemua} ubah={(pic) => ubah(r.produk, { pic })} /></div>,
-            <div key="prioritas" className="w-28"><Pilih label={"Prioritas " + p.nama} nilai={r.prioritas} disabled={kunci || batalSemua}
+              {r.void ? <Status nilai="Void" /> :
+                <p className="truncate text-xs text-muted-foreground">{p.jenis === "Sub Produk" && "Sub Produk · "}± {jumlahSatuan(hasilRencana(angka), p.satuan)} · {statusLog(logRencana(sesi, r.id))}{kunci && ", terkunci"}</p>}</div>,
+            <div key="batch" className="ml-auto w-20"><Angka label={"Batch " + p.nama} nilai={r.batch} desimal={0} disabled={bacaSaja} ubah={(batch) => ubah(r.produk, { batch })} /></div>,
+            <div key="pic" className="w-40"><PIC label={"PIC " + p.nama} nilai={r.pic} disabled={bacaSaja} ubah={(pic) => ubah(r.produk, { pic })} /></div>,
+            <div key="prioritas" className="w-28"><Pilih label={"Prioritas " + p.nama} nilai={r.prioritas} disabled={bacaSaja}
               pilihan={opsi(prioritas)} ubah={(prioritas) => ubah(r.produk, { prioritas })} /></div>,
           ] };
         })} /> : <p className="text-sm text-muted-foreground">Belum ada produk pada tanggal ini.</p>}
     </Card>
     <Card className={kartuIsian}>
       <h2 className="font-semibold">Total Kebutuhan Bahan</h2>
-      {baris.length ? <TabelProduksi nama="Total Kebutuhan Bahan" kolom={["Bahan", "Stok tersedia", "Dibutuhkan", "Kurang"]}
+      {ringkasan.length ? <TabelProduksi nama="Total Kebutuhan Bahan" kolom={["Bahan", "Stok tersedia", "Dibutuhkan", "Kurang"]}
         angka={["Stok tersedia", "Dibutuhkan", "Kurang"]} baris={kelompokBahan.map((k) => ({
           id: k.nama, kelompok: true, rentang: 4,
           nilai: [<span key="judul">{k.nama}{k.nama === "Bahan packing" && <span className="ml-2 text-xs font-normal text-muted-foreground">dari rencana packing</span>}</span>],
@@ -173,16 +184,22 @@ export function FormRencana({ sesi, tanggalAwal, baru, kembali }: {
     <AlertDialog open={konfirmasi} onOpenChange={setKonfirmasi}>
       <AlertDialogContent>
         <AlertDialogTitle>Void Rencana?</AlertDialogTitle>
-        <AlertDialogDescription>Produk yang belum dimasak dibatalkan. Log yang sudah tercatat tetap tersedia.</AlertDialogDescription>
+        <AlertDialogDescription>{sudahDimasak.length
+          ? jumlahBatal + " belum dimasak akan dibatalkan: " + namaProduk(akanBatal) + ". " +
+            formatNumber(sudahDimasak.length) + " produk sudah dimasak tetap berjalan: " + namaProduk(sudahDimasak) +
+            ". Untuk membatalkannya, Void Log-nya."
+          : "Produk yang belum dimasak dibatalkan. Log yang sudah tercatat tetap tersedia."}</AlertDialogDescription>
         <AlertDialogFooter><AlertDialogCancel>Batal</AlertDialogCancel><AlertDialogAction onClick={() => {
-          simpanSesi((s) => ({ ...s, rencana: s.rencana.map((r) => r.tanggal === hari && !terkunci(s, r.id) ? { ...r, void: true } : r) }));
-          lupas(); setPesan("Rencana produksi di-Void.");
+          const idBatal = new Set(akanBatal.map((r) => r.id));
+          simpanSesi((s) => ({ ...s, rencana: s.rencana.map((r) => idBatal.has(r.id) && !terkunci(s, r.id) ? { ...r, void: true } : r) }));
+          lupas();
+          setPesan(sudahDimasak.length ? jumlahBatal + " dibatalkan. " + jumlahBerjalan : "Rencana produksi di-Void.");
         }}>Void Rencana</AlertDialogAction></AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   </>} ringkasan={<KartuRingkasan judul="Ringkasan Rencana" baris={[
-    ["Produk", formatNumber(baris.length)],
-    ["Total batch", formatNumber(jumlahRencana(baris.map(batch)))],
+    ["Produk", formatNumber(ringkasan.length)],
+    ["Total batch", formatNumber(jumlahRencana(ringkasan.map((r) => r.batch)))],
     ["Kemasan direncanakan", formatNumber(jumlahKemasan)],
     ["Bahan kurang", formatNumber(kurang.length)],
   ]} tambahan={kurang.length > 0 && <>
@@ -192,7 +209,7 @@ export function FormRencana({ sesi, tanggalAwal, baru, kembali }: {
     </div>)}
     <p className="text-xs text-muted-foreground">Rencana tetap bisa disimpan.</p>
   </>} />} angka={{ label: "Bahan kurang", nilai: formatNumber(kurang.length) }} tindakan={batalSemua ? null : <>
-    <Button variant="outline" className={tombolUtamaHP + " border-destructive/35 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))] hover:bg-destructive/10"} disabled={!bisaVoid} onClick={() => setKonfirmasi(true)}>Void</Button>
+    {bisaVoid && <Button variant="outline" className={tombolUtamaHP + " border-destructive/35 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))] hover:bg-destructive/10"} onClick={() => setKonfirmasi(true)}>Void</Button>}
     {tersimpan.length > 0 && <div onFocus={catatWaktuCetak} className="[&>button]:w-full [&>button]:min-h-11 md:[&>button]:min-h-0">
       <TindakanCetak cetak={() => { catatWaktuCetak(); window.print(); }} dokumen={{
         judul: "Kirim Rencana ke WhatsApp",

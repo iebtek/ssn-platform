@@ -3,12 +3,12 @@ import { storagePeran } from "./local-auth.mjs";
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
 
-test("Daftar Log menyembunyikan Void sampai dipilih lewat filter Status", async ({ page }, info) => {
+test("Daftar Log menampilkan Void sampai disaring oleh filter Status", async ({ page }, info) => {
   await page.goto("/central-kitchen/log-produksi/");
   const tabel = page.getByRole("table", { name: "Log Produksi" });
   const voidLog = tabel.getByRole("row").filter({ has: page.getByText("Void", { exact: true }) });
   await expect(tabel.getByText("Selesai", { exact: true })).toBeVisible();
-  await expect(voidLog).toHaveCount(0);
+  await expect(voidLog).toHaveCount(1);
 
   await page.getByRole("button", { name: "Filter Status", exact: true }).click();
   const status = page.getByRole("dialog", { name: "Status", exact: true });
@@ -34,5 +34,5 @@ test("Daftar Log menyembunyikan Void sampai dipilih lewat filter Status", async 
   await status.getByRole("option", { name: "Hapus filter" }).click();
   await page.keyboard.press("Escape");
   await expect(tabel.getByText("Selesai", { exact: true })).toBeVisible();
-  await expect(voidLog).toHaveCount(0);
+  await expect(voidLog).toHaveCount(1);
 });
