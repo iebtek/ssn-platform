@@ -44,7 +44,10 @@ test("Daftar sidebar CK mengikuti kaki kartu dan tepi kiri Supplier", async ({ p
   const tabel = utama.getByRole("table");
   const filter = utama.getByRole("toolbar", { name: /Pencarian dan filter/ });
   const cari = filter.getByRole("textbox", { name: /^Cari/ }).or(filter.getByRole("searchbox", { name: /^Cari/ }));
+  const filterPertama = filter.getByRole("button", { name: /^Filter / }).first();
+  const kolom = filter.getByRole("button", { name: "Kolom", exact: true });
   let dasarSupplier: number | undefined;
+  let lebarCariSupplier: number | undefined;
 
   const daftar = await menuDaftar(page);
   for (const { nama, jalur } of daftar) {
@@ -56,6 +59,9 @@ test("Daftar sidebar CK mengikuti kaki kartu dan tepi kiri Supplier", async ({ p
       await expect(tabel).not.toHaveAttribute("aria-busy", "true");
       await expect(pagination).toBeVisible();
       await expect(cari).toBeVisible();
+      await expect(filterPertama).toBeVisible();
+      await expect(kolom).toBeVisible();
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
       const nomorAtauProdukVoid = contohVoid.get(jalur);
       if (nomorAtauProdukVoid) {
         const baris = tabel.getByRole("row").filter({ hasText: nomorAtauProdukVoid });
@@ -76,6 +82,17 @@ test("Daftar sidebar CK mengikuti kaki kartu dan tepi kiri Supplier", async ({ p
         const [kotakJudul, kotakCari, kotakTabel] = await Promise.all(
           [judul, cari, tabel].map((bagian) => bagian.boundingBox()),
         );
+        const [kotakFilter, kotakKolom] = await Promise.all([filterPertama.boundingBox(), kolom.boundingBox()]);
+        if (viewport.width === 1280) {
+          lebarCariSupplier ??= kotakCari!.width;
+          expect(Math.abs(kotakCari!.width - lebarCariSupplier), nama + " · lebar cari setara Supplier").toBeLessThanOrEqual(2);
+          expect(Math.abs(kotakCari!.y - kotakFilter!.y), nama + " · cari dan filter satu baris").toBeLessThanOrEqual(2);
+          expect(Math.abs(kotakCari!.y - kotakKolom!.y), nama + " · cari dan Kolom satu baris").toBeLessThanOrEqual(2);
+        } else {
+          expect(Math.abs(kotakCari!.y - kotakKolom!.y), nama + " · cari dan Kolom bersama di baris pertama HP").toBeLessThanOrEqual(2);
+          expect(kotakFilter!.y, nama + " · filter di bawah cari di HP").toBeGreaterThanOrEqual(kotakCari!.y + kotakCari!.height);
+        }
+        expect(Math.abs(kotakCari!.height - kotakFilter!.height), nama + " · tinggi cari setara filter").toBeLessThanOrEqual(2);
         const jarak = await pagination.evaluate((nav) => {
           // Kartu aplikasi bisa bergulir. Ukur dasar isinya, termasuk bagian di bawah viewport.
           let kartu = nav.parentElement;

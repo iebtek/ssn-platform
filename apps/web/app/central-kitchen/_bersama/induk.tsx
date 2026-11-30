@@ -264,19 +264,20 @@ export function DaftarInduk<T extends Baris>(p: {
         kolomAngka={p.kolomAngka}
         kolomTersembunyiAwal={p.kolomTersembunyiAwal}
         aksi
+        cari={
+          <Input
+            aria-label="Cari"
+            type="search"
+            placeholder={p.placeholderCari ?? "Cari " + p.judul.toLowerCase() + "…"}
+            value={cari}
+            onChange={(e) => {
+              setCari(e.target.value);
+              setPage(1);
+            }}
+          />
+        }
         toolbar={
           <>
-            <Input
-              aria-label="Cari"
-              type="search"
-              placeholder={p.placeholderCari ?? "Cari " + p.judul.toLowerCase() + "…"}
-              className="h-8 w-40 lg:w-56"
-              value={cari}
-              onChange={(e) => {
-                setCari(e.target.value);
-                setPage(1);
-              }}
-            />
             {p.kategori && (
               <ProductFilter
                 label="Kategori"
