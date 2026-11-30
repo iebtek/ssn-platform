@@ -2,6 +2,7 @@ import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { fixtureRencana, fixtureStatusLog } from "./fixture-produksi-db";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { cariDataInduk } from "./data-induk-fixture";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
@@ -113,8 +114,8 @@ test("P9x · Hapus tertolak karena stok dan membuka detail bahan yang tepat", as
   const { kode, nama, item_id, opname } = await fixture();
   await opname();
   await page.goto(ck + "bahan-baku/");
-  await page.getByRole("searchbox", { name: "Cari", exact: true }).fill(nama);
-  await tombol(page, "Hapus " + nama).click();
+  const bahan = await cariDataInduk(page, "Bahan Baku", nama);
+  await bahan.getByRole("button", { name: "Hapus " + nama, exact: true }).click();
   const dialog = page.getByRole("alertdialog", { name: "Hapus bahan baku?" });
   const hapus = dialog.getByRole("button", { name: "Ya, hapus" });
   await hapus.click();
