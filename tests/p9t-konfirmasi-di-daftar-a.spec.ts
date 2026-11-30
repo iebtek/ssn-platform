@@ -1,6 +1,7 @@
 import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
+import { cariDataInduk } from "./data-induk-fixture";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
 import { unggahFotoUji } from "./p5-foto-fixture.mjs";
 import { pembeliContohUntukTes } from "./p9i-pembeli-fixture";
@@ -13,9 +14,9 @@ const kasusStok = [
   { slug: "stok-terbuang", jenis: "terbuang" },
 ] as const;
 const kasusInduk = [
-  { slug: "bahan-baku", jenis: "bahan" },
-  { slug: "supplier", jenis: "supplier" },
-  { slug: "data-pembeli", jenis: "pembeli" },
+  { slug: "bahan-baku", jenis: "bahan", judul: "Bahan Baku" },
+  { slug: "supplier", jenis: "supplier", judul: "Supplier" },
+  { slug: "data-pembeli", jenis: "pembeli", judul: "Pembeli" },
 ] as const;
 
 async function contoh() {
@@ -147,7 +148,7 @@ for (const { slug, jenis } of kasusStok) {
   });
 }
 
-for (const { slug, jenis } of kasusInduk) {
+for (const { slug, jenis, judul } of kasusInduk) {
   test("P9t A · Hapus tetap di daftar " + slug, async ({ page }) => {
     const { kode, rpc } = await contoh();
     const nama = "[Contoh] P9t " + kode;
@@ -155,8 +156,8 @@ for (const { slug, jenis } of kasusInduk) {
       nama, sku: "P9T-" + kode, satuan: [{ satuan: "g", konversi_ke_dasar: 1 }],
     } : { nama, telepon: "uji" });
     await page.goto(ck + slug + "/");
-    await page.getByRole("searchbox", { name: "Cari", exact: true }).fill(nama);
-    const hapus = page.getByRole("button", { name: "Hapus " + nama, exact: true });
+    const hasil = await cariDataInduk(page, judul, nama);
+    const hapus = hasil.getByRole("button", { name: "Hapus " + nama, exact: true });
     const dialog = page.getByRole("alertdialog");
     await hapus.click();
     await expect(dialog).toContainText(nama);
