@@ -1,3 +1,4 @@
+import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { fixtureProduksi, hariProduksi } from "./fixture-produksi-db";
@@ -139,6 +140,7 @@ for (const kolom of isian) {
     test("format dan penolakan masukan", async ({ page, context, browserName }) => {
       test.skip(browserName !== "chromium", "Matriks P9p memakai Chromium 360 dan 1280");
       test.setTimeout(25_000);
+      if (["penjualan-ke-outlet", "harga-produk"].includes(kolom.jalur)) await penjualanContohUntukTes(page);
       if (kolom.jalur.startsWith("acuan-")) await acuanContohUntukTes(page);
       await page.goto(ck + kolom.jalur + "/");
       await kolom.buka?.(page);

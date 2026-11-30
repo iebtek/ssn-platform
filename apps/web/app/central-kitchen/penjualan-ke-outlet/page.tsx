@@ -4,10 +4,10 @@ import { KartuBarangHP, LabelBarangHP } from "../_bersama/kartu-barang-hp";
 
 import { DialogHapus, DialogVoid } from "../_bersama/dialog-konfirmasi";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useJejakDetail } from "../../_kerangka/workspace-shell";
 import { useAkses } from "../../masuk/sesi";
-import { bolehUbahHargaBaris, hargaAwalPenjualan, siapkanPenjualan } from "@ssn/domain";
+import { bolehUbahHargaBaris } from "@ssn/domain";
 import { labelPeran } from "@ssn/domain/peran";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Ban, Eye, Pencil, Plus, Printer, Save, Trash2 } from "lucide-react";
@@ -40,23 +40,23 @@ import { usePagingDetail } from "../_bersama/paging-detail";
 import { Angka } from "../bahan-baku/angka";
 import { Kembali } from "../inventori-stok/tampilan";
 import { CetakNota } from "./cetak";
-import { angka, barangBaris, barangJual, hargaManual, cekStok, jenisBarang, kategoriBarang, katalogJual, kelompokJual, stokTersedia, subtotal, total, type BahanOutlet, type Baris, type Barang, type Nota } from "./contoh";
+import { angka, barangBaris, hargaManual, cekStok, jenisBarang, kategoriBarang, kelompokJual, subtotal, total, type Baris, type Barang, type Nota } from "./contoh";
 
-import { hargaJual, simpanDaftarNota, useBahanOutlet, usePenjualanContoh } from "./sesi";
+import { useKatalogPenjualan } from "./sesi";
+import { bacaNota, daftarKatalog, daftarNota, isianNota, mutasiPenjualan, type KepalaNota } from "./data";
 
 const judul = "Penjualan";
 const alamat = "/central-kitchen/penjualan-ke-outlet/";
 const merah = "text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]";
 const beku = "sticky left-0 z-[1]";
 const tandaPrototipe = <p className="w-fit rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
-  Prototipe · transaksi belum tersimpan di database
+  Prototipe
 </p>;
 const statusNota = ["Draf", "Final", "Void"];
 type Aksi = "final" | "hapus" | "void" | "cetak";
 
-function PilihBarang({ nilai, tutup, terapkan, daftar, harga, katalog }: {
-  katalog: ReturnType<typeof useBahanOutlet>;
-  daftar: Nota[]; harga: ReturnType<typeof usePenjualanContoh>["harga"];
+function PilihBarang({ nilai, tutup, terapkan, katalog }: {
+  katalog: ReturnType<typeof useKatalogPenjualan>;
   nilai: Baris["barang"][]; tutup: () => void; terapkan: (pilihan: Baris["barang"][]) => void;
 }) {
   const [pilihan, pilih] = useState(nilai);
@@ -72,9 +72,9 @@ function PilihBarang({ nilai, tutup, terapkan, daftar, harga, katalog }: {
         <div className="flex flex-wrap gap-2">
           <Input type="search" className="min-w-28 flex-1" aria-label="Cari barang untuk dijual" placeholder="Cari barang…" value={cari} onChange={(e) => setCari(e.target.value)} />
           <ProductFilter label="Jenis" values={jenisBarang} selected={jenis} onChange={setJenis} />
-          <ProductFilter label="Kategori" values={kategoriBarang([...katalogJual, ...katalog.data])} selected={kategori} onChange={setKategori} />
+          <ProductFilter label="Kategori" values={kategoriBarang(katalog.data)} selected={kategori} onChange={setKategori} />
         </div>
-        {katalog.galat && <GalatMuat galat="Bahan Baku untuk Outlet belum bisa dimuat." coba={katalog.segarkan} ulangGalatBiasa />}
+        {katalog.galat && <GalatMuat galat="Barang untuk Penjualan belum bisa dimuat." coba={katalog.segarkan} ulangGalatBiasa />}
         <KartuBarangHP pemilih><div className="max-h-[40dvh] min-w-0 overflow-auto rounded-lg border">
           <Table aria-label="Pilihan barang" className="max-sm:[&_:is(td,th)]:px-1.5">
             <TableHeader className="sticky top-0 bg-muted"><TableRow>
@@ -83,10 +83,10 @@ function PilihBarang({ nilai, tutup, terapkan, daftar, harga, katalog }: {
               <TableHead scope="col">Satuan</TableHead><TableHead angka scope="col">Harga Jual</TableHead>
             </TableRow></TableHeader>
             {hasil.map((g) => <TableBody key={g.id}>
-              <JudulKelompok kolom={5} kelompok={{ id: g.id, judul: g.kategori ? "[Contoh] " + g.id : g.id, keterangan: g.kategori }} />
+              <JudulKelompok kolom={5} kelompok={{ id: g.id, judul: g.nama, keterangan: g.kategori }} />
               {g.barang.map((p) => {
-                const stok = stokTersedia(p, daftar);
-                const nominal = hargaJual(p.id, harga);
+                const stok = p.masuk;
+                const nominal = p.harga;
                 return <TableRow key={p.id}>
                   <TableCell><input type="checkbox" aria-label={p.nama} checked={pilihan.includes(p.id)}
                     onChange={(e) => pilih(e.target.checked ? [...pilihan, p.id] : pilihan.filter((id) => id !== p.id))} /></TableCell>
@@ -112,11 +112,10 @@ function PilihBarang({ nilai, tutup, terapkan, daftar, harga, katalog }: {
   );
 }
 
-function Rincian({ nota, edit, bolehUbahHarga, tambah, ubah, hapus, minus, daftar, katalog }: {
-  katalog: BahanOutlet[];
+function Rincian({ nota, edit, bolehUbahHarga, tambah, ubah, hapus, minus, katalog }: {
+  katalog: Barang[];
   nota: Nota; edit: boolean; bolehUbahHarga: boolean; tambah: () => void; ubah: (id: Barang["id"], nilai: Partial<Baris>) => void;
   hapus: (id: Barang["id"]) => void; minus: ReturnType<typeof cekStok>;
-  daftar: Nota[];
 }) {
   const [cari, setCari] = useState("");
   const baris = nota.baris.filter((r) => edit || barangBaris(r, katalog).nama.toLowerCase().includes(cari.trim().toLowerCase()));
@@ -138,16 +137,16 @@ function Rincian({ nota, edit, bolehUbahHarga, tambah, ubah, hapus, minus, dafta
             {(edit ? baris : paging.baris).map((r) => {
               const p = barangBaris(r, katalog);
               const gagal = minus.find((e) => e.item.id === p.id);
-              const stok = stokTersedia(p, daftar);
+              const stok = p.masuk;
               return <TableRow key={p.id}>
                 <TableCell className={beku + " bg-background"}>
                   <LabelBarangHP>Barang</LabelBarangHP>
                   <div className="w-28 max-sm:w-full lg:w-72">
                     <TeksSel className="block font-medium">{p.nama}</TeksSel>
                     <span className="block truncate text-xs text-muted-foreground">{p.jenis}
-                      {r.hargaAwal && (hargaManual(r)
-                        ? " · harga diubah dari " + formatRupiah(angka(r.hargaAwal) ?? 0)
-                        : " · harga dari Harga Produk")}
+                      {hargaManual(r)
+                        ? " · harga diubah" + (r.hargaAwal ? " dari " + formatRupiah(angka(r.hargaAwal) ?? 0) : "")
+                        : r.hargaAwal && " · harga dari Harga Produk"}
                     </span>
                   </div>
                 </TableCell>
@@ -179,8 +178,9 @@ function Rincian({ nota, edit, bolehUbahHarga, tambah, ubah, hapus, minus, dafta
 
 export default function Penjualan() {
   const [hari] = useState(hariIni);
-  const { nota: daftar, harga } = usePenjualanContoh();
-  const bahan = useBahanOutlet();
+  const dataNota = useMuatDaftar(daftarNota, "penjualan:nota");
+  const daftar = dataNota.data ?? [];
+  const bahan = useKatalogPenjualan();
   const masterPembeli = useMuatDaftar(daftarPembeli, "pembeli");
   const pembeliAktif = (masterPembeli.data ?? []).filter((p) => p.status === "aktif");
   const akses = useAkses();
@@ -197,121 +197,185 @@ export default function Penjualan() {
   const [alasan, setAlasan] = useState("");
   const [pesan, setPesan] = useState("");
   const [galat, setGalat] = useState("");
+  const [peringatan, setPeringatan] = useState("");
+  const [sibuk, setSibuk] = useState(false);
   const [filterPembeli, setFilterPembeli] = useState<string[]>([]);
-  const pembeliNota = masterPembeli.data?.find((p) => nota?.pembeliId ? p.id === nota.pembeliId : p.nama === nota?.pembeli);
-  const nilaiPembeli = nota?.pembeliId ?? pembeliNota?.id ?? nota?.pembeli ?? "";
-  const opsiPembeli = pembeliAktif.map((p) => ({ value: p.id, label: p.nama }));
+  const nilaiPembeli = nota?.pembeliId ?? "";
+  const opsiPembeli = pembeliAktif.map((p) => ({
+    value: p.id, label: !edit && nota?.pembeliId === p.id ? nota.pembeli : p.nama,
+  }));
   if (nota?.pembeli && !opsiPembeli.some((p) => p.value === nilaiPembeli))
     opsiPembeli.push({ value: nilaiPembeli, label: nota.pembeli });
-  const minus = nota ? cekStok(nota, daftar, bahan.data) : [];
+  const minus = nota ? cekStok(nota, bahan.data) : [];
   const target = sasaran ?? nota;
-  const minusKonfirmasi = sasaran && aksi === "final" ? cekStok(sasaran, daftar, bahan.data) : minus;
+  const minusKonfirmasi = sasaran && aksi === "final" ? cekStok(sasaran, bahan.data) : minus;
 
   const buka = useCallback((berikut?: Nota, ubah = false) => {
+    if (!berikut) {
+      const url = new URL(location.href);
+      if (url.searchParams.has("id")) {
+        url.searchParams.delete("id");
+        history.replaceState(history.state, "", url);
+      }
+    }
     setNota(berikut);
     setEdit(ubah);
     setPesan("");
     setGalat("");
+    setPeringatan("");
   }, []);
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get("id");
+    if (!id) return;
+    let aktif = true;
+    const muat = async () => {
+      setSibuk(true);
+      try {
+        if (!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(id)) throw new Error();
+        const dokumen = await bacaNota(id);
+        if (aktif) buka(dokumen);
+      } catch {
+        if (aktif) setGalat("Nota belum bisa dimuat. Periksa tautan atau cari Nota dari daftar.");
+      } finally {
+        if (aktif) setSibuk(false);
+      }
+    };
+    void muat();
+    return () => { aktif = false; };
+  }, [buka]);
   useJejakDetail(nota ? nota.nomor || nomorOtomatis : undefined, buka);
   function ubah(patch: Partial<Nota>) {
     setNota((lama) => lama && { ...lama, ...patch });
     setGalat("");
   }
-  function siapkan(draf: boolean, nota?: Nota) {
-    if (!nota) return;
-    if (!nota.tanggal || !nota.pembeli) {
+  function siapkan(draf: boolean, nota: Nota) {
+    if (!nota.tanggal || !nota.pembeliId) {
       setGalat("Isi tanggal dan pilih Pembeli.");
-      return;
+      return false;
     }
-    const pembeliTersimpan = daftar.find((d) => d.nomor === nota.nomor);
-    const pembeliTetap = pembeliTersimpan?.pembeli === nota.pembeli && pembeliTersimpan?.pembeliId === nota.pembeliId;
-    if (!pembeliTetap && !pembeliAktif.some((p) => p.id === nota.pembeliId)) {
-      setGalat("Pilih Pembeli yang masih aktif.");
-      return;
+    if (!draf && (!nota.baris.length || nota.baris.some((r) => (angka(r.jumlah) ?? 0) <= 0))) {
+      setGalat("Pilih barang dan isi jumlah serta Harga Jual pada setiap baris.");
+      return false;
     }
-    const drafTersimpan = daftar.find((d) => d.nomor === nota?.nomor && d.status === "Draf");
-    const peran = akses.status === "aktif" ? akses.peran : undefined;
-    const hasil = siapkanPenjualan(peran, !draf, nota.baris.map((r) => {
-      const asal = drafTersimpan?.baris.find((b) => b.barang === r.barang);
-      return {
-        id: r.barang, barang: barangJual(barangBaris(r, bahan.data)), jumlah: angka(r.jumlah) ?? null,
-        harga: angka(r.harga) ?? null, hargaJual: hargaJual(r.barang, harga), hargaDiubah: hargaManual(r),
-        tersimpan: asal && { harga: angka(asal.harga) ?? null, hargaDiubah: hargaManual(asal) },
-      };
-    }));
-    if (hasil.galat) { setGalat(hasil.galat); return; }
-    return hasil;
+    return true;
+  }
+
+  async function proses(kerja: () => Promise<void>) {
+    if (sibuk) return;
+    setSibuk(true);
+    setGalat("");
+    try {
+      await kerja();
+    } catch (e) {
+      setGalat(e instanceof Error ? e.message : "Permintaan gagal. Muat ulang data dan coba lagi.");
+    } finally {
+      setSibuk(false);
+    }
+  }
+
+  function bukaDaftar(dokumen: KepalaNota, ubah = false) {
+    return proses(async () => buka(await bacaNota(dokumen.id), ubah));
   }
 
   function finalkan() {
-    if (siapkan(false, nota)) setAksi("final");
+    if (!nota || !siapkan(false, nota)) return;
+    if (nota.baris.some((r) => hargaManual(r) && angka(r.harga) === undefined)) {
+      setGalat("Pilih barang dan isi jumlah serta Harga Jual pada setiap baris.");
+      return;
+    }
+    const belum = nota.baris.filter((r) => !hargaManual(r) && bahan.data.find((b) => b.id === r.barang)?.harga == null);
+    if (!belum.length) { setAksi("final"); return; }
+    return proses(async () => {
+      const terkini = await daftarKatalog();
+      if (belum.some((r) => terkini.find((b) => b.id === r.barang)?.harga == null)) {
+        setGalat(bolehUbahHarga ? "Pilih barang dan isi jumlah serta Harga Jual pada setiap baris."
+          : "Ada barang yang belum punya Harga Jual. Minta Owner mengisi Harga Produk, lalu tambahkan ulang barang itu.");
+        return;
+      }
+      setAksi("final");
+    });
   }
-  function simpan(draf: boolean, nota = target) {
-    if (!nota) return;
-    const hasil = siapkan(draf, nota);
-    if (!hasil) return;
-    const awalan = "PJ-" + nota.tanggal.replaceAll("-", "") + "-";
-    const urut = Math.max(0, ...daftar.filter((d) => d.nomor.startsWith(awalan)).map((d) => Number(d.nomor.slice(awalan.length))));
-    const id = nota.nomor || awalan + String(urut + 1).padStart(3, "0");
-    const status = draf ? "Draf" : "Final";
-    const doc: Nota = {
-      ...nota, nomor: id, status,
-      baris: hasil.baris.map((r, i) => ({
-        ...nota.baris[i], harga: String(r.harga ?? ""), hargaAwal: String(r.hargaJualMaster ?? ""), hargaDiubah: r.hargaDiubah,
-      })),
-      riwayat: [...nota.riwayat, { id: nota.riwayat.length + 1, status, waktu: new Date().toISOString() }],
-    };
-    simpanDaftarNota([doc, ...daftar.filter((d) => d.nomor !== id)]);
-    if (!sasaran) buka(doc);
-    const nominal = (nilai: number | string | null) => nilai === null ? "—" : formatRupiah(Number(nilai));
-    const pembaruan = hasil.diperbarui.map(({ id, lama, baru }) =>
-      barangBaris(nota.baris.find((r) => r.barang === id)!, bahan.data).nama + " " + nominal(lama) + " → " + nominal(baru));
-    setPesan(id + (draf ? " tersimpan sebagai draf." : " tersimpan.") +
-      (pembaruan.length ? " Harga diperbarui: " + pembaruan.join("; ") + "." : ""));
+
+  function segarkan() {
+    dataNota.segarkan();
+    bahan.segarkan();
   }
+
+  async function bukaHasil(id: string) {
+    try {
+      buka(await bacaNota(id));
+    } catch {
+      buka();
+      setGalat("Nota tersimpan, tetapi rincian belum bisa dimuat. Buka kembali dari daftar.");
+    }
+  }
+
+  function simpan(draf: boolean, dokumen = target) {
+    if (!dokumen || !siapkan(draf, dokumen)) return;
+    return proses(async () => {
+      const data = isianNota(dokumen, bahan.data);
+      const hasil = draf ? await mutasiPenjualan("ck_simpan_penjualan", data)
+        : await mutasiPenjualan("ck_final_penjualan", dokumen.id && (!edit || sasaran) ? { id: dokumen.id } : data);
+      segarkan();
+      if (!sasaran) await bukaHasil(hasil.id);
+      const nominal = (nilai: number | null) => nilai === null ? "—" : formatRupiah(nilai);
+      const pembaruan = hasil.harga_diperbarui?.map(({ barang, lama, baru }) =>
+        barang + " " + nominal(lama) + " → " + nominal(baru)) ?? [];
+      setPesan(hasil.nomor + (draf ? " tersimpan sebagai draf." : " tersimpan.") +
+        (pembaruan.length ? " Harga diperbarui: " + pembaruan.join(", ") + "." : ""));
+      const kurang = hasil.peringatan?.map(({ barang, satuan, kurang }) => barang + " " + formatNumber(kurang) + " " + satuan) ?? [];
+      setPeringatan(kurang.length ? "Stok minus: " + kurang.join(", ") + ". Koreksi lewat Log Produksi atau Stok Opname." : "");
+    });
+  }
+
   function tutupKonfirmasi() {
     setAksi(undefined);
     setSasaran(undefined);
   }
-  function konfirmasiDaftar(dokumen: Nota, tindakan: Aksi) {
-    setSasaran(dokumen);
-    setAlasan("");
-    setAksi(tindakan);
+  function konfirmasiDaftar(dokumen: KepalaNota, tindakan: Aksi) {
+    return proses(async () => {
+      setSasaran(await bacaNota(dokumen.id));
+      setAlasan("");
+      setAksi(tindakan);
+    });
   }
   function jalankan() {
-    const nota = target;
-    if (!nota) return;
+    if (!target) return;
+    const dokumen = target;
     tutupKonfirmasi();
-    setGalat("");
-    if (aksi === "final") simpan(false);
-    if (aksi === "hapus") {
-      simpanDaftarNota(daftar.filter((d) => d.nomor !== nota.nomor));
-      if (!sasaran) buka();
-      setPesan(nota.nomor + " dihapus.");
-    }
-    if (aksi === "void") {
-      const berikut: Nota = {
-        ...nota, status: "Void",
-        riwayat: [...nota.riwayat, { id: nota.riwayat.length + 1, status: "Void", waktu: new Date().toISOString(), catatan: alasan.trim() }],
-      };
-      simpanDaftarNota(daftar.map((d) => d.nomor === berikut.nomor ? berikut : d));
-      if (!sasaran) buka(berikut);
-      setPesan(nota.nomor + " dibatalkan.");
-    }
-    if (aksi === "cetak") window.print();
+    if (aksi === "final") return simpan(false, dokumen);
+    if (aksi === "cetak") return window.print();
+    if (!dokumen.id) return;
+    const id = dokumen.id;
+    return proses(async () => {
+      if (aksi === "hapus") {
+        await mutasiPenjualan("ck_hapus_penjualan_draf", { id });
+        if (!sasaran) buka();
+        setPesan(dokumen.nomor + " dihapus.");
+      }
+      if (aksi === "void") {
+        await mutasiPenjualan("ck_void_penjualan", { id, alasan_void: alasan.trim() });
+        if (!sasaran) await bukaHasil(id);
+        setPesan(dokumen.nomor + " dibatalkan.");
+      }
+      segarkan();
+    });
   }
-  const umpan = galat ? <p role="alert" className="rounded-lg border border-destructive bg-destructive/10 p-3">{galat}</p>
-    : pesan ? <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p> : null;
+  const umpan = <>
+    {galat && <p role="alert" className="rounded-lg border border-destructive bg-destructive/10 p-3">{galat}</p>}
+    {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}
+    {peringatan && <p role="status" className="rounded-lg bg-warning p-3 text-warning-foreground">{peringatan}</p>}
+  </>;
 
+  const kueri = cari.trim().toLocaleLowerCase("id");
   const dasarFilter = daftar.filter((d) =>
-    (!filterPembeli.length || filterPembeli.includes(pembeliAktif.find((p) => d.pembeliId ? p.id === d.pembeliId : p.nama === d.pembeli)?.nama ?? d.pembeli)) &&
+    (!filterPembeli.length || filterPembeli.includes(d.pembeli)) &&
     (!periode[0] || d.tanggal >= periode[0]) && (!periode[1] || d.tanggal <= periode[1]) &&
-    (d.nomor + " " + d.pembeli).toLowerCase().includes(cari.trim().toLowerCase()));
+    [d.nomor, d.pembeli, ...d.barang].some((nilai) => nilai.toLocaleLowerCase("id").includes(kueri)));
 
   const konfirmasi = target && (<>
     <DialogVoid open={aksi === "void"} nama="Nota Penjualan"
-      deskripsi="Pembatalan dicatat di riwayat dan mengembalikan stok contoh."
+      deskripsi="Pembatalan dicatat di riwayat dan mengembalikan stok."
       alasan={alasan} isiAlasan={setAlasan} tutup={tutupKonfirmasi} konfirmasi={jalankan} labelAksi="Void dokumen" />
     <DialogHapus open={aksi === "hapus"} nama="draf Nota Penjualan"
       deskripsi="Draf ini akan dihapus permanen." tutup={tutupKonfirmasi} konfirmasi={jalankan} />
@@ -353,13 +417,13 @@ export default function Penjualan() {
       {tandaPrototipe}
       <KepalaDetail judul={judul} status={nota.status} identitas={nota.nomor ? nota.nomor + " · " + nota.pembeli : nomorOtomatis} kembali={
         <Kembali href={alamat} asal={edit && nota.nomor ? "Detail Penjualan" : judul}
-          buka={() => buka(edit && nota.nomor ? daftar.find((d) => d.nomor === nota.nomor) : undefined)} />
+          buka={() => { if (edit && nota.id) void proses(async () => buka(await bacaNota(nota.id!))); else buka(); }} />
       } />
       {!edit && nota.status === "Final" && <div className="flex justify-end">
         <TindakanCetak cetak={() => setAksi("cetak")} voidDokumen={() => { setAlasan(""); setAksi("void"); }} dokumen={{
           judul: "Kirim Nota ke WhatsApp",
           namaPenerima: nota.pembeli,
-          telepon: pembeliNota?.telepon,
+          telepon: nota.telepon,
           pesan: "Halo " + nota.pembeli + ",\nberikut Nota " + nota.nomor + " (" + nota.baris.length +
             " barang, total " + formatRupiah(total(nota)) + ").\n— Snara Food Central Kitchen",
           berkas: "Nota-" + nota.nomor + ".pdf",
@@ -389,7 +453,7 @@ export default function Penjualan() {
         {edit && masterPembeli.data && !masterPembeli.galat && !pembeliAktif.length &&
           <p className="text-sm text-muted-foreground">Belum ada pembeli aktif. Tambahkan di menu Pembeli.</p>}
       </Card>
-      <Rincian key={nota.nomor + Number(edit)} nota={nota} edit={edit} bolehUbahHarga={bolehUbahHarga} minus={nota.status === "Draf" ? minus : []} daftar={daftar} katalog={bahan.data} tambah={() => setPilih(true)}
+      <Rincian key={nota.nomor + Number(edit)} nota={nota} edit={edit} bolehUbahHarga={bolehUbahHarga} minus={nota.status === "Draf" ? minus : []} katalog={bahan.data} tambah={() => setPilih(true)}
         ubah={(id, patch) => ubah({ baris: nota.baris.map((r) => r.barang === id ? { ...r, ...patch } : r) })}
         hapus={(id) => ubah({ baris: nota.baris.filter((r) => r.barang !== id) })} />
       {!edit && <Card className={kartuIsian}><RiwayatStatus baris={nota.riwayat} /></Card>}
@@ -398,27 +462,26 @@ export default function Penjualan() {
         <div className="grid grid-cols-2 gap-2 md:flex md:justify-end">
           {edit ? <>
             {nota.nomor && <Button variant="outline" className="border-destructive" onClick={() => setAksi("hapus")}>Hapus</Button>}
-            <Button variant="outline" onClick={() => simpan(true)}>Simpan Draf</Button>
-            <Button className={tombolUtamaHP + " max-md:col-start-2"} onClick={finalkan}>Final</Button>
+            <Button variant="outline" disabled={sibuk} onClick={() => simpan(true)}>Simpan Draf</Button>
+            <Button className={tombolUtamaHP + " max-md:col-start-2"} disabled={sibuk} onClick={finalkan}>Final</Button>
           </> : nota.status === "Draf" ? <>
             <Button variant="outline" onClick={() => setAksi("hapus")}>Hapus</Button>
             <Button variant="outline" onClick={() => buka(nota, true)}>Ubah</Button>
-            <Button className={tombolUtamaHP + " max-md:col-start-2"} onClick={finalkan}>Final</Button>
+            <Button className={tombolUtamaHP + " max-md:col-start-2"} disabled={sibuk} onClick={finalkan}>Final</Button>
           </> : nota.status === "Final" ? <>
             <Button variant="outline" onClick={() => { setAlasan(""); setAksi("void"); }}>Void</Button>
             <Button variant="outline" onClick={() => setAksi("cetak")}><Printer />Cetak</Button>
           </> : null}
         </div>
       </section>
-      {pilih && <PilihBarang daftar={daftar} harga={harga} katalog={bahan} nilai={nota.baris.map((r) => r.barang)} tutup={() => setPilih(false)} terapkan={(pilihan) => {
+      {pilih && <PilihBarang katalog={bahan} nilai={nota.baris.map((r) => r.barang)} tutup={() => setPilih(false)} terapkan={(pilihan) => {
         const baris = pilihan.flatMap((id) => {
           const lama = nota.baris.find((r) => r.barang === id);
           if (lama) return [lama];
           const sumber = bahan.data.find((b) => b.id === id);
-          if (!sumber && !katalogJual.some((b) => b.id === id)) return [];
-          const nominal = hargaJual(id, harga);
-          return [{ barang: id, bahanAsli: sumber && { ...sumber, modal: null }, jumlah: "",
-            harga: String(hargaAwalPenjualan(nominal) ?? ""), hargaAwal: String(nominal ?? ""), hargaDiubah: false }];
+          if (!sumber) return [];
+          const harga = String(sumber.harga ?? "");
+          return [{ barang: id, snapshot: sumber, jumlah: "", harga, hargaAwal: harga, hargaDiubah: false }];
         });
         ubah({ baris });
         setPilih(false);
@@ -430,12 +493,13 @@ export default function Penjualan() {
     <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="grid gap-1">{tandaPrototipe}<h1 className={judulHalaman}>{judul}</h1></div>
-        <Button className={tombolUtamaHP} onClick={() => buka({
+        <Button className={tombolUtamaHP} disabled={sibuk || bahan.menyegarkan} onClick={() => buka({
           nomor: "", pembeli: "", tanggal: hari, pencatat: akses.status === "aktif" ? labelPeran[akses.peran] : "Central Kitchen", baris: [], catatan: "", status: "Draf", riwayat: [],
         }, true)}><Plus />Buat dokumen</Button>
       </header>
       {umpan}
-      <TabelCK judul={judul} aksi page={page} setPage={setPage} kolom={["Nomor", "Tanggal", "Pembeli", "Barang", "Total", "Status"]} kolomAngka={["Barang", "Total"]}
+      {dataNota.galat && <GalatMuat galat="Nota Penjualan belum bisa dimuat." coba={dataNota.segarkan} ulangGalatBiasa />}
+      <TabelCK judul={judul} aksi memuat={!dataNota.data && dataNota.menyegarkan} page={page} setPage={setPage} kolom={["Nomor", "Tanggal", "Pembeli", "Barang", "Total", "Status"]} kolomAngka={["Barang", "Total"]}
         cari={<Input type="search" aria-label="Cari penjualan" placeholder="Cari nomor atau pembeli…" value={cari} onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
         toolbar={<>
           <RentangTanggal nilai={periode} semuaTanggal ubah={(awal, akhir) => { setPeriode([awal, akhir]); setPage(1); }} />
@@ -444,13 +508,13 @@ export default function Penjualan() {
             onChange={(nilai) => { setFilter(nilai); setPage(1); }} />
         </>}
         rows={dasarFilter.filter((d) => !filter.length || filter.includes(d.status)).map((d) => {
-          const detail = { nama: "Lihat detail", ikon: Eye, jalankan: () => buka(d) };
+          const detail = { nama: "Lihat detail", ikon: Eye, jalankan: () => bukaDaftar(d) };
           return {
-            id: d.nomor, sel: [d.nomor, d.tanggal.split("-").reverse().join("/"), d.pembeli, formatNumber(d.baris.length), formatRupiah(total(d)), <Status key="status" nilai={d.status} />],
+            id: d.nomor, sel: [d.nomor, d.tanggal.split("-").reverse().join("/"), d.pembeli, formatNumber(d.totalBarang), formatRupiah(d.total), <Status key="status" nilai={d.status} />],
             aksi: <AksiBaris nama={d.nomor} jumlahMaks={d.status === "Void" ? 1 : 4} tindakan={d.status === "Draf" ? [
               detail,
               { nama: "Hapus", ikon: Trash2, jalankan: () => konfirmasiDaftar(d, "hapus") },
-              { nama: "Ubah", ikon: Pencil, jalankan: () => buka(d, true) },
+              { nama: "Ubah", ikon: Pencil, jalankan: () => bukaDaftar(d, true) },
               { nama: "Simpan Final", ikon: Save, jalankan: () => konfirmasiDaftar(d, "final") },
             ] : d.status === "Final" ? [
               detail,

@@ -1,3 +1,4 @@
+import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { fixtureRencana, fixtureStatusLog } from "./fixture-produksi-db";
 import { randomUUID } from "node:crypto";
@@ -56,6 +57,7 @@ async function voidDaftar(page: Page, nomor: string) {
 }
 
 test("P9x · alasan Void tiga baris dan lebar dialog seragam", async ({ page }, info) => {
+  await penjualanContohUntukTes(page);
   page.setDefaultTimeout(15_000);
   await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
   const { rpc, item_id, opname, kode } = await fixture();

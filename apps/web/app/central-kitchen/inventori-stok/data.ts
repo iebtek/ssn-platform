@@ -21,6 +21,8 @@ export type Barang = {
   min: number | null;
   monitor: boolean;
   bolehPilih: boolean;
+  indukId?: string;
+  kemasan?: string;
 };
 export async function katalog() {
   const [bahan, produk, kategori, satuan, saldo] = await Promise.all([
@@ -29,13 +31,13 @@ export async function katalog() {
     semua((a, b) =>
       db()
         .from("ck_daftar_stok")
-        .select("item_id,saldo")
+        .select("item_id,saldo,produk_induk_id,nama_varian")
         .order("item_id")
         .range(a, b),
     ),
   ]);
   const kategoriMap = new Map(kategori.map((k) => [k.id, k.nama]));
-  const saldoMap = new Map(saldo.map((s) => [s.item_id, s.saldo]));
+  const saldoMap = new Map(saldo.map((s) => [s.item_id, s]));
   const satuanMap = new Map<string, typeof satuan>();
   for (const unit of satuan) {
     const list = satuanMap.get(unit.bahan_id);
@@ -55,7 +57,7 @@ export async function katalog() {
         .filter((u) => u.status === "aktif" || u.urutan === 1)
         .map((u) => ({ nama: u.satuan, faktor: u.konversi_ke_dasar }))
         .sort((a, b) => b.faktor - a.faktor),
-      saldo: saldoMap.get(b.id) ?? 0,
+      saldo: saldoMap.get(b.id)?.saldo ?? 0,
       min: b.min_stok,
       monitor: b.monitor,
       bolehPilih: b.status === "aktif",
@@ -75,7 +77,9 @@ export async function katalog() {
           : []),
         { nama: p.satuan_hasil, faktor: 1 },
       ],
-      saldo: saldoMap.get(p.id) ?? 0,
+      saldo: saldoMap.get(p.id)?.saldo ?? 0,
+      indukId: p.jenis_produk === "Varian" ? saldoMap.get(p.id)?.produk_induk_id ?? undefined : undefined,
+      kemasan: saldoMap.get(p.id)?.nama_varian ?? undefined,
       min: null,
       monitor: false,
       bolehPilih: p.status === "aktif" && !!p.jenis_produk,
@@ -99,7 +103,7 @@ export function statusBarang(b: Barang, saldo: number) {
       ? "Menipis"
       : "Normal";
 }
-export async function rincianStok(id: string) {
+export async function rincianStok(id: string, jenis: Barang["jenis"]) {
   const harga = await izinHarga();
   const [kartu, faktur, opname, terbuang, modal, riwayat] = await Promise.all([
     semua((a, b) =>
@@ -125,7 +129,7 @@ export async function rincianStok(id: string) {
           .maybeSingle()
           .throwOnError()
       : null,
-    harga
+    harga && jenis === "bahan"
       ? semua((a, b) =>
           bacaCK("ck_riwayat_harga_bahan")
             .eq("bahan_id", id)
@@ -146,6 +150,12 @@ export async function rincianStok(id: string) {
         href: "/central-kitchen/" + slug + "/?id=" + encodeURIComponent(r.id),
         tanggal: r.tanggal,
       });
+  for (const k of kartu) {
+    if (k.nota_id && k.nota_nomor && k.nota_tanggal) dok.set(k.nota_id, {
+      nomor: k.nota_nomor, href: "/central-kitchen/penjualan-ke-outlet/?id=" + encodeURIComponent(k.nota_id),
+      tanggal: k.nota_tanggal,
+    });
+  }
   // Pemindahan patokan dapat menambah baris Telat Input jauh setelah transaksi pemicunya.
   const inputDokumen = new Map(kartu
     .filter((k) => k.kolom_daftar !== "Telat Input")

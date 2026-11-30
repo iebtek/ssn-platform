@@ -1,3 +1,4 @@
+import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
@@ -174,6 +175,7 @@ for (const { slug, jenis, judul } of kasusInduk) {
 }
 
 test("P9t A · Final, Void, Cetak dan Hapus tetap di daftar Penjualan", async ({ page }, info) => {
+  await penjualanContohUntukTes(page);
   const slug = "penjualan-ke-outlet";
   const draf = "PJ-20261129-003";
   const final = "PJ-20261129-002";
@@ -239,7 +241,8 @@ test("P9t A · Final, Void, Cetak dan Hapus tetap di daftar Penjualan", async ({
   await expect(kepala).toContainText(final);
   await expect(kepala.getByText("Void", { exact: true })).toBeVisible();
 
-  await page.evaluate(() => sessionStorage.removeItem("ssn:penjualan-contoh-p8f"));
+  await page.unrouteAll();
+  await penjualanContohUntukTes(page);
   await page.reload();
   dialog = await konfirmasi(page, draf, "Hapus");
   await dialog.getByRole("button", { name: "Ya, hapus" }).click();
