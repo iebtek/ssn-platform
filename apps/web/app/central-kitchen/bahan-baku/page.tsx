@@ -22,6 +22,7 @@ export default function Page() {
       <Suspense fallback={<GarisMemuat />}>
         <FormDenganHarga
           bahan={edit}
+          tandaTersedia={daftar.data.tandaTersedia}
           kategori={kategori}
           segarkanKategori={daftar.segarkan}
           galatDaftar={daftar.error && <GalatMuat galat={daftar.error} coba={daftar.segarkan} />}

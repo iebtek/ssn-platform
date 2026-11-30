@@ -13,11 +13,15 @@ export const katalogJual = [
 
 const pembeliContoh = ["Outlet Contoh 1", "Outlet Contoh 2", "Outlet Contoh 3", "Pembeli Umum Contoh"] as const;
 
-export type Barang = (typeof katalogJual)[number];
+export type BahanOutlet = {
+  id: string; nama: string; jenis: "Bahan Baku"; bisaDijual: true; kategori: string;
+  satuan: string; masuk: number; modal: number | null; harga: null;
+};
+export type Barang = (typeof katalogJual)[number] | BahanOutlet;
 export type IdBarang = Barang["id"];
 
 export const jenisBarang = ["Produk", "Bahan Baku"];
-export const kategoriBarang = [...new Set(katalogJual.map((b) => b.kategori))];
+export const kategoriBarang = (katalog: readonly Barang[]) => [...new Set(katalog.map((b) => b.kategori))];
 export const barangJual = (barang: Barang) => ({
   jenis: barang.jenis,
   kemasanJual: "varian" in barang,
@@ -30,18 +34,19 @@ const grupJual = [
     const barang = produk.filter((b) => b.induk === id);
     return { id, kategori: barang[0].kategori, barang };
   }),
-  { id: "Bahan Baku", kategori: null, barang: katalogLayak.filter((b) => b.jenis === "Bahan Baku") },
+
 ];
 
-export function kelompokJual(cari: string, jenis: string[], kategori: string[]) {
+export function kelompokJual(cari: string, jenis: string[], kategori: string[], bahanAsli: BahanOutlet[]) {
   const kueri = cari.trim().toLocaleLowerCase("id");
-  return grupJual.flatMap((g) => {
+  const bahan = [...katalogLayak.filter((b) => b.jenis === "Bahan Baku"), ...bahanAsli];
+  return [...grupJual, { id: "Bahan Baku", kategori: null, barang: bahan }].flatMap((g) => {
     const barang = g.barang.filter((b) => (!jenis.length || jenis.includes(b.jenis)) &&
       (!kategori.length || kategori.includes(b.kategori)) && b.nama.toLocaleLowerCase("id").includes(kueri));
     return barang.length ? [{ ...g, jumlah: g.barang.length, barang }] : [];
   });
 }
-export type Baris = { barang: IdBarang; jumlah: string; harga: string; hargaAwal?: string; hargaDiubah?: boolean };
+export type Baris = { barang: IdBarang; jumlah: string; harga: string; hargaAwal?: string; hargaDiubah?: boolean; bahanAsli?: BahanOutlet };
 export type Nota = {
   nomor: string;
   tanggal: string;
@@ -54,7 +59,19 @@ export type Nota = {
   riwayat: { id: number; status: string; waktu: string; catatan?: string }[];
 };
 
-export const barang = (id: IdBarang) => katalogJual.find((p) => p.id === id)!;
+// Cetak Nota mencari barang berdasarkan ID. Pakai salinan dari sesi untuk bahan asli.
+let bahanNota = new Map<IdBarang, BahanOutlet>();
+export function siapkanBahanNota(nota: readonly Nota[]) {
+  bahanNota = new Map();
+  for (const dokumen of nota) {
+    for (const baris of dokumen.baris) {
+      if (baris.bahanAsli && !bahanNota.has(baris.barang)) bahanNota.set(baris.barang, baris.bahanAsli);
+    }
+  }
+}
+export const barang = (id: IdBarang) => (katalogJual.find((p) => p.id === id) ?? bahanNota.get(id))!;
+export const barangBaris = (baris: Baris, katalog: readonly BahanOutlet[] = []): Barang =>
+  katalog.find((b) => b.id === baris.barang) ?? baris.bahanAsli ?? barang(baris.barang);
 export function angka(nilai: string) {
   const parsed = Number(nilai);
   return /^\d+(\.\d{0,3})?$/.test(nilai) && Number.isFinite(parsed) ? parsed : undefined;
@@ -91,15 +108,17 @@ function pergerakan(nota: Nota, item: IdBarang) {
   return nota.status === "Void" ? [...keluar, ...mutasiPenjualan("Void", nota.tanggal, baris).mutasi] : keluar;
 }
 
-export function stokTersedia(item: IdBarang, daftar: Nota[], kecuali?: string) {
+export function stokTersedia(bahan: Barang, daftar: Nota[], kecuali?: string) {
+  const item = bahan.id;
   // Stok contoh merupakan saldo setelah nota Final bawaan.
   const balikAwal = notaContoh.flatMap((d) => pergerakan(d, item)).map((r) => -r.delta);
   const aktual = daftar.filter((d) => d.nomor !== kecuali).flatMap((d) => pergerakan(d, item)).map((r) => r.delta);
-  return saldoPenjualan(barang(item).masuk, [...balikAwal, ...aktual]);
+  return saldoPenjualan(bahan.masuk, [...balikAwal, ...aktual]);
 }
 
-export function cekStok(nota: Nota, daftar: Nota[]) {
+export function cekStok(nota: Nota, daftar: Nota[], katalog: readonly BahanOutlet[]) {
+  const barangNota = new Map(nota.baris.map((r) => [r.barang, barangBaris(r, katalog)]));
   const baris = nota.baris.map((r) => ({ id: r.barang, jumlah: angka(r.jumlah) ?? 0 }));
-  const saldo = Object.fromEntries(baris.map(({ id }) => [id, stokTersedia(id, daftar, nota.nomor)]));
-  return mutasiPenjualan("Final", nota.tanggal, baris, saldo).peringatan.map(({ id, ...nilai }) => ({ item: barang(id), ...nilai }));
+  const saldo = Object.fromEntries([...barangNota].map(([id, b]) => [id, stokTersedia(b, daftar, nota.nomor)]));
+  return mutasiPenjualan("Final", nota.tanggal, baris, saldo).peringatan.map(({ id, ...nilai }) => ({ item: barangNota.get(id)!, ...nilai }));
 }

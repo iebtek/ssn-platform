@@ -8,10 +8,11 @@ import { useAkses } from "../../masuk/sesi";
 import { Angka } from "../bahan-baku/angka";
 import { ProductFilter } from "../_bersama/filter";
 import { formatRupiah } from "../_bersama/isian";
+import { GalatMuat } from "../_bersama/muat";
 import { PesanInduk } from "../_bersama/induk";
 import { judulHalaman, ringkasanKelas, TabelCK, tombolUtamaHP } from "../_bersama/tabel";
 import { angka, jenisBarang, kategoriBarang, katalogJual, kelompokJual, type IdBarang } from "../penjualan-ke-outlet/contoh";
-import { hargaJual, simpanHarga, usePenjualanContoh } from "../penjualan-ke-outlet/sesi";
+import { hargaJual, simpanHarga, useBahanOutlet, usePenjualanContoh } from "../penjualan-ke-outlet/sesi";
 
 const judul = "Harga Produk";
 const persentase = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -20,13 +21,16 @@ export default function HargaProduk() {
   const akses = useAkses();
   const bolehUbah = akses.status === "aktif" && bolehUbahHargaJual(akses.peran);
   const { harga } = usePenjualanContoh();
+  const bahan = useBahanOutlet();
+  const katalog = [...katalogJual, ...bahan.data];
+  const kategoriTersedia = kategoriBarang(katalog);
   const [baru, setBaru] = useState<Partial<Record<IdBarang, string>>>({});
   const [cari, setCari] = useState("");
   const [jenis, setJenis] = useState<string[]>([]);
   const [kategori, setKategori] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [pesan, setPesan] = useState("");
-  const perubahan = bolehUbah ? katalogJual.filter(({ id }) => {
+  const perubahan = bolehUbah ? katalog.filter(({ id }) => {
     const lama = hargaJual(id, harga);
     return baru[id] !== undefined && baru[id] !== (lama === null ? "" : String(lama));
   }) : [];
@@ -42,9 +46,11 @@ export default function HargaProduk() {
   return (
     <section className="flex min-w-0 flex-1 flex-col gap-4 max-md:[&_[data-slot=table-container]]:max-h-[47dvh]">
       <header>
+        <p className="w-fit rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">Prototipe · harga belum tersimpan di database</p>
         <h1 className={judulHalaman}>{judul}</h1>
         <p className="hidden text-muted-foreground md:block">Harga jual untuk semua pembeli. Menjadi harga awal di Penjualan dan masih bisa diubah per baris.</p>
       </header>
+      {bahan.galat && <GalatMuat galat="Bahan Baku untuk Outlet belum bisa dimuat." coba={bahan.segarkan} ulangGalatBiasa />}
       {bolehUbah && pesan && <PesanInduk>{pesan}</PesanInduk>}
       <TabelCK judul={judul} kolom={["Barang", "Satuan", "Modal", "Harga Jual", "Margin"]}
         kolomAngka={["Modal", "Harga Jual", "Margin"]} sembunyiHP={["Satuan", "Modal"]}
@@ -53,15 +59,15 @@ export default function HargaProduk() {
           onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
         toolbar={<>
           <ProductFilter label="Jenis" values={jenisBarang} selected={jenis} onChange={(v) => { setJenis(v); setPage(1); }} />
-          <ProductFilter label="Kategori" values={kategoriBarang} selected={kategori} onChange={(v) => { setKategori(v); setPage(1); }} />
+          <ProductFilter label="Kategori" values={kategoriTersedia} selected={kategori} onChange={(v) => { setKategori(v); setPage(1); }} />
         </>}
-        rows={kelompokJual(cari, jenis, kategori).flatMap((g) => g.barang.map((b) => {
+        rows={kelompokJual(cari, jenis, kategori, bahan.data).flatMap((g) => g.barang.map((b) => {
           const lama = hargaJual(b.id, harga);
           const nilai = (bolehUbah ? baru[b.id] : undefined) ?? (lama === null ? "" : String(lama));
           const nominal = angka(nilai);
-          const hitung = nominal === undefined ? undefined : marginPenjualan(nominal, b.modal);
+          const hitung = nominal === undefined || b.modal === null ? undefined : marginPenjualan(nominal, b.modal);
           const margin = hitung && Number(hitung.nominal);
-          const berubah = perubahan.includes(b);
+          const berubah = perubahan.some(({ id }) => id === b.id);
           const diBawah = margin !== undefined && margin < 0;
           const persen = hitung?.persen != null ? persentase.format(Number(hitung.persen)) + "%" : "—";
           const nama = b.jenis === "Produk" ? b.varian : b.nama;
@@ -78,9 +84,9 @@ export default function HargaProduk() {
                 {berubah && <span className="size-1.5 shrink-0 rounded-full bg-warning-foreground" aria-label="Harga berubah" />}
               </span>
               {b.jenis === "Bahan Baku" && <span className="hidden text-xs text-muted-foreground md:block">{b.kategori}</span>}
-              <span className="block text-xs text-muted-foreground md:hidden">Modal {formatRupiah(b.modal)}</span>
+              <span className="block text-xs text-muted-foreground md:hidden">Modal {b.modal === null ? "—" : formatRupiah(b.modal)}</span>
             </div>,
-            b.satuan, formatRupiah(b.modal),
+            b.satuan, b.modal === null ? "—" : formatRupiah(b.modal),
             bolehUbah ? <div key="harga" className={"ml-auto w-24 md:w-32 [&_input]:text-right [&_input]:placeholder:text-[0.65rem] md:[&_input]:placeholder:text-xs " + (diBawah ? "[&_input]:border-destructive" : "")}>
               <label htmlFor={"harga-jual-" + b.id} className="sr-only">Harga Jual {b.nama}</label>
               <Angka id={"harga-jual-" + b.id} value={nilai} desimal={3}

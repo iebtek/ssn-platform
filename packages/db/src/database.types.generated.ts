@@ -44,14 +44,14 @@ isOneToOne: true
           Views: {
             "ck_bahan": {
                   Row: {
-                    "dihapus_pada": string | null,"frekuensi_opname": Json | null,"harga_modal_awal": number | null,"id": string,"kategori_id": string | null,"kode": string,"min_stok": number,"monitor": boolean,"nama": string,"sku": string,"status": "aktif"|"nonaktif"
+                    "bisa_dijual": boolean,"dihapus_pada": string | null,"frekuensi_opname": Json | null,"harga_modal_awal": number | null,"id": string,"kategori_id": string | null,"kode": string,"min_stok": number,"monitor": boolean,"nama": string,"sku": string,"status": "aktif"|"nonaktif"
                   }
                   ComputedFields: never
                   Insert: {
-                           "dihapus_pada"?: string | null,"frekuensi_opname"?: Json | null,"harga_modal_awal"?: never,"id"?: string | null,"kategori_id"?: string | null,"kode"?: string | null,"min_stok"?: number | null,"monitor"?: boolean | null,"nama"?: string | null,"sku"?: string | null,"status"?: "aktif"|"nonaktif" | null
+                           "bisa_dijual"?: boolean | null,"dihapus_pada"?: string | null,"frekuensi_opname"?: Json | null,"harga_modal_awal"?: never,"id"?: string | null,"kategori_id"?: string | null,"kode"?: string | null,"min_stok"?: number | null,"monitor"?: boolean | null,"nama"?: string | null,"sku"?: string | null,"status"?: "aktif"|"nonaktif" | null
                          }
                         Update: {
-                           "dihapus_pada"?: string | null,"frekuensi_opname"?: Json | null,"harga_modal_awal"?: never,"id"?: string | null,"kategori_id"?: string | null,"kode"?: string | null,"min_stok"?: number | null,"monitor"?: boolean | null,"nama"?: string | null,"sku"?: string | null,"status"?: "aktif"|"nonaktif" | null
+                           "bisa_dijual"?: boolean | null,"dihapus_pada"?: string | null,"frekuensi_opname"?: Json | null,"harga_modal_awal"?: never,"id"?: string | null,"kategori_id"?: string | null,"kode"?: string | null,"min_stok"?: number | null,"monitor"?: boolean | null,"nama"?: string | null,"sku"?: string | null,"status"?: "aktif"|"nonaktif" | null
                          }
                         Relationships: [
                     {
