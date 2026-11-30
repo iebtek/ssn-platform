@@ -1,4 +1,4 @@
-import { bukaDokumenStok, cariBarang, cariBarangStok, kembaliKeDetailStok } from "./inventori-stok-fixture";
+import { bukaDetailStok, bukaDokumenStok, cariBarang, cariBarangStok, kembaliKeDetailStok } from "./inventori-stok-fixture";
 import { pilihTanggal } from "./pilih-tanggal";
 import { randomUUID } from "node:crypto";
 import { fotoContoh, terbuangDenganFoto, unggahFotoUji } from "./p5-foto-fixture.mjs";
@@ -235,11 +235,15 @@ test("P5 · alur stok", async ({ page }) => {
   await page.goto(waste);
   await expect(page.getByLabel("Jumlah " + nama)).toHaveValue("120");
   const perbesar = tombol("Perbesar foto " + nama);
+  await expect(perbesar).toBeEnabled();
+  await perbesar.locator("img").evaluate((foto: HTMLImageElement) => foto.decode());
+  await perbesar.scrollIntoViewIfNeeded();
   await perbesar.click();
   const fotoDialog = page.getByRole("dialog", { name: "Foto " + nama });
   const img = fotoDialog.getByRole("img", { name: "Foto " + nama });
   await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(1280);
   await page.keyboard.press("Escape");
+  await expect(fotoDialog).toBeHidden();
   await expect(page.getByLabel("Alasan " + nama)).toBeDisabled();
   await expect(page.getByLabel("Alasan " + nama)).toHaveValue("Rusak");
   await qa();
@@ -285,7 +289,7 @@ test("P5 · alur stok", async ({ page }) => {
   await expect(row).toContainText("27.003");
   await expect(row).toContainText("−30");
   await qa();
-  await tombol("Lihat stok " + nama).click();
+  await bukaDetailStok(page, tombol("Lihat stok " + nama), bahan);
   await expect(page.getByText(/Harga Modal Rata-rata/)).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Buka " + faktur.nomor }).first(),
@@ -325,9 +329,19 @@ test("P5 · alur stok", async ({ page }) => {
     ]);
     await page.getByRole("menuitem", { name: "Ubah", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Stok " + (jenis === "opname" ? "Opname" : "Terbuang"), exact: true })).toBeVisible();
-    await page.getByRole("link", { name: /Kembali ke Detail Stok/ }).click();
+    const judul = jenis === "opname" ? "Stok Opname" : "Stok Terbuang";
+    const detailDraf = "/central-kitchen/stok-" + jenis + "/?id=" + draft.id;
+    const kembaliDetail = page.getByRole("link", { name: "Kembali ke Detail " + judul, exact: true });
+    await expect(tombol("Simpan Draf")).toBeEnabled();
+    await expect(kembaliDetail).toHaveAttribute("href", detailDraf);
+    await kembaliDetail.click();
+    await expect(page).toHaveURL(detailDraf);
+    await expect(page.getByLabel("Nomor dokumen")).toHaveValue(draft.nomor);
+    await expect(tombol("Hapus")).toBeEnabled();
     await tombol("Hapus").click();
-    await page.getByRole("alertdialog").getByRole("button", { name: "Batal" }).click();
+    const dialogHapus = page.getByRole("alertdialog");
+    await dialogHapus.getByRole("button", { name: "Batal" }).click();
+    await expect(dialogHapus).toBeHidden();
     await expect(tombol("Hapus")).toBeVisible();
     await page.getByRole("link", { name: "Kembali ke Stok " + (jenis === "opname" ? "Opname" : "Terbuang") }).click();
     await aksi.click();

@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
+import { cariDataInduk } from "./data-induk-fixture";
 import { storagePeran } from "./local-auth.mjs";
 
 const excel = createRequire(process.cwd() + "/apps/web/package.json")("xlsx");
@@ -13,17 +14,6 @@ const base = "/central-kitchen/";
 const btn = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const row = (page: Page, nama: string) =>
   page.getByRole("row").filter({ has: page.getByRole("cell", { name: nama, exact: true }) });
-async function cariSupplier(page: Page, nama: string) {
-  const tabel = page.getByRole("table", { name: "Supplier" });
-  await expect(tabel).toBeVisible();
-  await expect(tabel).not.toHaveAttribute("aria-busy", "true");
-  const cari = page.getByRole("searchbox", { name: "Cari", exact: true });
-  await cari.fill("");
-  await cari.pressSequentially(nama);
-  await expect(cari).toHaveValue(nama);
-  await expect(row(page, nama)).toBeVisible();
-}
-
 async function simpanSupplier(page: Page, nama: string, kota?: string) {
   const daftar = page.waitForResponse(async (respons) => {
     if (respons.request().method() !== "GET" || !respons.ok() ||
@@ -70,23 +60,23 @@ test.describe("Owner", () => {
       await page.getByLabel("Telepon", { exact: true }).fill("UJI");
       await cek(page);
       await simpanSupplier(page, supplier);
-      await cariSupplier(page, supplier);
+      await cariDataInduk(page, "Supplier", supplier);
       await btn(page, "Buat supplier").click();
       await page.getByLabel("Nama supplier").fill(" " + supplier.toUpperCase() + " ");
       await page.getByLabel("Telepon", { exact: true }).fill("UJI");
       await btn(page, "Simpan").click();
       await expect(page.locator("section").getByRole("alert")).toContainText("sudah dipakai");
       await btn(page, "Batal").click();
-      await cariSupplier(page, supplier);
+      await cariDataInduk(page, "Supplier", supplier);
       await aksi(page, supplier, "Ubah");
       await page.getByRole("link", { name: "Kembali ke Supplier" }).click();
       await expect(page.getByText("Supplier tersimpan.")).toHaveCount(0);
-      await cariSupplier(page, supplier);
+      await cariDataInduk(page, "Supplier", supplier);
       await aksi(page, supplier, "Ubah");
       await page.getByLabel("Kota").fill("Kota Uji");
       await page.getByLabel("Keterangan *").fill("Catatan fiktif");
       await simpanSupplier(page, supplier, "Kota Uji");
-      await cariSupplier(page, supplier);
+      await cariDataInduk(page, "Supplier", supplier);
       await cek(page);
       await aksi(page, supplier, "Hapus");
       await btn(page, "Ya, hapus").click();
@@ -105,6 +95,7 @@ test.describe("Owner", () => {
       await atur.getByRole("button", { name: "Tambah", exact: true }).click();
       await expect(atur.getByText("Kategori " + kode, { exact: true })).toBeVisible();
       await atur.getByRole("button", { name: "Selesai", exact: true }).click();
+      await expect(atur).toBeHidden();
       await kategori.click();
       await page.getByRole("option", { name: "Kategori " + kode, exact: true }).click();
       await page.getByLabel("Nama satuan").fill("g");
@@ -135,9 +126,8 @@ test.describe("Owner", () => {
       await btn(page, "Terapkan").click();
       await cek(page);
       await btn(page, "Simpan").click();
-      await page.getByLabel("Cari", { exact: true }).fill(nama);
-      await expect(page.getByRole("table", { name: "Bahan Baku" })).not.toHaveAttribute("aria-busy", "true", { timeout: 20_000 });
-      await expect(row(page, nama)).toBeVisible();
+      await expect(page.getByRole("status").filter({ hasText: "Bahan baku tersimpan." })).toBeVisible();
+      await cariDataInduk(page, "Bahan Baku", nama);
       await aksi(page, nama, "Ubah");
       await expect(page.getByLabel("SKU satuan").first()).toHaveValue("");
       await expect(page.getByLabel("Nama satuan").first()).toBeDisabled();

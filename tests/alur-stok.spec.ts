@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { bukaDokumenStok, cariBarangStok, kembaliKeDetailStok } from "./inventori-stok-fixture";
+import { bukaDetailStok, bukaDokumenStok, cariBarangStok, kembaliKeDetailStok } from "./inventori-stok-fixture";
 import { sesiUji, storageUji } from "./local-auth.mjs";
 import { terbuangDenganFoto, unggahFotoUji } from "./p5-foto-fixture.mjs";
 
@@ -134,7 +134,7 @@ test("Alur CK · Faktur, Opname dan Terbuang bertemu di Inventori Stok", async (
       nama, "Bahan", "—", "g", "28.000", "27.003", "20", "20", "0",
       "120", "0", "120", "0", "−28", "−8", "−20", "26.875", "Menipis", "",
     ]);
-    await tombol("Lihat stok " + nama).click();
+    await bukaDetailStok(page, tombol("Lihat stok " + nama), id);
     await expect(page.getByText("Stok Sekarang · 26.875 g", { exact: true })).toBeVisible();
     await expect(page.getByText("Harga Modal Rata-rata · Rp300.000/sak · Rp12.000/kg · Rp12/g", { exact: true })).toBeVisible();
     const pergerakan = page.getByRole("table", { name: /Stok Setelah/ });
@@ -144,7 +144,6 @@ test("Alur CK · Faktur, Opname dan Terbuang bertemu di Inventori Stok", async (
       await expect(link).toHaveAttribute("href", tujuan + "?id=" + dok.id + "&stok=" + id);
       await bukaDokumenStok(page, link, jenis, dok.id, dok.nomor);
       await kembaliKeDetailStok(page, id);
-      await expect(page.getByRole("heading", { name: "Pergerakan Stok", exact: true })).toBeVisible();
     }
     await page.goto(terbuang + "?id=" + buang.id);
     await tombol("Void").click();

@@ -1,0 +1,20 @@
+# DEV P9w · Stabilitas WebKit 360
+
+| Insiden | Yang terlihat di CI | Perubahan atau status |
+| --- | --- | --- |
+| Satuan bahan, `ad3623c` | [Run 46323526470, percobaan 1](https://github.com/iebtek/ssn-platform/actions/runs/46323526470/attempts/1) berhenti di `satuan-bahan.spec.ts:64` saat mencari tombol Ubah setelah simpan kedua. Log tidak menemukan tombol. | Tes lama langsung mengisi pencarian ketika daftar kembali dipasang dan dibaca ulang. Sekarang tes menunggu pesan berhasil dan pemuatan daftar selesai, mengetik pencarian, lalu memeriksa nilai serta baris sebelum membuka Ubah. |
+| Stok setelah P9r, `c6c5150` | Run P9r `46313056003` hijau. Kegagalan yang cocok ditemukan sesudahnya di [run 46313215958, percobaan 1](https://github.com/iebtek/ssn-platform/actions/runs/46313215958/attempts/1). P5 baris 327 tidak menemukan tombol Hapus setelah klik tautan Kembali dari form draf. | Heading lama berlaku untuk daftar dan form. Tes kini menunggu Simpan Draf aktif, mengikat tautan Kembali pada judul dan ID detail yang tepat, lalu memeriksa URL, nomor dokumen, dan tombol Hapus pada detail. |
+| P5 sebelum P8h3 | [Run 46240899064](https://github.com/iebtek/ssn-platform/actions/runs/46240899064/attempts/1) gagal menunggu heading Detail Stok pada pembukaan pertama. | Pembukaan pertama dan navigasi kembali kini sama-sama menunggu respons kartu stok untuk ID barang yang dipilih serta bagian Pergerakan Stok. |
+| Alur stok sebelum P8h3 | [Run 46237327930](https://github.com/iebtek/ssn-platform/actions/runs/46237327930/attempts/1) tidak menemukan sel baris barang setelah Void. [Run 46089328267](https://github.com/iebtek/ssn-platform/actions/runs/46089328267/attempts/1) tidak menemukan tautan Opname setelah kembali dari Faktur. | Pertahankan pola P8h3 untuk pencarian setelah tabel selesai dimuat. Pembukaan dan navigasi kembali kini menunggu tabel Pergerakan Stok terpasang sebelum memeriksa tautan. [Diagnosis P7w](QA-P7w.md) pernah mereproduksi kegagalan tautan dengan menahan respons kartu stok. |
+| Supplier, `9cc8a2d` | [Run 46269520156, percobaan 1](https://github.com/iebtek/ssn-platform/actions/runs/46269520156/attempts/1) gagal menampilkan baris Supplier sesudah simpan dan isi pencarian. | Pertahankan penantian GET `ck_supplier` yang memuat nama serta nilai kota sasaran. Gunakan kondisi daftar siap yang sama dengan Bahan Baku sebelum mengetik atau menggunakan aksi baris. |
+
+Log menunjukkan langkah yang macet. Penyebab internal WebKit pada kejadian historis belum bisa dipastikan dari keluaran itu. Empat run main yang relevan dan satu run lama pada tabel tidak menyediakan artefak untuk memeriksa keadaan DOM atau jaringan. Perubahan menghilangkan celah sinkronisasi yang terlihat dari urutan aksi.
+
+Penyisiran pada P3 juga menemukan langkah pemilihan kategori yang langsung dibuka ulang setelah dialog Atur Kategori ditutup. Tes sekarang menunggu dialog tertutup. P5 memakai penantian yang sama setelah membatalkan Hapus. Jalur simpan P4 dan alur pembelian yang diperiksa sudah menunggu tombol atau status sasaran. Seluruh pemeriksaan isi, aksesibilitas, dan mutasi stok tetap berjalan.
+
+Uji berbeban awal juga menemukan klik **Perbesar foto** di `tests/p5-stok.spec.ts` kehabisan waktu saat WebKit menunggu tombol stabil, meski tombol sudah ditemukan. Tes sekarang menunggu gambar kecil selesai didekode, menggulir tombol ke area terlihat, dan memeriksa dialog foto tertutup sebelum meneruskan alur. Log awal tidak menunjukkan overlay yang menghalangi klik.
+
+## Sisa untuk PM
+
+- [Run 46095909277, percobaan 1](https://github.com/iebtek/ssn-platform/actions/runs/46095909277/attempts/1) mencatat `browserContext.close: Test ended` pada `tests/alur-stok.spec.ts:178` versi saat itu. Log menunjukkan waktu habis pada penutupan konteks dengan peringatan WebKit Linux. Penyebab penutupan lambat belum terbukti dan berbeda dari kegagalan mencari tautan Opname.
+- Belum ditemukan bug aplikasi yang terkonfirmasi. Bila timeout kembali terjadi, simpan keadaan DOM dan jejak jaringan agar langkah yang gagal dapat dibedakan dari pembacaan data atau perubahan fokus di WebKit.
