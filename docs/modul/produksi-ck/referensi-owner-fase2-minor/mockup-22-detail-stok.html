@@ -1,0 +1,119 @@
+<title>Mockup Detail Stok</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#fff;--fg:#0a0a0a;--muted:#6b6b6b;--line:#e6e6e6;--head:#f4f4f4;--card:#fafafa;--card2:#fff;--warn-soft:#fdf2d6;--warn-fg:#7a5200;--warn-bar:#d99a00;--green-fg:#2f6b3a;--red-fg:#a32630;--gray-soft:#f0f0f0;--note:#fff8e1;--note-fg:#6b5300}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b0b0c;--fg:#f2f2f2;--muted:#a3a3a3;--line:#2a2a2d;--head:#18181b;--card:#121214;--card2:#0f0f11;--warn-soft:#3a2d0c;--warn-fg:#f3cf73;--warn-bar:#e2ae2c;--green-fg:#8fd19c;--red-fg:#f19aa1;--gray-soft:#222226;--note:#2b2410;--note-fg:#f0d98a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b0b0c;--fg:#f2f2f2;--muted:#a3a3a3;--line:#2a2a2d;--head:#18181b;--card:#121214;--card2:#0f0f11;--warn-soft:#3a2d0c;--warn-fg:#f3cf73;--warn-bar:#e2ae2c;--green-fg:#8fd19c;--red-fg:#f19aa1;--gray-soft:#222226;--note:#2b2410;--note-fg:#f0d98a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px}
+.wrap{max-width:960px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{border:1px solid var(--line);background:var(--card2);color:var(--fg);border-radius:999px;padding:6px 12px;font:inherit;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.note{background:var(--note);color:var(--note-fg);border-radius:8px;padding:10px 12px;line-height:1.5;max-width:80ch}
+.back{color:var(--muted);font-size:13px}
+.kepala{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+h1{font-size:26px;font-weight:700;letter-spacing:-.02em;margin:0}
+.ident{color:var(--muted);margin:2px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;gap:16px;min-width:0}
+h2{font-size:15px;font-weight:600;margin:0}
+.badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:500}
+.b-warn{background:var(--warn-soft);color:var(--warn-fg)}
+.b-void{background:#fbe9ea;color:#8f1d25}
+dl{margin:0}
+dt{color:var(--muted);font-size:13px}
+dd{margin:2px 0 0;font-weight:600;overflow-wrap:anywhere}
+.grid3{display:grid;gap:16px 24px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:640px){.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.big{font-size:28px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15}
+.big small{font-size:15px;font-weight:500;color:var(--muted);margin-left:4px}
+.bar{height:6px;border-radius:99px;background:var(--gray-soft);overflow:hidden;margin-top:8px;max-width:260px}
+.bar i{display:block;height:100%;background:var(--warn-bar)}
+.hint{color:var(--muted);font-size:13px;margin-top:4px}
+.sep{border:0;border-top:1px solid var(--line);margin:0}
+.tiles{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:640px){.tiles{grid-template-columns:1fr}}
+.tile{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.conv{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.conv span{background:var(--gray-soft);border-radius:6px;padding:2px 8px;font-weight:500;font-size:13px}
+.tbl{border:1px solid var(--line);border-radius:10px;overflow-x:auto;background:var(--card2)}
+table{border-collapse:collapse;width:100%;min-width:620px}
+th{background:var(--head);text-align:left;font-weight:500;padding:11px 14px;white-space:nowrap}
+td{border-top:1px solid var(--line);padding:11px 14px;vertical-align:middle}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.plus{color:var(--green-fg)} .minus{color:var(--red-fg)}
+.sub{display:block;color:var(--muted);font-size:12px}
+a.doc{color:var(--fg);text-decoration:underline;white-space:nowrap}
+.hl{background:color-mix(in srgb,#d99a00 10%,transparent)}
+</style>
+
+<div class="wrap">
+  <div class="tabs" role="tablist" id="tabs">
+    <button data-v="a" aria-selected="true">Usulan A · ringkas</button>
+    <button data-v="b" aria-selected="false">Usulan B · kotak angka</button>
+    <button data-v="lama" aria-selected="false">Tampilan sekarang</button>
+  </div>
+  <div class="note" id="note"></div>
+
+  <div>
+    <div class="back">← Inventori Stok</div>
+    <div class="kepala"><h1>Detail Stok</h1><span class="badge b-warn">⚠ Menipis</span></div>
+    <p class="ident">Air Biasa · BHN-0001</p>
+  </div>
+
+  <div id="info"></div>
+
+  <section class="card">
+    <h2>Pergerakan Stok</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Tanggal</th><th>Gerakan</th><th class="num hl">Perubahan</th><th class="num hl">Stok Setelah</th><th>Dokumen</th></tr></thead>
+      <tbody id="gerak"></tbody>
+    </table></div>
+  </section>
+</div>
+
+<script>
+const V={
+ a:{note:"<b>Usulan A</b> meniru pola label di atas, nilai tebal di bawahnya, seperti di detail Log Produksi. Nama barang tidak diulang karena sudah ada di judul. Stok sekarang dibuat besar, ada garis kecil seberapa jauh dari stok minimum. Tabel di bawah: Perubahan & Stok Setelah <b>rata kanan</b> (latar kuning = yang berubah).",
+  html:`<section class="card"><h2>Informasi stok</h2>
+  <div class="grid3">
+    <dl style="grid-column:span 1"><dt>Stok sekarang</dt><dd><div class="big">11<small>ml</small></div><div class="bar"><i style="width:2%"></i></div><div class="hint">Min 10.000 ml · kurang 9.989 ml</div></dd></dl>
+    <dl><dt>Harga modal rata-rata</dt><dd>Rp3,02 / ml</dd><dd style="font-weight:500;color:var(--muted)">Rp3.020 / Liter</dd></dl>
+  </div>
+  <hr class="sep">
+  <div class="grid3">
+    <dl><dt>SKU</dt><dd>BHN-0001</dd></dl>
+    <dl><dt>Jenis</dt><dd>Bahan</dd></dl>
+    <dl><dt>Kategori</dt><dd>Produksi CK</dd></dl>
+    <dl><dt>Satuan dasar</dt><dd>ml</dd></dl>
+    <dl style="grid-column:span 2"><dt>Konversi satuan</dt><dd><div class="conv"><span>1 Liter = 1.000 ml</span><span>1 Galon = 19.000 ml</span></div></dd></dl>
+  </div></section>`},
+ b:{note:"<b>Usulan B</b>: tiga kotak angka penting di atas (stok, minimum, harga modal), lalu identitas barang di bawahnya. Lebih menonjol di HP (kotak bertumpuk), tapi kartunya sedikit lebih tinggi.",
+  html:`<section class="card"><h2>Informasi stok</h2>
+  <div class="tiles">
+    <div class="tile"><dt>Stok sekarang</dt><div class="big">11<small>ml</small></div><span class="badge b-warn" style="margin-top:6px">⚠ Menipis</span></div>
+    <div class="tile"><dt>Stok minimum</dt><div class="big">10.000<small>ml</small></div><div class="hint">Kurang 9.989 ml</div></div>
+    <div class="tile"><dt>Harga modal rata-rata</dt><div class="big">Rp3,02<small>/ ml</small></div><div class="hint">Rp3.020 / Liter</div></div>
+  </div>
+  <div class="grid3">
+    <dl><dt>SKU</dt><dd>BHN-0001</dd></dl>
+    <dl><dt>Jenis · Kategori</dt><dd>Bahan · Produksi CK</dd></dl>
+    <dl><dt>Satuan dasar</dt><dd>ml</dd></dl>
+    <dl style="grid-column:1/-1"><dt>Konversi satuan</dt><dd><div class="conv"><span>1 Liter = 1.000 ml</span><span>1 Galon = 19.000 ml</span></div></dd></dl>
+  </div></section>`},
+ lama:{note:"Tampilan sekarang, sebagai pembanding: semua info dijejer dengan titik tengah, label dan nilai sama tebal, satuan minimum tidak ditulis.",
+  html:`<section class="card"><h2>Informasi stok</h2><div style="font-size:18px;font-weight:600">Air Biasa</div>
+  <div class="grid3" style="font-weight:400"><p style="margin:0">BHN-0001 · Bahan · Produksi CK</p><p style="margin:0">Satuan dasar · ml</p><p style="margin:0">Liter = 1.000 ml · Galon = 19.000 ml</p>
+  <p style="margin:0">Stok Sekarang · 11 ml</p><p style="margin:0">Min · 10.000 · <span class="badge b-warn">⚠ Menipis</span></p><p style="margin:0">Harga Modal Rata-rata · Rp3.020/Liter · Rp3,02/ml</p></div></section>`}
+};
+const G=[["27/11/2026","Penyesuaian telat input · Void","Dok. 27/11/2026 · Input 30/11/2026",-222,11,"SO-20261127-003"],
+["27/11/2026","Penyesuaian telat input · Void","Dok. 27/11/2026 · Input 30/11/2026",10,233,"ST-20261127-003"],
+["27/11/2026","Penyesuaian telat input","Dok. 27/11/2026 · Input 27/11/2026",-10,223,"ST-20261127-003"],
+["27/11/2026","Void · Selisih Hitung","",-767,233,"SO-20261127-004"],
+["27/11/2026","Void · Selisih Hitung","",900,1000,"SO-20261127-005"],
+["27/11/2026","Void · Awal","",-222,-122,"SO-20261127-003"]];
+const f=n=>(n<0?"−":"")+Math.abs(n).toLocaleString("id-ID");
+document.getElementById("gerak").innerHTML=G.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}${r[2]?`<span class="sub">${r[2]}</span>`:""}</td><td class="num hl">${f(r[3])}</td><td class="num hl">${f(r[4])}</td><td><a class="doc" href="#" onclick="return false">${r[5]}</a></td></tr>`).join("");
+function tampil(v){document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===v));document.getElementById("note").innerHTML=V[v].note;document.getElementById("info").innerHTML=V[v].html}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>tampil(b.dataset.v));
+tampil("a");
+</script>

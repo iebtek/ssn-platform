@@ -1,0 +1,149 @@
+<title>Mockup Kolom Barang CK</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#fff;--fg:#0a0a0a;--muted:#6b6b6b;--line:#e6e6e6;--head:#f4f4f4;--card:#fff;--red:#b8232f;--red-soft:#fbe9ea;--red-fg:#8f1d25;--green-soft:#e6f2e8;--green-fg:#2f6b3a;--gray-soft:#f0f0f0;--note:#fff8e1;--note-fg:#6b5300;--mark:#ffe58a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b0b0c;--fg:#f2f2f2;--muted:#a3a3a3;--line:#2a2a2d;--head:#18181b;--card:#111113;--red:#e0525c;--red-soft:#3a1517;--red-fg:#f4a6ab;--green-soft:#15291a;--green-fg:#8fd19c;--gray-soft:#222226;--note:#2b2410;--note-fg:#f0d98a;--mark:#6b5a12;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b0b0c;--fg:#f2f2f2;--muted:#a3a3a3;--line:#2a2a2d;--head:#18181b;--card:#111113;--red:#e0525c;--red-soft:#3a1517;--red-fg:#f4a6ab;--green-soft:#15291a;--green-fg:#8fd19c;--gray-soft:#222226;--note:#2b2410;--note-fg:#f0d98a;--mark:#6b5a12;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px}
+.wrap{max-width:1180px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.tabs button{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:6px 12px;font:inherit;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.note{background:var(--note);color:var(--note-fg);border-radius:8px;padding:10px 12px;margin:10px 0 18px;line-height:1.5;max-width:80ch}
+.note b{font-weight:600}
+.proto{display:inline-block;background:var(--gray-soft);color:var(--muted);font-size:12px;border-radius:6px;padding:3px 8px;margin-bottom:6px}
+header.h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
+h1{font-size:26px;font-weight:700;letter-spacing:-.02em;margin:0}
+.sub{color:var(--muted);margin:2px 0 0}
+.btn{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:9px 14px;font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.bar input{flex:0 1 300px;min-width:0;border:1px solid var(--line);border-radius:8px;padding:9px 12px;font:inherit;background:var(--card);color:var(--fg)}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--line);border-radius:8px;padding:8px 12px;font-weight:500;background:var(--card);color:var(--fg);font:inherit}
+.chip.on{border-style:solid;border-color:var(--fg)}
+.chip .n{background:var(--gray-soft);border-radius:4px;padding:0 6px;font-size:12px}
+.spacer{flex:1}
+.new{position:relative}
+.new::after{content:"baru";position:absolute;top:-8px;right:-6px;background:var(--red);color:#fff;font-size:10px;border-radius:999px;padding:1px 6px;font-weight:600}
+.tbl{border:1px solid var(--line);border-radius:10px;overflow-x:auto;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:760px}
+th{background:var(--head);text-align:left;font-weight:500;padding:12px 16px;white-space:nowrap}
+td{border-top:1px solid var(--line);padding:12px 16px;white-space:nowrap;vertical-align:middle}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+th.hl,td.hl{background:color-mix(in srgb,var(--red) 6%,transparent)}
+td.items{max-width:260px;overflow:hidden;text-overflow:ellipsis}
+mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
+.badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:500}
+.b-void{background:var(--red-soft);color:var(--red-fg)}
+.b-ok{background:var(--green-soft);color:var(--green-fg)}
+.b-draf,.b-off{background:var(--gray-soft);color:var(--muted)}
+.ico{display:inline-flex;width:32px;height:32px;align-items:center;justify-content:center;border-radius:6px;color:var(--fg)}
+.ico:hover{background:var(--gray-soft)}
+.ico.flag{outline:2px solid var(--red);outline-offset:1px}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.legend{color:var(--muted);font-size:13px;margin-top:10px;line-height:1.5}
+.legend span{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px;background:color-mix(in srgb,var(--red) 18%,transparent)}
+svg{flex:none}
+</style>
+
+<div class="wrap">
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="note" id="note"></div>
+  <div id="layar"></div>
+  <p class="legend"><span></span>Kolom berlatar merah muda = kolom baru. Ikon mata bergaris merah = pengganti nomor bergaris bawah untuk baris Void.</p>
+</div>
+
+<script>
+const I={
+ eye:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>',
+ dots:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>',
+ pencil:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></svg>',
+ ban:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>',
+ ok:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
+ off:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>',
+ dpen:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></svg>',
+ cal:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+ plusc:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12h8M12 8v8"/></svg>',
+ cols:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>',
+ plus:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M12 5v14"/></svg>'
+};
+const badge=s=>({Void:`<span class="badge b-void">${I.ban}Void</span>`,Draf:`<span class="badge b-draf">${I.dpen}Draf</span>`,Final:`<span class="badge b-ok">${I.ok}Final</span>`,Dikirim:`<span class="badge b-ok">${I.ok}Dikirim</span>`,Diterima:`<span class="badge b-ok">${I.ok}Diterima</span>`,Selesai:`<span class="badge b-ok">${I.ok}Selesai</span>`,Berjalan:`<span class="badge b-draf">${I.dpen}Berjalan</span>`,Aktif:`<span class="badge b-ok">${I.ok}Aktif</span>`,Nonaktif:`<span class="badge b-off">${I.off}Nonaktif</span>`}[s]||s);
+const esc=t=>t.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+const L={
+ opname:{tab:"Stok Opname",judul:"Stok Opname",sub:"Riwayat penghitungan fisik barang",tombol:"Buat dokumen",cari:"Cari nomor atau barang…",kunci:"Barang",total:"Total barang",
+  note:"<b>Berlaku juga untuk Stok Terbuang</b> (layarnya sama). Kolom baru: <b>Barang</b> (nama dipotong “…” bila panjang, arahkan kursor untuk lihat semua) dan <b>Total barang</b>. Ketik nama barang di kotak cari, mis. <b>kencur</b>: dokumen yang memuat barang itu tersaring, dan nama barangnya dipindah ke depan + diberi stabilo supaya kelihatan walau daftarnya panjang. Baris Void: nomor tidak bergaris bawah lagi, lihat detail lewat ikon mata.",
+  kol:["Nomor","Tanggal","Barang","Total barang","Status"],
+  rows:[["SO-20261127-005","27/11/2026",["Bawang Merah","Bawang Putih","Cabai Rawit","Kencur","Minyak Goreng","Garam","Gula Pasir"],"Void"],
+   ["SO-20261127-004","27/11/2026",["Tepung Terigu","Air Biasa","Telur Ayam"],"Void"],
+   ["SO-20261127-003","27/11/2026",["Cup Sablon","Plastik Vakum 20×30","Stiker Label","Kardus Kirim"],"Void"],
+   ["SO-20261127-002","27/11/2026",["Bawang Merah","Kencur","Lengkuas","Daun Jeruk","Serai"],"Final"],
+   ["SO-20261127-001","27/11/2026",["Minyak Goreng","Bawang Putih"],"Draf"]]},
+ po:{tab:"Purchase Order",judul:"Purchase Order",sub:"Pesanan pembelian ke supplier",tombol:"Buat PO",cari:"Cari nomor, supplier, atau barang…",kunci:"Barang",total:"Total barang",
+  note:"<b>Berlaku juga untuk Faktur Pembelian</b> (memakai daftar yang sama). Barang + Total barang ditaruh setelah Supplier. Keduanya bisa disembunyikan lewat tombol <b>Kolom</b>, bawaannya tampil.",
+  kol:["Nomor","Tanggal","Status","Supplier","Barang","Total barang","Total"],
+  rows:[["PO-20261128-003","28/11/2026",["Bawang Merah","Bawang Putih","Cabai Rawit","Kencur"],"Dikirim","Pasar Induk","Rp 2.450.000"],
+   ["PO-20261128-002","28/11/2026",["Cup Sablon","Plastik Vakum 20×30"],"Void","Toko Kemasan","Rp 780.000"],
+   ["PO-20261127-001","27/11/2026",["Minyak Goreng","Tepung Terigu","Gula Pasir","Garam","Telur Ayam","Air Galon"],"Diterima","Grosir Sembako","Rp 5.120.000"],
+   ["PO-20261126-004","26/11/2026",["Kencur","Lengkuas"],"Draf","Pasar Induk","Rp 310.000"]]},
+ rencana:{tab:"Rencana Produksi",judul:"Rencana Produksi",sub:"",tombol:"Buat Rencana",cari:"Cari tanggal atau produk…",kunci:"Produk",total:"Total produk",
+  note:"Kolom <b>Produk</b> yang sekarang berisi angka diganti jadi daftar nama produk, angkanya pindah ke <b>Total produk</b>. Tanggal produksi tidak jadi tautan lagi; buka lewat ikon mata (sudah ada). Cari nama produk sudah bisa sejak dulu, sekarang nama yang cocok juga distabilo.",
+  kol:["Tanggal produksi","Produk","Total produk","Total batch","Sudah dimasak","Status"],
+  rows:[["30/11/2026",["Bumbu Kencur","Minyak Bawang","Adonan Wonton","Wonton"],"Berjalan","9","2/4"],
+   ["29/11/2026",["Bumbu Kencur","Minyak Bawang"],"Selesai","5","2/2"],
+   ["28/11/2026",["Adonan Wonton","Wonton"],"Void","4","0/2"]]},
+ acuan:{tab:"Acuan Produksi (filter)",judul:"Acuan Produksi",sub:"",tombol:"Acuan Baru",cari:"Cari produk atau bahan",proto:true,
+  note:"Ditambah filter seperti menu lain: <b>Jenis</b> (Produk, Sub Produk), <b>Status</b> (Aktif, Nonaktif), dan <b>Draf</b> (Ada draf, Tanpa draf). Coba klik chip-nya. Kolom tidak berubah.",
+  kol:["Nama","Jenis","Versi aktif","Hasil standar","Draf"],
+  rows:[["[Contoh] Minyak Bawang","Produk","Nonaktif","Versi 2","4.500 g",true],["[Contoh] Bumbu Kencur","Produk","Aktif","Versi 1","25.000 g",false],["[Contoh] Adonan Wonton","Sub Produk","Aktif","Versi 1","24.000 g",false],["[Contoh] Wonton","Produk","Aktif","Versi 1","400 pcs",false]]}
+};
+let aktif="opname",q="",fil={};
+const tabs=document.getElementById("tabs");
+Object.entries(L).forEach(([k,v])=>{const b=document.createElement("button");b.role="tab";b.textContent=v.tab;b.onclick=()=>{aktif=k;q="";fil={};gambar()};b.dataset.k=k;tabs.append(b)});
+
+function sel(items){
+  const s=q.trim().toLowerCase();
+  let arr=items.slice();
+  if(s){const hit=arr.filter(x=>x.toLowerCase().includes(s));arr=[...hit,...arr.filter(x=>!hit.includes(x))]}
+  const html=arr.map(x=>{const t=esc(x);if(!s)return t;const i=x.toLowerCase().indexOf(s);return i<0?t:esc(x.slice(0,i))+"<mark>"+esc(x.slice(i,i+s.length))+"</mark>"+esc(x.slice(i+s.length))}).join(", ");
+  return `<td class="items hl" title="${esc(items.join(", "))}">${html}</td><td class="num hl">${items.length}</td>`;
+}
+function aksiDok(st){return st==="Void"?`<a class="ico flag" href="#" aria-label="Lihat detail" title="Lihat detail" onclick="return false">${I.eye}</a>`:`<a class="ico" href="#" aria-label="Aksi" onclick="return false">${I.dots}</a>`}
+function chip(nama,opsi){const n=(fil[nama]||[]).length;return `<button class="chip ${n?"on":""}" data-f="${nama}" data-o='${JSON.stringify(opsi)}'>${I.plusc}${nama}${n?` <span class="n">${fil[nama].join(", ")}</span>`:""}</button>`}
+
+function gambar(){
+  const d=L[aktif];
+  [...tabs.children].forEach(b=>b.setAttribute("aria-selected",b.dataset.k===aktif));
+  document.getElementById("note").innerHTML=d.note;
+  const s=q.trim().toLowerCase();
+  let head="",body="",bar="";
+  if(aktif==="acuan"){
+    bar=`<input placeholder="${d.cari}" value="${esc(q)}" id="q">${chip("Jenis",["Produk","Sub Produk"]).replace('class="chip','class="chip new')}${chip("Status",["Aktif","Nonaktif"]).replace('class="chip','class="chip new')}${chip("Draf",["Ada draf","Tanpa draf"]).replace('class="chip','class="chip new')}<span class="spacer"></span><button class="chip" style="border-style:solid">${I.cols}Kolom</button>`;
+    head=d.kol.map(k=>`<th class="${k==="Hasil standar"?"num":""}${k==="Draf"?'" style="text-align:center':""}">${k}</th>`).join("")+"<th>Aksi</th>";
+    const r=d.rows.filter(x=>(!s||x[0].toLowerCase().includes(s))&&(!fil.Jenis?.length||fil.Jenis.includes(x[1]))&&(!fil.Status?.length||fil.Status.includes(x[2]))&&(!fil.Draf?.length||fil.Draf.includes(x[5]?"Ada draf":"Tanpa draf")));
+    body=r.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td><td>${badge(x[2])} &nbsp;${x[3]}</td><td class="num">${x[4]}</td><td style="text-align:center">${x[5]?badge("Draf"):"—"}</td><td><span class="ico">${I.eye}</span><span class="ico">${I.pencil}</span></td></tr>`).join("");
+  } else {
+    const filterStatus=aktif==="po"?chip("Supplier",["Pasar Induk","Toko Kemasan","Grosir Sembako"])+chip("Status",["Draf","Dikirim","Diterima","Void"]):chip("Status",aktif==="rencana"?["Berjalan","Selesai","Void"]:["Draf","Final","Void"]);
+    bar=`<input placeholder="${d.cari}" value="${esc(q)}" id="q"><button class="chip">${I.cal}Tanggal</button>${filterStatus}<span class="spacer"></span><button class="chip" style="border-style:solid">${I.cols}Kolom</button>`;
+    head=d.kol.map(k=>{const baru=k===d.kunci||k===d.total;const num=["Total barang","Total produk","Total batch","Sudah dimasak","Total"].includes(k);return `<th class="${num?"num":""} ${baru?"hl":""}">${k}</th>`}).join("")+"<th>Aksi</th>";
+    const rows=d.rows.filter(x=>{
+      const items=aktif==="rencana"?x[1]:x[2];const st=aktif==="rencana"?x[2]:x[3];
+      const txt=[x[0],...items,...(aktif==="po"?[x[4]]:[])].join(" | ").toLowerCase();
+      return (!s||txt.includes(s))&&(!fil.Status?.length||fil.Status.includes(st))&&(!fil.Supplier?.length||fil.Supplier.includes(x[4]));
+    });
+    body=rows.map(x=>{
+      if(aktif==="opname")return `<tr><td>${x[0]}</td><td>${x[1]}</td>${sel(x[2])}<td>${badge(x[3])}</td><td>${aksiDok(x[3])}</td></tr>`;
+      if(aktif==="po")return `<tr><td>${x[0]}</td><td>${x[1]}</td><td>${badge(x[3])}</td><td>${x[4]}</td>${sel(x[2])}<td class="num">${x[5]}</td><td>${aksiDok(x[3])}</td></tr>`;
+      return `<tr><td>${x[0]}</td>${sel(x[1])}<td class="num">${x[3]}</td><td class="num">${x[4]}</td><td>${badge(x[2])}</td><td><span class="ico ${x[2]==="Void"?"flag":""}">${I.eye}</span></td></tr>`;
+    }).join("");
+  }
+  const n=d.kol.length+1;
+  document.getElementById("layar").innerHTML=`${d.proto?'<span class="proto">Prototipe · data contoh, belum tersimpan</span>':""}
+  <header class="h"><div><h1>${d.judul}</h1>${d.sub?`<p class="sub">${d.sub}</p>`:""}</div><span class="btn primary">${I.plus}${d.tombol}</span></header>
+  <div class="bar">${bar}</div>
+  <div class="tbl"><table><thead><tr>${head}</tr></thead><tbody>${body||`<tr><td colspan="${n}" class="empty">Tidak ada dokumen yang cocok.</td></tr>`}</tbody></table></div>`;
+  const inp=document.getElementById("q");inp.oninput=e=>{q=e.target.value;const p=e.target.selectionStart;gambar();const i2=document.getElementById("q");i2.focus();i2.setSelectionRange(p,p)};
+  document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{const f=b.dataset.f,o=JSON.parse(b.dataset.o),cur=fil[f]||[];const idx=cur.length?o.indexOf(cur[cur.length-1])+1:0;fil[f]=idx<o.length?[o[idx]]:[];gambar()});
+}
+gambar();
+</script>
