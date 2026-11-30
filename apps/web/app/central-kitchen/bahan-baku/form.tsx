@@ -6,6 +6,7 @@ import { LockKeyhole, Plus, Trash2 } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "../_bersama/tabel-dasar";
 import { Status as LencanaStatus } from "../_bersama/status";
 import { latarIsian } from "../_bersama/kartu-catatan";
+import { Field, FieldDescription, FieldLabel } from "../../gaya/b/_ui/field";
 import { Card } from "../../gaya/b/_ui/card";
 import { formHalaman, ringkasanKelas, tombolUtamaHP } from "../_bersama/kelas-tabel";
 import { Button } from "@ssn/ui/components/button";
@@ -62,6 +63,7 @@ export function FormBahan({
   kembali,
   galatDaftar,
   segarkanKategori,
+  tandaTersedia,
 }: {
   bahan: Bahan | null;
   kategori: { id: string; nama: string }[];
@@ -69,8 +71,11 @@ export function FormBahan({
   kembali: (simpan: boolean) => void;
   galatDaftar?: ReactNode;
   segarkanKategori: () => void;
+  tandaTersedia: boolean;
 }) {
   const petunjukNama = useId();
+  const tandaOutlet = useId();
+  const [bisaDijual, setBisaDijual] = useState(bahan?.bisa_dijual ?? false);
   const [aktif, setAktif] = useState(bahan?.status !== "nonaktif");
   const [nama, setNama] = useState(bahan?.nama ?? "");
   const jumlahKarakter = panjangNama(nama);
@@ -142,6 +147,7 @@ export function FormBahan({
         kategori_id: kat || undefined,
         min_stok: Number(min),
         monitor,
+        bisa_dijual: tandaTersedia ? bisaDijual : undefined,
         frekuensi_opname: JSON.parse(nilai(f, "jadwal")),
         satuan: units.map((s) => ({
           satuan: s.nama.trim(),
@@ -194,6 +200,17 @@ export function FormBahan({
             </Isian>
             <StatusInduk nilai={bahan?.status} onUbah={setAktif} />
           </div>
+          <Field>
+            <FieldLabel htmlFor={tandaOutlet}>
+              <input id={tandaOutlet} type="checkbox" className="size-4 accent-primary"
+                checked={bisaDijual} disabled={!tandaTersedia} aria-describedby={tandaOutlet + "-info"}
+                onChange={(e) => setBisaDijual(e.target.checked)} />
+              Bisa dijual ke Outlet
+            </FieldLabel>
+            <FieldDescription id={tandaOutlet + "-info"}>
+              {tandaTersedia ? "Muncul di Harga Produk dan Penjualan ke Outlet." : "Tanda ini belum tersedia di database."}
+            </FieldDescription>
+          </Field>
         </Card>
         <Card className={kartu}>
           <div className="flex flex-wrap items-center justify-between gap-2">

@@ -1,10 +1,24 @@
 import { db, pesanGalatCK } from "@ssn/db";
 import { bahanCK, izinHarga, kategoriCK, satuanDasarCK, satuanCK, semua } from "../_bersama/master-ck";
 
+async function bahanDenganTanda() {
+  const hasil = [];
+  for (let awal = 0; ; awal += 500) {
+    const { data, error } = await db().from("ck_bahan")
+      .select("id,nama,sku,status,kategori_id,monitor,min_stok,frekuensi_opname,bisa_dijual")
+      .order("nama").order("id").range(awal, awal + 499);
+    if (error && (error.code === "42703" || error.code === "PGRST204") && error.message.includes("bisa_dijual"))
+      return { bahan: await bahanCK(), tandaTersedia: false } as const;
+    if (error) throw Error(pesanGalatCK(error));
+    hasil.push(...(data ?? []));
+    if (!data || data.length < 500) return { bahan: hasil, tandaTersedia: true } as const;
+  }
+}
+
 export async function daftarBahan() {
-  const [bahan, kategori, satuan] = await Promise.all([bahanCK(), kategoriCK(), satuanDasarCK()]);
+  const [{ bahan, tandaTersedia }, kategori, satuan] = await Promise.all([bahanDenganTanda(), kategoriCK(), satuanDasarCK()]);
   const rows = gabung(bahan, satuan);
-  return { rows, kategori: kategori.filter((k) => k.jenis === "bahan") };
+  return { rows, tandaTersedia, kategori: kategori.filter((k) => k.jenis === "bahan") };
 }
 
 export async function hargaBahan() {
@@ -18,7 +32,7 @@ export async function hargaBahan() {
   return { harga, satuan, saldo };
 }
 
-function gabung(bahan: Awaited<ReturnType<typeof bahanCK>>, satuan: Awaited<ReturnType<typeof satuanDasarCK>>) {
+function gabung(bahan: (Awaited<ReturnType<typeof bahanCK>>[number] & { bisa_dijual?: boolean })[], satuan: Awaited<ReturnType<typeof satuanDasarCK>>) {
   const perBahan = new Map<string, typeof satuan>();
   for (const unit of satuan) {
     const grup = perBahan.get(unit.bahan_id);

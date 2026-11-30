@@ -99,6 +99,7 @@ type InputSimpan = {
     satuan: Satuan[];
     kategori_id?: string;
     kategori_baru?: string;
+    bisa_dijual?: boolean;
     monitor?: boolean;
     min_stok?: number;
     frekuensi_opname?: Database["public"]["Functions"]["ck_simpan_bahan"]["Args"]["data"];
