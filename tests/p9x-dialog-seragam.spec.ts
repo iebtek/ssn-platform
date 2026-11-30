@@ -158,7 +158,7 @@ test("P9x · Hapus supplier tertolak dengan tautan PO dan Faktur draf", async ({
 });
 
 test("P9x · Void Rencana meminta alasan dan hanya membatalkan baris yang belum dimasak", async ({ page }, info) => {
-  const uji = await fixtureRencana(3);
+  const uji = await fixtureRencana(info, 3);
   await page.goto(ck + "rencana-produksi/");
   await page.getByRole("textbox", { name: "Cari tanggal atau produk" }).fill(uji.namaSub);
   const baris = page.getByRole("table", { name: "Rencana Produksi", exact: true }).getByRole("row")

@@ -2,10 +2,10 @@ import { expect, type Page } from "@playwright/test";
 
 const namaBulan = new Intl.DateTimeFormat("id-ID", { month: "long", timeZone: "UTC" });
 
-export async function pilihTanggal(page: Page, iso: string) {
+export async function pilihTanggal(page: Page, iso: string, label = "Tanggal") {
   const [tahun, bulan, hari] = iso.split("-").map(Number);
   const tujuan = tahun * 12 + bulan - 1;
-  await page.getByLabel("Tanggal", { exact: true }).click();
+  await page.getByLabel(label, { exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Pilih tanggal", exact: true });
   const kalender = dialog.getByRole("region");
   const [nama, tahunTampil] = (await kalender.getAttribute("aria-label"))!.split(" ");
