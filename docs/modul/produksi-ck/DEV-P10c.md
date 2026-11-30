@@ -6,6 +6,8 @@
 - Perubahan dan Stok Setelah memakai `kolomAngka` seperti [Riwayat Harga Beli](../../../apps/web/app/central-kitchen/inventori-stok/page.tsx) dan tetap memakai format minus yang sama. Latar kuning di mockup adalah anotasi untuk menunjukkan kolom yang berubah.
 - Sesuai izin PM, `TabelCK` menerima prop opsional `kolomTersembunyiAwal`. `DaftarInduk` meneruskannya dari Bahan Baku. Pilihan **Dijual ke Outlet** masuk ke pemilih **Kolom** yang sudah ada, dengan pola `ProductFilter columns` seperti [Purchase Order](../../../apps/web/app/central-kitchen/purchase-order/daftar.tsx#L178). Pilihan berlaku selama daftar terbuka dan kembali ke bawaan saat daftar dibuat ulang. Supplier, Pembeli, dan pemakai `TabelCK` lain memakai bawaan mereka.
 
+- Bahan uji P10c memakai nilai bawaan `bisa_dijual = false` di database. Tes kolom mengganti tanda pada satu ID di respons daftar untuk browser P10c saja. P8g3 tetap bisa memeriksa jumlah barang di Harga Produk, dan P9z tetap menguji simpan tanda ke database.
+
 ## Sisa untuk PM
 
 Tidak ada konsumen komponen bersama yang memerlukan perubahan tambahan untuk P10c. Tinjauan Owner di pratinjau dilakukan setelah push.

@@ -16,4 +16,6 @@ Typecheck, lint, unit, dan build jalur 3 lulus. Lint mencatat satu peringatan im
 | Detail Stok | [360](qa-screenshot/p10c/360-detail-stok.png) | [1280](qa-screenshot/p10c/1280-detail-stok.png) |
 | Bahan Baku dengan kolom aktif | [360](qa-screenshot/p10c/360-bahan-baku.png) | [1280](qa-screenshot/p10c/1280-bahan-baku.png) |
 
-Data uji fiktif. CI, pratinjau Staging, dan perangkat fisik belum diperiksa.
+Setelah isolasi bahan uji P10c, P10c, P8g3, dan P9z lulus bersama **27/27 di Chromium 360** dan **27/27 di Chromium 1280** dengan `--workers 3 --repeat-each 3`.
+
+Data uji fiktif. CI setelah perbaikan, pratinjau Staging, dan perangkat fisik belum diperiksa.

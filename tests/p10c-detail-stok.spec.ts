@@ -28,7 +28,7 @@ async function dataUji() {
   const sku = kode;
   const kategori = "[Contoh] Produksi CK";
   const id = await simpan<string>("bahan", {
-    nama, sku, kategori_baru: kategori, bisa_dijual: true, monitor: true, min_stok: 10000,
+    nama, sku, kategori_baru: kategori, monitor: true, min_stok: 10000,
     satuan: [
       { satuan: "ml", konversi_ke_dasar: 1 },
       { satuan: "Liter", konversi_ke_dasar: 1000 },
@@ -107,7 +107,17 @@ test("P10c · minimum kosong dan stok aman tidak menampilkan kekurangan", async 
 });
 
 test("P10c · kolom Dijual ke Outlet bisa ditampilkan dan disembunyikan", async ({ page }, info) => {
-  const { nama, namaLain, kode } = await dataUji();
+  const { id, nama, namaLain, kode } = await dataUji();
+  // Tanda hanya berlaku di browser ini agar katalog Harga Produk milik tes paralel tidak berubah.
+  await page.route((url) => url.pathname === "/rest/v1/ck_bahan" &&
+    url.searchParams.get("select")?.split(",").includes("bisa_dijual") === true,
+  async (route) => {
+    const respons = await route.fetch();
+    if (!respons.ok()) return route.fulfill({ response: respons });
+    const bahan: { id: string; bisa_dijual: boolean }[] = await respons.json();
+    await route.fulfill({ response: respons, json: bahan.map((baris) =>
+      baris.id === id ? { ...baris, bisa_dijual: true } : baris) });
+  });
   await page.goto(ck + "bahan-baku/");
   const tabel = page.getByRole("table", { name: "Bahan Baku", exact: true });
   const judul = tabel.getByRole("columnheader", { name: "Dijual ke Outlet", exact: true });
