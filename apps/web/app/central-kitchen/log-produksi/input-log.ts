@@ -20,7 +20,7 @@ export function packingLog(produk: string, packing: Packing, id: string): Packin
   return {
     id, tanggal: packing.tanggal, dibuang: packing.dibuang, catatan: packing.catatan, jumlahFoto: packing.fotoQC?.length ?? 0,
     baris: packing.baris.map((r) => ({
-      ...r, barang: p.id + ":" + r.id, isi: p.kemasan.find((k) => k.id === r.id)!.isi, bahan: bahanPackingLog(r.id),
+      ...r, barang: p.id + ":" + r.id, isi: p.kemasan.find((k) => k.id === r.id)!.isi, bahan: bahanPackingLog(r.id as JenisKemasan),
     })),
   };
 }

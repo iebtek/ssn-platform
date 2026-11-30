@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { hitungMutasiLog, hitungPacking, koreksiMutasiLog, parseNonNegativeNumber, saldoMutasiLog, statusQCLog, statusTahapLog, voidMutasiLog, type MutasiLog } from "@ssn/domain";
 import { hariIni, setelah } from "../_bersama/tanggal-ck";
-import { bahan, cariProduk, type Bahan, type JenisKemasan } from "./contoh";
+import { bahan, cariProduk, type Bahan } from "./contoh";
 import { packingLog, resepLog } from "./input-log";
 
 export { hariIni };
@@ -11,12 +11,12 @@ export const tanggalID = (iso: string) => new Intl.DateTimeFormat("id-ID", {
   day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC",
 }).format(new Date(iso + "T00:00:00Z"));
 
-export type Rencana = { id: string; tanggal: string; produk: string; batch: number; pic: string; prioritas: string; nomorLog?: string; packing?: Partial<Record<JenisKemasan, number>>; dibuatOleh?: string; void?: boolean; alasanVoid?: string };
-export type LogMasak = { tanggal: string; batch: number; hasil: number; pic: string; catatan: string; timbang: Partial<Record<Bahan, number>>; sebelum?: Partial<Record<Bahan, number>>; sampingan?: { barang: Bahan; jumlah: number }[] };
-export type KemasanDipacking = { id: JenisKemasan; jumlah: number; gagal: number };
-export type Packing = { tanggal: string; pic: string; baris: KemasanDipacking[]; dibuang: number; catatan: string; fotoQC?: string[] };
+export type Rencana = { id: string; kepalaId?: string; versiId?: string; sisa?: number; pelakuVoid?: string; waktuVoid?: string; tanggal: string; produk: string; batch: number; pic: string; prioritas: string; nomorLog?: string; packing?: Record<string, number>; dibuatOleh?: string; void?: boolean; alasanVoid?: string };
+export type LogMasak = { tanggal: string; batch: number; hasil: number; pic: string; catatan: string; timbang: Record<string, number>; sebelum?: Record<string, number>; sampingan?: { barang: string; jumlah: number }[]; harga?: Record<string, number> };
+export type KemasanDipacking = { id: string; jumlah: number; gagal: number; modal?: number };
+export type Packing = { id?: string; qcId?: string; qcNomor?: string; tanggal: string; pic: string; baris: KemasanDipacking[]; dibuang: number; catatan: string; fotoQC?: string[] };
 export type Log = {
-  id: string; rencanaId?: string; produk: string; masak: LogMasak; packing: Packing[];
+  id: string; nomor?: string; versiId?: string; tahap?: "Dimasak" | "Dipacking" | "Selesai" | "Void"; qc?: string; lebih?: number; sisa?: number; modal?: number | null; rencanaId?: string; produk: string; masak: LogMasak; packing: Packing[];
   pencatat: string; masakAwal?: LogMasak; selesai?: boolean; alasanVoid?: string; catatanSelesai?: string;
 };
 export type Sesi = { rencana: Rencana[]; logs: Log[] };
@@ -37,7 +37,7 @@ export function ukuranPacking(produk: string, packing: Packing) {
   return hitungPacking(packingLog(produk, packing, "").baris, packing.dibuang);
 }
 export function statusLog(log?: Log) {
-  return log ? statusTahapLog(log.packing.length, log.selesai, !!log.alasanVoid) : "Belum dicatat";
+  return log?.tahap ?? (log ? statusTahapLog(log.packing.length, log.selesai, !!log.alasanVoid) : "Belum dicatat");
 }
 export function statusQC(log?: Log) {
   return statusQCLog(log?.packing.map((p) => ukuranPacking(log.produk, p)) ?? []);

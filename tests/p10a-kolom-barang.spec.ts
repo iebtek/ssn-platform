@@ -1,3 +1,4 @@
+import { fixtureRencana } from "./fixture-produksi-db";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
@@ -130,18 +131,19 @@ test("P10a · daftar tetap terbuka sebelum view Barang dipasang", async ({ page 
 });
 
 test("P10a · Rencana menampilkan nama, total, dan stabilo produk", async ({ page }) => {
+  const uji = await fixtureRencana(3, false, "Bumbu Kencur");
   await page.goto("/central-kitchen/rencana-produksi/");
   const tabel = page.getByRole("table");
   await expect(tabel.getByRole("columnheader", { name: "Produk", exact: true })).toBeVisible();
   await expect(tabel.getByRole("columnheader", { name: "Total produk", exact: true })).toBeVisible();
   const cari = page.getByRole("textbox", { name: "Cari tanggal atau produk" });
   await cari.fill("KENCUR");
-  const baris = tabel.locator("tbody tr");
+  const baris = tabel.locator("tbody tr").filter({ hasText: uji.nama });
   await expect(baris.first().locator("mark")).toHaveText("Kencur");
   for (const r of await baris.all()) {
     const sel = r.getByRole("cell");
     await expect(sel.nth(0).locator("a, button")).toHaveCount(0);
-    await expect(sel.nth(1)).toHaveText(/^\[Contoh\] Bumbu Kencur/);
+    await expect(sel.nth(1)).toHaveText(/^Bumbu Kencur/);
     await expect(sel.nth(1).locator("mark")).toHaveText("Kencur");
     const namaProduk = sel.nth(1).locator("[title]");
     await expect(namaProduk).toHaveCSS("text-overflow", "ellipsis");

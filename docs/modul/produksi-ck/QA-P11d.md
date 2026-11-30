@@ -1,0 +1,29 @@
+# QA P11d · Rencana, Log, dan Gagal QC
+
+Supabase lokal `ssn-ck-jalur-2` dengan data fiktif. Chromium 360 dan 1280 memakai aplikasi hasil build dan transaksi asli ke database lokal.
+
+| Kriteria | Bukti |
+| --- | --- |
+| Rencana Draf, Simpan, dan Void sebagian | `p11d-produksi-db.spec.ts` dan P9y. PIC boleh kosong saat Draf serta wajib saat Simpan. Produk yang sudah dimasak tetap aktif. |
+| Log dari Rencana, koreksi masak, Selesai dan Void | P11d memeriksa saldo bahan masak, hasil, varian dan bahan packing lewat REST sebelum dan sesudah Void. P9i juga memeriksa hasil sampingan. |
+| Gagal QC dan foto | P11d memeriksa bahwa catatan dan foto dibutuhkan, detail menampilkan foto, serta Stok Terbuang baca saja dengan tautan balik ke Log dari daftar dan rincian. |
+| Koreksi tanggal packing | pgTAP memeriksa balik pada tanggal lama dan catat ulang pada tanggal baru, saldo setelah opname, dokumen QC lama dan penggantinya, foto, dan Void pada tanggal baru. |
+| Stok minus dan Telat Input | P11d dan P9i memeriksa peringatan minus masak dan packing. pgTAP memeriksa selisih Telat Input pada tanggal sama dan perhitungan ulang saat koreksi atau Void. |
+| Hak peran | P11d menjalankan alur Inventory di browser serta permintaan nyata dari Owner, Manager, dan HRD. Akses HRD ditolak. |
+| Lebih dari standar | P9v memeriksa +875 g terpisah dari Waste di ringkasan dan cetak. P11d memeriksa nilai server pada Log selesai. |
+
+## Regresi prototipe
+
+- P8g1, P9i, P9m, P9v, P9x, P9y, P10a, pemeriksaan keseragaman daftar, dan matriks isian angka Rencana/Log dipindah ke data uji database.
+- Dua skenario P8b terang/gelap memakai fixture memori yang telah dipensiunkan. Alur transaksi pokok, bentuk kartu 360, rujukan QC, dan cetak Waste diuji dalam P11d serta regresi yang dipindah. Skenario P8b lengkap yang dahulu juga mengukur bilah melekat, tinggi lencana, berbagi PDF melalui WhatsApp, dan rincian cetak Rencana belum dipindah ke data database.
+
+## Tangkapan terang
+
+| Layar | 360 px | 1280 px |
+| --- | --- | --- |
+| Rencana | [360](qa-screenshot/p11d/rencana-360.png) | [1280](qa-screenshot/p11d/rencana-1280.png) |
+| Packing dengan foto | [360](qa-screenshot/p11d/packing-360.png) | [1280](qa-screenshot/p11d/packing-1280.png) |
+| Log selesai | [360](qa-screenshot/p11d/log-selesai-360.png) | [1280](qa-screenshot/p11d/log-selesai-1280.png) |
+| Gagal QC di Stok Terbuang | [360](qa-screenshot/p11d/stok-terbuang-360.png) | [1280](qa-screenshot/p11d/stok-terbuang-1280.png) |
+
+Belum diuji di HP fisik, dengan login Google sungguhan, atau di Staging. Tanggal mulai stok hari-H belum disetel.

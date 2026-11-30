@@ -1,5 +1,6 @@
 import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { fixtureProduksi, hariProduksi } from "./fixture-produksi-db";
 import { storagePeran } from "./local-auth.mjs";
 
 const ck = "/central-kitchen/";
@@ -35,23 +36,28 @@ async function buatDokumen(page: Page) {
 }
 
 async function buatRencana(page: Page) {
+  const uji = await fixtureProduksi();
+  await page.reload();
   await tombol(page, "Buat Rencana").click();
   await tombol(page, "Atur Produk").click();
-  await page.getByRole("dialog").getByRole("checkbox", { name: minyak, exact: true }).check();
+  await page.getByRole("dialog").getByRole("checkbox", { name: uji.nama, exact: true }).check();
   await tombol(page, "Terapkan").click();
 }
 
 async function buatLog(page: Page) {
+  const uji = await fixtureProduksi();
+  await page.reload();
   await tombol(page, "Di luar rencana").click();
   await page.getByRole("combobox", { name: "Produk", exact: true }).click();
-  await page.getByRole("option", { name: minyak, exact: true }).click();
+  await page.getByRole("option", { name: uji.nama, exact: true }).click();
 }
 
 async function buatPacking(page: Page) {
-  await buatLog(page);
-  await page.getByRole("textbox", { name: "Hasil Real", exact: true }).fill("4500");
-  await tombol(page, "Simpan hasil masak").click();
-  await tombol(page, "Ya, Simpan").click();
+  const uji = await fixtureProduksi();
+  const { id } = await uji.rpc<{ id: string }>("ck_simpan_log_masak", {
+    produk_id: uji.produkId, tanggal: hariProduksi, batch: 1, hasil_real: 100,
+  });
+  await page.goto(ck + "log-produksi/?id=" + id);
 }
 
 async function buatNota(page: Page) {
@@ -100,15 +106,15 @@ const isian: Isian[] = [
   { menu: "Stok Opname", jalur: "stok-opname", peran: "inventory", buka: buatDokumen, label: "Jumlah fisik",
     pilih: (page) => page.getByRole("table").locator("tbody tr").first().getByRole("textbox").first() },
   { menu: "Stok Terbuang", jalur: "stok-terbuang", peran: "inventory", buka: buatDokumen, label: "Jumlah" },
-  { menu: "Rencana Produksi", jalur: "rencana-produksi", peran: "inventory", buka: buatRencana, label: "Batch " + minyak, bulat: true },
-  { menu: "Rencana Produksi", jalur: "rencana-produksi", peran: "inventory", buka: buatRencana, label: "Jumlah Botol 150 ml " + minyak, bulat: true },
+  { menu: "Rencana Produksi", jalur: "rencana-produksi", peran: "inventory", buka: buatRencana, label: "Batch produk", pilih: (page) => page.getByRole("textbox", { name: /^Batch Saus / }), bulat: true },
+  { menu: "Rencana Produksi", jalur: "rencana-produksi", peran: "inventory", buka: buatRencana, label: "Jumlah kemasan", pilih: (page) => page.getByRole("textbox", { name: /^Jumlah Wadah / }), bulat: true },
   { menu: "Log Produksi · Masak", jalur: "log-produksi", peran: "inventory", buka: buatLog, label: "Batch", bulat: true },
   { menu: "Log Produksi · Masak", jalur: "log-produksi", peran: "inventory", buka: buatLog, label: "Hasil Real" },
-  { menu: "Log Produksi · Masak", jalur: "log-produksi", peran: "inventory", buka: buatLog, label: "Berat sebelum diproses [Contoh] Kulit Ayam" },
-  { menu: "Log Produksi · Masak", jalur: "log-produksi", peran: "inventory", buka: buatLog, label: "Berat setelah diproses [Contoh] Kulit Ayam" },
+  { menu: "Log Produksi · Masak", jalur: "log-produksi", peran: "inventory", buka: buatLog, label: "Berat sebelum diproses", pilih: (page) => page.getByRole("textbox", { name: /^Berat sebelum diproses Tepung / }) },
+  { menu: "Log Produksi · Masak", jalur: "log-produksi", peran: "inventory", buka: buatLog, label: "Berat setelah diproses", pilih: (page) => page.getByRole("textbox", { name: /^Berat setelah diproses Tepung / }) },
   { menu: "Log Produksi · Masak", jalur: "log-produksi", peran: "inventory", buka: buatLog, label: "Hasil sampingan" },
-  { menu: "Log Produksi · Packing", jalur: "log-produksi", peran: "inventory", buka: buatPacking, label: "Dipacking [Contoh] Botol 150 ml", bulat: true },
-  { menu: "Log Produksi · Packing", jalur: "log-produksi", peran: "inventory", buka: buatPacking, label: "Tidak lolos QC [Contoh] Botol 150 ml", bulat: true },
+  { menu: "Log Produksi · Packing", jalur: "log-produksi", peran: "inventory", buka: buatPacking, label: "Dipacking per kemasan", pilih: (page) => page.getByRole("textbox", { name: /^Dipacking Wadah / }), bulat: true },
+  { menu: "Log Produksi · Packing", jalur: "log-produksi", peran: "inventory", buka: buatPacking, label: "Tidak lolos QC", pilih: (page) => page.getByRole("textbox", { name: /^Tidak lolos QC Wadah / }), bulat: true },
   { menu: "Log Produksi · Packing", jalur: "log-produksi", peran: "inventory", buka: buatPacking, label: "Terbuang karena gagal QC" },
   { menu: "Penjualan ke Outlet", jalur: "penjualan-ke-outlet", peran: "inventory", buka: buatNota, label: "Jumlah " + botol },
   { menu: "Penjualan ke Outlet", jalur: "penjualan-ke-outlet", peran: "manager", buka: buatNota, label: "Harga Jual " + botol },

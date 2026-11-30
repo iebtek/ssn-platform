@@ -1,6 +1,7 @@
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Camera, X } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
+import { storageFotoQC } from "./berkas-qc";
 
 async function kecilkanFoto(file: File) {
   const url = URL.createObjectURL(file);
@@ -28,12 +29,30 @@ export function PratinjauFotoQC({ foto, hapus, sibuk }: {
 }) {
   return <ul className="flex flex-wrap gap-3" aria-label="Foto QC">
     {foto.map((src, i) => <li key={i} className="relative">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={"Foto QC " + (i + 1)} className="size-20 rounded-lg border object-cover" />
+      <FotoQC sumber={src} nama={"Foto QC " + (i + 1)} />
       {hapus && <Button type="button" variant="outline" size="icon" className="absolute right-0 top-0 size-8"
         aria-label={"Hapus foto QC " + (i + 1)} disabled={sibuk} onClick={() => hapus(i)}><X aria-hidden="true" /></Button>}
     </li>)}
   </ul>;
+}
+
+function FotoQC({ sumber, nama }: { sumber: string; nama: string }) {
+  const lokal = sumber.startsWith("data:");
+  const [hasil, setHasil] = useState<{ sumber: string; url?: string }>();
+  useEffect(() => {
+    if (lokal) return;
+    let aktif = true;
+    storageFotoQC().createSignedUrl(sumber, 300).then(({ data }) => {
+      if (aktif) setHasil({ sumber, url: data?.signedUrl });
+    }, () => { if (aktif) setHasil({ sumber }); });
+    return () => { aktif = false; };
+  }, [lokal, sumber]);
+  const url = lokal ? sumber : hasil?.sumber === sumber ? hasil.url : undefined;
+  if (!url) return <span className="inline-flex size-20 items-center rounded-lg border p-1 text-xs">
+    {hasil?.sumber === sumber ? "Foto tidak tersedia" : "Memuat foto…"}
+  </span>;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={url} alt={nama} className="size-20 rounded-lg border object-cover" />;
 }
 
 export function PilihFotoQC({ foto, ubah, sibuk, setSibuk }: {

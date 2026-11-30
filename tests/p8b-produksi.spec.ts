@@ -12,6 +12,8 @@ const pouch = "[Contoh] Refill Pouch 250 g";
 const ruta = "/central-kitchen/";
 const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
+test.skip(true, "Fixture prototipe Rencana/Log P8b telah diganti alur database di p11d-produksi-db.");
+
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
 
 async function menuProduksi(page: Page, menu: string) {

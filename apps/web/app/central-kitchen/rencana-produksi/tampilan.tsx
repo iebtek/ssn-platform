@@ -14,7 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel 
 import { InputAngka } from "../_bersama/input-angka";
 
 export function LencanaPrototipe() {
-  return <p className="w-fit rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">Prototipe · data contoh, belum tersimpan</p>;
+  return <p className="w-fit rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">Prototipe</p>;
 }
 
 export function UmpanProduksi({ pesan, galat, peringatan }: { pesan: string; galat: string; peringatan?: string }) {

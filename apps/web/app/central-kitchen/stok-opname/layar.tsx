@@ -13,6 +13,7 @@ import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { bersihkanFoto } from "../stok-terbuang/berkas";
+import { RujukanQC } from "../stok-terbuang/rujukan-qc";
 
 import { hariIni, katalog, periode } from "../inventori-stok/data";
 import { RentangTanggal } from "../_bersama/rentang-tanggal";
@@ -158,7 +159,8 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
     setEdit(true);
   }
   function aksi(mode: AksiDokumen, dokumen?: Dokumen) {
-    if (kunci.current) return;
+    const target = dokumen ?? doc;
+    if (kunci.current || (target?.otomatis_qc)) return;
     setSasaran(dokumen);
     isiAlasan("");
     setDialog(mode);
@@ -473,13 +475,16 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
                     ? [tanggalTabel(d.tanggal)]
                     : []),
                   ...(kolomDok.includes("Barang") ? [
-                    <SelBarang key="barang" barang={d.barang?.filter((b): b is string => b !== null) ?? []} cari={nomor} />,
+                    <div key="barang" className="grid gap-1">
+                      <SelBarang barang={d.barang?.filter((b): b is string => b !== null) ?? []} cari={nomor} />
+                      {d.otomatis_qc && <span className="text-sm text-muted-foreground">Gagal QC · <RujukanQC dokumen={d} /></span>}
+                    </div>,
                   ] : []),
                   ...(kolomDok.includes("Total barang") ? [d.barang ? formatNumber(d.barang.length) : "—"] : []),
                   ...(kolomDok.includes("Status")
                     ? [<StatusDokumen key="s" nilai={d.status} />]
                     : []),
-                  d.status === "Void" ? (
+                  d.status === "Void" || (d.otomatis_qc) ? (
                     <AksiBaris key="aksi" nama={d.nomor} jumlahMaks={1} tindakan={[
                       { nama: "Lihat detail", ikon: Eye, jalankan: () => arah(d.id) },
                     ]} />

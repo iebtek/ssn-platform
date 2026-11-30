@@ -1,4 +1,5 @@
 import { acuanContohUntukTes } from "./p11c-contoh-fixture";
+import { fixtureRencana, fixtureStatusLog } from "./fixture-produksi-db";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
@@ -93,8 +94,8 @@ test("P9x · alasan Void tiga baris dan lebar dialog seragam", async ({ page }, 
   await voidDaftar(page, "PJ-20261129-002");
   await periksa("Nota Penjualan", "void-penjualan");
 
-  await page.goto(ck + "log-produksi/");
-  await tombol(page, "Lihat [Contoh] Bumbu Kencur").click();
+  const log = await fixtureStatusLog();
+  await page.goto(ck + "log-produksi/?id=" + log.selesai);
   await tombol(page, "Void").click();
   await periksa("Log Produksi", "void-log");
 
@@ -154,7 +155,9 @@ test("P9x · Hapus supplier tertolak dengan tautan PO dan Faktur draf", async ({
 });
 
 test("P9x · Void Rencana meminta alasan dan hanya membatalkan baris yang belum dimasak", async ({ page }, info) => {
+  const uji = await fixtureRencana(3);
   await page.goto(ck + "rencana-produksi/");
+  await page.getByRole("textbox", { name: "Cari tanggal atau produk" }).fill(uji.namaSub);
   const baris = page.getByRole("row").filter({ hasText: "Berjalan" });
   await expect(baris).toContainText("1/3");
   await baris.getByRole("button", { name: /Lihat rencana/ }).click();
