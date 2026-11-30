@@ -1,6 +1,6 @@
-# Skema database CK Fase 2 (Produksi dan Penjualan) — DRAF
+# Skema database CK Fase 2 (Produksi dan Penjualan) — FINAL
 
-> Ditulis PM, 29 Nov 2026 (owner 3 A: draf dimulai sambil owner mengecek prototipe fase 2). **Status: DRAF**, final setelah (1) owner OK semua prototipe fase 2, (2) bahasan audit & rekam kinerja tim (owner 4 B: dibahas terpisah), (3) P9a selesai.
+> Ditulis PM, 29 Nov 2026 (owner 3 A). **Status: FINAL 30 Nov 2026**: owner OK semua prototipe fase 2, P9a selesai, T4 audit ditunda owner (menyusul sebagai migrasi terpisah). Bagian 1–8 = rancangan dan riwayat keputusan; **bagian 9 = keputusan final dan urutan kerja**, menang bila bentrok dengan bagian sebelumnya.
 > Melanjutkan `skema-fase1.md`: prinsip bagian 1 (skema `ck`, baca lewat view, tulis lewat RPC `security definer`, GRANT eksplisit, Void bukan hapus, angka pasti, jejak) **tetap berlaku** dan tidak diulang di sini.
 > Aturan bisnis: PRD 160–199 (+ 6.1/6.3 yang tidak diganti). Rumus hitung: `packages/domain/src/produksi/*` dan `penjualan.ts` (P9a), contoh kasus di `packages/domain/fixtures/produksi-*.json` dan `penjualan.json`. Fungsi database wajib lolos contoh kasus yang sama.
 > Kolom bertanda *(usulan)* boleh disesuaikan Codex asalkan maknanya sama. Perubahan dicatat di `DEV.md`.
@@ -128,3 +128,42 @@ PM meringkas 9 pertanyaan. Butir 2 (cakupan audit 190/193) dan 9 (skenario respo
 | K7 | Cari Acuan menurut bahan (1177, skenario 49) | Pertahankan kotak Cari yang ada; ringkasan bahan per baris tidak ditambahkan. |
 
 Sisa sebelum skema final: OK owner atas prototipe fase 2 (termasuk P9v/K4) dan angka modal 2 produk (K3). T4 (audit & rekam kinerja tim) ditunda owner 30 Nov sampai waktu tak ditentukan; skema dirancang tanpa T4 dan audit menyusul sebagai migrasi terpisah.
+
+## 9. Rancangan final (30 Nov 2026)
+
+Owner 30 Nov: semua prototipe fase 2 OK, PM langsung merancang database. K3 (angka modal 2 produk tambahan) tidak menahan skema: tes memakai Bumbu Kencur (Rp817,0495) dan Dana Cair (Rp60.762 → Rp49.030,56) dulu; dua angka owner ditambahkan ke tes saat dikirim.
+
+### 9.1 Dasar yang sudah dibangun
+Cabang `codex/p9f` (Acuan) dan `codex/p9l` (Rencana dan Log, berisi P9f) sudah menerapkan bagian 2–4 untuk Acuan, Rencana, dan Log, termasuk masukan bagian 7 butir 1–6 dan 9: Rencana = kepala per tanggal + `rencana_baris`, `log_packing_kejadian` + foto QC per kejadian, snapshot harga per tahap, hasil sampingan modal Rp0, Telat Input per barang per mutasi, penulis tunggal `ck.catat_pergerakan`. Kontrak RPC: `DEV-P9f.md` dan `DEV-P9l.md`. Keduanya **dipakai apa adanya** kecuali penyesuaian 9.2.
+
+### 9.2 Penyesuaian wajib saat P9f + P9l masuk `main`
+| # | Penyesuaian | Alasan |
+|---|---|---|
+| a | Stempel ulang semua migrasi P9f/P9l menjadi `20261201000100`–`20261201000600` (urutan sama). | `main` sudah punya `20261129000600`; `db push` menolak migrasi yang disisipkan sebelumnya. |
+| b | Buang `alter table ck.bahan add column bisa_dijual` dari migrasi Acuan. | Kolom sudah dibuat P9z (`20261129000400`). |
+| c | `ck.waste_produksi` mengembalikan juga `lebih` = hasil − standar bila positif. Waste tetap ≥ 0. Rincian `ck_log_produksi` mengeluarkan `lebih_dari_standar`. | K4 / P9v: "Lebih dari standar +875 g" tampil terpisah dari Waste. |
+| d | View `ck_stok_terbuang` mengeluarkan rujukan Log (id + nomor LP) untuk dokumen Gagal QC otomatis. Kolom `barang` (P10a) memuat nama produk/varian. | P9i: dokumen QC tampil di daftar Stok Terbuang dengan tautan balik ke Log. |
+| e | Rincian `ck_rencana` mengeluarkan alasan, pelaku, dan waktu Void per baris. | P9x/P9y: dialog dan riwayat Void Rencana sebagian. |
+| f | Koreksi masak (P9i): berat sebelum bawaan = takaran resep × batch, koreksi menulis selisih. Pastikan ada tes pgTAP-nya. | P9i "Ubah hasil masak". |
+| g | `ck.aturan_stok_produksi.mulai` dibiarkan kosong di migrasi; diisi saat cut-off hari-H. | DEV-P9l. |
+| h | Pemeriksaan "produk pernah dipakai" (`ck_hapus_produk`) ikut memeriksa `penjualan_baris` setelah 9.3 masuk. | PRD 178. |
+
+### 9.3 Yang belum dibangun
+| Area | Isi | Dasar |
+|---|---|---|
+| Penjualan | Tabel `ck.harga_jual`, `ck.riwayat_harga_jual` (trigger, hanya tambah), `ck.penjualan`, `ck.penjualan_baris` sesuai bagian 3. Snapshot nama + telepon Pembeli saat Final. FK Pembeli `ON DELETE RESTRICT`; Nota baru hanya Pembeli aktif. Harga master dibaca server saat Simpan dan Final; Inventory dipaksa = master; Owner/Manager boleh ubah dengan `harga_diubah` + pelaku. Final = mutasi **Terjual** lewat `ck.catat_pergerakan`; Void membalik dengan tanggal asli. Stok minus boleh dengan peringatan. Katalog jual = Varian aktif + bahan `bisa_dijual` (Sub Produk dan stok belum dikemas ditolak). RPC bagian 4. View `ck_harga_produk` (berkelompok per induk, PRD 189) dan `ck_penjualan` (dengan kolom `barang` seperti P10a). | PRD 180–189, 199; bagian 7 butir 7–8 |
+| Inventori Stok | `ck_daftar_stok` diperluas: induk (belum dikemas) punya Detail Stok sendiri, varian menjorok dengan saldo sendiri, kolom Hasil Produksi / Pakai Produksi / Terjual. Detail Stok produk: Pergerakan Stok + harga modal; Riwayat Harga Beli hanya untuk bahan. | K1, P9u, bagian 7 butir 10 |
+| Beranda | `ck_beranda()` mengganti bagian [Contoh]: produksi hari ini, belum dikemas, kurang untuk rencana, penjualan, waste. | Bagian 7 butir 10 |
+| Impor resep | Jalankan `ck_impor_resep_draf` di Staging dengan data P9c (28 Draf + 10 varian kemasan). Laporan untuk owner hanya berisi nama dan jumlah (K2). | T1, K2 |
+
+### 9.4 Urutan kerja
+| Gelombang | Brief | Agent | Isi | Tergantung |
+|---|---|---|---|---|
+| 1 | **P11a** | C#1 | Konsolidasi P9f + P9l ke `main` dengan penyesuaian 9.2. Database saja; layar tetap prototipe. | — |
+| 1 | **P11b** | C#3 | Database Penjualan (9.3 baris Penjualan). Database saja. Stempel `20261201001000` ke atas. | dasar `codex/p9l`, lalu rebase ke P11a |
+| 2 | P11c | C#1 | Sambung layar Acuan Produksi + Acuan Packing ke RPC, impor resep Staging, laporan K2. | P11a di `main` |
+| 2 | P11d | C#2 | Sambung layar Rencana + Log Produksi (+ dokumen Gagal QC di Stok Terbuang). | P11a di `main` |
+| 2 | P11e | C#3 | Sambung layar Harga Produk + Penjualan. | P11b di `main` |
+| 3 | P11f | menyusul | Inventori Stok induk–varian, Detail Stok produk, Beranda. | P11a + P11b |
+
+Setelah gelombang 3: lencana "Prototipe" hilang dari semua menu fase 2, lalu uji tim CK fase 1+2 (langkah 17), rilis note, dan Prod.
