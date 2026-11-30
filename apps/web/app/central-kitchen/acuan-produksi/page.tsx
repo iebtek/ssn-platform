@@ -12,6 +12,7 @@ import { Input } from "../../gaya/b/_ui/input";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { AksiBaris } from "../_bersama/aksi-baris";
+import { ProductFilter } from "../_bersama/filter";
 import { PesanInduk } from "../_bersama/induk";
 import { Status } from "../_bersama/status";
 import { TeksSel } from "../_bersama/tabel-dasar";
@@ -39,6 +40,9 @@ export default function AcuanProduksi() {
   }));
   const [cari, setCari] = useState("");
   const [halaman, setHalaman] = useState(1);
+  const [jenis, setJenis] = useState<string[]>([]);
+  const [status, setStatus] = useState<string[]>([]);
+  const [filterDraf, setFilterDraf] = useState<string[]>([]);
   const [detail, setDetail] = useState<Detail>();
   const [cetak, setCetak] = useState(false);
   const [dialog, setDialog] = useState<"aktif" | "hapus-draf">();
@@ -139,6 +143,9 @@ export default function AcuanProduksi() {
   const daftar = produk.flatMap((p) => {
     const aktif = p.versi.find((v) => v.status === "Aktif");
     const draf = p.versi.find((v) => v.status === "Draf");
+    if (jenis.length && !jenis.includes(p.jenis)) return [];
+    if (status.length && !status.includes(p.aktif ? "Aktif" : "Nonaktif")) return [];
+    if (filterDraf.length && !filterDraf.includes(draf ? "Ada draf" : "Tanpa draf")) return [];
     const tampil = aktif ?? draf;
     const semuaNama = p.versi.filter((v) => v.status !== "Diganti").flatMap((v) => v.baris.map(({ id }) => namaSumber.get(id) ?? ""));
     if (!cariNama([p.nama, ...semuaNama].join(" ")).includes(cariNama(cari))) return [];
@@ -186,7 +193,15 @@ export default function AcuanProduksi() {
       </div>
       {umpan}
       <div className="contents [&_table:has([data-acuan-draf])_thead_th:nth-last-child(2)]:text-center max-sm:[&_tr>*:last-child]:static">
-        <TabelCK judul={judul} kolom={kolom} kolomAngka={["Hasil standar"]} rows={daftar} toolbar={null}
+        <TabelCK judul={judul} kolom={kolom} kolomAngka={["Hasil standar"]} rows={daftar}
+        toolbar={<>
+          <ProductFilter label="Jenis" values={["Produk", "Sub Produk"]} selected={jenis}
+            onChange={(v) => { setJenis(v); setHalaman(1); }} />
+          <ProductFilter label="Status" values={["Aktif", "Nonaktif"]} selected={status}
+            onChange={(v) => { setStatus(v); setHalaman(1); }} />
+          <ProductFilter label="Draf" values={["Ada draf", "Tanpa draf"]} selected={filterDraf}
+            onChange={(v) => { setFilterDraf(v); setHalaman(1); }} />
+        </>}
         page={halaman} setPage={setHalaman} aksi
         cari={<Input type="search" aria-label="Cari produk atau bahan" placeholder="Cari produk atau bahan"
           className="min-w-0 md:max-w-sm" value={cari} onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />} />

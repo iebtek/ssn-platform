@@ -12,6 +12,7 @@ export type Dok = {
   id: string;
   nomor: string;
   nomorSupplier: string;
+  barang: string[] | null;
   tanggal: string;
   status: string;
   supplier: string;
@@ -70,31 +71,53 @@ export async function masterPembelian() {
   };
 }
 
-type RowPO = NonNullable<Awaited<ReturnType<typeof bacaCK<"ck_purchase_order">>>["data"]>[number];
-function dok(d: RowPO, asal = "", nomorSupplier = ""): Dok {
+const kolomDok = "id,nomor,tanggal,status,supplier_id,catatan,total,alasan_void,dibuat_pada";
+type RowDok = Pick<
+  NonNullable<Awaited<ReturnType<typeof bacaCK<"ck_purchase_order">>>["data"]>[number],
+  "id" | "nomor" | "tanggal" | "status" | "supplier_id" | "catatan" | "total" | "alasan_void" | "dibuat_pada"
+> & { po_id?: string | null; nomor_supplier?: string | null; barang?: string[] | null };
+
+function dok(d: RowDok): Dok {
   return {
-    id: d.id!, nomor: d.nomor!, nomorSupplier, tanggal: d.tanggal!, status: d.status!,
+    id: d.id!, nomor: d.nomor!, nomorSupplier: d.nomor_supplier ?? "", barang: d.barang ?? null,
+    tanggal: d.tanggal!, status: d.status!,
     supplier: d.supplier_id!, catatan: d.catatan ?? "", total: d.total ?? 0,
-    alasan: d.alasan_void ?? "", po: asal, dibuat: tanggalWIB.format(new Date(d.dibuat_pada!)),
+    alasan: d.alasan_void ?? "", po: d.po_id ?? "", dibuat: tanggalWIB.format(new Date(d.dibuat_pada!)),
   };
 }
 
 export async function daftarPO(id?: string, hanyaTersedia = false) {
   return (await semua((a, b) => {
-    const query = bacaCK("ck_purchase_order").order("tanggal", { ascending: false }).order("nomor", { ascending: false });
+    const query = db().from("ck_purchase_order").select(kolomDok)
+      .order("tanggal", { ascending: false }).order("nomor", { ascending: false });
     if (id) query.eq("id", id);
     if (hanyaTersedia) query.in("status", ["Menunggu", "Diproses"]);
     return query.range(a, b);
   })).map((d) => dok(d));
 }
 
+async function daftarPembelian(jenis: Jenis) {
+  const view = jenis === "po" ? "ck_purchase_order" : "ck_faktur";
+  const kolom = jenis === "po" ? kolomDok : kolomDok + ",po_id,nomor_supplier";
+  let pilihBarang = true;
+  const baca = (pilihan: string, a: number, b: number) =>
+    db().from(view).select(pilihan)
+      .order("tanggal", { ascending: false }).order("nomor", { ascending: false }).range(a, b)
+      .overrideTypes<RowDok[], { merge: false }>();
+  return (await semua(async (a, b) => {
+    if (pilihBarang) {
+      const hasil = await baca(kolom + ",barang", a, b);
+      const { error } = hasil;
+      if (!error || !["42703", "PGRST204"].includes(error.code) || !error.message.includes("barang")) return hasil;
+      pilihBarang = false;
+    }
+    return baca(kolom, a, b);
+  })).map(dok);
+}
+
 export async function katalog(jenis: Jenis) {
   const [izin, supplier, daftar] = await Promise.all([
-    izinHarga(), pemasok(),
-    jenis === "po" ? daftarPO() : semua((a, b) =>
-      bacaCK("ck_faktur").order("tanggal", { ascending: false }).order("nomor", { ascending: false })
-        .range(a, b).overrideTypes<{ nomor_supplier: string | null }[]>(),
-    ).then((rows) => rows.map((d) => dok(d, d.po_id ?? "", d.nomor_supplier ?? ""))),
+    izinHarga(), pemasok(), daftarPembelian(jenis),
   ]);
   return { izin, supplier, daftar };
 }

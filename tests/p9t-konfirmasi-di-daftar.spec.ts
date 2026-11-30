@@ -128,9 +128,22 @@ for (const { jenis, jalur, judul, status, baris } of menu) {
     await voidDialog.getByLabel("Alasan Void").fill("Dibatalkan untuk uji daftar");
     await konfirmasiVoid.click();
     await expect(row(tersimpan.nomor)).toContainText("Void");
+    await expect(row(tersimpan.nomor).getByRole("button", { name: "Lihat detail " + tersimpan.nomor, exact: true })).toBeVisible();
+    await expect(row(tersimpan.nomor).getByRole("button", { name: "Aksi " + tersimpan.nomor, exact: true })).toHaveCount(0);
+    if (jenis === "po") {
+      await expect(row(tersimpan.nomor).getByRole("button", { name: "Cetak " + tersimpan.nomor, exact: true })).toBeVisible();
+    }
     await expect(page.getByRole("status").filter({ hasText: "Dokumen berhasil di-Void." })).toBeVisible();
     await expect(page).toHaveURL(urlDaftar);
     expect(bacaBaris).toHaveLength(0);
+    if (process.env.P10B_GAMBAR_VOID) {
+      const lihat = row(tersimpan.nomor).getByRole("button", { name: "Lihat detail " + tersimpan.nomor, exact: true });
+      await lihat.scrollIntoViewIfNeeded();
+      await page.screenshot({
+        path: "docs/modul/produksi-ck/qa-screenshot/p10b/void-" + jalur + "-" + page.viewportSize()!.width + ".png",
+        animations: "disabled", scale: "css",
+      });
+    }
 
     const tahan = Promise.withResolvers<void>();
     await page.route(pola, async (route) => {

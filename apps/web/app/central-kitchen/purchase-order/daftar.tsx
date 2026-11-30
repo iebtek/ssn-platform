@@ -30,6 +30,8 @@ import {
 } from "@ssn/ui/components/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@ssn/ui/components/tooltip";
 import { Status } from "../_bersama/status";
+import { SelBarang } from "../_bersama/sel-barang";
+import { formatNumber } from "@ssn/domain";
 import { aksiDok, type AksiDok, type Jenis, type Katalog, type Dok } from "./data";
 
 const aksiBaris = {
@@ -41,6 +43,7 @@ const aksiBaris = {
   cetak: { label: "Cetak", icon: Printer },
   faktur: { label: "Buat Faktur Pembelian", icon: Receipt },
 };
+const kolomBawaan = ["Tanggal", "Status", "Supplier", "Barang", "Total barang"];
 
 export function gulirTabel(e: UIEvent<HTMLDivElement>) {
   const target = e.target;
@@ -76,17 +79,18 @@ export function Daftar({
   const [page, setPage] = useState(1),
     [pageSize, setPageSize] = useState(25),
     [urut, setUrut] = useState(false);
-  const opsi = ["Tanggal", "Status", "Supplier", ...(data?.izin ? ["Total"] : [])];
-  const [kolom, setKolom] = useState(["Tanggal", "Status", "Supplier", "Total"]);
+  const opsi = [...kolomBawaan, ...(data?.izin ? ["Total"] : [])];
+  const [kolom, setKolom] = useState([...kolomBawaan, "Total"]);
   const pemasok = new Map(data?.supplier.map((s) => [s.id, s.nama]));
   const nama = (d: Dok) => pemasok.get(d.supplier) ?? "Supplier terhapus";
+  const kata = search.trim().toLowerCase();
   const dasar = (data?.daftar ?? []).filter(
     (d) =>
       (!awal || d.tanggal >= awal) &&
       (!akhir || d.tanggal <= akhir) &&
       (!supplier.length || supplier.includes(nama(d))) &&
-      [d.nomor, nama(d), d.nomorSupplier].some((teks) =>
-        teks.toLowerCase().includes(search.trim().toLowerCase()),
+      [d.nomor, nama(d), d.nomorSupplier, ...(d.barang ?? [])].some((teks) =>
+        teks.toLowerCase().includes(kata),
       ),
   );
   const filtered = dasar.filter((d) => !pilihStatus.length || pilihStatus.includes(d.status));
@@ -118,8 +122,8 @@ export function Daftar({
           cari={
             <Input
               aria-label="Cari dokumen"
-              placeholder="Cari dokumen…"
-              className="h-8 w-40 max-w-full lg:w-56"
+              placeholder="Cari nomor, supplier, atau barang…"
+              className="h-8 w-full max-w-full md:w-64"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -200,7 +204,7 @@ export function Daftar({
                 {opsi
                   .filter((k) => kolom.includes(k))
                   .map((k) => (
-                    <TableHead scope="col" key={k} angka={k === "Total"}>
+                    <TableHead scope="col" key={k} angka={k === "Total" || k === "Total barang"}>
                       {k}
                     </TableHead>
                   ))}
@@ -222,9 +226,15 @@ export function Daftar({
                     </TableCell>
                   )}
                   {kolom.includes("Supplier") && <TableCell>{nama(d)}</TableCell>}
+                  {kolom.includes("Barang") && (
+                    <TableCell><SelBarang barang={d.barang ?? []} cari={search} /></TableCell>
+                  )}
+                  {kolom.includes("Total barang") && (
+                    <TableCell angka>{d.barang == null ? "—" : formatNumber(d.barang.length)}</TableCell>
+                  )}
                   {data?.izin && kolom.includes("Total") && <TableCell angka>{formatRupiah(d.total)}</TableCell>}
                   <TableCell className="sticky right-0 bg-background">
-                    {pakaiMenu ? (
+                    {pakaiMenu && d.status !== "Void" ? (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button
