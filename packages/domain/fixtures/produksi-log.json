@@ -230,6 +230,7 @@
     "expected": {
       "standar": "9000",
       "kurang": "300",
+      "lebih": "0",
       "total": "650",
       "persen": "65/9",
       "diAtas": true
@@ -249,6 +250,7 @@
     "expected": {
       "standar": "9000",
       "kurang": "0",
+      "lebih": "200",
       "total": "450",
       "persen": "5",
       "diAtas": false
@@ -268,8 +270,23 @@
     "expected": {
       "standar": "0",
       "kurang": "0",
+      "lebih": "200",
       "total": "50",
       "persen": null,
+      "diAtas": false
+    }
+  },
+  {
+    "name": "Bumbu Kencur lebih 875 g tanpa waste",
+    "source": "PRD skenario 29 · K4",
+    "fn": "hitungWaste",
+    "args": [25000, 1, 25875, 0, 5],
+    "expected": {
+      "standar": "25000",
+      "kurang": "0",
+      "lebih": "875",
+      "total": "0",
+      "persen": "0",
       "diAtas": false
     }
   },
@@ -1092,7 +1109,7 @@
       ],
       "modal": {"modalBahan": "192000", "tambahan": "0", "total": "192000", "perDasar": "24"},
       "sisa": "7650",
-      "waste": {"standar": "9000", "kurang": "1000", "total": "1200", "persen": "40/3", "diAtas": true},
+      "waste": {"standar": "9000", "kurang": "1000", "lebih": "0", "total": "1200", "persen": "40/3", "diAtas": true},
       "qc": "Lolos sebagian",
       "status": "Dipacking",
       "galatMasak": null,
@@ -1316,7 +1333,7 @@
       ],
       "modal": {"modalBahan": "192000", "tambahan": "0", "total": "192000", "perDasar": "24"},
       "sisa": "7650",
-      "waste": {"standar": "9000", "kurang": "1000", "total": "1200", "persen": "40/3", "diAtas": true},
+      "waste": {"standar": "9000", "kurang": "1000", "lebih": "0", "total": "1200", "persen": "40/3", "diAtas": true},
       "qc": "Lolos sebagian",
       "status": "Dipacking",
       "galatMasak": null,
@@ -1410,7 +1427,7 @@
       "terbuang": [],
       "modal": {"modalBahan": "192000", "tambahan": "0", "total": "192000", "perDasar": "24"},
       "sisa": "8000",
-      "waste": {"standar": "9000", "kurang": "1000", "total": "1000", "persen": "100/9", "diAtas": true},
+      "waste": {"standar": "9000", "kurang": "1000", "lebih": "0", "total": "1000", "persen": "100/9", "diAtas": true},
       "qc": "—",
       "status": "Dimasak",
       "galatMasak": null,
@@ -1630,7 +1647,7 @@
       "terbuang": [],
       "modal": {"modalBahan": "192000", "tambahan": "0", "total": "192000", "perDasar": "24"},
       "sisa": "8000",
-      "waste": {"standar": "9000", "kurang": "1000", "total": "1000", "persen": "100/9", "diAtas": true},
+      "waste": {"standar": "9000", "kurang": "1000", "lebih": "0", "total": "1000", "persen": "100/9", "diAtas": true},
       "qc": "—",
       "status": "Dimasak",
       "galatMasak": null,

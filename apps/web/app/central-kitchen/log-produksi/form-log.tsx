@@ -32,6 +32,7 @@ const n = (v: string) => desimal(v) ?? 0;
 type NilaiHitung = ReturnType<typeof sisaBelumDikemas>;
 const jumlah = (nilai: NilaiHitung) => Number(nilai.decimal(3));
 const persenHitung = (nilai: NilaiHitung | null) => nilai === null ? "—" : formatNumber(Number(nilai.decimal(1))) + "%";
+const labelLebih = "Lebih dari standar";
 const labelTerbuang = "Terbuang karena gagal QC";
 const keteranganSubProduk = "Jenis produk ini adalah Sub Produk. Hasil masak langsung masuk stok.";
 const uang = (v: NilaiHitung) => formatRupiah(Number(v.decimal(0)));
@@ -241,6 +242,7 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
     ["Gagal QC", qty(gagal)],
     ["Total waste", qty(jumlah(waste.total)) + " · " + persenHitung(waste.persen)],
   ] as const;
+  const lebihDariStandar = p && waste.lebih.numerator > 0n ? "+" + qty(jumlah(waste.lebih)) : undefined;
   const bagian: BagianLog[] = log && p && baca ? [
     {
       judul: "Ringkasan Tahap", kolom: ["Tahap", "Tanggal", "Isi", "Masuk stok"], angka: ["Masuk stok"],
@@ -427,9 +429,13 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
       </Card>)}
     </>} ringkasan={isiMasak ? <KartuRingkasan judul="Hasil vs Standar" baris={[
       ["Hasil standar", p ? qty(jumlah(wasteMasak.standar)) : "—"], ["Hasil real", real ? qty(hasilMasak) : "—"],
-      ["Kurang", real ? qty(jumlah(wasteMasak.kurang)) + " · " + persenHitung(wasteMasak.persen) : "—"],
+      lebihDariStandar ? [labelLebih, lebihDariStandar]
+        : ["Kurang", real ? qty(jumlah(wasteMasak.kurang)) + " · " + persenHitung(wasteMasak.persen) : "—"],
       ["Modal " + labelModal.toLowerCase(), modal === null ? "—" : uang(modal)],
-    ]} tambahan={real ? statusToleransi(wasteMasak.diAtas) : undefined} /> : baca ? <KartuRingkasan judul="Waste" baris={barisWaste} tambahan={statusToleransi(waste.diAtas)} /> : subProduk ? <KartuRingkasan judul="Stok Sub Produk" baris={[["Hasil masak", qty(hasilMasak)]]} />
+    ]} tambahan={real ? statusToleransi(wasteMasak.diAtas) : undefined} /> : baca ? <KartuRingkasan judul="Waste" baris={barisWaste} tambahan={<>
+      {lebihDariStandar && <p className="text-xs text-muted-foreground">{labelLebih} {lebihDariStandar}</p>}
+      {statusToleransi(waste.diAtas)}
+    </>} /> : subProduk ? <KartuRingkasan judul="Stok Sub Produk" baris={[["Hasil masak", qty(hasilMasak)]]} />
       : <KartuRingkasan judul="Belum dikemas dari Log ini" baris={[
       ["Hasil masak", qty(hasilMasak)], ...angkaPacking.map((v, i) => ["Packing ke-" + (i + 1), "−" + qty(jumlah(v.terpakai))] as const),
       ["Sisa belum dikemas", qty(sisa)],
@@ -468,7 +474,10 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
       tanggal={tanggalID(log.masak.tanggal)} pic={log.masak.pic} status={status} jumlahFoto={semuaPacking.reduce((n, pack) => n + (pack.fotoQC?.length ?? 0), 0)}
       bagian={[bagian[0], bagian[1], {
         judul: "Waste", kolom: ["Keterangan", "Jumlah"], angka: ["Jumlah"],
-        baris: barisWaste.map(([label, nilai]) => ({ id: label, nilai: [label, nilai] })),
+        baris: [
+          ...barisWaste.map(([label, nilai]) => ({ id: label, nilai: [label, nilai] })),
+          ...(lebihDariStandar ? [{ id: labelLebih, nilai: [labelLebih, lebihDariStandar] }] : []),
+        ],
       }, bagian[2]]} />}
     <AturPilihan judul="Atur Kemasan" deskripsi="Pilih dari Acuan Packing produk ini."
       namaPilihan="kemasan" kolomRincian="Isi"
