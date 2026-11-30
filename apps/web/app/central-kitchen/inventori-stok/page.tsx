@@ -31,6 +31,7 @@ import {
   daftarLayout,
   tanggalTabel,
   Tabel,
+  StokSekarang,
   kartu,
   judul,
   useMuat,
@@ -64,6 +65,9 @@ const tanggalInputWIB = new Intl.DateTimeFormat("id-ID", {
 });
 function Detail({ b, contoh, kembali }: { b: Barang; contoh: boolean; kembali: () => void }) {
   const { data, galat, muat } = useMuat(useCallback(() => contoh ? rincianContoh() : rincianStok(b.id), [b.id, contoh]));
+  const konversi = b.satuan.filter((s) => s.nama !== b.dasar).sort((a, b) => a.faktor - b.faktor);
+  const modal = (faktor: number, satuan: string) =>
+    (data?.modal == null ? "—" : formatRupiah(data.modal * faktor)) + " / " + satuan;
   function link(id: string) {
     const d = data?.dok.get(id);
     return d ? (
@@ -84,39 +88,39 @@ function Detail({ b, contoh, kembali }: { b: Barang; contoh: boolean; kembali: (
       <KepalaDetail judul="Detail Stok" status={statusBarang(b, b.saldo)}
         identitas={b.nama + " · " + b.sku}
         kembali={<Kembali href="/central-kitchen/inventori-stok/" asal="Inventori Stok" buka={kembali} />} />
-      <Card className={kartu}>
+      <Card className={kartu} role="region" aria-label="Informasi stok">
         <h2 className="text-base font-semibold">Informasi stok</h2>
-        <p className="text-lg font-semibold">{b.nama}</p>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <p>
-            {b.sku} · {labelJenis[b.jenis]} · {b.kategori}
-          </p>
-          <p>Satuan dasar · {b.dasar}</p>
-          <p>
-            {b.satuan
-              .map((s) => s.nama + " = " + angka(s.faktor) + " " + b.dasar)
-              .join(" · ")}
-          </p>
-          <p>
-            Stok Sekarang · {angka(b.saldo)} {b.dasar}
-          </p>
-          <p>
-            Min · {b.min == null ? "—" : angka(b.min)} ·{" "}
-            <LabelStatus nilai={statusBarang(b, b.saldo)} />
-          </p>
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm md:grid-cols-3">
+          <StokSekarang saldo={b.saldo} dasar={b.dasar} min={b.min} />
           {data?.harga && (
-            <p>
-              Harga Modal Rata-rata ·{" "}
-              {b.satuan
-                .map((s) =>
-                  data.modal == null
-                    ? "—/" + s.nama
-                    : formatRupiah(data.modal * s.faktor) + "/" + s.nama,
-                )
-                .join(" · ")}
-            </p>
+            <div className="min-w-0">
+              <dt className="text-muted-foreground">Harga modal rata-rata</dt>
+              <dd className="wrap-anywhere font-semibold tabular-nums">{modal(1, b.dasar)}</dd>
+              {konversi.map((s) => <dd key={s.nama} className="wrap-anywhere font-medium text-muted-foreground tabular-nums">
+                {modal(s.faktor, s.nama)}
+              </dd>)}
+            </div>
           )}
-        </div>
+        </dl>
+        <hr className="border-border" />
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm md:grid-cols-3">
+          {[["SKU", b.sku], ["Jenis", labelJenis[b.jenis]], ["Kategori", b.kategori], ["Satuan dasar", b.dasar]].map(([label, nilai]) => (
+            <div key={label} className="min-w-0">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="wrap-anywhere font-semibold">{nilai || "—"}</dd>
+            </div>
+          ))}
+          <div className="col-span-2 min-w-0">
+            <dt className="text-muted-foreground">Konversi satuan</dt>
+            <dd className="mt-1 flex flex-wrap gap-1.5">
+              {konversi.length ? konversi.map((s) => (
+                <span key={s.nama} className="max-w-full wrap-anywhere rounded-md bg-muted px-2 py-0.5 text-xs font-medium">
+                  1 {s.nama} = {angka(s.faktor)} {b.dasar}
+                </span>
+              )) : "—"}
+            </dd>
+          </div>
+        </dl>
       </Card>
       {galat ? (
         <GalatMuat galat={galat} coba={muat} />
@@ -128,6 +132,7 @@ function Detail({ b, contoh, kembali }: { b: Barang; contoh: boolean; kembali: (
             <h2 className="font-semibold">Pergerakan Stok</h2>
             <Tabel
               pagerAktif={false}
+              kolomAngka={["Perubahan", "Stok Setelah"]}
               kolom={[
                 "Tanggal",
                 "Gerakan",

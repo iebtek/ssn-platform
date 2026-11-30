@@ -135,8 +135,11 @@ test("Alur CK · Faktur, Opname dan Terbuang bertemu di Inventori Stok", async (
       "120", "0", "120", "0", "−28", "−8", "−20", "26.875", "Menipis", "",
     ]);
     await bukaDetailStok(page, tombol("Lihat stok " + nama), id);
-    await expect(page.getByText("Stok Sekarang · 26.875 g", { exact: true })).toBeVisible();
-    await expect(page.getByText("Harga Modal Rata-rata · Rp300.000/sak · Rp12.000/kg · Rp12/g", { exact: true })).toBeVisible();
+    const informasi = page.getByRole("region", { name: "Informasi stok" });
+    await expect(informasi.getByText("26.875 g", { exact: true })).toBeVisible();
+    await expect(informasi.getByText("Harga modal rata-rata", { exact: true })).toBeVisible();
+    for (const harga of ["Rp12 / g", "Rp12.000 / kg", "Rp300.000 / sak"])
+      await expect(informasi.getByText(harga, { exact: true })).toBeVisible();
     const pergerakan = page.getByRole("table", { name: /Stok Setelah/ });
     await expect(pergerakan.getByRole("row").filter({ hasText: buang.nomor })).toContainText("26.875");
     for (const [dok, tujuan, jenis] of [[faktur, ck + "faktur-pembelian/", "faktur"], [fisik, opname, "opname"], [buang, terbuang, "terbuang"]] as const) {

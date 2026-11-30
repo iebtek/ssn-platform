@@ -93,7 +93,7 @@ test("Inventori Stok · induk dan varian mengikuti pola Harga Produk dan punya d
   ] as const) {
     await baris.getByRole("button", { name: /^Lihat stok/ }).click();
     await expect(page).toHaveURL(alamat + "?stok=" + id);
-    await expect(page.getByText("Stok Sekarang · " + saldo, { exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Informasi stok" }).getByText(saldo, { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: /^Detail Stok/ })).toBeVisible();
     await page.getByRole("link", { name: "Kembali ke Inventori Stok" }).click();
   }
