@@ -74,8 +74,7 @@ async function buktiCari(page: Page, tanda: Locator, total: Locator, slug: strin
 }
 
 for (const jenis of ["opname", "terbuang"] as const) {
-  test("P10a · barang, pencarian, dan ikon mata Stok " + jenis, async ({ page, browserName }) => {
-    test.skip(browserName !== "chromium", "P10a diuji di Chromium 360 dan 1280");
+  test("P10a · barang, pencarian, dan ikon mata Stok " + jenis, async ({ page }) => {
     const { dokumen, lain, nama } = await contohStok(jenis);
     await page.goto("/central-kitchen/stok-" + jenis + "/");
     const tabel = page.getByRole("table");
@@ -113,8 +112,7 @@ for (const jenis of ["opname", "terbuang"] as const) {
   });
 }
 
-test("P10a · daftar tetap terbuka sebelum view Barang dipasang", async ({ page, browserName }) => {
-  test.skip(browserName !== "chromium", "P10a diuji di Chromium 360 dan 1280");
+test("P10a · daftar tetap terbuka sebelum view Barang dipasang", async ({ page }) => {
   const { dokumen } = await contohStok("opname");
   await page.route("**/rest/v1/ck_stok_opname?*", async (route) => {
     const kolom = new URL(route.request().url()).searchParams.get("select");
@@ -131,8 +129,7 @@ test("P10a · daftar tetap terbuka sebelum view Barang dipasang", async ({ page,
   await expect(sel.nth(3)).toHaveText("—");
 });
 
-test("P10a · Rencana menampilkan nama, total, dan stabilo produk", async ({ page, browserName }) => {
-  test.skip(browserName !== "chromium", "P10a diuji di Chromium 360 dan 1280");
+test("P10a · Rencana menampilkan nama, total, dan stabilo produk", async ({ page }) => {
   await page.goto("/central-kitchen/rencana-produksi/");
   const tabel = page.getByRole("table");
   await expect(tabel.getByRole("columnheader", { name: "Produk", exact: true })).toBeVisible();

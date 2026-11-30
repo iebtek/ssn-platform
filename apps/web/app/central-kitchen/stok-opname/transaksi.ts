@@ -75,19 +75,23 @@ export function fisik(row: Isian, b: Barang) {
 export async function daftar(j: Jenis) {
   const kolom = "id,nomor,tanggal,status,catatan,barang";
   const view = j === "opname" ? "ck_stok_opname" : "ck_stok_terbuang";
-  const hasil = [];
-  for (let awal = 0; ; awal += 500) {
-    const query = j === "opname"
-      ? db().from("ck_stok_opname").select(kolom)
-      : db().from("ck_stok_terbuang").select(`${kolom},otomatis_sistem`);
-    const { data, error } = await query.order("dibuat_pada", { ascending: false }).order("id").range(awal, awal + 499);
-    if (error && (error.code === "42703" || error.code === "PGRST204") && /\bbarang\b/.test(error.message)) {
-      const lama = await semua((a, b) => bacaCK(view).order("dibuat_pada", { ascending: false }).order("id").range(a, b));
-      return lama.map((d) => ({ ...d, barang: null }));
-    }
-    if (error) throw Error(pesanGalatCK(error));
-    hasil.push(...(data ?? []));
-    if (!data || data.length < 500) return hasil;
+  const barangBelumTersedia = Symbol();
+  try {
+    return await semua(async (awal, akhir) => {
+      const query = j === "opname"
+        ? db().from("ck_stok_opname").select(kolom)
+        : db().from("ck_stok_terbuang").select(`${kolom},otomatis_sistem`);
+      const hasil = await query.order("dibuat_pada", { ascending: false }).order("id").range(awal, akhir);
+      const { error } = hasil;
+      if (error && (error.code === "42703" || error.code === "PGRST204") && /\bbarang\b/.test(error.message)) {
+        throw barangBelumTersedia;
+      }
+      return hasil;
+    });
+  } catch (error) {
+    if (error !== barangBelumTersedia) throw error;
+    const lama = await semua((a, b) => bacaCK(view).order("dibuat_pada", { ascending: false }).order("id").range(a, b));
+    return lama.map((d) => ({ ...d, barang: null }));
   }
 }
 export async function detail(j: Jenis, id: string) {

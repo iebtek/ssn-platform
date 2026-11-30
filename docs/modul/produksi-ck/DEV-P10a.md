@@ -7,6 +7,10 @@
 
 - Penjualan ke Outlet memakai ikon mata langsung lewat `AksiBaris` khusus baris Void, mengikuti Stok Opname. Tes lintas menu mewajibkan tombol Lihat langsung pada baris Void.
 
+## Perbaikan regresi pemuatan daftar
+
+Daftar Opname dan Terbuang kembali memakai `semua()` untuk paging dan meneruskan pesan database asli. Pada `42703` atau `PGRST204` yang menyebut kolom `barang`, pembacaan diulang dengan skema lama. Jalur galat koneksi tetap memakai penanganan yang sudah ada.
+
 ## Sisa untuk PM
 
 - P10b memakai kontrak `SelBarang` untuk PO dan Faktur. Acuan Produksi juga mengikuti cakupan P10b. Tampilan Inventori Stok tetap wilayah P10c.

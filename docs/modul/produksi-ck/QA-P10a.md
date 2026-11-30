@@ -19,3 +19,7 @@ Pratinjau Staging, CI, dan perangkat iPhone asli belum diperiksa.
 - SQL 8/8 lulus lagi dengan migrasi yang dikoreksi. Kedua view mempertahankan urutan dan nama bahan nonaktif, bahan yang dihapus lunak, serta produk nonaktif. Hanya baris tanpa master menghasilkan NULL.
 - Typecheck, lint, unit, dan build lulus. Chromium 360 dan 1280 meluluskan P10a 8/8 dan regresi Penjualan 2/2. Regresi membuka nota Void yang baru dibatalkan lewat ikon mata dan memeriksa nomor serta status di detailnya. Bukti [360](qa-screenshot/p10a/penjualan-360.png) dan [1280](qa-screenshot/p10a/penjualan-1280.png).
 - Penjaga langsung gagal di Purchase Order pada kedua lebar. Baris Void hanya memiliki tombol Aksi pada daftar campuran lokal. Faktur berbagi kondisi yang sama di komponen daftar, dan belum tercapai dalam run karena pemeriksaan berhenti di Purchase Order. Perbaikannya masuk wilayah P10b.
+
+## Regresi galat database
+
+Empat spec lulus 43 skenario di Chromium 360, Chromium 1280, dan WebKit 360. Skenario batas waktu nyata tetap dijalankan satu kali di Chromium 1280. Ketiga proyek membuktikan galat `AKSES_DITOLAK` muncul apa adanya setelah satu permintaan dan tanpa tombol Coba lagi. Skenario kompatibilitas kolom Barang juga lulus di ketiga proyek. Typecheck, lint, unit, dan build lulus.
