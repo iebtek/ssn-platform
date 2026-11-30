@@ -2,13 +2,17 @@
 
 Supabase lokal `ssn-ck-jalur-2` dengan data fiktif. Chromium 360 dan 1280 memakai aplikasi hasil build dan transaksi asli ke database lokal.
 
+- Reset database lokal menjalankan ulang semua migrasi. Seluruh pgTAP lulus 767/767 dalam 22 berkas.
+- Setelah rebase ke P10i yang sudah memuat P11c, regresi Chromium 360/1280 lulus 30/30 dan skenario inti WebKit 360 lulus 3/3. Putaran sebelumnya lulus 44/44, termasuk matriks input angka dan keseragaman daftar.
+- Typecheck, lint, tes unit, dan build lulus. Ada satu peringatan lint lama pada impor yang belum dipakai di P8g3.
+
 | Kriteria | Bukti |
 | --- | --- |
 | Rencana Draf, Simpan, dan Void sebagian | `p11d-produksi-db.spec.ts` dan P9y. PIC boleh kosong saat Draf serta wajib saat Simpan. Produk yang sudah dimasak tetap aktif. |
 | Log dari Rencana, koreksi masak, Selesai dan Void | P11d memeriksa saldo bahan masak, hasil, varian dan bahan packing lewat REST sebelum dan sesudah Void. P9i juga memeriksa hasil sampingan. |
-| Gagal QC dan foto | P11d memeriksa bahwa catatan dan foto dibutuhkan, detail menampilkan foto, serta Stok Terbuang baca saja dengan tautan balik ke Log dari daftar dan rincian. |
+| Gagal QC dan foto | P11d memeriksa bahwa catatan dan foto dibutuhkan, detail membuka foto dari penyimpanan privat, serta Stok Terbuang baca saja dengan tautan balik ke Log dari daftar dan rincian. |
 | Koreksi tanggal packing | pgTAP memeriksa balik pada tanggal lama dan catat ulang pada tanggal baru, saldo setelah opname, dokumen QC lama dan penggantinya, foto, dan Void pada tanggal baru. |
-| Stok minus dan Telat Input | P11d dan P9i memeriksa peringatan minus masak dan packing. pgTAP memeriksa selisih Telat Input pada tanggal sama dan perhitungan ulang saat koreksi atau Void. |
+| Stok minus dan Telat Input | P11d dan P9i memeriksa peringatan minus masak dan packing. P11d memeriksa pesan Telat Input saat simpan masak dan saldo opname tetap. pgTAP memeriksa perhitungan ulang saat koreksi atau Void. |
 | Hak peran | P11d menjalankan alur Inventory di browser serta permintaan nyata dari Owner, Manager, dan HRD. Akses HRD ditolak. |
 | Lebih dari standar | P9v memeriksa +875 g terpisah dari Waste di ringkasan dan cetak. P11d memeriksa nilai server pada Log selesai. |
 
