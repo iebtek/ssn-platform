@@ -25,7 +25,7 @@
 - Rencana, Log, Penjualan, Harga Produk, Inventori Stok.
 
 ## Tes
-- Playwright Chromium 360/1280 dengan database lokal: buat Draf, Aktifkan, buat versi baru, Kemasan jual, Hapus ditolak bila pernah dipakai, Acuan Packing, akses per peran (PPIC tanpa harga/modal).
+- Playwright Chromium 360/1280 dengan database lokal: buat Draf, Aktifkan, buat versi baru, Kemasan jual, Hapus ditolak bila pernah dipakai, Acuan Packing, akses per peran (Owner, Manager, Inventory sesuai hak; akun di luar CK ditolak).
 - Impor: fixture sintetis P9c lewat dialog → jumlah sesuai, impor ulang melewati yang sudah ada.
 - Typecheck, lint, unit, build lulus.
 

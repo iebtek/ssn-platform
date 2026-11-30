@@ -8,7 +8,7 @@
 - **C#2 sedang P10i** (kartu HP) di `penjualan-ke-outlet/page.tsx` (pemilih barang dan rincian Nota). Jangan ubah markup/kelas tabel di sana; ganti sumber data saja. Bila P10i sudah di `main` saat kamu selesai, rebase dan pertahankan kartu HP P10i.
 
 ## Lingkup
-1. **Harga Produk**: baca `ck_harga_produk` (berkelompok induk → varian, Bahan Baku terakhir), ubah harga lewat `ck_ubah_harga_jual` (Owner saja), riwayat harga dari tabel riwayat. Modal dan margin hanya untuk peran yang boleh.
+1. **Harga Produk**: baca `ck_harga_produk` (berkelompok induk → varian, Bahan Baku terakhir), ubah harga lewat `ck_ubah_harga_jual` (Owner saja). Tampilan riwayat harga ditunda (menunggu bahasan audit T4). Modal dan margin hanya untuk peran yang boleh.
 2. **Penjualan ke Outlet**: daftar `ck_penjualan`, rincian `ck_penjualan_baris` + `ck_riwayat_status` (PJ), Simpan Draf / Final / Void / Hapus Draf lewat RPC P11b.
    - Tampilkan `harga_diperbarui` (info "Harga diperbarui") dan `peringatan` stok minus memakai komponen info/peringatan yang sudah ada di prototipe atau fase 1 (mis. `InfoTelatInput`, peringatan stok minus P7f). Bila prototipe tidak punya tempatnya, tulis di "Sisa untuk PM", jangan buat desain baru.
    - Pembeli dari `ck.pembeli` aktif; cetak dan WA Nota memakai snapshot dari database.
@@ -21,7 +21,7 @@
 - Rencana, Log, Acuan.
 
 ## Tes
-- Playwright Chromium 360/1280 dengan database lokal: ubah Harga Jual (Owner), ditolak untuk Manager/Inventory; Nota Draf → Final → saldo turun; Void; harga master berubah → info "Harga diperbarui"; override harga Owner/Manager tetap saat Inventory melanjutkan; stok minus → peringatan; Pembeli terpakai tidak bisa dihapus; PPIC tanpa harga.
+- Playwright Chromium 360/1280 dengan database lokal: ubah Harga Jual (Owner), ditolak untuk Manager/Inventory; Nota Draf → Final → saldo turun; Void; harga master berubah → info "Harga diperbarui"; override harga Owner/Manager tetap saat Inventory melanjutkan; stok minus → peringatan; Pembeli terpakai tidak bisa dihapus; akun di luar CK tanpa akses harga.
 - Typecheck, lint, unit, build lulus.
 
 ## Wilayah berkas
