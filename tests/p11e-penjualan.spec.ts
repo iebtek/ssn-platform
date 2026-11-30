@@ -145,7 +145,7 @@ test("P11e · Draf otomatis menyegarkan harga, Final minus memberi peringatan, V
     await bukaNota(page, nomor);
     await tombol(page, "Final").click();
     const dialog = page.getByRole("alertdialog");
-    await expect(dialog.getByRole("table", { name: "Stok kurang" })).toContainText(f.nama.replace("[Contoh] ", ""));
+    await expect(dialog.getByRole("table", { name: "Stok kurang" })).toContainText(f.nama);
     await dialog.getByRole("button", { name: "Tetap Final" }).click();
     await expect(page.getByRole("status").filter({ hasText: /Harga diperbarui.*Rp12\.000.*Rp15\.000/ })).toBeVisible();
     await expect(page.getByRole("status").filter({ hasText: "Stok minus: " + f.nama + " 2 pcs" })).toBeVisible();

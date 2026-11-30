@@ -1,6 +1,6 @@
 // Spec prototipe memakai skenario tetap per browser. P11e menguji server asli di spec terpisah.
 import type { Page } from "@playwright/test";
-import { katalogJual, notaContoh } from "../apps/web/app/central-kitchen/penjualan-ke-outlet/contoh";
+import { katalogJual, notaContoh } from "./p11g-penjualan-data";
 
 type Masukan = {
   id?: string; tanggal?: string; pembeli_id?: string; catatan?: string; alasan_void?: string;

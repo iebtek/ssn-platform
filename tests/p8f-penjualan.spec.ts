@@ -109,7 +109,7 @@ tesHarga("harga baru dipakai Penjualan dan stok kurang bisa difinalkan", async (
   await tombol(page, "Final").click();
   const konfirmasi = page.getByRole("alertdialog");
   const sel = konfirmasi.getByRole("row").filter({ hasText: "Minyak Bawang Botol 150 ml" }).getByRole("cell");
-  await expect(sel).toHaveText(["Minyak Bawang Botol 150 ml", "10", "15", "−5"]);
+  await expect(sel).toHaveText([minyak, "10", "15", "−5"]);
   const wadah = konfirmasi.locator("[data-slot=table-container]");
   expect(await wadah.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await bukti(page, info, 5);

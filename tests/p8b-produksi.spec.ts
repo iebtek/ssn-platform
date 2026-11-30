@@ -228,7 +228,7 @@ for (const tema of ["terang", "gelap"]) {
     }
 
     await page.goto(ruta + "rencana-produksi/");
-    await expect(page.getByText("Prototipe")).toBeVisible();
+    await expect(page.getByText("Prototipe", { exact: true })).toHaveCount(0);
     if (tema === "gelap") await aksi("Ganti tema terang atau gelap").click();
     if (tema === "gelap") await expect(page.locator("html")).toHaveClass(/dark/);
     const daftarRencana = page.getByRole("table", { name: "Rencana Produksi", exact: true });

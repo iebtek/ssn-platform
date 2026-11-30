@@ -1,5 +1,5 @@
-import { bekukanHargaAcuan, nilaiResepAcuan } from "@ssn/domain";
-import type { Bahan, BarisResep, Packing, Produk, Versi } from "./resep";
+import { bekukanHargaAcuan, nilaiResepAcuan } from "../packages/domain/src/index";
+import type { Bahan, BarisResep, Packing, Produk, Versi } from "../apps/web/app/central-kitchen/acuan-produksi/resep";
 
 export const bahanContoh: Bahan[] = [
   { id: "kulit-ayam", nama: "[Contoh] Kulit Ayam", satuan: "g", harga: 32 },
@@ -71,12 +71,3 @@ export const produkContoh = produkAwal.map((produk) => ({
       versi.kemasan, packingContoh, bahanContoh),
   } : versi),
 }));
-
-export const produkKemasanContoh = [
-  { nama: "[Contoh] Minyak Bawang Botol 150 ml", hargaOutlet: 18000 },
-  { nama: "[Contoh] Minyak Bawang Botol 250 ml", hargaOutlet: 28000 },
-  { nama: "[Contoh] Minyak Bawang Refill 250 g", hargaOutlet: 24000 },
-  { nama: "[Contoh] Bumbu Kencur Plastik Vakum 250 g", hargaOutlet: 35000 },
-];
-export const hargaOutletWonton = 1500;
-export const outletContoh = ["[Contoh] Outlet Contoh 1", "[Contoh] Outlet Contoh 2", "[Contoh] Outlet Contoh 3"];

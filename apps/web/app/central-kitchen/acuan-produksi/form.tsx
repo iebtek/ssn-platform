@@ -20,15 +20,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel 
 import { tombolUtamaHP } from "../_bersama/tabel";
 import { angkaModal, skalaModal } from "./resep";
 
-export const tandaPrototipe = (
-  <p className="w-fit rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
-    Prototipe
-  </p>
-);
 export const selBeku = "sticky left-0 z-[1] w-36 min-w-36 max-w-36 bg-background sm:w-52 sm:min-w-52 sm:max-w-52";
 
 export const cariNama = (teks: string) => teks.trim().replace(/\s+/g, " ").toLocaleLowerCase("id-ID");
-export const namaBersih = (teks: string) => cariNama(teks.replace(/^\s*\[Contoh\]\s*/i, ""));
 export function rupiah(angka: number | undefined) {
   return angka !== undefined && Number.isFinite(angka) ? formatRupiah(Math.round(angka)) : "—";
 }

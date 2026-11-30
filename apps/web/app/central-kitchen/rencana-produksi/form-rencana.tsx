@@ -15,8 +15,7 @@ import { kartuIsian } from "../_bersama/kartu-catatan";
 import { desimal, hariIni, statusLog, type Log, type Rencana } from "../log-produksi/sesi";
 import { daftarRencana, dataBarang, detailRencana, kabariProduksi, katalogKosong, rpcProduksi, type KatalogProduksi } from "../log-produksi/data";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../_bersama/muat";
-import { prioritas } from "./contoh";
-import { Angka, Isian, jumlahSatuan, Kembali, LencanaPrototipe, opsi, PIC, Pilih, TabelProduksi, UmpanProduksi } from "./tampilan";
+import { Angka, Isian, jumlahSatuan, Kembali, opsi, PIC, Pilih, TabelProduksi, UmpanProduksi } from "./tampilan";
 import { AturPilihan } from "./atur-pilihan";
 import { DuaKolom } from "../_bersama/dua-kolom";
 import { KartuRingkasan } from "./kartu-ringkasan";
@@ -139,7 +138,6 @@ export function FormRencana({ master, tanggalAwal, idAwal, daftar, logs, kembali
   }
 
   return <DuaKolom jenis="produksi" kepala={<>
-    <LencanaPrototipe />
     <KepalaDetail judul="Rencana Produksi" identitas={dok?.nomor} status={batalSemua ? "Void" : dok?.status === "Draf" ? "Draf" : undefined}
       kembali={<Kembali href="/central-kitchen/rencana-produksi/" judul="Rencana Produksi" aksi={kembali} />} />
     <UmpanProduksi pesan={pesan} galat={galat} />
@@ -191,7 +189,7 @@ export function FormRencana({ master, tanggalAwal, idAwal, daftar, logs, kembali
             <div key="batch" className="ml-auto w-20 max-sm:w-full"><Angka label={"Batch " + p.nama} nilai={r.batch} desimal={0} disabled={bacaSaja} ubah={(batch) => ubah(r.produk, { batch })} /></div>,
             <div key="pic" className="w-40 max-sm:w-full"><PIC label={"PIC " + p.nama} nilai={r.pic} disabled={bacaSaja} ubah={(pic) => ubah(r.produk, { pic })} /></div>,
             <div key="prioritas" className="w-28 max-sm:w-full"><Pilih label={"Prioritas " + p.nama} nilai={r.prioritas} disabled={bacaSaja}
-              pilihan={opsi(prioritas)} ubah={(prioritas) => ubah(r.produk, { prioritas })} /></div>,
+              pilihan={opsi(["Rendah", "Sedang", "Tinggi"])} ubah={(prioritas) => ubah(r.produk, { prioritas })} /></div>,
           ] };
         })} /> : <p className="text-sm text-muted-foreground">Belum ada produk pada tanggal ini.</p>}
     </Card>

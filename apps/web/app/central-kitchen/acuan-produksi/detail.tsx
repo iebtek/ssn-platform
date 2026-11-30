@@ -13,7 +13,7 @@ import { Status } from "../_bersama/status";
 import { TableCell, TableRow, TeksSel } from "../_bersama/tabel-dasar";
 import { BilahAcuan, DuaKolom } from "../_bersama/dua-kolom";
 import { Angka, DialogAtur, HapusBaris, hargaDalamSatuan, Kartu, Kembali, NamaBaris, NamaIsian,
-  PilihIsian, RincianModal, rupiah, selBeku, StatusIsian, TabelIsian, tandaPrototipe, TombolAtur } from "./form";
+  PilihIsian, RincianModal, rupiah, selBeku, StatusIsian, TabelIsian, TombolAtur } from "./form";
 import type { Sumber } from "./data-acuan";
 import { angkaModal, jenisProduk, namaStok, skalaModal, type BarisResep, type Packing, type Produk, type Versi } from "./resep";
 import { AturKategori, PilihanKategori, type Kategori } from "../_bersama/atur-kategori";
@@ -101,7 +101,7 @@ export function DetailResep({ produk, versi, semua, packing, kategori, bahanMast
 
   return <>
     <DuaKolom jenis="acuan"
-      kepala={<>{tandaPrototipe}<KepalaDetail judul="Acuan Produksi" status={versi.status}
+      kepala={<><KepalaDetail judul="Acuan Produksi" status={versi.status}
         identitas={produk.kode ? produk.kode + " · " + produk.nama + " · versi " + versi.nomor +
           (versi.status === "Draf" && versiAktif ? " (aktif: versi " + versiAktif.nomor + ")" : "") : nomorOtomatis}
         kembali={<Kembali href={alamatProduksi} tujuan="Acuan Produksi" aksi={kembali} />} />{umpan}</>}

@@ -11,7 +11,7 @@ import { RentangTanggal, type Periode } from "../_bersama/rentang-tanggal";
 import { TeksSel } from "../_bersama/tabel-dasar";
 import { Status } from "../_bersama/status";
 import { TabelCK, tombolUtamaHP } from "../_bersama/tabel";
-import { jumlahSatuan, Kembali, LencanaPrototipe, tabelLatar } from "../rencana-produksi/tampilan";
+import { jumlahSatuan, Kembali, tabelLatar } from "../rencana-produksi/tampilan";
 import { FormLog } from "./form-log";
 import { statusLog, tanggalID, type Rencana } from "./sesi";
 import { daftarLog, daftarRencana, dataBarang, detailLog, katalogKosong, muatKatalog, type KatalogProduksi } from "./data";
@@ -65,7 +65,6 @@ export default function LogProduksi() {
     .sort((a, b) => b.tanggal.localeCompare(a.tanggal) || a.nomor.localeCompare(b.nomor));
   return <section className={"relative flex min-w-0 flex-1 flex-col gap-4 " + tabelLatar}>
     {galat && <GalatMuat galat={galat} coba={() => { daftar.muat(); rencana.muat(); master.muat(); }} ulangGalatBiasa />}
-    <LencanaPrototipe />
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div><KepalaDetail judul="Log Produksi" /><p className="text-sm text-muted-foreground">Catatan masak, packing, dan QC</p></div>
       <Button className={tombolUtamaHP} disabled={!master.data || !!galat} onClick={() => { master.segarkan(); setEdit({}); }}>

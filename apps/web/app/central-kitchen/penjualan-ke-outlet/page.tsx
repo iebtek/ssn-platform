@@ -40,7 +40,7 @@ import { usePagingDetail } from "../_bersama/paging-detail";
 import { Angka } from "../bahan-baku/angka";
 import { Kembali } from "../inventori-stok/tampilan";
 import { CetakNota } from "./cetak";
-import { angka, barangBaris, hargaManual, cekStok, jenisBarang, kategoriBarang, kelompokJual, subtotal, total, type Baris, type Barang, type Nota } from "./contoh";
+import { angka, barangBaris, hargaManual, cekStok, jenisBarang, kategoriBarang, kelompokJual, subtotal, total, type Baris, type Barang, type Nota } from "./nota";
 
 import { useKatalogPenjualan } from "./sesi";
 import { bacaNota, daftarKatalog, daftarNota, isianNota, mutasiPenjualan, type KepalaNota } from "./data";
@@ -49,9 +49,6 @@ const judul = "Penjualan";
 const alamat = "/central-kitchen/penjualan-ke-outlet/";
 const merah = "text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]";
 const beku = "sticky left-0 z-[1]";
-const tandaPrototipe = <p className="w-fit rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
-  Prototipe
-</p>;
 const statusNota = ["Draf", "Final", "Void"];
 type Aksi = "final" | "hapus" | "void" | "cetak";
 
@@ -394,7 +391,7 @@ export default function Penjualan() {
                   className={i > 0 ? "w-12 sm:w-16" : undefined}>{nama}</TableHead>)}
               </TableRow></TableHeader>
               <TableBody>{minusKonfirmasi.map(({ item, stok, dijual, jadi }) => <TableRow key={item.id}>
-                <TableCell><span className="whitespace-normal wrap-anywhere">{item.nama.replace("[Contoh] ", "")}</span></TableCell>
+                <TableCell><span className="whitespace-normal wrap-anywhere">{item.nama}</span></TableCell>
                 <TableCell angka>{formatNumber(stok)}</TableCell><TableCell angka>{formatNumber(dijual)}</TableCell>
                 <TableCell angka className={merah}>{formatNumber(jadi).replace(/^-/, "−")}</TableCell>
               </TableRow>)}</TableBody>
@@ -414,7 +411,6 @@ export default function Penjualan() {
 
   return nota ? (
     <section className={cn(formHalaman, "max-w-none")}>
-      {tandaPrototipe}
       <KepalaDetail judul={judul} status={nota.status} identitas={nota.nomor ? nota.nomor + " · " + nota.pembeli : nomorOtomatis} kembali={
         <Kembali href={alamat} asal={edit && nota.nomor ? "Detail Penjualan" : judul}
           buka={() => { if (edit && nota.id) void proses(async () => buka(await bacaNota(nota.id!))); else buka(); }} />
@@ -492,7 +488,7 @@ export default function Penjualan() {
   ) : (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <div className="grid gap-1">{tandaPrototipe}<h1 className={judulHalaman}>{judul}</h1></div>
+        <div className="grid gap-1"><h1 className={judulHalaman}>{judul}</h1></div>
         <Button className={tombolUtamaHP} disabled={sibuk || bahan.menyegarkan} onClick={() => buka({
           nomor: "", pembeli: "", tanggal: hari, pencatat: akses.status === "aktif" ? labelPeran[akses.peran] : "Central Kitchen", baris: [], catatan: "", status: "Draf", riwayat: [],
         }, true)}><Plus />Buat dokumen</Button>

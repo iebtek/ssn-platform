@@ -19,7 +19,7 @@ import { TeksSel } from "../_bersama/tabel-dasar";
 import { judulHalaman, TabelCK, tombolUtamaHP } from "../_bersama/tabel";
 import { GalatMuat } from "../_bersama/muat";
 import { DetailResep } from "./detail";
-import { cariNama, namaBersih, tandaPrototipe, UmpanAcuan } from "./form";
+import { cariNama, UmpanAcuan } from "./form";
 import { bacaProduk, mutasiAcuan, useDaftarPacking, useDaftarProduk, useKategoriProduk, useKatalogAcuan,
   useRincianProduk, useSatuanKemasan } from "./data-acuan";
 import { DialogImporResep } from "./impor";
@@ -94,8 +94,8 @@ export default function AcuanProduksi() {
     setDialog(jenis);
   }
   function validasiNama(nama: string, id?: string) {
-    if (!namaBersih(nama) || nama.length > 30) throw new Error("Isi nama produk maksimal 30 karakter.");
-    if (produk.some((p) => p.id !== id && namaBersih(p.nama) === namaBersih(nama))) throw new Error("Nama produk sudah ada.");
+    if (!cariNama(nama) || nama.length > 30) throw new Error("Isi nama produk maksimal 30 karakter.");
+    if (produk.some((p) => p.id !== id && cariNama(p.nama) === cariNama(nama))) throw new Error("Nama produk sudah ada.");
   }
   function buat() {
     if (!bolehAktifkan) return;
@@ -259,7 +259,7 @@ export default function AcuanProduksi() {
         }}>Aktifkan</Button>}
       </>} /> : <section className="flex min-w-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="grid gap-1">{tandaPrototipe}<h1 className={judulHalaman}>{judul}</h1></div>
+        <div className="grid gap-1"><h1 className={judulHalaman}>{judul}</h1></div>
         <div className="flex gap-2">
           {owner && <Button variant="outline" disabled={!katalogData.data || !produkData.data} onClick={() => setImpor(true)}>Impor</Button>}
           {bolehAktifkan && <Button className={tombolUtamaHP} disabled={sibuk || !katalogData.data} onClick={buat}><Plus />Acuan Baru</Button>}

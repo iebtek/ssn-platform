@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { acuanPacking, bahan, produk, type Bahan } from "../apps/web/app/central-kitchen/log-produksi/contoh";
+import { acuanPacking, bahan, produk, type Bahan } from "./p11g-produksi-data";
 import { aksesProduksi, hariProduksi } from "./fixture-produksi-db";
 import { sesiUji } from "./local-auth.mjs";
 

@@ -19,7 +19,7 @@ import { tombolUtamaHP } from "../_bersama/tabel";
 import { AturPilihan } from "../rencana-produksi/atur-pilihan";
 import { DuaKolom } from "../_bersama/dua-kolom";
 import { KartuRingkasan } from "../rencana-produksi/kartu-ringkasan";
-import { Angka, Isian, jumlahSatuan, Kembali, LencanaPrototipe, PIC, Pilih, TabelProduksi, UmpanProduksi } from "../rencana-produksi/tampilan";
+import { Angka, Isian, jumlahSatuan, Kembali, PIC, Pilih, TabelProduksi, UmpanProduksi } from "../rencana-produksi/tampilan";
 import { bahanPackingLog, kebutuhanLog, minusPacking, modalPackingTersimpan, packingLog, resepLog, ukuranPacking } from "./hitung";
 import { dataBarang, detailLog, kabariProduksi, peringatanProduksi, resepProduksi, rpcProduksi, type KatalogProduksi, type ResepProduksi } from "./data";
 import { desimal, hariIni, statusLog, tanggalID, type Log, type Packing, type Rencana } from "./sesi";
@@ -356,7 +356,6 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
   return <div className={style.log + " flex min-w-0 flex-1 flex-col"}>
     <DuaKolom jenis="produksi" kepala={<>
       {memuat && <GarisMemuat />}
-      <LencanaPrototipe />
       <Kembali href="/central-kitchen/log-produksi/" judul="Log Produksi" aksi={kembali} />
       <div className={style.barisKepala}>
         <div className={style.kepala}>

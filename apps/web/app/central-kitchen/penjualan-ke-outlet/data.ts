@@ -1,7 +1,7 @@
 import { db, pesanGalatCK } from "@ssn/db";
 import { labelPeran, type Peran } from "@ssn/domain/peran";
 import { semua } from "../_bersama/master-ck";
-import { angka, hargaManual, type Barang, type Nota } from "./contoh";
+import { angka, hargaManual, type Barang, type Nota } from "./nota";
 
 type JenisItem = "bahan" | "produk";
 type Katalog = {

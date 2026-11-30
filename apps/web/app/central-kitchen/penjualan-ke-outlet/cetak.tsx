@@ -2,7 +2,7 @@ import { createPortal } from "react-dom";
 import { KopCetak } from "../_bersama/kop-cetak";
 import { jarakTabel } from "../_bersama/tabel-dasar";
 import { formatNumber, formatRupiah } from "../_bersama/isian";
-import { angka, barangBaris, subtotal, total, type Nota } from "./contoh";
+import { angka, barangBaris, subtotal, total, type Nota } from "./nota";
 import "./cetak.css";
 
 const tanggalPanjang = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeZone: "UTC" });

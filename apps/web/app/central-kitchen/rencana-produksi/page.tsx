@@ -15,7 +15,7 @@ import { hariIni, tanggalID } from "../log-produksi/sesi";
 import { daftarLog, daftarRencana, dataBarang, katalogKosong, muatKatalog } from "../log-produksi/data";
 import { GalatMuat, useMuatDaftar } from "../_bersama/muat";
 import { FormRencana } from "./form-rencana";
-import { LencanaPrototipe, tabelLatar } from "./tampilan";
+import { tabelLatar } from "./tampilan";
 
 const statusRencana = {
   Draf: [Clock, "bg-muted text-muted-foreground"],
@@ -62,7 +62,6 @@ export default function RencanaProduksi() {
 
   return <section className={"relative flex min-w-0 flex-1 flex-col gap-4 " + tabelLatar}>
     {galat && <GalatMuat galat={galat} coba={() => { daftar.muat(); logs.muat(); master.muat(); }} ulangGalatBiasa />}
-    <LencanaPrototipe />
     <header className="flex flex-wrap items-center justify-between gap-2">
       <h1 className="text-2xl font-bold tracking-tight">Rencana Produksi</h1>
       <Button className={tombolUtamaHP} disabled={!daftar.data || !master.data || !!galat} onClick={() => {

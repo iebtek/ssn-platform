@@ -11,7 +11,7 @@ import { formatRupiah } from "../_bersama/isian";
 import { GalatMuat } from "../_bersama/muat";
 import { PesanInduk } from "../_bersama/induk";
 import { judulHalaman, ringkasanKelas, TabelCK, tombolUtamaHP } from "../_bersama/tabel";
-import { angka, jenisBarang, kategoriBarang, kelompokJual, type IdBarang } from "../penjualan-ke-outlet/contoh";
+import { angka, jenisBarang, kategoriBarang, kelompokJual, type IdBarang } from "../penjualan-ke-outlet/nota";
 import { useKatalogPenjualan } from "../penjualan-ke-outlet/sesi";
 import { jenisItem, mutasiPenjualan } from "../penjualan-ke-outlet/data";
 
@@ -58,7 +58,6 @@ export default function HargaProduk() {
   return (
     <section className="flex min-w-0 flex-1 flex-col gap-4 max-md:[&_[data-slot=table-container]]:max-h-[47dvh]">
       <header>
-        <p className="w-fit rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">Prototipe</p>
         <h1 className={judulHalaman}>{judul}</h1>
         <p className="hidden text-muted-foreground md:block">Harga jual untuk semua pembeli. Menjadi harga awal di Penjualan dan masih bisa diubah per baris.</p>
       </header>
@@ -93,7 +92,7 @@ export default function HargaProduk() {
           }, sel: [
             <div key="barang" className="min-w-0 leading-tight">
               <span className="flex max-w-32 items-center gap-1 max-md:text-[13px] md:max-w-none" title={nama}>
-                <span className="hidden truncate md:block">{nama}</span><span className="truncate md:hidden">{nama.replace("[Contoh] ", "")}</span>
+                <span className="hidden truncate md:block">{nama}</span><span className="truncate md:hidden">{nama}</span>
                 {berubah && <span className="size-1.5 shrink-0 rounded-full bg-warning-foreground" aria-label="Harga berubah" />}
               </span>
               {b.jenis === "Bahan Baku" && <span className="hidden text-xs text-muted-foreground md:block">{b.kategori}</span>}
