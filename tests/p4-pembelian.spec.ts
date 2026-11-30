@@ -1,3 +1,4 @@
+import { cekJarakCetak } from "./cek-jarak-cetak";
 import { pilihTanggal } from "./pilih-tanggal";
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
@@ -114,6 +115,7 @@ test("P4 · pembelian", async ({ page }, info) => {
   await expect(page.locator(".po-cetak img")).toBeVisible();
   const cetak = page.locator(".po-cetak");
   await expect(cetak.getByRole("columnheader")).toHaveText(["No.", "SKU", "Produk", "QTY", "Satuan", "Harga", "Subtotal"]);
+  await cekJarakCetak(cetak.getByRole("table"), "QTY", "Satuan");
   for (const uang of ["Harga", "Subtotal"]) {
     await expect(cetak.getByRole("columnheader", { name: uang, exact: true })).toHaveCSS("text-align", "right");
   }
@@ -145,7 +147,7 @@ test("P4 · pembelian", async ({ page }, info) => {
     await page.getByRole("option", { name: "Dari PO", exact: true }).click();
     await page.getByRole("combobox", { name: "Purchase Order", exact: true }).click();
     await page.getByRole("option", { name: draft.nomor, exact: true }).click();
-    await expect(namaBarangFaktur).toBeVisible();
+    await siap(namaBarangFaktur).toBeVisible();
     await expect(tombol("Atur Barang")).toHaveCount(0);
     await expect(tombol("Simpan Final")).toBeDisabled();
   }
@@ -156,7 +158,7 @@ test("P4 · pembelian", async ({ page }, info) => {
     draft.nomor,
   );
   await expect(page.getByLabel("Sumber", { exact: true })).toContainText("Dari PO");
-  await expect(namaBarangFaktur).toBeVisible();
+  await siap(namaBarangFaktur).toBeVisible();
   await pilihTanggal(page, tanggal);
   await page.getByLabel("Diterima", { exact: true }).fill("3");
   await expect(tombol("Simpan Final")).toBeDisabled();

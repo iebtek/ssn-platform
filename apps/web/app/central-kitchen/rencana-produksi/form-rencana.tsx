@@ -129,7 +129,7 @@ export function FormRencana({ sesi, tanggalAwal, baru, kembali }: {
         <h2 className="font-semibold">Produk yang Dimasak</h2>
         {!batalSemua && <Button variant="outline" onClick={() => setPilih(baris.map((r) => r.produk))}><Plus aria-hidden="true" className="size-4" /> Atur Produk</Button>}
       </div>
-      {baris.length || dibatalkan.length ? <TabelProduksi nama="Produk yang Dimasak" kolom={["Produk", "Batch", "PIC", "Prioritas"]} angka={["Batch"]}
+      {baris.length || dibatalkan.length ? <TabelProduksi kartuHP nama="Produk yang Dimasak" kolom={["Produk", "Batch", "PIC", "Prioritas"]} angka={["Batch"]}
         baris={[...baris, ...dibatalkan.map(isian)].map((r) => {
           const p = cariProduk(r.produk);
           const kunci = dikunci(r);
@@ -140,29 +140,29 @@ export function FormRencana({ sesi, tanggalAwal, baru, kembali }: {
           const turunan = varian.map((v) => ({ id: v.id, nilai: [
             <div key="varian" className="pl-4"><span>{v.nama}</span>
               <p className="text-xs text-muted-foreground">isi {jumlahSatuan(v.isi, p.satuan)}</p></div>,
-            <div key="jumlah" className="ml-auto w-20"><Angka label={"Jumlah " + v.nama + " " + p.nama}
+            <div key="jumlah" className="ml-auto w-20 max-sm:w-full"><Angka label={"Jumlah " + v.nama + " " + p.nama}
               nilai={r.packing?.[v.id] ?? ""} desimal={0} disabled={bacaSaja}
               ubah={(nilai) => ubah(r.produk, { packing: { ...r.packing, [v.id]: nilai } })} /></div>,
             <span key="total" className="text-xs text-muted-foreground">{v.satuan}{v.jumlah > 0 && " · total " + jumlahSatuan(v.total, p.satuan)}</span>,
-          ], rentangAkhir: 2 }));
+          ], rentangAkhir: 2, labelKartu: ["Kemasan", "Jumlah", "Satuan"] }));
           return { id: r.id || r.produk, kelompok: varian.length > 0, turunan: varian.length && !r.void ? [...turunan, {
             id: "sisa", rentang: 4,
             nilai: [<span key="sisa" className="pl-4 text-xs">{sisa < 0 ? "Melebihi hasil standar " : "Sisa belum dikemas ± "}{jumlahSatuan(Math.abs(sisa), p.satuan)}</span>],
             rentangAkhir: undefined,
           }] : turunan, nilai: [
-            <div key="produk" className="w-28 truncate sm:w-48" title={p.nama}><p className="truncate">{p.nama}</p>
+            <div key="produk" className="w-28 truncate max-sm:w-full sm:w-48" title={p.nama}><p className="truncate">{p.nama}</p>
               {r.void ? <Status nilai="Void" /> :
                 <p className="truncate text-xs text-muted-foreground">{p.jenis === "Sub Produk" && "Sub Produk · "}± {jumlahSatuan(hasilRencana(angka), p.satuan)} · {statusLog(logRencana(sesi, r.id))}{kunci && ", terkunci"}</p>}</div>,
-            <div key="batch" className="ml-auto w-20"><Angka label={"Batch " + p.nama} nilai={r.batch} desimal={0} disabled={bacaSaja} ubah={(batch) => ubah(r.produk, { batch })} /></div>,
-            <div key="pic" className="w-40"><PIC label={"PIC " + p.nama} nilai={r.pic} disabled={bacaSaja} ubah={(pic) => ubah(r.produk, { pic })} /></div>,
-            <div key="prioritas" className="w-28"><Pilih label={"Prioritas " + p.nama} nilai={r.prioritas} disabled={bacaSaja}
+            <div key="batch" className="ml-auto w-20 max-sm:w-full"><Angka label={"Batch " + p.nama} nilai={r.batch} desimal={0} disabled={bacaSaja} ubah={(batch) => ubah(r.produk, { batch })} /></div>,
+            <div key="pic" className="w-40 max-sm:w-full"><PIC label={"PIC " + p.nama} nilai={r.pic} disabled={bacaSaja} ubah={(pic) => ubah(r.produk, { pic })} /></div>,
+            <div key="prioritas" className="w-28 max-sm:w-full"><Pilih label={"Prioritas " + p.nama} nilai={r.prioritas} disabled={bacaSaja}
               pilihan={opsi(prioritas)} ubah={(prioritas) => ubah(r.produk, { prioritas })} /></div>,
           ] };
         })} /> : <p className="text-sm text-muted-foreground">Belum ada produk pada tanggal ini.</p>}
     </Card>
     <Card className={kartuIsian}>
       <h2 className="font-semibold">Total Kebutuhan Bahan</h2>
-      {ringkasan.length ? <TabelProduksi nama="Total Kebutuhan Bahan" kolom={["Bahan", "Stok tersedia", "Dibutuhkan", "Kurang"]}
+      {ringkasan.length ? <TabelProduksi kartuHP nama="Total Kebutuhan Bahan" kolom={["Bahan", "Stok tersedia", "Dibutuhkan", "Kurang"]}
         angka={["Stok tersedia", "Dibutuhkan", "Kurang"]} baris={kelompokBahan.map((k) => ({
           id: k.nama, kelompok: true, rentang: 4,
           nilai: [<span key="judul">{k.nama}{k.nama === "Bahan packing" && <span className="ml-2 text-xs font-normal text-muted-foreground">dari rencana packing</span>}</span>],

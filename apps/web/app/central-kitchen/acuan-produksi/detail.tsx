@@ -1,5 +1,6 @@
 "use client";
 
+import { LabelBarangHP } from "../_bersama/kartu-barang-hp";
 import { useState, type ReactNode } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { formatNumber, modalKemasanVersiAcuan, selisihModalAcuan, subtotalModalAcuan, nilaiResepAcuan } from "@ssn/domain";
@@ -9,7 +10,7 @@ import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
 import { KartuCatatan, latarIsian } from "../_bersama/kartu-catatan";
 import { formatTanggal } from "../_bersama/isian";
 import { Status } from "../_bersama/status";
-import { TableCell, TableRow } from "../_bersama/tabel-dasar";
+import { TableCell, TableRow, TeksSel } from "../_bersama/tabel-dasar";
 import { BilahAcuan, DuaKolom } from "../_bersama/dua-kolom";
 import { Angka, DialogAtur, HapusBaris, hargaDalamSatuan, Kartu, Kembali, NamaBaris, NamaIsian,
   PilihIsian, RincianModal, rupiah, selBeku, StatusIsian, TabelIsian, tandaPrototipe, TombolAtur } from "./form";
@@ -154,18 +155,18 @@ export function DetailResep({ produk, versi, semua, packing, kategori, bahanMast
         <TabelIsian judul="Bahan masak" kolom={kolomSumber}>
           {!bahan.length && <TableRow><TableCell colSpan={kolomSumber.length}>Belum ada bahan.</TableCell></TableRow>}
           {bahan.map(({ baris, sumber, jenis, harga, subtotal }) => <TableRow key={baris.id}>
-            <TableCell className={selBeku}><NamaBaris nama={sumber.nama}
+            <TableCell className={selBeku}><LabelBarangHP>Sumber</LabelBarangHP><NamaBaris nama={sumber.nama}
               keterangan={jenis + " · " + hargaDalamSatuan(harga, sumber.satuan)} /></TableCell>
-            <TableCell angka className="min-w-20">{edit
+            <TableCell angka className="min-w-20"><LabelBarangHP>Takaran</LabelBarangHP>{edit
               ? <Angka ringkas label={"Takaran " + sumber.nama} nilai={baris.takaran} ubah={(takaran) => ubahBahan(baris.id, { takaran })} />
-              : formatNumber(baris.takaran)}</TableCell>
-            <TableCell>{sumber.satuan}</TableCell>
-            <TableCell>{edit
+              : <TeksSel>{formatNumber(baris.takaran)}</TeksSel>}</TableCell>
+            <TableCell><LabelBarangHP>Satuan</LabelBarangHP><TeksSel>{sumber.satuan}</TeksSel></TableCell>
+            <TableCell><LabelBarangHP>Menyusut</LabelBarangHP>{edit
               ? <input type="checkbox" className="size-4 accent-primary" aria-label={"Menyusut " + sumber.nama}
                 checked={!!baris.menyusut} onChange={(e) => ubahBahan(baris.id, { menyusut: e.target.checked })} />
               : baris.menyusut ? "Ya" : "—"}</TableCell>
-            <TableCell angka>{rupiah(angkaModal(subtotal ?? subtotalTerisi(baris.takaran, harga)))}</TableCell>
-            {edit && <TableCell><HapusBaris nama={sumber.nama} hapus={() => ubahVersi({ baris: versi.baris.filter((b) => b.id !== baris.id) })} /></TableCell>}
+            <TableCell angka><LabelBarangHP>Subtotal</LabelBarangHP><TeksSel>{rupiah(angkaModal(subtotal ?? subtotalTerisi(baris.takaran, harga)))}</TeksSel></TableCell>
+            {edit && <TableCell className="max-sm:col-start-2 max-sm:text-right"><HapusBaris nama={sumber.nama} hapus={() => ubahVersi({ baris: versi.baris.filter((b) => b.id !== baris.id) })} /></TableCell>}
           </TableRow>)}
         </TabelIsian>
         <Field className="max-w-64">
@@ -194,17 +195,17 @@ export function DetailResep({ produk, versi, semua, packing, kategori, bahanMast
         <TabelIsian judul="Kemasan jual" kolom={kolomJual}>
           {!kemasan.length && <TableRow><TableCell colSpan={kolomJual.length}>Belum ada kemasan jual.</TableCell></TableRow>}
           {kemasan.map(({ baris, acuan }) => <TableRow key={baris.id}>
-            <TableCell className={selBeku}>
+            <TableCell className={selBeku}><LabelBarangHP>Acuan Packing</LabelBarangHP>
               <span className="block whitespace-normal wrap-anywhere font-medium">{acuan.nama}</span>
               <span className="block whitespace-normal wrap-anywhere text-xs text-muted-foreground">Nama di Inventori Stok: {(baris.varianId && namaVarian.get(baris.varianId)) || namaStok(produk, acuan)}</span>
             </TableCell>
-            <TableCell angka className="min-w-24">{edit
+            <TableCell angka className="min-w-24"><LabelBarangHP>Isi per kemasan</LabelBarangHP>{edit
               ? <Angka ringkas label={"Isi " + acuan.nama} nilai={baris.isi} satuan={satuan} ubah={(isi) => ubahVersi({
                 kemasan: versi.kemasan.map((k) => k.id === baris.id ? { ...k, isi } : k),
-              })} /> : angka(baris.isi, satuan)}</TableCell>
-            <TableCell angka>{rupiah(modal && versi.baris.length
+              })} /> : <TeksSel>{angka(baris.isi, satuan)}</TeksSel>}</TableCell>
+            <TableCell angka><LabelBarangHP>Modal per kemasan</LabelBarangHP>{rupiah(modal && versi.baris.length
               ? (!edit && baris.modalDb !== undefined ? angkaModal(baris.modalDb) : modalKemasanTampil(versi, baris, modal.perSatuan, acuan, bahanMaster)) : undefined)}</TableCell>
-            {edit && <TableCell><HapusBaris nama={acuan.nama} hapus={() => ubahVersi({ kemasan: versi.kemasan.filter((k) => k.id !== baris.id) })} /></TableCell>}
+            {edit && <TableCell className="max-sm:col-start-2 max-sm:text-right"><HapusBaris nama={acuan.nama} hapus={() => ubahVersi({ kemasan: versi.kemasan.filter((k) => k.id !== baris.id) })} /></TableCell>}
           </TableRow>)}
         </TabelIsian>
       </Kartu>}
@@ -212,11 +213,11 @@ export function DetailResep({ produk, versi, semua, packing, kategori, bahanMast
         <TabelIsian judul="Riwayat versi" kolom={["Versi", "Status", "Berlaku sejak", "Berlaku sampai", "Alasan"].map((nama) => ({ nama }))}>
           {!produk.versi.some((v) => v.status !== "Draf") && <TableRow><TableCell colSpan={5}>Belum ada versi aktif.</TableCell></TableRow>}
           {produk.versi.filter((v) => v.status !== "Draf").map((v) => <TableRow key={v.nomor}>
-            <TableCell className={selBeku}><Button onClick={() => bukaVersi(v)} variant="link" className="h-auto p-0 text-foreground underline">Versi {v.nomor}</Button></TableCell>
-            <TableCell><Status nilai={v.status} /></TableCell>
-            <TableCell>{v.dari ? formatTanggal(v.dari) : "—"}</TableCell>
-            <TableCell>{v.sampai ? formatTanggal(v.sampai) : "—"}</TableCell>
-            <TableCell>{v.alasan ?? "—"}</TableCell>
+            <TableCell className={selBeku}><LabelBarangHP>Versi</LabelBarangHP><Button onClick={() => bukaVersi(v)} variant="link" className="h-auto p-0 text-foreground underline">Versi {v.nomor}</Button></TableCell>
+            <TableCell><LabelBarangHP>Status</LabelBarangHP><Status nilai={v.status} /></TableCell>
+            <TableCell><LabelBarangHP>Berlaku sejak</LabelBarangHP>{v.dari ? formatTanggal(v.dari) : "—"}</TableCell>
+            <TableCell><LabelBarangHP>Berlaku sampai</LabelBarangHP>{v.sampai ? formatTanggal(v.sampai) : "—"}</TableCell>
+            <TableCell><LabelBarangHP>Alasan</LabelBarangHP>{v.alasan ?? "—"}</TableCell>
           </TableRow>)}
         </TabelIsian>
       </Kartu>

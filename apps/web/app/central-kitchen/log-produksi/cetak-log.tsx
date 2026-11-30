@@ -1,4 +1,5 @@
 import { createPortal } from "react-dom";
+import { jarakTabel, TableCell, TableHead } from "../_bersama/tabel-dasar";
 import { KopCetak } from "../_bersama/kop-cetak";
 import style from "./form.module.css";
 
@@ -29,15 +30,15 @@ export function CetakLog({ nomor, produk, tanggal, pic, status, bagian, jumlahFo
       {bagian.map(({ judul, kolom, angka, baris }) => (
         <section key={judul}>
           <h2>{judul}</h2>
-          <table aria-label={judul}>
+          <table className={jarakTabel} aria-label={judul}>
             <thead><tr>{kolom.map((k) => (
-              <th key={k} scope="col" className={angka.includes(k) ? style.kanan : undefined}>{k}</th>
+              <TableHead key={k} scope="col" angka={angka.includes(k)}>{k}</TableHead>
             ))}</tr></thead>
             <tbody>
               {baris.flatMap((r) => [r, ...(r.turunan ?? [])].map((item) => (
                 <tr key={r.id + "-" + item.id} className={item.kelompok ? style.kelompokCetak : undefined}>
                   {item.nilai.map((v, i) => (
-                    <td key={kolom[i]} className={angka.includes(kolom[i]) ? style.kanan : undefined}>{v}</td>
+                    <TableCell key={kolom[i]} angka={angka.includes(kolom[i])}><span>{v}</span></TableCell>
                   ))}
                 </tr>
               )))}
