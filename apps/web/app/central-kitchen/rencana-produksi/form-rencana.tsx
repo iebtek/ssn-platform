@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@ssn/ui/components/alert-dialog";
+import { DialogVoid } from "../_bersama/dialog-konfirmasi";
 import { bolehPilihProdukRencana, formatNumber, jumlahRencana, rencanaTerkunci, validasiRencana } from "@ssn/domain";
 import { labelPeran } from "@ssn/domain/peran";
 import { Card } from "../../gaya/b/_ui/card";
@@ -38,6 +38,7 @@ export function FormRencana({ sesi, tanggalAwal, baru, kembali }: {
   const [edit, setEdit] = useState<Baris[]>();
   const [pilih, setPilih] = useState<string[]>();
   const [konfirmasi, setKonfirmasi] = useState(false);
+  const [alasanVoid, setAlasanVoid] = useState("");
   const [pesan, setPesan] = useState("");
   const [galat, setGalat] = useState("");
   const dokumen = sesi.rencana.filter((r) => r.tanggal === hari);
@@ -181,22 +182,23 @@ export function FormRencana({ sesi, tanggalAwal, baru, kembali }: {
           { id: "", tanggal: hari, produk: p, batch: "1", pic: "", prioritas: "Sedang" }));
         setPilih(undefined); setPesan(""); setGalat("");
       }} />
-    <AlertDialog open={konfirmasi} onOpenChange={setKonfirmasi}>
-      <AlertDialogContent>
-        <AlertDialogTitle>Void Rencana?</AlertDialogTitle>
-        <AlertDialogDescription>{sudahDimasak.length
-          ? jumlahBatal + " belum dimasak akan dibatalkan: " + namaProduk(akanBatal) + ". " +
-            formatNumber(sudahDimasak.length) + " produk sudah dimasak tetap berjalan: " + namaProduk(sudahDimasak) +
-            ". Untuk membatalkannya, Void Log-nya."
-          : "Produk yang belum dimasak dibatalkan. Log yang sudah tercatat tetap tersedia."}</AlertDialogDescription>
-        <AlertDialogFooter><AlertDialogCancel>Batal</AlertDialogCancel><AlertDialogAction onClick={() => {
-          const idBatal = new Set(akanBatal.map((r) => r.id));
-          simpanSesi((s) => ({ ...s, rencana: s.rencana.map((r) => idBatal.has(r.id) && !terkunci(s, r.id) ? { ...r, void: true } : r) }));
-          lupas();
-          setPesan(sudahDimasak.length ? jumlahBatal + " dibatalkan. " + jumlahBerjalan : "Rencana produksi di-Void.");
-        }}>Void Rencana</AlertDialogAction></AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <DialogVoid open={konfirmasi} nama="Rencana"
+      deskripsi={sudahDimasak.length
+        ? jumlahBatal + " belum dimasak akan dibatalkan: " + namaProduk(akanBatal) + ". " +
+          formatNumber(sudahDimasak.length) + " produk sudah dimasak tetap berjalan: " + namaProduk(sudahDimasak) +
+          ". Untuk membatalkannya, Void Log-nya."
+        : "Produk yang belum dimasak dibatalkan. Log yang sudah tercatat tetap tersedia."}
+      alasan={alasanVoid} isiAlasan={setAlasanVoid} tutup={() => setKonfirmasi(false)} labelAksi="Void Rencana"
+      konfirmasi={() => {
+        const alasan = alasanVoid.trim();
+        const idBatal = new Set(akanBatal.map((r) => r.id));
+        simpanSesi((s) => ({ ...s, rencana: s.rencana.map((r) =>
+          idBatal.has(r.id) && !r.void && !terkunci(s, r.id) ? { ...r, void: true, alasanVoid: alasan } : r
+        ) }));
+        setKonfirmasi(false);
+        lupas();
+        setPesan(sudahDimasak.length ? jumlahBatal + " dibatalkan. " + jumlahBerjalan : "Rencana produksi di-Void.");
+      }} />
   </>} ringkasan={<KartuRingkasan judul="Ringkasan Rencana" baris={[
     ["Produk", formatNumber(ringkasan.length)],
     ["Total batch", formatNumber(jumlahRencana(ringkasan.map((r) => r.batch)))],
@@ -209,7 +211,8 @@ export function FormRencana({ sesi, tanggalAwal, baru, kembali }: {
     </div>)}
     <p className="text-xs text-muted-foreground">Rencana tetap bisa disimpan.</p>
   </>} />} angka={{ label: "Bahan kurang", nilai: formatNumber(kurang.length) }} tindakan={batalSemua ? null : <>
-    {bisaVoid && <Button variant="outline" className={tombolUtamaHP + " border-destructive/35 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))] hover:bg-destructive/10"} onClick={() => setKonfirmasi(true)}>Void</Button>}
+    {bisaVoid && <Button variant="outline" className={tombolUtamaHP + " border-destructive/35 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))] hover:bg-destructive/10"}
+      onClick={() => { setAlasanVoid(""); setKonfirmasi(true); }}>Void</Button>}
     {tersimpan.length > 0 && <div onFocus={catatWaktuCetak} className="[&>button]:w-full [&>button]:min-h-11 md:[&>button]:min-h-0">
       <TindakanCetak cetak={() => { catatWaktuCetak(); window.print(); }} dokumen={{
         judul: "Kirim Rencana ke WhatsApp",

@@ -1,5 +1,7 @@
 "use client";
 
+import { DialogVoid } from "../_bersama/dialog-konfirmasi";
+
 import { useState, type ReactNode } from "react";
 import { CircleCheck, Plus, TriangleAlert } from "lucide-react";
 import {
@@ -487,24 +489,24 @@ export function FormLog({ log, rencana, sesi, pencatat, kembali, simpan, pesan }
           awal.baris.find((r) => r.id === id) ?? { id, jumlah: "", gagal: "" }) }));
         setKemasanDipilih(undefined);
       }} />
-    <AlertDialog open={!!dialog} onOpenChange={(open) => { if (!open) setDialog(undefined); }}>
+    <DialogVoid open={dialog === "void"} nama="Log Produksi" deskripsi="Log tetap terlihat dengan status Void."
+      alasan={alasan} isiAlasan={setAlasan} tutup={() => setDialog(undefined)} konfirmasi={konfirmasi} labelAksi="Void Log" />
+    <AlertDialog open={!!dialog && dialog !== "void"} onOpenChange={(open) => { if (!open) setDialog(undefined); }}>
       <AlertDialogContent>
         <AlertDialogTitle>{dialog === "selesai" ? "Selesaikan Log " + log?.id + "?" :
-          dialog === "void" ? "Void Log Produksi?" : dialog === "packing" ? "Simpan packing?" : "Simpan hasil masak?"}</AlertDialogTitle>
+          dialog === "packing" ? "Simpan packing?" : "Simpan hasil masak?"}</AlertDialogTitle>
         <AlertDialogDescription>{dialog === "selesai" ? (subProduk ? "Hasil masak " + qty(hasilMasak) + " tercatat sebagai stok Sub Produk. Setelah selesai, hasil masak tidak bisa dikoreksi."
           : "Sisa belum dikemas " + qty(sisa) + " tetap di stok. Setelah selesai, packing tidak bisa ditambah lagi.") :
-          dialog === "void" ? "Log tetap terlihat dengan status Void." : dialog === "packing" ?
+          dialog === "packing" ?
             "Jumlah dipacking dan hasil QC akan dicatat." : koreksiMasak ? "Koreksi menggantikan hasil masak yang tersimpan."
               : subProduk ? "Bahan masak berkurang dan hasil masak masuk stok sebagai Sub Produk."
               : "Bahan masak berkurang dan hasil masuk stok sebagai produk belum dikemas."}</AlertDialogDescription>
         {dialog === "packing" && peringatanPacking && <UmpanProduksi pesan="" galat="" peringatan={peringatanPacking} />}
-        {dialog === "void" && <Isian id="alasan-void-log" label="Alasan Void"><Textarea id="alasan-void-log" value={alasan} onChange={(e) => setAlasan(e.target.value)} /></Isian>}
         {dialog === "selesai" && waste.diAtas && !log?.masak.catatan && !log?.packing.some((v) => v.catatan) &&
           <Isian id="catatan-selesai" label="Catatan Waste"><Textarea id="catatan-selesai" value={catatanSelesai} onChange={(e) => setCatatanSelesai(e.target.value)} /></Isian>}
         <AlertDialogFooter><AlertDialogCancel>Batal</AlertDialogCancel>
-          <AlertDialogAction disabled={dialog === "void" && !alasan.trim() ||
-            dialog === "selesai" && waste.diAtas && !log?.masak.catatan && !log?.packing.some((v) => v.catatan) && !catatanSelesai.trim()}
-            onClick={konfirmasi}>{dialog === "selesai" ? "Selesaikan" : dialog === "void" ? "Void Log" : "Ya, Simpan"}</AlertDialogAction>
+          <AlertDialogAction disabled={dialog === "selesai" && waste.diAtas && !log?.masak.catatan && !log?.packing.some((v) => v.catatan) && !catatanSelesai.trim()}
+            onClick={konfirmasi}>{dialog === "selesai" ? "Selesaikan" : "Ya, Simpan"}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

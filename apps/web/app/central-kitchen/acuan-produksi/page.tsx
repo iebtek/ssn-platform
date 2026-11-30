@@ -1,5 +1,7 @@
 "use client";
 
+import { DialogHapus } from "../_bersama/dialog-konfirmasi";
+
 import { useState } from "react";
 import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
@@ -190,37 +192,41 @@ export default function AcuanProduksi() {
           className="min-w-0 md:max-w-sm" value={cari} onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />} />
       </div>
     </section>}
-    {dialog && <Dialog open onOpenChange={(buka) => { if (!buka) setDialog(undefined); }}>
+    {dialog === "hapus-draf" && <DialogHapus open nama="draf"
+      deskripsi="Versi draf dihapus. Produk dan versi lain tetap tersimpan."
+      tutup={() => setDialog(undefined)} konfirmasi={hapusDraf} labelAksi="Hapus draf">
+      {galatDialog && <PesanInduk gagal>{galatDialog}</PesanInduk>}
+    </DialogHapus>}
+    {dialog === "aktif" && <Dialog open onOpenChange={(buka) => { if (!buka) setDialog(undefined); }}>
       <DialogContent showCloseButton={false}>
         <DialogHeader>
-          <DialogTitle>{dialog === "aktif" ? "Aktifkan resep" : "Hapus draf"}</DialogTitle>
-          <DialogDescription>{dialog === "hapus-draf" ? "Versi draf dihapus. Produk dan versi lain tetap tersimpan."
-            : versiPertama ? "Acuan akan disimpan sebagai versi Aktif pertama."
+          <DialogTitle>Aktifkan resep</DialogTitle>
+          <DialogDescription>{versiPertama ? "Acuan akan disimpan sebagai versi Aktif pertama."
               : "Versi Aktif sebelumnya akan menjadi Diganti."}</DialogDescription>
         </DialogHeader>
         {galatDialog && <PesanInduk gagal>{galatDialog}</PesanInduk>}
-        {dialog === "aktif" && <Field>
+        <Field>
           <FieldLabel htmlFor="acuan-alasan">Alasan perubahan</FieldLabel>
           <Textarea id="acuan-alasan" rows={4} value={alasan} onChange={(e) => setAlasan(e.target.value)} />
-        </Field>}
-        <DialogFooter className={dialog === "hapus-draf" ? "flex-row flex-wrap" : undefined}>
-          {dialog === "hapus-draf" && <Button className={tombolUtamaHP + " mr-auto"} variant="destructive" onClick={hapusDraf}>Hapus draf</Button>}
-          <Button variant="outline" className={dialog === "hapus-draf" ? tombolUtamaHP : undefined} onClick={() => setDialog(undefined)}>Batal</Button>
-          {dialog === "aktif" && <Button className={tombolUtamaHP} onClick={() => simpan(true)}>Aktifkan versi</Button>}
+        </Field>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setDialog(undefined)}>Batal</Button>
+          <Button className={tombolUtamaHP} onClick={() => simpan(true)}>Aktifkan versi</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>}
-    {sasaranHapus && <Dialog open onOpenChange={(buka) => { if (!buka) setCalonHapus(undefined); }}>
+    {sasaranHapus && !dipakai && <DialogHapus open nama="produk"
+      deskripsi={sasaranHapus.nama + " dan semua versi resepnya akan dihapus."}
+      tutup={() => setCalonHapus(undefined)} konfirmasi={selesaikanHapus} labelAksi="Hapus produk" />}
+    {sasaranHapus && dipakai && <Dialog open onOpenChange={(buka) => { if (!buka) setCalonHapus(undefined); }}>
       <DialogContent showCloseButton={false}>
         <DialogHeader>
-          <DialogTitle>{dipakai ? "Produk sudah dipakai" : "Hapus produk?"}</DialogTitle>
-          <DialogDescription>{dipakai
-            ? sasaranHapus.nama + " sudah dipakai. Nonaktifkan untuk mempertahankan riwayat dan stok."
-            : sasaranHapus.nama + " dan semua versi resepnya akan dihapus."}</DialogDescription>
+          <DialogTitle>Produk sudah dipakai</DialogTitle>
+          <DialogDescription>{sasaranHapus.nama} sudah dipakai. Nonaktifkan untuk mempertahankan riwayat dan stok.</DialogDescription>
         </DialogHeader>
         <DialogFooter className="flex-row flex-wrap">
-          {(!dipakai || sasaranHapus.aktif) && <Button className={tombolUtamaHP + " mr-auto"}
-            variant={dipakai ? "outline" : "destructive"} onClick={selesaikanHapus}>{dipakai ? "Nonaktifkan" : "Hapus produk"}</Button>}
+          {sasaranHapus.aktif && <Button className={tombolUtamaHP + " mr-auto"}
+            variant="outline" onClick={selesaikanHapus}>Nonaktifkan</Button>}
           <Button className={tombolUtamaHP} variant="outline" onClick={() => setCalonHapus(undefined)}>Batal</Button>
         </DialogFooter>
       </DialogContent>

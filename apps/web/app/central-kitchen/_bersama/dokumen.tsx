@@ -1,4 +1,6 @@
 "use client";
+
+import { DialogVoid } from "./dialog-konfirmasi";
 import { useState, type ReactNode } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
@@ -144,6 +146,7 @@ export function FormDokumen({
   sibuk?: boolean;
 }) {
   const [alasan, isi] = useState("");
+  const [dialogVoid, setDialogVoid] = useState(false);
   return (
     <section className={formHalaman}>
       <h1 className={judulHalaman}>{judul}</h1>
@@ -171,22 +174,13 @@ export function FormDokumen({
           {p}
         </p>
       ))}
-      {batalkan && (
-        <div className="grid gap-2">
-          <label>
-            Alasan Void
-            <Input value={alasan} onChange={(e) => isi(e.target.value)} />
-          </label>
-          <Button
-            variant="outline"
-            className="justify-self-start"
-            disabled={sibuk || !alasan.trim()}
-            onClick={() => batalkan(alasan.trim())}
-          >
-            Void dokumen
-          </Button>
-        </div>
-      )}
+      {batalkan && <>
+        <Button variant="outline" className="justify-self-start" disabled={sibuk}
+          onClick={() => { isi(""); setDialogVoid(true); }}>Void dokumen</Button>
+        <DialogVoid open={dialogVoid} nama={judul} deskripsi="Pembatalan dicatat di riwayat dokumen."
+          alasan={alasan} isiAlasan={isi} sibuk={sibuk} tutup={() => setDialogVoid(false)}
+          konfirmasi={() => { setDialogVoid(false); batalkan(alasan.trim()); }} />
+      </>}
       <section aria-label="Ringkasan" className={ringkasanKelas}>
         {ringkasan}
         {simpan && (

@@ -1,4 +1,6 @@
 "use client";
+
+import { DialogHapus, DialogVoid } from "../_bersama/dialog-konfirmasi";
 import { tombolUtamaHP } from "../_bersama/kelas-tabel";
 import { SatuanTersimpan } from "../_bersama/isian";
 import { InfoTelatInput } from "../_bersama/info-telat-input";
@@ -624,7 +626,7 @@ export default function IsianPembelian({
       )}
       {dialog === "cetak" && masterCetak && <Cetak dok={dokAksi} data={masterCetak} baris={rowsAksi} />}
       <Dialog
-        open={dialog === "barang" || dialog === "void" || dialog === "cetak"}
+        open={dialog === "barang" || dialog === "cetak"}
         onOpenChange={(o) => {
           if (!o) setDialog("");
         }}
@@ -634,14 +636,12 @@ export default function IsianPembelian({
             <DialogTitle>
               {dialog === "barang"
                 ? "Atur Barang"
-                : (dialog === "void" ? "Void " : dialog === "cetak" ? "Cetak " : "Simpan ") + judul}
+                : (dialog === "cetak" ? "Cetak " : "Simpan ") + judul}
             </DialogTitle>
             <DialogDescription>
               {dialog === "barang"
                 ? "Pilih bahan untuk dokumen ini."
-                : dialog === "void"
-                  ? "Isi alasan pembatalan dokumen."
-                  : dialog === "cetak"
+                : dialog === "cetak"
                     ? "Cetak dokumen dalam ukuran A4?"
                     : judul + " akan disimpan dan tidak bisa diubah lagi. Lanjutkan?"}
             </DialogDescription>
@@ -728,12 +728,6 @@ export default function IsianPembelian({
               <p>{pilihan.length} dipilih</p>
             </>
           )}
-          {dialog === "void" && (
-            <label>
-              Alasan Void
-              <Input value={alasan} onChange={(e) => setAlasan(e.target.value)} />
-            </label>
-          )}
           {dialog === "cetak" && galatRincian && <p role="alert" className="text-sm text-destructive">{galatRincian}</p>}
           {dialog === "cetak" && menungguRincian && !galatRincian && <p role="status" className="text-sm text-muted-foreground">Memuat barang…</p>}
           <DialogFooter>
@@ -742,11 +736,6 @@ export default function IsianPembelian({
             </Button>
             {dialog === "barang" && <Button onClick={simpanBarang}>Terapkan</Button>}
 
-            {dialog === "void" && (
-              <Button variant="destructive" disabled={!alasan.trim()} onClick={voidDok}>
-                Void Dokumen
-              </Button>
-            )}
             {dialog === "cetak" && (
               <Button
                 disabled={menungguRincian || !!galatRincian}
@@ -761,30 +750,12 @@ export default function IsianPembelian({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <AlertDialog
-        open={dialog === "hapus"}
-        onOpenChange={(v) => {
-          if (!v) setDialog("");
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Hapus Draf {judul}</AlertDialogTitle>
-            <AlertDialogDescription>
-              Draf {dokAksi.nomor} dan riwayatnya akan dihapus permanen. Lanjutkan?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Batal</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-red-900 text-background hover:bg-red-800 dark:bg-red-300 dark:hover:bg-red-200"
-              onClick={hapusDok}
-            >
-              Ya, Hapus
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DialogVoid open={dialog === "void"} nama={judul} deskripsi="Isi alasan pembatalan dokumen."
+        alasan={alasan} isiAlasan={setAlasan} tutup={() => setDialog("")} konfirmasi={voidDok}
+        sibuk={sibuk} labelAksi="Void Dokumen" />
+      <DialogHapus open={dialog === "hapus"} nama={"Draf " + judul}
+        deskripsi={`Draf ${dokAksi.nomor} dan riwayatnya akan dihapus permanen. Lanjutkan?`}
+        tutup={() => setDialog("")} konfirmasi={hapusDok} sibuk={sibuk} labelAksi="Ya, Hapus" />
       <AlertDialog
         open={dialog === "final"}
         onOpenChange={(v) => {

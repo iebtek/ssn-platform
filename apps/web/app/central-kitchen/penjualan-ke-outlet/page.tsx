@@ -1,5 +1,7 @@
 "use client";
 
+import { DialogHapus, DialogVoid } from "../_bersama/dialog-konfirmasi";
+
 import { useCallback, useState } from "react";
 import { useJejakDetail } from "../../_kerangka/workspace-shell";
 import { useAkses } from "../../masuk/sesi";
@@ -304,14 +306,17 @@ export default function Penjualan() {
     (!periode[0] || d.tanggal >= periode[0]) && (!periode[1] || d.tanggal <= periode[1]) &&
     (d.nomor + " " + d.pembeli).toLowerCase().includes(cari.trim().toLowerCase()));
 
-  const konfirmasi = target && (
-    <AlertDialog open={!!aksi} onOpenChange={(buka) => { if (!buka) tutupKonfirmasi(); }}>
+  const konfirmasi = target && (<>
+    <DialogVoid open={aksi === "void"} nama="Nota Penjualan"
+      deskripsi="Pembatalan dicatat di riwayat dan mengembalikan stok contoh."
+      alasan={alasan} isiAlasan={setAlasan} tutup={tutupKonfirmasi} konfirmasi={jalankan} labelAksi="Void dokumen" />
+    <DialogHapus open={aksi === "hapus"} nama="draf Nota Penjualan"
+      deskripsi="Draf ini akan dihapus permanen." tutup={tutupKonfirmasi} konfirmasi={jalankan} />
+    <AlertDialog open={aksi === "final" || aksi === "cetak"} onOpenChange={(buka) => { if (!buka) tutupKonfirmasi(); }}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{aksi === "void" ? "Void dokumen" : aksi === "hapus" ? "Hapus draf" : aksi === "cetak" ? "Cetak Nota Penjualan" : "Finalkan " + (target.nomor || "penjualan baru") + "?"}</AlertDialogTitle>
-          <AlertDialogDescription>{aksi === "void" ? "Pembatalan dicatat di riwayat dan mengembalikan stok contoh."
-            : aksi === "hapus" ? "Draf ini akan dihapus permanen."
-            : aksi === "cetak" ? "Buka dialog cetak untuk nota ini."
+          <AlertDialogTitle>{aksi === "cetak" ? "Cetak Nota Penjualan" : "Finalkan " + (target.nomor || "penjualan baru") + "?"}</AlertDialogTitle>
+          <AlertDialogDescription>{aksi === "cetak" ? "Buka dialog cetak untuk nota ini."
             : "Stok CK berkurang sesuai jumlah." + (minusKonfirmasi.length ? " Ada barang yang stoknya tidak cukup:" : "")}</AlertDialogDescription>
         </AlertDialogHeader>
         {aksi === "final" && minusKonfirmasi.length > 0 && <>
@@ -330,16 +335,15 @@ export default function Penjualan() {
           </div>
           <p className="rounded-lg bg-warning p-3 text-warning-foreground">Stok minus perlu dikoreksi lewat Log Produksi atau Stok Opname.</p>
         </>}
-        {aksi === "void" && <label className="grid gap-2 text-sm">Alasan Void<Input value={alasan} onChange={(e) => setAlasan(e.target.value)} /></label>}
         <AlertDialogFooter>
           <AlertDialogCancel>Batal</AlertDialogCancel>
-          <AlertDialogAction disabled={aksi === "void" && !alasan.trim()} onClick={jalankan}>
-            {aksi === "void" ? "Void dokumen" : aksi === "hapus" ? "Ya, hapus" : aksi === "cetak" ? "Ya, Lanjutkan" : minusKonfirmasi.length ? "Tetap Final" : "Ya, Simpan"}
+          <AlertDialogAction onClick={jalankan}>
+            {aksi === "cetak" ? "Ya, Lanjutkan" : minusKonfirmasi.length ? "Tetap Final" : "Ya, Simpan"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-  );
+  </>);
 
   return nota ? (
     <section className={cn(formHalaman, "max-w-none")}>
