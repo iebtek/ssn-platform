@@ -1,3 +1,4 @@
+import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
@@ -68,6 +69,7 @@ test("Pembeli · status dari DaftarInduk punya hitungan dan lencana tabel", asyn
 });
 
 test("Acuan Packing · Status menyaring daftar dan menghitung hasil pencarian", async ({ page }, info) => {
+  await acuanContohUntukTes(page);
   await page.goto("/central-kitchen/acuan-packing/");
   const tabel = page.getByRole("table", { name: "Acuan Packing" });
   await expect(tabel.getByRole("cell", { name: "Aktif", exact: true })).toHaveCount(5);
@@ -86,6 +88,7 @@ test("Acuan Packing · Status menyaring daftar dan menghitung hasil pencarian", 
 });
 
 test("Kartu Resep · cetak takaran 1 batch dan satu baris per kemasan jual", async ({ page }, info) => {
+  await acuanContohUntukTes(page);
   await page.goto("/central-kitchen/acuan-produksi/");
   await page.getByRole("button", { name: "Lihat [Contoh] Minyak Bawang", exact: true }).click();
   await page.getByRole("button", { name: "Cetak kartu resep", exact: true }).click();
@@ -115,6 +118,7 @@ test("Kartu Resep · cetak takaran 1 batch dan satu baris per kemasan jual", asy
 });
 
 test("Acuan Packing · Hapus tersedia saat Ubah dan Cetak tersedia saat Lihat", async ({ page }, info) => {
+  await acuanContohUntukTes(page);
   await page.goto("/central-kitchen/acuan-packing/");
   const nama = "[Contoh] Botol 150 ml";
   const tombol = (name: string) => page.getByRole("button", { name, exact: true });
@@ -143,6 +147,7 @@ test("Acuan Packing · Hapus tersedia saat Ubah dan Cetak tersedia saat Lihat", 
   await tombol("Hapus").click();
   const dipakai = page.getByRole("alertdialog", { name: "Hapus Acuan Packing?", exact: true });
   await expect(dipakai).toBeVisible();
+  await dipakai.getByRole("button", { name: "Hapus Acuan Packing", exact: true }).click();
   await expect(dipakai.getByRole("button", { name: "Hapus Acuan Packing" })).toHaveCount(0);
   await dipakai.getByRole("button", { name: "Batal", exact: true }).click();
   await expect(tombol("Simpan")).toBeVisible();
@@ -183,6 +188,7 @@ test.describe("Acuan Packing untuk Inventory", () => {
   test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
 
   test("Cetak tersedia di bilah detail di samping Ubah", async ({ page }, info) => {
+    await acuanContohUntukTes(page);
     await page.goto("/central-kitchen/acuan-packing/");
     const nama = "[Contoh] Botol 150 ml";
     await page.getByRole("button", { name: "Lihat " + nama, exact: true }).click();

@@ -3,13 +3,13 @@
 import { jarakTabel } from "../_bersama/tabel-dasar";
 import { formatNumber } from "@ssn/domain";
 import { formatTanggal } from "../_bersama/isian";
-import { sumberContoh } from "./contoh";
+import type { Bahan } from "./resep";
 import { alamatProduksi } from "./detail";
 import { LembarCetakAcuan } from "./lembar-cetak";
 import type { Packing, Produk, Versi } from "./resep";
 
-export function CetakResep({ produk, versi, semua, packing, kategori, kembali }: {
-  produk: Produk; versi: Versi; semua: Produk[]; packing: Packing[]; kategori?: string; kembali: () => void;
+export function CetakResep({ produk, versi, semua, packing, bahan, kategori, kembali }: {
+  produk: Produk; versi: Versi; semua: Produk[]; packing: Packing[]; bahan: Bahan[]; kategori?: string; kembali: () => void;
 }) {
   const jenis = versi.status === "Draf" ? produk.jenis : versi.jenis ?? produk.jenis;
   const satuan = (versi.status === "Diganti" && versi.hargaAktivasi?.satuan) || produk.satuan;
@@ -32,7 +32,7 @@ export function CetakResep({ produk, versi, semua, packing, kategori, kembali }:
           <th scope="col" data-angka>Takaran (1 batch)</th><th scope="col">Catatan</th>
         </tr></thead>
         <tbody>{versi.baris.map((baris, i) => {
-          const sumber = sumberContoh.find(({ id }) => id === baris.id) ?? semua.find(({ id }) => id === baris.id);
+          const sumber = bahan.find(({ id }) => id === baris.id) ?? semua.find(({ id }) => id === baris.id);
           return sumber && <tr key={baris.id}>
             <td>{i + 1}</td><td className="wrap-anywhere">{sumber.nama}</td>
             <td data-angka className="whitespace-nowrap">{formatNumber(baris.takaran)} {sumber.satuan}</td>

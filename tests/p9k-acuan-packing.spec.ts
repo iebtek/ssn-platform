@@ -1,3 +1,4 @@
+import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
@@ -33,6 +34,7 @@ test.describe("Inventory", () => {
   test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
 
   test("membuat dan mengubah packing serta satuan dengan Hapus acuan tersembunyi", async ({ page }, info) => {
+    await acuanContohUntukTes(page);
     await page.goto(alamat);
     await expect(tombol(page, "Ubah " + namaAwal)).toBeVisible();
     await bukti(page, info, "inventory-daftar");
@@ -72,6 +74,7 @@ for (const peran of ["owner", "manager"] as const) {
 
     test("membuat, membuka cetakan, dan menghapus packing yang belum dipakai dari mode Ubah", async ({ page }) => {
       const nama = "[Contoh] Packing Belum Dipakai";
+      await acuanContohUntukTes(page);
       await page.goto(alamat);
       await tombol(page, "Tambah Acuan Packing").click();
       await isiPacking(page, nama, "pack");

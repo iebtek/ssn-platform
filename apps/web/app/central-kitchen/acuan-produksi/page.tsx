@@ -5,7 +5,7 @@ import { DialogHapus } from "../_bersama/dialog-konfirmasi";
 import { useState } from "react";
 import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
-import { aktifkanVersiAcuan, alasanHapusAcuan, formatNumber, nilaiResepAcuan, validasiResepAcuan } from "@ssn/domain";
+import { alasanHapusAcuan, formatNumber, validasiResepAcuan } from "@ssn/domain";
 import { useAkses } from "../../masuk/sesi";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { Input } from "../../gaya/b/_ui/input";
@@ -17,11 +17,12 @@ import { PesanInduk } from "../_bersama/induk";
 import { Status } from "../_bersama/status";
 import { TeksSel } from "../_bersama/tabel-dasar";
 import { judulHalaman, TabelCK, tombolUtamaHP } from "../_bersama/tabel";
-import { hariIni } from "../_bersama/tanggal-ck";
+import { GalatMuat } from "../_bersama/muat";
 import { DetailResep } from "./detail";
 import { cariNama, namaBersih, tandaPrototipe, UmpanAcuan } from "./form";
-import { sumberContoh } from "./contoh";
-import { hapusProduk, produkPernahDipakai, simpanProduk, useDaftarPacking, useDaftarProduk, useKategoriProduk } from "./data-acuan";
+import { bacaProduk, mutasiAcuan, useDaftarPacking, useDaftarProduk, useKategoriProduk, useKatalogAcuan,
+  useRincianProduk, useSatuanKemasan } from "./data-acuan";
+import { DialogImporResep } from "./impor";
 import { ambilDraf, type Produk, type Versi } from "./resep";
 import { CetakResep } from "./cetak";
 
@@ -32,22 +33,35 @@ type Detail = { produk: Produk; versi: Versi; edit: boolean };
 export default function AcuanProduksi() {
   const akses = useAkses();
   const bolehAktifkan = akses.status === "aktif" && (akses.peran === "owner" || akses.peran === "manager");
-  const packing = useDaftarPacking();
-  const semuaProduk = useDaftarProduk();
-  const produk = semuaProduk.filter((item) => !item.terhapus);
-  const kategori = useKategoriProduk().map((item) => ({
-    ...item, dipakai: semuaProduk.filter((p) => p.kategoriId === item.id).length,
-  }));
+  const owner = akses.status === "aktif" && akses.peran === "owner";
   const [cari, setCari] = useState("");
+  const [detail, setDetail] = useState<Detail>();
+  const [sibuk, setSibuk] = useState(false);
+  const [impor, setImpor] = useState(false);
+  const packingData = useDaftarPacking();
+  const produkData = useDaftarProduk();
+  const rincianData = useRincianProduk(!!cari.trim() || !!detail?.edit);
+  const katalogData = useKatalogAcuan();
+  const kategoriData = useKategoriProduk();
+  const satuanData = useSatuanKemasan();
+  const packing = packingData.data ?? [];
+  const produk = rincianData.data ?? produkData.data ?? [];
+  const bahan = katalogData.data?.bahan ?? [];
+  const kategori = kategoriData.data ?? [];
+  const namaVarian = new Map(katalogData.data?.produk.map(({ id, nama }) => [id, nama]));
+  const satuan = satuanData.data ?? [];
+  function segarkan() {
+    for (const sumber of [produkData, rincianData, packingData, katalogData, kategoriData, satuanData]) sumber.segarkan();
+  }
   const [halaman, setHalaman] = useState(1);
   const [jenis, setJenis] = useState<string[]>([]);
   const [status, setStatus] = useState<string[]>([]);
   const [filterDraf, setFilterDraf] = useState<string[]>([]);
-  const [detail, setDetail] = useState<Detail>();
   const [cetak, setCetak] = useState(false);
   const [dialog, setDialog] = useState<"aktif" | "hapus-draf">();
   const [calonHapus, setCalonHapus] = useState<string>();
   const [alasan, setAlasan] = useState("");
+  const [tinjau, setTinjau] = useState(false);
   const [galat, setGalat] = useState("");
   const [pesan, setPesan] = useState("");
   const [galatDialog, setGalatDialog] = useState("");
@@ -58,13 +72,25 @@ export default function AcuanProduksi() {
     setGalat("");
     setPesan("");
   }
-  function masukEdit(item: Produk) {
-    const draf = ambilDraf(item);
-    const denganDraf = item.versi.includes(draf) ? item : { ...item, versi: [...item.versi, draf] };
-    buka(denganDraf, draf, true);
+  async function bukaTersimpan(item: Produk, versi?: Versi, edit = false) {
+    if (sibuk) return;
+    setSibuk(true);
+    setGalat("");
+    try {
+      const lengkap = await bacaProduk(item.id);
+      const dipilih = edit ? ambilDraf(lengkap) : lengkap.versi.find((v) => v.id === versi?.id);
+      if (!dipilih) throw new Error("Versi resep tidak ditemukan.");
+      buka(lengkap, dipilih, edit);
+    } catch (error) {
+      setGalat(error instanceof Error ? error.message : "Resep gagal dimuat.");
+    } finally {
+      setSibuk(false);
+    }
   }
+  const masukEdit = (item: Produk) => bukaTersimpan(item, undefined, true);
   function bukaDialog(jenis: NonNullable<typeof dialog>) {
     setGalatDialog("");
+    setTinjau(false);
     setDialog(jenis);
   }
   function validasiNama(nama: string, id?: string) {
@@ -77,69 +103,113 @@ export default function AcuanProduksi() {
     const draf = { ...ambilDraf(baru), hasil: Number.NaN };
     buka({ ...baru, versi: [draf] }, draf, true);
   }
-  function simpan(final: boolean) {
-    if (!detail?.edit || (final && !bolehAktifkan)) return;
+  async function simpan(final: boolean) {
+    if (!detail?.edit || sibuk || (final && !bolehAktifkan)) return;
+    setSibuk(true);
     setGalat("");
     setPesan("");
     setGalatDialog("");
     const item = detail.produk;
     const versi = item.jenis === "Sub Produk" ? { ...detail.versi, kemasan: [] } : detail.versi;
+    let mutasi = false;
     try {
       const nama = item.nama.trim().replace(/\s+/g, " ");
       const satuan = item.satuan.trim();
-      validasiNama(nama, item.id);
+      const namaBerubah = !item.kode || produkData.data?.find((p) => p.id === item.id)?.nama !== item.nama;
+      if (namaBerubah) validasiNama(nama, item.id);
       if (!satuan || satuan.length > 15) throw new Error("Isi satuan hasil maksimal 15 karakter.");
       if (item.kategoriId && !kategori.some((k) => k.id === item.kategoriId)) throw new Error("Pilih kategori yang masih tersedia.");
-      const aktivasi = final ? aktifkanVersiAcuan({ ...item, satuan }, versi, alasan, hariIni(), produk, packing, sumberContoh) : null;
-      if (!aktivasi) {
-        validasiResepAcuan(item.jenis, versi);
-        nilaiResepAcuan({ ...item, satuan }, versi, produk, sumberContoh);
+      if (final && versi.perluTinjau && !tinjau) throw new Error("Tinjau hasil impor sebelum mengaktifkan resep.");
+      if (final || !versi.perluTinjau) validasiResepAcuan(item.jenis, versi, final ? alasan : undefined);
+      const identitas = { nama, jenis: item.jenis, satuan_hasil: satuan };
+      let id = item.id;
+      let versiId = versi.id;
+      if (!item.kode && !versiId) {
+        const baru = await mutasiAcuan("ck_acuan_baru", identitas);
+        mutasi = true;
+        id = baru.produk_id;
+        versiId = baru.versi_id;
+        // Simpan ID sebelum permintaan berikutnya agar retry tidak membuat produk kedua.
+        setDetail({ edit: true, produk: { ...item, id }, versi: { ...versi, id: versiId } });
       }
-      const terbaru = aktivasi?.aktif ?? versi;
-      const kode = item.kode || "AP-" + String(Math.max(0, ...semuaProduk.map((p) => Number(p.kode.slice(3)))) + 1).padStart(3, "0");
-      const tersimpan: Produk = {
-        ...item, kode, nama, satuan,
-        versi: aktivasi?.versi ?? item.versi.map((v) => v.nomor === versi.nomor ? terbaru : v),
-      };
-      simpanProduk(tersimpan);
-      buka(tersimpan, terbaru);
+      const jenisBahan = new Set(bahan.map((b) => b.id));
+      versiId = await mutasiAcuan("ck_simpan_draf_resep", {
+        ...identitas, nama: namaBerubah ? nama : undefined, produk_id: id, versi_id: versiId, kategori_id: item.kategoriId || null,
+        hasil_standar: versi.hasil, biaya_tambahan_pct: versi.addCost, toleransi_waste_pct: versi.toleransi,
+        hasil_sampingan_id: versi.hasilSampinganId, catatan: versi.catatan,
+        konfirmasi_tinjau: final && tinjau,
+        baris: versi.baris.map((b) => ({
+          jenis_item: jenisBahan.has(b.id) ? "bahan" : "produk", item_id: b.id,
+          takaran: b.takaran, menyusut: b.menyusut, catatan: b.catatan,
+        })),
+        kemasan: versi.kemasan.map((k) => ({ acuan_packing_id: k.id, isi: k.isi })),
+      });
+      mutasi = true;
+      const simpanan = await bacaProduk(id);
+      const draf = simpanan.versi.find((v) => v.id === versiId)!;
+      setDetail({ produk: simpanan, versi: draf, edit: true });
+      let peringatan: string | undefined;
+      if (final) {
+        const hasil = await mutasiAcuan("ck_aktifkan_resep", { versi_id: versiId, alasan_perubahan: alasan });
+        peringatan = hasil.peringatan;
+      }
+      const terbaru = final ? await bacaProduk(id) : simpanan;
+      buka(terbaru, terbaru.versi.find((v) => v.id === versiId));
       setDialog(undefined);
-      setPesan(aktivasi ? ["Versi " + versi.nomor + " berhasil diaktifkan.", aktivasi.peringatan].filter(Boolean).join(" ")
-        : "Draf versi " + versi.nomor + " tersimpan.");
+      setPesan(final ? ["Versi " + draf.nomor + " berhasil diaktifkan.", peringatan].filter(Boolean).join(" ")
+        : "Draf versi " + draf.nomor + " tersimpan.");
     } catch (error) {
       const teks = error instanceof Error ? error.message : "Resep gagal disimpan.";
       if (final) setGalatDialog(teks);
       else setGalat(teks);
+    } finally {
+      if (mutasi) segarkan();
+      setSibuk(false);
     }
   }
-  function hapusDraf() {
-    if (detail?.versi.status !== "Draf") return;
-    const asal = produk.find(({ id }) => id === detail.produk.id);
-    if (!asal) return;
-    const sisa = asal.versi.filter((v) => v.status !== "Draf");
-    simpanProduk({ ...asal, versi: sisa });
-    buka();
-    setDialog(undefined);
-    setPesan("Draf berhasil dihapus.");
+  async function hapusDraf() {
+    if (detail?.versi.status !== "Draf" || !detail.versi.id || sibuk) return;
+    setSibuk(true);
+    try {
+      await mutasiAcuan("ck_buang_draf_resep", { versi_id: detail.versi.id });
+      segarkan();
+      buka();
+      setDialog(undefined);
+      setPesan("Draf berhasil dihapus.");
+    } catch (error) {
+      setGalatDialog(error instanceof Error ? error.message : "Draf gagal dihapus.");
+    } finally {
+      setSibuk(false);
+    }
   }
 
   const sasaranHapus = produk.find(({ id }) => id === calonHapus);
-  const dipakai = sasaranHapus && alasanHapusAcuan("Produk", produkPernahDipakai(sasaranHapus.id, semuaProduk));
-  function selesaikanHapus() {
-    if (!bolehAktifkan || !sasaranHapus) return;
-    if (dipakai) {
-      const nonaktif = { ...sasaranHapus, aktif: false };
-      simpanProduk(nonaktif);
-      if (detail) buka(nonaktif, detail.versi);
-      setPesan("Produk berhasil dinonaktifkan.");
-    } else {
-      if (!hapusProduk(sasaranHapus.id)) return;
-      buka();
-      setPesan("Produk berhasil dihapus.");
-    }
-    setCalonHapus(undefined);
+  const [hapusDitolak, setHapusDitolak] = useState(false);
+  const dipakai = hapusDitolak && alasanHapusAcuan("Produk", 1);
+  function mulaiHapus(id?: string) {
+    setHapusDitolak(false);
+    setGalatDialog("");
+    setCalonHapus(id);
   }
-  const namaSumber = new Map([...sumberContoh, ...produk].map(({ id, nama }) => [id, nama]));
+  async function selesaikanHapus() {
+    if (!bolehAktifkan || !sasaranHapus || sibuk) return;
+    setSibuk(true);
+    try {
+      await mutasiAcuan(dipakai ? "ck_nonaktifkan_produk" : "ck_hapus_produk", { produk_id: sasaranHapus.id });
+      segarkan();
+      if (dipakai && detail) buka({ ...detail.produk, aktif: false }, detail.versi);
+      else buka();
+      setPesan(dipakai ? "Produk berhasil dinonaktifkan." : "Produk berhasil dihapus.");
+      mulaiHapus();
+    } catch (error) {
+      const teks = error instanceof Error ? error.message : "Produk gagal dihapus.";
+      if (teks.includes("Produk sudah pernah dipakai")) setHapusDitolak(true);
+      else setGalatDialog(teks);
+    } finally {
+      setSibuk(false);
+    }
+  }
+  const namaSumber = new Map([...bahan, ...produk].map(({ id, nama }) => [id, nama]));
   const daftar = produk.flatMap((p) => {
     const aktif = p.versi.find((v) => v.status === "Aktif");
     const draf = p.versi.find((v) => v.status === "Draf");
@@ -153,47 +223,53 @@ export default function AcuanProduksi() {
       id: p.id,
       sel: [<TeksSel key="nama" className="max-sm:max-w-36">{p.nama}</TeksSel>, p.jenis,
         aktif ? <span key="aktif" className="inline-flex items-center gap-2 whitespace-nowrap"><Status nilai={p.aktif ? "Aktif" : "Nonaktif"} /> Versi {aktif.nomor}</span> : "—",
-        <span key="hasil" className="inline-block min-w-28 whitespace-nowrap">{tampil ? formatNumber(tampil.hasil) + " " + p.satuan : "—"}</span>,
+        <span key="hasil" className="inline-block min-w-28 whitespace-nowrap">{tampil ? Number.isFinite(tampil.hasil) ? formatNumber(tampil.hasil) + " " + p.satuan : "—" : "—"}</span>,
         <span key="draf" data-acuan-draf className="flex min-w-24 items-center justify-center whitespace-nowrap">{draf ? <Status nilai="Draf" /> : "—"}</span>],
       aksi: <AksiBaris nama={p.nama} jumlahMaks={2} tindakan={[
-        ...(tampil ? [{ nama: "Lihat", ikon: Eye, jalankan: () => buka(p, tampil) }] : []),
-        ...(!tampil && bolehAktifkan ? [{ nama: "Hapus", ikon: Trash2, jalankan: () => setCalonHapus(p.id) }] : []),
+        ...(tampil ? [{ nama: "Lihat", ikon: Eye, jalankan: () => void bukaTersimpan(p, tampil) }] : []),
+        ...(!tampil && bolehAktifkan ? [{ nama: "Hapus", ikon: Trash2, jalankan: () => mulaiHapus(p.id) }] : []),
         { nama: "Ubah", ikon: Pencil, jalankan: () => masukEdit(p) },
       ]} />,
     }];
   });
 
-  if (detail && cetak) return <CetakResep produk={detail.produk} versi={detail.versi} semua={produk} packing={packing}
+  if (detail && cetak) return <CetakResep produk={detail.produk} versi={detail.versi} semua={produk} packing={packing} bahan={bahan}
     kategori={kategori.find((k) => k.id === detail.produk.kategoriId)?.nama} kembali={() => setCetak(false)} />;
-  const drafTersimpan = detail?.versi.status === "Draf" && produk.some((p) => p.id === detail.produk.id &&
-    p.versi.some((v) => v.status === "Draf" && v.nomor === detail.versi.nomor));
+  const drafTersimpan = detail?.versi.status === "Draf" && !!detail.versi.id;
   const versiPertama = detail?.versi.nomor === 1 && detail.produk.versi.every((versi) => versi.status === "Draf");
-  const umpan = <UmpanAcuan galat={galat} pesan={pesan} />;
+  const galatMuat = produkData.galat || katalogData.galat || packingData.galat || satuanData.galat || kategoriData.galat || rincianData.galat;
+  const umpan = galatMuat ? <GalatMuat galat={galatMuat} coba={segarkan} />
+    : <UmpanAcuan galat={galat} pesan={pesan} />;
   return <div className="flex min-w-0 flex-1 flex-col gap-4">
-    {detail ? <DetailResep key={detail.produk.id + ":" + detail.versi.nomor + ":" + detail.edit} {...detail} semua={produk} packing={packing} kategori={kategori} umpan={umpan}
-      kembali={() => buka()} bukaVersi={(versi) => buka(produk.find(({ id }) => id === detail.produk.id), versi)}
+    {detail ? <DetailResep key={detail.produk.id + ":" + detail.versi.nomor + ":" + detail.edit} {...detail} semua={produk} bahanMaster={bahan} namaVarian={namaVarian} satuanKemasan={satuan} packing={packing} kategori={kategori} segarkan={segarkan} umpan={umpan}
+      kembali={() => buka()} bukaVersi={(versi) => buka(detail.produk, versi)}
       ubahProduk={(patch) => setDetail((asal) => asal && { ...asal, produk: { ...asal.produk, ...patch } })}
       ubahVersi={(patch) => setDetail((asal) => asal && { ...asal, versi: { ...asal.versi, ...patch } })}
       aksi={<>
         {drafTersimpan && <Button className={tombolUtamaHP + " text-red-900 dark:text-red-200"} variant="outline" onClick={() => bukaDialog("hapus-draf")}>Hapus</Button>}
         {!detail.edit && detail.versi.status === "Aktif" && bolehAktifkan && <Button
-          className={tombolUtamaHP + " text-red-900 dark:text-red-200"} variant="outline" onClick={() => setCalonHapus(detail.produk.id)}>Hapus</Button>}
+          className={tombolUtamaHP + " text-red-900 dark:text-red-200"} variant="outline" onClick={() => mulaiHapus(detail.produk.id)}>Hapus</Button>}
         {detail.produk.kode && <Button className={tombolUtamaHP} variant="outline" onClick={() => setCetak(true)}>Cetak kartu resep</Button>}
         {detail.edit
-          ? <Button className={tombolUtamaHP} variant={bolehAktifkan ? "outline" : "default"} onClick={() => simpan(false)}>Simpan Draf</Button>
+          ? <Button className={tombolUtamaHP} variant={bolehAktifkan ? "outline" : "default"} disabled={sibuk || !katalogData.data} onClick={() => void simpan(false)}>Simpan Draf</Button>
           : detail.versi.status !== "Diganti" && <Button className={tombolUtamaHP} onClick={() => masukEdit(detail.produk)}>Ubah</Button>}
-        {detail.edit && bolehAktifkan && <Button className={tombolUtamaHP} onClick={() => {
+        {detail.edit && bolehAktifkan && <Button className={tombolUtamaHP} disabled={sibuk} onClick={() => {
           setAlasan(versiPertama ? "Versi pertama" : "");
           bukaDialog("aktif");
         }}>Aktifkan</Button>}
       </>} /> : <section className="flex min-w-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="grid gap-1">{tandaPrototipe}<h1 className={judulHalaman}>{judul}</h1></div>
-        {bolehAktifkan && <Button className={tombolUtamaHP} onClick={buat}><Plus />Acuan Baru</Button>}
+        <div className="flex gap-2">
+          {owner && <Button variant="outline" disabled={!katalogData.data || !produkData.data} onClick={() => setImpor(true)}>Impor</Button>}
+          {bolehAktifkan && <Button className={tombolUtamaHP} disabled={sibuk || !katalogData.data} onClick={buat}><Plus />Acuan Baru</Button>}
+        </div>
       </div>
       {umpan}
       <div className="contents [&_table:has([data-acuan-draf])_thead_th:nth-last-child(2)]:text-center max-sm:[&_tr>*:last-child]:static">
         <TabelCK judul={judul} kolom={kolom} kolomAngka={["Hasil standar"]} rows={daftar}
+        memuat={!produkData.data && produkData.menyegarkan}
+        menyegarkan={sibuk || !!produkData.data && produkData.menyegarkan || !!cari.trim() && rincianData.menyegarkan}
         toolbar={<>
           <ProductFilter label="Jenis" values={["Produk", "Sub Produk"]} selected={jenis}
             onChange={(v) => { setJenis(v); setHalaman(1); }} />
@@ -207,9 +283,9 @@ export default function AcuanProduksi() {
           value={cari} onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />} />
       </div>
     </section>}
-    {dialog === "hapus-draf" && <DialogHapus open nama="draf"
+    {dialog === "hapus-draf" && <DialogHapus open sibuk={sibuk} nama="draf"
       deskripsi="Versi draf dihapus. Produk dan versi lain tetap tersimpan."
-      tutup={() => setDialog(undefined)} konfirmasi={hapusDraf} labelAksi="Hapus draf">
+      tutup={() => setDialog(undefined)} konfirmasi={() => void hapusDraf()} labelAksi="Hapus draf">
       {galatDialog && <PesanInduk gagal>{galatDialog}</PesanInduk>}
     </DialogHapus>}
     {dialog === "aktif" && <Dialog open onOpenChange={(buka) => { if (!buka) setDialog(undefined); }}>
@@ -224,18 +300,26 @@ export default function AcuanProduksi() {
           <FieldLabel htmlFor="acuan-alasan">Alasan perubahan</FieldLabel>
           <Textarea id="acuan-alasan" rows={4} value={alasan} onChange={(e) => setAlasan(e.target.value)} />
         </Field>
+        {detail?.versi.perluTinjau && <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={tinjau} onChange={(e) => setTinjau(e.target.checked)} />
+          Saya sudah meninjau hasil impor.
+        </label>}
         <DialogFooter>
           <Button variant="outline" onClick={() => setDialog(undefined)}>Batal</Button>
-          <Button className={tombolUtamaHP} onClick={() => simpan(true)}>Aktifkan versi</Button>
+          <Button className={tombolUtamaHP} disabled={sibuk || !katalogData.data} onClick={() => void simpan(true)}>Aktifkan versi</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>}
-    {sasaranHapus && <DialogHapus open nama="produk" tertolak={!!dipakai}
+    {sasaranHapus && <DialogHapus open sibuk={sibuk} nama="produk" tertolak={!!dipakai}
       deskripsi={dipakai
         ? sasaranHapus.nama + " tidak bisa dihapus karena sudah pernah dipakai." +
           (sasaranHapus.aktif ? " Nonaktifkan untuk mempertahankan riwayat dan stok." : " Produk sudah nonaktif.")
         : sasaranHapus.nama + " dan semua versi resepnya akan dihapus."}
       tindakanTertolak={sasaranHapus.aktif && <Button variant="outline" onClick={selesaikanHapus}>Nonaktifkan</Button>}
-      tutup={() => setCalonHapus(undefined)} konfirmasi={selesaikanHapus} labelAksi="Hapus produk" />}
+      tutup={() => mulaiHapus()} konfirmasi={() => void selesaikanHapus()} labelAksi="Hapus produk">
+      {galatDialog && <PesanInduk gagal>{galatDialog}</PesanInduk>}
+    </DialogHapus>}
+    {impor && owner && katalogData.data && <DialogImporResep katalog={katalogData.data}
+      produk={produkData.data ?? []} tutup={() => setImpor(false)} selesai={segarkan} />}
   </div>;
 }

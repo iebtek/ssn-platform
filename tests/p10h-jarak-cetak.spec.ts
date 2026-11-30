@@ -1,3 +1,4 @@
+import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { expect, test, type Locator } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
@@ -37,8 +38,9 @@ const acuan = [
 
 for (const data of [...acuan, { jalur: "penjualan-ke-outlet", angka: "Jumlah", teks: "Satuan" }]) {
   test("P10h · jarak angka dan lebar A4 " + data.jalur, async ({ page, browserName }, info) => {
-    await page.goto("/central-kitchen/" + data.jalur + "/");
     const nota = !("produk" in data);
+    if (!nota) await acuanContohUntukTes(page);
+    await page.goto("/central-kitchen/" + data.jalur + "/");
     if (nota) {
       await page.getByRole("button", { name: "Aksi PJ-20261129-002", exact: true }).click();
       await page.getByRole("menuitem", { name: "Lihat detail", exact: true }).click();
