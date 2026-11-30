@@ -211,10 +211,27 @@ select ck_void_log(jsonb_build_object('id',pg_temp.simpan_id('log-geser'),'alasa
 select is((select saldo::numeric from ck_stok_saldo where item_id=pg_temp.id('botol')),10::numeric,'Void membalik packing pada tanggal baru saja');
 select is((select status from ck_stok_terbuang where id=pg_temp.simpan_id('qc-baru')),'Void','QC baru ikut Void');
 select ok(jsonb_array_length(ck_data_produksi()->'versi')>0,'Inventory dapat membaca katalog produksi');
+select is((select (b->>'harga')::numeric from jsonb_array_elements(ck_data_produksi()->'barang') b
+  where b->>'id'=pg_temp.id('samping')::text),0::numeric,'katalog mempertahankan modal nol untuk hasil sampingan');
+select is((select (b->>'harga')::numeric from jsonb_array_elements(ck_data_produksi()->'barang') b
+  where b->>'id'=pg_temp.id('tepung')::text),10::numeric,'katalog memakai modal bahan yang tersimpan');
+select is((select ringkas from jsonb_array_elements(ck_log_produksi('{"ringkas":true}')) ringkas
+  where ringkas->>'id'=pg_temp.simpan_id('log')::text),
+  (select jsonb_object_agg(key,value) from jsonb_each(ck_log_produksi(jsonb_build_object('id',pg_temp.simpan_id('log')))->0)
+   where key in ('id','nomor','tanggal','produk_id','rencana_baris_id','batch','hasil_real','status','status_qc','alasan_void')),
+  'daftar Log ringkas membawa status dan nilai yang sama dengan detail');
+select is(ck_log_produksi(jsonb_build_object('id',pg_temp.simpan_id('log'),'ringkas',true)),
+  ck_log_produksi(jsonb_build_object('id',pg_temp.simpan_id('log'))),'permintaan Log berdasarkan ID tetap lengkap');
+select is((select jsonb_agg(jsonb_build_array(b->>'id',b->>'pic',b->>'alasan_void',b#>>'{packing,0,varian_id}',b#>>'{packing,0,jumlah}') order by b->>'id')
+  from jsonb_array_elements(ck_rencana(jsonb_build_object('tanggal',pg_temp.hari(),'ringkas',true))->0->'baris') b),
+  (select jsonb_agg(jsonb_build_array(b->>'id',b->>'pic',b->>'alasan_void',b#>>'{packing,0,varian_id}',b#>>'{packing,0,jumlah}') order by b->>'id')
+  from jsonb_array_elements(ck_rencana(jsonb_build_object('id',pg_temp.simpan_id('rp')))->0->'baris') b),
+  'daftar Rencana mempertahankan PIC, Void, dan kemasan untuk Log');
 select set_config('request.jwt.claim.sub',md5('p9l-hrd')::uuid::text,true);
 select throws_ok('select ck_data_produksi()','42501','AKSES_DITOLAK','HRD tidak bisa membaca katalog produksi');
 select throws_ok('select ck_rencana()','42501','AKSES_DITOLAK','HRD tidak bisa membaca Rencana');
 select throws_ok('select ck_log_produksi()','42501','AKSES_DITOLAK','HRD tidak bisa membaca Log');
+select throws_ok($$select ck_log_produksi('{"ringkas":true}')$$,'42501','AKSES_DITOLAK','mode ringkas Log mengikuti izin yang sama');
 select throws_ok($$select ck_simpan_log_masak('{}')$$,'42501','AKSES_DITOLAK','HRD tidak bisa menyimpan Log');
 reset role;
 select ok(not has_table_privilege('authenticated','ck.log_produksi','select'),'tabel Log tidak dapat dibaca langsung');

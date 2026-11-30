@@ -2,9 +2,10 @@ import { parseNonNegativeNumber, statusTahapLog } from "@ssn/domain";
 import { hariIni } from "../_bersama/tanggal-ck";
 
 export { hariIni };
-export const tanggalID = (iso: string) => new Intl.DateTimeFormat("id-ID", {
+const formatTanggal = new Intl.DateTimeFormat("id-ID", {
   day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC",
-}).format(new Date(iso + "T00:00:00Z"));
+});
+export const tanggalID = (iso: string) => formatTanggal.format(new Date(iso + "T00:00:00Z"));
 
 export type Rencana = { id: string; kepalaId?: string; versiId?: string; sisa?: number; pelakuVoid?: string; waktuVoid?: string; tanggal: string; produk: string; batch: number; pic: string; prioritas: string; packing?: Record<string, number>; dibuatOleh?: string; void?: boolean; alasanVoid?: string };
 export type LogMasak = { tanggal: string; batch: number; hasil: number; pic: string; catatan: string; timbang: Record<string, number>; sebelum?: Record<string, number>; sampingan?: { barang: string; jumlah: number }[]; harga?: Record<string, number> };
