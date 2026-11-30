@@ -5,14 +5,20 @@ import {
 
 export { jenisProduk, skalaModal } from "@ssn/domain";
 export type Bahan = { id: string; nama: string; satuan: string; harga?: number; jualOutlet?: number };
-export type BarisResep = VersiAcuan<number>["baris"][number];
+export type BarisResep = VersiAcuan<number>["baris"][number] & { catatan?: string | null };
 export type Packing = {
-  id: string; kode: string; nama: string; satuanId: string; aktif: boolean; baris: BarisResep[];
+  id: string; kode: string; nama: string; satuanId: string; aktif: boolean; baris: BarisResep[]; modalDb?: number | null;
 };
-export type Versi = VersiAcuan<number>;
+export type Versi = Omit<VersiAcuan<number>, "baris" | "kemasan"> & {
+  id?: string; perluTinjau?: boolean; hasilSampinganId?: string | null;
+  baris: BarisResep[];
+  kemasan: (VersiAcuan<number>["kemasan"][number] & { varianId?: string; modalDb?: number | null })[];
+  modalDb?: { resep: { harga: Record<string, { n: number; d: number } | null>;
+    bahan: number | null; tambahan: number | null; batch: number | null; perSatuan: number | null } };
+};
 export type Produk = {
   id: string; kode: string; nama: string; kategoriId: string; jenis: NonNullable<Versi["jenis"]>; satuan: string;
-  aktif: boolean; versi: Versi[]; terhapus?: boolean; hasilRealAwal?: number;
+  aktif: boolean; versi: Versi[]; pernahImpor?: boolean; terhapus?: boolean; hasilRealAwal?: number;
 };
 
 export function angkaModal(nilai: { decimal: (places?: number) => string } | number | string | null | undefined) {

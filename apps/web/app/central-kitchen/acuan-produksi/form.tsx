@@ -21,7 +21,7 @@ import { angkaModal, skalaModal } from "./resep";
 
 export const tandaPrototipe = (
   <p className="w-fit rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
-    Prototipe · data contoh, belum tersimpan
+    Prototipe
   </p>
 );
 export const selBeku = "sticky left-0 z-[1] w-36 min-w-36 max-w-36 bg-background sm:w-52 sm:min-w-52 sm:max-w-52";
