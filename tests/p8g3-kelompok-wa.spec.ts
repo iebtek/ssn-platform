@@ -1,5 +1,4 @@
 import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
-import { pembeliContohUntukTes } from "./p9i-pembeli-fixture";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";

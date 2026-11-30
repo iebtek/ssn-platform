@@ -161,7 +161,8 @@ test("P9x · Void Rencana meminta alasan dan hanya membatalkan baris yang belum 
   const uji = await fixtureRencana(3);
   await page.goto(ck + "rencana-produksi/");
   await page.getByRole("textbox", { name: "Cari tanggal atau produk" }).fill(uji.namaSub);
-  const baris = page.getByRole("row").filter({ hasText: "Berjalan" });
+  const baris = page.getByRole("table", { name: "Rencana Produksi", exact: true }).getByRole("row")
+    .filter({ hasText: uji.kode }).filter({ has: page.getByText("Berjalan", { exact: true }) });
   await expect(baris).toContainText("1/3");
   await baris.getByRole("button", { name: /Lihat rencana/ }).click();
   await tombol(page, "Void").click();
