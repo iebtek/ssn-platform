@@ -113,6 +113,7 @@ test("P4 · pembelian", async ({ page }, info) => {
   await expect(page.locator(".po-cetak")).toContainText(draft.nomor);
   await expect(page.locator(".po-cetak img")).toBeVisible();
   const cetak = page.locator(".po-cetak");
+  await expect(cetak.getByRole("columnheader")).toHaveText(["No.", "SKU", "Produk", "QTY", "Satuan", "Harga", "Subtotal"]);
   for (const uang of ["Harga", "Subtotal"]) {
     await expect(cetak.getByRole("columnheader", { name: uang, exact: true })).toHaveCSS("text-align", "right");
   }
