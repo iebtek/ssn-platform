@@ -18,4 +18,6 @@
 | Penjualan · Pemilih | [Gambar](qa-screenshot/p10i/penjualan-pemilih-360.png) | [Gambar](qa-screenshot/p10i/penjualan-pemilih-1280.png) |
 | Penjualan · Nota | [Gambar](qa-screenshot/p10i/penjualan-nota-360.png) | [Gambar](qa-screenshot/p10i/penjualan-nota-1280.png) |
 
-WebKit, HP fisik, login Google, dan pratinjau cabang belum diuji.
+Regresi P10f setelah tinjauan CI lulus 6/6 di Chromium 360/1280 dan WebKit 360. Dialog Atur Barang Penjualan di 360 menampilkan kartu dengan pilihan dan label Stok CK tanpa gulir mendatar. Pemeriksaan jarak kepala tabel dialog tetap berjalan di 1280 dan pemeriksaan Total → Status di daftar berjalan di ketiga proyek.
+
+HP fisik dan login Google tidak diuji lokal.
