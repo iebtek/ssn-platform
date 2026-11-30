@@ -30,18 +30,23 @@ export async function bukaDokumenStok(
   await expect(page.getByLabel("Nomor dokumen")).toHaveValue(nomor);
 }
 
-export async function kembaliKeDetailStok(page: Page, id: string) {
+export async function bukaDetailStok(page: Page, pemicu: Locator, id: string) {
   const tujuan = "/central-kitchen/inventori-stok/?stok=" + id;
-  const kembali = page.getByRole("link", { name: "Kembali ke Detail Stok", exact: true });
-  await expect(kembali).toHaveAttribute("href", tujuan);
   const [kartu] = await Promise.all([
     page.waitForResponse((respons) => {
       const url = new URL(respons.url());
       return url.pathname === "/rest/v1/ck_kartu_stok" && url.searchParams.get("item_id") === "eq." + id;
     }),
-    kembali.click(),
+    pemicu.click(),
   ]);
   expect(kartu.ok()).toBe(true);
   await expect(page).toHaveURL(tujuan);
   await expect(page.getByRole("heading", { name: "Detail Stok", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pergerakan Stok", exact: true })).toBeVisible();
+}
+
+export async function kembaliKeDetailStok(page: Page, id: string) {
+  const kembali = page.getByRole("link", { name: "Kembali ke Detail Stok", exact: true });
+  await expect(kembali).toHaveAttribute("href", "/central-kitchen/inventori-stok/?stok=" + id);
+  await bukaDetailStok(page, kembali, id);
 }

@@ -1,3 +1,4 @@
+import { cariDataInduk } from "./data-induk-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -52,16 +53,20 @@ test("P3 · tambah dan ubah satuan bahan", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Tambah satuan", exact: true })).toHaveCount(0);
   await cekTabel(page);
   await page.getByRole("button", { name: "Simpan", exact: true }).click();
-  await page.getByRole("searchbox", { name: "Cari", exact: true }).fill(nama);
-  await page.getByRole("button", { name: "Ubah " + nama, exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Bahan baku tersimpan." })).toBeVisible();
+  const baris = await cariDataInduk(page, "Bahan Baku", nama);
+  await expect(baris.getByRole("button", { name: "Ubah " + nama, exact: true })).toBeEnabled();
+  await baris.getByRole("button", { name: "Ubah " + nama, exact: true }).click();
   await expect(page.getByLabel("Nama satuan").first()).toBeDisabled();
   await expect(dus.getByLabel("Nama satuan")).toHaveValue("Dus (1.000pcs)");
   await expect(liter.getByLabel("Harga beli")).toHaveValue("Rp15.000");
   await page.getByRole("button", { name: "Hapus satuan 3", exact: true }).click();
   await expect(dus).toHaveCount(0);
   await page.getByRole("button", { name: "Simpan", exact: true }).click();
-  await page.getByRole("searchbox", { name: "Cari", exact: true }).fill(nama);
-  await page.getByRole("button", { name: "Ubah " + nama, exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Bahan baku tersimpan." })).toBeVisible();
+  await cariDataInduk(page, "Bahan Baku", nama);
+  await expect(baris.getByRole("button", { name: "Ubah " + nama, exact: true })).toBeEnabled();
+  await baris.getByRole("button", { name: "Ubah " + nama, exact: true }).click();
   await expect(dus).toHaveCount(0);
   await expect(liter.getByLabel("SKU satuan")).toHaveValue(kode + "-L");
 });
