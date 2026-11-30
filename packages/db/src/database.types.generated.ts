@@ -84,7 +84,7 @@ isOneToOne: false
                   ]
                 },"ck_daftar_stok": {
                   Row: {
-                    "harga_modal": number | null,"item_id": string,"jenis_item": "bahan"|"produk","kategori_id": string | null,"min_stok": number | null,"nama": string | null,"saldo": number,"satuan": string | null,"status_stok": string,"terakhir_opname": string | null
+                    "harga_modal": number | null,"item_id": string,"jenis_item": "bahan"|"produk","kategori_id": string | null,"min_stok": number | null,"nama": string | null,"saldo": number,"satuan": string | null,"status_stok": string,"terakhir_opname": string | null,"jenis_produk": string | null,"produk_induk_id": string | null,"nama_varian": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -156,7 +156,7 @@ isOneToOne: false
                   ]
                 },"ck_kartu_stok": {
                   Row: {
-                    "catatan": string | null,"dibuat_oleh": string,"dibuat_pada": string,"dokumen_id": string,"item_id": string,"jenis_dokumen": string,"jenis_item": "bahan"|"produk","jenis_mutasi": string,"kolom_daftar": string,"perubahan": number,"posisi_id": string,"stok_setelah": number,"tanggal": string,"urutan_simpan": number
+                    "catatan": string | null,"dibuat_oleh": string,"dibuat_pada": string,"dokumen_id": string,"item_id": string,"jenis_dokumen": string,"jenis_item": "bahan"|"produk","jenis_mutasi": string,"kolom_daftar": string,"perubahan": number,"posisi_id": string,"stok_setelah": number,"tanggal": string,"urutan_simpan": number,"nota_id": string | null,"nota_nomor": string | null,"nota_tanggal": string | null
                   }
                   ComputedFields: never
                   Insert: {
@@ -431,6 +431,9 @@ isOneToOne: false
 "boleh_lihat_harga":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"ck_beranda":
+{ Args: { "data"?: Json }; Returns: Json
+                           },
 "ck_hapus_bahan":
 { Args: { "data": Json }; Returns: undefined
                            },
@@ -447,7 +450,7 @@ isOneToOne: false
                            },
 "ck_rekap_stok":
 { Args: { "akhir": string,"mulai": string }; Returns: {
-              "awal": number,"item_id": string,"jenis_item": string,"keluar": number,"masuk": number,"saldo_akhir": number,"selisih_hitung": number,"selisih_opname": number,"telat_input": number
+              "awal": number,"item_id": string,"jenis_item": string,"keluar": number,"masuk": number,"saldo_akhir": number,"selisih_hitung": number,"selisih_opname": number,"telat_input": number,"faktur": number,"hasil_produksi": number,"terbuang": number,"pakai_produksi": number,"terjual": number
             }[]
                            },
 "ck_simpan_bahan":

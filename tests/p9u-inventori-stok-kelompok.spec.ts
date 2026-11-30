@@ -1,37 +1,49 @@
 import { expect, test, type Page } from "@playwright/test";
+import { katalogStokUji } from "./p11f-fixture";
 
 const alamat = "/central-kitchen/inventori-stok/";
-const namaInduk = "[Contoh] Minyak Bawang";
+
 const bahanBaku = "! Bahan P9u";
 const bahan = (i: number) => ({
   id: "bahan-p9u-" + i, nama: bahanBaku + " " + i, sku: "P9U-" + i, status: "aktif",
   monitor: false, min_stok: null, kategori_id: "p9u",
 });
 
-async function katalogContoh(page: Page, jumlah = 1) {
+async function katalogUji(page: Page, jumlah = 1) {
+  const fixture = await katalogStokUji();
+  const ids = [fixture.induk, ...fixture.varian.map((v) => v.id)];
+  const filterProduk = (kolom: string) => kolom + "=in.(" + ids.join(",") + ")";
+  const [produk, saldo, rekap] = await Promise.all([
+    fixture.baca<unknown[]>("ck_produk?" + filterProduk("id")),
+    fixture.baca<unknown[]>("ck_daftar_stok?" + filterProduk("item_id")),
+    fixture.baca<unknown[]>("rpc/ck_rekap_stok?mulai=" + fixture.hari.slice(0, 7) + "-01&akhir=" + fixture.hari + "&" + filterProduk("item_id")),
+  ]);
   const daftar = Array.from({ length: jumlah }, (_, i) => bahan(i + 1));
   const data: Record<string, unknown> = {
     ck_bahan: daftar,
     ck_bahan_satuan: daftar.map(({ id }) => ({ bahan_id: id, satuan: "g", urutan: 1, konversi_ke_dasar: 1, status: "aktif" })),
-    ck_produk: [],
+    ck_produk: produk,
     ck_kategori: [{ id: "p9u", nama: "Bumbu" }],
-    ck_daftar_stok: daftar.map(({ id }) => ({ item_id: id, saldo: 80 })),
-    ck_rekap_stok: daftar.map(({ id }) => ({ item_id: id, saldo_akhir: 80, awal: 80 })),
+    ck_daftar_stok: [...saldo, ...daftar.map(({ id }) => ({ item_id: id, saldo: 80 }))],
+    ck_rekap_stok: [...rekap, ...daftar.map(({ id }) => ({ item_id: id, saldo_akhir: 80, awal: 80 }))],
   };
   await page.route(/\/rest\/v1\/(?:rpc\/)?ck_(bahan|bahan_satuan|produk|kategori|daftar_stok|rekap_stok)\b/, (route) => {
-    const path = new URL(route.request().url()).pathname;
+    const url = new URL(route.request().url());
+    if (url.searchParams.get("select") === "harga_modal") return route.continue();
+    const path = url.pathname;
     return route.fulfill({ json: data[path.split("/").at(-1)!] });
   });
+  return fixture;
 }
 
 test("Inventori Stok · induk dan varian mengikuti pola Harga Produk dan punya detail sendiri", async ({ page, browser }, info) => {
-  await katalogContoh(page);
+  const { nama: namaInduk, induk: idInduk, varian, label } = await katalogUji(page);
   await page.goto(alamat);
   const daftar = page.getByRole("table", { name: "Inventori Stok", exact: true });
   const row = (nama: string) => daftar.getByRole("row").filter({ has: page.getByRole("button", { name: "Lihat stok " + nama, exact: true }) });
   const induk = row(namaInduk);
-  const botol150 = row(namaInduk + " Botol 150 ml");
-  const botol250 = row(namaInduk + " Botol 250 ml");
+  const botol150 = row(varian[0].nama);
+  const botol250 = row(varian[1].nama);
   const biasa = row(bahanBaku + " 1");
   const indentasi = ".lucide-corner-down-right";
   await expect(induk.getByText("2 varian", { exact: false })).toBeVisible();
@@ -41,8 +53,8 @@ test("Inventori Stok · induk dan varian mengikuti pola Harga Produk dan punya d
   await expect(botol150.locator(indentasi)).toBeVisible();
   await expect(botol250.locator(indentasi)).toBeVisible();
   expect((await induk.boundingBox())!.y).toBeLessThan((await botol150.boundingBox())!.y);
-  expect((await botol150.getByText("Botol 150 ml", { exact: true }).boundingBox())!.x)
-    .toBeGreaterThan((await induk.getByText("Minyak Bawang", { exact: false }).last().boundingBox())!.x + 8);
+  expect((await botol150.getByText(label[0], { exact: true }).boundingBox())!.x)
+    .toBeGreaterThan((await induk.getByText(namaInduk, { exact: false }).last().boundingBox())!.x + 8);
   await expect(induk.getByRole("cell", { name: "1.200", exact: true }).last()).toBeVisible();
   await expect(botol150.getByRole("cell", { name: "18", exact: true }).last()).toBeVisible();
 
@@ -78,18 +90,18 @@ test("Inventori Stok · induk dan varian mengikuti pola Harga Produk dan punya d
   }
 
   const cari = page.getByRole("textbox", { name: "Cari barang", exact: true });
-  await cari.fill("Botol 150 ml");
+  await cari.fill(label[0]);
   await expect(induk).toBeVisible();
   await expect(botol150).toBeVisible();
   await expect(botol250).toHaveCount(0);
   await expect(biasa).toHaveCount(0);
-  await cari.fill("Minyak Bawang");
+  await cari.fill(namaInduk);
   await expect(botol150).toBeVisible();
   await expect(botol250).toBeVisible();
 
   for (const [baris, id, saldo] of [
-    [induk, "contoh-minyak-bawang", "1.200 g"],
-    [botol150, "contoh-minyak-bawang-150", "18 botol"],
+    [induk, idInduk, "1.200 g"],
+    [botol150, varian[0].id, "18 " + varian[0].satuan_hasil],
   ] as const) {
     await baris.getByRole("button", { name: /^Lihat stok/ }).click();
     await expect(page).toHaveURL(alamat + "?stok=" + id);
@@ -121,13 +133,13 @@ test("Inventori Stok · induk dan varian mengikuti pola Harga Produk dan punya d
 });
 
 test("Inventori Stok · halaman berikutnya mengulang induk kelompok yang berlanjut", async ({ page }) => {
-  await katalogContoh(page, 24);
+  const { nama: namaInduk, varian } = await katalogUji(page, 24);
   await page.goto(alamat);
   const daftar = page.getByRole("table", { name: "Inventori Stok", exact: true });
-  await expect(daftar.getByRole("button", { name: "Lihat stok " + namaInduk + " Botol 150 ml", exact: true })).toBeVisible();
-  await expect(daftar.getByRole("button", { name: "Lihat stok " + namaInduk + " Botol 250 ml", exact: true })).toHaveCount(0);
+  await expect(daftar.getByRole("button", { name: "Lihat stok " + varian[0].nama, exact: true })).toBeVisible();
+  await expect(daftar.getByRole("button", { name: "Lihat stok " + varian[1].nama, exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Halaman berikutnya" }).click();
   await expect(daftar.getByText("(lanjutan)", { exact: false })).toBeVisible();
   await expect(daftar.getByRole("button", { name: "Lihat stok " + namaInduk, exact: true })).toBeVisible();
-  await expect(daftar.getByRole("button", { name: "Lihat stok " + namaInduk + " Botol 250 ml", exact: true })).toBeVisible();
+  await expect(daftar.getByRole("button", { name: "Lihat stok " + varian[1].nama, exact: true })).toBeVisible();
 });

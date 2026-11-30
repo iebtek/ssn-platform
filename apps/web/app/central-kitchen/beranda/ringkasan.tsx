@@ -8,8 +8,7 @@ import { Badge } from "../../gaya/b/_ui/badge";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "../../gaya/b/_ui/card";
 import { Empty, EmptyDescription, EmptyHeader } from "../../gaya/b/_ui/empty";
 import { bulan, setelah, tanggal } from "../_bersama/tanggal-ck";
-import type { Nota } from "../penjualan-ke-outlet/contoh";
-import { ringkasMingguan, seriPenjualan, tanggalPendek, type DataBeranda, type ringkasanProduksi } from "./data";
+import { produksiKosong, ringkasMingguan, seriPenjualan, tanggalPendek, type DataBeranda, type ProduksiBeranda } from "./data";
 import { Angka, gridAngka, gridDaftar, Kaki, KartuDataBelumSiap, Kosong, Lencana, teksMerah, type CobaDataBeranda } from "./kartu";
 
 const Grafik = lazy(() => import("./grafik"));
@@ -78,7 +77,7 @@ export function GrafikPenjualan({ seri }: { seri: ReturnType<typeof seriPenjuala
         </div>
         {siap ? <Suspense fallback={<KerangkaGrafik />}><Grafik data={rentang === "90" ? ringkasMingguan(titik) : titik} /></Suspense> : <KerangkaGrafik />}
         <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-xs bg-chart-1" />Penjualan [Contoh]</span>
+          <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-xs bg-chart-1" />Penjualan</span>
           <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-xs bg-chart-2" />Pembelian</span>
         </div>
       </CardContent>
@@ -86,8 +85,8 @@ export function GrafikPenjualan({ seri }: { seri: ReturnType<typeof seriPenjuala
   );
 }
 
-function GrafikWaste({ waste }: { waste: ReturnType<typeof ringkasanProduksi>["waste"] }) {
-  const batas = waste.every((b) => b.toleransi === waste[0].toleransi) ? waste[0].toleransi : null;
+function GrafikWaste({ waste }: { waste: ProduksiBeranda["waste"] }) {
+  const batas = waste.length && waste.every((b) => b.toleransi === waste[0].toleransi) ? waste[0].toleransi : null;
   const maksimum = Math.max(10, ...waste.map((b) => Math.max(b.persen, b.toleransi) + 2));
   return (
     <div className="relative pb-10">
@@ -101,7 +100,7 @@ function GrafikWaste({ waste }: { waste: ReturnType<typeof ringkasanProduksi>["w
       </div>
       <ul className="relative grid h-36 sm:h-44" style={{ gridTemplateColumns: `repeat(${waste.length}, minmax(0, 1fr))` }}>
         {waste.map((b) => {
-          const nama = b.nama.replace(/^\[Contoh\] /, "");
+          const nama = b.nama;
           return (
             <li key={b.id} className="relative flex min-w-0 flex-col items-center justify-end text-xs tabular-nums"
               aria-label={`${nama}: ${persen(b.persen)}, toleransi ${persen(b.toleransi)}`}>
@@ -117,12 +116,12 @@ function GrafikWaste({ waste }: { waste: ReturnType<typeof ringkasanProduksi>["w
   );
 }
 
-export function Ringkasan({ data, hari, produksi, nota, status }: {
-  data?: DataBeranda; hari: string; produksi: ReturnType<typeof ringkasanProduksi>; nota: readonly Nota[]; status: CobaDataBeranda;
+export function Ringkasan({ data, hari, status }: {
+  data?: DataBeranda; hari: string; status: CobaDataBeranda;
 }) {
   const { nilaiStok = null, nilaiLalu = null, naik = [], terbuang = null } = data ?? {};
-  const { kini, batchLalu, waste } = produksi;
-  const seri = seriPenjualan(hari, data?.pembelian ?? [], nota);
+  const { kini, batchLalu, waste } = data?.produksi ?? produksiKosong;
+  const seri = seriPenjualan(hari, data?.pembelian ?? [], data?.penjualan ?? []);
   const mulai = bulan(hari, 0);
   const lalu = bulan(hari, -1);
   const bulanIni = seri.filter((t) => t.tanggal >= mulai);
@@ -140,20 +139,20 @@ export function Ringkasan({ data, hari, produksi, nota, status }: {
           badge={<Perubahan kini={nilaiStok ?? 0} lalu={nilaiLalu ?? 0} />}
           baris1={nilaiStok === null ? "Harga modal tidak tersedia" : `${beda < 0 ? "Turun " : beda > 0 ? "Naik " : ""}${rupiah(Math.abs(beda))} dari ${tanggalPendek(setelah(hari, -7))}`}
           baris2="Saldo × harga modal" /> : <KartuDataBelumSiap judul="Nilai stok" status={status} />}
-        <Angka judul={`Penjualan ${namaBulan(hari, "short")}`} nilai={rupiah(omset)}
+        <Angka judul={`Penjualan ${namaBulan(hari, "short")}`} nilai={nilaiStok === null ? "—" : rupiah(omset)}
           badge={<Perubahan kini={omset} lalu={penjualanLalu} warna />}
-          baris1={data ? `Pembelian ${rupiah(pembelian)}` : "[Contoh] Penjualan Final"}
-          baris2={data ? `[Contoh] Selisih ${rupiah(omset - pembelian)}` : "Pembelian belum tersedia"} />
+          baris1={nilaiStok !== null ? `Pembelian ${rupiah(pembelian)}` : "Nilai penjualan belum tersedia"}
+          baris2={nilaiStok !== null ? `Selisih ${rupiah(omset - pembelian)}` : "Pembelian belum tersedia"} />
         <Angka judul="Waste 7 hari" nilai={persen(nilaiWaste)}
           badge={<Lencana jenis="peringatan">{menyimpang} produk</Lencana>}
-          baris1={`[Contoh] ${menyimpang} produk > toleransi`} baris2={data ? `Terbuang ${namaBulan(hari, "short")} ${terbuang === null ? "—" : rupiah(terbuang)}` : "Data Terbuang belum tersedia"} />
+          baris1={`${menyimpang} produk > toleransi`} baris2={data ? `Terbuang ${namaBulan(hari, "short")} ${terbuang === null ? "—" : rupiah(terbuang)}` : "Data Terbuang belum tersedia"} />
         <Angka judul={`Produksi ${namaBulan(hari, "short")}`} nilai={formatNumber(kini.batch)} unit="batch"
           badge={<Perubahan kini={kini.batch} lalu={batchLalu} />}
-          baris1={`${kini.produk.size} produk · ${kini.selesai} Log Selesai`}
-          baris2={`[Contoh] ${namaBulan(lalu, "long")} ${batchLalu} batch`} />
+          baris1={`${kini.produk} produk · ${kini.selesai} Log Selesai`}
+          baris2={`${namaBulan(lalu, "long")} ${batchLalu} batch`} />
       </div>
       <div className={gridDaftar}>
-        {data ? <GrafikPenjualan seri={seri} />
+        {data && nilaiStok !== null ? <GrafikPenjualan seri={seri} />
           : <KartuDataBelumSiap judul="Penjualan vs pembelian" status={status} className="lg:col-span-4" />}
         {data ? <Card className="min-w-0 lg:col-span-3">
           <CardHeader><CardTitle>Harga bahan naik</CardTitle><CardDescription>Kenaikan harga modal terbesar, 30 hari</CardDescription></CardHeader>
@@ -175,7 +174,7 @@ export function Ringkasan({ data, hari, produksi, nota, status }: {
           <Kaki tautan={[["Buka Bahan Baku", "bahan-baku"]]} />
         </Card> : <KartuDataBelumSiap judul="Harga bahan naik" status={status} className="lg:col-span-3" />}
         <Card className="min-w-0 lg:col-span-4">
-          <CardHeader><CardTitle>Waste per produk</CardTitle><CardDescription>7 hari terakhir · merah = di atas toleransi · [Contoh]</CardDescription></CardHeader>
+          <CardHeader><CardTitle>Waste per produk</CardTitle><CardDescription>7 hari terakhir · merah = di atas toleransi</CardDescription></CardHeader>
           <CardContent>
             {waste.length === 0 ? <Kosong>Belum ada Log Produksi.</Kosong> : (
               <GrafikWaste waste={waste} />
