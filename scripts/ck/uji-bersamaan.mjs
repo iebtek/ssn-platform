@@ -30,8 +30,8 @@ try {
   const skemaDasar = schema
     .replace(/^CREATE TRIGGER buat_profil .*;$/m,"")
     .replace(/^CREATE SCHEMA public;$/m,"")
-    // Kebijakan P5 mengacu ke skema aplikasi yang baru dibuat saat migrasi.
-    .replace(/^CREATE POLICY ck_terbuang_foto_[\s\S]*?;$/gm,"");
+    // Kebijakan foto CK dibuat ulang saat migrasi, setelah fungsi yang dirujuk tersedia.
+    .replace(/^CREATE POLICY (?:ck_terbuang_foto_|log_qc_foto_)[\s\S]*?;$/gm,"");
   await sql("grant usage on schema public to authenticated,anon; create schema extensions; grant usage on schema extensions to authenticated,anon; create extension if not exists pgcrypto with schema extensions;\n"+skemaDasar);
   const { readdirSync } = await import("node:fs");
   const migrations = new URL("../../supabase/migrations/",import.meta.url);
