@@ -108,7 +108,7 @@ test("P9x · alasan Void tiga baris dan lebar dialog seragam", async ({ page }, 
 test("P9x · Hapus tertolak karena stok dan membuka detail bahan yang tepat", async ({ page }, info) => {
   page.setDefaultTimeout(15_000);
   await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
-  const { nama, item_id, opname } = await fixture();
+  const { kode, nama, item_id, opname } = await fixture();
   await opname();
   await page.goto(ck + "bahan-baku/");
   await page.getByRole("searchbox", { name: "Cari", exact: true }).fill(nama);
@@ -124,8 +124,10 @@ test("P9x · Hapus tertolak karena stok dan membuka detail bahan yang tepat", as
   await expect(stok).toHaveAttribute("href", ck + "inventori-stok/?stok=" + item_id);
   await gambar(page, info, "hapus-ditolak");
   await stok.click();
-  await expect(page.getByRole("heading", { name: "Detail Stok", level: 1 })).toBeVisible();
-  await expect(page.getByText(nama, { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(ck + "inventori-stok/?stok=" + item_id);
+  const kepala = page.locator("[data-kepala-detail]");
+  await expect(kepala.getByRole("heading", { name: "Detail Stok", level: 1 })).toBeVisible();
+  await expect(kepala.getByText(nama + " · P9X-" + kode, { exact: true })).toBeVisible();
 });
 
 test("P9x · Hapus supplier tertolak dengan tautan PO dan Faktur draf", async ({ page }) => {
