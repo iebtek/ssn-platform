@@ -22,10 +22,14 @@ function sqlLokal<T>(perintah: string): T {
   ], { input: perintah, encoding: "utf8" }));
 }
 
-export async function fixtureSatuHari() {
+export const peranAlur = ["owner", "manager", "inventory"] as const;
+
+export async function fixtureSatuHari(peran: typeof peranAlur[number]) {
   const kode = randomUUID().slice(0, 8);
   const hari = hariProduksi;
-  const sesi = await sesiUji("qa-p11l-" + kode, "owner", true);
+  const owner = await sesiUji("qa-p11o-" + kode + "-owner", "owner", true);
+  const sesi = peran === "owner" ? owner : await sesiUji("qa-p11o-" + kode + "-" + peran, peran, true);
+  const { rpc: rpcOwner } = aksesProduksi(owner.access_token);
   const { rpc, permintaan } = aksesProduksi(sesi.access_token);
   const nama = "Saus " + kode;
   const namaTepung = "Tepung " + kode;
@@ -41,28 +45,31 @@ export async function fixtureSatuHari() {
   }
 
   const [tepung, wadah, supplierId, pembeliId, satuan] = await Promise.all([
-    rpc<string>("ck_simpan_bahan", { nama: namaTepung, sku: "P11L-T-" + kode, satuan: [{ satuan: "g", konversi_ke_dasar: 1 }] }),
-    rpc<string>("ck_simpan_bahan", { nama: namaWadah, sku: "P11L-W-" + kode, satuan: [{ satuan: "pcs", konversi_ke_dasar: 1 }] }),
-    rpc<string>("ck_simpan_supplier", { nama: pemasok, telepon: "uji" }),
-    rpc<string>("ck_simpan_pembeli", { nama: pembeli, telepon: "uji" }),
-    rpc<string>("ck_atur_satuan_kemasan", { aksi: "tambah", nama: "Pcs " + kode }),
+    rpcOwner<string>("ck_simpan_bahan", { nama: namaTepung, sku: "P11L-T-" + kode, satuan: [{ satuan: "g", konversi_ke_dasar: 1 }] }),
+    rpcOwner<string>("ck_simpan_bahan", { nama: namaWadah, sku: "P11L-W-" + kode, satuan: [{ satuan: "pcs", konversi_ke_dasar: 1 }] }),
+    rpcOwner<string>("ck_simpan_supplier", { nama: pemasok, telepon: "uji" }),
+    rpcOwner<string>("ck_simpan_pembeli", { nama: pembeli, telepon: "uji" }),
+    rpcOwner<string>("ck_atur_satuan_kemasan", { aksi: "tambah", nama: "Pcs " + kode }),
   ]);
-  const acuan = await rpc<{ produk_id: string; versi_id: string }>("ck_acuan_baru", { nama, jenis: "Produk", satuan_hasil: "g" });
-  const packing = await Promise.all(label.map((namaPacking) => rpc<string>("ck_simpan_acuan_packing", {
+  const acuan = await rpcOwner<{ produk_id: string; versi_id: string }>("ck_acuan_baru", { nama, jenis: "Produk", satuan_hasil: "g" });
+  const packing = await Promise.all(label.map((namaPacking) => rpcOwner<string>("ck_simpan_acuan_packing", {
     nama: namaPacking, satuan_kemasan_id: satuan, bahan: [{ bahan_id: wadah, jumlah: 1 }],
   })));
-  await rpc("ck_simpan_draf_resep", {
+  await rpcOwner("ck_simpan_draf_resep", {
     ...acuan, hasil_standar: 100, biaya_tambahan_pct: 0,
     baris: [{ jenis_item: "bahan", item_id: tepung, takaran: 80 }],
     kemasan: packing.map((id, i) => ({ acuan_packing_id: id, isi: i === 0 ? 10 : 20 })),
   });
-  async function siapkanRencana() {
-    await rpc("ck_aktifkan_resep", { versi_id: acuan.versi_id, alasan_perubahan: "Fixture alur satu hari" });
+  async function katalogAktif() {
     const [kecil, besar] = await baca<[Varian, Varian]>(
       "ck_produk?select=id,nama,satuan_hasil&produk_induk_id=eq." + acuan.produk_id + "&order=nama",
     );
-    await rpc("ck_ubah_harga_jual", { jenis_item: "produk", item_id: kecil.id, harga: 125 });
+    await rpcOwner("ck_ubah_harga_jual", { jenis_item: "produk", item_id: kecil.id, harga: 125 });
 
+    return { kecil, besar };
+  }
+
+  function siapkanRencana(kecil: Varian, besar: Varian) {
     // Satu kepala per tanggal. Ambil kunci yang sama dengan RPC produksi sebelum menambah baris uji.
     const rencanaId = sqlLokal<string>(`
       begin;
@@ -85,10 +92,11 @@ export async function fixtureSatuHari() {
         insert into ck.rencana_packing(rencana_baris_id,varian_id,jumlah)
         values(baris,${uuid(kecil.id)},4),(baris,${uuid(besar.id)},3);
       end $$;
-      select to_json(id) from ck.rencana_baris where produk_id=${uuid(acuan.produk_id)};
+      select to_json(b.id) from ck.rencana_baris b join ck.rencana_produksi h on h.id=b.rencana_id
+      where b.produk_id=${uuid(acuan.produk_id)} and h.tanggal=(now() at time zone 'Asia/Jakarta')::date;
       commit;
     `);
-    return { rencanaId, kecil, besar };
+    return rencanaId;
   }
 
   function ukurBeranda() {
@@ -115,6 +123,9 @@ export async function fixtureSatuHari() {
     `);
   }
 
-  return { hari, rpc, nama, namaTepung, namaWadah, tepung, wadah, pemasok, supplierId, pembeli, pembeliId, label,
-    baca, siapkanRencana, ukurBeranda, storageState: storageUji(sesi) };
+  return {
+    hari, rpc, nama, namaTepung, namaWadah, tepung, wadah, pemasok, supplierId, pembeli, pembeliId, label, acuan, packing,
+    baca, permintaan, katalogAktif, siapkanRencana, ukurBeranda, storageState: storageUji(sesi),
+    aktifkanSebagaiOwner: () => rpcOwner("ck_aktifkan_resep", { versi_id: acuan.versi_id, alasan_perubahan: "Fixture alur satu hari" }),
+  };
 }

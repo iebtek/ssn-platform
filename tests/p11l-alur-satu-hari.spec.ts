@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { fixtureSatuHari } from "./p11l-fixture";
+import { fixtureSatuHari, peranAlur } from "./p11l-fixture";
+import { simpanRencanaSebagaiOperator } from "./p11o-rencana";
 
 const ck = "/central-kitchen/";
 const foto = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aEksAAAAASUVORK5CYII=", "base64");
@@ -11,9 +12,12 @@ type Beranda = {
   penjualan: { tanggal: string; nilai: number }[];
 };
 
-test("P11l · PO sampai penjualan satu hari, saldo dan modal konsisten antarmenu", async ({ browser }, info) => {
-  test.skip(info.project.name === "webkit-360", "P11l dijalankan di Chromium 360 dan 1280.");
-  const f = await fixtureSatuHari();
+for (const peran of peranAlur) test(
+  peran === "owner" ? "P11l · PO sampai penjualan satu hari, saldo dan modal konsisten antarmenu"
+    : "P11o · alur satu hari dan batas akses " + (peran === "manager" ? "Manager" : "Inventory"),
+  async ({ browser, viewport }, info) => {
+  test.skip(peran !== "owner" && info.project.name === "chromium-1280", "Peran operator diuji di dua mesin browser HP.");
+  const f = await fixtureSatuHari(peran);
   const context = await browser.newContext({ ...info.project.use, storageState: f.storageState, colorScheme: "light" });
   try {
     const page = await context.newPage();
@@ -22,6 +26,13 @@ test("P11l · PO sampai penjualan satu hari, saldo dan modal konsisten antarmenu
     const pesan = (teks: string | RegExp) => expect(page.getByRole("status").filter({ hasText: teks })).toBeVisible();
     const barisBarang = (nama: string) => page.getByTestId("baris-barang").filter({ hasText: nama });
     const stok = (id: string) => f.baca<{ saldo: number; harga_modal: number | null }[]>("ck_daftar_stok?item_id=eq." + id);
+    async function ditolak(rpc: string, data: object, pesanBisnis?: string) {
+      const hasil = await f.permintaan("rpc/" + rpc, data);
+      expect(hasil.status, rpc).toBe(pesanBisnis ? 400 : 403);
+      expect(await hasil.json(), rpc).toMatchObject(pesanBisnis
+        ? { code: "P0001", message: pesanBisnis }
+        : { code: "42501", message: "AKSES_DITOLAK" });
+    }
     async function konfirmasi(aksi: string, ok = "Ya, Simpan") {
       await tombol(aksi).click();
       const dialog = page.getByRole("alertdialog");
@@ -61,6 +72,8 @@ test("P11l · PO sampai penjualan satu hari, saldo dan modal konsisten antarmenu
       await expect(page.locator("dt").filter({ hasText: /^Stok sekarang$/ }).locator("..").locator("dd p").first()).toHaveText(saldo);
     }
 
+    expect(await f.baca("rpc/peran_saya")).toBe(peran);
+
     const sebelum = await test.step("Ambil angka Beranda sebelum transaksi", () => beranda());
     const setelahFaktur = await test.step("PO diterima lewat Faktur dan stok bahan bertambah", async () => {
       await page.goto(ck + "purchase-order/");
@@ -91,7 +104,7 @@ test("P11l · PO sampai penjualan satu hari, saldo dan modal konsisten antarmenu
         await baris.getByLabel("Harga Beli", { exact: true }).fill(harga);
       }
       await konfirmasi("Simpan Final");
-      await expect(tombol("Void")).toBeEnabled();
+      await expect(tombol("Void")).toBeEnabled({ timeout: 20_000 });
       const [faktur] = await f.baca<{ status: string; total: number }[]>("ck_faktur?supplier_id=eq." + f.supplierId);
       expect(faktur).toMatchObject({ status: "Diterima", total: 1040 });
       expect((await f.baca<{ status: string }[]>("ck_purchase_order?id=eq." + po.id))[0]?.status).toBe("Diterima");
@@ -104,12 +117,62 @@ test("P11l · PO sampai penjualan satu hari, saldo dan modal konsisten antarmenu
       return angka;
     });
 
-    const { angka: setelahProduksi, kecil, besar } = await test.step("Rencana → masak → dua kemasan, Gagal QC, Log selesai", async () => {
-      const { rencanaId, kecil, besar } = await f.siapkanRencana();
+    const { kecil, besar } = await test.step("Acuan resep dan batas hak aktivasi", async () => {
+      if (peran === "owner") {
+        await f.aktifkanSebagaiOwner();
+      } else {
+        const identitas = { nama: f.nama + " Uji", jenis: "Sub Produk", satuan_hasil: "g" };
+        const aktivasi = { versi_id: f.acuan.versi_id, alasan_perubahan: "Uji batas hak" };
+        await page.goto(ck + "acuan-produksi/");
+        await page.getByRole("searchbox", { name: "Cari produk atau bahan" }).fill(f.nama);
+        const ubah = tombol("Ubah " + f.nama);
+        await expect(ubah).toBeVisible();
+        if (peran === "inventory") {
+          await expect(tombol("Acuan Baru")).toHaveCount(0);
+          await ditolak("ck_acuan_baru", identitas);
+        } else {
+          await expect(tombol("Acuan Baru")).toBeEnabled({ timeout: 20_000 });
+        }
+        await ubah.click();
+        await expect(tombol("Simpan Draf")).toBeEnabled({ timeout: 20_000 });
+        await expect(page.getByLabel("Takaran " + f.namaTepung, { exact: true })).toHaveValue("80");
+        if (peran === "manager") {
+          await tombol("Aktifkan").click();
+          const dialog = page.getByRole("dialog", { name: "Aktifkan resep" });
+          await dialog.getByLabel("Alasan perubahan").fill("Versi pertama uji Manager");
+          await dialog.getByRole("button", { name: "Aktifkan versi", exact: true }).click();
+          await expect(page.getByText("Versi 1 berhasil diaktifkan.")).toBeVisible();
+        } else {
+          await expect(tombol("Aktifkan")).toHaveCount(0);
+          await ditolak("ck_aktifkan_resep", aktivasi);
+          await tombol("Simpan Draf").click();
+          await expect(page.getByText("Draf versi 1 tersimpan.")).toBeVisible();
+          await f.aktifkanSebagaiOwner();
+
+          await page.goto(ck + "acuan-packing/");
+          await page.getByRole("searchbox", { name: "Cari packing" }).fill(f.label[0]);
+          await tombol("Ubah " + f.label[0]).click();
+          await expect(tombol("Simpan")).toBeVisible();
+          await expect(tombol("Hapus")).toHaveCount(0);
+          await ditolak("ck_hapus_acuan_packing", { id: f.packing[0] });
+        }
+      }
+      return f.katalogAktif();
+    });
+
+    if (peran !== "owner") {
+      await test.step("Peran operator menyimpan Rencana melalui layar", () => simpanRencanaSebagaiOperator(page, f, info));
+    }
+
+    const setelahProduksi = await test.step("Rencana → masak → dua kemasan, Gagal QC, Log selesai", async () => {
+      const rencanaId = f.siapkanRencana(kecil, besar);
       await page.goto(ck + "rencana-produksi/");
       await isi("Cari tanggal atau produk").fill(f.nama);
       const baris = page.getByRole("table", { name: "Rencana Produksi" }).getByRole("row").filter({ hasText: f.nama });
-      await baris.getByRole("button", { name: /^Lihat rencana/ }).click();
+      const hariTampil = new Intl.DateTimeFormat("id-ID", {
+        day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC",
+      }).format(new Date(f.hari + "T00:00:00Z"));
+      await baris.getByRole("button", { name: "Lihat rencana " + hariTampil, exact: true }).click();
       const produk = page.locator('[data-slot="card"]').filter({
         has: page.getByRole("heading", { name: "Produk yang Dimasak", exact: true }),
       });
@@ -126,7 +189,9 @@ test("P11l · PO sampai penjualan satu hari, saldo dan modal konsisten antarmenu
       await page.goto(ck + "log-produksi/");
       await isi("Cari nomor atau produk").fill(f.nama);
       await tombol("Catat hasil masak " + f.nama).click();
-      await isi("Hasil Real").fill("100");
+      const hasilReal = isi("Hasil Real");
+      await hasilReal.pressSequentially("100");
+      await expect(hasilReal).toHaveValue("100");
       await konfirmasi("Simpan hasil masak");
       await pesan(/tersimpan sebagai Dimasak/);
       await expect(isi("Dipacking " + f.label[0])).toHaveValue("4");
@@ -148,6 +213,11 @@ test("P11l · PO sampai penjualan satu hari, saldo dan modal konsisten antarmenu
       await expect(terbuang.getByRole("textbox", { name: "Jumlah " + kecil.nama, exact: true })).toHaveValue("1");
       await expect(terbuang.getByRole("textbox", { name: /^Alasan / })).toHaveValue("Gagal QC");
       await expect(page.getByRole("link", { name: /^Log LP-/ })).toBeVisible();
+      await expect(tombol("Void")).toHaveCount(0);
+      const idTerbuang = new URL(page.url()).searchParams.get("id");
+      expect(idTerbuang).toBeTruthy();
+      await ditolak("ck_void_terbuang", { id: idTerbuang, alasan_void: "Uji batas Void" },
+        "Stok Terbuang Gagal QC hanya dapat di-Void lewat Log Produksi.");
 
       await bukaStok(kecil.nama, kecil.id, "3 " + kecil.satuan_hasil);
       await bukaStok(besar.nama, besar.id, "3 " + besar.satuan_hasil);
@@ -156,7 +226,7 @@ test("P11l · PO sampai penjualan satu hari, saldo dan modal konsisten antarmenu
       const angka = await beranda("Selesai");
       expect(angka.status).toBe("Selesai");
       expect(angka.stok - setelahFaktur.stok, "Nilai stok turun sebesar modal satu kemasan gagal QC").toBe(-82);
-      return { angka, kecil, besar };
+      return angka;
     });
 
     await test.step("Nota final mengurangi stok dan bisa dibuka dari pergerakan Terjual", async () => {
@@ -170,10 +240,27 @@ test("P11l · PO sampai penjualan satu hari, saldo dan modal konsisten antarmenu
       await dialog.getByRole("checkbox", { name: kecil.nama, exact: true }).check();
       await tombol("Terapkan").click();
       await page.getByLabel("Jumlah " + kecil.nama, { exact: true }).fill("2");
+      const hargaBaris = page.getByLabel("Harga Jual " + kecil.nama, { exact: true });
+      const hargaJual = peran === "manager" ? 150 : 125;
+      if (peran === "inventory") {
+        await expect(hargaBaris).toHaveCount(0);
+        await expect(page.getByRole("table", { name: "Barang Dijual" }).getByRole("cell", { name: "Rp125", exact: true })).toBeVisible();
+        await ditolak("ck_final_penjualan", {
+          tanggal: f.hari, pembeli_id: f.pembeliId,
+          baris: [{ jenis_item: "produk", item_id: kecil.id, qty: 2, harga: 98765, harga_diubah: true }],
+        }, "Harga baris hanya bisa diubah Owner atau Manager.");
+        expect(await f.baca("ck_penjualan?pembeli_id=eq." + f.pembeliId)).toEqual([]);
+        await expect(page.getByText("Rp98.765", { exact: true })).toHaveCount(0);
+      } else {
+        await expect(hargaBaris).toHaveValue("125");
+        if (peran === "manager") await hargaBaris.fill(String(hargaJual));
+      }
       await konfirmasi("Final");
       await pesan(/tersimpan\./);
       const [nota] = await f.baca<{ id: string; nomor: string; status: string; total: number }[]>("ck_penjualan?pembeli_id=eq." + f.pembeliId);
-      expect(nota).toMatchObject({ status: "Final", total: 250 });
+      expect(nota).toMatchObject({ status: "Final", total: 2 * hargaJual });
+      const [rincian] = await f.baca<{ harga: number; harga_diubah: boolean }[]>("ck_penjualan_baris?penjualan_id=eq." + nota.id);
+      expect(rincian).toMatchObject({ harga: hargaJual, harga_diubah: peran === "manager" });
       await bukaStok(kecil.nama, kecil.id, "1 " + kecil.satuan_hasil);
       const terjual = page.getByRole("row").filter({ has: page.getByRole("cell", { name: "Terjual", exact: true }) });
       await expect(terjual).toContainText("−2");
@@ -181,8 +268,19 @@ test("P11l · PO sampai penjualan satu hari, saldo dan modal konsisten antarmenu
       await expect(page).toHaveURL(ck + "penjualan-ke-outlet/?id=" + nota.id + "&stok=" + kecil.id);
       await expect(page.getByRole("table", { name: "Barang Dijual" })).toContainText(kecil.nama);
       const akhir = await beranda("Selesai");
-      expect(akhir.jual - sebelum.jual, "Penjualan hari ini bertambah sebesar total nota").toBe(250);
+      expect(akhir.jual - sebelum.jual, "Penjualan hari ini bertambah sebesar total nota").toBe(2 * hargaJual);
       expect(akhir.stok - setelahProduksi.stok, "Nilai stok berkurang sebesar modal dua kemasan yang terjual").toBe(-164);
+
+      if (peran !== "owner") {
+        await page.goto(ck + "penjualan-ke-outlet/?id=" + nota.id);
+        await tombol("Void").click();
+        const voidNota = page.getByRole("alertdialog");
+        await voidNota.getByLabel("Alasan Void").fill("Uji pembatalan penjualan");
+        await voidNota.getByRole("button", { name: "Void dokumen", exact: true }).click();
+        await pesan(/dibatalkan\./);
+        expect((await stok(kecil.id))[0]?.saldo).toBe(3);
+        expect(f.ukurBeranda().jual - sebelum.jual).toBe(0);
+      }
     });
 
     await test.step("Harga Produk menampilkan HPP kedua kemasan dari harga Faktur", async () => {
@@ -190,8 +288,19 @@ test("P11l · PO sampai penjualan satu hari, saldo dan modal konsisten antarmenu
       const tabel = page.getByRole("table", { name: "Harga Produk" });
       for (const [varian, modal] of [[kecil, "Rp82"], [besar, "Rp162"]] as const) {
         await page.getByRole("searchbox", { name: "Cari barang" }).fill(varian.nama);
-        const baris = tabel.getByRole("row").filter({ has: page.getByLabel("Harga Jual " + varian.nama, { exact: true }) });
-        await expect(baris.getByText(info.project.name === "chromium-360" ? "Modal " + modal : modal, { exact: true })).toBeVisible();
+        const input = page.getByLabel("Harga Jual " + varian.nama, { exact: true });
+        const baris = tabel.getByRole("row").filter({ has: page.getByText(f.label[varian.id === kecil.id ? 0 : 1], { exact: true }) });
+        await expect(baris.getByText(viewport?.width === 360 ? "Modal " + modal : modal, { exact: true })).toBeVisible();
+        if (peran !== "owner") {
+          await expect(input).toHaveCount(0);
+          await expect(tombol("Simpan")).toHaveCount(0);
+        }
+      }
+      if (peran !== "owner") {
+        await ditolak("ck_ubah_harga_jual", { jenis_item: "produk", item_id: kecil.id, harga: 98765 });
+        const [harga] = await f.baca<{ harga_jual: number; harga_modal: number }[]>("ck_harga_produk?item_id=eq." + kecil.id);
+        expect(harga).toMatchObject({ harga_jual: 125, harga_modal: 82 });
+        await expect(page.getByText("Rp98.765", { exact: true })).toHaveCount(0);
       }
     });
   } finally {
