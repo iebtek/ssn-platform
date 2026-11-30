@@ -145,6 +145,42 @@ const path = (slug) => slug === "detail-stok"
 const tombol = (page, name) => page.getByRole("button", { name, exact: true });
 const timeout = { timeout: 25_000 };
 const ms = (awal) => Math.round(performance.now() - awal);
+const profilSesi = process.argv.includes("--profil-sesi");
+const profil = profilSesi || process.argv.includes("--profil");
+const jedaMenu = Number(process.argv.find((arg) => arg.startsWith("--jeda-menu="))?.split("=")[1] ?? 0);
+if (!Number.isFinite(jedaMenu) || jedaMenu < 0) throw Error("--jeda-menu harus berupa milidetik non-negatif.");
+const hemat = process.argv.find((arg) => arg.startsWith("--hemat="))?.split("=")[1];
+if (hemat && !["save-data", "slow-2g", "2g"].includes(hemat)) throw Error("--hemat menerima save-data, slow-2g, atau 2g.");
+
+async function tandaProfil(page, cdp) {
+  const { metrics } = await cdp.send("Performance.getMetrics");
+  return { mulai: await page.evaluate(() => performance.now()),
+    js: metrics.find(({ name }) => name === "ScriptDuration")?.value ?? 0 };
+}
+
+async function profilJaringan(page, cdp, tanda) {
+  const { metrics } = await cdp.send("Performance.getMetrics");
+  const daftar = await page.evaluate((mulai) => performance.getEntriesByType("resource")
+    .filter((r) => r.responseEnd > mulai)
+    .map((r) => ({ url: r.name, awal: Math.max(r.fetchStart, mulai), akhir: r.responseEnd, byte: r.transferSize })), tanda.mulai);
+  const ringkas = (masuk) => {
+    const terpilih = daftar.filter(({ url }) => masuk(new URL(url)));
+    let batas = 0;
+    let sibuk = 0;
+    for (const { awal, akhir } of terpilih.sort((a, b) => a.awal - b.awal)) {
+      sibuk += Math.max(0, akhir - Math.max(batas, awal));
+      batas = Math.max(akhir, batas);
+    }
+    return { ms: Math.round(sibuk), byte: terpilih.reduce((total, r) => total + r.byte, 0), jumlah: terpilih.length };
+  };
+  return {
+    js: Math.round(((metrics.find(({ name }) => name === "ScriptDuration")?.value ?? 0) - tanda.js) * 1000),
+    chunk: ringkas((u) => u.origin === alamat && /^\/_next\/.+\.js$/.test(u.pathname)),
+    rute: ringkas((u) => u.origin === alamat && u.pathname.startsWith(ck) && u.pathname.endsWith(".txt")),
+    db: ringkas((u) => u.origin === api && u.pathname.startsWith("/rest/v1/")),
+    rpc: ringkas((u) => u.origin === api && u.pathname.startsWith("/rest/v1/rpc/")),
+  };
+}
 async function siap(page, slug, nama) {
   if (!slug) return page.locator("[data-beranda-siap=true]").waitFor(timeout);
   if (slug === "detail-stok") return page.getByRole("heading", { name: "Pergerakan Stok", exact: true }).waitFor(timeout);
@@ -173,14 +209,18 @@ try {
     try {
       const page = await context.newPage();
       page.setDefaultTimeout(timeout.timeout);
+      if (hemat) await page.addInitScript((mode) => Object.defineProperty(navigator, "connection", {
+        value: Object.assign(new EventTarget(), { saveData: mode === "save-data", effectiveType: mode }),
+      }), hemat);
       const cdp = await context.newCDPSession(page);
       await cdp.send("Network.enable");
+      if (profil) await cdp.send("Performance.enable");
       await cdp.send("Network.emulateNetworkConditions", {
         offline: false, latency: 40, downloadThroughput: 9e6 / 8,
         uploadThroughput: 1.5e6 / 8, connectionType: "cellular4g",
       });
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-      return await pakai(page);
+      return await pakai(page, cdp);
     } finally {
       await context.close();
     }
@@ -192,7 +232,7 @@ try {
     await siap(page, slug, nama);
     return ms(awal);
   }
-  async function pindah(page, menu) {
+  async function pindah(page, menu, cdp) {
     const [slug, nama, grup] = menu;
     let aksi = tombol(page, "Lihat stok " + namaBahan);
     if (slug !== "detail-stok") {
@@ -204,10 +244,12 @@ try {
       }
       aksi = nav.getByRole("link", { name: nama, exact: true });
     }
+    const tanda = cdp && await tandaProfil(page, cdp);
     const awal = performance.now();
     await aksi.click();
     await siap(page, slug, nama);
-    return ms(awal);
+    const waktu = ms(awal);
+    return tanda ? { waktu, profil: await profilJaringan(page, cdp, tanda) } : waktu;
   }
   async function simpan(page, tombolSimpan, pesan, rpc) {
     const awal = performance.now();
@@ -262,27 +304,42 @@ try {
     return { rencana, masak, packing, nota };
   }
   const target = process.argv.find((arg) => arg.startsWith("--menu="))?.slice(7);
-  const ulang = process.argv.includes("--cek") ? 1 : 3;
-  for (let i = 1; i <= ulang; i++) {
+  const nomorPutaran = Number(process.argv.find((arg) => arg.startsWith("--putaran="))?.split("=")[1] ?? 0);
+  const awalPutaran = nomorPutaran || 1;
+  const akhirPutaran = nomorPutaran || (process.argv.includes("--cek") ? 1 : 3);
+  for (let i = awalPutaran; i <= akhirPutaran; i++) {
     console.log(JSON.stringify({ putaran: i, uptime: execFileSync("uptime", { encoding: "utf8" }).trim() }));
     for (const p of peran) {
+      if (profilSesi) {
+        const sesi = await halaman(p, async (page, cdp) => {
+          await buka(page, menus[0]);
+          const tanda = await tandaProfil(page, cdp);
+          await setTimeout(jedaMenu);
+          return profilJaringan(page, cdp, tanda);
+        });
+        console.log(JSON.stringify({ putaran: i, peran: p, sesi, jedaMenu }));
+        continue;
+      }
       if (!process.argv.includes("--simpan-saja")) {
         for (const menu of menus.filter(([slug]) => target === undefined || target === slug)) {
           const [slug] = menu;
           const cold = await halaman(p, (page) => buka(page, menu));
-          const [first, repeat] = await halaman(p, async (page) => {
+          const { first, repeat, idle, pindahProfil } = await halaman(p, async (page, cdp) => {
             const asal = slug === "detail-stok" ? menus[5] : slug ? menus[0] : menus[1];
             await buka(page, asal);
-            const first = await pindah(page, menu);
+            const tanda = profil && await tandaProfil(page, cdp);
+            if (jedaMenu) await setTimeout(jedaMenu);
+            const idle = tanda ? await profilJaringan(page, cdp, tanda) : undefined;
+            const pertama = await pindah(page, menu, profil ? cdp : undefined);
             if (slug === "detail-stok") {
               await page.getByRole("link", { name: "Kembali ke Inventori Stok", exact: true }).click();
               await siap(page, asal[0], asal[1]);
             } else {
               await pindah(page, asal);
             }
-            return [first, await pindah(page, menu)];
+            return { first: pertama.waktu ?? pertama, repeat: await pindah(page, menu), idle, pindahProfil: pertama.profil };
           });
-          console.log(JSON.stringify({ putaran: i, peran: p, layar: slug || "beranda", cold, first, repeat }));
+          console.log(JSON.stringify({ putaran: i, peran: p, layar: slug || "beranda", cold, first, repeat, idle, pindahProfil }));
         }
       }
       if (!process.argv.includes("--layar-saja") && target === undefined) {
