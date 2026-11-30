@@ -87,7 +87,9 @@ select throws_ok('select pg_temp.packing(5,1)','P0001',
  'Tambahkan minimal 1 Foto QC bila ada yang terbuang karena gagal QC atau kemasan tidak lolos QC.','foto QC wajib');
 select throws_ok('select pg_temp.packing(5,1,''["uji.jpg"]'')','P0001','Foto QC tidak tersedia untuk kejadian ini.','foto harus punya objek');
 reset role;
-insert into storage.objects(bucket_id,name) values('foto-qc',md5('p9l-inventory')::uuid||'/'||pg_temp.id('foto')||'.jpg');
+insert into storage.objects(bucket_id,name) values
+  ('foto-qc',md5('p9l-inventory')::uuid||'/'||pg_temp.id('foto')||'.jpg'),
+  ('foto-qc',md5('p9l-inventory')::uuid||'/'||pg_temp.id('foto-baru')||'.jpg');
 set local role authenticated;
 insert into simpan values ('kejadian',pg_temp.packing(5,1,jsonb_build_array(md5('p9l-inventory')::uuid||'/'||pg_temp.id('foto')||'.jpg'),2));
 select is((select data->>'status_qc' from simpan where nama='kejadian'),'Lolos sebagian','QC sebagian');
@@ -163,7 +165,54 @@ select is_empty($$select 1 from ck_kartu_stok where dokumen_id=pg_temp.simpan_id
 select is_empty($$select 1 from ck_stok_saldo s left join ck_kartu_stok k using(jenis_item,item_id)
   group by s.jenis_item,s.item_id,s.saldo having s.saldo<>coalesce(sum(k.perubahan),0)$$,'saldo sama dengan jumlah kartu');
 
+-- P11d: PIC boleh kosong hanya selama Draf.
+insert into simpan values ('draf-pic',ck_simpan_rencana(jsonb_build_object(
+  'tanggal',pg_temp.hari()+4,'draf',true,'baris',
+  jsonb_build_array(jsonb_build_object('produk_id',pg_temp.id('sub'),'batch',1,'pic',' ')))));
+select is(ck_rencana(jsonb_build_object('id',pg_temp.simpan_id('draf-pic')))#>>'{0,baris,0,pic}',
+  null::text,'Draf menyimpan PIC kosong');
+select throws_ok($$select ck_simpan_rencana(jsonb_build_object('id',pg_temp.simpan_id('draf-pic'),'tanggal',pg_temp.hari()+4,
+  'baris',jsonb_build_array(jsonb_build_object('produk_id',pg_temp.id('sub'),'batch',1,'pic',''))))$$,
+  'P0001','Isi PIC untuk setiap produk yang akan dimasak.','Simpan tetap menolak PIC kosong');
+select is(ck_simpan_rencana(jsonb_build_object('id',pg_temp.simpan_id('draf-pic'),'tanggal',pg_temp.hari()+4,
+  'baris',jsonb_build_array(jsonb_build_object('produk_id',pg_temp.id('sub'),'batch',1,'pic','Tim CK'))))->>'status',
+  'Aktif','Draf dengan PIC dapat diaktifkan');
+
+-- P11d: Koreksi pindah tanggal melewati patokan opname packing dan menjaga foto serta riwayat QC.
+insert into simpan values ('log-geser',ck_simpan_log_masak(jsonb_build_object(
+  'produk_id',pg_temp.id('utama'),'tanggal',pg_temp.hari(),'batch',1,'hasil_real',100)));
+insert into simpan values ('packing-geser',ck_simpan_packing(jsonb_build_object(
+  'log_id',pg_temp.simpan_id('log-geser'),'tanggal',pg_temp.hari()+1,'catatan_qc','Uji gagal',
+  'foto',jsonb_build_array(md5('p9l-inventory')::uuid||'/'||pg_temp.id('foto-baru')||'.jpg'),
+  'baris',jsonb_build_array(jsonb_build_object('varian_id',pg_temp.simpan_id('varian'),'jumlah',3,'tidak_lolos',1)))));
+insert into simpan select 'qc-lama',jsonb_build_object('id',data->>'stok_terbuang_id') from simpan where nama='packing-geser';
+select ck_simpan_opname(jsonb_build_object('tanggal',pg_temp.hari()+1,'baris',
+  jsonb_build_array(jsonb_build_object('item_id',pg_temp.id('botol'),'rincian_satuan',jsonb_build_object('pcs',10)))));
+insert into simpan values ('packing-koreksi',ck_simpan_packing(jsonb_build_object(
+  'id',pg_temp.simpan_id('packing-geser'),'log_id',pg_temp.simpan_id('log-geser'),'tanggal',pg_temp.hari()+2,
+  'baris',jsonb_build_array(jsonb_build_object('varian_id',pg_temp.simpan_id('varian'),'jumlah',3,'tidak_lolos',1)))));
+insert into simpan select 'qc-baru',jsonb_build_object('id',data->>'stok_terbuang_id') from simpan where nama='packing-koreksi';
+select results_eq($$select tanggal,perubahan::numeric from ck_kartu_stok where item_id=pg_temp.id('botol')
+  and jenis_mutasi='production-adjust' and kolom_daftar='Pakai Produksi'
+  and dokumen_id=pg_temp.simpan_id('packing-geser') order by tanggal$$,
+  $$values (pg_temp.hari()+1,3::numeric),(pg_temp.hari()+2,-3::numeric)$$,
+  'balik tanggal lama lalu catat penuh pada tanggal baru sebagai Koreksi');
+select is((select count(*) from ck_kartu_stok
+  where dokumen_id=pg_temp.simpan_id('packing-geser') and item_id=pg_temp.id('botol')
+  and kolom_daftar='Pakai Produksi'
+  and catatan=('Koreksi '||(ck_log_produksi(jsonb_build_object('id',pg_temp.simpan_id('log-geser')))#>>'{0,nomor}'))),
+  2::bigint,'dua catatan Koreksi menyimpan nomor Log');
+select is((select saldo::numeric from ck_stok_saldo where item_id=pg_temp.id('botol')),7::numeric,'opname tetap patokan setelah pindah tanggal');
+select is((select status from ck_stok_terbuang where id=pg_temp.simpan_id('qc-lama')),'Void','dokumen QC lama tetap tercatat sebagai Void');
+select is((select tanggal from ck_stok_terbuang where id=pg_temp.simpan_id('qc-baru')),pg_temp.hari()+2,'dokumen QC baru memakai tanggal koreksi');
+select is((ck_log_produksi(jsonb_build_object('id',pg_temp.simpan_id('log-geser')))#>>'{0,packing,0,foto,0}'),
+  md5('p9l-inventory')::uuid||'/'||pg_temp.id('foto-baru')||'.jpg','Foto QC ikut kejadian yang dikoreksi');
+select ck_void_log(jsonb_build_object('id',pg_temp.simpan_id('log-geser'),'alasan_void','Uji Void setelah koreksi tanggal'));
+select is((select saldo::numeric from ck_stok_saldo where item_id=pg_temp.id('botol')),10::numeric,'Void membalik packing pada tanggal baru saja');
+select is((select status from ck_stok_terbuang where id=pg_temp.simpan_id('qc-baru')),'Void','QC baru ikut Void');
+select ok(jsonb_array_length(ck_data_produksi()->'versi')>0,'Inventory dapat membaca katalog produksi');
 select set_config('request.jwt.claim.sub',md5('p9l-hrd')::uuid::text,true);
+select throws_ok('select ck_data_produksi()','42501','AKSES_DITOLAK','HRD tidak bisa membaca katalog produksi');
 select throws_ok('select ck_rencana()','42501','AKSES_DITOLAK','HRD tidak bisa membaca Rencana');
 select throws_ok('select ck_log_produksi()','42501','AKSES_DITOLAK','HRD tidak bisa membaca Log');
 select throws_ok($$select ck_simpan_log_masak('{}')$$,'42501','AKSES_DITOLAK','HRD tidak bisa menyimpan Log');
