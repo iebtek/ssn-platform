@@ -21,14 +21,15 @@ type KepalaRencana = {
   kebutuhan?: Kebutuhan[];
   baris: {
     id: string; produk_id: string; versi_id: string; batch: number; pic: string | null; prioritas: string | null;
-    alasan_void: string | null; void_nama?: string | null; void_pada?: string | null;
+    alasan_void: string | null; batch_void?: number; alasan_void_sisa?: string | null; void_nama?: string | null; void_pada?: string | null;
     packing: { varian_id: string; jumlah: number }[]; sisa_belum_dikemas?: number;
   }[];
 };
 
 type DataLog = {
   id: string; nomor: string; tanggal: string; produk_id: string; rencana_baris_id: string | null;
-  batch: number; hasil_real: number; status: "Dimasak" | "Dipacking" | "Selesai" | "Void";
+  batch: number; hasil_real: number; tidak_layak_masak?: number; foto_masak?: string[] | null;
+  stok_terbuang_masak_id?: string | null; stok_terbuang_masak_nomor?: string | null; status: "Dimasak" | "Dipacking" | "Selesai" | "Void";
   status_qc: string | null; alasan_void: string | null;
   versi_id?: string; hasil_sampingan_id?: string | null; hasil_sampingan_qty?: number;
   pic_masak?: string | null; catatan?: string; dibuat_nama?: string | null; catatan_selesai?: string | null;
@@ -45,12 +46,12 @@ type Peringatan = { item_id: string; barang: string; saldo_sesudah: number };
 type HasilTulis = { id: string; peringatan?: Peringatan[] };
 type InputMasak = {
   id?: string; produk_id: string; rencana_baris_id?: string; tanggal: string; batch: number;
-  hasil_real: number; hasil_sampingan_qty: number; pic_masak: string; catatan: string;
+  hasil_real: number; tidak_layak_masak: number; foto: string[]; hasil_sampingan_qty: number; pic_masak: string; catatan: string;
   bahan: { urutan: number; berat_sebelum?: number; berat_sesudah?: number }[];
 };
 type InputPacking = {
   id?: string; log_id: string; tanggal: string; pic: string; jumlah_terbuang: number; diisi_terbuang: boolean;
-  catatan_qc: string; foto: string[]; baris: { varian_id: string; jumlah: number; tidak_lolos: number }[];
+  catatan_qc: string; foto: string[]; baris: { varian_id: string; layak_jual: number; tidak_layak: number }[];
 };
 type Produksi = {
   ck_data_produksi: [object, { versi: ResepProduksi[]; barang: BarangProduksi[] }];
@@ -86,6 +87,7 @@ export function dataBarang(katalog: KatalogProduksi, id: string): BarangProduksi
 function barisRencana(h: KepalaRencana): Rencana[] {
   return h.baris.map((r) => ({
     id: r.id, kepalaId: h.id, tanggal: h.tanggal, produk: r.produk_id, versiId: r.versi_id, batch: r.batch,
+    batchVoid: r.batch_void, alasanVoidSisa: r.alasan_void_sisa ?? undefined,
     pic: r.pic ?? "", prioritas: r.prioritas ?? "", dibuatOleh: h.dibuat_nama ?? undefined, void: !!r.alasan_void,
     alasanVoid: r.alasan_void ?? undefined, pelakuVoid: r.void_nama ?? undefined, waktuVoid: r.void_pada ?? undefined,
     packing: Object.fromEntries(r.packing.map((p) => [p.varian_id, p.jumlah])),
@@ -103,7 +105,8 @@ export async function detailRencana(id: string) {
 export function dariDataLog(d: DataLog): Log {
   const hasilSampingan = d.hasil_sampingan_qty ?? 0;
   const masak: LogMasak = {
-    tanggal: d.tanggal, batch: d.batch, hasil: d.hasil_real, pic: d.pic_masak ?? "", catatan: d.catatan ?? "",
+    tanggal: d.tanggal, batch: d.batch, hasil: d.hasil_real, tidakLayak: d.tidak_layak_masak ?? 0, foto: d.foto_masak ?? [],
+    terbuangId: d.stok_terbuang_masak_id ?? undefined, terbuangNomor: d.stok_terbuang_masak_nomor ?? undefined, pic: d.pic_masak ?? "", catatan: d.catatan ?? "",
     timbang: Object.fromEntries((d.bahan ?? []).flatMap((b) => b.berat_sesudah === null ? [] : [[b.item_id, b.berat_sesudah]])),
     sebelum: Object.fromEntries((d.bahan ?? []).map((b) => [b.item_id, b.berat_sebelum])),
     sampingan: d.hasil_sampingan_id && hasilSampingan > 0 ? [{ barang: d.hasil_sampingan_id, jumlah: hasilSampingan }] : [],

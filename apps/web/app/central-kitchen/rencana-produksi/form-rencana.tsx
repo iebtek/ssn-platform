@@ -57,11 +57,13 @@ export function FormRencana({ master, tanggalAwal, idAwal, daftar, logs, kembali
     packing: Object.fromEntries(Object.entries(r.packing ?? {}).map(([id, nilai]) => [id, formatNumber(nilai)])),
   });
   const baris = edit ?? tersimpan.map(isian);
-  const logRencana = (r: Pick<Rencana, "id">) => r.id ? logs.find((l) => l.rencanaId === r.id && !l.alasanVoid) : undefined;
-  const dikunci = (r: Pick<Rencana, "id">) => !!logRencana(r);
-  const sudahDimasak = tersimpan.filter(dikunci);
-  const akanBatal = tersimpan.filter((r) => !dikunci(r));
+  const logRencana = (r: Pick<Rencana, "id">) => logs.filter((l) => l.rencanaId === r.id && statusLog(l) !== "Void");
+  const batchMasak = (r: Pick<Rencana, "id">) => logRencana(r).reduce((total, l) => total + l.masak.batch, 0);
+  const dikunci = (r: Pick<Rencana, "id" | "batchVoid">) => logRencana(r).length > 0 || !!r.batchVoid;
+  const sudahDimasak = tersimpan.filter((r) => batchMasak(r) > 0);
+  const akanBatal = tersimpan.filter((r) => batchMasak(r) + (r.batchVoid ?? 0) < r.batch);
   const dibatalkan = dibuat ? dokumen.filter((r) => r.void) : [];
+  const adaSisaSebagian = akanBatal.some((r) => batchMasak(r) > 0);
   const bisaVoid = !draf && !final && akanBatal.length > 0;
   const namaProduk = (daftar: Rencana[]) => daftar.map((r) => dataBarang(katalog, r.produk).nama).join(", ");
   const jumlahBatal = formatNumber(akanBatal.length) + " produk";
@@ -185,7 +187,8 @@ export function FormRencana({ master, tanggalAwal, idAwal, daftar, logs, kembali
                 <p className="break-words whitespace-normal text-xs text-muted-foreground">
                   {[r.alasanVoid, r.pelakuVoid, r.waktuVoid && waktuVoid.format(new Date(r.waktuVoid))].filter(Boolean).join(" · ")}
                 </p></> :
-                <p className="truncate text-xs text-muted-foreground">{p.jenis === "Sub Produk" && "Sub Produk · "}± {jumlahSatuan(hasilRencana(katalog, angka), p.satuan)} · {statusLog(logRencana(r))}{kunci && ", terkunci"}</p>}</div>,
+                <p className="truncate text-xs text-muted-foreground">{p.jenis === "Sub Produk" && "Sub Produk · "}± {jumlahSatuan(hasilRencana(katalog, angka), p.satuan)} · {formatNumber(batchMasak(r))}/{formatNumber(angka.batch)} batch{logRencana(r).length > 0 && " · " + statusLog(logRencana(r)[0])}{kunci && ", terkunci"}</p>}
+              {!r.void && r.batchVoid ? <p className="text-xs text-muted-foreground">{r.batchVoid} batch Void · {r.alasanVoidSisa}</p> : null}</div>,
             <div key="batch" className="ml-auto w-20 max-sm:w-full"><Angka label={"Batch " + p.nama} nilai={r.batch} desimal={0} disabled={bacaSaja} ubah={(batch) => ubah(r.produk, { batch })} /></div>,
             <div key="pic" className="w-40 max-sm:w-full"><PIC label={"PIC " + p.nama} nilai={r.pic} disabled={bacaSaja} ubah={(pic) => ubah(r.produk, { pic })} /></div>,
             <div key="prioritas" className="w-28 max-sm:w-full"><Pilih label={"Prioritas " + p.nama} nilai={r.prioritas} disabled={bacaSaja}
@@ -218,7 +221,7 @@ export function FormRencana({ master, tanggalAwal, idAwal, daftar, logs, kembali
       }} />
     <DialogVoid open={konfirmasi} nama="Rencana"
       deskripsi={sudahDimasak.length
-        ? jumlahBatal + " belum dimasak akan dibatalkan: " + namaProduk(akanBatal) + ". " +
+        ? (adaSisaSebagian ? "Sisa batch akan dibatalkan untuk " + jumlahBatal : jumlahBatal + " belum dimasak akan dibatalkan") + ": " + namaProduk(akanBatal) + ". " +
           formatNumber(sudahDimasak.length) + " produk sudah dimasak tetap berjalan: " + namaProduk(sudahDimasak) +
           ". Untuk membatalkannya, Void Log-nya."
         : "Produk yang belum dimasak dibatalkan. Log yang sudah tercatat tetap tersedia."}

@@ -31,16 +31,16 @@ test("Hasil vs Standar menampilkan kelebihan bertanda dan tetap menghitung kekur
   await page.getByRole("combobox", { name: "Produk", exact: true }).click();
   await page.getByRole("option", { name: uji.nama, exact: true }).click();
   const hasil = page.getByRole("textbox", { name: "Hasil Real", exact: true });
-  const kartu = ringkasan(page, "Hasil vs Standar");
+  const kartu = ringkasan(page, "Ringkasan masak");
   await hasil.fill("25875");
-  await expect(nilai(kartu, lebih)).toHaveText("+875 g");
-  await expect(nilai(kartu, "Kurang")).toHaveCount(0);
+  await expect(nilai(kartu, "Selisih hasil real dari standar")).toHaveText("+875 g");
+  await expect(nilai(kartu, "Total tidak terpakai")).toHaveText("0 g (0%)");
   await expect(kartu.getByText("Dalam toleransi 5%", { exact: true })).toBeVisible();
   await expect(kartu.getByText(/^Di atas toleransi/)).toHaveCount(0);
   await tangkap(page, info, kartu, "hasil-vs-standar");
 
   await hasil.fill("24500");
-  await expect(nilai(kartu, "Kurang")).toHaveText("500 g · 2%");
+  await expect(nilai(kartu, "Selisih hasil real dari standar")).toHaveText("−500 g (2%)");
   await expect(nilai(kartu, lebih)).toHaveCount(0);
 });
 

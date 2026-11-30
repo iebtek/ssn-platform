@@ -125,9 +125,9 @@ export function validasiPackingLog(jenis: ResepLog["jenis"], tanggalMasak: strin
   return null;
 }
 
-export function validasiSelesaiLog(jenis: ResepLog["jenis"], masakTersimpan: boolean, jumlahPacking: number, diAtas: boolean, catatan: string) {
+export function validasiSelesaiLog(jenis: ResepLog["jenis"], masakTersimpan: boolean, jumlahPacking: number, diAtas: boolean, catatan: string, hasilLayak?: number) {
   if (!masakTersimpan) return "Simpan hasil masak sebelum menyelesaikan Log.";
-  if (jenis === "Produk" && !jumlahPacking) return "Simpan packing sebelum menyelesaikan Log.";
+  if (jenis === "Produk" && !jumlahPacking && hasilLayak !== 0) return "Simpan packing sebelum menyelesaikan Log.";
   if (jenis === "Sub Produk" && jumlahPacking) return "Sub Produk tidak punya kemasan jual.";
   return diAtas && !catatan.trim() ? "Isi Catatan bila waste di atas toleransi." : null;
 }
