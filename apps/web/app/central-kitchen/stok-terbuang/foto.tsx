@@ -52,7 +52,7 @@ export function FotoTerbuang({
   }, [sumber]);
 
   return (
-    <div className="flex min-w-32 flex-wrap items-center gap-2">
+    <div className="flex min-w-32 flex-wrap items-center gap-2 max-sm:min-w-0 max-sm:whitespace-normal">
       {url && (
         <>
           <Button

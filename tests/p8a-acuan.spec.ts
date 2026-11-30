@@ -1,4 +1,5 @@
 import { acuanContohUntukTes } from "./p11c-contoh-fixture";
+import { cekKartuBarangHP, cekTabKartu, gambarKartu } from "./cek-kartu-barang-hp";
 import { randomUUID } from "node:crypto";
 import { auditAksesibilitas } from "./audit-aksesibilitas";
 import { test, expect, type Locator, type Page, type TestInfo } from "@playwright/test";
@@ -172,6 +173,13 @@ ujiOwner("Owner menyimpan Acuan Packing dan melihatnya di pemilih kemasan", asyn
   await jumlahBotol.fill("9000000000000000");
   await cekKotakRingkasan(page);
   await jumlahBotol.fill("1");
+  const komposisiHP = page.getByRole("table", { name: "Komposisi", exact: true });
+  if (page.viewportSize()!.width === 360) {
+    await cekKartuBarangHP(komposisiHP);
+    const baris = komposisiHP.getByRole("row").filter({ has: jumlahBotol });
+    await cekTabKartu(jumlahBotol, baris.getByRole("button", { name: /^Hapus / }));
+  }
+  await gambarKartu(page, komposisiHP, "acuan-packing");
   await bukti(page, info, "packing-form");
   await tombol(page, "Batal").click();
   await tombol(page, "Tambah Acuan Packing").click();
@@ -255,9 +263,28 @@ ujiOwner("Owner menyimpan draf, mengaktifkan revisi, dan memeriksa versi lama", 
   await page.goto("/central-kitchen/acuan-produksi/");
   const bilah = page.getByLabel("Aksi acuan");
   await tombol(page, "Ubah " + minyak).click();
+  const bahanHP = page.getByRole("table", { name: "Bahan masak", exact: true });
+  const kemasanHP = page.getByRole("table", { name: "Kemasan jual", exact: true });
+  if (page.viewportSize()!.width === 360) {
+    await cekKartuBarangHP(bahanHP);
+    await cekKartuBarangHP(kemasanHP);
+    const bahan = bahanHP.getByRole("row").filter({ has: page.getByRole("textbox", { name: /^Takaran / }) }).first();
+    await cekTabKartu(bahan.getByRole("textbox"), bahan.getByRole("checkbox"), bahan.getByRole("button", { name: /^Hapus / }));
+    const kemasan = kemasanHP.getByRole("row").filter({ has: page.getByRole("textbox", { name: /^Isi / }) }).first();
+    await cekTabKartu(kemasan.getByRole("textbox"), kemasan.getByRole("button", { name: /^Hapus / }));
+  }
+  await gambarKartu(page, bahanHP, "acuan-produksi");
+  await gambarKartu(page, kemasanHP, "acuan-kemasan");
   await tombol(page, "Atur Bahan").click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("columnheader", { name: "Jenis" })).toBeVisible();
+  const pemilih = dialog.getByRole("table", { name: "Pilih barang", exact: true });
+  if (page.viewportSize()!.width === 360) {
+    await cekKartuBarangHP(pemilih);
+    const centang = pemilih.locator("tbody").getByRole("checkbox");
+    await cekTabKartu(centang.nth(0), centang.nth(1));
+  }
+  await gambarKartu(page, pemilih, "acuan-pemilih");
   await bukti(page, info, "atur-bahan");
   await dialog.getByRole("searchbox", { name: "Cari barang" }).fill("tanpa harga");
   await dialog.getByRole("checkbox", { name: "Pilih semua hasil" }).check();

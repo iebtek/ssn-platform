@@ -1,3 +1,4 @@
+import { cekKartuBarangHP, cekTabKartu, gambarKartu } from "./cek-kartu-barang-hp";
 import { pembeliContohUntukTes } from "./p9i-pembeli-fixture";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
@@ -63,12 +64,29 @@ tesHarga("harga baru dipakai Penjualan dan stok kurang bisa difinalkan", async (
   await page.getByRole("option", { name: "Pembeli Umum Contoh" }).click();
   await tombol(page, "Atur Barang").click();
   const pilih = page.getByRole("dialog", { name: "Atur Barang" });
+  const pemilihBarang = pilih.getByRole("table", { name: "Pilihan barang" });
+  if (page.viewportSize()!.width === 360) {
+    await cekKartuBarangHP(pemilihBarang);
+    const centang = pemilihBarang.getByRole("checkbox");
+    await cekTabKartu(centang.nth(0), centang.nth(1));
+    const baris = pemilihBarang.getByRole("row").filter({ has: page.getByRole("checkbox", { name: minyak, exact: true }) });
+    await expect(baris.locator('span[aria-hidden="true"]').filter({ hasText: /^Satuan$/ })).toBeVisible();
+  }
+  await gambarKartu(page, pemilihBarang, "penjualan-pemilih");
   await expect(pilih.getByRole("checkbox", { name: "[Contoh] Adonan Wonton", exact: true })).toHaveCount(0);
   await expect(pilih.getByRole("checkbox", { name: "[Contoh] Wonton", exact: true })).toHaveCount(0);
   await pilih.getByRole("checkbox", { name: minyak, exact: true }).check();
   await pilih.getByRole("checkbox", { name: cup, exact: true }).check();
   await tombol(page, "Terapkan").click();
 
+  const rincian = page.getByRole("table", { name: "Barang Dijual" });
+  if (page.viewportSize()!.width === 360) {
+    await cekKartuBarangHP(rincian);
+    await cekTabKartu(rincian.getByLabel("Jumlah " + minyak, { exact: true }),
+      rincian.getByLabel("Harga Jual " + minyak, { exact: true }),
+      rincian.getByRole("button", { name: "Hapus " + minyak, exact: true }));
+  }
+  await gambarKartu(page, rincian, "penjualan-nota");
   await expect(page.getByLabel("Harga Jual " + minyak, { exact: true })).toHaveValue("19.000");
   await expect(page.getByLabel("Harga Jual " + cup, { exact: true })).toHaveValue("");
   await page.getByLabel("Jumlah " + minyak, { exact: true }).fill("15");
