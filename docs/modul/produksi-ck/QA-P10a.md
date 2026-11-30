@@ -13,3 +13,9 @@ Jalur lokal `ssn-ck-jalur-1`. Mockup disetujui dibuka di Chromium 360 dan 1280, 
 | Tangkapan layar | [Sembilan tangkapan tema terang](qa-screenshot/p10a/) untuk tiga daftar di 360 dan 1280. Pada 360 ada tangkapan kedua setelah menggeser tabel untuk melihat kolom total. Halaman tetap selebar viewport. |
 
 Pratinjau Staging, CI, dan perangkat iPhone asli belum diperiksa.
+
+## Revisi PM sebelum CI
+
+- SQL 8/8 lulus lagi dengan migrasi yang dikoreksi. Kedua view mempertahankan urutan dan nama bahan nonaktif, bahan yang dihapus lunak, serta produk nonaktif. Hanya baris tanpa master menghasilkan NULL.
+- Typecheck, lint, unit, dan build lulus. Chromium 360 dan 1280 meluluskan P10a 8/8 dan regresi Penjualan 2/2. Regresi membuka nota Void yang baru dibatalkan lewat ikon mata dan memeriksa nomor serta status di detailnya. Bukti [360](qa-screenshot/p10a/penjualan-360.png) dan [1280](qa-screenshot/p10a/penjualan-1280.png).
+- Penjaga langsung gagal di Purchase Order pada kedua lebar. Baris Void hanya memiliki tombol Aksi pada daftar campuran lokal. Faktur berbagi kondisi yang sama di komponen daftar, dan belum tercapai dalam run karena pemeriksaan berhenti di Purchase Order. Perbaikannya masuk wilayah P10b.

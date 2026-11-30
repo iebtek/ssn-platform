@@ -226,6 +226,17 @@ test("P9t A · Final, Void, Cetak dan Hapus tetap di daftar Penjualan", async ({
   await expect(pesan(page, final + " dibatalkan.")).toBeVisible();
   await diDaftar();
 
+  const lihat = baris(page, final).getByRole("button", { name: "Lihat detail " + final, exact: true });
+  await expect(lihat.locator("svg.lucide-eye")).toBeVisible();
+  if (process.env.P10A_GAMBAR) {
+    await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p10a/penjualan-" + page.viewportSize()!.width + ".png",
+      animations: "disabled", scale: "css" });
+  }
+  await lihat.click();
+  const kepala = page.locator("[data-kepala-detail]");
+  await expect(kepala).toContainText(final);
+  await expect(kepala.getByText("Void", { exact: true })).toBeVisible();
+
   await page.evaluate(() => sessionStorage.removeItem("ssn:penjualan-contoh-p8f"));
   await page.reload();
   dialog = await konfirmasi(page, draf, "Hapus");
