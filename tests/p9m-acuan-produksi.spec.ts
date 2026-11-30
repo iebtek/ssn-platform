@@ -1,9 +1,11 @@
+import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { expect, test } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 
 test("Acuan memberi peringatan ketika hasil standar melampaui hasil real awal", async ({ page }, info) => {
+  await acuanContohUntukTes(page);
   await page.goto("/central-kitchen/acuan-produksi/");
   await page.getByRole("button", { name: "Ubah [Contoh] Bumbu Kencur", exact: true }).click();
   await page.getByLabel("Hasil standar per batch").fill("26000");

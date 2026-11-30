@@ -1,3 +1,4 @@
+import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
@@ -247,6 +248,7 @@ test("P9t A · Final, Void, Cetak dan Hapus tetap di daftar Penjualan", async ({
 });
 
 test("P9t A · Hapus produk tanpa versi tetap di daftar Acuan Produksi", async ({ page }) => {
+  await acuanContohUntukTes(page);
   const slug = "acuan-produksi";
   const nama = "[Contoh] Acuan P9t";
   const tombol = (name: string) => page.getByRole("button", { name, exact: true });

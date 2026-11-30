@@ -1,3 +1,4 @@
+import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
@@ -172,10 +173,12 @@ test("P9x · Void Rencana meminta alasan dan hanya membatalkan baris yang belum 
 
 test("P9x · Acuan Produksi yang sudah dipakai bisa dinonaktifkan sekali", async ({ page }, info) => {
   await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
+  await acuanContohUntukTes(page);
   await page.goto(ck + "acuan-produksi/");
   await tombol(page, "Lihat [Contoh] Adonan Wonton").click();
   await tombol(page, "Hapus").click();
   const dialog = page.getByRole("alertdialog", { name: "Hapus produk?", exact: true });
+  await dialog.getByRole("button", { name: "Hapus produk", exact: true }).click();
   await expect(dialog).toContainText("tidak bisa dihapus karena sudah pernah dipakai");
   await expect(dialog.getByRole("button", { name: "Hapus produk", exact: true })).toHaveCount(0);
   await expect(dialog.getByRole("button", { name: "Batal", exact: true })).toBeFocused();
@@ -185,6 +188,7 @@ test("P9x · Acuan Produksi yang sudah dipakai bisa dinonaktifkan sekali", async
   await expect(page.getByText("Produk berhasil dinonaktifkan.", { exact: true })).toBeVisible();
   await expect(page.getByRole("table", { name: "Riwayat versi" })).toContainText("Versi 1");
   await tombol(page, "Hapus").click();
+  await dialog.getByRole("button", { name: "Hapus produk", exact: true }).click();
   await expect(dialog).toContainText("Produk sudah nonaktif.");
   await expect(dialog.getByRole("button")).toHaveText(["Batal"]);
 });

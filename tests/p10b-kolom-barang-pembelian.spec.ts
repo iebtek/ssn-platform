@@ -1,3 +1,4 @@
+import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
@@ -122,6 +123,7 @@ for (const menu of dokumen) {
 }
 
 test("Acuan Produksi · filter Jenis, Status, dan Draf dapat digabung", async ({ page }) => {
+  await acuanContohUntukTes(page);
   await page.goto(ck + "acuan-produksi/");
   const tombol = (name: string) => page.getByRole("button", { name, exact: true });
   const tabel = page.getByRole("table", { name: "Acuan Produksi", exact: true });
@@ -156,7 +158,9 @@ test("Acuan Produksi · filter Jenis, Status, dan Draf dapat digabung", async ({
 
   await tombol("Lihat " + adonan).click();
   await tombol("Hapus").click();
-  await page.getByRole("alertdialog", { name: "Hapus produk?" }).getByRole("button", { name: "Nonaktifkan" }).click();
+  const konfirmasi = page.getByRole("alertdialog", { name: "Hapus produk?" });
+  await konfirmasi.getByRole("button", { name: "Hapus produk", exact: true }).click();
+  await konfirmasi.getByRole("button", { name: "Nonaktifkan" }).click();
   await page.getByRole("link", { name: "Kembali ke Acuan Produksi", exact: true }).click();
   await pilih("Status", "Nonaktif");
   await expect(baris).toHaveCount(1);
