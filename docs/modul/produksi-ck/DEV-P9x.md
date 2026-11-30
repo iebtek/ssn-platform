@@ -31,8 +31,11 @@ Jalur aplikasi relatif ke `apps/web/app/central-kitchen/`. Nomor baris mengacu p
 | `tests/p9t-konfirmasi-di-daftar-a.spec.ts` | Menemukan konfirmasi Hapus produk Acuan terpisah dari pemilih bahan. |
 | `tests/p8a-acuan.spec.ts` | Memilih dialog Hapus kategori, produk dan packing, pesan penolakan pemakaian, serta tombol Batal di dialog packing. |
 | `tests/p8h1-filter-cetak.spec.ts` | Memilih dialog Hapus Acuan Packing berdasarkan judul dan peran baru, lalu kembali ke form lewat Batal. |
+| `tests/p8b-produksi.spec.ts` | Mengisi Alasan Void pada dua konfirmasi Rencana. Pemeriksaan status sesudah Void tetap berlaku pada tema terang dan gelap. |
+| `tests/p9y-void-log-rencana.spec.ts` | Mengisi alasan saat membatalkan sebagian atau seluruh rencana dan memeriksa tombol konfirmasi nonaktif saat alasan kosong. |
+
+Setelah rebase ke `10dfc1e`, DialogVoid menampilkan nama produk yang akan dibatalkan dan yang sudah dimasak sesuai P9y. Hanya baris yang dibatalkan mendapat alasan. Bila semua produk sudah dimasak, tombol Void hilang. Tes P9x memeriksa pesan jumlah produk setelah pembatalan sebagian.
 
 ## Sisa untuk PM
 
 - Integrasikan penyimpanan alasan Void Rencana ke skema fase 2 bersama penyimpanan Rencana. Saat ini alasannya tersimpan di data contoh.
-- Pada integrasi Rencana, `tests/p8b-produksi.spec.ts:598` dan `:630` perlu mengisi Alasan Void sebelum menekan tombol konfirmasi. Ini penambahan langkah interaksi di luar penyesuaian pencari judul/peran yang diizinkan PM. Berkas ini juga dipakai P9y.

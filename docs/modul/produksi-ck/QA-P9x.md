@@ -18,7 +18,11 @@ Pengujian memakai Supabase lokal jalur 2 dan data fiktif. Kelima skenario P9x lu
 - P9t lulus di kedua berkas, termasuk cek Batal, posisi gulir, perubahan status dan penghapusan dari daftar. P7k lulus di 360 dan 1280 setelah perbaikan Escape pada konfirmasi Hapus kategori.
 - Pemeriksaan aksesibilitas P8a menemukan kontras 3,85:1 pada teks tombol Hapus kategori di tema terang. Setelah memakai warna Hapus Draf PO, pemeriksaan aksesibilitas P8a lulus ulang pada tema terang dan gelap di Chromium 360 dan 1280. Pada build akhir, keempat berkas yang pencarinya disesuaikan dijalankan bersama di Chromium 360. Seluruh 25 skenario lulus. [Daftar penyesuaian tes](DEV-P9x.md#tes-lama-yang-disesuaikan).
 
-Di luar empat spec tersebut, alur lama `p8b-produksi.spec.ts` pada tema terang berhenti di dialog Void Rencana setelah 120 detik. Kotak alasan kosong dan tombol konfirmasi nonaktif. Tes memakai opsi berhenti setelah kegagalan pertama, sehingga tema gelap belum berjalan. Pencari dialognya sudah benar. Dua langkah pengisian alasan yang diperlukan tercatat di [Sisa untuk PM](DEV-P9x.md#sisa-untuk-pm).
+## Regresi setelah integrasi P9y dan P9z
+
+Pada alur P8b, penguji mengisi alasan saat membatalkan satu produk dari tiga dan saat membatalkan seluruh rencana. P9y juga memeriksa isi dialog per produk, status Berjalan setelah Void sebagian, dan tombol Void yang hilang setelah semua produk tersisa sudah dimasak.
+
+Seluruh 46 regresi browser lulus di jalur 2, yaitu 23 pada Chromium 360 dan 23 pada Chromium 1280. Cakupannya P8b (terang dan gelap), P9y, P9z, P9x, kedua spec P9t, dan keseragaman daftar. Pengambilan gambar Void Rencana sebagian juga lulus di kedua lebar. Seluruh 425 cek SQL lulus, termasuk delapan cek Bahan Baku P9z. Typecheck, lint, tes unit, dan build lulus.
 
 ## Tangkapan layar
 
@@ -27,6 +31,7 @@ Di luar empat spec tersebut, alur lama `p8b-produksi.spec.ts` pada tema terang b
 | Void PO | [Gambar](qa-screenshot/p9x/void-po-360.png) | [Gambar](qa-screenshot/p9x/void-po-1280.png) |
 | Void Penjualan | [Gambar](qa-screenshot/p9x/void-penjualan-360.png) | [Gambar](qa-screenshot/p9x/void-penjualan-1280.png) |
 | Void Log | [Gambar](qa-screenshot/p9x/void-log-360.png) | [Gambar](qa-screenshot/p9x/void-log-1280.png) |
+| Void Rencana sebagian | [Gambar](qa-screenshot/p9x/void-rencana-sebagian-360.png) | [Gambar](qa-screenshot/p9x/void-rencana-sebagian-1280.png) |
 | Void Stok Opname | [Gambar](qa-screenshot/p9x/void-opname-360.png) | [Gambar](qa-screenshot/p9x/void-opname-1280.png) |
 | Hapus bahan tertolak | [Gambar](qa-screenshot/p9x/hapus-ditolak-360.png) | [Gambar](qa-screenshot/p9x/hapus-ditolak-1280.png) |
 | Hapus Acuan Produksi yang pernah dipakai | [Gambar](qa-screenshot/p9x/hapus-acuan-tertolak-360.png) | [Gambar](qa-screenshot/p9x/hapus-acuan-tertolak-1280.png) |

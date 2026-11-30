@@ -595,6 +595,7 @@ for (const tema of ["terang", "gelap"]) {
     await bukaRencanaHariIni();
     await expect(input("Batch " + minyak)).toBeDisabled();
     await aksi("Void").click();
+    await page.getByRole("alertdialog", { name: "Void Rencana?" }).getByLabel("Alasan Void").fill("Penyesuaian jumlah produksi hari ini.");
     await aksi("Void Rencana").click();
     await expect(page.getByRole("status").filter({ hasText: "1 produk dibatalkan. 2 produk sudah dimasak tetap berjalan." })).toBeVisible();
     await expect(input("Batch " + minyak)).toBeDisabled();
@@ -627,6 +628,7 @@ for (const tema of ["terang", "gelap"]) {
     await expect(direncanakan).toBeVisible();
     await direncanakan.getByRole("button", { name: /Lihat rencana/ }).click();
     await aksi("Void").click();
+    await page.getByRole("alertdialog", { name: "Void Rencana?" }).getByLabel("Alasan Void").fill("Jadwal produksi dibatalkan.");
     await aksi("Void Rencana").click();
     await page.getByRole("link", { name: "Kembali ke Rencana Produksi" }).click();
     const diVoid = daftarRencana.getByRole("row").filter({ hasText: "Void" });

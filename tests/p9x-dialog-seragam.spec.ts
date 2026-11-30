@@ -150,7 +150,7 @@ test("P9x · Hapus supplier tertolak dengan tautan PO dan Faktur draf", async ({
   await expect(dialog.getByRole("button")).toHaveText("Batal");
 });
 
-test("P9x · Void Rencana meminta alasan dan hanya membatalkan baris yang belum dimasak", async ({ page }) => {
+test("P9x · Void Rencana meminta alasan dan hanya membatalkan baris yang belum dimasak", async ({ page }, info) => {
   await page.goto(ck + "rencana-produksi/");
   const baris = page.getByRole("row").filter({ hasText: "Berjalan" });
   await expect(baris).toContainText("1/3");
@@ -160,9 +160,10 @@ test("P9x · Void Rencana meminta alasan dan hanya membatalkan baris yang belum 
   const simpan = dialog.getByRole("button", { name: "Void Rencana" });
   await expect(simpan).toBeDisabled();
   await dialog.getByLabel("Alasan Void").fill("Bahan produksi belum siap.");
+  await gambar(page, info, "void-rencana-sebagian");
   await simpan.click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole("status").filter({ hasText: "Rencana produksi di-Void" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "2 produk dibatalkan. 1 produk sudah dimasak tetap berjalan." })).toBeVisible();
   await page.getByRole("link", { name: "Kembali ke Rencana Produksi" }).click();
   await expect(page.getByRole("row").filter({ hasText: "1/1" })).toHaveCount(1);
 });
