@@ -4,14 +4,14 @@ import { cekJarakTabel } from "./cek-jarak-tabel";
 const namaBarangLama = "Cabai Rawit Merah dari Gudang Lama";
 
 // Data tetap untuk mengisolasi ukuran, warna, dan susunan layar dari transaksi QA paralel.
-async function contoh(page: Page) {
+async function contoh(page: Page, kartuHP = false) {
   const nama = ["Ayam Fillet", namaBarangLama, "Kol Putih"];
   const saldo = [25, 3.5, -1];
   const dok = (nomor: string) => ({
     id: nomor,
     nomor,
     tanggal: "2026-11-27",
-    status: nomor.endsWith("-002") ? "Draf" : "Tersimpan",
+    status: nomor.endsWith("-002") ? "Draf" : nomor.endsWith("-003") ? "Void" : "Tersimpan",
   });
   const baris = { item_id: "0", jenis_item: "bahan", urutan: 1, catatan: "" };
   const data: Record<string, unknown> = {
@@ -86,6 +86,13 @@ async function contoh(page: Page) {
       },
     ],
   };
+  if (kartuHP) {
+    (data.ck_bahan_satuan as object[]).push({
+      id: "pak", bahan_id: "0", satuan: "pak", konversi_ke_dasar: 2, urutan: 2, status: "aktif",
+    });
+    (data.ck_stok_opname as object[]).push(dok("SO-20261127-003"));
+    (data.ck_stok_terbuang as object[]).push(dok("ST-20261127-003"));
+  }
   await page.route(/\/rest\/v1\/(?:rpc\/)?ck_/, (route) => {
     const url = new URL(route.request().url()),
       key = url.pathname.split("/").pop()!;
@@ -195,8 +202,74 @@ test("P5 · periode, detail dan tabel stok", async ({ page, viewport }) => {
     await expect(barang.getByText("BHN-000", { exact: true })).toHaveCount(0);
     const isian = slug === "stok-opname" ? barang.getByLabel("kg", { exact: true }) : barang.getByRole("combobox", { name: "Satuan", exact: true });
     await expect(isian).toHaveCSS("height", "36px");
-    await cekJarakTabel(barang);
+    if (viewport!.width >= 640) await cekJarakTabel(barang);
     await barang.getByRole("button", { name: "Hapus Ayam Fillet" }).click();
     await expect(barang).toContainText("Data kosong.");
+  }
+});
+
+test("P10g · kartu barang stok mengikuti urutan visual dan Tab", async ({ page, viewport }) => {
+  test.skip(viewport!.width !== 360, "Kartu barang berlaku pada lebar HP");
+  await contoh(page, true);
+  for (const slug of ["stok-opname", "stok-terbuang"]) {
+    const opname = slug === "stok-opname";
+    const nomor = (opname ? "SO" : "ST") + "-20261127-";
+    const jalur = "/central-kitchen/" + slug + "/?id=" + nomor;
+    for (const akhir of ["001", "003"]) {
+      await page.goto(jalur + akhir);
+      const detail = page.getByRole("table", { name: /^Barang, Stok / });
+      const kartuDetail = detail.getByRole("row").filter({ hasText: "Ayam Fillet" });
+      await expect(kartuDetail).toHaveCSS("display", "grid");
+      await expect(kartuDetail.getByRole("button", { name: /^Hapus / })).toHaveCount(0);
+      expect(await detail.locator("..").evaluate((wadah) => wadah.scrollWidth - wadah.clientWidth)).toBe(0);
+    }
+
+    await page.goto(jalur + "002");
+    await page.getByRole("button", { name: "Ubah", exact: true }).click();
+    const tabel = page.getByRole("table", { name: "Rincian Barang", exact: true });
+    const kartu = tabel.getByRole("row").filter({ hasText: "Ayam Fillet" });
+    await expect(kartu).toHaveCSS("display", "grid");
+    expect((await kartu.boundingBox())!.width).toBeLessThanOrEqual(viewport!.width);
+    expect(await tabel.locator("..").evaluate((wadah) => wadah.scrollWidth - wadah.clientWidth)).toBe(0);
+    const label = kartu.locator("td > span[aria-hidden=true]");
+    await expect(label).toHaveText(opname
+      ? ["Barang", "Stok Sistem", "Stok Fisik", "Selisih", "Catatan"]
+      : ["Barang", "Stok Tersedia", "Jumlah", "Satuan", "Alasan", "Foto"]);
+    const posisi = await Promise.all((await label.all()).map((elemen) => elemen.boundingBox()));
+    for (let i = 1; i < posisi.length; i++) {
+      const lalu = posisi[i - 1]!, ini = posisi[i]!;
+      expect(ini.y > lalu.y || (ini.y === lalu.y && ini.x > lalu.x)).toBe(true);
+    }
+    const hapus = kartu.getByRole("button", { name: "Hapus Ayam Fillet", exact: true });
+    const jumlah = kartu.getByLabel(opname ? "kg" : "Jumlah", { exact: true });
+    const satuan = kartu.getByRole("combobox", { name: "Satuan", exact: true });
+    const pak = kartu.getByLabel("pak", { exact: true });
+    if (opname) await pak.fill("1");
+    else {
+      await satuan.click();
+      await page.getByRole("option", { name: "pak", exact: true }).click();
+    }
+    const konversi = kartu.getByText(opname ? "= 27 kg" : "= 2 kg", { exact: true });
+    await expect(konversi).toBeVisible();
+    expect((await konversi.boundingBox())!.y).toBeGreaterThanOrEqual(
+      (await jumlah.boundingBox())!.y + (await jumlah.boundingBox())!.height,
+    );
+    if (opname) expect((await pak.boundingBox())!.x).toBeLessThan((await jumlah.boundingBox())!.x);
+    await (opname ? pak : jumlah).focus();
+    const berikutnya = opname
+      ? [jumlah, kartu.getByLabel("Catatan Ayam Fillet", { exact: true }), hapus]
+      : [
+          satuan,
+          kartu.getByRole("combobox", { name: "Alasan", exact: true }),
+          kartu.getByLabel("Ambil/Pilih foto Ayam Fillet", { exact: true }),
+          hapus,
+        ];
+    for (const kontrol of berikutnya) {
+      await page.keyboard.press("Tab");
+      await expect(kontrol).toBeFocused();
+    }
+    const kotakHapus = (await hapus.boundingBox())!;
+    const kotakKartu = (await kartu.boundingBox())!;
+    expect(kotakHapus.x - kotakKartu.x + kotakHapus.width).toBeCloseTo(kotakKartu.width - 16, 0);
   }
 });
