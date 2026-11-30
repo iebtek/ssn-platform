@@ -105,7 +105,7 @@ const isian: Isian[] = [
   { menu: "Faktur Pembelian", jalur: "faktur-pembelian", peran: "inventory", buka: buatDokumen, label: "Harga Beli", uang: true },
   { menu: "Faktur Pembelian", jalur: "faktur-pembelian", peran: "inventory", buka: buatDokumen, label: "Total (Rp)", uang: true },
   { menu: "Stok Opname", jalur: "stok-opname", peran: "inventory", buka: buatDokumen, label: "Jumlah fisik",
-    pilih: (page) => page.getByRole("table").locator("tbody tr").first().getByRole("textbox").first() },
+    pilih: (page) => page.getByRole("table", { name: "Rincian Barang" }).locator(".opname-anak").first().getByRole("textbox") },
   { menu: "Stok Terbuang", jalur: "stok-terbuang", peran: "inventory", buka: buatDokumen, label: "Jumlah" },
   { menu: "Rencana Produksi", jalur: "rencana-produksi", peran: "inventory", buka: buatRencana, label: "Batch produk", pilih: (page) => page.getByRole("textbox", { name: /^Batch Saus / }), bulat: true },
   { menu: "Rencana Produksi", jalur: "rencana-produksi", peran: "inventory", buka: buatRencana, label: "Jumlah kemasan", pilih: (page) => page.getByRole("textbox", { name: /^Jumlah Wadah / }), bulat: true },

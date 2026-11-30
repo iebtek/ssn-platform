@@ -23,18 +23,31 @@ export type Barang = {
   bolehPilih: boolean;
   indukId?: string;
   kemasan?: string;
+  produkUtama?: boolean;
+  isiVarian?: number;
 };
+type SaldoKatalog = {
+  item_id: string;
+  saldo: number;
+  produk_induk_id: string | null;
+  nama_varian: string | null;
+  isi_per_varian?: number | null;
+};
+
 export async function katalog() {
   const [bahan, produk, kategori, satuan, saldo] = await Promise.all([
     bahanCK(), produkCK(), kategoriCK(),
     satuanDasarCK(),
-    semua((a, b) =>
-      db()
-        .from("ck_daftar_stok")
-        .select("item_id,saldo,produk_induk_id,nama_varian")
-        .order("item_id")
-        .range(a, b),
-    ),
+    semua<SaldoKatalog>(async (a, b) => {
+      const kolom = "item_id,saldo,produk_induk_id,nama_varian";
+      const query = db().from("ck_daftar_stok");
+      const hasil = await query.select(`${kolom},isi_per_varian`).order("item_id").range(a, b)
+        .overrideTypes<SaldoKatalog[], { merge: false }>();
+      if (hasil.error?.code === "42703" && hasil.error.message.includes("isi_per_varian")) {
+        return query.select(kolom).order("item_id").range(a, b);
+      }
+      return hasil;
+    }),
   ]);
   const kategoriMap = new Map(kategori.map((k) => [k.id, k.nama]));
   const saldoMap = new Map(saldo.map((s) => [s.item_id, s]));
@@ -80,6 +93,8 @@ export async function katalog() {
       saldo: saldoMap.get(p.id)?.saldo ?? 0,
       indukId: p.jenis_produk === "Varian" ? saldoMap.get(p.id)?.produk_induk_id ?? undefined : undefined,
       kemasan: saldoMap.get(p.id)?.nama_varian ?? undefined,
+      produkUtama: p.jenis_produk === "Produk",
+      isiVarian: saldoMap.get(p.id)?.isi_per_varian ?? p.konversi_per_kemasan ?? undefined,
       min: null,
       monitor: false,
       bolehPilih: p.status === "aktif" && !!p.jenis_produk,
@@ -93,15 +108,18 @@ export function periodeAwal() {
 
 export const kunciRekap = (mulai: string, akhir: string) => "stok:rekap:" + mulai + "/" + akhir;
 
+export type RekapBarang = Awaited<ReturnType<typeof periode>>[number];
+
 export function periode(mulai: string, akhir: string) {
-  return semua((a, b) => rekapStok(mulai, akhir).order("item_id").range(a, b));
+  return semua((a, b) => rekapStok(mulai, akhir).order("item_id").range(a, b)
+    .overrideTypes<{ packing_masuk?: number; packing_keluar?: number }[]>());
 }
-export function statusBarang(b: Barang, saldo: number) {
-  return saldo < 0
-    ? "Minus"
-    : b.monitor && saldo < (b.min ?? 0)
-      ? "Menipis"
-      : "Normal";
+export function statusBarang(b: Barang, saldo: number | null, belumDikemas = false) {
+  if (saldo === null) return "—";
+  if (saldo < 0) return "Minus";
+  if (belumDikemas && saldo > 0) return "Menunggu packing";
+  if (saldo === 0 && (b.produkUtama || b.indukId)) return "Kosong";
+  return b.monitor && saldo < (b.min ?? 0) ? "Menipis" : "Normal";
 }
 export async function rincianStok(id: string, jenis: Barang["jenis"]) {
   const [kartu, faktur, opname, terbuang, { harga, modal, riwayat }] = await Promise.all([

@@ -1,0 +1,113 @@
+.opname-tabel {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+}
+.opname-tabel table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.opname-tabel :is(th, td) {
+  padding: 0.5rem 0.375rem;
+  vertical-align: middle;
+}
+.opname-tabel tr > :first-child {
+  padding-inline-start: 1rem;
+}
+.opname-tabel tr > :last-child {
+  padding-inline-end: 1rem;
+}
+@media print, (width >= 640px) {
+  .opname-tabel tr > .text-right:has(+ :not(.text-right, .opname-kosong)) {
+    padding-inline-end: 1.5rem;
+  }
+}
+.opname-tabel th:not(.text-right) {
+  text-align: left;
+}
+.opname-tabel thead, .opname-kepala {
+  background: var(--muted);
+}
+.opname-tabel tbody tr {
+  border-top: 1px solid var(--border);
+}
+.opname-keterangan, .opname-konversi, .opname-sistem-hp {
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+}
+.opname-keterangan {
+  margin-inline-start: 0.5rem;
+}
+.opname-sistem-hp, .opname-ringkas-hp, .opname-catatan-hp, .opname-cetak {
+  display: none;
+}
+@media screen and (width < 640px) {
+  .opname-tabel {
+    border: 0;
+    background: transparent;
+  }
+  .opname-tabel :is(table, tbody) {
+    display: block;
+  }
+  .opname-tabel thead {
+    display: none;
+  }
+  .opname-kelompok {
+    margin-bottom: 0.75rem;
+    background: var(--background);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .opname-tabel .opname-kepala {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    border-top: 0;
+  }
+  .opname-keterangan, .opname-sistem-hp {
+    display: block;
+    margin: 0;
+  }
+  .opname-tabel .opname-anak {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.8fr);
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.625rem 0.875rem;
+  }
+  .opname-tabel .opname-anak.opname-anak > * {
+    min-width: 0;
+    padding: 0;
+    overflow-wrap: break-word;
+  }
+  .opname-anak th svg {
+    display: none;
+  }
+  .opname-tabel .opname-kepala td {
+    padding: 0.625rem 0.875rem;
+  }
+  .opname-tabel :is(.opname-sistem, .opname-bahan .opname-fisik, .opname-bahan .opname-selisih,
+    .opname-anak .opname-aksi, .opname-catatan, .opname-kosong, .opname-telat, .opname-total) {
+    display: none;
+  }
+  .opname-tabel :is(.opname-ringkas-hp, .opname-catatan-hp, .opname-ringkas-hp td, .opname-catatan-hp td, .opname-ringkas-hp strong) {
+    display: block;
+  }
+}
+@media print {
+  @page { size: A4 portrait; margin: 15mm; }
+  body:has(.opname-cetak) > :not(.opname-cetak) { display: none !important; }
+  .opname-cetak { display: block; background: white; color: black; }
+  .opname-cetak .opname-tabel { overflow: visible; margin-block: 1rem; }
+  .opname-cetak tr { break-inside: avoid; }
+}
+
+.opname-anak th {
+  font-weight: 400;
+}
+.opname-sistem-hp {
+  font-weight: 400;
+}
