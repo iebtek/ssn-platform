@@ -104,7 +104,7 @@ export function dariDataLog(d: DataLog): Log {
     tanggal: d.tanggal, batch: d.batch, hasil: d.hasil_real, pic: d.pic_masak ?? "", catatan: d.catatan ?? "",
     timbang: Object.fromEntries((d.bahan ?? []).flatMap((b) => b.berat_sesudah === null ? [] : [[b.item_id, b.berat_sesudah]])),
     sebelum: Object.fromEntries((d.bahan ?? []).map((b) => [b.item_id, b.berat_sebelum])),
-    sampingan: d.hasil_sampingan_id ? [{ barang: d.hasil_sampingan_id, jumlah: d.hasil_sampingan_qty }] : [],
+    sampingan: d.hasil_sampingan_id && d.hasil_sampingan_qty > 0 ? [{ barang: d.hasil_sampingan_id, jumlah: d.hasil_sampingan_qty }] : [],
     harga: Object.fromEntries((d.bahan ?? []).map((b) => [b.item_id, b.harga_modal_saat_simpan])),
   };
   const packing: Packing[] = (d.packing ?? []).map((p) => ({

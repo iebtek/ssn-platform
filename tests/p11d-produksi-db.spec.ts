@@ -11,7 +11,11 @@ async function gambar(page: Page, nama: string) {
   const lebar = page.viewportSize()!.width;
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
   if (process.env.P11D_GAMBAR) {
-    await page.evaluate(() => document.querySelector("main > .overflow-y-auto")?.scrollTo(0, 0));
+    if (nama === "packing") {
+      await page.getByRole("heading", { name: "Foto QC", exact: true }).evaluate((el) => el.scrollIntoView({ block: "center" }));
+    } else {
+      await page.evaluate(() => document.querySelector("main > .overflow-y-auto")?.scrollTo(0, 0));
+    }
     await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p11d/" + nama + "-" + lebar + ".png", animations: "disabled" });
   }
 }
@@ -97,7 +101,8 @@ test("P11d · Inventory menyimpan Rencana dan Log, Gagal QC, lalu membalik stok"
     expect(await uji.saldo(uji.varian)).toBe(4);
     expect(await uji.saldo(uji.produkId)).toBe(60);
     expect(await uji.saldo(uji.wadah)).toBe(15);
-    await expect(page.getByRole("img", { name: "Foto QC 1" })).toBeVisible();
+    const fotoTersimpan = page.getByRole("img", { name: "Foto QC 1" });
+    await expect.poll(() => fotoTersimpan.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
     await konfirmasi("Selesaikan Log", "Selesaikan");
     await pesan("Log Produksi selesai.");
     await expect(page.locator("[data-ringkasan]")).toContainText("Lebih dari standar +10 g");
@@ -151,4 +156,28 @@ test("P11d · Owner dan Manager boleh mencatat Log di luar Rencana, HRD ditolak"
       await rpc("ck_void_log", { id: hasil.id, alasan_void: "Selesai uji akses" });
     }
   }
+});
+
+test.describe("Masak pada tanggal opname", () => {
+  test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
+
+  test("P11d · peringatan Telat Input dan saldo opname tetap", async ({ page }) => {
+    const uji = await fixtureProduksi();
+    const kemarin = new Date(hariProduksi + "T00:00:00Z");
+    kemarin.setUTCDate(kemarin.getUTCDate() - 1);
+    for (const tanggal of [kemarin.toISOString().slice(0, 10), hariProduksi]) {
+      await uji.rpc("ck_simpan_opname", { tanggal, baris: [{ item_id: uji.bahan, rincian_satuan: { g: 50 } }] });
+    }
+    await page.goto(CK + "log-produksi/");
+    await tombol(page, "Di luar rencana").click();
+    await page.getByRole("combobox", { name: "Produk", exact: true }).click();
+    await page.getByRole("option", { name: uji.nama, exact: true }).click();
+    await page.getByRole("textbox", { name: "Hasil Real", exact: true }).fill("100");
+    await tombol(page, "Simpan hasil masak").click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog.getByText(/Selisihnya dicatat sebagai Telat Input/)).toBeVisible();
+    await dialog.getByRole("button", { name: "Ya, Simpan" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "tersimpan sebagai Dimasak" })).toBeVisible();
+    expect(await uji.saldo(uji.bahan)).toBe(50);
+  });
 });
