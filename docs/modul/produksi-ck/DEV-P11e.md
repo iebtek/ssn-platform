@@ -9,6 +9,8 @@
 - Lencana Prototipe dipertahankan. Keterangan lama tentang penyimpanan dihapus karena perubahan sekarang disimpan ke database.
 - Tes tampilan yang sebelumnya bergantung pada isi sesi contoh sekarang memasang respons tetap untuk katalog dan Nota per tes. Spec P11e dan alur P9z menggunakan database lokal. Staging dapat menampilkan kotak galat dan Coba lagi sementara view P11b belum tersedia.
 
+Tautan dari Inventori Stok membuka Nota dengan `penjualan-ke-outlet/?id=<UUID>`. Kembali ke daftar menghapus `id` dari URL. Tautan yang tidak bisa dibuka menampilkan pesan di daftar.
+
 ## Sisa untuk PM
 
 - Riwayat Harga Jual menunggu pembahasan audit T4.

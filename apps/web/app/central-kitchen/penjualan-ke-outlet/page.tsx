@@ -2,7 +2,7 @@
 
 import { DialogHapus, DialogVoid } from "../_bersama/dialog-konfirmasi";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useJejakDetail } from "../../_kerangka/workspace-shell";
 import { useAkses } from "../../masuk/sesi";
 import { bolehUbahHargaBaris } from "@ssn/domain";
@@ -208,12 +208,38 @@ export default function Penjualan() {
   const minusKonfirmasi = sasaran && aksi === "final" ? cekStok(sasaran, bahan.data) : minus;
 
   const buka = useCallback((berikut?: Nota, ubah = false) => {
+    if (!berikut) {
+      const url = new URL(location.href);
+      if (url.searchParams.has("id")) {
+        url.searchParams.delete("id");
+        history.replaceState(history.state, "", url);
+      }
+    }
     setNota(berikut);
     setEdit(ubah);
     setPesan("");
     setGalat("");
     setPeringatan("");
   }, []);
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get("id");
+    if (!id) return;
+    let aktif = true;
+    const muat = async () => {
+      setSibuk(true);
+      try {
+        if (!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(id)) throw new Error();
+        const dokumen = await bacaNota(id);
+        if (aktif) buka(dokumen);
+      } catch {
+        if (aktif) setGalat("Nota belum bisa dimuat. Periksa tautan atau cari Nota dari daftar.");
+      } finally {
+        if (aktif) setSibuk(false);
+      }
+    };
+    void muat();
+    return () => { aktif = false; };
+  }, [buka]);
   useJejakDetail(nota ? nota.nomor || nomorOtomatis : undefined, buka);
   function ubah(patch: Partial<Nota>) {
     setNota((lama) => lama && { ...lama, ...patch });

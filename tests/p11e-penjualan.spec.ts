@@ -218,3 +218,29 @@ test("P11e · harga manual Manager bertahan saat Inventory melanjutkan dan Pembe
     await Promise.all([manager.close(), inventory.close()]);
   }
 });
+
+test("P11e · tautan UUID membuka Nota yang tepat dan dapat kembali ke daftar", async ({ browser, baseURL }, info) => {
+  const f = await fixture();
+  const tanggal = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" }).format(new Date());
+  const draf = (qty: number) => f.owner.rpc<{ id: string; nomor: string }>("ck_simpan_penjualan", {
+    tanggal, pembeli_id: f.pembeliId, baris: [{ jenis_item: "bahan", item_id: f.id, qty }],
+  });
+  const target = await draf(2);
+  const lain = await draf(3);
+  const context = await browser.newContext({ baseURL, storageState: await storagePeran("inventory"), viewport: info.project.use.viewport });
+  try {
+    const page = await context.newPage();
+    await page.goto(penjualan + "?id=" + target.id);
+    const kepala = page.locator("[data-kepala-detail]");
+    await expect(kepala).toContainText(target.nomor);
+    await expect(kepala).not.toContainText(lain.nomor);
+    await expect(page.getByRole("table", { name: "Barang Dijual" })).toContainText(f.nama);
+    await page.reload();
+    await expect(kepala).toContainText(target.nomor);
+    await page.getByRole("link", { name: "Kembali ke Penjualan", exact: true }).click();
+    await expect(page).toHaveURL(penjualan);
+    await expect(page.getByRole("table", { name: "Penjualan", exact: true })).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
