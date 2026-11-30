@@ -69,6 +69,7 @@ test("P4 · filter tanggal, formulir, kolom dan izin harga Pembelian", async ({ 
     }
     return r.fulfill({ json: data[view] ?? [] });
   });
+  await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
   const hp = page.viewportSize()!.width === 360;
   for (const [jenis, slug, namaTabel] of [
     ["PO", "purchase-order", "Barang Dipesan"],
@@ -98,6 +99,10 @@ test("P4 · filter tanggal, formulir, kolom dan izin harga Pembelian", async ({ 
 
     await page.goto(alamat + "?id=" + jenis + "0");
     const barang = page.getByRole("table", { name: namaTabel, exact: true });
+    const kolom = jenis === "PO"
+      ? ["Bahan", "Jumlah", "Satuan", "Harga Satuan (Rp)", "Subtotal (Rp)"]
+      : ["Bahan", "Diterima", "Satuan", "Harga Beli (Rp)", "Total (Rp)"];
+    await expect(barang.getByRole("columnheader")).toHaveText(kolom);
     await expect(barang.getByRole("columnheader", { name: "SKU", exact: true })).toHaveCount(0);
     const ubah = page.getByRole("button", { name: "Ubah", exact: true });
     await expect(ubah).toBeEnabled();
@@ -106,8 +111,9 @@ test("P4 · filter tanggal, formulir, kolom dan izin harga Pembelian", async ({ 
     await expect(page.getByLabel("Catatan")).toBeDisabled();
     await expect(page.getByRole("region", { name: "Ringkasan" }).getByRole("button"))
       .toHaveText(["Hapus", "Ubah", "Simpan Final"]);
-    await cekJarakTabel(barang);
+    if (!hp) await cekJarakTabel(barang);
     await ubah.click();
+    await expect(barang.getByRole("columnheader")).toHaveText([...kolom, "Aksi"]);
     await expect(page.locator('input[type="date"]')).toHaveCount(0);
     await pilihTanggal(page, "2026-11-24");
     await expect(page.getByLabel("Tanggal", { exact: true })).toHaveText("24 Nov 2026");
@@ -121,14 +127,33 @@ test("P4 · filter tanggal, formulir, kolom dan izin harga Pembelian", async ({ 
     for (const kontrol of [harga, satuanForm, barang.locator('[id^="qty-"]').first()]) {
       await expect(kontrol).toHaveCSS("height", "36px");
     }
-    if (hp && jenis === "PO") {
-      const nama = barang.getByTestId("baris-barang").first().getByRole("cell").first();
-      const kiri = (await nama.boundingBox())!.x;
-      const wadah = barang.locator("..");
-      await wadah.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
-      expect(await wadah.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
-      expect((await nama.boundingBox())!.x).toBeCloseTo(kiri, 0);
-      await wadah.evaluate((el) => { el.scrollLeft = 0; });
+    const sel = barang.getByTestId("baris-barang").first().getByRole("cell");
+    if (hp) {
+      await expect(barang.getByTestId("baris-barang").first()).toHaveCSS("padding-left", "16px");
+      await expect(barang.getByTestId("baris-barang").first()).toHaveCSS("padding-right", "16px");
+      await expect(sel.first()).toHaveCSS("padding-left", "0px");
+    }
+    const kotak = await Promise.all((await sel.all()).map((cell) => cell.boundingBox()));
+    expect(kotak[0]!.width).toBeGreaterThan(Math.max(...kotak.slice(1).map((k) => k!.width)));
+    expect(await barang.locator("..").evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(
+      await barang.locator("..").evaluate((el) => el.clientWidth),
+    );
+    for (let i = 1; i < kotak.length; i++) {
+      const lalu = kotak[i - 1]!, ini = kotak[i]!;
+      expect(ini.y > lalu.y || (ini.y === lalu.y && ini.x > lalu.x)).toBe(true);
+    }
+    await sel.first().getByRole("combobox").focus();
+    for (const kontrol of [barang.locator('[id^="qty-"]').first(), satuanForm, harga]) {
+      await page.keyboard.press("Tab");
+      await expect(kontrol).toBeFocused();
+    }
+    if (process.env.P10D_GAMBAR) {
+      await harga.blur();
+      if (hp) await barang.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await page.screenshot({
+        path: "docs/modul/produksi-ck/qa-screenshot/p10d/" + slug + "-" + page.viewportSize()!.width + ".png",
+        animations: "disabled", scale: "css",
+      });
     }
     if (jenis === "PO") {
       await satuanForm.press("Enter");
@@ -153,6 +178,9 @@ test("P4 · filter tanggal, formulir, kolom dan izin harga Pembelian", async ({ 
   await page.getByRole("button", { name: "Aksi PO-20261127-003" }).click();
   await page.getByRole("menuitem", { name: "Buat Faktur Pembelian" }).click();
   const tabelPO = page.getByRole("table", { name: "Penerimaan Faktur" });
+  await expect(tabelPO.getByRole("columnheader")).toHaveText([
+    "Bahan", "Diterima", "Sisa", "Satuan", "Harga Beli (Rp)", "Total (Rp)",
+  ]);
   const lengkap = tabelPO.getByRole("row").filter({ hasText: namaLama });
   await expect(lengkap.getByText("Lengkap", { exact: true })).toBeVisible();
   await expect(lengkap.getByLabel("Diterima", { exact: true })).toBeDisabled();
@@ -174,7 +202,7 @@ test("P4 · filter tanggal, formulir, kolom dan izin harga Pembelian", async ({ 
     await pack.evaluate((el) => el.clientWidth),
   );
   await expect(fakturPack.getByText("= 33 Pcs", { exact: true })).toBeVisible();
-  await cekJarakTabel(fakturPack);
+  if (!hp) await cekJarakTabel(fakturPack);
 
   await page.route("**/rest/v1/ck_purchase_order?*", (r) => r.fulfill({ json: docs("PO", ["Draf"]) }));
   await page.goto("/central-kitchen/faktur-pembelian/?po=PO0");
@@ -184,7 +212,7 @@ test("P4 · filter tanggal, formulir, kolom dan izin harga Pembelian", async ({ 
   await page.route("**/rpc/boleh_lihat_harga", (r) => r.fulfill({ json: false }));
   await page.goto("/central-kitchen/purchase-order/?id=PO0");
   await expect(page.getByRole("table", { name: "Barang Dipesan" }).getByRole("columnheader"))
-    .toHaveText(["Bahan", "Satuan", "Jumlah"]);
+    .toHaveText(["Bahan", "Jumlah", "Satuan"]);
 });
 
 test("P4 · ukuran isian dan paging detail PO", async ({ page }) => {
