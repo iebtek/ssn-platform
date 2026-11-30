@@ -1,5 +1,6 @@
 "use client";
 
+import { jarakTabel } from "../_bersama/tabel-dasar";
 import { formatNumber } from "@ssn/domain";
 import { formatTanggal } from "../_bersama/isian";
 import { sumberContoh } from "./contoh";
@@ -25,16 +26,16 @@ export function CetakResep({ produk, versi, semua, packing, kategori, kembali }:
       <div><dt>Toleransi waste</dt><dd className="font-semibold">{formatNumber(versi.toleransi)}%</dd></div>
     </dl>
     <div className="kartu-resep-tabel overflow-x-auto rounded-md border" tabIndex={0} role="region" aria-label="Takaran bahan">
-      <table aria-label="Takaran untuk 1 batch">
+      <table className={jarakTabel} aria-label="Takaran untuk 1 batch">
         <thead><tr>
           <th scope="col">No</th><th scope="col">Bahan</th>
-          <th scope="col" className="text-right">Takaran (1 batch)</th><th scope="col">Catatan</th>
+          <th scope="col" data-angka>Takaran (1 batch)</th><th scope="col">Catatan</th>
         </tr></thead>
         <tbody>{versi.baris.map((baris, i) => {
           const sumber = sumberContoh.find(({ id }) => id === baris.id) ?? semua.find(({ id }) => id === baris.id);
           return sumber && <tr key={baris.id}>
             <td>{i + 1}</td><td className="wrap-anywhere">{sumber.nama}</td>
-            <td className="text-right whitespace-nowrap">{formatNumber(baris.takaran)} {sumber.satuan}</td>
+            <td data-angka className="whitespace-nowrap">{formatNumber(baris.takaran)} {sumber.satuan}</td>
             <td className="wrap-anywhere">{baris.menyusut && "Berat sebelum diproses / Berat setelah diproses"}</td>
           </tr>;
         })}</tbody>
@@ -43,15 +44,15 @@ export function CetakResep({ produk, versi, semua, packing, kategori, kembali }:
     {jenis === "Produk" && <section className="grid gap-2">
       <h2 className="font-semibold">Kemasan jual</h2>
       <div className="kartu-resep-tabel overflow-x-auto rounded-md border" tabIndex={0} role="region" aria-label="Rincian kemasan jual">
-        <table aria-label="Kemasan jual">
+        <table className={jarakTabel} aria-label="Kemasan jual">
           <thead><tr>
-            <th scope="col">Kemasan</th><th scope="col" className="text-right">Isi per kemasan</th>
+            <th scope="col">Kemasan</th><th scope="col" data-angka>Isi per kemasan</th>
           </tr></thead>
           <tbody>{versi.kemasan.map(({ id, isi }) => {
             const acuan = packing.find((p) => p.id === id);
             return acuan && <tr key={id}>
               <td className="wrap-anywhere">{acuan.nama}</td>
-              <td className="text-right whitespace-nowrap">{formatNumber(isi)} {satuan}</td>
+              <td data-angka className="whitespace-nowrap">{formatNumber(isi)} {satuan}</td>
             </tr>;
           })}</tbody>
         </table>

@@ -1,5 +1,6 @@
 import { createPortal } from "react-dom";
 import { KopCetak } from "../_bersama/kop-cetak";
+import { jarakTabel } from "../_bersama/tabel-dasar";
 import { formatNumber, formatRupiah } from "../_bersama/isian";
 import { angka, barang, subtotal, total, type Nota } from "./contoh";
 import "./cetak.css";
@@ -18,14 +19,14 @@ export function CetakNota({ nota }: { nota: Nota }) {
         ].map(([judul, nilai]) => <div key={judul}><dt className="text-xs">{judul}</dt><dd>{nilai}</dd></div>)}
       </dl>
       <div className="rounded-lg border border-border">
-        <table>
+        <table className={jarakTabel}>
           <thead><tr>{["No", "Barang", "Jumlah", "Satuan", "Harga", "Subtotal"].map((label, i) =>
-            <th key={label} scope="col" className={[2, 4, 5].includes(i) ? "text-right" : ""}>{label}</th>)}</tr></thead>
+            <th key={label} scope="col" data-angka={[2, 4, 5].includes(i) || undefined}>{label}</th>)}</tr></thead>
           <tbody>{nota.baris.map((r, i) => <tr key={r.barang}>
-            <td>{i + 1}</td><td>{barang(r.barang).nama}</td><td className="text-right">{formatNumber(angka(r.jumlah) ?? 0)}</td><td>{barang(r.barang).satuan}</td>
-            <td className="text-right">{formatRupiah(angka(r.harga) ?? 0)}</td><td className="text-right">{formatRupiah(subtotal(r))}</td>
+            <td>{i + 1}</td><td className="wrap-anywhere">{barang(r.barang).nama}</td><td data-angka>{formatNumber(angka(r.jumlah) ?? 0)}</td><td>{barang(r.barang).satuan}</td>
+            <td data-angka>{formatRupiah(angka(r.harga) ?? 0)}</td><td data-angka>{formatRupiah(subtotal(r))}</td>
           </tr>)}</tbody>
-          <tfoot><tr><th colSpan={5} scope="row" className="text-right">Total</th><td className="text-right font-bold">{formatRupiah(total(nota))}</td></tr></tfoot>
+          <tfoot><tr><th colSpan={5} scope="row" data-angka>Total</th><td data-angka className="font-bold">{formatRupiah(total(nota))}</td></tr></tfoot>
         </table>
       </div>
       <footer className="mt-auto grid break-inside-avoid grid-cols-2 gap-6 pt-16 text-xs">
