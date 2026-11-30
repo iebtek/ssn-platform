@@ -23,11 +23,12 @@ export async function penjualanContohUntukTes(page: Page) {
   type Nota = {
     id: string; nomor: string; tanggal: string; pembeli_id: string; pembeli_nama: string; pembeli_telepon: string;
     status: Status; catatan: string; total: number; barang: string[]; total_barang: number; baris: Baris[];
+    peran_pembuat: "inventory";
     riwayat: { id: number; status: string; waktu: string; catatan?: string }[];
   };
   const nota = new Map<string, Nota>(notaContoh.map((n) => [n.nomor, {
     id: n.nomor, nomor: n.nomor, tanggal: n.tanggal, pembeli_id: n.pembeli, pembeli_nama: n.pembeli,
-    pembeli_telepon: "", status: n.status, total: n.baris.reduce((a, b) => a + Math.round(Number(b.harga) * Number(b.jumlah)), 0),
+    pembeli_telepon: "", peran_pembuat: "inventory", status: n.status, total: n.baris.reduce((a, b) => a + Math.round(Number(b.harga) * Number(b.jumlah)), 0),
     catatan: n.catatan, barang: n.baris.map((b) => katalog.get(b.barang)!.nama), total_barang: n.baris.length,
     baris: n.baris.map((b) => ({ item_id: b.barang, jenis_item: katalog.get(b.barang)!.jenis_item, qty: Number(b.jumlah),
       nama_barang: katalog.get(b.barang)!.nama, satuan: katalog.get(b.barang)!.satuan, harga: Number(b.harga),
@@ -38,7 +39,7 @@ export async function penjualanContohUntukTes(page: Page) {
   const kepala = (n: Nota) => ({
     id: n.id, nomor: n.nomor, tanggal: n.tanggal, pembeli_id: n.pembeli_id, pembeli_nama: n.pembeli_nama,
     pembeli_telepon: n.pembeli_telepon, status: n.status, catatan: n.catatan, total: n.total,
-    barang: n.barang, total_barang: n.total_barang,
+    barang: n.barang, total_barang: n.total_barang, peran_pembuat: n.peran_pembuat,
   });
   const mutasi = (n: Nota, tanda: number) => n.baris.forEach((b) => {
     const barang = katalog.get(b.item_id);
@@ -110,7 +111,7 @@ export async function penjualanContohUntukTes(page: Page) {
         harga_jual_master: barang.harga_jual, harga_diubah: !!b.harga_diubah };
     });
     const n: Nota = { id: nomor, nomor, tanggal, pembeli_id: pembeliId, pembeli_nama: pembeli.nama,
-      pembeli_telepon: pembeli.telepon, catatan: data.catatan ?? lama?.catatan ?? "", status,
+      pembeli_telepon: pembeli.telepon, peran_pembuat: "inventory", catatan: data.catatan ?? lama?.catatan ?? "", status,
       total: baris.reduce((a, b) => a + Math.round((b.qty ?? 0) * (b.harga ?? 0)), 0),
       barang: baris.map((b) => b.nama_barang), total_barang: baris.length, baris,
       riwayat: [...(lama?.riwayat ?? []), { id: ++urut, status, waktu: new Date().toISOString() }],

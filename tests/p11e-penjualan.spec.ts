@@ -199,6 +199,15 @@ test("P11e · harga manual Manager bertahan saat Inventory melanjutkan dan Pembe
     await pelanjut.emulateMedia({ media: "print" });
     await expect(pelanjut.locator(".nota-outlet").getByText(f.pembeli, { exact: true })).toBeVisible();
     await expect(pelanjut.locator(".nota-outlet")).toContainText("Rp26.000");
+    await expect(pelanjut.locator(".nota-outlet").locator("dl > div").filter({ hasText: "Dibuat oleh" }).locator("dd"))
+      .toHaveText("Manager");
+    if (process.env.P11E_CETAK_GAMBAR && info.project.name.startsWith("chromium")) {
+      const lebar = pelanjut.viewportSize()!.width;
+      await pelanjut.setViewportSize({ width: 794, height: 1123 });
+      await pelanjut.locator(".nota-outlet").screenshot({
+        path: "docs/modul/produksi-ck/qa-screenshot/p11e/cetak-nota-" + lebar + ".png", animations: "disabled", scale: "css",
+      });
+    }
     await page.goto(ck + "data-pembeli/");
     await page.getByRole("searchbox", { name: "Cari", exact: true }).fill(f.pembeli);
     await tombol(page, "Hapus " + f.pembeli + " Baru").click();

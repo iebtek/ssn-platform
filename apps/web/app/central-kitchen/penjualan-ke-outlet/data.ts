@@ -1,4 +1,5 @@
 import { db, pesanGalatCK } from "@ssn/db";
+import { labelPeran, type Peran } from "@ssn/domain/peran";
 import { semua } from "../_bersama/master-ck";
 import { angka, hargaManual, type Barang, type Nota } from "./contoh";
 
@@ -11,7 +12,7 @@ type Katalog = {
 type Kepala = {
   id: string; nomor: string; tanggal: string; pembeli_id: string;
   pembeli_nama: string; pembeli_telepon: string; status: Nota["status"];
-  total: number; catatan: string | null; barang: string[]; total_barang: number;
+  total: number; catatan: string | null; barang: string[]; total_barang: number; peran_pembuat: Peran | null;
 };
 type BarisNota = {
   item_id: string; jenis_item: JenisItem; nama_barang: string; satuan: string;
@@ -61,7 +62,7 @@ export async function daftarNota() {
 export async function bacaNota(id: string): Promise<Nota> {
   const [[k], baris, riwayat] = await Promise.all([
     semua<Kepala>((a, b) => db().from("ck_penjualan" as never)
-      .select("id,nomor,tanggal,pembeli_id,pembeli_nama,pembeli_telepon,status,total,catatan,barang,total_barang").eq("id", id).range(a, b)),
+      .select("id,nomor,tanggal,pembeli_id,pembeli_nama,pembeli_telepon,status,total,catatan,barang,total_barang,peran_pembuat").eq("id", id).range(a, b)),
     semua<BarisNota>((a, b) => db().from("ck_penjualan_baris" as never)
       .select("item_id,jenis_item,nama_barang,satuan,qty,harga,harga_jual_master,harga_diubah")
       .eq("penjualan_id", id).order("urutan").range(a, b)),
@@ -70,7 +71,7 @@ export async function bacaNota(id: string): Promise<Nota> {
   ]);
   if (!k) throw new Error("Nota belum bisa dimuat.");
   return {
-    ...kepala(k), pencatat: "—",
+    ...kepala(k), pencatat: k.peran_pembuat ? labelPeran[k.peran_pembuat] : "Central Kitchen",
     baris: baris.map((r) => ({ barang: r.item_id, jumlah: String(r.qty ?? ""), harga: String(r.harga ?? ""),
       hargaAwal: String(r.harga_jual_master ?? ""), hargaDiubah: r.harga_diubah,
       snapshot: { id: r.item_id, nama: r.nama_barang, satuan: r.satuan, kategori: "", masuk: 0, modal: null, harga: null,

@@ -18,4 +18,10 @@
 
 Supabase lokal jalur 3 di-reset dan diberi data uji setelah perbaikan STOK_MINUS P11b. Tes fokus P11e dan P9z lulus **10/10** di Chromium 360 dan 1280. Regresi sebelumnya lulus 42/44. Dua kegagalan P9z memakai ID Pembeli contoh yang ditolak RPC, lalu lulus di kedua proyek setelah tes membuat Pembeli di database. Typecheck, lint, tes unit, dan build lulus. Lint mencatat satu peringatan lama di spec P8g3.
 
-WebKit, perangkat fisik, dan Staging belum diuji. Pengiriman WhatsApp asli di luar pengujian.
+### Tinjauan cetak
+
+Migrasi `20261201001400` lulus di jalur 3. Seluruh pgTAP lulus dengan **755 pemeriksaan**, termasuk lima cek peran pembuat dan akses view. Tes browser memeriksa bahwa Nota yang dibuat Manager dan difinalkan Inventory tetap mencetak “Dibuat oleh Manager”. [Bukti dari Chromium 360](qa-screenshot/p11e/cetak-nota-360.png) · [Bukti dari Chromium 1280](qa-screenshot/p11e/cetak-nota-1280.png)
+
+P11e dan P10h lulus **18/18** di Chromium 360, Chromium 1280, dan WebKit 360. Tes P10h memeriksa jarak kolom angka ke teks minimal 24 px dan lebar cetak A4. Typecheck, lint, unit test, dan build lulus setelah penggabungan P10h.
+
+Perangkat fisik dan Staging belum diuji. Pengiriman WhatsApp asli di luar pengujian.
