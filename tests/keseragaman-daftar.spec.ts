@@ -61,6 +61,13 @@ test("Daftar sidebar CK mengikuti kaki kartu dan tepi kiri Supplier", async ({ p
         const baris = tabel.getByRole("row").filter({ hasText: nomorAtauProdukVoid });
         await expect(baris.getByText("Void", { exact: true })).toBeVisible();
       }
+      const selPertama = tabel.locator("tbody tr > td:first-child:not([colspan])");
+      await expect(selPertama.locator("a, button"), nama + " · sel pertama berupa teks").toHaveCount(0);
+      const barisVoid = tabel.locator("tbody tr").filter({ has: page.getByText("Void", { exact: true }) });
+      for (const baris of await barisVoid.all()) {
+        await expect(baris.getByRole("button", { name: /^Lihat(?: detail)?(?: |$)/ }),
+          nama + " · baris Void punya tombol Lihat langsung").toBeVisible();
+      }
       for (const keadaan of ["awal", "kosong"]) {
         if (keadaan === "kosong") {
           await cari.fill("p9n-pencarian-tanpa-hasil");

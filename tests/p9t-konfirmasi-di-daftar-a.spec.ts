@@ -81,7 +81,7 @@ for (const { slug, jenis } of kasusStok) {
     }
 
     await page.goto(ck + slug + "/");
-    const cari = page.getByLabel("Cari nomor");
+    const cari = page.getByLabel("Cari nomor atau barang", { exact: true });
     await cari.fill(hapus.nomor);
     const diDaftar = () => expect(page).toHaveURL(alamat(slug));
     let dialog = await konfirmasi(page, hapus.nomor, "Hapus");
@@ -225,6 +225,17 @@ test("P9t A · Final, Void, Cetak dan Hapus tetap di daftar Penjualan", async ({
   await expect(baris(page, final)).toContainText("Void");
   await expect(pesan(page, final + " dibatalkan.")).toBeVisible();
   await diDaftar();
+
+  const lihat = baris(page, final).getByRole("button", { name: "Lihat detail " + final, exact: true });
+  await expect(lihat.locator("svg.lucide-eye")).toBeVisible();
+  if (process.env.P10A_GAMBAR) {
+    await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p10a/penjualan-" + page.viewportSize()!.width + ".png",
+      animations: "disabled", scale: "css" });
+  }
+  await lihat.click();
+  const kepala = page.locator("[data-kepala-detail]");
+  await expect(kepala).toContainText(final);
+  await expect(kepala.getByText("Void", { exact: true })).toBeVisible();
 
   await page.evaluate(() => sessionStorage.removeItem("ssn:penjualan-contoh-p8f"));
   await page.reload();

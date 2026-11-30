@@ -444,7 +444,7 @@ export default function Penjualan() {
           const detail = { nama: "Lihat detail", ikon: Eye, jalankan: () => buka(d) };
           return {
             id: d.nomor, sel: [d.nomor, d.tanggal.split("-").reverse().join("/"), d.pembeli, formatNumber(d.baris.length), formatRupiah(total(d)), <Status key="status" nilai={d.status} />],
-            aksi: <AksiBaris nama={d.nomor} jumlahMaks={4} tindakan={d.status === "Draf" ? [
+            aksi: <AksiBaris nama={d.nomor} jumlahMaks={d.status === "Void" ? 1 : 4} tindakan={d.status === "Draf" ? [
               detail,
               { nama: "Hapus", ikon: Trash2, jalankan: () => konfirmasiDaftar(d, "hapus") },
               { nama: "Ubah", ikon: Pencil, jalankan: () => buka(d, true) },
