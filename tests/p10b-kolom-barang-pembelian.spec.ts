@@ -85,6 +85,7 @@ for (const menu of dokumen) {
     await expect(tabel.locator("tbody tr")).toHaveCount(1);
     await expect(barang).toHaveText(namaBarang[1] + ", " + namaBarang[0]);
     await expect(barang.locator("mark")).toHaveText(namaBarang[1]);
+    await expect(barang.locator("mark")).toHaveClass(/\bbg-warning\b/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
     if (process.env.P10B_GAMBAR) {
       await cari.fill(namaBarang[1]);

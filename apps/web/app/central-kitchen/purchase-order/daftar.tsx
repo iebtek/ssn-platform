@@ -227,7 +227,7 @@ export function Daftar({
                   )}
                   {kolom.includes("Supplier") && <TableCell>{nama(d)}</TableCell>}
                   {kolom.includes("Barang") && (
-                    <TableCell>{d.barang?.length ? <SelBarang barang={d.barang} cari={search} /> : "—"}</TableCell>
+                    <TableCell><SelBarang barang={d.barang ?? []} cari={search} /></TableCell>
                   )}
                   {kolom.includes("Total barang") && (
                     <TableCell angka>{d.barang == null ? "—" : formatNumber(d.barang.length)}</TableCell>

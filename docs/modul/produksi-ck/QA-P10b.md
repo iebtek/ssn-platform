@@ -11,6 +11,8 @@
 
 Seluruh 80 hasil tes browser lulus di jalur 2, masing-masing 40 pada Chromium 360 dan 1280 px. Di tiap lebar, lima skenario P10b dan 35 regresi P4, P9t, P8a, P8h1, P9x, dan keseragaman daftar lulus.
 
+Setelah menyalin `SelBarang` dari P10a, kelima skenario P10b lulus ulang pada kedua lebar. Dua skenario P4 UI dan satu skenario keseragaman daftar lulus ulang pada 360 px. Tes P10b memeriksa token sorotan `warning` di PO dan Faktur. Typecheck, lint, tes unit, dan build kembali lulus.
+
 Mockup HTML dibuka di Chromium pada tab Purchase Order dan Acuan Produksi (filter). Tangkapan aplikasi memakai Chromium tema terang. Pada 360 px, kolom Barang ditunjukkan setelah tabel digeser secara horizontal. Tes P10b memeriksa lebar halaman dan tes keseragaman membandingkan posisi daftar dengan Supplier.
 
 | Layar | 360 px | 1280 px |
