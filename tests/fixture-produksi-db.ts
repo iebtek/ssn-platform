@@ -65,7 +65,7 @@ export async function fixtureProduksi(standar = 100, awalan = "Saus") {
   return { ...api, kode, nama, namaSub, namaBahan, namaPacking, bahan, wadah, produkId, subId, varian, produk };
 }
 
-export async function tanggalRencana(api: Awaited<ReturnType<typeof fixtureProduksi>>) {
+export async function tanggalRencana(api: Pick<ReturnType<typeof aksesProduksi>, "rpc">) {
   const daftar = await api.rpc<{ tanggal: string }[]>("ck_rencana", {});
   const tanggal = new Date(hariProduksi + "T00:00:00Z");
   while (daftar.some((r) => r.tanggal === tanggal.toISOString().slice(0, 10))) tanggal.setUTCDate(tanggal.getUTCDate() + 1);

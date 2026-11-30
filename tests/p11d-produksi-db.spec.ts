@@ -46,8 +46,12 @@ test("P11d · Inventory menyimpan Rencana dan Log, Gagal QC, lalu membalik stok"
     await expect(isi("PIC " + uji.nama)).toHaveValue("");
     await aksi("Simpan").click();
     await expect(page.getByRole("alert").filter({ hasText: "Isi PIC" })).toBeVisible();
-    await isi("PIC " + uji.nama).fill("Tim uji");
-    await isi("PIC " + uji.namaSub).fill("Tim uji");
+    for (const nama of [uji.nama, uji.namaSub]) {
+      const pic = isi("PIC " + nama);
+      await pic.scrollIntoViewIfNeeded();
+      await pic.fill("Tim uji");
+      await expect(pic).toHaveAccessibleDescription("7/40");
+    }
     await aksi("Simpan").click();
     await pesan("Rencana produksi tersimpan.");
     await expect(page.getByRole("table", { name: "Total Kebutuhan Bahan" })).toContainText(uji.namaBahan);

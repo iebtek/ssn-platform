@@ -19,7 +19,8 @@ Supabase lokal `ssn-ck-jalur-2` dengan data fiktif. Chromium 360 dan 1280 memaka
 ## Regresi prototipe
 
 - P8g1, P9i, P9m, P9v, P9x, P9y, P10a, pemeriksaan keseragaman daftar, dan matriks isian angka Rencana/Log dipindah ke data uji database.
-- Dua skenario P8b terang/gelap memakai fixture memori yang telah dipensiunkan. Alur transaksi pokok, bentuk kartu 360, rujukan QC, dan cetak Waste diuji dalam P11d serta regresi yang dipindah. Skenario P8b lengkap yang dahulu juga mengukur bilah melekat, tinggi lencana, berbagi PDF melalui WhatsApp, dan rincian cetak Rencana belum dipindah ke data database.
+- Kedua skenario P8b terang dan gelap memakai fixture database. Pemeriksaan lama tetap berjalan, termasuk bilah melekat, ukuran lencana dan ringkasan, urutan Tab, warna tabel, aksesibilitas, cetak A4 dan berbagi PDF melalui WhatsApp, dua kejadian packing, Foto QC serta Void. Tes juga memeriksa urutan simpan lewat RPC dan membaca data dari server. Kedua tema lulus di Chromium 360, Chromium 1280, dan WebKit 360 (6/6).
+- Regresi setelah penggabungan P10i/P10j menghasilkan 61 lulus, satu kasus PIC WebKit gagal, dan satu tes kartu khusus HP dilewati di 1280. Tes PIC sekarang menunggu penghitung karakter kedua kolom sebelum Simpan. Uji ulang alur tersebut lulus 3/3 di ketiga proyek, sehingga seluruh 62 kasus yang berlaku lolos.
 
 ## Tangkapan terang
 
