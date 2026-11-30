@@ -1,3 +1,4 @@
+import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { expect, test, type Page } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
@@ -35,6 +36,7 @@ async function menuDaftar(page: Page) {
 }
 
 test("Daftar sidebar CK mengikuti kaki kartu dan tepi kiri Supplier", async ({ page, browser, browserName }, info) => {
+  await penjualanContohUntukTes(page);
   test.skip(browserName !== "chromium", "Cek ukuran Chromium sesuai brief P9n");
   test.setTimeout(240_000);
   const viewport = page.viewportSize()!;

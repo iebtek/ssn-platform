@@ -4,11 +4,10 @@ import { jarakTabel } from "../_bersama/tabel-dasar";
 import { formatNumber } from "@ssn/domain";
 import { Status } from "../_bersama/status";
 import { LembarCetakAcuan } from "../acuan-produksi/lembar-cetak";
-import { bahanContoh } from "../acuan-produksi/contoh";
-import type { Packing } from "../acuan-produksi/resep";
+import type { Bahan, Packing } from "../acuan-produksi/resep";
 
-export function CetakPacking({ packing, satuan, href, kembali }: {
-  packing: Packing; satuan: string; href: string; kembali: () => void;
+export function CetakPacking({ packing, bahanMaster, satuan, href, kembali }: {
+  packing: Packing; bahanMaster: Bahan[]; satuan: string; href: string; kembali: () => void;
 }) {
   return <LembarCetakAcuan judul={"Acuan Packing · " + packing.nama} tujuan="Acuan Packing"
     href={href} kembali={kembali}>
@@ -26,7 +25,7 @@ export function CetakPacking({ packing, satuan, href, kembali }: {
             <th scope="col" data-angka>Jumlah</th><th scope="col">Satuan</th>
           </tr></thead>
           <tbody>{packing.baris.map((baris, i) => {
-            const bahan = bahanContoh.find(({ id }) => id === baris.id);
+            const bahan = bahanMaster.find(({ id }) => id === baris.id);
             return bahan && <tr key={baris.id}>
               <td>{i + 1}</td><td className="wrap-anywhere">{bahan.nama}</td>
               <td data-angka className="whitespace-nowrap">{formatNumber(baris.takaran)}</td><td>{bahan.satuan}</td>

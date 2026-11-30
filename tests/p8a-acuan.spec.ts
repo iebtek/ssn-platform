@@ -1,3 +1,4 @@
+import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { randomUUID } from "node:crypto";
 import { auditAksesibilitas } from "./audit-aksesibilitas";
 import { test, expect, type Locator, type Page, type TestInfo } from "@playwright/test";
@@ -150,7 +151,9 @@ const ujiOwner = test.extend<{ halamanOwner: Page }>({
     const context = await browser.newContext({ ...info.project.use, storageState: storageUji(akun) });
     try {
       await context.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
-      await pakai(await context.newPage());
+      const page = await context.newPage();
+      await acuanContohUntukTes(page);
+      await pakai(page);
     } finally {
       await context.close();
     }
@@ -236,6 +239,7 @@ ujiOwner("Owner melihat daftar, detail, dan tata letak draf Acuan Produksi", asy
   await expect(page.getByText("Rp4.200", { exact: true }).first()).toBeVisible();
   await bukti(page, info, "detail");
   await tombol(page, "Ubah").click();
+  await expect(page.getByRole("textbox", { name: "Nama produk", exact: true })).toBeEditable();
   await cekDuaKolom(page, "Modal resep", "Informasi produk", "Rp4.400");
   await cekKotakRingkasan(page);
   await expect(page.getByRole("checkbox", { name: "Menyusut [Contoh] Kulit Ayam" })).toBeChecked();
@@ -496,6 +500,7 @@ test("Inventory melihat modal dan bisa menyimpan draf dengan hak terbatas", asyn
   try {
     await context.addInitScript(() => localStorage.setItem("ssn-theme", "dark"));
     const page = await context.newPage();
+    await acuanContohUntukTes(page);
     await page.goto("/central-kitchen/");
     await bukaMenu(page, "Acuan Packing");
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
@@ -528,13 +533,15 @@ test("Owner mengelola satuan kemasan dan hanya menghapus acuan yang belum dipaka
   try {
     await context.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
     const page = await context.newPage();
+    await acuanContohUntukTes(page);
     await page.goto("/central-kitchen/");
     await bukaMenu(page, "Acuan Packing");
     await tombol(page, "Lihat " + botol).click();
     const dialog = page.getByRole("dialog");
     await tombol(page, "Hapus").click();
     const hapusPacking = page.getByRole("alertdialog", { name: "Hapus Acuan Packing?", exact: true });
-    await expect(hapusPacking.getByText("Dipakai di 1 resep.")).toBeVisible();
+    await hapusPacking.getByRole("button", { name: "Hapus Acuan Packing", exact: true }).click();
+    await expect(hapusPacking.getByText("Dipakai di 2 resep.")).toBeVisible();
     await expect(tombol(page, "Hapus Acuan Packing")).toHaveCount(0);
     await bukti(page, info, "packing-dipakai");
     await hapusPacking.getByRole("button", { name: "Batal", exact: true }).click();
@@ -586,11 +593,13 @@ test("Owner mengelola satuan kemasan dan hanya menghapus acuan yang belum dipaka
     await tombol(page, "Lihat " + minyak).click();
     await tombol(page, "Hapus").click();
     const hapusProduk = page.getByRole("alertdialog", { name: "Hapus produk?", exact: true });
+    await hapusProduk.getByRole("button", { name: "Hapus produk", exact: true }).click();
     await expect(hapusProduk.getByText(/tidak bisa dihapus karena sudah pernah dipakai/)).toBeVisible();
     await tombol(page, "Batal").click();
     await page.getByRole("link", { name: kembaliProduksi }).click();
     await tombol(page, "Lihat [Contoh] Adonan Wonton").click();
     await tombol(page, "Hapus").click();
+    await hapusProduk.getByRole("button", { name: "Hapus produk", exact: true }).click();
     await expect(hapusProduk.getByText(/tidak bisa dihapus karena sudah pernah dipakai/)).toBeVisible();
     await expect(tombol(page, "Hapus produk")).toHaveCount(0);
     await bukti(page, info, "produk-dipakai");

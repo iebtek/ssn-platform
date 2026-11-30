@@ -24,7 +24,7 @@ export async function mutasiPembeli<N extends keyof InputPembeli>(nama: N, data:
   const hasil = await db().rpc(nama as never, { data } as never);
   if (hasil.error) {
     const pesan = hasil.error.message === "TELEPON_WAJIB" ? "Isi telepon pembeli."
-      : hasil.error.message === "Nama pembeli sudah dipakai." ? hasil.error.message : pesanGalatCK(hasil.error);
+      : ["Nama pembeli sudah dipakai.", "Pembeli sudah dipakai di Penjualan. Nonaktifkan pembeli."].includes(hasil.error.message) ? hasil.error.message : pesanGalatCK(hasil.error);
     throw new Error(pesan, { cause: hasil.error });
   }
   window.dispatchEvent(new Event("ssn:mutasi-ck"));

@@ -1,3 +1,4 @@
+import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
@@ -21,6 +22,7 @@ async function bukti(page: Page, nama: string) {
 }
 
 test("Pembeli dari database dipakai di Nota dan WhatsApp, lalu dinonaktifkan", async ({ page }) => {
+  await penjualanContohUntukTes(page);
   const pembeli = "[Contoh] Pembeli P9i " + randomUUID().slice(0, 6);
   const telepon = "fiktif";
   const tujuan = ck + "penjualan-ke-outlet/";

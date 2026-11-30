@@ -18,12 +18,12 @@ import { judulHalaman, TabelCK, tombolUtamaHP } from "../_bersama/tabel";
 import { DuaKolom, BilahAcuan } from "../_bersama/dua-kolom";
 import { Angka, cariNama, DialogAtur, HapusBaris, hargaDalamSatuan, Kartu, Kembali, namaBersih, NamaBaris,
   NamaIsian, PilihIsian, RincianModal, rupiah, selBeku, StatusIsian, TabelIsian, tandaPrototipe, TombolAtur, UmpanAcuan } from "../acuan-produksi/form";
-import { bahanContoh, kategoriBahanContoh } from "../acuan-produksi/contoh";
+import { GalatMuat } from "../_bersama/muat";
 import {
-  hapusPacking, hapusSatuanKemasan, resepPemakaiPacking, simpanPacking, simpanSatuanKemasan,
-  useDaftarPacking, useDaftarProduk, useSatuanKemasan,
+  hapusSatuanKemasan, mutasiAcuan, simpanSatuanKemasan,
+  useDaftarPacking, useKatalogAcuan, useSatuanKemasan, type Sumber,
 } from "../acuan-produksi/data-acuan";
-import { angkaModal, modalPacking, type Packing } from "../acuan-produksi/resep";
+import { angkaModal, type Packing } from "../acuan-produksi/resep";
 import { CetakPacking } from "./cetak";
 
 const judul = "Acuan Packing";
@@ -31,11 +31,10 @@ const alamat = "/central-kitchen/acuan-packing/";
 const kolomDaftar = ["Nama packing", "Satuan", "Jumlah bahan", "Modal packing", "Status"];
 const statusPacking = (p: Packing) => p.aktif ? "Aktif" : "Nonaktif";
 const kolomForm = [{ nama: "Bahan Baku" }, { nama: "Jumlah", angka: true }, { nama: "Satuan" }, { nama: "Subtotal", angka: true }];
-const opsiBahan = bahanContoh.map((b) => ({ ...b, kategori: kategoriBahanContoh(b.id) }));
 
-function hitungPacking(item: Packing) {
+function hitungPacking(item: Packing, bahan: Sumber[]) {
   try {
-    return modalPackingAcuan(item, bahanContoh);
+    return modalPackingAcuan(item, bahan);
   } catch {
     return undefined;
   }
@@ -45,13 +44,22 @@ export default function AcuanPacking() {
   const akses = useAkses();
   const bolehHapus = akses.status === "aktif" && (akses.peran === "owner" || akses.peran === "manager");
   const bolehUbah = bolehHapus || (akses.status === "aktif" && akses.peran === "inventory");
-  const daftar = useDaftarPacking();
-  const produk = useDaftarProduk();
-  const satuan = useSatuanKemasan().map((s) => ({
-    ...s, dipakai: daftar.filter((p) => p.satuanId === s.id).length,
-  }));
+  const daftarData = useDaftarPacking();
+  const satuanData = useSatuanKemasan();
+  const katalogData = useKatalogAcuan();
+  const daftar = daftarData.data ?? [];
+  const bahanMaster = katalogData.data?.bahan ?? [];
+  const opsiBahan = bahanMaster.filter((b) => b.aktif);
+  const satuan = satuanData.data ?? [];
+  function segarkan() {
+    daftarData.segarkan();
+    satuanData.segarkan();
+    katalogData.segarkan();
+  }
   const namaSatuan = (id?: string) => satuan.find((s) => s.id === id)?.nama ?? "";
   const [item, pilih] = useState<Packing>();
+  const [sibuk, setSibuk] = useState(false);
+  const [jumlahPemakai, setJumlahPemakai] = useState(0);
   const [ubah, setUbah] = useState(false);
   const [cetak, setCetak] = useState(false);
   const [atur, setAtur] = useState(false);
@@ -66,7 +74,7 @@ export default function AcuanPacking() {
   const asal = daftar.find(({ id }) => id === item?.id);
   const tersimpan = !!asal;
   const bolehUbahStatus = bolehHapus || asal?.aktif === false;
-  const dipakai = item && alasanHapusAcuan("Packing", resepPemakaiPacking(item.id, produk));
+  const dipakai = jumlahPemakai ? alasanHapusAcuan("Packing", jumlahPemakai) : undefined;
   const satuanItem = namaSatuan(item?.satuanId);
   function buka(packing?: Packing, ubah = false) {
     pilih(packing);
@@ -77,8 +85,8 @@ export default function AcuanPacking() {
   function ubahItem(patch: Partial<Packing>) {
     pilih((asal) => asal && { ...asal, ...patch });
   }
-  function simpan() {
-    if (!item || !edit || (!bolehUbahStatus && !item.aktif)) return;
+  async function simpan() {
+    if (!item || !edit || sibuk || (!bolehUbahStatus && !item.aktif)) return;
     const nama = item.nama.trim().replace(/\s+/g, " ");
     if (!namaBersih(nama) || nama.length > 40 || !satuanItem ||
       !item.baris.length || item.baris.some((baris) => !(baris.takaran > 0))) {
@@ -89,39 +97,60 @@ export default function AcuanPacking() {
       setGalat("Nama packing sudah ada.");
       return;
     }
-    if (!hitungPacking(item)) {
+    if (!hitungPacking(item, bahanMaster)) {
       setGalat("Jumlah bahan maksimal tiga desimal.");
       return;
     }
-    simpanPacking({ ...item, nama });
-    buka();
-    setPesan("Acuan Packing berhasil disimpan.");
-  }
-  function hapus() {
-    if (!item || !bolehHapus || !tersimpan) return;
+    setSibuk(true);
+    setGalat("");
     try {
-      hapusPacking(item.id);
+      await mutasiAcuan("ck_simpan_acuan_packing", {
+        id: tersimpan ? item.id : undefined, nama, satuan_kemasan_id: item.satuanId,
+        status: item.aktif ? "aktif" : "nonaktif",
+        bahan: item.baris.map((b) => ({ bahan_id: b.id, jumlah: b.takaran })),
+      });
+      segarkan();
+      buka();
+      setPesan("Acuan Packing berhasil disimpan.");
+    } catch (error) {
+      setGalat(error instanceof Error ? error.message : "Acuan Packing gagal disimpan.");
+    } finally {
+      setSibuk(false);
+    }
+  }
+  async function hapus() {
+    if (!item || !bolehHapus || !tersimpan || sibuk) return;
+    setSibuk(true);
+    try {
+      await mutasiAcuan("ck_hapus_acuan_packing", { id: item.id });
+      segarkan();
       buka();
       setKonfirmasiHapus(false);
       setPesan("Acuan Packing berhasil dihapus.");
     } catch (error) {
-      setKonfirmasiHapus(false);
-      setGalat(error instanceof Error ? error.message : "Acuan Packing gagal dihapus.");
+      const teks = error instanceof Error ? error.message : "Acuan Packing gagal dihapus.";
+      const jumlah = teks.match(/^Dipakai di (\d+) resep\.$/i);
+      if (jumlah) setJumlahPemakai(Number(jumlah[1]));
+      else { setKonfirmasiHapus(false); setGalat(teks); }
+    } finally {
+      setSibuk(false);
     }
   }
-  const biayaPacking = item && hitungPacking(item);
+  const biayaPacking = item && hitungPacking(item, bahanMaster);
   const baris = item?.baris.flatMap((baris, indeks) => {
-    const bahan = bahanContoh.find(({ id }) => id === baris.id);
+    const bahan = bahanMaster.find(({ id }) => id === baris.id);
     return bahan ? [{ baris, bahan, subtotal: angkaModal(biayaPacking?.subtotal[indeks]) }] : [];
   }) ?? [];
   const labelModal = "Modal per " + (satuanItem || "kemasan");
-  const modal = item?.baris.length ? rupiah(angkaModal(biayaPacking?.total)) : "—";
+  const modal = item?.baris.length ? rupiah(angkaModal(edit ? biayaPacking?.total : item.modalDb)) : "—";
   const tampil = daftar.filter((p) => cariNama(p.nama).includes(cariNama(cari)));
   const kolom = edit ? [...kolomForm, { nama: "Aksi", ikon: true }] : kolomForm;
-  const umpan = <UmpanAcuan galat={galat} pesan={pesan} />;
+  const galatMuat = daftarData.galat || satuanData.galat || katalogData.galat;
+  const umpan = galatMuat ? <GalatMuat galat={galatMuat} coba={segarkan} />
+    : <UmpanAcuan galat={galat} pesan={pesan} />;
 
   if (item && tersimpan && !edit && cetak) {
-    return <CetakPacking packing={item} satuan={satuanItem} href={alamat} kembali={() => setCetak(false)} />;
+    return <CetakPacking packing={item} bahanMaster={bahanMaster} satuan={satuanItem} href={alamat} kembali={() => setCetak(false)} />;
   }
 
   const kembali = <Kembali href={alamat} tujuan={judul} aksi={() => buka()} />;
@@ -132,13 +161,14 @@ export default function AcuanPacking() {
     {!item ? <section className="flex min-w-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="grid gap-1">{tandaPrototipe}<h1 className={judulHalaman}>{judul}</h1></div>
-        {bolehUbah && <Button className={tombolUtamaHP} onClick={() => buka({
-          id: crypto.randomUUID(), kode: "PK-" + String(Math.max(2, ...daftar.map((p) => Number(p.kode.slice(3)))) + 1).padStart(3, "0"),
+        {bolehUbah && <Button className={tombolUtamaHP} disabled={sibuk || !katalogData.data || !satuanData.data} onClick={() => buka({
+          id: crypto.randomUUID(), kode: "",
           nama: "", satuanId: "", aktif: true, baris: [],
         }, true)}><Plus />Tambah Acuan Packing</Button>}
       </div>
       {umpan}
       <TabelCK judul={judul} kolom={kolomDaftar} kolomAngka={["Jumlah bahan", "Modal packing"]}
+        memuat={!daftarData.data && daftarData.menyegarkan} menyegarkan={!!daftarData.data && daftarData.menyegarkan}
         toolbar={<ProductFilter label="Status" values={["Aktif", "Nonaktif"]} selected={status}
           statusBaris={tampil.map(statusPacking)} onChange={(nilai) => { setStatus(nilai); setHalaman(1); }} />}
         page={halaman} setPage={setHalaman} aksi
@@ -146,7 +176,7 @@ export default function AcuanPacking() {
           value={cari} onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />}
         rows={tampil.filter((p) => !status.length || status.includes(statusPacking(p))).map((p) => ({
           id: p.id,
-          sel: [p.nama, namaSatuan(p.satuanId), formatNumber(p.baris.length), rupiah(modalPacking(p, bahanContoh)),
+          sel: [p.nama, namaSatuan(p.satuanId), formatNumber(p.baris.length), rupiah(angkaModal(p.modalDb)),
             <Status key="status" nilai={statusPacking(p)} />],
           aksi: <AksiBaris nama={p.nama} jumlahMaks={2} tindakan={[
             { nama: "Lihat", ikon: Eye, jalankan: () => buka(p) },
@@ -165,10 +195,10 @@ export default function AcuanPacking() {
       ]} />}
       bilah={bolehUbah && <BilahAcuan label={labelModal} nilai={modal}>
         {bolehHapus && tersimpan && <Button className={tombolUtamaHP + " text-red-900 dark:text-red-200"} variant="outline"
-          onClick={() => setKonfirmasiHapus(true)}>Hapus</Button>}
+          onClick={() => { setJumlahPemakai(0); setKonfirmasiHapus(true); }}>Hapus</Button>}
         {edit ? <>
           <Button className={tombolUtamaHP} variant="outline" onClick={() => buka()}>Batal</Button>
-          <Button className={tombolUtamaHP} onClick={simpan}>Simpan</Button>
+          <Button className={tombolUtamaHP} disabled={sibuk} onClick={() => void simpan()}>Simpan</Button>
         </> : <>
           {tombolCetak}
           <Button className={tombolUtamaHP} onClick={() => buka(item, true)}>Ubah</Button>
@@ -204,14 +234,16 @@ export default function AcuanPacking() {
       </Kartu>
     </DuaKolom>}
     {item && edit && aturSatuan && <AturKategori jenis="satuan" data={satuan} tutup={() => setAturSatuan(false)}
-      tambah={simpanSatuanKemasan} ubah={(id, nama) => simpanSatuanKemasan(nama, id)}
-      hapus={(id) => {
-        hapusSatuanKemasan(id);
+      tambah={async (nama) => { await simpanSatuanKemasan(nama); segarkan(); }}
+      ubah={async (id, nama) => { await simpanSatuanKemasan(nama, id); segarkan(); }}
+      hapus={async (id) => {
+        await hapusSatuanKemasan(id);
+        segarkan();
         if (item.satuanId === id) ubahItem({ satuanId: "" });
       }} />}
-    {item && bolehHapus && <DialogHapus open={konfirmasiHapus} nama="Acuan Packing"
+    {item && bolehHapus && <DialogHapus open={konfirmasiHapus} sibuk={sibuk} nama="Acuan Packing"
       deskripsi={dipakai || item.nama + " akan dihapus dari daftar Acuan Packing."}
-      tertolak={!!dipakai} tutup={() => setKonfirmasiHapus(false)} konfirmasi={hapus} labelAksi="Hapus Acuan Packing" />}
+      tertolak={!!dipakai} tutup={() => setKonfirmasiHapus(false)} konfirmasi={() => void hapus()} labelAksi="Hapus Acuan Packing" />}
     {item && edit && atur && <DialogAtur judul="Atur Bahan" opsi={opsiBahan} tabel="bahan" terpilih={item.baris.map(({ id }) => id)}
       tutup={() => setAtur(false)} simpan={(ids) => {
         ubahItem({ baris: ids.map((id) => item.baris.find((r) => r.id === id) ?? { id, takaran: 1 }) });
