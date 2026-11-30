@@ -25,19 +25,48 @@ test("PRD 162, 164, 174 — penyaringan dan hasil Draf deterministik", () => {
   const hasil = baca();
   assert.deepEqual(hasil, baca());
   const { draf, laporan, ringkasan } = hasil;
-  assert.equal(draf.length, 7);
-  assert.equal(ringkasan.produkCK, 13);
-  assert.equal(ringkasan.setelahOldRiset, 12);
-  assert.equal(ringkasan.setelahUsang, 9);
+  assert.equal(draf.length, 8);
+  assert.equal(ringkasan.produkCK, 14);
+  assert.equal(ringkasan.setelahOldRiset, 13);
+  assert.equal(ringkasan.setelahUsang, 10);
   assert.deepEqual(laporan.dilewati.map((p) => p.kode), ["produk-usang", "produk-usang", "produk-usang",
-    "dagang-prd-164", "dua-produk-satu-baris", "old-riset", "produk-tanpa-awalan-perlu-keputusan"]);
+    "dagang-prd-164", "dua-produk-satu-baris", "old-riset"]);
   assert.ok(laporan.produkTerbaca.includes("Bumbu Kuah Creamy Kerry"));
+  assert.ok(draf.some((p) => p.nama === "Bumbu Kuah Creamy Kerry" && p.perluTinjau));
   assert.deepEqual(laporan.pertanyaan.map((p) => p.kode),
-    ["dua-produk-satu-baris", "produk-tanpa-awalan-perlu-keputusan", "adonan-wonton-tanpa-daun-pre"]);
+    ["dua-produk-satu-baris"]);
   assert.ok(draf.every((p) => p.nomor === 1 && p.status === "Draf" &&
     p.toleransiWastePersen === "5" && p.kemasanJual.length === 0));
   assert.deepEqual(laporan.perluKemasanJual,
-    ["CK-Uji Roti", "CK-Dimsum Goreng Keju", "CK-Uji Lanjutan", "CK-Minyak Bawang"]);
+    ["CK-Uji Roti", "CK-Dimsum Goreng Keju", "CK-Uji Lanjutan", "CK-Minyak Bawang", "Bumbu Kuah Creamy Kerry"]);
+});
+
+test("K2 — Bumbu Kuah Creamy Kerry ikut sebagai Draf dan produk tanpa awalan lain dilewati", () => {
+  const nama = "Bumbu Kuah Creamy Kerry";
+  const baris = { D: "Tepung Uji", E: 1, F: "g", M: 10, N: "g", J: 0 };
+  const hasil = baca({
+    baris: [
+      { A: "Riset", C: nama, ...baris },
+      { C: "CK-Produk Arsip Uji", ...baris },
+      { A: "Aktif", C: "Produk Lain Uji", ...baris },
+    ],
+    produk: [{ nama, satuanDasar: "g" }, { nama: "Produk Lain Uji", satuanDasar: "g" }],
+  });
+  assert.deepEqual(hasil.draf.map((p) => [p.nama, p.status]), [[nama, "Draf"]]);
+  assert.equal(hasil.draf[0].perluTinjau, true);
+  assert.deepEqual(hasil.laporan.dilewati.map((p) => [p.produk, p.kode]),
+    [["CK-Produk Arsip Uji", "old-riset"], ["Produk Lain Uji", "produk-tanpa-awalan-perlu-keputusan"]]);
+});
+
+test("K2 — Dimsum tetap menunjuk Adonan Wonton dan mencatat sub-resep yang harus disiapkan", () => {
+  const { draf, laporan } = baca();
+  const dimsum = cari(draf, "Dimsum Goreng Keju");
+  assert.equal(dimsum.perluTinjau, true);
+  assert.deepEqual(dimsum.baris.map((b) => [b.jenis, b.nama]), [["produk", "CK-Adonan Wonton"]]);
+  assert.ok(laporan.masalah.some((m) => m.kode === "sub-resep-tanpa-daun-pre-perlu-dibuat" &&
+    m.produk === dimsum.nama && m.sumber === "Adonan Wonton tanpa daun Pre"));
+  assert.ok(!laporan.pertanyaan.some((m) => m.produk === dimsum.nama));
+  assert.ok(!draf.some((p) => p.nama === "Adonan Wonton tanpa daun Pre"));
 });
 
 test("PRD 45, 162, 163 — normalisasi, bahan tanpa SKU, padanan, dan satuan dasar", () => {
