@@ -20,7 +20,7 @@ export function Cetak({ dok, data, baris }: { dok: Dok; data: Awaited<ReturnType
           <tr>
             {["No.", "SKU", "Produk", "QTY", "Satuan", ...(data.izin ? ["Harga", "Subtotal"] : [])].map(
               (s) => (
-                <TableHead key={s} scope="col" angka={s === "Harga" || s === "Subtotal"}>{s}</TableHead>
+                <TableHead key={s} scope="col" angka={s === "QTY" || s === "Harga" || s === "Subtotal"}>{s}</TableHead>
               ),
             )}
           </tr>
@@ -39,7 +39,7 @@ export function Cetak({ dok, data, baris }: { dok: Dok; data: Awaited<ReturnType
                     .find((s) => s && !s.startsWith("IMP-")) ?? ""}
                 </td>
                 <td>{b?.nama}</td>
-                <td>{formatNumber(qty)}</td>
+                <TableCell angka>{formatNumber(qty)}</TableCell>
                 <td>{r.satuan}</td>
                 {data.izin && (
                   <>

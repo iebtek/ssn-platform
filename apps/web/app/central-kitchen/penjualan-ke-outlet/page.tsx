@@ -1,5 +1,7 @@
 "use client";
 
+import { KartuBarangHP, LabelBarangHP } from "../_bersama/kartu-barang-hp";
+
 import { DialogHapus, DialogVoid } from "../_bersama/dialog-konfirmasi";
 
 import { useCallback, useEffect, useState } from "react";
@@ -73,12 +75,12 @@ function PilihBarang({ nilai, tutup, terapkan, katalog }: {
           <ProductFilter label="Kategori" values={kategoriBarang(katalog.data)} selected={kategori} onChange={setKategori} />
         </div>
         {katalog.galat && <GalatMuat galat="Barang untuk Penjualan belum bisa dimuat." coba={katalog.segarkan} ulangGalatBiasa />}
-        <div className="max-h-[40dvh] min-w-0 overflow-auto rounded-lg border">
+        <KartuBarangHP pemilih><div className="max-h-[40dvh] min-w-0 overflow-auto rounded-lg border">
           <Table aria-label="Pilihan barang" className="max-sm:[&_:is(td,th)]:px-1.5">
             <TableHeader className="sticky top-0 bg-muted"><TableRow>
               <TableHead scope="col"><span className="sr-only">Pilih</span></TableHead>
               <TableHead scope="col">Barang</TableHead><TableHead angka scope="col">Stok CK</TableHead>
-              <TableHead scope="col" className="hidden sm:table-cell">Satuan</TableHead><TableHead angka scope="col">Harga Jual</TableHead>
+              <TableHead scope="col">Satuan</TableHead><TableHead angka scope="col">Harga Jual</TableHead>
             </TableRow></TableHeader>
             {hasil.map((g) => <TableBody key={g.id}>
               <JudulKelompok kolom={5} kelompok={{ id: g.id, judul: g.nama, keterangan: g.kategori }} />
@@ -92,15 +94,15 @@ function PilihBarang({ nilai, tutup, terapkan, katalog }: {
                     <span aria-hidden="true"><TeksSel className="block">{p.jenis === "Produk" ? p.varian : p.nama}</TeksSel></span>
                     <span className="sr-only">{p.nama} · {p.jenis}</span>
                   </TableCell>
-                  <TableCell angka className={stok < 0 ? merah : undefined}>{formatNumber(stok)}</TableCell>
-                  <TableCell className="hidden sm:table-cell">{p.satuan}</TableCell>
-                  <TableCell angka>{nominal === null ? <span className="text-muted-foreground">Belum ada</span> : formatRupiah(nominal)}</TableCell>
+                  <TableCell angka className={stok < 0 ? merah : undefined}><LabelBarangHP>Stok CK</LabelBarangHP><TeksSel>{formatNumber(stok)}</TeksSel></TableCell>
+                  <TableCell><LabelBarangHP>Satuan</LabelBarangHP><TeksSel>{p.satuan}</TeksSel></TableCell>
+                  <TableCell angka><LabelBarangHP>Harga Jual</LabelBarangHP>{nominal === null ? <span className="text-muted-foreground">Belum ada</span> : formatRupiah(nominal)}</TableCell>
                 </TableRow>;
               })}
             </TableBody>)}
             {!hasil.length && <TableBody><TableRow><TableCell colSpan={5}>Tidak ada barang yang cocok.</TableCell></TableRow></TableBody>}
           </Table>
-        </div>
+        </div></KartuBarangHP>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm">{formatNumber(pilihan.length)} dipilih</span>
           <div className="flex gap-2"><Button variant="outline" onClick={tutup}>Batal</Button><Button onClick={() => terapkan(pilihan)}>Terapkan</Button></div>
@@ -126,7 +128,7 @@ function Rincian({ nota, edit, bolehUbahHarga, tambah, ubah, hapus, minus, katal
         {edit && <Button variant="outline" onClick={tambah}><Plus />Atur Barang</Button>}
       </div>
       {!edit && <Input type="search" aria-label="Cari barang dijual" placeholder="Cari barang…" value={cari} onChange={(e) => setCari(e.target.value)} />}
-      <div className="min-w-0 overflow-hidden rounded-lg border">
+      <KartuBarangHP><div className="min-w-0 overflow-hidden rounded-lg border max-sm:bg-background">
         <Table aria-label="Barang Dijual" tabIndex={0}>
           <TableHeader className="bg-muted"><TableRow>
             {kolom.map((k, i) => <TableHead scope="col" key={k} angka={[1, 2, 4, 5].includes(i)} className={i === 0 ? beku + " bg-muted" : undefined}>{k}</TableHead>)}
@@ -138,7 +140,8 @@ function Rincian({ nota, edit, bolehUbahHarga, tambah, ubah, hapus, minus, katal
               const stok = p.masuk;
               return <TableRow key={p.id}>
                 <TableCell className={beku + " bg-background"}>
-                  <div className="w-28 lg:w-72">
+                  <LabelBarangHP>Barang</LabelBarangHP>
+                  <div className="w-28 max-sm:w-full lg:w-72">
                     <TeksSel className="block font-medium">{p.nama}</TeksSel>
                     <span className="block truncate text-xs text-muted-foreground">{p.jenis}
                       {hargaManual(r)
@@ -148,26 +151,26 @@ function Rincian({ nota, edit, bolehUbahHarga, tambah, ubah, hapus, minus, katal
                   </div>
                 </TableCell>
                 <TableCell angka className={gagal || stok < 0 ? merah : undefined}>
-                  <span aria-label={"Stok CK " + p.nama}>{formatNumber(stok).replace(/^-/, "−")}</span>
+                  <LabelBarangHP>Stok CK</LabelBarangHP><span aria-label={"Stok CK " + p.nama}>{formatNumber(stok).replace(/^-/, "−")}</span>
                 </TableCell>
-                <TableCell angka>{edit ? <div className="ml-auto w-24 [&_input]:text-right">
+                <TableCell angka><LabelBarangHP>Jumlah</LabelBarangHP>{edit ? <div className="ml-auto w-24 max-sm:w-full [&_input]:text-right">
                   <label className="sr-only" htmlFor={"jumlah-" + p.id}>Jumlah {p.nama}</label>
                   <Angka id={"jumlah-" + p.id} value={r.jumlah} ubah={(jumlah) => ubah(p.id, { jumlah })} />
                   {gagal && <p className="mt-0.5 whitespace-nowrap text-xs text-warning-foreground">⚠ stok kurang {formatNumber(-gagal.jadi)}</p>}
                 </div> : r.jumlah ? formatNumber(angka(r.jumlah) ?? 0) : "—"}</TableCell>
-                <TableCell>{p.satuan}</TableCell>
-                <TableCell angka>{edit && bolehUbahHarga ? <div className="ml-auto w-28 [&_input]:text-right">
+                <TableCell><LabelBarangHP>Satuan</LabelBarangHP><TeksSel>{p.satuan}</TeksSel></TableCell>
+                <TableCell angka><LabelBarangHP>Harga Jual</LabelBarangHP>{edit && bolehUbahHarga ? <div className="ml-auto w-28 max-sm:w-full [&_input]:text-right">
                   <label className="sr-only" htmlFor={"harga-" + p.id}>Harga Jual {p.nama}</label>
                   <Angka id={"harga-" + p.id} desimal={3} placeholder="Belum ada harga" value={r.harga} ubah={(harga) => ubah(p.id, { harga, hargaDiubah: harga !== r.hargaAwal })} />
                 </div> : r.harga ? formatRupiah(angka(r.harga) ?? 0) : "—"}</TableCell>
-                <TableCell angka>{formatRupiah(subtotal(r))}</TableCell>
-                {edit && <TableCell><Button variant="ghost" size="icon" aria-label={"Hapus " + p.nama} onClick={() => hapus(p.id)}><Trash2 className="text-destructive" /></Button></TableCell>}
+                <TableCell angka><LabelBarangHP>Subtotal</LabelBarangHP><TeksSel>{formatRupiah(subtotal(r))}</TeksSel></TableCell>
+                {edit && <TableCell className="max-sm:col-start-2 max-sm:text-right"><Button variant="ghost" size="icon" aria-label={"Hapus " + p.nama} onClick={() => hapus(p.id)}><Trash2 className="text-destructive" /></Button></TableCell>}
               </TableRow>;
             })}
             {!baris.length && <TableRow><TableCell colSpan={kolom.length} className="h-24 text-center">{edit ? "Belum ada barang. Pilih lewat Atur Barang." : "Tidak ada barang yang cocok."}</TableCell></TableRow>}
           </TableBody>
         </Table>
-      </div>
+      </div></KartuBarangHP>
       {!edit && paging.paging}
     </Card>
   );
