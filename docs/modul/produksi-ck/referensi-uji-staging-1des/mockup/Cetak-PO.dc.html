@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Cetak Purchase Order</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#ffffff}
+a{color:#111111}a:hover{color:#000000}
+</style>
+</helmet>
+<div style="width: 794px; height: 1123px; box-sizing: border-box; padding: 56px 56px 48px; background: #ffffff; color: #111111; font-family: Geist, Inter, system-ui, sans-serif; font-size: 13px; display: flex; flex-direction: column; gap: 20px">
+<header style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; border-bottom: 2px solid #111111">
+<div style="display: flex; align-items: center; gap: 12px">
+<div style="width: 48px; height: 48px; border-radius: 8px; background: #F2542D; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 11px; letter-spacing: 0.04em">SNARA</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 700; font-size: 16px">SNARA FOOD</span>
+<span style="font-size: 12px; color: #444444">Central Kitchen</span>
+</div>
+</div>
+<h1 style="margin: 0; font-size: 22px; font-weight: 700">Purchase Order</h1>
+</header>
+<section style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 24px">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; color: #555555">Nomor</span><span style="font-weight: 600">PO-20261130-004</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; color: #555555">Tanggal</span><span>30 November 2026</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; color: #555555">Status</span><span>Menunggu</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; color: #555555">Supplier</span><span>[NAMA SUPPLIER]</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; color: #555555">Dibuat oleh</span><span>Inventory</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; color: #555555">Catatan</span><span>Kirim sebelum 10.00</span></div>
+</section>
+<table style="width: 100%; border-collapse: collapse; font-size: 13px">
+<thead>
+<tr style="background: #F2F2F2">
+<th style="text-align: left; padding: 9px 10px; border-top: 1px solid #111111; border-bottom: 1px solid #111111; font-weight: 600; color: #111111; width: 36px">No</th>
+<th style="text-align: left; padding: 9px 10px; border-top: 1px solid #111111; border-bottom: 1px solid #111111; font-weight: 600; color: #111111">Barang</th>
+<th style="text-align: right; padding: 9px 10px; border-top: 1px solid #111111; border-bottom: 1px solid #111111; font-weight: 600; color: #111111">Jumlah</th>
+<th style="text-align: left; padding: 9px 10px; border-top: 1px solid #111111; border-bottom: 1px solid #111111; font-weight: 600; color: #111111">Satuan</th>
+<th style="text-align: right; padding: 9px 10px; border-top: 1px solid #111111; border-bottom: 1px solid #111111; font-weight: 600; color: #111111">Harga</th>
+<th style="text-align: right; padding: 9px 10px; border-top: 1px solid #111111; border-bottom: 1px solid #111111; font-weight: 600; color: #111111">Subtotal</th>
+</tr>
+</thead>
+<tbody>
+<tr><td style="padding: 9px 10px; border-bottom: 1px solid #D4D4D4">1</td><td style="padding: 9px 10px; border-bottom: 1px solid #D4D4D4">CK-Tepung Tapioka</td><td style="padding: 9px 10px; border-bottom: 1px solid #D4D4D4; text-align: right">25</td><td style="padding: 9px 10px; border-bottom: 1px solid #D4D4D4">kg</td><td style="padding: 9px 10px; border-bottom: 1px solid #D4D4D4; text-align: right">Rp11.500</td><td style="padding: 9px 10px; border-bottom: 1px solid #D4D4D4; text-align: right">Rp287.500</td></tr>
+<tr><td style="padding: 9px 10px; border-bottom: 1px solid #D4D4D4">2</td><td style="padding: 9px 10px; border-bottom: 1px solid #D4D4D4">CK-Plastik Vacum 20x30cm</td><td style="padding: 9px 10px; border-bottom: 1px solid #D4D4D4; text-align: right">2</td><td style="padding: 9px 10px; border-bottom: 1px solid #D4D4D4">pack</td><td style="padding: 9px 10px; border-bottom: 1px solid #D4D4D4; text-align: right">Rp68.000</td><td style="padding: 9px 10px; border-bottom: 1px solid #D4D4D4; text-align: right">Rp136.000</td></tr>
+<tr><td style="padding: 9px 10px; border-bottom: 1px solid #D4D4D4">3</td><td style="padding: 9px 10px; border-bottom: 1px solid #D4D4D4">CK-Minyak Goreng</td><td style="padding: 9px 10px; border-bottom: 1px solid #D4D4D4; text-align: right">4</td><td style="padding: 9px 10px; border-bottom: 1px solid #D4D4D4">jerigen</td><td style="padding: 9px 10px; border-bottom: 1px solid #D4D4D4; text-align: right">Rp92.000</td><td style="padding: 9px 10px; border-bottom: 1px solid #D4D4D4; text-align: right">Rp368.000</td></tr>
+</tbody>
+<tfoot>
+<tr><td colspan="5" style="padding: 10px; text-align: right; font-weight: 700; border-bottom: 2px solid #111111">Total</td><td style="padding: 10px; text-align: right; font-weight: 700; border-bottom: 2px solid #111111">Rp791.500</td></tr>
+</tfoot>
+</table>
+<div style="flex-grow: 1"></div>
+<footer style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px">
+<div style="display: flex; flex-direction: column; gap: 56px"><span style="font-size: 12px">Dibuat</span><span style="border-top: 1px solid #111111; padding-top: 6px; font-size: 12px; color: #444444">Nama &amp; tanda tangan</span></div>
+<div style="display: flex; flex-direction: column; gap: 56px"><span style="font-size: 12px">Disetujui</span><span style="border-top: 1px solid #111111; padding-top: 6px; font-size: 12px; color: #444444">Nama &amp; tanda tangan</span></div>
+</footer>
+<p style="margin: 0; font-size: 11px; color: #555555; display: flex; justify-content: space-between"><span>Dicetak 30/11/2026 21.40 WIB</span><span>Halaman 1 dari 1</span></p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

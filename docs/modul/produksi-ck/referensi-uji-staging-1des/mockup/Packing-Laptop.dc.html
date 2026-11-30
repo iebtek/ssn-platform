@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Packing Layak dan Tidak layak</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#FAFAFA}
+a{color:#09090B}a:hover{color:#000000}
+input{font:inherit}
+</style>
+</helmet>
+<div style="width: 1280px; height: 900px; box-sizing: border-box; background: #FAFAFA; color: #09090B; font-family: Geist, Inter, system-ui, sans-serif; font-size: 14px; display: flex">
+<nav aria-label="Menu utama" style="width: 76px; display: flex; flex-direction: column; align-items: center; gap: 22px; padding-top: 18px">
+<span style="width: 36px; height: 36px; border-radius: 10px; background: #C8102E"></span>
+<span style="width: 18px; height: 18px; border: 2px solid #52525B; border-radius: 4px"></span>
+<span style="width: 18px; height: 18px; border: 2px solid #52525B; border-radius: 4px"></span>
+<span style="width: 18px; height: 18px; border: 2px solid #C8102E; border-radius: 4px"></span>
+</nav>
+<main style="flex-grow: 1; margin: 8px 8px 8px 0; background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; display: flex; flex-direction: column; overflow: hidden">
+<div style="height: 56px; border-bottom: 1px solid #E4E4E7; display: flex; align-items: center; gap: 10px; padding: 0 24px; color: #52525B"><span>Central Kitchen</span><span>›</span><span>Produksi</span><span>›</span><span style="color: #09090B; font-weight: 600">Log Produksi</span></div>
+<div style="padding: 20px 24px; display: flex; gap: 16px; flex-grow: 1; align-items: flex-start">
+<section style="flex: 1 1 auto; min-width: 0; border: 1px solid #E4E4E7; border-radius: 12px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 16px; font-weight: 600">Packing ke-1 · Test Mie</h2><button type="button" style="height: 36px; padding: 0 14px; border: 1px solid #E4E4E7; border-radius: 8px; background: #FFFFFF; font: inherit; font-weight: 500">+ Atur Kemasan</button></div>
+<table style="width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #E4E4E7; border-radius: 10px; overflow: hidden">
+<thead>
+<tr style="background: #F4F4F5">
+<th style="text-align: left; padding: 10px 14px; font-weight: 600">Kemasan</th>
+<th style="text-align: right; padding: 10px 14px; font-weight: 600; width: 130px">Layak jual<br><span style="font-weight: 400; font-size: 12px; color: #52525B">masuk stok</span></th>
+<th style="text-align: right; padding: 10px 14px; font-weight: 600; width: 130px">Tidak layak<br><span style="font-weight: 400; font-size: 12px; color: #52525B">dibuang</span></th>
+<th style="text-align: right; padding: 10px 14px; font-weight: 600; width: 130px">Total dikemas</th>
+<th style="text-align: right; padding: 10px 14px; font-weight: 600; width: 120px">Memakai</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="padding: 10px 14px; border-top: 1px solid #E4E4E7">Pack 100 g<br><span style="color: #71717A; font-size: 12px">isi 100 g</span></td>
+<td style="padding: 8px 14px; border-top: 1px solid #E4E4E7; text-align: right"><input aria-label="Layak jual Pack 100 g" value="7" style="width: 80px; height: 36px; box-sizing: border-box; border: 1px solid #E4E4E7; border-radius: 6px; padding: 0 8px; text-align: right"></td>
+<td style="padding: 8px 14px; border-top: 1px solid #E4E4E7; text-align: right"><input aria-label="Tidak layak Pack 100 g" value="2" style="width: 80px; height: 36px; box-sizing: border-box; border: 1px solid #E4E4E7; border-radius: 6px; padding: 0 8px; text-align: right"></td>
+<td style="padding: 10px 14px; border-top: 1px solid #E4E4E7; text-align: right; font-weight: 600">9 pack</td>
+<td style="padding: 10px 14px; border-top: 1px solid #E4E4E7; text-align: right">900 g</td>
+</tr>
+<tr>
+<td style="padding: 10px 14px; border-top: 1px solid #E4E4E7">Pack 250 g<br><span style="color: #71717A; font-size: 12px">isi 250 g</span></td>
+<td style="padding: 8px 14px; border-top: 1px solid #E4E4E7; text-align: right"><input aria-label="Layak jual Pack 250 g" style="width: 80px; height: 36px; box-sizing: border-box; border: 1px solid #E4E4E7; border-radius: 6px"></td>
+<td style="padding: 8px 14px; border-top: 1px solid #E4E4E7; text-align: right"><input aria-label="Tidak layak Pack 250 g" style="width: 80px; height: 36px; box-sizing: border-box; border: 1px solid #E4E4E7; border-radius: 6px"></td>
+<td style="padding: 10px 14px; border-top: 1px solid #E4E4E7; text-align: right; color: #A1A1AA">0</td>
+<td style="padding: 10px 14px; border-top: 1px solid #E4E4E7; text-align: right; color: #A1A1AA">0 g</td>
+</tr>
+</tbody>
+</table>
+<label style="display: flex; flex-direction: column; gap: 6px; max-width: 320px"><span style="font-weight: 500">Terbuang sebelum dikemas (g)</span><span style="font-size: 12px; color: #52525B">Hasil masak yang rusak/tumpah dan tidak sempat dikemas</span><input aria-label="Terbuang sebelum dikemas" placeholder="0" style="height: 36px; box-sizing: border-box; border: 1px solid #E4E4E7; border-radius: 6px; padding: 0 8px"></label>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 500">Catatan <span style="color: #B91C1C">*</span></span><textarea aria-label="Catatan" style="height: 64px; box-sizing: border-box; border: 1px solid #E4E4E7; border-radius: 6px; padding: 8px; font: inherit">2 pack sobek saat di-seal</textarea><span style="font-size: 12px; color: #52525B">Wajib bila ada Tidak layak atau terbuang. Tambahkan 1–3 foto.</span></label>
+</section>
+<aside style="flex: 0 0 300px; border: 1px solid #E4E4E7; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<h3 style="margin: 0; font-size: 15px; font-weight: 600">Hasil masak dari Log ini</h3>
+<div style="border: 1px solid #E4E4E7; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between"><span style="color: #52525B">Hasil masak</span><span>950 g</span></div>
+<div style="display: flex; justify-content: space-between"><span style="color: #52525B">Layak jual (7 pack)</span><span>−700 g</span></div>
+<div style="display: flex; justify-content: space-between"><span style="color: #52525B">Tidak layak (2 pack)</span><span>−200 g</span></div>
+<div style="display: flex; justify-content: space-between"><span style="color: #52525B">Terbuang sebelum dikemas</span><span>−0 g</span></div>
+<div style="display: flex; justify-content: space-between; border-top: 1px solid #E4E4E7; padding-top: 8px; font-weight: 700"><span>Sisa belum dikemas</span><span>50 g</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 13px">
+<span style="display: flex; justify-content: space-between"><span>Masuk stok</span><b>7 pack</b></span>
+<span style="display: flex; justify-content: space-between"><span>Ke Stok Terbuang</span><b style="color: #B91C1C">2 pack (200 g)</b></span>
+</div>
+<p style="margin: 0; font-size: 12px; color: #52525B; line-height: 1.5">Total Layak + Tidak layak + terbuang tidak boleh melebihi hasil masak. Sisa 50 g bisa dikemas lagi atau tetap di stok Belum dikemas.</p>
+</aside>
+</div>
+<div style="height: 64px; border-top: 1px solid #E4E4E7; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 0 24px"><button type="button" style="height: 38px; padding: 0 16px; border-radius: 8px; border: 1px solid #E4E4E7; background: #FFFFFF; font: inherit">Batal</button><button type="button" style="height: 38px; padding: 0 16px; border-radius: 8px; border: 0; background: #C8102E; color: #FFFFFF; font: inherit; font-weight: 600">Simpan packing</button></div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

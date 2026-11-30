@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Aturan warna cetak</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#ffffff}
+a{color:#111111}a:hover{color:#000000}
+</style>
+</helmet>
+<div style="width: 560px; height: 1123px; box-sizing: border-box; padding: 48px 40px; background: #FAFAFA; color: #111111; font-family: Geist, Inter, system-ui, sans-serif; font-size: 14px; display: flex; flex-direction: column; gap: 22px">
+<h2 style="margin: 0; font-size: 22px; font-weight: 700">Aturan cetak (satu untuk semua)</h2>
+<p style="margin: 0; color: #444444; line-height: 1.5">Berlaku untuk Nota Penjualan, PO, Faktur, Rencana, Log, Acuan Produksi, Acuan Packing, Stok Opname, dan PDF yang dibagikan ke WhatsApp. Cetak dari daftar maupun dari detail memakai format yang sama.</p>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-weight: 600">Warna tetap (tidak ikut mode gelap)</span>
+<div style="display: flex; align-items: center; gap: 12px"><span style="width: 40px; height: 28px; border-radius: 4px; background: #FFFFFF; border: 1px solid #D4D4D4"></span><span style="width: 90px; font-family: monospace">#FFFFFF</span><span>Kertas / latar</span></div>
+<div style="display: flex; align-items: center; gap: 12px"><span style="width: 40px; height: 28px; border-radius: 4px; background: #111111"></span><span style="width: 90px; font-family: monospace">#111111</span><span>Teks utama, garis kop, garis kepala tabel, garis total</span></div>
+<div style="display: flex; align-items: center; gap: 12px"><span style="width: 40px; height: 28px; border-radius: 4px; background: #F2F2F2; border: 1px solid #D4D4D4"></span><span style="width: 90px; font-family: monospace">#F2F2F2</span><span>Latar kepala kolom tabel (teks tetap #111111)</span></div>
+<div style="display: flex; align-items: center; gap: 12px"><span style="width: 40px; height: 28px; border-radius: 4px; background: #D4D4D4"></span><span style="width: 90px; font-family: monospace">#D4D4D4</span><span>Garis antar baris</span></div>
+<div style="display: flex; align-items: center; gap: 12px"><span style="width: 40px; height: 28px; border-radius: 4px; background: #555555"></span><span style="width: 90px; font-family: monospace">#555555</span><span>Label kecil (Nomor, Tanggal, …)</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-weight: 600">Susunan halaman</span>
+<ol style="margin: 0; padding-left: 20px; line-height: 1.6; color: #333333">
+<li>Kop: logo + SNARA FOOD / Central Kitchen di kiri, judul dokumen di kanan, garis tebal 2 px di bawah.</li>
+<li>Info dokumen: kisi 3 kolom (Nomor, Tanggal, Status, lalu pihak terkait, Dibuat oleh, Catatan).</li>
+<li>Tabel: kepala abu-abu muda #F2F2F2, angka rata kanan, Rupiah tanpa desimal.</li>
+<li>Baris Total tebal dengan garis 2 px.</li>
+<li>Kolom tanda tangan di dasar halaman.</li>
+<li>Kaki: waktu cetak + nomor halaman.</li>
+</ol>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 8px; background: #FFF4F2; border: 1px solid #F3C4BA">
+<span style="font-weight: 600">Penyebab masalah sekarang</span>
+<span style="line-height: 1.5; color: #333333">Cetak Nota memakai warna tema aplikasi untuk kepala tabel. Saat aplikasi dalam mode gelap, kepala jadi gelap sementara teksnya hitam, sehingga sulit dibaca. Format baru memakai warna tetap di atas, apa pun mode aplikasinya.</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":560,"height":1123}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

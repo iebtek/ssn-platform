@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Packing melebihi hasil masak</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#FFFFFF}
+a{color:#09090B}a:hover{color:#000000}
+input{font:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 1180px; box-sizing: border-box; background: #FFFFFF; color: #09090B; font-family: Geist, Inter, system-ui, sans-serif; font-size: 14px; display: flex; flex-direction: column">
+<div style="height: 52px; border-bottom: 1px solid #E4E4E7; display: flex; align-items: center; padding: 0 16px; gap: 8px; color: #52525B"><span>☰</span><span style="color: #09090B; font-weight: 600">Log Produksi</span></div>
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 14px; flex-grow: 1">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 16px; font-weight: 600">Packing ke-1 · Test Mie</h2><button type="button" style="height: 40px; padding: 0 12px; border: 1px solid #E4E4E7; border-radius: 8px; background: #FFFFFF; font: inherit">+ Kemasan</button></div>
+<article style="border: 1px solid #E4E4E7; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between"><b>Pack 100 g</b><span style="color: #71717A; font-size: 12px">isi 100 g</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px">Layak jual<input value="8" aria-label="Layak jual Pack 100 g" style="height: 44px; box-sizing: border-box; border: 1px solid #DC2626; border-radius: 6px; padding: 0 10px; text-align: right"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px">Tidak layak<input value="2" aria-label="Tidak layak Pack 100 g" style="height: 44px; box-sizing: border-box; border: 1px solid #DC2626; border-radius: 6px; padding: 0 10px; text-align: right"></label>
+</div>
+<div style="display: flex; justify-content: space-between; font-size: 13px; color: #52525B"><span>Total dikemas 10 pack</span><span>memakai 1.000 g</span></div>
+</article>
+<div role="alert" style="border: 1px solid #FCA5A5; background: #FEF2F2; color: #991B1B; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.5">
+<b>Melebihi hasil masak</b>
+<span>Hasil masak 950 g, kemasan memakai 1.000 g (kelebihan 50 g). Kurangi Layak jual atau Tidak layak, atau periksa lagi hasil masak.</span>
+</div>
+<article style="border: 1px solid #E4E4E7; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+<b style="font-size: 14px">Hasil masak dari Log ini</b>
+<div style="display: flex; justify-content: space-between"><span style="color: #52525B">Hasil masak</span><span>950 g</span></div>
+<div style="display: flex; justify-content: space-between"><span style="color: #52525B">Layak jual (8 pack)</span><span>−800 g</span></div>
+<div style="display: flex; justify-content: space-between"><span style="color: #52525B">Tidak layak (2 pack)</span><span>−200 g</span></div>
+<div style="display: flex; justify-content: space-between; border-top: 1px solid #E4E4E7; padding-top: 8px; font-weight: 700; color: #B91C1C"><span>Sisa belum dikemas</span><span>−50 g</span></div>
+</article>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px">Terbuang sebelum dikemas (g)<input placeholder="0" aria-label="Terbuang sebelum dikemas" style="height: 44px; box-sizing: border-box; border: 1px solid #E4E4E7; border-radius: 6px; padding: 0 10px"></label>
+<p style="margin: 0; color: #52525B; font-size: 13px; line-height: 1.5">Contoh skenario owner: 8 layak + 2 tidak layak = 10 pack × 100 g = 1.000 g, lebih dari hasil masak 950 g. Sistem menolak sebelum disimpan.</p>
+</div>
+<div style="border-top: 1px solid #E4E4E7; padding: 12px 16px; display: flex; gap: 8px"><button type="button" style="flex: 1; height: 44px; border-radius: 8px; border: 1px solid #E4E4E7; background: #FFFFFF; font: inherit">Batal</button><button type="button" disabled style="flex: 1; height: 44px; border-radius: 8px; border: 0; background: #E4A3AE; color: #FFFFFF; font: inherit; font-weight: 600">Simpan packing</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1180}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
