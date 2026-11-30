@@ -15,6 +15,8 @@ Setelah menyalin `SelBarang` dari P10a, kelima skenario P10b lulus ulang pada ke
 
 Setelah revisi tombol Void, P10b, P4, dan P9t Pembelian lulus 12/12 pada tiap lebar. Tes penjaga P10a yang disalin utuh berhenti di Stok Opname pada kedua lebar karena nomor Void masih berupa tautan di cabang P10b. Pemeriksaan penjaga yang difokuskan pada PO dan Faktur lulus pada kedua lebar, dengan minimal satu baris Void di setiap daftar. Typecheck, lint, tes unit, dan build lulus.
 
+Setelah asersi nama barang dibatasi ke baris form Faktur, 34/34 tes P4 Pembelian, P10b, dan kedua spec P9t lulus di Chromium 360 dan 1280 px. Typecheck, lint, tes unit, dan build lulus.
+
 Mockup HTML dibuka di Chromium pada tab Purchase Order dan Acuan Produksi (filter). Tangkapan aplikasi memakai Chromium tema terang. Pada 360 px, kolom Barang ditunjukkan setelah tabel digeser secara horizontal. Tes P10b memeriksa lebar halaman dan tes keseragaman membandingkan posisi daftar dengan Supplier.
 
 | Layar | 360 px | 1280 px |

@@ -136,13 +136,15 @@ test("P4 · pembelian", async ({ page }, info) => {
     "Buat Faktur Pembelian",
   ]);
   await page.getByRole("menuitem", { name: "Lihat detail", exact: true }).click();
+  const namaBarangFaktur = page.getByRole("table", { name: "Penerimaan Faktur", exact: true })
+    .getByTestId("baris-barang").getByText(nama, { exact: true });
   async function penerimaan() {
     await buat(fp);
     await page.getByRole("combobox", { name: "Sumber" }).click();
     await page.getByRole("option", { name: "Dari PO", exact: true }).click();
     await page.getByRole("combobox", { name: "Purchase Order", exact: true }).click();
     await page.getByRole("option", { name: draft.nomor, exact: true }).click();
-    await expect(page.getByText(nama, { exact: true })).toBeVisible();
+    await expect(namaBarangFaktur).toBeVisible();
     await expect(tombol("Atur Barang")).toHaveCount(0);
     await expect(tombol("Simpan Final")).toBeDisabled();
   }
@@ -153,7 +155,7 @@ test("P4 · pembelian", async ({ page }, info) => {
     draft.nomor,
   );
   await expect(page.getByLabel("Sumber", { exact: true })).toContainText("Dari PO");
-  await expect(page.getByText(nama, { exact: true })).toBeVisible();
+  await expect(namaBarangFaktur).toBeVisible();
   await pilihTanggal(page, tanggal);
   await page.getByLabel("Diterima", { exact: true }).fill("3");
   await expect(tombol("Simpan Final")).toBeDisabled();
