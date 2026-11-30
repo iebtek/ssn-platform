@@ -25,3 +25,7 @@ Migrasi `20261201001400` lulus di jalur 3. Seluruh pgTAP lulus dengan **755 peme
 P11e dan P10h lulus **18/18** di Chromium 360, Chromium 1280, dan WebKit 360. Tes P10h memeriksa jarak kolom angka ke teks minimal 24 px dan lebar cetak A4. Typecheck, lint, unit test, dan build lulus setelah penggabungan P10h.
 
 Perangkat fisik dan Staging belum diuji. Pengiriman WhatsApp asli di luar pengujian.
+
+## Gabungan fixture P11c dan P11e
+
+Setelah merge main `6cd2348`, seluruh 112 kasus dari `isian-angka-semua-menu`, `p10h-jarak-cetak`, `p8h1-filter-cetak`, `p9t-konfirmasi-di-daftar-a`, `p9x-dialog-seragam`, dan `p11e-penjualan` lulus di Chromium 360 dan 1280 dengan Supabase lokal jalur 3. Typecheck, lint, unit, dan build lulus. Peringatan lint lama P8g3 masih tercatat.
