@@ -58,6 +58,29 @@ export function Ringkasan({
 export function angka(n: number) {
   return formatNumber(n === 0 ? 0 : n).replace(/^-/, "−");
 }
+export function StokSekarang({ saldo, dasar, min }: { saldo: number; dasar: string; min: number | null }) {
+  const persen = min && min > 0 ? Math.min(100, Math.max(0, saldo / min * 100)) : 0;
+  const warna = saldo <= 0 ? "bg-destructive" : saldo < (min ?? 0) ? "bg-warning-foreground" : "bg-success-foreground";
+  return (
+    <div className="min-w-0">
+      <dt className="text-muted-foreground">Stok sekarang</dt>
+      <dd>
+        <p className="wrap-anywhere text-3xl leading-tight font-bold tracking-tight tabular-nums">
+          {angka(saldo)} <span className="text-base font-medium tracking-normal text-muted-foreground">{dasar}</span>
+        </p>
+        {min != null && min > 0 && <div role="meter" aria-label="Stok terhadap minimum" aria-valuemin={0}
+          aria-valuemax={100} aria-valuenow={persen}
+          className={"mt-2 h-1.5 w-full max-w-64 overflow-hidden rounded-full " + (saldo <= 0 ? "bg-destructive/15" : "bg-muted")}>
+          <div aria-hidden="true" className={"h-full rounded-full " + warna}
+            style={{ width: (saldo > 0 ? Math.max(2, persen) : 0) + "%" }} />
+        </div>}
+        <p className="mt-1 wrap-anywhere text-muted-foreground">
+          {min == null ? "Min —" : <>Min {angka(min)} {dasar}{saldo < min && <> · kurang {angka(min - saldo)} {dasar}</>}</>}
+        </p>
+      </dd>
+    </div>
+  );
+}
 export function Kembali({
   href,
   asal,

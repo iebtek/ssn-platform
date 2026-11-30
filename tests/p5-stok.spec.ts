@@ -290,7 +290,7 @@ test("P5 · alur stok", async ({ page }) => {
   await expect(row).toContainText("−30");
   await qa();
   await bukaDetailStok(page, tombol("Lihat stok " + nama), bahan);
-  await expect(page.getByText(/Harga Modal Rata-rata/)).toBeVisible();
+  await expect(page.getByText("Harga modal rata-rata", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Buka " + faktur.nomor }).first(),
   ).toHaveAttribute(

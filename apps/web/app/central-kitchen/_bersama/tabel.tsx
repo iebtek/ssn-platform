@@ -25,6 +25,7 @@ export function TabelCK({
   aksi,
   page,
   setPage,
+  kolomTersembunyiAwal,
 }: {
   judul: string;
   kolom: string[];
@@ -39,8 +40,9 @@ export function TabelCK({
   aksi?: boolean;
   page: number;
   setPage: (n: number) => void;
+  kolomTersembunyiAwal?: string[];
 }) {
-  const [disembunyikan, sembunyikan] = useState<string[]>([]),
+  const [disembunyikan, sembunyikan] = useState<string[]>(() => kolomTersembunyiAwal ?? []),
     [ukuran, aturUkuran] = useState(25);
   const [tergulir, setTergulir] = useState(false);
   const beku =

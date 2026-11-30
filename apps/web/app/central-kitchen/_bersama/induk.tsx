@@ -188,6 +188,7 @@ export function DaftarInduk<T extends Baris>(p: {
   muat: () => void;
   kolom: string[];
   kolomAngka?: string[];
+  kolomTersembunyiAwal?: string[];
   sel: (row: T) => ReactNode[];
   cari: (r: T) => string;
   edit: (r: T | null) => void;
@@ -261,6 +262,7 @@ export function DaftarInduk<T extends Baris>(p: {
         setPage={setPage}
         kolom={p.kolom}
         kolomAngka={p.kolomAngka}
+        kolomTersembunyiAwal={p.kolomTersembunyiAwal}
         aksi
         toolbar={
           <>
