@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { auditAksesibilitas } from "./audit-aksesibilitas";
 import { test, expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { sesiUji, storageUji } from "./local-auth.mjs";
-import { bahanContoh, packingContoh, produkContoh } from "../apps/web/app/central-kitchen/acuan-produksi/contoh";
+import { bahanContoh, packingContoh, produkContoh } from "./p11g-acuan-data";
 import { hitungModal, hitungModalKemasan, modalKemasanVersi, modalPacking, nilaiResep, type Produk, type Versi } from "../apps/web/app/central-kitchen/acuan-produksi/resep";
 
 const minyak = "[Contoh] Minyak Bawang";
@@ -395,7 +395,7 @@ ujiOwner("Owner mengelola kategori, menyimpan Sub Produk, dan menghapus draf bar
   await expect(page.getByText("Nomor otomatis saat disimpan")).toBeVisible();
   await expect(bilah.getByRole("button")).toHaveText(["Simpan Draf", "Aktifkan"]);
   await bukti(page, info, "acuan-baru");
-  await page.getByLabel("Nama produk").fill(" minyak bawang ");
+  await page.getByLabel("Nama produk").fill(" [contoh] minyak bawang ");
   await tombol(page, "Simpan Draf").click();
   await expect(page.getByRole("alert").filter({ hasText: "Nama produk sudah ada." })).toBeVisible();
   await page.getByLabel("Nama produk").fill("[Contoh] Resep baru");

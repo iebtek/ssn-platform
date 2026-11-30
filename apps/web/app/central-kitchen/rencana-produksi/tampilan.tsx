@@ -13,10 +13,6 @@ import { latarIsian } from "../_bersama/kartu-catatan";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "../_bersama/tabel-dasar";
 import { InputAngka } from "../_bersama/input-angka";
 
-export function LencanaPrototipe() {
-  return <p className="w-fit rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">Prototipe · data contoh, belum tersimpan</p>;
-}
-
 export function UmpanProduksi({ pesan, galat, peringatan }: { pesan: string; galat: string; peringatan?: string }) {
   const info = useRef<HTMLParagraphElement>(null);
   useEffect(() => {

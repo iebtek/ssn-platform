@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { hitungPacking, hitungWaste, modalAktual, sisaBelumDikemas, susut } from "../apps/web/app/central-kitchen/log-produksi/aturan.ts";
+import { hitungPacking, hitungWaste, modalAktual, sisaBelumDikemas, susut } from "./p8b-aturan-fixture.ts";
 
 test("dua batch Minyak Bawang menghasilkan waste 600 g atau 6,7%", () => {
   const angka = hitungWaste(4500, 2, 8700, 2 * 150, 5);

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { katalogStokUji } from "./p11f-fixture";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
@@ -86,8 +87,9 @@ test("P10c · kartu Detail Stok ringkas dan angka pergerakan rata kanan", async 
 
 test("P10c · minimum kosong dan stok aman tidak menampilkan kekurangan", async ({ page }) => {
   const { id, idLain, simpan } = await dataUji();
-  // Produk contoh tanpa minimum memakai data yang sama dengan alur P9u.
-  await page.goto(ck + "inventori-stok/?stok=contoh-minyak-bawang");
+  // Produk uji tanpa minimum memakai data yang sama dengan alur P9u.
+  const { induk } = await katalogStokUji();
+  await page.goto(ck + "inventori-stok/?stok=" + induk);
   await expect(infoStok(page).getByText("Min —", { exact: true })).toBeVisible();
   await expect(infoStok(page).getByRole("meter")).toHaveCount(0);
 

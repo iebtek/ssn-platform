@@ -1,3 +1,5 @@
+import { fixtureStatusLog } from "./fixture-produksi-db";
+import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { expect, test, type Page } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
@@ -7,7 +9,6 @@ test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventor
 const tanpaTabel = new Set(["/central-kitchen/"]);
 // Kedua daftar ini memiliki baris Void bawaan yang tersedia di setiap sesi uji.
 const contohVoid = new Map([
-  ["/central-kitchen/log-produksi/", "[Contoh] Wonton"],
   ["/central-kitchen/penjualan-ke-outlet/", "PJ-20261128-001"],
 ]);
 const urutanGambar = ["supplier", "data-pembeli", "penjualan-ke-outlet", "harga-produk"];
@@ -35,6 +36,7 @@ async function menuDaftar(page: Page) {
 }
 
 test("Daftar sidebar CK mengikuti kaki kartu dan tepi kiri Supplier", async ({ page, browser, browserName }, info) => {
+  await penjualanContohUntukTes(page);
   test.skip(browserName !== "chromium", "Cek ukuran Chromium sesuai brief P9n");
   test.setTimeout(240_000);
   const viewport = page.viewportSize()!;
@@ -49,6 +51,7 @@ test("Daftar sidebar CK mengikuti kaki kartu dan tepi kiri Supplier", async ({ p
   let dasarSupplier: number | undefined;
   let lebarCariSupplier: number | undefined;
 
+  const uji = await fixtureStatusLog();
   const daftar = await menuDaftar(page);
   for (const { nama, jalur } of daftar) {
     await test.step(nama, async () => {
@@ -62,10 +65,12 @@ test("Daftar sidebar CK mengikuti kaki kartu dan tepi kiri Supplier", async ({ p
       await expect(filterPertama).toBeVisible();
       await expect(kolom).toBeVisible();
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
-      const nomorAtauProdukVoid = contohVoid.get(jalur);
+      const nomorAtauProdukVoid = jalur === "/central-kitchen/log-produksi/" ? uji.namaSub : contohVoid.get(jalur);
       if (nomorAtauProdukVoid) {
-        const baris = tabel.getByRole("row").filter({ hasText: nomorAtauProdukVoid });
+        if (jalur === "/central-kitchen/log-produksi/") await cari.fill(nomorAtauProdukVoid);
+        const baris = tabel.getByRole("row").filter({ hasText: nomorAtauProdukVoid }).filter({ has: page.getByText("Void", { exact: true }) });
         await expect(baris.getByText("Void", { exact: true })).toBeVisible();
+        if (jalur === "/central-kitchen/log-produksi/") await cari.clear();
       }
       const selPertama = tabel.locator("tbody tr > td:first-child:not([colspan])");
       await expect(selPertama.locator("a, button"), nama + " · sel pertama berupa teks").toHaveCount(0);

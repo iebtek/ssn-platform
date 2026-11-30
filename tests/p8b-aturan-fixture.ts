@@ -1,8 +1,8 @@
-// Adaptor angka untuk tes prototipe P8b. Log memakai hasil domain secara langsung.
+// Adaptor angka untuk tes P8b.
 import {
   hitungPacking as packingDomain, hitungWaste as wasteDomain, modalAktualLog, skalaModalLog,
   sisaBelumDikemas as sisaDomain, susut as susutDomain,
-} from "@ssn/domain";
+} from "../packages/domain/src/index.ts";
 
 export type BarisPacking = { isi: number; jumlah: number; gagal: number };
 const angka = (nilai: ReturnType<typeof sisaDomain>) => Number(nilai.decimal());

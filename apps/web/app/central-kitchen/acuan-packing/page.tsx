@@ -17,8 +17,8 @@ import { ProductFilter } from "../_bersama/filter";
 import { TableCell, TableRow, TeksSel } from "../_bersama/tabel-dasar";
 import { judulHalaman, TabelCK, tombolUtamaHP } from "../_bersama/tabel";
 import { DuaKolom, BilahAcuan } from "../_bersama/dua-kolom";
-import { Angka, cariNama, DialogAtur, HapusBaris, hargaDalamSatuan, Kartu, Kembali, namaBersih, NamaBaris,
-  NamaIsian, PilihIsian, RincianModal, rupiah, selBeku, StatusIsian, TabelIsian, tandaPrototipe, TombolAtur, UmpanAcuan } from "../acuan-produksi/form";
+import { Angka, cariNama, DialogAtur, HapusBaris, hargaDalamSatuan, Kartu, Kembali, NamaBaris,
+  NamaIsian, PilihIsian, RincianModal, rupiah, selBeku, StatusIsian, TabelIsian, TombolAtur, UmpanAcuan } from "../acuan-produksi/form";
 import { GalatMuat } from "../_bersama/muat";
 import {
   hapusSatuanKemasan, mutasiAcuan, simpanSatuanKemasan,
@@ -89,12 +89,12 @@ export default function AcuanPacking() {
   async function simpan() {
     if (!item || !edit || sibuk || (!bolehUbahStatus && !item.aktif)) return;
     const nama = item.nama.trim().replace(/\s+/g, " ");
-    if (!namaBersih(nama) || nama.length > 40 || !satuanItem ||
+    if (!cariNama(nama) || nama.length > 40 || !satuanItem ||
       !item.baris.length || item.baris.some((baris) => !(baris.takaran > 0))) {
       setGalat("Isi nama, satuan kemasan, dan setidaknya satu bahan dengan jumlah lebih dari nol.");
       return;
     }
-    if (daftar.some((p) => p.id !== item.id && namaBersih(p.nama) === namaBersih(nama))) {
+    if (daftar.some((p) => p.id !== item.id && cariNama(p.nama) === cariNama(nama))) {
       setGalat("Nama packing sudah ada.");
       return;
     }
@@ -161,7 +161,7 @@ export default function AcuanPacking() {
   return <div className="flex min-w-0 flex-1 flex-col gap-4">
     {!item ? <section className="flex min-w-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="grid gap-1">{tandaPrototipe}<h1 className={judulHalaman}>{judul}</h1></div>
+        <div className="grid gap-1"><h1 className={judulHalaman}>{judul}</h1></div>
         {bolehUbah && <Button className={tombolUtamaHP} disabled={sibuk || !katalogData.data || !satuanData.data} onClick={() => buka({
           id: crypto.randomUUID(), kode: "",
           nama: "", satuanId: "", aktif: true, baris: [],
@@ -185,7 +185,7 @@ export default function AcuanPacking() {
           ]} />,
         }))} />
     </section> : <DuaKolom jenis="acuan"
-      kepala={<>{tandaPrototipe}<KepalaDetail judul={judul} status={item.aktif ? "Aktif" : "Nonaktif"}
+      kepala={<><KepalaDetail judul={judul} status={item.aktif ? "Aktif" : "Nonaktif"}
         identitas={item.kode + (item.nama ? " · " + item.nama : "")}
         kembali={bolehUbah ? kembali : <div className="flex items-center justify-between">
           {kembali}{tombolCetak}

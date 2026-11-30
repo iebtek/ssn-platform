@@ -89,6 +89,17 @@ const dataContoh: DataBeranda = {
   telat: [1, 2, 3].map((i) => ({ id: "t" + i, jenis: "Faktur", nomor: "FP-20261126-00" + i,
     tanggal: "2026-11-26", simpan: "2026-11-28", opname: "2026-11-27" })),
   nilaiStok: 48_200_000, nilaiLalu: 46_700_000, terbuang: 412_000,
+  produksi: {
+    rencana: Array.from({ length: 6 }, (_, i) => ({
+      id: "r" + i, nama: "Produk uji " + i, nomor: "RP-20261129-001", batch: 1, status: "Dimasak",
+    })),
+    kurang: Array.from({ length: 6 }, (_, i) => ({
+      id: "k" + i, nama: "[Contoh] Kekurangan " + i, satuan: "g", butuh: 300, stok: 50, kurang: 250,
+    })),
+    belumDikemas: [], kini: { batch: 6, selesai: 0, produk: 6 }, batchLalu: 5,
+    waste: [{ id: "w", nama: "Produk uji 0", persen: 6.7, toleransi: 5, diAtas: true }],
+  },
+  penjualan: [1, 8, 38].map((mundur) => ({ tanggal: setelah("2026-11-29", -mundur), nilai: mundur * 500_000 })),
   pembelian: [2, 9, 10, 23, 43, 60, 76].map((mundur, i) => ({
     tanggal: setelah("2026-11-29", -mundur), nilai: 640_000 + i * 270_000,
   })),
@@ -114,7 +125,7 @@ for (const tema of ["light", "dark"]) {
     await expect(page.locator("[data-grafik-penjualan] .recharts-area-curve")).toHaveCount(2);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
     await expect(page.getByText("+18,4%", { exact: true })).toBeVisible();
-    await expect(page.getByText("6,7%", { exact: true })).toBeVisible();
+    await expect(page.locator("[data-kisi-angka]").getByText("6,7%", { exact: true })).toBeVisible();
     const { violations } = await new AxeBuilder({ page }).include("[data-beranda-siap]").withRules(["color-contrast"]).analyze();
     expect(violations.flatMap((v) => v.nodes.map((n) => [n.target, n.failureSummary]))).toEqual([]);
     const kartuStok = page.locator("[data-kartu-daftar]").filter({ has: stok });
@@ -122,9 +133,9 @@ for (const tema of ["light", "dark"]) {
     await expect(kartuStok.getByRole("link", { name: "Buka Purchase Order →", exact: true }))
       .toHaveAttribute("href", "/central-kitchen/purchase-order/");
     for (const area of [stok, produksi]) {
-      const barisContoh = area.getByRole("list").first().getByRole("listitem");
-      await expect(barisContoh).toHaveCount(6);
-      for (const baris of await barisContoh.all()) await expect(baris).toContainText("[Contoh]");
+      const barisData = area.getByRole("list").first().getByRole("listitem");
+      await expect(barisData).toHaveCount(6);
+      for (const baris of await barisData.all()) await expect(baris).toContainText(area === stok ? "[Contoh]" : "Produk uji");
       const posisi = await area.evaluate((el) => {
         const kotak = el.getBoundingClientRect();
         const tampak = [...el.querySelectorAll("li")].filter((r) => r.getBoundingClientRect().bottom <= kotak.bottom + 1).length;
@@ -196,7 +207,7 @@ for (const tema of ["light", "dark"]) {
   });
 }
 
-test("P9d · bagian contoh tetap tampil saat fungsi Beranda belum tersedia", async ({ page }, info) => {
+test("P9d · kerangka tetap tampil saat fungsi Beranda belum tersedia", async ({ page }, info) => {
   const pesanTeknis = "Could not find the function public.ck_beranda without parameters in the schema cache";
   let lanjut: () => void = () => {};
   const tahan = new Promise<void>((selesai) => { lanjut = selesai; });
@@ -215,13 +226,14 @@ test("P9d · bagian contoh tetap tampil saat fungsi Beranda belum tersedia", asy
     await page.goto("/central-kitchen/");
     const beranda = page.getByRole("region", { name: "Beranda Central Kitchen" });
     const nilaiStok = beranda.locator('[data-slot="card"]').filter({ hasText: "Nilai stok" });
-    const contoh = beranda.getByRole("region", { name: "Daftar Produksi hari ini" });
+    const produksi = beranda.locator("[data-kartu-daftar]").filter({ hasText: "Rencana Produksi" });
     await expect(nilaiStok.getByText("Data Beranda belum bisa dimuat.", { exact: true })).toBeVisible();
     await expect(beranda.getByText(pesanTeknis, { exact: false })).toHaveCount(0);
     await expect(beranda.getByRole("heading", { name: "Perlu tindakan hari ini" })).toBeVisible();
     await expect(beranda.getByRole("heading", { name: "Ringkasan CK" })).toBeVisible();
-    await expect(contoh.getByText("[Contoh] Minyak Bawang", { exact: true }).first()).toBeVisible();
-    await expect(beranda.getByText("[Contoh] Penjualan Final", { exact: true })).toBeVisible();
+    await expect(produksi).toBeVisible();
+    await expect(produksi.getByRole("listitem")).toHaveCount(0);
+    await expect(beranda.getByText("Penjualan vs pembelian", { exact: true })).toBeVisible();
     await expect(beranda.getByText("Waste per produk", { exact: true })).toBeVisible();
     await expect(beranda.getByText("Ruang untuk kartu audit", { exact: false })).toBeVisible();
     await expect(beranda.getByText("Belum ada kenaikan harga.", { exact: true })).toHaveCount(0);
@@ -239,10 +251,11 @@ test("P9d · bagian contoh tetap tampil saat fungsi Beranda belum tersedia", asy
 
     await nilaiStok.getByRole("button", { name: "Coba lagi" }).click();
     await expect(nilaiStok.getByText("Memuat data Beranda…", { exact: true })).toBeVisible();
-    await expect(contoh).toBeVisible();
+    await expect(produksi).toBeVisible();
     lanjut();
     await expect(beranda.getByText("Data Beranda belum bisa dimuat.", { exact: true })).toHaveCount(0);
     await expect(beranda.getByText("Total pembelian", { exact: true })).toBeVisible();
+    await expect(produksi.getByText("Produk uji 0", { exact: true })).toBeVisible();
     expect(panggilan).toBe(2);
   } finally {
     lanjut();

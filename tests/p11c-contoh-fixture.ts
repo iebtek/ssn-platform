@@ -3,7 +3,7 @@
 import type { Page } from "@playwright/test";
 import { bekukanHargaAcuan } from "../packages/domain/src/index";
 import { bahanContoh, kategoriBahanContoh, kategoriProdukContoh, packingContoh, produkContoh,
-  satuanKemasanContoh, sumberContoh } from "../apps/web/app/central-kitchen/acuan-produksi/contoh";
+  produkPernahDipakaiContoh, satuanKemasanContoh, sumberContoh } from "./p11g-acuan-data";
 import { angkaModal, modalKemasanVersi, modalPacking, nilaiResep,
   type Packing, type Produk, type Versi } from "../apps/web/app/central-kitchen/acuan-produksi/resep";
 
@@ -26,7 +26,7 @@ export async function acuanContohUntukTes(page: Page) {
   const satuan = new Map(satuanKemasanContoh.map((s) => [s.id, s.nama]));
   const kategoriProduk = new Map(kategoriProdukContoh.map((s) => [s.id, s.nama]));
   const kategoriBahan = ["Kemasan", "Bahan masak"].map((nama) => ({ id: nama, nama, jenis: "bahan" }));
-  const produkTerpakai = new Set(["minyak-bawang", "adonan-wonton", "bumbu-kencur", "wonton"]);
+  const produkTerpakai = new Set([...produkPernahDipakaiContoh, "adonan-wonton"]);
   const daftarProduk = () => [...produk.values()];
   const daftarPacking = () => [...packing.values()];
   let urutan = 100;
@@ -47,7 +47,7 @@ export async function acuanContohUntukTes(page: Page) {
       berlaku_dari: v.dari, berlaku_sampai: v.sampai, alasan_perubahan: v.alasan,
       baris: v.baris.map((b) => ({ item_id: b.id, takaran: b.takaran, menyusut: b.menyusut, catatan: b.catatan })),
       kemasan: v.kemasan.map((k) => ({
-        acuan_packing_id: k.id, isi: k.isi,
+        acuan_packing_id: k.id, isi: k.isi, varian_id: p.id + ":" + k.id,
         modal_per_kemasan: packing.has(k.id) ? rupiah(modalKemasanVersi(v, k, hasil.modal.perSatuan, packing.get(k.id)!, bahanContoh)) : null,
       })),
       modal: { resep: { ...hasil.modal, harga: modal },
@@ -80,7 +80,13 @@ export async function acuanContohUntukTes(page: Page) {
     })));
     if (nama === "ck_bahan_satuan") return json(sumberContoh.map((b) => ({ bahan_id: b.id, satuan: b.satuan, urutan: 1 })));
     if (nama === "ck_stok_saldo") return json(sumberContoh.map((b) => ({ item_id: b.id, harga_modal: b.harga ?? null })));
-    if (nama === "ck_produk") return json(daftarProduk().map(metadata));
+    if (nama === "ck_produk") return json(daftarProduk().flatMap((p) => [
+      metadata(p),
+      ...(p.versi.find((v) => v.status === "Aktif")?.kemasan ?? []).map(({ id }) => ({
+        id: p.id + ":" + id, nama: p.nama + " " + packing.get(id)!.nama.replace(/^\[Contoh\] /, ""),
+        satuan_hasil: satuan.get(packing.get(id)!.satuanId), produk_induk_id: p.id,
+      })),
+    ]));
     if (nama === "ck_kategori") return json(kategoriBahan);
 
     const body = req.postDataJSON() as { data?: Data; jenis?: string; id?: string; nama?: string };

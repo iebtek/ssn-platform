@@ -1,3 +1,4 @@
+import { fixtureStatusLog, fixtureRencana, fixtureProduksi } from "./fixture-produksi-db";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
@@ -5,9 +6,6 @@ test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventor
 
 const log = "/central-kitchen/log-produksi/";
 const rencana = "/central-kitchen/rencana-produksi/";
-const minyak = "[Contoh] Minyak Bawang";
-const kencur = "[Contoh] Bumbu Kencur";
-const adonan = "[Contoh] Adonan Wonton";
 const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const dialogVoid = (page: Page) => page.getByRole("alertdialog", { name: "Void Rencana?" });
 
@@ -21,7 +19,9 @@ async function gambar(page: Page, info: TestInfo, nama: string) {
 
 test("Log Void tampil bersama status lain dan dapat disaring", async ({ page }, info) => {
   await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
+  const uji = await fixtureStatusLog();
   await page.goto(log);
+  await page.getByRole("textbox", { name: "Cari nomor atau produk" }).fill(uji.namaSub);
   const tabel = page.getByRole("table", { name: "Log Produksi", exact: true });
   const daftar = tabel.locator("tbody").getByRole("row");
   await expect(daftar.getByText("Void", { exact: true })).toBeVisible();
@@ -34,27 +34,29 @@ test("Log Void tampil bersama status lain dan dapat disaring", async ({ page }, 
   await page.getByRole("option", { name: "Void", exact: true }).click();
   await page.keyboard.press("Escape");
   await expect(daftar).toHaveCount(1);
-  await expect(daftar).toContainText("[Contoh] Wonton");
+  await expect(daftar).toContainText(uji.namaSub);
   await expect(daftar.getByText("Void", { exact: true })).toBeVisible();
 });
 
 test("Void sebagian menjelaskan produk dan menyisakan Rencana Berjalan", async ({ page }, info) => {
   await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
+  const uji = await fixtureRencana(3);
   await page.goto(rencana);
+  await page.getByRole("textbox", { name: "Cari tanggal atau produk" }).fill(uji.namaSub);
   const tabel = page.getByRole("table", { name: "Rencana Produksi", exact: true });
   const berjalan = tabel.getByRole("row").filter({ hasText: "Berjalan" });
   await berjalan.getByRole("button", { name: /^Lihat rencana / }).click();
   await tombol(page, "Atur Produk").click();
   const atur = page.getByRole("dialog", { name: "Atur Produk" });
-  await atur.getByRole("checkbox", { name: minyak, exact: true }).uncheck();
+  await atur.getByRole("checkbox", { name: uji.nama, exact: true }).uncheck();
   await atur.getByRole("button", { name: "Terapkan" }).click();
   await tombol(page, "Simpan").click();
   await expect(page.getByRole("status").filter({ hasText: "Rencana produksi tersimpan." })).toBeVisible();
 
   await tombol(page, "Void").click();
   const dialog = dialogVoid(page);
-  await expect(dialog).toContainText("1 produk belum dimasak akan dibatalkan: " + kencur + ".");
-  await expect(dialog).toContainText("1 produk sudah dimasak tetap berjalan: " + adonan + ".");
+  await expect(dialog).toContainText("1 produk belum dimasak akan dibatalkan: " + uji.namaLain + ".");
+  await expect(dialog).toContainText("1 produk sudah dimasak tetap berjalan: " + uji.namaSub + ".");
   await expect(dialog).toContainText("Untuk membatalkannya, Void Log-nya.");
   await expect(dialog.getByRole("button", { name: "Void Rencana", exact: true })).toBeDisabled();
   await dialog.getByLabel("Alasan Void").fill("Pesanan bumbu dibatalkan.");
@@ -62,10 +64,10 @@ test("Void sebagian menjelaskan produk dan menyisakan Rencana Berjalan", async (
   await dialog.getByRole("button", { name: "Void Rencana", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "1 produk dibatalkan. 1 produk sudah dimasak tetap berjalan." })).toBeVisible();
   const produk = page.getByRole("table", { name: "Produk yang Dimasak", exact: true });
-  await expect(produk.getByRole("row").filter({ hasText: kencur }).getByText("Void", { exact: true })).toBeVisible();
-  await expect(produk.getByRole("row").filter({ hasText: adonan })).toContainText("Dimasak");
+  await expect(produk.getByRole("row").filter({ hasText: uji.namaLain }).getByText("Void", { exact: true })).toBeVisible();
+  await expect(produk.getByRole("row").filter({ hasText: uji.namaSub })).toContainText("Dimasak");
   await expect(tombol(page, "Void")).toHaveCount(0);
-  await expect(page.getByRole("textbox", { name: "Batch " + kencur, exact: true })).toBeDisabled();
+  await expect(page.getByRole("textbox", { name: "Batch " + uji.namaLain, exact: true })).toBeDisabled();
   await expect(produk.getByText(/^Sisa belum dikemas/)).toHaveCount(0);
   await gambar(page, info, "rencana-void-sebagian");
 
@@ -76,13 +78,14 @@ test("Void sebagian menjelaskan produk dan menyisakan Rencana Berjalan", async (
 });
 
 test("Rencana yang seluruh produknya belum dimasak tetap dapat di-Void", async ({ page }) => {
+  const uji = await fixtureProduksi();
   await page.goto(rencana);
   await tombol(page, "Buat Rencana").click();
   await tombol(page, "Atur Produk").click();
   const atur = page.getByRole("dialog", { name: "Atur Produk" });
-  await atur.getByRole("checkbox", { name: minyak, exact: true }).check();
+  await atur.getByRole("checkbox", { name: uji.nama, exact: true }).check();
   await atur.getByRole("button", { name: "Terapkan" }).click();
-  await page.getByRole("textbox", { name: "PIC " + minyak, exact: true }).fill("Tim masak");
+  await page.getByRole("textbox", { name: "PIC " + uji.nama, exact: true }).fill("Tim masak");
   await tombol(page, "Simpan").click();
   await expect(page.getByRole("status").filter({ hasText: "Rencana produksi tersimpan." })).toBeVisible();
   await tombol(page, "Void").click();
@@ -92,5 +95,5 @@ test("Rencana yang seluruh produknya belum dimasak tetap dapat di-Void", async (
   await expect(page.getByRole("status").filter({ hasText: "Rencana produksi di-Void." })).toBeVisible();
   await page.getByRole("link", { name: "Kembali ke Rencana Produksi" }).click();
   const tabel = page.getByRole("table", { name: "Rencana Produksi", exact: true });
-  await expect(tabel.getByText("Void", { exact: true })).toBeVisible();
+  await expect(tabel.getByRole("row").filter({ hasText: uji.nama }).getByText("Void", { exact: true })).toBeVisible();
 });

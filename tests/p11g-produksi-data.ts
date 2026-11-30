@@ -52,14 +52,3 @@ export const produk: readonly Produk[] = [
     resep: [{ bahan: "adonan", jumlah: 6000 }, { bahan: "kulit", jumlah: 400 }],
     kemasan: [{ id: "plastik10", isi: 10, produk: "[Contoh] Wonton 10 pcs", hargaOutlet: 15000 }] },
 ];
-export const outlet = ["[Contoh] Outlet Contoh 1", "[Contoh] Outlet Contoh 2", "[Contoh] Outlet Contoh 3"];
-export const prioritas = ["Rendah", "Sedang", "Tinggi"];
-export const cariProduk = (id: string) => produk.find((p) => p.id === id)!;
-
-export function totalBahan(pilihan: readonly { produk: string; batch: number }[]) {
-  const jumlah = new Map<Bahan, number>();
-  for (const r of pilihan) {
-    for (const t of cariProduk(r.produk).resep) jumlah.set(t.bahan, (jumlah.get(t.bahan) ?? 0) + t.jumlah * r.batch);
-  }
-  return Array.from(jumlah, ([id, butuh]) => ({ id, ...bahan[id], butuh }));
-}

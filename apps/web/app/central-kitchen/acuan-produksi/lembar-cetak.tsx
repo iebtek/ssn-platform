@@ -9,7 +9,7 @@ import { formatTanggal } from "../_bersama/isian";
 import { KopCetak } from "../_bersama/kop-cetak";
 import { hariIni } from "../_bersama/tanggal-ck";
 import { tombolUtamaHP } from "../_bersama/tabel";
-import { Kembali, tandaPrototipe } from "./form";
+import { Kembali } from "./form";
 import "./cetak.css";
 
 export function LembarCetakAcuan({ judul, identitas, tujuan, href, kembali, children }: {
@@ -34,7 +34,6 @@ export function LembarCetakAcuan({ judul, identitas, tujuan, href, kembali, chil
     </footer>
   </article>;
   return <section ref={awal} className="grid min-w-0 gap-4">
-    {tandaPrototipe}
     <div className="flex items-center justify-between">
       <Kembali href={href} tujuan={tujuan} aksi={kembali} />
       <Button className={tombolUtamaHP} onClick={() => window.print()}>Cetak</Button>

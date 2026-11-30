@@ -3,21 +3,21 @@ import type { RefObject } from "react";
 import { createPortal } from "react-dom";
 import { jarakTabel, TableCell, TableHead } from "../_bersama/tabel-dasar";
 import { KopCetak } from "../_bersama/kop-cetak";
-import { cariProduk } from "./contoh";
+import type { KatalogProduksi } from "../log-produksi/data";
 import { jumlahSatuan } from "./tampilan";
-import { bahanRencana, hasilRencana, sisaRencana, varianRencana } from "./rencana-packing";
-import type { Rencana, stokKini } from "../log-produksi/sesi";
+import { bahanRencana, hasilRencana, produkRencana, sisaRencana, varianRencana } from "./hitung";
+import type { Rencana } from "../log-produksi/sesi";
 import cetak from "../log-produksi/form.module.css";
 
 
-export function CetakRencana({ rencana, saldo, waktuCetak }: {
+export function CetakRencana({ rencana, katalog, kelompok, waktuCetak }: {
   rencana: Rencana[];
-  saldo: ReturnType<typeof stokKini>;
+  katalog: KatalogProduksi;
+  kelompok: ReturnType<typeof bahanRencana>;
   waktuCetak: RefObject<HTMLTimeElement | null>;
 }) {
   const tanggal = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeZone: "UTC" })
     .format(new Date(rencana[0].tanggal + "T00:00:00Z"));
-  const kelompok = bahanRencana(rencana, saldo);
 
   return createPortal(<article aria-label="Cetak Rencana Produksi" className={cetak.cetak}>
     <KopCetak judul="Rencana Produksi" />
@@ -31,13 +31,14 @@ export function CetakRencana({ rencana, saldo, waktuCetak }: {
       <thead><tr><TableHead angka scope="col">No</TableHead><th>Produk / Kemasan</th><TableHead angka scope="col">Batch / Jumlah</TableHead>
         <TableHead angka scope="col">Hasil / Isi</TableHead><th>PIC</th><th>Prioritas</th></tr></thead>
       {rencana.map((r, i) => {
-        const p = cariProduk(r.produk);
-        const sisa = sisaRencana(r);
+        const p = produkRencana(katalog, r);
+        if (!p) return null;
+        const sisa = sisaRencana(katalog, r);
         return <tbody key={r.id}>
           <tr className={cetak.kelompokRencana}><TableCell angka>{i + 1}</TableCell><th scope="row">{p.nama}{p.jenis === "Sub Produk" && " (Sub Produk)"}</th>
             <TableCell angka>{formatNumber(r.batch)} batch</TableCell>
-            <TableCell angka>{jumlahSatuan(hasilRencana(r), p.satuan)}</TableCell><td>{r.pic || "—"}</td><td>{r.prioritas}</td></tr>
-          {varianRencana(r).filter((v) => v.jumlah > 0).map((v) => <tr key={v.id}><td /><td><span className={cetak.varianRencana}>{v.nama}</span></td>
+            <TableCell angka>{jumlahSatuan(hasilRencana(katalog, r), p.satuan)}</TableCell><td>{r.pic || "—"}</td><td>{r.prioritas}</td></tr>
+          {varianRencana(katalog, r).filter((v) => v.jumlah > 0).map((v) => <tr key={v.id}><td /><td><span className={cetak.varianRencana}>{v.nama}</span></td>
             <TableCell angka>{jumlahSatuan(v.jumlah, v.satuan)}</TableCell>
             <TableCell angka>{jumlahSatuan(v.total, p.satuan)}</TableCell><td /><td /></tr>)}
           {p.jenis === "Produk" && sisa > 0 && <tr><td /><td><i className={cetak.varianRencana}>Sisa belum dikemas</i></td>

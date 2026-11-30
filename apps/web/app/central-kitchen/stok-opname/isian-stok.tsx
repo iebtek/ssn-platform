@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { TeksSel } from "../_bersama/tabel-dasar";
 import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
 import { RiwayatStatus } from "../_bersama/status";
+import { RujukanQC } from "../stok-terbuang/rujukan-qc";
 import { FotoTerbuang } from "../stok-terbuang/foto";
 
 import { Card } from "../../gaya/b/_ui/card";
@@ -98,6 +99,7 @@ export default function IsianStok({
     setDialog, setFotoWajib, setGalat, setKategori, setPilih, setQ, setRows,
     setTanggal, sibuk, so, tanggal, tanggalSaldo, ubah,
 }: IsianStokProps) {
+  const otomatisQC = doc?.otomatis_qc;
   const active = items.filter((b) => b.bolehPilih),
     chosen = new Set(pilih);
   const hasil = active.filter(
@@ -148,6 +150,7 @@ export default function IsianStok({
                 )}
               </div>
             </Field>
+            {otomatisQC && <Field><span className="font-medium">Log rujukan</span><RujukanQC dokumen={doc} /></Field>}
           </FieldGroup>
         </FieldSet>
       </Card>
@@ -451,7 +454,7 @@ export default function IsianStok({
           </Card>
           <KartuCatatan nilai={doc!.catatan ?? ""} />
           <Ringkasan jumlah={isi.data?.baris.length ?? 0}>
-            {doc?.status === "Tersimpan" && (
+            {doc?.status === "Tersimpan" && !otomatisQC && (
               <Button
                 variant="outline"
                 className="border-destructive text-foreground"
@@ -461,7 +464,7 @@ export default function IsianStok({
                 Void
               </Button>
             )}
-            {doc?.status === "Draf" && (
+            {doc?.status === "Draf" && !otomatisQC && (
               <>
                 <Button
                   variant="outline"

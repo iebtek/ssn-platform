@@ -45,7 +45,7 @@ export function modalKemasanVersi(versi: Versi, kemasan: Versi["kemasan"][number
 }
 
 export function namaStok(produk: Produk, packing: Packing) {
-  return namaStokAcuan(produk.nama, packing.nama.replace(/^\[Contoh\]\s*/, ""));
+  return namaStokAcuan(produk.nama, packing.nama);
 }
 
 export function nilaiResep(produk: Produk, versi: Versi, semua: Produk[], bahan: Bahan[]) {

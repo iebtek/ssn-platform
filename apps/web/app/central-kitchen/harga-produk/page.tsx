@@ -11,8 +11,9 @@ import { formatRupiah } from "../_bersama/isian";
 import { GalatMuat } from "../_bersama/muat";
 import { PesanInduk } from "../_bersama/induk";
 import { judulHalaman, ringkasanKelas, TabelCK, tombolUtamaHP } from "../_bersama/tabel";
-import { angka, jenisBarang, kategoriBarang, katalogJual, kelompokJual, type IdBarang } from "../penjualan-ke-outlet/contoh";
-import { hargaJual, simpanHarga, useBahanOutlet, usePenjualanContoh } from "../penjualan-ke-outlet/sesi";
+import { angka, jenisBarang, kategoriBarang, kelompokJual, type IdBarang } from "../penjualan-ke-outlet/nota";
+import { useKatalogPenjualan } from "../penjualan-ke-outlet/sesi";
+import { jenisItem, mutasiPenjualan } from "../penjualan-ke-outlet/data";
 
 const judul = "Harga Produk";
 const persentase = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -20,9 +21,8 @@ const persentase = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 1, ma
 export default function HargaProduk() {
   const akses = useAkses();
   const bolehUbah = akses.status === "aktif" && bolehUbahHargaJual(akses.peran);
-  const { harga } = usePenjualanContoh();
-  const bahan = useBahanOutlet();
-  const katalog = [...katalogJual, ...bahan.data];
+  const sumber = useKatalogPenjualan();
+  const katalog = sumber.data;
   const kategoriTersedia = kategoriBarang(katalog);
   const [baru, setBaru] = useState<Partial<Record<IdBarang, string>>>({});
   const [cari, setCari] = useState("");
@@ -30,29 +30,41 @@ export default function HargaProduk() {
   const [kategori, setKategori] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [pesan, setPesan] = useState("");
-  const perubahan = bolehUbah ? katalog.filter(({ id }) => {
-    const lama = hargaJual(id, harga);
+  const [galat, setGalat] = useState("");
+  const [sibuk, setSibuk] = useState(false);
+  const perubahan = bolehUbah ? katalog.filter(({ id, harga: lama }) => {
     return baru[id] !== undefined && baru[id] !== (lama === null ? "" : String(lama));
   }) : [];
   const salah = perubahan.some(({ id }) => baru[id] !== "" && angka(baru[id]!) === undefined);
 
-  function simpan() {
-    if (!bolehUbah || salah || !perubahan.length) return;
-    simpanHarga(Object.fromEntries(perubahan.map(({ id }) => [id, angka(baru[id]!) ?? null])));
-    setBaru({});
-    setPesan("Harga jual tersimpan.");
+  async function simpan() {
+    if (!bolehUbah || sibuk || salah || !perubahan.length) return;
+    setSibuk(true);
+    setGalat("");
+    try {
+      await mutasiPenjualan("ck_ubah_harga_jual", { baris: perubahan.map((b) => ({
+        jenis_item: jenisItem(b), item_id: b.id, harga: angka(baru[b.id]!) ?? null,
+      })) });
+      sumber.segarkan();
+      setBaru({});
+      setPesan("Harga jual tersimpan.");
+    } catch (e) {
+      setGalat(e instanceof Error ? e.message : "Harga jual belum bisa disimpan.");
+    } finally {
+      setSibuk(false);
+    }
   }
 
   return (
     <section className="flex min-w-0 flex-1 flex-col gap-4 max-md:[&_[data-slot=table-container]]:max-h-[47dvh]">
       <header>
-        <p className="w-fit rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">Prototipe · harga belum tersimpan di database</p>
         <h1 className={judulHalaman}>{judul}</h1>
         <p className="hidden text-muted-foreground md:block">Harga jual untuk semua pembeli. Menjadi harga awal di Penjualan dan masih bisa diubah per baris.</p>
       </header>
-      {bahan.galat && <GalatMuat galat="Bahan Baku untuk Outlet belum bisa dimuat." coba={bahan.segarkan} ulangGalatBiasa />}
+      {sumber.galat && <GalatMuat galat="Harga Produk belum bisa dimuat." coba={sumber.segarkan} ulangGalatBiasa />}
+      {galat && <PesanInduk gagal>{galat}</PesanInduk>}
       {bolehUbah && pesan && <PesanInduk>{pesan}</PesanInduk>}
-      <TabelCK judul={judul} kolom={["Barang", "Satuan", "Modal", "Harga Jual", "Margin"]}
+      <TabelCK judul={judul} memuat={sumber.menyegarkan && !katalog.length} kolom={["Barang", "Satuan", "Modal", "Harga Jual", "Margin"]}
         kolomAngka={["Modal", "Harga Jual", "Margin"]} sembunyiHP={["Satuan", "Modal"]}
         page={page} setPage={setPage}
         cari={<Input aria-label="Cari barang" type="search" placeholder="Cari barang…" value={cari}
@@ -61,8 +73,8 @@ export default function HargaProduk() {
           <ProductFilter label="Jenis" values={jenisBarang} selected={jenis} onChange={(v) => { setJenis(v); setPage(1); }} />
           <ProductFilter label="Kategori" values={kategoriTersedia} selected={kategori} onChange={(v) => { setKategori(v); setPage(1); }} />
         </>}
-        rows={kelompokJual(cari, jenis, kategori, bahan.data).flatMap((g) => g.barang.map((b) => {
-          const lama = hargaJual(b.id, harga);
+        rows={kelompokJual(cari, jenis, kategori, katalog).flatMap((g) => g.barang.map((b) => {
+          const lama = b.harga;
           const nilai = (bolehUbah ? baru[b.id] : undefined) ?? (lama === null ? "" : String(lama));
           const nominal = angka(nilai);
           const hitung = nominal === undefined || b.modal === null ? undefined : marginPenjualan(nominal, b.modal);
@@ -71,16 +83,16 @@ export default function HargaProduk() {
           const diBawah = margin !== undefined && margin < 0;
           const persen = hitung?.persen != null ? persentase.format(Number(hitung.persen)) + "%" : "—";
           const nama = b.jenis === "Produk" ? b.varian : b.nama;
-          const jumlah = g.jumlah + (g.kategori ? " varian" : " barang");
+          const jumlah = g.jumlah + (g.produk ? " varian" : " barang");
           return { id: b.id, berubah, kelompok: {
             id: g.id,
-            judul: g.kategori ? <><span className="hidden md:inline">[Contoh] </span>{g.id}</> : g.id,
-            keterangan: <>{g.kategori ? <span className="hidden md:inline">Produk · {g.kategori} · </span> :
+            judul: g.nama,
+            keterangan: <>{g.produk ? <span className="hidden md:inline">Produk · {g.kategori} · </span> :
               <span className="hidden md:inline">dijual apa adanya · </span>}{jumlah}</>,
           }, sel: [
             <div key="barang" className="min-w-0 leading-tight">
               <span className="flex max-w-32 items-center gap-1 max-md:text-[13px] md:max-w-none" title={nama}>
-                <span className="hidden truncate md:block">{nama}</span><span className="truncate md:hidden">{nama.replace("[Contoh] ", "")}</span>
+                <span className="hidden truncate md:block">{nama}</span><span className="truncate md:hidden">{nama}</span>
                 {berubah && <span className="size-1.5 shrink-0 rounded-full bg-warning-foreground" aria-label="Harga berubah" />}
               </span>
               {b.jenis === "Bahan Baku" && <span className="hidden text-xs text-muted-foreground md:block">{b.kategori}</span>}
@@ -105,7 +117,7 @@ export default function HargaProduk() {
         <p className="flex items-center justify-between gap-6 text-sm md:justify-start">Harga berubah <strong>{perubahan.length} barang</strong></p>
         <div className="grid grid-cols-2 gap-2 md:flex">
           <Button variant="outline" onClick={() => setBaru({})}>Batal</Button>
-          <Button className={tombolUtamaHP} onClick={simpan} disabled={salah}>
+          <Button className={tombolUtamaHP} onClick={simpan} disabled={sibuk || salah}>
             <span className="md:hidden">Simpan</span><span className="hidden md:inline">Simpan perubahan</span>
           </Button>
         </div>

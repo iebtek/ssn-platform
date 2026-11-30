@@ -1,10 +1,13 @@
+import { fixtureStatusLog } from "./fixture-produksi-db";
 import { expect, test } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
 
 test("Daftar Log menampilkan Void sampai disaring oleh filter Status", async ({ page }, info) => {
+  const uji = await fixtureStatusLog();
   await page.goto("/central-kitchen/log-produksi/");
+  await page.getByRole("textbox", { name: "Cari nomor atau produk" }).fill(uji.namaSub);
   const tabel = page.getByRole("table", { name: "Log Produksi" });
   const voidLog = tabel.getByRole("row").filter({ has: page.getByText("Void", { exact: true }) });
   await expect(tabel.getByText("Selesai", { exact: true })).toBeVisible();

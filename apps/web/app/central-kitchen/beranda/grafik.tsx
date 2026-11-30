@@ -6,7 +6,7 @@ import { formatRupiah } from "@ssn/domain";
 import { tanggalPendek, type TitikGrafik } from "./data";
 
 const config = {
-  penjualan: { label: "Penjualan [Contoh]", color: "var(--chart-1)" },
+  penjualan: { label: "Penjualan", color: "var(--chart-1)" },
   pembelian: { label: "Pembelian", color: "var(--chart-2)" },
 } satisfies ChartConfig;
 

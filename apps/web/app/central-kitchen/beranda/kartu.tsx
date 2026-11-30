@@ -120,7 +120,7 @@ export function Daftar({ judul, catatan, grup, tautan, lebar, tambahan }: {
                   {baris.map((b) => (
                     <li key={b.id} className="flex min-h-9 min-w-0 items-center gap-3.5">
                       <span aria-hidden="true" className={"flex size-9 shrink-0 items-center justify-center rounded-full text-sm " + (b.warna ? warna[b.warna] : "bg-muted")}>
-                        {b.nama.replace(/^\[Contoh\] /, "").split(/\s+|-/).slice(0, 2).map((kata) => kata[0]).join("").toUpperCase()}
+                        {b.nama.split(/\s+|-/).slice(0, 2).map((kata) => kata[0]).join("").toUpperCase()}
                       </span>
                       <div className="min-w-0 flex-1 space-y-1">
                         <p className="truncate text-sm leading-none font-medium" title={b.nama}>{b.nama}</p>

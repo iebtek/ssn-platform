@@ -72,7 +72,11 @@ function angkaRincian(row: Isian) {
 export function fisik(row: Isian, b: Barang) {
   return countUnits(units(b), angkaRincian(row)).total;
 }
-export async function daftar(j: Jenis) {
+type DokumenStok = {
+  id: string; nomor: string; tanggal: string; status: string; catatan: string | null; barang: (string | null)[] | null;
+  otomatis_sistem?: boolean; otomatis_qc?: boolean; log_rujukan_id?: string | null; log_rujukan_nomor?: string | null;
+};
+export async function daftar(j: Jenis): Promise<DokumenStok[]> {
   const kolom = "id,nomor,tanggal,status,catatan,barang";
   const view = j === "opname" ? "ck_stok_opname" : "ck_stok_terbuang";
   const barangBelumTersedia = Symbol();
@@ -80,7 +84,7 @@ export async function daftar(j: Jenis) {
     return await semua(async (awal, akhir) => {
       const query = j === "opname"
         ? db().from("ck_stok_opname").select(kolom)
-        : db().from("ck_stok_terbuang").select(`${kolom},otomatis_sistem`);
+        : db().from("ck_stok_terbuang").select(`${kolom},otomatis_sistem,otomatis_qc,log_rujukan_id,log_rujukan_nomor`);
       const hasil = await query.order("dibuat_pada", { ascending: false }).order("id").range(awal, akhir);
       const { error } = hasil;
       if (error && (error.code === "42703" || error.code === "PGRST204") && /\bbarang\b/.test(error.message)) {

@@ -1,11 +1,10 @@
+import { fixtureProduksi } from "./fixture-produksi-db";
+import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
 const ck = "/central-kitchen/";
-const minyak = "[Contoh] Minyak Bawang";
-const kulit = "[Contoh] Kulit Ayam";
-const botol = "[Contoh] Botol 150 ml";
 const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
 
@@ -21,6 +20,7 @@ async function bukti(page: Page, nama: string) {
 }
 
 test("Pembeli dari database dipakai di Nota dan WhatsApp, lalu dinonaktifkan", async ({ page }) => {
+  await penjualanContohUntukTes(page);
   const pembeli = "[Contoh] Pembeli P9i " + randomUUID().slice(0, 6);
   const telepon = "fiktif";
   const tujuan = ck + "penjualan-ke-outlet/";
@@ -83,14 +83,15 @@ test("Pembeli dari database dipakai di Nota dan WhatsApp, lalu dinonaktifkan", a
 });
 
 test("koreksi masak Produk, hasil sampingan, minus packing, dan rujukan QC dua arah", async ({ page }) => {
+  const uji = await fixtureProduksi();
   await page.goto(ck + "log-produksi/");
   await tombol(page, "Di luar rencana").click();
   await page.getByRole("combobox", { name: "Produk", exact: true }).click();
-  await page.getByRole("option", { name: minyak, exact: true }).click();
-  const sebelum = page.getByRole("textbox", { name: "Berat sebelum diproses " + kulit, exact: true });
-  await expect(sebelum).toHaveValue("3.000");
-  await sebelum.fill("2900");
-  await page.getByRole("textbox", { name: "Hasil Real", exact: true }).fill("100000");
+  await page.getByRole("option", { name: uji.nama, exact: true }).click();
+  const sebelum = page.getByRole("textbox", { name: "Berat sebelum diproses " + uji.namaBahan, exact: true });
+  await expect(sebelum).toHaveValue("80");
+  await sebelum.fill("70");
+  await page.getByRole("textbox", { name: "Hasil Real", exact: true }).fill("700");
   await page.getByRole("textbox", { name: "Hasil sampingan", exact: true }).fill("120");
   const simpanMasak = async () => {
     await tombol(page, "Simpan hasil masak").click();
@@ -99,32 +100,33 @@ test("koreksi masak Produk, hasil sampingan, minus packing, dan rujukan QC dua a
   await simpanMasak();
   await expect(page.getByText("120 g · Rp0", { exact: true })).toBeVisible();
   await tombol(page, "Ubah hasil masak").click();
-  await expect(sebelum).toHaveValue("2.900");
-  await sebelum.fill("2800");
+  await expect(sebelum).toHaveValue("70");
+  await sebelum.fill("60");
   await expect(page.getByRole("textbox", { name: "Hasil sampingan", exact: true })).toHaveValue("120");
   await bukti(page, "koreksi-masak");
   await simpanMasak();
   await expect(page.getByRole("status").filter({ hasText: "Koreksi hasil masak tersimpan" })).toBeVisible();
 
-  await page.getByRole("textbox", { name: "Dipacking " + botol, exact: true }).fill("600");
-  await page.getByRole("textbox", { name: "Tidak lolos QC " + botol, exact: true }).fill("2");
+  await page.getByRole("textbox", { name: "Dipacking " + uji.namaPacking, exact: true }).fill("60");
+  await page.getByRole("textbox", { name: "Tidak lolos QC " + uji.namaPacking, exact: true }).fill("2");
   await page.getByRole("textbox", { name: "Catatan QC", exact: true }).fill("Segel contoh bocor");
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC", "base64");
   await page.locator('input[type="file"][aria-label="Foto QC"]').setInputFiles({ name: "qc.png", mimeType: "image/png", buffer: png });
   await expect(page.getByRole("img", { name: "Foto QC 1" })).toBeVisible();
   await tombol(page, "Simpan packing").click();
   const dialog = page.getByRole("alertdialog");
-  await expect(dialog.getByRole("status")).toContainText("Botol 150 ml akan minus");
-  await expect(dialog.getByRole("status")).toContainText("Packing tetap bisa disimpan.");
+  await expect(dialog.getByRole("status").filter({ hasText: uji.namaPacking })).toContainText(uji.namaPacking + " akan minus");
+  await expect(dialog.getByRole("status").filter({ hasText: uji.namaPacking })).toContainText("Packing tetap bisa disimpan.");
   await bukti(page, "minus-packing");
   await tombol(page, "Ya, Simpan").click();
 
-  const tautan = page.getByRole("link", { name: /^Stok Terbuang LP-/ });
+  const tautan = page.getByRole("link", { name: /^Stok Terbuang ST-/ });
   await tautan.click();
   await expect(page.getByRole("heading", { name: "Stok Terbuang", exact: false })).toBeVisible();
-  await expect(page.getByRole("table", { name: "Rincian Barang" }).getByRole("row").filter({ hasText: "Minyak Bawang Botol 150 ml" })).toContainText("2 kemasan");
-  await expect(page.getByText("Gagal QC", { exact: true })).toBeVisible();
+  const baris = page.getByRole("row").filter({ hasText: uji.namaPacking });
+  await expect(baris.getByRole("textbox", { name: /^Jumlah / })).toHaveValue("2");
+  await expect(baris.getByRole("textbox", { name: /^Alasan / })).toHaveValue("Gagal QC");
   await bukti(page, "detail-qc");
-  await page.getByRole("link", { name: /^LP-/ }).click();
+  await page.getByRole("link", { name: /^Log LP-/ }).click();
   await expect(tautan).toBeVisible();
 });

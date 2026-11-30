@@ -1,3 +1,4 @@
+import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
@@ -29,6 +30,7 @@ async function cekOpsi(page: Page, status: string, jumlah: string) {
 }
 
 test("Penjualan · hitungan Status mengikuti pencarian dan pilihan dapat dihapus", async ({ page }, info) => {
+  await penjualanContohUntukTes(page);
   await page.goto("/central-kitchen/penjualan-ke-outlet/");
   const tabel = page.getByRole("table", { name: "Penjualan" });
   const cari = page.getByRole("searchbox", { name: "Cari penjualan" });

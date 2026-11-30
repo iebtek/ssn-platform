@@ -1,3 +1,4 @@
+import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { pembeliContohUntukTes } from "./p9i-pembeli-fixture";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { readFile, writeFile } from "node:fs/promises";
@@ -41,6 +42,7 @@ const tesHarga = test.extend({
 });
 
 tesHarga("Harga Produk dan Atur Barang memakai kelompok varian, form memakai nama lengkap", async ({ page }, info) => {
+  await penjualanContohUntukTes(page);
   await page.goto(ck + "harga-produk/");
   const tabel = page.getByRole("table", { name: "Harga Produk" });
   await expect(tabel.getByRole("columnheader", { name: "Kategori" })).toHaveCount(0);
@@ -87,6 +89,7 @@ tesHarga("Harga Produk dan Atur Barang memakai kelompok varian, form memakai nam
 });
 
 tesInventory("Nota mengirim PDF dan pesan sesuai perangkat", async ({ page, hasTouch }, info) => {
+  await penjualanContohUntukTes(page);
   await page.route("**/rest/v1/ck_pembeli?**", (route) => route.fulfill({ json: [] }));
   await page.addInitScript(() => {
     window.open = (url) => { document.documentElement.dataset.waTujuan = String(url); return null; };

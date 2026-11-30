@@ -1,3 +1,4 @@
+import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { pembeliContohUntukTes } from "./p9i-pembeli-fixture";
 import { expect, test } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
@@ -10,6 +11,7 @@ for (const peran of ["owner", "manager", "inventory"] as const) {
     test.use({ storageState: async ({}, pakai) => pakai(await storagePeran(peran)) });
 
     test("akses Harga Produk sesuai peran", async ({ page, viewport }, info) => {
+      await penjualanContohUntukTes(page);
       await page.goto("/central-kitchen/harga-produk/");
       const tabel = page.getByRole("table", { name: "Harga Produk" });
       const harga = tabel.getByRole("textbox", { name: /^Harga Jual / });
@@ -40,6 +42,7 @@ for (const peran of ["owner", "manager", "inventory"] as const) {
     });
 
     test("akses harga per baris Nota sesuai peran", async ({ page, viewport }, info) => {
+      await penjualanContohUntukTes(page);
       await pembeliContohUntukTes(page);
       await page.goto("/central-kitchen/penjualan-ke-outlet/");
       const tombol = (name: string) => page.getByRole("button", { name, exact: true });
