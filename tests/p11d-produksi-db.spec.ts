@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
 import { cekKartuBarangHP } from "./cek-kartu-barang-hp";
-import { aksesProduksi, fixtureProduksi, hariProduksi } from "./fixture-produksi-db";
+import { aksesProduksi, fixtureProduksi, hariProduksi, pilihTanggalRencana, simpanRencanaLayar, tanggalRencana } from "./fixture-produksi-db";
 
 const CK = "/central-kitchen/";
 const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -20,8 +20,9 @@ async function gambar(page: Page, nama: string) {
   }
 }
 
-test("P11d · Inventory menyimpan Rencana dan Log, Gagal QC, lalu membalik stok", async ({ browser, viewport, baseURL }) => {
+test("P11d · Inventory menyimpan Rencana dan Log, Gagal QC, lalu membalik stok", async ({ browser, viewport, baseURL }, info) => {
   const uji = await fixtureProduksi();
+  const tanggal = await tanggalRencana(uji, info);
   const context = await browser.newContext({ storageState: await storagePeran("inventory"), viewport, baseURL });
   const page = await context.newPage();
   const aksi = (nama: string) => tombol(page, nama);
@@ -37,13 +38,14 @@ test("P11d · Inventory menyimpan Rencana dan Log, Gagal QC, lalu membalik stok"
   try {
     await page.goto(CK + "rencana-produksi/");
     await aksi("Buat Rencana").click();
+    await pilihTanggalRencana(page, tanggal);
     await aksi("Atur Produk").click();
     const dialog = page.getByRole("dialog", { name: "Atur Produk" });
     await dialog.getByRole("checkbox", { name: uji.nama, exact: true }).check();
     await dialog.getByRole("checkbox", { name: uji.namaSub, exact: true }).check();
     await dialog.getByRole("button", { name: "Terapkan", exact: true }).click();
     await isi("Jumlah " + uji.namaPacking + " " + uji.nama).fill("5");
-    await aksi("Simpan Draf").click();
+    const idDraf = await simpanRencanaLayar(page, aksi("Simpan Draf"), tanggal, "Draf");
     await pesan("Draf Rencana tersimpan.");
     await expect(isi("PIC " + uji.nama)).toHaveValue("");
     await aksi("Simpan").click();
@@ -54,7 +56,7 @@ test("P11d · Inventory menyimpan Rencana dan Log, Gagal QC, lalu membalik stok"
       await pic.fill("Tim uji");
       await expect(pic).toHaveAccessibleDescription("7/40");
     }
-    await aksi("Simpan").click();
+    expect(await simpanRencanaLayar(page, aksi("Simpan"), tanggal, "Aktif")).toBe(idDraf);
     await pesan("Rencana produksi tersimpan.");
     await expect(page.getByRole("table", { name: "Total Kebutuhan Bahan" })).toContainText(uji.namaBahan);
     await expect(page.getByRole("table", { name: "Produk yang Dimasak" })).toContainText("Sisa belum dikemas ± 50 g");
