@@ -13,12 +13,16 @@ Seluruh 80 hasil tes browser lulus di jalur 2, masing-masing 40 pada Chromium 36
 
 Setelah menyalin `SelBarang` dari P10a, kelima skenario P10b lulus ulang pada kedua lebar. Dua skenario P4 UI dan satu skenario keseragaman daftar lulus ulang pada 360 px. Tes P10b memeriksa token sorotan `warning` di PO dan Faktur. Typecheck, lint, tes unit, dan build kembali lulus.
 
+Setelah revisi tombol Void, P10b, P4, dan P9t Pembelian lulus 12/12 pada tiap lebar. Tes penjaga P10a yang disalin utuh berhenti di Stok Opname pada kedua lebar karena nomor Void masih berupa tautan di cabang P10b. Pemeriksaan penjaga yang difokuskan pada PO dan Faktur lulus pada kedua lebar, dengan minimal satu baris Void di setiap daftar. Typecheck, lint, tes unit, dan build lulus.
+
 Mockup HTML dibuka di Chromium pada tab Purchase Order dan Acuan Produksi (filter). Tangkapan aplikasi memakai Chromium tema terang. Pada 360 px, kolom Barang ditunjukkan setelah tabel digeser secara horizontal. Tes P10b memeriksa lebar halaman dan tes keseragaman membandingkan posisi daftar dengan Supplier.
 
 | Layar | 360 px | 1280 px |
 | --- | --- | --- |
 | Purchase Order | [Gambar](qa-screenshot/p10b/purchase-order-360.png) | [Gambar](qa-screenshot/p10b/purchase-order-1280.png) |
 | Faktur Pembelian | [Gambar](qa-screenshot/p10b/faktur-pembelian-360.png) | [Gambar](qa-screenshot/p10b/faktur-pembelian-1280.png) |
+| Purchase Order Void | [Gambar](qa-screenshot/p10b/void-purchase-order-360.png) | [Gambar](qa-screenshot/p10b/void-purchase-order-1280.png) |
+| Faktur Pembelian Void | [Gambar](qa-screenshot/p10b/void-faktur-pembelian-360.png) | [Gambar](qa-screenshot/p10b/void-faktur-pembelian-1280.png) |
 | Acuan Produksi | [Gambar](qa-screenshot/p10b/acuan-produksi-360.png) | [Gambar](qa-screenshot/p10b/acuan-produksi-1280.png) |
 
 WebKit, HP fisik, login Google, dan pratinjau cabang belum diuji.

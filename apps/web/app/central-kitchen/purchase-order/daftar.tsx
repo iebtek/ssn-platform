@@ -234,7 +234,7 @@ export function Daftar({
                   )}
                   {data?.izin && kolom.includes("Total") && <TableCell angka>{formatRupiah(d.total)}</TableCell>}
                   <TableCell className="sticky right-0 bg-background">
-                    {pakaiMenu ? (
+                    {pakaiMenu && d.status !== "Void" ? (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button
