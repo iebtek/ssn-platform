@@ -1,4 +1,4 @@
-import { fixtureStatusLog, fixtureRencana, fixtureProduksi } from "./fixture-produksi-db";
+import { fixtureStatusLog, fixtureRencana, fixtureProduksi, pilihTanggalRencana, simpanRencanaLayar, tanggalRencana } from "./fixture-produksi-db";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
@@ -42,7 +42,7 @@ test("Log Void tampil bersama status lain dan dapat disaring", async ({ page }, 
 
 test("Void sebagian menjelaskan produk dan menyisakan Rencana Berjalan", async ({ page }, info) => {
   await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
-  const uji = await fixtureRencana(3);
+  const uji = await fixtureRencana(info, 3);
   await page.goto(rencana);
   await page.getByRole("textbox", { name: "Cari tanggal atau produk" }).fill(uji.namaSub);
   const tabel = page.getByRole("table", { name: "Rencana Produksi", exact: true });
@@ -52,7 +52,7 @@ test("Void sebagian menjelaskan produk dan menyisakan Rencana Berjalan", async (
   const atur = page.getByRole("dialog", { name: "Atur Produk" });
   await atur.getByRole("checkbox", { name: uji.nama, exact: true }).uncheck();
   await atur.getByRole("button", { name: "Terapkan" }).click();
-  await tombol(page, "Simpan").click();
+  await simpanRencanaLayar(page, tombol(page, "Simpan"), uji.tanggal, "Aktif");
   await expect(page.getByRole("status").filter({ hasText: "Rencana produksi tersimpan." })).toBeVisible();
 
   await tombol(page, "Void").click();
@@ -79,16 +79,18 @@ test("Void sebagian menjelaskan produk dan menyisakan Rencana Berjalan", async (
   await expect(tombol(page, "Void")).toHaveCount(0);
 });
 
-test("Rencana yang seluruh produknya belum dimasak tetap dapat di-Void", async ({ page }) => {
+test("Rencana yang seluruh produknya belum dimasak tetap dapat di-Void", async ({ page }, info) => {
   const uji = await fixtureProduksi();
+  const tanggal = await tanggalRencana(uji, info);
   await page.goto(rencana);
   await tombol(page, "Buat Rencana").click();
+  await pilihTanggalRencana(page, tanggal);
   await tombol(page, "Atur Produk").click();
   const atur = page.getByRole("dialog", { name: "Atur Produk" });
   await atur.getByRole("checkbox", { name: uji.nama, exact: true }).check();
   await atur.getByRole("button", { name: "Terapkan" }).click();
   await page.getByRole("textbox", { name: "PIC " + uji.nama, exact: true }).fill("Tim masak");
-  await tombol(page, "Simpan").click();
+  await simpanRencanaLayar(page, tombol(page, "Simpan"), tanggal, "Aktif");
   await expect(page.getByRole("status").filter({ hasText: "Rencana produksi tersimpan." })).toBeVisible();
   await tombol(page, "Void").click();
   const dialog = dialogVoid(page);

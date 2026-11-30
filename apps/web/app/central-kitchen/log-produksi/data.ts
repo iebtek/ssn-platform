@@ -17,21 +17,22 @@ export type KatalogProduksi = { versi: ResepProduksi[]; barang: Record<string, B
 export const katalogKosong: KatalogProduksi = { versi: [], barang: {} };
 type Kebutuhan = { kelompok: "masak" | "packing"; item_id: string; jumlah: number; stok: number; kurang: number };
 type KepalaRencana = {
-  id: string; tanggal: string; nomor: string; status: "Draf" | "Aktif" | "Void" | "Selesai"; dibuat_nama: string | null;
+  id: string; tanggal: string; nomor: string; status: "Draf" | "Aktif" | "Void" | "Selesai"; dibuat_nama?: string | null;
   kebutuhan?: Kebutuhan[];
   baris: {
     id: string; produk_id: string; versi_id: string; batch: number; pic: string | null; prioritas: string | null;
-    alasan_void: string | null; void_nama: string | null; void_pada: string | null;
-    packing: { varian_id: string; jumlah: number }[]; sisa_belum_dikemas: number;
+    alasan_void: string | null; void_nama?: string | null; void_pada?: string | null;
+    packing: { varian_id: string; jumlah: number }[]; sisa_belum_dikemas?: number;
   }[];
 };
 
 type DataLog = {
-  id: string; nomor: string; tanggal: string; produk_id: string; versi_id: string; rencana_baris_id: string | null;
-  batch: number; hasil_real: number; hasil_sampingan_id: string | null; hasil_sampingan_qty: number;
-  pic_masak: string | null; catatan: string; status: "Dimasak" | "Dipacking" | "Selesai" | "Void";
-  dibuat_nama: string | null; alasan_void: string | null; catatan_selesai: string | null;
-  sisa_belum_dikemas: number; lebih_dari_standar: number; status_qc: string | null; modal_aktual_per_satuan: number | null;
+  id: string; nomor: string; tanggal: string; produk_id: string; rencana_baris_id: string | null;
+  batch: number; hasil_real: number; status: "Dimasak" | "Dipacking" | "Selesai" | "Void";
+  status_qc: string | null; alasan_void: string | null;
+  versi_id?: string; hasil_sampingan_id?: string | null; hasil_sampingan_qty?: number;
+  pic_masak?: string | null; catatan?: string; dibuat_nama?: string | null; catatan_selesai?: string | null;
+  sisa_belum_dikemas?: number; lebih_dari_standar?: number; modal_aktual_per_satuan?: number | null;
   bahan?: { item_id: string; berat_sebelum: number; berat_sesudah: number | null; harga_modal_saat_simpan: number }[];
   packing?: {
     id: string; tanggal: string; pic: string | null; jumlah_terbuang: number; catatan_qc: string;
@@ -53,8 +54,8 @@ type InputPacking = {
 };
 type Produksi = {
   ck_data_produksi: [object, { versi: ResepProduksi[]; barang: BarangProduksi[] }];
-  ck_rencana: [{ id?: string }, KepalaRencana[]];
-  ck_log_produksi: [{ id?: string }, DataLog[]];
+  ck_rencana: [{ id?: string; ringkas?: true }, KepalaRencana[]];
+  ck_log_produksi: [{ id?: string; ringkas?: true }, DataLog[]];
   ck_simpan_rencana: [{ id?: string; tanggal: string; draf: boolean; baris: {
     produk_id: string; batch?: number; pic?: string; prioritas?: string; packing?: { varian_id: string; jumlah: number }[];
   }[] }, HasilTulis];
@@ -92,7 +93,7 @@ function barisRencana(h: KepalaRencana): Rencana[] {
   }));
 }
 export async function daftarRencana() {
-  return (await rpcProduksi("ck_rencana", {})).map((h) => ({ id: h.id, tanggal: h.tanggal, nomor: h.nomor, status: h.status, baris: barisRencana(h) }));
+  return (await rpcProduksi("ck_rencana", { ringkas: true })).map((h) => ({ id: h.id, tanggal: h.tanggal, nomor: h.nomor, status: h.status, baris: barisRencana(h) }));
 }
 export async function detailRencana(id: string) {
   const [h] = await rpcProduksi("ck_rencana", { id });
@@ -100,11 +101,12 @@ export async function detailRencana(id: string) {
   return { id: h.id, tanggal: h.tanggal, nomor: h.nomor, status: h.status, baris: barisRencana(h), kebutuhan: h.kebutuhan ?? [] };
 }
 export function dariDataLog(d: DataLog): Log {
+  const hasilSampingan = d.hasil_sampingan_qty ?? 0;
   const masak: LogMasak = {
     tanggal: d.tanggal, batch: d.batch, hasil: d.hasil_real, pic: d.pic_masak ?? "", catatan: d.catatan ?? "",
     timbang: Object.fromEntries((d.bahan ?? []).flatMap((b) => b.berat_sesudah === null ? [] : [[b.item_id, b.berat_sesudah]])),
     sebelum: Object.fromEntries((d.bahan ?? []).map((b) => [b.item_id, b.berat_sebelum])),
-    sampingan: d.hasil_sampingan_id && d.hasil_sampingan_qty > 0 ? [{ barang: d.hasil_sampingan_id, jumlah: d.hasil_sampingan_qty }] : [],
+    sampingan: d.hasil_sampingan_id && hasilSampingan > 0 ? [{ barang: d.hasil_sampingan_id, jumlah: hasilSampingan }] : [],
     harga: Object.fromEntries((d.bahan ?? []).map((b) => [b.item_id, b.harga_modal_saat_simpan])),
   };
   const packing: Packing[] = (d.packing ?? []).map((p) => ({
@@ -119,7 +121,7 @@ export function dariDataLog(d: DataLog): Log {
     modal: d.modal_aktual_per_satuan, alasanVoid: d.alasan_void ?? undefined, catatanSelesai: d.catatan_selesai ?? undefined,
   };
 }
-export const daftarLog = async () => (await rpcProduksi("ck_log_produksi", {})).map(dariDataLog);
+export const daftarLog = async () => (await rpcProduksi("ck_log_produksi", { ringkas: true })).map(dariDataLog);
 export async function detailLog(id: string) {
   const [d] = await rpcProduksi("ck_log_produksi", { id });
   if (!d) throw Error("Log Produksi tidak ditemukan.");

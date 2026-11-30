@@ -130,8 +130,8 @@ test("P10a · daftar tetap terbuka sebelum view Barang dipasang", async ({ page 
   await expect(sel.nth(3)).toHaveText("—");
 });
 
-test("P10a · Rencana menampilkan nama, total, dan stabilo produk", async ({ page }) => {
-  const uji = await fixtureRencana(3, false, "Bumbu Kencur");
+test("P10a · Rencana menampilkan nama, total, dan stabilo produk", async ({ page }, info) => {
+  const uji = await fixtureRencana(info, 3, false, "Bumbu Kencur");
   await page.goto("/central-kitchen/rencana-produksi/");
   const tabel = page.getByRole("table");
   await expect(tabel.getByRole("columnheader", { name: "Produk", exact: true })).toBeVisible();

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { expect } from "@playwright/test";
+import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { sesiUji } from "./local-auth.mjs";
+import { pilihTanggal } from "./pilih-tanggal";
 
 export const hariProduksi = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" }).format(new Date());
 
@@ -65,11 +66,35 @@ export async function fixtureProduksi(standar = 100, awalan = "Saus") {
   return { ...api, kode, nama, namaSub, namaBahan, namaPacking, bahan, wadah, produkId, subId, varian, produk };
 }
 
-export async function tanggalRencana(api: Pick<ReturnType<typeof aksesProduksi>, "rpc">) {
-  const daftar = await api.rpc<{ tanggal: string }[]>("ck_rencana", {});
+export async function tanggalRencana(
+  api: Pick<ReturnType<typeof aksesProduksi>, "rpc">,
+  info: Pick<TestInfo, "parallelIndex" | "config">,
+) {
+  const terpakai = new Set((await api.rpc<{ tanggal: string }[]>("ck_rencana", {})).map((r) => r.tanggal));
   const tanggal = new Date(hariProduksi + "T00:00:00Z");
-  while (daftar.some((r) => r.tanggal === tanggal.toISOString().slice(0, 10))) tanggal.setUTCDate(tanggal.getUTCDate() + 1);
-  return tanggal.toISOString().slice(0, 10);
+  // P11o mulai pada H+14, P8b pada H+30. Mulai kelompok ini pada H+90.
+  // Langkah sebesar jumlah pekerja menjaga setiap pekerja di slotnya saat repeat atau retry.
+  tanggal.setUTCDate(tanggal.getUTCDate() + 90 + info.parallelIndex);
+  const iso = () => tanggal.toISOString().slice(0, 10);
+  while (terpakai.has(iso())) tanggal.setUTCDate(tanggal.getUTCDate() + info.config.workers);
+  return iso();
+}
+
+export function pilihTanggalRencana(page: Page, tanggal: string) {
+  return pilihTanggal(page, tanggal, "Tanggal Produksi");
+}
+
+export async function simpanRencanaLayar(page: Page, tombol: Locator, tanggal: string, status: "Aktif" | "Draf") {
+  const [respons] = await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "POST" &&
+      new URL(r.url()).pathname === "/rest/v1/rpc/ck_simpan_rencana"),
+    tombol.click(),
+  ]);
+  const hasil = await respons.json();
+  expect(respons.ok(), `Simpan Rencana · ${respons.status()} · ${hasil.message ?? ""}`).toBe(true);
+  expect(respons.request().postDataJSON()).toMatchObject({ data: { tanggal } });
+  expect(hasil).toMatchObject({ id: expect.any(String), status });
+  return hasil.id as string;
 }
 
 export async function fixtureStatusLog() {
@@ -85,14 +110,14 @@ export async function fixtureStatusLog() {
   return { ...uji, selesai: selesai.id, batal: batal.id, nomorSelesai: logSelesai.nomor, nomorVoid: logVoid.nomor };
 }
 
-export async function fixtureRencana(jumlah = 2, dimasak = true, awalan = "Saus") {
+export async function fixtureRencana(info: TestInfo, jumlah = 2, dimasak = true, awalan = "Saus") {
   const uji = await fixtureProduksi(100, awalan);
   const namaLain = "Bumbu " + uji.kode;
   const produk = [
     { nama: uji.nama, id: uji.produkId }, { nama: uji.namaSub, id: uji.subId },
     ...(jumlah === 3 ? [{ nama: namaLain, id: await uji.produk(namaLain, "Sub Produk") }] : []),
   ];
-  const tanggal = await tanggalRencana(uji);
+  const tanggal = await tanggalRencana(uji, info);
   const { id } = await uji.rpc<{ id: string }>("ck_simpan_rencana", {
     tanggal, baris: produk.map((p) => ({ produk_id: p.id, batch: 1, pic: "Tim uji" })),
   });
