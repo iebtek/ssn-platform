@@ -258,10 +258,11 @@ test("P9t A · Hapus produk tanpa versi tetap di daftar Acuan Produksi", async (
   await tombol("Hapus draf").click();
 
   const hapus = tombol("Hapus " + nama);
+  const konfirmasiHapus = page.getByRole("alertdialog", { name: "Hapus produk?", exact: true });
   await hapus.click();
-  await expect(dialog).toContainText(nama);
+  await expect(konfirmasiHapus).toContainText(nama);
   await expect(page).toHaveURL(alamat(slug));
-  await dialog.getByRole("button", { name: "Batal" }).click();
+  await konfirmasiHapus.getByRole("button", { name: "Batal" }).click();
   await expect(hapus).toBeVisible();
   await expect(page).toHaveURL(alamat(slug));
   await hapus.click();

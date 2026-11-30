@@ -11,7 +11,7 @@ export const tanggalID = (iso: string) => new Intl.DateTimeFormat("id-ID", {
   day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC",
 }).format(new Date(iso + "T00:00:00Z"));
 
-export type Rencana = { id: string; tanggal: string; produk: string; batch: number; pic: string; prioritas: string; nomorLog?: string; packing?: Partial<Record<JenisKemasan, number>>; dibuatOleh?: string; void?: boolean };
+export type Rencana = { id: string; tanggal: string; produk: string; batch: number; pic: string; prioritas: string; nomorLog?: string; packing?: Partial<Record<JenisKemasan, number>>; dibuatOleh?: string; void?: boolean; alasanVoid?: string };
 export type LogMasak = { tanggal: string; batch: number; hasil: number; pic: string; catatan: string; timbang: Partial<Record<Bahan, number>>; sebelum?: Partial<Record<Bahan, number>>; sampingan?: { barang: Bahan; jumlah: number }[] };
 export type KemasanDipacking = { id: JenisKemasan; jumlah: number; gagal: number };
 export type Packing = { tanggal: string; pic: string; baris: KemasanDipacking[]; dibuang: number; catatan: string; fotoQC?: string[] };

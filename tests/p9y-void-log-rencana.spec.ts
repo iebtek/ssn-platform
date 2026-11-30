@@ -56,6 +56,8 @@ test("Void sebagian menjelaskan produk dan menyisakan Rencana Berjalan", async (
   await expect(dialog).toContainText("1 produk belum dimasak akan dibatalkan: " + kencur + ".");
   await expect(dialog).toContainText("1 produk sudah dimasak tetap berjalan: " + adonan + ".");
   await expect(dialog).toContainText("Untuk membatalkannya, Void Log-nya.");
+  await expect(dialog.getByRole("button", { name: "Void Rencana", exact: true })).toBeDisabled();
+  await dialog.getByLabel("Alasan Void").fill("Pesanan bumbu dibatalkan.");
   await gambar(page, info, "void-rencana");
   await dialog.getByRole("button", { name: "Void Rencana", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "1 produk dibatalkan. 1 produk sudah dimasak tetap berjalan." })).toBeVisible();
@@ -84,7 +86,9 @@ test("Rencana yang seluruh produknya belum dimasak tetap dapat di-Void", async (
   await tombol(page, "Simpan").click();
   await expect(page.getByRole("status").filter({ hasText: "Rencana produksi tersimpan." })).toBeVisible();
   await tombol(page, "Void").click();
-  await dialogVoid(page).getByRole("button", { name: "Void Rencana", exact: true }).click();
+  const dialog = dialogVoid(page);
+  await dialog.getByLabel("Alasan Void").fill("Jadwal produksi dibatalkan.");
+  await dialog.getByRole("button", { name: "Void Rencana", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Rencana produksi di-Void." })).toBeVisible();
   await page.getByRole("link", { name: "Kembali ke Rencana Produksi" }).click();
   const tabel = page.getByRole("table", { name: "Rencana Produksi", exact: true });

@@ -356,7 +356,7 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
   ) : null;
   return {
     konfirmasi: {
-      dialog, nomor: target?.nomor, alasanVoid, isiAlasan, tutup: tutupKonfirmasi, kirim, sibuk,
+      dialog, nama, nomor: target?.nomor, alasanVoid, isiAlasan, tutup: tutupKonfirmasi, kirim, sibuk,
       cekTelat, menungguDraf, infoTelat, galatDraf,
       ulangDraf: () => {
         if (isi.galat) isi.muat();

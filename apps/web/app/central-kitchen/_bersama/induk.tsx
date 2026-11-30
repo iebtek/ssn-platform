@@ -2,12 +2,8 @@
 import { cloneElement, isValidElement, useId, useRef, useEffect, useState, type ReactNode } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
-import {
-  AlertDialog as Dialog,
-  AlertDialogContent as DialogContent,
-  AlertDialogTitle as DialogTitle,
-  AlertDialogDescription as DialogDescription,
-} from "@ssn/ui/components/alert-dialog";
+import { DialogHapus } from "./dialog-konfirmasi";
+import { formatNumber } from "@ssn/domain";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { Plus, Pencil, Trash2, ArrowLeft, CircleCheck, CircleAlert } from "lucide-react";
 import { GalatMuat, useMuatDaftar } from "./muat";
@@ -161,23 +157,28 @@ export function useDaftar<T>(ambil: () => Promise<T>, kunci: string) {
 }
 
 type Baris = { id: string; nama: string; status: Status };
-type Pemakaian = { jenis: string; nomor: string; id: string };
-function referensi(e: unknown): Pemakaian[] {
-  if (!(e instanceof Error) || !e.cause || typeof e.cause !== "object") return [];
+type Pemakaian = { jenis: "PO" | "FP" | "Saldo"; nomor: string; id: string };
+
+function referensi(e: unknown): Pemakaian[] | null {
+  if (!(e instanceof Error) || !e.cause || typeof e.cause !== "object") return null;
   const cause = e.cause;
-  if (!(
-    "message" in cause &&
-    cause.message === "MASIH_DIPAKAI" &&
-    "details" in cause &&
-    typeof cause.details === "string"
-  ))
-    return [];
+  if (!("message" in cause) || cause.message !== "MASIH_DIPAKAI") return null;
+  if (!("details" in cause) || typeof cause.details !== "string") return [];
   try {
-    return JSON.parse(cause.details);
+    const daftar: unknown = JSON.parse(cause.details);
+    return Array.isArray(daftar) ? daftar.filter((r) => r &&
+      (r.jenis === "PO" || r.jenis === "FP" || r.jenis === "Saldo") &&
+      typeof r.nomor === "string" && typeof r.id === "string") : [];
   } catch {
     return [];
   }
 }
+
+const tautanPemakaian = {
+  PO: { rute: "purchase-order/?id=", label: "Buka PO" },
+  FP: { rute: "faktur-pembelian/?id=", label: "Buka Faktur" },
+  Saldo: { rute: "inventori-stok/?stok=", label: "Lihat Detail Stok" },
+};
 
 export function DaftarInduk<T extends Baris>(p: {
   judul: string;
@@ -191,6 +192,7 @@ export function DaftarInduk<T extends Baris>(p: {
   cari: (r: T) => string;
   edit: (r: T | null) => void;
   hapus?: "ck_hapus_supplier" | "ck_hapus_bahan" | ((id: string) => Promise<void>);
+  satuanDasar?: (row: T) => string | undefined;
   labelBuat?: string;
   placeholderCari?: string;
   deskripsi?: string | null;
@@ -206,7 +208,7 @@ export function DaftarInduk<T extends Baris>(p: {
   const [page, setPage] = useState(1),
     [target, setTarget] = useState<T | null>(null);
   const [error, setError] = useState(""),
-    [pemakaian, setPemakaian] = useState<Pemakaian[]>([]);
+    [pemakaian, setPemakaian] = useState<Pemakaian[] | null>(null);
   const [sibuk, setSibuk] = useState(false),
     [pesan, setPesan] = useState("");
   const dasar = (p.rows ?? []).filter(
@@ -226,8 +228,9 @@ export function DaftarInduk<T extends Baris>(p: {
       setPesan(target.nama + " dihapus.");
       p.muat();
     } catch (e) {
-      setError(galat(e));
-      setPemakaian(referensi(e));
+      const dipakai = referensi(e);
+      setError(dipakai ? "" : galat(e));
+      setPemakaian(dipakai);
     } finally {
       setSibuk(false);
     }
@@ -330,7 +333,7 @@ export function DaftarInduk<T extends Baris>(p: {
                       jalankan: () => {
                         setTarget(r);
                         setError("");
-                        setPemakaian([]);
+                        setPemakaian(null);
                       },
                     }]
                   : []),
@@ -339,44 +342,22 @@ export function DaftarInduk<T extends Baris>(p: {
           ),
         }))}
       />
-      <Dialog
-        open={!!target}
-        onOpenChange={(open) => {
-          if (!open && !sibuk) setTarget(null);
-        }}
-      >
-        <DialogContent>
-          <DialogTitle>Hapus {p.judul.toLowerCase()}?</DialogTitle>
-          <DialogDescription>{target?.nama} akan hilang dari daftar dan pilihan.</DialogDescription>
-          {error && <PesanInduk gagal>{error}</PesanInduk>}
-          {pemakaian.map((r) => (
-            <p key={r.jenis + r.id}>
-              {r.jenis} · {r.nomor}{" "}
-              <a
-                className="underline"
-                href={
-                  "/central-kitchen/" +
-                  { PO: "purchase-order", FP: "faktur-pembelian", Saldo: "inventori-stok" }[r.jenis] +
-                  "/?id=" +
-                  encodeURIComponent(r.id)
-                }
-              >
-                Buka
-              </a>
-            </p>
-          ))}
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" disabled={sibuk} onClick={() => setTarget(null)}>
-              Batal
-            </Button>
-            {!pemakaian.length && (
-              <Button disabled={sibuk} onClick={hapus}>
-                Ya, hapus
-              </Button>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      {target && <DialogHapus open nama={p.judul.toLowerCase()}
+        deskripsi={pemakaian ? target.nama + " tidak bisa dihapus karena masih dipakai" + (pemakaian.length ? ":" : ".")
+          : target.nama + " akan hilang dari daftar dan pilihan."}
+        tertolak={pemakaian !== null} sibuk={sibuk} tutup={() => setTarget(null)} konfirmasi={hapus}>
+        {error && <PesanInduk gagal>{error}</PesanInduk>}
+        {!!pemakaian?.length && <ul className="list-disc space-y-2 pl-5 text-sm">
+          {pemakaian.map((r, i) => {
+            const tautan = tautanPemakaian[r.jenis];
+            return <li key={r.jenis + r.id + i}>
+              {r.jenis === "Saldo" ? <>Stok masih <strong>{formatNumber(Number(r.nomor))} {p.satuanDasar?.(target)}</strong></>
+                : <>{r.jenis === "PO" ? "PO Draf" : "Faktur Draf"} <strong>{r.nomor}</strong></>}
+              {" · "}<a className="underline" href={"/central-kitchen/" + tautan.rute + encodeURIComponent(r.id)}>{tautan.label}</a>
+            </li>;
+          })}
+        </ul>}
+      </DialogHapus>}
     </section>
   );
 }

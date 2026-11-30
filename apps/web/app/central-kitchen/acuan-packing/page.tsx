@@ -5,7 +5,7 @@ import { Eye, Pencil, Plus } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { alasanHapusAcuan, formatNumber, modalPackingAcuan } from "@ssn/domain";
 import { useAkses } from "../../masuk/sesi";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
+import { DialogHapus } from "../_bersama/dialog-konfirmasi";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { Input } from "../../gaya/b/_ui/input";
 import { AturKategori, PilihanKategori } from "../_bersama/atur-kategori";
@@ -209,19 +209,9 @@ export default function AcuanPacking() {
         hapusSatuanKemasan(id);
         if (item.satuanId === id) ubahItem({ satuanId: "" });
       }} />}
-    {item && bolehHapus && konfirmasiHapus && <Dialog open onOpenChange={setKonfirmasiHapus}>
-      <DialogContent showCloseButton={false}>
-        <DialogHeader>
-          <DialogTitle>{dipakai ? "Acuan Packing masih dipakai" : "Hapus Acuan Packing?"}</DialogTitle>
-          <DialogDescription>{dipakai ? dipakai
-            : item.nama + " akan dihapus dari daftar Acuan Packing."}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter className="flex-row flex-wrap">
-          {!dipakai && <Button className={tombolUtamaHP + " mr-auto"} variant="destructive" onClick={hapus}>Hapus Acuan Packing</Button>}
-          <Button className={tombolUtamaHP} variant="outline" onClick={() => setKonfirmasiHapus(false)}>{dipakai ? "Kembali" : "Batal"}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>}
+    {item && bolehHapus && <DialogHapus open={konfirmasiHapus} nama="Acuan Packing"
+      deskripsi={dipakai || item.nama + " akan dihapus dari daftar Acuan Packing."}
+      tertolak={!!dipakai} tutup={() => setKonfirmasiHapus(false)} konfirmasi={hapus} labelAksi="Hapus Acuan Packing" />}
     {item && edit && atur && <DialogAtur judul="Atur Bahan" opsi={opsiBahan} tabel="bahan" terpilih={item.baris.map(({ id }) => id)}
       tutup={() => setAtur(false)} simpan={(ids) => {
         ubahItem({ baris: ids.map((id) => item.baris.find((r) => r.id === id) ?? { id, takaran: 1 }) });

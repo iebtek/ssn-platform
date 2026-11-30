@@ -55,6 +55,7 @@ export default function Page() {
         kategori.find((k) => k.id === r.kategori_id)?.nama ?? "—",
         r.status === "aktif" ? "Aktif" : "Nonaktif",
       ]}
+      satuanDasar={(r) => r.satuan[0]?.nama}
       cari={(r) => r.nama + " " + r.sku}
       edit={(r) => {
         setPesan("");
