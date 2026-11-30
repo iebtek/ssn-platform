@@ -1,5 +1,6 @@
 import { acuanContohUntukTes } from "./p11c-contoh-fixture";
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { cekJarakCetak } from "./cek-jarak-cetak";
 import { storagePeran } from "./local-auth.mjs";
 import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 
@@ -8,27 +9,6 @@ test.use({
   colorScheme: "light",
 });
 
-async function cekJarak(tabel: Locator, kolomAngka: string, kolomTeks: string) {
-  const angka = tabel.getByRole("columnheader", { name: kolomAngka, exact: true });
-  const teks = tabel.getByRole("columnheader", { name: kolomTeks, exact: true });
-  await expect(teks).toBeVisible();
-  await expect(angka).toHaveCSS("text-align", "right");
-  const indeks = await angka.evaluate((el) => (el as HTMLTableCellElement).cellIndex);
-  const isi = tabel.locator("tbody tr").first().getByRole("cell").nth(indeks);
-  await expect(isi).toHaveCSS("text-align", "right");
-
-  for (const sel of [angka, isi]) {
-    const jarak = await sel.evaluate((el) => {
-      const kotakTeks = (sel: Element) => {
-        const range = document.createRange();
-        range.selectNodeContents(sel);
-        return range.getBoundingClientRect();
-      };
-      return kotakTeks(el.nextElementSibling!).left - kotakTeks(el).right;
-    });
-    expect(jarak, kolomAngka + " → " + kolomTeks).toBeGreaterThanOrEqual(24);
-  }
-}
 
 const acuan = [
   { jalur: "acuan-produksi", produk: "Minyak Bawang", tombol: "Cetak kartu resep", tabel: "Takaran untuk 1 batch",
@@ -51,7 +31,7 @@ for (const data of [...acuan, { jalur: "penjualan-ke-outlet", angka: "Jumlah", t
       await page.getByRole("button", { name: "Lihat [Contoh] " + data.produk, exact: true }).click();
       await page.getByRole("button", { name: data.tombol, exact: true }).click();
       const pratinjau = page.getByRole("article");
-      await cekJarak(pratinjau.getByRole("table", { name: data.tabel, exact: true }), data.angka, data.teks);
+      await cekJarakCetak(pratinjau.getByRole("table", { name: data.tabel, exact: true }), data.angka, data.teks);
       const lebar = page.viewportSize()!.width;
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
       if (process.env.P10H_GAMBAR && (lebar === 1280 || data.jalur === "acuan-packing")) {
@@ -62,11 +42,11 @@ for (const data of [...acuan, { jalur: "penjualan-ke-outlet", angka: "Jumlah", t
     await page.emulateMedia({ media: "print" });
     const lembar = page.locator(nota ? ".nota-outlet" : ".kartu-resep-cetak .kartu-resep");
     const tabel = lembar.getByRole("table").first();
-    await cekJarak(tabel, data.angka, data.teks);
+    await cekJarakCetak(tabel, data.angka, data.teks);
     // Pada A4, Nota memakai margin 15 mm dan kartu Acuan 12 mm per sisi.
     const lebarCetak = Math.floor((nota ? 180 : 186) * 96 / 25.4);
     await page.setViewportSize({ width: lebarCetak, height: 1123 });
-    await cekJarak(tabel, data.angka, data.teks);
+    await cekJarakCetak(tabel, data.angka, data.teks);
     const muat = await lembar.evaluate((el, batas) => {
       const akhir = el.getBoundingClientRect().left + batas;
       return [...el.querySelectorAll("table, th, td")].every((sel) =>

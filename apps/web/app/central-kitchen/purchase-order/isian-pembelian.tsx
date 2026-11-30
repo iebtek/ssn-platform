@@ -1,6 +1,7 @@
 "use client";
 
 import { DialogHapus, DialogVoid } from "../_bersama/dialog-konfirmasi";
+import { LabelBarangHP, paddingKartuBarangHP } from "../_bersama/kartu-barang-hp";
 import { tombolUtamaHP } from "../_bersama/kelas-tabel";
 import { SatuanTersimpan } from "../_bersama/isian";
 import { InfoTelatInput } from "../_bersama/info-telat-input";
@@ -68,10 +69,6 @@ function Choice({
 }
 
 const kolomBahan = kolomNamaBarang + " max-sm:w-auto max-sm:min-w-0 max-sm:max-w-none lg:w-auto lg:max-w-none";
-
-function LabelBarangHP({ children }: { children: string }) {
-  return <span aria-hidden="true" className="mb-1 hidden text-left text-xs font-medium text-muted-foreground max-sm:block">{children}</span>;
-}
 
 const angka = parseNonNegativeNumber;
 function uang(teks: string) {
@@ -287,13 +284,13 @@ export default function IsianPembelian({
               {rows.length > 0 && (
                 <div
                   onScrollCapture={gulirTabel}
-                  className="p4-beku p4-form-barang min-w-0 overflow-hidden rounded-lg border bg-background"
+                  className="p4-beku kartu-barang-hp min-w-0 overflow-hidden rounded-lg border bg-background"
                 >
                   <Table
                     aria-label={faktur ? "Penerimaan Faktur" : "Barang Dipesan"}
                     role="table"
                     tabIndex={0}
-                    className="w-full focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&_td]:align-top max-sm:[&&>tbody>tr>td]:p-0! lg:[&_th:not(:first-child)]:w-px"
+                    className={paddingKartuBarangHP + " w-full focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&_td]:align-top lg:[&_th:not(:first-child)]:w-px"}
                   >
                     <TableHeader role="rowgroup" className="bg-muted max-sm:sr-only">
                       <TableRow role="row">

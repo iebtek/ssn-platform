@@ -183,7 +183,7 @@ test("P11e · harga manual Manager bertahan saat Inventory melanjutkan dan Pembe
     await bukaNota(pelanjut, nomor);
     await tombol(pelanjut, "Ubah").click();
     await expect(pelanjut.getByLabel("Harga Jual " + f.nama, { exact: true })).toHaveCount(0);
-    await expect(pelanjut.getByRole("table", { name: "Barang Dijual" }).getByText("Rp13.000", { exact: true })).toBeVisible();
+    await expect(pelanjut.getByRole("table", { name: "Barang Dijual" }).getByRole("cell", { name: "Rp13.000", exact: true })).toBeVisible();
     await expect(pelanjut.getByText(/harga diubah dari Rp12\.000/)).toBeVisible();
     await tombol(pelanjut, "Final").click();
     await tombol(pelanjut, "Ya, Simpan").click();

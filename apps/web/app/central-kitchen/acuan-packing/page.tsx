@@ -1,5 +1,6 @@
 "use client";
 
+import { LabelBarangHP } from "../_bersama/kartu-barang-hp";
 import { useState } from "react";
 import { Eye, Pencil, Plus } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
@@ -13,7 +14,7 @@ import { AksiBaris } from "../_bersama/aksi-baris";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { Status } from "../_bersama/status";
 import { ProductFilter } from "../_bersama/filter";
-import { TableCell, TableRow } from "../_bersama/tabel-dasar";
+import { TableCell, TableRow, TeksSel } from "../_bersama/tabel-dasar";
 import { judulHalaman, TabelCK, tombolUtamaHP } from "../_bersama/tabel";
 import { DuaKolom, BilahAcuan } from "../_bersama/dua-kolom";
 import { Angka, cariNama, DialogAtur, HapusBaris, hargaDalamSatuan, Kartu, Kembali, namaBersih, NamaBaris,
@@ -221,14 +222,14 @@ export default function AcuanPacking() {
         <TabelIsian judul="Komposisi" kolom={kolom}>
           {!baris.length && <TableRow><TableCell colSpan={kolom.length}>Belum ada bahan.</TableCell></TableRow>}
           {baris.map(({ bahan, baris, subtotal }) => <TableRow key={bahan.id}>
-            <TableCell className={selBeku}><NamaBaris nama={bahan.nama} keterangan={hargaDalamSatuan(bahan.harga, bahan.satuan, 1)} /></TableCell>
-            <TableCell angka className="min-w-20">{edit
+            <TableCell className={selBeku}><LabelBarangHP>Bahan Baku</LabelBarangHP><NamaBaris nama={bahan.nama} keterangan={hargaDalamSatuan(bahan.harga, bahan.satuan, 1)} /></TableCell>
+            <TableCell angka className="min-w-20"><LabelBarangHP>Jumlah</LabelBarangHP>{edit
               ? <Angka ringkas label={"Jumlah " + bahan.nama} nilai={baris.takaran} ubah={(takaran) => ubahItem({
                 baris: item.baris.map((r) => r.id === bahan.id ? { ...r, takaran } : r),
               })} />
-              : formatNumber(baris.takaran)}</TableCell>
-            <TableCell>{bahan.satuan}</TableCell><TableCell angka>{rupiah(subtotal)}</TableCell>
-            {edit && <TableCell><HapusBaris nama={bahan.nama} hapus={() => ubahItem({ baris: item.baris.filter((r) => r.id !== bahan.id) })} /></TableCell>}
+              : <TeksSel>{formatNumber(baris.takaran)}</TeksSel>}</TableCell>
+            <TableCell><LabelBarangHP>Satuan</LabelBarangHP><TeksSel>{bahan.satuan}</TeksSel></TableCell><TableCell angka><LabelBarangHP>Subtotal</LabelBarangHP><TeksSel>{rupiah(subtotal)}</TeksSel></TableCell>
+            {edit && <TableCell className="max-sm:col-start-2 max-sm:text-right"><HapusBaris nama={bahan.nama} hapus={() => ubahItem({ baris: item.baris.filter((r) => r.id !== bahan.id) })} /></TableCell>}
           </TableRow>)}
         </TabelIsian>
       </Kartu>

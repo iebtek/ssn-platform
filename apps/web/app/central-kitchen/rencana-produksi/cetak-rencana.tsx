@@ -1,6 +1,7 @@
 import { formatNumber } from "@ssn/domain";
 import type { RefObject } from "react";
 import { createPortal } from "react-dom";
+import { jarakTabel, TableCell, TableHead } from "../_bersama/tabel-dasar";
 import { KopCetak } from "../_bersama/kop-cetak";
 import { cariProduk } from "./contoh";
 import { jumlahSatuan } from "./tampilan";
@@ -26,32 +27,32 @@ export function CetakRencana({ rencana, saldo, waktuCetak }: {
       <div><dt>Dicetak</dt><dd><time ref={waktuCetak} /></dd></div>
     </dl>
     <h2>Produk yang dimasak</h2>
-    <table className={cetak.tabelRencana} aria-label="Produk yang dimasak">
-      <thead><tr><th>No</th><th>Produk / Kemasan</th><th className={cetak.kanan}>Batch / Jumlah</th>
-        <th className={cetak.kanan}>Hasil / Isi</th><th>PIC</th><th>Prioritas</th></tr></thead>
+    <table className={cetak.tabelRencana + " " + jarakTabel} aria-label="Produk yang dimasak">
+      <thead><tr><TableHead angka scope="col">No</TableHead><th>Produk / Kemasan</th><TableHead angka scope="col">Batch / Jumlah</TableHead>
+        <TableHead angka scope="col">Hasil / Isi</TableHead><th>PIC</th><th>Prioritas</th></tr></thead>
       {rencana.map((r, i) => {
         const p = cariProduk(r.produk);
         const sisa = sisaRencana(r);
         return <tbody key={r.id}>
-          <tr className={cetak.kelompokRencana}><td>{i + 1}</td><th scope="row">{p.nama}{p.jenis === "Sub Produk" && " (Sub Produk)"}</th>
-            <td className={cetak.kanan}>{formatNumber(r.batch)} batch</td>
-            <td className={cetak.kanan}>{jumlahSatuan(hasilRencana(r), p.satuan)}</td><td>{r.pic || "—"}</td><td>{r.prioritas}</td></tr>
-          {varianRencana(r).filter((v) => v.jumlah > 0).map((v) => <tr key={v.id}><td /><td className={cetak.varianRencana}>{v.nama}</td>
-            <td className={cetak.kanan}>{jumlahSatuan(v.jumlah, v.satuan)}</td>
-            <td className={cetak.kanan}>{jumlahSatuan(v.total, p.satuan)}</td><td /><td /></tr>)}
-          {p.jenis === "Produk" && sisa > 0 && <tr><td /><td className={cetak.varianRencana}><i>Sisa belum dikemas</i></td>
-            <td /><td className={cetak.kanan}>{jumlahSatuan(sisa, p.satuan)}</td><td /><td /></tr>}
+          <tr className={cetak.kelompokRencana}><TableCell angka>{i + 1}</TableCell><th scope="row">{p.nama}{p.jenis === "Sub Produk" && " (Sub Produk)"}</th>
+            <TableCell angka>{formatNumber(r.batch)} batch</TableCell>
+            <TableCell angka>{jumlahSatuan(hasilRencana(r), p.satuan)}</TableCell><td>{r.pic || "—"}</td><td>{r.prioritas}</td></tr>
+          {varianRencana(r).filter((v) => v.jumlah > 0).map((v) => <tr key={v.id}><td /><td><span className={cetak.varianRencana}>{v.nama}</span></td>
+            <TableCell angka>{jumlahSatuan(v.jumlah, v.satuan)}</TableCell>
+            <TableCell angka>{jumlahSatuan(v.total, p.satuan)}</TableCell><td /><td /></tr>)}
+          {p.jenis === "Produk" && sisa > 0 && <tr><td /><td><i className={cetak.varianRencana}>Sisa belum dikemas</i></td>
+            <td /><TableCell angka>{jumlahSatuan(sisa, p.satuan)}</TableCell><td /><td /></tr>}
         </tbody>;
       })}
     </table>
     <h2>Kebutuhan bahan (total semua batch)</h2>
-    <table className={cetak.tabelRencana} aria-label="Kebutuhan bahan">
-      <thead><tr><th>No</th><th>Bahan</th><th className={cetak.kanan}>Butuh</th><th>Satuan</th><th className={cetak.kanan}>Stok CK</th><th>Cek</th></tr></thead>
+    <table className={cetak.tabelRencana + " " + jarakTabel} aria-label="Kebutuhan bahan">
+      <thead><tr><TableHead angka scope="col">No</TableHead><th>Bahan</th><TableHead angka scope="col">Butuh</TableHead><th>Satuan</th><TableHead angka scope="col">Stok CK</TableHead><th>Cek</th></tr></thead>
       {kelompok.map((k, grup) => <tbody key={k.nama}>
         <tr className={cetak.kelompokRencana}><th colSpan={6} scope="rowgroup">{k.nama}</th></tr>
-        {k.baris.map((r, i) => <tr key={r.id}><td>{(grup ? kelompok[0].baris.length : 0) + i + 1}</td><td>{r.nama}</td>
-          <td className={cetak.kanan}>{formatNumber(r.butuh)}</td><td>{r.satuan}</td>
-          <td className={cetak.kanan}>{formatNumber(r.stok)}</td>
+        {k.baris.map((r, i) => <tr key={r.id}><TableCell angka>{(grup ? kelompok[0].baris.length : 0) + i + 1}</TableCell><td>{r.nama}</td>
+          <TableCell angka>{formatNumber(r.butuh)}</TableCell><td>{r.satuan}</td>
+          <TableCell angka>{formatNumber(r.stok)}</TableCell>
           <td>☐{r.kurang > 0 && " kurang " + formatNumber(r.kurang)}</td></tr>)}
         {!k.baris.length && <tr><td colSpan={6}>—</td></tr>}
       </tbody>)}

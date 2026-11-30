@@ -1,4 +1,6 @@
 "use client";
+import { Fragment, type ReactNode } from "react";
+import { KartuBarangHP, LabelBarangHP } from "../_bersama/kartu-barang-hp";
 import { tombolUtamaHP } from "../_bersama/kelas-tabel";
 import { SatuanTersimpan } from "../_bersama/isian";
 import { GarisMemuat } from "../_bersama/muat";
@@ -23,6 +25,32 @@ import { angka, LabelStatus as StatusDokumen, formLayout, Ringkasan, Tabel, kart
 import { baru, fisik, units } from "./transaksi";
 const alasan = ["Kedaluwarsa", "Rusak", "Gagal QC", "Lainnya"];
 const latarIsian = "bg-background dark:bg-background";
+
+const kolomOpname = ["Barang", "Stok Sistem", "Stok Fisik"];
+const kolomTerbuang = ["Barang", "Stok Tersedia", "Jumlah", "Satuan", "Alasan"];
+const susunStok = "max-sm:[&_table]:bg-background max-sm:[&&_tbody_td]:bg-transparent max-sm:[&_tbody_td:nth-child(2)]:col-span-full max-sm:[&_td]:min-w-0";
+const susunFisik = "max-sm:[&_tbody_td:nth-child(3)]:col-span-full";
+
+function TabelBarangStok({ edit, so, kolom, baris, nama }: {
+  edit?: boolean;
+  so: boolean;
+  kolom: string[];
+  baris: { id: string; sel: ReactNode[] }[];
+  nama?: string;
+}) {
+  const posisiHapus = "max-sm:[&_tbody_td:last-child:not([colspan])]:col-start-2 max-sm:[&_tbody_td:last-child:not([colspan])]:text-right";
+  return <KartuBarangHP className={[susunStok, so && susunFisik, edit && posisiHapus].filter(Boolean).join(" ")}>
+    <Tabel pagerAktif={false} nama={nama} kolom={kolom} baris={baris.map((r) => ({
+      ...r,
+      sel: r.sel.map((nilai, i) => (
+        <Fragment key={kolom[i]}>
+          {kolom[i] !== "Aksi" && <LabelBarangHP>{kolom[i]}</LabelBarangHP>}
+          {typeof nilai === "string" ? <TeksSel className="max-sm:max-w-full">{nilai}</TeksSel> : nilai}
+        </Fragment>
+      )),
+    }))} />
+  </KartuBarangHP>;
+}
 
 function KartuCatatan({
   nilai,
@@ -55,7 +83,7 @@ function NilaiTersimpan({ label, nilai }: { label: string; nilai: string }) {
       title={nilai || "—"}
       value={nilai || "—"}
       disabled
-      className="min-w-20"
+      className="min-w-20 max-sm:w-full max-sm:min-w-0"
     />
   );
 }
@@ -79,8 +107,8 @@ export default function IsianStok({
   );
   function namaBarang(n: string, galat?: string) {
     return (
-      <div className="w-28 lg:w-52">
-        <TeksSel className="block font-semibold">{n}</TeksSel>
+      <div className="w-28 max-sm:w-full lg:w-52">
+        <TeksSel className="block font-semibold max-sm:max-w-full">{n}</TeksSel>
         {galat && (
           <p className="mt-1 border-l-2 border-destructive pl-2 text-xs whitespace-normal wrap-anywhere">{galat}</p>
         )}
@@ -142,29 +170,11 @@ export default function IsianStok({
                 Atur Barang
               </Button>
             </div>
-            <Tabel
-              pagerAktif={false}
+            <TabelBarangStok
+              edit
+              so={so}
               nama="Rincian Barang"
-              kolom={
-                so
-                  ? [
-                      "Barang",
-                      "Stok Sistem",
-                      "Stok Fisik",
-                      "Selisih",
-                      "Catatan",
-                      "Aksi",
-                    ]
-                  : [
-                      "Barang",
-                      "Stok Tersedia",
-                      "Jumlah",
-                      "Satuan",
-                      "Alasan",
-                      "Foto",
-                      "Aksi",
-                    ]
-              }
+              kolom={so ? [...kolomOpname, "Selisih", "Catatan", "Aksi"] : [...kolomTerbuang, "Foto", "Aksi"]}
               baris={rows.map((r) => {
                 const b = map.get(r.id);
                 if (!b)
@@ -213,7 +223,7 @@ export default function IsianStok({
                   <Input
                     key="catatan"
                     aria-label={"Catatan " + b.nama}
-                    className={"min-w-32 " + latarIsian}
+                    className={"min-w-32 max-sm:min-w-0 " + latarIsian}
                     value={r.catatan}
                     onChange={(e) => ubah(r.id, { catatan: e.target.value })}
                   />
@@ -231,16 +241,16 @@ export default function IsianStok({
                     sel: [
                       namaSel,
                       qty(sistem),
-                      <div key="fisik" className="flex items-center gap-2">
-                        <div className="flex items-center gap-2">
+                      <div key="fisik" className="flex items-center gap-2 max-sm:block">
+                        <div className="flex items-center gap-2 max-sm:grid max-sm:grid-cols-2">
                         {b.satuan.map((s) => (
                           <label
                             key={s.nama}
-                            className="flex items-center gap-1"
+                            className="flex items-center gap-1 max-sm:min-w-0 max-sm:flex-col-reverse max-sm:items-stretch"
                           >
                             <InputAngka
                               aria-label={s.nama}
-                              className={"w-20 " + latarIsian}
+                              className={"w-20 max-sm:w-full max-sm:text-right " + latarIsian}
                               value={r.rincian[s.nama] ?? ""}
                               ubah={(nilai) =>
                                 ubah(r.id, {
@@ -251,11 +261,11 @@ export default function IsianStok({
                                 })
                               }
                             />
-                            {s.nama}
+                            <span className="max-sm:truncate max-sm:text-xs">{s.nama}</span>
                           </label>
                         ))}
                         </div>
-                        <output>
+                        <output className="max-sm:block max-sm:whitespace-normal">
                           {invalid
                             ? "Periksa jumlah."
                             : total === null
@@ -289,18 +299,18 @@ export default function IsianStok({
                     <div key="jumlah">
                       <InputAngka
                         aria-label="Jumlah"
-                        className={"w-24 " + latarIsian}
+                        className={"w-24 max-sm:w-full max-sm:text-right " + latarIsian}
                         value={r.qty}
                         ubah={(nilai) =>
                           ubah(r.id, { qty: nilai })
                         }
                       />
-                      {dasar && <output className="block" aria-label="Jumlah dasar">{dasar}</output>}
+                      {dasar && <output className="block max-sm:whitespace-normal" aria-label="Jumlah dasar">{dasar}</output>}
                     </div>,
                     <Pilihan
                       key="satuan"
                       label="Satuan"
-                      className={pilihanSatuan}
+                      className={pilihanSatuan + " max-sm:w-full"}
                       opsi={b.satuan.map((s) => ({ label: s.nama, value: s.nama }))}
                       placeholder="Pilih satuan"
                       value={r.satuan}
@@ -309,6 +319,7 @@ export default function IsianStok({
                     <Pilihan
                       key="alasan"
                       label="Alasan"
+                      className="max-sm:w-full"
                       opsi={alasan.map((label) => ({ label, value: label }))}
                       placeholder="Pilih alasan"
                       value={r.alasan}
@@ -357,29 +368,11 @@ export default function IsianStok({
                 onChange={(e) => cariDetail(e.target.value)}
               />
             </label>
-            <Tabel
-              pagerAktif={false}
-              kolom={
-                so
-                  ? [
-                      "Barang",
-                      "Stok Sistem",
-                      "Stok Fisik",
-                      "Selisih saat hitung",
-                      "Telat Input",
-                      "Total",
-                      "Catatan",
-                    ]
-                  : [
-                      "Barang",
-                      "Stok Tersedia",
-                      "Jumlah",
-                      "Satuan",
-                      "Alasan",
-                      "Catatan",
-                      "Foto",
-                    ]
-              }
+            <TabelBarangStok
+              so={so}
+              kolom={so
+                ? [...kolomOpname, "Selisih saat hitung", "Telat Input", "Total", "Catatan"]
+                : [...kolomTerbuang, "Catatan", "Foto"]}
               baris={(isi.data?.baris ?? []).flatMap(
                 ({ row: r, total, sistem, selisih, telat, jumlahDokumen, awal }) => {
                   const b = map.get(r.id),
@@ -408,12 +401,12 @@ export default function IsianStok({
                               </span>}
                             </div>,
                             qty(sistem),
-                            <div key="fisik" className="flex items-center gap-2">
-                              <div className="flex items-center gap-2">
+                            <div key="fisik" className="flex items-center gap-2 max-sm:block">
+                              <div className="flex items-center gap-2 max-sm:grid max-sm:grid-cols-2">
                               {satuanFisik.map((u) => (
-                                <div key={u} className="flex items-center gap-1">
+                                <div key={u} className="flex items-center gap-1 max-sm:min-w-0 max-sm:flex-col-reverse max-sm:items-stretch">
                                   <NilaiTersimpan label={u + " · " + n} nilai={r.rincian[u] ?? ""} />
-                                  <span>{u}</span>
+                                  <span className="max-sm:truncate max-sm:text-xs">{u}</span>
                                 </div>
                               ))}
                               </div>
@@ -438,11 +431,11 @@ export default function IsianStok({
                                   ? (saldoTanggal.data.get(r.id) ?? 0)
                                   : null),
                             ),
-                            <div key="jumlah" className="flex items-center gap-2">
+                            <div key="jumlah" className="flex items-center gap-2 max-sm:block max-sm:whitespace-normal">
                               <NilaiTersimpan label={"Jumlah " + n} nilai={r.qty} />
                               {dasar && r.satuan !== dasar && total != null && <span>= {qty(total)}</span>}
                             </div>,
-                            <SatuanTersimpan key="satuan" nilai={r.satuan} />,
+                            <div key="satuan" className="contents max-sm:[&>span]:max-w-full"><SatuanTersimpan nilai={r.satuan} /></div>,
                             <NilaiTersimpan key="alasan" label={"Alasan " + n} nilai={r.alasan} />,
                             <NilaiTersimpan key="catatan" label={"Catatan " + n} nilai={r.catatan} />,
                             <FotoTerbuang key="foto" nama={n} path={r.fotoPath} />,

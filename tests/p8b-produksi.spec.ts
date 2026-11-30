@@ -1,3 +1,5 @@
+import { cekKartuBarangHP, cekTabKartu, gambarKartu } from "./cek-kartu-barang-hp";
+import { cekJarakCetak } from "./cek-jarak-cetak";
 import { auditAksesibilitas } from "./audit-aksesibilitas";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
@@ -240,6 +242,18 @@ for (const tema of ["terang", "gelap"]) {
     await expect(aturProduk.getByRole("checkbox", { name: minyak })).not.toBeChecked();
     await aturProduk.getByRole("button", { name: "Batal", exact: true }).click();
     await expect(input("Batch " + adonan)).toBeDisabled();
+    const barangRencana = page.getByRole("table", { name: "Produk yang Dimasak" });
+    const bahanRencana = page.getByRole("table", { name: "Total Kebutuhan Bahan" });
+    if (lebar === 360) {
+      await cekKartuBarangHP(barangRencana);
+      await cekKartuBarangHP(bahanRencana);
+      await cekTabKartu(input("Batch " + minyak), input("PIC " + minyak),
+        barangRencana.getByRole("combobox", { name: "Prioritas " + minyak }));
+    }
+    if (tema === "terang") {
+      await gambarKartu(page, barangRencana, "rencana-produk");
+      await gambarKartu(page, bahanRencana, "rencana-bahan");
+    }
     await expect(page.getByRole("button", { name: /Aktifkan|Acuan Baru|Tambah Acuan Packing/i })).toHaveCount(0);
     await expect(input("PIC " + minyak)).toHaveAccessibleDescription("14/40");
     await input("Batch " + minyak).fill("0");
@@ -315,6 +329,8 @@ for (const tema of ["terang", "gelap"]) {
     await expect(cetakRencana.getByRole("table", { name: "Produk yang dimasak" }).getByRole("row")
       .filter({ hasText: "Botol 150 ml" })).toContainText("30 botol");
     await expect(cetakRencana.getByRole("table", { name: "Kebutuhan bahan" })).toContainText("Bahan packing");
+    await cekJarakCetak(cetakRencana.getByRole("table", { name: "Kebutuhan bahan" }), "Butuh", "Satuan");
+    await cekJarakCetak(cetakRencana.getByRole("table", { name: "Produk yang dimasak" }), "Hasil / Isi", "PIC");
     await expect(cetakRencana).toContainText("Diperiksa");
     await expect(cetakRencana).toContainText("Inventory");
     await expect(cetakRencana).not.toContainText("Rp");
@@ -382,11 +398,10 @@ for (const tema of ["terang", "gelap"]) {
         await tabelBahan.getByRole("columnheader", { name: "Bahan", exact: true }).evaluate((el) => el.getBoundingClientRect().right),
       );
     } else {
-      expect(lebarTabel).toBeGreaterThan(0);
-      await gulir.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
-      await expect.poll(() => gulir.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
-      await gulir.evaluate((el) => { el.scrollLeft = 0; });
+      await cekKartuBarangHP(tabelBahan);
+      await cekTabKartu(input("Berat sebelum diproses [Contoh] Kencur"), input("Berat setelah diproses [Contoh] Kencur"));
     }
+    if (tema === "terang") await gambarKartu(page, tabelBahan, "log-bahan");
     await tangkap("log-luar-rencana");
     await aksi("Batal").click();
 
@@ -454,6 +469,11 @@ for (const tema of ["terang", "gelap"]) {
     await input("Dipacking " + botol150).fill("5");
     const packingPertama = page.getByRole("table", { name: "Packing ke-1" });
     await expect(packingPertama.getByText("isi 150 g · total 750 g")).toBeVisible();
+    if (lebar === 360) {
+      await cekKartuBarangHP(packingPertama);
+      await cekTabKartu(input("Dipacking " + botol150), input("Tidak lolos QC " + botol150));
+    }
+    if (tema === "terang") await gambarKartu(page, packingPertama, "log-packing");
     await expect(packingPertama.getByText(/Terbuang karena gagal QC/)).toHaveCount(0);
     await input("Dipacking " + botol150).fill("20");
     await input("Tidak lolos QC " + botol150).fill("2");
@@ -563,6 +583,8 @@ for (const tema of ["terang", "gelap"]) {
       await expect(cetak.getByRole("heading", { level: 1 })).toHaveText("Log Produksi");
       await expect(cetak.getByText("Tim masak pagi", { exact: true })).toBeVisible();
       await expect(cetak.getByRole("table")).toHaveCount(4);
+      await cekJarakCetak(cetak.getByRole("table", { name: "Ringkasan Tahap" }), "Masuk stok");
+      await cekJarakCetak(cetak.getByRole("table", { name: "Berat bahan menyusut" }), "Susut");
       await expect(cetak.getByText("[Contoh] Kulit Ayam", { exact: true })).toBeVisible();
       await expect(cetak.getByRole("table", { name: "Ringkasan Tahap" })).toContainText(pouch);
       await expect(cetak).toContainText("650 g · 7,2%");

@@ -29,3 +29,7 @@ Perangkat fisik dan Staging belum diuji. Pengiriman WhatsApp asli di luar penguj
 ## Gabungan fixture P11c dan P11e
 
 Setelah merge main `6cd2348`, seluruh 112 kasus dari `isian-angka-semua-menu`, `p10h-jarak-cetak`, `p8h1-filter-cetak`, `p9t-konfirmasi-di-daftar-a`, `p9x-dialog-seragam`, dan `p11e-penjualan` lulus di Chromium 360 dan 1280 dengan Supabase lokal jalur 3. Typecheck, lint, unit, dan build lulus. Peringatan lint lama P8g3 masih tercatat.
+
+## Gabungan kartu HP P10i
+
+Setelah menggabungkan main `76d8fcf`, cek `p8f-penjualan`, `p11e-penjualan`, `p5-ui`, dan `p10f-jarak-kolom-angka` lulus 19 kasus di Chromium 360 dan 1280. Tes kartu stok P10g hanya berlaku di 360. Asersi harga manual sekarang memeriksa sel bernama persis Rp13.000 karena kartu HP menambahkan label visual Harga Jual. Typecheck, lint, unit, dan build lulus.
