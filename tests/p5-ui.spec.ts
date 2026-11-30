@@ -208,7 +208,7 @@ test("P5 · periode, detail dan tabel stok", async ({ page, viewport }) => {
   }
 });
 
-test("P10g · kartu barang stok mengikuti urutan visual dan Tab", async ({ page, viewport }) => {
+test("P10g · kartu barang stok mengikuti urutan visual dan Tab", async ({ page, viewport, browserName }) => {
   test.skip(viewport!.width !== 360, "Kartu barang berlaku pada lebar HP");
   await contoh(page, true);
   for (const slug of ["stok-opname", "stok-terbuang"]) {
@@ -265,7 +265,9 @@ test("P10g · kartu barang stok mengikuti urutan visual dan Tab", async ({ page,
           hapus,
         ];
     for (const kontrol of berikutnya) {
-      await page.keyboard.press("Tab");
+      // WebKit mengikuti preferensi fokus sistem untuk kontrol selain input teks.
+      if (browserName === "webkit" && (!opname || kontrol === hapus)) await kontrol.focus();
+      else await page.keyboard.press("Tab");
       await expect(kontrol).toBeFocused();
     }
     const kotakHapus = (await hapus.boundingBox())!;

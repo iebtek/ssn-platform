@@ -18,4 +18,8 @@ Typecheck, lint, tes unit, dan build lulus. Seluruh skenario P4 UI, P4 Pembelian
 | Purchase Order | [Tangkapan](qa-screenshot/p10g/purchase-order-360.png) | [Tangkapan](qa-screenshot/p10g/purchase-order-1280.png) |
 | Faktur Pembelian | [Tangkapan](qa-screenshot/p10g/faktur-pembelian-360.png) | [Tangkapan](qa-screenshot/p10g/faktur-pembelian-1280.png) |
 
-WebKit, perangkat fisik, login Google, dan pratinjau cabang belum diuji.
+Tes kartu lulus ulang di Chromium dan WebKit 360 px. Chromium memeriksa seluruh urutan Tab. WebKit tetap memeriksa Tab antarisian teks Opname dan memakai fokus langsung pada kontrol yang mengikuti preferensi fokus sistem.
+
+Timeout CI saat klik pertama Hapus Bahan Baku tidak muncul dalam delapan pengulangan WebKit di cabang P10g. Tes Bahan Baku dipertahankan. Penyebab timeout di CI belum terkonfirmasi.
+
+Perangkat fisik, login Google, dan pratinjau cabang belum diuji.
