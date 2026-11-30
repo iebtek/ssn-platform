@@ -204,7 +204,7 @@ export default function AcuanProduksi() {
         </>}
         page={halaman} setPage={setHalaman} aksi
         cari={<Input type="search" aria-label="Cari produk atau bahan" placeholder="Cari produk atau bahan"
-          className="min-w-0 md:max-w-sm" value={cari} onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />} />
+          value={cari} onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />} />
       </div>
     </section>}
     {dialog === "hapus-draf" && <DialogHapus open nama="draf"

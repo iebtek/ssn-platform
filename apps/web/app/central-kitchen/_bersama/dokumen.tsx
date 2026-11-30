@@ -86,7 +86,6 @@ export function DaftarDokumen({
           <Input
             aria-label="Cari dokumen"
             placeholder="Cari dokumen…"
-            className="h-8 w-40 lg:w-56"
             value={cari}
             onChange={(e) => {
               setCari(e.target.value);

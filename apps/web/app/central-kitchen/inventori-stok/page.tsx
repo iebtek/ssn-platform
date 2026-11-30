@@ -351,7 +351,6 @@ export default function Page() {
           <Input
             aria-label="Cari barang"
             placeholder="Cari barang…"
-            className="h-8 w-40 max-w-full lg:w-56"
             value={cari}
             onChange={(e) => setCari(e.target.value)}
           />

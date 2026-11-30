@@ -123,7 +123,6 @@ export function Daftar({
             <Input
               aria-label="Cari dokumen"
               placeholder="Cari nomor, supplier, atau barang…"
-              className="h-8 w-full max-w-full md:w-64"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);

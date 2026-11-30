@@ -421,7 +421,6 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
           label="Pencarian dan filter dokumen"
           cari={
             <Input
-              className="h-8 w-40 max-w-full lg:w-56"
               aria-label="Cari nomor atau barang"
               placeholder="Cari nomor atau barang…"
               value={nomor}

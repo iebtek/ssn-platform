@@ -142,7 +142,7 @@ export default function AcuanPacking() {
         toolbar={<ProductFilter label="Status" values={["Aktif", "Nonaktif"]} selected={status}
           statusBaris={tampil.map(statusPacking)} onChange={(nilai) => { setStatus(nilai); setHalaman(1); }} />}
         page={halaman} setPage={setHalaman} aksi
-        cari={<Input type="search" aria-label="Cari packing" placeholder="Cari packing" className="min-w-0 md:max-w-sm"
+        cari={<Input type="search" aria-label="Cari packing" placeholder="Cari packing"
           value={cari} onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />}
         rows={tampil.filter((p) => !status.length || status.includes(statusPacking(p))).map((p) => ({
           id: p.id,
