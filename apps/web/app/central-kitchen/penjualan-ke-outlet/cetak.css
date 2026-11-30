@@ -9,11 +9,9 @@
   .nota-outlet header { align-items: flex-start; border-color: currentColor; }
   .nota-outlet h1 { font-size: 17pt; font-weight: bold; }
   .nota-outlet table { width: 100%; border-collapse: collapse; }
-  .nota-outlet :is(th, td) { padding: .55em .4em; }
+  .nota-outlet :is(th, td) { padding-block: .55em; text-align: left; }
   .nota-outlet :is(thead, tbody) :is(th, td) { border-bottom: 1px solid var(--border); }
-  .nota-outlet tr > :first-child { padding-inline-start: 1em; }
-  .nota-outlet tr > :last-child { padding-inline-end: 1em; }
-  .nota-outlet :is(th, td):not(.text-right) { text-align: left; }
+  .nota-outlet [data-angka] { text-align: right; font-variant-numeric: tabular-nums; }
   .nota-outlet thead { display: table-header-group; }
   .nota-outlet thead th { background: var(--muted); print-color-adjust: exact; }
   .nota-outlet tr { break-inside: avoid; }

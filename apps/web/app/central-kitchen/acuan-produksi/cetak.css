@@ -1,7 +1,7 @@
 .kartu-resep-cetak { display: none; }
 .kartu-resep table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 .kartu-resep table :is(th, td) { border-bottom: 1px solid var(--border); padding: 0.5rem; text-align: left; }
-.kartu-resep table .text-right { text-align: right; }
+.kartu-resep table [data-angka] { text-align: right; font-variant-numeric: tabular-nums; }
 .kartu-resep thead { background: var(--muted); }
 
 @media print {

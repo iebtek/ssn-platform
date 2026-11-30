@@ -1,5 +1,6 @@
 "use client";
 
+import { jarakTabel } from "../_bersama/tabel-dasar";
 import { formatNumber } from "@ssn/domain";
 import { Status } from "../_bersama/status";
 import { LembarCetakAcuan } from "../acuan-produksi/lembar-cetak";
@@ -19,16 +20,16 @@ export function CetakPacking({ packing, satuan, href, kembali }: {
     <section className="grid gap-2">
       <h2 className="font-semibold">Komposisi untuk 1 kemasan</h2>
       <div className="kartu-resep-tabel overflow-x-auto rounded-md border" tabIndex={0} role="region" aria-label="Komposisi">
-        <table aria-label="Komposisi untuk 1 kemasan">
+        <table className={jarakTabel} aria-label="Komposisi untuk 1 kemasan">
           <thead><tr>
             <th scope="col">No</th><th scope="col">Bahan</th>
-            <th scope="col" className="text-right">Jumlah</th><th scope="col">Satuan</th>
+            <th scope="col" data-angka>Jumlah</th><th scope="col">Satuan</th>
           </tr></thead>
           <tbody>{packing.baris.map((baris, i) => {
             const bahan = bahanContoh.find(({ id }) => id === baris.id);
             return bahan && <tr key={baris.id}>
               <td>{i + 1}</td><td className="wrap-anywhere">{bahan.nama}</td>
-              <td className="text-right whitespace-nowrap">{formatNumber(baris.takaran)}</td><td>{bahan.satuan}</td>
+              <td data-angka className="whitespace-nowrap">{formatNumber(baris.takaran)}</td><td>{bahan.satuan}</td>
             </tr>;
           })}</tbody>
         </table>
