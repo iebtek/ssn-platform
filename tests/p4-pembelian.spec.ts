@@ -58,7 +58,7 @@ test("P4 · pembelian", async ({ page }, info) => {
     const pasangan = cetak.locator(".ck-info-cetak > div")
       .filter({ has: page.getByText("Dibuat oleh", { exact: true }) });
     await expect(pasangan.locator("dd")).toHaveText("Manager");
-    if (process.env.QA_SCREENSHOT === "p12g") {
+    if (process.env.QA_SCREENSHOT === "p12g" && info.project.name.startsWith("chromium")) {
       const folder = "docs/modul/produksi-ck/qa-screenshot/p12g";
       await mkdir(folder, { recursive: true });
       await page.screenshot({ path: folder + "/cetak-" + nama + "-" + page.viewportSize()?.width + ".png" });
