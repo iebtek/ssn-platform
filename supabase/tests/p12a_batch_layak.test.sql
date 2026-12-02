@@ -83,6 +83,11 @@ select throws_ok('select pg_temp.packing(7,2,6)','P0001','Melebihi sisa belum di
 insert into simpan values ('packing-baru',pg_temp.packing(7,2));
 select is((select (data->>'sisa_belum_dikemas')::numeric from simpan where nama='packing-baru'),5::numeric,'7 + 2 × 10 menyisakan 5 dari 95');
 select is((select saldo::numeric from ck_stok_saldo where item_id=pg_temp.simpan_id('varian')),7::numeric,'hanya 7 kemasan layak masuk saldo');
+select is((select packing_keluar from ck_rekap_stok(pg_temp.hari(),pg_temp.hari())
+  where item_id=pg_temp.id('utama')),90::numeric,'rekap mencatat 90 g pindahan dari curah');
+select is((select array[packing_masuk,terbuang,saldo_akhir] from ck_rekap_stok(pg_temp.hari(),pg_temp.hari())
+  where item_id=pg_temp.simpan_id('varian')),array[9,2,7]::numeric[],
+  'rekap memisahkan 9 hasil packing, 2 terbuang, dan 7 saldo varian');
 select ck_selesaikan_log(jsonb_build_object('id',pg_temp.simpan_id('log-pertama')));
 select is(pg_temp.state_rencana('rp'),'Aktif','Log 5 dari 10 batch boleh selesai dan Rencana masih Aktif');
 select throws_ok($$select pg_temp.masak('rp',6,600)$$,'P0001','Batch masak melebihi sisa batch Rencana.','Log kedua tidak boleh melebihi sisa batch');

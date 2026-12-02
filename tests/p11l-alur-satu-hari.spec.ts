@@ -4,7 +4,7 @@ import { simpanRencanaSebagaiOperator } from "./p11o-rencana";
 
 const ck = "/central-kitchen/";
 const foto = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aEksAAAAASUVORK5CYII=", "base64");
-const rupiahRingkas = new Intl.NumberFormat("id-ID", { notation: "compact", maximumFractionDigits: 1 });
+const angkaRupiah = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 });
 
 type Beranda = {
   hari: string;
@@ -50,7 +50,7 @@ for (const peran of peranAlur) test(
         .reduce((total, r) => total + r.nilai, 0);
       for (const [judul, nilai] of [["Nilai stok", data.nilaiStok], ["Penjualan " + bulan, omzet]] as const) {
         const kartu = page.locator("[data-kartu-angka]").filter({ has: page.getByText(judul, { exact: true }) });
-        await expect(kartu.getByText("Rp" + rupiahRingkas.format(nilai), { exact: true })).toBeVisible();
+        await expect(kartu.getByText("Rp" + angkaRupiah.format(nilai), { exact: true })).toBeVisible();
       }
       const daftar = page.getByRole("region", { name: "Daftar Produksi hari ini" });
       const nama = daftar.getByText(f.nama, { exact: true });

@@ -1,0 +1,7 @@
+# DEV P12e · Gabungan alur produksi, cetak, dan stok
+
+- Cabang digabung berurutan dari P12a (`b0007b7`), P12b (`a0b0e0a`), lalu P12c (`87a004e`) di atas `main` (`4156c0b`).
+- Konflik P12a dan P12b di Log diselesaikan dengan mempertahankan alur hasil layak, ringkasan, dan tata letak Packing HP P12a. Cetak Log memakai `LembarCetak` P12b dengan label jumlah foto P12a. Format modal memakai Rupiah tanpa desimal untuk nilai per 100 g/ml dan per kemasan, serta maksimal dua desimal untuk modal per satuan dasar. Besaran gram tetap memakai format jumlah Indonesia.
+- Konflik Stok Opname diselesaikan dengan tabel per bahan/varian dan jumlah kelompok P12c. Dokumen cetak memakai tabel yang sama dengan kop, informasi dokumen, warna tetap, tanda tangan, dan kaki lembar P12b. Alasan dan penanda otomatis **Tidak layak** dari P12a dipertahankan.
+- Migrasi `20261202000100` dan `20261202000500` tetap berurutan. Hanya P12a mengganti `ck_beranda` dan `ck.buku`. P12c menambah rekap dan view stok tanpa mendefinisikan ulang kedua fungsi itu. Dua cek gabungan membuktikan packing 9 kemasan (90 g) dengan 2 tidak layak tercatat sebagai perpindahan internal, sisa saldo varian 7, dan 2 terbuang.
+- Di Beranda, teks di kaki kartu **Produksi hari ini** boleh turun baris, termasuk jumlah batch. Kartu dan tinggi kaki kartu tetap sama seperti kartu tetangga. Tes memeriksa kotak teks terhadap batas kartu dan memastikan tidak ada gulir mendatar halaman. Ekspektasi P11l untuk Nilai stok dan Penjualan mengikuti Rupiah utuh P12b dan tetap dibandingkan dengan angka dari RPC.

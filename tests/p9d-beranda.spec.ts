@@ -107,6 +107,41 @@ const dataContoh: DataBeranda = {
     ({ id: "p" + i, nama: "[Contoh] " + nama, persen: [18.4, 9.2, 6, 4.5, 2.1][i] })),
 };
 
+test("P12e · status Produksi hari ini tampil utuh", async ({ page, viewport }, info) => {
+  await page.addInitScript((laptop) => {
+    localStorage.setItem("ssn-theme", "light");
+    if (laptop) localStorage.setItem("ssn-sidebar-aplikasi", "terbuka");
+  }, viewport?.width === 1280);
+  await page.route(rpcBeranda, (route) => route.fulfill({ json: {
+    ...dataContoh,
+    produksi: { ...dataContoh.produksi, hariIni: {
+      batchDimasak: 5, batchRencana: 10, log: 8, selesai: 3, dimasak: 2, dipacking: 3,
+    } },
+  } }));
+  await page.goto("/central-kitchen/");
+  const judul = page.getByText("Produksi hari ini", { exact: true });
+  const kartu = page.locator("[data-kartu-angka]").filter({ has: judul });
+  for (const teks of ["sedang dimasak 2 · sedang dipacking 3", "dimasak 5 dari rencana 10 batch"]) {
+    const baris = kartu.getByText(teks, { exact: true });
+    await expect(baris).toBeVisible();
+    expect(await baris.evaluate((el) => {
+      const kaki = el.closest("[data-kaki]")!.getBoundingClientRect();
+      const teks = document.createRange();
+      teks.selectNodeContents(el);
+      const batas = el.getBoundingClientRect();
+      return [...teks.getClientRects()].every((kotak) =>
+        kotak.left >= batas.left - 1 && kotak.right <= batas.right + 1
+        && kotak.top >= kaki.top - 1 && kotak.bottom <= kaki.bottom + 1);
+    })).toBe(true);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport!.width);
+  if (process.env.P12E_GAMBAR && info.project.name.startsWith("chromium")) {
+    const tinggi = await page.locator("[data-kisi-angka]").first().evaluate((el) => Math.ceil(el.getBoundingClientRect().bottom) + 24);
+    await page.setViewportSize({ width: viewport!.width, height: Math.max(viewport!.height, tinggi) });
+    await page.screenshot({ path: `docs/modul/produksi-ck/qa-screenshot/p12e/beranda-${viewport!.width}.png`, animations: "disabled", scale: "css" });
+  }
+});
+
 for (const tema of ["light", "dark"]) {
   test("P9d · kisi, gulir, dan rentang grafik · " + tema, async ({ page }, info) => {
     const lebar = page.viewportSize()!.width;

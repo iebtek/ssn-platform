@@ -41,7 +41,7 @@ function Tindakan({ data, hari, status }: {
             {minus > 0 && <CircleMinus aria-hidden="true" />}{minus} Minus
           </Badge>}
           baris1={`${kurang.length} kurang untuk rencana`} baris2={data ? `${stok.length} di bawah Min atau minus` : "Stok asli belum tersedia"} />
-        {data ? <Angka judul="Produksi hari ini" nilai={(produksiHari?.selesai ?? 0) + "/" + (produksiHari?.log ?? 0)} unit="selesai"
+        {data ? <Angka judul="Produksi hari ini" nilai={(produksiHari?.selesai ?? 0) + "/" + (produksiHari?.log ?? 0)} unit="selesai" bungkusCatatan
           badge={<Badge variant="outline">{tanggalPendek(hari)}</Badge>}
           baris1={`sedang dimasak ${produksiHari?.dimasak ?? 0} · sedang dipacking ${produksiHari?.dipacking ?? 0}`}
           baris2={`dimasak ${formatNumber(produksiHari?.batchDimasak ?? 0)} dari rencana ${formatNumber(produksiHari?.batchRencana ?? 0)} batch`} /> : <KartuDataBelumSiap judul="Produksi hari ini" status={status} />}
