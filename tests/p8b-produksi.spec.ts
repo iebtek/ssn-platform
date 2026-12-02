@@ -38,7 +38,7 @@ async function layout(page: Page, lebar: number, dua: boolean) {
     const label = angka.locator("span");
     const nilai = angka.locator("output");
     await expect(angka).toBeVisible();
-    await expect(nilai).toHaveCSS("font-size", "20px");
+    await expect(nilai).toHaveCSS("font-size", lebar >= 768 ? "24px" : "20px");
     await expect(nilai).toHaveCSS("font-weight", "700");
     expect((await label.boundingBox())!.x).toBeLessThan((await nilai.boundingBox())!.x);
   }

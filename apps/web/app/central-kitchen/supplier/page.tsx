@@ -1,4 +1,5 @@
 "use client";
+import { AngkaBilah } from "../_bersama/angka-bilah";
 import { useState, type FormEvent } from "react";
 import { jalankanCK, pesanGalatCK } from "@ssn/db";
 import { Textarea } from "../../gaya/b/_ui/textarea";
@@ -141,7 +142,7 @@ export default function Page() {
         </Card>
         <KartuCatatan judul="Keterangan *" name="keterangan" defaultValue={edit?.keterangan ?? ""} />
         <section aria-label="Ringkasan" className={ringkasanKelas}>
-          <p className="text-sm md:text-base">Data supplier</p>
+          <AngkaBilah label="Data supplier" />
           <TombolBilah>
             <TombolAksi aksi="batal" type="button" disabled={sibuk} onClick={() => setEdit(undefined)}>
               Batal

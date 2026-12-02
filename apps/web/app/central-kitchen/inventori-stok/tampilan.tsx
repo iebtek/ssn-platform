@@ -1,4 +1,5 @@
 "use client";
+import { AngkaBilah } from "../_bersama/angka-bilah";
 import { useMuatDaftar } from "../_bersama/muat";
 import { Pagination } from "../_bersama/pagination";
 import { useState, type ReactNode } from "react";
@@ -44,12 +45,7 @@ export function Ringkasan({
       aria-label="Ringkasan"
       className="sticky bottom-0 z-10 -mx-4 mt-auto grid gap-2 border-t bg-card px-4 pt-3 pb-[calc(--spacing(3)+env(safe-area-inset-bottom))] md:mx-0 md:grid-cols-[1fr_auto] md:items-center md:px-6"
     >
-      <p className="flex flex-wrap items-center justify-between gap-x-2 md:justify-start">
-        <span className="text-sm md:text-base">Jumlah barang</span>
-        <output className="text-xl font-bold tabular-nums md:text-2xl">
-          {angka(jumlah)}
-        </output>
-      </p>
+      <AngkaBilah label="Jumlah barang" nilai={angka(jumlah)} />
       <TombolBilah>{children}</TombolBilah>
     </section>
   );

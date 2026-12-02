@@ -12,3 +12,7 @@ Peta ikon, gaya Void/Hapus dan bilah bawah dua kolom berada di `_bersama/tombol-
 | Bahan Baku, Supplier, Pembeli dan Harga Produk | Batal dan Simpan memakai pola bersama. Import dan Kolom menggunakan ikon bersama. Nama aksi tambah data induk tetap menyebut objeknya. |
 
 Dialog WhatsApp dan data PDF memakai sumber yang sama dari daftar dan detail. P12f tetap memilih Nota A4 saat dialog Cetak dibuka. Tombol Batal pada mode edit dokumen memakai jalur kembali ke daftar atau memuat ulang detail tersimpan. `_bersama/dokumen.tsx` masih dirujuk oleh Contoh Komponen. Tidak ada perubahan database atau kebijakan akses.
+
+## Tambahan angka bilah
+
+`AngkaBilah` memakai tipografi Total PO/Faktur. Label 14 px di HP dan 16 px mulai breakpoint desktop. Nilai memakai `output`, cetak tebal, digit tabular, dan ukuran 20/24 px. Pemakai mencakup Penjualan, Pembelian, Opname/Terbuang, DuaKolom untuk Log/Rencana dan kedua Acuan, Harga Produk, Bahan Baku, serta Contoh Komponen. Supplier dan Pembeli memakai gaya label yang sama karena tidak memiliki hitungan. Ringkasan DuaKolom tetap berada di kartu samping pada kontainer lebar, dan peraga tetap menyembunyikan harga bila akses ditolak.

@@ -1,5 +1,6 @@
 "use client";
 
+import { AngkaBilah } from "../_bersama/angka-bilah";
 import { formatRupiah } from "../_bersama/format-rupiah";
 import { DialogHapus, DialogVoid } from "../_bersama/dialog-konfirmasi";
 import { LabelBarangHP, paddingKartuBarangHP } from "../_bersama/kartu-barang-hp";
@@ -533,12 +534,8 @@ export default function IsianPembelian({
               aria-label="Ringkasan"
               className="sticky bottom-0 z-10 -mx-4 mt-auto grid gap-2 border-t bg-card px-4 pt-3 pb-[calc(--spacing(3)+env(safe-area-inset-bottom))] md:mx-0 md:grid-cols-[1fr_auto] md:items-center md:px-6"
             >
-              <p className="flex flex-wrap items-center justify-between gap-x-2 md:justify-start">
-                <span className="text-sm md:text-base">Total {faktur ? "faktur" : "pesanan"}</span>
-                <output className="text-xl font-bold tabular-nums md:text-2xl">
-                  {data.izin ? formatRupiah(baca ? dok.total : total) : rows.length + " barang"}
-                </output>
-              </p>
+              <AngkaBilah label={faktur ? "Total faktur" : "Total pesanan"}
+                nilai={data.izin ? formatRupiah(baca ? dok.total : total) : rows.length + " barang"} />
               <TombolBilah className="[&_button]:transition-none">
                 {!baca ? <>
                   {dok.id && dok.status === "Draf" && <TombolAksi aksi="hapus" disabled={sibuk} onClick={() => setDialog("hapus")}>Hapus</TombolAksi>}

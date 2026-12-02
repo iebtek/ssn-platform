@@ -1,5 +1,6 @@
 "use client";
 
+import { AngkaBilah } from "../_bersama/angka-bilah";
 import { KartuBarangHP, LabelBarangHP } from "../_bersama/kartu-barang-hp";
 
 import { DialogHapus, DialogVoid } from "../_bersama/dialog-konfirmasi";
@@ -534,7 +535,7 @@ export default function Penjualan() {
         hapus={(id) => ubah({ baris: nota.baris.filter((r) => r.barang !== id) })} />
       {!edit && <Card className={kartuIsian}><RiwayatStatus baris={nota.riwayat} /></Card>}
       <section className={ringkasanKelas} aria-label="Ringkasan">
-        <p className="flex items-center justify-between gap-4 text-sm md:justify-start md:gap-6">Total <strong className="text-lg tabular-nums md:text-sm">{formatRupiah(total(nota))}</strong></p>
+        <AngkaBilah label="Total" nilai={formatRupiah(total(nota))} />
         <TombolBilah>
           {edit ? <>
             {nota.id && nota.status === "Draf" && <TombolAksi aksi="hapus" onClick={() => setAksi("hapus")}>Hapus</TombolAksi>}

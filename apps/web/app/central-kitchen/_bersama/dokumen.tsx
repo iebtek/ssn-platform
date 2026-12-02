@@ -1,5 +1,6 @@
 "use client";
 
+import { AngkaBilah } from "./angka-bilah";
 import { DialogVoid } from "./dialog-konfirmasi";
 import { useState, type ReactNode } from "react";
 import { Plus } from "lucide-react";
@@ -138,7 +139,7 @@ export function FormDokumen({
   status: string;
   kepala?: ReactNode;
   children: ReactNode;
-  ringkasan: ReactNode;
+  ringkasan?: { label: string; nilai: string };
   peringatan?: string[];
   simpan?: (draf: boolean) => void;
   batalkan?: (alasan: string) => void;
@@ -181,7 +182,7 @@ export function FormDokumen({
           konfirmasi={() => { setDialogVoid(false); batalkan(alasan.trim()); }} />
       </>}
       <section aria-label="Ringkasan" className={ringkasanKelas}>
-        {ringkasan}
+        {ringkasan && <AngkaBilah {...ringkasan} />}
         {simpan && (
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" disabled={sibuk} onClick={() => simpan(true)}>

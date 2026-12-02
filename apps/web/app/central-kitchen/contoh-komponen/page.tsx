@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { bolehLihatHarga } from "@ssn/db";
 import { DaftarDokumen, FormDokumen } from "../_bersama/dokumen";
-import { formatRupiah, Harga, JumlahSatuan, Pemilih } from "../_bersama/isian";
+import { formatRupiah, JumlahSatuan, Pemilih } from "../_bersama/isian";
 import { Card } from "../../gaya/b/_ui/card";
 import { Pilihan } from "../_bersama/pilihan";
 import { RentangTanggal, type Periode } from "../_bersama/rentang-tanggal";
@@ -89,7 +89,7 @@ export default function Contoh() {
         nomor="FP-CONTOH"
         status={status}
         kepala={<Pemilih jenis="Supplier" pilihan={suppliers} nilai={supplier} pilih={pilihSupplier} />}
-        ringkasan={<Harga boleh={harga}>Harga per pak · {formatRupiah(12000)}</Harga>}
+        ringkasan={harga ? { label: "Harga per pak", nilai: formatRupiah(12000) } : undefined}
         peringatan={pesan}
         simpan={
           status === "Draf"

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { aksesProduksi, fixtureRencana, fixtureStatusLog, hariProduksi } from "./fixture-produksi-db";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
@@ -22,6 +22,19 @@ async function cekBilah(page: Page, info: TestInfo, nama: string, aksi: Aksi[], 
   await expect(tombol(page, "Tindakan")).toHaveCount(0);
   const bilah = page.locator("[data-tombol-bilah]").filter({ has: page.locator("[data-aksi]") });
   await expect(bilah).toHaveCount(1);
+  const panel = bilah.locator("..");
+  const angka = panel.locator(":scope > [data-angka-bilah]");
+  await expect(angka).toHaveCount(1);
+  const lebar = info.project.use.viewport!.width;
+  await expect(angka.locator("span")).toHaveCSS("font-size", lebar === 360 ? "14px" : "16px");
+  const nilai = angka.locator("output");
+  if (nama === "supplier" || nama === "data-pembeli") {
+    await expect(nilai).toHaveCount(0);
+  } else {
+    await expect(nilai).toHaveCSS("font-size", lebar === 360 ? "20px" : "24px");
+    await expect(nilai).toHaveCSS("font-weight", "700");
+    await expect(nilai).toHaveCSS("font-variant-numeric", "tabular-nums");
+  }
   const semua = bilah.getByRole("button");
   await expect(semua).toHaveCount(aksi.length);
   for (const [i, tipe] of aksi.entries()) {
@@ -32,7 +45,6 @@ async function cekBilah(page: Page, info: TestInfo, nama: string, aksi: Aksi[], 
     await expect(b).toHaveAttribute("data-variant", tipe === utama ? "default" : "outline");
     if (tipe === "void" || tipe === "hapus") await expect(b).toHaveClass(/border-destructive\/35/);
   }
-  const lebar = info.project.use.viewport!.width;
   const utamaTombol = bilah.locator("[data-utama]");
   await expect(utamaTombol).toHaveCount(utama ? 1 : 0);
   if (utama && lebar === 360) {
@@ -47,7 +59,6 @@ async function cekBilah(page: Page, info: TestInfo, nama: string, aksi: Aksi[], 
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
   if (process.env.P12H_GAMBAR && info.project.name.startsWith("chromium")) {
-    const panel = bilah.locator("..");
     await panel.screenshot({ path: `${process.env.P12H_GAMBAR}/${nama}-${lebar}.png`, animations: "disabled", scale: "css" });
   }
   return bilah;
@@ -76,6 +87,19 @@ test("P12h · aturan ikon dan tombol berbahaya terpusat", () => {
     const sumber = baca(jalur);
     expect(sumber).not.toMatch(/TindakanCetak|>Tindakan<|border-destructive\/35/);
     expect(sumber).toMatch(/<TombolAksi aksi="(?:void|hapus)"/);
+  }
+});
+
+test("P12h · seluruh ringkasan bilah memakai AngkaBilah", () => {
+  const akar = "apps/web/app/central-kitchen/";
+  for (const jalur of readdirSync(akar, { recursive: true }).filter((f) => f.endsWith(".tsx"))) {
+    const sumber = readFileSync(akar + jalur, "utf8");
+    if (/aria-label="Ringkasan"|<section[^>]*aria-label="Harga berubah"|function BilahAcuan/.test(sumber)) {
+      expect(sumber, jalur).toContain("<AngkaBilah");
+    }
+    if (jalur !== "_bersama/angka-bilah.tsx") {
+      expect(sumber, jalur).not.toMatch(/\bdata-angka-bilah\b/);
+    }
   }
 });
 
@@ -136,6 +160,7 @@ test("P12h · PO, Faktur, Opname dan Terbuang mempertahankan aksi yang diizinkan
   await page.getByRole("textbox", { name: "Cari dokumen" }).fill(po.nomor);
   await cekMenuWA(page, po.nomor, page.getByRole("dialog", { name: "Kirim " + po.nomor + " ke WhatsApp" }));
   await expect(page).toHaveURL(/purchase-order\/$/);
+  let ukuranPO: string | undefined;
   for (const [jalur, id, aksi, utama] of [
     ["purchase-order", po.id, ["void", "wa", "cetak", "faktur"], "faktur"],
     ["faktur-pembelian", faktur.id, ["void", "cetak"], "cetak"],
@@ -144,6 +169,9 @@ test("P12h · PO, Faktur, Opname dan Terbuang mempertahankan aksi yang diizinkan
   ] as [string, string, Aksi[], Aksi?][]) {
     await page.goto(ck + jalur + "/?id=" + id);
     await cekBilah(page, info, jalur, aksi, utama);
+    if (jalur === "purchase-order") {
+      ukuranPO = await page.locator("[data-angka-bilah] output").evaluate((el) => getComputedStyle(el).fontSize);
+    }
   }
   await page.goto(ck + "purchase-order/?id=" + drafPO.id);
   await tombol(page, "Ubah").click();
@@ -152,6 +180,15 @@ test("P12h · PO, Faktur, Opname dan Terbuang mempertahankan aksi yang diizinkan
   await page.locator("[data-tombol-bilah]").getByRole("button", { name: "Batal" }).click();
   await expect(catatan).toHaveValue("Catatan tersimpan");
   await expect(catatan).toBeDisabled();
+  if (info.project.use.viewport!.width === 1280) {
+    await penjualanContohUntukTes(page);
+    await page.goto(ck + "penjualan-ke-outlet/");
+    await tombol(page, "Aksi PJ-20261129-002").click();
+    await menu(page, "Lihat detail").click();
+    const total = page.locator("[data-angka-bilah] output");
+    await expect(total).toBeVisible();
+    await expect(total).toHaveCSS("font-size", ukuranPO!);
+  }
 });
 
 test("P12h · Log selesai dan Rencana tersimpan", async ({ page }, info) => {

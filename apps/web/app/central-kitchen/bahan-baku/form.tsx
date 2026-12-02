@@ -1,4 +1,5 @@
 "use client";
+import { AngkaBilah } from "../_bersama/angka-bilah";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { AturKategori, PilihanKategori, type Kategori } from "../_bersama/atur-kategori";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
@@ -353,7 +354,7 @@ export function FormBahan({
           <Frekuensi tersimpan={bahan?.frekuensi_opname} />
         </Card>
         <section aria-label="Ringkasan" className={ringkasanKelas}>
-          <p className="text-sm md:text-base">Jumlah satuan · {units.length}</p>
+          <AngkaBilah label="Jumlah satuan" nilai={units.length} />
           <TombolBilah>
             <TombolAksi aksi="batal" type="button" disabled={sibuk} onClick={() => kembali(false)}>
               Batal

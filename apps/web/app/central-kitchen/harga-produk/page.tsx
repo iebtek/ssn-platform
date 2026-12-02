@@ -1,5 +1,6 @@
 "use client";
 
+import { AngkaBilah } from "../_bersama/angka-bilah";
 import { bolehUbahHargaJual, marginPenjualan } from "@ssn/domain";
 import { useState } from "react";
 import { TombolAksi, TombolBilah } from "../_bersama/tombol-aksi";
@@ -114,7 +115,7 @@ export default function HargaProduk() {
           ] };
         }))} />
       {perubahan.length > 0 && <section className={ringkasanKelas} aria-label="Harga berubah">
-        <p className="flex items-center justify-between gap-6 text-sm md:justify-start">Harga berubah <strong>{perubahan.length} barang</strong></p>
+        <AngkaBilah label="Harga berubah" nilai={perubahan.length + " barang"} />
         <TombolBilah>
           <TombolAksi aksi="batal" onClick={() => setBaru({})}>Batal</TombolAksi>
           <TombolAksi aksi="simpan" utama onClick={simpan} disabled={sibuk || salah}>

@@ -13,3 +13,9 @@ Regresi terpilih P4, P8b terang, P8h1, dan P9t lulus di Chromium 360. Skenario u
 | Tangkapan berdampingan dengan papan owner | [360 px](qa-screenshot/p12h/banding-360.png) dan [1280 px](qa-screenshot/p12h/banding-1280.png). |
 
 Cetak fisik, pemilihan aplikasi WhatsApp/printer di HP asli, dan tampilan Staging belum diuji dalam putaran ini.
+
+## Tambahan angka bilah
+
+Typecheck, lint, unit, dan build lulus. Tes P12h memeriksa bahwa ringkasan bilah memakai `AngkaBilah`, mengukur label 14/16 px dan nilai 20/24 px, serta membandingkan ukuran Total Penjualan langsung dengan PO di Chromium 1280. Regresi P8b memeriksa angka bilah di lebar 820 px dan perpindahan ringkasan ke kartu samping pada desktop. Regresi P3a memastikan harga Contoh Komponen tetap tersembunyi bila akses ditolak.
+
+Seluruh 21 skenario P12h lulus di Chromium 360/1280 dan WebKit 360. Kedua regresi P8b dan P3a lulus di Chromium 1280. Tangkapan pembanding 360 dan 1280 di atas sudah diperbarui.

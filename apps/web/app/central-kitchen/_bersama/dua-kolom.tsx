@@ -1,3 +1,4 @@
+import { AngkaBilah } from "./angka-bilah";
 import type { ReactNode } from "react";
 import { ringkasanKelas } from "./tabel";
 import { TombolBilah } from "./tombol-aksi";
@@ -20,10 +21,7 @@ export function DuaKolom(props: Properti) {
         {!acuan && <div data-ringkasan className={styles.samping}>{props.ringkasan}</div>}
       </div>
       {acuan ? props.bilah : props.tindakan && <div data-bilah className={ringkasanKelas + " " + styles.bilah}>
-        <p data-angka-bilah className={styles.angka + " flex items-center justify-between gap-x-2"}>
-          <span className="text-sm">{props.angka.label}</span>
-          <output className="text-right text-xl font-bold tabular-nums">{props.angka.nilai}</output>
-        </p>
+        <AngkaBilah className={styles.angka + " md:justify-between"} {...props.angka} />
         <TombolBilah className="md:col-span-full">{props.tindakan}</TombolBilah>
       </div>}
     </section>
@@ -36,7 +34,7 @@ export function BilahAcuan({ label, nilai, children }: {
   return (
     <footer aria-label="Aksi acuan"
       className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-auto grid gap-2 border-t bg-card px-4 pt-3 pb-[calc(--spacing(3)+env(safe-area-inset-bottom))] md:-mx-6 md:px-6">
-      <div className={styles.angka + " flex justify-between gap-2 text-sm"}><span>{label}</span><strong>{nilai}</strong></div>
+      <AngkaBilah className={styles.angka + " md:justify-between"} label={label} nilai={nilai} />
       <TombolBilah>{children}</TombolBilah>
     </footer>
   );
