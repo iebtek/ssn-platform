@@ -143,7 +143,7 @@ for (const peran of peranCK) {
         await expect(page.getByRole("button", { name: "Hapus " + nama, exact: true })).toHaveCount(Number(bolehHapus));
       }
       await page.goto(rute("Bahan Baku"));
-      await expect(page.getByRole("button", { name: "Impor data awal", exact: true }))
+      await expect(page.getByRole("button", { name: "Import data awal", exact: true }))
         .toHaveCount(Number(peran === "owner"));
       await page.getByRole("button", { name: "Buat bahan baku", exact: true }).click();
       await expect(page.getByLabel("Harga beli")).toBeVisible();

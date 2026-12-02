@@ -1,6 +1,7 @@
 import { bacaCK, db, pesanGalatCK } from "@ssn/db";
 import { bahanCK, izinHarga, kategoriCK, satuanCK, supplierCK } from "../_bersama/master-ck";
 import { formatNumber } from "@ssn/domain";
+import { labelPeran, type Peran } from "@ssn/domain/peran";
 
 const tanggalWIB = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" });
 export function hariIni() {
@@ -21,6 +22,7 @@ export type Dok = {
   alasan: string;
   po: string;
   dibuat: string;
+  pencatat?: string;
 };
 export type Baris = {
   bahan: string;
@@ -75,7 +77,7 @@ const kolomDok = "id,nomor,tanggal,status,supplier_id,catatan,total,alasan_void,
 type RowDok = Pick<
   NonNullable<Awaited<ReturnType<typeof bacaCK<"ck_purchase_order">>>["data"]>[number],
   "id" | "nomor" | "tanggal" | "status" | "supplier_id" | "catatan" | "total" | "alasan_void" | "dibuat_pada"
-> & { po_id?: string | null; nomor_supplier?: string | null; barang?: string[] | null };
+> & { po_id?: string | null; nomor_supplier?: string | null; barang?: string[] | null; peran_pembuat?: Peran | null };
 
 function dok(d: RowDok): Dok {
   return {
@@ -83,6 +85,7 @@ function dok(d: RowDok): Dok {
     tanggal: d.tanggal!, status: d.status!,
     supplier: d.supplier_id!, catatan: d.catatan ?? "", total: d.total ?? 0,
     alasan: d.alasan_void ?? "", po: d.po_id ?? "", dibuat: tanggalWIB.format(new Date(d.dibuat_pada!)),
+    pencatat: d.peran_pembuat ? labelPeran[d.peran_pembuat] : "—",
   };
 }
 
@@ -96,22 +99,31 @@ export async function daftarPO(id?: string, hanyaTersedia = false) {
   })).map((d) => dok(d));
 }
 
+const viewPembelian = (jenis: Jenis) => jenis === "po" ? "ck_purchase_order" : "ck_faktur";
+
+export async function bacaPencatat(jenis: Jenis, id: string) {
+  const { data } = await db().from(viewPembelian(jenis)).select("peran_pembuat").eq("id", id)
+    .maybeSingle().overrideTypes<{ peran_pembuat: Peran | null }, { merge: false }>();
+  return data?.peran_pembuat ? labelPeran[data.peran_pembuat] : undefined;
+}
+
 async function daftarPembelian(jenis: Jenis) {
-  const view = jenis === "po" ? "ck_purchase_order" : "ck_faktur";
+  const view = viewPembelian(jenis);
   const kolom = jenis === "po" ? kolomDok : kolomDok + ",po_id,nomor_supplier";
-  let pilihBarang = true;
+  let kolomTambahan = ["barang", "peran_pembuat"];
   const baca = (pilihan: string, a: number, b: number) =>
     db().from(view).select(pilihan)
       .order("tanggal", { ascending: false }).order("nomor", { ascending: false }).range(a, b)
       .overrideTypes<RowDok[], { merge: false }>();
   return (await semua(async (a, b) => {
-    if (pilihBarang) {
-      const hasil = await baca(kolom + ",barang", a, b);
+    while (true) {
+      const hasil = await baca([kolom, ...kolomTambahan].join(","), a, b);
       const { error } = hasil;
-      if (!error || !["42703", "PGRST204"].includes(error.code) || !error.message.includes("barang")) return hasil;
-      pilihBarang = false;
+      if (!error || !["42703", "PGRST204"].includes(error.code)) return hasil;
+      const hilang = kolomTambahan.find((nama) => error.message.includes(nama));
+      if (!hilang) return hasil;
+      kolomTambahan = kolomTambahan.filter((nama) => nama !== hilang);
     }
-    return baca(kolom, a, b);
   })).map(dok);
 }
 

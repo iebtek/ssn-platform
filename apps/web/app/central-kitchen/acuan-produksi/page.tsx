@@ -119,7 +119,7 @@ export default function AcuanProduksi() {
       if (namaBerubah) validasiNama(nama, item.id);
       if (!satuan || satuan.length > 15) throw new Error("Isi satuan hasil maksimal 15 karakter.");
       if (item.kategoriId && !kategori.some((k) => k.id === item.kategoriId)) throw new Error("Pilih kategori yang masih tersedia.");
-      if (final && versi.perluTinjau && !tinjau) throw new Error("Tinjau hasil impor sebelum mengaktifkan resep.");
+      if (final && versi.perluTinjau && !tinjau) throw new Error("Tinjau hasil import sebelum mengaktifkan resep.");
       if (final || !versi.perluTinjau) validasiResepAcuan(item.jenis, versi, final ? alasan : undefined);
       const identitas = { nama, jenis: item.jenis, satuan_hasil: satuan };
       let id = item.id;
@@ -159,7 +159,7 @@ export default function AcuanProduksi() {
       setPesan(final ? ["Versi " + draf.nomor + " berhasil diaktifkan.", peringatan].filter(Boolean).join(" ")
         : "Draf versi " + draf.nomor + " tersimpan.");
     } catch (error) {
-      const teks = error instanceof Error ? error.message : "Resep gagal disimpan.";
+      const teks = error instanceof Error ? error.message.replace("hasil impor", "hasil import") : "Resep gagal disimpan.";
       if (final) setGalatDialog(teks);
       else setGalat(teks);
     } finally {
@@ -261,7 +261,7 @@ export default function AcuanProduksi() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="grid gap-1"><h1 className={judulHalaman}>{judul}</h1></div>
         <div className="flex gap-2">
-          {owner && <Button variant="outline" disabled={!katalogData.data || !produkData.data} onClick={() => setImpor(true)}>Impor</Button>}
+          {owner && <Button variant="outline" disabled={!katalogData.data || !produkData.data} onClick={() => setImpor(true)}>Import resep</Button>}
           {bolehAktifkan && <Button className={tombolUtamaHP} disabled={sibuk || !katalogData.data} onClick={buat}><Plus />Acuan Baru</Button>}
         </div>
       </div>
@@ -302,7 +302,7 @@ export default function AcuanProduksi() {
         </Field>
         {detail?.versi.perluTinjau && <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={tinjau} onChange={(e) => setTinjau(e.target.checked)} />
-          Saya sudah meninjau hasil impor.
+          Saya sudah meninjau hasil import.
         </label>}
         <DialogFooter>
           <Button variant="outline" onClick={() => setDialog(undefined)}>Batal</Button>

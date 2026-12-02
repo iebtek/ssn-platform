@@ -13,7 +13,7 @@ export function Cetak({ dok, data, baris }: { dok: Dok; data: Awaited<ReturnType
         No. {dok.nomor} · Tanggal dibuat {formatTanggal(dok.dibuat)}
       </p>
       <p>Status · {dok.status}</p>
-      <p>Dibuat oleh Central Kitchen</p>
+      <p>Dibuat oleh {dok.pencatat ?? "—"}</p>
       <p>Kepada {data.supplier.find((s) => s.id === dok.supplier)?.nama}</p>
       <table className={jarakTabel}>
         <thead>

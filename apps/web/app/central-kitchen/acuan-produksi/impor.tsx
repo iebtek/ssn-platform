@@ -8,12 +8,13 @@ import { namaiPenjagaFokus } from "../_bersama/fokus";
 import { PesanInduk } from "../_bersama/induk";
 import { mutasiAcuan, type RingkasanImpor, type Sumber } from "./data-acuan";
 import type { Produk } from "./resep";
-import type { bacaResepImpor } from "@ssn/domain/impor";
+import type { bacaImporResep } from "./baca-impor";
+import { TombolTemplateImport } from "../_bersama/tombol-template-import";
 
 const ringkas = (r: RingkasanImpor) =>
   "Dibuat " + r.dibuat + " · Dilewati " + r.dilewati + " · Perlu ditinjau " + r.perlu_tinjau;
 
-type Hasil = ReturnType<typeof bacaResepImpor>;
+type Hasil = ReturnType<typeof bacaImporResep>;
 export function DialogImporResep({ katalog, produk, tutup, selesai }: {
   katalog: { bahan: Sumber[]; produk: { id: string; nama: string; satuan_hasil: string; produk_induk_id: string | null }[] };
   produk: Produk[]; tutup: () => void; selesai: () => void;
@@ -46,12 +47,8 @@ export function DialogImporResep({ katalog, produk, tutup, selesai }: {
     setSibuk(true);
     setGalat("");
     try {
-      const [{ read, utils }, { bacaResepImpor }] = await Promise.all([import("xlsx"), import("@ssn/domain/impor")]);
-      const buku = read(await berkas.arrayBuffer(), { sheets: "HPP Database" });
-      const tab = buku.Sheets["HPP Database"];
-      if (!tab) throw new Error("Tab HPP Database tidak ditemukan.");
-      setPratinjau(bacaResepImpor({
-        baris: utils.sheet_to_json<(string | number | null)[]>(tab, { header: 1, range: 0, raw: true, defval: null, blankrows: true }),
+      const { bacaImporResep } = await import("./baca-impor");
+      setPratinjau(bacaImporResep(await berkas.arrayBuffer(), {
         bahan: katalog.bahan.map((b) => ({ nama: b.nama, sku: b.sku, satuanDasar: b.satuan })),
         produk: katalog.produk.map((p) => ({ nama: p.nama, satuanDasar: p.satuan_hasil,
           produkInduk: p.produk_induk_id ? nama.get(p.produk_induk_id) : undefined })),
@@ -72,7 +69,7 @@ export function DialogImporResep({ katalog, produk, tutup, selesai }: {
       setHasil({ ...hasil, dilewati: hasil.dilewati + pratinjau.draf.length - calon.length });
       selesai();
     } catch (e) {
-      setGalat(e instanceof Error ? e.message : "Impor resep gagal.");
+      setGalat(e instanceof Error ? e.message.replace(/\bimpor\b/g, "import") : "Import resep gagal.");
     } finally {
       setSibuk(false);
     }
@@ -80,10 +77,11 @@ export function DialogImporResep({ katalog, produk, tutup, selesai }: {
 
   return <Dialog open onOpenChange={(open) => { if (!open && !sibuk) tutup(); }}>
     <DialogContent ref={namaiPenjagaFokus} className="max-h-[85dvh] overflow-y-auto">
-      <DialogTitle>Impor Resep</DialogTitle>
+      <DialogTitle>Import resep</DialogTitle>
       <DialogDescription>{hasil ? "Hasil penyimpanan draf resep." : "Periksa laporan berkas sebelum menyimpan resep sebagai draf."}</DialogDescription>
       {galat && <PesanInduk gagal>{galat}</PesanInduk>}
       {hasil ? <PesanInduk>{ringkas(hasil)}</PesanInduk> : <>
+        <TombolTemplateImport jenis="resep" disabled={sibuk} gagal={setGalat} />
         <Field className="min-w-0">
           <FieldLabel htmlFor="pilih-resep">Berkas resep (.xlsx)</FieldLabel>
           <input hidden ref={input} aria-label="Berkas resep (.xlsx)" type="file" accept=".xlsx" disabled={sibuk}
@@ -102,7 +100,7 @@ export function DialogImporResep({ katalog, produk, tutup, selesai }: {
       <div className="flex justify-end gap-2">
         <Button variant="outline" disabled={sibuk} onClick={tutup}>{hasil ? "Selesai" : "Batal"}</Button>
         {!hasil && (pratinjau
-          ? <Button disabled={sibuk} onClick={() => void simpan()}>Impor</Button>
+          ? <Button disabled={sibuk} onClick={() => void simpan()}>Import</Button>
           : <Button disabled={!berkas || sibuk} onClick={() => void periksa()}>Periksa</Button>)}
       </div>
     </DialogContent>

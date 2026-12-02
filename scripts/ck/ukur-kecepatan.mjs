@@ -147,7 +147,7 @@ try {
   if (ukurImpor) {
     const { page, context } = await halaman();
     await page.goto(alamat + path("bahan-baku"));
-    await tombol(page, "Impor data awal").click();
+    await tombol(page, "Import data awal").click();
     await page.locator('input[type=file][aria-label="Berkas stok (.xlsx)"]').setInputFiles(process.env.P6K_XLSX);
     await page.locator('input[type=file][aria-label="Berkas supplier (.csv)"]').setInputFiles(process.env.P6K_CSV);
     const mulaiPeriksa = performance.now();
@@ -158,7 +158,7 @@ try {
       .filter({ hasText: /122 bahan.*52 produk.*28 supplier/ })
       .waitFor();
     const periksaMs = detik(mulaiPeriksa);
-    const konfirmasi = tombol(page, "Konfirmasi impor");
+    const konfirmasi = tombol(page, "Konfirmasi import");
     if (await konfirmasi.isDisabled()) {
       console.log(JSON.stringify({ periksaMs, bahan: 122, produk: 52, supplier: 28, tersimpan: false }));
       throw Error("Konfirmasi impor ditahan oleh validasi nama di database berisi data.");

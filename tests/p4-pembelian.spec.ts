@@ -1,5 +1,6 @@
 import { cekJarakCetak } from "./cek-jarak-cetak";
 import { pilihTanggal } from "./pilih-tanggal";
+import { mkdir } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
@@ -95,6 +96,7 @@ test("P4 · pembelian", async ({ page }, info) => {
   await expect(page.getByLabel("Catatan", { exact: true })).toBeDisabled();
   const [draft] = await call("ck_purchase_order?supplier_id=eq." + sid);
   expect(draft.status).toBe("Draf");
+  expect(draft.peran_pembuat).toBe("manager");
   await expect(harga).toHaveValue("Rp111.213");
   expect((await call("ck_purchase_order_baris?po_id=eq." + draft.id))[0].harga_satuan).toBe(111213);
   await expect(tombol("Buat Faktur Pembelian")).toHaveCount(0);
@@ -114,6 +116,12 @@ test("P4 · pembelian", async ({ page }, info) => {
   await expect(page.locator(".po-cetak")).toContainText(draft.nomor);
   await expect(page.locator(".po-cetak img")).toBeVisible();
   const cetak = page.locator(".po-cetak");
+  await expect(cetak.getByText("Dibuat oleh Manager", { exact: true })).toBeVisible();
+  if (process.env.QA_SCREENSHOT === "p12d") {
+    const folder = "docs/modul/produksi-ck/qa-screenshot/p12d";
+    await mkdir(folder, { recursive: true });
+    await page.screenshot({ path: folder + "/cetak-po-" + page.viewportSize()?.width + ".png" });
+  }
   await expect(cetak.getByRole("columnheader")).toHaveText(["No.", "SKU", "Produk", "QTY", "Satuan", "Harga", "Subtotal"]);
   await cekJarakCetak(cetak.getByRole("table"), "QTY", "Satuan");
   for (const uang of ["Harga", "Subtotal"]) {

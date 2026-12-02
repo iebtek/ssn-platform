@@ -15,7 +15,7 @@ import { usePagingDetail } from "../_bersama/paging-detail";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { Daftar } from "./daftar";
 
-import { bisaFaktur, aksiDok, hariIni, hapusDraf, barisDok, barisPO, katalog, daftarPO as ambilPO, masterPembelian, type AksiDok, type Baris, type Dok, type Jenis, type Katalog } from "./data";
+import { bisaFaktur, aksiDok, hariIni, hapusDraf, bacaPencatat, barisDok, barisPO, katalog, daftarPO as ambilPO, masterPembelian, type AksiDok, type Baris, type Dok, type Jenis, type Katalog } from "./data";
 
 const IsianPembelian = lazy(() => import("./isian-pembelian"));
 
@@ -529,6 +529,7 @@ function usePembelian({
       const baru = {
         ...d,
         dibuat: d.dibuat || kosong().tanggal,
+        pencatat: d.id ? d.pencatat : await bacaPencatat(jenis, hasil.id!),
         id: hasil.id!,
         nomor: hasil.nomor!,
         status: hasil.status!,
