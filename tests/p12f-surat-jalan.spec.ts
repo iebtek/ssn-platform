@@ -92,8 +92,9 @@ test("Surat Jalan sama dari daftar, detail, cetak, dan lampiran WA; Nota tetap A
         if (e.isTrusted) e.stopImmediatePropagation();
       }, true);
       Reflect.set(window, "print", () => {
-        document.documentElement.dataset.ujiCetak = document.querySelector(".surat-jalan-cetak") ? "surat" : "nota";
-        window.dispatchEvent(new Event("afterprint"));
+        const surat = document.querySelector(".surat-jalan-cetak");
+        document.documentElement.dataset.ujiCetak = surat ? "surat" : "nota";
+        if (surat) window.dispatchEvent(new Event("afterprint"));
       });
       Reflect.set(window, "open", () => null);
       const simpan = async ({ files }: ShareData) => {
@@ -206,15 +207,18 @@ test("Surat Jalan sama dari daftar, detail, cetak, dan lampiran WA; Nota tetap A
     await menu("Cetak").click();
     await expect(dialog.getByRole("radio", { name: /Nota Penjualan/ })).toBeChecked();
     await expect(lembar).toHaveCount(0);
-    await expect(page.locator(".nota-outlet")).toContainText("Rp98.765");
-    if (browserName === "chromium") {
-      await page.emulateMedia({ media: "print" });
-      const nota = await PDFDocument.load(await page.pdf({ preferCSSPageSize: true }));
-      cekUkuran(nota, nota.getPageCount(), 210, 297);
-      await page.emulateMedia({ media: "screen" });
-    }
     await lanjut.click();
     await expect(page.locator("html")).toHaveAttribute("data-uji-cetak", "nota");
+    await expect(dialog).toBeHidden();
+    await page.emulateMedia({ media: "print" });
+    const nota = page.locator(".nota-outlet");
+    await expect(nota.getByRole("img", { name: "Logo Snara Food" })).toBeVisible();
+    await expect(nota).toContainText("Rp98.765");
+    if (browserName === "chromium") {
+      const pdf = await PDFDocument.load(await page.pdf({ preferCSSPageSize: true }));
+      cekUkuran(pdf, pdf.getPageCount(), 210, 297);
+    }
+    await page.emulateMedia({ media: "screen" });
   } finally {
     await context.close();
     f.bersihkan();

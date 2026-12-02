@@ -18,3 +18,9 @@ Dua skenario regresi Nota dan PO lulus di ketiga proyek. PO Chromium 1280 sempat
 Tangkapan hasil cetak dan PDF v3 berdampingan ada di [lembar 1](qa-screenshot/p12f/banding-lembar-1.png) dan [lembar 4](qa-screenshot/p12f/banding-lembar-4.png). Dialog Cetak diperiksa di [360 px](qa-screenshot/p12f/pilih-cetak-360.png) dan [1280 px](qa-screenshot/p12f/pilih-cetak-1280.png).
 
 Belum diuji dengan Xprinter XP-420B dan iPhone fisik. Playwright menguji berkas yang dikirim ke menu bagikan dan mengunduh PDF tanpa mengirim pesan WhatsApp sungguhan. Suite browser penuh berjalan di CI.
+
+## Regresi Nota A4 dari CI 46834840146
+
+Unit Surat Jalan 3/3 lulus. Typecheck, lint, dan build statis lulus. P8c, P9t A, dan P12f lulus 33/33 di Chromium 360, Chromium 1280, dan WebKit 360. P12f sekarang mengecek logo dan total Nota setelah konfirmasi `Ya, Lanjutkan`, termasuk ukuran A4 pada PDF Chromium. Skenario P8c tentang konversi Faktur dan spec P8h1 ditangani P12e commit `51a54c2` dan tetap di luar pengujian perbaikan ini.
+
+Empat skenario tambahan di WebKit 360 lulus masing-masing sekali. Cakupannya dua skenario Acuan P11c, pagination Acuan Packing P8e3, dan label filter Inventori P8g1.

@@ -471,7 +471,8 @@ export default function Penjualan() {
           <AlertDialogCancel className={aksi === "cetak" ? tombolUtamaHP : undefined}>Batal</AlertDialogCancel>
           <AlertDialogAction className={aksi === "cetak" ? tombolUtamaHP : undefined}
             disabled={cetakSurat && (!siapCetakSurat || siapCetakSurat.galat)} onClick={(e) => {
-              if (aksi === "cetak") e.preventDefault();
+              // Biarkan dialog Nota menutup seperti biasa agar portal cetak kembali terbaca.
+              if (cetakSurat) e.preventDefault();
               jalankan();
             }}>
             {aksi === "cetak" ? "Ya, Lanjutkan" : minusKonfirmasi.length ? "Tetap Final" : "Ya, Simpan"}
