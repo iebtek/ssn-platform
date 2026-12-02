@@ -12,7 +12,7 @@ export function Cetak({ dok, data, baris, faktur }: {
     <InfoCetak isian={[
       ["Nomor", dok.nomor], ["Tanggal", formatTanggal(dok.tanggal)], ["Status", dok.status],
       ["Supplier", data.supplier.find((s) => s.id === dok.supplier)?.nama],
-      ["Dibuat oleh", "Central Kitchen"], ["Catatan", dok.catatan],
+      ["Dibuat oleh", dok.pencatat ?? "—"], ["Catatan", dok.catatan],
       ...(faktur && dok.nomorSupplier ? [["Nomor Supplier", dok.nomorSupplier] as const] : []).map(([k, v]): [string, string] => [k, v]),
     ]} />
     <table>

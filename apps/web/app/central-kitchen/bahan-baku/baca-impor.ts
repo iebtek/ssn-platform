@@ -20,14 +20,16 @@ function baris(sheet: WorkSheet | undefined, nama: string) {
   return rows;
 }
 
-export function bacaImpor(excel: ArrayBuffer, csv: string) {
-  const tabs = ["Stock Master-CK", "HPP Database"];
-  const workbook = read(excel, { sheets: tabs });
-  const daftar = read(csv.replace(/^\uFEFF/, ""), { type: "string", raw: true, FS: "," });
+export function bacaImpor(excel: ArrayBuffer, csv?: string) {
+  const tabs = ["Stock Master-CK", "HPP Database", "Supplier"] as const;
+  const workbook = read(excel, { sheets: [...tabs] });
+  const daftar = csv === undefined ? undefined : read(csv.replace(/^\uFEFF/, ""), { type: "string", raw: true, FS: "," });
+  const supplier = daftar ? daftar.Sheets[daftar.SheetNames[0]] : workbook.Sheets[tabs[2]];
+  if (!supplier) throw new Error("Tab Supplier tidak ditemukan. Tambahkan tab Supplier atau pilih berkas supplier (.csv).");
   const sumber = {
     bahan: baris(workbook.Sheets[tabs[0]], tabs[0]),
     produk: baris(workbook.Sheets[tabs[1]], tabs[1]),
-    supplier: baris(daftar.Sheets[daftar.SheetNames[0]], "Supplier"),
+    supplier: baris(supplier, tabs[2]),
   };
   const { data, laporan } = siapkanImpor(sumber);
   return {

@@ -152,13 +152,13 @@ test("P11c · impor Excel sintetis membuat Draf sekali", async ({ page }) => {
   const buffer = write(buku, { bookType: "xlsx", type: "buffer" });
   await page.goto(produksi);
   for (const ringkasan of ["Dibuat 1 · Dilewati 0 · Perlu ditinjau 1", "Dibuat 0 · Dilewati 1 · Perlu ditinjau 0"]) {
-    await page.getByRole("button", { name: "Impor", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: "Impor Resep" });
+    await page.getByRole("button", { name: "Import resep", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Import resep" });
     await dialog.locator("input[type=file]").setInputFiles({ name: "resep-uji.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer });
     await dialog.getByRole("button", { name: "Periksa" }).click();
     await expect(dialog.getByText(ringkasan, { exact: true })).toBeVisible();
     if (ringkasan.startsWith("Dibuat 1")) await bukti(page, "impor");
-    await dialog.getByRole("button", { name: "Impor", exact: true }).click();
+    await dialog.getByRole("button", { name: "Import", exact: true }).click();
     await expect(dialog.getByText("Hasil penyimpanan draf resep.")).toBeVisible();
     await expect(dialog.getByText(ringkasan, { exact: true })).toBeVisible();
     await dialog.getByRole("button", { name: "Selesai" }).click();

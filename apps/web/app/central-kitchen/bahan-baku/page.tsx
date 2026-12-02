@@ -68,7 +68,7 @@ export default function Page() {
       aksi={
         owner && <>
           <Button ref={pemicuImpor} variant="outline" disabled={imporTerbuka}
-            onClick={() => setImporTerbuka(true)}>Impor data awal</Button>
+            onClick={() => setImporTerbuka(true)}>Import data awal</Button>
           {imporTerbuka && <Suspense fallback={<GarisMemuat />}>
             <DialogImpor selesai={daftar.muat} terbuka={imporTerbuka} aturTerbuka={(buka) => {
               setImporTerbuka(buka);
