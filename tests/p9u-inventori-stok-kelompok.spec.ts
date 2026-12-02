@@ -42,6 +42,7 @@ test("Inventori Stok · induk dan varian mengikuti pola Harga Produk dan punya d
   const daftar = page.getByRole("table", { name: "Inventori Stok", exact: true });
   const row = (nama: string) => daftar.getByRole("row").filter({ has: page.getByRole("button", { name: "Lihat stok " + nama, exact: true }) });
   const induk = row(namaInduk);
+  const curah = row(namaInduk + " · Belum dikemas");
   const botol150 = row(varian[0].nama);
   const botol250 = row(varian[1].nama);
   const biasa = row(bahanBaku + " 1");
@@ -55,7 +56,9 @@ test("Inventori Stok · induk dan varian mengikuti pola Harga Produk dan punya d
   expect((await induk.boundingBox())!.y).toBeLessThan((await botol150.boundingBox())!.y);
   expect((await botol150.getByText(label[0], { exact: true }).boundingBox())!.x)
     .toBeGreaterThan((await induk.getByText(namaInduk, { exact: false }).last().boundingBox())!.x + 8);
-  await expect(induk.getByRole("cell", { name: "1.200", exact: true }).last()).toBeVisible();
+  await expect(induk.getByRole("cell", { name: "1.380", exact: true }).last()).toBeVisible();
+  await expect(curah.getByRole("cell", { name: "1.200", exact: true }).last()).toBeVisible();
+  await expect(curah.getByText("Menunggu packing", { exact: true })).toBeVisible();
   await expect(botol150.getByRole("cell", { name: "18", exact: true }).last()).toBeVisible();
 
   const gulir = daftar.locator("..");
@@ -75,8 +78,8 @@ test("Inventori Stok · induk dan varian mengikuti pola Harga Produk dan punya d
     });
     await expect.poll(() => utuh(status)).toBe(true);
     await expect.poll(() => utuh(aksi)).toBe(true);
-    for (const baris of [biasa, induk, botol150, botol250]) {
-      const lencana = baris.getByText("Normal", { exact: true });
+    for (const baris of [biasa, induk, curah, botol150, botol250]) {
+      const lencana = baris.getByText(baris === curah ? "Menunggu packing" : baris === botol250 ? "Kosong" : "Normal", { exact: true });
       const selAksi = baris.getByRole("cell").last();
       const [kotakLencana, kotakAksi] = await Promise.all([lencana.boundingBox(), selAksi.boundingBox()]);
       expect(kotakLencana!.x + kotakLencana!.width).toBeLessThanOrEqual(kotakAksi!.x + 1);
@@ -133,7 +136,7 @@ test("Inventori Stok · induk dan varian mengikuti pola Harga Produk dan punya d
 });
 
 test("Inventori Stok · halaman berikutnya mengulang induk kelompok yang berlanjut", async ({ page }) => {
-  const { nama: namaInduk, varian } = await katalogUji(page, 24);
+  const { nama: namaInduk, varian } = await katalogUji(page, 23);
   await page.goto(alamat);
   const daftar = page.getByRole("table", { name: "Inventori Stok", exact: true });
   await expect(daftar.getByRole("button", { name: "Lihat stok " + varian[0].nama, exact: true })).toBeVisible();

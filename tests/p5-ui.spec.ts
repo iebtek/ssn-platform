@@ -218,8 +218,9 @@ test("P10g · kartu barang stok mengikuti urutan visual dan Tab", async ({ page,
     for (const akhir of ["001", "003"]) {
       await page.goto(jalur + akhir);
       const detail = page.getByRole("table", { name: /^Barang, Stok / });
-      const kartuDetail = detail.getByRole("row").filter({ hasText: "Ayam Fillet" });
-      await expect(kartuDetail).toHaveCSS("display", "grid");
+      const kartuDetail = opname ? detail.locator('[data-opname-barang="Ayam Fillet"]')
+        : detail.getByRole("row").filter({ hasText: "Ayam Fillet" });
+      await expect(kartuDetail).toHaveCSS("display", opname ? "block" : "grid");
       await expect(kartuDetail.getByRole("button", { name: /^Hapus / })).toHaveCount(0);
       expect(await detail.locator("..").evaluate((wadah) => wadah.scrollWidth - wadah.clientWidth)).toBe(0);
     }
@@ -227,46 +228,61 @@ test("P10g · kartu barang stok mengikuti urutan visual dan Tab", async ({ page,
     await page.goto(jalur + "002");
     await page.getByRole("button", { name: "Ubah", exact: true }).click();
     const tabel = page.getByRole("table", { name: "Rincian Barang", exact: true });
+    if (opname) {
+      const kartu = tabel.locator('[data-opname-barang="Ayam Fillet"]');
+      await expect(kartu).toHaveCSS("display", "block");
+      const pak = kartu.getByRole("textbox", { name: "pak", exact: true });
+      const kg = kartu.getByRole("textbox", { name: "kg", exact: true });
+      const catatan = kartu.getByRole("textbox", { name: "Catatan Ayam Fillet", exact: true });
+      await pak.fill("1");
+      const ringkas = kartu.locator(".opname-ringkas-hp");
+      await expect(ringkas).toContainText("Fisik 27 kg");
+      expect((await kg.boundingBox())!.y).toBeGreaterThan((await pak.boundingBox())!.y);
+      expect((await ringkas.boundingBox())!.y).toBeGreaterThan((await kg.boundingBox())!.y);
+      expect((await kartu.boundingBox())!.width).toBeLessThanOrEqual(viewport!.width);
+      expect(await tabel.locator("..").evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+      await pak.focus();
+      for (const kontrol of [kg, catatan]) {
+        await page.keyboard.press("Tab");
+        await expect(kontrol).toBeFocused();
+      }
+      const hapus = (await kartu.getByRole("button", { name: "Hapus Ayam Fillet", exact: true }).boundingBox())!;
+      const kotak = (await kartu.boundingBox())!;
+      expect(hapus.x + hapus.width).toBeLessThanOrEqual(kotak.x + kotak.width);
+      expect(hapus.x).toBeGreaterThan(kotak.x + kotak.width / 2);
+      continue;
+    }
     const kartu = tabel.getByRole("row").filter({ hasText: "Ayam Fillet" });
     await expect(kartu).toHaveCSS("display", "grid");
     expect((await kartu.boundingBox())!.width).toBeLessThanOrEqual(viewport!.width);
     expect(await tabel.locator("..").evaluate((wadah) => wadah.scrollWidth - wadah.clientWidth)).toBe(0);
     const label = kartu.locator("td > span[aria-hidden=true]");
-    await expect(label).toHaveText(opname
-      ? ["Barang", "Stok Sistem", "Stok Fisik", "Selisih", "Catatan"]
-      : ["Barang", "Stok Tersedia", "Jumlah", "Satuan", "Alasan", "Foto"]);
+    await expect(label).toHaveText(["Barang", "Stok Tersedia", "Jumlah", "Satuan", "Alasan", "Foto"]);
     const posisi = await Promise.all((await label.all()).map((elemen) => elemen.boundingBox()));
     for (let i = 1; i < posisi.length; i++) {
       const lalu = posisi[i - 1]!, ini = posisi[i]!;
       expect(ini.y > lalu.y || (ini.y === lalu.y && ini.x > lalu.x)).toBe(true);
     }
     const hapus = kartu.getByRole("button", { name: "Hapus Ayam Fillet", exact: true });
-    const jumlah = kartu.getByLabel(opname ? "kg" : "Jumlah", { exact: true });
+    const jumlah = kartu.getByLabel("Jumlah", { exact: true });
     const satuan = kartu.getByRole("combobox", { name: "Satuan", exact: true });
-    const pak = kartu.getByLabel("pak", { exact: true });
-    if (opname) await pak.fill("1");
-    else {
-      await satuan.click();
-      await page.getByRole("option", { name: "pak", exact: true }).click();
-    }
-    const konversi = kartu.getByText(opname ? "= 27 kg" : "= 2 kg", { exact: true });
+    await satuan.click();
+    await page.getByRole("option", { name: "pak", exact: true }).click();
+    const konversi = kartu.getByText("= 2 kg", { exact: true });
     await expect(konversi).toBeVisible();
     expect((await konversi.boundingBox())!.y).toBeGreaterThanOrEqual(
       (await jumlah.boundingBox())!.y + (await jumlah.boundingBox())!.height,
     );
-    if (opname) expect((await pak.boundingBox())!.x).toBeLessThan((await jumlah.boundingBox())!.x);
-    await (opname ? pak : jumlah).focus();
-    const berikutnya = opname
-      ? [jumlah, kartu.getByLabel("Catatan Ayam Fillet", { exact: true }), hapus]
-      : [
-          satuan,
-          kartu.getByRole("combobox", { name: "Alasan", exact: true }),
-          kartu.getByLabel("Ambil/Pilih foto Ayam Fillet", { exact: true }),
-          hapus,
-        ];
+    await jumlah.focus();
+    const berikutnya = [
+      satuan,
+      kartu.getByRole("combobox", { name: "Alasan", exact: true }),
+      kartu.getByLabel("Ambil/Pilih foto Ayam Fillet", { exact: true }),
+      hapus,
+    ];
     for (const kontrol of berikutnya) {
       // WebKit mengikuti preferensi fokus sistem untuk kontrol selain input teks.
-      if (browserName === "webkit" && (!opname || kontrol === hapus)) await kontrol.focus();
+      if (browserName === "webkit") await kontrol.focus();
       else await page.keyboard.press("Tab");
       await expect(kontrol).toBeFocused();
     }

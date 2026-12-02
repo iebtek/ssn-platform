@@ -23,25 +23,22 @@ import { Pilihan, pilihanSatuan } from "../_bersama/pilihan";
 import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { ProductFilter } from "../inventori-stok/filter";
 import { angka, LabelStatus as StatusDokumen, formLayout, Ringkasan, Tabel, kartu } from "../inventori-stok/tampilan";
-import { baru, fisik, units } from "./transaksi";
+import { baru, units } from "./transaksi";
 import { CetakOpname } from "./cetak";
 const alasan = ["Kedaluwarsa", "Rusak", "Tidak layak", "Lainnya"];
 const latarIsian = "bg-background dark:bg-background";
 
-const kolomOpname = ["Barang", "Stok Sistem", "Stok Fisik"];
 const kolomTerbuang = ["Barang", "Stok Tersedia", "Jumlah", "Satuan", "Alasan"];
 const susunStok = "max-sm:[&_table]:bg-background max-sm:[&&_tbody_td]:bg-transparent max-sm:[&_tbody_td:nth-child(2)]:col-span-full max-sm:[&_td]:min-w-0";
-const susunFisik = "max-sm:[&_tbody_td:nth-child(3)]:col-span-full";
 
-function TabelBarangStok({ edit, so, kolom, baris, nama }: {
+function TabelBarangStok({ edit, kolom, baris, nama }: {
   edit?: boolean;
-  so: boolean;
   kolom: string[];
   baris: { id: string; sel: ReactNode[] }[];
   nama?: string;
 }) {
   const posisiHapus = "max-sm:[&_tbody_td:last-child:not([colspan])]:col-start-2 max-sm:[&_tbody_td:last-child:not([colspan])]:text-right";
-  return <KartuBarangHP className={[susunStok, so && susunFisik, edit && posisiHapus].filter(Boolean).join(" ")}>
+  return <KartuBarangHP className={[susunStok, edit && posisiHapus].filter(Boolean).join(" ")}>
     <Tabel pagerAktif={false} nama={nama} kolom={kolom} baris={baris.map((r) => ({
       ...r,
       sel: r.sel.map((nilai, i) => (
@@ -90,6 +87,8 @@ function NilaiTersimpan({ label, nilai }: { label: string; nilai: string }) {
   );
 }
 
+import { kunciOpname } from "./kelompok-opname";
+import { RincianOpname } from "./rincian-opname";
 import type { IsianStokProps } from "./layar";
 
 export default function IsianStok({
@@ -101,11 +100,14 @@ export default function IsianStok({
     setTanggal, sibuk, so, tanggal, tanggalSaldo, ubah,
 }: IsianStokProps) {
   const otomatisQC = doc?.otomatis_qc;
-  const active = items.filter((b) => b.bolehPilih),
+  const active = items.filter((b) => b.bolehPilih && (!so || kunciOpname(b.id, map) === b.id)),
+    namaPilihan = (b: (typeof items)[number]) => !so && b.produkUtama ? b.nama + " · Belum dikemas" : b.nama,
+    hitungBarang = (baris: { id: string }[]) => new Set(baris.map(({ id }) => so ? kunciOpname(id, map) : id)).size,
     chosen = new Set(pilih);
   const hasil = active.filter(
     (b) =>
-      (b.nama + " " + b.sku).toLowerCase().includes(q.toLowerCase()) &&
+      ([namaPilihan(b) + " " + b.sku, ...(so && b.produkUtama ? items.filter((v) => v.bolehPilih && v.indukId === b.id)
+        .map((v) => v.nama + " " + v.sku) : [])]).some((n) => n.toLowerCase().includes(q.toLowerCase())) &&
       (!kategori.length || kategori.includes(b.kategori)),
   );
   function namaBarang(n: string, galat?: string) {
@@ -163,7 +165,7 @@ export default function IsianStok({
               <Button
                 variant="outline"
                 onClick={() => {
-                  setPilih(rows.map((r) => r.id));
+                  setPilih([...new Set(rows.map((r) => so ? kunciOpname(r.id, map) : r.id))]);
                   setQ("");
                   setKategori([]);
                   katalogData.segarkan();
@@ -174,11 +176,11 @@ export default function IsianStok({
                 Atur Barang
               </Button>
             </div>
-            <TabelBarangStok
+            {so ? <RincianOpname barang={map} rows={rows} saldo={saldoTanggal.data} galat={galatBaris} ubah={ubah}
+              hapus={(id) => setRows((rs) => rs.filter((r) => kunciOpname(r.id, map) !== id))} /> : <TabelBarangStok
               edit
-              so={so}
               nama="Rincian Barang"
-              kolom={so ? [...kolomOpname, "Selisih", "Catatan", "Aksi"] : [...kolomTerbuang, "Foto", "Aksi"]}
+              kolom={[...kolomTerbuang, "Foto", "Aksi"]}
               baris={rows.map((r) => {
                 const b = map.get(r.id);
                 if (!b)
@@ -190,7 +192,7 @@ export default function IsianStok({
                       "—",
                       "—",
                       "—",
-                      ...(!so ? ["—"] : []),
+                      "—",
                       <Button
                         key="hapus"
                         variant="ghost"
@@ -222,71 +224,7 @@ export default function IsianStok({
                     <Trash2 className="text-destructive" />
                   </Button>
                 );
-                const namaSel = namaBarang(b.nama, galatBaris[r.id]);
-                const cat = (
-                  <Input
-                    key="catatan"
-                    aria-label={"Catatan " + b.nama}
-                    className={"min-w-32 max-sm:min-w-0 " + latarIsian}
-                    value={r.catatan}
-                    onChange={(e) => ubah(r.id, { catatan: e.target.value })}
-                  />
-                );
-                if (so) {
-                  let total = null,
-                    invalid = false;
-                  try {
-                    total = fisik(r, b);
-                  } catch {
-                    invalid = true;
-                  }
-                  return {
-                    id: r.id,
-                    sel: [
-                      namaSel,
-                      qty(sistem),
-                      <div key="fisik" className="flex items-center gap-2 max-sm:block">
-                        <div className="flex items-center gap-2 max-sm:grid max-sm:grid-cols-2">
-                        {b.satuan.map((s) => (
-                          <label
-                            key={s.nama}
-                            className="flex items-center gap-1 max-sm:min-w-0 max-sm:flex-col-reverse max-sm:items-stretch"
-                          >
-                            <InputAngka
-                              aria-label={s.nama}
-                              className={"w-20 max-sm:w-full max-sm:text-right " + latarIsian}
-                              value={r.rincian[s.nama] ?? ""}
-                              ubah={(nilai) =>
-                                ubah(r.id, {
-                                  rincian: {
-                                    ...r.rincian,
-                                    [s.nama]: nilai,
-                                  },
-                                })
-                              }
-                            />
-                            <span className="max-sm:truncate max-sm:text-xs">{s.nama}</span>
-                          </label>
-                        ))}
-                        </div>
-                        <output className="max-sm:block max-sm:whitespace-normal">
-                          {invalid
-                            ? "Periksa jumlah."
-                            : total === null
-                              ? null
-                              : Object.entries(r.rincian).some(([u, v]) => u !== b.dasar && v.trim())
-                                ? "= " + qty(total)
-                                : null}
-                        </output>
-                      </div>,
-                      sistem !== null && total !== null
-                        ? qty(total - sistem)
-                        : "—",
-                      cat,
-                      hapus,
-                    ],
-                  };
-                }
+                const namaSel = namaBarang(namaPilihan(b), galatBaris[r.id]);
                 let dasar = "";
                 try {
                   const n = parseNonNegativeNumber(r.qty);
@@ -344,10 +282,10 @@ export default function IsianStok({
                   ],
                 };
               })}
-            />
+            />}
           </Card>
           <KartuCatatan nilai={catatan} ubah={setCatatan} />
-          <Ringkasan jumlah={rows.length}>
+          <Ringkasan jumlah={hitungBarang(rows)}>
             <Button
               variant="outline"
               disabled={sibuk}
@@ -372,90 +310,31 @@ export default function IsianStok({
                 onChange={(e) => cariDetail(e.target.value)}
               />
             </label>
-            <TabelBarangStok
-              so={so}
-              kolom={so
-                ? [...kolomOpname, "Selisih saat hitung", "Telat Input", "Total", "Catatan"]
-                : [...kolomTerbuang, "Catatan", "Foto"]}
-              baris={(isi.data?.baris ?? []).flatMap(
-                ({ row: r, total, sistem, selisih, telat, jumlahDokumen, awal }) => {
-                  const b = map.get(r.id),
-                    n = b?.nama ?? "Barang terhapus",
-                    dasar = b?.dasar ?? "";
-                  if (!n.toLowerCase().includes(qDetail.toLowerCase()))
-                    return [];
-                  const qty = (v: number | null) =>
-                    v == null ? "—" : angka(v) + " " + dasar;
-                  const namaSel = namaBarang(n, galatBaris[r.id]);
-                  const satuanFisik = [
-                    ...new Set([
-                      ...(b?.satuan.map((s) => s.nama) ?? []),
-                      ...Object.keys(r.rincian),
-                    ]),
-                  ];
-                  return [
-                    {
-                      id: r.id,
-                      sel: so
-                        ? [
-                            <div key="barang">
-                              {namaSel}
-                              {selisih !== null && <span className="block text-xs text-muted-foreground">
-                                Telat input · {angka(jumlahDokumen)} dokumen
-                              </span>}
-                            </div>,
-                            qty(sistem),
-                            <div key="fisik" className="flex items-center gap-2 max-sm:block">
-                              <div className="flex items-center gap-2 max-sm:grid max-sm:grid-cols-2">
-                              {satuanFisik.map((u) => (
-                                <div key={u} className="flex items-center gap-1 max-sm:min-w-0 max-sm:flex-col-reverse max-sm:items-stretch">
-                                  <NilaiTersimpan label={u + " · " + n} nilai={r.rincian[u] ?? ""} />
-                                  <span className="max-sm:truncate max-sm:text-xs">{u}</span>
-                                </div>
-                              ))}
-                              </div>
-                              {total !== null &&
-                                Object.entries(r.rincian).some(([u, v]) => u !== dasar && v.trim()) &&
-                                  <span>= {qty(total)}</span>}
-                            </div>,
-                            awal ? "Awal · " + qty(selisih) : qty(selisih),
-                            qty(telat),
-                            qty(
-                              selisih == null
-                                ? null
-                                : (awal ? 0 : selisih) + telat,
-                            ),
-                            <NilaiTersimpan key="catatan" label={"Catatan " + n} nilai={r.catatan} />,
-                          ]
-                        : [
-                            namaSel,
-                            qty(
-                              sistem ??
-                                (saldoTanggal.data && tanggalSaldo
-                                  ? (saldoTanggal.data.get(r.id) ?? 0)
-                                  : null),
-                            ),
-                            <div key="jumlah" className="flex items-center gap-2 max-sm:block max-sm:whitespace-normal">
-                              <NilaiTersimpan label={"Jumlah " + n} nilai={r.qty} />
-                              {dasar && r.satuan !== dasar && total != null && <span>= {qty(total)}</span>}
-                            </div>,
-                            <div key="satuan" className="contents max-sm:[&>span]:max-w-full"><SatuanTersimpan nilai={r.satuan} /></div>,
-                            <NilaiTersimpan key="alasan" label={"Alasan " + n} nilai={r.alasan} />,
-                            <NilaiTersimpan key="catatan" label={"Catatan " + n} nilai={r.catatan} />,
-                            <FotoTerbuang key="foto" nama={n} path={r.fotoPath} />,
-                          ],
-                    },
-                  ];
-                },
-              )}
-            />
+            {so ? <RincianOpname barang={map} baris={isi.data?.baris} cari={qDetail} galat={galatBaris} />
+              : <TabelBarangStok kolom={[...kolomTerbuang, "Catatan", "Foto"]}
+                baris={(isi.data?.baris ?? []).flatMap(({ row: r, total, sistem }) => {
+                  const b = map.get(r.id), n = b ? namaPilihan(b) : "Barang terhapus", dasar = b?.dasar ?? "";
+                  if (!n.toLowerCase().includes(qDetail.toLowerCase())) return [];
+                  const qty = (v: number | null) => v == null ? "—" : angka(v) + " " + dasar;
+                  return [{ id: r.id, sel: [
+                    namaBarang(n, galatBaris[r.id]),
+                    qty(sistem ?? (saldoTanggal.data && tanggalSaldo ? (saldoTanggal.data.get(r.id) ?? 0) : null)),
+                    <div key="jumlah" className="flex items-center gap-2 max-sm:block max-sm:whitespace-normal">
+                      <NilaiTersimpan label={"Jumlah " + n} nilai={r.qty} />
+                      {dasar && r.satuan !== dasar && total != null && <span>= {qty(total)}</span>}
+                    </div>,
+                    <div key="satuan" className="contents max-sm:[&>span]:max-w-full"><SatuanTersimpan nilai={r.satuan} /></div>,
+                    <NilaiTersimpan key="alasan" label={"Alasan " + n} nilai={r.alasan} />,
+                    <NilaiTersimpan key="catatan" label={"Catatan " + n} nilai={r.catatan} />,
+                    <FotoTerbuang key="foto" nama={n} path={r.fotoPath} />,
+                  ] }];
+                })} />}
           </Card>
           <Card className={kartu}>
             <RiwayatStatus baris={isi.data?.riwayat ?? []} />
           </Card>
           <KartuCatatan nilai={doc!.catatan ?? ""} />
-          <Ringkasan jumlah={isi.data?.baris.length ?? 0}>
-            {so && doc && doc.status !== "Draf" && isi.data && <CetakOpname dok={doc} baris={isi.data.baris} barang={map} />}
+          <Ringkasan jumlah={hitungBarang(isi.data?.baris.map(({ row }) => row) ?? [])}>
             {doc?.status === "Tersimpan" && !otomatisQC && (
               <Button
                 variant="outline"
@@ -466,6 +345,7 @@ export default function IsianStok({
                 Void
               </Button>
             )}
+            {so && doc && doc.status !== "Draf" && isi.data && <CetakOpname dok={doc} baris={isi.data.baris} barang={map} />}
             {doc?.status === "Draf" && !otomatisQC && (
               <>
                 <Button
@@ -574,7 +454,7 @@ export default function IsianStok({
                   <input
                     key="centang"
                     type="checkbox"
-                    aria-label={b.nama + " " + b.sku}
+                    aria-label={namaPilihan(b) + " " + b.sku}
                     checked={chosen.has(b.id)}
                     onChange={(e) =>
                       setPilih(
@@ -584,7 +464,7 @@ export default function IsianStok({
                       )
                     }
                   />,
-                  <TeksSel key="nama" className="min-w-28">{b.nama}</TeksSel>,
+                  <TeksSel key="nama" className="min-w-28">{namaPilihan(b)}</TeksSel>,
                   b.sku,
                   b.kategori,
                   b.satuan.map((s) => s.nama).join(", "),
@@ -604,14 +484,18 @@ export default function IsianStok({
             <Button
               onClick={() => {
                 const berikut = pilih.flatMap((k) => {
-                  const lama = rows.find((r) => r.id === k);
-                  if (lama) return [lama];
+                  const lama = rows.filter((r) => (so ? kunciOpname(r.id, map) : r.id) === k);
                   const barang = map.get(k);
-                  return barang?.bolehPilih ? [baru(barang)] : [];
+                  if (!barang?.bolehPilih) return lama;
+                  const anggota = so && barang.produkUtama
+                    ? [barang, ...items.filter((v) => v.bolehPilih && v.indukId === k)]
+                    : [barang];
+                  return [...anggota.map((b) => lama.find((r) => r.id === b.id) ?? baru(b)),
+                    ...lama.filter((r) => !anggota.some((b) => b.id === r.id))];
                 });
                 setRows(berikut);
                 setDialog("");
-                setGalat(berikut.length < pilih.length ? "Sebagian barang yang dipilih sudah tidak tersedia." : "");
+                setGalat(hitungBarang(berikut) < pilih.length ? "Sebagian barang yang dipilih sudah tidak tersedia." : "");
               }}
             >
               Terapkan

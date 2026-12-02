@@ -89,7 +89,8 @@ test("Alur CK · Faktur, Opname dan Terbuang bertemu di Inventori Stok", async (
     });
     await page.goto(opname + "?id=" + fisik.id);
     for (const angka of ["−10 g", "−20 g", "−30 g"])
-      await expect(row().getByRole("cell", { name: angka, exact: true })).toBeVisible();
+      await expect(page.locator("[data-opname-barang]").filter({ hasText: nama })
+        .getByText(angka, { exact: true }).filter({ visible: true })).toBeVisible();
     await hitung("2026-11-11", 26998);
     await hitung("2026-11-12", 26995);
     expect(await rekap("2026-11-11", "2026-11-12")).toMatchObject({ selisih_hitung: 2 });

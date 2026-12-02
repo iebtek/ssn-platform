@@ -397,7 +397,7 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
   } = useLayarStok(props);
   const kata = nomor.trim().toLowerCase();
   const dasarDaftar = (docs.data ?? []).filter((d) =>
-    (d.nomor.toLowerCase().includes(kata) || d.barang?.some((b) => b?.toLowerCase().includes(kata))) &&
+    (d.nomor.toLowerCase().includes(kata) || [...(d.barang ?? []), ...(d.varian ?? [])].some((b) => b?.toLowerCase().includes(kata))) &&
     (!dari || d.tanggal >= dari) && (!akhir || d.tanggal <= akhir),
   );
   if (!id && !edit)

@@ -16,6 +16,7 @@ import {
   rincianStok,
   statusBarang,
   type Barang,
+  type RekapBarang,
 } from "./data";
 import { RentangTanggal } from "../_bersama/rentang-tanggal";
 import { grupKolom, kolomBiasa, MenuKolom, namaGrup } from "./kolom";
@@ -84,8 +85,8 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
   }
   return (
     <section className={formLayout}>
-      <KepalaDetail judul="Detail Stok" status={statusBarang(b, b.saldo)}
-        identitas={b.nama + " · " + b.sku}
+      <KepalaDetail judul="Detail Stok" status={statusBarang(b, b.saldo, b.produkUtama)}
+        identitas={b.nama + " · " + b.sku + (b.produkUtama ? " · Belum dikemas" : "")}
         kembali={<Kembali href="/central-kitchen/inventori-stok/" asal="Inventori Stok" buka={kembali} />} />
       <Card className={kartu} role="region" aria-label="Informasi stok">
         <h2 className="text-base font-semibold">Informasi stok</h2>
@@ -276,16 +277,19 @@ export default function Page() {
   }
   const statusBiasa = (b: Barang) => statusBarang(b, totals.get(b.id)?.saldo_akhir ?? 0);
   const statusFilter: string[] = [];
-  function buatBaris(b: Barang, kemasan?: string, jumlahVarian = 0): BarisStok {
-    const r = totals.get(b.id);
+  function buatBaris(b: Barang, kemasan?: string, jumlahVarian?: number, rekap?: RekapBarang | null): BarisStok {
+    const r = rekap === undefined ? totals.get(b.id) : rekap;
+    const setara = jumlahVarian !== undefined;
+    const curah = kemasan === "Belum dikemas";
+    const ukur = (n: number) => rekap === null ? "—" : angka(n);
     const saldo = r?.saldo_akhir ?? 0;
-    const st = statusBarang(b, saldo);
+    const st = statusBarang(b, rekap === null ? null : saldo, curah);
     const sel = [
-      jumlahVarian ? <>
+      setara ? <>
         <span title={b.nama} className="md:block md:max-w-36 md:truncate">{b.nama}</span>
-        <span title={"Produk · " + b.kategori + " · " + jumlahVarian + " varian"}
-          className="ml-2 text-xs font-normal text-muted-foreground md:ml-0 md:block md:max-w-36 md:truncate">
-          <span className="hidden md:inline">Produk · {b.kategori} · </span>{jumlahVarian} varian
+        <span title={"Produk · belum dikemas + " + jumlahVarian + " varian · total setara"}
+          className="ml-2 text-xs font-normal text-muted-foreground md:ml-0 md:block">
+          {jumlahVarian} varian · total setara
         </span>
       </> : kemasan ? (
         <div className="min-w-0 leading-tight">
@@ -295,28 +299,28 @@ export default function Page() {
         </div>
       ) : <TeksSel key="nama" className="block w-36 md:w-auto md:min-w-36 md:max-w-48">{b.nama}</TeksSel>,
       labelJenis[b.jenis],
-      jumlahVarian || kemasan ? <TeksSel key="kategori" className="md:max-w-20">{b.kategori}</TeksSel> : b.kategori,
-      kemasan ? <TeksSel key="satuan" className="md:max-w-16">{b.dasar}</TeksSel> : b.dasar,
+      setara || kemasan ? <TeksSel key="kategori" className="md:max-w-20">{b.kategori}</TeksSel> : b.kategori,
+      kemasan ? <TeksSel key="satuan" className="md:max-w-16">{b.dasar}</TeksSel> : setara ? b.dasar + " (setara)" : b.dasar,
       b.min == null ? "—" : angka(b.min),
-      angka(r?.awal ?? 0),
-      angka(r?.masuk ?? 0),
-      angka(r?.faktur ?? r?.masuk ?? 0),
-      angka(r?.hasil_produksi ?? 0),
-      angka(r?.keluar ?? 0),
-      angka(r?.terjual ?? 0),
-      angka(r?.terbuang ?? r?.keluar ?? 0),
-      angka(r?.pakai_produksi ?? 0),
-      angka(r?.selisih_opname ?? 0),
-      angka(r?.selisih_hitung ?? 0),
-      angka(r?.telat_input ?? 0),
-      angka(saldo),
+      ukur(r?.awal ?? 0),
+      ukur(r?.masuk ?? 0),
+      ukur(r?.faktur ?? r?.masuk ?? 0),
+      ukur(r?.hasil_produksi ?? 0),
+      ukur(r?.keluar ?? 0),
+      ukur(r?.terjual ?? 0),
+      ukur(r?.terbuang ?? r?.keluar ?? 0),
+      ukur(r?.pakai_produksi ?? 0),
+      ukur(r?.selisih_opname ?? 0),
+      ukur(r?.selisih_hitung ?? 0),
+      ukur(r?.telat_input ?? 0),
+      ukur(saldo),
       <LabelStatus key="status" nilai={st} />,
       <Button
         key="aksi"
         variant="ghost"
         size="icon"
         className="size-8"
-        aria-label={"Lihat stok " + b.nama}
+        aria-label={"Lihat stok " + b.nama + (curah ? " · Belum dikemas" : "")}
         title={"Lihat stok " + b.nama}
         onClick={() => buka(b.id)}
       >
@@ -325,20 +329,42 @@ export default function Page() {
     ];
     return { id: b.id, sel: sel.filter((_, i) => cols.includes(kolom[i])) };
   }
+  function totalProduk(b: Barang, varian: Barang[]) {
+    const sumber = [b, ...varian];
+    if (varian.some((v) => !v.isiVarian && totals.get(v.id) &&
+      Object.entries(totals.get(v.id)!).some(([k, n]) => k !== "item_id" && typeof n === "number" && n !== 0))) return null;
+    const jumlah = (kolom: Exclude<keyof RekapBarang, undefined>) => sumber.reduce((n, v) =>
+      n + Number(totals.get(v.id)?.[kolom] ?? 0) * (v.id === b.id ? 1 : v.isiVarian ?? 0), 0);
+    const hasil = jumlah("hasil_produksi") - jumlah("packing_masuk");
+    const pakai = jumlah("pakai_produksi") - jumlah("packing_keluar");
+    const faktur = jumlah("faktur"), terjual = jumlah("terjual"), terbuang = jumlah("terbuang");
+    return { item_id: b.id, jenis_item: b.jenis, awal: jumlah("awal"), masuk: faktur + hasil,
+      hasil_produksi: hasil, faktur, packing_masuk: 0, packing_keluar: 0, keluar: pakai + terjual + terbuang,
+      pakai_produksi: pakai, terjual, terbuang, selisih_opname: jumlah("selisih_opname"),
+      selisih_hitung: jumlah("selisih_hitung"), telat_input: jumlah("telat_input"), saldo_akhir: jumlah("saldo_akhir") };
+  }
   const rows = barang.flatMap((b): { nama: string; baris: BarisStok[] }[] => {
     if ((b.indukId && ids.has(b.indukId)) || !cocokFilter(b)) return [];
     const varian = anakPerInduk.get(b.id) ?? [];
     const cocokInduk = cocokNama(b);
     const cocokAnak = varian.filter((v) => cocokInduk || cocokNama(v));
-    if (cocokInduk || cocokAnak.length) statusFilter.push(statusBiasa(b));
+    if (!b.produkUtama && !varian.length) {
+      if (cocokInduk) statusFilter.push(statusBiasa(b));
+      return cocokInduk && cocokStatus(statusBiasa(b)) ? [{ nama: b.nama, baris: [buatBaris(b)] }] : [];
+    }
+    const rekap = totalProduk(b, varian);
+    const statusInduk = statusBarang(b, rekap?.saldo_akhir ?? null);
+    const saldoCurah = totals.get(b.id)?.saldo_akhir ?? 0;
+    const statusCurah = statusBarang(b, saldoCurah, true);
+    const cocokCurah = cocokInduk || "belum dikemas".includes(kata);
+    if (cocokInduk || cocokAnak.length || cocokCurah) statusFilter.push(statusInduk);
+    if (cocokCurah) statusFilter.push(statusCurah);
     statusFilter.push(...cocokAnak.map(statusBiasa));
-    const anak = cocokAnak.filter((v) => cocokStatus(statusBiasa(v)));
-    const induk = buatBaris(b, undefined, varian.length);
-    if (anak.length) return [{ nama: b.nama, baris: anak.map((v) => ({
-      ...buatBaris(v, v.kemasan ?? v.nama), kelompok: { id: b.id, induk },
-    })) }];
-    return cocokInduk && cocokStatus(statusBiasa(b))
-      ? [{ nama: b.nama, baris: [{ ...induk, induk: varian.length > 0 }] }] : [];
+    const induk = buatBaris(b, undefined, varian.length, rekap);
+    const anak = cocokAnak.filter((v) => cocokStatus(statusBiasa(v))).map((v) => buatBaris(v, v.kemasan ?? v.nama));
+    if (cocokCurah && cocokStatus(statusCurah)) anak.unshift({ ...buatBaris(b, "Belum dikemas"), id: b.id + "/curah" });
+    if (anak.length) return [{ nama: b.nama, baris: anak.map((baris) => ({ ...baris, kelompok: { id: b.id, induk } })) }];
+    return cocokInduk && cocokStatus(statusInduk) ? [{ nama: b.nama, baris: [{ ...induk, induk: true }] }] : [];
   });
   rows.sort((a, b) => balik ? b.nama.localeCompare(a.nama, "id") : a.nama.localeCompare(b.nama, "id"));
   const minus = [...totals.values()].filter((r) => r.saldo_akhir < 0).length;
@@ -383,7 +409,7 @@ export default function Page() {
               label="Status"
               statusBaris={statusFilter}
               tampilkanStatusTunggal
-              values={["Normal", "Menipis", "Minus"]}
+              values={["Normal", "Menipis", "Minus", "Kosong", "Menunggu packing"]}
               selected={status}
               onChange={setStatus}
             />
