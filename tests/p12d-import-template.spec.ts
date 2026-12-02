@@ -13,11 +13,16 @@ async function bukti(page: Page, nama: string) {
 }
 
 async function unduh(page: Page, dialog: Locator, jenis: "data-awal" | "resep") {
-  const unduhan = page.waitForEvent("download");
-  await dialog.getByRole("button", { name: "Unduh template (.xlsx)", exact: true }).click();
-  const hasil = await unduhan;
-  expect(hasil.suggestedFilename()).toBe("template-import-" + jenis + ".xlsx");
-  return readFile((await hasil.path())!);
+  return test.step("Unduh template " + jenis, async () => {
+    const tombol = dialog.getByRole("button", { name: "Unduh template (.xlsx)", exact: true });
+    await expect(tombol).toBeEnabled();
+    const [hasil] = await Promise.all([
+      page.waitForEvent("download", { timeout: 30_000 }),
+      tombol.click({ timeout: 15_000 }),
+    ]);
+    expect(hasil.suggestedFilename()).toBe("template-import-" + jenis + ".xlsx");
+    return readFile((await hasil.path())!);
+  }, { timeout: 45_000 });
 }
 
 test("P12d · isi ulang template data awal dan resep lalu import", async ({ page }) => {

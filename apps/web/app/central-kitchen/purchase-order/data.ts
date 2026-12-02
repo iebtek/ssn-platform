@@ -99,16 +99,8 @@ export async function daftarPO(id?: string, hanyaTersedia = false) {
   })).map((d) => dok(d));
 }
 
-const viewPembelian = (jenis: Jenis) => jenis === "po" ? "ck_purchase_order" : "ck_faktur";
-
-export async function bacaPencatat(jenis: Jenis, id: string) {
-  const { data } = await db().from(viewPembelian(jenis)).select("peran_pembuat").eq("id", id)
-    .maybeSingle().overrideTypes<{ peran_pembuat: Peran | null }, { merge: false }>();
-  return data?.peran_pembuat ? labelPeran[data.peran_pembuat] : undefined;
-}
-
 async function daftarPembelian(jenis: Jenis) {
-  const view = viewPembelian(jenis);
+  const view = jenis === "po" ? "ck_purchase_order" : "ck_faktur";
   const kolom = jenis === "po" ? kolomDok : kolomDok + ",po_id,nomor_supplier";
   let kolomTambahan = ["barang", "peran_pembuat"];
   const baca = (pilihan: string, a: number, b: number) =>
@@ -201,7 +193,8 @@ export type AksiDok = "lihat" | "hapus" | "ubah" | "final" | "void" | "cetak" | 
 
 export function aksiDok(jenis: Jenis, d: Dok): AksiDok[] {
   if (d.status === "Draf") return ["hapus", "ubah", "final"];
-  if (d.status === "Void") return jenis === "po" ? ["cetak"] : [];
+  const cetak = jenis === "po" && d.pencatat !== undefined ? ["cetak" as const] : [];
+  if (d.status === "Void") return cetak;
   if (jenis === "faktur") return ["void"];
-  return ["void", "cetak", ...(bisaFaktur(d) ? ["faktur" as const] : [])];
+  return ["void", ...cetak, ...(bisaFaktur(d) ? ["faktur" as const] : [])];
 }

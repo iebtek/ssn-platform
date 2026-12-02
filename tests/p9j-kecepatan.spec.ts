@@ -51,8 +51,9 @@ test("P9j · pesan simpan PO tampil sebelum daftar selesai diperbarui", async ({
   });
   try {
     await tombol("Simpan Draf").click();
-    await expect(page.getByRole("status").filter({ hasText: /PO-.* tersimpan\./ })).toBeVisible();
     await expect.poll(() => dibaca).toBe(true);
+    await expect(page.getByRole("status").filter({ hasText: /PO-.* tersimpan\./ })).toBeVisible();
+    await expect(tombol("Ubah")).toBeEnabled();
   } finally {
     lanjut();
   }

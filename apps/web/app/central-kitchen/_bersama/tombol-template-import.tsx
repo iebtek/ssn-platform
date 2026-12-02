@@ -15,8 +15,14 @@ export function TombolTemplateImport({ jenis, disabled, gagal }: {
       const tautan = document.createElement("a");
       tautan.href = url;
       tautan.download = "template-import-" + jenis + ".xlsx";
-      tautan.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      tautan.hidden = true;
+      document.body.append(tautan);
+      try {
+        tautan.click();
+      } finally {
+        tautan.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      }
     } catch {
       gagal("Template tidak bisa diunduh. Coba lagi.");
     }

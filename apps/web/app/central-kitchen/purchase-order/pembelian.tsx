@@ -15,7 +15,7 @@ import { usePagingDetail } from "../_bersama/paging-detail";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { Daftar } from "./daftar";
 
-import { bisaFaktur, aksiDok, hariIni, hapusDraf, bacaPencatat, barisDok, barisPO, katalog, daftarPO as ambilPO, masterPembelian, type AksiDok, type Baris, type Dok, type Jenis, type Katalog } from "./data";
+import { bisaFaktur, aksiDok, hariIni, hapusDraf, barisDok, barisPO, katalog, daftarPO as ambilPO, masterPembelian, type AksiDok, type Baris, type Dok, type Jenis, type Katalog } from "./data";
 
 const IsianPembelian = lazy(() => import("./isian-pembelian"));
 
@@ -254,9 +254,17 @@ function usePembelian({
     const k = await segarkanCacheDaftar(cacheDaftar, () => katalog(jenis));
     if (!aktif()) return;
     setData((lama) => lama === data ? k : lama);
-    if (layar !== "detail" || dialog || kunci.current) return;
     const d = k.daftar.find((item) => item.id === dok.id);
     if (!d) return;
+    if (layar !== "detail" || dialog || kunci.current) {
+      // Isi peran dari daftar segar tanpa mengganti isian yang sedang diedit.
+      if (dok.pencatat === undefined) {
+        setDok((lama) => lama.id === d.id && lama.pencatat === undefined
+          ? { ...lama, pencatat: d.pencatat }
+          : lama);
+      }
+      return;
+    }
     const items = await barisDok(jenis, d);
     if (aktif()) terapkanDetailSegar(dok, d, items);
   });
@@ -529,7 +537,6 @@ function usePembelian({
       const baru = {
         ...d,
         dibuat: d.dibuat || kosong().tanggal,
-        pencatat: d.id ? d.pencatat : await bacaPencatat(jenis, hasil.id!),
         id: hasil.id!,
         nomor: hasil.nomor!,
         status: hasil.status!,
