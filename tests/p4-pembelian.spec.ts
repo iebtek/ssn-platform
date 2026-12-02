@@ -1,8 +1,9 @@
 import { cekJarakCetak, cekWarnaCetak } from "./cek-jarak-cetak";
 import { pilihTanggal } from "./pilih-tanggal";
+import { mkdir } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect } from "@playwright/test";
+import { test, expect, type Locator } from "@playwright/test";
 import { terbuangDenganFoto, unggahFotoUji } from "./p5-foto-fixture.mjs";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
 
@@ -53,6 +54,16 @@ test("P4 · pembelian", async ({ page }, info) => {
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map((v) => [v.id, v.nodes.map((n) => [n.target, n.failureSummary])])).toEqual([]);
   }
+  async function cekPencatatCetak(cetak: Locator, nama: string) {
+    const pasangan = cetak.locator(".ck-info-cetak > div")
+      .filter({ has: page.getByText("Dibuat oleh", { exact: true }) });
+    await expect(pasangan.locator("dd")).toHaveText("Manager");
+    if (process.env.QA_SCREENSHOT === "p12g" && info.project.name.startsWith("chromium")) {
+      const folder = "docs/modul/produksi-ck/qa-screenshot/p12g";
+      await mkdir(folder, { recursive: true });
+      await page.screenshot({ path: folder + "/cetak-" + nama + "-" + page.viewportSize()?.width + ".png" });
+    }
+  }
   async function buat(path: string) {
     await page.goto(path);
     await siap(tombol("Buat Dokumen")).toBeEnabled();
@@ -96,6 +107,7 @@ test("P4 · pembelian", async ({ page }, info) => {
   await expect(page.getByLabel("Catatan", { exact: true })).toBeDisabled();
   const [draft] = await call("ck_purchase_order?supplier_id=eq." + sid);
   expect(draft.status).toBe("Draf");
+  expect(draft.peran_pembuat).toBe("manager");
   await expect(harga).toHaveValue("Rp111.213");
   expect((await call("ck_purchase_order_baris?po_id=eq." + draft.id))[0].harga_satuan).toBe(111213);
   await expect(tombol("Buat Faktur Pembelian")).toHaveCount(0);
@@ -115,6 +127,7 @@ test("P4 · pembelian", async ({ page }, info) => {
   await expect(page.locator(".po-cetak")).toContainText(draft.nomor);
   await expect(page.locator(".po-cetak img")).toBeVisible();
   const cetak = page.locator(".po-cetak");
+  await cekPencatatCetak(cetak, "po");
   await cekWarnaCetak(cetak);
   await expect(cetak.getByRole("columnheader")).toHaveText(["No", "Barang", "Jumlah", "Satuan", "Harga", "Subtotal"]);
   await cekJarakCetak(cetak.getByRole("table"), "Jumlah", "Satuan");
@@ -205,6 +218,7 @@ test("P4 · pembelian", async ({ page }, info) => {
   await page.emulateMedia({ media: "print" });
   const cetakFaktur = page.locator(".faktur-cetak");
   await cekWarnaCetak(cetakFaktur);
+  await cekPencatatCetak(cetakFaktur, "faktur");
   await expect(cetakFaktur).toContainText(nomorSupplier);
   await page.emulateMedia({ media: "screen" });
   const kartu = await call("ck_kartu_stok?item_id=eq." + bahan + "&tanggal=eq.2026-10-19");

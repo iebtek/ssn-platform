@@ -1,0 +1,16 @@
+.surat-jalan-cetak { display: none; }
+
+@media print {
+  @page ck-surat-jalan { size: 100mm 150mm; margin: 0; }
+  body:has(> .surat-jalan-cetak) > :not(.surat-jalan-cetak) { display: none !important; }
+  body:has(> .surat-jalan-cetak) { margin: 0; background: white; }
+  .surat-jalan-cetak { display: block; page: ck-surat-jalan; }
+  .surat-jalan-lembar {
+    display: block;
+    width: 100mm;
+    height: 150mm;
+    break-inside: avoid;
+    background: white;
+  }
+  .surat-jalan-lembar + .surat-jalan-lembar { break-before: page; }
+}

@@ -254,9 +254,17 @@ function usePembelian({
     const k = await segarkanCacheDaftar(cacheDaftar, () => katalog(jenis));
     if (!aktif()) return;
     setData((lama) => lama === data ? k : lama);
-    if (layar !== "detail" || dialog || kunci.current) return;
     const d = k.daftar.find((item) => item.id === dok.id);
     if (!d) return;
+    if (layar !== "detail" || dialog || kunci.current) {
+      // Isi peran dari daftar segar tanpa mengganti isian yang sedang diedit.
+      if (dok.pencatat === undefined) {
+        setDok((lama) => lama.id === d.id && lama.pencatat === undefined
+          ? { ...lama, pencatat: d.pencatat }
+          : lama);
+      }
+      return;
+    }
     const items = await barisDok(jenis, d);
     if (aktif()) terapkanDetailSegar(dok, d, items);
   });

@@ -1,4 +1,5 @@
 "use client";
+import { TombolTemplateImport } from "../_bersama/tombol-template-import";
 import { namaiPenjagaFokus } from "../_bersama/fokus";
 import { useId, useRef, useState } from "react";
 import { Button } from "@ssn/ui/components/button";
@@ -96,16 +97,16 @@ export function DialogImpor({
     }))));
   }
   async function periksa() {
-    if (!excel || !csv || sibuk) return;
+    if (!excel || sibuk) return;
     setSibuk(true);
     setError("");
     try {
       const { bacaImpor } = await import("./baca-impor");
-      const hasil = bacaImpor(await excel.arrayBuffer(), await csv.text());
+      const hasil = bacaImpor(await excel.arrayBuffer(), await csv?.text());
       await bacaBatas(hasil);
       setLap(hasil);
     } catch (e) {
-      setError(galat(e));
+      setError(galat(e).replace(/\bimpor\b/g, "import"));
     } finally {
       setSibuk(false);
     }
@@ -121,7 +122,7 @@ export function DialogImpor({
         throw new Error(error.message === pesanBatasNama ? pesanBatasNama : pesanGalatCK(error));
       }
       if (!data || typeof data !== "object" || Array.isArray(data))
-        throw new Error("Ringkasan impor tidak terbaca.");
+        throw new Error("Ringkasan import tidak terbaca.");
       window.dispatchEvent(new Event("ssn:mutasi-ck"));
       setHasil(
         "Dibuat " +
@@ -133,7 +134,7 @@ export function DialogImpor({
       );
       selesai();
     } catch (e) {
-      setError(galat(e));
+      setError(galat(e).replace(/\bimpor\b/g, "import"));
     } finally {
       setSibuk(false);
     }
@@ -155,15 +156,16 @@ export function DialogImpor({
       }}
     >
       <DialogContent ref={namaiPenjagaFokus} className="max-h-[85dvh] overflow-y-auto">
-        <DialogTitle>Impor data awal</DialogTitle>
+        <DialogTitle>Import data awal</DialogTitle>
         <DialogDescription>
-          {hasil ? "Hasil penyimpanan data induk." : "Periksa laporan kedua berkas sebelum menyimpan."}
+          {hasil ? "Hasil penyimpanan data induk." : "Periksa laporan berkas sebelum menyimpan."}
         </DialogDescription>
         {error && <PesanInduk gagal>{error}</PesanInduk>}
         {hasil ? (
           <PesanInduk>{hasil}</PesanInduk>
         ) : (
           <>
+            <TombolTemplateImport jenis="data-awal" disabled={sibuk} gagal={setError} />
             <PilihanBerkas
               label="Berkas stok (.xlsx)"
               accept=".xlsx"
@@ -172,8 +174,12 @@ export function DialogImpor({
               pilih={(file) => {
                 setExcel(file);
                 setLap(undefined);
+                setError("");
               }}
             />
+            <p className="text-sm text-muted-foreground">
+              Pakai tab Supplier di berkas stok, atau pilih berkas supplier (.csv) di bawah.
+            </p>
             <PilihanBerkas
               label="Berkas supplier (.csv)"
               accept=".csv"
@@ -182,6 +188,7 @@ export function DialogImpor({
               pilih={(file) => {
                 setCsv(file);
                 setLap(undefined);
+                setError("");
               }}
             />
             {lap ? (
@@ -214,11 +221,11 @@ export function DialogImpor({
                   </div>
                 )}
                 <Button disabled={sibuk || namaDitolak.length > 0} onClick={simpan}>
-                  Konfirmasi impor
+                  Konfirmasi import
                 </Button>
               </>
             ) : (
-              <Button disabled={!excel || !csv || sibuk} onClick={periksa}>
+              <Button disabled={!excel || sibuk} onClick={periksa}>
                 Periksa berkas
               </Button>
             )}

@@ -82,7 +82,7 @@ test.describe("Owner", () => {
       await btn(page, "Ya, hapus").click();
       await expect(page.getByRole("status").filter({ hasText: "dihapus" })).toBeVisible();
       await page.goto(base + "bahan-baku/");
-      await expect(btn(page, "Impor data awal")).toBeVisible();
+      await expect(btn(page, "Import data awal")).toBeVisible();
       await expect(btn(page, "Buat bahan baku")).toBeEnabled({ timeout: 20_000 });
       await btn(page, "Buat bahan baku").click();
       await page.getByLabel("Nama bahan").fill(nama);
@@ -195,7 +195,7 @@ test.describe("Owner", () => {
       await page.goto(base + "bahan-baku/");
 
       for (const ulang of [false, true]) {
-        await btn(page, "Impor data awal").click();
+        await btn(page, "Import data awal").click();
         const dialog = page.getByRole("dialog");
         await expect(dialog.getByText("Belum ada berkas", { exact: true })).toHaveCount(2);
         for (const [label, file] of [
@@ -214,7 +214,7 @@ test.describe("Owner", () => {
         await dialog.locator("summary").click();
         await expect(dialog.getByText(/Nama kembar/).first()).toBeVisible();
         if (!ulang) await cek(page);
-        await btn(page, "Konfirmasi impor").click();
+        await btn(page, "Konfirmasi import").click();
         await expect(dialog.getByRole("status")).toContainText(
           ulang
             ? "Dibuat 0 · Diperbarui 0 · Dilewati " + jumlah
@@ -334,7 +334,7 @@ test.describe("batas nama pada impor dan form", () => {
       });
       await page.goto(base + "bahan-baku/");
 
-      await btn(page, "Impor data awal").click();
+      await btn(page, "Import data awal").click();
       const dialog = page.getByRole("dialog");
       await dialog.locator('input[type="file"][aria-label="Berkas stok (.xlsx)"]').setInputFiles({
         name: "nama-panjang.xlsx",
@@ -350,7 +350,7 @@ test.describe("batas nama pada impor dan form", () => {
       await expect(dialog.getByRole("alert")).toContainText("Nama lebih dari 30 karakter");
       await expect(dialog.getByText("bahan · baris 3 · " + bahanPanjang + " · Nama lebih dari 30 karakter")).toBeVisible();
       await expect(dialog.getByText("produk · baris " + sumber.produk.length + " · " + produkPanjang + " · Nama lebih dari 30 karakter")).toBeVisible();
-      await expect(btn(page, "Konfirmasi impor")).toBeDisabled();
+      await expect(btn(page, "Konfirmasi import")).toBeDisabled();
       await cek(page);
     });
 
