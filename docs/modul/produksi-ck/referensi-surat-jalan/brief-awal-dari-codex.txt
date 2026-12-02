@@ -1,0 +1,34 @@
+Brief untuk Claude PM
+Struk Surat Jalan dari menu Penjualan · Central Kitchen
+Keputusan Owner, 1 Desember 2026
+
+Tujuan
+Tim CK dapat mencetak daftar barang yang dikirim ke outlet dari satu transaksi Penjualan. Penerima bisa mencocokkan jumlah dan satuan, lalu menandatangani lembar terakhir. Satu pengiriman menghasilkan satu dokumen yang bisa terdiri dari beberapa halaman.
+
+Acuan visual yang disetujui Owner
+Gunakan Surat-Jalan-100x150mm-v3-disetujui.pdf dalam paket ini. Owner mengonfirmasi versi ini setelah bingkai di sekeliling tulisan SNARA FOOD diubah menjadi hitam. PDF berukuran 100 × 150 mm, berisi 35 barang dan 4 halaman. Nomor contoh PJ-20261201-002. Untuk pengecekan berkas, SHA-256 PDF adalah 094d0b6e9596de963dc2553708b59a7908ec861926320fb2676ffd1005e14045.
+
+Keputusan produk dan alur
+• Format struk 100 × 150 mm khusus Surat Jalan pada Central Kitchen → Penjualan. Cetakan menu lain tetap mengikuti formatnya masing-masing.
+• PRD Produksi CK butir 185 saat ini menetapkan satu Nota Penjualan dengan harga dan belum mengakomodasi Surat Jalan terpisah. PM perlu mencatat keputusan Owner ini sebagai tambahan keluaran dari transaksi yang sama. Pertahankan Nota Penjualan A4 dengan harga dan alur berbagi Nota yang sudah ada.
+• Usulan alur untuk developer: pada aksi Cetak di daftar dan detail penjualan Final, sediakan pilihan “Nota Penjualan (A4)” dan “Surat Jalan (100 × 150 mm)”. Ikuti pola dialog yang sudah ada. Berlakukan peran dan status yang sama dengan cetak Penjualan saat ini.
+• Pakai nomor PJ, tanggal transaksi, pembeli, pencatat, catatan dan seluruh baris dari transaksi tersimpan. Gunakan identitas barang/varian dan satuan pada saat transaksi jika tersedia. Dari daftar maupun detail, pastikan rincian selesai dimuat sebelum membuka cetak. Cetak ulang menggunakan nomor yang sama.
+
+Isi dan tata letak
+• Dokumen hitam-putih, tegak, lebar 100 mm dan tinggi 150 mm untuk setiap halaman, dengan tepi sekitar 5 mm. Ikuti ukuran teks dan jarak pada PDF acuan. Target printer Xprinter XP-420B, 203 dpi.
+• Kop pertama memuat logo Snara, “CENTRAL KITCHEN”, judul “Surat Jalan”, nomor PJ dan tanggal. Tampilkan “Pembeli” dan “Dibuat oleh” sekali pada halaman pertama. “Dibuat oleh” mengambil pencatat transaksi tersimpan.
+• Halaman lanjutan menggunakan kop ringkas berisi logo, judul, nomor PJ dan tanggal. Ulangi kepala kolom “No”, “Barang”, “Jumlah”. Nama barang tebal, varian/isi di baris bawah bila tersedia, jumlah beserta satuan rata kanan. Pertahankan urutan transaksi dan penomoran barang lintas halaman. Gunakan format angka Indonesia.
+• Surat Jalan sepenuhnya tanpa nominal. Harga satuan, subtotal, diskon, pajak, total uang dan kolom rupiah tidak dicetak. Keluarkan bidang harga dari dokumen yang dibentuk agar angka uang juga tidak muncul sebagai teks tersembunyi dalam PDF.
+• Pada setiap lembar tampilkan “Halaman x dari y”. Lembar selain yang terakhir memuat petunjuk “Bersambung ke halaman …”. Lembar terakhir memuat catatan pengiriman bila terisi, serta dua tempat tanda tangan, “Diserahkan” dan “Diterima”. Tulisan “Contoh cetak” pada acuan hanya menandai data uji.
+• Satu transaksi menghasilkan satu pekerjaan cetak. Bagi halaman mengikuti tinggi isi, panjang nama/varian, catatan dan ruang tanda tangan. Jaga satu baris barang beserta variannya tetap utuh. Pada transaksi pendek, kop pembeli dan tanda tangan boleh tampil pada lembar yang sama. Empat halaman adalah hasil contoh, bukan batas panjang transaksi.
+• Gunakan aset logo-snara-struk-v3.png terlampir untuk struk ini. Aset diambil dari PDF yang disetujui. Empat sisi kotak ikon sendok terlihat utuh. Bidang dan bingkai di sekeliling tulisan SNARA FOOD berwarna hitam, hurufnya putih. Lebar logo sekitar 26 mm di halaman pertama dan 22 mm di halaman lanjutan.
+
+Rujukan kode untuk PM dan developer
+Mulai dari apps/web/app/central-kitchen/penjualan-ke-outlet/page.tsx, cetak.tsx dan nota.ts. Periksa pola aksi Cetak di _bersama/kirim-wa.tsx dan pekerjaan format cetak A4 dalam brief P12b-format-cetak-rupiah.md sebelum menentukan wilayah berkas. Batasi gaya ukuran kertas struk ke pekerjaan cetak Surat Jalan agar format A4 lain tetap berfungsi.
+
+Kriteria penerimaan di Staging
+1. Dari daftar dan detail transaksi Final yang sama, hasil Surat Jalan memuat data, urutan dan jumlah halaman yang sama. Cetak mengambil seluruh barang, termasuk yang berada di halaman tabel berikutnya. Cek pembatalan dan cetak ulang.
+2. Gunakan contoh-35-barang.json untuk membandingkan hasil dengan PDF acuan pada skala 100%. Halaman 1 berisi barang 01–08, halaman 2 berisi 09–18, halaman 3 berisi 19–28, dan halaman 4 berisi 29–35. Verifikasi empat lembar masing-masing berukuran 100 × 150 mm, semua barang tercetak tepat sekali, dan akhir dokumen memuat kedua tempat tanda tangan.
+3. Periksa satu transaksi pendek, transaksi yang tepat di batas pergantian halaman, serta nama/varian dan catatan panjang. Periksa jumlah pecahan dan barang tanpa varian. Tidak ada baris terpotong, tumpang tindih, lembar kosong, atau penomoran yang mengulang.
+4. Periksa teks hasil PDF. Pembeli dan pembuat hanya ada di lembar pertama, angka harga dan total rupiah tidak muncul di lembar mana pun. Bandingkan kop semua halaman dengan logo lampiran. Cek alur daftar dan detail pada HP 360 px dan laptop 1280 px, serta regresi cetak Nota A4.
+5. Owner menguji PDF empat halaman pada Xprinter XP-420B, kertas 100 × 150 mm, skala 100%, satu halaman per lembar. Periksa urutan lembar 1–4, posisi setiap awal lembar, keterbacaan, bingkai logo dan ruang tanda tangan. Saat brief ini dibuat, PDF contoh sudah diperiksa secara digital. Fitur aplikasi dan cetak fisik masih perlu diuji.

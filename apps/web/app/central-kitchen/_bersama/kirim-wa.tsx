@@ -7,6 +7,11 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 
 const DialogWA = lazy(() => import("./dialog-kirim-wa"));
 
+export type LampiranWA = { pesan: string; berkas: string } & (
+  { tampilanCetak: string; buatPdf?: never; format?: never } |
+  { tampilanCetak?: never; buatPdf: () => Promise<{ berkas: File; halaman: number }>; format: string }
+);
+
 export type DokumenWA = {
   judul: string;
   namaPenerima: string;
@@ -14,6 +19,7 @@ export type DokumenWA = {
   pesan: string;
   berkas: string;
   tampilanCetak: string;
+  pilihanLampiran?: { utama: string; label: string; alternatif: LampiranWA };
 };
 
 export function TindakanCetak({ cetak, voidDokumen, dokumen }: { cetak: () => void; voidDokumen?: () => void; dokumen: DokumenWA }) {

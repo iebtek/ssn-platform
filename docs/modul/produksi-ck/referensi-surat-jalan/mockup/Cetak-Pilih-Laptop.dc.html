@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Pilih dokumen cetak Penjualan</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#FAFAFA}
+input{font:inherit}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; background: #FAFAFA; color: #09090B; font-family: Geist, Inter, system-ui, sans-serif; font-size: 14px; display: flex; position: relative">
+<nav aria-label="Menu utama" style="width: 76px; display: flex; flex-direction: column; align-items: center; gap: 22px; padding-top: 18px">
+<span style="width: 36px; height: 36px; border-radius: 10px; background: #C8102E"></span>
+<span style="width: 18px; height: 18px; border: 2px solid #52525B; border-radius: 4px"></span>
+<span style="width: 18px; height: 18px; border: 2px solid #C8102E; border-radius: 4px"></span>
+<span style="width: 18px; height: 18px; border: 2px solid #52525B; border-radius: 4px"></span>
+</nav>
+<main style="flex-grow: 1; margin: 8px 8px 8px 0; background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; display: flex; flex-direction: column; overflow: hidden">
+<div style="height: 56px; border-bottom: 1px solid #E4E4E7; display: flex; align-items: center; gap: 10px; padding: 0 24px; color: #52525B"><span>Central Kitchen</span><span>›</span><span>Penjualan</span><span>›</span><span style="color: #09090B; font-weight: 600">PJ-20261201-002</span></div>
+<div style="padding: 20px 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 10px"><h1 style="margin: 0; font-size: 20px; font-weight: 600">Nota Penjualan PJ-20261201-002</h1><span style="font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 999px; background: #DCFCE7; color: #166534">Final</span><span style="flex-grow: 1"></span><button type="button" style="height: 38px; padding: 0 14px; border: 1px solid #E4E4E7; border-radius: 8px; background: #FFFFFF; font: inherit">⋯ Tindakan</button></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; border: 1px solid #E4E4E7; border-radius: 12px; padding: 16px">
+<span style="color: #52525B">Pembeli<br><b style="color: #09090B">Outlet Contoh 01</b></span><span style="color: #52525B">Tanggal<br><b style="color: #09090B">1 Des 2026</b></span><span style="color: #52525B">Dibuat oleh<br><b style="color: #09090B">Inventory</b></span><span style="color: #52525B">Barang<br><b style="color: #09090B">35 baris</b></span>
+</div>
+<div style="border: 1px solid #E4E4E7; border-radius: 12px; height: 420px; background: #FFFFFF"></div>
+</div>
+</main>
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,0.5)"></div>
+<div role="alertdialog" aria-label="Cetak dokumen penjualan" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 512px; box-sizing: border-box; background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.15)">
+<div style="display: flex; flex-direction: column; gap: 6px"><h2 style="margin: 0; font-size: 18px; font-weight: 600">Cetak PJ-20261201-002</h2><p style="margin: 0; color: #71717A">Pilih dokumen yang akan dicetak.</p></div>
+<div role="radiogroup" aria-label="Dokumen" style="display: flex; flex-direction: column; gap: 10px">
+<label style="display: flex; gap: 12px; align-items: flex-start; border: 1px solid #E4E4E7; border-radius: 10px; padding: 12px 14px"><span style="width: 16px; height: 16px; border: 1px solid #A1A1AA; border-radius: 999px; margin-top: 2px; flex: none"></span><span style="display: flex; flex-direction: column; gap: 2px"><b>Nota Penjualan</b><span style="color: #71717A; font-size: 13px">A4 · dengan harga dan total. Untuk arsip dan tagihan.</span></span></label>
+<label style="display: flex; gap: 12px; align-items: flex-start; border: 2px solid #C8102E; border-radius: 10px; padding: 11px 13px; background: #FEF2F2"><span style="width: 16px; height: 16px; border: 5px solid #C8102E; box-sizing: border-box; border-radius: 999px; margin-top: 2px; flex: none"></span><span style="display: flex; flex-direction: column; gap: 2px"><b>Surat Jalan</b><span style="color: #71717A; font-size: 13px">Struk 100 × 150 mm · tanpa harga. Dibawa bersama barang dan ditandatangani penerima.</span></span></label>
+</div>
+<p style="margin: 0; font-size: 12px; color: #52525B; background: #F4F4F5; border-radius: 8px; padding: 8px 10px; line-height: 1.5">Di dialog cetak pilih printer <b>Xprinter</b>, kertas <b>100 × 150 mm</b>, skala <b>100%</b>. Perkiraan 4 lembar.</p>
+<div style="display: flex; justify-content: flex-end; gap: 8px"><button type="button" style="height: 38px; padding: 0 16px; border-radius: 8px; border: 1px solid #E4E4E7; background: #FFFFFF; font: inherit">Batal</button><button type="button" style="height: 38px; padding: 0 16px; border-radius: 8px; border: 0; background: #C8102E; color: #FFFFFF; font: inherit; font-weight: 600">Ya, Lanjutkan</button></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

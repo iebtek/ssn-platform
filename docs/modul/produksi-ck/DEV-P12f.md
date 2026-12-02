@@ -1,0 +1,8 @@
+# DEV P12f — Surat Jalan Penjualan
+
+- Daftar dan detail Penjualan Final memakai AlertDialog yang sama untuk memilih Nota Penjualan A4 atau Surat Jalan. Nota tetap terpilih saat dialog dibuka. Bilah aksi HP mengikuti dua tombol 44 px di mockup, dengan komponen dialog dan token CK yang sudah dipakai Penjualan.
+- Dialog WhatsApp memakai panel bawah dan kartu PDF yang sudah dipakai Nota dan PO. Pilihan lampiran hanya diaktifkan oleh Penjualan. Surat Jalan mengganti nama berkas, ukuran, jumlah halaman dan pesan.
+- Cetak browser dan PDF WhatsApp memakai pembagian lembar yang sama. Ukuran kertas, posisi logo dan batas halaman mengacu PDF v3. Cetak browser memakai aturan ukuran kertas bernama khusus Surat Jalan. Di HP yang mendukung berbagi berkas, tombol Cetak membuka menu bagikan PDF agar Inventory bisa memilih aplikasi printer.
+- Isi Surat Jalan dibentuk dari seluruh baris transaksi tersimpan. Model cetak hanya menerima identitas barang, jumlah dan satuan. Cetak dan WhatsApp menunggu pemuatan awal katalog selesai. Nama induk dan varian dipisah bila katalog masih cocok dengan nama utuh yang tersimpan. Bila katalog gagal dimuat, sudah berbeda, atau entrinya sudah hilang, cetak menampilkan nama utuh dari transaksi. Skema penjualan menyimpan nama utuh tanpa bidang varian tersendiri.
+- Baris panjang dibungkus dan tetap pada satu lembar. Catatan yang melebihi ruang satu lembar berlanjut, dan tanda tangan berada di lembar terakhir. Jika font PDF standar tidak memiliki aksara tertentu, hanya baris teks tersebut yang digambar memakai font browser.
+- Tes lintas browser memakai 35 barang acuan, fixture database lokal yang dibersihkan setelah pengujian, dan nomor PJ unik agar tidak bentrok dengan nota lokal. Tidak ada migrasi atau perubahan hak akses.

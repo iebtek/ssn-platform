@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "next dev",
     "typecheck": "next typegen && tsc -p tsconfig.json",
-    "test": "node --test dialog-seragam.test.mjs isian-angka-satu-pintu.test.mjs app/central-kitchen/_bersama/format-isian-angka.test.mjs",
+    "test": "node --test dialog-seragam.test.mjs isian-angka-satu-pintu.test.mjs app/central-kitchen/_bersama/format-isian-angka.test.mjs app/central-kitchen/penjualan-ke-outlet/surat-jalan.test.mjs",
     "build": "next build"
   },
   "dependencies": {
