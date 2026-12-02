@@ -34,3 +34,15 @@
   .cetak .tandaTanganRencana p { border-top: 1px solid; padding-top: 2mm; text-align: center; }
   .kelompokCetak { font-weight: bold; break-after: avoid; }
 }
+
+@media (width < 640px) {
+  .log:has(.packingHP) :global([data-isian]) { display: contents; }
+  .log:has(.packingHP) :global([data-ringkasan]) { order: 1; }
+  .catatanPacking { order: 2; }
+  .packingHP :global([data-slot="table"] tbody td input[data-slot="input"]:not([type="checkbox"]):not([type="radio"]):not([type="file"])) {
+    min-height: calc(var(--spacing) * 11);
+  }
+  .packingHP :global(tbody > tr > td:first-child:not([colspan])) { grid-column: 1 / -1; }
+  .packingHP :global(tbody > tr > td:first-child:not([colspan]) > span[aria-hidden]) { display: none; }
+  .packingHP :global(tbody > tr > td:nth-child(n + 4)) { display: flex; flex-wrap: wrap; gap: calc(var(--spacing) * 1); align-items: baseline; text-align: left; }
+}

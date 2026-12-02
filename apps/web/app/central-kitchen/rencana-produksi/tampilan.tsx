@@ -39,11 +39,11 @@ export function Kembali({ href, judul, aksi }: { href: string; judul: string; ak
   </a>;
 }
 
-export function Angka({ label, nilai, ubah, disabled, id, desimal = 3 }: {
-  desimal?: number; label: string; nilai: string; ubah: (nilai: string) => void; disabled?: boolean; id?: string;
+export function Angka({ label, nilai, ubah, disabled, id, desimal = 3, galat }: {
+  desimal?: number; label: string; nilai: string; ubah: (nilai: string) => void; disabled?: boolean; id?: string; galat?: boolean;
 }) {
   return <InputAngka id={id} aria-label={label} value={nilai} disabled={disabled} desimal={desimal}
-    className={latarIsian + " text-right tabular-nums"}
+    aria-invalid={galat} className={latarIsian + " text-right tabular-nums"}
     ubah={ubah} />;
 }
 

@@ -68,7 +68,7 @@ insert into simpan select 'baris-utama',b from jsonb_array_elements(ck_rencana(j
 insert into simpan values ('log',pg_temp.masak());
 select is((select (data->>'modal_aktual_per_satuan')::numeric from simpan where nama='log'),8.8::numeric,'modal aktual dari stok bahan');
 select is((select (data#>>'{peringatan,0,saldo_sesudah}')::numeric from simpan where nama='log'),-80::numeric,'bahan minus diterima dengan peringatan');
-select throws_ok('select pg_temp.masak()','P0001','Baris Rencana sudah memiliki Log.','satu Log untuk baris Rencana');
+select throws_ok('select pg_temp.masak()','P0001','Batch masak melebihi sisa batch Rencana.','tidak boleh memasak melebihi batch Rencana');
 select throws_ok($$select ck_simpan_rencana(jsonb_build_object('id',pg_temp.simpan_id('rp'),'tanggal',pg_temp.hari(),
   'baris',jsonb_build_array(jsonb_build_object('produk_id',pg_temp.id('utama'),'batch',2))))$$,
   'P0001','Rencana terkunci oleh Log tersimpan.','baris sudah dimasak terkunci');
@@ -105,7 +105,7 @@ select set_eq($$select unnest(barang) from ck_stok_terbuang where id=pg_temp.sim
   $$select nama::text from ck_produk where id in (pg_temp.id('utama'),pg_temp.simpan_id('varian'))$$,
   'kolom barang memuat nama produk curah dan varian');
 select throws_ok($$select ck_void_terbuang(jsonb_build_object('id',pg_temp.simpan_id('qc'),'alasan_void','Uji'))$$,
- 'P0001','Stok Terbuang Gagal QC hanya dapat di-Void lewat Log Produksi.','QC hanya dapat di-Void dari Log');
+ 'P0001','Stok Terbuang Tidak layak hanya dapat di-Void lewat Log Produksi.','QC hanya dapat di-Void dari Log');
 select is((select harga_modal::numeric from ck_stok_saldo where item_id=pg_temp.simpan_id('varian')),
  90::numeric,'modal kemasan memakai harga curah dan komposisi saat packing');
 select ck_simpan_packing(jsonb_build_object('id',pg_temp.simpan_id('kejadian'),'log_id',pg_temp.simpan_id('log'),

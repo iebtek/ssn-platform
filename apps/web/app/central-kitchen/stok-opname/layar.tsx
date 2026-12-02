@@ -477,7 +477,7 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
                   ...(kolomDok.includes("Barang") ? [
                     <div key="barang" className="grid gap-1">
                       <SelBarang barang={d.barang?.filter((b): b is string => b !== null) ?? []} cari={nomor} />
-                      {d.otomatis_qc && <span className="text-sm text-muted-foreground">Gagal QC · <RujukanQC dokumen={d} /></span>}
+                      {d.otomatis_qc && <span className="text-sm text-muted-foreground">Tidak layak · <RujukanQC dokumen={d} /></span>}
                     </div>,
                   ] : []),
                   ...(kolomDok.includes("Total barang") ? [d.barang ? formatNumber(d.barang.length) : "—"] : []),

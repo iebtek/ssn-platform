@@ -25,7 +25,7 @@ export function CetakLog({ nomor, produk, tanggal, pic, status, bagian, jumlahFo
         <div><dt>Tanggal masak</dt><dd>{tanggal}</dd></div>
         <div><dt>PIC</dt><dd>{pic || "—"}</dd></div>
         <div><dt>Status</dt><dd>{status}</dd></div>
-        <div><dt className="sr-only">Bukti QC</dt><dd>Foto QC: {jumlahFoto} foto</dd></div>
+        <div><dt className="sr-only">Bukti produksi</dt><dd>Foto: {jumlahFoto} foto</dd></div>
       </dl>
       {bagian.map(({ judul, kolom, angka, baris }) => (
         <section key={judul}>

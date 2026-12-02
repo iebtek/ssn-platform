@@ -107,9 +107,9 @@ test("koreksi masak Produk, hasil sampingan, minus packing, dan rujukan QC dua a
   await simpanMasak();
   await expect(page.getByRole("status").filter({ hasText: "Koreksi hasil masak tersimpan" })).toBeVisible();
 
-  await page.getByRole("textbox", { name: "Dipacking " + uji.namaPacking, exact: true }).fill("60");
-  await page.getByRole("textbox", { name: "Tidak lolos QC " + uji.namaPacking, exact: true }).fill("2");
-  await page.getByRole("textbox", { name: "Catatan QC", exact: true }).fill("Segel contoh bocor");
+  await page.getByRole("textbox", { name: "Layak jual " + uji.namaPacking, exact: true }).fill("58");
+  await page.getByRole("textbox", { name: "Tidak layak " + uji.namaPacking, exact: true }).fill("2");
+  await page.getByRole("textbox", { name: "Catatan", exact: true }).fill("Segel contoh bocor");
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC", "base64");
   await page.locator('input[type="file"][aria-label="Foto QC"]').setInputFiles({ name: "qc.png", mimeType: "image/png", buffer: png });
   await expect(page.getByRole("img", { name: "Foto QC 1" })).toBeVisible();
@@ -125,7 +125,7 @@ test("koreksi masak Produk, hasil sampingan, minus packing, dan rujukan QC dua a
   await expect(page.getByRole("heading", { name: "Stok Terbuang", exact: false })).toBeVisible();
   const baris = page.getByRole("row").filter({ hasText: uji.namaPacking });
   await expect(baris.getByRole("textbox", { name: /^Jumlah / })).toHaveValue("2");
-  await expect(baris.getByRole("textbox", { name: /^Alasan / })).toHaveValue("Gagal QC");
+  await expect(baris.getByRole("textbox", { name: /^Alasan / })).toHaveValue("Tidak layak");
   await bukti(page, "detail-qc");
   await page.getByRole("link", { name: /^Log LP-/ }).click();
   await expect(tautan).toBeVisible();

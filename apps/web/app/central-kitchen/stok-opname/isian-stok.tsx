@@ -24,7 +24,7 @@ import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { ProductFilter } from "../inventori-stok/filter";
 import { angka, LabelStatus as StatusDokumen, formLayout, Ringkasan, Tabel, kartu } from "../inventori-stok/tampilan";
 import { baru, fisik, units } from "./transaksi";
-const alasan = ["Kedaluwarsa", "Rusak", "Gagal QC", "Lainnya"];
+const alasan = ["Kedaluwarsa", "Rusak", "Tidak layak", "Lainnya"];
 const latarIsian = "bg-background dark:bg-background";
 
 const kolomOpname = ["Barang", "Stok Sistem", "Stok Fisik"];

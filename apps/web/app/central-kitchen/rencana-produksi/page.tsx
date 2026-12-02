@@ -51,7 +51,8 @@ export default function RencanaProduksi() {
   const dasar = (daftar.data ?? []).map(({ id, tanggal, status, baris }) => {
     const aktif = baris.filter((r) => !r.void);
     const produk = aktif.length ? aktif : baris;
-    const dimasak = (logs.data ?? []).filter((l) => !l.alasanVoid && aktif.some((r) => r.id === l.rencanaId)).length;
+    const dimasak = (logs.data ?? []).filter((l) => !l.alasanVoid && aktif.some((r) => r.id === l.rencanaId))
+      .reduce((total, l) => total + l.masak.batch, 0);
     const tahap = status !== "Aktif" ? status : dimasak ? "Berjalan" : "Direncanakan";
     return { id, tanggal, produk, dimasak, tahap, batch: jumlahRencana(produk.map((r) => r.batch)) } as const;
   }).filter((r) => (!periode[0] || r.tanggal >= periode[0] && r.tanggal <= periode[1]) &&
@@ -86,7 +87,7 @@ export default function RencanaProduksi() {
         return {
           id: r.id,
           sel: [tanggalTampil, <SelBarang key="produk" barang={r.produk.map((p) => dataBarang(katalog, p.produk).nama)} cari={cari} />,
-            jumlah, formatNumber(r.batch), formatNumber(r.dimasak) + "/" + jumlah, <LencanaRencana key="status" status={r.tahap} />],
+            jumlah, formatNumber(r.batch), formatNumber(r.dimasak) + "/" + formatNumber(r.batch) + " batch", <LencanaRencana key="status" status={r.tahap} />],
           aksi: <AksiBaris nama={"rencana " + tanggalTampil} jumlahMaks={1} tindakan={[{ nama: "Lihat", ikon: Eye, jalankan: lihat }]} />,
         };
       })} />
