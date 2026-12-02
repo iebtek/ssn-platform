@@ -72,7 +72,7 @@ tesHarga("Harga Produk dan Atur Barang memakai kelompok varian, form memakai nam
   }, inventory.origins[0].localStorage);
   await page.goto(ck + "penjualan-ke-outlet/");
   await tombol(page, "Buat dokumen").click();
-  await expect(tombol(page, "Tindakan")).toHaveCount(0);
+  await expect(tombol(page, "Kirim ke WA")).toHaveCount(0);
   await tombol(page, "Atur Barang").click();
   const pilih = page.getByRole("dialog", { name: "Atur Barang" });
   const kelompok = pilih.getByRole("row").filter({ hasText: /\[Contoh\] Minyak BawangBumbu/ });
@@ -104,10 +104,9 @@ tesInventory("Nota mengirim PDF dan pesan sesuai perangkat", async ({ page, hasT
   await master;
   await tombol(page, "Aksi PJ-20261129-002").click();
   await page.getByRole("menuitem", { name: "Lihat detail", exact: true }).click();
-  await tombol(page, "Tindakan").click();
-  await expect(page.getByRole("menuitem")).toHaveText(["Void", "Cetak", "Kirim ke WA"]);
+  await expect(page.getByRole("region", { name: "Ringkasan" }).getByRole("button")).toHaveText(["Void", "Kirim ke WA", "Cetak"]);
   await bukti(page, info, "menu-nota");
-  await page.getByRole("menuitem", { name: "Kirim ke WA" }).click();
+  await tombol(page, "Kirim ke WA").click();
   const dialog = page.getByRole("dialog", { name: "Kirim Nota ke WhatsApp" });
   const penerima = dialog.getByRole("textbox", { name: /Penerima/ });
   await expect(penerima).toHaveValue("");
@@ -167,11 +166,10 @@ test("PO memakai nomor Supplier dan mengunduh PDF saat membuka WhatsApp di brows
     });
     await page.goto(ck + "purchase-order/?id=" + draf.id);
     await expect(tombol(page, "Ubah")).toBeVisible();
-    await expect(tombol(page, "Tindakan")).toHaveCount(0);
+    await expect(tombol(page, "Kirim ke WA")).toHaveCount(0);
     await page.goto(ck + "purchase-order/?id=" + po.id);
-    await tombol(page, "Tindakan").click();
-    await expect(page.getByRole("menuitem")).toHaveText(["Void", "Cetak", "Kirim ke WA"]);
-    await page.getByRole("menuitem", { name: "Kirim ke WA" }).click();
+    await expect(page.getByRole("region", { name: "Ringkasan" }).getByRole("button")).toHaveText(["Void", "Kirim ke WA", "Cetak", "Buat Faktur Pembelian"]);
+    await tombol(page, "Kirim ke WA").click();
     const dialog = page.getByRole("dialog", { name: "Kirim " + po.nomor + " ke WhatsApp" });
     await expect(dialog.getByRole("textbox", { name: /Penerima/ })).toHaveValue(teleponContoh);
     await expect(dialog.getByRole("textbox", { name: "Pesan" })).toHaveValue(

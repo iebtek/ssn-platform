@@ -43,10 +43,9 @@ test("Pembeli dari database dipakai di Nota dan WhatsApp, lalu dinonaktifkan", a
   await page.getByRole("checkbox", { name: /Minyak Bawang Botol 150 ml$/ }).check();
   await tombol(page, "Terapkan").click();
   await page.getByLabel("Jumlah [Contoh] Minyak Bawang Botol 150 ml").fill("1");
-  await tombol(page, "Final").click();
+  await tombol(page, "Simpan Final").click();
   await tombol(page, "Ya, Simpan").click();
-  await tombol(page, "Tindakan").click();
-  await page.getByRole("menuitem", { name: "Kirim ke WA" }).click();
+  await tombol(page, "Kirim ke WA").click();
   const wa = page.getByRole("dialog", { name: "Kirim Nota ke WhatsApp" });
   await expect(wa.getByRole("textbox", { name: /Penerima/ })).toHaveValue(telepon);
   await expect(wa.getByRole("status")).toContainText("A4");

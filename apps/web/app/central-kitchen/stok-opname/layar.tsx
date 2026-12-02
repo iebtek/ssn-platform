@@ -1,15 +1,14 @@
 "use client";
-import { tombolUtamaHP } from "../_bersama/kelas-tabel";
 import { useInfoTelatInput } from "../_bersama/info-telat-input";
 import { AksiBaris } from "../_bersama/aksi-baris";
 import { SelBarang } from "../_bersama/sel-barang";
 import { BilahFilter } from "../_bersama/bilah-filter";
 import { GalatMuat, GarisMemuat, KerangkaMuat } from "../_bersama/muat";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Eye, Plus, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { galatKoneksiCK, jalankanCK } from "@ssn/db";
 import { formatNumber, parseNonNegativeNumber } from "@ssn/domain";
-import { Button } from "@ssn/ui/components/button";
+import { TombolAksi, ikonAksi } from "../_bersama/tombol-aksi";
 import { Input } from "../../gaya/b/_ui/input";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { bersihkanFoto } from "../stok-terbuang/berkas";
@@ -413,10 +412,7 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
                 : "Riwayat pengeluaran barang terbuang"}
             </p>
           </div>
-          <Button className={tombolUtamaHP} onClick={() => form()} disabled={sibuk || !docs.data}>
-            <Plus />
-            Buat dokumen
-          </Button>
+          <TombolAksi aksi="tambah" utama onClick={() => form()} disabled={sibuk || !docs.data}>Buat dokumen</TombolAksi>
         </header>
         {pesan}
         <BilahFilter
@@ -486,21 +482,21 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
                     : []),
                   d.status === "Void" || (d.otomatis_qc) ? (
                     <AksiBaris key="aksi" nama={d.nomor} jumlahMaks={1} tindakan={[
-                      { nama: "Lihat detail", ikon: Eye, jalankan: () => arah(d.id) },
+                      { nama: "Lihat detail", ikon: ikonAksi.lihat, jalankan: () => arah(d.id) },
                     ]} />
                   ) : (
                     <Aksi
                       key="aksi"
                       nama={d.nomor}
                       pilihan={[
-                        { label: "Lihat detail", href: "?id=" + d.id },
+                        { label: "Lihat detail", ikon: "lihat", href: "?id=" + d.id },
                         ...(d.status === "Draf"
                           ? [
-                              { label: "Hapus", buka: () => aksi("hapus", d) },
-                              { label: "Ubah", buka: () => void ubahDariDaftar(d) },
-                              { label: "Simpan Final", buka: () => aksi("final", d) },
+                              { label: "Hapus", ikon: "hapus" as const, buka: () => aksi("hapus", d) },
+                              { label: "Ubah", ikon: "ubah" as const, buka: () => void ubahDariDaftar(d) },
+                              { label: "Simpan Final", ikon: "simpan" as const, buka: () => aksi("final", d) },
                             ]
-                          : [{ label: "Void", buka: () => aksi("void", d) }]),
+                          : [{ label: "Void", ikon: "void" as const, buka: () => aksi("void", d) }]),
                       ]}
                     />
                   ),
@@ -514,6 +510,14 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
       </section>
     );
   const list = "/central-kitchen/stok-" + jenis + "/";
+  function batalEdit() {
+    if (!id) return arah("");
+    setEdit(false);
+    setGalat("");
+    setGalatBaris({});
+    setFotoWajib([]);
+    setSukses("");
+  }
   const kembali =
     edit && id ? (
       <Kembali
@@ -524,13 +528,7 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
           (asalStok ? "&stok=" + encodeURIComponent(asalStok) : "")
         }
         asal={"Detail " + nama}
-        buka={() => {
-          setEdit(false);
-          setGalat("");
-          setGalatBaris({});
-          setFotoWajib([]);
-          setSukses("");
-        }}
+        buka={batalEdit}
       />
     ) : asalStok ? (
       <Kembali
@@ -554,7 +552,7 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
       </section>
     );
   return <Suspense fallback={<KerangkaMuat kolom={kolomDaftar} />}>
-    <IsianStok {...isian} kembali={kembali} />
+    <IsianStok {...isian} kembali={kembali} batalEdit={batalEdit} />
     <KonfirmasiStok {...konfirmasi} />
   </Suspense>;
 }

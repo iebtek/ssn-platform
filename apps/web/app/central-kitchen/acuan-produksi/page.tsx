@@ -3,8 +3,8 @@
 import { DialogHapus } from "../_bersama/dialog-konfirmasi";
 
 import { useState } from "react";
-import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
+import { TombolAksi, ikonAksi } from "../_bersama/tombol-aksi";
 import { alasanHapusAcuan, formatNumber, validasiResepAcuan } from "@ssn/domain";
 import { useAkses } from "../../masuk/sesi";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
@@ -16,7 +16,7 @@ import { ProductFilter } from "../_bersama/filter";
 import { PesanInduk } from "../_bersama/induk";
 import { Status } from "../_bersama/status";
 import { TeksSel } from "../_bersama/tabel-dasar";
-import { judulHalaman, TabelCK, tombolUtamaHP } from "../_bersama/tabel";
+import { judulHalaman, TabelCK } from "../_bersama/tabel";
 import { GalatMuat } from "../_bersama/muat";
 import { DetailResep } from "./detail";
 import { cariNama, UmpanAcuan } from "./form";
@@ -226,9 +226,9 @@ export default function AcuanProduksi() {
         <span key="hasil" className="inline-block min-w-28 whitespace-nowrap">{tampil ? Number.isFinite(tampil.hasil) ? formatNumber(tampil.hasil) + " " + p.satuan : "—" : "—"}</span>,
         <span key="draf" data-acuan-draf className="flex min-w-24 items-center justify-center whitespace-nowrap">{draf ? <Status nilai="Draf" /> : "—"}</span>],
       aksi: <AksiBaris nama={p.nama} jumlahMaks={2} tindakan={[
-        ...(tampil ? [{ nama: "Lihat", ikon: Eye, jalankan: () => void bukaTersimpan(p, tampil) }] : []),
-        ...(!tampil && bolehAktifkan ? [{ nama: "Hapus", ikon: Trash2, jalankan: () => mulaiHapus(p.id) }] : []),
-        { nama: "Ubah", ikon: Pencil, jalankan: () => masukEdit(p) },
+        ...(tampil ? [{ nama: "Lihat", ikon: ikonAksi.lihat, jalankan: () => void bukaTersimpan(p, tampil) }] : []),
+        ...(!tampil && bolehAktifkan ? [{ nama: "Hapus", ikon: ikonAksi.hapus, jalankan: () => mulaiHapus(p.id) }] : []),
+        { nama: "Ubah", ikon: ikonAksi.ubah, jalankan: () => masukEdit(p) },
       ]} />,
     }];
   });
@@ -246,23 +246,22 @@ export default function AcuanProduksi() {
       ubahProduk={(patch) => setDetail((asal) => asal && { ...asal, produk: { ...asal.produk, ...patch } })}
       ubahVersi={(patch) => setDetail((asal) => asal && { ...asal, versi: { ...asal.versi, ...patch } })}
       aksi={<>
-        {drafTersimpan && <Button className={tombolUtamaHP + " text-red-900 dark:text-red-200"} variant="outline" onClick={() => bukaDialog("hapus-draf")}>Hapus</Button>}
-        {!detail.edit && detail.versi.status === "Aktif" && bolehAktifkan && <Button
-          className={tombolUtamaHP + " text-red-900 dark:text-red-200"} variant="outline" onClick={() => mulaiHapus(detail.produk.id)}>Hapus</Button>}
-        {detail.produk.kode && <Button className={tombolUtamaHP} variant="outline" onClick={() => setCetak(true)}>Cetak kartu resep</Button>}
+        {drafTersimpan && <TombolAksi aksi="hapus" onClick={() => bukaDialog("hapus-draf")}>Hapus</TombolAksi>}
+        {!detail.edit && detail.versi.status === "Aktif" && bolehAktifkan && <TombolAksi aksi="hapus" onClick={() => mulaiHapus(detail.produk.id)}>Hapus</TombolAksi>}
+        {detail.produk.kode && <TombolAksi aksi="cetak" utama={!detail.edit && detail.versi.status === "Diganti"} onClick={() => setCetak(true)}>Cetak</TombolAksi>}
         {detail.edit
-          ? <Button className={tombolUtamaHP} variant={bolehAktifkan ? "outline" : "default"} disabled={sibuk || !katalogData.data} onClick={() => void simpan(false)}>Simpan Draf</Button>
-          : detail.versi.status !== "Diganti" && <Button className={tombolUtamaHP} onClick={() => masukEdit(detail.produk)}>Ubah</Button>}
-        {detail.edit && bolehAktifkan && <Button className={tombolUtamaHP} disabled={sibuk} onClick={() => {
+          ? <TombolAksi aksi="draf" utama={!bolehAktifkan} disabled={sibuk || !katalogData.data} onClick={() => void simpan(false)}>Simpan Draf</TombolAksi>
+          : detail.versi.status !== "Diganti" && <TombolAksi aksi="ubah" utama onClick={() => masukEdit(detail.produk)}>Ubah</TombolAksi>}
+        {detail.edit && bolehAktifkan && <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={() => {
           setAlasan(versiPertama ? "Versi pertama" : "");
           bukaDialog("aktif");
-        }}>Aktifkan</Button>}
+        }}>Aktifkan</TombolAksi>}
       </>} /> : <section className="flex min-w-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="grid gap-1"><h1 className={judulHalaman}>{judul}</h1></div>
         <div className="flex gap-2">
-          {owner && <Button variant="outline" disabled={!katalogData.data || !produkData.data} onClick={() => setImpor(true)}>Import resep</Button>}
-          {bolehAktifkan && <Button className={tombolUtamaHP} disabled={sibuk || !katalogData.data} onClick={buat}><Plus />Acuan Baru</Button>}
+          {owner && <TombolAksi aksi="import" disabled={!katalogData.data || !produkData.data} onClick={() => setImpor(true)}>Import resep</TombolAksi>}
+          {bolehAktifkan && <TombolAksi aksi="tambah" utama disabled={sibuk || !katalogData.data} onClick={buat}>Acuan Baru</TombolAksi>}
         </div>
       </div>
       {umpan}
@@ -306,7 +305,7 @@ export default function AcuanProduksi() {
         </label>}
         <DialogFooter>
           <Button variant="outline" onClick={() => setDialog(undefined)}>Batal</Button>
-          <Button className={tombolUtamaHP} disabled={sibuk || !katalogData.data} onClick={() => void simpan(true)}>Aktifkan versi</Button>
+          <TombolAksi aksi="simpan" utama disabled={sibuk || !katalogData.data} onClick={() => void simpan(true)}>Aktifkan versi</TombolAksi>
         </DialogFooter>
       </DialogContent>
     </Dialog>}

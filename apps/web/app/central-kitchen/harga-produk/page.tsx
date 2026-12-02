@@ -1,8 +1,9 @@
 "use client";
 
+import { AngkaBilah } from "../_bersama/angka-bilah";
 import { bolehUbahHargaJual, marginPenjualan } from "@ssn/domain";
 import { useState } from "react";
-import { Button } from "@ssn/ui/components/button";
+import { TombolAksi, TombolBilah } from "../_bersama/tombol-aksi";
 import { Input } from "../../gaya/b/_ui/input";
 import { useAkses } from "../../masuk/sesi";
 import { Angka } from "../bahan-baku/angka";
@@ -10,7 +11,7 @@ import { ProductFilter } from "../_bersama/filter";
 import { formatRupiah } from "../_bersama/isian";
 import { GalatMuat } from "../_bersama/muat";
 import { PesanInduk } from "../_bersama/induk";
-import { judulHalaman, ringkasanKelas, TabelCK, tombolUtamaHP } from "../_bersama/tabel";
+import { judulHalaman, ringkasanKelas, TabelCK } from "../_bersama/tabel";
 import { angka, jenisBarang, kategoriBarang, kelompokJual, type IdBarang } from "../penjualan-ke-outlet/nota";
 import { useKatalogPenjualan } from "../penjualan-ke-outlet/sesi";
 import { jenisItem, mutasiPenjualan } from "../penjualan-ke-outlet/data";
@@ -114,13 +115,13 @@ export default function HargaProduk() {
           ] };
         }))} />
       {perubahan.length > 0 && <section className={ringkasanKelas} aria-label="Harga berubah">
-        <p className="flex items-center justify-between gap-6 text-sm md:justify-start">Harga berubah <strong>{perubahan.length} barang</strong></p>
-        <div className="grid grid-cols-2 gap-2 md:flex">
-          <Button variant="outline" onClick={() => setBaru({})}>Batal</Button>
-          <Button className={tombolUtamaHP} onClick={simpan} disabled={sibuk || salah}>
+        <AngkaBilah label="Harga berubah" nilai={perubahan.length + " barang"} />
+        <TombolBilah>
+          <TombolAksi aksi="batal" onClick={() => setBaru({})}>Batal</TombolAksi>
+          <TombolAksi aksi="simpan" utama onClick={simpan} disabled={sibuk || salah}>
             <span className="md:hidden">Simpan</span><span className="hidden md:inline">Simpan perubahan</span>
-          </Button>
-        </div>
+          </TombolAksi>
+        </TombolBilah>
       </section>}
     </section>
   );

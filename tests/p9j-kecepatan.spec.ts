@@ -13,7 +13,7 @@ test("P9j · Faktur menyiapkan pilihan PO saat form dibuka", async ({ page }) =>
     await route.continue();
   });
   await page.goto(ck + "faktur-pembelian/");
-  const buat = page.getByRole("button", { name: "Buat Dokumen", exact: true });
+  const buat = page.getByRole("button", { name: "Buat dokumen", exact: true });
   await expect(buat).toBeEnabled();
   expect(baca).toHaveLength(0);
   const respons = page.waitForResponse((r) => new URL(r.url()).pathname === "/rest/v1/ck_purchase_order");
@@ -38,7 +38,7 @@ test("P9j · pesan simpan PO tampil sebelum daftar selesai diperbarui", async ({
   expect(respons.ok()).toBe(true);
   const tombol = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto(ck + "purchase-order/");
-  await tombol("Buat Dokumen").click();
+  await tombol("Buat dokumen").click();
   await page.getByRole("combobox", { name: "Supplier", exact: true }).click();
   await page.getByRole("option", { name: "[Contoh] P9j " + kode, exact: true }).click();
   let lanjut: () => void = () => {};

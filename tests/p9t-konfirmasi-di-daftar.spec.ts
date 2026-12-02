@@ -115,7 +115,7 @@ for (const { jenis, jalur, judul, status, baris } of menu) {
     await gambar(page, info, jalur + "-hapus");
     await batal(hapus, drafHapus.nomor, "Draf");
     await pilihAksi(drafHapus.nomor, "Hapus", "Hapus Draf " + judul + "?");
-    await hapus.getByRole("button", { name: "Ya, Hapus", exact: true }).click();
+    await hapus.getByRole("button", { name: "Ya, hapus", exact: true }).click();
     await expect(row(drafHapus.nomor)).toHaveCount(0);
     await expect(page.getByRole("status").filter({ hasText: drafHapus.nomor })).toContainText("dihapus.");
     await expect(page).toHaveURL(urlDaftar);
@@ -123,15 +123,19 @@ for (const { jenis, jalur, judul, status, baris } of menu) {
     const voidDialog = await pilihAksi(tersimpan.nomor, "Void", "Void " + judul + "?");
     await batal(voidDialog, tersimpan.nomor, status);
     await pilihAksi(tersimpan.nomor, "Void", "Void " + judul + "?");
-    const konfirmasiVoid = voidDialog.getByRole("button", { name: "Void Dokumen", exact: true });
+    const konfirmasiVoid = voidDialog.getByRole("button", { name: "Void dokumen", exact: true });
     await expect(konfirmasiVoid).toBeDisabled();
     await voidDialog.getByLabel("Alasan Void").fill("Dibatalkan untuk uji daftar");
     await konfirmasiVoid.click();
     await expect(row(tersimpan.nomor)).toContainText("Void");
     await expect(row(tersimpan.nomor).getByRole("button", { name: "Lihat detail " + tersimpan.nomor, exact: true })).toBeVisible();
-    await expect(row(tersimpan.nomor).getByRole("button", { name: "Aksi " + tersimpan.nomor, exact: true })).toHaveCount(0);
+    const menuVoid = row(tersimpan.nomor).getByRole("button", { name: "Aksi " + tersimpan.nomor, exact: true });
     if (jenis === "po") {
-      await expect(row(tersimpan.nomor).getByRole("button", { name: "Cetak " + tersimpan.nomor, exact: true })).toBeVisible();
+      await menuVoid.click();
+      await expect(page.getByRole("menuitem")).toHaveText(["Cetak", "Kirim ke WA"]);
+      await page.keyboard.press("Escape");
+    } else {
+      await expect(menuVoid).toHaveCount(0);
     }
     await expect(page.getByRole("status").filter({ hasText: "Dokumen berhasil di-Void." })).toBeVisible();
     await expect(page).toHaveURL(urlDaftar);
@@ -211,7 +215,7 @@ test("Faktur · Dari PO memuat pilihan lebih awal dan mempertahankan kartu baran
 
   await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
   await page.goto(alamatCK + "faktur-pembelian/");
-  const buat = tombol(page, "Buat Dokumen");
+  const buat = tombol(page, "Buat dokumen");
   await expect(buat).toBeEnabled();
   expect(bacaPilihan).toBe(0);
 

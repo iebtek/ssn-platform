@@ -2,7 +2,6 @@
 .isi { display: grid; min-width: 0; gap: calc(var(--spacing) * 4); }
 .samping { min-width: 0; order: -1; }
 .angka { grid-column: 1 / -1; }
-.tombol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--spacing) * 2); }
 @media print {
   .bilah { display: none; }
 }
@@ -12,5 +11,4 @@
   .wadah[data-tata-letak="acuan"] .samping { grid-column: 2; grid-row: 1; top: calc(var(--spacing) * 2); }
   .wadah[data-tata-letak="acuan"] [data-isian] { grid-column: 1; grid-row: 1; }
   .angka { display: none; }
-  .tombol { display: flex; justify-content: end; grid-column: 1 / -1; }
 }

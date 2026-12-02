@@ -1,16 +1,14 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { Plus } from "lucide-react";
-import { Button } from "@ssn/ui/components/button";
+import { TombolAksi } from "../_bersama/tombol-aksi";
 import { DialogVoid } from "../_bersama/dialog-konfirmasi";
 import { bolehPilihProdukRencana, formatNumber, jumlahRencana, validasiRencana } from "@ssn/domain";
 import { Card } from "../../gaya/b/_ui/card";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { Status } from "../_bersama/status";
 import { PilihTanggal } from "../_bersama/pilih-tanggal";
-import { tombolUtamaHP } from "../_bersama/tabel";
-import { TindakanCetak, tanggalPesanWA } from "../_bersama/kirim-wa";
+import { LampiranWhatsApp, tanggalPesanWA } from "../_bersama/kirim-wa";
 import { kartuIsian } from "../_bersama/kartu-catatan";
 import { desimal, hariIni, statusLog, type Log, type Rencana } from "../log-produksi/sesi";
 import { daftarRencana, dataBarang, detailRencana, kabariProduksi, katalogKosong, rpcProduksi, type KatalogProduksi } from "../log-produksi/data";
@@ -43,6 +41,7 @@ export function FormRencana({ master, tanggalAwal, idAwal, daftar, logs, kembali
   const dibuat = !!id;
   const [edit, setEdit] = useState<Baris[]>();
   const [pilih, setPilih] = useState<string[]>();
+  const [wa, setWA] = useState(false);
   const [konfirmasi, setKonfirmasi] = useState(false);
   const [alasanVoid, setAlasanVoid] = useState("");
   const [pesan, setPesan] = useState("");
@@ -158,7 +157,7 @@ export function FormRencana({ master, tanggalAwal, idAwal, daftar, logs, kembali
     <Card className={kartuIsian}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">Produk yang Dimasak</h2>
-        {!batalSemua && !final && <Button disabled={sibuk || (dibuat && !detail.data)} variant="outline" onClick={() => setPilih(baris.map((r) => r.produk))}><Plus aria-hidden="true" className="size-4" /> Atur Produk</Button>}
+        {!batalSemua && !final && <TombolAksi aksi="tambah" disabled={sibuk || (dibuat && !detail.data)} onClick={() => setPilih(baris.map((r) => r.produk))}>Atur Produk</TombolAksi>}
       </div>
       {baris.length || dibatalkan.length ? <TabelProduksi kartuHP nama="Produk yang Dimasak" kolom={["Produk", "Batch", "PIC", "Prioritas"]} angka={["Batch"]}
         baris={[...baris, ...dibatalkan.map(isian)].map((r) => {
@@ -219,6 +218,14 @@ export function FormRencana({ master, tanggalAwal, idAwal, daftar, logs, kembali
           { id: "", tanggal: hari, produk: p, batch: "1", pic: "", prioritas: "Sedang" }));
         setPilih(undefined); setPesan(""); setGalat("");
       }} />
+    {wa && <LampiranWhatsApp tutup={() => setWA(false)} dokumen={{
+        judul: "Kirim Rencana ke WhatsApp",
+        namaPenerima: "",
+        pesan: "Halo Tim Dapur,\nberikut Rencana Produksi tanggal " + tanggalPesanWA(hari) +
+          " (" + formatNumber(tersimpan.length) + " produk).\n— Snara Food Central Kitchen",
+        berkas: "Rencana-" + nomorCetak + ".pdf",
+        tampilanCetak: '[aria-label="Cetak Rencana Produksi"]',
+      }} />}
     <DialogVoid open={konfirmasi} nama="Rencana"
       deskripsi={sudahDimasak.length
         ? (adaSisaSebagian ? "Sisa batch akan dibatalkan untuk " + jumlahBatal : jumlahBatal + " belum dimasak akan dibatalkan") + ": " + namaProduk(akanBatal) + ". " +
@@ -244,22 +251,15 @@ export function FormRencana({ master, tanggalAwal, idAwal, daftar, logs, kembali
     </div>)}
     <p className="text-xs text-muted-foreground">Rencana tetap bisa disimpan.</p>
   </>} />} angka={{ label: "Bahan kurang", nilai: formatNumber(kurang.length) }} tindakan={batalSemua ? null : <>
-    {bisaVoid && <Button variant="outline" className={tombolUtamaHP + " border-destructive/35 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))] hover:bg-destructive/10"}
-      disabled={sibuk || !detail.data} onClick={() => { setAlasanVoid(""); setKonfirmasi(true); }}>Void</Button>}
-    {tersimpan.length > 0 && <div onFocus={catatWaktuCetak} className="[&>button]:w-full [&>button]:min-h-11 md:[&>button]:min-h-0">
-      <TindakanCetak cetak={() => { catatWaktuCetak(); window.print(); }} dokumen={{
-        judul: "Kirim Rencana ke WhatsApp",
-        namaPenerima: "",
-        pesan: "Halo Tim Dapur,\nberikut Rencana Produksi tanggal " + tanggalPesanWA(hari) +
-          " (" + formatNumber(tersimpan.length) + " produk).\n— Snara Food Central Kitchen",
-        berkas: "Rencana-" + nomorCetak + ".pdf",
-        tampilanCetak: '[aria-label="Cetak Rencana Produksi"]',
-      }} />
-    </div>}
-    <Button variant="outline" className={tombolUtamaHP} onClick={kembali}>Batal</Button>
-    {draf && <Button variant="outline" className={tombolUtamaHP} disabled={sibuk || (dibuat && !detail.data)}
-      onClick={() => simpan(true)}>Simpan Draf</Button>}
-    {!final && <Button className={tombolUtamaHP} disabled={sibuk || (dibuat && !detail.data)}
-      onClick={() => simpan(false)}>Simpan</Button>}
+    {bisaVoid && <TombolAksi aksi="void"
+      disabled={sibuk || !detail.data} onClick={() => { setAlasanVoid(""); setKonfirmasi(true); }}>Void</TombolAksi>}
+    {tersimpan.length > 0 && <TombolAksi aksi="wa" onClick={() => { catatWaktuCetak(); setWA(true); }}>Kirim ke WA</TombolAksi>}
+    {!final && tersimpan.length > 0 && <TombolAksi aksi="cetak" onClick={() => { catatWaktuCetak(); window.print(); }}>Cetak</TombolAksi>}
+    <TombolAksi aksi="batal" onClick={kembali}>Batal</TombolAksi>
+    {draf && <TombolAksi aksi="draf" disabled={sibuk || (dibuat && !detail.data)}
+      onClick={() => simpan(true)}>Simpan Draf</TombolAksi>}
+    {!final && <TombolAksi aksi="simpan" utama disabled={sibuk || (dibuat && !detail.data)}
+      onClick={() => simpan(false)}>Simpan</TombolAksi>}
+    {final && tersimpan.length > 0 && <TombolAksi aksi="cetak" utama onClick={() => { catatWaktuCetak(); window.print(); }}>Cetak</TombolAksi>}
   </>} />;
 }

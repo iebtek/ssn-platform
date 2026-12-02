@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { CircleCheck, Clock, Eye, Flame, Plus } from "lucide-react";
+import { CircleCheck, Clock, Flame } from "lucide-react";
 import { formatNumber, jumlahRencana } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
+import { ikonAksi } from "../_bersama/tombol-aksi";
 import { Input } from "../../gaya/b/_ui/input";
 import { SelBarang } from "../_bersama/sel-barang";
 import { AksiBaris } from "../_bersama/aksi-baris";
@@ -70,7 +71,7 @@ export default function RencanaProduksi() {
         while (daftar.data?.some((r) => r.tanggal === tanggal)) tanggal = setelah(tanggal, 1);
         master.segarkan();
         setBuka({ tanggal });
-      }}><Plus aria-hidden="true" /> Buat Rencana</Button>
+      }}><ikonAksi.tambah aria-hidden="true" /> Buat Rencana</Button>
     </header>
     <TabelCK judul="Rencana Produksi" kolom={["Tanggal produksi", "Produk", "Total produk", "Total batch", "Sudah dimasak", "Status"]}
       kolomAngka={["Total produk", "Total batch", "Sudah dimasak"]} aksi page={halaman} setPage={setHalaman}
@@ -88,7 +89,7 @@ export default function RencanaProduksi() {
           id: r.id,
           sel: [tanggalTampil, <SelBarang key="produk" barang={r.produk.map((p) => dataBarang(katalog, p.produk).nama)} cari={cari} />,
             jumlah, formatNumber(r.batch), formatNumber(r.dimasak) + "/" + formatNumber(r.batch) + " batch", <LencanaRencana key="status" status={r.tahap} />],
-          aksi: <AksiBaris nama={"rencana " + tanggalTampil} jumlahMaks={1} tindakan={[{ nama: "Lihat", ikon: Eye, jalankan: lihat }]} />,
+          aksi: <AksiBaris nama={"rencana " + tanggalTampil} jumlahMaks={1} tindakan={[{ nama: "Lihat", ikon: ikonAksi.lihat, jalankan: lihat }]} />,
         };
       })} />
   </section>;

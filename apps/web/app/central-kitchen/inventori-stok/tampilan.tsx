@@ -1,4 +1,5 @@
 "use client";
+import { AngkaBilah } from "../_bersama/angka-bilah";
 import { useMuatDaftar } from "../_bersama/muat";
 import { Pagination } from "../_bersama/pagination";
 import { useState, type ReactNode } from "react";
@@ -8,6 +9,7 @@ import { ArrowLeft, CornerDownRight } from "lucide-react";
 import { usePagingDetail } from "../_bersama/paging-detail";
 import { potongKelompok } from "../_bersama/paging-kelompok";
 import { Button } from "@ssn/ui/components/button";
+import { TombolBilah, ikonAksi, type JenisTombolAksi } from "../_bersama/tombol-aksi";
 import {
   Table,
   TableBody,
@@ -43,15 +45,8 @@ export function Ringkasan({
       aria-label="Ringkasan"
       className="sticky bottom-0 z-10 -mx-4 mt-auto grid gap-2 border-t bg-card px-4 pt-3 pb-[calc(--spacing(3)+env(safe-area-inset-bottom))] md:mx-0 md:grid-cols-[1fr_auto] md:items-center md:px-6"
     >
-      <p className="flex flex-wrap items-center justify-between gap-x-2 md:justify-start">
-        <span className="text-sm md:text-base">Jumlah barang</span>
-        <output className="text-xl font-bold tabular-nums md:text-2xl">
-          {angka(jumlah)}
-        </output>
-      </p>
-      <div className="grid grid-cols-2 gap-2 md:flex md:justify-end">
-        {children}
-      </div>
+      <AngkaBilah label="Jumlah barang" nilai={angka(jumlah)} />
+      <TombolBilah>{children}</TombolBilah>
     </section>
   );
 }
@@ -112,7 +107,7 @@ export function Aksi({
   pilihan,
 }: {
   nama: string;
-  pilihan: ({ label: string; href: string } | { label: string; buka: () => void })[];
+  pilihan: ({ label: string; ikon: JenisTombolAksi; href: string } | { label: string; ikon: JenisTombolAksi; buka: () => void })[];
 }) {
   return (
     <DropdownMenu>
@@ -128,17 +123,15 @@ export function Aksi({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {pilihan.map((aksi) =>
-          "href" in aksi ? (
+        {pilihan.map((aksi) => {
+          const Ikon = ikonAksi[aksi.ikon];
+          const isi = <>{Ikon && <Ikon aria-hidden="true" />}{aksi.label}</>;
+          return "href" in aksi ? (
             <DropdownMenuItem key={aksi.label} asChild>
-              <a href={aksi.href} aria-label={aksi.label}>{aksi.label}</a>
+              <a href={aksi.href} aria-label={aksi.label}>{isi}</a>
             </DropdownMenuItem>
-          ) : (
-            <DropdownMenuItem key={aksi.label} onSelect={aksi.buka}>
-              {aksi.label}
-            </DropdownMenuItem>
-          ),
-        )}
+          ) : <DropdownMenuItem key={aksi.label} onSelect={aksi.buka}>{isi}</DropdownMenuItem>;
+        })}
       </DropdownMenuContent>
     </DropdownMenu>
   );

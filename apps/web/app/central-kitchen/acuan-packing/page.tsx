@@ -2,8 +2,7 @@
 
 import { LabelBarangHP } from "../_bersama/kartu-barang-hp";
 import { useState } from "react";
-import { Eye, Pencil, Plus } from "lucide-react";
-import { Button } from "@ssn/ui/components/button";
+import { TombolAksi, ikonAksi } from "../_bersama/tombol-aksi";
 import { alasanHapusAcuan, formatNumber, modalPackingAcuan } from "@ssn/domain";
 import { useAkses } from "../../masuk/sesi";
 import { DialogHapus } from "../_bersama/dialog-konfirmasi";
@@ -15,7 +14,7 @@ import { KepalaDetail } from "../_bersama/kepala-detail";
 import { Status } from "../_bersama/status";
 import { ProductFilter } from "../_bersama/filter";
 import { TableCell, TableRow, TeksSel } from "../_bersama/tabel-dasar";
-import { judulHalaman, TabelCK, tombolUtamaHP } from "../_bersama/tabel";
+import { judulHalaman, TabelCK } from "../_bersama/tabel";
 import { DuaKolom, BilahAcuan } from "../_bersama/dua-kolom";
 import { Angka, cariNama, DialogAtur, HapusBaris, hargaDalamSatuan, Kartu, Kembali, NamaBaris,
   NamaIsian, PilihIsian, RincianModal, rupiah, selBeku, StatusIsian, TabelIsian, TombolAtur, UmpanAcuan } from "../acuan-produksi/form";
@@ -155,17 +154,16 @@ export default function AcuanPacking() {
   }
 
   const kembali = <Kembali href={alamat} tujuan={judul} aksi={() => buka()} />;
-  const tombolCetak = tersimpan && !edit && <Button className={tombolUtamaHP} variant={bolehUbah ? "outline" : "default"}
-    onClick={() => setCetak(true)}>Cetak</Button>;
+  const tombolCetak = tersimpan && !edit && <TombolAksi aksi="cetak" utama={!bolehUbah} onClick={() => setCetak(true)}>Cetak</TombolAksi>;
 
   return <div className="flex min-w-0 flex-1 flex-col gap-4">
     {!item ? <section className="flex min-w-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="grid gap-1"><h1 className={judulHalaman}>{judul}</h1></div>
-        {bolehUbah && <Button className={tombolUtamaHP} disabled={sibuk || !katalogData.data || !satuanData.data} onClick={() => buka({
+        {bolehUbah && <TombolAksi aksi="tambah" utama disabled={sibuk || !katalogData.data || !satuanData.data} onClick={() => buka({
           id: crypto.randomUUID(), kode: "",
           nama: "", satuanId: "", aktif: true, baris: [],
-        }, true)}><Plus />Tambah Acuan Packing</Button>}
+        }, true)}>Tambah Acuan Packing</TombolAksi>}
       </div>
       {umpan}
       <TabelCK judul={judul} kolom={kolomDaftar} kolomAngka={["Jumlah bahan", "Modal packing"]}
@@ -180,29 +178,27 @@ export default function AcuanPacking() {
           sel: [p.nama, namaSatuan(p.satuanId), formatNumber(p.baris.length), rupiah(angkaModal(p.modalDb)),
             <Status key="status" nilai={statusPacking(p)} />],
           aksi: <AksiBaris nama={p.nama} jumlahMaks={2} tindakan={[
-            { nama: "Lihat", ikon: Eye, jalankan: () => buka(p) },
-            ...(bolehUbah ? [{ nama: "Ubah", ikon: Pencil, jalankan: () => buka(p, true) }] : []),
+            { nama: "Lihat", ikon: ikonAksi.lihat, jalankan: () => buka(p) },
+            ...(bolehUbah ? [{ nama: "Ubah", ikon: ikonAksi.ubah, jalankan: () => buka(p, true) }] : []),
           ]} />,
         }))} />
     </section> : <DuaKolom jenis="acuan"
       kepala={<><KepalaDetail judul={judul} status={item.aktif ? "Aktif" : "Nonaktif"}
         identitas={item.kode + (item.nama ? " · " + item.nama : "")}
-        kembali={bolehUbah ? kembali : <div className="flex items-center justify-between">
-          {kembali}{tombolCetak}
-        </div>} />{umpan}</>}
+        kembali={kembali} />{umpan}</>}
       ringkasan={<RincianModal judul="Modal packing" keterangan={"Kode " + item.kode} baris={[
         ...baris.map(({ bahan, subtotal }) => ({ label: bahan.nama, nilai: rupiah(subtotal) })),
         { label: labelModal, nilai: modal, garis: true, tebal: true },
       ]} />}
-      bilah={bolehUbah && <BilahAcuan label={labelModal} nilai={modal}>
-        {bolehHapus && tersimpan && <Button className={tombolUtamaHP + " text-red-900 dark:text-red-200"} variant="outline"
-          onClick={() => { setJumlahPemakai(0); setKonfirmasiHapus(true); }}>Hapus</Button>}
+      bilah={(bolehUbah || tombolCetak) && <BilahAcuan label={labelModal} nilai={modal}>
+        {bolehHapus && tersimpan && <TombolAksi aksi="hapus"
+          onClick={() => { setJumlahPemakai(0); setKonfirmasiHapus(true); }}>Hapus</TombolAksi>}
         {edit ? <>
-          <Button className={tombolUtamaHP} variant="outline" onClick={() => buka()}>Batal</Button>
-          <Button className={tombolUtamaHP} disabled={sibuk} onClick={() => void simpan()}>Simpan</Button>
+          <TombolAksi aksi="batal" onClick={() => buka()}>Batal</TombolAksi>
+          <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={() => void simpan()}>Simpan</TombolAksi>
         </> : <>
           {tombolCetak}
-          <Button className={tombolUtamaHP} onClick={() => buka(item, true)}>Ubah</Button>
+          {bolehUbah && <TombolAksi aksi="ubah" utama onClick={() => buka(item, true)}>Ubah</TombolAksi>}
         </>}
       </BilahAcuan>}>
       <Kartu judul="Informasi">

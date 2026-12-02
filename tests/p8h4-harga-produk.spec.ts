@@ -67,7 +67,7 @@ for (const peran of ["owner", "manager", "inventory"] as const) {
         await expect(selHarga("Rp18.000")).toBeVisible();
         await expect(selHarga("Rp36.000")).toBeVisible();
         await jumlah(cup).fill("1");
-        await tombol("Final").click();
+        await tombol("Simpan Final").click();
         await expect(page.getByRole("alert").filter({ hasText: "Minta Owner mengisi Harga Produk" })).toBeVisible();
       } else {
         await expect(harga).toHaveValue("18.000");

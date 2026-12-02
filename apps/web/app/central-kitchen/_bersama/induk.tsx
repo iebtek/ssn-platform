@@ -1,16 +1,17 @@
 "use client";
 import { cloneElement, isValidElement, useId, useRef, useEffect, useState, type ReactNode } from "react";
+import { TombolAksi, ikonAksi } from "./tombol-aksi";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { DialogHapus } from "./dialog-konfirmasi";
 import { formatNumber } from "@ssn/domain";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
-import { Plus, Pencil, Trash2, ArrowLeft, CircleCheck, CircleAlert } from "lucide-react";
+import { ArrowLeft, CircleCheck, CircleAlert } from "lucide-react";
 import { GalatMuat, useMuatDaftar } from "./muat";
 import { AksiBaris } from "./aksi-baris";
 import { kartuIsian, latarIsian } from "./kartu-catatan";
 import { ProductFilter } from "./filter";
-import { TabelCK, Status, judulHalaman, tombolUtamaHP } from "./tabel";
+import { TabelCK, Status, judulHalaman } from "./tabel";
 
 import { jalankanCK, pesanGalatCK } from "@ssn/db";
 
@@ -249,10 +250,9 @@ export function DaftarInduk<T extends Baris>(p: {
         </div>
         <div className="flex flex-wrap gap-2">
           {p.aksi}
-          <Button className={tombolUtamaHP} disabled={!p.rows || !!p.error} onClick={() => p.edit(null)}>
-            <Plus />
+          <TombolAksi aksi="tambah" utama disabled={!p.rows || !!p.error} onClick={() => p.edit(null)}>
             {p.labelBuat ?? "Buat " + p.judul.toLowerCase()}
-          </Button>
+          </TombolAksi>
         </div>
       </header>
       {(pesan || p.pesan) && <PesanInduk>{pesan || p.pesan}</PesanInduk>}
@@ -328,11 +328,11 @@ export function DaftarInduk<T extends Baris>(p: {
               nama={r.nama}
               jumlahMaks={p.hapus ? 2 : 1}
               tindakan={[
-                { nama: "Ubah", ikon: Pencil, jalankan: () => p.edit(r) },
+                { nama: "Ubah", ikon: ikonAksi.ubah, jalankan: () => p.edit(r) },
                 ...(p.hapus
                   ? [{
                       nama: "Hapus",
-                      ikon: Trash2,
+                      ikon: ikonAksi.hapus,
                       jalankan: () => {
                         setTarget(r);
                         setError("");

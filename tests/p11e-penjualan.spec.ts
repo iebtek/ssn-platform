@@ -143,7 +143,7 @@ test("P11e · Draf otomatis menyegarkan harga, Final minus memberi peringatan, V
     expect(await f.saldo()).toBe(5);
     await f.ubahHarga(15000);
     await bukaNota(page, nomor);
-    await tombol(page, "Final").click();
+    await tombol(page, "Simpan Final").click();
     const dialog = page.getByRole("alertdialog");
     await expect(dialog.getByRole("table", { name: "Stok kurang" })).toContainText(f.nama);
     await dialog.getByRole("button", { name: "Tetap Final" }).click();
@@ -185,14 +185,13 @@ test("P11e · harga manual Manager bertahan saat Inventory melanjutkan dan Pembe
     await expect(pelanjut.getByLabel("Harga Jual " + f.nama, { exact: true })).toHaveCount(0);
     await expect(pelanjut.getByRole("table", { name: "Barang Dijual" }).getByRole("cell", { name: "Rp13.000", exact: true })).toBeVisible();
     await expect(pelanjut.getByText(/harga diubah dari Rp12\.000/)).toBeVisible();
-    await tombol(pelanjut, "Final").click();
+    await tombol(pelanjut, "Simpan Final").click();
     await tombol(pelanjut, "Ya, Simpan").click();
     await expect(pelanjut.getByRole("status").filter({ hasText: nomor + " tersimpan." })).toBeVisible();
     expect(await f.saldo()).toBe(3);
     await f.owner.rpc("ck_simpan_pembeli", { id: f.pembeliId, nama: f.pembeli + " Baru", telepon: "uji-baru" });
     await bukaNota(pelanjut, nomor);
-    await tombol(pelanjut, "Tindakan").click();
-    await pelanjut.getByRole("menuitem", { name: "Kirim ke WA" }).click();
+    await tombol(pelanjut, "Kirim ke WA").click();
     const wa = pelanjut.getByRole("dialog", { name: "Kirim Nota ke WhatsApp" });
     await expect(wa.getByRole("textbox", { name: /Penerima/ })).toHaveValue("uji");
     await tombol(pelanjut, "Batal").click();

@@ -84,10 +84,16 @@ test("P8c · Penjualan dari draf sampai final, cetak dan Void", async ({ page },
   await btn(page, "Simpan Draf").click();
   await expect(page.getByRole("status").filter({ hasText: "tersimpan sebagai draf" })).toBeVisible();
   const ringkasan = page.getByRole("region", { name: "Ringkasan" });
-  await expect(ringkasan.getByRole("button")).toHaveText(["Hapus", "Ubah", "Final"]);
+  await expect(ringkasan.getByRole("button")).toHaveText(["Hapus", "Ubah", "Simpan Final"]);
   const hapus = await btn(page, "Hapus").boundingBox();
-  const simpan = await btn(page, "Final").boundingBox();
-  expect(simpan!.x).toBeGreaterThan(hapus!.x);
+  const simpan = await btn(page, "Simpan Final").boundingBox();
+  if (page.viewportSize()!.width < 768) {
+    expect(simpan!.y).toBeGreaterThan(hapus!.y);
+    const bilah = await ringkasan.locator("[data-tombol-bilah]").boundingBox();
+    expect(Math.abs(simpan!.width - bilah!.width)).toBeLessThanOrEqual(1);
+  } else {
+    expect(simpan!.x).toBeGreaterThan(hapus!.x);
+  }
   await expect(btn(page, "Void")).toHaveCount(0);
   await btn(page, "Ubah").click();
   await cek(page);
@@ -97,13 +103,13 @@ test("P8c · Penjualan dari draf sampai final, cetak dan Void", async ({ page },
   await cek(page);
   await btn(page, "Ganti tema terang atau gelap").click();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
-  await btn(page, "Final").click();
+  await btn(page, "Simpan Final").click();
   const kurang = page.getByRole("alertdialog");
   await expect(kurang.getByRole("table")).toContainText("−5");
   await btn(page, "Batal").click();
   await jumlah.fill("20");
   await expect(page.getByRole("region", { name: "Ringkasan" })).toContainText(/324\.000/);
-  await btn(page, "Final").click();
+  await btn(page, "Simpan Final").click();
   await btn(page, "Ya, Simpan").click();
   await expect(page.getByRole("status").filter({ hasText: "tersimpan." })).toBeVisible();
   await expect(page.getByText(/HPP|margin|harga bahan/i)).toHaveCount(0);
@@ -128,7 +134,7 @@ test("P8c · Penjualan dari draf sampai final, cetak dan Void", async ({ page },
   const ukuran = page.viewportSize()!;
   await page.setViewportSize({ width: 820, height: ukuran.height });
   await cek(page);
-  await expect(ringkasan.getByRole("button")).toHaveText(["Void", "Cetak"]);
+  await expect(ringkasan.getByRole("button")).toHaveText(["Void", "Kirim ke WA", "Cetak"]);
   await page.setViewportSize(ukuran);
   await btn(page, "Void").click();
   await expect(btn(page, "Void dokumen")).toBeDisabled();

@@ -4,19 +4,19 @@ import { formatRupiah } from "../_bersama/format-rupiah";
 import { DialogVoid } from "../_bersama/dialog-konfirmasi";
 
 import { useRef, useState, type ReactNode } from "react";
-import { CircleCheck, Plus, TriangleAlert } from "lucide-react";
+import { CircleCheck, TriangleAlert } from "lucide-react";
 import {
   formatNumber, hitungWaste, kebutuhanMasakLog, modalAktualLog, sisaBelumDikemas,
   skalaModalLog, statusQCLog, susut, totalGagalPacking, validasiMasakLog, validasiPackingLog, validasiSelesaiLog,
 } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
+import { TombolAksi, ikonAksi } from "../_bersama/tombol-aksi";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@ssn/ui/components/alert-dialog";
 import { Card } from "../../gaya/b/_ui/card";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
 import { kartuIsian, latarIsian } from "../_bersama/kartu-catatan";
 import { PilihTanggal } from "../_bersama/pilih-tanggal";
-import { tombolUtamaHP } from "../_bersama/tabel";
 import { AturPilihan } from "../rencana-produksi/atur-pilihan";
 import { DuaKolom } from "../_bersama/dua-kolom";
 import { KartuRingkasan } from "../rencana-produksi/kartu-ringkasan";
@@ -310,7 +310,7 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
       <h2 className="font-semibold">Hasil Masak</h2>
       {log && !isiMasak && <div className="flex flex-wrap items-center gap-2">
         <p className="text-sm text-muted-foreground">{tanggalID(log.masak.tanggal)} · tersimpan</p>
-        {!baca && (!formPacking) && <Button variant="outline" size="sm" onClick={() => mulaiKoreksi(log.masak)}>Ubah hasil masak</Button>}
+        {!baca && (!formPacking) && <Button variant="outline" size="sm" onClick={() => mulaiKoreksi(log.masak)}><ikonAksi.ubah aria-hidden="true" />Ubah hasil masak</Button>}
       </div>}
     </div>
     {!isiMasak ? <dl className="grid gap-3 sm:grid-cols-3">
@@ -486,7 +486,7 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
       {pending && p && <Card className={kartuIsian}>
         <div className="flex items-start justify-between gap-2"><h2 className="min-w-0 font-semibold">Packing ke-{pending.indeks + 1} · {p.nama}</h2>
           {p.kemasan.length > 0 && <Button aria-label="Atur Kemasan" className="shrink-0" variant="outline" onClick={() => setKemasanDipilih(pending.baris.map((r) => r.id))}>
-            <Plus aria-hidden="true" className="size-4" /><span className="hidden sm:inline">Atur Kemasan</span><span className="sm:hidden">Kemasan</span>
+            <ikonAksi.tambah aria-hidden="true" className="size-4" /><span className="hidden sm:inline">Atur Kemasan</span><span className="sm:hidden">Kemasan</span>
           </Button>}</div>
         <div className="grid gap-3 sm:grid-cols-2">
           <Isian id="tanggal-packing" label="Tanggal Packing"><PilihTanggal id="tanggal-packing" nilai={pending.tanggal} ubah={(tanggal) => ubahPacking((v) => ({ ...v, tanggal }))} /></Isian>
@@ -594,27 +594,27 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
       : baca ? { label: "Total waste", nilai: qty(jumlah(waste.total)) }
         : subProduk ? { label: "Stok Sub Produk", nilai: qty(hasilLayak) } : { label: "Sisa belum dikemas", nilai: qty(sisa) }}
       tindakan={isiMasak ? <>
-        <Button variant="outline" className={tombolUtamaHP} onClick={() => {
+        <TombolAksi aksi="batal" onClick={() => {
           if (koreksiMasak) { setKoreksiMasak(false); setGalat(""); }
           else kembali();
-        }}>Batal</Button>
-        <Button className={tombolUtamaHP} disabled={sibuk || fotoDiproses} onClick={periksaMasak}>Simpan hasil masak</Button>
+        }}>Batal</TombolAksi>
+        <TombolAksi aksi="simpan" utama disabled={sibuk || fotoDiproses} onClick={periksaMasak}>Simpan hasil masak</TombolAksi>
       </> : baca ? <>
-        {!log.alasanVoid && <Button variant="outline" className={tombolUtamaHP + " border-destructive/35 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))] hover:bg-destructive/10"} onClick={() => { setAlasan(""); setDialog("void"); }}>Void</Button>}
-        <Button className={tombolUtamaHP} onClick={() => window.print()}>Cetak</Button>
+        {!log.alasanVoid && <TombolAksi aksi="void" onClick={() => { setAlasan(""); setDialog("void"); }}>Void</TombolAksi>}
+        <TombolAksi aksi="cetak" utama onClick={() => window.print()}>Cetak</TombolAksi>
       </> : subProduk ? <>
-        <Button variant="outline" className={tombolUtamaHP} onClick={kembali}>Batal</Button>
-        <Button className={tombolUtamaHP} onClick={() => { setGalat(""); setDialog("selesai"); }}>Selesaikan Log</Button>
+        <TombolAksi aksi="batal" onClick={kembali}>Batal</TombolAksi>
+        <TombolAksi aksi="simpan" utama onClick={() => { setGalat(""); setDialog("selesai"); }}>Selesaikan Log</TombolAksi>
       </> : pending ? <>
-        <Button variant="outline" className={tombolUtamaHP} onClick={() => {
+        <TombolAksi aksi="batal" onClick={() => {
           if (membuatPackingAwal || !semuaPacking.length) kembali();
           else { setFormPacking(undefined); setGalat(""); }
-        }}>Batal</Button>
-        <Button className={tombolUtamaHP} disabled={fotoDiproses || sibuk || !!lebihPacking} onClick={periksaPacking}>Simpan packing</Button>
+        }}>Batal</TombolAksi>
+        <TombolAksi aksi="simpan" utama disabled={fotoDiproses || sibuk || !!lebihPacking} onClick={periksaPacking}>Simpan packing</TombolAksi>
       </> : <>
-        <Button variant="outline" className={tombolUtamaHP} disabled={!p?.kemasan.length || sisa <= 0}
-          onClick={() => { setGalat(""); setFormPacking(isianPacking(p!, hariIni(), semuaPacking.length)); }}>Tambah packing</Button>
-        <Button className={tombolUtamaHP} onClick={() => setDialog("selesai")}>Selesaikan Log</Button>
+        <TombolAksi aksi="tambah" disabled={!p?.kemasan.length || sisa <= 0}
+          onClick={() => { setGalat(""); setFormPacking(isianPacking(p!, hariIni(), semuaPacking.length)); }}>Tambah packing</TombolAksi>
+        <TombolAksi aksi="simpan" utama onClick={() => setDialog("selesai")}>Selesaikan Log</TombolAksi>
       </>} />
     {baca && log && p && bagian.length === 3 && <CetakLog nomor={log.nomor ?? log.id} produk={p.nama}
       tanggal={tanggalID(log.masak.tanggal)} pic={log.masak.pic} status={status} jumlahFoto={semuaPacking.reduce((n, pack) => n + (pack.fotoQC?.length ?? 0), log.masak.foto?.length ?? 0)}

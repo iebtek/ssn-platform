@@ -96,7 +96,7 @@ test("P9z · tanda tersimpan dan bahan aktif muncul di dua katalog Outlet", asyn
   await page.getByRole("option", { name: pembeli, exact: true }).click();
   await page.getByLabel("Jumlah " + nama, { exact: true }).fill("1");
   await expect(page.getByLabel("Harga Jual " + nama, { exact: true })).toHaveValue("12.000");
-  await tombol(page, "Final").click();
+  await tombol(page, "Simpan Final").click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Tetap Final", exact: true }).click();
   const sukses = page.getByRole("status").filter({ hasText: /PJ-.* tersimpan\./ });
   await expect(sukses).toBeVisible();

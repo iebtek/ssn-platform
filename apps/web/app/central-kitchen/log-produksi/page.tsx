@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Eye, Flame, Plus } from "lucide-react";
+import { Flame } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
+import { ikonAksi } from "../_bersama/tombol-aksi";
 import { Input } from "../../gaya/b/_ui/input";
 import { AksiBaris } from "../_bersama/aksi-baris";
 import { ProductFilter } from "../_bersama/filter";
@@ -72,7 +73,7 @@ export default function LogProduksi() {
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div><KepalaDetail judul="Log Produksi" /><p className="text-sm text-muted-foreground">Catatan masak dan packing</p></div>
       <Button className={tombolUtamaHP} disabled={!master.data || !!galat} onClick={() => { master.segarkan(); setEdit({}); }}>
-        <Plus aria-hidden="true" /> Di luar rencana
+        <ikonAksi.tambah aria-hidden="true" /> Di luar rencana
       </Button>
     </header>
     <TabelCK judul="Log Produksi" kolom={["Nomor", "Tanggal masak", "Produk", "Batch", "Hasil", "Kelayakan", "Status"]} kolomAngka={["Batch", "Hasil"]}
@@ -85,7 +86,7 @@ export default function LogProduksi() {
       menyegarkan={!!daftar.data && menyegarkan && !galat} rows={baris.map((r) => ({
         id: r.id, sel: [<TeksSel key="nomor">{r.nomor}</TeksSel>, tanggalID(r.tanggal), <TeksSel key="produk">{r.nama}</TeksSel>, r.batch, r.hasil, r.qc, r.status === "Void" ? <Status key="status" nilai="Void" /> : <LencanaLog key="status" status={r.status} />],
         aksi: <AksiBaris nama={r.nama} jumlahMaks={1} tindakan={[{
-          nama: r.status === "Belum dicatat" ? "Catat hasil masak" : "Lihat", ikon: r.status === "Belum dicatat" ? Flame : Eye,
+          nama: r.status === "Belum dicatat" ? "Catat hasil masak" : "Lihat", ikon: r.status === "Belum dicatat" ? Flame : ikonAksi.lihat,
           jalankan: () => { master.segarkan(); setEdit(r.edit); },
         }]} />,
       }))} />

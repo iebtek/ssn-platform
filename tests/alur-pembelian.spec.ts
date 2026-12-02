@@ -84,7 +84,7 @@ test("Alur pembelian CK dari PO sampai stok dan Void Faktur", async ({ browser }
     }
     async function bukaForm(alamat: string) {
       await page.goto(alamat);
-      await tombol("Buat Dokumen").click();
+      await tombol("Buat dokumen").click();
       await page.getByRole("combobox", { name: "Supplier", exact: true }).click();
       await page.getByRole("option", { name: pemasok, exact: true }).click();
     }
@@ -98,7 +98,7 @@ test("Alur pembelian CK dari PO sampai stok dan Void Faktur", async ({ browser }
     async function mulaiVoid() {
       await tombol("Void").click();
       await page.getByLabel("Alasan Void").fill("Koreksi uji pembelian");
-      await tombol("Void Dokumen").click();
+      await tombol("Void dokumen").click();
     }
     const pilihSak = async (barang: string) => {
       await baris(barang).getByRole("combobox", { name: "Satuan", exact: true }).click();

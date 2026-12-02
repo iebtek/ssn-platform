@@ -1,47 +1,31 @@
-import { tombolUtamaHP } from "../_bersama/kelas-tabel";
 import { BarisKerangka, GarisMemuat } from "../_bersama/muat";
 import { BilahFilter } from "../_bersama/bilah-filter";
 import { Pagination } from "../_bersama/pagination";
 import { useState, type ReactNode, type UIEvent } from "react";
-import {
-  ArrowDownUp,
-  Plus,
-  Ellipsis,
-  Eye,
-  Pencil,
-  Trash2,
-  Check,
-  Ban,
-  Printer,
-  Receipt,
-} from "lucide-react";
+import { ArrowDownUp } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
+import { TombolAksi, ikonAksi } from "../_bersama/tombol-aksi";
 import { Input } from "../../gaya/b/_ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../_bersama/tabel-dasar";
 import { formatRupiah } from "../_bersama/isian";
 import { ProductFilter as FilterStatus } from "../_bersama/filter";
 import { ProductFilter } from "./filter";
 import { RentangTanggal } from "../_bersama/rentang-tanggal";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from "@ssn/ui/components/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@ssn/ui/components/tooltip";
+import { AksiBaris } from "../_bersama/aksi-baris";
 import { Status } from "../_bersama/status";
 import { SelBarang } from "../_bersama/sel-barang";
 import { formatNumber } from "@ssn/domain";
 import { aksiDok, type AksiDok, type Jenis, type Katalog, type Dok } from "./data";
 
 const aksiBaris = {
-  lihat: { label: "Lihat detail", icon: Eye },
-  hapus: { label: "Hapus", icon: Trash2 },
-  ubah: { label: "Ubah", icon: Pencil },
-  final: { label: "Simpan Final", icon: Check },
-  void: { label: "Void", icon: Ban },
-  cetak: { label: "Cetak", icon: Printer },
-  faktur: { label: "Buat Faktur Pembelian", icon: Receipt },
+  lihat: { label: "Lihat detail", icon: ikonAksi.lihat },
+  hapus: { label: "Hapus", icon: ikonAksi.hapus },
+  ubah: { label: "Ubah", icon: ikonAksi.ubah },
+  final: { label: "Simpan Final", icon: ikonAksi.simpan },
+  void: { label: "Void", icon: ikonAksi.void },
+  cetak: { label: "Cetak", icon: ikonAksi.cetak },
+  wa: { label: "Kirim ke WA", icon: ikonAksi.wa },
+  faktur: { label: "Buat Faktur Pembelian", icon: ikonAksi.faktur },
 };
 const kolomBawaan = ["Tanggal", "Status", "Supplier", "Barang", "Total barang"];
 
@@ -110,10 +94,7 @@ export function Daftar({
             {judul === "Purchase Order" ? "Pesanan barang ke supplier" : "Penerimaan barang dari supplier"}
           </p>
         </div>
-        <Button className={tombolUtamaHP} disabled={!data || sibuk} onClick={buat}>
-          <Plus />
-          Buat Dokumen
-        </Button>
+        <TombolAksi aksi="tambah" utama disabled={!data || sibuk} onClick={buat}>Buat dokumen</TombolAksi>
       </div>
       {umpan}
       <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -213,7 +194,14 @@ export function Daftar({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {body.map((d) => (
+              {body.map((d) => {
+                const aksi = aksiDok(jenis, d);
+                const adaWA = jenis === "po" && aksi.includes("cetak");
+                const daftarAksi: AksiDok[] = ["lihat", ...aksi, ...(adaWA ? ["wa" as const] : [])];
+                const tindakan = daftarAksi.map((kunci) => ({
+                  nama: aksiBaris[kunci].label, ikon: aksiBaris[kunci].icon, jalankan: () => pilihAksi(d, kunci),
+                }));
+                return (
                 <TableRow key={d.id}>
                   <TableCell className="sticky left-0 bg-background font-medium">{d.nomor}</TableCell>
                   {kolom.includes("Tanggal") && (
@@ -233,56 +221,15 @@ export function Daftar({
                   )}
                   {data?.izin && kolom.includes("Total") && <TableCell angka>{formatRupiah(d.total)}</TableCell>}
                   <TableCell className="sticky right-0 bg-background">
-                    {pakaiMenu && d.status !== "Void" ? (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-8"
-                            aria-label={"Aksi " + d.nomor}
-                            disabled={sibuk}
-                          >
-                            <Ellipsis />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          {(["lihat", ...aksiDok(jenis, d)] as const).map((aksi) => (
-                            <DropdownMenuItem key={aksi} onSelect={() => pilihAksi(d, aksi)}>
-                              {aksiBaris[aksi].label}
-                            </DropdownMenuItem>
-                          ))}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    ) : (
-                      <TooltipProvider>
-                        <div className="flex gap-1">
-                          {(["lihat", ...aksiDok(jenis, d)] as const).map((aksi) => {
-                            const { icon: Ikon, label } = aksiBaris[aksi];
-                            return (
-                              <Tooltip key={aksi}>
-                                <TooltipTrigger asChild>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="size-8"
-                                    aria-label={label + " " + d.nomor}
-                                    disabled={sibuk}
-                                    onClick={() => pilihAksi(d, aksi)}
-                                  >
-                                    <Ikon />
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>{label}</TooltipContent>
-                              </Tooltip>
-                            );
-                          })}
-                        </div>
-                      </TooltipProvider>
-                    )}
+                    {d.status === "Void" && adaWA ? <div className="flex gap-1">
+                      <AksiBaris nama={d.nomor} jumlahMaks={1} tindakan={tindakan.slice(0, 1)} disabled={sibuk} />
+                      <AksiBaris nama={d.nomor} jumlahMaks={3} tindakan={tindakan.slice(1)} disabled={sibuk} />
+                    </div> : <AksiBaris nama={d.nomor} jumlahMaks={pakaiMenu && d.status !== "Void" ? 3 : tindakan.length}
+                      tindakan={tindakan} disabled={sibuk} />}
                   </TableCell>
                 </TableRow>
-              ))}
+                );
+              })}
               {memuat && !data ? <BarisKerangka kolom={["Nomor", ...opsi.filter((k) => kolom.includes(k)), "Aksi"]} /> : !body.length && data && (
                 <TableRow>
                   <TableCell

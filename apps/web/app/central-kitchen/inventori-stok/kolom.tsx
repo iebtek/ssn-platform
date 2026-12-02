@@ -1,6 +1,6 @@
 "use client";
 
-import { SlidersHorizontal } from "lucide-react";
+import { ikonAksi } from "../_bersama/tombol-aksi";
 import { Button } from "@ssn/ui/components/button";
 import { Button as TombolKolom } from "../../gaya/b/_ui/button";
 import {
@@ -38,7 +38,7 @@ export function MenuKolom({
     <Popover>
       <PopoverTrigger asChild>
         <TombolKolom variant="outline" className="ms-auto">
-          <SlidersHorizontal className="size-4" />
+          <ikonAksi.kolom className="size-4" />
           Kolom
         </TombolKolom>
       </PopoverTrigger>

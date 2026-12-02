@@ -11,7 +11,7 @@ test.use({
 
 
 const acuan = [
-  { jalur: "acuan-produksi", produk: "Minyak Bawang", tombol: "Cetak kartu resep", tabel: "Takaran untuk 1 batch",
+  { jalur: "acuan-produksi", produk: "Minyak Bawang", tombol: "Cetak", tabel: "Takaran untuk 1 batch",
     angka: "Takaran (1 batch)", teks: "Catatan" },
   { jalur: "acuan-packing", produk: "Botol 150 ml", tombol: "Cetak", tabel: "Komposisi untuk 1 kemasan",
     angka: "Jumlah", teks: "Satuan" },
@@ -27,7 +27,7 @@ for (const data of [...acuan, { jalur: "penjualan-ke-outlet", angka: "Jumlah", t
     if (nota) {
       await page.getByRole("button", { name: "Aksi PJ-20261129-002", exact: true }).click();
       await page.getByRole("menuitem", { name: "Lihat detail", exact: true }).click();
-      await expect(page.getByRole("button", { name: "Tindakan", exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Cetak", exact: true })).toBeVisible();
     } else {
       await page.getByRole("button", { name: "Lihat [Contoh] " + data.produk, exact: true }).click();
       await page.getByRole("button", { name: data.tombol, exact: true }).click();

@@ -118,7 +118,7 @@ function usePembelian({
   const [rows, setRows] = useState<Baris[]>([]);
   const halamanBarang = usePagingDetail(rows);
   const [layar, setLayar] = useState<"daftar" | "form" | "detail">("daftar");
-  const [dialog, setDialog] = useState<"" | "barang" | "final" | "void" | "cetak" | "hapus">("");
+  const [dialog, setDialog] = useState<"" | "barang" | "final" | "void" | "cetak" | "hapus" | "wa">("");
   type KonfirmasiDaftar = {
     dok: Dok;
     rows?: Baris[];
@@ -363,6 +363,14 @@ function usePembelian({
   function buka(d: Dok, aksi: AksiDok) {
     if (aksi === "faktur") {
       buatFaktur(d, false);
+      return;
+    }
+    if (aksi === "wa") {
+      void kerja(async () => {
+        const [rows, master] = await Promise.all([barisDok(jenis, d), masterPembelian()]);
+        setCalon({ dok: d, rows, master });
+        setDialog("wa");
+      }, () => buka(d, "wa"), false);
       return;
     }
     if (aksi !== "lihat" && aksi !== "ubah") {
@@ -636,6 +644,12 @@ function usePembelian({
   return {
     isian: {
     alasan, asalPO, baca, barangAktif, baris, batal, buatFaktur,
+    batalEdit: () => {
+      const tersimpan = data?.daftar.find((d) => d.id === dok.id);
+      if (tersimpan) buka(tersimpan, "lihat");
+      else if (id || asalPO) router.push(kembaliKe);
+      else kembali();
+    },
     cari, daftarPO, dariPO, data, dialog, dok, dokAksi, faktur, galatRincian: calon?.galat,
     field, galat, halamanBarang, hapusDok, hasilCari, id, infoTelat,
     judul, katalogIsian, kategori, kembali, kembaliKe, kerja, kirim,
