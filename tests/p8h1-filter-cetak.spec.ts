@@ -93,7 +93,7 @@ test("Kartu Resep · cetak takaran 1 batch dan satu baris per kemasan jual", asy
   await acuanContohUntukTes(page);
   await page.goto("/central-kitchen/acuan-produksi/");
   await page.getByRole("button", { name: "Lihat [Contoh] Minyak Bawang", exact: true }).click();
-  await page.getByRole("button", { name: "Cetak kartu resep", exact: true }).click();
+  await page.getByRole("button", { name: "Cetak", exact: true }).click();
   const kartu = page.getByRole("article");
   const logo = kartu.getByRole("img", { name: "Logo Snara Food", exact: true });
   await expect(logo).toBeVisible();

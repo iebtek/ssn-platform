@@ -11,7 +11,7 @@ test.use({
 
 
 const acuan = [
-  { jalur: "acuan-produksi", produk: "Minyak Bawang", tombol: "Cetak kartu resep", tabel: "Takaran untuk 1 batch",
+  { jalur: "acuan-produksi", produk: "Minyak Bawang", tombol: "Cetak", tabel: "Takaran untuk 1 batch",
     angka: "Takaran (1 batch)", teks: "Catatan" },
   { jalur: "acuan-packing", produk: "Botol 150 ml", tombol: "Cetak", tabel: "Komposisi untuk 1 kemasan",
     angka: "Jumlah", teks: "Satuan" },

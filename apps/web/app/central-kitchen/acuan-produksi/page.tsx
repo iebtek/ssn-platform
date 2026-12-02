@@ -248,7 +248,7 @@ export default function AcuanProduksi() {
       aksi={<>
         {drafTersimpan && <TombolAksi aksi="hapus" onClick={() => bukaDialog("hapus-draf")}>Hapus</TombolAksi>}
         {!detail.edit && detail.versi.status === "Aktif" && bolehAktifkan && <TombolAksi aksi="hapus" onClick={() => mulaiHapus(detail.produk.id)}>Hapus</TombolAksi>}
-        {detail.produk.kode && <TombolAksi aksi="cetak" utama={!detail.edit && detail.versi.status === "Diganti"} onClick={() => setCetak(true)}>Cetak kartu resep</TombolAksi>}
+        {detail.produk.kode && <TombolAksi aksi="cetak" utama={!detail.edit && detail.versi.status === "Diganti"} onClick={() => setCetak(true)}>Cetak</TombolAksi>}
         {detail.edit
           ? <TombolAksi aksi="draf" utama={!bolehAktifkan} disabled={sibuk || !katalogData.data} onClick={() => void simpan(false)}>Simpan Draf</TombolAksi>
           : detail.versi.status !== "Diganti" && <TombolAksi aksi="ubah" utama onClick={() => masukEdit(detail.produk)}>Ubah</TombolAksi>}

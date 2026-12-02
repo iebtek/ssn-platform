@@ -253,9 +253,9 @@ ujiOwner("Owner melihat daftar, detail, dan tata letak draf Acuan Produksi", asy
   await expect(page.getByRole("checkbox", { name: "Menyusut [Contoh] Kulit Ayam" })).toBeChecked();
   await expect(page.getByRole("table", { name: "Kemasan jual" }).getByText("Rp9.600")).toBeVisible();
   const bilah = page.locator("footer[aria-label='Aksi acuan']");
-  await expect(bilah.getByRole("button")).toHaveText(["Hapus", "Cetak kartu resep", "Simpan Draf", "Aktifkan"]);
+  await expect(bilah.getByRole("button")).toHaveText(["Hapus", "Cetak", "Simpan Draf", "Aktifkan"]);
   for (const [nama, ikon] of [
-    ["Hapus", "trash-2"], ["Cetak kartu resep", "printer"], ["Simpan Draf", "save"], ["Aktifkan", "check"],
+    ["Hapus", "trash-2"], ["Cetak", "printer"], ["Simpan Draf", "save"], ["Aktifkan", "check"],
   ]) {
     const gambar = bilah.getByRole("button", { name: nama, exact: true }).locator("svg");
     await expect(gambar).toHaveCount(1);
@@ -354,7 +354,7 @@ ujiOwner("Owner mencetak kartu resep aktif tanpa modal", async ({ halamanOwner: 
   await page.getByRole("dialog").getByLabel("Alasan perubahan").fill("Uji versi");
   await tombol(page, "Aktifkan versi").click();
   await expect(page.getByText("Versi 3 berhasil diaktifkan.")).toBeVisible();
-  await tombol(page, "Cetak kartu resep").click();
+  await tombol(page, "Cetak").click();
   const kartu = page.getByRole("article").filter({ has: page.getByRole("heading", { name: /Kartu Resep/ }) });
   await expect(kartu).toBeVisible();
   await expect(kartu.getByRole("heading", { name: /Kartu Resep/ })).toBeInViewport();

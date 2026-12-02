@@ -23,3 +23,9 @@ Seluruh 21 skenario P12h lulus di Chromium 360/1280 dan WebKit 360. Kedua regres
 ## Regresi ikon Acuan dari CI 46860045942
 
 P8a kini memeriksa tepat satu ikon yang sesuai pada Hapus, Cetak kartu resep, Simpan Draf, Aktifkan, dan Cetak pada pratinjau. Cek urutan tombol serta gaya merah lembut Hapus tetap ada. P8a dan P12h lulus 48/48 di Chromium 360/1280 dan WebKit 360.
+
+## Label Cetak Acuan Produksi
+
+Sesuai keputusan owner 2 B, bilah Acuan Produksi memakai label **Cetak** di HP dan laptop, dengan ikon printer. Pratinjau masih berjudul **Kartu Resep**. Tangkapan bilah Acuan Produksi pada kedua pembanding di atas sudah diperbarui.
+
+Typecheck, lint, unit, dan build lulus. P8a dan P12h lulus 48/48 di Chromium 360/1280 dan WebKit 360. Dua skenario cetak Acuan yang memakai label baru di P10h dan P8h1 juga lulus di Chromium 360.

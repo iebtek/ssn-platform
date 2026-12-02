@@ -209,7 +209,8 @@ test("P12h · Acuan Produksi dan Acuan Packing baca saja", async ({ page }, info
   await acuanContohUntukTes(page);
   await page.goto(ck + "acuan-produksi/");
   await tombol(page, "Lihat [Contoh] Bumbu Kencur").click();
-  await cekBilah(page, info, "acuan-produksi", ["hapus", "cetak", "ubah"], "ubah");
+  const bilahProduksi = await cekBilah(page, info, "acuan-produksi", ["hapus", "cetak", "ubah"], "ubah");
+  await expect(bilahProduksi.getByRole("button", { name: "Cetak", exact: true })).toBeVisible();
   await page.goto(ck + "acuan-packing/");
   await tombol(page, "Lihat [Contoh] Botol 150 ml").click();
   const bilah = await cekBilah(page, info, "acuan-packing", ["hapus", "cetak", "ubah"], "ubah");
