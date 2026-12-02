@@ -19,3 +19,7 @@ Cetak fisik, pemilihan aplikasi WhatsApp/printer di HP asli, dan tampilan Stagin
 Typecheck, lint, unit, dan build lulus. Tes P12h memeriksa bahwa ringkasan bilah memakai `AngkaBilah`, mengukur label 14/16 px dan nilai 20/24 px, serta membandingkan ukuran Total Penjualan langsung dengan PO di Chromium 1280. Regresi P8b memeriksa angka bilah di lebar 820 px dan perpindahan ringkasan ke kartu samping pada desktop. Regresi P3a memastikan harga Contoh Komponen tetap tersembunyi bila akses ditolak.
 
 Seluruh 21 skenario P12h lulus di Chromium 360/1280 dan WebKit 360. Kedua regresi P8b dan P3a lulus di Chromium 1280. Tangkapan pembanding 360 dan 1280 di atas sudah diperbarui.
+
+## Regresi ikon Acuan dari CI 46860045942
+
+P8a kini memeriksa tepat satu ikon yang sesuai pada Hapus, Cetak kartu resep, Simpan Draf, Aktifkan, dan Cetak pada pratinjau. Cek urutan tombol serta gaya merah lembut Hapus tetap ada. P8a dan P12h lulus 48/48 di Chromium 360/1280 dan WebKit 360.
