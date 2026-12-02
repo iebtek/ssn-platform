@@ -9,23 +9,24 @@ type Peran = "owner" | "manager" | "inventory" | "hrd";
 const produksi = "/central-kitchen/acuan-produksi/";
 const packing = "/central-kitchen/acuan-packing/";
 
-async function dataUji() {
-  const kode = randomUUID().slice(0, 8);
+async function sebagai(peran: Peran, kode: string) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!url || !/^http:\/\/127\.0\.0\.1:(54321|60101|60201|60301|60401|60501)$/.test(url))
     throw Error("P11c memakai Supabase lokal.");
-  async function sebagai(peran: Peran) {
-    const sesi = await sesiUji("qa-p11c-" + kode + "-" + peran, peran, true);
-    return async (rpc: string, data: object) => fetch(url + "/rest/v1/rpc/" + rpc, {
-      method: "POST",
-      headers: {
-        apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, Authorization: "Bearer " + sesi.access_token,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ data }),
-    });
-  }
-  const sebagaiOwner = await sebagai("owner");
+  const sesi = await sesiUji("qa-p11c-" + kode + "-" + peran, peran, true);
+  return (rpc: string, data: object) => fetch(url + "/rest/v1/rpc/" + rpc, {
+    method: "POST",
+    headers: {
+      apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, Authorization: "Bearer " + sesi.access_token,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ data }),
+  });
+}
+
+async function dataUji() {
+  const kode = randomUUID().slice(0, 8);
+  const sebagaiOwner = await sebagai("owner", kode);
   async function rpc<T>(fungsi: string, data: object = {}) {
     const hasil = await sebagaiOwner(fungsi, data);
     const isi = hasil.status === 204 ? undefined : await hasil.json();
@@ -44,7 +45,7 @@ async function dataUji() {
     { input: "update ck.stok_saldo set harga_modal=25 where jenis_item='bahan' and item_id='" + bahanId + "';" });
   const satuan = "pack " + kode;
   const satuanId = await rpc<string>("ck_atur_satuan_kemasan", { aksi: "tambah", nama: satuan });
-  return { kode, bahan, bahanId, satuan, satuanId, rpc, sebagai };
+  return { kode, bahan, bahanId, satuan, satuanId, rpc };
 }
 
 async function bukti(page: Page, nama: string) {
@@ -65,6 +66,29 @@ async function pilih(page: Page, dialog: string, nama: string) {
   await popup.getByRole("button", { name: "Terapkan", exact: true }).click();
 }
 
+async function bukaBaris(page: Page, layar: "Acuan Produksi" | "Acuan Packing", nama: string, aksi: "Lihat" | "Ubah") {
+  const tabel = page.getByRole("table", { name: layar, exact: true });
+  await tabel.and(page.locator("table:not([aria-busy='true'])")).waitFor();
+
+  const cari = page.getByRole("searchbox", { name: layar === "Acuan Packing" ? "Cari packing" : "Cari produk atau bahan", exact: true });
+  // Pakai peristiwa tombol pada input terkontrol WebKit, seperti pencarian data induk.
+  await cari.fill("");
+  await cari.pressSequentially(nama);
+  await expect(cari).toHaveValue(nama);
+  const baris = tabel.getByRole("row").filter({ has: page.getByRole("cell", { name: nama, exact: true }) });
+  await baris.waitFor();
+  const tombol = baris.getByRole("button", { name: aksi + " " + nama, exact: true });
+  await expect(tombol).toBeEnabled();
+  await tombol.click();
+}
+
+async function tungguBahanResep(page: Page, bahan: string) {
+  const tabel = page.getByRole("table", { name: "Bahan masak", exact: true });
+  const baris = tabel.getByRole("row").filter({ has: page.getByText(bahan, { exact: true }) });
+  await baris.waitFor();
+  return baris;
+}
+
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 
 test("P11c · Owner menyimpan packing, versi, varian, dan menjaga produk terpakai", async ({ page }) => {
@@ -79,8 +103,7 @@ test("P11c · Owner menyimpan packing, versi, varian, dan menjaga produk terpaka
   await page.getByRole("button", { name: "Simpan", exact: true }).click();
   await expect(page.getByText("Acuan Packing berhasil disimpan.")).toBeVisible();
   await page.reload();
-  await page.getByRole("searchbox", { name: "Cari packing" }).fill(namaPacking);
-  await page.getByRole("button", { name: "Lihat " + namaPacking, exact: true }).click();
+  await bukaBaris(page, "Acuan Packing", namaPacking, "Lihat");
   await expect(page.getByRole("table", { name: "Komposisi" })).toContainText(bahan);
   await bukti(page, "packing");
 
@@ -98,9 +121,9 @@ test("P11c · Owner menyimpan packing, versi, varian, dan menjaga produk terpaka
   const data = await rpc<{ id: string; nama: string }[]>("ck_acuan_produksi");
   const id = data.find((p) => p.nama === nama)!.id;
   await page.reload();
-  await page.getByRole("searchbox", { name: "Cari produk atau bahan" }).fill(nama);
-  await page.getByRole("button", { name: "Ubah " + nama, exact: true }).click();
-  await expect(page.getByLabel("Takaran " + bahan, { exact: true })).toHaveValue("100");
+  await bukaBaris(page, "Acuan Produksi", nama, "Ubah");
+  const bahanDraf = await tungguBahanResep(page, bahan);
+  await expect(bahanDraf.getByLabel("Takaran " + bahan, { exact: true })).toHaveValue("100");
 
   const aktifkan = async (nomor: number) => {
     await page.getByRole("button", { name: "Aktifkan", exact: true }).click();
@@ -130,8 +153,7 @@ test("P11c · Owner menyimpan packing, versi, varian, dan menjaga produk terpaka
   await expect(page.getByText("Produk berhasil dinonaktifkan.")).toBeVisible();
 
   await page.goto(packing);
-  await page.getByRole("searchbox", { name: "Cari packing" }).fill(namaPacking);
-  await page.getByRole("button", { name: "Lihat " + namaPacking, exact: true }).click();
+  await bukaBaris(page, "Acuan Packing", namaPacking, "Lihat");
   await page.getByRole("button", { name: "Hapus", exact: true }).click();
   const tolakPacking = page.getByRole("alertdialog");
   await tolakPacking.getByRole("button", { name: "Hapus Acuan Packing" }).click();
@@ -167,36 +189,37 @@ test("P11c · impor Excel sintetis membuat Draf sekali", async ({ page }) => {
   await expect(page.getByRole("row").filter({ hasText: nama })).toContainText("Draf");
 });
 
-test("P11c · batas akses Owner, Manager, Inventory, dan luar CK", async ({ browser, viewport, isMobile, hasTouch }) => {
-  const { kode, bahanId, satuanId, rpc, sebagai } = await dataUji();
-  const nama = "Draf P11c " + kode;
-  const { produk_id, versi_id } = await rpc<{ produk_id: string; versi_id: string }>("ck_acuan_baru",
-    { nama, jenis: "Sub Produk", satuan_hasil: "g" });
-  await rpc("ck_simpan_draf_resep", { produk_id, versi_id, hasil_standar: 200, biaya_tambahan_pct: 0,
-    baris: [{ jenis_item: "bahan", item_id: bahanId, takaran: 100 }] });
-  const namaPacking = "Uji peran " + kode;
-  await rpc("ck_simpan_acuan_packing", { nama: namaPacking, satuan_kemasan_id: satuanId,
-    bahan: [{ bahan_id: bahanId, jumlah: 1 }] });
-  for (const peran of ["manager", "inventory"] as const) {
-    const context = await browser.newContext({ storageState: await storagePeran(peran), viewport, isMobile, hasTouch });
-    try {
-      const page = await context.newPage();
+for (const [peran, label] of [["manager", "Manager"], ["inventory", "Inventory"]] as const) {
+  test.describe("P11c · akses " + label, () => {
+    test.use({ storageState: async ({}, pakai) => pakai(await storagePeran(peran)) });
+    test("hak ubah Acuan Produksi dan Acuan Packing", async ({ page }) => {
+      const { kode, bahan, bahanId, satuanId, rpc } = await dataUji();
+      const nama = "Draf P11c " + kode;
+      const { produk_id, versi_id } = await rpc<{ produk_id: string; versi_id: string }>("ck_acuan_baru",
+        { nama, jenis: "Sub Produk", satuan_hasil: "g" });
+      await rpc("ck_simpan_draf_resep", { produk_id, versi_id, hasil_standar: 200, biaya_tambahan_pct: 0,
+        baris: [{ jenis_item: "bahan", item_id: bahanId, takaran: 100 }] });
+      const namaPacking = "Uji peran " + kode;
+      await rpc("ck_simpan_acuan_packing", { nama: namaPacking, satuan_kemasan_id: satuanId,
+        bahan: [{ bahan_id: bahanId, jumlah: 1 }] });
+
       await page.goto(produksi);
-      await page.getByRole("searchbox", { name: "Cari produk atau bahan" }).fill(nama);
-      await page.getByRole("button", { name: "Ubah " + nama, exact: true }).click();
+      await bukaBaris(page, "Acuan Produksi", nama, "Ubah");
       await expect(page.getByRole("button", { name: "Simpan Draf" })).toBeVisible();
+      await tungguBahanResep(page, bahan);
       await expect(page.getByText("Rp1.250", { exact: true }).first()).toBeVisible();
       await expect(page.getByRole("button", { name: "Aktifkan", exact: true })).toHaveCount(peran === "manager" ? 1 : 0);
+
       await page.goto(packing);
-      await page.getByRole("searchbox", { name: "Cari packing" }).fill(namaPacking);
-      await page.getByRole("button", { name: "Ubah " + namaPacking, exact: true }).click();
+      await bukaBaris(page, "Acuan Packing", namaPacking, "Ubah");
       await expect(page.getByRole("button", { name: "Simpan", exact: true })).toBeVisible();
       await expect(page.getByRole("button", { name: "Hapus", exact: true })).toHaveCount(peran === "manager" ? 1 : 0);
-    } finally {
-      await context.close();
-    }
-  }
-  const hrd = await sebagai("hrd");
+    });
+  });
+}
+
+test("P11c · akun luar CK ditolak oleh RPC Acuan", async () => {
+  const hrd = await sebagai("hrd", randomUUID().slice(0, 8));
   for (const nama of ["ck_acuan_produksi", "ck_acuan_packing"]) {
     const hasil = await hrd(nama, {});
     expect(hasil.status).toBe(403);
