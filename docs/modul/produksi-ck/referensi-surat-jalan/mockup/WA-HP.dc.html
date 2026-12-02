@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Kirim ke WA dengan pilihan lampiran</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#FFFFFF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFFFFF; color: #09090B; font-family: Geist, Inter, system-ui, sans-serif; font-size: 14px; display: flex; flex-direction: column; position: relative">
+<div style="height: 52px; border-bottom: 1px solid #E4E4E7; display: flex; align-items: center; padding: 0 16px; gap: 8px; color: #52525B"><span>☰</span><span style="color: #09090B; font-weight: 600">Penjualan</span></div>
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,0.5)"></div>
+<div role="dialog" aria-label="Kirim ke WA" style="position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; background: #FFFFFF; border-radius: 12px 12px 0 0; padding: 12px 16px 20px; display: flex; flex-direction: column; gap: 14px">
+<span style="align-self: center; width: 36px; height: 4px; border-radius: 999px; background: #E4E4E7"></span>
+<h2 style="margin: 0; font-size: 17px; font-weight: 600">Kirim PJ-20261201-002 ke WA</h2>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 500">Lampiran</span>
+<div role="radiogroup" aria-label="Lampiran" style="display: grid; grid-template-columns: 1fr 1fr; background: #F4F4F5; border-radius: 8px; padding: 3px"><span style="text-align: center; padding: 8px 0; color: #52525B">Nota A4</span><span style="text-align: center; padding: 8px 0; background: #FFFFFF; border-radius: 6px; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.08)">Surat Jalan</span></div></div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">Penerima <span style="font-size: 12px; font-weight: 400; color: #71717A">Outlet Contoh 01</span><input value="0812 0000 0000" aria-label="Nomor WhatsApp" style="height: 40px; box-sizing: border-box; border: 1px solid #E4E4E7; border-radius: 6px; padding: 0 10px; font: inherit"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">Pesan<textarea aria-label="Pesan" style="height: 96px; box-sizing: border-box; border: 1px solid #E4E4E7; border-radius: 6px; padding: 8px 10px; font: inherit; font-size: 13px">Surat Jalan PJ-20261201-002, 1 Des 2026. 35 barang dikirim hari ini, mohon dicek saat diterima.</textarea></label>
+<div style="display: flex; align-items: center; gap: 12px; border: 1px solid #E4E4E7; border-radius: 8px; background: #F4F4F5; padding: 8px 12px"><span style="background: #FEE2E2; border-radius: 6px; padding: 4px 8px; font-weight: 600">PDF</span><span style="display: flex; flex-direction: column; min-width: 0"><b style="word-break: break-all">Surat-Jalan-PJ-20261201-002.pdf</b><span style="font-size: 12px; color: #71717A">100 × 150 mm · 4 halaman · tanpa harga</span></span></div>
+<p style="margin: 0; font-size: 12px; color: #52525B; line-height: 1.5">Untuk mencetak dari HP: tekan Kirim ke WA, lalu pilih aplikasi printer Xprinter di menu bagikan.</p>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px"><button type="button" style="height: 44px; border-radius: 8px; border: 1px solid #E4E4E7; background: #FFFFFF; font: inherit">Batal</button><button type="button" style="height: 44px; border-radius: 8px; border: 0; background: #15803D; color: #FFFFFF; font: inherit; font-weight: 600">Kirim ke WA</button></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

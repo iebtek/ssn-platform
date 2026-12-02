@@ -1,0 +1,255 @@
+{
+  "nomor": "PJ-20261201-002",
+  "tanggal": "2026-12-01",
+  "pembeli": "Outlet Contoh 01",
+  "dibuat_oleh": "Inventory",
+  "status": "Final",
+  "catatan_pengiriman": "Barang beku dikirim dalam kotak pendingin.",
+  "barang": [
+    {
+      "no": 1,
+      "nama": "Minyak Bawang",
+      "varian": "150 ml",
+      "jumlah": 10,
+      "satuan": "botol"
+    },
+    {
+      "no": 2,
+      "nama": "Bumbu Kencur",
+      "varian": "150 ml",
+      "jumlah": 5,
+      "satuan": "botol"
+    },
+    {
+      "no": 3,
+      "nama": "Wonton Ayam",
+      "varian": "Isi 10 pcs",
+      "jumlah": 15,
+      "satuan": "pack"
+    },
+    {
+      "no": 4,
+      "nama": "Kerupuk Kemasan",
+      "varian": "100 g",
+      "jumlah": 5,
+      "satuan": "pack"
+    },
+    {
+      "no": 5,
+      "nama": "Minyak Cabai",
+      "varian": "150 ml",
+      "jumlah": 6,
+      "satuan": "botol"
+    },
+    {
+      "no": 6,
+      "nama": "Bumbu Kuah",
+      "varian": "250 g",
+      "jumlah": 8,
+      "satuan": "pouch"
+    },
+    {
+      "no": 7,
+      "nama": "Pangsit Ayam",
+      "varian": "Isi 12 pcs",
+      "jumlah": 4,
+      "satuan": "pack"
+    },
+    {
+      "no": 8,
+      "nama": "Minyak Bawang",
+      "varian": "250 ml",
+      "jumlah": 5,
+      "satuan": "botol"
+    },
+    {
+      "no": 9,
+      "nama": "Bumbu Kencur",
+      "varian": "250 g",
+      "jumlah": 7,
+      "satuan": "pouch"
+    },
+    {
+      "no": 10,
+      "nama": "Wonton Udang",
+      "varian": "Isi 10 pcs",
+      "jumlah": 6,
+      "satuan": "pack"
+    },
+    {
+      "no": 11,
+      "nama": "Sambal Bawang",
+      "varian": "150 g",
+      "jumlah": 8,
+      "satuan": "botol"
+    },
+    {
+      "no": 12,
+      "nama": "Saus Teriyaki",
+      "varian": "250 ml",
+      "jumlah": 4,
+      "satuan": "botol"
+    },
+    {
+      "no": 13,
+      "nama": "Bakso Sapi",
+      "varian": "Isi 20 pcs",
+      "jumlah": 6,
+      "satuan": "pack"
+    },
+    {
+      "no": 14,
+      "nama": "Bawang Goreng",
+      "varian": "100 g",
+      "jumlah": 10,
+      "satuan": "pouch"
+    },
+    {
+      "no": 15,
+      "nama": "Kuah Kaldu Ayam",
+      "varian": "500 ml",
+      "jumlah": 9,
+      "satuan": "pouch"
+    },
+    {
+      "no": 16,
+      "nama": "Kulit Pangsit",
+      "varian": "Isi 30 pcs",
+      "jumlah": 7,
+      "satuan": "pack"
+    },
+    {
+      "no": 17,
+      "nama": "Saus Lada Hitam",
+      "varian": "250 ml",
+      "jumlah": 5,
+      "satuan": "botol"
+    },
+    {
+      "no": 18,
+      "nama": "Siomay Ayam",
+      "varian": "Isi 10 pcs",
+      "jumlah": 8,
+      "satuan": "pack"
+    },
+    {
+      "no": 19,
+      "nama": "Bumbu Kari",
+      "varian": "250 g",
+      "jumlah": 4,
+      "satuan": "pouch"
+    },
+    {
+      "no": 20,
+      "nama": "Pangsit Goreng",
+      "varian": "200 g",
+      "jumlah": 6,
+      "satuan": "pack"
+    },
+    {
+      "no": 21,
+      "nama": "Sambal Hijau",
+      "varian": "150 g",
+      "jumlah": 7,
+      "satuan": "botol"
+    },
+    {
+      "no": 22,
+      "nama": "Bakso Ikan",
+      "varian": "Isi 20 pcs",
+      "jumlah": 5,
+      "satuan": "pack"
+    },
+    {
+      "no": 23,
+      "nama": "Saus Wijen",
+      "varian": "250 ml",
+      "jumlah": 3,
+      "satuan": "botol"
+    },
+    {
+      "no": 24,
+      "nama": "Bumbu Tumis",
+      "varian": "250 g",
+      "jumlah": 6,
+      "satuan": "pouch"
+    },
+    {
+      "no": 25,
+      "nama": "Kerupuk Udang",
+      "varian": "200 g",
+      "jumlah": 8,
+      "satuan": "pack"
+    },
+    {
+      "no": 26,
+      "nama": "Saus Asam Manis",
+      "varian": "250 ml",
+      "jumlah": 6,
+      "satuan": "botol"
+    },
+    {
+      "no": 27,
+      "nama": "Pangsit Udang",
+      "varian": "Isi 12 pcs",
+      "jumlah": 8,
+      "satuan": "pack"
+    },
+    {
+      "no": 28,
+      "nama": "Kuah Kaldu Sapi",
+      "varian": "500 ml",
+      "jumlah": 5,
+      "satuan": "pouch"
+    },
+    {
+      "no": 29,
+      "nama": "Sambal Matah",
+      "varian": "150 g",
+      "jumlah": 4,
+      "satuan": "botol"
+    },
+    {
+      "no": 30,
+      "nama": "Bakso Ayam",
+      "varian": "Isi 20 pcs",
+      "jumlah": 7,
+      "satuan": "pack"
+    },
+    {
+      "no": 31,
+      "nama": "Minyak Bawang",
+      "varian": "refill 500 ml",
+      "jumlah": 4,
+      "satuan": "pouch"
+    },
+    {
+      "no": 32,
+      "nama": "Bumbu Rica",
+      "varian": "250 g",
+      "jumlah": 6,
+      "satuan": "pouch"
+    },
+    {
+      "no": 33,
+      "nama": "Kerupuk Bawang",
+      "varian": "200 g",
+      "jumlah": 5,
+      "satuan": "pack"
+    },
+    {
+      "no": 34,
+      "nama": "Saus Tiram",
+      "varian": "250 ml",
+      "jumlah": 3,
+      "satuan": "botol"
+    },
+    {
+      "no": 35,
+      "nama": "Siomay Udang",
+      "varian": "Isi 10 pcs",
+      "jumlah": 8,
+      "satuan": "pack"
+    }
+  ]
+}
