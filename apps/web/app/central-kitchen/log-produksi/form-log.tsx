@@ -1,11 +1,12 @@
 "use client";
 
+import { formatRupiah } from "../_bersama/format-rupiah";
 import { DialogVoid } from "../_bersama/dialog-konfirmasi";
 
 import { useRef, useState, type ReactNode } from "react";
 import { CircleCheck, Plus, TriangleAlert } from "lucide-react";
 import {
-  formatNumber, formatRupiah, hitungWaste, kebutuhanMasakLog, modalAktualLog, sisaBelumDikemas,
+  formatNumber, hitungWaste, kebutuhanMasakLog, modalAktualLog, sisaBelumDikemas,
   skalaModalLog, statusQCLog, susut, totalGagalPacking, validasiMasakLog, validasiPackingLog, validasiSelesaiLog,
 } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
@@ -46,7 +47,7 @@ const judulPacking = {
   "Tidak layak": <>Tidak layak<br /><span className="text-xs font-normal text-muted-foreground">dibuang</span></>,
 };
 const keteranganSubProduk = "Jenis produk ini adalah Sub Produk. Hasil layak langsung masuk stok.";
-const uang = (v: NilaiHitung) => formatRupiah(Number(v.decimal(0)));
+const uang = (v: NilaiHitung, dasar: boolean) => formatRupiah(Number(v.decimal(dasar ? 2 : 0)), dasar);
 
 function isianPacking(produk: ResepProduksi, tanggal: string, indeks: number, lama?: Packing, rencana?: Rencana["packing"]): IsianPacking {
   return {
@@ -384,7 +385,7 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
       judul: "Modal Aktual", kolom: ["Isi", "Modal"], angka: ["Modal"],
       baris: [
         { id: "hasil", nilai: [labelModal + (subProduk ? " Sub Produk" : " (belum dikemas)"),
-          modal === null ? "—" : uang(modal)] },
+          modal === null ? "—" : uang(modal, satuanModal === 1)] },
         ...p.kemasan.map((k) => {
           const tersimpan = modalPackingTersimpan(log, k.id);
           return { id: k.id, nilai: [k.nama, tersimpan === undefined ? "—" : formatRupiah(tersimpan)] };
@@ -564,7 +565,7 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
       ["Ke Stok Terbuang", qty(masakTidakLayak) + (masakTidakLayak ? " · Tidak layak" : "")],
       ["Selisih hasil real dari standar", !real ? "—" : lebihDariStandar ??
         (jumlah(wasteMasak.kurang) ? "−" : "") + qty(jumlah(wasteMasak.kurang)) + " (" + persenHitung(wasteMasak.persen) + ")"],
-      ["Modal " + labelModal.toLowerCase(), modal === null ? "—" : uang(modal)],
+      ["Modal " + labelModal.toLowerCase(), modal === null ? "—" : uang(modal, satuanModal === 1)],
       ["Total tidak terpakai", qty(jumlah(wasteMasakTotal.total)) + " (" + persenHitung(wasteMasakTotal.persen) + ")"],
     ]} tambahan={real ? statusToleransi(wasteMasakTotal.diAtas) : undefined} /> : baca ? <KartuRingkasan judul="Waste" baris={barisWaste} tambahan={<>
       {lebihDariStandar && <p className="text-xs text-muted-foreground">{labelLebih} {lebihDariStandar}</p>}

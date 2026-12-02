@@ -189,7 +189,7 @@ export type AksiDok = "lihat" | "hapus" | "ubah" | "final" | "void" | "cetak" | 
 
 export function aksiDok(jenis: Jenis, d: Dok): AksiDok[] {
   if (d.status === "Draf") return ["hapus", "ubah", "final"];
-  if (d.status === "Void") return jenis === "po" ? ["cetak"] : [];
-  if (jenis === "faktur") return ["void"];
+  if (d.status === "Void") return ["cetak"];
+  if (jenis === "faktur") return ["void", "cetak"];
   return ["void", "cetak", ...(bisaFaktur(d) ? ["faktur" as const] : [])];
 }

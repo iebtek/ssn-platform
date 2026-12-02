@@ -1,5 +1,6 @@
 "use client";
 
+import { formatRupiah as rupiah } from "../_bersama/format-rupiah";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { formatNumber } from "@ssn/domain";
@@ -12,10 +13,8 @@ import { produksiKosong, ringkasMingguan, seriPenjualan, tanggalPendek, type Dat
 import { Angka, gridAngka, gridDaftar, Kaki, KartuDataBelumSiap, Kosong, Lencana, teksMerah, type CobaDataBeranda } from "./kartu";
 
 const Grafik = lazy(() => import("./grafik"));
-const mataUangRingkas = new Intl.NumberFormat("id-ID", { notation: "compact", maximumFractionDigits: 1 });
 const namaBulan = (hari: string, month: "long" | "short") =>
   new Intl.DateTimeFormat("id-ID", { month, timeZone: "UTC" }).format(tanggal(hari));
-const rupiah = (n: number) => (n < 0 ? "−" : "") + "Rp" + mataUangRingkas.format(Math.abs(n));
 const persen = (n: number, tanda = false) => (n > 0 && tanda ? "+" : "") + formatNumber(Math.round(n * 10) / 10) + "%";
 
 function Perubahan({ kini, lalu, warna }: { kini: number; lalu: number; warna?: boolean }) {

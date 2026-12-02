@@ -1,8 +1,7 @@
 "use client";
 
-import { jarakTabel } from "../_bersama/tabel-dasar";
+import { InfoCetak } from "../_bersama/kop-cetak";
 import { formatNumber } from "@ssn/domain";
-import { Status } from "../_bersama/status";
 import { LembarCetakAcuan } from "../acuan-produksi/lembar-cetak";
 import type { Bahan, Packing } from "../acuan-produksi/resep";
 
@@ -11,15 +10,11 @@ export function CetakPacking({ packing, bahanMaster, satuan, href, kembali }: {
 }) {
   return <LembarCetakAcuan judul={"Acuan Packing · " + packing.nama} tujuan="Acuan Packing"
     href={href} kembali={kembali}>
-    <dl className="grid grid-cols-2 gap-3 rounded-md border p-3 text-sm sm:grid-cols-3">
-      <div><dt>Kode</dt><dd className="font-semibold">{packing.kode}</dd></div>
-      <div><dt>Satuan kemasan</dt><dd className="font-semibold">{satuan || "—"}</dd></div>
-      <div><dt>Status</dt><dd><Status nilai={packing.aktif ? "Aktif" : "Nonaktif"} /></dd></div>
-    </dl>
+    <InfoCetak isian={[["Nomor", packing.kode], ["Satuan kemasan", satuan], ["Status", packing.aktif ? "Aktif" : "Nonaktif"]]} />
     <section className="grid gap-2">
       <h2 className="font-semibold">Komposisi untuk 1 kemasan</h2>
       <div className="kartu-resep-tabel overflow-x-auto rounded-md border" tabIndex={0} role="region" aria-label="Komposisi">
-        <table className={jarakTabel} aria-label="Komposisi untuk 1 kemasan">
+        <table aria-label="Komposisi untuk 1 kemasan">
           <thead><tr>
             <th scope="col">No</th><th scope="col">Bahan</th>
             <th scope="col" data-angka>Jumlah</th><th scope="col">Satuan</th>

@@ -1,11 +1,12 @@
 "use client";
 
+import { formatRupiah } from "../_bersama/format-rupiah";
 import { KartuBarangHP, LabelBarangHP } from "../_bersama/kartu-barang-hp";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
-import { formatNumber, formatRupiah, parseNonNegativeNumber, skalaHargaAcuan } from "@ssn/domain";
+import { formatNumber, parseNonNegativeNumber, skalaHargaAcuan } from "@ssn/domain";
 import { Card } from "../../gaya/b/_ui/card";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { Input } from "../../gaya/b/_ui/input";
@@ -23,12 +24,12 @@ import { angkaModal, skalaModal } from "./resep";
 export const selBeku = "sticky left-0 z-[1] w-36 min-w-36 max-w-36 bg-background sm:w-52 sm:min-w-52 sm:max-w-52";
 
 export const cariNama = (teks: string) => teks.trim().replace(/\s+/g, " ").toLocaleLowerCase("id-ID");
-export function rupiah(angka: number | undefined) {
-  return angka !== undefined && Number.isFinite(angka) ? formatRupiah(Math.round(angka)) : "—";
+export function rupiah(angka: number | undefined, dasar = false) {
+  return angka !== undefined && Number.isFinite(angka) ? formatRupiah(angka, dasar) : "—";
 }
 export function hargaDalamSatuan(harga: Parameters<typeof skalaHargaAcuan>[0] | undefined, satuan: string, skala = skalaModal(satuan)) {
   return Number.isFinite(angkaModal(harga))
-    ? rupiah(angkaModal(skalaHargaAcuan(harga ?? null, skala))) + "/" + (skala === 100 ? "100 " : "") + satuan
+    ? rupiah(angkaModal(skalaHargaAcuan(harga ?? null, skala)), skala === 1) + "/" + (skala === 100 ? "100 " : "") + satuan
     : "Harga belum ada";
 }
 

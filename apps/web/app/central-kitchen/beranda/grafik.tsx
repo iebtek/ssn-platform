@@ -1,8 +1,8 @@
 "use client";
 
+import { formatRupiah } from "../_bersama/format-rupiah";
 import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@ssn/ui/components/chart";
-import { formatRupiah } from "@ssn/domain";
 import { tanggalPendek, type TitikGrafik } from "./data";
 
 const config = {

@@ -1,12 +1,12 @@
 import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { expect, test } from "@playwright/test";
-import { cekJarakCetak } from "./cek-jarak-cetak";
+import { cekJarakCetak, cekWarnaCetak } from "./cek-jarak-cetak";
 import { storagePeran } from "./local-auth.mjs";
 import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 
 test.use({
   storageState: async ({}, pakai) => pakai(await storagePeran("owner")),
-  colorScheme: "light",
+  colorScheme: "dark",
 });
 
 
@@ -19,6 +19,7 @@ const acuan = [
 
 for (const data of [...acuan, { jalur: "penjualan-ke-outlet", angka: "Jumlah", teks: "Satuan" }]) {
   test("P10h · jarak angka dan lebar A4 " + data.jalur, async ({ page, browserName }, info) => {
+    await page.addInitScript(() => localStorage.setItem("ssn-theme", "dark"));
     const nota = !("produk" in data);
     if (nota) await penjualanContohUntukTes(page);
     else await acuanContohUntukTes(page);
@@ -40,19 +41,23 @@ for (const data of [...acuan, { jalur: "penjualan-ke-outlet", angka: "Jumlah", t
     }
 
     await page.emulateMedia({ media: "print" });
-    const lembar = page.locator(nota ? ".nota-outlet" : ".kartu-resep-cetak .kartu-resep");
+    const lembar = page.locator(nota ? ".nota-outlet" : ".kartu-resep-cetak");
+    await cekWarnaCetak(lembar);
     const tabel = lembar.getByRole("table").first();
     await cekJarakCetak(tabel, data.angka, data.teks);
-    // Pada A4, Nota memakai margin 15 mm dan kartu Acuan 12 mm per sisi.
-    const lebarCetak = Math.floor((nota ? 180 : 186) * 96 / 25.4);
+    // Semua lembar memakai lebar A4 794 px dengan margin 56 px per sisi.
+    const lebarCetak = 794 - 2 * 56;
     await page.setViewportSize({ width: lebarCetak, height: 1123 });
     await cekJarakCetak(tabel, data.angka, data.teks);
-    const muat = await lembar.evaluate((el, batas) => {
+    const meluap = await lembar.evaluate((el, batas) => {
       const akhir = el.getBoundingClientRect().left + batas;
-      return [...el.querySelectorAll("table, th, td")].every((sel) =>
-        sel.getBoundingClientRect().right <= akhir && sel.scrollWidth <= sel.clientWidth);
+      return [...el.querySelectorAll("table, th, td")].flatMap((sel) => {
+        const keluar = sel.getBoundingClientRect().right - akhir;
+        const gulir = sel.scrollWidth - sel.clientWidth;
+        return keluar >= 1 || gulir > 0 ? [{ teks: sel.tagName === "TABLE" ? "Tabel" : sel.textContent, keluar, gulir }] : [];
+      });
     }, lebarCetak);
-    expect(muat, "Semua kolom muat di area cetak A4").toBe(true);
+    expect(meluap, "Semua kolom muat di area cetak A4").toEqual([]);
 
     if (browserName === "chromium") {
       const pdf = await page.pdf({ preferCSSPageSize: true });

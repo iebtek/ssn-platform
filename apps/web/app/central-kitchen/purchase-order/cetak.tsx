@@ -1,74 +1,34 @@
-import { createPortal } from "react-dom";
-import { KopCetak } from "../_bersama/kop-cetak";
+import { InfoCetak, LembarCetak, TotalCetak } from "../_bersama/kop-cetak";
 import { formatNumber, formatRupiah, formatTanggal } from "../_bersama/isian";
+import { parseNonNegativeNumber } from "@ssn/domain";
 import type { Baris, Dok, masterPembelian } from "./data";
-import { jarakTabel, TableCell, TableHead } from "../_bersama/tabel-dasar";
-import "./cetak.css";
 
-export function Cetak({ dok, data, baris }: { dok: Dok; data: Awaited<ReturnType<typeof masterPembelian>>; baris: Baris[] }) {
-  return createPortal(
-    <article className="po-cetak">
-      <KopCetak judul="Purchase Order" />
-      <p>
-        No. {dok.nomor} · Tanggal dibuat {formatTanggal(dok.dibuat)}
-      </p>
-      <p>Status · {dok.status}</p>
-      <p>Dibuat oleh Central Kitchen</p>
-      <p>Kepada {data.supplier.find((s) => s.id === dok.supplier)?.nama}</p>
-      <table className={jarakTabel}>
-        <thead>
-          <tr>
-            {["No.", "SKU", "Produk", "QTY", "Satuan", ...(data.izin ? ["Harga", "Subtotal"] : [])].map(
-              (s) => (
-                <TableHead key={s} scope="col" angka={s === "QTY" || s === "Harga" || s === "Subtotal"}>{s}</TableHead>
-              ),
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {baris.map((r, i) => {
-            const b = data.bahan.find((x) => x.id === r.bahan);
-            const harga = Number(r.harga.replaceAll(".", "").replace(",", "."));
-            const qty = Number(r.jumlah.replaceAll(".", "").replace(",", "."));
-            return (
-              <tr key={r.bahan}>
-                <td>{i + 1}</td>
-                <td>
-                  {[data.satuan.find((s) => s.bahan_id === r.bahan && s.satuan === r.satuan)?.sku, b?.sku]
-                    .map((s) => s?.trim())
-                    .find((s) => s && !s.startsWith("IMP-")) ?? ""}
-                </td>
-                <td>{b?.nama}</td>
-                <TableCell angka>{formatNumber(qty)}</TableCell>
-                <td>{r.satuan}</td>
-                {data.izin && (
-                  <>
-                    <TableCell angka>{r.harga && formatRupiah(harga)}</TableCell>
-                    <TableCell angka>
-                      {r.harga && formatRupiah(r.nilaiTersimpan ?? Math.round((r.hargaAsli ?? harga) * qty))}
-                    </TableCell>
-                  </>
-                )}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      {data.izin && (
-        <footer>
-          <p>
-            Subtotal {baris.length} Barang · {formatRupiah(dok.total)}
-          </p>
-          <strong>Total {formatRupiah(dok.total)}</strong>
-        </footer>
-      )}
-      {dok.catatan && (
-        <section>
-          <h2>Catatan:</h2>
-          <p>{dok.catatan}</p>
-        </section>
-      )}
-    </article>,
-    document.body,
-  );
+export function Cetak({ dok, data, baris, faktur }: {
+  dok: Dok; data: Awaited<ReturnType<typeof masterPembelian>>; baris: Baris[]; faktur: boolean;
+}) {
+  const kolom = ["No", "Barang", "Jumlah", "Satuan", ...(data.izin ? ["Harga", "Subtotal"] : [])];
+  return <LembarCetak kelas={faktur ? "faktur-cetak" : "po-cetak"} judul={faktur ? "Faktur Pembelian" : "Purchase Order"}
+    tandaTangan={faktur ? ["Diperiksa", "Diterima"] : ["Dibuat", "Disetujui"]}>
+    <InfoCetak isian={[
+      ["Nomor", dok.nomor], ["Tanggal", formatTanggal(dok.tanggal)], ["Status", dok.status],
+      ["Supplier", data.supplier.find((s) => s.id === dok.supplier)?.nama],
+      ["Dibuat oleh", "Central Kitchen"], ["Catatan", dok.catatan],
+      ...(faktur && dok.nomorSupplier ? [["Nomor Supplier", dok.nomorSupplier] as const] : []).map(([k, v]): [string, string] => [k, v]),
+    ]} />
+    <table>
+      <thead><tr>{kolom.map((nama) => <th key={nama} scope="col"
+        data-angka={["Jumlah", "Harga", "Subtotal"].includes(nama) || undefined}>{nama}</th>)}</tr></thead>
+      <tbody>{baris.map((r, i) => {
+        const harga = r.hargaAsli ?? parseNonNegativeNumber(r.harga) ?? 0;
+        const jumlah = parseNonNegativeNumber(r.jumlah) ?? 0;
+        return <tr key={i}>
+          <td>{i + 1}</td><td>{data.bahan.find((b) => b.id === r.bahan)?.nama || "—"}</td>
+          <td data-angka>{formatNumber(jumlah)}</td><td>{r.satuan}</td>
+          {data.izin && <><td data-angka>{formatRupiah(harga)}</td>
+            <td data-angka>{formatRupiah(r.nilaiTersimpan ?? harga * jumlah)}</td></>}
+        </tr>;
+      })}</tbody>
+      {data.izin && <TotalCetak kolom={kolom.length} nilai={formatRupiah(dok.total)} />}
+    </table>
+  </LembarCetak>;
 }

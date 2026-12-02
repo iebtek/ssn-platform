@@ -24,6 +24,7 @@ import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { ProductFilter } from "../inventori-stok/filter";
 import { angka, LabelStatus as StatusDokumen, formLayout, Ringkasan, Tabel, kartu } from "../inventori-stok/tampilan";
 import { baru, fisik, units } from "./transaksi";
+import { CetakOpname } from "./cetak";
 const alasan = ["Kedaluwarsa", "Rusak", "Tidak layak", "Lainnya"];
 const latarIsian = "bg-background dark:bg-background";
 
@@ -454,6 +455,7 @@ export default function IsianStok({
           </Card>
           <KartuCatatan nilai={doc!.catatan ?? ""} />
           <Ringkasan jumlah={isi.data?.baris.length ?? 0}>
+            {so && doc && doc.status !== "Draf" && isi.data && <CetakOpname dok={doc} baris={isi.data.baris} barang={map} />}
             {doc?.status === "Tersimpan" && !otomatisQC && (
               <Button
                 variant="outline"

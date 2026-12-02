@@ -1,5 +1,5 @@
 import { cekKartuBarangHP, cekTabKartu, gambarKartu } from "./cek-kartu-barang-hp";
-import { cekJarakCetak } from "./cek-jarak-cetak";
+import { cekJarakCetak, cekWarnaCetak } from "./cek-jarak-cetak";
 import { auditAksesibilitas } from "./audit-aksesibilitas";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
@@ -349,6 +349,7 @@ for (const tema of ["terang", "gelap"]) {
     await expect(page.locator("body")).toHaveAttribute("data-rencana-dicetak", "ya");
     await page.emulateMedia({ media: "print" });
     const cetakRencana = page.getByRole("article", { name: "Cetak Rencana Produksi" });
+    await cekWarnaCetak(cetakRencana);
     await expect(cetakRencana.getByRole("img", { name: "Logo Snara Food" })).toBeVisible();
     await expect(cetakRencana.locator("time")).not.toBeEmpty();
     if (gambarP8h2) {
@@ -607,11 +608,17 @@ for (const tema of ["terang", "gelap"]) {
     await kotakRingkasan("Waste");
     await tangkap("log-selesai");
     await axe();
+    if (tema === "gelap") {
+      await page.emulateMedia({ media: "print" });
+      await cekWarnaCetak(page.getByRole("article", { name: "Cetak Log Produksi" }));
+      await page.emulateMedia({ media: "screen" });
+    }
     if (browserName === "chromium" && tema === "terang") {
       await page.evaluate(() => { window.print = () => { document.body.dataset.cetakDiminta = "ya"; }; });
       await aksi("Cetak").click();
       await expect(page.locator("body")).toHaveAttribute("data-cetak-diminta", "ya");
       await page.emulateMedia({ media: "print" });
+      await cekWarnaCetak(page.getByRole("article", { name: "Cetak Log Produksi" }));
       const cetak = page.getByRole("article", { name: "Cetak Log Produksi" });
       await expect(cetak.getByRole("img", { name: "Logo Snara Food" })).toBeVisible();
       if (gambarP8h2) {

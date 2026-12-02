@@ -23,3 +23,13 @@ export async function cekJarakCetak(tabel: Locator, kolomAngka: string, kolomTek
     expect(jarak, kolomAngka + " → " + kolomTeks).toBeGreaterThanOrEqual(24);
   }
 }
+
+export async function cekWarnaCetak(lembar: Locator) {
+  await expect(lembar).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  const kepala = lembar.getByRole("columnheader").first();
+  await expect(kepala).toHaveCSS("background-color", "rgb(242, 242, 242)");
+  await expect(kepala).toHaveCSS("color", "rgb(17, 17, 17)");
+  const kop = lembar.locator(".ck-kop-cetak");
+  await expect(kop).toHaveCSS("border-bottom-width", "2px");
+  await expect(kop).toHaveCSS("border-bottom-color", "rgb(17, 17, 17)");
+}

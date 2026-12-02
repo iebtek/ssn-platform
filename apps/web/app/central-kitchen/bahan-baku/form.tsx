@@ -252,7 +252,7 @@ export function FormBahan({
                   const dasar = i === 0;
                   const konversi = "Konversi ke " + (units[0]?.nama || "dasar");
                   const modal = bahan?.modal != null && s.faktor
-                    ? formatUangP3(bahan.modal * Number(s.faktor))
+                    ? formatUangP3(bahan.modal * Number(s.faktor), dasar)
                     : "—";
                   return (
                     <TableRow key={s.key} aria-label={dasar ? "Satuan dasar" : "Satuan " + (i + 1)}

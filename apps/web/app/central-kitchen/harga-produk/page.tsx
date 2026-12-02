@@ -96,9 +96,9 @@ export default function HargaProduk() {
                 {berubah && <span className="size-1.5 shrink-0 rounded-full bg-warning-foreground" aria-label="Harga berubah" />}
               </span>
               {b.jenis === "Bahan Baku" && <span className="hidden text-xs text-muted-foreground md:block">{b.kategori}</span>}
-              <span className="block text-xs text-muted-foreground md:hidden">Modal {b.modal === null ? "—" : formatRupiah(b.modal)}</span>
+              <span className="block text-xs text-muted-foreground md:hidden">Modal {b.modal === null ? "—" : formatRupiah(b.modal, b.jenis === "Bahan Baku")}</span>
             </div>,
-            b.satuan, b.modal === null ? "—" : formatRupiah(b.modal),
+            b.satuan, b.modal === null ? "—" : formatRupiah(b.modal, b.jenis === "Bahan Baku"),
             bolehUbah ? <div key="harga" className={"ml-auto w-24 md:w-32 [&_input]:text-right [&_input]:placeholder:text-[0.65rem] md:[&_input]:placeholder:text-xs " + (diBawah ? "[&_input]:border-destructive" : "")}>
               <label htmlFor={"harga-jual-" + b.id} className="sr-only">Harga Jual {b.nama}</label>
               <Angka id={"harga-jual-" + b.id} value={nilai} desimal={3}
