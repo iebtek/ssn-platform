@@ -4,7 +4,7 @@ import { KartuBarangHP, LabelBarangHP } from "../_bersama/kartu-barang-hp";
 
 import { DialogHapus, DialogVoid } from "../_bersama/dialog-konfirmasi";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useJejakDetail } from "../../_kerangka/workspace-shell";
 import { useAkses } from "../../masuk/sesi";
 import { bolehUbahHargaBaris } from "@ssn/domain";
@@ -21,11 +21,12 @@ import { Card } from "../../gaya/b/_ui/card";
 import { Input } from "../../gaya/b/_ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { AksiBaris } from "../_bersama/aksi-baris";
+import { segarkanCacheDaftar } from "../_bersama/cache-ck";
 import { GalatMuat, useMuatDaftar } from "../_bersama/muat";
 import { daftarPembeli } from "../data-pembeli/data";
 import { ProductFilter } from "../_bersama/filter";
 import { JudulKelompok } from "../_bersama/kelompok-tabel";
-import { TindakanCetak } from "../_bersama/kirim-wa";
+import { tanggalPesanWA, TindakanCetak } from "../_bersama/kirim-wa";
 import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
 import { kartuIsian, latarIsian } from "../_bersama/kartu-catatan";
 import { formatNumber, formatRupiah } from "../_bersama/isian";
@@ -40,9 +41,12 @@ import { usePagingDetail } from "../_bersama/paging-detail";
 import { Angka } from "../bahan-baku/angka";
 import { Kembali } from "../inventori-stok/tampilan";
 import { CetakNota } from "./cetak";
+import { CetakSuratJalan, dataSuratJalan, logoSuratJalan, pengukurSuratJalan } from "./cetak-surat-jalan";
+import { PilihCetakan, type JenisCetakPenjualan } from "./pilih-cetakan";
+import { tataSuratJalan, type LembarSJ } from "./surat-jalan";
 import { angka, barangBaris, hargaManual, cekStok, jenisBarang, kategoriBarang, kelompokJual, subtotal, total, type Baris, type Barang, type Nota } from "./nota";
 
-import { useKatalogPenjualan } from "./sesi";
+import { kunciKatalogPenjualan, useKatalogPenjualan } from "./sesi";
 import { bacaNota, daftarKatalog, daftarNota, isianNota, mutasiPenjualan, type KepalaNota } from "./data";
 
 const judul = "Penjualan";
@@ -190,6 +194,9 @@ export default function Penjualan() {
   const [page, setPage] = useState(1);
   const [pilih, setPilih] = useState(false);
   const [aksi, setAksi] = useState<Aksi>();
+  const [jenisCetak, setJenisCetak] = useState<JenisCetakPenjualan>("nota");
+  const [siapSurat, setSiapSurat] = useState<{ lembar: LembarSJ[]; berkas?: File; galat?: boolean }>();
+  const [galatBagikan, setGalatBagikan] = useState("");
   const [sasaran, setSasaran] = useState<Nota>();
   const [alasan, setAlasan] = useState("");
   const [pesan, setPesan] = useState("");
@@ -205,6 +212,36 @@ export default function Penjualan() {
     opsiPembeli.push({ value: nilaiPembeli, label: nota.pembeli });
   const minus = nota ? cekStok(nota, bahan.data) : [];
   const target = sasaran ?? nota;
+  const cetakSurat = aksi === "cetak" && jenisCetak === "surat";
+  const katalogBelumSiap = bahan.menyegarkan && !bahan.data.length;
+  const lembarSurat = useMemo(() => cetakSurat && target && !katalogBelumSiap
+    ? tataSuratJalan(dataSuratJalan(target, bahan.data), pengukurSuratJalan()) : undefined,
+  [cetakSurat, target, bahan.data, katalogBelumSiap]);
+  const siapCetakSurat = siapSurat?.lembar === lembarSurat ? siapSurat : undefined;
+  const buatLampiranSurat = useCallback(async () => {
+    if (!nota) throw new Error("Nota belum bisa dimuat.");
+    const { pdfSuratJalan } = await import("./pdf-surat-jalan");
+    const katalog = katalogBelumSiap
+      ? await segarkanCacheDaftar(kunciKatalogPenjualan, daftarKatalog).catch(() => bahan.data)
+      : bahan.data;
+    return pdfSuratJalan(tataSuratJalan(dataSuratJalan(nota, katalog), pengukurSuratJalan()), "Surat-Jalan-" + nota.nomor + ".pdf");
+  }, [nota, bahan.data, katalogBelumSiap]);
+  useEffect(() => {
+    if (!lembarSurat || !target) return;
+    let aktif = true;
+    const gambar = new Image();
+    gambar.src = logoSuratJalan;
+    const hp = window.matchMedia("(pointer: coarse)").matches &&
+      typeof navigator.share === "function" && typeof navigator.canShare === "function";
+    const pdf = hp ? import("./pdf-surat-jalan").then(({ pdfSuratJalan }) =>
+      pdfSuratJalan(lembarSurat, "Surat-Jalan-" + target.nomor + ".pdf")) : undefined;
+    void Promise.all([gambar.decode(), pdf]).then(([, hasil]) => {
+      if (aktif) setSiapSurat({ lembar: lembarSurat, berkas: hasil?.berkas });
+    }).catch(() => {
+      if (aktif) setSiapSurat({ lembar: lembarSurat, galat: true });
+    });
+    return () => { aktif = false; };
+  }, [lembarSurat, target]);
   const minusKonfirmasi = sasaran && aksi === "final" ? cekStok(sasaran, bahan.data) : minus;
 
   const buka = useCallback((berikut?: Nota, ubah = false) => {
@@ -328,12 +365,16 @@ export default function Penjualan() {
   function tutupKonfirmasi() {
     setAksi(undefined);
     setSasaran(undefined);
+    setJenisCetak("nota");
+    setGalatBagikan("");
   }
   useEffect(() => {
     if (aksi !== "cetak") return;
     function selesaiCetak() {
       setAksi(undefined);
       setSasaran(undefined);
+      setJenisCetak("nota");
+      setGalatBagikan("");
     }
     window.addEventListener("afterprint", selesaiCetak, { once: true });
     return () => window.removeEventListener("afterprint", selesaiCetak);
@@ -348,7 +389,18 @@ export default function Penjualan() {
   function jalankan() {
     if (!target) return;
     const dokumen = target;
-    if (aksi === "cetak") return window.print();
+    if (aksi === "cetak") {
+      const berkas = siapCetakSurat?.berkas;
+      if (cetakSurat && berkas && navigator.canShare?.({ files: [berkas] }) && navigator.share) {
+        setGalatBagikan("");
+        void navigator.share({ files: [berkas] }).then(tutupKonfirmasi).catch((e: unknown) => {
+          if (!(e instanceof DOMException && e.name === "AbortError")) setGalatBagikan("Menu bagikan tidak bisa dibuka. Coba lagi.");
+        });
+        return;
+      }
+      window.print();
+      return;
+    }
     tutupKonfirmasi();
     if (aksi === "final") return simpan(false, dokumen);
     if (!dokumen.id) return;
@@ -388,10 +440,17 @@ export default function Penjualan() {
     <AlertDialog open={aksi === "final" || aksi === "cetak"} onOpenChange={(buka) => { if (!buka) tutupKonfirmasi(); }}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{aksi === "cetak" ? "Cetak Nota Penjualan" : "Finalkan " + (target.nomor || "penjualan baru") + "?"}</AlertDialogTitle>
-          <AlertDialogDescription>{aksi === "cetak" ? "Buka dialog cetak untuk nota ini."
+          <AlertDialogTitle>{aksi === "cetak" ? "Cetak " + target.nomor : "Finalkan " + (target.nomor || "penjualan baru") + "?"}</AlertDialogTitle>
+          <AlertDialogDescription>{aksi === "cetak" ? "Pilih dokumen yang akan dicetak."
             : "Stok CK berkurang sesuai jumlah." + (minusKonfirmasi.length ? " Ada barang yang stoknya tidak cukup:" : "")}</AlertDialogDescription>
         </AlertDialogHeader>
+        {aksi === "cetak" && <PilihCetakan nilai={jenisCetak} ubah={(jenis) => {
+          setGalatBagikan("");
+          setJenisCetak(jenis);
+        }} lembar={lembarSurat?.length} />}
+        {cetakSurat && (siapCetakSurat?.galat || galatBagikan) && <p role="alert" className="text-sm text-destructive">
+          {galatBagikan || "Surat Jalan belum bisa disiapkan. Pilih ulang untuk mencoba lagi."}
+        </p>}
         {aksi === "final" && minusKonfirmasi.length > 0 && <>
           <div className="min-w-0 overflow-hidden rounded-lg border">
             <Table aria-label="Stok kurang" className="table-fixed">
@@ -408,9 +467,14 @@ export default function Penjualan() {
           </div>
           <p className="rounded-lg bg-warning p-3 text-warning-foreground">Stok minus perlu dikoreksi lewat Log Produksi atau Stok Opname.</p>
         </>}
-        <AlertDialogFooter>
-          <AlertDialogCancel>Batal</AlertDialogCancel>
-          <AlertDialogAction onClick={jalankan}>
+        <AlertDialogFooter className={aksi === "cetak" ? "max-sm:grid max-sm:grid-cols-2" : undefined}>
+          <AlertDialogCancel className={aksi === "cetak" ? tombolUtamaHP : undefined}>Batal</AlertDialogCancel>
+          <AlertDialogAction className={aksi === "cetak" ? tombolUtamaHP : undefined}
+            disabled={cetakSurat && (!siapCetakSurat || siapCetakSurat.galat)} onClick={(e) => {
+              // Biarkan dialog Nota menutup seperti biasa agar portal cetak kembali terbaca.
+              if (cetakSurat) e.preventDefault();
+              jalankan();
+            }}>
             {aksi === "cetak" ? "Ya, Lanjutkan" : minusKonfirmasi.length ? "Tetap Final" : "Ya, Simpan"}
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -433,6 +497,13 @@ export default function Penjualan() {
             " barang, total " + formatRupiah(total(nota)) + ").\n— Snara Food Central Kitchen",
           berkas: "Nota-" + nota.nomor + ".pdf",
           tampilanCetak: ".nota-outlet",
+          pilihanLampiran: { utama: "Nota A4", label: "Surat Jalan", alternatif: {
+            berkas: "Surat-Jalan-" + nota.nomor + ".pdf",
+            pesan: "Surat Jalan " + nota.nomor + ", " + tanggalPesanWA(nota.tanggal) + ". " + nota.baris.length +
+              " barang dikirim, mohon dicek saat diterima.\n— Snara Food Central Kitchen",
+            buatPdf: buatLampiranSurat,
+            format: "100 × 150 mm",
+          } },
         }} />
       </div>}
       {umpan}
@@ -492,7 +563,7 @@ export default function Penjualan() {
         setPilih(false);
       }} />}
       {konfirmasi}
-      {!edit && nota.status === "Final" && <CetakNota nota={nota} />}
+      {!edit && nota.status === "Final" && (lembarSurat ? <CetakSuratJalan lembar={lembarSurat} /> : <CetakNota nota={nota} />)}
     </section>
   ) : (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
@@ -529,7 +600,7 @@ export default function Penjualan() {
           };
         })} />
       {konfirmasi}
-      {aksi === "cetak" && sasaran && <CetakNota nota={sasaran} />}
+      {aksi === "cetak" && sasaran && (lembarSurat ? <CetakSuratJalan lembar={lembarSurat} /> : <CetakNota nota={sasaran} />)}
     </section>
   );
 }

@@ -16,22 +16,34 @@ export default function DialogWA({ dokumen, tutup }: { dokumen: DokumenWA; tutup
   const id = useId();
   const [telepon, setTelepon] = useState(dokumen.telepon ?? "");
   const [pesan, setPesan] = useState(dokumen.pesan);
-  const [pdf, setPdf] = useState<{ berkas: File; halaman: number }>();
+  const [alternatif, setAlternatif] = useState(false);
+  const lampiran = alternatif ? dokumen.pilihanLampiran?.alternatif ?? dokumen : dokumen;
+  const [hasilPdf, setPdf] = useState<{ berkas: File; halaman: number }>();
+  const pdf = hasilPdf?.berkas.name === lampiran.berkas ? hasilPdf : undefined;
   const [galat, setGalat] = useState("");
   const [sibuk, setSibuk] = useState(false);
   const [percobaan, ulang] = useState(0);
-  const { berkas, tampilanCetak } = dokumen;
+  const { berkas, tampilanCetak } = lampiran;
+  const buatPdf = "buatPdf" in lampiran ? lampiran.buatPdf : undefined;
+  const format = "format" in lampiran ? lampiran.format : undefined;
   useEffect(() => {
     let aktif = true;
-    const sumber = document.querySelector<HTMLElement>(tampilanCetak);
-    const hasil = sumber ? buatPdfCetak(sumber, berkas) : Promise.reject(new Error("Tampilan cetak belum tersedia."));
+    const sumber = tampilanCetak && document.querySelector<HTMLElement>(tampilanCetak);
+    const hasil = buatPdf ? buatPdf() : sumber ? buatPdfCetak(sumber, berkas) : Promise.reject(new Error("Tampilan cetak belum tersedia."));
     void hasil.then((hasil) => {
       if (aktif) setPdf(hasil);
     }).catch(() => {
       if (aktif) setGalat("PDF belum bisa dibuat. Coba lagi.");
     });
     return () => { aktif = false; };
-  }, [berkas, tampilanCetak, percobaan]);
+  }, [berkas, tampilanCetak, buatPdf, percobaan]);
+
+  function pilihLampiran(pilihAlternatif: boolean) {
+    setAlternatif(pilihAlternatif);
+    setPdf(undefined);
+    setGalat("");
+    setPesan(pilihAlternatif ? dokumen.pilihanLampiran!.alternatif.pesan : dokumen.pesan);
+  }
 
   async function kirim() {
     if (!pdf || sibuk) return;
@@ -75,6 +87,17 @@ export default function DialogWA({ dokumen, tutup }: { dokumen: DokumenWA; tutup
       <div aria-hidden="true" className="mx-auto h-1 w-9 rounded-full bg-border sm:hidden" />
       <DialogTitle>{dokumen.judul}</DialogTitle>
       <DialogDescription className="sr-only">Kirim PDF dan pesan melalui WhatsApp.</DialogDescription>
+      {dokumen.pilihanLampiran && <fieldset>
+        <legend className="mb-1.5 text-sm font-medium">Lampiran</legend>
+        <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 text-sm">
+          {[dokumen.pilihanLampiran.utama, dokumen.pilihanLampiran.label].map((label, i) => <label key={label}
+            className="relative cursor-pointer rounded-md px-2 py-2 text-center text-muted-foreground has-[:checked]:bg-card has-[:checked]:font-semibold has-[:checked]:text-foreground has-[:checked]:shadow-xs has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring">
+            <input name={id + "-lampiran"} className="sr-only" type="radio" checked={alternatif === Boolean(i)}
+              onChange={() => pilihLampiran(Boolean(i))} />
+            {label}
+          </label>)}
+        </div>
+      </fieldset>}
       <label className="grid gap-1.5 text-sm font-medium" htmlFor={id + "-wa"}>
         Penerima <span className="text-xs font-normal text-muted-foreground">{dokumen.namaPenerima}</span>
         <Input id={id + "-wa"} type="tel" autoComplete="off" value={telepon} onChange={(e) => setTelepon(e.target.value)} />
@@ -86,17 +109,21 @@ export default function DialogWA({ dokumen, tutup }: { dokumen: DokumenWA; tutup
       <div className="flex min-w-0 items-center gap-3 rounded-lg border bg-muted px-3 py-2 text-sm">
         <span className="rounded-md bg-destructive/10 px-2 py-1 font-semibold">PDF</span>
         <div className="min-w-0">
-          <b className="block break-all">{dokumen.berkas}</b>
-          <span role="status" className="text-xs text-muted-foreground">{pdf ? <>A4 · {pdf.halaman} halaman<span className="hidden sm:inline"> · sama dengan hasil Cetak</span></> :
+          <b className="block break-all">{lampiran.berkas}</b>
+          <span role="status" className="text-xs text-muted-foreground">{pdf ? <>{format ?? "A4"} · {pdf.halaman} halaman{format ? " · tanpa harga" : <span className="hidden sm:inline"> · sama dengan hasil Cetak</span>}</> :
             galat ? "PDF belum tersedia" : "Menyiapkan PDF…"}</span>
         </div>
       </div>
       <p className="text-xs text-muted-foreground pointer-coarse:hidden">PDF akan terunduh. Lampirkan ke chat di WhatsApp Web.</p>
+      {format && <p className="text-xs text-muted-foreground pointer-fine:hidden">
+        Untuk mencetak dari HP, pilih aplikasi printer Xprinter di menu bagikan.
+      </p>}
       {galat && <p role="alert" className="rounded-lg border border-destructive bg-destructive/10 p-2 text-sm">{galat}</p>}
       <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
-        <Button variant="outline" onClick={tutup}>Batal</Button>
+        <Button variant="outline" className={dokumen.pilihanLampiran ? "max-sm:min-h-11" : undefined} onClick={tutup}>Batal</Button>
         {!pdf && galat ? <Button onClick={() => { setGalat(""); ulang((n) => n + 1); }}>Coba lagi</Button> :
-          <Button className="bg-success-foreground text-background hover:bg-success-foreground/90" disabled={!pdf || sibuk} onClick={kirim}>Kirim ke WA</Button>}
+          <Button className={"bg-success-foreground text-background hover:bg-success-foreground/90" + (dokumen.pilihanLampiran ? " max-sm:min-h-11" : "")}
+            disabled={!pdf || sibuk} onClick={kirim}>Kirim ke WA</Button>}
       </div>
     </DialogContent>
   </Dialog>;
