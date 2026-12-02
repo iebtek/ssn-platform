@@ -168,16 +168,27 @@ test("Acuan Packing · Hapus tersedia saat Ubah dan Cetak tersedia saat Lihat", 
   await page.emulateMedia({ media: "print" });
   const cetak = page.locator(".kartu-resep-cetak");
   await expect(cetak.getByRole("img", { name: "Logo Snara Food" })).toBeVisible();
-  for (const teks of ["Kode", "PK-003", "Satuan kemasan", "botol", "Status", "Aktif", "Disetujui · Owner / Manager"]) {
-    await expect(cetak.getByText(teks, { exact: true })).toBeVisible();
+  const identitas = cetak.locator(".ck-info-cetak");
+  for (const [label, nilai] of [["Nomor", "PK-003"], ["Satuan kemasan", "botol"], ["Status", "Aktif"]]) {
+    const isian = identitas.locator("div").filter({ has: page.getByText(label, { exact: true }) });
+    await expect(isian.getByText(label, { exact: true })).toBeVisible();
+    await expect(isian.getByText(nilai, { exact: true })).toBeVisible();
   }
+  const tandaTangan = cetak.locator(".ck-tanda-cetak");
+  await expect(tandaTangan.getByText("Owner", { exact: true })).toBeVisible();
+  await expect(tandaTangan.getByText("Disetujui · Owner / Manager", { exact: true })).toBeVisible();
   const komposisi = cetak.getByRole("table", { name: "Komposisi untuk 1 kemasan" });
   await expect(komposisi.getByRole("columnheader")).toHaveText(["No", "Bahan", "Jumlah", "Satuan"]);
   await expect(komposisi.getByRole("cell")).toHaveText([
     "1", nama, "1", "pcs", "2", "[Contoh] Segel Botol", "1", "pcs",
     "3", "[Contoh] Label Roll 10×15", "1", "pcs",
   ]);
-  await expect(cetak).toContainText(/Dicetak.+· Owner/);
+  const kakiCetak = cetak.locator(".ck-kaki-cetak");
+  await expect(kakiCetak).toContainText("Dicetak");
+  const waktuCetak = kakiCetak.locator("time");
+  await expect(waktuCetak).toBeVisible();
+  await expect(waktuCetak).toHaveText(/.+ WIB$/);
+  await expect(waktuCetak).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}T/);
   await expect(cetak).not.toContainText(/Rp|Modal|Subtotal/);
   await expect(page.getByRole("navigation", { name: "Jejak halaman" })).toHaveCount(0);
   await page.emulateMedia({ media: "screen" });

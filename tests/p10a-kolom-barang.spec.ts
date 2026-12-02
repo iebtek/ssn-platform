@@ -132,7 +132,15 @@ test("P10a · daftar tetap terbuka sebelum view Barang dipasang", async ({ page 
 
 test("P10a · Rencana menampilkan nama, total, dan stabilo produk", async ({ page }, info) => {
   const uji = await fixtureRencana(info, 3, false, "Bumbu Kencur");
-  await page.goto("/central-kitchen/rencana-produksi/");
+  const [daftar, katalog] = await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/rest/v1/rpc/ck_rencana"
+      && r.request().postDataJSON()?.data?.ringkas === true),
+    page.waitForResponse((r) => new URL(r.url()).pathname === "/rest/v1/rpc/ck_data_produksi"),
+    page.goto("/central-kitchen/rencana-produksi/"),
+  ]);
+  for (const respons of [daftar, katalog]) expect(respons.ok()).toBe(true);
+  await Promise.all([daftar.finished(), katalog.finished()]);
+  await expect(page.getByRole("button", { name: "Buat Rencana", exact: true })).toBeEnabled();
   const tabel = page.getByRole("table");
   await expect(tabel.getByRole("columnheader", { name: "Produk", exact: true })).toBeVisible();
   await expect(tabel.getByRole("columnheader", { name: "Total produk", exact: true })).toBeVisible();

@@ -169,7 +169,16 @@ test("P8c · U29 dan U32 Faktur memuat konversi panjang di dalam sel", async ({ 
     tanggal: "2026-11-28", supplier_id: supplier, draf: true,
     baris: [{ bahan_id: bahan, satuan: "Palet", qty: 738, harga_satuan: 12000 }],
   });
-  await page.goto(ck + "faktur-pembelian/?id=" + faktur.id);
+  const [rincian] = await Promise.all([
+    page.waitForResponse((respons) => {
+      const url = new URL(respons.url());
+      return respons.request().method() === "GET" && url.pathname === "/rest/v1/ck_faktur_baris"
+        && url.searchParams.get("faktur_id") === "eq." + faktur.id;
+    }),
+    page.goto(ck + "faktur-pembelian/?id=" + faktur.id),
+  ]);
+  expect(rincian.ok()).toBe(true);
+  await rincian.finished();
   await expect(page.locator("[data-kepala-detail]").getByText(faktur.nomor, { exact: true })).toHaveCSS("font-size", "16px");
   const qp = page.getByRole("textbox", { name: "Diterima", exact: true });
   const cell = page.getByRole("cell").filter({ has: qp });
