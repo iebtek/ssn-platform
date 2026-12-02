@@ -77,7 +77,7 @@ for (const peran of peranAlur) test(
     const sebelum = await test.step("Ambil angka Beranda sebelum transaksi", () => beranda());
     const setelahFaktur = await test.step("PO diterima lewat Faktur dan stok bahan bertambah", async () => {
       await page.goto(ck + "purchase-order/");
-      await tombol("Buat Dokumen").click();
+      await tombol("Buat dokumen").click();
       await page.getByRole("combobox", { name: "Supplier", exact: true }).click();
       await page.getByRole("option", { name: f.pemasok, exact: true }).click();
       await tombol("Atur Barang").click();
@@ -256,7 +256,7 @@ for (const peran of peranAlur) test(
         await expect(hargaBaris).toHaveValue("125");
         if (peran === "manager") await hargaBaris.fill(String(hargaJual));
       }
-      await konfirmasi("Final");
+      await konfirmasi("Simpan Final");
       await pesan(/tersimpan\./);
       const [nota] = await f.baca<{ id: string; nomor: string; status: string; total: number }[]>("ck_penjualan?pembeli_id=eq." + f.pembeliId);
       expect(nota).toMatchObject({ status: "Final", total: 2 * hargaJual });

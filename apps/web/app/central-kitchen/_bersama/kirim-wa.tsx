@@ -1,9 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useState } from "react";
-import { MessageCircle, MoreHorizontal, Printer } from "lucide-react";
-import { Button } from "@ssn/ui/components/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@ssn/ui/components/dropdown-menu";
+import { lazy, Suspense } from "react";
 
 const DialogWA = lazy(() => import("./dialog-kirim-wa"));
 
@@ -22,21 +19,10 @@ export type DokumenWA = {
   pilihanLampiran?: { utama: string; label: string; alternatif: LampiranWA };
 };
 
-export function TindakanCetak({ cetak, voidDokumen, dokumen }: { cetak: () => void; voidDokumen?: () => void; dokumen: DokumenWA }) {
-  const [buka, setBuka] = useState(false);
-  return <>
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild><Button variant="outline"><MoreHorizontal />Tindakan</Button></DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {voidDokumen && <><DropdownMenuItem onSelect={voidDokumen}>Void</DropdownMenuItem><DropdownMenuSeparator /></>}
-        <DropdownMenuItem onSelect={cetak}><Printer />Cetak</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => setBuka(true)}><MessageCircle />Kirim ke WA</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-    {buka && <Suspense fallback={<span role="status">Menyiapkan dialog WhatsApp…</span>}>
-      <DialogWA dokumen={dokumen} tutup={() => setBuka(false)} />
-    </Suspense>}
-  </>;
+export function LampiranWhatsApp({ dokumen, tutup }: { dokumen: DokumenWA; tutup: () => void }) {
+  return <Suspense fallback={<span role="status">Menyiapkan dialog WhatsApp…</span>}>
+    <DialogWA dokumen={dokumen} tutup={tutup} />
+  </Suspense>;
 }
 
 export function tanggalPesanWA(iso: string) {

@@ -2,7 +2,8 @@
 import { namaiPenjagaFokus } from "../_bersama/fokus";
 import { formatNumber } from "@ssn/domain";
 import { Status } from "./status";
-import { Check, CirclePlus, Settings2 } from "lucide-react";
+import { ikonAksi } from "./tombol-aksi";
+import { Check, CirclePlus } from "lucide-react";
 import { Button as ProductButton } from "../../gaya/b/_ui/button";
 import {
   Faceted,
@@ -58,7 +59,7 @@ export function ProductFilter({
           />
         }
       >
-        {columns ? <Settings2 /> : <CirclePlus />}
+        {columns ? <ikonAksi.kolom /> : <CirclePlus />}
         {label}
         {!columns && selected.length > 0 ? " " : ""}
         {!columns && selected.length > 0 && (statusTunggal

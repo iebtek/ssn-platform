@@ -3,7 +3,6 @@
 import { formatRupiah } from "../_bersama/format-rupiah";
 import { DialogHapus, DialogVoid } from "../_bersama/dialog-konfirmasi";
 import { LabelBarangHP, paddingKartuBarangHP } from "../_bersama/kartu-barang-hp";
-import { tombolUtamaHP } from "../_bersama/kelas-tabel";
 import { SatuanTersimpan } from "../_bersama/isian";
 import { InfoTelatInput } from "../_bersama/info-telat-input";
 
@@ -11,6 +10,7 @@ import Link from "next/link";
 import { useEffectEvent, useEffect } from "react";
 import { formatNumber, invoiceSubtotal, parseNonNegativeNumber } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
+import { TombolAksi, TombolBilah } from "../_bersama/tombol-aksi";
 import { Input } from "../../gaya/b/_ui/input";
 import { InputAngka } from "../_bersama/input-angka";
 import { Card } from "../../gaya/b/_ui/card";
@@ -19,7 +19,7 @@ import { FieldGroup, FieldSet } from "../../gaya/b/_ui/field";
 import { Pilihan, pilihanSatuan } from "../_bersama/pilihan";
 import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel, kolomNamaBarang } from "../_bersama/tabel-dasar";
-import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Trash2 } from "lucide-react";
 import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogCancel, AlertDialogAction } from "@ssn/ui/components/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "../../gaya/b/_ui/dialog";
 import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
@@ -28,7 +28,7 @@ import { gulirTabel } from "./daftar";
 import { daftarPO as ambilPO, type Baris } from "./data";
 import { Cetak } from "./cetak";
 import "./isian.css";
-import { TindakanCetak, tanggalPesanWA } from "../_bersama/kirim-wa";
+import { LampiranWhatsApp, tanggalPesanWA } from "../_bersama/kirim-wa";
 import { ProductFilter } from "./filter";
 
 type ChoiceProps = {
@@ -85,7 +85,7 @@ function subtotal(b: Baris) {
 import type { IsianPembelianProps } from "./pembelian";
 
 export default function IsianPembelian({
-    alasan, asalPO, baca, barangAktif, baris, batal, buatFaktur,
+    alasan, asalPO, baca, barangAktif, baris, batal, batalEdit, buatFaktur,
     cari, daftarPO, dariPO, data, dialog, dok, dokAksi, faktur, galatRincian,
     field, galat, halamanBarang, hapusDok, hasilCari, id, infoTelat,
     judul, katalogIsian, kategori, kembali, kembaliKe, kerja, kirim,
@@ -125,20 +125,6 @@ export default function IsianPembelian({
             {labelKembali}
           </Link>
           } />
-          {!faktur && baca && tindakan.includes("cetak") && <div className="flex justify-end">
-            <TindakanCetak cetak={() => setDialog("cetak")}
-              voidDokumen={tindakan.includes("void") ? () => { setAlasan(""); setDialog("void"); } : undefined} dokumen={{
-              judul: "Kirim " + dok.nomor + " ke WhatsApp",
-              namaPenerima: namaSupplier(dok.supplier),
-              telepon: pemasok?.telepon,
-              pesan: "Halo " + namaSupplier(dok.supplier) + ",\nberikut Purchase Order " + dok.nomor +
-                " tanggal " + tanggalPesanWA(dok.tanggal) + " (" + rows.length + " barang" +
-                (data.izin ? ", total " + formatRupiah(dok.total) : "") + ").\n" +
-                "Mohon dikonfirmasi. Terima kasih.\n— Snara Food Central Kitchen",
-              berkas: dok.nomor.replaceAll("/", "-") + ".pdf",
-              tampilanCetak: ".po-cetak",
-            }} />
-          </div>}
           {umpan}
           <div className="flex flex-1 flex-col gap-4">
             <Card className="p4-kartu-isian bg-sidebar p-4 md:p-6">
@@ -262,8 +248,8 @@ export default function IsianPembelian({
               <div className={"flex flex-wrap items-center justify-between gap-2" + (faktur && !baca ? " min-h-8" : "")}>
                 <h2 className="text-base font-semibold">{faktur ? "Barang Diterima" : "Barang Dipesan"}</h2>
                 {!baca && !pilihPO && (
-                  <Button
-                    variant="outline"
+                  <TombolAksi
+                    aksi="tambah"
                     className="justify-self-start"
                     disabled={sibuk}
                     onClick={() => {
@@ -274,9 +260,8 @@ export default function IsianPembelian({
                       setDialog("barang");
                     }}
                   >
-                    <Plus className="size-4" />
                     Atur Barang
-                  </Button>
+                  </TombolAksi>
                 )}
                 {memuatBarangPO && rows.length > 0 && <p role="status" className="text-sm text-muted-foreground">Memuat barang PO…</p>}
               </div>
@@ -554,77 +539,36 @@ export default function IsianPembelian({
                   {data.izin ? formatRupiah(baca ? dok.total : total) : rows.length + " barang"}
                 </output>
               </p>
-              <div className="grid grid-cols-2 gap-2 md:flex md:justify-end [&_button]:transition-none">
-                {!baca ? (
-                  <>
-                    <Button variant="outline" disabled={sibuk} onClick={() => kirim(true)}>
-                      Simpan Draf
-                    </Button>
-                    <Button className={tombolUtamaHP} disabled={sibuk || !!petunjuk} onClick={() => kirim(false)}>
-                      Simpan Final
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    {tindakan.includes("void") && (
-                      <Button
-                        variant="outline"
-                        className="text-red-900 dark:text-red-200"
-                        disabled={sibuk}
-                        onClick={() => {
-                          setAlasan("");
-                          setDialog("void");
-                        }}
-                      >
-                        Void
-                      </Button>
-                    )}
-                    {tindakan.includes("hapus") && (
-                      <Button
-                        variant="outline"
-                        className="text-red-900 dark:text-red-200"
-                        disabled={sibuk}
-                        onClick={() => setDialog("hapus")}
-                      >
-                        Hapus
-                      </Button>
-                    )}
-                    {tindakan.includes("ubah") && (
-                      <Button
-                        variant="outline"
-                        disabled={sibuk}
-                        onClick={() => {
-                          if (dok.po) {
-                            void kerja(async () => {
-                              setPoPilihan(await ambilPO());
-                              setLayar("form");
-                            });
-                          } else setLayar("form");
-                          setPesan("");
-                          setGalat("");
-                        }}
-                      >
-                        Ubah
-                      </Button>
-                    )}
-                    {tindakan.includes("final") && (
-                      <Button className={tombolUtamaHP + " max-md:col-start-2"} disabled={sibuk || !!petunjuk} onClick={() => siapkanFinal(dok, rows)}>
-                        Simpan Final
-                      </Button>
-                    )}
-                    {tindakan.includes("cetak") && (
-                      <Button variant="outline" disabled={sibuk} onClick={() => setDialog("cetak")}>
-                        Cetak
-                      </Button>
-                    )}
-                    {tindakan.includes("faktur") && (
-                      <Button className="max-md:col-start-2 max-md:whitespace-normal" disabled={sibuk} onClick={() => buatFaktur(dok, true)}>
-                        Buat Faktur Pembelian
-                      </Button>
-                    )}
-                  </>
-                )}
-              </div>
+              <TombolBilah className="[&_button]:transition-none">
+                {!baca ? <>
+                  {dok.id && dok.status === "Draf" && <TombolAksi aksi="hapus" disabled={sibuk} onClick={() => setDialog("hapus")}>Hapus</TombolAksi>}
+                  <TombolAksi aksi="batal" disabled={sibuk} onClick={batalEdit}>Batal</TombolAksi>
+                  <TombolAksi aksi="draf" disabled={sibuk} onClick={() => kirim(true)}>Simpan Draf</TombolAksi>
+                  <TombolAksi aksi="simpan" utama disabled={sibuk || !!petunjuk} onClick={() => kirim(false)}>Simpan Final</TombolAksi>
+                </> : <>
+                  {tindakan.includes("void") && <TombolAksi aksi="void" disabled={sibuk} onClick={() => {
+                    setAlasan("");
+                    setDialog("void");
+                  }}>Void</TombolAksi>}
+                  {tindakan.includes("hapus") && <TombolAksi aksi="hapus" disabled={sibuk} onClick={() => setDialog("hapus")}>Hapus</TombolAksi>}
+                  {tindakan.includes("ubah") && <TombolAksi aksi="ubah" disabled={sibuk} onClick={() => {
+                    if (dok.po) {
+                      void kerja(async () => {
+                        setPoPilihan(await ambilPO());
+                        setLayar("form");
+                      });
+                    } else setLayar("form");
+                    setPesan("");
+                    setGalat("");
+                  }}>Ubah</TombolAksi>}
+                  {tindakan.includes("final") && <TombolAksi aksi="simpan" utama disabled={sibuk || !!petunjuk} onClick={() => siapkanFinal(dok, rows)}>Simpan Final</TombolAksi>}
+                  {tindakan.includes("cetak") && <>
+                    {!faktur && <TombolAksi aksi="wa" disabled={sibuk} onClick={() => setDialog("wa")}>Kirim ke WA</TombolAksi>}
+                    <TombolAksi aksi="cetak" utama={!tindakan.includes("faktur")} disabled={sibuk} onClick={() => setDialog("cetak")}>Cetak</TombolAksi>
+                  </>}
+                  {tindakan.includes("faktur") && <TombolAksi aksi="faktur" utama disabled={sibuk} onClick={() => buatFaktur(dok, true)}>Buat Faktur Pembelian</TombolAksi>}
+                </>}
+              </TombolBilah>
               {(!baca || dok.status === "Draf") && petunjuk && (
                 <p className="text-sm md:col-span-2">{petunjuk}</p>
               )}
@@ -633,7 +577,18 @@ export default function IsianPembelian({
           {tindakan.includes("cetak") && baca && <Cetak faktur={faktur} dok={dok} data={katalogIsian!} baris={rows} />}
         </>
       )}
-      {dialog === "cetak" && masterCetak && <Cetak faktur={faktur} dok={dokAksi} data={masterCetak} baris={rowsAksi} />}
+      {(dialog === "cetak" || dialog === "wa") && masterCetak && <Cetak faktur={faktur} dok={dokAksi} data={masterCetak} baris={rowsAksi} />}
+      {dialog === "wa" && !faktur && data && <LampiranWhatsApp tutup={() => setDialog("")} dokumen={{
+        judul: "Kirim " + dokAksi.nomor + " ke WhatsApp",
+        namaPenerima: namaSupplier(dokAksi.supplier),
+        telepon: data.supplier.find((s) => s.id === dokAksi.supplier)?.telepon,
+        pesan: "Halo " + namaSupplier(dokAksi.supplier) + ",\nberikut Purchase Order " + dokAksi.nomor +
+          " tanggal " + tanggalPesanWA(dokAksi.tanggal) + " (" + rowsAksi.length + " barang" +
+          (data.izin ? ", total " + formatRupiah(dokAksi.total) : "") + ").\n" +
+          "Mohon dikonfirmasi. Terima kasih.\n— Snara Food Central Kitchen",
+        berkas: dokAksi.nomor.replaceAll("/", "-") + ".pdf",
+        tampilanCetak: ".po-cetak",
+      }} />}
       <Dialog
         open={dialog === "barang" || dialog === "cetak"}
         onOpenChange={(o) => {
@@ -761,10 +716,10 @@ export default function IsianPembelian({
       </Dialog>
       <DialogVoid open={dialog === "void"} nama={judul} deskripsi="Isi alasan pembatalan dokumen."
         alasan={alasan} isiAlasan={setAlasan} tutup={() => setDialog("")} konfirmasi={voidDok}
-        sibuk={sibuk} labelAksi="Void Dokumen" />
+        sibuk={sibuk} labelAksi="Void dokumen" />
       <DialogHapus open={dialog === "hapus"} nama={"Draf " + judul}
         deskripsi={`Draf ${dokAksi.nomor} dan riwayatnya akan dihapus permanen. Lanjutkan?`}
-        tutup={() => setDialog("")} konfirmasi={hapusDok} sibuk={sibuk} labelAksi="Ya, Hapus" />
+        tutup={() => setDialog("")} konfirmasi={hapusDok} sibuk={sibuk} labelAksi="Ya, hapus" />
       <AlertDialog
         open={dialog === "final"}
         onOpenChange={(v) => {

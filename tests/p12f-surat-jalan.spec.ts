@@ -153,8 +153,7 @@ test("Surat Jalan sama dari daftar, detail, cetak, dan lampiran WA; Nota tetap A
     await dialog.getByRole("button", { name: "Batal" }).click();
     await bukaAksi();
     await menu("Lihat detail").click();
-    await tombol(page, "Tindakan").click();
-    await menu("Cetak").click();
+    await tombol(page, "Cetak").click();
     await pilihSurat();
     expect(await isi()).toEqual(dariDaftar);
     if (bukti) await page.screenshot({
@@ -174,8 +173,7 @@ test("Surat Jalan sama dari daftar, detail, cetak, dan lampiran WA; Nota tetap A
     }
     await expect(dialog).toBeHidden();
 
-    await tombol(page, "Tindakan").click();
-    await menu("Kirim ke WA").click();
+    await tombol(page, "Kirim ke WA").click();
     const wa = page.getByRole("dialog", { name: "Kirim Nota ke WhatsApp" });
     await expect(wa.getByRole("radio", { name: "Nota A4" })).toBeChecked();
     await expect(wa.getByLabel("Pesan")).toHaveValue(/total Rp/);
@@ -203,8 +201,7 @@ test("Surat Jalan sama dari daftar, detail, cetak, dan lampiran WA; Nota tetap A
     cekUkuran(pdfWA, 4, 100, 150);
     expect(teksPdf(pdfWA)).toEqual(dariDaftar);
 
-    await tombol(page, "Tindakan").click();
-    await menu("Cetak").click();
+    await tombol(page, "Cetak").click();
     await expect(dialog.getByRole("radio", { name: /Nota Penjualan/ })).toBeChecked();
     await expect(lembar).toHaveCount(0);
     await lanjut.click();

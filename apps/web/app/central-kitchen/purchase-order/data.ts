@@ -189,7 +189,7 @@ export async function hapusDraf(jenis: Jenis, id: string) {
   window.dispatchEvent(new Event("ssn:mutasi-ck"));
 }
 
-export type AksiDok = "lihat" | "hapus" | "ubah" | "final" | "void" | "cetak" | "faktur";
+export type AksiDok = "lihat" | "hapus" | "ubah" | "final" | "void" | "cetak" | "faktur" | "wa";
 
 export function aksiDok(jenis: Jenis, d: Dok): AksiDok[] {
   if (d.status === "Draf") return ["hapus", "ubah", "final"];

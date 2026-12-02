@@ -8,6 +8,7 @@ import { ArrowLeft, CornerDownRight } from "lucide-react";
 import { usePagingDetail } from "../_bersama/paging-detail";
 import { potongKelompok } from "../_bersama/paging-kelompok";
 import { Button } from "@ssn/ui/components/button";
+import { TombolBilah, ikonAksi, type JenisTombolAksi } from "../_bersama/tombol-aksi";
 import {
   Table,
   TableBody,
@@ -49,9 +50,7 @@ export function Ringkasan({
           {angka(jumlah)}
         </output>
       </p>
-      <div className="grid grid-cols-2 gap-2 md:flex md:justify-end">
-        {children}
-      </div>
+      <TombolBilah>{children}</TombolBilah>
     </section>
   );
 }
@@ -112,7 +111,7 @@ export function Aksi({
   pilihan,
 }: {
   nama: string;
-  pilihan: ({ label: string; href: string } | { label: string; buka: () => void })[];
+  pilihan: ({ label: string; ikon: JenisTombolAksi; href: string } | { label: string; ikon: JenisTombolAksi; buka: () => void })[];
 }) {
   return (
     <DropdownMenu>
@@ -128,17 +127,15 @@ export function Aksi({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {pilihan.map((aksi) =>
-          "href" in aksi ? (
+        {pilihan.map((aksi) => {
+          const Ikon = ikonAksi[aksi.ikon];
+          const isi = <>{Ikon && <Ikon aria-hidden="true" />}{aksi.label}</>;
+          return "href" in aksi ? (
             <DropdownMenuItem key={aksi.label} asChild>
-              <a href={aksi.href} aria-label={aksi.label}>{aksi.label}</a>
+              <a href={aksi.href} aria-label={aksi.label}>{isi}</a>
             </DropdownMenuItem>
-          ) : (
-            <DropdownMenuItem key={aksi.label} onSelect={aksi.buka}>
-              {aksi.label}
-            </DropdownMenuItem>
-          ),
-        )}
+          ) : <DropdownMenuItem key={aksi.label} onSelect={aksi.buka}>{isi}</DropdownMenuItem>;
+        })}
       </DropdownMenuContent>
     </DropdownMenu>
   );

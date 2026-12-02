@@ -1,12 +1,12 @@
 "use client";
 import { Fragment, type ReactNode } from "react";
 import { KartuBarangHP, LabelBarangHP } from "../_bersama/kartu-barang-hp";
-import { tombolUtamaHP } from "../_bersama/kelas-tabel";
 import { SatuanTersimpan } from "../_bersama/isian";
 import { GarisMemuat } from "../_bersama/muat";
-import { Plus, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { toBase, parseNonNegativeNumber } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
+import { TombolAksi } from "../_bersama/tombol-aksi";
 import { Input } from "../../gaya/b/_ui/input";
 import { InputAngka } from "../_bersama/input-angka";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../../gaya/b/_ui/dialog";
@@ -92,13 +92,13 @@ import { RincianOpname } from "./rincian-opname";
 import type { IsianStokProps } from "./layar";
 
 export default function IsianStok({
-    aksi, cariDetail, catatan, dialog, doc,
+    aksi, batalEdit, cariDetail, catatan, dialog, doc,
     edit, form, galatBaris, isi, items,
     katalogData, kategori, kembali, kirim, map, nama,
     pesan, pilih, q, qDetail, rows, saldoTanggal, setCatatan,
     setDialog, setFotoWajib, setGalat, setKategori, setPilih, setQ, setRows,
     setTanggal, sibuk, so, tanggal, tanggalSaldo, ubah,
-}: IsianStokProps) {
+}: IsianStokProps & { batalEdit: () => void }) {
   const otomatisQC = doc?.otomatis_qc;
   const active = items.filter((b) => b.bolehPilih && (!so || kunciOpname(b.id, map) === b.id)),
     namaPilihan = (b: (typeof items)[number]) => !so && b.produkUtama ? b.nama + " · Belum dikemas" : b.nama,
@@ -162,8 +162,8 @@ export default function IsianStok({
           <Card className={kartu}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-semibold">Rincian Barang</h2>
-              <Button
-                variant="outline"
+              <TombolAksi
+                aksi="tambah"
                 onClick={() => {
                   setPilih([...new Set(rows.map((r) => so ? kunciOpname(r.id, map) : r.id))]);
                   setQ("");
@@ -172,9 +172,8 @@ export default function IsianStok({
                   setDialog("barang");
                 }}
               >
-                <Plus className="size-4" />
                 Atur Barang
-              </Button>
+              </TombolAksi>
             </div>
             {so ? <RincianOpname barang={map} rows={rows} saldo={saldoTanggal.data} galat={galatBaris} ubah={ubah}
               hapus={(id) => setRows((rs) => rs.filter((r) => kunciOpname(r.id, map) !== id))} /> : <TabelBarangStok
@@ -286,16 +285,10 @@ export default function IsianStok({
           </Card>
           <KartuCatatan nilai={catatan} ubah={setCatatan} />
           <Ringkasan jumlah={hitungBarang(rows)}>
-            <Button
-              variant="outline"
-              disabled={sibuk}
-              onClick={() => kirim("draf")}
-            >
-              Simpan Draf
-            </Button>
-            <Button className={tombolUtamaHP} disabled={sibuk} onClick={() => setDialog("final")}>
-              Simpan Final
-            </Button>
+            {doc?.status === "Draf" && <TombolAksi aksi="hapus" disabled={sibuk} onClick={() => aksi("hapus")}>Hapus</TombolAksi>}
+            <TombolAksi aksi="batal" disabled={sibuk} onClick={batalEdit}>Batal</TombolAksi>
+            <TombolAksi aksi="draf" disabled={sibuk} onClick={() => kirim("draf")}>Simpan Draf</TombolAksi>
+            <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={() => setDialog("final")}>Simpan Final</TombolAksi>
           </Ringkasan>
         </>
       ) : (
@@ -335,39 +328,14 @@ export default function IsianStok({
           </Card>
           <KartuCatatan nilai={doc!.catatan ?? ""} />
           <Ringkasan jumlah={hitungBarang(isi.data?.baris.map(({ row }) => row) ?? [])}>
-            {doc?.status === "Tersimpan" && !otomatisQC && (
-              <Button
-                variant="outline"
-                className="border-destructive text-foreground"
-                disabled={sibuk}
-                onClick={() => aksi("void")}
-              >
-                Void
-              </Button>
-            )}
+            {doc?.status === "Tersimpan" && !otomatisQC &&
+              <TombolAksi aksi="void" disabled={sibuk} onClick={() => aksi("void")}>Void</TombolAksi>}
             {so && doc && doc.status !== "Draf" && isi.data && <CetakOpname dok={doc} baris={isi.data.baris} barang={map} />}
-            {doc?.status === "Draf" && !otomatisQC && (
-              <>
-                <Button
-                  variant="outline"
-                  className="border-destructive text-foreground"
-                  disabled={sibuk}
-                  onClick={() => aksi("hapus")}
-                >
-                  Hapus
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={sibuk}
-                  onClick={() => form()}
-                >
-                  Ubah
-                </Button>
-                <Button className={tombolUtamaHP + " max-md:col-start-2"} disabled={sibuk} onClick={() => aksi("final")}>
-                  Simpan Final
-                </Button>
-              </>
-            )}
+            {doc?.status === "Draf" && !otomatisQC && <>
+              <TombolAksi aksi="hapus" disabled={sibuk} onClick={() => aksi("hapus")}>Hapus</TombolAksi>
+              <TombolAksi aksi="ubah" disabled={sibuk} onClick={() => form()}>Ubah</TombolAksi>
+              <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={() => aksi("final")}>Simpan Final</TombolAksi>
+            </>}
           </Ringkasan>
         </>
       )}

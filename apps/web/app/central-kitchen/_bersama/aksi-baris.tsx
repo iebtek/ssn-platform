@@ -13,23 +13,25 @@ export function AksiBaris({
   nama,
   tindakan,
   jumlahMaks,
+  disabled,
 }: {
   nama: string;
   tindakan: TindakanBaris[];
   jumlahMaks: number;
+  disabled?: boolean;
 }) {
   if (!tindakan.length) return null;
   if (jumlahMaks > 2) {
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="ghost" size="icon" aria-label={"Aksi " + nama}>
+          <Button type="button" variant="ghost" size="icon" aria-label={"Aksi " + nama} disabled={disabled}>
             <Ellipsis />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {tindakan.map((aksi) => (
-            <DropdownMenuItem key={aksi.nama} onSelect={aksi.jalankan}>{aksi.nama}</DropdownMenuItem>
+          {tindakan.map(({ nama: label, ikon: Ikon, jalankan }) => (
+            <DropdownMenuItem key={label} onSelect={jalankan}><Ikon aria-hidden="true" />{label}</DropdownMenuItem>
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
@@ -41,7 +43,7 @@ export function AksiBaris({
         <Tooltip key={label}>
           <TooltipTrigger asChild>
             <Button type="button" variant="ghost" size="icon" className="size-8"
-              aria-label={label + " " + nama} onClick={jalankan}>
+              aria-label={label + " " + nama} disabled={disabled} onClick={jalankan}>
               <Ikon />
             </Button>
           </TooltipTrigger>

@@ -27,7 +27,7 @@ for (const data of [...acuan, { jalur: "penjualan-ke-outlet", angka: "Jumlah", t
     if (nota) {
       await page.getByRole("button", { name: "Aksi PJ-20261129-002", exact: true }).click();
       await page.getByRole("menuitem", { name: "Lihat detail", exact: true }).click();
-      await expect(page.getByRole("button", { name: "Tindakan", exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Cetak", exact: true })).toBeVisible();
     } else {
       await page.getByRole("button", { name: "Lihat [Contoh] " + data.produk, exact: true }).click();
       await page.getByRole("button", { name: data.tombol, exact: true }).click();

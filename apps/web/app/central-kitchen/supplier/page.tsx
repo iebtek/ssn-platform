@@ -6,8 +6,8 @@ import { KartuCatatan, latarIsian } from "../_bersama/kartu-catatan";
 import { Card } from "../../gaya/b/_ui/card";
 import { GalatMuat } from "../_bersama/muat";
 import { KepalaDetail } from "../_bersama/kepala-detail";
-import { formHalaman, ringkasanKelas, tombolUtamaHP } from "../_bersama/kelas-tabel";
-import { Button } from "@ssn/ui/components/button";
+import { formHalaman, ringkasanKelas } from "../_bersama/kelas-tabel";
+import { TombolAksi, TombolBilah } from "../_bersama/tombol-aksi";
 import { Input } from "../../gaya/b/_ui/input";
 import { useAkses } from "../../masuk/sesi";
 import {
@@ -142,12 +142,12 @@ export default function Page() {
         <KartuCatatan judul="Keterangan *" name="keterangan" defaultValue={edit?.keterangan ?? ""} />
         <section aria-label="Ringkasan" className={ringkasanKelas}>
           <p className="text-sm md:text-base">Data supplier</p>
-          <div className="grid grid-cols-2 gap-2 md:flex md:justify-end">
-            <Button type="button" variant="outline" disabled={sibuk} onClick={() => setEdit(undefined)}>
+          <TombolBilah>
+            <TombolAksi aksi="batal" type="button" disabled={sibuk} onClick={() => setEdit(undefined)}>
               Batal
-            </Button>
-            <Button className={tombolUtamaHP} disabled={sibuk}>Simpan</Button>
-          </div>
+            </TombolAksi>
+            <TombolAksi aksi="simpan" utama disabled={sibuk}>Simpan</TombolAksi>
+          </TombolBilah>
         </section>
       </form>
     </section>

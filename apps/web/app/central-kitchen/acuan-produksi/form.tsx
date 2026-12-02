@@ -4,8 +4,9 @@ import { formatRupiah } from "../_bersama/format-rupiah";
 import { KartuBarangHP, LabelBarangHP } from "../_bersama/kartu-barang-hp";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Trash2 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
+import { TombolAksi } from "../_bersama/tombol-aksi";
 import { formatNumber, parseNonNegativeNumber, skalaHargaAcuan } from "@ssn/domain";
 import { Card } from "../../gaya/b/_ui/card";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
@@ -144,7 +145,7 @@ export function HapusBaris({ nama, hapus }: { nama: string; hapus: () => void })
     aria-label={"Hapus " + nama} onClick={hapus}><Trash2 /></Button>;
 }
 export function TombolAtur({ anak, aksi }: { anak: string; aksi: () => void }) {
-  return <Button variant="outline" className={tombolUtamaHP} onClick={aksi}><Plus />{anak}</Button>;
+  return <TombolAksi aksi="tambah" onClick={aksi}>{anak}</TombolAksi>;
 }
 
 type OpsiAtur = { id: string; nama: string; satuan: string; kategori?: string; jenis?: string };

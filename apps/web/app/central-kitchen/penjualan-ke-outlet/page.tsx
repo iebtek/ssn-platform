@@ -10,8 +10,9 @@ import { useAkses } from "../../masuk/sesi";
 import { bolehUbahHargaBaris } from "@ssn/domain";
 import { labelPeran } from "@ssn/domain/peran";
 import { Textarea } from "../../gaya/b/_ui/textarea";
-import { Ban, Eye, Pencil, Plus, Printer, Save, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
+import { TombolAksi, TombolBilah, ikonAksi } from "../_bersama/tombol-aksi";
 import { cn } from "@ssn/ui/utils";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -26,7 +27,7 @@ import { GalatMuat, useMuatDaftar } from "../_bersama/muat";
 import { daftarPembeli } from "../data-pembeli/data";
 import { ProductFilter } from "../_bersama/filter";
 import { JudulKelompok } from "../_bersama/kelompok-tabel";
-import { tanggalPesanWA, TindakanCetak } from "../_bersama/kirim-wa";
+import { tanggalPesanWA, LampiranWhatsApp } from "../_bersama/kirim-wa";
 import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
 import { kartuIsian, latarIsian } from "../_bersama/kartu-catatan";
 import { formatNumber, formatRupiah } from "../_bersama/isian";
@@ -54,7 +55,7 @@ const alamat = "/central-kitchen/penjualan-ke-outlet/";
 const merah = "text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]";
 const beku = "sticky left-0 z-[1]";
 const statusNota = ["Draf", "Final", "Void"];
-type Aksi = "final" | "hapus" | "void" | "cetak";
+type Aksi = "final" | "hapus" | "void" | "cetak" | "wa";
 
 function PilihBarang({ nilai, tutup, terapkan, katalog }: {
   katalog: ReturnType<typeof useKatalogPenjualan>;
@@ -126,7 +127,7 @@ function Rincian({ nota, edit, bolehUbahHarga, tambah, ubah, hapus, minus, katal
     <Card className={kartuIsian}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">Barang</h2>
-        {edit && <Button variant="outline" onClick={tambah}><Plus />Atur Barang</Button>}
+        {edit && <TombolAksi aksi="tambah" onClick={tambah}>Atur Barang</TombolAksi>}
       </div>
       {!edit && <Input type="search" aria-label="Cari barang dijual" placeholder="Cari barang…" value={cari} onChange={(e) => setCari(e.target.value)} />}
       <KartuBarangHP><div className="min-w-0 overflow-hidden rounded-lg border max-sm:bg-background">
@@ -218,14 +219,15 @@ export default function Penjualan() {
     ? tataSuratJalan(dataSuratJalan(target, bahan.data), pengukurSuratJalan()) : undefined,
   [cetakSurat, target, bahan.data, katalogBelumSiap]);
   const siapCetakSurat = siapSurat?.lembar === lembarSurat ? siapSurat : undefined;
+  const notaWA = aksi === "wa" ? target : undefined;
   const buatLampiranSurat = useCallback(async () => {
-    if (!nota) throw new Error("Nota belum bisa dimuat.");
+    if (!notaWA) throw new Error("Nota belum bisa dimuat.");
     const { pdfSuratJalan } = await import("./pdf-surat-jalan");
     const katalog = katalogBelumSiap
       ? await segarkanCacheDaftar(kunciKatalogPenjualan, daftarKatalog).catch(() => bahan.data)
       : bahan.data;
-    return pdfSuratJalan(tataSuratJalan(dataSuratJalan(nota, katalog), pengukurSuratJalan()), "Surat-Jalan-" + nota.nomor + ".pdf");
-  }, [nota, bahan.data, katalogBelumSiap]);
+    return pdfSuratJalan(tataSuratJalan(dataSuratJalan(notaWA, katalog), pengukurSuratJalan()), "Surat-Jalan-" + notaWA.nomor + ".pdf");
+  }, [notaWA, bahan.data, katalogBelumSiap]);
   useEffect(() => {
     if (!lembarSurat || !target) return;
     let aktif = true;
@@ -432,6 +434,22 @@ export default function Penjualan() {
     [d.nomor, d.pembeli, ...d.barang].some((nilai) => nilai.toLocaleLowerCase("id").includes(kueri)));
 
   const konfirmasi = target && (<>
+    {notaWA && <LampiranWhatsApp tutup={tutupKonfirmasi} dokumen={{
+          judul: "Kirim Nota ke WhatsApp",
+          namaPenerima: notaWA.pembeli,
+          telepon: notaWA.telepon,
+          pesan: "Halo " + notaWA.pembeli + ",\nberikut Nota " + notaWA.nomor + " (" + notaWA.baris.length +
+            " barang, total " + formatRupiah(total(notaWA)) + ").\n— Snara Food Central Kitchen",
+          berkas: "Nota-" + notaWA.nomor + ".pdf",
+          tampilanCetak: ".nota-outlet",
+          pilihanLampiran: { utama: "Nota A4", label: "Surat Jalan", alternatif: {
+            berkas: "Surat-Jalan-" + notaWA.nomor + ".pdf",
+            pesan: "Surat Jalan " + notaWA.nomor + ", " + tanggalPesanWA(notaWA.tanggal) + ". " + notaWA.baris.length +
+              " barang dikirim, mohon dicek saat diterima.\n— Snara Food Central Kitchen",
+            buatPdf: buatLampiranSurat,
+            format: "100 × 150 mm",
+          } },
+        }} />}
     <DialogVoid open={aksi === "void"} nama="Nota Penjualan"
       deskripsi="Pembatalan dicatat di riwayat dan mengembalikan stok."
       alasan={alasan} isiAlasan={setAlasan} tutup={tutupKonfirmasi} konfirmasi={jalankan} labelAksi="Void dokumen" />
@@ -488,24 +506,6 @@ export default function Penjualan() {
         <Kembali href={alamat} asal={edit && nota.nomor ? "Detail Penjualan" : judul}
           buka={() => { if (edit && nota.id) void proses(async () => buka(await bacaNota(nota.id!))); else buka(); }} />
       } />
-      {!edit && nota.status === "Final" && <div className="flex justify-end">
-        <TindakanCetak cetak={() => setAksi("cetak")} voidDokumen={() => { setAlasan(""); setAksi("void"); }} dokumen={{
-          judul: "Kirim Nota ke WhatsApp",
-          namaPenerima: nota.pembeli,
-          telepon: nota.telepon,
-          pesan: "Halo " + nota.pembeli + ",\nberikut Nota " + nota.nomor + " (" + nota.baris.length +
-            " barang, total " + formatRupiah(total(nota)) + ").\n— Snara Food Central Kitchen",
-          berkas: "Nota-" + nota.nomor + ".pdf",
-          tampilanCetak: ".nota-outlet",
-          pilihanLampiran: { utama: "Nota A4", label: "Surat Jalan", alternatif: {
-            berkas: "Surat-Jalan-" + nota.nomor + ".pdf",
-            pesan: "Surat Jalan " + nota.nomor + ", " + tanggalPesanWA(nota.tanggal) + ". " + nota.baris.length +
-              " barang dikirim, mohon dicek saat diterima.\n— Snara Food Central Kitchen",
-            buatPdf: buatLampiranSurat,
-            format: "100 × 150 mm",
-          } },
-        }} />
-      </div>}
       {umpan}
       <Card className={kartuIsian}>
         <h2 className="font-semibold">Informasi</h2>
@@ -535,20 +535,24 @@ export default function Penjualan() {
       {!edit && <Card className={kartuIsian}><RiwayatStatus baris={nota.riwayat} /></Card>}
       <section className={ringkasanKelas} aria-label="Ringkasan">
         <p className="flex items-center justify-between gap-4 text-sm md:justify-start md:gap-6">Total <strong className="text-lg tabular-nums md:text-sm">{formatRupiah(total(nota))}</strong></p>
-        <div className="grid grid-cols-2 gap-2 md:flex md:justify-end">
+        <TombolBilah>
           {edit ? <>
-            {nota.nomor && <Button variant="outline" className="border-destructive" onClick={() => setAksi("hapus")}>Hapus</Button>}
-            <Button variant="outline" disabled={sibuk} onClick={() => simpan(true)}>Simpan Draf</Button>
-            <Button className={tombolUtamaHP + " max-md:col-start-2"} disabled={sibuk} onClick={finalkan}>Final</Button>
+            {nota.id && nota.status === "Draf" && <TombolAksi aksi="hapus" onClick={() => setAksi("hapus")}>Hapus</TombolAksi>}
+            <TombolAksi aksi="batal" disabled={sibuk} onClick={() => {
+              if (nota.id) void proses(async () => buka(await bacaNota(nota.id!))); else buka();
+            }}>Batal</TombolAksi>
+            <TombolAksi aksi="draf" disabled={sibuk} onClick={() => simpan(true)}>Simpan Draf</TombolAksi>
+            <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={finalkan}>Simpan Final</TombolAksi>
           </> : nota.status === "Draf" ? <>
-            <Button variant="outline" onClick={() => setAksi("hapus")}>Hapus</Button>
-            <Button variant="outline" onClick={() => buka(nota, true)}>Ubah</Button>
-            <Button className={tombolUtamaHP + " max-md:col-start-2"} disabled={sibuk} onClick={finalkan}>Final</Button>
+            <TombolAksi aksi="hapus" onClick={() => setAksi("hapus")}>Hapus</TombolAksi>
+            <TombolAksi aksi="ubah" onClick={() => buka(nota, true)}>Ubah</TombolAksi>
+            <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={finalkan}>Simpan Final</TombolAksi>
           </> : nota.status === "Final" ? <>
-            <Button variant="outline" onClick={() => { setAlasan(""); setAksi("void"); }}>Void</Button>
-            <Button variant="outline" onClick={() => setAksi("cetak")}><Printer />Cetak</Button>
+            <TombolAksi aksi="void" onClick={() => { setAlasan(""); setAksi("void"); }}>Void</TombolAksi>
+            <TombolAksi aksi="wa" onClick={() => setAksi("wa")}>Kirim ke WA</TombolAksi>
+            <TombolAksi aksi="cetak" utama onClick={() => setAksi("cetak")}>Cetak</TombolAksi>
           </> : null}
-        </div>
+        </TombolBilah>
       </section>
       {pilih && <PilihBarang katalog={bahan} nilai={nota.baris.map((r) => r.barang)} tutup={() => setPilih(false)} terapkan={(pilihan) => {
         const baris = pilihan.flatMap((id) => {
@@ -569,9 +573,9 @@ export default function Penjualan() {
     <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="grid gap-1"><h1 className={judulHalaman}>{judul}</h1></div>
-        <Button className={tombolUtamaHP} disabled={sibuk || bahan.menyegarkan} onClick={() => buka({
+        <TombolAksi aksi="tambah" utama disabled={sibuk || bahan.menyegarkan} onClick={() => buka({
           nomor: "", pembeli: "", tanggal: hari, pencatat: akses.status === "aktif" ? labelPeran[akses.peran] : "Central Kitchen", baris: [], catatan: "", status: "Draf", riwayat: [],
-        }, true)}><Plus />Buat dokumen</Button>
+        }, true)}>Buat dokumen</TombolAksi>
       </header>
       {umpan}
       {dataNota.galat && <GalatMuat galat="Nota Penjualan belum bisa dimuat." coba={dataNota.segarkan} ulangGalatBiasa />}
@@ -584,23 +588,24 @@ export default function Penjualan() {
             onChange={(nilai) => { setFilter(nilai); setPage(1); }} />
         </>}
         rows={dasarFilter.filter((d) => !filter.length || filter.includes(d.status)).map((d) => {
-          const detail = { nama: "Lihat detail", ikon: Eye, jalankan: () => bukaDaftar(d) };
+          const detail = { nama: "Lihat detail", ikon: ikonAksi.lihat, jalankan: () => bukaDaftar(d) };
           return {
             id: d.nomor, sel: [d.nomor, d.tanggal.split("-").reverse().join("/"), d.pembeli, formatNumber(d.totalBarang), formatRupiah(d.total), <Status key="status" nilai={d.status} />],
             aksi: <AksiBaris nama={d.nomor} jumlahMaks={d.status === "Void" ? 1 : 4} tindakan={d.status === "Draf" ? [
               detail,
-              { nama: "Hapus", ikon: Trash2, jalankan: () => konfirmasiDaftar(d, "hapus") },
-              { nama: "Ubah", ikon: Pencil, jalankan: () => bukaDaftar(d, true) },
-              { nama: "Simpan Final", ikon: Save, jalankan: () => konfirmasiDaftar(d, "final") },
+              { nama: "Hapus", ikon: ikonAksi.hapus, jalankan: () => konfirmasiDaftar(d, "hapus") },
+              { nama: "Ubah", ikon: ikonAksi.ubah, jalankan: () => bukaDaftar(d, true) },
+              { nama: "Simpan Final", ikon: ikonAksi.simpan, jalankan: () => konfirmasiDaftar(d, "final") },
             ] : d.status === "Final" ? [
               detail,
-              { nama: "Void", ikon: Ban, jalankan: () => konfirmasiDaftar(d, "void") },
-              { nama: "Cetak", ikon: Printer, jalankan: () => konfirmasiDaftar(d, "cetak") },
+              { nama: "Void", ikon: ikonAksi.void, jalankan: () => konfirmasiDaftar(d, "void") },
+              { nama: "Cetak", ikon: ikonAksi.cetak, jalankan: () => konfirmasiDaftar(d, "cetak") },
+              { nama: "Kirim ke WA", ikon: ikonAksi.wa, jalankan: () => konfirmasiDaftar(d, "wa") },
             ] : [detail]} />,
           };
         })} />
       {konfirmasi}
-      {aksi === "cetak" && sasaran && (lembarSurat ? <CetakSuratJalan lembar={lembarSurat} /> : <CetakNota nota={sasaran} />)}
+      {(aksi === "cetak" || aksi === "wa") && sasaran && (lembarSurat ? <CetakSuratJalan lembar={lembarSurat} /> : <CetakNota nota={sasaran} />)}
     </section>
   );
 }

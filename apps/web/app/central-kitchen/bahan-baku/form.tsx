@@ -8,8 +8,9 @@ import { Status as LencanaStatus } from "../_bersama/status";
 import { latarIsian } from "../_bersama/kartu-catatan";
 import { Field, FieldDescription, FieldLabel } from "../../gaya/b/_ui/field";
 import { Card } from "../../gaya/b/_ui/card";
-import { formHalaman, ringkasanKelas, tombolUtamaHP } from "../_bersama/kelas-tabel";
+import { formHalaman, ringkasanKelas } from "../_bersama/kelas-tabel";
 import { Button } from "@ssn/ui/components/button";
+import { TombolAksi, TombolBilah } from "../_bersama/tombol-aksi";
 import { Input } from "../../gaya/b/_ui/input";
 import { db, jalankanCK, pesanGalatCK } from "@ssn/db";
 import { formatUangP3 } from "./uang";
@@ -353,12 +354,12 @@ export function FormBahan({
         </Card>
         <section aria-label="Ringkasan" className={ringkasanKelas}>
           <p className="text-sm md:text-base">Jumlah satuan · {units.length}</p>
-          <div className="grid grid-cols-2 gap-2 md:flex md:justify-end">
-            <Button type="button" variant="outline" disabled={sibuk} onClick={() => kembali(false)}>
+          <TombolBilah>
+            <TombolAksi aksi="batal" type="button" disabled={sibuk} onClick={() => kembali(false)}>
               Batal
-            </Button>
-            <Button className={tombolUtamaHP} disabled={sibuk}>Simpan</Button>
-          </div>
+            </TombolAksi>
+            <TombolAksi aksi="simpan" utama disabled={sibuk}>Simpan</TombolAksi>
+          </TombolBilah>
         </section>
       </form>
       {aturKategori && <AturKategori jenis="bahan" data={kategoriTerkini}

@@ -1,7 +1,7 @@
 "use client";
 import { lazy, Suspense, useRef, useState } from "react";
 import { useAkses } from "../../masuk/sesi";
-import { Button } from "@ssn/ui/components/button";
+import { TombolAksi } from "../_bersama/tombol-aksi";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../_bersama/muat";
 import { DaftarInduk, useDaftar } from "../_bersama/induk";
 import { daftarBahan, hargaBahan, isiHargaBahan, type Bahan } from "./data";
@@ -67,8 +67,8 @@ export default function Page() {
       hapus={owner || (akses.status === "aktif" && akses.peran === "manager") ? "ck_hapus_bahan" : undefined}
       aksi={
         owner && <>
-          <Button ref={pemicuImpor} variant="outline" disabled={imporTerbuka}
-            onClick={() => setImporTerbuka(true)}>Import data awal</Button>
+          <TombolAksi aksi="import" ref={pemicuImpor} disabled={imporTerbuka}
+            onClick={() => setImporTerbuka(true)}>Import data awal</TombolAksi>
           {imporTerbuka && <Suspense fallback={<GarisMemuat />}>
             <DialogImpor selesai={daftar.muat} terbuka={imporTerbuka} aturTerbuka={(buka) => {
               setImporTerbuka(buka);

@@ -93,7 +93,7 @@ tesHarga("harga baru dipakai Penjualan dan stok kurang bisa difinalkan", async (
   await expect(page.getByLabel("Harga Jual " + cup, { exact: true })).toHaveValue("");
   await page.getByLabel("Jumlah " + minyak, { exact: true }).fill("15");
   await page.getByLabel("Jumlah " + cup, { exact: true }).fill("1");
-  await tombol(page, "Final").click();
+  await tombol(page, "Simpan Final").click();
   await expect(page.getByRole("alert").filter({ hasText: "Harga Jual" })).toBeVisible();
   await page.getByLabel("Harga Jual " + cup, { exact: true }).fill("1000");
   await tombol(page, "Simpan Draf").click();
@@ -106,7 +106,7 @@ tesHarga("harga baru dipakai Penjualan dan stok kurang bisa difinalkan", async (
   expect(await menu.locator("[aria-current=page]").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
   await bukti(page, info, 4);
-  await tombol(page, "Final").click();
+  await tombol(page, "Simpan Final").click();
   const konfirmasi = page.getByRole("alertdialog");
   const sel = konfirmasi.getByRole("row").filter({ hasText: "Minyak Bawang Botol 150 ml" }).getByRole("cell");
   await expect(sel).toHaveText([minyak, "10", "15", "−5"]);

@@ -298,7 +298,7 @@ try {
     await pilih.getByRole("checkbox", { name: namaBahan, exact: true }).check();
     await tombol(page, "Terapkan").click();
     await page.getByRole("textbox", { name: "Jumlah " + namaBahan, exact: true }).fill("1");
-    await tombol(page, "Final").click();
+    await tombol(page, "Simpan Final").click();
     const nota = await simpan(page, page.getByRole("alertdialog").getByRole("button", { name: "Ya, Simpan", exact: true }),
       /PJ-.* tersimpan\./, "ck_final_penjualan");
     return { rencana, masak, packing, nota };

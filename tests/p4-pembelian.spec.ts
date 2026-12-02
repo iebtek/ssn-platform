@@ -66,8 +66,8 @@ test("P4 · pembelian", async ({ page }, info) => {
   }
   async function buat(path: string) {
     await page.goto(path);
-    await siap(tombol("Buat Dokumen")).toBeEnabled();
-    await tombol("Buat Dokumen").click();
+    await siap(tombol("Buat dokumen")).toBeEnabled();
+    await tombol("Buat dokumen").click();
     await pilihTanggal(page, tanggal);
   }
   async function manual() {
@@ -143,7 +143,7 @@ test("P4 · pembelian", async ({ page }, info) => {
   }
   await page.emulateMedia({ media: "screen" });
   const aksiPO = page.getByRole("region", { name: "Ringkasan" }).getByRole("button");
-  await expect(aksiPO).toHaveText(["Void", "Cetak", "Buat Faktur Pembelian"]);
+  await expect(aksiPO).toHaveText(["Void", "Kirim ke WA", "Cetak", "Buat Faktur Pembelian"]);
   await page.getByRole("link", { name: "Kembali ke Purchase Order" }).click();
   await page.getByRole("textbox", { name: "Cari dokumen" }).fill(draft.nomor);
   await tombol("Aksi " + draft.nomor).click();
@@ -152,6 +152,7 @@ test("P4 · pembelian", async ({ page }, info) => {
     "Void",
     "Cetak",
     "Buat Faktur Pembelian",
+    "Kirim ke WA",
   ]);
   await page.getByRole("menuitem", { name: "Lihat detail", exact: true }).click();
   const namaBarangFaktur = page.getByRole("table", { name: "Penerimaan Faktur", exact: true })
@@ -194,7 +195,7 @@ test("P4 · pembelian", async ({ page }, info) => {
   await page.getByLabel("Alasan Void").fill("Koreksi penerimaan uji");
   const [barisSesudahVoid] = await Promise.all([
     page.waitForResponse((r) => new URL(r.url()).pathname.endsWith("/ck_faktur_baris") && r.ok()),
-    tombol("Void Dokumen").click(),
+    tombol("Void dokumen").click(),
   ]);
   await barisSesudahVoid.finished();
   await expect(page.getByText("Dokumen berhasil di-Void.")).toBeVisible();
@@ -232,7 +233,7 @@ test("P4 · pembelian", async ({ page }, info) => {
   });
   await tombol("Void").click();
   await page.getByLabel("Alasan Void").fill("Koreksi uji");
-  await tombol("Void Dokumen").click();
+  await tombol("Void dokumen").click();
   await expect(page.getByRole("alert").filter({ hasText: "minus" })).toContainText("minus");
   await expect(page.getByRole("alert").filter({ hasText: "minus" })).toContainText(nama);
   expect((await call("ck_daftar_stok?item_id=eq." + bahan))[0].saldo).toBe(15000);
@@ -259,7 +260,7 @@ test("P4 · pembelian", async ({ page }, info) => {
   await page.getByRole("menuitem", { name: "Hapus", exact: true }).click();
   const hapus = page.getByRole("alertdialog", { name: "Hapus Draf Purchase Order" });
   await expect(hapus.getByRole("button", { name: "Batal", exact: true })).toBeFocused();
-  await hapus.getByRole("button", { name: "Ya, Hapus", exact: true }).click();
+  await hapus.getByRole("button", { name: "Ya, hapus", exact: true }).click();
   await expect(page.getByRole("status")).toContainText(a.nomor + " dihapus.");
   await expect(page.getByRole("table", { name: "Purchase Order" }).getByRole("row")).toHaveCount(2);
   expect(await call("ck_purchase_order?id=eq." + a.id)).toEqual([]);
@@ -278,8 +279,8 @@ test("P4 · pembelian", async ({ page }, info) => {
   const drafFaktur = await rpc("simpan_faktur", draf);
   await page.goto(fp + "?id=" + drafFaktur.id);
   await tombol("Hapus").click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Ya, Hapus" }).click();
-  await siap(tombol("Buat Dokumen")).toBeEnabled();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Ya, hapus" }).click();
+  await siap(tombol("Buat dokumen")).toBeEnabled();
   expect(await call("ck_faktur?id=eq." + drafFaktur.id)).toEqual([]);
   const tanpaHarga = await api("hrd", "hrd-" + kode);
   for (const view of [
@@ -320,14 +321,14 @@ test("P4 · tautan langsung kedua dokumen", async ({ page, browser, baseURL, vie
       await hasilMuat(page.getByRole("button", { name: "Ubah" })).toBeVisible();
       await page.getByRole("link", { name: "Kembali ke " + judul }).click();
       await expect(page).toHaveURL(new URL(daftar, baseURL!).href);
-      await hasilMuat(page.getByRole("button", { name: "Buat Dokumen" })).toBeEnabled();
+      await hasilMuat(page.getByRole("button", { name: "Buat dokumen" })).toBeEnabled();
       for (const id of [randomUUID(), "bukan-id"]) {
         await page.goto(daftar + "?id=" + id);
         await hasilMuat(page.getByRole("alert").filter({ hasText: judul + " tidak ditemukan." })).toBeVisible();
         const kembali = page.getByRole("link", { name: "Kembali ke " + judul });
         await expect(kembali).toHaveAttribute("href", daftar);
         await kembali.click();
-        await hasilMuat(page.getByRole("button", { name: "Buat Dokumen" })).toBeEnabled();
+        await hasilMuat(page.getByRole("button", { name: "Buat dokumen" })).toBeEnabled();
       }
       await page.goto(alamat + "&stok=barang-uji");
       await hasilMuat(page.getByRole("link", { name: "Kembali ke Detail Stok" })).toHaveAttribute(

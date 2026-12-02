@@ -243,7 +243,8 @@ for (const tema of ["terang", "gelap"]) {
     await tangkap("rencana-daftar");
     await aksi("Buat Rencana").click();
     await expect(page.getByText("Belum ada produk pada tanggal ini.")).toBeVisible();
-    await expect(aksi("Tindakan")).toHaveCount(0);
+    await expect(aksi("Cetak")).toHaveCount(0);
+    await expect(aksi("Kirim ke WA")).toHaveCount(0);
     await pilihTanggalRencana(uji.tanggal);
     await aksi("Simpan").click();
     await expect(page.getByRole("alert").filter({ hasText: "Rencana pada tanggal ini sudah ada." })).toBeVisible();
@@ -314,9 +315,8 @@ for (const tema of ["terang", "gelap"]) {
       await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8g2/kebutuhan-" + lebar + ".png", animations: "disabled" });
     }
     await page.evaluate(() => { window.print = () => { document.body.dataset.rencanaDicetak = "ya"; }; });
-    await aksi("Tindakan").click();
-    await expect(page.getByRole("menuitem")).toHaveText(["Cetak", "Kirim ke WA"]);
-    await page.getByRole("menuitem", { name: "Kirim ke WA", exact: true }).click();
+    await expect(aksi("Cetak")).toBeVisible();
+    await aksi("Kirim ke WA").click();
     const wa = page.getByRole("dialog", { name: "Kirim Rencana ke WhatsApp" });
     await expect(wa.getByRole("textbox", { name: "Penerima" })).toHaveValue("");
     const pesanWA = wa.getByRole("textbox", { name: "Pesan" });
@@ -344,8 +344,7 @@ for (const tema of ["terang", "gelap"]) {
       });
       await expect(page.locator("html")).not.toHaveAttribute("data-wa-tujuan");
     }
-    await aksi("Tindakan").click();
-    await page.getByRole("menuitem", { name: "Cetak", exact: true }).click();
+    await aksi("Cetak").click();
     await expect(page.locator("body")).toHaveAttribute("data-rencana-dicetak", "ya");
     await page.emulateMedia({ media: "print" });
     const cetakRencana = page.getByRole("article", { name: "Cetak Rencana Produksi" });
@@ -737,7 +736,8 @@ for (const tema of ["terang", "gelap"]) {
     await expect(diVoid).toBeVisible();
     await expect(selesai).toHaveCount(0);
     await diVoid.getByRole("button", { name: /Lihat rencana/ }).click();
-    await expect(aksi("Tindakan")).toHaveCount(0);
+    await expect(aksi("Cetak")).toHaveCount(0);
+    await expect(aksi("Kirim ke WA")).toHaveCount(0);
     await menuProduksi(page, "Log Produksi");
     await cariLog.fill(uji.kode);
     await aksi("Di luar rencana").click();
