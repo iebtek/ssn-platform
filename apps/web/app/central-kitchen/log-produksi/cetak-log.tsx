@@ -1,7 +1,5 @@
-import { createPortal } from "react-dom";
-import { jarakTabel, TableCell, TableHead } from "../_bersama/tabel-dasar";
-import { KopCetak } from "../_bersama/kop-cetak";
-import style from "./form.module.css";
+import { TableCell, TableHead } from "../_bersama/tabel-dasar";
+import { InfoCetak, LembarCetak } from "../_bersama/kop-cetak";
 
 type BarisCetak = { id: string; nilai: (string | number)[]; kelompok?: boolean; turunan?: BarisCetak[] };
 
@@ -16,27 +14,21 @@ export function CetakLog({ nomor, produk, tanggal, pic, status, bagian, jumlahFo
   nomor: string; produk: string; tanggal: string; pic: string; status: string;
   bagian: BagianLog[]; jumlahFoto: number;
 }) {
-  return createPortal(
-    <article aria-label="Cetak Log Produksi" className={style.cetak}>
-      <KopCetak judul="Log Produksi" />
-      <dl>
-        <div><dt>Nomor</dt><dd>{nomor}</dd></div>
-        <div><dt>Produk</dt><dd>{produk}</dd></div>
-        <div><dt>Tanggal masak</dt><dd>{tanggal}</dd></div>
-        <div><dt>PIC</dt><dd>{pic || "—"}</dd></div>
-        <div><dt>Status</dt><dd>{status}</dd></div>
-        <div><dt className="sr-only">Bukti QC</dt><dd>Foto QC: {jumlahFoto} foto</dd></div>
-      </dl>
+  return <LembarCetak label="Cetak Log Produksi" judul="Log Produksi" kelas="ck-cetak-produksi" tandaTangan={["Dicatat", "Diperiksa"]}>
+      <InfoCetak isian={[
+        ["Nomor", nomor], ["Tanggal masak", tanggal], ["Status", status],
+        ["Produk", produk], ["PIC", pic], ["Bukti produksi", "Foto: " + jumlahFoto + " foto"],
+      ]} />
       {bagian.map(({ judul, kolom, angka, baris }) => (
         <section key={judul}>
           <h2>{judul}</h2>
-          <table className={jarakTabel} aria-label={judul}>
+          <table aria-label={judul}>
             <thead><tr>{kolom.map((k) => (
               <TableHead key={k} scope="col" angka={angka.includes(k)}>{k}</TableHead>
             ))}</tr></thead>
             <tbody>
               {baris.flatMap((r) => [r, ...(r.turunan ?? [])].map((item) => (
-                <tr key={r.id + "-" + item.id} className={item.kelompok ? style.kelompokCetak : undefined}>
+                <tr key={r.id + "-" + item.id} className={item.kelompok ? "ck-kelompok-cetak" : undefined}>
                   {item.nilai.map((v, i) => (
                     <TableCell key={kolom[i]} angka={angka.includes(kolom[i])}><span>{v}</span></TableCell>
                   ))}
@@ -47,7 +39,5 @@ export function CetakLog({ nomor, produk, tanggal, pic, status, bagian, jumlahFo
           </table>
         </section>
       ))}
-    </article>,
-    document.body,
-  );
+  </LembarCetak>;
 }

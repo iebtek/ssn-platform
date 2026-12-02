@@ -25,8 +25,8 @@ export function Lencana({ jenis, children }: { jenis: "sudah" | "peringatan" | "
   return <Badge className={jenis === "sudah" ? warna.hijau : warna.kuning}><Ikon aria-hidden="true" />{children}</Badge>;
 }
 
-export function Angka({ judul, nilai, unit, badge, baris1, baris2 }: {
-  judul: string; nilai: ReactNode; unit?: string; badge: ReactNode; baris1: string; baris2: string;
+export function Angka({ judul, nilai, unit, badge, baris1, baris2, bungkusCatatan = false }: {
+  judul: string; nilai: ReactNode; unit?: string; badge: ReactNode; baris1: string; baris2: string; bungkusCatatan?: boolean;
 }) {
   return (
     <Card className="min-w-0 shadow-xs" data-kartu-angka>
@@ -37,9 +37,9 @@ export function Angka({ judul, nilai, unit, badge, baris1, baris2 }: {
         </CardTitle>
         <CardAction className="row-span-1">{badge}</CardAction>
       </CardHeader>
-      <CardFooter className="mt-auto h-19 flex-col items-stretch justify-center gap-1.5 text-sm" data-kaki>
-        <p className="truncate font-medium" title={baris1}>{baris1}</p>
-        <p className="truncate text-muted-foreground" title={baris2}>{baris2}</p>
+      <CardFooter className={"mt-auto h-19 flex-col items-stretch justify-center text-sm" + (bungkusCatatan ? " gap-1 py-0.5 leading-4" : " gap-1.5")} data-kaki>
+        <p className={bungkusCatatan ? "wrap-anywhere font-medium" : "truncate font-medium"} title={baris1}>{baris1}</p>
+        <p className={bungkusCatatan ? "wrap-anywhere text-muted-foreground" : "truncate text-muted-foreground"} title={baris2}>{baris2}</p>
       </CardFooter>
     </Card>
   );

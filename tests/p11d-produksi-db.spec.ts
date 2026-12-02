@@ -12,7 +12,7 @@ async function gambar(page: Page, nama: string) {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
   if (process.env.P11D_GAMBAR) {
     if (nama === "packing") {
-      await page.getByRole("heading", { name: "Foto QC", exact: true }).evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await page.getByRole("heading", { name: "Foto", exact: true }).evaluate((el) => el.scrollIntoView({ block: "center" }));
     } else {
       await page.evaluate(() => document.querySelector("main > .overflow-y-auto")?.scrollTo(0, 0));
     }
@@ -20,7 +20,7 @@ async function gambar(page: Page, nama: string) {
   }
 }
 
-test("P11d · Inventory menyimpan Rencana dan Log, Gagal QC, lalu membalik stok", async ({ browser, viewport, baseURL }, info) => {
+test("P11d · Inventory menyimpan Rencana dan Log, Tidak layak, lalu membalik stok", async ({ browser, viewport, baseURL }, info) => {
   const uji = await fixtureProduksi();
   const tanggal = await tanggalRencana(uji, info);
   const context = await browser.newContext({ storageState: await storagePeran("inventory"), viewport, baseURL });
@@ -95,20 +95,21 @@ test("P11d · Inventory menyimpan Rencana dan Log, Gagal QC, lalu membalik stok"
     await page.goto(CK + "log-produksi/");
     await page.getByRole("textbox", { name: "Cari nomor atau produk" }).fill(uji.nama);
     await aksi("Lihat " + uji.nama).click();
-    await expect(isi("Dipacking " + uji.namaPacking)).toHaveValue("5");
-    await isi("Tidak lolos QC " + uji.namaPacking).fill("1");
+    await expect(isi("Layak jual " + uji.namaPacking)).toHaveValue("5");
+    await isi("Layak jual " + uji.namaPacking).fill("4");
+    await isi("Tidak layak " + uji.namaPacking).fill("1");
     await aksi("Simpan packing").click();
-    const galatCatatanQC = page.getByRole("alert").filter({ hasText: "Isi Catatan QC" });
+    const galatCatatanQC = page.getByRole("alert").filter({ hasText: "Isi Catatan" });
     await expect(galatCatatanQC).toBeVisible();
-    await isi("Catatan QC").fill("Wadah bocor");
+    await isi("Catatan").fill("Wadah bocor");
     await expect(galatCatatanQC).toBeHidden();
     await aksi("Simpan packing").click();
-    await expect(page.getByRole("alert").filter({ hasText: "minimal 1 Foto QC" })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "minimal 1 foto" })).toBeVisible();
     await page.locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "uji.png", mimeType: "image/png", buffer: foto });
     await expect(page.getByRole("img", { name: "Foto QC 1" })).toBeVisible();
     await gambar(page, "packing");
     await konfirmasi("Simpan packing");
-    await pesan(/Packing ke-1 tersimpan.*Gagal QC/);
+    await pesan(/Packing ke-1 tersimpan.*Tidak layak/);
     expect(await uji.saldo(uji.varian)).toBe(4);
     expect(await uji.saldo(uji.produkId)).toBe(60);
     expect(await uji.saldo(uji.wadah)).toBe(15);
@@ -123,7 +124,7 @@ test("P11d · Inventory menyimpan Rencana dan Log, Gagal QC, lalu membalik stok"
     const nomorQC = (await tautanQC.innerText()).replace("Stok Terbuang ", "");
     await tautanQC.click();
     await expect(page.getByRole("heading", { name: "Stok Terbuang", exact: true })).toBeVisible();
-    await expect(page.getByRole("table", { name: /Barang, Stok Tersedia/ }).getByRole("textbox", { name: /^Alasan / })).toHaveValue("Gagal QC");
+    await expect(page.getByRole("table", { name: /Barang, Stok Tersedia/ }).getByRole("textbox", { name: /^Alasan / })).toHaveValue("Tidak layak");
     await expect(aksi("Void")).toHaveCount(0);
     const rujukan = page.getByRole("link", { name: /^Log LP-/ });
     await expect(rujukan).toBeVisible();

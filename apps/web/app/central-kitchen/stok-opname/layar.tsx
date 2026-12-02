@@ -397,7 +397,7 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
   } = useLayarStok(props);
   const kata = nomor.trim().toLowerCase();
   const dasarDaftar = (docs.data ?? []).filter((d) =>
-    (d.nomor.toLowerCase().includes(kata) || d.barang?.some((b) => b?.toLowerCase().includes(kata))) &&
+    (d.nomor.toLowerCase().includes(kata) || [...(d.barang ?? []), ...(d.varian ?? [])].some((b) => b?.toLowerCase().includes(kata))) &&
     (!dari || d.tanggal >= dari) && (!akhir || d.tanggal <= akhir),
   );
   if (!id && !edit)
@@ -477,7 +477,7 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
                   ...(kolomDok.includes("Barang") ? [
                     <div key="barang" className="grid gap-1">
                       <SelBarang barang={d.barang?.filter((b): b is string => b !== null) ?? []} cari={nomor} />
-                      {d.otomatis_qc && <span className="text-sm text-muted-foreground">Gagal QC · <RujukanQC dokumen={d} /></span>}
+                      {d.otomatis_qc && <span className="text-sm text-muted-foreground">Tidak layak · <RujukanQC dokumen={d} /></span>}
                     </div>,
                   ] : []),
                   ...(kolomDok.includes("Total barang") ? [d.barang ? formatNumber(d.barang.length) : "—"] : []),

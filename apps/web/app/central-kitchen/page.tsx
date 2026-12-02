@@ -25,7 +25,10 @@ function Tindakan({ data, hari, status }: {
   const kurangRencana = new Set(kurang.map((b) => b.id));
   const stok = (data?.stok ?? []).filter((b) => b.jenis !== "bahan" || !kurangRencana.has(b.id));
   const minus = (data?.stok ?? []).filter((b) => b.status === "Minus").length;
-  const dibuat = (status: string) => rencana.filter((r) => r.status === status).length;
+  const produksi = data?.produksi as (DataBeranda["produksi"] & { hariIni?: {
+    batchDimasak: number; batchRencana: number; log: number; selesai: number; dimasak: number; dipacking: number;
+  } }) | undefined;
+  const produksiHari = produksi?.hariIni;
   const telat = data?.telat ?? [];
   const jenisTelat = [...new Set(telat.map((t) => t.jenis))].map((jenis) =>
     telat.filter((t) => t.jenis === jenis).length + " " + jenis).join(" · ");
@@ -38,10 +41,10 @@ function Tindakan({ data, hari, status }: {
             {minus > 0 && <CircleMinus aria-hidden="true" />}{minus} Minus
           </Badge>}
           baris1={`${kurang.length} kurang untuk rencana`} baris2={data ? `${stok.length} di bawah Min atau minus` : "Stok asli belum tersedia"} />
-        {data ? <Angka judul="Produksi hari ini" nilai={dibuat("Selesai") + "/" + rencana.length} unit="selesai"
+        {data ? <Angka judul="Produksi hari ini" nilai={(produksiHari?.selesai ?? 0) + "/" + (produksiHari?.log ?? 0)} unit="selesai" bungkusCatatan
           badge={<Badge variant="outline">{tanggalPendek(hari)}</Badge>}
-          baris1={`${dibuat("Dipacking")} dipacking · ${dibuat("Dimasak")} dimasak`}
-          baris2={`+${belumDikemas.length} belum dikemas`} /> : <KartuDataBelumSiap judul="Produksi hari ini" status={status} />}
+          baris1={`sedang dimasak ${produksiHari?.dimasak ?? 0} · sedang dipacking ${produksiHari?.dipacking ?? 0}`}
+          baris2={`dimasak ${formatNumber(produksiHari?.batchDimasak ?? 0)} dari rencana ${formatNumber(produksiHari?.batchRencana ?? 0)} batch`} /> : <KartuDataBelumSiap judul="Produksi hari ini" status={status} />}
         {opname ? (
           <Angka judul="Opname hari ini" nilai={opname.sudah + "/" + opname.target.length} unit="sudah"
             badge={<Badge variant="outline">Target {opname.target.length}</Badge>}

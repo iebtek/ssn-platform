@@ -1,6 +1,6 @@
 "use client";
 
-import { jarakTabel } from "../_bersama/tabel-dasar";
+import { InfoCetak } from "../_bersama/kop-cetak";
 import { formatNumber } from "@ssn/domain";
 import { formatTanggal } from "../_bersama/isian";
 import type { Bahan } from "./resep";
@@ -14,19 +14,14 @@ export function CetakResep({ produk, versi, semua, packing, bahan, kategori, kem
   const jenis = versi.status === "Draf" ? produk.jenis : versi.jenis ?? produk.jenis;
   const satuan = (versi.status === "Diganti" && versi.hargaAktivasi?.satuan) || produk.satuan;
   return <LembarCetakAcuan judul={"Kartu Resep · " + produk.nama} tujuan="Acuan Produksi"
-    href={alamatProduksi} kembali={kembali} identitas={
-      <div className="text-sm text-muted-foreground sm:text-right">
-        <p>Versi {versi.nomor}{versi.status === "Draf" ? " · Draf" : ""}</p>
-        {versi.dari && <p>Berlaku sejak {formatTanggal(versi.dari)}</p>}
-      </div>
-    }>
-    <dl className="grid grid-cols-2 gap-3 rounded-md border p-3 text-sm sm:grid-cols-3">
-      <div><dt>Hasil standar</dt><dd className="font-semibold">{formatNumber(versi.hasil)} {satuan} per batch</dd></div>
-      <div><dt>Kategori</dt><dd className="font-semibold">{kategori || "—"}</dd></div>
-      <div><dt>Toleransi waste</dt><dd className="font-semibold">{formatNumber(versi.toleransi)}%</dd></div>
-    </dl>
+    href={alamatProduksi} kembali={kembali}>
+    <InfoCetak isian={[
+      ["Nomor", produk.kode], ["Berlaku sejak", versi.dari && formatTanggal(versi.dari)], ["Status", versi.status],
+      ["Versi", versi.nomor], ["Hasil standar", formatNumber(versi.hasil) + " " + satuan + " per batch"],
+      ["Kategori", kategori], ["Toleransi waste", formatNumber(versi.toleransi) + "%"],
+    ]} />
     <div className="kartu-resep-tabel overflow-x-auto rounded-md border" tabIndex={0} role="region" aria-label="Takaran bahan">
-      <table className={jarakTabel} aria-label="Takaran untuk 1 batch">
+      <table aria-label="Takaran untuk 1 batch">
         <thead><tr>
           <th scope="col">No</th><th scope="col">Bahan</th>
           <th scope="col" data-angka>Takaran (1 batch)</th><th scope="col">Catatan</th>
@@ -44,7 +39,7 @@ export function CetakResep({ produk, versi, semua, packing, bahan, kategori, kem
     {jenis === "Produk" && <section className="grid gap-2">
       <h2 className="font-semibold">Kemasan jual</h2>
       <div className="kartu-resep-tabel overflow-x-auto rounded-md border" tabIndex={0} role="region" aria-label="Rincian kemasan jual">
-        <table className={jarakTabel} aria-label="Kemasan jual">
+        <table aria-label="Kemasan jual">
           <thead><tr>
             <th scope="col">Kemasan</th><th scope="col" data-angka>Isi per kemasan</th>
           </tr></thead>

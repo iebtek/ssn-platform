@@ -110,10 +110,10 @@ export function DetailResep({ produk, versi, semua, packing, kategori, bahanMast
         { label: "Biaya tambahan " + angka(versi.addCost, "%"), nilai: rupiah(angkaModal(modal?.tambahan)) },
         { label: "Total per batch", nilai: rupiah(angkaModal(modal?.batch)), garis: true },
         { label: "Hasil standar", nilai: angka(versi.hasil, satuan) },
-        { label: labelModal, nilai: rupiah(modalTampil), garis: true, tebal: true },
-        { label: "Versi aktif", nilai: rupiah(angkaModal(lama?.perTampilan)) },
+        { label: labelModal, nilai: rupiah(modalTampil, skala === 1), garis: true, tebal: true },
+        { label: "Versi aktif", nilai: rupiah(angkaModal(lama?.perTampilan), skala === 1) },
       ]} keterangan={selisih ? (selisih > 0 ? "Naik " : "Turun ") + rupiah(Math.abs(selisih)) + " dari versi aktif." : undefined} />}
-      bilah={<BilahAcuan label={labelModal} nilai={rupiah(modalTampil)}>{aksi}</BilahAcuan>}>
+      bilah={<BilahAcuan label={labelModal} nilai={rupiah(modalTampil, skala === 1)}>{aksi}</BilahAcuan>}>
       <Kartu judul="Informasi produk">
         <div className="grid min-w-0 gap-4 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
           <NamaIsian id="acuan-nama" label="Nama produk" nilai={produk.nama} batas={30}

@@ -49,14 +49,18 @@ export default function LogProduksi() {
 
   const galat = daftar.galat ?? rencana.galat ?? master.galat;
   const menyegarkan = daftar.menyegarkan || rencana.menyegarkan || master.menyegarkan;
-  const sudah = new Set((daftar.data ?? []).filter((l) => !l.alasanVoid).map((l) => l.rencanaId));
+  const dimasak = new Map<string, number>();
+  for (const l of daftar.data ?? []) {
+    if (l.rencanaId && statusLog(l) !== "Void") dimasak.set(l.rencanaId, (dimasak.get(l.rencanaId) ?? 0) + l.masak.batch);
+  }
   const dasar = [
     ...(daftar.data ?? []).map((l) => ({ id: l.id, nomor: l.nomor ?? "—", nama: dataBarang(katalog, l.produk).nama,
       tanggal: l.masak.tanggal, batch: l.masak.batch, hasil: jumlahSatuan(l.masak.hasil, dataBarang(katalog, l.produk).satuan),
-      qc: l.qc ?? "—", status: statusLog(l) as StatusLog, edit: { logId: l.id } })),
+      qc: l.qc === "Lolos" ? "Layak jual" : l.qc === "Tidak lolos" ? "Tidak layak" : l.qc ? "Sebagian layak" : "—", status: statusLog(l) as StatusLog, edit: { logId: l.id } })),
     ...(rencana.data ?? []).filter((h) => h.status === "Aktif").flatMap((h) =>
-      h.baris.filter((r) => !r.void && !sudah.has(r.id)).map((r) => ({
-        id: r.id, nomor: "—", nama: dataBarang(katalog, r.produk).nama, tanggal: r.tanggal, batch: r.batch,
+      h.baris.map((r) => ({ ...r, sisaBatch: r.batch - (r.batchVoid ?? 0) - (dimasak.get(r.id) ?? 0) }))
+        .filter((r) => !r.void && r.sisaBatch > 0).map((r) => ({
+        id: r.id, nomor: "—", nama: dataBarang(katalog, r.produk).nama, tanggal: r.tanggal, batch: r.sisaBatch,
         hasil: "—", qc: "—", status: "Belum dicatat" as const, edit: { rencana: r },
       }))),
   ].filter((r) => [r.nomor, r.nama].some((teks) => teks.toLowerCase().includes(cari.trim().toLowerCase())) &&
@@ -66,12 +70,12 @@ export default function LogProduksi() {
   return <section className={"relative flex min-w-0 flex-1 flex-col gap-4 " + tabelLatar}>
     {galat && <GalatMuat galat={galat} coba={() => { daftar.muat(); rencana.muat(); master.muat(); }} ulangGalatBiasa />}
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><KepalaDetail judul="Log Produksi" /><p className="text-sm text-muted-foreground">Catatan masak, packing, dan QC</p></div>
+      <div><KepalaDetail judul="Log Produksi" /><p className="text-sm text-muted-foreground">Catatan masak dan packing</p></div>
       <Button className={tombolUtamaHP} disabled={!master.data || !!galat} onClick={() => { master.segarkan(); setEdit({}); }}>
         <Plus aria-hidden="true" /> Di luar rencana
       </Button>
     </header>
-    <TabelCK judul="Log Produksi" kolom={["Nomor", "Tanggal masak", "Produk", "Batch", "Hasil", "QC", "Status"]} kolomAngka={["Batch", "Hasil"]}
+    <TabelCK judul="Log Produksi" kolom={["Nomor", "Tanggal masak", "Produk", "Batch", "Hasil", "Kelayakan", "Status"]} kolomAngka={["Batch", "Hasil"]}
       aksi page={halaman} setPage={setHalaman}
       cari={<Input aria-label="Cari nomor atau produk" placeholder="Cari nomor atau produk…" value={cari}
         onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />}

@@ -9,7 +9,8 @@ import { Isian } from "./induk";
 import { Button } from "@ssn/ui/components/button";
 import { formatNumber, parseNonNegativeNumber, toBase, type ItemUnits } from "@ssn/domain";
 
-export { formatNumber, formatRupiah } from "@ssn/domain";
+export { formatNumber } from "@ssn/domain";
+export { formatRupiah } from "./format-rupiah";
 const tanggalID = new Intl.DateTimeFormat("id-ID", {
   day: "2-digit",
   month: "2-digit",

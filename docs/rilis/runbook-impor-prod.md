@@ -35,8 +35,8 @@ Siapkan workbook stok/resep yang disetujui dan CSV supplier. Siapkan juga SKU da
 ## 5. Stok Opname awal dan tanggal mulai · sesuai jumlah barang
 
 1. Buka **Stok › Stok Opname › Buat dokumen**. Pilih tanggal hitung yang disepakati. Klik **Atur Barang**, pilih barang yang benar-benar dihitung, lalu klik **Terapkan**.
-2. Isi **Stok Fisik** sesuai jumlah hasil hitung. Isi nol untuk barang yang dihitung dan benar-benar kosong. Biarkan kosong bila belum dihitung. Klik **Simpan Final**, periksa konfirmasi **Simpan final?**, lalu klik **Ya, simpan**.
-3. Pastikan dokumen berstatus **Tersimpan**. Di **Inventori Stok**, buka detail salah satu barang dan cocokkan saldo. Opname final pertama untuk barang tanpa pergerakan sebelumnya harus tercatat sebagai **Awal**.
+2. Pada **bahan**, isi jumlah per satuan (mis. sak, pack, gram) sekali untuk tiap bagian yang dihitung. Stok Fisik dan Selisih di baris bahan sudah menjumlahkan semua satuan ke satu saldo. Pada **produk**, isi **Belum dikemas** dan tiap varian aktif secara terpisah. Baris produk hanya menampilkan total setara. Isi nol bila satu stok sudah dihitung dan habis. Biarkan kosong bila belum dihitung. Klik **Simpan Final**, periksa konfirmasi **Simpan final?**, lalu klik **Ya, simpan**.
+3. Pastikan dokumen berstatus **Tersimpan**. Di **Inventori Stok**, buka Detail Stok dan cocokkan saldo bahan, Belum dikemas, dan varian secara terpisah. Opname final pertama untuk barang tanpa pergerakan sebelumnya harus tercatat sebagai **Awal**.
 4. Owner konfirmasi **tanggal mulai stok produksi** kepada PM. Pengaturan ini belum punya menu Owner. PM mengisi dan membaca ulang `ck.aturan_stok_produksi.mulai` lewat proses rilis yang disetujui. Tunggu konfirmasi PM sebelum tim mulai mencatat Log atau Penjualan.
 
 ## Daftar periksa sebelum tim mulai memakai CK

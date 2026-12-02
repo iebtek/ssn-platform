@@ -90,11 +90,11 @@ test("Telat Input · popup final, kronologi stok dan jumlah dokumen aktif", asyn
     await dialog.getByRole("button", { name: "Batal", exact: true }).click();
 
     await page.goto(opname + "?id=" + fisik.id);
-    const baris = page.getByRole("row").filter({ hasText: nama });
-    await siap(baris.getByText("Telat input · 1 dokumen", { exact: true })).toBeVisible();
-    await expect(baris.getByRole("cell", { name: "−10 g", exact: true })).toBeVisible();
-    await expect(baris.getByRole("cell", { name: "−20 g", exact: true })).toBeVisible();
-    await expect(baris.getByRole("cell", { name: "−30 g", exact: true })).toBeVisible();
+    const baris = page.locator("[data-opname-barang]").filter({ hasText: nama });
+    await siap(baris.getByText("Telat input · 1 dokumen", { exact: true }).filter({ visible: true })).toBeVisible();
+    await expect(baris.getByText("−10 g", { exact: true }).filter({ visible: true })).toBeVisible();
+    await expect(baris.getByText("−20 g", { exact: true }).filter({ visible: true })).toBeVisible();
+    await expect(baris.getByText("−30 g", { exact: true }).filter({ visible: true })).toBeVisible();
     await bukti(page.getByRole("heading", { name: "Detail barang", exact: false }).locator(".."), "detail-opname");
 
     await page.goto(stok + "?stok=" + bahan);
@@ -136,8 +136,8 @@ test("Telat Input · popup final, kronologi stok dan jumlah dokumen aktif", asyn
     await cekTanggal(voidBaris, dataVoid.dibuat_pada);
     await expect(voidBaris.getByRole("link", { name: "Buka " + terlambat.nomor })).toBeVisible();
     await page.goto(opname + "?id=" + fisik.id);
-    await siap(baris.getByText("Telat input · 0 dokumen", { exact: true })).toBeVisible();
-    await expect(baris.getByRole("cell", { name: "0 g", exact: true })).toBeVisible();
+    await siap(baris.getByText("Telat input · 0 dokumen", { exact: true }).filter({ visible: true })).toBeVisible();
+    await expect(baris.locator(".opname-telat, .opname-telat-hp").filter({ visible: true })).toHaveText("0 g");
   } finally {
     await context.close();
   }

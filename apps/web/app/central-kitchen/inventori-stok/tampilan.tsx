@@ -207,8 +207,10 @@ export function Tabel({
   function lebar(k: string) {
     if (!toggleGrup) return "";
     if (kolomAngka.includes(k)) {
+      if (!rincianAktif.length) return ["Min", "Awal", "Akhir"].includes(k) ? "w-20 min-w-20" : "w-24 min-w-24";
       return ["Min", "Awal", "Akhir"].includes(k) ? "w-24 min-w-24" : "w-28 min-w-28";
     }
+    if (kolomAngka.length && k === "Status") return "min-w-36";
     if (kolomAngka.length && k !== "Nama Barang") return "w-px";
     return "";
   }

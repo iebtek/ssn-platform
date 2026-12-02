@@ -15,6 +15,7 @@ const status = {
   "Belum dicatat": [Clock, netral],
   Dimasak: [Flame, biru],
   Dipacking: [Package, kuning],
+  "Menunggu packing": [Package, kuning],
   Selesai: [CircleCheck, hijau],
   Tersimpan: [CircleCheck, hijau],
   Diterima: [CircleCheck, hijau],

@@ -27,7 +27,7 @@ export function aksesProduksi(token: string) {
   return { permintaan, rpc, saldo };
 }
 
-export async function fixtureProduksi(standar = 100, awalan = "Saus") {
+export async function fixtureProduksi(standar = 100, awalan = "Saus", isiKemasan = 10) {
   const kode = randomUUID().slice(0, 6);
   const sesi = await sesiUji("qa-p11d-" + kode, "owner", true);
   const api = aksesProduksi(sesi.access_token);
@@ -51,7 +51,7 @@ export async function fixtureProduksi(standar = 100, awalan = "Saus") {
     await rpc("ck_simpan_draf_resep", { ...p, hasil_standar: standar, biaya_tambahan_pct: 0,
       baris: [{ jenis_item: "bahan", item_id: bahan, takaran: 80, menyusut: true }],
       hasil_sampingan_id: jenis === "Produk" ? sampingan.produk_id : undefined,
-      kemasan: jenis === "Produk" ? [{ acuan_packing_id: packing, isi: 10 }] : [],
+      kemasan: jenis === "Produk" ? [{ acuan_packing_id: packing, isi: isiKemasan }] : [],
     });
     await rpc("ck_aktifkan_resep", { versi_id: p.versi_id, alasan_perubahan: "Data uji P11d" });
     return p.produk_id;

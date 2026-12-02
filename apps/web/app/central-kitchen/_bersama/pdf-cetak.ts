@@ -1,29 +1,8 @@
-import { PageSizes, PDFDocument } from "pdf-lib";
+import { PageSizes, PDFDocument, StandardFonts, rgb } from "pdf-lib";
 
-const pikselPerMm = 96 / 25.4;
-const tinggiIsi = 267 * pikselPerMm;
-const margin = 15 * 72 / 25.4;
-
-function aturanCetak(kelas: string) {
-  const ekspor = "." + kelas + "[data-ekspor-pdf]";
-  function baca(aturan: CSSRuleList, cetak = false): string {
-    return [...aturan].map((rule) => {
-      if (rule instanceof CSSStyleRule && cetak) {
-        const selector = rule.selectorText.split(/,(?![^()]*\))/).map((s) => s.trim())
-          .filter((s) => s === "." + kelas || s.startsWith("." + kelas + " "))
-          .map((s) => ekspor + s.slice(kelas.length + 1)).join(",");
-        return selector ? selector + "{" + rule.style.cssText + "}" : "";
-      }
-      if (rule instanceof CSSMediaRule && rule.conditionText === "print") return baca(rule.cssRules, true);
-      if (rule instanceof CSSGroupingRule && !(rule instanceof CSSMediaRule)) return baca(rule.cssRules, cetak);
-      return "";
-    }).join("\n");
-  }
-  const aturan = [...document.styleSheets].map((sheet) => {
-    try { return baca(sheet.cssRules); } catch { return ""; }
-  }).join("\n");
-  return aturan + ekspor + "{position:fixed;inset:0 auto auto -10000px;width:180mm;}";
-}
+const tinggiIsi = 269 * 96 / 25.4;
+const marginX = 56 * 0.75;
+const marginAtas = 56 * 0.75;
 
 function teks(ctx: CanvasRenderingContext2D, node: Text, gaya: CSSStyleDeclaration) {
   const nilai = node.data;
@@ -108,9 +87,6 @@ export async function buatPdfCetak(sumber: HTMLElement, nama: string) {
   const salinan = sumber.cloneNode(true) as HTMLElement;
   salinan.setAttribute("data-ekspor-pdf", "");
   salinan.setAttribute("aria-hidden", "true");
-  const gaya = document.createElement("style");
-  gaya.textContent = aturanCetak(sumber.classList[0]);
-  document.head.append(gaya);
   document.body.append(salinan);
   try {
     await Promise.all([...salinan.querySelectorAll("img")].map((img) => img.decode()));
@@ -118,16 +94,20 @@ export async function buatPdfCetak(sumber: HTMLElement, nama: string) {
     const { left, top, width, height } = salinan.getBoundingClientRect();
     if (!width || !height) throw new Error("Tampilan cetak kosong.");
     const pdf = await PDFDocument.create();
+    const font = await pdf.embedFont(StandardFonts.Helvetica);
     const canvas = document.createElement("canvas");
     const skala = 2;
     canvas.width = Math.ceil(width * skala);
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Browser tidak mendukung pembuatan PDF.");
     const blok = [...salinan.querySelectorAll("thead, tr, footer, section")].map((el) => el.getBoundingClientRect());
-    const kepala = salinan.querySelector("thead")?.getBoundingClientRect();
-    const tabel = salinan.querySelector("table")?.getBoundingClientRect();
+    const tabel = [...salinan.querySelectorAll("table")].flatMap((elemen) => {
+      const kepala = elemen.tHead?.getBoundingClientRect();
+      return kepala ? [{ kepala, bawah: elemen.getBoundingClientRect().bottom }] : [];
+    });
     for (let awal = 0; awal < height;) {
-      const ulang = kepala && tabel && awal >= kepala.bottom - top && awal < tabel.bottom - top ? kepala.height : 0;
+      const kepala = tabel.find((t) => awal >= t.kepala.bottom - top && awal < t.bawah - top)?.kepala;
+      const ulang = kepala?.height ?? 0;
       const maksimum = awal + tinggiIsi - ulang;
       const terpotong = blok.find((kotak) => kotak.top - top > awal + 1 && kotak.top - top < maksimum && kotak.bottom - top > maksimum);
       const akhir = Math.min(height, terpotong ? terpotong.top - top : maksimum);
@@ -152,17 +132,25 @@ export async function buatPdfCetak(sumber: HTMLElement, nama: string) {
       const img = await pdf.embedPng(canvas.toDataURL());
       const halaman = pdf.addPage(PageSizes.A4);
       halaman.drawImage(img, {
-        x: margin, y: halaman.getHeight() - margin - tinggi * 0.75,
+        x: marginX, y: halaman.getHeight() - marginAtas - tinggi * 0.75,
         width: width * 0.75, height: tinggi * 0.75,
       });
       awal = akhir;
     }
+    const halaman = pdf.getPages();
+    halaman.forEach((lembar, indeks) => {
+      const label = "Halaman " + (indeks + 1) + " dari " + halaman.length;
+      const y = 21;
+      const opsi = { y, font, size: 8.25, color: rgb(1 / 3, 1 / 3, 1 / 3) };
+      const waktu = salinan.querySelector("time")?.textContent;
+      if (waktu) lembar.drawText("Dicetak " + waktu, { ...opsi, x: marginX });
+      lembar.drawText(label, { ...opsi, x: lembar.getWidth() - marginX - font.widthOfTextAtSize(label, opsi.size) });
+    });
     return {
       berkas: new File([new Uint8Array(await pdf.save())], nama, { type: "application/pdf" }),
       halaman: pdf.getPageCount(),
     };
   } finally {
     salinan.remove();
-    gaya.remove();
   }
 }

@@ -62,8 +62,8 @@ export function PilihFotoQC({ foto, ubah, sibuk, setSibuk }: {
   const input = useRef<HTMLInputElement>(null);
   const [galat, setGalat] = useState("");
   return <div className="grid gap-2 border-t pt-3">
-    <h3 className="font-semibold">Foto QC</h3>
-    <p className="text-sm text-muted-foreground">Tambahkan 1–3 foto bila ada yang gagal QC.</p>
+    <h3 className="font-semibold">Foto</h3>
+    <p className="text-sm text-muted-foreground">Tambahkan 1–3 foto bila ada yang tidak layak.</p>
     <input ref={input} id={id} aria-label="Foto QC" type="file" accept="image/*" capture="environment" multiple
       hidden disabled={sibuk || foto.length === 3} onChange={async (e) => {
         const pemilih = e.currentTarget;

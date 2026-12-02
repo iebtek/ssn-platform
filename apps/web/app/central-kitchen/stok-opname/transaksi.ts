@@ -74,12 +74,22 @@ export function fisik(row: Isian, b: Barang) {
 }
 type DokumenStok = {
   id: string; nomor: string; tanggal: string; status: string; catatan: string | null; barang: (string | null)[] | null;
+  varian?: string[] | null;
   otomatis_sistem?: boolean; otomatis_qc?: boolean; log_rujukan_id?: string | null; log_rujukan_nomor?: string | null;
 };
 export async function daftar(j: Jenis): Promise<DokumenStok[]> {
   const kolom = "id,nomor,tanggal,status,catatan,barang";
   const view = j === "opname" ? "ck_stok_opname" : "ck_stok_terbuang";
   const barangBelumTersedia = Symbol();
+  if (j === "opname") {
+    try {
+      return await semua((awal, akhir) => db().from("ck_stok_opname")
+        .select(`${kolom},varian`).order("dibuat_pada", { ascending: false }).order("id").range(awal, akhir)
+        .overrideTypes<DokumenStok[], { merge: false }>());
+    } catch (error) {
+      if (!/\b(?:barang|varian)\b/.test(String(error))) throw error;
+    }
+  }
   try {
     return await semua(async (awal, akhir) => {
       const query = j === "opname"

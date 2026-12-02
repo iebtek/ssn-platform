@@ -134,7 +134,9 @@ test("P5 · alur stok", async ({ page }) => {
     ["g", "3"],
   ])
     await page.getByLabel(s, { exact: true }).fill(v);
-  await expect(page.getByText(/= 27.003 g/)).toBeVisible();
+  const tabelOpname = page.getByRole("table", { name: "Rincian Barang", exact: true });
+  const fisikOpname = tabelOpname.locator(".opname-fisik, .opname-ringkas-hp span:nth-child(2) strong").filter({ visible: true });
+  await expect(fisikOpname).toHaveText(/^(?:= )?27,003 kg$/);
   await page
     .getByLabel("Catatan", { exact: true })
     .fill("Hitung ulang rak uji");
@@ -170,10 +172,10 @@ test("P5 · alur stok", async ({ page }) => {
     baris: [{ bahan_id: bahan, satuan: "g", qty: 20, harga_satuan: 12 }],
   });
   await page.goto("/central-kitchen/stok-opname/?id=" + kedua.id);
-  const row = page.getByRole("row").filter({ hasText: nama });
+  const row = page.locator("[data-opname-barang]").filter({ hasText: nama });
   for (const v of ["−10 g", "−20 g", "−30 g"])
     await expect(
-      row.getByRole("cell", { name: v, exact: true }),
+      row.getByText(v, { exact: true }).filter({ visible: true }),
     ).toBeVisible();
   await qa();
   await hitung("2026-11-01", 26998);
@@ -276,6 +278,8 @@ test("P5 · alur stok", async ({ page }) => {
   await page.getByRole("button", { name: /Filter Tanggal/ }).click();
   await tombol("Bulan Lalu").click();
   await tombol("Terapkan").click();
+  await expect(page.getByRole("row").filter({ hasText: nama })
+    .getByRole("cell", { name: "Menipis", exact: true })).toBeVisible();
   await tombol("Filter Status").click();
   await page.getByRole("option", { name: "Menipis" }).click();
   await page.keyboard.press("Escape");
@@ -285,9 +289,10 @@ test("P5 · alur stok", async ({ page }) => {
   await tombol("Kolom").click();
   await tombol("Tampilkan semua").click();
   await page.keyboard.press("Escape");
-  await expect(row).toContainText("26.993");
-  await expect(row).toContainText("27.003");
-  await expect(row).toContainText("−30");
+  const rowInventori = page.getByRole("row").filter({ hasText: nama });
+  await expect(rowInventori).toContainText("26.993");
+  await expect(rowInventori).toContainText("27.003");
+  await expect(rowInventori).toContainText("−30");
   await qa();
   await bukaDetailStok(page, tombol("Lihat stok " + nama), bahan);
   await expect(page.getByText("Harga modal rata-rata", { exact: true })).toBeVisible();

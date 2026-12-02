@@ -4,7 +4,7 @@ import { simpanRencanaSebagaiOperator } from "./p11o-rencana";
 
 const ck = "/central-kitchen/";
 const foto = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aEksAAAAASUVORK5CYII=", "base64");
-const rupiahRingkas = new Intl.NumberFormat("id-ID", { notation: "compact", maximumFractionDigits: 1 });
+const angkaRupiah = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 });
 
 type Beranda = {
   hari: string;
@@ -50,7 +50,7 @@ for (const peran of peranAlur) test(
         .reduce((total, r) => total + r.nilai, 0);
       for (const [judul, nilai] of [["Nilai stok", data.nilaiStok], ["Penjualan " + bulan, omzet]] as const) {
         const kartu = page.locator("[data-kartu-angka]").filter({ has: page.getByText(judul, { exact: true }) });
-        await expect(kartu.getByText("Rp" + rupiahRingkas.format(nilai), { exact: true })).toBeVisible();
+        await expect(kartu.getByText("Rp" + angkaRupiah.format(nilai), { exact: true })).toBeVisible();
       }
       const daftar = page.getByRole("region", { name: "Daftar Produksi hari ini" });
       const nama = daftar.getByText(f.nama, { exact: true });
@@ -164,7 +164,7 @@ for (const peran of peranAlur) test(
       await test.step("Peran operator menyimpan Rencana melalui layar", () => simpanRencanaSebagaiOperator(page, f, info));
     }
 
-    const setelahProduksi = await test.step("Rencana → masak → dua kemasan, Gagal QC, Log selesai", async () => {
+    const setelahProduksi = await test.step("Rencana → masak → dua kemasan, Tidak layak, Log selesai", async () => {
       const rencanaId = f.siapkanRencana(kecil, besar);
       await page.goto(ck + "rencana-produksi/");
       await isi("Cari tanggal atau produk").fill(f.nama);
@@ -194,13 +194,14 @@ for (const peran of peranAlur) test(
       await expect(hasilReal).toHaveValue("100");
       await konfirmasi("Simpan hasil masak");
       await pesan(/tersimpan sebagai Dimasak/);
-      await expect(isi("Dipacking " + f.label[0])).toHaveValue("4");
-      await expect(isi("Dipacking " + f.label[1])).toHaveValue("3");
-      await isi("Tidak lolos QC " + f.label[0]).fill("1");
-      await isi("Catatan QC").fill("Wadah bocor");
+      await expect(isi("Layak jual " + f.label[0])).toHaveValue("4");
+      await expect(isi("Layak jual " + f.label[1])).toHaveValue("3");
+      await isi("Layak jual " + f.label[0]).fill("3");
+      await isi("Tidak layak " + f.label[0]).fill("1");
+      await isi("Catatan").fill("Wadah bocor");
       await page.locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "uji.png", mimeType: "image/png", buffer: foto });
       await konfirmasi("Simpan packing");
-      await pesan(/Packing ke-1 tersimpan.*Gagal QC/);
+      await pesan(/Packing ke-1 tersimpan.*Tidak layak/);
       await konfirmasi("Selesaikan Log", "Selesaikan");
       await pesan("Log Produksi selesai.");
       const log = await f.rpc<{ rencana_baris_id: string; status: string; modal_aktual_per_satuan: number }[]>(
@@ -211,13 +212,13 @@ for (const peran of peranAlur) test(
       const terbuang = page.getByRole("table", { name: /Barang, Stok Tersedia/ });
       await expect(terbuang).toContainText(kecil.nama);
       await expect(terbuang.getByRole("textbox", { name: "Jumlah " + kecil.nama, exact: true })).toHaveValue("1");
-      await expect(terbuang.getByRole("textbox", { name: /^Alasan / })).toHaveValue("Gagal QC");
+      await expect(terbuang.getByRole("textbox", { name: /^Alasan / })).toHaveValue("Tidak layak");
       await expect(page.getByRole("link", { name: /^Log LP-/ })).toBeVisible();
       await expect(tombol("Void")).toHaveCount(0);
       const idTerbuang = new URL(page.url()).searchParams.get("id");
       expect(idTerbuang).toBeTruthy();
       await ditolak("ck_void_terbuang", { id: idTerbuang, alasan_void: "Uji batas Void" },
-        "Stok Terbuang Gagal QC hanya dapat di-Void lewat Log Produksi.");
+        "Stok Terbuang Tidak layak hanya dapat di-Void lewat Log Produksi.");
 
       await bukaStok(kecil.nama, kecil.id, "3 " + kecil.satuan_hasil);
       await bukaStok(besar.nama, besar.id, "3 " + besar.satuan_hasil);
