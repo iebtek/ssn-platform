@@ -1,3 +1,4 @@
+import { cariDaftarLog, bukaBarisLog } from "./siap-daftar-log";
 import { cekKartuBarangHP, cekTabKartu, gambarKartu } from "./cek-kartu-barang-hp";
 import { cekJarakCetak, cekWarnaCetak } from "./cek-jarak-cetak";
 import { auditAksesibilitas } from "./audit-aksesibilitas";
@@ -233,16 +234,7 @@ for (const tema of ["terang", "gelap"]) {
     if (tema === "gelap") await expect(page.locator("html")).toHaveClass(/dark/);
     const daftarRencana = page.getByRole("table", { name: "Rencana Produksi", exact: true });
     const cariRencana = page.getByRole("textbox", { name: "Cari tanggal atau produk" });
-    const cariLog = page.getByRole("textbox", { name: "Cari nomor atau produk" });
     const daftarLog = page.getByRole("table", { name: "Log Produksi", exact: true });
-    async function bukaBarisLog(baris: Locator, namaAksi: string) {
-      await expect(daftarLog).toBeVisible();
-      // Kartu di atas tabel dapat mendorong baris turun saat datanya selesai dimuat.
-      await expect(page.getByRole("region", { name: "Produksi hari ini", exact: true })
-        .getByRole("button", { name: "Segarkan", exact: true })).toBeEnabled();
-      await expect(daftarLog).not.toHaveAttribute("aria-busy", "true");
-      await baris.getByRole("button", { name: namaAksi, exact: true }).click();
-    }
     const rencanaHariIni = daftarRencana.getByRole("row").filter({ hasText: "Berjalan" }).filter({ hasText: uji.kode });
     await expect(page.getByRole("status").filter({ hasText: "Memuat dokumen…" })).toBeHidden({ timeout: 15_000 });
     await cariRencana.fill(uji.kode);
@@ -391,7 +383,7 @@ for (const tema of ["terang", "gelap"]) {
     await expect(input("Batch " + minyak)).toHaveValue("2");
 
     await menuProduksi(page, "Log Produksi");
-    await cariLog.fill(uji.kode);
+    await cariDaftarLog(page, uji.kode);
     if (lebar === 360) {
       const wadah = page.getByRole("table", { name: "Log Produksi" }).locator("..");
       await wadah.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
@@ -678,7 +670,7 @@ for (const tema of ["terang", "gelap"]) {
     await page.getByRole("link", { name: "Kembali ke Rencana Produksi", exact: true }).click();
     await expect(rencanaHariIni).toContainText("3/3 batch");
     await menuProduksi(page, "Log Produksi");
-    await cariLog.fill(uji.kode);
+    await cariDaftarLog(page, uji.kode);
     await bukaBarisLog(logAdonan, "Lihat " + adonan);
     await aksi("Selesaikan Log").click();
     await expect(page.getByRole("alertdialog")).toContainText("24.500 g tercatat sebagai stok Sub Produk");
@@ -748,7 +740,7 @@ for (const tema of ["terang", "gelap"]) {
     await expect(aksi("Cetak")).toHaveCount(0);
     await expect(aksi("Kirim ke WA")).toHaveCount(0);
     await menuProduksi(page, "Log Produksi");
-    await cariLog.fill(uji.kode);
+    await cariDaftarLog(page, uji.kode);
     await aksi("Di luar rencana").click();
     await pilihProduk.click();
     await page.getByRole("option", { name: uji.wonton, exact: true }).click();

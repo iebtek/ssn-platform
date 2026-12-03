@@ -1,3 +1,4 @@
+import { tungguDaftarLog } from "./siap-daftar-log";
 import { fixtureProduksi } from "./fixture-produksi-db";
 import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { randomUUID } from "node:crypto";
@@ -84,6 +85,7 @@ test("Pembeli dari database dipakai di Nota dan WhatsApp, lalu dinonaktifkan", a
 test("koreksi masak Produk, hasil sampingan, minus packing, dan rujukan QC dua arah", async ({ page }) => {
   const uji = await fixtureProduksi();
   await page.goto(ck + "log-produksi/");
+  await tungguDaftarLog(page);
   await tombol(page, "Di luar rencana").click();
   await page.getByRole("combobox", { name: "Produk", exact: true }).click();
   await page.getByRole("option", { name: uji.nama, exact: true }).click();

@@ -1,3 +1,4 @@
+import { cariDaftarLog } from "./siap-daftar-log";
 import { fixtureStatusLog, fixtureRencana, fixtureProduksi, pilihTanggalRencana, simpanRencanaLayar, tanggalRencana } from "./fixture-produksi-db";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
@@ -21,8 +22,7 @@ test("Log Void tampil bersama status lain dan dapat disaring", async ({ page }, 
   await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
   const uji = await fixtureStatusLog();
   await page.goto(log);
-  await page.getByRole("textbox", { name: "Cari nomor atau produk" }).fill(uji.namaSub);
-  const tabel = page.getByRole("table", { name: "Log Produksi", exact: true });
+  const tabel = await cariDaftarLog(page, uji.namaSub);
   const daftar = tabel.locator("tbody").getByRole("row");
   const selesai = daftar.filter({ has: page.getByRole("cell", { name: uji.nomorSelesai, exact: true }) });
   const voidLog = daftar.filter({ has: page.getByRole("cell", { name: uji.nomorVoid, exact: true }) });

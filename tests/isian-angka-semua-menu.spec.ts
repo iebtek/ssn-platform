@@ -1,3 +1,4 @@
+import { tungguDaftarLog } from "./siap-daftar-log";
 import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -48,6 +49,7 @@ async function buatRencana(page: Page) {
 async function buatLog(page: Page) {
   const uji = await fixtureProduksi();
   await page.reload();
+  await tungguDaftarLog(page);
   await tombol(page, "Di luar rencana").click();
   await page.getByRole("combobox", { name: "Produk", exact: true }).click();
   await page.getByRole("option", { name: uji.nama, exact: true }).click();

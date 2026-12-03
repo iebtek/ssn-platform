@@ -1,3 +1,4 @@
+import { cariDaftarLog, tungguDaftarLog } from "./siap-daftar-log";
 import { expect, test, type Page } from "@playwright/test";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
 import { cekKartuBarangHP } from "./cek-kartu-barang-hp";
@@ -64,7 +65,7 @@ test("P11d · Inventory menyimpan Rencana dan Log, Tidak layak, lalu membalik st
     await gambar(page, "rencana");
 
     await page.goto(CK + "log-produksi/");
-    await page.getByRole("textbox", { name: "Cari nomor atau produk" }).fill(uji.nama);
+    await cariDaftarLog(page, uji.nama);
     await aksi("Catat hasil masak " + uji.nama).click();
     await expect(page.getByRole("status").filter({ hasText: /akan minus/ })).toBeVisible();
     await isi("Hasil Real").fill("100");
@@ -93,7 +94,7 @@ test("P11d · Inventory menyimpan Rencana dan Log, Tidak layak, lalu membalik st
     await expect(page.getByRole("table", { name: "Produk yang Dimasak" })).toContainText("Jadwal berubah");
 
     await page.goto(CK + "log-produksi/");
-    await page.getByRole("textbox", { name: "Cari nomor atau produk" }).fill(uji.nama);
+    await cariDaftarLog(page, uji.nama);
     await aksi("Lihat " + uji.nama).click();
     await expect(isi("Layak jual " + uji.namaPacking)).toHaveValue("5");
     await isi("Layak jual " + uji.namaPacking).fill("4");
@@ -181,6 +182,7 @@ test.describe("Masak pada tanggal opname", () => {
       await uji.rpc("ck_simpan_opname", { tanggal, baris: [{ item_id: uji.bahan, rincian_satuan: { g: 50 } }] });
     }
     await page.goto(CK + "log-produksi/");
+    await tungguDaftarLog(page);
     await tombol(page, "Di luar rencana").click();
     await page.getByRole("combobox", { name: "Produk", exact: true }).click();
     await page.getByRole("option", { name: uji.nama, exact: true }).click();

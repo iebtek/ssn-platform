@@ -3,7 +3,8 @@
 import { useEffect, useEffectEvent } from "react";
 import { ambilBeranda, selisihHari } from "../beranda/data";
 import { useMuatDaftar } from "../_bersama/muat";
-import { daftarRencana, logPadaTanggal, muatKatalog, resepProduksi } from "./data";
+import { segarkanCacheDaftar } from "../_bersama/cache-ck";
+import { daftarRencana, kunciKatalogProduksi, logPadaTanggal, muatKatalog, resepProduksi } from "./data";
 import { susunProduksiHariIni } from "./ringkasan-harian";
 import { hariIni, statusLog } from "./sesi";
 
@@ -14,7 +15,7 @@ export const jamProduksi = (ms: number) => pukul.format(ms);
 async function ambilProduksiHariIni() {
   const hari = hariIni();
   const [beranda, rencana, log, katalog] = await Promise.all([
-    ambilBeranda(), daftarRencana(hari), logPadaTanggal(hari), muatKatalog(),
+    ambilBeranda(), daftarRencana(hari), logPadaTanggal(hari), segarkanCacheDaftar(kunciKatalogProduksi, muatKatalog),
   ]);
   // Tanggal server menghindari campuran hari saat permintaan melintasi tengah malam WIB.
   const [rencanaHari, logHari] = hari === beranda.hari ? [rencana, log]

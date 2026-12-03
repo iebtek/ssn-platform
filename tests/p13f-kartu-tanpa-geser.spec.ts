@@ -45,17 +45,24 @@ const halaman = [
 
 const pola = (rpc: string) => "**/rest/v1/rpc/" + rpc;
 
-async function siapkanProduksi(page: Page) {
-  await page.route(pola("ck_rencana"), (route) =>
-    route.fulfill({ json: [{ id: "rp-uji", tanggal: hari, nomor: "RP-UJI", status: "Aktif", baris: rencana }] }));
+async function siapkanProduksi(page: Page, tahanRencanaDaftar?: Promise<void>) {
+  let bacaKatalog = 0;
+  await page.route(pola("ck_rencana"), async (route) => {
+    if (!route.request().postDataJSON().data.tanggal) await tahanRencanaDaftar;
+    await route.fulfill({ json: [{ id: "rp-uji", tanggal: hari, nomor: "RP-UJI", status: "Aktif", baris: rencana }] });
+  });
   await page.route(pola("ck_log_produksi"), (route) => route.fulfill({ json: [] }));
-  await page.route(pola("ck_data_produksi"), (route) => route.fulfill({ json: {
-    barang: contoh.map((nama, i) => ({ id: "produk-" + i, nama, satuan: "g", saldo: 100, harga: 1 })),
-    versi: contoh.map((nama, i) => ({
-      id: "versi-" + i, produk_id: "produk-" + i, nama, satuan: "g", jenis: "Produk",
-      aktif: true, hasil_standar: 100, toleransi: 5, biaya: 0, bahan: [], kemasan: [],
-    })),
-  } }));
+  await page.route(pola("ck_data_produksi"), (route) => {
+    bacaKatalog++;
+    return route.fulfill({ json: {
+      barang: contoh.map((nama, i) => ({ id: "produk-" + i, nama, satuan: "g", saldo: 100, harga: 1 })),
+      versi: contoh.map((nama, i) => ({
+        id: "versi-" + i, produk_id: "produk-" + i, nama, satuan: "g", jenis: "Produk",
+        aktif: true, hasil_standar: 100, toleransi: 5, biaya: 0, bahan: [], kemasan: [],
+      })),
+    } });
+  });
+  return () => bacaKatalog;
 }
 
 function atas(tabel: Locator) {
@@ -96,7 +103,7 @@ for (const layar of halaman) {
         localStorage.setItem("ssn:kartu-ringkas:" + kunci, terbuka ? "1" : "0");
         localStorage.setItem("ssn-theme", "light");
       }, { kunci: layar.kunci, terbuka });
-      if (layar.rute === "log-produksi") await siapkanProduksi(page);
+      const jumlahBacaKatalog = layar.rute === "log-produksi" ? await siapkanProduksi(page) : undefined;
 
       let lepas!: () => void;
       const tahan = new Promise<void>((selesai) => { lepas = selesai; });
@@ -129,6 +136,7 @@ for (const layar of halaman) {
         lepas();
         await expect(kartu).not.toHaveAttribute("aria-busy", "true");
         await expect(kartu.getByRole("img")).toBeVisible();
+        if (jumlahBacaKatalog) expect(jumlahBacaKatalog()).toBe(1);
         if (terbuka) {
           const isi = page.viewportSize()!.width === 360
             ? kartu.getByRole("listitem") : kartu.getByRole("table").locator("tbody tr");
@@ -149,6 +157,26 @@ for (const layar of halaman) {
     });
   }
 }
+
+test("Daftar Log tetap menunggu Rencana meski ringkasan kartu sudah siap", async ({ page }) => {
+  const layar = halaman[1];
+  let lepas!: () => void;
+  const tahan = new Promise<void>((selesai) => { lepas = selesai; });
+  await siapkanProduksi(page, tahan);
+  await page.route(pola(layar.rpc), (route) => route.fulfill({ json: layar.data }));
+  try {
+    await page.goto("/central-kitchen/" + layar.rute + "/");
+    const tabel = page.getByRole("table", { name: layar.tabel, exact: true });
+    await expect(page.getByRole("region", { name: layar.judul, exact: true }).getByRole("img")).toBeVisible();
+    await expect(tabel).toHaveAttribute("aria-busy", "true");
+    await expect(tabel.getByText("Belum ada data yang sesuai.")).toHaveCount(0);
+    lepas();
+    await expect(tabel).not.toHaveAttribute("aria-busy", "true");
+    await expect(tabel.getByRole("row").filter({ hasText: contoh[0] })).toContainText("Belum dicatat");
+  } finally {
+    lepas();
+  }
+});
 
 for (const cara of ["Segarkan", "kembali dari formulir"] as const) {
   test("Produksi hari ini mempertahankan isi saat " + cara + " menunggu respons", async ({ page }) => {

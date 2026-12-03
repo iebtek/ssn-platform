@@ -78,6 +78,7 @@ export const muatKatalog = async (): Promise<KatalogProduksi> => {
   const { versi, barang } = await rpcProduksi("ck_data_produksi", {});
   return { versi, barang: Object.fromEntries(barang.map((b) => [b.id, b])) };
 };
+export const kunciKatalogProduksi = "produksi:katalog";
 export function resepProduksi(katalog: KatalogProduksi, produkId: string, versiId?: string) {
   return katalog.versi.find((r) => versiId ? r.id === versiId : r.produk_id === produkId && r.aktif);
 }
