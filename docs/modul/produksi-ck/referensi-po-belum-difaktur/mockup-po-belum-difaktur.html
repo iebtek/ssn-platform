@@ -1,0 +1,401 @@
+<title>Mockup PO Belum Difakturkan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE work: layar aplikasi SSN apa adanya, catatan PM di kotak kuning
+   IDEA salinan layar Faktur Pembelian yang ada + kartu ringkas yang sama dengan Opname hari ini
+   PICTURE layar laptop Faktur Pembelian dengan kartu "PO belum difakturkan" di atas daftar
+   COLOUR token packages/ui/src/theme.css (merah SSN #C8102E, netral abu)
+   TYPE Geist (font aplikasi)
+   LAYOUT laptop 1180 px bergulir sendiri; HP 360 px berjajar, turun bertumpuk di layar sempit */
+:root{
+  --bg:#FFFFFF;--card:#FFFFFF;--fg:#0A0A0A;--muted:#F5F5F5;--muted-fg:#666666;--border:#E5E5E5;--ring:rgba(10,10,10,.1);
+  --sidebar:#FAFAFA;--primary:#C8102E;--primary-fg:#FFFFFF;--tint:rgba(200,16,46,.05);
+  --success:#E2F1E7;--success-fg:#1E6B3A;--warning:#FFF3D6;--warning-fg:#8A5300;--blue:#DBEAFE;--blue-fg:#1E3A8A;--red:#FBE7EA;--red-fg:#7A1020;
+  --side-on:#FBE4E7;--side-on-fg:#A00D25;--note:#FFFBEA;--note-border:#F0D98A;--page:#F4F4F5;--new:#C8102E;
+  --font:"Geist","Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0A0A0A;--card:#141414;--fg:#FAFAFA;--muted:#1F1F1F;--muted-fg:#A3A3A3;--border:#262626;--ring:rgba(250,250,250,.1);
+  --sidebar:#111111;--primary:#E01010;--tint:rgba(224,16,16,.06);
+  --success:#0F2A18;--success-fg:#6FD68F;--warning:#33270A;--warning-fg:#F2C14E;--blue:#172554;--blue-fg:#BFDBFE;--red:#3A1015;--red-fg:#FF9AA3;
+  --side-on:#2A1212;--side-on-fg:#FF7B73;--note:#1E1A0A;--note-border:#4A3E12;--page:#050505;--new:#FF4D45;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0A0A0A;--card:#141414;--fg:#FAFAFA;--muted:#1F1F1F;--muted-fg:#A3A3A3;--border:#262626;--ring:rgba(250,250,250,.1);
+  --sidebar:#111111;--primary:#E01010;--tint:rgba(224,16,16,.06);
+  --success:#0F2A18;--success-fg:#6FD68F;--warning:#33270A;--warning-fg:#F2C14E;--blue:#172554;--blue-fg:#BFDBFE;--red:#3A1015;--red-fg:#FF9AA3;
+  --side-on:#2A1212;--side-on-fg:#FF7B73;--note:#1E1A0A;--note-border:#4A3E12;--page:#050505;--new:#FF4D45;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--page);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.45;overflow-x:clip;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 56px}
+.wrap{max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1{font-size:26px;margin:0;letter-spacing:-.02em}
+.lead{color:var(--muted-fg);margin:6px 0 0;max-width:90ch;font-size:15px}
+.cap{font-size:15px;font-weight:600;margin:0}
+.cap small{font-weight:400;color:var(--muted-fg);font-size:13px}
+.screen{display:flex;flex-direction:column;gap:8px}
+.scroll{overflow-x:auto;border-radius:14px;border:1px solid var(--border)}
+.desk{width:1180px;background:var(--bg);display:grid;grid-template-columns:220px 1fr}
+.side{background:var(--sidebar);border-right:1px solid var(--border);padding:14px 10px;display:flex;flex-direction:column;gap:2px;font-size:13px}
+.side .ws{font-weight:700;padding:4px 8px 0}.side .sub{color:var(--muted-fg);font-size:12px;padding:0 8px 10px}
+.side .grp{color:var(--muted-fg);font-size:11px;padding:10px 8px 4px}
+.side span.it{padding:6px 8px;border-radius:6px}.side span.on{background:var(--side-on);color:var(--side-on-fg);font-weight:600}
+.top{display:flex;align-items:center;gap:6px;padding:10px 24px;border-bottom:1px solid var(--border);font-size:13px;color:var(--muted-fg)}
+.top b{color:var(--fg)}
+.content{padding:20px 24px 28px;display:flex;flex-direction:column;gap:16px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.head h2{font-size:24px;font-weight:700;margin:0;letter-spacing:-.02em}
+.head p{margin:2px 0 0;color:var(--muted-fg)}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--ring);display:flex;flex-direction:column;gap:14px;padding-block:16px;overflow:hidden}
+.card.baru{box-shadow:0 0 0 1px var(--ring),0 1px 2px rgba(0,0,0,.05),0 6px 16px -4px rgba(0,0,0,.10)}
+:root[data-theme="dark"] .card.baru{box-shadow:0 0 0 1px var(--ring),0 6px 16px -4px rgba(0,0,0,.6)}
+.ch{display:flex;gap:12px;padding-inline:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.ct{font-size:16px;font-weight:600;line-height:1.3}
+.cd{font-size:14px;color:var(--muted-fg)}
+.cc{padding-inline:16px}
+.cf{border-top:1px solid var(--border);background:color-mix(in srgb,var(--muted) 50%,transparent);padding:12px 16px;margin-bottom:-16px;font-size:13px;color:var(--muted-fg)}
+.cf a{color:var(--primary);font-weight:500;text-decoration:none}
+.btn{font:inherit;font-size:14px;font-weight:500;border-radius:8px;height:36px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;border:1px solid var(--border);background:var(--card);color:var(--fg)}
+.btn.utama{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+.btn.penuh{width:100%}
+.btn svg{width:16px;height:16px}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;white-space:nowrap;line-height:18px}
+.st.netral{background:var(--muted);color:var(--muted-fg)}.st.biru{background:var(--blue);color:var(--blue-fg)}
+.st.hijau{background:var(--success);color:var(--success-fg)}.st.merah{background:var(--red);color:var(--red-fg)}
+.st.kuning{background:var(--warning);color:var(--warning-fg)}
+.ringkas{display:flex;gap:8px;flex-wrap:wrap}
+/* tabel bawaan (Tabel rapat) */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:500;color:var(--muted-fg);text-align:left;padding:8px 12px;background:var(--muted);white-space:nowrap}
+td{padding:9px 12px;border-top:1px solid var(--border);vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tb{border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.gulir{max-height:var(--tinggi);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.desk{--tinggi:236px}.hp{--tinggi:268px}
+.sub2{font-size:12px;color:var(--muted-fg);display:block}
+.nm{font-weight:500}
+.bilah{display:flex;gap:8px;flex-wrap:wrap}
+.bilah span{height:36px;border:1px solid var(--border);border-radius:8px;padding:0 12px;display:flex;align-items:center;color:var(--muted-fg)}
+.bilah span.cari{width:260px}.bilah span.dash{border-style:dashed;color:var(--fg)}
+/* HP */
+.duo{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
+.hp{width:360px;background:var(--bg);border:1px solid var(--border);border-radius:24px;overflow:hidden;flex:none}
+.hp .top{padding:10px 14px}.hp .content{padding:14px 14px 22px;gap:14px}.hp .head h2{font-size:20px}
+.ri{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border)}
+.ri:first-child{border-top:0;padding-top:0}
+.av{width:34px;height:34px;border-radius:999px;background:var(--muted);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:none}
+.av.red{background:var(--red);color:var(--red-fg)}
+.ri .tx{flex:1;display:flex;flex-direction:column;gap:2px}
+.ri .tx b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri .tx span{font-size:12px;color:var(--muted-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dk{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 8px}
+.dk span{color:var(--muted-fg);font-size:13px}
+.kosong{display:flex;gap:10px;align-items:center;color:var(--muted-fg)}
+.kosong svg{width:18px;height:18px;flex:none}
+/* form acuan */
+.grid4{display:grid;grid-template-columns:1.6fr 1.3fr 1fr 1fr;gap:16px}
+.f label{display:block;font-size:14px;font-weight:500;margin-bottom:6px}
+.f .in{height:36px;border:1px solid var(--border);border-radius:8px;padding:0 10px;display:flex;align-items:center;background:var(--muted)}
+.jadwal{border-top:1px dashed var(--border);padding-top:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.jadwal b{display:block;font-weight:500}
+.jadwal p{margin:2px 0 0;color:var(--muted-fg);font-size:13px}
+.dialog{width:400px;max-width:100%;background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--ring),0 8px 24px rgba(0,0,0,.12);padding:20px;display:flex;flex-direction:column;gap:14px}
+.dialog h3{margin:0;font-size:17px}.dialog p{margin:0}
+.hari{display:flex;gap:6px;flex-wrap:wrap}
+.hari span{border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:13px}
+.hari span.on{background:var(--side-on);color:var(--side-on-fg);border-color:transparent;font-weight:500}
+.ring{background:var(--muted);border-radius:8px;padding:10px 12px}
+.aksi{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.btn.hapus{color:var(--red-fg);background:var(--red);border-color:transparent;margin-right:auto}
+.toast{background:var(--card);box-shadow:0 0 0 1px var(--ring),0 4px 12px rgba(0,0,0,.08);border-radius:10px;padding:10px 14px;font-size:13px;display:flex;gap:8px;align-items:center}
+.toast svg{width:16px;height:16px;color:var(--success-fg)}
+.blok{border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.blok .bh{background:var(--muted);padding:10px 12px}.blok .bh b{display:block}.blok .bh span{font-size:12px;color:var(--muted-fg)}
+.blok .br{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-top:1px solid var(--border)}
+.blok .br i{font-style:normal;width:64px;height:32px;border:1px solid var(--border);border-radius:8px;display:inline-block}
+.label-baru{display:inline-block;font-size:11px;font-weight:600;color:var(--new);border:1px solid var(--new);border-radius:999px;padding:0 7px;margin-left:6px;vertical-align:2px}
+.note{background:var(--note);border:1px solid var(--note-border);border-radius:12px;padding:14px 18px;line-height:1.55;max-width:110ch}
+.note h3{margin:0 0 6px;font-size:15px}.note ol,.note ul{margin:4px 0 0;padding-left:20px}.note li{margin:3px 0}
+code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:var(--muted);padding:1px 4px;border-radius:4px}
+.themebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted-fg);margin-top:12px}
+.themebar button{font:inherit;font-size:13px;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:8px;padding:6px 12px;cursor:pointer}
+.themebar button[aria-pressed="true"]{background:var(--fg);color:var(--card);border-color:var(--fg)}
+.themebar button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+/* form opname laptop (salinan referensi-uji-staging-1des/mockup/Opname-Laptop) */
+.desk.form{grid-template-columns:220px 1fr}
+.fbody{display:flex;flex-direction:column;min-height:100%}
+.fbody .content{flex:1}
+.ftop{display:flex;align-items:center;gap:10px}
+.ftop h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em}
+.ftop .toast{margin-left:auto}
+.fsec{border:1px solid var(--border);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.fsec h3{margin:0;font-size:16px;font-weight:600}
+.fhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fhead .sp{flex:1}
+.info2{display:grid;grid-template-columns:220px 1fr;gap:16px}
+.ftab{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.ftab th{background:var(--muted);font-weight:600;color:var(--fg);padding:10px 14px}
+.ftab td{padding:8px 14px;border-top:1px solid var(--border)}
+.ftab tr.ind td{background:color-mix(in srgb,var(--muted) 60%,transparent);padding-block:10px}
+.ftab tr.sub td{border-top-color:color-mix(in srgb,var(--border) 50%,transparent)}
+.ftab tr.sub td:first-child{padding-left:34px}
+.ftab .ket{color:var(--muted-fg);font-size:12px}
+.ftab .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ftab .redup{color:var(--muted-fg)}
+.kotak{display:inline-block;width:84px;height:32px;border:1px solid var(--border);border-radius:6px;vertical-align:middle;background:var(--card)}
+.kotak.lebar{width:100%}
+.isian{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.hapus-ik{color:var(--red-fg);display:inline-flex}
+.hapus-ik svg{width:18px;height:18px}
+.bilah-bawah{height:64px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;padding:0 24px}
+.bilah-bawah .jml{margin-right:auto}
+.bilah-bawah .jml b{font-size:18px}
+.btn.ikbtn{width:28px;height:28px;padding:0;border-color:transparent;background:transparent;color:var(--muted-fg)}
+.btn.ikbtn:hover{background:var(--muted);color:var(--fg)}
+.btn.ikbtn svg{width:15px;height:15px;flex:none}
+.btn.sm{height:32px;padding:0 12px;font-size:13px}
+.k3{padding-block:14px;gap:12px}
+.k3 .rk{align-items:center}
+.k3 .kiri{display:flex;flex-direction:column;gap:4px;flex:none}
+.k3 .lbl{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.jb-kecil{font-size:13px!important;font-weight:600!important;gap:6px!important}
+.jb-kecil svg{width:15px!important;height:15px!important}
+.k3 .lbl .sub{font-size:12px;color:var(--muted-fg);display:inline-flex;align-items:center;gap:2px}
+.k3 .lbl .btn.ikbtn{width:22px;height:22px}
+.k3 .lbl .btn.ikbtn svg{width:13px;height:13px}
+.k3 .legenda{font-size:12px;gap:6px 12px}
+.aksi-k{display:flex;align-items:center;gap:6px;flex:none}
+.hp3 .rk{align-items:flex-start}
+.seg{display:flex;gap:3px;height:10px}
+.seg i{display:block;border-radius:999px;min-width:6px}
+.s-selesai{background:var(--success-fg)}.s-dipacking{background:var(--warning-fg)}.s-dimasak{background:var(--blue-fg)}.s-belum{background:color-mix(in srgb,var(--muted-fg) 22%,transparent)}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted-fg)}
+.legenda span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.legenda i{width:8px;height:8px;border-radius:999px;display:inline-block}
+.legenda b{color:var(--fg);font-weight:600}
+.legenda .luar{margin-left:auto}
+.legenda .pre{font-weight:500;color:var(--fg)}
+.ringkas-lcd{background:linear-gradient(to top,color-mix(in srgb,var(--primary) 7%,var(--card)),var(--card));padding-block:12px}
+.rk{display:flex;align-items:center;gap:20px;padding-inline:16px}
+.rk .cd{font-size:13px}
+.rk .val{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.rk .val small{font-size:14px;font-weight:500;color:var(--muted-fg)}
+.rk .rk-seg{flex:1;display:flex;flex-direction:column;gap:8px}
+.rk .legenda{font-size:13px}
+.rk .chips{flex-wrap:nowrap}
+.bd{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;border:1px solid var(--border);color:var(--fg)}
+.s-terlewat{background:var(--red-fg)}.s-draf{background:var(--blue-fg)}.s-sudah{background:var(--success-fg)}
+.kosong-k3{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted-fg)}
+.kosong-k3 svg{width:16px;height:16px;flex:none}
+/* kartu lipat (Collapsible shadcn) */
+.lipat{gap:12px;padding-block:14px}
+.bar{display:flex;align-items:center;gap:10px 12px;padding-inline:16px;flex-wrap:wrap}
+.judul-btn{font:inherit;font-size:16px;font-weight:600;color:var(--fg);background:transparent;border:0;padding:0;display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
+.judul-btn svg{width:18px;height:18px;color:var(--primary)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:500;padding:3px 10px 3px 8px;border-radius:999px;white-space:nowrap}
+.chip svg,.st svg{width:14px;height:14px;flex:none}
+.chip.hijau{background:var(--success);color:var(--success-fg)}.chip.netral{background:var(--muted);color:var(--fg)}
+.chip.biru{background:var(--blue);color:var(--blue-fg)}.chip.merah{background:var(--red);color:var(--red-fg)}
+.sp{flex:1}
+.chev{border:1px solid transparent;background:transparent;width:34px;height:34px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted-fg);cursor:pointer;flex:none}
+.chev:hover{background:var(--muted)}
+.chev svg{width:18px;height:18px;transition:transform .2s}
+.chev[aria-expanded="true"] svg{transform:rotate(180deg)}
+.chev:focus-visible,.judul-btn:focus-visible,.btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.prog-row{display:flex;align-items:center;gap:10px;padding-inline:16px;font-size:12px;color:var(--muted-fg);white-space:nowrap}
+.prog{flex:1;height:6px;border-radius:999px;background:var(--muted);overflow:hidden}
+.prog i{display:block;height:100%;border-radius:999px;background:var(--success-fg)}
+.isi{display:flex;flex-direction:column;gap:12px}
+.pad{padding-inline:16px}
+.hp .bar .chev{margin-left:auto}
+.tip-klik{font-size:12px;color:var(--muted-fg)}
+@media (prefers-reduced-motion:reduce){.chev svg{transition:none}}
+@media (max-width:640px){.duo{flex-direction:column;align-items:stretch}.hp{width:100%;max-width:360px}.grid4{grid-template-columns:1fr 1fr}}
+</style>
+<style>
+.tb.netral,.tb.netral table{background:var(--card)}
+.s-menunggu{background:var(--warning-fg)}.s-sebagian{background:var(--blue-fg)}.s-drafk{background:color-mix(in srgb,var(--muted-fg) 55%,transparent)}.s-lama{background:var(--red-fg)}
+.aksi-baris{text-align:right;white-space:nowrap}
+.tautan{font:inherit;font-size:13px;font-weight:500;color:var(--primary);background:transparent;border:0;padding:0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+.tautan svg{width:15px;height:15px}
+.umur{display:inline-flex}
+.lebih{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted-fg);flex-wrap:wrap}
+.lebih svg{width:15px;height:15px;flex:none}
+.ri2{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--border)}
+.ri2:first-child{border-top:0}
+.ri2 .tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ri2 .tx b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri2 .tx span{font-size:12px;color:var(--muted-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri2 .kn{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.isi[hidden]{display:none}
+.tb.netral td{padding:9px 8px}.tb.netral th{padding:8px 8px}.tb.netral td:first-child,.tb.netral th:first-child{padding-left:12px}.tb.netral td:last-child{padding-right:12px}
+.nw{white-space:nowrap}
+.sup{display:block;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri3{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-top:1px solid var(--border)}
+.ri3:first-child{border-top:0}
+.ri3 .b1,.ri3 .b3{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ri3 .b1 b{font-weight:500}
+.ri3 .b2{font-size:12px;color:var(--muted-fg)}
+.ri3 .b3 .lm{font-size:12px;color:var(--red-fg)}
+.ri3 .b3 .tautan{margin-left:auto}
+.dlm{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:0 12px}
+</style>
+<div class="wrap">
+  <header>
+    <h1>Mockup PO Belum Difakturkan</h1>
+    <p class="lead">Temuan owner saat cek Staging P13 (3 Des). Di menu Faktur Pembelian, kartu baru <b>PO belum difakturkan</b> menampilkan PO berstatus Menunggu dan Diproses dari 10 hari terakhir. Gaya kartunya sama dengan Opname hari ini. Tiap PO punya tombol <b>Buat faktur</b>, yang membuka form Faktur langsung terisi dari PO itu. Kalau PO sudah punya Draf faktur, tombolnya <b>Lanjutkan</b>. Semua angka di sini contoh, dengan anggapan hari ini Kamis 3 Des 2026.</p>
+    <div class="themebar" role="group" aria-label="Mode tampilan">Mode tampilan:
+      <button type="button" data-tema="light" aria-pressed="true">Terang</button>
+      <button type="button" data-tema="dark" aria-pressed="false">Gelap</button>
+    </div>
+  </header>
+
+  <section class="screen">
+    <p class="cap">1 · Faktur Pembelian di laptop <small>· bawaan tertutup; klik judul atau ⌄ untuk membuka</small></p>
+    <div class="scroll"><div class="desk">
+      <aside class="side">
+        <span class="ws">SSN</span><span class="sub">Central Kitchen</span>
+        <span class="it">Beranda</span>
+        <span class="grp">Data Utama</span><span class="it">Bahan Baku</span><span class="it">Supplier</span><span class="it">Pembeli</span>
+        <span class="grp">Pembelian</span><span class="it">Purchase Order</span><span class="it on">Faktur Pembelian</span>
+        <span class="grp">Stok</span><span class="it">Inventori Stok</span><span class="it">Stok Opname</span><span class="it">Stok Terbuang</span>
+        <span class="grp">Produksi</span><span class="it">Acuan Produksi</span><span class="it">Acuan Packing</span><span class="it">Rencana Produksi</span><span class="it">Log Produksi</span>
+        <span class="grp">Penjualan</span><span class="it">Penjualan ke Outlet</span><span class="it">Harga Produk</span>
+      </aside>
+      <div>
+        <div class="top">Central Kitchen › Pembelian › <b>Faktur Pembelian</b></div>
+        <div class="content">
+          <div class="head">
+            <div><h2>Faktur Pembelian</h2><p>Penerimaan barang dari supplier</p></div>
+            <button class="btn utama" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Buat dokumen</button>
+          </div>
+          <div id="kartu-laptop-tutup"></div>
+          <p class="tip-klik">Keadaan dibuka:</p>
+          <div id="kartu-laptop-buka"></div>
+          <div class="bilah"><span class="cari">Cari nomor atau supplier…</span><span class="dash">Semua tanggal</span><span class="dash">⊕ Status</span><span class="dash">Kolom</span></div>
+          <div class="tb"><table aria-label="Daftar faktur">
+            <thead><tr><th>Nomor</th><th>Tanggal</th><th>Supplier</th><th>PO</th><th class="n">Total</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              <tr><td>FP-20261203-001</td><td>3 Des 2026</td><td>CV Sumber Pangan</td><td>PO-20261201-002</td><td class="n">Rp1.250.000</td><td><span class="st hijau">Diterima</span></td><td>⋯</td></tr>
+              <tr><td>FP-20261202-001</td><td>2 Des 2026</td><td>UD Plastik Jaya</td><td>PO-20261128-001</td><td class="n">Rp480.000</td><td><span class="st netral">Draf</span></td><td>⋯</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="screen">
+    <p class="cap">2 · Faktur Pembelian di HP <small>· tertutup (bawaan), dibuka, semua sudah difakturkan</small></p>
+    <div class="duo">
+      <div class="hp"><div class="top">Central Kitchen › <b>Faktur Pembelian</b></div><div class="content">
+        <div class="head"><div><h2>Faktur Pembelian</h2><p>Penerimaan barang dari supplier</p></div></div>
+        <div id="hp-tutup"></div>
+        <div class="dk"><b>FP-20261203-001</b><span class="st hijau">Diterima</span><span>3 Des 2026 · CV Sumber Pangan</span></div>
+        <div class="dk"><b>FP-20261202-001</b><span class="st netral">Draf</span><span>2 Des 2026 · UD Plastik Jaya</span></div>
+      </div></div>
+      <div class="hp"><div class="top">Central Kitchen › <b>Faktur Pembelian</b></div><div class="content">
+        <p class="tip-klik">Keadaan: dibuka (⌄ ditekan)</p>
+        <div id="hp-buka"></div>
+      </div></div>
+      <div class="hp"><div class="top">Central Kitchen › <b>Faktur Pembelian</b></div><div class="content">
+        <p class="tip-klik">Keadaan: semua PO 10 hari terakhir sudah difakturkan</p>
+        <div id="hp-kosong"></div>
+        <p class="tip-klik">Keadaan: kosong, tapi ada PO lebih dari 10 hari yang tertunda</p>
+        <div id="hp-kosong-lama"></div>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="note">
+    <h3>Aturan (owner grilling 3 Des, Q1–Q10)</h3>
+    <ol>
+      <li>Yang dihitung: PO berstatus <b>Menunggu</b> (belum ada faktur Diterima) dan <b>Diproses</b> (sebagian barang sudah difakturkan), dengan tanggal PO dalam 10 hari terakhir (hari ini dan 9 hari sebelumnya). PO Draf dan Void tidak dihitung.</li>
+      <li>Angka besar = jumlah PO, tanpa pembagi dan tanpa Rupiah. Tiap PO masuk tepat satu segmen, diperiksa berurutan: <b>Lama</b> (merah, umur lebih dari 7 hari) → <b>Ada Draf faktur</b> (abu) → <b>Diterima sebagian</b> (biru) → <b>Menunggu</b> (kuning). Warna segmen mengikuti lencana status yang sudah ada di aplikasi (Draf abu, Menunggu kuning, Diproses biru). Ini penyesuaian kecil dari ringkasan chat supaya warnanya konsisten.</li>
+      <li>Kolom saat dibuka: Nomor PO · Supplier · Tanggal · Umur (lencana; merah dengan ikon peringatan bila lebih dari 7 hari, di HP tertulis "Lama · N hari") · Barang "x dari y diterima" · Status · tombol. Urutan: PO paling lama di atas. Maksimal 5 baris di laptop dan 4 di HP, sisanya bergulir di dalam kartu. Latar tabel netral, tidak ikut gradasi kartu.</li>
+      <li>Tombol <b>Buat faktur</b> membuka form Faktur yang terisi dari PO itu (alur "Dari PO" yang sudah ada). Kalau PO punya Draf faktur, tombolnya <b>Lanjutkan</b> (tanpa nomor faktur) dan membuka Draf itu. Kepala kartu tidak punya tombol aksi.</li>
+      <li>Di bawah tabel ada baris <b>"+N PO lebih dari 10 hari belum difakturkan · Lihat"</b> (hanya muncul bila N lebih dari 0). Lihat membuka daftar Purchase Order yang tersaring ke status Menunggu dan Diproses.</li>
+      <li>Kalau kosong: "Semua PO sudah difakturkan". Kartu tertutup secara bawaan, pilihan buka/tutup diingat per perangkat, dan terlihat oleh semua peran yang bisa membuka menu Faktur.</li>
+    </ol>
+  </section>
+</div>
+
+<script>
+{
+  const P = {
+    faktur: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>',
+    menunggu: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    sebagian: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
+    draf: '<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/>',
+    lama: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
+    jam: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    sudah: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+    chev: '<path d="m6 9 6 6 6-6"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    lanjut: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+    info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  };
+  const ik = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  // [nomor, supplier, tanggal, umur(hari), diterima, total barang, status PO, draf faktur]
+  const po = [
+    ["PO-20261124-002", "CV Sumber Pangan", "24 Nov", 9, 0, 4, "Menunggu", ""],
+    ["PO-20261125-001", "PT Mitra Dairy", "25 Nov", 8, 2, 5, "Diproses", ""],
+    ["PO-20261128-001", "UD Plastik Jaya", "28 Nov", 5, 0, 3, "Menunggu", "FP-20261202-001"],
+    ["PO-20261130-003", "Toko Bumbu Sentosa", "30 Nov", 3, 1, 2, "Diproses", ""],
+    ["PO-20261202-001", "CV Sumber Pangan", "2 Des", 1, 0, 6, "Menunggu", ""],
+    ["PO-20261203-001", "PT Mitra Dairy", "3 Des", 0, 0, 2, "Menunggu", ""],
+  ];
+  const segOf = (p) => p[3] > 7 ? "lama" : p[7] ? "drafk" : p[6] === "Diproses" ? "sebagian" : "menunggu";
+  const urut = ["lama", "drafk", "sebagian", "menunggu"];
+  const kata = { lama: "lama", drafk: "ada draf faktur", sebagian: "diterima sebagian", menunggu: "menunggu" };
+  const stPO = (s) => s === "Diproses" ? `<span class="st biru">${ik("sebagian")}Diproses</span>` : `<span class="st kuning">${ik("menunggu")}Menunggu</span>`;
+  const umur = (p) => p[3] > 7 ? `<span class="st merah umur">${ik("lama")}${p[3]} hari</span>` : `<span class="st netral umur">${ik("jam")}${p[3] ? p[3] + " hari" : "hari ini"}</span>`;
+  const tombol = (p) => p[7] ? `<button type="button" class="tautan">${ik("lanjut")}Lanjutkan</button>` : `<button type="button" class="tautan">${ik("plus")}Buat faktur</button>`;
+  const lebih = (n) => n ? `<div class="pad lebih">${ik("info")}<span>+${n} PO lebih dari 10 hari belum difakturkan</span><span>·</span><button type="button" class="tautan">Lihat</button></div>` : "";
+  const tabel = (rows) => `<div class="pad"><div class="tb netral gulir"><table aria-label="PO belum difakturkan"><thead><tr><th>Nomor PO</th><th>Supplier</th><th>Tanggal</th><th>Umur</th><th>Barang</th><th>Status</th><th><span style="position:absolute;clip:rect(0 0 0 0)">Aksi</span></th></tr></thead><tbody>${rows.map((p) =>
+    `<tr><td class="nw"><span class="nm">${esc(p[0])}</span></td><td><span class="sup">${esc(p[1])}</span></td><td class="nw">${esc(p[2])}</td><td class="nw">${umur(p)}</td><td style="white-space:nowrap">${p[4]} dari ${p[5]} diterima</td><td>${stPO(p[6])}</td><td class="aksi-baris">${tombol(p)}</td></tr>`).join("")}</tbody></table></div></div>`;
+  const daftar = (rows) => `<div class="pad"><div class="dlm gulir">${rows.map((p) =>
+    `<div class="ri3"><div class="b1"><b>${esc(p[0])}</b>${stPO(p[6])}</div><div class="b2">${esc(p[1])} · ${esc(p[2])} · ${p[4]} dari ${p[5]} diterima</div><div class="b3">${p[3] > 7 ? `<span class="lm">Lama · ${p[3]} hari</span>` : `<span class="b2">${p[3] ? p[3] + " hari" : "hari ini"}</span>`}${tombol(p)}</div></div>`).join("")}</div></div>`;
+  let n = 0;
+  function kartu({ rows, hp, buka, lama = 0 }) {
+    const id = "isi-" + ++n;
+    const lbl = (t) => `<div class="lbl">${t}<span class="sub">· 10 hari terakhir</span></div>`;
+    if (!rows.length) return `<div class="card baru lipat ringkas-lcd k3"><div class="rk"><div class="kiri">${lbl(`<span class="judul-btn jb-kecil">${ik("faktur")}PO belum difakturkan</span>`)}<div class="kosong-k3">${ik("sudah")}Semua PO sudah difakturkan</div></div></div>${lebih(lama)}</div>`;
+    const h = { lama: 0, drafk: 0, sebagian: 0, menunggu: 0 };
+    rows.forEach((p) => h[segOf(p)]++);
+    const judul = lbl(`<button type="button" class="judul-btn jb-kecil" data-lipat="${id}" aria-expanded="${buka}" aria-controls="${id}">${ik("faktur")}PO belum difakturkan</button>`);
+    const val = `<div class="val">${rows.length}<small> PO</small></div>`;
+    const seg = `<div class="seg" role="img" aria-label="${urut.map((k) => h[k] + " " + kata[k]).join(", ")}">${urut.filter((k) => h[k]).map((k) => `<i class="s-${k}" style="flex:${h[k]}"></i>`).join("")}</div>`;
+    const leg = `<div class="legenda">${urut.map((k) => `<span><i class="s-${k}"></i><b>${h[k]}</b> ${kata[k]}</span>`).join("")}</div>`;
+    const chev = `<button type="button" class="chev" data-lipat="${id}" aria-expanded="${buka}" aria-controls="${id}" aria-label="Buka atau tutup daftar PO belum difakturkan">${ik("chev")}</button>`;
+    const isi = `<div class="isi" id="${id}"${buka ? "" : " hidden"}>${hp ? daftar(rows) : tabel(rows)}${lebih(lama)}</div>`;
+    return hp
+      ? `<div class="card baru lipat ringkas-lcd k3 hp3"><div class="rk"><div class="kiri">${judul}${val}</div><span class="sp"></span>${chev}</div><div class="pad">${seg}</div><div class="pad">${leg}</div>${isi}</div>`
+      : `<div class="card baru lipat ringkas-lcd k3"><div class="rk"><div class="kiri">${judul}${val}</div><div class="rk-seg">${seg}${leg}</div><div class="aksi-k">${chev}</div></div>${isi}</div>`;
+  }
+  const isi = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+  isi("kartu-laptop-tutup", kartu({ rows: po, buka: false, lama: 2 }));
+  isi("kartu-laptop-buka", kartu({ rows: po, buka: true, lama: 2 }));
+  isi("hp-tutup", kartu({ rows: po, hp: true, buka: false, lama: 2 }));
+  isi("hp-buka", kartu({ rows: po, hp: true, buka: true, lama: 2 }));
+  isi("hp-kosong", kartu({ rows: [], hp: true }));
+  isi("hp-kosong-lama", kartu({ rows: [], hp: true, lama: 1 }));
+  const pasangTema = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    document.querySelectorAll("[data-tema]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tema === t)));
+  };
+  pasangTema("light");
+  document.addEventListener("click", (e) => {
+    const tm = e.target.closest("[data-tema]");
+    if (tm) return pasangTema(tm.dataset.tema);
+    const t = e.target.closest("[data-lipat]");
+    if (!t) return;
+    const id = t.dataset.lipat, el = document.getElementById(id);
+    if (!el) return;
+    const buka = el.hidden;
+    el.hidden = !buka;
+    document.querySelectorAll(`[data-lipat="${id}"]`).forEach((b) => b.setAttribute("aria-expanded", String(buka)));
+  });
+}
+</script>

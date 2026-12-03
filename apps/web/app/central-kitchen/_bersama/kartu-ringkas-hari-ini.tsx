@@ -28,12 +28,12 @@ export type KartuRingkasHariIniProps = {
   keterangan?: ReactNode;
   segarkan?: ReactNode;
   nilai: number;
-  total: number;
+  total?: number;
   satuan: string;
   segmen: readonly SegmenHariIni[];
   tambahanLegenda?: ReactNode;
   aksi?: ReactNode;
-  kosong?: string;
+  kosong?: ReactNode;
   children?: ReactNode;
   diam?: boolean;
 };
@@ -80,13 +80,17 @@ export function KartuRingkasHariIni({
             {segarkan}
           </div>
           {kosong
-            ? <p className="mt-1 flex items-center gap-2 text-[13px] text-muted-foreground"><Circle className="size-4 shrink-0" />{kosong}</p>
+            ? typeof kosong === "string"
+              ? <p className="mt-1 flex items-center gap-2 text-[13px] text-muted-foreground"><Circle className="size-4 shrink-0" />{kosong}</p>
+              : kosong
             : <p className="mt-1 flex items-center gap-2 whitespace-nowrap text-[26px] leading-none font-semibold tabular-nums">
-              {formatNumber(nilai)}
-              <span className="text-sm font-medium text-muted-foreground">/ {formatNumber(total)} {satuan}</span>
-              <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium">
-                {formatNumber(total ? Math.round(nilai * 100 / total) : 0)}%
+              {formatNumber(nilai)}{" "}
+              <span className="text-sm font-medium text-muted-foreground">
+                {total === undefined ? satuan : "/ " + formatNumber(total) + " " + satuan}
               </span>
+              {total !== undefined && <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium">
+                {formatNumber(total ? Math.round(nilai * 100 / total) : 0)}%
+              </span>}
             </p>}
         </div>
         {!kosong && <div className="col-span-2 row-start-2 grid min-w-0 gap-2 lg:col-span-1 lg:col-start-2 lg:row-start-1">

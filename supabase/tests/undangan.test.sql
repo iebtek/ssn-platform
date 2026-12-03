@@ -92,6 +92,7 @@ begin
      q:=case v.proname
        when 'ck_rekap_stok' then 'current_date,current_date'
        when 'ck_opname_hari_ini' then 'null::date'
+       when 'ck_po_belum_difaktur' then 'null::date'
        when 'ck_ubah_jadwal_opname_produk' then 'null::uuid,null::jsonb'
        when 'ck_kategori_daftar' then '''bahan'''
        when 'ck_kategori_tambah' then 'null::text,''bahan'''
