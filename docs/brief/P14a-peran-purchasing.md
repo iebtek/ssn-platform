@@ -1,6 +1,6 @@
 # P14a: peran Purchasing (v1.2 tahap 1)
 
-> Dibuat PM 3 Des 2026. **TUNDA: baru diluncurkan setelah v1.0 CK live.** Dasar: `docs/modul/finance/PRD.md` (bagian 1, 9 Q11–Q14, T7), owner ACC PRD + mockup 3 Des. Tahap berikut: P14b (foto nota + AI + cek harga), P14c (Finance + Wallet + Keuangan di Head Office + ganti nama workspace "Crew").
+> Dibuat PM 3 Des 2026. **Diluncurkan 3 Des malam (owner 1 A), hanya ke Staging; Prod tidak tersentuh.** Dasar: `docs/modul/finance/PRD.md` (bagian 1, 9 Q11–Q14, T7), owner ACC PRD + mockup 3 Des. Tahap berikut: P14b (foto nota + AI + cek harga), P14c (Finance + Wallet + Keuangan di Head Office + ganti nama workspace "Crew").
 
 ## Tujuan
 Orang HO yang memesan barang ke supplier punya peran sendiri, **Purchasing**, dengan hak di atas Inventory untuk urusan pesanan dan harga. Inventory CK fokus menerima barang.
