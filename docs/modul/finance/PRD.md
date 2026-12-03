@@ -36,7 +36,7 @@ Ketiga peran dipegang orang berbeda supaya tidak ada satu orang yang bisa memesa
 Catatan:
 - Hak Purchasing = semua hak Inventory + hak harga (Q12 A).
 - PPIC tetap memakai akun Inventory (tidak berubah).
-- Hak Manager membayar: **tidak** (usulan PM, lihat bagian 10).
+- Manager **tidak** membayar (owner, T4).
 
 ## 2. Alur utama
 
@@ -82,7 +82,7 @@ Faktur **tanpa PO** (belanja pasar): Inventory memotret nota di form, AI langsun
 | Void | Dibatalkan (sudah ada) | – | – |
 
 - Status stok tetap seperti sekarang: stok masuk saat Final. Status pembayaran berjalan terpisah dari status stok.
-- Faktur Lunas **tidak bisa di-Void** dari aplikasi (usulan PM, bagian 10).
+- Faktur Lunas **tidak bisa di-Void** (owner, T5); koreksi lewat Faktur baru + catatan.
 
 ## 4. Layar (untuk mockup)
 
@@ -122,7 +122,7 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
 
 ### 5.4 Pembayaran
 - Hanya Faktur **Siap dibayar** yang bisa dibayar (Q18).
-- Satu pembayaran boleh mencakup beberapa Faktur **dari supplier yang sama** (Q20 A); seluruh nilai Faktur dibayar (tidak ada bayar sebagian di v1.2, usulan PM).
+- Satu pembayaran boleh mencakup beberapa Faktur **dari supplier yang sama** (Q20 A); seluruh nilai Faktur dibayar (tanpa bayar sebagian di v1.2, owner T6).
 - Wajib: tanggal bayar, akun Wallet, bukti transfer (foto/PDF) (Q22).
 - Setelah disimpan, semua Faktur di pembayaran itu **Lunas**.
 
@@ -202,7 +202,7 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
 | T1 | Apakah paket Wallet **Pro lifetime** termasuk REST API (dokumentasi menyebut "Premium") | Owner cek `web.budgetbakers.com/settings/rest-api` | – |
 | T2 | API Wallet mendukung lampiran (bukti transfer)? | PM cek spesifikasi OpenAPI | Bila tidak, bukti di aplikasi saja |
 | T3 | Kebijakan pemakaian data API Claude untuk pelatihan model | PM cek ketentuan komersial Anthropic | – |
-| T4 | Manager boleh membayar? | Owner | Tidak (pemisahan tugas) |
-| T5 | Faktur Lunas boleh di-Void? | Owner | Tidak; koreksi lewat Faktur baru + catatan |
-| T6 | Bayar sebagian satu Faktur | Owner | Tidak di v1.2 |
-| T7 | Urutan pengerjaan dalam v1.2 (Purchasing dulu, lalu nota+AI, lalu Finance+Wallet) dan apakah dirilis bertahap | Owner | Bertahap per bagian, tiap bagian diuji owner |
+| T4 | Manager boleh membayar? | **Diputuskan owner: tidak** (hanya Finance dan Owner) | – |
+| T5 | Faktur Lunas boleh di-Void? | **Diputuskan owner: tidak**; koreksi lewat Faktur baru + catatan | – |
+| T6 | Bayar sebagian satu Faktur | **Diputuskan owner: tidak di v1.2** | – |
+| T7 | Urutan dan cara rilis v1.2 | **Diputuskan owner: bertahap** (1 Purchasing, 2 nota+AI+cek harga, 3 Finance+Wallet), tiap tahap dicek owner di Staging | – |
