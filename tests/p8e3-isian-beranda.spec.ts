@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
-test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
+const ujiInventory = test.extend({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
 
 async function bukti(page: Page, info: TestInfo, nama: string) {
   const lebar = page.viewportSize()!.width;
@@ -14,7 +14,7 @@ async function bukti(page: Page, info: TestInfo, nama: string) {
   }
 }
 
-test("P8e3 · Beranda memberi tempat untuk grafik Pembelian sejak kartu tampil", async ({ page }, info) => {
+ujiInventory("P8e3 · Beranda memberi tempat untuk grafik Pembelian sejak kartu tampil", async ({ page }, info) => {
   const folder = join(process.env.SSN_QA_OUT || "apps/web/out", "_next/static/chunks");
   const chunk = readdirSync(folder).find((nama) => nama.endsWith(".js") &&
     readFileSync(join(folder, nama), "utf8").includes("dotted-background-pattern-penjualan"));
@@ -77,7 +77,7 @@ async function cekEditAngka(jumlah: Locator, awalan = "") {
   await expect(jumlah).toHaveValue(awalan + "12.345,2");
 }
 
-test("P8e3 · angka berkelompok tetap bisa diedit di tengah", async ({ page }, info) => {
+ujiInventory("P8e3 · angka berkelompok tetap bisa diedit di tengah", async ({ page }, info) => {
   await page.goto("/central-kitchen/contoh-komponen/");
   await page.getByRole("button", { name: "Buat dokumen", exact: true }).click();
   const jumlah = page.getByRole("textbox", { name: "Jumlah", exact: true });
@@ -110,8 +110,11 @@ async function katalogSatuBahan(page: Page) {
   });
 }
 
+const ujiPurchasing = test.extend({ storageState: async ({}, pakai) => pakai(await storagePeran("purchasing")) });
+
 for (const slug of ["bahan-baku", "purchase-order", "faktur-pembelian", "stok-opname", "stok-terbuang", "penjualan-ke-outlet"]) {
-  test("P8e3 · isian angka di " + slug, async ({ page }, info) => {
+  const uji = slug === "bahan-baku" || slug === "purchase-order" ? ujiPurchasing : ujiInventory;
+  uji("P8e3 · isian angka di " + slug, async ({ page }, info) => {
     page.setDefaultTimeout(10_000);
     if (slug !== "penjualan-ke-outlet") await katalogSatuBahan(page);
     await page.goto("/central-kitchen/" + slug + "/");

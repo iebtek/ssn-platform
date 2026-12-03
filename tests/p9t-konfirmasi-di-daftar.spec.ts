@@ -2,15 +2,16 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Locator, type Page, type Route, type TestInfo } from "@playwright/test";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
 
-test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
+const ujiInventory = test.extend({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
 
+const ujiPurchasing = test.extend({ storageState: async ({}, pakai) => pakai(await storagePeran("purchasing")) });
 const alamatCK = "/central-kitchen/";
 const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const pilihan = (page: Page, name: string) => page.getByRole("combobox", { name, exact: true });
 
 async function fixture() {
   const unik = randomUUID().slice(0, 8);
-  const akun = await sesiUji("qa-p9t-b-" + unik, "inventory", true);
+  const akun = await sesiUji("qa-p9t-b-" + unik, "purchasing", true);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   async function rpc<T>(nama: string, data: object): Promise<T> {
     const respons = await fetch(url + "/rest/v1/rpc/ck_" + nama, {
@@ -60,7 +61,7 @@ const menu = [
 ] as const;
 
 for (const { jenis, jalur, judul, status, baris } of menu) {
-  test(judul + " · Hapus, Void, dan Final tetap di daftar", async ({ page }, info) => {
+  ujiPurchasing(judul + " · Hapus, Void, dan Final tetap di daftar", async ({ page }, info) => {
     const { supplier, dokumen } = await fixture();
     const [drafHapus, drafFinal, tersimpan] = await Promise.all([
       dokumen(jenis, true), dokumen(jenis, true), dokumen(jenis, false),
@@ -191,7 +192,7 @@ for (const { jenis, jalur, judul, status, baris } of menu) {
   });
 }
 
-test("Faktur · Dari PO memuat pilihan lebih awal dan mempertahankan kartu barang", async ({ page }, info) => {
+ujiInventory("Faktur · Dari PO memuat pilihan lebih awal dan mempertahankan kartu barang", async ({ page }, info) => {
   const { pertama, bahan, dokumen } = await fixture();
   const kedua = await bahan("B");
   const [poPertama, poKedua, drafManual] = await Promise.all([

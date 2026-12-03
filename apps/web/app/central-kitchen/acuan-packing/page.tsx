@@ -43,7 +43,7 @@ function hitungPacking(item: Packing, bahan: Sumber[]) {
 export default function AcuanPacking() {
   const akses = useAkses();
   const bolehHapus = akses.status === "aktif" && (akses.peran === "owner" || akses.peran === "manager");
-  const bolehUbah = bolehHapus || (akses.status === "aktif" && akses.peran === "inventory");
+  const bolehUbah = bolehHapus || (akses.status === "aktif" && ["inventory", "purchasing"].includes(akses.peran));
   const daftarData = useDaftarPacking();
   const satuanData = useSatuanKemasan();
   const katalogData = useKatalogAcuan();

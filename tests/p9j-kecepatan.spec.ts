@@ -2,11 +2,12 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
 
-test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
+const ujiInventory = test.extend({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
+const ujiPurchasing = test.extend({ storageState: async ({}, pakai) => pakai(await storagePeran("purchasing")) });
 const ck = "/central-kitchen/";
 const po = "**/rest/v1/ck_purchase_order?*";
 
-test("P9j · Faktur menyiapkan pilihan PO saat form dibuka", async ({ page }) => {
+ujiInventory("P9j · Faktur menyiapkan pilihan PO saat form dibuka", async ({ page }) => {
   const baca: string[] = [];
   await page.route(po, async (route) => {
     baca.push(route.request().url());
@@ -27,9 +28,9 @@ test("P9j · Faktur menyiapkan pilihan PO saat form dibuka", async ({ page }) =>
   expect(baca).toHaveLength(1);
 });
 
-test("P9j · pesan simpan PO tampil sebelum daftar selesai diperbarui", async ({ page, request }) => {
+ujiPurchasing("P9j · pesan simpan PO tampil sebelum daftar selesai diperbarui", async ({ page, request }) => {
   const kode = randomUUID().slice(0, 8);
-  const akun = await sesiUji("qa-p9j-" + kode, "inventory", true);
+  const akun = await sesiUji("qa-p9j-" + kode, "purchasing", true);
   const api = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const respons = await request.post(api + "/rest/v1/rpc/ck_simpan_supplier", {
     headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, Authorization: "Bearer " + akun.access_token },
@@ -59,7 +60,7 @@ test("P9j · pesan simpan PO tampil sebelum daftar selesai diperbarui", async ({
   }
 });
 
-test("P9j · daftar Stok Opname menunggu katalog hanya ketika form dibuka", async ({ page }) => {
+ujiInventory("P9j · daftar Stok Opname menunggu katalog hanya ketika form dibuka", async ({ page }) => {
   const pola = "**/rest/v1/ck_bahan?*";
   const panggilan: string[] = [];
   await page.route(pola, async (route) => {

@@ -17,7 +17,7 @@ const rute = (menu: string) => "/central-kitchen/" + (
   menu === "Pembeli" ? "data-pembeli" :
   menu === "Penjualan" ? "penjualan-ke-outlet" : menu.toLowerCase().replaceAll(" ", "-")
 ) + "/";
-const peranCK = ["owner", "manager", "inventory", "hrd", "logistik"] as const;
+const peranCK = ["owner", "manager", "inventory", "purchasing", "hrd", "logistik"] as const;
 type Peran = typeof peranCK[number];
 type Klien = Awaited<ReturnType<typeof klien>>;
 const waktu = "2026-11-27";
@@ -146,21 +146,32 @@ for (const peran of peranCK) {
       await expect(page.getByRole("button", { name: "Import data awal", exact: true }))
         .toHaveCount(Number(peran === "owner"));
       await page.getByRole("button", { name: "Buat bahan baku", exact: true }).click();
-      await expect(page.getByLabel("Harga beli")).toBeVisible();
-      if (peran === "inventory") {
+      await expect(page.getByLabel("Harga beli")).toHaveCount(Number(peran !== "inventory"));
+      if (peran === "inventory" || peran === "purchasing") {
         for (const [nama, id] of [["bahan", uji.bahan], ["supplier", uji.supplier]]) {
           const hapus = await akun.panggil("rpc/ck_hapus_" + nama, { data: { id } });
           expect(hapus.status).toBe(403);
           expect(hapus.isi.message).toBe("AKSES_DITOLAK");
         }
         await page.goto(rute("Purchase Order") + "?id=" + po.id);
-        await expect(page.getByRole("button", { name: "Hapus", exact: true })).toBeEnabled({ timeout: 20_000 });
+        await expect(page.locator("[data-kepala-detail]")).toContainText(po.nomor);
+        await expect(page.getByRole("button", { name: "Hapus", exact: true })).toHaveCount(Number(peran === "purchasing"));
         await page.goto(rute("Faktur Pembelian") + "?id=" + faktur.id);
-        await expect(page.getByRole("button", { name: "Void", exact: true })).toBeEnabled({ timeout: 20_000 });
-        await akun.rpc("ck_hapus_po_draf", { id: po.id });
-        await akun.rpc("ck_void_faktur", { id: faktur.id, alasan_void: "Koreksi uji C1" });
+        await expect(page.locator("[data-kepala-detail]")).toContainText(faktur.nomor);
+        await expect(page.getByRole("button", { name: "Void", exact: true })).toHaveCount(Number(peran === "purchasing"));
+        for (const [rpc, data] of [
+          ["ck_hapus_po_draf", { id: po.id }],
+          ["ck_void_faktur", { id: faktur.id, alasan_void: "Koreksi uji C1" }],
+        ] as const) {
+          if (peran === "purchasing") await akun.rpc(rpc, data);
+          else {
+            const ditolak = await akun.panggil("rpc/" + rpc, { data });
+            expect(ditolak.status).toBe(403);
+            expect(ditolak.isi).toMatchObject({ code: "42501", message: expect.stringContaining("Purchasing") });
+          }
+        }
         const sesudah = await akun.panggil("ck_faktur?select=status&id=eq." + faktur.id);
-        expect(sesudah.isi).toEqual([{ status: "Void" }]);
+        expect(sesudah.isi).toEqual([{ status: peran === "purchasing" ? "Void" : "Diterima" }]);
       }
     } finally {
       await context.close();

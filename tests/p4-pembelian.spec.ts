@@ -7,7 +7,7 @@ import { test, expect, type Locator } from "@playwright/test";
 import { terbuangDenganFoto, unggahFotoUji } from "./p5-foto-fixture.mjs";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
 
-async function api(role: "inventory" | "hrd", alias: string) {
+async function api(role: "purchasing" | "hrd", alias: string) {
   const sesi = await sesiUji("qa-p4-" + alias, role, true);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
   if (!/^http:\/\/127\.0\.0\.1:(54321|60101|60201|60301|60401|60501)$/.test(url)) throw Error("Gunakan database lokal P4.");
@@ -30,7 +30,7 @@ test("P4 · pembelian", async ({ page }, info) => {
   page.setDefaultTimeout(10000);
   const siap = expect.configure({ timeout: 20_000 });
   const kode = randomUUID().slice(0, 8);
-  const call = await api("inventory", kode);
+  const call = await api("purchasing", kode);
   const rpc = (nama: string, data: unknown) => call("rpc/ck_" + nama, { data });
   const nama = "[C#2] Tepung " + kode,
     supplier = "[C#2] Supplier " + kode;
@@ -299,7 +299,7 @@ test("P4 · pembelian", async ({ page }, info) => {
 test("P4 · tautan langsung kedua dokumen", async ({ page, browser, baseURL, viewport }) => {
   const hasilMuat = expect.configure({ timeout: 20_000 });
   const kode = randomUUID().slice(0, 8);
-  const call = await api("inventory", kode);
+  const call = await api("purchasing", kode);
   const supplier_id = await call("rpc/ck_simpan_supplier", {
     data: { nama: "[C#2] Tautan " + kode, telepon: "0".repeat(10) },
   });

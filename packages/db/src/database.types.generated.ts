@@ -453,6 +453,9 @@ isOneToOne: false
               "awal": number,"item_id": string,"jenis_item": string,"keluar": number,"masuk": number,"saldo_akhir": number,"selisih_hitung": number,"selisih_opname": number,"telat_input": number,"faktur": number,"hasil_produksi": number,"terbuang": number,"pakai_produksi": number,"terjual": number
             }[]
                            },
+"ck_izin_kirim_po":
+{ Args: { "data": Json }; Returns: undefined
+                           },
 "ck_opname_hari_ini":
 { Args: { "p_tanggal"?: string }; Returns: Json
                            },
@@ -500,7 +503,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "peran": "owner"|"manager"|"hrd"|"logistik"|"inventory"
+            "peran": "owner"|"manager"|"hrd"|"logistik"|"inventory"|"purchasing"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -616,7 +619,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "peran": ["owner", "manager", "hrd", "logistik", "inventory"]
+            "peran": ["owner", "manager", "hrd", "logistik", "inventory", "purchasing"]
           }
         }
 } as const

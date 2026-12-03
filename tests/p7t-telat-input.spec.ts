@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { aksesProduksi } from "./fixture-produksi-db";
 import { sesiUji, storageUji } from "./local-auth.mjs";
 
 const ck = "/central-kitchen/";
@@ -129,7 +130,8 @@ test("Telat Input · popup final, kronologi stok dan jumlah dokumen aktif", asyn
       .toHaveAttribute("href", faktur + "?id=" + terlambat.id + "&stok=" + bahan);
     await bukti(page.getByRole("heading", { name: "Pergerakan Stok" }).locator(".."), "pergerakan-stok");
 
-    await rpc("void_faktur", { id: terlambat.id, alasan_void: "Koreksi uji P7t" });
+    const purchasing = await sesiUji("qa-p7t-" + kode + "-purchasing", "purchasing", true);
+    await aksesProduksi(purchasing.access_token).rpc("ck_void_faktur", { id: terlambat.id, alasan_void: "Koreksi uji P7t" });
     await page.reload();
     const voidBaris = gerak.filter({ hasText: "Void" });
     const [dataVoid] = await api("ck_kartu_stok?dokumen_id=eq." + terlambat.id + "&kolom_daftar=eq.Faktur&jenis_mutasi=eq.void");

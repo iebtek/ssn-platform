@@ -62,6 +62,7 @@ export function FormBahan({
   bahan,
   kategori,
   harga,
+  bolehUbahHarga,
   kembali,
   galatDaftar,
   segarkanKategori,
@@ -70,6 +71,7 @@ export function FormBahan({
   bahan: Bahan | null;
   kategori: { id: string; nama: string }[];
   harga: boolean;
+  bolehUbahHarga: boolean;
   kembali: (simpan: boolean) => void;
   galatDaftar?: ReactNode;
   segarkanKategori: () => void;
@@ -155,7 +157,7 @@ export function FormBahan({
           satuan: s.nama.trim(),
           sku: s.sku.trim() || null,
           konversi_ke_dasar: Number(s.faktor),
-          harga_beli: harga && s.harga !== "" ? Number(s.harga) : undefined,
+          harga_beli: harga && bolehUbahHarga && s.harga !== "" ? Number(s.harga) : undefined,
           status: s.status,
         })),
       });
@@ -252,6 +254,7 @@ export function FormBahan({
               <TableBody>
                 {units.map((s, i) => {
                   const dasar = i === 0;
+                  const hargaTerkunci = !bolehUbahHarga && s.harga !== "";
                   const konversi = "Konversi ke " + (units[0]?.nama || "dasar");
                   const modal = bahan?.modal != null && s.faktor
                     ? formatUangP3(bahan.modal * Number(s.faktor), dasar)
@@ -266,7 +269,7 @@ export function FormBahan({
                             id={s.key + "-nama"}
                             className={(dasar ? "pr-22 text-ellipsis " : "text-ellipsis ") + latarIsian}
                             required
-                            disabled={!!bahan && dasar}
+                            disabled={!!bahan && dasar || hargaTerkunci}
                             title={s.nama}
                             value={s.nama}
                             onChange={(e) => ubah(i, "nama", e.target.value)}
@@ -297,9 +300,11 @@ export function FormBahan({
                       {harga && (
                         <>
                           <TableCell angka className="min-w-28 [&_input]:text-right [&_input]:placeholder:text-muted-foreground">
-                            <label htmlFor={s.key + "-harga"} className="sr-only">Harga beli</label>
-                            <Angka id={s.key + "-harga"} uang placeholder="0" value={s.harga}
-                              ubah={(v) => ubah(i, "harga", v)} />
+                            {bolehUbahHarga ? <>
+                              <label htmlFor={s.key + "-harga"} className="sr-only">Harga beli</label>
+                              <Angka id={s.key + "-harga"} uang placeholder="0" value={s.harga}
+                                ubah={(v) => ubah(i, "harga", v)} />
+                            </> : <TeksSel>{s.harga === "" ? "—" : formatUangP3(Number(s.harga))}</TeksSel>}
                           </TableCell>
                           <TableCell angka>
                             <div className="flex h-9 items-center justify-end tabular-nums">
@@ -310,11 +315,11 @@ export function FormBahan({
                       )}
                       <TableCell><LencanaStatus nilai={s.status === "aktif" ? "Aktif" : "Nonaktif"} /></TableCell>
                       <TableCell className="text-right">
-                        {dasar ? (
+                        {dasar || hargaTerkunci ? (
                           <span
                             role="img"
-                            aria-label="Satuan dasar tidak bisa dihapus"
-                            title="Satuan dasar tidak bisa dihapus"
+                            aria-label={dasar ? "Satuan dasar tidak bisa dihapus" : "Satuan dengan harga beli tidak bisa dihapus"}
+                            title={dasar ? "Satuan dasar tidak bisa dihapus" : "Satuan dengan harga beli tidak bisa dihapus"}
                             className="inline-flex size-9 items-center justify-center text-muted-foreground"
                           >
                             <LockKeyhole className="size-4" aria-hidden="true" />

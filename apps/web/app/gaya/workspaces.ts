@@ -79,8 +79,8 @@ export const alamatLama = process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL?.trim();
 export function areaPeran(peran?: Peran): Workspace[] {
   if (!peran) return [outlet];
   const semua = peran === "owner" || peran === "manager";
-  const grup = { hrd: "HRD", logistik: "Logistik & Maintenance", inventory: "Inventory" };
+  const grup: Partial<Record<Peran, string>> = { hrd: "HRD", logistik: "Logistik & Maintenance", inventory: "Inventory", purchasing: "Inventory" };
   const groups = semua ? [...headOffice.groups] : headOffice.groups.filter((g) => g.name === grup[peran]);
   if (peran === "owner") groups.push({ name: "Pengguna" });
-  return [outlet, ...(semua || peran === "inventory" ? [centralKitchen] : []), { ...headOffice, groups }];
+  return [outlet, ...(semua || peran === "inventory" || peran === "purchasing" ? [centralKitchen] : []), { ...headOffice, groups }];
 }

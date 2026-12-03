@@ -86,7 +86,7 @@ function subtotal(b: Baris) {
 import type { IsianPembelianProps } from "./pembelian";
 
 export default function IsianPembelian({
-    alasan, asalPO, baca, barangAktif, baris, batal, batalEdit, buatFaktur,
+    alasan, asalPO, baca, barangAktif, baris, batal, batalEdit, buatFaktur, kirimWA,
     cari, daftarPO, dariPO, data, dialog, dok, dokAksi, faktur, galatRincian,
     field, galat, halamanBarang, hapusDok, hasilCari, id, infoTelat,
     judul, katalogIsian, kategori, kembali, kembaliKe, kerja, kirim,
@@ -560,7 +560,7 @@ export default function IsianPembelian({
                   }}>Ubah</TombolAksi>}
                   {tindakan.includes("final") && <TombolAksi aksi="simpan" utama disabled={sibuk || !!petunjuk} onClick={() => siapkanFinal(dok, rows)}>Simpan Final</TombolAksi>}
                   {tindakan.includes("cetak") && <>
-                    {!faktur && <TombolAksi aksi="wa" disabled={sibuk} onClick={() => setDialog("wa")}>Kirim ke WA</TombolAksi>}
+                    {tindakan.includes("wa") && <TombolAksi aksi="wa" disabled={sibuk} onClick={kirimWA}>Kirim ke WA</TombolAksi>}
                     <TombolAksi aksi="cetak" utama={!tindakan.includes("faktur")} disabled={sibuk} onClick={() => setDialog("cetak")}>Cetak</TombolAksi>
                   </>}
                   {tindakan.includes("faktur") && <TombolAksi aksi="faktur" utama disabled={sibuk} onClick={() => buatFaktur(dok, true)}>Buat Faktur Pembelian</TombolAksi>}

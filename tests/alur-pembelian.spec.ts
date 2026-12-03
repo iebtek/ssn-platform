@@ -9,7 +9,7 @@ const faktur = "/central-kitchen/faktur-pembelian/";
 
 test("Alur pembelian CK dari PO sampai stok dan Void Faktur", async ({ browser }, info) => {
   const kode = randomUUID().slice(0, 8);
-  const sesi = await sesiUji("qa-alur-p4-" + kode, "inventory", true);
+  const sesi = await sesiUji("qa-alur-p4-" + kode, "purchasing", true);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 
   const call = Object.assign(

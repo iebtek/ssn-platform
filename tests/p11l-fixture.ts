@@ -126,6 +126,15 @@ export async function fixtureSatuHari(peran: typeof peranAlur[number]) {
   return {
     hari, rpc, nama, namaTepung, namaWadah, tepung, wadah, pemasok, supplierId, pembeli, pembeliId, label, acuan, packing,
     baca, permintaan, katalogAktif, siapkanRencana, ukurBeranda, storageState: storageUji(sesi),
+    async buatPOSebagaiPurchasing() {
+      const akun = await sesiUji("qa-p11o-" + kode + "-purchasing", "purchasing", true);
+      return aksesProduksi(akun.access_token).rpc<{ id: string }>("ck_simpan_po", {
+        tanggal: hari, supplier_id: supplierId, baris: [
+          { bahan_id: tepung, satuan: "g", qty: 100, harga_satuan: 9 },
+          { bahan_id: wadah, satuan: "pcs", qty: 20, harga_satuan: 1 },
+        ],
+      });
+    },
     aktifkanSebagaiOwner: () => rpcOwner("ck_aktifkan_resep", { versi_id: acuan.versi_id, alasan_perubahan: "Fixture alur satu hari" }),
   };
 }

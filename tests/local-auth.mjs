@@ -39,7 +39,7 @@ export function penolakan(alias) {
 }
 export async function sesiUji(alias, role, bootstrap = false) {
   const alamat = alamatUji(alias);
-  if (!["owner", "manager", "hrd", "logistik", "inventory"].includes(role))
+  if (!["owner", "manager", "hrd", "logistik", "inventory", "purchasing"].includes(role))
     throw new Error("Peran QA tidak dikenal.");
   const refresh = randomBytes(8).toString("hex").slice(0, 12);
   const sessionId = randomUUID();

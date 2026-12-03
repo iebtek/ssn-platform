@@ -8,6 +8,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { galatKoneksiCK, jalankanCK } from "@ssn/db";
 import { formatNumber, invoiceSubtotal, parseNonNegativeNumber, purchaseOrder } from "@ssn/domain";
+import { bolehKelolaPembelian } from "@ssn/domain/peran";
+import { useAkses } from "../../masuk/sesi";
 import { Card } from "../../gaya/b/_ui/card";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
@@ -16,7 +18,7 @@ import { KepalaDetail } from "../_bersama/kepala-detail";
 import { Daftar } from "./daftar";
 import { formHalaman } from "../_bersama/kelas-tabel";
 
-import { bisaFaktur, aksiDok, hariIni, hapusDraf, barisDok, barisPO, katalog, daftarPO as ambilPO, masterPembelian, type AksiDok, type Baris, type Dok, type Jenis, type Katalog } from "./data";
+import { bisaFaktur, aksiDok, hariIni, hapusDraf, barisDok, barisPO, katalog, daftarPO as ambilPO, masterPembelian, periksaKirimPO, type AksiDok, type Baris, type Dok, type Jenis, type Katalog } from "./data";
 
 const IsianPembelian = lazy(() => import("./isian-pembelian"));
 
@@ -96,6 +98,8 @@ function usePembelian({
   detailPO: boolean;
 }) {
   const router = useRouter();
+  const akses = useAkses();
+  const kelolaPembelian = akses.status === "aktif" && bolehKelolaPembelian(akses.peran);
   const faktur = jenis === "faktur";
   const alamatDaftar = faktur ? "/central-kitchen/faktur-pembelian/" : "/central-kitchen/purchase-order/";
   const judul = faktur ? "Faktur Pembelian" : "Purchase Order";
@@ -362,12 +366,14 @@ function usePembelian({
     ubahDialog("");
   }
   function buka(d: Dok, aksi: AksiDok) {
+    if (aksi !== "lihat" && !aksiDok(jenis, d, kelolaPembelian).includes(aksi)) return;
     if (aksi === "faktur") {
       buatFaktur(d, false);
       return;
     }
     if (aksi === "wa") {
       void kerja(async () => {
+        await periksaKirimPO(d.id);
         const [rows, master] = await Promise.all([barisDok(jenis, d), masterPembelian()]);
         setCalon({ dok: d, rows, master });
         setDialog("wa");
@@ -405,8 +411,15 @@ function usePembelian({
       setLayar(aksi === "ubah" ? "form" : "detail");
     }, () => buka(d, aksi));
   }
+  function kirimWA() {
+    if (!aksiDok(jenis, dok, kelolaPembelian).includes("wa")) return;
+    void kerja(async () => {
+      await periksaKirimPO(dok.id);
+      setDialog("wa");
+    }, kirimWA, false);
+  }
   function baru() {
-    if (!data || sibuk) return;
+    if (!data || sibuk || (!faktur && !kelolaPembelian)) return;
     ingatPosisi();
     setPilihPO(false);
     const cache = faktur ? bacaCacheDaftar<Dok[]>(cachePilihanPO) : undefined;
@@ -616,7 +629,7 @@ function usePembelian({
   const daftarPO = poPilihan.filter(bisaFaktur);
   const namaSupplier = (id: string) => data?.supplier.find((s) => s.id === id)?.nama ?? "Supplier terhapus";
   const pemasok = data?.supplier.find((s) => s.id === dok.supplier);
-  const tindakan = aksiDok(jenis, dok);
+  const tindakan = aksiDok(jenis, dok, kelolaPembelian);
   const kolomBarang = [faktur ? "Produk" : "Bahan", faktur ? "Harga Beli (Rp)" : "Harga Satuan (Rp)", "Satuan", faktur ? "Diterima" : "Jumlah", ...(dariPO ? ["Sisa"] : []), faktur ? "Total (Rp)" : "Subtotal (Rp)"];
   const muatFaktur = faktur && id === null && poAwal === null
     ? { galat: galatMuat, coba: ulangMuat }
@@ -648,6 +661,7 @@ function usePembelian({
   return {
     isian: {
     alasan, asalPO, baca, barangAktif, baris, batal, buatFaktur,
+    kirimWA,
     batalEdit: () => {
       const tersimpan = data?.daftar.find((d) => d.id === dok.id);
       if (tersimpan) buka(tersimpan, "lihat");
@@ -665,7 +679,7 @@ function usePembelian({
     },
     aksiMuat, baru, buka, calon, data, galat, galatMuat, id,
     jenis, judul, kembaliKe, kolomBarang, labelKembali, layar, menyegarkan,
-    pembungkus, poAwal, sibuk, status, umpan, muatFaktur,
+    pembungkus, poAwal, sibuk, status, umpan, muatFaktur, kelolaPembelian,
   };
 }
 
@@ -676,7 +690,7 @@ function LayarPembelian(props: Parameters<typeof usePembelian>[0]) {
     isian,
     aksiMuat, baru, buka, calon, data, galat, galatMuat, id,
     jenis, judul, kembaliKe, kolomBarang, labelKembali, layar, menyegarkan,
-    pembungkus, poAwal, sibuk, status, umpan, muatFaktur,
+    pembungkus, poAwal, sibuk, status, umpan, muatFaktur, kelolaPembelian,
   } = usePembelian(props);
   if ((id !== null || poAwal !== null) && !data) {
     return (
@@ -714,6 +728,7 @@ function LayarPembelian(props: Parameters<typeof usePembelian>[0]) {
           status={status}
           sibuk={sibuk}
           muatFaktur={muatFaktur}
+          kelolaPembelian={kelolaPembelian}
         />
       </div>
       {aksiMuat?.sibuk && aksiMuat.kerangka && <KerangkaMuat kolom={kolomBarang} />}
