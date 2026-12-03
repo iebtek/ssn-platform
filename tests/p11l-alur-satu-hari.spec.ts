@@ -77,23 +77,30 @@ for (const peran of peranAlur) test(
 
     const sebelum = await test.step("Ambil angka Beranda sebelum transaksi", () => beranda());
     const setelahFaktur = await test.step("PO diterima lewat Faktur dan stok bahan bertambah", async () => {
-      await page.goto(ck + "purchase-order/");
-      await tombol("Buat dokumen").click();
-      await page.getByRole("combobox", { name: "Supplier", exact: true }).click();
-      await page.getByRole("option", { name: f.pemasok, exact: true }).click();
-      await tombol("Atur Barang").click();
-      for (const nama of [f.namaTepung, f.namaWadah]) {
-        await page.getByLabel("Cari barang").fill(nama);
-        await page.getByRole("checkbox", { name: nama }).check();
+      if (peran === "inventory") {
+        const po = await f.buatPOSebagaiPurchasing();
+        await page.goto(ck + "purchase-order/?id=" + po.id);
+        await expect(tombol("Cetak")).toBeEnabled();
+        await expect(tombol("Void")).toHaveCount(0);
+      } else {
+        await page.goto(ck + "purchase-order/");
+        await tombol("Buat dokumen").click();
+        await page.getByRole("combobox", { name: "Supplier", exact: true }).click();
+        await page.getByRole("option", { name: f.pemasok, exact: true }).click();
+        await tombol("Atur Barang").click();
+        for (const nama of [f.namaTepung, f.namaWadah]) {
+          await page.getByLabel("Cari barang").fill(nama);
+          await page.getByRole("checkbox", { name: nama }).check();
+        }
+        await tombol("Terapkan").click();
+        for (const [nama, jumlah, harga] of [[f.namaTepung, "100", "9"], [f.namaWadah, "20", "1"]]) {
+          const baris = barisBarang(nama);
+          await baris.getByLabel("Jumlah", { exact: true }).fill(jumlah);
+          await baris.getByLabel("Harga satuan", { exact: true }).fill(harga);
+        }
+        await konfirmasi("Simpan Final");
+        await expect(tombol("Cetak")).toBeEnabled();
       }
-      await tombol("Terapkan").click();
-      for (const [nama, jumlah, harga] of [[f.namaTepung, "100", "9"], [f.namaWadah, "20", "1"]]) {
-        const baris = barisBarang(nama);
-        await baris.getByLabel("Jumlah", { exact: true }).fill(jumlah);
-        await baris.getByLabel("Harga satuan", { exact: true }).fill(harga);
-      }
-      await konfirmasi("Simpan Final");
-      await expect(tombol("Cetak")).toBeEnabled();
       const [po] = await f.baca<{ id: string; status: string }[]>("ck_purchase_order?supplier_id=eq." + f.supplierId);
       expect(po.status).toBe("Menunggu");
       expect((await stok(f.tepung))[0]?.saldo ?? 0).toBe(0);
@@ -105,7 +112,9 @@ for (const peran of peranAlur) test(
         await baris.getByLabel("Harga Beli", { exact: true }).fill(harga);
       }
       await konfirmasi("Simpan Final");
-      await expect(tombol("Void")).toBeEnabled({ timeout: 20_000 });
+      await expect(page.locator("[data-kepala-detail]")).toContainText("Diterima");
+      if (peran === "inventory") await expect(tombol("Void")).toHaveCount(0);
+      else await expect(tombol("Void")).toBeEnabled({ timeout: 20_000 });
       const [faktur] = await f.baca<{ status: string; total: number }[]>("ck_faktur?supplier_id=eq." + f.supplierId);
       expect(faktur).toMatchObject({ status: "Diterima", total: 1040 });
       expect((await f.baca<{ status: string }[]>("ck_purchase_order?id=eq." + po.id))[0]?.status).toBe("Diterima");

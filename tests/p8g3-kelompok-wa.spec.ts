@@ -140,7 +140,7 @@ tesInventory("Nota mengirim PDF dan pesan sesuai perangkat", async ({ page, hasT
 
 test("PO memakai nomor Supplier dan mengunduh PDF saat membuka WhatsApp di browser", async ({ browser, baseURL, hasTouch }, info) => {
   const kode = crypto.randomUUID().slice(0, 8);
-  const sesi = await sesiUji("qa-p8g3-" + kode, "inventory", true);
+  const sesi = await sesiUji("qa-p8g3-" + kode, "purchasing", true);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
   async function rpc(nama: string, data: object) {
     const respons = await fetch(url + "/rest/v1/rpc/ck_" + nama, {

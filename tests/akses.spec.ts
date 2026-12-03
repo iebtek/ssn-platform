@@ -96,6 +96,7 @@ test(
       "HRD",
       "Logistik",
       "Inventory",
+      "Purchasing",
     ]);
     await axe(page);
     await bukti(page, info, "undang");
@@ -241,6 +242,7 @@ for (const [alamat, judul, tampilTamu] of [
 for (const [alamat, peran, tujuan, judul, label] of [
   ["/", "hrd", "/head-office/", "Dashboard Head Office", "HRD"],
   ["/central-kitchen/", "inventory", "/central-kitchen/", "Beranda Central Kitchen", "Inventory"],
+  ["/central-kitchen/", "purchasing", "/central-kitchen/", "Beranda Central Kitchen", "Purchasing"],
 ] as const) {
   test.describe("Akses " + peran, () => {
     test.use({ storageState: async ({ alias }, lanjut) => lanjut(storageUji(await sesiUji(alias, peran, true))) });

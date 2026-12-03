@@ -84,7 +84,7 @@ async function ubahAcuanPacking(page: Page) {
 type Isian = {
   menu: string;
   jalur: string;
-  peran: "inventory" | "owner" | "manager";
+  peran: "inventory" | "owner" | "manager" | "purchasing";
   buka?: (page: Page) => Promise<void>;
   label: string;
   pilih?: (page: Page) => Locator;
@@ -92,7 +92,7 @@ type Isian = {
   bulat?: boolean;
 };
 const isian: Isian[] = [
-  { menu: "Bahan Baku", jalur: "bahan-baku", peran: "inventory", buka: buatBahan, label: "Harga beli", uang: true },
+  { menu: "Bahan Baku", jalur: "bahan-baku", peran: "purchasing", buka: buatBahan, label: "Harga beli", uang: true },
   { menu: "Bahan Baku", jalur: "bahan-baku", peran: "inventory", buka: async (page) => {
     await buatBahan(page);
     await tombol(page, "Tambah satuan").click();
@@ -101,8 +101,8 @@ const isian: Isian[] = [
   { menu: "Bahan Baku · Frekuensi opname", jalur: "bahan-baku", peran: "inventory", buka: aturFrekuensi, label: "Ulangi setiap", bulat: true },
   { menu: "Bahan Baku · Frekuensi opname", jalur: "bahan-baku", peran: "inventory", buka: tanggalBulanan, label: "Tanggal", bulat: true,
     pilih: (page) => page.getByRole("dialog").getByLabel("Tanggal", { exact: true }) },
-  { menu: "Purchase Order", jalur: "purchase-order", peran: "inventory", buka: buatDokumen, label: "Jumlah" },
-  { menu: "Purchase Order", jalur: "purchase-order", peran: "inventory", buka: buatDokumen, label: "Harga satuan", uang: true },
+  { menu: "Purchase Order", jalur: "purchase-order", peran: "purchasing", buka: buatDokumen, label: "Jumlah" },
+  { menu: "Purchase Order", jalur: "purchase-order", peran: "purchasing", buka: buatDokumen, label: "Harga satuan", uang: true },
   { menu: "Faktur Pembelian", jalur: "faktur-pembelian", peran: "inventory", buka: buatDokumen, label: "Diterima" },
   { menu: "Faktur Pembelian", jalur: "faktur-pembelian", peran: "inventory", buka: buatDokumen, label: "Harga Beli", uang: true },
   { menu: "Faktur Pembelian", jalur: "faktur-pembelian", peran: "inventory", buka: buatDokumen, label: "Total (Rp)", uang: true },

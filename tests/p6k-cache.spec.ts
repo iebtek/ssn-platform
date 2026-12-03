@@ -69,9 +69,9 @@ test("Inventori Stok menampilkan data sesi sambil mengambil saldo terbaru", asyn
 });
 
 test.describe("Penyegaran data induk", () => {
-  test.use({ storageState: async ({}, lanjut) => lanjut(await storagePeran("inventory")) });
+  test.use({ storageState: async ({}, lanjut) => lanjut(await storagePeran("purchasing")) });
 
-  test("Bahan yang ditambah Manager muncul di pemilih PO Inventory tanpa muat ulang", async ({ page, request }) => {
+  test("Bahan yang ditambah Manager muncul di pemilih PO Purchasing tanpa muat ulang", async ({ page, request }) => {
     const manager = await sesiUji("qa-p6k-master-manager", "manager", true);
     const api = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const headers = {

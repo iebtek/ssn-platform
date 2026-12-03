@@ -1,6 +1,7 @@
 "use client";
 import { lazy, Suspense, useRef, useState } from "react";
 import { useAkses } from "../../masuk/sesi";
+import { bolehKelolaPembelian } from "@ssn/domain/peran";
 import { TombolAksi } from "../_bersama/tombol-aksi";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../_bersama/muat";
 import { DaftarInduk, useDaftar } from "../_bersama/induk";
@@ -22,6 +23,7 @@ export default function Page() {
       <Suspense fallback={<GarisMemuat />}>
         <FormDenganHarga
           bahan={edit}
+          bolehUbahHarga={akses.status === "aktif" && bolehKelolaPembelian(akses.peran)}
           tandaTersedia={daftar.data.tandaTersedia}
           kategori={kategori}
           segarkanKategori={daftar.segarkan}

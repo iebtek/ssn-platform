@@ -191,10 +191,16 @@ export async function hapusDraf(jenis: Jenis, id: string) {
 
 export type AksiDok = "lihat" | "hapus" | "ubah" | "final" | "void" | "cetak" | "faktur" | "wa";
 
-export function aksiDok(jenis: Jenis, d: Dok): AksiDok[] {
-  if (d.status === "Draf") return ["hapus", "ubah", "final"];
-  const cetak = d.pencatat === undefined ? [] : ["cetak" as const];
-  if (d.status === "Void") return cetak;
-  if (jenis === "faktur") return ["void", ...cetak];
-  return ["void", ...cetak, ...(bisaFaktur(d) ? ["faktur" as const] : [])];
+export function aksiDok(jenis: Jenis, d: Dok, kelola: boolean): AksiDok[] {
+  if (d.status === "Draf") return jenis === "faktur" || kelola ? ["hapus", "ubah", "final"] : [];
+  const cetak: AksiDok[] = d.pencatat === undefined ? [] : ["cetak"];
+  const kirim: AksiDok[] = jenis === "po" && kelola && cetak.length ? ["wa"] : [];
+  if (d.status === "Void") return [...cetak, ...kirim];
+  return [...(kelola ? ["void" as const] : []), ...cetak, ...(jenis === "po" && bisaFaktur(d) ? ["faktur" as const] : []), ...kirim];
+}
+
+export async function periksaKirimPO(id: string) {
+  const hasil = await db().rpc("ck_izin_kirim_po", { data: { id } });
+  if (hasil.error) throw new Error(hasil.error.code === "42501" && hasil.error.message !== "AKSES_DITOLAK"
+    ? hasil.error.message : pesanGalatCK(hasil.error));
 }

@@ -17,7 +17,7 @@ create function pg_temp.hook(n text, provider text) returns jsonb language sql a
 $$;
 insert into public.undangan (alamat,peran)
   select upper(pg_temp.alamat(r::text)),r from unnest(enum_range(null::public.peran)) r;
-select is((select count(*) from public.undangan where alamat = lower(alamat)),5::bigint,'alamat disimpan huruf kecil');
+select is((select count(*) from public.undangan where alamat = lower(alamat)),6::bigint,'alamat disimpan huruf kecil');
 select throws_ok($$insert into public.undangan(alamat,peran) values (upper(pg_temp.alamat('owner')),'hrd')$$,'23505',null,'alamat unik');
 select is(pg_temp.hook('baru','google') #>> '{error,message}', 'BELUM_DIUNDANG','hook menolak tanpa undangan');
 select is(pg_temp.hook('owner','email') #>> '{error,message}', 'BELUM_DIUNDANG','hook memerlukan Google');
@@ -35,9 +35,9 @@ create function pg_temp.cek_peran(r public.peran) returns setof text language pl
 begin
   perform set_config('request.jwt.claim.sub',pg_temp.uid(r::text)::text,true);
   return next is(public.peran_saya(), r, r || ' mendapatkan peran dari undangan');
-  return next is(public.boleh_lihat_harga(),r in ('owner','manager','inventory'),r || ' hak harga sesuai');
+  return next is(public.boleh_lihat_harga(),r in ('owner','manager','inventory','purchasing'),r || ' hak harga sesuai');
   return next is((select array_agg(id) from public.profil),array[pg_temp.uid(r::text)],r || ' hanya membaca profil sendiri');
-  return next is((select count(*) from public.undangan),case when r='owner' then 5 else 0 end::bigint,r || ' visibilitas undangan');
+  return next is((select count(*) from public.undangan),case when r='owner' then 6 else 0 end::bigint,r || ' visibilitas undangan');
   if r <> 'owner' then
     return next throws_ok($q$insert into public.undangan(alamat,peran) values(pg_temp.alamat('lain'),'owner')$q$,'42501',null,r || ' tidak dapat mengundang');
     return next is_empty($q$update public.undangan set peran='owner' returning id$q$,r || ' tidak dapat mengganti peran');
@@ -46,12 +46,13 @@ end $$;
 select pg_temp.cek_peran(r) from unnest(enum_range(null::public.peran)) r;
 -- Gunakan identitas sementara yang sama untuk menguji RPC dan view CK.
 set local role authenticated;
-select set_config('request.jwt.claim.sub',pg_temp.uid('inventory')::text,true);
+select set_config('request.jwt.claim.sub',pg_temp.uid('purchasing')::text,true);
 create temporary table contoh_ck as select
  public.ck_simpan_bahan('{"nama":"Bahan uji","sku":"U-B","satuan":[{"satuan":"g","sku":"U-G","konversi_ke_dasar":1,"harga_beli":7}]}') bahan,
  public.ck_simpan_supplier('{"nama":"Supplier uji","telepon":"fiktif"}') supplier;
 select throws_ok($q$select public.ck_simpan_bahan(jsonb_build_object('id',(select bahan from contoh_ck),'nama','Bahan uji','sku','U-B','satuan',
  '[{"satuan":"kg","sku":"U-G","konversi_ke_dasar":1}]'::jsonb))$q$,'P0001','SATUAN_DASAR_TERKUNCI','dasar terkunci sejak simpan');
+select set_config('request.jwt.claim.sub',pg_temp.uid('inventory')::text,true);
 create temporary table opname_ck as select public.ck_simpan_opname(jsonb_build_object('tanggal','2026-11-20','baris',
  jsonb_build_array(jsonb_build_object('item_id',bahan,'rincian_satuan','{"g":100}'::jsonb)))) hasil from contoh_ck;
 create temporary table terbuang_ck as
@@ -68,17 +69,20 @@ select throws_ok($q$select public.ck_void_opname(jsonb_build_object('id',(select
 select is((select saldo::numeric from ck_stok_saldo where item_id=(select bahan from contoh_ck)),70::numeric,'saldo tetap 70');
 select is((select count(*) from ck_kartu_stok where item_id=(select bahan from contoh_ck)),2::bigint,'penolakan tidak menambah kartu');
 select throws_ok($q$select public.ck_hapus_supplier(jsonb_build_object('id',(select supplier from contoh_ck)))$q$,'42501','AKSES_DITOLAK','Inventory tidak menghapus');
+select set_config('request.jwt.claim.sub',pg_temp.uid('purchasing')::text,true);
 create temporary table pesanan_ck as select public.ck_simpan_po(jsonb_build_object('tanggal','2026-11-22','supplier_id',supplier,'baris',
  jsonb_build_array(jsonb_build_object('bahan_id',bahan,'qty',10,'harga_satuan',8)))) hasil from contoh_ck;
+select set_config('request.jwt.claim.sub',pg_temp.uid('inventory')::text,true);
 create temporary table faktur_ck as select public.ck_simpan_faktur(jsonb_build_object('tanggal','2026-11-22','po_id',b.po_id,'baris',
  jsonb_build_array(jsonb_build_object('bahan_id',b.bahan_id,'po_baris_id',b.id,'qty_diterima',5,'harga_satuan',8)))) hasil
  from ck_purchase_order_baris b where b.po_id=(select (hasil->>'id')::uuid from pesanan_ck);
 select is((select status from ck_purchase_order where id=(select (hasil->>'id')::uuid from pesanan_ck)),'Diproses','penerimaan parsial');
 select is((select harga_modal::numeric from ck_stok_saldo where item_id=(select bahan from contoh_ck)),8::numeric,'harga modal faktur');
+select set_config('request.jwt.claim.sub',pg_temp.uid('purchasing')::text,true);
 select public.ck_void_faktur(jsonb_build_object('id',hasil->>'id','alasan_void','Uji')) from faktur_ck;
 select is((select status from ck_purchase_order where id=(select (hasil->>'id')::uuid from pesanan_ck)),'Menunggu','Void mengembalikan status');
 create function pg_temp.akses_ck(r text) returns setof text language plpgsql as $$
-declare v record; boleh boolean:=r in ('owner','manager','inventory'); q text;
+declare v record; boleh boolean:=r in ('owner','manager','inventory','purchasing'); q text;
 begin
  perform set_config('request.jwt.claim.sub',pg_temp.uid(r)::text,true);
  return next is(public.boleh_buka_ck(),boleh,r||' akses CK');
@@ -105,7 +109,7 @@ begin
  end if;
  return next throws_ok('select * from ck.kartu_stok','42501',null,r||' tabel privat');
 end $$;
-select pg_temp.akses_ck(r) from unnest(array['owner','manager','inventory','hrd','logistik','baru']) r;
+select pg_temp.akses_ck(r) from unnest(array['owner','manager','inventory','purchasing','hrd','logistik','baru']) r;
 reset role;
 select throws_ok('update ck.kartu_stok set perubahan=0','P0001','KARTU_HANYA_TAMBAH','UPDATE ditolak');
 select throws_ok('delete from ck.kartu_stok','P0001','KARTU_HANYA_TAMBAH','DELETE ditolak');

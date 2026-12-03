@@ -47,11 +47,13 @@ export function Daftar({
   umpan,
   memuat,
   muatFaktur,
+  kelolaPembelian,
 }: {
   jenis: Jenis;
   umpan: ReactNode;
   memuat: boolean;
   muatFaktur?: MuatDaftarFaktur;
+  kelolaPembelian: boolean;
   judul: string;
   data?: Katalog;
   status: string[];
@@ -84,7 +86,7 @@ export function Daftar({
       ),
   );
   const filtered = dasar.filter((d) => !pilihStatus.length || pilihStatus.includes(d.status));
-  const pakaiMenu = data?.daftar.some((d) => aksiDok(jenis, d).length >= 2);
+  const pakaiMenu = data?.daftar.some((d) => aksiDok(jenis, d, kelolaPembelian).length >= 2);
   if (urut) filtered.sort((a, b) => a.nomor.localeCompare(b.nomor));
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = Math.min(page, pages);
@@ -100,7 +102,7 @@ export function Daftar({
             {judul === "Purchase Order" ? "Pesanan barang ke supplier" : "Penerimaan barang dari supplier"}
           </p>
         </div>
-        <TombolAksi aksi="tambah" utama disabled={!data || sibuk} onClick={buat}>Buat dokumen</TombolAksi>
+        {(jenis === "faktur" || kelolaPembelian) && <TombolAksi aksi="tambah" utama disabled={!data || sibuk} onClick={buat}>Buat dokumen</TombolAksi>}
       </div>
       {umpan}
       {muatFaktur && <KartuPOBelumDifaktur daftar={data?.daftar ?? []}
@@ -203,9 +205,9 @@ export function Daftar({
             </TableHeader>
             <TableBody>
               {body.map((d) => {
-                const aksi = aksiDok(jenis, d);
-                const adaWA = jenis === "po" && aksi.includes("cetak");
-                const daftarAksi: AksiDok[] = ["lihat", ...aksi, ...(adaWA ? ["wa" as const] : [])];
+                const aksi = aksiDok(jenis, d, kelolaPembelian);
+                const adaWA = aksi.includes("wa");
+                const daftarAksi: AksiDok[] = ["lihat", ...aksi];
                 const tindakan = daftarAksi.map((kunci) => ({
                   nama: aksiBaris[kunci].label, ikon: aksiBaris[kunci].icon, jalankan: () => pilihAksi(d, kunci),
                 }));
