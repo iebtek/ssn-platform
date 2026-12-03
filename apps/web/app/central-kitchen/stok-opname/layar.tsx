@@ -19,6 +19,9 @@ import { RentangTanggal } from "../_bersama/rentang-tanggal";
 import { ProductFilter as FilterStatus } from "../_bersama/filter";
 import { ProductFilter } from "../inventori-stok/filter";
 import { Aksi, Kembali, LabelStatus as StatusDokumen, daftarLayout, Tabel, tanggalTabel, kartu, judul, useMuat } from "../inventori-stok/tampilan";
+import { pilihKelompokOpname } from "./kelompok-opname";
+import { KartuOpnameHariIni, type RingkasanJadwal } from "./kartu-opname-hari-ini";
+import { bacaJadwalHariIni } from "./data-jadwal";
 import { KonfirmasiStok, type AksiDokumen } from "./konfirmasi-stok";
 import { daftar, detail, FotoWajib, hapusDraf, simpan, type Isian, type Jenis } from "./transaksi";
 const IsianStok = lazy(() => import("./isian-stok"));
@@ -81,6 +84,7 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
     }, [jenis, versi]),
     "stok:dokumen:" + jenis,
   );
+  const jadwal = useMuat(useCallback(() => so ? bacaJadwalHariIni() : Promise.resolve(null), [so]));
   const isi = useMuat(
     useCallback(() => {
       void versi;
@@ -135,7 +139,10 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
             (asalStok ? "&stok=" + encodeURIComponent(asalStok) : "")
           : ""),
     );
-    if (!next) setAsalStok("");
+    if (!next) {
+      setAsalStok("");
+      if (so) jadwal.segarkan();
+    }
     setSukses("");
     setDialog("");
     setSasaran(undefined);
@@ -146,12 +153,12 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
     setFotoWajib([]);
     cariDetail("");
   }
-  function form(draf = doc, baris = isi.data?.baris) {
+  function form(draf = doc, baris = isi.data?.baris, awal?: Isian[]) {
     setSukses("");
     setCatatan(draf?.catatan ?? "");
     setGalatBaris({});
     setFotoWajib([]);
-    setRows(draf ? (baris?.map((b) => b.row) ?? []) : []);
+    setRows(awal ?? (draf ? (baris?.map((b) => b.row) ?? []) : []));
     setTanggal(draf?.tanggal ?? hariIni());
     setGalat("");
     if (perluKatalog) katalogData.segarkan();
@@ -185,6 +192,46 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
       setSibuk(false);
     }
   }
+  async function mulaiJadwal(data: RingkasanJadwal) {
+    if (kunci.current || !docs.data || jadwal.menyegarkan) return;
+    const draf = data.draf && docs.data.find((d) => d.id === data.draf?.id && d.status === "Draf");
+    if (data.draf && !draf) {
+      docs.segarkan();
+      jadwal.segarkan();
+      setGalat("Draf berubah. Coba lagi setelah daftar diperbarui.");
+      return;
+    }
+    setGalat("");
+    kunci.current = true;
+    setSibuk(true);
+    try {
+      const [barang, isiDraf] = await Promise.all([katalog(), draf ? detail("opname", draf.id) : undefined]);
+      const berdasarkanId = new Map(barang.map((b) => [b.id, b]));
+      const awal = isiDraf?.baris.map(({ row }) => row) ?? [];
+      const jadwalDipilih = data.baris.filter((b) => b.status === "terlewat" || b.status === "belum" || (!!draf && b.status === "draf"));
+      const ids = new Set(awal.map((r) => r.id));
+      const tambahan = jadwalDipilih.filter((b) => !ids.has(b.item_id))
+        .map((b) => pilihKelompokOpname(b.item_id, berdasarkanId, awal))
+        .filter((kelompok) => kelompok.length > 0);
+      if (!draf && !tambahan.length) {
+        jadwal.segarkan();
+        setGalat("Barang jadwal sudah tidak tersedia. Coba lagi setelah daftar diperbarui.");
+        return;
+      }
+      const idTambahan = new Set(tambahan.flat().map((r) => r.id));
+      if (draf) arah(draf.id);
+      form(draf || undefined, isiDraf?.baris, [...awal.filter((r) => !idTambahan.has(r.id)), ...tambahan.flat()]);
+      setTanggal(data.tanggal);
+      setSukses(tambahan.length
+        ? formatNumber(tambahan.length) + " barang dari jadwal hari ini ditambahkan."
+        : "Semua barang jadwal sudah ada di Draf");
+    } catch (e) {
+      setGalat(e instanceof Error ? e.message : "Gagal membuka jadwal opname.");
+    } finally {
+      kunci.current = false;
+      setSibuk(false);
+    }
+  }
   function ubah(k: string, patch: Partial<Isian>) {
     setRows((rs) => rs.map((r) => (r.id === k ? { ...r, ...patch } : r)));
   }
@@ -207,6 +254,7 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
     try {
       if (mode === "hapus") {
         await hapusDraf(jenis, dokumenId);
+        if (so && sasaran) jadwal.segarkan();
         if (sasaran) docs.segarkan();
         else {
           refresh((v) => v + 1);
@@ -241,6 +289,7 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
             );
       if (!hasil.id)
         throw Error("Nomor dokumen belum terbaca. Periksa daftar.");
+      if (so) jadwal.segarkan();
       if (sasaran) docs.segarkan();
       else {
         refresh((v) => v + 1);
@@ -321,6 +370,9 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
       setSibuk(false);
     }
   }
+  const tandaJadwal = so && edit && jadwal.data?.tanggal === tanggal
+    ? new Map(jadwal.data.baris.map((b) => [b.item_id, b.jadwalTerlewat ? "terlewat" as const : b.status]))
+    : undefined;
   const fotoKurang = (edit ? rows : (isi.data?.baris.map((b) => b.row) ?? []))
     .filter((r) => fotoWajib.includes(r.id))
     .map((r) => map.get(r.id)?.nama ?? "barang");
@@ -373,10 +425,10 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
     katalogData, kategori, kirim, map, nama, pesan,
     pilih, q, qDetail, rows, saldoTanggal, setCatatan, setDialog,
     setFotoWajib, setGalat, setKategori, setPilih, setQ, setRows, setTanggal,
-    sibuk, so, tanggal, tanggalSaldo, ubah,
+    sibuk, so, tandaJadwal, tanggal, tanggalSaldo, ubah,
     },
     akhir, aksi, arah, asalStok, cariNomor, dari, doc,
-    docs, edit, error, form, id, isi, jenis,
+    docs, edit, error, form, id, isi, jadwal, jenis, mulaiJadwal,
     katalogData, kolomDaftar, kolomDok, nama, nomor, pesan, setAkhir,
     setDari, setEdit, setFotoWajib, setGalat, setGalatBaris, setKolomDok, setStatus,
     setSukses, sibuk, so, status, ubahDariDaftar,
@@ -389,7 +441,7 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
   const {
     isian, konfirmasi,
     akhir, aksi, arah, asalStok, cariNomor, dari, doc,
-    docs, edit, error, form, id, isi, jenis,
+    docs, edit, error, form, id, isi, jadwal, jenis, mulaiJadwal,
     katalogData, kolomDaftar, kolomDok, nama, nomor, pesan, setAkhir,
     setDari, setEdit, setFotoWajib, setGalat, setGalatBaris, setKolomDok, setStatus,
     setSukses, sibuk, so, status, ubahDariDaftar,
@@ -415,6 +467,11 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
           <TombolAksi aksi="tambah" utama onClick={() => form()} disabled={sibuk || !docs.data}>Buat dokumen</TombolAksi>
         </header>
         {pesan}
+        {so && (jadwal.galat
+          ? <GalatMuat galat={jadwal.galat} coba={jadwal.muat} ulangGalatBiasa />
+          : jadwal.data && <KartuOpnameHariIni data={jadwal.data}
+            sibuk={sibuk || !docs.data || jadwal.menyegarkan}
+            bukaForm={() => void mulaiJadwal(jadwal.data!)} />)}
         <BilahFilter
           label="Pencarian dan filter dokumen"
           cari={

@@ -1,0 +1,110 @@
+"use client";
+
+import { CalendarCheck, CalendarDays, Circle, CircleCheck, CircleDashed, SquareCheckBig, TriangleAlert } from "lucide-react";
+import { Button } from "@ssn/ui/components/button";
+import { formatNumber, ringkasJadwalOpname, type JadwalOpname } from "@ssn/domain";
+import { KartuRingkasHariIni } from "../_bersama/kartu-ringkas-hari-ini";
+
+export type StatusJadwal = "sudah" | "draf" | "belum" | "terlewat";
+export type BarisJadwal = {
+  item_id: string;
+  jenis_item: "bahan" | "produk";
+  nama: string;
+  kategori: string | null;
+  jadwal: JadwalOpname;
+  status: StatusJadwal;
+  jadwalTerlewat?: string;
+  draf_nomor?: string | null;
+  sudah_nomor?: string | null;
+};
+export type RingkasanJadwal = {
+  tanggal: string;
+  baris: BarisJadwal[];
+  hitung: Record<StatusJadwal | "target", number>;
+  draf: { id: string; nomor: string } | null;
+};
+
+const status = {
+  sudah: { label: "Sudah", ikon: CircleCheck, warna: "bg-success text-success-foreground", segmen: "success" },
+  draf: { label: "Draf", ikon: CircleDashed, warna: "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200", segmen: "blue" },
+  belum: { label: "Belum", ikon: Circle, warna: "bg-muted text-muted-foreground", segmen: "muted" },
+  terlewat: { label: "Terlewat", ikon: TriangleAlert, warna: "bg-destructive/10 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]", segmen: "destructive" },
+} as const;
+const urutan = ["sudah", "draf", "belum", "terlewat"] as const;
+const chip = "inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium";
+const tanggal = (hari: string, opsi: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("id-ID", { ...opsi, timeZone: "UTC" }).format(new Date(hari + "T00:00:00Z"));
+
+function nilaiJadwal(j: JadwalOpname) {
+  if (j.setiap === 1) {
+    if (j.periode === "hari") return "Setiap hari";
+    if (j.periode === "minggu") return j.hari.join(", ");
+  }
+  return ringkasJadwalOpname(j).replace(/\.$/, "");
+}
+
+function StatusBarang({ baris }: { baris: BarisJadwal }) {
+  const { ikon: Ikon, warna, label } = status[baris.status];
+  const rujukan = baris.status === "terlewat" && baris.jadwalTerlewat
+    ? "jadwal " + tanggal(baris.jadwalTerlewat, { weekday: "short", day: "numeric", month: "short" }).replace(",", "")
+    : baris.status === "sudah" ? baris.sudah_nomor : baris.status === "draf" ? baris.draf_nomor : null;
+  return <span className={chip + " " + warna}>
+    <Ikon aria-hidden className="size-3.5 shrink-0" />
+    <span>{label}</span>{rujukan && <span className="hidden sm:inline">· {rujukan}</span>}
+  </span>;
+}
+
+export function TandaJadwal({ status: nilai }: { status: StatusJadwal }) {
+  const terlambat = nilai === "terlewat";
+  const Ikon = terlambat ? TriangleAlert : CalendarDays;
+  return <span className={chip + " ml-1 " + (terlambat ? status.terlewat.warna : status.belum.warna)}>
+    <Ikon aria-hidden className="size-3.5 shrink-0" />{terlambat ? "Terlewat" : "Jadwal hari ini"}
+  </span>;
+}
+
+function BarangJadwal({ baris }: { baris: BarisJadwal }) {
+  return <><strong className="font-semibold">{baris.nama}</strong>{baris.jenis_item === "produk" &&
+    <span className={chip + " ml-1 bg-warning text-warning-foreground max-sm:px-1.5"}>Belum dikemas</span>}</>;
+}
+
+export function KartuOpnameHariIni({ data, sibuk, bukaForm }: {
+  data: RingkasanJadwal; sibuk: boolean; bukaForm: () => void;
+}) {
+  const { baris, hitung, draf } = data;
+  const tersisa = hitung.belum + hitung.terlewat;
+  const aksi = draf ? "Lanjutkan " + draf.nomor : "Opname sekarang · " + formatNumber(tersisa) + " barang";
+  return <KartuRingkasHariIni kunci="opname-hari-ini" judul="Opname hari ini" ikon={<CalendarCheck aria-hidden />}
+    keterangan={<>
+      <span className="sm:hidden">{tanggal(data.tanggal, { weekday: "long", day: "numeric", month: "short" })}</span>
+      <span className="hidden sm:inline">{tanggal(data.tanggal, { weekday: "long", day: "numeric", month: "short", year: "numeric" })}</span>
+    </>}
+    nilai={hitung.sudah} total={hitung.target} satuan="sudah"
+    segmen={urutan.map((k) => ({ label: status[k].label.toLowerCase(), jumlah: hitung[k], warna: status[k].segmen, sembunyikanJikaNol: k === "draf" }))}
+    kosong={baris.length ? undefined : "Tidak ada jadwal opname hari ini"}
+    aksi={(draf || tersisa > 0) && <Button variant="outline" size="sm" disabled={sibuk} onClick={bukaForm}
+      className="text-[13px] max-sm:h-9 max-sm:border-primary max-sm:bg-primary max-sm:text-primary-foreground max-sm:hover:bg-primary/90 max-sm:hover:text-primary-foreground dark:max-sm:border-primary dark:max-sm:bg-primary dark:max-sm:hover:bg-primary/90">
+      <SquareCheckBig aria-hidden />{aksi}
+    </Button>}>
+    {baris.length > 0 && <><div tabIndex={0} role="region" aria-label="Rincian jadwal opname" className="hidden max-h-[237px] overflow-auto rounded-lg border sm:block">
+      <table aria-label="Opname hari ini" className="w-full text-sm">
+        <thead className="sticky top-0 bg-muted text-muted-foreground"><tr>
+          {["Barang", "Kategori", "Jadwal", "Status"].map((label) =>
+            <th key={label} scope="col" className="h-9 px-3 text-left font-semibold">{label}</th>)}
+        </tr></thead>
+        <tbody>{baris.map((b) => <tr key={b.item_id} className="h-10 border-t">
+          <td className="px-3 py-1"><BarangJadwal baris={b} /></td>
+          <td className="px-3">{b.kategori ?? "—"}</td>
+          <td className="px-3">{nilaiJadwal(b.jadwal)}</td>
+          <td className="px-3"><StatusBarang baris={b} /></td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+    <ul tabIndex={0} aria-label="Rincian jadwal opname" className="max-h-60 divide-y overflow-y-auto sm:hidden">
+      {baris.map((b) => <li key={b.item_id} className="flex h-15 items-center justify-between gap-2">
+        <span className="min-w-0"><BarangJadwal baris={b} />
+          <span className="block truncate text-xs text-muted-foreground">{b.kategori ?? "—"} · {nilaiJadwal(b.jadwal)}</span>
+        </span><StatusBarang baris={b} />
+      </li>)}
+    </ul></>}
+  </KartuRingkasHariIni>;
+}

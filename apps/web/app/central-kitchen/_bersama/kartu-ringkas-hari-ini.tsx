@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ChevronDown, Circle } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { formatNumber } from "@ssn/domain";
@@ -10,7 +10,7 @@ const warna = {
   success: "bg-success-foreground",
   warning: "bg-warning-foreground",
   blue: "bg-blue-900 dark:bg-blue-200",
-  destructive: "bg-destructive",
+  destructive: "bg-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]",
   muted: "bg-muted-foreground/25",
 };
 
@@ -38,23 +38,27 @@ export type KartuRingkasHariIniProps = {
   diam?: boolean;
 };
 
+const tanpaLangganan = () => () => {};
+const bawaanTertutup = () => false;
+
 export function KartuRingkasHariIni({
   kunci, judul, ikon, keterangan, segarkan, nilai, total, satuan, segmen, tambahanLegenda, aksi, kosong, children, diam,
 }: KartuRingkasHariIniProps) {
-  const [buka, setBuka] = useState(false);
+  const [pilihan, setPilihan] = useState<{ simpan: string; buka: boolean }>();
   const id = useId();
   const simpan = "ssn:kartu-ringkas:" + kunci;
-  const bisaLipat = !diam && !kosong && !!children;
-  useEffect(() => {
+  const bisaLipat = !diam && !!children;
+  const tersimpan = useSyncExternalStore(tanpaLangganan, () => {
     try {
-      if (localStorage.getItem(simpan) === "1") setBuka(true);
+      return localStorage.getItem(simpan) === "1";
     } catch {
-      // Kartu tetap bisa dilipat ketika penyimpanan dibatasi.
+      return false;
     }
-  }, [simpan]);
+  }, bawaanTertutup);
+  const buka = pilihan?.simpan === simpan ? pilihan.buka : tersimpan;
   function lipat() {
     const berikut = !buka;
-    setBuka(berikut);
+    setPilihan({ simpan, buka: berikut });
     try {
       localStorage.setItem(simpan, berikut ? "1" : "0");
     } catch {
@@ -65,14 +69,14 @@ export function KartuRingkasHariIni({
   const judulKecil = <><span className="text-primary [&_svg]:size-3.5">{ikon}</span>{judul}</>;
   return (
     <Card aria-label={judul} role="region"
-      className="gap-3 bg-linear-to-t from-primary/7 to-card px-4 py-3 shadow-md">
+      className="gap-3 bg-linear-to-t from-primary/7 to-card px-4 py-3.5 shadow-md">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)_auto_auto] lg:gap-x-5">
         <div className="col-start-1 row-start-1 min-w-0">
           <div className="flex min-w-0 flex-wrap items-center gap-x-1 text-[13px] lg:flex-nowrap lg:whitespace-nowrap">
             {bisaLipat
               ? <button type="button" {...ekspansi} onClick={lipat} className="inline-flex items-center gap-1.5 rounded-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring">{judulKecil}</button>
               : <span className="inline-flex items-center gap-1.5 font-semibold">{judulKecil}</span>}
-            {keterangan && <span className="text-muted-foreground">· {keterangan}</span>}
+            {keterangan && <span className="text-xs text-muted-foreground">· {keterangan}</span>}
             {segarkan}
           </div>
           {kosong
@@ -105,7 +109,7 @@ export function KartuRingkasHariIni({
           <ChevronDown className={"size-[18px] transition-transform motion-reduce:transition-none" + (buka ? " rotate-180" : "")} />
         </Button>}
         {bisaLipat && <div id={id} hidden={!buka} className="col-span-full row-start-3 lg:row-start-2">{buka && children}</div>}
-        {!kosong && aksi && <div className="col-span-2 row-start-4 [&_button]:w-full lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:[&_button]:w-auto">{aksi}</div>}
+        {aksi && <div className="col-span-2 row-start-4 [&_button]:w-full lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:[&_button]:w-auto">{aksi}</div>}
       </div>
     </Card>
   );

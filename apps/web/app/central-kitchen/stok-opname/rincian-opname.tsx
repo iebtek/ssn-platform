@@ -9,6 +9,7 @@ import { angka } from "../inventori-stok/tampilan";
 import type { Barang } from "../inventori-stok/data";
 import { kelompokOpname } from "./kelompok-opname";
 import { fisik, jumlah, type detail, type Isian } from "./transaksi";
+import { TandaJadwal, type StatusJadwal } from "./kartu-opname-hari-ini";
 import "./rincian-opname.css";
 
 type Baris = Awaited<ReturnType<typeof detail>>["baris"][number];
@@ -25,7 +26,7 @@ function hitung(row: Isian, barang?: Barang) {
   try { return barang ? fisik(row, barang) : null; } catch { return null; }
 }
 
-export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, cari = "", cetak }: {
+export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, cari = "", cetak, tandaJadwal }: {
   barang: Map<string, Barang>;
   baris?: Baris[];
   rows?: Isian[];
@@ -35,6 +36,7 @@ export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, 
   ubah?: (id: string, patch: Partial<Isian>) => void;
   cari?: string;
   cetak?: boolean;
+  tandaJadwal?: Map<string, StatusJadwal>;
 }) {
   const edit = !!rows;
   const data: Nilai[] = baris ?? (rows ?? []).map((row) => {
@@ -88,6 +90,8 @@ export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, 
       {!tampil.length && <tbody role="rowgroup"><tr role="row"><td role="cell" colSpan={kolom.length} className="text-center">Data kosong.</td></tr></tbody>}
       {tampil.map(({ id, barang: b, anggota }) => {
         const nama = b?.nama ?? "Barang tidak tersedia";
+        const terjadwal = edit && tandaJadwal?.get(id);
+        const tanda = terjadwal && <TandaJadwal status={terjadwal} />;
         const produk = b?.jenis === "produk" && (b.produkUtama || anggota.length > 1 || anggota[0].row.id !== id);
         if (produk) {
           const varian = anggota.filter(({ row }) => row.id !== id).length;
@@ -105,7 +109,7 @@ export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, 
           return <tbody role="rowgroup" key={id} data-opname-barang={nama} className="opname-kelompok">
             <tr role="row" className="opname-kepala opname-produk">
               <td role="cell" colSpan={kolom.length - (edit ? 1 : 0)}>
-                <strong>{nama}</strong>
+                <strong>{nama}</strong>{tanda}
                 <span className="opname-keterangan">Produk · Belum dikemas + {varian} varian kemasan · setara {sistemSetara == null ? "—" : angka(sistemSetara)} → {qty(fisikSetara, b.dasar)}</span>
               </td>
               {edit && <td role="cell" className="opname-aksi">{aksi(id, nama)}</td>}
@@ -143,7 +147,7 @@ export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, 
         const campur = Object.entries(row.rincian).some(([u, v]) => u !== dasar && v.trim());
         return <tbody role="rowgroup" key={id} data-opname-barang={nama} className="opname-kelompok">
           <tr role="row" className="opname-kepala opname-bahan">
-            <td role="cell"><strong>{nama}</strong>{b && <span className="opname-keterangan">{b.jenis === "bahan" ? "Bahan" : "Sub Produk"} · {unit.length} satuan{unit.length > 1 && " · hitung campur satuan"}</span>}{ringkasTelat(item, dasar)}{peringatan(id)}</td>
+            <td role="cell"><strong>{nama}</strong>{tanda}{b && <span className="opname-keterangan">{b.jenis === "bahan" ? "Bahan" : "Sub Produk"} · {unit.length} satuan{unit.length > 1 && " · hitung campur satuan"}</span>}{ringkasTelat(item, dasar)}{peringatan(id)}</td>
             <td role="cell" data-angka className={"opname-sistem " + angkaSel}>{jumlahDasar(sistem)}</td>
             <td role="cell" data-angka className={"opname-fisik " + angkaSel}>{(campur ? "= " : "") + jumlahDasar(total)}</td>
             <td role="cell" data-angka className={"opname-selisih " + angkaSel + " " + selisihKelas(item.selisih)}>{item.awal && "Awal · "}{jumlahDasar(item.selisih)}</td>
