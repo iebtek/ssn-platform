@@ -15,3 +15,7 @@
 ## Sisa untuk PM
 
 Penggabungan pemakai kartu Log Produksi dikerjakan C#3 sesuai brief P13c.
+
+## Perbaikan CI 47030263443
+
+Kartu mengambil jadwal setelah daftar berhasil dimuat dan memakai ulang daftar itu untuk mencari nomor SO. Selama daftar gagal, kotak galat daftar menjadi satu-satunya pesan. Coba lagi memuat daftar, lalu jadwal. Jika hanya jadwal yang gagal, tombol Coba lagi pada pesan kartu memakai urutan yang sama.

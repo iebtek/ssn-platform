@@ -84,7 +84,11 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
     }, [jenis, versi]),
     "stok:dokumen:" + jenis,
   );
-  const jadwal = useMuat(useCallback(() => so ? bacaJadwalHariIni() : Promise.resolve(null), [so]));
+  const dokumenJadwal = so && !docs.galat ? docs.data : undefined;
+  const jadwal = useMuat(useCallback(
+    () => dokumenJadwal ? bacaJadwalHariIni(dokumenJadwal) : Promise.resolve(null),
+    [dokumenJadwal],
+  ));
   const isi = useMuat(
     useCallback(() => {
       void versi;
@@ -467,8 +471,8 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
           <TombolAksi aksi="tambah" utama onClick={() => form()} disabled={sibuk || !docs.data}>Buat dokumen</TombolAksi>
         </header>
         {pesan}
-        {so && (jadwal.galat
-          ? <GalatMuat galat={jadwal.galat} coba={jadwal.muat} ulangGalatBiasa />
+        {so && !docs.galat && docs.data && (jadwal.galat
+          ? <GalatMuat galat={jadwal.galat} coba={docs.muat} ulangGalatBiasa />
           : jadwal.data && <KartuOpnameHariIni data={jadwal.data}
             sibuk={sibuk || !docs.data || jadwal.menyegarkan}
             bukaForm={() => void mulaiJadwal(jadwal.data!)} />)}
