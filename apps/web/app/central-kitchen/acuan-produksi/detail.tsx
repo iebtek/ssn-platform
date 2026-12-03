@@ -5,7 +5,6 @@ import { useState, type ReactNode } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { formatNumber, modalKemasanVersiAcuan, selisihModalAcuan, subtotalModalAcuan, nilaiResepAcuan,
   ringkasJadwalOpname, type JadwalOpname } from "@ssn/domain";
-import { Badge } from "../../gaya/b/_ui/badge";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { Input } from "../../gaya/b/_ui/input";
 import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
@@ -156,9 +155,7 @@ export function DetailResep({ produk, versi, semua, packing, kategori, bahanMast
         {produk.jenis === "Produk" && <div data-jadwal-opname
           className="flex flex-wrap items-center justify-between gap-3 border-t border-dashed pt-3.5">
           <div className="min-w-0 space-y-0.5">
-            <p className="font-medium">Jadwal opname (Belum dikemas){" "}
-              <Badge variant="outline" className="h-auto rounded-full border-primary px-[7px] py-0 text-[11px] leading-4 font-semibold text-primary">BARU</Badge>
-            </p>
+            <p className="font-medium">Jadwal opname (Belum dikemas)</p>
             <p className="text-[13px] text-muted-foreground">
               {produk.jadwalOpname ? ringkasJadwalOpname(produk.jadwalOpname) : "Belum dijadwalkan"}
             </p>
