@@ -55,8 +55,8 @@ type InputPacking = {
 };
 type Produksi = {
   ck_data_produksi: [object, { versi: ResepProduksi[]; barang: BarangProduksi[] }];
-  ck_rencana: [{ id?: string; ringkas?: true }, KepalaRencana[]];
-  ck_log_produksi: [{ id?: string; ringkas?: true }, DataLog[]];
+  ck_rencana: [{ id?: string; tanggal?: string; ringkas?: true }, KepalaRencana[]];
+  ck_log_produksi: [{ id?: string; tanggal?: string; ringkas?: true }, DataLog[]];
   ck_simpan_rencana: [{ id?: string; tanggal: string; draf: boolean; baris: {
     produk_id: string; batch?: number; pic?: string; prioritas?: string; packing?: { varian_id: string; jumlah: number }[];
   }[] }, HasilTulis];
@@ -94,8 +94,8 @@ function barisRencana(h: KepalaRencana): Rencana[] {
     sisa: r.sisa_belum_dikemas,
   }));
 }
-export async function daftarRencana() {
-  return (await rpcProduksi("ck_rencana", { ringkas: true })).map((h) => ({ id: h.id, tanggal: h.tanggal, nomor: h.nomor, status: h.status, baris: barisRencana(h) }));
+export async function daftarRencana(tanggal?: string) {
+  return (await rpcProduksi("ck_rencana", { ringkas: true, tanggal })).map((h) => ({ id: h.id, tanggal: h.tanggal, nomor: h.nomor, status: h.status, baris: barisRencana(h) }));
 }
 export async function detailRencana(id: string) {
   const [h] = await rpcProduksi("ck_rencana", { id });
@@ -125,6 +125,7 @@ export function dariDataLog(d: DataLog): Log {
   };
 }
 export const daftarLog = async () => (await rpcProduksi("ck_log_produksi", { ringkas: true })).map(dariDataLog);
+export const logPadaTanggal = async (tanggal: string) => (await rpcProduksi("ck_log_produksi", { tanggal })).map(dariDataLog);
 export async function detailLog(id: string) {
   const [d] = await rpcProduksi("ck_log_produksi", { id });
   if (!d) throw Error("Log Produksi tidak ditemukan.");
