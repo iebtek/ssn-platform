@@ -16,3 +16,7 @@ Mockup dirapikan hanya saat mengambil gambar agar atribut `hidden` sungguh menut
 CI penuh, Staging, HP fisik dan layar monitor dapur belum diuji.
 
 Playwright lulus 17 cek di Chromium 360/1280 dan WebKit 360. Satu skenario tangkapan dilewati di WebKit karena gambar dibuat di Chromium.
+
+## Perbaikan CI 47030263443
+
+Regresi terkait lulus 34 cek di Chromium 360/1280 dan WebKit 360. Lima cek dilewati sesuai batas proyek untuk pengukuran timeout aktual dan tangkapan. Tes `memuat-ck` tetap utuh, termasuk dua percobaan 15 detik. Tes baru memeriksa satu kotak saat daftar gagal, galat jadwal setelah daftar pulih, dan Coba lagi yang memuat ulang keduanya. Typecheck, lint, unit, dan build lulus.

@@ -3,7 +3,9 @@ import { susunOpnameHariIni, type DataOpnameHariIni } from "@ssn/domain";
 import { semua } from "../inventori-stok/data";
 import type { RingkasanJadwal } from "./kartu-opname-hari-ini";
 
-export async function bacaJadwalHariIni(): Promise<RingkasanJadwal> {
+export async function bacaJadwalHariIni(
+  daftar: readonly { id: string; nomor: string; tanggal: string; status: string }[],
+): Promise<RingkasanJadwal> {
   const klien = db();
   const { data: hasil, error } = await klien.rpc("ck_opname_hari_ini");
   if (error) throw new Error(pesanGalatCK(error));
@@ -17,8 +19,7 @@ export async function bacaJadwalHariIni(): Promise<RingkasanJadwal> {
   const denganNomor: RingkasanJadwal["baris"] = baris;
   const tanpaNomor = denganNomor.filter((b) => b.status === "sudah" && !b.sudah_nomor);
   if (tanpaNomor.length) {
-    const dokumen = await semua((a, b) => klien.from("ck_stok_opname").select("id,nomor")
-      .eq("tanggal", tanggal).eq("status", "Tersimpan").order("dibuat_pada", { ascending: false }).order("id").range(a, b));
+    const dokumen = daftar.filter((d) => d.tanggal === tanggal && d.status === "Tersimpan");
     if (dokumen.length) {
       const idKeNomor = new Map(dokumen.map((d) => [d.id, d.nomor]));
       const cocok = await semua((a, b) => klien.from("ck_stok_opname_baris").select("item_id,opname_id")

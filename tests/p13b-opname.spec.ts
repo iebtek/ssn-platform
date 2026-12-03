@@ -87,6 +87,44 @@ test("P13b · kartu tetap bisa dilipat tanpa penyimpanan dan hilang di Stok Terb
   await expect(kartu(page)).toHaveCount(0);
 });
 
+test("P13b · satu kotak galat dan Coba lagi memulihkan daftar serta jadwal", async ({ page }) => {
+  let daftarPulih = false;
+  let jadwalPulih = false;
+  let bacaDaftar = 0;
+  await page.route("**/rest/v1/ck_stok_opname?*", (route) => {
+    bacaDaftar++;
+    return daftarPulih ? route.fulfill({ json: [{
+      id: "e40ac521-9a93-4833-adcc-8821053502bc", nomor: "SO-UJI-P13B", tanggal: "2026-12-03",
+      dibuat_pada: "2026-12-03T00:00:00Z", status: "Draf",
+    }] }) : route.abort("internetdisconnected");
+  });
+  await page.route(rpcJadwal, (route) =>
+    jadwalPulih ? route.fulfill({ json: contoh() }) : route.abort("internetdisconnected"));
+  const cobaLagi = page.getByRole("button", { name: "Coba lagi", exact: true });
+  const galat = page.getByRole("alert").filter({ has: cobaLagi });
+  const coba = () => galat.getByRole("button", { name: "Coba lagi", exact: true }).click();
+  const nomor = page.getByRole("cell", { name: "SO-UJI-P13B", exact: true });
+
+  await page.goto(opname);
+  await expect(galat).toHaveCount(1);
+  await expect(galat).toContainText("Data belum berhasil dimuat");
+  await expect(kartu(page)).toHaveCount(0);
+
+  daftarPulih = true;
+  await coba();
+  await expect(nomor).toBeVisible();
+  await expect(galat).toHaveCount(1);
+  await expect(kartu(page)).toHaveCount(0);
+  const sebelum = bacaDaftar;
+
+  jadwalPulih = true;
+  await coba();
+  await expect(nomor).toBeVisible();
+  await expect(kartu(page)).toBeVisible();
+  await expect(galat).toHaveCount(0);
+  expect(bacaDaftar).toBeGreaterThan(sebelum);
+});
+
 async function api() {
   const kode = randomUUID().slice(0, 7);
   const sesi = await sesiUji("qa-p13b-" + kode, "owner", true);
