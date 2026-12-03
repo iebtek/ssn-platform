@@ -89,7 +89,7 @@ Faktur **tanpa PO** (belanja pasar): Inventory memotret nota di form, AI langsun
 | # | Layar | Peran | Isi utama |
 |---|---|---|---|
 | M1 | Form Faktur + **Foto nota** | Inventory | Tempat foto nota (kamera HP / pilih berkas), wajib sebelum Final. Faktur tanpa PO: setelah foto, kolom harga terisi AI dengan tanda "dari nota" |
-| M2 | Kartu **Perlu cek harga** di Faktur Pembelian | Purchasing | Pola kartu ringkas yang sama dengan "PO belum difakturkan": angka besar N Faktur, segmen (Lama > 2 hari merah, Harga naik, Harga turun, Jumlah beda, Tidak terbaca), tabel per Faktur |
+| M2 | **Satu kartu dua tab** di Faktur Pembelian (owner 3 Des: opsi C, mockup layar 3d) | Owner, Manager, Purchasing | Tab 1 **PO belum difakturkan** (sudah ada, v1.0), tab 2 **Perlu cek harga** (urutan alur, owner). Tiap tab: angka besar + segmen seperti kartu ringkas; cek harga: N Faktur, segmen Lama > 2 hari merah, Harga beda, Tidak terbaca; lencana jumlah di tiap tab; tab terakhir dan buka/tutup diingat per perangkat. Inventory hanya punya tab 1 → tampil sebagai kartu biasa tanpa tab |
 | M3 | Layar **Cek harga** satu Faktur | Purchasing | Foto nota bisa diperbesar di samping tabel: Barang · Harga PO · Harga nota (AI) · Selisih % · Jumlah diterima · Jumlah nota; tombol **Setujui** / **Ubah harga** |
 | M4 | Kartu **Jatuh tempo** + daftar Siap dibayar | Finance | Segmen Lewat jatuh tempo (merah), Hari ini, Besok; dikelompokkan per supplier |
 | M5 | Dialog **Bayar** | Finance | Pilih Faktur supplier yang sama (centang), total, tanggal bayar, akun Wallet (daftar dari Wallet, termasuk Kartu Kredit), bukti transfer wajib |
@@ -143,7 +143,7 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
 - **Beberapa nota**: barang datang bertahap = Faktur terpisah, nota masing-masing (sudah ada, Diterima sebagian). Satu kedatangan dengan beberapa lembar nota = **satu Faktur maks 5 foto**, AI membaca dan menjumlahkan semua lembar. Satu nota untuk beberapa PO = foto yang sama diunggah di tiap Faktur; AI hanya mencocokkan barang PO itu, barang PO lain diabaikan (bukan "tidak terbaca").
 - **Kolom tabel Faktur**: kolom sekarang tetap (Nomor, Tanggal, Status, Supplier, Barang, Total barang, Total, Aksi) + **Pembayaran** sesudah Status + **Jatuh tempo** (tersembunyi bawaan, lewat tombol Kolom) + filter **Pembayaran**.
 - **Menu Keuangan** (Pembayaran Supplier, Laporan Pembayaran) di workspace **Head Office**. Purchasing tetap bekerja di Central Kitchen (PO, Faktur, cek harga).
-- **Ganti nama workspace "Team Outlet/CK"** dikerjakan bersama v1.2 (nama baru menunggu owner).
+- **Ganti nama workspace "Team Outlet/CK" menjadi "Crew"** (owner), dikerjakan bersama v1.2 (`apps/web/app/gaya/workspaces.ts` nama + beranda, `privasi/page.tsx`, tes terkait).
 
 ## 6. Data (gambaran, dirinci saat brief)
 - `peran` + `purchasing`, `finance`.
