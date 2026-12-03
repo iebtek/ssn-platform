@@ -19,6 +19,7 @@
 | K11 | **Manajemen User** yang lebih proper jadi modul tersendiri (M6), dikerjakan setelah Gaji, sebelum KPI. |
 | K12 | **Isi akun Crew** (owner 4 Des): absen dari HP sendiri (selfie + GPS; di luar radius wajib alasan, ditandai); mengabsenkan teman satu outlet atau freelance (selfie orang yang diabsenkan, ditandai "diabsenkan oleh", diperiksa HRD); Perizinan, Banding, Kompensasi + riwayat status pengajuan sendiri; ringkasan absen tim outletnya hari ini; lapor kerusakan; data diri. Slip gaji tetap PDF lewat WA. |
 | K13 | Revisi owner 4 Des malam: workspace crew bernama **Team Outlet** (outlet dan CK; bukan "Crew"). Halaman Masuk memakai pola shadcn **login-04**. Menu HRD **Data Karyawan** sekaligus manajemen akun (tanpa kartu angka, tanpa tombol Undang: karyawan Tampil dimigrasikan dan diundang otomatis di hari-H). Semua daftar memakai BilahFilter CK, tanpa tab. Beranda Team Outlet tanpa deretan kotak (opsi di mockup). Mockup menyeluruh M0–M6 (tanpa KPI): `docs/modul/hrd/referensi-mockup/mockup-hrd-lengkap.html`. |
+| K14 | Owner 4 Des: nama aplikasi **SN System** menggantikan "SSN Platform" di semua tempat (judul tab, halaman Masuk, Kebijakan Privasi, layar persetujuan Google). Halaman Masuk dibuat sederhana: logo, "Selamat datang", "Masuk ke SN System", tombol Google, "Belum terdaftar? Klik di sini" (→ masuk Google → form Daftar karyawan baru). |
 
 ## 1. Peta modul
 
