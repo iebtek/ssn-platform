@@ -4,6 +4,7 @@ import { CalendarCheck, CalendarDays, Circle, CircleCheck, CircleDashed, SquareC
 import { Button } from "@ssn/ui/components/button";
 import { formatNumber, ringkasJadwalOpname, type JadwalOpname } from "@ssn/domain";
 import { KartuRingkasHariIni } from "../_bersama/kartu-ringkas-hari-ini";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../_bersama/tabel-dasar";
 
 export type StatusJadwal = "sudah" | "draf" | "belum" | "terlewat";
 export type BarisJadwal = {
@@ -85,26 +86,30 @@ export function KartuOpnameHariIni({ data, sibuk, bukaForm }: {
       className="text-[13px] max-sm:h-9 max-sm:border-primary max-sm:bg-primary max-sm:text-primary-foreground max-sm:hover:bg-primary/90 max-sm:hover:text-primary-foreground dark:max-sm:border-primary dark:max-sm:bg-primary dark:max-sm:hover:bg-primary/90">
       <SquareCheckBig aria-hidden />{aksi}
     </Button>}>
-    {baris.length > 0 && <><div tabIndex={0} role="region" aria-label="Rincian jadwal opname" className="hidden max-h-[237px] overflow-auto rounded-lg border sm:block">
-      <table aria-label="Opname hari ini" className="w-full text-sm">
-        <thead className="sticky top-0 bg-muted text-muted-foreground"><tr>
-          {["Barang", "Kategori", "Jadwal", "Status"].map((label) =>
-            <th key={label} scope="col" className="h-9 px-3 text-left font-semibold">{label}</th>)}
-        </tr></thead>
-        <tbody>{baris.map((b) => <tr key={b.item_id} className="h-10 border-t">
-          <td className="px-3 py-1"><BarangJadwal baris={b} /></td>
-          <td className="px-3">{b.kategori ?? "—"}</td>
-          <td className="px-3">{nilaiJadwal(b.jadwal)}</td>
-          <td className="px-3"><StatusBarang baris={b} /></td>
-        </tr>)}</tbody>
-      </table>
-    </div>
-    <ul tabIndex={0} aria-label="Rincian jadwal opname" className="max-h-60 divide-y overflow-y-auto sm:hidden">
-      {baris.map((b) => <li key={b.item_id} className="flex h-15 items-center justify-between gap-2">
-        <span className="min-w-0"><BarangJadwal baris={b} />
-          <span className="block truncate text-xs text-muted-foreground">{b.kategori ?? "—"} · {nilaiJadwal(b.jadwal)}</span>
-        </span><StatusBarang baris={b} />
-      </li>)}
-    </ul></>}
+    {baris.length > 0 && <>
+      <div tabIndex={0} role="region" aria-label="Rincian jadwal opname"
+        className="hidden max-h-60 overflow-auto overscroll-contain rounded-lg border bg-card [scrollbar-width:thin] sm:block [&>[data-slot=table-container]]:overflow-visible">
+        <Table aria-label="Opname hari ini">
+          <TableHeader className="sticky top-0 z-10 bg-muted">
+            <TableRow>{["Barang", "Kategori", "Jadwal", "Status"].map((label) =>
+              <TableHead key={label} scope="col">{label}</TableHead>)}</TableRow>
+          </TableHeader>
+          <TableBody>{baris.map((b) => <TableRow key={b.item_id} className="h-10 bg-card">
+            <TableCell><BarangJadwal baris={b} /></TableCell>
+            <TableCell>{b.kategori ?? "—"}</TableCell>
+            <TableCell>{nilaiJadwal(b.jadwal)}</TableCell>
+            <TableCell><StatusBarang baris={b} /></TableCell>
+          </TableRow>)}</TableBody>
+        </Table>
+      </div>
+      <ul tabIndex={0} aria-label="Rincian jadwal opname"
+        className="max-h-60 divide-y overflow-y-auto overscroll-contain rounded-lg border bg-card [scrollbar-width:thin] sm:hidden">
+        {baris.map((b) => <li key={b.item_id} className="flex h-15 items-center justify-between gap-2 bg-card px-3">
+          <span className="min-w-0"><BarangJadwal baris={b} />
+            <span className="block truncate text-xs text-muted-foreground">{b.kategori ?? "—"} · {nilaiJadwal(b.jadwal)}</span>
+          </span><StatusBarang baris={b} />
+        </li>)}
+      </ul>
+    </>}
   </KartuRingkasHariIni>;
 }
