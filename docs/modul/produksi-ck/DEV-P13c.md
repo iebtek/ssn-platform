@@ -5,6 +5,8 @@
 - Kartu dan monitor menyegarkan data saat dibuka, setiap 15 menit, serta melalui tombol segarkan pada kartu. Cache ikut dibatalkan setelah simpan Log. Jam monitor memakai WIB dan waktu muat terakhir dicatat terpisah.
 - Monitor di `/central-kitchen/log-produksi/layar/` khusus baca dan memakai pengaman peran CK. Pengguliran otomatis berhenti sementara setelah masukan pengguna, berhenti ketika tab tersembunyi, dan menghormati preferensi pengurangan gerakan. Pengguliran otomatis tidak memperpanjang sesi. Setelah sesi 24 jam habis, data disembunyikan dan alur masuk mengembalikan pengguna ke alamat monitor yang sama.
 
+Tindak lanjut Staging. Saat tidak ada Rencana, kartu dan monitor menampilkan “Belum ada Rencana Produksi hari ini” tanpa tautan ajakan. Log di luar rencana dan sisa belum dikemas tetap tersedia.
+
 ## Sisa untuk PM
 
 - Login Google sungguhan dan tampilan di LCD dapur masih perlu diperiksa di pratinjau. Lihat hasil peramban dan tangkapan berdampingan di [QA P13c](QA-P13c.md).

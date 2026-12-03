@@ -105,7 +105,6 @@ export function KartuProduksi({ buka }: { buka: (aksi: AksiProduksi) => void }) 
         {data.sisa.length > 0 && <Sisa data={data} buka={buka} />}
       </div>}
     </KartuRingkasHariIni>
-    {tanpaRencana && <Link href="/central-kitchen/rencana-produksi/" className="text-sm text-primary underline">Buka Rencana Produksi</Link>}
     {hasil.galat && <GalatMuat galat="Data produksi belum berhasil dimuat." coba={hasil.segarkan} ulangGalatBiasa />}
   </div>;
 }

@@ -2,11 +2,13 @@
 
 Typecheck, lint, unit, dan build lolos. Playwright P13c dan regresi sesi P9b mencatat 49 lulus di Chromium 360, Chromium 1280, dan WebKit 360. Lima cek dilewati sesuai syarat ukuran LCD atau pengambilan tangkapan. Tangkapan HP 360 diperbarui lewat satu putaran khusus Chromium.
 
+Tindak lanjut temuan Staging diuji ulang di ketiga proyek. Typecheck, lint, unit, dan build lolos. Spec P13c mencatat 22 lulus dan lima dilewati sesuai syarat ukuran LCD atau pengambilan tangkapan.
+
 | Kriteria | Bukti |
 | --- | --- |
 | Hitungan batch, cicilan, Void, di luar rencana dan Sub Produk tanpa packing | `node --test tests/p13c-harian.test.mjs` |
 | Kartu terlipat saat pertama dibuka, satu baris pada 1280, isi dan tombol sesuai Log | `tests/p13c-produksi-hari-ini.spec.ts` memeriksa posisi tombol Layar penuh di laptop dan memastikan tombol itu tersembunyi di HP |
-| Tanpa Rencana | Spec P13c memeriksa pesan dan tautan Rencana serta memastikan Log luar rencana dan sisa tetap bisa diakses |
+| Tanpa Rencana | Spec P13c memeriksa pesan kosong tanpa tautan Rencana di kartu dan monitor. Log di luar rencana dan sisa tetap tampil di keduanya, dan tombol packing tetap tersedia di kartu |
 | Rencana otomatis Selesai | Spec P13c memeriksa progres 100% dan Log final tetap tampil di kartu dan monitor. Rencana Draf dan Void dimasukkan ke data uji untuk memastikan keduanya tidak menambah target |
 | Tombol packing membuka Log yang tepat, termasuk sisa hari sebelumnya, dan simpan menyegarkan ringkasan | Spec P13c memeriksa nomor dan nama Log, penyimpanan packing, dan pemuatan kembali data |
 | Monitor, Keluar, Esc, penyegaran 15 menit, pengguliran, serta sesi | Spec P13c memakai jam palsu, memeriksa posisi kepala yang diam, jeda pengguliran, preferensi pengurangan gerakan, sesi berakhir, tujuan setelah login ulang, dan penolakan peran di luar CK |
