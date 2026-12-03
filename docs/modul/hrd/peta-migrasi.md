@@ -18,6 +18,7 @@
 | K10 | Gaji pindah dengan **masa banding 1–2 periode**: aplikasi baru dan Apps Script menghitung periode yang sama, selisih harus 0 sebelum Apps Script dimatikan. |
 | K11 | **Manajemen User** yang lebih proper jadi modul tersendiri (M6), dikerjakan setelah Gaji, sebelum KPI. |
 | K12 | **Isi akun Crew** (owner 4 Des): absen dari HP sendiri (selfie + GPS; di luar radius wajib alasan, ditandai); mengabsenkan teman satu outlet atau freelance (selfie orang yang diabsenkan, ditandai "diabsenkan oleh", diperiksa HRD); Perizinan, Banding, Kompensasi + riwayat status pengajuan sendiri; ringkasan absen tim outletnya hari ini; lapor kerusakan; data diri. Slip gaji tetap PDF lewat WA. |
+| K13 | Revisi owner 4 Des malam: workspace crew bernama **Team Outlet** (outlet dan CK; bukan "Crew"). Halaman Masuk memakai pola shadcn **login-04**. Menu HRD **Data Karyawan** sekaligus manajemen akun (tanpa kartu angka, tanpa tombol Undang: karyawan Tampil dimigrasikan dan diundang otomatis di hari-H). Semua daftar memakai BilahFilter CK, tanpa tab. Beranda Team Outlet tanpa deretan kotak (opsi di mockup). Mockup menyeluruh M0–M6 (tanpa KPI): `docs/modul/hrd/referensi-mockup/mockup-hrd-lengkap.html`. |
 
 ## 1. Peta modul
 
