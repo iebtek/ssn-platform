@@ -114,10 +114,17 @@ test("P13c · tanpa Rencana, Log luar rencana dan sisa masih dapat dibuka", asyn
   await page.goto(logPath);
   const kartu = page.getByRole("region", { name: "Produksi hari ini" });
   await expect(kartu.getByText(/Belum ada Rencana Produksi hari ini/)).toBeVisible();
-  await expect(page.getByRole("link", { name: "Buka Rencana Produksi" })).toHaveAttribute("href", "/central-kitchen/rencana-produksi/");
+  await expect(page.getByRole("link", { name: "Buka Rencana Produksi" })).toHaveCount(0);
+  await expect(page.locator("[data-kartu-produksi] a[href*='/rencana-produksi']")).toHaveCount(0);
   await kartu.getByRole("button", { name: /Buka atau tutup Produksi hari ini/i }).click();
   await expect(kartu.getByRole("button", { name: "Tambah packing · Chili Oil Dimsum", exact: true })).toBeVisible();
   await expect(kartu.getByRole("button", { name: "Tambah packing · Bakso Ayam", exact: true })).toBeVisible();
+  await page.goto(layarPath);
+  const monitor = page.getByRole("main");
+  await expect(monitor.getByText("Belum ada Rencana Produksi hari ini", { exact: true })).toBeVisible();
+  await expect(monitor.locator("a[href*='/rencana-produksi']")).toHaveCount(0);
+  await expect(monitor.getByRole("heading", { name: "Chili Oil Dimsum", exact: true })).toBeVisible();
+  await expect(monitor.getByRole("heading", { name: "Bakso Ayam", exact: true })).toBeVisible();
 });
 
 test("P13c · Rencana Selesai tetap dihitung di kartu dan monitor", async ({ page }) => {
