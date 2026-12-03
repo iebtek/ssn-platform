@@ -52,7 +52,7 @@ export default function Masuk() {
           unoptimized
           priority
         />
-        <h1 className="text-2xl font-semibold tracking-tight">Masuk ke SSN Platform</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Masuk ke SN System</h1>
         <p className="text-sm text-muted-foreground">Pakai akun Google yang sudah diundang Owner.</p>
         {message && (
           <p role="alert" className="w-full rounded-md bg-warning p-3 text-sm text-warning-foreground">

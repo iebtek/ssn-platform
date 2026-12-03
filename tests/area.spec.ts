@@ -34,7 +34,7 @@ test("kebijakan privasi publik", async ({ page }, info) => {
     await page.goto(origin);
     await page.getByRole("link", { name: "Kebijakan Privasi" }).click();
     await expect(page).toHaveURL(/\/privasi\/$/);
-    await expect(page.getByRole("heading", { name: "Kebijakan Privasi SSN Platform" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Kebijakan Privasi SN System" })).toBeVisible();
   }
   await page.reload();
   await accessible(page);

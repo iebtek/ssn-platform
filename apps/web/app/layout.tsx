@@ -5,7 +5,7 @@ import { PantauGalat } from "./_galat/pantau";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SSN Platform · Seblak Ngambek",
+  title: "SN System · Seblak Ngambek",
   description: "Workspace Central Kitchen, Outlet dan Head Office Seblak Ngambek.",
   icons: { icon: "/brand/maskot.png", apple: "/brand/maskot.png" },
 };
