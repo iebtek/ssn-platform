@@ -3,7 +3,7 @@
 import { formatRupiah } from "../_bersama/format-rupiah";
 import { DialogVoid } from "../_bersama/dialog-konfirmasi";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CircleCheck, TriangleAlert } from "lucide-react";
 import {
   formatNumber, hitungWaste, kebutuhanMasakLog, modalAktualLog, sisaBelumDikemas,
@@ -58,8 +58,8 @@ function isianPacking(produk: ResepProduksi, tanggal: string, indeks: number, la
   };
 }
 
-export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, bukaTersimpan, segarkanKatalog, memuat }: {
-  awal?: Log; rencana?: Rencana; katalog: KatalogProduksi; rencanaDisimpan?: Rencana;
+export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, bukaTersimpan, segarkanKatalog, memuat, packingLangsung }: {
+  awal?: Log; packingLangsung?: boolean; rencana?: Rencana; katalog: KatalogProduksi; rencanaDisimpan?: Rencana;
   kembali: () => void; bukaTersimpan: (id: string) => void; segarkanKatalog: () => void; memuat: boolean;
 }) {
   const [terakhir, setTerakhir] = useState<Log>();
@@ -68,6 +68,7 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
   const [peringatanSimpan, setPeringatanSimpan] = useState("");
   const [sibuk, setSibuk] = useState(false);
   const kunci = useRef(false);
+  const kepalaPacking = useRef<HTMLHeadingElement>(null);
   const [produkId, setProduk] = useState(log?.produk ?? rencana?.produk ?? "");
   const [tanggal, setTanggal] = useState(log?.masak.tanggal ?? rencana?.tanggal ?? hariIni());
   const [batch, setBatch] = useState(formatNumber(log?.masak.batch ?? rencana?.sisaBatch ?? rencana?.batch ?? 1));
@@ -81,7 +82,13 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
   const [peringatanPacking, setPeringatanPacking] = useState("");
   const [timbang, setTimbang] = useState<Record<string, string>>({});
   const [koreksiMasak, setKoreksiMasak] = useState(false);
-  const [formPacking, setFormPacking] = useState<IsianPacking>();
+  const [formPacking, setFormPacking] = useState<IsianPacking | undefined>(() => {
+    if (!packingLangsung || !awal || (statusLog(awal) !== "Dimasak" && statusLog(awal) !== "Dipacking")) return undefined;
+    const resep = resepProduksi(katalog, awal.produk, awal.versiId);
+    if (resep?.jenis !== "Produk" || (awal.sisa ?? 0) <= 0) return undefined;
+    const target = !awal.packing.length && awal.masak.batch === rencanaDisimpan?.batch ? rencanaDisimpan?.packing : undefined;
+    return isianPacking(resep, hariIni(), awal.packing.length, undefined, target);
+  });
   const [fotoDiproses, setFotoDiproses] = useState(false);
   const [kemasanDipilih, setKemasanDipilih] = useState<string[]>();
   const [dialog, setDialog] = useState<"masak" | "packing" | "selesai" | "void">();
@@ -123,6 +130,9 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
   const semuaPacking = log?.packing ?? [];
   const membuatPackingAwal = status === "Dimasak" && !!log && !subProduk && hasilLayak > 0 && formPacking === undefined;
   const pending = isiMasak ? undefined : formPacking ?? (membuatPackingAwal && p ? isianPacking(p, log.masak.tanggal, 0, undefined, log.masak.batch === rencanaLog?.batch ? rencanaLog?.packing : undefined) : undefined);
+  useEffect(() => {
+    if (packingLangsung) kepalaPacking.current?.scrollIntoView({ block: "start" });
+  }, [packingLangsung]);
   const tahapAktif = baca ? 2 : pending || semuaPacking.length > 0 ? 1 : 0;
   const dataPending: Packing | undefined = pending && {
     tanggal: pending.tanggal, pic: pending.pic.trim(), dibuang: n(pending.dibuang), catatan: pending.catatan.trim(), fotoQC: pending.fotoQC,
@@ -484,7 +494,7 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
         {pack.catatan && <p className="break-words text-sm text-muted-foreground">{pack.catatan}</p>}
       </Card>)}
       {pending && p && <Card className={kartuIsian}>
-        <div className="flex items-start justify-between gap-2"><h2 className="min-w-0 font-semibold">Packing ke-{pending.indeks + 1} · {p.nama}</h2>
+        <div className="flex items-start justify-between gap-2"><h2 ref={kepalaPacking} className="min-w-0 scroll-mt-4 font-semibold">Packing ke-{pending.indeks + 1} · {p.nama}</h2>
           {p.kemasan.length > 0 && <Button aria-label="Atur Kemasan" className="shrink-0" variant="outline" onClick={() => setKemasanDipilih(pending.baris.map((r) => r.id))}>
             <ikonAksi.tambah aria-hidden="true" className="size-4" /><span className="hidden sm:inline">Atur Kemasan</span><span className="sm:hidden">Kemasan</span>
           </Button>}</div>
