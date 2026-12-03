@@ -133,7 +133,8 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
   - Akun = akun Wallet yang dipilih Finance (Kas, Bank, Kartu Kredit, dst.; daftar diambil dari Wallet).
   - Kategori = "Bahan Baku CK" (bisa diganti Owner), label "CK", penerima = nama supplier.
   - Catatan = nomor-nomor Faktur dan PO.
-  - Bukti transfer ikut terlampir **bila API Wallet mendukung lampiran** (belum terkonfirmasi, bagian 10); bila tidak, bukti tetap di aplikasi.
+  - Bukti transfer **tidak** bisa dikirim lewat API Wallet (T2); bukti tetap di aplikasi, catatan Wallet memuat tautan ke pembayaran itu.
+  - Field API: `amount.value` negatif (pengeluaran), `counterParty` = supplier, `recordState` = cleared. API tidak punya ID luar untuk mencegah ganda, jadi aplikasi menyimpan ID transaksi Wallet dan hanya mengirim ulang bila ID belum ada.
 - Kirim ke Wallet berjalan di server setelah pembayaran disimpan. Bila gagal (Wallet sibuk, batas 300 permintaan/jam, token kedaluwarsa), pembayaran tetap Lunas di aplikasi dan ditandai **Belum tercatat di Wallet** dengan tombol **Coba lagi**; tidak ada pencatatan ganda (ID transaksi Wallet disimpan).
 - Integrasi hanya **menulis** transaksi CK dan **membaca daftar akun**; tidak membaca data Wallet lain.
 - **Tidak termasuk**: pemasukan dari outlet (Q26–Q29, outlet bayar tempo 7 hari hanya untuk barang terjual, laporan terpisah; dibahas di PRD tersendiri nanti), pelunasan kartu kredit (tetap langsung di Wallet).
@@ -159,7 +160,7 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
 | Komponen | Perkiraan | Catatan |
 |---|---|---|
 | Claude Haiku baca nota | ±Rp3 ribu/bulan untuk 300 nota | Hitungan PM: ±2.000–3.000 token masuk + ±500 keluar per nota, tarif resmi Haiku 5.5 ($0,10 / $0,50 per 1 juta token), kurs ±Rp16.500 |
-| Wallet REST API | Rp0 | Paket Pro lifetime Owner, **bila** termasuk akses REST API (bagian 10) |
+| Wallet REST API | Rp0 | Akun Wallet Premium (lifetime) sudah punya akses REST API (T1) |
 | Penyimpanan foto nota + bukti | Rp0 di fase gratis | Dikompres seperti foto Stok Terbuang |
 
 ## 9. Keputusan owner (3 Des 2026)
@@ -199,8 +200,8 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
 ## 10. Masih terbuka
 | No | Hal | Siapa | Usulan |
 |---|---|---|---|
-| T1 | Apakah paket Wallet **Pro lifetime** termasuk REST API (dokumentasi menyebut "Premium") | Owner cek `web.budgetbakers.com/settings/rest-api` | – |
-| T2 | API Wallet mendukung lampiran (bukti transfer)? | PM cek spesifikasi OpenAPI | Bila tidak, bukti di aplikasi saja |
+| T1 | Paket Wallet termasuk REST API? | **Selesai 3 Des**: akun Wallet berstatus Premium, halaman Pengaturan → REST API menampilkan tombol Buat token (dicek owner) | Token dibuat owner saat tahap 3 mulai |
+| T2 | API Wallet mendukung lampiran (bukti transfer)? | **Selesai 3 Des (PM baca OpenAPI Wallet 2.1.1)**: **tidak**. `POST /v1/api/records` hanya menerima `accountId`, `amount{value,currencyCode}` (negatif = pengeluaran), `recordDate`, `categoryId`, `counterParty`, `labelIds`, `note`, `place`, `recordState`, `transfer`; `photos` hanya muncul di data yang dibaca | Bukti tetap di aplikasi; `note` memuat nomor Faktur/PO + tautan ke pembayaran di aplikasi |
 | T3 | Kebijakan pemakaian data API Claude untuk pelatihan model | PM cek ketentuan komersial Anthropic | – |
 | T4 | Manager boleh membayar? | **Diputuskan owner: tidak** (hanya Finance dan Owner) | – |
 | T5 | Faktur Lunas boleh di-Void? | **Diputuskan owner: tidak**; koreksi lewat Faktur baru + catatan | – |
