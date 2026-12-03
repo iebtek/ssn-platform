@@ -15,7 +15,7 @@ import { TabelCK, tombolUtamaHP } from "../_bersama/tabel";
 import { jumlahSatuan, Kembali, tabelLatar } from "../rencana-produksi/tampilan";
 import { FormLog } from "./form-log";
 import { statusLog, tanggalID, type Rencana } from "./sesi";
-import { daftarLog, daftarRencana, dataBarang, detailLog, katalogKosong, muatKatalog, type KatalogProduksi } from "./data";
+import { daftarLog, daftarRencana, dataBarang, detailLog, katalogKosong, kunciKatalogProduksi, muatKatalog, type KatalogProduksi } from "./data";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../_bersama/muat";
 
 import { KartuProduksi } from "./kartu-produksi";
@@ -26,7 +26,7 @@ type Dipilih = { logId?: string; rencana?: Rencana; packingLangsung?: boolean };
 export default function LogProduksi() {
   const daftar = useMuatDaftar(daftarLog, "produksi:log");
   const rencana = useMuatDaftar(daftarRencana, "produksi:rencana");
-  const master = useMuatDaftar(muatKatalog, "produksi:katalog");
+  const master = useMuatDaftar(muatKatalog, kunciKatalogProduksi);
   const katalog = master.data ?? katalogKosong;
   const [periode, setPeriode] = useState<Periode>(["", ""]);
   const [status, setStatus] = useState<string[]>([]);
@@ -51,6 +51,7 @@ export default function LogProduksi() {
 
   const galat = daftar.galat ?? rencana.galat ?? master.galat;
   const menyegarkan = daftar.menyegarkan || rencana.menyegarkan || master.menyegarkan;
+  const siap = !!daftar.data && !!rencana.data && !!master.data;
   const dimasak = new Map<string, number>();
   for (const l of daftar.data ?? []) {
     if (l.rencanaId && statusLog(l) !== "Void") dimasak.set(l.rencanaId, (dimasak.get(l.rencanaId) ?? 0) + l.masak.batch);
@@ -91,8 +92,8 @@ export default function LogProduksi() {
         onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />}
       toolbar={<><RentangTanggal nilai={periode} semuaTanggal ubah={(a, b) => { setPeriode([a, b]); setHalaman(1); }} />
         <ProductFilter label="Status" statusBaris={dasar.map((r) => r.status)} values={Object.keys(badge)} selected={status} onChange={(v) => { setStatus(v); setHalaman(1); }} /></>}
-      memuat={(!daftar.data || !master.data) && menyegarkan && !galat}
-      menyegarkan={!!daftar.data && menyegarkan && !galat} rows={baris.map((r) => ({
+      memuat={!siap && menyegarkan && !galat}
+      menyegarkan={siap && menyegarkan && !galat} rows={(siap ? baris : []).map((r) => ({
         id: r.id, sel: [<TeksSel key="nomor">{r.nomor}</TeksSel>, tanggalID(r.tanggal), <TeksSel key="produk">{r.nama}</TeksSel>, r.batch, r.hasil, r.qc, r.status === "Void" ? <Status key="status" nilai="Void" /> : <LencanaLog key="status" status={r.status} />],
         aksi: <AksiBaris nama={r.nama} jumlahMaks={1} tindakan={[{
           nama: r.status === "Belum dicatat" ? "Catat hasil masak" : "Lihat", ikon: r.status === "Belum dicatat" ? Flame : ikonAksi.lihat,

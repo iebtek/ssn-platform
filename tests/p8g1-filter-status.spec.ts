@@ -1,3 +1,4 @@
+import { cariDaftarLog } from "./siap-daftar-log";
 import { fixtureStatusLog } from "./fixture-produksi-db";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { auditAksesibilitas } from "./audit-aksesibilitas";
@@ -77,8 +78,7 @@ test("Purchase Order · lencana, jumlah per status dan hapus filter", async ({ p
 test("Log Produksi · status tahap memakai ikon yang sama dengan tabel", async ({ page }, info) => {
   const uji = await fixtureStatusLog();
   await page.goto("/central-kitchen/log-produksi/");
-  await page.getByRole("textbox", { name: "Cari nomor atau produk" }).fill(uji.namaSub);
-  const tabel = page.getByRole("table", { name: "Log Produksi" });
+  const tabel = await cariDaftarLog(page, uji.namaSub);
   const baris = tabel.locator("tbody").getByRole("row");
   const barisSelesai = baris.filter({ has: page.getByRole("cell", { name: uji.nomorSelesai, exact: true }) });
   const barisVoid = baris.filter({ has: page.getByRole("cell", { name: uji.nomorVoid, exact: true }) });

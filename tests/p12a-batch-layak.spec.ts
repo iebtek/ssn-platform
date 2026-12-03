@@ -1,3 +1,4 @@
+import { cariDaftarLog, tungguDaftarLog } from "./siap-daftar-log";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { fixtureProduksi, hariProduksi } from "./fixture-produksi-db";
 import { storagePeran } from "./local-auth.mjs";
@@ -62,7 +63,7 @@ test("P12a · Rencana 10 batch, Log 5 batch, packing menolak 1.000 g dari hasil 
   });
 
   await page.goto(ck + "log-produksi/");
-  await isian(page, "Cari nomor atau produk").fill(uji.nama);
+  await cariDaftarLog(page, uji.nama);
   await tombol(page, "Catat hasil masak " + uji.nama).click();
   await pilihTanggal(page, hariProduksi, "Tanggal Masak");
   await isiAngka(page, "Batch", "5");
@@ -134,6 +135,7 @@ test("P12a · Rencana 10 batch, Log 5 batch, packing menolak 1.000 g dari hasil 
 test("P12a · Tidak layak pada masak memerlukan catatan dan foto, lalu masuk Stok Terbuang", async ({ page }, info) => {
   const uji = await fixtureProduksi(200, "Mie Masak P12a");
   await page.goto(ck + "log-produksi/");
+  await tungguDaftarLog(page);
   await tombol(page, "Di luar rencana").click();
   await page.getByRole("combobox", { name: "Produk", exact: true }).click();
   await page.getByRole("option", { name: uji.namaSub, exact: true }).click();

@@ -1,3 +1,4 @@
+import { cariDaftarLog, tungguDaftarLog } from "./siap-daftar-log";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 import { fixtureProduksi, hariProduksi } from "./fixture-produksi-db";
@@ -27,6 +28,7 @@ test("Hasil vs Standar menampilkan kelebihan bertanda dan tetap menghitung kekur
   await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
   const uji = await fixtureProduksi(25000, "Bumbu Kencur");
   await page.goto(logProduksi);
+  await tungguDaftarLog(page);
   await page.getByRole("button", { name: "Di luar rencana", exact: true }).click();
   await page.getByRole("combobox", { name: "Produk", exact: true }).click();
   await page.getByRole("option", { name: uji.nama, exact: true }).click();
@@ -73,7 +75,7 @@ test("Waste dan cetakan memisahkan kelebihan pada Log selesai", async ({ page },
   await page.emulateMedia({ media: null });
 
   await page.getByRole("link", { name: "Kembali ke Log Produksi" }).click();
-  await page.getByRole("textbox", { name: "Cari nomor atau produk" }).fill(lain.namaSub);
+  await cariDaftarLog(page, lain.namaSub);
   await page.getByRole("button", { name: "Filter Status", exact: true }).click();
   await page.getByRole("dialog", { name: "Status" }).getByRole("option", { name: "Void", exact: true }).click();
   await page.keyboard.press("Escape");

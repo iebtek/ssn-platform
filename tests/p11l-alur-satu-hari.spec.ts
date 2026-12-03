@@ -1,3 +1,4 @@
+import { cariDaftarLog, bukaBarisLog } from "./siap-daftar-log";
 import { expect, test } from "@playwright/test";
 import { fixtureSatuHari, peranAlur } from "./p11l-fixture";
 import { simpanRencanaSebagaiOperator } from "./p11o-rencana";
@@ -124,7 +125,12 @@ for (const peran of peranAlur) test(
         const identitas = { nama: f.nama + " Uji", jenis: "Sub Produk", satuan_hasil: "g" };
         const aktivasi = { versi_id: f.acuan.versi_id, alasan_perubahan: "Uji batas hak" };
         await page.goto(ck + "acuan-produksi/");
-        await page.getByRole("searchbox", { name: "Cari produk atau bahan" }).fill(f.nama);
+        const tabelAcuan = page.getByRole("table", { name: "Acuan Produksi", exact: true });
+        await expect(tabelAcuan).toBeVisible();
+        await expect(tabelAcuan).not.toHaveAttribute("aria-busy", "true");
+        const cariAcuan = page.getByRole("searchbox", { name: "Cari produk atau bahan" });
+        await cariAcuan.fill(f.nama);
+        await expect(cariAcuan).toHaveValue(f.nama);
         const ubah = tombol("Ubah " + f.nama);
         await expect(ubah).toBeVisible();
         if (peran === "inventory") {
@@ -187,8 +193,9 @@ for (const peran of peranAlur) test(
       await expect(isi("Jumlah " + f.label[1] + " " + f.nama)).toHaveValue("3");
 
       await page.goto(ck + "log-produksi/");
-      await isi("Cari nomor atau produk").fill(f.nama);
-      await tombol("Catat hasil masak " + f.nama).click();
+      const daftarLog = await cariDaftarLog(page, f.nama);
+      const barisLog = daftarLog.getByRole("row").filter({ hasText: f.nama });
+      await bukaBarisLog(barisLog, "Catat hasil masak " + f.nama);
       const hasilReal = isi("Hasil Real");
       await hasilReal.pressSequentially("100");
       await expect(hasilReal).toHaveValue("100");
@@ -276,7 +283,12 @@ for (const peran of peranAlur) test(
         await page.goto(ck + "penjualan-ke-outlet/?id=" + nota.id);
         await tombol("Void").click();
         const voidNota = page.getByRole("alertdialog");
-        await voidNota.getByLabel("Alasan Void").fill("Uji pembatalan penjualan");
+        const alasan = voidNota.getByLabel("Alasan Void");
+        const teksAlasan = "Uji pembatalan penjualan";
+        await alasan.click();
+        await expect(alasan).toBeFocused();
+        await alasan.pressSequentially(teksAlasan);
+        await expect(alasan).toHaveValue(teksAlasan);
         await voidNota.getByRole("button", { name: "Void dokumen", exact: true }).click();
         await pesan(/dibatalkan\./);
         expect((await stok(kecil.id))[0]?.saldo).toBe(3);

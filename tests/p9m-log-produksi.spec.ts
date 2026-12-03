@@ -1,3 +1,4 @@
+import { cariDaftarLog, bukaBarisLog } from "./siap-daftar-log";
 import { fixtureStatusLog } from "./fixture-produksi-db";
 import { expect, test } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
@@ -7,8 +8,7 @@ test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventor
 test("Daftar Log menampilkan Void sampai disaring oleh filter Status", async ({ page }, info) => {
   const uji = await fixtureStatusLog();
   await page.goto("/central-kitchen/log-produksi/");
-  await page.getByRole("textbox", { name: "Cari nomor atau produk" }).fill(uji.namaSub);
-  const tabel = page.getByRole("table", { name: "Log Produksi" });
+  const tabel = await cariDaftarLog(page, uji.namaSub);
   const baris = tabel.locator("tbody").getByRole("row");
   const selesai = baris.filter({ has: page.getByRole("cell", { name: uji.nomorSelesai, exact: true }) });
   const voidLog = baris.filter({ has: page.getByRole("cell", { name: uji.nomorVoid, exact: true }) });
@@ -32,7 +32,7 @@ test("Daftar Log menampilkan Void sampai disaring oleh filter Status", async ({ 
     await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p9m/log-filter-void-" + lebar + ".png", animations: "disabled" });
   }
 
-  await voidLog.getByRole("button", { name: /^Lihat / }).click();
+  await bukaBarisLog(voidLog, /^Lihat /);
   await expect(page.getByRole("heading", { name: /Log Produksi/ })).toBeVisible();
   await expect(page.getByText("Contoh dibatalkan", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: "Ubah hasil masak" })).toHaveCount(0);

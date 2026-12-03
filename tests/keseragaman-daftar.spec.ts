@@ -1,3 +1,4 @@
+import { tungguDaftarLog } from "./siap-daftar-log";
 import { fixtureStatusLog } from "./fixture-produksi-db";
 import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { expect, test, type Page } from "@playwright/test";
@@ -56,6 +57,7 @@ test("Daftar sidebar CK mengikuti kaki kartu dan tepi kiri Supplier", async ({ p
   for (const { nama, jalur } of daftar) {
     await test.step(nama, async () => {
       await page.goto(jalur);
+      if (jalur === "/central-kitchen/log-produksi/") await tungguDaftarLog(page);
       const judul = utama.getByRole("heading", { level: 1 });
       await expect(judul).toBeVisible();
       await expect(tabel).toBeVisible();

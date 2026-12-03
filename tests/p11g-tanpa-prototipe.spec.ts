@@ -1,3 +1,4 @@
+import { tungguDaftarLog } from "./siap-daftar-log";
 import { mkdir, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
@@ -43,6 +44,7 @@ for (const [slug, judul] of menu) {
       await page.goto("/central-kitchen/" + slug);
       const utama = page.getByRole("main");
       await expect(utama.getByRole("heading", { name: judul, exact: true })).toBeVisible();
+      if (slug === "log-produksi/") await tungguDaftarLog(page);
       if (slug) {
         const tabel = utama.getByRole("table", { name: judul, exact: true });
         await tabel.and(page.locator(':not([aria-busy="true"])')).waitFor();

@@ -1,3 +1,4 @@
+import { tungguDaftarLog } from "./siap-daftar-log";
 import { expect, test } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
@@ -12,6 +13,7 @@ const menu = [
 for (const slug of menu) {
   test("P8e3 · pagination satu baris di " + slug, async ({ page }, info) => {
     await page.goto("/central-kitchen/" + slug + "/");
+    if (slug === "log-produksi") await tungguDaftarLog(page);
     const pagination = page.getByRole("navigation", { name: "Pagination tabel" });
     const pilih = pagination.getByRole("combobox", { name: "Baris per halaman" });
     const berikut = pagination.getByRole("button", { name: "Halaman berikutnya" });

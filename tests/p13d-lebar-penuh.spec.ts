@@ -1,3 +1,4 @@
+import { tungguDaftarLog } from "./siap-daftar-log";
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -65,6 +66,7 @@ async function dataUji() {
 
 async function buka(page: Page, layar: Layar, query = "") {
   await page.goto(menu + layar.rute + "/" + query);
+  if (layar.rute === "log-produksi" && !query) await tungguDaftarLog(page);
   if (layar.tombol) await page.getByRole("button", { name: layar.tombol, exact: true }).click({ timeout: 10_000 });
   if (layar.kartu) return kartu(page, layar.kartu);
   if (layar.pembanding === "harga") return page.getByRole("table", { name: "Harga Produk" }).locator("xpath=../..");
