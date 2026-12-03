@@ -63,6 +63,30 @@ test("P13b · komponen lipat, proporsi, dan pilihan perangkat", async ({ page })
   expect(await page.evaluate((key) => localStorage.getItem(key), kunci)).toBe("0");
 });
 
+for (const tema of ["light", "dark"] as const) {
+  test("P13b · isi kartu berlatar netral · " + tema, async ({ page }) => {
+    await page.addInitScript((nilai) => localStorage.setItem("ssn-theme", nilai), tema);
+    await page.route(rpcJadwal, (route) => route.fulfill({ json: contoh() }));
+    await page.goto(opname);
+    await expect(page.locator("html")).toHaveClass(tema === "dark" ? /\bdark\b/ : /^(?!.*\bdark\b)/);
+    await lipat(page).click();
+    const baris = page.viewportSize()!.width === 360
+      ? kartu(page).getByRole("list", { name: "Rincian jadwal opname" }).getByRole("listitem")
+      : kartu(page).getByRole("table", { name: "Opname hari ini" }).locator("tbody tr");
+    await expect(baris).toHaveCount(7);
+    await expect(baris.first()).toBeVisible();
+    await expect.poll(() => baris.evaluateAll((elemen) => {
+      const contoh = document.createElement("div");
+      contoh.style.backgroundColor = "var(--card)";
+      document.body.append(contoh);
+      const netral = getComputedStyle(contoh).backgroundColor;
+      contoh.remove();
+      return netral !== "rgba(0, 0, 0, 0)" &&
+        elemen.every((el) => getComputedStyle(el).backgroundColor === netral);
+    })).toBe(true);
+  });
+}
+
 test("P13b · kartu tetap bisa dilipat tanpa penyimpanan dan hilang di Stok Terbuang", async ({ page }) => {
   await page.addInitScript((key) => {
     for (const metode of ["getItem", "setItem"] as const) {
@@ -245,32 +269,39 @@ async function banding(asli: Locator, mock: Locator, kanvas: Page, nama: string,
 }
 
 test("P13b · tangkapan banding mockup", async ({ page, context, browserName }) => {
-  test.skip(process.env.P13B_GAMBAR !== "1" || browserName !== "chromium");
+  const hanyaDibuka = process.env.P13B_GAMBAR === "dibuka";
+  test.skip((!hanyaDibuka && process.env.P13B_GAMBAR !== "1") || browserName !== "chromium");
   const lebar = page.viewportSize()!.width;
   const hp = lebar === 360;
   const mock = await context.newPage();
   const kanvas = await context.newPage();
   await mock.goto(pathToFileURL(resolve("docs/modul/produksi-ck/referensi-opname-hari-ini/mockup-opname-hari-ini.html")).href);
-  await mock.addStyleTag({ content: "#kartu-laptop [hidden], #hp-tutup [hidden], #hp-draf [hidden] { display: none !important }" });
-  const uji = await api();
+  await mock.addStyleTag({ content: `
+    #kartu-laptop [hidden], #hp-tutup [hidden], #hp-draf [hidden] { display: none !important }
+    #kartu-laptop .tb, #hp-buka .gulir { background: var(--card); }
+    #hp-buka .gulir { padding-inline: 12px; margin-inline: 16px; border: 1px solid var(--border); border-radius: 8px; }
+  ` });
   const dataMock = contoh(true);
-  const buatBahan = (nama: string, unit: string, tambahan?: { satuan: string; konversi_ke_dasar: number }) =>
-    uji.rpc<string>("ck_simpan_bahan", {
-      nama: nama + " " + uji.kode, sku: "P13B-" + uji.kode + "-" + nama.replaceAll(" ", "-"),
-      satuan: [{ satuan: unit, konversi_ke_dasar: 1 }, ...(tambahan ? [tambahan] : [])],
-    });
-  const f = await fixtureProduksi(100, "Saus Sambal");
-  const g = await fixtureProduksi(100, "Dimsum Ayam");
-  const id = [
-    await buatBahan(dataMock.baris[0].nama, "g", { satuan: "kg", konversi_ke_dasar: 1000 }),
-    f.produkId,
-    await buatBahan(dataMock.baris[2].nama, "pcs", { satuan: "dus", konversi_ke_dasar: 100 }),
-    await buatBahan(dataMock.baris[3].nama, "kg"),
-    g.produkId,
-    await buatBahan(dataMock.baris[5].nama, "lembar"),
-    await buatBahan(dataMock.baris[6].nama, "kg"),
-  ];
-  id.forEach((item, i) => { dataMock.baris[i].item_id = item; });
+  if (!hanyaDibuka) {
+    const uji = await api();
+    const buatBahan = (nama: string, unit: string, tambahan?: { satuan: string; konversi_ke_dasar: number }) =>
+      uji.rpc<string>("ck_simpan_bahan", {
+        nama: nama + " " + uji.kode, sku: "P13B-" + uji.kode + "-" + nama.replaceAll(" ", "-"),
+        satuan: [{ satuan: unit, konversi_ke_dasar: 1 }, ...(tambahan ? [tambahan] : [])],
+      });
+    const f = await fixtureProduksi(100, "Saus Sambal");
+    const g = await fixtureProduksi(100, "Dimsum Ayam");
+    const id = [
+      await buatBahan(dataMock.baris[0].nama, "g", { satuan: "kg", konversi_ke_dasar: 1000 }),
+      f.produkId,
+      await buatBahan(dataMock.baris[2].nama, "pcs", { satuan: "dus", konversi_ke_dasar: 100 }),
+      await buatBahan(dataMock.baris[3].nama, "kg"),
+      g.produkId,
+      await buatBahan(dataMock.baris[5].nama, "lembar"),
+      await buatBahan(dataMock.baris[6].nama, "kg"),
+    ];
+    id.forEach((item, i) => { dataMock.baris[i].item_id = item; });
+  }
   let mode: "normal" | "draf" | "kosong" = "normal";
   await page.route(rpcJadwal, (route) => {
     const data = mode === "kosong" ? { ...dataMock, tanggal: "2026-12-04", baris: [] } : mode === "draf" ? {
@@ -293,6 +324,12 @@ test("P13b · tangkapan banding mockup", async ({ page, context, browserName }) 
     const laptop = mock.locator("#kartu-laptop");
     const lipatMock = laptop.getByRole("button", { name: "Buka atau tutup daftar opname hari ini" });
     if (await lipatMock.getAttribute("aria-expanded") === "true") await lipatMock.click();
+    if (hanyaDibuka) {
+      await lipat(page).click();
+      if (!hp) await lipatMock.click();
+      await simpan(kartu(page), hp ? "#hp-buka" : "#kartu-laptop", "dibuka");
+      continue;
+    }
     await simpan(kartu(page), hp ? "#hp-tutup" : "#kartu-laptop", "tertutup");
     if (!hp) {
       await lipat(page).click();
