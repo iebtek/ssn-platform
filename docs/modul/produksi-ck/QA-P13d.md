@@ -6,3 +6,11 @@
 - Typecheck, lint, unit, dan build lokal lulus. Uji perangkat fisik dan Staging belum dijalankan.
 
 Regresi terkait lulus 24/24 di Chromium 360/1280 dan WebKit 360, termasuk CRUD Bahan Baku, Supplier, dan Pembeli, alur PO/Faktur dan stok, Inventori detail, serta cetak PO, Faktur, dan Opname.
+
+## Regresi CI gabungan 47047752192
+
+Perubahan kelas lebar P13d tidak masuk jalur tampilan Log Produksi. Enam ulangan P8b di WebKit 360 lulus tanpa gangguan terkontrol. Saat respons kartu Produksi hari ini ditahan di WebKit 360, tombol aksi Log turun dari y=691 ke y=766 setelah respons dilepas. Lebar halaman tetap 360 px. Melepas klik di posisi awal gagal membuka detail, sedangkan klik setelah kartu siap membuka Packing ke-1.
+
+Tes P8b kini memilih baris di tabel Log yang tepat dan menunggu penyegaran kartu serta tabel selesai sebelum mengklik. Semua cek hasil masak, packing, dan selesai tetap dijalankan.
+
+Regresi final P8b dan penjaga P13d lulus 9 cek dalam tiga proyek. Enam kombinasi penjaga dilewati sesuai pembagian ukuran Chromium yang sudah ada. CI gabungan belum diverifikasi ulang.
