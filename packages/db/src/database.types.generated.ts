@@ -453,6 +453,9 @@ isOneToOne: false
               "awal": number,"item_id": string,"jenis_item": string,"keluar": number,"masuk": number,"saldo_akhir": number,"selisih_hitung": number,"selisih_opname": number,"telat_input": number,"faktur": number,"hasil_produksi": number,"terbuang": number,"pakai_produksi": number,"terjual": number
             }[]
                            },
+"ck_opname_hari_ini":
+{ Args: { "p_tanggal"?: string }; Returns: Json
+                           },
 "ck_simpan_bahan":
 { Args: { "data": Json }; Returns: string
                            },
@@ -470,6 +473,9 @@ isOneToOne: false
                            },
 "ck_simpan_terbuang":
 { Args: { "data": Json }; Returns: Json
+                           },
+"ck_ubah_jadwal_opname_produk":
+{ Args: { "p_jadwal": Json,"p_produk_id": string }; Returns: undefined
                            },
 "ck_void_faktur":
 { Args: { "data": Json }; Returns: Json
