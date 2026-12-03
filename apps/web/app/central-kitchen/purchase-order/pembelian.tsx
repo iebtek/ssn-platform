@@ -14,6 +14,7 @@ import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { usePagingDetail } from "../_bersama/paging-detail";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { Daftar } from "./daftar";
+import { formHalaman } from "../_bersama/kelas-tabel";
 
 import { bisaFaktur, aksiDok, hariIni, hapusDraf, barisDok, barisPO, katalog, daftarPO as ambilPO, masterPembelian, type AksiDok, type Baris, type Dok, type Jenis, type Katalog } from "./data";
 
@@ -617,9 +618,12 @@ function usePembelian({
   const pemasok = data?.supplier.find((s) => s.id === dok.supplier);
   const tindakan = aksiDok(jenis, dok);
   const kolomBarang = [faktur ? "Produk" : "Bahan", faktur ? "Harga Beli (Rp)" : "Harga Satuan (Rp)", "Satuan", faktur ? "Diterima" : "Jumlah", ...(dariPO ? ["Sisa"] : []), faktur ? "Total (Rp)" : "Subtotal (Rp)"];
+  const muatFaktur = faktur && id === null && poAwal === null
+    ? { galat: galatMuat, coba: ulangMuat }
+    : undefined;
   const umpan = (
     <>
-      {galatMuat && <GalatMuat galat={galatMuat} coba={ulangMuat} />}
+      {galatMuat && !(muatFaktur && layar === "daftar") && <GalatMuat galat={galatMuat} coba={ulangMuat} />}
       {galat && aksiMuat ? <GalatMuat galat={galat} coba={aksiMuat.ulang} /> : galat && (
         <p
           ref={info}
@@ -661,7 +665,7 @@ function usePembelian({
     },
     aksiMuat, baru, buka, calon, data, galat, galatMuat, id,
     jenis, judul, kembaliKe, kolomBarang, labelKembali, layar, menyegarkan,
-    pembungkus, poAwal, sibuk, status, umpan,
+    pembungkus, poAwal, sibuk, status, umpan, muatFaktur,
   };
 }
 
@@ -672,7 +676,7 @@ function LayarPembelian(props: Parameters<typeof usePembelian>[0]) {
     isian,
     aksiMuat, baru, buka, calon, data, galat, galatMuat, id,
     jenis, judul, kembaliKe, kolomBarang, labelKembali, layar, menyegarkan,
-    pembungkus, poAwal, sibuk, status, umpan,
+    pembungkus, poAwal, sibuk, status, umpan, muatFaktur,
   } = usePembelian(props);
   if ((id !== null || poAwal !== null) && !data) {
     return (
@@ -695,7 +699,7 @@ function LayarPembelian(props: Parameters<typeof usePembelian>[0]) {
       className={
         layar === "daftar"
           ? "flex min-h-0 min-w-0 flex-1 flex-col gap-4"
-          : "-mb-4 flex w-full min-w-0 max-w-invoice flex-1 flex-col gap-4"
+          : formHalaman + " min-w-0"
       }
     >
       <div className={layar === "daftar" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
@@ -709,6 +713,7 @@ function LayarPembelian(props: Parameters<typeof usePembelian>[0]) {
           memuat={menyegarkan && !galatMuat}
           status={status}
           sibuk={sibuk}
+          muatFaktur={muatFaktur}
         />
       </div>
       {aksiMuat?.sibuk && aksiMuat.kerangka && <KerangkaMuat kolom={kolomBarang} />}

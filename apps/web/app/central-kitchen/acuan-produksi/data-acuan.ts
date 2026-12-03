@@ -1,6 +1,7 @@
 "use client";
 
 import { db, galatKoneksiCK, pesanGalatCK } from "@ssn/db";
+import type { JadwalOpname } from "@ssn/domain";
 import type { Kategori } from "../_bersama/atur-kategori";
 import { bahanCK, kategoriCK, satuanDasarCK, semua } from "../_bersama/master-ck";
 import { useMuatDaftar } from "../_bersama/muat";
@@ -53,6 +54,7 @@ type VersiDB = {
 type ProdukDB = {
   id: string; kode: string; nama: string; kategori_id: string | null; jenis_produk: Produk["jenis"];
   satuan_hasil: string; status: string; hasil_real_awal: number | null; versi: VersiDB[];
+  frekuensi_opname?: JadwalOpname | null;
 };
 type PackingDB = {
   id: string; kode: string; nama: string; satuan_kemasan_id: string; status: string; modal: number | null;
@@ -79,10 +81,17 @@ export async function mutasiAcuan<K extends keyof RPC>(nama: K, data: unknown) {
   return hasil;
 }
 
+export async function simpanJadwalOpname(id: string, jadwal: JadwalOpname | null) {
+  const { error } = await db().rpc("ck_ubah_jadwal_opname_produk", { p_produk_id: id, p_jadwal: jadwal });
+  if (error) throw new Error(pesanGalatCK(error));
+  window.dispatchEvent(new Event("ssn:mutasi-ck"));
+}
+
 function produkUI(p: ProdukDB): Produk {
   return {
     id: p.id, kode: p.kode, nama: p.nama, kategoriId: p.kategori_id ?? "", jenis: p.jenis_produk,
     satuan: p.satuan_hasil, aktif: p.status === "aktif", hasilRealAwal: p.hasil_real_awal ?? undefined,
+    jadwalOpname: p.frekuensi_opname ?? null,
     versi: p.versi.map((v) => ({
       id: v.id, nomor: v.nomor, status: v.status, hasil: v.hasil_standar ?? NaN,
       addCost: v.biaya_tambahan_pct ?? 0, toleransi: v.toleransi_waste_pct ?? 5,

@@ -5,7 +5,7 @@ import { DialogHapus } from "../_bersama/dialog-konfirmasi";
 import { useState } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { TombolAksi, ikonAksi } from "../_bersama/tombol-aksi";
-import { alasanHapusAcuan, formatNumber, validasiResepAcuan } from "@ssn/domain";
+import { alasanHapusAcuan, formatNumber, validasiResepAcuan, type JadwalOpname } from "@ssn/domain";
 import { useAkses } from "../../masuk/sesi";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { Input } from "../../gaya/b/_ui/input";
@@ -20,7 +20,7 @@ import { judulHalaman, TabelCK } from "../_bersama/tabel";
 import { GalatMuat } from "../_bersama/muat";
 import { DetailResep } from "./detail";
 import { cariNama, UmpanAcuan } from "./form";
-import { bacaProduk, mutasiAcuan, useDaftarPacking, useDaftarProduk, useKategoriProduk, useKatalogAcuan,
+import { bacaProduk, mutasiAcuan, simpanJadwalOpname, useDaftarPacking, useDaftarProduk, useKategoriProduk, useKatalogAcuan,
   useRincianProduk, useSatuanKemasan } from "./data-acuan";
 import { DialogImporResep } from "./impor";
 import { ambilDraf, type Produk, type Versi } from "./resep";
@@ -71,6 +71,12 @@ export default function AcuanProduksi() {
     setCetak(false);
     setGalat("");
     setPesan("");
+  }
+  async function ubahJadwal(id: string, jadwalOpname: JadwalOpname | null) {
+    await simpanJadwalOpname(id, jadwalOpname);
+    setDetail((asal) => asal?.produk.id === id ? { ...asal, produk: { ...asal.produk, jadwalOpname } } : asal);
+    setGalat("");
+    setPesan("Jadwal opname tersimpan");
   }
   async function bukaTersimpan(item: Produk, versi?: Versi, edit = false) {
     if (sibuk) return;
@@ -243,6 +249,7 @@ export default function AcuanProduksi() {
   return <div className="flex min-w-0 flex-1 flex-col gap-4">
     {detail ? <DetailResep key={detail.produk.id + ":" + detail.versi.nomor + ":" + detail.edit} {...detail} semua={produk} bahanMaster={bahan} namaVarian={namaVarian} satuanKemasan={satuan} packing={packing} kategori={kategori} segarkan={segarkan} umpan={umpan}
       kembali={() => buka()} bukaVersi={(versi) => buka(detail.produk, versi)}
+      simpanJadwal={bolehAktifkan && detail.produk.kode ? (jadwal) => ubahJadwal(detail.produk.id, jadwal) : undefined}
       ubahProduk={(patch) => setDetail((asal) => asal && { ...asal, produk: { ...asal.produk, ...patch } })}
       ubahVersi={(patch) => setDetail((asal) => asal && { ...asal, versi: { ...asal.versi, ...patch } })}
       aksi={<>

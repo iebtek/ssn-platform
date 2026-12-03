@@ -95,3 +95,43 @@ export function ringkasJadwalOpname(j: JadwalOpname) {
     : "";
   return `Setiap ${formatNumber(j.setiap)} ${j.periode}${pada ? " pada " + pada : ""}.`;
 }
+
+export type BarisOpnameHariIni = {
+  jenis_item: "bahan" | "produk";
+  item_id: string;
+  nama: string;
+  kategori: string | null;
+  jadwal: JadwalOpname;
+  terakhir: string | null;
+  draf_nomor: string | null;
+};
+
+export type DataOpnameHariIni = {
+  tanggal: string;
+  baris: BarisOpnameHariIni[];
+  draf: { id: string; nomor: string } | null;
+};
+
+const urutanStatus = { terlewat: 0, belum: 1, draf: 2, sudah: 3 } as const;
+export type StatusOpnameHariIni = keyof typeof urutanStatus;
+const urutanNama = new Intl.Collator("id", { sensitivity: "base" });
+
+export function susunOpnameHariIni(data: DataOpnameHariIni, hari: string) {
+  const hitung = { sudah: 0, draf: 0, belum: 0, terlewat: 0, target: 0 };
+  const baris = data.baris.flatMap((r): (BarisOpnameHariIni & {
+    status: StatusOpnameHariIni; jadwalTerlewat?: string;
+  })[] => {
+    // Jadwal Bahan Baku lama dapat berasal dari impor.
+    if (!Array.isArray(r.jadwal.hari)) return [];
+    const jatuh = jadwalOpnameSampai(r.jadwal, hari);
+    const hariIni = jatuh === hari;
+    const jadwalTerlewat = jatuh && !hariIni && (!r.terakhir || r.terakhir < jatuh) ? jatuh : undefined;
+    if (!hariIni && !jadwalTerlewat) return [];
+    if (hariIni) hitung.target++;
+    const status = r.terakhir === hari ? "sudah" : r.draf_nomor ? "draf" : jadwalTerlewat ? "terlewat" : "belum";
+    hitung[status]++;
+    return [{ ...r, status, ...(jadwalTerlewat ? { jadwalTerlewat } : {}) }];
+  });
+  baris.sort((a, b) => urutanStatus[a.status] - urutanStatus[b.status] || urutanNama.compare(a.nama, b.nama));
+  return { baris, hitung };
+}

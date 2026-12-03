@@ -2,6 +2,7 @@ import { BarisKerangka, GarisMemuat } from "../_bersama/muat";
 import { BilahFilter } from "../_bersama/bilah-filter";
 import { Pagination } from "../_bersama/pagination";
 import { useState, type ReactNode, type UIEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import { ArrowDownUp } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { TombolAksi, ikonAksi } from "../_bersama/tombol-aksi";
@@ -16,6 +17,7 @@ import { Status } from "../_bersama/status";
 import { SelBarang } from "../_bersama/sel-barang";
 import { formatNumber } from "@ssn/domain";
 import { aksiDok, type AksiDok, type Jenis, type Katalog, type Dok } from "./data";
+import { KartuPOBelumDifaktur, type MuatDaftarFaktur } from "./kartu-po-belum-difaktur";
 
 const aksiBaris = {
   lihat: { label: "Lihat detail", icon: ikonAksi.lihat },
@@ -44,10 +46,12 @@ export function Daftar({
   pilihAksi,
   umpan,
   memuat,
+  muatFaktur,
 }: {
   jenis: Jenis;
   umpan: ReactNode;
   memuat: boolean;
+  muatFaktur?: MuatDaftarFaktur;
   judul: string;
   data?: Katalog;
   status: string[];
@@ -55,9 +59,11 @@ export function Daftar({
   buat: () => void;
   pilihAksi: (d: Dok, aksi: AksiDok) => void;
 }) {
+  const params = useSearchParams();
   const [search, setSearch] = useState(""),
     [supplier, setSupplier] = useState<string[]>([]),
-    [pilihStatus, setStatus] = useState<string[]>([]);
+    [pilihStatus, setStatus] = useState<string[]>(() =>
+      jenis === "po" ? status.filter((nilai) => params.getAll("status").includes(nilai)) : []);
   const [awal, setAwal] = useState(""),
     [akhir, setAkhir] = useState("");
   const [page, setPage] = useState(1),
@@ -97,6 +103,8 @@ export function Daftar({
         <TombolAksi aksi="tambah" utama disabled={!data || sibuk} onClick={buat}>Buat dokumen</TombolAksi>
       </div>
       {umpan}
+      {muatFaktur && <KartuPOBelumDifaktur daftar={data?.daftar ?? []}
+        lanjutkan={(draf) => pilihAksi(draf, "ubah")} sibuk={sibuk} muatDaftar={muatFaktur} />}
       <div className="flex min-h-0 flex-1 flex-col gap-4">
         <BilahFilter
           label="Pencarian dan filter dokumen"

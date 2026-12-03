@@ -18,9 +18,10 @@ import { statusLog, tanggalID, type Rencana } from "./sesi";
 import { daftarLog, daftarRencana, dataBarang, detailLog, katalogKosong, muatKatalog, type KatalogProduksi } from "./data";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../_bersama/muat";
 
+import { KartuProduksi } from "./kartu-produksi";
 import { badge, LencanaLog, type StatusLog } from "./lencana";
 
-type Dipilih = { logId?: string; rencana?: Rencana };
+type Dipilih = { logId?: string; rencana?: Rencana; packingLangsung?: boolean };
 
 export default function LogProduksi() {
   const daftar = useMuatDaftar(daftarLog, "produksi:log");
@@ -76,6 +77,14 @@ export default function LogProduksi() {
         <ikonAksi.tambah aria-hidden="true" /> Di luar rencana
       </Button>
     </header>
+    <KartuProduksi buka={(aksi) => {
+      master.segarkan();
+      if (aksi.jenis === "masak") {
+        const sisaBatch = Math.max(0, aksi.rencana.batch - (aksi.rencana.batchVoid ?? 0) -
+          (dimasak.get(aksi.rencana.id) ?? 0));
+        setEdit({ rencana: daftar.data ? { ...aksi.rencana, sisaBatch } : aksi.rencana });
+      } else setEdit({ logId: aksi.id, packingLangsung: aksi.jenis === "packing" });
+    }} />
     <TabelCK judul="Log Produksi" kolom={["Nomor", "Tanggal masak", "Produk", "Batch", "Hasil", "Kelayakan", "Status"]} kolomAngka={["Batch", "Hasil"]}
       aksi page={halaman} setPage={setHalaman}
       cari={<Input aria-label="Cari nomor atau produk" placeholder="Cari nomor atau produk…" value={cari}
@@ -104,7 +113,7 @@ function BukaLog({ pilihan, master, rencana, kembali, bukaTersimpan }: {
     {detail.galat || master.galat ? <GalatMuat galat={detail.galat ?? master.galat!}
       coba={() => { detail.muat(); master.muat(); }} ulangGalatBiasa /> : <GarisMemuat />}
   </section>;
-  return <FormLog awal={detail.data} rencana={pilihan.rencana} katalog={master.data}
+  return <FormLog awal={detail.data} packingLangsung={pilihan.packingLangsung} rencana={pilihan.rencana} katalog={master.data}
     rencanaDisimpan={rencana.find((r) => r.id === detail.data?.rencanaId)} kembali={kembali}
     bukaTersimpan={bukaTersimpan} segarkanKatalog={master.segarkan} memuat={master.menyegarkan || (!!id && detail.menyegarkan)} />;
 }

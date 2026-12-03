@@ -234,6 +234,15 @@ for (const tema of ["terang", "gelap"]) {
     const daftarRencana = page.getByRole("table", { name: "Rencana Produksi", exact: true });
     const cariRencana = page.getByRole("textbox", { name: "Cari tanggal atau produk" });
     const cariLog = page.getByRole("textbox", { name: "Cari nomor atau produk" });
+    const daftarLog = page.getByRole("table", { name: "Log Produksi", exact: true });
+    async function bukaBarisLog(baris: Locator, namaAksi: string) {
+      await expect(daftarLog).toBeVisible();
+      // Kartu di atas tabel dapat mendorong baris turun saat datanya selesai dimuat.
+      await expect(page.getByRole("region", { name: "Produksi hari ini", exact: true })
+        .getByRole("button", { name: "Segarkan", exact: true })).toBeEnabled();
+      await expect(daftarLog).not.toHaveAttribute("aria-busy", "true");
+      await baris.getByRole("button", { name: namaAksi, exact: true }).click();
+    }
     const rencanaHariIni = daftarRencana.getByRole("row").filter({ hasText: "Berjalan" }).filter({ hasText: uji.kode });
     await expect(page.getByRole("status").filter({ hasText: "Memuat dokumen…" })).toBeHidden({ timeout: 15_000 });
     await cariRencana.fill(uji.kode);
@@ -434,8 +443,8 @@ for (const tema of ["terang", "gelap"]) {
     await tangkap("log-luar-rencana");
     await aksi("Batal").click();
 
-    const logAdonan = page.getByRole("row").filter({ hasText: adonan });
-    await logAdonan.getByRole("button", { name: "Lihat " + adonan }).click();
+    const logAdonan = daftarLog.getByRole("row").filter({ hasText: adonan });
+    await bukaBarisLog(logAdonan, "Lihat " + adonan);
     await expect(page.getByText("Jenis produk ini adalah Sub Produk. Hasil layak langsung masuk stok.")).toBeVisible();
     await expect(page.getByText(/curah/i)).toHaveCount(0);
     await expect(aksi("Simpan packing")).toHaveCount(0);
@@ -450,8 +459,8 @@ for (const tema of ["terang", "gelap"]) {
     await expect(page.getByRole("status").filter({ hasText: "Koreksi hasil masak tersimpan" })).toBeVisible();
     await expect(page.locator("[data-ringkasan]")).toContainText("24.500 g");
     await aksi("Batal").click();
-    const rencana = page.getByRole("row").filter({ hasText: minyak }).filter({ hasText: "Belum dicatat" });
-    await rencana.getByRole("button", { name: "Catat hasil masak " + minyak }).click();
+    const rencana = daftarLog.getByRole("row").filter({ hasText: minyak }).filter({ hasText: "Belum dicatat" });
+    await bukaBarisLog(rencana, "Catat hasil masak " + minyak);
     await expect(kartuBahan.getByText(minyak, { exact: true })).toBeVisible();
     await expect(pilihProduk).toHaveCount(0);
     await layout(page, lebar, lebar === 1280);
@@ -478,8 +487,8 @@ for (const tema of ["terang", "gelap"]) {
     await kirim("Simpan hasil masak");
     await posisiPesan(page.getByRole("status").filter({ hasText: "tersimpan sebagai Dimasak" }));
     await aksi("Batal").click();
-    await page.getByRole("row").filter({ hasText: minyak }).filter({ hasText: "Dimasak" })
-      .getByRole("button", { name: "Lihat " + minyak }).click();
+    await bukaBarisLog(daftarLog.getByRole("row").filter({ hasText: minyak }).filter({ hasText: "Dimasak" }),
+      "Lihat " + minyak);
     await expect(page.getByRole("heading", { name: "Packing ke-1" })).toBeVisible();
     await bilahMenempel();
     await warnaBaris(page.getByRole("table", { name: "Packing ke-1" }));
@@ -670,7 +679,7 @@ for (const tema of ["terang", "gelap"]) {
     await expect(rencanaHariIni).toContainText("3/3 batch");
     await menuProduksi(page, "Log Produksi");
     await cariLog.fill(uji.kode);
-    await logAdonan.getByRole("button", { name: "Lihat " + adonan }).click();
+    await bukaBarisLog(logAdonan, "Lihat " + adonan);
     await aksi("Selesaikan Log").click();
     await expect(page.getByRole("alertdialog")).toContainText("24.500 g tercatat sebagai stok Sub Produk");
     await aksi("Selesaikan").click();

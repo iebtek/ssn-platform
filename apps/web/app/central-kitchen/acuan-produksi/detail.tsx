@@ -3,7 +3,8 @@
 import { LabelBarangHP } from "../_bersama/kartu-barang-hp";
 import { useState, type ReactNode } from "react";
 import { Button } from "@ssn/ui/components/button";
-import { formatNumber, modalKemasanVersiAcuan, selisihModalAcuan, subtotalModalAcuan, nilaiResepAcuan } from "@ssn/domain";
+import { formatNumber, modalKemasanVersiAcuan, selisihModalAcuan, subtotalModalAcuan, nilaiResepAcuan,
+  ringkasJadwalOpname, type JadwalOpname } from "@ssn/domain";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { Input } from "../../gaya/b/_ui/input";
 import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
@@ -12,6 +13,7 @@ import { formatTanggal } from "../_bersama/isian";
 import { Status } from "../_bersama/status";
 import { TableCell, TableRow, TeksSel } from "../_bersama/tabel-dasar";
 import { BilahAcuan, DuaKolom } from "../_bersama/dua-kolom";
+import { DialogJadwalOpname } from "../_bersama/dialog-jadwal-opname";
 import { Angka, DialogAtur, HapusBaris, hargaDalamSatuan, Kartu, Kembali, NamaBaris, NamaIsian,
   PilihIsian, RincianModal, rupiah, selBeku, StatusIsian, TabelIsian, TombolAtur } from "./form";
 import type { Sumber } from "./data-acuan";
@@ -49,7 +51,7 @@ function modalKemasanTampil(versi: Versi, baris: Versi["kemasan"][number],
 const angka = (nilai: number, satuan: string) => Number.isFinite(nilai)
   ? formatNumber(nilai) + (satuan && satuan !== "%" ? " " : "") + satuan : "—";
 
-export function DetailResep({ produk, versi, semua, packing, kategori, bahanMaster, namaVarian, satuanKemasan, segarkan, edit, aksi, umpan, kembali, ubahProduk, ubahVersi, bukaVersi }: {
+export function DetailResep({ produk, versi, semua, packing, kategori, bahanMaster, namaVarian, satuanKemasan, segarkan, edit, aksi, umpan, kembali, ubahProduk, ubahVersi, bukaVersi, simpanJadwal }: {
   produk: Produk; versi: Versi; semua: Produk[]; packing: Packing[]; edit: boolean; aksi: ReactNode;
   umpan: ReactNode;
   kategori: Kategori[]; bahanMaster: Sumber[]; namaVarian: Map<string, string>; satuanKemasan: Kategori[]; segarkan: () => void;
@@ -57,6 +59,7 @@ export function DetailResep({ produk, versi, semua, packing, kategori, bahanMast
   ubahProduk: (patch: Partial<Produk>) => void;
   ubahVersi: (patch: Partial<Versi>) => void;
   bukaVersi: (versi: Versi) => void;
+  simpanJadwal?: (jadwal: JadwalOpname | null) => Promise<void>;
 }) {
   const [atur, setAtur] = useState<"bahan" | "kemasan">();
   const [aturKategori, setAturKategori] = useState(false);
@@ -149,6 +152,17 @@ export function DetailResep({ produk, versi, semua, packing, kategori, bahanMast
             ubah={edit ? (jenis) => ubahProduk({ jenis: jenis === "Sub Produk" ? jenis : "Produk" }) : undefined} />
           <StatusIsian aktif={produk.aktif} />
         </div>
+        {produk.jenis === "Produk" && <div data-jadwal-opname
+          className="flex flex-wrap items-center justify-between gap-3 border-t border-dashed pt-3.5">
+          <div className="min-w-0 space-y-0.5">
+            <p className="font-medium">Jadwal opname (Belum dikemas)</p>
+            <p className="text-[13px] text-muted-foreground">
+              {produk.jadwalOpname ? ringkasJadwalOpname(produk.jadwalOpname) : "Belum dijadwalkan"}
+            </p>
+            <p className="text-[13px] text-muted-foreground">Langsung tersimpan, tidak membuat versi resep baru. Bahan packing mengikuti jadwal masing-masing di Bahan Baku.</p>
+          </div>
+          {simpanJadwal && <DialogJadwalOpname namaProduk={produk.nama} nilai={produk.jadwalOpname ?? null} simpan={simpanJadwal} />}
+        </div>}
       </Kartu>
       <Kartu judul="Bahan masak" keterangan="untuk 1 batch"
         aksi={edit && <TombolAtur anak="Atur Bahan" aksi={() => setAtur("bahan")} />}>

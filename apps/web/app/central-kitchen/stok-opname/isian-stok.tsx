@@ -3,7 +3,7 @@ import { Fragment, type ReactNode } from "react";
 import { KartuBarangHP, LabelBarangHP } from "../_bersama/kartu-barang-hp";
 import { SatuanTersimpan } from "../_bersama/isian";
 import { GarisMemuat } from "../_bersama/muat";
-import { Trash2 } from "lucide-react";
+import { CalendarDays, Trash2 } from "lucide-react";
 import { toBase, parseNonNegativeNumber } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import { TombolAksi } from "../_bersama/tombol-aksi";
@@ -87,19 +87,20 @@ function NilaiTersimpan({ label, nilai }: { label: string; nilai: string }) {
   );
 }
 
-import { kunciOpname } from "./kelompok-opname";
+import { kunciOpname, pilihKelompokOpname } from "./kelompok-opname";
 import { RincianOpname } from "./rincian-opname";
 import type { IsianStokProps } from "./layar";
 
 export default function IsianStok({
     aksi, batalEdit, cariDetail, catatan, dialog, doc,
     edit, form, galatBaris, isi, items,
-    katalogData, kategori, kembali, kirim, map, nama,
+    katalogData, kategori, kembali, kirim, map, nama, tandaJadwal,
     pesan, pilih, q, qDetail, rows, saldoTanggal, setCatatan,
     setDialog, setFotoWajib, setGalat, setKategori, setPilih, setQ, setRows,
     setTanggal, sibuk, so, tanggal, tanggalSaldo, ubah,
 }: IsianStokProps & { batalEdit: () => void }) {
   const otomatisQC = doc?.otomatis_qc;
+  const jumlahJadwal = tandaJadwal ? new Set(rows.map((r) => kunciOpname(r.id, map)).filter((id) => tandaJadwal.has(id))).size : 0;
   const active = items.filter((b) => b.bolehPilih && (!so || kunciOpname(b.id, map) === b.id)),
     namaPilihan = (b: (typeof items)[number]) => !so && b.produkUtama ? b.nama + " · Belum dikemas" : b.nama,
     hitungBarang = (baris: { id: string }[]) => new Set(baris.map(({ id }) => so ? kunciOpname(id, map) : id)).size,
@@ -160,8 +161,13 @@ export default function IsianStok({
       {edit ? (
         <>
           <Card className={kartu}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className={jumlahJadwal > 0
+              ? "grid grid-cols-[1fr_auto] items-center gap-2 sm:grid-cols-[auto_1fr_auto]"
+              : "flex flex-wrap items-center justify-between gap-2"}>
               <h2 className="text-base font-semibold">Rincian Barang</h2>
+                {jumlahJadwal > 0 && <span className="col-span-full row-start-2 inline-flex w-fit items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs sm:col-span-1 sm:col-start-2 sm:row-start-1">
+                  <CalendarDays aria-hidden className="size-3.5" />{angka(jumlahJadwal)} dari jadwal hari ini
+                </span>}
               <TombolAksi
                 aksi="tambah"
                 onClick={() => {
@@ -175,7 +181,7 @@ export default function IsianStok({
                 Atur Barang
               </TombolAksi>
             </div>
-            {so ? <RincianOpname barang={map} rows={rows} saldo={saldoTanggal.data} galat={galatBaris} ubah={ubah}
+            {so ? <RincianOpname barang={map} rows={rows} tandaJadwal={tandaJadwal} saldo={saldoTanggal.data} galat={galatBaris} ubah={ubah}
               hapus={(id) => setRows((rs) => rs.filter((r) => kunciOpname(r.id, map) !== id))} /> : <TabelBarangStok
               edit
               nama="Rincian Barang"
@@ -452,14 +458,10 @@ export default function IsianStok({
             <Button
               onClick={() => {
                 const berikut = pilih.flatMap((k) => {
-                  const lama = rows.filter((r) => (so ? kunciOpname(r.id, map) : r.id) === k);
+                  if (so) return pilihKelompokOpname(k, map, rows);
+                  const row = rows.find((r) => r.id === k);
                   const barang = map.get(k);
-                  if (!barang?.bolehPilih) return lama;
-                  const anggota = so && barang.produkUtama
-                    ? [barang, ...items.filter((v) => v.bolehPilih && v.indukId === k)]
-                    : [barang];
-                  return [...anggota.map((b) => lama.find((r) => r.id === b.id) ?? baru(b)),
-                    ...lama.filter((r) => !anggota.some((b) => b.id === r.id))];
+                  return row ? [row] : barang?.bolehPilih ? [baru(barang)] : [];
                 });
                 setRows(berikut);
                 setDialog("");

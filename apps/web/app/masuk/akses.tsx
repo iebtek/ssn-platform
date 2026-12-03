@@ -6,6 +6,7 @@ import Link from "next/link";
 import { areaPeran, centralKitchen, menuItems, menuPath, outlet, type Workspace } from "../gaya/workspaces";
 import { WorkspaceShell } from "../_kerangka/workspace-shell";
 import { WorkspaceShell as KerangkaPrototipe } from "../gaya/workspace-shell";
+import { alamatLayarProduksi } from "../central-kitchen/log-produksi/alamat";
 import { GalatMuat } from "../central-kitchen/_bersama/muat";
 
 import { idSesi, pantauAktivitas } from "./aktivitas-sesi";
@@ -13,6 +14,7 @@ import { AksesContext, tujuan, type Akses } from "./sesi";
 
 function areaHalaman(areas: Workspace[], pathname: string) {
   const path = pathname.endsWith("/") ? pathname : pathname + "/";
+  if (path === alamatLayarProduksi) return areas.find((a) => a.slug === centralKitchen.slug);
   if (path === "/gaya/" || path === "/gaya/b/") return areas.find((a) => a.slug === centralKitchen.slug);
   return areas.find((a) => menuPath(a, a.home) === path || menuItems(a).some((i) => i.path === path));
 }
@@ -50,6 +52,7 @@ export function Pintu({ children }: { children: ReactNode }) {
 
 function PintuSesi({ children, pathname }: { children: ReactNode; pathname: string }) {
   const login = pathname === "/masuk/" || pathname === "/masuk";
+  const layarProduksi = pathname === alamatLayarProduksi || pathname + "/" === alamatLayarProduksi;
   const dikenal = areaHalaman(semuaArea, pathname);
   const hilang = !login && pathname !== "/" && !dikenal;
   const publikTanpaAkar = dikenal?.slug === outlet.slug || hilang;
@@ -100,6 +103,10 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
       setAkses(berikutnya);
     }
     function keMasuk() {
+      if (layarProduksi) {
+        tampilkan({ status: "masuk" });
+        return;
+      }
       alive = false;
       sessionStorage.setItem(tujuan, location.pathname + location.search + location.hash);
       location.replace("/masuk/");
@@ -130,7 +137,7 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
       } finally {
         mengakhiri = false;
       }
-      if (berakhir) tampilkan({ status: "sesi-berakhir" });
+      if (berakhir || layarProduksi) tampilkan({ status: "sesi-berakhir" });
       else location.replace("/masuk/?sesi=berakhir");
     }
     async function periksa(bolehLewatiGalat = false) {
@@ -225,7 +232,8 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
       layarDibuka.current?.();
       void periksa();
     };
-    const kegiatan = ["pointerdown", "keydown", "input", "scroll"] as const;
+    // Gulir otomatis monitor tidak memperpanjang sesi tanpa operator.
+    const kegiatan = ["pointerdown", "keydown", "input", layarProduksi ? "wheel" : "scroll"] as const;
     for (const event of kegiatan) window.addEventListener(event, catat, { capture: true, passive: true });
     window.addEventListener("focus", refresh);
     window.addEventListener("pagehide", aktivitas.simpan);
@@ -249,7 +257,7 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [login, publik, publikTanpaAkar, hilang]);
+  }, [login, publik, publikTanpaAkar, hilang, layarProduksi]);
 
   useEffect(() => {
     layarDibuka.current?.();
@@ -274,6 +282,10 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
         </section>
       </main>
     );
+  }
+  if (layarProduksi && (akses.status === "masuk" || akses.status === "sesi-berakhir" ||
+    (akses.status === "aktif" && areaHalaman(areas, pathname)))) {
+    return <AksesContext.Provider value={akses}>{children}</AksesContext.Provider>;
   }
   if (!login && pathname !== "/" && (akses.status === "aktif" || (publik && akses.status === "masuk"))) {
     const area = areaHalaman(areas, pathname);

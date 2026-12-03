@@ -1,0 +1,14 @@
+.selesai { --warna-tahap: var(--success-foreground); --latar-tahap: var(--success); }
+.dipacking { --warna-tahap: var(--warning-foreground); --latar-tahap: var(--warning); }
+.dimasak { --warna-tahap: var(--color-blue-900); --latar-tahap: var(--color-blue-100); }
+:global(.dark) .dimasak { --warna-tahap: var(--color-blue-200); --latar-tahap: var(--color-blue-950); }
+.belum {
+  --warna-tahap: color-mix(in srgb, var(--muted-foreground) 35%, transparent);
+  --latar-tahap: var(--muted);
+}
+.isi { background-color: var(--warna-tahap); }
+.ubin {
+  min-width: 0;
+  border-inline-start: 5px solid var(--warna-tahap);
+  background-image: linear-gradient(to top, color-mix(in srgb, var(--latar-tahap) 55%, transparent), var(--card));
+}
