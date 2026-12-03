@@ -14,6 +14,7 @@ import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { usePagingDetail } from "../_bersama/paging-detail";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { Daftar } from "./daftar";
+import { formHalaman } from "../_bersama/kelas-tabel";
 
 import { bisaFaktur, aksiDok, hariIni, hapusDraf, barisDok, barisPO, katalog, daftarPO as ambilPO, masterPembelian, type AksiDok, type Baris, type Dok, type Jenis, type Katalog } from "./data";
 
@@ -695,7 +696,7 @@ function LayarPembelian(props: Parameters<typeof usePembelian>[0]) {
       className={
         layar === "daftar"
           ? "flex min-h-0 min-w-0 flex-1 flex-col gap-4"
-          : "-mb-4 flex w-full min-w-0 max-w-invoice flex-1 flex-col gap-4"
+          : formHalaman + " min-w-0"
       }
     >
       <div className={layar === "daftar" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>

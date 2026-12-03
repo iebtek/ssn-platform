@@ -14,7 +14,6 @@ import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Trash2 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { TombolAksi, TombolBilah, ikonAksi } from "../_bersama/tombol-aksi";
-import { cn } from "@ssn/ui/utils";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -502,7 +501,7 @@ export default function Penjualan() {
   </>);
 
   return nota ? (
-    <section className={cn(formHalaman, "max-w-none")}>
+    <section className={formHalaman}>
       <KepalaDetail judul={judul} status={nota.status} identitas={nota.nomor ? nota.nomor + " · " + nota.pembeli : nomorOtomatis} kembali={
         <Kembali href={alamat} asal={edit && nota.nomor ? "Detail Penjualan" : judul}
           buka={() => { if (edit && nota.id) void proses(async () => buka(await bacaNota(nota.id!))); else buka(); }} />

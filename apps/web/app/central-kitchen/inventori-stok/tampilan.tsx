@@ -31,8 +31,7 @@ import {
 export const kartu = "bg-sidebar p-4 md:p-6";
 export const judul = "text-2xl font-bold tracking-tight";
 export const daftarLayout = "flex min-h-0 flex-1 flex-col gap-4";
-export const formLayout =
-  "-mb-4 flex w-full max-w-invoice flex-1 flex-col gap-4";
+export { formHalaman as formLayout } from "../_bersama/kelas-tabel";
 export function Ringkasan({
   jumlah,
   children,
