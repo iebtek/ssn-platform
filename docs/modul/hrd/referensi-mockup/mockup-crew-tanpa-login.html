@@ -1,0 +1,410 @@
+<title>Mockup Workspace Crew</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work: layar aplikasi SSN apa adanya
+   IDEA salinan kerangka CK (rail, panel, bilah atas Cari menu, kartu ringkas, kartu daftar, bilah bawah) untuk workspace Crew
+   PICTURE tiap layar tampil dua kali: laptop 1280 dan HP 360, isi sama
+   COLOUR token packages/ui/src/theme.css
+   TYPE Geist
+   LAYOUT bagian per layar; laptop bergulir sendiri, HP di bawah/samping */
+:root{
+  --bg:#FFFFFF;--card:#FFFFFF;--fg:#0A0A0A;--muted:#F5F5F5;--muted-fg:#666666;--border:#E5E5E5;--ring:rgba(10,10,10,.1);
+  --sidebar:#FAFAFA;--primary:#C8102E;--primary-fg:#FFFFFF;--tint:rgba(200,16,46,.05);--grad:#FCF4F5;--foot:#F7F5F5;
+  --success:#E2F1E7;--success-fg:#1E6B3A;--warning:#FFF3D6;--warning-fg:#8A5300;--blue:#DBEAFE;--blue-fg:#1E3A8A;--red:#FBE7EA;--red-fg:#7A1020;
+  --side-on:#FBE4E7;--side-on-fg:#A00D25;--note:#FFFBEA;--note-border:#F0D98A;--page:#F4F4F5;--new:#C8102E;--cam:#1C1C1E;
+  --font:"Geist","Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0A0A0A;--card:#141414;--fg:#FAFAFA;--muted:#1F1F1F;--muted-fg:#A3A3A3;--border:#262626;--ring:rgba(250,250,250,.1);
+  --sidebar:#111111;--primary:#E01010;--tint:rgba(224,16,16,.08);--grad:#1A1112;--foot:#181616;
+  --success:#0F2A18;--success-fg:#6FD68F;--warning:#33270A;--warning-fg:#F2C14E;--blue:#172554;--blue-fg:#BFDBFE;--red:#3A1015;--red-fg:#FF9AA3;
+  --side-on:#2A1212;--side-on-fg:#FF7B73;--note:#1E1A0A;--note-border:#4A3E12;--page:#050505;--new:#FF4D45;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0A0A0A;--card:#141414;--fg:#FAFAFA;--muted:#1F1F1F;--muted-fg:#A3A3A3;--border:#262626;--ring:rgba(250,250,250,.1);
+  --sidebar:#111111;--primary:#E01010;--tint:rgba(224,16,16,.08);--grad:#1A1112;--foot:#181616;
+  --success:#0F2A18;--success-fg:#6FD68F;--warning:#33270A;--warning-fg:#F2C14E;--blue:#172554;--blue-fg:#BFDBFE;--red:#3A1015;--red-fg:#FF9AA3;
+  --side-on:#2A1212;--side-on-fg:#FF7B73;--note:#1E1A0A;--note-border:#4A3E12;--page:#050505;--new:#FF4D45;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--page);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.45;overflow-x:clip;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 56px}
+.wrap{max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
+h1{font-size:26px;margin:0;letter-spacing:-.02em}
+.lead{color:var(--muted-fg);margin:6px 0 0;max-width:96ch;font-size:15px}
+.cap{font-size:15px;font-weight:600;margin:0}
+.cap small{font-weight:400;color:var(--muted-fg);font-size:13px}
+.layar{display:flex;flex-direction:column;gap:10px}
+.pasang{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
+.gulir-x{overflow-x:auto;border-radius:16px;flex:none;max-width:100%}
+/* kerangka laptop (salinan workspace-shell) */
+.desk{width:1280px;height:var(--h,760px);background:var(--sidebar);display:grid;grid-template-columns:76px 1fr;padding:8px 8px 8px 0;border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.rail{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:6px}
+.rail .lg{width:28px;height:auto;margin-bottom:4px}
+.rail .ws{width:36px;height:36px;border-radius:10px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.rail .ik{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--fg);position:relative}
+.rail .ik.on{background:var(--side-on);color:var(--side-on-fg)}
+.rail .ik.on::before{content:"";position:absolute;left:-18px;top:10px;width:3px;height:20px;border-radius:2px;background:var(--primary)}
+.rail .ik svg,.rail .ws svg{width:18px;height:18px}
+.rail .sp{flex:1}
+.rail .me{width:32px;height:32px;border-radius:999px;background:var(--side-on);color:var(--side-on-fg);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.panel{background:var(--bg);border-radius:12px;box-shadow:0 0 0 1px var(--border);display:flex;flex-direction:column;overflow:hidden}
+.atas{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--border)}
+.atas .tg{width:18px;height:18px;color:var(--fg)}
+.atas .gr{width:1px;height:18px;background:var(--border)}
+.atas .bc{font-size:14px;color:var(--muted-fg);display:flex;gap:6px;align-items:center}
+.atas .bc b{color:var(--fg);font-weight:600}
+.atas .sp{flex:1}
+.cari{width:288px;height:32px;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;gap:8px;padding:0 6px 0 10px;color:var(--muted-fg);font-size:13px}
+.cari kbd{margin-left:auto;font:11px var(--font);border:1px solid var(--border);border-radius:4px;padding:1px 5px;background:var(--muted);color:var(--fg)}
+.isi{flex:1;overflow:auto;padding:24px 24px 28px;display:flex;flex-direction:column;gap:16px}
+/* kerangka HP */
+.hp{width:360px;height:var(--hh,780px);background:var(--bg);border:1px solid var(--border);border-radius:24px;overflow:hidden;flex:none;display:flex;flex-direction:column}
+.hp .atas{height:auto;flex-wrap:wrap;padding:12px 12px 10px;gap:0;border-bottom:1px solid var(--border)}
+.hp .atas .gr,.hp .cari{display:none}
+.hp .atas .bc{order:5;width:100%;margin-top:10px;font-size:12px}
+.hp .atas .cr{display:block}
+.atas .cr{display:none;width:18px;height:18px;margin-right:14px}
+.hp .isi{padding:16px 16px 20px}
+/* isi halaman */
+.judul{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.judul h2{font-size:24px;font-weight:700;margin:0;letter-spacing:-.02em;line-height:1.2}
+.judul p{margin:0;color:var(--muted-fg);font-size:14px}
+.hp .judul{flex-direction:column;align-items:flex-start;gap:2px}
+.hp .judul h2{font-size:20px}
+.sub{font-size:16px;font-weight:600;margin:4px 0 -4px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.g21{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+.hp .g3,.hp .g2,.hp .g21{grid-template-columns:minmax(0,1fr)}
+/* KartuRingkasHariIni */
+.kr{border-radius:12px;box-shadow:0 0 0 1px var(--ring),0 1px 2px rgba(0,0,0,.04),0 6px 16px -6px rgba(0,0,0,.08);overflow:hidden;background:linear-gradient(180deg,var(--card),var(--grad))}
+.kr .a{padding:16px 16px 14px;display:flex;flex-direction:column;gap:12px}
+.kr .a .h{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted-fg)}
+.kr .n{font-size:32px;font-weight:700;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+.kr .n small{font-size:15px;font-weight:500;color:var(--muted-fg);letter-spacing:0;margin-left:6px}
+.kr .b{border-top:1px solid var(--border);background:var(--foot);padding:12px 16px;display:flex;flex-direction:column;gap:3px}
+.kr .b b{font-weight:600}.kr .b span{color:var(--muted-fg)}
+.kr .b .btn{margin-top:8px}
+/* kartu daftar */
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--ring);display:flex;flex-direction:column;overflow:hidden}
+.card .ch{padding:16px 16px 6px}
+.card .ct{font-size:16px;font-weight:600;margin:0}
+.card .cd{color:var(--muted-fg);margin:2px 0 0}
+.card .cc{padding:8px 16px 14px;display:flex;flex-direction:column;gap:14px}
+.card .cf{border-top:1px solid var(--border);background:var(--foot);padding:11px 16px;display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted-fg)}
+.card .cf a{color:var(--primary);font-weight:500;text-decoration:none}
+.ri{display:flex;align-items:center;gap:12px;padding:6px 0}
+.av{width:36px;height:36px;border-radius:999px;background:var(--muted);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:none}
+.ri .tx{flex:1;display:flex;flex-direction:column}
+.ri .tx b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri .tx span{font-size:12px;color:var(--muted-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;padding:1px 8px;border-radius:999px;white-space:nowrap;line-height:20px;border:1px solid transparent}
+.st svg{width:12px;height:12px}
+.st.netral{border-color:var(--border);color:var(--fg);background:var(--card)}
+.st.biru{background:var(--blue);color:var(--blue-fg)}.st.hijau{background:var(--success);color:var(--success-fg)}
+.st.merah{background:var(--red);color:var(--red-fg)}.st.kuning{background:var(--warning);color:var(--warning-fg)}
+.btn{font:inherit;font-size:14px;font-weight:500;border-radius:8px;height:36px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;border:1px solid var(--border);background:var(--card);color:var(--fg)}
+.btn.utama{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+.btn.penuh{width:100%}
+.btn svg{width:16px;height:16px;flex:none}
+/* tabel bawaan */
+.tb{border:1px solid var(--border);border-radius:10px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:500;color:var(--muted-fg);text-align:left;padding:9px 12px;background:var(--muted);white-space:nowrap}
+td{padding:10px 12px;border-top:1px solid var(--border);vertical-align:middle}
+td .s2{display:block;font-size:12px;color:var(--muted-fg)}
+.hp .sembunyi-hp{display:none}
+.desk .hanya-hp{display:none!important}
+.bilah{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bilah .in{height:36px;border:1px solid var(--border);border-radius:8px;padding:0 12px;display:flex;align-items:center;gap:8px;color:var(--muted-fg)}
+.bilah .in.cari2{width:260px}.hp .bilah .in.cari2{width:100%}
+.bilah .in.putus{border-style:dashed;color:var(--fg)}
+.tabs{display:inline-flex;background:var(--muted);border-radius:8px;padding:3px;gap:2px}
+.tabs span{padding:5px 12px;border-radius:6px;font-weight:500;color:var(--muted-fg);white-space:nowrap}
+.tabs span.on{background:var(--card);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+/* form */
+.fsec{border:1px solid var(--border);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:14px;background:var(--card)}
+.hp .fsec{padding:16px}
+.fsec h3{margin:0;font-size:16px;font-weight:600}
+.f{display:flex;flex-direction:column;gap:6px}
+.f label{font-size:14px;font-weight:500}
+.f .in{height:36px;border:1px solid var(--border);border-radius:8px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;background:var(--card)}
+.f .in.ro{background:var(--muted);color:var(--muted-fg)}
+.f .in.area{height:72px;align-items:flex-start;padding-top:8px;color:var(--muted-fg)}
+.f .bantu{font-size:12px;color:var(--muted-fg)}
+.fg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.hp .fg{grid-template-columns:minmax(0,1fr)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.seg span{padding:8px 6px;text-align:center;font-weight:500;border-left:1px solid var(--border);color:var(--muted-fg)}
+.seg span:first-child{border-left:0}.seg span.on{background:var(--side-on);color:var(--side-on-fg)}
+.info{background:var(--warning);color:var(--warning-fg);border-radius:8px;padding:10px 12px;font-size:13px}
+.foto{display:flex;gap:8px}.foto span{width:64px;height:64px;border:1px dashed var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--muted-fg)}
+.foto svg{width:20px;height:20px}
+.kaki{height:64px;flex:none;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;padding:0 24px;background:var(--bg)}
+.kaki .k{margin-right:auto;color:var(--muted-fg)}
+.kaki .k b{color:var(--fg)}
+.hp .kaki{height:auto;flex-wrap:wrap;padding:12px 16px}
+.hp .kaki .k{width:100%}
+.hp .kaki .btn{flex:1}
+.balik{color:var(--muted-fg);display:flex;align-items:center;gap:6px;font-size:14px}
+.balik svg{width:16px;height:16px}
+.lensa{background:var(--cam);border-radius:12px;aspect-ratio:4/3;position:relative;overflow:hidden}
+.lensa svg{position:absolute;inset:0;width:100%;height:100%}
+.lensa .lbl{position:absolute;left:12px;bottom:12px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;border-radius:999px;padding:3px 10px}
+.dk{display:grid;grid-template-columns:auto 1fr;gap:8px 14px}
+.dk span{color:var(--muted-fg)}.dk b{font-weight:500;text-align:right}
+/* halaman masuk */
+.masuk{flex:1;display:grid;place-items:center;padding:24px;background:var(--bg);position:relative}
+.masuk .bx{width:100%;max-width:384px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center}
+.masuk h2{font-size:24px;margin:0;letter-spacing:-.02em}
+.masuk p{margin:0;color:var(--muted-fg)}
+.masuk .tema{position:absolute;right:16px;top:16px;width:18px;height:18px;color:var(--fg)}
+.masuk .lk{font-size:14px;color:var(--muted-fg);text-decoration:underline}
+.logo{width:150px;height:auto}
+.desk.polos{display:flex;padding:0;background:var(--bg)}
+.label-baru{display:inline-block;font-size:11px;font-weight:600;color:var(--new);border:1px solid var(--new);border-radius:999px;padding:0 7px;margin-left:6px;vertical-align:2px}
+.note{background:var(--note);border:1px solid var(--note-border);border-radius:12px;padding:14px 18px;line-height:1.55;max-width:420px;flex:1;min-width:260px}
+.note.lebar{max-width:110ch}
+.note h3{margin:0 0 6px;font-size:15px}.note ul,.note ol{margin:4px 0 0;padding-left:20px}.note li{margin:3px 0}
+code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:var(--muted);padding:1px 4px;border-radius:4px}
+.themebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted-fg);margin-top:12px}
+.themebar button{font:inherit;font-size:13px;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:8px;padding:6px 12px;cursor:pointer}
+.themebar button[aria-pressed="true"]{background:var(--fg);color:var(--card);border-color:var(--fg)}
+.themebar button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-g" viewBox="0 0 24 24"><path fill="currentColor" d="M21.35 12.22c0-.68-.06-1.34-.17-1.98H12v3.75h5.24a4.48 4.48 0 0 1-1.94 2.94v2.44h3.14c1.84-1.69 2.91-4.19 2.91-7.15ZM12 21.75c2.62 0 4.82-.87 6.44-2.38l-3.14-2.44c-.87.59-1.98.94-3.3.94-2.54 0-4.69-1.72-5.46-4.03H3.3v2.52A9.74 9.74 0 0 0 12 21.75ZM6.54 13.84a5.85 5.85 0 0 1 0-3.68V7.64H3.3a9.75 9.75 0 0 0 0 8.72l3.24-2.52ZM12 6.13c1.43 0 2.71.49 3.72 1.46l2.79-2.79A9.37 9.37 0 0 0 12 2.25a9.74 9.74 0 0 0-8.7 5.39l3.24 2.52C7.31 7.85 9.46 6.13 12 6.13Z"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></symbol>
+  <symbol id="i-cari" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-tema" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a2.83 2.83 0 0 0 4 4 4 4 0 1 1-4-4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></symbol>
+  <symbol id="i-beranda" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+  <symbol id="i-orang" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-kamera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-dok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></symbol>
+  <symbol id="i-kunci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+  <symbol id="i-id" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2M15 12h2M7 16h10"/></symbol>
+  <symbol id="i-kiri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></symbol>
+  <symbol id="i-cek" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-jam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-awas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-lokasi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-kirim" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></symbol>
+  <symbol id="i-uang" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/></symbol>
+  <symbol id="i-ho" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4"/></symbol>
+  <symbol id="i-logo" viewBox="0 0 28 30"><path d="M14 1c2 3 6 4 6 9 2-1 3-3 3-5 3 3 4 7 3 11-1 7-6 12-12 12S3 23 2 16C1 11 4 7 7 5c0 2 1 4 3 5-1-4 1-7 4-9z" fill="#E01010"/><circle cx="14" cy="18" r="6" fill="#FFE0D0"/><circle cx="12" cy="17" r="1" fill="#222"/><circle cx="16" cy="17" r="1" fill="#222"/><path d="M12 20.5q2 1.5 4 0" stroke="#222" stroke-width="1" fill="none"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header>
+    <h1>Mockup workspace Crew (versi 2)</h1>
+    <p class="lead">Semua karyawan outlet dan CK masuk dengan <b>akun Google sendiri</b> (peran Crew). Absen dari HP sendiri, boleh mengabsenkan teman satu outlet atau freelance, pengajuan + riwayat statusnya, ringkasan absen tim. Tidak ada akun outlet, SPV, PIN, atau pasang tablet. Tiap layar tampil di laptop 1280 px dan HP 360 px memakai kerangka dan komponen modul CK. Nama dan jam contoh, anggapan hari ini Jumat 4 Des 2026. Dasar: <code>docs/modul/hrd/peta-migrasi.md</code> K6, K12.</p>
+    <div class="themebar" role="group" aria-label="Mode tampilan">Mode tampilan:
+      <button type="button" data-tema="light" aria-pressed="true">Terang</button>
+      <button type="button" data-tema="dark" aria-pressed="false">Gelap</button>
+    </div>
+  </header>
+
+  <section class="layar" data-layar="masuk">
+    <p class="cap">1 · Halaman Masuk <small>(sama dengan sekarang, hanya kalimat bantuan diganti)</small></p>
+    <div class="pasang" data-isi></div>
+    <template data-desk-h="560" data-hp-h="640" data-polos>
+      <div class="masuk"><svg class="tema"><use href="#i-tema"/></svg>
+        <div class="bx">
+          <img class="logo" src="brand/logo.png" alt="Seblak Ngambek" style="width:160px">
+          <h2>Masuk ke SSN Platform</h2>
+          <p>Pakai akun Google yang terdaftar di data karyawan atau diundang Owner.</p>
+          <span class="btn utama penuh"><svg><use href="#i-g"/></svg>Masuk dengan Google</span>
+          <span class="lk">Kebijakan Privasi</span>
+        </div>
+      </div>
+    </template>
+  </section>
+
+  <section class="layar" data-layar="hubung">
+    <p class="cap">2 · Hubungkan akun <small>(hanya bila email belum cocok dengan data karyawan; sisanya langsung masuk)</small></p>
+    <div class="pasang" data-isi></div>
+    <template data-desk-h="600" data-hp-h="700" data-polos>
+      <div class="masuk"><svg class="tema"><use href="#i-tema"/></svg>
+        <div class="bx" style="text-align:left;align-items:stretch">
+          <div style="text-align:center"><img class="logo" src="brand/logo.png" alt="Seblak Ngambek" style="width:120px"></div>
+          <div style="text-align:center"><h2>Hubungkan akunmu</h2><p style="margin-top:6px">Akun Google ini belum ada di data karyawan. Pilih outlet dan namamu, HRD akan menyetujui.</p></div>
+          <div class="f"><label>Outlet</label><span class="in">03-Kaliombo <svg width="16" height="16" style="color:var(--muted-fg)"><use href="#i-kiri" transform="rotate(-90 8 8)"/></svg></span></div>
+          <div class="f"><label>Nama</label><span class="in">Rina Lestari</span><span class="bantu">Nama tidak ada? Pilih "Saya karyawan baru".</span></div>
+          <span class="btn utama penuh">Kirim ke HRD</span>
+          <span class="btn penuh">Saya karyawan baru</span>
+          <div class="info" style="text-align:center">Sesudah dikirim: "Menunggu persetujuan HRD". Halaman ini terbuka lagi otomatis saat disetujui.</div>
+        </div>
+      </div>
+    </template>
+  </section>
+
+  <section class="layar" data-layar="beranda">
+    <p class="cap">3 · Beranda Crew <small>(workspace Crew; pola Beranda Central Kitchen)</small></p>
+    <div class="pasang" data-isi></div>
+    <template data-desk-h="820" data-hp-h="1480" data-bc="Beranda Crew" data-on="0">
+      <div class="judul"><h2>Beranda Crew</h2><p>Jumat, 04 Desember 2026 · 03-Kaliombo</p></div>
+      <p class="sub">Hari ini</p>
+      <div class="g3">
+        <div class="kr"><div class="a"><div class="h">Absen saya <span class="st netral">10.00–18.00</span></div><div class="n">Belum <small>masuk</small></div></div>
+          <div class="b"><b>Jadwal masuk 10.00</b><span>Selfie + lokasi dari HP ini</span><span class="btn utama penuh"><svg><use href="#i-kamera"/></svg>Absen masuk</span></div></div>
+        <div class="kr"><div class="a"><div class="h">Tim 03-Kaliombo <span class="st kuning"><svg><use href="#i-awas"/></svg>1 telat</span></div><div class="n">4/6 <small>masuk</small></div></div>
+          <div class="b"><b>2 belum absen</b><span>1 libur · 1 izin disetujui</span></div></div>
+        <div class="kr"><div class="a"><div class="h">Pengajuan saya <span class="st netral">Des</span></div><div class="n">1 <small>menunggu</small></div></div>
+          <div class="b"><b>Perizinan Sab, 5 Des</b><span>2 disetujui bulan ini</span></div></div>
+      </div>
+      <div class="g2">
+        <div class="card"><div class="ch"><p class="ct">Absen tim hari ini</p><p class="cd">03-Kaliombo · sesuai jadwal</p></div>
+          <div class="cc">
+            <div class="ri"><span class="av">DW</span><div class="tx"><b>Dewi Wulandari</b><span>Masuk 08.52 · dalam radius</span></div><span class="st hijau"><svg><use href="#i-cek"/></svg>Masuk</span></div>
+            <div class="ri"><span class="av">FH</span><div class="tx"><b>Fajar Hidayat</b><span>Masuk 09.14 · telat 14 menit</span></div><span class="st kuning"><svg><use href="#i-jam"/></svg>Telat</span></div>
+            <div class="ri"><span class="av">SN</span><div class="tx"><b>Siti Nurhaliza</b><span>Masuk 08.47 · diabsenkan Dewi</span></div><span class="st hijau"><svg><use href="#i-cek"/></svg>Masuk</span></div>
+            <div class="ri"><span class="av">AS</span><div class="tx"><b>Agus Setiawan</b><span>Jadwal 10.00</span></div><span class="st netral">Belum</span></div>
+          </div>
+          <div class="cf"><a href="#">Buka Absen tim →</a><span>6 orang</span></div></div>
+        <div class="card"><div class="ch"><p class="ct">Pengajuan saya</p><p class="cd">Perizinan, Banding, Kompensasi</p></div>
+          <div class="cc">
+            <div class="ri"><span class="av">IZ</span><div class="tx"><b>Tidak masuk · Sakit</b><span>Sab, 5 Des · IZ-20261204-017</span></div><span class="st kuning"><svg><use href="#i-jam"/></svg>Menunggu HRD</span></div>
+            <div class="ri"><span class="av">BD</span><div class="tx"><b>Banding · Lupa absen</b><span>Sen, 30 Nov · BD-20261130-004</span></div><span class="st hijau"><svg><use href="#i-cek"/></svg>Disetujui</span></div>
+            <div class="ri"><span class="av">IZ</span><div class="tx"><b>Izin pribadi</b><span>Kam, 19 Nov · IZ-20261117-009</span></div><span class="st hijau"><svg><use href="#i-cek"/></svg>Disetujui</span></div>
+          </div>
+          <div class="cf"><a href="#">Buat pengajuan →</a><span>3 bulan ini</span></div></div>
+      </div>
+    </template>
+  </section>
+
+  <section class="layar" data-layar="absen">
+    <p class="cap">4 · Absen <small>(dari HP sendiri; pilih Saya, Teman, atau Freelance)</small></p>
+    <div class="pasang" data-isi></div>
+    <template data-desk-h="760" data-hp-h="1180" data-bc="Absensi › <b>Absen</b>" data-on="1" data-kaki='<span class="k">Jam server <b>09.58</b> · lokasi 24 m dari outlet</span><span class="btn sembunyi-hp">Ambil ulang</span><span class="btn utama"><svg><use href="#i-kirim"/></svg>Kirim absen masuk</span>'>
+      <div class="judul"><h2>Absen</h2><p>03-Kaliombo · Jumat, 04 Desember 2026</p></div>
+      <div class="g21">
+        <div class="fsec"><h3>Selfie</h3>
+          <div class="lensa"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><ellipse cx="200" cy="150" rx="78" ry="100" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3" stroke-dasharray="8 8"/><circle cx="200" cy="125" r="42" fill="#3A3A3C"/><path d="M118 300c6-62 42-96 82-96s76 34 82 96z" fill="#3A3A3C"/></svg><span class="lbl">Wajah orang yang diabsen di dalam lingkaran</span></div>
+        </div>
+        <div class="fsec"><h3>Informasi absen</h3>
+          <div class="f"><label>Absen untuk</label><div class="seg"><span class="on">Saya</span><span>Teman</span><span>Freelance</span></div><span class="bantu">Teman/Freelance: pilih nama, selfie orangnya, ditandai "diabsenkan oleh kamu".</span></div>
+          <div class="dk"><span>Nama</span><b>Rina Lestari</b><span>Jenis</span><b>Masuk</b><span>Jadwal</span><b>10.00 – 18.00</b><span>Lokasi</span><b><span class="st hijau"><svg><use href="#i-lokasi"/></svg>Dalam radius · 24 m</span></b></div>
+          <div class="info">Di luar radius atau GPS mati: wajib isi alasan, absen tetap tercatat dan ditandai untuk HRD.</div>
+        </div>
+      </div>
+    </template>
+  </section>
+
+  <section class="layar" data-layar="izin">
+    <p class="cap">5 · Perizinan <small>(pola form CK: kartu bagian + bilah bawah)</small></p>
+    <div class="pasang" data-isi></div>
+    <template data-desk-h="720" data-hp-h="1150" data-bc="Pengajuan › <b>Perizinan</b>" data-on="2" data-kaki='<span class="k">Diperiksa HRD · <b>Menunggu</b> setelah dikirim</span><span class="btn">Batal</span><span class="btn utama"><svg><use href="#i-kirim"/></svg>Kirim pengajuan</span>'>
+      <span class="balik"><svg><use href="#i-kiri"/></svg>Kembali ke Pengajuan saya</span>
+      <div class="judul"><h2>Perizinan baru</h2></div>
+      <div class="fsec"><h3>Informasi pengajuan</h3>
+        <div class="fg">
+          <div class="f"><label>Nama</label><span class="in ro">Rina Lestari · 03-Kaliombo</span></div>
+          <div class="f"><label>Jenis pengajuan</label><span class="in">Tidak masuk</span></div>
+          <div class="f"><label>Tanggal</label><span class="in">Sab, 5 Des 2026</span></div>
+        </div>
+        <div class="fg">
+          <div class="f"><label>Sebab</label><span class="in">Sakit</span></div>
+          <div class="f" style="grid-column:span 2"><label>Alasan</label><span class="in area">Demam sejak semalam</span></div>
+        </div>
+        <div class="info">Sakit diajukan paling lambat H+1. Sakit hari ke-3 berturut-turut wajib foto surat dokter.</div>
+      </div>
+      <div class="fsec"><h3>Bukti foto <span style="font-weight:400;color:var(--muted-fg);font-size:13px">(opsional, maks. 3)</span></h3><div class="foto"><span><svg><use href="#i-kamera"/></svg></span><span><svg><use href="#i-plus"/></svg></span></div></div>
+    </template>
+  </section>
+
+  <section class="layar" data-layar="riwayat">
+    <p class="cap">6 · Pengajuan saya <small>(daftar seragam Supplier/PO: bilah filter, tabel, laptop; kartu di HP)</small></p>
+    <div class="pasang" data-isi></div>
+    <template data-desk-h="600" data-hp-h="900" data-bc="Pengajuan › <b>Pengajuan saya</b>" data-on="2">
+      <div class="judul"><h2>Pengajuan saya</h2><span class="btn utama"><svg><use href="#i-plus"/></svg>Buat pengajuan</span></div>
+      <div class="card"><div class="cc" style="padding-top:14px">
+        <div class="bilah"><span class="in cari2"><svg width="16" height="16"><use href="#i-cari"/></svg>Cari nomor</span><span class="in putus">Jenis</span><span class="in putus">Status</span><span class="in putus">Desember 2026</span></div>
+        <div class="tb sembunyi-hp"><table>
+          <thead><tr><th>Nomor</th><th>Jenis</th><th>Tanggal</th><th>Diajukan</th><th>Status</th><th>Catatan HRD</th></tr></thead>
+          <tbody>
+            <tr><td>IZ-20261204-017</td><td>Tidak masuk · Sakit</td><td>Sab, 5 Des</td><td>4 Des 07.12</td><td><span class="st kuning">Menunggu HRD</span></td><td>—</td></tr>
+            <tr><td>BD-20261130-004</td><td>Banding · Lupa absen</td><td>Sen, 30 Nov</td><td>1 Des 08.40</td><td><span class="st hijau">Disetujui</span></td><td>Jam masuk 09.55</td></tr>
+            <tr><td>IZ-20261117-009</td><td>Izin pribadi</td><td>Kam, 19 Nov</td><td>17 Nov 12.02</td><td><span class="st hijau">Disetujui</span></td><td>—</td></tr>
+            <tr><td>BD-20261108-002</td><td>Banding · Telat</td><td>Sab, 7 Nov</td><td>8 Nov 10.11</td><td><span class="st merah">Ditolak</span></td><td>Tidak ada bukti</td></tr>
+          </tbody></table></div>
+        <div class="hanya-hp" style="display:flex;flex-direction:column;gap:10px">
+          <div class="ri"><span class="av">IZ</span><div class="tx"><b>Tidak masuk · Sakit</b><span>Sab, 5 Des · IZ-20261204-017</span></div><span class="st kuning">Menunggu</span></div>
+          <div class="ri"><span class="av">BD</span><div class="tx"><b>Banding · Lupa absen</b><span>Sen, 30 Nov · Jam masuk 09.55</span></div><span class="st hijau">Disetujui</span></div>
+          <div class="ri"><span class="av">IZ</span><div class="tx"><b>Izin pribadi</b><span>Kam, 19 Nov</span></div><span class="st hijau">Disetujui</span></div>
+          <div class="ri"><span class="av">BD</span><div class="tx"><b>Banding · Telat</b><span>Sab, 7 Nov · Tidak ada bukti</span></div><span class="st merah">Ditolak</span></div>
+        </div>
+      </div><div class="cf" style="border-top:1px solid var(--border);background:var(--foot);padding:11px 16px;display:flex;justify-content:space-between;font-size:13px;color:var(--muted-fg)"><span>1–4 dari 4</span><span>Halaman 1 dari 1</span></div></div>
+    </template>
+  </section>
+
+  <section class="layar" data-layar="hrd">
+    <p class="cap">7 · Akun Crew di Head Office <small>(HRD: undang massal dari data karyawan, setujui hubungkan akun, cabut)</small></p>
+    <div class="pasang" data-isi></div>
+    <template data-desk-h="700" data-hp-h="1250" data-bc="HRD › <b>Akun Crew</b>" data-on="ho" data-ws="ho">
+      <div class="judul"><h2>Akun Crew</h2><span class="btn utama"><svg><use href="#i-kirim"/></svg>Undang 33 karyawan</span></div>
+      <div class="g3">
+        <div class="kr"><div class="a"><div class="h">Siap diundang <span class="st netral">Tampil di Web</span></div><div class="n">33 <small>orang</small></div></div><div class="b"><b>Email Gmail valid</b><span>Dari kolom Email data karyawan</span></div></div>
+        <div class="kr"><div class="a"><div class="h">Perlu dicek HRD <span class="st kuning"><svg><use href="#i-awas"/></svg>Email</span></div><div class="n">1 <small>orang</small></div></div><div class="b"><b>1 email kosong</b><span>0 ganda · 0 bukan Gmail</span></div></div>
+        <div class="kr"><div class="a"><div class="h">Minta dihubungkan <span class="st biru">Baru</span></div><div class="n">2 <small>akun</small></div></div><div class="b"><b>Menunggu persetujuan</b><span>Pilih outlet + nama sendiri</span></div></div>
+      </div>
+      <div class="card"><div class="cc" style="padding-top:14px">
+        <div class="bilah"><span class="tabs"><span class="on">Minta dihubungkan 2</span><span>Perlu dicek 1</span><span>Aktif 0</span></span><span class="in cari2"><svg width="16" height="16"><use href="#i-cari"/></svg>Cari nama</span></div>
+        <div class="tb sembunyi-hp"><table>
+          <thead><tr><th>Akun Google</th><th>Mengaku sebagai</th><th>Outlet</th><th>Dikirim</th><th style="text-align:right">Aksi</th></tr></thead>
+          <tbody>
+            <tr><td>rin•••@gmail.com</td><td>Rina Lestari<span class="s2">ID 3-12 · email di data: kosong</span></td><td>03-Kaliombo</td><td>4 Des 07.02</td><td style="text-align:right"><span class="btn">Tolak</span> <span class="btn utama">Setujui</span></td></tr>
+            <tr><td>bud•••@gmail.com</td><td>Budi Santoso<span class="s2">Karyawan baru · form Daftar baru</span></td><td>04-Pare</td><td>3 Des 19.40</td><td style="text-align:right"><span class="btn">Tolak</span> <span class="btn utama">Setujui</span></td></tr>
+          </tbody></table></div>
+        <div class="hanya-hp" style="display:flex;flex-direction:column;gap:12px">
+          <div class="ri"><span class="av">RL</span><div class="tx"><b>Rina Lestari</b><span>rin•••@gmail.com · 03-Kaliombo</span></div></div>
+          <div style="display:flex;gap:8px"><span class="btn" style="flex:1">Tolak</span><span class="btn utama" style="flex:1">Setujui</span></div>
+          <div class="ri"><span class="av">BS</span><div class="tx"><b>Budi Santoso</b><span>bud•••@gmail.com · 04-Pare · baru</span></div></div>
+          <div style="display:flex;gap:8px"><span class="btn" style="flex:1">Tolak</span><span class="btn utama" style="flex:1">Setujui</span></div>
+        </div>
+      </div></div>
+    </template>
+  </section>
+
+  <section class="note lebar">
+    <h3>Catatan untuk review</h3>
+    <ul>
+      <li>Kerangka laptop = salinan <code>workspace-shell</code>: rail ikon kiri, panel putih bersudut, bilah atas (tombol sidebar, breadcrumb, Cari menu ⌘K, tema). Kartu ringkas = <code>KartuRingkasHariIni</code>, kartu daftar dengan kaki "Buka … →", form = kartu bagian + bilah bawah seperti PO.</li>
+      <li>Menu workspace Crew (sidebar): Beranda Crew · Absensi (Absen, Absen tim, Riwayat absen) · Pengajuan (Pengajuan saya, Perizinan, Banding, Kompensasi) · Lapor kerusakan · Data diri.</li>
+      <li>Undangan hanya untuk karyawan <b>Tampil di Web</b>: per 4 Des 34 orang, 1 email kosong (masuk "Perlu dicek"). Email di layar HRD disamarkan.</li>
+      <li>Slip gaji tetap PDF lewat WA. Menu Central Kitchen dan Head Office tidak tampil untuk Crew.</li>
+    </ul>
+  </section>
+</div>
+<script>
+{
+  const ikon = [["i-beranda","Beranda Crew"],["i-kamera","Absensi"],["i-dok","Pengajuan"],["i-kunci","Lapor kerusakan"],["i-id","Data diri"]];
+  const rail = (on, ws) => {
+    const menu = ws === "ho" ? [["i-beranda"],["i-orang"],["i-dok"],["i-uang"]] : ikon;
+    const idx = ws === "ho" ? 1 : Number(on);
+    return `<div class="rail"><img class="lg" src="brand/maskot.png" alt=""><span class="ws"><svg><use href="#${ws === "ho" ? "i-ho" : "i-orang"}"/></svg></span>${menu.map((m, i) => `<span class="ik${i === idx ? " on" : ""}"><svg><use href="#${m[0]}"/></svg></span>`).join("")}<span class="sp"></span><span class="me">${ws === "ho" ? "HR" : "RL"}</span></div>`;
+  };
+  const atas = (bc) => `<div class="atas"><svg class="tg"><use href="#i-panel"/></svg><span class="gr"></span><span class="bc">${bc}</span><span class="sp"></span><span class="cari"><svg width="16" height="16"><use href="#i-cari"/></svg>Cari menu…<kbd>⌘ K</kbd></span><svg class="cr"><use href="#i-cari"/></svg><svg class="tg"><use href="#i-tema"/></svg></div>`;
+  document.querySelectorAll("[data-layar]").forEach((sec) => {
+    const t = sec.querySelector("template");
+    const isi = t.innerHTML;
+    const d = t.dataset;
+    const bc = (d.bc || "").includes("<b>") ? d.bc : `<b>${d.bc || ""}</b>`;
+    const kaki = d.kaki ? `<div class="kaki">${d.kaki}</div>` : "";
+    const bingkai = (jenis) => {
+      if (d.polos !== undefined) return jenis === "desk" ? `<div class="gulir-x"><div class="desk polos" style="--h:${d.deskH}px">${isi}</div></div>` : `<div class="hp" style="--hh:${d.hpH}px">${isi}</div>`;
+      const panel = `<div class="panel">${atas(bc)}<div class="isi">${isi}</div>${kaki}</div>`;
+      return jenis === "desk" ? `<div class="gulir-x"><div class="desk" style="--h:${d.deskH}px">${rail(d.on, d.ws)}${panel}</div></div>` : `<div class="hp" style="--hh:${d.hpH}px">${atas(bc)}<div class="isi">${isi}</div>${kaki}</div>`;
+    };
+    sec.querySelector("[data-isi]").innerHTML = bingkai("desk") + bingkai("hp");
+  });
+  const pasangTema = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    document.querySelectorAll("[data-tema]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tema === t)));
+  };
+  pasangTema("light");
+  document.addEventListener("click", (e) => {
+    const tm = e.target.closest("[data-tema]");
+    if (tm) pasangTema(tm.dataset.tema);
+  });
+}
+</script>
