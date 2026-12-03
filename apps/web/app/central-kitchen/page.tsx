@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatNumber, ringkasJadwalOpname } from "@ssn/domain";
-import { CircleMinus } from "lucide-react";
+import { CircleDashed, CircleMinus } from "lucide-react";
 import { Badge } from "../gaya/b/_ui/badge";
 import { supplierCK } from "./_bersama/master-ck";
 import { panaskanCacheDaftar } from "./_bersama/cache-ck";
@@ -16,6 +16,12 @@ import { Ringkasan } from "./beranda/ringkasan";
 const WIB = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Jakarta" });
 const tanggalLengkap = new Intl.DateTimeFormat("id-ID", { dateStyle: "full", timeZone: "UTC" });
 const qty = (n: number, unit?: string | null) => formatNumber(n) + (unit ? " " + unit : "");
+
+function DrafOpname() {
+  return <Badge className="bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200">
+    <CircleDashed aria-hidden="true" />Draf
+  </Badge>;
+}
 
 function Tindakan({ data, hari, status }: {
   data?: DataBeranda; hari: string; status: CobaDataBeranda;
@@ -46,9 +52,10 @@ function Tindakan({ data, hari, status }: {
           baris1={`sedang dimasak ${produksiHari?.dimasak ?? 0} · sedang dipacking ${produksiHari?.dipacking ?? 0}`}
           baris2={`dimasak ${formatNumber(produksiHari?.batchDimasak ?? 0)} dari rencana ${formatNumber(produksiHari?.batchRencana ?? 0)} batch`} /> : <KartuDataBelumSiap judul="Produksi hari ini" status={status} />}
         {opname ? (
-          <Angka judul="Opname hari ini" nilai={opname.sudah + "/" + opname.target.length} unit="sudah"
-            badge={<Badge variant="outline">Target {opname.target.length}</Badge>}
-            baris1={`${opname.target.length - opname.sudah} belum diopname`} baris2={`+${opname.terlewat.length} terlewat periode lalu`} />
+          <Angka judul="Opname hari ini" nilai={opname.hitung.sudah + "/" + opname.hitung.target} unit="sudah" tampilanOpname
+            badge={<Badge variant="outline" className="h-6 rounded-full px-2">Target {opname.hitung.target}</Badge>}
+            baris1={`${opname.hitung.target - opname.hitung.sudah} belum diopname`}
+            baris2={`+${opname.hitung.terlewat} terlewat · ${opname.bahan} bahan, ${opname.produk} produk`} />
         ) : <KartuDataBelumSiap judul="Opname hari ini" status={status} />}
         {data ? (
           <Angka judul="Telat Input" nilai={telat.length} unit="dokumen"
@@ -65,16 +72,18 @@ function Tindakan({ data, hari, status }: {
               nilai: <>sisa {qty(b.sisa, b.satuan)}<Lencana jenis="jam">{selisihHari(b.tanggal, hari)} hari</Lencana></>,
             })) },
           ]} />
-        {opname ? <Daftar judul="Opname hari ini" catatan={`${opname.sudah} dari ${opname.target.length} sudah diopname · sesuai frekuensi di Bahan Baku`} lebar="sempit"
+        {opname ? <Daftar judul="Opname hari ini" catatan={`${opname.hitung.sudah} dari ${opname.hitung.target} sudah diopname · sesuai jadwal di Bahan Baku dan Acuan Produksi`} lebar="sempit"
           tautan={[["Mulai Stok Opname", "stok-opname"]]} grup={[
             { baris: opname.target.map((b) => ({
               id: b.id, nama: b.nama,
-              catatan: ringkasJadwalOpname(b.jadwal) + (b.terakhir === hari && b.nomor ? " · " + b.nomor : ""),
-              nilai: b.terakhir === hari ? <Lencana jenis="sudah">Sudah</Lencana> : <Status nilai="Belum" />,
+              catatan: ringkasJadwalOpname(b.jadwal) + (b.status === "sudah" && b.nomor ? " · " + b.nomor
+                : b.status === "draf" && b.draf_nomor ? " · " + b.draf_nomor : ""),
+              nilai: b.status === "sudah" ? <Lencana jenis="sudah">Sudah</Lencana>
+                : b.status === "draf" ? <DrafOpname /> : <Status nilai="Belum" />,
             })) },
             { judul: "Terlewat dari periode sebelumnya", baris: opname.terlewat.map((b) => ({
               id: b.id, nama: b.nama, catatan: ringkasJadwalOpname(b.jadwal) + " · jadwal " + tanggalPendek(b.jatuh),
-              nilai: <Lencana jenis="peringatan">Terlewat</Lencana>, warna: "kuning",
+              nilai: b.status === "draf" ? <DrafOpname /> : <Lencana jenis="peringatan">Terlewat</Lencana>, warna: "kuning",
             })) },
           ]} /> : <KartuDataBelumSiap judul="Opname hari ini" status={status} className="lg:col-span-3" />}
         <Daftar judul="Stok perlu dibeli" tambahan={!data && <DataBelumSiap {...status} />} catatan="Kurang untuk rencana, lalu di bawah Min atau minus" lebar="luas"

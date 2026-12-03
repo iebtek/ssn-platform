@@ -55,7 +55,8 @@ export const susunOpname = (data: DataBeranda) => {
   }));
   const target = tampilan.filter((baris) => !baris.jadwalTerlewat);
   const terlewat = tampilan.flatMap((baris) => baris.jadwalTerlewat ? [{ ...baris, jatuh: baris.jadwalTerlewat }] : []);
-  return { target, terlewat, sudah: hasil.hitung.sudah };
+  const produk = target.filter((baris) => baris.jenis_item === "produk").length;
+  return { target, terlewat, hitung: hasil.hitung, produk, bahan: target.length - produk };
 };
 
 export type TitikGrafik = { tanggal: string; pembelian: number; penjualan: number };
