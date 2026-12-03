@@ -8,6 +8,11 @@ import { sesiUji, storagePeran } from "./local-auth.mjs";
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
 
+test.afterEach(async ({ page }) => {
+  // Biarkan pembacaan ulang jadwal selesai sebelum Playwright menutup halaman.
+  await page.unrouteAll({ behavior: "wait" });
+});
+
 const opname = "/central-kitchen/stok-opname/";
 const rpcJadwal = "**/rest/v1/rpc/ck_opname_hari_ini";
 const kartu = (page: Page) => page.getByRole("region", { name: "Opname hari ini", exact: true });

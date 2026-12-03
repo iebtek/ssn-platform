@@ -6,6 +6,11 @@ import { hariProduksi as hari } from "./fixture-produksi-db";
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("manager")) });
 
+test.afterEach(async ({ page }) => {
+  // Setiap tes melepas respons yang ditahan di finally. Tunggu callback itu tuntas.
+  await page.unrouteAll({ behavior: "wait" });
+});
+
 const contoh = ["Bawang putih", "Cabai merah", "Daging ayam", "Garam", "Kencur", "Tepung"];
 const pemasok = "Supplier uji";
 const harian = { setiap: 1, periode: "hari", hari: [], urutan: "pertama", tanggal: 1, bulanan: "tanggal", mulai: hari };

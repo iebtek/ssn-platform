@@ -17,3 +17,9 @@ Putaran akhir `p13f-kartu-tanpa-geser`, `p13b-opname`, `memuat-ck`, dan `p8b-pro
 Tangkapan ketiga kartu tertutup saat menunggu dan sesudah data tiba tersedia di [qa-screenshot/p13f](qa-screenshot/p13f/). Tangkapan diambil di Chromium 360 dan 1280 dengan tema terang.
 
 Pengukuran pergeseran memakai enam baris tanpa bagian tambahan di luar area gulir. Variasi jumlah baris, keterangan lama, dan isi bersyarat lain belum diukur. Perangkat iPhone fisik dan pratinjau Cloudflare belum diuji.
+
+## Regresi perbaikan CI gabungan
+
+P13b, P13f, dan P8g1 di Chromium 360, Chromium 1280, dan WebKit 360 menghasilkan 54 lulus dan 3 tes tangkapan opsional dilewati. Typecheck, lint, unit, dan build lulus. Dua alur jadwal Opname dan cek ikon Log dilanjutkan dengan lima putaran WebKit 360. Kelima belas tes lulus.
+
+Log CI `47054895934` menunjukkan P8g1 gagal menemukan baris uji berstatus Selesai di tabel Log pada baris 85. Pencarian sudah dibatasi ke nomor dokumen uji di dalam tabel. Kegagalan belum terulang dan kaitannya dengan kerangka belum terbukti. P8g1 tetap memakai asersi semula.
