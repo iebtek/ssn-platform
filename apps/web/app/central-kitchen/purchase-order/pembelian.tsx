@@ -618,9 +618,12 @@ function usePembelian({
   const pemasok = data?.supplier.find((s) => s.id === dok.supplier);
   const tindakan = aksiDok(jenis, dok);
   const kolomBarang = [faktur ? "Produk" : "Bahan", faktur ? "Harga Beli (Rp)" : "Harga Satuan (Rp)", "Satuan", faktur ? "Diterima" : "Jumlah", ...(dariPO ? ["Sisa"] : []), faktur ? "Total (Rp)" : "Subtotal (Rp)"];
+  const muatFaktur = faktur && id === null && poAwal === null
+    ? { galat: galatMuat, coba: ulangMuat }
+    : undefined;
   const umpan = (
     <>
-      {galatMuat && <GalatMuat galat={galatMuat} coba={ulangMuat} />}
+      {galatMuat && !(muatFaktur && layar === "daftar") && <GalatMuat galat={galatMuat} coba={ulangMuat} />}
       {galat && aksiMuat ? <GalatMuat galat={galat} coba={aksiMuat.ulang} /> : galat && (
         <p
           ref={info}
@@ -662,7 +665,7 @@ function usePembelian({
     },
     aksiMuat, baru, buka, calon, data, galat, galatMuat, id,
     jenis, judul, kembaliKe, kolomBarang, labelKembali, layar, menyegarkan,
-    pembungkus, poAwal, sibuk, status, umpan,
+    pembungkus, poAwal, sibuk, status, umpan, muatFaktur,
   };
 }
 
@@ -673,7 +676,7 @@ function LayarPembelian(props: Parameters<typeof usePembelian>[0]) {
     isian,
     aksiMuat, baru, buka, calon, data, galat, galatMuat, id,
     jenis, judul, kembaliKe, kolomBarang, labelKembali, layar, menyegarkan,
-    pembungkus, poAwal, sibuk, status, umpan,
+    pembungkus, poAwal, sibuk, status, umpan, muatFaktur,
   } = usePembelian(props);
   if ((id !== null || poAwal !== null) && !data) {
     return (
@@ -710,6 +713,7 @@ function LayarPembelian(props: Parameters<typeof usePembelian>[0]) {
           memuat={menyegarkan && !galatMuat}
           status={status}
           sibuk={sibuk}
+          muatFaktur={muatFaktur}
         />
       </div>
       {aksiMuat?.sibuk && aksiMuat.kerangka && <KerangkaMuat kolom={kolomBarang} />}
