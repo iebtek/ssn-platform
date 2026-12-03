@@ -1,5 +1,5 @@
 import { db } from "@ssn/db";
-import { jatuhJadwalOpname, opnameTerlewat, type JadwalOpname } from "@ssn/domain";
+import { susunOpnameHariIni, type DataOpnameHariIni, type JadwalOpname } from "@ssn/domain";
 import { setelah, tanggal } from "../_bersama/tanggal-ck";
 
 export type ProduksiBeranda = {
@@ -19,6 +19,7 @@ export type DataBeranda = {
   waktu: string;
   stok: { id: string; nama: string; satuan: string | null; jenis: string; saldo: number; minimum: number | null; status: string }[];
   jadwal: { id: string; nama: string; jadwal: JadwalOpname; terakhir: string | null; nomor: string | null }[];
+  opname?: DataOpnameHariIni;
   telat: { id: string; jenis: string; nomor: string; tanggal: string; simpan: string; opname: string }[];
   nilaiStok: number | null;
   nilaiLalu: number | null;
@@ -39,14 +40,22 @@ export const pendek = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: 
 export const tanggalPendek = (iso: string) => pendek.format(tanggal(iso));
 export const selisihHari = (awal: string, akhir: string) => (+tanggal(akhir) - +tanggal(awal)) / 86_400_000;
 export const susunOpname = (data: DataBeranda) => {
-  const valid = data.jadwal.filter(({ jadwal }) => Array.isArray(jadwal.hari));
-  const target = valid.filter(({ jadwal }) => jatuhJadwalOpname(jadwal, data.hari))
-    .sort((a, b) => Number(a.terakhir === data.hari) - Number(b.terakhir === data.hari));
-  const terlewat = valid.flatMap((baris) => {
-    const jatuh = opnameTerlewat(baris.jadwal, data.hari, baris.terakhir);
-    return jatuh ? [{ ...baris, jatuh }] : [];
-  });
-  return { target, terlewat, sudah: target.filter((b) => b.terakhir === data.hari).length };
+  const jadwalLama = data.jadwal ?? [];
+  const hasil = susunOpnameHariIni(data.opname ?? {
+    tanggal: data.hari,
+    draf: null,
+    baris: jadwalLama.map(({ id, nama, jadwal, terakhir }) => ({
+      jenis_item: "bahan", item_id: id, nama, kategori: null, jadwal, terakhir, draf_nomor: null,
+    })),
+  }, data.hari);
+  const nomorLama = new Map(jadwalLama.map(({ id, nomor }) => [id, nomor]));
+  const tampilan = hasil.baris.map((baris) => ({
+    ...baris, id: baris.item_id, nama: baris.jenis_item === "produk" ? baris.nama + " · Belum dikemas" : baris.nama,
+    nomor: nomorLama.get(baris.item_id),
+  }));
+  const target = tampilan.filter((baris) => !baris.jadwalTerlewat);
+  const terlewat = tampilan.flatMap((baris) => baris.jadwalTerlewat ? [{ ...baris, jatuh: baris.jadwalTerlewat }] : []);
+  return { target, terlewat, sudah: hasil.hitung.sudah };
 };
 
 export type TitikGrafik = { tanggal: string; pembelian: number; penjualan: number };

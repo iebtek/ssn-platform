@@ -1,6 +1,6 @@
 import {
   ambilDrafAcuan, hitungModalAcuan, hitungModalKemasanAcuan, modalKemasanVersiAcuan,
-  modalPackingAcuan, namaStokAcuan, nilaiResepAcuan, type VersiAcuan,
+  modalPackingAcuan, namaStokAcuan, nilaiResepAcuan, type JadwalOpname, type VersiAcuan,
 } from "@ssn/domain";
 
 export { jenisProduk, skalaModal } from "@ssn/domain";
@@ -19,6 +19,7 @@ export type Versi = Omit<VersiAcuan<number>, "baris" | "kemasan"> & {
 export type Produk = {
   id: string; kode: string; nama: string; kategoriId: string; jenis: NonNullable<Versi["jenis"]>; satuan: string;
   aktif: boolean; versi: Versi[]; pernahImpor?: boolean; terhapus?: boolean; hasilRealAwal?: number;
+  jadwalOpname?: JadwalOpname | null;
 };
 
 export function angkaModal(nilai: { decimal: (places?: number) => string } | number | string | null | undefined) {

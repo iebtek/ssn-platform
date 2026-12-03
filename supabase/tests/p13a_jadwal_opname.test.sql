@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(23);
+select plan(27);
 
 insert into public.undangan(alamat,peran)
 select alias || chr(64) || 'example.test',peran::public.peran
@@ -38,6 +38,12 @@ select throws_ok($$select ck_ubah_jadwal_opname_produk((hasil->>'produk_id')::uu
   '22023','JADWAL_OPNAME_TIDAK_SAH','jadwal mingguan tanpa hari ditolak');
 select throws_ok($$select ck_ubah_jadwal_opname_produk((hasil->>'produk_id')::uuid,pg_temp.jadwal() || '{"mulai":"2026-02-30"}'::jsonb) from resep_uji$$,
   '22023','JADWAL_OPNAME_TIDAK_SAH','tanggal mulai salah ditolak');
+create temp table ubah_jenis as select ck_acuan_baru('{"nama":"P13a ubah jenis","jenis":"Produk","satuan_hasil":"g"}') hasil;
+select ck_ubah_jadwal_opname_produk((hasil->>'produk_id')::uuid,pg_temp.jadwal()) from ubah_jenis;
+select lives_ok($$select ck_simpan_draf_resep(hasil || '{"jenis":"Sub Produk"}'::jsonb) from ubah_jenis$$,
+  'Draf pertama tetap boleh berubah menjadi Sub Produk');
+select is(ck_acuan_produksi(jsonb_build_object('produk_id',hasil->>'produk_id'))->0->'frekuensi_opname',
+  'null'::jsonb,'jadwal dilepas saat beralih ke Sub Produk') from ubah_jenis;
 
 reset role;
 create temp table varian_uji as
@@ -91,8 +97,10 @@ select is(pg_temp.baris('produk')->>'draf_nomor','P13A-DRAF-2','draf barang mesk
 select is(pg_temp.baris('bahan')->>'draf_nomor','P13A-DRAF-1','draf per barang tidak harus sama dengan draf terbaru');
 select is(ck_opname_hari_ini('2026-12-03')->'draf',jsonb_build_object('id',md5('P13A-DRAF-2')::uuid,'nomor','P13A-DRAF-2'),'draf terbaru');
 select is(ck_opname_hari_ini('2026-12-02')->'draf','null'::jsonb,'draf hanya pada tanggal diminta');
+select is(ck_beranda()->'opname',ck_opname_hari_ini(),'Beranda memakai kontrak yang sama pada tanggal Jakarta');
 select set_config('request.jwt.claim.sub',md5('qa-p13a-hrd')::uuid::text,true);
 select throws_ok($$select ck_opname_hari_ini()$$,'42501','AKSES_DITOLAK','akun luar CK ditolak');
+select throws_ok($$select ck_beranda()$$,'42501','AKSES_DITOLAK','Beranda tetap menolak akun luar CK');
 
 select * from finish();
 rollback;
