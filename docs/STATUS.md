@@ -43,7 +43,7 @@
 | DEV-P11p | Pindah menu pertama 0,45–1,4 dtk di emulasi 4G+CPU 4× (target 0,5) | owner nilai di HP asli saat uji Staging |
 | DEV-P11k | Tanggal mulai stok produksi belum punya layar Owner | PM isi saat rilis Prod (izin owner) |
 | DEV-P11e | Riwayat Harga Jual tidak ditampilkan | tunggu bahasan audit T4 |
-| Uji tim CK 3 Des | 2 feedback → P13a (C#1), P13b (C#2), P13c (C#3) berjalan; gabung → owner cek Staging → tim uji ulang. Acuan Packing lambat tidak dilaporkan tim (temuan P12j tetap ditunda) | berjalan |
+| Uji tim CK 3 Des | 2 feedback → P13a/b/c selesai, cabang gabungan `codex/p13-gabung` CI hijau (47032647746); migrasi P13 di `main` `409c39f` + Staging hijau; menunggu owner cek pratinjau → gabung `main` → tim uji ulang. Acuan Packing lambat tidak dilaporkan tim (temuan P12j tetap ditunda) | berjalan |
 | Rilis v1.0 | Finalkan `docs/rilis/v1.0-ck-live.md` (hasil uji, label tombol runbook setelah P12h, commit + tanggal) → izin owner → buka kunci Prod (`DEV-prod.md`) → impor per runbook → PM isi `ck.aturan_stok_produksi.mulai`. Sebelum hari-H pastikan Supabase Prod tidak dijeda | setelah uji tim |
 | Owner | Uji fisik Xprinter XP-420B + menu bagikan PDF di HP asli | belum |
 | Bersih-bersih | Worktree scratchpad `gabung`/`migrasi`; cabang lama `codex/p10-gabung`, `p11-gabung`, `p11-migrasi`, `p11-gabung2` | belum |
