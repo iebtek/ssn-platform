@@ -73,7 +73,7 @@ export function KartuRingkasHariIni({
               ? <button type="button" {...ekspansi} onClick={lipat} className="inline-flex items-center gap-1.5 rounded-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring">{judulKecil}</button>
               : <span className="inline-flex items-center gap-1.5 font-semibold">{judulKecil}</span>}
             {keterangan && <span className="text-muted-foreground">· {keterangan}</span>}
-            {segar}
+            {segarkan}
           </div>
           {kosong
             ? <p className="mt-1 flex items-center gap-2 text-[13px] text-muted-foreground"><Circle className="size-4 shrink-0" />{kosong}</p>
