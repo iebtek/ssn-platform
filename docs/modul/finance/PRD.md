@@ -139,6 +139,12 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
 - Integrasi hanya **menulis** transaksi CK dan **membaca daftar akun**; tidak membaca data Wallet lain.
 - **Tidak termasuk**: pemasukan dari outlet (Q26–Q29, outlet bayar tempo 7 hari hanya untuk barang terjual, laporan terpisah; dibahas di PRD tersendiri nanti), pelunasan kartu kredit (tetap langsung di Wallet).
 
+### 5.6 Tambahan owner (3 Des malam)
+- **Beberapa nota**: barang datang bertahap = Faktur terpisah, nota masing-masing (sudah ada, Diterima sebagian). Satu kedatangan dengan beberapa lembar nota = **satu Faktur maks 5 foto**, AI membaca dan menjumlahkan semua lembar. Satu nota untuk beberapa PO = foto yang sama diunggah di tiap Faktur; AI hanya mencocokkan barang PO itu, barang PO lain diabaikan (bukan "tidak terbaca").
+- **Kolom tabel Faktur**: kolom sekarang tetap (Nomor, Tanggal, Status, Supplier, Barang, Total barang, Total, Aksi) + **Pembayaran** sesudah Status + **Jatuh tempo** (tersembunyi bawaan, lewat tombol Kolom) + filter **Pembayaran**.
+- **Menu Keuangan** (Pembayaran Supplier, Laporan Pembayaran) di workspace **Head Office**. Purchasing tetap bekerja di Central Kitchen (PO, Faktur, cek harga).
+- **Ganti nama workspace "Team Outlet/CK"** dikerjakan bersama v1.2 (nama baru menunggu owner).
+
 ## 6. Data (gambaran, dirinci saat brief)
 - `peran` + `purchasing`, `finance`.
 - `ck.supplier.termin_hari` (0–3, bawaan 1).
