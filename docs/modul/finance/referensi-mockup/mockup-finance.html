@@ -1,0 +1,560 @@
+<title>Mockup Modul Finance</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE work: layar aplikasi SSN apa adanya
+   IDEA salinan layar Faktur Pembelian + menu Keuangan baru, komponen sama
+   PICTURE alur 6 langkah lalu layar per peran
+   COLOUR token packages/ui/src/theme.css
+   TYPE Geist
+   LAYOUT laptop 1180 px bergulir sendiri, HP 360 px berjajar */
+:root{
+  --bg:#FFFFFF;--card:#FFFFFF;--fg:#0A0A0A;--muted:#F5F5F5;--muted-fg:#666666;--border:#E5E5E5;--ring:rgba(10,10,10,.1);
+  --sidebar:#FAFAFA;--primary:#C8102E;--primary-fg:#FFFFFF;--tint:rgba(200,16,46,.05);
+  --success:#E2F1E7;--success-fg:#1E6B3A;--warning:#FFF3D6;--warning-fg:#8A5300;--blue:#DBEAFE;--blue-fg:#1E3A8A;--red:#FBE7EA;--red-fg:#7A1020;
+  --side-on:#FBE4E7;--side-on-fg:#A00D25;--note:#FFFBEA;--note-border:#F0D98A;--page:#F4F4F5;--new:#C8102E;
+  --font:"Geist","Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0A0A0A;--card:#141414;--fg:#FAFAFA;--muted:#1F1F1F;--muted-fg:#A3A3A3;--border:#262626;--ring:rgba(250,250,250,.1);
+  --sidebar:#111111;--primary:#E01010;--tint:rgba(224,16,16,.06);
+  --success:#0F2A18;--success-fg:#6FD68F;--warning:#33270A;--warning-fg:#F2C14E;--blue:#172554;--blue-fg:#BFDBFE;--red:#3A1015;--red-fg:#FF9AA3;
+  --side-on:#2A1212;--side-on-fg:#FF7B73;--note:#1E1A0A;--note-border:#4A3E12;--page:#050505;--new:#FF4D45;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0A0A0A;--card:#141414;--fg:#FAFAFA;--muted:#1F1F1F;--muted-fg:#A3A3A3;--border:#262626;--ring:rgba(250,250,250,.1);
+  --sidebar:#111111;--primary:#E01010;--tint:rgba(224,16,16,.06);
+  --success:#0F2A18;--success-fg:#6FD68F;--warning:#33270A;--warning-fg:#F2C14E;--blue:#172554;--blue-fg:#BFDBFE;--red:#3A1015;--red-fg:#FF9AA3;
+  --side-on:#2A1212;--side-on-fg:#FF7B73;--note:#1E1A0A;--note-border:#4A3E12;--page:#050505;--new:#FF4D45;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--page);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.45;overflow-x:clip;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 56px}
+.wrap{max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1{font-size:26px;margin:0;letter-spacing:-.02em}
+.lead{color:var(--muted-fg);margin:6px 0 0;max-width:90ch;font-size:15px}
+.cap{font-size:15px;font-weight:600;margin:0}
+.cap small{font-weight:400;color:var(--muted-fg);font-size:13px}
+.screen{display:flex;flex-direction:column;gap:8px}
+.scroll{overflow-x:auto;border-radius:14px;border:1px solid var(--border)}
+.desk{width:1180px;background:var(--bg);display:grid;grid-template-columns:220px 1fr}
+.side{background:var(--sidebar);border-right:1px solid var(--border);padding:14px 10px;display:flex;flex-direction:column;gap:2px;font-size:13px}
+.side .ws{font-weight:700;padding:4px 8px 0}.side .sub{color:var(--muted-fg);font-size:12px;padding:0 8px 10px}
+.side .grp{color:var(--muted-fg);font-size:11px;padding:10px 8px 4px}
+.side span.it{padding:6px 8px;border-radius:6px}.side span.on{background:var(--side-on);color:var(--side-on-fg);font-weight:600}
+.top{display:flex;align-items:center;gap:6px;padding:10px 24px;border-bottom:1px solid var(--border);font-size:13px;color:var(--muted-fg)}
+.top b{color:var(--fg)}
+.content{padding:20px 24px 28px;display:flex;flex-direction:column;gap:16px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.head h2{font-size:24px;font-weight:700;margin:0;letter-spacing:-.02em}
+.head p{margin:2px 0 0;color:var(--muted-fg)}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--ring);display:flex;flex-direction:column;gap:14px;padding-block:16px;overflow:hidden}
+.card.baru{box-shadow:0 0 0 1px var(--ring),0 1px 2px rgba(0,0,0,.05),0 6px 16px -4px rgba(0,0,0,.10)}
+:root[data-theme="dark"] .card.baru{box-shadow:0 0 0 1px var(--ring),0 6px 16px -4px rgba(0,0,0,.6)}
+.ch{display:flex;gap:12px;padding-inline:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.ct{font-size:16px;font-weight:600;line-height:1.3}
+.cd{font-size:14px;color:var(--muted-fg)}
+.cc{padding-inline:16px}
+.cf{border-top:1px solid var(--border);background:color-mix(in srgb,var(--muted) 50%,transparent);padding:12px 16px;margin-bottom:-16px;font-size:13px;color:var(--muted-fg)}
+.cf a{color:var(--primary);font-weight:500;text-decoration:none}
+.btn{font:inherit;font-size:14px;font-weight:500;border-radius:8px;height:36px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;border:1px solid var(--border);background:var(--card);color:var(--fg)}
+.btn.utama{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+.btn.penuh{width:100%}
+.btn svg{width:16px;height:16px}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;padding:2px 8px;border-radius:999px;white-space:nowrap;line-height:18px}
+.st.netral{background:var(--muted);color:var(--muted-fg)}.st.biru{background:var(--blue);color:var(--blue-fg)}
+.st.hijau{background:var(--success);color:var(--success-fg)}.st.merah{background:var(--red);color:var(--red-fg)}
+.st.kuning{background:var(--warning);color:var(--warning-fg)}
+.ringkas{display:flex;gap:8px;flex-wrap:wrap}
+/* tabel bawaan (Tabel rapat) */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:500;color:var(--muted-fg);text-align:left;padding:8px 12px;background:var(--muted);white-space:nowrap}
+td{padding:9px 12px;border-top:1px solid var(--border);vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tb{border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.gulir{max-height:var(--tinggi);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.desk{--tinggi:236px}.hp{--tinggi:268px}
+.sub2{font-size:12px;color:var(--muted-fg);display:block}
+.nm{font-weight:500}
+.bilah{display:flex;gap:8px;flex-wrap:wrap}
+.bilah span{height:36px;border:1px solid var(--border);border-radius:8px;padding:0 12px;display:flex;align-items:center;color:var(--muted-fg)}
+.bilah span.cari{width:260px}.bilah span.dash{border-style:dashed;color:var(--fg)}
+/* HP */
+.duo{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
+.hp{width:360px;background:var(--bg);border:1px solid var(--border);border-radius:24px;overflow:hidden;flex:none}
+.hp .top{padding:10px 14px}.hp .content{padding:14px 14px 22px;gap:14px}.hp .head h2{font-size:20px}
+.ri{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border)}
+.ri:first-child{border-top:0;padding-top:0}
+.av{width:34px;height:34px;border-radius:999px;background:var(--muted);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:none}
+.av.red{background:var(--red);color:var(--red-fg)}
+.ri .tx{flex:1;display:flex;flex-direction:column;gap:2px}
+.ri .tx b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri .tx span{font-size:12px;color:var(--muted-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dk{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 8px}
+.dk span{color:var(--muted-fg);font-size:13px}
+.kosong{display:flex;gap:10px;align-items:center;color:var(--muted-fg)}
+.kosong svg{width:18px;height:18px;flex:none}
+/* form acuan */
+.grid4{display:grid;grid-template-columns:1.6fr 1.3fr 1fr 1fr;gap:16px}
+.f label{display:block;font-size:14px;font-weight:500;margin-bottom:6px}
+.f .in{height:36px;border:1px solid var(--border);border-radius:8px;padding:0 10px;display:flex;align-items:center;background:var(--muted)}
+.jadwal{border-top:1px dashed var(--border);padding-top:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.jadwal b{display:block;font-weight:500}
+.jadwal p{margin:2px 0 0;color:var(--muted-fg);font-size:13px}
+.dialog{width:400px;max-width:100%;background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--ring),0 8px 24px rgba(0,0,0,.12);padding:20px;display:flex;flex-direction:column;gap:14px}
+.dialog h3{margin:0;font-size:17px}.dialog p{margin:0}
+.hari{display:flex;gap:6px;flex-wrap:wrap}
+.hari span{border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:13px}
+.hari span.on{background:var(--side-on);color:var(--side-on-fg);border-color:transparent;font-weight:500}
+.ring{background:var(--muted);border-radius:8px;padding:10px 12px}
+.aksi{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.btn.hapus{color:var(--red-fg);background:var(--red);border-color:transparent;margin-right:auto}
+.toast{background:var(--card);box-shadow:0 0 0 1px var(--ring),0 4px 12px rgba(0,0,0,.08);border-radius:10px;padding:10px 14px;font-size:13px;display:flex;gap:8px;align-items:center}
+.toast svg{width:16px;height:16px;color:var(--success-fg)}
+.blok{border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.blok .bh{background:var(--muted);padding:10px 12px}.blok .bh b{display:block}.blok .bh span{font-size:12px;color:var(--muted-fg)}
+.blok .br{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-top:1px solid var(--border)}
+.blok .br i{font-style:normal;width:64px;height:32px;border:1px solid var(--border);border-radius:8px;display:inline-block}
+.label-baru{display:inline-block;font-size:11px;font-weight:600;color:var(--new);border:1px solid var(--new);border-radius:999px;padding:0 7px;margin-left:6px;vertical-align:2px}
+.note{background:var(--note);border:1px solid var(--note-border);border-radius:12px;padding:14px 18px;line-height:1.55;max-width:110ch}
+.note h3{margin:0 0 6px;font-size:15px}.note ol,.note ul{margin:4px 0 0;padding-left:20px}.note li{margin:3px 0}
+code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:var(--muted);padding:1px 4px;border-radius:4px}
+.themebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted-fg);margin-top:12px}
+.themebar button{font:inherit;font-size:13px;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:8px;padding:6px 12px;cursor:pointer}
+.themebar button[aria-pressed="true"]{background:var(--fg);color:var(--card);border-color:var(--fg)}
+.themebar button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+/* form opname laptop (salinan referensi-uji-staging-1des/mockup/Opname-Laptop) */
+.desk.form{grid-template-columns:220px 1fr}
+.fbody{display:flex;flex-direction:column;min-height:100%}
+.fbody .content{flex:1}
+.ftop{display:flex;align-items:center;gap:10px}
+.ftop h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em}
+.ftop .toast{margin-left:auto}
+.fsec{border:1px solid var(--border);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.fsec h3{margin:0;font-size:16px;font-weight:600}
+.fhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fhead .sp{flex:1}
+.info2{display:grid;grid-template-columns:220px 1fr;gap:16px}
+.ftab{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.ftab th{background:var(--muted);font-weight:600;color:var(--fg);padding:10px 14px}
+.ftab td{padding:8px 14px;border-top:1px solid var(--border)}
+.ftab tr.ind td{background:color-mix(in srgb,var(--muted) 60%,transparent);padding-block:10px}
+.ftab tr.sub td{border-top-color:color-mix(in srgb,var(--border) 50%,transparent)}
+.ftab tr.sub td:first-child{padding-left:34px}
+.ftab .ket{color:var(--muted-fg);font-size:12px}
+.ftab .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ftab .redup{color:var(--muted-fg)}
+.kotak{display:inline-block;width:84px;height:32px;border:1px solid var(--border);border-radius:6px;vertical-align:middle;background:var(--card)}
+.kotak.lebar{width:100%}
+.isian{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.hapus-ik{color:var(--red-fg);display:inline-flex}
+.hapus-ik svg{width:18px;height:18px}
+.bilah-bawah{height:64px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;padding:0 24px}
+.bilah-bawah .jml{margin-right:auto}
+.bilah-bawah .jml b{font-size:18px}
+.btn.ikbtn{width:28px;height:28px;padding:0;border-color:transparent;background:transparent;color:var(--muted-fg)}
+.btn.ikbtn:hover{background:var(--muted);color:var(--fg)}
+.btn.ikbtn svg{width:15px;height:15px;flex:none}
+.btn.sm{height:32px;padding:0 12px;font-size:13px}
+.k3{padding-block:14px;gap:12px}
+.k3 .rk{align-items:center}
+.k3 .kiri{display:flex;flex-direction:column;gap:4px;flex:none}
+.k3 .lbl{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.jb-kecil{font-size:13px!important;font-weight:600!important;gap:6px!important}
+.jb-kecil svg{width:15px!important;height:15px!important}
+.k3 .lbl .sub{font-size:12px;color:var(--muted-fg);display:inline-flex;align-items:center;gap:2px}
+.k3 .lbl .btn.ikbtn{width:22px;height:22px}
+.k3 .lbl .btn.ikbtn svg{width:13px;height:13px}
+.k3 .legenda{font-size:12px;gap:6px 12px}
+.aksi-k{display:flex;align-items:center;gap:6px;flex:none}
+.hp3 .rk{align-items:flex-start}
+.seg{display:flex;gap:3px;height:10px}
+.seg i{display:block;border-radius:999px;min-width:6px}
+.s-selesai{background:var(--success-fg)}.s-dipacking{background:var(--warning-fg)}.s-dimasak{background:var(--blue-fg)}.s-belum{background:color-mix(in srgb,var(--muted-fg) 22%,transparent)}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted-fg)}
+.legenda span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.legenda i{width:8px;height:8px;border-radius:999px;display:inline-block}
+.legenda b{color:var(--fg);font-weight:600}
+.legenda .luar{margin-left:auto}
+.legenda .pre{font-weight:500;color:var(--fg)}
+.ringkas-lcd{background:linear-gradient(to top,color-mix(in srgb,var(--primary) 7%,var(--card)),var(--card));padding-block:12px}
+.rk{display:flex;align-items:center;gap:20px;padding-inline:16px}
+.rk .cd{font-size:13px}
+.rk .val{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.rk .val small{font-size:14px;font-weight:500;color:var(--muted-fg)}
+.rk .rk-seg{flex:1;display:flex;flex-direction:column;gap:8px}
+.rk .legenda{font-size:13px}
+.rk .chips{flex-wrap:nowrap}
+.bd{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;border:1px solid var(--border);color:var(--fg)}
+.s-terlewat{background:var(--red-fg)}.s-draf{background:var(--blue-fg)}.s-sudah{background:var(--success-fg)}
+.kosong-k3{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted-fg)}
+.kosong-k3 svg{width:16px;height:16px;flex:none}
+/* kartu lipat (Collapsible shadcn) */
+.lipat{gap:12px;padding-block:14px}
+.bar{display:flex;align-items:center;gap:10px 12px;padding-inline:16px;flex-wrap:wrap}
+.judul-btn{font:inherit;font-size:16px;font-weight:600;color:var(--fg);background:transparent;border:0;padding:0;display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
+.judul-btn svg{width:18px;height:18px;color:var(--primary)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:500;padding:3px 10px 3px 8px;border-radius:999px;white-space:nowrap}
+.chip svg,.st svg{width:14px;height:14px;flex:none}
+.chip.hijau{background:var(--success);color:var(--success-fg)}.chip.netral{background:var(--muted);color:var(--fg)}
+.chip.biru{background:var(--blue);color:var(--blue-fg)}.chip.merah{background:var(--red);color:var(--red-fg)}
+.sp{flex:1}
+.chev{border:1px solid transparent;background:transparent;width:34px;height:34px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted-fg);cursor:pointer;flex:none}
+.chev:hover{background:var(--muted)}
+.chev svg{width:18px;height:18px;transition:transform .2s}
+.chev[aria-expanded="true"] svg{transform:rotate(180deg)}
+.chev:focus-visible,.judul-btn:focus-visible,.btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.prog-row{display:flex;align-items:center;gap:10px;padding-inline:16px;font-size:12px;color:var(--muted-fg);white-space:nowrap}
+.prog{flex:1;height:6px;border-radius:999px;background:var(--muted);overflow:hidden}
+.prog i{display:block;height:100%;border-radius:999px;background:var(--success-fg)}
+.isi{display:flex;flex-direction:column;gap:12px}
+.pad{padding-inline:16px}
+.hp .bar .chev{margin-left:auto}
+.tip-klik{font-size:12px;color:var(--muted-fg)}
+@media (prefers-reduced-motion:reduce){.chev svg{transition:none}}
+@media (max-width:640px){.duo{flex-direction:column;align-items:stretch}.hp{width:100%;max-width:360px}.grid4{grid-template-columns:1fr 1fr}}
+</style>
+<style>
+.tb.netral,.tb.netral table{background:var(--card)}
+.s-menunggu{background:var(--warning-fg)}.s-sebagian{background:var(--blue-fg)}.s-drafk{background:color-mix(in srgb,var(--muted-fg) 55%,transparent)}.s-lama{background:var(--red-fg)}
+.aksi-baris{text-align:right;white-space:nowrap}
+.tautan{font:inherit;font-size:13px;font-weight:500;color:var(--primary);background:transparent;border:0;padding:0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+.tautan svg{width:15px;height:15px}
+.umur{display:inline-flex}
+.lebih{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted-fg);flex-wrap:wrap}
+.lebih svg{width:15px;height:15px;flex:none}
+.ri2{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--border)}
+.ri2:first-child{border-top:0}
+.ri2 .tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ri2 .tx b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri2 .tx span{font-size:12px;color:var(--muted-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri2 .kn{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.isi[hidden]{display:none}
+.tb.netral td{padding:9px 8px}.tb.netral th{padding:8px 8px}.tb.netral td:first-child,.tb.netral th:first-child{padding-left:12px}.tb.netral td:last-child{padding-right:12px}
+.nw{white-space:nowrap}
+.sup{display:block;max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri3{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-top:1px solid var(--border)}
+.ri3:first-child{border-top:0}
+.ri3 .b1,.ri3 .b3{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ri3 .b1 b{font-weight:500}
+.ri3 .b2{font-size:12px;color:var(--muted-fg)}
+.ri3 .b3 .lm{font-size:12px;color:var(--red-fg)}
+.ri3 .b3 .tautan{margin-left:auto}
+.dlm{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:0 12px}
+</style>
+</style>
+<style>
+.alur{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.lang{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px;position:relative}
+.lang .no{width:24px;height:24px;border-radius:999px;background:var(--primary);color:var(--primary-fg);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.lang b{font-size:14px}.lang p{margin:0;font-size:13px;color:var(--muted-fg)}
+.peran{font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;align-self:flex-start}
+.p-pur{background:var(--blue);color:var(--blue-fg)}.p-inv{background:var(--success);color:var(--success-fg)}.p-ai{background:var(--muted);color:var(--fg)}.p-fin{background:var(--warning);color:var(--warning-fg)}.p-wal{background:var(--red);color:var(--red-fg)}
+.lang:not(:last-child)::after{content:"→";position:absolute;right:-10px;top:14px;color:var(--muted-fg);font-size:14px}
+.statusrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted-fg)}
+.foto{border:1px dashed var(--border);border-radius:10px;padding:10px;display:flex;gap:12px;align-items:center}
+.thumb{width:56px;height:72px;border-radius:6px;background:repeating-linear-gradient(180deg,var(--card) 0 7px,var(--muted) 7px 8px);border:1px solid var(--border);flex:none}
+.foto .tx{flex:1;display:flex;flex-direction:column;gap:2px}.foto .tx span{font-size:12px;color:var(--muted-fg)}
+.wajib{color:var(--red-fg)}
+.ai{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:500;padding:0 6px;border-radius:999px;background:var(--muted);color:var(--muted-fg);white-space:nowrap}
+.naik{color:var(--red-fg);font-weight:600}.turun{color:var(--success-fg);font-weight:600}.cocok{color:var(--success-fg)}
+.cek{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:start}
+.nota{background:#FFFEF8;color:#222;border:1px solid var(--border);border-radius:8px;padding:14px 16px;font-family:"Courier New",ui-monospace,monospace;font-size:12px;line-height:1.5;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.nota h4{margin:0;text-align:center;font-size:13px}.nota .c{text-align:center;color:#555}
+.nota table{font-size:12px;font-family:inherit}.nota td{border:0;padding:1px 0}.nota td.n{text-align:right}
+.nota hr{border:0;border-top:1px dashed #999;margin:6px 0}
+.nota .hl{background:#FFE58A}
+.zoom{font-size:12px;color:var(--muted-fg);display:flex;justify-content:space-between;margin-top:6px}
+.tbl-cek td{padding:9px 10px}.tbl-cek th{padding:8px 10px}
+tr.beda td{background:color-mix(in srgb,var(--red) 45%,transparent)}
+.kc{display:flex;gap:16px;flex-wrap:wrap}
+.chk{width:16px;height:16px;border:1.5px solid var(--muted-fg);border-radius:4px;display:inline-block;vertical-align:middle}
+.chk.on{background:var(--primary);border-color:var(--primary);position:relative}
+.chk.on::after{content:"";position:absolute;left:4px;top:1px;width:5px;height:9px;border:solid var(--primary-fg);border-width:0 2px 2px 0;transform:rotate(45deg)}
+tr.grup td{background:var(--muted);font-weight:600;padding-block:7px}
+.pilih{height:36px;border:1px solid var(--border);border-radius:8px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;background:var(--card)}
+.walletbox{background:var(--muted);border-radius:8px;padding:10px 12px;font-size:13px;display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
+.walletbox span{color:var(--muted-fg)}
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sheet{border-radius:16px 16px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.12);background:var(--card);padding:16px;display:flex;flex-direction:column;gap:12px;margin:0 -14px -22px}
+.grab{width:36px;height:4px;border-radius:999px;background:var(--border);margin:0 auto}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:900px){.alur{grid-template-columns:repeat(2,minmax(0,1fr))}.lang::after{display:none}.mini{grid-template-columns:1fr}}
+</style>
+<div class="wrap">
+  <header>
+    <h1>Mockup Modul Finance v1.2</h1>
+    <p class="lead">Alur pembelian sampai pembayaran: Purchasing (HO) memesan, Inventory CK menerima barang dan memotret nota, AI membaca nota, Purchasing hanya mengecek yang beda, Finance membayar, lalu pembayaran otomatis tercatat di Wallet. Semua angka contoh, dengan anggapan hari ini Kamis 3 Des 2026. Aturan lengkap: <code>docs/modul/finance/PRD.md</code>.</p>
+    <div class="themebar" role="group" aria-label="Mode tampilan">Mode tampilan:
+      <button type="button" data-tema="light" aria-pressed="true">Terang</button>
+      <button type="button" data-tema="dark" aria-pressed="false">Gelap</button>
+    </div>
+  </header>
+
+  <section class="screen">
+    <p class="cap">0 · Alur dan status Faktur</p>
+    <div class="alur">
+      <div class="lang"><span class="no">1</span><span class="peran p-pur">Purchasing</span><b>Buat dan kirim PO</b><p>Kencur 5 kg @ Rp40.000 ke CV Sumber Pangan lewat WA</p></div>
+      <div class="lang"><span class="no">2</span><span class="peran p-inv">Inventory CK</span><b>Barang datang</b><p>Faktur dari PO, isi jumlah diterima, foto nota wajib, Simpan Final. Stok langsung masuk.</p></div>
+      <div class="lang"><span class="no">3</span><span class="peran p-ai">AI</span><b>Baca nota</b><p>Harga dan jumlah per baris dicocokkan. Cocok semua → langsung Siap dibayar.</p></div>
+      <div class="lang"><span class="no">4</span><span class="peran p-pur">Purchasing</span><b>Cek yang beda</b><p>Kencur di nota Rp45.000 (+12,5%). Setujui atau Ubah harga; harga modal dihitung ulang.</p></div>
+      <div class="lang"><span class="no">5</span><span class="peran p-fin">Finance</span><b>Bayar</b><p>Pilih Faktur jatuh tempo per supplier, akun Wallet, unggah bukti transfer.</p></div>
+      <div class="lang"><span class="no">6</span><span class="peran p-wal">Wallet</span><b>Tercatat otomatis</b><p>1 pengeluaran per pembayaran · Bahan Baku CK · label CK</p></div>
+    </div>
+    <div class="statusrow">Status pembayaran Faktur:
+      <span class="st netral">Menunggu baca nota</span>→<span class="st merah">Perlu cek harga</span>→<span class="st kuning">Siap dibayar</span>→<span class="st hijau">Lunas</span>
+      <span>· Faktur yang cocok melewati "Perlu cek harga".</span></div>
+  </section>
+
+  <section class="screen">
+    <p class="cap">1 · Inventory: Faktur dari PO di laptop <small>· harga tetap harga PO, nota dibaca AI setelah Final</small></p>
+    <div class="scroll"><div class="desk form">
+      <aside class="side">
+        <span class="ws">SSN</span><span class="sub">Central Kitchen</span><span class="it">Beranda</span>
+        <span class="grp">Pembelian</span><span class="it">Purchase Order</span><span class="it on">Faktur Pembelian</span>
+        <span class="grp">Stok</span><span class="it">Inventori Stok</span><span class="it">Stok Opname</span>
+      </aside>
+      <div class="fbody">
+        <div class="top">Central Kitchen › Pembelian › Faktur Pembelian › <b>Buat dokumen</b></div>
+        <div class="content">
+          <div class="ftop"><h2>Faktur Pembelian</h2></div>
+          <div class="fsec"><h3>Informasi</h3>
+            <div class="grid4">
+              <div class="f"><label>Supplier</label><div class="in">CV Sumber Pangan</div></div>
+              <div class="f"><label>Sumber PO</label><div class="in">PO-20261202-003</div></div>
+              <div class="f"><label>Tanggal</label><div class="in">3 Des 2026</div></div>
+              <div class="f"><label>Jatuh tempo</label><div class="in">4 Des 2026 · 1 hari</div></div>
+            </div>
+            <div class="f"><label>Foto nota supplier <span class="wajib">*</span></label>
+              <div class="foto"><span class="thumb"></span><div class="tx"><b>nota-sumber-pangan-3des.jpg</b><span>Diambil 08.42 · 1,1 MB · dibaca AI setelah Simpan Final</span></div><button class="btn sm" type="button">Ganti foto</button></div></div>
+          </div>
+          <div class="fsec"><div class="fhead"><h3>Barang</h3></div>
+            <table class="ftab"><thead><tr><th>Produk</th><th class="n">Harga Beli (Rp)</th><th>Satuan</th><th class="n">Diterima</th><th class="n">Sisa</th><th class="n">Total (Rp)</th></tr></thead>
+              <tbody>
+                <tr><td>Kencur</td><td class="n">40.000</td><td>kg</td><td class="n"><span class="kotak"></span> 5</td><td class="n redup">0</td><td class="n">200.000</td></tr>
+                <tr><td>Lengkuas</td><td class="n">18.000</td><td>kg</td><td class="n"><span class="kotak"></span> 3</td><td class="n redup">0</td><td class="n">54.000</td></tr>
+                <tr><td>Daun Jeruk</td><td class="n">60.000</td><td>kg</td><td class="n"><span class="kotak"></span> 0,5</td><td class="n redup">0</td><td class="n">30.000</td></tr>
+              </tbody></table>
+          </div>
+        </div>
+        <div class="bilah-bawah"><span class="jml">Total <b>Rp284.000</b></span><button class="btn" type="button">Batal</button><button class="btn" type="button">Simpan Draf</button><button class="btn utama" type="button">Simpan Final</button></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="screen">
+    <p class="cap">2 · Inventory di HP <small>· kiri: foto nota wajib sebelum Final · kanan: Faktur tanpa PO, harga diisi AI dari nota</small></p>
+    <div class="duo">
+      <div class="hp"><div class="top">Faktur Pembelian › <b>Buat dokumen</b></div><div class="content">
+        <div class="dk"><b>CV Sumber Pangan</b><span>PO-20261202-003</span><span>3 Des 2026 · jatuh tempo 4 Des</span></div>
+        <div class="f"><label>Foto nota supplier <span class="wajib">*</span></label>
+          <div class="foto" style="flex-direction:column;align-items:stretch;text-align:center;padding:18px"><b>Ambil foto nota</b><span class="tip-klik">Kamera atau pilih dari galeri. Pastikan semua baris harga terlihat.</span><button class="btn utama penuh" type="button">Buka kamera</button></div></div>
+        <div class="ri3"><div class="b1"><b>Kencur</b><span>Rp200.000</span></div><div class="b2">Rp40.000/kg · diterima 5 kg</div></div>
+        <div class="ri3"><div class="b1"><b>Lengkuas</b><span>Rp54.000</span></div><div class="b2">Rp18.000/kg · diterima 3 kg</div></div>
+        <button class="btn penuh" type="button" disabled style="opacity:.5">Simpan Final · foto nota belum ada</button>
+      </div></div>
+      <div class="hp"><div class="top">Faktur Pembelian › <b>Tanpa PO</b></div><div class="content">
+        <div class="dk"><b>Pasar Induk · Bu Sri</b><span>Tanpa PO</span><span>3 Des 2026 · Tunai</span></div>
+        <div class="foto"><span class="thumb"></span><div class="tx"><b>Nota terbaca</b><span>3 dari 4 baris diisi otomatis</span></div></div>
+        <div class="ri3"><div class="b1"><b>Cabai Merah</b><span>Rp220.000</span></div><div class="b2">Rp55.000/kg <span class="ai">dari nota</span> · 4 kg</div></div>
+        <div class="ri3"><div class="b1"><b>Bawang Merah</b><span>Rp114.000</span></div><div class="b2">Rp38.000/kg <span class="ai">dari nota</span> · 3 kg</div></div>
+        <div class="ri3"><div class="b1"><b>Tomat</b><span>Rp36.000</span></div><div class="b2">Rp12.000/kg <span class="ai">dari nota</span> · 3 kg</div></div>
+        <div class="ri3"><div class="b1"><b>Daun Bawang</b><span class="st merah">Tidak terbaca</span></div><div class="b2">Isi harga dari nota, atau biarkan untuk dicek Purchasing</div></div>
+        <button class="btn utama penuh" type="button">Simpan Final</button>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="screen">
+    <p class="cap">3 · Purchasing: kartu Perlu cek harga di Faktur Pembelian <small>· pola kartu sama dengan PO belum difakturkan</small></p>
+    <div class="scroll"><div class="desk">
+      <aside class="side">
+        <span class="ws">SSN</span><span class="sub">Central Kitchen</span><span class="it">Beranda</span>
+        <span class="grp">Pembelian</span><span class="it">Purchase Order</span><span class="it on">Faktur Pembelian</span>
+        <span class="grp">Data Utama</span><span class="it">Bahan Baku</span><span class="it">Supplier</span>
+      </aside>
+      <div>
+        <div class="top">Central Kitchen › Pembelian › <b>Faktur Pembelian</b></div>
+        <div class="content">
+          <div class="head"><div><h2>Faktur Pembelian</h2><p>Penerimaan barang dari supplier</p></div></div>
+          <div class="card baru k3 ringkas-lcd">
+            <div class="rk">
+              <div class="kiri"><span class="lbl jb-kecil">Perlu cek harga <span class="sub">· harga atau jumlah nota beda</span></span><span class="val">4 <small>Faktur</small></span></div>
+              <div class="rk-seg"><div class="seg"><i class="s-lama" style="flex:1"></i><i class="s-menunggu" style="flex:2"></i><i class="s-sebagian" style="flex:1"></i></div>
+                <div class="legenda"><span><i class="s-lama"></i><b>1</b> lama</span><span><i class="s-menunggu"></i><b>2</b> harga beda</span><span><i class="s-sebagian"></i><b>1</b> tidak terbaca</span></div></div>
+              <button class="chev" type="button" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+            </div>
+            <div class="pad"><div class="tb netral"><table aria-label="Faktur perlu cek harga">
+              <thead><tr><th>Faktur</th><th>Supplier</th><th>Tanggal</th><th>Umur</th><th>Yang beda</th><th class="n">Selisih</th><th></th></tr></thead>
+              <tbody>
+                <tr><td>FP-20261130-002</td><td>PT Mitra Dairy</td><td>30 Nov</td><td><span class="st merah">3 hari</span></td><td>Susu UHT harga naik</td><td class="n naik">+Rp24.000</td><td class="aksi-baris"><button class="tautan" type="button">Cek harga</button></td></tr>
+                <tr><td>FP-20261203-001</td><td>CV Sumber Pangan</td><td>3 Des</td><td><span class="st netral">hari ini</span></td><td>Kencur +12,5%</td><td class="n naik">+Rp25.000</td><td class="aksi-baris"><button class="tautan" type="button">Cek harga</button></td></tr>
+                <tr><td>FP-20261203-002</td><td>Pasar Induk · Bu Sri</td><td>3 Des</td><td><span class="st netral">hari ini</span></td><td>Daun Bawang tidak terbaca</td><td class="n">–</td><td class="aksi-baris"><button class="tautan" type="button">Cek harga</button></td></tr>
+                <tr><td>FP-20261202-004</td><td>UD Plastik Jaya</td><td>2 Des</td><td><span class="st netral">1 hari</span></td><td>Plastik Klip −5%, jumlah nota 10 pak (diterima 9)</td><td class="n turun">−Rp6.000</td><td class="aksi-baris"><button class="tautan" type="button">Cek harga</button></td></tr>
+              </tbody></table></div></div>
+          </div>
+          <div class="tb"><table aria-label="Daftar faktur">
+            <thead><tr><th>Nomor</th><th>Tanggal</th><th>Supplier</th><th class="n">Total</th><th>Stok</th><th>Pembayaran</th></tr></thead>
+            <tbody>
+              <tr><td>FP-20261203-002</td><td>3 Des 2026</td><td>Pasar Induk · Bu Sri</td><td class="n">Rp370.000</td><td><span class="st hijau">Diterima</span></td><td><span class="st merah">Perlu cek harga</span></td></tr>
+              <tr><td>FP-20261203-001</td><td>3 Des 2026</td><td>CV Sumber Pangan</td><td class="n">Rp284.000</td><td><span class="st hijau">Diterima</span></td><td><span class="st merah">Perlu cek harga</span></td></tr>
+              <tr><td>FP-20261201-003</td><td>1 Des 2026</td><td>CV Sumber Pangan</td><td class="n">Rp1.250.000</td><td><span class="st hijau">Diterima</span></td><td><span class="st kuning">Siap dibayar</span></td></tr>
+              <tr><td>FP-20261201-001</td><td>1 Des 2026</td><td>PT Mitra Dairy</td><td class="n">Rp960.000</td><td><span class="st hijau">Diterima</span></td><td><span class="st hijau">Lunas</span></td></tr>
+            </tbody></table></div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="screen">
+    <p class="cap">4 · Purchasing: Cek harga satu Faktur <small>· foto nota di samping, baris beda ditandai</small></p>
+    <div class="scroll"><div class="desk form" style="grid-template-columns:1fr">
+      <div class="fbody">
+        <div class="top">Faktur Pembelian › FP-20261203-001 › <b>Cek harga</b></div>
+        <div class="content">
+          <div class="ftop"><h2>Cek harga FP-20261203-001</h2><span class="st merah">Perlu cek harga</span></div>
+          <p class="tip-klik" style="margin:-8px 0 0">CV Sumber Pangan · PO-20261202-003 · diterima Inventory 3 Des 08.42 · dibaca AI 08.43</p>
+          <div class="cek">
+            <div><div class="nota"><h4>CV SUMBER PANGAN</h4><div class="c">Nota No. 1187 · 03/12/26</div><hr>
+              <table><tr class="hl"><td>Kencur 5 kg</td><td class="n">45.000</td><td class="n">225.000</td></tr><tr><td>Lengkuas 3 kg</td><td class="n">18.000</td><td class="n">54.000</td></tr><tr><td>Daun Jeruk 0,5 kg</td><td class="n">60.000</td><td class="n">30.000</td></tr></table><hr>
+              <table><tr><td><b>TOTAL</b></td><td class="n"><b>309.000</b></td></tr></table></div>
+              <div class="zoom"><span>Ketuk untuk memperbesar</span><span>1 dari 1 foto</span></div></div>
+            <div class="tb"><table class="tbl-cek" aria-label="Perbandingan harga">
+              <thead><tr><th>Barang</th><th class="n">Diterima</th><th class="n">Jml nota</th><th class="n">Harga PO</th><th class="n">Harga nota</th><th class="n">Selisih</th></tr></thead>
+              <tbody>
+                <tr class="beda"><td><b>Kencur</b></td><td class="n">5 kg</td><td class="n">5 kg</td><td class="n">40.000</td><td class="n">45.000</td><td class="n naik">+12,5%</td></tr>
+                <tr><td>Lengkuas</td><td class="n">3 kg</td><td class="n">3 kg</td><td class="n">18.000</td><td class="n">18.000</td><td class="n cocok">cocok</td></tr>
+                <tr><td>Daun Jeruk</td><td class="n">0,5 kg</td><td class="n">0,5 kg</td><td class="n">60.000</td><td class="n">60.000</td><td class="n cocok">cocok</td></tr>
+                <tr><td><b>Total</b></td><td></td><td></td><td class="n">284.000</td><td class="n"><b>309.000</b></td><td class="n naik">+Rp25.000</td></tr>
+              </tbody></table></div>
+          </div>
+          <div class="note" style="max-width:none"><b>Setujui</b> = harga Faktur tetap (Rp284.000), misalnya bila supplier salah tulis nota. <b>Ubah harga</b> = pakai harga nota (bawaan) atau isi sendiri; harga modal Kencur dihitung ulang mulai Faktur ini. Setelah itu Faktur jadi <b>Siap dibayar</b>.</div>
+        </div>
+        <div class="bilah-bawah"><span class="jml">Total nota <b>Rp309.000</b></span><button class="btn" type="button">Kembali</button><button class="btn" type="button">Setujui harga PO</button><button class="btn utama" type="button">Ubah ke harga nota</button></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="screen">
+    <p class="cap">5 · Purchasing di HP: Cek harga <small>· kiri: perbandingan · kanan: Ubah harga</small></p>
+    <div class="duo">
+      <div class="hp"><div class="top">Faktur › <b>Cek harga</b></div><div class="content">
+        <div class="dk"><b>FP-20261203-001</b><span class="st merah">Perlu cek</span><span>CV Sumber Pangan · 3 Des</span></div>
+        <div class="foto"><span class="thumb"></span><div class="tx"><b>Foto nota</b><span>Ketuk untuk memperbesar</span></div></div>
+        <div class="ri3"><div class="b1"><b>Kencur · 5 kg</b><span class="naik">+12,5%</span></div><div class="b2">PO Rp40.000 → nota Rp45.000/kg</div></div>
+        <div class="ri3"><div class="b1"><b>Lengkuas · 3 kg</b><span class="cocok">cocok</span></div><div class="b2">Rp18.000/kg</div></div>
+        <div class="ri3"><div class="b1"><b>Daun Jeruk · 0,5 kg</b><span class="cocok">cocok</span></div><div class="b2">Rp60.000/kg</div></div>
+        <div class="dua"><button class="btn" type="button">Setujui PO</button><button class="btn utama" type="button">Harga nota</button></div>
+      </div></div>
+      <div class="hp"><div class="top">Faktur › <b>Cek harga</b></div><div class="content" style="min-height:420px;justify-content:flex-end">
+        <div class="sheet"><span class="grab"></span><b style="font-size:16px">Ubah harga</b>
+          <div class="f"><label>Kencur · Rp/kg</label><div class="in" style="background:var(--card)">45.000</div><span class="tip-klik">Bawaan dari nota. PO Rp40.000.</span></div>
+          <div class="f"><label>Alasan <span class="tip-klik">(wajib bila beda dari nota)</span></label><div class="in" style="background:var(--card);color:var(--muted-fg)">Harga pasar naik, sudah konfirmasi supplier</div></div>
+          <div class="dua"><button class="btn" type="button">Batal</button><button class="btn utama" type="button">Simpan</button></div>
+        </div>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="screen">
+    <p class="cap">6 · Finance: Pembayaran Supplier di laptop <small>· menu baru Keuangan, kartu Jatuh tempo, pilih Faktur per supplier</small></p>
+    <div class="scroll"><div class="desk">
+      <aside class="side">
+        <span class="ws">SSN</span><span class="sub">Central Kitchen</span>
+        <span class="grp">Keuangan</span><span class="it on">Pembayaran Supplier</span><span class="it">Laporan Pembayaran</span>
+        <span class="grp">Data Utama</span><span class="it">Supplier</span>
+      </aside>
+      <div>
+        <div class="top">Central Kitchen › Keuangan › <b>Pembayaran Supplier</b></div>
+        <div class="content">
+          <div class="head"><div><h2>Pembayaran Supplier</h2><p>Faktur yang sudah dicek harganya, siap dibayar</p></div></div>
+          <div class="card baru k3 ringkas-lcd"><div class="rk">
+            <div class="kiri"><span class="lbl jb-kecil">Jatuh tempo <span class="sub">· sampai besok</span></span><span class="val">Rp3.494.000 <small>· 4 Faktur</small></span></div>
+            <div class="rk-seg"><div class="seg"><i class="s-lama" style="flex:1"></i><i class="s-menunggu" style="flex:2"></i><i class="s-belum" style="flex:1"></i></div>
+              <div class="legenda"><span><i class="s-lama"></i><b>1</b> lewat jatuh tempo</span><span><i class="s-menunggu"></i><b>2</b> hari ini</span><span><i class="s-belum"></i><b>1</b> besok</span></div></div>
+          </div></div>
+          <div class="bilah"><span class="cari">Cari supplier atau nomor…</span><span class="dash">⊕ Jatuh tempo</span><span class="dash">⊕ Supplier</span></div>
+          <div class="tb"><table aria-label="Faktur siap dibayar">
+            <thead><tr><th></th><th>Faktur</th><th>Tanggal</th><th>Jatuh tempo</th><th class="n">Total</th><th></th></tr></thead>
+            <tbody>
+              <tr class="grup"><td><span class="chk on"></span></td><td colspan="3">CV Sumber Pangan · termin 1 hari</td><td class="n">Rp1.559.000</td><td class="aksi-baris"><button class="btn sm utama" type="button">Bayar 2 Faktur</button></td></tr>
+              <tr><td><span class="chk on"></span></td><td>FP-20261201-003</td><td>1 Des</td><td><span class="st merah">lewat 1 hari · 2 Des</span></td><td class="n">Rp1.250.000</td><td></td></tr>
+              <tr><td><span class="chk on"></span></td><td>FP-20261203-001</td><td>3 Des</td><td><span class="st netral">besok · 4 Des</span></td><td class="n">Rp309.000</td><td></td></tr>
+              <tr class="grup"><td><span class="chk"></span></td><td colspan="3">PT Mitra Dairy · termin 2 hari</td><td class="n">Rp1.565.000</td><td class="aksi-baris"><button class="btn sm" type="button">Bayar</button></td></tr>
+              <tr><td><span class="chk"></span></td><td>FP-20261201-004</td><td>1 Des</td><td><span class="st kuning">hari ini · 3 Des</span></td><td class="n">Rp1.565.000</td><td></td></tr>
+              <tr class="grup"><td><span class="chk"></span></td><td colspan="3">Pasar Induk · Bu Sri · Tunai</td><td class="n">Rp370.000</td><td class="aksi-baris"><button class="btn sm" type="button">Bayar</button></td></tr>
+              <tr><td><span class="chk"></span></td><td>FP-20261203-002</td><td>3 Des</td><td><span class="st kuning">hari ini · 3 Des</span></td><td class="n">Rp370.000</td><td></td></tr>
+            </tbody></table></div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="screen">
+    <p class="cap">7 · Finance: dialog Bayar <small>· laptop (kiri) dan HP (kanan)</small></p>
+    <div class="duo">
+      <div class="dialog" style="width:460px">
+        <h3>Bayar CV Sumber Pangan</h3>
+        <div class="tb"><table><tbody>
+          <tr><td>FP-20261201-003</td><td class="n">Rp1.250.000</td></tr>
+          <tr><td>FP-20261203-001</td><td class="n">Rp309.000</td></tr>
+          <tr><td><b>Total dibayar</b></td><td class="n"><b>Rp1.559.000</b></td></tr></tbody></table></div>
+        <div class="dua"><div class="f"><label>Tanggal bayar</label><div class="pilih">3 Des 2026</div></div>
+          <div class="f"><label>Akun Wallet</label><div class="pilih">BCA Operasional <span>⌄</span></div></div></div>
+        <div class="f"><label>Bukti transfer <span class="wajib">*</span></label><div class="foto"><span class="thumb"></span><div class="tx"><b>bukti-bca-0903.jpg</b><span>Ikut terlampir di Wallet bila didukung</span></div></div></div>
+        <div class="walletbox"><span>Wallet</span><b>Pengeluaran Rp1.559.000</b><span>Kategori</span><span style="color:var(--fg)">Bahan Baku CK · label CK</span><span>Catatan</span><span style="color:var(--fg)">FP-20261201-003, FP-20261203-001 · PO-20261201-001, PO-20261202-003</span></div>
+        <div class="aksi"><button class="btn" type="button">Batal</button><button class="btn utama" type="button">Simpan pembayaran</button></div>
+      </div>
+      <div class="hp"><div class="top">Keuangan › <b>Bayar</b></div><div class="content" style="min-height:500px;justify-content:flex-end">
+        <div class="sheet"><span class="grab"></span><b style="font-size:16px">Bayar CV Sumber Pangan</b>
+          <div class="dk"><b>2 Faktur</b><b>Rp1.559.000</b><span>FP-…01-003 · FP-…03-001</span></div>
+          <div class="f"><label>Akun Wallet</label><div class="pilih">Kartu Kredit BCA <span>⌄</span></div><span class="tip-klik">Daftar akun diambil dari Wallet: Kas CK, BCA Operasional, Kartu Kredit BCA</span></div>
+          <div class="f"><label>Bukti transfer <span class="wajib">*</span></label><button class="btn penuh" type="button">Ambil foto atau pilih berkas</button></div>
+          <button class="btn utama penuh" type="button">Simpan pembayaran</button>
+        </div>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="screen">
+    <p class="cap">8 · Laporan Pembayaran <small>· status catat ke Wallet; gagal bisa dicoba lagi tanpa ganda</small></p>
+    <div class="tb" style="background:var(--card)"><div class="scroll" style="border:0;border-radius:0"><table aria-label="Laporan pembayaran">
+      <thead><tr><th>Tanggal</th><th>Supplier</th><th>Faktur</th><th>Akun Wallet</th><th class="n">Jumlah</th><th>Oleh</th><th>Wallet</th></tr></thead>
+      <tbody>
+        <tr><td>3 Des 2026</td><td>CV Sumber Pangan</td><td>2 Faktur</td><td>BCA Operasional</td><td class="n">Rp1.559.000</td><td>Finance</td><td><span class="st hijau">Tercatat</span></td></tr>
+        <tr><td>2 Des 2026</td><td>PT Mitra Dairy</td><td>1 Faktur</td><td>Kartu Kredit BCA</td><td class="n">Rp960.000</td><td>Finance</td><td><span class="st merah">Gagal</span> <button class="tautan" type="button">Coba lagi</button></td></tr>
+        <tr><td>2 Des 2026</td><td>Pasar Induk · Bu Sri</td><td>1 Faktur</td><td>Kas CK</td><td class="n">Rp410.000</td><td>Owner</td><td><span class="st hijau">Tercatat</span></td></tr>
+      </tbody></table></div></div>
+  </section>
+
+  <section class="screen">
+    <p class="cap">9 · Pengaturan kecil <small>· termin di Supplier, sambungan Wallet (Owner)</small></p>
+    <div class="mini">
+      <div class="card"><div class="ch"><div><div class="ct">Supplier · CV Sumber Pangan</div><div class="cd">Kolom baru Termin pembayaran</div></div></div>
+        <div class="cc"><div class="f"><label>Termin pembayaran</label><div class="hari"><span>Tunai</span><span class="on">1 hari</span><span>2 hari</span><span>3 hari</span></div><p class="tip-klik">Jatuh tempo = tanggal Faktur + termin. Bawaan 1 hari.</p></div></div></div>
+      <div class="card"><div class="ch"><div><div class="ct">Sambungan Wallet</div><div class="cd">BudgetBakers · hanya Owner</div></div><span class="st hijau">Tersambung</span></div>
+        <div class="cc"><div class="walletbox"><span>Kategori</span><span style="color:var(--fg)">Bahan Baku CK</span><span>Label</span><span style="color:var(--fg)">CK</span><span>Akun</span><span style="color:var(--fg)">3 akun terbaca</span><span>Token</span><span style="color:var(--fg)">tersimpan di server, tidak ditampilkan</span></div></div></div>
+    </div>
+  </section>
+
+  <section class="note">
+    <h3>Catatan PM untuk owner</h3>
+    <ul>
+      <li>Layar Inventory hampir tidak berubah: hanya tambahan <b>Foto nota</b> wajib. Inventory tidak pernah diminta mengecek harga.</li>
+      <li>Purchasing hanya membuka Faktur yang ada bedanya. Pada contoh, 4 dari puluhan Faktur seminggu.</li>
+      <li>Finance tidak melihat stok dan produksi; menu Keuangan hanya untuk Finance dan Owner.</li>
+      <li>Masih terbuka di PRD bagian 10: apakah Wallet Pro lifetime bisa REST API, lampiran bukti ke Wallet, Manager boleh membayar atau tidak, Faktur Lunas boleh Void atau tidak.</li>
+    </ul>
+  </section>
+</div>
+<script>
+{
+  const pasangTema = (t) => {
+    document.documentElement.setAttribute("data-theme", t);
+    document.querySelectorAll("[data-tema]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tema === t)));
+  };
+  pasangTema("light");
+  document.addEventListener("click", (e) => {
+    const tm = e.target.closest("[data-tema]");
+    if (tm) pasangTema(tm.dataset.tema);
+  });
+}
+</script>

@@ -1,0 +1,208 @@
+# PRD — Modul Finance: Purchasing, cek harga nota, pembayaran supplier, Wallet
+
+- **Status**: **DRAF, menunggu ACC owner.** Implementasi baru mulai setelah owner menyetujui PRD, alur, dan mockup.
+- **Versi target**: **v1.2** (setelah v1.0 CK live). v1.0 tidak berubah.
+- **Dasar**: sesi tanya jawab owner 3 Des 2026, Q1–Q30 (bagian 9).
+- **Hubungan dengan modul lain**: memakai PO, Faktur Pembelian, Supplier, Bahan Baku, dan harga modal dari `docs/modul/produksi-ck/PRD.md`. PRD CK bagian 2 baris 657–662 ("pembayaran faktur tidak dibangun") **digantikan** oleh PRD ini untuk pembayaran ke supplier.
+
+## 0. Ringkasan
+Harga di PO sering beda dengan harga yang ditagih supplier (contoh: kencur PO Rp40.000/kg, nota Rp45.000/kg). Inventory CK hanya mengecek jumlah barang, bukan harga, dan memang bukan tugasnya. Akibatnya harga modal dan HPP bisa salah, dan pembayaran supplier tidak tercatat rapi.
+
+Modul ini memisahkan tiga tugas seperti praktik pembelian umum (*purchase-to-pay*, pencocokan 3 arah):
+
+| Tugas | Peran | Lokasi |
+|---|---|---|
+| Memesan barang (PO) dan memastikan harga sesuai nota | **Purchasing** (baru) | HO |
+| Menerima barang dan mengecek jumlah | **Inventory** | CK |
+| Membayar supplier dan mencatat ke Wallet | **Finance** (baru) | HO |
+
+Ketiga peran dipegang orang berbeda supaya tidak ada satu orang yang bisa memesan, "menerima", dan membayar sendiri.
+
+## 1. Peran dan hak akses
+
+| Menu / aksi | Owner | Manager | Purchasing | Inventory | Finance |
+|---|---|---|---|---|---|
+| Lihat semua menu CK (stok, produksi, penjualan) | ✓ | ✓ | ✓ | ✓ | – |
+| **Buat, ubah, kirim PO** | ✓ | ✓ | ✓ | – (lihat saja) | – |
+| Buat Faktur saat barang datang, isi jumlah diterima, foto nota | ✓ | ✓ | ✓ | ✓ | – |
+| Lihat harga beli, nilai PO/Faktur | ✓ | ✓ | ✓ | ✓ (tetap) | ✓ |
+| **Cek harga Faktur** (Setujui / Ubah harga) | ✓ | ✓ | ✓ | – | – |
+| Ubah harga beli di Bahan Baku | ✓ | ✓ | ✓ | – | – |
+| Void PO / Faktur | ✓ | ✓ | ✓ | – | – |
+| **Bayar Faktur**, unggah bukti, pilih akun Wallet | ✓ | – | – | – | ✓ |
+| Lihat Supplier dan laporan pembayaran | ✓ | ✓ | ✓ | – | ✓ |
+| Pengaturan Wallet (kategori, label, sambungan) | ✓ | – | – | – | – |
+
+Catatan:
+- Hak Purchasing = semua hak Inventory + hak harga (Q12 A).
+- PPIC tetap memakai akun Inventory (tidak berubah).
+- Hak Manager membayar: **tidak** (usulan PM, lihat bagian 10).
+
+## 2. Alur utama
+
+```
+Purchasing            Inventory CK            AI (server)          Purchasing            Finance               Wallet
+    |                      |                       |                    |                     |                    |
+ Buat PO, kirim WA         |                       |                    |                     |                    |
+    |---- PO Menunggu ---->|                       |                    |                     |                    |
+    |                Barang datang:                |                    |                     |                    |
+    |                Faktur dari PO,               |                    |                     |                    |
+    |                isi jumlah diterima,          |                    |                     |                    |
+    |                FOTO NOTA (wajib), Final      |                    |                     |                    |
+    |                (harga = harga PO,            |                    |                     |                    |
+    |                 stok masuk)                  |                    |                     |                    |
+    |                      |--- foto nota -------->|                    |                     |                    |
+    |                      |               Baca harga & jumlah          |                     |                    |
+    |                      |               per baris, cocokkan          |                     |                    |
+    |                      |                       |-- ada beda? ------>|                     |                    |
+    |                      |                       |   tidak: lolos     |                     |                    |
+    |                      |                       |   otomatis         |                     |                    |
+    |                      |                       |             Kartu "Perlu cek harga":     |                    |
+    |                      |                       |             Setujui / Ubah harga         |                    |
+    |                      |                       |             (harga modal dihitung ulang) |                    |
+    |                      |                       |                    |--- Siap dibayar --->|                    |
+    |                      |                       |                    |          Kartu "Jatuh tempo",          |
+    |                      |                       |                    |          pilih Faktur (1 supplier),    |
+    |                      |                       |                    |          akun Wallet, bukti transfer   |
+    |                      |                       |                    |                     |--- 1 transaksi --->|
+    |                      |                       |                    |                Lunas                     |
+```
+
+Faktur **tanpa PO** (belanja pasar): Inventory memotret nota di form, AI langsung mengisi kolom harga (Q16 A), Inventory menyimpan Final. Setelah itu sama: masuk cek harga bila ada baris tidak terbaca, lalu Siap dibayar.
+
+## 3. Status Faktur
+
+| Status | Arti | Pindah ke | Oleh |
+|---|---|---|---|
+| Draf | Belum disimpan Final (sudah ada) | Final | Inventory/Purchasing |
+| **Menunggu baca nota** | Final, AI belum selesai membaca | Perlu cek harga / Siap dibayar | sistem |
+| **Perlu cek harga** | Ada beda harga, beda jumlah, atau baris tidak terbaca | Siap dibayar | Purchasing (Setujui / Ubah harga) |
+| **Siap dibayar** | Harga sudah benar | Lunas | Finance |
+| **Lunas** | Sudah dibayar, tercatat di Wallet | – | – |
+| Void | Dibatalkan (sudah ada) | – | – |
+
+- Status stok tetap seperti sekarang: stok masuk saat Final. Status pembayaran berjalan terpisah dari status stok.
+- Faktur Lunas **tidak bisa di-Void** dari aplikasi (usulan PM, bagian 10).
+
+## 4. Layar (untuk mockup)
+
+| # | Layar | Peran | Isi utama |
+|---|---|---|---|
+| M1 | Form Faktur + **Foto nota** | Inventory | Tempat foto nota (kamera HP / pilih berkas), wajib sebelum Final. Faktur tanpa PO: setelah foto, kolom harga terisi AI dengan tanda "dari nota" |
+| M2 | Kartu **Perlu cek harga** di Faktur Pembelian | Purchasing | Pola kartu ringkas yang sama dengan "PO belum difakturkan": angka besar N Faktur, segmen (Lama > 2 hari merah, Harga naik, Harga turun, Jumlah beda, Tidak terbaca), tabel per Faktur |
+| M3 | Layar **Cek harga** satu Faktur | Purchasing | Foto nota bisa diperbesar di samping tabel: Barang · Harga PO · Harga nota (AI) · Selisih % · Jumlah diterima · Jumlah nota; tombol **Setujui** / **Ubah harga** |
+| M4 | Kartu **Jatuh tempo** + daftar Siap dibayar | Finance | Segmen Lewat jatuh tempo (merah), Hari ini, Besok; dikelompokkan per supplier |
+| M5 | Dialog **Bayar** | Finance | Pilih Faktur supplier yang sama (centang), total, tanggal bayar, akun Wallet (daftar dari Wallet, termasuk Kartu Kredit), bukti transfer wajib |
+| M6 | **Laporan pembayaran** | Finance, Owner | Daftar pembayaran per tanggal/supplier, status kirim ke Wallet (Tercatat / Gagal, coba lagi) |
+| M7 | Supplier: kolom **Termin** | Purchasing, Owner | Tunai, 1, 2, 3 hari (bawaan 1 hari) |
+| M8 | **Pengaturan Wallet** | Owner | Status sambungan, kategori pengeluaran (bawaan "Bahan Baku CK"), label ("CK") |
+
+Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah bawah, dialog), HP dan laptop sama penting.
+
+## 5. Aturan bisnis
+
+### 5.1 Baca nota oleh AI
+- Model: **Claude Haiku** (Q8 A) lewat fungsi server Supabase. Kunci API dibuat Owner dan disimpan sebagai rahasia server, tidak pernah tampil di aplikasi.
+- Faktur dari PO: dibaca **setelah Final**, di belakang layar (Q6 B). Faktur tanpa PO: dibaca **saat foto diunggah di form** (Q16 A).
+- Yang dibaca per baris: nama barang, jumlah, satuan, harga satuan, subtotal; plus total nota. AI mencocokkan baris nota ke baris Faktur berdasarkan nama barang dan satuan.
+- Masuk **Perlu cek harga** bila: harga nota ≠ harga Faktur (selisih berapa pun), jumlah nota ≠ jumlah diterima (Q9), atau ada baris yang tidak bisa dicocokkan / tidak terbaca (Q10). Selain itu otomatis **Siap dibayar**.
+- Jumlah nota hanya informasi untuk Purchasing; **stok tetap mengikuti jumlah diterima Inventory**.
+- Hasil baca AI disimpan apa adanya (untuk jejak), terpisah dari harga Faktur yang berlaku.
+
+### 5.2 Cek harga
+- **Setujui**: harga Faktur tetap, status Siap dibayar.
+- **Ubah harga**: Purchasing mengisi harga benar per baris (bawaan = harga nota AI), wajib alasan singkat bila berbeda dari harga nota. Status Siap dibayar.
+- **Harga modal dihitung ulang** mulai Faktur itu ke depan (rata-rata tertimbang, keputusan CK 124), memakai urutan Faktur Final yang sama. Produksi yang sudah tercatat memakai harga modal hasil hitung ulang untuk laporan berikutnya; angka yang sudah dicetak tidak diubah.
+- Faktur Perlu cek harga lebih dari **2 hari** ditandai merah "Lama" (Q17).
+
+### 5.3 Termin dan jatuh tempo
+- Termin di data Supplier: **Tunai, 1 hari, 2 hari, 3 hari**; bawaan **1 hari** (Q21, praktik CK: rata-rata 1 hari, maks 3 hari).
+- Jatuh tempo = tanggal Faktur + termin.
+- Kartu Jatuh tempo: **Lewat**, **Hari ini**, **Besok**.
+
+### 5.4 Pembayaran
+- Hanya Faktur **Siap dibayar** yang bisa dibayar (Q18).
+- Satu pembayaran boleh mencakup beberapa Faktur **dari supplier yang sama** (Q20 A); seluruh nilai Faktur dibayar (tidak ada bayar sebagian di v1.2, usulan PM).
+- Wajib: tanggal bayar, akun Wallet, bukti transfer (foto/PDF) (Q22).
+- Setelah disimpan, semua Faktur di pembayaran itu **Lunas**.
+
+### 5.5 Pencatatan ke Wallet (BudgetBakers)
+- Lewat REST API Wallet (`rest.budgetbakers.com/wallet`, token Bearer dibuat Owner di pengaturan REST API Wallet, disimpan sebagai rahasia server).
+- **Satu transaksi pengeluaran per pembayaran** (Q20, Q23):
+  - Jumlah = total pembayaran, mata uang IDR, tanggal = tanggal bayar.
+  - Akun = akun Wallet yang dipilih Finance (Kas, Bank, Kartu Kredit, dst.; daftar diambil dari Wallet).
+  - Kategori = "Bahan Baku CK" (bisa diganti Owner), label "CK", penerima = nama supplier.
+  - Catatan = nomor-nomor Faktur dan PO.
+  - Bukti transfer ikut terlampir **bila API Wallet mendukung lampiran** (belum terkonfirmasi, bagian 10); bila tidak, bukti tetap di aplikasi.
+- Kirim ke Wallet berjalan di server setelah pembayaran disimpan. Bila gagal (Wallet sibuk, batas 300 permintaan/jam, token kedaluwarsa), pembayaran tetap Lunas di aplikasi dan ditandai **Belum tercatat di Wallet** dengan tombol **Coba lagi**; tidak ada pencatatan ganda (ID transaksi Wallet disimpan).
+- Integrasi hanya **menulis** transaksi CK dan **membaca daftar akun**; tidak membaca data Wallet lain.
+- **Tidak termasuk**: pemasukan dari outlet (Q26–Q29, outlet bayar tempo 7 hari hanya untuk barang terjual, laporan terpisah; dibahas di PRD tersendiri nanti), pelunasan kartu kredit (tetap langsung di Wallet).
+
+## 6. Data (gambaran, dirinci saat brief)
+- `peran` + `purchasing`, `finance`.
+- `ck.supplier.termin_hari` (0–3, bawaan 1).
+- `ck.faktur`: `status_bayar` (menunggu_baca, perlu_cek, siap_bayar, lunas), `foto_nota` (storage), `jatuh_tempo`.
+- `ck.faktur_baca_nota`: hasil AI per baris (nama, jumlah, satuan, harga, kecocokan, tingkat yakin), waktu, model.
+- `ck.faktur_cek_harga`: siapa, kapan, keputusan, alasan, harga lama → baru per baris.
+- `fin.pembayaran` (+ `fin.pembayaran_faktur`): supplier, tanggal, total, akun Wallet, bukti, status kirim Wallet, ID transaksi Wallet.
+- `fin.pengaturan_wallet`: kategori, label (token di rahasia server, bukan tabel).
+
+## 7. Kriteria selesai (dirinci di brief)
+- Inventory tidak bisa membuat/mengubah PO; Finance tidak melihat stok/produksi; diperiksa di respons server, bukan hanya layar.
+- Faktur tidak bisa Final tanpa foto nota.
+- Faktur cocok otomatis Siap dibayar; Faktur beda masuk Perlu cek harga dengan alasan yang benar.
+- Ubah harga menghitung ulang harga modal sesuai rumus 124 (tes SQL dengan contoh angka).
+- Bayar beberapa Faktur supplier sama → satu transaksi di Wallet dengan isi sesuai 5.5; gagal kirim bisa dicoba lagi tanpa ganda.
+- Mockup = acuan 100% tampilan.
+
+## 8. Biaya
+| Komponen | Perkiraan | Catatan |
+|---|---|---|
+| Claude Haiku baca nota | ±Rp3 ribu/bulan untuk 300 nota | Hitungan PM: ±2.000–3.000 token masuk + ±500 keluar per nota, tarif resmi Haiku 5.5 ($0,10 / $0,50 per 1 juta token), kurs ±Rp16.500 |
+| Wallet REST API | Rp0 | Paket Pro lifetime Owner, **bila** termasuk akses REST API (bagian 10) |
+| Penyimpanan foto nota + bukti | Rp0 di fase gratis | Dikompres seperti foto Stok Terbuang |
+
+## 9. Keputusan owner (3 Des 2026)
+| No | Keputusan |
+|---|---|
+| Q1 | Harga Faktur ikut nota supplier, bukan PO |
+| Q2 | Faktur Final dulu (stok masuk), harga dikoreksi belakangan oleh pemeriksa harga; owner minta alur ringkas: Inventory unggah nota, AI membaca, pemeriksa hanya mengecek yang beda |
+| Q3 | Tanda selisih harga di baris Faktur dan daftar |
+| Q4 | Foto nota wajib di setiap Faktur |
+| Q5 | Dikerjakan setelah live |
+| Q6 | B: Faktur dari PO dibaca AI setelah Final |
+| Q7 | Pemeriksa harga hanya melihat Faktur yang beda; Setujui / Ubah harga |
+| Q8 | A: Claude Haiku (DeepSeek dibandingkan: tidak lebih murah, data disimpan di Tiongkok dan boleh dipakai melatih model) |
+| Q9 | AI juga membaca jumlah; beda jumlah hanya informasi |
+| Q10 | Baris tidak terbaca tetap harga PO, masuk daftar cek |
+| Jobdesk | Purchasing = orang HO yang memesan dan mengecek harga nota vs PO; Inventory CK mengecek barang datang; Purchasing lebih tinggi dari Inventory |
+| Q11 | Peran baru Purchasing |
+| Q12 | A: hak Inventory + hak harga |
+| Q13 | A: PO dibuat Purchasing/Owner/Manager; Inventory lihat saja |
+| Q14 | A: Inventory tetap melihat harga |
+| Q15 | A (lalu digeser owner): semua masuk **v1.2**, PRD terpisah, alur + mockup dulu sebelum ACC |
+| Q16 | A: Faktur tanpa PO, AI mengisi harga di form |
+| Q17 | Tanda merah Lama setelah 2 hari |
+| Finance | Setelah dicek Purchasing, dibayar Finance; pembayaran tercatat di Wallet BudgetBakers (dipakai sekarang, termasuk kartu kredit dan laporan laba rugi) |
+| Q18 | Alur Final → cek harga → Siap dibayar → Lunas → Wallet |
+| Q19 | Peran baru Finance (Faktur, Supplier, laporan pembayaran) |
+| Q20 | A: satu pembayaran untuk beberapa Faktur supplier sama, satu transaksi Wallet |
+| Q21 | A: termin per supplier, rata-rata 1 hari, maks 3 hari |
+| Q22 | Bukti bayar wajib, ikut ke Wallet |
+| Q23 | Akun Wallet dipilih Finance, kategori "Bahan Baku CK", label CK, penerima supplier, catatan nomor Faktur/PO |
+| Q24 | A: tetap Wallet; software akuntansi ditinjau setelah outlet/POS |
+| Q25 | A: urutan Purchasing → nota+AI → Finance+Wallet |
+| Q26 | Outlet memang membayar CK |
+| Q27–Q29 | Pemasukan outlet **ditunda** (tempo 7 hari, hanya barang terjual, laporan sendiri) |
+| Q30 | A: akun Wallet khusus usaha |
+
+## 10. Masih terbuka
+| No | Hal | Siapa | Usulan |
+|---|---|---|---|
+| T1 | Apakah paket Wallet **Pro lifetime** termasuk REST API (dokumentasi menyebut "Premium") | Owner cek `web.budgetbakers.com/settings/rest-api` | – |
+| T2 | API Wallet mendukung lampiran (bukti transfer)? | PM cek spesifikasi OpenAPI | Bila tidak, bukti di aplikasi saja |
+| T3 | Kebijakan pemakaian data API Claude untuk pelatihan model | PM cek ketentuan komersial Anthropic | – |
+| T4 | Manager boleh membayar? | Owner | Tidak (pemisahan tugas) |
+| T5 | Faktur Lunas boleh di-Void? | Owner | Tidak; koreksi lewat Faktur baru + catatan |
+| T6 | Bayar sebagian satu Faktur | Owner | Tidak di v1.2 |
+| T7 | Urutan pengerjaan dalam v1.2 (Purchasing dulu, lalu nota+AI, lalu Finance+Wallet) dan apakah dirilis bertahap | Owner | Bertahap per bagian, tiap bagian diuji owner |
