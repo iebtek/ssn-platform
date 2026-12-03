@@ -3,7 +3,8 @@
 import { CalendarCheck, CalendarDays, Circle, CircleCheck, CircleDashed, SquareCheckBig, TriangleAlert } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { formatNumber, ringkasJadwalOpname, type JadwalOpname } from "@ssn/domain";
-import { KartuRingkasHariIni } from "../_bersama/kartu-ringkas-hari-ini";
+import { hariIni } from "../inventori-stok/data";
+import { buatSimpananKartu, KartuRingkasHariIni, useDataKartuTerakhir } from "../_bersama/kartu-ringkas-hari-ini";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../_bersama/tabel-dasar";
 
 export type StatusJadwal = "sudah" | "draf" | "belum" | "terlewat";
@@ -32,6 +33,7 @@ const status = {
   terlewat: { label: "Terlewat", ikon: TriangleAlert, warna: "bg-destructive/10 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]", segmen: "destructive" },
 } as const;
 const urutan = ["sudah", "draf", "belum", "terlewat"] as const;
+const simpanan = buatSimpananKartu<RingkasanJadwal>();
 const chip = "inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium";
 const tanggal = (hari: string, opsi: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("id-ID", { ...opsi, timeZone: "UTC" }).format(new Date(hari + "T00:00:00Z"));
@@ -68,21 +70,26 @@ function BarangJadwal({ baris }: { baris: BarisJadwal }) {
     <span className={chip + " ml-1 bg-warning text-warning-foreground max-sm:px-1.5"}>Belum dikemas</span>}</>;
 }
 
-export function KartuOpnameHariIni({ data, sibuk, bukaForm }: {
-  data: RingkasanJadwal; sibuk: boolean; bukaForm: () => void;
+export function KartuOpnameHariIni({ data: terbaru, sibuk, bukaForm }: {
+  data?: RingkasanJadwal | null; sibuk: boolean; bukaForm: () => void;
 }) {
-  const { baris, hitung, draf } = data;
-  const tersisa = hitung.belum + hitung.terlewat;
+  const data = useDataKartuTerakhir(simpanan, terbaru);
+  const baris = data?.baris ?? [];
+  const hitung = data?.hitung;
+  const draf = data?.draf;
+  const tanggalJadwal = data?.tanggal ?? hariIni();
+  const tersisa = (hitung?.belum ?? 0) + (hitung?.terlewat ?? 0);
   const aksi = draf ? "Lanjutkan " + draf.nomor : "Opname sekarang · " + formatNumber(tersisa) + " barang";
   return <KartuRingkasHariIni kunci="opname-hari-ini" judul="Opname hari ini" ikon={<CalendarCheck aria-hidden />}
     keterangan={<>
-      <span className="sm:hidden">{tanggal(data.tanggal, { weekday: "long", day: "numeric", month: "short" })}</span>
-      <span className="hidden sm:inline">{tanggal(data.tanggal, { weekday: "long", day: "numeric", month: "short", year: "numeric" })}</span>
+      <span className="sm:hidden">{tanggal(tanggalJadwal, { weekday: "long", day: "numeric", month: "short" })}</span>
+      <span className="hidden sm:inline">{tanggal(tanggalJadwal, { weekday: "long", day: "numeric", month: "short", year: "numeric" })}</span>
     </>}
-    nilai={hitung.sudah} total={hitung.target} satuan="sudah"
-    segmen={urutan.map((k) => ({ label: status[k].label.toLowerCase(), jumlah: hitung[k], warna: status[k].segmen, sembunyikanJikaNol: k === "draf" }))}
-    kosong={baris.length ? undefined : "Tidak ada jadwal opname hari ini"}
-    aksi={(draf || tersisa > 0) && <Button variant="outline" size="sm" disabled={sibuk} onClick={bukaForm}
+    nilai={hitung?.sudah ?? 0} total={hitung?.target ?? 0} satuan="sudah"
+    memuat={data ? undefined : { tinggiIsi: "h-60" }}
+    segmen={urutan.map((k) => ({ label: status[k].label.toLowerCase(), jumlah: hitung?.[k] ?? 0, warna: status[k].segmen, sembunyikanJikaNol: k === "draf" }))}
+    kosong={data && !baris.length ? "Tidak ada jadwal opname hari ini" : undefined}
+    aksi={(!data || draf || tersisa > 0) && <Button variant="outline" size="sm" disabled={sibuk || !data} onClick={bukaForm}
       className="text-[13px] max-sm:h-9 max-sm:border-primary max-sm:bg-primary max-sm:text-primary-foreground max-sm:hover:bg-primary/90 max-sm:hover:text-primary-foreground dark:max-sm:border-primary dark:max-sm:bg-primary dark:max-sm:hover:bg-primary/90">
       <SquareCheckBig aria-hidden />{aksi}
     </Button>}>

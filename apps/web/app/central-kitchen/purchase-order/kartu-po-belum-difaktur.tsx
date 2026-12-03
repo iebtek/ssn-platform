@@ -4,16 +4,17 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { ArrowRight, CircleCheck, Clock, Info, Plus, Receipt, TriangleAlert } from "lucide-react";
 import { formatNumber } from "@ssn/domain";
-import { KartuRingkasHariIni } from "../_bersama/kartu-ringkas-hari-ini";
+import { buatSimpananKartu, KartuRingkasHariIni, useDataKartuTerakhir } from "../_bersama/kartu-ringkas-hari-ini";
 import { GalatMuat, useMuatDaftar } from "../_bersama/muat";
 import { Status } from "../_bersama/status";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../_bersama/tabel-dasar";
 import { tanggal } from "../_bersama/tanggal-ck";
 import type { Dok } from "./data";
-import { bacaPOBelumDifaktur, type BarisPOBelumDifaktur } from "./data-po-belum-difaktur";
+import { bacaPOBelumDifaktur, type BarisPOBelumDifaktur, type DataPOBelumDifaktur } from "./data-po-belum-difaktur";
 import { hitungSegmenPO } from "./segmen-po-belum-difaktur";
 
 const judul = "PO belum difakturkan";
+const simpanan = buatSimpananKartu<DataPOBelumDifaktur>();
 const tgl = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", timeZone: "UTC" });
 const teksMerah = "text-[color-mix(in_srgb,var(--primary)_75%,var(--foreground))] dark:text-sidebar-accent-foreground";
 const aksi = "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-primary hover:underline dark:text-sidebar-accent-foreground";
@@ -59,7 +60,9 @@ export type MuatDaftarFaktur = { galat: string; coba: () => void };
 export function KartuPOBelumDifaktur({ daftar, lanjutkan, sibuk, muatDaftar }: {
   daftar: readonly Dok[]; lanjutkan: (draf: Dok) => void; sibuk: boolean; muatDaftar: MuatDaftarFaktur;
 }) {
-  const { data, galat, muat, segarkan } = useMuatDaftar(bacaPOBelumDifaktur, "pembelian:po-belum-difakturkan");
+  const hasil = useMuatDaftar(bacaPOBelumDifaktur, "pembelian:po-belum-difakturkan");
+  const { galat, muat, segarkan } = hasil;
+  const data = useDataKartuTerakhir(simpanan, hasil.data);
   useEffect(() => {
     window.addEventListener("ssn:mutasi-ck", segarkan);
     return () => window.removeEventListener("ssn:mutasi-ck", segarkan);
@@ -69,8 +72,8 @@ export function KartuPOBelumDifaktur({ daftar, lanjutkan, sibuk, muatDaftar }: {
     muatDaftar.coba();
     muat();
   }} />;
-  if (!data) return null;
-  const { baris, lebih_lama } = data;
+  const baris = data?.baris ?? [];
+  const lebih_lama = data?.lebih_lama ?? 0;
   const { lama, draf, sebagian, menunggu } = hitungSegmenPO(baris);
   const drafTersedia = new Map(daftar.filter((dok) => dok.status === "Draf").map((dok) => [dok.id, dok]));
   const aksiBaris = (po: BarisPOBelumDifaktur) => <AksiFaktur po={po} sibuk={sibuk} lanjutkan={lanjutkan}
@@ -78,13 +81,14 @@ export function KartuPOBelumDifaktur({ daftar, lanjutkan, sibuk, muatDaftar }: {
 
   return <KartuRingkasHariIni kunci="po-belum-difakturkan" judul={judul} ikon={<Receipt aria-hidden />}
       keterangan="10 hari terakhir" nilai={baris.length} satuan="PO"
+      memuat={data ? undefined : { tinggiIsi: "h-[290px] md:h-[238px]" }}
       segmen={[
         { label: "lama", jumlah: lama, warna: "destructive" },
         { label: "ada draf faktur", jumlah: draf, warna: "muted" },
         { label: "diterima sebagian", jumlah: sebagian, warna: "blue" },
         { label: "menunggu", jumlah: menunggu, warna: "warning" },
       ]}
-      kosong={baris.length ? undefined : <div className="mt-1 grid gap-3">
+      kosong={!data || baris.length ? undefined : <div className="mt-1 grid gap-3">
         <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
           <CircleCheck aria-hidden className="size-4 shrink-0" />Semua PO sudah difakturkan
         </p>

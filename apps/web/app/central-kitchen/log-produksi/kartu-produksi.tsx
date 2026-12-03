@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Clock, CookingPot, Eye, Flame, Maximize, Package, RefreshCw } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { formatNumber } from "@ssn/domain";
-import { KartuRingkasHariIni, type SegmenHariIni } from "../_bersama/kartu-ringkas-hari-ini";
+import { buatSimpananKartu, KartuRingkasHariIni, useDataKartuTerakhir, type SegmenHariIni } from "../_bersama/kartu-ringkas-hari-ini";
 import { GalatMuat } from "../_bersama/muat";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "../_bersama/tabel-dasar";
 import { tanggalPendek } from "../beranda/data";
@@ -13,6 +13,7 @@ import { jamProduksi, useProduksiHariIni, type ProduksiHariIni } from "./hari-in
 import { LencanaLog } from "./lencana";
 import type { AksiProduksi, BarisProduksi } from "./ringkasan-harian";
 
+const simpanan = buatSimpananKartu<ProduksiHariIni>();
 const segmen: { status: keyof ProduksiHariIni["batch"]; warna: SegmenHariIni["warna"] }[] = [
   { status: "Selesai", warna: "success" }, { status: "Dipacking", warna: "warning" },
   { status: "Dimasak", warna: "blue" }, { status: "Belum dicatat", warna: "muted" },
@@ -86,15 +87,16 @@ function Sisa({ data, buka }: { data: ProduksiHariIni; buka: (aksi: AksiProduksi
 
 export function KartuProduksi({ buka }: { buka: (aksi: AksiProduksi) => void }) {
   const hasil = useProduksiHariIni();
-  const data = hasil.data;
+  const data = useDataKartuTerakhir(simpanan, hasil.data);
   const tanpaRencana = data?.total === 0;
   return <div data-kartu-produksi className="min-w-0 shrink-0 space-y-2 max-lg:[&_div:has(>[data-aksi-layar])]:hidden">
     <KartuRingkasHariIni kunci="produksi" judul="Produksi hari ini" ikon={<CookingPot aria-hidden />}
-      keterangan={data ? "diperbarui " + jamProduksi(data.waktu) : undefined}
+      keterangan={!data && hasil.galat ? undefined : "diperbarui " + (data ? jamProduksi(data.waktu) : "—")}
+      memuat={!data && !hasil.galat ? { tinggiIsi: "h-67 sm:h-60", aksiLaptop: true } : undefined}
       segarkan={<Button type="button" variant="ghost" size="icon-sm" className="size-6 text-muted-foreground"
         aria-label="Segarkan" title="Segarkan" disabled={hasil.menyegarkan} onClick={hasil.segarkan}><RefreshCw aria-hidden className="size-3.5" /></Button>}
       nilai={data?.dicatat ?? 0} total={data?.total ?? 0} satuan="batch"
-      kosong={tanpaRencana ? "Belum ada Rencana Produksi hari ini" : !data ? (hasil.galat ? "Data produksi belum tersedia" : "Memuat produksi hari ini…") : undefined}
+      kosong={tanpaRencana ? "Belum ada Rencana Produksi hari ini" : !data && hasil.galat ? "Data produksi belum tersedia" : undefined}
       segmen={segmen.map(({ status, warna }) => ({ label: status.toLowerCase(), warna, jumlah: data?.batch[status] ?? 0 }))}
       tambahanLegenda={!!data?.jumlahLuar && <span className="lg:hidden">+{formatNumber(data.jumlahLuar)} di luar rencana</span>}
       aksi={<Button variant="outline" asChild size="sm" className="whitespace-nowrap">

@@ -471,11 +471,11 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
           <TombolAksi aksi="tambah" utama onClick={() => form()} disabled={sibuk || !docs.data}>Buat dokumen</TombolAksi>
         </header>
         {pesan}
-        {so && !docs.galat && docs.data && (jadwal.galat
+        {so && !docs.galat && (docs.data && jadwal.galat
           ? <GalatMuat galat={jadwal.galat} coba={docs.muat} ulangGalatBiasa />
-          : jadwal.data && <KartuOpnameHariIni data={jadwal.data}
+          : <KartuOpnameHariIni data={docs.data ? jadwal.data : undefined}
             sibuk={sibuk || !docs.data || jadwal.menyegarkan}
-            bukaForm={() => void mulaiJadwal(jadwal.data!)} />)}
+            bukaForm={() => { if (jadwal.data) void mulaiJadwal(jadwal.data); }} />)}
         <BilahFilter
           label="Pencarian dan filter dokumen"
           cari={
