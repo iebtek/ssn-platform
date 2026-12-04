@@ -112,7 +112,7 @@ jobs:
           NEXT_PUBLIC_APLIKASI_LAMA_URL: ""
         run: |
           pnpm jalur build
-          pnpm exec playwright test tests/area.spec.ts --grep "alamat kosong"
+          pnpm jalur test tests/area.spec.ts --grep "alamat kosong"
       - name: Hentikan Supabase CI tanpa cadangan
         if: always() && steps.supabase.outcome != '' && steps.supabase.outcome != 'skipped'
         run: pnpm exec supabase stop --project-id "$SUPABASE_CI_PROJECT" --no-backup
