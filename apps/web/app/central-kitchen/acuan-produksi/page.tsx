@@ -252,18 +252,24 @@ export default function AcuanProduksi() {
       simpanJadwal={bolehAktifkan && detail.produk.kode ? (jadwal) => ubahJadwal(detail.produk.id, jadwal) : undefined}
       ubahProduk={(patch) => setDetail((asal) => asal && { ...asal, produk: { ...asal.produk, ...patch } })}
       ubahVersi={(patch) => setDetail((asal) => asal && { ...asal, versi: { ...asal.versi, ...patch } })}
-      aksi={<>
-        {drafTersimpan && <TombolAksi aksi="hapus" onClick={() => bukaDialog("hapus-draf")}>Hapus</TombolAksi>}
-        {!detail.edit && detail.versi.status === "Aktif" && bolehAktifkan && <TombolAksi aksi="hapus" onClick={() => mulaiHapus(detail.produk.id)}>Hapus</TombolAksi>}
-        {detail.produk.kode && <TombolAksi aksi="cetak" utama={!detail.edit && detail.versi.status === "Diganti"} onClick={() => setCetak(true)}>Cetak</TombolAksi>}
-        {detail.edit
-          ? <TombolAksi aksi="draf" utama={!bolehAktifkan} disabled={sibuk || !katalogData.data} onClick={() => void simpan(false)}>Simpan Draf</TombolAksi>
-          : detail.versi.status !== "Diganti" && <TombolAksi aksi="ubah" utama onClick={() => masukEdit(detail.produk)}>Ubah</TombolAksi>}
-        {detail.edit && bolehAktifkan && <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={() => {
-          setAlasan(versiPertama ? "Versi pertama" : "");
-          bukaDialog("aktif");
-        }}>Aktifkan</TombolAksi>}
-      </>} /> : <section className="flex min-w-0 flex-1 flex-col gap-4">
+      aksi={{
+        sekunder: [
+          drafTersimpan && { aksi: "hapus", label: "Hapus", merusak: true, jalankan: () => bukaDialog("hapus-draf") },
+          !detail.edit && detail.versi.status === "Aktif" && bolehAktifkan &&
+            { aksi: "hapus", label: "Hapus", merusak: true, jalankan: () => mulaiHapus(detail.produk.id) },
+          !!detail.produk.kode && (detail.edit || detail.versi.status !== "Diganti") &&
+            { aksi: "cetak", label: "Cetak", jalankan: () => setCetak(true) },
+          detail.edit && bolehAktifkan && { aksi: "draf", label: "Simpan Draf", disabled: sibuk || !katalogData.data, jalankan: () => void simpan(false) },
+        ],
+        utama: detail.edit ? bolehAktifkan
+          ? <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={() => {
+            setAlasan(versiPertama ? "Versi pertama" : "");
+            bukaDialog("aktif");
+          }}>Aktifkan</TombolAksi>
+          : <TombolAksi aksi="draf" utama disabled={sibuk || !katalogData.data} onClick={() => void simpan(false)}>Simpan Draf</TombolAksi>
+          : detail.versi.status !== "Diganti" ? <TombolAksi aksi="ubah" utama onClick={() => masukEdit(detail.produk)}>Ubah</TombolAksi>
+          : !!detail.produk.kode && <TombolAksi aksi="cetak" utama onClick={() => setCetak(true)}>Cetak</TombolAksi>,
+      }} /> : <section className="flex min-w-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="grid gap-1"><h1 className={judulHalaman}>{judul}</h1></div>
         <div className="flex gap-2">

@@ -1,3 +1,4 @@
+import { klikAksiBilah, periksaAksiBilah } from "./bilah-aksi";
 import { cariDaftarLog, bukaBarisLog } from "./siap-daftar-log";
 import { cekKartuBarangHP, cekTabKartu, gambarKartu } from "./cek-kartu-barang-hp";
 import { cekJarakCetak, cekWarnaCetak } from "./cek-jarak-cetak";
@@ -316,7 +317,7 @@ for (const tema of ["terang", "gelap"]) {
       await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8g2/kebutuhan-" + lebar + ".png", animations: "disabled" });
     }
     await page.evaluate(() => { window.print = () => { document.body.dataset.rencanaDicetak = "ya"; }; });
-    await expect(aksi("Cetak")).toBeVisible();
+    await periksaAksiBilah(page, "Cetak", (item) => expect(item).toBeVisible());
     await aksi("Kirim ke WA").click();
     const wa = page.getByRole("dialog", { name: "Kirim Rencana ke WhatsApp" });
     await expect(wa.getByRole("textbox", { name: "Penerima" })).toHaveValue("");
@@ -345,7 +346,7 @@ for (const tema of ["terang", "gelap"]) {
       });
       await expect(page.locator("html")).not.toHaveAttribute("data-wa-tujuan");
     }
-    await aksi("Cetak").click();
+    await klikAksiBilah(page, "Cetak");
     await expect(page.locator("body")).toHaveAttribute("data-rencana-dicetak", "ya");
     await page.emulateMedia({ media: "print" });
     const cetakRencana = page.getByRole("article", { name: "Cetak Rencana Produksi" });
@@ -615,7 +616,7 @@ for (const tema of ["terang", "gelap"]) {
     }
     if (browserName === "chromium" && tema === "terang") {
       await page.evaluate(() => { window.print = () => { document.body.dataset.cetakDiminta = "ya"; }; });
-      await aksi("Cetak").click();
+      await klikAksiBilah(page, "Cetak");
       await expect(page.locator("body")).toHaveAttribute("data-cetak-diminta", "ya");
       await page.emulateMedia({ media: "print" });
       await cekWarnaCetak(page.getByRole("article", { name: "Cetak Log Produksi" }));
@@ -661,7 +662,7 @@ for (const tema of ["terang", "gelap"]) {
     await expect(rencanaHariIni).toContainText("3/4 batch");
     await bukaRencanaHariIni();
     await expect(input("Batch " + minyak)).toBeDisabled();
-    await aksi("Void").click();
+    await klikAksiBilah(page, "Void");
     await page.getByRole("alertdialog", { name: "Void Rencana?" }).getByLabel("Alasan Void").fill("Penyesuaian jumlah produksi hari ini.");
     await aksi("Void Rencana").click();
     await expect(page.getByRole("status").filter({ hasText: "1 produk dibatalkan. 2 produk sudah dimasak tetap berjalan." })).toBeVisible();
@@ -709,7 +710,7 @@ for (const tema of ["terang", "gelap"]) {
     await page.getByRole("textbox", { name: "Cari tanggal atau produk" }).fill(minyak);
     await expect(direncanakan).toBeVisible();
     await direncanakan.getByRole("button", { name: /Lihat rencana/ }).click();
-    await aksi("Void").click();
+    await klikAksiBilah(page, "Void");
     await page.getByRole("alertdialog", { name: "Void Rencana?" }).getByLabel("Alasan Void").fill("Jadwal produksi dibatalkan.");
     await aksi("Void Rencana").click();
     await page.getByRole("link", { name: "Kembali ke Rencana Produksi" }).click();

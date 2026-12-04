@@ -1,3 +1,4 @@
+import { lainnyaBilah, ukurPasanganBilah } from "./bilah-aksi";
 import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
@@ -35,7 +36,7 @@ async function cekBilah(page: Page, info: TestInfo, nama: string, aksi: Aksi[], 
     await expect(nilai).toHaveCSS("font-weight", "700");
     await expect(nilai).toHaveCSS("font-variant-numeric", "tabular-nums");
   }
-  const semua = bilah.getByRole("button");
+  const semua = bilah.locator("button[data-aksi]");
   await expect(semua).toHaveCount(aksi.length);
   for (const [i, tipe] of aksi.entries()) {
     const b = semua.nth(i);
@@ -47,18 +48,43 @@ async function cekBilah(page: Page, info: TestInfo, nama: string, aksi: Aksi[], 
   }
   const utamaTombol = bilah.locator("[data-utama]");
   await expect(utamaTombol).toHaveCount(utama ? 1 : 0);
-  if (utama && lebar === 360) {
-    const [wadah, tombol] = await Promise.all([bilah.boundingBox(), utamaTombol.boundingBox()]);
-    expect(tombol!.height).toBeGreaterThanOrEqual(44);
-    expect(Math.abs(tombol!.width - wadah!.width)).toBeLessThanOrEqual(1);
-    if (aksi.length > 1) expect(tombol!.y).toBeGreaterThan((await semua.nth(aksi.length - 2).boundingBox())!.y);
-  }
-  if (aksi.length === 1 && aksi[0] === "void") {
+  if (lebar === 360) {
+    await ukurPasanganBilah(bilah);
+    if (utama) {
+      await expect(utamaTombol).toBeVisible();
+      const kotakUtama = (await utamaTombol.boundingBox())!;
+      const kotakBilah = (await bilah.boundingBox())!;
+      const terlihat = bilah.getByRole("button");
+      const jumlah = await terlihat.count();
+      expect(kotakUtama.height).toBeGreaterThanOrEqual(44);
+      if (jumlah === 2) {
+        const kedua = (await terlihat.first().boundingBox())!;
+        expect(Math.abs(kotakUtama.y - kedua.y)).toBeLessThanOrEqual(1);
+        expect(Math.abs(kotakUtama.width - kedua.width)).toBeLessThanOrEqual(1);
+      } else {
+        expect(Math.abs(kotakUtama.width - kotakBilah.width)).toBeLessThanOrEqual(1);
+        if (jumlah > 2) expect(kotakUtama.y).toBeGreaterThan((await terlihat.nth(jumlah - 2).boundingBox())!.y);
+      }
+    }
+    const merusak = aksi.filter((tipe) => tipe === "void" || tipe === "hapus");
+    if (merusak.length) {
+      for (const tipe of merusak) await expect(bilah.locator('button[data-aksi="' + tipe + '"]')).toBeHidden();
+      await lainnyaBilah(page).click();
+      for (const tipe of merusak) {
+        const item = page.getByRole("menuitem").and(page.locator('[data-aksi="' + tipe + '"]'));
+        await expect(item).toHaveAttribute("data-variant", "destructive");
+        await expect(item.locator("svg.lucide-" + ikon[tipe])).toHaveCount(1);
+      }
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("menu")).toBeHidden();
+    }
+  } else if (aksi.length === 1 && aksi[0] === "void") {
     const [panel, voidButton] = await Promise.all([bilah.locator("..").boundingBox(), semua.boundingBox()]);
     expect(voidButton!.x - panel!.x).toBeLessThanOrEqual(26);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
   if (process.env.P12H_GAMBAR && info.project.name.startsWith("chromium")) {
+    await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); });
     await panel.screenshot({ path: `${process.env.P12H_GAMBAR}/${nama}-${lebar}.png`, animations: "disabled", scale: "css" });
   }
   return bilah;
@@ -86,7 +112,7 @@ test("P12h · aturan ikon dan tombol berbahaya terpusat", () => {
   ]) {
     const sumber = baca(jalur);
     expect(sumber).not.toMatch(/TindakanCetak|>Tindakan<|border-destructive\/35/);
-    expect(sumber).toMatch(/<TombolAksi aksi="(?:void|hapus)"/);
+    expect(sumber).toMatch(/aksi: "(?:void|hapus)"[^\n]*merusak: true/);
   }
 });
 

@@ -290,12 +290,13 @@ export default function IsianStok({
             />}
           </Card>
           <KartuCatatan nilai={catatan} ubah={setCatatan} />
-          <Ringkasan jumlah={hitungBarang(rows)}>
-            {doc?.status === "Draf" && <TombolAksi aksi="hapus" disabled={sibuk} onClick={() => aksi("hapus")}>Hapus</TombolAksi>}
-            <TombolAksi aksi="batal" disabled={sibuk} onClick={batalEdit}>Batal</TombolAksi>
-            <TombolAksi aksi="draf" disabled={sibuk} onClick={() => kirim("draf")}>Simpan Draf</TombolAksi>
-            <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={() => setDialog("final")}>Simpan Final</TombolAksi>
-          </Ringkasan>
+          <Ringkasan jumlah={hitungBarang(rows)}
+            sekunder={[
+              doc?.status === "Draf" && { aksi: "hapus", label: "Hapus", merusak: true, disabled: sibuk, jalankan: () => aksi("hapus") },
+              { aksi: "batal", label: "Batal", disabled: sibuk, jalankan: batalEdit },
+              { aksi: "draf", label: "Simpan Draf", disabled: sibuk, jalankan: () => kirim("draf") },
+            ]}
+            utama={<TombolAksi aksi="simpan" utama disabled={sibuk} onClick={() => setDialog("final")}>Simpan Final</TombolAksi>} />
         </>
       ) : (
         <>
@@ -333,16 +334,18 @@ export default function IsianStok({
             <RiwayatStatus baris={isi.data?.riwayat ?? []} />
           </Card>
           <KartuCatatan nilai={doc!.catatan ?? ""} />
-          <Ringkasan jumlah={hitungBarang(isi.data?.baris.map(({ row }) => row) ?? [])}>
-            {doc?.status === "Tersimpan" && !otomatisQC &&
-              <TombolAksi aksi="void" disabled={sibuk} onClick={() => aksi("void")}>Void</TombolAksi>}
-            {so && doc && doc.status !== "Draf" && isi.data && <CetakOpname dok={doc} baris={isi.data.baris} barang={map} />}
-            {doc?.status === "Draf" && !otomatisQC && <>
-              <TombolAksi aksi="hapus" disabled={sibuk} onClick={() => aksi("hapus")}>Hapus</TombolAksi>
-              <TombolAksi aksi="ubah" disabled={sibuk} onClick={() => form()}>Ubah</TombolAksi>
-              <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={() => aksi("final")}>Simpan Final</TombolAksi>
-            </>}
-          </Ringkasan>
+          <Ringkasan jumlah={hitungBarang(isi.data?.baris.map(({ row }) => row) ?? [])}
+            sekunder={[
+              doc?.status === "Tersimpan" && !otomatisQC &&
+                { aksi: "void", label: "Void", merusak: true, disabled: sibuk, jalankan: () => aksi("void") },
+              doc?.status === "Draf" && !otomatisQC && { aksi: "hapus", label: "Hapus", merusak: true, disabled: sibuk, jalankan: () => aksi("hapus") },
+              doc?.status === "Draf" && !otomatisQC && { aksi: "ubah", label: "Ubah", disabled: sibuk, jalankan: () => form() },
+            ]}
+            utama={doc?.status === "Draf" && !otomatisQC
+              ? <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={() => aksi("final")}>Simpan Final</TombolAksi>
+              : so && !!doc && doc.status !== "Draf" && !!isi.data &&
+                <TombolAksi aksi="cetak" utama onClick={() => window.print()}>Cetak</TombolAksi>} />
+          {so && doc && doc.status !== "Draf" && isi.data && <CetakOpname dok={doc} baris={isi.data.baris} barang={map} />}
         </>
       )}
       <Dialog

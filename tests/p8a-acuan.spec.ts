@@ -1,3 +1,4 @@
+import { klikAksiBilah } from "./bilah-aksi";
 import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { cekKartuBarangHP, cekTabKartu, gambarKartu } from "./cek-kartu-barang-hp";
 import { randomUUID } from "node:crypto";
@@ -253,15 +254,15 @@ ujiOwner("Owner melihat daftar, detail, dan tata letak draf Acuan Produksi", asy
   await expect(page.getByRole("checkbox", { name: "Menyusut [Contoh] Kulit Ayam" })).toBeChecked();
   await expect(page.getByRole("table", { name: "Kemasan jual" }).getByText("Rp9.600")).toBeVisible();
   const bilah = page.locator("footer[aria-label='Aksi acuan']");
-  await expect(bilah.getByRole("button")).toHaveText(["Hapus", "Cetak", "Simpan Draf", "Aktifkan"]);
+  await expect(bilah.locator("button[data-aksi]")).toHaveText(["Hapus", "Cetak", "Simpan Draf", "Aktifkan"]);
   for (const [nama, ikon] of [
     ["Hapus", "trash-2"], ["Cetak", "printer"], ["Simpan Draf", "save"], ["Aktifkan", "check"],
   ]) {
-    const gambar = bilah.getByRole("button", { name: nama, exact: true }).locator("svg");
+    const gambar = bilah.locator("button[data-aksi]").filter({ hasText: nama }).locator("svg");
     await expect(gambar).toHaveCount(1);
     await expect(gambar).toHaveClass(new RegExp("\\blucide-" + ikon + "\\b"));
   }
-  await expect(tombol(page, "Hapus")).toHaveClass(/border-destructive\/35.*text-\[color-mix\(in_srgb,var\(--destructive\)_65%,var\(--foreground\)\)\]/);
+  await expect(bilah.locator('button[data-aksi="hapus"]')).toHaveClass(/border-destructive\/35.*text-\[color-mix\(in_srgb,var\(--destructive\)_65%,var\(--foreground\)\)\]/);
   await bukti(page, info, "draf");
 });
 
@@ -401,7 +402,7 @@ ujiOwner("Owner mengelola kategori, menyimpan Sub Produk, dan menghapus draf bar
   await tombol(page, "Acuan Baru").click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByText("Nomor otomatis saat disimpan")).toBeVisible();
-  await expect(bilah.getByRole("button")).toHaveText(["Simpan Draf", "Aktifkan"]);
+  await expect(bilah.locator("button[data-aksi]")).toHaveText(["Simpan Draf", "Aktifkan"]);
   await bukti(page, info, "acuan-baru");
   await page.getByLabel("Nama produk").fill(" [contoh] minyak bawang ");
   await tombol(page, "Simpan Draf").click();
@@ -479,7 +480,7 @@ ujiOwner("Owner mengelola kategori, menyimpan Sub Produk, dan menghapus draf bar
   await bukti(page, info, "sub-produk");
   await page.getByRole("link", { name: kembaliProduksi, exact: true }).click();
   await tombol(page, "Lihat [Contoh] Resep baru").click();
-  await tombol(page, "Hapus").click();
+  await klikAksiBilah(page, "Hapus");
   await tombol(page, "Hapus draf").click();
   await expect(page.getByText("Draf berhasil dihapus.")).toBeVisible();
   await expect(daftar.getByText("[Contoh] Resep baru")).toBeVisible();
@@ -522,7 +523,7 @@ ujiOwner("Owner mengaktifkan versi pertama dan menghapus produk yang belum dipak
   await expect(riwayat.getByRole("row").filter({ hasText: "Versi 1" })).toContainText("Acuan awal untuk dapur");
   await page.getByRole("link", { name: kembaliProduksi, exact: true }).click();
   await tombol(page, "Lihat [Contoh] Resep langsung aktif").click();
-  await tombol(page, "Hapus").click();
+  await klikAksiBilah(page, "Hapus");
   await expect(page.getByRole("alertdialog").getByRole("heading", { name: "Hapus produk?", exact: true })).toBeVisible();
   await tombol(page, "Hapus produk").click();
   await expect(page.getByText("Produk berhasil dihapus.")).toBeVisible();
@@ -573,7 +574,7 @@ test("Owner mengelola satuan kemasan dan hanya menghapus acuan yang belum dipaka
     await bukaMenu(page, "Acuan Packing");
     await tombol(page, "Lihat " + botol).click();
     const dialog = page.getByRole("dialog");
-    await tombol(page, "Hapus").click();
+    await klikAksiBilah(page, "Hapus");
     const hapusPacking = page.getByRole("alertdialog", { name: "Hapus Acuan Packing?", exact: true });
     await hapusPacking.getByRole("button", { name: "Hapus Acuan Packing", exact: true }).click();
     await expect(hapusPacking.getByText("Dipakai di 2 resep.")).toBeVisible();
@@ -619,21 +620,21 @@ test("Owner mengelola satuan kemasan dan hanya menghapus acuan yang belum dipaka
     await tombol(page, "Terapkan").click();
     await tombol(page, "Simpan").click();
     await tombol(page, "Lihat [Contoh] Plastik kosong").click();
-    await tombol(page, "Hapus").click();
+    await klikAksiBilah(page, "Hapus");
     await tombol(page, "Hapus Acuan Packing").click();
     await expect(page.getByText("Acuan Packing berhasil dihapus.")).toBeVisible();
     await expect(daftar.getByText("[Contoh] Plastik kosong")).toHaveCount(0);
 
     await bukaMenu(page, "Acuan Produksi");
     await tombol(page, "Lihat " + minyak).click();
-    await tombol(page, "Hapus").click();
+    await klikAksiBilah(page, "Hapus");
     const hapusProduk = page.getByRole("alertdialog", { name: "Hapus produk?", exact: true });
     await hapusProduk.getByRole("button", { name: "Hapus produk", exact: true }).click();
     await expect(hapusProduk.getByText(/tidak bisa dihapus karena sudah pernah dipakai/)).toBeVisible();
     await tombol(page, "Batal").click();
     await page.getByRole("link", { name: kembaliProduksi }).click();
     await tombol(page, "Lihat [Contoh] Adonan Wonton").click();
-    await tombol(page, "Hapus").click();
+    await klikAksiBilah(page, "Hapus");
     await hapusProduk.getByRole("button", { name: "Hapus produk", exact: true }).click();
     await expect(hapusProduk.getByText(/tidak bisa dihapus karena sudah pernah dipakai/)).toBeVisible();
     await expect(tombol(page, "Hapus produk")).toHaveCount(0);

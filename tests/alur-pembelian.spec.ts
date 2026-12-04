@@ -1,3 +1,4 @@
+import { klikAksiBilah, periksaAksiBilah } from "./bilah-aksi";
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { sesiUji, storageUji } from "./local-auth.mjs";
@@ -92,11 +93,11 @@ test("Alur pembelian CK dari PO sampai stok dan Void Faktur", async ({ browser }
       await tombol("Simpan Final").click();
       await expect(tombol("Batal")).toBeFocused();
       await tombol("Ya, Simpan").click();
-      await expect(tombol(aksiDetail)).toBeEnabled({ timeout: 20_000 });
+      await periksaAksiBilah(page, aksiDetail, (item) => expect(item).toBeEnabled({ timeout: 20_000 }));
       await expect(page.getByText(/tersimpan\./)).toBeVisible();
     }
     async function mulaiVoid() {
-      await tombol("Void").click();
+      await klikAksiBilah(page, "Void");
       await page.getByLabel("Alasan Void").fill("Koreksi uji pembelian");
       await tombol("Void dokumen").click();
     }

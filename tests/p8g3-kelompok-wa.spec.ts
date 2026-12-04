@@ -104,7 +104,7 @@ tesInventory("Nota mengirim PDF dan pesan sesuai perangkat", async ({ page, hasT
   await master;
   await tombol(page, "Aksi PJ-20261129-002").click();
   await page.getByRole("menuitem", { name: "Lihat detail", exact: true }).click();
-  await expect(page.getByRole("region", { name: "Ringkasan" }).getByRole("button")).toHaveText(["Void", "Kirim ke WA", "Cetak"]);
+  await expect(page.getByRole("region", { name: "Ringkasan" }).locator("button[data-aksi]")).toHaveText(["Void", "Kirim ke WA", "Cetak"]);
   await bukti(page, info, "menu-nota");
   await tombol(page, "Kirim ke WA").click();
   const dialog = page.getByRole("dialog", { name: "Kirim Nota ke WhatsApp" });
@@ -168,7 +168,7 @@ test("PO memakai nomor Supplier dan mengunduh PDF saat membuka WhatsApp di brows
     await expect(tombol(page, "Ubah")).toBeVisible();
     await expect(tombol(page, "Kirim ke WA")).toHaveCount(0);
     await page.goto(ck + "purchase-order/?id=" + po.id);
-    await expect(page.getByRole("region", { name: "Ringkasan" }).getByRole("button")).toHaveText(["Void", "Kirim ke WA", "Cetak", "Buat Faktur Pembelian"]);
+    await expect(page.getByRole("region", { name: "Ringkasan" }).locator("button[data-aksi]")).toHaveText(["Void", "Kirim ke WA", "Cetak", "Buat Faktur Pembelian"]);
     await tombol(page, "Kirim ke WA").click();
     const dialog = page.getByRole("dialog", { name: "Kirim " + po.nomor + " ke WhatsApp" });
     await expect(dialog.getByRole("textbox", { name: /Penerima/ })).toHaveValue(teleponContoh);

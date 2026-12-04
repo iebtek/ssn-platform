@@ -1,3 +1,4 @@
+import { klikAksiBilah } from "./bilah-aksi";
 import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { randomUUID } from "node:crypto";
@@ -271,7 +272,7 @@ test("P9t A · Hapus produk tanpa versi tetap di daftar Acuan Produksi", async (
   await page.getByLabel("Takaran [Contoh] Kencur", { exact: true }).fill("50");
   await tombol("Simpan Draf").click();
   await expect(page.getByText("Draf versi 1 tersimpan.")).toBeVisible();
-  await tombol("Hapus").click();
+  await klikAksiBilah(page, "Hapus");
   await tombol("Hapus draf").click();
 
   const hapus = tombol("Hapus " + nama);

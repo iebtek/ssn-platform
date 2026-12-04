@@ -11,7 +11,8 @@ import Link from "next/link";
 import { useEffectEvent, useEffect } from "react";
 import { formatNumber, invoiceSubtotal, parseNonNegativeNumber } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
-import { TombolAksi, TombolBilah } from "../_bersama/tombol-aksi";
+import { BilahAksi } from "../_bersama/bilah-aksi";
+import { TombolAksi } from "../_bersama/tombol-aksi";
 import { Input } from "../../gaya/b/_ui/input";
 import { InputAngka } from "../_bersama/input-angka";
 import { Card } from "../../gaya/b/_ui/card";
@@ -530,46 +531,39 @@ export default function IsianPembelian({
                 />
               </Card>
             )}
-            <section
-              aria-label="Ringkasan"
-              className="sticky bottom-0 z-10 -mx-4 mt-auto grid gap-2 border-t bg-card px-4 pt-3 pb-[calc(--spacing(3)+env(safe-area-inset-bottom))] md:mx-0 md:grid-cols-[1fr_auto] md:items-center md:px-6"
-            >
-              <AngkaBilah label={faktur ? "Total faktur" : "Total pesanan"}
-                nilai={data.izin ? formatRupiah(baca ? dok.total : total) : rows.length + " barang"} />
-              <TombolBilah className="[&_button]:transition-none">
-                {!baca ? <>
-                  {dok.id && dok.status === "Draf" && <TombolAksi aksi="hapus" disabled={sibuk} onClick={() => setDialog("hapus")}>Hapus</TombolAksi>}
-                  <TombolAksi aksi="batal" disabled={sibuk} onClick={batalEdit}>Batal</TombolAksi>
-                  <TombolAksi aksi="draf" disabled={sibuk} onClick={() => kirim(true)}>Simpan Draf</TombolAksi>
-                  <TombolAksi aksi="simpan" utama disabled={sibuk || !!petunjuk} onClick={() => kirim(false)}>Simpan Final</TombolAksi>
-                </> : <>
-                  {tindakan.includes("void") && <TombolAksi aksi="void" disabled={sibuk} onClick={() => {
-                    setAlasan("");
-                    setDialog("void");
-                  }}>Void</TombolAksi>}
-                  {tindakan.includes("hapus") && <TombolAksi aksi="hapus" disabled={sibuk} onClick={() => setDialog("hapus")}>Hapus</TombolAksi>}
-                  {tindakan.includes("ubah") && <TombolAksi aksi="ubah" disabled={sibuk} onClick={() => {
-                    if (dok.po) {
-                      void kerja(async () => {
-                        setPoPilihan(await ambilPO());
-                        setLayar("form");
-                      });
-                    } else setLayar("form");
-                    setPesan("");
-                    setGalat("");
-                  }}>Ubah</TombolAksi>}
-                  {tindakan.includes("final") && <TombolAksi aksi="simpan" utama disabled={sibuk || !!petunjuk} onClick={() => siapkanFinal(dok, rows)}>Simpan Final</TombolAksi>}
-                  {tindakan.includes("cetak") && <>
-                    {tindakan.includes("wa") && <TombolAksi aksi="wa" disabled={sibuk} onClick={kirimWA}>Kirim ke WA</TombolAksi>}
-                    <TombolAksi aksi="cetak" utama={!tindakan.includes("faktur")} disabled={sibuk} onClick={() => setDialog("cetak")}>Cetak</TombolAksi>
-                  </>}
-                  {tindakan.includes("faktur") && <TombolAksi aksi="faktur" utama disabled={sibuk} onClick={() => buatFaktur(dok, true)}>Buat Faktur Pembelian</TombolAksi>}
-                </>}
-              </TombolBilah>
-              {(!baca || dok.status === "Draf") && petunjuk && (
-                <p className="text-sm md:col-span-2">{petunjuk}</p>
-              )}
-            </section>
+            <BilahAksi classNameAksi="[&_button]:transition-none"
+              ringkasan={<AngkaBilah label={faktur ? "Total faktur" : "Total pesanan"}
+                nilai={data.izin ? formatRupiah(baca ? dok.total : total) : rows.length + " barang"} />}
+              sekunder={!baca ? [
+                !!dok.id && dok.status === "Draf" && { aksi: "hapus", label: "Hapus", merusak: true, disabled: sibuk, jalankan: () => setDialog("hapus") },
+                { aksi: "batal", label: "Batal", disabled: sibuk, jalankan: batalEdit },
+                { aksi: "draf", label: "Simpan Draf", disabled: sibuk, jalankan: () => kirim(true) },
+              ] : [
+                tindakan.includes("void") && { aksi: "void", label: "Void", merusak: true, disabled: sibuk, jalankan: () => {
+                  setAlasan("");
+                  setDialog("void");
+                } },
+                tindakan.includes("hapus") && { aksi: "hapus", label: "Hapus", merusak: true, disabled: sibuk, jalankan: () => setDialog("hapus") },
+                tindakan.includes("ubah") && { aksi: "ubah", label: "Ubah", disabled: sibuk, jalankan: () => {
+                  if (dok.po) {
+                    void kerja(async () => {
+                      setPoPilihan(await ambilPO());
+                      setLayar("form");
+                    });
+                  } else setLayar("form");
+                  setPesan("");
+                  setGalat("");
+                } },
+                tindakan.includes("cetak") && tindakan.includes("wa") &&
+                  { aksi: "wa", label: "Kirim ke WA", disabled: sibuk, jalankan: kirimWA },
+                tindakan.includes("cetak") && tindakan.includes("faktur") &&
+                  { aksi: "cetak", label: "Cetak", disabled: sibuk, jalankan: () => setDialog("cetak") },
+              ]}
+              utama={!baca ? <TombolAksi aksi="simpan" utama disabled={sibuk || !!petunjuk} onClick={() => kirim(false)}>Simpan Final</TombolAksi>
+                : tindakan.includes("final") ? <TombolAksi aksi="simpan" utama disabled={sibuk || !!petunjuk} onClick={() => siapkanFinal(dok, rows)}>Simpan Final</TombolAksi>
+                : tindakan.includes("faktur") ? <TombolAksi aksi="faktur" utama disabled={sibuk} onClick={() => buatFaktur(dok, true)}>Buat Faktur Pembelian</TombolAksi>
+                : tindakan.includes("cetak") && <TombolAksi aksi="cetak" utama disabled={sibuk} onClick={() => setDialog("cetak")}>Cetak</TombolAksi>}
+              ekor={(!baca || dok.status === "Draf") && petunjuk && <p className="text-sm md:col-span-2">{petunjuk}</p>} />
           </div>
           {tindakan.includes("cetak") && baca && <Cetak faktur={faktur} dok={dok} data={katalogIsian!} baris={rows} />}
         </>

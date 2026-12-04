@@ -250,16 +250,17 @@ export function FormRencana({ master, tanggalAwal, idAwal, daftar, logs, kembali
       <p className="text-sm">{r.nama} kurang {jumlahSatuan(r.kurang, r.satuan)}</p>
     </div>)}
     <p className="text-xs text-muted-foreground">Rencana tetap bisa disimpan.</p>
-  </>} />} angka={{ label: "Bahan kurang", nilai: formatNumber(kurang.length) }} tindakan={batalSemua ? null : <>
-    {bisaVoid && <TombolAksi aksi="void"
-      disabled={sibuk || !detail.data} onClick={() => { setAlasanVoid(""); setKonfirmasi(true); }}>Void</TombolAksi>}
-    {tersimpan.length > 0 && <TombolAksi aksi="wa" onClick={() => { catatWaktuCetak(); setWA(true); }}>Kirim ke WA</TombolAksi>}
-    {!final && tersimpan.length > 0 && <TombolAksi aksi="cetak" onClick={() => { catatWaktuCetak(); window.print(); }}>Cetak</TombolAksi>}
-    <TombolAksi aksi="batal" onClick={kembali}>Batal</TombolAksi>
-    {draf && <TombolAksi aksi="draf" disabled={sibuk || (dibuat && !detail.data)}
-      onClick={() => simpan(true)}>Simpan Draf</TombolAksi>}
-    {!final && <TombolAksi aksi="simpan" utama disabled={sibuk || (dibuat && !detail.data)}
-      onClick={() => simpan(false)}>Simpan</TombolAksi>}
-    {final && tersimpan.length > 0 && <TombolAksi aksi="cetak" utama onClick={() => { catatWaktuCetak(); window.print(); }}>Cetak</TombolAksi>}
-  </>} />;
+  </>} />} angka={{ label: "Bahan kurang", nilai: formatNumber(kurang.length) }} tindakan={batalSemua ? null : {
+    sekunder: [
+      bisaVoid && { aksi: "void", label: "Void", merusak: true, disabled: sibuk || !detail.data,
+        jalankan: () => { setAlasanVoid(""); setKonfirmasi(true); } },
+      tersimpan.length > 0 && { aksi: "wa", label: "Kirim ke WA", jalankan: () => { catatWaktuCetak(); setWA(true); } },
+      !final && tersimpan.length > 0 && { aksi: "cetak", label: "Cetak", jalankan: () => { catatWaktuCetak(); window.print(); } },
+      { aksi: "batal", label: "Batal", prioritas: 1, jalankan: kembali },
+      draf && { aksi: "draf", label: "Simpan Draf", disabled: sibuk || (dibuat && !detail.data), jalankan: () => simpan(true) },
+    ],
+    utama: !final ? <TombolAksi aksi="simpan" utama disabled={sibuk || (dibuat && !detail.data)}
+      onClick={() => simpan(false)}>Simpan</TombolAksi>
+      : tersimpan.length > 0 && <TombolAksi aksi="cetak" utama onClick={() => { catatWaktuCetak(); window.print(); }}>Cetak</TombolAksi>,
+  }} />;
 }

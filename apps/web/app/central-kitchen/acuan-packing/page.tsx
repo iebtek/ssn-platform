@@ -154,7 +154,7 @@ export default function AcuanPacking() {
   }
 
   const kembali = <Kembali href={alamat} tujuan={judul} aksi={() => buka()} />;
-  const tombolCetak = tersimpan && !edit && <TombolAksi aksi="cetak" utama={!bolehUbah} onClick={() => setCetak(true)}>Cetak</TombolAksi>;
+  const bisaCetak = tersimpan && !edit;
 
   return <div className="flex min-w-0 flex-1 flex-col gap-4">
     {!item ? <section className="flex min-w-0 flex-1 flex-col gap-4">
@@ -190,17 +190,16 @@ export default function AcuanPacking() {
         ...baris.map(({ bahan, subtotal }) => ({ label: bahan.nama, nilai: rupiah(subtotal) })),
         { label: labelModal, nilai: modal, garis: true, tebal: true },
       ]} />}
-      bilah={(bolehUbah || tombolCetak) && <BilahAcuan label={labelModal} nilai={modal}>
-        {bolehHapus && tersimpan && <TombolAksi aksi="hapus"
-          onClick={() => { setJumlahPemakai(0); setKonfirmasiHapus(true); }}>Hapus</TombolAksi>}
-        {edit ? <>
-          <TombolAksi aksi="batal" onClick={() => buka()}>Batal</TombolAksi>
-          <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={() => void simpan()}>Simpan</TombolAksi>
-        </> : <>
-          {tombolCetak}
-          {bolehUbah && <TombolAksi aksi="ubah" utama onClick={() => buka(item, true)}>Ubah</TombolAksi>}
-        </>}
-      </BilahAcuan>}>
+      bilah={(bolehUbah || bisaCetak) && <BilahAcuan label={labelModal} nilai={modal}
+        sekunder={[
+          bolehHapus && tersimpan && { aksi: "hapus", label: "Hapus", merusak: true,
+            jalankan: () => { setJumlahPemakai(0); setKonfirmasiHapus(true); } },
+          edit && { aksi: "batal", label: "Batal", jalankan: () => buka() },
+          bisaCetak && bolehUbah && { aksi: "cetak", label: "Cetak", jalankan: () => setCetak(true) },
+        ]}
+        utama={edit ? <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={() => void simpan()}>Simpan</TombolAksi>
+          : bolehUbah ? <TombolAksi aksi="ubah" utama onClick={() => buka(item, true)}>Ubah</TombolAksi>
+          : bisaCetak && <TombolAksi aksi="cetak" utama onClick={() => setCetak(true)}>Cetak</TombolAksi>} />}>
       <Kartu judul="Informasi">
         <div className="grid min-w-0 gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
           <NamaIsian id="packing-nama" label="Nama packing" nilai={item.nama} batas={40}

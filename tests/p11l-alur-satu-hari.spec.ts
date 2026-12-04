@@ -1,3 +1,4 @@
+import { klikAksiBilah, periksaAksiBilah } from "./bilah-aksi";
 import { cariDaftarLog, bukaBarisLog } from "./siap-daftar-log";
 import { expect, test } from "@playwright/test";
 import { fixtureSatuHari, peranAlur } from "./p11l-fixture";
@@ -114,7 +115,7 @@ for (const peran of peranAlur) test(
       await konfirmasi("Simpan Final");
       await expect(page.locator("[data-kepala-detail]")).toContainText("Diterima");
       if (peran === "inventory") await expect(tombol("Void")).toHaveCount(0);
-      else await expect(tombol("Void")).toBeEnabled({ timeout: 20_000 });
+      else await periksaAksiBilah(page, "Void", (item) => expect(item).toBeEnabled({ timeout: 20_000 }));
       const [faktur] = await f.baca<{ status: string; total: number }[]>("ck_faktur?supplier_id=eq." + f.supplierId);
       expect(faktur).toMatchObject({ status: "Diterima", total: 1040 });
       expect((await f.baca<{ status: string }[]>("ck_purchase_order?id=eq." + po.id))[0]?.status).toBe("Diterima");
@@ -290,7 +291,7 @@ for (const peran of peranAlur) test(
 
       if (peran !== "owner") {
         await page.goto(ck + "penjualan-ke-outlet/?id=" + nota.id);
-        await tombol("Void").click();
+        await klikAksiBilah(page, "Void");
         const voidNota = page.getByRole("alertdialog");
         const alasan = voidNota.getByLabel("Alasan Void");
         const teksAlasan = "Uji pembatalan penjualan";

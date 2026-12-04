@@ -603,29 +603,29 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
     </>} />} angka={isiMasak ? { label: "Hasil layak", nilai: real ? qty(Math.max(0, hasilLayak)) : "—" }
       : baca ? { label: "Total waste", nilai: qty(jumlah(waste.total)) }
         : subProduk ? { label: "Stok Sub Produk", nilai: qty(hasilLayak) } : { label: "Sisa belum dikemas", nilai: qty(sisa) }}
-      tindakan={isiMasak ? <>
-        <TombolAksi aksi="batal" onClick={() => {
+      tindakan={isiMasak ? {
+        sekunder: [{ aksi: "batal", label: "Batal", jalankan: () => {
           if (koreksiMasak) { setKoreksiMasak(false); setGalat(""); }
           else kembali();
-        }}>Batal</TombolAksi>
-        <TombolAksi aksi="simpan" utama disabled={sibuk || fotoDiproses} onClick={periksaMasak}>Simpan hasil masak</TombolAksi>
-      </> : baca ? <>
-        {!log.alasanVoid && <TombolAksi aksi="void" onClick={() => { setAlasan(""); setDialog("void"); }}>Void</TombolAksi>}
-        <TombolAksi aksi="cetak" utama onClick={() => window.print()}>Cetak</TombolAksi>
-      </> : subProduk ? <>
-        <TombolAksi aksi="batal" onClick={kembali}>Batal</TombolAksi>
-        <TombolAksi aksi="simpan" utama onClick={() => { setGalat(""); setDialog("selesai"); }}>Selesaikan Log</TombolAksi>
-      </> : pending ? <>
-        <TombolAksi aksi="batal" onClick={() => {
+        } }],
+        utama: <TombolAksi aksi="simpan" utama disabled={sibuk || fotoDiproses} onClick={periksaMasak}>Simpan hasil masak</TombolAksi>,
+      } : baca ? {
+        sekunder: [!log.alasanVoid && { aksi: "void", label: "Void", merusak: true, jalankan: () => { setAlasan(""); setDialog("void"); } }],
+        utama: <TombolAksi aksi="cetak" utama onClick={() => window.print()}>Cetak</TombolAksi>,
+      } : subProduk ? {
+        sekunder: [{ aksi: "batal", label: "Batal", jalankan: kembali }],
+        utama: <TombolAksi aksi="simpan" utama onClick={() => { setGalat(""); setDialog("selesai"); }}>Selesaikan Log</TombolAksi>,
+      } : pending ? {
+        sekunder: [{ aksi: "batal", label: "Batal", jalankan: () => {
           if (membuatPackingAwal || !semuaPacking.length) kembali();
           else { setFormPacking(undefined); setGalat(""); }
-        }}>Batal</TombolAksi>
-        <TombolAksi aksi="simpan" utama disabled={fotoDiproses || sibuk || !!lebihPacking} onClick={periksaPacking}>Simpan packing</TombolAksi>
-      </> : <>
-        <TombolAksi aksi="tambah" disabled={!p?.kemasan.length || sisa <= 0}
-          onClick={() => { setGalat(""); setFormPacking(isianPacking(p!, hariIni(), semuaPacking.length)); }}>Tambah packing</TombolAksi>
-        <TombolAksi aksi="simpan" utama onClick={() => setDialog("selesai")}>Selesaikan Log</TombolAksi>
-      </>} />
+        } }],
+        utama: <TombolAksi aksi="simpan" utama disabled={fotoDiproses || sibuk || !!lebihPacking} onClick={periksaPacking}>Simpan packing</TombolAksi>,
+      } : {
+        sekunder: [{ aksi: "tambah", label: "Tambah packing", disabled: !p?.kemasan.length || sisa <= 0,
+          jalankan: () => { setGalat(""); setFormPacking(isianPacking(p!, hariIni(), semuaPacking.length)); } }],
+        utama: <TombolAksi aksi="simpan" utama onClick={() => setDialog("selesai")}>Selesaikan Log</TombolAksi>,
+      }} />
     {baca && log && p && bagian.length === 3 && <CetakLog nomor={log.nomor ?? log.id} produk={p.nama}
       tanggal={tanggalID(log.masak.tanggal)} pic={log.masak.pic} status={status} jumlahFoto={semuaPacking.reduce((n, pack) => n + (pack.fotoQC?.length ?? 0), log.masak.foto?.length ?? 0)}
       bagian={[bagian[0], bagian[1], {

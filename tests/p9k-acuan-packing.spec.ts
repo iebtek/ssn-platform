@@ -1,3 +1,4 @@
+import { klikAksiBilah } from "./bilah-aksi";
 import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
@@ -54,7 +55,7 @@ test.describe("Inventory", () => {
 
     await tombol(page, "Ubah [Contoh] Packing Inventory").click();
     const aksi = page.getByLabel("Aksi acuan");
-    await expect(aksi.getByRole("button")).toHaveText(["Batal", "Simpan"]);
+    await expect(aksi.locator("button[data-aksi]")).toHaveText(["Batal", "Simpan"]);
     await expect(page.getByRole("switch", { name: "Produk atau packing aktif" })).toHaveCount(0);
     await bukti(page, info, "inventory-ubah");
     await page.getByLabel("Nama packing", { exact: true }).fill("[Contoh] Packing Diubah");
@@ -62,7 +63,7 @@ test.describe("Inventory", () => {
     await tombol(page, "Simpan").click();
     await expect(page.getByText("Acuan Packing berhasil disimpan.", { exact: true })).toBeVisible();
     await tombol(page, "Lihat [Contoh] Packing Diubah").click();
-    await expect(aksi.getByRole("button")).toHaveText(["Cetak", "Ubah"]);
+    await expect(aksi.locator("button[data-aksi]")).toHaveText(["Cetak", "Ubah"]);
     await expect(page.getByRole("table", { name: "Komposisi" }).getByRole("cell", { name: "2", exact: true })).toBeVisible();
     await bukti(page, info, "inventory-lihat");
   });
@@ -80,13 +81,13 @@ for (const peran of ["owner", "manager"] as const) {
       await isiPacking(page, nama, "pack");
       await tombol(page, "Lihat " + nama).click();
       const aksi = page.getByLabel("Aksi acuan");
-      await expect(aksi.getByRole("button")).toHaveText(["Hapus", "Cetak", "Ubah"]);
+      await expect(aksi.locator("button[data-aksi]")).toHaveText(["Hapus", "Cetak", "Ubah"]);
       await tombol(page, "Cetak").click();
       await expect(page.getByRole("heading", { name: "Acuan Packing · " + nama, exact: true })).toBeVisible();
       await page.getByRole("link", { name: "Kembali ke Acuan Packing", exact: true }).click();
       await tombol(page, "Ubah").click();
-      await expect(aksi.getByRole("button")).toHaveText(["Hapus", "Batal", "Simpan"]);
-      await tombol(page, "Hapus").click();
+      await expect(aksi.locator("button[data-aksi]")).toHaveText(["Hapus", "Batal", "Simpan"]);
+      await klikAksiBilah(page, "Hapus");
       await tombol(page, "Hapus Acuan Packing").click();
       await expect(page.getByText("Acuan Packing berhasil dihapus.", { exact: true })).toBeVisible();
       await expect(tombol(page, "Lihat " + nama)).toHaveCount(0);

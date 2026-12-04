@@ -1,3 +1,4 @@
+import { klikAksiBilah } from "./bilah-aksi";
 import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { pembeliContohUntukTes } from "./p9i-pembeli-fixture";
 import { randomUUID } from "node:crypto";
@@ -84,8 +85,9 @@ test("P8c · Penjualan dari draf sampai final, cetak dan Void", async ({ page },
   await btn(page, "Simpan Draf").click();
   await expect(page.getByRole("status").filter({ hasText: "tersimpan sebagai draf" })).toBeVisible();
   const ringkasan = page.getByRole("region", { name: "Ringkasan" });
-  await expect(ringkasan.getByRole("button")).toHaveText(["Hapus", "Ubah", "Simpan Final"]);
-  const hapus = await btn(page, "Hapus").boundingBox();
+  await expect(ringkasan.locator("button[data-aksi]")).toHaveText(["Hapus", "Ubah", "Simpan Final"]);
+  const batalAksi = page.viewportSize()!.width < 640 ? btn(page, "Lainnya") : btn(page, "Hapus");
+  const hapus = await batalAksi.boundingBox();
   const simpan = await btn(page, "Simpan Final").boundingBox();
   if (page.viewportSize()!.width < 768) {
     expect(simpan!.y).toBeGreaterThan(hapus!.y);
@@ -136,7 +138,7 @@ test("P8c · Penjualan dari draf sampai final, cetak dan Void", async ({ page },
   await cek(page);
   await expect(ringkasan.getByRole("button")).toHaveText(["Void", "Kirim ke WA", "Cetak"]);
   await page.setViewportSize(ukuran);
-  await btn(page, "Void").click();
+  await klikAksiBilah(page, "Void");
   await expect(btn(page, "Void dokumen")).toBeDisabled();
   await page.getByLabel("Alasan Void").fill("[Contoh] Koreksi outlet.");
   await btn(page, "Void dokumen").click();
@@ -213,7 +215,7 @@ test("P8c · U29 dan U32 Faktur memuat konversi panjang di dalam sel", async ({ 
   }
   await foto(page, info, "faktur-konversi");
   const ringkasan = page.getByRole("region", { name: "Ringkasan" });
-  await expect(ringkasan.getByRole("button")).toHaveText(["Hapus", "Ubah", "Simpan Final"]);
+  await expect(ringkasan.locator("button[data-aksi]")).toHaveText(["Hapus", "Ubah", "Simpan Final"]);
   await btn(page, "Ubah").click();
   await muatDiSel();
   await btn(page, "Ganti tema terang atau gelap").click();

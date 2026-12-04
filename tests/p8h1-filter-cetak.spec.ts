@@ -1,3 +1,4 @@
+import { klikAksiBilah } from "./bilah-aksi";
 import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
@@ -124,7 +125,7 @@ test("Acuan Packing · Hapus tersedia saat Ubah dan Cetak tersedia saat Lihat", 
   await page.goto("/central-kitchen/acuan-packing/");
   const nama = "[Contoh] Botol 150 ml";
   const tombol = (name: string) => page.getByRole("button", { name, exact: true });
-  const aksi = page.getByLabel("Aksi acuan").getByRole("button");
+  const aksi = page.getByLabel("Aksi acuan").locator("button[data-aksi]");
   const cekBilah = async (urutan: string[]) => {
     await expect(aksi).toHaveText(urutan);
     if (page.viewportSize()!.width === 1280) {
@@ -144,9 +145,9 @@ test("Acuan Packing · Hapus tersedia saat Ubah dan Cetak tersedia saat Lihat", 
   await tombol("Ubah " + nama).click();
   await expect(tombol("Cetak")).toHaveCount(0);
   await cekBilah(["Hapus", "Batal", "Simpan"]);
-  await tombol("Hapus").scrollIntoViewIfNeeded();
+  await page.getByLabel("Aksi acuan").scrollIntoViewIfNeeded();
   await bukti(page, info, "acuan-packing-ubah");
-  await tombol("Hapus").click();
+  await klikAksiBilah(page, "Hapus");
   const dipakai = page.getByRole("alertdialog", { name: "Hapus Acuan Packing?", exact: true });
   await expect(dipakai).toBeVisible();
   await dipakai.getByRole("button", { name: "Hapus Acuan Packing", exact: true }).click();

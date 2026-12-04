@@ -278,8 +278,8 @@ test.describe("Owner", () => {
         /purchase-order/,
       );
       await page.goto(base + "bahan-baku/");
-      await page.getByLabel("Cari", { exact: true }).fill("Butir " + unik);
-      await aksi(page, "Butir " + unik, "Hapus");
+      const bahan = await cariDataInduk(page, "Bahan Baku", "Butir " + unik);
+      await bahan.getByRole("button", { name: "Hapus Butir " + unik, exact: true }).click();
       await btn(page, "Ya, hapus").click();
       await expect(page.getByRole("alertdialog").getByRole("link", { name: "Buka" })).toHaveAttribute(
         "href",

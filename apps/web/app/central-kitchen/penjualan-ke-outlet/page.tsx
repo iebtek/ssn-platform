@@ -13,7 +13,8 @@ import { labelPeran } from "@ssn/domain/peran";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Trash2 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
-import { TombolAksi, TombolBilah, ikonAksi } from "../_bersama/tombol-aksi";
+import { BilahAksi } from "../_bersama/bilah-aksi";
+import { TombolAksi, ikonAksi } from "../_bersama/tombol-aksi";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -36,7 +37,7 @@ import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { RentangTanggal, type Periode } from "../_bersama/rentang-tanggal";
 import { RiwayatStatus, Status } from "../_bersama/status";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "../_bersama/tabel-dasar";
-import { formHalaman, judulHalaman, ringkasanKelas, TabelCK, tombolUtamaHP } from "../_bersama/tabel";
+import { formHalaman, judulHalaman, TabelCK, tombolUtamaHP } from "../_bersama/tabel";
 import { hariIni } from "../_bersama/tanggal-ck";
 import { usePagingDetail } from "../_bersama/paging-detail";
 import { Angka } from "../bahan-baku/angka";
@@ -533,27 +534,23 @@ export default function Penjualan() {
         ubah={(id, patch) => ubah({ baris: nota.baris.map((r) => r.barang === id ? { ...r, ...patch } : r) })}
         hapus={(id) => ubah({ baris: nota.baris.filter((r) => r.barang !== id) })} />
       {!edit && <Card className={kartuIsian}><RiwayatStatus baris={nota.riwayat} /></Card>}
-      <section className={ringkasanKelas} aria-label="Ringkasan">
-        <AngkaBilah label="Total" nilai={formatRupiah(total(nota))} />
-        <TombolBilah>
-          {edit ? <>
-            {nota.id && nota.status === "Draf" && <TombolAksi aksi="hapus" onClick={() => setAksi("hapus")}>Hapus</TombolAksi>}
-            <TombolAksi aksi="batal" disabled={sibuk} onClick={() => {
-              if (nota.id) void proses(async () => buka(await bacaNota(nota.id!))); else buka();
-            }}>Batal</TombolAksi>
-            <TombolAksi aksi="draf" disabled={sibuk} onClick={() => simpan(true)}>Simpan Draf</TombolAksi>
-            <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={finalkan}>Simpan Final</TombolAksi>
-          </> : nota.status === "Draf" ? <>
-            <TombolAksi aksi="hapus" onClick={() => setAksi("hapus")}>Hapus</TombolAksi>
-            <TombolAksi aksi="ubah" onClick={() => buka(nota, true)}>Ubah</TombolAksi>
-            <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={finalkan}>Simpan Final</TombolAksi>
-          </> : nota.status === "Final" ? <>
-            <TombolAksi aksi="void" onClick={() => { setAlasan(""); setAksi("void"); }}>Void</TombolAksi>
-            <TombolAksi aksi="wa" onClick={() => setAksi("wa")}>Kirim ke WA</TombolAksi>
-            <TombolAksi aksi="cetak" utama onClick={() => setAksi("cetak")}>Cetak</TombolAksi>
-          </> : null}
-        </TombolBilah>
-      </section>
+      <BilahAksi ringkasan={<AngkaBilah label="Total" nilai={formatRupiah(total(nota))} />}
+        sekunder={edit ? [
+          !!nota.id && nota.status === "Draf" && { aksi: "hapus", label: "Hapus", merusak: true, jalankan: () => setAksi("hapus") },
+          { aksi: "batal", label: "Batal", disabled: sibuk, jalankan: () => {
+            if (nota.id) void proses(async () => buka(await bacaNota(nota.id!))); else buka();
+          } },
+          { aksi: "draf", label: "Simpan Draf", disabled: sibuk, jalankan: () => simpan(true) },
+        ] : nota.status === "Draf" ? [
+          { aksi: "hapus", label: "Hapus", merusak: true, jalankan: () => setAksi("hapus") },
+          { aksi: "ubah", label: "Ubah", jalankan: () => buka(nota, true) },
+        ] : nota.status === "Final" ? [
+          { aksi: "void", label: "Void", merusak: true, jalankan: () => { setAlasan(""); setAksi("void"); } },
+          { aksi: "wa", label: "Kirim ke WA", jalankan: () => setAksi("wa") },
+        ] : []}
+        utama={edit || nota.status === "Draf"
+          ? <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={finalkan}>Simpan Final</TombolAksi>
+          : nota.status === "Final" && <TombolAksi aksi="cetak" utama onClick={() => setAksi("cetak")}>Cetak</TombolAksi>} />
       {pilih && <PilihBarang katalog={bahan} nilai={nota.baris.map((r) => r.barang)} tutup={() => setPilih(false)} terapkan={(pilihan) => {
         const baris = pilihan.flatMap((id) => {
           const lama = nota.baris.find((r) => r.barang === id);

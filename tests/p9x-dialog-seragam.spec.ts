@@ -1,3 +1,4 @@
+import { klikAksiBilah } from "./bilah-aksi";
 import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { fixtureRencana, fixtureStatusLog } from "./fixture-produksi-db";
@@ -99,7 +100,7 @@ test("P9x · alasan Void tiga baris dan lebar dialog seragam", async ({ page }, 
 
   const log = await fixtureStatusLog();
   await page.goto(ck + "log-produksi/?id=" + log.selesai);
-  await tombol(page, "Void").click();
+  await klikAksiBilah(page, "Void");
   await periksa("Log Produksi", "void-log");
 
   await page.goto(ck + "stok-opname/");
@@ -165,7 +166,7 @@ test("P9x · Void Rencana meminta alasan dan hanya membatalkan baris yang belum 
     .filter({ hasText: uji.kode }).filter({ has: page.getByText("Berjalan", { exact: true }) });
   await expect(baris).toContainText("1/3");
   await baris.getByRole("button", { name: /Lihat rencana/ }).click();
-  await tombol(page, "Void").click();
+  await klikAksiBilah(page, "Void");
   const dialog = page.getByRole("alertdialog", { name: "Void Rencana?" });
   const simpan = dialog.getByRole("button", { name: "Void Rencana" });
   await expect(simpan).toBeDisabled();
@@ -183,7 +184,7 @@ test("P9x · Acuan Produksi yang sudah dipakai bisa dinonaktifkan sekali", async
   await acuanContohUntukTes(page);
   await page.goto(ck + "acuan-produksi/");
   await tombol(page, "Lihat [Contoh] Adonan Wonton").click();
-  await tombol(page, "Hapus").click();
+  await klikAksiBilah(page, "Hapus");
   const dialog = page.getByRole("alertdialog", { name: "Hapus produk?", exact: true });
   await dialog.getByRole("button", { name: "Hapus produk", exact: true }).click();
   await expect(dialog).toContainText("tidak bisa dihapus karena sudah pernah dipakai");
@@ -194,7 +195,7 @@ test("P9x · Acuan Produksi yang sudah dipakai bisa dinonaktifkan sekali", async
   await expect(dialog).toBeHidden();
   await expect(page.getByText("Produk berhasil dinonaktifkan.", { exact: true })).toBeVisible();
   await expect(page.getByRole("table", { name: "Riwayat versi" })).toContainText("Versi 1");
-  await tombol(page, "Hapus").click();
+  await klikAksiBilah(page, "Hapus");
   await dialog.getByRole("button", { name: "Hapus produk", exact: true }).click();
   await expect(dialog).toContainText("Produk sudah nonaktif.");
   await expect(dialog.getByRole("button")).toHaveText(["Batal"]);

@@ -109,7 +109,7 @@ test("P4 · filter tanggal, formulir, kolom dan izin harga Pembelian", async ({ 
     await expect(barang.getByTestId("baris-barang")).toHaveCount(1);
     await expect(barang.getByText(/^= /)).toHaveCount(0);
     await expect(page.getByLabel("Catatan")).toBeDisabled();
-    await expect(page.getByRole("region", { name: "Ringkasan" }).getByRole("button"))
+    await expect(page.getByRole("region", { name: "Ringkasan" }).locator("button[data-aksi]"))
       .toHaveText(["Hapus", "Ubah", "Simpan Final"]);
     if (!hp) await cekJarakTabel(barang);
     await ubah.click();
