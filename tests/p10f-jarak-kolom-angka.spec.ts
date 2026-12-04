@@ -1,3 +1,4 @@
+import { dataFotoNotaUji } from "./p14b-nota-fixture";
 import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -33,7 +34,7 @@ async function siapkanDokumen() {
   ]);
   const tanggal = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" }).format(new Date());
   const data = { tanggal, supplier_id, baris: [{ bahan_id, satuan: "g", qty: 20, harga_satuan: 1400 }] };
-  const faktur = await simpan<{ nomor: string }>("faktur", data);
+  const faktur = await simpan<{ nomor: string }>("faktur", { ...data, ...await dataFotoNotaUji(sesi.access_token) });
   const po = await simpan<{ nomor: string }>("po", { ...data, draf: true });
   return { bahan_id, faktur, po };
 }

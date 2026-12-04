@@ -25,7 +25,7 @@ export type RincianCekNota = {
   upaya: string | null;
   total: number;
   foto: string[];
-  baris: (BarisFakturNota & { nota: { jumlahNota: number | null; hargaNota: number | null } | null })[];
+  baris: (BarisFakturNota & { nota: { jumlahNota: number | null; hargaNota: number | null; hargaBeda?: boolean } | null })[];
 };
 
 export async function rpcNota(nama: "ck_rincian_cek_nota" | "ck_putuskan_harga_nota", data: object) {

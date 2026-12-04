@@ -1,6 +1,7 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import {
   mkdirSync,
+  cpSync,
   readFileSync,
   writeFileSync,
   copyFileSync,
@@ -17,6 +18,33 @@ const [cmd, ...args] = process.argv.slice(2);
 function run(tool, argv, options = {}) {
   return execFileSync(tool, argv, { stdio: "inherit", ...options });
 }
+async function siapkanEdgeContoh(cli, dir, url) {
+  cpSync("supabase/functions", join(dir, "supabase", "functions"), { recursive: true });
+  const domain = "packages/domain/src";
+  mkdirSync(join(dir, domain), { recursive: true });
+  copyFileSync(join(domain, "nota.ts"), join(dir, domain, "nota.ts"));
+  const konfigurasi = join(dir, "nota-contoh");
+  writeFileSync(konfigurasi, "NOTA_AI_MODE=contoh\n");
+  const runtime = spawn(cli, ["functions", "serve", "nota-baca", "--env-file", konfigurasi], {
+    cwd: dir, stdio: ["ignore", "ignore", "inherit"],
+  });
+  let galat;
+  runtime.on("error", (error) => { galat = error; });
+  try {
+    for (let i = 0; i < 180 && runtime.exitCode === null && !galat; i++) {
+      const respons = await fetch(url + "/functions/v1/nota-baca", {
+        method: "OPTIONS", signal: AbortSignal.timeout(1000),
+      }).catch(() => null);
+      if (respons?.ok && respons.headers.get("access-control-allow-methods") === "POST, OPTIONS") return runtime;
+      await new Promise((selesai) => setTimeout(selesai, 500));
+    }
+    throw galat ?? new Error("Edge Function nota-baca lokal belum siap.");
+  } catch (error) {
+    runtime.kill();
+    throw error;
+  }
+}
+
 if (cmd === "preview" || cmd === "serve-test") {
   const port = cmd === "preview" ? lane.preview : lane.tes;
   run("pnpm", [
@@ -47,12 +75,13 @@ if (cmd === "preview" || cmd === "serve-test") {
   const quiet = { cwd: dir, stdio: ["ignore", "ignore", "inherit"] };
   if (cmd === "start") {
     const kecualikan = "studio,edge-runtime,imgproxy,realtime,logflare,vector,mailpit";
+    const pakaiStorage = ["ssn-ck-jalur-ci", "ssn-ck-jalur-ci2"].includes(lane.id) || process.env.NOTA_AI_MODE === "contoh";
     run(
       cli,
       [
         "start",
         "-x",
-        ["ssn-ck-jalur-ci", "ssn-ck-jalur-ci2"].includes(lane.id) ? kecualikan : kecualikan + ",storage-api,postgres-meta",
+        pakaiStorage ? kecualikan : kecualikan + ",storage-api,postgres-meta",
       ],
       quiet,
     );
@@ -81,6 +110,12 @@ if (cmd === "preview" || cmd === "serve-test") {
       NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:" + lane.api,
       NEXT_PUBLIC_SUPABASE_ANON_KEY: meta.PUBLISHABLE_KEY ?? meta.ANON_KEY,
     };
-    run("pnpm", [cmd === "test" ? "test:e2e" : "build", ...args], { env });
+    const edge = cmd === "test" && process.env.NOTA_AI_MODE === "contoh"
+      ? await siapkanEdgeContoh(cli, dir, env.NEXT_PUBLIC_SUPABASE_URL) : undefined;
+    try {
+      run("pnpm", [cmd === "test" ? "test:e2e" : "build", ...args], { env });
+    } finally {
+      edge?.kill();
+    }
   } else throw new Error("Gunakan start, stop, status, seed, reset-jalur, test-db, build, preview, atau test.");
 }

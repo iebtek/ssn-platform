@@ -43,7 +43,7 @@ export function cocokkanNota(faktur: readonly BarisFakturNota[], nota: HasilNota
     const hargaNota = !lengkap || jumlah === 0 ? null
       : satuHarga ? items[0].harga : Math.round(subtotal / jumlah) / 1000;
     return { id: f.id, jumlahNota, hargaNota, tidakTerbaca: hargaNota === null,
-      hargaBeda: hargaNota !== null && hargaNota !== f.harga,
+      hargaBeda: hargaNota !== null && items.some((item) => item.harga !== f.harga),
       jumlahBeda: jumlahNota !== null && jumlahNota !== f.jumlah };
   });
   const alasan = baris.some((b) => b.tidakTerbaca) ? "Nota belum terbaca"

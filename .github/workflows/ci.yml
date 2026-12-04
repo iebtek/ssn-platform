@@ -104,6 +104,7 @@ jobs:
       - name: Uji browser di tiga proyek sesuai cakupan
         env:
           PW_SPECS: ${{ steps.scope.outputs.specs }}
+          NOTA_AI_MODE: contoh
         run: node scripts/ci/playwright.mjs
         if: steps.scope.outputs.web == 'true'
       - name: Uji aplikasi lama tanpa alamat

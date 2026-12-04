@@ -24,6 +24,11 @@ test("P14b: harga, jumlah, dan baris tak terbaca", () => {
 test("P14b: takaran beberapa lembar dijumlah dan harga dibobot", () => {
   const hasil = cocokkanNota(faktur, nota({ ...kencur, jumlah: 2, harga: 42000 }, { ...kencur, jumlah: 3, harga: 47000 }));
   assert.equal(hasil.status, "perlu_cek");
+  const hargaSalingMenutup = cocokkanNota(faktur, nota(
+    { ...kencur, jumlah: 2, harga: 37000 }, { ...kencur, jumlah: 3, harga: 42000 },
+  ));
+  assert.equal(hargaSalingMenutup.baris[0].hargaNota, 40000);
+  assert.equal(hargaSalingMenutup.alasan, "Harga beda");
   assert.deepEqual(hasil.baris, [{ id: "k", jumlahNota: 5, hargaNota: 45000,
     tidakTerbaca: false, hargaBeda: true, jumlahBeda: false }]);
 });

@@ -253,7 +253,7 @@ ujiInventory("Faktur · Dari PO memuat pilihan lebih awal dan mempertahankan kar
     await pilihPO.click();
     await page.getByRole("option", { name: poPertama.nomor, exact: true }).click();
     const tabel = page.getByRole("table", { name: "Penerimaan Faktur", exact: true });
-    await expect(tabel).toContainText(pertama.nama);
+    await expect(tabel.getByText(pertama.nama, { exact: true })).toBeVisible({ timeout: 20_000 });
 
     const letakKartu = () => kartu.evaluate((el: HTMLElement) => ({ atas: el.offsetTop, tinggi: el.offsetHeight }));
     const posisiSebelum = await letakKartu();

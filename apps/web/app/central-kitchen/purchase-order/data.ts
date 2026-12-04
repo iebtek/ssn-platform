@@ -137,14 +137,18 @@ async function daftarPembelian(jenis: Jenis) {
 }
 
 export async function statusNotaFaktur(ids: string[]) {
-  const { data, error } = await db().from("ck_faktur")
-    .select("id,status_bayar,alasan_bayar,ringkasan_cek,selisih_cek").in("id", ids)
-    .overrideTypes<Pick<RowDok, "id" | "status_bayar" | "alasan_bayar" | "ringkasan_cek" | "selisih_cek">[], { merge: false }>();
-  if (error) throw new Error(pesanGalatCK(error));
-  return new Map((data ?? []).map((r) => [r.id, {
-    statusBayar: r.status_bayar ?? undefined, alasanBayar: r.alasan_bayar ?? undefined,
-    ringkasanCek: r.ringkasan_cek ?? undefined, selisihCek: r.selisih_cek,
-  }]));
+  const hasil: [RowDok["id"], Pick<Dok, "statusBayar" | "alasanBayar" | "ringkasanCek" | "selisihCek">][] = [];
+  for (let awal = 0; awal < ids.length; awal += 50) {
+    const { data, error } = await db().from("ck_faktur")
+      .select("id,status_bayar,alasan_bayar,ringkasan_cek,selisih_cek").in("id", ids.slice(awal, awal + 50))
+      .overrideTypes<Pick<RowDok, "id" | "status_bayar" | "alasan_bayar" | "ringkasan_cek" | "selisih_cek">[], { merge: false }>();
+    if (error) throw new Error(pesanGalatCK(error));
+    for (const r of data ?? []) hasil.push([r.id, {
+      statusBayar: r.status_bayar ?? undefined, alasanBayar: r.alasan_bayar ?? undefined,
+      ringkasanCek: r.ringkasan_cek ?? undefined, selisihCek: r.selisih_cek,
+    }]);
+  }
+  return new Map(hasil);
 }
 
 export async function katalog(jenis: Jenis) {

@@ -27,12 +27,12 @@ const rupiah = (nilai: number | null) => nilai == null ? "—" : formatRupiah(ni
 type Baris = RincianCekNota["baris"][number];
 const hargaNota = (b: Baris) => b.nota?.hargaNota ?? null;
 const jumlahNota = (b: Baris) => b.nota?.jumlahNota ?? null;
-const beda = (b: Baris) => hargaNota(b) !== b.harga || jumlahNota(b) !== b.jumlah;
+const beda = (b: Baris) => b.nota?.hargaBeda || hargaNota(b) !== b.harga || jumlahNota(b) !== b.jumlah;
 
 function persen(b: Baris) {
   const harga = hargaNota(b);
   if (harga === null) return "Tidak terbaca";
-  if (harga === b.harga) return jumlahNota(b) === b.jumlah ? "cocok" : "Jumlah beda";
+  if (harga === b.harga) return b.nota?.hargaBeda ? "Harga beda" : jumlahNota(b) === b.jumlah ? "cocok" : "Jumlah beda";
   if (!b.harga) return "Harga beda";
   const nilai = 100 * (harga - b.harga) / b.harga;
   return (nilai > 0 ? "+" : "−") + formatNumber(Math.round(Math.abs(nilai) * 100) / 100) + "%";

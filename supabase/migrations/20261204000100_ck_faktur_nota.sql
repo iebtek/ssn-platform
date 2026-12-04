@@ -327,6 +327,10 @@ begin
       perform ck.putar_ulang_harga_faktur(l.bahan);
     end loop;
     update ck.faktur set total=(select coalesce(sum(subtotal),0) from ck.faktur_baris where faktur_id=k) where id=k;
+  else
+    select coalesce(jsonb_agg(jsonb_build_object('id',x.id,'bahan',x.bahan_id,
+      'lama',x.harga_satuan,'baru',x.harga_satuan) order by x.urutan),'[]') into perubahan
+    from ck.faktur_baris x where x.faktur_id=k and x.qty_diterima>0;
   end if;
   insert into ck.faktur_cek_harga(faktur_id,baca_id,oleh,keputusan,alasan,perubahan)
   values(k,b.id,auth.uid(),keputusan,alasan,perubahan);

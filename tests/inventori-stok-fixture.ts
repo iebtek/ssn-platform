@@ -27,6 +27,10 @@ export async function bukaDokumenStok(
     tautan.click(),
   ]);
   expect(baris.ok()).toBe(true);
+  if (jenis === "faktur") {
+    // Baris Faktur sudah tiba; detail juga menunggu informasi bahan dan pemasok.
+    await expect(page.locator("[data-kepala-detail]")).toContainText(nomor, { timeout: 20_000 });
+  }
   await expect(page.getByLabel("Nomor dokumen")).toHaveValue(nomor);
 }
 

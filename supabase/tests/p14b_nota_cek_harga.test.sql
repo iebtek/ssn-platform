@@ -113,5 +113,9 @@ update uji_nota set faktur=(ck_simpan_faktur(payload||jsonb_build_object('foto_n
 update uji_nota set upaya=pg_temp.mulai('purchasing',faktur);
 select pg_temp.hasil(upaya,40000,null) from uji_nota;
 select is((select status_bayar from ck_faktur where id=faktur),'siap_bayar','Cocok otomatis siap dibayar') from uji_nota;
+reset role;
+select is((select count(*) from ck.faktur_cek_harga
+  where keputusan='setujui' and perubahan->0->>'lama'='40000' and perubahan->0->>'baru'='40000'),
+  3::bigint,'Setujui mencatat harga tetap per baris untuk ketiga peran');
 select * from finish();
 rollback;
