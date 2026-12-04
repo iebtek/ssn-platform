@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Check, Pencil, RotateCw } from "lucide-react";
+import { ArrowLeft, RotateCw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { bolehKelolaPembelian, labelPeran, type Peran } from "@ssn/domain/peran";
 import { formatNumber, parseNonNegativeNumber } from "@ssn/domain";
@@ -10,7 +10,8 @@ import { Card } from "../../gaya/b/_ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { useAkses } from "../../masuk/sesi";
 import { AngkaBilah } from "../_bersama/angka-bilah";
-import { TombolBilah } from "../_bersama/tombol-aksi";
+import { BilahAksi } from "../_bersama/bilah-aksi";
+import { TombolAksi } from "../_bersama/tombol-aksi";
 import { InputAngka } from "../_bersama/input-angka";
 import { formatRupiah } from "../_bersama/isian";
 import { GalatMuat, GarisMemuat } from "../_bersama/muat";
@@ -178,17 +179,18 @@ function Pemeriksaan({ id }: { id: string }) {
         </div>
       </Card>
       {dapatCek && (
-        <section aria-label="Ringkasan" className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 border-t bg-background py-3">
-          <AngkaBilah label="Total nota" nilai={rupiah(totalNota)} className="max-sm:hidden" />
-          <TombolBilah className="max-sm:grid max-sm:w-full max-sm:grid-cols-2 max-sm:[&_button]:min-h-11">
-            <Button type="button" variant="outline" disabled={sibuk} onClick={() => buka("setujui")}><Check />
+        <BilahAksi
+          ringkasan={<AngkaBilah label="Total nota" nilai={rupiah(totalNota)} />}
+          sekunder={[{ aksi: "simpan", label: data.po ? "Setujui harga PO" : "Setujui harga Faktur",
+            disabled: sibuk, jalankan: () => buka("setujui"),
+            tombol: <TombolAksi type="button" aksi="simpan" disabled={sibuk} onClick={() => buka("setujui")}>
               <span className="max-sm:hidden">Setujui {data.po ? "harga PO" : "harga Faktur"}</span><span className="sm:hidden">Setujui {data.po ? "PO" : "Faktur"}</span>
-            </Button>
-            <Button type="button" disabled={sibuk} onClick={() => buka("ubah")}><Pencil />
-              <span className="max-sm:hidden">Ubah ke harga nota</span><span className="sm:hidden">Harga nota</span>
-            </Button>
-          </TombolBilah>
-        </section>
+            </TombolAksi>,
+          }]}
+          utama={<TombolAksi type="button" aksi="ubah" utama disabled={sibuk} onClick={() => buka("ubah")}>
+            <span className="max-sm:hidden">Ubah ke harga nota</span><span className="sm:hidden">Harga nota</span>
+          </TombolAksi>}
+        />
       )}
       <Dialog open={!!dialog} onOpenChange={(buka) => { if (!buka && !sibuk) setDialog(undefined); }}>
         <DialogContent className="max-h-[90dvh] overflow-auto max-sm:fixed max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:translate-x-0 max-sm:translate-y-0 max-sm:max-w-none max-sm:rounded-t-xl">

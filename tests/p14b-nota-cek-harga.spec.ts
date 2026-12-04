@@ -1,3 +1,4 @@
+import { lainnyaBilah, tombolBilah, ukurPasanganBilah } from "./bilah-aksi";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { dataFotoNotaUji, lampirkanNotaUji } from "./p14b-nota-fixture";
@@ -88,8 +89,15 @@ test("P14b · Inventory unggah nota, Purchasing mengoreksi harga dan hanya jumla
     const perbandingan = halaman.getByRole("table", { name: "Perbandingan harga nota" })
       .or(halaman.getByRole("list", { name: "Perbandingan harga nota" }));
     await expect(perbandingan.getByText("+12,5%", { exact: true })).toBeVisible();
+    const bilah = halaman.getByRole("region", { name: "Ringkasan" });
+    await expect(bilah).toHaveAttribute("data-bilah-aksi", "");
+    await expect(bilah.getByText("Total nota", { exact: true })).toBeVisible();
+    await expect(tombolBilah(halaman).getByRole("button", { name: /^Setujui / })).toBeVisible();
+    await expect(lainnyaBilah(halaman)).toHaveCount(0);
+    if (halaman.viewportSize()?.width === 360) await ukurPasanganBilah(tombolBilah(halaman));
     const foto = tombol(halaman, "Perbesar foto nota 1");
     await expect(foto).toBeEnabled();
+    await expect.poll(() => foto.locator("img").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
     expect(await halaman.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(halaman.viewportSize()!.width);
     await gambar(halaman, info, "perbandingan");
     await foto.click();

@@ -8,7 +8,7 @@
 - Form memicu pembacaan Tanpa PO saat foto diunggah. Hasil terakhir yang cocok dengan kumpulan foto dapat dipakai ulang saat Final. Faktur dari PO mulai dibaca ketika layar mengirim permintaan setelah simpan berhasil. Edge Runtime menjalankan pekerjaan di latar. Jika pemicu atau penyimpanan hasil gagal dan dua menit berlalu, Faktur terlihat di Perlu cek harga agar Purchasing dapat memilih Baca ulang.
 - Ubah harga mengunci saldo bahan, memperbarui harga peristiwa Faktur, lalu memakai fungsi buku stok yang sama untuk menghitung ulang harga modal dan Riwayat Harga Beli. Urutan mutasi, jumlah stok, dan cuplikan HPP versi lama tetap mengikuti data masing-masing. Keputusan cek menggunakan ID pembacaan untuk menolak simpan jika ada bacaan baru.
 - Rute Cek harga memakai parameter `?cek=…` pada halaman Faktur, seperti rute detail yang memakai parameter `?id=…`. Pemeriksa peran ada di halaman dan RPC.
-- Foto nota mengikuti kompresi dan dialog Foto Stok Terbuang. Ringkasan Faktur memakai KartuRingkasHariIni seperti PO belum difakturkan. Bilah pembanding meniru aksi bawah Faktur lama selama P14t menunggu penggabungan.
+- Foto nota mengikuti kompresi dan dialog Foto Stok Terbuang. Ringkasan Faktur memakai KartuRingkasHariIni seperti PO belum difakturkan. Form Faktur dan layar Cek harga memakai BilahAksi P14t. Cek harga mengikuti pola form Faktur untuk menaruh ringkasan di atas tombol pada HP. Setujui dan Harga nota berada dalam satu baris.
 
 ## Setelan AI di Staging untuk Owner
 
@@ -31,8 +31,8 @@ Untuk memeriksa kondisi penyedia belum dikonfigurasi, layani Edge Function lokal
 - SQL `p4_pembelian`, `p9d_beranda`, `undangan`, dan `p14a_peran_purchasing` memasukkan lampiran fiktif untuk Faktur Final. Matriks P14a memeriksa harga PO yang terkunci dan tetap memeriksa harga Faktur manual.
 - Fixture browser `fixture-produksi-db` dan `p11f-fixture` memasang foto pada Faktur penyiapan stok. `akses-peran-ck`, `alur-stok`, `p5-stok`, `p7f-galat-stok`, `p7t-telat-input`, `p9d-beranda`, `p9t-konfirmasi-di-daftar`, `p10c-detail-stok`, dan `p10f-jarak-kolom-angka` menyiapkan foto sebelum Final. `inventori-stok-fixture` menunggu kepala Faktur siap setelah permintaan baris selesai.
 - `alur-pembelian`, `p4-pembelian`, `p11l-alur-satu-hari` beserta `p11l-fixture`, `p13e-po-belum-difaktur`, dan `p14a-peran-purchasing` mengunggah foto melalui formulir. Skenario penerimaan PO memeriksa harga terkunci. P11l memindahkan harga yang semula diketik saat penerimaan ke harga PO agar asersi stok dan modal tetap sama. Tes modal rata-rata Faktur mundur tetap memakai harga Faktur manual.
+- Rebase ke P14t menggabungkan impor helper BilahAksi dan fixture nota di `alur-pembelian`, `alur-stok`, `p11l-alur-satu-hari`, `p14a-peran-purchasing`, `p4-pembelian`, `p5-stok`, dan `p7f-galat-stok`. Cek harga memakai pengukur pasangan tombol yang sama dengan tes P14t di skenario P14b yang sudah menyiapkan Faktur berselisih.
 
 ## Sisa untuk PM
 
-- Konfirmasi penggabungan P14t sebelum alih ke BilahAksi dan push akhir.
 - Uji kamera HP, nota nyata yang buram atau lebih dari satu lembar, dan konfigurasi AI di Staging memakai akun Owner.
