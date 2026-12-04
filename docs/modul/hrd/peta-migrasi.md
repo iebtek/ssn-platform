@@ -62,7 +62,7 @@ Kolom "Pengguna" memakai peran. "Rumit" = perkiraan PM (S/M/L/XL).
 1. Rumus Sheet (T2): **selesai 4 Des**, teks rumus di `docs/modul/hrd/rumus-sheet/`.
 2. **Aturan tiap modul (owner 4 Des)**: PM menulis PRD breakdown + mockup (pola layar CK/Finance) → owner review dan ACC → baru brief ke agent. Tidak ada modul yang langsung dikodekan.
 3. Mockup login Crew v1/v2 **ditolak owner** (meniru tampilan Apps Script). Diganti mockup menyeluruh M0–M6 dengan design system CK: `docs/modul/hrd/referensi-mockup/mockup-hrd-lengkap.html` (v4, 4 Des), **menunggu daftar revisi owner**. Struktur Sheet pembanding: `docs/modul/hrd/struktur-master-hr.md`.
-4. **PRD M0+M1** ditulis 4 Des: `docs/modul/hrd/PRD-M0-M1.md` (menunggu ACC owner); brief P15a siap.
+4. **PRD M0+M1** ditulis 4 Des: `docs/modul/hrd/PRD-M0-M1.md` (**ACC owner 4 Des**: pendaftar boleh masuk, Manager lihat tanpa data rahasia); P15a ke C#3.
 5. Setelah ACC, brief P15a/P15b untuk C#2/C#3.
 
 ## 5. Terbuka

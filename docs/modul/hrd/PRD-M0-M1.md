@@ -1,6 +1,6 @@
 # PRD — HRD M0 + M1: Masuk Team Outlet, Data Karyawan, Komunikasi, Onboarding
 
-- **Status**: DRAF, menunggu ACC owner. Mockup acuan 100%: `docs/modul/hrd/referensi-mockup/mockup-hrd-lengkap.html` (v7.1) bagian **M0**, **M1** (kecuali kartu shift/absen) dan **M1 Broadcast · Panduan · Onboarding**.
+- **Status**: **ACC owner 4 Des 2026** (1 A, 2 A, 3 A). Mockup acuan 100%: `docs/modul/hrd/referensi-mockup/mockup-hrd-lengkap.html` (v7.1) bagian **M0**, **M1** (kecuali kartu shift/absen) dan **M1 Broadcast · Panduan · Onboarding**.
 - **Dasar**: `docs/modul/hrd/peta-migrasi.md` K1–K18, `struktur-master-hr.md`.
 - **Prinsip peralihan (K4)**: Apps Script tetap jalan. M0+M1 tidak mengganti absen, pengajuan, atau gaji; hanya akun, data karyawan, komunikasi, dan onboarding.
 
@@ -118,7 +118,7 @@ Absen, jadwal, freelance (M4); Perizinan/Banding/Kompensasi (M2); Lapor kerusaka
 ## 11. Terbuka
 | No | Hal | Usulan PM |
 |---|---|---|
-| T1 | Gmail tak dikenal boleh masuk sebagai pendaftar (bukan ditolak) | Ya, wajib untuk Hubungkan akun dan Daftar baru |
-| T2 | Impor awal lewat layar unggah CSV oleh Management | Ya, data pribadi tidak lewat PM |
-| T3 | Manager boleh melihat Data Karyawan tanpa data rahasia | Ya |
-| T4 | Beranda M1 menampilkan tombol ke Absen Apps Script sampai M4 | Ya |
+| T1 | Gmail tak dikenal boleh masuk sebagai pendaftar (bukan ditolak) | **Diputuskan**: Ya, wajib untuk Hubungkan akun dan Daftar baru |
+| T2 | Impor awal lewat layar unggah CSV oleh Management | **Diputuskan**: Ya, data pribadi tidak lewat PM |
+| T3 | Manager boleh melihat Data Karyawan tanpa data rahasia | **Diputuskan**: Ya |
+| T4 | Beranda M1 menampilkan tombol ke Absen Apps Script sampai M4 | **Diputuskan**: Ya |
