@@ -59,6 +59,15 @@ test("P14t · bilah PO dan Faktur dari buat hingga ubah", async ({ page, browser
   if (page.viewportSize()?.width === 360) {
     await expect(tombolBilah(page).getByRole("button", { name: "Void", exact: true })).toHaveCount(0);
     await expect(lainnyaBilah(page)).toBeVisible();
+    await lainnyaBilah(page).click();
+    const voidMenu = page.getByRole("menuitem", { name: "Void", exact: true });
+    await expect(voidMenu).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(voidMenu).toHaveCount(0);
+    await expect(lainnyaBilah(page)).toHaveCount(0);
+    await expect(tombolBilah(page).getByRole("button", { name: "Void", exact: true })).toBeVisible();
+    await page.setViewportSize({ width: 360, height: 900 });
+    await expect(lainnyaBilah(page)).toHaveAttribute("aria-expanded", "false");
   } else {
     await expect(aksi(page, "Void")).toBeVisible();
     await expect(lainnyaBilah(page)).toHaveCount(0);

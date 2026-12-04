@@ -101,7 +101,8 @@ for (const { slug, jenis } of kasusStok) {
     await diDaftar();
 
     await cari.fill(dokumen.nomor);
-    const endpoint = "**/rest/v1/ck_stok_" + jenis + "_baris?*";
+    const endpoint = (url: URL) => url.pathname === "/rest/v1/ck_stok_" + jenis + "_baris"
+      && url.searchParams.get(jenis + "_id") === "eq." + dokumen.id;
     let lanjutkan!: () => void;
     const tahan = new Promise<void>((resolve) => { lanjutkan = resolve; });
     let dibaca!: () => void;

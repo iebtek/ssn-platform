@@ -15,3 +15,7 @@ Pengujian memakai Supabase lokal jalur 2 dengan basis data bersih dan penyimpana
 `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan `pnpm build` lulus. Regresi 29 spes di Chromium 360, Chromium 1280, dan WebKit 360 menghasilkan 305 lulus, 9 dilewati sesuai proyek, serta 5 gagal pada putaran pertama. Empat kasus P11o lulus pada uji ulang setelah tes memilih Void lewat Lainnya di HP. Kasus impor P3 di WebKit lulus pada uji ulang dengan pencarian Bahan Baku yang menunggu daftar siap dan memeriksa baris hasil. P3 dan cek simpan Faktur Contoh gaya yang diperluas lulus lagi di ketiga proyek (6 tes).
 
 Safari di perangkat fisik, CI cabang, dan pratinjau Staging belum diverifikasi.
+
+## Uji ulang setelah CI 47239481435
+
+Suite penuh Chromium 360, Chromium 1280, dan WebKit 360 selesai dalam 33,7 menit dengan 871 lulus, 57 dilewati sesuai proyek, dan tanpa kegagalan atau jeda akibat tidur. Tiga skenario aplikasi lama tanpa alamat lulus pada build terpisah seperti di CI. Regresi menu PO dan penghadang pembacaan draf P9t lulus. Typecheck, lint, unit, dan build lulus. Penyebab jeda di runner tercatat di [DEV-P14t](DEV-P14t.md). CI untuk commit perbaikan belum diverifikasi.

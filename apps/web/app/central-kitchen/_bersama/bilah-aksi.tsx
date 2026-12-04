@@ -1,6 +1,6 @@
 "use client";
 
-import { cloneElement, type ReactElement, type ReactNode, type Ref } from "react";
+import { cloneElement, useEffect, useState, type ReactElement, type ReactNode, type Ref } from "react";
 import { Ellipsis } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@ssn/ui/components/dropdown-menu";
@@ -29,6 +29,36 @@ const dasar =
   "sticky bottom-0 z-10 -mx-4 mt-auto grid gap-2 border-t bg-card px-4 pt-3 pb-[calc(--spacing(3)+env(safe-area-inset-bottom))]";
 const ringkasLaptop = "md:mx-0 md:grid-cols-[1fr_auto] md:items-center md:px-6";
 const barisHP = "max-sm:col-span-2";
+
+function MenuBilahHP({ aksi, penuh }: { aksi: AksiSekunderBilah[]; penuh: boolean }) {
+  const [terbuka, setTerbuka] = useState(false);
+  useEffect(() => {
+    if (!terbuka) return;
+    // Isi menu dirender di portal. Menyembunyikan pemicu di sm tidak menutup isinya.
+    const laptop = window.matchMedia("(min-width: 40rem)");
+    const tutupDiLaptop = () => { if (laptop.matches) setTerbuka(false); };
+    laptop.addEventListener("change", tutupDiLaptop);
+    tutupDiLaptop();
+    return () => laptop.removeEventListener("change", tutupDiLaptop);
+  }, [terbuka]);
+
+  return <DropdownMenu modal={false} open={terbuka} onOpenChange={setTerbuka}>
+    <DropdownMenuTrigger asChild>
+      <Button type="button" variant="outline" className={cn(tombolUtamaHP, "sm:hidden", penuh && barisHP)}>
+        <Ellipsis aria-hidden="true" />Lainnya
+      </Button>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="end">
+      {aksi.map((item) => {
+        const Ikon = ikonAksi[item.aksi];
+        return <DropdownMenuItem key={item.aksi} data-aksi={item.aksi}
+          variant={item.merusak ? "destructive" : "default"} disabled={item.disabled} onSelect={item.jalankan}>
+          {Ikon && <Ikon aria-hidden="true" />}{item.label}
+        </DropdownMenuItem>;
+      })}
+    </DropdownMenuContent>
+  </DropdownMenu>;
+}
 
 export function BilahAksi({
   sekunder = [], utama, ringkasan, ekor, label = "Ringkasan", jenis = "ringkasan", className,
@@ -63,22 +93,7 @@ export function BilahAksi({
         : <TombolAksi key={item.aksi} type="button" aksi={item.aksi} className={kelas} disabled={item.disabled}
           onClick={item.jalankan}>{item.label}</TombolAksi>;
     })}
-    {menu.length > 0 && <DropdownMenu modal={false}>
-      <DropdownMenuTrigger asChild>
-        <Button type="button" variant="outline" className={cn(tombolUtamaHP, "sm:hidden", sendiri && barisHP)}>
-          <Ellipsis aria-hidden="true" />Lainnya
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {menu.map((item) => {
-          const Ikon = ikonAksi[item.aksi];
-          return <DropdownMenuItem key={item.aksi} data-aksi={item.aksi}
-            variant={item.merusak ? "destructive" : "default"} disabled={item.disabled} onSelect={item.jalankan}>
-            {Ikon && <Ikon aria-hidden="true" />}{item.label}
-          </DropdownMenuItem>;
-        })}
-      </DropdownMenuContent>
-    </DropdownMenu>}
+    {menu.length > 0 && <MenuBilahHP aksi={menu} penuh={sendiri} />}
     {utama && cloneElement(utama, { className: cn(utama.props.className, !sebaris && barisHP) })}
   </div>;
 
