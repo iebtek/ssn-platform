@@ -229,7 +229,7 @@ for (const [alamat, judul, tampilTamu] of [
         await expect(page).toHaveURL(/\/outlet\/$/);
       } else {
         await expect(page).toHaveURL(/\/masuk\/$/);
-        await expect(page.getByRole("heading", { name: "Masuk ke SSN Platform" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Masuk ke SN System" })).toBeVisible();
         expect(await page.evaluate(() => sessionStorage.getItem("ssn-kembali"))).toBe(alamat);
       }
       await expect(page.getByRole("button", { name: "Coba lagi", exact: true })).toHaveCount(0);

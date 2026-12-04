@@ -1,12 +1,12 @@
 import Link from "next/link";
 
-export const metadata = { title: "Kebijakan Privasi SSN Platform" };
+export const metadata = { title: "Kebijakan Privasi SN System" };
 
 export default function Privasi() {
   return (
     <main className="mx-auto max-w-2xl space-y-6 px-4 py-10 leading-relaxed">
       <header className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">Kebijakan Privasi SSN Platform</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Kebijakan Privasi SN System</h1>
         <p className="text-sm text-muted-foreground">
           Berlaku sejak <time dateTime="2026-11-26">26 November 2026</time>
         </p>
@@ -14,7 +14,7 @@ export default function Privasi() {
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Data saat masuk</h2>
         <p>
-          Saat Anda masuk dengan Google, SSN Platform menerima nama dan alamat email akun Google Anda. Kata
+          Saat Anda masuk dengan Google, SN System menerima nama dan alamat email akun Google Anda. Kata
           sandi tetap dikelola Google. Kami menggunakan data akun untuk mencocokkan undangan, menentukan
           peran, dan mencatat siapa yang menyimpan data.
         </p>
