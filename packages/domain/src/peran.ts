@@ -1,5 +1,5 @@
 export const labelPeran = {
-  owner: "Management",
+  owner: "Owner",
   manager: "Manager",
   hrd: "HRD",
   logistik: "Logistik",

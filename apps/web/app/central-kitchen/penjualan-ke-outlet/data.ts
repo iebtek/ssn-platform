@@ -28,8 +28,8 @@ const pesanServer = new Set([
   "Pilih barang yang bisa dijual.",
   "Pilih Pembeli yang masih aktif.",
   "Pilih barang dan isi jumlah serta Harga Jual pada setiap baris.",
-  "Ada barang yang belum punya Harga Jual. Minta Management mengisi Harga Produk, lalu tambahkan ulang barang itu.",
-  "Harga baris hanya bisa diubah Management atau Manager.",
+  "Ada barang yang belum punya Harga Jual. Minta Owner mengisi Harga Produk, lalu tambahkan ulang barang itu.",
+  "Harga baris hanya bisa diubah Owner atau Manager.",
 ]);
 
 function kepala(r: Kepala): KepalaNota {
@@ -105,8 +105,7 @@ export function isianNota(nota: Nota, katalog: readonly Barang[]) {
 export async function mutasiPenjualan<N extends keyof InputMutasi>(nama: N, data: InputMutasi[N]) {
   const hasil = await db().rpc(nama as never, { data } as never);
   if (hasil.error) {
-    // Pratinjau juga dapat terhubung saat migrasi label belum diterapkan.
-    const pesan = hasil.error.message.replace(/\bowner\b/gi, labelPeran.owner);
+    const pesan = hasil.error.message;
     throw new Error(pesanServer.has(pesan) ? pesan : pesanGalatCK(hasil.error), { cause: hasil.error });
   }
   window.dispatchEvent(new Event("ssn:mutasi-ck"));

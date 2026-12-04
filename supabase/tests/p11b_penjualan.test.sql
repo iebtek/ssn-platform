@@ -82,13 +82,13 @@ select set_config('request.jwt.claim.sub',pg_temp.id('inventory')::text,true);
 select throws_ok($$select pg_temp.harga('dagang',11)$$,'42501','AKSES_DITOLAK','Inventory tidak dapat mengubah master');
 select is((select harga_jual::numeric from ck_harga_produk where item_id=pg_temp.id('dagang')),10::numeric,'Inventory dapat membaca master');
 select throws_ok($$select ck_simpan_penjualan(pg_temp.baru('2026-12-03',pg_temp.baris('dagang',2,9,true)))$$,
-  'P0001','Harga baris hanya bisa diubah Management atau Manager.','Inventory tidak bisa membuat override');
+  'P0001','Harga baris hanya bisa diubah Owner atau Manager.','Inventory tidak bisa membuat override');
 select throws_ok($$select ck_final_penjualan(pg_temp.baru('2026-12-03',pg_temp.baris('kosong',1,null)))$$,
-  'P0001','Ada barang yang belum punya Harga Jual. Minta Management mengisi Harga Produk, lalu tambahkan ulang barang itu.',
+  'P0001','Ada barang yang belum punya Harga Jual. Minta Owner mengisi Harga Produk, lalu tambahkan ulang barang itu.',
   'Final Inventory menolak master kosong');
 select throws_ok($$select ck_final_penjualan(pg_temp.ref('manual')||
   jsonb_build_object('baris',jsonb_build_array(pg_temp.baris('kosong',0.5,9,true))))$$,
-  'P0001','Harga baris hanya bisa diubah Management atau Manager.','Inventory tidak bisa mengubah override Manager');
+  'P0001','Harga baris hanya bisa diubah Owner atau Manager.','Inventory tidak bisa mengubah override Manager');
 insert into hasil values('manual-final',ck_final_penjualan(pg_temp.ref('manual')));
 select is((select harga_diubah_oleh from ck_penjualan_baris where penjualan_id=pg_temp.nota('manual')),
   pg_temp.id('manager'),'Final Inventory mempertahankan harga dan pelaku manual tersimpan');

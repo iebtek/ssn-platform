@@ -10,10 +10,10 @@ import { useAkses } from "./sesi";
 
 const pesan = {
   "sesi-berakhir": "Sesi berakhir karena tidak dipakai 24 jam. Silakan masuk lagi.",
-  belum: "Akun Google ini belum diundang. Minta Management mengundangmu.",
+  belum: "Akun Google ini belum diundang. Minta Owner mengundangmu.",
   dicabut: "Akses kamu sudah dicabut",
   konfigurasi: "Login Google belum disiapkan di lingkungan ini. Hubungi PM.",
-  gagal: "Gagal masuk. Coba lagi atau hubungi Management.",
+  gagal: "Gagal masuk. Coba lagi atau hubungi Owner.",
 };
 export default function Masuk() {
   const akses = useAkses();
@@ -53,7 +53,7 @@ export default function Masuk() {
           priority
         />
         <h1 className="text-2xl font-semibold tracking-tight">Masuk ke SN System</h1>
-        <p className="text-sm text-muted-foreground">Pakai akun Google yang sudah diundang Management.</p>
+        <p className="text-sm text-muted-foreground">Pakai akun Google yang sudah diundang Owner.</p>
         {message && (
           <p role="alert" className="w-full rounded-md bg-warning p-3 text-sm text-warning-foreground">
             {message}
