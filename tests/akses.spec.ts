@@ -116,6 +116,8 @@ test(
     await tindakan("Ganti peran", "Simpan");
     await expect(row).toContainText("HRD");
     const session = await sesiUji(alias, "hrd");
+    // Uji hook dengan sesi yang belum dipakai browser. Browser menutup sesinya sendiri ketika akses dicabut.
+    const sesiUjiRefresh = await sesiUji(alias, "hrd");
     const context = await browser.newContext({ ...info.project.use, storageState: storageUji(session) });
     try {
       const hrd = await context.newPage();
@@ -142,20 +144,20 @@ test(
       await page.bringToFront();
       await tindakan("Cabut", "Cabut");
       await expect(row).toContainText("Dicabut");
+      const refresh = await context.request.post(
+        process.env.NEXT_PUBLIC_SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token",
+        {
+          headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY! },
+          data: { refresh_token: sesiUjiRefresh.refresh_token },
+        },
+      );
+      expect(refresh.ok()).toBe(false);
+      expect((await refresh.json()).msg).toContain("AKSES_DICABUT");
       await hrd.bringToFront();
       // Browser headless dapat mempertahankan fokus ketika berpindah konteks.
       await hrd.evaluate(() => window.dispatchEvent(new Event("focus")));
       await expect(hrd.getByText("Akses kamu sudah dicabut")).toBeVisible({ timeout: 15000 });
       await bukti(hrd, info, "dicabut");
-      const refresh = await context.request.post(
-        process.env.NEXT_PUBLIC_SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token",
-        {
-          headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY! },
-          data: { refresh_token: session.refresh_token },
-        },
-      );
-      expect(refresh.ok()).toBe(false);
-      expect((await refresh.json()).msg).toContain("AKSES_DICABUT");
       await tindakan("Aktifkan", "Aktifkan");
       await expect(row).toContainText("Aktif");
     } finally {
@@ -168,7 +170,7 @@ test(
     await page.getByRole("menuitem", { name: "Keluar" }).click();
     await expect(google).toBeVisible();
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Beranda Team Outlet/CK" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Selamat datang" })).toBeVisible();
   },
 );
 
@@ -191,11 +193,11 @@ test("Masuk membedakan Google belum aktif dan gangguan layanan", async ({ page }
 
 const periksaPeran = "**/rest/v1/rpc/peran_saya";
 
-for (const [alamat, judul, tampilTamu] of [
-  ["/central-kitchen/?asal=uji#kembali", "Beranda Central Kitchen", false],
-  ["/outlet/", "Beranda Team Outlet/CK", true],
+for (const [alamat, judul] of [
+  ["/central-kitchen/?asal=uji#kembali", "Beranda Central Kitchen"],
+  ["/outlet/", "Halo, Tim INVENTORY"],
 ] as const) {
-  test("Refresh token yang ditolak " + (tampilTamu ? "mempertahankan Outlet sebagai tamu" : "mengarahkan pengguna ke Masuk"), async ({ browser, alias }, info) => {
+  test("Refresh token yang ditolak mengarahkan pengguna ke Masuk dari " + alamat, async ({ browser, alias }, info) => {
     const sesi = await sesiUji(alias, "inventory", true);
     const context = await browser.newContext({ ...info.project.use, storageState: storageUji(sesi) });
     try {
@@ -223,15 +225,9 @@ for (const [alamat, judul, tampilTamu] of [
         window.dispatchEvent(new Event("focus"));
       }, sesiKedaluwarsa.origins[0].localStorage);
       expect((await ditolak).status()).toBe(400);
-      if (tampilTamu) {
-        await expect(tautanMasuk).toBeVisible();
-        await expect(halaman).toBeVisible();
-        await expect(page).toHaveURL(/\/outlet\/$/);
-      } else {
-        await expect(page).toHaveURL(/\/masuk\/$/);
-        await expect(page.getByRole("heading", { name: "Masuk ke SN System" })).toBeVisible();
-        expect(await page.evaluate(() => sessionStorage.getItem("ssn-kembali"))).toBe(alamat);
-      }
+      await expect(page).toHaveURL(/\/masuk\/$/);
+      await expect(page.getByRole("heading", { name: "Selamat datang" })).toBeVisible();
+      expect(await page.evaluate(() => sessionStorage.getItem("ssn-kembali"))).toBe(alamat);
       await expect(page.getByRole("button", { name: "Coba lagi", exact: true })).toHaveCount(0);
     } finally {
       await context.close();

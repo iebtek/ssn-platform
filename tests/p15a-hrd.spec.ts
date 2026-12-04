@@ -126,6 +126,7 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await hrd.getByRole("button", { name: "Simpan", exact: true }).click();
     await expect(hrd.getByRole("status").getByText("Data karyawan tersimpan.")).toBeVisible();
     await expect(hrd.getByText("Ubah data kerja", { exact: false }).first()).toBeVisible();
+    await expect(hrd.getByText("Outlet · 03 → 04", { exact: true })).toBeVisible();
 
     await akun.reload();
     await expect(akun).toHaveURL(outlet);
@@ -165,7 +166,38 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await expect(hrd.getByText("Resign tersimpan.", { exact: true })).toBeVisible();
     await akun.goto(outlet);
     await expect(akun.getByRole("alert").getByText("Akses kamu sudah dicabut")).toBeVisible();
+    await expect(akun).toHaveURL(/\/masuk\/$/);
+    await expect(akun.getByRole("link", { name: "Absen (Apps Script)" })).toHaveCount(0);
   } finally { await admin.close(); await pelamar.close(); }
+});
+
+test("P15a · Manager bisa membaca detail kerja tanpa NIK, KK, atau rekening", async ({ browser, baseURL }, info) => {
+  const tanda = randomUUID().slice(0, 8);
+  const id = "UJI-MGR-" + tanda;
+  const nama = "Contoh Telaga " + tanda;
+  sql(`insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web,bank)
+    values('${id}','03','${nama}','Staff',true,'Bank Contoh');
+    insert into hrd.karyawan_rahasia(karyawan_id,nik,kk,nomor_rekening)
+    values('${id}','uji-nik-4021','uji-kk-4022','uji-rekening-4023');`);
+  const context = await browser.newContext({ ...info.project.use, baseURL,
+    storageState: storageUji(await sesiUji("qa-p15a-mgr-" + tanda, "manager", true)) });
+  try {
+    const page = await context.newPage();
+    await page.goto(karyawan);
+    await page.getByRole("textbox", { name: "Cari nama atau ID" }).fill(nama);
+    const baca = page.waitForResponse("**/rest/v1/rpc/hrd_detail_karyawan");
+    await page.getByRole("button", { name: "Lihat detail " + nama }).click();
+    const respons = await baca;
+    expect(respons.ok()).toBe(true);
+    const data = await respons.json();
+    expect(data).toMatchObject({ id, nama_lengkap: nama, outlet_id: "03" });
+    for (const kunci of ["rahasia", "nik", "kk", "bank", "nomor_rekening", "nama_pemilik_rekening", "foto_ktp"]) {
+      expect(data).not.toHaveProperty(kunci);
+    }
+    await expect(page.getByRole("heading", { name: "Data kerja" })).toBeVisible();
+    await expect(page.getByText(/4021|4022|4023|Bank Contoh|^NIK$|^No\. KK$|^Nomor rekening$/)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Buka data rahasia|Cabut akses|Simpan$/ })).toHaveCount(0);
+  } finally { await context.close(); }
 });
 
 async function optsDanNama(page: Page, nama: string) {

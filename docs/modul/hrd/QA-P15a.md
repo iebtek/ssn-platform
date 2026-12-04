@@ -30,8 +30,10 @@ Mockup owner berada di kiri, aplikasi lokal di kanan. Keduanya memakai data cont
 
 ## Hasil dan batas verifikasi
 
-- Build, TypeScript, dan lint lulus. Tes domain lulus dengan satu worker, beserta pemeriksaan cakupan. Putaran unit paralel sempat kehabisan waktu pada tes impor CK lama saat laptop sedang berat.
-- Spec P15a mencatat 12 lulus di Chromium 360, Chromium 1280, dan WebKit 360. Tersedia 18 tangkapan banding. Jarak dan kontrol daftar mengikuti komponen CK yang terpasang dan masih terlihat berbeda dari mockup pada beberapa layar, termasuk lebar bilah cari HP dan posisi tombol di dialog.
-- Kedua berkas SQL P15a lulus, total 73 cek. Suite SQL lengkap memuat 1.069 cek dengan empat kegagalan yang tersisa di `supabase/tests/undangan.test.sql`. Fixture itu menambah semua peran tanpa data karyawan dan mengharapkan akun crew tanpa relasi karyawan memperoleh peran serta dapat membaca profil. Dua asersi lain masih menetapkan jumlah enam peran.
-- Suite Playwright repo belum dijalankan. Spes lama `area`, `akses`, `gaya`, `p1d`, dan `p9b-aktivitas-sesi` masih memuat ekspektasi pintu masuk, nama Team Outlet, atau judul login lama. Penyesuaiannya menunggu izin wilayah PM.
+- Build, TypeScript, dan lint lulus. Unit domain mencatat 313 lulus dan dua dilewati, dengan satu worker. Cakupan baris domain 93,41%. Tes impor CK tetap memeriksa ambang 90% dan memakai batas eksplisit 30 detik.
+- Suite SQL lengkap lulus 1.241 cek dari 33 berkas, termasuk 73 cek P15a dan matriks Crew dan pendaftar pada tes undangan.
+- Playwright diuji dengan satu worker di Chromium 360, Chromium 1280, dan WebKit 360. Putaran delapan spes mencatat 124 lulus. Tiga cek Pengguna awal gagal karena token sudah dimusnahkan browser saat logout. Ketiganya lulus setelah tes memakai token sesi terpisah, dengan respons `AKSES_DICABUT` dan pesan pencabutan di browser tetap diperiksa. Uji ulang Absen dengan alamat build juga lulus di ketiga proyek.
+- Build tanpa alamat Apps Script juga lulus. Ketiga proyek memastikan tombol Absen nonaktif dan tidak membuka tautan.
+- Tersedia 18 tangkapan banding dari Chromium. Jarak dan kontrol daftar mengikuti komponen CK dan masih terlihat berbeda dari mockup pada beberapa layar, termasuk lebar bilah cari HP dan posisi tombol di dialog.
+- Suite Playwright seluruh repo dijalankan melalui CI cabang sesuai arahan PM. Penyesuaian regresi yang langsung berasal dari M0–M1 tercatat di DEV.
 - Kebijakan foto privat diuji dengan objek fiktif di SQL. Pengunggahan berkas ke layanan penyimpanan dan login Google sungguhan belum diuji di Staging.

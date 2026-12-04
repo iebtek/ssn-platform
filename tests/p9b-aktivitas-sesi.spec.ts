@@ -80,7 +80,7 @@ test("tab terbuka tanpa aktivitas keluar setelah 24 jam dan tab lain kehilangan 
   await page.clock.fastForward(waktu + sehari + menit - await page.evaluate(() => Date.now()));
   await berakhir(page);
   await expect(lain).toHaveURL(/\/masuk\/(?:\?sesi=berakhir)?$/);
-  await expect(lain.getByRole("heading", { name: "Masuk ke SN System" })).toBeVisible();
+  await expect(lain.getByRole("heading", { name: "Selamat datang" })).toBeVisible();
 });
 
 test("aktivitas dicatat paling sering sekali per menit, termasuk gulir", async ({ page }) => {

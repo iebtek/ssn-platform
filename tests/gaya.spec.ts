@@ -108,13 +108,13 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
   await inspect();
   await popup.getByRole("menuitem", { name: /Team Outlet/ }).hover();
   await checkAccessibility(page);
-  await page.getByRole("menuitem", { name: "Team Outlet/CK Absen & pengajuan" }).click();
-  await expect(page.getByRole("heading", { name: "Beranda Team Outlet/CK" })).toBeVisible();
+  await page.getByRole("menuitem", { name: "Team Outlet Absen & data diri" }).click();
+  await expect(page.getByRole("heading", { name: /^Halo,/ })).toBeVisible();
   await inspect();
   const missing = await searchMenu("Faktur Pembelian");
   await expect(missing.getByText("Menu tidak ditemukan.")).toBeVisible();
-  await missing.getByRole("combobox").fill("Absensi");
-  await expect(missing.getByRole("option", { name: "Absensi", exact: true })).toBeVisible();
+  await missing.getByRole("combobox").fill("Data diri");
+  await expect(missing.getByRole("option", { name: "Data diri", exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await switchWorkspace("Head Office");
   await expect(page.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
