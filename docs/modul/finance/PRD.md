@@ -208,7 +208,7 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
 |---|---|---|---|
 | T1 | Paket Wallet termasuk REST API? | **Selesai 3 Des**: akun Wallet berstatus Premium, halaman Pengaturan → REST API menampilkan tombol Buat token (dicek owner) | Token dibuat owner saat tahap 3 mulai |
 | T2 | API Wallet mendukung lampiran (bukti transfer)? | **Selesai 3 Des (PM baca OpenAPI Wallet 2.1.1)**: **tidak**. `POST /v1/api/records` hanya menerima `accountId`, `amount{value,currencyCode}` (negatif = pengeluaran), `recordDate`, `categoryId`, `counterParty`, `labelIds`, `note`, `place`, `recordState`, `transfer`; `photos` hanya muncul di data yang dibaca | Bukti tetap di aplikasi; `note` memuat nomor Faktur/PO + tautan ke pembayaran di aplikasi |
-| T3 | Kebijakan pemakaian data API Claude untuk pelatihan model | PM cek ketentuan komersial Anthropic | – |
+| T3 | Kebijakan pemakaian data API Claude untuk pelatihan model | **Selesai 4 Des (PM baca Ketentuan Komersial Anthropic, berlaku 17 Jun 2025, + Privacy Center)**: "Anthropic may not train models on Customer Content from Services"; isi API dihapus otomatis ≤ 30 hari (lebih lama hanya bila melanggar Kebijakan Penggunaan atau diwajibkan hukum); pengecualian hanya bila kita sendiri mengirim umpan balik | Aman dipakai untuk foto nota |
 | T4 | Manager boleh membayar? | **Diputuskan owner: tidak** (hanya Finance dan Owner) | – |
 | T5 | Faktur Lunas boleh di-Void? | **Diputuskan owner: tidak**; koreksi lewat Faktur baru + catatan | – |
 | T6 | Bayar sebagian satu Faktur | **Diputuskan owner: tidak di v1.2** | – |
