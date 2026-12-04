@@ -11,18 +11,18 @@
   --bg:#FFFFFF;--card:#FFFFFF;--fg:#0A0A0A;--muted:#F5F5F5;--muted-fg:#666666;--border:#E5E5E5;--ring:rgba(10,10,10,.1);
   --sidebar:#FAFAFA;--primary:#C8102E;--primary-fg:#FFFFFF;--tint:rgba(200,16,46,.06);--foot:#F7F5F5;
   --success:#E2F1E7;--success-fg:#1E6B3A;--warning:#FFF3D6;--warning-fg:#8A5300;--blue:#DBEAFE;--blue-fg:#1E3A8A;--red:#FBE7EA;--red-fg:#7A1020;
-  --side-on:#FBE4E7;--side-on-fg:#A00D25;--note:#FFFBEA;--note-border:#F0D98A;--page:#F4F4F5;--new:#C8102E;--cam:#1C1C1E;--ok:#2F9E5B;--late:#D99A1E;--off:#D4D4D4;
+  --side-on:#FBE4E7;--side-on-fg:#A00D25;--note:#FFFBEA;--note-border:#F0D98A;--page:#F4F4F5;--new:#C8102E;--cam:#1C1C1E;--ok:#2F9E5B;--late:#D99A1E;--off:#D4D4D4;--sec:#FAFAFA;
   --font:"Geist","Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0A0A0A;--card:#141414;--fg:#FAFAFA;--muted:#1F1F1F;--muted-fg:#A3A3A3;--border:#262626;--ring:rgba(250,250,250,.1);
   --sidebar:#111111;--primary:#E01010;--tint:rgba(224,16,16,.1);--foot:#181616;
   --success:#0F2A18;--success-fg:#6FD68F;--warning:#33270A;--warning-fg:#F2C14E;--blue:#172554;--blue-fg:#BFDBFE;--red:#3A1015;--red-fg:#FF9AA3;
-  --side-on:#2A1212;--side-on-fg:#FF7B73;--note:#1E1A0A;--note-border:#4A3E12;--page:#050505;--new:#FF4D45;--off:#3A3A3A;color-scheme:dark}}
+  --side-on:#2A1212;--side-on-fg:#FF7B73;--note:#1E1A0A;--note-border:#4A3E12;--page:#050505;--new:#FF4D45;--off:#3A3A3A;--sec:#121212;color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0A0A0A;--card:#141414;--fg:#FAFAFA;--muted:#1F1F1F;--muted-fg:#A3A3A3;--border:#262626;--ring:rgba(250,250,250,.1);
   --sidebar:#111111;--primary:#E01010;--tint:rgba(224,16,16,.1);--foot:#181616;
   --success:#0F2A18;--success-fg:#6FD68F;--warning:#33270A;--warning-fg:#F2C14E;--blue:#172554;--blue-fg:#BFDBFE;--red:#3A1015;--red-fg:#FF9AA3;
-  --side-on:#2A1212;--side-on-fg:#FF7B73;--note:#1E1A0A;--note-border:#4A3E12;--page:#050505;--new:#FF4D45;--off:#3A3A3A;color-scheme:dark}
+  --side-on:#2A1212;--side-on-fg:#FF7B73;--note:#1E1A0A;--note-border:#4A3E12;--page:#050505;--new:#FF4D45;--off:#3A3A3A;--sec:#121212;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{background:var(--page);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.45;overflow-x:clip;margin:0;padding-block:0 56px}
 .band{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -88,7 +88,7 @@ h1{font-size:26px;margin:0;letter-spacing:-.02em}
 .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .utama2{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
 .hp .g2,.hp .g3,.hp .g4,.hp .utama2{grid-template-columns:minmax(0,1fr)}
-.sec{border:1px solid var(--border);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:14px;background:var(--card)}
+.sec{border:1px solid var(--border);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:14px;background:var(--sec)}
 .hp .sec{padding:16px}
 .sec h3{margin:0;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px;justify-content:space-between}
 .sec h3 small{font-weight:400;color:var(--muted-fg);font-size:13px}
@@ -125,7 +125,7 @@ h1{font-size:26px;margin:0;letter-spacing:-.02em}
 .kaki{min-height:64px;flex:none;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;padding:10px 24px;background:var(--bg);flex-wrap:wrap}
 .kaki .k{margin-right:auto;color:var(--muted-fg)}
 .kaki .k b{color:var(--fg);font-size:16px}
-.hp .kaki{padding:12px 16px}.hp .kaki .k{width:100%}.hp .kaki .btn{flex:1}
+.hp .kaki{padding:12px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.hp .kaki .k{grid-column:1/-1;margin:0}.hp .kaki .btn{width:100%}.hp .kaki .btn.utama{grid-column:1/-1}.hp .kaki.satu .btn.utama{grid-column:auto}.hp .kaki .btn.sembunyi-hp{display:none}
 .st{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;padding:1px 8px;border-radius:999px;white-space:nowrap;line-height:20px;border:1px solid transparent}
 .st svg{width:12px;height:12px}
 .st.netral{border-color:var(--border);color:var(--fg);background:var(--card)}
@@ -151,7 +151,7 @@ h1{font-size:26px;margin:0;letter-spacing:-.02em}
 .bf .kl{margin-left:auto}
 .hp .bf .cr2{width:100%}.hp .bf .kl{display:none}
 /* tabel */
-.tb{border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.tb{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--card)}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{font-weight:500;color:var(--muted-fg);text-align:left;padding:9px 12px;background:var(--muted);white-space:nowrap}
 td{padding:10px 12px;border-top:1px solid var(--border);vertical-align:middle}
@@ -162,7 +162,7 @@ td.a,th.a{text-align:right;white-space:nowrap}
 .pg .bt{display:flex;gap:6px}
 .pg .bt span{width:30px;height:30px;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center}
 /* kartu HP daftar */
-.kd{border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--card)}
+.kd{border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--sec)}
 .kd .a{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
 .kd b{font-weight:600}.kd .m{font-size:12px;color:var(--muted-fg)}
 .kd .r{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px}
@@ -383,7 +383,7 @@ const peta = `<section class="modul" id="peta"><h2>Peta menu</h2><p>Dua workspac
 /* ================= M0 ================= */
 L({m:"m0", id:"masuk", cap:"Halaman Masuk", ket:"gaya shadcn login-04: kartu dua kolom, gambar di kanan (hilang di HP)", polos:1, isi:`<div class="login"><div class="lcard"><div class="lform"><div class="hd"><img src="brand/logo.png" alt="Seblak Ngambek"><h3>Selamat datang</h3><p>Masuk ke SN System</p></div><span class="btn utama penuh besar">${ic("i-g")}Masuk dengan Google</span><p class="bawah">Belum terdaftar? <u>Klik di sini</u></p></div><div class="lgambar"><svg viewBox="0 0 400 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="#fff" opacity=".07">${Array.from({length:60},(_,i)=>`<circle cx="${(i%10)*44+12}" cy="${Math.floor(i/10)*76+30}" r="${8+(i*7)%10}"/>`).join("")}</g></svg><img src="brand/maskot.png" alt=""><p><b>Seblak Ngambek</b>Everything behind every bowl, in one system.</p></div></div><p class="syarat">Dengan masuk, kamu setuju dengan <u>Kebijakan Privasi</u> SN System.</p></div>`});
 L({m:"m0", id:"hubung", cap:"Hubungkan akun", ket:"hanya bila Gmail belum cocok dengan kolom Email data karyawan", polos:1, isi:`<div class="login"><div class="lcard"><div class="lform"><div class="hd"><img src="brand/logo.png" alt=""><h3>Hubungkan akunmu</h3><p>Gmail ini belum ada di data karyawan.</p></div>${f("Outlet","03-Kaliombo "+ic("i-bawah"))}${f("Nama","Rina Lestari "+ic("i-bawah"),"","Pilih namamu sendiri. HRD akan mencocokkan.")}<span class="btn utama penuh">Kirim ke HRD</span><span class="btn penuh">Saya karyawan baru</span></div><div class="lgambar"><img src="brand/maskot.png" alt=""><p><b>Menunggu HRD</b>Setelah disetujui, Gmail ini tersimpan di data karyawan dan kamu langsung masuk.</p></div></div><p class="syarat">Masuk dengan akun lain? <u>Keluar</u></p></div>`});
-L({m:"m0", id:"baru", cap:"Daftar karyawan baru", ket:"sesudah masuk Google; HRD menyetujui di Data Karyawan, lalu akun aktif", bc:"Daftar karyawan baru", polos:0, ws:"to", on:-1, kaki:`<span class="k">Diperiksa HRD sebelum aktif</span><span class="btn">Batal</span><span class="btn utama">${ic("i-kirim")}Kirim data</span>`, isi:`<div class="judul"><div><h2>Daftar karyawan baru</h2><p>Gmail: bud•••@gmail.com (otomatis)</p></div></div>${langkah(["Data kerja","Data diri","Rekening","Foto"],0)}<div class="sec"><h3>Data kerja</h3><div class="fg">${f("Nama lengkap","Budi Santoso")}${f("Nama panggilan","Budi")}${f("No. HP","0812 •••• 4410")}</div><div class="fg">${f("Outlet","04-Pare "+ic("i-bawah"))}${f("Jabatan","Staff "+ic("i-bawah"))}${f("Tanggal bergabung","Sen, 1 Des 2026 "+ic("i-kalender"))}</div></div><div class="sec"><h3>Data diri <small>NIK, KK, alamat, ukuran seragam</small></h3><div class="fg">${f("NIK","35•• •••• •••• 0021")}${f("Tempat, tanggal lahir","Nganjuk, 12 Mei 2004")}${f("Jenis kelamin","Laki-laki "+ic("i-bawah"))}</div></div>`});
+L({m:"m0", id:"baru", cap:"Daftar karyawan baru", ket:"sesudah masuk Google; HRD menyetujui di Data Karyawan, lalu akun aktif", bc:"Daftar karyawan baru", polos:0, ws:"to", on:-1, kaki:`<span class="k"></span><span class="btn">Batal</span><span class="btn utama">${ic("i-kirim")}Kirim data</span>`, isi:`<div class="judul"><div><h2>Daftar karyawan baru</h2><p>Gmail: bud•••@gmail.com (otomatis)</p></div></div>${langkah(["Data kerja","Data diri","Rekening","Foto"],0)}<div class="sec"><h3>Data kerja</h3><div class="fg">${f("Nama lengkap","Budi Santoso")}${f("Nama panggilan","Budi")}${f("No. HP","0812 •••• 4410")}</div><div class="fg">${f("Outlet","04-Pare "+ic("i-bawah"))}${f("Jabatan","Staff "+ic("i-bawah"))}${f("Tanggal bergabung","Sen, 1 Des 2026 "+ic("i-kalender"))}</div></div><div class="sec"><h3>Data diri <small>NIK, KK, alamat, ukuran seragam</small></h3><div class="fg">${f("NIK","35•• •••• •••• 0021")}${f("Tempat, tanggal lahir","Nganjuk, 12 Mei 2004")}${f("Jenis kelamin","Laki-laki "+ic("i-bawah"))}</div></div>`});
 
 /* ================= TEAM OUTLET: beranda ================= */
 const timA = [["DW","Dewi","08.52","var(--ok)"],["FH","Fajar","09.14 telat","var(--late)"],["SN","Siti","08.47","var(--ok)"],["AS","Agus","jadwal 10.00","var(--off)"],["RL","Rina","jadwal 10.00","var(--off)"],["YP","Yoga","libur","transparent"]];
@@ -471,7 +471,8 @@ const atas = (o) => `<div class="atas">${ic("i-panel","tg")}<span class="gr"></s
 const frame = (o, jenis) => {
   if (o.polos) return jenis === "desk" ? `<div class="gulir-x"><div class="desk polos" style="--h:600px">${o.isi}</div></div>` : `<div class="hp" style="--hh:600px">${o.isi}</div>`;
   const isi = o.polosIsi ? o.isi : `<div class="isi">${o.isi}</div>`;
-  const kaki = o.kaki ? `<div class="kaki">${o.kaki}</div>` : "";
+  const nSek = o.kaki ? (o.kaki.match(/class="btn(?![^"]*utama)(?![^"]*sembunyi-hp)/g) || []).length : 0;
+  const kaki = o.kaki ? `<div class="kaki${nSek === 1 ? " satu" : ""}">${o.kaki}</div>` : "";
   const panel = `${atas(o)}${isi}${kaki}`;
   return jenis === "desk" ? `<div class="gulir-x"><div class="desk" style="--h:${o.polosIsi ? 520 : 560}px">${rail(o.ws, o.on)}<div class="panel">${panel}</div></div></div>` : `<div class="hp" style="--hh:${o.polosIsi ? 560 : 560}px">${panel}</div>`;
 };
