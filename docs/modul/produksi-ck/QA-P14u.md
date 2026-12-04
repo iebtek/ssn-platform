@@ -12,3 +12,5 @@ Tangkapan Masuk dan Pengguna pada 1280 px serta menu samping terang dan gelap pa
 Typecheck, lint, unit, dan build lulus. Unit dijalankan ulang dengan satu worker Vitest setelah tes impor kehabisan waktu saat laptop sibuk. Di Chromium 360/1280 dan WebKit 360, putaran awal mencatat 139 lulus, 5 dilewati sesuai konfigurasi, dan 6 kegagalan dari tes P14u yang baru. Setelah konteks Masuk tanpa sesi dan pencari menu sidebar disesuaikan, seluruh 9 kasus P14u lulus di ketiga proyek. Pemeriksaan lama tetap berlaku.
 
 Login Google sungguhan, perangkat fisik, CI cabang, dan Staging belum diverifikasi.
+
+Lanjutan 1 A memakai logo bersih 920×470 dan memperbarui tangkapan [Masuk](qa-screenshot/p14u/masuk-1280.png) serta [menu samping terbuka](qa-screenshot/p14u/menu-samping-terbuka-1280-terang.png) di 1280 px, dengan build lulus dan 33 tes P14u serta Masuk lulus di Chromium 360/1280 dan WebKit 360 memakai satu worker.
