@@ -1,0 +1,50 @@
+"use client";
+
+import { useState } from "react";
+import { PesanInduk } from "../../central-kitchen/_bersama/induk";
+import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
+import { Status } from "../../central-kitchen/_bersama/status";
+import { formatTanggal } from "../../central-kitchen/_bersama/isian";
+import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
+import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
+import { hrd, namaOutlet, type Isi } from "../../head-office/data-karyawan/data";
+import { Bagian, diri, Nilai, rekening } from "../../head-office/data-karyawan/isian";
+import { FormPengajuan } from "../../head-office/data-karyawan/form-pengajuan";
+import { useAkses } from "../../masuk/sesi";
+
+const muat = async () => {
+  const [data, status] = await Promise.all([hrd("hrd_detail_karyawan", {}), hrd("hrd_status_pengajuan")]);
+  return { data, status };
+};
+
+function DataDiriCrew() {
+  const hasil = useMuatDaftar(muat);
+  const [edit, setEdit] = useState(false);
+  const data = hasil.data?.data;
+  if (hasil.galat) return <GalatMuat galat="Data diri belum bisa dimuat." coba={hasil.segarkan} />;
+  if (!hasil.data) return <GarisMemuat />;
+  if (!data) return <p>Data diri belum tersedia.</p>;
+  const status = hasil.data.status?.jenis === "perubahan" ? hasil.data.status : undefined;
+  const lokasi = namaOutlet({ id: data.outlet_id, nama: data.outlet });
+  if (edit) return <FormPengajuan jenis="perubahan" outlet={[]} awal={data as Isi} kembali={() => setEdit(false)}
+    selesai={() => { setEdit(false); hasil.segarkan(); }} />;
+  return <section className="flex flex-1 flex-col gap-4">
+    <header className="space-y-1">
+      <h1 className="text-2xl font-semibold tracking-tight">Data diri</h1>
+      <p className="text-sm text-muted-foreground">ID {data.id} · {data.jabatan} · {lokasi}{data.tanggal_tercatat ? " · bergabung " + formatTanggal(data.tanggal_tercatat) : ""}</p>
+    </header>
+    {status && <PesanInduk>Pengajuan perubahan · <Status nilai={status.status} /> {status.catatan}</PesanInduk>}
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Bagian judul="Data diri"><Nilai daftar={["nama_lengkap","nama_panggilan",...diri]} data={{ ...data, ...data.rahasia }} /></Bagian>
+      <Bagian judul="Rekening"><Nilai daftar={rekening} data={{ ...data, ...data.rahasia }} /></Bagian>
+    </div>
+    <BilahAksi ringkasan={<p className="text-sm text-muted-foreground">Perubahan rekening/NIK diperiksa HRD</p>}
+      utama={<TombolAksi aksi="ubah" disabled={status?.status === "Menunggu"} onClick={() => setEdit(true)}>Ajukan perubahan</TombolAksi>} />
+  </section>;
+}
+export default function DataDiri() {
+  const akses = useAkses();
+  return akses.status === "aktif" && String(akses.peran) === "crew" ? <DataDiriCrew /> : <section className="space-y-2">
+    <h1 className="text-2xl font-semibold">Data diri</h1><p>Data diri tersedia untuk akun Team Outlet yang terhubung ke data karyawan.</p>
+  </section>;
+}

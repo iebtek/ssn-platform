@@ -1,42 +1,41 @@
-import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardDescription } from "../gaya/b/_ui/card";
-import { alamatLama, menuItems, outlet } from "../gaya/workspaces";
+"use client";
 
+import { ArrowUpRight } from "lucide-react";
+import { Button } from "@ssn/ui/components/button";
+import { alamatLama } from "../gaya/workspaces";
+import { useAkses } from "../masuk/sesi";
+import { GalatMuat, useMuatDaftar } from "../central-kitchen/_bersama/muat";
+import { hrd, namaOutlet } from "../head-office/data-karyawan/data";
+
+const hari = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta", weekday: "long", day: "2-digit", month: "long", year: "numeric",
+});
+const dataDiri = () => hrd("hrd_detail_karyawan", {});
+
+function Beranda({ nama, lokasi }: { nama: string; lokasi?: string }) {
+  return <section className="space-y-4">
+    <header className="space-y-1">
+      <h1 className="text-2xl font-bold tracking-tight">Halo, {nama}</h1>
+      <p className="text-sm text-muted-foreground">{hari.format(new Date())}{lokasi && " · " + lokasi}</p>
+    </header>
+    {alamatLama ? <Button asChild variant="outline">
+      <a href={alamatLama} target="_blank" rel="noopener noreferrer">Absen (Apps Script)<ArrowUpRight aria-hidden /></a>
+    </Button> : <Button disabled variant="outline">Absen (Apps Script)<ArrowUpRight aria-hidden /></Button>}
+    <div data-pengumuman-team-outlet />
+    <div data-onboarding-team-outlet />
+  </section>;
+}
+function BerandaCrew({ nama }: { nama: string }) {
+  const hasil = useMuatDaftar(dataDiri);
+  const data = hasil.data;
+  return <>
+    <Beranda nama={data?.nama_panggilan || data?.nama_lengkap || nama}
+      lokasi={data ? namaOutlet({ id: data.outlet_id, nama: data.outlet }) : undefined} />
+    {hasil.galat && <GalatMuat galat="Data diri belum bisa dimuat." coba={hasil.segarkan} />}
+  </>;
+}
 export default function OutletDashboard() {
-  return (
-    <section className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight">{outlet.home}</h1>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {menuItems(outlet).map(({ name }) => (
-          <a
-            key={name}
-            href={alamatLama || undefined}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-disabled={!alamatLama || undefined}
-            className="rounded-xl focus-visible:outline-2"
-          >
-            <Card className="h-full">
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between">
-                  {name}
-                  <ArrowUpRight aria-hidden />
-                </CardTitle>
-                <CardDescription>di aplikasi lama</CardDescription>
-                <p className="text-sm">
-                  {alamatLama
-                    ? "Buka aplikasi lama, lalu pilih " + name + "."
-                    : "Alamat aplikasi lama belum diatur"}
-                </p>
-              </CardHeader>
-            </Card>
-          </a>
-        ))}
-      </div>
-      <Link href="/privasi/" className="inline-block text-sm text-muted-foreground underline">
-        Kebijakan Privasi
-      </Link>
-    </section>
-  );
+  const akses = useAkses();
+  if (akses.status !== "aktif") return null;
+  return String(akses.peran) === "crew" ? <BerandaCrew nama={akses.nama} /> : <Beranda nama={akses.nama} />;
 }

@@ -1,15 +1,15 @@
 import { randomUUID } from "node:crypto";
-import { test, expect, type Page, type TestInfo } from "@playwright/test";
+import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { mkdir } from "node:fs/promises";
 import { sesiUji, storageUji } from "./local-auth.mjs";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 const roles = {
-  Owner: ["HRD", "Logistik & Maintenance", "Inventory", "Pengguna"],
-  Manager: ["HRD", "Logistik & Maintenance", "Inventory"],
+  Owner: ["HRD", "Absensi HRD", "Logistik & Maintenance", "Inventory", "Pengguna"],
+  Manager: ["HRD", "Absensi HRD", "Logistik & Maintenance", "Inventory"],
   Inventory: ["Inventory"],
-  HRD: ["HRD"],
+  HRD: ["HRD", "Absensi HRD"],
   Logistik: ["Logistik & Maintenance"],
 };
 async function capture(page: Page, info: TestInfo, name: string) {
@@ -42,29 +42,15 @@ test("kebijakan privasi publik", async ({ page }, info) => {
 });
 test("pengunjung dan pintu Masuk", async ({ page }, info) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Beranda Team Outlet/CK" })).toBeVisible();
-
-  await capture(page, info, "team");
+  await expect(page).toHaveURL(/\/masuk\/$/);
+  await expect(page.getByRole("heading", { name: "Selamat datang" })).toBeVisible();
   await accessible(page);
-  const cards = page.locator("main a[target=_blank]");
-  await expect(cards).toHaveCount(7);
-  for (const card of await cards.all()) {
-    await expect(card).toHaveAttribute("href", process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL!);
-  }
-  await page
-    .context()
-    .route(process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL!, (r) => r.fulfill({ body: "Aplikasi lama contoh" }));
-  const popupEvent = page.waitForEvent("popup");
-  await cards.first().click();
-  const popup = await popupEvent;
-  await expect(popup).toHaveURL(process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL!);
-  await popup.close();
   await expect(page.getByRole("button", { name: /Menu akun/ })).toHaveCount(0);
-  await page.getByRole("link", { name: "Masuk (Head Office/CK)" }).click();
+  await expect(page.getByRole("link", { name: "Absen (Apps Script)" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Masuk dengan Google" })).toBeVisible();
   await expect(page.locator("input")).toHaveCount(0);
   await capture(page, info, "masuk");
-  for (const path of ["/gaya/b/stok/", "/head-office/"]) {
+  for (const path of ["/gaya/b/stok/", "/head-office/", "/outlet/", "/outlet/data-diri/"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/masuk\/$/);
   }
@@ -144,11 +130,33 @@ for (const [role, groups] of Object.entries(roles)) {
   });
 }
 
-test("alamat kosong menonaktifkan semua kartu tim", async ({ page }) => {
+async function ujiAbsen(browser: Browser, info: TestInfo) {
+  const sesi = await sesiUji("qa-area-absen-" + randomUUID().slice(0, 8), "inventory", true);
+  const context = await browser.newContext({ ...info.project.use, storageState: storageUji(sesi) });
+  try {
+    const page = await context.newPage();
+    await page.goto("/outlet/");
+    const alamat = process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL;
+    if (alamat) {
+      const absen = page.getByRole("link", { name: "Absen (Apps Script)" });
+      await expect(absen).toHaveAttribute("href", alamat);
+      await context.route(alamat, (r) => r.fulfill({ body: "Aplikasi lama contoh" }));
+      const [popup] = await Promise.all([page.waitForEvent("popup"), absen.click()]);
+      await expect(popup).toHaveURL(alamat);
+      await popup.close();
+    } else {
+      await expect(page.getByRole("button", { name: "Absen (Apps Script)" })).toBeDisabled();
+      await expect(page.locator("main a[target=_blank][href]")).toHaveCount(0);
+    }
+  } finally { await context.close(); }
+}
+
+test("Absen memakai alamat lama yang ditetapkan saat build", async ({ browser }, info) => {
+  test.skip(!process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL, "Dijalankan dengan build beralamat.");
+  await ujiAbsen(browser, info);
+});
+
+test("alamat kosong menonaktifkan tombol Absen", async ({ browser }, info) => {
   test.skip(Boolean(process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL), "Dijalankan dengan build tanpa alamat.");
-  await page.goto("/outlet/");
-  const cards = page.locator("main a[aria-disabled=true]");
-  await expect(cards).toHaveCount(7);
-  await expect(page.locator("main section a[target=_blank][href]")).toHaveCount(0);
-  await expect(page.getByText("Alamat aplikasi lama belum diatur", { exact: true })).toHaveCount(7);
+  await ujiAbsen(browser, info);
 });

@@ -135,10 +135,10 @@ function Daftar() {
                       <TableCell className="max-w-0 whitespace-normal break-all">
                         <span>{row.alamat}</span>
                         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground sm:hidden">
-                          {labelPeran[row.peran]} {status} {tanggal}
+                          {(labelPeran[row.peran] ?? "Team Outlet")} {status} {tanggal}
                         </div>
                       </TableCell>
-                      <TableCell className="hidden sm:table-cell">{labelPeran[row.peran]}</TableCell>
+                      <TableCell className="hidden sm:table-cell">{(labelPeran[row.peran] ?? "Team Outlet")}</TableCell>
                       <TableCell className="hidden sm:table-cell">{status}</TableCell>
                       <TableCell className="hidden sm:table-cell">{tanggal}</TableCell>
                       <TableCell className="w-px">
@@ -211,7 +211,7 @@ function Daftar() {
               )}
               {edit.aksi === "Cabut" && <p>Pengguna akan langsung kehilangan akses.</p>}
               {edit.aksi === "Aktifkan" && (
-                <p>Pengguna dapat masuk kembali sebagai {labelPeran[edit.row.peran]}.</p>
+                <p>Pengguna dapat masuk kembali sebagai {(labelPeran[edit.row.peran] ?? "Team Outlet")}.</p>
               )}
               {formError && <p role="alert">{formError}</p>}
               <DialogFooter>
