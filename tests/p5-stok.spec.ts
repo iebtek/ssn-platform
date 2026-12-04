@@ -1,4 +1,5 @@
 import { klikAksiBilah, periksaAksiBilah } from "./bilah-aksi";
+import { dataFotoNotaUji } from "./p14b-nota-fixture";
 import { bukaDetailStok, bukaDokumenStok, cariBarang, cariBarangStok, kembaliKeDetailStok } from "./inventori-stok-fixture";
 import { pilihTanggal } from "./pilih-tanggal";
 import { randomUUID } from "node:crypto";
@@ -28,7 +29,7 @@ async function api(peran: "inventory" | "hrd", kode: string) {
       );
     return r.json();
   }
-  return Object.assign(baca, { foto: (path: string) => unggahFotoUji(url, sesi, path) });
+  return Object.assign(baca, { foto: (path: string) => unggahFotoUji(url, sesi, path), notaUji: () => dataFotoNotaUji(sesi.access_token) });
 }
 test("P5 · alur stok", async ({ page }) => {
   page.setDefaultTimeout(10000);
@@ -168,6 +169,7 @@ test("P5 · alur stok", async ({ page }) => {
     });
   const kedua = await hitung("2026-10-12", 26993);
   const faktur = await rpc("simpan_faktur", {
+    ...await call.notaUji(),
     tanggal: "2026-10-11",
     supplier_id: supplier,
     baris: [{ bahan_id: bahan, satuan: "g", qty: 20, harga_satuan: 12 }],

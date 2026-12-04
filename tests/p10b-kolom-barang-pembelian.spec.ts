@@ -70,7 +70,8 @@ for (const menu of dokumen) {
     const tabel = page.getByRole("table", { name: menu.judul, exact: true });
     const kepala = tabel.getByRole("columnheader");
     const cari = page.getByPlaceholder("Cari nomor, supplier, atau barang…");
-    await expect(kepala).toHaveText(["Nomor", "Tanggal", "Status", "Supplier", "Barang", "Total barang", "Total", "Aksi"]);
+    const awalKolom = ["Nomor", "Tanggal", "Status", ...(menu.rpc === "faktur" ? ["Pembayaran"] : []), "Supplier"];
+    await expect(kepala).toHaveText([...awalKolom, "Barang", "Total barang", "Total", "Aksi"]);
     await expect(kepala.filter({ hasText: /^Total barang$/ })).toHaveCSS("text-align", "right");
 
     const barisCocok = tabel.getByRole("row").filter({ hasText: cocok.nomor });
@@ -105,7 +106,7 @@ for (const menu of dokumen) {
     await page.getByRole("option", { name: "Barang", exact: true }).click();
     await page.getByRole("option", { name: "Total barang", exact: true }).click();
     await page.keyboard.press("Escape");
-    await expect(kepala).toHaveText(["Nomor", "Tanggal", "Status", "Supplier", "Total", "Aksi"]);
+    await expect(kepala).toHaveText([...awalKolom, "Total", "Aksi"]);
     await expect(barisCocok).toBeVisible();
   });
 
@@ -119,7 +120,7 @@ for (const menu of dokumen) {
     await page.goto(ck + menu.jalur + "/");
     await page.getByRole("textbox", { name: "Cari dokumen" }).fill(cocok.nomor);
     const baris = page.getByRole("row").filter({ hasText: cocok.nomor });
-    await expect(baris.getByRole("cell", { name: "—", exact: true })).toHaveCount(2);
+    await expect(baris.getByRole("cell", { name: "—", exact: true })).toHaveCount(menu.rpc === "faktur" ? 3 : 2);
   });
 }
 

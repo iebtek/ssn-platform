@@ -1,3 +1,4 @@
+import { dataFotoNotaUji } from "./p14b-nota-fixture";
 import { randomUUID } from "node:crypto";
 import { expect } from "@playwright/test";
 import { sesiUji } from "./local-auth.mjs";
@@ -23,6 +24,7 @@ export async function katalogStokUji() {
   const supplier = await rpc<string>("simpan_supplier", { nama: "Pemasok " + kode, telepon: "uji" });
   const hari = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   await rpc("simpan_faktur", {
+    ...await dataFotoNotaUji(sesi.access_token),
     tanggal: hari, supplier_id: supplier, no_nota: "P11F-" + kode,
     baris: [{ bahan_id: bahan, satuan: "g", qty: 100, harga_satuan: 10 }],
   });

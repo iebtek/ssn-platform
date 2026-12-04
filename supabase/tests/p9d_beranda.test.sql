@@ -3,6 +3,14 @@ create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
 select plan(12);
 
+create function pg_temp.faktur_dengan_foto(data jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare foto text:=auth.uid()::text||'/'||gen_random_uuid()::text||'.png';
+begin
+  insert into storage.objects(bucket_id,name) values('ck-nota',foto);
+  return public.ck_simpan_faktur(data||jsonb_build_object('foto_nota',array[foto]));
+end $$;
+
 insert into public.undangan(alamat,peran)
 select alias||chr(64)||'example.test', peran::public.peran
 from (values ('p9d-inventory','inventory'),('p9d-manager','manager'),('p9d-owner','owner'),('p9d-hrd','hrd')) as akun(alias,peran);
@@ -29,7 +37,7 @@ create temp table total_awal as
 select coalesce(sum((data->>'nilai')::numeric),0) as nilai from jsonb_array_elements(ck_beranda()->'pembelian') data
 where data->>'tanggal'=(select (hari-1)::text from uji);
 create temp table faktur_uji as
-select ck_simpan_faktur(jsonb_build_object('tanggal',hari-1,'supplier_id',vendor_uji.id,'baris',
+select pg_temp.faktur_dengan_foto(jsonb_build_object('tanggal',hari-1,'supplier_id',vendor_uji.id,'baris',
   jsonb_build_array(jsonb_build_object('bahan_id',uji.id,'satuan','g','qty',1,'harga_satuan',12)))) hasil
 from uji cross join vendor_uji;
 select is((select data->>'status' from jsonb_array_elements(ck_beranda()->'stok') data where data->>'id'=(select id::text from uji)),

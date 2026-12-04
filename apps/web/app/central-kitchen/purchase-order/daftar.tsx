@@ -19,6 +19,10 @@ import { formatNumber } from "@ssn/domain";
 import { aksiDok, type AksiDok, type Jenis, type Katalog, type Dok } from "./data";
 import { KartuPOBelumDifaktur, type MuatDaftarFaktur } from "./kartu-po-belum-difaktur";
 
+import { pembayaran } from "../faktur-pembelian/data-nota";
+import { LencanaPembayaran } from "../faktur-pembelian/lencana-pembayaran";
+import { RingkasanFaktur } from "../faktur-pembelian/kartu-pemeriksaan";
+
 const aksiBaris = {
   lihat: { label: "Lihat detail", icon: ikonAksi.lihat },
   hapus: { label: "Hapus", icon: ikonAksi.hapus },
@@ -71,8 +75,10 @@ export function Daftar({
   const [page, setPage] = useState(1),
     [pageSize, setPageSize] = useState(25),
     [urut, setUrut] = useState(false);
-  const opsi = [...kolomBawaan, ...(data?.izin ? ["Total"] : [])];
-  const [kolom, setKolom] = useState([...kolomBawaan, "Total"]);
+  const [pilihBayar, setBayar] = useState<string[]>([]);
+  const dasarKolom = jenis === "faktur" ? ["Tanggal", "Status", "Pembayaran", ...kolomBawaan.slice(2)] : kolomBawaan;
+  const opsi = [...dasarKolom, ...(data?.izin ? ["Total"] : [])];
+  const [kolom, setKolom] = useState([...dasarKolom, "Total"]);
   const pemasok = new Map(data?.supplier.map((s) => [s.id, s.nama]));
   const nama = (d: Dok) => pemasok.get(d.supplier) ?? "Supplier terhapus";
   const kata = search.trim().toLowerCase();
@@ -85,7 +91,8 @@ export function Daftar({
         teks.toLowerCase().includes(kata),
       ),
   );
-  const filtered = dasar.filter((d) => !pilihStatus.length || pilihStatus.includes(d.status));
+  const filtered = dasar.filter((d) => (!pilihStatus.length || pilihStatus.includes(d.status))
+    && (!pilihBayar.length || (d.status !== "Void" && d.statusBayar && pilihBayar.includes(pembayaran[d.statusBayar]))));
   const pakaiMenu = data?.daftar.some((d) => aksiDok(jenis, d, kelolaPembelian).length >= 2);
   if (urut) filtered.sort((a, b) => a.nomor.localeCompare(b.nomor));
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
@@ -106,7 +113,9 @@ export function Daftar({
       </div>
       {umpan}
       {muatFaktur && <KartuPOBelumDifaktur daftar={data?.daftar ?? []}
-        lanjutkan={(draf) => pilihAksi(draf, "ubah")} sibuk={sibuk} muatDaftar={muatFaktur} />}
+        lanjutkan={(draf) => pilihAksi(draf, "ubah")} sibuk={sibuk} muatDaftar={muatFaktur}
+        bungkus={kelolaPembelian ? (po, jumlahPO) =>
+          <RingkasanFaktur daftar={data?.daftar ?? []} namaSupplier={nama} po={po} jumlahPO={jumlahPO} /> : undefined} />}
       <div className="flex min-h-0 flex-1 flex-col gap-4">
         <BilahFilter
           label="Pencarian dan filter dokumen"
@@ -150,13 +159,16 @@ export function Daftar({
                   setPage(1);
                 }}
               />
-              {(supplier.length > 0 || pilihStatus.length > 0 || search || awal || akhir) && (
+              {jenis === "faktur" && <ProductFilter label="Pembayaran" values={Object.values(pembayaran)}
+                selected={pilihBayar} onChange={(v) => { setBayar(v); setPage(1); }} />}
+              {(pilihBayar.length > 0 || supplier.length > 0 || pilihStatus.length > 0 || search || awal || akhir) && (
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={() => {
                     setSupplier([]);
                     setStatus([]);
+                    setBayar([]);
                     setAwal("");
                     setAkhir("");
                     setSearch("");
@@ -221,6 +233,11 @@ export function Daftar({
                     <TableCell>
                       <Status nilai={d.status} />
                     </TableCell>
+                  )}
+                  {jenis === "faktur" && kolom.includes("Pembayaran") && (
+                    <TableCell>{d.status !== "Void" && d.statusBayar
+                      ? <><LencanaPembayaran nilai={d.statusBayar} />{d.notaLama && <span className="ml-1 text-xs text-muted-foreground">tanpa nota</span>}</>
+                      : "—"}</TableCell>
                   )}
                   {kolom.includes("Supplier") && <TableCell>{nama(d)}</TableCell>}
                   {kolom.includes("Barang") && (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 import Link from "next/link";
 import { ArrowRight, CircleCheck, Clock, Info, Plus, Receipt, TriangleAlert } from "lucide-react";
 import { formatNumber } from "@ssn/domain";
@@ -57,8 +57,9 @@ function LebihLama({ jumlah }: { jumlah: number }) {
 
 export type MuatDaftarFaktur = { galat: string; coba: () => void };
 
-export function KartuPOBelumDifaktur({ daftar, lanjutkan, sibuk, muatDaftar }: {
+export function KartuPOBelumDifaktur({ daftar, lanjutkan, sibuk, muatDaftar, bungkus }: {
   daftar: readonly Dok[]; lanjutkan: (draf: Dok) => void; sibuk: boolean; muatDaftar: MuatDaftarFaktur;
+  bungkus?: (kartu: ReactNode, jumlah: number) => ReactNode;
 }) {
   const hasil = useMuatDaftar(bacaPOBelumDifaktur, "pembelian:po-belum-difakturkan");
   const { galat, muat, segarkan } = hasil;
@@ -79,7 +80,7 @@ export function KartuPOBelumDifaktur({ daftar, lanjutkan, sibuk, muatDaftar }: {
   const aksiBaris = (po: BarisPOBelumDifaktur) => <AksiFaktur po={po} sibuk={sibuk} lanjutkan={lanjutkan}
     draf={po.draf_faktur_id ? drafTersedia.get(po.draf_faktur_id) : undefined} />;
 
-  return <KartuRingkasHariIni kunci="po-belum-difakturkan" judul={judul} ikon={<Receipt aria-hidden />}
+  const kartu = <KartuRingkasHariIni kunci="po-belum-difakturkan" judul={judul} ikon={<Receipt aria-hidden />}
       keterangan="10 hari terakhir" nilai={baris.length} satuan="PO"
       memuat={data ? undefined : { tinggiIsi: "h-[290px] md:h-[238px]" }}
       segmen={[
@@ -136,4 +137,5 @@ export function KartuPOBelumDifaktur({ daftar, lanjutkan, sibuk, muatDaftar }: {
         <LebihLama jumlah={lebih_lama} />
       </div>}
     </KartuRingkasHariIni>;
+  return bungkus ? bungkus(kartu, baris.length) : kartu;
 }

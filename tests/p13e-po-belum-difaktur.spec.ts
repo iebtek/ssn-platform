@@ -1,3 +1,4 @@
+import { lampirkanNotaUji } from "./p14b-nota-fixture";
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -72,6 +73,7 @@ test("PO terbuka dari kartu, Draf dilanjutkan, hasil penerimaan menyegarkan kart
   await pilihBaris(lanjut.nomor).getByRole("button", { name: "Lanjutkan", exact: true }).click();
   await expect(page.getByLabel("Diterima", { exact: true })).toHaveValue("10");
   await expect(page.getByLabel("Diterima", { exact: true })).toBeEditable();
+  await lampirkanNotaUji(page);
   const dibacaUlang = page.waitForResponse((r) => r.url().endsWith("/rpc/ck_po_belum_difaktur") && r.ok());
   await tombol(page, "Simpan Final").click();
   await tombol(page, "Ya, Simpan").click();

@@ -2,6 +2,15 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 select no_plan();
+
+create function pg_temp.faktur_dengan_foto(data jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare foto text:=auth.uid()::text||'/'||gen_random_uuid()::text||'.png';
+begin
+  insert into storage.objects(bucket_id,name) values('ck-nota',foto);
+  return public.ck_simpan_faktur(data||jsonb_build_object('foto_nota',array[foto]));
+end $$;
+
 -- Satu transaksi QA lokal. Pulihkan daftar persis seperti semula saat rollback.
 truncate table public.profil, public.undangan;
 set constraints all immediate;
@@ -73,7 +82,7 @@ select set_config('request.jwt.claim.sub',pg_temp.uid('purchasing')::text,true);
 create temporary table pesanan_ck as select public.ck_simpan_po(jsonb_build_object('tanggal','2026-11-22','supplier_id',supplier,'baris',
  jsonb_build_array(jsonb_build_object('bahan_id',bahan,'qty',10,'harga_satuan',8)))) hasil from contoh_ck;
 select set_config('request.jwt.claim.sub',pg_temp.uid('inventory')::text,true);
-create temporary table faktur_ck as select public.ck_simpan_faktur(jsonb_build_object('tanggal','2026-11-22','po_id',b.po_id,'baris',
+create temporary table faktur_ck as select pg_temp.faktur_dengan_foto(jsonb_build_object('tanggal','2026-11-22','po_id',b.po_id,'baris',
  jsonb_build_array(jsonb_build_object('bahan_id',b.bahan_id,'po_baris_id',b.id,'qty_diterima',5,'harga_satuan',8)))) hasil
  from ck_purchase_order_baris b where b.po_id=(select (hasil->>'id')::uuid from pesanan_ck);
 select is((select status from ck_purchase_order where id=(select (hasil->>'id')::uuid from pesanan_ck)),'Diproses','penerimaan parsial');

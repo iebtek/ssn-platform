@@ -9,6 +9,8 @@ import { kasusP9a3 } from "../src/penjualan-kasus.mjs";
 import { registerFixtures } from "./fixture-cases.mjs";
 import "../fixtures/impor/cek.mjs";
 import "../src/impor/resep.test.mjs";
+import "./nota-cases.mjs";
+
 
 // Ikut hitung sumber yang belum diimpor oleh satu pun tes.
 for (const sumber of globSync("src/**/*.ts", { exclude: ["**/*.test.ts", "**/*.d.ts"] }))

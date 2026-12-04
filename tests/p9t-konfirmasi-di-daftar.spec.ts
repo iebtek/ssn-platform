@@ -1,3 +1,4 @@
+import { dataFotoNotaUji } from "./p14b-nota-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Locator, type Page, type Route, type TestInfo } from "@playwright/test";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
@@ -39,6 +40,7 @@ async function fixture() {
   const pertama = await bahan("A");
   async function dokumen(jenis: "po" | "faktur", draf: boolean, barang = pertama) {
     return rpc<{ id: string; nomor: string }>("simpan_" + jenis, {
+      ...(jenis === "faktur" ? await dataFotoNotaUji(akun.access_token) : {}),
       tanggal: new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" }).format(new Date()),
       supplier_id, draf, baris: [barang],
     });
@@ -251,7 +253,7 @@ ujiInventory("Faktur · Dari PO memuat pilihan lebih awal dan mempertahankan kar
     await pilihPO.click();
     await page.getByRole("option", { name: poPertama.nomor, exact: true }).click();
     const tabel = page.getByRole("table", { name: "Penerimaan Faktur", exact: true });
-    await expect(tabel).toContainText(pertama.nama);
+    await expect(tabel.getByText(pertama.nama, { exact: true })).toBeVisible({ timeout: 20_000 });
 
     const letakKartu = () => kartu.evaluate((el: HTMLElement) => ({ atas: el.offsetTop, tinggi: el.offsetHeight }));
     const posisiSebelum = await letakKartu();

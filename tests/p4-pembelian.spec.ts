@@ -1,4 +1,5 @@
 import { klikAksiBilah, periksaAksiBilah } from "./bilah-aksi";
+import { lampirkanNotaUji } from "./p14b-nota-fixture";
 import { cekJarakCetak, cekWarnaCetak } from "./cek-jarak-cetak";
 import { pilihTanggal } from "./pilih-tanggal";
 import { mkdir } from "node:fs/promises";
@@ -181,6 +182,7 @@ test("P4 · pembelian", async ({ page }, info) => {
   await expect(tombol("Simpan Final")).toBeDisabled();
   await expect(page.getByLabel("Sisa", { exact: true })).toHaveValue("0");
   await page.getByLabel("Diterima", { exact: true }).fill("1");
+  await lampirkanNotaUji(page);
   await tombol("Simpan Draf").click();
   await expect(tombol("Ubah")).toBeEnabled({ timeout: 20_000 });
   expect(await statusPO()).toBe("Menunggu");
@@ -189,6 +191,7 @@ test("P4 · pembelian", async ({ page }, info) => {
   expect(await statusPO()).toBe("Diproses");
   await penerimaan();
   await page.getByLabel("Diterima", { exact: true }).fill("1");
+  await lampirkanNotaUji(page);
   await periksa();
   await simpan();
   expect(await statusPO()).toBe("Diterima");
@@ -208,6 +211,7 @@ test("P4 · pembelian", async ({ page }, info) => {
   await pilihTanggal(page, "2026-10-19");
   const nomorSupplier = "SUP-" + kode;
   await page.getByLabel("No. Faktur Supplier", { exact: true }).fill(nomorSupplier);
+  await lampirkanNotaUji(page);
   await page.getByLabel("Total (Rp)", { exact: true }).fill("300000");
   await expect(page.getByText("= 50.000 g", { exact: true })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Sisa", exact: true })).toHaveCount(0);

@@ -1,4 +1,5 @@
 import { klikAksiBilah, periksaAksiBilah } from "./bilah-aksi";
+import { dataFotoNotaUji, lampirkanNotaUji } from "./p14b-nota-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { sesiUji, storageUji } from "./local-auth.mjs";
@@ -153,6 +154,7 @@ test("Alur pembelian CK dari PO sampai stok dan Void Faktur", async ({ browser }
     await expect(page.getByText("Diterima melebihi sisa.").first()).toBeVisible();
     await expect(baris(nama).getByLabel("Sisa", { exact: true })).toHaveValue("0");
     await baris(nama).getByLabel("Diterima", { exact: true }).fill("1");
+    await lampirkanNotaUji(page);
     await tombol("Simpan Draf").click();
     await expect(tombol("Ubah")).toBeVisible();
     expect(await statusPO()).toBe("Menunggu");
@@ -165,12 +167,13 @@ test("Alur pembelian CK dari PO sampai stok dan Void Faktur", async ({ browser }
     await tombol("Buat Faktur Pembelian").click();
     await pilihTanggal(page, tanggal);
     await baris(nama).getByLabel("Diterima", { exact: true }).fill("1");
-    await baris(nama).getByLabel("Harga Beli", { exact: true }).fill("500000");
+    await expect(baris(nama).getByLabel("Harga Beli", { exact: true })).toBeDisabled();
     await baris(namaLain).getByLabel("Diterima", { exact: true }).fill("1");
+    await lampirkanNotaUji(page);
     await tangkap("faktur-dari-po");
     await simpanFinal();
     expect(await statusPO()).toBe("Diterima");
-    await saldo(50000, 15);
+    await saldo(50000, 10);
     expect(await kartuStok()).toEqual([
       expect.objectContaining({ kolom_daftar: "Faktur", perubahan: 25000 }),
       expect.objectContaining({ kolom_daftar: "Faktur", perubahan: 25000 }),
@@ -196,6 +199,7 @@ test("Alur pembelian CK dari PO sampai stok dan Void Faktur", async ({ browser }
     await tambahBarang([nama]);
     await pilihSak(nama);
     await baris(nama).getByLabel("Diterima", { exact: true }).fill("2");
+    await lampirkanNotaUji(page);
     await baris(nama).getByLabel("Total (Rp)", { exact: true }).fill("200000");
     await expect(baris(nama).getByText("= 50.000 g", { exact: true })).toBeVisible();
     await simpanFinal();
@@ -221,6 +225,7 @@ test("Alur pembelian CK dari PO sampai stok dan Void Faktur", async ({ browser }
     });
     await saldo(15000, 6);
     await rpc("simpan_faktur", {
+      ...await dataFotoNotaUji(sesi.access_token),
       tanggal: sesudah,
       supplier_id,
       baris: [{ bahan_id: bahan, satuan: "g", qty: 50000, harga_satuan: 6 }],

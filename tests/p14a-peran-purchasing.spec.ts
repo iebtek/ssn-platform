@@ -1,4 +1,5 @@
 import { periksaAksiBilah } from "./bilah-aksi";
+import { lampirkanNotaUji } from "./p14b-nota-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { alamatUji, hapusAkunSkenario, sesiUji, storagePeran, storageUji } from "./local-auth.mjs";
@@ -106,6 +107,7 @@ test.describe("Inventory", () => {
       await expect(tombol(page, aksi)).toHaveCount(0);
 
     await page.goto(PO + dokumen(po));
+    await expect(page.locator("[data-kepala-detail]")).toContainText(po.nomor, { timeout: 20_000 });
     await expect(tombol(page, "Cetak")).toBeVisible();
     await expect(tombol(page, "Void")).toHaveCount(0);
     await expect(tombol(page, "Kirim ke WA")).toHaveCount(0);
@@ -123,7 +125,9 @@ test.describe("Inventory", () => {
     await expect(page).toHaveURL((url) => url.pathname === FAKTUR && url.searchParams.get("po") === po.id);
     await expect(page.getByRole("table", { name: "Penerimaan Faktur" }).getByText(namaBahan, { exact: true })).toBeVisible();
     await page.getByLabel("Diterima", { exact: true }).fill("3");
-    await page.getByLabel("Harga Beli", { exact: true }).fill("15");
+    await expect(page.getByLabel("Harga Beli", { exact: true })).toBeDisabled();
+    await expect(page.getByLabel("Harga Beli", { exact: true })).toHaveValue("Rp12");
+    await lampirkanNotaUji(page);
     await tombol(page, "Simpan Final").click();
     await tombol(page, "Ya, Simpan").click();
     await expect(page.getByText(/tersimpan\./)).toBeVisible();
@@ -138,6 +142,7 @@ test.describe("Inventory", () => {
     await tabel.and(page.locator("table:not([aria-busy='true'])")).waitFor();
     await page.getByRole("searchbox", { name: "Cari", exact: true }).pressSequentially(namaBahan);
     await tabel.getByRole("row").filter({ hasText: namaBahan }).getByRole("button", { name: "Ubah " + namaBahan }).click();
+    await expect(page.getByLabel("Nama bahan")).toHaveValue(namaBahan, { timeout: 20_000 });
     const satuan = page.getByRole("row", { name: "Satuan 2", exact: true });
     await expect(satuan).toContainText("Rp110");
     await expect(page.getByRole("textbox", { name: "Harga beli", exact: true })).toHaveCount(0);

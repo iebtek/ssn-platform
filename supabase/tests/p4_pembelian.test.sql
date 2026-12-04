@@ -3,6 +3,14 @@ create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
 select plan(19);
 
+create function pg_temp.faktur_dengan_foto(data jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare foto text:=auth.uid()::text||'/'||gen_random_uuid()::text||'.png';
+begin
+  insert into storage.objects(bucket_id,name) values('ck-nota',foto);
+  return public.ck_simpan_faktur(data||jsonb_build_object('foto_nota',array[foto]));
+end $$;
+
 insert into public.undangan(alamat,peran)
 select 'p4-tap-'||r||chr(64)||'example.test',r
 from unnest(array['owner','manager','inventory','logistik','purchasing']::public.peran[]) r;
@@ -58,7 +66,7 @@ select is_empty($$select id from ck_riwayat_status where dokumen_id in (select (
 
 select set_config('request.jwt.claim.sub',md5('p4-tap-purchasing')::uuid::text,true);
 insert into dokumen select 'PO-final',ck_simpan_po(d||'{"draf":false}') from payload;
-insert into dokumen select 'FP-final',ck_simpan_faktur(d||'{"draf":false,"nomor_supplier":"FAK-FINAL"}') from payload;
+insert into dokumen select 'FP-final',pg_temp.faktur_dengan_foto(d||'{"draf":false,"nomor_supplier":"FAK-FINAL"}') from payload;
 select isnt((select d->>'nomor' from dokumen where jenis='PO-final'),(select d->>'nomor' from dokumen where jenis='PO'),'nomor PO tidak dipakai ulang');
 select isnt((select d->>'nomor' from dokumen where jenis='FP-final'),(select d->>'nomor' from dokumen where jenis='FP'),'nomor faktur tidak dipakai ulang');
 select throws_ok($$select ck_hapus_po_draf(d) from dokumen where jenis='PO-final'$$,

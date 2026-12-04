@@ -84,10 +84,13 @@ function subtotal(b: Baris) {
   return b.nominal !== undefined ? Math.round(angka(b.nominal) ?? 0) : invoiceSubtotal(b.jumlah, b.harga);
 }
 
+import { FotoNota } from "../faktur-pembelian/foto-nota";
+import { alamatCekHarga } from "../faktur-pembelian/data-nota";
+import { LencanaPembayaran } from "../faktur-pembelian/lencana-pembayaran";
 import type { IsianPembelianProps } from "./pembelian";
 
 export default function IsianPembelian({
-    alasan, asalPO, baca, barangAktif, baris, batal, batalEdit, buatFaktur, kirimWA,
+    alasan, asalPO, baca, barangAktif, baris, batal, batalEdit, buatFaktur, kirimWA, tambahFotoNota, hapusFotoNota, notaAktif, kelolaPembelian, memprosesFoto,
     cari, daftarPO, dariPO, data, dialog, dok, dokAksi, faktur, galatRincian,
     field, galat, halamanBarang, hapusDok, hasilCari, id, infoTelat,
     judul, katalogIsian, kategori, kembali, kembaliKe, kerja, kirim,
@@ -244,6 +247,20 @@ export default function IsianPembelian({
                   ))}
                 </dl>
               )}
+              {faktur && <>
+                <FotoNota foto={dok.fotoNota ?? []} baca={baca} dariPO={pilihPO} sibuk={sibuk} memproses={memprosesFoto}
+                  tambah={tambahFotoNota} hapus={hapusFotoNota} />
+                {!baca && galat && lokasiGalat === "foto-nota" && <p className="text-sm text-destructive">{galat}</p>}
+                {baca && dok.status !== "Void" && dok.statusBayar && (
+                  <div aria-label="Pembayaran faktur" role="region" className="flex flex-wrap items-center gap-2">
+                    <LencanaPembayaran nilai={dok.statusBayar} />
+                    {dok.alasanBayar && <span className="text-sm">{dok.alasanBayar}</span>}
+                    {kelolaPembelian && dok.statusBayar === "perlu_cek" &&
+                      <Link className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+                        href={alamatCekHarga(dok.id)}>Cek harga</Link>}
+                  </div>
+                )}
+              </>}
               {dok.alasan && <p>Alasan Void · {dok.alasan}</p>}
             </Card>
             <Card className="p4-kartu-isian min-w-0 bg-sidebar p-4 md:p-6">
@@ -267,6 +284,13 @@ export default function IsianPembelian({
                 )}
                 {memuatBarangPO && rows.length > 0 && <p role="status" className="text-sm text-muted-foreground">Memuat barang PO…</p>}
               </div>
+              {!baca && !pilihPO && notaAktif && (
+                <p role="status" className="rounded-lg border bg-card p-3 text-sm">
+                  {notaAktif.hasil ? "Nota terbaca · " + rows.filter((b) => b.dariNota).length + " dari " + rows.length + " baris diisi otomatis"
+                    : "Nota belum terbaca. Isi harga secara manual."}
+                  {notaAktif.contoh && <strong> · Contoh</strong>}
+                </p>
+              )}
               {!rows.length && <p role={memuatBarangPO ? "status" : undefined}>
                 {memuatBarangPO ? "Memuat barang PO…" : galat && lokasiGalat === "barang" ? galat : "Belum ada barang."}
               </p>}
@@ -438,7 +462,7 @@ export default function IsianPembelian({
                                       baris(b.bahan, {
                                         satuan: v,
                                         faktor: u.konversi_ke_dasar!,
-                                        harga: u.harga_beli == null ? "" : formatNumber(u.harga_beli),
+                                        harga: faktur || u.harga_beli == null ? "" : formatNumber(u.harga_beli),
                                         nominal: undefined,
                                       });
                                     }}
@@ -453,9 +477,9 @@ export default function IsianPembelian({
                                   id={"harga-" + i}
                                   aria-label={faktur ? "Harga Beli" : "Harga satuan"}
                                   className="text-right tabular-nums lg:w-28"
-                                  disabled={terkunci}
+                                  disabled={terkunci || dariPO}
                                   desimal={3} uang
-                                  value={terkunci && harga ? formatRupiah(b.hargaAsli ?? angka(harga) ?? 0) : uang(harga)}
+                                  value={(terkunci || dariPO) && harga ? formatRupiah(b.hargaAsli ?? angka(harga) ?? 0) : uang(harga)}
                                   ubah={(nilai) =>
                                     baris(b.bahan, {
                                       harga: nilai,
@@ -463,6 +487,7 @@ export default function IsianPembelian({
                                     })
                                   }
                                 />
+                                {b.dariNota && !baca && <span className="text-xs text-muted-foreground">dari nota</span>}
                               </TableCell>
                             )}
                             {data.izin && (

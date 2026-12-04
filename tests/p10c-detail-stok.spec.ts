@@ -1,3 +1,4 @@
+import { dataFotoNotaUji } from "./p14b-nota-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { katalogStokUji } from "./p11f-fixture";
@@ -20,7 +21,7 @@ async function dataUji() {
       method: "POST",
       headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, Authorization: "Bearer " + sesi.access_token,
         "Content-Type": "application/json" },
-      body: JSON.stringify({ data }),
+      body: JSON.stringify({ data: fungsi === "faktur" ? { ...data, ...await dataFotoNotaUji(sesi.access_token) } : data }),
     });
     expect(respons.ok, fungsi + " · " + respons.status).toBe(true);
     return respons.json();
