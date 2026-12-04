@@ -7,13 +7,13 @@
 ## 1. Tujuan
 1. Semua karyawan outlet dan CK punya akun sendiri (Google) di workspace **Team Outlet**.
 2. Data induk karyawan pindah dari `Master_Karyawan` ke aplikasi; HRD mengelolanya di satu menu **Data Karyawan** (data + akun + persetujuan + onboarding + resign).
-3. Management/Manager/HRD bisa mengirim **Broadcast** dengan wajib konfirmasi; karyawan membaca **Panduan** (Peraturan SN, SOP) dari folder Google Drive.
+3. Owner/Manager/HRD bisa mengirim **Broadcast** dengan wajib konfirmasi; karyawan membaca **Panduan** (Peraturan SN, SOP) dari folder Google Drive.
 4. Karyawan baru menjalani **Onboarding** di aplikasi sampai SPK ditandatangani.
 
 ## 2. Peran dan akses
-Label "Owner" tampil sebagai **Management** (P14u). Peran baru **crew** (tampil "Team Outlet").
+Peran pengelola tetap tampil **Owner** (label "Owner" dibatalkan owner 5 Des karena bisa salah tafsir). Peran baru **crew** (tampil "Team Outlet").
 
-| Aksi | Management | Manager | HRD | Crew |
+| Aksi | Owner | Manager | HRD | Crew |
 |---|---|---|---|---|
 | Masuk Team Outlet (Beranda, Pengumuman, Panduan, Data diri, Onboarding) | ✓ | ✓ | ✓ | ✓ |
 | Data Karyawan: lihat daftar/detail | ✓ | ✓ (tanpa NIK, KK, rekening) | ✓ | – |
@@ -34,7 +34,7 @@ Tetap. "Belum terdaftar? Klik di sini" → masuk Google → form **Daftar karyaw
 ### 3.2 Siapa boleh punya akun
 - Karyawan **Tampil di Web** yang punya email di data karyawan: akun otomatis siap (undangan dibuat sistem saat impor/persetujuan). Saat pertama masuk Google, langsung masuk Team Outlet.
 - Gmail yang **belum dikenal**: tetap bisa masuk Google, tetapi akunnya berstatus **pendaftar**: hanya melihat layar **Hubungkan akun** atau **Daftar karyawan baru**. Tidak bisa membaca data apa pun sampai HRD menyetujui.
-- Ini mengubah aturan sekarang (Gmail tak diundang ditolak). Pengelola (Management, Manager, HRD, Inventory, Purchasing, Logistik) tetap lewat undangan seperti sekarang.
+- Ini mengubah aturan sekarang (Gmail tak diundang ditolak). Pengelola (Owner, Manager, HRD, Inventory, Purchasing, Logistik) tetap lewat undangan seperti sekarang.
 - Akses dicabut (resign, Cabut akses) → sesi langsung berakhir (pola `periksa_token` yang ada).
 - Batas sesi 1 hari sama dengan pengelola.
 
@@ -49,7 +49,7 @@ Empat langkah (Data kerja, Data diri, Rekening, Foto) → **Kirim data** → sta
 ### 4.1 Data
 Satu karyawan = satu baris, kolom mengikuti `Master_Karyawan` (lihat `struktur-master-hr.md`): ID (format lama, mis. `3-12`), nama lengkap/panggilan, outlet, jabatan (Staff, SPV, Wakil SPV, Kasir), Tampil di Web, Wajib absen, tarif/jam khusus, setor tunai tetap, skema manual, tgl tercatat, status onboarding, data diri (NIK, KK, tempat/tgl lahir, alamat, jenis kelamin, ukuran seragam), rekening (bank/e-wallet, nomor, atas nama, ShopeePay/GoPay/OVO), foto karyawan + foto KTP, tgl keluar + jenis resign, menggantikan ID, catatan.
 
-- **Data rahasia** (NIK, KK, nomor rekening/e-wallet, foto KTP) disimpan terpisah dengan akses paling ketat; di layar tampil 4 digit akhir. Hanya Management/HRD (kelak Finance: rekening) yang bisa membuka penuh, dan tiap buka tercatat.
+- **Data rahasia** (NIK, KK, nomor rekening/e-wallet, foto KTP) disimpan terpisah dengan akses paling ketat; di layar tampil 4 digit akhir. Hanya Owner/HRD (kelak Finance: rekening) yang bisa membuka penuh, dan tiap buka tercatat.
 - Foto karyawan/KTP di penyimpanan privat Supabase (jumlah kecil). R2 (K8) diputuskan saat M4 untuk selfie absen.
 - **Riwayat perubahan**: setiap ubah data tercatat (siapa, kapan, dari → ke), tampil di detail (pengganti `Master_Log`).
 
@@ -68,20 +68,20 @@ Mengikuti Opsi A tanpa bagian yang menunggu modul lain:
 - **Kartu shift + tombol Absen** dan **Tim hari ini** baru muncul di M4. Selama itu tombol **Absen (Apps Script)** membuka Web App lama. **Pengajuan saya** muncul di M2; selama itu tautan ke Apps Script.
 
 ### 4.4 Impor awal (hari-H)
-- Layar **Impor data karyawan** (Management, sekali pakai): unggah CSV hasil ekspor tab `Master_Karyawan`, pratinjau, temuan (email kosong/ganda/bukan Gmail, ID ganda), lalu Impor. Data pribadi langsung dari laptop Management ke aplikasi; PM tidak memegang berkasnya.
+- Layar **Impor data karyawan** (Owner, sekali pakai): unggah CSV hasil ekspor tab `Master_Karyawan`, pratinjau, temuan (email kosong/ganda/bukan Gmail, ID ganda), lalu Impor. Data pribadi langsung dari laptop Owner ke aplikasi; PM tidak memegang berkasnya.
 - Semua baris diimpor (aktif dan resign, untuk riwayat), akun hanya disiapkan untuk **Tampil di Web** dengan email valid (34 per 4 Des). Email bermasalah masuk daftar "Perlu dicek HRD".
 - Setelah impor, layar terkunci (bisa dibuka ulang oleh PM lewat migrasi bila perlu ulang).
 
 ## 5. Komunikasi
 
 ### 5.1 Broadcast (mockup `bclist`, `bcbuat`, `umum`, `umumbaca`, `wajibbuka`)
-- Pengirim: Management, Manager, HRD. Penerima: semua / per outlet / per jabatan. Hanya di aplikasi, tanpa WhatsApp. Lampiran foto/PDF opsional.
+- Pengirim: Owner, Manager, HRD. Penerima: semua / per outlet / per jabatan. Hanya di aplikasi, tanpa WhatsApp. Lampiran foto/PDF opsional.
 - **Wajib konfirmasi** + batas tanggal: saat aplikasi dibuka muncul jendela "Wajib dibaca" (boleh Nanti); tombol konfirmasi aktif setelah isi digulir sampai akhir; jam tercatat.
 - **Absen pulang tertahan** sampai konfirmasi (K18): aturannya disiapkan sebagai fungsi server `ada_wajib_belum_konfirmasi`, dipakai saat Absen pindah ke aplikasi (M4). Selama absen masih di Apps Script, yang berlaku hanya jendela pengingat.
 - Status: **Terkirim** (tanpa wajib), **Belum konfirmasi**, **Sudah konfirmasi**, dengan ikon. Tabel Broadcast: Judul, Penerima, Dikirim, Konfirmasi (n/total), Status, **Ingatkan** (memunculkan jendela lagi di HP yang belum).
 
 ### 5.2 Dokumen dan Panduan (mockup `dok`, `dokatur`, `panduan`, `panduanbaca`)
-- Sumber: **satu folder Google Drive privat** berisi Google Docs; subfolder = kategori (Peraturan SN, SOP Outlet, SOP CK, Panduan aplikasi). Dibaca oleh **akun robot Google** (Pelihat saja). Management membuat akun robot sekali (dipandu PM); kuncinya disimpan sebagai rahasia server.
+- Sumber: **satu folder Google Drive privat** berisi Google Docs; subfolder = kategori (Peraturan SN, SOP Outlet, SOP CK, Panduan aplikasi). Dibaca oleh **akun robot Google** (Pelihat saja). Owner membuat akun robot sekali (dipandu PM); kuncinya disimpan sebagai rahasia server.
 - Sinkron: tombol **Sinkron sekarang** + otomatis **seminggu sekali** (Senin 06.00 WIB). Dokumen baru muncul berstatus "Baru · belum diatur" dan belum tampil ke karyawan sampai HRD mengatur.
 - Isi Docs disimpan sebagai teks rapi (judul, paragraf, daftar, tabel sederhana, gambar) dan tampil dengan huruf aplikasi; isi bisa dicari.
 - Atur per dokumen: Berlaku untuk (semua / outlet / jabatan), Wajib dibaca, Ikut onboarding. Bila dokumen wajib berubah, HRD memilih **Perubahan kecil** (tanpa konfirmasi ulang) atau **Perubahan penting** (semua penerima konfirmasi ulang) + catatan "Yang berubah".
@@ -119,6 +119,6 @@ Absen, jadwal, freelance (M4); Perizinan/Banding/Kompensasi (M2); Lapor kerusaka
 | No | Hal | Usulan PM |
 |---|---|---|
 | T1 | Gmail tak dikenal boleh masuk sebagai pendaftar (bukan ditolak) | **Diputuskan**: Ya, wajib untuk Hubungkan akun dan Daftar baru |
-| T2 | Impor awal lewat layar unggah CSV oleh Management | **Diputuskan**: Ya, data pribadi tidak lewat PM |
+| T2 | Impor awal lewat layar unggah CSV oleh Owner | **Diputuskan**: Ya, data pribadi tidak lewat PM |
 | T3 | Manager boleh melihat Data Karyawan tanpa data rahasia | **Diputuskan**: Ya |
 | T4 | Beranda M1 menampilkan tombol ke Absen Apps Script sampai M4 | **Diputuskan**: Ya |

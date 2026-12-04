@@ -1,5 +1,7 @@
 # P14u: maskot tanpa noda putih + label "Owner" menjadi "Management"
 
+> **Revisi owner 5 Des 2026:** bagian 2 (label Management) **dibatalkan**, label tetap "Owner" karena bisa salah tafsir. Yang dipakai hanya bagian 1 (maskot) ditambah logo besar bersih.
+
 > Dibuat PM 4 Des 2026 atas feedback owner (mockup HRD) + keputusan owner "2 A". Perbaikan kecil, hanya ke Staging.
 
 ## 1. Maskot
