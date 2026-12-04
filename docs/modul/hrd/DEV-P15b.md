@@ -10,6 +10,10 @@ P15a `23740be` digabung ke `codex/p15b`. Skema awal P15b dipush di `e2d8fc2`. Ke
 - Komunikasi tersedia di menu Head Office. Dashboard mempertahankan susunan kartu P15a.
 - Daftar Head Office memakai `TabelCK`, `BilahFilter` dan pagination CK. Kartu daftar HP mengikuti Data Karyawan P15a. Kotak masuk Pengumuman dan daftar kategori Panduan memakai pola mockup. Form memakai `kartuIsian` dan `BilahAksi`. Kartu progres mengambil gradien dari Beranda CK. SPK memakai `LembarCetak` dengan kepala HRD.
 
+## K19 · Nama peran menurut konteks
+
+Masuk mengarahkan pengguna ke HRD. Kebijakan Privasi menyebut Management sebagai pengelola undangan dan kontak perusahaan. Pada kotak masuk dan detail Pengumuman, pengirim dengan peran internal `owner` tampil sebagai Management. Daftar Broadcast dan Dokumen Head Office memakai kolom penerima atau sasaran, sehingga tidak menampilkan nama peran pengirim. Label peran global, Pengguna, cetakan, Penjualan, dan pesan database tetap memakai Owner. K19 tidak memerlukan migrasi.
+
 ## Sisa untuk PM
 
 - Management membuat service account Google Cloud, mengaktifkan Drive API dan Docs API, lalu membagikan folder sumber sebagai **Pelihat** kepada akun tersebut. Susun subfolder Peraturan SN, SOP Outlet, SOP CK, Panduan aplikasi, dan Template. Terbitkan satu dokumen Template SPK dengan lima kolom isian dan tanda tangan HRD yang sudah tercetak.

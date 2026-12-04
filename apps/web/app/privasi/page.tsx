@@ -22,7 +22,7 @@ export default function Privasi() {
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Akses dan penyimpanan</h2>
         <p>
-          Pengguna dapat melihat data sesuai perannya. Owner mengelola undangan dan hak akses. Kami menyimpan
+          Pengguna dapat melihat data sesuai perannya. Management mengelola undangan dan hak akses. Kami menyimpan
           data di Supabase wilayah Singapura dan menggunakan enkripsi untuk salinan cadangan.
         </p>
         <p>
@@ -33,7 +33,7 @@ export default function Privasi() {
       </section>
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Pencabutan akses dan penghapusan data</h2>
-        <p>Hubungi Owner perusahaan untuk meminta agar akses akun Anda dicabut atau data Anda dihapus.</p>
+        <p>Hubungi Management perusahaan untuk meminta agar akses akun Anda dicabut atau data Anda dihapus.</p>
       </section>
       <Link href="/outlet/" className="inline-block text-sm underline">
         Kembali ke Team Outlet

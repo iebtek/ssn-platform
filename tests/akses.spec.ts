@@ -65,7 +65,7 @@ test(
       });
     });
     await google.click();
-    await expect(page.getByText("Akun Google ini belum diundang. Minta Owner mengundangmu.")).toBeVisible();
+    await expect(page.getByText("Akun Google ini belum diundang. Minta HRD mengundangmu.")).toBeVisible();
     await bukti(page, info, "belum-diundang");
     await page.goto("/head-office/");
     await expect(page).toHaveURL(/\/masuk\/$/);
@@ -188,7 +188,7 @@ test("Masuk membedakan Google belum aktif dan gangguan layanan", async ({ page }
   ).toBeVisible();
   await page.route("**/auth/v1/settings", (route) => route.fulfill({ status: 503 }));
   await login.click();
-  await expect(page.getByText("Gagal masuk. Coba lagi atau hubungi Owner.")).toBeVisible();
+  await expect(page.getByText("Gagal masuk. Coba lagi atau hubungi HRD.")).toBeVisible();
 });
 
 const periksaPeran = "**/rest/v1/rpc/peran_saya";

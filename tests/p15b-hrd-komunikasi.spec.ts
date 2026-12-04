@@ -138,6 +138,22 @@ test("P15b · Broadcast wajib digulir sebelum konfirmasi dan pengingat muncul la
     await expect(hrd.getByRole("status").filter({ hasText: "Pengingat terkirim untuk 1 penerima." })).toBeVisible();
     await penerimaKedua.evaluate(() => window.dispatchEvent(new Event("focus")));
     await expect(diingatkan).toBeVisible();
+
+    const owner = await sesiUji("qa-p15b-owner", "owner", true);
+    const judulOwner = "Info dari Management " + kode;
+    sql(`begin;
+      set local role authenticated;
+      select set_config('request.jwt.claim.sub',${literal(owner.user.id)},true);
+      select public.hrd_kirim_broadcast(${literal(JSON.stringify({
+        judul: judulOwner, isi: "Informasi uji", target: "outlet", sasaran: [kode],
+      }))}::jsonb);
+      commit;`);
+    await penerima.goto(outlet + "pengumuman/");
+    const infoOwner = penerima.getByRole("link").filter({ hasText: judulOwner });
+    await expect(infoOwner.getByText("Management", { exact: true })).toBeVisible();
+    await infoOwner.click();
+    await expect(penerima.getByRole("heading", { name: judulOwner, exact: true })).toBeVisible();
+    await expect(penerima.getByText(/^Management · /)).toBeVisible();
   } finally { await Promise.all([admin.close(), crew.close(), crewKedua.close()]); }
 });
 

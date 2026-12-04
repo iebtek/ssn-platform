@@ -10,10 +10,10 @@ import { tujuanDaftar, useAkses } from "./sesi";
 
 const pesan = {
   "sesi-berakhir": "Sesi berakhir karena tidak dipakai 24 jam. Silakan masuk lagi.",
-  belum: "Akun Google ini belum diundang. Minta Owner mengundangmu.",
+  belum: "Akun Google ini belum diundang. Minta HRD mengundangmu.",
   dicabut: "Akses kamu sudah dicabut",
   konfigurasi: "Login Google belum disiapkan di lingkungan ini. Hubungi PM.",
-  gagal: "Gagal masuk. Coba lagi atau hubungi Owner.",
+  gagal: "Gagal masuk. Coba lagi atau hubungi HRD.",
 };
 export default function Masuk() {
   const akses = useAkses();
