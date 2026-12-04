@@ -16,11 +16,11 @@ end $$;
 select pg_temp.akun('owner','owner'), pg_temp.akun('manager','manager'), pg_temp.akun('hrd','hrd'),
   pg_temp.akun('inventory','inventory'),
   pg_temp.akun('crew-a','crew'), pg_temp.akun('crew-b','crew'), pg_temp.akun('crew-spv','crew');
-insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tanggal_keluar) values
-  ('p15b-a',md5('p15b-crew-a')::uuid,'01','Crew Uji A','Staff',null),
-  ('p15b-b',md5('p15b-crew-b')::uuid,'02','Crew Uji B','Kasir',null),
-  ('p15b-spv',md5('p15b-crew-spv')::uuid,'01','SPV Uji','SPV',null),
-  ('p15b-resign',null,'01','Crew Uji Resign','Staff',current_date-1);
+insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tanggal_keluar,tampil_di_web) values
+  ('p15b-a',md5('p15b-crew-a')::uuid,'01','Crew Uji A','Staff',null,true),
+  ('p15b-b',md5('p15b-crew-b')::uuid,'02','Crew Uji B','Kasir',null,true),
+  ('p15b-spv',md5('p15b-crew-spv')::uuid,'01','SPV Uji','SPV',null,true),
+  ('p15b-resign',null,'01','Crew Uji Resign','Staff',current_date-1,false);
 
 create function pg_temp.pakai(alias text) returns void language sql as $$
   select set_config('request.jwt.claim.sub',md5('p15b-' || alias)::uuid::text,true)
@@ -118,6 +118,79 @@ select lives_ok($$select hrd_atur_dokumen(pg_temp.atur('penting'))$$,'HRD terbit
 select pg_temp.pakai('crew-a');
 select is(hrd_panduan('{}')->0->>'dikonfirmasi',null,'Perubahan penting meminta konfirmasi lagi');
 select is(jsonb_array_length(hrd_panduan('{}')),1,'Template tak masuk panduan');
+
+reset role;
+select is((select schedule from cron.job where jobname = 'hrd-sinkron-dokumen'), '0 23 * * 0',
+  'Jadwal sinkron Senin 06.00 WIB');
+select ok(not has_function_privilege('authenticated','hrd.jalankan_sinkron_dokumen()','EXECUTE'),
+  'Jadwal sinkron tidak bisa dipicu langsung oleh akun web');
+insert into contoh select 'template',id from hrd.dokumen where drive_id='uji-Template';
+set local role authenticated;
+select pg_temp.pakai('hrd');
+select lives_ok($$select hrd_atur_dokumen(jsonb_build_object(
+  'id',d->>'id','versi_terbaru_id',d->>'versi_terbaru_id','target','semua'))
+  from jsonb_array_elements(hrd_daftar_dokumen('{}')) d where d->>'id' = (select id::text from contoh where nama='template')$$,
+  'HRD mengaktifkan template SPK');
+reset role;
+
+insert into hrd.pengajuan_data(pengaju_id, karyawan_id, jenis, data)
+select akun_id,id,'daftar_baru','{}' from hrd.karyawan where id in ('p15b-a','p15b-b');
+update hrd.pengajuan_data set status = 'Disetujui', diperiksa_pada = now() - interval '6 days'
+where karyawan_id in ('p15b-a','p15b-b');
+select is((select count(*) from hrd.onboarding_langkah where karyawan_id = 'p15b-a'),7::bigint,
+  'Persetujuan pendaftaran membuat tujuh langkah');
+update hrd.pengajuan_data set status = 'Disetujui' where karyawan_id = 'p15b-a';
+select is((select count(*) from hrd.onboarding_langkah where karyawan_id = 'p15b-a'),7::bigint,
+  'Persetujuan ulang tidak menggandakan langkah');
+
+set local role authenticated;
+select pg_temp.pakai('crew-a');
+select is(jsonb_array_length(hrd_onboarding_saya('{}')->'langkah'),7,'Karyawan melihat tujuh langkah miliknya');
+select throws_ok($$select hrd_daftar_onboarding('{}')$$,'42501','AKSES_DITOLAK','Crew biasa tidak membaca daftar petugas');
+select throws_ok($$select hrd_centang_onboarding('{"id":"p15b-a","langkah":5}')$$,
+  '42501','AKSES_DITOLAK','Crew biasa tidak mencentang seragam sendiri');
+select is(hrd_pratinjau_spk('{}')->'kolom'->>'id','p15b-a','Template berisi identitas karyawan dari sesi');
+select pg_temp.pakai('crew-spv');
+select is(hrd_pratinjau_spk('{}'),null,'Karyawan tanpa onboarding tidak menerima template SPK');
+select is(jsonb_array_length(hrd_daftar_onboarding('{}')),1,'SPV melihat onboarding outlet sendiri');
+select lives_ok($$select hrd_centang_onboarding('{"id":"p15b-a","langkah":5}')$$,
+  'SPV boleh mencentang seragam di outlet sendiri');
+select throws_ok($$select hrd_centang_onboarding('{"id":"p15b-b","langkah":5}')$$,
+  '42501','AKSES_DITOLAK','SPV tidak mencentang seragam outlet lain');
+select throws_ok($$select hrd_centang_onboarding('{"id":"p15b-a","langkah":6}')$$,
+  '42501','AKSES_DITOLAK','SPV tidak mencentang Meeting');
+select pg_temp.pakai('manager');
+select throws_ok($$select hrd_daftar_onboarding('{}')$$,'42501','AKSES_DITOLAK','Manager tidak membaca daftar petugas');
+select pg_temp.pakai('hrd');
+select is(jsonb_array_length(hrd_daftar_onboarding('{}')),2,'HRD melihat seluruh outlet');
+select ok((hrd_daftar_onboarding('{}')->0->>'pengingat')::boolean,'Permulaan enam hari lalu memicu tanda pengingat');
+select lives_ok($$select hrd_centang_onboarding('{"id":"p15b-a","langkah":6}')$$,'HRD boleh mencentang Meeting');
+select pg_temp.pakai('owner');
+select lives_ok($$select hrd_centang_onboarding('{"id":"p15b-a","langkah":7}')$$,'Management boleh mencentang Grup WA');
+
+reset role;
+create function pg_temp.uji_persetujuan_p15a() returns setof text language plpgsql as $$
+declare
+  akun uuid := md5('p15b-pelamar')::uuid;
+  pengajuan uuid;
+  karyawan text;
+begin
+  if to_regprocedure('public.hrd_periksa_pengajuan(jsonb)') is null then
+    return query select skip('RPC persetujuan P15a belum ada pada fondasi skema awal', 2);
+    return;
+  end if;
+  insert into auth.users(id,email,raw_app_meta_data)
+    values (akun,'p15b-pelamar-fiktif' || chr(64) || 'gmail.com','{"provider":"google"}');
+  perform set_config('request.jwt.claim.sub',akun::text,true);
+  return next throws_ok($tes$select hrd_pengumuman('{}')$tes$,'42501','AKSES_DITOLAK','Pendaftar P15a tidak membaca pengumuman');
+  perform public.hrd_ajukan_data('{"jenis":"daftar_baru","outlet_id":"01","isi":{"nama_lengkap":"Pelamar Uji P15b","jabatan":"Staff"}}');
+  select id into strict pengajuan from hrd.pengajuan_data where pengaju_id = akun;
+  perform pg_temp.pakai('hrd');
+  karyawan := public.hrd_periksa_pengajuan(jsonb_build_object('id',pengajuan,'setuju',true));
+  return next is((select count(*) from hrd.onboarding_langkah where karyawan_id = karyawan),7::bigint,
+    'RPC persetujuan P15a memulai tujuh langkah untuk karyawan yang baru dibuat');
+end $$;
+select * from pg_temp.uji_persetujuan_p15a();
 
 select * from finish();
 rollback;
