@@ -12,10 +12,12 @@
 
 ## Setelan AI di Staging untuk Owner
 
-1. Pilih proyek **ssn-staging** di Dashboard Supabase. Terapkan migrasi P14b sesuai alur rilis dan deploy Edge Function `nota-baca` dari cabang yang disetujui.
-2. Untuk mencoba alur dengan data uji, buka **Edge Functions → Secrets**. Tambahkan setelan `NOTA_AI_MODE` dengan nilai `contoh`. Hasil baca, termasuk riwayatnya, diberi label **Contoh**.
-3. Untuk mengakhiri mode contoh, hapus setelan `NOTA_AI_MODE`. Bila akan mencoba layanan asli, Owner menambahkan rahasia server `ANTHROPIC_API_KEY` melalui halaman yang sama. Nilainya disimpan langsung di Dashboard.
-4. Buka satu Faktur uji dan pilih **Baca ulang** bila pembacaan sebelumnya gagal. Staging tanpa mode Contoh dan tanpa konfigurasi penyedia menampilkan **Nota belum terbaca**.
+1. Di Dashboard Supabase, buka **Account → Access Tokens** dan pilih **Generate new token**. Beri nama yang mudah dikenali dan pilih proyek **ssn-staging**. Beri akses baca dan tulis untuk **Edge Functions** dan **Edge function secrets**. Bila token ini juga mengganti token alur Auth Staging, sertakan akses baca **Project settings** dan akses baca dan tulis **Auth config**. Buat dan salin token. [Panduan token Supabase](https://supabase.com/docs/guides/platform/personal-access-tokens)
+2. Di repositori GitHub, buka **Settings → Secrets and variables → Actions → Secrets**. Pilih **New repository secret**, isi nama `SUPABASE_ACCESS_TOKEN`, tempel token ke kolom **Secret**, lalu pilih **Add secret**. Bila nama itu sudah ada dan token perlu diperbarui, pilih **Update** pada entri tersebut. [Panduan secret GitHub Actions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)
+3. Sesudah migrasi Staging berhasil, workflow men-deploy `nota-baca` lalu menyetel `NOTA_AI_MODE=contoh`. Hasil baca dan riwayatnya berlabel **Contoh**. Jika token kosong, langkah deploy dilewati dengan peringatan setelah migrasi.
+4. Saat siap mencoba layanan asli, minta PM menghapus langkah yang menyetel mode Contoh agar deploy berikutnya tidak mengaktifkannya kembali. Di proyek **ssn-staging**, buka **Edge Functions → Secrets**, hapus `NOTA_AI_MODE`, lalu pasang `ANTHROPIC_API_KEY` lewat Dashboard. Buka Faktur uji dan pilih **Baca ulang** bila pembacaan sebelumnya gagal. Staging tanpa mode Contoh dan tanpa konfigurasi penyedia menampilkan **Nota belum terbaca**.
+
+Kedua workflow memakai CLI Supabase 3.4.0 dari lockfile yang sama dengan CI. Deploy Prod berjalan setelah migrasi di bawah gerbang `PROD_AKTIF`, memakai token Prod yang sudah dipisah sebagai `SUPABASE_PROD_ACCESS_TOKEN`. Mode Contoh hanya disetel di Staging.
 
 Acuan integrasi [Claude Messages API](https://platform.claude.com/docs/en/api/http/messages), [Supabase Edge Background Tasks](https://supabase.com/docs/guides/functions/background-tasks) dan [Supabase Edge Function Secrets](https://supabase.com/docs/guides/functions/secrets).
 
