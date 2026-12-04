@@ -108,6 +108,8 @@ select pg_temp.pakai('hrd');
 select lives_ok($$select hrd_atur_dokumen(pg_temp.atur('kecil'))$$,'HRD terbitkan perubahan kecil');
 select pg_temp.pakai('crew-a');
 select ok(hrd_panduan('{}')->0->>'dikonfirmasi' is not null,'Perubahan kecil mempertahankan konfirmasi');
+reset role;
+select ok(not hrd.ada_wajib_belum_konfirmasi('p15b-a'),'Perubahan kecil tidak membuka bacaan wajib lagi');
 
 reset role;
 select hrd_simpan_sinkron_dokumen(pg_temp.dok('Aturan baru'));
@@ -175,10 +177,6 @@ declare
   pengajuan uuid;
   karyawan text;
 begin
-  if to_regprocedure('public.hrd_periksa_pengajuan(jsonb)') is null then
-    return query select skip('RPC persetujuan P15a belum ada pada fondasi skema awal', 2);
-    return;
-  end if;
   insert into auth.users(id,email,raw_app_meta_data)
     values (akun,'p15b-pelamar-fiktif' || chr(64) || 'gmail.com','{"provider":"google"}');
   perform set_config('request.jwt.claim.sub',akun::text,true);
@@ -191,6 +189,48 @@ begin
     'RPC persetujuan P15a memulai tujuh langkah untuk karyawan yang baru dibuat');
 end $$;
 select * from pg_temp.uji_persetujuan_p15a();
+
+reset role;
+select ok(not has_function_privilege('authenticated','hrd.ada_wajib_belum_konfirmasi(text)','EXECUTE'),
+  'Pemeriksaan bacaan bukan RPC terbuka bagi pengguna');
+select ok(hrd.ada_wajib_belum_konfirmasi('p15b-spv'),'Broadcast wajib yang belum dikonfirmasi menahan');
+select ok(hrd.ada_wajib_belum_konfirmasi('p15b-a'),'Perubahan penting Panduan menahan meskipun Broadcast sudah dikonfirmasi');
+select ok(not hrd.ada_wajib_belum_konfirmasi('tidak-ada'),'Tidak ada bacaan wajib bagi ID yang tidak terdaftar');
+
+create function pg_temp.permohonan_spk() returns jsonb language sql as $$
+  select (hrd_pratinjau_spk('{}') - 'isi') || '{"dibaca":true,"perangkat":"Browser QA","png":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aN6kAAAAASUVORK5CYII="}'
+$$;
+update hrd.dokumen_versi set isi = '[{"jenis":"judul","tingkat":1,"teks":"SPK {{nama}}"},
+ {"jenis":"daftar","butir":["{{outlet}}","{{jabatan}}"]},{"jenis":"tabel","baris":[["{{id}}","{{tgl_mulai}}"]]}]'
+where id = (select versi_tampil_id from hrd.dokumen where drive_id='uji-Template');
+set local role authenticated;
+select pg_temp.pakai('crew-a');
+select throws_ok($$select hrd_tandatangani_spk(pg_temp.permohonan_spk() || '{"dibaca":false}')$$,
+  'P0001','SPK_BELUM_DIBACA','Centang membaca wajib di server');
+select throws_ok($$select hrd_tandatangani_spk(pg_temp.permohonan_spk() || '{"png":"bukan-png"}')$$,
+  'P0001','PNG_TIDAK_VALID','Basis gambar divalidasi');
+select throws_ok($$select hrd_tandatangani_spk(pg_temp.permohonan_spk() || '{"kolom":{"id":"p15b-b"}}')$$,
+  'P0001','SPK_SUDAH_BERUBAH','RPC menolak identitas yang berbeda dari tampilan server');
+select set_config('p15b.permohonan_spk', pg_temp.permohonan_spk()::text, true);
+select throws_ok($$select hrd_tandatangani_spk(pg_temp.permohonan_spk() || jsonb_build_object('png',repeat('A',273072)))$$,
+  'P0001','PNG_TIDAK_VALID','PNG lebih dari 200 KB ditolak sebelum dekode');
+select lives_ok($$select hrd_tandatangani_spk(pg_temp.permohonan_spk() ||
+  '{"isi":[{"jenis":"paragraf","teks":"SPK palsu"}]}')$$,'Crew menandatangani SPK sendiri');
+select throws_ok($$select hrd_tandatangani_spk(current_setting('p15b.permohonan_spk')::jsonb)$$,
+  'P0001','SPK_SUDAH_DITANDATANGANI','Pengiriman ulang tidak mengganti SPK yang sudah ditandatangani');
+select is(hrd_spk_saya('{}')->'isi'->0->>'teks','SPK Crew Uji A','Isi final dibentuk server dari template');
+select is(hrd_spk_saya('{}')->'isi'->2->'baris'->0->>0,'p15b-a','Perubahan data dalam tabel template ikut tersimpan');
+select throws_ok($$update hrd.spk set perangkat='Ubah'$$,'42501',null,'Crew tidak dapat mengubah SPK');
+select throws_ok($$delete from hrd.spk$$,'42501',null,'Crew tidak dapat menghapus SPK');
+select pg_temp.pakai('crew-b');
+select is(hrd_spk_saya('{"karyawan":"p15b-a"}'),null,'Crew lain tidak membaca SPK milik karyawan lain');
+select pg_temp.pakai('hrd');
+select throws_ok($$select hrd_tandatangani_spk('{}')$$,'42501','AKSES_DITOLAK','HRD tidak dapat menandatangani atas nama crew');
+reset role;
+select ok(sidik = extensions.digest(convert_to(isi::text,'UTF8') || tanda_tangan,'sha256'),
+  'Sidik cocok dengan isi final dan byte PNG') from hrd.spk where karyawan_id='p15b-a';
+select ok(sidik <> extensions.digest(convert_to((isi || '["ubah"]'::jsonb)::text,'UTF8') || tanda_tangan,'sha256'),
+  'Perubahan isi membuat sidik berbeda') from hrd.spk where karyawan_id='p15b-a';
 
 select * from finish();
 rollback;
