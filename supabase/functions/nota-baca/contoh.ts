@@ -1,4 +1,4 @@
-import type { HasilNota } from "../../../packages/domain/src/nota.ts";
+import type { HasilNota } from "./nota.ts";
 
 export const notaContoh: HasilNota = {
   total: 679000,

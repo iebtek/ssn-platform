@@ -184,7 +184,7 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, dan hanya SPV outlet 
 
     await hrd.goto(dokumen);
     if (!process.env.P15B_EDGE) {
-      // CI tidak menjalankan Edge Runtime. Respons fungsi Google contoh diisolasi, simpan tetap ke database nyata.
+      // Pada uji tanpa Edge, respons fungsi Google contoh diisolasi dan penyimpanan memakai database nyata.
       await hrd.route("**/functions/v1/dokumen-sinkron", (route) => {
         const headers = {
           "access-control-allow-origin": "*",
@@ -199,6 +199,8 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, dan hanya SPV outlet 
     await hrd.getByRole("button", { name: "Sinkron sekarang" }).click();
     await expect(hrd.getByRole("status").filter({ hasText: "Sinkron selesai." })).toBeVisible();
     if (process.env.P15B_EDGE) {
+      await hrd.getByRole("searchbox", { name: "Cari judul" }).fill("Template SPK");
+      await expect(hrd.getByRole("row").filter({ hasText: "Template SPK" })).toBeVisible();
       simpanContoh(doc, judul, "Peraturan SN", isi, kode);
       await hrd.reload();
     }
@@ -243,7 +245,9 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, dan hanya SPV outlet 
     await expect(karyawan.getByRole("status").filter({ hasText: "Konfirmasi tercatat" })).toBeVisible();
 
     // Template yang sama dipakai di semua proyek agar tes paralel tidak menerbitkan template ganda.
-    simpanContoh("contoh-template", "Template SPK", "Template", ["Surat Perjanjian Kerja", "{{nama}} · {{jabatan}} · {{outlet}} · {{tgl_mulai}} · {{id}}"]);
+    if (!process.env.P15B_EDGE) {
+      simpanContoh("contoh-template", "Template SPK", "Template", ["Surat Perjanjian Kerja", "{{nama}} · {{jabatan}} · {{outlet}} · {{tgl_mulai}} · {{id}}"]);
+    }
     sql("update hrd.dokumen set versi_tampil_id=versi_terbaru_id,versi_konfirmasi_id=versi_terbaru_id where drive_id='contoh-template';");
     await karyawan.goto(outlet + "onboarding/");
     await expect(karyawan.getByRole("list", { name: "Langkah onboarding" }).getByRole("listitem")).toHaveCount(7);

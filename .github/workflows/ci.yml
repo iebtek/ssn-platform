@@ -105,6 +105,7 @@ jobs:
         env:
           PW_SPECS: ${{ steps.scope.outputs.specs }}
           NOTA_AI_MODE: contoh
+          P15B_EDGE: "1"
         run: node scripts/ci/playwright.mjs
         if: steps.scope.outputs.web == 'true'
       - name: Uji aplikasi lama tanpa alamat
