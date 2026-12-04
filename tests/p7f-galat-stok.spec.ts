@@ -1,4 +1,5 @@
 import { klikAksiBilah } from "./bilah-aksi";
+import { dataFotoNotaUji } from "./p14b-nota-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { sesiUji } from "./local-auth.mjs";
@@ -36,6 +37,7 @@ async function contoh() {
   return {
     rpc,
     bahan,
+    notaUji: () => dataFotoNotaUji(sesi.access_token),
     terbuang: (data: Parameters<typeof terbuangDenganFoto>[1]) =>
       terbuangDenganFoto(Object.assign(call, { foto: (path: string) => unggahFotoUji(url, sesi, path) }), data),
   };
@@ -126,11 +128,12 @@ test("P7f · foto wajib hilang per barang dan rincian stok minus tetap terbaca",
 });
 
 test("P7f · pesan stok minus saat Void Faktur dan Opname muat di layar", async ({ page }) => {
-  const { bahan, rpc, terbuang } = await contoh();
+  const { bahan, rpc, terbuang, notaUji } = await contoh();
   const tepung = await bahan("[Contoh] Tepung Void", "F");
   const gula = await bahan("[Contoh] Gula Void", "O");
   const pemasok = await rpc("simpan_supplier", { nama: "[Contoh] Pemasok " + tepung.sku, telepon: "0".repeat(10) });
   const faktur = await rpc("simpan_faktur", {
+    ...await notaUji(),
     tanggal: "2026-01-10", supplier_id: pemasok,
     baris: [{ bahan_id: tepung.id, satuan: "g", qty: 100, harga_satuan: 10 }],
   });

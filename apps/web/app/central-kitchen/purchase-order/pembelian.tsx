@@ -7,8 +7,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { galatKoneksiCK, jalankanCK } from "@ssn/db";
-import { formatNumber, invoiceSubtotal, parseNonNegativeNumber, purchaseOrder } from "@ssn/domain";
-import { bolehKelolaPembelian } from "@ssn/domain/peran";
+import { cocokkanNota, type HasilNota, formatNumber, invoiceSubtotal, parseNonNegativeNumber, purchaseOrder } from "@ssn/domain";
+import { bolehKelolaPembelian, labelPeran } from "@ssn/domain/peran";
 import { useAkses } from "../../masuk/sesi";
 import { Card } from "../../gaya/b/_ui/card";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
@@ -18,7 +18,10 @@ import { KepalaDetail } from "../_bersama/kepala-detail";
 import { Daftar } from "./daftar";
 import { formHalaman } from "../_bersama/kelas-tabel";
 
-import { bisaFaktur, aksiDok, hariIni, hapusDraf, barisDok, barisPO, katalog, daftarPO as ambilPO, masterPembelian, periksaKirimPO, type AksiDok, type Baris, type Dok, type Jenis, type Katalog } from "./data";
+import { bisaFaktur, aksiDok, hariIni, hapusDraf, barisDok, barisPO, katalog, daftarPO as ambilPO, masterPembelian, periksaKirimPO, statusNotaFaktur, type AksiDok, type Baris, type Dok, type Jenis, type Katalog } from "./data";
+
+import { bacaNota, storageNota } from "../faktur-pembelian/data-nota";
+import { unggahNota } from "../faktur-pembelian/foto-nota";
 
 const IsianPembelian = lazy(() => import("./isian-pembelian"));
 
@@ -151,6 +154,10 @@ function usePembelian({
   const batal = useRef<HTMLButtonElement>(null);
   const baca = layar === "detail";
   const dariPO = faktur && !!dok.po;
+  const [memprosesFoto, setMemprosesFoto] = useState(false);
+  const [hasilNota, setHasilNota] = useState<{ foto: string[]; hasil: HasilNota | null; contoh?: boolean }>();
+  const notaAktif = hasilNota && hasilNota.foto === dok.fotoNota ? hasilNota : undefined;
+  const fotoSementara = useRef(new Set<string>());
   const status = faktur ? ["Draf", "Diterima", "Void"] : ["Draf", "Menunggu", "Diproses", "Diterima", "Void"];
   const penerimaan = hitungPenerimaan(rows);
   const petunjuk = pesanValidasiPenerimaan(dariPO, penerimaan);
@@ -246,6 +253,35 @@ function usePembelian({
     return () => { aktif = false; };
   }, [dalamForm, versiPemilih, sesi]);
 
+  const segarkanNota = useEffectEvent(async (aktif: () => boolean) => {
+    const ids = (data?.daftar ?? []).filter((d) => d.status === "Diterima" && d.statusBayar === "menunggu_baca").map((d) => d.id);
+    if (!ids.length) return;
+    try {
+      const status = await statusNotaFaktur(ids);
+      if (!aktif()) return;
+      const terapkan = (d: Dok) => {
+        const baru = d.statusBayar === "menunggu_baca" ? status.get(d.id) : undefined;
+        return baru && baru.statusBayar !== "menunggu_baca" ? { ...d, ...baru } : d;
+      };
+      setData((lama) => lama && { ...lama, daftar: lama.daftar.map(terapkan) });
+      setDok(terapkan);
+    } catch {
+      // Pembacaan berlanjut di server. Periksa lagi saat halaman masih terbuka.
+    }
+  });
+  const adaMenungguNota = faktur && !!data?.daftar.some((d) => d.status === "Diterima" && d.statusBayar === "menunggu_baca");
+  useEffect(() => {
+    if (!adaMenungguNota) return;
+    let aktif = true;
+    let timer: number;
+    async function periksa() {
+      if (!document.hidden && !kunci.current) await segarkanNota(() => aktif);
+      if (aktif) timer = window.setTimeout(() => void periksa(), 2000);
+    }
+    timer = window.setTimeout(() => void periksa(), 1500);
+    return () => { aktif = false; window.clearTimeout(timer); };
+  }, [adaMenungguNota]);
+
   const terapkanDetailSegar = useEffectEvent((awal: Dok, d: Dok, items: Baris[]) => {
     if (layar !== "detail" || dialog || kunci.current || dok !== awal) return;
     setDok(d);
@@ -316,18 +352,21 @@ function usePembelian({
     setPesan("");
   }
   function baris(id: string, update: Partial<Baris>) {
-    setRows((rr) =>
-      rr.map((b) =>
-        b.bahan === id
-          ? {
-              ...b,
-              nilaiTersimpan: undefined,
-              hargaAsli: "harga" in update || "nominal" in update ? undefined : b.hargaAsli,
-              ...update,
-            }
-          : b,
-      ),
-    );
+    setRows((rr) => rr.map((b) => {
+      if (b.bahan !== id) return b;
+      const hargaDiisi = "harga" in update || "nominal" in update;
+      const berikut = {
+        ...b,
+        nilaiTersimpan: undefined,
+        hargaAsli: hargaDiisi ? undefined : b.hargaAsli,
+        ...update,
+        ...(hargaDiisi ? { dariNota: false, hargaManual: true } : {}),
+      };
+      if (faktur && !pilihPO && notaAktif && (berikut.satuan !== b.satuan || berikut.bahan !== b.bahan)) {
+        return isiDariNota([{ ...berikut, hargaManual: false }], notaAktif.hasil, true)[0];
+      }
+      return berikut;
+    }));
     setGalat("");
     setPesan("");
   }
@@ -360,6 +399,11 @@ function usePembelian({
     if (!aksi) setCalon(undefined);
   }
   function kembali() {
+    if (fotoSementara.current.size) {
+      const buang = [...fotoSementara.current];
+      fotoSementara.current.clear();
+      void storageNota().remove(buang);
+    }
     setLayar("daftar");
     setGalat("");
     setPesan("");
@@ -436,6 +480,7 @@ function usePembelian({
     setPilihPO(pakaiPO);
     ubah({ po: "", supplier: "" });
     setRows([]);
+    if (!pakaiPO && dok.fotoNota?.length) kerjaFoto(() => bacaUntukForm(dok.fotoNota!, false));
   }
   function sumber(id: string) {
     void kerja(async () => {
@@ -450,6 +495,61 @@ function usePembelian({
       }
     }, () => sumber(id), false);
   }
+  function isiDariNota(items: Baris[], hasil: HasilNota | null, paksa = false) {
+    const info = cocokkanNota(items.map((b) => ({
+      id: b.bahan, nama: katalogIsian?.bahan.find((m) => m.id === b.bahan)?.nama ?? "",
+      satuan: b.satuan, jumlah: 1, harga: null,
+    })), hasil);
+    return items.map((b) => {
+      const harga = info.baris.find((item) => item.id === b.bahan)?.hargaNota;
+      if (b.hargaManual || (!paksa && b.nilaiTersimpan !== undefined && b.harga)) return b;
+      return { ...b, harga: harga == null ? "" : formatNumber(harga), hargaAsli: harga ?? undefined,
+        nominal: undefined, nilaiTersimpan: undefined, dariNota: harga != null, hargaManual: false };
+    });
+  }
+
+  async function bacaUntukForm(foto: string[], dariPesanan = pilihPO) {
+    if (dariPesanan || !foto.length) return;
+    const hasil = await bacaNota({ foto, draf_id: dok.id || undefined }).catch(() => null);
+    const bacaan = hasil?.hasil ?? null;
+    setHasilNota({ foto, hasil: bacaan, contoh: hasil?.contoh });
+    setRows((lama) => isiDariNota(lama, bacaan, true));
+  }
+
+  function kerjaFoto(fn: () => Promise<void>) {
+    void kerja(async () => {
+      setMemprosesFoto(true);
+      try { await fn(); } finally { setMemprosesFoto(false); }
+    });
+  }
+
+  function tambahFotoNota(files: File[], ganti?: string) {
+    const sebelumnya = (dok.fotoNota ?? []).filter((path) => path !== ganti);
+    if (sebelumnya.length + files.length > 5) {
+      tampilkanValidasi(["foto-nota", "Maksimal 5 foto nota supplier."]);
+      return;
+    }
+    kerjaFoto(async () => {
+      const baru = await unggahNota(files);
+      baru.forEach((path) => fotoSementara.current.add(path));
+      const foto = [...sebelumnya, ...baru];
+      ubah({ fotoNota: foto });
+      if (ganti && fotoSementara.current.delete(ganti)) void storageNota().remove([ganti]);
+      await bacaUntukForm(foto);
+    });
+  }
+
+  function hapusFotoNota(path: string) {
+    const foto = (dok.fotoNota ?? []).filter((item) => item !== path);
+    ubah({ fotoNota: foto });
+    setHasilNota(undefined);
+    if (!pilihPO) {
+      if (foto.length) kerjaFoto(() => bacaUntukForm(foto));
+      else setRows((lama) => lama.map((b) => b.dariNota ? { ...b, dariNota: false, harga: "", hargaAsli: undefined } : b));
+    }
+    if (fotoSementara.current.delete(path)) void storageNota().remove([path]);
+  }
+
   function simpanBarang() {
     const berikut = pilihan.flatMap<Baris>((id) => {
       const lama = rows.find((b) => b.bahan === id);
@@ -459,13 +559,13 @@ function usePembelian({
       return [{
         bahan: id,
         satuan: unit.satuan,
-        harga: unit.harga_beli == null ? "" : formatNumber(unit.harga_beli),
+        harga: faktur || unit.harga_beli == null ? "" : formatNumber(unit.harga_beli),
         jumlah: "",
         lalu: 0,
         faktor: 1,
       }];
     });
-    setRows(berikut);
+    setRows(faktur && notaAktif ? isiDariNota(berikut, notaAktif.hasil) : berikut);
     setDialog("");
     setGalat(berikut.length < pilihan.length ? "Sebagian barang yang dipilih sudah tidak tersedia." : "");
   }
@@ -485,7 +585,7 @@ function usePembelian({
       bahan: id,
       satuan: unit.satuan!,
       faktor: 1,
-      harga: unit.harga_beli == null ? "" : formatNumber(unit.harga_beli),
+      harga: faktur || unit.harga_beli == null ? "" : formatNumber(unit.harga_beli),
       nominal: undefined,
     });
   }
@@ -495,6 +595,8 @@ function usePembelian({
       return [!d.tanggal ? "tanggal" : "supplier", "Isi tanggal dan pilih supplier."];
     if (Array.from(d.nomorSupplier).length > 50)
       return ["nomor-supplier", "No. Faktur Supplier maksimal 50 karakter."];
+    if (faktur && !draf && !d.fotoNota?.length)
+      return ["foto-nota", "Tambahkan minimal 1 foto nota supplier sebelum Simpan Final."];
     if (!draf && !items.length) return ["barang", "Pilih minimal satu barang."];
     const pesanPenerimaan = pesanValidasiPenerimaan(!!d.po, hitungPenerimaan(items));
     if (!draf && pesanPenerimaan) return ["barang", pesanPenerimaan];
@@ -552,16 +654,18 @@ function usePembelian({
           po_baris_id: faktur && d.po ? b.ref : undefined,
         })),
       };
-      const payloadFaktur = { ...payload, po_id: d.po || undefined, nomor_supplier: d.nomorSupplier };
+      const payloadFaktur = { ...payload, po_id: d.po || undefined, nomor_supplier: d.nomorSupplier, foto_nota: d.fotoNota ?? [] };
       const hasil = faktur
         ? await jalankanCK("ck_simpan_faktur", payloadFaktur)
         : await jalankanCK("ck_simpan_po", payload);
       const baru = {
         ...d,
         dibuat: d.dibuat || kosong().tanggal,
+        pencatat: d.pencatat ?? (!d.id && akses.status === "aktif" ? labelPeran[akses.peran] : undefined),
         id: hasil.id!,
         nomor: hasil.nomor!,
         status: hasil.status!,
+        statusBayar: faktur && !draf ? "menunggu_baca" as const : undefined,
         total: items.reduce((sum, b) => sum + subtotal(b), 0),
       };
       if (!calon) {
@@ -571,6 +675,8 @@ function usePembelian({
       setData((lama) => lama && { ...lama, daftar: [
         baru, ...lama.daftar.filter((d) => d.id !== baru.id),
       ].sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.nomor.localeCompare(a.nomor)) });
+      if (faktur) d.fotoNota?.forEach((path) => fotoSementara.current.delete(path));
+      if (faktur && !draf) void bacaNota({ id: baru.id }).catch(() => undefined);
       setPesan([baru.nomor + " tersimpan.", ...hasil.peringatan].join(" "));
       setVersiSegar((v) => v + 1);
     });
@@ -661,7 +767,7 @@ function usePembelian({
   return {
     isian: {
     alasan, asalPO, baca, barangAktif, baris, batal, buatFaktur,
-    kirimWA,
+    kirimWA, tambahFotoNota, hapusFotoNota, notaAktif, kelolaPembelian, memprosesFoto,
     batalEdit: () => {
       const tersimpan = data?.daftar.find((d) => d.id === dok.id);
       if (tersimpan) buka(tersimpan, "lihat");

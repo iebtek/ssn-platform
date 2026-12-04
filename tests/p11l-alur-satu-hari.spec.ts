@@ -1,4 +1,5 @@
 import { klikAksiBilah, periksaAksiBilah } from "./bilah-aksi";
+import { lampirkanNotaUji } from "./p14b-nota-fixture";
 import { cariDaftarLog, bukaBarisLog } from "./siap-daftar-log";
 import { expect, test } from "@playwright/test";
 import { fixtureSatuHari, peranAlur } from "./p11l-fixture";
@@ -94,7 +95,7 @@ for (const peran of peranAlur) test(
           await page.getByRole("checkbox", { name: nama }).check();
         }
         await tombol("Terapkan").click();
-        for (const [nama, jumlah, harga] of [[f.namaTepung, "100", "9"], [f.namaWadah, "20", "1"]]) {
+        for (const [nama, jumlah, harga] of [[f.namaTepung, "100", "10"], [f.namaWadah, "20", "2"]]) {
           const baris = barisBarang(nama);
           await baris.getByLabel("Jumlah", { exact: true }).fill(jumlah);
           await baris.getByLabel("Harga satuan", { exact: true }).fill(harga);
@@ -110,8 +111,10 @@ for (const peran of peranAlur) test(
       for (const [nama, jumlah, harga] of [[f.namaTepung, "100", "10"], [f.namaWadah, "20", "2"]]) {
         const baris = barisBarang(nama);
         await baris.getByLabel("Diterima", { exact: true }).fill(jumlah);
-        await baris.getByLabel("Harga Beli", { exact: true }).fill(harga);
+        await expect(baris.getByLabel("Harga Beli", { exact: true })).toBeDisabled();
+        await expect(baris.getByLabel("Harga Beli", { exact: true })).toHaveValue("Rp" + harga);
       }
+      await lampirkanNotaUji(page);
       await konfirmasi("Simpan Final");
       await expect(page.locator("[data-kepala-detail]")).toContainText("Diterima");
       if (peran === "inventory") await expect(tombol("Void")).toHaveCount(0);

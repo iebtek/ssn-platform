@@ -31,7 +31,7 @@ try {
     .replace(/^CREATE TRIGGER buat_profil .*;$/m,"")
     .replace(/^CREATE SCHEMA public;$/m,"")
     // Kebijakan foto CK dibuat ulang saat migrasi, setelah fungsi yang dirujuk tersedia.
-    .replace(/^CREATE POLICY (?:ck_terbuang_foto_|log_qc_foto_)[\s\S]*?;$/gm,"");
+    .replace(/^CREATE POLICY (?:ck_terbuang_foto_|log_qc_foto_|ck_nota_foto_)[\s\S]*?;$/gm,"");
   await sql("grant usage on schema public to authenticated,anon; create schema extensions; grant usage on schema extensions to authenticated,anon; create extension if not exists pgcrypto with schema extensions;\n"+skemaDasar);
   const { readdirSync } = await import("node:fs");
   const migrations = new URL("../../supabase/migrations/",import.meta.url);
@@ -44,15 +44,23 @@ try {
   assert.doesNotMatch(seed,/^not ok /m);
   const [actor,item,supplier] = (await sql("select p.id,b.id,s.id from public.profil p join public.undangan u on u.id=p.undangan_id cross join ck.bahan b cross join ck.supplier s where u.peran='owner' and b.sku='U-B' and s.nama='Supplier uji'")).split("|");
   const prefix="begin; set local statement_timeout='12s'; set local role authenticated; select set_config('request.jwt.claim.sub','"+actor+"',true);";
-  const write=(day,qty)=>"select public.ck_simpan_faktur('"+JSON.stringify({tanggal:"2026-11-"+day,supplier_id:supplier,baris:[{bahan_id:item,qty_diterima:qty,harga_satuan:4}]})+"');";
-  const first=sql(prefix+"set local application_name='p2b_penulis_satu';"+write(23,2)+"select pg_sleep(2); commit;");
+  const foto = [23, 24].map(() => actor + "/" + randomUUID() + ".png");
+  await sql("insert into storage.objects (bucket_id,name) values " +
+    foto.map(jalur => "('ck-nota','" + jalur + "')").join(","));
+  const write = (hari, qty, jalur) => "select public.ck_simpan_faktur('" + JSON.stringify({
+    tanggal: "2026-11-" + hari,
+    supplier_id: supplier,
+    foto_nota: [jalur],
+    baris: [{ bahan_id: item, qty_diterima: qty, harga_satuan: 4 }],
+  }) + "');";
+  const first=sql(prefix+"set local application_name='p2b_penulis_satu';"+write(23,2,foto[0])+"select pg_sleep(2); commit;");
   let sleeping=false;
   for(let i=0;i<45&&!sleeping;i++) {
     sleeping=(await sql("select exists(select from pg_stat_activity where datname=current_database() and application_name='p2b_penulis_satu' and wait_event='PgSleep')"))==="t";
     if(!sleeping) await new Promise(resolve=>setTimeout(resolve,40));
   }
   assert.ok(sleeping,"Sesi pertama harus memegang kunci");
-  await Promise.all([first,sql(prefix+write(24,3)+"commit;")]);
+  await Promise.all([first,sql(prefix+write(24,3,foto[1])+"commit;")]);
   assert.equal(await sql("select trim_scale(saldo) from ck.stok_saldo where item_id='"+item+"'"),"75");
   console.log("Dua Faktur bersamaan menambah 2 dan 3. Saldo 70 menjadi 75.");
 } finally {

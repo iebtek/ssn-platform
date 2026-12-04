@@ -1,3 +1,4 @@
+import { dataFotoNotaUji } from "./p14b-nota-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { aksesProduksi } from "./fixture-produksi-db";
@@ -39,8 +40,8 @@ test("Telat Input · popup final, kronologi stok dan jumlah dokumen aktif", asyn
   const hitung = (tanggal: string, g: number) => rpc("simpan_opname", {
     tanggal, baris: [{ item_id: bahan, rincian_satuan: { g } }],
   });
-  const buatFaktur = (tanggal: string, qty: number) => rpc("simpan_faktur", {
-    tanggal, supplier_id: supplier, draf: true,
+  const buatFaktur = async (tanggal: string, qty: number) => rpc("simpan_faktur", {
+    tanggal, supplier_id: supplier, draf: true, ...await dataFotoNotaUji(akun.access_token),
     baris: [{ bahan_id: bahan, satuan: "g", qty, harga_satuan: 10 }],
   });
 

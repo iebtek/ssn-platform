@@ -1,4 +1,5 @@
 import { klikAksiBilah } from "./bilah-aksi";
+import { dataFotoNotaUji } from "./p14b-nota-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { bukaDetailStok, bukaDokumenStok, cariBarangStok, kembaliKeDetailStok } from "./inventori-stok-fixture";
@@ -82,6 +83,7 @@ test("Alur CK · Faktur, Opname dan Terbuang bertemu di Inventori Stok", async (
 
     const fisik = await hitung("2026-11-10", 26993);
     const faktur = await rpc("simpan_faktur", {
+      ...await dataFotoNotaUji(akun.access_token),
       tanggal: "2026-11-09", supplier_id: supplier,
       baris: [{ bahan_id: id, satuan: "g", qty: 20, harga_satuan: 12 }],
     });

@@ -1,3 +1,4 @@
+import { dataFotoNotaUji } from "./p14b-nota-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { sesiUji, storageUji } from "./local-auth.mjs";
@@ -74,7 +75,7 @@ for (const peran of peranCK) {
     const akun = peran === "owner" ? owner : await klien(peran, kode);
     const uji = await induk(owner, kode);
     const po = await owner.rpc("ck_simpan_po", { ...uji.payload, draf: true });
-    const faktur = await owner.rpc("ck_simpan_faktur", { ...uji.payload, draf: false });
+    const faktur = await owner.rpc("ck_simpan_faktur", { ...uji.payload, draf: false, ...await dataFotoNotaUji(owner.sesi.access_token) });
     const diizinkan = !["hrd", "logistik"].includes(peran);
     const bolehHapus = ["owner", "manager"].includes(peran);
     const context = await browser.newContext({

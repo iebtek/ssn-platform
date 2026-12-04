@@ -1,3 +1,4 @@
+import { dataFotoNotaUji } from "./p14b-nota-fixture";
 import AxeBuilder from "@axe-core/playwright";
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
@@ -38,7 +39,8 @@ async function seed() {
   const opname = (tanggal: string, g: number) => rpc("simpan_opname", { tanggal, baris: [{ item_id: id, rincian_satuan: { g } }] });
   await opname(setelah(kini, -8), 100);
   await opname(kini, 90);
-  const faktur = await rpc("simpan_faktur", { tanggal: setelah(kini, -1), supplier_id: supplier,
+  const faktur = await rpc("simpan_faktur", {
+    ...await dataFotoNotaUji(akun.access_token), tanggal: setelah(kini, -1), supplier_id: supplier,
     baris: [{ bahan_id: id, satuan: "g", qty: 2, harga_satuan: 12 }] });
   return { kode, id, terlewat, kini, nomor: faktur.nomor };
 }

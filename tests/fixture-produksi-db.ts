@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { sesiUji } from "./local-auth.mjs";
+import { dataFotoNotaUji } from "./p14b-nota-fixture";
 import { pilihTanggal } from "./pilih-tanggal";
 
 export const hariProduksi = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" }).format(new Date());
@@ -15,7 +16,8 @@ export function aksesProduksi(token: string) {
     body: data && JSON.stringify({ data }),
   });
   const rpc = async <T,>(nama: string, data: object): Promise<T> => {
-    const respons = await permintaan("rpc/" + nama, data);
+    const perluFoto = nama === "ck_simpan_faktur" && !("draf" in data && data.draf === true) && !("foto_nota" in data);
+    const respons = await permintaan("rpc/" + nama, perluFoto ? { ...data, ...await dataFotoNotaUji(token) } : data);
     if (!respons.ok) throw Error(nama + " · " + respons.status + " · " + (await respons.json()).message);
     return respons.json();
   };

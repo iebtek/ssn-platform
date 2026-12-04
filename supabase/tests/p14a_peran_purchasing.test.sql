@@ -3,6 +3,14 @@ create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
 select no_plan();
 
+create function pg_temp.faktur_dengan_foto(data jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare foto text:=auth.uid()::text||'/'||gen_random_uuid()::text||'.png';
+begin
+  insert into storage.objects(bucket_id,name) values('ck-nota',foto);
+  return public.ck_simpan_faktur(data||jsonb_build_object('foto_nota',array[foto]));
+end $$;
+
 insert into public.undangan(alamat,peran)
 select 'p14a-'||r||chr(64)||'example.test',r from unnest(enum_range(null::public.peran)) r;
 insert into auth.users(id,email,raw_app_meta_data)
@@ -73,10 +81,10 @@ begin
   perintah:=jsonb_build_object('tanggal','2026-12-03','supplier_id',supplier,'po_id',po,'baris',
     jsonb_build_array(jsonb_build_object('bahan_id',bahan,'satuan','g','qty_diterima',4,'harga_satuan',15,
       'po_baris_id',(select id from ck_purchase_order_baris where po_id=po))));
-  terima:=(ck_simpan_faktur(perintah)->>'id')::uuid;
-  return next is((select total::numeric from ck_faktur where id=terima),60::numeric,r||' menerima PO dengan harga faktur');
+  terima:=(pg_temp.faktur_dengan_foto(perintah)->>'id')::uuid;
+  return next is((select total::numeric from ck_faktur where id=terima),48::numeric,r||' menerima PO dengan harga PO terkunci');
   return next is((select peran_pembuat from ck_faktur where id=terima),r,r||' label pembuat Faktur');
-  return next lives_ok(format('select ck_simpan_faktur(%L)',(perintah-'po_id')||jsonb_build_object('baris',
+  return next lives_ok(format('select pg_temp.faktur_dengan_foto(%L)',(perintah-'po_id')||jsonb_build_object('baris',
     jsonb_build_array(jsonb_build_object('bahan_id',bahan,'satuan','g','qty_diterima',1,'harga_satuan',16)))),
     r||' membuat Faktur tanpa PO');
   if izin then

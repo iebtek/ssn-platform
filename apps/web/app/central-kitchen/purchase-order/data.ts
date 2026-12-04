@@ -3,6 +3,8 @@ import { bahanCK, izinHarga, kategoriCK, satuanCK, supplierCK } from "../_bersam
 import { formatNumber } from "@ssn/domain";
 import { labelPeran, type Peran } from "@ssn/domain/peran";
 
+import type { StatusBayar } from "../faktur-pembelian/data-nota";
+
 const tanggalWIB = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" });
 export function hariIni() {
   return tanggalWIB.format(new Date());
@@ -23,6 +25,13 @@ export type Dok = {
   po: string;
   dibuat: string;
   pencatat?: string;
+  statusBayar?: StatusBayar;
+  fotoNota?: string[];
+  notaLama?: boolean;
+  alasanBayar?: string;
+  umurCek?: number;
+  ringkasanCek?: string;
+  selisihCek?: number | null;
 };
 export type Baris = {
   bahan: string;
@@ -31,6 +40,8 @@ export type Baris = {
   harga: string;
   nominal?: string;
   hargaAsli?: number;
+  dariNota?: boolean;
+  hargaManual?: boolean;
   nilaiTersimpan?: number;
   ref?: string;
   dipesan?: number;
@@ -77,7 +88,9 @@ const kolomDok = "id,nomor,tanggal,status,supplier_id,catatan,total,alasan_void,
 type RowDok = Pick<
   NonNullable<Awaited<ReturnType<typeof bacaCK<"ck_purchase_order">>>["data"]>[number],
   "id" | "nomor" | "tanggal" | "status" | "supplier_id" | "catatan" | "total" | "alasan_void" | "dibuat_pada"
-> & { po_id?: string | null; nomor_supplier?: string | null; barang?: string[] | null; peran_pembuat?: Peran | null };
+> & { po_id?: string | null; nomor_supplier?: string | null; barang?: string[] | null; peran_pembuat?: Peran | null;
+  foto_nota?: string[]; status_bayar?: StatusBayar | null; nota_lama?: boolean; alasan_bayar?: string | null;
+  ringkasan_cek?: string | null; selisih_cek?: number | null; diubah_pada?: string | null; };
 
 function dok(d: RowDok): Dok {
   return {
@@ -85,6 +98,9 @@ function dok(d: RowDok): Dok {
     tanggal: d.tanggal!, status: d.status!,
     supplier: d.supplier_id!, catatan: d.catatan ?? "", total: d.total ?? 0,
     alasan: d.alasan_void ?? "", po: d.po_id ?? "", dibuat: tanggalWIB.format(new Date(d.dibuat_pada!)),
+    fotoNota: d.foto_nota, statusBayar: d.status_bayar ?? undefined, notaLama: d.nota_lama,
+    alasanBayar: d.alasan_bayar ?? undefined, umurCek: Math.floor((Date.now() - new Date(d.diubah_pada ?? d.dibuat_pada!).getTime()) / 86400000),
+    ringkasanCek: d.ringkasan_cek ?? undefined, selisihCek: d.selisih_cek,
     pencatat: d.peran_pembuat ? labelPeran[d.peran_pembuat] : "—",
   };
 }
@@ -101,8 +117,9 @@ export async function daftarPO(id?: string, hanyaTersedia = false) {
 
 async function daftarPembelian(jenis: Jenis) {
   const view = jenis === "po" ? "ck_purchase_order" : "ck_faktur";
-  const kolom = jenis === "po" ? kolomDok : kolomDok + ",po_id,nomor_supplier";
-  let kolomTambahan = ["barang", "peran_pembuat"];
+  const kolom = jenis === "po" ? kolomDok : kolomDok + ",po_id,nomor_supplier,diubah_pada";
+  let kolomTambahan = ["barang", "peran_pembuat", ...(jenis === "faktur" ?
+    ["status_bayar", "foto_nota", "nota_lama", "alasan_bayar", "ringkasan_cek", "selisih_cek"] : [])];
   const baca = (pilihan: string, a: number, b: number) =>
     db().from(view).select(pilihan)
       .order("tanggal", { ascending: false }).order("nomor", { ascending: false }).range(a, b)
@@ -117,6 +134,17 @@ async function daftarPembelian(jenis: Jenis) {
       kolomTambahan = kolomTambahan.filter((nama) => nama !== hilang);
     }
   })).map(dok);
+}
+
+export async function statusNotaFaktur(ids: string[]) {
+  const { data, error } = await db().from("ck_faktur")
+    .select("id,status_bayar,alasan_bayar,ringkasan_cek,selisih_cek").in("id", ids)
+    .overrideTypes<Pick<RowDok, "id" | "status_bayar" | "alasan_bayar" | "ringkasan_cek" | "selisih_cek">[], { merge: false }>();
+  if (error) throw new Error(pesanGalatCK(error));
+  return new Map((data ?? []).map((r) => [r.id, {
+    statusBayar: r.status_bayar ?? undefined, alasanBayar: r.alasan_bayar ?? undefined,
+    ringkasanCek: r.ringkasan_cek ?? undefined, selisihCek: r.selisih_cek,
+  }]));
 }
 
 export async function katalog(jenis: Jenis) {
@@ -166,7 +194,10 @@ export async function barisDok(jenis: Jenis, d: Dok): Promise<Baris[]> {
     nilaiTersimpan: r.subtotal ?? undefined,
   }));
   return d.po && d.status === "Draf"
-    ? asal.map((b) => tersimpan.find((t) => t.ref === b.ref) ?? b)
+    ? asal.map((b) => {
+      const t = tersimpan.find((item) => item.ref === b.ref);
+      return t ? { ...t, harga: b.harga, hargaAsli: b.hargaAsli, nilaiTersimpan: undefined } : b;
+    })
     : tersimpan;
 }
 
