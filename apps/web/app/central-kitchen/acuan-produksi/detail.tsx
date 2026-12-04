@@ -12,6 +12,7 @@ import { KartuCatatan, latarIsian } from "../_bersama/kartu-catatan";
 import { formatTanggal } from "../_bersama/isian";
 import { Status } from "../_bersama/status";
 import { TableCell, TableRow, TeksSel } from "../_bersama/tabel-dasar";
+import type { TindakanBilah } from "../_bersama/bilah-aksi";
 import { BilahAcuan, DuaKolom } from "../_bersama/dua-kolom";
 import { DialogJadwalOpname } from "../_bersama/dialog-jadwal-opname";
 import { Angka, DialogAtur, HapusBaris, hargaDalamSatuan, Kartu, Kembali, NamaBaris, NamaIsian,
@@ -52,7 +53,7 @@ const angka = (nilai: number, satuan: string) => Number.isFinite(nilai)
   ? formatNumber(nilai) + (satuan && satuan !== "%" ? " " : "") + satuan : "—";
 
 export function DetailResep({ produk, versi, semua, packing, kategori, bahanMaster, namaVarian, satuanKemasan, segarkan, edit, aksi, umpan, kembali, ubahProduk, ubahVersi, bukaVersi, simpanJadwal }: {
-  produk: Produk; versi: Versi; semua: Produk[]; packing: Packing[]; edit: boolean; aksi: ReactNode;
+  produk: Produk; versi: Versi; semua: Produk[]; packing: Packing[]; edit: boolean; aksi: TindakanBilah;
   umpan: ReactNode;
   kategori: Kategori[]; bahanMaster: Sumber[]; namaVarian: Map<string, string>; satuanKemasan: Kategori[]; segarkan: () => void;
   kembali: () => void;
@@ -116,7 +117,7 @@ export function DetailResep({ produk, versi, semua, packing, kategori, bahanMast
         { label: labelModal, nilai: rupiah(modalTampil, skala === 1), garis: true, tebal: true },
         { label: "Versi aktif", nilai: rupiah(angkaModal(lama?.perTampilan), skala === 1) },
       ]} keterangan={selisih ? (selisih > 0 ? "Naik " : "Turun ") + rupiah(Math.abs(selisih)) + " dari versi aktif." : undefined} />}
-      bilah={<BilahAcuan label={labelModal} nilai={rupiah(modalTampil, skala === 1)}>{aksi}</BilahAcuan>}>
+      bilah={<BilahAcuan label={labelModal} nilai={rupiah(modalTampil, skala === 1)} {...aksi} />}>
       <Kartu judul="Informasi produk">
         <div className="grid min-w-0 gap-4 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
           <NamaIsian id="acuan-nama" label="Nama produk" nilai={produk.nama} batas={30}

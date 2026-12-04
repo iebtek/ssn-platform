@@ -1,9 +1,11 @@
 "use client";
 
+import { BilahAksi } from "../_bersama/bilah-aksi";
+
 import { AngkaBilah } from "../_bersama/angka-bilah";
 import { bolehUbahHargaJual, marginPenjualan } from "@ssn/domain";
 import { useState } from "react";
-import { TombolAksi, TombolBilah } from "../_bersama/tombol-aksi";
+import { TombolAksi } from "../_bersama/tombol-aksi";
 import { Input } from "../../gaya/b/_ui/input";
 import { useAkses } from "../../masuk/sesi";
 import { Angka } from "../bahan-baku/angka";
@@ -11,7 +13,7 @@ import { ProductFilter } from "../_bersama/filter";
 import { formatRupiah } from "../_bersama/isian";
 import { GalatMuat } from "../_bersama/muat";
 import { PesanInduk } from "../_bersama/induk";
-import { judulHalaman, ringkasanKelas, TabelCK } from "../_bersama/tabel";
+import { judulHalaman, TabelCK } from "../_bersama/tabel";
 import { angka, jenisBarang, kategoriBarang, kelompokJual, type IdBarang } from "../penjualan-ke-outlet/nota";
 import { useKatalogPenjualan } from "../penjualan-ke-outlet/sesi";
 import { jenisItem, mutasiPenjualan } from "../penjualan-ke-outlet/data";
@@ -114,15 +116,11 @@ export default function HargaProduk() {
             </div>,
           ] };
         }))} />
-      {perubahan.length > 0 && <section className={ringkasanKelas} aria-label="Harga berubah">
-        <AngkaBilah label="Harga berubah" nilai={perubahan.length + " barang"} />
-        <TombolBilah>
-          <TombolAksi aksi="batal" onClick={() => setBaru({})}>Batal</TombolAksi>
-          <TombolAksi aksi="simpan" utama onClick={simpan} disabled={sibuk || salah}>
+      {perubahan.length > 0 && <BilahAksi label="Harga berubah" ringkasan={<AngkaBilah label="Harga berubah" nilai={perubahan.length + " barang"} />}
+          sekunder={[{ aksi: "batal", label: "Batal", jalankan: () => setBaru({}) }]}
+          utama={<TombolAksi aksi="simpan" utama onClick={simpan} disabled={sibuk || salah}>
             <span className="md:hidden">Simpan</span><span className="hidden md:inline">Simpan perubahan</span>
-          </TombolAksi>
-        </TombolBilah>
-      </section>}
+          </TombolAksi>} />}
     </section>
   );
 }

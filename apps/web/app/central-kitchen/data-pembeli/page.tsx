@@ -1,4 +1,6 @@
 "use client";
+
+import { BilahAksi } from "../_bersama/bilah-aksi";
 import { AngkaBilah } from "../_bersama/angka-bilah";
 import { useCallback, useState, type FormEvent } from "react";
 import { useJejakDetail } from "../../_kerangka/workspace-shell";
@@ -7,8 +9,8 @@ import { KartuCatatan, latarIsian } from "../_bersama/kartu-catatan";
 import { Card } from "../../gaya/b/_ui/card";
 import { GalatMuat } from "../_bersama/muat";
 import { KepalaDetail } from "../_bersama/kepala-detail";
-import { formHalaman, ringkasanKelas } from "../_bersama/kelas-tabel";
-import { TombolAksi, TombolBilah } from "../_bersama/tombol-aksi";
+import { formHalaman } from "../_bersama/kelas-tabel";
+import { TombolAksi } from "../_bersama/tombol-aksi";
 import { Input } from "../../gaya/b/_ui/input";
 import { useAkses } from "../../masuk/sesi";
 import {
@@ -147,15 +149,9 @@ export default function Page() {
           <p className="text-sm text-muted-foreground">* opsional</p>
         </Card>
         <KartuCatatan judul="Keterangan *" name="keterangan" defaultValue={edit?.keterangan ?? ""} />
-        <section aria-label="Ringkasan" className={ringkasanKelas}>
-          <AngkaBilah label="Data pembeli" />
-          <TombolBilah>
-            <TombolAksi aksi="batal" type="button" disabled={sibuk} onClick={() => setEdit(undefined)}>
-              Batal
-            </TombolAksi>
-            <TombolAksi aksi="simpan" utama disabled={sibuk}>Simpan</TombolAksi>
-          </TombolBilah>
-        </section>
+        <BilahAksi ringkasan={<AngkaBilah label="Data pembeli" />}
+          sekunder={[{ aksi: "batal", label: "Batal", jalankan: () => setEdit(undefined), disabled: sibuk }]}
+          utama={<TombolAksi aksi="simpan" utama disabled={sibuk}>Simpan</TombolAksi>} />
       </form>
     </section>
   );

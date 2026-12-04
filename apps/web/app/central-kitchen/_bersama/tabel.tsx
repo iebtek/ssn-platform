@@ -9,7 +9,7 @@ import { ProductFilter } from "./filter";
 import { JudulKelompok, type KelompokTabel } from "./kelompok-tabel";
 import { potongKelompok } from "./paging-kelompok";
 
-export { tombolUtamaHP, judulHalaman, formHalaman, ringkasanKelas } from "./kelas-tabel";
+export { tombolUtamaHP, judulHalaman, formHalaman } from "./kelas-tabel";
 export { Status } from "./status";
 export function TabelCK({
   judul,

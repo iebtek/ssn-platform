@@ -1,3 +1,4 @@
+import { klikAksiBilah } from "./bilah-aksi";
 import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { cekKartuBarangHP, cekTabKartu, gambarKartu } from "./cek-kartu-barang-hp";
 import { pembeliContohUntukTes } from "./p9i-pembeli-fixture";
@@ -134,7 +135,7 @@ tesHarga("harga baru dipakai Penjualan dan stok kurang bisa difinalkan", async (
   }
   await page.setViewportSize(viewport);
   await page.emulateMedia({ media: "screen" });
-  await tombol(page, "Void").click();
+  await klikAksiBilah(page, "Void");
   await page.getByLabel("Alasan Void").fill("[Contoh] Koreksi penjualan.");
   await tombol(page, "Void dokumen").click();
   await expect(page.getByLabel("Stok CK " + minyak, { exact: true })).toHaveText("10");

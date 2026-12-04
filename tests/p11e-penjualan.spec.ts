@@ -1,3 +1,4 @@
+import { klikAksiBilah } from "./bilah-aksi";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
@@ -151,14 +152,14 @@ test("P11e · Draf otomatis menyegarkan harga, Final minus memberi peringatan, V
     await expect(page.getByRole("status").filter({ hasText: "Stok minus: " + f.nama + " 2 pcs" })).toBeVisible();
     await bukti(page, "pesan-final");
     expect(await f.saldo()).toBe(-2);
-    await tombol(page, "Void").click();
+    await klikAksiBilah(page, "Void");
     await page.getByLabel("Alasan Void").fill("Uji pembatalan");
     await tombol(page, "Void dokumen").click();
     await expect(page.getByRole("status").filter({ hasText: nomor + " dibatalkan." })).toBeVisible();
     expect(await f.saldo()).toBe(5);
     await buatNota(page, f.nama, f.pembeli, "1");
     const draf = await simpanDraf(page);
-    await tombol(page, "Hapus").click();
+    await klikAksiBilah(page, "Hapus");
     await tombol(page, "Ya, hapus").click();
     await expect(page.getByRole("status").filter({ hasText: draf + " dihapus." })).toBeVisible();
     expect(await f.saldo()).toBe(5);

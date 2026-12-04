@@ -1,3 +1,4 @@
+import { klikAksiBilah } from "./bilah-aksi";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile } from "node:fs/promises";
@@ -145,7 +146,7 @@ test("P11c · Owner menyimpan packing, versi, varian, dan menjaga produk terpaka
     tanggal: new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" }).format(new Date()),
     baris: [{ jenis_item: "produk", item_id: id, rincian_satuan: { g: 100 } }],
   });
-  await page.getByRole("button", { name: "Hapus", exact: true }).click();
+  await klikAksiBilah(page, "Hapus");
   await page.getByRole("alertdialog").getByRole("button", { name: "Hapus produk" }).click();
   const tolakHapus = page.getByRole("alertdialog");
   await expect(tolakHapus).toContainText("tidak bisa dihapus");
@@ -154,7 +155,7 @@ test("P11c · Owner menyimpan packing, versi, varian, dan menjaga produk terpaka
 
   await page.goto(packing);
   await bukaBaris(page, "Acuan Packing", namaPacking, "Lihat");
-  await page.getByRole("button", { name: "Hapus", exact: true }).click();
+  await klikAksiBilah(page, "Hapus");
   const tolakPacking = page.getByRole("alertdialog");
   await tolakPacking.getByRole("button", { name: "Hapus Acuan Packing" }).click();
   await expect(tolakPacking).toContainText("Dipakai di 2 resep.");
@@ -213,7 +214,7 @@ for (const [peran, label] of [["manager", "Manager"], ["inventory", "Inventory"]
       await page.goto(packing);
       await bukaBaris(page, "Acuan Packing", namaPacking, "Ubah");
       await expect(page.getByRole("button", { name: "Simpan", exact: true })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Hapus", exact: true })).toHaveCount(peran === "manager" ? 1 : 0);
+      await expect(page.locator('[data-tombol-bilah] button[data-aksi="hapus"]')).toHaveCount(peran === "manager" ? 1 : 0);
     });
   });
 }

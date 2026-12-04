@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
 } from "@ssn/ui/components/alert-dialog";
 import { Button } from "@ssn/ui/components/button";
+import { BilahAksi } from "../central-kitchen/_bersama/bilah-aksi";
 import { Card } from "./b/_ui/card";
 import { Input } from "./b/_ui/input";
 import { Field, FieldLabel, FieldGroup, FieldSet } from "./b/_ui/field";
@@ -72,6 +73,11 @@ export function InvoiceForm() {
   function update(id: number, key: "quantity" | "price" | "material", value: string) {
     setRows((prev) => prev.map((row) => (row.id === id ? { ...row, [key]: value } : row)));
     edited();
+  }
+  function simpanDraf() {
+    if (!number.trim()) setNumber(initialInvoice.number);
+    setError("");
+    setState("draft");
   }
   function field(label: string, id: string, control: ReactNode) {
     return (
@@ -255,46 +261,20 @@ export function InvoiceForm() {
           );
         })}
       </Card>
-      <section
-        ref={summary}
-        tabIndex={final ? 0 : undefined}
-        aria-label="Ringkasan"
-        className="sticky bottom-0 z-10 -mx-4 mt-auto grid gap-2 border-t bg-card px-4 pt-3 pb-[calc(--spacing(3)+env(safe-area-inset-bottom))] md:mx-0 md:grid-cols-[1fr_auto] md:items-center md:px-6"
-      >
-        <p className="flex flex-wrap items-center justify-between gap-x-2 md:justify-start">
+      <BilahAksi jenis="peraga" ref={summary} tabIndex={final ? 0 : undefined}
+        ringkasan={<p className="flex flex-wrap items-center justify-between gap-x-2 md:justify-start">
           <span className="text-sm md:text-base">Total faktur</span>
           <output data-testid="total" className="text-xl font-bold tabular-nums md:text-2xl">{formatRupiah(total)}</output>
-        </p>
-        <div className="grid grid-cols-2 gap-2 md:flex md:justify-end">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={final}
-            onClick={() => {
-              if (!number.trim()) setNumber(initialInvoice.number);
-              setError("");
-              setState("draft");
-            }}
-          >
-            Simpan draf
-          </Button>
-          <Button ref={finalButton} type="submit" disabled={final}>
-            Simpan final
-          </Button>
-        </div>
-        {error && (
-          <p role="alert" className="text-sm font-medium md:col-span-2">
-            {error}
+        </p>}
+        sekunder={[{ aksi: "draf", label: "Simpan draf", disabled: final, jalankan: simpanDraf,
+          tombol: <Button type="button" variant="outline" disabled={final} onClick={simpanDraf}>Simpan draf</Button> }]}
+        utama={<Button ref={finalButton} type="submit" disabled={final}>Simpan final</Button>}
+        ekor={<>
+          {error && <p role="alert" className="text-sm font-medium md:col-span-2">{error}</p>}
+          <p role="status" className="empty:hidden text-sm md:col-span-2">
+            {state === "draft" ? "Draf disimpan di pratinjau." : final ? "Faktur final disimpan di pratinjau." : ""}
           </p>
-        )}
-        <p role="status" className="empty:hidden text-sm md:col-span-2">
-          {state === "draft"
-            ? "Draf disimpan di pratinjau."
-            : final
-              ? "Faktur final disimpan di pratinjau."
-              : ""}
-        </p>
-      </section>
+        </>} />
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent
           onCloseAutoFocus={(event) => {

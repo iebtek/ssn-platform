@@ -1,3 +1,4 @@
+import { klikAksiBilah } from "./bilah-aksi";
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { bukaDetailStok, bukaDokumenStok, cariBarangStok, kembaliKeDetailStok } from "./inventori-stok-fixture";
@@ -150,7 +151,7 @@ test("Alur CK · Faktur, Opname dan Terbuang bertemu di Inventori Stok", async (
       await kembaliKeDetailStok(page, id);
     }
     await page.goto(terbuang + "?id=" + buang.id);
-    await tombol("Void").click();
+    await klikAksiBilah(page, "Void");
     await page.getByLabel("Alasan Void").fill("Koreksi uji");
     await tombol("Void dokumen").click();
     await expect(page.getByRole("status").filter({ hasText: "dibatalkan" })).toBeVisible();

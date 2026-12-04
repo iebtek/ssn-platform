@@ -1,3 +1,4 @@
+import { klikAksiBilah, periksaAksiBilah } from "./bilah-aksi";
 import { bukaDetailStok, bukaDokumenStok, cariBarang, cariBarangStok, kembaliKeDetailStok } from "./inventori-stok-fixture";
 import { pilihTanggal } from "./pilih-tanggal";
 import { randomUUID } from "node:crypto";
@@ -108,7 +109,7 @@ test("P5 · alur stok", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByLabel("g · " + nama, { exact: true })).toHaveValue("—");
   const ringkasan = page.getByRole("region", { name: "Ringkasan" });
-  await expect(ringkasan.getByRole("button")).toHaveText([
+  await expect(ringkasan.locator("button[data-aksi]")).toHaveText([
     "Hapus", "Ubah", "Simpan Final",
   ]);
   const nomorDraf = await page.getByLabel("Nomor dokumen").inputValue();
@@ -153,7 +154,7 @@ test("P5 · alur stok", async ({ page }) => {
   await expect(page.getByLabel("sak · " + nama, { exact: true })).toBeDisabled();
   await expect(page.getByLabel("sak · " + nama, { exact: true })).toHaveValue("1");
   await final();
-  await expect(tombol("Void")).toBeVisible();
+  await periksaAksiBilah(page, "Void", (item) => expect(item).toBeVisible());
   await expect(
     page.getByText("Tersimpan", { exact: true }).first(),
   ).toBeVisible();
@@ -232,7 +233,7 @@ test("P5 · alur stok", async ({ page }) => {
     final(),
   ]);
   expect(terbuangMuat.ok()).toBe(true);
-  await expect(tombol("Void")).toBeEnabled();
+  await periksaAksiBilah(page, "Void", (item) => expect(item).toBeEnabled());
   const waste = page.url();
   await page.goto(waste);
   await expect(page.getByLabel("Jumlah " + nama)).toHaveValue("120");
@@ -253,7 +254,7 @@ test("P5 · alur stok", async ({ page }) => {
     keluar: 120,
     saldo_akhir: 26875,
   });
-  await tombol("Void").click();
+  await klikAksiBilah(page, "Void");
   await expect(tombol("Void dokumen")).toBeDisabled();
   await page.getByLabel("Alasan Void").fill("Koreksi uji");
   await tombol("Void dokumen").click();
@@ -342,12 +343,12 @@ test("P5 · alur stok", async ({ page }) => {
     await kembaliDetail.click();
     await expect(page).toHaveURL(detailDraf);
     await expect(page.getByLabel("Nomor dokumen")).toHaveValue(draft.nomor);
-    await expect(tombol("Hapus")).toBeEnabled();
-    await tombol("Hapus").click();
+    await periksaAksiBilah(page, "Hapus", (item) => expect(item).toBeEnabled());
+    await klikAksiBilah(page, "Hapus");
     const dialogHapus = page.getByRole("alertdialog");
     await dialogHapus.getByRole("button", { name: "Batal" }).click();
     await expect(dialogHapus).toBeHidden();
-    await expect(tombol("Hapus")).toBeVisible();
+    await periksaAksiBilah(page, "Hapus", (item) => expect(item).toBeVisible());
     await page.getByRole("link", { name: "Kembali ke Stok " + (jenis === "opname" ? "Opname" : "Terbuang") }).click();
     await aksi.click();
     await page.getByRole("menuitem", { name: "Hapus" }).click();

@@ -1,3 +1,4 @@
+import { klikAksiBilah } from "./bilah-aksi";
 import { cariDaftarLog, tungguDaftarLog } from "./siap-daftar-log";
 import { expect, test, type Page } from "@playwright/test";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
@@ -85,7 +86,7 @@ test("P11d · Inventory menyimpan Rencana dan Log, Tidak layak, lalu membalik st
     const daftar = page.getByRole("table", { name: "Rencana Produksi", exact: true });
     await page.getByRole("textbox", { name: "Cari tanggal atau produk" }).fill(uji.nama);
     await daftar.getByRole("row").filter({ hasText: uji.nama }).getByRole("button", { name: /Lihat rencana/ }).click();
-    await aksi("Void").click();
+    await klikAksiBilah(page, "Void");
     const voidRencana = page.getByRole("alertdialog", { name: "Void Rencana?" });
     await expect(voidRencana).toContainText(uji.namaSub);
     await voidRencana.getByRole("textbox", { name: "Alasan Void" }).fill("Jadwal berubah");
@@ -136,7 +137,7 @@ test("P11d · Inventory menyimpan Rencana dan Log, Tidak layak, lalu membalik st
     await expect(rujukanDaftar).toBeVisible();
     await rujukanDaftar.click();
     await expect(page.getByRole("heading", { name: "Ringkasan Tahap" })).toBeVisible();
-    await aksi("Void").click();
+    await klikAksiBilah(page, "Void");
     const voidLog = page.getByRole("alertdialog", { name: "Void Log Produksi?" });
     await voidLog.getByRole("textbox", { name: "Alasan Void" }).fill("Koreksi catatan uji");
     await voidLog.getByRole("button", { name: "Void Log" }).click();

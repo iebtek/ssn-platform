@@ -1,3 +1,4 @@
+import { klikAksiBilah, periksaAksiBilah } from "./bilah-aksi";
 import { cekJarakCetak, cekWarnaCetak } from "./cek-jarak-cetak";
 import { pilihTanggal } from "./pilih-tanggal";
 import { mkdir } from "node:fs/promises";
@@ -87,7 +88,7 @@ test("P4 · pembelian", async ({ page }, info) => {
     await tombol("Simpan Final").click();
     await expect(tombol("Batal")).toBeFocused();
     await tombol("Ya, Simpan").click();
-    await siap(tombol("Void")).toBeEnabled();
+    await periksaAksiBilah(page, "Void", (item) => siap(item).toBeEnabled());
     await expect(page.getByText(/tersimpan\./)).toBeVisible();
   }
   await page.addInitScript(() => localStorage.setItem("ssn-theme", "dark"));
@@ -100,7 +101,7 @@ test("P4 · pembelian", async ({ page }, info) => {
   await page.getByLabel("Catatan", { exact: true }).fill("Catatan uji PO");
   await tombol("Simpan Draf").click();
   await siap(tombol("Ubah")).toBeEnabled();
-  await expect(tombol("Hapus")).toBeEnabled();
+  await periksaAksiBilah(page, "Hapus", (item) => expect(item).toBeEnabled());
   await expect(tombol("Simpan Final")).toBeEnabled();
   await expect(tombol("Void")).toHaveCount(0);
   await expect(tombol("Cetak")).toHaveCount(0);
@@ -142,7 +143,7 @@ test("P4 · pembelian", async ({ page }, info) => {
     expect(pdf.toString("latin1")).toMatch(/\/MediaBox\s*\[\s*0\s+0\s+59[45](?:\.\d+)?\s+84[12](?:\.\d+)?/);
   }
   await page.emulateMedia({ media: "screen" });
-  const aksiPO = page.getByRole("region", { name: "Ringkasan" }).getByRole("button");
+  const aksiPO = page.getByRole("region", { name: "Ringkasan" }).locator("button[data-aksi]");
   await expect(aksiPO).toHaveText(["Void", "Kirim ke WA", "Cetak", "Buat Faktur Pembelian"]);
   await page.getByRole("link", { name: "Kembali ke Purchase Order" }).click();
   await page.getByRole("textbox", { name: "Cari dokumen" }).fill(draft.nomor);
@@ -191,7 +192,7 @@ test("P4 · pembelian", async ({ page }, info) => {
   await periksa();
   await simpan();
   expect(await statusPO()).toBe("Diterima");
-  await tombol("Void").click();
+  await klikAksiBilah(page, "Void");
   await page.getByLabel("Alasan Void").fill("Koreksi penerimaan uji");
   const [barisSesudahVoid] = await Promise.all([
     page.waitForResponse((r) => new URL(r.url()).pathname.endsWith("/ck_faktur_baris") && r.ok()),
@@ -231,7 +232,7 @@ test("P4 · pembelian", async ({ page }, info) => {
     tanggal,
     baris: [{ item_id: bahan, qty: 60000, satuan: "g", alasan: "Lainnya", catatan: "Uji konsumsi stok" }],
   });
-  await tombol("Void").click();
+  await klikAksiBilah(page, "Void");
   await page.getByLabel("Alasan Void").fill("Koreksi uji");
   await tombol("Void dokumen").click();
   await expect(page.getByRole("alert").filter({ hasText: "minus" })).toContainText("minus");
@@ -278,7 +279,7 @@ test("P4 · pembelian", async ({ page }, info) => {
 
   const drafFaktur = await rpc("simpan_faktur", draf);
   await page.goto(fp + "?id=" + drafFaktur.id);
-  await tombol("Hapus").click();
+  await klikAksiBilah(page, "Hapus");
   await page.getByRole("alertdialog").getByRole("button", { name: "Ya, hapus" }).click();
   await siap(tombol("Buat dokumen")).toBeEnabled();
   expect(await call("ck_faktur?id=eq." + drafFaktur.id)).toEqual([]);

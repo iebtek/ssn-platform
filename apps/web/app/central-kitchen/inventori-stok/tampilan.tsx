@@ -1,4 +1,5 @@
 "use client";
+import { BilahAksi, type TindakanBilah } from "../_bersama/bilah-aksi";
 import { AngkaBilah } from "../_bersama/angka-bilah";
 import { useMuatDaftar } from "../_bersama/muat";
 import { Pagination } from "../_bersama/pagination";
@@ -9,7 +10,7 @@ import { ArrowLeft, CornerDownRight } from "lucide-react";
 import { usePagingDetail } from "../_bersama/paging-detail";
 import { potongKelompok } from "../_bersama/paging-kelompok";
 import { Button } from "@ssn/ui/components/button";
-import { TombolBilah, ikonAksi, type JenisTombolAksi } from "../_bersama/tombol-aksi";
+import { ikonAksi, type JenisTombolAksi } from "../_bersama/tombol-aksi";
 import {
   Table,
   TableBody,
@@ -32,22 +33,8 @@ export const kartu = "bg-sidebar p-4 md:p-6";
 export const judul = "text-2xl font-bold tracking-tight";
 export const daftarLayout = "flex min-h-0 flex-1 flex-col gap-4";
 export { formHalaman as formLayout } from "../_bersama/kelas-tabel";
-export function Ringkasan({
-  jumlah,
-  children,
-}: {
-  jumlah: number;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      aria-label="Ringkasan"
-      className="sticky bottom-0 z-10 -mx-4 mt-auto grid gap-2 border-t bg-card px-4 pt-3 pb-[calc(--spacing(3)+env(safe-area-inset-bottom))] md:mx-0 md:grid-cols-[1fr_auto] md:items-center md:px-6"
-    >
-      <AngkaBilah label="Jumlah barang" nilai={angka(jumlah)} />
-      <TombolBilah>{children}</TombolBilah>
-    </section>
-  );
+export function Ringkasan({ jumlah, ...tindakan }: TindakanBilah & { jumlah: number }) {
+  return <BilahAksi ringkasan={<AngkaBilah label="Jumlah barang" nilai={angka(jumlah)} />} {...tindakan} />;
 }
 export function angka(n: number) {
   return formatNumber(n === 0 ? 0 : n).replace(/^-/, "−");

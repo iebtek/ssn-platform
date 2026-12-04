@@ -1,3 +1,4 @@
+import { klikAksiBilah } from "./bilah-aksi";
 import { cariDaftarLog } from "./siap-daftar-log";
 import { fixtureStatusLog, fixtureRencana, fixtureProduksi, pilihTanggalRencana, simpanRencanaLayar, tanggalRencana } from "./fixture-produksi-db";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
@@ -55,7 +56,7 @@ test("Void sebagian menjelaskan produk dan menyisakan Rencana Berjalan", async (
   await simpanRencanaLayar(page, tombol(page, "Simpan"), uji.tanggal, "Aktif");
   await expect(page.getByRole("status").filter({ hasText: "Rencana produksi tersimpan." })).toBeVisible();
 
-  await tombol(page, "Void").click();
+  await klikAksiBilah(page, "Void");
   const dialog = dialogVoid(page);
   await expect(dialog).toContainText("1 produk belum dimasak akan dibatalkan: " + uji.namaLain + ".");
   await expect(dialog).toContainText("1 produk sudah dimasak tetap berjalan: " + uji.namaSub + ".");
@@ -92,7 +93,7 @@ test("Rencana yang seluruh produknya belum dimasak tetap dapat di-Void", async (
   await page.getByRole("textbox", { name: "PIC " + uji.nama, exact: true }).fill("Tim masak");
   await simpanRencanaLayar(page, tombol(page, "Simpan"), tanggal, "Aktif");
   await expect(page.getByRole("status").filter({ hasText: "Rencana produksi tersimpan." })).toBeVisible();
-  await tombol(page, "Void").click();
+  await klikAksiBilah(page, "Void");
   const dialog = dialogVoid(page);
   await dialog.getByLabel("Alasan Void").fill("Jadwal produksi dibatalkan.");
   await dialog.getByRole("button", { name: "Void Rencana", exact: true }).click();

@@ -1,3 +1,4 @@
+import { klikAksiBilah } from "./bilah-aksi";
 import { cariDaftarLog, tungguDaftarLog } from "./siap-daftar-log";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { fixtureProduksi, hariProduksi } from "./fixture-produksi-db";
@@ -109,7 +110,7 @@ test("P12a · Rencana 10 batch, Log 5 batch, packing menolak 1.000 g dari hasil 
   await bukti(page, info, "rencana");
   await baris.getByRole("button", { name: /^Lihat rencana/ }).click();
   await expect(page.getByRole("table", { name: "Produk yang Dimasak" })).toContainText("5/10 batch");
-  await tombol(page, "Void").click();
+  await klikAksiBilah(page, "Void");
   const voidRencana = page.getByRole("alertdialog");
   await expect(voidRencana).toContainText("Sisa batch");
   await voidRencana.getByLabel("Alasan Void").fill("Sisa lima batch dibatalkan");

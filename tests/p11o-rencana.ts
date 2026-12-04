@@ -1,5 +1,6 @@
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import type { fixtureSatuHari } from "./p11l-fixture";
+import { klikAksiBilah } from "./bilah-aksi";
 
 const bulanKalender = new Intl.DateTimeFormat("id-ID", { month: "long", timeZone: "UTC" });
 
@@ -40,7 +41,7 @@ export async function simpanRencanaSebagaiOperator(page: Page, f: Awaited<Return
   expect(rencana).toMatchObject({ status: "Aktif", baris: [{ produk_id: f.acuan.produk_id, batch: 1 }] });
   expect(rencana.baris[0].packing.map((p) => p.jumlah).sort((a, b) => a - b)).toEqual([3, 4]);
 
-  await page.getByRole("button", { name: "Void", exact: true }).click();
+  await klikAksiBilah(page, "Void");
   const konfirmasi = page.getByRole("alertdialog", { name: "Void Rencana?" });
   await konfirmasi.getByRole("textbox", { name: "Alasan Void" }).fill("Uji pembatalan Rencana");
   await konfirmasi.getByRole("button", { name: "Void Rencana", exact: true }).click();

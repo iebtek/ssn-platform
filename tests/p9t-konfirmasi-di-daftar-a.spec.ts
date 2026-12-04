@@ -1,3 +1,4 @@
+import { klikAksiBilah } from "./bilah-aksi";
 import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { randomUUID } from "node:crypto";
@@ -100,7 +101,8 @@ for (const { slug, jenis } of kasusStok) {
     await diDaftar();
 
     await cari.fill(dokumen.nomor);
-    const endpoint = "**/rest/v1/ck_stok_" + jenis + "_baris?*";
+    const endpoint = (url: URL) => url.pathname === "/rest/v1/ck_stok_" + jenis + "_baris"
+      && url.searchParams.get(jenis + "_id") === "eq." + dokumen.id;
     let lanjutkan!: () => void;
     const tahan = new Promise<void>((resolve) => { lanjutkan = resolve; });
     let dibaca!: () => void;
@@ -271,7 +273,7 @@ test("P9t A · Hapus produk tanpa versi tetap di daftar Acuan Produksi", async (
   await page.getByLabel("Takaran [Contoh] Kencur", { exact: true }).fill("50");
   await tombol("Simpan Draf").click();
   await expect(page.getByText("Draf versi 1 tersimpan.")).toBeVisible();
-  await tombol("Hapus").click();
+  await klikAksiBilah(page, "Hapus");
   await tombol("Hapus draf").click();
 
   const hapus = tombol("Hapus " + nama);

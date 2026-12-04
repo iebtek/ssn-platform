@@ -9,7 +9,8 @@ import { Card } from "../../gaya/b/_ui/card";
 import { Input } from "../../gaya/b/_ui/input";
 import { ProductFilter } from "./filter";
 import { formatTanggal } from "./isian";
-import { TabelCK, Status, judulHalaman, formHalaman, ringkasanKelas } from "./tabel";
+import { BilahAksi } from "./bilah-aksi";
+import { TabelCK, Status, judulHalaman, formHalaman } from "./tabel";
 import { RentangTanggal } from "./rentang-tanggal";
 import { PilihTanggal } from "./pilih-tanggal";
 import { Isian, kartu } from "./induk";
@@ -175,25 +176,21 @@ export function FormDokumen({
         </p>
       ))}
       {batalkan && <>
-        <Button variant="outline" className="justify-self-start" disabled={sibuk}
+        <Button variant="outline" className="justify-self-start max-sm:hidden" disabled={sibuk}
           onClick={() => { isi(""); setDialogVoid(true); }}>Void dokumen</Button>
         <DialogVoid open={dialogVoid} nama={judul} deskripsi="Pembatalan dicatat di riwayat dokumen."
           alasan={alasan} isiAlasan={isi} sibuk={sibuk} tutup={() => setDialogVoid(false)}
           konfirmasi={() => { setDialogVoid(false); batalkan(alasan.trim()); }} />
       </>}
-      <section aria-label="Ringkasan" className={ringkasanKelas}>
-        {ringkasan && <AngkaBilah {...ringkasan} />}
-        {simpan && (
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" disabled={sibuk} onClick={() => simpan(true)}>
-              Simpan Draf
-            </Button>
-            <Button disabled={sibuk} onClick={() => simpan(false)}>
-              Simpan Final
-            </Button>
-          </div>
-        )}
-      </section>
+      <BilahAksi jenis="peraga" classNameAksi="sm:flex sm:flex-wrap md:justify-start"
+        ringkasan={ringkasan && <AngkaBilah {...ringkasan} />}
+        sekunder={[
+          !!batalkan && { aksi: "void", label: "Void dokumen", merusak: true, disabled: sibuk,
+            jalankan: () => { isi(""); setDialogVoid(true); }, tombol: <Button type="button" hidden /> },
+          !!simpan && { aksi: "draf", label: "Simpan Draf", disabled: sibuk, jalankan: () => simpan(true),
+            tombol: <Button variant="outline" disabled={sibuk} onClick={() => simpan(true)}>Simpan Draf</Button> },
+        ]}
+        utama={!!simpan && <Button disabled={sibuk} onClick={() => simpan(false)}>Simpan Final</Button>} />
     </section>
   );
 }

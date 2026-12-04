@@ -1,3 +1,4 @@
+import { periksaAksiBilah } from "./bilah-aksi";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { alamatUji, hapusAkunSkenario, sesiUji, storagePeran, storageUji } from "./local-auth.mjs";
@@ -68,7 +69,7 @@ test.describe("Purchasing", () => {
     await tombol(page, "Simpan Final").click();
     await tombol(page, "Ya, Simpan").click();
     const hasil = await (await akhir).json() as { id: string; nomor: string };
-    await expect(tombol(page, "Void")).toBeVisible();
+    await periksaAksiBilah(page, "Void", (item) => expect(item).toBeVisible());
     await expect(tombol(page, "Cetak")).toBeVisible();
     const rekam = await permintaan("ck_purchase_order?select=status,peran_pembuat&id=eq." + hasil.id);
     expect(await rekam.json()).toEqual([{ status: "Menunggu", peran_pembuat: "purchasing" }]);

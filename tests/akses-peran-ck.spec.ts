@@ -155,10 +155,10 @@ for (const peran of peranCK) {
         }
         await page.goto(rute("Purchase Order") + "?id=" + po.id);
         await expect(page.locator("[data-kepala-detail]")).toContainText(po.nomor);
-        await expect(page.getByRole("button", { name: "Hapus", exact: true })).toHaveCount(Number(peran === "purchasing"));
+        await expect(page.locator('[data-tombol-bilah] button[data-aksi="hapus"]')).toHaveCount(Number(peran === "purchasing"));
         await page.goto(rute("Faktur Pembelian") + "?id=" + faktur.id);
         await expect(page.locator("[data-kepala-detail]")).toContainText(faktur.nomor);
-        await expect(page.getByRole("button", { name: "Void", exact: true })).toHaveCount(Number(peran === "purchasing"));
+        await expect(page.locator('[data-tombol-bilah] button[data-aksi="void"]')).toHaveCount(Number(peran === "purchasing"));
         for (const [rpc, data] of [
           ["ck_hapus_po_draf", { id: po.id }],
           ["ck_void_faktur", { id: faktur.id, alasan_void: "Koreksi uji C1" }],

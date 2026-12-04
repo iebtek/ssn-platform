@@ -1,3 +1,4 @@
+import { klikAksiBilah } from "./bilah-aksi";
 import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
@@ -157,7 +158,7 @@ test("Acuan Produksi · filter Jenis, Status, dan Draf dapat digabung", async ({
   await expect(baris).toHaveCount(4);
 
   await tombol("Lihat " + adonan).click();
-  await tombol("Hapus").click();
+  await klikAksiBilah(page, "Hapus");
   const konfirmasi = page.getByRole("alertdialog", { name: "Hapus produk?" });
   await konfirmasi.getByRole("button", { name: "Hapus produk", exact: true }).click();
   await konfirmasi.getByRole("button", { name: "Nonaktifkan" }).click();

@@ -1,3 +1,4 @@
+import { klikAksiBilah } from "./bilah-aksi";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { sesiUji } from "./local-auth.mjs";
@@ -145,7 +146,7 @@ test("P7f · pesan stok minus saat Void Faktur dan Opname muat di layar", async 
     ["stok-opname", opname.id, gula.nama],
   ]) {
     await page.goto("/central-kitchen/" + menu + "/?id=" + id);
-    await tombol(page, "Void").click();
+    await klikAksiBilah(page, "Void");
     await page.getByLabel("Alasan Void").fill("[Contoh] Koreksi.");
     await tombol(page, /^Void dokumen$/i).click();
     const galat = page.getByRole("alert").filter({ hasText: "stok minus" });

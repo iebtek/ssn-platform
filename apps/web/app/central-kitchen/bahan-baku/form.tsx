@@ -1,4 +1,6 @@
 "use client";
+
+import { BilahAksi } from "../_bersama/bilah-aksi";
 import { AngkaBilah } from "../_bersama/angka-bilah";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { AturKategori, PilihanKategori, type Kategori } from "../_bersama/atur-kategori";
@@ -9,9 +11,9 @@ import { Status as LencanaStatus } from "../_bersama/status";
 import { latarIsian } from "../_bersama/kartu-catatan";
 import { Field, FieldDescription, FieldLabel } from "../../gaya/b/_ui/field";
 import { Card } from "../../gaya/b/_ui/card";
-import { formHalaman, ringkasanKelas } from "../_bersama/kelas-tabel";
+import { formHalaman } from "../_bersama/kelas-tabel";
 import { Button } from "@ssn/ui/components/button";
-import { TombolAksi, TombolBilah } from "../_bersama/tombol-aksi";
+import { TombolAksi } from "../_bersama/tombol-aksi";
 import { Input } from "../../gaya/b/_ui/input";
 import { db, jalankanCK, pesanGalatCK } from "@ssn/db";
 import { formatUangP3 } from "./uang";
@@ -358,15 +360,9 @@ export function FormBahan({
           </div>
           <Frekuensi tersimpan={bahan?.frekuensi_opname} />
         </Card>
-        <section aria-label="Ringkasan" className={ringkasanKelas}>
-          <AngkaBilah label="Jumlah satuan" nilai={units.length} />
-          <TombolBilah>
-            <TombolAksi aksi="batal" type="button" disabled={sibuk} onClick={() => kembali(false)}>
-              Batal
-            </TombolAksi>
-            <TombolAksi aksi="simpan" utama disabled={sibuk}>Simpan</TombolAksi>
-          </TombolBilah>
-        </section>
+        <BilahAksi ringkasan={<AngkaBilah label="Jumlah satuan" nilai={units.length} />}
+          sekunder={[{ aksi: "batal", label: "Batal", jalankan: () => kembali(false), disabled: sibuk }]}
+          utama={<TombolAksi aksi="simpan" utama disabled={sibuk}>Simpan</TombolAksi>} />
       </form>
       {aturKategori && <AturKategori jenis="bahan" data={kategoriTerkini}
         gagalMuat={galatKategori} muat={() => void muatKategori()}
