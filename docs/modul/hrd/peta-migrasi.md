@@ -55,7 +55,7 @@ Kolom "Pengguna" memakai peran. "Rumit" = perkiraan PM (S/M/L/XL).
 
 ## 4. Langkah berikutnya
 
-1. Rumus Sheet (T2): owner mengunduh Master-HR SN PROD sebagai .xlsx ke laptop, PM membaca teks rumusnya saja (tanpa skrip di PROD). Dibutuhkan sebelum PRD M4/M5.
+1. Rumus Sheet (T2): **selesai 4 Des**, teks rumus di `docs/modul/hrd/rumus-sheet/`.
 2. **Aturan tiap modul (owner 4 Des)**: PM menulis PRD breakdown + mockup (pola layar CK/Finance) → owner review dan ACC → baru brief ke agent. Tidak ada modul yang langsung dikodekan.
 3. Mockup login Crew v1/v2 **ditolak owner** (meniru tampilan Apps Script). Diganti mockup menyeluruh M0–M6 dengan design system CK: `docs/modul/hrd/referensi-mockup/mockup-hrd-lengkap.html` (v4, 4 Des), **menunggu daftar revisi owner**. Struktur Sheet pembanding: `docs/modul/hrd/struktur-master-hr.md`.
 4. PM menulis **PRD M0+M1** (fondasi Crew + Data Karyawan) + mockup.
@@ -66,6 +66,6 @@ Kolom "Pengguna" memakai peran. "Rumit" = perkiraan PM (S/M/L/XL).
 | # | Pertanyaan | Status |
 |---|---|---|
 | T1 | Absen di tablet outlet bersama: pilih nama + selfie, atau nomor + PIN? | **Diputuskan ulang 4 Des**: tidak ada tablet bersama; absen dari HP crew sendiri dengan login Google (K6, K12). |
-| T2 | Rumus outlet yang hanya ada di Sheet PROD (`Absensi_Bersih`, `Rekap_Gaji`, `Transparansi`) | **Diputuskan 4 Des**: owner unduh .xlsx, PM baca teks rumusnya saja; untuk PRD M4/M5. |
+| T2 | Rumus outlet yang hanya ada di Sheet PROD (`Absensi_Bersih`, `Rekap_Gaji`, `Transparansi`) | **Selesai 4 Des**: owner unduh .xlsx, PM ambil teks rumus saja (tanpa nilai) → `docs/modul/hrd/rumus-sheet/rumus-master-hr.txt` (2.200 baris, 24 tab berumus). Dibaca saat PRD M4/M5. |
 | T3 | Import Majoo + `Analisis_Tim` ikut migrasi? | **Diputuskan 4 Des**: tidak ikut, berhenti saat POS sendiri jalan. |
 | T4 | Siapa yang memakai Gaji HO di aplikasi baru untuk transfer: Finance di workspace Head Office (Keuangan, v1.2) atau menu HRD? | Owner, saat PRD M5 |
