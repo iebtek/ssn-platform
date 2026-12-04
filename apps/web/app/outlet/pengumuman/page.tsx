@@ -18,7 +18,7 @@ import { komunikasi, daftarPengumuman, teksGalat, waktu, type Pengumuman } from 
 import { alamatPengumuman } from "../../_hrd/pengingat";
 
 const status = (p: Pengumuman) => !p.wajib ? "Terkirim" : p.dikonfirmasi ? "Sudah konfirmasi" : "Belum konfirmasi";
-const namaPeran = { owner: "Management", manager: "Manager", hrd: "HRD" };
+const namaPeran = { owner: "Owner", manager: "Manager", hrd: "HRD" };
 
 function Baca({ pesan, segarkan }: { pesan: Pengumuman; segarkan: () => void }) {
   const [akhir, aturAkhir] = useState(false), [sibuk, aturSibuk] = useState(false);
