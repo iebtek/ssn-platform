@@ -8,9 +8,11 @@ import { WorkspaceShell } from "../_kerangka/workspace-shell";
 import { WorkspaceShell as KerangkaPrototipe } from "../gaya/workspace-shell";
 import { alamatLayarProduksi } from "../central-kitchen/log-produksi/alamat";
 import { GalatMuat } from "../central-kitchen/_bersama/muat";
+import { rpcHrd } from "../head-office/data-karyawan/data";
 
 import { idSesi, pantauAktivitas } from "./aktivitas-sesi";
-import { AksesContext, tujuan, type Akses } from "./sesi";
+import { AksesContext, tujuan, tujuanDaftar, type Akses } from "./sesi";
+const alamatPendaftar = "/masuk/pendaftar/";
 
 function areaHalaman(areas: Workspace[], pathname: string) {
   const path = pathname.endsWith("/") ? pathname : pathname + "/";
@@ -37,6 +39,7 @@ function kembali(peran: Peran) {
   let href = menuPath(pertama, pertama.home);
   const path = sessionStorage.getItem(tujuan);
   sessionStorage.removeItem(tujuan);
+  sessionStorage.removeItem(tujuanDaftar);
   if (path?.startsWith("/") && URL.canParse(path, location.origin)) {
     const url = new URL(path, location.origin);
     if (url.origin === location.origin && areaHalaman(areas, url.pathname)) href = url.href;
@@ -52,10 +55,11 @@ export function Pintu({ children }: { children: ReactNode }) {
 
 function PintuSesi({ children, pathname }: { children: ReactNode; pathname: string }) {
   const login = pathname === "/masuk/" || pathname === "/masuk";
+  const layarPendaftar = pathname === alamatPendaftar || pathname + "/" === alamatPendaftar;
   const layarProduksi = pathname === alamatLayarProduksi || pathname + "/" === alamatLayarProduksi;
   const dikenal = areaHalaman(semuaArea, pathname);
-  const hilang = !login && pathname !== "/" && !dikenal;
-  const publikTanpaAkar = dikenal?.slug === outlet.slug || hilang;
+  const hilang = !login && !layarPendaftar && pathname !== "/" && !dikenal;
+  const publikTanpaAkar = hilang;
   const publik = pathname === "/" || publikTanpaAkar;
   const [akses, setAkses] = useState<AksesPintu>({ status: "memeriksa" });
   const statusTerakhir = useRef<AksesPintu["status"]>("memeriksa");
@@ -179,10 +183,26 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
           throw roleError;
         }
         if (!peran) {
-          if (hilang) tampilkan({ status: "masuk" });
-          else if (!login) location.replace("/masuk/");
-          else tampilkan({ status: "dicabut" });
-        } else if (login) {
+          const pendaftar = await rpcHrd("hrd_status_pendaftar");
+          if (!alive) return;
+          if (pendaftar.error && (pendaftar.status === 0 || pendaftar.status >= 500)) {
+            throw new Error(galatKoneksiCK, { cause: pendaftar.error });
+          }
+          if (pendaftar.data) {
+            if (layarPendaftar) tampilkan({ status: "pendaftar" });
+            else {
+              const daftar = sessionStorage.getItem(tujuanDaftar);
+              sessionStorage.removeItem(tujuanDaftar);
+              alive = false;
+              location.replace(alamatPendaftar + (daftar ? "?daftar=baru" : ""));
+            }
+          } else {
+            await client.auth.signOut({ scope: "local" });
+            if (hilang) tampilkan({ status: "masuk" });
+            else if (!login) location.replace("/masuk/?error=access_denied&error_description=AKSES_DICABUT");
+            else tampilkan({ status: "dicabut" });
+          }
+        } else if (login || layarPendaftar) {
           alive = false;
           kembali(peran);
         } else {
@@ -257,7 +277,7 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [login, publik, publikTanpaAkar, hilang, layarProduksi]);
+  }, [login, publik, publikTanpaAkar, hilang, layarProduksi, layarPendaftar]);
 
   useEffect(() => {
     layarDibuka.current?.();
@@ -271,7 +291,7 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
   const pertama = areas[1] ?? outlet;
   const awal = menuPath(pertama, pertama.home);
   useEffect(() => {
-    if (pathname === "/" && (akses.status === "aktif" || akses.status === "masuk")) location.replace(awal);
+    if (pathname === "/" && (akses.status === "aktif" || akses.status === "masuk")) location.replace(akses.status === "aktif" ? awal : "/masuk/");
   }, [pathname, akses.status, awal]);
   if (akses.status === "galat-periksa") {
     return (
@@ -285,6 +305,9 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
   }
   if (layarProduksi && (akses.status === "masuk" || akses.status === "sesi-berakhir" ||
     (akses.status === "aktif" && areaHalaman(areas, pathname)))) {
+    return <AksesContext.Provider value={akses}>{children}</AksesContext.Provider>;
+  }
+  if (layarPendaftar && akses.status === "pendaftar") {
     return <AksesContext.Provider value={akses}>{children}</AksesContext.Provider>;
   }
   if (!login && pathname !== "/" && (akses.status === "aktif" || (publik && akses.status === "masuk"))) {

@@ -1,0 +1,31 @@
+@media (width < 40rem) {
+  .daftar [data-slot="table-container"] {
+    background: transparent;
+  }
+  .daftar tbody > tr:not(:has(> :only-child[colspan])) {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background-color: var(--sidebar);
+    margin: var(--spacing) var(--spacing) calc(var(--spacing) * 2);
+    align-items: start;
+  }
+  .daftar :is(thead, td:has([data-hrd-hanya-tabel])) {
+    display: none;
+  }
+  .daftar td:has([data-hrd-nama]) {
+    grid-column: 1;
+  }
+  .daftar td:has([data-hrd-status]) {
+    grid-column: 2;
+    text-align: right;
+  }
+  .daftar td:has([data-hrd-info]) {
+    grid-column: 1 / -1;
+  }
+  .daftar td:has([data-hrd-aksi]) {
+    position: static;
+    grid-column: 2;
+    justify-self: end;
+    background: transparent;
+  }
+}

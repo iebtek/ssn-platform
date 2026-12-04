@@ -11,7 +11,7 @@ select is((select count(*)::int from hrd.outlet), 7, 'Lokasi kerja awal lengkap'
 select ok(not has_schema_privilege('authenticated', 'hrd', 'USAGE'), 'Tidak ada akses skema langsung');
 select ok(not has_table_privilege('authenticated','hrd.karyawan_rahasia','SELECT'), 'Tidak ada baca rahasia langsung');
 select is((select count(*)::int from pg_class c join pg_namespace n on n.oid=c.relnamespace
-  where n.nspname='hrd' and c.relkind='r' and c.relrowsecurity), 5, 'Semua tabel inti memakai RLS');
+  where n.nspname='hrd' and c.relname in ('outlet','karyawan','karyawan_rahasia','karyawan_riwayat','pengajuan_data') and c.relrowsecurity), 5, 'Semua tabel inti memakai RLS');
 select is((select public from storage.buckets where id='hrd-foto'), false, 'Bucket foto privat');
 select is('crew'::public.peran::text, 'crew', 'Peran crew tersedia');
 select * from finish();
