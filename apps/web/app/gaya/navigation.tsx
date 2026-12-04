@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Archive,
+  BookOpen,
   Building2,
   Check,
   ChefHat,
@@ -13,6 +14,9 @@ import {
   ClipboardList,
   Factory,
   Folder,
+  IdCard,
+  ListChecks,
+  Megaphone,
   LayoutDashboard,
   Package,
   ReceiptText,
@@ -35,6 +39,12 @@ import { alamatLama, menuPath, type MenuGroup, type Workspace } from "./workspac
 
 const icons = {
   Pengguna: Users,
+  Komunikasi: Megaphone,
+  Pengumuman: Megaphone,
+  Panduan: BookOpen,
+  Onboarding: ListChecks,
+  "Onboarding Tim": ListChecks,
+  "Data diri": IdCard,
   Stok: Warehouse,
   Pembelian: ReceiptText,
   "Bahan Baku": ShoppingBasket,

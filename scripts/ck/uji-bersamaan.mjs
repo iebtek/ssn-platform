@@ -30,12 +30,14 @@ try {
   const skemaDasar = schema
     .replace(/^CREATE TRIGGER buat_profil .*;$/m,"")
     .replace(/^CREATE SCHEMA public;$/m,"")
-    // Migrasi membuat ulang kebijakan foto CK (termasuk foto nota) dan HRD setelah fungsi yang dirujuk tersedia.
-    .replace(/^CREATE POLICY (?:ck_terbuang_foto_|log_qc_foto_|ck_nota_foto_|hrd_(?:unggah|baca)_foto )[\s\S]*?;$/gm,"");
+    // Migrasi membuat ulang kebijakan foto CK (termasuk foto nota) dan kebijakan storage HRD.
+    .replace(/^CREATE POLICY (?:ck_terbuang_foto_|log_qc_foto_|ck_nota_foto_|hrd_[a-z0-9_]* ON storage\.)[\s\S]*?;$/gm,"");
   await sql("grant usage on schema public to authenticated,anon; create schema extensions; grant usage on schema extensions to authenticated,anon; create extension if not exists pgcrypto with schema extensions;\n"+skemaDasar);
   const { readdirSync } = await import("node:fs");
   const migrations = new URL("../../supabase/migrations/",import.meta.url);
   for (const file of readdirSync(migrations).filter(f=>f.endsWith(".sql")).sort()) {
+    // pg_cron hanya bisa dipasang di database postgres, bukan klon sementara ini.
+    if (file === "20261205000400_hrd_jadwal_sinkron_dokumen.sql") continue;
     await sql(readFileSync(new URL(file,migrations),"utf8"));
   }
   await sql("grant usage on schema storage to authenticated; grant select, insert on storage.objects to authenticated;");

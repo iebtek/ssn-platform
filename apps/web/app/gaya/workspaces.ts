@@ -21,7 +21,7 @@ export const outlet: Workspace = {
   name: "Team Outlet",
   subtitle: "Absen & data diri",
   home: "Beranda Team Outlet",
-  groups: [{ name: "Data diri" }],
+  groups: [{ name: "Pengumuman" }, { name: "Panduan" }, { name: "Onboarding" }, { name: "Onboarding Tim" }, { name: "Data diri" }],
 };
 export const headOffice: Workspace = {
   slug: "head-office",
@@ -29,7 +29,8 @@ export const headOffice: Workspace = {
   subtitle: "HRD & Logistik",
   home: "Dashboard Head Office",
   groups: [
-    { name: "HRD", children: ["Data Karyawan"] },
+    { name: "HRD", children: ["Data Karyawan", "Onboarding"] },
+    { name: "Komunikasi", children: ["Broadcast", "Dokumen"] },
     { name: "Absensi HRD", children: ["Dashboard HRD", "Rekap absen"], legacy: true },
     {
       name: "Logistik & Maintenance",
@@ -72,10 +73,18 @@ export function menuItems(space: Workspace, sertakanAcuan = true) {
 
 export const alamatLama = process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL?.trim();
 export function areaPeran(peran?: Peran): Workspace[] {
-  if (!peran || String(peran) === "crew") return [outlet];
+  const pengelola = peran && ["owner", "manager", "hrd"].includes(peran);
+  const team = pengelola || String(peran) === "crew" ? outlet : { ...outlet, groups: [{ name: "Data diri" }] };
+  if (!peran || String(peran) === "crew") return [team];
   const semua = peran === "owner" || peran === "manager";
   const grup: Partial<Record<Peran, string>> = { hrd: "HRD", logistik: "Logistik & Maintenance", inventory: "Inventory", purchasing: "Inventory" };
   const groups = semua ? [...headOffice.groups] : headOffice.groups.filter((g) => g.name === grup[peran] || (peran === "hrd" && g.name === "Absensi HRD"));
+  if (peran === "hrd") groups.push(headOffice.groups.find((g) => g.name === "Komunikasi")!);
+  if (peran === "manager") {
+    groups.splice(0, groups.length, ...groups.map((g) => g.name === "HRD"
+      ? { ...g, children: ["Data Karyawan"] }
+      : g.name === "Komunikasi" ? { ...g, children: ["Broadcast"] } : g));
+  }
   if (peran === "owner") groups.push({ name: "Pengguna" });
-  return [outlet, ...(semua || peran === "inventory" || peran === "purchasing" ? [centralKitchen] : []), { ...headOffice, groups }];
+  return [team, ...(semua || peran === "inventory" || peran === "purchasing" ? [centralKitchen] : []), { ...headOffice, groups }];
 }

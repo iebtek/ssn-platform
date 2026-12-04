@@ -7,12 +7,15 @@ import { useAkses } from "../masuk/sesi";
 import { GalatMuat, useMuatDaftar } from "../central-kitchen/_bersama/muat";
 import { hrd, namaOutlet } from "../head-office/data-karyawan/data";
 
+import { PengumumanBeranda } from "../_hrd/pengingat";
+import { OnboardingBeranda } from "../_hrd/progres-onboarding";
+
 const hari = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta", weekday: "long", day: "2-digit", month: "long", year: "numeric",
 });
 const dataDiri = () => hrd("hrd_detail_karyawan", {});
 
-function Beranda({ nama, lokasi }: { nama: string; lokasi?: string }) {
+function Beranda({ nama, lokasi, crew }: { nama: string; lokasi?: string; crew?: boolean }) {
   return <section className="space-y-4">
     <header className="space-y-1">
       <h1 className="text-2xl font-bold tracking-tight">Halo, {nama}</h1>
@@ -21,15 +24,15 @@ function Beranda({ nama, lokasi }: { nama: string; lokasi?: string }) {
     {alamatLama ? <Button asChild variant="outline">
       <a href={alamatLama} target="_blank" rel="noopener noreferrer">Absen (Apps Script)<ArrowUpRight aria-hidden /></a>
     </Button> : <Button disabled variant="outline">Absen (Apps Script)<ArrowUpRight aria-hidden /></Button>}
-    <div data-pengumuman-team-outlet />
-    <div data-onboarding-team-outlet />
+    <div data-pengumuman-team-outlet>{crew && <PengumumanBeranda />}</div>
+    <div data-onboarding-team-outlet>{crew && <OnboardingBeranda />}</div>
   </section>;
 }
 function BerandaCrew({ nama }: { nama: string }) {
   const hasil = useMuatDaftar(dataDiri);
   const data = hasil.data;
   return <>
-    <Beranda nama={data?.nama_panggilan || data?.nama_lengkap || nama}
+    <Beranda crew nama={data?.nama_panggilan || data?.nama_lengkap || nama}
       lokasi={data ? namaOutlet({ id: data.outlet_id, nama: data.outlet }) : undefined} />
     {hasil.galat && <GalatMuat galat="Data diri belum bisa dimuat." coba={hasil.segarkan} />}
   </>;

@@ -42,6 +42,8 @@ import { MenuLinks, WorkspaceBrand } from "../gaya/navigation";
 import { usePathname } from "next/navigation";
 import { centralKitchen, menuItems, menuPath, type Workspace } from "../gaya/workspaces";
 import { ThemeToggle } from "../gaya/theme-toggle";
+import { useMenuTeamOutlet } from "../_hrd/menu-team-outlet";
+import { PengingatWajib } from "../_hrd/pengingat";
 import { Separator } from "../gaya/b/_ui/separator";
 
 type JejakDetail = { path: string; label: string; kembali: () => void };
@@ -159,6 +161,7 @@ export function WorkspaceShell({
   const [logoutError, setLogoutError] = useState(false);
   const [jejakDetail, aturJejak] = useState<JejakDetail | null>(null);
   const detail = jejakDetail?.path === pathname ? jejakDetail : null;
+  const ruangMenu = useMenuTeamOutlet(space);
   const item = menuItems(space).find((item) => item.path === pathname);
   const screen = item?.name ?? space.home;
   const group = item?.group.children?.length ? item.group : undefined;
@@ -170,6 +173,8 @@ export function WorkspaceShell({
   const sidebarTerbuka = useSyncExternalStore(pantauSidebar, bacaSidebar, sidebarAwal);
   return (
     <div data-template="b">
+      {space.slug === "outlet" && akses.status === "aktif" && String(akses.peran) === "crew" &&
+        <PengingatWajib membaca={pathname.startsWith("/outlet/pengumuman")} />}
       <SidebarProvider
         open={sidebarTerbuka}
         className="h-dvh"
@@ -182,7 +187,7 @@ export function WorkspaceShell({
           <SidebarContent className="overflow-x-hidden">
             <SidebarGroup className="group-data-[collapsible=icon]:px-1">
               <SidebarGroupLabel>Ruang kerja</SidebarGroupLabel>
-              <MenuLinks space={space} current={screen} />
+              <MenuLinks space={ruangMenu} current={screen} />
             </SidebarGroup>
           </SidebarContent>
 
@@ -268,7 +273,7 @@ export function WorkspaceShell({
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
-            <MenuSearch space={space} />
+            <MenuSearch space={ruangMenu} />
             <ThemeToggle />
             {akses.status !== "aktif" && (
               <Link href="/masuk/" className="text-xs underline">

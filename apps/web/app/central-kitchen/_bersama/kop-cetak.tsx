@@ -6,12 +6,12 @@ const waktuCetak = new Intl.DateTimeFormat("id-ID", {
   day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta",
 });
 
-export function KopCetak({ judul }: { judul: string }) {
+export function KopCetak({ judul, unit = "Central Kitchen" }: { judul: string; unit?: string }) {
   return <header className="ck-kop-cetak">
     <div>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/brand/logo-snara-food.png" alt="Logo Snara Food" />
-      <div><p>SNARA FOOD</p><p>Central Kitchen</p></div>
+      <div><p>SNARA FOOD</p><p>{unit}</p></div>
     </div>
     <h1>{judul}</h1>
   </header>;
@@ -27,8 +27,8 @@ export function TotalCetak({ kolom, nilai }: { kolom: number; nilai: ReactNode }
   return <tfoot><tr><th scope="row" colSpan={kolom - 1} data-angka>Total</th><td data-angka>{nilai}</td></tr></tfoot>;
 }
 
-export function LembarCetak({ judul, label, kelas = "", tandaTangan, waktu, pratinjau, children }: {
-  judul: string; label?: string; kelas?: string; tandaTangan?: [string, string]; waktu?: RefObject<HTMLTimeElement | null>;
+export function LembarCetak({ judul, label, unit, kelas = "", tandaTangan, waktu, pratinjau, children }: {
+  judul: string; label?: string; unit?: string; kelas?: string; tandaTangan?: [string, string]; waktu?: RefObject<HTMLTimeElement | null>;
   pratinjau?: boolean; children: ReactNode;
 }) {
   const waktuBawaan = useRef<HTMLTimeElement>(null);
@@ -46,7 +46,7 @@ export function LembarCetak({ judul, label, kelas = "", tandaTangan, waktu, prat
     return () => window.removeEventListener("beforeprint", perbarui);
   }, [jam]);
   const isi = <article aria-label={label} className={"ck-lembar-cetak " + kelas + (pratinjau ? " ck-pratinjau-cetak" : "")}>
-    <KopCetak judul={judul} />
+    <KopCetak judul={judul} unit={unit} />
     {children}
     {tandaTangan && <footer className="ck-tanda-cetak">{tandaTangan.map((nama) => <div key={nama}>
       <p>{nama}</p><p>Nama &amp; tanda tangan</p>
