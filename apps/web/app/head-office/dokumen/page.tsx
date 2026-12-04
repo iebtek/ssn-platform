@@ -10,6 +10,7 @@ import { Textarea } from "../../gaya/b/_ui/textarea";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { Status, TabelCK, judulHalaman } from "../../central-kitchen/_bersama/tabel";
+import { DaftarHRD, InfoBarisHRD, JudulBarisHRD } from "../../_hrd/daftar-hrd";
 import { AksesKomunikasi, PilihSasaran } from "../../_hrd/komunikasi-ui";
 import { bacaSasaran, komunikasi, daftarDokumen, sasaranAwal, teksGalat, waktu, type Dokumen, type Outlet, type Target } from "../../_hrd/komunikasi-data";
 
@@ -63,9 +64,12 @@ function Daftar() {
   const data = useMuatDaftar(daftarDokumen), sumber = useMuatDaftar(bacaOutlet);
   const [page,setPage] = useState(1), [cari, aturCari] = useState("");
   const [filter, aturFilter] = useState<string[]>([]), [status, aturStatus] = useState<string[]>([]);
+  const [berlaku, aturBerlaku] = useState<string[]>([]);
   const [edit, aturEdit] = useState<Dokumen>(), [sibuk, aturSibuk] = useState(false);
   const [galat, aturGalat] = useState(""), [pesan, aturPesan] = useState("");
   const semua = data.data ?? [];
+  const baru = semua.filter((d) => d.status === "Baru · belum diatur").length;
+  const berubah = semua.filter((d) => d.wajib && d.berubah).length;
   const terakhir = semua.reduce((terbaru, d) => d.sinkron_pada > terbaru ? d.sinkron_pada : terbaru, "");
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <header className="flex flex-wrap items-end justify-between gap-3">
@@ -85,21 +89,33 @@ function Daftar() {
     </header>
     {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galat}</p>}
     {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}
-    <TabelCK judul="Dokumen" page={page} setPage={setPage} aksi
+    {(baru > 0 || berubah > 0) && <p className="rounded-lg bg-warning p-3 text-warning-foreground">
+      {!!berubah && `${berubah} dokumen wajib berubah. Pilih Perubahan kecil atau Perubahan penting. `}
+      {!!baru && `${baru} dokumen baru belum diatur.`}
+    </p>}
+    <DaftarHRD><TabelCK judul="Dokumen" page={page} setPage={setPage} aksi
       kolom={["Judul","Kategori","Berlaku untuk","Wajib","Onboarding","Sinkron terakhir","Status"]}
       memuat={!data.data && data.menyegarkan} menyegarkan={!!data.data && data.menyegarkan}
       pesan={data.galat && <GalatMuat galat={data.galat} coba={data.muat} />}
       cari={<Input type="search" aria-label="Cari judul" value={cari} onChange={(e) => { aturCari(e.target.value); setPage(1); }} />}
       toolbar={<>
         <ProductFilter label="Kategori" values={kategori} selected={filter} onChange={(v) => { aturFilter(v); setPage(1); }} />
+        <ProductFilter label="Berlaku untuk" values={[...new Set(semua.map(ringkasanSasaran))]} selected={berlaku}
+          onChange={(v) => { aturBerlaku(v); setPage(1); }} />
         <ProductFilter label="Status" values={["Baru · belum diatur","Tampil","Berubah · putuskan"]} selected={status}
           statusBaris={semua.map(statusDokumen)} onChange={(v) => { aturStatus(v); setPage(1); }} />
       </>}
       rows={semua.filter((d) => d.judul.toLowerCase().includes(cari.trim().toLowerCase()) &&
-        (!filter.length || filter.includes(d.kategori)) && (!status.length || status.includes(statusDokumen(d))))
-        .map((d) => ({ id: d.id, sel: [d.judul,d.kategori,ringkasanSasaran(d),d.wajib ? "Wajib" : "Info",
-          d.ikut_onboarding ? "Ya" : "—",waktu(d.sinkron_pada),<Status key="status" nilai={statusDokumen(d)} />],
-          aksi: <Button variant="outline" size="sm" onClick={() => aturEdit(d)}><Settings2 aria-hidden />Atur</Button> }))} />
+        (!filter.length || filter.includes(d.kategori)) && (!berlaku.length || berlaku.includes(ringkasanSasaran(d))) && (!status.length || status.includes(statusDokumen(d))))
+        .map((d) => ({ id: d.id, sel: [
+          <JudulBarisHRD key="judul" nama={d.judul} ringkas={d.kategori + " · " + waktu(d.sinkron_pada)} />,
+          <span data-hrd-hanya-tabel key="kategori">{d.kategori}</span>,
+          <InfoBarisHRD key="berlaku" label="Berlaku untuk">{ringkasanSasaran(d)}</InfoBarisHRD>,
+          <span data-hrd-hanya-tabel key="wajib">{d.wajib ? "Wajib" : "Info"}</span>,
+          <InfoBarisHRD key="orientasi" label="Onboarding">{d.ikut_onboarding ? "Ya" : "—"}</InfoBarisHRD>,
+          <span data-hrd-hanya-tabel key="sinkron">{waktu(d.sinkron_pada)}</span>,
+          <span data-hrd-status key="status"><Status nilai={statusDokumen(d)} /></span>],
+          aksi: <Button data-hrd-aksi variant="outline" size="sm" onClick={() => aturEdit(d)}><Settings2 aria-hidden />Atur</Button> }))} /></DaftarHRD>
     {edit && <Atur dok={edit} outlets={sumber.data?.outlet ?? []} tutup={() => aturEdit(undefined)} selesai={() => {
       aturEdit(undefined); aturPesan("Pengaturan dokumen tersimpan."); data.segarkan();
     }} />}

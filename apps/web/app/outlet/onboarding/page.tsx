@@ -31,7 +31,7 @@ function Onboarding() {
     </header>
     <ProgresOnboarding langkah={langkah} />
     <Card className={kartuIsian}>
-      <ol className="divide-y">
+      <ol aria-label="Langkah onboarding" className="divide-y">
         {langkah.map((item) => {
           const nama = namaLangkah[item.langkah - 1];
           const alamat = alamatLangkah[item.langkah];
@@ -41,7 +41,8 @@ function Onboarding() {
               {item.selesai && <p className="text-sm text-muted-foreground">{tanggalOnboarding.format(new Date(item.selesai))}</p>}
               {!item.tuntas && !!item.total && <p className="text-sm text-muted-foreground">{item.dibaca ?? 0}/{item.total} dokumen dikonfirmasi</p>}
             </div>
-            {!item.tuntas && alamat
+            {item.langkah === 4 && item.tuntas ? <Button variant="outline" asChild><Link href={alamat}>Lihat SPK</Link></Button>
+            : !item.tuntas && alamat
               ? <Button variant="outline" asChild><Link href={alamat}>{nama}</Link></Button>
               : <Status nilai={item.tuntas ? "Selesai" : "Menunggu"} />}
           </li>;

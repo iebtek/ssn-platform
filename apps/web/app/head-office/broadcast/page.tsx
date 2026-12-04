@@ -16,6 +16,7 @@ import { RentangTanggal } from "../../central-kitchen/_bersama/rentang-tanggal";
 import { PilihTanggal } from "../../central-kitchen/_bersama/pilih-tanggal";
 import { kartuIsian, latarIsian } from "../../central-kitchen/_bersama/kartu-catatan";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
+import { DaftarHRD, InfoBarisHRD, JudulBarisHRD } from "../../_hrd/daftar-hrd";
 import { AksesKomunikasi, PilihSasaran, StatusKonfirmasi } from "../../_hrd/komunikasi-ui";
 import { bacaSasaran, komunikasi, daftarBroadcast, sasaranAwal, teksGalat, waktu, type Outlet, type Target } from "../../_hrd/komunikasi-data";
 import { statusBroadcast } from "../../../../../packages/domain/src/hrd/komunikasi";
@@ -129,7 +130,7 @@ function Daftar() {
     </header>
     {pesan && <p role="status" className="rounded-lg border bg-success p-3 text-success-foreground">{pesan}</p>}
     {galat && <p role="alert" className="rounded-lg border bg-warning p-3 text-warning-foreground">{galat}</p>}
-    <TabelCK judul="Broadcast" page={page} setPage={setPage} aksi kolom={["Judul", "Penerima", "Dikirim", "Konfirmasi", "Status"]}
+    <DaftarHRD><TabelCK judul="Broadcast" page={page} setPage={setPage} aksi kolom={["Judul", "Penerima", "Dikirim", "Konfirmasi", "Status"]}
       kolomAngka={["Konfirmasi"]} memuat={!data.data && data.menyegarkan} menyegarkan={!!data.data && data.menyegarkan}
       pesan={data.galat && <GalatMuat galat={data.galat} coba={data.muat} />}
       cari={<Input type="search" aria-label="Cari judul" value={cari} onChange={(e) => { aturCari(e.target.value); setPage(1); }} />}
@@ -146,9 +147,13 @@ function Daftar() {
         if (!r.judul.toLowerCase().includes(cari.trim().toLowerCase()) ||
           (status.length > 0 && !status.includes(nilai)) || (penerima.length > 0 && !penerima.includes(labelSasaran(r))) ||
           (periode[0] && tgl < periode[0]) || (periode[1] && tgl > periode[1])) return [];
-        return [{ id: r.id, sel: [r.judul, labelSasaran(r) + " · " + r.total, waktu(r.dikirim), r.wajib ? r.konfirmasi + "/" + r.total : "—",
-          <StatusKonfirmasi key="status" nilai={nilai} />], aksi: nilai === "Belum konfirmasi" && (
-          <Button variant="outline" size="sm" disabled={!!ingat} onClick={async () => {
+        return [{ id: r.id, sel: [
+          <JudulBarisHRD key="judul" nama={r.judul} ringkas={waktu(r.dikirim)} />,
+          <InfoBarisHRD key="penerima" label="Penerima">{labelSasaran(r) + " · " + r.total}</InfoBarisHRD>,
+          <span data-hrd-hanya-tabel key="dikirim">{waktu(r.dikirim)}</span>,
+          <InfoBarisHRD key="konfirmasi" label="Konfirmasi">{r.wajib ? r.konfirmasi + "/" + r.total : "—"}</InfoBarisHRD>,
+          <span data-hrd-status key="status"><StatusKonfirmasi nilai={nilai} /></span>], aksi: nilai === "Belum konfirmasi" && (
+          <Button data-hrd-aksi variant="outline" size="sm" disabled={!!ingat} onClick={async () => {
             aturGalat(""); aturPesan(""); aturIngat(r.id);
             try {
               const n = await komunikasi<number>("hrd_pengingat_broadcast", { id: r.id });
@@ -158,7 +163,7 @@ function Daftar() {
             finally { aturIngat(undefined); }
           }}><Megaphone aria-hidden />Ingatkan</Button>
         ) }];
-      })} />
+      })} /></DaftarHRD>
   </section>;
 }
 

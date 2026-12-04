@@ -2,6 +2,11 @@ import { db } from "@ssn/db";
 import type { BlokDokumen } from "../../../../packages/domain/src/hrd/komunikasi";
 
 const masalah: Record<string, string> = {
+  PNG_TIDAK_VALID: "Gambar tanda tangan tidak valid atau melebihi 200 KB.",
+  SPK_BELUM_DIBACA: "Centang bahwa kamu sudah membaca SPK.",
+  SPK_SUDAH_BERUBAH: "Data atau template SPK berubah. Buka ulang dan baca versi terbaru.",
+  SPK_SUDAH_DITANDATANGANI: "SPK sudah ditandatangani. Salinan tersedia di Data diri.",
+  TEMPLATE_SPK_TIDAK_TERSEDIA: "Pratinjau SPK belum tersedia. Hubungi HRD.",
   AKSES_DITOLAK: "Aksi ini tidak tersedia untuk peranmu.",
   BATAS_KONFIRMASI_TIDAK_VALID: "Pilih batas konfirmasi hari ini atau setelahnya.",
   SASARAN_TIDAK_VALID: "Pilih minimal satu outlet atau jabatan.",

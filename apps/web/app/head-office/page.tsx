@@ -9,11 +9,12 @@ export default function HeadOfficeDashboard() {
   const area = areaPeran(akses.status === "aktif" ? akses.peran : undefined).find(
     (s) => s.slug === headOffice.slug,
   );
+  const grupDasbor = area?.groups.filter(({ name }) => name !== "Komunikasi");
   return (
     <div className="flex flex-1 flex-col gap-4">
       <h1 className="text-2xl font-bold tracking-tight">{headOffice.home}</h1>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {area?.groups.map((group) => (
+        {grupDasbor?.map((group) => (
           <Card key={group.name}>
             <CardHeader>
               <CardTitle>{group.name}</CardTitle>

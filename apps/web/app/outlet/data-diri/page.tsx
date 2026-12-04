@@ -12,6 +12,8 @@ import { Bagian, diri, Nilai, rekening } from "../../head-office/data-karyawan/i
 import { FormPengajuan } from "../../head-office/data-karyawan/form-pengajuan";
 import { useAkses } from "../../masuk/sesi";
 
+import { SalinanSPKDataDiri } from "../../_hrd/salinan-spk";
+
 const muat = async () => {
   const [data, status] = await Promise.all([hrd("hrd_detail_karyawan", {}), hrd("hrd_status_pengajuan")]);
   return { data, status };
@@ -38,6 +40,7 @@ function DataDiriCrew() {
       <Bagian judul="Data diri"><Nilai daftar={["nama_lengkap","nama_panggilan",...diri]} data={{ ...data, ...data.rahasia }} /></Bagian>
       <Bagian judul="Rekening"><Nilai daftar={rekening} data={{ ...data, ...data.rahasia }} /></Bagian>
     </div>
+    <SalinanSPKDataDiri />
     <BilahAksi ringkasan={<p className="text-sm text-muted-foreground">Perubahan rekening/NIK diperiksa HRD</p>}
       utama={<TombolAksi aksi="ubah" disabled={status?.status === "Menunggu"} onClick={() => setEdit(true)}>Ajukan perubahan</TombolAksi>} />
   </section>;
