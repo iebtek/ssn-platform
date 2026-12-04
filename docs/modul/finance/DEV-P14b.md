@@ -34,6 +34,7 @@ Untuk memeriksa kondisi penyedia belum dikonfigurasi, layani Edge Function lokal
 - Fixture browser `fixture-produksi-db` dan `p11f-fixture` memasang foto pada Faktur penyiapan stok. `akses-peran-ck`, `alur-stok`, `p5-stok`, `p7f-galat-stok`, `p7t-telat-input`, `p9d-beranda`, `p9t-konfirmasi-di-daftar`, `p10c-detail-stok`, dan `p10f-jarak-kolom-angka` menyiapkan foto sebelum Final. `inventori-stok-fixture` menunggu kepala Faktur siap setelah permintaan baris selesai.
 - `alur-pembelian`, `p4-pembelian`, `p11l-alur-satu-hari` beserta `p11l-fixture`, `p13e-po-belum-difaktur`, dan `p14a-peran-purchasing` mengunggah foto melalui formulir. Skenario penerimaan PO memeriksa harga terkunci. P11l memindahkan harga yang semula diketik saat penerimaan ke harga PO agar asersi stok dan modal tetap sama. Tes modal rata-rata Faktur mundur tetap memakai harga Faktur manual.
 - Rebase ke P14t menggabungkan impor helper BilahAksi dan fixture nota di `alur-pembelian`, `alur-stok`, `p11l-alur-satu-hari`, `p14a-peran-purchasing`, `p4-pembelian`, `p5-stok`, dan `p7f-galat-stok`. Cek harga memakai pengukur pasangan tombol yang sama dengan tes P14t di skenario P14b yang sudah menyiapkan Faktur berselisih.
+- Regresi CI 47363203070 memperbarui `p10b-kolom-barang-pembelian` untuk memeriksa kolom Pembayaran sesudah Status, termasuk setelah Barang dan Total barang disembunyikan. Faktur Draf menambah satu sel “—” ketika fallback kolom Barang dipakai. Ekspektasi PO tetap sama.
 
 ## Sisa untuk PM
 
