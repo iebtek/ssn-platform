@@ -266,7 +266,7 @@ for (const peran of peranAlur) test(
         await ditolak("ck_final_penjualan", {
           tanggal: f.hari, pembeli_id: f.pembeliId,
           baris: [{ jenis_item: "produk", item_id: kecil.id, qty: 2, harga: 98765, harga_diubah: true }],
-        }, "Harga baris hanya bisa diubah Owner atau Manager.");
+        }, "Harga baris hanya bisa diubah Management atau Manager.");
         expect(await f.baca("ck_penjualan?pembeli_id=eq." + f.pembeliId)).toEqual([]);
         await expect(page.getByText("Rp98.765", { exact: true })).toHaveCount(0);
       } else {

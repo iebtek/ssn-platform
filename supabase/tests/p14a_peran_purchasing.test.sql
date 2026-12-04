@@ -26,8 +26,8 @@ declare
   bahan_lama jsonb;
   harga_baru jsonb;
   perintah jsonb;
-  pembelian constant text:='Aksi pembelian ini hanya dapat dilakukan Owner, Manager, atau Purchasing.';
-  harga constant text:='Harga beli hanya dapat diubah Owner, Manager, atau Purchasing.';
+  pembelian constant text:='Aksi pembelian ini hanya dapat dilakukan Management, Manager, atau Purchasing.';
+  harga constant text:='Harga beli hanya dapat diubah Management, Manager, atau Purchasing.';
 begin
   perform pg_temp.pakai('owner');
   harga_awal:=jsonb_build_object('nama','Bahan P14a '||r,'sku','P14A-'||r,'satuan',
@@ -120,7 +120,7 @@ create temp table harga_jual_p14a as select
 select pg_temp.pakai('purchasing');
 select throws_ok($$select ck_simpan_penjualan(jsonb_build_object('tanggal','2026-12-03','pembeli_id',pembeli,
   'baris',jsonb_build_array(jsonb_build_object('jenis_item','bahan','item_id',bahan,'qty',1,'harga',100,'harga_diubah',true))))
-  from harga_jual_p14a$$,'P0001','Harga baris hanya bisa diubah Owner atau Manager.',
+  from harga_jual_p14a$$,'P0001','Harga baris hanya bisa diubah Management atau Manager.',
   'Purchasing mengikuti batas Inventory untuk harga jual nota');
 select throws_ok($$select ck_hapus_bahan('{}')$$,'42501','AKSES_DITOLAK','Purchasing tidak mewarisi hak hapus Owner/Manager');
 select ok(not has_table_privilege('authenticated','public.ck_bahan_satuan','update'),

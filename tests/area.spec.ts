@@ -109,7 +109,7 @@ for (const [role, groups] of Object.entries(roles)) {
       if (role === "Owner") await capture(page, info, mobile ? "sidebar-ditutup" : "akun-ciut");
       await toggle.click();
       const account = page.locator("[data-sidebar=footer]").getByRole("button", { name: /Menu akun/ });
-      await expect(account).toContainText(role);
+      await expect(account).toContainText(role === "Owner" ? "Management" : role);
       if (role === "Logistik") await capture(page, info, "menu-logistik");
       await page.getByRole("button", { name: /Pilih workspace/ }).click();
       const choices = page.getByRole("menuitem");

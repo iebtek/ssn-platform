@@ -326,7 +326,7 @@ export default function Penjualan() {
       const terkini = await daftarKatalog();
       if (belum.some((r) => terkini.find((b) => b.id === r.barang)?.harga == null)) {
         setGalat(bolehUbahHarga ? "Pilih barang dan isi jumlah serta Harga Jual pada setiap baris."
-          : "Ada barang yang belum punya Harga Jual. Minta Owner mengisi Harga Produk, lalu tambahkan ulang barang itu.");
+          : "Ada barang yang belum punya Harga Jual. Minta Management mengisi Harga Produk, lalu tambahkan ulang barang itu.");
         return;
       }
       setAksi("final");

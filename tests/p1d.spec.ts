@@ -43,7 +43,7 @@ test("404 publik dan galat callback tetap terbaca", async ({ browser }, info) =>
     await expect(page.getByRole("link", { name: "Kembali ke Team Outlet/CK" })).toBeVisible();
     for (const prefix of ["?", "#"]) {
       await page.goto("/masuk/%2C" + prefix + "error=access_denied&error_description=BELUM_DIUNDANG");
-      await expect(page.getByText("Akun Google ini belum diundang. Minta Owner mengundangmu.")).toBeVisible();
+      await expect(page.getByText("Akun Google ini belum diundang. Minta Management mengundangmu.")).toBeVisible();
       await expect(page).toHaveURL(/\/masuk\/$/);
     }
   } finally {

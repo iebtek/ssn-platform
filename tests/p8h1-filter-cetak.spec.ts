@@ -176,8 +176,8 @@ test("Acuan Packing · Hapus tersedia saat Ubah dan Cetak tersedia saat Lihat", 
     await expect(isian.getByText(nilai, { exact: true })).toBeVisible();
   }
   const tandaTangan = cetak.locator(".ck-tanda-cetak");
-  await expect(tandaTangan.getByText("Owner", { exact: true })).toBeVisible();
-  await expect(tandaTangan.getByText("Disetujui · Owner / Manager", { exact: true })).toBeVisible();
+  await expect(tandaTangan.getByText("Management", { exact: true })).toBeVisible();
+  await expect(tandaTangan.getByText("Disetujui · Management / Manager", { exact: true })).toBeVisible();
   const komposisi = cetak.getByRole("table", { name: "Komposisi untuk 1 kemasan" });
   await expect(komposisi.getByRole("columnheader")).toHaveText(["No", "Bahan", "Jumlah", "Satuan"]);
   await expect(komposisi.getByRole("cell")).toHaveText([

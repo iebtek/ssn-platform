@@ -50,10 +50,10 @@ export function siapkanPenjualan<Id extends string>(peran: Peran | undefined, fi
     if (!bolehDijual(r.barang)) return galat("Pilih barang yang bisa dijual.");
     if (r.hargaDiubah && !bolehManual &&
       !(r.tersimpan?.hargaDiubah && sama(r.harga, r.tersimpan.harga)))
-      return galat("Harga baris hanya bisa diubah Owner atau Manager.");
+      return galat("Harga baris hanya bisa diubah Management atau Manager.");
     const harga = r.hargaDiubah ? r.harga : hargaAwalPenjualan(r.hargaJual);
     if (final && harga === null && !bolehManual)
-      return galat("Ada barang yang belum punya Harga Jual. Minta Owner mengisi Harga Produk, lalu tambahkan ulang barang itu.");
+      return galat("Ada barang yang belum punya Harga Jual. Minta Management mengisi Harga Produk, lalu tambahkan ulang barang itu.");
     if (final && (harga === null || Fraction.from(harga).numerator < 0n || !milli(nonNegative(r.jumlah ?? 0)))) return galat(umum);
     if (!r.hargaDiubah && !sama(r.harga, harga)) diperbarui.push({ id: r.id, lama: r.harga, baru: harga });
     hasil.push({ id: r.id, harga, hargaJualMaster: r.hargaJual, hargaDiubah: r.hargaDiubah });

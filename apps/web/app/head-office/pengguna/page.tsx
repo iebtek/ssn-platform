@@ -27,7 +27,7 @@ type Edit = { aksi: "Undang" } | { aksi: "Ganti peran" | "Cabut" | "Aktifkan"; r
 function pesan(error: unknown) {
   if (error && typeof error === "object") {
     if ("code" in error && error.code === "23505") return "Alamat ini sudah ada di daftar undangan.";
-    if ("message" in error && error.message === "OWNER_TERAKHIR") return "Satu Owner aktif harus tetap ada.";
+    if ("message" in error && error.message === "OWNER_TERAKHIR") return "Satu Management aktif harus tetap ada.";
     if ("message" in error && error.message === "UNDANGAN_BERUBAH")
       return "Undangan sudah berubah. Tutup dialog dan muat ulang daftar.";
   }
@@ -236,7 +236,7 @@ export default function Pengguna() {
   ) : (
     <>
       <h1 className="text-xl font-semibold">Akses terbatas</h1>
-      <p>Hanya Owner yang dapat membuka daftar pengguna.</p>
+      <p>Hanya Management yang dapat membuka daftar pengguna.</p>
     </>
   );
 }

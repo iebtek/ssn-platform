@@ -22,7 +22,7 @@ export function LembarCetakAcuan({ judul, tujuan, href, kembali, children }: {
       <Kembali href={href} tujuan={tujuan} aksi={kembali} />
       <TombolAksi aksi="cetak" utama onClick={() => window.print()}>Cetak</TombolAksi>
     </div>
-    <LembarCetak judul={judul} kelas="kartu-resep" pratinjau tandaTangan={[peran, "Disetujui · Owner / Manager"]}>{children}</LembarCetak>
-    <LembarCetak judul={judul} kelas="kartu-resep kartu-resep-cetak" tandaTangan={[peran, "Disetujui · Owner / Manager"]}>{children}</LembarCetak>
+    <LembarCetak judul={judul} kelas="kartu-resep" pratinjau tandaTangan={[peran, "Disetujui · Management / Manager"]}>{children}</LembarCetak>
+    <LembarCetak judul={judul} kelas="kartu-resep kartu-resep-cetak" tandaTangan={[peran, "Disetujui · Management / Manager"]}>{children}</LembarCetak>
   </section>;
 }
