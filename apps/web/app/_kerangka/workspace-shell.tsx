@@ -73,14 +73,14 @@ function MenuAkun({ akses, ruang, onError }: { akses: Extract<Akses, { status: "
         <SidebarMenuItem>
           <DropdownMenu modal={isMobile}>
             <DropdownMenuTrigger asChild>
-              <SidebarMenuButton size="lg" tooltip={akses.nama + " · " + labelPeran[akses.peran]}>
+              <SidebarMenuButton size="lg" tooltip={akses.nama + " · " + (labelPeran[akses.peran] ?? "Team Outlet")}>
                 <span className="sr-only">Menu akun </span>
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-sm font-semibold text-sidebar-accent-foreground">
                   {inisial}
                 </span>
                 <span className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:sr-only">
                   <span className="truncate font-medium">{akses.nama}</span>
-                  <span className="text-xs">{labelPeran[akses.peran]}</span>
+                  <span className="text-xs">{(labelPeran[akses.peran] ?? "Team Outlet")}</span>
                 </span>
                 <ChevronsUpDown className="ml-auto group-data-[collapsible=icon]:hidden" />
               </SidebarMenuButton>
@@ -95,7 +95,7 @@ function MenuAkun({ akses, ruang, onError }: { akses: Extract<Akses, { status: "
                 </span>
                 <span className="grid min-w-0 gap-0.5">
                   <span className="truncate">{akses.nama}</span>
-                  <span className="whitespace-normal text-xs font-normal text-muted-foreground">{labelPeran[akses.peran]} · {ruang}</span>
+                  <span className="whitespace-normal text-xs font-normal text-muted-foreground">{(labelPeran[akses.peran] ?? "Team Outlet")} · {ruang}</span>
                 </span>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
