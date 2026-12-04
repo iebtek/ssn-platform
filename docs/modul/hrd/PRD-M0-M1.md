@@ -11,7 +11,7 @@
 4. Karyawan baru menjalani **Onboarding** di aplikasi sampai SPK ditandatangani.
 
 ## 2. Peran dan akses
-Peran pengelola tetap tampil **Owner** (label "Owner" dibatalkan owner 5 Des karena bisa salah tafsir). Peran baru **crew** (tampil "Team Outlet").
+Nama peran tetap tampil **Owner** (K19, owner 5 Des): halaman Masuk menyebut **HRD** ("diundang HRD", "hubungi HRD"), Kebijakan Privasi menyebut **Management**, pengirim pengumuman HRD tampil **Management**; tempat lain tetap Owner. Peran baru **crew** (tampil "Team Outlet").
 
 | Aksi | Owner | Manager | HRD | Crew |
 |---|---|---|---|---|
