@@ -1,24 +1,41 @@
 const judulKolom = {
   id: ["id"], nama_lengkap: ["nama lengkap"], nama_panggilan: ["nama panggilan"], nama: ["nama"],
   tampil_di_web: ["tampil di web"], nama_majoo: ["nama di majoo"], outlet_id: ["outlet saat ini"],
-  jabatan: ["jabatan"], wajib_absen: ["wajib absen"], tanggal_keluar: ["tgl keluar"],
+  jabatan: ["jabatan"], wajib_absen: ["wajib absen", "wajib absen majoo"], tanggal_keluar: ["tgl keluar"],
   jenis_resign: ["jenis resign"], skema_manual: ["skema manual"], tarif_jam_khusus: ["tarif/jam khusus"],
-  setor_tunai_tetap: ["setor tunai tetap"], tanggal_tercatat: ["tgl tercatat di web"],
-  batas_onboarding: ["batas onboarding"], status_spk: ["spk"], status_seragam: ["seragam"],
+  setor_tunai_tetap: ["setor tunai tetap", "setor tunai tetap per bulan"], tanggal_tercatat: ["tgl tercatat di web"],
+  batas_onboarding: ["batas onboarding"], status_spk: ["spk", "spk ditandatangani"],
+  status_seragam: ["seragam", "seragam diserahkan"],
   status_meeting: ["meeting onboarding"], status_grup: ["masuk grup wa"], status_onboarding: ["status onboarding"],
-  bank: ["bank/e-wallet"], nomor_rekening: ["no. rekening"], nama_pemilik_rekening: ["nama pemilik rekening"],
-  shopeepay: ["shopeepay"], gopay: ["gopay"], ovo: ["ovo"], id_head_office: ["id head office"],
+  bank: ["bank/e-wallet"], nomor_rekening: ["no. rekening", "no. rekening/e-wallet"], nama_pemilik_rekening: ["nama pemilik rekening"],
+  shopeepay: ["shopeepay", "no. shopeepay"], gopay: ["gopay", "no. gopay"], ovo: ["ovo", "no. ovo"],
+  id_head_office: ["id head office"],
   jenis_resign_ho: ["jenis resign ho"], tanggal_keluar_ho: ["tgl keluar ho"], catatan: ["catatan"],
   menggantikan_id: ["menggantikan id"], telepon: ["no. hp"], email: ["email"],
   nik: ["nik"], tempat_lahir: ["tempat lahir"], tanggal_lahir: ["tgl lahir", "tanggal lahir"],
-  alamat: ["alamat"], provinsi: ["provinsi"], kota: ["kota/kab"], kode_pos: ["kode pos"],
+  alamat: ["alamat", "alamat lengkap"], provinsi: ["provinsi"], kota: ["kota/kab", "kota/kabupaten"], kode_pos: ["kode pos"],
   jenis_kelamin: ["jenis kelamin"], ukuran_seragam: ["ukuran seragam"],
+  tautan_foto: ["foto karyawan"], tautan_foto_ktp: ["foto ktp"],
 } as const;
 
 type Kolom = keyof typeof judulKolom;
 export type BarisImporKaryawan = Partial<Record<Kolom, string | boolean | null>>;
 type Temuan = { baris: number; pesan: string; fatal?: boolean };
 const kolomTanggal = ["tanggal_keluar", "tanggal_tercatat", "tanggal_keluar_ho", "tanggal_lahir", "batas_onboarding"] as const;
+const kolomWajib = {
+  id: "ID", nama: "Nama", tampil_di_web: "Tampil di Web", outlet_id: "Outlet saat ini", jabatan: "Jabatan", email: "Email",
+} as const;
+
+// Pesan hanya memakai judul baku, tanpa mengutip sel Excel.
+export class GalatJudulMasterKaryawan extends Error {
+  constructor(judulHilang: readonly string[]) {
+    super("Judul wajib Master_Karyawan hilang di baris ke-4: " + judulHilang.join(", ") + ".");
+  }
+}
+
+function normalisasiJudul(teks: string) {
+  return teks.toLowerCase().split(/[?(]/, 1)[0]!.trim().replace(/\s+/g, " ").replace(/\s*\/\s*/g, "/");
+}
 
 export function gmailKaryawan(email: string) {
   return /^[a-z0-9][a-z0-9.+_-]*@gmail[.]com$/i.test(email);
@@ -75,20 +92,22 @@ function outletKaryawan(teks: string) {
   return kode?.toUpperCase() ?? lokasi[teks.toLowerCase()] ?? "";
 }
 
-export function parseImporKaryawan(teks: string) {
+export function parseImporKaryawan(teks: string, tautanSel?: (baris: number, kolom: number) => string | undefined) {
   const csv = bacaCSV(teks);
-  const kepala = csv[3]?.map((s) => s.toLowerCase().replace(/\s+/g, " ")) ?? [];
-  const indeks = Object.entries(judulKolom).map(([key, nilai]) =>
-    [key as Kolom, kepala.findIndex((nama) => nilai.some((judul) => judul === nama))] as const);
-  const kolomWajib = ["id", "nama", "outlet_id", "jabatan", "email", "tampil_di_web"];
-  if (indeks.some(([k, i]) => i < 0 && kolomWajib.includes(k))) throw new Error("Judul Master_Karyawan harus ada di baris ke-4.");
+  const kepala = csv[3]?.map(normalisasiJudul) ?? [];
+  const indeks = Object.fromEntries(Object.entries(judulKolom).map(([kunci, judul]) =>
+    [kunci, kepala.findIndex((nama) => judul.some((alias) => alias === nama))])) as Record<Kolom, number>;
+  const judulHilang = (Object.keys(kolomWajib) as (keyof typeof kolomWajib)[])
+    .filter((kunci) => indeks[kunci] < 0).map((kunci) => kolomWajib[kunci]);
+  if (judulHilang.length) throw new GalatJudulMasterKaryawan(judulHilang);
+  const kolomTanggalMasuk = kepala.indexOf("tgl masuk");
   const temuan: Temuan[] = [];
   const idTerlihat = new Set<string>();
   const emailTerlihat = new Map<string, number>();
   const daftar = csv.slice(4).flatMap((sel, i) => {
     if (!sel.some(Boolean)) return [];
     const baris = i + 5;
-    const nilai = Object.fromEntries(indeks.map(([k, j]) => [k, sel[j] ?? ""])) as Record<Kolom, string>;
+    const nilai = Object.fromEntries(Object.entries(indeks).map(([k, j]) => [k, sel[j] ?? ""])) as Record<Kolom, string>;
     const info = (pesan: string, fatal = false) => temuan.push({ baris, pesan, fatal });
     if (!nilai.id || idTerlihat.has(nilai.id.toLowerCase())) info("ID kosong atau ganda.", true);
     idTerlihat.add(nilai.id.toLowerCase());
@@ -104,8 +123,14 @@ export function parseImporKaryawan(teks: string) {
     const data: BarisImporKaryawan = { ...nilai, nama_lengkap, outlet_id, jabatan, email, tampil_di_web: tampil,
       wajib_absen: /^(ya|wajib(?: absen)?|true|1|✓)$/i.test(nilai.wajib_absen) };
     for (const k of kolomTanggal) {
-      data[k] = tanggalKaryawan(nilai[k]);
-      if (nilai[k] && !data[k]) info("Format tanggal belum dikenal pada " + judulKolom[k][0] + ".", true);
+      const masuk = k === "tanggal_tercatat" ? sel[kolomTanggalMasuk] : undefined;
+      const sumber = masuk || nilai[k];
+      data[k] = tanggalKaryawan(sumber);
+      if (sumber && !data[k]) info("Format tanggal belum dikenal pada " + (masuk ? "tgl masuk" : judulKolom[k][0]) + ".", true);
+    }
+    for (const k of ["tautan_foto", "tautan_foto_ktp"] as const) {
+      const tautan = indeks[k] < 0 ? "" : (tautanSel?.(baris, indeks[k]) ?? nilai[k]).trim();
+      data[k] = /^https?:\/\/\S+$/i.test(tautan) ? tautan : null;
     }
     for (const k of ["tarif_jam_khusus", "setor_tunai_tetap"] as const) {
       const angka = nilai[k].replace(/^Rp\s*/i, "").replaceAll(".", "").replace(",", ".");

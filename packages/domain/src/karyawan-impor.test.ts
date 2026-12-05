@@ -22,5 +22,7 @@ test("ID ganda diblokir dan tanggal Sheet dinormalisasi", () => {
   expect(tanggalKaryawan("46360")).toBe("2026-12-04");
   expect(tanggalKaryawan("4/12/26")).toBe("2026-12-04");
   expect(tanggalKaryawan("")).toBeNull();
-  expect(() => parseImporKaryawan("Nama,ID\n")).toThrow("baris ke-4");
+  expect(() => parseImporKaryawan("Nama,ID\n")).toThrow(
+    "Judul wajib Master_Karyawan hilang di baris ke-4: ID, Nama, Tampil di Web, Outlet saat ini, Jabatan, Email.",
+  );
 });
