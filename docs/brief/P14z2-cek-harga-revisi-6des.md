@@ -62,6 +62,12 @@ Hapus kartu **Tanpa nota · <bulan>** (`kartu-pemeriksaan.tsx` ±baris 114) bese
 - Tulis aturan ini di `AGENTS.md` (dekat aturan Bilah aksi P14t) dan tambah bagian **"Tombol bawah"** di halaman design system `/gaya` (`apps/web/app/gaya/`): contoh bilah mode ubah, daftar `aksi` + ikonnya, dan aturan Batal.
 - **Tes penjaga** Playwright: untuk tiap layar ber-mode ubah yang memakai `BilahAksi`, tombol Batal ada dan berikon; urutan tombol sesuai aturan (perluas `tests/p12h-tombol-aksi.spec.ts` bila cocok).
 
+## 9. Pencocokan nota ke Faktur oleh AI, bukan nama persis (tambahan 6 Des, temuan FP-20261206-002)
+- **Temuan**: nota cetak jelas ("Telur Ayam 10 kg 25.200") terbaca AI dengan baik (log `nota_baca` penyebab `berhasil`, 69 token keluaran), tetapi `cocokkanNota` (`packages/domain/src/nota.ts`) mencocokkan dengan **nama + satuan persis** sehingga "Telur Ayam"/kg tidak cocok dengan "CK-Telur Ayam"/pcs → baris "Tidak terbaca" dan layar menulis "Nota belum terbaca." Ini akan terjadi di hampir semua nota asli (nama Bahan Baku berawalan "CK-", nama supplier beda).
+- **Perbaikan**: kirim daftar baris Faktur (id, nama, satuan, jumlah) ke AI di `nota-baca`, minta AI mengembalikan untuk tiap baris nota `faktur_baris_id` yang cocok (atau null), satuan cetak apa adanya, dan tanda bila satuan beda. Server tetap memeriksa id yang dikembalikan memang milik Faktur itu. Pencocokan persis lama tetap dipakai sebagai cadangan (mode contoh, AI tidak mengisi id). Baris nota tanpa pasangan → tabel "Barang di nota, tidak ada di PO ini" (bagian 5); baris Faktur tanpa pasangan → "Tidak ada di nota" (bagian 4).
+- **Pesan layar**: bila AI berhasil membaca tetapi ada baris yang tidak cocok, jangan tulis "Nota belum terbaca". Tulis mis. "Nota terbaca. N barang belum cocok dengan Faktur, cek manual." "Nota belum terbaca" hanya untuk penyebab gagal baca (kode P14y).
+- Uji: nota tiruan dengan nama berbeda awalan/ejaan ("Telur Ayam" vs "CK-Telur Ayam") dan satuan beda (kg vs pcs) cocok ke baris yang benar dan bertanda satuan beda; id palsu dari AI ditolak server.
+
 ## Uji
 - Domain/unit: perkiraan waktu baca (rata-rata per foto, bawaan, ambang 2×), penanda baris (jumlah beda, tidak ada di nota, satuan beda, gabung 2 baris), aturan Alasan wajib baru, pengecualian baris luar PO.
 - SQL: tambah baris luar PO (izin per peran, tolak barang yang ada di PO terbuka lain dari supplier sama), konfirmasi/tolak Inventory (stok masuk hanya saat konfirmasi, harga modal diputar ulang), status Faktur tertahan Perlu cek harga sampai semua dikonfirmasi, RPC kartu Tanpa nota hilang.
