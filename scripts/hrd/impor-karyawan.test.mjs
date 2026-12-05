@@ -53,12 +53,15 @@ test("XLSX tiruan A–AX: judul resmi, tanggal masuk dan kedua tautan foto", (t)
   const judul = judulMaster.map((isi) => isi.replace(" (", "\n("));
   const kedua = [...contohMaster];
   kedua[0] = "UJI-2";
+  kedua[5] = "09-Head Office";
   kedua[8] = "";
   kedua[34] = "";
   const { masukan, keluaran } = masterTiruan(t, judul, contohMaster, kedua);
   const stdout = execFileSync(process.execPath, ["scripts/hrd/impor-karyawan.mjs", masukan, keluaran], { encoding: "utf8" });
   const { sql, ringkasan } = siapkanImpor(masukan);
   deepEqual(JSON.parse(stdout), ringkasan);
+  deepEqual(ringkasan.perOutlet, { "03": 1, HO: 1 });
+  equal(ringkasan.fatal, 0);
   match(sql, /select hrd\.impor_master_dengan_tautan\(/);
   const muatan = /decode\('([A-Za-z0-9+/=]+)'/.exec(sql)[1];
   const [pertama, arsip] = JSON.parse(Buffer.from(muatan, "base64").toString("utf8"));
@@ -74,6 +77,7 @@ test("XLSX tiruan A–AX: judul resmi, tanggal masuk dan kedua tautan foto", (t)
   };
   deepEqual(Object.fromEntries(Object.keys(hasil).map((kunci) => [kunci, pertama[kunci]])), hasil);
   equal(arsip.tanggal_tercatat, "2024-01-03");
+  equal(arsip.outlet_id, "HO");
   equal(arsip.nama_lengkap, "Contoh Singkat");
   equal(arsip.tautan_foto_ktp, "https://example.invalid/ktp-arsip");
   doesNotMatch(JSON.stringify(pertama), /ABAIAKAN|tunjangan/);

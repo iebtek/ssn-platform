@@ -10,3 +10,8 @@
 
 - N (Tunj. jabatan) dan O (Tunj. loyalitas tetap per bulan) belum punya kolom di skema HRD dan dilewati. No. KK tetap dibuang.
 - Pemindahan berkas foto dari Google Drive ke Storage privat dikerjakan berikutnya. Sumber untuk pemindahan tersedia di `hrd.impor_foto_lama`.
+
+## Tambahan P15g — Kode Head Office
+
+- Impor membaca `09` dan `09-Head Office` sebagai outlet `HO` yang sudah ada. Tes workbook tiruan memastikan ringkasan dan SQL memakai `HO`.
+- Pemeriksaan pemakai lain menemukan pendaftar mengambil ID dari daftar outlet aktif dan server memvalidasinya terhadap tabel outlet. Pola angka yang sama di SQL dipakai untuk membentuk ID karyawan. Alias `09` cukup diterapkan di parser impor.

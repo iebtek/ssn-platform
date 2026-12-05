@@ -88,7 +88,8 @@ const lokasi: Record<string, string> = {
   kaliombo: "03", pare: "04", caruban: "05", "head office": "HO", ho: "HO",
 };
 function outletKaryawan(teks: string) {
-  const kode = /^(0[0-5]|HO)(?:$|\s*-)/i.exec(teks)?.[1];
+  const kode = /^(0[0-5]|09|HO)(?:$|\s*-)/i.exec(teks)?.[1];
+  if (kode === "09") return "HO";
   return kode?.toUpperCase() ?? lokasi[teks.toLowerCase()] ?? "";
 }
 
