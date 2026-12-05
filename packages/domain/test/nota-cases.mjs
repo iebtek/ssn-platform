@@ -32,3 +32,21 @@ test("P14b: takaran beberapa lembar dijumlah dan harga dibobot", () => {
   assert.deepEqual(hasil.baris, [{ id: "k", jumlahNota: 5, hargaNota: 45000,
     tidakTerbaca: false, hargaBeda: true, jumlahBeda: false }]);
 });
+
+test("P14y: angka kurang yakin tetap tampil dan angka cocok tetap perlu cek", () => {
+  const hasil = cocokkanNota(faktur, { ...nota(kencur), yakin: 0.3 });
+  assert.equal(hasil.status, "perlu_cek");
+  assert.equal(hasil.alasan, "AI kurang yakin, cek manual");
+  assert.equal(hasil.baris[0].jumlahNota, 5);
+  assert.equal(hasil.baris[0].hargaNota, 40000);
+
+  const hanyaJumlah = cocokkanNota(faktur, { ...nota({ ...kencur, harga: null }), yakin: 0.3 }).baris[0];
+  assert.equal(hanyaJumlah.jumlahNota, 5);
+  assert.equal(hanyaJumlah.hargaNota, null);
+  assert.equal(hanyaJumlah.tidakTerbaca, true);
+  const hanyaHarga = cocokkanNota(faktur, { ...nota({ ...kencur, jumlah: null }), yakin: 0.3 }).baris[0];
+  assert.equal(hanyaHarga.jumlahNota, null);
+  assert.equal(hanyaHarga.hargaNota, 40000);
+  const tidakCocok = cocokkanNota(faktur, { ...nota({ ...kencur, nama: "lain" }), yakin: 0.3 }).baris[0];
+  assert.equal(tidakCocok.tidakTerbaca, true);
+});

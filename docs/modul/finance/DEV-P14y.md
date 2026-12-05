@@ -1,0 +1,15 @@
+# DEV P14y — Penyebab hasil baca nota
+
+- `nota-baca` menggolongkan hasil menjadi `kunci_kosong`, `foto_gagal`, `ai_ditolak`, `ai_terpotong`, `json_rusak`, `kosong`, `yakin_rendah`, atau `berhasil`. Gangguan jaringan saat meminta respons AI memakai `ai_ditolak` dengan status HTTP kosong. Gangguan saat mengambil objek memakai `foto_gagal`.
+- Satu baris log JSON per upaya mencatat kode, ID upaya, status HTTP, jenis dan pesan galat API, stop reason, model, token, serta ukuran dan jumlah foto. Pesan API dibatasi 300 karakter setelah penyamaran nilai kredensial, header otorisasi, dan isi base64. Payload permintaan dan teks hasil baca tidak dicatat di log.
+- Migrasi menambah `ck.faktur_baca_nota.penyebab` dan meneruskannya lewat RPC Cek harga. Hak akses dan klaim pekerjaan tetap mengikuti P14b. Penyebab tersimpan hanya sebagai kode. Hasil lama tanpa kode memakai pesan lama sehingga Owner tetap bisa memilih **Baca ulang**.
+- Hasil kurang yakin masih dicocokkan dengan nama dan satuan. Angka yang terbaca tetap tampil. Karena model memberi tingkat yakin untuk satu nota, baris yang memiliki angka terbaca diberi tanda kecil **Cek manual**. Database menahan status **Perlu cek harga** walau semua angka sama. Tombol dan kotak kuning mengikuti layar Cek harga P14v, termasuk mode Contoh.
+- Claude Haiku 5.5 memakai batas keluaran 16.000 token dan `output_config.effort` rendah. Skema tetap memakai `type: ["number", "null"]` karena dokumentasi mengizinkan union lewat array tipe. [Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs), [panduan Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/migration-guide)
+- Foto dari form sudah JPEG dengan sisi panjang maksimum 1.280 px dan batas 2 MiB per lembar. Maksimal lima lembar berarti sekitar 13,34 MiB setelah base64, dengan setiap lembar sekitar 2,67 MiB. Ukuran itu di bawah batas gambar dan permintaan Claude API. Edge memakai encoding native dari `Buffer` tanpa membuat rangkaian string byte lewat JavaScript. [Batas gambar Claude API](https://platform.claude.com/docs/en/build-with-claude/vision)
+
+## Membaca penyebab nota telur di Staging
+
+1. Setelah migrasi dan deploy `nota-baca` P14y, minta Owner membuka Faktur uji yang sama di Staging dan klik **Baca ulang**. Catat jam percobaannya dan pesan di kotak kuning.
+2. Di Dashboard Supabase, pilih **ssn-staging → Edge Functions → nota-baca → Logs**. Pilih rentang waktu yang memuat percobaan terbaru dan cari `nota_baca`. Buka entri yang waktunya cocok.
+3. Catat `upaya` dan `penyebab`. Detail tersebut bisa dicocokkan dengan catatan `ck.faktur_baca_nota` menurut ID upaya melalui akses baca yang sudah dimiliki PM. Untuk `ai_ditolak`, catat status HTTP serta jenis galat. Untuk `ai_terpotong`, catat `stop_reason` dan token. Jangan salin muatan permintaan atau data foto.
+4. Jika muncul `yakin_rendah`, lihat angka yang dipertahankan di Cek harga lalu cocokkan manual dengan foto. Percobaan sebelum P14y belum memiliki log per penyebab, jadi bukti baru berlaku untuk percobaan ulang.

@@ -118,6 +118,29 @@ select is((select count(*) from ck.faktur_cek_harga
   where keputusan='setujui' and perubahan->0->>'lama'='40000' and perubahan->0->>'baru'='40000'),
   3::bigint,'Setujui mencatat harga tetap per baris untuk ketiga peran');
 
+create function pg_temp.hasil_p14y(upaya uuid, penyebab text) returns boolean
+language sql security definer set search_path='' as $$
+  select public.nota_selesai(jsonb_build_object('upaya',$1,'penyebab',$2,'model','uji',
+    'hasil',jsonb_build_object('yakin',0.3),
+    'kecocokan',jsonb_build_array(jsonb_build_object('id',l.id,'hargaNota',40000,'jumlahNota',5))))
+  from ck.faktur_baca_nota n join ck.faktur_baris l on l.faktur_id=n.faktur_id where n.id=$1
+$$;
+set local role authenticated;
+select pg_temp.pakai('purchasing');
+update uji_nota set faktur=(ck_simpan_faktur(jsonb_build_object('tanggal',payload->>'tanggal',
+  'supplier_id',supplier,'foto_nota',array[pg_temp.foto()],
+  'baris',jsonb_build_array(jsonb_build_object('bahan_id',bahan,'satuan','kg','qty',5,'harga_satuan',40000))))->>'id')::uuid;
+update uji_nota set upaya=pg_temp.mulai('purchasing',faktur);
+select ok(pg_temp.hasil_p14y(upaya,'yakin_rendah'),'Hasil kurang yakin tersimpan') from uji_nota;
+select is((select status_bayar from ck_faktur where id=faktur),'perlu_cek','Angka cocok tetapi kurang yakin wajib diperiksa') from uji_nota;
+select is(ck_rincian_cek_nota(jsonb_build_object('id',faktur))->>'penyebab','yakin_rendah','Rincian menyertakan penyebab') from uji_nota;
+select is(ck_rincian_cek_nota(jsonb_build_object('id',faktur))#>>'{baris,0,nota,hargaNota}','40000','Angka tetap tersedia') from uji_nota;
+update uji_nota set upaya=pg_temp.mulai('purchasing',faktur,true);
+select ok(upaya is not null,'Purchasing bisa membaca ulang hasil kurang yakin') from uji_nota;
+select ok(pg_temp.hasil_p14y(upaya,'ai_ditolak'),'Penyebab gagal tersimpan') from uji_nota;
+select is(ck_rincian_cek_nota(jsonb_build_object('id',faktur))->>'penyebab','ai_ditolak','Rincian menampilkan penyebab terbaru') from uji_nota;
+reset role;
+
 update ck.bahan set status='nonaktif' where id=(select bahan from uji_nota);
 set local role authenticated;
 select pg_temp.pakai('purchasing');

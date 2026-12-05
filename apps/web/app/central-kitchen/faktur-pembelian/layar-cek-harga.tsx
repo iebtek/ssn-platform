@@ -31,10 +31,20 @@ type Baris = RincianCekNota["baris"][number];
 const hargaNota = (b: Baris) => b.nota?.hargaNota ?? null;
 const jumlahNota = (b: Baris) => b.nota?.jumlahNota ?? null;
 const beda = (b: Baris) => b.nota?.hargaBeda || hargaNota(b) !== b.harga || jumlahNota(b) !== b.jumlah;
+const pesanBaca = {
+  kunci_kosong: "AI belum aktif: kunci AI belum dipasang.",
+  foto_gagal: "Foto nota tidak bisa dibuka. Unggah ulang fotonya.",
+  ai_ditolak: "AI gagal membaca nota (kode: ai_ditolak). Coba Baca ulang.",
+  ai_terpotong: "AI gagal membaca nota (kode: ai_terpotong). Coba Baca ulang.",
+  json_rusak: "AI gagal membaca nota (kode: json_rusak). Coba Baca ulang.",
+  kosong: "AI tidak menemukan baris barang di foto.",
+  yakin_rendah: "AI kurang yakin, cek manual",
+  berhasil: null,
+};
 
 function persen(b: Baris) {
   const harga = hargaNota(b);
-  if (harga === null) return "Tidak terbaca";
+  if (harga === null || jumlahNota(b) === null) return "Tidak terbaca";
   if (harga === b.harga) return b.nota?.hargaBeda ? "Harga beda" : jumlahNota(b) === b.jumlah ? "cocok" : "Jumlah beda";
   if (!b.harga) return "Harga beda";
   const nilai = 100 * (harga - b.harga) / b.harga;
@@ -80,6 +90,13 @@ function Pemeriksaan({ id }: { id: string }) {
     <Link href={daftar} className="w-fit text-sm">Kembali ke Faktur Pembelian</Link></>;
 
   const dapatCek = data.status === "perlu_cek";
+  const kurangYakin = !data.contoh && data.penyebab === "yakin_rendah";
+  const tandai = (b: Baris) => kurangYakin && (hargaNota(b) !== null || jumlahNota(b) !== null);
+  const ulang = dapatCek && (kurangYakin || data.alasan === "Nota belum terbaca");
+  const pesanStatus = data.contoh
+    ? "Mode Contoh: hasil baca dibuat otomatis, bukan dari foto. AI sungguhan aktif setelah kunci AI dipasang."
+    : kurangYakin ? pesanBaca.yakin_rendah
+      : ulang ? (data.penyebab && pesanBaca[data.penyebab]) || "Nota belum terbaca." : null;
   const ubahTotal = dialog === "ubah";
   const lengkap = data.baris.every((b) => hargaNota(b) !== null && jumlahNota(b) !== null);
   const totalNota = lengkap ? data.baris.reduce((total, b) => total + hargaNota(b)! * jumlahNota(b)!, 0) : null;
@@ -143,9 +160,9 @@ function Pemeriksaan({ id }: { id: string }) {
       </header>
       {galat && <GalatMuat galat={galat} coba={muat} ulangGalatBiasa />}
       {pesan && <p role="status" className="rounded-lg border bg-success p-3 text-success-foreground">{pesan}</p>}
-      {(data.contoh || (dapatCek && data.alasan === "Nota belum terbaca")) && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-warning p-3 text-warning-foreground">
-        <p>{data.contoh ? "Mode Contoh: hasil baca dibuat otomatis, bukan dari foto. AI sungguhan aktif setelah kunci AI dipasang." : "Nota belum terbaca."}</p>
-        {dapatCek && data.alasan === "Nota belum terbaca" &&
+      {pesanStatus && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-warning p-3 text-warning-foreground">
+        <p>{pesanStatus}</p>
+        {ulang &&
           <Button type="button" variant="outline" disabled={sibuk} onClick={() => void bacaUlang()}><RotateCw />Baca ulang</Button>}
       </div>}
       <Card className="grid min-w-0 gap-4 bg-sidebar p-3 max-sm:contents md:p-6 lg:grid-cols-[minmax(200px,1fr)_minmax(0,2.3fr)]">
@@ -158,7 +175,9 @@ function Pemeriksaan({ id }: { id: string }) {
                   <TableHead key={label} scope="col" angka={i > 0}>{label}</TableHead>)}
               </TableRow></TableHeader>
               <TableBody>{data.baris.map((b) => <TableRow key={b.id} className={beda(b) ? "bg-warning/60" : undefined}>
-                <TableCell className="font-medium">{b.nama}</TableCell>
+                <TableCell className="font-medium">{b.nama}
+                  {tandai(b) && <span className="block text-xs text-muted-foreground">Cek manual</span>}
+                </TableCell>
                 <TableCell angka>{jumlah(b.jumlah, b.satuan)}</TableCell><TableCell angka>{jumlah(jumlahNota(b), b.satuan)}</TableCell>
                 <TableCell angka>{rupiah(b.harga)}</TableCell><TableCell angka>{rupiah(hargaNota(b))}</TableCell>
                 <TableCell angka>{persen(b)}</TableCell>
@@ -175,9 +194,10 @@ function Pemeriksaan({ id }: { id: string }) {
               <div className="flex items-start justify-between gap-2 text-sm"><strong>{b.nama} · {jumlah(b.jumlah, b.satuan)}</strong>
                 <span className={"shrink-0 font-semibold " + (beda(b)
                   ? "text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]" : "text-success-foreground")}>{persen(b)}</span></div>
-              <p className="text-sm text-muted-foreground">{beda(b) ? (data.po ? "PO " : "Faktur ") + rupiah(b.harga) + " → nota " + rupiah(hargaNota(b))
+              <p className="text-sm text-muted-foreground">{beda(b) || tandai(b) ? (data.po ? "PO " : "Faktur ") + rupiah(b.harga) + " → nota " + rupiah(hargaNota(b))
                 : rupiah(b.harga)}/{b.satuan}</p>
-              {jumlahNota(b) !== b.jumlah && <p className="text-xs">Jumlah nota {jumlah(jumlahNota(b), b.satuan)}</p>}
+              {(jumlahNota(b) !== b.jumlah || tandai(b)) && <p className="text-xs">Jumlah nota {jumlah(jumlahNota(b), b.satuan)}</p>}
+              {tandai(b) && <p className="text-xs text-muted-foreground">Cek manual</p>}
             </li>)}
           </ul>
           {dapatCek && <p className="mt-3 text-sm text-muted-foreground max-sm:hidden">
