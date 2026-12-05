@@ -1,6 +1,14 @@
-import type { HasilNota } from "./nota.ts";
+import type { BarisFakturNota, HasilNota } from "./nota.ts";
 
-export const notaContoh: HasilNota = {
+export function contohDariFaktur(faktur: readonly BarisFakturNota[]): HasilNota {
+  const baris = faktur.filter((b) => b.jumlah > 0).map(({ nama, satuan, jumlah, harga }, index) => {
+    const hargaNota = index === 0 ? Math.max(1, (harga ?? 0) * 1.125) : harga ?? 0;
+    return { nama, satuan, jumlah, harga: hargaNota, subtotal: hargaNota * jumlah };
+  });
+  return { baris, total: baris.reduce((total, b) => total + b.subtotal, 0), yakin: 1 };
+}
+
+export const contohPratinjau: HasilNota = {
   total: 679000,
   yakin: 1,
   baris: [

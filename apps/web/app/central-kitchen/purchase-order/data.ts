@@ -35,6 +35,8 @@ export type Dok = {
 };
 export type Baris = {
   bahan: string;
+  namaPO?: string;
+  aktifPO?: boolean;
   satuan: string;
   jumlah: string;
   harga: string;
@@ -165,6 +167,8 @@ export async function barisPO(id: string, penerimaan = false): Promise<Baris[]> 
   ]);
   return items.map((r) => ({
     bahan: r.bahan_id!,
+    namaPO: (r as typeof r & { nama_bahan?: string }).nama_bahan,
+    aktifPO: (r as typeof r & { bahan_aktif?: boolean }).bahan_aktif,
     satuan: r.satuan!,
     jumlah: penerimaan ? "" : formatNumber(r.qty ?? 0),
     hargaAsli: r.harga_satuan ?? undefined,
@@ -198,9 +202,10 @@ export async function barisDok(jenis: Jenis, d: Dok): Promise<Baris[]> {
     nilaiTersimpan: r.subtotal ?? undefined,
   }));
   return d.po && d.status === "Draf"
-    ? asal.map((b) => {
+    ? asal.filter((b) => b.aktifPO !== false || tersimpan.some((item) => item.ref === b.ref)).map((b) => {
       const t = tersimpan.find((item) => item.ref === b.ref);
-      return t ? { ...t, harga: b.harga, hargaAsli: b.hargaAsli, nilaiTersimpan: undefined } : b;
+      return t ? { ...t, namaPO: b.namaPO, aktifPO: b.aktifPO, harga: b.harga,
+        hargaAsli: b.hargaAsli, nilaiTersimpan: undefined } : b;
     })
     : tersimpan;
 }

@@ -46,17 +46,17 @@ import { useMenuTeamOutlet } from "../_hrd/menu-team-outlet";
 import { PengingatWajib } from "../_hrd/pengingat";
 import { Separator } from "../gaya/b/_ui/separator";
 
-type JejakDetail = { path: string; label: string; kembali: () => void };
+type JejakDetail = { path: string; label: string; kembali: () => void; anak?: string; hrefDetail?: string };
 const AturJejakDetail = createContext<(detail: JejakDetail | null) => void>(() => {});
 
-export function useJejakDetail(label: string | undefined, kembali: () => void) {
+export function useJejakDetail(label: string | undefined, kembali: () => void, anak?: string, hrefDetail?: string) {
   const path = usePathname();
   const atur = useContext(AturJejakDetail);
   useEffect(() => {
     if (!label) return;
-    atur({ path, label, kembali });
+    atur({ path, label, kembali, anak, hrefDetail });
     return () => atur(null);
-  }, [atur, path, label, kembali]);
+  }, [atur, path, label, kembali, anak, hrefDetail]);
 }
 
 function MenuAkun({ akses, ruang, onError }: { akses: Extract<Akses, { status: "aktif" }>; ruang: string; onError: () => void }) {
@@ -202,7 +202,8 @@ export function WorkspaceShell({
               className="order-last w-full min-w-0 sm:order-none sm:w-auto"
             >
               <BreadcrumbList className={"flex-nowrap gap-0.5 whitespace-nowrap [&_[data-slot=breadcrumb-separator]>svg]:size-2.5 sm:[&_[data-slot=breadcrumb-separator]>svg]:size-3.5 text-xs sm:gap-1.5 sm:text-sm" +
-                (detail ? " max-sm:gap-0 max-sm:[&_[data-slot=breadcrumb-separator]>svg]:size-2" : "")}>
+                (detail ? " max-sm:gap-0 max-sm:[&_[data-slot=breadcrumb-separator]>svg]:size-2" : "") +
+                (detail?.anak ? " max-sm:flex-wrap" : "")}>
                 {screen !== space.home && (
                   <>
                     <BreadcrumbItem className={detail ? "shrink-0" : "min-w-0"}>
@@ -266,9 +267,17 @@ export function WorkspaceShell({
                     <BreadcrumbSeparator />
                   </>
                 )}
+                {detail?.anak && detail.hrefDetail && <>
+                  <BreadcrumbItem className="min-w-0">
+                    <BreadcrumbLink className={gayaTautan} render={<Link href={detail.hrefDetail} />}>
+                      {detail.label}
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator />
+                </>}
                 <BreadcrumbItem className="min-w-0">
-                  <BreadcrumbPage className="truncate font-semibold" title={detail?.label ?? screen}>
-                    {detail?.label ?? screen}
+                  <BreadcrumbPage className="truncate font-semibold" title={detail?.anak ?? detail?.label ?? screen}>
+                    {detail?.anak ?? detail?.label ?? screen}
                   </BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
