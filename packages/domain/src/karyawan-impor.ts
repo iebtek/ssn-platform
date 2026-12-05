@@ -1,3 +1,5 @@
+import { wilayah } from "#domain/karyawan-wilayah";
+
 const judulKolom = {
   id: ["id"], nama_lengkap: ["nama lengkap"], nama_panggilan: ["nama panggilan"], nama: ["nama"],
   tampil_di_web: ["tampil di web"], nama_majoo: ["nama di majoo"], outlet_id: ["outlet saat ini"],
@@ -88,8 +90,43 @@ const lokasi: Record<string, string> = {
   kaliombo: "03", pare: "04", caruban: "05", "head office": "HO", ho: "HO",
 };
 function outletKaryawan(teks: string) {
-  const kode = /^(0[0-5]|HO)(?:$|\s*-)/i.exec(teks)?.[1];
+  const kode = /^(0[0-5]|09|HO)(?:$|\s*-)/i.exec(teks)?.[1];
+  if (kode === "09") return "HO";
   return kode?.toUpperCase() ?? lokasi[teks.toLowerCase()] ?? "";
+}
+
+const kunciProvinsi = (nama: string) => nama.toLowerCase().replace(/\s/g, "");
+const kunciKota = (nama: string) => nama.toLowerCase().replace(/[.\s]/g, "");
+const provinsiResmi = new Map(Object.keys(wilayah).map((nama) => [kunciProvinsi(nama), nama]));
+const kotaResmi = Object.entries(wilayah).flatMap(([provinsi, kota]) => kota.map((nama) => {
+  const namaPolos = nama.replace(/^(?:Kabupaten|Kota) /, "");
+  const polos = kunciKota(namaPolos);
+  const alias = nama.startsWith("Kabupaten ") ? [polos, kunciKota(nama), "kab" + polos] : [polos, kunciKota(nama)];
+  return { provinsi, nama, namaPolos, polos, alias };
+}));
+
+function bedaSatuHuruf(a: string, b: string) {
+  const [pendek, panjang] = a.length <= b.length ? [a, b] : [b, a];
+  if (panjang.length - pendek.length > 1) return false;
+  let i = 0;
+  while (i < pendek.length && pendek[i] === panjang[i]) i++;
+  if (i === pendek.length) return pendek.length !== panjang.length;
+  return pendek.slice(i + Number(pendek.length === panjang.length)) === panjang.slice(i + 1);
+}
+
+function cocokkanKota(teks: string, provinsi?: string) {
+  const kunci = kunciKota(teks);
+  if (!kunci || /^(?:kab|kabupaten|kota)$/.test(kunci)) return { calon: [] };
+  const calon = kotaResmi.filter((kota) => !provinsi || kota.provinsi === provinsi);
+  const persis = calon.filter((kota) => kota.alias.includes(kunci));
+  if (persis.length || !/^\p{L}+$/u.test(kunci)) return { calon: persis };
+
+  const hampir = calon.filter((kota) => kota.alias.some((alias) => bedaSatuHuruf(kunci, alias)));
+  const ejaan = new Set(hampir.map((kota) => kota.namaPolos));
+  // Satu ejaan bisa merujuk ke Kabupaten dan Kota. Benahi ejaannya saja.
+  const ejaanPolos = ejaan.size === 1 && hampir.every((kota) => bedaSatuHuruf(kunci, kota.polos))
+    ? hampir[0]?.namaPolos : undefined;
+  return { calon: hampir, ejaanPolos };
 }
 
 export function parseImporKaryawan(teks: string, tautanSel?: (baris: number, kolom: number) => string | undefined) {
@@ -104,6 +141,7 @@ export function parseImporKaryawan(teks: string, tautanSel?: (baris: number, kol
   const temuan: Temuan[] = [];
   const idTerlihat = new Set<string>();
   const emailTerlihat = new Map<string, number>();
+  const ringkasanWilayah = { kota_dicocokkan: 0, kota_ambigu: 0, kota_apa_adanya: 0, provinsi_dicocokkan: 0 };
   const daftar = csv.slice(4).flatMap((sel, i) => {
     if (!sel.some(Boolean)) return [];
     const baris = i + 5;
@@ -122,6 +160,22 @@ export function parseImporKaryawan(teks: string, tautanSel?: (baris: number, kol
     if (!nama_lengkap) info("Nama karyawan kosong.", true);
     const data: BarisImporKaryawan = { ...nilai, nama_lengkap, outlet_id, jabatan, email, tampil_di_web: tampil,
       wajib_absen: /^(ya|wajib(?: absen)?|true|1|✓)$/i.test(nilai.wajib_absen) };
+    const provinsi = provinsiResmi.get(kunciProvinsi(nilai.provinsi));
+    const { calon: calonKota, ejaanPolos } = cocokkanKota(nilai.kota, provinsi);
+    const [kota] = calonKota.length === 1 ? calonKota : [];
+    if (kota) {
+      data.kota = kota.nama;
+      ringkasanWilayah.kota_dicocokkan++;
+    } else if (calonKota.length > 1) {
+      data.kota = ejaanPolos ?? nilai.kota;
+      ringkasanWilayah.kota_ambigu++;
+    } else ringkasanWilayah.kota_apa_adanya++;
+
+    const provinsiCocok = provinsi ?? (nilai.provinsi ? undefined : kota?.provinsi);
+    if (provinsiCocok) {
+      data.provinsi = provinsiCocok;
+      ringkasanWilayah.provinsi_dicocokkan++;
+    }
     for (const k of kolomTanggal) {
       const masuk = k === "tanggal_tercatat" ? sel[kolomTanggalMasuk] : undefined;
       const sumber = masuk || nilai[k];
@@ -151,5 +205,5 @@ export function parseImporKaryawan(teks: string, tautanSel?: (baris: number, kol
     else undangan++;
   }
   if (!daftar.length) throw new Error("CSV belum berisi data karyawan.");
-  return { data: daftar.map(({ data }) => data), temuan, undangan };
+  return { data: daftar.map(({ data }) => data), temuan, undangan, ringkasanWilayah };
 }

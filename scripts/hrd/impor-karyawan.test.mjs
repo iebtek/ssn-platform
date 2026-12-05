@@ -53,12 +53,15 @@ test("XLSX tiruan A–AX: judul resmi, tanggal masuk dan kedua tautan foto", (t)
   const judul = judulMaster.map((isi) => isi.replace(" (", "\n("));
   const kedua = [...contohMaster];
   kedua[0] = "UJI-2";
+  kedua[5] = "09-Head Office";
   kedua[8] = "";
   kedua[34] = "";
   const { masukan, keluaran } = masterTiruan(t, judul, contohMaster, kedua);
   const stdout = execFileSync(process.execPath, ["scripts/hrd/impor-karyawan.mjs", masukan, keluaran], { encoding: "utf8" });
   const { sql, ringkasan } = siapkanImpor(masukan);
   deepEqual(JSON.parse(stdout), ringkasan);
+  deepEqual(ringkasan.perOutlet, { "03": 1, HO: 1 });
+  equal(ringkasan.fatal, 0);
   match(sql, /select hrd\.impor_master_dengan_tautan\(/);
   const muatan = /decode\('([A-Za-z0-9+/=]+)'/.exec(sql)[1];
   const [pertama, arsip] = JSON.parse(Buffer.from(muatan, "base64").toString("utf8"));
@@ -74,6 +77,7 @@ test("XLSX tiruan A–AX: judul resmi, tanggal masuk dan kedua tautan foto", (t)
   };
   deepEqual(Object.fromEntries(Object.keys(hasil).map((kunci) => [kunci, pertama[kunci]])), hasil);
   equal(arsip.tanggal_tercatat, "2024-01-03");
+  equal(arsip.outlet_id, "HO");
   equal(arsip.nama_lengkap, "Contoh Singkat");
   equal(arsip.tautan_foto_ktp, "https://example.invalid/ktp-arsip");
   doesNotMatch(JSON.stringify(pertama), /ABAIAKAN|tunjangan/);
@@ -91,6 +95,44 @@ test("CLI menyebut judul wajib yang hilang tanpa mencetak header asing atau isi 
   equal(hasil.stderr.trim(), "Judul wajib Master_Karyawan hilang di baris ke-4: ID, Nama, Email.");
   equal(hasil.stdout, "");
   equal(existsSync(keluaran), false);
+});
+
+test("XLSX tiruan: cocokkan provinsi dan kota unik, pertahankan kota ambigu", (t) => {
+  const cocok = [
+    ["Nganjuk", "Kabupaten Nganjuk"], ["NGANJUK", "Kabupaten Nganjuk"], ["nganjuk", "Kabupaten Nganjuk"],
+    ["Kabupaten Kediri", "Kabupaten Kediri"], ["KABUPATEN KEDIRI", "Kabupaten Kediri"],
+    ["Kab. Kediri", "Kabupaten Kediri"], ["KAB. KEDIRI", "Kabupaten Kediri"], ["Kab.Kediri", "Kabupaten Kediri"],
+    ["Kab Kediri", "Kabupaten Kediri"], ["Kota Kediri", "Kota Kediri"], ["KOTA KEDIRI", "Kota Kediri"],
+    ["kota kediri", "Kota Kediri"], ["Kabupaten Madiun", "Kabupaten Madiun"], ["Kab.Madiun", "Kabupaten Madiun"],
+    ["Kab madiun", "Kabupaten Madiun"], ["kab madiun", "Kabupaten Madiun"], ["NGAWI", "Kabupaten Ngawi"],
+    ["Kab.Kedri", "Kabupaten Kediri"], ["Kota Kedri", "Kota Kediri"],
+  ];
+  const ambigu = ["Kediri", "kediri", "KEDIRI", "Kedri", "Madiun", "madiun", "Malang"];
+  const apaAdanya = ["Kota", "Kabupaten", "nhakuk", "kota madiun kab.caruban mejayan", ""];
+  const kasus = [...cocok, ...[...ambigu, ...apaAdanya].map((kota) => [kota, kota === "Kedri" ? "Kediri" : kota])];
+  const variasiProvinsi = ["Jawa Timur", "Jawa timur", "JAWA TIMUR", "jawa timur", "Jawatimur"];
+  const barisUji = kasus.map(([kota], i) => {
+    const baris = [...contohMaster];
+    baris[0] = "UJI-WILAYAH-" + i;
+    baris[43] = i === 0 || i === kasus.length - 1 ? "" : variasiProvinsi[i % variasiProvinsi.length];
+    baris[44] = kota;
+    return baris;
+  });
+  const { masukan, keluaran } = masterTiruan(t, judulMaster, ...barisUji);
+  const stdout = execFileSync(process.execPath, ["scripts/hrd/impor-karyawan.mjs", masukan, keluaran], { encoding: "utf8" });
+  const ringkasan = JSON.parse(stdout);
+  const { sql } = siapkanImpor(masukan);
+  const muatan = /decode\('([A-Za-z0-9+/=]+)'/.exec(sql)[1];
+  const data = JSON.parse(Buffer.from(muatan, "base64").toString("utf8"));
+  deepEqual(data.map(({ kota, provinsi }) => [kota, provinsi]), kasus.map(([, kota], i) =>
+    [kota, i === kasus.length - 1 ? "" : "Jawa Timur"]));
+  equal(ringkasan.kota_dicocokkan, cocok.length);
+  equal(ringkasan.kota_ambigu, ambigu.length);
+  equal(ringkasan.kota_apa_adanya, apaAdanya.length);
+  equal(ringkasan.provinsi_dicocokkan, kasus.length - 1);
+  equal(ringkasan.tidakLolos.kota, ambigu.length + apaAdanya.length);
+  equal(ringkasan.fatal, 0);
+  doesNotMatch(stdout, /Nganjuk|Jawa Timur|nhakuk|UJI-WILAYAH/);
 });
 
 test("XLSX tiruan: pertahankan nol awal, abaikan KK dan cetak jumlah saja", (t) => {

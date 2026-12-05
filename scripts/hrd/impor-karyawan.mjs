@@ -13,7 +13,7 @@ export function siapkanImpor(masukan, ganti = false) {
   rentang.s = { r: 0, c: 0 };
   // Gunakan teks tampilan Excel agar format nol di depan ikut terbaca.
   const csv = utils.sheet_to_csv(lembar, { range: rentang, blankrows: true });
-  const { data, temuan, undangan } = parseImporKaryawan(csv, (baris, kolom) => {
+  const { data, temuan, undangan, ringkasanWilayah } = parseImporKaryawan(csv, (baris, kolom) => {
     const sel = lembar[utils.encode_cell({ r: baris - 1, c: kolom })];
     return sel?.l?.Target ?? /^HYPERLINK\(\s*"([^"]+)"/i.exec(sel?.f ?? "")?.[1];
   });
@@ -27,7 +27,7 @@ export function siapkanImpor(masukan, ganti = false) {
   }
   const nikGanda = [...jumlahNik.values()].filter((n) => n > 1).reduce((total, n) => total + n, 0);
   const fatal = temuan.filter((t) => t.fatal).length;
-  const ringkasan = { baris: data.length, perOutlet, tidakLolos, nikGanda, undangan, fatal };
+  const ringkasan = { baris: data.length, perOutlet, tidakLolos, nikGanda, undangan, fatal, ...ringkasanWilayah };
   const muatan = Buffer.from(JSON.stringify(data), "utf8").toString("base64");
   const sql = fatal ? null : "begin;\nselect hrd.impor_master_dengan_tautan(convert_from(decode('" + muatan +
     "','base64'),'UTF8')::jsonb," + String(ganti) + ");\ncommit;\n";

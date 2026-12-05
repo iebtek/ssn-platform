@@ -26,3 +26,10 @@ test("ID ganda diblokir dan tanggal Sheet dinormalisasi", () => {
     "Judul wajib Master_Karyawan hilang di baris ke-4: ID, Nama, Tampil di Web, Outlet saat ini, Jabatan, Email.",
   );
 });
+
+test("Kode lama Head Office masuk ke HO dan kode outlet asing tetap ditolak", () => {
+  const { data, temuan } = parseImporKaryawan(judul + ["09", "HO-Head Office", "090-Head Office"]
+    .map((outlet, i) => `UJI-${i},Contoh,Tidak,${outlet},Staff,,,`).join("\n"));
+  expect(data.map((baris) => baris.outlet_id)).toEqual(["HO", "HO", ""]);
+  expect(temuan).toEqual([{ baris: 7, pesan: "Outlet belum dikenali.", fatal: true }]);
+});
