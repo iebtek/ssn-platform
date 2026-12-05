@@ -18,3 +18,11 @@ Database jalur 1 dibuat ulang dari kosong. Log pemasangan mencatat urutan `20261
 Typecheck, lint, unit, dan build Webpack lulus. Penjaga P14z lulus 46/46 di Chromium 360 dan 1280, termasuk Detail Data Karyawan, Pendaftar, serta Data Diri saat pengajuan perubahan.
 
 Regresi Finance dan HRD lulus 51 skenario di Chromium 360/1280 dan WebKit 360, dengan tiga skenario tanpa penyedia dilewati karena mode Contoh. Putaran awal lulus 48 skenario. Tiga skenario pendaftaran berhenti di pemeriksaan tautan Absen karena alamat contoh CI belum dipasang pada build lokal. Ketiganya lulus saat diulang dengan konfigurasi CI, termasuk pengukuran bilah pada langkah Data kerja, Data diri, Rekening, dan Foto.
+
+## Revisi tangkapan setelah tinjauan Owner
+
+Isian Harga dipakai di tabel laptop mengikuti mockup dengan lebar 96 px dan rata kanan. Kolom mengikuti lebar isi. Isian HP memenuhi lebar kartu barang. Baris Total menampilkan angka tanpa awalan Rp, dengan Rp tetap dipakai untuk Selisih (Rp) dan ringkasan Total dipakai.
+
+Tangkapan banding layar 1–7 diambil ulang. Layar 6 memakai foto kol fiktif hasil ImageGen dari `tests/fixtures/p14z-foto-barang.jpg`. Playwright menunggu foto barang selesai dimuat sebelum mengambil tangkapan.
+
+Typecheck, lint, unit, dan build Webpack lulus. Playwright Finance lulus 30 skenario di Chromium 360/1280 dan WebKit 360, serta melewati tiga skenario tanpa penyedia di mode Contoh. Penjaga bilah lulus 46/46 di Chromium 360/1280.

@@ -49,10 +49,8 @@ async function fixture() {
 }
 
 async function isiFotoBarang(page: Page) {
-  const foto = process.env.P14Z_FOTO_UJI;
   const input = page.getByLabel("Pilih foto barang", { exact: true });
-  await input.setInputFiles(foto ?? { name: "barang-uji.png", mimeType: "image/png",
-    buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aEksAAAAASUVORK5CYII=", "base64") });
+  await input.setInputFiles("tests/fixtures/p14z-foto-barang.jpg");
   await expect(tombol(page, "Perbesar foto barang diterima 1")).toBeEnabled();
 }
 
@@ -155,6 +153,8 @@ test("P14z · tanpa PO perlu dicek dan masuk kartu serta filter Tanpa nota", asy
   await expect(harga(page, uji.nama)).toHaveValue("9.000");
   await harga(page, uji.nama).fill("8500");
   await page.getByLabel(/^Alasan \(/).fill("Harga pasar uji");
+  const fotoBarang = tombol(page, "Perbesar foto barang diterima 1").locator("img");
+  await expect.poll(() => fotoBarang.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await banding(page, info, 6);
   await tombol(page, page.viewportSize()!.width === 360 ? "Setujui Faktur" : "Setujui harga Faktur").click();
   await expect(page.getByRole("status").filter({ hasText: "Harga Faktur tersimpan" })).toBeVisible();
@@ -194,6 +194,24 @@ test("P14z · perbandingan nota di tabel, AI kurang yakin, dan edit Siap dibayar
   await page.goto(daftar + "?cek=" + id);
   await expect(harga(page, "Kencur")).toHaveValue("45.000");
   await expect(page.getByText("+Rp25.000", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(bilah(page)).toContainText("Rp309.000");
+  const lebar = page.viewportSize()!.width;
+  if (lebar >= 640) {
+    const tabel = page.getByRole("table", { name: "Perbandingan harga nota" });
+    await expect(tabel.getByRole("row").filter({ has: page.getByRole("cell", { name: "Total", exact: true }) })
+      .getByRole("cell")).toHaveText(["Total", "284.000", "309.000", "309.000", "+Rp25.000"]);
+    await expect.poll(() => harga(page, "Kencur").evaluate((input) => {
+      const sel = input.closest("td")!;
+      return {
+        lebar: input.getBoundingClientRect().width,
+        jarakKanan: sel.getBoundingClientRect().right - input.getBoundingClientRect().right,
+        terlaluLebar: sel.getBoundingClientRect().width > sel.closest("table")!.getBoundingClientRect().width / 4,
+      };
+    })).toEqual({ lebar: 96, jarakKanan: 6, terlaluLebar: false });
+  } else {
+    await expect.poll(() => harga(page, "Kencur").evaluate((input) =>
+      input.getBoundingClientRect().width - input.closest("label")!.getBoundingClientRect().width)).toBe(0);
+  }
   await ukurBilah(bilah(page));
   if (fotoUji) await expect(tombol(page, "Perbesar foto nota 1")).toBeEnabled();
   await banding(page, info, 1);

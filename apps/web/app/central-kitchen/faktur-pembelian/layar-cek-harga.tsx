@@ -27,6 +27,7 @@ const waktu = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: 
 const tanggalSingkat = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short" });
 const jumlah = (nilai: number | null, satuan: string) => nilai == null ? "—" : formatNumber(nilai) + " " + satuan;
 const rupiah = (nilai: number | null) => nilai == null ? "—" : formatRupiah(nilai);
+const angkaTabel = (nilai: number | null) => nilai == null ? "—" : formatNumber(nilai);
 type Baris = RincianCekNota["baris"][number];
 const hargaNota = (b: Baris) => b.nota?.hargaNota ?? null;
 const jumlahNota = (b: Baris) => b.nota?.jumlahNota ?? null;
@@ -113,7 +114,7 @@ function Pemeriksaan({ id }: { id: string }) {
     ? "text-success-foreground" : "font-semibold text-destructive"}>{angka === 0 ? "cocok" : nilaiSelisih(angka)}</span>;
   function isianHarga(b: Baris) {
     return <InputAngka aria-label={"Harga dipakai " + b.nama} desimal={3} disabled={sibuk || !bisaEdit}
-      className={"w-full min-w-24 text-right tabular-nums " + (nilai(b) !== bawaan(b) ? "border-primary" : "")}
+      className={"w-full text-right tabular-nums sm:ml-auto sm:w-24 " + (nilai(b) !== bawaan(b) ? "border-primary" : "")}
       value={isian(b)} ubah={(isi) => { isiHarga((lama) => ({ ...lama, [b.id]: isi })); setGalatSimpan(""); }} />;
   }
   function batalEdit() {
@@ -198,16 +199,16 @@ function Pemeriksaan({ id }: { id: string }) {
                 <TableCell className="font-medium">{b.nama}</TableCell>
                 <TableCell angka>{jumlah(b.jumlah, b.satuan)}</TableCell>
                 {!tanpaNota && <TableCell angka>{jumlah(jumlahNota(b), b.satuan)}</TableCell>}
-                <TableCell angka>{dasar(b) === null ? "—" : formatNumber(dasar(b)!)}</TableCell>
-                <TableCell angka>{tanpaNota ? "Tanpa nota" : hargaNota(b) === null ? "—" : formatNumber(hargaNota(b)!)}
+                <TableCell angka>{angkaTabel(dasar(b))}</TableCell>
+                <TableCell angka>{tanpaNota ? "Tanpa nota" : angkaTabel(hargaNota(b))}
                   {tandai(b) && <span className="block text-xs text-muted-foreground">Cek manual</span>}
                   {!tanpaNota && hargaNota(b) === null && <span className="block text-xs text-muted-foreground">Tidak terbaca</span>}
                 </TableCell>
                 <TableCell angka>{isianHarga(b)}</TableCell><TableCell angka>{sel(selisih(b))}</TableCell>
               </TableRow>)}
                 <TableRow className="font-semibold"><TableCell colSpan={tanpaNota ? 2 : 3}>Total</TableCell>
-                  <TableCell angka>{rupiah(total(dasar))}</TableCell><TableCell angka>{tanpaNota ? "—" : rupiah(total(hargaNota, jumlahNota))}</TableCell>
-                  <TableCell angka>{rupiah(totalDipakai)}</TableCell><TableCell angka>{sel(totalSelisih)}</TableCell>
+                  <TableCell angka>{angkaTabel(total(dasar))}</TableCell><TableCell angka>{tanpaNota ? null : angkaTabel(total(hargaNota, jumlahNota))}</TableCell>
+                  <TableCell angka>{angkaTabel(totalDipakai)}</TableCell><TableCell angka>{sel(totalSelisih)}</TableCell>
                 </TableRow>
               </TableBody>
             </Table>
