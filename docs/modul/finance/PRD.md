@@ -107,6 +107,7 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
 - Yang dibaca per baris: nama barang, jumlah, satuan, harga satuan, subtotal; plus total nota. AI mencocokkan baris nota ke baris Faktur berdasarkan nama barang dan satuan.
 - Masuk **Perlu cek harga** bila: harga nota ≠ harga Faktur (selisih berapa pun), jumlah nota ≠ jumlah diterima (Q9), atau ada baris yang tidak bisa dicocokkan / tidak terbaca (Q10). Selain itu otomatis **Siap dibayar**.
 - Jumlah nota hanya informasi untuk Purchasing; **stok tetap mengikuti jumlah diterima Inventory**.
+- Hasil AI **kurang yakin** (tingkat yakin < 0,5, mis. tulisan tangan) tetap ditampilkan dengan label "AI kurang yakin, cek manual" dan Faktur selalu masuk **Perlu cek harga** (owner 5 Des, 2 A). Bila AI gagal membaca, layar menyebut penyebabnya (kunci belum dipasang, foto tidak bisa dibuka, AI gagal, tidak ada baris).
 - Hasil baca AI disimpan apa adanya (untuk jejak), terpisah dari harga Faktur yang berlaku.
 
 ### 5.2 Cek harga
@@ -182,6 +183,7 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
 | Q8 | A: Claude Haiku (DeepSeek dibandingkan: tidak lebih murah, data disimpan di Tiongkok dan boleh dipakai melatih model) |
 | Q9 | AI juga membaca jumlah; beda jumlah hanya informasi |
 | Q10 | Baris tidak terbaca tetap harga PO, masuk daftar cek |
+| Q10b | A (5 Des): hasil kurang yakin tetap tampil berlabel "AI kurang yakin, cek manual", selalu Perlu cek harga |
 | Jobdesk | Purchasing = orang HO yang memesan dan mengecek harga nota vs PO; Inventory CK mengecek barang datang; Purchasing lebih tinggi dari Inventory |
 | Q11 | Peran baru Purchasing |
 | Q12 | A: hak Inventory + hak harga |
