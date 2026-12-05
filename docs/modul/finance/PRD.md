@@ -184,7 +184,7 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
 | Q9 | AI juga membaca jumlah; beda jumlah hanya informasi |
 | Q10 | Baris tidak terbaca tetap harga PO, masuk daftar cek |
 | Q10b | A (5 Des): hasil kurang yakin tetap tampil berlabel "AI kurang yakin, cek manual", selalu Perlu cek harga |
-| Q4b | 5 Des: Faktur **tanpa nota** (mis. sayur pasar) ditandai per Faktur oleh Inventory dengan alasan (Belanja pasar/sayur · Supplier tidak memberi nota · Nota hilang) + **foto barang diterima wajib**; AI tidak dijalankan. Harga sama PO → langsung Siap dibayar berlabel "Tanpa nota"; harga diubah atau tanpa PO → Perlu cek harga. Label + filter "Tanpa nota" di daftar Faktur, kartu jumlah per supplier bulan ini untuk Owner dan Purchasing |
+| Q4b | 5 Des: Faktur **tanpa nota** (mis. sayur pasar) ditandai per Faktur oleh Inventory dengan alasan **teks bebas** (wajib diisi) + **foto barang diterima wajib**; AI tidak dijalankan. Harga sama PO → langsung Siap dibayar berlabel "Tanpa nota"; harga diubah atau tanpa PO → Perlu cek harga. Label + filter "Tanpa nota" di daftar Faktur, kartu jumlah per supplier bulan ini untuk Owner dan Purchasing |
 | Q7b | 5 Des: Ubah harga **langsung di tabel** (kolom Harga dipakai, tanpa pop up); bisa juga untuk Faktur Siap dibayar selama belum dibayar (dicatat siapa, kapan, lama → baru, alasan); **Selisih ditulis dalam rupiah**, bukan persen. Mockup `referensi-mockup/mockup-cek-harga-v2.html` |
 | Jobdesk | Purchasing = orang HO yang memesan dan mengecek harga nota vs PO; Inventory CK mengecek barang datang; Purchasing lebih tinggi dari Inventory |
 | Q11 | Peran baru Purchasing |

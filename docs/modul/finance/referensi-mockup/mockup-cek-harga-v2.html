@@ -462,7 +462,7 @@ tr.grup td{background:var(--muted);font-weight:600;padding-block:7px}
             <div class="f"><label>Nota supplier <span class="wajib">*</span></label>
               <div class="pilih-nota"><span>Ada nota</span><span class="on">Tidak ada nota</span></div></div>
             <div class="grid4" style="grid-template-columns:1fr 1fr">
-              <div class="f"><label>Alasan tidak ada nota <span class="wajib">*</span></label><div class="in" style="justify-content:space-between">Belanja pasar/sayur <span>⌄</span></div><span class="tip-klik">Pilihan: Belanja pasar/sayur · Supplier tidak memberi nota · Nota hilang</span></div>
+              <div class="f"><label>Alasan tidak ada nota <span class="wajib">*</span></label><div class="in" style="background:var(--card)">Belanja sayur di pasar, pedagang tidak memberi nota</div><span class="tip-klik">Tulis bebas, mis. belanja pasar, supplier tidak memberi nota, nota hilang.</span></div>
               <div class="f"><label>Foto barang diterima <span class="wajib">*</span></label>
                 <div class="foto"><span class="thumb"></span><div class="tx"><b>sayur-timbangan-5des.jpg</b><span>Diambil 07.15 · di timbangan bila bisa</span></div><button class="btn sm" type="button">Ganti foto</button></div></div>
             </div>
@@ -494,7 +494,7 @@ tr.grup td{background:var(--muted);font-weight:600;padding-block:7px}
         <div class="content">
           <span class="tip-klik">← Kembali ke FP-20261205-004</span>
           <div class="ftop"><h2>Cek harga FP-20261205-004</h2><span class="st merah">Perlu cek harga</span><span class="lbl-tn">Tanpa nota</span></div>
-          <p class="tip-klik" style="margin:-8px 0 0">Pasar Sayur Pak Darmo · tanpa PO · diterima Inventory 5 Des 07.15 · alasan: Belanja pasar/sayur</p>
+          <p class="tip-klik" style="margin:-8px 0 0">Pasar Sayur Pak Darmo · tanpa PO · diterima Inventory 5 Des 07.15 · alasan: "Belanja sayur di pasar, pedagang tidak memberi nota"</p>
           <div class="sbaca kuning"><span>Faktur tanpa nota dan tanpa PO: harga diketik Inventory. Cek dengan harga pasar, lalu Simpan harga.</span></div>
           <div class="cek">
             <div><div class="foto" style="flex-direction:column;align-items:stretch"><span class="thumb" style="width:100%;height:150px"></span><div class="tx"><b>Foto barang diterima</b></div></div>
@@ -528,7 +528,7 @@ tr.grup td{background:var(--muted);font-weight:600;padding-block:7px}
         <div class="top">Central Kitchen › Pembelian › <b>Faktur Pembelian</b></div>
         <div class="content">
           <div class="card"><div class="ch"><div><div class="ct">Tanpa nota · Desember</div><div class="cd">Faktur tanpa nota per supplier bulan ini</div></div><span class="st netral">21 Faktur</span></div>
-            <div class="cc"><div class="walletbox"><span>Pasar Sayur Pak Darmo</span><span style="color:var(--fg)">18 · alasan Belanja pasar/sayur</span><span>UD Makmur</span><span style="color:var(--fg)">2 · Nota hilang</span><span>CV Sumber Pangan</span><span style="color:var(--fg)">1 · Supplier tidak memberi nota</span></div></div></div>
+            <div class="cc"><div class="walletbox"><span>Pasar Sayur Pak Darmo</span><span style="color:var(--fg)">18 Faktur</span><span>UD Makmur</span><span style="color:var(--fg)">2 Faktur</span><span>CV Sumber Pangan</span><span style="color:var(--fg)">1 Faktur</span></div></div></div>
           <div class="chips"><span class="chip netral">Semua</span><span class="chip netral">Perlu cek harga</span><span class="chip biru">Tanpa nota</span></div>
           <div class="tb"><table class="daftar-f"><thead><tr><th>Nomor</th><th>Supplier</th><th>Tanggal</th><th class="n">Total (Rp)</th><th>Status</th></tr></thead><tbody>
             <tr><td>FP-20261205-004</td><td>Pasar Sayur Pak Darmo</td><td>5 Des</td><td class="n">130.000</td><td><span class="st merah">Perlu cek harga</span><span class="lbl-tn">Tanpa nota</span></td></tr>
@@ -548,7 +548,7 @@ tr.grup td{background:var(--muted);font-weight:600;padding-block:7px}
       <li>Yang boleh mengubah: Owner, Manager, Purchasing (sesuai PRD). Inventory dan Finance hanya melihat.</li>
       <li>Bisa diubah selama Faktur <b>belum dibayar</b>. Setelah modul Pembayaran (P14c) aktif, Faktur Lunas terkunci.</li>
       <li>Selisih ditulis dalam rupiah: (Harga dipakai − Harga PO) × jumlah diterima. Baris Total = jumlah semua selisih.</li>
-      <li>Faktur tanpa nota (owner 5 Des 1 A–4 A): ditandai per Faktur oleh Inventory dengan alasan, foto barang wajib, harga sama PO → Siap dibayar, selain itu Perlu cek harga.</li>
+      <li>Faktur tanpa nota (owner 5 Des 1 A–4 A): ditandai per Faktur oleh Inventory dengan alasan (teks bebas), foto barang wajib, harga sama PO → Siap dibayar, selain itu Perlu cek harga.</li>
       <li>Tiap perubahan tercatat: siapa, kapan, harga lama → baru, alasan. Harga modal dihitung ulang mulai Faktur itu.</li>
     </ul>
   </section>
