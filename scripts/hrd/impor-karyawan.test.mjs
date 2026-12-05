@@ -97,6 +97,44 @@ test("CLI menyebut judul wajib yang hilang tanpa mencetak header asing atau isi 
   equal(existsSync(keluaran), false);
 });
 
+test("XLSX tiruan: cocokkan provinsi dan kota unik, pertahankan kota ambigu", (t) => {
+  const cocok = [
+    ["Nganjuk", "Kabupaten Nganjuk"], ["NGANJUK", "Kabupaten Nganjuk"], ["nganjuk", "Kabupaten Nganjuk"],
+    ["Kabupaten Kediri", "Kabupaten Kediri"], ["KABUPATEN KEDIRI", "Kabupaten Kediri"],
+    ["Kab. Kediri", "Kabupaten Kediri"], ["KAB. KEDIRI", "Kabupaten Kediri"], ["Kab.Kediri", "Kabupaten Kediri"],
+    ["Kab Kediri", "Kabupaten Kediri"], ["Kota Kediri", "Kota Kediri"], ["KOTA KEDIRI", "Kota Kediri"],
+    ["kota kediri", "Kota Kediri"], ["Kabupaten Madiun", "Kabupaten Madiun"], ["Kab.Madiun", "Kabupaten Madiun"],
+    ["Kab madiun", "Kabupaten Madiun"], ["kab madiun", "Kabupaten Madiun"], ["NGAWI", "Kabupaten Ngawi"],
+    ["Kab.Kedri", "Kabupaten Kediri"], ["Kota Kedri", "Kota Kediri"],
+  ];
+  const ambigu = ["Kediri", "kediri", "KEDIRI", "Kedri", "Madiun", "madiun", "Malang"];
+  const apaAdanya = ["Kota", "Kabupaten", "nhakuk", "kota madiun kab.caruban mejayan", ""];
+  const kasus = [...cocok, ...[...ambigu, ...apaAdanya].map((kota) => [kota, kota === "Kedri" ? "Kediri" : kota])];
+  const variasiProvinsi = ["Jawa Timur", "Jawa timur", "JAWA TIMUR", "jawa timur", "Jawatimur"];
+  const barisUji = kasus.map(([kota], i) => {
+    const baris = [...contohMaster];
+    baris[0] = "UJI-WILAYAH-" + i;
+    baris[43] = i === 0 || i === kasus.length - 1 ? "" : variasiProvinsi[i % variasiProvinsi.length];
+    baris[44] = kota;
+    return baris;
+  });
+  const { masukan, keluaran } = masterTiruan(t, judulMaster, ...barisUji);
+  const stdout = execFileSync(process.execPath, ["scripts/hrd/impor-karyawan.mjs", masukan, keluaran], { encoding: "utf8" });
+  const ringkasan = JSON.parse(stdout);
+  const { sql } = siapkanImpor(masukan);
+  const muatan = /decode\('([A-Za-z0-9+/=]+)'/.exec(sql)[1];
+  const data = JSON.parse(Buffer.from(muatan, "base64").toString("utf8"));
+  deepEqual(data.map(({ kota, provinsi }) => [kota, provinsi]), kasus.map(([, kota], i) =>
+    [kota, i === kasus.length - 1 ? "" : "Jawa Timur"]));
+  equal(ringkasan.kota_dicocokkan, cocok.length);
+  equal(ringkasan.kota_ambigu, ambigu.length);
+  equal(ringkasan.kota_apa_adanya, apaAdanya.length);
+  equal(ringkasan.provinsi_dicocokkan, kasus.length - 1);
+  equal(ringkasan.tidakLolos.kota, ambigu.length + apaAdanya.length);
+  equal(ringkasan.fatal, 0);
+  doesNotMatch(stdout, /Nganjuk|Jawa Timur|nhakuk|UJI-WILAYAH/);
+});
+
 test("XLSX tiruan: pertahankan nol awal, abaikan KK dan cetak jumlah saja", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "p15e-impor-uji-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
