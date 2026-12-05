@@ -1,5 +1,6 @@
 import { lainnyaBilah, tombolBilah, ukurPasanganBilah } from "./bilah-aksi";
 import { randomUUID } from "node:crypto";
+import { mkdir } from "node:fs/promises";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { dataFotoNotaUji, lampirkanNotaUji } from "./p14b-nota-fixture";
 import { aksesProduksi, hariProduksi } from "./fixture-produksi-db";
@@ -20,7 +21,7 @@ async function fixture() {
   const purchasing = await sesiUji("qa-p14b-purchasing-" + kode, "purchasing", true);
   const { rpc, permintaan } = aksesProduksi(purchasing.access_token);
   const supplier = await rpc<string>("ck_simpan_supplier", { nama: "Pemasok P14b " + kode, telepon: "uji" });
-  const nama = ["Kencur", "Lengkuas", "Daun Jeruk", "Cabai Merah", "Bawang Merah", "Tomat"];
+  const nama = ["Pala Uji", "Lengkuas", "Daun Jeruk", "Cabai Merah", "Bawang Merah", "Tomat"];
   const bahan = await Promise.all(nama.map((nama, i) => rpc<string>("ck_simpan_bahan", {
     nama, sku: "P14B-" + kode + "-" + i, satuan: [{ satuan: "kg", konversi_ke_dasar: 1 }],
   })));
@@ -35,7 +36,7 @@ async function fixture() {
 async function terima(page: Page, po: string, harga: string, info: TestInfo, bukti = false) {
   await page.goto(daftar + "?po=" + po);
   const barang = page.getByRole("table", { name: "Penerimaan Faktur" });
-  const kencur = barang.getByRole("row").filter({ hasText: "Kencur" });
+  const kencur = barang.getByRole("row").filter({ hasText: "Pala Uji" });
   await expect(barang).toBeVisible({ timeout: 20_000 });
   await expect(kencur.getByLabel("Harga Beli", { exact: true })).toBeDisabled();
   await expect(kencur.getByLabel("Harga Beli", { exact: true })).toHaveValue(harga);
@@ -86,9 +87,19 @@ test("P14b · Inventory unggah nota, Purchasing mengoreksi harga dan hanya jumla
     await periksa.click();
     await expect(halaman.getByRole("heading", { name: /Cek harga/ })).toBeVisible();
     await expect(halaman.getByText("Contoh", { exact: true })).toBeVisible();
+    await expect(halaman.getByText("Mode Contoh: hasil baca dibuat otomatis, bukan dari foto. AI sungguhan aktif setelah kunci AI dipasang.")).toBeVisible();
+    await expect(halaman.getByText("Nota belum terbaca.", { exact: true })).toHaveCount(0);
+    const jejak = halaman.getByRole("navigation", { name: "Jejak halaman" });
+    const detail = daftar + "?id=" + hasil.id;
+    const kembali = halaman.getByRole("link", { name: "Kembali ke " + hasil.nomor });
+    await expect(kembali).toHaveAttribute("href", detail);
+    await expect(jejak.locator('[aria-current="page"]')).toHaveText("Cek harga");
+    await expect(jejak.getByRole("link", { name: hasil.nomor, exact: true })).toHaveAttribute("href", detail);
     const perbandingan = halaman.getByRole("table", { name: "Perbandingan harga nota" })
       .or(halaman.getByRole("list", { name: "Perbandingan harga nota" }));
     await expect(perbandingan.getByText("+12,5%", { exact: true })).toBeVisible();
+    await expect(perbandingan.getByText("Pala Uji", { exact: false })).toBeVisible();
+    await expect(perbandingan.getByText("Tidak terbaca", { exact: true })).toHaveCount(0);
     const bilah = halaman.getByRole("region", { name: "Ringkasan" });
     await expect(bilah).toHaveAttribute("data-bilah-aksi", "");
     await expect(bilah.getByText("Total nota", { exact: true })).toBeVisible();
@@ -100,12 +111,17 @@ test("P14b · Inventory unggah nota, Purchasing mengoreksi harga dan hanya jumla
     await expect.poll(() => foto.locator("img").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
     expect(await halaman.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(halaman.viewportSize()!.width);
     await gambar(halaman, info, "perbandingan");
+    if (process.env.P14V_GAMBAR && info.project.name.startsWith("chromium")) {
+      await mkdir(process.env.P14V_GAMBAR, { recursive: true });
+      await halaman.screenshot({ path: process.env.P14V_GAMBAR + "/cek-harga-" + halaman.viewportSize()!.width + ".png",
+        animations: "disabled", scale: "css" });
+    }
     await foto.click();
     await expect(halaman.getByRole("img", { name: "Nota supplier" })).toBeVisible();
     await halaman.keyboard.press("Escape");
     await halaman.getByRole("button", { name: /^(Harga nota|Ubah ke harga nota)$/ }).click();
     const dialog = halaman.getByRole("dialog", { name: "Ubah harga" });
-    const harga = dialog.getByLabel("Kencur · Rp/kg", { exact: true });
+    const harga = dialog.getByLabel("Pala Uji · Rp/kg", { exact: true });
     await expect(harga).toHaveValue("45.000");
     await gambar(halaman, info, "ubah-harga");
     await harga.fill("46000");
@@ -117,16 +133,22 @@ test("P14b · Inventory unggah nota, Purchasing mengoreksi harga dan hanya jumla
     await expect(halaman.getByText("Siap dibayar", { exact: true })).toBeVisible();
     const saldo = await uji.permintaan("ck_stok_saldo?select=saldo,harga_modal&item_id=eq." + uji.bahan[0]);
     expect(await saldo.json()).toEqual([{ saldo: 5, harga_modal: 46000 }]);
+    await kembali.click();
+    await expect(halaman).toHaveURL(new RegExp("/faktur-pembelian/\\?id=" + hasil.id + "$"));
+    await expect(halaman.getByRole("heading", { name: /Faktur Pembelian/ })).toBeVisible();
+    await halaman.goto(cekHarga + hasil.id);
+    await jejak.getByRole("link", { name: hasil.nomor, exact: true }).click();
+    await expect(halaman).toHaveURL(new RegExp("/faktur-pembelian/\\?id=" + hasil.id + "$"));
   } finally {
     await context.close();
   }
 });
 
-test("P14b · dari PO yang cocok langsung Siap dibayar", async ({ page }, info) => {
+test("P14v · contoh tetap memberi selisih dari harga PO lain", async ({ page }, info) => {
   const uji = await fixture();
   const po = await uji.buatPO(45000);
   await terima(page, po.id, "Rp45.000", info);
-  await expect(page.getByRole("region", { name: "Pembayaran faktur" }).getByText("Siap dibayar", { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("region", { name: "Pembayaran faktur" }).getByText("Perlu cek harga", { exact: true })).toBeVisible({ timeout: 15_000 });
 });
 
 test("P14b · tanpa PO mengisi harga dari nota dan memberi jalan untuk isian manual", async ({ page }, info) => {
@@ -160,7 +182,35 @@ test("P14b · tanpa PO mengisi harga dari nota dan memberi jalan untuk isian man
   await gambar(page, info, "tanpa-po");
   await tombol(page, "Simpan Final").click();
   await tombol(page, "Ya, Simpan").click();
-  await expect(page.getByRole("region", { name: "Pembayaran faktur" }).getByText("Siap dibayar", { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("region", { name: "Pembayaran faktur" }).getByText("Perlu cek harga", { exact: true })).toBeVisible({ timeout: 15_000 });
+});
+
+test("P14v · Faktur dari PO menandai bahan nonaktif dan menyimpan setelah baris dibuang", async ({ page }) => {
+  const uji = await fixture();
+  const po = await uji.buatPO(40000);
+  const barang = page.getByRole("table", { name: "Penerimaan Faktur" });
+  const nonaktif = barang.getByRole("row").filter({ hasText: "Pala Uji" });
+  await page.goto(daftar + "?po=" + po.id);
+  await expect(nonaktif.getByLabel("Diterima", { exact: true })).toBeEditable();
+  await uji.rpc("ck_simpan_bahan", { id: uji.bahan[0], nama: "Pala Uji", status: "nonaktif",
+    sku: "P14B-" + uji.kode + "-0", satuan: [{ satuan: "kg", konversi_ke_dasar: 1 }] });
+  await tombol(page, "Simpan Draf").click();
+  await expect(page.getByRole("alert").filter({ hasText: "Pala Uji sudah tidak aktif. Hapus barisnya dulu." })).toBeVisible();
+  await page.reload();
+  await expect(nonaktif.getByText("Barang ini sudah tidak aktif. Hapus baris atau aktifkan barang di Bahan Baku.")).toBeVisible();
+  await expect(page.getByText("Pala Uji sudah tidak aktif. Hapus barisnya dulu.", { exact: true })).toBeVisible();
+  await expect(tombol(page, "Simpan Final")).toBeDisabled();
+  await expect(tombol(page, "Simpan Draf")).toBeDisabled();
+  await nonaktif.getByRole("button", { name: "Hapus Pala Uji" }).click();
+  await expect(nonaktif).toHaveCount(0);
+  await barang.getByRole("row").filter({ hasText: "Lengkuas" }).getByLabel("Diterima", { exact: true }).fill("3");
+  const draf = page.waitForResponse((r) => r.url().endsWith("/rpc/ck_simpan_faktur") && r.ok());
+  await tombol(page, "Simpan Draf").click();
+  const { id } = await (await draf).json();
+  await page.goto(daftar + "?id=" + id);
+  await expect(barang.getByText("Lengkuas", { exact: true })).toBeVisible();
+  await expect(nonaktif).toHaveCount(0);
+  await expect(tombol(page, "Simpan Final")).toBeEnabled();
 });
 
 test("P14b · foto milik sesi lain tidak memenuhi persyaratan Final", async () => {

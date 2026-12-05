@@ -117,5 +117,32 @@ reset role;
 select is((select count(*) from ck.faktur_cek_harga
   where keputusan='setujui' and perubahan->0->>'lama'='40000' and perubahan->0->>'baru'='40000'),
   3::bigint,'Setujui mencatat harga tetap per baris untuk ketiga peran');
+
+update ck.bahan set status='nonaktif' where id=(select bahan from uji_nota);
+set local role authenticated;
+select pg_temp.pakai('purchasing');
+select is((select bahan_aktif from ck_purchase_order_baris where id=baris_po),false,
+  'PO lama menampilkan status bahan nonaktif') from uji_nota;
+select is((select nama_bahan::text from ck_purchase_order_baris where id=baris_po),'Kencur P14b',
+  'PO lama tetap mengembalikan nama bahan') from uji_nota;
+create function pg_temp.galat_bahan(pakai_faktur boolean) returns text language plpgsql as $$
+declare p jsonb; rincian text;
+begin
+  select payload||'{"draf":true}' into p from uji_nota;
+  if pakai_faktur then perform ck_simpan_faktur(p); else perform ck_simpan_po(p-'po_id'); end if;
+  return null;
+exception when raise_exception then
+  get stacked diagnostics rincian = PG_EXCEPTION_DETAIL;
+  return sqlerrm||':'||(rincian::jsonb->>'nama');
+end $$;
+select is(pg_temp.galat_bahan(false),'BARANG_TIDAK_AKTIF:Kencur P14b','RPC PO menyebut bahan yang ditolak');
+select pg_temp.pakai('inventory');
+select is(pg_temp.galat_bahan(true),'BARANG_TIDAK_AKTIF:Kencur P14b','RPC Faktur dari PO menyebut bahan yang ditolak');
+reset role;
+update ck.bahan set dihapus_pada=now() where id=(select bahan from uji_nota);
+set local role authenticated;
+select is((select nama_bahan::text from ck_purchase_order_baris where id=baris_po),'Kencur P14b',
+  'PO lama menyimpan nama bahan yang dihapus lunak') from uji_nota;
+select is(pg_temp.galat_bahan(true),'BARANG_TIDAK_AKTIF:Kencur P14b','RPC juga menyebut bahan yang dihapus lunak');
 select * from finish();
 rollback;

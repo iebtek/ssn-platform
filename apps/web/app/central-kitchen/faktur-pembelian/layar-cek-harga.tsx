@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, RotateCw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { bolehKelolaPembelian, labelPeran, type Peran } from "@ssn/domain/peran";
@@ -9,6 +10,7 @@ import { Button } from "@ssn/ui/components/button";
 import { Card } from "../../gaya/b/_ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { useAkses } from "../../masuk/sesi";
+import { useJejakDetail } from "../../_kerangka/workspace-shell";
 import { AngkaBilah } from "../_bersama/angka-bilah";
 import { BilahAksi } from "../_bersama/bilah-aksi";
 import { TombolAksi } from "../_bersama/tombol-aksi";
@@ -40,7 +42,11 @@ function persen(b: Baris) {
 }
 
 function Pemeriksaan({ id }: { id: string }) {
+  const router = useRouter();
+  const detail = daftar + "?id=" + id;
+  const kembaliKeDaftar = useCallback(() => router.push(daftar), [router]);
   const [data, setData] = useState<RincianCekNota>();
+  useJejakDetail(data?.nomor, kembaliKeDaftar, "Cek harga", detail);
   const [galat, setGalat] = useState("");
   const [sibuk, setSibuk] = useState(false);
   const [dialog, setDialog] = useState<"ubah" | "setujui">();
@@ -123,7 +129,7 @@ function Pemeriksaan({ id }: { id: string }) {
 
   return (
     <article className="grid min-w-0 gap-4 pb-4">
-      <Link href={daftar} className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft size={14} />Kembali ke Faktur Pembelian</Link>
+      <Link href={detail} className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft size={14} />Kembali ke {data.nomor}</Link>
       <header className="grid gap-1 max-sm:rounded-lg max-sm:border max-sm:bg-card max-sm:p-3">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-bold tracking-tight max-sm:sr-only">Cek harga {data.nomor}</h1>
@@ -137,9 +143,10 @@ function Pemeriksaan({ id }: { id: string }) {
       </header>
       {galat && <GalatMuat galat={galat} coba={muat} ulangGalatBiasa />}
       {pesan && <p role="status" className="rounded-lg border bg-success p-3 text-success-foreground">{pesan}</p>}
-      {dapatCek && data.alasan === "Nota belum terbaca" && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-warning p-3 text-warning-foreground">
-        <p>Nota belum terbaca.</p>
-        <Button type="button" variant="outline" disabled={sibuk} onClick={() => void bacaUlang()}><RotateCw />Baca ulang</Button>
+      {(data.contoh || (dapatCek && data.alasan === "Nota belum terbaca")) && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-warning p-3 text-warning-foreground">
+        <p>{data.contoh ? "Mode Contoh: hasil baca dibuat otomatis, bukan dari foto. AI sungguhan aktif setelah kunci AI dipasang." : "Nota belum terbaca."}</p>
+        {dapatCek && data.alasan === "Nota belum terbaca" &&
+          <Button type="button" variant="outline" disabled={sibuk} onClick={() => void bacaUlang()}><RotateCw />Baca ulang</Button>}
       </div>}
       <Card className="grid min-w-0 gap-4 bg-sidebar p-3 max-sm:contents md:p-6 lg:grid-cols-[minmax(200px,1fr)_minmax(0,2.3fr)]">
         <GaleriNota foto={data.foto} besar />

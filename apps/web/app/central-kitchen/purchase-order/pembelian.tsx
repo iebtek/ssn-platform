@@ -44,6 +44,20 @@ function pesanValidasiPenerimaan(dariPO: boolean, hasil: ReturnType<typeof hitun
     ? "Diterima melebihi sisa."
     : "Isi Diterima pada minimal satu barang.";
 }
+function pesanBarangNonaktif(nama: string) {
+  return nama + " sudah tidak aktif. Hapus barisnya dulu.";
+}
+function pesanGalatPembelian(galat: unknown) {
+  if (!(galat instanceof Error)) return "Permintaan gagal. Coba lagi.";
+  const sebab = galat.cause as { message?: string; details?: string } | undefined;
+  if (sebab?.message === "BARANG_TIDAK_AKTIF" && sebab.details) {
+    try {
+      const { nama } = JSON.parse(sebab.details);
+      if (typeof nama === "string") return pesanBarangNonaktif(nama);
+    } catch { /* Pesan bawaan tetap berlaku bila rincian tidak valid. */ }
+  }
+  return galat.message;
+}
 function kosong(): Dok {
   return {
     id: "",
@@ -160,7 +174,12 @@ function usePembelian({
   const fotoSementara = useRef(new Set<string>());
   const status = faktur ? ["Draf", "Diterima", "Void"] : ["Draf", "Menunggu", "Diproses", "Diterima", "Void"];
   const penerimaan = hitungPenerimaan(rows);
-  const petunjuk = pesanValidasiPenerimaan(dariPO, penerimaan);
+  const barangNonaktif = (b: Baris) => b.aktifPO === false ||
+    (!!master && !master.bahan.some((item) => item.id === b.bahan && item.aktif));
+  const namaNonaktif = (b: Baris) => master?.bahan.find((item) => item.id === b.bahan)?.nama ?? b.namaPO ?? "Barang ini";
+  const barisNonaktif = rows.find(barangNonaktif);
+  const pesanNonaktif = (b: Baris) => pesanBarangNonaktif(namaNonaktif(b));
+  const petunjuk = barisNonaktif ? pesanNonaktif(barisNonaktif) : pesanValidasiPenerimaan(dariPO, penerimaan);
   const total = rows.reduce((sum, b) => sum + subtotal(b), 0);
   useEffect(() => {
     let aktif = true;
@@ -338,7 +357,7 @@ function usePembelian({
       await fn();
       setAksiMuat(undefined);
     } catch (e) {
-      const pesan = e instanceof Error ? e.message : "Permintaan gagal. Coba lagi.";
+      const pesan = pesanGalatPembelian(e);
       setAksiMuat(ulang && pesan.includes(galatKoneksiCK) ? { ulang, sibuk: false, kerangka } : undefined);
       setGalat(pesan);
     } finally {
@@ -590,6 +609,8 @@ function usePembelian({
     });
   }
   function validasi(draf: boolean, d: Dok, items: Baris[], pakaiPO: boolean) {
+    const nonaktif = items.find(barangNonaktif);
+    if (nonaktif) return ["barang", pesanNonaktif(nonaktif)];
     if (faktur && pakaiPO && !d.po) return ["sumber-po", "Pilih PO final terlebih dahulu."];
     if (!d.tanggal || !d.supplier)
       return [!d.tanggal ? "tanggal" : "supplier", "Isi tanggal dan pilih supplier."];
@@ -778,6 +799,7 @@ function usePembelian({
     field, galat, halamanBarang, hapusDok, hasilCari, id, infoTelat,
     judul, katalogIsian, kategori, kembali, kembaliKe, kerja, kirim,
     labelKembali, layar, lokasiGalat, memuatBarangPO, menungguRincian, masterCetak: calon?.master, namaSupplier, pemasok, penerimaan, petunjuk,
+    barangNonaktif, barisNonaktif,
     pilihBahan, pilihPO, pilihSumber, pilihan, poPilihan, rows, semuaTerpilih,
     rowsAksi, setAlasan, setCari, setDialog: ubahDialog, setGalat, setKategori, setLayar, setPesan,
     setPilihan, setPoPilihan, setRows, setVersiPemilih, siapkanFinal, sibuk, simpanBarang,

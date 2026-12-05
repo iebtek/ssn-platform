@@ -1,5 +1,5 @@
 import { cocokkanNota, type BarisFakturNota, type HasilNota } from "./nota.ts";
-import { notaContoh } from "./contoh.ts";
+import { contohDariFaktur, contohPratinjau } from "./contoh.ts";
 
 declare const EdgeRuntime: { waitUntil(tugas: Promise<unknown>): void };
 
@@ -91,11 +91,12 @@ async function bacaClaude(foto: string[], kunci: string) {
 async function kerjakan(ambil: Upaya, final: boolean) {
   const contoh = Deno.env.get("NOTA_AI_MODE") === "contoh";
   const kunci = contoh ? undefined : Deno.env.get("ANTHROPIC_API_KEY");
-  const pakaiTersimpan = ambil.hasil && Boolean(ambil.contoh) === contoh && (contoh || Boolean(kunci));
+  const pakaiTersimpan = ambil.hasil && !ambil.contoh && Boolean(kunci);
   const modelBaca = contoh ? "contoh" : model;
   let hasil: HasilNota | null = pakaiTersimpan ? ambil.hasil! : null;
   try {
-    if (!hasil) hasil = contoh ? notaContoh : kunci ? await bacaClaude(ambil.foto, kunci) : null;
+    if (!hasil) hasil = contoh ? (final ? contohDariFaktur(ambil.baris) : contohPratinjau)
+      : kunci ? await bacaClaude(ambil.foto, kunci) : null;
   } catch {
     hasil = null;
   }

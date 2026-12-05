@@ -95,6 +95,7 @@ export default function IsianPembelian({
     field, galat, halamanBarang, hapusDok, hasilCari, id, infoTelat,
     judul, katalogIsian, kategori, kembali, kembaliKe, kerja, kirim,
     labelKembali, layar, lokasiGalat, memuatBarangPO, menungguRincian, masterCetak, namaSupplier, pemasok, penerimaan, petunjuk,
+    barangNonaktif, barisNonaktif,
     pilihBahan, pilihPO, pilihSumber, pilihan, poPilihan, rows, semuaTerpilih,
     rowsAksi, setAlasan, setCari, setDialog, setGalat, setKategori, setLayar, setPesan,
     setPilihan, setPoPilihan, setRows, setVersiPemilih, siapkanFinal, sibuk, simpanBarang,
@@ -329,7 +330,7 @@ export default function IsianPembelian({
                             {faktur ? "Total (Rp)" : "Subtotal (Rp)"}
                           </TableHead>
                         )}
-                        {!baca && !dariPO && (
+                        {!baca && (!dariPO || barisNonaktif) && (
                           <TableHead role="columnheader" scope="col" className="sr-only">
                             Aksi
                           </TableHead>
@@ -340,13 +341,14 @@ export default function IsianPembelian({
                       {halamanBarang.baris.map((b) => {
                         const i = rows.indexOf(b);
                         const item = katalogIsian!.bahan.find((x) => x.id === b.bahan);
-                        const nama = item?.nama ?? "Bahan terhapus";
+                        const nama = item?.nama ?? b.namaPO ?? "Bahan terhapus";
+                        const nonaktif = !baca && barangNonaktif(b);
                         const units = katalogIsian!.satuan.filter((s) => s.bahan_id === b.bahan);
                         const dasar = units.find((s) => s.urutan === 1)?.satuan ?? b.satuan;
                         const faktor = baca || dariPO ? b.faktor
                           : units.find((s) => s.satuan === b.satuan)?.konversi_ke_dasar ?? b.faktor;
                         const lengkap = dariPO && b.lalu >= (b.dipesan ?? 0);
-                        const terkunci = baca || sibuk || lengkap;
+                        const terkunci = baca || sibuk || lengkap || nonaktif;
                         const berlebih = !baca && dariPO && !!penerimaan.lines[i]?.error;
                         const sisa =
                           dok.status === "Void"
@@ -362,7 +364,8 @@ export default function IsianPembelian({
                             ? `Sisa ${formatNumber(Math.max(0, (b.dipesan ?? 0) - b.lalu))} ${b.satuan}`
                             : "";
                         return (
-                          <TableRow role="row" key={b.bahan} data-testid="baris-barang">
+                          <TableRow role="row" key={b.bahan} data-testid="baris-barang"
+                            className={nonaktif ? "bg-destructive/10" : undefined}>
                             <TableCell role="cell" className={kolomBahan}>
                               <LabelBarangHP>Bahan</LabelBarangHP>
                               {baca || dariPO ? (
@@ -396,6 +399,9 @@ export default function IsianPembelian({
                                   />
                                 </>
                               )}
+                              {nonaktif && <p className="whitespace-normal text-xs text-destructive">
+                                Barang ini sudah tidak aktif. Hapus baris atau aktifkan barang di Bahan Baku.
+                              </p>}
                             </TableCell>
                             <TableCell role="cell" angka className="min-w-28 max-sm:min-w-0 lg:min-w-0">
                               <LabelBarangHP>{faktur ? "Diterima" : "Jumlah"}</LabelBarangHP>
@@ -518,9 +524,9 @@ export default function IsianPembelian({
                                 )}
                               </TableCell>
                             )}
-                            {!baca && !dariPO && (
+                            {!baca && (!dariPO || barisNonaktif) && (
                               <TableCell role="cell" className="max-sm:col-start-2 max-sm:text-right">
-                                <Button
+                                {(!dariPO || nonaktif) && <Button
                                   variant="ghost"
                                   size="icon"
                                   className="size-8"
@@ -529,7 +535,7 @@ export default function IsianPembelian({
                                   onClick={() => setRows((lama) => lama.filter((r) => r.bahan !== b.bahan))}
                                 >
                                   <Trash2 className="size-4 text-destructive" />
-                                </Button>
+                                </Button>}
                               </TableCell>
                             )}
                           </TableRow>
@@ -562,7 +568,7 @@ export default function IsianPembelian({
               sekunder={!baca ? [
                 !!dok.id && dok.status === "Draf" && { aksi: "hapus", label: "Hapus", merusak: true, disabled: sibuk, jalankan: () => setDialog("hapus") },
                 { aksi: "batal", label: "Batal", disabled: sibuk, jalankan: batalEdit },
-                { aksi: "draf", label: "Simpan Draf", disabled: sibuk, jalankan: () => kirim(true) },
+                { aksi: "draf", label: "Simpan Draf", disabled: sibuk || !!barisNonaktif, jalankan: () => kirim(true) },
               ] : [
                 tindakan.includes("void") && { aksi: "void", label: "Void", merusak: true, disabled: sibuk, jalankan: () => {
                   setAlasan("");
