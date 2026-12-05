@@ -86,11 +86,11 @@ function subtotal(b: Baris) {
 
 import { FotoNota } from "../faktur-pembelian/foto-nota";
 import { alamatCekHarga } from "../faktur-pembelian/data-nota";
-import { LencanaPembayaran } from "../faktur-pembelian/lencana-pembayaran";
+import { LencanaPembayaran, LencanaTanpaNota } from "../faktur-pembelian/lencana-pembayaran";
 import type { IsianPembelianProps } from "./pembelian";
 
 export default function IsianPembelian({
-    alasan, asalPO, baca, barangAktif, baris, batal, batalEdit, buatFaktur, kirimWA, tambahFotoNota, hapusFotoNota, notaAktif, kelolaPembelian, memprosesFoto,
+    alasan, asalPO, baca, barangAktif, baris, batal, batalEdit, buatFaktur, kirimWA, tambahFotoNota, hapusFotoNota, pilihTanpaNota, notaAktif, kelolaPembelian, memprosesFoto,
     cari, daftarPO, dariPO, data, dialog, dok, dokAksi, faktur, galatRincian,
     field, galat, halamanBarang, hapusDok, hasilCari, id, infoTelat,
     judul, katalogIsian, kategori, kembali, kembaliKe, kerja, kirim,
@@ -249,14 +249,32 @@ export default function IsianPembelian({
                 </dl>
               )}
               {faktur && <>
-                <FotoNota foto={dok.fotoNota ?? []} baca={baca} dariPO={pilihPO} sibuk={sibuk} memproses={memprosesFoto}
-                  tambah={tambahFotoNota} hapus={hapusFotoNota} />
-                {!baca && galat && lokasiGalat === "foto-nota" && <p className="text-sm text-destructive">{galat}</p>}
+                {!baca && <fieldset className="grid gap-2">
+                  <legend className="font-medium">Nota supplier <span className="text-destructive">*</span></legend>
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" variant={dok.alasanTanpaNota == null ? "secondary" : "outline"} disabled={sibuk}
+                      aria-pressed={dok.alasanTanpaNota == null} onClick={() => pilihTanpaNota(false)}>Ada nota</Button>
+                    <Button type="button" variant={dok.alasanTanpaNota != null ? "secondary" : "outline"} disabled={sibuk}
+                      aria-pressed={dok.alasanTanpaNota != null} onClick={() => pilihTanpaNota(true)}>Tidak ada nota</Button>
+                  </div>
+                </fieldset>}
+                <div className={dok.alasanTanpaNota != null ? "grid gap-4 md:grid-cols-2" : "grid gap-2"}>
+                  {dok.alasanTanpaNota != null && (baca ? <p className="text-sm">Alasan tidak ada nota · {dok.alasanTanpaNota}</p>
+                    : field("Alasan tidak ada nota", "alasan-tanpa-nota", <Input id="alasan-tanpa-nota"
+                      value={dok.alasanTanpaNota} disabled={sibuk} onChange={(e) => ubah({ alasanTanpaNota: e.target.value })}
+                      placeholder="Contoh: pedagang tidak memberi nota" required />))}
+                  <div className="grid gap-2">
+                    <FotoNota foto={dok.fotoNota ?? []} baca={baca} dariPO={pilihPO} sibuk={sibuk} memproses={memprosesFoto}
+                      barang={dok.alasanTanpaNota != null} tambah={tambahFotoNota} hapus={hapusFotoNota} />
+                    {!baca && galat && lokasiGalat === "foto-nota" && <p className="text-sm text-destructive">{galat}</p>}
+                  </div>
+                </div>
                 {baca && dok.status !== "Void" && dok.statusBayar && (
                   <div aria-label="Pembayaran faktur" role="region" className="flex flex-wrap items-center gap-2">
                     <LencanaPembayaran nilai={dok.statusBayar} />
+                    {dok.alasanTanpaNota != null && <LencanaTanpaNota />}
                     {dok.alasanBayar && <span className="text-sm">{dok.alasanBayar}</span>}
-                    {kelolaPembelian && dok.statusBayar === "perlu_cek" &&
+                    {kelolaPembelian && ["perlu_cek", "siap_bayar"].includes(dok.statusBayar) &&
                       <Link className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
                         href={alamatCekHarga(dok.id)}>Cek harga</Link>}
                   </div>
@@ -349,6 +367,7 @@ export default function IsianPembelian({
                           : units.find((s) => s.satuan === b.satuan)?.konversi_ke_dasar ?? b.faktor;
                         const lengkap = dariPO && b.lalu >= (b.dipesan ?? 0);
                         const terkunci = baca || sibuk || lengkap || nonaktif;
+                        const hargaTerkunci = terkunci || (dariPO && dok.alasanTanpaNota == null);
                         const berlebih = !baca && dariPO && !!penerimaan.lines[i]?.error;
                         const sisa =
                           dok.status === "Void"
@@ -483,9 +502,9 @@ export default function IsianPembelian({
                                   id={"harga-" + i}
                                   aria-label={faktur ? "Harga Beli" : "Harga satuan"}
                                   className="text-right tabular-nums lg:w-28"
-                                  disabled={terkunci || dariPO}
+                                  disabled={hargaTerkunci}
                                   desimal={3} uang
-                                  value={(terkunci || dariPO) && harga ? formatRupiah(b.hargaAsli ?? angka(harga) ?? 0) : uang(harga)}
+                                  value={hargaTerkunci && harga ? formatRupiah(b.hargaAsli ?? angka(harga) ?? 0) : uang(harga)}
                                   ubah={(nilai) =>
                                     baris(b.bahan, {
                                       harga: nilai,
@@ -508,7 +527,7 @@ export default function IsianPembelian({
                                     id={"nominal-" + i}
                                     aria-label="Total (Rp)"
                                     className="text-right tabular-nums lg:w-28"
-                                    disabled={terkunci}
+                                    disabled={hargaTerkunci}
                                     desimal={3} uang
                                     value={
                                       baca

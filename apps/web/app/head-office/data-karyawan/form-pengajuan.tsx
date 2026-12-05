@@ -5,6 +5,7 @@ import { Check, FileImage, Send } from "lucide-react";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { Input } from "@ssn/ui/components/input";
 import { Button } from "@ssn/ui/components/button";
+import { formHalaman } from "../../central-kitchen/_bersama/kelas-tabel";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { hrd, namaOutlet, unggahFotoKaryawan, type Isi, type Outlet, type Pengajuan } from "./data";
@@ -104,7 +105,7 @@ export function FormPengajuan({ jenis, outlet, selesai, kembali, awal = {} }: {
     <Button type="button" className="w-full" disabled={sibuk} onClick={() => void lanjut()}>Kirim ke HRD</Button>
     <Button type="button" className="w-full" variant="outline" onClick={kembali}>Saya karyawan baru</Button>
   </div>;
-  return <section ref={form} className="flex min-w-0 flex-col gap-4">
+  return <section ref={form} className={formHalaman + " min-w-0"}>
     <header>
       <h1 className="text-2xl font-semibold tracking-tight">{judul}</h1>
       <p className="text-sm text-muted-foreground">{daftar ? "Gmail diisi dari akun Google yang sedang masuk." : "Perubahan rekening dan NIK diperiksa HRD."}</p>

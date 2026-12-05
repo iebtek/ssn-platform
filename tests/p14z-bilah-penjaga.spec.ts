@@ -1,0 +1,119 @@
+import { randomUUID } from "node:crypto";
+import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import ts from "typescript";
+import { expect, test, type Page } from "@playwright/test";
+import { sesiUji, storagePeran } from "./local-auth.mjs";
+import { aksesProduksi } from "./fixture-produksi-db";
+import { ukurBilah } from "./p14z-bilah";
+
+const akar = "apps/web/app";
+const halaman = readdirSync(akar, { recursive: true }).filter((nama) => nama.endsWith("/page.tsx"));
+const jalur = (berkas: string) => "/" + berkas.replace(/page\.tsx$/, "");
+function punyaBilah(berkas: string, tanda = new Set<string>()): boolean {
+  if (tanda.has(berkas)) return false;
+  tanda.add(berkas);
+  const sumber = readFileSync(berkas, "utf8");
+  if (/<BilahAksi\b/.test(sumber)) return true;
+  return ts.preProcessFile(sumber, true, true).importedFiles.some(({ fileName }) => {
+    if (!fileName.startsWith(".")) return false;
+    const dasar = resolve(dirname(berkas), fileName);
+    const anak = [dasar, dasar + ".tsx", dasar + ".ts", dasar + "/index.ts"]
+      .find((calon) => calon.startsWith(resolve(akar) + "/") && existsSync(calon) && lstatSync(calon).isFile());
+    return anak ? punyaBilah(anak, tanda) : false;
+  });
+}
+const daftar = halaman.filter((f) => punyaBilah(resolve(akar, f))).map(jalur).sort();
+const pintu: Record<string, string> = {
+  "/central-kitchen/acuan-packing/": "Tambah Acuan Packing",
+  "/central-kitchen/acuan-produksi/": "Acuan Baru",
+  "/central-kitchen/bahan-baku/": "Buat bahan baku",
+  "/central-kitchen/data-pembeli/": "Tambah pembeli",
+  "/central-kitchen/log-produksi/": "Di luar rencana",
+  "/central-kitchen/rencana-produksi/": "Buat Rencana",
+  "/central-kitchen/supplier/": "Buat supplier",
+  "/head-office/broadcast/": "Buat broadcast",
+};
+const kode = "00000000-0000-4000-8000-000000000114";
+const tanggal = "2026-12-05T00:00:00+07:00";
+const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const utama = (page: Page) => page.locator("[data-bilah-aksi]").filter({ visible: true }).last();
+const rpc = (page: Page, nama: string, json: unknown) =>
+  page.route("**/rest/v1/rpc/" + nama, (route) => route.fulfill({ json }));
+
+async function buka(page: Page, path: string) {
+  if (path.startsWith("/outlet/")) {
+    await rpc(page, "peran_saya", "crew");
+    const isi = [{ jenis: "paragraf", teks: "Isi uji" }];
+    const bacaan = { id: kode, versi_id: kode, judul: "Bacaan Uji", kategori: "SOP", isi, wajib: true,
+      diperbarui: tanggal, dikirim_pada: tanggal, dibuat_pada: tanggal };
+    await rpc(page, "hrd_panduan", [bacaan]);
+    await rpc(page, "hrd_pengumuman", path.includes("pengumuman") ? [{
+      ...bacaan, isi: "Isi uji", dikirim: tanggal, dibaca: tanggal,
+      batas: tanggal, pengirim_peran: "hrd",
+    }] : []);
+    await rpc(page, "hrd_detail_karyawan", { id: kode, nama_lengkap: "Karyawan Uji", jabatan: "Crew", outlet: "Outlet Uji" });
+    await rpc(page, "hrd_status_pengajuan", null);
+    await rpc(page, "hrd_spk_saya", null);
+    await rpc(page, "hrd_pratinjau_spk", { versi_id: kode, isi, kolom: { nama: "Karyawan Uji", jabatan: "Crew", outlet: "Outlet Uji", tgl_mulai: "2026-12-05" } });
+    const akhiran = path.includes("onboarding") ? "?spk=1" : path.includes("data-diri") ? "" : "?id=" + kode;
+    await page.goto(path + akhiran);
+    return;
+  }
+  if (path === "/masuk/pendaftar/") {
+    await rpc(page, "peran_saya", null);
+    await rpc(page, "hrd_status_pendaftar", true);
+    await rpc(page, "hrd_status_pengajuan", null);
+    await rpc(page, "hrd_outlet", []);
+    await page.goto(path + "?daftar=baru");
+    return;
+  }
+  if (path === "/head-office/data-karyawan/") {
+    const karyawan = { id: kode, nama_lengkap: "Karyawan Uji", jabatan: "Crew", status: "Aktif", akun: "Aktif" };
+    await rpc(page, "hrd_daftar_karyawan", { karyawan: [karyawan], pengajuan: [], sudah_impor: false });
+    await rpc(page, "hrd_detail_karyawan", karyawan);
+    await rpc(page, "hrd_outlet", []);
+    await page.goto(path);
+    await tombol(page, "Lihat detail Karyawan Uji").click();
+    return;
+  }
+  if (path === "/central-kitchen/harga-produk/") {
+    const { access_token } = await sesiUji("qa-p14z-bilah", "owner", true);
+    const { rpc: buat } = aksesProduksi(access_token);
+    const nama = "Bahan harga uji";
+    const unik = randomUUID().slice(0, 6);
+    await buat("ck_simpan_bahan", { nama: nama + " " + unik, sku: "Z-" + unik, bisa_dijual: true,
+      satuan: [{ satuan: "g", konversi_ke_dasar: 1 }] });
+    await page.goto(path);
+    await page.getByLabel("Harga Jual " + nama + " " + unik, { exact: true }).fill("25000");
+    return;
+  }
+  await page.goto(path);
+  if (path === "/gaya/b/faktur/" || path === "/central-kitchen/inventori-stok/") return;
+  await tombol(page, pintu[path] ?? "Buat dokumen").click();
+}
+
+test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
+for (const path of daftar) {
+  test("Bilah menempel · " + path, async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "Penjaga ukuran memakai Chromium 360 dan 1280.");
+    await buka(page, path);
+    if (path === "/central-kitchen/inventori-stok/") {
+      await expect(page.getByRole("heading", { name: /Inventori Stok/ })).toBeVisible();
+      await expect(utama(page)).toHaveCount(0);
+      return;
+    }
+    await ukurBilah(utama(page));
+    if (path === "/outlet/data-diri/") {
+      await tombol(page, "Ajukan perubahan").click();
+      await expect(tombol(page, "Kirim data")).toBeVisible();
+      await ukurBilah(utama(page));
+    }
+    if (path === "/head-office/data-karyawan/") {
+      await page.getByRole("link", { name: "Kembali ke Data Karyawan" }).click();
+      await tombol(page, "Impor data karyawan").click();
+      await page.getByLabel("Berkas CSV").setInputFiles("tests/fixtures/p15a-master-karyawan.csv");
+      await ukurBilah(utama(page));
+    }
+  });
+}

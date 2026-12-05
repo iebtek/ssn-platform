@@ -1,0 +1,12 @@
+# QA P14z — Cek harga di tabel dan Faktur tanpa nota
+
+| Kriteria | Hasil lokal |
+| --- | --- |
+| Harga dipakai, selisih rupiah, dan Alasan | Tes unit mencakup harga bawaan, rupiah per baris, dan aturan alasan. Playwright memeriksa input tabel/kartu, perubahan rupiah, dan tanda Cek manual. Putaran akhir P14z, P14b, dan P14y lulus 30 skenario di Chromium 360/1280 dan WebKit 360 dengan satu worker. Tiga skenario tanpa penyedia dilewati di putaran mode Contoh. |
+| Keputusan harga dan Siap dibayar | Playwright mencakup Setujui harga PO/Faktur, Simpan harga, Batal, dan edit ulang saat Siap dibayar. Tes SQL memeriksa audit, harga modal, penolakan Lunas, Inventory, dan peran di luar CK. |
+| Faktur tanpa nota | SQL dan Playwright memeriksa alasan dan foto barang wajib, Faktur dari PO dengan harga sama langsung Siap dibayar, serta Faktur tanpa PO Perlu cek harga. Playwright memeriksa label, filter dan kartu per supplier. Tes Inventory memeriksa bahwa Harga Beli dan Total terkunci saat Ada nota, bisa diedit saat Tidak ada nota, lalu dikunci kembali dengan harga PO saat jenis bukti dikembalikan. Harga berbeda tanpa nota tersimpan dan memicu Perlu cek harga tanpa panggilan AI. SQL juga menguji Setujui mengembalikan harga PO. |
+| Bilah menempel | Penjaga menemukan 23 rute dari impor BilahAksi. Sebanyak 44 pemeriksaan Chromium lulus pada putaran sebelumnya. Kedua pemeriksaan sisa di Pendaftar lulus setelah area gulir diperbaiki. Cek harga diuji di spec fitur. |
+| Pemeriksaan proyek | Typecheck, lint dan unit lulus. Build Webpack lulus setelah Turbopack gagal membuka port internal di lingkungan lokal. Database jalur 1 dibuat ulang dengan nomor migrasi baru dan 1.437 asersi SQL lulus di 35 berkas. |
+| Tangkapan banding | Sembilan gambar terang di `qa-screenshot/p14z/` mencakup layar 1–7 di 1280 px serta layar 4 dan 5 di 360 px. Layar 5 memakai acuan desktop karena mockup tidak menyediakan versi HP. Bingkai aplikasi, isi fixture, jarak, dan beberapa ikon masih berbeda dari mockup. |
+
+Peran Finance belum tersedia pada dasar cabang ini. Tes penolakan di luar CK memakai HRD. P14z diuji dengan mode Contoh dan respons tiruan. Staging, pembacaan AI sungguhan, dan iPhone fisik belum diuji.

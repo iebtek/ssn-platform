@@ -55,7 +55,7 @@ test("P14y · Cek harga memperlihatkan penyebab dan mempertahankan angka kurang 
       .or(page.getByRole("list", { name: "Perbandingan harga nota" }));
     if (yakinRendah) {
       await expect(perbandingan.getByText("Cek manual", { exact: true })).toBeVisible();
-      await expect(perbandingan).toContainText("Rp22.000");
+      await expect(perbandingan).toContainText("22.000");
       await expect(perbandingan).toContainText("10 pcs");
       await expect(perbandingan.getByText("Tidak terbaca", { exact: true })).toHaveCount(0);
     }

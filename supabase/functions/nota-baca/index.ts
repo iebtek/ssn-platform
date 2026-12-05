@@ -1,4 +1,4 @@
-import { cocokkanNota, type BarisFakturNota, type HasilNota } from "./nota.ts";
+import { cocokkanNota, selisihHargaRupiah, type BarisFakturNota, type HasilNota } from "./nota.ts";
 import { bacaClaude, jenisHasilNota, model, logPembacaan } from "./baca-claude.ts";
 import { contohDariFaktur, contohPratinjau } from "./contoh.ts";
 
@@ -52,10 +52,10 @@ async function kerjakan(ambil: Upaya, final: boolean) {
     : !layak ? "Nota belum terbaca" : cocok?.alasan ?? null;
   const berbeda = cocok?.baris.find((b) => b.tidakTerbaca || b.hargaBeda || b.jumlahBeda);
   const namaBeda = ambil.baris.find((b) => b.id === berbeda?.id)?.nama;
-  const selisih = cocok?.baris.some((b) => b.tidakTerbaca) ? null :
+  const selisih = !layak ? null :
     cocok?.baris.reduce((total, b) => {
       const f = ambil.baris.find((item) => item.id === b.id)!;
-      return total + (b.hargaNota ?? 0) * (b.jumlahNota ?? 0) - (f.harga ?? 0) * f.jumlah;
+      return total + (selisihHargaRupiah(b.hargaNota ?? f.harga, f.harga, f.jumlah) ?? 0);
     }, 0);
   const rekam = await panggilServer("nota_selesai", {
     upaya: ambil.upaya, hasil, contoh, model: modelBaca,

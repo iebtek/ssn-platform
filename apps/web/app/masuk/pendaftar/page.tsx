@@ -17,8 +17,12 @@ const muat = async () => {
 export default function Pendaftar() {
   const [baru, setBaru] = useState(() => typeof window !== "undefined" && new URLSearchParams(location.search).get("daftar") === "baru");
   const hasil = useMuatDaftar(muat);
-  return <main className="grid min-h-dvh content-start justify-items-center gap-5 bg-muted px-4 pt-14 pb-6 md:content-center">
-    <Card className={"grid w-full gap-4 p-5 sm:p-8 " + (baru ? "max-w-4xl" : "max-w-md")}>
+  const isiForm = !!hasil.data && hasil.data.status?.status !== "Menunggu";
+  const keluarAkun = <p className="text-center text-sm text-muted-foreground">Masuk dengan akun lain?{" "}
+    <button type="button" onClick={() => void keluar()} className="text-foreground underline">Keluar</button>
+  </p>;
+  return <main className={"flex flex-col items-center gap-5 bg-muted px-4 pt-14 " + (isiForm ? "h-dvh overflow-y-auto" : "min-h-dvh pb-6 md:justify-center")}>
+    <Card className={"flex w-full flex-col gap-4 p-4 " + (isiForm ? "flex-1 overflow-visible " : "") + (baru ? "max-w-4xl" : "max-w-md")}>
       <Image src="/brand/logo.png" alt="Seblak Ngambek" width={920} height={470} className="mx-auto h-auto w-28" unoptimized />
       {hasil.galat && <GalatMuat galat="Data pendaftaran belum bisa dimuat." coba={hasil.segarkan} ulangGalatBiasa />}
       {!hasil.data && !hasil.galat && <GarisMemuat />}
@@ -27,15 +31,15 @@ export default function Pendaftar() {
         <p className="text-sm text-muted-foreground">{labelPengajuan[hasil.data.status.jenis]} sudah dikirim ke HRD.</p>
         <Button variant="outline" onClick={() => location.reload()}>Segarkan status</Button>
       </div>}
-      {hasil.data && hasil.data.status?.status !== "Menunggu" &&
-        <><FormPengajuan key={String(baru)} jenis={baru ? "daftar_baru" : "hubungkan_akun"}
+      {isiForm && hasil.data && <>
+        {hasil.data.status?.status === "Ditolak" && <p role="status" className="rounded-md bg-warning p-3 text-sm text-warning-foreground">
+          Pengajuan sebelumnya ditolak. {hasil.data.status.catatan}
+        </p>}
+        {keluarAkun}
+        <FormPengajuan key={String(baru)} jenis={baru ? "daftar_baru" : "hubungkan_akun"}
           outlet={hasil.data.outlet} selesai={hasil.segarkan} kembali={() => setBaru(!baru)} />
-          {hasil.data.status?.status === "Ditolak" && <p role="status" className="rounded-md bg-warning p-3 text-sm text-warning-foreground">
-            Pengajuan sebelumnya ditolak. {hasil.data.status.catatan}
-          </p>}</>}
+      </>}
     </Card>
-    <p className="text-sm text-muted-foreground">Masuk dengan akun lain?{" "}
-      <button type="button" onClick={() => void keluar()} className="text-foreground underline">Keluar</button>
-    </p>
+    {!isiForm && keluarAkun}
   </main>;
 }

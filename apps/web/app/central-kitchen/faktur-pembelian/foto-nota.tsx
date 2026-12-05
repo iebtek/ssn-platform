@@ -29,11 +29,13 @@ export async function unggahNota(files: File[]) {
   }
 }
 
-export function GaleriNota({ foto, besar = false, hapus }: {
+export function GaleriNota({ foto, besar = false, hapus, barang = false }: {
   foto: string[];
   besar?: boolean;
+  barang?: boolean;
   hapus?: (path: string) => void;
 }) {
+  const labelFoto = barang ? "Foto barang diterima" : "Foto nota";
   const [terpilih, pilih] = useState<string>();
   const [urls, setUrls] = useState<Record<string, string>>({});
   useEffect(() => {
@@ -50,18 +52,18 @@ export function GaleriNota({ foto, besar = false, hapus }: {
         {foto.map((path, i) => (
           <div key={path} className={besar ? "min-w-0" : "flex items-center gap-2 rounded-md border bg-card p-2"}>
             <Button type="button" variant="outline" disabled={!urls[path]} onClick={() => pilih(path)}
-              aria-label={"Perbesar foto nota " + (i + 1)} className={besar ? "h-auto w-full justify-start gap-3 p-2 max-sm:border-dashed sm:flex-col" : "h-11 gap-2"}>
+              aria-label={"Perbesar " + labelFoto.toLowerCase() + " " + (i + 1)} className={besar ? "h-auto w-full justify-start gap-3 p-2 max-sm:border-dashed sm:flex-col" : "h-11 gap-2"}>
               {urls[path] ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={urls[path]} alt="" className={besar ? "size-14 shrink-0 rounded border object-cover sm:h-auto sm:max-h-72 sm:w-full sm:border-0 sm:object-contain" : "size-8 rounded object-cover"} />
               ) : <FileImage />}
               <span>{besar ? <>
-                <span className="block text-left font-semibold sm:hidden">Foto nota{foto.length > 1 ? " " + (i + 1) : ""}</span>
+                <span className="block text-left font-semibold sm:hidden">{labelFoto}{foto.length > 1 ? " " + (i + 1) : ""}</span>
                 <span className="block whitespace-normal text-left text-xs text-muted-foreground sm:text-center">
                   <ZoomIn className="mr-1 inline size-4 max-sm:hidden" />Ketuk untuk memperbesar
                   <span className="max-sm:hidden"> · {i + 1} dari {foto.length} foto</span>
                 </span>
-              </> : "Foto nota " + (i + 1)}</span>
+              </> : labelFoto + " " + (i + 1)}</span>
             </Button>
             {hapus && <Button type="button" variant="ghost" size="icon" className="text-destructive"
               onClick={() => hapus(path)} aria-label={"Hapus foto nota " + (i + 1)}><Trash2 /></Button>}
@@ -70,41 +72,42 @@ export function GaleriNota({ foto, besar = false, hapus }: {
       </div>
       <Dialog open={!!terpilih} onOpenChange={(buka) => { if (!buka) pilih(undefined); }}>
         <DialogContent className="max-w-xl">
-          <DialogHeader><DialogTitle>Foto nota supplier</DialogTitle><DialogDescription>Lampiran Faktur Pembelian</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>{barang ? labelFoto : "Foto nota supplier"}</DialogTitle><DialogDescription>Lampiran Faktur Pembelian</DialogDescription></DialogHeader>
           {terpilih && urls[terpilih] &&
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={urls[terpilih]} alt="Nota supplier" className="max-h-[70dvh] w-full object-contain" />}
+            <img src={urls[terpilih]} alt={barang ? labelFoto : "Nota supplier"} className="max-h-[70dvh] w-full object-contain" />}
         </DialogContent>
       </Dialog>
     </>
   );
 }
 
-export function FotoNota({ foto, baca, dariPO, sibuk, memproses, tambah, hapus }: {
+export function FotoNota({ foto, baca, dariPO, sibuk, memproses, tambah, hapus, barang = false }: {
   foto: string[];
   baca: boolean;
   dariPO: boolean;
   sibuk: boolean;
   memproses: boolean;
+  barang?: boolean;
   tambah: (files: File[], ganti?: string) => void;
   hapus: (path: string) => void;
 }) {
   return (
     <section id="foto-nota" tabIndex={-1} className="grid gap-2" aria-labelledby="judul-foto-nota">
-      <h3 id="judul-foto-nota" className="font-medium">Foto nota supplier {!baca && <span className="text-destructive">*</span>}</h3>
-      {foto.length > 0 && <GaleriNota foto={foto} hapus={baca || sibuk ? undefined : hapus} />}
+      <h3 id="judul-foto-nota" className="font-medium">{barang ? "Foto barang diterima" : "Foto nota supplier"} {!baca && <span className="text-destructive">*</span>}</h3>
+      {foto.length > 0 && <GaleriNota foto={foto} barang={barang} hapus={baca || sibuk ? undefined : hapus} />}
       {baca && !foto.length && <p className="text-sm text-muted-foreground">Tanpa nota</p>}
       {!baca && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed bg-card p-3">
           <Camera className="size-5 shrink-0" />
           <div className="min-w-0 flex-1">
-            <p className="font-medium">{foto.length ? foto.length + " dari 5 foto" : "Ambil foto nota"}</p>
-            <p className="text-sm text-muted-foreground">{dariPO && foto.length
+            <p className="font-medium">{foto.length ? foto.length + " dari 5 foto" : barang ? "Ambil foto barang" : "Ambil foto nota"}</p>
+            <p className="text-sm text-muted-foreground">{barang ? "Kamera atau pilih dari galeri." : dariPO && foto.length
               ? "Dibaca AI setelah Simpan Final." : "Kamera atau pilih dari galeri. Pastikan semua baris harga terlihat."}</p>
           </div>
           {foto.length === 1 && <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border bg-background px-3 text-sm font-medium focus-within:ring-2 focus-within:ring-ring has-disabled:opacity-50">
             Ganti foto
-            <input type="file" accept="image/*" disabled={sibuk} className="sr-only" aria-label="Ganti foto nota"
+            <input type="file" accept="image/*" disabled={sibuk} className="sr-only" aria-label={barang ? "Ganti foto barang" : "Ganti foto nota"}
               onChange={(e) => {
                 const file = e.currentTarget.files?.[0];
                 e.currentTarget.value = "";
@@ -112,7 +115,7 @@ export function FotoNota({ foto, baca, dariPO, sibuk, memproses, tambah, hapus }
               }} />
           </label>}
           {foto.length < 5 && ([{ kamera: true, judul: "Buka kamera", ikon: Camera },
-            { kamera: false, judul: "Pilih foto nota", ikon: ImagePlus }].map(({ kamera, judul, ikon: Ikon }) => (
+            { kamera: false, judul: barang ? "Pilih foto barang" : "Pilih foto nota", ikon: ImagePlus }].map(({ kamera, judul, ikon: Ikon }) => (
             <label key={judul} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border bg-background px-3 text-sm font-medium focus-within:ring-2 focus-within:ring-ring has-disabled:opacity-50">
               <Ikon className="size-4" />{judul}
               <input type="file" accept="image/*" capture={kamera ? "environment" : undefined} multiple={!kamera}

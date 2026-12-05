@@ -56,3 +56,19 @@ export function cocokkanNota(faktur: readonly BarisFakturNota[], nota: HasilNota
     : baris.some((b) => b.jumlahBeda) ? "Jumlah beda" : null;
   return { baris, alasan, status: alasan !== null || !nota ? "perlu_cek" : "siap_bayar" };
 }
+
+export function hargaDasar(faktur: number | null, po?: number | null) {
+  return po ?? faktur;
+}
+
+export function hargaDipakai(faktur: number | null, po: number | null | undefined, nota: number | null, sudahCek: boolean) {
+  return sudahCek ? faktur : nota ?? hargaDasar(faktur, po);
+}
+
+export function perluAlasanHarga(harga: number, dasar: number | null, nota: number | null) {
+  return harga !== (nota ?? dasar);
+}
+
+export function selisihHargaRupiah(harga: number | null, dasar: number | null, jumlah: number) {
+  return harga === null || dasar === null ? null : (harga - dasar) * jumlah;
+}

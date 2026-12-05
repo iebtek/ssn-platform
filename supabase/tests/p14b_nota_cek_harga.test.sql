@@ -7,10 +7,10 @@ create function pg_temp.uid(peran text) returns uuid language sql immutable as $
   select md5('p14b-'||peran)::uuid
 $$;
 insert into public.undangan(alamat,peran) select 'p14b-'||r||chr(64)||'example.test',r::public.peran
-from unnest(array['owner','manager','purchasing','inventory']) r;
+from unnest(array['owner','manager','purchasing','inventory','hrd']) r;
 insert into auth.users(id,email,raw_app_meta_data)
 select pg_temp.uid(r),'p14b-'||r||chr(64)||'example.test','{"provider":"google"}'
-from unnest(array['owner','manager','purchasing','inventory']) r;
+from unnest(array['owner','manager','purchasing','inventory','hrd']) r;
 
 create function pg_temp.pakai(peran text) returns void language sql as $$
   select set_config('request.jwt.claim.sub',pg_temp.uid(peran)::text,true)::text
@@ -139,6 +139,60 @@ update uji_nota set upaya=pg_temp.mulai('purchasing',faktur,true);
 select ok(upaya is not null,'Purchasing bisa membaca ulang hasil kurang yakin') from uji_nota;
 select ok(pg_temp.hasil_p14y(upaya,'ai_ditolak'),'Penyebab gagal tersimpan') from uji_nota;
 select is(ck_rincian_cek_nota(jsonb_build_object('id',faktur))->>'penyebab','ai_ditolak','Rincian menampilkan penyebab terbaru') from uji_nota;
+reset role;
+
+set local role authenticated;
+select pg_temp.pakai('purchasing');
+create temp table uji_tanpa as
+select bahan,supplier,(ck_simpan_po(jsonb_build_object('tanggal',payload->>'tanggal','supplier_id',supplier,
+  'baris',jsonb_build_array(jsonb_build_object('bahan_id',bahan,'satuan','kg','qty',10,'harga_satuan',40000))))->>'id')::uuid po
+from uji_nota;
+alter table uji_tanpa add column dari_po jsonb, add column tanpa_po jsonb, add column fp uuid,
+  add column fp_po uuid, add column fp_po_beda uuid;
+update uji_tanpa set tanpa_po=jsonb_build_object('tanggal','2026-12-04','supplier_id',supplier,'alasan_tanpa_nota','Belanja pasar',
+  'baris',jsonb_build_array(jsonb_build_object('bahan_id',bahan,'satuan','kg','qty',5,'harga_satuan',40000)));
+update uji_tanpa set dari_po=tanpa_po||jsonb_build_object('po_id',po,'baris',jsonb_build_array(
+  (tanpa_po->'baris'->0)||jsonb_build_object('po_baris_id',(select id from ck_purchase_order_baris p where p.po_id=uji_tanpa.po))));
+select pg_temp.pakai('inventory');
+select throws_ok($$select ck_simpan_faktur(tanpa_po||'{"alasan_tanpa_nota":""}') from uji_tanpa$$,'P0001',
+  'Isi alasan tidak ada nota.','Final tanpa alasan ditolak');
+select throws_ok($$select ck_simpan_faktur(tanpa_po) from uji_tanpa$$,'P0001',
+  'Tambahkan minimal 1 foto barang diterima sebelum Simpan Final.','Final tanpa foto barang ditolak');
+update uji_tanpa set fp=(ck_simpan_faktur(tanpa_po||jsonb_build_object('foto_nota',array[pg_temp.foto()]))->>'id')::uuid,
+  fp_po=(ck_simpan_faktur(dari_po||jsonb_build_object('foto_nota',array[pg_temp.foto()]))->>'id')::uuid;
+select is((select status_bayar from ck_faktur where id=fp),'perlu_cek','Tanpa nota dan tanpa PO perlu cek') from uji_tanpa;
+select is((select status_bayar from ck_faktur where id=fp_po),'siap_bayar','Tanpa nota dengan harga sama dengan PO siap dibayar') from uji_tanpa;
+update uji_tanpa set fp_po_beda=(ck_simpan_faktur(jsonb_set(dari_po,'{baris,0,harga_satuan}','42000')
+  ||jsonb_build_object('foto_nota',array[pg_temp.foto()]))->>'id')::uuid;
+select is((select status_bayar from ck_faktur where id=fp_po_beda),'perlu_cek','Inventory dapat mengubah harga PO hanya untuk Faktur tanpa nota') from uji_tanpa;
+select is((select harga_satuan::numeric from ck_faktur_baris where faktur_id=fp_po_beda),42000::numeric,'Harga dari Inventory disimpan untuk pemeriksaan') from uji_tanpa;
+select throws_ok($$select pg_temp.mulai('inventory',fp_po_beda) from uji_tanpa$$,'P0001','Faktur tidak dapat dibaca.','Harga PO berbeda tanpa nota juga tidak masuk AI');
+select throws_ok($$select pg_temp.mulai('inventory',fp) from uji_tanpa$$,'P0001','Faktur tidak dapat dibaca.','AI tidak diklaim untuk Tanpa nota');
+create function pg_temp.koreksi(p_harga numeric,p_alasan text) returns void language sql as $$
+  select ck_putuskan_harga_nota(jsonb_build_object('id',fp,'keputusan','ubah','alasan',p_alasan,'harga',
+    jsonb_build_object((select id::text from ck_faktur_baris where faktur_id=fp),p_harga))) from uji_tanpa
+$$;
+select throws_ok($$select pg_temp.koreksi(39000,'uji')$$,'42501',
+  'Aksi pembelian ini hanya dapat dilakukan Owner, Manager, atau Purchasing.','Inventory ditolak saat Cek harga');
+select pg_temp.pakai('hrd');
+select throws_ok($$select ck_putuskan_harga_nota(jsonb_build_object('id',fp,'keputusan','ubah')) from uji_tanpa$$,
+  '42501','AKSES_DITOLAK','Peran di luar CK ditolak saat Cek harga');
+select pg_temp.pakai('purchasing');
+select lives_ok($$select ck_putuskan_harga_nota(jsonb_build_object('id',fp_po_beda,'keputusan','setujui')) from uji_tanpa$$,
+  'Purchasing dapat menyetujui harga asli PO');
+select is((select harga_satuan::numeric from ck_faktur_baris where faktur_id=fp_po_beda),40000::numeric,'Setujui mengembalikan harga ke PO') from uji_tanpa;
+select throws_ok($$select pg_temp.koreksi(39000,'')$$,'P0001','Isi alasan jika harga berbeda dari Faktur.','Harga tanpa nota berbeda memerlukan alasan');
+select lives_ok($$select pg_temp.koreksi(39000,'Diskon uji')$$,'Bisa simpan ketika Perlu cek harga');
+select lives_ok($$select pg_temp.koreksi(38000,'Harga pasar uji')$$,'Bisa simpan lagi ketika Siap dibayar');
+select is((select total::numeric from ck_faktur where id=fp),190000::numeric,'Total dikoreksi') from uji_tanpa;
+reset role;
+select is((select count(*) from ck.faktur_cek_harga where faktur_id=(select fp from uji_tanpa)),2::bigint,'Kedua koreksi masuk audit');
+select is((select count(*) from ck.faktur_baca_nota b join uji_tanpa u on b.faktur_id in (u.fp,u.fp_po,u.fp_po_beda)),
+  0::bigint,'Tidak ada antrean baca untuk Faktur tanpa nota');
+update ck.faktur set status_bayar='lunas' where id=(select fp from uji_tanpa);
+set local role authenticated;
+select throws_ok($$select pg_temp.koreksi(37000,'uji')$$,'P0001',
+  'Faktur tidak sedang menunggu cek harga.','Faktur lunas terkunci');
 reset role;
 
 update ck.bahan set status='nonaktif' where id=(select bahan from uji_nota);

@@ -116,6 +116,7 @@ function usePembelian({
 }) {
   const router = useRouter();
   const akses = useAkses();
+  const lihatKartuTanpaNota = akses.status === "aktif" && ["owner", "purchasing"].includes(akses.peran);
   const kelolaPembelian = akses.status === "aktif" && bolehKelolaPembelian(akses.peran);
   const faktur = jenis === "faktur";
   const alamatDaftar = faktur ? "/central-kitchen/faktur-pembelian/" : "/central-kitchen/purchase-order/";
@@ -528,7 +529,7 @@ function usePembelian({
   }
 
   async function bacaUntukForm(foto: string[], dariPesanan = pilihPO) {
-    if (dariPesanan || !foto.length) return;
+    if (dariPesanan || dok.alasanTanpaNota != null || !foto.length) return;
     const hasil = await bacaNota({ foto, draf_id: dok.id || undefined }).catch(() => null);
     const bacaan = hasil?.hasil ?? null;
     setHasilNota({ foto, hasil: bacaan, contoh: hasil?.contoh });
@@ -540,6 +541,17 @@ function usePembelian({
       setMemprosesFoto(true);
       try { await fn(); } finally { setMemprosesFoto(false); }
     });
+  }
+
+  function pilihTanpaNota(tanpa: boolean) {
+    if (tanpa === (dok.alasanTanpaNota != null)) return;
+    ubah({ alasanTanpaNota: tanpa ? "" : null, fotoNota: [] });
+    setHasilNota(undefined);
+    setRows((lama) => lama.map((b) => {
+      if (!tanpa && dariPO) return { ...b, harga: b.hargaPO == null ? "" : formatNumber(b.hargaPO),
+        hargaAsli: b.hargaPO, nominal: undefined, nilaiTersimpan: undefined, hargaManual: false };
+      return b.dariNota ? { ...b, dariNota: false, harga: "", hargaAsli: undefined } : b;
+    }));
   }
 
   function tambahFotoNota(files: File[], ganti?: string) {
@@ -616,8 +628,13 @@ function usePembelian({
       return [!d.tanggal ? "tanggal" : "supplier", "Isi tanggal dan pilih supplier."];
     if (Array.from(d.nomorSupplier).length > 50)
       return ["nomor-supplier", "No. Faktur Supplier maksimal 50 karakter."];
-    if (faktur && !draf && !d.fotoNota?.length)
-      return ["foto-nota", "Tambahkan minimal 1 foto nota supplier sebelum Simpan Final."];
+    if (faktur && !draf) {
+      if (d.alasanTanpaNota != null && !d.alasanTanpaNota.trim())
+        return ["alasan-tanpa-nota", "Isi alasan tidak ada nota."];
+      if (!d.fotoNota?.length)
+        return ["foto-nota", d.alasanTanpaNota == null ? "Tambahkan minimal 1 foto nota supplier sebelum Simpan Final."
+          : "Tambahkan minimal 1 foto barang diterima sebelum Simpan Final."];
+    }
     if (!draf && !items.length) return ["barang", "Pilih minimal satu barang."];
     const pesanPenerimaan = pesanValidasiPenerimaan(!!d.po, hitungPenerimaan(items));
     if (!draf && pesanPenerimaan) return ["barang", pesanPenerimaan];
@@ -675,10 +692,12 @@ function usePembelian({
           po_baris_id: faktur && d.po ? b.ref : undefined,
         })),
       };
-      const payloadFaktur = { ...payload, po_id: d.po || undefined, nomor_supplier: d.nomorSupplier, foto_nota: d.fotoNota ?? [] };
+      const payloadFaktur = { ...payload, po_id: d.po || undefined, nomor_supplier: d.nomorSupplier, foto_nota: d.fotoNota ?? [], alasan_tanpa_nota: d.alasanTanpaNota ?? null };
       const hasil = faktur
         ? await jalankanCK("ck_simpan_faktur", payloadFaktur)
         : await jalankanCK("ck_simpan_po", payload);
+      const pembayaranTanpaNota = faktur && !draf && d.alasanTanpaNota != null && hasil.id
+        ? (await statusNotaFaktur([hasil.id]).catch(() => undefined))?.get(hasil.id) : undefined;
       const baru = {
         ...d,
         dibuat: d.dibuat || kosong().tanggal,
@@ -686,7 +705,8 @@ function usePembelian({
         id: hasil.id!,
         nomor: hasil.nomor!,
         status: hasil.status!,
-        statusBayar: faktur && !draf ? "menunggu_baca" as const : undefined,
+        statusBayar: faktur && !draf && d.alasanTanpaNota == null ? "menunggu_baca" as const : undefined,
+        ...pembayaranTanpaNota,
         total: items.reduce((sum, b) => sum + subtotal(b), 0),
       };
       if (!calon) {
@@ -697,7 +717,7 @@ function usePembelian({
         baru, ...lama.daftar.filter((d) => d.id !== baru.id),
       ].sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.nomor.localeCompare(a.nomor)) });
       if (faktur) d.fotoNota?.forEach((path) => fotoSementara.current.delete(path));
-      if (faktur && !draf) void bacaNota({ id: baru.id }).catch(() => undefined);
+      if (faktur && !draf && d.alasanTanpaNota == null) void bacaNota({ id: baru.id }).catch(() => undefined);
       setPesan([baru.nomor + " tersimpan.", ...hasil.peringatan].join(" "));
       setVersiSegar((v) => v + 1);
     });
@@ -788,7 +808,7 @@ function usePembelian({
   return {
     isian: {
     alasan, asalPO, baca, barangAktif, baris, batal, buatFaktur,
-    kirimWA, tambahFotoNota, hapusFotoNota, notaAktif, kelolaPembelian, memprosesFoto,
+    kirimWA, tambahFotoNota, hapusFotoNota, pilihTanpaNota, notaAktif, kelolaPembelian, memprosesFoto,
     batalEdit: () => {
       const tersimpan = data?.daftar.find((d) => d.id === dok.id);
       if (tersimpan) buka(tersimpan, "lihat");
@@ -807,7 +827,7 @@ function usePembelian({
     },
     aksiMuat, baru, buka, calon, data, galat, galatMuat, id,
     jenis, judul, kembaliKe, kolomBarang, labelKembali, layar, menyegarkan,
-    pembungkus, poAwal, sibuk, status, umpan, muatFaktur, kelolaPembelian,
+    pembungkus, poAwal, sibuk, status, umpan, muatFaktur, kelolaPembelian, lihatKartuTanpaNota,
   };
 }
 
@@ -818,7 +838,7 @@ function LayarPembelian(props: Parameters<typeof usePembelian>[0]) {
     isian,
     aksiMuat, baru, buka, calon, data, galat, galatMuat, id,
     jenis, judul, kembaliKe, kolomBarang, labelKembali, layar, menyegarkan,
-    pembungkus, poAwal, sibuk, status, umpan, muatFaktur, kelolaPembelian,
+    pembungkus, poAwal, sibuk, status, umpan, muatFaktur, kelolaPembelian, lihatKartuTanpaNota,
   } = usePembelian(props);
   if ((id !== null || poAwal !== null) && !data) {
     return (
@@ -857,6 +877,7 @@ function LayarPembelian(props: Parameters<typeof usePembelian>[0]) {
           sibuk={sibuk}
           muatFaktur={muatFaktur}
           kelolaPembelian={kelolaPembelian}
+          lihatKartuTanpaNota={lihatKartuTanpaNota}
         />
       </div>
       {aksiMuat?.sibuk && aksiMuat.kerangka && <KerangkaMuat kolom={kolomBarang} />}

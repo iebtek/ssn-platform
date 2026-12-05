@@ -7,6 +7,7 @@ import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { Input } from "@ssn/ui/components/input";
 import { parseImporKaryawan } from "../../../../../packages/domain/src/karyawan-impor";
 import { TabelCK } from "../../central-kitchen/_bersama/tabel";
+import { formHalaman } from "../../central-kitchen/_bersama/kelas-tabel";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { Bagian, IsianHrd, tampilkan } from "./isian";
@@ -39,7 +40,7 @@ export function ImporKaryawan({ kembali, outlet }: { kembali: () => void; outlet
     } catch (e) { setGalat(e instanceof Error ? e.message : "Impor belum berhasil."); }
     finally { setSibuk(false); }
   }
-  return <section className="flex flex-1 flex-col gap-4">
+  return <section className={formHalaman}>
     <header className="space-y-1">
       <Link href="/head-office/data-karyawan/" onClick={(e) => { e.preventDefault(); kembali(); }}
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><ArrowLeft className="size-4" aria-hidden />Kembali ke Data Karyawan</Link>

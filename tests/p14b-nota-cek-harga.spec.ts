@@ -97,12 +97,12 @@ test("P14b · Inventory unggah nota, Purchasing mengoreksi harga dan hanya jumla
     await expect(jejak.getByRole("link", { name: hasil.nomor, exact: true })).toHaveAttribute("href", detail);
     const perbandingan = halaman.getByRole("table", { name: "Perbandingan harga nota" })
       .or(halaman.getByRole("list", { name: "Perbandingan harga nota" }));
-    await expect(perbandingan.getByText("+12,5%", { exact: true })).toBeVisible();
+    await expect(perbandingan.getByText("+Rp25.000", { exact: true }).first()).toBeVisible();
     await expect(perbandingan.getByText("Pala Uji", { exact: false })).toBeVisible();
     await expect(perbandingan.getByText("Tidak terbaca", { exact: true })).toHaveCount(0);
     const bilah = halaman.getByRole("region", { name: "Ringkasan" });
     await expect(bilah).toHaveAttribute("data-bilah-aksi", "");
-    await expect(bilah.getByText("Total nota", { exact: true })).toBeVisible();
+    await expect(bilah.getByText("Total dipakai", { exact: true })).toBeVisible();
     await expect(tombolBilah(halaman).getByRole("button", { name: /^Setujui / })).toBeVisible();
     await expect(lainnyaBilah(halaman)).toHaveCount(0);
     if (halaman.viewportSize()?.width === 360) await ukurPasanganBilah(tombolBilah(halaman));
@@ -119,16 +119,14 @@ test("P14b · Inventory unggah nota, Purchasing mengoreksi harga dan hanya jumla
     await foto.click();
     await expect(halaman.getByRole("img", { name: "Nota supplier" })).toBeVisible();
     await halaman.keyboard.press("Escape");
-    await halaman.getByRole("button", { name: /^(Harga nota|Ubah ke harga nota)$/ }).click();
-    const dialog = halaman.getByRole("dialog", { name: "Ubah harga" });
-    const harga = dialog.getByLabel("Pala Uji · Rp/kg", { exact: true });
+    const harga = perbandingan.getByLabel("Harga dipakai Pala Uji", { exact: true });
     await expect(harga).toHaveValue("45.000");
-    await gambar(halaman, info, "ubah-harga");
     await harga.fill("46000");
-    await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
-    await expect(dialog.getByRole("alert")).toHaveText("Isi alasan jika harga berbeda dari nota.");
-    await dialog.getByLabel("Alasan (wajib bila beda dari nota)").fill("Harga dikonfirmasi pemasok");
-    await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
+    await expect(perbandingan.getByText("+Rp30.000", { exact: true }).first()).toBeVisible();
+    await tombol(halaman, "Simpan harga").click();
+    await expect(halaman.getByRole("alert").filter({ hasText: "Isi alasan jika harga berbeda dari nota." })).toHaveText("Isi alasan jika harga berbeda dari nota.");
+    await halaman.getByLabel(/^Alasan/).fill("Harga dikonfirmasi pemasok");
+    await tombol(halaman, "Simpan harga").click();
     await expect(halaman.getByRole("status").filter({ hasText: "Harga Faktur tersimpan." })).toContainText("Faktur siap dibayar");
     await expect(halaman.getByText("Siap dibayar", { exact: true })).toBeVisible();
     const saldo = await uji.permintaan("ck_stok_saldo?select=saldo,harga_modal&item_id=eq." + uji.bahan[0]);
@@ -144,11 +142,19 @@ test("P14b · Inventory unggah nota, Purchasing mengoreksi harga dan hanya jumla
   }
 });
 
-test("P14v · contoh tetap memberi selisih dari harga PO lain", async ({ page }, info) => {
+test("P14v · contoh tetap memberi selisih dari harga PO lain dan Setujui memakai harga PO", async ({ page, browser }, info) => {
   const uji = await fixture();
   const po = await uji.buatPO(45000);
-  await terima(page, po.id, "Rp45.000", info);
+  const faktur = await terima(page, po.id, "Rp45.000", info);
   await expect(page.getByRole("region", { name: "Pembayaran faktur" }).getByText("Perlu cek harga", { exact: true })).toBeVisible({ timeout: 15_000 });
+  const context = await browser.newContext({ ...info.project.use, storageState: storageUji(uji.purchasing) });
+  try {
+    const pemeriksa = await context.newPage();
+    await pemeriksa.goto(cekHarga + faktur.id);
+    await tombol(pemeriksa, pemeriksa.viewportSize()!.width === 360 ? "Setujui PO" : "Setujui harga PO").click();
+    await expect(pemeriksa.getByText("Siap dibayar", { exact: true })).toBeVisible();
+    await expect(pemeriksa.getByLabel("Harga dipakai Pala Uji", { exact: true }).filter({ visible: true })).toHaveValue("45.000");
+  } finally { await context.close(); }
 });
 
 test("P14b · tanpa PO mengisi harga dari nota dan memberi jalan untuk isian manual", async ({ page }, info) => {
