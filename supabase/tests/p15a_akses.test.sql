@@ -31,7 +31,7 @@ insert into public.undangan(alamat,peran)
 select pg_temp.alamat_hrd(nama),nama::public.peran from unnest(array['owner','hrd','manager','inventory']) nama;
 insert into auth.users(id,email,raw_app_meta_data)
 select md5('p15a-'||nama)::uuid,pg_temp.alamat_hrd(nama),'{"provider":"google"}'
-from unnest(array['owner','hrd','manager','inventory','pelamar','penghubung','orang-asing','impor']) nama;
+from unnest(array['owner','hrd','manager','inventory','pelamar','pelamar-ewallet','penghubung','orang-asing','impor']) nama;
 insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web) values
   ('UJI-P15A-01','03','Contoh Anggrek Biru','Staff',true),
   ('UJI-P15A-02','03','Contoh Anggrek Putih','Staff',true),
@@ -41,6 +41,20 @@ insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web) values
 insert into hrd.karyawan_rahasia(karyawan_id,nik,nomor_rekening,foto_ktp)
 values('UJI-P15A-01','fiktif-NIK-0000','fiktif-rekening-0000','uji/ktp/foto-fiktif.jpg');
 insert into storage.objects(bucket_id,name) values('hrd-foto','uji/ktp/foto-fiktif.jpg');
+
+create function pg_temp.form_p15d(uid uuid, jenis_rekening text) returns jsonb
+language sql immutable as $$
+  select '{"jenis":"daftar_baru","outlet_id":"01"}'::jsonb || jsonb_build_object('isi',
+    '{"nama_lengkap":"Contoh Karyawan Baru","jabatan":"Staff","nama_panggilan":"Contoh",
+      "tempat_lahir":"Kota Uji","tanggal_lahir":"2000-01-01","alamat":"Alamat fiktif","provinsi":"Provinsi Uji",
+      "kota":"Kota Uji","kode_pos":"fiktif","jenis_kelamin":"Perempuan","ukuran_seragam":"M","telepon":"fiktif",
+      "nik":"fiktif","kk":"fiktif","bank":"Penyedia Uji","nomor_rekening":"fiktif","nama_pemilik_rekening":"Contoh"}'::jsonb
+    || jsonb_build_object('jenis_rekening',jenis_rekening,'foto',uid||'/karyawan/00000000-0000-0000-0000-000000000001.jpg',
+      'foto_ktp',uid||'/ktp/00000000-0000-0000-0000-000000000002.jpg'))
+$$;
+insert into storage.objects(bucket_id,name)
+select 'hrd-foto', pg_temp.form_p15d(md5('p15a-'||nama)::uuid,'bank') #>> array['isi',k]
+from unnest(array['foto','foto_ktp']) k cross join unnest(array['pelamar','pelamar-ewallet']) nama;
 
 set local role authenticated;
 select pg_temp.hrd_login('orang-asing');
@@ -58,8 +72,19 @@ select is(jsonb_array_length(public.hrd_outlet()),7,'Pendaftar hanya bisa mengam
 select is(public.hrd_status_pengajuan(),null::jsonb,'Pendaftar tidak bisa melihat status pengajuan akun lain');
 
 select pg_temp.hrd_login('pelamar');
-select lives_ok($$select public.hrd_ajukan_data('{"jenis":"daftar_baru","outlet_id":"01","isi":{"nama_lengkap":"Contoh Karyawan Baru","jabatan":"Staff"}}')$$,
-  'Pendaftar bisa mengajukan data baru');
+select throws_ok($$select public.hrd_ajukan_data(pg_temp.form_p15d(auth.uid(),'bank') - 'outlet_id')$$,
+  'P15D1','Pilih outlet.','Daftar baru menolak outlet kosong');
+select throws_ok(format('select public.hrd_ajukan_data(%L)', jsonb_set(d.form,'{isi}',(d.form->'isi')-kunci)),
+  'P15D1',null,'Daftar baru menolak kolom hilang: '||kunci)
+from (select pg_temp.form_p15d(auth.uid(),'bank') form) d cross join jsonb_object_keys(d.form->'isi') kunci;
+select throws_ok(format('select public.hrd_ajukan_data(%L)', jsonb_set(d.form,array['isi',kunci],to_jsonb(E' \t '::text))),
+  'P15D1',null,'Daftar baru menolak spasi: '||kunci)
+from (select pg_temp.form_p15d(auth.uid(),'e-wallet') form) d cross join jsonb_object_keys(d.form->'isi') kunci;
+select throws_ok($$select public.hrd_ajukan_data(jsonb_set(pg_temp.form_p15d(auth.uid(),'bank'),'{isi,foto}', '"fiktif.jpg"'))$$,
+  'P15D1','Foto pengajuan belum tersedia.','Daftar baru memeriksa jalur foto milik pendaftar');
+select lives_ok($$select public.hrd_ajukan_data(pg_temp.form_p15d(auth.uid(),'bank'))$$,'Daftar baru lengkap dengan Bank diterima');
+select pg_temp.hrd_login('pelamar-ewallet');
+select lives_ok($$select public.hrd_ajukan_data(pg_temp.form_p15d(auth.uid(),'e-wallet'))$$,'Daftar baru lengkap dengan E-wallet diterima');
 select pg_temp.hrd_login('penghubung');
 select lives_ok($$select public.hrd_ajukan_data('{"jenis":"hubungkan_akun","outlet_id":"03","isi":{"nama_lengkap":"Contoh Anggrek Biru"}}')$$,
   'Pendaftar bisa mengirim nama tanpa membaca daftar');
@@ -114,6 +139,10 @@ select throws_ok($$select public.hrd_periksa_pengajuan('{}')$$,'42501',null,'Cre
 select throws_ok($$select public.hrd_ubah_karyawan('{}')$$,'42501',null,'Crew tidak langsung mengubah');
 select throws_ok($$select public.hrd_akses_karyawan('{}')$$,'42501',null,'Crew tidak mencabut akses');
 select throws_ok($$select public.hrd_impor_karyawan('[]')$$,'42501',null,'Crew tidak bisa impor');
+select throws_ok($$select public.hrd_ajukan_data('{"jenis":"perubahan","isi":{"nik":null}}')$$,
+  'P15D1','Lengkapi NIK.','Crew tidak boleh mengosongkan NIK');
+select throws_ok($$select public.hrd_ajukan_data('{"jenis":"perubahan","isi":{"jenis_rekening":"e-wallet"}}')$$,
+  'P15D1',null,'Crew tidak boleh mengganti jenis tanpa rekening lengkap');
 select lives_ok($$select public.hrd_ajukan_data('{"jenis":"perubahan","isi":{"nama_panggilan":"Contoh","jabatan":"SPV"}}')$$,
   'Crew mengajukan perubahan miliknya');
 

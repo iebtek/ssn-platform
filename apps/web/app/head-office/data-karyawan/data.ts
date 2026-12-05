@@ -49,7 +49,7 @@ export async function hrd<N extends keyof Kontrak>(nama: N, ...input: Kontrak[N]
   const hasil = await rpcHrd(nama, ...input);
   if (hasil.error) {
     const { message, code } = hasil.error;
-    const pesan = code === "P0001" && message !== "AKSES_DITOLAK" ? message : pesanGalatCK(hasil.error);
+    const pesan = (code === "P0001" && message !== "AKSES_DITOLAK") || code === "P15D1" ? message : pesanGalatCK(hasil.error);
     throw new Error(pesan);
   }
   return hasil.data;

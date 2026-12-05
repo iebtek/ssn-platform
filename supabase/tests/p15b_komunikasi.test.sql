@@ -176,12 +176,20 @@ declare
   akun uuid := md5('p15b-pelamar')::uuid;
   pengajuan uuid;
   karyawan text;
+  foto text := akun || '/karyawan/00000000-0000-0000-0000-000000000001.jpg';
+  foto_ktp text := akun || '/ktp/00000000-0000-0000-0000-000000000002.jpg';
 begin
   insert into auth.users(id,email,raw_app_meta_data)
     values (akun,'p15b-pelamar-fiktif' || chr(64) || 'gmail.com','{"provider":"google"}');
   perform set_config('request.jwt.claim.sub',akun::text,true);
   return next throws_ok($tes$select hrd_pengumuman('{}')$tes$,'42501','AKSES_DITOLAK','Pendaftar P15a tidak membaca pengumuman');
-  perform public.hrd_ajukan_data('{"jenis":"daftar_baru","outlet_id":"01","isi":{"nama_lengkap":"Pelamar Uji P15b","jabatan":"Staff"}}');
+  insert into storage.objects(bucket_id,name) values ('hrd-foto',foto),('hrd-foto',foto_ktp);
+  perform public.hrd_ajukan_data(jsonb_build_object('jenis','daftar_baru','outlet_id','01','isi',
+    '{"nama_lengkap":"Pelamar Uji P15b","jabatan":"Staff","nama_panggilan":"Contoh","tempat_lahir":"Kota Uji",
+      "tanggal_lahir":"2000-01-01","alamat":"Alamat fiktif","provinsi":"Provinsi Uji","kota":"Kota Uji","kode_pos":"fiktif",
+      "jenis_kelamin":"Perempuan","ukuran_seragam":"M","telepon":"fiktif","nik":"fiktif","kk":"fiktif",
+      "jenis_rekening":"bank","bank":"Bank Uji","nomor_rekening":"fiktif","nama_pemilik_rekening":"Contoh"}'::jsonb
+      || jsonb_build_object('foto',foto,'foto_ktp',foto_ktp)));
   select id into strict pengajuan from hrd.pengajuan_data where pengaju_id = akun;
   perform pg_temp.pakai('hrd');
   karyawan := public.hrd_periksa_pengajuan(jsonb_build_object('id',pengajuan,'setuju',true));

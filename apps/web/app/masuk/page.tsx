@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import Image from "next/image";
+import panel from "./panel-merek.module.css";
 import { db, masukGoogle, LoginBelumDisiapkan } from "@ssn/db";
 import { Button } from "@ssn/ui/components/button";
 import { TooltipProvider } from "@ssn/ui/components/tooltip";
@@ -79,10 +80,14 @@ export default function Masuk() {
           <button type="button" className="font-medium text-foreground underline" disabled={busy} onClick={() => void masuk(true)}>Klik di sini</button>
         </p>
       </div>
-      <div className="hidden flex-col items-center justify-center gap-4 bg-muted p-8 text-center md:flex">
-        <Image src="/brand/maskot.png" alt="" width={320} height={320} className="h-auto w-52" unoptimized />
-        <p className="text-xl font-semibold">Seblak Ngambek</p>
-        <p className="text-sm text-muted-foreground">Everything behind every bowl, in one system.</p>
+      <div data-panel-merek className="relative hidden min-h-105 overflow-hidden bg-primary text-primary-foreground md:block">
+        <div aria-hidden="true" className={panel.pola + " absolute inset-0 opacity-[.07]"} />
+        <Image src="/brand/maskot.png" alt="" width={320} height={320}
+          className="absolute top-[46%] left-1/2 h-auto w-[46%] -translate-1/2" unoptimized />
+        <div className="absolute inset-x-7 bottom-6 text-left leading-snug">
+          <p className="text-xl font-bold tracking-tight">Seblak Ngambek</p>
+          <p className="text-sm">Everything behind every bowl, in one system.</p>
+        </div>
       </div>
       </section>
       <p className="text-center text-xs text-muted-foreground">Dengan masuk, kamu setuju dengan{" "}
