@@ -46,8 +46,12 @@ update uji set faktur=(ck_simpan_faktur(jsonb_build_object('tanggal','2026-12-06
     'bahan_id',utama,'po_baris_id',(select id from ck_purchase_order_baris where po_id=uji.po),'satuan','kg','qty',2))))->>'id')::uuid;
 select is((ck_progres_baca_nota(jsonb_build_object('id',faktur))->>'rataPerFoto')::numeric,10::numeric,
   'Rata-rata bawaan bila belum ada pembacaan yang berhasil') from uji;
+select is((select sedang_baca_nota from public.ck_faktur where id=faktur),false,
+  'Faktur yang baru mengantre belum dianggap sedang dibaca') from uji;
 reset role;
 update uji set upaya=(nota_mulai(jsonb_build_object('id',faktur,'pelaku',pg_temp.p14z2_uid('inventory')))->>'upaya')::uuid;
+select is((select sedang_baca_nota from public.ck_faktur where id=faktur),true,
+  'Upaya pembacaan aktif mengunci aksi detail Faktur') from uji;
 select is(nota_mulai(jsonb_build_object('id',faktur,'pelaku',pg_temp.p14z2_uid('inventory'))),null::jsonb,
   'Panggilan biasa tidak memulai pembacaan kedua') from uji;
 update ck.faktur set mulai_baca_nota=clock_timestamp()-interval '45 seconds' where id=(select faktur from uji);

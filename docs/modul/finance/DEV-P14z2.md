@@ -11,3 +11,10 @@
 
 - Aturan Batal ditambahkan di AGENTS.md tepat setelah aturan Bilah aksi P14t dengan pengecualian khusus dari PM.
 - Total bayar layar 3 tetap Rp436.000 sampai Jahe dikonfirmasi. Bilah menyebut barang yang masih menunggu konfirmasi Inventory.
+
+## Regresi CI 47557452365
+
+- Bilah detail Faktur memakai `sedang_baca_nota` dari view. Cetak dan Void tersedia ketika nota mengantre. Keduanya terkunci saat upaya baca terkini aktif. Penyegaran status juga mengambil penanda upaya meskipun status bayar masih Menunggu baca.
+- Tautan **Cek harga** pada detail memakai campuran token primer dan warna teks, mengikuti pola kontras tombol aksi destruktif. Pemeriksaan axe tetap menjalankan aturan kontras.
+- Dua skenario di `p8a-acuan.spec.ts` memastikan Batal kembali ke detail baca saja. Untuk melanjutkan cek penambahan Packing dan nama satuan di daftar, tes memakai tautan Kembali. Uji angka besar mengembalikan nilai semula sebelum membatalkan.
+- `p8h1-filter-cetak.spec.ts` memeriksa bilah detail langsung setelah Batal, sesuai alur P14z2. Cek urutan tombol, Hapus, dan Cetak tetap dijalankan.

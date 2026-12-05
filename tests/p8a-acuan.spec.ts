@@ -171,9 +171,10 @@ ujiOwner("Owner menyimpan Acuan Packing dan melihatnya di pemilih kemasan", asyn
   await page.locator("footer[aria-label='Aksi acuan']").getByRole("button", { name: "Ubah" }).click();
   await cekDuaKolom(page, "Modal packing", "Informasi", "Rp3.000");
   const jumlahBotol = page.getByLabel("Jumlah " + botol, { exact: true });
+  const jumlahAwal = await jumlahBotol.inputValue();
   await jumlahBotol.fill("9000000000000000");
   await cekKotakRingkasan(page);
-  await jumlahBotol.fill("1");
+  await jumlahBotol.fill(jumlahAwal);
   const komposisiHP = page.getByRole("table", { name: "Komposisi", exact: true });
   if (page.viewportSize()!.width === 360) {
     await cekKartuBarangHP(komposisiHP);
@@ -183,6 +184,8 @@ ujiOwner("Owner menyimpan Acuan Packing dan melihatnya di pemilih kemasan", asyn
   await gambarKartu(page, komposisiHP, "acuan-packing");
   await bukti(page, info, "packing-form");
   await tombol(page, "Batal").click();
+  await expect(tombol(page, "Ubah")).toBeVisible();
+  await page.getByRole("link", { name: "Kembali ke Acuan Packing" }).click();
   await tombol(page, "Tambah Acuan Packing").click();
   await page.getByLabel("Nama packing").fill("[Contoh] Botol uji");
   await page.getByRole("combobox", { name: "Satuan kemasan" }).click();
@@ -607,6 +610,8 @@ test("Owner mengelola satuan kemasan dan hanya menghapus acuan yang belum dipaka
     await tombol(page, "Selesai").click();
     await expect(pilihanSatuan.locator("[data-slot=select-value]")).toHaveText("tabung");
     await tombol(page, "Batal").click();
+    await expect(tombol(page, "Ubah")).toBeVisible();
+    await page.getByRole("link", { name: "Kembali ke Acuan Packing" }).click();
     const daftar = page.getByRole("table", { name: "Acuan Packing" });
     await expect(daftar.getByRole("row").filter({ hasText: "Botol 250 ml" })).toContainText("tabung");
 

@@ -285,7 +285,7 @@ export default function IsianPembelian({
                     {dok.alasanTanpaNota != null && <LencanaTanpaNota />}
                     {dok.alasanBayar && <span className="text-sm">{dok.alasanBayar}</span>}
                     {kelolaPembelian && ["menunggu_baca", "perlu_cek", "siap_bayar"].includes(dok.statusBayar) &&
-                      <Link className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+                      <Link className="text-sm font-semibold text-[color-mix(in_srgb,var(--primary)_65%,var(--foreground))] underline-offset-4 hover:underline"
                         href={alamatCekHarga(dok.id)}>Cek harga</Link>}
                   </div>
                 )}
@@ -603,7 +603,7 @@ export default function IsianPembelian({
                 { aksi: "batal", label: "Batal", disabled: sibuk, jalankan: batalEdit },
                 { aksi: "draf", label: "Simpan Draf", disabled: sibuk || !!barisNonaktif, jalankan: () => kirim(true) },
               ] : [
-                tindakan.includes("void") && { aksi: "void", label: "Void", merusak: true, disabled: sibuk || dok.statusBayar === "menunggu_baca", jalankan: () => {
+                tindakan.includes("void") && { aksi: "void", label: "Void", merusak: true, disabled: sibuk || dok.sedangBacaNota, jalankan: () => {
                   setAlasan("");
                   setDialog("void");
                 } },
@@ -621,12 +621,12 @@ export default function IsianPembelian({
                 tindakan.includes("cetak") && tindakan.includes("wa") &&
                   { aksi: "wa", label: "Kirim ke WA", disabled: sibuk, jalankan: kirimWA },
                 tindakan.includes("cetak") && tindakan.includes("faktur") &&
-                  { aksi: "cetak", label: "Cetak", disabled: sibuk || dok.statusBayar === "menunggu_baca", jalankan: () => setDialog("cetak") },
+                  { aksi: "cetak", label: "Cetak", disabled: sibuk || dok.sedangBacaNota, jalankan: () => setDialog("cetak") },
               ]}
               utama={!baca ? <TombolAksi aksi="simpan" utama disabled={sibuk || !!petunjuk} onClick={() => kirim(false)}>Simpan Final</TombolAksi>
                 : tindakan.includes("final") ? <TombolAksi aksi="simpan" utama disabled={sibuk || !!petunjuk} onClick={() => siapkanFinal(dok, rows)}>Simpan Final</TombolAksi>
                 : tindakan.includes("faktur") ? <TombolAksi aksi="faktur" utama disabled={sibuk} onClick={() => buatFaktur(dok, true)}>Buat Faktur Pembelian</TombolAksi>
-                : tindakan.includes("cetak") && <TombolAksi aksi="cetak" utama disabled={sibuk || dok.statusBayar === "menunggu_baca"} onClick={() => setDialog("cetak")}>Cetak</TombolAksi>}
+                : tindakan.includes("cetak") && <TombolAksi aksi="cetak" utama disabled={sibuk || dok.sedangBacaNota} onClick={() => setDialog("cetak")}>Cetak</TombolAksi>}
               ekor={(!baca || dok.status === "Draf") && petunjuk && <p className="text-sm md:col-span-2">{petunjuk}</p>} />
           </div>
           {tindakan.includes("cetak") && baca && <Cetak faktur={faktur} dok={dok} data={katalogIsian!} baris={rows} />}

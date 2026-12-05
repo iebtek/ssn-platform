@@ -15,3 +15,10 @@ Staging, penyedia AI sungguhan, login Google asli, dan iPhone fisik belum diuji.
 Seluruh 1.520 asersi SQL lulus. Regresi Finance lulus 30 skenario Chromium dan 15 skenario WebKit. Tiga skenario tanpa penyedia dilewati di mode Contoh. Seluruh 48 pemeriksaan penjaga bilah lulus di Chromium 360/1280. Regresi P12h dan P14t lulus 27 skenario, serta tiga cek peta ikon lulus setelah pola kunci ikon menerima nama bertanda hubung. Sembilan skenario Acuan yang terdampak lulus.
 
 Keputusan akhir PM diuji ulang di ketiga proyek browser. Bilah mempertahankan Rp436.000 dan menampilkan catatan “Jahe dihitung setelah dikonfirmasi Inventory”. Tangkapan banding layar 3 diperbarui. Typecheck, lint, unit, build Webpack, dan seluruh 1.520 asersi SQL lulus ulang.
+
+## Regresi CI 47557452365
+
+- Typecheck, lint, unit, dan build Webpack lulus. Reset Supabase jalur 1 menerapkan migrasi `20261206000300` dan seluruh 1.522 asersi SQL lulus. Dua asersi baru memeriksa kondisi sebelum dan sesudah upaya baca aktif.
+- Kelima spec dari CI lulus 60/60. P4 lulus pemeriksaan axe pada ketiga proyek. Tes bilah PO/Faktur serta Void Faktur/Opname tetap memakai asersi lama.
+- Regresi tambahan bilah, tombol, dan dialog CK lulus 292 skenario di Chromium 360/1280 dan WebKit 360. Dari 35 lewati sesuai konfigurasi, tiga skenario P14b tanpa penyedia AI dijalankan terpisah dan lulus di ketiga proyek. Sisa 32 skenario dibatasi proyek oleh tes yang sudah ada.
+- Tangkapan terang detail Faktur 360 dan 1280 px ada di `qa-screenshot/p14z2/detail-faktur-regresi-*.png`. Pemeriksaan kontras tema gelap memakai axe pada spec P4 asli.

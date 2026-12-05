@@ -280,7 +280,8 @@ function usePembelian({
       if (!aktif()) return;
       const terapkan = (d: Dok) => {
         const baru = d.statusBayar === "menunggu_baca" ? status.get(d.id) : undefined;
-        return baru && baru.statusBayar !== "menunggu_baca" ? { ...d, ...baru } : d;
+        if (!baru || (baru.statusBayar === d.statusBayar && baru.sedangBacaNota === d.sedangBacaNota)) return d;
+        return { ...d, ...baru };
       };
       setData((lama) => lama && { ...lama, daftar: lama.daftar.map(terapkan) });
       setDok(terapkan);
