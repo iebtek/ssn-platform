@@ -33,7 +33,7 @@ async function banding(page: Page, info: TestInfo, nomor: number) {
   } finally { await pembanding.close(); }
 }
 
-async function fixture() {
+async function fixtureDasar() {
   const kode = randomUUID().slice(0, 8);
   const sesi = await sesiUji("qa-p14z-" + kode, "owner", true);
   const { rpc } = aksesProduksi(sesi.access_token);
@@ -43,6 +43,11 @@ async function fixture() {
     rpc<string>("ck_simpan_supplier", { nama: namaSupplier, telepon: "uji" }),
     rpc<string>("ck_simpan_bahan", { nama, sku: "P14Z-" + kode, satuan: [{ satuan: "kg", konversi_ke_dasar: 1 }] }),
   ]);
+  return { nama, namaSupplier, supplier, bahan, rpc };
+}
+
+async function fixture() {
+  const { nama, namaSupplier, supplier, bahan, rpc } = await fixtureDasar();
   const po = await rpc<{ id: string }>("ck_simpan_po", { tanggal: hariProduksi, supplier_id: supplier,
     baris: [{ bahan_id: bahan, satuan: "kg", qty: 10, harga_satuan: 8000 }] });
   return { nama, namaSupplier, po };
@@ -133,48 +138,60 @@ test.describe("Harga dari PO oleh Inventory", () => {
 });
 
 test("P14z · tanpa PO perlu dicek dan muncul pada filter Tanpa nota", async ({ page }, info) => {
-  const uji = await fixture();
+  const uji = await test.step("Siapkan bahan dan Supplier tanpa PO", fixtureDasar);
   let dibaca = 0;
   page.on("request", (r) => { if (r.url().endsWith("/functions/v1/nota-baca")) dibaca++; });
-  await page.goto(daftar);
-  await tombol(page, "Buat dokumen").click();
-  await page.getByRole("radio", { name: "Tidak ada nota", exact: true }).click();
-  await page.getByRole("combobox", { name: "Supplier", exact: true }).click();
-  await page.getByRole("option", { name: uji.namaSupplier, exact: true }).click();
-  await page.getByLabel("Alasan tidak ada nota", { exact: true }).fill("Belanja pasar uji");
-  await tombol(page, "Atur Barang").click();
-  const dialog = page.getByRole("dialog", { name: "Atur Barang" });
-  await dialog.getByLabel("Cari barang").fill(uji.nama);
-  await dialog.getByRole("row").filter({ hasText: uji.nama }).getByRole("checkbox").check();
-  await dialog.getByRole("button", { name: "Terapkan", exact: true }).click();
-  await page.getByLabel("Diterima", { exact: true }).fill("10");
-  await page.getByLabel("Harga Beli", { exact: true }).fill("9000");
-  await isiFotoBarang(page);
-  const fp = await final(page);
-  expect(fp.status_bayar).toBe("perlu_cek");
-  expect(dibaca).toBe(0);
-  const detail = page.getByRole("region", { name: "Pembayaran faktur" });
-  await detail.getByRole("link", { name: "Cek harga", exact: true }).click();
-  await expect(page.getByText("Alasan: Belanja pasar uji", { exact: true })).toBeVisible();
-  await expect(harga(page, uji.nama)).toHaveValue("9.000");
-  await harga(page, uji.nama).fill("8500");
-  await page.getByLabel("Alasan", { exact: true }).fill("Harga pasar uji");
-  const turun = page.getByText("−Rp5.000", { exact: true }).filter({ visible: true });
-  const jumlahSelisih = page.viewportSize()!.width >= 640 ? 2 : 1;
-  await expect(turun).toHaveCount(jumlahSelisih);
-  for (let i = 0; i < jumlahSelisih; i++) await expect(turun.nth(i)).toHaveClass(/\btext-success-foreground\b/);
-  const fotoBarang = tombol(page, "Perbesar foto barang diterima 1").locator("img");
-  await expect.poll(() => fotoBarang.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-  await banding(page, info, 6);
-  await tombol(page, "Pakai Harga Faktur").click();
-  await expect(page.getByRole("status").filter({ hasText: "Harga Faktur tersimpan" })).toBeVisible();
-  await expect(harga(page, uji.nama)).toHaveValue("9.000");
-  await page.goto(daftar);
-  await tombol(page, "Tanpa nota").click();
-  const tabel = page.getByRole("table", { name: "Faktur Pembelian" });
-  await expect(tabel.getByRole("row").filter({ hasText: fp.nomor }).getByText("Tanpa nota", { exact: true })).toBeVisible();
-  await expect(page.getByText(/Tanpa nota · /)).toHaveCount(0);
-  await banding(page, info, 7);
+  await test.step("Isi Faktur tanpa PO dan tanpa nota", async () => {
+    await page.goto(daftar);
+    await tombol(page, "Buat dokumen").click();
+    await page.getByRole("radio", { name: "Tidak ada nota", exact: true }).click();
+    await page.getByRole("combobox", { name: "Supplier", exact: true }).click();
+    await page.getByRole("option", { name: uji.namaSupplier, exact: true }).click();
+    await page.getByLabel("Alasan tidak ada nota", { exact: true }).fill("Belanja pasar uji");
+    await tombol(page, "Atur Barang").click();
+    const dialog = page.getByRole("dialog", { name: "Atur Barang" });
+    await dialog.getByLabel("Cari barang").fill(uji.nama);
+    await dialog.getByRole("row").filter({ hasText: uji.nama }).getByRole("checkbox").check();
+    await dialog.getByRole("button", { name: "Terapkan", exact: true }).click();
+    await page.getByLabel("Diterima", { exact: true }).fill("10");
+    await page.getByLabel("Harga Beli", { exact: true }).fill("9000");
+  });
+  const fp = await test.step("Unggah foto dan simpan Final", async () => {
+    await isiFotoBarang(page);
+    const fp = await final(page);
+    expect(fp.status_bayar).toBe("perlu_cek");
+    expect(dibaca).toBe(0);
+    return fp;
+  });
+  await test.step("Periksa dan pakai kembali harga Faktur", async () => {
+    const detail = page.getByRole("region", { name: "Pembayaran faktur" });
+    await detail.getByRole("link", { name: "Cek harga", exact: true }).click();
+    await expect(page.getByText("Alasan: Belanja pasar uji", { exact: true })).toBeVisible();
+    await expect(harga(page, uji.nama)).toHaveValue("9.000");
+    await harga(page, uji.nama).fill("8500");
+    await page.getByLabel("Alasan", { exact: true }).fill("Harga pasar uji");
+    const turun = page.getByText("−Rp5.000", { exact: true }).filter({ visible: true });
+    const jumlahSelisih = page.viewportSize()!.width >= 640 ? 2 : 1;
+    await expect(turun).toHaveCount(jumlahSelisih);
+    for (let i = 0; i < jumlahSelisih; i++) await expect(turun.nth(i)).toHaveClass(/\btext-success-foreground\b/);
+    const fotoBarang = tombol(page, "Perbesar foto barang diterima 1").locator("img");
+    await expect.poll(() => fotoBarang.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    await banding(page, info, 6);
+    await tombol(page, "Pakai Harga Faktur").click();
+    await expect(page.getByRole("status").filter({ hasText: "Harga Faktur tersimpan" })).toBeVisible();
+    await expect(harga(page, uji.nama)).toHaveValue("9.000");
+  });
+  await test.step("Cari nomor Faktur dan terapkan filter Tanpa nota", async () => {
+    await page.goto(daftar);
+    await page.getByRole("textbox", { name: "Cari dokumen", exact: true }).fill(fp.nomor);
+    const filter = tombol(page, "Tanpa nota");
+    await filter.click();
+    await expect(filter).toHaveAttribute("aria-pressed", "true");
+    const tabel = page.getByRole("table", { name: "Faktur Pembelian" });
+    await expect(tabel.getByRole("row").filter({ hasText: fp.nomor }).getByText("Tanpa nota", { exact: true })).toBeVisible();
+    await expect(page.getByText(/Tanpa nota · /)).toHaveCount(0);
+    await banding(page, info, 7);
+  });
 });
 
 test("P14z · perbandingan nota di tabel, AI kurang yakin, dan edit Siap dibayar", async ({ page }, info) => {
