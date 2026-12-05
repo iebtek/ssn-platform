@@ -10,7 +10,7 @@ const judulKolom = {
   shopeepay: ["shopeepay"], gopay: ["gopay"], ovo: ["ovo"], id_head_office: ["id head office"],
   jenis_resign_ho: ["jenis resign ho"], tanggal_keluar_ho: ["tgl keluar ho"], catatan: ["catatan"],
   menggantikan_id: ["menggantikan id"], telepon: ["no. hp"], email: ["email"],
-  nik: ["nik"], kk: ["no. kk"], tempat_lahir: ["tempat lahir"], tanggal_lahir: ["tgl lahir", "tanggal lahir"],
+  nik: ["nik"], tempat_lahir: ["tempat lahir"], tanggal_lahir: ["tgl lahir", "tanggal lahir"],
   alamat: ["alamat"], provinsi: ["provinsi"], kota: ["kota/kab"], kode_pos: ["kode pos"],
   jenis_kelamin: ["jenis kelamin"], ukuran_seragam: ["ukuran seragam"],
 } as const;

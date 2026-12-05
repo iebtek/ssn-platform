@@ -186,8 +186,8 @@ begin
   insert into storage.objects(bucket_id,name) values ('hrd-foto',foto),('hrd-foto',foto_ktp);
   perform public.hrd_ajukan_data(jsonb_build_object('jenis','daftar_baru','outlet_id','01','isi',
     '{"nama_lengkap":"Pelamar Uji P15b","jabatan":"Staff","nama_panggilan":"Contoh","tempat_lahir":"Kota Uji",
-      "tanggal_lahir":"2000-01-01","alamat":"Alamat fiktif","provinsi":"Provinsi Uji","kota":"Kota Uji","kode_pos":"fiktif",
-      "jenis_kelamin":"Perempuan","ukuran_seragam":"M","telepon":"fiktif","nik":"fiktif","kk":"fiktif",
+      "tanggal_lahir":"2000-01-01","alamat":"Alamat fiktif","provinsi":"Jawa Timur","kota":"Kabupaten Nganjuk","kode_pos":"00000",
+      "jenis_kelamin":"Perempuan","ukuran_seragam":"M","telepon":"+628000000000","nik":"0000000000000001","tanggal_tercatat":"2025-01-01",
       "jenis_rekening":"bank","bank":"Bank Uji","nomor_rekening":"fiktif","nama_pemilik_rekening":"Contoh"}'::jsonb
       || jsonb_build_object('foto',foto,'foto_ktp',foto_ktp)));
   select id into strict pengajuan from hrd.pengajuan_data where pengaju_id = akun;

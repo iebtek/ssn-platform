@@ -37,7 +37,12 @@ insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web) values
   ('UJI-P15A-02','03','Contoh Anggrek Putih','Staff',true),
   ('UJI-P15A-03','03','Contoh Anggrek Ungu','Staff',true),
   ('UJI-P15A-04','03','Contoh Mawar Kuning','Staff',true),
-  ('UJI-P15A-05','04','Contoh Anggrek','Staff',true);
+  ('UJI-P15A-05','04','Contoh Anggrek','Staff',true),
+  ('UJI-P15A-06','03','Contoh Nonaktif','Staff',true),
+  ('UJI-P15A-07','03','Contoh Gmail','Staff',true),
+  ('UJI-P15A-08','03','Contoh Tersembunyi','Staff',false);
+update hrd.karyawan set tanggal_keluar=current_date-2 where id='UJI-P15A-06';
+update hrd.karyawan set email=pg_temp.alamat_hrd('pekerja') where id='UJI-P15A-07';
 insert into hrd.karyawan_rahasia(karyawan_id,nik,nomor_rekening,foto_ktp)
 values('UJI-P15A-01','fiktif-NIK-0000','fiktif-rekening-0000','uji/ktp/foto-fiktif.jpg');
 insert into storage.objects(bucket_id,name) values('hrd-foto','uji/ktp/foto-fiktif.jpg');
@@ -46,9 +51,9 @@ create function pg_temp.form_p15d(uid uuid, jenis_rekening text) returns jsonb
 language sql immutable as $$
   select '{"jenis":"daftar_baru","outlet_id":"01"}'::jsonb || jsonb_build_object('isi',
     '{"nama_lengkap":"Contoh Karyawan Baru","jabatan":"Staff","nama_panggilan":"Contoh",
-      "tempat_lahir":"Kota Uji","tanggal_lahir":"2000-01-01","alamat":"Alamat fiktif","provinsi":"Provinsi Uji",
-      "kota":"Kota Uji","kode_pos":"fiktif","jenis_kelamin":"Perempuan","ukuran_seragam":"M","telepon":"fiktif",
-      "nik":"fiktif","kk":"fiktif","bank":"Penyedia Uji","nomor_rekening":"fiktif","nama_pemilik_rekening":"Contoh"}'::jsonb
+      "tempat_lahir":"Kota Uji","tanggal_lahir":"2000-01-01","alamat":"Alamat fiktif","provinsi":"Jawa Timur",
+      "kota":"Kabupaten Nganjuk","kode_pos":"00000","jenis_kelamin":"Perempuan","ukuran_seragam":"M","telepon":"+628000000000",
+      "nik":"0000000000000001","tanggal_tercatat":"2025-01-01","bank":"Penyedia Uji","nomor_rekening":"fiktif","nama_pemilik_rekening":"Contoh"}'::jsonb
     || jsonb_build_object('jenis_rekening',jenis_rekening,'foto',uid||'/karyawan/00000000-0000-0000-0000-000000000001.jpg',
       'foto_ktp',uid||'/ktp/00000000-0000-0000-0000-000000000002.jpg'))
 $$;
@@ -82,14 +87,27 @@ select throws_ok(format('select public.hrd_ajukan_data(%L)', jsonb_set(d.form,ar
 from (select pg_temp.form_p15d(auth.uid(),'e-wallet') form) d cross join jsonb_object_keys(d.form->'isi') kunci;
 select throws_ok($$select public.hrd_ajukan_data(jsonb_set(pg_temp.form_p15d(auth.uid(),'bank'),'{isi,foto}', '"fiktif.jpg"'))$$,
   'P15D1','Foto pengajuan belum tersedia.','Daftar baru memeriksa jalur foto milik pendaftar');
+select throws_ok(format('select public.hrd_ajukan_data(%L)',jsonb_set(pg_temp.form_p15d(auth.uid(),'bank'),array['isi',kunci],to_jsonb(nilai))),
+  'P15E1',null,'Server menolak format: '||kunci)
+from (values ('nik','salah'),('telepon','123'),('kode_pos','123'),('tempat_lahir','Kota 2'),
+  ('tanggal_lahir','2025-01-01'),('tanggal_tercatat','2099-01-01'),('alamat','singkat'),
+  ('ukuran_seragam','XXXL'),('provinsi','Salah'),('kota','Kota Jakarta Selatan')) uji(kunci,nilai);
 select lives_ok($$select public.hrd_ajukan_data(pg_temp.form_p15d(auth.uid(),'bank'))$$,'Daftar baru lengkap dengan Bank diterima');
 select pg_temp.hrd_login('pelamar-ewallet');
 select lives_ok($$select public.hrd_ajukan_data(pg_temp.form_p15d(auth.uid(),'e-wallet'))$$,'Daftar baru lengkap dengan E-wallet diterima');
 select pg_temp.hrd_login('penghubung');
-select lives_ok($$select public.hrd_ajukan_data('{"jenis":"hubungkan_akun","outlet_id":"03","isi":{"nama_lengkap":"Contoh Anggrek Biru"}}')$$,
-  'Pendaftar bisa mengirim nama tanpa membaca daftar');
+select is(public.hrd_nama_pendaftar('{"outlet_id":"03"}') @> '[{"id":"UJI-P15A-01","nama":"Contoh Anggrek Biru"}]',true,'Pendaftar membaca nama yang tersedia di outlet');
+select ok(not exists (
+  select from jsonb_array_elements(public.hrd_nama_pendaftar('{"outlet_id":"03"}')) x
+  where x - array['id','nama'] <> '{}' or x->>'id' in ('UJI-P15A-05','UJI-P15A-06','UJI-P15A-07','UJI-P15A-08')
+),'Hanya ID dan nama dari outlet, tanpa karyawan keluar, terhubung, atau disembunyikan');
+select throws_ok($$select public.hrd_ajukan_data('{"jenis":"hubungkan_akun","outlet_id":"03","karyawan_id":"UJI-P15A-05","isi":{}}')$$,
+  'P0001','Pilih nama yang tersedia di outlet.','Pendaftar tidak bisa memilih karyawan luar outlet');
+select lives_ok($$select public.hrd_ajukan_data('{"jenis":"hubungkan_akun","outlet_id":"03","karyawan_id":"UJI-P15A-01","isi":{}}')$$,
+  'Pendaftar bisa mengirim ID yang dipilih');
 
 select pg_temp.hrd_login('manager');
+select throws_ok($$select public.hrd_nama_pendaftar('{}')$$,'42501',null,'Daftar nama khusus pendaftar');
 select ok(exists(select from jsonb_array_elements(public.hrd_daftar_karyawan()->'karyawan') k where k->>'id'='UJI-P15A-01'),'Manager membaca daftar');
 select ok(not public.hrd_detail_karyawan('{"id":"UJI-P15A-01"}') ? 'rahasia','Manager membaca detail tanpa rahasia');
 select throws_ok($$select public.hrd_buka_rahasia('{"id":"UJI-P15A-01"}')$$,'42501',null,'Manager tidak bisa membuka rahasia');
@@ -111,10 +129,12 @@ select set_config('p15a.hubung',(select id::text from hrd.pengajuan_data where j
 select set_config('p15a.baru',(select id::text from hrd.pengajuan_data where jenis='daftar_baru' and pengaju_id=md5('p15a-pelamar')::uuid),true);
 set local role authenticated;
 select pg_temp.hrd_login('hrd');
-select is(jsonb_array_length(public.hrd_detail_pengajuan(jsonb_build_object('id',current_setting('p15a.hubung')))->'kandidat'),3,
-  'HRD menerima maksimal tiga kandidat');
+select is(jsonb_array_length(public.hrd_detail_pengajuan(jsonb_build_object('id',current_setting('p15a.hubung')))->'kandidat'),1,
+  'HRD hanya menerima nama yang dipilih');
 select is(public.hrd_detail_pengajuan(jsonb_build_object('id',current_setting('p15a.hubung')))#>>'{kandidat,0,id}',
   'UJI-P15A-01','Kandidat pertama cocok dan berada di outlet yang dipilih');
+select throws_ok($$select public.hrd_periksa_pengajuan(jsonb_build_object('id',current_setting('p15a.hubung'),'setuju',true,'karyawan_id','UJI-P15A-02'))$$,
+  'P0001','Pilih karyawan dari outlet pengajuan.','HRD tidak bisa mengganti target pendaftar');
 select is(public.hrd_periksa_pengajuan(jsonb_build_object('id',current_setting('p15a.hubung'),'setuju',true,'karyawan_id','UJI-P15A-01')),
   'UJI-P15A-01','HRD bisa menghubungkan akun yang benar');
 select lives_ok($$select public.hrd_periksa_pengajuan(jsonb_build_object('id',current_setting('p15a.baru'),'setuju',true))$$,
@@ -128,6 +148,9 @@ select is((select count(*) from storage.objects where bucket_id='hrd-foto' and n
 select is(public.hrd_ubah_karyawan('{"id":"UJI-P15A-01","outlet_id":"02"}'),'UJI-P15A-01','HRD mengubah outlet');
 select throws_ok($$select public.hrd_impor_karyawan('[]')$$,'42501',null,'HRD tidak menjalankan impor awal');
 
+select pg_temp.hrd_login('pelamar-ewallet');
+select throws_ok($$select public.hrd_ajukan_data(pg_temp.form_p15d(auth.uid(),'e-wallet'))$$,
+  'P15E1','NIK sudah dipakai karyawan lain.','Server menolak NIK karyawan lain');
 select pg_temp.hrd_login('penghubung');
 select is(public.peran_saya(),'crew'::public.peran,'Persetujuan memberi akses crew');
 select is(public.hrd_detail_karyawan('{"id":"UJI-P15A-02"}')->>'id','UJI-P15A-01','Crew selalu menerima data sendiri');
@@ -146,6 +169,7 @@ select throws_ok($$select public.hrd_ajukan_data('{"jenis":"perubahan","isi":{"j
 select lives_ok($$select public.hrd_ajukan_data('{"jenis":"perubahan","isi":{"nama_panggilan":"Contoh","jabatan":"SPV"}}')$$,
   'Crew mengajukan perubahan miliknya');
 
+select throws_ok($$select data from hrd.pengajuan_data$$,'42501',null,'Crew tidak membaca tabel pengajuan');
 select pg_temp.hrd_login('hrd');
 select lives_ok($$select public.hrd_akses_karyawan(jsonb_build_object('id','UJI-P15A-01','aksi','resign',
   'tanggal_keluar',(now() at time zone 'Asia/Jakarta')::date - 1,'jenis_resign','baik-baik'))$$,'HRD menyimpan resign');
@@ -154,10 +178,17 @@ select is(public.peran_saya(),null::public.peran,'Resign yang sudah efektif lang
 select throws_ok($$select public.hrd_detail_karyawan('{}')$$,'42501',null,'Token lama kehilangan akses data diri');
 
 select pg_temp.hrd_login('owner');
-select is(public.hrd_impor_karyawan(jsonb_build_array(jsonb_build_object('id','P15A-IM','outlet_id','02',
-  'nama_lengkap','Contoh Impor','jabatan','Staff','tampil_di_web',true,'wajib_absen',true,'email',pg_temp.alamat_hrd('impor'))))->>'undangan',
-  '1','Management menyiapkan satu akun lewat impor');
-select throws_ok($$select public.hrd_impor_karyawan('[{}]')$$,'P0001','Impor awal sudah dilakukan.','Impor terkunci setelah berhasil');
+select throws_ok($$select public.hrd_impor_karyawan('[]')$$,'42501',null,'Owner web tidak bisa impor');
+reset role;
+select hasnt_column('hrd','karyawan_rahasia','kk','Kolom No. KK telah dihapus');
+select throws_ok($$select hrd.impor_master('[{}]')$$,'P0001','Data karyawan sudah ada.','Impor awal menolak tabel berisi');
+select is(hrd.impor_master(jsonb_build_array(jsonb_build_object('id','P15A-IM','outlet_id','02',
+  'nama_lengkap','Contoh Impor','jabatan','Staff','tampil_di_web',true,'wajib_absen',true,'email',pg_temp.alamat_hrd('impor'),'nik','nik arsip','telepon','nomor arsip')),true)->>'undangan',
+  '1','Impor postgres dengan flag ganti menyiapkan satu akun');
+select is((select nik from hrd.karyawan_rahasia where karyawan_id='P15A-IM'),'nik arsip','NIK arsip disimpan tanpa validasi baru');
+select is((select telepon from hrd.karyawan where id='P15A-IM'),'nomor arsip','HP arsip disimpan tanpa normalisasi');
+select ok(exists(select from hrd.karyawan where id='UJI-P15A-01'),'Impor ganti mempertahankan ID yang tidak ikut di workbook');
+set local role authenticated;
 select pg_temp.hrd_login('impor');
 select is(public.peran_saya(),'crew'::public.peran,'Pendaftar yang cocok dengan impor langsung menjadi crew');
 select pg_temp.hrd_login('hrd');
@@ -170,6 +201,10 @@ select is(public.periksa_token(jsonb_build_object('user_id',md5('p15a-penghubung
   'AKSES_DICABUT','Auth menolak refresh setelah tanggal keluar');
 select is(public.periksa_token(jsonb_build_object('user_id',md5('p15a-impor')::uuid))#>>'{error,message}',
   'AKSES_DICABUT','Auth menolak refresh setelah cabut akses');
+select is((select k.tanggal_tercatat from hrd.karyawan k join hrd.pengajuan_data p on p.karyawan_id=k.id
+  where p.id::text=current_setting('p15a.baru')),'2025-01-01'::date,'Tanggal bergabung tersimpan sesuai isian');
+select is((select k.telepon from hrd.karyawan k join hrd.pengajuan_data p on p.karyawan_id=k.id
+  where p.id::text=current_setting('p15a.baru')),'08000000000','HP dinormalisasi menjadi 08');
 select is((select count(*) from hrd.karyawan_riwayat where karyawan_id='UJI-P15A-01' and aksi='Buka data rahasia'),
   1::bigint,'Pembukaan rahasia memiliki jejak audit');
 select is((select sesudah->>'outlet_id' from hrd.karyawan_riwayat where karyawan_id='UJI-P15A-01' and aksi='Ubah data kerja'),

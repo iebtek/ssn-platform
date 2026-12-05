@@ -13,17 +13,17 @@ import { bidang, IsianHrd, tampilkan, type Kunci } from "./isian";
 export function Persetujuan({ id, kembali }: {id: string; kembali: () => void}) {
   const muat = useCallback(() => hrd("hrd_detail_pengajuan", { id }), [id]);
   const hasil = useMuatDaftar(muat);
-  const [kandidat, setKandidat] = useState("");
   const [catatan, setCatatan] = useState("");
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState("");
   const data = hasil.data;
+  const kandidat = data?.kandidat[0];
   const lama = { ...data?.lama, ...data?.lama?.rahasia };
   const kolom = Object.entries(data?.baru ?? {}).filter(([k, nilai]) => k in bidang && nilai !== lama[k]);
   async function putuskan(setuju: boolean) {
     setSibuk(true);
     setGalat("");
-    try { await hrd("hrd_periksa_pengajuan", { id, setuju, catatan, karyawan_id: kandidat || undefined }); kembali(); }
+    try { await hrd("hrd_periksa_pengajuan", { id, setuju, catatan, karyawan_id: kandidat?.id }); kembali(); }
     catch (e) { setGalat(e instanceof Error ? e.message : "Keputusan belum berhasil disimpan."); }
     finally { setSibuk(false); }
   }
@@ -35,9 +35,7 @@ export function Persetujuan({ id, kembali }: {id: string; kembali: () => void}) 
         <DialogDescription>{data ? "Dikirim karyawan " + new Date(data.dibuat_pada).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }) : "Memuat pengajuan…"}</DialogDescription>
       </DialogHeader>
       {data && <>
-        {data.jenis === "hubungkan_akun" && <IsianHrd nama="Karyawan yang cocok" nilai={kandidat} ubah={setKandidat}
-          pilihan={data.kandidat.map((k) => ({ label: k.nama_lengkap + " · " + k.id, value: k.id }))} />}
-        {data.jenis === "hubungkan_akun" && !data.kandidat.length && <p className="text-sm text-muted-foreground">Belum ada kandidat di outlet pengajuan.</p>}
+        {data.jenis === "hubungkan_akun" && <p className="text-sm">Karyawan pilihan pendaftar<strong className="block">{kandidat?.nama_lengkap ?? "Pilihan sudah tidak tersedia."}</strong></p>}
         <Table aria-label="Perbandingan data lama dan baru">
           <TableHeader><TableRow>{["Kolom","Sebelum","Sesudah"].map((k) => <TableHead key={k}>{k}</TableHead>)}</TableRow></TableHeader>
           <TableBody>{kolom.map(([k, nilai]) => <TableRow key={k}>
