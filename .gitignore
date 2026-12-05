@@ -18,3 +18,7 @@ test-results/
 /supabase/functions/nota-baca/nota.ts
 /supabase/functions/dokumen-sinkron/blok-docs.ts
 /supabase/functions/dokumen-sinkron/komunikasi.ts
+
+# Master karyawan dan SQL hasil impor berisi data pribadi.
+*.xlsx
+*.impor-karyawan.sql

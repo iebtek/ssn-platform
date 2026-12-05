@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
+import { resolve } from "node:path";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { sesiUji, storageUji } from "./local-auth.mjs";
 import { portJalur } from "../scripts/lokal/port.mjs";
@@ -9,7 +10,6 @@ const jalur = portJalur();
 const pendaftar = "/masuk/pendaftar/";
 const karyawan = "/head-office/data-karyawan/";
 const outlet = "/outlet/";
-const berkas = "tests/fixtures/p15a-master-karyawan.csv";
 test.use({ storageState: { cookies: [], origins: [] }, actionTimeout: 12_000 });
 
 function sql(query: string) {
@@ -49,26 +49,35 @@ async function opsi(page: Page, isian: string, nilai: string | RegExp) {
 }
 
 async function simpanBanding(page: Page, info: TestInfo, id: string, sempit = false) {
-  if (!process.env.P15A_GAMBAR || !info.project.name.startsWith("chromium")) return;
-  const lebar = page.viewportSize()!.width;
-  const bahan = "/tmp/p15a-mock-" + id + "-" + lebar + ".png";
-  const [mock, aplikasi] = await Promise.all([readFile(bahan), page.screenshot({ animations: "disabled", fullPage: sempit })]);
+  if (!process.env.P15E_GAMBAR || !info.project.name.startsWith("chromium")) return;
+  const viewport = page.viewportSize()!;
+  const lebar = viewport.width;
+  const tinggi = sempit ? await page.evaluate(() => document.documentElement.scrollHeight) : viewport.height;
+  if (tinggi > viewport.height) await page.setViewportSize({ width: lebar, height: tinggi });
+  const aplikasi = await page.screenshot({ animations: "disabled", fullPage: sempit })
+    .finally(async () => { if (tinggi > viewport.height) await page.setViewportSize(viewport); });
   const banding = await page.context().newPage();
   try {
+    const berkas = pathToFileURL(resolve("docs/modul/hrd/referensi-mockup/mockup-hrd-lengkap.html"));
+    await banding.goto(berkas.href);
+    // Navigasi indeks mockup dapat menutupi bagian atas cuplikan ketika digulir.
+    await banding.addStyleTag({ content: ".navmod { display: none }" });
+    const layar = id === "hubung" ? "hubung" : "baru";
+    const jenis = lebar === 360 ? "hp" : "desk";
+    const mock = await banding.locator("#" + layar + " ." + jenis).first().screenshot({ animations: "disabled" });
     await banding.setViewportSize({ width: lebar * 2 + 44, height: 1200 });
-    await banding.setContent(`<style>body{margin:0;background:#eee;font:16px system-ui}main{display:flex;align-items:flex-start;gap:12px;width:max-content;padding:8px}img{display:block}h2{font-size:16px;margin:0 0 6px}</style><main>${[[mock,"Mockup owner"],[aplikasi,"Aplikasi lokal"]].map(([gambar,judul]) =>
+    await banding.setContent(`<style>body{margin:0;background:#eee;font:16px system-ui}main{display:flex;align-items:flex-start;gap:12px;width:max-content;padding:8px}img{display:block}h2{font-size:16px;margin:0 0 6px}</style><main>${[[mock,id === "baru-rekening" || id === "baru-foto" ? "Mockup owner · acuan penunjuk langkah" : "Mockup owner"],[aplikasi,"Aplikasi lokal"]].map(([gambar,judul]) =>
       `<section><h2>${judul}</h2><img src="data:image/png;base64,${(gambar as Buffer).toString("base64")}"></section>`).join("")}</main>`);
-    await banding.locator("main").screenshot({ path: "docs/modul/hrd/qa-screenshot/p15a/banding-" + id + "-" + lebar + "-terang.png" });
+    await banding.locator("main").screenshot({ path: "docs/modul/hrd/qa-screenshot/p15e/banding-" + id + "-" + lebar + "-terang.png" });
   } finally { await banding.close(); }
 }
 
-test("P15a · Masuk memberi jalur Daftar karyawan baru", async ({ page, baseURL }, info) => {
+test("P15a · Masuk memberi jalur Daftar karyawan baru", async ({ page, baseURL }) => {
   await page.goto("/masuk/");
   await expect(page.getByRole("heading", { name: "Selamat datang" })).toBeVisible();
   await expect(page.getByText("Masuk ke SN System")).toBeVisible();
   await expect(page.getByRole("button", { name: "Masuk dengan Google" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Klik di sini" })).toBeVisible();
-  await simpanBanding(page,info,"masuk");
   const sesi = await sesiPendaftar(randomUUID().slice(0,8));
   await page.addInitScript((sesiLokal) => {
     if (location.search === "?p15a=selesai") {
@@ -97,28 +106,61 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await akun.goto("/central-kitchen/");
     await expect(akun).toHaveURL(pendaftar);
     await expect(akun.getByRole("heading", { name: "Hubungkan akunmu" })).toBeVisible();
-    await simpanBanding(akun,info,"hubung");
     await akun.getByRole("button", { name: "Saya karyawan baru" }).click();
     await expect(akun.getByRole("heading", { name: "Daftar karyawan baru" })).toBeVisible();
     const lanjut = akun.getByRole("button", { name: "Lanjut", exact: true });
     await lanjut.click();
     await expect(akun.getByText("Isi outlet.", { exact: true })).toBeVisible();
-    await expect(akun.getByRole("combobox", { name: "Outlet", exact: true })).toBeFocused();
+    await expect(akun.getByRole("textbox", { name: "Nama lengkap", exact: true })).toBeFocused();
+    await expect(akun.locator('[aria-current="step"]')).toHaveText("1Data kerja");
+    await expect(akun.getByText(/Gmail: .{1,3}•••.+otomatis/)).toBeVisible();
     await optsDanNama(akun,nama);
     await optsJabatan(akun);
     await lanjut.click();
     await expect(akun.getByText("Isi nama panggilan.", { exact: true })).toBeVisible();
     await akun.getByRole("textbox", { name: "Nama panggilan" }).fill(namaPanggilan);
-    await simpanBanding(akun,info,"baru",true);
+    const hp = akun.getByRole("textbox", { name: "No. HP", exact: true });
+    await hp.fill("0700000000");
+    await lanjut.click();
+    await expect(akun.getByText("Nomor HP harus diawali 08 dan berisi 10–13 angka.")).toBeVisible();
+    await expect(akun.getByText("Isi tanggal bergabung.", { exact: true })).toBeVisible();
+    await hp.fill("+628000000000");
+    await optsTanggalHariIni(akun, "Tanggal bergabung");
+    await cekBilahPendaftaran(akun);
+    await simpanBanding(akun,info,"baru-kerja",true);
     await lanjut.click();
     await expect(akun.getByRole("heading", { name: "Data diri", exact: true })).toBeVisible();
+    await cekBilahPendaftaran(akun);
     await lanjut.click();
     await expect(akun.getByText("Isi tempat lahir.", { exact: true })).toBeVisible();
-    for (const label of ["Tempat lahir","Alamat","Provinsi","Kota/Kabupaten","Kode pos","Ukuran seragam","No. HP","NIK","No. KK"]) {
-      await akun.getByRole("textbox", { name: label, exact: true }).fill("Contoh");
-    }
+    const nik = akun.getByRole("textbox", { name: "NIK", exact: true });
+    const pos = akun.getByRole("textbox", { name: "Kode pos", exact: true });
+    await expect(nik).toBeFocused();
+    await nik.fill("123");
+    await pos.fill("123");
+    await akun.getByRole("textbox", { name: "Tempat lahir", exact: true }).fill("Kota Uji");
     await optsTanggalHariIni(akun,"Tanggal lahir");
     await opsi(akun,"Jenis kelamin","Perempuan");
+    await opsi(akun,"Ukuran seragam","M");
+    await opsi(akun,"Provinsi","Jawa Timur");
+    await opsi(akun,"Kota/Kabupaten","Kabupaten Nganjuk");
+    await opsi(akun,"Provinsi","Jawa Barat");
+    const kota = akun.getByRole("combobox", { name: "Kota/Kabupaten", exact: true });
+    await kota.click();
+    await expect(akun.getByRole("option",{ name:"Kabupaten Nganjuk",exact:true })).toHaveCount(0);
+    await expect(akun.getByRole("option",{ name:"Kota Bandung",exact:true })).toBeVisible();
+    await akun.getByRole("option",{ name:"Kota Bandung",exact:true }).click();
+    const alamat = akun.getByRole("textbox", { name: "Alamat", exact: true });
+    await alamat.fill("Alamat fiktif");
+    await expect(alamat).toHaveValue("Alamat fiktif");
+    await lanjut.click();
+    for (const pesan of ["NIK harus tepat 16 angka.", "Kode pos harus tepat 5 angka.", "Umur harus 17–60 tahun."]) {
+      await expect(akun.getByText(pesan, { exact: true })).toBeVisible();
+    }
+    await nik.fill(BigInt("0x" + randomBytes(6).toString("hex")).toString().padStart(16, "0"));
+    await pos.fill("00000");
+    await optsTanggalHariIni(akun,"Tanggal lahir", 25);
+    await simpanBanding(akun,info,"baru-diri",true);
     await lanjut.click();
     await expect(akun.getByRole("heading", { name: "Rekening", exact: true })).toBeVisible();
     await lanjut.click();
@@ -130,8 +172,10 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     for (const label of [bank ? "Nama bank" : "Nama e-wallet", bank ? "Nomor rekening" : "Nomor e-wallet", "Atas nama"]) {
       await akun.getByRole("textbox", { name: label, exact: true }).fill("Contoh");
     }
+    await simpanBanding(akun,info,"baru-rekening",true);
     await lanjut.click();
     await expect(akun.getByRole("heading", { name: "Foto", exact: true })).toBeVisible();
+    await simpanBanding(akun,info,"baru-foto",true);
     const kirim = akun.getByRole("button", { name: "Kirim data" });
     await kirim.click();
     await expect(akun.getByText("Pilih foto karyawan.", { exact: true })).toBeVisible();
@@ -148,16 +192,13 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await expect(hrd.getByRole("heading", { name: "Data Karyawan", exact: true })).toBeVisible();
     await hrd.getByRole("textbox", { name: "Cari nama atau ID" }).fill(nama);
     await expect(hrd.getByRole("button", { name: "Periksa pengajuan " + nama })).toBeVisible();
-    await simpanBanding(hrd,info,"daftarkar");
     await hrd.getByRole("button", { name: "Periksa pengajuan " + nama }).click();
     await expect(hrd.getByRole("dialog").getByText(nama, { exact: true })).toBeVisible();
-    await simpanBanding(hrd,info,"setuju");
     await hrd.getByRole("button", { name: "Setujui", exact: true }).click();
     const lihat = hrd.getByRole("button", { name: "Lihat detail " + nama });
     await expect(lihat).toBeVisible();
     await lihat.click();
     await expect(hrd.getByRole("heading", { name: "Data kerja" })).toBeVisible();
-    await simpanBanding(hrd,info,"detkar",true);
     await opsi(hrd,"Outlet","04-Pare");
     await hrd.getByRole("button", { name: "Simpan", exact: true }).click();
     await expect(hrd.getByRole("status").getByText("Data karyawan tersimpan.")).toBeVisible();
@@ -169,11 +210,9 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await expect(akun.getByRole("heading", { name: "Halo, " + namaPanggilan, exact: true })).toBeVisible();
     await expect(akun.getByText(/04-Pare/)).toBeVisible();
     await expect(akun.getByRole("link", { name: "Absen (Apps Script)" })).toHaveAttribute("href", process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL!);
-    await simpanBanding(akun,info,"berandaA");
     await akun.goto(outlet + "data-diri/");
     await expect(akun.getByRole("heading", { name: "Data diri", exact: true }).first()).toBeVisible();
     await expect(akun.getByText(nama,{ exact: true })).toBeVisible();
-    await simpanBanding(akun,info,"diri");
     await akun.getByRole("button", { name: "Ajukan perubahan" }).click();
     const panggilan = akun.getByRole("textbox", { name: "Nama panggilan" });
     await panggilan.fill(" ");
@@ -181,6 +220,10 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await expect(akun.getByText("Isi nama panggilan.", { exact: true })).toBeVisible();
     await expect(panggilan).toBeFocused();
     await panggilan.fill("Contoh Panggilan");
+    await akun.getByRole("textbox", { name: "No. HP", exact: true }).fill("0700000000");
+    await akun.getByRole("button", { name: "Kirim data" }).click();
+    await expect(akun.getByText("Nomor HP harus diawali 08 dan berisi 10–13 angka.")).toBeVisible();
+    await akun.getByRole("textbox", { name: "No. HP", exact: true }).fill("08000000001");
     await akun.getByRole("button", { name: "Kirim data" }).click();
     await expect(akun.getByRole("status").getByText("Menunggu", { exact: true })).toBeVisible();
 
@@ -202,7 +245,6 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
       await hrd.getByRole("button", { name: "Bulan sebelumnya" }).click();
     await expect(hari).toBeVisible();
     await hari.click();
-    await simpanBanding(hrd,info,"resign");
     await hrd.getByRole("button", { name: "Simpan resign" }).click();
     await expect(hrd.getByText("Resign tersimpan.", { exact: true })).toBeVisible();
     await akun.goto(outlet);
@@ -212,14 +254,14 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
   } finally { await admin.close(); await pelamar.close(); }
 });
 
-test("P15a · Manager bisa membaca detail kerja tanpa NIK, KK, atau rekening", async ({ browser, baseURL }, info) => {
+test("P15a · Manager bisa membaca detail kerja tanpa NIK atau rekening", async ({ browser, baseURL }, info) => {
   const tanda = randomUUID().slice(0, 8);
   const id = "UJI-MGR-" + tanda;
   const nama = "Contoh Telaga " + tanda;
   sql(`insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web,bank)
     values('${id}','03','${nama}','Staff',true,'Bank Contoh');
-    insert into hrd.karyawan_rahasia(karyawan_id,nik,kk,nomor_rekening)
-    values('${id}','uji-nik-4021','uji-kk-4022','uji-rekening-4023');`);
+    insert into hrd.karyawan_rahasia(karyawan_id,nik,nomor_rekening)
+    values('${id}','uji-nik-4021','uji-rekening-4023');`);
   const context = await browser.newContext({ ...info.project.use, baseURL,
     storageState: storageUji(await sesiUji("qa-p15a-mgr-" + tanda, "manager", true)) });
   try {
@@ -232,20 +274,36 @@ test("P15a · Manager bisa membaca detail kerja tanpa NIK, KK, atau rekening", a
     expect(respons.ok()).toBe(true);
     const data = await respons.json();
     expect(data).toMatchObject({ id, nama_lengkap: nama, outlet_id: "03" });
-    for (const kunci of ["rahasia", "nik", "kk", "bank", "jenis_rekening", "nomor_rekening", "nama_pemilik_rekening", "foto_ktp"]) {
+    for (const kunci of ["rahasia", "nik", "bank", "jenis_rekening", "nomor_rekening", "nama_pemilik_rekening", "foto_ktp"]) {
       expect(data).not.toHaveProperty(kunci);
     }
     await expect(page.getByRole("heading", { name: "Data kerja" })).toBeVisible();
-    await expect(page.getByText(/4021|4022|4023|Bank Contoh|^NIK$|^No\. KK$|^Nomor rekening$/)).toHaveCount(0);
+    await expect(page.getByText(/4021|4023|Bank Contoh|^NIK$|^Nomor rekening$/)).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Buka data rahasia|Cabut akses|Simpan$/ })).toHaveCount(0);
   } finally { await context.close(); }
 });
 
-async function optsTanggalHariIni(page: Page, label: string) {
+async function cekBilahPendaftaran(page: Page) {
+  const bilah = page.locator("[data-bilah-aksi]");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(async () => {
+    const batas = (await bilah.boundingBox())!;
+    return Math.abs(batas.y + batas.height - page.viewportSize()!.height);
+  }).toBeLessThanOrEqual(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
+}
+
+async function optsTanggalHariIni(page: Page, label: string, tahunLalu = 0) {
   await page.getByRole("group", { name: label, exact: true }).getByRole("button").click();
+  const tanggal = new Date();
+  if (tahunLalu) {
+    tanggal.setDate(1);
+    tanggal.setFullYear(tanggal.getFullYear() - tahunLalu);
+    await opsi(page,"Tahun kalender",String(tanggal.getFullYear()));
+  }
   const hari = new Intl.DateTimeFormat("id-ID", {
     day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta",
-  }).format(new Date());
+  }).format(tanggal);
   await page.getByRole("button", { name: hari, exact: true }).click();
 }
 
@@ -255,29 +313,30 @@ async function optsDanNama(page: Page, nama: string) {
 }
 async function optsJabatan(page: Page) { await opsi(page,"Jabatan","Staff"); }
 
-test("P15a · pendaftar mengetik nama dan HRD memilih kandidat di outlet tersebut", async ({ browser, baseURL }, info) => {
+test("P15a · pendaftar memilih nama di outlet dan HRD menyetujui pilihan", async ({ browser, baseURL }, info) => {
   const tanda = randomUUID().slice(0,8);
   const nama = "Contoh Uji Cempaka " + tanda;
   sql(`insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web) values
-    ('UJI-${tanda}','03','${nama}','Staff',true),('LUAR-${tanda}','04','${nama}','Staff',true);`);
+    ('UJI-${tanda}','03','${nama}','Staff',true),('LUAR-${tanda}','04','Contoh Luar ${tanda}','Staff',true);`);
   const pelamar = await browser.newContext({ ...info.project.use, baseURL, storageState: await sesiPendaftar(tanda) });
   const admin = await browser.newContext({ ...info.project.use, baseURL, storageState: storageUji(await sesiUji("qa-p15a-hrd-" + tanda,"hrd",true)) });
   try {
     const akun = await pelamar.newPage();
     const hrd = await admin.newPage();
     await akun.goto(pendaftar);
-    await expect(akun.getByRole("combobox", { name: "Nama", exact: false })).toHaveCount(0);
-    await optsDanNama(akun,nama);
+    await opsi(akun,"Outlet","04-Pare");
+    await opsi(akun,"Nama","Contoh Luar " + tanda);
+    await opsi(akun,"Outlet","03-Kaliombo");
+    await expect(akun.getByRole("button", { name: "Kirim ke HRD" })).toBeDisabled();
+    await opsi(akun,"Nama",nama);
+    await simpanBanding(akun,info,"hubung");
     await akun.getByRole("button", { name: "Kirim ke HRD" }).click();
     await expect(akun.getByRole("heading", { name: "Menunggu persetujuan" })).toBeVisible();
     await hrd.goto(karyawan);
     await hrd.getByRole("textbox", { name: "Cari nama atau ID" }).fill(nama);
     await hrd.getByRole("button", { name: "Periksa pengajuan " + nama }).click();
-    await hrd.getByRole("combobox", { name: "Karyawan yang cocok" }).click();
-    await expect(hrd.getByRole("option", { name: nama + " · UJI-" + tanda })).toBeVisible();
-    expect(await hrd.getByRole("option").count()).toBeLessThanOrEqual(3);
-    await expect(hrd.getByRole("option", { name: /LUAR-/ })).toHaveCount(0);
-    await hrd.getByRole("option", { name: nama + " · UJI-" + tanda }).click();
+    await expect(hrd.getByRole("dialog").getByText("Karyawan pilihan pendaftar")).toBeVisible();
+    await expect(hrd.getByRole("dialog").getByText("Contoh Luar " + tanda)).toHaveCount(0);
     await hrd.getByRole("button", { name: "Setujui", exact: true }).click();
     await expect(hrd.getByRole("dialog")).toHaveCount(0);
     await akun.reload();
@@ -285,26 +344,15 @@ test("P15a · pendaftar mengetik nama dan HRD memilih kandidat di outlet tersebu
   } finally { await admin.close(); await pelamar.close(); }
 });
 
-test("P15a · pratinjau CSV contoh dan pengiriman impor oleh Management", async ({ browser, baseURL }, info) => {
+test("P15e · Management tidak lagi melihat aksi impor web", async ({ browser, baseURL }, info) => {
   const konteks = await browser.newContext({ ...info.project.use, baseURL,
     storageState: storageUji(await sesiUji("qa-p15a-owner-" + randomUUID().slice(0,8),"owner",true)) });
   try {
     const page = await konteks.newPage();
     await page.route("**/rest/v1/rpc/hrd_daftar_karyawan", (route) =>
       route.fulfill({ json: { karyawan: [], pengajuan: [], sudah_impor: false } }));
-    await page.route("**/rest/v1/rpc/hrd_impor_karyawan", async (route) => {
-      const data = route.request().postDataJSON().data;
-      expect(data).toHaveLength(2);
-      expect(data[0]).toMatchObject({ id:"UJI-701", tampil_di_web:true, tanggal_tercatat:"2026-12-04" });
-      expect(data[1]).toMatchObject({ id:"UJI-702", tampil_di_web:false, tanggal_keluar:"2026-12-03" });
-      await route.fulfill({ json: { jumlah: 2, undangan: 0, perlu_dicek: 1 } });
-    });
     await page.goto(karyawan);
-    await page.getByRole("button", { name: "Impor data karyawan" }).click();
-    await page.getByLabel("Berkas CSV").setInputFiles(berkas);
-    await expect(page.getByText(/Email kosong/)).toBeVisible();
-    await expect(page.getByRole("table", { name: "Pratinjau impor karyawan" }).getByText("Contoh Teratai")).toBeVisible();
-    await page.getByRole("button", { name: "Impor", exact: true }).click();
-    await expect(page.getByRole("status").getByText(/2 karyawan diimpor/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Data Karyawan", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Impor/ })).toHaveCount(0);
   } finally { await konteks.close(); }
 });

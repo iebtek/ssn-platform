@@ -134,7 +134,7 @@ export function DetailKaryawan({ id, lokasi, ubahAkses, kembali }: {
         {k.rahasia && <TombolAksi aksi="lihat" disabled={sibuk} onClick={() => rahasia ? setRahasia(undefined) : void jalankan("rahasia")}>
           {rahasia ? "Samarkan data rahasia" : "Buka data rahasia"}
         </TombolAksi>}
-        {rahasia && <Nilai daftar={["nik","kk"]} data={rahasia} />}
+        {rahasia && <Nilai daftar={["nik"]} data={rahasia} />}
       </Bagian>}
       <Bagian judul="Onboarding"><p>{k.status_onboarding || "—"}</p>
         {k.batas_onboarding && <p className="text-sm text-muted-foreground">Batas {formatTanggal(k.batas_onboarding)}</p>}

@@ -306,9 +306,9 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, dan hanya SPV outlet 
     sql(`begin;
       update hrd.karyawan set tempat_lahir='Lokasi Uji',tanggal_lahir='2000-01-01',alamat='Alamat Uji',
         jenis_kelamin='L',ukuran_seragam='M' where nama_lengkap=${literal(baru.nama)};
-      insert into hrd.karyawan_rahasia(karyawan_id,nik,kk)
-        select id,'nik-uji','kk-uji' from hrd.karyawan where nama_lengkap=${literal(baru.nama)}
-        on conflict(karyawan_id) do update set nik=excluded.nik,kk=excluded.kk;
+      insert into hrd.karyawan_rahasia(karyawan_id,nik)
+        select id,'nik-uji' from hrd.karyawan where nama_lengkap=${literal(baru.nama)}
+        on conflict(karyawan_id) do update set nik=excluded.nik;
       update hrd.dokumen set versi_tampil_id=versi_terbaru_id,versi_konfirmasi_id=versi_terbaru_id,ikut_onboarding=true
         where drive_id=${literal("sop-" + kode)};
       commit;`);

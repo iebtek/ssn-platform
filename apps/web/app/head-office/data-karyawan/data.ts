@@ -26,22 +26,23 @@ type Kontrak = {
   hrd_status_pendaftar: [undefined, boolean];
   hrd_outlet: [undefined, Outlet[]];
   hrd_daftar_karyawan: [undefined, { karyawan: Karyawan[]; pengajuan: Pengajuan[]; sudah_impor: boolean }];
+  hrd_nama_pendaftar: [{ outlet_id: string }, { id: string; nama: string }[]];
+  hrd_gmail_pendaftar: [undefined, string | null];
   hrd_status_pengajuan: [undefined, StatusPengajuan | null];
   hrd_detail_karyawan: [{ id?: string }, Karyawan | null];
   hrd_detail_pengajuan: [{ id: string }, DetailPengajuan | null];
   hrd_buka_rahasia: [{ id: string }, Isi | null];
-  hrd_ajukan_data: [{ jenis: Pengajuan["jenis"]; outlet_id?: string; isi: Isi }, string];
+  hrd_ajukan_data: [{ jenis: Pengajuan["jenis"]; outlet_id?: string; karyawan_id?: string; isi: Isi }, string];
   hrd_periksa_pengajuan: [{ id: string; setuju: boolean; karyawan_id?: string; catatan: string }, string | null];
   hrd_ubah_karyawan: [Isi, string];
   hrd_akses_karyawan: [Isi, void];
-  hrd_impor_karyawan: [Isi[], { jumlah: number; undangan: number; perlu_dicek: number }];
 };
 
 export function rpcHrd<N extends keyof Kontrak>(nama: N, ...[data]: Kontrak[N][0] extends undefined ? [] : [Kontrak[N][0]]) {
   // Kontrak HRD disimpan di satu tempat agar tipe layar mengikuti bentuk RPC.
   const panggil = db().rpc as unknown as (
     fungsi: N, arg?: { data: Kontrak[N][0] },
-  ) => PromiseLike<{ data: Kontrak[N][1]; status: number; error: { message: string; code?: string } | null }>;
+  ) => PromiseLike<{ data: Kontrak[N][1]; status: number; error: { message: string; code?: string; details?: string } | null }>;
   return panggil.call(db(), nama, data === undefined ? undefined : { data });
 }
 
@@ -49,8 +50,8 @@ export async function hrd<N extends keyof Kontrak>(nama: N, ...input: Kontrak[N]
   const hasil = await rpcHrd(nama, ...input);
   if (hasil.error) {
     const { message, code } = hasil.error;
-    const pesan = (code === "P0001" && message !== "AKSES_DITOLAK") || code === "P15D1" ? message : pesanGalatCK(hasil.error);
-    throw new Error(pesan);
+    const pesan = (code === "P0001" && message !== "AKSES_DITOLAK") || code === "P15D1" || code === "P15E1" ? message : pesanGalatCK(hasil.error);
+    throw Object.assign(new Error(pesan), { kolom: code === "P15E1" ? hasil.error.details : undefined });
   }
   return hasil.data;
 }
