@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Check, FileImage, Send } from "lucide-react";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { Input } from "@ssn/ui/components/input";
@@ -8,10 +8,11 @@ import { Button } from "@ssn/ui/components/button";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { hrd, namaOutlet, unggahFotoKaryawan, type Isi, type Outlet, type Pengajuan } from "./data";
-import { Bagian, diri, IsianBidang, IsianHrd, rekening, type Kunci } from "./isian";
+import { Bagian, bidang, IsianBidang, IsianHrd, type Kunci } from "./isian";
+import { cekPengajuanKaryawan, diriPengajuan, kerjaPengajuan, rekeningPengajuan } from "../../../../../packages/domain/src/karyawan-pengajuan";
 
 const langkah = ["Data kerja", "Data diri", "Rekening", "Foto"];
-const kerja = ["outlet_id", "jabatan", "nama_lengkap", "nama_panggilan"] as const;
+
 
 export function FormPengajuan({ jenis, outlet, selesai, kembali, awal = {} }: {
   jenis: Pengajuan["jenis"]; outlet: Outlet[]; selesai: () => void; kembali: () => void; awal?: Isi;
@@ -19,23 +20,54 @@ export function FormPengajuan({ jenis, outlet, selesai, kembali, awal = {} }: {
   const [halaman, setHalaman] = useState(0);
   const [isian, setIsian] = useState<Isi>({});
   const [foto, setFoto] = useState<Partial<Record<"karyawan" | "ktp", File>>>({});
+  const form = useRef<HTMLElement>(null);
+  const [galatIsian, setGalatIsian] = useState<Partial<Record<Kunci, string>>>({});
   const [galat, setGalat] = useState("");
   const [sibuk, setSibuk] = useState(false);
   const daftar = jenis === "daftar_baru";
   const hubung = jenis === "hubungkan_akun";
   const judul = daftar ? "Daftar karyawan baru" : hubung ? "Hubungkan akunmu" : "Ajukan perubahan";
-  const ubah = (kunci: Kunci, nilai: string) => setIsian((v) => ({ ...v, [kunci]: nilai }));
+  const ubah = (kunci: Kunci, nilai: string) => {
+    setIsian((v) => ({ ...v, [kunci]: nilai }));
+    setGalatIsian((v) => ({ ...v, [kunci]: undefined }));
+  };
+  const nilai = { ...awal, ...isian };
+  const label = {
+    bank: nilai.jenis_rekening === "e-wallet" ? "Nama e-wallet" : "Nama bank",
+    nomor_rekening: nilai.jenis_rekening === "e-wallet" ? "Nomor e-wallet" : "Nomor rekening",
+  };
   async function lanjut() {
-    if (halaman === 0 && (hubung || daftar) && (!String(isian.nama_lengkap ?? "").trim() || !isian.outlet_id || (daftar && !isian.jabatan))) {
-      setGalat(daftar ? "Isi nama lengkap, outlet, dan jabatan." : "Isi outlet dan nama lengkap.");
+    if (hubung && (!String(isian.nama_lengkap ?? "").trim() || !isian.outlet_id)) {
+      setGalat("Isi outlet dan nama lengkap.");
       return;
     }
     setGalat("");
+    const isi = Object.fromEntries(Object.entries(isian).filter(([kunci, v]) => kunci !== "outlet_id" &&
+      (jenis !== "perubahan" || v !== (awal[kunci] ?? undefined)))
+      .map(([kunci, v]) => [kunci, typeof v === "string" ? v.trim() : v]));
+    if (!daftar && Object.hasOwn(isi, "jenis_rekening")) {
+      isi.bank = nilai.bank ?? "";
+      isi.nama_pemilik_rekening = nilai.nama_pemilik_rekening ?? "";
+    }
+    if (!hubung) {
+      const diperiksa = {
+        ...(daftar ? nilai : isi),
+        ...(daftar || foto.karyawan ? { foto: !!foto.karyawan } : {}),
+        ...(daftar || foto.ktp ? { foto_ktp: !!foto.ktp } : {}),
+      };
+      const [pertama, ...lain] = cekPengajuanKaryawan(diperiksa, daftar ? halaman : "perubahan");
+      if (pertama) {
+        setGalatIsian(Object.fromEntries([pertama, ...lain].map((k) => [
+          k, (k === "foto" || k === "foto_ktp" ? "Pilih " : "Isi ") + (label[k as keyof typeof label] ?? bidang[k]).toLowerCase() + ".",
+        ])));
+        form.current?.querySelector<HTMLElement>(`[data-kolom-pengajuan="${pertama}"] :is(input,button)`)?.focus();
+        return;
+      }
+      setGalatIsian({});
+    }
     if (daftar && halaman < 3) { setHalaman(halaman + 1); return; }
     setSibuk(true);
     try {
-      const isi = Object.fromEntries(Object.entries(isian).filter(([kunci, nilai]) => !["outlet_id"].includes(kunci) &&
-        (jenis !== "perubahan" || nilai !== (awal[kunci] ?? ""))).map(([kunci, nilai]) => [kunci, nilai === "" ? null : nilai]));
       if (foto.karyawan) isi.foto = await unggahFotoKaryawan("karyawan", foto.karyawan);
       if (foto.ktp) isi.foto_ktp = await unggahFotoKaryawan("ktp", foto.ktp);
       await hrd("hrd_ajukan_data", { jenis, outlet_id: String(isian.outlet_id ?? ""), isi });
@@ -44,16 +76,19 @@ export function FormPengajuan({ jenis, outlet, selesai, kembali, awal = {} }: {
     finally { setSibuk(false); }
   }
   const fotoIsian = <div className="grid gap-4 sm:grid-cols-2">
-    {([["karyawan","Foto karyawan"],["ktp","Foto KTP"]] as const).map(([kunci, label]) =>
-      <IsianHrd key={kunci} nama={label} anak={(id) =>
+    {([["karyawan","foto"],["ktp","foto_ktp"]] as const).map(([jenisFoto, kunci]) =>
+      <IsianHrd key={kunci} kunci={kunci} nama={bidang[kunci]} wajib={daftar} galat={galatIsian[kunci]} anak={(id, akses) =>
         <div className="grid gap-2 rounded-lg border border-dashed bg-card p-4">
           <FileImage aria-hidden className="size-5 text-muted-foreground" />
-          <Input id={id} type="file" accept="image/*" disabled={sibuk} onChange={(e) => {
-            const file = e.currentTarget.files?.[0]; setFoto((v) => ({ ...v, [kunci]: file }));
+          <Input {...akses} aria-label={bidang[kunci]} aria-required={daftar || undefined} id={id} type="file" accept="image/*" disabled={sibuk} onChange={(e) => {
+            const file = e.currentTarget.files?.[0];
+            setFoto((v) => ({ ...v, [jenisFoto]: file }));
+            setGalatIsian((v) => ({ ...v, [kunci]: undefined }));
           }} />
+          {foto[jenisFoto] && <p className="text-xs text-muted-foreground">Foto dipilih.</p>}
         </div>} />)}
   </div>;
-  const pilihan = { nilai: { ...awal, ...isian }, ubah, outlet };
+  const pilihan = { nilai, ubah, outlet, galat: galatIsian, wajib: daftar };
   if (hubung) return <div className="grid gap-4">
     <div className="space-y-1 text-center">
       <h1 className="text-2xl font-semibold tracking-tight">{judul}</h1>
@@ -69,7 +104,7 @@ export function FormPengajuan({ jenis, outlet, selesai, kembali, awal = {} }: {
     <Button type="button" className="w-full" disabled={sibuk} onClick={() => void lanjut()}>Kirim ke HRD</Button>
     <Button type="button" className="w-full" variant="outline" onClick={kembali}>Saya karyawan baru</Button>
   </div>;
-  return <section className="flex min-w-0 flex-col gap-4">
+  return <section ref={form} className="flex min-w-0 flex-col gap-4">
     <header>
       <h1 className="text-2xl font-semibold tracking-tight">{judul}</h1>
       <p className="text-sm text-muted-foreground">{daftar ? "Gmail diisi dari akun Google yang sedang masuk." : "Perubahan rekening dan NIK diperiksa HRD."}</p>
@@ -80,11 +115,13 @@ export function FormPengajuan({ jenis, outlet, selesai, kembali, awal = {} }: {
         {i < halaman ? <Check className="size-4 shrink-0 text-success-foreground" aria-hidden /> : <span>{i + 1}</span>}{label}
       </li>)}
     </ol>}
-    {daftar && halaman === 0 && <Bagian judul="Data kerja"><IsianBidang daftar={kerja} {...pilihan} /></Bagian>}
+    {daftar && halaman === 0 && <Bagian judul="Data kerja"><IsianBidang daftar={kerjaPengajuan} {...pilihan} /></Bagian>}
     {(!daftar || halaman === 1) && <Bagian judul="Data diri">
-      <IsianBidang daftar={daftar ? diri : ["nama_lengkap","nama_panggilan", ...diri]} {...pilihan} />
+      <IsianBidang daftar={daftar ? diriPengajuan : ["nama_lengkap","nama_panggilan", ...diriPengajuan]} {...pilihan} />
     </Bagian>}
-    {(!daftar || halaman === 2) && <Bagian judul="Rekening"><IsianBidang daftar={rekening} {...pilihan} /></Bagian>}
+    {(!daftar || halaman === 2) && <Bagian judul="Rekening">
+      <IsianBidang daftar={nilai.jenis_rekening ? rekeningPengajuan : ["jenis_rekening"]} {...pilihan} label={label} />
+    </Bagian>}
     {(!daftar || halaman === 3) && <Bagian judul="Foto">{fotoIsian}</Bagian>}
     {galat && <PesanInduk gagal>{galat}</PesanInduk>}
     <BilahAksi sekunder={[{ aksi: "batal", label: halaman ? "Kembali" : "Batal",

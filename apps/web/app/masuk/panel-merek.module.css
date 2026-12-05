@@ -1,0 +1,7 @@
+.pola {
+  background-image:
+    radial-gradient(circle 9px at 13px 13px, currentColor 98%, transparent),
+    radial-gradient(circle 17px at 62px 13px, currentColor 98%, transparent),
+    radial-gradient(circle 13px at 111px 13px, currentColor 98%, transparent);
+  background-size: 145px 84px;
+}

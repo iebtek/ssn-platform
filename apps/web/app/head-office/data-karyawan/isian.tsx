@@ -1,5 +1,6 @@
 "use client";
 
+import { diriPengajuan } from "../../../../../packages/domain/src/karyawan-pengajuan";
 import { useId, type ReactNode } from "react";
 import { Input } from "@ssn/ui/components/input";
 import { Card } from "../../gaya/b/_ui/card";
@@ -13,15 +14,15 @@ export const bidang = {
   nama_lengkap: "Nama lengkap", nama_panggilan: "Nama panggilan", outlet_id: "Outlet", jabatan: "Jabatan",
   tempat_lahir: "Tempat lahir", tanggal_lahir: "Tanggal lahir", alamat: "Alamat", provinsi: "Provinsi",
   kota: "Kota/Kabupaten", kode_pos: "Kode pos", jenis_kelamin: "Jenis kelamin", ukuran_seragam: "Ukuran seragam",
-  telepon: "No. HP", bank: "Bank / E-wallet", nama_pemilik_rekening: "Atas nama", nomor_rekening: "Nomor rekening",
+  telepon: "No. HP", jenis_rekening: "Jenis rekening", bank: "Bank / E-wallet", nama_pemilik_rekening: "Atas nama", nomor_rekening: "Nomor rekening",
   shopeepay: "ShopeePay", gopay: "GoPay", ovo: "OVO", nik: "NIK", kk: "No. KK", foto: "Foto karyawan",
   foto_ktp: "Foto KTP", tampil_di_web: "Tampil di Web", wajib_absen: "Wajib absen", skema_manual: "Skema manual",
   tarif_jam_khusus: "Tarif/jam khusus", setor_tunai_tetap: "Setor tunai tetap", catatan: "Catatan",
   menggantikan_id: "Menggantikan ID", tanggal_keluar: "Tanggal keluar", jenis_resign: "Jenis resign", email: "Gmail",
 } as const;
 export type Kunci = keyof typeof bidang;
-export const diri = ["tempat_lahir","tanggal_lahir","alamat","provinsi","kota","kode_pos","jenis_kelamin","ukuran_seragam","telepon","nik","kk"] as const;
-export const rekening = ["bank","nama_pemilik_rekening","nomor_rekening","shopeepay","gopay","ovo"] as const;
+export const diri = diriPengajuan;
+export const rekening = ["jenis_rekening","bank","nama_pemilik_rekening","nomor_rekening","shopeepay","gopay","ovo"] as const;
 
 export function Bagian({ judul, children }: { judul: string; children: ReactNode }) {
   return <Card className={kartuIsian + " gap-3"}>
@@ -31,28 +32,36 @@ export function Bagian({ judul, children }: { judul: string; children: ReactNode
 export function GridIsian({ children }: { children: ReactNode }) {
   return <div className="grid min-w-0 gap-3 sm:grid-cols-2">{children}</div>;
 }
-export function IsianHrd({ nama, anak, nilai, ubah, pilihan, tipe = "teks" }: {
-  nama: string; anak?: (id: string) => ReactNode; nilai?: string; ubah?: (nilai: string) => void;
+export function IsianHrd({ nama, anak, nilai, ubah, pilihan, tipe = "teks", kunci, galat, wajib }: {
+  nama: string; anak?: (id: string, akses: { "aria-invalid"?: true; "aria-describedby"?: string }) => ReactNode;
+  nilai?: string; ubah?: (nilai: string) => void;
   pilihan?: { label: string; value: string }[]; tipe?: "teks" | "tanggal";
+  kunci?: Kunci; galat?: string; wajib?: boolean;
 }) {
   const id = useId();
-  return <Field className="gap-1.5">
-    <FieldLabel htmlFor={id}>{nama}</FieldLabel>
-    {anak ? anak(id) : pilihan && ubah ? <Pilihan id={id} label={nama} value={nilai ?? ""} ubah={ubah}
+  const akses = galat ? { "aria-invalid": true as const, "aria-describedby": id + "-galat" } : {};
+  return <Field className="gap-1.5" data-kolom-pengajuan={kunci} aria-describedby={akses["aria-describedby"]}>
+    <FieldLabel htmlFor={id}>{nama}{wajib && <span aria-hidden className="text-destructive"> *</span>}</FieldLabel>
+    {anak ? anak(id, akses) : pilihan && ubah ? <Pilihan id={id} label={nama} value={nilai ?? ""} ubah={ubah}
       opsi={pilihan} placeholder={"Pilih " + nama.toLowerCase()} className={latarIsian} />
       : tipe === "tanggal" && ubah ? <div role="group" aria-label={nama}><PilihTanggal id={id} nilai={nilai ?? ""} ubah={ubah} /></div>
-      : <Input id={id} value={nilai ?? ""} onChange={(e) => ubah?.(e.target.value)} className={latarIsian} maxLength={250} />}
+      : <Input {...akses} aria-required={wajib || undefined} id={id} value={nilai ?? ""} onChange={(e) => ubah?.(e.target.value)}
+        className={latarIsian} maxLength={250} />}
+    {galat && <p id={id + "-galat"} role="alert" className="text-sm text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]">{galat}</p>}
   </Field>;
 }
-export function IsianBidang({ daftar, nilai, ubah, outlet = [] }: {
+export function IsianBidang({ daftar, nilai, ubah, outlet = [], galat, wajib, label }: {
   daftar: readonly Kunci[]; nilai: Isi; ubah: (kunci: Kunci, nilai: string) => void; outlet?: Outlet[];
+  galat?: Partial<Record<Kunci, string>>; wajib?: boolean; label?: Partial<Record<Kunci, string>>;
 }) {
   return <GridIsian>{daftar.map((kunci) => {
     const opsi = kunci === "outlet_id" ? outlet.map((l) => ({ label: namaOutlet(l), value: l.id }))
       : kunci === "jabatan" ? daftarJabatan.map((j) => ({ label: j, value: j }))
-        : kunci === "jenis_kelamin" ? ["Laki-laki", "Perempuan"].map((j) => ({ label: j, value: j })) : undefined;
-    return <IsianHrd key={kunci} nama={bidang[kunci]} nilai={String(nilai[kunci] ?? "")}
-      ubah={(teks) => ubah(kunci, teks)} pilihan={opsi} tipe={kunci === "tanggal_lahir" ? "tanggal" : "teks"} />;
+        : kunci === "jenis_kelamin" ? ["Laki-laki", "Perempuan"].map((j) => ({ label: j, value: j }))
+          : kunci === "jenis_rekening" ? [{ label: "Bank", value: "bank" }, { label: "E-wallet", value: "e-wallet" }] : undefined;
+    return <IsianHrd key={kunci} kunci={kunci} nama={label?.[kunci] ?? bidang[kunci]} nilai={String(nilai[kunci] ?? "")}
+      wajib={wajib} galat={galat?.[kunci]} ubah={(teks) => ubah(kunci, teks)} pilihan={opsi}
+      tipe={kunci === "tanggal_lahir" ? "tanggal" : "teks"} />;
   })}</GridIsian>;
 }
 export function Nilai({ data, daftar }: { data: Record<string, unknown>; daftar: readonly Kunci[] }) {
