@@ -70,9 +70,9 @@ async function pemasok() {
   }));
 }
 
-export async function masterPembelian() {
+export async function masterPembelian(mode: "pemilih" | "detail" = "pemilih") {
   const [izin, supplier, bahan, satuan, kategori] = await Promise.all([
-    izinHarga(), pemasok(), bahanCK(), satuanCK(), kategoriCK(),
+    izinHarga(), pemasok(), bahanCK(), satuanCK(), mode === "pemilih" ? kategoriCK() : [],
   ]);
   const namaKategori = new Map(kategori.map((k) => [k.id, k.nama]));
   return {

@@ -1,0 +1,9 @@
+# DEV P14x · Investigasi bilah aksi
+
+Percobaan pertama CI 47475578920 pada Chromium 1280 mencatat nol bilah dengan tindakan di P12h, termasuk saat retry. Percobaan kedua pada WebKit 360 menunjukkan P4 kehabisan waktu lima detik saat langsung membuka Faktur Draf lalu mencari bilah untuk Hapus. Percobaan berikutnya berhenti pada aksi Buat Faktur Pembelian. Log juga menunjukkan P7f gagal menunggu bilah dari URL detail. Kegagalan sementara P12h, P3, P5, dan P6k mencakup pemeriksaan nilai Catatan, form, atau pemilih, sehingga gejalanya lebih luas daripada bilah. Runner memulai kedua percobaan dengan tiga worker dan mencatat beban satu menit 6,27 dan 3,15. Beban saat tes yang gagal tidak tercatat.
+
+`BilahAksi` merender wadah dan tombol dalam render React yang sama. Efek `matchMedia` hanya menutup menu **Lainnya** yang sedang terbuka saat layar melebar. Pada PO dan Faktur, bilah baru ada setelah layar detail dimuat. Pemuatan tersebut sebelumnya ikut menunggu kategori bahan dalam `masterPembelian`, padahal kategori hanya digunakan oleh pemilih barang. Jika permintaan kategori gagal, pemuatan detail juga gagal dan seluruh bilah hilang. Build baseline mereproduksi gejala itu dengan respons 503 khusus `ck_kategori` di WebKit 360.
+
+Pemuatan data mode detail kini mengambil izin harga, pemasok, bahan, dan satuan. Buka detail dari tautan langsung, lihat dari daftar, dan cetak atau kirim dari daftar memakai mode itu. Form tambah dan ubah tetap mengambil kategori untuk pemilih. Tidak ada penambahan timeout atau retry. Tes P14x mengecek tindakan dan nama bahan pada detail PO maupun Faktur dengan endpoint kategori gagal.
+
+Reproduksi membuktikan adanya ketergantungan aplikasi yang tidak diperlukan. Data yang tersedia dari CI tidak menunjukkan endpoint mana yang terlambat, sehingga penyebab setiap kegagalan di enam spes belum bisa disamakan.
