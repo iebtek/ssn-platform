@@ -26,3 +26,9 @@ Isian Harga dipakai di tabel laptop mengikuti mockup dengan lebar 96 px dan rata
 Tangkapan banding layar 1–7 diambil ulang. Layar 6 memakai foto kol fiktif hasil ImageGen dari `tests/fixtures/p14z-foto-barang.jpg`. Playwright menunggu foto barang selesai dimuat sebelum mengambil tangkapan.
 
 Typecheck, lint, unit, dan build Webpack lulus. Playwright Finance lulus 30 skenario di Chromium 360/1280 dan WebKit 360, serta melewati tiga skenario tanpa penyedia di mode Contoh. Penjaga bilah lulus 46/46 di Chromium 360/1280.
+
+### Warna Selisih (Rp)
+
+Nilai turun dan “cocok” mengikuti token sukses, sedangkan nilai naik mengikuti token destruktif. Pemeriksaan browser mencakup nilai negatif di baris dan Total tabel serta kartu HP. Tangkapan banding layar 3 dan 6 diperbarui. Layar 4 menggunakan contoh selisih naik dan cocok, sehingga tidak terpengaruh.
+
+Typecheck, lint, unit, dan build Webpack lulus. Playwright Finance lulus 30 skenario di Chromium 360/1280 dan WebKit 360. Tiga skenario tanpa penyedia dilewati di mode Contoh.

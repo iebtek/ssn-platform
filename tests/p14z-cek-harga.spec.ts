@@ -153,6 +153,10 @@ test("P14z · tanpa PO perlu dicek dan masuk kartu serta filter Tanpa nota", asy
   await expect(harga(page, uji.nama)).toHaveValue("9.000");
   await harga(page, uji.nama).fill("8500");
   await page.getByLabel(/^Alasan \(/).fill("Harga pasar uji");
+  const turun = page.getByText("−Rp5.000", { exact: true }).filter({ visible: true });
+  const jumlahSelisih = page.viewportSize()!.width >= 640 ? 2 : 1;
+  await expect(turun).toHaveCount(jumlahSelisih);
+  for (let i = 0; i < jumlahSelisih; i++) await expect(turun.nth(i)).toHaveClass(/\btext-success-foreground\b/);
   const fotoBarang = tombol(page, "Perbesar foto barang diterima 1").locator("img");
   await expect.poll(() => fotoBarang.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await banding(page, info, 6);
@@ -193,7 +197,7 @@ test("P14z · perbandingan nota di tabel, AI kurang yakin, dan edit Siap dibayar
   await page.route("**/rest/v1/rpc/ck_rincian_cek_nota", (route) => route.fulfill({ json: baca }));
   await page.goto(daftar + "?cek=" + id);
   await expect(harga(page, "Kencur")).toHaveValue("45.000");
-  await expect(page.getByText("+Rp25.000", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("+Rp25.000", { exact: true }).filter({ visible: true }).first()).toHaveClass(/\btext-destructive\b/);
   await expect(bilah(page)).toContainText("Rp309.000");
   const lebar = page.viewportSize()!.width;
   if (lebar >= 640) {
@@ -235,6 +239,6 @@ test("P14z · perbandingan nota di tabel, AI kurang yakin, dan edit Siap dibayar
   await expect(bilah(page)).toHaveCount(0);
   await harga(page, "Gula Pasir").fill("15500");
   await page.getByLabel(/^Alasan \(/).fill("Diskon supplier, nota salah tulis");
-  await expect(page.getByText("−Rp5.000", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("−Rp5.000", { exact: true }).filter({ visible: true }).first()).toHaveClass(/\btext-success-foreground\b/);
   await banding(page, info, 3);
 });

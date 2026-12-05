@@ -111,7 +111,8 @@ function Pemeriksaan({ id }: { id: string }) {
     ? data.baris.reduce((sum, b) => sum + selisih(b)!, 0) : null;
   const ralat = (b: Baris) => nilai(b) !== null && perluAlasanHarga(nilai(b)!, dasar(b), hargaNota(b));
   const sel = (angka: number | null) => <span className={angka === null ? undefined : angka === 0
-    ? "text-success-foreground" : "font-semibold text-destructive"}>{angka === 0 ? "cocok" : nilaiSelisih(angka)}</span>;
+    ? "text-success-foreground" : angka < 0 ? "font-semibold text-success-foreground" : "font-semibold text-destructive"}>
+    {angka === 0 ? "cocok" : nilaiSelisih(angka)}</span>;
   function isianHarga(b: Baris) {
     return <InputAngka aria-label={"Harga dipakai " + b.nama} desimal={3} disabled={sibuk || !bisaEdit}
       className={"w-full text-right tabular-nums sm:ml-auto sm:w-24 " + (nilai(b) !== bawaan(b) ? "border-primary" : "")}
