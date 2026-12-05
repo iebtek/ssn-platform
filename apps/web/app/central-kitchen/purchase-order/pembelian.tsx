@@ -116,7 +116,6 @@ function usePembelian({
 }) {
   const router = useRouter();
   const akses = useAkses();
-  const lihatKartuTanpaNota = akses.status === "aktif" && ["owner", "purchasing"].includes(akses.peran);
   const kelolaPembelian = akses.status === "aktif" && bolehKelolaPembelian(akses.peran);
   const faktur = jenis === "faktur";
   const alamatDaftar = faktur ? "/central-kitchen/faktur-pembelian/" : "/central-kitchen/purchase-order/";
@@ -296,9 +295,9 @@ function usePembelian({
     let timer: number;
     async function periksa() {
       if (!document.hidden && !kunci.current) await segarkanNota(() => aktif);
-      if (aktif) timer = window.setTimeout(() => void periksa(), 2000);
+      if (aktif) timer = window.setTimeout(() => void periksa(), 3000);
     }
-    timer = window.setTimeout(() => void periksa(), 1500);
+    timer = window.setTimeout(() => void periksa(), 3000);
     return () => { aktif = false; window.clearTimeout(timer); };
   }, [adaMenungguNota]);
 
@@ -600,10 +599,10 @@ function usePembelian({
     setDialog("");
     setGalat(berikut.length < pilihan.length ? "Sebagian barang yang dipilih sudah tidak tersedia." : "");
   }
-  function field(label: string, id: string, control: ReactNode) {
+  function field(label: string, id: string, control: ReactNode, wajib = false) {
     return (
       <Field className="min-w-0">
-        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        <FieldLabel htmlFor={id}>{label}{wajib && <span aria-hidden className="text-destructive">*</span>}</FieldLabel>
         {control}
         {galat && lokasiGalat === id && <p className="text-sm text-destructive">{galat}</p>}
       </Field>
@@ -809,6 +808,8 @@ function usePembelian({
     isian: {
     alasan, asalPO, baca, barangAktif, baris, batal, buatFaktur,
     kirimWA, tambahFotoNota, hapusFotoNota, pilihTanpaNota, notaAktif, kelolaPembelian, memprosesFoto,
+    bolehKonfirmasiTambahan: akses.status === "aktif" && ["owner", "manager", "inventory"].includes(akses.peran),
+    segarkanFaktur: () => setVersiSegar((v) => v + 1),
     batalEdit: () => {
       const tersimpan = data?.daftar.find((d) => d.id === dok.id);
       if (tersimpan) buka(tersimpan, "lihat");
@@ -827,7 +828,7 @@ function usePembelian({
     },
     aksiMuat, baru, buka, calon, data, galat, galatMuat, id,
     jenis, judul, kembaliKe, kolomBarang, labelKembali, layar, menyegarkan,
-    pembungkus, poAwal, sibuk, status, umpan, muatFaktur, kelolaPembelian, lihatKartuTanpaNota,
+    pembungkus, poAwal, sibuk, status, umpan, muatFaktur, kelolaPembelian,
   };
 }
 
@@ -838,7 +839,7 @@ function LayarPembelian(props: Parameters<typeof usePembelian>[0]) {
     isian,
     aksiMuat, baru, buka, calon, data, galat, galatMuat, id,
     jenis, judul, kembaliKe, kolomBarang, labelKembali, layar, menyegarkan,
-    pembungkus, poAwal, sibuk, status, umpan, muatFaktur, kelolaPembelian, lihatKartuTanpaNota,
+    pembungkus, poAwal, sibuk, status, umpan, muatFaktur, kelolaPembelian,
   } = usePembelian(props);
   if ((id !== null || poAwal !== null) && !data) {
     return (
@@ -877,7 +878,6 @@ function LayarPembelian(props: Parameters<typeof usePembelian>[0]) {
           sibuk={sibuk}
           muatFaktur={muatFaktur}
           kelolaPembelian={kelolaPembelian}
-          lihatKartuTanpaNota={lihatKartuTanpaNota}
         />
       </div>
       {aksiMuat?.sibuk && aksiMuat.kerangka && <KerangkaMuat kolom={kolomBarang} />}

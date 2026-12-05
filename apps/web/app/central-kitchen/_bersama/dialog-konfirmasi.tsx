@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@ssn/ui/components/button";
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -10,6 +10,27 @@ import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 
 const tombolMerah = "bg-red-900 text-background hover:bg-red-800 dark:bg-red-300 dark:hover:bg-red-200";
+
+export function useBatalUbah() {
+  const [buang, isiBuang] = useState<(() => void) | null>(null);
+  const batal = (berubah: boolean, selesai: () => void) => {
+    if (berubah) isiBuang(() => selesai);
+    else selesai();
+  };
+  const dialog = <AlertDialog open={!!buang} onOpenChange={(buka) => { if (!buka) isiBuang(null); }}>
+    <AlertDialogContent>
+      <AlertDialogHeader>
+        <AlertDialogTitle>Buang perubahan?</AlertDialogTitle>
+        <AlertDialogDescription>Angka dan isian yang belum disimpan akan hilang.</AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel>Lanjut mengubah</AlertDialogCancel>
+        <Button type="button" onClick={() => { isiBuang(null); buang?.(); }}>Buang</Button>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>;
+  return { batal, dialog };
+}
 
 type Konfirmasi = {
   open: boolean;

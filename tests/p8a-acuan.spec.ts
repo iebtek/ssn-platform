@@ -254,9 +254,9 @@ ujiOwner("Owner melihat daftar, detail, dan tata letak draf Acuan Produksi", asy
   await expect(page.getByRole("checkbox", { name: "Menyusut [Contoh] Kulit Ayam" })).toBeChecked();
   await expect(page.getByRole("table", { name: "Kemasan jual" }).getByText("Rp9.600")).toBeVisible();
   const bilah = page.locator("footer[aria-label='Aksi acuan']");
-  await expect(bilah.locator("button[data-aksi]")).toHaveText(["Hapus", "Cetak", "Simpan Draf", "Aktifkan"]);
+  await expect(bilah.locator("button[data-aksi]")).toHaveText(["Hapus", "Cetak", "Batal", "Simpan Draf", "Aktifkan"]);
   for (const [nama, ikon] of [
-    ["Hapus", "trash-2"], ["Cetak", "printer"], ["Simpan Draf", "save"], ["Aktifkan", "check"],
+    ["Hapus", "trash-2"], ["Cetak", "printer"], ["Batal", "x"], ["Simpan Draf", "save"], ["Aktifkan", "check"],
   ]) {
     const gambar = bilah.locator("button[data-aksi]").filter({ hasText: nama }).locator("svg");
     await expect(gambar).toHaveCount(1);
@@ -402,7 +402,7 @@ ujiOwner("Owner mengelola kategori, menyimpan Sub Produk, dan menghapus draf bar
   await tombol(page, "Acuan Baru").click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByText("Nomor otomatis saat disimpan")).toBeVisible();
-  await expect(bilah.locator("button[data-aksi]")).toHaveText(["Simpan Draf", "Aktifkan"]);
+  await expect(bilah.locator("button[data-aksi]")).toHaveText(["Batal", "Simpan Draf", "Aktifkan"]);
   await bukti(page, info, "acuan-baru");
   await page.getByLabel("Nama produk").fill(" [contoh] minyak bawang ");
   await tombol(page, "Simpan Draf").click();

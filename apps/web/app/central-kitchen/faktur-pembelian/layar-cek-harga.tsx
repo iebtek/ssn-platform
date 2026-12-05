@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, RotateCw } from "lucide-react";
+import { ArrowLeft, RotateCw, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { bolehKelolaPembelian, labelPeran, type Peran } from "@ssn/domain/peran";
 import { formatNumber, hargaDasar, hargaDipakai, parseNonNegativeNumber, perluAlasanHarga, selisihHargaRupiah } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
-import { Input } from "../../gaya/b/_ui/input";
+import { Textarea } from "../../gaya/b/_ui/textarea";
 import { useAkses } from "../../masuk/sesi";
 import { useJejakDetail } from "../../_kerangka/workspace-shell";
 import { AngkaBilah } from "../_bersama/angka-bilah";
@@ -20,6 +20,9 @@ import { GalatMuat, GarisMemuat } from "../_bersama/muat";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../_bersama/tabel-dasar";
 import { GaleriNota } from "./foto-nota";
 import { LencanaPembayaran, LencanaTanpaNota } from "./lencana-pembayaran";
+import { ProgresNota } from "./progres-nota";
+import { TambahanNota } from "./barang-luar-po";
+import { useBatalUbah } from "../_bersama/dialog-konfirmasi";
 import { bacaNota, nilaiSelisih, rpcNota, type RincianCekNota } from "./data-nota";
 
 const daftar = "/central-kitchen/faktur-pembelian/";
@@ -31,7 +34,15 @@ const angkaTabel = (nilai: number | null) => nilai == null ? "—" : formatNumbe
 type Baris = RincianCekNota["baris"][number];
 const hargaNota = (b: Baris) => b.nota?.hargaNota ?? null;
 const jumlahNota = (b: Baris) => b.nota?.jumlahNota ?? null;
-const beda = (b: Baris) => b.nota?.hargaBeda || hargaNota(b) !== b.harga || jumlahNota(b) !== b.jumlah;
+const hargaPembandingNota = (b: Baris) => b.nota?.satuanBeda ? null : hargaNota(b);
+const jumlahBeda = (b: Baris) => b.luarPO !== "menunggu" && !b.nota?.satuanBeda && jumlahNota(b) !== null && jumlahNota(b) !== b.jumlah;
+const tandaNota = (b: Baris) => [
+  b.luarPO === "menunggu" ? "Di luar PO · menunggu konfirmasi Inventory" : b.luarPO ? "Di luar PO" : null,
+  b.nota?.tidakAdaDiNota ? "Tidak ada di nota" : b.nota?.tidakTerbaca ? "Tidak terbaca" : null,
+  jumlahBeda(b) ? "Nota " + jumlah(jumlahNota(b), b.satuan) + " · diterima " + jumlah(b.jumlah, b.satuan) : null,
+  b.nota?.satuanBeda ? "Satuan nota beda" + (b.nota.satuanNota ? " (" + b.nota.satuanNota + ")" : "") : null,
+  (b.nota?.jumlahBarisNota ?? 0) > 1 ? b.nota!.jumlahBarisNota + " baris di nota, digabung" : null,
+].filter((tanda): tanda is string => tanda !== null);
 const pesanBaca = {
   kunci_kosong: "AI belum aktif: kunci AI belum dipasang.",
   foto_gagal: "Foto nota tidak bisa dibuka. Unggah ulang fotonya.",
@@ -54,17 +65,21 @@ function Pemeriksaan({ id }: { id: string }) {
   const [harga, isiHarga] = useState<Record<string, string>>({});
   const [alasan, isiAlasan] = useState("");
   const [pesan, setPesan] = useState("");
+  const [pesanTambahan, isiPesanTambahan] = useState("");
   const [galatSimpan, setGalatSimpan] = useState("");
+  const batalUbah = useBatalUbah();
   const versi = useRef({ saat: 0 });
-  const muat = useCallback(async () => {
+  const muat = useCallback(async (simpanIsian = false) => {
     const saat = ++versi.current.saat;
     try {
       const cek = await rpcNota("ck_rincian_cek_nota", { id }) as RincianCekNota;
       if (versi.current.saat === saat) {
         setData(cek);
         setGalat("");
-        isiHarga({});
-        isiAlasan("");
+        if (!simpanIsian) {
+          isiHarga({});
+          isiAlasan("");
+        }
       }
     } catch (error) {
       if (versi.current.saat === saat) setGalat(error instanceof Error ? error.message : "Faktur tidak dapat dibuka.");
@@ -78,7 +93,7 @@ function Pemeriksaan({ id }: { id: string }) {
   }, [muat]);
   useEffect(() => {
     if (data?.status !== "menunggu_baca") return;
-    const interval = window.setInterval(() => void muat(), 4000);
+    const interval = window.setInterval(() => { if (!document.hidden) void muat(); }, 3000);
     return () => window.clearInterval(interval);
   }, [data?.status, muat]);
 
@@ -86,42 +101,79 @@ function Pemeriksaan({ id }: { id: string }) {
     <Link href={daftar} className="w-fit text-sm">Kembali ke Faktur Pembelian</Link></>;
 
   const dapatCek = data.status === "perlu_cek";
+  const menunggu = data.status === "menunggu_baca";
   const kurangYakin = !data.contoh && data.penyebab === "yakin_rendah";
   const tandai = (b: Baris) => kurangYakin && (hargaNota(b) !== null || jumlahNota(b) !== null);
   const ulang = dapatCek && (kurangYakin || data.alasan === "Nota belum terbaca");
+  const belumCocok = data.baris.filter((b) => b.nota?.tidakAdaDiNota || b.nota?.tidakTerbaca).length + (data.barangLuar?.length ?? 0);
   const pesanStatus = data.contoh
     ? "Mode Contoh: hasil baca dibuat otomatis, bukan dari foto. AI sungguhan aktif setelah kunci AI dipasang."
     : kurangYakin ? pesanBaca.yakin_rendah
-      : ulang ? (data.penyebab && pesanBaca[data.penyebab]) || "Nota belum terbaca." : null;
+      : ulang ? (data.penyebab && pesanBaca[data.penyebab]) || "Nota belum terbaca."
+        : data.penyebab === "berhasil" && belumCocok ? "Nota terbaca. " + belumCocok + " barang belum cocok dengan Faktur, cek manual." : null;
   const siap = data.status === "siap_bayar";
   const bisaEdit = dapatCek || siap;
   const tanpaNota = !!data.alasanTanpaNota;
+  const diterima = data.baris.filter((b) => b.luarPO !== "menunggu");
+  const barangMenunggu = data.baris.filter((b) => b.luarPO === "menunggu");
+  const adaMenunggu = barangMenunggu.length > 0;
   const labelHarga = data.po ? "Harga PO" : "Harga Faktur";
-  const dasar = (b: Baris) => hargaDasar(b.harga, b.hargaPO);
-  const bawaan = (b: Baris) => hargaDipakai(b.harga, b.hargaPO, hargaNota(b), siap);
+  const dasar = (b: Baris) => b.luarPO ? null : hargaDasar(b.harga, b.hargaPO);
+  const bawaan = (b: Baris) => b.luarPO ? b.harga : hargaDipakai(b.harga, b.hargaPO, hargaPembandingNota(b), siap);
   const isian = (b: Baris) => harga[b.id] ?? (bawaan(b) == null ? "" : formatNumber(bawaan(b)!));
   const nilai = (b: Baris) => parseNonNegativeNumber(isian(b)) ?? null;
   const diubah = data.baris.some((b) => nilai(b) !== bawaan(b));
   const selisih = (b: Baris) => selisihHargaRupiah(nilai(b), dasar(b), b.jumlah);
-  const total = (harga: (b: Baris) => number | null, qty: (b: Baris) => number | null = (b) => b.jumlah) =>
-    data.baris.every((b) => harga(b) !== null && qty(b) !== null)
-      ? data.baris.reduce((sum, b) => sum + Math.round(harga(b)! * qty(b)!), 0) : null;
+  const total = (harga: (b: Baris) => number | null, qty: (b: Baris) => number | null = (b) => b.jumlah,
+    baris = diterima) => baris.every((b) => harga(b) !== null && qty(b) !== null)
+      ? baris.reduce((sum, b) => sum + Math.round(harga(b)! * qty(b)!), 0) : null;
   const totalDipakai = total(nilai);
-  const totalSelisih = data.baris.every((b) => selisih(b) !== null)
-    ? data.baris.reduce((sum, b) => sum + selisih(b)!, 0) : null;
-  const ralat = (b: Baris) => nilai(b) !== null && perluAlasanHarga(nilai(b)!, dasar(b), hargaNota(b));
+  const barisDasar = diterima.filter((b) => !b.luarPO);
+  const totalSelisih = barisDasar.every((b) => selisih(b) !== null)
+    ? barisDasar.reduce((sum, b) => sum + selisih(b)!, 0) : null;
+  const ralat = (b: Baris, ambilPO = false) => {
+    if (ambilPO) return jumlahBeda(b) || b.nota?.satuanBeda === true;
+    const harga = nilai(b);
+    if (harga === null) return false;
+    return perluAlasanHarga(harga, dasar(b), hargaPembandingNota(b), { jumlahBeda: jumlahBeda(b), satuanBeda: b.nota?.satuanBeda });
+  };
+  const selisihJumlah = data.baris.filter(jumlahBeda).map((b) => {
+    const delta = jumlahNota(b)! - b.jumlah;
+    const nilai = hargaNota(b);
+    return "Nota menagih " + jumlah(Math.abs(delta), b.satuan) + " " + b.nama +
+      (delta > 0 ? " lebih banyak" : " lebih sedikit") + " dari yang diterima" +
+      (nilai === null ? "." : " (" + rupiah(Math.abs(delta * nilai)) + ").");
+  });
+  const totalNota = data.totalNota ?? total(hargaNota, jumlahNota);
+  const tandaBaris = (b: Baris) => tandaNota(b).map((tanda) =>
+    <span key={tanda} className="w-fit rounded bg-warning px-1.5 py-0.5 text-xs text-warning-foreground">{tanda}</span>);
   const sel = (angka: number | null) => <span className={angka === null ? undefined : angka === 0
     ? "text-success-foreground" : angka < 0 ? "font-semibold text-success-foreground" : "font-semibold text-destructive"}>
     {angka === 0 ? "cocok" : nilaiSelisih(angka)}</span>;
   function isianHarga(b: Baris) {
-    return <InputAngka aria-label={"Harga dipakai " + b.nama} desimal={3} disabled={sibuk || !bisaEdit}
+    return <InputAngka aria-label={"Penyesuaian Harga " + b.nama} desimal={3} disabled={sibuk || !bisaEdit}
       className={"w-full text-right tabular-nums sm:ml-auto sm:w-24 " + (nilai(b) !== bawaan(b) ? "border-primary" : "")}
       value={isian(b)} ubah={(isi) => { isiHarga((lama) => ({ ...lama, [b.id]: isi })); setGalatSimpan(""); }} />;
   }
   function batalEdit() {
-    isiHarga({});
-    isiAlasan("");
+    batalUbah.batal(diubah || !!alasan.trim(), () => router.push(detail));
+  }
+  async function tambahBarang(indeks: number, bahanId: string) {
+    if (!data || sibuk) return;
+    if (!alasan.trim()) {
+      setGalatSimpan("Isi alasan menambahkan barang di luar PO.");
+      document.getElementById("alasan-cek-harga")?.focus();
+      return;
+    }
+    setSibuk(true);
     setGalatSimpan("");
+    try {
+      await rpcNota("ck_tambah_barang_luar_po", { id, upaya: data.upaya, indeks, bahan_id: bahanId, alasan });
+      isiPesanTambahan("Barang ditambahkan dari nota. Faktur menunggu Inventory mengonfirmasi jumlah yang diterima.");
+      await muat(true);
+    } catch (error) {
+      setGalatSimpan(error instanceof Error ? error.message : "Barang belum ditambahkan.");
+    } finally { setSibuk(false); }
   }
   async function simpan(keputusan: "setujui" | "ubah") {
     if (!data || sibuk) return;
@@ -130,17 +182,18 @@ function Pemeriksaan({ id }: { id: string }) {
       setGalatSimpan("Isi harga yang benar untuk setiap barang.");
       return;
     }
-    if (ubah && data.baris.some(ralat) && !alasan.trim()) {
+    if (data.baris.some((b) => ralat(b, !ubah)) && !alasan.trim()) {
       setGalatSimpan(tanpaNota ? "Isi alasan jika harga berbeda dari " + (data.po ? "PO." : "Faktur.")
-        : "Isi alasan jika harga berbeda dari nota.");
+        : data.baris.some((b) => jumlahBeda(b) || b.nota?.satuanBeda)
+          ? "Isi alasan jika jumlah atau satuan nota berbeda." : "Isi alasan jika harga berbeda dari nota.");
       return;
     }
     setSibuk(true);
     setGalatSimpan("");
     try {
       await rpcNota("ck_putuskan_harga_nota", { id, upaya: data.upaya, revisi: data.revisi,
-        keputusan, harga: Object.fromEntries(data.baris.map((b) => [b.id, nilai(b)])), alasan: ubah ? alasan : null });
-      setPesan("Harga Faktur tersimpan. Faktur siap dibayar.");
+        keputusan, harga: Object.fromEntries(data.baris.map((b) => [b.id, nilai(b)])), alasan });
+      setPesan(adaMenunggu ? "Harga Faktur tersimpan. Menunggu konfirmasi Inventory." : "Harga Faktur tersimpan. Faktur siap dibayar.");
       window.dispatchEvent(new Event("ssn:mutasi-ck"));
       await muat();
     } catch (error) {
@@ -175,6 +228,10 @@ function Pemeriksaan({ id }: { id: string }) {
       </header>
       {galat && <GalatMuat galat={galat} coba={muat} ulangGalatBiasa />}
       {pesan && <p role="status" className="rounded-lg border bg-success p-3 text-success-foreground">{pesan}</p>}
+      {pesanTambahan && <p role="status" className="rounded-lg bg-warning p-3 text-warning-foreground">{pesanTambahan}</p>}
+      {!!data.barangDitolak?.length && <p className="rounded-lg border bg-muted p-3">
+        Tidak diterima Inventory: {data.barangDitolak.map((nama, i) => <span key={nama + i} className="block">{nama}</span>)}
+      </p>}
       {pesanStatus && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-warning p-3 text-warning-foreground">
         <p>{pesanStatus}</p>
         {ulang &&
@@ -185,30 +242,33 @@ function Pemeriksaan({ id }: { id: string }) {
           : "Faktur tanpa nota dan tanpa PO: harga diketik Inventory. Cek dengan harga pasar, lalu Simpan harga."}
       </p>}
       {siap && !tanpaNota && !pesanStatus && <p className="rounded-lg border bg-success p-3 text-success-foreground">
-        Harga masih bisa diubah di kolom Harga dipakai selama Faktur belum dibayar.
+        Harga masih bisa diubah di kolom Penyesuaian Harga selama Faktur belum dibayar.
       </p>}
       <div className="grid min-w-0 items-start gap-4 max-sm:contents lg:grid-cols-[calc(var(--spacing)*64)_minmax(0,1fr)]">
         <GaleriNota foto={data.foto} besar barang={tanpaNota} />
-        <div className="min-w-0 sm:overflow-hidden sm:rounded-lg sm:border sm:bg-card">
+        {menunggu ? <ProgresNota id={id} foto={data.foto.length} /> : <div className="min-w-0 sm:overflow-hidden sm:rounded-lg sm:border sm:bg-card">
           <div className="hidden sm:block">
             <Table aria-label="Perbandingan harga nota">
               <TableHeader className="bg-muted"><TableRow>
-                {["Barang", "Diterima", ...(!tanpaNota ? ["Jml nota"] : []), labelHarga, "Harga nota", "Harga dipakai", "Selisih (Rp)"].map((label, i) =>
+                {["Barang", "Diterima", ...(!tanpaNota ? ["Jml di Nota"] : []), labelHarga, "Harga nota", "Penyesuaian Harga", "Selisih dari " + (data.po ? "PO" : "Faktur") + " (Rp)"].map((label, i) =>
                   <TableHead key={label} scope="col" angka={i > 0}>{label}</TableHead>)}
               </TableRow></TableHeader>
-              <TableBody>{data.baris.map((b) => <TableRow key={b.id} className={!tanpaNota && beda(b) ? "bg-warning/60" : undefined}>
-                <TableCell className="font-medium">{b.nama}</TableCell>
-                <TableCell angka>{jumlah(b.jumlah, b.satuan)}</TableCell>
-                {!tanpaNota && <TableCell angka>{jumlah(jumlahNota(b), b.satuan)}</TableCell>}
+              <TableBody>{data.baris.map((b) => <TableRow key={b.id}
+                className={b.nota?.hargaBeda ? "bg-destructive/10" : tandaNota(b).length ? "bg-warning/60" : undefined}>
+                <TableCell className="font-medium"><div className="grid gap-1">{b.nama}{tandaBaris(b)}</div></TableCell>
+                <TableCell angka>{jumlah(b.luarPO === "menunggu" ? null : b.jumlah, b.satuan)}</TableCell>
+                {!tanpaNota && <TableCell angka>{jumlah(jumlahNota(b), b.nota?.satuanNota ?? b.satuan)}</TableCell>}
                 <TableCell angka>{angkaTabel(dasar(b))}</TableCell>
                 <TableCell angka>{tanpaNota ? "Tanpa nota" : angkaTabel(hargaNota(b))}
+                  {b.nota?.satuanBeda && hargaNota(b) !== null && "/" + b.nota.satuanNota}
                   {tandai(b) && <span className="block text-xs text-muted-foreground">Cek manual</span>}
-                  {!tanpaNota && hargaNota(b) === null && <span className="block text-xs text-muted-foreground">Tidak terbaca</span>}
+                  {!tanpaNota && hargaNota(b) === null && !b.nota?.tidakAdaDiNota && !b.nota?.tidakTerbaca &&
+                    <span className="block text-xs text-muted-foreground">Tidak terbaca</span>}
                 </TableCell>
                 <TableCell angka>{isianHarga(b)}</TableCell><TableCell angka>{sel(selisih(b))}</TableCell>
               </TableRow>)}
                 <TableRow className="font-semibold"><TableCell colSpan={tanpaNota ? 2 : 3}>Total</TableCell>
-                  <TableCell angka>{angkaTabel(total(dasar))}</TableCell><TableCell angka>{tanpaNota ? null : angkaTabel(total(hargaNota, jumlahNota))}</TableCell>
+                  <TableCell angka>{angkaTabel(total(dasar, undefined, barisDasar))}</TableCell><TableCell angka>{tanpaNota ? null : angkaTabel(totalNota)}</TableCell>
                   <TableCell angka>{angkaTabel(totalDipakai)}</TableCell><TableCell angka>{sel(totalSelisih)}</TableCell>
                 </TableRow>
               </TableBody>
@@ -217,35 +277,55 @@ function Pemeriksaan({ id }: { id: string }) {
           <ul aria-label="Perbandingan harga nota" className="divide-y border-y sm:hidden">
             {data.baris.map((b) => <li key={b.id} className="grid gap-1.5 py-3">
               <div className="flex items-start justify-between gap-2 text-sm">
-                <strong>{b.nama} · {jumlah(b.jumlah, b.satuan)}</strong>{sel(selisih(b))}
+                <strong>{b.nama} · {jumlah(b.luarPO === "menunggu" ? null : b.jumlah, b.satuan)}</strong>{sel(selisih(b))}
               </div>
               <p className="text-sm text-muted-foreground">{data.po ? "PO" : "Faktur"} {rupiah(dasar(b))} · {tanpaNota
-                ? "Tanpa nota" : hargaNota(b) === null ? "Nota tidak terbaca" : "nota " + rupiah(hargaNota(b)) + "/" + b.satuan}</p>
-              {!tanpaNota && (jumlahNota(b) !== b.jumlah || tandai(b)) && <p className="text-xs">Jumlah nota {jumlah(jumlahNota(b), b.satuan)}</p>}
+                ? "Tanpa nota" : b.nota?.tidakAdaDiNota ? "Tidak ada harga nota" : hargaNota(b) === null ? "Nota tidak terbaca"
+                  : "nota " + rupiah(hargaNota(b)) + "/" + (b.nota?.satuanNota ?? b.satuan)}</p>
+              {tandaBaris(b)}
               {tandai(b) && <p className="text-xs text-muted-foreground">Cek manual</p>}
-              <label className="grid gap-1 text-xs text-muted-foreground">Harga dipakai · Rp/{b.satuan}{isianHarga(b)}</label>
+              <label className="grid gap-1 text-xs text-muted-foreground">Penyesuaian Harga · Rp/{b.satuan}{isianHarga(b)}</label>
             </li>)}
           </ul>
+          {!tanpaNota && totalNota !== null && totalDipakai !== null && totalNota !== totalDipakai && <div
+            className="m-3 flex items-start gap-2 rounded-lg border bg-card p-3 text-sm">
+            <TriangleAlert aria-hidden className="size-4 shrink-0 text-warning-foreground" />
+            <div><strong>Total nota {rupiah(totalNota)} · Total bayar {rupiah(totalDipakai)}.</strong>
+              {selisihJumlah.length > 0 && <p>{selisihJumlah.join(" ")} Yang dibayar tetap jumlah diterima.</p>}</div>
+          </div>}
+          {dapatCek && !!data.barangLuar?.length &&
+            <TambahanNota baris={data.barangLuar} sibuk={sibuk} tambah={(indeks, bahanId) => void tambahBarang(indeks, bahanId)} />}
           {bisaEdit && <label className="mt-3 grid gap-1.5 text-sm font-medium sm:px-4 sm:pb-3">
-            <span>Alasan <span className="font-normal text-muted-foreground">(wajib bila Harga dipakai beda dari {tanpaNota ? data.po ? "PO" : "harga Faktur" : "harga nota"})</span></span>
-            <Input value={alasan} disabled={sibuk} onChange={(e) => isiAlasan(e.target.value)} placeholder="Contoh: supplier salah tulis, sudah konfirmasi" />
+            <span>Alasan {data.baris.some((b) => ralat(b)) && <span className="text-destructive" aria-hidden>* </span>}
+              <span id="petunjuk-alasan-cek-harga" className="font-normal text-muted-foreground">(wajib bila Penyesuaian Harga beda dari {tanpaNota ? data.po ? "PO" : "harga Faktur" : "harga nota, atau jumlah di nota beda"})</span></span>
+            <Textarea id="alasan-cek-harga" aria-label="Alasan" aria-describedby="petunjuk-alasan-cek-harga"
+              rows={3} className="field-sizing-fixed min-h-0 bg-background dark:bg-background"
+              required={data.baris.some((b) => ralat(b))} value={alasan} disabled={sibuk} onChange={(e) => isiAlasan(e.target.value)}
+              placeholder="Contoh: supplier salah tulis, sudah konfirmasi" />
             {galatSimpan && <span role="alert" className="text-destructive">{galatSimpan}</span>}
           </label>}
-        </div>
+        </div>}
       </div>
-      {(dapatCek || (siap && diubah)) && (
+      {(menunggu || dapatCek || (siap && diubah)) && (
         <BilahAksi
-          ringkasan={<AngkaBilah label="Total dipakai" nilai={rupiah(totalDipakai)} />}
-          sekunder={siap ? [{ aksi: "batal", label: "Batal", disabled: sibuk, jalankan: batalEdit }]
-            : [{ aksi: "simpan", label: data.po ? "Setujui harga PO" : "Setujui harga Faktur",
-              disabled: sibuk, jalankan: () => void simpan("setujui"),
-              tombol: <TombolAksi type="button" aksi="simpan" disabled={sibuk} onClick={() => void simpan("setujui")}>
-                <span className="max-sm:hidden">Setujui {data.po ? "harga PO" : "harga Faktur"}</span><span className="sm:hidden">Setujui {data.po ? "PO" : "Faktur"}</span>
-              </TombolAksi>,
-            }]}
-          utama={<TombolAksi type="button" aksi="simpan" utama disabled={sibuk} onClick={() => void simpan("ubah")}>Simpan harga</TombolAksi>}
+          ringkasan={<div className="min-w-0">
+            <AngkaBilah label="Total bayar" nilai={rupiah(menunggu ? null : totalDipakai)} />
+            {barangMenunggu.map((b) => <p key={b.id} className="text-xs text-muted-foreground">
+              {b.nama} dihitung setelah dikonfirmasi Inventory
+            </p>)}
+          </div>}
+          sekunder={[
+            !menunggu && { aksi: "batal", label: "Batal", disabled: sibuk, jalankan: batalEdit },
+            !siap && { aksi: "pakai-po", label: data.po ? "Pakai Harga PO" : "Pakai Harga Faktur",
+              disabled: sibuk || menunggu, jalankan: () => void simpan("setujui"),
+            },
+          ]}
+          utama={<TombolAksi type="button" aksi="setujui" utama disabled={sibuk || menunggu} onClick={() => void simpan("ubah")}>
+            {siap ? "Simpan perubahan" : "Pakai Penyesuaian Harga"}
+          </TombolAksi>}
         />
       )}
+      {batalUbah.dialog}
     </article>
   );
 }

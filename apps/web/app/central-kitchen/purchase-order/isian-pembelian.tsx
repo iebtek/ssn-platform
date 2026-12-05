@@ -21,7 +21,7 @@ import { FieldGroup, FieldSet } from "../../gaya/b/_ui/field";
 import { Pilihan, pilihanSatuan } from "../_bersama/pilihan";
 import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel, kolomNamaBarang } from "../_bersama/tabel-dasar";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { ArrowLeft, ReceiptText, ShoppingBasket, Trash2 } from "lucide-react";
 import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogCancel, AlertDialogAction } from "@ssn/ui/components/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "../../gaya/b/_ui/dialog";
 import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
@@ -32,6 +32,8 @@ import { Cetak } from "./cetak";
 import "./isian.css";
 import { LampiranWhatsApp, tanggalPesanWA } from "../_bersama/kirim-wa";
 import { ProductFilter } from "./filter";
+import { ProgresNota } from "../faktur-pembelian/progres-nota";
+import { KonfirmasiTambahan } from "../faktur-pembelian/barang-luar-po";
 
 type ChoiceProps = {
   id: string;
@@ -91,6 +93,7 @@ import type { IsianPembelianProps } from "./pembelian";
 
 export default function IsianPembelian({
     alasan, asalPO, baca, barangAktif, baris, batal, batalEdit, buatFaktur, kirimWA, tambahFotoNota, hapusFotoNota, pilihTanpaNota, notaAktif, kelolaPembelian, memprosesFoto,
+    bolehKonfirmasiTambahan, segarkanFaktur,
     cari, daftarPO, dariPO, data, dialog, dok, dokAksi, faktur, galatRincian,
     field, galat, halamanBarang, hapusDok, hasilCari, id, infoTelat,
     judul, katalogIsian, kategori, kembali, kembaliKe, kerja, kirim,
@@ -251,18 +254,25 @@ export default function IsianPembelian({
               {faktur && <>
                 {!baca && <fieldset className="grid gap-2">
                   <legend className="font-medium">Nota supplier <span className="text-destructive">*</span></legend>
-                  <div className="flex flex-wrap gap-2">
-                    <Button type="button" variant={dok.alasanTanpaNota == null ? "secondary" : "outline"} disabled={sibuk}
-                      aria-pressed={dok.alasanTanpaNota == null} onClick={() => pilihTanpaNota(false)}>Ada nota</Button>
-                    <Button type="button" variant={dok.alasanTanpaNota != null ? "secondary" : "outline"} disabled={sibuk}
-                      aria-pressed={dok.alasanTanpaNota != null} onClick={() => pilihTanpaNota(true)}>Tidak ada nota</Button>
+                  <div role="radiogroup" aria-label="Nota supplier" className="flex gap-2">
+                    {([{ tanpa: false, label: "Ada nota", Ikon: ReceiptText }, { tanpa: true, label: "Tidak ada nota", Ikon: ShoppingBasket }]).map(({ tanpa, label, Ikon }) => (
+                      <label key={label} className="relative inline-flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 rounded-lg border bg-card px-2 text-sm font-medium sm:gap-2 sm:px-3 has-checked:border-primary has-checked:bg-primary/10 has-focus-visible:ring-2 has-focus-visible:ring-ring has-disabled:opacity-50">
+                        <input type="radio" name="nota-supplier" className="peer absolute inset-0 size-full cursor-pointer opacity-0" disabled={sibuk}
+                          checked={tanpa === (dok.alasanTanpaNota != null)} onChange={() => pilihTanpaNota(tanpa)} />
+                        <span aria-hidden className="size-4 shrink-0 rounded-full border border-muted-foreground peer-checked:border-[5px] peer-checked:border-primary" />
+                        <Ikon aria-hidden className="size-4 shrink-0" />{label}
+                      </label>
+                    ))}
                   </div>
+                  <p className="text-sm text-muted-foreground">Pilih Tidak ada nota hanya bila supplier memang tidak memberi nota, mis. belanja sayur di pasar.</p>
                 </fieldset>}
-                <div className={dok.alasanTanpaNota != null ? "grid gap-4 md:grid-cols-2" : "grid gap-2"}>
+                <div className={(dok.alasanTanpaNota != null ? "grid gap-4 md:grid-cols-2" : "grid gap-2") +
+                  (baca ? "" : " rounded-lg border bg-muted p-3")}>
                   {dok.alasanTanpaNota != null && (baca ? <p className="text-sm">Alasan tidak ada nota · {dok.alasanTanpaNota}</p>
-                    : field("Alasan tidak ada nota", "alasan-tanpa-nota", <Input id="alasan-tanpa-nota"
+                    : field("Alasan tidak ada nota", "alasan-tanpa-nota", <Textarea id="alasan-tanpa-nota" aria-label="Alasan tidak ada nota" rows={3}
+                      className="field-sizing-fixed min-h-0 bg-background dark:bg-background"
                       value={dok.alasanTanpaNota} disabled={sibuk} onChange={(e) => ubah({ alasanTanpaNota: e.target.value })}
-                      placeholder="Contoh: pedagang tidak memberi nota" required />))}
+                      placeholder="Contoh: pedagang tidak memberi nota" required />, true))}
                   <div className="grid gap-2">
                     <FotoNota foto={dok.fotoNota ?? []} baca={baca} dariPO={pilihPO} sibuk={sibuk} memproses={memprosesFoto}
                       barang={dok.alasanTanpaNota != null} tambah={tambahFotoNota} hapus={hapusFotoNota} />
@@ -274,11 +284,15 @@ export default function IsianPembelian({
                     <LencanaPembayaran nilai={dok.statusBayar} />
                     {dok.alasanTanpaNota != null && <LencanaTanpaNota />}
                     {dok.alasanBayar && <span className="text-sm">{dok.alasanBayar}</span>}
-                    {kelolaPembelian && ["perlu_cek", "siap_bayar"].includes(dok.statusBayar) &&
+                    {kelolaPembelian && ["menunggu_baca", "perlu_cek", "siap_bayar"].includes(dok.statusBayar) &&
                       <Link className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
                         href={alamatCekHarga(dok.id)}>Cek harga</Link>}
                   </div>
                 )}
+                {baca && dok.status !== "Void" && dok.statusBayar === "menunggu_baca" &&
+                  <ProgresNota key={dok.id} id={dok.id} foto={dok.fotoNota?.length ?? 0} />}
+                {baca && dok.status === "Diterima" && dok.statusBayar === "perlu_cek" && dok.po &&
+                  <KonfirmasiTambahan key={dok.id} id={dok.id} boleh={bolehKonfirmasiTambahan} diperbarui={segarkanFaktur} />}
               </>}
               {dok.alasan && <p>Alasan Void · {dok.alasan}</p>}
             </Card>
@@ -589,7 +603,7 @@ export default function IsianPembelian({
                 { aksi: "batal", label: "Batal", disabled: sibuk, jalankan: batalEdit },
                 { aksi: "draf", label: "Simpan Draf", disabled: sibuk || !!barisNonaktif, jalankan: () => kirim(true) },
               ] : [
-                tindakan.includes("void") && { aksi: "void", label: "Void", merusak: true, disabled: sibuk, jalankan: () => {
+                tindakan.includes("void") && { aksi: "void", label: "Void", merusak: true, disabled: sibuk || dok.statusBayar === "menunggu_baca", jalankan: () => {
                   setAlasan("");
                   setDialog("void");
                 } },
@@ -607,12 +621,12 @@ export default function IsianPembelian({
                 tindakan.includes("cetak") && tindakan.includes("wa") &&
                   { aksi: "wa", label: "Kirim ke WA", disabled: sibuk, jalankan: kirimWA },
                 tindakan.includes("cetak") && tindakan.includes("faktur") &&
-                  { aksi: "cetak", label: "Cetak", disabled: sibuk, jalankan: () => setDialog("cetak") },
+                  { aksi: "cetak", label: "Cetak", disabled: sibuk || dok.statusBayar === "menunggu_baca", jalankan: () => setDialog("cetak") },
               ]}
               utama={!baca ? <TombolAksi aksi="simpan" utama disabled={sibuk || !!petunjuk} onClick={() => kirim(false)}>Simpan Final</TombolAksi>
                 : tindakan.includes("final") ? <TombolAksi aksi="simpan" utama disabled={sibuk || !!petunjuk} onClick={() => siapkanFinal(dok, rows)}>Simpan Final</TombolAksi>
                 : tindakan.includes("faktur") ? <TombolAksi aksi="faktur" utama disabled={sibuk} onClick={() => buatFaktur(dok, true)}>Buat Faktur Pembelian</TombolAksi>
-                : tindakan.includes("cetak") && <TombolAksi aksi="cetak" utama disabled={sibuk} onClick={() => setDialog("cetak")}>Cetak</TombolAksi>}
+                : tindakan.includes("cetak") && <TombolAksi aksi="cetak" utama disabled={sibuk || dok.statusBayar === "menunggu_baca"} onClick={() => setDialog("cetak")}>Cetak</TombolAksi>}
               ekor={(!baca || dok.status === "Draf") && petunjuk && <p className="text-sm md:col-span-2">{petunjuk}</p>} />
           </div>
           {tindakan.includes("cetak") && baca && <Cetak faktur={faktur} dok={dok} data={katalogIsian!} baris={rows} />}

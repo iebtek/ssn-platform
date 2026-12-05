@@ -13,7 +13,8 @@ const tombol = (page: Page, name: string) => page.getByRole("button", { name, ex
 const menu = (page: Page, name: string) => page.getByRole("menuitem", { name, exact: true });
 const ikon = {
   void: "ban", hapus: "trash-2", ubah: "pencil", cetak: "printer", wa: "message-circle", draf: "save",
-  simpan: "check", tambah: "plus", faktur: "receipt", import: "upload", lihat: "eye", kolom: "settings-2", batal: null,
+  simpan: "check", tambah: "plus", faktur: "receipt", import: "upload", lihat: "eye", kolom: "settings-2", batal: "x",
+  "pakai-po": "file-text", setujui: "circle-check", kirim: "send",
 } as const;
 type Aksi = keyof typeof ikon;
 
@@ -103,7 +104,7 @@ test("P12h · aturan ikon dan tombol berbahaya terpusat", () => {
   const akar = "apps/web/app/central-kitchen/";
   const baca = (jalur: string) => readFileSync(akar + jalur, "utf8");
   const bersama = baca("_bersama/tombol-aksi.tsx");
-  for (const aksi of Object.keys(ikon)) expect(bersama).toMatch(new RegExp("\\b" + aksi + ":"));
+  for (const aksi of Object.keys(ikon)) expect(bersama).toMatch(new RegExp(`(?:\\b${aksi}|"${aksi}")\\s*:`));
   expect(bersama).toContain('aksi === "void" || aksi === "hapus"');
   expect(bersama).toContain("border-destructive/35");
   for (const jalur of [
@@ -237,6 +238,15 @@ test("P12h · Acuan Produksi dan Acuan Packing baca saja", async ({ page }, info
   await tombol(page, "Lihat [Contoh] Bumbu Kencur").click();
   const bilahProduksi = await cekBilah(page, info, "acuan-produksi", ["hapus", "cetak", "ubah"], "ubah");
   await expect(bilahProduksi.getByRole("button", { name: "Cetak", exact: true })).toBeVisible();
+  await bilahProduksi.getByRole("button", { name: "Ubah", exact: true }).click();
+  const batalProduksi = bilahProduksi.getByRole("button", { name: "Batal", exact: true });
+  await expect(batalProduksi.locator("svg.lucide-x")).toHaveCount(1);
+  await page.getByRole("textbox", { name: "Nama produk", exact: true }).fill("Nama uji Batal");
+  await batalProduksi.click();
+  const buang = page.getByRole("alertdialog", { name: "Buang perubahan?" });
+  await expect(buang).toBeVisible();
+  await buang.getByRole("button", { name: "Buang", exact: true }).click();
+  await expect(bilahProduksi.getByRole("button", { name: "Ubah", exact: true })).toBeVisible();
   await page.goto(ck + "acuan-packing/");
   await tombol(page, "Lihat [Contoh] Botol 150 ml").click();
   const bilah = await cekBilah(page, info, "acuan-packing", ["hapus", "cetak", "ubah"], "ubah");
@@ -247,6 +257,8 @@ test("P12h · Acuan Produksi dan Acuan Packing baca saja", async ({ page }, info
   await tombol(page, "Ubah").click();
   await cekBilah(page, info, "acuan-packing-ubah", ["hapus", "batal", "simpan"], "simpan");
   await page.locator("[data-tombol-bilah]").getByRole("button", { name: "Batal" }).click();
+  await expect(bilah.getByRole("button", { name: "Ubah", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Kembali ke Acuan Packing", exact: true }).click();
   await tombol(page, "Tambah Acuan Packing").click();
   await cekBilah(page, info, "acuan-packing-baru", ["batal", "simpan"], "simpan");
 });

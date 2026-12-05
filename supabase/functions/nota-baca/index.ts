@@ -43,19 +43,19 @@ async function kerjakan(ambil: Upaya, final: boolean) {
     : await bacaClaude(ambil.foto, kunci, (jalur) => fetch(url + "/storage/v1/object/authenticated/ck-nota/" + jalur, {
       headers: { Authorization: "Bearer " + server, apikey: server! },
       signal: AbortSignal.timeout(8000),
-    }), fetch, server);
+    }), fetch, server, final ? ambil.baris : []);
   const { hasil, penyebab } = bacaan;
   logPembacaan(ambil.upaya, modelBaca, ambil.foto.length, bacaan);
   const layak = hasil?.baris.length ? hasil : null;
   const cocok = final ? cocokkanNota(ambil.baris, layak) : null;
   const alasan = penyebab === "yakin_rendah" ? "AI kurang yakin, cek manual"
     : !layak ? "Nota belum terbaca" : cocok?.alasan ?? null;
-  const berbeda = cocok?.baris.find((b) => b.tidakTerbaca || b.hargaBeda || b.jumlahBeda);
+  const berbeda = cocok?.baris.find((b) => b.tidakTerbaca || b.tidakAdaDiNota || b.satuanBeda || b.hargaBeda || b.jumlahBeda);
   const namaBeda = ambil.baris.find((b) => b.id === berbeda?.id)?.nama;
   const selisih = !layak ? null :
     cocok?.baris.reduce((total, b) => {
       const f = ambil.baris.find((item) => item.id === b.id)!;
-      return total + (selisihHargaRupiah(b.hargaNota ?? f.harga, f.harga, f.jumlah) ?? 0);
+      return total + (selisihHargaRupiah(b.satuanBeda ? f.harga : b.hargaNota ?? f.harga, f.harga, f.jumlah) ?? 0);
     }, 0);
   const rekam = await panggilServer("nota_selesai", {
     upaya: ambil.upaya, hasil, contoh, model: modelBaca,

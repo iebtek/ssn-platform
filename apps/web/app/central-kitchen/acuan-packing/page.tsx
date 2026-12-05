@@ -5,7 +5,7 @@ import { useState } from "react";
 import { TombolAksi, ikonAksi } from "../_bersama/tombol-aksi";
 import { alasanHapusAcuan, formatNumber, modalPackingAcuan } from "@ssn/domain";
 import { useAkses } from "../../masuk/sesi";
-import { DialogHapus } from "../_bersama/dialog-konfirmasi";
+import { DialogHapus, useBatalUbah } from "../_bersama/dialog-konfirmasi";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { Input } from "../../gaya/b/_ui/input";
 import { AturKategori, PilihanKategori } from "../_bersama/atur-kategori";
@@ -58,6 +58,8 @@ export default function AcuanPacking() {
   }
   const namaSatuan = (id?: string) => satuan.find((s) => s.id === id)?.nama ?? "";
   const [item, pilih] = useState<Packing>();
+  const [isianAwal, isiIsianAwal] = useState<Packing>();
+  const batalUbah = useBatalUbah();
   const [sibuk, setSibuk] = useState(false);
   const [jumlahPemakai, setJumlahPemakai] = useState(0);
   const [ubah, setUbah] = useState(false);
@@ -78,6 +80,7 @@ export default function AcuanPacking() {
   const satuanItem = namaSatuan(item?.satuanId);
   function buka(packing?: Packing, ubah = false) {
     pilih(packing);
+    isiIsianAwal(ubah ? packing : undefined);
     setUbah(ubah);
     setPesan("");
     setGalat("");
@@ -194,7 +197,8 @@ export default function AcuanPacking() {
         sekunder={[
           bolehHapus && tersimpan && { aksi: "hapus", label: "Hapus", merusak: true,
             jalankan: () => { setJumlahPemakai(0); setKonfirmasiHapus(true); } },
-          edit && { aksi: "batal", label: "Batal", jalankan: () => buka() },
+          edit && { aksi: "batal", label: "Batal", disabled: sibuk,
+            jalankan: () => batalUbah.batal(JSON.stringify(isianAwal) !== JSON.stringify(item), () => buka(asal)) },
           bisaCetak && bolehUbah && { aksi: "cetak", label: "Cetak", jalankan: () => setCetak(true) },
         ]}
         utama={edit ? <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={() => void simpan()}>Simpan</TombolAksi>
@@ -237,6 +241,7 @@ export default function AcuanPacking() {
         segarkan();
         if (item.satuanId === id) ubahItem({ satuanId: "" });
       }} />}
+    {batalUbah.dialog}
     {item && bolehHapus && <DialogHapus open={konfirmasiHapus} sibuk={sibuk} nama="Acuan Packing"
       deskripsi={dipakai || item.nama + " akan dihapus dari daftar Acuan Packing."}
       tertolak={!!dipakai} tutup={() => setKonfirmasiHapus(false)} konfirmasi={() => void hapus()} labelAksi="Hapus Acuan Packing" />}

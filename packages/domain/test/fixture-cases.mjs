@@ -8,6 +8,13 @@ function read(name) {
 
 const { item, cases } = read("stock");
 export function registerFixtures(test, skip) {
+  test("P14z2: penerimaan luar PO tidak mengurangi sisa pesanan", () => {
+    const receipt = { id: "uji", state: "Final", amounts: { kencur: "2", jahe: "1" } };
+    assert.throws(() => domain.purchaseOrder({ kencur: "5" }, "Final", [receipt]), /tidak ada di PO/);
+    const hasil = domain.purchaseOrder({ kencur: "5" }, "Final", [{ ...receipt, sumber: { jahe: "luar_po" } }]);
+    assert.equal(hasil.lines.length, 1);
+    assert.equal(hasil.lines[0].remaining, 3);
+  });
   for (const scenario of cases) {
     const title = scenario.source + " — " + scenario.name;
     if (scenario.skip) {

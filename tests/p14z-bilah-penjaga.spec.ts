@@ -96,7 +96,7 @@ async function buka(page: Page, path: string) {
     return;
   }
   await page.goto(path);
-  if (path === "/gaya/b/faktur/" || path === "/central-kitchen/inventori-stok/") return;
+  if (path === "/gaya/" || path === "/gaya/b/faktur/" || path === "/central-kitchen/inventori-stok/") return;
   await tombol(page, pintu[path] ?? "Buat dokumen").click();
 }
 
@@ -105,6 +105,10 @@ for (const path of daftar) {
   test("Bilah menempel · " + path, async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "Penjaga ukuran memakai Chromium 360 dan 1280.");
     await buka(page, path);
+    if (path === "/gaya/") {
+      await expect(page.getByRole("region", { name: "Tombol bawah" }).getByRole("button", { name: "Batal" })).toBeVisible();
+      return;
+    }
     if (path === "/central-kitchen/inventori-stok/") {
       await expect(page.getByRole("heading", { name: /Inventori Stok/ })).toBeVisible();
       await expect(utama(page)).toHaveCount(0);
@@ -117,6 +121,14 @@ for (const path of daftar) {
       await ukurBilah(utama(page));
     }
     if (path === "/head-office/data-karyawan/") {
+      const catatan = page.getByLabel("Catatan", { exact: true });
+      const nilai = await catatan.inputValue();
+      await catatan.fill("Catatan uji Batal");
+      const batal = utama(page).getByRole("button", { name: "Batal", exact: true });
+      await expect(batal.locator("svg.lucide-x")).toHaveCount(1);
+      await batal.click();
+      await page.getByRole("alertdialog", { name: "Buang perubahan?" }).getByRole("button", { name: "Buang", exact: true }).click();
+      await expect(catatan).toHaveValue(nilai);
       await page.getByRole("link", { name: "Kembali ke Data Karyawan" }).click();
       await expect(page.getByRole("heading", { name: "Data Karyawan", exact: true })).toBeVisible();
       await expect(tombol(page, "Impor data karyawan")).toHaveCount(0);

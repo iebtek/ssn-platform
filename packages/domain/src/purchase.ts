@@ -1,7 +1,8 @@
 import { milli, nonNegative, quantity, type Decimal } from "#domain/decimal";
 
 type Amounts = Readonly<Record<string, Decimal>>;
-export type Receipt = { id: string; state: "Draf" | "Final" | "Void"; amounts: Amounts };
+export type Receipt = { id: string; state: "Draf" | "Final" | "Void"; amounts: Amounts;
+  sumber?: Readonly<Record<string, "luar_po">> };
 
 // amounts memakai satuan pesanan yang sama per baris. Receipts diurutkan menurut waktu simpan.
 export function purchaseOrder(ordered: Amounts, state: "Draf" | "Final" | "Void",
@@ -11,7 +12,10 @@ export function purchaseOrder(ordered: Amounts, state: "Draf" | "Final" | "Void"
   for (const receipt of latest.values()) {
     if (receipt.state !== "Final") continue;
     for (const [id, value] of Object.entries(receipt.amounts)) {
-      if (!received.has(id)) throw new RangeError("Baris penerimaan tidak ada di PO.");
+      if (!received.has(id)) {
+        if (receipt.sumber?.[id] === "luar_po") continue;
+        throw new RangeError("Baris penerimaan tidak ada di PO.");
+      }
       received.set(id, received.get(id)! + milli(nonNegative(value)));
     }
   }

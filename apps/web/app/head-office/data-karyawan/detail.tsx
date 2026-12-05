@@ -6,7 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
-import { DialogHapus } from "../../central-kitchen/_bersama/dialog-konfirmasi";
+import { DialogHapus, useBatalUbah } from "../../central-kitchen/_bersama/dialog-konfirmasi";
 import { InputAngka } from "../../central-kitchen/_bersama/input-angka";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
@@ -59,6 +59,7 @@ export function DetailKaryawan({ id, lokasi, ubahAkses, kembali }: {
   const data = hasil.data;
   useJejakDetail(data?.nama_lengkap, kembali);
   const [edit, setEdit] = useState<Isi>({});
+  const batalUbah = useBatalUbah();
   const [dialog, setDialog] = useState<"cabut" | "resign">();
   const [resign, setResign] = useState("baik-baik");
   const [tanggal, setTanggal] = useState("");
@@ -123,7 +124,7 @@ export function DetailKaryawan({ id, lokasi, ubahAkses, kembali }: {
         <Status nilai={k.akun} />
         {ubahAkses && <><Nilai daftar={["email"]} data={k} />
           <BilahAksi jenis="acuan" sekunder={[
-            { aksi: "ubah", label: "Kirim ulang", disabled: sibuk || !k.email || k.akun === "Aktif" || k.akun === "Nonaktif", jalankan: () => void jalankan("kirim_ulang") },
+            { aksi: "kirim", label: "Kirim ulang", disabled: sibuk || !k.email || k.akun === "Aktif" || k.akun === "Nonaktif", jalankan: () => void jalankan("kirim_ulang") },
             { aksi: "void", label: "Cabut akses", disabled: sibuk || k.akun === "Nonaktif", merusak: true, jalankan: () => { setGalat(""); setDialog("cabut"); } },
           ]} />
         </>}
@@ -143,10 +144,15 @@ export function DetailKaryawan({ id, lokasi, ubahAkses, kembali }: {
     <Bagian judul="Riwayat"><Riwayat riwayat={k.riwayat ?? []} /></Bagian>
     {ubahAkses && <>
       <BilahAksi ringkasan={<p className="text-sm text-muted-foreground">Perubahan tercatat di Riwayat</p>}
-        sekunder={[{ aksi: "void", label: "Resign / dikeluarkan", merusak: true, disabled: sibuk,
-          jalankan: () => { setGalat(""); setDialog("resign"); } }]}
+        sekunder={[
+          { aksi: "void", label: "Resign / dikeluarkan", merusak: true, disabled: sibuk,
+            jalankan: () => { setGalat(""); setDialog("resign"); } },
+          Object.keys(edit).length > 0 && { aksi: "batal", label: "Batal", disabled: sibuk,
+            jalankan: () => batalUbah.batal(true, () => { setEdit({}); setGalat(""); }) },
+        ]}
         utama={<TombolAksi aksi="simpan" utama disabled={sibuk || !Object.keys(edit).length} onClick={() => void jalankan("simpan")}>Simpan</TombolAksi>} />
     </>}
+    {batalUbah.dialog}
     <DialogHapus open={dialog === "cabut"} nama="akses akun"
       deskripsi="Karyawan akan keluar dari SN System dan tidak dapat masuk lagi."
       sibuk={sibuk} tutup={() => { setDialog(undefined); setGalat(""); }}

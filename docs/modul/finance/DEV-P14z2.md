@@ -1,0 +1,13 @@
+# DEV P14z2 — Cek harga revisi 6 Des
+
+- Format Cek harga mengikuti istilah dan tindakan mockup v3. Isian harga memakai InputAngka, kotak Alasan tiga baris mengikuti DialogVoid, dan bilah mengikuti BilahAksi. Pilihan Nota supplier memakai radio dengan panel isian. Ringkasan bulanan Tanpa nota sebelumnya dihitung dari daftar di klien dan dihapus. Label dan filter tetap memakai data Faktur yang sama.
+- Progres baca memakai awal baca yang dicatat server dan rata-rata durasi per foto dari 20 hasil berhasil terakhir. Pengambilan status berulang per tiga detik hanya saat masih menunggu dan tab aktif. Pembacaan yang lewat dua kali perkiraan dapat diulang oleh pengisi Faktur dari CK. Hasil upaya lama tidak mengganti upaya yang lebih baru.
+- Hasil AI mempertahankan angka, teks satuan, dan total cetak. Satuan berbeda tidak dibandingkan sebagai rupiah per satuan PO. Tanda per baris membedakan tidak ditemukan dari gagal dibaca. Baris sejenis digabung dan harga dibobot menurut jumlah. Jumlah yang dibayar mengikuti penerimaan Inventory.
+- AI menerima daftar ID, nama, satuan, dan kuantitas Faktur sebagai acuan pencocokan. Edge mengabaikan ID asing dan RPC menolak penyimpanan ID dari Faktur lain. Pencocokan nama dan satuan tetap tersedia untuk pembacaan lama dan mode Contoh. Pesan untuk hasil terbaca dengan baris yang belum cocok mengarahkan pemeriksaan manual.
+- Barang luar PO memakai catatan terpisah untuk menyimpan sumber baris nota, alasan, peran, dan waktu. Harga bayar dan stok baru bertambah saat barang dikonfirmasi. Penolakan terlihat di Cek harga. SQL mengunci Faktur selama perubahan dan menolak bahan dari PO terbuka lain milik supplier yang sama. Saat masih ada konfirmasi, status Perlu cek harga menahan keputusan harga yang disimpan.
+- Batal memakai ikon X di komponen bersama dan dialog konfirmasi untuk empat layar yang disebut brief, yaitu Cek harga, Acuan Produksi, Acuan Packing, dan Data Karyawan. Contoh bilah dan peta ikon ada di /gaya. Layar Acuan mengembalikan versi tersimpan ketika editor ditutup.
+
+## Keputusan akhir PM
+
+- Aturan Batal ditambahkan di AGENTS.md tepat setelah aturan Bilah aksi P14t dengan pengecualian khusus dari PM.
+- Total bayar layar 3 tetap Rp436.000 sampai Jahe dikonfirmasi. Bilah menyebut barang yang masih menunggu konfirmasi Inventory.

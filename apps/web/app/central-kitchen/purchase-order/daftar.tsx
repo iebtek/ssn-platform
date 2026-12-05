@@ -21,7 +21,7 @@ import { KartuPOBelumDifaktur, type MuatDaftarFaktur } from "./kartu-po-belum-di
 
 import { pembayaran } from "../faktur-pembelian/data-nota";
 import { LencanaPembayaran, LencanaTanpaNota } from "../faktur-pembelian/lencana-pembayaran";
-import { RingkasanFaktur, KartuTanpaNota } from "../faktur-pembelian/kartu-pemeriksaan";
+import { RingkasanFaktur } from "../faktur-pembelian/kartu-pemeriksaan";
 
 const aksiBaris = {
   lihat: { label: "Lihat detail", icon: ikonAksi.lihat },
@@ -47,7 +47,7 @@ export function Daftar({
   status,
   sibuk,
   buat,
-  pilihAksi, lihatKartuTanpaNota,
+  pilihAksi,
   umpan,
   memuat,
   muatFaktur,
@@ -64,7 +64,6 @@ export function Daftar({
   sibuk: boolean;
   buat: () => void;
   pilihAksi: (d: Dok, aksi: AksiDok) => void;
-  lihatKartuTanpaNota?: boolean;
 }) {
   const params = useSearchParams();
   const [search, setSearch] = useState(""),
@@ -118,7 +117,6 @@ export function Daftar({
         lanjutkan={(draf) => pilihAksi(draf, "ubah")} sibuk={sibuk} muatDaftar={muatFaktur}
         bungkus={kelolaPembelian ? (po, jumlahPO) =>
           <RingkasanFaktur daftar={data?.daftar ?? []} namaSupplier={nama} po={po} jumlahPO={jumlahPO} /> : undefined} />}
-      {jenis === "faktur" && lihatKartuTanpaNota && <KartuTanpaNota daftar={data?.daftar ?? []} namaSupplier={nama} />}
       <div className="flex min-h-0 flex-1 flex-col gap-4">
         <BilahFilter
           label="Pencarian dan filter dokumen"
