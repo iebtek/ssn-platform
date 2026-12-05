@@ -99,25 +99,3 @@ export function RingkasanFaktur({ daftar, namaSupplier, po, jumlahPO }: {
     </section>
   );
 }
-
-export function KartuTanpaNota({ daftar, namaSupplier }: { daftar: Dok[]; namaSupplier: (f: Dok) => string }) {
-  const kini = new Date();
-  const bulan = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", month: "long" }).format(kini);
-  const periode = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" }).format(kini).slice(0, 7);
-  const perSupplier = new Map<string, { nama: string; jumlah: number }>();
-  const faktur = daftar.filter((d) => d.status === "Diterima" && d.alasanTanpaNota != null && d.tanggal.startsWith(periode));
-  for (const d of faktur) {
-    const lama = perSupplier.get(d.supplier);
-    perSupplier.set(d.supplier, { nama: namaSupplier(d), jumlah: (lama?.jumlah ?? 0) + 1 });
-  }
-  const pemasok = [...perSupplier.values()].sort((a, b) => b.jumlah - a.jumlah || a.nama.localeCompare(b.nama, "id"));
-  return <KartuRingkasHariIni kunci="faktur-tanpa-nota" judul={"Tanpa nota · " + bulan} ikon={<ReceiptText />}
-    keterangan="Faktur tanpa nota per supplier bulan ini" nilai={faktur.length} satuan="Faktur" segmen={[]}
-    kosong={!faktur.length ? "Belum ada Faktur tanpa nota bulan ini" : undefined}>
-    <ul aria-label="Faktur tanpa nota per supplier" className="max-h-56 divide-y overflow-y-auto rounded-lg border bg-card px-3">
-      {pemasok.map((s, i) => <li key={i} className="flex items-center justify-between gap-3 py-2 text-sm">
-        <span>{s.nama}</span><span className="shrink-0 font-medium tabular-nums">{formatNumber(s.jumlah)} Faktur</span>
-      </li>)}
-    </ul>
-  </KartuRingkasHariIni>;
-}

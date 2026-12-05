@@ -1,9 +1,9 @@
 import { db, pesanGalatCK } from "@ssn/db";
-import type { BarisFakturNota, HasilNota } from "@ssn/domain";
+import type { BarisFakturNota, BarisNota, HasilNota, cocokkanNota } from "@ssn/domain";
 import { formatRupiah } from "../_bersama/isian";
 
 export const pembayaran = {
-  menunggu_baca: "Menunggu baca nota",
+  menunggu_baca: "Dibaca AI…",
   perlu_cek: "Perlu cek harga",
   siap_bayar: "Siap dibayar",
   lunas: "Lunas",
@@ -27,11 +27,20 @@ export type RincianCekNota = {
   contoh: boolean;
   upaya: string | null;
   total: number;
+  totalNota?: number | null;
+  barangLuar?: BarangNotaLuar[];
+  barangDitolak?: string[];
   foto: string[];
-  baris: (BarisFakturNota & { hargaPO?: number | null; nota: { jumlahNota: number | null; hargaNota: number | null; hargaBeda?: boolean } | null })[];
+  baris: (BarisFakturNota & { hargaPO?: number | null; luarPO?: "menunggu" | "diterima" | null; nota: KecocokanNota | null })[];
 };
+export type BarangNotaLuar = BarisNota & { indeks: number; bahanId: string | null; poLain: string | null };
+export type BarangLuarFaktur = { id: string; nama: string; satuan: string; jumlahNota: number | null;
+  status: "menunggu" | "diterima" | "ditolak" };
+type KecocokanNota = Pick<ReturnType<typeof cocokkanNota>["baris"][number], "jumlahNota" | "hargaNota"> &
+  Partial<Omit<ReturnType<typeof cocokkanNota>["baris"][number], "id" | "jumlahNota" | "hargaNota">>;
 
-export async function rpcNota(nama: "ck_rincian_cek_nota" | "ck_putuskan_harga_nota", data: object) {
+export async function rpcNota(nama: "ck_rincian_cek_nota" | "ck_putuskan_harga_nota" | "ck_progres_baca_nota" |
+  "ck_barang_luar_po" | "ck_tambah_barang_luar_po" | "ck_putuskan_barang_luar_po", data: object) {
   const client = db();
   // Kontrak RPC ini mengikuti migrasi P14b.
   const rpc = client.rpc as unknown as (nama: string, args: { data: object }) =>

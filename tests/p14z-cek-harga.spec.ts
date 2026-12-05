@@ -8,7 +8,7 @@ import type { RincianCekNota } from "../apps/web/app/central-kitchen/faktur-pemb
 
 const daftar = "/central-kitchen/faktur-pembelian/";
 const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-const harga = (page: Page, nama: string) => page.getByLabel("Harga dipakai " + nama, { exact: true }).filter({ visible: true });
+const harga = (page: Page, nama: string) => page.getByLabel("Penyesuaian Harga " + nama, { exact: true }).filter({ visible: true });
 const bilah = (page: Page) => page.locator("[data-bilah-aksi]").filter({ visible: true });
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 test.beforeEach(async ({ page }) => page.addInitScript(() => localStorage.setItem("ssn-theme", "light")));
@@ -64,7 +64,7 @@ async function final(page: Page) {
 test("P14z · tanpa nota dari PO langsung siap, lalu harga masih bisa dikoreksi", async ({ page }, info) => {
   const uji = await fixture();
   await page.goto(daftar + "?po=" + uji.po.id);
-  await tombol(page, "Tidak ada nota").click();
+  await page.getByRole("radio", { name: "Tidak ada nota", exact: true }).click();
   await page.getByLabel("Diterima", { exact: true }).fill("10");
   await tombol(page, "Simpan Final").click();
   await expect(page.getByText("Isi alasan tidak ada nota.").first()).toBeVisible();
@@ -83,11 +83,17 @@ test("P14z · tanpa nota dari PO langsung siap, lalu harga masih bisa dikoreksi"
   await harga(page, uji.nama).fill("8500");
   await ukurBilah(bilah(page));
   await tombol(page, "Batal").click();
+  await expect(page.getByRole("alertdialog", { name: "Buang perubahan?" })).toBeVisible();
+  await tombol(page, "Lanjut mengubah").click();
+  await expect(harga(page, uji.nama)).toHaveValue("8.500");
+  await tombol(page, "Batal").click();
+  await tombol(page, "Buang").click();
+  await detail.getByRole("link", { name: "Cek harga", exact: true }).click();
   await expect(harga(page, uji.nama)).toHaveValue("8.000");
   await expect(bilah(page)).toHaveCount(0);
   await harga(page, uji.nama).fill("8500");
-  await page.getByLabel(/^Alasan \(/).fill("Harga pasar uji");
-  await tombol(page, "Simpan harga").click();
+  await page.getByLabel("Alasan", { exact: true }).fill("Harga pasar uji");
+  await tombol(page, "Simpan perubahan").click();
   await expect(page.getByRole("status").filter({ hasText: "Harga Faktur tersimpan" })).toBeVisible();
   await expect(harga(page, uji.nama)).toHaveValue("8.500");
   await expect(page.getByText("Siap dibayar", { exact: true })).toBeVisible();
@@ -106,15 +112,15 @@ test.describe("Harga dari PO oleh Inventory", () => {
     await expect(hargaBeli).toBeDisabled();
     await expect(total).toBeDisabled();
     await page.getByLabel("Diterima", { exact: true }).fill("10");
-    await tombol(page, "Tidak ada nota").click();
+    await page.getByRole("radio", { name: "Tidak ada nota", exact: true }).click();
     await expect(hargaBeli).toBeEditable();
     await expect(total).toBeEditable();
     await hargaBeli.fill("8500");
-    await tombol(page, "Ada nota").click();
+    await page.getByRole("radio", { name: "Ada nota", exact: true }).click();
     await expect(hargaBeli).toBeDisabled();
     await expect(hargaBeli).toHaveValue("Rp8.000");
     await expect(total).toBeDisabled();
-    await tombol(page, "Tidak ada nota").click();
+    await page.getByRole("radio", { name: "Tidak ada nota", exact: true }).click();
     await hargaBeli.fill("8500");
     await page.getByLabel("Alasan tidak ada nota", { exact: true }).fill("Pedagang tidak memberi nota");
     await isiFotoBarang(page);
@@ -126,13 +132,13 @@ test.describe("Harga dari PO oleh Inventory", () => {
   });
 });
 
-test("P14z · tanpa PO perlu dicek dan masuk kartu serta filter Tanpa nota", async ({ page }, info) => {
+test("P14z · tanpa PO perlu dicek dan muncul pada filter Tanpa nota", async ({ page }, info) => {
   const uji = await fixture();
   let dibaca = 0;
   page.on("request", (r) => { if (r.url().endsWith("/functions/v1/nota-baca")) dibaca++; });
   await page.goto(daftar);
   await tombol(page, "Buat dokumen").click();
-  await tombol(page, "Tidak ada nota").click();
+  await page.getByRole("radio", { name: "Tidak ada nota", exact: true }).click();
   await page.getByRole("combobox", { name: "Supplier", exact: true }).click();
   await page.getByRole("option", { name: uji.namaSupplier, exact: true }).click();
   await page.getByLabel("Alasan tidak ada nota", { exact: true }).fill("Belanja pasar uji");
@@ -152,7 +158,7 @@ test("P14z · tanpa PO perlu dicek dan masuk kartu serta filter Tanpa nota", asy
   await expect(page.getByText("Alasan: Belanja pasar uji", { exact: true })).toBeVisible();
   await expect(harga(page, uji.nama)).toHaveValue("9.000");
   await harga(page, uji.nama).fill("8500");
-  await page.getByLabel(/^Alasan \(/).fill("Harga pasar uji");
+  await page.getByLabel("Alasan", { exact: true }).fill("Harga pasar uji");
   const turun = page.getByText("−Rp5.000", { exact: true }).filter({ visible: true });
   const jumlahSelisih = page.viewportSize()!.width >= 640 ? 2 : 1;
   await expect(turun).toHaveCount(jumlahSelisih);
@@ -160,17 +166,14 @@ test("P14z · tanpa PO perlu dicek dan masuk kartu serta filter Tanpa nota", asy
   const fotoBarang = tombol(page, "Perbesar foto barang diterima 1").locator("img");
   await expect.poll(() => fotoBarang.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await banding(page, info, 6);
-  await tombol(page, page.viewportSize()!.width === 360 ? "Setujui Faktur" : "Setujui harga Faktur").click();
+  await tombol(page, "Pakai Harga Faktur").click();
   await expect(page.getByRole("status").filter({ hasText: "Harga Faktur tersimpan" })).toBeVisible();
   await expect(harga(page, uji.nama)).toHaveValue("9.000");
   await page.goto(daftar);
   await tombol(page, "Tanpa nota").click();
   const tabel = page.getByRole("table", { name: "Faktur Pembelian" });
   await expect(tabel.getByRole("row").filter({ hasText: fp.nomor }).getByText("Tanpa nota", { exact: true })).toBeVisible();
-  await expect(page.getByText(/Tanpa nota · /)).toBeVisible();
-  const buka = page.getByRole("button", { name: /Buka atau tutup Tanpa nota/ });
-  if (await buka.getAttribute("aria-expanded") === "false") await buka.click();
-  await expect(page.getByRole("list", { name: "Faktur tanpa nota per supplier" }).getByText(uji.namaSupplier)).toBeVisible();
+  await expect(page.getByText(/Tanpa nota · /)).toHaveCount(0);
   await banding(page, info, 7);
 });
 
@@ -238,7 +241,7 @@ test("P14z · perbandingan nota di tabel, AI kurang yakin, dan edit Siap dibayar
   await expect(harga(page, "Gula Pasir")).toHaveValue("16.000");
   await expect(bilah(page)).toHaveCount(0);
   await harga(page, "Gula Pasir").fill("15500");
-  await page.getByLabel(/^Alasan \(/).fill("Diskon supplier, nota salah tulis");
+  await page.getByLabel("Alasan", { exact: true }).fill("Diskon supplier, nota salah tulis");
   await expect(page.getByText("−Rp5.000", { exact: true }).filter({ visible: true }).first()).toHaveClass(/\btext-success-foreground\b/);
   await banding(page, info, 3);
 });

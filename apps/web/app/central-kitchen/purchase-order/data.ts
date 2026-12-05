@@ -26,6 +26,7 @@ export type Dok = {
   dibuat: string;
   pencatat?: string;
   statusBayar?: StatusBayar;
+  sedangBacaNota?: boolean;
   fotoNota?: string[];
   notaLama?: boolean;
   alasanTanpaNota?: string | null;
@@ -93,6 +94,7 @@ type RowDok = Pick<
   NonNullable<Awaited<ReturnType<typeof bacaCK<"ck_purchase_order">>>["data"]>[number],
   "id" | "nomor" | "tanggal" | "status" | "supplier_id" | "catatan" | "total" | "alasan_void" | "dibuat_pada"
 > & { po_id?: string | null; nomor_supplier?: string | null; barang?: string[] | null; peran_pembuat?: Peran | null;
+  sedang_baca_nota?: boolean;
   foto_nota?: string[]; status_bayar?: StatusBayar | null; nota_lama?: boolean; alasan_tanpa_nota?: string | null; alasan_bayar?: string | null;
   ringkasan_cek?: string | null; selisih_cek?: number | null; diubah_pada?: string | null; };
 
@@ -102,7 +104,7 @@ function dok(d: RowDok): Dok {
     tanggal: d.tanggal!, status: d.status!,
     supplier: d.supplier_id!, catatan: d.catatan ?? "", total: d.total ?? 0,
     alasan: d.alasan_void ?? "", po: d.po_id ?? "", dibuat: tanggalWIB.format(new Date(d.dibuat_pada!)),
-    fotoNota: d.foto_nota, statusBayar: d.status_bayar ?? undefined, notaLama: d.nota_lama, alasanTanpaNota: d.alasan_tanpa_nota,
+    fotoNota: d.foto_nota, statusBayar: d.status_bayar ?? undefined, sedangBacaNota: d.sedang_baca_nota, notaLama: d.nota_lama, alasanTanpaNota: d.alasan_tanpa_nota,
     alasanBayar: d.alasan_bayar ?? undefined, umurCek: Math.floor((Date.now() - new Date(d.diubah_pada ?? d.dibuat_pada!).getTime()) / 86400000),
     ringkasanCek: d.ringkasan_cek ?? undefined, selisihCek: d.selisih_cek,
     pencatat: d.peran_pembuat ? labelPeran[d.peran_pembuat] : "—",
@@ -123,7 +125,7 @@ async function daftarPembelian(jenis: Jenis) {
   const view = jenis === "po" ? "ck_purchase_order" : "ck_faktur";
   const kolom = jenis === "po" ? kolomDok : kolomDok + ",po_id,nomor_supplier,diubah_pada";
   let kolomTambahan = ["barang", "peran_pembuat", ...(jenis === "faktur" ?
-    ["status_bayar", "foto_nota", "nota_lama", "alasan_tanpa_nota", "alasan_bayar", "ringkasan_cek", "selisih_cek"] : [])];
+    ["status_bayar", "sedang_baca_nota", "foto_nota", "nota_lama", "alasan_tanpa_nota", "alasan_bayar", "ringkasan_cek", "selisih_cek"] : [])];
   const baca = (pilihan: string, a: number, b: number) =>
     db().from(view).select(pilihan)
       .order("tanggal", { ascending: false }).order("nomor", { ascending: false }).range(a, b)
@@ -141,14 +143,14 @@ async function daftarPembelian(jenis: Jenis) {
 }
 
 export async function statusNotaFaktur(ids: string[]) {
-  const hasil: [RowDok["id"], Pick<Dok, "statusBayar" | "alasanBayar" | "ringkasanCek" | "selisihCek">][] = [];
+  const hasil: [RowDok["id"], Pick<Dok, "statusBayar" | "sedangBacaNota" | "alasanBayar" | "ringkasanCek" | "selisihCek">][] = [];
   for (let awal = 0; awal < ids.length; awal += 50) {
     const { data, error } = await db().from("ck_faktur")
-      .select("id,status_bayar,alasan_bayar,ringkasan_cek,selisih_cek").in("id", ids.slice(awal, awal + 50))
-      .overrideTypes<Pick<RowDok, "id" | "status_bayar" | "alasan_bayar" | "ringkasan_cek" | "selisih_cek">[], { merge: false }>();
+      .select("id,status_bayar,sedang_baca_nota,alasan_bayar,ringkasan_cek,selisih_cek").in("id", ids.slice(awal, awal + 50))
+      .overrideTypes<Pick<RowDok, "id" | "status_bayar" | "sedang_baca_nota" | "alasan_bayar" | "ringkasan_cek" | "selisih_cek">[], { merge: false }>();
     if (error) throw new Error(pesanGalatCK(error));
     for (const r of data ?? []) hasil.push([r.id, {
-      statusBayar: r.status_bayar ?? undefined, alasanBayar: r.alasan_bayar ?? undefined,
+      statusBayar: r.status_bayar ?? undefined, sedangBacaNota: r.sedang_baca_nota, alasanBayar: r.alasan_bayar ?? undefined,
       ringkasanCek: r.ringkasan_cek ?? undefined, selisihCek: r.selisih_cek,
     }]);
   }

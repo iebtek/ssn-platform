@@ -1,5 +1,6 @@
 "use client";
 import { lazy, Suspense, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useAkses } from "../../masuk/sesi";
 import { bolehKelolaPembelian } from "@ssn/domain/peran";
 import { TombolAksi } from "../_bersama/tombol-aksi";
@@ -10,9 +11,11 @@ const FormBahan = lazy(() => import("./form").then((m) => ({ default: m.FormBaha
 const DialogImpor = lazy(() => import("./impor").then((m) => ({ default: m.DialogImpor })));
 
 export default function Page() {
+  const router = useRouter();
   const akses = useAkses(),
     daftar = useDaftar(daftarBahan, "bahan-baku");
-  const [edit, setEdit] = useState<Bahan | null>(),
+  const [edit, setEdit] = useState<Bahan | null | undefined>(() =>
+    typeof window !== "undefined" && new URLSearchParams(location.search).get("buat") === "1" ? null : undefined),
     [pesan, setPesan] = useState("");
   const [imporTerbuka, setImporTerbuka] = useState(false);
   const pemicuImpor = useRef<HTMLButtonElement>(null);
@@ -30,6 +33,7 @@ export default function Page() {
           galatDaftar={daftar.error && <GalatMuat galat={daftar.error} coba={daftar.segarkan} />}
           kembali={(ok) => {
             setEdit(undefined);
+            if (new URLSearchParams(location.search).get("buat") === "1") router.replace("/central-kitchen/bahan-baku/");
             if (ok) {
               setPesan("Bahan baku tersimpan.");
               daftar.muat();

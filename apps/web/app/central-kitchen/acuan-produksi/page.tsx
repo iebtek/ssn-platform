@@ -1,6 +1,6 @@
 "use client";
 
-import { DialogHapus } from "../_bersama/dialog-konfirmasi";
+import { DialogHapus, useBatalUbah } from "../_bersama/dialog-konfirmasi";
 
 import { useState } from "react";
 import { Button } from "@ssn/ui/components/button";
@@ -36,6 +36,9 @@ export default function AcuanProduksi() {
   const owner = akses.status === "aktif" && akses.peran === "owner";
   const [cari, setCari] = useState("");
   const [detail, setDetail] = useState<Detail>();
+  const [isianAwal, isiIsianAwal] = useState<Detail>();
+  const [detailAwal, isiDetailAwal] = useState<Detail>();
+  const batalUbah = useBatalUbah();
   const [sibuk, setSibuk] = useState(false);
   const [impor, setImpor] = useState(false);
   const packingData = useDaftarPacking();
@@ -67,7 +70,9 @@ export default function AcuanProduksi() {
   const [galatDialog, setGalatDialog] = useState("");
 
   function buka(produk?: Produk, versi?: Versi, edit = false) {
-    setDetail(produk && versi ? { produk, versi, edit } : undefined);
+    const berikut = produk && versi ? { produk, versi, edit } : undefined;
+    setDetail(berikut);
+    isiIsianAwal(edit ? berikut : undefined);
     setCetak(false);
     setGalat("");
     setPesan("");
@@ -86,6 +91,9 @@ export default function AcuanProduksi() {
       const lengkap = await bacaProduk(item.id);
       const dipilih = edit ? ambilDraf(lengkap) : lengkap.versi.find((v) => v.id === versi?.id);
       if (!dipilih) throw new Error("Versi resep tidak ditemukan.");
+      const lama = lengkap.versi.find((v) => v.id === detail?.versi.id) ??
+        lengkap.versi.find((v) => v.status === "Aktif") ?? lengkap.versi.find((v) => v.status === "Draf");
+      if (edit) isiDetailAwal(lama ? { produk: lengkap, versi: lama, edit: false } : undefined);
       buka(lengkap, dipilih, edit);
     } catch (error) {
       setGalat(error instanceof Error ? error.message : "Resep gagal dimuat.");
@@ -107,6 +115,7 @@ export default function AcuanProduksi() {
     if (!bolehAktifkan) return;
     const baru: Produk = { id: crypto.randomUUID(), kode: "", nama: "", kategoriId: "", jenis: "Produk", satuan: "", aktif: true, versi: [] };
     const draf = { ...ambilDraf(baru), hasil: Number.NaN };
+    isiDetailAwal(undefined);
     buka({ ...baru, versi: [draf] }, draf, true);
   }
   async function simpan(final: boolean) {
@@ -259,7 +268,11 @@ export default function AcuanProduksi() {
             { aksi: "hapus", label: "Hapus", merusak: true, jalankan: () => mulaiHapus(detail.produk.id) },
           !!detail.produk.kode && (detail.edit || detail.versi.status !== "Diganti") &&
             { aksi: "cetak", label: "Cetak", jalankan: () => setCetak(true) },
-          detail.edit && bolehAktifkan && { aksi: "draf", label: "Simpan Draf", disabled: sibuk || !katalogData.data, jalankan: () => void simpan(false) },
+          detail.edit && { aksi: "batal", label: "Batal", prioritas: 2, disabled: sibuk,
+            jalankan: () => batalUbah.batal(JSON.stringify(isianAwal) !== JSON.stringify(detail),
+              () => buka(detailAwal?.produk, detailAwal?.versi)) },
+          detail.edit && bolehAktifkan && { aksi: "draf", label: "Simpan Draf", prioritas: 1,
+            disabled: sibuk || !katalogData.data, jalankan: () => void simpan(false) },
         ],
         utama: detail.edit ? bolehAktifkan
           ? <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={() => {
@@ -295,6 +308,7 @@ export default function AcuanProduksi() {
           value={cari} onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />} />
       </div>
     </section>}
+    {batalUbah.dialog}
     {dialog === "hapus-draf" && <DialogHapus open sibuk={sibuk} nama="draf"
       deskripsi="Versi draf dihapus. Produk dan versi lain tetap tersimpan."
       tutup={() => setDialog(undefined)} konfirmasi={() => void hapusDraf()} labelAksi="Hapus draf">

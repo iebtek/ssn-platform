@@ -14,6 +14,22 @@ const api = (teks, stop_reason = "end_turn") => Response.json({
   content: [{ type: "thinking" }, { type: "text", text: teks }],
 });
 
+test("P14z2 mengirim baris Faktur dan menolak ID asing dari respons AI", async () => {
+  const faktur = [{ id: "telur", nama: "CK-Telur Ayam", satuan: "pcs", jumlah: 30, harga: 1000 }];
+  const baris = { nama: "Telur Ayam", satuan: "kg", jumlah: 10, harga: 25200, subtotal: 252000, satuan_beda: true };
+  const data = await bacaClaude(["uji.jpg"], penanda, ambil, async (_url, pilihan) => {
+    const body = JSON.parse(pilihan.body);
+    const prompt = body.messages[0].content.at(-1).text;
+    assert.match(prompt, /"id":"telur","nama":"CK-Telur Ayam","satuan":"pcs","jumlah":30/);
+    assert.doesNotMatch(prompt, /"harga":/);
+    return api(JSON.stringify({ total: 504000, yakin: 1, baris: [
+      { ...baris, faktur_baris_id: "telur" }, { ...baris, faktur_baris_id: "asing" },
+    ] }));
+  }, undefined, faktur);
+  assert.deepEqual(data.hasil.baris.map((b) => [b.faktur_baris_id, b.satuan]), [["telur", "kg"], [null, "kg"]]);
+  assert.equal(data.penyebab, "berhasil");
+});
+
 test("kunci kosong dan foto 404 terpisah", async () => {
   assert.equal((await baca(takDipanggil, takDipanggil, "")).penyebab, "kunci_kosong");
   const gagal = await baca(takDipanggil, async () => new Response(null, { status: 404 }));

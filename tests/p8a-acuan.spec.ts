@@ -171,9 +171,10 @@ ujiOwner("Owner menyimpan Acuan Packing dan melihatnya di pemilih kemasan", asyn
   await page.locator("footer[aria-label='Aksi acuan']").getByRole("button", { name: "Ubah" }).click();
   await cekDuaKolom(page, "Modal packing", "Informasi", "Rp3.000");
   const jumlahBotol = page.getByLabel("Jumlah " + botol, { exact: true });
+  const jumlahAwal = await jumlahBotol.inputValue();
   await jumlahBotol.fill("9000000000000000");
   await cekKotakRingkasan(page);
-  await jumlahBotol.fill("1");
+  await jumlahBotol.fill(jumlahAwal);
   const komposisiHP = page.getByRole("table", { name: "Komposisi", exact: true });
   if (page.viewportSize()!.width === 360) {
     await cekKartuBarangHP(komposisiHP);
@@ -183,6 +184,8 @@ ujiOwner("Owner menyimpan Acuan Packing dan melihatnya di pemilih kemasan", asyn
   await gambarKartu(page, komposisiHP, "acuan-packing");
   await bukti(page, info, "packing-form");
   await tombol(page, "Batal").click();
+  await expect(tombol(page, "Ubah")).toBeVisible();
+  await page.getByRole("link", { name: "Kembali ke Acuan Packing" }).click();
   await tombol(page, "Tambah Acuan Packing").click();
   await page.getByLabel("Nama packing").fill("[Contoh] Botol uji");
   await page.getByRole("combobox", { name: "Satuan kemasan" }).click();
@@ -254,9 +257,9 @@ ujiOwner("Owner melihat daftar, detail, dan tata letak draf Acuan Produksi", asy
   await expect(page.getByRole("checkbox", { name: "Menyusut [Contoh] Kulit Ayam" })).toBeChecked();
   await expect(page.getByRole("table", { name: "Kemasan jual" }).getByText("Rp9.600")).toBeVisible();
   const bilah = page.locator("footer[aria-label='Aksi acuan']");
-  await expect(bilah.locator("button[data-aksi]")).toHaveText(["Hapus", "Cetak", "Simpan Draf", "Aktifkan"]);
+  await expect(bilah.locator("button[data-aksi]")).toHaveText(["Hapus", "Cetak", "Batal", "Simpan Draf", "Aktifkan"]);
   for (const [nama, ikon] of [
-    ["Hapus", "trash-2"], ["Cetak", "printer"], ["Simpan Draf", "save"], ["Aktifkan", "check"],
+    ["Hapus", "trash-2"], ["Cetak", "printer"], ["Batal", "x"], ["Simpan Draf", "save"], ["Aktifkan", "check"],
   ]) {
     const gambar = bilah.locator("button[data-aksi]").filter({ hasText: nama }).locator("svg");
     await expect(gambar).toHaveCount(1);
@@ -402,7 +405,7 @@ ujiOwner("Owner mengelola kategori, menyimpan Sub Produk, dan menghapus draf bar
   await tombol(page, "Acuan Baru").click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByText("Nomor otomatis saat disimpan")).toBeVisible();
-  await expect(bilah.locator("button[data-aksi]")).toHaveText(["Simpan Draf", "Aktifkan"]);
+  await expect(bilah.locator("button[data-aksi]")).toHaveText(["Batal", "Simpan Draf", "Aktifkan"]);
   await bukti(page, info, "acuan-baru");
   await page.getByLabel("Nama produk").fill(" [contoh] minyak bawang ");
   await tombol(page, "Simpan Draf").click();
@@ -607,6 +610,8 @@ test("Owner mengelola satuan kemasan dan hanya menghapus acuan yang belum dipaka
     await tombol(page, "Selesai").click();
     await expect(pilihanSatuan.locator("[data-slot=select-value]")).toHaveText("tabung");
     await tombol(page, "Batal").click();
+    await expect(tombol(page, "Ubah")).toBeVisible();
+    await page.getByRole("link", { name: "Kembali ke Acuan Packing" }).click();
     const daftar = page.getByRole("table", { name: "Acuan Packing" });
     await expect(daftar.getByRole("row").filter({ hasText: "Botol 250 ml" })).toContainText("tabung");
 

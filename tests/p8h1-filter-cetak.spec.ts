@@ -155,7 +155,6 @@ test("Acuan Packing · Hapus tersedia saat Ubah dan Cetak tersedia saat Lihat", 
   await dipakai.getByRole("button", { name: "Batal", exact: true }).click();
   await expect(tombol("Simpan")).toBeVisible();
   await tombol("Batal").click();
-  await tombol("Lihat " + nama).click();
   await cekBilah(["Hapus", "Cetak", "Ubah"]);
   if (process.env.P8H1_GAMBAR === "revisi2") await bukti(page, info, "acuan-packing-lihat");
   await tombol("Cetak").click();
