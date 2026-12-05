@@ -174,7 +174,7 @@ function usePembelian({
           return;
         }
         const [items, sumberPO, bahan] = await Promise.all([
-          barisDok(jenis, dokumen), dokumen.po ? ambilPO(dokumen.po) : [], masterPembelian(),
+          barisDok(jenis, dokumen), dokumen.po ? ambilPO(dokumen.po) : [], masterPembelian("detail"),
         ]);
         if (!aktif) return;
         setMaster(bahan);
@@ -418,7 +418,7 @@ function usePembelian({
     if (aksi === "wa") {
       void kerja(async () => {
         await periksaKirimPO(d.id);
-        const [rows, master] = await Promise.all([barisDok(jenis, d), masterPembelian()]);
+        const [rows, master] = await Promise.all([barisDok(jenis, d), masterPembelian("detail")]);
         setCalon({ dok: d, rows, master });
         setDialog("wa");
       }, () => buka(d, "wa"), false);
@@ -430,7 +430,7 @@ function usePembelian({
       setAlasan("");
       setDialog(aksi);
       if (aksi === "final" || aksi === "cetak") {
-        void Promise.all([barisDok(jenis, d), aksi === "cetak" ? masterPembelian() : undefined]).then(([items, master]) => {
+        void Promise.all([barisDok(jenis, d), aksi === "cetak" ? masterPembelian("detail") : undefined]).then(([items, master]) => {
           const salah = aksi === "final" ? validasi(false, d, items, !!d.po) : null;
           setCalon((aktif) => aktif === target ? { ...target, rows: items, master, galat: salah?.[1] } : aktif);
         }, (e: unknown) => {
@@ -445,7 +445,7 @@ function usePembelian({
       const [items, sumberPO, bahan] = await Promise.all([
         barisDok(jenis, d),
         d.po ? ambilPO(aksi === "ubah" ? undefined : d.po) : [],
-        masterPembelian(),
+        masterPembelian(aksi === "ubah" ? "pemilih" : "detail"),
       ]);
       setPoPilihan(sumberPO);
       setMaster(bahan);
