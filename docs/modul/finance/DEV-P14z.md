@@ -8,3 +8,8 @@
 - Kartu jumlah per supplier mengikuti KartuRingkasHariIni Bahan Baku/PO dengan waktu WIB. Kartu hanya tampil untuk Owner dan Purchasing. Filter Tanpa nota tersedia di bilah daftar Faktur untuk setiap peran yang dapat membukanya.
 - Cek harga, Harga Produk, Contoh Komponen, Data Diri, form pengajuan, dan Impor Data Karyawan mengikuti pola form Supplier dan PO untuk mendorong BilahAksi ke tepi bawah area gulir. Untuk Pendaftar, area gulir mencakup halaman formulir.
 - Penjaga browser menemukan rute dengan mengikuti impor lokal dari setiap `page.tsx` sampai pemakai BilahAksi. Untuk form dengan alur khusus, tes membuka form tersebut dengan fixture lokal atau data tiruan. Inventori Stok ikut terdeteksi lewat impor komponen bersama dan diperiksa sebagai daftar baca saja tanpa bilah.
+
+## Integrasi P15e
+
+- Merge `origin/main` memakai formulir pengajuan dan Pendaftar persis versi P15e. Tata letak P15e sudah lulus pengukuran bilah. `impor.tsx` dihapus karena impor pindah ke backend.
+- Penjaga P14z membuka Hubungkan akunmu, memastikan layar itu tidak punya bilah, lalu masuk ke Daftar karyawan baru untuk memeriksa bilah. Pemeriksaan Detail Data Karyawan dipertahankan dan daftar diperiksa tanpa aksi impor web. Alur HRD memeriksa bilah pada keempat langkah pendaftaran.

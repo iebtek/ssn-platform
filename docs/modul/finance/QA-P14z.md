@@ -10,3 +10,11 @@
 | Tangkapan banding | Sembilan gambar terang di `qa-screenshot/p14z/` mencakup layar 1–7 di 1280 px serta layar 4 dan 5 di 360 px. Layar 5 memakai acuan desktop karena mockup tidak menyediakan versi HP. Bingkai aplikasi, isi fixture, jarak, dan beberapa ikon masih berbeda dari mockup. |
 
 Peran Finance belum tersedia pada dasar cabang ini. Tes penolakan di luar CK memakai HRD. P14z diuji dengan mode Contoh dan respons tiruan. Staging, pembacaan AI sungguhan, dan iPhone fisik belum diuji.
+
+## Uji ulang setelah merge P15e
+
+Database jalur 1 dibuat ulang dari kosong. Log pemasangan mencatat urutan `20261205000900_hrd_validasi_dan_hubungkan.sql`, `20261205001000_ck_nota_penyebab.sql`, lalu `20261205001100_ck_cek_harga_tanpa_nota.sql`. Seluruh 1.461 asersi SQL di 35 berkas lulus.
+
+Typecheck, lint, unit, dan build Webpack lulus. Penjaga P14z lulus 46/46 di Chromium 360 dan 1280, termasuk Detail Data Karyawan, Pendaftar, serta Data Diri saat pengajuan perubahan.
+
+Regresi Finance dan HRD lulus 51 skenario di Chromium 360/1280 dan WebKit 360, dengan tiga skenario tanpa penyedia dilewati karena mode Contoh. Putaran awal lulus 48 skenario. Tiga skenario pendaftaran berhenti di pemeriksaan tautan Absen karena alamat contoh CI belum dipasang pada build lokal. Ketiganya lulus saat diulang dengan konfigurasi CI, termasuk pengukuran bilah pada langkah Data kerja, Data diri, Rekening, dan Foto.

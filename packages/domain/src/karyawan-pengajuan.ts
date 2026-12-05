@@ -1,6 +1,5 @@
-export const kerjaPengajuan = ["outlet_id", "jabatan", "nama_lengkap", "nama_panggilan"] as const;
-export const diriPengajuan = ["tempat_lahir", "tanggal_lahir", "alamat", "provinsi", "kota", "kode_pos",
-  "jenis_kelamin", "ukuran_seragam", "telepon", "nik", "kk"] as const;
+export const kerjaPengajuan = ["nama_lengkap", "nama_panggilan", "telepon", "outlet_id", "jabatan", "tanggal_tercatat"] as const;
+export const diriPengajuan = ["nik", "tempat_lahir", "tanggal_lahir", "jenis_kelamin", "alamat", "provinsi", "kota", "kode_pos", "ukuran_seragam"] as const;
 export const rekeningPengajuan = ["jenis_rekening", "bank", "nomor_rekening", "nama_pemilik_rekening"] as const;
 export const fotoPengajuan = ["foto", "foto_ktp"] as const;
 

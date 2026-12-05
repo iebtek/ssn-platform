@@ -64,8 +64,13 @@ async function buka(page: Page, path: string) {
     await rpc(page, "peran_saya", null);
     await rpc(page, "hrd_status_pendaftar", true);
     await rpc(page, "hrd_status_pengajuan", null);
+    await rpc(page, "hrd_gmail_pendaftar", null);
     await rpc(page, "hrd_outlet", []);
-    await page.goto(path + "?daftar=baru");
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: "Hubungkan akunmu" })).toBeVisible();
+    await expect(utama(page)).toHaveCount(0);
+    await tombol(page, "Saya karyawan baru").click();
+    await expect(page.getByRole("heading", { name: "Data kerja", exact: true })).toBeVisible();
     return;
   }
   if (path === "/head-office/data-karyawan/") {
@@ -111,9 +116,8 @@ for (const path of daftar) {
     }
     if (path === "/head-office/data-karyawan/") {
       await page.getByRole("link", { name: "Kembali ke Data Karyawan" }).click();
-      await tombol(page, "Impor data karyawan").click();
-      await page.getByLabel("Berkas CSV").setInputFiles("tests/fixtures/p15a-master-karyawan.csv");
-      await ukurBilah(utama(page));
+      await expect(page.getByRole("heading", { name: "Data Karyawan", exact: true })).toBeVisible();
+      await expect(tombol(page, "Impor data karyawan")).toHaveCount(0);
     }
   });
 }

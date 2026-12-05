@@ -1,45 +1,101 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { Card } from "../../gaya/b/_ui/card";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { FormPengajuan } from "../../head-office/data-karyawan/form-pengajuan";
-import { hrd, labelPengajuan } from "../../head-office/data-karyawan/data";
+import { hrd, labelPengajuan, namaOutlet, type Outlet } from "../../head-office/data-karyawan/data";
+import { IsianHrd } from "../../head-office/data-karyawan/isian";
 import { keluar } from "../sesi";
 
 const muat = async () => {
-  const [outlet, status] = await Promise.all([hrd("hrd_outlet"), hrd("hrd_status_pengajuan")]);
-  return { outlet, status };
+  const [outlet, status, gmail] = await Promise.all([
+    hrd("hrd_outlet"), hrd("hrd_status_pengajuan"), hrd("hrd_gmail_pendaftar"),
+  ]);
+  return { outlet, status, gmail };
 };
+
+function Keluar() {
+  return <p className="text-center text-xs text-muted-foreground">Masuk dengan akun lain?{" "}
+    <button type="button" onClick={() => void keluar()} className="text-foreground underline">Keluar</button>
+  </p>;
+}
+
+function Hubungkan({ outlet, daftar, selesai }: { outlet: Outlet[]; daftar: () => void; selesai: () => void }) {
+  const [lokasi, setLokasi] = useState("");
+  const [nama, setNama] = useState("");
+  const [galat, setGalat] = useState("");
+  const [sibuk, setSibuk] = useState(false);
+  const muatNama = useCallback(() => lokasi ? hrd("hrd_nama_pendaftar", { outlet_id: lokasi }) : Promise.resolve([]), [lokasi]);
+  const hasil = useMuatDaftar(muatNama);
+  async function kirim() {
+    setSibuk(true);
+    setGalat("");
+    try {
+      await hrd("hrd_ajukan_data", { jenis: "hubungkan_akun", outlet_id: lokasi, karyawan_id: nama, isi: {} });
+      selesai();
+    } catch (e) {
+      setGalat(e instanceof Error ? e.message : "Pengajuan belum berhasil dikirim.");
+    } finally {
+      setSibuk(false);
+    }
+  }
+  return <section className="grid w-full max-w-[55rem] overflow-hidden rounded-xl border bg-card shadow-sm md:grid-cols-2">
+    <div className="flex min-w-0 flex-col justify-center gap-5 px-5 py-7 sm:px-9 sm:py-10">
+      <header className="flex flex-col items-center gap-1.5 text-center">
+        <Image src="/brand/logo.png" alt="Seblak Ngambek" width={920} height={470} className="mb-1.5 h-auto w-30" unoptimized />
+        <h1 className="text-2xl font-semibold tracking-tight">Hubungkan akunmu</h1>
+        <p className="text-sm text-muted-foreground">Gmail ini belum ada di data karyawan.</p>
+      </header>
+      <IsianHrd nama="Outlet" nilai={lokasi} ubah={(v) => { setNama(""); setLokasi(v); }}
+        pilihan={outlet.map((l) => ({ label: namaOutlet(l), value: l.id }))} />
+      <IsianHrd nama="Nama" nilai={nama} ubah={setNama} pilihan={(hasil.data ?? []).map((k) => ({ label: k.nama, value: k.id }))} />
+      <p className="text-xs text-muted-foreground">Pilih namamu sendiri. HRD akan mencocokkan.</p>
+      {lokasi && hasil.data?.length === 0 && <p className="text-xs text-muted-foreground">Bila namamu belum ada, pilih Saya karyawan baru.</p>}
+      {hasil.galat && <GalatMuat galat="Daftar nama belum bisa dimuat." coba={hasil.segarkan} ulangGalatBiasa />}
+      {galat && <p role="alert" className="rounded-md bg-warning p-3 text-sm text-warning-foreground">{galat}</p>}
+      <Button disabled={sibuk || !hasil.data?.some((k) => k.id === nama)} onClick={() => void kirim()}>Kirim ke HRD</Button>
+      <Button variant="outline" onClick={daftar}>Saya karyawan baru</Button>
+    </div>
+    <div data-panel-merek className="relative hidden min-h-105 overflow-hidden bg-primary text-primary-foreground md:block">
+      <Image src="/brand/maskot.png" alt="" width={320} height={320}
+        className="absolute top-[46%] left-1/2 h-auto w-[46%] -translate-1/2" unoptimized />
+      <div className="absolute inset-x-7 bottom-6 leading-snug">
+        <p className="text-xl font-bold tracking-tight">Menunggu HRD</p>
+        <p className="text-sm">Setelah disetujui, Gmail ini tersimpan di data karyawan dan kamu langsung masuk.</p>
+      </div>
+    </div>
+  </section>;
+}
 
 export default function Pendaftar() {
   const [baru, setBaru] = useState(() => typeof window !== "undefined" && new URLSearchParams(location.search).get("daftar") === "baru");
   const hasil = useMuatDaftar(muat);
-  const isiForm = !!hasil.data && hasil.data.status?.status !== "Menunggu";
-  const keluarAkun = <p className="text-center text-sm text-muted-foreground">Masuk dengan akun lain?{" "}
-    <button type="button" onClick={() => void keluar()} className="text-foreground underline">Keluar</button>
-  </p>;
-  return <main className={"flex flex-col items-center gap-5 bg-muted px-4 pt-14 " + (isiForm ? "h-dvh overflow-y-auto" : "min-h-dvh pb-6 md:justify-center")}>
-    <Card className={"flex w-full flex-col gap-4 p-4 " + (isiForm ? "flex-1 overflow-visible " : "") + (baru ? "max-w-4xl" : "max-w-md")}>
-      <Image src="/brand/logo.png" alt="Seblak Ngambek" width={920} height={470} className="mx-auto h-auto w-28" unoptimized />
-      {hasil.galat && <GalatMuat galat="Data pendaftaran belum bisa dimuat." coba={hasil.segarkan} ulangGalatBiasa />}
-      {!hasil.data && !hasil.galat && <GarisMemuat />}
-      {hasil.data?.status?.status === "Menunggu" && <div className="space-y-2 text-center" role="status">
+  const menunggu = hasil.data?.status?.status === "Menunggu" ? hasil.data.status : undefined;
+  return <main className={"grid min-h-dvh content-start justify-items-center gap-5 bg-muted px-4 pt-14 " +
+    (baru && !menunggu ? "" : "pb-6 md:content-center")}>
+    {hasil.galat && <GalatMuat galat="Data pendaftaran belum bisa dimuat." coba={hasil.segarkan} ulangGalatBiasa />}
+    {!hasil.data && !hasil.galat && <GarisMemuat />}
+    {menunggu && <Card className="grid w-full max-w-md gap-4 p-5 text-center sm:p-8">
+      <div role="status">
         <h1 className="text-2xl font-semibold">Menunggu persetujuan</h1>
-        <p className="text-sm text-muted-foreground">{labelPengajuan[hasil.data.status.jenis]} sudah dikirim ke HRD.</p>
-        <Button variant="outline" onClick={() => location.reload()}>Segarkan status</Button>
-      </div>}
-      {isiForm && hasil.data && <>
-        {hasil.data.status?.status === "Ditolak" && <p role="status" className="rounded-md bg-warning p-3 text-sm text-warning-foreground">
-          Pengajuan sebelumnya ditolak. {hasil.data.status.catatan}
-        </p>}
-        {keluarAkun}
-        <FormPengajuan key={String(baru)} jenis={baru ? "daftar_baru" : "hubungkan_akun"}
-          outlet={hasil.data.outlet} selesai={hasil.segarkan} kembali={() => setBaru(!baru)} />
-      </>}
-    </Card>
-    {!isiForm && keluarAkun}
+        <p className="text-sm text-muted-foreground">{labelPengajuan[menunggu.jenis]} sudah dikirim ke HRD.</p>
+      </div>
+      <Button variant="outline" onClick={() => location.reload()}>Segarkan status</Button>
+      <Keluar />
+    </Card>}
+    {hasil.data && !menunggu && (baru
+      ? <Card className="flex min-h-[calc(100dvh-3.5rem)] w-full max-w-4xl flex-col gap-4 overflow-clip px-5 pt-5 pb-0 sm:px-8 sm:pt-8">
+        <Image src="/brand/logo.png" alt="Seblak Ngambek" width={920} height={470} className="h-auto w-28" unoptimized />
+        <FormPengajuan jenis="daftar_baru" outlet={hasil.data.outlet} gmail={hasil.data.gmail}
+          selesai={hasil.segarkan} kembali={() => setBaru(false)} />
+      </Card>
+      : <Hubungkan outlet={hasil.data.outlet} daftar={() => setBaru(true)} selesai={hasil.segarkan} />)}
+    {hasil.data?.status?.status === "Ditolak" && <p role="status" className="rounded-md bg-warning p-3 text-sm text-warning-foreground">
+      Pengajuan sebelumnya ditolak. {hasil.data.status.catatan}
+    </p>}
+    {!menunggu && !baru && <Keluar />}
   </main>;
 }

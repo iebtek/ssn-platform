@@ -1,5 +1,7 @@
 "use client";
 
+import { wilayah } from "../../../../../packages/domain/src/karyawan-wilayah";
+import { ukuranSeragam } from "../../../../../packages/domain/src/karyawan-validasi";
 import { diriPengajuan } from "../../../../../packages/domain/src/karyawan-pengajuan";
 import { useId, type ReactNode } from "react";
 import { Input } from "@ssn/ui/components/input";
@@ -15,13 +17,13 @@ export const bidang = {
   tempat_lahir: "Tempat lahir", tanggal_lahir: "Tanggal lahir", alamat: "Alamat", provinsi: "Provinsi",
   kota: "Kota/Kabupaten", kode_pos: "Kode pos", jenis_kelamin: "Jenis kelamin", ukuran_seragam: "Ukuran seragam",
   telepon: "No. HP", jenis_rekening: "Jenis rekening", bank: "Bank / E-wallet", nama_pemilik_rekening: "Atas nama", nomor_rekening: "Nomor rekening",
-  shopeepay: "ShopeePay", gopay: "GoPay", ovo: "OVO", nik: "NIK", kk: "No. KK", foto: "Foto karyawan",
+  shopeepay: "ShopeePay", gopay: "GoPay", ovo: "OVO", nik: "NIK", foto: "Foto karyawan",
   foto_ktp: "Foto KTP", tampil_di_web: "Tampil di Web", wajib_absen: "Wajib absen", skema_manual: "Skema manual",
   tarif_jam_khusus: "Tarif/jam khusus", setor_tunai_tetap: "Setor tunai tetap", catatan: "Catatan",
-  menggantikan_id: "Menggantikan ID", tanggal_keluar: "Tanggal keluar", jenis_resign: "Jenis resign", email: "Gmail",
+  menggantikan_id: "Menggantikan ID", tanggal_tercatat: "Tanggal bergabung", tanggal_keluar: "Tanggal keluar", jenis_resign: "Jenis resign", email: "Gmail",
 } as const;
 export type Kunci = keyof typeof bidang;
-export const diri = diriPengajuan;
+export const diri = [...diriPengajuan, "telepon"] as const;
 export const rekening = ["jenis_rekening","bank","nama_pemilik_rekening","nomor_rekening","shopeepay","gopay","ovo"] as const;
 
 export function Bagian({ judul, children }: { judul: string; children: ReactNode }) {
@@ -29,8 +31,8 @@ export function Bagian({ judul, children }: { judul: string; children: ReactNode
     <h2 className="font-semibold">{judul}</h2>{children}
   </Card>;
 }
-export function GridIsian({ children }: { children: ReactNode }) {
-  return <div className="grid min-w-0 gap-3 sm:grid-cols-2">{children}</div>;
+export function GridIsian({ children, tigaKolom }: { children: ReactNode; tigaKolom?: boolean }) {
+  return <div className={"grid min-w-0 gap-3 sm:grid-cols-2 " + (tigaKolom ? "md:grid-cols-3" : "")}>{children}</div>;
 }
 export function IsianHrd({ nama, anak, nilai, ubah, pilihan, tipe = "teks", kunci, galat, wajib }: {
   nama: string; anak?: (id: string, akses: { "aria-invalid"?: true; "aria-describedby"?: string }) => ReactNode;
@@ -44,24 +46,27 @@ export function IsianHrd({ nama, anak, nilai, ubah, pilihan, tipe = "teks", kunc
     <FieldLabel htmlFor={id}>{nama}{wajib && <span aria-hidden className="text-destructive"> *</span>}</FieldLabel>
     {anak ? anak(id, akses) : pilihan && ubah ? <Pilihan id={id} label={nama} value={nilai ?? ""} ubah={ubah}
       opsi={pilihan} placeholder={"Pilih " + nama.toLowerCase()} className={latarIsian} />
-      : tipe === "tanggal" && ubah ? <div role="group" aria-label={nama}><PilihTanggal id={id} nilai={nilai ?? ""} ubah={ubah} /></div>
+      : tipe === "tanggal" && ubah ? <div role="group" aria-label={nama}><PilihTanggal id={id} nilai={nilai ?? ""} ubah={ubah} pilihTahun={kunci === "tanggal_lahir"} /></div>
       : <Input {...akses} aria-required={wajib || undefined} id={id} value={nilai ?? ""} onChange={(e) => ubah?.(e.target.value)}
         className={latarIsian} maxLength={250} />}
     {galat && <p id={id + "-galat"} role="alert" className="text-sm text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]">{galat}</p>}
   </Field>;
 }
-export function IsianBidang({ daftar, nilai, ubah, outlet = [], galat, wajib, label }: {
+export function IsianBidang({ daftar, nilai, ubah, outlet = [], galat, wajib, label, tigaKolom }: {
   daftar: readonly Kunci[]; nilai: Isi; ubah: (kunci: Kunci, nilai: string) => void; outlet?: Outlet[];
-  galat?: Partial<Record<Kunci, string>>; wajib?: boolean; label?: Partial<Record<Kunci, string>>;
+  galat?: Partial<Record<Kunci, string>>; wajib?: boolean; tigaKolom?: boolean; label?: Partial<Record<Kunci, string>>;
 }) {
-  return <GridIsian>{daftar.map((kunci) => {
-    const opsi = kunci === "outlet_id" ? outlet.map((l) => ({ label: namaOutlet(l), value: l.id }))
+  return <GridIsian tigaKolom={tigaKolom}>{daftar.map((kunci) => {
+    const daftarWilayah = kunci === "provinsi" ? Object.keys(wilayah)
+      : kunci === "kota" ? wilayah[String(nilai.provinsi ?? "")] ?? []
+        : kunci === "ukuran_seragam" ? ukuranSeragam : undefined;
+    const opsi = daftarWilayah ? daftarWilayah.map((label) => ({ label, value: label })) : kunci === "outlet_id" ? outlet.map((l) => ({ label: namaOutlet(l), value: l.id }))
       : kunci === "jabatan" ? daftarJabatan.map((j) => ({ label: j, value: j }))
         : kunci === "jenis_kelamin" ? ["Laki-laki", "Perempuan"].map((j) => ({ label: j, value: j }))
           : kunci === "jenis_rekening" ? [{ label: "Bank", value: "bank" }, { label: "E-wallet", value: "e-wallet" }] : undefined;
     return <IsianHrd key={kunci} kunci={kunci} nama={label?.[kunci] ?? bidang[kunci]} nilai={String(nilai[kunci] ?? "")}
       wajib={wajib} galat={galat?.[kunci]} ubah={(teks) => ubah(kunci, teks)} pilihan={opsi}
-      tipe={kunci === "tanggal_lahir" ? "tanggal" : "teks"} />;
+      tipe={kunci === "tanggal_lahir" || kunci === "tanggal_tercatat" ? "tanggal" : "teks"} />;
   })}</GridIsian>;
 }
 export function Nilai({ data, daftar }: { data: Record<string, unknown>; daftar: readonly Kunci[] }) {

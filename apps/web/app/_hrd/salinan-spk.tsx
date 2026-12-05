@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { InfoCetak, LembarCetak } from "../central-kitchen/_bersama/kop-cetak";
+import { BilahAksi } from "../central-kitchen/_bersama/bilah-aksi";
 import { TombolAksi } from "../central-kitchen/_bersama/tombol-aksi";
 import { GalatMuat, useMuatDaftar } from "../central-kitchen/_bersama/muat";
 import { komunikasi, waktu } from "./komunikasi-data";
@@ -30,12 +31,10 @@ export function SalinanSPK({ spk }: { spk: SPKTersimpan }) {
   return <section className="grid gap-3">
     <h2 className="font-semibold">Salinan SPK</h2>
     <p className="text-sm text-muted-foreground">Ditandatangani {waktu(spk.ditandatangani)} WIB</p>
-    <div className="flex flex-wrap gap-2">
-      <TombolAksi aksi="lihat" onClick={() => aturBuka(!buka)}>{buka ? "Tutup salinan" : "Lihat salinan SPK"}</TombolAksi>
-      <TombolAksi aksi="cetak" onClick={() => window.print()}>Cetak SPK</TombolAksi>
-    </div>
     {buka && <LembarCetak unit="HRD" pratinjau judul="Surat Perjanjian Kerja" label="Pratinjau cetak SPK"><IsiSPK spk={spk} /></LembarCetak>}
     <LembarCetak unit="HRD" judul="Surat Perjanjian Kerja" label="Lembar cetak SPK"><IsiSPK spk={spk} /></LembarCetak>
+    <BilahAksi sekunder={[{ aksi: "lihat", label: buka ? "Tutup salinan" : "Lihat salinan SPK", jalankan: () => aturBuka(!buka) }]}
+      utama={<TombolAksi aksi="cetak" onClick={() => window.print()}>Cetak SPK</TombolAksi>} />
   </section>;
 }
 

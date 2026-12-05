@@ -10,18 +10,16 @@ import { KartuBarangHP } from "../../central-kitchen/_bersama/kartu-barang-hp";
 import { Status } from "../../central-kitchen/_bersama/status";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
-import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { daftarJabatan, hrd, labelPengajuan, namaOutlet } from "./data";
 import { DetailKaryawan } from "./detail";
 import { Persetujuan } from "./persetujuan";
-import { ImporKaryawan } from "./impor";
 import styles from "./kartu-hp.module.css";
 
 const muatDaftar = async () => {
   const [daftar, outlet] = await Promise.all([hrd("hrd_daftar_karyawan"), hrd("hrd_outlet")]);
   return { ...daftar, outlet };
 };
-type Dipilih = { jenis: "karyawan" | "pengajuan"; id: string } | { jenis: "impor" };
+type Dipilih = { jenis: "karyawan" | "pengajuan"; id: string };
 type KolomFilter = "Outlet" | "Jabatan" | "Status" | "Akun";
 const zona = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", dateStyle: "short" });
 
@@ -49,7 +47,6 @@ export default function DataKaryawan() {
   const kembali = () => { setPilih(undefined); hasil.segarkan(); };
   const daftar = hasil.data;
   const lokasi = (id: string) => namaOutlet(daftar?.outlet.find((l) => l.id === id));
-  if (pilih?.jenis === "impor") return <ImporKaryawan kembali={kembali} outlet={daftar?.outlet ?? []} />;
   const hari = zona.format(new Date());
   const kolom = ["ID", "Nama", "Outlet", "Jabatan", "Status", "Akun", "Onboarding"];
   const aksi = (jenis: "karyawan" | "pengajuan", id: string, nama: string) =>
@@ -91,8 +88,6 @@ export default function DataKaryawan() {
       <>
         <header className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-bold tracking-tight">Data Karyawan</h1>
-          {peran === "owner" && daftar && !daftar.sudah_impor && <TombolAksi aksi="import"
-            onClick={() => setPilih({ jenis: "impor" })}>Impor data karyawan</TombolAksi>}
         </header>
         {hasil.galat && <GalatMuat galat="Data karyawan belum bisa dimuat." coba={hasil.segarkan} />}
         <KartuBarangHP className={styles.daftar}><TabelCK judul="Data Karyawan" kolom={kolom} rows={tersaring} aksi

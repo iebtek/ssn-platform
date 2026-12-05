@@ -26,3 +26,28 @@ test("normalisasi alamat undangan mempertahankan alias dan domain", () => {
   assert.equal(normalisasiAlamat(["  Divisi+CK", domain.toUpperCase() + "  "].join("@")),
     ["divisi+ck", domain].join("@"));
 });
+
+test("Pendaftaran HRD memeriksa format dan membaca Master_Karyawan", async () => {
+  const { validasiDataKaryawan, normalisasiHp, hariWib } = await import("../src/karyawan-validasi.ts");
+  const { cekPengajuanKaryawan } = await import("../src/karyawan-pengajuan.ts");
+  const { parseImporKaryawan } = await import("../src/karyawan-impor.ts");
+  const contoh = {
+    nama_lengkap: "Contoh Karyawan", nama_panggilan: "Contoh", outlet_id: "03", jabatan: "Staff",
+    telepon: "+628000000000", tanggal_tercatat: "2025-01-01", nik: "0000000000000001",
+    tanggal_lahir: "2000-01-01", provinsi: "Jawa Timur", kota: "Kabupaten Nganjuk",
+  };
+  assert.match(hariWib(), /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(normalisasiHp(contoh.telepon), "08000000000");
+  assert.deepEqual(validasiDataKaryawan(contoh, "2026-12-05"), {});
+  assert.deepEqual(cekPengajuanKaryawan(contoh, 0), []);
+  assert.deepEqual(cekPengajuanKaryawan({ foto: false }, "perubahan"), ["foto"]);
+  assert.deepEqual(cekPengajuanKaryawan({ jenis_rekening: "bank" }, 2), ["bank", "nomor_rekening", "nama_pemilik_rekening"]);
+  assert.ok(validasiDataKaryawan({ tanggal_lahir: "2000-02-31", kota: "Kota Bandung" }).tanggal_lahir);
+  assert.ok(validasiDataKaryawan({ provinsi: "Jawa Timur", kota: "Kota Bandung" }).kota);
+  const csv = '\n\n\nID,Nama,Tampil di Web,Outlet saat ini,Jabatan,Email,NIK,No. KK,Tgl lahir\n' +
+    'UJI-01,"Contoh, Mawar",Tidak,CK,Staff,,0000000000000001,ignored,1 Jan 2000';
+  const { data } = parseImporKaryawan(csv);
+  assert.equal(data[0].nik, contoh.nik);
+  assert.equal(data[0].tanggal_lahir, contoh.tanggal_lahir);
+  assert.equal(Object.hasOwn(data[0], "kk"), false);
+});

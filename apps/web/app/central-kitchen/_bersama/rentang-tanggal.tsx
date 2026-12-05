@@ -6,6 +6,7 @@ import { Button } from "@ssn/ui/components/button";
 import { Button as TombolFilter } from "../../gaya/b/_ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "../../gaya/b/_ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "../../gaya/b/_ui/popover";
+import { Pilihan } from "./pilihan";
 import { namaiPenjagaFokus } from "./fokus";
 import { bulan, hariIni, setelah, tanggal, urutHari } from "./tanggal-ck";
 
@@ -51,6 +52,7 @@ export function PemilihKalender({
   ubah,
   semuaTanggal = false,
   satuTanggal = false,
+  pilihTahun = false,
   id,
   disabled,
 }: {
@@ -58,6 +60,7 @@ export function PemilihKalender({
   ubah: (mulai: string, sampai: string) => void;
   semuaTanggal?: boolean;
   satuTanggal?: boolean;
+  pilihTahun?: boolean;
   id?: string;
   disabled?: boolean;
 }) {
@@ -89,8 +92,13 @@ export function PemilihKalender({
       {teksTombol}
     </TombolFilter>
   );
+  const tahunIni = Number(hariIni().slice(0, 4));
+  const tahunKalender = bulanAwal.slice(0, 4);
   const isi = terbuka && (
     <>
+      {pilihTahun && <Pilihan label="Tahun kalender" value={tahunKalender}
+        ubah={(tahun) => aturBulan(tahun + bulanAwal.slice(4))}
+        opsi={Array.from({ length: 101 }, (_, i) => String(tahunIni + 1 - i)).map((tahun) => ({ label: tahun, value: tahun }))} />}
       <div className={"grid min-w-0 gap-3 " + (satuTanggal ? "" : "md:grid-cols-[auto_1fr] md:gap-4")}>
         {!satuTanggal && <div aria-label="Rentang cepat" role="group"
           className="flex min-w-0 gap-1 overflow-x-auto pb-1 md:flex-col md:overflow-visible md:border-r md:pr-3">
