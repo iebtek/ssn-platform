@@ -73,6 +73,7 @@ jobs:
         env:
           STAGING_PROJECT_REF: ${{ vars.SUPABASE_STAGING_PROJECT_REF }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          NOTA_AI_MODE: ${{ vars.NOTA_AI_MODE || 'contoh' }}
           DOKUMEN_MODE: ${{ vars.DOKUMEN_MODE || 'contoh' }}
         shell: bash
         run: |
@@ -80,11 +81,31 @@ jobs:
             echo "::warning::Deploy fungsi Edge Staging dilewati. Isi repository secret SUPABASE_ACCESS_TOKEN."
             exit 0
           fi
+          case "$NOTA_AI_MODE" in
+            contoh|asli) ;;
+            *) echo "::error::NOTA_AI_MODE harus contoh atau asli." >&2; exit 1 ;;
+          esac
           node scripts/supabase/siapkan-fungsi.mjs
           pnpm exec supabase functions deploy nota-baca --remote="$STAGING_PROJECT_REF" --yes
           # Fungsi memeriksa sesi pengguna atau rahasia Vault untuk jadwal mingguan.
           pnpm exec supabase functions deploy dokumen-sinkron --remote="$STAGING_PROJECT_REF" --no-verify-jwt --yes
-          pnpm exec supabase secrets set NOTA_AI_MODE=contoh DOKUMEN_MODE="$DOKUMEN_MODE" --remote="$STAGING_PROJECT_REF" --yes
+          if [[ "$NOTA_AI_MODE" == contoh ]]; then
+            pnpm exec supabase secrets set NOTA_AI_MODE=contoh --remote="$STAGING_PROJECT_REF" --yes
+          elif ! pnpm exec supabase secrets unset NOTA_AI_MODE --remote="$STAGING_PROJECT_REF" --yes; then
+            # Lanjutkan hanya jika daftar secret mengonfirmasi mode Contoh sudah tidak ada.
+            pnpm exec supabase secrets list --remote="$STAGING_PROJECT_REF" --output-format=json |
+              python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)
+          daftar = data.get("secrets") if isinstance(data, dict) else data
+          if not isinstance(daftar, list) or any(
+              not isinstance(s, dict) or not isinstance(s.get("name"), str) or s["name"] == "NOTA_AI_MODE"
+              for s in daftar
+          ):
+              sys.exit("::error::Penghapusan secret NOTA_AI_MODE belum terkonfirmasi.")
+          '
+          fi
+          pnpm exec supabase secrets set DOKUMEN_MODE="$DOKUMEN_MODE" --remote="$STAGING_PROJECT_REF" --yes
   auth:
     needs: migrasi
     runs-on: ${{ fromJSON(vars.CI_RUNNER == 'github' && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
