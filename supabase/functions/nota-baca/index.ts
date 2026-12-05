@@ -1,4 +1,4 @@
-import { cocokkanNota, type BarisFakturNota, type HasilNota } from "../../../packages/domain/src/nota.ts";
+import { cocokkanNota, type BarisFakturNota, type HasilNota } from "./nota.ts";
 import { notaContoh } from "./contoh.ts";
 
 declare const EdgeRuntime: { waitUntil(tugas: Promise<unknown>): void };

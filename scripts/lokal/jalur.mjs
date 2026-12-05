@@ -19,26 +19,31 @@ function run(tool, argv, options = {}) {
   return execFileSync(tool, argv, { stdio: "inherit", ...options });
 }
 async function siapkanEdgeContoh(cli, dir, url) {
-  cpSync("supabase/functions", join(dir, "supabase", "functions"), { recursive: true });
-  const domain = "packages/domain/src";
-  mkdirSync(join(dir, domain), { recursive: true });
-  copyFileSync(join(domain, "nota.ts"), join(dir, domain, "nota.ts"));
-  const konfigurasi = join(dir, "nota-contoh");
-  writeFileSync(konfigurasi, "NOTA_AI_MODE=contoh\n");
-  const runtime = spawn(cli, ["functions", "serve", "nota-baca", "--env-file", konfigurasi], {
+  const fungsi = join(dir, "supabase", "functions");
+  cpSync("supabase/functions", fungsi, { recursive: true });
+  run(process.execPath, [resolve("scripts/supabase/siapkan-fungsi.mjs"), fungsi]);
+  const konfigurasi = join(dir, "edge-contoh");
+  writeFileSync(konfigurasi, "NOTA_AI_MODE=contoh\nDOKUMEN_MODE=contoh\n");
+  const runtime = spawn(cli, ["functions", "serve", "--env-file", konfigurasi], {
     cwd: dir, stdio: ["ignore", "ignore", "inherit"],
   });
   let galat;
   runtime.on("error", (error) => { galat = error; });
   try {
+    const belumSiap = new Set(["nota-baca", "dokumen-sinkron"]);
     for (let i = 0; i < 180 && runtime.exitCode === null && !galat; i++) {
-      const respons = await fetch(url + "/functions/v1/nota-baca", {
-        method: "OPTIONS", signal: AbortSignal.timeout(1000),
-      }).catch(() => null);
-      if (respons?.ok && respons.headers.get("access-control-allow-methods") === "POST, OPTIONS") return runtime;
+      await Promise.all([...belumSiap].map(async (nama) => {
+        const respons = await fetch(url + "/functions/v1/" + nama, {
+          method: "OPTIONS", signal: AbortSignal.timeout(1000),
+        }).catch(() => null);
+        if (respons?.ok && respons.headers.get("access-control-allow-methods") === "POST, OPTIONS") {
+          belumSiap.delete(nama);
+        }
+      }));
+      if (!belumSiap.size) return runtime;
       await new Promise((selesai) => setTimeout(selesai, 500));
     }
-    throw galat ?? new Error("Edge Function nota-baca lokal belum siap.");
+    throw galat ?? new Error("Edge Function lokal belum siap: " + [...belumSiap].join(", "));
   } catch (error) {
     runtime.kill();
     throw error;

@@ -13,3 +13,8 @@ playwright-report/
 test-results/
 .wrangler/
 *.ts.tmp
+
+# Salinan sementara untuk bundel Edge dari packages/domain.
+/supabase/functions/nota-baca/nota.ts
+/supabase/functions/dokumen-sinkron/blok-docs.ts
+/supabase/functions/dokumen-sinkron/komunikasi.ts
