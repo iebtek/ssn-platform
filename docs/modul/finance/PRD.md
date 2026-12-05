@@ -90,7 +90,7 @@ Faktur **tanpa PO** (belanja pasar): Inventory memotret nota di form, AI langsun
 |---|---|---|---|
 | M1 | Form Faktur + **Foto nota** | Inventory | Tempat foto nota (kamera HP / pilih berkas), wajib sebelum Final. Faktur tanpa PO: setelah foto, kolom harga terisi AI dengan tanda "dari nota" |
 | M2 | **Satu kartu dua tab** di Faktur Pembelian (owner 3 Des: opsi C, mockup layar 3d) | Owner, Manager, Purchasing | Tab 1 **PO belum difakturkan** (sudah ada, v1.0), tab 2 **Perlu cek harga** (urutan alur, owner). Tiap tab: angka besar + segmen seperti kartu ringkas; cek harga: N Faktur, segmen Lama > 2 hari merah, Harga beda, Tidak terbaca; lencana jumlah di tiap tab; tab terakhir dan buka/tutup diingat per perangkat. Inventory hanya punya tab 1 → tampil sebagai kartu biasa tanpa tab |
-| M3 | Layar **Cek harga** satu Faktur | Purchasing | Foto nota bisa diperbesar di samping tabel: Barang · Harga PO · Harga nota (AI) · Selisih % · Jumlah diterima · Jumlah nota; tombol **Setujui** / **Ubah harga** |
+| M3 | Layar **Cek harga** satu Faktur | Purchasing | Foto nota bisa diperbesar di samping tabel: Barang · Harga PO · Harga nota (AI) · Harga dipakai · Selisih (Rp) · Jumlah diterima · Jumlah nota; tombol **Setujui** / **Ubah harga** |
 | M4 | Kartu **Jatuh tempo** + daftar Siap dibayar | Finance | Segmen Lewat jatuh tempo (merah), Hari ini, Besok; dikelompokkan per supplier |
 | M5 | Dialog **Bayar** | Finance | Pilih Faktur supplier yang sama (centang), total, tanggal bayar, akun Wallet (daftar dari Wallet, termasuk Kartu Kredit), bukti transfer wajib |
 | M6 | **Laporan pembayaran** | Finance, Owner | Daftar pembayaran per tanggal/supplier, status kirim ke Wallet (Tercatat / Gagal, coba lagi) |
@@ -176,7 +176,7 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
 | Q1 | Harga Faktur ikut nota supplier, bukan PO |
 | Q2 | Faktur Final dulu (stok masuk), harga dikoreksi belakangan oleh pemeriksa harga; owner minta alur ringkas: Inventory unggah nota, AI membaca, pemeriksa hanya mengecek yang beda |
 | Q3 | Tanda selisih harga di baris Faktur dan daftar |
-| Q4 | Foto nota wajib di setiap Faktur |
+| Q4 | Foto nota wajib di setiap Faktur | **Diubah 5 Des (owner 1 A–4 A)**: boleh "Tidak ada nota" per Faktur, lihat Q4b |
 | Q5 | Dikerjakan setelah live |
 | Q6 | B: Faktur dari PO dibaca AI setelah Final |
 | Q7 | Pemeriksa harga hanya melihat Faktur yang beda; Setujui / Ubah harga |
@@ -184,6 +184,8 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
 | Q9 | AI juga membaca jumlah; beda jumlah hanya informasi |
 | Q10 | Baris tidak terbaca tetap harga PO, masuk daftar cek |
 | Q10b | A (5 Des): hasil kurang yakin tetap tampil berlabel "AI kurang yakin, cek manual", selalu Perlu cek harga |
+| Q4b | 5 Des: Faktur **tanpa nota** (mis. sayur pasar) ditandai per Faktur oleh Inventory dengan alasan (Belanja pasar/sayur · Supplier tidak memberi nota · Nota hilang) + **foto barang diterima wajib**; AI tidak dijalankan. Harga sama PO → langsung Siap dibayar berlabel "Tanpa nota"; harga diubah atau tanpa PO → Perlu cek harga. Label + filter "Tanpa nota" di daftar Faktur, kartu jumlah per supplier bulan ini untuk Owner dan Purchasing |
+| Q7b | 5 Des: Ubah harga **langsung di tabel** (kolom Harga dipakai, tanpa pop up); bisa juga untuk Faktur Siap dibayar selama belum dibayar (dicatat siapa, kapan, lama → baru, alasan); **Selisih ditulis dalam rupiah**, bukan persen. Mockup `referensi-mockup/mockup-cek-harga-v2.html` |
 | Jobdesk | Purchasing = orang HO yang memesan dan mengecek harga nota vs PO; Inventory CK mengecek barang datang; Purchasing lebih tinggi dari Inventory |
 | Q11 | Peran baru Purchasing |
 | Q12 | A: hak Inventory + hak harga |

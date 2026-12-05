@@ -286,6 +286,7 @@ tr.grup td{background:var(--muted);font-weight:600;padding-block:7px}
 .tabc .chev{margin-bottom:4px}
 @media (max-width:900px){.alur{grid-template-columns:repeat(2,minmax(0,1fr))}.lang::after{display:none}.mini{grid-template-columns:1fr}}
 /* tambahan mockup Cek harga v2 */
+.tb > .f{margin:4px 14px 14px!important}
 .cek{grid-template-columns:250px 1fr}
 .tbl-cek td,.tbl-cek th{padding-inline:8px}
 .fbody.tinggi{min-height:640px}
@@ -300,6 +301,11 @@ tr.grup td{background:var(--muted);font-weight:600;padding-block:7px}
 .bilah-bawah.hp-bilah{height:auto;padding:12px 14px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .bilah-bawah.hp-bilah .jml{grid-column:1/-1;margin:0}
 .hp .fbody{min-height:640px}
+.pilih-nota{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;font-size:13px;width:max-content}
+.pilih-nota span{padding:6px 12px}.pilih-nota .on{background:var(--primary);color:var(--primary-fg)}
+.lbl-tn{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--muted);color:var(--fg);font-weight:500;margin-left:6px}
+.daftar-f{width:100%}.daftar-f td,.daftar-f th{padding:9px 12px;text-align:left}.daftar-f .n{text-align:right}
+.redup{color:var(--muted-fg)}
 </style>
 <div class="wrap">
   <header>
@@ -331,9 +337,9 @@ tr.grup td{background:var(--muted);font-weight:600;padding-block:7px}
               <table><tr><td><b>TOTAL</b></td><td class="n"><b>309.000</b></td></tr></table></div>
               <div class="zoom"><span>Ketuk untuk memperbesar</span><span>1 dari 1 foto</span></div></div>
             <div class="tb"><table class="tbl-cek" aria-label="Perbandingan harga">
-              <thead><tr><th>Barang</th><th class="n">Diterima</th><th class="n">Jml nota</th><th class="n">Harga PO</th><th class="n">Harga nota</th><th class="n">Harga dipakai</th><th class="n">Selisih</th></tr></thead>
+              <thead><tr><th>Barang</th><th class="n">Diterima</th><th class="n">Jml nota</th><th class="n">Harga PO</th><th class="n">Harga nota</th><th class="n">Harga dipakai</th><th class="n">Selisih (Rp)</th></tr></thead>
               <tbody>
-                <tr class="beda"><td><b>Kencur</b></td><td class="n">5 kg</td><td class="n">5 kg</td><td class="n">40.000</td><td class="n">45.000</td><td class="n"><div class="isi-harga">45.000</div></td><td class="n naik">+12,5%</td></tr>
+                <tr class="beda"><td><b>Kencur</b></td><td class="n">5 kg</td><td class="n">5 kg</td><td class="n">40.000</td><td class="n">45.000</td><td class="n"><div class="isi-harga">45.000</div></td><td class="n naik">+Rp25.000</td></tr>
                 <tr><td>Lengkuas</td><td class="n">3 kg</td><td class="n">3 kg</td><td class="n">18.000</td><td class="n">18.000</td><td class="n"><div class="isi-harga">18.000</div></td><td class="n cocok">cocok</td></tr>
                 <tr><td>Daun Jeruk</td><td class="n">0,5 kg</td><td class="n">0,5 kg</td><td class="n">60.000</td><td class="n">60.000</td><td class="n"><div class="isi-harga">60.000</div></td><td class="n cocok">cocok</td></tr>
                 <tr><td><b>Total</b></td><td></td><td></td><td class="n">284.000</td><td class="n">309.000</td><td class="n"><b>309.000</b></td><td class="n naik">+Rp25.000</td></tr>
@@ -367,7 +373,7 @@ tr.grup td{background:var(--muted);font-weight:600;padding-block:7px}
             <div><div class="nota"><div class="c">27/11/26</div><hr><table><tr><td>10 telur</td><td class="n">220.000</td></tr></table></div>
               <div class="zoom"><span>Ketuk untuk memperbesar</span><span>1 dari 1 foto</span></div></div>
             <div class="tb"><table class="tbl-cek" aria-label="Perbandingan harga">
-              <thead><tr><th>Barang</th><th class="n">Diterima</th><th class="n">Jml nota</th><th class="n">Harga PO</th><th class="n">Harga nota</th><th class="n">Harga dipakai</th><th class="n">Selisih</th></tr></thead>
+              <thead><tr><th>Barang</th><th class="n">Diterima</th><th class="n">Jml nota</th><th class="n">Harga PO</th><th class="n">Harga nota</th><th class="n">Harga dipakai</th><th class="n">Selisih (Rp)</th></tr></thead>
               <tbody>
                 <tr><td>CK-Telur Ayam</td><td class="n">10 pcs</td><td class="n">10 pcs</td><td class="n">22.000</td><td class="n">22.000<span class="label-cek">Cek manual</span></td><td class="n"><div class="isi-harga">22.000</div></td><td class="n cocok">cocok</td></tr>
                 <tr><td><b>Total</b></td><td></td><td></td><td class="n">220.000</td><td class="n">220.000</td><td class="n"><b>220.000</b></td><td class="n cocok">cocok</td></tr>
@@ -401,9 +407,9 @@ tr.grup td{background:var(--muted);font-weight:600;padding-block:7px}
             <div><div class="nota"><h4>UD MAKMUR</h4><div class="c">03/12/26</div><hr><table><tr><td>Gula 10 kg</td><td class="n">16.000</td><td class="n">160.000</td></tr></table></div>
               <div class="zoom"><span>Ketuk untuk memperbesar</span><span>1 dari 1 foto</span></div></div>
             <div class="tb"><table class="tbl-cek" aria-label="Perbandingan harga">
-              <thead><tr><th>Barang</th><th class="n">Diterima</th><th class="n">Jml nota</th><th class="n">Harga PO</th><th class="n">Harga nota</th><th class="n">Harga dipakai</th><th class="n">Selisih</th></tr></thead>
+              <thead><tr><th>Barang</th><th class="n">Diterima</th><th class="n">Jml nota</th><th class="n">Harga PO</th><th class="n">Harga nota</th><th class="n">Harga dipakai</th><th class="n">Selisih (Rp)</th></tr></thead>
               <tbody>
-                <tr><td>Gula Pasir</td><td class="n">10 kg</td><td class="n">10 kg</td><td class="n">16.000</td><td class="n">16.000</td><td class="n"><div class="isi-harga ubah">15.500</div></td><td class="n turun">−3,1%</td></tr>
+                <tr><td>Gula Pasir</td><td class="n">10 kg</td><td class="n">10 kg</td><td class="n">16.000</td><td class="n">16.000</td><td class="n"><div class="isi-harga ubah">15.500</div></td><td class="n turun">−Rp5.000</td></tr>
                 <tr><td><b>Total</b></td><td></td><td></td><td class="n">160.000</td><td class="n">160.000</td><td class="n"><b>155.000</b></td><td class="n turun">−Rp5.000</td></tr>
               </tbody></table>
               <div class="f" style="margin-top:12px"><label>Alasan <span class="tip-klik">(wajib bila Harga dipakai beda dari harga nota)</span></label><div class="in" style="background:var(--card)">Diskon supplier, nota salah tulis</div></div>
@@ -422,7 +428,7 @@ tr.grup td{background:var(--muted);font-weight:600;padding-block:7px}
       <div class="hp"><div class="fbody"><div class="top">Faktur › <b>Cek harga</b></div><div class="content">
         <div class="dk"><b>FP-20261203-001</b><span class="st merah">Perlu cek</span><span>CV Sumber Pangan · 3 Des</span></div>
         <div class="foto"><span class="thumb"></span><div class="tx"><b>Foto nota</b><span>Ketuk untuk memperbesar</span></div></div>
-        <div class="ri3"><div class="b1"><b>Kencur · 5 kg</b><span class="naik">+12,5%</span></div><div class="b2">PO Rp40.000 · nota Rp45.000/kg</div>
+        <div class="ri3"><div class="b1"><b>Kencur · 5 kg</b><span class="naik">+Rp25.000</span></div><div class="b2">PO Rp40.000 · nota Rp45.000/kg</div>
           <div class="f"><label class="tip-klik">Harga dipakai · Rp/kg</label><div class="isi-harga lebar"><span class="tip-klik">Rp</span>45.000</div></div></div>
         <div class="ri3"><div class="b1"><b>Lengkuas · 3 kg</b><span class="cocok">cocok</span></div><div class="b2">PO Rp18.000 · nota Rp18.000/kg</div>
           <div class="f"><label class="tip-klik">Harga dipakai · Rp/kg</label><div class="isi-harga lebar"><span class="tip-klik">Rp</span>18.000</div></div></div>
@@ -434,12 +440,115 @@ tr.grup td{background:var(--muted);font-weight:600;padding-block:7px}
     </div>
   </section>
 
+  <section class="screen">
+    <p class="cap">5 · Inventory: Faktur tanpa nota (sayur pasar) <small>· pilih "Tidak ada nota", alasan, foto barang wajib</small></p>
+    <div class="scroll"><div class="desk form">
+      <aside class="side">
+        <span class="ws">SSN</span><span class="sub">Central Kitchen</span><span class="it">Beranda</span>
+        <span class="grp">Pembelian</span><span class="it">Purchase Order</span><span class="it on">Faktur Pembelian</span>
+        <span class="grp">Stok</span><span class="it">Inventori Stok</span><span class="it">Stok Opname</span>
+      </aside>
+      <div class="fbody tinggi">
+        <div class="top">Central Kitchen › Pembelian › Faktur Pembelian › <b>Buat dokumen</b></div>
+        <div class="content">
+          <div class="ftop"><h2>Faktur Pembelian</h2></div>
+          <div class="fsec"><h3>Informasi</h3>
+            <div class="grid4">
+              <div class="f"><label>Supplier</label><div class="in">Pasar Sayur Pak Darmo</div></div>
+              <div class="f"><label>Sumber PO</label><div class="in">PO-20261205-002</div></div>
+              <div class="f"><label>Tanggal</label><div class="in">5 Des 2026</div></div>
+              <div class="f"><label>Jatuh tempo</label><div class="in">5 Des 2026 · Tunai</div></div>
+            </div>
+            <div class="f"><label>Nota supplier <span class="wajib">*</span></label>
+              <div class="pilih-nota"><span>Ada nota</span><span class="on">Tidak ada nota</span></div></div>
+            <div class="grid4" style="grid-template-columns:1fr 1fr">
+              <div class="f"><label>Alasan tidak ada nota <span class="wajib">*</span></label><div class="in" style="justify-content:space-between">Belanja pasar/sayur <span>⌄</span></div><span class="tip-klik">Pilihan: Belanja pasar/sayur · Supplier tidak memberi nota · Nota hilang</span></div>
+              <div class="f"><label>Foto barang diterima <span class="wajib">*</span></label>
+                <div class="foto"><span class="thumb"></span><div class="tx"><b>sayur-timbangan-5des.jpg</b><span>Diambil 07.15 · di timbangan bila bisa</span></div><button class="btn sm" type="button">Ganti foto</button></div></div>
+            </div>
+          </div>
+          <div class="fsec"><div class="fhead"><h3>Barang</h3></div>
+            <table class="ftab"><thead><tr><th>Produk</th><th class="n">Harga Beli (Rp)</th><th>Satuan</th><th class="n">Diterima</th><th class="n">Sisa</th><th class="n">Total (Rp)</th></tr></thead>
+              <tbody>
+                <tr><td>Kol</td><td class="n">8.000</td><td>kg</td><td class="n"><span class="kotak"></span> 10</td><td class="n redup">0</td><td class="n">80.000</td></tr>
+                <tr><td>Daun Bawang</td><td class="n">20.000</td><td>kg</td><td class="n"><span class="kotak"></span> 2</td><td class="n redup">0</td><td class="n">40.000</td></tr>
+              </tbody></table>
+          </div>
+        </div>
+        <div class="bilah-bawah"><span class="jml">Total <b>Rp120.000</b></span><button class="btn" type="button">Batal</button><button class="btn" type="button">Simpan Draf</button><button class="btn utama" type="button">Simpan Final</button></div>
+      </div>
+    </div></div>
+    <p class="tip-klik">Harga sama dengan PO → setelah Final langsung <b>Siap dibayar</b> berlabel "Tanpa nota". Harga diubah dari PO, atau Faktur tanpa PO (harga diketik Inventory) → <b>Perlu cek harga</b>. AI tidak dijalankan.</p>
+  </section>
+
+  <section class="screen">
+    <p class="cap">6 · Purchasing: Cek harga Faktur tanpa nota <small>· foto barang di samping, Harga nota "Tanpa nota", Harga dipakai bawaan = harga PO</small></p>
+    <div class="scroll"><div class="desk form">
+      <aside class="side">
+        <span class="ws">SSN</span><span class="sub">Central Kitchen</span><span class="it">Beranda</span>
+        <span class="grp">Pembelian</span><span class="it">Purchase Order</span><span class="it on">Faktur Pembelian</span>
+        <span class="grp">Stok</span><span class="it">Inventori Stok</span><span class="it">Stok Opname</span>
+      </aside>
+      <div class="fbody tinggi">
+        <div class="top">Central Kitchen › Pembelian › Faktur Pembelian › FP-20261205-004 › <b>Cek harga</b></div>
+        <div class="content">
+          <span class="tip-klik">← Kembali ke FP-20261205-004</span>
+          <div class="ftop"><h2>Cek harga FP-20261205-004</h2><span class="st merah">Perlu cek harga</span><span class="lbl-tn">Tanpa nota</span></div>
+          <p class="tip-klik" style="margin:-8px 0 0">Pasar Sayur Pak Darmo · tanpa PO · diterima Inventory 5 Des 07.15 · alasan: Belanja pasar/sayur</p>
+          <div class="sbaca kuning"><span>Faktur tanpa nota dan tanpa PO: harga diketik Inventory. Cek dengan harga pasar, lalu Simpan harga.</span></div>
+          <div class="cek">
+            <div><div class="foto" style="flex-direction:column;align-items:stretch"><span class="thumb" style="width:100%;height:150px"></span><div class="tx"><b>Foto barang diterima</b></div></div>
+              <div class="zoom"><span>Ketuk untuk memperbesar</span><span>1 dari 1 foto</span></div></div>
+            <div class="tb"><table class="tbl-cek" aria-label="Perbandingan harga">
+              <thead><tr><th>Barang</th><th class="n">Diterima</th><th class="n">Harga Faktur</th><th class="n">Harga nota</th><th class="n">Harga dipakai</th><th class="n">Selisih (Rp)</th></tr></thead>
+              <tbody>
+                <tr><td>Kol</td><td class="n">10 kg</td><td class="n">9.000</td><td class="n redup">Tanpa nota</td><td class="n"><div class="isi-harga ubah">8.500</div></td><td class="n turun">−Rp5.000</td></tr>
+                <tr><td>Daun Bawang</td><td class="n">2 kg</td><td class="n">20.000</td><td class="n redup">Tanpa nota</td><td class="n"><div class="isi-harga">20.000</div></td><td class="n cocok">cocok</td></tr>
+                <tr><td><b>Total</b></td><td></td><td class="n">130.000</td><td></td><td class="n"><b>125.000</b></td><td class="n turun">−Rp5.000</td></tr>
+              </tbody></table>
+              <div class="f"><label>Alasan <span class="tip-klik">(wajib bila Harga dipakai beda dari harga Faktur)</span></label><div class="in" style="background:var(--card)">Harga kol pasar hari ini Rp8.500</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="bilah-bawah"><span class="jml">Total dipakai <b>Rp125.000</b></span><button class="btn" type="button">Setujui harga Faktur</button><button class="btn utama" type="button">Simpan harga</button></div>
+      </div>
+    </div></div>
+    <p class="tip-klik">Faktur tanpa nota dari PO memakai kolom Harga PO seperti layar 1; Faktur tanpa PO memakai "Harga Faktur" (harga yang diketik Inventory).</p>
+  </section>
+
+  <section class="screen">
+    <p class="cap">7 · Daftar Faktur: label dan filter "Tanpa nota" <small>· jumlah per supplier bulan ini untuk Owner dan Purchasing</small></p>
+    <div class="scroll"><div class="desk form">
+      <aside class="side">
+        <span class="ws">SSN</span><span class="sub">Central Kitchen</span><span class="it">Beranda</span>
+        <span class="grp">Pembelian</span><span class="it">Purchase Order</span><span class="it on">Faktur Pembelian</span>
+        <span class="grp">Stok</span><span class="it">Inventori Stok</span><span class="it">Stok Opname</span>
+      </aside>
+      <div class="fbody">
+        <div class="top">Central Kitchen › Pembelian › <b>Faktur Pembelian</b></div>
+        <div class="content">
+          <div class="card"><div class="ch"><div><div class="ct">Tanpa nota · Desember</div><div class="cd">Faktur tanpa nota per supplier bulan ini</div></div><span class="st netral">21 Faktur</span></div>
+            <div class="cc"><div class="walletbox"><span>Pasar Sayur Pak Darmo</span><span style="color:var(--fg)">18 · alasan Belanja pasar/sayur</span><span>UD Makmur</span><span style="color:var(--fg)">2 · Nota hilang</span><span>CV Sumber Pangan</span><span style="color:var(--fg)">1 · Supplier tidak memberi nota</span></div></div></div>
+          <div class="chips"><span class="chip netral">Semua</span><span class="chip netral">Perlu cek harga</span><span class="chip biru">Tanpa nota</span></div>
+          <div class="tb"><table class="daftar-f"><thead><tr><th>Nomor</th><th>Supplier</th><th>Tanggal</th><th class="n">Total (Rp)</th><th>Status</th></tr></thead><tbody>
+            <tr><td>FP-20261205-004</td><td>Pasar Sayur Pak Darmo</td><td>5 Des</td><td class="n">130.000</td><td><span class="st merah">Perlu cek harga</span><span class="lbl-tn">Tanpa nota</span></td></tr>
+            <tr><td>FP-20261205-002</td><td>Pasar Sayur Pak Darmo</td><td>5 Des</td><td class="n">120.000</td><td><span class="st kuning">Siap dibayar</span><span class="lbl-tn">Tanpa nota</span></td></tr>
+            <tr><td>FP-20261204-006</td><td>UD Makmur</td><td>4 Des</td><td class="n">95.000</td><td><span class="st kuning">Siap dibayar</span><span class="lbl-tn">Tanpa nota</span></td></tr>
+          </tbody></table></div>
+        </div>
+      </div>
+    </div></div>
+    <p class="tip-klik">Kartu ini mengikuti pola kartu ringkas Faktur Pembelian yang ada; hanya tampil untuk Owner dan Purchasing.</p>
+  </section>
+
   <section class="note">
     <h3>Catatan PM untuk owner</h3>
     <ul>
       <li>Pop up Ubah harga dihapus. Semua pengeditan di kolom <b>Harga dipakai</b>.</li>
       <li>Yang boleh mengubah: Owner, Manager, Purchasing (sesuai PRD). Inventory dan Finance hanya melihat.</li>
       <li>Bisa diubah selama Faktur <b>belum dibayar</b>. Setelah modul Pembayaran (P14c) aktif, Faktur Lunas terkunci.</li>
+      <li>Selisih ditulis dalam rupiah: (Harga dipakai − Harga PO) × jumlah diterima. Baris Total = jumlah semua selisih.</li>
+      <li>Faktur tanpa nota (owner 5 Des 1 A–4 A): ditandai per Faktur oleh Inventory dengan alasan, foto barang wajib, harga sama PO → Siap dibayar, selain itu Perlu cek harga.</li>
       <li>Tiap perubahan tercatat: siapa, kapan, harga lama → baru, alasan. Harga modal dihitung ulang mulai Faktur itu.</li>
     </ul>
   </section>

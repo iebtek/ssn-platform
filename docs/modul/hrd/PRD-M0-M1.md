@@ -119,7 +119,7 @@ Absen, jadwal, freelance (M4); Perizinan/Banding/Kompensasi (M2); Lapor kerusaka
 | No | Hal | Usulan PM |
 |---|---|---|
 | T1 | Gmail tak dikenal boleh masuk sebagai pendaftar (bukan ditolak) | **Diputuskan**: Ya, wajib untuk Hubungkan akun dan Daftar baru |
-| T2 | Impor awal lewat layar unggah CSV oleh Owner | **Diganti 5 Des (owner)**: tanpa tombol Impor di web; PM memasukkan master karyawan (.xlsx) lewat backend ke Staging lalu Prod saat rilis, semua kolom kecuali No. KK (NIK ikut). Isi data tidak lewat chat/repo |
+| T2 | Impor awal lewat layar unggah CSV oleh Owner | **Diganti 5 Des (owner)**: tanpa tombol Impor di web; PM memasukkan master karyawan (.xlsx) lewat backend ke Staging lalu Prod saat rilis, semua kolom kecuali No. KK (NIK ikut). Isi data tidak lewat chat/repo. Foto lama (±459 tautan Google Drive) ikut dipindah ke penyimpanan privat (owner 5 Des 2 B, 5 A: lewat sambungan Google Drive, dicocokkan dengan ID file) |
 | T3 | Manager boleh melihat Data Karyawan tanpa data rahasia | **Diputuskan**: Ya |
 | T4 | Beranda M1 menampilkan tombol ke Absen Apps Script sampai M4 | **Diputuskan**: Ya |
 | T5 | Uji Staging 5 Des: Hubungkan akunmu dan Daftar baru | **Diputuskan**: ikut mockup (nama dipilih dari daftar karyawan outlet yang belum terhubung Gmail, nama saja; panel maskot di laptop; langkah bulatan bernomor; Tanggal bergabung wajib; No. HP di Data kerja). **No. KK dihapus total.** Validasi: NIK 16 angka unik, HP 08 10–13 angka, kode pos 5 angka, tempat lahir huruf, umur 17–60, alamat ≥10, seragam S–XXL, provinsi/kota dari daftar; tidak berlaku mundur untuk data lama. Brief P15e |
