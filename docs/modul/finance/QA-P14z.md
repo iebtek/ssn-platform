@@ -32,3 +32,9 @@ Typecheck, lint, unit, dan build Webpack lulus. Playwright Finance lulus 30 sken
 Nilai turun dan “cocok” mengikuti token sukses, sedangkan nilai naik mengikuti token destruktif. Pemeriksaan browser mencakup nilai negatif di baris dan Total tabel serta kartu HP. Tangkapan banding layar 3 dan 6 diperbarui. Layar 4 menggunakan contoh selisih naik dan cocok, sehingga tidak terpengaruh.
 
 Typecheck, lint, unit, dan build Webpack lulus. Playwright Finance lulus 30 skenario di Chromium 360/1280 dan WebKit 360. Tiga skenario tanpa penyedia dilewati di mode Contoh.
+
+## Uji ulang setelah merge P15f
+
+Database jalur 1 dibuat ulang dari kosong. Log pemasangan dan riwayat migrasi mencatat urutan `00900` HRD P15e, `01000` HRD P15f, `01100` penyebab baca nota, dan `01200` Cek harga tanpa nota. Kedua migrasi Finance identik byte demi byte dengan versi sebelum digeser. Seluruh 1.471 asersi SQL di 36 berkas lulus.
+
+Typecheck, lint, unit, dan build Webpack lulus. Playwright Finance lulus 30 skenario di Chromium 360/1280 dan WebKit 360. Tiga skenario tanpa penyedia dilewati dalam mode Contoh. Penjaga bilah lulus 46/46 di Chromium 360/1280.
