@@ -21,11 +21,14 @@ export type RincianCekNota = {
   selesai: string | null;
   status: StatusBayar;
   alasan: string | null;
+  alasanTanpaNota?: string | null;
+  revisi?: string | null;
+  penyebab?: "kunci_kosong" | "foto_gagal" | "ai_ditolak" | "ai_terpotong" | "json_rusak" | "kosong" | "yakin_rendah" | "berhasil" | null;
   contoh: boolean;
   upaya: string | null;
   total: number;
   foto: string[];
-  baris: (BarisFakturNota & { nota: { jumlahNota: number | null; hargaNota: number | null; hargaBeda?: boolean } | null })[];
+  baris: (BarisFakturNota & { hargaPO?: number | null; nota: { jumlahNota: number | null; hargaNota: number | null; hargaBeda?: boolean } | null })[];
 };
 
 export async function rpcNota(nama: "ck_rincian_cek_nota" | "ck_putuskan_harga_nota", data: object) {

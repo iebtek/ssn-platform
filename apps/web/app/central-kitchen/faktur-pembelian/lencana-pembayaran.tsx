@@ -9,3 +9,7 @@ export function LencanaPembayaran({ nilai }: { nilai: StatusBayar }) {
     <Ikon aria-hidden="true" className="size-3 shrink-0" />{pembayaran[nilai]}
   </span>;
 }
+
+export function LencanaTanpaNota() {
+  return <span className="inline-flex whitespace-nowrap rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground">Tanpa nota</span>;
+}

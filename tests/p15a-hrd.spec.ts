@@ -163,6 +163,7 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await simpanBanding(akun,info,"baru-diri",true);
     await lanjut.click();
     await expect(akun.getByRole("heading", { name: "Rekening", exact: true })).toBeVisible();
+    await cekBilahPendaftaran(akun);
     await lanjut.click();
     await expect(akun.getByText("Isi jenis rekening.", { exact: true })).toBeVisible();
     const bank = info.project.name !== "chromium-1280";
@@ -175,6 +176,7 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await simpanBanding(akun,info,"baru-rekening",true);
     await lanjut.click();
     await expect(akun.getByRole("heading", { name: "Foto", exact: true })).toBeVisible();
+    await cekBilahPendaftaran(akun);
     await simpanBanding(akun,info,"baru-foto",true);
     const kirim = akun.getByRole("button", { name: "Kirim data" });
     await kirim.click();

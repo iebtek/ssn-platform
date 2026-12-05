@@ -21,6 +21,7 @@ function kunci(nama: string, satuan: string) {
 }
 
 export function cocokkanNota(faktur: readonly BarisFakturNota[], nota: HasilNota | null) {
+  const kurangYakin = nota?.yakin != null && nota.yakin < 0.5;
   const grup = new Map<string, BarisNota[]>();
   for (const item of nota?.baris ?? []) {
     const key = kunci(item.nama, item.satuan);
@@ -38,16 +39,36 @@ export function cocokkanNota(faktur: readonly BarisFakturNota[], nota: HasilNota
       subtotal += Math.round(item.jumlah * item.harga * 1e6);
       return true;
     });
-    const jumlahNota = lengkap ? jumlah / 1000 : null;
+    const jumlahNota = lengkap ? jumlah / 1000
+      : kurangYakin && items.length && items.every((item) => item.jumlah !== null && item.jumlah > 0)
+        ? items.reduce((total, item) => total + Math.round(item.jumlah! * 1000), 0) / 1000 : null;
     const satuHarga = items.every((item) => item.harga === items[0]?.harga);
-    const hargaNota = !lengkap || jumlah === 0 ? null
+    const hargaNota = !lengkap || jumlah === 0
+      ? kurangYakin && satuHarga && (items[0]?.harga ?? -1) >= 0 ? items[0].harga : null
       : satuHarga ? items[0].harga : Math.round(subtotal / jumlah) / 1000;
-    return { id: f.id, jumlahNota, hargaNota, tidakTerbaca: hargaNota === null,
+    return { id: f.id, jumlahNota, hargaNota, tidakTerbaca: hargaNota === null || jumlahNota === null,
       hargaBeda: hargaNota !== null && items.some((item) => item.harga !== f.harga),
       jumlahBeda: jumlahNota !== null && jumlahNota !== f.jumlah };
   });
-  const alasan = baris.some((b) => b.tidakTerbaca) ? "Nota belum terbaca"
+  const alasan = kurangYakin ? "AI kurang yakin, cek manual"
+    : baris.some((b) => b.tidakTerbaca) ? "Nota belum terbaca"
     : baris.some((b) => b.hargaBeda) ? "Harga beda"
     : baris.some((b) => b.jumlahBeda) ? "Jumlah beda" : null;
   return { baris, alasan, status: alasan !== null || !nota ? "perlu_cek" : "siap_bayar" };
+}
+
+export function hargaDasar(faktur: number | null, po?: number | null) {
+  return po ?? faktur;
+}
+
+export function hargaDipakai(faktur: number | null, po: number | null | undefined, nota: number | null, sudahCek: boolean) {
+  return sudahCek ? faktur : nota ?? hargaDasar(faktur, po);
+}
+
+export function perluAlasanHarga(harga: number, dasar: number | null, nota: number | null) {
+  return harga !== (nota ?? dasar);
+}
+
+export function selisihHargaRupiah(harga: number | null, dasar: number | null, jumlah: number) {
+  return harga === null || dasar === null ? null : (harga - dasar) * jumlah;
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
+import { formHalaman } from "../../central-kitchen/_bersama/kelas-tabel";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { Status } from "../../central-kitchen/_bersama/status";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
@@ -30,7 +31,7 @@ function DataDiriCrew() {
   const lokasi = namaOutlet({ id: data.outlet_id, nama: data.outlet });
   if (edit) return <FormPengajuan jenis="perubahan" outlet={[]} awal={data as Isi} kembali={() => setEdit(false)}
     selesai={() => { setEdit(false); hasil.segarkan(); }} />;
-  return <section className="flex flex-1 flex-col gap-4">
+  return <section className={formHalaman}>
     <header className="space-y-1">
       <h1 className="text-2xl font-semibold tracking-tight">Data diri</h1>
       <p className="text-sm text-muted-foreground">ID {data.id} · {data.jabatan} · {lokasi}{data.tanggal_tercatat ? " · bergabung " + formatTanggal(data.tanggal_tercatat) : ""}</p>

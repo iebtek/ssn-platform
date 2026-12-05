@@ -82,6 +82,9 @@ export default function Contoh() {
     );
   return (
     <>
+      <Button variant="outline" className="self-start" onClick={() => buka(false)}>
+        Kembali ke daftar
+      </Button>
       <FormDokumen
         judul="Contoh faktur"
         tanggal={tanggal}
@@ -119,9 +122,7 @@ export default function Contoh() {
           }}
         />
       </FormDokumen>
-      <Button variant="outline" className="self-start" onClick={() => buka(false)}>
-        Kembali ke daftar
-      </Button>
+
     </>
   );
 }

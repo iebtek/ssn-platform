@@ -13,7 +13,7 @@ import { ProductFilter } from "../_bersama/filter";
 import { formatRupiah } from "../_bersama/isian";
 import { GalatMuat } from "../_bersama/muat";
 import { PesanInduk } from "../_bersama/induk";
-import { judulHalaman, TabelCK } from "../_bersama/tabel";
+import { formHalaman, judulHalaman, TabelCK } from "../_bersama/tabel";
 import { angka, jenisBarang, kategoriBarang, kelompokJual, type IdBarang } from "../penjualan-ke-outlet/nota";
 import { useKatalogPenjualan } from "../penjualan-ke-outlet/sesi";
 import { jenisItem, mutasiPenjualan } from "../penjualan-ke-outlet/data";
@@ -59,7 +59,7 @@ export default function HargaProduk() {
   }
 
   return (
-    <section className="flex min-w-0 flex-1 flex-col gap-4 max-md:[&_[data-slot=table-container]]:max-h-[47dvh]">
+    <section className={(perubahan.length ? formHalaman : "flex flex-1 flex-col gap-4") + " min-w-0 max-md:[&_[data-slot=table-container]]:max-h-[47dvh]"}>
       <header>
         <h1 className={judulHalaman}>{judul}</h1>
         <p className="hidden text-muted-foreground md:block">Harga jual untuk semua pembeli. Menjadi harga awal di Penjualan dan masih bisa diubah per baris.</p>
