@@ -38,3 +38,9 @@ Typecheck, lint, unit, dan build Webpack lulus. Playwright Finance lulus 30 sken
 Database jalur 1 dibuat ulang dari kosong. Log pemasangan dan riwayat migrasi mencatat urutan `00900` HRD P15e, `01000` HRD P15f, `01100` penyebab baca nota, dan `01200` Cek harga tanpa nota. Kedua migrasi Finance identik byte demi byte dengan versi sebelum digeser. Seluruh 1.471 asersi SQL di 36 berkas lulus.
 
 Typecheck, lint, unit, dan build Webpack lulus. Playwright Finance lulus 30 skenario di Chromium 360/1280 dan WebKit 360. Tiga skenario tanpa penyedia dilewati dalam mode Contoh. Penjaga bilah lulus 46/46 di Chromium 360/1280.
+
+## Regresi penjaga Harga Produk
+
+Kondisi CI `47520709357` direproduksi di jalur 1 dengan 60 bahan jual yang terurut sebelum fixture penjaga. Halaman pertama menampilkan 25 bahan, tombol halaman berikutnya aktif, dan input fixture baru terlihat setelah nama lengkapnya dicari. Penjaga sekarang mengisi Cari barang sebelum mengisi Harga Jual dan tetap memakai pengukuran bilah yang sama. Pengulangan `--repeat-each=5` lulus 5/5 di Chromium 360 dan 5/5 di Chromium 1280 pada katalog yang sama.
+
+Dengan data ramai yang sama, seluruh penjaga bilah lulus 46/46 dan regresi Finance lulus 30 skenario di Chromium 360/1280 serta WebKit 360. Tiga skenario tanpa penyedia dilewati dalam mode Contoh. Typecheck, lint, unit, dan build Webpack lulus.

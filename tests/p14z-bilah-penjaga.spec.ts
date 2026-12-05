@@ -85,12 +85,14 @@ async function buka(page: Page, path: string) {
   if (path === "/central-kitchen/harga-produk/") {
     const { access_token } = await sesiUji("qa-p14z-bilah", "owner", true);
     const { rpc: buat } = aksesProduksi(access_token);
-    const nama = "Bahan harga uji";
     const unik = randomUUID().slice(0, 6);
-    await buat("ck_simpan_bahan", { nama: nama + " " + unik, sku: "Z-" + unik, bisa_dijual: true,
+    const nama = "Bahan harga uji " + unik;
+    await buat("ck_simpan_bahan", { nama, sku: "Z-" + unik, bisa_dijual: true,
       satuan: [{ satuan: "g", konversi_ke_dasar: 1 }] });
     await page.goto(path);
-    await page.getByLabel("Harga Jual " + nama + " " + unik, { exact: true }).fill("25000");
+    await page.getByRole("searchbox", { name: "Cari barang", exact: true }).fill(nama);
+    await page.getByRole("table", { name: "Harga Produk", exact: true })
+      .getByLabel("Harga Jual " + nama, { exact: true }).fill("25000");
     return;
   }
   await page.goto(path);
