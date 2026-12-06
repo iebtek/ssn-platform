@@ -22,21 +22,21 @@ Ketiga peran dipegang orang berbeda supaya tidak ada satu orang yang bisa memesa
 
 | Menu / aksi | Owner | Manager | Purchasing | Inventory | Finance |
 |---|---|---|---|---|---|
-| Lihat semua menu CK (stok, produksi, penjualan) | ✓ | ✓ | ✓ | ✓ | – |
+| Lihat semua menu CK (stok, produksi, penjualan, PO, Faktur), hanya baca | ✓ | ✓ | ✓ | ✓ | ✓ (keputusan Owner 7 Des) |
 | **Buat, ubah, kirim PO** | ✓ | ✓ | ✓ | – (lihat saja) | – |
 | Buat Faktur saat barang datang, isi jumlah diterima, foto nota | ✓ | ✓ | ✓ | ✓ | – |
 | Lihat harga beli, nilai PO/Faktur | ✓ | ✓ | ✓ | ✓ (tetap) | ✓ |
 | **Cek harga Faktur** (Setujui / Ubah harga) | ✓ | ✓ | ✓ | – | – |
 | Ubah harga beli di Bahan Baku | ✓ | ✓ | ✓ | – | – |
 | Void PO / Faktur | ✓ | ✓ | ✓ | – | – |
-| **Bayar Faktur**, unggah bukti, pilih akun Wallet | ✓ | – | – | – | ✓ |
+| **Bayar Faktur**, unggah bukti, pilih akun Wallet | ✓ | ✓ | – | – | ✓ |
 | Lihat Supplier dan laporan pembayaran | ✓ | ✓ | ✓ | – | ✓ |
 | Pengaturan Wallet (kategori, label, sambungan) | ✓ | – | – | – | – |
 
 Catatan:
 - Hak Purchasing = semua hak Inventory + hak harga (Q12 A).
 - PPIC tetap memakai akun Inventory (tidak berubah).
-- Manager **tidak** membayar (owner, T4).
+- Manager ikut berwenang membayar bersama Finance dan Owner (7 Des).
 
 ## 2. Alur utama
 
@@ -77,7 +77,7 @@ Faktur **tanpa PO** (belanja pasar): Inventory memotret nota di form, AI langsun
 | Draf | Belum disimpan Final (sudah ada) | Final | Inventory/Purchasing |
 | **Menunggu baca nota** | Final, AI belum selesai membaca | Perlu cek harga / Siap dibayar | sistem |
 | **Perlu cek harga** | Ada beda harga, beda jumlah, atau baris tidak terbaca | Siap dibayar | Purchasing (Setujui / Ubah harga) |
-| **Siap dibayar** | Harga sudah benar | Lunas | Finance |
+| **Siap dibayar** | Harga sudah benar | Lunas | Finance, Manager, Owner |
 | **Lunas** | Sudah dibayar, tercatat di Wallet | – | – |
 | Void | Dibatalkan (sudah ada) | – | – |
 
@@ -91,8 +91,8 @@ Faktur **tanpa PO** (belanja pasar): Inventory memotret nota di form, AI langsun
 | M1 | Form Faktur + **Foto nota** | Inventory | Tempat foto nota (kamera HP / pilih berkas), wajib sebelum Final. Faktur tanpa PO: setelah foto, kolom harga terisi AI dengan tanda "dari nota" |
 | M2 | **Satu kartu dua tab** di Faktur Pembelian (owner 3 Des: opsi C, mockup layar 3d) | Owner, Manager, Purchasing | Tab 1 **PO belum difakturkan** (sudah ada, v1.0), tab 2 **Perlu cek harga** (urutan alur, owner). Tiap tab: angka besar + segmen seperti kartu ringkas; cek harga: N Faktur, segmen Lama > 2 hari merah, Harga beda, Tidak terbaca; lencana jumlah di tiap tab; tab terakhir dan buka/tutup diingat per perangkat. Inventory hanya punya tab 1 → tampil sebagai kartu biasa tanpa tab |
 | M3 | Layar **Cek harga** satu Faktur | Purchasing | Foto nota bisa diperbesar di samping tabel: Barang · Harga PO · Harga nota (AI) · Harga dipakai · Selisih (Rp) · Jumlah diterima · Jumlah nota; tombol **Setujui** / **Ubah harga** |
-| M4 | Kartu **Jatuh tempo** + daftar Siap dibayar | Finance | Segmen Lewat jatuh tempo (merah), Hari ini, Besok; dikelompokkan per supplier |
-| M5 | Dialog **Bayar** | Finance | Pilih Faktur supplier yang sama (centang), total, tanggal bayar, akun Wallet (daftar dari Wallet, termasuk Kartu Kredit), bukti transfer wajib |
+| M4 | Kartu **Jatuh tempo** + daftar Siap dibayar | Finance, Manager, Owner | Segmen Lewat jatuh tempo (merah), Hari ini, Besok; dikelompokkan per supplier |
+| M5 | Dialog **Bayar** | Finance, Manager, Owner | Pilih Faktur supplier yang sama (centang), total, tanggal bayar, akun Wallet (daftar dari Wallet, termasuk Kartu Kredit), bukti transfer wajib |
 | M6 | **Laporan pembayaran** | Finance, Owner | Daftar pembayaran per tanggal/supplier, status kirim ke Wallet (Tercatat / Gagal, coba lagi) |
 | M7 | Supplier: kolom **Termin** | Purchasing, Owner | Tunai, 1, 2, 3 hari (bawaan 1 hari) |
 | M8 | **Pengaturan Wallet** | Owner | Status sambungan, kategori pengeluaran (bawaan "Bahan Baku CK"), label ("CK") |
@@ -153,7 +153,7 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
 - `ck.faktur_baca_nota`: hasil AI per baris (nama, jumlah, satuan, harga, kecocokan, tingkat yakin), waktu, model.
 - `ck.faktur_cek_harga`: siapa, kapan, keputusan, alasan, harga lama → baru per baris.
 - `fin.pembayaran` (+ `fin.pembayaran_faktur`): supplier, tanggal, total, akun Wallet, bukti, status kirim Wallet, ID transaksi Wallet.
-- `fin.pengaturan_wallet`: kategori, label (token di rahasia server, bukan tabel).
+- `fin.pengaturan_wallet`: kategori, label (token di rahasia server, bukan tabel). Layar Pengaturan Wallet tidak menampilkan kotak Kategori/Label/Menunggu (dihapus Owner 7 Des); kategori dan label memakai nilai bawaan dari konfigurasi, tidak diubah lewat layar.
 
 ## 7. Kriteria selesai (dirinci di brief)
 - Inventory tidak bisa membuat/mengubah PO; Finance tidak melihat stok/produksi; diperiksa di respons server, bukan hanya layar.
@@ -219,13 +219,24 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
 - Pembayaran yang disimpan saat Wallet belum tersambung atau terputus tetap sah (Faktur Lunas), berstatus **Belum tercatat**, dan **dikirim otomatis** setelah Wallet tersambung, tanpa input ulang (3 A). Layar wajib menjelaskan kapan tercatat dan siapa yang menyambungkan; tiga keadaan: Belum tersambung, Tersambung, Terputus. Mockup `referensi-mockup/mockup-pembayaran-v3.html`.
 - Label **Tanpa nota** di daftar Faktur pindah ke baris kecil di bawah nomor (masukan owner atas v2).
 
+### Detail Faktur dan tujuan pembayaran (7 Des)
+
+- Finance dapat melihat PO/Faktur CK, termasuk harga dan nota, mencetak dan mengirim ke WA. Rencanakan pola baca yang sama bagi PO/Faktur Outlet kelak. Izin mutasi diperiksa server.
+- Nomor Faktur membuka detail di halaman yang sama. Kembali mempertahankan centangan. Judul detail menampilkan Diterima dan status pembayaran. Cek harga di bilah bawah untuk Owner, Manager, Purchasing: utama saat Perlu cek harga, sekunder saat Siap dibayar. Bayar menjadi aksi utama saat Siap dibayar bagi Finance, Manager, Owner. Saat Lunas hanya Cetak dan Kirim ke WA.
+- Bayar dari detail hanya untuk Faktur tersebut. Gabungan satu supplier melalui Pembayaran Supplier. Daftar Faktur CK tanpa aksi Bayar. Tombol konfirmasi Simpan di laptop dan HP.
+- Supplier dapat memiliki beberapa metode dan dapat diedit Owner, Manager, Purchasing. Pilihan otomatis QRIS → transfer bank/e-wallet → tunai, boleh diganti. Transfer wajib penyedia, nomor dan atas nama. QRIS wajib foto yang dapat diperbesar, nama merchant opsional. Tampilkan tujuan dan aksi Salin untuk transfer, simpan metode aktual pada laporan. Catat pelaku, waktu, nilai lama/baru dan peringatkan perubahan dalam tujuh hari. Supplier lama tanpa metode tetap bisa dibayar, tampilkan tautan ke Supplier dan filter metode kosong.
+- Bukti wajib untuk semua metode: bukti transaksi QRIS/Transfer atau kuitansi/nota ditandai lunas untuk Tunai. Owner membuat token Wallet lalu menempelnya sendiri di Pengaturan Wallet (keputusan Owner 7 Des); token disimpan terenkripsi di server, tidak pernah ditampilkan lagi (kolom hanya menampilkan titik-titik, bisa diganti atau diputuskan) dan tidak pernah ditulis di dokumen atau log. Saat tersambung, pembayaran tertunda terkirim otomatis tanpa duplikasi.
+
 ## 10. Masih terbuka
 | No | Hal | Siapa | Usulan |
 |---|---|---|---|
 | T1 | Paket Wallet termasuk REST API? | **Selesai 3 Des**: akun Wallet berstatus Premium, halaman Pengaturan → REST API menampilkan tombol Buat token (dicek owner) | Token dibuat owner saat tahap 3 mulai |
 | T2 | API Wallet mendukung lampiran (bukti transfer)? | **Selesai 3 Des (PM baca OpenAPI Wallet 2.1.1)**: **tidak**. `POST /v1/api/records` hanya menerima `accountId`, `amount{value,currencyCode}` (negatif = pengeluaran), `recordDate`, `categoryId`, `counterParty`, `labelIds`, `note`, `place`, `recordState`, `transfer`; `photos` hanya muncul di data yang dibaca | Bukti tetap di aplikasi; `note` memuat nomor Faktur/PO + tautan ke pembayaran di aplikasi |
 | T3 | Kebijakan pemakaian data API Claude untuk pelatihan model | **Selesai 4 Des (PM baca Ketentuan Komersial Anthropic, berlaku 17 Jun 2025, + Privacy Center)**: "Anthropic may not train models on Customer Content from Services"; isi API dihapus otomatis ≤ 30 hari (lebih lama hanya bila melanggar Kebijakan Penggunaan atau diwajibkan hukum); pengecualian hanya bila kita sendiri mengirim umpan balik | Aman dipakai untuk foto nota |
-| T4 | Manager boleh membayar? | **Diputuskan owner: tidak** (hanya Finance dan Owner) | – |
+| T4 | Manager boleh membayar? | **Ya, keputusan Owner 7 Des** (Manager, Finance dan Owner) | – |
 | T5 | Faktur Lunas boleh di-Void? | **Diputuskan owner: tidak**; koreksi lewat Faktur baru + catatan | – |
 | T6 | Bayar sebagian satu Faktur | **Diputuskan owner: tidak di v1.2** | – |
 | T7 | Urutan dan cara rilis v1.2 | **Diputuskan owner: bertahap** (1 Purchasing, 2 nota+AI+cek harga, 3 Finance+Wallet), tiap tahap dicek owner di Staging | – |
+
+
+**Finance membaca semua menu CK (Owner 7 Des):** semua tombol buat, ubah, dan Void disembunyikan untuk Finance (bukan abu-abu); izin diperiksa juga di server. Pengecualian: pada Faktur berstatus **Siap dibayar**, Finance tetap mendapat **Bayar** (selain Cetak dan Kirim ke WA). Pola yang sama dipakai nanti untuk PO dan Faktur Outlet.
