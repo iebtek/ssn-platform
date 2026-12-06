@@ -20,7 +20,7 @@ export type DokumenWA = {
 };
 
 export function LampiranWhatsApp({ dokumen, tutup }: { dokumen: DokumenWA; tutup: () => void }) {
-  return <Suspense fallback={<span role="status">Menyiapkan dialog WhatsApp…</span>}>
+  return <Suspense fallback={null}>
     <DialogWA dokumen={dokumen} tutup={tutup} />
   </Suspense>;
 }
