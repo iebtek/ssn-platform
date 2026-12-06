@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pratinjau TASKS: progres CI main</title>
+<style>
+:root{color-scheme:dark;--bg:#191b20;--panel:#101216;--text:#e2e3e6;--dim:#a3a7af;--rule:#545961;--green:#77d59a;--yellow:#e8cb85;--orange:#f3a46e;--red:#ff9292}
+*{box-sizing:border-box}body{margin:0;padding:24px 16px;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+main{max-width:980px;margin:auto}h1{font-size:19px;margin:0}p{color:var(--dim);margin:2px 0 14px}
+.grid{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}figure{margin:0}figcaption{color:var(--dim);font-size:13px;margin-bottom:6px;max-width:calc(37ch + 24px)}
+.terminal{background:var(--panel);padding:12px 11px;border:1px solid var(--rule);border-radius:8px;font:13px/1.46 ui-monospace,Menlo,monospace;width:calc(37ch + 24px)}
+pre{margin:0;font:inherit;white-space:pre}.sep{color:var(--rule)}
+.dim{color:var(--dim)}.g{color:var(--green)}.y{color:var(--yellow)}.o{color:var(--orange)}.r{color:var(--red)}
+.bar{display:block;height:9px;margin:3px 0;background:#2e3238;overflow:hidden}.bar span{display:block;height:100%;background:var(--yellow)}
+</style>
+<main>
+<h1>Pratinjau: progres CI main di kartu TASKS</h1>
+<p>Lebar 37 kolom, warna seperti panel sekarang. Tahap <b>Main</b> kini berarti "digabung + CI main lolos". Kanan: perbaikan judul dan tampungan bug kecil.</p>
+<div class="grid">
+
+<figure><figcaption>1. Baru digabung, CI main berjalan (sebelumnya: ✓Main ◐Stg "deploying to Staging" tanpa bilah)</figcaption><div class="terminal"><pre><b>TASKS</b>
+<span class="sep">┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄</span>
+P17 CI cepat + runner cadangan
+<span class="g">✓Agt ✓Psh ✓CI</span> <span class="y">◐Main</span> <span class="dim">○Stg ○OK ○Prod</span>
+<span class="y">▸ CI main                         43%</span></pre><span class="bar"><span style="width:43%"></span></span><pre><span class="dim">ETA 10:42 WIB · ~9m left</span></pre></div></figure>
+
+<figure><figcaption>2. CI main lolos, migrasi Staging (1–3 menit)</figcaption><div class="terminal"><pre><b>TASKS</b>
+<span class="sep">┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄</span>
+P17 CI cepat + runner cadangan
+<span class="g">✓Agt ✓Psh ✓CI ✓Main</span> <span class="y">◐Stg</span> <span class="dim">○OK ○Prod</span>
+<span class="y">▸ deploying to Staging</span></pre></div></figure>
+
+<figure><figcaption>3. CI main gagal</figcaption><div class="terminal"><pre><b>TASKS</b>
+<span class="sep">┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄</span>
+P17 CI cepat + runner cadangan
+<span class="g">✓Agt ✓Psh ✓CI</span> <span class="r">✗Main</span> <span class="dim">○Stg ○OK ○Prod</span>
+<span class="r">▸ CI main failed</span></pre></div></figure>
+
+<figure><figcaption>4. Gabungan dua tugas dalam satu CI main: keduanya ◐Main dengan bilah yang sama</figcaption><div class="terminal"><pre><b>TASKS</b>
+<span class="sep">┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄</span>
+P14c-1 Pembayaran Supplier
+<span class="g">✓Agt ✓Psh ✓CI</span> <span class="y">◐Main</span> <span class="dim">○Stg ○OK ○Prod</span>
+<span class="y">▸ CI main                         43%</span></pre><span class="bar"><span style="width:43%"></span></span><pre><span class="dim">ETA 10:42 WIB · ~9m left</span>
+<span class="sep">┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄</span>
+P14c-2 Jatuh tempo + Laporan
+<span class="g">✓Agt ✓Psh ✓CI</span> <span class="y">◐Main</span> <span class="dim">○Stg ○OK ○Prod</span>
+<span class="y">▸ CI main                         43%</span></pre><span class="bar"><span style="width:43%"></span></span><pre><span class="dim">ETA 10:42 WIB · ~9m left</span></pre></div></figure>
+
+<figure><figcaption>5. Judul P17 dari brief + kumpulan-bug jadi satu baris di dasar TASKS (bukan kartu)</figcaption><div class="terminal"><pre><b>TASKS</b>
+<span class="sep">┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄</span>
+P14z3 Satuan &amp; harga beli
+<span class="g">✓Agt ✓Psh ✓CI ✓Main ✓Stg ✓OK</span> <span class="dim">○Prod</span>
+<span class="y">▸ OK on Staging, waiting Prod release</span>
+<span class="sep">┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄</span>
+P17 CI cepat + runner cadangan
+<span class="g">✓Agt ✓Psh</span> <span class="y">◐CI</span> <span class="dim">○Main ○Stg ○OK ○Prod</span>
+<span class="y">▸ CI                              50%</span></pre><span class="bar"><span style="width:50%"></span></span><pre><span class="dim">ETA 00:32 WIB · ~14m left</span>
+<span class="sep">┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄</span>
+<span class="dim">Bug kecil ditampung</span>               <span class="o">1</span></pre></div></figure>
+
+</div>
+<p style="margin-top:18px">Judul kartu diambil dari baris judul brief (teks setelah "P17 —"), dipendekkan bila lebih dari satu baris. Angka bug kecil = jumlah bagian bernomor di <code>docs/brief/kumpulan-bug.md</code>; 0 = baris tidak tampil.</p>
+</main>
