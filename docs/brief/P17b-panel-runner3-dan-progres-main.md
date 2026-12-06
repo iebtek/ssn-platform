@@ -28,7 +28,7 @@
 
 ## 3. Judul kartu dan tampungan bug
 - `daftar_brief()` saat ini hanya mengenali `# P17: judul`. Dukung juga `# P17 — judul` (tanda pisah panjang). Judul diambil dari teks sesudahnya, dipotong sampai pemisah berikutnya seperti aturan yang sudah ada.
-- `docs/brief/kumpulan-bug.md` (dan berkas lain di `docs/brief/` yang tidak diawali kode tugas `P…`) **tidak** tampil sebagai kartu. Sebagai gantinya, di dasar TASKS tampil satu baris: `Bug kecil ditampung` di kiri (redup) dan jumlahnya di kanan (oranye). Jumlah = banyaknya judul `## <angka>.` di berkas itu. Kalau 0 atau berkas tidak ada, baris tidak tampil.
+- **Diganti 7 Des:** bug kecil kini kartu sendiri di `papan.json` (`BUG-n`) dan rincian di `docs/brief/bug/`; baris tampungan di bawah ini **tidak dibuat**. Teks lama: `docs/brief/kumpulan-bug.md` (dan berkas lain di `docs/brief/` yang tidak diawali kode tugas `P…`) **tidak** tampil sebagai kartu. Sebagai gantinya, di dasar TASKS tampil satu baris: `Bug kecil ditampung` di kiri (redup) dan jumlahnya di kanan (oranye). Jumlah = banyaknya judul `## <angka>.` di berkas itu. Kalau 0 atau berkas tidak ada, baris tidak tampil.
 
 ## Tes
 - `python3 -m py_compile` panel. Unit test kecil di `alat-pm/` (unittest standar, boleh menambah ke `tes_papan.py` atau berkas baru `tes_pantau.py`) untuk:
