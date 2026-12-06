@@ -16,6 +16,21 @@ const foto = process.env.P14Z2_FOTO_UJI;
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 test.beforeEach(async ({ page }) => page.addInitScript(() => localStorage.setItem("ssn-theme", "light")));
 
+async function bukaDetailDariCekHarga(page: Page, fp: { id: string; nomor: string }) {
+  // URL berubah sebelum permintaan baris selesai dan detail menampilkan identitas.
+  const [baris] = await Promise.all([
+    page.waitForResponse((r) => {
+      const url = new URL(r.url());
+      return url.pathname === "/rest/v1/ck_faktur_baris" && url.searchParams.get("faktur_id") === "eq." + fp.id;
+    }),
+    tombol(page, "Lihat Faktur").click(),
+  ]);
+  expect(baris.ok(), "Baca baris Faktur yang dipilih").toBe(true);
+  await expect(page).toHaveURL(faktur + "?id=" + fp.id);
+  await expect(page.getByText(fp.nomor, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByLabel("Nomor dokumen", { exact: true })).toHaveValue(fp.nomor);
+}
+
 async function banding(page: Page, info: TestInfo, nomor: string, indeks: number) {
   const url = process.env.P14Z2_MOCKUP;
   const lebar = page.viewportSize()!.width;
@@ -276,7 +291,21 @@ test("P14z2 · panel Nota supplier serta konfirmasi Inventory", async ({ page, b
   const inventory = await browser.newContext({ ...info.project.use, storageState: await storagePeran("inventory") });
   try {
     const rincian = await inventory.newPage();
-    await rincian.goto(new URL(faktur + "?id=" + fp.id, page.url()).href);
+    const alamat = new URL(faktur + "?id=" + fp.id, page.url()).href;
+    const [akses, tambahan] = await Promise.all([
+      rincian.waitForResponse("**/rest/v1/rpc/peran_saya"),
+      rincian.waitForResponse((r) => new URL(r.url()).pathname === "/rest/v1/rpc/ck_barang_luar_po" &&
+        r.request().postDataJSON()?.data?.id === fp.id),
+      rincian.goto(alamat),
+    ]);
+    expect(akses.ok(), "Pemeriksaan akses sesi Inventory").toBe(true);
+    expect(await akses.json()).toBe("inventory");
+    expect(tambahan.ok(), "Baca barang tambahan Faktur yang dipilih").toBe(true);
+    expect(await tambahan.json()).toEqual(expect.arrayContaining([expect.objectContaining({
+      nama: namaJahe, status: "menunggu",
+    })]));
+    await expect(rincian).toHaveURL(alamat);
+    await expect(rincian.getByLabel("Nomor dokumen", { exact: true })).toHaveValue(fp.nomor);
     const kartu = rincian.getByRole("region", { name: "Konfirmasi barang tambahan" });
     await expect(kartu).toBeVisible();
     await expect(kartu.getByRole("button", { name: "Konfirmasi", exact: true })).toBeDisabled();
@@ -338,9 +367,7 @@ test("P14z2 · setelah simpan dan simpan ulang, Lihat Faktur membuka dokumen yan
   await expect(pesan).toHaveCount(0);
   await expect(bilah.getByRole("button")).toHaveText(["Lihat Faktur"]);
   const bayar = page.getByRole("region", { name: "Pembayaran faktur" });
-  await tombol(page, "Lihat Faktur").click();
-  await expect(page).toHaveURL(faktur + "?id=" + fp.id);
-  await expect(page.getByText(fp.nomor, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await bukaDetailDariCekHarga(page, fp);
   await bayar.getByRole("link", { name: "Cek harga", exact: true }).click();
 
   await expect(harga).toHaveValue("25.200");
@@ -350,10 +377,8 @@ test("P14z2 · setelah simpan dan simpan ulang, Lihat Faktur membuka dokumen yan
   await expect(pesan).toHaveText(["Perubahan harga tersimpan."]);
   await expect(bilah.locator("output")).toHaveText("Rp229.500");
   await expect(bilah.getByRole("button")).toHaveText(["Lihat Faktur"]);
-  await tombol(page, "Lihat Faktur").click();
-  await expect(page).toHaveURL(faktur + "?id=" + fp.id);
+  await bukaDetailDariCekHarga(page, fp);
   await expect(bayar.getByText("Siap dibayar", { exact: true })).toBeVisible();
-  await expect(page.getByText(fp.nomor, { exact: true }).filter({ visible: true }).first()).toBeVisible();
   await bayar.getByRole("link", { name: "Cek harga", exact: true }).click();
   await expect(harga).toHaveValue("25.500");
   await expect(bilah.locator("output")).toHaveText("Rp229.500");
