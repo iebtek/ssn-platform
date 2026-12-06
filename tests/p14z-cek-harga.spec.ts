@@ -79,7 +79,7 @@ test("P14z · tanpa nota dari PO langsung siap, lalu harga masih bisa dikoreksi"
   await expect(detail.getByText("Tanpa nota", { exact: true })).toBeVisible();
   await detail.getByRole("link", { name: "Cek harga", exact: true }).click();
   await expect(harga(page, uji.nama)).toHaveValue("8.000");
-  await expect(bilah(page)).toHaveCount(0);
+  await expect(tombol(page, "Lihat Faktur")).toBeVisible();
   await harga(page, uji.nama).fill("8500");
   await ukurBilah(bilah(page));
   await tombol(page, "Batal").click();
@@ -88,13 +88,12 @@ test("P14z · tanpa nota dari PO langsung siap, lalu harga masih bisa dikoreksi"
   await expect(harga(page, uji.nama)).toHaveValue("8.500");
   await tombol(page, "Batal").click();
   await tombol(page, "Buang").click();
-  await detail.getByRole("link", { name: "Cek harga", exact: true }).click();
   await expect(harga(page, uji.nama)).toHaveValue("8.000");
-  await expect(bilah(page)).toHaveCount(0);
+  await expect(tombol(page, "Lihat Faktur")).toBeVisible();
   await harga(page, uji.nama).fill("8500");
   await page.getByLabel("Alasan", { exact: true }).fill("Harga pasar uji");
   await tombol(page, "Simpan perubahan").click();
-  await expect(page.getByRole("status").filter({ hasText: "Harga Faktur tersimpan" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Perubahan harga tersimpan." })).toBeVisible();
   await expect(harga(page, uji.nama)).toHaveValue("8.500");
   await expect(page.getByText("Siap dibayar", { exact: true })).toBeVisible();
 });
@@ -243,7 +242,7 @@ test("P14z · perbandingan nota di tabel, AI kurang yakin, dan edit Siap dibayar
   baca.baris = [buatBaris("Gula Pasir", 10, 16000, 16000)];
   await page.reload();
   await expect(harga(page, "Gula Pasir")).toHaveValue("16.000");
-  await expect(bilah(page)).toHaveCount(0);
+  await expect(tombol(page, "Lihat Faktur")).toBeVisible();
   await harga(page, "Gula Pasir").fill("15500");
   await page.getByLabel("Alasan", { exact: true }).fill("Diskon supplier, nota salah tulis");
   await expect(page.getByText("−Rp5.000", { exact: true }).filter({ visible: true }).first()).toHaveClass(/\btext-success-foreground\b/);

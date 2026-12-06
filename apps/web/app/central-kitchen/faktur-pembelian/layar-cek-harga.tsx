@@ -69,6 +69,7 @@ function Pemeriksaan({ id }: { id: string }) {
   const [harga, isiHarga] = useState<Record<string, string>>({});
   const [alasan, isiAlasan] = useState("");
   const [rasio, isiRasio] = useState<Record<string, string>>({});
+  const [alasanTersimpan, isiAlasanTersimpan] = useState<string | null>(null);
   const [pesan, setPesan] = useState("");
   const [pesanTambahan, isiPesanTambahan] = useState("");
   const [galatSimpan, setGalatSimpan] = useState("");
@@ -84,6 +85,8 @@ function Pemeriksaan({ id }: { id: string }) {
         if (!simpanIsian) {
           isiHarga({});
           isiAlasan("");
+          isiAlasanTersimpan(null);
+          isiRasio({});
         }
         return cek;
       }
@@ -103,7 +106,7 @@ function Pemeriksaan({ id }: { id: string }) {
     return () => window.clearInterval(interval);
   }, [data?.status, muat]);
 
-  if (!data) return <>{galat ? <GalatMuat galat={galat} coba={muat} ulangGalatBiasa /> : <GarisMemuat />}
+  if (!data) return <>{galat ? <GalatMuat galat={galat} coba={() => void muat()} ulangGalatBiasa /> : <GarisMemuat />}
     <Link href={daftar} className="w-fit text-sm">Kembali ke Faktur Pembelian</Link></>;
 
   const dapatCek = data.status === "perlu_cek";
@@ -122,13 +125,15 @@ function Pemeriksaan({ id }: { id: string }) {
   const tanpaNota = !!data.alasanTanpaNota;
   const diterima = data.baris.filter((b) => b.luarPO !== "menunggu");
   const barangMenunggu = data.baris.filter((b) => b.luarPO === "menunggu");
-  const adaMenunggu = barangMenunggu.length > 0;
   const labelHarga = data.po ? "Harga PO" : "Harga Faktur";
   const dasar = (b: Baris) => b.luarPO ? null : hargaDasar(b.harga, b.hargaPO);
-  const bawaan = (b: Baris) => b.luarPO ? b.harga : hargaDipakai(b.harga, b.hargaPO, hargaPembandingNota(b), siap);
+  const bawaan = (b: Baris) => b.luarPO ? b.harga
+    : hargaDipakai(b.harga, b.hargaPO, hargaPembandingNota(b), siap || alasanTersimpan !== null);
   const isian = (b: Baris) => harga[b.id] ?? (bawaan(b) == null ? "" : formatNumber(bawaan(b)!));
   const nilai = (b: Baris) => harga[b.id] === undefined ? bawaan(b) : parseNonNegativeNumber(isian(b)) ?? null;
-  const diubah = data.baris.some((b) => nilai(b) !== bawaan(b));
+  const diubah = data.baris.some((b) => nilai(b) !== bawaan(b)) || alasan !== (alasanTersimpan ?? "") ||
+    Object.values(rasio).some(Boolean);
+  const tampilkanFaktur = siap && !diubah;
   const selisih = (b: Baris) => selisihHargaRupiah(nilai(b), dasar(b), b.jumlah);
   const total = (harga: (b: Baris) => number | null, qty: (b: Baris) => number | null = (b) => b.jumlah,
     baris = diterima) => baris.every((b) => harga(b) !== null && qty(b) !== null)
@@ -161,6 +166,10 @@ function Pemeriksaan({ id }: { id: string }) {
   const sel = (angka: number | null) => <span className={angka === null ? undefined : angka === 0
     ? "text-success-foreground" : angka < 0 ? "font-semibold text-success-foreground" : "font-semibold text-destructive"}>
     {angka === 0 ? "cocok" : nilaiSelisih(angka)}</span>;
+  function mulaiUbah() {
+    setPesan("");
+    setGalatSimpan("");
+  }
   function isianHarga(b: Baris, hp = false) {
     const n = nilai(b);
     const unitPanjang = b.satuan.length > 3;
@@ -171,7 +180,7 @@ function Pemeriksaan({ id }: { id: string }) {
           desimal={3} disabled={sibuk || !bisaEdit}
           className={"w-full pl-1 text-right tabular-nums " + (unitPanjang ? "pr-16 " : "pr-9 ") +
             (n !== bawaan(b) ? "border-primary" : "")}
-          value={isian(b)} ubah={(isi) => { isiHarga((lama) => ({ ...lama, [b.id]: isi })); setGalatSimpan(""); }} />
+          value={isian(b)} ubah={(isi) => { isiHarga((lama) => ({ ...lama, [b.id]: isi })); mulaiUbah(); }} />
         <span aria-hidden className={"pointer-events-none absolute inset-y-0 right-2 flex items-center text-xs text-muted-foreground " +
           (unitPanjang ? "max-w-14" : "max-w-7")} title={"/" + b.satuan}>
           <span className="truncate">/{b.satuan}</span>
@@ -190,7 +199,7 @@ function Pemeriksaan({ id }: { id: string }) {
       <label className="flex flex-wrap items-center gap-1">
         <span>1 {satuan} =</span>
         <InputAngka aria-label={"Konversi satuan nota " + b.nama} desimal={3} className="h-8 w-20 text-right"
-          value={rasio[b.id] ?? ""} disabled={sibuk || penuh} ubah={(isi) => isiRasio((lama) => ({ ...lama, [b.id]: isi }))} />
+          value={rasio[b.id] ?? ""} disabled={sibuk || penuh} ubah={(isi) => { isiRasio((lama) => ({ ...lama, [b.id]: isi })); mulaiUbah(); }} />
         <span>{b.satuan}</span>
       </label>
       {penuh && <p className="text-muted-foreground">Bahan ini sudah memiliki 3 satuan.</p>}
@@ -207,13 +216,14 @@ function Pemeriksaan({ id }: { id: string }) {
     try {
       await rpcNota("ck_tambah_satuan_nota", { id, upaya: data.upaya, baris, rasio });
       isiRasio((lama) => ({ ...lama, [baris]: "" }));
+      setPesan("");
       isiPesanTambahan("Satuan nota ditambahkan ke Bahan Baku.");
       window.dispatchEvent(new Event("ssn:mutasi-ck"));
       const cek = await muat(true);
       const hargaNotaTerbaru = cek?.baris.find((b) => b.id === baris)?.nota?.hargaSatuanFaktur;
       isiHarga((lama) => {
         const sisa = { ...lama };
-        if (cek?.status === "siap_bayar" && hargaNotaTerbaru != null) sisa[baris] = formatNumber(hargaNotaTerbaru);
+        if ((cek?.status === "siap_bayar" || alasanTersimpan !== null) && hargaNotaTerbaru != null) sisa[baris] = formatNumber(hargaNotaTerbaru);
         else delete sisa[baris];
         return sisa;
       });
@@ -222,7 +232,13 @@ function Pemeriksaan({ id }: { id: string }) {
     } finally { setSibuk(false); }
   }
   function batalEdit() {
-    batalUbah.batal(diubah || !!alasan.trim() || Object.values(rasio).some(Boolean), () => router.push(detail));
+    batalUbah.batal(diubah, () => {
+      if (!siap) { router.push(detail); return; }
+      isiHarga({});
+      isiRasio({});
+      isiAlasan(alasanTersimpan ?? "");
+      mulaiUbah();
+    });
   }
   async function tambahBarang(indeks: number, bahanId: string) {
     if (!data || sibuk) return;
@@ -235,6 +251,7 @@ function Pemeriksaan({ id }: { id: string }) {
     setGalatSimpan("");
     try {
       await rpcNota("ck_tambah_barang_luar_po", { id, upaya: data.upaya, indeks, bahan_id: bahanId, alasan });
+      setPesan("");
       isiPesanTambahan("Barang ditambahkan dari nota. Faktur menunggu Inventory mengonfirmasi jumlah yang diterima.");
       await muat(true);
     } catch (error) {
@@ -255,13 +272,23 @@ function Pemeriksaan({ id }: { id: string }) {
       return;
     }
     setSibuk(true);
-    setGalatSimpan("");
+    mulaiUbah();
     try {
       await rpcNota("ck_putuskan_harga_nota", { id, upaya: data.upaya, revisi: data.revisi,
         keputusan, harga: Object.fromEntries(data.baris.map((b) => [b.id, nilai(b)])), alasan });
-      setPesan(adaMenunggu ? "Harga Faktur tersimpan. Menunggu konfirmasi Inventory." : "Harga Faktur tersimpan. Faktur siap dibayar.");
       window.dispatchEvent(new Event("ssn:mutasi-ck"));
-      await muat();
+      isiPesanTambahan("");
+      const hasil = await muat(true);
+      if (hasil) {
+        isiHarga({});
+        isiRasio({});
+        isiAlasan(alasan.trim());
+        isiAlasanTersimpan(alasan.trim());
+        const tersimpan = siap ? "Perubahan harga tersimpan." : "Harga Faktur tersimpan.";
+        setPesan(hasil.status === "siap_bayar" ? (siap ? tersimpan : tersimpan + " Faktur siap dibayar.")
+          : hasil.status === "perlu_cek" && hasil.baris.some((b) => b.luarPO === "menunggu")
+            ? tersimpan + " Menunggu konfirmasi Inventory." : tersimpan);
+      }
     } catch (error) {
       setGalatSimpan(error instanceof Error ? error.message : "Keputusan belum tersimpan.");
     } finally { setSibuk(false); }
@@ -292,8 +319,9 @@ function Pemeriksaan({ id }: { id: string }) {
           {data.selesai && " · dibaca " + waktu.format(new Date(data.selesai))}</p>
         {tanpaNota && <p className="text-sm text-muted-foreground">Alasan: {data.alasanTanpaNota}</p>}
       </header>
-      {galat && <GalatMuat galat={galat} coba={muat} ulangGalatBiasa />}
-      {pesan && <p role="status" className="rounded-lg border bg-success p-3 text-success-foreground">{pesan}</p>}
+      {galat && <GalatMuat galat={galat} coba={() => void muat()} ulangGalatBiasa />}
+      {pesan && <p role="status" className={"rounded-lg border p-3 " + (siap
+        ? "bg-success text-success-foreground" : "bg-warning text-warning-foreground")}>{pesan}</p>}
       {pesanTambahan && <p role="status" className="rounded-lg bg-warning p-3 text-warning-foreground">{pesanTambahan}</p>}
       {!!data.barangDitolak?.length && <p className="rounded-lg border bg-muted p-3">
         Tidak diterima Inventory: {data.barangDitolak.map((nama, i) => <span key={nama + i} className="block">{nama}</span>)}
@@ -306,9 +334,6 @@ function Pemeriksaan({ id }: { id: string }) {
       {tanpaNota && dapatCek && <p className="rounded-lg border bg-warning p-3 text-warning-foreground">
         {data.po ? "Faktur tanpa nota. Periksa harga dengan PO, lalu Simpan harga."
           : "Faktur tanpa nota dan tanpa PO: harga diketik Inventory. Cek dengan harga pasar, lalu Simpan harga."}
-      </p>}
-      {siap && !tanpaNota && !pesanStatus && <p className="rounded-lg border bg-success p-3 text-success-foreground">
-        Harga masih bisa diubah di kolom Penyesuaian Harga Satuan selama Faktur belum dibayar.
       </p>}
       <div className={"grid min-w-0 items-start gap-4 max-sm:contents " +
         (menunggu ? "lg:grid-cols-[calc(var(--spacing)*64)_minmax(0,1fr)]" : "")}>
@@ -372,13 +397,14 @@ function Pemeriksaan({ id }: { id: string }) {
               <span id="petunjuk-alasan-cek-harga" className="font-normal text-muted-foreground">(wajib bila Penyesuaian Harga Satuan beda dari {tanpaNota ? data.po ? "PO" : "harga Faktur" : "harga nota, atau jumlah di nota beda"})</span></span>
             <Textarea id="alasan-cek-harga" aria-label="Alasan" aria-describedby="petunjuk-alasan-cek-harga"
               rows={3} className="field-sizing-fixed min-h-0 bg-background dark:bg-background"
-              required={data.baris.some((b) => ralat(b))} value={alasan} disabled={sibuk} onChange={(e) => isiAlasan(e.target.value)}
+              required={data.baris.some((b) => ralat(b))} value={alasan} disabled={sibuk}
+              onChange={(e) => { isiAlasan(e.target.value); mulaiUbah(); }}
               placeholder="Contoh: supplier salah tulis, sudah konfirmasi" />
             {galatSimpan && <span role="alert" className="text-destructive">{galatSimpan}</span>}
           </label>}
         </div>}
       </div>
-      {(menunggu || dapatCek || (siap && diubah)) && (
+      {(menunggu || bisaEdit) && (
         <BilahAksi
           ringkasan={<div className="min-w-0">
             <AngkaBilah label="Total bayar" nilai={rupiah(menunggu ? null : totalDipakai)} />
@@ -387,14 +413,16 @@ function Pemeriksaan({ id }: { id: string }) {
             </p>)}
           </div>}
           sekunder={[
-            !menunggu && { aksi: "batal", label: "Batal", disabled: sibuk, jalankan: batalEdit },
+            !menunggu && !tampilkanFaktur && { aksi: "batal", label: "Batal", disabled: sibuk, jalankan: batalEdit },
             !siap && { aksi: "pakai-po", label: data.po ? "Pakai Harga PO" : "Pakai Harga Faktur",
               disabled: sibuk || menunggu, jalankan: () => void simpan("setujui"),
             },
           ]}
-          utama={<TombolAksi type="button" aksi="setujui" utama disabled={sibuk || menunggu} onClick={() => void simpan("ubah")}>
-            {siap ? "Simpan perubahan" : "Pakai Penyesuaian Harga"}
-          </TombolAksi>}
+          utama={tampilkanFaktur
+            ? <TombolAksi type="button" aksi="lihat" utama disabled={sibuk} onClick={() => router.push(detail)}>Lihat Faktur</TombolAksi>
+            : <TombolAksi type="button" aksi="setujui" utama disabled={sibuk || menunggu} onClick={() => void simpan("ubah")}>
+                {siap ? "Simpan perubahan" : "Pakai Penyesuaian Harga"}
+              </TombolAksi>}
         />
       )}
       {batalUbah.dialog}

@@ -16,3 +16,17 @@ Tujuh tangkapan banding disimpan di `qa-screenshot/p14z3/`. A memakai tabel Baha
 Regresi PO, Faktur, Cek harga, dan Void mencakup 66 skenario di tiga proyek. Sebanyak 62 lulus pada putaran pertama. Satu tes WebKit filter Tanpa nota lulus saat diuji ulang bersama dua proyek Chromium dengan aktivasi keyboard dan cek hasil yang sama. Tiga skenario tanpa penyedia dilewati sesuai mode Contoh. Regresi pengisian harga Nota tanpa PO lulus ulang 3/3 pada build akhir.
 
 CI P0g dibiarkan berjalan di runner bersama. Semua data dan tes P14z3 memakai Supabase jalur 1, dan Playwright memakai satu worker. Tindak lanjut tampilan setelah simpan P14z2 diuji terpisah oleh PM pada main.
+
+## Integrasi dengan f223068
+
+| Skenario | Bukti lokal |
+| --- | --- |
+| Konversi dan simpan | Dari 10 kg = 158 butir, harga PO Rp15.800/kg tetap tampil. Setelah tambah ikat, harga Serai Rp14.000/kg dan total Rp280.000. Simpan menghapus pesan tambah satuan, menampilkan satu pesan Siap dibayar, dan membuka aksi Lihat Faktur. |
+| Ubah, Batal, simpan ulang | Edit harga menjadi Rp26.000/kg menaikkan total ke Rp288.000 dan menghapus pesan simpan lama. Lanjut mengubah mempertahankan isian. Buang memulihkan Rp280.000 dan alasan tersimpan. Simpan ulang menampilkan satu pesan perubahan dan Lihat Faktur membawa ke Faktur yang sama. Membuka kembali Cek harga menampilkan Rp288.000. |
+| Menunggu Inventory | PO butir diterima sebagai 3 kg dengan isi aktual 24 butir. Simpan menampilkan satu pesan menunggu dan total Rp24.000, dengan aksi cek harga tetap tersedia. Setelah Inventory mengonfirmasi 2 kg tambahan, Owner membuka kembali Cek harga dan melihat Rp84.000 serta aksi Lihat Faktur. |
+
+Tangkapan terang 360 dan 1280 px ada di `qa-screenshot/p14z3/` dengan nama `sesudah-simpan-*`, `sesudah-simpan-ulang-*`, dan `menunggu-inventory-*`. Cara menjalankan uji Owner di browser lokal ada di DEV-P14z3. CI dan Staging tetap ditangani PM.
+
+Playwright lulus **36/36** pada Chromium 360, Chromium 1280, dan WebKit 360 dengan satu worker. Cakupan mencakup seluruh spec P14z, P14z2, dan P14z3. Typecheck, lint, unit, dan build Webpack hasil merge lulus.
+
+Seluruh **1.561 asersi SQL** lulus di database bersih jalur 1. Putaran awal pada database yang dipakai berulang menemukan satu hitungan P13e terpengaruh dokumen fixture lama. Pengulangan memakai stack lokal baru pada port yang sama untuk menjaga data uji Owner. Kedua stack sudah dimatikan.

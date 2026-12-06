@@ -54,10 +54,19 @@ async function gambar(page: Page, info: TestInfo, layar: "A" | "B" | "C" | "D" |
   } finally { await mock.close(); }
 }
 
+async function buktiIntegrasi(page: Page, info: TestInfo, tahap: string) {
+  if (process.env.P14Z3_INTEGRASI !== "1" || !info.project.name.startsWith("chromium")) return;
+  const folder = "docs/modul/finance/qa-screenshot/p14z3";
+  await mkdir(folder, { recursive: true });
+  await page.screenshot({ path: `${folder}/${tahap}-${page.viewportSize()!.width}.png`, animations: "disabled" });
+}
+
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
 test.beforeEach(async ({ page }) => page.addInitScript(() => localStorage.setItem("ssn-theme", "light")));
 
 test("P14z3 · Faktur beda satuan, isi aktual, dan cek harga per satuan", async ({ page, browser }, info) => {
+  const manual = process.env.P14Z3_UJI_OWNER === "1";
+  if (manual) test.setTimeout(0);
   const desktop = page.viewportSize()!.width >= 640;
   const kode = randomUUID().slice(0, 5);
   const owner = await sesiUji("qa-p14z3-" + kode, "owner", true);
@@ -144,6 +153,11 @@ test("P14z3 · Faktur beda satuan, isi aktual, dan cek harga per satuan", async 
     await expect(terlihat(cek.getByText("= Rp252.000", { exact: true }))).toBeVisible();
     await expect(terlihat(cek.getByText("Satuan nota beda (ikat)", { exact: true }))).toBeVisible();
     await expect(tombol(cek, "Tambah satuan ikat").filter({ visible: true })).toBeDisabled();
+    if (manual) {
+      await cek.bringToFront();
+      await cek.pause();
+      return;
+    }
     await terlihat(cek.getByLabel("Konversi satuan nota " + serai, { exact: true })).fill("0,5");
     if (desktop && process.env.P14Z3_MOCKUP) {
       await harga(serai).fill("14000");
@@ -174,8 +188,50 @@ test("P14z3 · Faktur beda satuan, isi aktual, dan cek harga per satuan", async 
     await expect(terlihat(cek.getByText("= Rp260.000", { exact: true }))).toBeVisible();
     await expect(cek.getByLabel("Ringkasan").locator("output")).toHaveText("Rp288.000");
     await harga(telur).fill("25200");
+    const bilah = cek.getByRole("region", { name: "Ringkasan", exact: true });
+    const total = bilah.locator("output");
+    const alasan = cek.getByRole("textbox", { name: "Alasan", exact: true });
+    const pesan = cek.getByRole("status").filter({ hasText: /Harga Faktur tersimpan|Perubahan harga tersimpan|Satuan nota ditambahkan/ });
+    const lihat = tombol(cek, "Lihat Faktur");
+    await alasan.fill("Isi dan harga sesuai nota uji.");
     await tombol(cek, "Pakai Penyesuaian Harga").click();
-    await expect(cek.getByText("Harga Faktur tersimpan. Faktur siap dibayar.", { exact: true })).toBeVisible();
+    await expect(pesan).toHaveText(["Harga Faktur tersimpan. Faktur siap dibayar."]);
+    await expect(total).toHaveText("Rp280.000");
+    await expect(bilah.getByRole("button")).toHaveText(["Lihat Faktur"]);
+    await buktiIntegrasi(cek, info, "sesudah-simpan");
+
+    await harga(telur).fill("26000");
+    await alasan.fill("Harga sedang dikoreksi.");
+    await expect(pesan).toHaveCount(0);
+    await expect(total).toHaveText("Rp288.000");
+    await expect(bilah.getByRole("button")).toHaveText(["Batal", "Simpan perubahan"]);
+    await tombol(cek, "Batal").click();
+    await tombol(cek, "Lanjut mengubah").click();
+    await expect(harga(telur)).toHaveValue("26.000");
+    await tombol(cek, "Batal").click();
+    await tombol(cek, "Buang").click();
+    await expect(total).toHaveText("Rp280.000");
+    await expect(harga(telur)).toHaveValue("25.200");
+    await expect(alasan).toHaveValue("Isi dan harga sesuai nota uji.");
+    await expect(lihat).toBeVisible();
+
+    await harga(telur).fill("26000");
+    await alasan.fill("Harga akhir disepakati Rp26.000/kg.");
+    await tombol(cek, "Simpan perubahan").click();
+    await expect(pesan).toHaveText(["Perubahan harga tersimpan."]);
+    await expect(total).toHaveText("Rp288.000");
+    await expect(bilah.getByRole("button")).toHaveText(["Lihat Faktur"]);
+    await buktiIntegrasi(cek, info, "sesudah-simpan-ulang");
+    await lihat.click();
+    await expect(cek).toHaveURL(faktur + "?id=" + id);
+    const bayar = cek.getByRole("region", { name: "Pembayaran faktur" });
+    await expect(bayar.getByText("Siap dibayar", { exact: true })).toBeVisible();
+    await expect(cek.getByRole("region", { name: "Ringkasan", exact: true }).locator("output")).toHaveText("Rp288.000");
+    await bayar.getByRole("link", { name: "Cek harga", exact: true }).click();
+    await expect(cek).toHaveURL(faktur + "?cek=" + id);
+    await expect(harga(telur)).toHaveValue("26.000");
+    await expect(total).toHaveText("Rp288.000");
+    await expect(pesan).toHaveCount(0);
     const unit = await (await permintaan("ck_bahan_satuan?bahan_id=eq." + seraiId + "&satuan=eq.ikat")).json();
     expect(unit[0].konversi_ke_dasar).toBe(0.5);
     expect(await saldo(telurId)).toBe(158);

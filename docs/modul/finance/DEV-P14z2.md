@@ -18,3 +18,10 @@
 - Tautan **Cek harga** pada detail memakai campuran token primer dan warna teks, mengikuti pola kontras tombol aksi destruktif. Pemeriksaan axe tetap menjalankan aturan kontras.
 - Dua skenario di `p8a-acuan.spec.ts` memastikan Batal kembali ke detail baca saja. Untuk melanjutkan cek penambahan Packing dan nama satuan di daftar, tes memakai tautan Kembali. Uji angka besar mengembalikan nilai semula sebelum membatalkan.
 - `p8h1-filter-cetak.spec.ts` memeriksa bilah detail langsung setelah Batal, sesuai alur P14z2. Cek urutan tombol, Hapus, dan Cetak tetap dijalankan.
+
+## Revisi setelah simpan
+
+- Cek harga memakai `BilahAksi` dan `AngkaBilah` dari layar yang sama. Saat Faktur siap dibayar, tabel dan Total bayar tetap tampil. Tombol **Lihat Faktur** membuka detail dengan ID Faktur dari halaman Cek harga.
+- Setelah keputusan tersimpan, status pesan mengikuti hasil pembacaan ulang Faktur dari server. Barang yang menunggu konfirmasi Inventory tetap berada di alur **Perlu cek harga** dan baru masuk Total bayar setelah dikonfirmasi. Pesan penambahan barang diganti oleh pesan hasil simpan.
+- Perubahan harga atau Alasan menghilangkan pesan lama. Batal pada **Siap dibayar** memakai dialog **Buang perubahan?** yang sudah ada. Setelah dikonfirmasi, harga dan Alasan dari simpan terakhir pada layar dipulihkan. Bila dari awal masih **Perlu cek harga**, Batal tetap menuju detail sesuai alur awal. RPC rincian hanya mengembalikan alasan status Faktur. Alasan pemeriksaan yang baru disimpan menjadi patokan selama layar Cek harga tetap terbuka.
+- Acuan revisi dari PM ada di [mockup setelah simpan](referensi-mockup/mockup-cek-harga-setelah-simpan.html). Bukti HP dan laptop ada di [QA-P14z2](QA-P14z2.md).
