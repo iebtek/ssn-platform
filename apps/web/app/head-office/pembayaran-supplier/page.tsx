@@ -11,6 +11,7 @@ import { useAkses } from "../../masuk/sesi";
 import { bolehBayarSupplier } from "@ssn/domain/peran";
 import { AngkaBilah } from "../../central-kitchen/_bersama/angka-bilah";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
+import { formHalaman } from "../../central-kitchen/_bersama/kelas-tabel";
 import { BilahFilter } from "../../central-kitchen/_bersama/bilah-filter";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { formatRupiah, formatTanggal, formatNumber } from "../../central-kitchen/_bersama/isian";
@@ -105,7 +106,7 @@ export default function PembayaranSupplier() {
   }
 
   if (!boleh) return null;
-  return <section className="flex min-w-0 flex-1 flex-col gap-4">
+  return <section className={(terpilih.length ? formHalaman : "flex flex-1 flex-col gap-4") + " min-w-0"}>
     <div>
       <h1 className="text-2xl font-bold tracking-tight">Pembayaran Supplier</h1>
       <p className="text-muted-foreground">Faktur yang harganya sudah dicek, siap dibayar</p>
