@@ -27,6 +27,8 @@ jobs:
     runs-on: ubuntu-24.04
     # Cek API biasanya beberapa detik; batasi waktu tunggu checkout dan API.
     timeout-minutes: 3
+    # Bila Ubuntu menolak job pemilih, hasil CI tetap ditentukan oleh pemeriksaan yang berjalan.
+    continue-on-error: true
     outputs:
       runner: ${{ steps.pilih.outputs.runner }}
     steps:
@@ -50,6 +52,7 @@ jobs:
       backup: ${{ steps.scope.outputs.backup }}
     env:
       NEXT_PUBLIC_APLIKASI_LAMA_URL: https://example.org/
+    # Output kosong memilih laptop selama CI_RUNNER tidak memaksa Ubuntu.
     runs-on: ${{ fromJSON((vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
     steps:
       - uses: actions/checkout@v7
