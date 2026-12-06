@@ -8,8 +8,8 @@ import { SatuanTersimpan } from "../_bersama/isian";
 import { InfoTelatInput } from "../_bersama/info-telat-input";
 
 import Link from "next/link";
-import { useEffectEvent, useEffect } from "react";
-import { formatNumber, invoiceSubtotal, parseNonNegativeNumber } from "@ssn/domain";
+import { Fragment, useEffectEvent, useEffect } from "react";
+import { formatNumber, invoiceSubtotal, parseNonNegativeNumber, penerimaanSatuan } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import { BilahAksi } from "../_bersama/bilah-aksi";
 import { TombolAksi } from "../_bersama/tombol-aksi";
@@ -27,7 +27,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
 import { gulirTabel } from "./daftar";
 
-import { daftarPO as ambilPO, type Baris } from "./data";
+import { daftarPO as ambilPO, hargaAwalPO, isiPenerimaan, type Baris } from "./data";
 import { Cetak } from "./cetak";
 import "./isian.css";
 import { LampiranWhatsApp, tanggalPesanWA } from "../_bersama/kirim-wa";
@@ -346,12 +346,12 @@ export default function IsianPembelian({
                         <TableHead role="columnheader" scope="col" angka>
                           {faktur ? "Diterima" : "Jumlah"}
                         </TableHead>
+                        <TableHead role="columnheader" scope="col">Satuan</TableHead>
                         {dariPO && (
                           <TableHead role="columnheader" scope="col" angka>
                             Sisa
                           </TableHead>
                         )}
-                        <TableHead role="columnheader" scope="col">Satuan</TableHead>
                         {data.izin && (
                           <TableHead role="columnheader" scope="col" angka>
                             {faktur ? "Harga Beli (Rp)" : "Harga Satuan (Rp)"}
@@ -376,34 +376,73 @@ export default function IsianPembelian({
                         const nama = item?.nama ?? b.namaPO ?? "Bahan terhapus";
                         const nonaktif = !baca && barangNonaktif(b);
                         const units = katalogIsian!.satuan.filter((s) => s.bahan_id === b.bahan);
-                        const dasar = units.find((s) => s.urutan === 1)?.satuan ?? b.satuan;
+                        const dasar = b.satuanDasar ?? units.find((s) => s.urutan === 1)?.satuan ?? b.satuan;
                         const faktor = baca || dariPO ? b.faktor
                           : units.find((s) => s.satuan === b.satuan)?.konversi_ke_dasar ?? b.faktor;
-                        const lengkap = dariPO && b.lalu >= (b.dipesan ?? 0);
+                        const lengkap = dariPO && (b.laluDasar ?? 0) >= (b.dipesanDasar ?? 0);
                         const terkunci = baca || sibuk || lengkap || nonaktif;
                         const hargaTerkunci = terkunci || (dariPO && dok.alasanTanpaNota == null);
                         const berlebih = !baca && dariPO && !!penerimaan.lines[i]?.error;
                         const sisa =
                           dok.status === "Void"
-                            ? Math.max(0, (b.dipesan ?? 0) - b.lalu)
+                            ? Math.max(0, (b.dipesanDasar ?? 0) - (b.laluDasar ?? 0))
                             : (penerimaan.lines[i]?.remaining ?? 0);
                         const harga =
                           b.nominal !== undefined && angka(b.jumlah)
                             ? formatNumber((angka(b.nominal) ?? 0) / angka(b.jumlah)!)
                             : b.harga;
+                        const hargaDasarPO = b.hargaPO == null || !b.faktorPO ? null : b.hargaPO / b.faktorPO;
+                        const konversi = isiPenerimaan(b);
+                        const bedaPO = dariPO && (b.satuan !== b.satuanPO || b.isiSebenarnya);
                         const keterangan = dariPO
-                          ? `Dipesan ${formatNumber(b.dipesan ?? 0)} · Sudah diterima ${formatNumber(b.lalu)}`
+                          ? bedaPO
+                            ? `Dipesan ${formatNumber(b.dipesanDasar ?? 0)} ${dasar}${data.izin && hargaDasarPO !== null ? " · PO " + formatRupiah(hargaDasarPO) + "/" + dasar : ""}`
+                            : `Dipesan ${formatNumber(b.dipesan ?? 0)} · Sudah diterima ${formatNumber(b.lalu)}`
                           : !faktur && baca
                             ? `Sisa ${formatNumber(Math.max(0, (b.dipesan ?? 0) - b.lalu))} ${b.satuan}`
                             : "";
+                        const tampilIsi = faktur && (baca ? !!b.isiSebenarnya : b.satuan !== dasar && !lengkap);
+                        const perkiraan = formatNumber(penerimaanSatuan(angka(b.jumlah) ?? 0, faktor, null).jumlahDasar);
+                        const isianIsi = (hp: boolean) => {
+                          if (baca) return <p className="text-sm text-muted-foreground">Isi sebenarnya · {b.isiSebenarnya} {dasar}</p>;
+                          const id = "isi-sebenarnya-" + i + (hp ? "-hp" : "");
+                          const input = <InputAngka id={id} desimal={3}
+                            className={(hp ? "w-full pl-28" : "w-24") + " text-right tabular-nums"}
+                            disabled={terkunci} value={b.isiSebenarnya ?? ""}
+                            aria-invalid={!!galat && lokasiGalat === "isi-sebenarnya-" + i}
+                            ubah={(isiSebenarnya) => baris(b.bahan, { isiSebenarnya })} />;
+                          return hp ? <div className="grid gap-1 text-sm">
+                            <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+                              <span>Isi sebenarnya</span><span aria-hidden> · {dasar} (boleh dikosongkan)</span>
+                            </label>
+                            <div className="relative">
+                              <span className="pointer-events-none absolute inset-y-0 left-2 flex max-w-28 items-center truncate text-xs text-muted-foreground"
+                                title={"perkiraan " + perkiraan + " " + dasar}>perkiraan {perkiraan}</span>
+                              {input}
+                            </div>
+                          </div> : <div className="flex flex-wrap items-center gap-2 rounded-lg bg-muted p-2 text-sm">
+                            <label htmlFor={id} className="font-medium">Isi sebenarnya</label>
+                            {input}
+                            <span>{dasar}</span>
+                            <span className="whitespace-normal text-xs text-muted-foreground">
+                              perkiraan {perkiraan} {dasar} ({b.jumlah || "0"} {b.satuan} × {formatNumber(faktor)}) · boleh dikosongkan
+                            </span>
+                          </div>;
+                        };
                         return (
+                          <Fragment key={b.bahan}>
                           <TableRow role="row" key={b.bahan} data-testid="baris-barang"
                             className={nonaktif ? "bg-destructive/10" : undefined}>
                             <TableCell role="cell" className={kolomBahan}>
                               <LabelBarangHP>Bahan</LabelBarangHP>
                               {baca || dariPO ? (
                                 <div className="flex h-9 min-w-0 flex-col justify-center">
-                                  <TeksSel className="block max-w-full leading-5 font-medium">{nama}</TeksSel>
+                                  <div className="flex min-w-0 items-center gap-2">
+                                    <TeksSel className="block max-w-full leading-5 font-medium">{nama}</TeksSel>
+                                    {bedaPO && <span className="ml-auto shrink-0 text-xs text-muted-foreground sm:hidden">
+                                      Sisa {formatNumber(sisa)} {dasar}
+                                    </span>}
+                                  </div>
                                   {keterangan && (
                                     <TeksSel className="block max-w-full text-xs leading-4 text-muted-foreground">
                                       {keterangan}
@@ -454,7 +493,7 @@ export default function IsianPembelian({
                                   <p className="text-right text-xs text-muted-foreground">Lengkap</p>
                                 ) : b.satuan !== dasar && (
                                   <p className="min-w-0 max-w-full whitespace-normal text-right text-xs wrap-anywhere text-muted-foreground">
-                                    = {formatNumber((angka(b.jumlah) ?? 0) * faktor)} {dasar}
+                                    = {formatNumber(konversi.jumlahDasar)} {dasar}
                                   </p>
                                 )}
                                 {berlebih && (
@@ -464,17 +503,6 @@ export default function IsianPembelian({
                                 )}
                               </div>
                             </TableCell>
-                            {dariPO && (
-                              <TableCell role="cell" angka className="min-w-24 max-sm:min-w-0 lg:min-w-0">
-                                <LabelBarangHP>Sisa</LabelBarangHP>
-                                <Input
-                                  aria-label="Sisa"
-                                  disabled
-                                  className="text-right tabular-nums lg:w-24"
-                                  value={formatNumber(sisa)}
-                                />
-                              </TableCell>
-                            )}
                             <TableCell role="cell" className="min-w-24 max-sm:min-w-0 max-sm:[&>span]:max-w-full lg:min-w-0">
                               <LabelBarangHP>Satuan</LabelBarangHP>
                               {baca ? <SatuanTersimpan nilai={b.satuan} /> : (
@@ -487,7 +515,7 @@ export default function IsianPembelian({
                                     labelId={"label-unit-" + i}
                                     triggerClassName={pilihanSatuan + " max-sm:w-full"}
                                     value={b.satuan}
-                                    disabled={terkunci || dariPO}
+                                    disabled={terkunci}
                                     placeholder="Pilih satuan"
                                     values={[
                                       ...new Set([
@@ -501,16 +529,36 @@ export default function IsianPembelian({
                                       baris(b.bahan, {
                                         satuan: v,
                                         faktor: u.konversi_ke_dasar!,
-                                        harga: faktur || u.harga_beli == null ? "" : formatNumber(u.harga_beli),
+                                        isiSebenarnya: undefined,
+                                        hargaManual: false,
                                         nominal: undefined,
+                                        ...(!dariPO ? { harga: faktur || u.harga_beli == null ? "" : formatNumber(u.harga_beli) } : {}),
                                       });
                                     }}
                                   />
                                 </>
                               )}
                             </TableCell>
+                            {tampilIsi && <TableCell role="cell" className="col-span-full sm:hidden">{isianIsi(true)}</TableCell>}
+                            {dariPO && (
+                              <TableCell role="cell" angka className={"min-w-24 max-sm:min-w-0 lg:min-w-0" + (bedaPO ? " max-sm:hidden!" : "")}>
+                                <LabelBarangHP>Sisa</LabelBarangHP>
+                                <Input
+                                  aria-label="Sisa"
+                                  disabled
+                                  className="text-right tabular-nums lg:w-24"
+                                  value={formatNumber(sisa)}
+                                />
+                                {dasar && <span className="text-xs text-muted-foreground">{dasar}</span>}
+                              </TableCell>
+                            )}
+                            {data.izin && bedaPO && hargaTerkunci && <TableCell role="cell" className="col-span-full sm:hidden">
+                              <span className="text-xs text-muted-foreground">
+                                Harga beli {formatRupiah(b.hargaAsli ?? angka(harga) ?? 0)}/{b.satuan} · Total {formatRupiah(subtotal(b))}
+                              </span>
+                            </TableCell>}
                             {data.izin && (
-                              <TableCell role="cell" angka className="min-w-32 max-sm:min-w-0 lg:min-w-0">
+                              <TableCell role="cell" angka className={"min-w-32 max-sm:min-w-0 lg:min-w-0" + (bedaPO && hargaTerkunci ? " max-sm:hidden!" : "")}>
                                 <LabelBarangHP>{faktur ? "Harga Beli (Rp)" : "Harga Satuan (Rp)"}</LabelBarangHP>
                                 <InputAngka
                                   id={"harga-" + i}
@@ -526,11 +574,15 @@ export default function IsianPembelian({
                                     })
                                   }
                                 />
+                                {bedaPO && hargaDasarPO !== null && (baca || b.hargaAsli === hargaAwalPO(b)) &&
+                                  <span className="block whitespace-nowrap text-xs text-muted-foreground">
+                                    = {formatRupiah(hargaDasarPO)} × {formatNumber(konversi.faktor)} {dasar}/{b.satuan}
+                                  </span>}
                                 {b.dariNota && !baca && <span className="text-xs text-muted-foreground">dari nota</span>}
                               </TableCell>
                             )}
                             {data.izin && (
-                              <TableCell role="cell" angka className="min-w-32 max-sm:min-w-0 lg:min-w-0">
+                              <TableCell role="cell" angka className={"min-w-32 max-sm:min-w-0 lg:min-w-0" + (bedaPO && hargaTerkunci ? " max-sm:hidden!" : "")}>
                                 <LabelBarangHP>{faktur ? "Total (Rp)" : "Subtotal (Rp)"}</LabelBarangHP>
                                 {!faktur ? (
                                   <output aria-label="Subtotal" className="flex h-9 items-center justify-end tabular-nums lg:w-28">
@@ -572,6 +624,11 @@ export default function IsianPembelian({
                               </TableCell>
                             )}
                           </TableRow>
+                          {tampilIsi && <TableRow className="max-sm:hidden!">
+                            <TableCell colSpan={3 + Number(dariPO) + (data.izin ? 2 : 0) + Number(!baca && (!dariPO || !!barisNonaktif))}
+                              className="pt-0">{isianIsi(false)}</TableCell>
+                          </TableRow>}
+                          </Fragment>
                         );
                       })}
                     </TableBody>

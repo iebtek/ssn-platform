@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cocokkanNota, perluAlasanHarga, progresBacaNota } from "../src/nota.ts";
+import { cocokkanNota, hargaSatuanFaktur, penerimaanSatuan, perluAlasanHarga, progresBacaNota, selisihHargaRupiah, ubahSatuanNota } from "../src/nota.ts";
 
 const faktur = [{ id: "k", nama: "Kencur", satuan: "kg", jumlah: 5, harga: 40000 }];
 const kencur = { nama: "  KENCUR ", satuan: "kilogram", jumlah: 5, harga: 40000, subtotal: 200000 };
@@ -100,4 +100,39 @@ test("P14z: bawaan, selisih rupiah dan alasan memakai harga pembanding", async (
   assert.equal(perluAlasanHarga(46000, 40000, 45000), true);
   assert.equal(perluAlasanHarga(40000, 40000, null), false);
   assert.equal(perluAlasanHarga(41000, 40000, null), true);
+});
+
+test("P14z3: isi aktual mengubah stok dan harga per satuan Faktur", () => {
+  assert.deepEqual(penerimaanSatuan(10, 16, null), { jumlahDasar: 160, faktor: 16 });
+  assert.deepEqual(penerimaanSatuan(10, 16, 158), { jumlahDasar: 158, faktor: 15.8 });
+  assert.equal(penerimaanSatuan(3, 1000, 2999).jumlahDasar, 2999);
+  assert.equal(hargaSatuanFaktur(1000, 1, 15.8), 15800);
+  assert.equal(selisihHargaRupiah(25200, 15800, 10), 94000);
+});
+
+test("P14z3: nota satuan terdaftar dinormalisasi ke satuan Faktur", () => {
+  const f = [{ id: "s", nama: "Serai", satuan: "kg", jumlah: 2, harga: 15000, konversi: 1000,
+    satuanTerdaftar: { g: 1, kg: 1000, ikat: 500 } }];
+  const baris = { nama: "Serai", satuan: "ikat", jumlah: 4, harga: 7000, subtotal: 28000 };
+  const cocok = cocokkanNota(f, nota(baris));
+  assert.equal(cocok.baris[0].satuanBeda, false);
+  assert.equal(cocok.baris[0].jumlahBeda, false);
+  assert.equal(cocok.baris[0].hargaBeda, true);
+  assert.equal(cocok.baris[0].hargaSatuanFaktur, 14000);
+  assert.equal(cocok.baris[0].hargaNota, 7000);
+  assert.deepEqual(ubahSatuanNota(4, 7000, 0.5, 1), { jumlahSatuanFaktur: 2, hargaSatuanFaktur: 14000 });
+  assert.equal(Math.round(cocok.baris[0].hargaSatuanFaktur * f[0].jumlah), 28000);
+});
+
+test("P14z3: dua baris nota dengan satuan terdaftar digabung menjadi satu", () => {
+  const f = [{ id: "t", nama: "Telur", satuan: "kg", jumlah: 10, harga: 16000, konversi: 16,
+    satuanTerdaftar: { butir: 1, kg: 16 } }];
+  const hasil = cocokkanNota(f, nota(
+    { nama: "Telur", satuan: "kg", jumlah: 5, harga: 16000, subtotal: 80000 },
+    { nama: "Telur", satuan: "butir", jumlah: 80, harga: 1000, subtotal: 80000 },
+  ));
+  assert.equal(hasil.status, "siap_bayar");
+  assert.equal(hasil.baris[0].jumlahNota, 10);
+  assert.equal(hasil.baris[0].hargaNota, 16000);
+  assert.equal(hasil.baris[0].jumlahBarisNota, 2);
 });

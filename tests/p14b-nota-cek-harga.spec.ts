@@ -119,7 +119,7 @@ test("P14b · Inventory unggah nota, Purchasing mengoreksi harga dan hanya jumla
     await foto.click();
     await expect(halaman.getByRole("img", { name: "Nota supplier" })).toBeVisible();
     await halaman.keyboard.press("Escape");
-    const harga = perbandingan.getByLabel("Penyesuaian Harga Pala Uji", { exact: true });
+    const harga = perbandingan.getByLabel("Penyesuaian Harga Satuan Pala Uji", { exact: true });
     await expect(harga).toHaveValue("45.000");
     await harga.fill("46000");
     await expect(perbandingan.getByText("+Rp30.000", { exact: true }).first()).toBeVisible();
@@ -153,7 +153,7 @@ test("P14v · contoh tetap memberi selisih dari harga PO lain dan Setujui memaka
     await pemeriksa.goto(cekHarga + faktur.id);
     await tombol(pemeriksa, "Pakai Harga PO").click();
     await expect(pemeriksa.getByText("Siap dibayar", { exact: true })).toBeVisible();
-    await expect(pemeriksa.getByLabel("Penyesuaian Harga Pala Uji", { exact: true }).filter({ visible: true })).toHaveValue("45.000");
+    await expect(pemeriksa.getByLabel("Penyesuaian Harga Satuan Pala Uji", { exact: true }).filter({ visible: true })).toHaveValue("45.000");
   } finally { await context.close(); }
 });
 

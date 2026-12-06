@@ -88,7 +88,7 @@ test("P14z2 · pembacaan berjalan lalu selesai dengan AI Contoh", async ({ page 
   });
   expect(baca.ok()).toBe(true);
   await expect(progres).toHaveCount(0);
-  await expect(page.getByLabel("Penyesuaian Harga " + uji.nama, { exact: true }).filter({ visible: true })).toBeEditable();
+  await expect(page.getByLabel("Penyesuaian Harga Satuan " + uji.nama, { exact: true }).filter({ visible: true })).toBeEditable();
 });
 
 function notaDasar(): RincianCekNota {
@@ -184,7 +184,7 @@ test("P14z2 · tanda nota, barang luar PO, dan penyimpanan harga", async ({ page
   await expect(tombol(page, "Pakai Penyesuaian Harga").locator("svg.lucide-circle-check")).toHaveCount(1);
   await expect(tombol(page, "Batal").locator("svg.lucide-x")).toHaveCount(1);
   await expect(page.getByText("Ada di PO-UJI-005", { exact: true })).toBeVisible();
-  await page.getByLabel("Penyesuaian Harga Serai", { exact: true }).filter({ visible: true }).fill("14000");
+  await page.getByLabel("Penyesuaian Harga Satuan Serai", { exact: true }).filter({ visible: true }).fill("14000");
   await alasan.fill("Jumlah Lengkuas dan satuan Serai terkonfirmasi dengan supplier.");
   await banding(page, info, "2", 2);
   await banding(page, info, "6", 6);
@@ -202,7 +202,7 @@ test("P14z2 · tanda nota, barang luar PO, dan penyimpanan harga", async ({ page
   nota.totalNota = 160000;
   await page.reload();
   await expect(page.getByText("Siap dibayar", { exact: true })).toBeVisible();
-  await page.getByLabel("Penyesuaian Harga Gula Pasir", { exact: true }).filter({ visible: true }).fill("15500");
+  await page.getByLabel("Penyesuaian Harga Satuan Gula Pasir", { exact: true }).filter({ visible: true }).fill("15500");
   await expect(tombol(page, "Simpan perubahan")).toBeVisible();
   await banding(page, info, "5", 5);
 });

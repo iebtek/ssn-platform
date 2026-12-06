@@ -204,7 +204,7 @@ test("P4 · pembelian", async ({ page }, info) => {
   await barisSesudahVoid.finished();
   await expect(page.getByText("Dokumen berhasil di-Void.")).toBeVisible();
   expect(await statusPO()).toBe("Diproses");
-  await expect(page.getByLabel("Sisa", { exact: true })).toHaveValue("1");
+  await expect(page.getByLabel("Sisa", { exact: true })).toHaveValue("25.000");
   await expect(tombol("Void")).toHaveCount(0);
   await buat(fp);
   await manual();

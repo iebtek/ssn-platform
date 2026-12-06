@@ -8,7 +8,7 @@ import type { RincianCekNota } from "../apps/web/app/central-kitchen/faktur-pemb
 
 const daftar = "/central-kitchen/faktur-pembelian/";
 const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-const harga = (page: Page, nama: string) => page.getByLabel("Penyesuaian Harga " + nama, { exact: true }).filter({ visible: true });
+const harga = (page: Page, nama: string) => page.getByLabel("Penyesuaian Harga Satuan " + nama, { exact: true }).filter({ visible: true });
 const bilah = (page: Page) => page.locator("[data-bilah-aksi]").filter({ visible: true });
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 test.beforeEach(async ({ page }) => page.addInitScript(() => localStorage.setItem("ssn-theme", "light")));
@@ -170,7 +170,11 @@ test("P14z · tanpa PO perlu dicek dan muncul pada filter Tanpa nota", async ({ 
   await expect(page.getByRole("status").filter({ hasText: "Harga Faktur tersimpan" })).toBeVisible();
   await expect(harga(page, uji.nama)).toHaveValue("9.000");
   await page.goto(daftar);
-  await tombol(page, "Tanpa nota").click();
+  const filterTanpaNota = tombol(page, "Tanpa nota");
+  // Uji aktivasi tombol lewat papan ketik pada bilah filter yang dapat digeser.
+  await expect(filterTanpaNota).toBeEnabled();
+  await filterTanpaNota.press("Enter");
+  await expect(filterTanpaNota).toHaveAttribute("aria-pressed", "true");
   const tabel = page.getByRole("table", { name: "Faktur Pembelian" });
   await expect(tabel.getByRole("row").filter({ hasText: fp.nomor }).getByText("Tanpa nota", { exact: true })).toBeVisible();
   await expect(page.getByText(/Tanpa nota · /)).toHaveCount(0);
@@ -206,7 +210,7 @@ test("P14z · perbandingan nota di tabel, AI kurang yakin, dan edit Siap dibayar
   if (lebar >= 640) {
     const tabel = page.getByRole("table", { name: "Perbandingan harga nota" });
     await expect(tabel.getByRole("row").filter({ has: page.getByRole("cell", { name: "Total", exact: true }) })
-      .getByRole("cell")).toHaveText(["Total", "284.000", "309.000", "309.000", "+Rp25.000"]);
+      .getByRole("cell")).toHaveText(["Total", "Rp284.000total PO", "309.000", "Rp309.000total bayar", "+Rp25.000"]);
     await expect.poll(() => harga(page, "Kencur").evaluate((input) => {
       const sel = input.closest("td")!;
       return {
