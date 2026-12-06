@@ -8,6 +8,7 @@
 - Owner 1A–10A (sesi grill): temuan **penghalang** langsung ke agent; temuan **kecil** ditampung sampai Owner bilang "selesai tes", lalu jadi satu brief per modul secara paralel. CI cabang dijalankan begitu agent push; gabung `apps/` tetap menunggu OK Owner. Aturan di `CLAUDE.md` bagian "Alur revisi bug".
 - Penyebab revisi 4 jam (log CI): antrean runner 74–107 mnt + uji browser 38–52 mnt saat laptop ramai.
 - **C#2 → P17** (`codex/p17`, `.worktrees/p4`): batas waktu CI 35 mnt, runner GitHub sebagai cadangan ke-3 (sakelar `CI_LIMPAH`, batas 1.500 mnt/bulan, butuh secret `RUNNER_STATUS_TOKEN` dari Owner), sebab uji browser lambat. C#1/C#3: P14c-1/P14c-2 menunggu cek mockup Owner.
+- **P17b** (panel: baris Runner 3 GitHub): Owner 1A–3A, pratinjau OK (`docs/brief/referensi-runner3/pratinjau-runner3.html`). Tertahan sampai P17 membuktikan GitHub mau menjalankan job; menit dibaca lewat `gh` dengan scope `user` (Owner jalankan `gh auth refresh -h github.com -s user` saat P17b mulai).
 - **Daftar temuan kecil (tampungan):** belum ada.
 
 ## Serah terima sesi PM (29 Nov 2026, ±16.50 WIB)

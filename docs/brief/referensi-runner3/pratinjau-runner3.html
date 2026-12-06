@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pratinjau Runner 3 di panel</title>
+<style>
+:root{color-scheme:dark;--bg:#191b20;--panel:#101216;--text:#e2e3e6;--dim:#a3a7af;--rule:#545961;--line:#737780;--green:#77d59a;--yellow:#f2ca72;--red:#ff9292}
+*{box-sizing:border-box}body{margin:0;padding:24px 16px;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+main{max-width:900px;margin:auto}h1{font-size:19px;margin:0}p{color:var(--dim);margin:2px 0 14px}
+.grid{display:flex;flex-wrap:wrap;gap:18px}
+figure{margin:0}figcaption{color:var(--dim);font-size:13px;margin-bottom:6px}
+.terminal{background:var(--panel);padding:12px 11px;border:1px solid var(--rule);border-radius:8px;font:13px/1.46 ui-monospace,Menlo,monospace}
+.w31{width:calc(31ch + 24px)}.w37{width:calc(37ch + 24px)}
+.terminal pre{margin:0;font:inherit;white-space:pre}
+.dim{color:var(--dim)}.green{color:var(--green)}.yellow{color:var(--yellow)}.red{color:var(--red)}b{font-weight:bold}
+.bar{display:block;height:8px;margin:4px 0;background:var(--rule);border-radius:2px;overflow:hidden}.bar span{display:block;height:100%;background:var(--yellow);width:43%}
+.legend{margin-top:20px;color:var(--dim);font-size:14px}.legend code{color:var(--text)}
+</style>
+<main>
+<h1>Pratinjau: Runner 3 (GitHub) di bagian CI</h1>
+<p>Baris Runner 3 selalu 1 baris, termasuk di lebar 31 kolom. Kiri = status, kanan (abu) = <b>GH</b> + menit terpakai bulan ini / batas 1.500.</p>
+<div class="grid">
+
+<figure><figcaption>1. Standby (laptop masih cukup)</figcaption><div class="terminal w31"><pre><b>CI</b>
+<span class="dim">┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄</span>
+main <span class="green">✓ passed</span> <span class="dim">4504313</span>
+Runner 1 <span class="dim">○ idle</span>
+Runner 2 <span class="dim">○ idle</span>
+Runner 3 <span class="dim">○ standby  GH 620/1500m</span></pre></div></figure>
+
+<figure><figcaption>2. Runner 3 dipakai (1 & 2 sibuk)</figcaption><div class="terminal w31"><pre><b>CI</b>
+<span class="dim">┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄</span>
+main <span class="green">✓ passed</span> <span class="dim">4504313</span>
+Runner 1 <span class="yellow">● P14c-1</span>         <span class="yellow">43%</span></pre><span class="bar"><span></span></span><pre><span class="dim">Step 23/28 · Browser tests</span>
+Runner 2 <span class="yellow">● P14c-2</span>         <span class="yellow">12%</span></pre><span class="bar"><span style="width:12%"></span></span><pre><span class="dim">Step 9/28 · Install</span>
+Runner 3 <span class="yellow">● P17</span>    <span class="dim">GH 650/1500m</span></pre><span class="bar"><span style="width:20%"></span></span><pre><span class="dim">Step 11/28 · Supabase</span></pre></div></figure>
+
+<figure><figcaption>3. Mati (sakelar off / GitHub menolak)</figcaption><div class="terminal w31"><pre><b>CI</b>
+<span class="dim">┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄</span>
+main <span class="green">✓ passed</span> <span class="dim">4504313</span>
+Runner 1 <span class="dim">○ idle</span>
+Runner 2 <span class="dim">○ idle</span>
+Runner 3 <span class="dim">– off             GH</span></pre></div></figure>
+
+<figure><figcaption>4. Jatah habis (≥1.500 menit)</figcaption><div class="terminal w31"><pre><b>CI</b>
+<span class="dim">┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄</span>
+main <span class="green">✓ passed</span> <span class="dim">4504313</span>
+Runner 1 <span class="dim">○ idle</span>
+Runner 2 <span class="dim">○ idle</span>
+Runner 3 <span class="red">! limit</span>  <span class="dim">GH 1500/1500m</span></pre></div></figure>
+
+<figure><figcaption>5. Lebar 37 kolom (panel sekarang)</figcaption><div class="terminal w37"><pre><b>CI</b>
+<span class="dim">┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄</span>
+main <span class="green">✓ passed</span> <span class="dim">4504313</span>
+Runner 1 <span class="dim">○ idle</span>
+Runner 2 <span class="dim">○ idle</span>
+Runner 3 <span class="dim">○ standby        GH 620/1500m</span></pre></div></figure>
+
+</div>
+<div class="legend">
+<p><code>○ standby</code> siap, dipakai hanya bila Runner 1 &amp; 2 sibuk · <code>● P17</code> sedang menjalankan CI tugas itu (progres sama seperti Runner 1/2) · <code>– off</code> sakelar mati atau GitHub menolak · <code>! limit</code> menit bulan ini sudah 1.500, CI kembali antre di laptop.</p>
+<p>Nama cabang dipendekkan ke kode tugas (P14c-1, bukan codex/p14c-1) supaya muat. Angka menit diambil dari GitHub tiap 10 menit, bukan tiap detik.</p>
+</div>
+</main>
