@@ -55,7 +55,7 @@ async function kerjakan(ambil: Upaya, final: boolean) {
   const selisih = !layak ? null :
     cocok?.baris.reduce((total, b) => {
       const f = ambil.baris.find((item) => item.id === b.id)!;
-      return total + (selisihHargaRupiah(b.satuanBeda ? f.harga : b.hargaNota ?? f.harga, f.harga, f.jumlah) ?? 0);
+      return total + (selisihHargaRupiah(b.satuanBeda ? f.harga : b.hargaSatuanFaktur ?? b.hargaNota ?? f.harga, f.harga, f.jumlah) ?? 0);
     }, 0);
   const rekam = await panggilServer("nota_selesai", {
     upaya: ambil.upaya, hasil, contoh, model: modelBaca,

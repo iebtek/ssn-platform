@@ -16,6 +16,21 @@ const foto = process.env.P14Z2_FOTO_UJI;
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 test.beforeEach(async ({ page }) => page.addInitScript(() => localStorage.setItem("ssn-theme", "light")));
 
+async function bukaDetailDariCekHarga(page: Page, fp: { id: string; nomor: string }) {
+  // URL berubah sebelum permintaan baris selesai dan detail menampilkan identitas.
+  const [baris] = await Promise.all([
+    page.waitForResponse((r) => {
+      const url = new URL(r.url());
+      return url.pathname === "/rest/v1/ck_faktur_baris" && url.searchParams.get("faktur_id") === "eq." + fp.id;
+    }),
+    tombol(page, "Lihat Faktur").click(),
+  ]);
+  expect(baris.ok(), "Baca baris Faktur yang dipilih").toBe(true);
+  await expect(page).toHaveURL(faktur + "?id=" + fp.id);
+  await expect(page.getByText(fp.nomor, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByLabel("Nomor dokumen", { exact: true })).toHaveValue(fp.nomor);
+}
+
 async function banding(page: Page, info: TestInfo, nomor: string, indeks: number) {
   const url = process.env.P14Z2_MOCKUP;
   const lebar = page.viewportSize()!.width;
@@ -60,21 +75,26 @@ async function bandingSetelahSimpan(page: Page, info: TestInfo, tahap: "simpan" 
   } finally { await pembanding.close(); }
 }
 
-async function fixture({ qty = 3, hargaPO = 8000, harga = 8500 } = {}) {
+async function fixture({ qty = 3, hargaPO = 8000, harga = 8500, isiAktual }:
+  { qty?: number; hargaPO?: number; harga?: number; isiAktual?: number } = {}) {
   const kode = randomUUID().slice(0, 6);
   const { access_token: token } = await sesiUji("qa-p14z2-" + kode, "owner", true);
   const { rpc } = aksesProduksi(token);
   const nama = "Kol uji " + kode;
+  const bedaSatuan = isiAktual !== undefined;
+  const satuan = bedaSatuan
+    ? [{ satuan: "butir", konversi_ke_dasar: 1 }, { satuan: "kg", konversi_ke_dasar: 10 }]
+    : [{ satuan: "kg", konversi_ke_dasar: 1 }];
   const [pemasok, bahan] = await Promise.all([
     rpc<string>("ck_simpan_supplier", { nama: "Pemasok uji " + kode, telepon: "uji" }),
-    rpc<string>("ck_simpan_bahan", { nama, sku: "Z2-" + kode, satuan: [{ satuan: "kg", konversi_ke_dasar: 1 }] }),
+    rpc<string>("ck_simpan_bahan", { nama, sku: "Z2-" + kode, satuan }),
   ]);
   const po = await rpc<{ id: string; nomor: string }>("ck_simpan_po", { tanggal: hariProduksi, supplier_id: pemasok,
-    baris: [{ bahan_id: bahan, satuan: "kg", qty: 10, harga_satuan: hargaPO }] });
+    baris: [{ bahan_id: bahan, satuan: bedaSatuan ? "butir" : "kg", qty: bedaSatuan ? 100 : 10, harga_satuan: hargaPO }] });
   const [barisPO] = await (await aksesProduksi(token).permintaan("ck_purchase_order_baris?po_id=eq." + po.id)).json() as { id: string }[];
   async function simpan() {
     return rpc<{ id: string; nomor: string }>("ck_simpan_faktur", { tanggal: hariProduksi, po_id: po.id,
-      baris: [{ bahan_id: bahan, po_baris_id: barisPO.id, satuan: "kg", qty, harga_satuan: harga }] });
+      baris: [{ bahan_id: bahan, po_baris_id: barisPO.id, satuan: "kg", qty, harga_satuan: harga, isi_sebenarnya: isiAktual }] });
   }
   return { token, nama, po, simpan };
 }
@@ -110,7 +130,7 @@ test("P14z2 · pembacaan berjalan lalu selesai dengan AI Contoh", async ({ page 
   });
   expect(baca.ok()).toBe(true);
   await expect(progres).toHaveCount(0);
-  await expect(page.getByLabel("Penyesuaian Harga " + uji.nama, { exact: true }).filter({ visible: true })).toBeEditable();
+  await expect(page.getByLabel("Penyesuaian Harga Satuan " + uji.nama, { exact: true }).filter({ visible: true })).toBeEditable();
 });
 
 function notaDasar(): RincianCekNota {
@@ -207,7 +227,7 @@ test("P14z2 · tanda nota, barang luar PO, dan penyimpanan harga", async ({ page
   await expect(tombol(page, "Pakai Penyesuaian Harga").locator("svg.lucide-circle-check")).toHaveCount(1);
   await expect(tombol(page, "Batal").locator("svg.lucide-x")).toHaveCount(1);
   await expect(page.getByText("Ada di PO-UJI-005", { exact: true })).toBeVisible();
-  await page.getByLabel("Penyesuaian Harga Serai", { exact: true }).filter({ visible: true }).fill("14000");
+  await page.getByLabel("Penyesuaian Harga Satuan Serai", { exact: true }).filter({ visible: true }).fill("14000");
   await alasan.fill("Jumlah Lengkuas dan satuan Serai terkonfirmasi dengan supplier.");
   await banding(page, info, "2", 2);
   await banding(page, info, "6", 6);
@@ -225,13 +245,13 @@ test("P14z2 · tanda nota, barang luar PO, dan penyimpanan harga", async ({ page
   nota.totalNota = 160000;
   await page.reload();
   await expect(page.getByText("Siap dibayar", { exact: true })).toBeVisible();
-  await page.getByLabel("Penyesuaian Harga Gula Pasir", { exact: true }).filter({ visible: true }).fill("15500");
+  await page.getByLabel("Penyesuaian Harga Satuan Gula Pasir", { exact: true }).filter({ visible: true }).fill("15500");
   await expect(tombol(page, "Simpan perubahan")).toBeVisible();
   await banding(page, info, "5", 5);
 });
 
 test("P14z2 · panel Nota supplier serta konfirmasi Inventory", async ({ page, browser }, info) => {
-  const uji = await fixture();
+  const uji = await fixture({ isiAktual: 24, hargaPO: 1000 });
   const fp = await uji.simpan();
   await page.goto(faktur + "?po=" + uji.po.id);
   const pilihan = page.getByRole("radiogroup", { name: "Nota supplier" });
@@ -248,6 +268,9 @@ test("P14z2 · panel Nota supplier serta konfirmasi Inventory", async ({ page, b
     satuan: [{ satuan: "kg", konversi_ke_dasar: 1 }] });
   hasilBacaFixture(fp.id, uji.token, [{ nama: uji.nama, jumlah: 3, harga: 8000 }, { nama: namaJahe, jumlah: 1, harga: 30000 }]);
   await page.goto(faktur + "?cek=" + fp.id);
+  await expect(page.getByText("Satuan kg · isi sebenarnya 24 butir", { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByLabel("Penyesuaian Harga Satuan " + uji.nama, { exact: true }).filter({ visible: true }))
+    .toHaveValue("8.000");
   await page.getByLabel("Alasan", { exact: true }).fill("Barang tambahan dari supplier");
   await tombol(page, "Tambahkan").click();
   await expect(page.getByText("Di luar PO · menunggu konfirmasi Inventory", { exact: true }).filter({ visible: true })).toBeVisible();
@@ -259,10 +282,30 @@ test("P14z2 · panel Nota supplier serta konfirmasi Inventory", async ({ page, b
   await expect(tombol(page, "Pakai Penyesuaian Harga")).toBeEnabled();
   await expect(page.getByRole("region", { name: "Ringkasan", exact: true }).locator("output")).toHaveText("Rp24.000");
 
+  if (process.env.P14Z3_INTEGRASI === "1" && info.project.name.startsWith("chromium")) {
+    const folder = "docs/modul/finance/qa-screenshot/p14z3";
+    await mkdir(folder, { recursive: true });
+    await page.screenshot({ path: `${folder}/menunggu-inventory-${page.viewportSize()!.width}.png`, animations: "disabled" });
+  }
+
   const inventory = await browser.newContext({ ...info.project.use, storageState: await storagePeran("inventory") });
   try {
     const rincian = await inventory.newPage();
-    await rincian.goto(new URL(faktur + "?id=" + fp.id, page.url()).href);
+    const alamat = new URL(faktur + "?id=" + fp.id, page.url()).href;
+    const [akses, tambahan] = await Promise.all([
+      rincian.waitForResponse("**/rest/v1/rpc/peran_saya"),
+      rincian.waitForResponse((r) => new URL(r.url()).pathname === "/rest/v1/rpc/ck_barang_luar_po" &&
+        r.request().postDataJSON()?.data?.id === fp.id),
+      rincian.goto(alamat),
+    ]);
+    expect(akses.ok(), "Pemeriksaan akses sesi Inventory").toBe(true);
+    expect(await akses.json()).toBe("inventory");
+    expect(tambahan.ok(), "Baca barang tambahan Faktur yang dipilih").toBe(true);
+    expect(await tambahan.json()).toEqual(expect.arrayContaining([expect.objectContaining({
+      nama: namaJahe, status: "menunggu",
+    })]));
+    await expect(rincian).toHaveURL(alamat);
+    await expect(rincian.getByLabel("Nomor dokumen", { exact: true })).toHaveValue(fp.nomor);
     const kartu = rincian.getByRole("region", { name: "Konfirmasi barang tambahan" });
     await expect(kartu).toBeVisible();
     await expect(kartu.getByRole("button", { name: "Konfirmasi", exact: true })).toBeDisabled();
@@ -272,6 +315,11 @@ test("P14z2 · panel Nota supplier serta konfirmasi Inventory", async ({ page, b
     await expect(kartu).toHaveCount(0);
     await expect(rincian.getByRole("region", { name: "Pembayaran faktur" }).getByText("Siap dibayar", { exact: true })).toBeVisible();
   } finally { await inventory.close(); }
+  await page.reload();
+  await expect(tombol(page, "Lihat Faktur")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Ringkasan", exact: true }).locator("output")).toHaveText("Rp84.000");
+  await tombol(page, "Lihat Faktur").click();
+  await expect(page).toHaveURL(faktur + "?id=" + fp.id);
 });
 
 test("P14z2 · setelah simpan dan simpan ulang, Lihat Faktur membuka dokumen yang sama", async ({ page }, info) => {
@@ -283,7 +331,7 @@ test("P14z2 · setelah simpan dan simpan ulang, Lihat Faktur membuka dokumen yan
   hasilBacaFixture(fp.id, uji.token, [{ nama: uji.nama, jumlah: 10, harga: 25200 }],
     [{ id: baris.id, jumlahNota: 10, hargaNota: 25200, jumlahBeda: true }]);
   await page.goto(faktur + "?cek=" + fp.id);
-  const harga = page.getByLabel("Penyesuaian Harga " + uji.nama, { exact: true }).filter({ visible: true });
+  const harga = page.getByLabel("Penyesuaian Harga Satuan " + uji.nama, { exact: true }).filter({ visible: true });
   const alasan = page.getByRole("textbox", { name: "Alasan", exact: true });
   const bilah = page.getByRole("region", { name: "Ringkasan", exact: true });
   const pesan = page.getByRole("status").filter({ hasText: /Harga Faktur tersimpan\.|Perubahan harga tersimpan\./ });
@@ -319,9 +367,7 @@ test("P14z2 · setelah simpan dan simpan ulang, Lihat Faktur membuka dokumen yan
   await expect(pesan).toHaveCount(0);
   await expect(bilah.getByRole("button")).toHaveText(["Lihat Faktur"]);
   const bayar = page.getByRole("region", { name: "Pembayaran faktur" });
-  await tombol(page, "Lihat Faktur").click();
-  await expect(page).toHaveURL(faktur + "?id=" + fp.id);
-  await expect(page.getByText(fp.nomor, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await bukaDetailDariCekHarga(page, fp);
   await bayar.getByRole("link", { name: "Cek harga", exact: true }).click();
 
   await expect(harga).toHaveValue("25.200");
@@ -331,10 +377,8 @@ test("P14z2 · setelah simpan dan simpan ulang, Lihat Faktur membuka dokumen yan
   await expect(pesan).toHaveText(["Perubahan harga tersimpan."]);
   await expect(bilah.locator("output")).toHaveText("Rp229.500");
   await expect(bilah.getByRole("button")).toHaveText(["Lihat Faktur"]);
-  await tombol(page, "Lihat Faktur").click();
-  await expect(page).toHaveURL(faktur + "?id=" + fp.id);
+  await bukaDetailDariCekHarga(page, fp);
   await expect(bayar.getByText("Siap dibayar", { exact: true })).toBeVisible();
-  await expect(page.getByText(fp.nomor, { exact: true }).filter({ visible: true }).first()).toBeVisible();
   await bayar.getByRole("link", { name: "Cek harga", exact: true }).click();
   await expect(harga).toHaveValue("25.500");
   await expect(bilah.locator("output")).toHaveText("Rp229.500");

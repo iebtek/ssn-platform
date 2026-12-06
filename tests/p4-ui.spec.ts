@@ -179,7 +179,7 @@ test("P4 · filter tanggal, formulir, kolom dan izin harga Pembelian", async ({ 
   await page.getByRole("menuitem", { name: "Buat Faktur Pembelian" }).click();
   const tabelPO = page.getByRole("table", { name: "Penerimaan Faktur" });
   await expect(tabelPO.getByRole("columnheader")).toHaveText([
-    "Bahan", "Diterima", "Sisa", "Satuan", "Harga Beli (Rp)", "Total (Rp)",
+    "Bahan", "Diterima", "Satuan", "Sisa", "Harga Beli (Rp)", "Total (Rp)",
   ]);
   const lengkap = tabelPO.getByRole("row").filter({ hasText: namaLama });
   await expect(lengkap.getByText("Lengkap", { exact: true })).toBeVisible();

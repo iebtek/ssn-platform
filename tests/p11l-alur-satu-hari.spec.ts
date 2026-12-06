@@ -1,4 +1,5 @@
 import { klikAksiBilah, periksaAksiBilah } from "./bilah-aksi";
+import { cariBarang } from "./inventori-stok-fixture";
 import { lampirkanNotaUji } from "./p14b-nota-fixture";
 import { cariDaftarLog, bukaBarisLog } from "./siap-daftar-log";
 import { expect, test } from "@playwright/test";
@@ -20,7 +21,7 @@ for (const peran of peranAlur) test(
     : "P11o · alur satu hari dan batas akses " + (peran === "manager" ? "Manager" : "Inventory"),
   async ({ browser, viewport }, info) => {
   test.skip(peran !== "owner" && info.project.name === "chromium-1280", "Peran operator diuji di dua mesin browser HP.");
-  const f = await fixtureSatuHari(peran);
+  const f = await test.step("Siapkan data uji satu hari", () => fixtureSatuHari(peran));
   const context = await browser.newContext({ ...info.project.use, storageState: f.storageState, colorScheme: "light" });
   try {
     const page = await context.newPage();
@@ -69,7 +70,9 @@ for (const peran of peranAlur) test(
     async function bukaStok(nama: string, id: string, saldo: string) {
       const daftar = ck + "inventori-stok/";
       await page.goto(daftar);
-      await isi("Cari barang").fill(nama);
+      const tabel = page.getByRole("table", { name: "Inventori Stok", exact: true });
+      await tabel.and(page.locator("table:not([aria-busy=true])")).waitFor();
+      await cariBarang(isi("Cari barang"), nama);
       await tombol("Lihat stok " + nama).click();
       await expect(page).toHaveURL(daftar + "?stok=" + id);
       await expect(page.locator("dt").filter({ hasText: /^Stok sekarang$/ }).locator("..").locator("dd p").first()).toHaveText(saldo);
@@ -82,6 +85,7 @@ for (const peran of peranAlur) test(
       if (peran === "inventory") {
         const po = await f.buatPOSebagaiPurchasing();
         await page.goto(ck + "purchase-order/?id=" + po.id);
+        await page.getByRole("table", { name: "Barang Dipesan", exact: true }).waitFor();
         await expect(tombol("Cetak")).toBeEnabled();
         await expect(tombol("Void")).toHaveCount(0);
       } else {
@@ -184,14 +188,30 @@ for (const peran of peranAlur) test(
     }
 
     const setelahProduksi = await test.step("Rencana → masak → dua kemasan, Tidak layak, Log selesai", async () => {
-      const rencanaId = f.siapkanRencana(kecil, besar);
-      await page.goto(ck + "rencana-produksi/");
-      await isi("Cari tanggal atau produk").fill(f.nama);
-      const baris = page.getByRole("table", { name: "Rencana Produksi" }).getByRole("row").filter({ hasText: f.nama });
+      const rencanaId = await test.step("Tambahkan baris Rencana untuk produksi hari ini", () => f.siapkanRencana(kecil, besar));
+      await test.step("Buka daftar Rencana", async () => {
+        if (peran === "owner") await page.goto(ck + "rencana-produksi/");
+        else await page.getByRole("link", { name: "Kembali ke Rencana Produksi", exact: true }).click();
+      });
       const hariTampil = new Intl.DateTimeFormat("id-ID", {
         day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC",
       }).format(new Date(f.hari + "T00:00:00Z"));
-      await baris.getByRole("button", { name: "Lihat rencana " + hariTampil, exact: true }).click();
+      const namaAksi = "Lihat rencana " + hariTampil;
+      const tabel = page.getByRole("table", { name: "Rencana Produksi", exact: true })
+        .and(page.locator('table:not([aria-busy="true"])'));
+      const baris = tabel.getByRole("row").filter({ hasText: f.nama, has: tombol(namaAksi) });
+      await test.step("Cari produk dan tunggu baris Rencana hari ini", async () => {
+        await tabel.waitFor({ state: "visible" });
+        const buatRencana = tombol("Buat Rencana");
+        await buatRencana.waitFor();
+        await expect(buatRencana).toBeEnabled();
+        const cari = isi("Cari tanggal atau produk");
+        await cariBarang(cari, f.nama);
+        await expect(cari).toHaveValue(f.nama);
+        await baris.waitFor({ state: "visible" });
+      });
+      await test.step("Buka detail dari baris Rencana yang ditemukan", () =>
+        baris.getByRole("button", { name: namaAksi, exact: true }).click());
       const produk = page.locator('[data-slot="card"]').filter({
         has: page.getByRole("heading", { name: "Produk yang Dimasak", exact: true }),
       });

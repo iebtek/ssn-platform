@@ -18,7 +18,7 @@ import { KepalaDetail } from "../_bersama/kepala-detail";
 import { Daftar } from "./daftar";
 import { formHalaman } from "../_bersama/kelas-tabel";
 
-import { bisaFaktur, aksiDok, hariIni, hapusDraf, barisDok, barisPO, katalog, daftarPO as ambilPO, masterPembelian, periksaKirimPO, statusNotaFaktur, type AksiDok, type Baris, type Dok, type Jenis, type Katalog } from "./data";
+import { bisaFaktur, aksiDok, hariIni, hapusDraf, barisDok, barisPO, katalog, daftarPO as ambilPO, masterPembelian, periksaKirimPO, statusNotaFaktur, isiPenerimaan, hargaAwalPO, type AksiDok, type Baris, type Dok, type Jenis, type Katalog } from "./data";
 
 import { bacaNota, storageNota } from "../faktur-pembelian/data-nota";
 import { unggahNota } from "../faktur-pembelian/foto-nota";
@@ -32,10 +32,10 @@ function subtotal(b: Baris) {
 }
 function hitungPenerimaan(rows: Baris[]) {
   return purchaseOrder(
-    Object.fromEntries(rows.map((b) => [b.bahan, b.dipesan ?? 0])),
+    Object.fromEntries(rows.map((b) => [b.bahan, b.dipesanDasar ?? 0])),
     "Final",
-    [{ id: "sebelum", state: "Final", amounts: Object.fromEntries(rows.map((b) => [b.bahan, b.lalu])) }],
-    Object.fromEntries(rows.map((b) => [b.bahan, angka(b.jumlah) ?? 0])),
+    [{ id: "sebelum", state: "Final", amounts: Object.fromEntries(rows.map((b) => [b.bahan, b.laluDasar ?? 0])) }],
+    Object.fromEntries(rows.map((b) => [b.bahan, isiPenerimaan(b).jumlahDasar])),
   );
 }
 function pesanValidasiPenerimaan(dariPO: boolean, hasil: ReturnType<typeof hitungPenerimaan>) {
@@ -137,9 +137,18 @@ function usePembelian({
   const sesi = useVersiSesiCK();
   const versiTerakhir = useRef({ sesi, versiSegar });
   const [dok, setDok] = useState<Dok>(kosong);
-  const [rows, setRows] = useState<Baris[]>([]);
-  const halamanBarang = usePagingDetail(rows);
+  const [barisMentah, setRows] = useState<Baris[]>([]);
   const [layar, setLayar] = useState<"daftar" | "form" | "detail">("daftar");
+  const rows = faktur && (layar === "form" || dok.status === "Draf") ? barisMentah.map((b) => {
+    const faktor = master?.satuan.find((u) => u.bahan_id === b.bahan && u.satuan === b.satuan)?.konversi_ke_dasar ?? b.faktor;
+    const baris = { ...b, faktor };
+    if (dok.po && !b.hargaManual) {
+      const harga = hargaAwalPO(baris);
+      return { ...baris, hargaAsli: harga, harga: harga == null ? "" : formatNumber(harga) };
+    }
+    return baris;
+  }) : barisMentah;
+  const halamanBarang = usePagingDetail(rows);
   const [dialog, setDialog] = useState<"" | "barang" | "final" | "void" | "cetak" | "hapus" | "wa">("");
   type KonfirmasiDaftar = {
     dok: Dok;
@@ -374,16 +383,19 @@ function usePembelian({
   function baris(id: string, update: Partial<Baris>) {
     setRows((rr) => rr.map((b) => {
       if (b.bahan !== id) return b;
-      const hargaDiisi = "harga" in update || "nominal" in update;
+      const hargaDiisi = update.harga !== undefined || update.nominal !== undefined;
       const berikut = {
         ...b,
         nilaiTersimpan: undefined,
         hargaAsli: hargaDiisi ? undefined : b.hargaAsli,
         ...update,
-        ...(hargaDiisi ? { dariNota: false, hargaManual: true } : {}),
+        ...(hargaDiisi ? { dariNota: false, hargaManual: update.hargaManual ?? true } : {}),
       };
-      if (faktur && !pilihPO && notaAktif && (berikut.satuan !== b.satuan || berikut.bahan !== b.bahan)) {
-        return isiDariNota([{ ...berikut, hargaManual: false }], notaAktif.hasil, true)[0];
+      if (faktur && !pilihPO && notaAktif) {
+        if (berikut.satuan !== b.satuan || berikut.bahan !== b.bahan)
+          return isiDariNota([{ ...berikut, hargaManual: false }], notaAktif.hasil, true)[0];
+        if (!berikut.hargaManual && ("jumlah" in update || "isiSebenarnya" in update))
+          return isiDariNota([berikut], notaAktif.hasil, true)[0];
       }
       return berikut;
     }));
@@ -518,10 +530,14 @@ function usePembelian({
   function isiDariNota(items: Baris[], hasil: HasilNota | null, paksa = false) {
     const info = cocokkanNota(items.map((b) => ({
       id: b.bahan, nama: katalogIsian?.bahan.find((m) => m.id === b.bahan)?.nama ?? "",
-      satuan: b.satuan, jumlah: 1, harga: null,
+      satuan: b.satuan, jumlah: 1, harga: null, konversi: isiPenerimaan(b).faktor,
+      satuanTerdaftar: Object.fromEntries((katalogIsian?.satuan ?? [])
+        .filter((u) => u.bahan_id === b.bahan && u.status === "aktif")
+        .map((u) => [u.satuan!, u.konversi_ke_dasar!])),
     })), hasil);
     return items.map((b) => {
-      const harga = info.baris.find((item) => item.id === b.bahan)?.hargaNota;
+      const nota = info.baris.find((item) => item.id === b.bahan);
+      const harga = nota?.satuanBeda ? null : nota?.hargaSatuanFaktur ?? nota?.hargaNota;
       if (b.hargaManual || (!paksa && b.nilaiTersimpan !== undefined && b.harga)) return b;
       return { ...b, harga: harga == null ? "" : formatNumber(harga), hargaAsli: harga ?? undefined,
         nominal: undefined, nilaiTersimpan: undefined, dariNota: harga != null, hargaManual: false };
@@ -548,8 +564,11 @@ function usePembelian({
     ubah({ alasanTanpaNota: tanpa ? "" : null, fotoNota: [] });
     setHasilNota(undefined);
     setRows((lama) => lama.map((b) => {
-      if (!tanpa && dariPO) return { ...b, harga: b.hargaPO == null ? "" : formatNumber(b.hargaPO),
-        hargaAsli: b.hargaPO, nominal: undefined, nilaiTersimpan: undefined, hargaManual: false };
+      if (!tanpa && dariPO) {
+        const harga = hargaAwalPO(b);
+        return { ...b, harga: harga == null ? "" : formatNumber(harga),
+          hargaAsli: harga, nominal: undefined, nilaiTersimpan: undefined, hargaManual: false };
+      }
       return b.dariNota ? { ...b, dariNota: false, harga: "", hargaAsli: undefined } : b;
     }));
   }
@@ -616,6 +635,8 @@ function usePembelian({
       bahan: id,
       satuan: unit.satuan!,
       faktor: 1,
+      isiSebenarnya: undefined,
+      hargaManual: false,
       harga: faktur || unit.harga_beli == null ? "" : formatNumber(unit.harga_beli),
       nominal: undefined,
     });
@@ -642,6 +663,8 @@ function usePembelian({
       const qty = angka(b.jumlah);
       if ((b.jumlah && qty === undefined) || (!draf && !d.po && !qty))
         return ["qty-" + i, "Periksa jumlah barang."];
+      if (faktur && b.isiSebenarnya && (!(angka(b.isiSebenarnya)! > 0) || !qty))
+        return ["isi-sebenarnya-" + i, "Isi sebenarnya harus positif dan jumlah Diterima wajib diisi."];
       const nilai = b.nominal ?? b.harga;
       if ((nilai && angka(nilai) === undefined) || (!draf && (qty ?? 0) > 0 && angka(nilai) === undefined))
         return [(b.nominal === undefined ? "harga-" : "nominal-") + i, "Periksa harga atau nominal barang."];
@@ -690,6 +713,7 @@ function usePembelian({
           harga_satuan: b.nominal === undefined ? (b.hargaAsli ?? angka(b.harga)) : undefined,
           nominal: b.nominal === undefined ? undefined : angka(b.nominal),
           po_baris_id: faktur && d.po ? b.ref : undefined,
+          isi_sebenarnya: faktur ? angka(b.isiSebenarnya ?? "") : undefined,
         })),
       };
       const payloadFaktur = { ...payload, po_id: d.po || undefined, nomor_supplier: d.nomorSupplier, foto_nota: d.fotoNota ?? [], alasan_tanpa_nota: d.alasanTanpaNota ?? null };
@@ -710,6 +734,9 @@ function usePembelian({
         total: items.reduce((sum, b) => sum + subtotal(b), 0),
       };
       if (!calon) {
+        if (faktur && !draf) setRows(items.map((b) => ({
+          ...b, faktor: isiPenerimaan(b).faktor, nilaiTersimpan: subtotal(b),
+        })));
         setDok(baru);
         setLayar("detail");
       }

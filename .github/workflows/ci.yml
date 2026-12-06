@@ -112,6 +112,7 @@ jobs:
         if: steps.scope.outputs.web == 'true' && (steps.scope.outputs.specs == '[]' || contains(fromJSON(steps.scope.outputs.specs), 'tests/area.spec.ts'))
         env:
           NEXT_PUBLIC_APLIKASI_LAMA_URL: ""
+          PW_LAPORAN: alamat-kosong
         run: |
           pnpm jalur build
           pnpm jalur test tests/area.spec.ts --grep "alamat kosong"

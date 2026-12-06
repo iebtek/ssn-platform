@@ -1,6 +1,6 @@
 import { bacaCK, db, pesanGalatCK } from "@ssn/db";
 import { bahanCK, izinHarga, kategoriCK, satuanCK, supplierCK } from "../_bersama/master-ck";
-import { formatNumber } from "@ssn/domain";
+import { formatNumber, hargaSatuanFaktur, parseNonNegativeNumber, penerimaanSatuan } from "@ssn/domain";
 import { labelPeran, type Peran } from "@ssn/domain/peran";
 
 import type { StatusBayar } from "../faktur-pembelian/data-nota";
@@ -45,6 +45,12 @@ export type Baris = {
   nominal?: string;
   hargaAsli?: number;
   hargaPO?: number;
+  satuanPO?: string;
+  faktorPO?: number;
+  satuanDasar?: string;
+  isiSebenarnya?: string;
+  dipesanDasar?: number;
+  laluDasar?: number;
   dariNota?: boolean;
   hargaManual?: boolean;
   nilaiTersimpan?: number;
@@ -53,6 +59,15 @@ export type Baris = {
   lalu: number;
   faktor: number;
 };
+
+export function isiPenerimaan(b: Baris) {
+  return penerimaanSatuan(parseNonNegativeNumber(b.jumlah) ?? 0, b.faktor,
+    parseNonNegativeNumber(b.isiSebenarnya ?? "") ?? null);
+}
+
+export function hargaAwalPO(b: Baris) {
+  return b.hargaPO == null ? undefined : hargaSatuanFaktur(b.hargaPO, b.faktorPO ?? b.faktor, isiPenerimaan(b).faktor);
+}
 
 async function semua<T>(
   query: (
@@ -169,20 +184,29 @@ export async function barisPO(id: string, penerimaan = false): Promise<Baris[]> 
     semua((a, b) => bacaCK("ck_purchase_order_baris").eq("po_id", id).order("urutan").range(a, b)),
     semua((a, b) => bacaCK("ck_sisa_po").eq("po_id", id).order("po_baris_id").range(a, b)),
   ]);
-  return items.map((r) => ({
-    bahan: r.bahan_id!,
-    namaPO: (r as typeof r & { nama_bahan?: string }).nama_bahan,
-    aktifPO: (r as typeof r & { bahan_aktif?: boolean }).bahan_aktif,
-    satuan: r.satuan!,
-    jumlah: penerimaan ? "" : formatNumber(r.qty ?? 0),
-    hargaAsli: r.harga_satuan ?? undefined,
-    hargaPO: r.harga_satuan ?? undefined,
-    harga: r.harga_satuan == null ? "" : formatNumber(r.harga_satuan),
-    ref: r.id!,
-    dipesan: r.qty ?? 0,
-    lalu: sisa.find((s) => s.po_baris_id === r.id)?.sudah_diterima ?? 0,
-    faktor: r.konversi!,
-  }));
+  return items.map((r) => {
+    const saldo = sisa.find((s) => s.po_baris_id === r.id) as (typeof sisa)[number] &
+      { dipesan_dasar?: number; diterima_dasar?: number; satuan_dasar?: string } | undefined;
+    return {
+      bahan: r.bahan_id!,
+      namaPO: (r as typeof r & { nama_bahan?: string }).nama_bahan,
+      aktifPO: (r as typeof r & { bahan_aktif?: boolean }).bahan_aktif,
+      satuan: r.satuan!,
+      jumlah: penerimaan ? "" : formatNumber(r.qty ?? 0),
+      hargaAsli: r.harga_satuan ?? undefined,
+      hargaPO: r.harga_satuan ?? undefined,
+      harga: r.harga_satuan == null ? "" : formatNumber(r.harga_satuan),
+      ref: r.id!,
+      dipesan: r.qty ?? 0,
+      lalu: saldo?.sudah_diterima ?? 0,
+      satuanPO: r.satuan!,
+      faktorPO: r.konversi!,
+      satuanDasar: saldo?.satuan_dasar,
+      dipesanDasar: saldo?.dipesan_dasar ?? r.qty_dasar ?? (r.qty ?? 0) * r.konversi!,
+      laluDasar: saldo?.diterima_dasar ?? (saldo?.sudah_diterima ?? 0) * r.konversi!,
+      faktor: r.konversi!,
+    };
+  });
 }
 export async function barisDok(jenis: Jenis, d: Dok): Promise<Baris[]> {
   if (jenis === "po") return barisPO(d.id);
@@ -190,29 +214,31 @@ export async function barisDok(jenis: Jenis, d: Dok): Promise<Baris[]> {
     semua((a, b) => bacaCK("ck_faktur_baris").eq("faktur_id", d.id).order("urutan").range(a, b)),
     d.po ? barisPO(d.po, true) : [],
   ]);
-  const tersimpan = items.map((r) => ({
-    bahan: r.bahan_id!,
-    satuan: r.satuan!,
-    jumlah: formatNumber(r.qty_diterima ?? 0),
-    hargaAsli: r.harga_satuan ?? undefined,
-    harga: r.harga_satuan == null ? "" : formatNumber(r.harga_satuan),
-    ref: r.po_baris_id ?? undefined,
-    dipesan: r.qty_dipesan ?? undefined,
-    lalu: Math.max(
-      0,
-      (asal.find((b) => b.ref === r.po_baris_id)?.lalu ?? 0) -
-        (d.status === "Diterima" ? (r.qty_diterima ?? 0) : 0),
-    ),
-    faktor: r.konversi!,
-    nilaiTersimpan: r.subtotal ?? undefined,
-  }));
+  const tersimpan = items.map((r) => {
+    const po = asal.find((b) => b.ref === r.po_baris_id);
+    const isi = (r as typeof r & { isi_sebenarnya?: number | null }).isi_sebenarnya;
+    return {
+      ...po,
+      bahan: r.bahan_id!,
+      satuan: r.satuan!,
+      jumlah: formatNumber(r.qty_diterima ?? 0),
+      hargaAsli: r.harga_satuan ?? undefined,
+      harga: r.harga_satuan == null ? "" : formatNumber(r.harga_satuan),
+      ref: r.po_baris_id ?? undefined,
+      dipesan: r.qty_dipesan ?? undefined,
+      lalu: po?.lalu ?? 0,
+      laluDasar: Math.max(0, (po?.laluDasar ?? 0) - (d.status === "Diterima" ? (r.qty_dasar ?? 0) : 0)),
+      faktor: r.konversi!,
+      isiSebenarnya: isi == null ? undefined : formatNumber(isi),
+      nilaiTersimpan: r.subtotal ?? undefined,
+      hargaManual: d.alasanTanpaNota != null && !!po &&
+        r.harga_satuan !== hargaSatuanFaktur(po.hargaPO ?? 0, po.faktorPO ?? po.faktor, r.konversi!),
+    };
+  });
   return d.po && d.status === "Draf"
     ? asal.filter((b) => b.aktifPO !== false || tersimpan.some((item) => item.ref === b.ref)).map((b) => {
       const t = tersimpan.find((item) => item.ref === b.ref);
-      if (!t) return b;
-      const harga = d.alasanTanpaNota != null ? t.hargaAsli ?? b.hargaPO : b.hargaPO;
-      return { ...t, namaPO: b.namaPO, aktifPO: b.aktifPO, hargaPO: b.hargaPO,
-        harga: harga == null ? "" : formatNumber(harga), hargaAsli: harga, nilaiTersimpan: undefined };
+      return t ? { ...t, nilaiTersimpan: undefined } : b;
     })
     : tersimpan;
 }

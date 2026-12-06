@@ -129,6 +129,8 @@ test.describe("Owner", () => {
       await expect(page.getByRole("status").filter({ hasText: "Bahan baku tersimpan." })).toBeVisible();
       await cariDataInduk(page, "Bahan Baku", nama);
       await aksi(page, nama, "Ubah");
+      // Form Ubah memuat harga dan satuan secara asinkron.
+      await page.getByRole("table", { name: "Satuan bahan", exact: true }).waitFor();
       await expect(page.getByLabel("SKU satuan").first()).toHaveValue("");
       await expect(page.getByLabel("Nama satuan").first()).toBeDisabled();
       await expect(page.getByLabel("Min (g)")).toHaveValue("10.000");

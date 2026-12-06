@@ -31,7 +31,8 @@ export type RincianCekNota = {
   barangLuar?: BarangNotaLuar[];
   barangDitolak?: string[];
   foto: string[];
-  baris: (BarisFakturNota & { hargaPO?: number | null; luarPO?: "menunggu" | "diterima" | null; nota: KecocokanNota | null })[];
+  baris: (BarisFakturNota & { hargaPO?: number | null; hargaPODasar?: number | null; satuanPO?: string | null;
+    satuanDasar?: string | null; isiSebenarnya?: number | null; jumlahSatuan?: number; notaTerdaftar?: boolean; luarPO?: "menunggu" | "diterima" | null; nota: KecocokanNota | null })[];
 };
 export type BarangNotaLuar = BarisNota & { indeks: number; bahanId: string | null; poLain: string | null };
 export type BarangLuarFaktur = { id: string; nama: string; satuan: string; jumlahNota: number | null;
@@ -40,7 +41,7 @@ type KecocokanNota = Pick<ReturnType<typeof cocokkanNota>["baris"][number], "jum
   Partial<Omit<ReturnType<typeof cocokkanNota>["baris"][number], "id" | "jumlahNota" | "hargaNota">>;
 
 export async function rpcNota(nama: "ck_rincian_cek_nota" | "ck_putuskan_harga_nota" | "ck_progres_baca_nota" |
-  "ck_barang_luar_po" | "ck_tambah_barang_luar_po" | "ck_putuskan_barang_luar_po", data: object) {
+  "ck_barang_luar_po" | "ck_tambah_barang_luar_po" | "ck_putuskan_barang_luar_po" | "ck_tambah_satuan_nota", data: object) {
   const client = db();
   // Kontrak RPC ini mengikuti migrasi P14b.
   const rpc = client.rpc as unknown as (nama: string, args: { data: object }) =>
