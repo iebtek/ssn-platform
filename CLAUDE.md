@@ -52,13 +52,19 @@
 - Keputusan teknis yang tercakup brief/PRD, termasuk menjawab pertanyaan agent.
 - Revisi bug, CI merah, atau temuan tinjauan pada tugas yang sudah di-ACC: lanjutkan sesi agent di cabang yang sama, pasang pemantau.
 - Menjalankan CI cabang yang **tidak** mengubah `apps/` (hanya tes, skrip, database, dokumen), lalu menggabungkannya setelah CI hijau.
+- Menjalankan CI cabang **begitu agent push**, termasuk cabang yang mengubah `apps/`, bersamaan dengan Owner mencoba pratinjau (owner 6 Des 2026, Q3 A). Gabung ke `main` untuk cabang `apps/` tetap menunggu OK Owner.
 - Memperbarui panel `../alat-pm/agents.json` dan `docs/STATUS.md`.
 - Begitu Owner menyatakan OK/approve suatu tugas (uji Staging, laptop, atau izin gabung), pada giliran itu juga tambahkan kodenya ke `../alat-pm/tugas-ok.json` supaya panel tidak lagi menampilkan "waiting owner test".
 - Mockup PM: sebelum dikirim ke Owner, render sendiri (tangkapan Chrome headless) dan cocokkan tiap komponen (kotak centang, menu Kolom, label status, tanggal, pagination, bilah filter) dengan kode komponen aplikasi yang sekarang (`apps/web/app/central-kitchen/_bersama/`, `purchase-order/daftar.tsx`, `filter.tsx`). Jangan memakai kelas mockup lama tanpa mengecek hasil tampilnya.
 - Papan tugas: Owner bilang "nanti aja" → tambah baris di `docs/backlog.md`. Owner ACC tugas → `todo` di `../alat-pm/papan.json`; tugas tertahan → `blocked` (alasan + giliran); saat rilis Prod → `prod` (`dites: true` setelah Owner tes di Prod). Agent menganggur tanpa tugas lain → usulkan dari Backlog.
 - Konflik saat memadukan cabang: serahkan ke agent yang menganggur (atau agent pemilik cabang), lalu PM meninjau hasilnya. PM tidak menyunting kode atau tes sendiri.
 
-**Tetap tanya Owner**: tugas baru, aturan bisnis, tampilan/UI, biaya, CI cabang yang mengubah `apps/` sebelum Owner mencoba, gabung ke `main` cabang yang mengubah `apps/`, dan rilis Prod.
+**Tetap tanya Owner**: tugas baru, aturan bisnis, tampilan/UI, biaya, gabung ke `main` cabang yang mengubah `apps/`, dan rilis Prod.
+
+**Alur revisi bug** (owner 6 Des 2026, supaya tidak bolak-balik CI):
+- PM memilah tiap temuan Owner: **penghalang** (tidak bisa simpan, data salah, layar error) langsung dikirim ke agent; **kecil** (teks, jarak, warna, urutan) ditampung dulu di daftar sementara di chat dan `docs/STATUS.md`. Owner menulis "urgent" untuk memaksa langsung dikerjakan.
+- Owner mengirim temuan ke chat apa adanya. Begitu Owner bilang **"selesai tes"**, PM menjadikan semua temuan kecil satu brief revisi **per modul**, dibagi ke agent yang menganggur (paralel), satu kali CI per cabang, satu kali naik Staging.
+- CI cabang dijalankan begitu agent push (lihat wewenang). CI berjalan di runner laptop; runner GitHub hanya cadangan saat 2 runner laptop sibuk (brief P17).
 
 **Begitu agent atau CI selesai**, pada giliran itu juga:
 1. Periksa perubahan, hasil uji, dan kriteria selesai. Bila masih ada bug/CI merah, langsung lanjutkan agent (lihat wewenang).

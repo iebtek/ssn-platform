@@ -35,7 +35,7 @@ Gunakan bahasa Indonesia santai dan ringkas. Format:
 **B. Kondisi agent**: tabel C#1, C#2, C#3 berisi tugas, status, dan langkah berikut.
 
 **C. Tindakan**:
-- Hal teknis yang menjadi wewenang PM (revisi bug/CI pada tugas yang sudah di-ACC, CI cabang tanpa `apps/`, pembaruan panel/STATUS): **langsung kerjakan**, lalu sebutkan apa yang sudah dijalankan.
+- Hal teknis yang menjadi wewenang PM (revisi bug/CI pada tugas yang sudah di-ACC, CI cabang begitu agent push, gabung cabang tanpa `apps/` setelah CI hijau, pembaruan panel/STATUS): **langsung kerjakan**, lalu sebutkan apa yang sudah dijalankan.
 - Agent yang menganggur: buat **satu usulan per agent** dalam pertanyaan bernomor dengan rekomendasi. Bila tidak ada tugas siap untuk suatu agent, sebutkan alasannya dan cara menyiapkannya.
 
 Akhiri dengan "Balas dengan nomor dan huruf, mis. 1 A, 2 B", daftar pertanyaan, lalu **baris terakhir = jawaban rekomendasi persis**.
@@ -45,6 +45,7 @@ Akhiri dengan "Balas dengan nomor dan huruf, mis. 1 A, 2 B", daftar pertanyaan, 
 - Owner bilang OK/approve suatu tugas → pada giliran itu juga tambahkan kodenya ke `/Users/iebtek/Documents/claude-project/alat-pm/tugas-ok.json`. Saat mulai sesi, cocokkan juga: tugas yang di STATUS sudah OK Owner tetapi belum ada di berkas itu, langsung tambahkan.
 - Papan tugas: Owner bilang "nanti aja" → tambah baris di `docs/backlog.md`. Owner ACC tugas → `todo` di `/Users/iebtek/Documents/claude-project/alat-pm/papan.json`; tugas tertahan → `blocked` (alasan + giliran); saat rilis Prod → `prod` (`dites: true` setelah Owner tes di Prod). Agent menganggur tanpa tugas lain → usulkan dari Backlog.
 - Mockup PM: sebelum dikirim ke Owner, render sendiri (tangkapan Chrome headless) dan cocokkan tiap komponen (kotak centang, menu Kolom, label status, tanggal, pagination, bilah filter) dengan kode komponen aplikasi yang sekarang (`apps/web/app/central-kitchen/_bersama/`, `purchase-order/daftar.tsx`, `filter.tsx`). Jangan memakai kelas mockup lama tanpa mengecek hasil tampilnya.
+- Alur revisi bug: temuan **penghalang** langsung ke agent; temuan **kecil** ditampung, lalu saat Owner bilang "selesai tes" dijadikan satu brief revisi per modul untuk agent yang menganggur. "urgent" dari Owner = langsung kerjakan. Rincian di `CLAUDE.md` bagian "Alur revisi bug".
 - Agent menganggur tanpa usulan = pelanggaran. Setiap notifikasi selesai harus dicek, dilaporkan, dan diusulkan tugas berikutnya pada giliran itu juga.
 - Jangan bertanya ke Owner untuk hal teknis yang sudah tercakup brief. Bertanya untuk hal seperti itu memperlambat kerja.
 - Bila Owner mengubah cara kerja PM, atau PM menemukan kelalaiannya sendiri yang butuh kebiasaan baru, perbarui pada giliran itu juga bagian "Aturan inti PM" di `CLAUDE.md`, skill ini, dan berkas memori terkait. Lalu sebutkan berkas yang diubah.
