@@ -54,8 +54,8 @@ jobs:
       web: ${{ steps.scope.outputs.web }}
     env:
       NEXT_PUBLIC_APLIKASI_LAMA_URL: https://example.org/
-      PW_CI_REPORT: chromium
-      PW_CI_PART: ${{ (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && 'chromium' || '' }}
+      PW_CI_REPORT: chromium-360
+      PW_CI_PART: ${{ (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && 'chromium-360' || '' }}
     # Output kosong memilih laptop selama CI_RUNNER tidak memaksa Ubuntu.
     runs-on: ${{ fromJSON((vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
     steps:
@@ -90,13 +90,13 @@ jobs:
         run: python3 -m unittest discover -s scripts/auth-staging
       - &pnpm
         uses: pnpm/action-setup@v6
-        if: steps.scope.outputs.code == 'true' && (env.PW_CI_PART != 'webkit' || steps.scope.outputs.web == 'true')
+        if: steps.scope.outputs.code == 'true' && (env.PW_CI_PART == '' || env.PW_CI_PART == 'chromium-360' || steps.scope.outputs.web == 'true')
         with:
           # Folder pnpm per runner: dua runner laptop tidak boleh berbagi ~/setup-pnpm (P6r).
           dest: ${{ runner.tool_cache }}/setup-pnpm
       - &node
         uses: actions/setup-node@v7
-        if: steps.scope.outputs.code == 'true' && (env.PW_CI_PART != 'webkit' || steps.scope.outputs.web == 'true')
+        if: steps.scope.outputs.code == 'true' && (env.PW_CI_PART == '' || env.PW_CI_PART == 'chromium-360' || steps.scope.outputs.web == 'true')
         with:
           node-version: "26"
           # Runner laptop: tanpa cache GitHub (unduh 512 MB lambat; store pnpm lokal sudah ada).
@@ -104,7 +104,7 @@ jobs:
           package-manager-cache: ${{ runner.os == 'Linux' }}
       - &install
         run: pnpm install --frozen-lockfile
-        if: steps.scope.outputs.code == 'true' && (env.PW_CI_PART != 'webkit' || steps.scope.outputs.web == 'true')
+        if: steps.scope.outputs.code == 'true' && (env.PW_CI_PART == '' || env.PW_CI_PART == 'chromium-360' || steps.scope.outputs.web == 'true')
       - &browser-env
         name: Siapkan cache browser sesuai distribusi Linux
         id: playwright
@@ -112,6 +112,11 @@ jobs:
         run: |
           . /etc/os-release
           printf 'platform=%s-%s\n' "$ID" "$VERSION_ID" >> "$GITHUB_OUTPUT"
+          kelompok=chromium
+          if [[ "$PW_CI_PART" == webkit ]]; then
+            kelompok=webkit
+          fi
+          printf 'kelompok=%s\n' "$kelompok" >> "$GITHUB_OUTPUT"
           node -p '"version=" + require("@playwright/test/package.json").version' >> "$GITHUB_OUTPUT"
           printf 'PLAYWRIGHT_BROWSERS_PATH=%s/playwright-browsers\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
           printf 'Sistem browser: %s %s (%s)\n' "$ID" "$VERSION_ID" "$(uname -m)"
@@ -122,15 +127,16 @@ jobs:
         if: runner.os == 'Linux' && steps.scope.outputs.web == 'true'
         with:
           path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
-          key: playwright-v3-${{ steps.playwright.outputs.platform }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-${{ env.PW_CI_PART }}
+          key: playwright-v3-${{ steps.playwright.outputs.platform }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.kelompok }}
       - &browser-install
         name: Pasang browser dan pustaka sistem Linux
         if: runner.os == 'Linux' && steps.scope.outputs.web == 'true'
         run: |
           browsers=(chromium webkit)
-          if [[ "$PW_CI_PART" == webkit ]]; then
-            browsers=(webkit)
-          fi
+          case "$PW_CI_PART" in
+            webkit) browsers=(webkit) ;;
+            chromium-1280) browsers=(chromium) ;;
+          esac
           pnpm exec playwright install --dry-run "${browsers[@]}"
           pnpm exec playwright install --with-deps "${browsers[@]}"
       - name: Simpan cache browser Linux
@@ -142,7 +148,7 @@ jobs:
       - &supabase
         name: Jalankan Supabase lokal dan terapkan migrasi
         id: supabase
-        if: steps.scope.outputs.web == 'true' || (env.PW_CI_PART != 'webkit' && steps.scope.outputs.db == 'true')
+        if: steps.scope.outputs.web == 'true' || ((env.PW_CI_PART == '' || env.PW_CI_PART == 'chromium-360') && steps.scope.outputs.db == 'true')
         run: |
           pnpm exec supabase stop --project-id "$SUPABASE_CI_PROJECT" --no-backup
           pnpm jalur start
@@ -199,6 +205,35 @@ jobs:
         if: always() && steps.supabase.outcome != '' && steps.supabase.outcome != 'skipped'
         run: pnpm exec supabase stop --project-id "$SUPABASE_CI_PROJECT" --no-backup
 
+  browser-chromium:
+    needs: pilih-runner
+    if: ${{ !cancelled() && (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') }}
+    name: Chromium (1280)
+    runs-on: ubuntu-24.04
+    outputs:
+      web: ${{ steps.scope.outputs.web }}
+    # Profil laptop pernah tersisa saat kedua Chromium berbagi batas 35 menit.
+    timeout-minutes: 24
+    env:
+      NEXT_PUBLIC_APLIKASI_LAMA_URL: https://example.org/
+      PW_CI_PART: chromium-1280
+      PW_CI_REPORT: chromium-1280
+    steps:
+      - *checkout
+      - *jalur
+      - *cakupan
+      - *pnpm
+      - *node
+      - *install
+      - *browser-env
+      - *browser-cache
+      - *browser-install
+      - *supabase
+      - *build
+      - *browser-test
+      - *laporan-blob
+      - *stop
+
   browser-webkit:
     needs: pilih-runner
     if: ${{ !cancelled() && (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') }}
@@ -242,8 +277,10 @@ jobs:
       - *stop
 
   laporan-browser:
-    needs: [check, browser-webkit]
-    if: ${{ !cancelled() && needs.check.outputs.web == 'true' && needs.browser-webkit.result != 'skipped' }}
+    needs: [check, browser-chromium, browser-webkit]
+    if: >-
+      ${{ !cancelled() && needs.browser-webkit.result != 'skipped' &&
+      (needs.check.outputs.web == 'true' || needs.browser-chromium.outputs.web == 'true') }}
     runs-on: ubuntu-24.04
     # Gabungkan laporan yang tersedia, termasuk saat satu shard gagal.
     timeout-minutes: 5
@@ -276,7 +313,10 @@ jobs:
           overwrite: true
           retention-days: 7
       - name: Periksa kelengkapan laporan hosted
-        if: ${{ !cancelled() && steps.gabung.outputs.lengkap == 'false' }}
+        if: >-
+          ${{ !cancelled() && steps.gabung.outputs.lengkap == 'false' &&
+          needs.check.result == 'success' && needs.browser-chromium.result == 'success' &&
+          needs.browser-webkit.result == 'success' }}
         run: exit 1
 
   uji-cadangan:

@@ -8,11 +8,12 @@ if (!Array.isArray(specs) || !specs.every((spec) => typeof spec === "string" && 
 const bagian = process.env.PW_CI_PART ?? "";
 const profil = {
   "": [],
-  chromium: ["--project=chromium-360", "--project=chromium-1280", "--add-reporter=blob"],
+  "chromium-360": ["--project=chromium-360", "--add-reporter=blob"],
+  "chromium-1280": ["--project=chromium-1280", "--add-reporter=blob"],
   webkit: ["--project=webkit-360", "--add-reporter=blob"],
 };
 if (!Object.hasOwn(profil, bagian)) {
-  throw new Error("PW_CI_PART harus kosong, chromium, atau webkit.");
+  throw new Error("PW_CI_PART harus kosong, chromium-360, chromium-1280, atau webkit.");
 }
 const shard = process.env.PW_CI_SHARD ?? "";
 if (bagian === "webkit" ? !/^[1-3]\/3$/.test(shard) : shard !== "") {

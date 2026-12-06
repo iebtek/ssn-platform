@@ -1,3 +1,4 @@
+import { pngUji } from "./foto-uji";
 import { klikAksiBilah } from "./bilah-aksi";
 import { cariDaftarLog, tungguDaftarLog } from "./siap-daftar-log";
 import { expect, test, type Page } from "@playwright/test";
@@ -7,7 +8,6 @@ import { aksesProduksi, fixtureProduksi, hariProduksi, pilihTanggalRencana, simp
 
 const CK = "/central-kitchen/";
 const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-const foto = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aEksAAAAASUVORK5CYII=", "base64");
 
 async function gambar(page: Page, nama: string) {
   const lebar = page.viewportSize()!.width;
@@ -107,7 +107,7 @@ test("P11d · Inventory menyimpan Rencana dan Log, Tidak layak, lalu membalik st
     await expect(galatCatatanQC).toBeHidden();
     await aksi("Simpan packing").click();
     await expect(page.getByRole("alert").filter({ hasText: "minimal 1 foto" })).toBeVisible();
-    await page.locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "uji.png", mimeType: "image/png", buffer: foto });
+    await page.locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "uji.png", mimeType: "image/png", buffer: pngUji });
     await expect(page.getByRole("img", { name: "Foto QC 1" })).toBeVisible();
     await gambar(page, "packing");
     await konfirmasi("Simpan packing");

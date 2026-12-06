@@ -98,14 +98,14 @@ class PilihRunnerTest(unittest.TestCase):
                 self.assertEqual(self.pilih()[0], "laptop")
 
     def test_sisakan_menit_pemilih_dan_satu_run_penuh(self):
-        self.respons[BILLING] = {"usageItems": [usage(523)]}
+        self.respons[BILLING] = {"usageItems": [usage(498)]}
         self.assertEqual(self.pilih()[0], "github")
         self.assertEqual(self.pilih(cadangan_di_github=True)[0], "laptop")
-        self.respons[BILLING] = {"usageItems": [usage(524)]}
+        self.respons[BILLING] = {"usageItems": [usage(499)]}
         self.assertEqual(self.pilih()[0], "laptop")
 
     def test_run_hosted_aktif_dihitung_sekali(self):
-        self.respons[BILLING] = {"usageItems": [usage(402)]}
+        self.respons[BILLING] = {"usageItems": [usage(352)]}
         self.respons[(f"{REPO}/actions/runs", "in_progress")] = daftar("workflow_runs", [
             {"id": 21, "path": ".github/workflows/ci.yml"},
         ])

@@ -3,7 +3,7 @@ set -euo pipefail
 
 laporan=()
 hilang=()
-for bagian in chromium webkit-1 webkit-2 webkit-3; do
+for bagian in chromium-360 chromium-1280 webkit-1 webkit-2 webkit-3; do
   if [[ -f "blob-report/$bagian.zip" ]]; then
     laporan+=("$bagian")
   else
