@@ -30,21 +30,12 @@ begin
     'faktur',(select coalesce(jsonb_agg(f.nomor order by f.nomor),'[]')
       from fin.pembayaran_faktur l join ck.faktur f on f.id=l.faktur_id where l.pembayaran_id=p.id),
     'metode',p.metode,'akun',coalesce(a.nama,p.akun_wallet),'total',p.total,'peran',p.peran_pembayar,
+    'nama_pembayar',nullif(u.raw_user_meta_data->>'full_name',''),
     'status_wallet',p.status_wallet,'bukti',p.bukti
   ) order by p.tanggal desc,p.nomor desc),'[]')
   from fin.pembayaran p join ck.supplier s on s.id=p.supplier_id
+  join auth.users u on u.id=p.dibuat_oleh
   left join fin.wallet_akun_diizinkan a on a.id_akun=p.akun_wallet);
 end $$;
 revoke all on function public.fin_laporan_pembayaran() from public,anon;
 grant execute on function public.fin_laporan_pembayaran() to authenticated;
-
-create function privat.fin_boleh_baca_bukti_laporan(jalur text) returns boolean
-language sql stable security definer set search_path='' as $$
-  select coalesce(public.peran_saya()::text='purchasing',false) and exists(
-    select from fin.pembayaran where bukti=jalur
-  )
-$$;
-revoke all on function privat.fin_boleh_baca_bukti_laporan(text) from public,anon;
-grant execute on function privat.fin_boleh_baca_bukti_laporan(text) to authenticated;
-create policy fin_bukti_laporan_baca on storage.objects for select to authenticated
-using (bucket_id='fin-bukti-bayar' and privat.fin_boleh_baca_bukti_laporan(name));

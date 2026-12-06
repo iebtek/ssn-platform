@@ -30,6 +30,7 @@ export type KartuRingkasHariIniProps = {
   keterangan?: ReactNode;
   segarkan?: ReactNode;
   nilai: number;
+  formatNilai?: (nilai: number) => string;
   total?: number;
   satuan: string;
   segmen: readonly SegmenHariIni[];
@@ -75,7 +76,7 @@ export function useDataKartuTerakhir<T>(simpanan: WeakMap<Akses, T>, data: T | n
 }
 
 export function KartuRingkasHariIni({
-  kunci, judul, ikon, keterangan, segarkan, nilai, total, satuan, segmen, tambahanLegenda, aksi, kosong, children, diam, memuat,
+  kunci, judul, ikon, keterangan, segarkan, nilai, formatNilai = formatNumber, total, satuan, segmen, tambahanLegenda, aksi, kosong, children, diam, memuat,
 }: KartuRingkasHariIniProps) {
   const [pilihan, setPilihan] = useState<{ simpan: string; buka: boolean }>();
   const id = useId();
@@ -117,7 +118,7 @@ export function KartuRingkasHariIni({
               ? <p className="mt-1 flex items-center gap-2 text-[13px] text-muted-foreground"><Circle className="size-4 shrink-0" />{kosong}</p>
               : kosong
             : <p className={"mt-1 flex items-center gap-2 whitespace-nowrap text-[26px] leading-none font-semibold tabular-nums" + (memuat ? " min-h-[26px]" : "")}>
-              {memuat ? <span aria-hidden="true" className={bayang + " h-5! w-5"} /> : formatNumber(nilai)}{" "}
+              {memuat ? <span aria-hidden="true" className={bayang + " h-5! w-5"} /> : formatNilai(nilai)}{" "}
               <span className={memuat ? bayang + " h-3! w-16" : "text-sm font-medium text-muted-foreground"}>
                 {memuat ? <span className="sr-only">Memuat ringkasan</span>
                   : total === undefined ? satuan : "/ " + formatNumber(total) + " " + satuan}

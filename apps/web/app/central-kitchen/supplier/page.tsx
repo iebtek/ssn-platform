@@ -7,6 +7,7 @@ import { jalankanCK, pesanGalatCK } from "@ssn/db";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { KartuCatatan, latarIsian } from "../_bersama/kartu-catatan";
 import { Card } from "../../gaya/b/_ui/card";
+import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
 import { Button } from "@ssn/ui/components/button";
 import { kategoriWalletBawaan, labelTermin, terminSupplier } from "../../../../../packages/domain/src/termin-supplier";
 import { rpcPembayaran } from "../../_finance/rpc";
@@ -166,8 +167,13 @@ export default function Page() {
               <Input name="kota" defaultValue={edit?.kota ?? ""} />
             </Isian>
             <StatusInduk nilai={edit?.status} onUbah={setAktif} />
-            <Isian label="Termin pembayaran"><Pilihan label="Termin pembayaran" value={String(termin)}
-              ubah={(v) => aturTermin(Number(v))} opsi={opsiTermin} disabled={!bolehAtur || sibuk} /></Isian>
+            <div className="grid gap-2">
+              <span id="termin-supplier" className="text-sm font-medium">Termin pembayaran</span>
+              <ToggleGroup type="single" variant="outline" size="sm" aria-labelledby="termin-supplier"
+                value={String(termin)} onValueChange={(v) => { if (v) aturTermin(Number(v)); }} disabled={!bolehAtur || sibuk}>
+                {opsiTermin.map(({ label, value }) => <ToggleGroupItem key={value} value={value}>{label}</ToggleGroupItem>)}
+              </ToggleGroup>
+            </div>
             <Isian label="Kategori Wallet"><Pilihan label="Kategori Wallet" value={kategori} ubah={aturKategori}
               opsi={kategoriWallet.some((o) => o.value === kategori) ? kategoriWallet : [...kategoriWallet, { label: kategori, value: kategori }]}
               disabled={!bolehAtur || sibuk} /></Isian>
