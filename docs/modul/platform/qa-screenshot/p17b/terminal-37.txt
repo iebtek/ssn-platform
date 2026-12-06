@@ -1,0 +1,189 @@
+=== Berjalan ===
+AGENTS                       05:44:58
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+C#1 ○ new                   unknown·?
+C#2 ○ new                   unknown·?
+C#3 ○ new                   unknown·?
+─────────────────────────────────────
+
+CI
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+main ◐ running gabung0
+Runner 1 ● p14c-1                 43%
+████████████████░░░░░░░░░░░░░░░░░░░░░
+ETA 05:53 WIB · ~8m left
+Step 23/28 · Browser tests
+Runner 2 ● p14c-2                 12%
+████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+ETA 05:58 WIB · ~13m left
+Step 9/28 · Install
+Runner 3 ● P17           GH 650/1500m
+███████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+Step 11/28 · Supabase
+─────────────────────────────────────
+
+ONGOING TASK
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+P14c-2 Jatuh tempo + Laporan
+✓Agt ✓Psh ✓CI ◐Main ○Stg ○OK ○Prod
+▸ CI main                         43%
+████████████████░░░░░░░░░░░░░░░░░░░░░
+ETA 05:53 WIB · ~8m left
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+P17 CI cepat + runner cadangan
+✓Agt ✓Psh ✓CI ◐Main ○Stg ○OK ○Prod
+▸ CI main                         43%
+████████████████░░░░░░░░░░░░░░░░░░░░░
+ETA 05:53 WIB · ~8m left
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+P14c-1 Pembayaran Supplier
+✓Agt ✓Psh ✓CI ◐Main ○Stg ○OK ○Prod
+▸ CI main                         43%
+████████████████░░░░░░░░░░░░░░░░░░░░░
+ETA 05:53 WIB · ~8m left
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+To Do 1 · Blocked 1
+─────────────────────────────────────
+✓ done · ◐ running · ◐ you
+✗ failed · ○ not yet
+Every 5s · Cmd+click title = brief
+=== Antre ===
+AGENTS                       05:44:58
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+C#1 ○ new                   unknown·?
+C#2 ○ new                   unknown·?
+C#3 ○ new                   unknown·?
+─────────────────────────────────────
+
+CI
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+main ◐ queued gabung0
+Runner 1 ○ idle
+Runner 2 ○ idle
+Runner 3 ○ standby       GH 620/1500m
+─────────────────────────────────────
+
+ONGOING TASK
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+P14c-2 Jatuh tempo + Laporan
+✓Agt ✓Psh ✓CI ◐Main ○Stg ○OK ○Prod
+▸ CI main queued
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+P17 CI cepat + runner cadangan
+✓Agt ✓Psh ✓CI ◐Main ○Stg ○OK ○Prod
+▸ CI main queued
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+P14c-1 Pembayaran Supplier
+✓Agt ✓Psh ✓CI ◐Main ○Stg ○OK ○Prod
+▸ CI main queued
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+To Do 1 · Blocked 1
+─────────────────────────────────────
+✓ done · ◐ running · ◐ you
+✗ failed · ○ not yet
+Every 5s · Cmd+click title = brief
+=== Gagal ===
+AGENTS                       05:44:58
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+C#1 ○ new                   unknown·?
+C#2 ○ new                   unknown·?
+C#3 ○ new                   unknown·?
+─────────────────────────────────────
+
+CI
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+main ✗ failed gabung0
+Runner 1 ○ idle
+Runner 2 ○ idle
+Runner 3 ○ standby         GH ?/1500m
+─────────────────────────────────────
+
+ONGOING TASK
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+P14c-2 Jatuh tempo + Laporan
+✓Agt ✓Psh ✓CI ✗Main ○Stg ○OK ○Prod
+▸ CI main failed
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+P17 CI cepat + runner cadangan
+✓Agt ✓Psh ✓CI ✗Main ○Stg ○OK ○Prod
+▸ CI main failed
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+P14c-1 Pembayaran Supplier
+✓Agt ✓Psh ✓CI ✗Main ○Stg ○OK ○Prod
+▸ CI main failed
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+To Do 1 · Blocked 1
+─────────────────────────────────────
+✓ done · ◐ running · ◐ you
+✗ failed · ○ not yet
+Every 5s · Cmd+click title = brief
+=== Staging ===
+AGENTS                       05:44:58
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+C#1 ○ new                   unknown·?
+C#2 ○ new                   unknown·?
+C#3 ○ new                   unknown·?
+─────────────────────────────────────
+
+CI
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+main ✓ passed gabung0
+Runner 1 ○ idle
+Runner 2 ○ idle
+Runner 3 – off                     GH
+─────────────────────────────────────
+
+ONGOING TASK
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+P14c-2 Jatuh tempo + Laporan
+✓Agt ✓Psh ✓CI ✓Main ◐Stg ✓OK ○Prod
+▸ OK on Staging, waiting Prod release
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+P17 CI cepat + runner cadangan
+✓Agt ✓Psh ✓CI ✓Main ◐Stg ○OK ○Prod
+▸ deploying to Staging
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+P14c-1 Pembayaran Supplier
+✓Agt ✓Psh ✓CI ✓Main ◐Stg ○OK ○Prod
+▸ deploying to Staging
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+To Do 1 · Blocked 1
+─────────────────────────────────────
+✓ done · ◐ running · ◐ you
+✗ failed · ○ not yet
+Every 5s · Cmd+click title = brief
+=== Limit ===
+AGENTS                       05:44:58
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+C#1 ○ new                   unknown·?
+C#2 ○ new                   unknown·?
+C#3 ○ new                   unknown·?
+─────────────────────────────────────
+
+CI
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+main ✓ passed gabung0
+Runner 1 ○ idle
+Runner 2 ○ idle
+Runner 3 ! limit        GH 1500/1500m
+─────────────────────────────────────
+
+ONGOING TASK
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+P14c-2 Jatuh tempo + Laporan
+✓Agt ✓Psh ✓CI ✓Main ◐Stg ✓OK ○Prod
+▸ OK on Staging, waiting Prod release
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+P17 CI cepat + runner cadangan
+✓Agt ✓Psh ✓CI ✓Main ◐Stg ○OK ○Prod
+▸ deploying to Staging
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+P14c-1 Pembayaran Supplier
+✓Agt ✓Psh ✓CI ✓Main ◐Stg ○OK ○Prod
+▸ deploying to Staging
+┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
+To Do 1 · Blocked 1
+─────────────────────────────────────
+✓ done · ◐ running · ◐ you
+✗ failed · ○ not yet
+Every 5s · Cmd+click title = brief
