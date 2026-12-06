@@ -1,3 +1,4 @@
+import { pngUji } from "./foto-uji";
 import { klikAksiBilah } from "./bilah-aksi";
 import { cariDaftarLog, tungguDaftarLog } from "./siap-daftar-log";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
@@ -8,7 +9,7 @@ import { pilihTanggal } from "./pilih-tanggal";
 const ck = "/central-kitchen/";
 const foto = {
   name: "uji.png", mimeType: "image/png",
-  buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aEksAAAAASUVORK5CYII=", "base64"),
+  buffer: pngUji,
 };
 const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const isian = (page: Page, name: string) => page.getByRole("textbox", { name, exact: true });

@@ -9,6 +9,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   periksa:
+    # Normal 14–34 detik; 2 menit memberi ruang untuk checkout.
+    timeout-minutes: 2
     if: github.ref == 'refs/heads/main'
     runs-on: ${{ fromJSON(vars.CI_RUNNER == 'github' && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
     outputs:
@@ -47,6 +49,8 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               print('siap=true', file=output)
   migrasi:
+    # Normal 1–3 menit untuk dependensi, migrasi, dan fungsi Edge.
+    timeout-minutes: 7
     needs: periksa
     if: needs.periksa.outputs.siap == 'true'
     runs-on: ${{ fromJSON(vars.CI_RUNNER == 'github' && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
@@ -107,6 +111,8 @@ jobs:
           fi
           pnpm exec supabase secrets set DOKUMEN_MODE="$DOKUMEN_MODE" --remote="$STAGING_PROJECT_REF" --yes
   auth:
+    # Normal sekitar 1–2 menit untuk dependensi dan verifikasi Auth.
+    timeout-minutes: 4
     needs: migrasi
     runs-on: ${{ fromJSON(vars.CI_RUNNER == 'github' && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
     steps:

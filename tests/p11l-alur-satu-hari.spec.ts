@@ -1,3 +1,4 @@
+import { pngUji } from "./foto-uji";
 import { klikAksiBilah, periksaAksiBilah } from "./bilah-aksi";
 import { cariBarang } from "./inventori-stok-fixture";
 import { lampirkanNotaUji } from "./p14b-nota-fixture";
@@ -7,7 +8,6 @@ import { fixtureSatuHari, peranAlur } from "./p11l-fixture";
 import { simpanRencanaSebagaiOperator } from "./p11o-rencana";
 
 const ck = "/central-kitchen/";
-const foto = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aEksAAAAASUVORK5CYII=", "base64");
 const angkaRupiah = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 });
 
 type Beranda = {
@@ -239,7 +239,7 @@ for (const peran of peranAlur) test(
       await isi("Layak jual " + f.label[0]).fill("3");
       await isi("Tidak layak " + f.label[0]).fill("1");
       await isi("Catatan").fill("Wadah bocor");
-      await page.locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "uji.png", mimeType: "image/png", buffer: foto });
+      await page.locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "uji.png", mimeType: "image/png", buffer: pngUji });
       await konfirmasi("Simpan packing");
       await pesan(/Packing ke-1 tersimpan.*Tidak layak/);
       await konfirmasi("Selesaikan Log", "Selesaikan");

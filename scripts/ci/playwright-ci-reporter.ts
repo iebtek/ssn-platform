@@ -1,6 +1,7 @@
 import { appendFileSync } from "node:fs";
 import { availableParallelism, loadavg } from "node:os";
-import type { FullConfig, Reporter, Suite } from "@playwright/test/reporter";
+import { relative } from "node:path";
+import type { FullConfig, Reporter, Suite, TestCase, TestResult } from "@playwright/test/reporter";
 import { ringkasanDurasi, ringkasanFlaky } from "./playwright-ci.mjs";
 
 export default class PlaywrightCIReporter implements Reporter {
@@ -9,6 +10,15 @@ export default class PlaywrightCIReporter implements Reporter {
   onBegin(config: FullConfig, suite: Suite) {
     this.suite = suite;
     console.log(`Playwright CI memakai ${config.workers} worker (load 1 menit: ${loadavg()[0].toFixed(2)}, CPU: ${availableParallelism()}).`);
+  }
+
+  onTestEnd(test: TestCase, result: TestResult) {
+    if (process.env.PW_CI_PART !== "webkit") return;
+    const lokasi = relative(process.cwd(), test.location.file);
+    const judul = test.titlePath().slice(3).join(" › ");
+    console.log(
+      `WebKit ${result.status} ${result.duration} ms (percobaan ${result.retry + 1}) · ${lokasi}:${test.location.line} · ${judul}`,
+    );
   }
 
   onEnd() {
