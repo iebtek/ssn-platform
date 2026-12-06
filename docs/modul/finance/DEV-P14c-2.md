@@ -1,0 +1,6 @@
+# DEV P14c-2
+
+- Migrasi `20261207001000` menambah termin supplier, kategori Wallet, dan tanggal jatuh tempo. Faktur lama final diberi tanggal Faktur + 1 hari. Faktur baru menghitung tanggal ketika masuk Diterima. Perubahan termin sesudah Final tidak menggeser tanggal yang sudah disimpan.
+- Supplier memakai DaftarInduk dan BilahAksi. Isian memakai Pilihan dan Dialog yang sudah ada. RPC lama tetap menerima payload lama. Penambahan termin, kategori, dan metode memakai transaksi RPC yang sama dengan penyimpanan Supplier. Metode diprioritaskan QRIS, Transfer, Tunai. Riwayat menyimpan peran, ID pelaku, waktu, serta perubahan nilai. Foto QRIS disimpan di bucket privat dan diperbesar melalui dialog.
+- Daftar Faktur memakai pengaturan Kolom yang sudah ada. Jatuh tempo tersembunyi di awal dan indikator hari hanya muncul untuk Faktur Diterima yang belum Lunas. Kartu pembayaran menggunakan KartuRingkasHariIni dari CK.
+- Migrasi `20261207001100` membuat pengaturan Wallet dan tiga akun contoh pra-integrasi. Server menyimpan token di Vault dan hanya mengembalikan penanda keberadaan token. Kategori pra-integrasi menggunakan kategori bawaan dari konfigurasi. Selama tahap ini status sambungan menandai penyimpanan token atau keadaan terputus di database. P14c-3 menangani koneksi Wallet dan pencatatan transaksi.
