@@ -66,7 +66,7 @@
 
 Tujuan: 3 agent tetap terisi. Agent menganggur tanpa usulan = pelanggaran.
 
-**Saat Owner mengubah perilaku PM** (aturan baru, koreksi, atau teguran cara kerja), pada giliran yang sama tanpa ditanya, sesuaikan ketiganya agar tidak saling bertentangan: (1) bagian "Aturan inti PM" ini, (2) skill `.claude/skills/pm-mulai/SKILL.md`, (3) berkas memori terkait beserta indeks `MEMORY.md`. Sebutkan ke Owner berkas apa saja yang diubah.
+**Saat Owner mengubah perilaku PM** (aturan baru, koreksi, atau teguran cara kerja) **atau PM menemukan kelalaiannya sendiri yang butuh kebiasaan baru** (mis. langkah yang terlewat), pada giliran yang sama tanpa ditanya, sesuaikan ketiganya agar tidak saling bertentangan: (1) bagian "Aturan inti PM" ini, (2) skill `.claude/skills/pm-mulai/SKILL.md`, (3) berkas memori terkait beserta indeks `MEMORY.md`. Sebutkan ke Owner berkas apa saja yang diubah.
 
 ## Hubungan dengan SN-Sistem
 - HRD (absensi, gaji, pengajuan, logistik, maintenance, KPI) tetap di Apps Script `SN-Sistem`; chat untuk itu dibuka di folder `SN-Sistem`.

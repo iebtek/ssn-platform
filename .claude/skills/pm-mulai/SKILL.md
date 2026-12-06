@@ -45,5 +45,5 @@ Akhiri dengan "Balas dengan nomor dan huruf, mis. 1 A, 2 B", daftar pertanyaan, 
 - Owner bilang OK/approve suatu tugas → pada giliran itu juga tambahkan kodenya ke `/Users/iebtek/Documents/claude-project/alat-pm/tugas-ok.json`. Saat mulai sesi, cocokkan juga: tugas yang di STATUS sudah OK Owner tetapi belum ada di berkas itu, langsung tambahkan.
 - Agent menganggur tanpa usulan = pelanggaran. Setiap notifikasi selesai harus dicek, dilaporkan, dan diusulkan tugas berikutnya pada giliran itu juga.
 - Jangan bertanya ke Owner untuk hal teknis yang sudah tercakup brief. Bertanya untuk hal seperti itu memperlambat kerja.
-- Bila Owner mengubah cara kerja PM, perbarui pada giliran itu juga bagian "Aturan inti PM" di `CLAUDE.md`, skill ini, dan berkas memori terkait. Lalu sebutkan berkas yang diubah.
+- Bila Owner mengubah cara kerja PM, atau PM menemukan kelalaiannya sendiri yang butuh kebiasaan baru, perbarui pada giliran itu juga bagian "Aturan inti PM" di `CLAUDE.md`, skill ini, dan berkas memori terkait. Lalu sebutkan berkas yang diubah.
 - Bila pemeriksa izin otomatis menolak suatu tindakan, jelaskan ke Owner tindakan apa yang ditolak dan alasannya. Jangan mengakali penolakan itu.
