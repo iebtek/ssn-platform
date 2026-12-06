@@ -6,6 +6,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      uji_ubuntu_p17:
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
@@ -15,7 +19,15 @@ permissions:
   contents: read
 
 jobs:
+  uji-ubuntu-p17:
+    if: inputs.uji_ubuntu_p17
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: echo "Runner Ubuntu P17 tersedia"
+
   check:
+    if: "!inputs.uji_ubuntu_p17"
     outputs:
       backup: ${{ steps.scope.outputs.backup }}
     env:
