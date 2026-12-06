@@ -52,12 +52,14 @@ export function Daftar({
   memuat,
   muatFaktur,
   kelolaPembelian,
+  finance,
 }: {
   jenis: Jenis;
   umpan: ReactNode;
   memuat: boolean;
   muatFaktur?: MuatDaftarFaktur;
   kelolaPembelian: boolean;
+  finance: boolean;
   judul: string;
   data?: Katalog;
   status: string[];
@@ -94,7 +96,7 @@ export function Daftar({
   );
   const filtered = dasar.filter((d) => (!tanpaNota || d.alasanTanpaNota != null) && (!pilihStatus.length || pilihStatus.includes(d.status))
     && (!pilihBayar.length || (d.status !== "Void" && d.statusBayar && pilihBayar.includes(pembayaran[d.statusBayar]))));
-  const pakaiMenu = data?.daftar.some((d) => aksiDok(jenis, d, kelolaPembelian).length >= 2);
+  const pakaiMenu = data?.daftar.some((d) => aksiDok(jenis, d, kelolaPembelian, finance).length >= 2);
   if (urut) filtered.sort((a, b) => a.nomor.localeCompare(b.nomor));
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = Math.min(page, pages);
@@ -110,10 +112,10 @@ export function Daftar({
             {judul === "Purchase Order" ? "Pesanan barang ke supplier" : "Penerimaan barang dari supplier"}
           </p>
         </div>
-        {(jenis === "faktur" || kelolaPembelian) && <TombolAksi aksi="tambah" utama disabled={!data || sibuk} onClick={buat}>Buat dokumen</TombolAksi>}
+        {(!finance && (jenis === "faktur" || kelolaPembelian)) && <TombolAksi aksi="tambah" utama disabled={!data || sibuk} onClick={buat}>Buat dokumen</TombolAksi>}
       </div>
       {umpan}
-      {muatFaktur && <KartuPOBelumDifaktur daftar={data?.daftar ?? []}
+      {muatFaktur && !finance && <KartuPOBelumDifaktur daftar={data?.daftar ?? []}
         lanjutkan={(draf) => pilihAksi(draf, "ubah")} sibuk={sibuk} muatDaftar={muatFaktur}
         bungkus={kelolaPembelian ? (po, jumlahPO) =>
           <RingkasanFaktur daftar={data?.daftar ?? []} namaSupplier={nama} po={po} jumlahPO={jumlahPO} /> : undefined} />}
@@ -221,7 +223,8 @@ export function Daftar({
             </TableHeader>
             <TableBody>
               {body.map((d) => {
-                const aksi = aksiDok(jenis, d, kelolaPembelian);
+                const aksi = aksiDok(jenis, d, kelolaPembelian, finance)
+                  .filter((item) => jenis !== "faktur" || d.status !== "Diterima" || item === "cetak" || item === "wa");
                 const adaWA = aksi.includes("wa");
                 const daftarAksi: AksiDok[] = ["lihat", ...aksi];
                 const tindakan = daftarAksi.map((kunci) => ({

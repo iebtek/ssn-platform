@@ -1,5 +1,6 @@
 "use client";
 
+import { useFinanceBacaSaja } from "../_bersama/finance-baca-saja";
 import { formatRupiah } from "../_bersama/format-rupiah";
 import { DialogVoid } from "../_bersama/dialog-konfirmasi";
 
@@ -97,7 +98,8 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
   const [galat, setGalat] = useState("");
   const p = resepProduksi(katalog, produkId, log?.versiId ?? rencana?.versiId);
   const status = statusLog(log);
-  const baca = !!log?.selesai || !!log?.alasanVoid;
+  const finance = useFinanceBacaSaja();
+  const baca = finance || !!log?.selesai || !!log?.alasanVoid;
   const subProduk = p?.jenis === "Sub Produk";
   const isiMasak = !log || koreksiMasak;
   const hasilMasak = isiMasak ? n(real) : log.masak.hasil;
@@ -610,7 +612,7 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
         } }],
         utama: <TombolAksi aksi="simpan" utama disabled={sibuk || fotoDiproses} onClick={periksaMasak}>Simpan hasil masak</TombolAksi>,
       } : baca ? {
-        sekunder: [!log.alasanVoid && { aksi: "void", label: "Void", merusak: true, jalankan: () => { setAlasan(""); setDialog("void"); } }],
+        sekunder: [!finance && !log.alasanVoid && { aksi: "void", label: "Void", merusak: true, jalankan: () => { setAlasan(""); setDialog("void"); } }],
         utama: <TombolAksi aksi="cetak" utama onClick={() => window.print()}>Cetak</TombolAksi>,
       } : subProduk ? {
         sekunder: [{ aksi: "batal", label: "Batal", jalankan: kembali }],

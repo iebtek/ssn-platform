@@ -1,11 +1,11 @@
-import { Ban, Check, CircleCheck, Eye, FileText, MessageCircle, Pencil, Plus, Printer, Receipt, Save, Send, Settings2, Trash2, Upload, X } from "lucide-react";
+import { Ban, Wallet, Check, CircleCheck, Eye, FileText, MessageCircle, Pencil, Plus, Printer, Receipt, Save, Send, Settings2, Trash2, Upload, X } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { cn } from "@ssn/ui/utils";
 import type { ComponentProps } from "react";
 import { tombolUtamaHP } from "./kelas-tabel";
 
 export const ikonAksi = {
-  void: Ban, hapus: Trash2, ubah: Pencil, cetak: Printer, wa: MessageCircle, draf: Save,
+  bayar: Wallet, void: Ban, hapus: Trash2, ubah: Pencil, cetak: Printer, wa: MessageCircle, draf: Save,
   simpan: Check, tambah: Plus, faktur: Receipt, import: Upload, lihat: Eye, kolom: Settings2, batal: X,
   "pakai-po": FileText, setujui: CircleCheck, kirim: Send,
 };

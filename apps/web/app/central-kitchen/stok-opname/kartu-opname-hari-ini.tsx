@@ -71,7 +71,7 @@ function BarangJadwal({ baris }: { baris: BarisJadwal }) {
 }
 
 export function KartuOpnameHariIni({ data: terbaru, sibuk, bukaForm }: {
-  data?: RingkasanJadwal | null; sibuk: boolean; bukaForm: () => void;
+  data?: RingkasanJadwal | null; sibuk: boolean; bukaForm?: () => void;
 }) {
   const data = useDataKartuTerakhir(simpanan, terbaru);
   const baris = data?.baris ?? [];
@@ -89,7 +89,7 @@ export function KartuOpnameHariIni({ data: terbaru, sibuk, bukaForm }: {
     memuat={data ? undefined : { tinggiIsi: "h-60" }}
     segmen={urutan.map((k) => ({ label: status[k].label.toLowerCase(), jumlah: hitung?.[k] ?? 0, warna: status[k].segmen, sembunyikanJikaNol: k === "draf" }))}
     kosong={data && !baris.length ? "Tidak ada jadwal opname hari ini" : undefined}
-    aksi={(!data || draf || tersisa > 0) && <Button variant="outline" size="sm" disabled={sibuk || !data} onClick={bukaForm}
+    aksi={bukaForm && (!data || draf || tersisa > 0) && <Button variant="outline" size="sm" disabled={sibuk || !data} onClick={bukaForm}
       className="text-[13px] max-sm:h-9 max-sm:border-primary max-sm:bg-primary max-sm:text-primary-foreground max-sm:hover:bg-primary/90 max-sm:hover:text-primary-foreground dark:max-sm:border-primary dark:max-sm:bg-primary dark:max-sm:hover:bg-primary/90">
       <SquareCheckBig aria-hidden />{aksi}
     </Button>}>

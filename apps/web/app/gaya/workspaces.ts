@@ -37,6 +37,7 @@ export const headOffice: Workspace = {
       children: ["CheckPoint logistik", "Ambil barang", "Maintenance"],
       legacy: true,
     },
+    { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Pengaturan Wallet"] },
     { name: "Inventory", children: ["Request jemput barang"], legacy: true },
   ],
 };
@@ -77,7 +78,7 @@ export function areaPeran(peran?: Peran): Workspace[] {
   const team = pengelola || String(peran) === "crew" ? outlet : { ...outlet, groups: [{ name: "Data diri" }] };
   if (!peran || String(peran) === "crew") return [team];
   const semua = peran === "owner" || peran === "manager";
-  const grup: Partial<Record<Peran, string>> = { hrd: "HRD", logistik: "Logistik & Maintenance", inventory: "Inventory", purchasing: "Inventory" };
+  const grup: Partial<Record<Peran, string>> = { hrd: "HRD", logistik: "Logistik & Maintenance", inventory: "Inventory", purchasing: "Inventory", finance: "Finance" };
   const groups = semua ? [...headOffice.groups] : headOffice.groups.filter((g) => g.name === grup[peran] || (peran === "hrd" && g.name === "Absensi HRD"));
   if (peran === "hrd") groups.push(headOffice.groups.find((g) => g.name === "Komunikasi")!);
   if (peran === "manager") {
@@ -85,6 +86,11 @@ export function areaPeran(peran?: Peran): Workspace[] {
       ? { ...g, children: ["Data Karyawan"] }
       : g.name === "Komunikasi" ? { ...g, children: ["Broadcast"] } : g));
   }
+  if (peran === "purchasing") groups.push({ name: "Finance", children: ["Laporan Pembayaran"] });
+  if (peran !== "owner") {
+    const finance = groups.findIndex((g) => g.name === "Finance");
+    if (finance >= 0) groups[finance] = { ...groups[finance], children: groups[finance].children?.filter((nama) => nama !== "Pengaturan Wallet") };
+  }
   if (peran === "owner") groups.push({ name: "Pengguna" });
-  return [team, ...(semua || peran === "inventory" || peran === "purchasing" ? [centralKitchen] : []), { ...headOffice, groups }];
+  return [team, ...(semua || peran === "inventory" || peran === "purchasing" || peran === "finance" ? [centralKitchen] : []), { ...headOffice, groups }];
 }

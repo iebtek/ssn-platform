@@ -8,7 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { galatKoneksiCK, jalankanCK } from "@ssn/db";
 import { cocokkanNota, type HasilNota, formatNumber, invoiceSubtotal, parseNonNegativeNumber, purchaseOrder } from "@ssn/domain";
-import { bolehKelolaPembelian, labelPeran } from "@ssn/domain/peran";
+import { bolehBayarSupplier, bolehKelolaPembelian, labelPeran } from "@ssn/domain/peran";
 import { useAkses } from "../../masuk/sesi";
 import { Card } from "../../gaya/b/_ui/card";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
@@ -20,7 +20,7 @@ import { formHalaman } from "../_bersama/kelas-tabel";
 
 import { bisaFaktur, aksiDok, hariIni, hapusDraf, barisDok, barisPO, katalog, daftarPO as ambilPO, masterPembelian, periksaKirimPO, statusNotaFaktur, isiPenerimaan, hargaAwalPO, type AksiDok, type Baris, type Dok, type Jenis, type Katalog } from "./data";
 
-import { bacaNota, storageNota } from "../faktur-pembelian/data-nota";
+import { alamatCekHarga, bacaNota, storageNota } from "../faktur-pembelian/data-nota";
 import { unggahNota } from "../faktur-pembelian/foto-nota";
 
 const IsianPembelian = lazy(() => import("./isian-pembelian"));
@@ -89,6 +89,7 @@ function DariAlamat({ jenis }: { jenis: Jenis }) {
     stok = params.get("stok"),
     po = params.get("po");
   const detailPO = params.get("asal") === "detail";
+  const asalBayar = params.get("asal") === "bayar";
   return (
     <LayarPembelian
       key={params.toString() + jenis}
@@ -97,6 +98,7 @@ function DariAlamat({ jenis }: { jenis: Jenis }) {
       stok={stok}
       poAwal={po}
       detailPO={detailPO}
+      asalBayar={asalBayar}
     />
   );
 }
@@ -107,16 +109,20 @@ function usePembelian({
   stok,
   poAwal,
   detailPO,
+  asalBayar,
 }: {
   jenis: Jenis;
   id: string | null;
   stok: string | null;
   poAwal: string | null;
   detailPO: boolean;
+  asalBayar: boolean;
 }) {
   const router = useRouter();
   const akses = useAkses();
   const kelolaPembelian = akses.status === "aktif" && bolehKelolaPembelian(akses.peran);
+  const finance = akses.status === "aktif" && akses.peran === "finance";
+  const bolehBayar = akses.status === "aktif" && bolehBayarSupplier(akses.peran);
   const faktur = jenis === "faktur";
   const alamatDaftar = faktur ? "/central-kitchen/faktur-pembelian/" : "/central-kitchen/purchase-order/";
   const judul = faktur ? "Faktur Pembelian" : "Purchase Order";
@@ -212,7 +218,7 @@ function usePembelian({
         setRows(items);
         setLayar("detail");
       }
-      if (jenis === "faktur" && poAwal !== null && id === null) {
+      if (jenis === "faktur" && poAwal !== null && id === null && !finance) {
         const [pemasok, pilihan] = await Promise.all([masterPembelian(), ambilPO()]);
         const po = pilihan.find((d) => d.id === poAwal && bisaFaktur(d));
         const items = po ? await barisPO(po.id, true) : [];
@@ -239,7 +245,7 @@ function usePembelian({
     return () => {
       aktif = false;
     };
-  }, [cacheDaftar, jenis, id, judul, poAwal, versiMuat]);
+  }, [cacheDaftar, jenis, id, judul, poAwal, versiMuat, finance]);
   const dalamForm = layar === "form";
   const fakturTanpaPO = dalamForm && faktur && !dok.po && !poAwal;
   useEffect(() => {
@@ -413,14 +419,14 @@ function usePembelian({
   }
   const asalStok = !!(id && stok);
   const asalPO = faktur && poAwal !== null;
-  const kembaliKe = asalStok
+  const kembaliKe = asalBayar ? "/head-office/pembayaran-supplier/" : asalStok
     ? "/central-kitchen/inventori-stok/?stok=" + encodeURIComponent(stok!)
     : asalPO
       ? "/central-kitchen/purchase-order/" + (detailPO ? "?id=" + encodeURIComponent(poAwal!) : "")
       : alamatDaftar;
   const labelKembali =
     "Kembali ke " +
-    (asalStok ? "Detail Stok" : asalPO ? (detailPO ? "Detail Purchase Order" : "Purchase Order") : judul);
+    (asalBayar ? "Pembayaran Supplier" : asalStok ? "Detail Stok" : asalPO ? (detailPO ? "Detail Purchase Order" : "Purchase Order") : judul);
   function buatFaktur(d: Dok, detail: boolean) {
     router.push(
       "/central-kitchen/faktur-pembelian/?po=" + encodeURIComponent(d.id) + (detail ? "&asal=detail" : ""),
@@ -442,14 +448,14 @@ function usePembelian({
     ubahDialog("");
   }
   function buka(d: Dok, aksi: AksiDok) {
-    if (aksi !== "lihat" && !aksiDok(jenis, d, kelolaPembelian).includes(aksi)) return;
+    if (aksi !== "lihat" && !aksiDok(jenis, d, kelolaPembelian, finance).includes(aksi)) return;
     if (aksi === "faktur") {
       buatFaktur(d, false);
       return;
     }
     if (aksi === "wa") {
       void kerja(async () => {
-        await periksaKirimPO(d.id);
+        if (!faktur) await periksaKirimPO(d.id);
         const [rows, master] = await Promise.all([barisDok(jenis, d), masterPembelian("detail")]);
         setCalon({ dok: d, rows, master });
         setDialog("wa");
@@ -488,9 +494,9 @@ function usePembelian({
     }, () => buka(d, aksi));
   }
   function kirimWA() {
-    if (!aksiDok(jenis, dok, kelolaPembelian).includes("wa")) return;
+    if (!aksiDok(jenis, dok, kelolaPembelian, finance).includes("wa")) return;
     void kerja(async () => {
-      await periksaKirimPO(dok.id);
+      if (!faktur) await periksaKirimPO(dok.id);
       setDialog("wa");
     }, kirimWA, false);
   }
@@ -803,14 +809,14 @@ function usePembelian({
   const daftarPO = poPilihan.filter(bisaFaktur);
   const namaSupplier = (id: string) => data?.supplier.find((s) => s.id === id)?.nama ?? "Supplier terhapus";
   const pemasok = data?.supplier.find((s) => s.id === dok.supplier);
-  const tindakan = aksiDok(jenis, dok, kelolaPembelian);
+  const tindakan = aksiDok(jenis, dok, kelolaPembelian, finance);
   const kolomBarang = [faktur ? "Produk" : "Bahan", faktur ? "Harga Beli (Rp)" : "Harga Satuan (Rp)", "Satuan", faktur ? "Diterima" : "Jumlah", ...(dariPO ? ["Sisa"] : []), faktur ? "Total (Rp)" : "Subtotal (Rp)"];
   const muatFaktur = faktur && id === null && poAwal === null
     ? { galat: galatMuat, coba: ulangMuat }
     : undefined;
   const umpan = (
     <>
-      {galatMuat && !(muatFaktur && layar === "daftar") && <GalatMuat galat={galatMuat} coba={ulangMuat} />}
+      {galatMuat && !(muatFaktur && !finance && layar === "daftar") && <GalatMuat galat={galatMuat} coba={ulangMuat} />}
       {galat && aksiMuat ? <GalatMuat galat={galat} coba={aksiMuat.ulang} /> : galat && (
         <p
           ref={info}
@@ -835,7 +841,11 @@ function usePembelian({
   return {
     isian: {
     alasan, asalPO, baca, barangAktif, baris, batal, buatFaktur,
-    kirimWA, tambahFotoNota, hapusFotoNota, pilihTanpaNota, notaAktif, kelolaPembelian, memprosesFoto,
+    kirimWA, bolehBayar, setelahBayar: (pesan: string) => {
+      setDok((d) => ({ ...d, statusBayar: "lunas" }));
+      setVersiSegar((v) => v + 1);
+      setPesan(pesan);
+    }, cekHarga: () => router.push(alamatCekHarga(dok.id)), tambahFotoNota, hapusFotoNota, pilihTanpaNota, notaAktif, kelolaPembelian, memprosesFoto,
     bolehKonfirmasiTambahan: akses.status === "aktif" && ["owner", "manager", "inventory"].includes(akses.peran),
     segarkanFaktur: () => setVersiSegar((v) => v + 1),
     batalEdit: () => {
@@ -856,7 +866,7 @@ function usePembelian({
     },
     aksiMuat, baru, buka, calon, data, galat, galatMuat, id,
     jenis, judul, kembaliKe, kolomBarang, labelKembali, layar, menyegarkan,
-    pembungkus, poAwal, sibuk, status, umpan, muatFaktur, kelolaPembelian,
+    pembungkus, poAwal, sibuk, status, umpan, muatFaktur, kelolaPembelian, finance,
   };
 }
 
@@ -867,7 +877,7 @@ function LayarPembelian(props: Parameters<typeof usePembelian>[0]) {
     isian,
     aksiMuat, baru, buka, calon, data, galat, galatMuat, id,
     jenis, judul, kembaliKe, kolomBarang, labelKembali, layar, menyegarkan,
-    pembungkus, poAwal, sibuk, status, umpan, muatFaktur, kelolaPembelian,
+    pembungkus, poAwal, sibuk, status, umpan, muatFaktur, kelolaPembelian, finance,
   } = usePembelian(props);
   if ((id !== null || poAwal !== null) && !data) {
     return (
@@ -906,6 +916,7 @@ function LayarPembelian(props: Parameters<typeof usePembelian>[0]) {
           sibuk={sibuk}
           muatFaktur={muatFaktur}
           kelolaPembelian={kelolaPembelian}
+          finance={finance}
         />
       </div>
       {aksiMuat?.sibuk && aksiMuat.kerangka && <KerangkaMuat kolom={kolomBarang} />}

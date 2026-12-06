@@ -1,5 +1,6 @@
 "use client";
 
+import { useFinanceBacaSaja } from "../_bersama/finance-baca-saja";
 import { useState } from "react";
 import { CircleCheck, Clock, Flame } from "lucide-react";
 import { formatNumber, jumlahRencana } from "@ssn/domain";
@@ -42,6 +43,7 @@ export default function RencanaProduksi() {
   const [status, setStatus] = useState<string[]>([]);
   const [cari, setCari] = useState("");
   const [halaman, setHalaman] = useState(1);
+  const finance = useFinanceBacaSaja();
   const [buka, setBuka] = useState<{ tanggal: string; id?: string }>();
   if (buka) return <FormRencana master={master} tanggalAwal={buka.tanggal} idAwal={buka.id}
     daftar={daftar.data ?? []} logs={logs.data ?? []} kembali={() => { setBuka(undefined); daftar.segarkan(); logs.segarkan(); master.segarkan(); }} />;
@@ -66,12 +68,12 @@ export default function RencanaProduksi() {
     {galat && <GalatMuat galat={galat} coba={() => { daftar.muat(); logs.muat(); master.muat(); }} ulangGalatBiasa />}
     <header className="flex flex-wrap items-center justify-between gap-2">
       <h1 className="text-2xl font-bold tracking-tight">Rencana Produksi</h1>
-      <Button className={tombolUtamaHP} disabled={!daftar.data || !master.data || !!galat} onClick={() => {
+      {!finance && <Button className={tombolUtamaHP} disabled={!daftar.data || !master.data || !!galat} onClick={() => {
         let tanggal = hariIni();
         while (daftar.data?.some((r) => r.tanggal === tanggal)) tanggal = setelah(tanggal, 1);
         master.segarkan();
         setBuka({ tanggal });
-      }}><ikonAksi.tambah aria-hidden="true" /> Buat Rencana</Button>
+      }}><ikonAksi.tambah aria-hidden="true" /> Buat Rencana</Button>}
     </header>
     <TabelCK judul="Rencana Produksi" kolom={["Tanggal produksi", "Produk", "Total produk", "Total batch", "Sudah dimasak", "Status"]}
       kolomAngka={["Total produk", "Total batch", "Sudah dimasak"]} aksi page={halaman} setPage={setHalaman}

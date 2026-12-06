@@ -1,0 +1,43 @@
+import { db } from "@ssn/db";
+
+type Metode = "qris" | "transfer" | "tunai";
+export const labelMetode: Record<Metode, string> = { qris: "QRIS", transfer: "Transfer", tunai: "Tunai" };
+
+export type PilihanBayar = {
+  metode: { jenis: Metode; penyedia?: string; nomor?: string; atas_nama?: string; nama_merchant?: string;
+    foto_qris?: string; diubah_pada?: string }[];
+  akun: { id: string; nama: string }[];
+  akun_terakhir: string | null;
+  kategori: string | null;
+  catatan: string;
+};
+export type InfoBayar = {
+  nomor: string;
+  tanggal: string;
+  metode: Metode;
+  pelaku: string;
+  total: number;
+  jumlah: number;
+  status_wallet: "belum_tercatat" | "tercatat" | "gagal";
+  bukti: string;
+};
+
+export async function rpcBayar<T>(nama: "fin_pilihan_bayar" | "fin_info_bayar" | "fin_bayar_faktur", data: object) {
+  const klien = db();
+  const rpc = klien.rpc as unknown as (fungsi: string, args: { data: object }) =>
+    PromiseLike<{ data: T; error: { message: string } | null }>;
+  const hasil = await rpc.call(klien, nama, { data });
+  if (hasil.error) throw new Error(hasil.error.message);
+  return hasil.data;
+}
+
+export async function ringkasanWallet() {
+  const klien = db();
+  const rpc = klien.rpc as unknown as (nama: "fin_ringkasan_wallet") =>
+    PromiseLike<{ data: { tersambung: boolean; menunggu: number }; error: { message: string } | null }>;
+  const hasil = await rpc.call(klien, "fin_ringkasan_wallet");
+  if (hasil.error) throw new Error(hasil.error.message);
+  return hasil.data;
+}
+
+export const buktiBayar = () => db().storage.from("fin-bukti-bayar");
