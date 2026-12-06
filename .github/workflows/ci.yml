@@ -39,6 +39,7 @@ jobs:
         id: pilih
         env:
           CI_RUNNER: ${{ github.ref == 'refs/heads/codex/p17' && inputs.uji_ubuntu_p17 && 'github' || vars.CI_RUNNER }}
+          CADANGAN_RUNNER: ${{ vars.CADANGAN_RUNNER }}
           RUNNER_STATUS_TOKEN: ${{ !(github.ref == 'refs/heads/codex/p17' && inputs.uji_ubuntu_p17) && secrets.RUNNER_STATUS_TOKEN || '' }}
         run: python3 scripts/ci/pilih_runner.py
 
@@ -50,16 +51,20 @@ jobs:
     timeout-minutes: 35
     outputs:
       backup: ${{ steps.scope.outputs.backup }}
+      web: ${{ steps.scope.outputs.web }}
     env:
       NEXT_PUBLIC_APLIKASI_LAMA_URL: https://example.org/
+      PW_CI_PART: ${{ (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && 'chromium' || '' }}
     # Output kosong memilih laptop selama CI_RUNNER tidak memaksa Ubuntu.
     runs-on: ${{ fromJSON((vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
     steps:
-      - uses: actions/checkout@v7
+      - &checkout
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Pilih jalur Supabase runner
+      - &jalur
+        name: Pilih jalur Supabase runner
         run: |
           jalur=ci
           if [[ "$RUNNER_OS" == macOS ]]; then
@@ -70,7 +75,8 @@ jobs:
             *) echo "::error::SSN_JALUR_RUNNER harus ci atau ci2." >&2; exit 1 ;;
           esac
           printf 'SSN_JALUR=%s\nSUPABASE_CI_PROJECT=ssn-ck-jalur-%s\n' "$jalur" "$jalur" >> "$GITHUB_ENV"
-      - name: Pilih pemeriksaan cabang
+      - &cakupan
+        name: Pilih pemeriksaan cabang
         id: scope
         env:
           PUSH_BEFORE: ${{ github.event.before }}
@@ -81,21 +87,25 @@ jobs:
       - name: Uji pengaman Auth Staging dengan data contoh
         if: steps.scope.outputs.code == 'true'
         run: python3 -m unittest discover -s scripts/auth-staging
-      - uses: pnpm/action-setup@v6
-        if: steps.scope.outputs.code == 'true'
+      - &pnpm
+        uses: pnpm/action-setup@v6
+        if: steps.scope.outputs.code == 'true' && (env.PW_CI_PART != 'webkit' || steps.scope.outputs.web == 'true')
         with:
           # Folder pnpm per runner: dua runner laptop tidak boleh berbagi ~/setup-pnpm (P6r).
           dest: ${{ runner.tool_cache }}/setup-pnpm
-      - uses: actions/setup-node@v7
-        if: steps.scope.outputs.code == 'true'
+      - &node
+        uses: actions/setup-node@v7
+        if: steps.scope.outputs.code == 'true' && (env.PW_CI_PART != 'webkit' || steps.scope.outputs.web == 'true')
         with:
           node-version: "26"
           # Runner laptop: tanpa cache GitHub (unduh 512 MB lambat; store pnpm lokal sudah ada).
           cache: ${{ runner.os == 'Linux' && 'pnpm' || '' }}
           package-manager-cache: ${{ runner.os == 'Linux' }}
-      - run: pnpm install --frozen-lockfile
-        if: steps.scope.outputs.code == 'true'
-      - name: Siapkan cache browser sesuai distribusi Linux
+      - &install
+        run: pnpm install --frozen-lockfile
+        if: steps.scope.outputs.code == 'true' && (env.PW_CI_PART != 'webkit' || steps.scope.outputs.web == 'true')
+      - &browser-env
+        name: Siapkan cache browser sesuai distribusi Linux
         id: playwright
         if: runner.os == 'Linux' && steps.scope.outputs.web == 'true'
         run: |
@@ -105,23 +115,23 @@ jobs:
           printf 'PLAYWRIGHT_BROWSERS_PATH=%s/playwright-browsers\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
           printf 'Sistem browser: %s %s (%s)\n' "$ID" "$VERSION_ID" "$(uname -m)"
       # Revisi WebKit sama untuk beberapa Ubuntu. Pisahkan cache menurut distribusi.
-      - uses: actions/cache@v5
+      - &browser-cache
+        uses: actions/cache/restore@v5
+        id: browser-cache
         if: runner.os == 'Linux' && steps.scope.outputs.web == 'true'
         with:
           path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
           key: playwright-v2-${{ steps.playwright.outputs.platform }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
-      - name: Pasang browser dan pustaka sistem Linux
+      - &browser-install
+        name: Pasang browser dan pustaka sistem Linux
         if: runner.os == 'Linux' && steps.scope.outputs.web == 'true'
         run: |
           pnpm exec playwright install --dry-run chromium webkit
           pnpm exec playwright install --with-deps chromium webkit
-      - name: Pastikan WebKit bisa membuka halaman
-        if: runner.os == 'Linux' && steps.scope.outputs.web == 'true'
-        timeout-minutes: 1
-        run: node scripts/ci/cek-webkit.mjs
-      - name: Jalankan Supabase lokal dan terapkan migrasi
+      - &supabase
+        name: Jalankan Supabase lokal dan terapkan migrasi
         id: supabase
-        if: steps.scope.outputs.db == 'true' || steps.scope.outputs.web == 'true'
+        if: steps.scope.outputs.web == 'true' || (env.PW_CI_PART != 'webkit' && steps.scope.outputs.db == 'true')
         run: |
           pnpm exec supabase stop --project-id "$SUPABASE_CI_PROJECT" --no-backup
           pnpm jalur start
@@ -140,17 +150,30 @@ jobs:
         if: steps.scope.outputs.code == 'true'
       - run: pnpm test
         if: steps.scope.outputs.code == 'true'
-      - run: pnpm jalur build
+      - &build
+        run: pnpm jalur build
         if: steps.scope.outputs.web == 'true'
       - run: pnpm exec playwright install chromium webkit
         if: runner.os == 'macOS' && steps.scope.outputs.web == 'true'
-      - name: Uji browser di tiga proyek sesuai cakupan
+      - &browser-test
+        name: Uji browser sesuai profil dan cakupan
+        id: browser-test
         env:
           PW_SPECS: ${{ steps.scope.outputs.specs }}
           NOTA_AI_MODE: contoh
           P15B_EDGE: "1"
         run: node scripts/ci/playwright.mjs
         if: steps.scope.outputs.web == 'true'
+      - &laporan-blob
+        name: Simpan laporan browser hosted
+        if: ${{ !cancelled() && runner.os == 'Linux' && steps.browser-test.outcome != '' && steps.browser-test.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-blob-${{ env.PW_CI_PART }}
+          path: blob-report/*.zip
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
       - name: Uji aplikasi lama tanpa alamat
         if: steps.scope.outputs.web == 'true' && (steps.scope.outputs.specs == '[]' || contains(fromJSON(steps.scope.outputs.specs), 'tests/area.spec.ts'))
         env:
@@ -159,9 +182,85 @@ jobs:
         run: |
           pnpm jalur build
           pnpm jalur test tests/area.spec.ts --grep "alamat kosong"
-      - name: Hentikan Supabase CI tanpa cadangan
+      - &stop
+        name: Hentikan Supabase CI tanpa cadangan
         if: always() && steps.supabase.outcome != '' && steps.supabase.outcome != 'skipped'
         run: pnpm exec supabase stop --project-id "$SUPABASE_CI_PROJECT" --no-backup
+
+  browser-webkit:
+    needs: pilih-runner
+    if: ${{ !cancelled() && (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') }}
+    runs-on: ubuntu-24.04
+    # Sejajar dengan check supaya WebKit punya dua CPU dan batasnya sendiri.
+    timeout-minutes: 35
+    env:
+      NEXT_PUBLIC_APLIKASI_LAMA_URL: https://example.org/
+      PW_CI_PART: webkit
+    steps:
+      - *checkout
+      - *jalur
+      - *cakupan
+      - *pnpm
+      - *node
+      - *install
+      - *browser-env
+      - *browser-cache
+      - *browser-install
+      - name: Pastikan WebKit bisa membuka halaman
+        if: steps.scope.outputs.web == 'true'
+        timeout-minutes: 1
+        run: node scripts/ci/cek-webkit.mjs
+      - name: Simpan cache browser Linux
+        if: runner.os == 'Linux' && steps.scope.outputs.web == 'true' && steps.browser-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
+          key: ${{ steps.browser-cache.outputs.cache-primary-key }}
+      - *supabase
+      - *build
+      - *browser-test
+      - *laporan-blob
+      - *stop
+
+  laporan-browser:
+    needs: [check, browser-webkit]
+    if: ${{ !cancelled() && needs.check.outputs.web == 'true' && needs.browser-webkit.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    # Hanya unduh dua laporan dan gabungkan. Tidak membuka browser.
+    timeout-minutes: 5
+    steps:
+      - *checkout
+      - uses: pnpm/action-setup@v6
+        with:
+          dest: ${{ runner.tool_cache }}/setup-pnpm
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: pnpm
+      - run: pnpm --filter ssn-platform install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: playwright-blob-*
+          path: blob-report
+          merge-multiple: true
+      - name: Gabungkan laporan Chromium dan WebKit
+        env:
+          PLAYWRIGHT_HTML_OPEN: never
+        run: |
+          shopt -s nullglob
+          laporan=(blob-report/*.zip)
+          if [[ "${#laporan[@]}" != 2 ]]; then
+            echo "::error::Perlu dua laporan browser hosted; ditemukan ${#laporan[@]}." >&2
+            exit 1
+          fi
+          pnpm exec playwright merge-reports --reporter=html,./scripts/ci/playwright-ci-reporter.ts blob-report
+      - uses: actions/upload-artifact@v7
+        with:
+          name: playwright-hosted
+          path: playwright-report/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
 
   uji-cadangan:
     # Batas 35/40 menit diwarisi dari job di workflow cadangan yang dipanggil.

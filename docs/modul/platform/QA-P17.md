@@ -14,7 +14,7 @@
 Jalankan kedua perintah bergantian setelah run pertama selesai. CI membatalkan run yang lebih lama jika keduanya berjalan bersamaan di cabang yang sama.
 
 1. `gh workflow run ci.yml --ref codex/p17`. Pastikan `pilih-runner` dilewati, `check` berjalan di runner laptop, dan bukti cadangan hijau.
-2. `gh workflow run ci.yml --ref codex/p17 -f uji_ubuntu_p17=true`. Pastikan `pilih-runner` mencatat **Runner: github** dan `check` berjalan di Ubuntu. Pastikan langkah **Pastikan WebKit bisa membuka halaman** hijau sebelum Supabase dimulai. Cek start Supabase/Docker jalur `ci`, tes database, Playwright Chromium 360/1280 dan WebKit 360, serta bukti cadangan.
+2. `gh workflow run ci.yml --ref codex/p17 -f uji_ubuntu_p17=true`. Pastikan `pilih-runner` mencatat **Runner: github** dan `check` berjalan di Ubuntu. Pastikan langkah **Pastikan WebKit bisa membuka halaman** hijau di job `browser-webkit` sebelum Supabase job itu dimulai. Cek start Supabase/Docker jalur `ci`, tes database, Playwright Chromium 360/1280 dan WebKit 360, serta bukti cadangan.
 
 Run manual Ubuntu menguji jalur eksekusi penuh dengan override. Pembacaan API billing dan runner dengan token asli belum diuji. Setelah Owner memasang secret dan menjalankan limpahan, cek ringkasan `pilih-runner` untuk memastikan kedua API memberi data. CI penuh pada revisi WebKit menunggu PM sesudah push. Tes layar cepat dan tangkapan 360/1280 tidak dijalankan karena tidak ada perubahan layar atau spec.
 
@@ -28,3 +28,10 @@ Run manual Ubuntu menguji jalur eksekusi penuh dengan override. Pembacaan API bi
 | Peluncuran WebKit | Lulus di kontainer Ubuntu 24.04.4 x64 dengan Node 26.13.1 dan instalasi baru `playwright install --with-deps webkit`. Log mencatat ICU 74, unduhan arsip Noble, dan pesan **WebKit 27.2 berhasil membuka halaman uji**. Cek yang sama juga lulus di macOS di luar sandbox setelah proses browser dihentikan pada percobaan di sandbox. |
 
 Jalankan ulang Ubuntu dari commit perbaikan dan lihat pesan **WebKit 27.2 berhasil membuka halaman uji** sebelum mulai suite. Periksa juga tiga proyek penuh, tes alamat kosong, dan bukti cadangan. CI GitHub setelah revisi belum dijalankan pada sesi ini.
+
+## Revisi 7 Desember — Runner GitHub paralel
+
+- `playwright test --list` menunjukkan 371 kasus Chromium 360 dan 361 Chromium 1280 di job utama, serta 358 WebKit di job kedua. Gabungan cocok persis dengan 1.090 kasus suite lama dan tidak ada kasus yang muncul di kedua job. Pemanggilan lewat skrip dengan `PW_CI_PART` kosong memakai argumen laptop lama.
+- Dua laporan blob dari tes contoh lokal berhasil digabung menjadi HTML dan ringkasan, mencakup ketiga profil. Uji alamat kosong tetap dijalankan oleh `check` dengan ketiga profil.
+- `actionlint`, 14 tes Python, 7 tes Node, `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan `pnpm build` lulus. Tes Python juga memeriksa cadangan menit untuk laporan, bukti hosted, dan penghitung run aktif.
+- PM perlu mengukur durasi `check`, `browser-webkit`, dan `laporan-browser` pada run Ubuntu berikutnya serta memastikan ketiga profil lulus, laporan HTML terbit, dan uji alamat kosong serta bukti cadangan selesai. Run Linux penuh dan waktu di bawah batas 35 menit belum terbukti pada revisi ini.

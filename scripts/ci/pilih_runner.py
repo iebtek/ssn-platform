@@ -8,6 +8,11 @@ from urllib.request import Request, urlopen
 
 
 BATAS_MENIT = 1500
+# 118 percobaan CI per 7 hari, dibulatkan menjadi 510 pemanggilan satu menit per bulan.
+CADANGAN_PEMILIH = 510
+# Pemilih 3, dua job 35, laporan 5, dan 5 menit untuk pembulatan/cleanup.
+CADANGAN_HOSTED = 83
+CADANGAN_BUKTI_HOSTED = 36
 LABEL_LAPTOP = {"self-hosted", "macos", "arm64", "ssn"}
 STATUS_AKTIF = ("queued", "in_progress")
 WORKFLOWS = {".github/workflows/ci.yml", ".github/workflows/staging.yml"}
@@ -60,9 +65,10 @@ def menit_actions(get, owner, sekarang):
 
 
 def antrean_laptop(get, repo, run_id):
-    """Hitung setiap run sekali per status job, termasuk uji cadangan yang memakai label ssn."""
+    """Hitung run laptop dan run lain yang bisa masih memakai jatah hosted."""
     run_laptop = {status: set() for status in STATUS_AKTIF}
     dilihat = {run_id}
+    hosted = set()
     for status in STATUS_AKTIF:
         for run in daftar(get, f"{repo}/actions/runs", "workflow_runs", status=status):
             id_lain = run["id"]
@@ -70,14 +76,16 @@ def antrean_laptop(get, repo, run_id):
                 continue
             dilihat.add(id_lain)
             for job in daftar(get, f"{repo}/actions/runs/{id_lain}/jobs", "jobs"):
-                if job["status"] in run_laptop and LABEL_LAPTOP.issubset(
-                    label.casefold() for label in job["labels"]
-                ):
+                labels = {label.casefold() for label in job["labels"]}
+                if job["status"] in run_laptop and LABEL_LAPTOP.issubset(labels):
                     run_laptop[job["status"]].add(id_lain)
-    return len(run_laptop["queued"]), len(run_laptop["in_progress"])
+                # Pemilih atau job hosted yang sudah mulai bisa belum tercatat di billing.
+                if "ubuntu-24.04" in labels and job.get("conclusion") != "skipped":
+                    hosted.add(id_lain)
+    return len(run_laptop["queued"]), len(run_laptop["in_progress"]), len(hosted)
 
 
-def pilih_runner(get, repository, run_id, ci_runner, sekarang):
+def pilih_runner(get, repository, run_id, ci_runner, sekarang, cadangan_di_github=False):
     if ci_runner == "github":
         return "github", ["Pemaksaan Ubuntu lewat CI_RUNNER.", "Menit Actions bulan ini: tidak diperiksa (override)."]
     owner, _ = repository.split("/")
@@ -96,11 +104,18 @@ def pilih_runner(get, repository, run_id, ci_runner, sekarang):
                 if type(runner["busy"]) is not bool or runner["status"] not in ("online", "offline"):
                     raise ValueError("Status runner tidak valid")
                 kosong += runner["status"] == "online" and not runner["busy"]
-        antre, jalan = antrean_laptop(get, repo, run_id)
+        antre, jalan, hosted = antrean_laptop(get, repo, run_id)
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return "laptop", ringkasan + ["API runner atau antrean tidak tersedia."]
     ringkasan.append(f"Laptop tersedia: {kosong}. Run CI/Migrasi antre: {antre}, jalan: {jalan}.")
-    return ("laptop" if kosong and not antre else "github"), ringkasan
+    if kosong and not antre:
+        return "laptop", ringkasan
+    per_run = CADANGAN_HOSTED + (CADANGAN_BUKTI_HOSTED if cadangan_di_github else 0)
+    cadangan = CADANGAN_PEMILIH + per_run * (hosted + 1)
+    ringkasan.append(f"Cadangan menit: {cadangan} ({hosted} run hosted lain masih aktif).")
+    if menit + cadangan > BATAS_MENIT:
+        return "laptop", ringkasan + ["Sisa menit belum cukup untuk satu run hosted lagi."]
+    return "github", ringkasan
 
 
 if __name__ == "__main__":
@@ -109,7 +124,7 @@ if __name__ == "__main__":
     if token or override == "github":
         runner, ringkasan = pilih_runner(
             github_api(token), os.environ["GITHUB_REPOSITORY"], int(os.environ["GITHUB_RUN_ID"]),
-            override, datetime.now(timezone.utc),
+            override, datetime.now(timezone.utc), os.environ.get("CADANGAN_RUNNER") == "github",
         )
     else:
         runner = "laptop"

@@ -28,7 +28,7 @@ def usage(quantity, product="Actions", unit="minutes"):
 class PilihRunnerTest(unittest.TestCase):
     def setUp(self):
         self.respons = {
-            BILLING: {"usageItems": [usage(1100), usage(50), usage(1000, unit="GB-hours"), usage(8, "Packages")]},
+            BILLING: {"usageItems": [usage(700), usage(50), usage(1000, unit="GB-hours"), usage(8, "Packages")]},
             f"{REPO}/actions/runners": daftar("runners", [runner(), runner()]),
             (f"{REPO}/actions/runs", "queued"): daftar("workflow_runs", []),
             (f"{REPO}/actions/runs", "in_progress"): daftar("workflow_runs", []),
@@ -44,13 +44,13 @@ class PilihRunnerTest(unittest.TestCase):
             raise respons
         return respons
 
-    def pilih(self, override=""):
-        return pilih_runner(self.api, REPOSITORY, RUN_ID, override, SEKARANG)
+    def pilih(self, override="", cadangan_di_github=False):
+        return pilih_runner(self.api, REPOSITORY, RUN_ID, override, SEKARANG, cadangan_di_github)
 
     def test_semua_laptop_sibuk_memilih_github(self):
         runner_terpilih, ringkasan = self.pilih()
         self.assertEqual(runner_terpilih, "github")
-        self.assertIn("1150 / 1500", ringkasan[0])
+        self.assertIn("750 / 1500", ringkasan[0])
 
     def test_laptop_online_kosong_tanpa_antrean(self):
         self.respons[f"{REPO}/actions/runners"]["runners"][0] = runner(busy=False)
@@ -74,7 +74,7 @@ class PilihRunnerTest(unittest.TestCase):
         ])
         pilihan, ringkasan = self.pilih()
         self.assertEqual(pilihan, "github")
-        self.assertIn("antre: 1, jalan: 0.", ringkasan[-1])
+        self.assertIn("antre: 1, jalan: 0.", ringkasan[-2])
 
     def test_run_sendiri_dan_job_ubuntu_tidak_menahan_laptop_kosong(self):
         self.respons[f"{REPO}/actions/runners"]["runners"][0] = runner(busy=False)
@@ -96,6 +96,26 @@ class PilihRunnerTest(unittest.TestCase):
                 self.respons[BILLING] = {"usageItems": [usage(menit)]}
                 self.respons.pop(f"{REPO}/actions/runners", None)
                 self.assertEqual(self.pilih()[0], "laptop")
+
+    def test_sisakan_menit_pemilih_dan_satu_run_penuh(self):
+        self.respons[BILLING] = {"usageItems": [usage(907)]}
+        self.assertEqual(self.pilih()[0], "github")
+        self.assertEqual(self.pilih(cadangan_di_github=True)[0], "laptop")
+        self.respons[BILLING] = {"usageItems": [usage(908)]}
+        self.assertEqual(self.pilih()[0], "laptop")
+
+    def test_run_hosted_aktif_dihitung_sekali(self):
+        self.respons[BILLING] = {"usageItems": [usage(825)]}
+        self.respons[(f"{REPO}/actions/runs", "in_progress")] = daftar("workflow_runs", [
+            {"id": 21, "path": ".github/workflows/ci.yml"},
+        ])
+        self.respons[f"{REPO}/actions/runs/21/jobs"] = daftar("jobs", [
+            {"status": "in_progress", "labels": ["ubuntu-24.04"]},
+            {"status": "queued", "labels": ["ubuntu-24.04"]},
+        ])
+        pilihan, ringkasan = self.pilih()
+        self.assertEqual(pilihan, "laptop")
+        self.assertIn("1 run hosted", ringkasan[-2])
 
     def test_api_galat_memilih_laptop(self):
         for endpoint in (BILLING, f"{REPO}/actions/runners", (f"{REPO}/actions/runs", "queued")):
