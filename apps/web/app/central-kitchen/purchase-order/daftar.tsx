@@ -15,6 +15,8 @@ import { RentangTanggal } from "../_bersama/rentang-tanggal";
 import { AksiBaris } from "../_bersama/aksi-baris";
 import { Status } from "../_bersama/status";
 import { SelBarang } from "../_bersama/sel-barang";
+import { hariTerhadapJatuhTempo } from "../../../../../packages/domain/src/termin-supplier";
+import { hariIni } from "../_bersama/tanggal-ck";
 import { formatNumber } from "@ssn/domain";
 import { aksiDok, type AksiDok, type Jenis, type Katalog, type Dok } from "./data";
 import { KartuPOBelumDifaktur, type MuatDaftarFaktur } from "./kartu-po-belum-difaktur";
@@ -34,6 +36,18 @@ const aksiBaris = {
   faktur: { label: "Buat Faktur Pembelian", icon: ikonAksi.faktur },
 };
 const kolomBawaan = ["Tanggal", "Status", "Supplier", "Barang", "Total barang"];
+
+function JatuhTempoFaktur({ dok, hari }: { dok: Dok; hari: string }) {
+  if (!dok.jatuhTempo) return "—";
+  const tanggal = dok.jatuhTempo.split("-").reverse().join("/");
+  if (dok.status !== "Diterima" || dok.statusBayar === "lunas") return tanggal;
+  const sisa = hariTerhadapJatuhTempo(dok.jatuhTempo, hari);
+  if (sisa > 1) return tanggal;
+  const label = sisa < 0 ? "Lewat jatuh tempo" : sisa === 0 ? "Hari ini" : "Besok";
+  return <span className={"rounded px-2 py-1 text-xs font-medium " + (sisa < 0
+    ? "bg-destructive/10 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]"
+    : "bg-warning text-warning-foreground")} title={tanggal}>{label}</span>;
+}
 
 export function gulirTabel(e: UIEvent<HTMLDivElement>) {
   const target = e.target;
@@ -80,8 +94,10 @@ export function Daftar({
   const [pilihBayar, setBayar] = useState<string[]>([]);
   const [tanpaNota, setTanpaNota] = useState(false);
   const dasarKolom = jenis === "faktur" ? ["Tanggal", "Status", "Pembayaran", ...kolomBawaan.slice(2)] : kolomBawaan;
-  const opsi = [...dasarKolom, ...(data?.izin ? ["Total"] : [])];
+  const pilihanKolom = jenis === "faktur" ? [...dasarKolom.slice(0, 3), "Jatuh tempo", ...dasarKolom.slice(3)] : dasarKolom;
+  const opsi = [...pilihanKolom, ...(data?.izin ? ["Total"] : [])];
   const [kolom, setKolom] = useState([...dasarKolom, "Total"]);
+  const hari = hariIni();
   const pemasok = new Map(data?.supplier.map((s) => [s.id, s.nama]));
   const nama = (d: Dok) => pemasok.get(d.supplier) ?? "Supplier terhapus";
   const kata = search.trim().toLowerCase();
@@ -245,6 +261,9 @@ export function Daftar({
                       ? <><LencanaPembayaran nilai={d.statusBayar} />{(d.alasanTanpaNota != null || d.notaLama) && <> <LencanaTanpaNota /></>}</>
                       : "—"}</TableCell>
                   )}
+                  {jenis === "faktur" && kolom.includes("Jatuh tempo") && <TableCell>
+                    <JatuhTempoFaktur dok={d} hari={hari} />
+                  </TableCell>}
                   {kolom.includes("Supplier") && <TableCell>{nama(d)}</TableCell>}
                   {kolom.includes("Barang") && (
                     <TableCell><SelBarang barang={d.barang ?? []} cari={search} /></TableCell>

@@ -2,12 +2,18 @@
 
 import { BilahAksi } from "../_bersama/bilah-aksi";
 import { AngkaBilah } from "../_bersama/angka-bilah";
-import { useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { jalankanCK, pesanGalatCK } from "@ssn/db";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { KartuCatatan, latarIsian } from "../_bersama/kartu-catatan";
 import { Card } from "../../gaya/b/_ui/card";
-import { GalatMuat } from "../_bersama/muat";
+import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
+import { Button } from "@ssn/ui/components/button";
+import { kategoriWalletBawaan, labelTermin, terminSupplier } from "../../../../../packages/domain/src/termin-supplier";
+import { rpcPembayaran } from "../../_finance/rpc";
+import { Pilihan } from "../_bersama/pilihan";
+import { MetodeSupplier, type Metode, type RincianMetode } from "./metode";
+import { GalatMuat, useMuatDaftar } from "../_bersama/muat";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { formHalaman } from "../_bersama/kelas-tabel";
 import { TombolAksi } from "../_bersama/tombol-aksi";
@@ -31,7 +37,12 @@ import {
 import { supplierCK } from "../_bersama/master-ck";
 
 const ambil = supplierCK;
-type Supplier = Awaited<ReturnType<typeof ambil>>[number];
+type Supplier = Awaited<ReturnType<typeof ambil>>[number] & {
+  termin_hari?: number; kategori_wallet?: string; ada_metode_bayar?: boolean;
+};
+const kategoriWallet = [kategoriWalletBawaan].map((label) => ({ label, value: label }));
+const opsiTermin = terminSupplier.map((hari) => ({ label: labelTermin(hari), value: String(hari) }));
+
 export default function Page() {
   const akses = useAkses(),
     daftar = useDaftar(ambil, "supplier");
@@ -41,6 +52,16 @@ export default function Page() {
   const [error, setError] = useState(""),
     [tel, setTel] = useState(""),
     [pesan, setPesan] = useState("");
+  const bolehAtur = akses.status === "aktif" && ["owner", "manager", "purchasing"].includes(akses.peran);
+  const [metodeKosong, aturMetodeKosong] = useState(false);
+  const [termin, aturTermin] = useState(1);
+  const [kategori, aturKategori] = useState(kategoriWalletBawaan);
+  const [metode, aturMetode] = useState<Metode[]>();
+  const id = bolehAtur ? edit?.id : undefined;
+  const muatMetode = useCallback(() => id
+    ? rpcPembayaran<RincianMetode>("ck_rincian_metode_supplier", { supplier: id })
+    : Promise.resolve({ metode: [], riwayat: [] }), [id]);
+  const rincian = useMuatDaftar(muatMetode);
   async function simpan(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (sibuk) return;
@@ -60,7 +81,7 @@ export default function Page() {
     setSibuk(true);
     setError("");
     try {
-      await jalankanCK("ck_simpan_supplier", {
+      const isian = {
         id: edit?.id,
         nama: nilai(f, "nama"),
         telepon,
@@ -68,7 +89,11 @@ export default function Page() {
         alamat: nilai(f, "alamat"),
         keterangan: nilai(f, "keterangan"),
         status: nilai(f, "status") as Status,
-      });
+      };
+      if (bolehAtur) {
+        await rpcPembayaran("ck_simpan_supplier", { ...isian, termin_hari: termin, kategori_wallet: kategori,
+          ...(metode ? { metode_bayar: metode } : {}) });
+      } else await jalankanCK("ck_simpan_supplier", isian);
       setEdit(undefined);
       setPesan("Supplier tersimpan.");
       daftar.muat();
@@ -84,13 +109,19 @@ export default function Page() {
       <DaftarInduk
         judul="Supplier"
         {...daftar}
-        rows={daftar.data}
-        kolom={["Nama", "Telepon", "Status"]}
-        sel={(r) => [r.nama, r.telepon || "—", r.status === "aktif" ? "Aktif" : "Nonaktif"]}
+        rows={(daftar.data as Supplier[] | undefined)?.filter((r) => !metodeKosong || !r.ada_metode_bayar)}
+        kolom={["Nama", "Kota", "Telepon", "Termin", "Metode bayar", "Status"]}
+        sel={(r) => [r.nama, r.kota || "—", r.telepon || "—", labelTermin(r.termin_hari ?? 1),
+          r.ada_metode_bayar ? "Terisi" : "Belum diisi", r.status === "aktif" ? "Aktif" : "Nonaktif"]}
+        filterTambahan={(resetHalaman) => <Button type="button" size="sm" variant={metodeKosong ? "secondary" : "outline"}
+          aria-pressed={metodeKosong} onClick={() => { aturMetodeKosong(!metodeKosong); resetHalaman(); }}>Metode bayar kosong</Button>}
         cari={(r) => r.nama}
         edit={(r) => {
           daftar.segarkan();
           setEdit(r);
+          aturTermin(r?.termin_hari ?? 1);
+          aturKategori(r?.kategori_wallet ?? kategoriWalletBawaan);
+          aturMetode(undefined);
           setAktif(r?.status !== "nonaktif");
           setPesan("");
           setError("");
@@ -136,12 +167,27 @@ export default function Page() {
               <Input name="kota" defaultValue={edit?.kota ?? ""} />
             </Isian>
             <StatusInduk nilai={edit?.status} onUbah={setAktif} />
+            <div className="grid gap-2">
+              <span id="termin-supplier" className="text-sm font-medium">Termin pembayaran</span>
+              <ToggleGroup type="single" variant="outline" size="sm" aria-labelledby="termin-supplier"
+                value={String(termin)} onValueChange={(v) => { if (v) aturTermin(Number(v)); }} disabled={!bolehAtur || sibuk}>
+                {opsiTermin.map(({ label, value }) => <ToggleGroupItem key={value} value={value}>{label}</ToggleGroupItem>)}
+              </ToggleGroup>
+            </div>
+            <Isian label="Kategori Wallet"><Pilihan label="Kategori Wallet" value={kategori} ubah={aturKategori}
+              opsi={kategoriWallet.some((o) => o.value === kategori) ? kategoriWallet : [...kategoriWallet, { label: kategori, value: kategori }]}
+              disabled={!bolehAtur || sibuk} /></Isian>
           </div>
           <Isian label="Alamat *">
             <Textarea rows={2} className={latarIsian} name="alamat" defaultValue={edit?.alamat ?? ""} />
           </Isian>
           <p className="text-sm text-muted-foreground">* opsional</p>
         </Card>
+        {bolehAtur && <>
+          {rincian.galat && <GalatMuat galat="Metode bayar belum bisa dimuat." coba={rincian.segarkan} ulangGalatBiasa />}
+          <MetodeSupplier data={metode ?? rincian.data?.metode ?? []} ubah={aturMetode}
+            siap={!id || !!rincian.data} riwayat={rincian.data?.riwayat ?? []} boleh sibuk={sibuk} />
+        </>}
         <KartuCatatan judul="Keterangan *" name="keterangan" defaultValue={edit?.keterangan ?? ""} />
         <BilahAksi ringkasan={<AngkaBilah label="Data supplier" />}
           sekunder={[{ aksi: "batal", label: "Batal", jalankan: () => setEdit(undefined), disabled: sibuk }]}

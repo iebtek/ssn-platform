@@ -191,6 +191,7 @@ export function DaftarInduk<T extends Baris>(p: {
   kolom: string[];
   kolomAngka?: string[];
   kolomTersembunyiAwal?: string[];
+  filterTambahan?: (resetHalaman: () => void) => ReactNode;
   sel: (row: T) => ReactNode[];
   cari: (r: T) => string;
   edit: (r: T | null) => void;
@@ -301,6 +302,7 @@ export function DaftarInduk<T extends Baris>(p: {
                 setPage(1);
               }}
             />
+            {p.filterTambahan?.(() => setPage(1))}
             {(cari || kategori.length > 0 || status.length > 0) && (
               <Button
                 variant="ghost"

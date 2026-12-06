@@ -1,0 +1,137 @@
+"use client";
+
+import { useState } from "react";
+import { db } from "@ssn/db";
+import { labelPeran, type Peran } from "@ssn/domain/peran";
+import { Button } from "@ssn/ui/components/button";
+import { Card } from "../../gaya/b/_ui/card";
+import { Dialog, DialogContent, DialogTitle } from "../../gaya/b/_ui/dialog";
+import { Input } from "../../gaya/b/_ui/input";
+import { GalatMuat } from "../_bersama/muat";
+import { Isian } from "../_bersama/induk";
+import { Pilihan } from "../_bersama/pilihan";
+import { kartuIsian } from "../_bersama/kartu-catatan";
+import { kecilkanFoto } from "../stok-terbuang/kompres-foto";
+
+export const labelMetode = { qris: "QRIS", transfer: "Transfer", tunai: "Tunai" };
+type Jenis = keyof typeof labelMetode;
+export type Metode = {
+  id?: string; jenis: Jenis; penyedia?: string; nomor?: string; atas_nama?: string;
+  nama_merchant?: string; foto_qris?: string; diubah_pada?: string;
+};
+export type RincianMetode = { metode: Metode[]; riwayat: {
+  id: number; pelaku: string; peran: Peran; waktu: string; sebelum: Metode[]; sesudah: Metode[];
+}[] };
+const storage = () => db().storage.from("ck-supplier-qris");
+const label = (m: Metode) => labelMetode[m.jenis] + (m.penyedia || m.nama_merchant ? " · " + (m.penyedia || m.nama_merchant) : "");
+const tujuan = (m: Metode) => m.jenis === "transfer" ? [m.nomor, m.atas_nama].filter(Boolean).join(" · ")
+  : m.jenis === "qris" ? "Foto QRIS terlampir" : "Tanpa isian";
+const tanggal = (teks: string) => new Intl.DateTimeFormat("id-ID", { dateStyle: "short", timeZone: "Asia/Jakarta" }).format(new Date(teks));
+
+export function MetodeSupplier({ data, ubah, siap, riwayat, boleh, sibuk }: {
+  data: Metode[]; ubah: (data: Metode[]) => void; siap: boolean; riwayat: RincianMetode["riwayat"];
+  boleh: boolean; sibuk: boolean;
+}) {
+  const [sekarang] = useState(Date.now);
+  const [edit, aturEdit] = useState<number>();
+  const [draf, aturDraf] = useState<Metode>({ jenis: "qris" });
+  const [galat, aturGalat] = useState("");
+  const [unggah, aturUnggah] = useState(false);
+  const [pratinjau, aturPratinjau] = useState("");
+  function buka(i: number) {
+    aturDraf(data[i] ?? { jenis: "qris" });
+    aturEdit(i);
+    aturGalat("");
+  }
+  function terap() {
+    if (edit === undefined) return;
+    if (draf.jenis === "transfer" && ![draf.penyedia, draf.nomor, draf.atas_nama].every((x) => x?.trim())) {
+      aturGalat("Isi penyedia, nomor, dan atas nama untuk Transfer.");
+      return;
+    }
+    if (draf.jenis === "qris" && !draf.foto_qris) { aturGalat("Unggah foto QRIS terlebih dahulu."); return; }
+    const hasil = [...data];
+    hasil[edit] = draf;
+    ubah(hasil);
+    aturEdit(undefined);
+  }
+  async function pilihFoto(file: File) {
+    aturUnggah(true);
+    aturGalat("");
+    try {
+      const { data: sesi } = await db().auth.getSession();
+      if (!sesi.session) throw Error();
+      const jalur = sesi.session.user.id + "/" + crypto.randomUUID() + ".jpg";
+      const foto = await kecilkanFoto(file);
+      const { error } = await storage().upload(jalur, foto, { contentType: "image/jpeg" });
+      if (error) throw error;
+      aturDraf((m) => ({ ...m, foto_qris: jalur }));
+    } catch { aturGalat("Foto QRIS belum berhasil diunggah. Coba lagi."); }
+    finally { aturUnggah(false); }
+  }
+  async function lihat(jalur: string) {
+    try {
+      const { data, error } = await storage().createSignedUrl(jalur, 120);
+      if (error || !data) throw Error();
+      aturPratinjau(data.signedUrl);
+    } catch { aturGalat("Foto QRIS belum bisa dibuka. Coba lagi."); }
+  }
+  return <>
+    <Card className={kartuIsian}>
+      <h2 className="font-semibold">Metode pembayaran supplier</h2>
+      {siap && !data.length && <p className="text-sm text-muted-foreground">Belum diisi</p>}
+      {data.map((m, i) => <div key={m.id ?? i} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-3">
+        <div className="min-w-0"><p className="font-semibold">{label(m)}</p>
+          {m.foto_qris ? <button type="button" className="text-sm underline" onClick={() => void lihat(m.foto_qris!)}>Foto QRIS terlampir</button>
+            : <p className="text-sm text-muted-foreground">{tujuan(m)}</p>}
+        </div>
+        {boleh && <div className="flex flex-wrap gap-2">
+          {m.jenis !== "tunai" && <Button type="button" variant="outline" disabled={sibuk} onClick={() => buka(i)}>{m.jenis === "qris" ? "Ganti gambar" : "Ubah"}</Button>}
+          <Button type="button" variant="outline" aria-label={"Hapus " + label(m)} disabled={sibuk}
+            onClick={() => ubah(data.filter((_, n) => n !== i))}>Hapus</Button>
+        </div>}
+      </div>)}
+      {boleh && <Button type="button" variant="outline" className="w-fit" disabled={!siap || sibuk} onClick={() => buka(data.length)}>Tambah metode</Button>}
+      <p className="text-sm text-muted-foreground">Transfer wajib penyedia, nomor, dan atas nama. QRIS wajib foto. Urutan otomatis saat bayar adalah QRIS, Transfer, lalu Tunai.</p>
+      {galat && edit === undefined && <GalatMuat galat={galat} coba={() => aturGalat("")} />}
+      {data.some((m) => m.jenis !== "tunai" && m.diubah_pada && sekarang - Date.parse(m.diubah_pada) < 604_800_000) &&
+        <p role="status" className="rounded-lg bg-warning p-3 text-sm text-warning-foreground">Tujuan pembayaran diubah dalam 7 hari terakhir.</p>}
+      {!!riwayat.length && <div className="grid gap-2">
+        <h3 className="font-semibold">Riwayat perubahan metode</h3>
+        {riwayat.map((r) => <div key={r.id} className="grid gap-1 rounded-lg border bg-card p-3 text-sm">
+          <p className="font-medium">{tanggal(r.waktu)} · {labelPeran[r.peran]}</p>
+          <p>Sebelum · {r.sebelum.map((m) => label(m) + " " + tujuan(m)).join("; ") || "—"}</p>
+          <p>Sesudah · {r.sesudah.map((m) => label(m) + " " + tujuan(m)).join("; ") || "—"}</p>
+        </div>)}
+      </div>}
+    </Card>
+    <Dialog open={edit !== undefined} onOpenChange={(buka) => { if (!buka && !unggah) aturEdit(undefined); }}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+        <DialogTitle>{edit === data.length ? "Tambah metode" : "Ubah metode"}</DialogTitle>
+        <Isian label="Metode bayar"><Pilihan label="Metode bayar" value={draf.jenis}
+          opsi={Object.entries(labelMetode).map(([value, label]) => ({ value, label }))}
+          ubah={(jenis) => aturDraf({ id: draf.id, jenis: jenis as Jenis })} disabled={unggah} /></Isian>
+        {draf.jenis === "transfer" && ([["penyedia","Penyedia"],["nomor","Nomor"],["atas_nama","Atas nama"]] as const).map(([k, nama]) =>
+          <Isian key={k} label={nama}><Input value={draf[k] ?? ""} onChange={(e) => aturDraf({ ...draf, [k]: e.target.value })} /></Isian>)}
+        {draf.jenis === "qris" && <>
+          <Isian label="Nama merchant"><Input value={draf.nama_merchant ?? ""} onChange={(e) => aturDraf({ ...draf, nama_merchant: e.target.value })} /></Isian>
+          <Isian label="Foto QRIS"><Input type="file" accept="image/jpeg,image/png" disabled={unggah}
+            onChange={(e) => { const file = e.target.files?.[0]; if (file) void pilihFoto(file); }} /></Isian>
+          {draf.foto_qris && <p className="text-sm text-muted-foreground">Foto QRIS terlampir</p>}
+        </>}
+        {galat && <p role="alert">{galat}</p>}
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" disabled={unggah} onClick={() => aturEdit(undefined)}>Batal</Button>
+          <Button type="button" disabled={unggah} onClick={terap}>Terapkan</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+    <Dialog open={!!pratinjau} onOpenChange={(buka) => { if (!buka) aturPratinjau(""); }}>
+      <DialogContent><DialogTitle>Foto QRIS</DialogTitle>
+        {/* Storage sementara memakai URL bertanda tangan. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {pratinjau && <img src={pratinjau} alt="Foto QRIS supplier" className="mx-auto max-h-[65dvh] w-auto max-w-full" />}
+      </DialogContent>
+    </Dialog>
+  </>;
+}

@@ -51,3 +51,16 @@ test("Pendaftaran HRD memeriksa format dan membaca Master_Karyawan", async () =>
   assert.equal(data[0].tanggal_lahir, contoh.tanggal_lahir);
   assert.equal(Object.hasOwn(data[0], "kk"), false);
 });
+
+test("Termin Tunai dan total jatuh tempo sampai besok", async () => {
+  const { labelTermin, ringkasJatuhTempo } = await import("../src/termin-supplier.ts");
+  assert.equal(labelTermin(0), "Tunai");
+  assert.equal(labelTermin(1), "1 hari");
+  assert.deepEqual(ringkasJatuhTempo([
+    { jatuhTempo: "2026-12-29", total: 500 },
+    { jatuhTempo: "2026-12-31", total: 1000 },
+    { jatuhTempo: "2027-01-01", total: 1500 },
+    { jatuhTempo: "2027-01-02", total: 2000 },
+    { jatuhTempo: null, total: 3000 },
+  ], "2026-12-31"), { jumlah: [1, 1, 1], total: 3000 });
+});

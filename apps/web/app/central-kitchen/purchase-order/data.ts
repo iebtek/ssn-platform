@@ -26,6 +26,7 @@ export type Dok = {
   dibuat: string;
   pencatat?: string;
   statusBayar?: StatusBayar;
+  jatuhTempo?: string | null;
   sedangBacaNota?: boolean;
   fotoNota?: string[];
   notaLama?: boolean;
@@ -110,13 +111,14 @@ type RowDok = Pick<
   "id" | "nomor" | "tanggal" | "status" | "supplier_id" | "catatan" | "total" | "alasan_void" | "dibuat_pada"
 > & { po_id?: string | null; nomor_supplier?: string | null; barang?: string[] | null; peran_pembuat?: Peran | null;
   sedang_baca_nota?: boolean;
+  jatuh_tempo?: string | null;
   foto_nota?: string[]; status_bayar?: StatusBayar | null; nota_lama?: boolean; alasan_tanpa_nota?: string | null; alasan_bayar?: string | null;
   ringkasan_cek?: string | null; selisih_cek?: number | null; diubah_pada?: string | null; };
 
 function dok(d: RowDok): Dok {
   return {
     id: d.id!, nomor: d.nomor!, nomorSupplier: d.nomor_supplier ?? "", barang: d.barang ?? null,
-    tanggal: d.tanggal!, status: d.status!,
+    tanggal: d.tanggal!, status: d.status!, jatuhTempo: d.jatuh_tempo,
     supplier: d.supplier_id!, catatan: d.catatan ?? "", total: d.total ?? 0,
     alasan: d.alasan_void ?? "", po: d.po_id ?? "", dibuat: tanggalWIB.format(new Date(d.dibuat_pada!)),
     fotoNota: d.foto_nota, statusBayar: d.status_bayar ?? undefined, sedangBacaNota: d.sedang_baca_nota, notaLama: d.nota_lama, alasanTanpaNota: d.alasan_tanpa_nota,
@@ -140,7 +142,7 @@ async function daftarPembelian(jenis: Jenis) {
   const view = jenis === "po" ? "ck_purchase_order" : "ck_faktur";
   const kolom = jenis === "po" ? kolomDok : kolomDok + ",po_id,nomor_supplier,diubah_pada";
   let kolomTambahan = ["barang", "peran_pembuat", ...(jenis === "faktur" ?
-    ["status_bayar", "sedang_baca_nota", "foto_nota", "nota_lama", "alasan_tanpa_nota", "alasan_bayar", "ringkasan_cek", "selisih_cek"] : [])];
+    ["status_bayar", "jatuh_tempo", "sedang_baca_nota", "foto_nota", "nota_lama", "alasan_tanpa_nota", "alasan_bayar", "ringkasan_cek", "selisih_cek"] : [])];
   const baca = (pilihan: string, a: number, b: number) =>
     db().from(view).select(pilihan)
       .order("tanggal", { ascending: false }).order("nomor", { ascending: false }).range(a, b)
