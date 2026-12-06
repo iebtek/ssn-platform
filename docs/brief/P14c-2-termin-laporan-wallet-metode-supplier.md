@@ -27,8 +27,9 @@
 - Filter tanggal, supplier, metode, status Wallet; pagination dan tombol Kolom seperti tabel daftar lain. Data dari `fin.pembayaran` (dibuat C#1). Bila belum ada di cabangmu, kerjakan bagian ini **terakhir** dan rebase ke `codex/p14c-1`.
 
 ## 4. Pengaturan Wallet (layar 13, hanya Owner)
-- Layar sesuai mockup: status sambungan, tiga langkah, **Akun yang boleh dipakai untuk pembayaran supplier** (daftar akun dibaca dari Wallet, bercentang = muncul di dialog Bayar), **Akun bawaan per metode** (Tunai, Transfer, QRIS), kolom **Token Wallet** dengan **Simpan** dan **Putuskan**. **Tidak ada** kotak Kategori/Label/Menunggu dan **tidak ada label "CK"**.
-- Tabel `fin.wallet_akun_diizinkan` (id akun Wallet, nama, diizinkan) dan `fin.wallet_akun_bawaan` (metode → akun). Sebelum Wallet tersambung, daftar akun = data contoh dari konfigurasi.
+- Layar sesuai mockup: status sambungan, tiga langkah, **Akun yang boleh dipakai untuk pembayaran supplier** (daftar akun dibaca dari Wallet; bercentang = muncul di dialog Bayar; praktik harian 3 akun), kolom **Token Wallet** dengan **Simpan** dan **Putuskan**. **Tidak ada** akun bawaan per metode, kotak Kategori/Label/Menunggu, atau label "CK". Tidak memfilter akun berdasarkan tipe.
+- Tabel `fin.wallet_akun_diizinkan` (id akun Wallet, nama, diizinkan, dipakai terakhir). Bawaan di dialog Bayar = akun terakhir dipakai Finance. Sebelum Wallet tersambung, daftar akun = data contoh dari konfigurasi.
+- Semua metode (Tunai, Transfer, QRIS) nanti dikirim ke Wallet sebagai jenis **Transfer** (P14c-3); metode sebenarnya disimpan di `fin.pembayaran` dan tampil di Laporan.
 - Token ditempel Owner sendiri, **disimpan terenkripsi di server** (Supabase Vault atau setara) lewat RPC khusus Owner, **tidak pernah dikembalikan ke browser**: setelah disimpan kolom hanya menampilkan titik-titik dan hanya bisa diganti atau diputuskan. Token tidak boleh muncul di log, respons, tangkapan layar, tes, atau dokumen.
 - Status "Tersambung" = ada token tersimpan. **Tidak ada pemanggilan asli ke Wallet** di tugas ini; tes sambungan dan pengiriman nyata adalah P14c-3 setelah PM menguji format API. Keadaan "Terputus" ditampilkan dari penanda di database (disimulasikan di tes).
 - Tautan "Cara menyambungkan" dari layar Pembayaran Supplier membuka layar ini.

@@ -95,7 +95,7 @@ Faktur **tanpa PO** (belanja pasar): Inventory memotret nota di form, AI langsun
 | M5 | Dialog **Bayar** | Finance, Manager, Owner | Pilih Faktur supplier yang sama (centang), total, tanggal bayar, akun Wallet (daftar dari Wallet, termasuk Kartu Kredit), bukti transfer wajib |
 | M6 | **Laporan pembayaran** | Finance, Owner | Daftar pembayaran per tanggal/supplier, status kirim ke Wallet (Tercatat / Gagal, coba lagi) |
 | M7 | Supplier: kolom **Termin** | Purchasing, Owner | Tunai, 1, 2, 3 hari (bawaan 1 hari) |
-| M8 | **Pengaturan Wallet** | Owner | Status sambungan, token, akun Wallet yang boleh dipakai + akun bawaan per metode |
+| M8 | **Pengaturan Wallet** | Owner | Status sambungan, token, akun Wallet yang boleh dipakai |
 
 Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah bawah, dialog), HP dan laptop sama penting.
 
@@ -246,5 +246,7 @@ Dasar: `wallet_records.csv` Jan–Mei 2026 (837 baris; ±290 baris bahan; akun k
 - **Kategori Wallet disimpan di data Supplier** (daftar kategori diambil dari Wallet, bawaan "Bahan Pasar dan Bahan"). Satu pembayaran = satu supplier = satu kategori.
 - **Label dan penerima tidak dikirim.** Supplier dan nomor Faktur masuk ke catatan.
 - **Catatan** dibuat otomatis dari baris Faktur gaya sekarang + supplier + nomor Faktur.
-- **Akun**: Owner memilih akun yang boleh dipakai di Pengaturan Wallet + akun bawaan per metode (Tunai, Transfer, QRIS). Dialog Bayar hanya menampilkan akun itu.
-- Tes baca 7 Des berhasil: akun 10, kategori 100 (tanpa "Bahan Baku CK"), label 0, batas 450 permintaan/jam. Pemeriksaan nama/tipe akun (dugaan beda tipe) menunggu token disalin ulang. `payment_type` Wallet saat QRIS/Transfer dibuktikan di tes tulis P14c-3.
+- **Akun**: Owner memilih akun yang boleh dipakai di Pengaturan Wallet (praktik harian Finance: 3 akun, yaitu Kasir dan dua akun lain). Dialog Bayar hanya menampilkan akun itu; Finance bebas memilih, bawaan = akun terakhir dipakai. Tanpa akun bawaan per metode.
+- **Jenis pembayaran di Wallet**: Tunai, Transfer, dan QRIS semuanya dikirim sebagai **Transfer** (Owner 7 Des); tipe kartu kredit pada akun hanya penanda dan tidak memengaruhi. Metode sebenarnya disimpan di aplikasi dan tampil di Laporan Pembayaran saja. Aplikasi tidak memfilter akun berdasarkan tipe.
+- Pemeriksaan nama/tipe akun digabung dengan tes tulis P14c-3 (token disalin sekali).
+- Tes baca 7 Des berhasil: akun 10, kategori 100 (tanpa "Bahan Baku CK"), label 0, batas 450 permintaan/jam. Pemeriksaan akun dan penerimaan jenis "Transfer" pada akun bertipe kartu kredit dibuktikan di tes tulis P14c-3.

@@ -24,7 +24,7 @@
 - Daftar Faktur CK (layar 10) **tanpa tombol Bayar**; menu ⋯ berisi Lihat detail, Cetak, Kirim ke WA (rata kiri, ikon di kiri teks). Kolom **Pembayaran** setelah Status dan filter **Pembayaran** bila belum ada.
 
 ## 4. Dialog Bayar (layar 8 satu Faktur, layar 9 gabungan)
-- Isian: tanggal bayar, **metode** (urutan prioritas QRIS → Transfer → Tunai; bawaan mengikuti metode supplier, boleh diganti), akun sumber (hanya akun yang diizinkan Owner di Pengaturan Wallet; bawaan mengikuti metode, mis. Tunai → Kasir; sebelum Wallet tersambung pakai daftar contoh dari konfigurasi), **bukti wajib untuk semua metode** (bukti transaksi QRIS/Transfer; kuitansi/nota ditandai lunas untuk Tunai; foto atau PDF).
+- Isian: tanggal bayar, **metode** (urutan prioritas QRIS → Transfer → Tunai; bawaan mengikuti metode supplier, boleh diganti), akun sumber (hanya akun yang diizinkan Owner di Pengaturan Wallet; bebas dipilih Finance, bawaan = akun terakhir dipakai; sebelum Wallet tersambung pakai daftar contoh dari konfigurasi), **bukti wajib untuk semua metode** (bukti transaksi QRIS/Transfer; kuitansi/nota ditandai lunas untuk Tunai; foto atau PDF).
 - Tujuan pembayaran ditampilkan sesuai metode supplier (QRIS: foto yang bisa diperbesar; Transfer: penyedia, nomor, atas nama + tombol **Salin**). Bila rekening berubah dalam 7 hari terakhir: peringatan kuning (layar 9). Supplier tanpa metode tetap bisa dibayar: tampilkan tautan ke Supplier.
 - Tombol konfirmasi bertuliskan **Simpan** (laptop dan HP), bukan "Simpan pembayaran".
 - Data metode supplier (QRIS/rekening) dibuat di P14c-2. Sebelum itu digabung, baca dari kolom yang kamu sepakati dengan C#3 (lihat bagian 8) atau tampilkan keadaan "supplier tanpa metode".
