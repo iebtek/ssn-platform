@@ -70,5 +70,26 @@ select is((select sum(nilai) from fin.pembayaran_faktur where pembayaran_id=(sel
   300::numeric,'Nilai Faktur tercatat utuh');
 select is((select status_wallet from fin.pembayaran where id=(select (hasil->>'id')::uuid from uji where nama='supplier A')),
   'belum_tercatat','Pembayaran menunggu pencatatan Wallet');
+set local role authenticated;
+select pg_temp.pakai('finance');
+select ok(public.boleh_buka_ck() and public.boleh_lihat_harga() and not public.ck_boleh_menulis(),'Finance mendapat baca CK dan harga');
+select lives_ok($$select public.ck_beranda('{}')$$,'Finance membaca Beranda CK');
+select lives_ok($$select public.ck_rekap_stok(current_date,current_date)$$,'Finance membaca Inventori Stok');
+select throws_ok($$select public.ck_simpan_supplier('{}')$$,'42501','AKSES_DITOLAK','Finance tidak menulis Supplier');
+select throws_ok($$select public.ck_simpan_po('{}')$$,'42501','AKSES_DITOLAK','Finance tidak menulis PO');
+select throws_ok($$select public.ck_simpan_faktur('{}')$$,'42501','AKSES_DITOLAK','Finance tidak menulis Faktur');
+select throws_ok($$select public.ck_simpan_opname('{}')$$,'42501','AKSES_DITOLAK','Finance tidak menulis Opname');
+select throws_ok($$select public.ck_simpan_rencana('{}')$$,'42501','AKSES_DITOLAK','Finance tidak menulis Rencana');
+select throws_ok($$select public.ck_simpan_log_masak('{}')$$,'42501','AKSES_DITOLAK','Finance tidak menulis Log');
+select throws_ok($$select public.ck_simpan_penjualan('{}')$$,'42501','AKSES_DITOLAK','Finance tidak menulis Penjualan');
+select throws_ok($$insert into storage.objects(bucket_id,name) values('ck-nota',pg_temp.bukti('finance'))$$,
+  '42501',null,'Finance tidak mengunggah nota CK');
+select is(public.fin_pilihan_bayar(jsonb_build_object('supplier',id))->>'akun_terakhir','contoh-kasir',
+  'Pilihan akun terakhir milik Finance') from uji where nama='supplier A';
+select pg_temp.pakai('inventory');
+select is(public.fin_info_bayar(jsonb_build_object('faktur',id))->>'status_wallet','belum_tercatat',
+  'Inventory dapat membaca informasi Faktur Lunas') from uji where nama='1';
+select throws_ok($$select public.fin_pilihan_bayar('{}')$$,'42501','AKSES_DITOLAK','Inventory tidak membaca pilihan bayar');
+reset role;
 select * from finish();
 rollback;
