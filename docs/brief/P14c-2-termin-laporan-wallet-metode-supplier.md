@@ -22,7 +22,7 @@
 - Kolom `ck.supplier.kategori_wallet` (nama kategori Wallet, bawaan "Bahan Pasar dan Bahan"), dipilih dari daftar kategori Wallet (sebelum tersambung: daftar contoh dari konfigurasi). Dipakai saat pembayaran dicatat ke Wallet (P14c-3). Tidak ada label dan tidak ada penerima di Wallet.
 
 ## 3. Laporan Pembayaran (layar 11)
-- Menu Head Office › Finance › Laporan Pembayaran (grup menu dibuat C#1). Untuk Finance, Manager, Owner.
+- Menu Head Office › Finance › Laporan Pembayaran (grup menu dibuat C#1). Untuk Owner, Manager, Finance, dan **Purchasing (hanya baca)** sesuai PRD (tabel hak) dan catatan mockup layar 11; Inventory tidak. Server menegakkan baca-saja.
 - Daftar pembayaran per tanggal dan supplier: nomor pembayaran, tanggal, supplier, **Metode** (kolom baru; metode aktual yang dipakai), jumlah Faktur, total, oleh siapa, **status Wallet** (Belum tercatat / Tercatat / Gagal + tombol **Coba lagi** yang di tahap ini dinonaktifkan dengan tooltip "tersedia setelah Wallet tersambung"), tautan Lihat bukti.
 - Filter tanggal, supplier, metode, status Wallet; pagination dan tombol Kolom seperti tabel daftar lain. Data dari `fin.pembayaran` (dibuat C#1). Bila belum ada di cabangmu, kerjakan bagian ini **terakhir** dan rebase ke `codex/p14c-1`.
 
