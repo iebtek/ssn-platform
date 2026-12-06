@@ -223,8 +223,7 @@ export function Daftar({
             </TableHeader>
             <TableBody>
               {body.map((d) => {
-                const aksi = aksiDok(jenis, d, kelolaPembelian, finance)
-                  .filter((item) => jenis !== "faktur" || d.status !== "Diterima" || item === "cetak" || item === "wa");
+                const aksi = aksiDok(jenis, d, kelolaPembelian, finance);
                 const adaWA = aksi.includes("wa");
                 const daftarAksi: AksiDok[] = ["lihat", ...aksi];
                 const tindakan = daftarAksi.map((kunci) => ({

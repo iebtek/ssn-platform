@@ -20,3 +20,9 @@ Pengujian memakai Supabase lokal jalur 1 dan data fiktif.
 ## Belum dibuktikan
 
 CI, Staging, perangkat iPhone fisik, kamera perangkat fisik, dan pengiriman ke Wallet sungguhan.
+
+## Tindak lanjut CI 47697165298
+
+- **24 skenario lulus** di Chromium 360/1280 dan WebKit 360. Cakupan mencakup undangan serta pencabutan sesi, dasbor Owner/Manager, posisi bilah setelah memilih Faktur, aksi Hapus/Void/Final pada daftar PO dan Faktur, serta pembayaran tunggal dan gabungan.
+- Penjaga posisi kembali mengukur batas 1 px. Sebelum perbaikan tata letak, jaraknya 16 px di ketiga proyek. Tangkapan terbaru [360 px](qa-screenshot/p14c-1/ci-bilah-360.png) dan [1280 px](qa-screenshot/p14c-1/ci-bilah-1280.png).
+- Typecheck, lint, unit, dan build Webpack lulus. Hasil CI untuk revisi ini masih ditangani PM.

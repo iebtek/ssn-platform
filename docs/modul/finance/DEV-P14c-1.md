@@ -24,3 +24,9 @@ Buka [folder tangkapan banding](qa-screenshot/p14c-1/). Nama berkas mengikuti no
 
 - Saat menggabungkan C#1 dan C#3, pasang kartu Jatuh tempo setelah judul Pembayaran Supplier. Pertahankan aturan menu Faktur dari C#1 dan kolom Jatuh tempo dari C#3 di `purchase-order/daftar.tsx`, serta data keduanya di `purchase-order/data.ts`.
 - Tinjau shell, penataan informasi Faktur, dan tinggi dialog pada tangkapan banding. Bukti saat ini memakai komponen bersama aplikasi dan belum sama piksel dengan mockup.
+
+## Tindak lanjut CI 47697165298
+
+- Daftar pilihan Undangan dan kartu dasbor Owner/Manager kini menguji grup Finance sesuai brief. Tes dasbor juga memeriksa bahwa hanya Owner melihat Pengaturan Wallet.
+- Penjaga bilah Pembayaran Supplier mencentang Faktur Siap dibayar dari respons uji yang tetap, lalu menjalankan pengukuran yang sama. Hasil awal menunjukkan jarak 16 px dari dasar area gulir. Halaman memakai pola Harga Produk, yaitu `formHalaman` selama bilah tampil, agar jarak itu hilang.
+- Menu daftar Faktur memakai daftar aksi berdasarkan peran dan status tanpa filter tambahan yang sebelumnya membuang Void untuk semua Faktur Diterima. Owner, Manager, dan Purchasing tetap dapat melakukan Void dari daftar sebelum Lunas. Draf tetap dapat dihapus dan difinalkan sesuai hak yang ada. Menu Lunas diuji hanya memuat Lihat detail, Cetak, dan Kirim ke WA.
