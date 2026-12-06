@@ -266,12 +266,13 @@ export async function hapusDraf(jenis: Jenis, id: string) {
 
 export type AksiDok = "lihat" | "hapus" | "ubah" | "final" | "void" | "cetak" | "faktur" | "wa";
 
-export function aksiDok(jenis: Jenis, d: Dok, kelola: boolean): AksiDok[] {
-  if (d.status === "Draf") return jenis === "faktur" || kelola ? ["hapus", "ubah", "final"] : [];
+export function aksiDok(jenis: Jenis, d: Dok, kelola: boolean, finance = false): AksiDok[] {
+  if (d.status === "Draf") return !finance && (jenis === "faktur" || kelola) ? ["hapus", "ubah", "final"] : [];
   const cetak: AksiDok[] = d.pencatat === undefined ? [] : ["cetak"];
-  const kirim: AksiDok[] = jenis === "po" && kelola && cetak.length ? ["wa"] : [];
+  const kirim: AksiDok[] = cetak.length && (jenis === "po" ? kelola || finance : d.status === "Diterima") ? ["wa"] : [];
+  if (d.statusBayar === "lunas") return [...cetak, ...kirim];
   if (d.status === "Void") return [...cetak, ...kirim];
-  return [...(kelola ? ["void" as const] : []), ...cetak, ...(jenis === "po" && bisaFaktur(d) ? ["faktur" as const] : []), ...kirim];
+  return [...(kelola ? ["void" as const] : []), ...cetak, ...(jenis === "po" && !finance && bisaFaktur(d) ? ["faktur" as const] : []), ...kirim];
 }
 
 export async function periksaKirimPO(id: string) {

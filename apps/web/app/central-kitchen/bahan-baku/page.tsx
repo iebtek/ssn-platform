@@ -21,7 +21,7 @@ export default function Page() {
   const pemicuImpor = useRef<HTMLButtonElement>(null);
   const owner = akses.status === "aktif" && akses.peran === "owner";
   const kategori = daftar.data?.kategori ?? [];
-  if (edit !== undefined && daftar.data)
+  if (edit !== undefined && daftar.data && !(akses.status === "aktif" && akses.peran === "finance"))
     return (
       <Suspense fallback={<GarisMemuat />}>
         <FormDenganHarga

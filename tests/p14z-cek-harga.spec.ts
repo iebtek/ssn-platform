@@ -81,9 +81,8 @@ test("P14z · tanpa nota dari PO langsung siap, lalu harga masih bisa dikoreksi"
   await banding(page, info, 5);
   const fp = await final(page);
   expect(fp.status_bayar).toBe("siap_bayar");
-  const detail = page.getByRole("region", { name: "Pembayaran faktur" });
-  await expect(detail.getByText("Tanpa nota", { exact: true })).toBeVisible();
-  await detail.getByRole("link", { name: "Cek harga", exact: true }).click();
+  await expect(page.getByText("Tanpa nota", { exact: true }).filter({ visible: true })).toBeVisible();
+  await page.getByRole("button", { name: "Cek harga", exact: true }).click();
   await expect(harga(page, uji.nama)).toHaveValue("8.000");
   await expect(tombol(page, "Lihat Faktur")).toBeVisible();
   await harga(page, uji.nama).fill("8500");
@@ -164,8 +163,7 @@ test("P14z · tanpa PO perlu dicek dan muncul pada filter Tanpa nota", async ({ 
     return fp;
   });
   await test.step("Periksa dan pakai kembali harga Faktur", async () => {
-    const detail = page.getByRole("region", { name: "Pembayaran faktur" });
-    await detail.getByRole("link", { name: "Cek harga", exact: true }).click();
+    await page.getByRole("button", { name: "Cek harga", exact: true }).click();
     await expect(page.getByText("Alasan: Belanja pasar uji", { exact: true })).toBeVisible();
     await expect(harga(page, uji.nama)).toHaveValue("9.000");
     await harga(page, uji.nama).fill("8500");
