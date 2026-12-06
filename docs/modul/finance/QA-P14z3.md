@@ -30,3 +30,16 @@ Tangkapan terang 360 dan 1280 px ada di `qa-screenshot/p14z3/` dengan nama `sesu
 Playwright lulus **36/36** pada Chromium 360, Chromium 1280, dan WebKit 360 dengan satu worker. Cakupan mencakup seluruh spec P14z, P14z2, dan P14z3. Typecheck, lint, unit, dan build Webpack hasil merge lulus.
 
 Seluruh **1.561 asersi SQL** lulus di database bersih jalur 1. Putaran awal pada database yang dipakai berulang menemukan satu hitungan P13e terpengaruh dokumen fixture lama. Pengulangan memakai stack lokal baru pada port yang sama untuk menjaga data uji Owner. Kedua stack sudah dimatikan.
+
+## Diagnosis WebKit CI 47623583746
+
+| Pengujian jalur 1 | Hasil |
+| --- | --- |
+| P14z3 sebelum revisi, WebKit 360, tiga ulangan | 6/6 lulus tanpa penundaan. |
+| Build main `f223068`, WebKit 360, DB jalur 1 yang sama | 2/2 lulus tanpa penundaan. |
+| Build main, satu permintaan ditahan 6 detik per skenario | 0/2. Kedua tes mereproduksi “Memuat dokumen…” dengan locator yang sama seperti CI. Permintaan yang ditahan adalah baris PO untuk P11o dan saldo bahan saat buka Ubah untuk P3. |
+| Build P14z3 dengan tes yang menunggu layar siap, penundaan yang sama | 2/2 lulus, termasuk alur Inventori setelah penjualan. |
+
+Penundaan hanya dipakai pada salinan sementara untuk diagnosis. Temuan mengonfirmasi bahwa asersi awal dapat habis waktu sebelum dua layar siap, termasuk pada kode main. Semula tidak ada trace CI untuk menentukan aksi persis yang tertunda pada retry P11o. Uji lokal terpisah memang melihat pencarian Inventori kosong setelah pengisian lama, sehingga skenario yang sama memakai helper pengetikan yang sudah ada.
+
+Hasil akhir tanpa penundaan lulus **6/6** di WebKit 360 (tiga ulangan per skenario, satu worker) dan **2/2** di Chromium 360. Typecheck, lint, unit, dan build Webpack lulus. Putaran diagnosis ini mengubah tes dan catatan saja, jadi bukti memakai log dan snapshot kegagalan. CI setelah push, Staging, dan iPhone fisik belum diverifikasi.

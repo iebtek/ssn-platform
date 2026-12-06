@@ -1,4 +1,5 @@
 import { klikAksiBilah, periksaAksiBilah } from "./bilah-aksi";
+import { cariBarang } from "./inventori-stok-fixture";
 import { lampirkanNotaUji } from "./p14b-nota-fixture";
 import { cariDaftarLog, bukaBarisLog } from "./siap-daftar-log";
 import { expect, test } from "@playwright/test";
@@ -69,7 +70,9 @@ for (const peran of peranAlur) test(
     async function bukaStok(nama: string, id: string, saldo: string) {
       const daftar = ck + "inventori-stok/";
       await page.goto(daftar);
-      await isi("Cari barang").fill(nama);
+      const tabel = page.getByRole("table", { name: "Inventori Stok", exact: true });
+      await tabel.and(page.locator("table:not([aria-busy=true])")).waitFor();
+      await cariBarang(isi("Cari barang"), nama);
       await tombol("Lihat stok " + nama).click();
       await expect(page).toHaveURL(daftar + "?stok=" + id);
       await expect(page.locator("dt").filter({ hasText: /^Stok sekarang$/ }).locator("..").locator("dd p").first()).toHaveText(saldo);
@@ -82,6 +85,7 @@ for (const peran of peranAlur) test(
       if (peran === "inventory") {
         const po = await f.buatPOSebagaiPurchasing();
         await page.goto(ck + "purchase-order/?id=" + po.id);
+        await page.getByRole("table", { name: "Barang Dipesan", exact: true }).waitFor();
         await expect(tombol("Cetak")).toBeEnabled();
         await expect(tombol("Void")).toHaveCount(0);
       } else {
@@ -186,7 +190,9 @@ for (const peran of peranAlur) test(
     const setelahProduksi = await test.step("Rencana → masak → dua kemasan, Tidak layak, Log selesai", async () => {
       const rencanaId = f.siapkanRencana(kecil, besar);
       await page.goto(ck + "rencana-produksi/");
-      await isi("Cari tanggal atau produk").fill(f.nama);
+      await tombol("Buat Rencana").waitFor();
+      await expect(tombol("Buat Rencana")).toBeEnabled();
+      await cariBarang(isi("Cari tanggal atau produk"), f.nama);
       const baris = page.getByRole("table", { name: "Rencana Produksi" }).getByRole("row").filter({ hasText: f.nama });
       const hariTampil = new Intl.DateTimeFormat("id-ID", {
         day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC",
