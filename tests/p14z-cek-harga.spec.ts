@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { aksesProduksi, hariProduksi } from "./fixture-produksi-db";
+import { dataFotoNotaUji } from "./p14b-nota-fixture";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
 import { ukurBilah } from "./p14z-bilah";
 import type { RincianCekNota } from "../apps/web/app/central-kitchen/faktur-pembelian/data-nota";
@@ -43,7 +44,7 @@ async function fixtureDasar() {
     rpc<string>("ck_simpan_supplier", { nama: namaSupplier, telepon: "uji" }),
     rpc<string>("ck_simpan_bahan", { nama, sku: "P14Z-" + kode, satuan: [{ satuan: "kg", konversi_ke_dasar: 1 }] }),
   ]);
-  return { nama, namaSupplier, supplier, bahan, rpc };
+  return { nama, namaSupplier, supplier, bahan, rpc, token: sesi.access_token };
 }
 
 async function fixture() {
@@ -181,14 +182,30 @@ test("P14z · tanpa PO perlu dicek dan muncul pada filter Tanpa nota", async ({ 
     await expect(page.getByRole("status").filter({ hasText: "Harga Faktur tersimpan" })).toBeVisible();
     await expect(harga(page, uji.nama)).toHaveValue("9.000");
   });
-  await test.step("Cari nomor Faktur dan terapkan filter Tanpa nota", async () => {
+  await test.step("Bandingkan dua Faktur sebelum dan sesudah filter Tanpa nota", async () => {
+    const pembanding = await uji.rpc<{ nomor: string; status_bayar: string }>("ck_simpan_faktur", {
+      tanggal: hariProduksi, supplier_id: uji.supplier,
+      baris: [{ bahan_id: uji.bahan, satuan: "kg", qty: 1, harga_satuan: 9000 }],
+      ...await dataFotoNotaUji(uji.token),
+    });
+    expect(pembanding.status_bayar).toBe("menunggu_baca");
     await page.goto(daftar);
-    await page.getByRole("textbox", { name: "Cari dokumen", exact: true }).fill(fp.nomor);
+    const tabel = page.getByRole("table", { name: "Faktur Pembelian", exact: true });
+    await expect(tabel).not.toHaveAttribute("aria-busy", "true");
+    await page.getByRole("textbox", { name: "Cari dokumen", exact: true }).fill(uji.namaSupplier);
+    const barisFaktur = (nomor: string) => tabel.getByRole("row").filter({
+      has: page.getByRole("cell", { name: nomor, exact: true }),
+    });
+    const tanpaNota = barisFaktur(fp.nomor);
+    const denganNota = barisFaktur(pembanding.nomor);
+    await expect(tanpaNota.getByText("Tanpa nota", { exact: true })).toBeVisible();
+    await expect(denganNota).toBeVisible();
+    await expect(denganNota.getByText("Tanpa nota", { exact: true })).toHaveCount(0);
     const filter = tombol(page, "Tanpa nota");
     await filter.click();
     await expect(filter).toHaveAttribute("aria-pressed", "true");
-    const tabel = page.getByRole("table", { name: "Faktur Pembelian" });
-    await expect(tabel.getByRole("row").filter({ hasText: fp.nomor }).getByText("Tanpa nota", { exact: true })).toBeVisible();
+    await expect(tanpaNota.getByText("Tanpa nota", { exact: true })).toBeVisible();
+    await expect(denganNota).toHaveCount(0);
     await expect(page.getByText(/Tanpa nota · /)).toHaveCount(0);
     await banding(page, info, 7);
   });

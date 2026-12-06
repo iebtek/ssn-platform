@@ -193,11 +193,15 @@ for (const peran of peranAlur) test(
         day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC",
       }).format(new Date(f.hari + "T00:00:00Z"));
       const namaAksi = "Lihat rencana " + hariTampil;
-      const tabel = page.getByRole("table", { name: "Rencana Produksi" });
+      const tabel = page.getByRole("table", { name: "Rencana Produksi", exact: true })
+        .and(page.locator('table:not([aria-busy="true"])'));
       const baris = tabel.getByRole("row").filter({ hasText: f.nama, has: tombol(namaAksi) });
       await test.step("Cari produk dan tunggu baris Rencana hari ini", async () => {
-        await isi("Cari tanggal atau produk").fill(f.nama);
-        await expect(baris).toBeVisible();
+        await tabel.waitFor({ state: "visible" });
+        const cari = isi("Cari tanggal atau produk");
+        await cari.fill(f.nama);
+        await expect(cari).toHaveValue(f.nama);
+        await baris.waitFor({ state: "visible" });
       });
       await test.step("Buka detail dari baris Rencana yang ditemukan", () =>
         baris.getByRole("button", { name: namaAksi, exact: true }).click());

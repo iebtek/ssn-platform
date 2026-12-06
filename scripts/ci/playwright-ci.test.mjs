@@ -35,7 +35,7 @@ test("durasi menjumlahkan percobaan, membedakan profil dan mengambil paling bany
     titlePath: () => ["", profil, file, "Grup", judul],
     parent: { project: () => ({ name: profil }) },
     location: { file: join("/repo", "tests", file), line: 1, column: 1 },
-    results: results.map(([status, duration]) => ({ status, duration })),
+    results: results.map(([status, duration]) => ({ status, duration, steps: [] })),
   });
   const data = [
     kasus("Sama", "webkit-360", [["timedOut", 120000], ["passed", 1500]]),
@@ -67,4 +67,31 @@ test("pengulangan dari lokasi yang sama dijumlahkan per profil", () => {
   };
   const laporan = ringkasanDurasi([item, { ...item, results: [{ status: "passed", duration: 2750 }] }], "/repo");
   assert.match(laporan, /\| webkit-360 \| tests\/a.spec.ts \| Alur \| 4.00 \| 2 \|/);
+});
+
+test("percobaan yang dilewati setelah menjalankan langkah tetap dihitung", () => {
+  const item = {
+    titlePath: () => ["", "webkit-360", "a.spec.ts", "Dilewati saat berjalan"],
+    parent: { project: () => ({ name: "webkit-360" }) },
+    location: { file: join("/repo", "tests", "a.spec.ts"), line: 2, column: 1 },
+    results: [
+      { status: "skipped", duration: 700, steps: [{ category: "hook" }] },
+      { status: "skipped", duration: 2100, steps: [{ category: "hook" }, { category: "test.step" }] },
+    ],
+  };
+  assert.match(ringkasanDurasi([item], "/repo"), /Dilewati saat berjalan \| 2.10 \| 1 \|/);
+});
+
+test("grup dan judul yang berbeda tetap terpisah meski teks tampil sama", () => {
+  const kasus = (jalurJudul, duration) => ({
+    titlePath: () => ["", "webkit-360", "a.spec.ts", ...jalurJudul],
+    parent: { project: () => ({ name: "webkit-360" }) },
+    location: { file: join("/repo", "tests", "a.spec.ts"), line: 2, column: 1 },
+    results: [{ status: "passed", duration }],
+  });
+  const data = [kasus(["Grup › Anak", "Alur"], 1500), kasus(["Grup", "Anak › Alur"], 2500)];
+  const laporan = ringkasanDurasi(data, "/repo");
+  assert.equal(ringkasanDurasi(data.toReversed(), "/repo"), laporan);
+  assert.match(laporan, /Grup › "Anak › Alur" \| 2.50 \| 1 \|/);
+  assert.match(laporan, /"Grup › Anak" › Alur \| 1.50 \| 1 \|/);
 });

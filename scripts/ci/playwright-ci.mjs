@@ -29,12 +29,15 @@ export function ringkasanFlaky(tes, direktori) {
 export function ringkasanDurasi(tes, direktori) {
   const kasus = new Map();
   for (const item of tes) {
-    const percobaan = item.results.filter(({ status }) => status !== "skipped");
+    // Hook saja juga bisa tercatat ketika badan tes dilewati.
+    const percobaan = item.results.filter(({ status, steps }) =>
+      status !== "skipped" || steps.some(({ category }) => category !== "hook"));
     if (!percobaan.length) continue;
     const profil = item.parent.project()?.name ?? "";
     const berkas = relative(direktori, item.location.file).split(sep).join("/");
-    const judul = item.titlePath().slice(3).join(" › ");
-    const kunci = JSON.stringify([profil, berkas, judul, item.location.line, item.location.column]);
+    const jalurJudul = item.titlePath().slice(3);
+    const kunci = JSON.stringify([profil, berkas, jalurJudul, item.location.line, item.location.column]);
+    const judul = jalurJudul.map((bagian) => bagian.includes(" › ") ? JSON.stringify(bagian) : bagian).join(" › ");
     const baris = kasus.get(kunci) ?? { profil, berkas, judul, durasi: 0, jumlah: 0 };
     for (const hasil of percobaan) baris.durasi += hasil.duration;
     baris.jumlah += percobaan.length;
