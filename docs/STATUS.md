@@ -9,7 +9,7 @@
 - Penyebab revisi 4 jam (log CI): antrean runner 74–107 mnt + uji browser 38–52 mnt saat laptop ramai.
 - **C#2 → P17** (`codex/p17`, `.worktrees/p4`): batas waktu CI 35 mnt, runner GitHub sebagai cadangan ke-3 (sakelar `CI_LIMPAH`, batas 1.500 mnt/bulan, butuh secret `RUNNER_STATUS_TOKEN` dari Owner), sebab uji browser lambat. C#1/C#3: P14c-1/P14c-2 menunggu cek mockup Owner.
 - **P17b** (panel: baris Runner 3 GitHub): Owner 1A–3A, pratinjau OK (`docs/brief/referensi-runner3/pratinjau-runner3.html`). Tertahan sampai P17 membuktikan GitHub mau menjalankan job; menit dibaca lewat `gh` dengan scope `user` (Owner jalankan `gh auth refresh -h github.com -s user` saat P17b mulai).
-- **Daftar temuan kecil (tampungan):** belum ada.
+- **Tampungan temuan kecil:** `docs/brief/kumpulan-bug.md` (saat ini 1 temuan: teks "Menyiapkan dialog WhatsApp…" di detail PO).
 
 ## Serah terima sesi PM (29 Nov 2026, ±16.50 WIB)
 - ✅ Digabung ke `main` (CI cabang hijau, urutan serah terima 14.40): `p8e3b`, `p8g1` (+ perbaikan axe label tombol Status), `p8e1`, `p8g2` (berisi p8e2), `p8g3` (berisi P8f). Migrasi Staging hijau sampai `ck.pembeli`. CI `main` hijau di `93c41a6`.

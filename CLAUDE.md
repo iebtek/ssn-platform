@@ -62,7 +62,7 @@
 **Tetap tanya Owner**: tugas baru, aturan bisnis, tampilan/UI, biaya, gabung ke `main` cabang yang mengubah `apps/`, dan rilis Prod.
 
 **Alur revisi bug** (owner 6 Des 2026, supaya tidak bolak-balik CI):
-- PM memilah tiap temuan Owner: **penghalang** (tidak bisa simpan, data salah, layar error) langsung dikirim ke agent; **kecil** (teks, jarak, warna, urutan) ditampung dulu di daftar sementara di chat dan `docs/STATUS.md`. Owner menulis "urgent" untuk memaksa langsung dikerjakan.
+- PM memilah tiap temuan Owner: **penghalang** (tidak bisa simpan, data salah, layar error) langsung dikirim ke agent; **kecil** (teks, jarak, warna, urutan) ditampung dulu di `docs/brief/kumpulan-bug.md` (satu bagian per temuan: cara melihat, hasil diminta, acuan kode, gambar di `docs/modul/<modul>/referensi-kumpulan-bug/`). Owner menulis "urgent" untuk memaksa langsung dikerjakan.
 - Owner mengirim temuan ke chat apa adanya. Begitu Owner bilang **"selesai tes"**, PM menjadikan semua temuan kecil satu brief revisi **per modul**, dibagi ke agent yang menganggur (paralel), satu kali CI per cabang, satu kali naik Staging.
 - CI cabang dijalankan begitu agent push (lihat wewenang). CI berjalan di runner laptop; runner GitHub hanya cadangan saat 2 runner laptop sibuk (brief P17).
 
