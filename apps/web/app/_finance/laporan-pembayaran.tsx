@@ -6,7 +6,7 @@ import { db } from "@ssn/db";
 import { labelPeran, type Peran } from "@ssn/domain/peran";
 import { Dialog, DialogContent, DialogTitle } from "@ssn/ui/components/dialog";
 import { Button } from "@ssn/ui/components/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@ssn/ui/components/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@ssn/ui/components/tooltip";
 import { Input } from "../gaya/b/_ui/input";
 import { useAkses } from "../masuk/sesi";
 import { TabelCK, judulHalaman } from "../central-kitchen/_bersama/tabel";
@@ -59,7 +59,7 @@ function Laporan({ hanyaBaca }: { hanyaBaca: boolean }) {
     } catch { aturGagalBukti(jalur); }
   }
   const belum = dalamPeriode.filter((r) => r.status_wallet !== "tercatat").length;
-  return <section className="flex min-h-0 flex-1 flex-col gap-4">
+  return <TooltipProvider><section className="flex min-h-0 flex-1 flex-col gap-4">
     <header><h1 className={judulHalaman}>Laporan Pembayaran</h1>
       <p className="text-muted-foreground">Pembayaran supplier yang sudah disimpan</p></header>
     <KartuRingkasHariIni kunci="laporan-pembayaran" judul="Dibayar" ikon={<Wallet />}
@@ -104,7 +104,7 @@ function Laporan({ hanyaBaca }: { hanyaBaca: boolean }) {
             onClick={() => void bukaBukti(r.bukti)}>Lihat bukti</button>,
         ] };
       })} />
-  </section>;
+  </section></TooltipProvider>;
 }
 
 export default function LaporanPembayaran() {

@@ -1,12 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { CircleCheck, Link2Off, TriangleAlert, Wallet } from "lucide-react";
+import { CircleCheck, Link2Off, TriangleAlert } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { useAkses } from "../masuk/sesi";
 import { Card } from "../gaya/b/_ui/card";
 import { Input } from "../gaya/b/_ui/input";
-import { KartuRingkasHariIni } from "../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 import { GarisMemuat, GalatMuat, useMuatDaftar } from "../central-kitchen/_bersama/muat";
 import { PesanInduk, Isian } from "../central-kitchen/_bersama/induk";
 import { kartuIsian } from "../central-kitchen/_bersama/kartu-catatan";
@@ -20,6 +19,7 @@ type Pengaturan = {
 };
 const muat = () => rpcPembayaran<Pengaturan>("fin_pengaturan_wallet");
 const status = { belum: "Belum tersambung", terputus: "Terputus", tersambung: "Tersambung" };
+const tanggalWIB = new Intl.DateTimeFormat("id-ID", { dateStyle: "short", timeZone: "Asia/Jakarta" });
 const keadaan = [
   { kunci: "belum", ikon: Link2Off, teks: "Pembayaran tetap disimpan dan Faktur menjadi Lunas. Laporan menampilkan Belum tercatat." },
   { kunci: "tersambung", ikon: CircleCheck, teks: "Token sudah disimpan. Pencatatan otomatis akan tersedia setelah integrasi Wallet dipasang." },
@@ -52,20 +52,23 @@ function FormWallet({ data, segarkan }: { data: Pengaturan; segarkan: () => void
       aturGalat("Pengaturan Wallet belum tersimpan. Coba lagi.");
     } finally { aturSibuk(false); }
   }
+  const IkonStatus = data.status === "tersambung" ? CircleCheck : data.status === "terputus" ? TriangleAlert : Link2Off;
   return <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.75fr)]">
     <form className="grid min-w-0 gap-4" onSubmit={(e) => {
       e.preventDefault();
       void simpan("simpan", e.currentTarget);
     }}>
-      <KartuRingkasHariIni kunci="pengaturan-wallet" judul="Sambungan Wallet" ikon={<Wallet />}
-        nilai={0} satuan="" segmen={[]} kosong={<p role="status" className="mt-1 font-semibold">{status[data.status]}</p>} />
       <Card className={kartuIsian}>
-        <h2 className="font-semibold">Cara menyambungkan</h2>
+        <div role="status" className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="inline-flex items-center gap-1 rounded-md border bg-card px-2 py-1 font-medium">
+            <IkonStatus aria-hidden className="size-4" />{status[data.status]}
+          </span>
+          {data.status === "terputus" && data.terputus_pada &&
+            <span className="text-muted-foreground">Sejak {tanggalWIB.format(new Date(data.terputus_pada))}</span>}
+        </div>
         <ol className="grid list-decimal gap-3 pl-5 marker:font-semibold">
           {langkah.map((teks) => <li key={teks}>{teks}</li>)}
         </ol>
-      </Card>
-      <Card className={kartuIsian}>
         <h2 className="font-semibold">Akun yang boleh dipakai untuk pembayaran supplier</h2>
         <div className="grid gap-2">
           {data.akun.map((a) => <label key={a.id} className="inline-flex w-fit items-center gap-2 py-1">
@@ -77,8 +80,6 @@ function FormWallet({ data, segarkan }: { data: Pengaturan; segarkan: () => void
           </label>)}
         </div>
         <p className="text-sm text-muted-foreground">Hanya akun bercentang yang muncul di dialog Bayar. Semua metode dicatat di Wallet sebagai Transfer.</p>
-      </Card>
-      <Card className={kartuIsian}>
         <Isian label="Token Wallet">
           <Input type="password" name="token" autoComplete="off" maxLength={4096} disabled={sibuk}
             placeholder={data.ada_token ? "••••••••" : "Tempel token dari Wallet di sini"} />

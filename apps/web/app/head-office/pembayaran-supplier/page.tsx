@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { KartuJatuhTempo } from "../../_finance/kartu-jatuh-tempo";
 import { useEffect, useState } from "react";
 import { Wallet } from "lucide-react";
 import { Input } from "../../gaya/b/_ui/input";
@@ -97,6 +98,7 @@ export default function PembayaranSupplier() {
       <h1 className="text-2xl font-bold tracking-tight">Pembayaran Supplier</h1>
       <p className="text-muted-foreground">Faktur yang harganya sudah dicek, siap dibayar</p>
     </div>
+    {data && <KartuJatuhTempo faktur={siap} />}
     {pesan && <p role="status" className="rounded-lg border border-green-300 bg-green-50 p-3 text-sm text-green-900 dark:border-green-900 dark:bg-green-950 dark:text-green-200">{pesan}</p>}
     {wallet && <Card className="flex-row items-start gap-3 p-3 text-sm">
       <Wallet aria-hidden className="size-5 shrink-0 text-muted-foreground" />
