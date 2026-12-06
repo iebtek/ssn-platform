@@ -1,4 +1,5 @@
 "use client";
+import { useFinanceBacaSaja } from "./finance-baca-saja";
 import { cloneElement, isValidElement, useId, useRef, useEffect, useState, type ReactNode } from "react";
 import { TombolAksi, ikonAksi } from "./tombol-aksi";
 import { Button } from "@ssn/ui/components/button";
@@ -204,6 +205,7 @@ export function DaftarInduk<T extends Baris>(p: {
   aksi?: ReactNode;
   pesan?: string;
 }) {
+  const finance = useFinanceBacaSaja();
   const [cari, setCari] = useState(""),
     [status, setStatus] = useState<string[]>([]),
     [kategori, setKategori] = useState<string[]>([]);
@@ -248,12 +250,12 @@ export function DaftarInduk<T extends Baris>(p: {
               : "Satuan dan persediaan bahan Central Kitchen")}
           </p>}
         </div>
-        <div className="flex flex-wrap gap-2">
+        {!finance && <div className="flex flex-wrap gap-2">
           {p.aksi}
           <TombolAksi aksi="tambah" utama disabled={!p.rows || !!p.error} onClick={() => p.edit(null)}>
             {p.labelBuat ?? "Buat " + p.judul.toLowerCase()}
           </TombolAksi>
-        </div>
+        </div>}
       </header>
       {(pesan || p.pesan) && <PesanInduk>{pesan || p.pesan}</PesanInduk>}
       <TabelCK
@@ -323,7 +325,7 @@ export function DaftarInduk<T extends Baris>(p: {
           sel: p
             .sel(r)
             .map((v, i) => (p.kolom[i] === "Status" ? <Status key={p.kolom[i]} nilai={String(v)} /> : v)),
-          aksi: (
+          aksi: !finance && (
             <AksiBaris
               nama={r.nama}
               jumlahMaks={p.hapus ? 2 : 1}

@@ -227,7 +227,7 @@ test("P14z3 · Faktur beda satuan, isi aktual, dan cek harga per satuan", async 
     const bayar = cek.getByRole("region", { name: "Pembayaran faktur" });
     await expect(bayar.getByText("Siap dibayar", { exact: true })).toBeVisible();
     await expect(cek.getByRole("region", { name: "Ringkasan", exact: true }).locator("output")).toHaveText("Rp288.000");
-    await bayar.getByRole("link", { name: "Cek harga", exact: true }).click();
+    await cek.getByRole("button", { name: "Cek harga", exact: true }).click();
     await expect(cek).toHaveURL(faktur + "?cek=" + id);
     await expect(harga(telur)).toHaveValue("26.000");
     await expect(total).toHaveText("Rp288.000");

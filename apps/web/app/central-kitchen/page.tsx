@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { formatNumber, ringkasJadwalOpname } from "@ssn/domain";
 import { CircleDashed, CircleMinus } from "lucide-react";
 import { Badge } from "../gaya/b/_ui/badge";
+import { useFinanceBacaSaja } from "./_bersama/finance-baca-saja";
 import { supplierCK } from "./_bersama/master-ck";
 import { panaskanCacheDaftar } from "./_bersama/cache-ck";
 import { GarisMemuat, useMuatDaftar } from "./_bersama/muat";
@@ -26,6 +27,7 @@ function DrafOpname() {
 function Tindakan({ data, hari, status }: {
   data?: DataBeranda; hari: string; status: CobaDataBeranda;
 }) {
+  const finance = useFinanceBacaSaja();
   const { rencana, kurang, belumDikemas } = data?.produksi ?? produksiKosong;
   const opname = data && susunOpname(data);
   const kurangRencana = new Set(kurang.map((b) => b.id));
@@ -73,7 +75,7 @@ function Tindakan({ data, hari, status }: {
             })) },
           ]} />
         {opname ? <Daftar judul="Opname hari ini" catatan={`${opname.hitung.sudah} dari ${opname.hitung.target} sudah diopname · sesuai jadwal di Bahan Baku dan Acuan Produksi`} lebar="sempit"
-          tautan={[["Mulai Stok Opname", "stok-opname"]]} grup={[
+          tautan={[[finance ? "Buka Stok Opname" : "Mulai Stok Opname", "stok-opname"]]} grup={[
             { baris: opname.target.map((b) => ({
               id: b.id, nama: b.nama,
               catatan: ringkasJadwalOpname(b.jadwal) + (b.status === "sudah" && b.nomor ? " · " + b.nomor

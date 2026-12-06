@@ -97,6 +97,7 @@ test(
       "Logistik",
       "Inventory",
       "Purchasing",
+      "Finance",
     ]);
     await axe(page);
     await bukti(page, info, "undang");

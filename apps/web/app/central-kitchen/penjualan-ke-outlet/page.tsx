@@ -187,6 +187,7 @@ export default function Penjualan() {
   const masterPembeli = useMuatDaftar(daftarPembeli, "pembeli");
   const pembeliAktif = (masterPembeli.data ?? []).filter((p) => p.status === "aktif");
   const akses = useAkses();
+  const finance = akses.status === "aktif" && akses.peran === "finance";
   const bolehUbahHarga = akses.status === "aktif" && bolehUbahHargaBaris(akses.peran);
   const [nota, setNota] = useState<Nota>();
   const [edit, setEdit] = useState(false);
@@ -541,14 +542,14 @@ export default function Penjualan() {
             if (nota.id) void proses(async () => buka(await bacaNota(nota.id!))); else buka();
           } },
           { aksi: "draf", label: "Simpan Draf", disabled: sibuk, jalankan: () => simpan(true) },
-        ] : nota.status === "Draf" ? [
+        ] : nota.status === "Draf" && !finance ? [
           { aksi: "hapus", label: "Hapus", merusak: true, jalankan: () => setAksi("hapus") },
           { aksi: "ubah", label: "Ubah", jalankan: () => buka(nota, true) },
         ] : nota.status === "Final" ? [
-          { aksi: "void", label: "Void", merusak: true, jalankan: () => { setAlasan(""); setAksi("void"); } },
+          !finance && { aksi: "void", label: "Void", merusak: true, jalankan: () => { setAlasan(""); setAksi("void"); } },
           { aksi: "wa", label: "Kirim ke WA", jalankan: () => setAksi("wa") },
         ] : []}
-        utama={edit || nota.status === "Draf"
+        utama={!finance && (edit || nota.status === "Draf")
           ? <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={finalkan}>Simpan Final</TombolAksi>
           : nota.status === "Final" && <TombolAksi aksi="cetak" utama onClick={() => setAksi("cetak")}>Cetak</TombolAksi>} />
       {pilih && <PilihBarang katalog={bahan} nilai={nota.baris.map((r) => r.barang)} tutup={() => setPilih(false)} terapkan={(pilihan) => {
@@ -570,9 +571,9 @@ export default function Penjualan() {
     <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="grid gap-1"><h1 className={judulHalaman}>{judul}</h1></div>
-        <TombolAksi aksi="tambah" utama disabled={sibuk || bahan.menyegarkan} onClick={() => buka({
+        {!finance && <TombolAksi aksi="tambah" utama disabled={sibuk || bahan.menyegarkan} onClick={() => buka({
           nomor: "", pembeli: "", tanggal: hari, pencatat: akses.status === "aktif" ? labelPeran[akses.peran] : "Central Kitchen", baris: [], catatan: "", status: "Draf", riwayat: [],
-        }, true)}>Buat dokumen</TombolAksi>
+        }, true)}>Buat dokumen</TombolAksi>}
       </header>
       {umpan}
       {dataNota.galat && <GalatMuat galat="Nota Penjualan belum bisa dimuat." coba={dataNota.segarkan} ulangGalatBiasa />}
@@ -588,14 +589,14 @@ export default function Penjualan() {
           const detail = { nama: "Lihat detail", ikon: ikonAksi.lihat, jalankan: () => bukaDaftar(d) };
           return {
             id: d.nomor, sel: [d.nomor, d.tanggal.split("-").reverse().join("/"), d.pembeli, formatNumber(d.totalBarang), formatRupiah(d.total), <Status key="status" nilai={d.status} />],
-            aksi: <AksiBaris nama={d.nomor} jumlahMaks={d.status === "Void" ? 1 : 4} tindakan={d.status === "Draf" ? [
+            aksi: <AksiBaris nama={d.nomor} jumlahMaks={d.status === "Void" || finance && d.status === "Draf" ? 1 : 4} tindakan={d.status === "Draf" && !finance ? [
               detail,
               { nama: "Hapus", ikon: ikonAksi.hapus, jalankan: () => konfirmasiDaftar(d, "hapus") },
               { nama: "Ubah", ikon: ikonAksi.ubah, jalankan: () => bukaDaftar(d, true) },
               { nama: "Simpan Final", ikon: ikonAksi.simpan, jalankan: () => konfirmasiDaftar(d, "final") },
             ] : d.status === "Final" ? [
               detail,
-              { nama: "Void", ikon: ikonAksi.void, jalankan: () => konfirmasiDaftar(d, "void") },
+              ...(!finance ? [{ nama: "Void", ikon: ikonAksi.void, jalankan: () => konfirmasiDaftar(d, "void") }] : []),
               { nama: "Cetak", ikon: ikonAksi.cetak, jalankan: () => konfirmasiDaftar(d, "cetak") },
               { nama: "Kirim ke WA", ikon: ikonAksi.wa, jalankan: () => konfirmasiDaftar(d, "wa") },
             ] : [detail]} />,

@@ -82,6 +82,22 @@ async function buka(page: Page, path: string) {
     await tombol(page, "Lihat detail Karyawan Uji").click();
     return;
   }
+  if (path === "/head-office/pembayaran-supplier/") {
+    const nomor = "FP-UJI-BILAH";
+    await page.route("**/rest/v1/ck_faktur?**", (route) => route.fulfill({ json: [{
+      id: kode, nomor, tanggal: "2026-12-05", dibuat_pada: tanggal, status: "Diterima",
+      status_bayar: "siap_bayar", supplier_id: kode, total: 15000,
+    }] }));
+    await page.route("**/rest/v1/ck_supplier?**", (route) => route.fulfill({ json: [{
+      id: kode, nama: "Supplier Uji Bilah", status: "aktif",
+    }] }));
+    await rpc(page, "fin_ringkasan_wallet", { tersambung: false, menunggu: 0 });
+    await page.goto(path);
+    await expect(utama(page)).toHaveCount(0);
+    await page.getByRole("checkbox", { name: "Pilih " + nomor, exact: true }).check();
+    await expect(utama(page).getByRole("button", { name: "Bayar", exact: true })).toBeEnabled();
+    return;
+  }
   if (path === "/central-kitchen/harga-produk/") {
     const { access_token } = await sesiUji("qa-p14z-bilah", "owner", true);
     const { rpc: buat } = aksesProduksi(access_token);
@@ -103,7 +119,8 @@ async function buka(page: Page, path: string) {
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 for (const path of daftar) {
   test("Bilah menempel · " + path, async ({ page, browserName }) => {
-    test.skip(browserName !== "chromium", "Penjaga ukuran memakai Chromium 360 dan 1280.");
+    test.skip(browserName !== "chromium" && path !== "/head-office/pembayaran-supplier/",
+      "Penjaga ukuran rute lain memakai Chromium 360 dan 1280.");
     await buka(page, path);
     if (path === "/gaya/") {
       await expect(page.getByRole("region", { name: "Tombol bawah" }).getByRole("button", { name: "Batal" })).toBeVisible();

@@ -26,7 +26,7 @@ create function pg_temp.hook(n text, provider text) returns jsonb language sql a
 $$;
 insert into public.undangan (alamat,peran)
   select upper(pg_temp.alamat(r::text)),r from unnest(enum_range(null::public.peran)) r;
-select is((select count(*) from public.undangan where alamat = lower(alamat)),7::bigint,'alamat disimpan huruf kecil');
+select is((select count(*) from public.undangan where alamat = lower(alamat)),cardinality(enum_range(null::public.peran))::bigint,'alamat disimpan huruf kecil');
 select throws_ok($$insert into public.undangan(alamat,peran) values (upper(pg_temp.alamat('owner')),'hrd')$$,'23505',null,'alamat unik');
 select is(pg_temp.hook('baru','google') #>> '{error,message}', 'BELUM_DIUNDANG','hook menolak akun non-Gmail tanpa undangan');
 select is(pg_temp.hook('owner','email') #>> '{error,message}', 'BELUM_DIUNDANG','hook memerlukan Google');
@@ -55,9 +55,9 @@ create function pg_temp.cek_peran(r public.peran) returns setof text language pl
 begin
   perform set_config('request.jwt.claim.sub',pg_temp.uid(r::text)::text,true);
   return next is(public.peran_saya(), r, r || ' mendapatkan peran dari undangan');
-  return next is(public.boleh_lihat_harga(),r in ('owner','manager','inventory','purchasing'),r || ' hak harga sesuai');
+  return next is(public.boleh_lihat_harga(),r in ('owner','manager','inventory','purchasing','finance'),r || ' hak harga sesuai');
   return next is((select array_agg(id) from public.profil),array[pg_temp.uid(r::text)],r || ' hanya membaca profil sendiri');
-  return next is((select count(*) from public.undangan),case when r='owner' then 7 else 0 end::bigint,r || ' visibilitas undangan');
+  return next is((select count(*) from public.undangan),case when r='owner' then cardinality(enum_range(null::public.peran)) else 0 end::bigint,r || ' visibilitas undangan');
   if r <> 'owner' then
     return next throws_ok($q$insert into public.undangan(alamat,peran) values(pg_temp.alamat('lain'),'owner')$q$,'42501',null,r || ' tidak dapat mengundang');
     return next is_empty($q$update public.undangan set peran='owner' returning id$q$,r || ' tidak dapat mengganti peran');
@@ -102,7 +102,7 @@ select set_config('request.jwt.claim.sub',pg_temp.uid('purchasing')::text,true);
 select public.ck_void_faktur(jsonb_build_object('id',hasil->>'id','alasan_void','Uji')) from faktur_ck;
 select is((select status from ck_purchase_order where id=(select (hasil->>'id')::uuid from pesanan_ck)),'Menunggu','Void mengembalikan status');
 create function pg_temp.akses_ck(r text) returns setof text language plpgsql as $$
-declare v record; boleh boolean:=r in ('owner','manager','inventory','purchasing'); q text;
+declare v record; boleh boolean:=r in ('owner','manager','inventory','purchasing','finance'); q text;
 begin
  perform set_config('request.jwt.claim.sub',pg_temp.uid(r)::text,true);
  return next is(public.boleh_buka_ck(),boleh,r||' akses CK');
@@ -112,7 +112,7 @@ begin
    for v in select table_name from information_schema.tables where table_schema='public' and left(table_name,3)='ck_' loop
      return next is_empty(format('select * from public.%I',v.table_name),r||' '||v.table_name);
    end loop;
-   for v in select proname from pg_proc where pronamespace='public'::regnamespace and left(proname,3)='ck_' loop
+   for v in select proname from pg_proc where pronamespace='public'::regnamespace and left(proname,3)='ck_' and proname<>'ck_boleh_menulis' loop
      q:=case v.proname
        when 'ck_rekap_stok' then 'current_date,current_date'
        when 'ck_opname_hari_ini' then 'null::date'
@@ -129,7 +129,7 @@ begin
  end if;
  return next throws_ok('select * from ck.kartu_stok','42501',null,r||' tabel privat');
 end $$;
-select pg_temp.akses_ck(r) from unnest(array['owner','manager','inventory','purchasing','hrd','logistik','baru','crew','pendaftar']) r;
+select pg_temp.akses_ck(r) from unnest(array['owner','manager','inventory','purchasing','finance','hrd','logistik','baru','crew','pendaftar']) r;
 reset role;
 select throws_ok('update ck.kartu_stok set perubahan=0','P0001','KARTU_HANYA_TAMBAH','UPDATE ditolak');
 select throws_ok('delete from ck.kartu_stok','P0001','KARTU_HANYA_TAMBAH','DELETE ditolak');

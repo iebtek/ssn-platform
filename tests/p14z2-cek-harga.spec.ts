@@ -368,7 +368,7 @@ test("P14z2 · setelah simpan dan simpan ulang, Lihat Faktur membuka dokumen yan
   await expect(bilah.getByRole("button")).toHaveText(["Lihat Faktur"]);
   const bayar = page.getByRole("region", { name: "Pembayaran faktur" });
   await bukaDetailDariCekHarga(page, fp);
-  await bayar.getByRole("link", { name: "Cek harga", exact: true }).click();
+  await page.getByRole("button", { name: "Cek harga", exact: true }).click();
 
   await expect(harga).toHaveValue("25.200");
   await harga.fill("25500");
@@ -379,7 +379,7 @@ test("P14z2 · setelah simpan dan simpan ulang, Lihat Faktur membuka dokumen yan
   await expect(bilah.getByRole("button")).toHaveText(["Lihat Faktur"]);
   await bukaDetailDariCekHarga(page, fp);
   await expect(bayar.getByText("Siap dibayar", { exact: true })).toBeVisible();
-  await bayar.getByRole("link", { name: "Cek harga", exact: true }).click();
+  await page.getByRole("button", { name: "Cek harga", exact: true }).click();
   await expect(harga).toHaveValue("25.500");
   await expect(bilah.locator("output")).toHaveText("Rp229.500");
   await expect(pesan).toHaveCount(0);

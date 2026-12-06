@@ -32,6 +32,7 @@ type Detail = { produk: Produk; versi: Versi; edit: boolean };
 
 export default function AcuanProduksi() {
   const akses = useAkses();
+  const finance = akses.status === "aktif" && akses.peran === "finance";
   const bolehAktifkan = akses.status === "aktif" && (akses.peran === "owner" || akses.peran === "manager");
   const owner = akses.status === "aktif" && akses.peran === "owner";
   const [cari, setCari] = useState("");
@@ -243,7 +244,7 @@ export default function AcuanProduksi() {
       aksi: <AksiBaris nama={p.nama} jumlahMaks={2} tindakan={[
         ...(tampil ? [{ nama: "Lihat", ikon: ikonAksi.lihat, jalankan: () => void bukaTersimpan(p, tampil) }] : []),
         ...(!tampil && bolehAktifkan ? [{ nama: "Hapus", ikon: ikonAksi.hapus, jalankan: () => mulaiHapus(p.id) }] : []),
-        { nama: "Ubah", ikon: ikonAksi.ubah, jalankan: () => masukEdit(p) },
+        ...(!finance ? [{ nama: "Ubah", ikon: ikonAksi.ubah, jalankan: () => masukEdit(p) }] : []),
       ]} />,
     }];
   });
@@ -280,7 +281,7 @@ export default function AcuanProduksi() {
             bukaDialog("aktif");
           }}>Aktifkan</TombolAksi>
           : <TombolAksi aksi="draf" utama disabled={sibuk || !katalogData.data} onClick={() => void simpan(false)}>Simpan Draf</TombolAksi>
-          : detail.versi.status !== "Diganti" ? <TombolAksi aksi="ubah" utama onClick={() => masukEdit(detail.produk)}>Ubah</TombolAksi>
+          : !finance && detail.versi.status !== "Diganti" ? <TombolAksi aksi="ubah" utama onClick={() => masukEdit(detail.produk)}>Ubah</TombolAksi>
           : !!detail.produk.kode && <TombolAksi aksi="cetak" utama onClick={() => setCetak(true)}>Cetak</TombolAksi>,
       }} /> : <section className="flex min-w-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">

@@ -1,4 +1,5 @@
 "use client";
+import { useFinanceBacaSaja } from "../_bersama/finance-baca-saja";
 import { useInfoTelatInput } from "../_bersama/info-telat-input";
 import { AksiBaris } from "../_bersama/aksi-baris";
 import { SelBarang } from "../_bersama/sel-barang";
@@ -442,6 +443,7 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
 export type IsianStokProps = ReturnType<typeof useLayarStok>["isian"] & { kembali: React.ReactNode };
 
 export function Layar(props: Parameters<typeof useLayarStok>[0]) {
+  const finance = useFinanceBacaSaja();
   const {
     isian, konfirmasi,
     akhir, aksi, arah, asalStok, cariNomor, dari, doc,
@@ -468,14 +470,14 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
                 : "Riwayat pengeluaran barang terbuang"}
             </p>
           </div>
-          <TombolAksi aksi="tambah" utama onClick={() => form()} disabled={sibuk || !docs.data}>Buat dokumen</TombolAksi>
+          {!finance && <TombolAksi aksi="tambah" utama onClick={() => form()} disabled={sibuk || !docs.data}>Buat dokumen</TombolAksi>}
         </header>
         {pesan}
         {so && !docs.galat && (docs.data && jadwal.galat
           ? <GalatMuat galat={jadwal.galat} coba={docs.muat} ulangGalatBiasa />
           : <KartuOpnameHariIni data={docs.data ? jadwal.data : undefined}
             sibuk={sibuk || !docs.data || jadwal.menyegarkan}
-            bukaForm={() => { if (jadwal.data) void mulaiJadwal(jadwal.data); }} />)}
+            bukaForm={finance ? undefined : () => { if (jadwal.data) void mulaiJadwal(jadwal.data); }} />)}
         <BilahFilter
           label="Pencarian dan filter dokumen"
           cari={
@@ -541,7 +543,7 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
                   ...(kolomDok.includes("Status")
                     ? [<StatusDokumen key="s" nilai={d.status} />]
                     : []),
-                  d.status === "Void" || (d.otomatis_qc) ? (
+                  d.status === "Void" || d.otomatis_qc || finance ? (
                     <AksiBaris key="aksi" nama={d.nomor} jumlahMaks={1} tindakan={[
                       { nama: "Lihat detail", ikon: ikonAksi.lihat, jalankan: () => arah(d.id) },
                     ]} />

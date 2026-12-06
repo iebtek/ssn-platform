@@ -1,4 +1,5 @@
 "use client";
+import { useFinanceBacaSaja } from "../_bersama/finance-baca-saja";
 import { Fragment, type ReactNode } from "react";
 import { KartuBarangHP, LabelBarangHP } from "../_bersama/kartu-barang-hp";
 import { SatuanTersimpan } from "../_bersama/isian";
@@ -99,6 +100,7 @@ export default function IsianStok({
     setDialog, setFotoWajib, setGalat, setKategori, setPilih, setQ, setRows,
     setTanggal, sibuk, so, tanggal, tanggalSaldo, ubah,
 }: IsianStokProps & { batalEdit: () => void }) {
+  const finance = useFinanceBacaSaja();
   const otomatisQC = doc?.otomatis_qc;
   const jumlahJadwal = tandaJadwal ? new Set(rows.map((r) => kunciOpname(r.id, map)).filter((id) => tandaJadwal.has(id))).size : 0;
   const active = items.filter((b) => b.bolehPilih && (!so || kunciOpname(b.id, map) === b.id)),
@@ -336,12 +338,12 @@ export default function IsianStok({
           <KartuCatatan nilai={doc!.catatan ?? ""} />
           <Ringkasan jumlah={hitungBarang(isi.data?.baris.map(({ row }) => row) ?? [])}
             sekunder={[
-              doc?.status === "Tersimpan" && !otomatisQC &&
+              !finance && doc?.status === "Tersimpan" && !otomatisQC &&
                 { aksi: "void", label: "Void", merusak: true, disabled: sibuk, jalankan: () => aksi("void") },
-              doc?.status === "Draf" && !otomatisQC && { aksi: "hapus", label: "Hapus", merusak: true, disabled: sibuk, jalankan: () => aksi("hapus") },
-              doc?.status === "Draf" && !otomatisQC && { aksi: "ubah", label: "Ubah", disabled: sibuk, jalankan: () => form() },
+              !finance && doc?.status === "Draf" && !otomatisQC && { aksi: "hapus", label: "Hapus", merusak: true, disabled: sibuk, jalankan: () => aksi("hapus") },
+              !finance && doc?.status === "Draf" && !otomatisQC && { aksi: "ubah", label: "Ubah", disabled: sibuk, jalankan: () => form() },
             ]}
-            utama={doc?.status === "Draf" && !otomatisQC
+            utama={!finance && doc?.status === "Draf" && !otomatisQC
               ? <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={() => aksi("final")}>Simpan Final</TombolAksi>
               : so && !!doc && doc.status !== "Draf" && !!isi.data &&
                 <TombolAksi aksi="cetak" utama onClick={() => window.print()}>Cetak</TombolAksi>} />

@@ -8,6 +8,7 @@ import { buatSimpananKartu, KartuRingkasHariIni, useDataKartuTerakhir, type Segm
 import { GalatMuat } from "../_bersama/muat";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "../_bersama/tabel-dasar";
 import { tanggalPendek } from "../beranda/data";
+import { useFinanceBacaSaja } from "../_bersama/finance-baca-saja";
 import { alamatLayarProduksi } from "./alamat";
 import { jamProduksi, useProduksiHariIni, type ProduksiHariIni } from "./hari-ini";
 import { LencanaLog } from "./lencana";
@@ -24,6 +25,8 @@ function labelAksi(aksi: AksiProduksi) {
 }
 
 function TombolProduk({ nama, aksi, jalankan }: { nama: string; aksi: AksiProduksi; jalankan: () => void }) {
+  const finance = useFinanceBacaSaja();
+  if (finance && aksi.jenis !== "lihat") return null;
   const Ikon = aksi.jenis === "masak" ? Flame : aksi.jenis === "packing" ? Package : Eye;
   return <button type="button" className="inline-flex items-center gap-1 whitespace-nowrap rounded-sm text-[13px] font-medium text-primary focus-visible:ring-2 focus-visible:ring-ring"
     aria-label={labelAksi(aksi) + " · " + nama} onClick={jalankan}><Ikon aria-hidden size={15} />{labelAksi(aksi)}</button>;

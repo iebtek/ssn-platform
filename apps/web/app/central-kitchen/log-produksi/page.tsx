@@ -1,5 +1,6 @@
 "use client";
 
+import { useFinanceBacaSaja } from "../_bersama/finance-baca-saja";
 import { useCallback, useEffect, useState } from "react";
 import { Flame } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
@@ -24,6 +25,7 @@ import { badge, LencanaLog, type StatusLog } from "./lencana";
 type Dipilih = { logId?: string; rencana?: Rencana; packingLangsung?: boolean };
 
 export default function LogProduksi() {
+  const finance = useFinanceBacaSaja();
   const daftar = useMuatDaftar(daftarLog, "produksi:log");
   const rencana = useMuatDaftar(daftarRencana, "produksi:rencana");
   const master = useMuatDaftar(muatKatalog, kunciKatalogProduksi);
@@ -74,9 +76,9 @@ export default function LogProduksi() {
     {galat && <GalatMuat galat={galat} coba={() => { daftar.muat(); rencana.muat(); master.muat(); }} ulangGalatBiasa />}
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div><KepalaDetail judul="Log Produksi" /><p className="text-sm text-muted-foreground">Catatan masak dan packing</p></div>
-      <Button className={tombolUtamaHP} disabled={!master.data || !!galat} onClick={() => { master.segarkan(); setEdit({}); }}>
+      {!finance && <Button className={tombolUtamaHP} disabled={!master.data || !!galat} onClick={() => { master.segarkan(); setEdit({}); }}>
         <ikonAksi.tambah aria-hidden="true" /> Di luar rencana
-      </Button>
+      </Button>}
     </header>
     <KartuProduksi buka={(aksi) => {
       master.segarkan();
@@ -95,7 +97,7 @@ export default function LogProduksi() {
       memuat={!siap && menyegarkan && !galat}
       menyegarkan={siap && menyegarkan && !galat} rows={(siap ? baris : []).map((r) => ({
         id: r.id, sel: [<TeksSel key="nomor">{r.nomor}</TeksSel>, tanggalID(r.tanggal), <TeksSel key="produk">{r.nama}</TeksSel>, r.batch, r.hasil, r.qc, r.status === "Void" ? <Status key="status" nilai="Void" /> : <LencanaLog key="status" status={r.status} />],
-        aksi: <AksiBaris nama={r.nama} jumlahMaks={1} tindakan={[{
+        aksi: <AksiBaris nama={r.nama} jumlahMaks={1} tindakan={finance && r.status === "Belum dicatat" ? [] : [{
           nama: r.status === "Belum dicatat" ? "Catat hasil masak" : "Lihat", ikon: r.status === "Belum dicatat" ? Flame : ikonAksi.lihat,
           jalankan: () => { master.segarkan(); setEdit(r.edit); },
         }]} />,

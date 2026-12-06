@@ -1,5 +1,6 @@
 "use client";
 
+import { useFinanceBacaSaja } from "../_bersama/finance-baca-saja";
 import { useCallback, useRef, useState } from "react";
 import { TombolAksi } from "../_bersama/tombol-aksi";
 import { DialogVoid } from "../_bersama/dialog-konfirmasi";
@@ -49,7 +50,8 @@ export function FormRencana({ master, tanggalAwal, idAwal, daftar, logs, kembali
   const dokumen = dok?.baris ?? [];
   const tersimpan = dokumen.filter((r) => !r.void);
   const batalSemua = dok?.status === "Void";
-  const final = dok?.status === "Selesai";
+  const finance = useFinanceBacaSaja();
+  const final = finance || dok?.status === "Selesai";
   const draf = !id || dok?.status === "Draf";
   const isian = (r: Rencana): Baris => ({
     ...r, batch: formatNumber(r.batch),
@@ -256,8 +258,8 @@ export function FormRencana({ master, tanggalAwal, idAwal, daftar, logs, kembali
         jalankan: () => { setAlasanVoid(""); setKonfirmasi(true); } },
       tersimpan.length > 0 && { aksi: "wa", label: "Kirim ke WA", jalankan: () => { catatWaktuCetak(); setWA(true); } },
       !final && tersimpan.length > 0 && { aksi: "cetak", label: "Cetak", jalankan: () => { catatWaktuCetak(); window.print(); } },
-      { aksi: "batal", label: "Batal", prioritas: 1, jalankan: kembali },
-      draf && { aksi: "draf", label: "Simpan Draf", disabled: sibuk || (dibuat && !detail.data), jalankan: () => simpan(true) },
+      !finance && { aksi: "batal", label: "Batal", prioritas: 1, jalankan: kembali },
+      !finance && draf && { aksi: "draf", label: "Simpan Draf", disabled: sibuk || (dibuat && !detail.data), jalankan: () => simpan(true) },
     ],
     utama: !final ? <TombolAksi aksi="simpan" utama disabled={sibuk || (dibuat && !detail.data)}
       onClick={() => simpan(false)}>Simpan</TombolAksi>
