@@ -1,8 +1,8 @@
 # QA P0g · WebKit 360 dan laporan durasi
 
-Commit implementasi yang diuji `be2ef70` (basis `4b95514`).
+Implementasi putaran awal diuji pada `be2ef70` (basis `4b95514`).
 
-## Percobaan pertama dan ulang
+## Putaran awal: percobaan pertama dan ulang
 
 | Skenario | CI lama, pertama | CI lama, retry | Lokal baseline `4b95514`, pertama | Lokal sesudah perbaikan, 5 percobaan pertama |
 | --- | --- | --- | --- | --- |
@@ -58,4 +58,52 @@ Tabel berikut cocok antara log dan ringkasan lokal. Detik per kasus menjumlahkan
 - Langkah singkat memakai `NEXT_PUBLIC_APLIKASI_LAMA_URL='' pnpm jalur build`, lalu `PW_LAPORAN=alamat-kosong pnpm jalur test tests/area.spec.ts --grep "alamat kosong" --project=webkit-360 --workers=1 --retries=0 --reporter=list,./scripts/ci/playwright-ci-reporter.ts` dengan alamat tetap kosong dan ringkasan diarahkan ke berkas yang sama. Lulus 1/1 pada percobaan pertama (1,79 dtk). Log dan ringkasan memberi judul “Alamat aplikasi lama kosong”, dan bagian “Suite utama” tetap ada di ringkasan.
 - `node --test scripts/ci/playwright-ci.test.mjs` lulus 5 tes. `python3 -m unittest discover -s scripts/ci` lulus 3 tes. Typecheck, lint, unit dan build lulus. YAML workflow terbaca.
 
-CI historis 47562123456 mencatat langkah browser 16 menit 6 detik dan durasi keseluruhan 19 menit 40 detik. Sesudah perubahan, durasi langkah browser dan durasi CI keseluruhan dengan cakupan sebanding menunggu run cabang oleh PM. Timeout CI belum terulang di lokal dan penyebab pastinya belum terbukti.
+## CI awal dan CI tinjauan PM
+
+| Run | Worker dan beban awal | Manager WebKit 360 | Faktur tanpa PO WebKit 360 | Langkah browser utama | CI keseluruhan |
+| --- | --- | --- | --- | ---: | ---: |
+| [CI awal P14z2](https://github.com/iebtek/ssn-platform/actions/runs/47562123456) | 3 worker, beban 6,79 pada 8 CPU | Timeout 120 dtk, retry lulus | Timeout 120 dtk, retry lulus | 16m 06d | 19m 40d |
+| [CI tinjauan P0g](https://github.com/iebtek/ssn-platform/actions/runs/47567741061) pada `a8b2553` | 2 worker, beban 17,00 pada 8 CPU | Pertama gagal pada asersi baris (batas 5 dtk), retry lulus. Total kedua percobaan 29,07 dtk | Lulus pertama tanpa retry. Durasi kasus tidak tercatat di log atau 10 terlama | 24m 32d | 31m 08d |
+
+Log CI awal tidak memuat durasi retry. Log CI tinjauan tidak merinci durasi masing-masing percobaan Manager. Kedua run berjalan dengan beban dan jumlah worker yang berbeda, sehingga selisih durasi belum bisa dipakai untuk menilai penghematan P0g. Hasil pertama, tabel 10 terlama, dan durasi pada commit revisi menunggu CI cabang oleh PM.
+
+Pada CI tinjauan, pemeriksaan Manager mencari produk fixture dan tombol bertanggal 6 Desember 2026. Kemungkinan tanggal berbeda saat proses melewati tengah malam WIB belum diuji. Gejala Inventory pada putaran awal lokal terjadi di Inventori Stok sesudah Nota final dan dicatat terpisah dari kegagalan Manager di Rencana Produksi.
+
+## Verifikasi lokal revisi `7567375`
+
+WebKit 360, lima pengulangan, satu worker, beban awal 2,65 pada 8 CPU. Data uji jalur 2 dengan fixture unik tiap percobaan dan Edge Nota mode contoh. Durasi pemanggilan Playwright 59,54 dtk.
+
+| Skenario | Hasil dan durasi tiap percobaan pertama | Retry |
+| --- | --- | --- |
+| Alur satu hari Manager | 5/5 lulus. 9,447 · 8,973 · 8,811 · 8,597 · 8,742 dtk | Dinonaktifkan |
+| Faktur tanpa PO, filter Tanpa nota | 5/5 lulus. 2,264 · 2,026 · 2,088 · 2,070 · 2,053 dtk | Dinonaktifkan |
+
+`node --test scripts/ci/playwright-ci.test.mjs` lulus 7/7, termasuk dua regresi reporter. Tes pemilih CI Python lulus 3/3. `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan `SSN_JALUR=2 pnpm jalur build` lulus. Perintah WebKit 5× sama seperti pada putaran awal, dengan reporter `list,json` dan hasil JSON lokal terpisah melalui `PLAYWRIGHT_JSON_OUTPUT_FILE`.
+
+Putaran gabungan P11l, P14z dan P14z2 memakai WebKit 360, dua worker, beban awal 4,58 pada 8 CPU, dan maksimum satu retry. Durasi pemanggilan 128,63 dtk. Dari 12 kasus, 11 lulus pertama dan satu lulus saat retry.
+
+| Skenario | Percobaan pertama | Retry |
+| --- | --- | --- |
+| Manager | Lulus, 9,767 dtk | Tidak dijalankan |
+| Faktur tanpa PO | Lulus, 2,017 dtk | Tidak dijalankan |
+| P11o Inventory | Lulus, 8,268 dtk | Tidak dijalankan |
+| P11l Owner | Timeout, 120,003 dtk | Lulus, 6,916 dtk |
+
+P11l Owner timeout ketika menunggu tombol Lihat stok varian setelah selesai produksi, di `tests/p11l-alur-satu-hari.spec.ts:73`. Ini langkah pencarian stok yang sama dengan temuan Inventory lama, tetapi dipanggil dari tahap berbeda. Putaran ini tidak mengulang kegagalan Inventory dan belum membuktikan penyebab pencarian stok gagal.
+
+Perintah gabungan sama dengan putaran awal, dengan `--retries=1 --reporter=list,json,./scripts/ci/playwright-ci-reporter.ts`. Tabel reporter di bawah cocok antara log dan ringkasan lokal serta menjumlahkan percobaan pertama dan retry Owner. Waktu kerja kasus bisa bertumpang tindih.
+
+| Profil | Berkas | Judul kasus | Detik total | Percobaan |
+| --- | --- | --- | ---: | ---: |
+| webkit-360 | tests/p11l-alur-satu-hari.spec.ts | P11l · PO sampai penjualan satu hari, saldo dan modal konsisten antarmenu | 126.92 | 2 |
+| webkit-360 | tests/p11l-alur-satu-hari.spec.ts | P11o · alur satu hari dan batas akses Manager | 9.77 | 1 |
+| webkit-360 | tests/p11l-alur-satu-hari.spec.ts | P11o · alur satu hari dan batas akses Inventory | 8.27 | 1 |
+| webkit-360 | tests/p14z2-cek-harga.spec.ts | P14z2 · pembacaan berjalan lalu selesai dengan AI Contoh | 5.57 | 1 |
+| webkit-360 | tests/p14z2-cek-harga.spec.ts | P14z2 · baca ulang muncul setelah dua kali perkiraan | 4.17 | 1 |
+| webkit-360 | tests/p14z-cek-harga.spec.ts | P14z · perbandingan nota di tabel, AI kurang yakin, dan edit Siap dibayar | 3.04 | 1 |
+| webkit-360 | tests/p14z2-cek-harga.spec.ts | P14z2 · panel Nota supplier serta konfirmasi Inventory | 2.96 | 1 |
+| webkit-360 | tests/p14z2-cek-harga.spec.ts | P14z2 · tanda nota, barang luar PO, dan penyimpanan harga | 2.43 | 1 |
+| webkit-360 | tests/p14z-cek-harga.spec.ts | P14z · tanpa PO perlu dicek dan muncul pada filter Tanpa nota | 2.02 | 1 |
+| webkit-360 | tests/p14z-cek-harga.spec.ts | P14z · tanpa nota dari PO langsung siap, lalu harga masih bisa dikoreksi | 1.88 | 1 |
+
+Regresi cepat `pnpm test:e2e:cepat tests/p11l-alur-satu-hari.spec.ts tests/p14z-cek-harga.spec.ts --grep 'batas akses Manager|muncul pada filter Tanpa nota' --workers=1 --retries=1 --reporter=list` di Chromium 360 lulus 2/2 pada percobaan pertama tanpa retry. Manager 7,2 dtk, Faktur 1,4 dtk, total pemanggilan 9,8 dtk.
