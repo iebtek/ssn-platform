@@ -1,13 +1,14 @@
 name: CI
 
 # Hemat menit (owner 27 Nov): otomatis hanya di main; cabang codex/* dijalankan PM lewat
-# tombol "Run workflow" (gh workflow run CI --ref codex/pN) setelah owner OK di pratinjau.
+# tombol "Run workflow" (gh workflow run CI --ref codex/pN) begitu agent push.
 on:
   push:
     branches: [main]
   workflow_dispatch:
     inputs:
       uji_ubuntu_p17:
+        description: "Uji penuh di Ubuntu (khusus cabang codex/p17)"
         type: boolean
         default: false
 
@@ -19,31 +20,46 @@ permissions:
   contents: read
 
 jobs:
-  uji-ubuntu-p17:
-    if: inputs.uji_ubuntu_p17
+  pilih-runner:
+    if: >-
+      vars.CI_RUNNER != 'github' &&
+      (vars.CI_LIMPAH == 'on' || (github.ref == 'refs/heads/codex/p17' && inputs.uji_ubuntu_p17))
     runs-on: ubuntu-24.04
-    timeout-minutes: 2
+    # Cek API biasanya beberapa detik; batasi waktu tunggu checkout dan API.
+    timeout-minutes: 3
+    outputs:
+      runner: ${{ steps.pilih.outputs.runner }}
     steps:
-      - run: echo "Runner Ubuntu P17 tersedia"
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Pilih runner dari antrean dan pemakaian bulan ini
+        id: pilih
+        env:
+          CI_RUNNER: ${{ github.ref == 'refs/heads/codex/p17' && inputs.uji_ubuntu_p17 && 'github' || vars.CI_RUNNER }}
+          RUNNER_STATUS_TOKEN: ${{ !(github.ref == 'refs/heads/codex/p17' && inputs.uji_ubuntu_p17) && secrets.RUNNER_STATUS_TOKEN || '' }}
+        run: python3 scripts/ci/pilih_runner.py
 
   check:
-    if: "!inputs.uji_ubuntu_p17"
+    needs: pilih-runner
+    # Tetap jalan bila pemilih dilewati atau gagal sebelum menghasilkan pilihan.
+    if: ${{ !cancelled() }}
+    # CI penuh normal selesai sekitar 21 menit; hentikan tes yang menggantung.
+    timeout-minutes: 35
     outputs:
       backup: ${{ steps.scope.outputs.backup }}
     env:
       NEXT_PUBLIC_APLIKASI_LAMA_URL: https://example.org/
-    runs-on: ${{ fromJSON(vars.CI_RUNNER == 'github' && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
+    runs-on: ${{ fromJSON((vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
           fetch-depth: 0
       - name: Pilih jalur Supabase runner
-        env:
-          CI_RUNNER: ${{ vars.CI_RUNNER }}
         run: |
           jalur=ci
-          if [[ "${CI_RUNNER:-}" != github ]]; then
+          if [[ "$RUNNER_OS" == macOS ]]; then
             jalur=${SSN_JALUR_RUNNER:-ci}
           fi
           case "$jalur" in
@@ -72,8 +88,8 @@ jobs:
         with:
           node-version: "26"
           # Runner laptop: tanpa cache GitHub (unduh 512 MB lambat; store pnpm lokal sudah ada).
-          cache: ${{ vars.CI_RUNNER == 'github' && 'pnpm' || '' }}
-          package-manager-cache: ${{ vars.CI_RUNNER == 'github' }}
+          cache: ${{ runner.os == 'Linux' && 'pnpm' || '' }}
+          package-manager-cache: ${{ runner.os == 'Linux' }}
       - run: pnpm install --frozen-lockfile
         if: steps.scope.outputs.code == 'true'
       - name: Jalankan Supabase lokal dan terapkan migrasi
@@ -133,6 +149,7 @@ jobs:
         run: pnpm exec supabase stop --project-id "$SUPABASE_CI_PROJECT" --no-backup
 
   uji-cadangan:
+    # Batas 35/40 menit diwarisi dari job di workflow cadangan yang dipanggil.
     needs: check
     if: ${{ !cancelled() && needs.check.outputs.backup == 'true' }}
     uses: ./.github/workflows/cadangan.yml
