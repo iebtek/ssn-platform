@@ -14,6 +14,11 @@ const profil = {
 if (!Object.hasOwn(profil, bagian)) {
   throw new Error("PW_CI_PART harus kosong, chromium, atau webkit.");
 }
-const hasil = spawnSync("pnpm", ["jalur", "test", ...specs, "--grep-invert", "alamat kosong", ...profil[bagian]], { stdio: "inherit" });
+const shard = process.env.PW_CI_SHARD ?? "";
+if (bagian === "webkit" ? !/^[1-3]\/3$/.test(shard) : shard !== "") {
+  throw new Error("PW_CI_SHARD wajib 1/3, 2/3, atau 3/3 khusus untuk WebKit hosted.");
+}
+const argumenShard = shard ? ["--shard", shard, "--global-timeout", "1080000"] : [];
+const hasil = spawnSync("pnpm", ["jalur", "test", ...specs, "--grep-invert", "alamat kosong", ...profil[bagian], ...argumenShard], { stdio: "inherit" });
 if (hasil.error) throw hasil.error;
 process.exitCode = hasil.status ?? 1;

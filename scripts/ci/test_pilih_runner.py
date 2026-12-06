@@ -28,7 +28,7 @@ def usage(quantity, product="Actions", unit="minutes"):
 class PilihRunnerTest(unittest.TestCase):
     def setUp(self):
         self.respons = {
-            BILLING: {"usageItems": [usage(700), usage(50), usage(1000, unit="GB-hours"), usage(8, "Packages")]},
+            BILLING: {"usageItems": [usage(400), usage(50), usage(1000, unit="GB-hours"), usage(8, "Packages")]},
             f"{REPO}/actions/runners": daftar("runners", [runner(), runner()]),
             (f"{REPO}/actions/runs", "queued"): daftar("workflow_runs", []),
             (f"{REPO}/actions/runs", "in_progress"): daftar("workflow_runs", []),
@@ -50,7 +50,7 @@ class PilihRunnerTest(unittest.TestCase):
     def test_semua_laptop_sibuk_memilih_github(self):
         runner_terpilih, ringkasan = self.pilih()
         self.assertEqual(runner_terpilih, "github")
-        self.assertIn("750 / 1500", ringkasan[0])
+        self.assertIn("450 / 1500", ringkasan[0])
 
     def test_laptop_online_kosong_tanpa_antrean(self):
         self.respons[f"{REPO}/actions/runners"]["runners"][0] = runner(busy=False)
@@ -98,14 +98,14 @@ class PilihRunnerTest(unittest.TestCase):
                 self.assertEqual(self.pilih()[0], "laptop")
 
     def test_sisakan_menit_pemilih_dan_satu_run_penuh(self):
-        self.respons[BILLING] = {"usageItems": [usage(907)]}
+        self.respons[BILLING] = {"usageItems": [usage(523)]}
         self.assertEqual(self.pilih()[0], "github")
         self.assertEqual(self.pilih(cadangan_di_github=True)[0], "laptop")
-        self.respons[BILLING] = {"usageItems": [usage(908)]}
+        self.respons[BILLING] = {"usageItems": [usage(524)]}
         self.assertEqual(self.pilih()[0], "laptop")
 
     def test_run_hosted_aktif_dihitung_sekali(self):
-        self.respons[BILLING] = {"usageItems": [usage(825)]}
+        self.respons[BILLING] = {"usageItems": [usage(402)]}
         self.respons[(f"{REPO}/actions/runs", "in_progress")] = daftar("workflow_runs", [
             {"id": 21, "path": ".github/workflows/ci.yml"},
         ])

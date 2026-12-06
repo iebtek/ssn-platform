@@ -35,3 +35,10 @@ Jalankan ulang Ubuntu dari commit perbaikan dan lihat pesan **WebKit 27.2 berhas
 - Dua laporan blob dari tes contoh lokal berhasil digabung menjadi HTML dan ringkasan, mencakup ketiga profil. Uji alamat kosong tetap dijalankan oleh `check` dengan ketiga profil.
 - `actionlint`, 14 tes Python, 7 tes Node, `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan `pnpm build` lulus. Tes Python juga memeriksa cadangan menit untuk laporan, bukti hosted, dan penghitung run aktif.
 - PM perlu mengukur durasi `check`, `browser-webkit`, dan `laporan-browser` pada run Ubuntu berikutnya serta memastikan ketiga profil lulus, laporan HTML terbit, dan uji alamat kosong serta bukti cadangan selesai. Run Linux penuh dan waktu di bawah batas 35 menit belum terbukti pada revisi ini.
+
+## Lanjutan 7 Desember — WebKit tiga shard
+
+- Daftar Playwright lokal membuktikan shard 1/3, 2/3, dan 3/3 meliputi 120, 119, dan 119 kasus tanpa duplikat. Gabungannya identik dengan 358 kasus WebKit penuh.
+- Simulasi ada tes gagal dan suite kehabisan waktu menghasilkan arsip WebKit parsial serta status gagal. Skrip gabung membuat HTML dari arsip Chromium dan arsip parsial, menuliskan dua bagian yang hilang, dan menandai laporan tidak lengkap. Uji tanpa arsip memberi status tidak lengkap tanpa mengaku menerbitkan HTML.
+- `actionlint`, pemeriksaan Bash, 14 tes Python, 7 tes Node, `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan `pnpm build` lulus. Supabase jalur 2 dihentikan. Tidak ada perubahan spek tes atau halaman aplikasi.
+- PM menjalankan workflow hosted. Catat durasi tiga job WebKit (target <25 menit per job), laporan gabungan, dan hasil untuk kegagalan WebKit yang terlihat sebelum timeout run lama. Run PM juga membuktikan jumlah tagihan per job dan perubahan durasi Chromium. Semua ini belum terbukti dari QA lokal.

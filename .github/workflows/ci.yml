@@ -54,6 +54,7 @@ jobs:
       web: ${{ steps.scope.outputs.web }}
     env:
       NEXT_PUBLIC_APLIKASI_LAMA_URL: https://example.org/
+      PW_CI_REPORT: chromium
       PW_CI_PART: ${{ (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && 'chromium' || '' }}
     # Output kosong memilih laptop selama CI_RUNNER tidak memaksa Ubuntu.
     runs-on: ${{ fromJSON((vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
@@ -121,13 +122,23 @@ jobs:
         if: runner.os == 'Linux' && steps.scope.outputs.web == 'true'
         with:
           path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
-          key: playwright-v2-${{ steps.playwright.outputs.platform }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+          key: playwright-v3-${{ steps.playwright.outputs.platform }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}-${{ env.PW_CI_PART }}
       - &browser-install
         name: Pasang browser dan pustaka sistem Linux
         if: runner.os == 'Linux' && steps.scope.outputs.web == 'true'
         run: |
-          pnpm exec playwright install --dry-run chromium webkit
-          pnpm exec playwright install --with-deps chromium webkit
+          browsers=(chromium webkit)
+          if [[ "$PW_CI_PART" == webkit ]]; then
+            browsers=(webkit)
+          fi
+          pnpm exec playwright install --dry-run "${browsers[@]}"
+          pnpm exec playwright install --with-deps "${browsers[@]}"
+      - name: Simpan cache browser Linux
+        if: runner.os == 'Linux' && steps.scope.outputs.web == 'true' && steps.browser-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
+          key: ${{ steps.browser-cache.outputs.cache-primary-key }}
       - &supabase
         name: Jalankan Supabase lokal dan terapkan migrasi
         id: supabase
@@ -162,6 +173,7 @@ jobs:
           PW_SPECS: ${{ steps.scope.outputs.specs }}
           NOTA_AI_MODE: contoh
           P15B_EDGE: "1"
+          PLAYWRIGHT_BLOB_OUTPUT_FILE: ${{ runner.os == 'Linux' && format('blob-report/{0}.zip', env.PW_CI_REPORT) || '' }}
         run: node scripts/ci/playwright.mjs
         if: steps.scope.outputs.web == 'true'
       - &laporan-blob
@@ -169,8 +181,8 @@ jobs:
         if: ${{ !cancelled() && runner.os == 'Linux' && steps.browser-test.outcome != '' && steps.browser-test.outcome != 'skipped' }}
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-blob-${{ env.PW_CI_PART }}
-          path: blob-report/*.zip
+          name: playwright-blob-${{ env.PW_CI_REPORT }}
+          path: blob-report/${{ env.PW_CI_REPORT }}.zip
           if-no-files-found: error
           overwrite: true
           retention-days: 7
@@ -191,11 +203,18 @@ jobs:
     needs: pilih-runner
     if: ${{ !cancelled() && (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') }}
     runs-on: ubuntu-24.04
-    # Sejajar dengan check supaya WebKit punya dua CPU dan batasnya sendiri.
-    timeout-minutes: 35
+    name: WebKit (${{ matrix.shard }}/3)
+    # Batas suite 18 menit menyisakan waktu untuk setup, laporan, dan cleanup.
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     env:
       NEXT_PUBLIC_APLIKASI_LAMA_URL: https://example.org/
       PW_CI_PART: webkit
+      PW_CI_SHARD: ${{ matrix.shard }}/3
+      PW_CI_REPORT: webkit-${{ matrix.shard }}
     steps:
       - *checkout
       - *jalur
@@ -211,7 +230,7 @@ jobs:
         timeout-minutes: 1
         run: node scripts/ci/cek-webkit.mjs
       - name: Simpan cache browser Linux
-        if: runner.os == 'Linux' && steps.scope.outputs.web == 'true' && steps.browser-cache.outputs.cache-hit != 'true'
+        if: matrix.shard == 1 && steps.scope.outputs.web == 'true' && steps.browser-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
         with:
           path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
@@ -226,7 +245,7 @@ jobs:
     needs: [check, browser-webkit]
     if: ${{ !cancelled() && needs.check.outputs.web == 'true' && needs.browser-webkit.result != 'skipped' }}
     runs-on: ubuntu-24.04
-    # Hanya unduh dua laporan dan gabungkan. Tidak membuka browser.
+    # Gabungkan laporan yang tersedia, termasuk saat satu shard gagal.
     timeout-minutes: 5
     steps:
       - *checkout
@@ -244,23 +263,21 @@ jobs:
           path: blob-report
           merge-multiple: true
       - name: Gabungkan laporan Chromium dan WebKit
+        id: gabung
         env:
           PLAYWRIGHT_HTML_OPEN: never
-        run: |
-          shopt -s nullglob
-          laporan=(blob-report/*.zip)
-          if [[ "${#laporan[@]}" != 2 ]]; then
-            echo "::error::Perlu dua laporan browser hosted; ditemukan ${#laporan[@]}." >&2
-            exit 1
-          fi
-          pnpm exec playwright merge-reports --reporter=html,./scripts/ci/playwright-ci-reporter.ts blob-report
+        run: bash scripts/ci/gabung-laporan-browser.sh
       - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.gabung.outputs.tersedia == 'true' }}
         with:
           name: playwright-hosted
           path: playwright-report/
           if-no-files-found: error
           overwrite: true
           retention-days: 7
+      - name: Periksa kelengkapan laporan hosted
+        if: ${{ !cancelled() && steps.gabung.outputs.lengkap == 'false' }}
+        run: exit 1
 
   uji-cadangan:
     # Batas 35/40 menit diwarisi dari job di workflow cadangan yang dipanggil.

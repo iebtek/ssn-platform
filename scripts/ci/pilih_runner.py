@@ -8,10 +8,10 @@ from urllib.request import Request, urlopen
 
 
 BATAS_MENIT = 1500
-# 118 percobaan CI per 7 hari, dibulatkan menjadi 510 pemanggilan satu menit per bulan.
-CADANGAN_PEMILIH = 510
-# Pemilih 3, dua job 35, laporan 5, dan 5 menit untuk pembulatan/cleanup.
-CADANGAN_HOSTED = 83
+# 192 percobaan CI per 7 hari, dibulatkan menjadi 855 pemanggilan satu menit per 31 hari.
+CADANGAN_PEMILIH = 855
+# Pemilih 3, check 35, tiga shard 24, laporan 5, dan 7 menit untuk pembulatan/cleanup.
+CADANGAN_HOSTED = 122
 CADANGAN_BUKTI_HOSTED = 36
 LABEL_LAPTOP = {"self-hosted", "macos", "arm64", "ssn"}
 STATUS_AKTIF = ("queued", "in_progress")
