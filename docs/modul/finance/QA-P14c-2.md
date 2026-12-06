@@ -28,3 +28,10 @@ Setiap berkas memasangkan mockup Owner di kiri dan aplikasi di kanan. Pada form 
 | 13 · Pengaturan Wallet | [Terang](qa-screenshot/p14c-2/banding-13-360-terang.png) · [Gelap](qa-screenshot/p14c-2/banding-13-360-gelap.png) | [Terang](qa-screenshot/p14c-2/banding-13-1280-terang.png) · [Gelap](qa-screenshot/p14c-2/banding-13-1280-gelap.png) |
 
 Perbandingan memperlihatkan perbedaan pada bingkai aplikasi dan isi demo. Supplier tetap memakai form CK dengan kolom telepon, alamat, dan keterangan. Foto QRIS dibuka dari tombol lampiran. Di HP, tabel Laporan mengikuti pola gulir mendatar di dalam kartu. Layar 1/2 dinilai pada kartu Jatuh tempo. Tampilan di sekelilingnya mengikuti halaman P14c-1.
+
+## Perbaikan Vault untuk CI
+
+- GitHub Actions run [47697168652](https://github.com/iebtek/ssn-platform/actions/runs/47697168652) gagal di `uji-bersamaan.mjs`. Reproduksi lokal pada jalur 3 memberi galat yang sama. Skrip membuat database dari `template0` dan hanya menyalin skema dasar Auth dan Storage. Migrasi Wallet kini membuat skema `vault` bila belum ada sebelum memasang ekstensi `supabase_vault`. Kedua perintah melewati objek yang sudah ada.
+- `node scripts/ck/uji-bersamaan.mjs supabase_db_ssn-ck-jalur-3` lulus setelah perbaikan. Dua Faktur yang ditulis bersamaan menaikkan saldo dari 70 ke 75. Skrip dan asersi CI tetap sama.
+- Seluruh 1.648 pgTAP lulus. Pengujian tambahan menjalankan 13 asersi Wallet yang sama di klon `template0` dengan Vault yang baru dipasang. Token uji tersimpan terenkripsi, akses baca Vault ditolak, RPC baca Owner hanya mengembalikan status dan pengaturan akun, dan Putuskan menghapus token.
+- Verifikasi perbaikan ini dilakukan lokal. CI ulang, Staging, dan Prod belum dijalankan.

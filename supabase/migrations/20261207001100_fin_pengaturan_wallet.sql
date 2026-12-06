@@ -1,4 +1,6 @@
 create schema if not exists fin;
+-- Database baru dari template0 belum punya skema bawaan Supabase.
+create schema if not exists vault;
 create extension if not exists supabase_vault with schema vault;
 
 create table fin.pengaturan_wallet (
