@@ -6,8 +6,8 @@ import { sesiUji, storageUji } from "./local-auth.mjs";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 const roles = {
-  Owner: ["HRD", "Absensi HRD", "Logistik & Maintenance", "Inventory", "Pengguna"],
-  Manager: ["HRD", "Absensi HRD", "Logistik & Maintenance", "Inventory"],
+  Owner: ["HRD", "Absensi HRD", "Logistik & Maintenance", "Finance", "Inventory", "Pengguna"],
+  Manager: ["HRD", "Absensi HRD", "Logistik & Maintenance", "Finance", "Inventory"],
   Inventory: ["Inventory"],
   HRD: ["HRD", "Absensi HRD"],
   Logistik: ["Logistik & Maintenance"],
@@ -93,6 +93,14 @@ for (const [role, groups] of Object.entries(roles)) {
       await page.goto("/head-office/");
 
       await expect(page.locator("main [data-slot=card-title]")).toHaveText(groups);
+      if (role === "Owner" || role === "Manager") {
+        const finance = page.locator("main [data-slot=card]").filter({
+          has: page.locator("[data-slot=card-title]").filter({ hasText: /^Finance$/ }),
+        });
+        await expect(finance.getByRole("link")).toHaveText(role === "Owner"
+          ? ["Pembayaran Supplier", "Laporan Pembayaran", "Pengaturan Wallet"]
+          : ["Pembayaran Supplier", "Laporan Pembayaran"]);
+      }
       const toggle = page.locator("header").getByRole("button", { name: "Buka atau tutup menu" });
       const mobile = page.viewportSize()!.width === 360;
       if (role === "Owner") await capture(page, info, mobile ? "sidebar-ditutup" : "akun-ciut");

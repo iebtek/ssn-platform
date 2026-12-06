@@ -134,6 +134,9 @@ test("Owner membayar satu Faktur dari detail dan melihat bukti Lunas", async ({ 
     const baris = page.getByRole("row").filter({ hasText: d.nomor });
     await expect(baris.getByText("Lunas", { exact: true })).toBeVisible();
     await expect(baris.getByRole("button", { name: /Bayar/ })).toHaveCount(0);
+    await baris.getByRole("button", { name: "Aksi " + d.nomor, exact: true }).click();
+    await expect(page.getByRole("menuitem")).toHaveText(["Lihat detail", "Cetak", "Kirim ke WA"]);
+    await page.keyboard.press("Escape");
     await gambar(page, info, 10);
   } finally { await konteks.close(); }
 });
