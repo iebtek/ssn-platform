@@ -54,6 +54,7 @@
 - Menjalankan CI cabang yang **tidak** mengubah `apps/` (hanya tes, skrip, database, dokumen), lalu menggabungkannya setelah CI hijau.
 - Memperbarui panel `../alat-pm/agents.json` dan `docs/STATUS.md`.
 - Begitu Owner menyatakan OK/approve suatu tugas (uji Staging, laptop, atau izin gabung), pada giliran itu juga tambahkan kodenya ke `../alat-pm/tugas-ok.json` supaya panel tidak lagi menampilkan "waiting owner test".
+- Papan tugas: Owner bilang "nanti aja" → tambah baris di `docs/backlog.md`. Owner ACC tugas → `todo` di `../alat-pm/papan.json`; tugas tertahan → `blocked` (alasan + giliran); saat rilis Prod → `prod` (`dites: true` setelah Owner tes di Prod). Agent menganggur tanpa tugas lain → usulkan dari Backlog.
 - Konflik saat memadukan cabang: serahkan ke agent yang menganggur (atau agent pemilik cabang), lalu PM meninjau hasilnya. PM tidak menyunting kode atau tes sendiri.
 
 **Tetap tanya Owner**: tugas baru, aturan bisnis, tampilan/UI, biaya, CI cabang yang mengubah `apps/` sebelum Owner mencoba, gabung ke `main` cabang yang mengubah `apps/`, dan rilis Prod.

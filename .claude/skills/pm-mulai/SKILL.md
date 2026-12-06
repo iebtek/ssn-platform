@@ -43,6 +43,7 @@ Akhiri dengan "Balas dengan nomor dan huruf, mis. 1 A, 2 B", daftar pertanyaan, 
 ## Pengingat sepanjang sesi
 
 - Owner bilang OK/approve suatu tugas → pada giliran itu juga tambahkan kodenya ke `/Users/iebtek/Documents/claude-project/alat-pm/tugas-ok.json`. Saat mulai sesi, cocokkan juga: tugas yang di STATUS sudah OK Owner tetapi belum ada di berkas itu, langsung tambahkan.
+- Papan tugas: Owner bilang "nanti aja" → tambah baris di `docs/backlog.md`. Owner ACC tugas → `todo` di `/Users/iebtek/Documents/claude-project/alat-pm/papan.json`; tugas tertahan → `blocked` (alasan + giliran); saat rilis Prod → `prod` (`dites: true` setelah Owner tes di Prod). Agent menganggur tanpa tugas lain → usulkan dari Backlog.
 - Agent menganggur tanpa usulan = pelanggaran. Setiap notifikasi selesai harus dicek, dilaporkan, dan diusulkan tugas berikutnya pada giliran itu juga.
 - Jangan bertanya ke Owner untuk hal teknis yang sudah tercakup brief. Bertanya untuk hal seperti itu memperlambat kerja.
 - Bila Owner mengubah cara kerja PM, atau PM menemukan kelalaiannya sendiri yang butuh kebiasaan baru, perbarui pada giliran itu juga bagian "Aturan inti PM" di `CLAUDE.md`, skill ini, dan berkas memori terkait. Lalu sebutkan berkas yang diubah.
