@@ -43,6 +43,8 @@ Owner menyatakan hasil uji sesuai, dengan satu temuan di detail PO saat membuka 
 
 **Usulan PM yang menunggu jawaban Owner (6 Des malam, ketiga agent menganggur):** (1) C#1 P14c-1 Pembayaran Supplier: pilih beberapa Faktur Siap dibayar dari supplier yang sama, isi tanggal, akun, dan bukti, lalu simpan menjadi Lunas. Wallet memakai data contoh dulu. Acuan: `docs/modul/finance/referensi-mockup/mockup-finance.html`. (2) C#3 P14c-2 Jatuh tempo + Laporan pembayaran: termin supplier, kartu Lewat/Hari ini/Besok, kolom dan filter Pembayaran di daftar Faktur, serta Laporan pembayaran (PRD Finance §5.3, M6). (3) PM menyusun draf PRD HRD M2 Pengajuan untuk C#2 (`docs/modul/hrd/peta-migrasi.md`). Rekomendasi: 1 A, 2 A, 3 A. Aturan PM tahan ganti model sudah ada di `CLAUDE.md` (Aturan inti PM) dan skill `/pm-mulai`.
 
+**Keputusan Owner 6 Des malam:** usulan P14c-1 (C#1) dan P14c-2 (C#3) ditunda. Prioritas sekarang **papan tugas kanban** di terminal layar penuh (Backlog → To Do · minggu ini → WIP → Blocked → Stag → Prod/Done). Tahapan tugas ditambah `Prod` sesudah `OK` (OK = approve Staging, Prod = sudah naik dan dites di Prod), berlaku juga di panel samping. Data laptop otomatis tiap 5 detik, GitHub hanya manual (tombol `r`). Ide yang ditunda dicatat di `docs/backlog.md`. Pembuat: C#2 lewat brief, setelah Owner OK pratinjau. Acuan layar: `docs/brief/referensi-papan-tugas/`.
+
 ## Tindak lanjut terbuka (PM wajib kosongkan sebelum lapor "selesai")
 | Asal | Butir | Status |
 |---|---|---|
