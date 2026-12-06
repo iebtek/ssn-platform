@@ -54,6 +54,7 @@
 - Menjalankan CI cabang yang **tidak** mengubah `apps/` (hanya tes, skrip, database, dokumen), lalu menggabungkannya setelah CI hijau.
 - Memperbarui panel `../alat-pm/agents.json` dan `docs/STATUS.md`.
 - Begitu Owner menyatakan OK/approve suatu tugas (uji Staging, laptop, atau izin gabung), pada giliran itu juga tambahkan kodenya ke `../alat-pm/tugas-ok.json` supaya panel tidak lagi menampilkan "waiting owner test".
+- Mockup PM: sebelum dikirim ke Owner, render sendiri (tangkapan Chrome headless) dan cocokkan tiap komponen (kotak centang, menu Kolom, label status, tanggal, pagination, bilah filter) dengan kode komponen aplikasi yang sekarang (`apps/web/app/central-kitchen/_bersama/`, `purchase-order/daftar.tsx`, `filter.tsx`). Jangan memakai kelas mockup lama tanpa mengecek hasil tampilnya.
 - Papan tugas: Owner bilang "nanti aja" → tambah baris di `docs/backlog.md`. Owner ACC tugas → `todo` di `../alat-pm/papan.json`; tugas tertahan → `blocked` (alasan + giliran); saat rilis Prod → `prod` (`dites: true` setelah Owner tes di Prod). Agent menganggur tanpa tugas lain → usulkan dari Backlog.
 - Konflik saat memadukan cabang: serahkan ke agent yang menganggur (atau agent pemilik cabang), lalu PM meninjau hasilnya. PM tidak menyunting kode atau tes sendiri.
 

@@ -143,7 +143,7 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
 ### 5.6 Tambahan owner (3 Des malam)
 - **Beberapa nota**: barang datang bertahap = Faktur terpisah, nota masing-masing (sudah ada, Diterima sebagian). Satu kedatangan dengan beberapa lembar nota = **satu Faktur maks 5 foto**, AI membaca dan menjumlahkan semua lembar. Satu nota untuk beberapa PO = foto yang sama diunggah di tiap Faktur; AI hanya mencocokkan barang PO itu, barang PO lain diabaikan (bukan "tidak terbaca").
 - **Kolom tabel Faktur**: kolom sekarang tetap (Nomor, Tanggal, Status, Supplier, Barang, Total barang, Total, Aksi) + **Pembayaran** sesudah Status + **Jatuh tempo** (tersembunyi bawaan, lewat tombol Kolom) + filter **Pembayaran**.
-- **Menu Keuangan** (Pembayaran Supplier, Laporan Pembayaran) di workspace **Head Office**. Purchasing tetap bekerja di Central Kitchen (PO, Faktur, cek harga).
+- **Menu Finance** (Pembayaran Supplier, Laporan Pembayaran, Pengaturan Wallet) di workspace **Head Office** (owner 7 Des: nama grup menu "Finance", bukan "Keuangan"). Purchasing tetap bekerja di Central Kitchen (PO, Faktur, cek harga).
 - **Ganti nama workspace "Team Outlet/CK" menjadi "Crew"** (owner), dikerjakan bersama v1.2 (`apps/web/app/gaya/workspaces.ts` nama + beranda, `privasi/page.tsx`, tes terkait).
 
 ## 6. Data (gambaran, dirinci saat brief)
@@ -213,6 +213,11 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
 | Q26 | Outlet memang membayar CK |
 | Q27–Q29 | Pemasukan outlet **ditunda** (tempo 7 hari, hanya barang terjual, laporan sendiri) |
 | Q30 | A: akun Wallet khusus usaha |
+
+### Keputusan owner 7 Des (mockup pembayaran v3)
+- Label **Lunas** hijau tua, beda dari Siap dibayar (2 A).
+- Pembayaran yang disimpan saat Wallet belum tersambung atau terputus tetap sah (Faktur Lunas), berstatus **Belum tercatat**, dan **dikirim otomatis** setelah Wallet tersambung, tanpa input ulang (3 A). Layar wajib menjelaskan kapan tercatat dan siapa yang menyambungkan; tiga keadaan: Belum tersambung, Tersambung, Terputus. Mockup `referensi-mockup/mockup-pembayaran-v3.html`.
+- Label **Tanpa nota** di daftar Faktur pindah ke baris kecil di bawah nomor (masukan owner atas v2).
 
 ## 10. Masih terbuka
 | No | Hal | Siapa | Usulan |
