@@ -22,3 +22,20 @@ Keputusan akhir PM diuji ulang di ketiga proyek browser. Bilah mempertahankan Rp
 - Kelima spec dari CI lulus 60/60. P4 lulus pemeriksaan axe pada ketiga proyek. Tes bilah PO/Faktur serta Void Faktur/Opname tetap memakai asersi lama.
 - Regresi tambahan bilah, tombol, dan dialog CK lulus 292 skenario di Chromium 360/1280 dan WebKit 360. Dari 35 lewati sesuai konfigurasi, tiga skenario P14b tanpa penyedia AI dijalankan terpisah dan lulus di ketiga proyek. Sisa 32 skenario dibatasi proyek oleh tes yang sudah ada.
 - Tangkapan terang detail Faktur 360 dan 1280 px ada di `qa-screenshot/p14z2/detail-faktur-regresi-*.png`. Pemeriksaan kontras tema gelap memakai axe pada spec P4 asli.
+
+## Revisi setelah simpan
+
+| Kriteria | Pemeriksaan di aplikasi lokal |
+| --- | --- |
+| Simpan dan lihat Faktur | Setelah simpan pertama, satu pesan sukses, status Siap dibayar, tombol Lihat Faktur, dan Total bayar Rp226.800. Lihat Faktur membuka URL detail dengan ID yang sama dan nomor dokumen yang benar. |
+| Ubah, batal, dan simpan ulang | Ubah Alasan saja langsung menampilkan Batal dan Simpan perubahan serta menghapus pesan lama. Lanjut mengubah mempertahankan isian. Buang mengembalikan harga dan Alasan tersimpan. Simpan ulang menampilkan satu pesan baru dan Total bayar Rp229.500. Harga tersimpan tetap terlihat setelah membuka ulang Cek harga dari detail. |
+| Menunggu konfirmasi Inventory | Harga tersimpan dengan satu pesan menunggu. Faktur tetap Perlu cek harga dan total belum memasukkan barang tambahan. Setelah Inventory mengonfirmasi di detail, status menjadi Siap dibayar. |
+
+Tangkapan banding mockup PM dan aplikasi lokal dalam tema terang:
+
+- Setelah simpan, [HP 360](qa-screenshot/p14z2/banding-setelah-simpan-360.png) dan [laptop 1280](qa-screenshot/p14z2/banding-setelah-simpan-1280.png).
+- Saat diubah, [HP 360](qa-screenshot/p14z2/banding-setelah-ubah-360.png) dan [laptop 1280](qa-screenshot/p14z2/banding-setelah-ubah-1280.png).
+
+Data uji bersifat fiktif. Bingkai halaman dan nomor Faktur berasal dari aplikasi lokal. Penyedia AI sungguhan, perangkat fisik, dan Staging berada di luar pengujian revisi ini.
+
+Typecheck, lint, unit, dan build jalur 3 lulus. Paket regresi P14b, P14z, dan P14z2 mencatat 28 lulus dan dua lewati sesuai mode Contoh. Dua kegagalan awal berasal dari pembacaan properti respons pada fixture baru. Setelah fixture diperbaiki, enam uji terarah lulus di Chromium 360, Chromium 1280, dan WebKit 360, masing-masing dengan satu worker. Reset database lokal selesai menerapkan migrasi. Seed tambahan CK terhenti di pemeriksaan izin pembelian, sehingga tes memakai fixture sendiri.

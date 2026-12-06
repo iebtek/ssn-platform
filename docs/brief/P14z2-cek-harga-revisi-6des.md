@@ -74,5 +74,13 @@ Hapus kartu **Tanpa nota · <bulan>** (`kartu-pemeriksaan.tsx` ±baris 114) bese
 - Playwright Chromium 360/1280 + WebKit 360 (1 worker): animasi baca lalu berganti ke tabel (AI mode contoh), lebih lama → Baca ulang, kata/ikon baru, tanda perbedaan, tambah barang luar PO → konfirmasi Inventory → Siap dibayar, pilihan Nota supplier + panel, kartu Tanpa nota tidak ada, tes penjaga Batal + bilah.
 - Tangkapan banding mockup vs aplikasi layar 1–9 (1280, plus 360 untuk layar 1b, 4, 6, 7) → `docs/modul/finance/qa-screenshot/p14z2/`.
 
+## Revisi setelah simpan, disetujui Owner 6 Des
+
+Acuan HP dan laptop adalah `docs/modul/finance/referensi-mockup/mockup-cek-harga-setelah-simpan.html`. Cabang revisi `codex/p14z2-setelah-simpan`, dari `main` yang sudah memuat P14z2. Perubahan ini menyentuh pesan dan bilah tindakan di Cek harga. P14z3 menangani konversi satuan dan kolom harga.
+
+- Sesudah simpan berhasil dan Faktur menjadi Siap dibayar, tetap tampilkan tabel dan Total bayar, satu pesan sukses, serta tombol utama **Lihat Faktur** yang membuka detail Faktur yang sama. Status pesan harus mengikuti hasil simpan sebenarnya, termasuk saat masih menunggu konfirmasi Inventory.
+- Saat harga atau Alasan diedit lagi, sembunyikan pesan sukses lama dan tampilkan **Batal** serta **Simpan perubahan**. Pertahankan perlindungan perubahan belum tersimpan. Sesudah batal dikonfirmasi, pulihkan nilai tersimpan. Sesudah simpan ulang berhasil, tampilkan satu pesan dan **Lihat Faktur**. Pertahankan validasi, akses per peran, dan tindakan alur Perlu cek harga.
+- Uji urutan simpan → lihat detail Faktur yang sama, serta ubah → batal dan ubah → simpan ulang di HP dan laptop. Periksa total bayar, jumlah pesan sukses, dan tombol. Sertakan tangkapan banding dengan pratinjau dan hasil uji di DEV/QA P14z2. Untuk revisi ini, commit dan push cabang `codex/p14z2-setelah-simpan`.
+
 ## Kriteria selesai
 Semua uji lulus, typecheck/lint/build, `docs/modul/finance/DEV-P14z2.md` + `QA-P14z2.md`. Commit, push `codex/p14z2`, lapor singkat, berhenti.
