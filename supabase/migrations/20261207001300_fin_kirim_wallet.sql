@@ -156,7 +156,7 @@ declare
   hasil text:=data->>'hasil';
   kode text:=data->>'kode';
   cocok boolean:=coalesce((data->>'cocokkan')::boolean,false);
-  tunggu interval:=make_interval(secs=>greatest(0,least(3600,coalesce((data->>'tunggu')::integer,0))));
+  tunggu interval:=make_interval(secs=>greatest(0,coalesce((data->>'tunggu')::double precision,0)));
   rotasi boolean;
   pesan text;
 begin

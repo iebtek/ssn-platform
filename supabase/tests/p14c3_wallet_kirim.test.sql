@@ -29,6 +29,12 @@ update fin.pembayaran set status_wallet='gagal' where id=pg_temp.uid('retry');
 create temp table klaim_uji (nama text primary key, data jsonb);
 grant insert,select,update on klaim_uji to service_role;
 select is(fin_wallet_ambil('{}'),null::jsonb,'Belum ada token, kiriman tertahan');
+select ok(exists(select from cron.job where jobname='fin-kirim-wallet' and active),
+  'Cron memeriksa kiriman yang sudah jatuh tempo');
+-- Antrean pg_net baru mulai sesudah commit. Fixture ini selalu rollback.
+select vault.create_secret('http://127.0.0.1:1','wallet_project_url');
+select vault.create_secret(gen_random_uuid()::text,'wallet_cron_secret');
+
 set local role authenticated;
 select pg_temp.pakai('owner');
 select throws_ok($$select fin_wallet_ambil('{}')$$,'42501',null,'Owner tidak dapat memanggil RPC pembaca token');
@@ -41,6 +47,9 @@ select throws_ok($$select fin_coba_lagi_wallet('{}')$$,'42501','AKSES_DITOLAK','
 select pg_temp.pakai('inventory');
 select throws_ok($$select fin_coba_lagi_wallet('{}')$$,'42501','AKSES_DITOLAK','Inventory ditolak server');
 reset role;
+select ok(exists(select from net.http_request_queue where url='http://127.0.0.1:1/functions/v1/wallet-kirim'
+  and headers ? 'x-wallet-cron'),'Simpan token membangunkan pekerja tanpa menunggu browser');
+
 
 set local role service_role;
 insert into klaim_uji values('daftar', fin_wallet_ambil('{}'));

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { WalletTerputus } from "../../_finance/status-wallet";
 import { KartuJatuhTempo } from "../../_finance/kartu-jatuh-tempo";
 import { useEffect, useState } from "react";
 import { Wallet } from "lucide-react";
@@ -42,7 +43,6 @@ export default function PembayaranSupplier() {
   useEffect(() => {
     if (!boleh) return;
     let hidup = true;
-    void ringkasanWallet().then((hasil) => { if (hidup) setWallet(hasil); }, () => {});
     void katalog("faktur").then((hasil) => {
       if (!hidup) return;
       setData(hasil);
@@ -52,6 +52,18 @@ export default function PembayaranSupplier() {
       } catch { /* Pilihan sementara boleh hilang saat storage tidak tersedia. */ }
     }, (e: unknown) => { if (hidup) setGalat(e instanceof Error ? e.message : "Gagal memuat Faktur."); });
     return () => { hidup = false; };
+  }, [boleh, muat]);
+
+  useEffect(() => {
+    if (!boleh) return;
+    let hidup = true;
+    function periksa() {
+      if (document.visibilityState !== "visible") return;
+      void ringkasanWallet().then((hasil) => { if (hidup) setWallet(hasil); }, () => {});
+    }
+    periksa();
+    const interval = window.setInterval(periksa, 15_000);
+    return () => { hidup = false; window.clearInterval(interval); };
   }, [boleh, muat]);
 
   function pilih(ids: string[]) {
@@ -100,9 +112,11 @@ export default function PembayaranSupplier() {
     </div>
     {data && <KartuJatuhTempo faktur={siap} />}
     {pesan && <p role="status" className="rounded-lg border border-green-300 bg-green-50 p-3 text-sm text-green-900 dark:border-green-900 dark:bg-green-950 dark:text-green-200">{pesan}</p>}
+    {wallet?.terputus_pada && <WalletTerputus sejak={wallet.terputus_pada} />}
     {wallet && <Card className="flex-row items-start gap-3 p-3 text-sm">
       <Wallet aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-      <div><strong>{wallet.tersambung ? "Wallet tersambung." : "Wallet belum tersambung. Pembayaran tetap bisa disimpan."}</strong>
+      <div><strong>{wallet.tersambung ? "Wallet tersambung." : wallet.terputus_pada
+        ? "Pembayaran tetap disimpan." : "Wallet belum tersambung. Pembayaran tetap bisa disimpan."}</strong>
         <p>{wallet.tersambung ? "Pembayaran tersimpan di aplikasi." : "Faktur langsung Lunas dan tercatat ke Wallet otomatis setelah sambungan dipasang."}
           {!!wallet.menunggu && <> Saat ini {wallet.menunggu} pembayaran menunggu.</>}</p>
         {!wallet.tersambung && akses.peran === "owner" && <Link className="text-[color-mix(in_srgb,var(--primary)_65%,var(--foreground))] underline" href="/head-office/pengaturan-wallet/">Cara menyambungkan →</Link>}

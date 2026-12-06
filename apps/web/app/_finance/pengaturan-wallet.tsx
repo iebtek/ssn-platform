@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { CircleCheck, Link2Off, TriangleAlert } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { useAkses } from "../masuk/sesi";
@@ -9,6 +9,7 @@ import { Input } from "../gaya/b/_ui/input";
 import { GarisMemuat, GalatMuat, useMuatDaftar } from "../central-kitchen/_bersama/muat";
 import { PesanInduk, Isian } from "../central-kitchen/_bersama/induk";
 import { kartuIsian } from "../central-kitchen/_bersama/kartu-catatan";
+import { WalletTerputus } from "./status-wallet";
 import { rpcPembayaran } from "./rpc";
 
 type Pengaturan = {
@@ -22,17 +23,18 @@ const status = { belum: "Belum tersambung", terputus: "Terputus", tersambung: "T
 const tanggalWIB = new Intl.DateTimeFormat("id-ID", { dateStyle: "short", timeZone: "Asia/Jakarta" });
 const keadaan = [
   { kunci: "belum", ikon: Link2Off, teks: "Pembayaran tetap disimpan dan Faktur menjadi Lunas. Laporan menampilkan Belum tercatat." },
-  { kunci: "tersambung", ikon: CircleCheck, teks: "Token sudah disimpan. Pencatatan otomatis akan tersedia setelah integrasi Wallet dipasang." },
+  { kunci: "tersambung", ikon: CircleCheck, teks: "Token sudah disimpan. Pembayaran dikirim ke Wallet secara otomatis." },
   { kunci: "terputus", ikon: TriangleAlert, teks: "Pembayaran tetap disimpan. Owner dapat mengganti token untuk menyambungkan kembali." },
 ] as const;
 const langkah = [
   "Buka aplikasi Wallet → Pengaturan → REST API → Buat token, lalu salin tokennya.",
   "Tempel token di bawah lalu klik Simpan. Token disimpan terenkripsi di server.",
-  "Setelah pencatatan otomatis tersedia, pembayaran tertunda ditampilkan sebagai Tercatat di Laporan Pembayaran.",
+  "Pembayaran tertunda dikirim otomatis. Periksa hasilnya di Laporan Pembayaran.",
 ];
 
 function FormWallet({ data, segarkan }: { data: Pengaturan; segarkan: () => void }) {
-  const [akun, aturAkun] = useState(data.akun.filter((a) => a.diizinkan).map((a) => a.id));
+  const [pilihan, aturPilihan] = useState<string[]>();
+  const akun = pilihan ?? data.akun.filter((a) => a.diizinkan).map((a) => a.id);
   const [sibuk, aturSibuk] = useState(false);
   const [pesan, aturPesan] = useState("");
   const [galat, aturGalat] = useState("");
@@ -45,6 +47,7 @@ function FormWallet({ data, segarkan }: { data: Pengaturan; segarkan: () => void
     try {
       await rpcPembayaran("fin_simpan_pengaturan_wallet", { aksi, akun, ...(token ? { token } : {}) });
       form?.reset();
+      aturPilihan(undefined);
       aturPesan(aksi === "simpan" ? "Pengaturan Wallet tersimpan." : "Sambungan Wallet diputuskan.");
       segarkan();
     } catch {
@@ -75,7 +78,7 @@ function FormWallet({ data, segarkan }: { data: Pengaturan; segarkan: () => void
             <input type="checkbox" className="size-4 accent-primary" checked={akun.includes(a.id)} disabled={sibuk}
               onChange={(e) => {
                 const pilih = e.target.checked;
-                aturAkun((lama) => pilih ? [...lama, a.id] : lama.filter((id) => id !== a.id));
+                aturPilihan(pilih ? [...akun, a.id] : akun.filter((id) => id !== a.id));
               }} />{a.nama}
           </label>)}
         </div>
@@ -105,8 +108,16 @@ function FormWallet({ data, segarkan }: { data: Pengaturan; segarkan: () => void
 }
 function WalletOwner() {
   const hasil = useMuatDaftar(muat);
+  const segarkanStatus = useEffectEvent(() => {
+    if (document.visibilityState === "visible") hasil.segarkan();
+  });
+  useEffect(() => {
+    const interval = window.setInterval(() => segarkanStatus(), 15_000);
+    return () => window.clearInterval(interval);
+  }, []);
   return <section className="grid gap-4">
     <header><h1 className="text-2xl font-bold">Pengaturan Wallet</h1><p className="text-muted-foreground">BudgetBakers · hanya Owner</p></header>
+    {hasil.data?.status === "terputus" && hasil.data.terputus_pada && <WalletTerputus sejak={hasil.data.terputus_pada} />}
     {hasil.galat && <GalatMuat galat="Pengaturan Wallet belum bisa dimuat." coba={hasil.segarkan} ulangGalatBiasa />}
     {hasil.data ? <FormWallet data={hasil.data} segarkan={hasil.segarkan} /> : !hasil.galat && <GarisMemuat />}
   </section>;

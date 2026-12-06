@@ -20,6 +20,7 @@ export type InfoBayar = {
   jumlah: number;
   status_wallet: "belum_tercatat" | "tercatat" | "gagal";
   bukti: string;
+  pesan_wallet?: string | null;
 };
 
 export async function rpcBayar<T>(nama: "fin_pilihan_bayar" | "fin_info_bayar" | "fin_bayar_faktur", data: object) {
@@ -34,7 +35,7 @@ export async function rpcBayar<T>(nama: "fin_pilihan_bayar" | "fin_info_bayar" |
 export async function ringkasanWallet() {
   const klien = db();
   const rpc = klien.rpc as unknown as (nama: "fin_ringkasan_wallet") =>
-    PromiseLike<{ data: { tersambung: boolean; menunggu: number }; error: { message: string } | null }>;
+    PromiseLike<{ data: { tersambung: boolean; menunggu: number; terputus_pada?: string | null }; error: { message: string } | null }>;
   const hasil = await rpc.call(klien, "fin_ringkasan_wallet");
   if (hasil.error) throw new Error(hasil.error.message);
   return hasil.data;

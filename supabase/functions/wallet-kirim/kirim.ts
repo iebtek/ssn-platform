@@ -54,8 +54,8 @@ export function alamatWallet(mode: string | undefined, tiruan: string | undefine
 
 function jedaPembatas(respons: Response) {
   const sisa = respons.headers.get("x-ratelimit-remaining") ?? respons.headers.get("ratelimit-remaining");
-  if (respons.status !== 429 && sisa?.trim() !== "0") return 0;
   const header = respons.headers.get("retry-after");
+  if (header === null && respons.status !== 429 && sisa?.trim() !== "0") return 0;
   const detik = header === null ? 60 : /^\d+$/.test(header)
     ? Number(header) : Math.ceil((Date.parse(header) - Date.now()) / 1000);
   return Number.isFinite(detik) ? Math.max(1, detik) : 60;
