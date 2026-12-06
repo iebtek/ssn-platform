@@ -18,13 +18,17 @@
 - Daftar Supplier: filter **Metode bayar kosong**; supplier lama tanpa metode tetap bisa dibayar.
 - Server menegakkan izin (RPC), foto QRIS di storage dengan akses peran yang sama.
 
+## 2b. Kategori Wallet di Supplier (layar 12)
+- Kolom `ck.supplier.kategori_wallet` (nama kategori Wallet, bawaan "Bahan Pasar dan Bahan"), dipilih dari daftar kategori Wallet (sebelum tersambung: daftar contoh dari konfigurasi). Dipakai saat pembayaran dicatat ke Wallet (P14c-3). Tidak ada label dan tidak ada penerima di Wallet.
+
 ## 3. Laporan Pembayaran (layar 11)
 - Menu Head Office › Finance › Laporan Pembayaran (grup menu dibuat C#1). Untuk Finance, Manager, Owner.
 - Daftar pembayaran per tanggal dan supplier: nomor pembayaran, tanggal, supplier, **Metode** (kolom baru; metode aktual yang dipakai), jumlah Faktur, total, oleh siapa, **status Wallet** (Belum tercatat / Tercatat / Gagal + tombol **Coba lagi** yang di tahap ini dinonaktifkan dengan tooltip "tersedia setelah Wallet tersambung"), tautan Lihat bukti.
 - Filter tanggal, supplier, metode, status Wallet; pagination dan tombol Kolom seperti tabel daftar lain. Data dari `fin.pembayaran` (dibuat C#1). Bila belum ada di cabangmu, kerjakan bagian ini **terakhir** dan rebase ke `codex/p14c-1`.
 
 ## 4. Pengaturan Wallet (layar 13, hanya Owner)
-- Layar sesuai mockup: status sambungan (Belum tersambung / Tersambung / Terputus), tiga langkah, kolom **Token Wallet** dengan tombol **Simpan** dan **Putuskan**. **Tidak ada** kotak Kategori/Label/Menunggu (dihapus Owner); kategori "Bahan Baku CK" dan label "CK" memakai nilai bawaan konfigurasi.
+- Layar sesuai mockup: status sambungan, tiga langkah, **Akun yang boleh dipakai untuk pembayaran supplier** (daftar akun dibaca dari Wallet, bercentang = muncul di dialog Bayar), **Akun bawaan per metode** (Tunai, Transfer, QRIS), kolom **Token Wallet** dengan **Simpan** dan **Putuskan**. **Tidak ada** kotak Kategori/Label/Menunggu dan **tidak ada label "CK"**.
+- Tabel `fin.wallet_akun_diizinkan` (id akun Wallet, nama, diizinkan) dan `fin.wallet_akun_bawaan` (metode → akun). Sebelum Wallet tersambung, daftar akun = data contoh dari konfigurasi.
 - Token ditempel Owner sendiri, **disimpan terenkripsi di server** (Supabase Vault atau setara) lewat RPC khusus Owner, **tidak pernah dikembalikan ke browser**: setelah disimpan kolom hanya menampilkan titik-titik dan hanya bisa diganti atau diputuskan. Token tidak boleh muncul di log, respons, tangkapan layar, tes, atau dokumen.
 - Status "Tersambung" = ada token tersimpan. **Tidak ada pemanggilan asli ke Wallet** di tugas ini; tes sambungan dan pengiriman nyata adalah P14c-3 setelah PM menguji format API. Keadaan "Terputus" ditampilkan dari penanda di database (disimulasikan di tes).
 - Tautan "Cara menyambungkan" dari layar Pembayaran Supplier membuka layar ini.

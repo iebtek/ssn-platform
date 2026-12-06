@@ -95,7 +95,7 @@ Faktur **tanpa PO** (belanja pasar): Inventory memotret nota di form, AI langsun
 | M5 | Dialog **Bayar** | Finance, Manager, Owner | Pilih Faktur supplier yang sama (centang), total, tanggal bayar, akun Wallet (daftar dari Wallet, termasuk Kartu Kredit), bukti transfer wajib |
 | M6 | **Laporan pembayaran** | Finance, Owner | Daftar pembayaran per tanggal/supplier, status kirim ke Wallet (Tercatat / Gagal, coba lagi) |
 | M7 | Supplier: kolom **Termin** | Purchasing, Owner | Tunai, 1, 2, 3 hari (bawaan 1 hari) |
-| M8 | **Pengaturan Wallet** | Owner | Status sambungan, kategori pengeluaran (bawaan "Bahan Baku CK"), label ("CK") |
+| M8 | **Pengaturan Wallet** | Owner | Status sambungan, token, akun Wallet yang boleh dipakai + akun bawaan per metode |
 
 Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah bawah, dialog), HP dan laptop sama penting.
 
@@ -132,8 +132,8 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
 - **Satu transaksi pengeluaran per pembayaran** (Q20, Q23):
   - Jumlah = total pembayaran, mata uang IDR, tanggal = tanggal bayar.
   - Akun = akun Wallet yang dipilih Finance (Kas, Bank, Kartu Kredit, dst.; daftar diambil dari Wallet).
-  - Kategori = "Bahan Baku CK" (bisa diganti Owner), label "CK", penerima = nama supplier.
-  - Catatan = nomor-nomor Faktur dan PO.
+  - Kategori = **kategori Wallet di data Supplier** (bawaan "Bahan Pasar dan Bahan"; praktik 2026: kategori per jenis barang, "Bahan Baku CK" tidak ada). **Tanpa label dan tanpa penerima** (kosong di semua 837 baris Jan–Mei 2026). Waktu = tanggal + jam bayar (WIB).
+  - Catatan = gaya yang dipakai sekarang dari baris Faktur (barang, jumlah, @harga, mis. "Ayam 25kg @50rb") + nama supplier + nomor Faktur.
   - Bukti transfer **tidak** bisa dikirim lewat API Wallet (T2); bukti tetap di aplikasi, catatan Wallet memuat tautan ke pembayaran itu.
   - Field API: `amount.value` negatif (pengeluaran), `counterParty` = supplier, `recordState` = cleared. API tidak punya ID luar untuk mencegah ganda, jadi aplikasi menyimpan ID transaksi Wallet dan hanya mengirim ulang bila ID belum ada.
 - Kirim ke Wallet berjalan di server setelah pembayaran disimpan. Bila gagal (Wallet sibuk, batas 300 permintaan/jam, token kedaluwarsa), pembayaran tetap Lunas di aplikasi dan ditandai **Belum tercatat di Wallet** dengan tombol **Coba lagi**; tidak ada pencatatan ganda (ID transaksi Wallet disimpan).
@@ -207,7 +207,7 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
 | Q20 | A: satu pembayaran untuk beberapa Faktur supplier sama, satu transaksi Wallet |
 | Q21 | A: termin per supplier, rata-rata 1 hari, maks 3 hari |
 | Q22 | Bukti bayar wajib, ikut ke Wallet |
-| Q23 | Akun Wallet dipilih Finance, kategori "Bahan Baku CK", label CK, penerima supplier, catatan nomor Faktur/PO |
+| Q23 | Akun Wallet dipilih Finance dari akun yang diizinkan Owner; kategori dari Supplier; tanpa label/penerima; catatan barang + supplier + Faktur (diubah 7 Des) |
 | Q24 | A: tetap Wallet; software akuntansi ditinjau setelah outlet/POS |
 | Q25 | A: urutan Purchasing → nota+AI → Finance+Wallet |
 | Q26 | Outlet memang membayar CK |
@@ -240,3 +240,11 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
 
 
 **Finance membaca semua menu CK (Owner 7 Des):** semua tombol buat, ubah, dan Void disembunyikan untuk Finance (bukan abu-abu); izin diperiksa juga di server. Pengecualian: pada Faktur berstatus **Siap dibayar**, Finance tetap mendapat **Bayar** (selain Cetak dan Kirim ke WA). Pola yang sama dipakai nanti untuk PO dan Faktur Outlet.
+
+### Penyesuaian Wallet dari data nyata (7 Des, Owner 1 A–5 A)
+Dasar: `wallet_records.csv` Jan–Mei 2026 (837 baris; ±290 baris bahan; akun kas dominan: Kasir 69%, Operasional 2 18%, Utama 7%; kartu kredit hanya untuk Online shop; QRIS/Transfer tercatat sebagai Tunai).
+- **Kategori Wallet disimpan di data Supplier** (daftar kategori diambil dari Wallet, bawaan "Bahan Pasar dan Bahan"). Satu pembayaran = satu supplier = satu kategori.
+- **Label dan penerima tidak dikirim.** Supplier dan nomor Faktur masuk ke catatan.
+- **Catatan** dibuat otomatis dari baris Faktur gaya sekarang + supplier + nomor Faktur.
+- **Akun**: Owner memilih akun yang boleh dipakai di Pengaturan Wallet + akun bawaan per metode (Tunai, Transfer, QRIS). Dialog Bayar hanya menampilkan akun itu.
+- Tes baca 7 Des berhasil: akun 10, kategori 100 (tanpa "Bahan Baku CK"), label 0, batas 450 permintaan/jam. Pemeriksaan nama/tipe akun (dugaan beda tipe) menunggu token disalin ulang. `payment_type` Wallet saat QRIS/Transfer dibuktikan di tes tulis P14c-3.
