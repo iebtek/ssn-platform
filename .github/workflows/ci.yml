@@ -95,6 +95,30 @@ jobs:
           package-manager-cache: ${{ runner.os == 'Linux' }}
       - run: pnpm install --frozen-lockfile
         if: steps.scope.outputs.code == 'true'
+      - name: Siapkan cache browser sesuai distribusi Linux
+        id: playwright
+        if: runner.os == 'Linux' && steps.scope.outputs.web == 'true'
+        run: |
+          . /etc/os-release
+          printf 'platform=%s-%s\n' "$ID" "$VERSION_ID" >> "$GITHUB_OUTPUT"
+          node -p '"version=" + require("@playwright/test/package.json").version' >> "$GITHUB_OUTPUT"
+          printf 'PLAYWRIGHT_BROWSERS_PATH=%s/playwright-browsers\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          printf 'Sistem browser: %s %s (%s)\n' "$ID" "$VERSION_ID" "$(uname -m)"
+      # Revisi WebKit sama untuk beberapa Ubuntu. Pisahkan cache menurut distribusi.
+      - uses: actions/cache@v5
+        if: runner.os == 'Linux' && steps.scope.outputs.web == 'true'
+        with:
+          path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
+          key: playwright-v2-${{ steps.playwright.outputs.platform }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+      - name: Pasang browser dan pustaka sistem Linux
+        if: runner.os == 'Linux' && steps.scope.outputs.web == 'true'
+        run: |
+          pnpm exec playwright install --dry-run chromium webkit
+          pnpm exec playwright install --with-deps chromium webkit
+      - name: Pastikan WebKit bisa membuka halaman
+        if: runner.os == 'Linux' && steps.scope.outputs.web == 'true'
+        timeout-minutes: 1
+        run: node scripts/ci/cek-webkit.mjs
       - name: Jalankan Supabase lokal dan terapkan migrasi
         id: supabase
         if: steps.scope.outputs.db == 'true' || steps.scope.outputs.web == 'true'
@@ -118,20 +142,8 @@ jobs:
         if: steps.scope.outputs.code == 'true'
       - run: pnpm jalur build
         if: steps.scope.outputs.web == 'true'
-      - name: Baca versi Playwright
-        id: playwright
-        if: runner.os == 'Linux' && steps.scope.outputs.web == 'true'
-        run: node -p '"version=" + require("@playwright/test/package.json").version' >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v5
-        id: browser
-        if: runner.os == 'Linux' && steps.scope.outputs.web == 'true'
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
-      - run: pnpm exec playwright install-deps chromium webkit
-        if: runner.os == 'Linux' && steps.scope.outputs.web == 'true'
       - run: pnpm exec playwright install chromium webkit
-        if: steps.scope.outputs.web == 'true' && steps.browser.outputs.cache-hit != 'true'
+        if: runner.os == 'macOS' && steps.scope.outputs.web == 'true'
       - name: Uji browser di tiga proyek sesuai cakupan
         env:
           PW_SPECS: ${{ steps.scope.outputs.specs }}
