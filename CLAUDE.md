@@ -60,6 +60,8 @@
 - Papan tugas: Owner bilang "nanti aja" → tambah baris di `docs/backlog.md`. Owner ACC tugas → `todo` di `../alat-pm/papan.json`; tugas tertahan → `blocked` (alasan + giliran); saat rilis Prod → `prod` (`dites: true` setelah Owner tes di Prod). Agent menganggur tanpa tugas lain → usulkan dari Backlog.
 - Konflik saat memadukan cabang: serahkan ke agent yang menganggur (atau agent pemilik cabang), lalu PM meninjau hasilnya. PM tidak menyunting kode atau tes sendiri.
 
+**Aturan UI tetap 2 (owner 8 Des, jangan terulang):** (1) daftar data selalu memakai tabel bersama (`TabelCK`/`DaftarInduk`), tidak membuat daftar sendiri; (2) pagination hanya tampil bila baris lebih dari ukuran halaman terkecil, diatur di komponen `Pagination` bersama; (3) satu hasil aksi = satu pesan, jangan menampilkan pesan hijau yang menggandakan banner status; (4) lonceng pengumuman berlaku untuk semua akun, termasuk Owner dan turunannya. Brief wajib menyebut aturan 1–3 pada layar yang berisi daftar; PM mengecek tangkapan layar terhadapnya sebelum menyatakan siap uji.
+
 **Tetap tanya Owner**: tugas baru, aturan bisnis, tampilan/UI, biaya, gabung ke `main` cabang yang mengubah `apps/`, dan rilis Prod.
 
 **Alur revisi bug** (owner 6 Des 2026, supaya tidak bolak-balik CI):

@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **8 Des: temuan uji P21 (Owner):** lonceng semua akun, Riwayat pakai tabel bersama, pagination hanya bila data > 1 halaman (komponen bersama), pesan hijau ganda, evaluasi semua menu. Brief `docs/brief/P21f-revisi-uji-hrd-tabel-pagination-lonceng.md`, dijalankan setelah Owner "selesai tes". Aturan UI tetap 2 ditulis di AGENTS.md, CLAUDE.md, skill, memori. Layar Onboarding (gambar 86) milik chat 2.
+
 > **8 Des: P21a + P21b di `main` dan Staging siap diuji Owner.** CI main `47907338960` hijau pada ulangan ke-3 (gagal 2x di tes Safari goyah milik CK/PO, bukan HRD). Migrasi Staging hijau. Belum ditandai OK; menunggu uji Owner di `https://stag.sngroup.workers.dev`. Tugas "stabilkan tes Safari" masuk backlog.
 
 > **8 Des: P21a + P21b digabung ke `main` (`c0cceb8`):** CI cabang `47902215674` hijau (perbaikan data uji P14z oleh C#3). CI main `47907338960` dan Migrasi Staging berjalan. Menunggu uji Owner di Staging; belum ditandai OK. C#2 dan C#3 kembali Siaga.

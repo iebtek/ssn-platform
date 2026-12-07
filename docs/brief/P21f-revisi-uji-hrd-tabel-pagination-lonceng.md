@@ -1,0 +1,12 @@
+# P21f: Revisi uji HRD 2: tabel, pagination, lonceng, pesan ganda
+
+> PM 8 Des 2026. Keputusan Owner 8 Des (Q1 ya, Q2 ya, Q3 ya, Q4 ya, Q5 ya, Q6 ya). **Dijalankan setelah Owner menulis "selesai tes"**, digabung dengan temuan kecil lain (satu CI, satu naik Staging). Cabang `codex/p21f` dari `origin/main`. Acuan: `docs/modul/hrd/referensi-mockup/mockup-hrd-revisi-m0m1.html`.
+
+1. **Lonceng untuk semua akun** (`workspace-shell.tsx`, `_hrd/lonceng-pengumuman.tsx`): tampil di semua ruang kerja untuk semua akun aktif, termasuk Owner, Manager, HRD, dan peran lain. Akun terhubung ke karyawan: pengumuman yang ditujukan kepadanya (seperti sekarang). Akun tidak terhubung: semua pengumuman terbit, hanya dibaca, tanpa hitungan wajib baca. Perlu perubahan fungsi database (migrasi baru, jangan timpa migrasi P21a/P21b) dan tes akses per peran.
+2. **Pagination hanya bila data lebih dari satu halaman**: pasang di komponen bersama `central-kitchen/_bersama/pagination.tsx` (atau pemanggilnya di `tabel.tsx`) supaya berlaku di semua menu: tampil hanya bila jumlah baris **lebih dari ukuran halaman terkecil** pada `pilihanUkuran` (Riwayat: lebih dari 5; menu CK: lebih dari 25). Tes otomatis: tidak tampil pada data ≤ batas, tampil pada data di atasnya.
+3. **Riwayat Karyawan memakai tabel bersama (`TabelCK`)** dengan kolom **Waktu, Aksi, Perubahan, Catatan**. Perubahan: satu per baris, mis. "Jenis resign: dikeluarkan → —". Catatan: alasan. "Buka data rahasia (n×)" tetap digabung. 5 baris per halaman. Sesuai perilaku tabel menu lain di 1280 dan 360 (`detail.tsx`, fungsi `Riwayat`).
+4. **Pesan hijau ganda**: hapus pesan hijau pada Resign, Aktifkan kembali, dan Cabut akses (hasilnya sudah tampil di banner status). Pesan hijau Simpan data dan Ganti peran tetap.
+5. **Evaluasi menyeluruh semua menu**: periksa (a) daftar data yang tidak memakai tabel bersama, (b) pagination yang tampil padahal data tidak melebihi satu halaman, (c) pesan sukses/gagal yang tampil ganda. Perbaiki semuanya di cabang ini dan tulis **daftar layar yang diperiksa dan hasilnya** di `QA-P21f.md`. Bila perbaikan mengubah tata letak komponen bersama di luar butir 2, tanya PM dulu.
+6. Tes ramping: tes pagination (butir 2), tes akses lonceng per peran, dan `tests/keseragaman-daftar.spec.ts` tetap lulus. Tulis `docs/modul/hrd/DEV-P21f.md` dan `QA-P21f.md` dengan tangkapan 1280 dan 360. Commit dan push cabang.
+
+Diluar lingkup: layar Onboarding P22 (chat 2).
