@@ -176,7 +176,7 @@ export function DialogBayar({ dokumen, nama, tutup, selesai }: {
                 <Pilihan id="akun-bayar" value={akun} ubah={setAkun} disabled={sibuk}
                   opsi={pilihan.akun.map((a) => ({ value: a.id, label: a.nama }))} /></div>
             </div>
-            <p className="text-xs text-muted-foreground">Tanggal tidak boleh setelah hari ini. Pilih akun yang diizinkan Owner. Di Wallet semua metode dicatat sebagai Transfer.</p>
+            <p className="text-xs text-muted-foreground">Tanggal tidak boleh setelah hari ini. Pilih akun yang diizinkan Owner.</p>
             {tanggal > hariIni() && <p role="alert" className="text-sm">Tanggal bayar tidak boleh setelah hari ini.</p>}
           </div>
           <div className={kartuBayar}>
@@ -195,6 +195,7 @@ export function DialogBayar({ dokumen, nama, tutup, selesai }: {
             <dt className="text-muted-foreground">Wallet</dt><dd>Belum tercatat · otomatis setelah tersambung</dd>
             <dt className="text-muted-foreground">Akan dicatat</dt><dd className="font-semibold">Pengeluaran {formatRupiah(total)}</dd>
             <dt className="text-muted-foreground">Kategori</dt><dd>{pilihan.kategori ?? "Bahan Pasar dan Bahan"}</dd>
+            <dt className="text-muted-foreground">Label</dt><dd>{labelMetode[metode]}</dd>
             <dt className="text-muted-foreground">Catatan</dt><dd>{pilihan.catatan}</dd>
           </dl>
         </>}

@@ -5,7 +5,7 @@ import { walletTiruan } from "../scripts/finance/wallet-tiruan.mjs";
 const tokenTiruan = ["uji", "wallet", "tiruan"].join("-");
 const klaim: Klaim = {
   klaim: "klaim", generasi: "generasi", token: tokenTiruan,
-  bayar: { akun: "contoh-kasir", kategori: "kategori2", kategori_ambigu: false, total: 155000,
+  bayar: { metode: "tunai", akun: "contoh-kasir", kategori: "kategori2", kategori_ambigu: false, total: 155000,
     waktu: "2026-12-04T17:30:00+00:00", catatan: "Gula 10kg @15,5rb · Supplier contoh · FP-CONTOH · BYR-CONTOH",
     cocokkan: false, boleh_post: true },
 };
@@ -13,7 +13,7 @@ const klaim: Klaim = {
 test.describe("P14c-3 · HTTP Wallet tiruan", () => {
   test.beforeEach(({}, info) => { test.skip(info.project.name !== "chromium-360", "Tes server dijalankan sekali"); });
 
-  test("daftar akun/kategori dan satu Transfer tanpa pasangan diserialkan sesuai API", async () => {
+  test("daftar akun/kategori dan satu pengeluaran berlabel diserialkan sesuai API", async () => {
     const mock = await walletTiruan();
     try {
       const daftar = await kerjakanWallet({ ...klaim, bayar: undefined }, mock.alamat, async () => true);
@@ -24,7 +24,7 @@ test.describe("P14c-3 · HTTP Wallet tiruan", () => {
       expect(hasil).toEqual({ hasil: "tercatat", id_wallet: "record-1" });
       expect(mock.kiriman).toEqual([[{
         accountId: "contoh-kasir", categoryId: "kategori2", amount: { value: -155000, currencyCode: "IDR" },
-        recordDate: "2026-12-04T17:30:00.000Z", transfer: { pairingMode: "unpaired" },
+        recordDate: "2026-12-04T17:30:00.000Z", labelIds: ["label-tunai"],
         recordState: "cleared", note: klaim.bayar!.catatan,
       }]]);
       expect(JSON.stringify({ hasil, daftar, jejak: mock.jejak })).not.toContain(tokenTiruan);
@@ -40,12 +40,14 @@ test.describe("P14c-3 · HTTP Wallet tiruan", () => {
       mock.skenario.push("tersimpan-putus");
       const pertama = await kerjakanWallet(klaim, mock.alamat, async () => true);
       expect(pertama).toEqual({ hasil: "ulang", cocokkan: true });
+      // Rekaman lama bisa diakui meskipun labelnya sudah dihapus.
+      mock.labels.splice(0);
       const hasil = await kerjakanWallet({ ...klaim, bayar: { ...klaim.bayar!, cocokkan: true } },
         mock.alamat, async () => true);
       expect(hasil).toEqual({ hasil: "tercatat", id_wallet: "record-1" });
       expect(mock.records).toHaveLength(1);
       expect(mock.kiriman).toHaveLength(1);
-      expect(mock.jejak[1]).toEqual({
+      expect(mock.jejak[2]).toEqual({
         metode: "GET", jalur: "records", query: [
           ["accountId", "contoh-kasir"], ["amount", "eq.-155000"], ["note", "eq." + klaim.bayar!.catatan],
           ["recordDate", "gte.2026-12-04T17:28:00.000Z"], ["recordDate", "lte.2026-12-04T17:32:00.000Z"], ["limit", "100"],
@@ -71,7 +73,7 @@ test.describe("P14c-3 · HTTP Wallet tiruan", () => {
       expect(await kerjakan()).toEqual({ hasil: "ulang", tunggu: 120 });
       expect(await kerjakan()).toEqual({ hasil: "ulang", cocokkan: true });
       expect(await kerjakan({ ...klaim.bayar!, cocokkan: true }, 100)).toEqual({ hasil: "ulang", cocokkan: true });
-      expect(mock.jejak.slice(1, 4).map((p) => p.metode)).toEqual(["POST", "GET", "POST"]);
+      expect(mock.jejak.filter((p) => p.jalur === "records").slice(1, 4).map((p) => p.metode)).toEqual(["POST", "GET", "POST"]);
       expect(await kerjakan({ ...klaim.bayar!, cocokkan: true })).toEqual({ hasil: "terputus" });
       expect(await kerjakan({ ...klaim.bayar!, kategori: null })).toEqual({ hasil: "gagal", kode: "kategori_hilang" });
       expect(await kerjakan({ ...klaim.bayar!, cocokkan: true, boleh_post: false })).toEqual({ hasil: "gagal" });
