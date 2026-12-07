@@ -20,3 +20,4 @@ Format kolom: Judul | Modul | Jenis (ide/bug) | Tanggal | Catatan.
 | Alat PM: rutinitas tahan chat ditutup (launchd) | Platform | ide | 2026-12-08 | Ide 5 riset. |
 | Alat PM: deteksi agent menunggu jawaban | Platform | ide | 2026-12-08 | Ide 6 riset. |
 | Brief: baris tujuan di tiap brief | Platform | ide | 2026-12-08 | Ide 7 riset. Rincian: docs/riset-orkestrator-agent.md. |
+| CI: stabilkan tes Safari layar HP yang goyah | Platform | tugas | 2026-12-08 | CI main P21 gagal 2x di tes berbeda (p7k, bug-1-kirim-wa), lulus di ulangan ke-3; semua webkit-360 CK/PO. Owner 8 Des 1 A: ke backlog, dikerjakan setelah uji HRD. Cek juga beban laptop (agent + runner). |

@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **8 Des: P21a + P21b di `main` dan Staging siap diuji Owner.** CI main `47907338960` hijau pada ulangan ke-3 (gagal 2x di tes Safari goyah milik CK/PO, bukan HRD). Migrasi Staging hijau. Belum ditandai OK; menunggu uji Owner di `https://stag.sngroup.workers.dev`. Tugas "stabilkan tes Safari" masuk backlog.
+
 > **8 Des: P21a + P21b digabung ke `main` (`c0cceb8`):** CI cabang `47902215674` hijau (perbaikan data uji P14z oleh C#3). CI main `47907338960` dan Migrasi Staging berjalan. Menunggu uji Owner di Staging; belum ditandai OK. C#2 dan C#3 kembali Siaga.
 
 > **8 Des (chat Broadcast): mockup Onboarding & Komunikasi di-ACC Owner (1 A, 2 A).** Brief `docs/brief/P22-hrd-onboarding-komunikasi.md` **tahap 1 + 2 selesai** di `codex/p22` (`441a48b`, 1.841 asersi SQL dan 15 skenario browser lulus lokal, tinjauan PM sudah, CI `47922726327` berjalan). Gabung ke `main` menunggu CI hijau dan OK Owner. Perlu pengganti mulai 1 Nov 2026; Head Office jadi kelompok dokumen sendiri (SOP HO).
