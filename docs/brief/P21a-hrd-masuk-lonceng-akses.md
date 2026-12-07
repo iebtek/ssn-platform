@@ -21,3 +21,6 @@
 - Tes membuktikan: daftar nama memuat karyawan ber-Gmail lama tanpa membocorkan Gmail; setelah disetujui Gmail lama tidak bisa masuk; nama e-wallet berangka ditolak; lonceng menghitung belum dibaca; peran Finance yang terhubung ke karyawan melihat fitur Team Outlet, yang tidak terhubung tidak; akses data orang lain tetap tertutup.
 - Onboarding, Panduan, dan SPK **tidak** diubah tampilannya (dibahas terpisah).
 - Tulis `docs/modul/hrd/DEV-P21a.md` dan `QA-P21a.md`.
+
+## Tambahan PM (8 Des, dari pertanyaan P21b)
+- Alamat lama `/head-office/pengguna/` jangan jadi 404 setelah menunya dihapus: penjaga akses (`masuk/akses.tsx`) mengizinkannya dengan hak akses yang sama seperti Data Karyawan, supaya pengalihan dari P21b berjalan. Sertakan tes.
