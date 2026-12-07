@@ -6,6 +6,8 @@
 
 ## 7 Des — Finance P14c
 
+- **Owner 1 A: C#3 mulai P14c-5** (`codex/p14c-5`, brief `docs/brief/P14c-5-label-metode-wallet.md`). Owner membuat label QRIS/Transfer/Tunai di Wallet. Tes 'TES' menunggu P14c-5.
+
 - **P17c hijau (run 47772762367) → digabung ke `main`** (`aef38f0`); CI ulang P14c-4 dan Wallet Staging dijalankan.
 - **Owner Q1–Q5 ya (label Wallet):** kirim sebagai Pengeluaran biasa (bukan Transfer); label QRIS/Transfer/Tunai dibuat Owner di Wallet, aplikasi hanya mencocokkan; label tidak ada → Gagal + Coba lagi; kotak 'Akan dicatat' tambah baris Label dan kalimat 'dicatat sebagai Transfer' dihapus. Menunggu konfirmasi Owner untuk mulai dikerjakan.
 
