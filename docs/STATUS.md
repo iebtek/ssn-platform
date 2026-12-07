@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **8 Des, keputusan Owner:** saat Hubungkan akun disetujui, Gmail lama kehilangan akses Team Outlet; akses pengelola di Gmail lama tetap ada dan hanya Owner yang mencabut (sudah sesuai P21a). P21d (panel layar penuh) dijalankan di C#1.
+>
 > **8 Des: P21a (C#2) dan P21b (C#3) dijalankan** (revisi uji HRD, mockup di-ACC; akun pengelola yang terhubung ke karyawan tetap punya Team Outlet). M2 ditunda Owner. Broadcast, Dokumen, Onboarding, SPK dibahas di chat PM kedua (`docs/serah-terima-chat-broadcast-onboarding.md`, agent C#1).
 >
 > **Revisi uji M0/M1 (8 Des): mockup siap, menunggu ACC Owner** (`docs/modul/hrd/referensi-mockup/mockup-hrd-revisi-m0m1.html`). Keputusan Owner: (1) Hubungkan akun memuat semua karyawan aktif outlet yang belum punya akun terhubung, termasuk yang Gmail lamanya ada; (2) Data Karyawan + Pengguna jadi satu menu, akun non-karyawan berlabel "Akun pengelola", Undang pindah ke sana; (3) lonceng pengumuman di kanan atas, menu Pengumuman Team Outlet dihapus; (4) Tarif/jam khusus, Setor tunai tetap, Tampil di Web, Wajib absen, Skema manual, Menggantikan ID disembunyikan (data tetap); (5) popup resign menampilkan aturan dan persen, rupiah menunggu M5; (6) setelah resign tombol jadi "Aktifkan kembali" (alasan wajib, Owner/HRD). Dokumen & Panduan, Onboarding, SPK dibahas nanti. Agent tidak dijalankan tanpa konfirmasi Owner.
