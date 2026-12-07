@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **7 Des malam: BUG-7 dan BUG-8 digabung** (`2fea26e`, CI main `47860115313` dan Migrasi Staging `47860115226` hijau; BUG-7 OK Owner di HP). Tes Wallet nyata P14c-3 berhasil, Wallet Staging mode mati. Sisa Owner: hapus record TES di Wallet dan klik Putuskan di Pengaturan Wallet Staging. Terbuka: PRD §5.1–5.2 (aturan P14c-6) belum ditulis PM. Semua agent menganggur.
+>
 > **BUG-8 selesai** (`8a40f72`, tanpa `apps/`; CI cabang berjalan, PM gabung setelah hijau).
 >
 > **BUG-7 selesai** (`35b5254`, CI `47848935888` berjalan, pratinjau aktif, menunggu uji Owner di HP). BUG-8 dikerjakan C#3.
