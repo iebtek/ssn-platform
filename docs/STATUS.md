@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **C#2 tertahan:** 4 akun Codex di magpie kedaluwarsa, sisanya habis jatah. Perbaikan CI P14c-6 belum di-commit (`.worktrees/p4`, tests/p14z-cek-harga.spec.ts). Coba sambung lagi ±18.50 atau setelah Owner login ulang.
+>
 > **CI P14c-6 `47787773053` merah** (1 tes: p14z-cek-harga:213). C#2 dilanjutkan.
 >
 > **P14c-5 diperbaiki `1cff708`** (detail Faktur/form dari PO tidak lagi menunggu daftar lengkap), CI ulang `47792361220`. Cek saat uji: setelah Kembali dari detail, daftar tampil utuh.
