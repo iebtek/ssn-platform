@@ -40,6 +40,8 @@ MODUL = {
     "platform/alat pm": "Platform/Alat PM", "semua": "Semua",
 }
 JEDA = 5
+LABEL_MODUL = "\033[48;2;39;73;109;38;2;219;234;254m"
+LABEL_EPIC = "\033[48;2;76;55;105;38;2;234;220;255m"
 
 
 @dataclass
@@ -50,6 +52,7 @@ class Kartu:
     isi: list = field(default_factory=list)
     path: Path = None
     anggota: list = None
+    epic: str = ""
 
 
 def teks(nilai, cadangan=""):
@@ -118,7 +121,7 @@ def baca_backlog(path, pesan):
             if len(sel) != 5 or sel[2].strip().lower() not in ("ide", "bug"):
                 continue
             judul, nama, jenis, dibuat, _ = (teks(s.replace(r"\|", "|")) for s in sel)
-            isi = kecil(f"{nama} · {hari_singkat(tanggal(dibuat))}")
+            isi = kecil(hari_singkat(tanggal(dibuat)))
             if jenis.lower() == "bug":
                 isi += f"{D} · {R}{BLK}bug{R}"
             hasil.append(Kartu(judul, modul(nama), SUB, [isi], path))
@@ -216,6 +219,15 @@ class Sumber:
         self.prod = butir_kode(papan.get("prod"))
         self.todo = butir_kode(papan.get("todo"))
         self.blocked = butir_kode(papan.get("blocked"))
+        self.epic = {}
+        daftar_epic = papan.get("epic")
+        if isinstance(daftar_epic, dict):
+            for nama, anggota in daftar_epic.items():
+                if not (nama := teks(nama)) or not isinstance(anggota, list):
+                    continue
+                for kode in anggota:
+                    if KODE.fullmatch(kode := teks(kode)):
+                        self.epic.setdefault(kode.lower(), nama)
         self.kelompok = papan.get("kelompok", {})
         if any(k in papan and not isinstance(papan[k], list) for k in ("todo", "blocked", "prod")) or not isinstance(self.kelompok, dict):
             self.pesan.append("Format papan.json: gunakan daftar todo/blocked/prod dan objek kelompok")
@@ -226,7 +238,8 @@ class Sumber:
         sumber = sumber or {}
         brief = self.brief.get(kode.lower(), {})
         return dict(kode=brief.get("kode", kode), judul=teks(sumber.get("judul"), brief.get("judul", "")),
-                    modul=modul(sumber.get("modul", brief.get("modul", "Umum"))), path=brief.get("path"))
+                    modul=modul(sumber.get("modul", brief.get("modul", "Umum"))), path=brief.get("path"),
+                    epic=self.epic.get(kode.lower(), ""))
 
     def info_rilis(self, kode):
         kunci = kode.lower()
@@ -289,7 +302,7 @@ class Sumber:
             sejak = tanggal(t.get("sejak"))
             usia = (hari - sejak).days if sejak else 0
             nama = teks(t.get("agent"), "—")
-            isi = kecil(f"{info['modul']} · {nama}") + (f"{D} · {R}{TO}{usia} hari{R}" if usia > 7 else "")
+            isi = kecil(nama) + (f"{D} · {R}{TO}{usia} hari{R}" if usia > 7 else "")
             if t.get("jenis") == "bug":
                 isi += f"{D} · {R}{BLK}bug{R}"
                 if t.get("path"):
@@ -319,7 +332,7 @@ class Sumber:
             giliran = status["giliran"]
             tahap = [panel.cap(simbol, {"✓": OKC, "◐": TO, "✗": BLK}.get(simbol, D), nama)
                      for panjang, nama in TAHAP.items() for simbol, _ in [status["tahap"][panjang]]]
-            wip.append(kartu(info, WARNA[giliran], [meta(info, a), tahap, baris_giliran(giliran, usia)]))
+            wip.append(kartu(info, WARNA[giliran], [meta(a), tahap, baris_giliran(giliran, usia)]))
         menunggu = self.tugas_ok.keys() - self.prod.keys()
         tergabung = set()
         for judul, anggota in self.kelompok.items():
@@ -338,7 +351,7 @@ class Sumber:
             info = self.info_rilis(t["kode"])
             kapan = tanggal(t.get("tanggal"))
             dites = t.get("dites") is True
-            isi = [kecil(f"{info['modul']} · Prod {teks(t.get('versi'))} · {hari_singkat(kapan)}".replace("  ·", " ·")),
+            isi = [kecil(f"Prod {teks(t.get('versi'))} · {hari_singkat(kapan)}".replace("  ·", " ·")),
                    f"{OKC}Done{R}" if dites else f"{OWN}Prod · menunggu tes{R}"]
             if not dites:
                 isi.append(baris_giliran("Owner"))
@@ -350,11 +363,11 @@ class Sumber:
 
     def kartu_stag(self, kode):
         info = self.info_rilis(self.tugas_ok[kode])
-        return kartu(info, OKC, [kecil(f"{info['modul']} · OK · tunggu rilis")])
+        return kartu(info, OKC, [kecil("OK · tunggu rilis")])
 
 
-def meta(info, a):
-    return kecil(f"{info['modul']} · {a['agent']}" if a else info["modul"])
+def meta(a):
+    return kecil(a["agent"]) if a else ""
 
 
 def baris_giliran(giliran, usia=""):
@@ -363,11 +376,11 @@ def baris_giliran(giliran, usia=""):
 
 def kartu(info, warna, isi):
     judul = f"{info['kode']} {info['judul']}".strip()
-    return Kartu(judul, info["modul"], warna, isi, info["path"])
+    return Kartu(judul, info["modul"], warna, isi, info["path"], epic=info["epic"])
 
 
 def kartu_blocked(info, a, alasan, giliran, usia):
-    return kartu(info, BLK, [meta(info, a), alasan, baris_giliran(giliran, usia)])
+    return kartu(info, BLK, [meta(a), alasan, baris_giliran(giliran, usia)])
 
 
 def github(*args):
@@ -460,14 +473,23 @@ def bungkus(bagian, lebar, pemisah=" "):
 def render_kartu(k, lebar, terpilih):
     invers = "\033[7m" if terpilih else ""
     hasil = [f" {k.warna}▌{R}{B}{invers}{k.judul}{R}"]
-    for isi in k.isi:
+    awalan = f" {k.warna}▏{R}"
+    isi_lain = k.isi
+    if k.modul:
+        info, *isi_lain = k.isi or [""]
+        nama_modul = "Platform" if k.modul == "Platform/Alat PM" else k.modul
+        label = f"{LABEL_MODUL} {nama_modul} {R}"
+        hasil.append(awalan + label + (" " + info if info else ""))
+    if k.epic:
+        hasil.append(f"{awalan}{LABEL_EPIC} {k.epic} {R}")
+    for isi in isi_lain:
         baris = bungkus(isi, lebar - 2) if isinstance(isi, list) else [isi]
-        hasil.extend(f" {k.warna}▏{R}{x}" for x in baris)
+        hasil.extend(awalan + x for x in baris)
     return [pas(b, lebar) for b in hasil] + [""]
 
 
 TOMBOL = [f"{D}{k}{R} {v}" for k, v in (
-    ("←→", "kolom"), ("↑↓", "gulir"), ("Enter", "buka brief"), ("f", "filter modul"),
+    ("←→", "kolom"), ("↑↓", "gulir"), ("Enter", "buka brief"), ("f", "filter modul"), ("e", "filter epic"),
     ("s", "riwayat Done"), ("r", "perbarui GitHub"), ("q", "keluar"),
 )]
 LEGENDA = [kecil("Warna garis kartu:")] + [
@@ -484,6 +506,7 @@ class Tampilan:
         self.pilih = 2
         self.jendela = 0
         self.filter = 0
+        self.epic = ""
         self.posisi = [0] * len(KOLOM)
         self.awal = [0] * len(KOLOM)
         self.sorot = False
@@ -495,12 +518,18 @@ class Tampilan:
 
     def data(self):
         self.sumber.baca()
+        if self.epic not in self.pilihan_epic():
+            self.epic = ""
         self.kini = datetime.now(panel.WIB)
         self.kolom, self.riwayat = self.sumber.kolom(self.kini)
 
+    def pilihan_epic(self):
+        return ["", *dict.fromkeys(self.sumber.epic.values())]
+
     def cocok(self, kartu):
         nama = FILTER[self.filter]
-        return self.filter == 0 or kartu.modul in (nama, "Semua")
+        cocok_modul = self.filter == 0 or kartu.modul in (nama, "Semua")
+        return cocok_modul and (not self.epic or kartu.epic == self.epic)
 
     def saring(self, daftar):
         hasil = []
@@ -555,7 +584,7 @@ class Tampilan:
         info = f"{D}Laptop {self.kini:%H.%M} (otomatis 5 dtk) · GitHub {jam} · {R}r{D}=perbarui GitHub{R}"
         ruang = lebar - panel.lebar(judul) - panel.lebar(info)
         kepala = [judul + " " * min(40, ruang) + info] if ruang >= 1 else [judul, info]
-        keterangan = []
+        keterangan = ["Epic " + (self.epic or "Semua")]
         if self.filter:
             keterangan.append("Modul " + FILTER[self.filter])
         if self.pesan:
@@ -618,8 +647,12 @@ class Tampilan:
     def tombol(self, tombol):
         if tombol == "q":
             return False
-        if tombol == "f":
-            self.filter = (self.filter + 1) % len(FILTER)
+        if tombol in ("f", "e"):
+            if tombol == "f":
+                self.filter = (self.filter + 1) % len(FILTER)
+            else:
+                pilihan = self.pilihan_epic()
+                self.epic = pilihan[(pilihan.index(self.epic) + 1) % len(pilihan)]
             self.posisi = [0] * len(KOLOM)
             self.awal = self.posisi.copy()
             self.pos_layar = self.awal_layar = 0
