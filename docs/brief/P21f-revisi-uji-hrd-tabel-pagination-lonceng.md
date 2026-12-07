@@ -12,3 +12,10 @@
 Diluar lingkup: layar Onboarding P22 (chat 2).
 
 > **Keputusan PM (8 Des, jawaban C#3):** Pembayaran Supplier (kartu HP + centang per supplier) dan Inventori Stok (judul bertingkat, subkolom) **tetap memakai tata letak khususnya** karena sudah disetujui Owner; hanya aturan pagination bersyarat dan satu pesan per aksi yang diterapkan. Pengecualian dicatat di QA. Daftar biasa tetap diseragamkan ke tabel bersama. `TabelCK` tidak diperluas di P21f.
+
+## Revisi tinjauan PM (8 Des)
+1. **Purchase Order/Faktur (`purchase-order/daftar.tsx`) dikembalikan ke tata letak di `main`** (layar acuan; urut lewat judul kolom Nomor, tanpa tombol "Urut nomor"). Di sana hanya terapkan aturan pagination bersyarat. Saat gagal dimuat hanya satu pesan: jangan tampilkan "Dokumen tidak ditemukan." bila data belum ada. Catat sebagai pengecualian di QA bersama Pembayaran Supplier dan Inventori Stok.
+2. **Broadcast:** kembalikan pesan "Broadcast terkirim." (layar ini tidak punya banner status, jadi bukan pesan ganda).
+3. **Pengumuman dan Panduan (`outlet/*`):** informasi yang ada di `main` tidak boleh hilang ("Wajib, batas <tanggal>", penanda "Belum dibaca", status konfirmasi). Di HP harus terlihat tanpa menggeser, seperti tampilan HP di `main` atau pola `DaftarHRD` pada Broadcast. Sertakan tangkapan 360 sebagai akun penerima.
+4. **Tes jangan dilemahkan:** `keseragaman-daftar`, `p8e3-pagination`, `p8f-penjualan` diberi data contoh lebih dari 25 baris sehingga posisi pagination tetap diperiksa; tidak berhenti lebih awal bila pagination tidak ada.
+5. `p21f_lonceng.test.sql`: tambah kasus karyawan yang sudah keluar.
