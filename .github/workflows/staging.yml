@@ -79,6 +79,7 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           NOTA_AI_MODE: ${{ vars.NOTA_AI_MODE || 'contoh' }}
           DOKUMEN_MODE: ${{ vars.DOKUMEN_MODE || 'contoh' }}
+          WALLET_MODE: ${{ vars.WALLET_MODE }}
         shell: bash
         run: |
           if [[ -z "$SUPABASE_ACCESS_TOKEN" ]]; then
@@ -89,6 +90,12 @@ jobs:
             contoh|asli) ;;
             *) echo "::error::NOTA_AI_MODE harus contoh atau asli." >&2; exit 1 ;;
           esac
+          case "$WALLET_MODE" in
+            "") WALLET_MODE=mati ;;
+            mati|tiruan) ;;
+            *) echo "::error::Mode nyata hanya boleh lewat workflow Wallet ssn-staging." >&2; exit 1 ;;
+          esac
+          pnpm exec supabase secrets set "WALLET_MODE=$WALLET_MODE" --remote="$STAGING_PROJECT_REF" --yes
           node scripts/supabase/siapkan-fungsi.mjs
           pnpm exec supabase functions deploy nota-baca --remote="$STAGING_PROJECT_REF" --yes
           # Fungsi memeriksa sesi pengguna atau rahasia Vault untuk jadwal mingguan.
@@ -110,6 +117,7 @@ jobs:
           '
           fi
           pnpm exec supabase secrets set DOKUMEN_MODE="$DOKUMEN_MODE" --remote="$STAGING_PROJECT_REF" --yes
+          pnpm exec supabase functions deploy wallet-kirim --remote="$STAGING_PROJECT_REF" --no-verify-jwt --yes
   auth:
     # Normal sekitar 1–2 menit untuk dependensi dan verifikasi Auth.
     timeout-minutes: 4

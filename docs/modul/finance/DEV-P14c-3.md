@@ -18,10 +18,15 @@
 
 ## Aktivasi Staging oleh PM
 
-1. Terapkan migrasi di Staging dan deploy Edge Function `wallet-kirim` dengan `--no-verify-jwt`. Fungsi memverifikasi header `x-wallet-cron` sendiri. Deploy Staging yang ada perlu memasang fungsi baru ini secara terpisah.
-2. Siapkan rahasia pemicu internal `WALLET_CRON_SECRET` di Edge dan nilai pasangannya `wallet_cron_secret` di Vault. Isi `wallet_project_url` di Vault dengan alamat proyek Supabase Staging. Isi `WALLET_APP_URL` di Edge dengan alamat aplikasi Staging agar tautan catatan menuju Laporan. Gunakan nilai melalui pengelola rahasia.
-3. Mode kosong menghentikan pekerja sebelum mengambil klaim. Jalankan pengujian dengan `WALLET_MODE=tiruan` dan `WALLET_TIRUAN_URL` hanya untuk layanan lokal. PM mengaktifkan `WALLET_MODE=nyata` khusus Staging untuk satu pembayaran TES yang disetujui. Periksa antrean Staging lebih dulu karena token baru membangunkan seluruh pembayaran tertunda. Owner memasukkan token lewat Pengaturan Wallet dan mengizinkan akun yang akan dipakai.
-4. Cek satu transaksi TES di Wallet dan statusnya di Laporan. Kembalikan mode ke nonaktif setelah tes itu bila PM belum mengizinkan pengiriman lanjutan.
+Setelah cabang digabung, tunggu **Migrasi ssn-staging** hijau. Deploy memasang `wallet-kirim` dengan `--no-verify-jwt`. Variabel repo `WALLET_MODE` yang kosong disalin ke Edge sebagai `mati`. Mode nyata hanya lewat workflow manual.
+
+1. PM membuka **Actions → Wallet ssn-staging → Run workflow**, pilih **main** untuk tiap aksi. Jalankan **pasang** untuk menyiapkan rahasia pemicu Edge dan Vault dari secrets GitHub yang sudah ada. Nilai rahasia tidak tampil di log. Aksi ini mengatur mode `mati`.
+2. Jalankan **tahan**, lalu **status**. Pastikan `mode=mati`, `siap_kirim=0`, `sesi_tes=true`, dan `tes_dibuat=false`. Jumlah `tertahan` menunjukkan jadwal yang disimpan secara permanen sampai aksi **pulihkan**. Jadwal tersimpan walaupun runner berhenti.
+3. Jalankan **nyalakan**. Workflow menolak bila masih ada pembayaran siap kirim, pekerja aktif, atau sesi tes belum disiapkan. Hindari deploy Staging lain sampai tes selesai karena deploy menyalin mode dari variabel repo.
+4. **Owner** menempelkan token Wallet di Pengaturan Wallet, lalu membuat satu pembayaran fiktif **TES Rp1.000** ke **Kasir**. Gunakan nama supplier contoh yang memuat kata **TES** agar masuk ke catatan pembayaran. Saat daftar Wallet selesai dimuat, hanya Kasir yang tersedia untuk dipilih dalam sesi ini. Jika nama Kasir tidak ditemukan atau muncul lebih dari sekali, tunda tes. Workflow mengizinkan kiriman untuk pembayaran pertama yang memenuhi syarat itu. Pembayaran lain tetap ditahan, termasuk yang baru masuk atau dijadwalkan ulang saat sesi tes.
+5. PM memeriksa hasil di Laporan Pembayaran dan mencocokkannya dengan satu record pengeluaran Rp1.000 di Kasir. Jika hasil belum pasti, segera jalankan **matikan** dan periksa Wallet sebelum mengambil tindakan lanjutan. Setelah tes, jalankan **matikan**, cek **status** sampai mode mati dan pekerja tidak aktif, lalu jalankan **pulihkan**. Aksi ini mengembalikan jadwal yang ditahan. Biarkan variabel repo kosong agar deploy berikutnya memakai mode mati.
+
+Workflow menolak ref proyek di luar pengaturan Staging repo. Status membaca pengenal mode dari daftar rahasia Edge dan hanya mencetak mode, jumlah, serta penanda sesi/pekerja. Jika mode dilaporkan **tidak diketahui**, jalankan **matikan** sebelum tindakan lain. [Management API untuk daftar rahasia](https://supabase.com/docs/reference/api/v1-list-all-secrets)
 
 ## Layar
 
