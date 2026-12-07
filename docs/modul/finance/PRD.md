@@ -132,10 +132,10 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
 - **Satu transaksi pengeluaran per pembayaran** (Q20, Q23):
   - Jumlah = total pembayaran, mata uang IDR, tanggal = tanggal bayar.
   - Akun = akun Wallet yang dipilih Finance (Kas, Bank, Kartu Kredit, dst.; daftar diambil dari Wallet).
-  - Kategori = **kategori Wallet di data Supplier** (bawaan "Bahan Pasar dan Bahan"; praktik 2026: kategori per jenis barang, "Bahan Baku CK" tidak ada). **Tanpa label dan tanpa penerima** (kosong di semua 837 baris Jan–Mei 2026). Waktu = tanggal + jam bayar (WIB).
+  - Kategori = **kategori Wallet di data Supplier** (bawaan "Bahan Pasar dan Bahan"; praktik 2026: kategori per jenis barang, "Bahan Baku CK" tidak ada). **Label = metode bayar** (QRIS/Transfer/Tunai, Owner 7 Des); **tanpa penerima**. Waktu = tanggal + jam bayar (WIB).
   - Catatan = gaya yang dipakai sekarang dari baris Faktur (barang, jumlah, @harga, mis. "Ayam 25kg @50rb") + nama supplier + nomor Faktur.
   - Bukti transfer **tidak** bisa dikirim lewat API Wallet (T2); bukti tetap di aplikasi, catatan Wallet memuat tautan ke pembayaran itu.
-  - Field API: `amount.value` negatif (pengeluaran), `counterParty` = supplier, `recordState` = cleared. API tidak punya ID luar untuk mencegah ganda, jadi aplikasi menyimpan ID transaksi Wallet dan hanya mengirim ulang bila ID belum ada.
+  - Field API: `amount.value` negatif (pengeluaran), tanpa `counterParty`, `recordState` = cleared. API tidak punya ID luar untuk mencegah ganda, jadi aplikasi menyimpan ID transaksi Wallet dan hanya mengirim ulang bila ID belum ada.
 - Kirim ke Wallet berjalan di server setelah pembayaran disimpan. Bila gagal (Wallet sibuk, batas 300 permintaan/jam, token kedaluwarsa), pembayaran tetap Lunas di aplikasi dan ditandai **Belum tercatat di Wallet** dengan tombol **Coba lagi**; tidak ada pencatatan ganda (ID transaksi Wallet disimpan).
 - Integrasi hanya **menulis** transaksi CK dan **membaca daftar akun**; tidak membaca data Wallet lain.
 - **Tidak termasuk**: pemasukan dari outlet (Q26–Q29, outlet bayar tempo 7 hari hanya untuk barang terjual, laporan terpisah; dibahas di PRD tersendiri nanti), pelunasan kartu kredit (tetap langsung di Wallet).
@@ -244,9 +244,9 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
 ### Penyesuaian Wallet dari data nyata (7 Des, Owner 1 A–5 A)
 Dasar: `wallet_records.csv` Jan–Mei 2026 (837 baris; ±290 baris bahan; akun kas dominan: Kasir 69%, Operasional 2 18%, Utama 7%; kartu kredit hanya untuk Online shop; QRIS/Transfer tercatat sebagai Tunai).
 - **Kategori Wallet disimpan di data Supplier** (daftar kategori diambil dari Wallet, bawaan "Bahan Pasar dan Bahan"). Satu pembayaran = satu supplier = satu kategori.
-- **Label dan penerima tidak dikirim.** Supplier dan nomor Faktur masuk ke catatan.
+- **Label = metode bayar** (QRIS, Transfer, Tunai), dibuat Owner di Wallet; aplikasi hanya mencocokkan nama, label tidak ada → Gagal + Coba lagi. **Penerima tidak dikirim.** Supplier dan nomor Faktur masuk ke catatan. (Owner 7 Des, menggantikan "tanpa label".)
 - **Catatan** dibuat otomatis dari baris Faktur gaya sekarang + supplier + nomor Faktur.
 - **Akun**: Owner memilih akun yang boleh dipakai di Pengaturan Wallet (praktik harian Finance: 3 akun, yaitu Kasir dan dua akun lain). Dialog Bayar hanya menampilkan akun itu; Finance bebas memilih, bawaan = akun terakhir dipakai. Tanpa akun bawaan per metode.
-- **Jenis pembayaran di Wallet**: Tunai, Transfer, dan QRIS semuanya dikirim sebagai **Transfer** (Owner 7 Des); tipe kartu kredit pada akun hanya penanda dan tidak memengaruhi. Metode sebenarnya disimpan di aplikasi dan tampil di Laporan Pembayaran saja. Aplikasi tidak memfilter akun berdasarkan tipe.
+- **Jenis transaksi di Wallet** (Owner 7 Des, revisi): semua pembayaran dikirim sebagai **Pengeluaran** biasa, bukan transaksi Transfer antar akun. Cara bayar dibedakan lewat label. Tipe akun tidak memengaruhi; aplikasi tidak memfilter akun berdasarkan tipe.
 - Pemeriksaan nama/tipe akun digabung dengan tes tulis P14c-3 (token disalin sekali).
 - Tes baca 7 Des berhasil: akun 10, kategori 100 (tanpa "Bahan Baku CK"), label 0, batas 450 permintaan/jam. Pemeriksaan akun dan penerimaan jenis "Transfer" pada akun bertipe kartu kredit dibuktikan di tes tulis P14c-3.
