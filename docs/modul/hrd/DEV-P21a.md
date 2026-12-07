@@ -9,3 +9,13 @@
 ## Integrasi P21b
 
 Migrasi `20261208000100` juga memperbarui pilihan kandidat `hrd_detail_pengajuan` dan proses persetujuan `hrd_periksa_pengajuan`. Versi ini menyertakan kandidat ber-Gmail lama. Bagian foto persetujuan, izin detail karyawan, dan resign mengikuti wilayah P21b.
+
+PM mengizinkan perubahan dua berkas tes SQL. Untuk penyelarasan dengan C#3, berikut baris yang diubah di `supabase/tests/p15a_akses.test.sql` pada cabang P21a.
+
+- 45–48 menyiapkan karyawan dengan Gmail lama, karyawan yang sudah terhubung, dan kode pilihan yang berasal dari outlet lain.
+- 59 dan 97–98 memakai nomor rekening fiktif berupa angka dan menambah kasus penolakan format bank serta nomor rekening.
+- 103–118 memeriksa nama dan kode acak, penyaringan kandidat, penolakan kode dari outlet lain, serta pengajuan dengan kode sah.
+- 151–152 memeriksa penggantian Gmail setelah persetujuan.
+- 231–233 memeriksa penolakan login lama dalam blok tes pemeriksa autentikasi.
+
+Pada `supabase/tests/p15b_komunikasi.test.sql` baris 191, data pendaftaran memakai nomor rekening fiktif berupa angka.

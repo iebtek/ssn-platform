@@ -12,7 +12,7 @@
 ## Hasil lokal
 
 - Typecheck, lint, tes unit, dan build lulus. Empat spec HRD dan akses lulus 48 kasus di Chromium HP, Chromium laptop, dan WebKit HP. Dua spec diulang setelah pemeriksaan Ganti foto dan ukuran kolom ditambahkan, dengan 18 kasus lulus.
-- Database bersih lulus 1.714 tes SQL dengan dua tes HRD yang disesuaikan pada salinan sementara. Berkas repo `supabase/tests/p15a_akses.test.sql` dan `supabase/tests/p15b_komunikasi.test.sql` masih memakai ID kandidat internal, mengecualikan Gmail lama, atau memakai nomor rekening berhuruf. Kedua berkas SQL tersebut berada di luar wilayah `tests/**` dalam brief dan masih gagal bila dijalankan apa adanya.
+- Seluruh suite SQL dari repo lulus 1.715 tes dalam 44 berkas pada database lokal bersih. Tes HRD mencakup penolakan kode pilihan dari outlet lain, pembatasan daftar kandidat, dan penolakan login Gmail lama setelah persetujuan.
 
 ## Tangkapan lokal
 
