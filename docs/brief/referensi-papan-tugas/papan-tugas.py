@@ -32,7 +32,7 @@ TAHAP = {"Agent": "Agt", "Push": "Psh", "CI": "CI", "Main": "Main", "Stg": "Stg"
 KOLOM = ("BACKLOG", "TO DO · minggu ini", "WIP", "BLOCKED", "STAG", "PROD/DONE")
 FILTER = ("Semua", "CK", "Finance", "HRD", "Platform/Alat PM")
 BULAN = "Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des".split()
-KODE = re.compile(r"^P[0-9][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$", re.I)
+KODE = re.compile(r"^(?:P[0-9][A-Za-z0-9]*|BUG)(?:-[A-Za-z0-9]+)*$", re.I)
 CABANG = re.compile(r"^codex/[A-Za-z0-9][A-Za-z0-9._/-]*$")
 MODUL = {
     "produksi-ck": "CK", "ck": "CK", "finance": "Finance", "hrd": "HRD",
@@ -155,11 +155,13 @@ class Sumber:
                 basis.append(wt)
         tersisa = {}
         for repo in basis:
-            for path in sorted((repo / "docs/brief").glob("P*.md")):
-                nama = re.match(r"^(P\d+[A-Za-z0-9]*)(?:-([0-9]+|[A-Z]))?-", path.name)
+            folder = repo / "docs/brief"
+            paths = sorted(folder.glob("P*.md")) + sorted(folder.glob("bug/BUG-*.md"))
+            for path in paths:
+                nama = re.match(r"^(BUG-\d+|P\d+[A-Za-z0-9]*(?:-(?:[0-9]+|[A-Z]))?)-", path.name)
                 if not nama:
                     continue
-                kode = "-".join(n for n in nama.groups() if n)
+                kode = nama[1]
                 try:
                     mtime = path.stat().st_mtime_ns
                     lama = self.file_brief.get(path)
@@ -169,8 +171,15 @@ class Sumber:
                         konten = path.read_text(encoding="utf-8")
                         kepala = next((b.lstrip("# ").strip() for b in konten.splitlines() if b.startswith("# ")), path.stem)
                         judul = re.sub(r"^" + re.escape(kode) + r"(?:\s*[:—–-]\s*|\s+)", "", kepala, flags=re.I)
-                        hitung = collections.Counter(re.findall(r"docs/modul/([\w-]+)/", konten))
-                        nama_modul = modul(hitung.most_common(1)[0][0]) if hitung else "Umum"
+                        pola_modul = r"docs/modul/([\w-]+)/"
+                        eksplisit = None
+                        if kode.startswith("BUG-"):
+                            pola_modul = r"(?:docs/|(?:\.\./)+)modul/([\w-]+)/"
+                            eksplisit = re.search(r"\bModul +([^\n.]+)\.", konten)
+                        hitung = collections.Counter(re.findall(pola_modul, konten))
+                        nama_modul = modul(eksplisit[1].strip()) if eksplisit else (
+                            modul(hitung.most_common(1)[0][0]) if hitung else "Umum"
+                        )
                         info = dict(kode=kode, judul=teks(judul), modul=nama_modul, path=path)
                     tersisa[path] = (mtime, info)
                 except (OSError, ValueError):
@@ -218,6 +227,19 @@ class Sumber:
         brief = self.brief.get(kode.lower(), {})
         return dict(kode=brief.get("kode", kode), judul=teks(sumber.get("judul"), brief.get("judul", "")),
                     modul=modul(sumber.get("modul", brief.get("modul", "Umum"))), path=brief.get("path"))
+
+    def info_rilis(self, kode):
+        kunci = kode.lower()
+        metadata = {}
+        for daftar in (self.prod, self.blocked, self.todo):
+            entri = daftar.get(kunci, {})
+            for kolom in ("judul", "modul", "path"):
+                if nilai := teks(entri.get(kolom)):
+                    metadata.setdefault(kolom, nilai)
+        info = self.info(kode, metadata)
+        if not info["path"] and metadata.get("path"):
+            info["path"] = self.repo / metadata["path"]
+        return info
 
     def agent(self, a, sekarang):
         identitas = (a["agent"], a["brief"].lower(), a.get("cabang"))
@@ -268,6 +290,10 @@ class Sumber:
             usia = (hari - sejak).days if sejak else 0
             nama = teks(t.get("agent"), "—")
             isi = kecil(f"{info['modul']} · {nama}") + (f"{D} · {R}{TO}{usia} hari{R}" if usia > 7 else "")
+            if t.get("jenis") == "bug":
+                isi += f"{D} · {R}{BLK}bug{R}"
+                if t.get("path"):
+                    info["path"] = Path(t["path"])
             todo.append(kartu(info, TO if usia > 7 else PM, [isi]))
         for kode, t in self.blocked.items():
             if kode not in selesai:
@@ -308,11 +334,11 @@ class Sumber:
                 stag.append(Kartu(teks(judul), "", OKC, [kecil(f"{len(anak)} tugas · Enter=lihat")], anggota=anak))
         stag.extend(self.kartu_stag(kode) for kode in self.tugas_ok if kode in menunggu - tergabung)
         riwayat = []
-        for kode, t in sorted(self.prod.items(), key=lambda entri: tanggal(entri[1].get("tanggal")) or date.min, reverse=True):
-            info = self.info(t["kode"])
+        for t in sorted(self.prod.values(), key=lambda entri: tanggal(entri.get("tanggal")) or date.min, reverse=True):
+            info = self.info_rilis(t["kode"])
             kapan = tanggal(t.get("tanggal"))
             dites = t.get("dites") is True
-            isi = [kecil(f"Prod {teks(t.get('versi'))} · {hari_singkat(kapan)}".replace("  ·", " ·")),
+            isi = [kecil(f"{info['modul']} · Prod {teks(t.get('versi'))} · {hari_singkat(kapan)}".replace("  ·", " ·")),
                    f"{OKC}Done{R}" if dites else f"{OWN}Prod · menunggu tes{R}"]
             if not dites:
                 isi.append(baris_giliran("Owner"))
@@ -323,8 +349,8 @@ class Sumber:
         return [backlog, todo, wip, blocked, stag, prod], riwayat
 
     def kartu_stag(self, kode):
-        info = self.info(self.tugas_ok[kode])
-        return kartu(info, OKC, [kecil("OK · tunggu rilis")])
+        info = self.info_rilis(self.tugas_ok[kode])
+        return kartu(info, OKC, [kecil(f"{info['modul']} · OK · tunggu rilis")])
 
 
 def meta(info, a):
