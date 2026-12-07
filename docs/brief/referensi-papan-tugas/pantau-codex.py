@@ -884,9 +884,9 @@ def tanda_cek_pm(kini):
         return "PM cek —"
 
     detik = max(0, kini.timestamp() - diubah)
-    if detik <= 10 * 60:
+    if detik <= 35 * 60:
         return f"PM cek {jam} {HIJAU}✓{R}"
-    warna = MERAH if detik > 30 * 60 else KUNING
+    warna = MERAH if detik > 60 * 60 else KUNING
     return f"{warna}PM cek {jam} ⚠ sudah {math.ceil(detik / 60)} mnt{R}"
 
 
