@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError, URLError
 
 
 spec = importlib.util.spec_from_file_location("pasang_wallet", Path(__file__).with_name("pasang-wallet-staging.py"))
@@ -35,7 +36,8 @@ class PasangWallet(unittest.TestCase):
     def test_edge_dan_vault_menerima_rahasia_yang_sama_tanpa_tampil_di_output(self):
         cetak = io.StringIO()
         with patch.dict(pasang.os.environ, ENV, clear=True), patch.object(pasang.sys, "argv", ["skrip", "pasang"]), \
-                patch.object(pasang, "build_opener") as http, patch.object(pasang.subprocess, "run") as psql, \
+                patch.object(pasang, "build_opener") as http, patch.object(pasang, "cari_psql", return_value="/uji/psql"), \
+                patch.object(pasang.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, stderr="")) as psql, \
                 contextlib.redirect_stdout(cetak):
             pasang.main()
         request = http.return_value.open.call_args.args[0]
@@ -51,18 +53,55 @@ class PasangWallet(unittest.TestCase):
         self.assertIn(f"wallet_cron_secret\t{pemicu}\n", opts["input"])
         self.assertIn(f"wallet_project_url\thttps://{REF}.supabase.co\n", opts["input"])
         self.assertEqual(opts["env"]["PGSSLMODE"], "verify-full")
-        self.assertEqual((opts["stdout"], opts["stderr"]), (subprocess.DEVNULL, subprocess.DEVNULL))
+        self.assertEqual((opts["stdout"], opts["stderr"]), (subprocess.DEVNULL, subprocess.PIPE))
         self.assertNotIn(pemicu, cetak.getvalue())
 
-    def test_status_gagal_tidak_membocorkan_detail(self):
-        with patch.dict(pasang.os.environ, ENV, clear=True), patch.object(pasang.sys, "argv", ["skrip", "pasang"]), \
-                patch.object(pasang, "pasang_edge", side_effect=OSError("isi-rahasia-contoh")), \
-                patch.object(pasang, "pasang_vault") as vault:
-            with self.assertRaisesRegex(SystemExit, "^Aksi pasang gagal") as galat:
-                pasang.main()
-            self.assertNotIn("isi-rahasia-contoh", str(galat.exception))
-            vault.assert_not_called()
+    def test_edge_melaporkan_status_http_atau_tls_tanpa_detail(self):
+        kasus = (
+            ("status", HTTPError(DB, 403, "isi-rahasia-contoh", None, io.BytesIO(b"isi-rahasia-contoh")),
+             "Edge secret API / baca: HTTP 403"),
+            ("pasang", URLError(pasang.ssl.SSLCertVerificationError(DB)), "Edge secret API / tulis / TLS: SSLCertVerificationError"),
+        )
+        for aksi, kegagalan, hasil in kasus:
+            if isinstance(kegagalan, HTTPError):
+                self.addCleanup(kegagalan.close)
+            with self.subTest(aksi=aksi), patch.dict(pasang.os.environ, ENV, clear=True), \
+                    patch.object(pasang.sys, "argv", ["skrip", aksi]), patch.object(pasang, "build_opener") as http, \
+                    patch.object(pasang, "psql") as db:
+                http.return_value.open.side_effect = kegagalan
+                with self.assertRaises(SystemExit) as galat:
+                    pasang.main()
+                self.assertEqual(str(galat.exception), f"Aksi {aksi} gagal di {hasil}.")
+                db.assert_not_called()
 
+    def test_psql_melaporkan_tahap_dan_jenis_tanpa_mencetak_stderr(self):
+        kasus = (
+            ("pasang", 2, "SSL error: certificate verify failed", "Koneksi DB / TLS: verifikasi atau negosiasi gagal"),
+            ("tahan", 2, "password authentication failed", "Koneksi DB: autentikasi ditolak"),
+            ("status", 2, "Connection refused", "Koneksi DB / psql: kode keluar 2"),
+            ("pasang", 3, "ERROR:  3F000", "Vault / pasang: SQLSTATE 3F000"),
+            ("tahan", 3, "ERROR:  P0001", "DB / tahan antrean: SQLSTATE P0001"),
+            ("status", 3, "ERROR:  42P01", "DB / baca status antrean: SQLSTATE 42P01"),
+        )
+        for aksi, kode, stderr, hasil in kasus:
+            respons = subprocess.CompletedProcess([], kode, stderr=f"{stderr}\n{DB}\nisi-rahasia-contoh")
+            with self.subTest(aksi=aksi, kode=kode), patch.dict(pasang.os.environ, ENV, clear=True), \
+                    patch.object(pasang.sys, "argv", ["skrip", aksi]), patch.object(pasang, "rahasia_edge", return_value={}), \
+                    patch.object(pasang, "cari_psql", return_value="/uji/psql"), \
+                    patch.object(pasang.subprocess, "run", return_value=respons):
+                with self.assertRaises(SystemExit) as galat:
+                    pasang.main()
+                self.assertEqual(str(galat.exception), f"Aksi {aksi} gagal di {hasil}.")
+
+    def test_psql_homebrew_ditemukan_di_luar_path_runner(self):
+        dengan_libpq = "/opt/homebrew/opt/libpq@17/bin/psql"
+        with patch.object(pasang.sys, "platform", "darwin"), \
+                patch.object(pasang.shutil, "which", side_effect=[None, dengan_libpq]) as cari:
+            self.assertEqual(pasang.cari_psql("/usr/bin:/bin"), dengan_libpq)
+            cari.assert_called_with("psql", path="/opt/homebrew/opt/libpq@17/bin")
+        with patch.object(pasang.sys, "platform", "linux"), patch.object(pasang.shutil, "which", return_value=None):
+            with self.assertRaisesRegex(pasang.GalatTahap, "^Koneksi DB / psql: FileNotFoundError$"):
+                pasang.psql({"PATH": "/usr/bin:/bin"}, "select 1")
 
     def test_nyalakan_memerlukan_sesi_tahan_dan_nol_siap_kirim(self):
         daftar = {"WALLET_MODE": pasang.hashlib.sha256(b"mati").hexdigest(),
