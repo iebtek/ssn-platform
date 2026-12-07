@@ -83,7 +83,7 @@ function FormWallet({ data, segarkan }: { data: Pengaturan; segarkan: () => void
               }} />{a.nama}
           </label>)}
         </div>
-        <p className="text-sm text-muted-foreground">Hanya akun bercentang yang muncul di dialog Bayar. Semua metode dicatat di Wallet sebagai Transfer.</p>
+        <p className="text-sm text-muted-foreground">Hanya akun bercentang yang muncul di dialog Bayar. Pembayaran dicatat sebagai Pengeluaran dengan label sesuai metode bayar.</p>
         <Isian label="Token Wallet">
           <Input type="password" name="token" autoComplete="off" maxLength={4096} disabled={sibuk}
             placeholder={data.ada_token ? "••••••••" : "Tempel token dari Wallet di sini"} />

@@ -5,7 +5,4 @@
 - Pencocokan transaksi yang mungkin sudah tersimpan tetap dijalankan lebih dulu. Transaksi lama yang cocok tetap dapat diakui meskipun labelnya belum tersedia.
 - Migrasi `20261207001500` meneruskan metode dari pembayaran tersimpan ke pekerja dan memakai metode yang sama untuk pesan galat. Dialog Bayar memakai pemetaan label yang sudah ada, dengan satu baris tambahan di kotak Akan dicatat.
 - Runbook Staging meminta Owner memastikan label QRIS, Transfer, dan Tunai sudah tersedia sebelum TES. [Aktivasi Staging](DEV-P14c-3.md#aktivasi-staging-oleh-pm)
-
-## Sisa untuk PM
-
-Pengaturan Wallet masih memuat kalimat lama tentang Transfer di `apps/web/app/_finance/pengaturan-wallet.tsx`. Brief membatasi perubahan tampilan putaran ini pada Dialog Bayar.
+- Tindak lanjut PM menyelaraskan kalimat di Pengaturan Wallet dengan kontrak pengeluaran berlabel. Pencarian di layar aplikasi tidak menemukan kalimat lama lain.

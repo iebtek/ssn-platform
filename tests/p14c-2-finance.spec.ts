@@ -133,6 +133,7 @@ test("P14c-2 · Owner melihat status Wallet dan menyimpan izin akun", async ({ p
   });
   await page.goto(wallet);
   await expect(page.getByRole("heading", { name: "Pengaturan Wallet" })).toBeVisible();
+  await expect(page.getByText("Pembayaran dicatat sebagai Pengeluaran dengan label sesuai metode bayar.", { exact: false })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Belum tersambung" })).toBeVisible();
   const akun = page.getByRole("checkbox", { name: "Kasir" });
   await expect(akun).toBeChecked();
