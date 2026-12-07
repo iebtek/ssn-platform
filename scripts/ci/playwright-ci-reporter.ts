@@ -13,11 +13,14 @@ export default class PlaywrightCIReporter implements Reporter {
   }
 
   onTestEnd(test: TestCase, result: TestResult) {
-    if (process.env.PW_CI_PART !== "webkit") return;
+    const webkitHosted = process.env.PW_CI_PART === "webkit";
+    const lambatLaptop = process.env.GITHUB_ACTIONS === "true" && process.env.RUNNER_OS === "macOS"
+      && (result.duration >= 30_000 || result.status === "timedOut");
+    if (!webkitHosted && !lambatLaptop) return;
     const lokasi = relative(process.cwd(), test.location.file);
     const judul = test.titlePath().slice(3).join(" › ");
     console.log(
-      `WebKit ${result.status} ${result.duration} ms (percobaan ${result.retry + 1}) · ${lokasi}:${test.location.line} · ${judul}`,
+      `${webkitHosted ? "WebKit" : test.parent.project()?.name} ${result.status} ${result.duration} ms (percobaan ${result.retry + 1}) · ${lokasi}:${test.location.line} · ${judul}`,
     );
   }
 
