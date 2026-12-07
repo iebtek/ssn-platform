@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { portJalur } from "../scripts/lokal/port.mjs";
+import { bandingP22 } from "./p22-banding";
 import { sesiUji, storageUji } from "./local-auth.mjs";
 
 const jalur = portJalur();
@@ -76,7 +77,7 @@ function simpanContoh(drive: string, judul: string, kategori: string, paragraf: 
   sql(`select public.hrd_simpan_sinkron_dokumen(${literal(JSON.stringify({
     drive_id: drive, judul, kategori, isi: paragraf.map((teks) => ({ jenis: "paragraf", teks })),
   }))}::jsonb);
-  ${outletId ? `update hrd.dokumen set target='outlet',sasaran=array[${literal(outletId)}]
+  ${outletId ? `update hrd.dokumen set target='team_outlet',sasaran='{}'
     where drive_id=${literal(drive)};` : ""}`);
 }
 
@@ -100,13 +101,15 @@ test("P15b · Broadcast wajib digulir sebelum konfirmasi dan pengingat muncul la
     await hrd.getByLabel("Judul", { exact: true }).fill(judul);
     await hrd.getByLabel("Isi", { exact: true }).fill("Periksa jadwal outlet sebelum mulai shift.\n\n".repeat(40));
     await hrd.getByRole("button", { name: "Outlet", exact: true }).click();
-    await hrd.getByRole("checkbox", { name: new RegExp(lokasi) }).check();
+    await hrd.getByRole("button", { name: new RegExp(lokasi) }).click();
     await hrd.getByRole("checkbox", { name: "Wajib konfirmasi baca" }).check();
     await hrd.getByText("Batas konfirmasi", { exact: true }).locator("..").getByRole("button").click();
     const hari = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric" }).format(new Date());
     await hrd.getByRole("button", { name: hari, exact: true }).click();
     await expect(hrd.getByText("2 karyawan aktif")).toBeVisible();
     await banding(hrd, info, "bcbuat");
+    if (process.env.P22_GAMBAR) await hrd.getByRole("heading", { name: "Buat broadcast" }).scrollIntoViewIfNeeded();
+    await bandingP22(hrd, info, "c-bcbuat");
     await hrd.getByRole("button", { name: "Kirim", exact: true }).click();
     const baris = hrd.getByRole("row").filter({ hasText: judul });
     await expect(baris.getByText("0/2", { exact: true })).toBeVisible();
@@ -157,7 +160,7 @@ test("P15b · Broadcast wajib digulir sebelum konfirmasi dan pengingat muncul la
   } finally { await Promise.all([admin.close(), crew.close(), crewKedua.close()]); }
 });
 
-test("P15b · Dokumen berubah penting, SPK ditandatangani, dan hanya SPV outlet sendiri bisa mencentang", async ({ browser }, info) => {
+test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan dapat membatalkan", async ({ browser }, info) => {
   const kode = randomUUID().slice(0, 8);
   const sesi = await sesiUji("qa-p15b-hrd", "hrd", true);
   const sesiManager = await sesiUji("qa-p15b-manager", "manager", true);
@@ -166,7 +169,6 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, dan hanya SPV outlet 
   sql(`insert into hrd.outlet(id,nama) values('${kode}','Uji ${kode}');`);
   const baru = await daftarCrew({ kode: kode + "a", outletId: kode, jabatan: "Staff", petugas: sesi.user.id });
   const spv = await daftarCrew({ kode: kode + "b", outletId: kode, jabatan: "SPV", petugas: sesi.user.id });
-  const luar = await daftarCrew({ kode: kode + "c", outletId: "02", jabatan: "Staff", petugas: sesi.user.id });
   const crew = await browser.newContext({ storageState: baru.storageState });
   const petugas = await browser.newContext({ storageState: spv.storageState });
   const doc = "p15b-" + kode;
@@ -176,13 +178,15 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, dan hanya SPV outlet 
     const hrd = await admin.newPage(), karyawan = await crew.newPage(), pengawas = await petugas.newPage();
     await karyawan.goto(outlet);
     const kartu = karyawan.locator("[data-onboarding-team-outlet]");
-    await expect(kartu.getByRole("link", { name: "Onboarding" })).toBeVisible();
-    await expect(kartu.getByRole("progressbar", { name: "Kemajuan onboarding" })).toHaveAttribute("max", "7");
+    await expect(kartu.getByRole("link", { name: "Tanda tangani" })).toBeVisible();
+    await karyawan.goto(outlet + "onboarding/");
+    await expect(karyawan).toHaveURL(/\/outlet\/$/);
     const pengelola = await manager.newPage();
     await pengelola.goto(dokumen);
     await expect(pengelola.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
 
     await hrd.goto(dokumen);
+    await expect(hrd.getByRole("heading", { name: "Dokumen", exact: true })).toBeVisible();
     if (!process.env.P15B_EDGE) {
       // Pada uji tanpa Edge, respons fungsi Google contoh diisolasi dan penyimpanan memakai database nyata.
       await hrd.route("**/functions/v1/dokumen-sinkron", (route) => {
@@ -208,6 +212,16 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, dan hanya SPV outlet 
     const baris = hrd.getByRole("row").filter({ hasText: judul });
     await expect(baris.getByText("Baru · belum diatur", { exact: true })).toBeVisible();
     await banding(hrd, info, "dok");
+    await expect(hrd.getByRole("link", { name: "Buka folder Drive" })).toHaveCount(0);
+    const folder = "https://drive.google.com/drive/folders/folder-uji";
+    await hrd.route("**/rest/v1/rpc/hrd_daftar_dokumen", async (r) => {
+      const response = await r.fetch();
+      await r.fulfill({ response, json: { ...await response.json(), folder_url: folder } });
+    }, { times: 1 });
+    await hrd.reload();
+    await expect(hrd.getByRole("link", { name: "Buka folder Drive" })).toHaveAttribute("href", folder);
+    await bandingP22(hrd, info, "c-dok");
+    await hrd.getByRole("searchbox", { name: "Cari judul" }).fill(kode);
     await karyawan.goto(outlet + "panduan/");
     await expect(karyawan.getByRole("heading", { name: "Panduan", exact: true })).toBeVisible();
     await expect(karyawan.getByRole("link", { name: new RegExp(judul) })).toHaveCount(0);
@@ -216,12 +230,17 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, dan hanya SPV outlet 
     await atur.getByRole("checkbox", { name: "Wajib dibaca" }).check();
     await atur.getByRole("checkbox", { name: "Ikut onboarding" }).check();
     await banding(hrd, info, "dokatur");
+    await bandingP22(hrd, info, "c-atur");
     await atur.getByRole("button", { name: "Simpan", exact: true }).click();
     await expect(baris.getByText("Tampil", { exact: true })).toBeVisible();
-    await karyawan.reload();
+    await karyawan.goto(outlet);
+    await expect(kartu.getByText(/panduan belum kamu konfirmasi/)).toBeVisible();
+    await bandingP22(karyawan, info, "b-beranda");
+    await karyawan.goto(outlet + "panduan/");
     const bacaan = karyawan.getByRole("link", { name: new RegExp(judul) });
-    await expect(bacaan).toBeVisible();
+    await expect(bacaan).toContainText("Belum konfirmasi");
     await banding(karyawan, info, "panduan");
+    await bandingP22(karyawan, info, "d-panduan");
     await bacaan.click();
     const paham = karyawan.getByRole("button", { name: "Saya paham" });
     await expect(paham).toBeDisabled();
@@ -234,6 +253,8 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, dan hanya SPV outlet 
     await hrd.getByRole("searchbox", { name: "Cari judul" }).fill(kode);
     await baris.getByRole("button", { name: "Atur" }).click();
     await atur.getByRole("button", { name: "Perubahan penting" }).click();
+    await expect(atur.getByText("Perubahan terbaru", { exact: true })).toBeVisible();
+    await bandingP22(hrd, info, "c-atur-berubah");
     await atur.getByLabel("Yang berubah").fill("Jadwal baru");
     await atur.getByRole("button", { name: "Simpan", exact: true }).click();
     await expect(atur).toHaveCount(0);
@@ -249,10 +270,10 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, dan hanya SPV outlet 
       simpanContoh("contoh-template", "Template SPK", "Template", ["Surat Perjanjian Kerja", "{{nama}} · {{jabatan}} · {{outlet}} · {{tgl_mulai}} · {{id}}"]);
     }
     sql("update hrd.dokumen set versi_tampil_id=versi_terbaru_id,versi_konfirmasi_id=versi_terbaru_id where drive_id='contoh-template';");
-    await karyawan.goto(outlet + "onboarding/");
-    await expect(karyawan.getByRole("list", { name: "Langkah onboarding" }).getByRole("listitem")).toHaveCount(7);
-    await banding(karyawan, info, "onb");
-    await karyawan.getByRole("link", { name: "Tanda tangan SPK" }).click();
+    await karyawan.goto(outlet);
+    await expect(kartu.getByText("SPK belum ditandatangani")).toBeVisible();
+    await kartu.getByRole("link", { name: "Tanda tangani" }).click();
+    await expect(karyawan).toHaveURL(/\/outlet\/spk\/$/);
     const tanda = karyawan.getByRole("button", { name: "Tanda tangani" });
     const bidang = karyawan.getByRole("img", { name: "Bidang tanda tangan" });
     await expect(tanda).toBeDisabled();
@@ -266,9 +287,14 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, dan hanya SPV outlet 
     await karyawan.mouse.up();
     await expect(tanda).toBeEnabled();
     await banding(karyawan, info, "spk");
+    await bandingP22(karyawan, info, "b-spk");
     await tanda.click();
     await expect(karyawan.getByRole("heading", { name: "Salinan SPK" })).toBeVisible();
+    await karyawan.getByRole("link", { name: "Kembali ke Beranda" }).click();
+    await expect(karyawan).toHaveURL(/\/outlet\/$/);
+    await expect(kartu.getByText("SPK belum ditandatangani")).toHaveCount(0);
     await karyawan.goto(outlet + "data-diri/");
+    await bandingP22(karyawan, info, "b-selesai");
     await karyawan.getByRole("button", { name: "Lihat salinan SPK" }).click();
     const pratinjau = karyawan.getByRole("article", { name: "Pratinjau cetak SPK" });
     await expect(pratinjau.getByRole("img", { name: "Tanda tangan karyawan" })).toBeVisible();
@@ -285,21 +311,33 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, dan hanya SPV outlet 
     }
 
     await pengawas.goto(outlet + "onboarding-tim/");
-    const seragam = pengawas.getByRole("button", { name: "Terima seragam untuk " + baru.nama, exact: true });
-    await expect(seragam).toBeEnabled();
-    await expect(pengawas.getByRole("row").filter({ hasText: luar.nama })).toHaveCount(0);
-    await expect(pengawas.getByRole("button", { name: "Meeting onboarding untuk " + baru.nama })).toHaveCount(0);
-    await seragam.click();
-    await expect(seragam).toHaveCount(0);
+    await expect(pengawas).toHaveURL(/\/outlet\/$/);
+    await pengawas.locator("header").getByRole("button", { name: "Buka atau tutup menu" }).click();
+    await expect(pengawas.locator("[data-sidebar=content]").getByRole("link", { name: "Panduan" })).toBeVisible();
+    await expect(pengawas.locator("[data-sidebar=content]").getByText(/^Onboarding( Tim)?$/)).toHaveCount(0);
     await hrd.goto("/head-office/onboarding/");
-    await hrd.getByRole("searchbox", { name: "Cari nama" }).fill(baru.nama);
-    const onboarding = hrd.getByRole("row").filter({ hasText: baru.nama });
-    await expect(onboarding.getByRole("cell").filter({ has: hrd.getByText("Selesai", { exact: true }) })).toHaveCount(3);
-    await banding(hrd, info, "onbhrd");
-    await onboarding.getByRole("button", { name: "Meeting onboarding untuk " + baru.nama }).click();
-    await expect(onboarding.getByRole("cell").filter({ has: hrd.getByText("Selesai", { exact: true }) })).toHaveCount(4);
-    await onboarding.getByRole("button", { name: "Masuk grup WA untuk " + baru.nama }).click();
-    await expect(onboarding.getByRole("cell").filter({ has: hrd.getByText("Selesai", { exact: true }) })).toHaveCount(5);
+    await expect(hrd).toHaveURL(/\/head-office\/data-karyawan\/$/);
+    await hrd.locator("header").getByRole("button", { name: "Buka atau tutup menu" }).click();
+    await expect(hrd.locator("[data-sidebar=content]").getByText("Onboarding", { exact: true })).toHaveCount(0);
+    if (hrd.viewportSize()!.width === 360) await hrd.keyboard.press("Escape");
+    const tab = hrd.getByRole("tab", { name: /^(Perlu )?pengganti( \d+)?$/i });
+    await tab.click();
+    await hrd.reload();
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+    await hrd.getByRole("tab", { name: /^Onboarding( berjalan)?( \d+)?$/i }).click();
+    const lipat = hrd.getByRole("button", { name: "Buka atau tutup Onboarding berjalan" });
+    await lipat.click();
+    await hrd.reload();
+    await expect(lipat).toHaveAttribute("aria-expanded", "true");
+    await hrd.getByRole("textbox", { name: "Cari nama atau ID" }).fill(baru.nama);
+    await hrd.getByRole("button", { name: "Lihat detail " + baru.nama, exact: true }).click();
+    await expect(hrd.getByRole("heading", { name: "Dikerjakan karyawan" })).toBeVisible();
+    for (const langkah of ["Terima seragam", "Meeting onboarding", "Masuk grup WA"]) {
+      await hrd.getByRole("button", { name: "Centang " + langkah, exact: true }).click();
+      const dialog = hrd.getByRole("dialog", { name: "Centang " + langkah + "?" });
+      await dialog.getByRole("button", { name: "Centang", exact: true }).click();
+      await expect(hrd.getByRole("button", { name: "Batalkan centang " + langkah, exact: true })).toBeVisible();
+    }
     // Data diri lengkap disiapkan di fixture. Alur pengajuan perubahan sudah diuji P15a.
     const sop = "SOP Uji " + kode;
     simpanContoh("sop-" + kode, sop, "SOP Outlet", ["Baca SOP uji sampai akhir."], kode);
@@ -311,15 +349,32 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, dan hanya SPV outlet 
         on conflict(karyawan_id) do update set nik=excluded.nik;
       update hrd.dokumen set versi_tampil_id=versi_terbaru_id,versi_konfirmasi_id=versi_terbaru_id,ikut_onboarding=true
         where drive_id=${literal("sop-" + kode)};
+      insert into hrd.dokumen_konfirmasi(karyawan_id,versi_id)
+        select k.id,d.versi_konfirmasi_id from hrd.karyawan k cross join hrd.dokumen d
+        where k.nama_lengkap=${literal(baru.nama)} and d.drive_id<>${literal("sop-" + kode)} and d.ikut_onboarding
+          and d.target in ('semua','team_outlet') and d.versi_konfirmasi_id is not null
+        on conflict do nothing;
       commit;`);
     await karyawan.emulateMedia({ media: "screen" });
     await karyawan.goto(outlet + "panduan/");
-    await karyawan.getByRole("link", { name: new RegExp(sop) }).click();
+    const sopBelum = karyawan.getByRole("link", { name: new RegExp(sop) });
+    await expect(sopBelum).toContainText("Belum konfirmasi");
+    await sopBelum.click();
     await paham.click();
     await expect(karyawan.getByRole("status").filter({ hasText: "Konfirmasi tercatat" })).toBeVisible();
-    await karyawan.goto(outlet + "onboarding/");
-    await expect(karyawan.getByText("7 dari 7 langkah selesai", { exact: true })).toBeVisible();
     await karyawan.goto(outlet);
-    await expect(kartu.getByRole("link", { name: "Onboarding" })).toHaveCount(0);
+    await expect(karyawan.getByRole("heading", { name: "Halo, " + baru.nama })).toBeVisible();
+    await expect(kartu.getByRole("link", { name: "Tanda tangani" })).toHaveCount(0);
+    await expect(kartu.getByText(/panduan belum kamu konfirmasi/)).toHaveCount(0);
+    await bandingP22(karyawan, info, "b-selesai");
+    await hrd.reload();
+    await hrd.getByRole("textbox", { name: "Cari nama atau ID" }).fill(baru.nama);
+    await hrd.getByRole("button", { name: "Lihat detail " + baru.nama, exact: true }).click();
+    await expect(hrd.getByRole("heading", { name: /Onboarding selesai.*7 dari 7 langkah/i })).toBeVisible();
+    await hrd.getByRole("button", { name: "Lihat langkah" }).click();
+    await hrd.getByRole("button", { name: "Batalkan centang Terima seragam", exact: true }).click();
+    await hrd.getByRole("dialog").getByRole("button", { name: "Batalkan centang", exact: true }).click();
+    await expect(hrd.getByText(/^6 dari 7 langkah/)).toBeVisible();
+    await expect(hrd.getByText("Batalkan centang onboarding", { exact: true })).toBeVisible();
   } finally { await Promise.all([admin.close(), manager.close(), crew.close(), petugas.close()]); }
 });

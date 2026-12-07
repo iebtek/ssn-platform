@@ -37,19 +37,22 @@ export type Pengumuman = {
   lampiran: string | null; lampiran_mime: string | null; lampiran_nama: string | null;
   pengirim_peran: "owner" | "manager" | "hrd";
 };
-export type Dokumen = Target & {
+export type TargetDokumen = "semua" | "team_outlet" | "central_kitchen" | "head_office";
+export type Dokumen = {
+  target: TargetDokumen;
   id: string; judul: string; kategori: string; wajib: boolean; ikut_onboarding: boolean;
   sinkron_pada: string; versi_terbaru_id: string; berubah: boolean; status: "Tampil" | "Baru · belum diatur";
 };
 export type Panduan = {
   id: string; judul: string; kategori: string; wajib: boolean; ikut_onboarding: boolean;
+  perlu_konfirmasi: boolean;
   versi_id: string; isi: BlokDokumen[]; diperbarui: string; catatan_perubahan: string | null; dikonfirmasi: string | null;
 };
 
 export const daftarBroadcast = () => komunikasi<BroadcastDaftar[]>("hrd_daftar_broadcast");
 export const daftarPengumuman = () => komunikasi<Pengumuman[]>("hrd_pengumuman");
 export const daftarPanduan = () => komunikasi<Panduan[]>("hrd_panduan");
-export const daftarDokumen = () => komunikasi<Dokumen[]>("hrd_daftar_dokumen");
+export const daftarDokumen = () => komunikasi<{ dokumen: Dokumen[]; folder_url: string | null }>("hrd_daftar_dokumen");
 export const bacaSasaran = (data: Target) => komunikasi<{ outlet: Outlet[]; jumlah: number }>("hrd_broadcast_sasaran", data);
 
 const waktuID = new Intl.DateTimeFormat("id-ID", {

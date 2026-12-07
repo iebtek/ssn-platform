@@ -12,6 +12,8 @@ import { Status } from "../../central-kitchen/_bersama/status";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { daftarJabatan, hrd, labelPengajuan, namaOutlet, namaPeran, statusKaryawan } from "./data";
+import { perluPengganti, ringkasanOnboarding } from "../../_hrd/onboarding-data";
+import { RingkasanKaryawan } from "./ringkasan-onboarding";
 import { DetailKaryawan } from "./detail";
 import { Persetujuan } from "./persetujuan";
 import { KelolaAkun, type AksiPengelola } from "../pengguna/kelola";
@@ -20,6 +22,10 @@ import styles from "./kartu-hp.module.css";
 const muatDaftar = async () => {
   const [daftar, outlet] = await Promise.all([hrd("hrd_daftar_karyawan"), hrd("hrd_outlet")]);
   return { ...daftar, outlet };
+};
+const muatRingkasan = async () => {
+  const [onboarding, pengganti] = await Promise.all([ringkasanOnboarding(), perluPengganti()]);
+  return { onboarding, pengganti };
 };
 type Dipilih = { jenis: "karyawan" | "pengajuan"; id: string };
 type KolomFilter = "Outlet" | "Jabatan" | "Status" | "Akun" | "Jenis";
@@ -41,12 +47,13 @@ export default function DataKaryawan() {
   const akses = useAkses();
   const peran = akses.status === "aktif" ? akses.peran : undefined;
   const hasil = useMuatDaftar(muatDaftar);
+  const ringkasan = useMuatDaftar(muatRingkasan);
   const [pilih, setPilih] = useState<Dipilih>();
   const [kelola, setKelola] = useState<AksiPengelola>();
   const [cari, setCari] = useState("");
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState<Partial<Record<KolomFilter, string[]>>>({});
-  const kembali = () => { setPilih(undefined); hasil.segarkan(); };
+  const kembali = () => { setPilih(undefined); hasil.segarkan(); ringkasan.segarkan(); };
   const daftar = hasil.data;
   const lokasi = (id: string) => namaOutlet(daftar?.outlet.find((l) => l.id === id));
   const kolom = ["ID", "Nama", "Outlet", "Jabatan", "Status", "Peran", "Akun", "Onboarding"];
@@ -56,6 +63,8 @@ export default function DataKaryawan() {
       onClick={() => setPilih({ jenis, id })}><Eye aria-hidden /></Button>;
   const karyawan = (daftar?.karyawan ?? []).map((k) => {
     const status = statusKaryawan(k.tanggal_keluar);
+    const onboarding = k.onboarding_jumlah == null ? "—"
+      : (k.onboarding_selesai ? "Selesai" : "Berjalan") + " · " + k.onboarding_jumlah + "/7";
     return { id: k.id, nama: k.nama_lengkap, outlet: lokasi(k.outlet_id), jabatan: k.jabatan, status, akun: k.akun, jenis: "Karyawan",
       sel: [<span data-hrd-hanya-tabel key="id">{k.id}</span>,
         <Nama key="nama" nama={k.nama_lengkap} ringkas={[k.id, lokasi(k.outlet_id), k.jabatan].join(" · ")} />,
@@ -63,7 +72,7 @@ export default function DataKaryawan() {
         <span data-hrd-status key="status"><Status nilai={status} /></span>,
         <InfoHP key="peran" label="Peran" nilai={namaPeran(k.peran)} />,
         <InfoHP key="akun" label="Akun" nilai={<Status nilai={k.akun} />} />,
-        <InfoHP key="onboarding" label="Onboarding" nilai={k.status_onboarding ?? "—"} />],
+        <InfoHP key="onboarding" label="Onboarding" nilai={onboarding} />],
       aksi: aksi("karyawan", k.id, k.nama_lengkap) };
   });
   const pengajuan = (daftar?.pengajuan ?? []).map((p) => ({
@@ -118,9 +127,12 @@ export default function DataKaryawan() {
       <>
         <header className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-bold tracking-tight">Data Karyawan</h1>
-          {peran === "owner" && <Button onClick={() => setKelola({ aksi: "Undang pengelola" })}><Plus />Undang pengelola</Button>}
+          {peran === "owner" && <Button className="max-sm:w-full" onClick={() => setKelola({ aksi: "Undang pengelola" })}><Plus />Undang pengelola</Button>}
         </header>
         {hasil.galat && <GalatMuat galat="Data karyawan belum bisa dimuat." coba={hasil.segarkan} />}
+        {ringkasan.galat && <GalatMuat galat={ringkasan.galat} coba={ringkasan.segarkan} />}
+        {ringkasan.data && <RingkasanKaryawan {...ringkasan.data} jabatan={new Map(daftar?.karyawan.map((k) => [k.id, k.jabatan]))} segarkan={ringkasan.segarkan}
+          buka={(id) => setPilih({ jenis: "karyawan", id })} />}
         <KartuBarangHP className={styles.daftar}><TabelCK judul="Data Karyawan" kolom={kolom} rows={tersaring} aksi
           memuat={!daftar && !hasil.galat} menyegarkan={hasil.menyegarkan} page={page} setPage={setPage}
           cari={<Input aria-label="Cari nama atau ID" placeholder="Cari nama atau ID" value={cari}
@@ -129,7 +141,7 @@ export default function DataKaryawan() {
             <ProductFilter key={label} label={label} values={opsi[label]} selected={filter[label] ?? []}
               onChange={(nilai) => { setFilter((f) => ({ ...f, [label]: nilai })); setPage(1); }} />)} /></KartuBarangHP>
         {kelola && peran === "owner" && <KelolaAkun edit={kelola} tutup={() => setKelola(undefined)} selesai={() => { setKelola(undefined); hasil.segarkan(); }} />}
-        {pilih?.jenis === "pengajuan" && <Persetujuan id={pilih.id} kembali={kembali} />}
+        {pilih?.jenis === "pengajuan" && <Persetujuan id={pilih.id} outlet={daftar?.outlet ?? []} kembali={kembali} />}
       </>}
   </section>;
 }

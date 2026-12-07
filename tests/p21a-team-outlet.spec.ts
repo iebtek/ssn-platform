@@ -31,7 +31,7 @@ test("P21a · akses Finance yang terhubung, lonceng, dan batas informasi pribadi
     insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web,akun_id,status_onboarding) values
       ('${karyawan}','03','Karyawan Uji ${kode}','Staff',true,'${uid}','Belum selesai'),
       ('LAIN-${kode}','04','Karyawan Lain ${kode}','Staff',true,null,'Selesai');
-    insert into hrd.onboarding_langkah(karyawan_id,langkah) values ('${karyawan}',5) on conflict do nothing;
+    insert into hrd.onboarding_langkah(karyawan_id,langkah) values ('${karyawan}',4),('${karyawan}',5) on conflict do nothing;
     insert into hrd.broadcast(id,judul,isi,target,pengirim_peran,dikirim) values
       ('${sendiri}','${judul}','Isi pengumuman uji','semua','hrd',now()),
       ('${dibaca}','Sudah dibaca ${kode}','Isi pengumuman uji','semua','hrd',now()-interval '1 hour'),
@@ -97,7 +97,8 @@ test("P21a · akses Finance yang terhubung, lonceng, dan batas informasi pribadi
     await page.goto("/outlet/panduan/");
     await expect(page.getByRole("heading", { name: "Panduan", exact: true })).toBeVisible();
     await page.goto("/outlet/onboarding/");
-    await expect(page.getByRole("heading", { name: "Selamat bergabung, Karyawan Uji " + kode })).toBeVisible();
+    await expect(page).toHaveURL(/\/outlet\/$/);
+    await expect(page.getByRole("link", { name: "Tanda tangani" })).toBeVisible();
     await page.goto("/head-office/");
     await expect(page.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
     await page.goto("/head-office/pengguna/");

@@ -21,7 +21,7 @@ export const outlet: Workspace = {
   name: "Team Outlet",
   subtitle: "Absen & data diri",
   home: "Beranda Team Outlet",
-  groups: [{ name: "Panduan" }, { name: "Onboarding" }, { name: "Onboarding Tim" }, { name: "Data diri" }],
+  groups: [{ name: "Panduan" }, { name: "Data diri" }],
 };
 export const headOffice: Workspace = {
   slug: "head-office",
@@ -29,7 +29,7 @@ export const headOffice: Workspace = {
   subtitle: "HRD & Logistik",
   home: "Dashboard Head Office",
   groups: [
-    { name: "HRD", children: ["Data Karyawan", "Onboarding"] },
+    { name: "HRD", children: ["Data Karyawan"] },
     { name: "Komunikasi", children: ["Broadcast", "Dokumen"] },
     { name: "Absensi HRD", children: ["Dashboard HRD", "Rekap absen"], legacy: true },
     {
@@ -68,6 +68,18 @@ export function menuItems(space: Workspace, sertakanAcuan = true) {
       { name: "Contoh faktur", path: "/gaya/b/faktur/", group },
       { name: "Contoh komponen CK", path: "/central-kitchen/contoh-komponen/", group },
     );
+  }
+  // Rute detail dan pengalihan tetap memakai penjaga akses, tanpa masuk menu pencarian.
+  if (sertakanAcuan && space.slug === outlet.slug && space.groups.some((group) => group.name === "Panduan")) {
+    const group = { name: "Panduan" };
+    items.push(
+      { name: "SPK", path: "/outlet/spk/", group },
+      { name: "Onboarding", path: "/outlet/onboarding/", group },
+      { name: "Onboarding Tim", path: "/outlet/onboarding-tim/", group },
+    );
+  }
+  if (sertakanAcuan && space.slug === headOffice.slug && items.some((item) => item.name === "Data Karyawan")) {
+    items.push({ name: "Onboarding", path: "/head-office/onboarding/", group: { name: "HRD", children: ["Data Karyawan"] } });
   }
   return items;
 }

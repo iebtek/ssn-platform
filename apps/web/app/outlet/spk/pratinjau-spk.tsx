@@ -1,16 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useRef, useState, type PointerEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useRef, useState, type PointerEvent } from "react";
 import { ArrowLeft } from "lucide-react";
-import { Button } from "@ssn/ui/components/button";
 import { isiTemplateSPK, type BlokDokumen } from "../../../../../packages/domain/src/hrd/komunikasi";
 import { Card } from "../../gaya/b/_ui/card";
 import { kartuIsian } from "../../central-kitchen/_bersama/kartu-catatan";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { judulHalaman, formHalaman } from "../../central-kitchen/_bersama/tabel";
-import { useJejakDetail } from "../../_kerangka/workspace-shell";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
@@ -100,11 +97,8 @@ export function PratinjauSPK() {
   const hasil = useMuatDaftar(pratinjau);
   const salinan = useMuatDaftar(bacaSPK);
   const spk = hasil.data;
-  const router = useRouter();
-  const kembali = useCallback(() => router.push("/outlet/onboarding/"), [router]);
-  useJejakDetail("Tanda tangan SPK", kembali);
   return <section className={formHalaman}>
-    <Button className="w-fit px-0" variant="link" asChild><Link href="/outlet/onboarding/"><ArrowLeft aria-hidden />Kembali ke Onboarding</Link></Button>
+    <Link href="/outlet/" className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground"><ArrowLeft className="size-4" aria-hidden />Kembali ke Beranda</Link>
     <header>
       <h1 className={judulHalaman}>Surat Perjanjian Kerja</h1>
       {spk && !salinan.data && <p className="text-muted-foreground">{spk.kolom.nama} · {spk.kolom.jabatan} · {spk.kolom.outlet} · mulai {formatTanggal(spk.kolom.tgl_mulai)}</p>}

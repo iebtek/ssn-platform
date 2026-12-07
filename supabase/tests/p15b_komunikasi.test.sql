@@ -86,7 +86,7 @@ insert into contoh select 'dokumen',id from hrd.dokumen where drive_id='uji-Pera
 create function pg_temp.atur(ubah text default null) returns jsonb language sql as $$
   select jsonb_build_object('id',d->>'id','versi_terbaru_id',d->>'versi_terbaru_id','target','semua',
     'wajib',true,'ikut_onboarding',true,'perubahan',ubah,'catatan_perubahan','Catatan uji')
-  from jsonb_array_elements(hrd_daftar_dokumen('{}')) d where d->>'id' = (select id::text from contoh where nama='dokumen')
+  from jsonb_array_elements(hrd_daftar_dokumen('{}')->'dokumen') d where d->>'id' = (select id::text from contoh where nama='dokumen')
 $$;
 set local role authenticated;
 select pg_temp.pakai('crew-a');
@@ -131,7 +131,7 @@ set local role authenticated;
 select pg_temp.pakai('hrd');
 select lives_ok($$select hrd_atur_dokumen(jsonb_build_object(
   'id',d->>'id','versi_terbaru_id',d->>'versi_terbaru_id','target','semua'))
-  from jsonb_array_elements(hrd_daftar_dokumen('{}')) d where d->>'id' = (select id::text from contoh where nama='template')$$,
+  from jsonb_array_elements(hrd_daftar_dokumen('{}')->'dokumen') d where d->>'id' = (select id::text from contoh where nama='template')$$,
   'HRD mengaktifkan template SPK');
 reset role;
 
@@ -155,8 +155,8 @@ select is(hrd_pratinjau_spk('{}')->'kolom'->>'id','p15b-a','Template berisi iden
 select pg_temp.pakai('crew-spv');
 select is(hrd_pratinjau_spk('{}'),null,'Karyawan tanpa onboarding tidak menerima template SPK');
 select is(jsonb_array_length(hrd_daftar_onboarding('{}')),1,'SPV melihat onboarding outlet sendiri');
-select lives_ok($$select hrd_centang_onboarding('{"id":"p15b-a","langkah":5}')$$,
-  'SPV boleh mencentang seragam di outlet sendiri');
+select throws_ok($$select hrd_centang_onboarding('{"id":"p15b-a","langkah":5}')$$,
+  '42501','AKSES_DITOLAK','P22: SPV tidak mencentang seragam meski satu outlet');
 select throws_ok($$select hrd_centang_onboarding('{"id":"p15b-b","langkah":5}')$$,
   '42501','AKSES_DITOLAK','SPV tidak mencentang seragam outlet lain');
 select throws_ok($$select hrd_centang_onboarding('{"id":"p15b-a","langkah":6}')$$,
@@ -192,7 +192,7 @@ begin
       || jsonb_build_object('foto',foto,'foto_ktp',foto_ktp)));
   select id into strict pengajuan from hrd.pengajuan_data where pengaju_id = akun;
   perform pg_temp.pakai('hrd');
-  karyawan := public.hrd_periksa_pengajuan(jsonb_build_object('id',pengajuan,'setuju',true));
+  karyawan := public.hrd_periksa_pengajuan(jsonb_build_object('id',pengajuan,'setuju',true,'menggantikan_id','bukan_pengganti'));
   return next is((select count(*) from hrd.onboarding_langkah where karyawan_id = karyawan),7::bigint,
     'RPC persetujuan P15a memulai tujuh langkah untuk karyawan yang baru dibuat');
 end $$;

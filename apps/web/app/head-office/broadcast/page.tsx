@@ -17,13 +17,39 @@ import { PilihTanggal } from "../../central-kitchen/_bersama/pilih-tanggal";
 import { kartuIsian, latarIsian } from "../../central-kitchen/_bersama/kartu-catatan";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { DaftarHRD, InfoBarisHRD, JudulBarisHRD } from "../../_hrd/daftar-hrd";
-import { AksesKomunikasi, PilihSasaran, StatusKonfirmasi } from "../../_hrd/komunikasi-ui";
-import { bacaSasaran, komunikasi, daftarBroadcast, sasaranAwal, teksGalat, waktu, type Outlet, type Target } from "../../_hrd/komunikasi-data";
+import { AksesKomunikasi, StatusKonfirmasi } from "../../_hrd/komunikasi-ui";
+import { bacaSasaran, komunikasi, daftarBroadcast, jabatan, sasaranAwal, teksGalat, waktu, type Outlet, type Target } from "../../_hrd/komunikasi-data";
 import { statusBroadcast } from "../../../../../packages/domain/src/hrd/komunikasi";
 
 const labelSasaran = (x: Target) => x.target === "semua" ? "Semua Team Outlet" : x.sasaran.join(" · ");
 const mimeLampiran = ["image/jpeg","image/png","image/webp","application/pdf"];
 const bacaAwal = () => bacaSasaran(sasaranAwal());
+
+const jenisPenerima = { semua: "Semua", outlet: "Outlet", jabatan: "Jabatan" };
+
+function PilihPenerima({ nilai, ubah, outlets, disabled }: {
+  nilai: Target; ubah: (target: Target) => void; outlets: Outlet[]; disabled: boolean;
+}) {
+  return <fieldset className="grid gap-3" disabled={disabled}>
+    <legend className="mb-2 text-sm font-semibold">Penerima</legend>
+    <div className="grid grid-cols-3 gap-2">
+      {(Object.keys(jenisPenerima) as Target["target"][]).map((target) =>
+        <Button key={target} type="button" aria-pressed={nilai.target === target}
+          variant={nilai.target === target ? "default" : "outline"}
+          onClick={() => { if (nilai.target !== target) ubah({ target, sasaran: [] }); }}>{jenisPenerima[target]}</Button>)}
+    </div>
+    {nilai.target !== "semua" && <div className="flex flex-wrap gap-2">
+      {(nilai.target === "outlet" ? outlets : jabatan.map((nama) => ({ id: nama, nama }))).map(({ id, nama }) => {
+        const dipilih = nilai.sasaran.includes(id);
+        return <Button key={id} type="button" size="sm" aria-pressed={dipilih} className="rounded-full"
+          variant={dipilih ? "default" : "outline"} onClick={() => ubah({ ...nilai,
+            sasaran: dipilih ? nilai.sasaran.filter((item) => item !== id) : [...nilai.sasaran, id] })}>
+          {nilai.target === "outlet" ? id + " · " + nama : nama}
+        </Button>;
+      })}
+    </div>}
+  </fieldset>;
+}
 
 function BuatBroadcast({ tutup, selesai }: { tutup: () => void; selesai: () => void }) {
   const idJudul = useId(), idIsi = useId(), idBerkas = useId(), idBatas = useId();
@@ -93,7 +119,7 @@ function BuatBroadcast({ tutup, selesai }: { tutup: () => void; selesai: () => v
       </Card>
       <div className="grid gap-4">
         <Card className={kartuIsian}>
-          <PilihSasaran nilai={sasaran} ubah={aturSasaran} outlets={outlets} disabled={sibuk} />
+          <PilihPenerima nilai={sasaran} ubah={aturSasaran} outlets={outlets} disabled={sibuk} />
           <p className="text-sm text-muted-foreground">{jumlah ?? "—"} karyawan aktif</p>
         </Card>
         <Card className={kartuIsian}>

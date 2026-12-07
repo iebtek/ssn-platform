@@ -1,8 +1,10 @@
 "use client";
 
-import { AksesKomunikasi } from "../../_hrd/komunikasi-ui";
-import { DaftarOnboardingPetugas } from "../../head-office/onboarding/daftar";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
-export default function OnboardingTimPage() {
-  return <AksesKomunikasi teamOutlet peran={["crew"]}><DaftarOnboardingPetugas /></AksesKomunikasi>;
+export default function AlihkanOnboarding() {
+  const router = useRouter();
+  useEffect(() => { router.replace("/outlet/"); }, [router]);
+  return null;
 }

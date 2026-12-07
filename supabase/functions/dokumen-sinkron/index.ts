@@ -67,29 +67,35 @@ Deno.serve(async (request) => {
       if (!izin.ok || !["owner","hrd"].includes(await izin.json())) return jawab({ galat: "Akses ditolak." }, 403);
     }
 
+    let folderUrl: string | null = null;
     let sumber: typeof contohDokumen | ReturnType<typeof dokumenDiFolder>;
     if (Deno.env.get("DOKUMEN_MODE") === "contoh") sumber = contohDokumen;
     else {
       const akun = Deno.env.get("DOKUMEN_AKUN_ROBOT_JSON");
       const folder = Deno.env.get("DOKUMEN_FOLDER_ID");
-      if (!akun || !folder) return jawab({ galat: "Sumber Dokumen belum disiapkan." }, 503);
+      if (!akun || !folder || !/^[A-Za-z0-9_-]+$/.test(folder)) return jawab({ galat: "Sumber Dokumen belum disiapkan." }, 503);
       sumber = dokumenDiFolder(folder, await tokenGoogle(akun));
+      folderUrl = "https://drive.google.com/drive/folders/" + folder;
     }
 
     const auth = { authorization: "Bearer " + server, apikey: server };
+    const simpanSinkron = async (data: object) => {
+      const simpan = await fetch(project + "/rest/v1/rpc/hrd_simpan_sinkron_dokumen", {
+        method: "POST", headers: { ...auth, "content-type": "application/json" },
+        body: JSON.stringify({ data }),
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!simpan.ok) throw new Error("Dokumen belum bisa disimpan.");
+      return await simpan.json() === true;
+    };
     let jumlah = 0;
     let berubah = 0;
     for await (const item of sumber) {
       const isi = await konversiDocs(item.dokumen, (alamat) => gambarPrivat(alamat, project, auth));
-      const simpan = await fetch(project + "/rest/v1/rpc/hrd_simpan_sinkron_dokumen", {
-        method: "POST", headers: { ...auth, "content-type": "application/json" },
-        body: JSON.stringify({ data: { drive_id: item.id, judul: item.nama, kategori: item.kategori, isi } }),
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (!simpan.ok) throw new Error("Dokumen belum bisa disimpan.");
+      if (await simpanSinkron({ drive_id: item.id, judul: item.nama, kategori: item.kategori, isi })) berubah++;
       jumlah++;
-      if (await simpan.json() === true) berubah++;
     }
+    await simpanSinkron({ folder_url: folderUrl });
     return jawab({ jumlah, berubah });
   } catch {
     return jawab({ galat: "Sinkron belum berhasil. Coba lagi." }, 502);

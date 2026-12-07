@@ -492,6 +492,45 @@ isOneToOne: false
 "ck_void_terbuang":
 { Args: { "data": Json }; Returns: Json
                            },
+"hrd_atur_dokumen":
+{ Args: { "data": Json }; Returns: undefined
+                           },
+"hrd_broadcast_sasaran":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"hrd_centang_onboarding":
+{ Args: { "data": Json }; Returns: undefined
+                           },
+"hrd_daftar_dokumen":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"hrd_detail_onboarding":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"hrd_konfirmasi_panduan":
+{ Args: { "data": Json }; Returns: undefined
+                           },
+"hrd_panduan":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"hrd_pengingat_onboarding":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"hrd_periksa_pengajuan":
+{ Args: { "data": Json }; Returns: string
+                           },
+"hrd_perlu_pengganti":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"hrd_ringkasan_onboarding":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"hrd_spk_karyawan":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"hrd_tandai_tidak_perlu_pengganti":
+{ Args: { "data": Json }; Returns: undefined
+                           },
 "hrd_team_outlet":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },

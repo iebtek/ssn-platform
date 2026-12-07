@@ -14,7 +14,7 @@ import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { AksesKomunikasi, BacaSampaiAkhir, IsiDokumen, StatusKonfirmasi } from "../../_hrd/komunikasi-ui";
 import { komunikasi, daftarPanduan, teksGalat, waktu, type Panduan } from "../../_hrd/komunikasi-data";
 
-const status = (p: Panduan) => p.dikonfirmasi ? "Sudah konfirmasi" : p.wajib ? "Belum konfirmasi" : "Terkirim";
+const status = (p: Panduan) => p.dikonfirmasi ? "Sudah konfirmasi" : p.perlu_konfirmasi ? "Belum konfirmasi" : "Terkirim";
 
 function Baca({ panduan, segarkan }: { panduan: Panduan; segarkan: () => void }) {
   const [akhir, aturAkhir] = useState(false), [sibuk, aturSibuk] = useState(false), [galat, aturGalat] = useState("");
@@ -68,7 +68,7 @@ function PanduanDaftar() {
 
   return <section className="grid min-w-0 gap-4">
     <header><h1 className={judulHalaman}>Panduan</h1>
-      <p className="text-muted-foreground">Peraturan SN dan SOP · {semua.filter((p) => p.wajib && !p.dikonfirmasi).length} wajib dibaca</p></header>
+      <p className="text-muted-foreground">Peraturan SN dan SOP · {semua.filter((p) => p.perlu_konfirmasi && !p.dikonfirmasi).length} belum dikonfirmasi</p></header>
     <BilahFilter kolom={null} label="Pencarian dan filter Panduan"
       cari={<Input type="search" aria-label="Cari judul atau isi" value={cari} onChange={(e) => aturCari(e.target.value)} />}
       filter={<>
