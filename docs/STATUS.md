@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **HRD M2 Pengajuan (7 Des malam):** PRD M2 ditulis (`docs/modul/hrd/PRD-M2.md`), keputusan Owner K20: tanpa Sheet, M0/M1/M2/M4/M5 live bersamaan, M3 menyusul, urutan bangun M2 → M4 → M5, uji mundur menggantikan banding paralel. Verifikasi oleh Owner/Manager/HRD, Tukar jadwal dibuang, pemberitahuan dalam aplikasi. **Menunggu Owner mengecek mockup M2 dan ACC PRD; agent tidak dijalankan tanpa konfirmasi Owner.**
+>
 > **Wallet ditahan (Owner 7 Des):** sinkron pembayaran ke Wallet selesai dan lolos tes tiruan di Staging, satu tes nyata berhasil. Tes nyata kedua dan persiapan Prod ditunda, dikerjakan bersamaan saat naik ke Prod (lihat `docs/backlog.md`). Wallet Staging mati, token diputus. Semua agent menganggur.
 >
 > **PRD Finance §5.1–5.2 diperbarui PM** (aturan Cek harga P14c-6: total nota beda memicu Perlu cek harga, tampilan selisih, Alasan wajib). Wallet Staging terputus bersih (token tidak tersimpan), mode mati; tes Wallet nyata P14c-3 selesai dan dibersihkan Owner. Semua agent menganggur, tidak ada tugas siap.
