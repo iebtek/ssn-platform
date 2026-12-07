@@ -60,7 +60,7 @@ def koneksi_db(alamat, ref, ca):
         raise ValueError("URL database bukan koneksi langsung atau session pooler ssn-staging.")
     return {
         "PGHOST": db.hostname, "PGPORT": "5432", "PGUSER": db.username, "PGDATABASE": "postgres",
-        "PGPASSWORD": unquote(db.password), "PGSSLMODE": "verify-full", "PGSSLROOTCERT": ca or ssl.get_default_verify_paths().cafile or "system",
+        "PGPASSWORD": unquote(db.password), "PGSSLMODE": "verify-full", "PGSSLROOTCERT": ca,
         "PGCONNECT_TIMEOUT": "10",
     }
 
@@ -265,8 +265,11 @@ def main():
         sys.exit("SUPABASE_ACCESS_TOKEN belum tersedia.")
     env = {}
     if aksi != "matikan":
+        ca = os.environ.get("STAGING_DB_CA", "")
+        if not ca.strip():
+            sys.exit(f"Aksi {aksi} gagal di konfigurasi DB / TLS: secret repo STAGING_DB_CA kosong. Isi dengan sertifikat root ssn-staging.")
         try:
-            pg = koneksi_db(os.environ.get("STAGING_DB_URL", ""), ref, os.environ.get("STAGING_DB_CA"))
+            pg = koneksi_db(os.environ.get("STAGING_DB_URL", ""), ref, ca)
         except ValueError:
             sys.exit(f"Aksi {aksi} gagal di konfigurasi DB: ValueError. Gunakan koneksi langsung atau session pooler ssn-staging.")
         env = {"PATH": os.environ.get("PATH", os.defpath), **pg}

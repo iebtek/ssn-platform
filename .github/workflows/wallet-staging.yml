@@ -33,5 +33,18 @@ jobs:
           AKSI_WALLET: ${{ inputs.aksi }}
           STAGING_PROJECT_REF: ${{ vars.SUPABASE_STAGING_PROJECT_REF }}
           STAGING_DB_URL: ${{ secrets.SUPABASE_STAGING_DB_URL }}
+          STAGING_DB_CA: ${{ secrets.STAGING_DB_CA }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: python3 scripts/finance/pasang-wallet-staging.py "$AKSI_WALLET"
+        shell: bash
+        run: |
+          set +x
+          if [[ "$AKSI_WALLET" != matikan && "$STAGING_DB_CA" == *[![:space:]]* ]]; then
+            umask 077
+            ca_file=$(mktemp "${RUNNER_TEMP:?}/wallet-staging-ca.XXXXXX")
+            trap 'rm -f -- "$ca_file"' EXIT
+            printf '%s\n' "$STAGING_DB_CA" > "$ca_file"
+            export STAGING_DB_CA="$ca_file"
+          else
+            unset STAGING_DB_CA
+          fi
+          python3 scripts/finance/pasang-wallet-staging.py "$AKSI_WALLET"

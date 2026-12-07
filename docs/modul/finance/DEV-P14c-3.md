@@ -20,6 +20,18 @@
 
 Setelah cabang digabung, tunggu **Migrasi ssn-staging** hijau. Deploy memasang `wallet-kirim` dengan `--no-verify-jwt`. Variabel repo `WALLET_MODE` yang kosong disalin ke Edge sebagai `mati`. Mode nyata hanya lewat workflow manual.
 
+### Siapkan sertifikat database (Owner, sekali)
+
+1. Buka dashboard Supabase dan pilih proyek **ssn-staging**.
+2. Klik **Project Settings → Database**. Di bagian **SSL Configuration**, klik **Download Certificate** untuk mengunduh sertifikat root. [Panduan SSL Supabase](https://supabase.com/docs/guides/platform/ssl-enforcement#manage-ssl-enforcement-via-the-dashboard)
+3. Buka berkas sertifikat dengan editor teks polos dan salin seluruh isinya, termasuk baris pembuka dan penutup sertifikat.
+4. Di repo GitHub **ssn-platform**, klik **Settings → Secrets and variables → Actions**, buka tab **Secrets**, lalu klik **New repository secret**. [Panduan secret GitHub](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets#creating-secrets-for-a-repository)
+5. Isi **Name** dengan `STAGING_DB_CA`. Tempel isi berkas di kolom **Secret**, lalu klik **Add secret**.
+
+Runner menulis sertifikat ke berkas sementara yang hanya bisa diakses pemiliknya, meneruskan jalurnya ke PostgreSQL, lalu menghapus berkas saat langkah selesai. Koneksi tetap memverifikasi sertifikat dan nama server dengan `verify-full`. Aksi **matikan** hanya memakai Edge API dan tetap tersedia tanpa sertifikat database.
+
+### Jalankan workflow (PM)
+
 1. PM membuka **Actions → Wallet ssn-staging → Run workflow**, pilih **main** untuk tiap aksi. Jalankan **pasang** untuk menyiapkan rahasia pemicu Edge dan Vault dari secrets GitHub yang sudah ada. Nilai rahasia tidak tampil di log. Aksi ini mengatur mode `mati`.
 2. Jalankan **tahan**, lalu **status**. Pastikan `mode=mati`, `siap_kirim=0`, `sesi_tes=true`, dan `tes_dibuat=false`. Jumlah `tertahan` menunjukkan jadwal yang disimpan secara permanen sampai aksi **pulihkan**. Jadwal tersimpan walaupun runner berhenti.
 3. Jalankan **nyalakan**. Workflow menolak bila masih ada pembayaran siap kirim, pekerja aktif, atau sesi tes belum disiapkan. Hindari deploy Staging lain sampai tes selesai karena deploy menyalin mode dari variabel repo.

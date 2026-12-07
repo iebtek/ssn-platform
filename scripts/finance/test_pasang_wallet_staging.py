@@ -14,7 +14,8 @@ pasang = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pasang)
 REF = pasang.STAGING["project_id"]
 DB = f"postgresql://postgres:contoh@db.{REF}.supabase.co/postgres?sslmode=require"
-ENV = {"STAGING_PROJECT_REF": REF, "STAGING_DB_URL": DB, "SUPABASE_ACCESS_TOKEN": "akses-contoh"}
+ENV = {"STAGING_PROJECT_REF": REF, "STAGING_DB_URL": DB, "SUPABASE_ACCESS_TOKEN": "akses-contoh",
+       "STAGING_DB_CA": "/uji/ca.pem"}
 
 
 class PasangWallet(unittest.TestCase):
@@ -53,8 +54,21 @@ class PasangWallet(unittest.TestCase):
         self.assertIn(f"wallet_cron_secret\t{pemicu}\n", opts["input"])
         self.assertIn(f"wallet_project_url\thttps://{REF}.supabase.co\n", opts["input"])
         self.assertEqual(opts["env"]["PGSSLMODE"], "verify-full")
+        self.assertEqual(opts["env"]["PGSSLROOTCERT"], ENV["STAGING_DB_CA"])
         self.assertEqual((opts["stdout"], opts["stderr"]), (subprocess.DEVNULL, subprocess.PIPE))
         self.assertNotIn(pemicu, cetak.getvalue())
+
+    def test_ca_kosong_menolak_aksi_db_sebelum_menghubungi_layanan(self):
+        for aksi in ("pasang", "status", "tahan", "nyalakan", "pulihkan"):
+            with self.subTest(aksi=aksi), patch.dict(pasang.os.environ, ENV | {"STAGING_DB_CA": " \n"}, clear=True), \
+                    patch.object(pasang.sys, "argv", ["skrip", aksi]), patch.object(pasang, "jalankan") as jalankan:
+                with self.assertRaisesRegex(SystemExit, "DB / TLS: secret repo STAGING_DB_CA kosong"):
+                    pasang.main()
+                jalankan.assert_not_called()
+        with patch.dict(pasang.os.environ, ENV | {"STAGING_DB_CA": ""}, clear=True), \
+                patch.object(pasang.sys, "argv", ["skrip", "matikan"]), patch.object(pasang, "jalankan") as jalankan:
+            pasang.main()
+            jalankan.assert_called_once_with("matikan", REF, ENV["SUPABASE_ACCESS_TOKEN"], {})
 
     def test_edge_melaporkan_status_http_atau_tls_tanpa_detail(self):
         kasus = (
