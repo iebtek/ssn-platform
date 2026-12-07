@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **Revisi uji M0/M1 (8 Des): mockup siap, menunggu ACC Owner** (`docs/modul/hrd/referensi-mockup/mockup-hrd-revisi-m0m1.html`). Keputusan Owner: (1) Hubungkan akun memuat semua karyawan aktif outlet yang belum punya akun terhubung, termasuk yang Gmail lamanya ada; (2) Data Karyawan + Pengguna jadi satu menu, akun non-karyawan berlabel "Akun pengelola", Undang pindah ke sana; (3) lonceng pengumuman di kanan atas, menu Pengumuman Team Outlet dihapus; (4) Tarif/jam khusus, Setor tunai tetap, Tampil di Web, Wajib absen, Skema manual, Menggantikan ID disembunyikan (data tetap); (5) popup resign menampilkan aturan dan persen, rupiah menunggu M5; (6) setelah resign tombol jadi "Aktifkan kembali" (alasan wajib, Owner/HRD). Dokumen & Panduan, Onboarding, SPK dibahas nanti. Agent tidak dijalankan tanpa konfirmasi Owner.
+>
 > **HRD M2 Pengajuan (7 Des malam):** PRD M2 ditulis (`docs/modul/hrd/PRD-M2.md`), keputusan Owner K20: tanpa Sheet, M0/M1/M2/M4/M5 live bersamaan, M3 menyusul, urutan bangun M2 → M4 → M5, uji mundur menggantikan banding paralel. Verifikasi oleh Owner/Manager/HRD, Tukar jadwal dibuang, pemberitahuan dalam aplikasi. **Menunggu Owner mengecek mockup M2 dan ACC PRD; agent tidak dijalankan tanpa konfirmasi Owner.**
 >
 > **Wallet ditahan (Owner 7 Des):** sinkron pembayaran ke Wallet selesai dan lolos tes tiruan di Staging, satu tes nyata berhasil. Tes nyata kedua dan persiapan Prod ditunda, dikerjakan bersamaan saat naik ke Prod (lihat `docs/backlog.md`). Wallet Staging mati, token diputus. Semua agent menganggur.
