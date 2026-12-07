@@ -121,8 +121,11 @@ class PilihRunnerTest(unittest.TestCase):
         for endpoint in (BILLING, f"{REPO}/actions/runners", (f"{REPO}/actions/runs", "queued")):
             with self.subTest(endpoint=endpoint):
                 asli = self.respons[endpoint]
-                self.respons[endpoint] = HTTPError("", 403, "Forbidden", {}, None)
-                self.assertEqual(self.pilih()[0], "laptop")
+                self.respons[endpoint] = HTTPError("", 403, "pesan respons uji", {}, None)
+                runner, ringkasan = self.pilih()
+                self.assertEqual(runner, "laptop")
+                self.assertIn("HTTP 403", ringkasan[-1])
+                self.assertNotIn("pesan respons uji", ringkasan[-1])
                 self.respons[endpoint] = asli
 
     def test_respons_billing_rusak_memilih_laptop(self):
