@@ -144,6 +144,8 @@ test("P7f · pesan stok minus saat Void Faktur dan Opname muat di layar", async 
     tanggal: "2026-01-11",
     baris: [tepung, gula].map(({ id }) => ({ item_id: id, qty: 80, satuan: "g", alasan: "Rusak" })),
   });
+  await page.route((url) => url.pathname.endsWith("/ck_faktur") && !url.searchParams.has("id"),
+    (route) => route.fulfill({ status: 503 }));
   for (const [menu, id, nama] of [
     ["faktur-pembelian", faktur.id, tepung.nama],
     ["stok-opname", opname.id, gula.nama],

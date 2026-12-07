@@ -176,7 +176,7 @@ export default function Page() {
               <span id="termin-supplier" className="text-sm font-medium">Termin pembayaran</span>
               <ToggleGroup type="single" variant="outline" size="sm" aria-labelledby="termin-supplier"
                 value={String(termin)} onValueChange={(v) => { if (v) aturTermin(Number(v)); }} disabled={!bolehAtur || sibuk}>
-                {opsiTermin.map(({ label, value }) => <ToggleGroupItem key={value} value={value}>{label}</ToggleGroupItem>)}
+                {opsiTermin.map(({ label, value }) => <ToggleGroupItem key={value} value={value} className="data-[state=on]:bg-foreground data-[state=on]:text-background">{label}</ToggleGroupItem>)}
               </ToggleGroup>
             </div>
             <Isian label="Kategori Wallet"><Pilihan label="Kategori Wallet" value={kategori} ubah={aturKategori}

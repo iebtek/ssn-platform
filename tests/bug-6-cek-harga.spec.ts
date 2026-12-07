@@ -30,19 +30,16 @@ for (const daftarTertinggal of [false, true]) {
         if (route.request().method() === "POST") await izinkanBaca;
         await route.continue();
       });
-      const snapshot = new Map<string, unknown>();
       let tahanDaftar = false;
       if (daftarTertinggal) {
         await page.route("**/rest/v1/ck_faktur?*", async (route) => {
           const url = new URL(route.request().url());
-          if (!url.searchParams.has("order")) return route.continue();
-          const kueri = url.search;
-          if (tahanDaftar && snapshot.has(kueri)) {
-            return route.fulfill({ json: snapshot.get(kueri), headers: { "x-uji-daftar-lama": "1" } });
+          // Pembacaan ulang dokumen belum melihat Faktur yang baru dibuat.
+          // Kueri status nota terpisah tetap dijawab database.
+          if (tahanDaftar && url.searchParams.has("id") && url.searchParams.has("order")) {
+            return route.fulfill({ json: [], headers: { "x-uji-daftar-lama": "1" } });
           }
-          const hasil = await route.fetch();
-          if (!tahanDaftar && hasil.ok()) snapshot.set(kueri, await hasil.json());
-          await route.fulfill({ response: hasil });
+          await route.continue();
         });
       }
       await page.goto(daftarPO);

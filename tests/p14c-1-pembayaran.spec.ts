@@ -123,7 +123,13 @@ test("Owner membayar satu Faktur dari detail dan melihat bukti Lunas", async ({ 
     await tombol(page, "Bayar").click();
     await bayar(page, info, 8);
     await expect(page.getByRole("region", { name: "Pembayaran faktur" })).toHaveText("Lunas");
-    await expect(page.getByRole("link", { name: "Lihat bukti" })).toBeVisible();
+    const alamatFaktur = page.url();
+    await tombol(page, "Lihat bukti").click();
+    const bukti = page.getByRole("dialog", { name: "Bukti pembayaran" });
+    await expect(bukti.getByText(new RegExp("BYR-.*" + uji.nama))).toBeVisible();
+    await expect(bukti.getByRole("img", { name: "Foto bukti pembayaran" })).not.toHaveJSProperty("naturalWidth", 0);
+    await bukti.getByRole("button", { name: "Tutup bukti", exact: true }).click();
+    await expect(page).toHaveURL(alamatFaktur);
     await expect(page.getByText("Belum tercatat", { exact: true })).toBeVisible();
     await expect(tombol(page, "Cetak")).toBeVisible();
     await expect(tombol(page, "Kirim ke WA")).toBeVisible();
@@ -224,6 +230,8 @@ test("Susunan aksi Faktur mengikuti peran dan status pembayaran", async ({ brows
     const uji = await fixture(peran);
     const konteks = await browser.newContext({ storageState: uji.storage, viewport: info.project.use.viewport });
     const page = await konteks.newPage();
+    await page.route((url) => url.pathname.endsWith("/ck_faktur") && !url.searchParams.has("id"),
+      (route) => route.fulfill({ status: 503 }));
     const kelola = ["owner", "manager", "purchasing"].includes(peran);
     const bolehBayar = ["owner", "manager", "finance"].includes(peran);
     const [siap, lunas,, perlu] = uji.dok;
@@ -237,7 +245,7 @@ test("Susunan aksi Faktur mengikuti peran dan status pembayaran", async ({ brows
         await page.goto(faktur + "?id=" + d.id);
         const bilah = page.locator("[data-tombol-bilah]").filter({ visible: true });
         const aksiBilah = bilah.locator("[data-aksi]");
-        await expect(aksiBilah).toHaveCount(aksi.length);
+        await expect(aksiBilah, `Aksi Faktur ${status} untuk ${peran}`).toHaveCount(aksi.length);
         expect(await aksiBilah.evaluateAll((els) => els.map((el) => el.getAttribute("data-aksi")))).toEqual(aksi);
         if (!process.env.P14C1_GAMBAR || !info.project.name.startsWith("chromium")) continue;
         const folder = "/tmp/p14c1/aplikasi";

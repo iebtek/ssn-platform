@@ -50,9 +50,10 @@ function FormWallet({ data, segarkan }: { data: Pengaturan; segarkan: () => void
       aturPilihan(undefined);
       aturPesan(aksi === "simpan" ? "Pengaturan Wallet tersimpan." : "Sambungan Wallet diputuskan.");
       segarkan();
-    } catch {
-      // Pesan server dapat membawa muatan permintaan; jangan kutip pada layar ini.
-      aturGalat("Pengaturan Wallet belum tersimpan. Coba lagi.");
+    } catch (e) {
+      const pesan = e instanceof Error ? e.message : "";
+      aturGalat(["Pengaturan Wallet tidak valid.", "Akun Wallet tidak dikenal.", "Token Wallet belum valid."].includes(pesan)
+        ? pesan : "Pengaturan Wallet belum tersimpan. Coba lagi.");
     } finally { aturSibuk(false); }
   }
   const IkonStatus = data.status === "tersambung" ? CircleCheck : data.status === "terputus" ? TriangleAlert : Link2Off;
@@ -82,7 +83,7 @@ function FormWallet({ data, segarkan }: { data: Pengaturan; segarkan: () => void
               }} />{a.nama}
           </label>)}
         </div>
-        <p className="text-sm text-muted-foreground">Hanya akun bercentang yang muncul di dialog Bayar. Semua metode dicatat di Wallet sebagai Transfer.</p>
+        <p className="text-sm text-muted-foreground">Hanya akun bercentang yang muncul di dialog Bayar. Pembayaran dicatat sebagai Pengeluaran dengan label sesuai metode bayar.</p>
         <Isian label="Token Wallet">
           <Input type="password" name="token" autoComplete="off" maxLength={4096} disabled={sibuk}
             placeholder={data.ada_token ? "••••••••" : "Tempel token dari Wallet di sini"} />

@@ -1,5 +1,6 @@
 export type Bayar = {
   akun: string;
+  metode: "qris" | "transfer" | "tunai";
   kategori: string | null;
   kategori_ambigu: boolean;
   total: number;
@@ -161,12 +162,24 @@ export async function kerjakanWallet(
   if (bayar.kategori_ambigu) return hasil({ hasil: "gagal", kode: "kategori_ambigu" });
   if (!bayar.kategori) return hasil({ hasil: "gagal", kode: "kategori_hilang" });
   if (bayar.total <= 0) return hasil({ hasil: "gagal", kode: "jumlah_nol" });
+  let labelId: string;
+  try {
+    const daftar = await bacaDaftar((q) => panggil("labels", q), "labels");
+    if (daftar.sinkron) return hasil({ hasil: "ulang" });
+    const metode = bayar.metode.toLowerCase();
+    const cocok = daftarNama(daftar.hasil, false).filter(({ nama }) => nama.trim().toLowerCase() === metode);
+    if (cocok.length !== 1) return hasil({ hasil: "gagal", kode: "label_hilang" });
+    labelId = cocok[0].id;
+  } catch (error) {
+    const status = kodeGalat(error);
+    return hasil({ hasil: status === 401 || status === 403 ? "terputus" : "ulang" });
+  }
   try {
     const respons = await panggil("records", new URLSearchParams({ returnData: "false" }), [{
       accountId: bayar.akun,
       amount: { value: -bayar.total, currencyCode: "IDR" },
       recordDate: new Date(bayar.waktu).toISOString(),
-      transfer: { pairingMode: "unpaired" },
+      labelIds: [labelId],
       categoryId: bayar.kategori,
       recordState: "cleared",
       note: bayar.catatan,

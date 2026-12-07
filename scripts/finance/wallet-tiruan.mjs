@@ -5,6 +5,7 @@ export async function walletTiruan({ port = 0 } = {}) {
     name, id: ["contoh-kasir", "contoh-b", "contoh-c"][i], accountType: i ? "general" : "credit_card",
   }));
   const kategori = [{ id: "kategori-bahan", name: "Bahan Pasar dan Bahan" }, { id: "kategori2", name: "Bumbu contoh" }];
+  const labels = ["QRIS", "Transfer", "Tunai"].map((name) => ({ id: "label-" + name.toLowerCase(), name }));
   const records = [];
   const kiriman = [];
   const jejak = [];
@@ -22,6 +23,7 @@ export async function walletTiruan({ port = 0 } = {}) {
     if (gagalOtorisasi) return jawab(401, {});
     if (req.method === "GET") {
       if (jalur === "accounts") return jawab(200, { accounts: akun });
+      if (jalur === "labels") return jawab(200, { labels });
       if (jalur === "categories") return jawab(200, { categories: kategori });
       if (jalur === "records") {
         if (galatBaca) return jawab(galatBaca, {});
@@ -60,7 +62,7 @@ export async function walletTiruan({ port = 0 } = {}) {
   });
   const alamat = "http://127.0.0.1:" + server.address().port;
   return {
-    alamat, records, kiriman, jejak, skenario,
+    alamat, labels, records, kiriman, jejak, skenario,
     galatPencocokan(status) { galatBaca = status; },
     otorisasiGagal(gagal) { gagalOtorisasi = gagal; },
     async tutup() {

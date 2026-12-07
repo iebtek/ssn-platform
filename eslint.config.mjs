@@ -6,5 +6,5 @@ export default defineConfig([
   ...next,
   ...nextTypeScript,
   { settings: { next: { rootDir: "apps/web/" } } },
-  globalIgnores(["**/.next/**", "**/out/**", "**/next-env.d.ts", "**/test-results/**"]),
+  globalIgnores(["**/.next/**", "**/out/**", "**/next-env.d.ts", "**/test-results/**", "apps/web/public/aset-pdf/**"]),
 ]);

@@ -3,9 +3,8 @@
 import { Suspense, useEffect, useEffectEvent, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Wallet } from "lucide-react";
-import { db } from "@ssn/db";
 import { labelPeran, type Peran } from "@ssn/domain/peran";
-import { Dialog, DialogContent, DialogTitle } from "@ssn/ui/components/dialog";
+import { DialogBukti, type BuktiPembayaran } from "./dialog-bukti";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../gaya/b/_ui/input";
 import { useAkses } from "../masuk/sesi";
@@ -40,8 +39,7 @@ function Laporan({ hanyaBaca }: { hanyaBaca: boolean }) {
   const [pilihMetode, aturMetode] = useState<string[]>([]);
   const [pilihStatus, aturStatus] = useState<string[]>([]);
   const [halaman, aturHalaman] = useState(1);
-  const [gagalBukti, aturGagalBukti] = useState<string>();
-  const [bukti, aturBukti] = useState<string>();
+  const [bukti, aturBukti] = useState<BuktiPembayaran>();
   const [mengulang, aturMengulang] = useState<string>();
   const [pesanUlang, aturPesanUlang] = useState<{ teks: string; gagal?: boolean }>();
   const segarkanStatus = useEffectEvent(() => {
@@ -78,14 +76,6 @@ function Laporan({ hanyaBaca }: { hanyaBaca: boolean }) {
   function filter(ubah: (pilih: string[]) => void) {
     return (nilai: string[]) => { ubah(nilai); aturHalaman(1); };
   }
-  async function bukaBukti(jalur: string) {
-    aturGagalBukti(undefined);
-    try {
-      const { data, error } = await db().storage.from("fin-bukti-bayar").createSignedUrl(jalur, 90);
-      if (error || !data) throw Error();
-      aturBukti(data.signedUrl);
-    } catch { aturGagalBukti(jalur); }
-  }
   const belum = dalamPeriode.filter((r) => r.status_wallet !== "tercatat").length;
   return <section className="flex min-h-0 flex-1 flex-col gap-4">
     <header><h1 className={judulHalaman}>Laporan Pembayaran</h1>
@@ -96,13 +86,7 @@ function Laporan({ hanyaBaca }: { hanyaBaca: boolean }) {
       formatNilai={formatRupiah} nilai={dalamPeriode.reduce((total, r) => total + r.total, 0)} satuan={dalamPeriode.length + " pembayaran"}
       segmen={[{ label: "belum tercatat di Wallet", jumlah: belum, warna: "warning" }]} />
     {pesanUlang && <PesanInduk gagal={pesanUlang.gagal}>{pesanUlang.teks}</PesanInduk>}
-    {gagalBukti && <GalatMuat galat="Bukti pembayaran belum bisa dibuka." coba={() => void bukaBukti(gagalBukti)} ulangGalatBiasa />}
-    <Dialog open={!!bukti} onOpenChange={(terbuka) => { if (!terbuka) aturBukti(undefined); }}>
-      <DialogContent>
-        <DialogTitle>Bukti pembayaran</DialogTitle>
-        <a className="w-fit underline" href={bukti} target="_blank" rel="noopener noreferrer">Buka bukti di tab baru</a>
-      </DialogContent>
-    </Dialog>
+    {bukti && <DialogBukti pembayaran={bukti} tutup={() => aturBukti(undefined)} />}
     <TabelCK judul="Laporan Pembayaran" kolom={kolom} kolomAngka={["Total bayar"]} page={halaman} setPage={aturHalaman}
       memuat={!hasil.data && !hasil.galat} menyegarkan={hasil.menyegarkan && !!hasil.data}
       pesan={hasil.galat ? <GalatMuat galat="Laporan Pembayaran belum bisa dimuat." coba={hasil.segarkan} ulangGalatBiasa /> : undefined}
@@ -129,7 +113,7 @@ function Laporan({ hanyaBaca }: { hanyaBaca: boolean }) {
             {r.pesan_wallet && <p className="max-w-56 whitespace-normal text-xs text-muted-foreground">{r.pesan_wallet}</p>}
           </div>,
           <button key="bukti" type="button" className="cursor-pointer underline"
-            onClick={() => void bukaBukti(r.bukti)}>Lihat bukti</button>,
+            onClick={() => aturBukti(r)}>Lihat bukti</button>,
         ] }))} />
   </section>;
 }

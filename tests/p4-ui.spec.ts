@@ -6,9 +6,11 @@ const states = ["Draf", "Menunggu", "Diproses", "Diterima", "Void"];
 const nama = "[C#1] Bahan untuk uji teks panjang";
 const satuan = "Dus (1.000pcs)";
 const namaLama = "Tepung Terigu Contoh Kemasan Lama CK";
+const idDok = (prefix: string, i: number) =>
+  `00000000-0000-4000-8000-${prefix === "PO" ? "01" : "02"}${String(i).padStart(10, "0")}`;
 function docs(prefix: string, statuses: string[]) {
   return statuses.map((status, i) => ({
-    id: prefix + i,
+    id: idDok(prefix, i),
     nomor: prefix + "-20261127-00" + (i + 1),
     tanggal: i === 0 ? "2026-11-25" : "2026-11-27",
     dibuat_pada: "2026-11-27T00:00:00Z",
@@ -62,7 +64,7 @@ test("P4 · filter tanggal, formulir, kolom dan izin harga Pembelian", async ({ 
   await page.route("**/rest/v1/ck_*", (r) => {
     const url = new URL(r.request().url());
     const view = url.pathname.split("/").pop()!;
-    if (url.searchParams.get("po_id") === "eq.PO2") {
+    if (url.searchParams.get("po_id") === "eq." + idDok("PO", 2)) {
       if (view === "ck_purchase_order_baris")
         return r.fulfill({ json: [baris, { ...baris, id: "b2-bar", bahan_id: "b2", satuan: "g" }] });
       if (view === "ck_sisa_po") return r.fulfill({ json: [{ po_baris_id: "b1", sudah_diterima: 1 }] });
@@ -97,7 +99,7 @@ test("P4 · filter tanggal, formulir, kolom dan izin harga Pembelian", async ({ 
     await kalender.getByRole("button", { name: "Hapus filter", exact: true }).click();
     await expect(daftar.getByRole("row")).toHaveCount(jumlah);
 
-    await page.goto(alamat + "?id=" + jenis + "0");
+    await page.goto(alamat + "?id=" + idDok(jenis, 0));
     const barang = page.getByRole("table", { name: namaTabel, exact: true });
     const kolom = jenis === "PO"
       ? ["Bahan", "Jumlah", "Satuan", "Harga Satuan (Rp)", "Subtotal (Rp)"]
@@ -194,7 +196,7 @@ test("P4 · filter tanggal, formulir, kolom dan izin harga Pembelian", async ({ 
   await page.route("**/rest/v1/ck_bahan_satuan?*", (r) => r.fulfill({
     json: [{ bahan_id: "b", satuan: "Pcs", urutan: 1, konversi_ke_dasar: 1, status: "aktif" }],
   }));
-  await page.goto("/central-kitchen/faktur-pembelian/?id=FP0");
+  await page.goto("/central-kitchen/faktur-pembelian/?id=" + idDok("FP", 0));
   const fakturPack = page.getByRole("table", { name: "Penerimaan Faktur" });
   const pack = fakturPack.getByText("Pack", { exact: true });
   await expect(pack).toBeVisible();
@@ -205,12 +207,12 @@ test("P4 · filter tanggal, formulir, kolom dan izin harga Pembelian", async ({ 
   if (!hp) await cekJarakTabel(fakturPack);
 
   await page.route("**/rest/v1/ck_purchase_order?*", (r) => r.fulfill({ json: docs("PO", ["Draf"]) }));
-  await page.goto("/central-kitchen/faktur-pembelian/?po=PO0");
+  await page.goto("/central-kitchen/faktur-pembelian/?po=" + idDok("PO", 0));
   await expect(page.getByRole("alert").filter({ hasText: "PO ini tidak tersedia" })).toBeVisible();
   await page.getByRole("button", { name: "Simpan Draf" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Pilih PO final terlebih dahulu" })).toBeVisible();
   await page.route("**/rpc/boleh_lihat_harga", (r) => r.fulfill({ json: false }));
-  await page.goto("/central-kitchen/purchase-order/?id=PO0");
+  await page.goto("/central-kitchen/purchase-order/?id=" + idDok("PO", 0));
   await expect(page.getByRole("table", { name: "Barang Dipesan" }).getByRole("columnheader"))
     .toHaveText(["Bahan", "Jumlah", "Satuan"]);
 });
@@ -221,7 +223,7 @@ test("P4 · ukuran isian dan paging detail PO", async ({ page }) => {
     id: "b" + i, nama: nama + " " + i, sku: "C1-" + i, status: "aktif",
   }));
   const data: Record<string, unknown> = {
-    ck_purchase_order: [{ id: "po-uji", nomor: "PO-C1", status: "Draf", tanggal, dibuat_pada: tanggal, supplier_id: "s" }],
+    ck_purchase_order: [{ id: idDok("PO", 0), nomor: "PO-C1", status: "Draf", tanggal, dibuat_pada: tanggal, supplier_id: "s" }],
     ck_purchase_order_baris: bahan.map((b) => ({
       id: b.id, bahan_id: b.id, satuan, konversi: 1, qty: 1, harga_satuan: 100, subtotal: 100,
     })),
@@ -239,7 +241,7 @@ test("P4 · ukuran isian dan paging detail PO", async ({ page }) => {
     Reflect.deleteProperty(AbortSignal, "any");
     Reflect.deleteProperty(AbortSignal, "timeout");
   });
-  await page.goto("/central-kitchen/purchase-order/?id=po-uji");
+  await page.goto("/central-kitchen/purchase-order/?id=" + idDok("PO", 0));
   const tabel = page.getByRole("table", { name: "Barang Dipesan" });
   const baris = tabel.locator("tbody tr");
   const status = page.getByText("Draf", { exact: true }).filter({ has: page.locator("svg") });

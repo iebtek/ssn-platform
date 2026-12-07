@@ -143,7 +143,7 @@ export default function IsianPembelian({
           </Link>
           } />
           {umpan}
-          {baca && faktur && dok.statusBayar === "lunas" && <KartuLunas key={dok.id} id={dok.id} />}
+          {baca && faktur && dok.statusBayar === "lunas" && <KartuLunas key={dok.id} id={dok.id} supplier={namaSupplier(dok.supplier)} />}
           <div className="flex flex-1 flex-col gap-4">
             <Card className="p4-kartu-isian bg-sidebar p-4 md:p-6">
               <div className="flex items-center justify-between gap-2">

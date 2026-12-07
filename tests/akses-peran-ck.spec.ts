@@ -219,12 +219,14 @@ test("CK · SKU bahan dan satuan berada dalam satu daftar unik", async ({ browse
   }
 });
 
+const poContoh = "00000000-0000-4000-8000-000000000041";
+const fakturContoh = "00000000-0000-4000-8000-000000000042";
 const isiContoh: Record<string, object[]> = {
   ck_bahan: [{ id: "bahan-c1", nama: "[C#1] Bahan uji", sku: "C1-BHN", status: "aktif" }],
   ck_bahan_satuan: [{ bahan_id: "bahan-c1", satuan: "g", status: "aktif", urutan: 1, konversi_ke_dasar: 1 }],
   ck_supplier: [{ id: "supplier-c1", nama: "[C#1] Supplier uji", status: "aktif" }],
-  ck_purchase_order: [{ id: "po-c1", nomor: "PO-C1", tanggal: waktu, dibuat_pada: waktu, status: "Draf", supplier_id: "supplier-c1" }],
-  ck_faktur: [{ id: "fp-c1", nomor: "FP-C1", tanggal: waktu, dibuat_pada: waktu, status: "Draf", supplier_id: "supplier-c1" }],
+  ck_purchase_order: [{ id: poContoh, nomor: "PO-C1", tanggal: waktu, dibuat_pada: waktu, status: "Draf", supplier_id: "supplier-c1" }],
+  ck_faktur: [{ id: fakturContoh, nomor: "FP-C1", tanggal: waktu, dibuat_pada: waktu, status: "Draf", supplier_id: "supplier-c1" }],
   ck_stok_opname: [{ id: "so-c1", nomor: "SO-C1", tanggal: waktu, dibuat_pada: waktu, status: "Draf" }],
   ck_stok_terbuang: [{ id: "st-c1", nomor: "ST-C1", tanggal: waktu, dibuat_pada: waktu, status: "Draf" }],
 };
@@ -273,7 +275,7 @@ for (const lebar of [360, 768, 1280]) {
             expect((await simpanBaru.boundingBox())!.height, "Simpan Final baru " + menu).toBeGreaterThanOrEqual(44);
           }
           expect(await luapan(), menu + " form baru").toBe(lebar);
-          const id = ({ "Purchase Order": "po-c1", "Faktur Pembelian": "fp-c1",
+          const id = ({ "Purchase Order": poContoh, "Faktur Pembelian": fakturContoh,
             "Stok Opname": "so-c1", "Stok Terbuang": "st-c1" } as Record<string, string>)[menu];
           await page.goto(rute(menu) + "?id=" + id);
           await expect(page.locator("[data-kepala-detail] svg").last()).toBeVisible({ timeout: 20_000 });
@@ -314,7 +316,7 @@ async function aktifKembali(page: Page) {
 
 for (const kasus of [
   { nama: "Data Utama", menu: "Supplier", daftar: "ck_supplier", detail: "ck_supplier", id: "" },
-  { nama: "Pembelian", menu: "Purchase Order", daftar: "ck_purchase_order", detail: "ck_purchase_order_baris", id: "po-c1" },
+  { nama: "Pembelian", menu: "Purchase Order", daftar: "ck_purchase_order", detail: "ck_purchase_order_baris", id: poContoh },
   { nama: "Stok", menu: "Stok Opname", daftar: "ck_stok_opname", detail: "ck_stok_opname_baris", id: "so-c1" },
 ]) {
   test("CK · pulih dari galat di daftar dan detail " + kasus.nama, async ({ browser, baseURL }) => {

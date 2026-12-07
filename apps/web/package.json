@@ -2,27 +2,28 @@
   "name": "@ssn/web",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "node siapkan-pdf.mjs && next dev",
     "typecheck": "next typegen && tsc -p tsconfig.json",
     "test": "node --test dialog-seragam.test.mjs isian-angka-satu-pintu.test.mjs app/central-kitchen/_bersama/format-isian-angka.test.mjs app/central-kitchen/penjualan-ke-outlet/surat-jalan.test.mjs",
-    "build": "next build"
+    "build": "node siapkan-pdf.mjs && next build"
   },
   "dependencies": {
+    "@base-ui/react": "1.9.0",
+    "@base-ui/utils": "0.5.0",
     "@sentry/browser": "10.78.0",
     "@ssn/db": "workspace:*",
     "@ssn/domain": "workspace:*",
     "@ssn/ui": "workspace:*",
+    "@tabler/icons-react": "3.49.0",
+    "class-variance-authority": "0.7.1",
+    "cmdk": "1.1.1",
     "lucide-react": "1.80.0",
     "next": "16.4.6",
     "pdf-lib": "1.17.1",
+    "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "recharts": "3.11.1",
-    "@base-ui/react": "1.9.0",
-    "class-variance-authority": "0.7.1",
-    "@tabler/icons-react": "3.49.0",
-    "cmdk": "1.1.1",
-    "@base-ui/utils": "0.5.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {

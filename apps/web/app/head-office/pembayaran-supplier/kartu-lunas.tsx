@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Eye } from "lucide-react";
+import { DialogBukti } from "../../_finance/dialog-bukti";
 import { StatusWallet } from "../../_finance/status-wallet";
 import { bolehBayarSupplier } from "@ssn/domain/peran";
 import { useAkses } from "../../masuk/sesi";
@@ -10,23 +11,19 @@ import { Card } from "../../gaya/b/_ui/card";
 import { Button } from "@ssn/ui/components/button";
 import { GalatMuat } from "../../central-kitchen/_bersama/muat";
 import { formatRupiah, formatTanggal } from "../../central-kitchen/_bersama/isian";
-import { buktiBayar, labelMetode, rpcBayar, type InfoBayar } from "./data";
+import { labelMetode, rpcBayar, type InfoBayar } from "./data";
 
-export function KartuLunas({ id }: { id: string }) {
+export function KartuLunas({ id, supplier }: { id: string; supplier: string }) {
   const akses = useAkses();
   const laporan = akses.status === "aktif" && (bolehBayarSupplier(akses.peran) || akses.peran === "purchasing");
   const [info, setInfo] = useState<InfoBayar | null>();
   const [galat, setGalat] = useState<string>();
   const [versi, setVersi] = useState(0);
-  const [tautan, setTautan] = useState("");
+  const [bukti, aturBukti] = useState(false);
   useEffect(() => {
     let aktif = true;
-    void rpcBayar<InfoBayar | null>("fin_info_bayar", { faktur: id }).then(async (hasil) => {
-      if (!aktif) return;
-      setInfo(hasil);
-      if (!hasil) return;
-      const url = await buktiBayar().createSignedUrl(hasil.bukti, 300);
-      if (aktif && url.data) setTautan(url.data.signedUrl);
+    void rpcBayar<InfoBayar | null>("fin_info_bayar", { faktur: id }).then((hasil) => {
+      if (aktif) setInfo(hasil);
     }).catch((e: unknown) => { if (aktif) setGalat(e instanceof Error ? e.message : "Gagal memuat pembayaran."); });
     return () => { aktif = false; };
   }, [id, versi]);
@@ -49,10 +46,9 @@ export function KartuLunas({ id }: { id: string }) {
       <dd className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <span><strong>{formatTanggal(info.tanggal)}</strong> · {labelMetode[info.metode]} · oleh {info.pelaku} · {info.nomor}
           <span className="text-muted-foreground"> ({info.jumlah} Faktur, {formatRupiah(info.total)})</span></span>
-        {tautan ? <a href={tautan} className="inline-flex items-center gap-1 text-[color-mix(in_srgb,var(--primary)_65%,var(--foreground))] hover:underline" target="_blank" rel="noreferrer">
-          <Eye className="size-4" aria-hidden />Lihat bukti</a> :
-          <Button variant="link" size="sm" onClick={() => setVersi(versi + 1)}>Muat bukti</Button>}
-      </dd>
+        <Button type="button" variant="link" size="sm" className="h-auto p-0 text-[color-mix(in_srgb,var(--primary)_65%,var(--foreground))]"
+          onClick={() => aturBukti(true)}><Eye className="size-4" aria-hidden />Lihat bukti</Button>
+</dd>
       <dt className="text-muted-foreground">Wallet</dt>
       <dd className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <span><StatusWallet status={info.status_wallet} />
@@ -61,5 +57,6 @@ export function KartuLunas({ id }: { id: string }) {
         {laporan && <Link className="text-[color-mix(in_srgb,var(--primary)_65%,var(--foreground))] hover:underline" href="/head-office/laporan-pembayaran/">Laporan Pembayaran</Link>}
       </dd>
     </dl>
+    {bukti && <DialogBukti pembayaran={{ ...info, supplier }} tutup={() => aturBukti(false)} />}
   </Card>;
 }

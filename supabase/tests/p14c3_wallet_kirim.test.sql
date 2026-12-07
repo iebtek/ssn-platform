@@ -58,6 +58,7 @@ select is(fin_wallet_ambil('{}'),null::jsonb,'Pemicu kedua ditolak selama klaim 
 select fin_wallet_selesai(data- 'token' || '{"hasil":"daftar","akun":[{"id":"contoh-kasir","nama":"Kasir"}],
   "kategori":[{"id":"bahan","nama":"Bahan Pasar dan Bahan"}]}') from klaim_uji where nama='daftar';
 insert into klaim_uji values('lama', fin_wallet_ambil('{"alamat":"https://contoh.invalid/head-office/laporan-pembayaran/"}'));
+select is(data->'bayar'->>'metode','qris','Pekerja memakai metode aktual yang tersimpan') from klaim_uji where nama='lama';
 select is(data->'bayar'->>'kategori','bahan','Kategori dicocokkan dari snapshot Supplier') from klaim_uji where nama='lama';
 select is((data->'bayar'->>'waktu')::timestamptz,'2026-12-04 17:30:00+00'::timestamptz,
   'Tanggal bayar WIB digabung dengan jam bayar WIB dan disimpan sebagai waktu UTC') from klaim_uji where nama='lama';
@@ -125,5 +126,23 @@ select is(fin_wallet_ambil('{}'),null::jsonb,'Retry-After menahan pengambilan be
 reset role;
 select is(status_wallet,'gagal','Tiga percobaan ulang habis setelah empat upaya') from fin.pembayaran where id=pg_temp.uid('retry');
 select ok(tahan_sampai>=now()+interval '120 seconds','Retry-After berlaku untuk seluruh sambungan') from fin.pengaturan_wallet;
+-- Pastikan pesan server memakai metode tersimpan untuk ketiga pilihan.
+update fin.pengaturan_wallet set tahan_sampai=null where tunggal;
+do $$
+declare
+  jenis text;
+  klaim jsonb;
+begin
+  foreach jenis in array array['qris','transfer','tunai'] loop
+    update fin.pembayaran set status_wallet='belum_tercatat',metode=jenis,
+      wallet_upaya=0,wallet_coba_pada=now() where id=pg_temp.uid('retry');
+    klaim:=public.fin_wallet_ambil('{}');
+    perform public.fin_wallet_selesai(klaim-'token'-'bayar'||'{"hasil":"gagal","kode":"label_hilang"}');
+    insert into klaim_uji values(jenis,(select to_jsonb(wallet_pesan) from fin.pembayaran where id=pg_temp.uid('retry')));
+  end loop;
+end $$;
+select is(data #>> '{}','Label QRIS tidak ada di Wallet','Pesan label QRIS') from klaim_uji where nama='qris';
+select is(data #>> '{}','Label Transfer tidak ada di Wallet','Pesan label Transfer') from klaim_uji where nama='transfer';
+select is(data #>> '{}','Label Tunai tidak ada di Wallet','Pesan label Tunai') from klaim_uji where nama='tunai';
 select * from finish();
 rollback;
