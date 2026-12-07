@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **8 Des (chat Broadcast): revisi uji P22** (`docs/brief/P22b-hrd-revisi-kartu-ringkasan.md`) jalan di C#1, cabang `codex/p22b`: kartu ringkasan seragam dengan Faktur + panduan desain, kartu Onboarding sesuai mockup, tombol Template SPK dihapus. Data diri dipegang chat HRD.
+
 > **8 Des: tugas tanpa Staging dari backlog (Owner 1 A, 2 B, 3 A, 4 A):** P21g (stabilkan tes Safari) jalan di C#2. P21h (alat pemantau) antre untuk C#2/C#3; C#1 dibiarkan untuk chat 2. P21i (status otomatis) antre setelah P21f dan P21h. Peninjau kedua dan baris Tujuan di brief jadi aturan PM.
 
 > **8 Des: Owner "selesai tes" P21.** P21f jalan di C#3 (`codex/p21f`): lonceng semua akun, Riwayat tabel bersama, pagination bersyarat, pesan ganda, evaluasi semua menu. P21a/P21b belum ditandai OK; menunggu hasil P21f naik Staging dan dites ulang.
