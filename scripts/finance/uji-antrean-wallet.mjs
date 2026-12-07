@@ -6,7 +6,7 @@ const kutip = (teks) => "'" + teks.replaceAll("'", "''") + "'";
 
 export async function ujiAntreanWallet(sql, sqlApi, actor, supplier) {
   const mock = await walletTiruan();
-  async function rpc(nama, data = {}) {
+  async function rpc(nama, data = nama === "fin_wallet_ambil" ? { versi_catatan: 2 } : {}) {
     const panggil = "public." + nama + "(" + kutip(JSON.stringify(data)) + "::jsonb)";
     const pilih = nama === "fin_wallet_selesai" ? panggil : "to_jsonb(" + panggil + ")";
     const hasil = await sqlApi("set role service_role; select " + pilih + ";");
@@ -30,7 +30,7 @@ export async function ujiAntreanWallet(sql, sqlApi, actor, supplier) {
   try {
     await sql(`insert into fin.pembayaran(nomor,supplier_id,tanggal,total,metode,akun_wallet,kategori_wallet,catatan,bukti,dibuat_oleh)
       select 'BYR-KLON-'||n,${kutip(supplier)}::uuid,current_date-n,155000,'tunai','contoh-kasir',
-        'Bahan Pasar dan Bahan','Beras 10kg @15,5rb · Supplier contoh · FP-KLON-'||n,'uji-bukti-'||n,${kutip(actor)}::uuid
+        'Bahan Pasar dan Bahan','Beras 10kg @15,5rb · Supplier contoh · FP-20261207-00'||n,'uji-bukti-'||n,${kutip(actor)}::uuid
       from generate_series(1,2) n;`);
     assert.equal(await rpc("fin_wallet_ambil"), null);
     await sambungkan();
@@ -52,11 +52,12 @@ export async function ujiAntreanWallet(sql, sqlApi, actor, supplier) {
     assert.equal(await rpc("fin_wallet_ambil"), null);
     assert.equal(mock.kiriman.length, 2, "Hanya satu POST untuk setiap pembayaran");
     assert.equal(mock.records.length, 2);
+    assert.equal(mock.records[0].note, "Beras 10kg @15,5rb · Supplier contoh · BYR-KLON-2");
     assert.equal(await sql("select transaksi_wallet_id from fin.pembayaran where nomor='BYR-KLON-2'"), "record-1");
     assert.equal(await sql("select transaksi_wallet_id from fin.pembayaran where nomor='BYR-KLON-1'"), "record-2");
     await sql(`insert into fin.pembayaran(nomor,supplier_id,tanggal,total,metode,akun_wallet,kategori_wallet,catatan,bukti,dibuat_oleh)
       values('BYR-KLON-GAGAL',${kutip(supplier)}::uuid,current_date,15000,'qris','contoh-kasir',
-        'Bahan Pasar dan Bahan','Beras 1kg @15rb · FP-KLON-GAGAL','uji-bukti-gagal',${kutip(actor)}::uuid);`);
+        'Bahan Pasar dan Bahan','Beras 1kg @15rb · FP-20261207-003','uji-bukti-gagal',${kutip(actor)}::uuid);`);
     mock.skenario.push(429, 500, 500, 500);
     for (let i = 0; i < 4; i++) {
       assert.equal(await kerjakan(await rpc("fin_wallet_ambil")), "ulang");

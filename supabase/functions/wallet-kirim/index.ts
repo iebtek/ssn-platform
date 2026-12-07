@@ -26,8 +26,6 @@ Deno.serve(async (req) => {
     const server = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!supabase || !server) return respons(503, { pesan: "Server Wallet belum siap." });
 
-    const app = Deno.env.get("WALLET_APP_URL")?.replace(/\/$/, "");
-    const alamat = app && /^https:\/\/[a-z0-9.-]+$/i.test(app) ? app + "/head-office/laporan-pembayaran/" : undefined;
     async function rpc<T>(nama: string, data: object): Promise<T> {
       const res = await fetch(supabase + "/rest/v1/rpc/" + nama, {
         method: "POST",
@@ -44,7 +42,7 @@ Deno.serve(async (req) => {
     const mulai = Date.now();
     let selesai = 0;
     while (selesai < 12 && Date.now() - mulai < 40_000) {
-      const tugas = await rpc<Klaim | null>("fin_wallet_ambil", { alamat });
+      const tugas = await rpc<Klaim | null>("fin_wallet_ambil", { versi_catatan: 2 });
       if (!tugas) break;
       const { klaim, generasi } = tugas;
       const hasil = await kerjakanWallet(tugas, dasar, () => rpc<boolean>("fin_wallet_kuota", { klaim, generasi }));

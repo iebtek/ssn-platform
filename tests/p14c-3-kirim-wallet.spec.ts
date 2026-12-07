@@ -6,7 +6,7 @@ const tokenTiruan = ["uji", "wallet", "tiruan"].join("-");
 const klaim: Klaim = {
   klaim: "klaim", generasi: "generasi", token: tokenTiruan,
   bayar: { metode: "tunai", akun: "contoh-kasir", kategori: "kategori2", kategori_ambigu: false, total: 155000,
-    waktu: "2026-12-04T17:30:00+00:00", catatan: "Gula 10kg @15,5rb · Supplier contoh · FP-CONTOH · BYR-CONTOH",
+    waktu: "2026-12-04T17:30:00+00:00", catatan: "Gula 10kg @15,5rb · Supplier contoh · BYR-CONTOH",
     cocokkan: false, boleh_post: true },
 };
 
@@ -82,6 +82,31 @@ test.describe("P14c-3 · HTTP Wallet tiruan", () => {
       expect(mock.kiriman).toHaveLength(5);
     } finally { await mock.tutup(); }
   });
+
+  test("BUG-8 · pencocokan lama utuh dan kirim ulang memakai catatan baru", async () => {
+    const mock = await walletTiruan();
+    try {
+      const catatan_lama = "Gula 10kg @15,5rb · Supplier contoh · FP-20261204-001 · BYR-CONTOH · https://contoh.invalid";
+      const bayar = { ...klaim.bayar!, catatan_lama };
+      const kerjakan = () => kerjakanWallet({ ...klaim, bayar }, mock.alamat, async () => true);
+      const lama = { id: "lama", accountId: bayar.akun, amount: { value: -bayar.total, currencyCode: "IDR" },
+        recordDate: bayar.waktu, note: catatan_lama };
+      mock.records.push(lama);
+      expect(await kerjakan()).toEqual({ hasil: "tercatat", id_wallet: "lama" });
+      expect(mock.kiriman).toHaveLength(0);
+      expect(mock.jejak.map((r) => r.query.find(([key]) => key === "note")?.[1]))
+        .toEqual(["eq." + catatan_lama, "eq." + bayar.catatan]);
+
+      mock.records.pop();
+      mock.skenario.push("tersimpan-putus");
+      expect(await kerjakan()).toEqual({ hasil: "ulang", cocokkan: true });
+      expect(mock.kiriman[0][0].note).toBe(bayar.catatan);
+      expect(await kerjakan()).toEqual({ hasil: "tercatat", id_wallet: "record-1" });
+      mock.records.push(lama);
+      expect(await kerjakan()).toEqual({ hasil: "gagal", kode: "tidak_pasti", cocokkan: true });
+      expect(mock.kiriman).toHaveLength(1);
+    } finally { await mock.tutup(); }
+  });
 });
 
 test("P14c-3 · respons Edge hanya berisi hasil ringkas dan akses pemicu diverifikasi", async ({}, info) => {
@@ -104,6 +129,7 @@ test("P14c-3 · respons Edge hanya berisi hasil ringkas dan akses pemicu diverif
     expect(url.hostname).toBe("db-uji.invalid");
     switch (url.pathname) {
       case "/rest/v1/rpc/fin_wallet_ambil":
+        expect(JSON.parse(String(init?.body))).toEqual({ data: { versi_catatan: 2 } });
         return Response.json(klaimBaca++ === 0 ? klaim : null);
       case "/rest/v1/rpc/fin_wallet_kuota":
         return Response.json(true);

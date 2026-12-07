@@ -27,8 +27,9 @@ async function fixture(role: "owner" | "manager" | "purchasing" | "finance" | "i
   const { sub } = JSON.parse(Buffer.from(sesi.access_token.split(".")[1], "base64url").toString()) as { sub: string };
   const id = () => randomUUID();
   const a = id(), b = id(), bahan = id();
-  const dok = [id(), id(), id(), id()].map((f, i) => ({
-    id: f, nomor: `FP-UJI-${kode}-${i + 1}`, supplier: i === 2 ? b : a, total: 1000 * (i + 1),
+  const nomor = sql<string[]>("select to_jsonb(array(select ck.nomor('FP',current_date) from generate_series(1,4)));");
+  const dok = nomor.map((nomor, i) => ({
+    id: id(), nomor, supplier: i === 2 ? b : a, total: 1000 * (i + 1),
   }));
   const nama = "Supplier Bayar " + kode;
   sql<null>(`
@@ -98,6 +99,17 @@ test("Finance memilih satu supplier, kembali dari detail dan membayar gabungan",
     await page.getByRole("textbox", { name: "Cari supplier atau nomor" }).fill(uji.kode);
     await expect(page.getByRole("checkbox", { name: "Pilih " + b.nomor, exact: true })).toBeChecked();
     await tombol(page, "Bayar").click();
+    const ringkasan = page.getByRole("dialog").locator("dl").filter({ hasText: "Akan dicatat" });
+    const catatan = ringkasan.locator("dd").last();
+    await expect(catatan).toContainText(" · " + uji.nama + " · BYR-…");
+    await expect(catatan).not.toContainText(a.nomor);
+    await expect(catatan).not.toContainText(b.nomor);
+    await expect(catatan).not.toContainText(/https?:\/\//);
+    if (process.env.BUG8_GAMBAR) {
+      const folder = "docs/modul/finance/qa-screenshot/bug-8";
+      await mkdir(folder, { recursive: true });
+      await ringkasan.screenshot({ path: `${folder}/catatan-${page.viewportSize()!.width}.png`, animations: "disabled", scale: "css" });
+    }
     await bayar(page, info, 9);
     await expect(page.getByRole("status").filter({ hasText: "2 Faktur Lunas" })).toBeVisible();
     await expect(page.getByRole("link", { name: a.nomor, exact: true })).toHaveCount(0);
