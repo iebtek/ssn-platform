@@ -6,6 +6,8 @@
 
 ## 7 Des — Finance P14c
 
+- **P14c-5 selesai C#3** (`8daaffd`), CI `47779046619`, pratinjau codex-p14c-5-stag menunggu cek Owner. CI Wallet Staging terpisah dibatalkan (sudah tercakup P14c-5). **BUG-6** (tombol Cek harga tidak muncul setelah AI selesai) direproduksi dan diperbaiki C#1 (`9ee5ede`), menunggu CI dan OK Owner.
+
 - **Owner 1 A: C#3 mulai P14c-5** (`codex/p14c-5`, brief `docs/brief/P14c-5-label-metode-wallet.md`). Owner membuat label QRIS/Transfer/Tunai di Wallet. Tes 'TES' menunggu P14c-5.
 
 - **P17c hijau (run 47772762367) → digabung ke `main`** (`aef38f0`); CI ulang P14c-4 dan Wallet Staging dijalankan.
