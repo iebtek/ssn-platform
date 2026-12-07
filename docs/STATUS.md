@@ -6,6 +6,8 @@
 
 ## 7 Des — Finance P14c
 
+- **BUG-6 OK Owner** (pratinjau). Gabung begitu CI `47780450443` hijau.
+
 - **P14c-5 OK Owner** (pratinjau). Gabung begitu CI `47779046619` hijau (sudah memuat P14c-4 dan persiapan Wallet Staging), lalu aktivasi dan tes 'TES'.
 
 - **P14c-5 selesai C#3** (`8daaffd`), CI `47779046619`, pratinjau codex-p14c-5-stag menunggu cek Owner. CI Wallet Staging terpisah dibatalkan (sudah tercakup P14c-5). **BUG-6** (tombol Cek harga tidak muncul setelah AI selesai) direproduksi dan diperbaiki C#1 (`9ee5ede`), menunggu CI dan OK Owner.
