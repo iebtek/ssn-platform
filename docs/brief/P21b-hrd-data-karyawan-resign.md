@@ -27,3 +27,8 @@
 - Tes membuktikan: HRD dan Manager tidak bisa mengundang atau mengganti peran (di server juga); Simpan tidak mengosongkan kolom tersembunyi; buka KTP tercatat; persen resign benar di batas 6/7 hari dan 1 bulan; Aktifkan kembali memulihkan akses dan ditolak untuk peran lain.
 - Onboarding **tidak** diubah (kartu yang ada tetap).
 - Tulis `docs/modul/hrd/DEV-P21b.md` dan `QA-P21b.md`.
+
+## Keputusan PM (8 Des)
+1. Pengecualian penjaga akses untuk `/head-office/pengguna/` dikerjakan P21a. P21b cukup membuat halaman pengalihannya.
+2. Pencabutan akses setelah tanggal keluar, dan pemulihan saat Aktifkan kembali, berlaku untuk **semua peran** yang terhubung ke karyawan. Perlindungan Owner terakhir tetap (resign Owner terakhir ditolak dengan pesan jelas).
+3. P21a juga mengubah pemeriksaan akses di database dengan migrasi `202612080001xx`, yang berjalan **sebelum** migrasimu. Jangan menimpa perubahannya: cek `origin/codex/p21a` sebelum mendefinisikan ulang fungsi akses. Bila fungsi yang sama harus diubah, dasarkan pada versi P21a dan sebut nama fungsinya di laporan.
