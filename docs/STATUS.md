@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **P20 digabung** (CI `47820546796` hijau). Wallet Staging: pasang/tahan/status sukses (mode mati). Menunggu aba-aba Owner untuk `nyalakan` (tes TES).
+>
 > **CA TLS Wallet digabung** (CI `47818655616` hijau). Menunggu Owner menambah secret GitHub `STAGING_DB_CA`, lalu `pasang` diulang. Pemeriksa mandiri 7 mnt aktif.
 >
 > **P19 dan diagnosa Wallet digabung** (CI hijau). CI main + Migrasi Staging P14c-6 hijau. Berikutnya: jalankan ulang Wallet `pasang` untuk melihat tahap gagal.
