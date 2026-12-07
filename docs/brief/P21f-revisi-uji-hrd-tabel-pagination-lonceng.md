@@ -10,3 +10,5 @@
 6. Tes ramping: tes pagination (butir 2), tes akses lonceng per peran, dan `tests/keseragaman-daftar.spec.ts` tetap lulus. Tulis `docs/modul/hrd/DEV-P21f.md` dan `QA-P21f.md` dengan tangkapan 1280 dan 360. Commit dan push cabang.
 
 Diluar lingkup: layar Onboarding P22 (chat 2).
+
+> **Keputusan PM (8 Des, jawaban C#3):** Pembayaran Supplier (kartu HP + centang per supplier) dan Inventori Stok (judul bertingkat, subkolom) **tetap memakai tata letak khususnya** karena sudah disetujui Owner; hanya aturan pagination bersyarat dan satu pesan per aksi yang diterapkan. Pengecualian dicatat di QA. Daftar biasa tetap diseragamkan ke tabel bersama. `TabelCK` tidak diperluas di P21f.
