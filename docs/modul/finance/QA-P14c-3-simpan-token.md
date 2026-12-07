@@ -1,5 +1,7 @@
 # QA P14c-3 — Simpan token saat sesi TES
 
+Tindak lanjut PM menemukan tidak ada rahasia yatim di Staging. Kegagalan Simpan berasal dari `safeupdate` dan dibahas di [DEV P14c-3](DEV-P14c-3.md#perbaikan-safeupdate-pada-koneksi-api). Bukti di bawah mencatat skenario benturan nama yang terpisah.
+
 Skenario yang berhasil direproduksi adalah rahasia bernama `ssn-fin-wallet` sudah ada, sementara `fin.pengaturan_wallet.token_id` kosong. RPC lama selalu membuat rahasia baru pada kondisi ini. PostgreSQL menolaknya dengan SQLSTATE `23505` pada indeks unik nama. Migrasi `20261207002100` memakai kembali ID rahasia yang sudah ada, mengganti isinya lewat Vault, lalu menyimpan referensinya. Penguncian baris pengaturan dan pemeriksaan peran Owner tetap berlaku.
 
 | Jalur galat | Hasil pemeriksaan |

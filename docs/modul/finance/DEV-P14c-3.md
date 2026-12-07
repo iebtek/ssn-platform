@@ -8,6 +8,19 @@
 - Owner, Manager, dan Finance bisa memasukkan pembayaran Gagal ke antrean ulang. Purchasing membaca Laporan saja. Inventory tidak berhak membaca Laporan atau mengirim ulang. Percobaan yang sudah antre tetap dilanjutkan saat Owner menyimpan token baru. Pembayaran yang berhenti karena hasil ambigu menunggu tindakan manual.
 - Akun dan kategori disegarkan ketika token berganti dan setiap satu jam. Akun baru belum diizinkan sampai Owner mencentangnya. Supplier mengambil kategori yang ditemukan, termasuk kategori bawaan dan pilihan tersimpan sebelumnya. Kategori pembayaran dibekukan pada simpan supaya perubahan Supplier di kemudian hari tidak mengubah pembayaran lama.
 
+### Perbaikan safeupdate pada koneksi API
+
+Diagnosis PM di Staging menemukan `token_id_terisi=false` dan `nama_secret_ada=false`. Benturan nama Vault yang diuji sebelumnya adalah kasus terpisah. Penghalang Simpan ialah `safeupdate`, yang dimuat oleh role `authenticator` dan tetap berlaku di dalam fungsi `SECURITY DEFINER`. Dengan `LOAD 'safeupdate'` di jalur 3, Simpan lama gagal dengan SQLSTATE `21000`. Pekerja lama juga gagal saat menyegarkan daftar Wallet.
+
+Audit memeriksa 315 definisi SQL dan PL/pgSQL aktif dari katalog PostgreSQL di luar fungsi bawaan dan fungsi milik ekstensi, termasuk helper lintas modul, trigger, 141 pernyataan UPDATE/DELETE statis, dan SQL dinamis proyek. Migrasi `20261207002200` memperbaiki tiga operasi pada dua fungsi aktif:
+
+- `public.fin_simpan_pengaturan_wallet(jsonb)` menulis ulang izin semua akun sesuai pilihan Owner.
+- `public.fin_wallet_selesai(jsonb)` menandai semua akun tidak tersedia, lalu menghapus daftar kategori lama sebelum mengisi daftar baru.
+
+Ketiga operasi memang mencakup seluruh tabel, sehingga memakai `WHERE true` untuk mempertahankan perilakunya. Uji Wallet tiruan di `scripts/ck/uji-bersamaan.mjs` sekarang memuat `safeupdate` dan menjalankan RPC dengan otorisasi sesi `authenticator` serta peran API yang sesuai. Ini mencakup Simpan dan sinkronisasi daftar. Verifikasi Staging menunggu migrasi dan uji ulang PM.
+
+Di jalur 3, seluruh 1.706 pgTAP dan uji bersamaan lulus. Kedua spec SQL Wallet lulus lagi dengan `LOAD 'safeupdate'` (53 pemeriksaan).
+
 ## Kontrak Wallet
 
 - Kontrak kiriman terbaru mengikuti P14c-5. Satu pembayaran dikirim sebagai pengeluaran biasa berlabel metode pembayaran. Lihat [DEV-P14c-5](DEV-P14c-5.md).

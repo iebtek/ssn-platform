@@ -4,12 +4,12 @@ import { walletTiruan } from "./wallet-tiruan.mjs";
 
 const kutip = (teks) => "'" + teks.replaceAll("'", "''") + "'";
 
-export async function ujiAntreanWallet(sql, actor, supplier) {
+export async function ujiAntreanWallet(sql, sqlApi, actor, supplier) {
   const mock = await walletTiruan();
   async function rpc(nama, data = {}) {
     const panggil = "public." + nama + "(" + kutip(JSON.stringify(data)) + "::jsonb)";
     const pilih = nama === "fin_wallet_selesai" ? panggil : "to_jsonb(" + panggil + ")";
-    const hasil = await sql("set role service_role; select " + pilih + ";");
+    const hasil = await sqlApi("set role service_role; select " + pilih + ";");
     return hasil ? JSON.parse(hasil) : null;
   }
   async function kerjakan(tugas) {
@@ -20,7 +20,7 @@ export async function ujiAntreanWallet(sql, actor, supplier) {
     return hasil.hasil;
   }
   async function sambungkan() {
-    await sql(`begin; set local role authenticated;
+    await sqlApi(`begin; set local role authenticated;
       select set_config('request.jwt.claim.sub',${kutip(actor)},true);
       select public.fin_simpan_pengaturan_wallet(jsonb_build_object(
         'aksi','simpan','akun','["contoh-kasir"]'::jsonb,'token',gen_random_uuid()::text));
