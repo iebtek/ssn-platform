@@ -13,3 +13,17 @@ Pengujian hanya menggunakan Wallet tiruan. CI cabang, Staging, dan transaksi Wal
 Typecheck, lint, unit, dan build lulus. Playwright mencatat 21 lulus, 0 gagal, dan 12 pengulangan tes HTTP yang dilewati karena cukup dijalankan sekali. Dialog diperiksa di Chromium 360, Chromium 1280, dan WebKit 360.
 
 Tangkapan kotak Akan dicatat dengan label Tunai tersedia di [360 px](qa-screenshot/p14c-5/label-dialog-360.png) dan [1280 px](qa-screenshot/p14c-5/label-dialog-1280.png).
+
+## Tindak lanjut CI 47779046619
+
+Ketiga kegagalan Chromium 1280 terjadi sebelum pemeriksaan bisnis berjalan. Matriks aksi Faktur belum menemukan aksi, form dari PO belum menampilkan Harga Beli, dan skenario stok minus belum menemukan bilah Void. Harapan tes tetap sesuai alur yang disetujui.
+
+Sesudah menggabungkan `origin/main` di `bf62477`, build sebelum perbaikan lulus 9/9 pada tiga pengulangan di jalur 3 dengan satu worker. Saat permintaan daftar Faktur tanpa filter ID sengaja diberi respons 503, build yang sama gagal pada ketiga tes. Ini membuktikan detail dan form dari PO sebelumnya ikut gagal bila daftar Faktur tidak tersedia. Log CI tidak memberi bukti bahwa permintaan itu yang tersendat pada run asli.
+
+Detail PO dan Faktur kini membaca satu dokumen, termasuk saat menyegarkan detail. Form dari PO memuat data pembelian dan PO secara paralel tanpa meminta daftar Faktur. Cache daftar tetap diisi dari kueri daftar lengkap. Pemeriksaan BUG-6 tetap menguji Cek harga setelah pembacaan ulang belum melihat Faktur yang baru dibuat.
+
+Build perbaikan lulus 9/9 di Chromium 1280 (`--repeat-each=3 --workers=1`), dengan respons 503 tetap aktif pada ketiga tes. Pemeriksaan peran, urutan aksi, harga tanpa nota, dan galat stok minus tetap utuh. Batas waktu tes tetap sama.
+
+Tujuh spec terkait lulus dengan satu worker di jalur 3: 20 tes pada 360 px dan 18 tes pada 1280 px. Dua tes HTTP Wallet tiruan dijalankan sekali pada proyek 360 px. Cakupannya meliputi alur pembelian, BUG-6, aksi daftar PO/Faktur, pembayaran, cek harga, galat stok, dan label Wallet. Typecheck, lint, unit, dan build lulus.
+
+Run CI tersebut memakai dua worker dengan load awal 9,02. Empat kasus lain lulus saat retry, yaitu `alur-pembelian`, `alur-stok`, `p14z2-cek-harga`, dan `p4-pembelian`. Penyebab spesifik keempat kasus itu belum terbukti.

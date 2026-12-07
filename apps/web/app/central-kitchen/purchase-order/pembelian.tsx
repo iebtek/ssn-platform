@@ -199,9 +199,9 @@ function usePembelian({
   useEffect(() => {
     let aktif = true;
     async function muat() {
-      const k = await segarkanCacheDaftar(cacheDaftar, () => katalog(jenis));
-      if (!aktif) return;
       if (id !== null) {
+        const k = await katalog(jenis, id);
+        if (!aktif) return;
         const dokumen = k.daftar.find((d) => d.id.toLowerCase() === id.toLowerCase());
         if (!dokumen) {
           setGalat(judul + " tidak ditemukan.");
@@ -217,11 +217,18 @@ function usePembelian({
         setDok(dokumen);
         setRows(items);
         setLayar("detail");
+        setData(k);
+        return;
       }
-      if (jenis === "faktur" && poAwal !== null && id === null && !finance) {
-        const [pemasok, pilihan] = await Promise.all([masterPembelian(), ambilPO()]);
-        const po = pilihan.find((d) => d.id === poAwal && bisaFaktur(d));
-        const items = po ? await barisPO(po.id, true) : [];
+      if (jenis === "faktur" && poAwal !== null && !finance) {
+        // Form dari PO bergantung pada data PO, bukan daftar Faktur.
+        const [pemasok, { pilihan, po, items }] = await Promise.all([
+          masterPembelian(),
+          ambilPO().then(async (pilihan) => {
+            const po = pilihan.find((d) => d.id === poAwal && bisaFaktur(d));
+            return { pilihan, po, items: po ? await barisPO(po.id, true) : [] };
+          }),
+        ]);
         if (!aktif) return;
         setMaster(pemasok);
         setPoPilihan(pilihan);
@@ -230,9 +237,12 @@ function usePembelian({
           setDok({ ...kosong(), po: po.id, supplier: po.supplier });
           setRows(items);
         } else setGalat("PO ini tidak tersedia untuk penerimaan.");
+        setData({ izin: pemasok.izin, supplier: pemasok.supplier, daftar: [] });
         setLayar("form");
+        return;
       }
-      setData(k);
+      const k = await segarkanCacheDaftar(cacheDaftar, () => katalog(jenis));
+      if (aktif) setData(k);
     }
     void Promise.resolve().then(() => {
       if (!aktif) return;
@@ -331,7 +341,8 @@ function usePembelian({
       setVersiMuat((v) => v + 1);
       return;
     }
-    const k = await segarkanCacheDaftar(cacheDaftar, () => katalog(jenis));
+    const fokus = id || (poAwal && dok.id);
+    const k = fokus ? await katalog(jenis, fokus) : await segarkanCacheDaftar(cacheDaftar, () => katalog(jenis));
     if (!aktif()) return;
     setData((lama) => lama === data ? k : lama);
     const d = k.daftar.find((item) => item.id === dok.id);
@@ -789,7 +800,7 @@ function usePembelian({
         return;
       }
       setDok({ ...d, status: "Void", alasan });
-      const fresh = await katalog(jenis);
+      const fresh = await katalog(jenis, id || poAwal ? d.id : undefined);
       setData(fresh);
       const saved = fresh.daftar.find((item) => item.id === d.id)!;
       setDok(saved);

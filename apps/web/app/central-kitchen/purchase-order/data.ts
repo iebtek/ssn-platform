@@ -138,15 +138,17 @@ export async function daftarPO(id?: string, hanyaTersedia = false) {
   })).map((d) => dok(d));
 }
 
-async function daftarPembelian(jenis: Jenis) {
+async function daftarPembelian(jenis: Jenis, id?: string) {
   const view = jenis === "po" ? "ck_purchase_order" : "ck_faktur";
   const kolom = jenis === "po" ? kolomDok : kolomDok + ",po_id,nomor_supplier,diubah_pada";
   let kolomTambahan = ["barang", "peran_pembuat", ...(jenis === "faktur" ?
     ["status_bayar", "jatuh_tempo", "sedang_baca_nota", "foto_nota", "nota_lama", "alasan_tanpa_nota", "alasan_bayar", "ringkasan_cek", "selisih_cek"] : [])];
-  const baca = (pilihan: string, a: number, b: number) =>
-    db().from(view).select(pilihan)
-      .order("tanggal", { ascending: false }).order("nomor", { ascending: false }).range(a, b)
+  const baca = (pilihan: string, a: number, b: number) => {
+    const query = db().from(view).select(pilihan);
+    if (id !== undefined) query.eq("id", id);
+    return query.order("tanggal", { ascending: false }).order("nomor", { ascending: false }).range(a, b)
       .overrideTypes<RowDok[], { merge: false }>();
+  };
   return (await semua(async (a, b) => {
     while (true) {
       const hasil = await baca([kolom, ...kolomTambahan].join(","), a, b);
@@ -174,9 +176,9 @@ export async function statusNotaFaktur(ids: string[]) {
   return new Map(hasil);
 }
 
-export async function katalog(jenis: Jenis) {
+export async function katalog(jenis: Jenis, id?: string) {
   const [izin, supplier, daftar] = await Promise.all([
-    izinHarga(), pemasok(), daftarPembelian(jenis),
+    izinHarga(), pemasok(), daftarPembelian(jenis, id),
   ]);
   return { izin, supplier, daftar };
 }

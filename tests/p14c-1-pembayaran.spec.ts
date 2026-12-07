@@ -230,6 +230,8 @@ test("Susunan aksi Faktur mengikuti peran dan status pembayaran", async ({ brows
     const uji = await fixture(peran);
     const konteks = await browser.newContext({ storageState: uji.storage, viewport: info.project.use.viewport });
     const page = await konteks.newPage();
+    await page.route((url) => url.pathname.endsWith("/ck_faktur") && !url.searchParams.has("id"),
+      (route) => route.fulfill({ status: 503 }));
     const kelola = ["owner", "manager", "purchasing"].includes(peran);
     const bolehBayar = ["owner", "manager", "finance"].includes(peran);
     const [siap, lunas,, perlu] = uji.dok;
@@ -243,7 +245,7 @@ test("Susunan aksi Faktur mengikuti peran dan status pembayaran", async ({ brows
         await page.goto(faktur + "?id=" + d.id);
         const bilah = page.locator("[data-tombol-bilah]").filter({ visible: true });
         const aksiBilah = bilah.locator("[data-aksi]");
-        await expect(aksiBilah).toHaveCount(aksi.length);
+        await expect(aksiBilah, `Aksi Faktur ${status} untuk ${peran}`).toHaveCount(aksi.length);
         expect(await aksiBilah.evaluateAll((els) => els.map((el) => el.getAttribute("data-aksi")))).toEqual(aksi);
         if (!process.env.P14C1_GAMBAR || !info.project.name.startsWith("chromium")) continue;
         const folder = "/tmp/p14c1/aplikasi";
