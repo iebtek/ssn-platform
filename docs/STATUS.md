@@ -1,6 +1,6 @@
 # STATUS — SSN Platform
 
-> **7 Des sore:** BUG-6 digabung (`f230b72`, CI `47780450443` hijau, OK Owner). P14c-5 (membawa P14c-4/BUG-2..5) menunggu CI `47779046619`. P14c-6 (kata di Cek harga, mockup v4 di-ACC) dikerjakan C#2. C#1 siaga.
+> **7 Des sore:** BUG-6 digabung (`f230b72`, CI `47780450443` hijau, OK Owner). P14c-5 (membawa P14c-4/BUG-2..5) menunggu CI `47779046619`. P14c-6 (kata di Cek harga, mockup v4 di-ACC) dikerjakan C#2. P18 (kartu papan) selesai `d85b9a3`, tinjauan PM lulus, menunggu CI `47786896914`; C#1 siaga.
 >
 > **Keputusan owner 29 Nov: LIVE fase 1 + fase 2 sekaligus** (fase 1 sendirian membuat saldo bahan salah karena pemakaian masak belum tercatat). Urutan: owner cek prototipe fase 2 di Staging → PM rancang database fase 2 → 3 agent sambung database → uji tim CK fase 1+2 (langkah 17) → rilis. Target ±2–4 hari kerja, bergantung jeda tinjauan.
 >
