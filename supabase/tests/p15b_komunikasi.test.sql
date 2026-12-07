@@ -188,7 +188,7 @@ begin
     '{"nama_lengkap":"Pelamar Uji P15b","jabatan":"Staff","nama_panggilan":"Contoh","tempat_lahir":"Kota Uji",
       "tanggal_lahir":"2000-01-01","alamat":"Alamat fiktif","provinsi":"Jawa Timur","kota":"Kabupaten Nganjuk","kode_pos":"00000",
       "jenis_kelamin":"Perempuan","ukuran_seragam":"M","telepon":"+628000000000","nik":"0000000000000001","tanggal_tercatat":"2025-01-01",
-      "jenis_rekening":"bank","bank":"Bank Uji","nomor_rekening":"fiktif","nama_pemilik_rekening":"Contoh"}'::jsonb
+      "jenis_rekening":"bank","bank":"Bank Uji","nomor_rekening":"00000000","nama_pemilik_rekening":"Contoh"}'::jsonb
       || jsonb_build_object('foto',foto,'foto_ktp',foto_ktp)));
   select id into strict pengajuan from hrd.pengajuan_data where pengaju_id = akun;
   perform pg_temp.pakai('hrd');

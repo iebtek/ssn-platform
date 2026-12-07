@@ -2,11 +2,12 @@
 
 import Image from "next/image";
 import { useCallback, useState } from "react";
+import { Check, Clock, LogOut, RefreshCw } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { Card } from "../../gaya/b/_ui/card";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { FormPengajuan } from "../../head-office/data-karyawan/form-pengajuan";
-import { hrd, labelPengajuan, namaOutlet, type Outlet } from "../../head-office/data-karyawan/data";
+import { hrd, namaOutlet, type Outlet } from "../../head-office/data-karyawan/data";
 import { IsianHrd } from "../../head-office/data-karyawan/isian";
 import { keluar } from "../sesi";
 
@@ -21,6 +22,41 @@ function Keluar() {
   return <p className="text-center text-xs text-muted-foreground">Masuk dengan akun lain?{" "}
     <button type="button" onClick={() => void keluar()} className="text-foreground underline">Keluar</button>
   </p>;
+}
+
+function DataTerkirim() {
+  return <section className="grid w-full max-w-[55rem] overflow-hidden rounded-xl border bg-card shadow-sm md:grid-cols-2">
+    <div className="grid min-w-0 content-center gap-4 px-5 py-7 sm:px-9 sm:py-10">
+      <header className="flex flex-col items-center gap-1.5 text-center">
+        <Image src="/brand/logo.png" alt="Seblak Ngambek" width={920} height={470} className="mb-1.5 h-auto w-30" unoptimized />
+        <h1 className="text-2xl font-semibold tracking-tight">Data kamu sudah terkirim</h1>
+        <p className="text-sm text-muted-foreground">HRD akan memeriksa data yang kamu kirim.</p>
+      </header>
+      <ol aria-label="Status pendaftaran" className="grid grid-cols-3 gap-2 text-center text-xs">
+        {["Dikirim", "HRD memeriksa", "Akun aktif"].map((label, i) => <li key={label} aria-current={i === 1 ? "step" : undefined}
+          className="grid justify-items-center gap-1.5 aria-[current=step]:font-semibold">
+          <span className={"grid size-7 place-items-center rounded-full border font-semibold " +
+            (i === 1 ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
+            {i === 0 ? <Check className="size-4" aria-label="Selesai" /> : i + 1}
+          </span>
+          <span>{label}</span>
+        </li>)}
+      </ol>
+      <p className="flex items-start gap-2 rounded-md bg-muted p-3 text-sm text-muted-foreground">
+        <Clock aria-hidden className="size-4 shrink-0" />Tidak perlu mengirim ulang. Masuk lagi dengan Gmail yang sama untuk melihat status.
+      </p>
+      <Button onClick={() => location.reload()}><RefreshCw aria-hidden />Segarkan status</Button>
+      <Button variant="outline" onClick={() => void keluar()}><LogOut aria-hidden />Keluar</Button>
+    </div>
+    <div data-panel-merek className="relative hidden min-h-105 overflow-hidden bg-primary text-primary-foreground md:block">
+      <Image src="/brand/maskot.png" alt="" width={320} height={320}
+        className="absolute top-[46%] left-1/2 h-auto w-[46%] -translate-1/2" unoptimized />
+      <div className="absolute inset-x-7 bottom-6 leading-snug">
+        <p className="text-xl font-bold tracking-tight">Menunggu persetujuan</p>
+        <p className="text-sm">Setelah disetujui, akunmu langsung aktif.</p>
+      </div>
+    </div>
+  </section>;
 }
 
 function Hubungkan({ outlet, daftar, selesai }: { outlet: Outlet[]; daftar: () => void; selesai: () => void }) {
@@ -78,14 +114,7 @@ export default function Pendaftar() {
     (baru && !menunggu ? "" : "pb-6 md:content-center")}>
     {hasil.galat && <GalatMuat galat="Data pendaftaran belum bisa dimuat." coba={hasil.segarkan} ulangGalatBiasa />}
     {!hasil.data && !hasil.galat && <GarisMemuat />}
-    {menunggu && <Card className="grid w-full max-w-md gap-4 p-5 text-center sm:p-8">
-      <div role="status">
-        <h1 className="text-2xl font-semibold">Menunggu persetujuan</h1>
-        <p className="text-sm text-muted-foreground">{labelPengajuan[menunggu.jenis]} sudah dikirim ke HRD.</p>
-      </div>
-      <Button variant="outline" onClick={() => location.reload()}>Segarkan status</Button>
-      <Keluar />
-    </Card>}
+    {menunggu && <DataTerkirim />}
     {hasil.data && !menunggu && (baru
       ? <Card className="flex min-h-[calc(100dvh-3.5rem)] w-full max-w-4xl flex-col gap-4 overflow-clip px-5 pt-5 pb-0 sm:px-8 sm:pt-8">
         <Image src="/brand/logo.png" alt="Seblak Ngambek" width={920} height={470} className="h-auto w-28" unoptimized />

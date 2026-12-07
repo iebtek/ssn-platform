@@ -42,7 +42,10 @@ insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web) values
   ('UJI-P15A-07','03','Contoh Gmail','Staff',true),
   ('UJI-P15A-08','03','Contoh Tersembunyi','Staff',false);
 update hrd.karyawan set tanggal_keluar=current_date-2 where id='UJI-P15A-06';
-update hrd.karyawan set email=pg_temp.alamat_hrd('pekerja') where id='UJI-P15A-07';
+update hrd.karyawan set email=pg_temp.alamat_hrd('pekerja') where id='UJI-P15A-01';
+update hrd.karyawan set akun_id=md5('p15a-inventory')::uuid where id='UJI-P15A-07';
+select set_config('p21a.token_karyawan_luar',
+  (select pilihan_pendaftar::text from hrd.karyawan where id='UJI-P15A-05'),true);
 insert into hrd.karyawan_rahasia(karyawan_id,nik,nomor_rekening,foto_ktp)
 values('UJI-P15A-01','fiktif-NIK-0000','fiktif-rekening-0000','uji/ktp/foto-fiktif.jpg');
 insert into storage.objects(bucket_id,name) values('hrd-foto','uji/ktp/foto-fiktif.jpg');
@@ -53,7 +56,7 @@ language sql immutable as $$
     '{"nama_lengkap":"Contoh Karyawan Baru","jabatan":"Staff","nama_panggilan":"Contoh",
       "tempat_lahir":"Kota Uji","tanggal_lahir":"2000-01-01","alamat":"Alamat fiktif","provinsi":"Jawa Timur",
       "kota":"Kabupaten Nganjuk","kode_pos":"00000","jenis_kelamin":"Perempuan","ukuran_seragam":"M","telepon":"+628000000000",
-      "nik":"0000000000000001","tanggal_tercatat":"2025-01-01","bank":"Penyedia Uji","nomor_rekening":"fiktif","nama_pemilik_rekening":"Contoh"}'::jsonb
+      "nik":"0000000000000001","tanggal_tercatat":"2025-01-01","bank":"Penyedia Uji","nomor_rekening":"00000000","nama_pemilik_rekening":"Contoh"}'::jsonb
     || jsonb_build_object('jenis_rekening',jenis_rekening,'foto',uid||'/karyawan/00000000-0000-0000-0000-000000000001.jpg',
       'foto_ktp',uid||'/ktp/00000000-0000-0000-0000-000000000002.jpg'))
 $$;
@@ -91,20 +94,28 @@ select throws_ok(format('select public.hrd_ajukan_data(%L)',jsonb_set(pg_temp.fo
   'P15E1',null,'Server menolak format: '||kunci)
 from (values ('nik','salah'),('telepon','123'),('kode_pos','123'),('tempat_lahir','Kota 2'),
   ('tanggal_lahir','2025-01-01'),('tanggal_tercatat','2099-01-01'),('alamat','singkat'),
-  ('ukuran_seragam','XXXL'),('provinsi','Salah'),('kota','Kota Jakarta Selatan')) uji(kunci,nilai);
+  ('ukuran_seragam','XXXL'),('provinsi','Salah'),('kota','Kota Jakarta Selatan'),
+  ('bank','Dompet 12'),('nomor_rekening','00-01')) uji(kunci,nilai);
 select lives_ok($$select public.hrd_ajukan_data(pg_temp.form_p15d(auth.uid(),'bank'))$$,'Daftar baru lengkap dengan Bank diterima');
 select pg_temp.hrd_login('pelamar-ewallet');
 select lives_ok($$select public.hrd_ajukan_data(pg_temp.form_p15d(auth.uid(),'e-wallet'))$$,'Daftar baru lengkap dengan E-wallet diterima');
 select pg_temp.hrd_login('penghubung');
-select is(public.hrd_nama_pendaftar('{"outlet_id":"03"}') @> '[{"id":"UJI-P15A-01","nama":"Contoh Anggrek Biru"}]',true,'Pendaftar membaca nama yang tersedia di outlet');
+select ok(exists (
+  select from jsonb_array_elements(public.hrd_nama_pendaftar('{"outlet_id":"03"}')) x
+  where x->>'nama'='Contoh Anggrek Biru'
+),'Pendaftar membaca nama karyawan aktif yang memiliki Gmail lama');
 select ok(not exists (
   select from jsonb_array_elements(public.hrd_nama_pendaftar('{"outlet_id":"03"}')) x
-  where x - array['id','nama'] <> '{}' or x->>'id' in ('UJI-P15A-05','UJI-P15A-06','UJI-P15A-07','UJI-P15A-08')
-),'Hanya ID dan nama dari outlet, tanpa karyawan keluar, terhubung, atau disembunyikan');
-select throws_ok($$select public.hrd_ajukan_data('{"jenis":"hubungkan_akun","outlet_id":"03","karyawan_id":"UJI-P15A-05","isi":{}}')$$,
+  where x - array['id','nama'] <> '{}' or coalesce(x->>'id','') !~ '^[a-f0-9-]{36}$'
+    or x->>'nama' in ('Contoh Anggrek','Contoh Nonaktif','Contoh Gmail','Contoh Tersembunyi')
+),'Hanya kode acak dan nama dari outlet untuk karyawan aktif yang belum terhubung');
+select throws_ok($$select public.hrd_ajukan_data(jsonb_build_object('jenis','hubungkan_akun','outlet_id','03',
+  'karyawan_id',current_setting('p21a.token_karyawan_luar'),'isi','{}'::jsonb))$$,
   'P0001','Pilih nama yang tersedia di outlet.','Pendaftar tidak bisa memilih karyawan luar outlet');
-select lives_ok($$select public.hrd_ajukan_data('{"jenis":"hubungkan_akun","outlet_id":"03","karyawan_id":"UJI-P15A-01","isi":{}}')$$,
-  'Pendaftar bisa mengirim ID yang dipilih');
+select lives_ok($$select public.hrd_ajukan_data(jsonb_build_object('jenis','hubungkan_akun','outlet_id','03',
+  'karyawan_id',(select x->>'id' from jsonb_array_elements(public.hrd_nama_pendaftar('{"outlet_id":"03"}')) x
+    where x->>'nama'='Contoh Anggrek Biru'),'isi','{}'::jsonb))$$,
+  'Pendaftar bisa mengirim token nama yang dipilih');
 
 select pg_temp.hrd_login('manager');
 select throws_ok($$select public.hrd_nama_pendaftar('{}')$$,'42501',null,'Daftar nama khusus pendaftar');
@@ -137,6 +148,8 @@ select throws_ok($$select public.hrd_periksa_pengajuan(jsonb_build_object('id',c
   'P0001','Pilih karyawan dari outlet pengajuan.','HRD tidak bisa mengganti target pendaftar');
 select is(public.hrd_periksa_pengajuan(jsonb_build_object('id',current_setting('p15a.hubung'),'setuju',true,'karyawan_id','UJI-P15A-01')),
   'UJI-P15A-01','HRD bisa menghubungkan akun yang benar');
+select is(public.hrd_detail_karyawan('{"id":"UJI-P15A-01"}')->>'email',
+  pg_temp.alamat_hrd('penghubung'),'Gmail baru menggantikan Gmail lama');
 select lives_ok($$select public.hrd_periksa_pengajuan(jsonb_build_object('id',current_setting('p15a.baru'),'setuju',true))$$,
   'HRD menyetujui karyawan baru');
 select is(public.hrd_detail_karyawan('{"id":"UJI-P15A-01"}')#>>'{rahasia,nomor_rekening}','•••• 0000','Detail menyamarkan rekening');
@@ -218,5 +231,8 @@ select is(public.periksa_undangan_baru(jsonb_build_object('user',jsonb_build_obj
   'app_metadata',jsonb_build_object('provider','google')))), '{}'::jsonb, 'Hook menerima Gmail Google yang belum dikenal');
 select is(public.periksa_undangan_baru(jsonb_build_object('user',jsonb_build_object('email',pg_temp.alamat_hrd('tidak-dikenal'),
   'app_metadata',jsonb_build_object('provider','email'))))#>>'{error,message}', 'BELUM_DIUNDANG', 'Pendaftar hanya melalui Google');
+select is(public.periksa_undangan_baru(jsonb_build_object('user',jsonb_build_object(
+  'email',pg_temp.alamat_hrd('pekerja'),'app_metadata',jsonb_build_object('provider','google'))))#>>'{error,message}',
+  'AKSES_DICABUT','Gmail lama ditolak saat masuk kembali');
 select * from finish();
 rollback;

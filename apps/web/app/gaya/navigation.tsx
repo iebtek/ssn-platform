@@ -38,7 +38,6 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@ss
 import { alamatLama, menuPath, type MenuGroup, type Workspace } from "./workspaces";
 
 const icons = {
-  Pengguna: Users,
   Komunikasi: Megaphone,
   Pengumuman: Megaphone,
   Panduan: BookOpen,

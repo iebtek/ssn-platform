@@ -78,7 +78,13 @@ test(
     );
     await page.reload();
     await expect(page.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
-    await page.goto("/head-office/data-karyawan/");
+    if (page.viewportSize()!.width === 360)
+      await page.getByRole("button", { name: "Buka atau tutup menu" }).click();
+    await expect(page.getByRole("navigation", { name: "Menu Head Office" })
+      .getByRole("link", { name: "Pengguna", exact: true })).toHaveCount(0);
+    await page.goto("/head-office/pengguna/");
+    await expect(page).toHaveURL(/\/head-office\/data-karyawan\/$/);
+    await expect(page.getByRole("heading", { name: "Data Karyawan" })).toBeVisible();
     await expect(page.getByRole("table")).toBeVisible();
     await axe(page);
     await bukti(page, info, "daftar");
@@ -131,7 +137,8 @@ test(
         await hrd.getByRole("button", { name: "Buka atau tutup menu" }).click();
       await expect(hrd.getByRole("navigation", { name: "Menu Head Office" })).toBeVisible();
       await expect(hrd.getByRole("link", { name: "Pengguna", exact: true })).toHaveCount(0);
-      await hrd.goto("/head-office/data-karyawan/");
+      await hrd.goto("/head-office/pengguna/");
+      await expect(hrd).toHaveURL(/\/head-office\/data-karyawan\/$/);
       await expect(hrd.getByRole("heading", { name: "Data Karyawan" })).toBeVisible();
       await expect(hrd.getByRole("button", { name: "Undang pengelola" })).toHaveCount(0);
       await expect(hrd.getByRole("table", { name: "Data Karyawan" }).getByText(alamat, { exact: true })).toHaveCount(0);

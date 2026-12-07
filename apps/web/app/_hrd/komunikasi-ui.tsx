@@ -10,10 +10,10 @@ import { useAkses } from "../masuk/sesi";
 import type { BlokDokumen } from "../../../../packages/domain/src/hrd/komunikasi";
 import { jabatan, type Outlet, type Sasaran, type Target } from "./komunikasi-data";
 
-export function AksesKomunikasi({ peran, children }: { peran: string[]; children: ReactNode }) {
+export function AksesKomunikasi({ peran, teamOutlet, children }: { peran: string[]; teamOutlet?: boolean; children: ReactNode }) {
   const akses = useAkses();
   if (akses.status !== "aktif") return null;
-  if (!peran.includes(akses.peran)) return <p role="alert">Halaman ini bukan untuk peranmu.</p>;
+  if (!peran.includes(akses.peran) && !(teamOutlet && akses.teamOutlet)) return <p role="alert">Halaman ini bukan untuk peranmu.</p>;
   return children;
 }
 
