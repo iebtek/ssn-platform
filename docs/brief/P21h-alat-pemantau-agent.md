@@ -1,0 +1,12 @@
+# P21h: Alat pemantau agent: CI balik ke agent, kunci agent, agent bertanya, rutinitas launchd
+
+> PM 8 Des 2026, ACC Owner (2 B: masuk antrian). Alat PM, bukan aplikasi. Cabang `codex/p21h` dari `origin/main`. Berkas di `~/Documents/claude-project/alat-pm/`; salin hasil ke `docs/brief/referensi-papan-tugas/`. Sumber ide: `docs/riset-orkestrator-agent.md` (ide 1, 3, 5, 6).
+
+**Tujuan:** mengurangi kerja manual PM dan risiko agent ganda atau terlewat saat dua chat PM berjalan.
+
+1. **Kunci agent atomik** (`ambil-agent.sh <agent> <brief> <judul> <cabang> <chat>` dan `lepas-agent.sh <agent>`): kunci berkas (`mkdir`/`flock`), cek `judul` "Siaga" dan tidak ada proses `codex exec resume` untuk sesinya, tulis `agents.json`, lepas kunci. Sudah diambil: keluar kode ≠ 0 dengan pesan "C#n sudah diambil chat X". Kunci basi (tanda chat ada, proses tidak ada, lebih dari 2 jam tanpa aktivitas sesi): tolak kecuali `--paksa`, dengan peringatan.
+2. **CI merah kembali ke agent** (`tunggu-ci.sh` atau skrip baru): bila CI cabang `codex/*` milik agent di `agents.json` gagal, ambil ringkasan tes/step yang gagal (maks ±40 baris), lanjutkan sesi agent itu dengan perintah resume yang sama seperti PM (`-m gpt-6.2-sol -c model_reasoning_effort=medium`, di worktree-nya, keluaran ke `/tmp/ssn-pantau/laporan-Cn.txt`). Maks **2 percobaan per cabang**; sesudah itu hanya tulis penanda untuk PM. Tidak untuk `main`. Bisa dimatikan dengan berkas penanda.
+3. **Agent bertanya**: `tunggu-agent.sh` membedakan **SELESAI** (ada commit baru di cabang sejak mulai) dan **TANYA** (tidak ada commit baru, laporan berisi pertanyaan/opsi). Panel menampilkan "menunggu jawaban PM" untuk keadaan TANYA.
+4. **Rutinitas tahan chat ditutup**: `launchd` (plist di `~/Library/LaunchAgents`, skrip pasang/lepas) tiap 30 menit menulis ringkasan keadaan (agent, CI) ke `/tmp/ssn-pantau/` dan memberi notifikasi macOS bila ada perubahan (CI selesai, agent selesai/bertanya). Tidak menjalankan Claude.
+5. Panel Owner memuat ulang sendiri: kerjakan di salinan, cadangkan `.bak-p21h`, ganti sekali setelah tes lulus. Jangan ubah isi `papan.json`, `tugas-ok.json`, `agents.json` saat menguji (pakai salinan).
+6. Tes ramping (`tes_pantau.py` atau tes skrip baru), termasuk dua proses `ambil-agent.sh` bersamaan → hanya satu berhasil. Tulis `docs/modul/platform/DEV-P21h.md` dan `QA-P21h.md` beserta cara pakai singkat untuk PM. Commit dan push cabang.

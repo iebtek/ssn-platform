@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **8 Des: tugas tanpa Staging dari backlog (Owner 1 A, 2 B, 3 A, 4 A):** P21g (stabilkan tes Safari) jalan di C#2. P21h (alat pemantau) antre untuk C#2/C#3; C#1 dibiarkan untuk chat 2. P21i (status otomatis) antre setelah P21f dan P21h. Peninjau kedua dan baris Tujuan di brief jadi aturan PM.
+
 > **8 Des: Owner "selesai tes" P21.** P21f jalan di C#3 (`codex/p21f`): lonceng semua akun, Riwayat tabel bersama, pagination bersyarat, pesan ganda, evaluasi semua menu. P21a/P21b belum ditandai OK; menunggu hasil P21f naik Staging dan dites ulang.
 
 > **8 Des: temuan uji P21 (Owner):** lonceng semua akun, Riwayat pakai tabel bersama, pagination hanya bila data > 1 halaman (komponen bersama), pesan hijau ganda, evaluasi semua menu. Brief `docs/brief/P21f-revisi-uji-hrd-tabel-pagination-lonceng.md`, dijalankan setelah Owner "selesai tes". Aturan UI tetap 2 ditulis di AGENTS.md, CLAUDE.md, skill, memori. Layar Onboarding (gambar 86) milik chat 2.
