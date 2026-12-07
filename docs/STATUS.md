@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **BUG-8 selesai** (`8a40f72`, tanpa `apps/`; CI cabang berjalan, PM gabung setelah hijau).
+>
 > **BUG-7 selesai** (`35b5254`, CI `47848935888` berjalan, pratinjau aktif, menunggu uji Owner di HP). BUG-8 dikerjakan C#3.
 >
 > **P14c-3 tes Wallet nyata BERHASIL, OK Owner (7 Des 21.24):** satu pengeluaran Rp1.000 di Kasir, status Tercatat. Wallet Staging dimatikan dan jadwal dipulihkan (mode mati, 2 pembayaran uji lama siap kirim; disarankan Owner klik Putuskan). Masukan catatan Wallet jadi BUG-8.
