@@ -6,7 +6,7 @@ import { sesiUji, storageUji } from "./local-auth.mjs";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 const roles = {
-  Owner: ["HRD", "Absensi HRD", "Logistik & Maintenance", "Finance", "Inventory", "Pengguna"],
+  Owner: ["HRD", "Absensi HRD", "Logistik & Maintenance", "Finance", "Inventory"],
   Manager: ["HRD", "Absensi HRD", "Logistik & Maintenance", "Finance", "Inventory"],
   Inventory: ["Inventory"],
   HRD: ["HRD", "Absensi HRD"],
@@ -92,7 +92,7 @@ for (const [role, groups] of Object.entries(roles)) {
       ).toBeVisible();
       await page.goto("/head-office/");
 
-      await expect(page.locator("main [data-slot=card-title]")).toHaveText(groups);
+      await expect(page.locator("main [data-slot=card-title]").filter({ hasNotText: /^Pengguna$/ })).toHaveText(groups);
       if (role === "Owner" || role === "Manager") {
         const finance = page.locator("main [data-slot=card]").filter({
           has: page.locator("[data-slot=card-title]").filter({ hasText: /^Finance$/ }),
@@ -122,7 +122,7 @@ for (const [role, groups] of Object.entries(roles)) {
         await accessible(page);
       }
       if (role !== "Owner") {
-        await page.goto(ck ? "/head-office/pengguna/" : "/gaya/b/faktur/");
+        await page.goto(ck ? "/head-office/pengaturan-wallet/" : "/gaya/b/faktur/");
         await expect(page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
         if (role === "HRD") {
           await capture(page, info, "akses-ditolak");

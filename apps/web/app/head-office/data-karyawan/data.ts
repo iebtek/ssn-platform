@@ -1,17 +1,20 @@
 "use client";
 
-import { db, pesanGalatCK } from "@ssn/db";
+import { db, pesanGalatCK, type Peran, type Undangan } from "@ssn/db";
+import { labelPeran } from "@ssn/domain/peran";
 import { kecilkanFoto } from "../../central-kitchen/stok-terbuang/kompres-foto";
 
 export type Outlet = { id: string; nama: string };
+export type PeranKaryawan = Peran | "crew";
 export type Isi = Record<string, string | boolean | number | null>;
-type Riwayat = { id: number; aksi: string; waktu: string; peran?: string | null; sebelum?: Isi; sesudah?: Isi };
+type Riwayat = { id: number; aksi: string; waktu: string; peran?: string | null; pelaku_grup?: number; sebelum?: Isi; sesudah?: Isi };
 export type Karyawan = {
   id: string; nama_lengkap: string; nama_panggilan?: string | null; outlet_id: string; outlet: string; jabatan: string;
   akun: string; tampil_di_web: boolean; wajib_absen: boolean; tanggal_tercatat?: string | null; tanggal_keluar?: string | null;
   status_onboarding?: string | null; batas_onboarding?: string | null; foto?: string | null;
   tarif_jam_khusus?: number | null; setor_tunai_tetap?: number | null; skema_manual?: string | null;
   menggantikan_id?: string | null; catatan?: string | null;
+  email?: string | null; peran?: PeranKaryawan | null; jenis_resign?: string | null;
   rahasia?: Isi; riwayat?: Riwayat[];
 } & Record<string, unknown>;
 export type Pengajuan = {
@@ -25,13 +28,16 @@ export type StatusPengajuan = { jenis: Pengajuan["jenis"]; status: "Menunggu" | 
 type Kontrak = {
   hrd_status_pendaftar: [undefined, boolean];
   hrd_outlet: [undefined, Outlet[]];
-  hrd_daftar_karyawan: [undefined, { karyawan: Karyawan[]; pengajuan: Pengajuan[]; sudah_impor: boolean }];
+  hrd_daftar_karyawan: [undefined, { karyawan: Karyawan[]; pengajuan: Pengajuan[]; pengelola?: Undangan[]; sudah_impor: boolean }];
   hrd_nama_pendaftar: [{ outlet_id: string }, { id: string; nama: string }[]];
   hrd_gmail_pendaftar: [undefined, string | null];
   hrd_status_pengajuan: [undefined, StatusPengajuan | null];
   hrd_detail_karyawan: [{ id?: string }, Karyawan | null];
   hrd_detail_pengajuan: [{ id: string }, DetailPengajuan | null];
   hrd_buka_rahasia: [{ id: string }, Isi | null];
+  hrd_buka_foto_ktp: [{ id: string }, string | null];
+  hrd_foto_pengajuan: [{ id: string; buka_ktp?: boolean }, { foto?: string | null; ada_foto_ktp?: boolean; gmail_lama?: string; gmail_baru?: string } | null];
+  hrd_ganti_peran_karyawan: [{ id: string; peran: PeranKaryawan }, void];
   hrd_ajukan_data: [{ jenis: Pengajuan["jenis"]; outlet_id?: string; karyawan_id?: string; isi: Isi }, string];
   hrd_periksa_pengajuan: [{ id: string; setuju: boolean; karyawan_id?: string; catatan: string }, string | null];
   hrd_ubah_karyawan: [Isi, string];
@@ -50,7 +56,8 @@ export async function hrd<N extends keyof Kontrak>(nama: N, ...input: Kontrak[N]
   const hasil = await rpcHrd(nama, ...input);
   if (hasil.error) {
     const { message, code } = hasil.error;
-    const pesan = (code === "P0001" && message !== "AKSES_DITOLAK") || code === "P15D1" || code === "P15E1" ? message : pesanGalatCK(hasil.error);
+    const pesan = message === "OWNER_TERAKHIR" ? "Satu Owner aktif harus tetap ada."
+      : (code === "P0001" && message !== "AKSES_DITOLAK") || code === "P15D1" || code === "P15E1" ? message : pesanGalatCK(hasil.error);
     throw Object.assign(new Error(pesan), { kolom: code === "P15E1" ? hasil.error.details : undefined });
   }
   return hasil.data;
@@ -74,6 +81,10 @@ export async function unduhFotoKaryawan(jalur: string) {
 }
 
 export const daftarJabatan = ["Staff", "SPV", "Wakil SPV", "Kasir"];
+export const namaPeran = (peran?: PeranKaryawan | null) => peran === "crew" ? "Team Outlet" : peran ? labelPeran[peran] : "—";
+export const statusKaryawan = (keluar?: string | null) => keluar && keluar <
+  new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta", dateStyle: "short" }).format(new Date()) ? "Nonaktif" : "Aktif";
+export const samarkanGmail = (alamat?: string | null) => alamat ? alamat.replace(/(^.{1,3}).*(@.*$)/, "$1•••$2") : "—";
 export const labelPengajuan = {
   daftar_baru: "Daftar karyawan baru", perubahan: "Perubahan data", hubungkan_akun: "Hubungkan akun",
 };

@@ -6,13 +6,14 @@ import { formatNumber } from "@ssn/domain";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { Pilihan } from "./pilihan";
 
-export function Pagination({ halaman, jumlah, ukuran, setHalaman, setUkuran, className }: {
+export function Pagination({ halaman, jumlah, ukuran, setHalaman, setUkuran, className, pilihanUkuran = [25, 50, 75, 100] }: {
   halaman: number;
   jumlah: number;
   ukuran: number;
   setHalaman: (nilai: number) => void;
   setUkuran: (nilai: number) => void;
   className?: string;
+  pilihanUkuran?: readonly number[];
 }) {
   const tombol = [
     { label: "Halaman pertama", tujuan: 1, Ikon: ChevronsLeft, luar: true },
@@ -31,7 +32,7 @@ export function Pagination({ halaman, jumlah, ukuran, setHalaman, setUkuran, cla
             setUkuran(Number(nilai));
             setHalaman(1);
           }}
-          opsi={[25, 50, 75, 100].map((n) => ({ value: String(n), label: String(n) }))} />
+          opsi={pilihanUkuran.map((n) => ({ value: String(n), label: String(n) }))} />
       </div>
       <div className="flex min-w-0 items-center gap-1 sm:gap-2">
         <span className="truncate font-medium" title={posisi}>{posisi}</span>

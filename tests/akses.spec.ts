@@ -1,5 +1,5 @@
 import { test as base, expect, type Page, type TestInfo } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
+import { auditAksesibilitas } from "./audit-aksesibilitas";
 import { mkdir } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { alamatUji, hapusAkunSkenario, penolakan, sesiUji, storageUji } from "./local-auth.mjs";
@@ -29,7 +29,7 @@ async function bukti(page: Page, info: TestInfo, layar: string) {
   }
 }
 async function axe(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).analyze();
+  const { violations } = await auditAksesibilitas(page);
   expect(violations.map((v) => ({ rule: v.id, nodes: v.nodes.map((n) => n.target) }))).toEqual([]);
 }
 test(
@@ -78,19 +78,15 @@ test(
     );
     await page.reload();
     await expect(page.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
-    if (page.viewportSize()!.width === 360)
-      await page.getByRole("button", { name: "Buka atau tutup menu" }).click();
-    await page
-      .getByRole("navigation", { name: "Menu Head Office" })
-      .getByRole("link", { name: "Pengguna", exact: true })
-      .click();
+    await page.goto("/head-office/data-karyawan/");
     await expect(page.getByRole("table")).toBeVisible();
     await axe(page);
     await bukti(page, info, "daftar");
-    await page.getByRole("button", { name: "Undang", exact: true }).click();
+    await page.getByRole("button", { name: "Undang pengelola", exact: true }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByLabel("Peran").locator("option")).toHaveText([
+    await dialog.getByRole("combobox", { name: "Peran" }).click();
+    await expect(page.getByRole("option")).toHaveText([
       "Owner",
       "Manager",
       "HRD",
@@ -99,18 +95,24 @@ test(
       "Purchasing",
       "Finance",
     ]);
+    await page.keyboard.press("Escape");
     await axe(page);
     await bukti(page, info, "undang");
     await dialog.getByLabel("Alamat akun Google").fill(alamat);
-    await dialog.getByLabel("Peran").selectOption("inventory");
-    await dialog.getByRole("button", { name: "Undang", exact: true }).click();
+    await dialog.getByRole("combobox", { name: "Peran" }).click();
+    await page.getByRole("option", { name: "Inventory", exact: true }).click();
+    await dialog.getByRole("button", { name: "Undang pengelola", exact: true }).click();
+    await page.getByRole("textbox", { name: "Cari nama atau ID" }).fill(alamat);
     const row = page.getByRole("row").filter({ hasText: alamat });
     const kelola = row.getByRole("button");
     await expect(row).toContainText("Inventory");
     async function tindakan(aksi: string, konfirmasi: string) {
       await kelola.click();
       await page.getByRole("menuitem", { name: aksi, exact: true }).click();
-      if (aksi === "Ganti peran") await dialog.getByLabel("Peran").selectOption("hrd");
+      if (aksi === "Ganti peran") {
+        await dialog.getByRole("combobox", { name: "Peran" }).click();
+        await page.getByRole("option", { name: "HRD", exact: true }).click();
+      }
       await dialog.getByRole("button", { name: konfirmasi, exact: true }).click();
       await expect(dialog).toBeHidden();
     }
@@ -129,8 +131,10 @@ test(
         await hrd.getByRole("button", { name: "Buka atau tutup menu" }).click();
       await expect(hrd.getByRole("navigation", { name: "Menu Head Office" })).toBeVisible();
       await expect(hrd.getByRole("link", { name: "Pengguna", exact: true })).toHaveCount(0);
-      await hrd.goto("/head-office/pengguna/");
-      await expect(hrd.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
+      await hrd.goto("/head-office/data-karyawan/");
+      await expect(hrd.getByRole("heading", { name: "Data Karyawan" })).toBeVisible();
+      await expect(hrd.getByRole("button", { name: "Undang pengelola" })).toHaveCount(0);
+      await expect(hrd.getByRole("table", { name: "Data Karyawan" }).getByText(alamat, { exact: true })).toHaveCount(0);
       const response = await context.request.get(
         process.env.NEXT_PUBLIC_SUPABASE_URL + "/rest/v1/undangan?select=id",
         {
@@ -144,7 +148,7 @@ test(
       expect(await response.json()).toEqual([]);
       await page.bringToFront();
       await tindakan("Cabut", "Cabut");
-      await expect(row).toContainText("Dicabut");
+      await expect(row).toContainText("Nonaktif");
       const refresh = await context.request.post(
         process.env.NEXT_PUBLIC_SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token",
         {

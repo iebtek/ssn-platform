@@ -57,7 +57,7 @@ test("HRD kembali ke Head Office saat halaman asal memerlukan peran lain", async
   try {
     const page = await context.newPage();
     await page.goto("/privasi/");
-    await page.evaluate(() => sessionStorage.setItem("ssn-kembali", "/head-office/pengguna/"));
+    await page.evaluate(() => sessionStorage.setItem("ssn-kembali", "/head-office/maintenance/"));
     await page.goto("/masuk/,");
     await expect(page.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
     await expect(page).toHaveURL(/\/head-office\/$/);

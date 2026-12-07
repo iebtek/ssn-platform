@@ -118,7 +118,7 @@ select throws_ok($$select public.hrd_ubah_karyawan('{}')$$,'42501',null,'Manager
 
 select pg_temp.hrd_login('inventory');
 select throws_ok($$select public.hrd_daftar_karyawan()$$,'42501',null,'Inventory tidak membaca data HRD');
-select throws_ok($$select public.hrd_detail_karyawan('{}')$$,'42501',null,'Inventory tidak membaca detail HRD');
+select throws_ok($$select public.hrd_detail_karyawan('{"id":"UJI-P15A-01"}')$$,'42501',null,'Inventory tidak membaca detail HRD karyawan lain');
 select throws_ok($$select public.hrd_periksa_pengajuan('{}')$$,'42501',null,'Inventory tidak bisa menyetujui');
 select throws_ok($$select public.hrd_buka_rahasia('{}')$$,'42501',null,'Inventory tidak bisa membaca rahasia');
 select throws_ok($$select public.hrd_akses_karyawan('{}')$$,'42501',null,'Inventory tidak bisa mencabut akses');
@@ -143,6 +143,9 @@ select is(public.hrd_detail_karyawan('{"id":"UJI-P15A-01"}')#>>'{rahasia,nomor_r
 select is((select count(*) from storage.objects where bucket_id='hrd-foto' and name='uji/ktp/foto-fiktif.jpg'),
   0::bigint,'Foto KTP tertutup sebelum pembukaan tercatat');
 select is(public.hrd_buka_rahasia('{"id":"UJI-P15A-01"}')->>'nomor_rekening','fiktif-rekening-0000','HRD bisa membuka rahasia');
+select is((select count(*) from storage.objects where bucket_id='hrd-foto' and name='uji/ktp/foto-fiktif.jpg'),
+  0::bigint,'Foto KTP tetap tertutup setelah pembukaan rekening');
+select is(public.hrd_buka_foto_ktp('{"id":"UJI-P15A-01"}'),'uji/ktp/foto-fiktif.jpg','HRD membuka foto KTP lewat RPC khusus');
 select is((select count(*) from storage.objects where bucket_id='hrd-foto' and name='uji/ktp/foto-fiktif.jpg'),
   1::bigint,'HRD bisa membaca foto hanya setelah RPC audit');
 select is(public.hrd_ubah_karyawan('{"id":"UJI-P15A-01","outlet_id":"02"}'),'UJI-P15A-01','HRD mengubah outlet');
