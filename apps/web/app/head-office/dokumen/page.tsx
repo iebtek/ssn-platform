@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FileText, FolderOpen, RefreshCw, Settings2, TriangleAlert } from "lucide-react";
+import { FolderOpen, RefreshCw, Settings2, TriangleAlert } from "lucide-react";
 import { db } from "@ssn/db";
 import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@ssn/ui/components/dialog";
@@ -93,10 +93,6 @@ function Daftar() {
       {folder && <Button asChild variant="outline"><a href={folder} target="_blank" rel="noopener noreferrer">
         <FolderOpen aria-hidden />Buka folder Drive
       </a></Button>}
-      <Button variant="outline" aria-pressed={filter.length === 1 && filter[0] === "Template"} onClick={() => {
-        aturFilter(filter.length === 1 && filter[0] === "Template" ? [] : ["Template"]);
-        aturCari(""); aturStatus([]); aturBerlaku([]); setPage(1);
-      }}><FileText aria-hidden />Template SPK</Button>
       <Button disabled={sibuk} onClick={async () => {
         aturSibuk(true); aturGalat(""); aturPesan("");
         try {

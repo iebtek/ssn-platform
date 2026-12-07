@@ -39,7 +39,7 @@ export function LangkahOnboarding({ data, id, nama, outlet, segarkan }: {
           {buka ? "Tutup" : "Lihat langkah"}<ChevronDown aria-hidden className={buka ? "rotate-180" : undefined} />
         </Button>
       </> : <>
-        <h2 className="font-semibold">Onboarding</h2>
+        <h2 className="text-base font-semibold">Onboarding</h2>
         <p className="text-right text-sm text-muted-foreground">{data.jumlah} dari 7 langkah · mulai {tanggal(data.mulai)}</p>
       </>}
     </div>
@@ -48,23 +48,29 @@ export function LangkahOnboarding({ data, id, nama, outlet, segarkan }: {
       <div className="h-full rounded-full bg-primary" style={{ width: (data.jumlah / 7 * 100) + "%" }} />
     </div>}
     <div id={idLangkah} hidden={selesai && !buka}>
-      {(!selesai || buka) && <div className="grid gap-3 md:grid-cols-2">
+      {(!selesai || buka) && <div className={"grid md:grid-cols-2 " + (selesai ? "gap-3" : "gap-y-6 md:gap-x-7")}>
       {[false, true].map((pengelola) => <section key={String(pengelola)} className="min-w-0">
         <div className="flex flex-wrap items-baseline gap-x-2">
           <h3 className="text-sm font-semibold">{pengelola ? "Dicentang pengelola" : "Dikerjakan karyawan"}</h3>
-          <p className="text-xs text-muted-foreground">{pengelola ? "HRD, Owner, Manager" : "Tercentang otomatis"}</p>
+          <p className="text-xs text-muted-foreground">{pengelola ? "HRD, Owner, Manager" : selesai ? "Tercentang otomatis" : "tercentang otomatis"}</p>
         </div>
         <ol className="mt-2 divide-y border-t">
           {data.langkah.filter((l) => (l.langkah >= 5) === pengelola).map((l) => {
-            const nama = namaLangkah[l.langkah - 1];
-            return <li key={l.langkah} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 py-2 text-sm">
-              {l.tuntas ? <CircleCheck aria-label="Selesai" className="size-5 text-success-foreground" />
+            const nama = l.langkah === 3 ? "Baca SOP " + labelKelompok[data.kelompok].replace("Team ", "") : namaLangkah[l.langkah - 1];
+            const tanpaDokumen = l.total === 0;
+            return <li key={l.langkah} className={"grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 text-sm " + (selesai ? "py-2" : "min-h-14 py-3")}>
+              {l.tuntas ? <span className="grid size-5 place-items-center rounded-full bg-success text-success-foreground">
+                <CircleCheck aria-label="Selesai" className="size-3" />
+              </span>
                 : <span aria-label={"Langkah " + l.langkah + ", menunggu"} className="grid size-5 place-items-center rounded-full border text-xs">{l.langkah}</span>}
               <div>
                 <p className="font-medium">{nama}</p>
                 <p className="text-xs text-muted-foreground">
-                  {l.total !== null && l.total > 0 && <>{l.dibaca ?? 0} dari {l.total} dokumen · </>}
-                  {l.selesai ? (l.langkah === 4 ? "Ditandatangani " : "") + tanggal(l.selesai) : "Belum"}
+                  {tanpaDokumen ? <>Belum ada {l.langkah === 2 ? "Peraturan SN" : "SOP"} &quot;Ikut onboarding&quot; untuk {labelKelompok[data.kelompok]}</> :
+                    <>
+                      {l.total !== null && l.total > 0 && <>{l.dibaca ?? 0} dari {l.total} dokumen · </>}
+                      {l.selesai ? (l.langkah === 4 ? "Ditandatangani " : "") + tanggal(l.selesai) : "Belum"}
+                    </>}
                 </p>
               </div>
               {l.langkah === 4 && data.spk && <Button variant="outline" size="sm" onClick={() => aturLihatSPK(true)}>
@@ -76,10 +82,9 @@ export function LangkahOnboarding({ data, id, nama, outlet, segarkan }: {
                 onClick={() => { aturGalat(""); aturKonfirmasi(l); }}>
                 {l.tuntas ? <RotateCcw aria-hidden /> : <><CircleCheck aria-hidden />Centang</>}
               </Button>}
-              {l.total === 0 && <p className="col-start-2 col-span-2 rounded-md bg-warning p-2 text-xs text-warning-foreground">
-                Belum ada {l.langkah === 2 ? "Peraturan SN" : "SOP"} &quot;Ikut onboarding&quot; untuk {labelKelompok[data.kelompok]} ·{" "}
-                <Link href="/head-office/dokumen/" className="underline">Atur dokumen</Link>
-              </p>}
+              {tanpaDokumen && <Button asChild variant="outline" size="sm">
+                <Link href="/head-office/dokumen/">Atur dokumen</Link>
+              </Button>}
             </li>;
           })}
         </ol>

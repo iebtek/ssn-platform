@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { mkdir } from "node:fs/promises";
 import { bandingP22 } from "./p22-banding";
 import { sesiUji, storageUji } from "./local-auth.mjs";
 
@@ -27,6 +28,7 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
   const konteks = await browser.newContext({ ...info.project.use, storageState: storageUji(sesi) });
   try {
     const page = await konteks.newPage();
+    let tanpaOnboarding = false;
     let kandidat = [...keluar];
     let disetujui = "";
     let keputusan: { id?: unknown; alasan?: unknown } = {};
@@ -37,7 +39,7 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     await selalu(page, "hrd_daftar_karyawan", () => ({ karyawan: daftar(), pengajuan: disetujui ? [] : [pengajuan] }));
     await selalu(page, "hrd_ringkasan_onboarding", () => ({
       kelompok_tanpa_sop: ["central_kitchen"],
-      berjalan: contoh.filter((k) => k.jumlah < 7).map((k) => ({ ...k, mulai: dibuat, outlet: "04-Pare",
+      berjalan: tanpaOnboarding ? [] : contoh.filter((k) => k.jumlah < 7).map((k) => ({ ...k, mulai: dibuat, outlet: "04-Pare",
         outlet_id: outlet.id, kelompok: "team_outlet", yang_ditunggu: k.tunggu })),
     }));
     await selalu(page, "hrd_perlu_pengganti", ({ outlet_id }) => !outlet_id || outlet_id === outlet.id ? kandidat : []);
@@ -68,13 +70,33 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     const tabBerjalan = page.getByRole("tab", { name: /^Onboarding( berjalan)?( \d+)?$/i });
     const tabPengganti = page.getByRole("tab", { name: /^(Perlu )?pengganti( \d+)?$/i });
     const lipat = page.getByRole("button", { name: "Buka atau tutup Onboarding berjalan" });
+    const kartu = page.getByRole("region", { name: "Ringkasan karyawan" });
+    const catatanSop = kartu.getByText(/Belum ada SOP/);
+    await expect(kartu).toHaveCSS("background-image", /linear-gradient/);
+    await expect(kartu.getByRole("region", { name: "Onboarding berjalan", exact: true }))
+      .toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    const gambar = async (nama: string, bagian = kartu) => {
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
+      const folder = process.env.P22B_BUKTI;
+      if (!folder || !info.project.name.startsWith("chromium")) return;
+      await mkdir(folder, { recursive: true });
+      await bagian.screenshot({ path: folder + "/" + nama + "-" + page.viewportSize()!.width + ".png", animations: "disabled" });
+    };
     await expect(lipat).toHaveAttribute("aria-expanded", "false");
+    await expect(catatanSop).toHaveCount(0);
+    await gambar("hrd-tutup");
     await bandingP22(page, info, "a-kartu");
     await lipat.click();
     await expect(lipat).toHaveAttribute("aria-expanded", "true");
+    await expect(catatanSop).toBeVisible();
+    await expect(kartu.getByRole("link", { name: "Atur di Dokumen" })).toHaveAttribute("href", "/head-office/dokumen/");
+    await gambar("hrd-onboarding");
     await bandingP22(page, info, "a-kartu-onb");
-    await tabPengganti.click();
+    await tabBerjalan.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(tabPengganti).toBeFocused();
     await expect(tabPengganti).toHaveAttribute("aria-selected", "true");
+    await gambar("hrd-pengganti");
     await bandingP22(page, info, "a-kartu-ganti");
     await page.getByRole("button", { name: "Tandai tidak perlu " + keluar[0].nama }).click();
     const tidakPerlu = page.getByRole("dialog", { name: "Tandai tidak perlu pengganti?" });
@@ -102,12 +124,32 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     kandidat = [];
     await page.reload();
     await expect(tabPengganti).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByText("Semua posisi sudah ada penggantinya")).toBeVisible();
+    const penggantiKosong = kartu.getByRole("region", { name: "Perlu pengganti", exact: true });
+    await expect(penggantiKosong.getByText("0 karyawan", { exact: true })).toBeVisible();
+    await expect(penggantiKosong.getByRole("img", { name: "0 sudah keluar, 0 segera keluar" })).toBeVisible();
+    await expect(penggantiKosong.getByRole("button")).toHaveCount(0);
+    await expect(penggantiKosong.getByRole("table")).toHaveCount(0);
+    await expect(penggantiKosong.getByRole("list")).toHaveCount(0);
+    await expect(page.getByText("Semua posisi sudah ada penggantinya")).toHaveCount(0);
+    const bilahKosong = penggantiKosong.getByRole("img");
+    expect(await bilahKosong.evaluate((el) => el.firstElementChild?.getBoundingClientRect().width))
+      .toBe(await bilahKosong.evaluate((el) => el.getBoundingClientRect().width));
+    const posisiBilah = (bilah: typeof bilahKosong) => bilah.evaluate((el) => {
+      const posisi = el.getBoundingClientRect();
+      const asal = el.closest("section[aria-label='Ringkasan karyawan']")!.getBoundingClientRect();
+      return [posisi.x - asal.x, posisi.y - asal.y];
+    });
+    const posisiPengganti = await posisiBilah(bilahKosong);
+    await gambar("hrd-kosong");
     await bandingP22(page, info, "a-kartu-ganti-nol");
 
     await tabBerjalan.click();
+    const posisiOnboarding = await posisiBilah(kartu.getByRole("img"));
+    expect(Math.abs(posisiOnboarding[0] - posisiPengganti[0])).toBeLessThanOrEqual(1);
+    expect(Math.abs(posisiOnboarding[1] - posisiPengganti[1])).toBeLessThanOrEqual(1);
     await page.getByRole("button", { name: "Buka " + contoh[0].nama }).click();
     await expect(page.getByText("4 dari 7 langkah", { exact: false })).toBeVisible();
+    await gambar("detail", page.getByRole("region", { name: "Onboarding", exact: true }));
     await bandingP22(page, info, "a-detail");
     await page.getByRole("button", { name: "Lihat SPK" }).click();
     const spk = page.getByRole("dialog", { name: "Salinan SPK" });
@@ -121,6 +163,8 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     await page.getByRole("link", { name: "Kembali ke Data Karyawan" }).click();
     await page.getByRole("button", { name: "Buka " + contoh[1].nama }).click();
     await expect(page.getByText(/Belum ada SOP/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Atur dokumen" })).toBeVisible();
+    await gambar("detail-sop", page.getByRole("region", { name: "Onboarding", exact: true }));
     await bandingP22(page, info, "a-detail-sop");
     await page.getByRole("link", { name: "Kembali ke Data Karyawan" }).click();
     await expect(page.getByRole("row").filter({ hasText: contoh[3].nama })).toContainText("Selesai · 7/7");
@@ -146,5 +190,10 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     await expect(page.getByRole("button", { name: "Batalkan centang Terima seragam", exact: true })).toBeVisible();
     await page.locator("[data-slot=card][aria-label=Onboarding]").evaluate((el) => el.scrollIntoView({ block: "start" }));
     await bandingP22(page, info, "a-selesai-buka", true);
+    tanpaOnboarding = true;
+    await page.getByRole("link", { name: "Kembali ke Data Karyawan" }).click();
+    await expect(kartu.getByRole("img", { name: "0 lewat 5 hari, 0 menunggu HRD, 0 menunggu karyawan" })).toBeVisible();
+    await expect(kartu.getByRole("button")).toHaveCount(0);
+    await expect(catatanSop).toHaveCount(0);
   } finally { await konteks.close(); }
 });
