@@ -18,48 +18,15 @@
 
 ## Aktivasi Staging oleh PM
 
-1. Setelah perubahan ini masuk `main`, pastikan workflow **Migrasi ssn-staging** berhasil. Workflow memasang `wallet-kirim` dengan `--no-verify-jwt` karena fungsi memeriksa rahasia pemicu sendiri. Biarkan variabel repo `WALLET_MODE` kosong atau hapus variabelnya. Deploy Staging menyalin nilai itu ke Edge, termasuk nilai kosong.
-2. Dari terminal PM, sediakan `STAGING_PROJECT_REF`, `STAGING_DB_URL`, dan `SUPABASE_ACCESS_TOKEN` melalui pengelola rahasia. Jalankan `python3 scripts/finance/pasang-wallet-staging.py` dengan `psql` 17+. Script memvalidasi ref dan alamat database terhadap Staging di repo, menonaktifkan mode Edge, dan membuat rahasia pemicu baru untuk Edge dan Vault. Koneksi database memverifikasi nama host dan sertifikat. Bila koneksi Staging memerlukan CA khusus, set `STAGING_DB_CA` ke jalur sertifikat Supabase. Jika salah satu pemasangan gagal, pertahankan mode mati dan ulangi script setelah penyebabnya diperbaiki. [Management API Supabase](https://supabase.com/docs/reference/api/v1-bulk-create-secrets)
-3. Jadwalkan jeda singkat di Staging. Selama jeda, hentikan pembayaran lain dan penggunaan **Coba lagi** oleh penguji maupun otomatisasi. Dari sesi `psql` Staging yang sama dan dibiarkan terbuka dengan `ON_ERROR_STOP` aktif, cek semua pembayaran tertunda sebelum memasukkan token. Tahan jadwalnya tanpa mengubah status atau isi pembayaran.
+Setelah cabang digabung, tunggu **Migrasi ssn-staging** hijau. Deploy memasang `wallet-kirim` dengan `--no-verify-jwt`. Variabel repo `WALLET_MODE` yang kosong disalin ke Edge sebagai `mati`. Mode nyata hanya lewat workflow manual.
 
-   ```sql
-   SELECT nomor, tanggal, total, status_wallet, wallet_coba_pada
-   FROM fin.pembayaran
-   WHERE status_wallet IN ('belum_tercatat', 'gagal') AND transaksi_wallet_id IS NULL
-   ORDER BY tanggal, nomor;
+1. PM membuka **Actions → Wallet ssn-staging → Run workflow**, pilih **main** untuk tiap aksi. Jalankan **pasang** untuk menyiapkan rahasia pemicu Edge dan Vault dari secrets GitHub yang sudah ada. Nilai rahasia tidak tampil di log. Aksi ini mengatur mode `mati`.
+2. Jalankan **tahan**, lalu **status**. Pastikan `mode=mati`, `siap_kirim=0`, `sesi_tes=true`, dan `tes_dibuat=false`. Jumlah `tertahan` menunjukkan jadwal yang disimpan secara permanen sampai aksi **pulihkan**. Jadwal tersimpan walaupun runner berhenti.
+3. Jalankan **nyalakan**. Workflow menolak bila masih ada pembayaran siap kirim, pekerja aktif, atau sesi tes belum disiapkan. Hindari deploy Staging lain sampai tes selesai karena deploy menyalin mode dari variabel repo.
+4. **Owner** menempelkan token Wallet di Pengaturan Wallet, lalu membuat satu pembayaran fiktif **TES Rp1.000** ke **Kasir**. Gunakan nama supplier contoh yang memuat kata **TES** agar masuk ke catatan pembayaran. Saat daftar Wallet selesai dimuat, hanya Kasir yang tersedia untuk dipilih dalam sesi ini. Jika nama Kasir tidak ditemukan atau muncul lebih dari sekali, tunda tes. Workflow mengizinkan kiriman untuk pembayaran pertama yang memenuhi syarat itu. Pembayaran lain tetap ditahan, termasuk yang baru masuk atau dijadwalkan ulang saat sesi tes.
+5. PM memeriksa hasil di Laporan Pembayaran dan mencocokkannya dengan satu record pengeluaran Rp1.000 di Kasir. Jika hasil belum pasti, segera jalankan **matikan** dan periksa Wallet sebelum mengambil tindakan lanjutan. Setelah tes, jalankan **matikan**, cek **status** sampai mode mati dan pekerja tidak aktif, lalu jalankan **pulihkan**. Aksi ini mengembalikan jadwal yang ditahan. Biarkan variabel repo kosong agar deploy berikutnya memakai mode mati.
 
-   BEGIN;
-   DO $$
-   BEGIN
-     IF EXISTS (SELECT FROM fin.pengaturan_wallet WHERE pekerja_sampai > now()) THEN
-       RAISE EXCEPTION 'Masih ada pekerja Wallet aktif. Tunggu sebelum menahan antrean.';
-     END IF;
-   END
-   $$;
-   CREATE TEMP TABLE jadwal_wallet_sebelum_tes AS
-   SELECT id, wallet_coba_pada FROM fin.pembayaran
-   WHERE status_wallet = 'belum_tercatat' AND transaksi_wallet_id IS NULL;
-   UPDATE fin.pembayaran p SET wallet_coba_pada = 'infinity'
-   FROM jadwal_wallet_sebelum_tes j WHERE p.id = j.id;
-   SELECT count(*) AS siap_kirim FROM fin.pembayaran
-   WHERE status_wallet = 'belum_tercatat' AND transaksi_wallet_id IS NULL
-     AND wallet_coba_pada <= now();
-   COMMIT;
-   ```
-
-   Pastikan `siap_kirim = 0`. Baris **Gagal** tidak dikirim otomatis. Pastikan juga tidak ada pengiriman lama yang masih berjalan. Jika jeda pembayaran tidak bisa dijamin, tunda aktivasi.
-4. PM boleh mengaktifkan Edge Staging sementara dengan `pnpm exec supabase secrets set WALLET_MODE=nyata --remote="$STAGING_PROJECT_REF" --yes`. Pastikan ref itu milik Staging. Biarkan variabel repo kosong agar deploy berikutnya kembali mati. Hindari deploy bersamaan selama tes. Setelah Owner menyambungkan Wallet dan daftar akun tersinkron, izinkan akun **Kasir**. Simpan tepat satu pembayaran **TES Rp1.000** lewat alur normal. Pastikan satu-satunya pembayaran yang boleh dikirim adalah TES dan nomor di Laporan cocok dengan satu record pengeluaran Rp1.000 di Kasir. Jika status Gagal atau hasil belum pasti, hentikan tes dan periksa Wallet sebelum tindakan lanjutan.
-5. Set mode Edge kembali kosong dengan `pnpm exec supabase secrets set WALLET_MODE= --remote="$STAGING_PROJECT_REF" --yes`. Pastikan variabel repo tetap kosong dan pengiriman yang sedang berjalan sudah selesai. Baru pulihkan jadwal lama dari sesi `psql` yang sama, lalu akhiri jeda pembayaran.
-
-   ```sql
-   UPDATE fin.pembayaran p SET wallet_coba_pada = j.wallet_coba_pada
-   FROM jadwal_wallet_sebelum_tes j
-   WHERE p.id = j.id AND p.status_wallet = 'belum_tercatat'
-     AND p.transaksi_wallet_id IS NULL AND p.wallet_coba_pada = 'infinity';
-   DROP TABLE jadwal_wallet_sebelum_tes;
-   ```
-
-   Jika sesi `psql` terputus, pembayaran yang ditahan tetap tertahan. Biarkan mode mati dan tinjau jadwal per pembayaran sebelum memulihkannya.
+Workflow menolak ref proyek di luar pengaturan Staging repo. Status membaca pengenal mode dari daftar rahasia Edge dan hanya mencetak mode, jumlah, serta penanda sesi/pekerja. Jika mode dilaporkan **tidak diketahui**, jalankan **matikan** sebelum tindakan lain. [Management API untuk daftar rahasia](https://supabase.com/docs/reference/api/v1-list-all-secrets)
 
 ## Layar
 

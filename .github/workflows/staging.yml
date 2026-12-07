@@ -91,8 +91,9 @@ jobs:
             *) echo "::error::NOTA_AI_MODE harus contoh atau asli." >&2; exit 1 ;;
           esac
           case "$WALLET_MODE" in
-            ""|tiruan|nyata) ;;
-            *) echo "::error::WALLET_MODE harus kosong, tiruan, atau nyata." >&2; exit 1 ;;
+            "") WALLET_MODE=mati ;;
+            mati|tiruan) ;;
+            *) echo "::error::Mode nyata hanya boleh lewat workflow Wallet ssn-staging." >&2; exit 1 ;;
           esac
           pnpm exec supabase secrets set "WALLET_MODE=$WALLET_MODE" --remote="$STAGING_PROJECT_REF" --yes
           node scripts/supabase/siapkan-fungsi.mjs

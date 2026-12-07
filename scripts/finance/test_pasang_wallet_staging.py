@@ -25,7 +25,7 @@ class PasangWallet(unittest.TestCase):
             {"STAGING_DB_URL": DB.replace("/postgres?", ":6543/postgres?")},
         ):
             with self.subTest(ubah=ubah), patch.dict(pasang.os.environ, ENV | ubah, clear=True), \
-                    patch.object(pasang.sys, "argv", ["skrip"]), patch.object(pasang, "pasang_edge") as edge, \
+                    patch.object(pasang.sys, "argv", ["skrip", "pasang"]), patch.object(pasang, "pasang_edge") as edge, \
                     patch.object(pasang, "pasang_vault") as vault:
                 with self.assertRaises(SystemExit):
                     pasang.main()
@@ -34,14 +34,14 @@ class PasangWallet(unittest.TestCase):
 
     def test_edge_dan_vault_menerima_rahasia_yang_sama_tanpa_tampil_di_output(self):
         cetak = io.StringIO()
-        with patch.dict(pasang.os.environ, ENV, clear=True), patch.object(pasang.sys, "argv", ["skrip"]), \
+        with patch.dict(pasang.os.environ, ENV, clear=True), patch.object(pasang.sys, "argv", ["skrip", "pasang"]), \
                 patch.object(pasang, "build_opener") as http, patch.object(pasang.subprocess, "run") as psql, \
                 contextlib.redirect_stdout(cetak):
             pasang.main()
         request = http.return_value.open.call_args.args[0]
         self.assertEqual(request.full_url, f"https://api.supabase.com/v1/projects/{REF}/secrets")
         edge = {r["name"]: r["value"] for r in json.loads(request.data)}
-        self.assertEqual(edge["WALLET_MODE"], "")
+        self.assertEqual(edge["WALLET_MODE"], "mati")
         self.assertEqual(edge["WALLET_APP_URL"], pasang.STAGING["auth"]["site_url"])
         pemicu = edge["WALLET_CRON_SECRET"]
         self.assertGreaterEqual(len(pemicu), 43)
@@ -55,13 +55,48 @@ class PasangWallet(unittest.TestCase):
         self.assertNotIn(pemicu, cetak.getvalue())
 
     def test_status_gagal_tidak_membocorkan_detail(self):
-        with patch.dict(pasang.os.environ, ENV, clear=True), patch.object(pasang.sys, "argv", ["skrip"]), \
+        with patch.dict(pasang.os.environ, ENV, clear=True), patch.object(pasang.sys, "argv", ["skrip", "pasang"]), \
                 patch.object(pasang, "pasang_edge", side_effect=OSError("isi-rahasia-contoh")), \
                 patch.object(pasang, "pasang_vault") as vault:
-            with self.assertRaisesRegex(SystemExit, "^Pemasangan Edge Staging gagal") as galat:
+            with self.assertRaisesRegex(SystemExit, "^Aksi pasang gagal") as galat:
                 pasang.main()
             self.assertNotIn("isi-rahasia-contoh", str(galat.exception))
             vault.assert_not_called()
+
+
+    def test_nyalakan_memerlukan_sesi_tahan_dan_nol_siap_kirim(self):
+        daftar = {"WALLET_MODE": pasang.hashlib.sha256(b"mati").hexdigest(),
+                  "WALLET_CRON_SECRET": "digest-contoh", "WALLET_APP_URL": "digest-aplikasi"}
+        status = {"sesi_tes": True, "siap_kirim": 0, "pekerja_aktif": False, "tes_dibuat": False}
+        for perubahan in ({"siap_kirim": 1}, {"sesi_tes": False}, {"tes_dibuat": True}, {"pekerja_aktif": True}):
+            with patch.object(pasang, "rahasia_edge", return_value=daftar) as edge, \
+                    patch.object(pasang, "psql", return_value=json.dumps(status | perubahan)):
+                with self.assertRaises(SystemExit):
+                    pasang.jalankan("nyalakan", REF, "uji", {})
+                edge.assert_called_once_with(REF, "uji")
+        with patch.object(pasang, "rahasia_edge", return_value=daftar) as edge, \
+                patch.object(pasang, "psql", side_effect=[json.dumps(status), "digest-contoh"]), \
+                contextlib.redirect_stdout(io.StringIO()):
+            pasang.jalankan("nyalakan", REF, "uji", {})
+        edge.assert_called_with(REF, "uji", {"WALLET_MODE": "nyata"})
+
+    def test_status_hanya_menampilkan_mode_dan_ringkasan_antrean(self):
+        cetak = io.StringIO()
+        with patch.object(pasang, "rahasia_edge", return_value={
+            "WALLET_MODE": pasang.hashlib.sha256(b"nyata").hexdigest(), "WALLET_CRON_SECRET": "digest-contoh",
+        }), patch.object(pasang, "psql", return_value='{"siap_kirim": 0, "tertahan": 2}'), contextlib.redirect_stdout(cetak):
+            pasang.jalankan("status", REF, "uji", {})
+        self.assertEqual(json.loads(cetak.getvalue()), {"mode": "nyata", "siap_kirim": 0, "tertahan": 2})
+
+    def test_pulihkan_ditolak_jika_mode_aktif_dan_matikan_tanpa_koneksi_db(self):
+        with patch.object(pasang, "rahasia_edge", return_value={
+            "WALLET_MODE": pasang.hashlib.sha256(b"nyata").hexdigest(),
+        }) as edge, patch.object(pasang, "psql") as db, contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaisesRegex(SystemExit, "Matikan mode"):
+                pasang.jalankan("pulihkan", REF, "uji", {})
+            pasang.jalankan("matikan", REF, "uji", {})
+        db.assert_not_called()
+        edge.assert_called_with(REF, "uji", {"WALLET_MODE": "mati"})
 
 
 if __name__ == "__main__":
