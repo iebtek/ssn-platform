@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **CI P14c-5 `47779046619` merah** (3 tes chromium-1280: p14c-1, p14z, p7f). C#3 dilanjutkan; tes Wallet TES tertunda sampai hijau dan digabung.
+>
 > **P14c-6 selesai `e27b8fc`**, CI `47787773053` berjalan, menunggu uji Owner di pratinjau. Terbuka: (1) keputusan Owner soal total nota beda → Perlu cek harga (belum ada di PRD §5.2), (2) PRD §5.1–5.2 ditulis PM setelah itu, (3) BUG-7 tabel Barang di nota di HP.
 >
 > **7 Des sore:** BUG-6 digabung (`f230b72`, CI `47780450443` hijau, OK Owner). P14c-5 (membawa P14c-4/BUG-2..5) menunggu CI `47779046619`. P14c-6 (kata di Cek harga, mockup v4 di-ACC) dikerjakan C#2. P18 (kartu papan) selesai `d85b9a3`, tinjauan PM lulus, menunggu CI `47786896914`; C#1 siaga.
