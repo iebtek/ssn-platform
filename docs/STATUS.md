@@ -6,6 +6,8 @@
 
 ## 7 Des — Finance P14c
 
+- **P14c-4 selesai C#1** (`cbac314`, 63 Playwright, pratinjau codex-p14c-4-stag aktif; unduhan PDF pertama ±458 kB), menunggu uji Owner. CI `47768356343` (Wallet Staging) juga lewat 35 mnt; CI P14c-4 `47773108736` dihentikan PM. Urutan: P17c hijau → gabung → bawa `main` ke `codex/p14c-3-staging` dan `codex/p14c-4` → CI ulang.
+
 - CI `main` `47766202749` (P14c-3) dibatalkan karena lewat 35 mnt, bukan tes gagal. C#2 **P17c** (`a5003a1`): batas job laptop 55 mnt, browser 45 mnt, cakupan tetap; menit GitHub terpakai 336/1.500. CI cabang dijalankan PM. C#1: P14c-4 tinggal bukti PDF (PDF.js diizinkan PM, dimuat hanya saat dibuka).
 
 - C#3 push workflow manual **Wallet ssn-staging** (`b7138c6`, 1.689 tes SQL lokal), CI `47768356343`. Setelah hijau: gabung (tanpa `apps/`), lalu jalankan aksi `status` dulu (baca saja) untuk membuktikan sambungan database dari workflow, termasuk verifikasi sertifikat TLS.
