@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **7 Des malam: simpan token Wallet diperbaiki** (`10e0b62`, CI cabang `47831164906` hijau, Migrasi Staging `47836473758` sukses). Penyebab: pengaman database `safeupdate` menolak ubah-semua-baris dari aplikasi; dugaan sisa token lama tidak terbukti. Belum dicoba di Staging. Wallet mode **mati**; `nyalakan` ditolak pemeriksa izin otomatis, menunggu Owner. P20b (tanda cek PM 35/60 menit) ikut digabung; pemeriksa berkala kini tiap 30 menit.
+>
 > **P20 digabung** (CI `47820546796` hijau). Wallet Staging: pasang/tahan/status sukses (mode mati). Menunggu aba-aba Owner untuk `nyalakan` (tes TES).
 >
 > **CA TLS Wallet digabung** (CI `47818655616` hijau). Menunggu Owner menambah secret GitHub `STAGING_DB_CA`, lalu `pasang` diulang. Pemeriksa mandiri 7 mnt aktif.
