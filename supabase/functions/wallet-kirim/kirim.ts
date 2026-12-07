@@ -6,6 +6,7 @@ export type Bayar = {
   total: number;
   waktu: string;
   catatan: string;
+  catatan_lama?: string | null;
   cocokkan: boolean;
   boleh_post: boolean;
 };
@@ -132,25 +133,28 @@ export async function kerjakanWallet(
     }
   }
 
-  if (bayar.cocokkan) {
+  if (bayar.cocokkan || bayar.catatan_lama) {
     const waktu = Date.parse(bayar.waktu);
     try {
-      const params = new URLSearchParams({
-        accountId: bayar.akun, amount: "eq." + -bayar.total, note: "eq." + bayar.catatan,
-      });
-      params.append("recordDate", "gte." + new Date(waktu - rentang).toISOString());
-      params.append("recordDate", "lte." + new Date(waktu + rentang).toISOString());
-      const daftar = await bacaDaftar((q) => panggil("records", q), "records", params);
       const cocok = new Set<string>();
-      for (const row of daftar.hasil) {
-        if (!teks(row.id) || !teks(row.accountId) || !teks(row.recordDate) || !benarObjek(row.amount)
-          || typeof row.amount.value !== "number" || !teks(row.amount.currencyCode)) throw new MasalahWallet();
-        if (row.accountId === bayar.akun && row.amount.value === -bayar.total && row.amount.currencyCode === "IDR"
-          && Number.isFinite(Date.parse(row.recordDate)) && Math.abs(Date.parse(row.recordDate) - waktu) <= rentang
-          && row.note === bayar.catatan) cocok.add(row.id);
+      const catatan = bayar.catatan_lama && bayar.catatan_lama !== bayar.catatan
+        ? [bayar.catatan_lama, bayar.catatan] : [bayar.catatan];
+      for (const note of catatan) {
+        const params = new URLSearchParams({ accountId: bayar.akun, amount: "eq." + -bayar.total, note: "eq." + note });
+        params.append("recordDate", "gte." + new Date(waktu - rentang).toISOString());
+        params.append("recordDate", "lte." + new Date(waktu + rentang).toISOString());
+        const daftar = await bacaDaftar((q) => panggil("records", q), "records", params);
+        if (daftar.sinkron) throw new MasalahWallet();
+        for (const row of daftar.hasil) {
+          if (!teks(row.id) || !teks(row.accountId) || !teks(row.recordDate) || !benarObjek(row.amount)
+            || typeof row.amount.value !== "number" || !teks(row.amount.currencyCode)) throw new MasalahWallet();
+          if (row.accountId === bayar.akun && row.amount.value === -bayar.total && row.amount.currencyCode === "IDR"
+            && Number.isFinite(Date.parse(row.recordDate)) && Math.abs(Date.parse(row.recordDate) - waktu) <= rentang
+            && row.note === note) cocok.add(row.id);
+        }
+        if (cocok.size > 1) throw new MasalahWallet();
       }
-      if (cocok.size === 1 && !daftar.sinkron) return hasil({ hasil: "tercatat", id_wallet: [...cocok][0] });
-      if (cocok.size > 1 || daftar.sinkron) throw new MasalahWallet();
+      if (cocok.size === 1) return hasil({ hasil: "tercatat", id_wallet: [...cocok][0] });
     } catch (error) {
       const status = kodeGalat(error);
       if (status === 401 || status === 403) return hasil({ hasil: "terputus", cocokkan: true });
