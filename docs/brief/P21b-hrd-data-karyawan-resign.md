@@ -32,3 +32,6 @@
 1. Pengecualian penjaga akses untuk `/head-office/pengguna/` dikerjakan P21a. P21b cukup membuat halaman pengalihannya.
 2. Pencabutan akses setelah tanggal keluar, dan pemulihan saat Aktifkan kembali, berlaku untuk **semua peran** yang terhubung ke karyawan. Perlindungan Owner terakhir tetap (resign Owner terakhir ditolak dengan pesan jelas).
 3. P21a juga mengubah pemeriksaan akses di database dengan migrasi `202612080001xx`, yang berjalan **sebelum** migrasimu. Jangan menimpa perubahannya: cek `origin/codex/p21a` sebelum mendefinisikan ulang fungsi akses. Bila fungsi yang sama harus diubah, dasarkan pada versi P21a dan sebut nama fungsinya di laporan.
+
+## Cek PM saat tinjauan
+- Setelah Hubungkan akun disetujui, Gmail lama yang punya peran pengelola harus muncul sebagai baris "Akun pengelola" dan bisa dicabut Owner (Owner 8 Des).
