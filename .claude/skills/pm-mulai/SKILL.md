@@ -51,3 +51,6 @@ Akhiri dengan "Balas dengan nomor dan huruf, mis. 1 A, 2 B", daftar pertanyaan, 
 - Jangan bertanya ke Owner untuk hal teknis yang sudah tercakup brief. Bertanya untuk hal seperti itu memperlambat kerja.
 - Bila Owner mengubah cara kerja PM, atau PM menemukan kelalaiannya sendiri yang butuh kebiasaan baru, perbarui pada giliran itu juga bagian "Aturan inti PM" di `CLAUDE.md`, skill ini, dan berkas memori terkait. Lalu sebutkan berkas yang diubah.
 - Bila pemeriksa izin otomatis menolak suatu tindakan, jelaskan ke Owner tindakan apa yang ditolak dan alasannya. Jangan mengakali penolakan itu.
+
+
+**Pemantauan (Owner 7 Des, grill):** (1) pemantau agent/CI hanya lewat `run_in_background` langsung, tanpa `&`/`nohup`; (2) selain itu pasang pemeriksa mandiri CronCreate tiap 7 mnt (tidak bergantung notifikasi), lapor hanya bila ada perubahan, satu baris 'masih menunggu' tiap ±30 mnt, dihapus saat semua selesai dan Owner sudah dilapori; (3) tiap laporan diakhiri tabel C#1/C#2/C#3, CI berjalan, langkah berikutnya, yang ditunggu dari Owner; (4) tulis jam cek ke /tmp/ssn-pantau/pm-cek.txt untuk panel. Cron hanya hidup selama sesi terbuka.

@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **CA TLS Wallet digabung** (CI `47818655616` hijau). Menunggu Owner menambah secret GitHub `STAGING_DB_CA`, lalu `pasang` diulang. Pemeriksa mandiri 7 mnt aktif.
+>
 > **P19 dan diagnosa Wallet digabung** (CI hijau). CI main + Migrasi Staging P14c-6 hijau. Berikutnya: jalankan ulang Wallet `pasang` untuk melihat tahap gagal.
 >
 > **P14c-6 OK Owner dan digabung** (`4560578`, CI cabang `47799929678` hijau). Menunggu CI main `47808896491` dan Migrasi Staging `47808896563` (migrasi aturan Alasan). Wallet Staging: `pasang/tahan/status` gagal, C#3 mendiagnosa di `codex/p14c-3-diagnosa`.
