@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **Wallet ditahan (Owner 7 Des):** sinkron pembayaran ke Wallet selesai dan lolos tes tiruan di Staging, satu tes nyata berhasil. Tes nyata kedua dan persiapan Prod ditunda, dikerjakan bersamaan saat naik ke Prod (lihat `docs/backlog.md`). Wallet Staging mati, token diputus. Semua agent menganggur.
+>
 > **PRD Finance §5.1–5.2 diperbarui PM** (aturan Cek harga P14c-6: total nota beda memicu Perlu cek harga, tampilan selisih, Alasan wajib). Wallet Staging terputus bersih (token tidak tersimpan), mode mati; tes Wallet nyata P14c-3 selesai dan dibersihkan Owner. Semua agent menganggur, tidak ada tugas siap.
 >
 > **7 Des malam: BUG-7 dan BUG-8 digabung** (`2fea26e`, CI main `47860115313` dan Migrasi Staging `47860115226` hijau; BUG-7 OK Owner di HP). Tes Wallet nyata P14c-3 berhasil, Wallet Staging mode mati. Sisa Owner: hapus record TES di Wallet dan klik Putuskan di Pengaturan Wallet Staging. Terbuka: PRD §5.1–5.2 (aturan P14c-6) belum ditulis PM. Semua agent menganggur.
