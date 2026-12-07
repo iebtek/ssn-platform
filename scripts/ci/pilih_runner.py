@@ -8,12 +8,8 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 
+# Ambang penggunaan Actions yang dilaporkan untuk bulan UTC berjalan.
 BATAS_MENIT = 1500
-# 192 percobaan CI per 7 hari, dibulatkan menjadi 855 pemanggilan satu menit per 31 hari.
-CADANGAN_PEMILIH = 855
-# Pemilih 3, check 35, empat job 24, laporan 5, dan 8 menit untuk pembulatan/cleanup.
-CADANGAN_HOSTED = 147
-CADANGAN_BUKTI_HOSTED = 36
 LABEL_LAPTOP = {"self-hosted", "macos", "arm64", "ssn"}
 STATUS_AKTIF = ("queued", "in_progress")
 WORKFLOWS = {".github/workflows/ci.yml", ".github/workflows/staging.yml"}
@@ -66,10 +62,9 @@ def menit_actions(get, owner, sekarang):
 
 
 def antrean_laptop(get, repo, run_id):
-    """Hitung run laptop dan run lain yang bisa masih memakai jatah hosted."""
+    """Hitung run CI/Migrasi yang memiliki job laptop aktif."""
     run_laptop = {status: set() for status in STATUS_AKTIF}
     dilihat = {run_id}
-    hosted = set()
     for status in STATUS_AKTIF:
         for run in daftar(get, f"{repo}/actions/runs", "workflow_runs", status=status):
             id_lain = run["id"]
@@ -80,10 +75,7 @@ def antrean_laptop(get, repo, run_id):
                 labels = {label.casefold() for label in job["labels"]}
                 if job["status"] in run_laptop and LABEL_LAPTOP.issubset(labels):
                     run_laptop[job["status"]].add(id_lain)
-                # Pemilih atau job hosted yang sudah mulai bisa belum tercatat di billing.
-                if "ubuntu-24.04" in labels and job.get("conclusion") != "skipped":
-                    hosted.add(id_lain)
-    return len(run_laptop["queued"]), len(run_laptop["in_progress"]), len(hosted)
+    return len(run_laptop["queued"]), len(run_laptop["in_progress"])
 
 
 def galat_api(bagian, error):
@@ -92,7 +84,7 @@ def galat_api(bagian, error):
     return f"API {bagian}, {status}"
 
 
-def pilih_runner(get, repository, run_id, ci_runner, sekarang, cadangan_di_github=False):
+def pilih_runner(get, repository, run_id, ci_runner, sekarang):
     if ci_runner == "github":
         return "github", ["Pemaksaan Ubuntu lewat CI_RUNNER.", "Menit Actions bulan ini: tidak diperiksa (override)."]
     owner, _ = repository.split("/")
@@ -100,10 +92,10 @@ def pilih_runner(get, repository, run_id, ci_runner, sekarang, cadangan_di_githu
     try:
         menit = menit_actions(get, owner, sekarang)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError) as error:
-        return "laptop", ["Menit Actions bulan ini: tidak tersedia (" + galat_api("billing", error) + ")."]
+        return "laptop", ["Pilih laptop karena menit Actions bulan ini tidak tersedia (" + galat_api("billing", error) + ")."]
     ringkasan = [f"Menit Actions bulan ini (UTC): {menit:g} / {BATAS_MENIT}."]
     if menit >= BATAS_MENIT:
-        return "laptop", ringkasan + ["Batas menit tercapai."]
+        return "laptop", ringkasan + ["Pilih laptop karena batas menit tercapai."]
     try:
         kosong = 0
         for runner in daftar(get, f"{repo}/actions/runners", "runners"):
@@ -111,18 +103,14 @@ def pilih_runner(get, repository, run_id, ci_runner, sekarang, cadangan_di_githu
                 if type(runner["busy"]) is not bool or runner["status"] not in ("online", "offline"):
                     raise ValueError("Status runner tidak valid")
                 kosong += runner["status"] == "online" and not runner["busy"]
-        antre, jalan, hosted = antrean_laptop(get, repo, run_id)
+        antre, jalan = antrean_laptop(get, repo, run_id)
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
-        return "laptop", ringkasan + ["Tidak tersedia: " + galat_api("runner/antrean", error) + "."]
+        return "laptop", ringkasan + ["Pilih laptop karena status runner atau antrean tidak tersedia (" + galat_api("runner/antrean", error) + ")."]
     ringkasan.append(f"Laptop tersedia: {kosong}. Run CI/Migrasi antre: {antre}, jalan: {jalan}.")
     if kosong and not antre:
-        return "laptop", ringkasan
-    per_run = CADANGAN_HOSTED + (CADANGAN_BUKTI_HOSTED if cadangan_di_github else 0)
-    cadangan = CADANGAN_PEMILIH + per_run * (hosted + 1)
-    ringkasan.append(f"Cadangan menit: {cadangan} ({hosted} run hosted lain masih aktif).")
-    if menit + cadangan > BATAS_MENIT:
-        return "laptop", ringkasan + ["Sisa menit belum cukup untuk satu run hosted lagi."]
-    return "github", ringkasan
+        return "laptop", ringkasan + ["Pilih laptop karena ada runner kosong dan tidak ada antrean."]
+    alasan = "ada antrean laptop" if antre else "tidak ada runner laptop yang kosong"
+    return "github", ringkasan + [f"Pilih GitHub karena {alasan} dan pemakaian masih di bawah batas."]
 
 
 if __name__ == "__main__":
@@ -131,11 +119,11 @@ if __name__ == "__main__":
     if token or override == "github":
         runner, ringkasan = pilih_runner(
             github_api(token), os.environ["GITHUB_REPOSITORY"], int(os.environ["GITHUB_RUN_ID"]),
-            override, datetime.now(timezone.utc), os.environ.get("CADANGAN_RUNNER") == "github",
+            override, datetime.now(timezone.utc),
         )
     else:
         runner = "laptop"
-        ringkasan = ["Menit Actions bulan ini: tidak tersedia (RUNNER_STATUS_TOKEN belum dipasang)."]
+        ringkasan = ["Pilih laptop karena menit Actions bulan ini tidak tersedia (RUNNER_STATUS_TOKEN belum dipasang)."]
     catatan = "\n".join([f"Runner: {runner}", *ringkasan])
     print(catatan)
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
