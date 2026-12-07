@@ -649,11 +649,11 @@ def tugas_prod():
         return {}
 
 
-def tautan(teks, path, *, web=False):
+def tautan(teks, path, *, web=False, garis_bawah=False):
     """Teks yang bisa di-Cmd+klik di Terminal (OSC 8) untuk membuka berkas."""
     from urllib.parse import quote
     alamat = path if web else "file://" + quote(path)
-    gaya = BIRU + "\033[4m" if web else TAUTAN
+    gaya = BIRU + "\033[4m" if web else "\033[4m" if garis_bawah else TAUTAN
     return f"\033]8;;{alamat}\033\\{gaya}{teks}{R}\033]8;;\033\\"
 
 
@@ -747,7 +747,7 @@ def commit_gabung(kode, log):
     return next((sha for sha, judul in log if re.search(pola, judul, re.I)), None)
 
 
-def status_tugas(t, agen, runner_kerja, biasa, W=80, *, ok=(), prod=None, lokal=None):
+def status_tugas(t, agen, runner_kerja, biasa, W=80, *, ok=(), prod=None, lokal=None, bukti_push=""):
     """Tahap, keterangan, agent, dan data giliran untuk panel dan papan.
 
     Dengan data lokal, jalur ini hanya memakai git lokal dan indikator yang
@@ -757,7 +757,7 @@ def status_tugas(t, agen, runner_kerja, biasa, W=80, *, ok=(), prod=None, lokal=
     cab = a.get("cabang") if a else None
     cab = cab or "codex/" + t["kode"].lower()
     jeda = 5 if lokal is not None else 30
-    kepala = sekali("rev:" + cab, jeda, lambda: sh("git", "-C", REPO, "rev-parse", "-q", "--verify", "origin/" + cab))
+    kepala = bukti_push or sekali("rev:" + cab, jeda, lambda: sh("git", "-C", REPO, "rev-parse", "-q", "--verify", "origin/" + cab))
     log = lokal["log"] if lokal is not None else log_main()
     gabung = commit_gabung(t["kode"], log)
     nama_a = a["agent"] if a else "–"
@@ -790,7 +790,7 @@ def status_tugas(t, agen, runner_kerja, biasa, W=80, *, ok=(), prod=None, lokal=
     if lokal is not None and kode_a in ("tanya", "habis"):
         st["Agent"] = ("⏸", MERAH if kode_a == "habis" else KUNING)
     if "Agent" not in st:
-        st["Agent"] = ("✓", HIJAU) if (gabung or (kepala and kode_a in ("selesai", "diam"))) else ("○", D)
+        st["Agent"] = ("✓", HIJAU) if (gabung or bukti_push or (kepala and kode_a in ("selesai", "diam"))) else ("○", D)
     # Push
     if gabung:
         st["Push"] = ("✓", HIJAU)
@@ -964,16 +964,16 @@ def kotak_agent(nama, tugas, a, keadaan_agent, agen, kerja, biasa, ok, prod, W):
     if kode == "kerja":
         status = f"{KUNING}● working{R}"
     chat = label_chat(a.get("chat"), min(20, ruang // 3))
-    isi = [pasangan(status, chat, ruang), ""]
+    isi = [pasangan(status, chat, ruang)]
     if tugas:
         judul = textwrap.wrap(teks_panel(tugas["kode"] + " " + tugas["judul"]), ruang)
         nama_tugas = [pas(baris, ruang).rstrip() for baris in (judul[:1] + [" ".join(judul[1:])])]
         if tugas.get("path"):
             nama_tugas = [tautan(baris, tugas["path"]) for baris in nama_tugas if baris]
-        isi += (nama_tugas + [""])[:2] + [""]
+        isi += (nama_tugas + [""])[:2]
         tahap_tugas, kegiatan, _, _ = status_tugas(tugas, agen, kerja, biasa, ruang, ok=ok, prod=prod)
         tahap_tugas = tahap_tugas.replace("Agent", "Agt").replace("Push", "Psh")
-        isi += ["  ".join(tahap_tugas.split()), ""]
+        isi += ["  ".join(tahap_tugas.split())]
         ringkas = kegiatan.splitlines()
         if len(ringkas) > 3:
             ringkas = [ringkas[0], *ringkas[-2:]]
@@ -984,7 +984,7 @@ def kotak_agent(nama, tugas, a, keadaan_agent, agen, kerja, biasa, ok, prod, W):
     effort = teks_panel(k.get("effort"))
     info = model + ("·" + ({"low": "L", "medium": "M", "high": "H"}.get(effort, effort)) if model and effort else "")
     ekor = f" {pas(info, 26).rstrip()} " if info else ""
-    return kotak(nama, isi, W, 10, ekor)
+    return kotak(nama, isi, W, 7, ekor)
 
 
 def ci_penuh(W, snapshot, biasa, kini):
@@ -1048,26 +1048,106 @@ def kecil_penuh(teks):
     return D + teks + R
 
 
-def giliran_owner(brief, agen, ok, prod):
-    log = log_main()
-    main = ci_main()
-    migrasi = [r for r in migrasi_staging() if r["status"] == "completed" and r["conclusion"] == "success"]
-    hasil = []
+def cabang_ongoing():
+    """Cabang dengan pekerjaan yang belum termuat di main, dalam satu pembacaan Git."""
+    def ambil():
+        out = sh("git", "-C", REPO, "for-each-ref", "--no-merged=origin/main",
+                 "--format=%(refname:strip=3) %(objectname) %(committerdate:unix)", "refs/remotes/origin/codex/")
+        hasil = {}
+        for baris in out.splitlines():
+            bagian = baris.split()
+            if len(bagian) == 3 and bagian[2].isdigit():
+                hasil[bagian[0]] = (bagian[1], int(bagian[2]))
+        return hasil
+    return sekali("cabang-ongoing", 30, ambil) or {}
+
+
+def modul_ongoing(t, metadata):
+    pilihan = teks_panel(metadata.get("modul"))
+    if not pilihan and t.get("path"):
+        def modul_brief():
+            with open(t["path"], encoding="utf-8") as berkas:
+                isi = berkas.read()
+            tanda = re.search(r"\bModul +(Finance|HRD|CK|Platform)\b", isi, re.I)
+            if tanda:
+                return tanda[1]
+            tautan_modul = re.findall(r"(?:docs/|(?:\.\./)+)modul/([\w-]+)/", isi)
+            return max(dict.fromkeys(tautan_modul), key=tautan_modul.count) if tautan_modul else ""
+        pilihan = sekali("modul-ongoing:" + t["path"], 30, modul_brief) or ""
+    return {"produksi-ck": "CK", "ck": "CK", "hrd": "HRD", "finance": "Finance",
+            "platform/alat pm": "Platform", "platform": "Platform", "alat pm": "Platform"}.get(
+                pilihan.casefold(), pilihan or "—")
+
+
+def kotak_ongoing(W, kini, papan, agen, brief, ok, prod, kerja, biasa):
+    ruang = W - 4
+    lebar_kode, lebar_judul, lebar_modul, lebar_agent, lebar_tahap, lebar_umur = 10, ruang // 4, 12, 6, 37, 9
+    lebar_ket = ruang - sum((lebar_kode, lebar_judul, lebar_modul, lebar_agent, lebar_tahap, lebar_umur)) - 6
+
+    calon = {}
     for t in brief:
-        kode = t["kode"]
-        if kode.lower() in ok or kode.lower() in prod:
+        calon.setdefault(t["kode"].lower(), t)
+    aktif = {k.lower(): (k, a) for k, a in agen.items()}
+    for k, (kode, a) in aktif.items():
+        calon.setdefault(k, dict(kode=kode, judul=teks_panel(a.get("judul")), path=None))
+
+    log = log_main()
+    cabang = cabang_ongoing()
+    metadata = {t["kode"].lower(): t for bagian in ("todo", "blocked") for t in daftar_papan(papan, bagian)}
+    hasil = []
+    for k, t in calon.items():
+        if k in ok or prod.get(k, {}).get("dites") is True:
             continue
+        kode, agent = aktif.get(k, (t["kode"], {}))
+        nama_cabang = agent.get("cabang", "codex/" + k)
+        sha, sejak = cabang.get(nama_cabang, ("", 0))
         gabung = commit_gabung(kode, log)
-        if not gabung:
+        if not (agent or sha or gabung):
             continue
-        run = ci_main_gabungan(gabung, main)
-        if not run or simbol_run(run) != "✅" or not any(leluhur(gabung, r["headSha"]) for r in migrasi):
+        tahapan, ket, _, data = status_tugas(dict(t, kode=kode), agen, kerja, biasa, 44,
+                                             ok=ok, prod=prod, bukti_push=sha)
+        status = data["tahap"]
+        if status["Agent"][0] == "○" or (status["Agent"][0] == "⏸" and data["mulai"] is None and not sha):
             continue
-        cabang = agen.get(kode, {}).get("cabang", "codex/" + kode.lower()).casefold()
-        if re.fullmatch(r"codex/[a-z0-9][a-z0-9-]*", cabang):
-            url = "https://" + cabang.replace("/", "-") + "-stag.sngroup.workers.dev"
-            hasil.append((kode, url))
-    return hasil
+        giliran = data["giliran"] == "Owner"
+        gagal = any(simbol == "✗" for simbol, _ in status.values()) or data["agent"] == "habis"
+        hasil.append((0 if giliran else 2 if gagal else 1, t, agent, nama_cabang, tahapan,
+                      ket.splitlines()[0], data["mulai"] or sejak, gabung))
+
+    hasil.sort(key=lambda x: x[0])
+    if not hasil:
+        return kotak("ONGOING TASK", [kecil_penuh("No open tasks")], W, 1, " 0 berjalan ")
+    isi = [kecil_penuh(" ".join((
+        pas("Tugas", lebar_kode + lebar_judul + 1), pas("Modul", lebar_modul),
+        pas("Agent", lebar_agent), pas("Tahap", lebar_tahap), pas("Keterangan", lebar_ket),
+        "Lama".rjust(lebar_umur),
+    )))]
+    for urut, t, agent, nama_cabang, tahap, ket, sejak, gabung in hasil[:8]:
+        kode = t["kode"]
+        judul = pas(teks_panel(t["judul"]), lebar_judul).rstrip()
+        ruang_judul = lebar_judul - lebar(judul)
+        judul = tautan(judul, t["path"], garis_bawah=True) if t.get("path") and judul else judul
+        chip = label_chat(modul_ongoing(t, agent if agent.get("modul") else metadata.get(kode.lower(), {})),
+                          lebar_modul - 2)
+        link = ""
+        if urut == 0 and kode.lower() not in prod and re.fullmatch(r"codex/[a-z0-9][a-z0-9-]*", nama_cabang):
+            url = "https://" + nama_cabang.replace("/", "-") + "-stag.sngroup.workers.dev"
+            link = " " + tautan("stag link", url, web=True)
+        warna = ORANYE if urut == 0 else MERAH if urut == 2 else KUNING
+        ringkas = warna + pas(ANSI.sub("", ket), lebar_ket - lebar(link)).rstrip() + R + link
+        if not sejak and gabung:
+            cap_waktu = sekali("waktu-gabung:" + gabung, 600, lambda: sh(
+                "git", "-C", REPO, "show", "-s", "--format=%ct", gabung))
+            sejak = int(cap_waktu) if cap_waktu and cap_waktu.isdigit() else 0
+        umur = durasi(kini.timestamp() - sejak) if sejak else "—"
+        isi.append(" ".join((
+            B + pas(teks_panel(kode), lebar_kode) + R, judul + " " * ruang_judul,
+            pas(chip, lebar_modul), pas(teks_panel(agent.get("agent")) or "—", lebar_agent),
+            pas(" ".join(tahap.split()), lebar_tahap), pas(ringkas, lebar_ket), umur.rjust(lebar_umur),
+        )))
+    if len(hasil) > 8:
+        isi.append(kecil_penuh(f"+{len(hasil) - 8} more"))
+    return kotak("ONGOING TASK", isi, W, len(isi), f" {len(hasil)} berjalan ")
 
 
 def render_penuh(W, kini, papan, n_todo, n_blok, agen, keadaan_agent, brief, ok, prod, snapshot, biasa):
@@ -1099,24 +1179,10 @@ def render_penuh(W, kini, papan, n_todo, n_blok, agen, keadaan_agent, brief, ok,
     out += berdampingan(kotak("AGENT QUEUE", baris, kiri, tinggi, f" {len(antre)} waiting "),
                         kotak("CI (automated tests)", ci, kanan, tinggi)) + [""]
 
-    owner = giliran_owner(brief, agen, ok, prod)
-    isi_papan = [f"To Do      {B}{n_todo}{R}", f"Blocked    {B}{n_blok}{R}",
-                 f"Staging    {B}{len(ok - prod.keys())}{R}  {D}menunggu rilis Prod{R}"]
-    if owner:
-        baris_owner = []
-        for kode, url in owner[:4]:
-            judul = f"{ORANYE}◐{R} {pas(kode, 11)} "
-            ruang = kiri - 4 - lebar(judul)
-            taut = pas(url, min(lebar(url), ruang - 5)).rstrip()
-            pesan = pas("Coba pratinjau di HP", ruang - lebar(taut) - 1)
-            baris_owner.append(judul + pesan + " " + tautan(taut, url, web=True))
-        if len(owner) > 4:
-            baris_owner.append(kecil_penuh(f"+{len(owner) - 4} more"))
-        tinggi = max(len(baris_owner), len(isi_papan))
-        out += berdampingan(kotak("GILIRAN KAMU", baris_owner, kiri, tinggi, warna=ORANYE),
-                            kotak("PAPAN", isi_papan, kanan, tinggi))
-    else:
-        out += kotak("PAPAN", isi_papan, W, len(isi_papan))
+    out += kotak_ongoing(W, kini, papan, agen, brief, ok, prod, snapshot[1], biasa)
+    isi_papan = (f"To Do {B}{n_todo}{R}    Blocked {B}{n_blok}{R}    "
+                 f"Staging {B}{len(ok - prod.keys())}{R}  {D}menunggu rilis Prod{R}")
+    out += kotak("PAPAN", [isi_papan], W, 1)
     out += ["", pasangan(f"{HIJAU}✓{R} done  {KUNING}◐{R} running  {ORANYE}◐{R} you  {MERAH}✗{R} failed  ○ not yet",
                          f"{D}Every {JEDA}s · Cmd+click judul = brief{R}", W)]
     return "\n".join(out)

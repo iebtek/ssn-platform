@@ -31,3 +31,42 @@ Acuan: `docs/brief/P15b-hrd-broadcast-dokumen-onboarding.md`, `docs/modul/hrd/re
 - `status_onboarding` diisi "Belum selesai" saat disetujui dan tidak pernah diperbarui, jadi detail dan daftar Data Karyawan tetap "Belum selesai" walau 7/7.
 - Langkah Baca Peraturan SN / Baca SOP tidak pernah tuntas bila tidak ada dokumen "Ikut onboarding" yang berlaku.
 - Kerja di `apps/` menunggu P21a dan P21b masuk `main`.
+
+## Jawaban Owner 8 Des dan mockup
+- Karyawan **tidak** punya Onboarding (1 B). TTD SPK tidak otomatis hilang; usulan pintu baru: pengingat di Beranda (menunggu konfirmasi).
+- HRD melihat dan **mencentang dari detail karyawan** (2 A). Langkah baca tanpa dokumen tetap menunggu + peringatan HRD (3 A). Akun robot Google disiapkan setelah revisi tampilan (4 A).
+- Mockup menunggu ACC: `docs/modul/hrd/referensi-mockup/mockup-onboarding-komunikasi.html`.
+
+## Grill Onboarding putaran 1 (Owner 8 Des)
+- Menu HRD › Onboarding dihapus; diganti kartu ringkasan bertab (pola kartu Faktur Pembelian) di atas daftar Data Karyawan (1 A). Tab: Onboarding berjalan + karyawan keluar (2 Ya). Acuan gambar: `docs/modul/hrd/referensi-onboarding-8des/`.
+- Tab keluar: tanggal keluar 30 hari ke depan, dibedakan antara yang akan keluar dan sudah keluar; nama tab bukan "Akan keluar" (3 A, wording menunggu).
+- "Berlaku untuk" tetap ada supaya bisa dibedakan outlet atau CK (4 B).
+- TTD SPK tetap di aplikasi lewat pengingat Beranda (5). Centang langkah tatap muka: HRD, Owner, Manager dari detail karyawan; Onboarding Tim SPV dihapus (6 A + Manager). Centang bisa dibatalkan, tercatat di Riwayat (7).
+- Template SPK pindah ke Dokumen (keputusan PM).
+
+## Grill Onboarding putaran 2 (Owner 8 Des)
+- Tab kedua bernama **Perlu pengganti**; label Segera keluar · tgl (kuning) dan Sudah keluar · tgl (abu) (1 A, 2).
+- Nama hilang dari Perlu pengganti saat HRD menyetujui karyawan baru dan memilih "Menggantikan" (kolom `menggantikan_id`), atau HRD memilih "Tidak perlu pengganti" (3 A).
+- Dokumen onboarding mengikuti "Berlaku untuk": Peraturan SN untuk semua, SOP sesuai kelompok (4 A). Pilihan "Berlaku untuk" jadi Semua · Team Outlet · Central Kitchen (5 A).
+- Batal centang: HRD, Owner, Manager (6). Kartu ringkasan tampil untuk semua yang punya akses menu Data Karyawan (7).
+- Mockup diperbarui, menunggu ACC: `docs/modul/hrd/referensi-mockup/mockup-onboarding-komunikasi.html`.
+
+## Grill Onboarding putaran 3 (Owner 8 Des)
+- Data Perlu pengganti berasal dari tombol Resign di detail karyawan (`tanggal_keluar` boleh tanggal mendatang).
+- Tombol "Tidak perlu pengganti" tetap ada: keputusan HRD, tercatat di Riwayat; nama tidak hilang otomatis (1 A).
+- Onboarding selesai 7/7: kartu turun ke paling bawah detail jadi satu baris "Onboarding selesai · tgl" + tombol Lihat langkah (2 A).
+- Batalkan centang: tombol ikon putar balik (keterangan saat disorot) + popup konfirmasi; onboarding kembali Berjalan (3 Ya).
+- "Menggantikan" di popup Setujui wajib dipilih bila outlet punya nama di Perlu pengganti (nama atau "Bukan pengganti"); bila tidak ada, disembunyikan (4 A).
+- Popup Atur dokumen: bagian "Perubahan terbaru" hanya muncul untuk dokumen wajib yang berubah di Drive; mockup memuat dua versi.
+- Gambar acuan revisi: `docs/modul/hrd/referensi-onboarding-8des/5..10-revisi-mockup-v2-*.png`.
+
+### Revisi wording (Owner 8 Des, setelah putaran 3)
+- Angka Perlu pengganti = nama yang masih ada di daftar. Nama hilang dan angka berkurang saat karyawan baru disetujui sebagai pengganti atau HRD menandai tidak perlu. Ada layar contoh angka 0.
+- Tombol laptop jadi "Tandai tidak perlu" (HP tetap "Tidak perlu") supaya terbaca sebagai aksi, bukan status.
+- Teks popup Tandai tidak perlu pengganti dan teks bantu Menggantikan ditulis ulang. Syarat "kolom tidak muncul bila outlet tak punya nama di Perlu pengganti" pindah ke catatan mockup, bukan teks untuk pengguna.
+- Gambar acuan: `docs/modul/hrd/referensi-onboarding-8des/11-13-*.png`.
+
+### ACC mockup dan brief P22 (Owner 8 Des)
+- Mockup di-ACC, grill selesai (1 A, 2 A). Brief `docs/brief/P22-hrd-onboarding-komunikasi.md` antre di papan.
+- Perlu pengganti hanya untuk tanggal keluar ≥ 1 Nov 2026 (1 A).
+- Head Office jadi kelompok sendiri (2 B): Berlaku untuk = Semua · Team Outlet · Central Kitchen · Head Office; kategori dokumen baru SOP HO dari subfolder Drive "SOP HO" yang dibuat HRD (Owner 8 Des, 1 A).

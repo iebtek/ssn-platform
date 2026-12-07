@@ -1,0 +1,666 @@
+<meta charset="utf-8">
+<title>Mockup Onboarding &amp; Komunikasi</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work: layar aplikasi SSN apa adanya
+   IDEA salinan kerangka CK (rail, panel, bilah atas, BilahFilter bergaris putus, tabel, form + bilah bawah) untuk seluruh alur HRD
+   PICTURE tiap layar tampil di laptop 1280 dan HP 360, dikelompokkan per modul M0-M6
+   COLOUR token packages/ui/src/theme.css
+   TYPE Geist
+   LAYOUT navigasi modul lengket di atas; bagian per layar */
+:root{
+  --bg:#FFFFFF;--card:#FFFFFF;--fg:#0A0A0A;--muted:#F5F5F5;--muted-fg:#666666;--border:#E5E5E5;--ring:rgba(10,10,10,.1);
+  --sidebar:#FAFAFA;--primary:#C8102E;--primary-fg:#FFFFFF;--tint:rgba(200,16,46,.06);--foot:#F7F5F5;
+  --success:#E2F1E7;--success-fg:#1E6B3A;--warning:#FFF3D6;--warning-fg:#8A5300;--blue:#DBEAFE;--blue-fg:#1E3A8A;--red:#FBE7EA;--red-fg:#7A1020;
+  --side-on:#FBE4E7;--side-on-fg:#A00D25;--note:#FFFBEA;--note-border:#F0D98A;--page:#F4F4F5;--new:#C8102E;--cam:#1C1C1E;--ok:#2F9E5B;--late:#D99A1E;--off:#D4D4D4;--sec:#FAFAFA;
+  --font:"Geist","Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0A0A0A;--card:#141414;--fg:#FAFAFA;--muted:#1F1F1F;--muted-fg:#A3A3A3;--border:#262626;--ring:rgba(250,250,250,.1);
+  --sidebar:#111111;--primary:#E01010;--tint:rgba(224,16,16,.1);--foot:#181616;
+  --success:#0F2A18;--success-fg:#6FD68F;--warning:#33270A;--warning-fg:#F2C14E;--blue:#172554;--blue-fg:#BFDBFE;--red:#3A1015;--red-fg:#FF9AA3;
+  --side-on:#2A1212;--side-on-fg:#FF7B73;--note:#1E1A0A;--note-border:#4A3E12;--page:#050505;--new:#FF4D45;--off:#3A3A3A;--sec:#121212;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0A0A0A;--card:#141414;--fg:#FAFAFA;--muted:#1F1F1F;--muted-fg:#A3A3A3;--border:#262626;--ring:rgba(250,250,250,.1);
+  --sidebar:#111111;--primary:#E01010;--tint:rgba(224,16,16,.1);--foot:#181616;
+  --success:#0F2A18;--success-fg:#6FD68F;--warning:#33270A;--warning-fg:#F2C14E;--blue:#172554;--blue-fg:#BFDBFE;--red:#3A1015;--red-fg:#FF9AA3;
+  --side-on:#2A1212;--side-on-fg:#FF7B73;--note:#1E1A0A;--note-border:#4A3E12;--page:#050505;--new:#FF4D45;--off:#3A3A3A;--sec:#121212;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--page);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.45;overflow-x:clip;margin:0;padding-block:0 56px}
+.band{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1680px;margin:0 auto;display:flex;flex-direction:column;gap:30px}
+header.band{padding-block:24px 4px}
+h1{font-size:26px;margin:0;letter-spacing:-.02em}
+.lead{color:var(--muted-fg);margin:6px 0 0;max-width:110ch;font-size:15px}
+.navmod{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--page) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--border);padding-block:10px}
+.navmod .in{max-width:1680px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;align-items:center}
+.navmod a{white-space:nowrap;text-decoration:none;color:var(--fg);border:1px solid var(--border);background:var(--card);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:500}
+.navmod button{margin-left:auto;font:inherit;font-size:13px;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:8px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+.modul{display:flex;flex-direction:column;gap:22px;scroll-margin-top:64px}
+.modul>h2{font-size:22px;margin:8px 0 0;letter-spacing:-.02em;border-top:2px solid var(--fg);padding-top:14px}
+.modul>p{margin:-14px 0 0;color:var(--muted-fg);max-width:110ch}
+.layar{display:flex;flex-direction:column;gap:10px}
+.cap{font-size:15px;font-weight:600;margin:0}
+.cap small{font-weight:400;color:var(--muted-fg);font-size:13px}
+.pasang{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
+.gulir-x{overflow-x:auto;border-radius:16px;flex:none;max-width:100%}
+/* kerangka laptop */
+.desk{width:1280px;min-height:var(--h,560px);background:var(--sidebar);display:grid;grid-template-columns:76px 1fr;padding:8px 8px 8px 0;border:1px solid var(--border);border-radius:16px}
+.rail{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:6px}
+.rail .lg{width:28px;height:auto;margin-bottom:4px}
+.rail .ws{width:36px;height:36px;border-radius:10px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.rail .ik{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--fg);position:relative}
+.rail .ik.on{background:var(--side-on);color:var(--side-on-fg)}
+.rail .ik.on::before{content:"";position:absolute;left:-18px;top:10px;width:3px;height:20px;border-radius:2px;background:var(--primary)}
+.rail svg{width:18px;height:18px}
+.rail .sp{flex:1}
+.rail .me{width:32px;height:32px;border-radius:999px;background:var(--side-on);color:var(--side-on-fg);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.panel{background:var(--bg);border-radius:12px;box-shadow:0 0 0 1px var(--border);display:flex;flex-direction:column;overflow:hidden}
+.atas{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--border)}
+.atas .tg{width:18px;height:18px;color:var(--fg);flex:none}
+.atas .gr{width:1px;height:18px;background:var(--border)}
+.atas .bc{font-size:14px;color:var(--muted-fg);display:flex;gap:8px;align-items:center;white-space:nowrap;overflow:hidden}
+.atas .bc b{color:var(--fg);font-weight:600}
+.atas .sp{flex:1}
+.cari{width:288px;height:32px;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;gap:8px;padding:0 6px 0 10px;color:var(--muted-fg);font-size:13px}
+.cari kbd{margin-left:auto;font:11px var(--font);border:1px solid var(--border);border-radius:4px;padding:1px 5px;background:var(--muted);color:var(--fg)}
+.cari svg{width:16px;height:16px}
+.atas .cr{display:none}
+.isi{flex:1;padding:24px 24px 28px;display:flex;flex-direction:column;gap:16px}
+/* kerangka HP */
+.hp{width:360px;min-height:var(--hh,640px);background:var(--bg);border:1px solid var(--border);border-radius:24px;overflow:hidden;flex:none;display:flex;flex-direction:column}
+.hp .atas{height:auto;flex-wrap:wrap;padding:12px 12px 10px;gap:0}
+.hp .atas .gr,.hp .cari{display:none}
+.hp .atas .bc{order:5;width:100%;margin-top:10px;font-size:12px}
+.hp .atas .cr{display:block;width:18px;height:18px;margin-right:14px}
+.hp .isi{padding:16px 16px 20px;gap:14px}
+.hp .sembunyi-hp{display:none!important}
+.desk .hanya-hp{display:none!important}
+/* isi halaman */
+.judul{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.judul h2{font-size:24px;font-weight:700;margin:0;letter-spacing:-.02em;line-height:1.2;display:flex;align-items:center;gap:10px}
+.judul p{margin:2px 0 0;color:var(--muted-fg)}
+.judul .ak{display:flex;gap:8px;flex-wrap:wrap}
+.hp .judul h2{font-size:20px}
+.hp .judul .ak{width:100%}.hp .judul .ak .btn{flex:1}
+.balik{color:var(--muted-fg);display:flex;align-items:center;gap:6px;font-size:14px;margin-bottom:-8px}
+.balik svg{width:16px;height:16px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.utama2{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.hp .g2,.hp .g3,.hp .g4,.hp .utama2{grid-template-columns:minmax(0,1fr)}
+.sec{border:1px solid var(--border);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:14px;background:var(--sec)}
+.hp .sec{padding:16px}
+.sec h3{margin:0;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px;justify-content:space-between}
+.sec h3 small{font-weight:400;color:var(--muted-fg);font-size:13px}
+.f{display:flex;flex-direction:column;gap:6px}
+.f label{font-size:14px;font-weight:500}
+.f .in{min-height:36px;border:1px solid var(--border);border-radius:8px;padding:6px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card)}
+.f .in.ro{background:var(--muted);color:var(--muted-fg)}
+.f .in.area{min-height:72px;align-items:flex-start;color:var(--muted-fg)}
+.f .in.ph{color:var(--muted-fg)}
+.f .in svg{width:16px;height:16px;color:var(--muted-fg);flex:none}
+.f .bantu{font-size:12px;color:var(--muted-fg)}
+.f .galat{font-size:12px;color:var(--red-fg)}
+.fg{display:grid;grid-template-columns:repeat(var(--k,3),minmax(0,1fr));gap:16px}
+.hp .fg{grid-template-columns:minmax(0,1fr)}
+.span2{grid-column:span 2}.hp .span2{grid-column:auto}
+.pilihan{display:grid;grid-template-columns:repeat(var(--k,3),minmax(0,1fr));gap:8px}
+.hp .pilihan{grid-template-columns:minmax(0,1fr)}
+.pil{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start;background:var(--card)}
+.pil .rd{width:16px;height:16px;border-radius:999px;border:1.5px solid var(--border);flex:none;margin-top:2px}
+.pil.on{border-color:var(--primary);background:var(--tint)}
+.pil.on .rd{border:5px solid var(--primary)}
+.pil b{display:block;font-weight:600}.pil span{font-size:12px;color:var(--muted-fg)}
+.seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--muted);border-radius:8px;padding:3px;gap:2px}
+.seg span{padding:6px 12px;border-radius:6px;font-weight:500;color:var(--muted-fg);text-align:center;white-space:nowrap}
+.seg span.on{background:var(--card);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.hp .seg{display:grid;width:100%}
+.info{background:var(--warning);color:var(--warning-fg);border-radius:8px;padding:10px 12px;font-size:13px;display:flex;gap:8px}
+.info.biru{background:var(--blue);color:var(--blue-fg)}.info.hijau{background:var(--success);color:var(--success-fg)}.info.merah{background:var(--red);color:var(--red-fg)}
+.info svg{width:16px;height:16px;flex:none;margin-top:1px}
+.foto{display:flex;gap:8px;flex-wrap:wrap}
+.foto span{width:64px;height:64px;border:1px dashed var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--muted-fg)}
+.foto span.ada{border-style:solid;background:linear-gradient(135deg,#d9d4cf,#a9a29b)}
+.foto svg{width:20px;height:20px}
+.kaki{min-height:64px;flex:none;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;padding:10px 24px;background:var(--bg);flex-wrap:wrap}
+.kaki .k{margin-right:auto;color:var(--muted-fg)}
+.kaki .k b{color:var(--fg);font-size:16px}
+.hp .kaki{padding:12px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.hp .kaki .k{grid-column:1/-1;margin:0}.hp .kaki .btn{width:100%}.hp .kaki .btn.utama{grid-column:1/-1}.hp .kaki.satu .btn.utama{grid-column:auto}.hp .kaki .btn.sembunyi-hp{display:none}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;padding:1px 8px;border-radius:999px;white-space:nowrap;line-height:20px;border:1px solid transparent}
+.st svg{width:12px;height:12px}
+.st.netral{border-color:var(--border);color:var(--fg);background:var(--card)}
+.st.abu{background:var(--muted);color:var(--muted-fg)}
+.st.biru{background:var(--blue);color:var(--blue-fg)}.st.hijau{background:var(--success);color:var(--success-fg)}
+.st.merah{background:var(--red);color:var(--red-fg)}.st.kuning{background:var(--warning);color:var(--warning-fg)}
+.btn{font:inherit;font-size:14px;font-weight:500;border-radius:8px;height:36px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;border:1px solid var(--border);background:var(--card);color:var(--fg)}
+.btn.utama{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+.btn.hantu{border-color:transparent;background:transparent}
+.btn.kecil{height:30px;padding:0 10px;font-size:13px}
+.btn.besar{height:44px;font-size:15px}
+.btn.penuh{width:100%}
+.btn.bahaya{color:color-mix(in srgb,var(--primary) 65%,var(--fg));background:var(--card);border-color:color-mix(in srgb,var(--primary) 35%,transparent)}
+.btn svg{width:16px;height:16px;flex:none}
+/* BilahFilter CK */
+.bf{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bf .cr2{width:224px;height:36px;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--muted-fg)}
+.bf .cr2 svg{width:16px;height:16px}
+.bf .fl{height:32px;border:1px dashed var(--border);border-radius:8px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;font-size:13px;font-weight:500;white-space:nowrap}
+.bf .fl svg{width:14px;height:14px;color:var(--muted-fg)}
+.bf .fl .ln{border-left:1px solid var(--border);padding-left:6px;margin-left:2px;display:inline-flex;gap:4px}
+.bf .fl .ln i{font-style:normal;background:var(--muted);border-radius:4px;padding:0 5px;font-size:12px;font-weight:400}
+.bf .kl{margin-left:auto}
+.hp .bf .cr2{width:100%}.hp .bf .kl{display:none}
+/* tabel */
+.tb{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:500;color:var(--muted-fg);text-align:left;padding:9px 12px;background:var(--muted);white-space:nowrap}
+td{padding:10px 12px;border-top:1px solid var(--border);vertical-align:middle}
+td .s2{display:block;font-size:12px;color:var(--muted-fg)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.a,th.a{text-align:right;white-space:nowrap}
+.pg{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted-fg);padding-top:2px;gap:8px;flex-wrap:wrap}
+.pg .bt{display:flex;gap:6px}
+.pg .bt span{width:30px;height:30px;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center}
+/* kartu HP daftar */
+.kd{border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--sec)}
+.kd .a{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.kd b{font-weight:600}.kd .m{font-size:12px;color:var(--muted-fg)}
+.kd .r{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px}
+.kd .r span{color:var(--muted-fg)}.kd .r em{font-style:normal;text-align:right}
+.ri{display:flex;align-items:center;gap:12px;padding:8px 0}
+.ri+.ri{border-top:1px solid var(--border)}
+.av{width:36px;height:36px;border-radius:999px;background:var(--muted);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:none;position:relative}
+.av.kecil{width:28px;height:28px;font-size:11px}
+.ri .tx{flex:1;display:flex;flex-direction:column}
+.ri .tx b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri .tx span{font-size:12px;color:var(--muted-fg)}
+.dk{display:grid;grid-template-columns:auto 1fr;gap:8px 14px}
+.dk span{color:var(--muted-fg)}.dk b{font-weight:500;text-align:right}
+.dk.kiri b{text-align:left}
+.lensa{background:var(--cam);border-radius:12px;aspect-ratio:4/3;position:relative;overflow:hidden}
+.lensa svg{position:absolute;inset:0;width:100%;height:100%}
+.lensa .lbl{position:absolute;left:12px;bottom:12px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;border-radius:999px;padding:3px 10px}
+.lensa .lbl2{position:absolute;left:12px;top:12px;background:var(--primary);color:#fff;font-size:12px;border-radius:999px;padding:3px 10px;font-weight:600}
+/* langkah */
+.langkah{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));width:100%;max-width:560px}
+.langkah span{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--muted-fg);text-align:center;line-height:1.2}
+.langkah span i{position:relative;z-index:1;font-style:normal;width:28px;height:28px;border-radius:999px;border:1px solid var(--border);background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+.langkah span+span::before{content:"";position:absolute;top:14px;left:calc(-50% + 20px);right:calc(50% + 20px);height:1px;background:var(--border)}
+.langkah span.on{color:var(--fg);font-weight:600}.langkah span.on i{background:var(--primary);border-color:var(--primary);color:#fff}
+.langkah span.ok i{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.langkah span.ok+span::before{background:var(--fg)}
+.hp .langkah span{font-size:12px}
+/* linimasa status */
+.lm{display:flex;flex-direction:column;gap:0}
+.lm div{display:grid;grid-template-columns:18px 1fr;gap:10px;padding-bottom:14px;position:relative}
+.lm div::before{content:"";position:absolute;left:8px;top:18px;bottom:0;width:1px;background:var(--border)}
+.lm div:last-child::before{display:none}
+.lm i{width:17px;height:17px;border-radius:999px;border:2px solid var(--border);background:var(--card);margin-top:2px}
+.lm i.ok{border-color:var(--ok);background:var(--ok)}.lm i.on{border-color:var(--primary)}
+.lm b{display:block;font-weight:600}.lm span{font-size:12px;color:var(--muted-fg)}
+/* login-04 */
+.login{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:40px 24px;background:var(--muted)}
+.hp .login{padding:24px 16px;justify-content:flex-start;padding-top:56px}
+.lcard{width:100%;max-width:880px;background:var(--card);border-radius:14px;box-shadow:0 0 0 1px var(--ring),0 1px 3px rgba(0,0,0,.06);display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
+.hp .lcard{grid-template-columns:1fr}
+.lform{padding:40px 36px;display:flex;flex-direction:column;justify-content:center;gap:22px}
+.hp .lform{padding:28px 22px}
+.lform .hd{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.lform .hd img{width:118px;margin-bottom:6px}
+.lform h3{margin:0;font-size:24px;letter-spacing:-.02em}
+.lform .hd p{margin:0;color:var(--muted-fg)}
+.lform .atau{display:flex;align-items:center;gap:10px;color:var(--muted-fg);font-size:13px}
+.lform .atau::before,.lform .atau::after{content:"";flex:1;height:1px;background:var(--border)}
+.lform .bawah{text-align:center;font-size:13px;color:var(--muted-fg)}
+.lform .bawah u{color:var(--fg)}
+.lgambar{background:var(--primary);position:relative;min-height:420px;overflow:hidden}
+.hp .lgambar{display:none}
+.lgambar svg{position:absolute;inset:0;width:100%;height:100%}
+.lgambar img{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:46%}
+.lgambar p{position:absolute;left:28px;right:28px;bottom:24px;margin:0;color:#fff;font-size:15px;line-height:1.4}
+.lgambar p b{display:block;font-size:20px;letter-spacing:-.01em}
+.syarat{font-size:12px;color:var(--muted-fg);text-align:center;max-width:420px}
+.syarat u{color:var(--fg)}
+.desk.polos{display:flex;padding:0;background:var(--bg)}
+/* beranda opsi A */
+.sapa{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;flex-wrap:wrap}
+.sapa h2{margin:0;font-size:28px;letter-spacing:-.02em}
+.sapa p{margin:2px 0 0;color:var(--muted-fg)}
+.hp .sapa h2{font-size:22px}
+.shift{background:linear-gradient(to top,color-mix(in srgb,var(--primary) 6%,var(--card)),var(--card));box-shadow:0 1px 2px rgba(0,0,0,.05);color:var(--fg);border:1px solid var(--border);border-radius:16px;padding:20px 22px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center}
+:root[data-theme="dark"] .shift,:root[data-theme="dark"] .gradien{background:var(--card)}
+.gradien{background:linear-gradient(to top,color-mix(in srgb,var(--primary) 6%,var(--card)),var(--card));box-shadow:0 1px 2px rgba(0,0,0,.05);border:1px solid var(--border);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.hp .shift{grid-template-columns:minmax(0,1fr);padding:18px}
+.shift .lbl{font-size:13px;color:var(--muted-fg)}
+.shift .bsr{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+.hp .shift .bsr{font-size:28px}
+.trek{position:relative;height:44px;margin-top:12px}
+.trek .ln{position:absolute;left:0;right:0;top:18px;height:8px;border-radius:999px;background:var(--border)}
+.trek .sh{position:absolute;top:18px;height:8px;border-radius:999px;background:var(--primary)}
+.trek .now{position:absolute;top:10px;width:2px;height:24px;background:var(--fg)}
+.trek .now::after{content:"09.58";position:absolute;top:-18px;left:-14px;font-size:11px;font-weight:600}
+.trek .t{position:absolute;top:30px;font-size:11px;color:var(--muted-fg);transform:translateX(-50%)}
+.shift .btn.utama{height:48px;font-size:16px;padding:0 22px}
+.shift .btn.terang{background:var(--bg);color:var(--fg);border-color:transparent}
+.blok{display:flex;flex-direction:column;gap:10px}
+.blok>h4{margin:0;font-size:16px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.blok>h4 a{font-size:13px;color:var(--primary);font-weight:500;text-decoration:none}
+.tim{display:flex;gap:14px;flex-wrap:wrap}
+.tim .o{display:flex;flex-direction:column;align-items:center;gap:4px;width:64px;font-size:12px;text-align:center}
+.tim .o .av{width:48px;height:48px;font-size:14px;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--c,var(--off))}
+.tim .o span{color:var(--muted-fg);font-size:11px;line-height:1.2}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted-fg)}
+.leg i{display:inline-block;width:8px;height:8px;border-radius:999px;margin-right:5px;vertical-align:1px}
+.pintas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.hp .pintas{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pintas span{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--muted);font-weight:500}
+.pintas svg{width:18px;height:18px;color:var(--primary)}
+.garis{height:1px;background:var(--border)}
+.umum{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-left:3px solid var(--primary);border-radius:12px;background:var(--bg)}
+.umum>svg{width:20px;height:20px;color:var(--primary);flex:none}
+.umum .tx{flex:1;display:flex;flex-direction:column}.umum .tx b{font-weight:600}.umum .tx span{font-size:12px;color:var(--muted-fg)}
+.hp .umum{flex-wrap:wrap}.hp .umum .btn{width:100%}
+.inbox{border:1px solid var(--border);border-radius:10px;background:var(--card);overflow:hidden}
+.inbox .kat{padding:8px 14px;font-size:12px;font-weight:600;color:var(--muted-fg);background:var(--sec);border-bottom:1px solid var(--border)}
+.inbox .r+.kat,.inbox .kat+.kat{border-top:1px solid var(--border)}
+.inbox .r{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px}
+.inbox .r+.r{border-top:1px solid var(--border)}
+.inbox .r .dot{width:8px;height:8px;border-radius:999px}
+.inbox .r.baru .dot{background:var(--primary)}
+.inbox .r b{display:block;font-weight:500}.inbox .r.baru b{font-weight:700}
+.inbox .r>div:not(.ka)>span,.inbox .r .ka>span:not(.st):not(.btn){font-size:12px;color:var(--muted-fg)}
+.inbox .r .ka{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.hp .inbox .r{grid-template-columns:10px minmax(0,1fr)}.hp .inbox .r .ka{grid-column:2;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px}
+.artikel{display:flex;flex-direction:column;gap:10px;line-height:1.6}
+.artikel h4{margin:6px 0 0;font-size:15px}.artikel p{margin:0}.artikel ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.artikel mark{background:var(--warning);color:var(--warning-fg);border-radius:3px;padding:0 2px}
+.pdf{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--muted)}
+.pdfbar{display:flex;justify-content:space-between;padding:8px 12px;font-size:12px;color:var(--muted-fg);border-bottom:1px solid var(--border);background:var(--sec)}
+.halaman{margin:16px auto;width:min(520px,calc(100% - 24px));min-height:300px;background:#fff;color:#111;box-shadow:0 1px 4px rgba(0,0,0,.12);padding:28px 26px}
+.pdf.kecil .halaman{min-height:120px;padding:16px}
+.hp .halaman{padding:16px}
+.btn.mati{opacity:.45}
+.ttd{height:150px;border:1px dashed var(--border);border-radius:10px;background:var(--card);position:relative}
+.ttd svg{position:absolute;inset:0;width:100%;height:100%}
+.ttd span{position:absolute;left:12px;bottom:8px;font-size:12px;color:var(--muted-fg)}
+.cek{display:flex;gap:10px;align-items:flex-start}
+.cek i{flex:none;width:18px;height:18px;border-radius:5px;border:1.5px solid var(--border);margin-top:2px}
+.cek i.on{background:var(--primary);border-color:var(--primary)}
+.alur5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.hp .alur5{grid-template-columns:minmax(0,1fr)}
+.alur5 div{border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--card);display:flex;flex-direction:column;gap:4px}
+.alur5 div i{font-style:normal;font-size:12px;color:var(--muted-fg)}.alur5 div b{font-size:13px}
+.progres{height:8px;border-radius:999px;background:var(--border);overflow:hidden}.progres i{display:block;height:100%;background:var(--primary);border-radius:999px}
+.editor{border:1px solid var(--border);border-radius:8px;background:var(--card);overflow:hidden}
+.editor .tl{display:flex;gap:2px;padding:6px;border-bottom:1px solid var(--border);background:var(--sec);font-size:13px;font-weight:600}
+.editor .tl span{min-width:28px;height:26px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+.editor .ar{padding:12px;min-height:150px;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.55}
+.editor .ar b{font-size:14px}
+.saklar{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.saklar b{display:block;font-weight:500}.saklar span{font-size:12px;color:var(--muted-fg)}
+.saklar i{flex:none;width:36px;height:20px;border-radius:999px;background:var(--border);position:relative}
+.saklar i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:999px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.saklar i.on{background:var(--primary)}.saklar i.on::after{left:18px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips span{border:1px solid var(--border);border-radius:999px;padding:3px 10px;font-size:12px;background:var(--card)}
+.chips span.on{border-color:var(--primary);background:var(--tint);color:var(--side-on-fg);font-weight:500}
+/* beranda opsi B (daftar berkelompok) */
+.grup{border-radius:14px;background:var(--muted);padding:4px}
+.grup .bar{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;background:var(--card)}
+.grup .bar+.bar{margin-top:4px}
+.grup .bar .ik{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:var(--tint);color:var(--primary);flex:none}
+.grup .bar .ik svg{width:18px;height:18px}
+.grup .bar .tx{flex:1}.grup .bar .tx b{display:block;font-weight:600}.grup .bar .tx span{font-size:12px;color:var(--muted-fg)}
+.grup .bar .v{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.grup .bar .pn{width:16px;height:16px;color:var(--muted-fg)}
+/* foto grid HRD */
+.fotog{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.hp .fotog{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fk{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--card)}
+.fk .im{aspect-ratio:1;background:linear-gradient(160deg,#cfc8c1,#8d857d);position:relative}
+.fk .im::after{content:"";position:absolute;left:50%;top:40%;width:34%;aspect-ratio:1;border-radius:999px;background:rgba(255,255,255,.35);transform:translate(-50%,-50%)}
+.fk .bw{padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.fk .bw b{font-size:13px}.fk .bw span{font-size:12px;color:var(--muted-fg)}
+.fk .bw .bb{display:flex;gap:6px}.fk .bw .bb .btn{flex:1;height:28px;font-size:12px;padding:0}
+/* kalender jadwal */
+.jd th,.jd td{text-align:center;padding:8px 6px}
+.jd td:first-child,.jd th:first-child{text-align:left;padding-left:12px}
+.jd .m{display:inline-block;min-width:44px;border-radius:6px;padding:2px 6px;font-size:12px;font-weight:600;background:var(--success);color:var(--success-fg)}
+.jd .l{display:inline-block;min-width:44px;border-radius:6px;padding:2px 6px;font-size:12px;background:var(--muted);color:var(--muted-fg)}
+/* periode gaji */
+.alur{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.hp .alur{grid-template-columns:minmax(0,1fr)}
+.alur div{border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:4px;background:var(--card)}
+.alur div i{font-style:normal;font-size:12px;color:var(--muted-fg)}
+.alur div b{font-size:13px}
+.alur div.ok{background:var(--success);border-color:transparent}
+.alur div.ok i,.alur div.ok b{color:var(--success-fg)}
+.alur div.on{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.slip{border:1px solid var(--border);border-radius:10px;padding:16px;background:var(--card);display:flex;flex-direction:column;gap:10px;font-size:13px}
+.slip .hd{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--fg);padding-bottom:8px}
+.slip .hd img{width:90px}
+.slip .ln{display:flex;justify-content:space-between;gap:8px}
+.slip .ln.t{border-top:1px solid var(--border);padding-top:8px;font-weight:700;font-size:15px}
+.dialog{width:520px;max-width:100%;background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--ring),0 12px 32px rgba(0,0,0,.16);padding:20px;display:flex;flex-direction:column;gap:14px;align-self:center}
+.hp .dialog{width:100%;border-radius:16px 16px 0 0;align-self:stretch;margin-top:auto}
+.dialog h3{margin:0;font-size:17px}.dialog>p{margin:0;color:var(--muted-fg)}
+.dialog .ak{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.hp .dialog .ak .btn{flex:1}
+.lapis{flex:1;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:24px}
+.hp .lapis{padding:0;align-items:stretch}
+.beda td:nth-child(2){color:var(--muted-fg);text-decoration:line-through}
+.beda td:nth-child(3){font-weight:600}
+.label-baru{display:inline-block;font-size:11px;font-weight:600;color:var(--new);border:1px solid var(--new);border-radius:999px;padding:0 7px;margin-left:6px;vertical-align:2px}
+.note{background:var(--note);border:1px solid var(--note-border);border-radius:12px;padding:14px 18px;line-height:1.55;max-width:420px;flex:1;min-width:260px}
+.note.lebar{max-width:120ch}
+.note h3{margin:0 0 6px;font-size:15px}.note ul,.note ol{margin:4px 0 0;padding-left:20px}.note li{margin:3px 0}
+code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:var(--muted);padding:1px 4px;border-radius:4px}
+.peta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:900px){.peta{grid-template-columns:1fr}}
+.peta div{background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--ring);padding:14px 16px}
+.peta h4{margin:0 0 6px;font-size:15px}.peta ul{margin:0;padding-left:18px;line-height:1.7}
+.peta .t{font-size:12px;color:var(--muted-fg)}
+
+.panel{position:relative}
+.thumb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1px dashed var(--border);border-radius:8px;background:var(--muted);color:var(--muted-fg);min-height:96px;padding:10px;font-size:12px;text-align:center}
+.thumb svg{width:22px;height:22px}.thumb em{font-style:normal}
+.thumb.besar{min-height:140px}.thumb.raksasa{min-height:240px;width:100%}.thumb.kunci{background:var(--tint)}
+.aksi2{display:flex;gap:8px;margin-top:8px}
+.ddl{border:1px solid var(--border);border-radius:8px;background:var(--card);margin-top:4px;box-shadow:0 4px 12px var(--ring);display:flex;flex-direction:column;padding:4px;position:absolute;left:0;right:0;z-index:2}
+.f{position:relative}.ddl span{padding:7px 10px;border-radius:6px;font-size:14px}.ddl span.on{background:var(--muted)}.ddl .sp2{border-top:1px solid var(--border);border-radius:0;color:var(--muted-fg);margin-top:4px}
+.besarcek svg{width:44px;height:44px;color:#16a34a}
+.f .in.salah{border-color:var(--primary)}
+.btn.mati{opacity:.45}
+.btn.bahaya svg{color:inherit}
+.jdl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.meta{margin:0;color:var(--muted-fg);font-size:13px}
+.rw{display:flex;flex-direction:column}.rw>div{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}.rw em{font-style:normal;color:var(--muted-fg);white-space:nowrap}
+.bell{position:relative;display:inline-flex}.bell b{position:absolute;top:-6px;right:-6px;background:var(--primary);color:#fff;border-radius:10px;font-size:10px;min-width:16px;height:16px;display:flex;align-items:center;justify-content:center;font-weight:600}
+.pop{position:absolute;right:12px;top:52px;width:300px;max-width:calc(100% - 24px);background:var(--card);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px var(--ring);z-index:5;overflow:hidden}
+.pop .ph{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border)}.pop small{color:var(--muted-fg)}
+.pop .pi{padding:10px 12px;display:flex;flex-direction:column;gap:2px;border-bottom:1px solid var(--border);font-size:13px}.pop .pi.baru{background:var(--tint)}
+.pop .pf{padding:10px;text-align:center;font-size:13px;font-weight:500}
+td svg.aksi{width:16px;height:16px;color:var(--muted-fg)}
+.bell svg{width:18px;height:18px;margin:0}.bell{margin:0 6px;flex:none}
+.sec>.st{align-self:flex-start;justify-self:start}
+.hp{position:relative}
+.pg .uk i{font-style:normal;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);border-radius:8px;padding:4px 8px;margin-left:6px}.pg .uk i svg{width:14px;height:14px}
+.pg .bt{align-items:center}.pg .bt em{font-style:normal;font-weight:500;color:var(--fg);margin-right:4px;white-space:nowrap}.hp .pg .luar{display:none}.hp .pg{font-size:12px;gap:4px}
+.ddl{top:100%}.pop .pi .st{align-self:flex-start}.hp .bell{margin:0 12px 0 6px}
+.foto2 .thumb{height:150px;min-height:150px}
+.data2{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}.data2 div{display:flex;flex-direction:column;gap:2px;min-width:0}.data2 span{font-size:12px;color:var(--muted-fg)}.data2 b{font-weight:500;font-size:14px}
+.daftarperan{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:8px;padding:4px}.daftarperan span{padding:4px 10px;border-radius:6px;font-size:13px}.daftarperan span.on{background:var(--muted);font-weight:600}
+.akibat{border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px;text-align:left}
+.akibat .besar{display:flex;justify-content:space-between;align-items:center;gap:8px}.akibat strong{font-size:30px;line-height:1}
+.akibat .tingkat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.akibat .tingkat span{border:1px solid var(--border);border-radius:8px;padding:6px;text-align:center;font-size:11px;color:var(--muted-fg);display:flex;flex-direction:column}.akibat .tingkat b{font-size:15px;color:var(--fg)}.akibat .tingkat .on{border-color:var(--primary);background:var(--tint);color:var(--fg)}
+.akibat ul{list-style:none;margin:0;padding:0}.akibat li{display:grid;grid-template-columns:110px 1fr;gap:10px;padding:7px 0;border-top:1px solid var(--border);font-size:14px}.akibat li span{color:var(--muted-fg)}.akibat li b{font-weight:500}
+.banding{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}.banding th,.banding td{border-bottom:1px solid var(--border);padding:10px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}.banding thead th{font-size:12px}.banding tbody th{font-weight:400;color:var(--muted-fg)}.banding td.tidak{color:var(--muted-fg)}.hp .banding{font-size:12px}
+.lapis .dialog{max-height:100%;overflow:auto}
+.banding th,.banding td{white-space:normal!important;height:auto}.banding tbody th{background:transparent!important}.banding th:first-child{width:28%}
+.hp .banding th,.hp .banding td{padding:8px 3px;overflow-wrap:normal}.hp .banding thead th{font-size:11px}.hp .banding th:first-child{width:23%}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-g" viewBox="0 0 24 24"><path fill="currentColor" d="M21.35 12.22c0-.68-.06-1.34-.17-1.98H12v3.75h5.24a4.48 4.48 0 0 1-1.94 2.94v2.44h3.14c1.84-1.69 2.91-4.19 2.91-7.15ZM12 21.750c2.62 0 4.82-.87 6.44-2.38l-3.14-2.44c-.87.59-1.98.94-3.3.94-2.54 0-4.69-1.72-5.46-4.03H3.3v2.52A9.74 9.74 0 0 0 12 21.75ZM6.54 13.84a5.85 5.85 0 0 1 0-3.68V7.64H3.3a9.75 9.75 0 0 0 0 8.72l3.24-2.52ZM12 6.13c1.43 0 2.71.49 3.72 1.46l2.79-2.79A9.37 9.37 0 0 0 12 2.25a9.74 9.74 0 0 0-8.7 5.39l3.24 2.52C7.31 7.85 9.46 6.13 12 6.13Z"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></symbol>
+  <symbol id="i-cari" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-tema" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a2.83 2.83 0 0 0 4 4 4 4 0 1 1-4-4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></symbol>
+  <symbol id="i-beranda" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+  <symbol id="i-orang" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-kamera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-dok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></symbol>
+  <symbol id="i-kunci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+  <symbol id="i-id" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2M15 12h2M7 16h10"/></symbol>
+  <symbol id="i-kiri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></symbol>
+  <symbol id="i-kanan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-bawah" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-cek" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-jam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-awas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-lokasi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-plusl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-kirim" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></symbol>
+  <symbol id="i-uang" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/></symbol>
+  <symbol id="i-ho" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4"/></symbol>
+  <symbol id="i-toko" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9 4.5 4h15L21 9M3 9v11h18V9M3 9h18M9 20v-6h6v6"/></symbol>
+  <symbol id="i-kolom" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+  <symbol id="i-titik" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></symbol>
+  <symbol id="i-truk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+  <symbol id="i-gaji" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8M12 17.5v-11"/></symbol>
+  <symbol id="i-kalender" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-perisai" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="i-toa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+  <symbol id="i-buku" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol>
+  <symbol id="i-keluar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 11h-6"/></symbol>
+  <symbol id="i-cekbulat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-unduh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+  <symbol id="i-wa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+  <symbol id="i-cetak" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
+  <symbol id="i-gambar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+  <symbol id="i-gembok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-segar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></symbol>
+  <symbol id="i-mata" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol><symbol id="i-lonceng" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  
+</svg>
+
+<style>
+.rk{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:linear-gradient(to top,color-mix(in srgb,var(--primary) 7%,var(--card)),var(--card));box-shadow:0 4px 6px -1px rgba(0,0,0,.08)}
+.rk-tab{display:flex;gap:4px;border-bottom:1px solid var(--border);padding:4px 16px 0}
+.hp .rk-tab{padding:4px 8px 0}
+.rk-tab span{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-bottom:2px solid transparent;font-weight:600;color:var(--muted-fg);white-space:nowrap}
+.rk-tab span.on{border-color:var(--primary);color:var(--fg)}
+.rk-tab em{font-style:normal}.rk-tab .sk{display:none}.hp .rk-tab .sk{display:inline}.hp .rk-tab .pj{display:none}
+.rk-tab b{border-radius:999px;padding:1px 8px;font-size:12px;background:var(--muted);color:var(--muted-fg)}.rk-tab .on b{background:var(--primary);color:var(--primary-fg)}
+.rk-isi{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.rk-baris{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:20px;align-items:center}
+.hp .rk-baris{grid-template-columns:minmax(0,1fr) auto;gap:12px}.hp .rk-tengah{grid-column:1/-1;grid-row:2}
+.rk-jdl{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}.hp .rk-jdl{white-space:normal;flex-wrap:wrap}
+.rk-jdl svg{width:14px;height:14px;color:var(--primary)}.rk-jdl span{font-size:12px;color:var(--muted-fg)}
+.rk-angka{margin:4px 0 0;font-size:26px;font-weight:600;line-height:1}.rk-angka span{font-size:14px;font-weight:500;color:var(--muted-fg)}
+.rk-tengah{display:flex;flex-direction:column;gap:8px}
+.rk-bar{display:flex;gap:3px;height:10px}.rk-bar i{border-radius:999px;min-width:6px}
+.rk-leg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--muted-fg)}.rk-leg>span{display:inline-flex;align-items:center;gap:6px}
+.rk-leg i{width:8px;height:8px;border-radius:999px}.rk-leg b{color:var(--fg)}
+.w-merah{background:color-mix(in srgb,var(--primary) 65%,var(--fg))}.w-kuning{background:var(--warning-fg)}.w-biru{background:var(--blue-fg)}.w-abu{background:color-mix(in srgb,var(--muted-fg) 45%,transparent)}
+.rk-warn{color:var(--warning-fg)}.rk-warn svg{width:13px;height:13px;vertical-align:-2px;margin-right:4px}.rk-ex{color:var(--muted-fg)}
+.rk-chev{width:32px;height:32px;display:flex;align-items:center;justify-content:center;color:var(--muted-fg)}.rk-chev svg{width:18px;height:18px}.rk-chev.buka svg{transform:rotate(180deg)}
+.hp .rk-chev{grid-column:2;grid-row:1;align-self:start}
+.rk-daftar .tb{max-height:238px;overflow:auto}
+.rk-hp{list-style:none;margin:0;padding:0 12px;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+.rk-hp li{display:flex;flex-direction:column;gap:3px;padding:8px 0}.rk-hp li+li{border-top:1px solid var(--border)}
+.rk-hp .a{display:flex;justify-content:space-between;align-items:center;gap:8px}.rk-hp small{font-size:12px;color:var(--muted-fg)}
+.merah{color:color-mix(in srgb,var(--primary) 65%,var(--fg));font-style:normal}td .s2.merah{color:color-mix(in srgb,var(--primary) 65%,var(--fg))}
+.hp .rk-jdl span{display:none}
+.rk-hp li>.a{margin-top:4px}
+.btn.ikon{width:32px;padding:0;position:relative}
+.tip{position:absolute;bottom:calc(100% + 6px);right:0;white-space:nowrap;font-style:normal;font-size:12px;background:var(--fg);color:var(--bg);border-radius:6px;padding:3px 8px}
+.sec.ringkas{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:12px}
+.ringkas .rb{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ringkas .rb svg{width:18px;height:18px;color:var(--success-fg)}.ringkas .rb span{color:var(--muted-fg);font-size:13px}
+.rb2{display:flex;justify-content:space-between;align-items:center;gap:8px}.balik180{transform:rotate(180deg)}
+.hp .seg>span{padding-inline:4px;font-size:13px;white-space:nowrap;min-width:0}
+.hp .tip{display:none}
+.hp .rb2 h3 small{display:block;margin-top:2px}
+.rk-bar:empty{background:var(--muted);border-radius:999px}
+.hp .seg:has(>span:nth-child(4)){display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:row;gap:2px}.hp .seg:has(>span:nth-child(4))>span{text-align:center}
+
+.desk{grid-template-rows:minmax(0,1fr)}
+.pn{width:14px;height:14px;flex:none}
+.tb.penuh{flex:1}.pg{margin-top:auto}
+.kmj{display:inline-flex;align-items:center;gap:8px}.kmj .progres{width:96px}.kmj em{font-style:normal;font-variant-numeric:tabular-nums}
+.onb{gap:28px}.onb h4{margin:0 0 4px;font-size:13px;font-weight:600}.onb h4 small{font-weight:400;color:var(--muted-fg)}
+.lk{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--border);min-height:58px}
+.lk b{display:block;font-weight:500}.lk small{color:var(--muted-fg);font-size:12px}
+.lk .no{width:22px;height:22px;border-radius:999px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
+.lk .no.ok{background:var(--success);color:var(--success-fg);border-color:transparent}.lk .no svg{width:12px;height:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{border:1px solid var(--border);border-radius:8px;padding:4px 10px;font-size:13px;background:var(--card)}
+.chips span.on{background:var(--primary);border-color:var(--primary);color:var(--primary-fg)}
+.cek i{display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:12px}
+.f .in:has(>svg:first-child){justify-content:flex-start}
+.dialog>.st{align-self:flex-start}
+.umum .btn{flex:none}
+.cap .st{vertical-align:2px;margin-right:4px}
+</style>
+<header class="band"><div class="wrap" style="gap:6px">
+  <h1>Mockup Onboarding &amp; Komunikasi</h1>
+  <p class="lead">Head Office dan Team Outlet, laptop 1280 px dan HP 360 px. Semua nama dan data fiktif. Label tiap layar: <b>Berubah</b>, <b>Seperti sekarang</b>, atau <b>Usulan</b>.</p>
+</div></header>
+<nav class="navmod band" aria-label="Bagian"><div class="in"><a href="#a">A Onboarding · HO</a><a href="#b">B Onboarding · Team Outlet</a><a href="#c">C Komunikasi · HO</a><a href="#d">D Komunikasi · Team Outlet</a>
+  <button type="button" data-tema-ganti>Mode gelap</button>
+</div></nav>
+<main class="band"><div class="wrap" id="isi-mockup" style="padding-top:20px"></div></main>
+<script>
+{
+const D = [];
+const L = (o) => D.push(o);
+const ic = (n, c = "") => `<svg class="${c}"><use href="#${n}"/></svg>`;
+const st = (w, t, i) => `<span class="st ${w}">${i ? ic(i) : ""}${t}</span>`;
+const tbl = (h, r, cls = "") => `<div class="tb sembunyi-hp"><table class="${cls}"><thead><tr>${h.map((x) => { const [t, c] = x.split("|"); return `<th class="${c || ""}">${t}</th>`; }).join("")}</tr></thead><tbody>${r.map((row) => `<tr>${row.map((v, i) => { const c = (h[i].split("|")[1]) || ""; return `<td class="${c}">${v}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
+const bf = (cari, f, kolom = true) => `<div class="bf"><span class="cr2">${ic("i-cari")}${cari}</span>${f.map((x) => { const [t, v] = x.split("="); return `<span class="fl">${ic("i-plusl")}${t}${v ? `<span class="ln">${v.split(",").map((y) => `<i>${y}</i>`).join("")}</span>` : ""}</span>`; }).join("")}${kolom ? `<span class="btn kecil kl">${ic("i-kolom")}Kolom</span>` : ""}</div>`;
+const pg = (t, n = 25) => `<div class="pg"><span class="uk">Baris per halaman <i>${n} ${ic("i-bawah")}</i></span><span class="bt"><em>${t}</em><span class="luar">«</span><span>‹</span><span>›</span><span class="luar">»</span></span></div>`;
+const f = (l, v, k = "", b = "") => `<div class="f ${k.includes("span2") ? "span2" : ""}"><label>${l}</label><span class="in ${k}">${v}</span>${b ? `<span class="bantu">${b}</span>` : ""}</div>`;
+const kd = (judul, meta, s, rows = []) => `<div class="kd"><div class="a"><div><b>${judul}</b><div class="m">${meta}</div></div>${s}</div>${rows.length ? `<div class="r">${rows.map(([a, b]) => `<span>${a}</span><em>${b}</em>`).join("")}</div>` : ""}</div>`;
+const hp = (x) => `<div class="hanya-hp" style="display:flex;flex-direction:column;gap:10px">${x}</div>`;
+const dn = (x) => `<div class="sembunyi-hp" style="display:contents">${x}</div>`;
+const lensa = (lbl, atas) => `<div class="lensa"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><ellipse cx="200" cy="150" rx="78" ry="100" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3" stroke-dasharray="8 8"/><circle cx="200" cy="125" r="42" fill="#3A3A3C"/><path d="M118 300c6-62 42-96 82-96s76 34 82 96z" fill="#3A3A3C"/></svg>${atas ? `<span class="lbl2">${atas}</span>` : ""}<span class="lbl">${lbl}</span></div>`;
+const langkah = (a, n) => `<div class="langkah" style="--n:${a.length}">${a.map((t, i) => `<span class="${i < n ? "ok" : i === n ? "on" : ""}"><i>${i < n ? "✓" : i + 1}</i>${t}</span>`).join("")}</div>`;
+
+/* ================= KERANGKA ================= */
+const WS = {
+  to: { ik: "i-toko", me: "KA", menu: ["i-beranda","i-buku","i-id"] },
+  ho: { ik: "i-ho", me: "HR", menu: ["i-beranda","i-orang","i-toa","i-truk","i-gaji"] },
+};
+const rail = (ws, on) => { const w = WS[ws]; return `<div class="rail"><img class="lg" src="brand/maskot.png" alt=""><span class="ws">${ic(w.ik)}</span>${w.menu.map((m, i) => `<span class="ik${i === on ? " on" : ""}">${ic(m)}</span>`).join("")}<span class="sp"></span><span class="me">${w.me}</span></div>`; };
+const wsNama = { to: "Team Outlet", ho: "Head Office" };
+const atas = (o) => `<div class="atas">${ic("i-panel","tg")}<span class="gr"></span><span class="bc">${wsNama[o.ws]} ${ic("i-kanan","pn")} ${o.bc}</span><span class="sp"></span><span class="cari">${ic("i-cari")}Cari menu…<kbd>⌘ K</kbd></span>${ic("i-cari","cr")}${o.ws === "to" ? `<span class="bell">${ic("i-lonceng","tg")}<b>2</b></span>` : ""}${ic("i-tema","tg")}</div>`;
+const frame = (o, jenis) => {
+  const isi = o.polosIsi ? o.isi : `<div class="isi">${o.isi}</div>`;
+  const nSek = o.kaki ? (o.kaki.match(/class="btn(?![^"]*utama)/g) || []).length : 0;
+  const panel = `${atas(o)}${isi}${o.kaki ? `<div class="kaki${nSek === 1 ? " satu" : ""}">${o.kaki}</div>` : ""}`;
+  return jenis === "desk"
+    ? `<div class="gulir-x"><div class="desk" style="--h:${o.tinggi || 560}px">${rail(o.ws, o.on)}<div class="panel">${panel}</div></div></div>`
+    : `<div class="hp" style="--hh:${o.tinggiHp || o.tinggi || 560}px">${panel}</div>`;
+};
+
+/* ================= BAGIAN KECIL ================= */
+const dftr = (head, rows, kartu, hal = "1 dari 1") => `${tbl(head, rows).replace('class="tb sembunyi-hp"', 'class="tb penuh sembunyi-hp"')}${hp(kartu)}${pg(hal)}`;
+const balik = (t) => `<span class="balik">${ic("i-kiri")}${t}</span>`;
+const seg = (a, on) => `<span class="seg">${a.map((t, i) => `<span class="${i === on ? "on" : ""}">${t}</span>`).join("")}</span>`;
+const cek = (t, on) => `<div class="cek"><i class="${on ? "on" : ""}">${on ? "✓" : ""}</i><span>${t}</span></div>`;
+const chip = (a, on) => `<div class="chips">${a.map((t, i) => `<span class="${on.includes(i) ? "on" : ""}">${t}</span>`).join("")}</div>`;
+const bar = (n, t = 7) => `<span class="kmj"><span class="progres"><i style="width:${Math.round(n / t * 100)}%"></i></span><em>${n}/${t}</em></span>`;
+const lk = (no, nama, ket, kanan, beres) => `<div class="lk"><span class="no ${beres ? "ok" : ""}">${beres ? ic("i-cek") : no}</span><div><b>${nama}</b><small>${ket}</small></div><span class="ka">${kanan}</span></div>`;
+const berjalan = st("biru","Berjalan","i-jam"), selesai = st("hijau","Selesai","i-cekbulat");
+const belum = st("kuning","Belum konfirmasi","i-jam"), sudah = st("hijau","Sudah konfirmasi","i-cekbulat"), terkirim = st("abu","Terkirim","i-kirim");
+
+/* ================= A. ONBOARDING · HEAD OFFICE ================= */
+/* kartu ringkasan bertab: pola RingkasanFaktur + KartuRingkasHariIni */
+/* kartu ringkasan bertab: pola RingkasanFaktur + KartuRingkasHariIni */
+const kartuTab = (aktif, n1, n2, panel) => `<section class="rk"><div class="rk-tab">${[["Onboarding berjalan","Onboarding",n1],["Perlu pengganti","Pengganti",n2]].map(([p,s,n],i)=>`<span class="${i===aktif?"on":""}"><em class="pj">${p}</em><em class="sk">${s}</em><b>${n}</b></span>`).join("")}</div>${panel}</section>`;
+const panelRk = (ikon, judul, ket, nilai, satuan, seg, buka, isi = "", tambahan = "") => `<div class="rk-isi"><div class="rk-baris"><div class="rk-kiri"><div class="rk-jdl">${ic(ikon)}<b>${judul}</b><span>· ${ket}</span></div><p class="rk-angka">${nilai} <span>${satuan}</span></p></div><div class="rk-tengah"><div class="rk-bar">${seg.filter((s)=>s[1]).map((s)=>`<i class="w-${s[2]}" style="flex:${s[1]}"></i>`).join("")}</div><div class="rk-leg">${seg.map((s)=>`<span><i class="w-${s[2]}"></i><b>${s[1]}</b> ${s[0]}</span>`).join("")}${tambahan}</div></div><span class="rk-chev ${buka?"buka":""}">${ic("i-bawah")}</span></div>${buka ? `<div class="rk-daftar">${isi}</div>` : ""}</div>`;
+const segOnb = [["lewat 5 hari",1,"merah"],["menunggu HRD",1,"kuning"],["menunggu karyawan",1,"biru"]];
+const dokKurang = `<span class="rk-warn">${ic("i-awas")}Belum ada SOP "Ikut onboarding" untuk Central Kitchen · <u>Atur di Dokumen</u></span>`;
+const onbR = [
+  ["Karyawan Contoh B","00-Central Kitchen","28 Nov 2026",2,"Baca SOP · dokumen belum diatur",1],
+  ["Karyawan Contoh A","04-Pare","3 Des 2026",4,"Seragam, Meeting, Grup WA · HRD",0],
+  ["Karyawan Contoh C","01-Loceret","6 Des 2026",1,"Baca Peraturan SN · karyawan",0],
+];
+const buka = `<span class="btn kecil">${ic("i-mata")}Buka</span>`;
+const mini = (head, rows, kartu) => `<div class="tb sembunyi-hp"><table><thead><tr>${head.map((h)=>{const [t,c]=h.split("|");return `<th class="${c||""}">${t}</th>`;}).join("")}</tr></thead><tbody>${rows.map((r)=>`<tr>${r.map((v,i)=>`<td class="${(head[i].split("|")[1])||""}">${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div><ul class="rk-hp hanya-hp">${kartu}</ul>`;
+const isiOnb = mini(["Karyawan","Outlet","Mulai","Kemajuan","Yang ditunggu","Aksi|a"],
+  onbR.map((r)=>[`<b>${r[0]}</b>`,r[1],`${r[2]}${r[5]?`<span class="s2 merah">Lewat 5 hari</span>`:""}`,bar(r[3]),r[4],buka]),
+  onbR.map((r)=>`<li><div class="a"><b>${r[0]}</b><span>${r[3]}/7</span></div><small>${r[1]} · mulai ${r[2]}${r[5]?` · <em class="merah">lewat 5 hari</em>`:""}</small><div class="a"><small>${r[4]}</small>${buka}</div></li>`).join(""));
+const segGanti = [["sudah keluar",2,"abu"],["segera keluar",1,"kuning"]];
+const gantiR = [
+  ["Karyawan Contoh E","04-Pare","Staff",st("abu","Sudah keluar · 1 Des","i-ban")],
+  ["Karyawan Contoh F","04-Pare","Kasir",st("kuning","Segera keluar · 20 Des","i-jam")],
+  ["Karyawan Contoh G","05-Caruban","SPV",st("abu","Sudah keluar · 5 Des","i-ban")],
+];
+const tidakPerlu = `<span class="btn kecil">Tandai tidak perlu</span>`;
+const tidakPerluHp = `<span class="btn kecil">Tidak perlu</span>`;
+const isiGanti = mini(["Karyawan","Outlet","Jabatan","Keluar","Aksi|a"],
+  gantiR.map((r)=>[`<b>${r[0]}</b>`,r[1],r[2],r[3],tidakPerlu]),
+  gantiR.map((r)=>`<li><b>${r[0]}</b><small>${r[1]} · ${r[2]}</small><div class="a">${r[3]}${tidakPerluHp}</div></li>`).join(""));
+const pOnb = (b) => panelRk("i-orang","Onboarding berjalan","karyawan baru",3,"karyawan",segOnb,b,isiOnb,dokKurang);
+const pGanti = (b) => panelRk("i-ban","Perlu pengganti","keluar ≤30 hari lagi atau belum ada pengganti",3,"karyawan",segGanti,b,isiGanti,`<span class="rk-ex">04-Pare 2 · 05-Caruban 1</span>`);
+const dataK = [["4-31","Karyawan Contoh A","04-Pare · Staff","Team Outlet",st("hijau","Aktif","i-cek"),st("hijau","Tersambung")],["5-28","Karyawan Contoh H","05-Caruban · SPV","Team Outlet",st("hijau","Aktif","i-cek"),st("hijau","Tersambung")],["—","Karyawan Contoh I<span class='s2'>Daftar karyawan baru</span>","04-Pare · Staff","—",st("kuning","Menunggu","i-jam"),"—"]];
+const daftarK = (panel) => `<div class="judul"><h2>Data Karyawan</h2><div class="ak"><span class="btn utama">${ic("i-plus")}Undang pengelola</span></div></div>${panel}${bf("Cari nama, ID, atau Gmail",["Outlet","Jabatan","Status","Akun","Jenis"])}${tbl(["ID","Nama","Outlet · Jabatan","Peran","Status","Akun","|a"],dataK.map((r)=>[...r,ic("i-mata","aksi")]))}${hp(dataK.map((r)=>kd(r[1].replace(/<[^>]+>/g," ").trim(),`${r[2]} · ${r[3]}`,r[4],[["Akun",r[5]]])).join(""))}${pg("1 dari 2")}`;
+L({m:"a", id:"a-kartu", tag:"berubah", cap:"Data Karyawan: kartu ringkasan (tertutup)", ket:"menu HRD › Onboarding dihapus; kartu ini tampil untuk yang punya akses menu Data Karyawan (Owner, Manager, HRD); pilihan tab dan buka/tutup diingat seperti kartu Faktur", ws:"ho", on:1, bc:"HRD › <b>Data Karyawan</b>", isi:daftarK(kartuTab(0,3,3,pOnb(false))), tinggi:640, tinggiHp:980});
+L({m:"a", id:"a-kartu-onb", tag:"berubah", cap:"Tab Onboarding berjalan (dibuka)", ket:"karyawan yang 7 langkahnya belum selesai; Buka = ke detail karyawan, centang di sana", ws:"ho", on:1, bc:"HRD › <b>Data Karyawan</b>", isi:daftarK(kartuTab(0,3,3,pOnb(true))), tinggi:860, tinggiHp:1260});
+L({m:"a", id:"a-kartu-ganti", tag:"berubah", cap:"Tab Perlu pengganti (dibuka)", ket:"tanggal keluar 30 hari ke depan (Segera keluar) dan yang sudah keluar tapi belum ada penggantinya; angka 3 = nama yang masih ada di daftar; nama hilang (angka berkurang) saat karyawan baru disetujui sebagai penggantinya atau HRD menekan Tandai tidak perlu", ws:"ho", on:1, bc:"HRD › <b>Data Karyawan</b>", isi:daftarK(kartuTab(1,3,3,pGanti(true))), tinggi:840, tinggiHp:1240});
+L({m:"a", id:"a-kartu-ganti-nol", tag:"berubah", cap:"Perlu pengganti: semua sudah beres", ket:"contoh setelah ketiga nama di atas ditandai tidak perlu (atau sudah ada penggantinya): angka jadi 0", ws:"ho", on:1, bc:"HRD › <b>Data Karyawan</b>", isi:daftarK(kartuTab(1,3,0,panelRk("i-ban","Perlu pengganti","keluar ≤30 hari lagi atau belum ada pengganti",0,"karyawan",[["sudah keluar",0,"abu"],["segera keluar",0,"kuning"]],false,"",`<span class="rk-ex">Semua posisi sudah ada penggantinya</span>`))), tinggi:640, tinggiHp:980});
+L({m:"a", id:"a-setuju", tag:"berubah", tinggi:700, cap:"Persetujuan karyawan baru: pilih yang digantikan", ket:"muncul saat HRD membuka baris berstatus Menunggu (Daftar karyawan baru) di Data Karyawan; pilihan hanya berisi nama di Perlu pengganti untuk outlet yang sama; bila outlet itu tidak punya nama di Perlu pengganti, kolom Menggantikan tidak muncul", polosIsi:1, ws:"ho", on:1, bc:"HRD › Data Karyawan", isi:`<div class="lapis"><div class="dialog"><h3>Setujui · Daftar karyawan baru</h3><div class="dk"><span>Nama</span><b>Karyawan Contoh I</b><span>Outlet · Jabatan</span><b>04-Pare · Staff</b></div><div class="f"><label>Menggantikan *</label><span class="in ph">Pilih karyawan yang digantikan ${ic("i-bawah")}</span><span class="bantu">04-Pare masih punya 2 karyawan keluar yang belum ada penggantinya: Karyawan Contoh E dan Karyawan Contoh F. Pilih salah satu, atau pilih "Bukan pengganti" bila ini posisi tambahan.</span></div>${f("Catatan HRD","","area")}<div class="ak"><span class="btn">Batal</span><span class="btn bahaya">${ic("i-ban")}Tolak</span><span class="btn utama">${ic("i-cek")}Setujui</span></div></div></div>`});
+L({m:"a", id:"a-tidakperlu", tag:"berubah", cap:"Tandai tidak perlu pengganti", ket:"keputusan HRD untuk posisi yang memang tidak diisi lagi (mis. outlet mengurangi orang); tercatat di Riwayat karyawan yang keluar", polosIsi:1, ws:"ho", on:1, bc:"HRD › Data Karyawan", isi:`<div class="lapis"><div class="dialog"><h3>Tandai tidak perlu pengganti?</h3><p style="margin:0">Posisi Karyawan Contoh G (SPV, 05-Caruban) tidak akan dicarikan pengganti, jadi namanya keluar dari daftar Perlu pengganti. Keputusan ini tercatat di Riwayat karyawan.</p>${f("Alasan (opsional)","Contoh: posisi digabung","area")}<div class="ak"><span class="btn">Batal</span><span class="btn utama">${ic("i-cek")}Simpan</span></div></div></div>`});
+
+const kepala = `${balik("Kembali ke Data Karyawan")}<div class="judul"><div><h2>Karyawan Contoh A ${st("hijau","Aktif","i-cek")}</h2><p>4-31 · Staff · 04-Pare</p></div></div>`;
+const bawahDetail = `<div class="utama2"><div class="sec"><h3>Data kerja</h3><div class="fg" style="--k:2">${f("Nama lengkap","Karyawan Contoh A")}${f("Nama panggilan","Contoh A")}</div></div><div class="sec"><h3>Akun & akses</h3>${st("hijau","Tersambung")}</div></div><span class="bantu">… Data diri, Rekening, Riwayat seperti revisi yang sudah disetujui.</span>`;
+const centang = `<span class="btn kecil">${ic("i-cek")}Centang</span>`;
+const kartuOnb = (sopKosong) => `<div class="sec"><h3>Onboarding <small>${sopKosong ? "3" : "4"} dari 7 langkah · mulai 3 Des 2026</small></h3><div class="progres"><i style="width:${sopKosong ? 43 : 57}%"></i></div><div class="g2 onb"><div><h4>Dikerjakan karyawan <small>tercentang otomatis</small></h4>${lk(1,"Lengkapi data diri","3 Des 2026","",1)}${lk(2,"Baca Peraturan SN","3 dari 3 dokumen · 4 Des 2026","",1)}${sopKosong ? lk(3,"Baca SOP","Belum ada SOP \"Ikut onboarding\" untuk Team Outlet",`<span class="btn kecil">Atur dokumen</span>`) : lk(3,"Baca SOP Outlet","4 dari 4 dokumen · 5 Des 2026","",1)}${lk(4,"Tanda tangan SPK","Ditandatangani 3 Des 2026",`<span class="btn kecil">${ic("i-mata")}Lihat SPK</span>`,1)}</div><div><h4>Dicentang pengelola <small>HRD, Owner, Manager</small></h4>${lk(5,"Terima seragam","Belum",centang)}${lk(6,"Meeting onboarding","Belum",centang)}${lk(7,"Masuk grup WA","Belum",centang)}</div></div></div>`;
+L({m:"a", id:"a-detail", tag:"berubah", cap:"Detail karyawan: kartu Onboarding", ket:"naik ke bawah nama selama belum selesai; kiri tugas karyawan, kanan dicentang HRD/Owner/Manager; SOP yang dibaca mengikuti kelompoknya (Team Outlet, Central Kitchen, atau Head Office)", ws:"ho", on:1, bc:"HRD › Data Karyawan › <b>Karyawan Contoh A</b>", isi:`${kepala}${kartuOnb(false)}${bawahDetail}`, tinggi:760, tinggiHp:1080});
+L({m:"a", id:"a-detail-sop", tag:"berubah", cap:"Detail: langkah baca tanpa dokumen", ket:"langkah tetap menunggu, peringatan per kelompok (bukan per outlet), tombol menuju Dokumen", ws:"ho", on:1, bc:"HRD › Data Karyawan › <b>Karyawan Contoh A</b>", isi:`${kepala}${kartuOnb(true)}`, tinggi:600, tinggiHp:860});
+L({m:"a", id:"a-centang", tag:"berubah", cap:"Konfirmasi sebelum mencentang", ket:"mencegah salah pencet; tercatat siapa dan kapan", ws:"ho", on:1, bc:"HRD › Data Karyawan", polosIsi:1, isi:`<div class="lapis"><div class="dialog"><h3>Centang Terima seragam?</h3><p style="margin:0">Karyawan Contoh A · 04-Pare. Dicatat atas nama akunmu, tanggal hari ini.</p><div class="ak"><span class="btn">Batal</span><span class="btn utama">${ic("i-cek")}Centang</span></div></div></div>`});
+const undo = (tip) => `<span class="btn kecil ikon" title="Batalkan centang">${ic("i-undo")}${tip ? `<em class="tip">Batalkan centang</em>` : ""}</span>`;
+const kepalaD = `${balik("Kembali ke Data Karyawan")}<div class="judul"><div><h2>Karyawan Contoh D ${st("hijau","Aktif","i-cek")}</h2><p>3-18 · Staff · 03-Kaliombo</p></div></div>`;
+const isiD = `<div class="utama2"><div class="sec"><h3>Data kerja</h3><div class="fg" style="--k:2">${f("Nama lengkap","Karyawan Contoh D")}${f("Nama panggilan","Contoh D")}</div></div><div class="sec"><h3>Akun & akses</h3>${st("hijau","Tersambung")}</div></div><span class="bantu">… Data diri, Rekening, Riwayat seperti revisi yang sudah disetujui.</span>`;
+const selesaiTutup = `<div class="sec ringkas"><div class="rb">${ic("i-cekbulat")}<b>Onboarding selesai</b><span>7 dari 7 langkah · 27 Nov 2026</span></div><span class="btn kecil">Lihat langkah ${ic("i-bawah")}</span></div>`;
+const selesaiBuka = `<div class="sec"><div class="rb2"><h3 style="margin:0">Onboarding <small>selesai 7 dari 7 · 27 Nov 2026</small></h3><span class="btn kecil">Tutup ${ic("i-bawah","balik180")}</span></div><div class="g2 onb"><div><h4>Dikerjakan karyawan</h4>${lk(1,"Lengkapi data diri","20 Nov 2026","",1)}${lk(2,"Baca Peraturan SN","3 dari 3 dokumen · 21 Nov 2026","",1)}${lk(3,"Baca SOP Outlet","4 dari 4 dokumen · 22 Nov 2026","",1)}${lk(4,"Tanda tangan SPK","Ditandatangani 20 Nov 2026",`<span class="btn kecil">${ic("i-mata")}Lihat SPK</span>`,1)}</div><div><h4>Dicentang pengelola <small>HRD, Owner, Manager</small></h4>${lk(5,"Terima seragam","HRD · 24 Nov 2026",undo(1),1)}${lk(6,"Meeting onboarding","Manager · 27 Nov 2026",undo(),1)}${lk(7,"Masuk grup WA","HRD · 27 Nov 2026",undo(),1)}</div></div></div>`;
+L({m:"a", id:"a-selesai", tag:"berubah", cap:"Detail setelah onboarding selesai", ket:"kartu turun ke paling bawah dan jadi satu baris; Lihat langkah membukanya", ws:"ho", on:1, bc:"HRD › Data Karyawan › <b>Karyawan Contoh D</b>", isi:`${kepalaD}${isiD}${selesaiTutup}`, tinggi:600, tinggiHp:900});
+L({m:"a", id:"a-selesai-buka", tag:"berubah", cap:"Langkah dibuka: centang bisa dibatalkan", ket:"tombol ikon putar balik, keterangan muncul saat disorot; HRD, Owner, Manager", ws:"ho", on:1, bc:"HRD › Data Karyawan › <b>Karyawan Contoh D</b>", isi:`${kepalaD}${isiD}${selesaiBuka}`, tinggi:900, tinggiHp:1380});
+L({m:"a", id:"a-batal", tag:"berubah", cap:"Konfirmasi batalkan centang", ket:"setelah dibatalkan, onboarding kembali Berjalan dan muncul lagi di kartu ringkasan; tercatat di Riwayat", ws:"ho", on:1, bc:"HRD › Data Karyawan", polosIsi:1, isi:`<div class="lapis"><div class="dialog"><h3>Batalkan centang Terima seragam?</h3><p style="margin:0">Karyawan Contoh D · 03-Kaliombo. Langkah ini kembali Belum, dan onboarding kembali Berjalan.</p><div class="ak"><span class="btn">Batal</span><span class="btn bahaya">${ic("i-undo")}Batalkan centang</span></div></div></div>`});
+
+/* ================= B. ONBOARDING · TEAM OUTLET ================= */
+const sapa = `<div class="judul"><div><h2>Halo, Contoh A</h2><p>Selasa, 08 Desember 2026 · 04-Pare</p></div></div><span class="btn" style="align-self:flex-start">Absen (Apps Script)</span>`;
+const tugas = (ik, judul, ket, tombol) => `<div class="umum">${ic(ik)}<div class="tx"><b>${judul}</b><span>${ket}</span></div><span class="btn kecil">${tombol}</span></div>`;
+L({m:"b", id:"b-beranda", tag:"berubah", cap:"Beranda karyawan baru", ket:"tanpa menu Onboarding dan tanpa daftar 7 langkah; hanya dua pengingat yang hilang sendiri setelah dikerjakan", ws:"to", on:0, bc:"<b>Beranda Team Outlet</b>", isi:`${sapa}${tugas("i-dok","SPK belum ditandatangani","Baca lalu tanda tangan dengan jari","Tanda tangani")}${tugas("i-buku","3 panduan belum kamu konfirmasi","Peraturan SN dan SOP","Baca")}`});
+L({m:"b", id:"b-spk", tag:"berubah", cap:"Tanda tangan SPK", ket:"layarnya sama dengan sekarang; yang berubah pintu masuknya (dari Beranda) dan tombol kembali", ws:"to", on:0, bc:"<b>Tanda tangan SPK</b>", isi:`${balik("Kembali ke Beranda")}<div class="judul"><div><h2>Surat Perjanjian Kerja</h2><p>Karyawan Contoh A · Staff · 04-Pare · mulai 3 Des 2026</p></div></div><div class="utama2"><div class="pdf"><div class="pdfbar"><span>Surat Perjanjian Kerja</span><span>Halaman 1 dari 2</span></div><div class="halaman"><b>SURAT PERJANJIAN KERJA</b><p>Yang bertanda tangan di bawah ini menyatakan sepakat… (isi dari template Google Docs HRD)</p></div></div><div class="sec"><h3>Tanda tangan karyawan</h3>${cek("Saya sudah membaca seluruh isi SPK dan menyetujuinya.",1)}<div class="ttd"><svg viewBox="0 0 300 150" preserveAspectRatio="none"><path d="M40 90c20-50 30-50 32-10s18 20 36-16 20 40 44 18 28-34 40-6 26 12 56-14" fill="none" stroke="currentColor" stroke-width="2.5"/></svg><span>Tanda tangan di sini</span></div><span class="bantu">Salinannya tersimpan di Data diri.</span></div></div>`, kaki:`<span class="btn">Hapus tanda tangan</span><span class="btn utama">${ic("i-cek")}Tanda tangani</span>`, tinggi:640, tinggiHp:820});
+L({m:"b", id:"b-datadiri", tag:"tetap", cap:"Data diri: salinan SPK", ket:"setelah tanda tangan, SPK bisa dibuka dan disimpan sebagai PDF kapan saja", ws:"to", on:2, bc:"<b>Data diri</b>", isi:`<div class="judul"><h2>Data diri</h2></div><div class="sec"><h3>SPK <small>ditandatangani 3 Des 2026</small></h3><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="btn">${ic("i-mata")}Lihat SPK</span><span class="btn">${ic("i-cetak")}Cetak SPK</span></div></div><span class="bantu">… bagian data diri lainnya tidak berubah.</span>`, tinggi:380});
+L({m:"b", id:"b-selesai", tag:"berubah", cap:"Beranda setelah semua beres (dan untuk karyawan lama)", ket:"tidak ada kartu apa pun soal onboarding", ws:"to", on:0, bc:"<b>Beranda Team Outlet</b>", isi:sapa, tinggi:340});
+
+/* ================= C. KOMUNIKASI · HEAD OFFICE ================= */
+const bcR = [["Aturan seragam baru","Semua Team Outlet · 34","Sel, 8 Des, 09.10","12/34",belum,1],["Libur akhir tahun","Semua Team Outlet · 34","Sen, 7 Des, 16.00","—",terkirim,0],["SOP tutup toko","04-Pare · 7","Jum, 4 Des, 10.30","7/7",sudah,0]];
+const ingat = `<span class="btn kecil">${ic("i-toa")}Ingatkan</span>`;
+L({m:"c", id:"c-bc", tag:"tetap", cap:"Komunikasi › Broadcast (daftar)", ket:"Owner, Manager, HRD", ws:"ho", on:2, bc:"Komunikasi › <b>Broadcast</b>", isi:`<div class="judul"><h2>Broadcast</h2><div class="ak"><span class="btn utama">${ic("i-plus")}Buat broadcast</span></div></div>${bf("Cari judul",["Penerima","Status","Tanggal"])}${dftr(["Judul","Penerima","Dikirim","Konfirmasi|n","Status","Aksi|a"], bcR.map((r)=>[`<b>${r[0]}</b>`,r[1],r[2],r[3],r[4],r[5]?ingat:""]), bcR.map((r)=>kd(r[0],r[2],r[4],[["Penerima",r[1]],["Konfirmasi",r[3]],...(r[5]?[["",ingat]]:[])])).join(""))}`, tinggiHp:760});
+L({m:"c", id:"c-bcbuat", tag:"berubah", cap:"Buat broadcast", ket:"daftar centang panjang diganti tombol pilihan Semua / Outlet / Jabatan dan chip outlet", ws:"ho", on:2, bc:"Komunikasi › <b>Broadcast</b>", isi:`${balik("Kembali ke Broadcast")}<div class="judul"><h2>Buat broadcast</h2></div><div class="utama2"><div class="sec">${f("Judul","Aturan seragam baru")}${f("Isi","Mulai Senin depan seragam hitam dipakai setiap shift…","area")}<div class="f"><label>Lampiran (foto atau PDF, opsional)</label><span class="in ph">Pilih berkas</span></div></div><div style="display:flex;flex-direction:column;gap:16px"><div class="sec"><h3>Penerima</h3>${seg(["Semua","Outlet","Jabatan"],1)}${chip(["00-Central Kitchen","01-Loceret","02-Warujayeng","03-Kaliombo","04-Pare","05-Caruban","Head Office"],[1,4])}<span class="bantu">13 karyawan aktif</span></div><div class="sec"><h3>Pengaturan</h3>${cek("Wajib konfirmasi baca",1)}${f("Batas konfirmasi",ic("i-kalender")+" 10 Des 2026")}</div></div></div>`, kaki:`<span class="k">Dikirim ke <b>13 orang</b></span><span class="btn">Batal</span><span class="btn utama">${ic("i-kirim")}Kirim</span>`, tinggi:700, tinggiHp:940});
+const baru = st("abu","Baru · belum diatur","i-jam"), tampil = st("hijau","Tampil","i-cekbulat"), putus = st("kuning","Berubah · putuskan","i-awas");
+const dkR = [["Aturan absensi","Peraturan SN","Semua","Wajib","Ya","8 Des, 06.00",putus],["Peraturan karyawan","Peraturan SN","Semua","Wajib","Ya","8 Des, 06.00",tampil],["Tutup toko & setor kas","SOP Outlet","Team Outlet","Info","Ya","8 Des, 06.00",tampil],["Produksi bumbu dasar","SOP CK","Central Kitchen","Wajib","—","8 Des, 06.00",tampil],["SOP promo","SOP Outlet","—","—","—","8 Des, 06.00",baru],["Template SPK","Template","—","—","—","8 Des, 06.00",tampil]];
+const atur = `<span class="btn kecil">Atur</span>`;
+L({m:"c", id:"c-dok", tag:"berubah", cap:"Komunikasi › Dokumen", ket:"Berlaku untuk jadi Semua / Team Outlet / Central Kitchen / Head Office; tombol Buka folder Drive; peringatan onboarding per kelompok; Template SPK (dulu tombol di menu Onboarding) dikelola di sini", ws:"ho", on:2, bc:"Komunikasi › <b>Dokumen</b>", isi:`<div class="judul"><div><h2>Dokumen</h2><p>Folder Google Drive · sinkron terakhir Sel, 8 Des, 06.00 · otomatis tiap Senin 06.00</p></div><div class="ak"><span class="btn">Buka folder Drive</span><span class="btn utama">${ic("i-segar")}Sinkron sekarang</span></div></div><div class="info">${ic("i-awas")}<span>1 dokumen wajib berubah dan 1 dokumen baru belum diatur. Belum ada SOP "Ikut onboarding" untuk <b>Central Kitchen</b>.</span></div>${bf("Cari judul",["Kategori","Berlaku untuk","Status"])}${dftr(["Judul","Kategori","Berlaku untuk","Wajib","Onboarding","Sinkron terakhir","Status","Aksi|a"], dkR.map((r)=>[`<b>${r[0]}</b>`,...r.slice(1),atur]), dkR.map((r)=>kd(r[0],`${r[1]} · ${r[5]}`,r[6],[["Berlaku untuk",r[2]],["Onboarding",r[4]],["",atur]])).join(""))}`, tinggi:640, tinggiHp:1060});
+L({m:"c", id:"c-atur", tag:"berubah", cap:"Atur dokumen (biasa)", ket:"muncul saat HRD menekan Atur di daftar Dokumen; Berlaku untuk: Semua, Team Outlet, Central Kitchen, atau Head Office; Ikut onboarding = wajib dibaca karyawan baru di kelompok itu", ws:"ho", on:2, bc:"Komunikasi › <b>Dokumen</b>", polosIsi:1, isi:`<div class="lapis"><div class="dialog"><h3>Tutup toko & setor kas</h3><span class="bantu">SOP Outlet · disinkronkan Sel, 8 Des, 06.00</span><div class="f"><label>Berlaku untuk</label>${seg(["Semua","Team Outlet","Central Kitchen","Head Office"],1)}</div>${cek("Wajib dibaca",0)}${cek("Ikut onboarding",1)}<div class="ak"><span class="btn">Batal</span><span class="btn utama">${ic("i-cek")}Simpan</span></div></div></div>`, tinggi:500});
+L({m:"c", id:"c-atur-berubah", tag:"berubah", cap:"Atur dokumen (dokumen wajib berubah di Drive)", ket:"bagian Perubahan terbaru hanya muncul bila dokumen wajib berubah di Google Drive sejak sinkron terakhir (status Berubah · putuskan)", ws:"ho", on:2, bc:"Komunikasi › <b>Dokumen</b>", polosIsi:1, isi:`<div class="lapis"><div class="dialog"><h3>Aturan absensi</h3><span class="bantu">Peraturan SN · disinkronkan Sel, 8 Des, 06.00</span><div class="f"><label>Perubahan terbaru</label>${seg(["Perubahan kecil","Perubahan penting"],1)}</div>${f("Yang berubah","Batas telat jadi 10 menit","area")}<div class="f"><label>Berlaku untuk</label>${seg(["Semua","Team Outlet","Central Kitchen","Head Office"],0)}</div>${cek("Wajib dibaca",1)}${cek("Ikut onboarding",1)}<div class="ak"><span class="btn">Batal</span><span class="btn utama">${ic("i-cek")}Simpan</span></div></div></div>`, tinggi:660});
+
+/* ================= D. KOMUNIKASI · TEAM OUTLET ================= */
+L({m:"d", id:"d-wajib", tag:"tetap", cap:"Jendela Wajib dibaca saat aplikasi dibuka", ket:"boleh Nanti; muncul lagi bila HRD menekan Ingatkan", ws:"to", on:0, bc:"<b>Beranda Team Outlet</b>", polosIsi:1, isi:`<div class="lapis"><div class="dialog">${st("kuning","Wajib dibaca · 1 dari 1","i-jam")}<h3>Aturan seragam baru</h3><span class="bantu">Sel, 8 Des, 09.10 · batas konfirmasi 10 Des 2026</span><p style="margin:0">Mulai Senin depan seragam hitam dipakai setiap shift…</p><div class="ak"><span class="btn">Nanti</span><span class="btn utama">Baca sekarang</span></div></div></div>`});
+L({m:"d", id:"d-lonceng", tag:"tetap", cap:"Lonceng pengumuman", ket:"sudah disetujui sebelumnya (sedang dikerjakan P21a)", ws:"to", on:0, bc:"<b>Beranda Team Outlet</b>", isi:`${sapa}<div class="pop"><div class="ph"><b>Pengumuman</b><small>2 belum dibaca</small></div><div class="pi baru"><span class="st merah">Wajib</span><b>Aturan seragam baru</b><small>1 jam lalu · belum dikonfirmasi</small></div><div class="pi baru"><b>Libur akhir tahun</b><small>Kemarin · belum dibaca</small></div><div class="pf">Lihat semua</div></div>`});
+const ib = (baruk, judul, ket, kanan) => `<div class="r${baruk ? " baru" : ""}"><i class="dot"></i><div><b>${judul}</b><span>${ket}</span></div><div class="ka">${kanan}</div></div>`;
+L({m:"d", id:"d-umum", tag:"tetap", cap:"Semua pengumuman", ket:"dibuka dari Lihat semua di lonceng", ws:"to", on:0, bc:"<b>Pengumuman</b>", isi:`<div class="judul"><div><h2>Pengumuman</h2><p>2 belum dibaca</p></div></div>${bf("Cari pengumuman",["Status","Tanggal"],false)}<div class="inbox">${ib(1,"Aturan seragam baru","HRD · Wajib, batas 10 Des 2026",belum)}${ib(1,"Libur akhir tahun","Manager",terkirim)}${ib(0,"SOP tutup toko","HRD · Wajib, batas 6 Des 2026",sudah)}</div>${pg("1 dari 1")}`});
+L({m:"d", id:"d-baca", tag:"tetap", cap:"Baca pengumuman wajib", ket:"tombol aktif setelah digulir sampai akhir", ws:"to", on:0, bc:"<b>Pengumuman</b>", isi:`${balik("Kembali ke Pengumuman")}<div class="judul"><div><h2>Aturan seragam baru</h2><p>HRD · Sel, 8 Des, 09.10</p></div>${belum}</div><div class="artikel"><p>Mulai Senin depan seragam hitam dipakai setiap shift.</p><p>Celana panjang gelap dan sepatu tertutup tetap berlaku.</p></div>`, kaki:`<span class="k">Gulir sampai akhir untuk konfirmasi</span><span class="btn utama mati">${ic("i-cek")}Saya sudah membaca</span>`});
+L({m:"d", id:"d-panduan", tag:"berubah", cap:"Panduan karyawan baru", ket:"dokumen onboarding berstatus Belum konfirmasi (sekarang tampil Terkirim kalau tidak ditandai Wajib), supaya karyawan tahu yang harus dibaca tanpa menu Onboarding", ws:"to", on:1, bc:"<b>Panduan</b>", isi:`<div class="judul"><div><h2>Panduan</h2><p>Peraturan SN dan SOP · 3 belum dikonfirmasi</p></div></div>${bf("Cari judul atau isi",["Kategori","Status"],false)}<div class="inbox"><div class="kat">Peraturan SN</div>${ib(1,"Peraturan karyawan","Diperbarui 8 Des",belum)}${ib(1,"Aturan absensi","Diperbarui 8 Des",belum)}<div class="kat">SOP Outlet</div>${ib(1,"Tutup toko & setor kas","Diperbarui 1 Des",belum)}${ib(0,"Kebersihan dapur","Diperbarui 12 Nov",terkirim)}</div>`, tinggi:600});
+L({m:"d", id:"d-panduanbaca", tag:"tetap", cap:"Baca panduan", ket:"", ws:"to", on:1, bc:"<b>Panduan</b>", isi:`${balik("Kembali ke Panduan")}<div class="judul"><div><h2>Aturan absensi</h2><p>Peraturan SN · diperbarui 8 Des</p></div></div><div class="info">${ic("i-awas")}<span><b>Yang berubah:</b> batas telat jadi 10 menit.</span></div><div class="artikel"><h4>1. Jam masuk</h4><p>Absen dilakukan sebelum shift dimulai.</p><h4>2. Keterlambatan</h4><p>Lebih dari 10 menit dicatat terlambat.</p></div>`, kaki:`<span class="k">Gulir sampai akhir untuk konfirmasi</span><span class="btn utama mati">${ic("i-cek")}Saya paham</span>`});
+
+/* ================= RENDER ================= */
+const judulModul = {
+  a: ["A · Onboarding · Head Office","Tanpa menu Onboarding: kartu ringkasan di Data Karyawan, centang di detail karyawan."],
+  b: ["B · Onboarding · Team Outlet","Karyawan tidak punya menu Onboarding. Tanda tangan SPK tetap ada, lewat pengingat di Beranda. Menu Onboarding Tim untuk SPV juga dihapus."],
+  c: ["C · Komunikasi · Head Office","Broadcast dan Dokumen."],
+  d: ["D · Komunikasi · Team Outlet","Jendela wajib baca, lonceng, Pengumuman, Panduan."],
+};
+const tanda = { berubah: st("merah","Berubah"), tetap: st("abu","Seperti sekarang"), usulan: st("kuning","Usulan") };
+const q = new URLSearchParams(location.search); const hanya = q.get("b");
+let out = "";
+["a","b","c","d"].forEach((m) => {
+  const isiM = D.filter((o) => o.m === m && (!hanya || hanya === m || hanya === o.id));
+  if (!isiM.length) return;
+  out += `<section class="modul" id="${m}"><h2>${judulModul[m][0]}</h2><p>${judulModul[m][1]}</p>`;
+  isiM.forEach((o) => { out += `<div class="layar" id="${o.id}"><p class="cap">${tanda[o.tag]} ${o.cap}${o.ket ? ` <small>· ${o.ket}</small>` : ""}</p><div class="pasang">${frame(o, "desk")}${frame(o, "hp")}</div></div>`; });
+  out += `</section>`;
+});
+document.getElementById("isi-mockup").innerHTML = out;
+let gelap = q.has("gelap");
+const tb = document.querySelector("[data-tema-ganti]");
+const pasangTema = () => { document.documentElement.setAttribute("data-theme", gelap ? "dark" : "light"); tb.textContent = gelap ? "Mode terang" : "Mode gelap"; };
+pasangTema();
+tb.addEventListener("click", () => { gelap = !gelap; pasangTema(); });
+}
+</script>

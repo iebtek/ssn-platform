@@ -1,5 +1,21 @@
 # STATUS — SSN Platform
 
+> **8 Des: P21a + P21b digabung ke `main` (`c0cceb8`):** CI cabang `47902215674` hijau (perbaikan data uji P14z oleh C#3). CI main `47907338960` dan Migrasi Staging berjalan. Menunggu uji Owner di Staging; belum ditandai OK. C#2 dan C#3 kembali Siaga.
+
+> **8 Des (chat Broadcast): mockup Onboarding & Komunikasi di-ACC Owner (1 A, 2 A).** Brief `docs/brief/P22-hrd-onboarding-komunikasi.md` **tahap 1 (database) selesai** (`767cd29`, 1.814 asersi SQL lulus lokal, CI `47911315322` berjalan); **tahap 2 (layar) jalan di C#1** cabang `codex/p22` setelah P21a+P21b masuk `main`. Perlu pengganti mulai 1 Nov 2026; Head Office jadi kelompok dokumen sendiri (SOP HO).
+
+> **8 Des: CI gabungan P21a+P21b `47899266960` merah:** `tests/p14z-bilah-penjaga.spec.ts` (bilah aksi `/outlet/data-diri/` tidak tampil, konsisten). P8b webkit sekali flaky. C#3 dilanjutkan di `codex/p21b`. Belum digabung.
+
+> **8 Des: P21e selesai:** CI `47901083550` hijau, digabung ke `main` (`b592e77`). Kotak ONGOING TASK tampil di panel layar penuh. Ditandai Done (alat). C#1 kembali Siaga.
+
+> **8 Des: P21e jalan (Owner 1 A, 2 B):** kotak ONGOING TASK di panel layar penuh, acuan `alat-pm/pratinjau-ongoing-task.html`. C#1 di `codex/p21e`, brief `docs/brief/P21e-panel-ongoing-task.md`.
+
+> **8 Des: Owner OK (1 A):** gabung `codex/p21b` (berisi P21a) ke `main` bila CI `47899266960` hijau, lalu kabari Owner untuk tes di Staging. Belum ditandai OK uji.
+>
+> **8 Des: P21a + P21b dipadukan** di `codex/p21b` (`348cc9a`); laporan agent: 1.756 tes SQL dan 84 tes browser lulus lokal. CI `47899266960` berjalan. Gabung ke `main` menunggu CI hijau dan OK Owner.
+>
+> **8 Des, chat Broadcast:** mockup Onboarding & Komunikasi (HO + Team Outlet) siap, menunggu cek Owner (`docs/modul/hrd/referensi-mockup/mockup-onboarding-komunikasi.html`). Belum ada brief maupun agent; kerja `apps/` menunggu P21a dan P21b masuk `main`.
+>
 > **8 Des, keputusan Owner:** saat Hubungkan akun disetujui, Gmail lama kehilangan akses Team Outlet; akses pengelola di Gmail lama tetap ada dan hanya Owner yang mencabut (sudah sesuai P21a). P21d (panel layar penuh) dijalankan di C#1.
 >
 > **8 Des: P21a (C#2) dan P21b (C#3) dijalankan** (revisi uji HRD, mockup di-ACC; akun pengelola yang terhubung ke karyawan tetap punya Team Outlet). M2 ditunda Owner. Broadcast, Dokumen, Onboarding, SPK dibahas di chat PM kedua (`docs/serah-terima-chat-broadcast-onboarding.md`, agent C#1).
