@@ -123,7 +123,13 @@ test("Owner membayar satu Faktur dari detail dan melihat bukti Lunas", async ({ 
     await tombol(page, "Bayar").click();
     await bayar(page, info, 8);
     await expect(page.getByRole("region", { name: "Pembayaran faktur" })).toHaveText("Lunas");
-    await expect(page.getByRole("link", { name: "Lihat bukti" })).toBeVisible();
+    const alamatFaktur = page.url();
+    await tombol(page, "Lihat bukti").click();
+    const bukti = page.getByRole("dialog", { name: "Bukti pembayaran" });
+    await expect(bukti.getByText(new RegExp("BYR-.*" + uji.nama))).toBeVisible();
+    await expect(bukti.getByRole("img", { name: "Foto bukti pembayaran" })).not.toHaveJSProperty("naturalWidth", 0);
+    await bukti.getByRole("button", { name: "Tutup bukti", exact: true }).click();
+    await expect(page).toHaveURL(alamatFaktur);
     await expect(page.getByText("Belum tercatat", { exact: true })).toBeVisible();
     await expect(tombol(page, "Cetak")).toBeVisible();
     await expect(tombol(page, "Kirim ke WA")).toBeVisible();

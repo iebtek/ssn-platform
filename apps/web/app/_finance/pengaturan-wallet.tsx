@@ -50,9 +50,10 @@ function FormWallet({ data, segarkan }: { data: Pengaturan; segarkan: () => void
       aturPilihan(undefined);
       aturPesan(aksi === "simpan" ? "Pengaturan Wallet tersimpan." : "Sambungan Wallet diputuskan.");
       segarkan();
-    } catch {
-      // Pesan server dapat membawa muatan permintaan; jangan kutip pada layar ini.
-      aturGalat("Pengaturan Wallet belum tersimpan. Coba lagi.");
+    } catch (e) {
+      const pesan = e instanceof Error ? e.message : "";
+      aturGalat(["Pengaturan Wallet tidak valid.", "Akun Wallet tidak dikenal.", "Token Wallet belum valid."].includes(pesan)
+        ? pesan : "Pengaturan Wallet belum tersimpan. Coba lagi.");
     } finally { aturSibuk(false); }
   }
   const IkonStatus = data.status === "tersambung" ? CircleCheck : data.status === "terputus" ? TriangleAlert : Link2Off;

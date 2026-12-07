@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { createRequire } from "node:module";
 import { mkdir } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
@@ -164,8 +165,19 @@ test("P14c-2 · Laporan menampilkan metode aktual, filter dan bukti", async ({ p
     { ...pembayaran, id: "byr-1", nomor: "BYR-CONTOH-01", metode: "qris", total: 42000, status_wallet: "gagal" },
     { ...pembayaran, id: "byr-2", nomor: "BYR-CONTOH-02", metode: "tunai", total: 5000, status_wallet: "tercatat" },
   ] }));
+  const { PDFDocument } = createRequire(resolve("apps/web/package.json"))("pdf-lib") as typeof import("../apps/web/node_modules/pdf-lib");
+  const pdf = await PDFDocument.create();
+  for (const nomor of [1, 2]) pdf.addPage([300, 500]).drawText("Bukti pembayaran uji " + nomor, { x: 30, y: 450 });
+  const isiPdf = Buffer.from(await pdf.save());
   await page.route("**/storage/v1/object/sign/fin-bukti-bayar/**", (route) =>
-    route.fulfill({ json: { signedURL: "/object/sign/fin-bukti-bayar/bukti-contoh.pdf" } }));
+    route.fulfill({ json: { signedURL: "/object/sign/fin-bukti-bayar/bukti-contoh.pdf?uji=1" } }));
+  await page.route("**/storage/v1/object/sign/fin-bukti-bayar/bukti-contoh.pdf?uji=1", (route) =>
+    route.fulfill({ contentType: "application/pdf", headers: { "Access-Control-Allow-Origin": "*" }, body: isiPdf }));
+  const asetPdf = new Set<string>();
+  page.on("request", (req) => {
+    const jalur = new URL(req.url()).pathname;
+    if (jalur.startsWith("/aset-pdf/")) asetPdf.add(jalur.split("/").at(-1)!);
+  });
   await page.goto(laporan);
   await expect(page.getByRole("heading", { name: "Laporan Pembayaran" })).toBeVisible();
   const qris = page.getByRole("row").filter({ hasText: "BYR-CONTOH-01" });
@@ -179,9 +191,28 @@ test("P14c-2 · Laporan menampilkan metode aktual, filter dan bukti", async ({ p
   await page.keyboard.press("Escape");
   await expect(qris).toBeVisible();
   await expect(tunai).toHaveCount(0);
+  expect(asetPdf.size).toBe(0);
+  const muatBukti = page.waitForResponse((r) => r.url().endsWith("bukti-contoh.pdf?uji=1") && r.ok());
   await qris.getByRole("button", { name: "Lihat bukti" }).click();
-  await expect(page.getByRole("dialog").getByRole("link", { name: "Buka bukti di tab baru" }))
-    .toHaveAttribute("href", /bukti-contoh\.pdf$/);
+  const bukti = page.getByRole("dialog", { name: "Bukti pembayaran" });
+  await expect(bukti.getByText("BYR-CONTOH-01 · Supplier contoh · Rp42.000")).toBeVisible();
+  await expect(bukti.getByRole("link")).toHaveCount(0);
+  async function cekIsi(halaman: number) {
+    const kanvas = bukti.getByRole("img", { name: "Halaman PDF " + halaman });
+    await expect(kanvas).toBeVisible();
+    expect(await kanvas.evaluate((element: HTMLCanvasElement) => {
+      const piksel = element.getContext("2d")!.getImageData(0, 0, element.width, element.height).data;
+      return piksel.some((warna, i) => i % 4 === 0 && warna < 180 && piksel[i + 3] > 0);
+    })).toBe(true);
+  }
+  await cekIsi(1);
+  await tombol(page, "Berikutnya").click();
+  await cekIsi(2);
+  expect(asetPdf.has("pdf.min.mjs")).toBe(true);
+  expect(asetPdf.has("pdf.worker.min.mjs")).toBe(true);
+  await expect(bukti.getByText("2 dari 2")).toBeVisible();
+  expect((await muatBukti).headers()["content-type"]).toContain("application/pdf");
+  if (process.env.P14C4_PDF) await bukti.screenshot({ path: info.outputPath("bukti-pdf.png") });
 });
 
 
