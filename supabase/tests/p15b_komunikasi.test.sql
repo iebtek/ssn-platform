@@ -86,7 +86,7 @@ insert into contoh select 'dokumen',id from hrd.dokumen where drive_id='uji-Pera
 create function pg_temp.atur(ubah text default null) returns jsonb language sql as $$
   select jsonb_build_object('id',d->>'id','versi_terbaru_id',d->>'versi_terbaru_id','target','semua',
     'wajib',true,'ikut_onboarding',true,'perubahan',ubah,'catatan_perubahan','Catatan uji')
-  from jsonb_array_elements(hrd_daftar_dokumen('{}')) d where d->>'id' = (select id::text from contoh where nama='dokumen')
+  from jsonb_array_elements(hrd_daftar_dokumen('{}')->'dokumen') d where d->>'id' = (select id::text from contoh where nama='dokumen')
 $$;
 set local role authenticated;
 select pg_temp.pakai('crew-a');
@@ -131,7 +131,7 @@ set local role authenticated;
 select pg_temp.pakai('hrd');
 select lives_ok($$select hrd_atur_dokumen(jsonb_build_object(
   'id',d->>'id','versi_terbaru_id',d->>'versi_terbaru_id','target','semua'))
-  from jsonb_array_elements(hrd_daftar_dokumen('{}')) d where d->>'id' = (select id::text from contoh where nama='template')$$,
+  from jsonb_array_elements(hrd_daftar_dokumen('{}')->'dokumen') d where d->>'id' = (select id::text from contoh where nama='template')$$,
   'HRD mengaktifkan template SPK');
 reset role;
 

@@ -52,7 +52,7 @@ export type Panduan = {
 export const daftarBroadcast = () => komunikasi<BroadcastDaftar[]>("hrd_daftar_broadcast");
 export const daftarPengumuman = () => komunikasi<Pengumuman[]>("hrd_pengumuman");
 export const daftarPanduan = () => komunikasi<Panduan[]>("hrd_panduan");
-export const daftarDokumen = () => komunikasi<Dokumen[]>("hrd_daftar_dokumen");
+export const daftarDokumen = () => komunikasi<{ dokumen: Dokumen[]; folder_url: string | null }>("hrd_daftar_dokumen");
 export const bacaSasaran = (data: Target) => komunikasi<{ outlet: Outlet[]; jumlah: number }>("hrd_broadcast_sasaran", data);
 
 const waktuID = new Intl.DateTimeFormat("id-ID", {

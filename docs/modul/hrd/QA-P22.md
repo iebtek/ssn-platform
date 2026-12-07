@@ -17,7 +17,7 @@ Seluruh 1.814 asersi SQL di 46 berkas lulus. Typecheck, lint, tes unit, dan buil
 - Dari proyek Supabase lokal baru pada port jalur 1, seluruh migrasi diterapkan kembali. Seluruh 1.814 asersi SQL di 46 berkas kembali lulus.
 - Skenario P22 memakai data respons fiktif agar kondisi tiap panel dapat dipilih. P15b dan P21a menguji pengingat, penandatanganan, serta alur lama pada database lokal. Akses melalui login uji lokal.
 - Typecheck, lint, unit dan build Webpack lulus. Regresi Chromium 360/1280 menghasilkan 70 lulus. Dua cek Absen sempat membaca build dengan alamat saat mengharapkan alamat kosong. Ulangan dengan konfigurasi yang cocok lulus di ketiga proyek. Putaran akhir alur inti P22, P15b, P21a dan Absen beralamat lulus 15/15 di Chromium 360, Chromium 1280, dan WebKit 360.
-- Bukti perbandingan dibuat untuk 20 keadaan **Berubah**. Tampilan aplikasi memakai kerangka, warna tema dan komponen aplikasi yang ada. Salinan SPK untuk pengelola dan tombol folder Drive belum tersedia pada hasil ini.
+- Bukti perbandingan dibuat untuk 20 keadaan **Berubah**. Tampilan aplikasi memakai kerangka, warna tema dan komponen aplikasi yang ada. Tinjauan ulang mencakup isi yang terpotong, letak tombol, status, dan keadaan yang ditunjukkan pada setiap tangkapan.
 
 ### Tangkapan banding
 
@@ -47,3 +47,12 @@ Seluruh 1.814 asersi SQL di 46 berkas lulus. Typecheck, lint, tes unit, dan buil
 Mode gelap detail selesai terbuka [HP](qa-screenshot/p22/banding-a-selesai-buka-360-gelap.png) dan [laptop](qa-screenshot/p22/banding-a-selesai-buka-1280-gelap.png).
 
 Google Drive sungguhan, login Google sungguhan, iPhone fisik, dan Staging belum diperiksa.
+
+
+## Revisi setelah tinjauan PM
+
+- **Drive** — SQL membuktikan sinkron belum berjalan dan mode contoh menghasilkan null, URL folder mengikuti catatan sinkron sungguhan, filter tetap membawa URL, dan RPC hanya bisa ditulis layanan server. Browser memeriksa tombol tersembunyi tanpa URL dan tujuan tombol dengan tautan fixture. Uji Edge dengan jaringan tiruan membuktikan mode contoh mengirim folder null setelah semua dokumen.
+- **SPK Head Office** — SQL membandingkan respons Owner, Manager, dan HRD dengan salinan yang dibaca karyawan. Crew, SPV, Wakil SPV, Inventory, Finance, Purchasing, Logistik, akun baru, dan anonim ditolak. Browser membuka pratinjau dari langkah 4.
+- **Progres** — SQL memeriksa 7/7 untuk ketiga peran pengelola, null untuk karyawan tanpa langkah, dan 6/7 setelah batal. Browser memeriksa status 7/7 dalam daftar dan kartu selesai tanpa bilah progres.
+- **Dialog dan tangkapan** — Teks bantuan memakai daftar kandidat dari outlet yang sama. Tangkapan Beranda selesai menunggu judul siap. Tangkapan kartu selesai menggulir ke kartu paling bawah. Mockup meringkas bagian Data diri dan Rekening, sedangkan aplikasi mempertahankan form dan data yang tersedia di detail.
+- **Hasil lokal** — Reset jalur 1 menerapkan migrasi sampai `20261209001300`. Seluruh 1.841 asersi SQL di 46 berkas, typecheck, lint, unit, dan build Webpack lulus. Regresi HRD dan akses awal mencatat 95 lulus, 12 dilewati sesuai proyek atau setelan, dan 4 kegagalan dari nama ganda di dialog serta nama aksesibel tab. Sesudah perbaikan, putaran akhir yang mencakup semua kasus gagal dan layar P22 lulus 15/15 di tiga proyek. Tangkapan di tabel diperbarui pada hasil build revisi.

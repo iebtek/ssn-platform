@@ -99,7 +99,7 @@ export function RingkasanKaryawan({ onboarding, pengganti, jabatan, buka, segark
   return <section aria-label="Ringkasan karyawan" className="min-w-0 overflow-hidden rounded-xl border bg-card shadow-md">
     <div role="tablist" aria-label="Ringkasan karyawan" className="flex gap-1 border-b px-2 pt-1 sm:px-4">
       {(["onboarding", "pengganti"] as const).map((k) => <button type="button" role="tab" key={k}
-        id={id + k} aria-label={namaTab[k]} aria-controls={id + "panel"} aria-selected={tab === k} tabIndex={tab === k ? 0 : -1}
+        id={id + k} aria-controls={id + "panel"} aria-selected={tab === k} tabIndex={tab === k ? 0 : -1}
         onClick={() => aturTab(k)} onKeyDown={pindah}
         className={"inline-flex min-h-11 items-center gap-1.5 border-b-2 px-2 text-sm font-semibold sm:px-3 " +
           (tab === k ? "border-primary" : "border-transparent text-muted-foreground")}>
@@ -161,13 +161,13 @@ function TandaiPengganti({ karyawan, tutup, selesai }: { karyawan: PerluPenggant
   const [sibuk, aturSibuk] = useState(false);
   const [galat, aturGalat] = useState("");
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-    <DialogContent>
+    <DialogContent showCloseButton={false} className="max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none">
       <DialogTitle>Tandai tidak perlu pengganti?</DialogTitle>
       <DialogDescription>Posisi {karyawan.nama} ({karyawan.outlet_nama}) tidak akan dicarikan pengganti, jadi namanya keluar dari daftar Perlu pengganti. Keputusan ini tercatat di Riwayat karyawan.</DialogDescription>
       <label className="grid gap-2 text-sm font-medium">Alasan (opsional)<Textarea value={alasan}
         onChange={(e) => aturAlasan(e.target.value)} placeholder="Contoh: posisi digabung" /></label>
       {galat && <p role="alert" className="rounded-md bg-warning p-3 text-warning-foreground">{galat}</p>}
-      <DialogFooter>
+      <DialogFooter className="max-sm:grid max-sm:grid-cols-2">
         <Button variant="outline" disabled={sibuk} onClick={tutup}>Batal</Button>
         <Button disabled={sibuk} onClick={async () => {
           aturSibuk(true); aturGalat("");

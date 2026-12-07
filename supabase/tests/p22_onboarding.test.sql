@@ -16,7 +16,7 @@ create function pg_temp.login(nama text) returns void language sql as $$
 $$;
 select pg_temp.akun(nama,peran::public.peran) from (values
   ('owner','owner'),('manager','manager'),('hrd','hrd'),('inventory','inventory'),
-  ('outlet','crew'),('ck','crew'),('ho','crew'),('lama','crew'),('spv','crew'),('wakil','crew'),
+  ('finance','finance'),('purchasing','purchasing'),('logistik','logistik'),('outlet','crew'),('ck','crew'),('ho','crew'),('lama','crew'),('spv','crew'),('wakil','crew'),
   ('baru',null),('bukan',null),('outlet-kosong',null)) a(nama,peran);
 insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web)
 select 'p22-'||nama,md5('p22-'||nama)::uuid,outlet,'Karyawan Uji '||nama,jabatan,true
@@ -50,7 +50,26 @@ select pg_temp.dok('Aturan bersama','Peraturan SN','semua'),
 set local role authenticated;
 select pg_temp.login('hrd');
 select hrd_atur_dokumen(data) from dok_uji;
-select is(jsonb_array_length(hrd_daftar_dokumen('{"target":"head_office"}')),2,'Filter Dokumen HO memuat dua dokumen');
+select is(hrd_daftar_dokumen('{}')->'folder_url','null'::jsonb,'Belum sinkron sumber: folder null');
+select throws_ok($$select hrd_simpan_sinkron_dokumen('{"folder_url":null}')$$, '42501',
+  'permission denied for function hrd_simpan_sinkron_dokumen','Klien tidak boleh mencatat sumber sinkron');
+reset role;
+set local role service_role;
+select is(hrd_simpan_sinkron_dokumen('{"folder_url":"https://drive.google.com/drive/folders/folder-uji"}'),false,
+  'Catatan sinkron tidak menambah versi dokumen');
+reset role;
+set local role authenticated;
+select is(hrd_daftar_dokumen('{"target":"head_office"}')->>'folder_url','https://drive.google.com/drive/folders/folder-uji',
+  'Filter dokumen tetap menyertakan tautan sumber');
+reset role;
+set local role service_role;
+select throws_ok($$select hrd_simpan_sinkron_dokumen('{"folder_url":"https://example.test/folder-uji"}')$$,
+  '23514',null,'Catatan hanya menerima tautan folder Google Drive');
+select is(hrd_simpan_sinkron_dokumen('{"folder_url":null}'),false,'Mode contoh mengosongkan tautan sumber');
+reset role;
+set local role authenticated;
+select is(hrd_daftar_dokumen('{}')->'folder_url','null'::jsonb,'Mode contoh mengembalikan folder null');
+select is(jsonb_array_length(hrd_daftar_dokumen('{"target":"head_office"}')->'dokumen'),2,'Filter Dokumen HO memuat dua dokumen');
 select throws_ok($$select hrd_atur_dokumen(data||'{"target":"outlet","sasaran":["01"]}') from dok_uji where nama='Outlet'$$,
   'P0001','SASARAN_TIDAK_VALID','Target Dokumen lama tidak dapat dipakai kembali');
 select pg_temp.login('outlet');
@@ -88,6 +107,27 @@ set local role authenticated;
 select pg_temp.login('outlet');
 select is((hrd_pengingat_onboarding('{}')->>'spk_belum')::boolean,false,'SPK tersimpan menghapus pengingat SPK');
 select throws_ok($$select hrd_ringkasan_onboarding('{}')$$,'42501','AKSES_DITOLAK','Crew tidak dapat membaca ringkasan HO');
+create temp table spk_uji(data jsonb);
+insert into spk_uji values (hrd_spk_saya('{}'));
+select ok((select data is not null from spk_uji),'Fixture memuat salinan SPK milik sesi');
+select ok(not has_function_privilege('anon','public.hrd_spk_karyawan(jsonb)','EXECUTE'),'Anon tidak punya izin RPC salinan');
+create function pg_temp.uji_spk() returns setof text language plpgsql as $$
+declare
+  nama text;
+  baca text := $uji$select hrd_spk_karyawan('{"id":"p22-outlet"}')$uji$;
+begin
+  foreach nama in array array['outlet','spv','wakil','inventory','finance','purchasing','logistik','baru'] loop
+    perform pg_temp.login(nama);
+    return next throws_ok(baca,'42501','AKSES_DITOLAK',nama||' ditolak membaca salinan HO');
+  end loop;
+  foreach nama in array array['owner','manager','hrd'] loop
+    perform pg_temp.login(nama);
+    return next is(hrd_spk_karyawan('{"id":"p22-outlet"}'),(select data from spk_uji),nama||' membaca salinan yang sama');
+    return next is(hrd_spk_karyawan('{"id":"p22-lama"}'),null,nama||' mendapat null tanpa salinan');
+  end loop;
+end $$;
+select * from pg_temp.uji_spk();
+
 create function pg_temp.uji_centang() returns setof text language plpgsql as $$
 declare
   nama text;
@@ -123,10 +163,24 @@ select is((select d->>'yang_ditunggu' from jsonb_array_elements(hrd_ringkasan_on
 select hrd_centang_onboarding(jsonb_build_object('id','p22-outlet','langkah',n)) from generate_series(5,7) n;
 select is((hrd_detail_onboarding('{"id":"p22-outlet"}')->>'jumlah')::int,7,'Detail menghitung semua langkah selesai');
 select ok(hrd_detail_onboarding('{"id":"p22-outlet"}')->>'selesai' is not null,'Detail menyertakan waktu selesai');
+create function pg_temp.uji_progres_daftar() returns setof text language plpgsql as $$
+declare nama text;
+begin
+  foreach nama in array array['owner','manager','hrd'] loop
+    perform pg_temp.login(nama);
+    return next ok(hrd_daftar_karyawan()->'karyawan' @> '[
+      {"id":"p22-outlet","onboarding_jumlah":7,"onboarding_selesai":true},
+      {"id":"p22-lama","onboarding_jumlah":null,"onboarding_selesai":false}
+    ]'::jsonb,nama||' mendapat jumlah, penanda selesai, dan null tanpa onboarding');
+  end loop;
+end $$;
+select * from pg_temp.uji_progres_daftar();
 select ok(not exists(select from jsonb_array_elements(hrd_ringkasan_onboarding('{}')->'berjalan') d
   where d->>'id'='p22-outlet'),'Ringkasan tidak memuat onboarding 7/7');
 select hrd_centang_onboarding('{"id":"p22-outlet","langkah":7,"batal":true}');
 select is((hrd_detail_onboarding('{"id":"p22-outlet"}')->>'jumlah')::int,6,'Batal centang membuka kembali onboarding');
+select ok(hrd_daftar_karyawan()->'karyawan' @> '[{"id":"p22-outlet","onboarding_jumlah":6,"onboarding_selesai":false}]'::jsonb,
+  'Daftar kembali berjalan setelah centang dibatalkan');
 select is(hrd_detail_onboarding('{"id":"p22-outlet"}')->>'selesai',null,'Waktu selesai kosong setelah batal');
 select ok(hrd_ringkasan_onboarding('{}')->'berjalan' @> '[{"id":"p22-outlet"}]'::jsonb,
   'Setelah batal, karyawan kembali ke ringkasan berjalan');

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FileText, RefreshCw, Settings2 } from "lucide-react";
+import { FileText, FolderOpen, RefreshCw, Settings2, TriangleAlert } from "lucide-react";
 import { db } from "@ssn/db";
 import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@ssn/ui/components/dialog";
@@ -20,7 +20,7 @@ const berlakuUntuk = { semua: "Semua", ...labelKelompok };
 const opsiBerlaku = Object.keys(berlakuUntuk) as TargetDokumen[];
 const ringkasanSasaran = (d: Dokumen) => berlakuUntuk[d.target];
 const kategori = ["Peraturan SN", "SOP Outlet", "SOP CK", "SOP HO", "Panduan aplikasi", "Template"];
-const statusDokumen = (d: Dokumen) => d.berubah ? "Berubah · putuskan" : d.status;
+const statusDokumen = (d: Dokumen) => d.berubah && d.wajib ? "Berubah · putuskan" : d.status;
 
 function Atur({ dok, tutup, selesai }: { dok: Dokumen; tutup: () => void; selesai: () => void }) {
   const [target, aturTarget] = useState(dok.target);
@@ -29,7 +29,7 @@ function Atur({ dok, tutup, selesai }: { dok: Dokumen; tutup: () => void; selesa
   const [catatan, aturCatatan] = useState(""), [galat, aturGalat] = useState(""), [sibuk, aturSibuk] = useState(false);
   const perluPutuskan = dok.berubah && dok.wajib;
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-    <DialogContent>
+    <DialogContent showCloseButton={false} className="max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none">
       <DialogTitle>{dok.judul}</DialogTitle>
       <DialogDescription>{dok.kategori} · disinkronkan {waktu(dok.sinkron_pada)}</DialogDescription>
       <div role="region" aria-label="Pengaturan dokumen" tabIndex={0} className="grid max-h-[55dvh] gap-4 overflow-y-auto">
@@ -54,7 +54,7 @@ function Atur({ dok, tutup, selesai }: { dok: Dokumen; tutup: () => void; selesa
         </>}
         {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galat}</p>}
       </div>
-      <DialogFooter>
+      <DialogFooter className="max-sm:grid max-sm:grid-cols-2">
         <Button variant="outline" disabled={sibuk} onClick={tutup}>Batal</Button>
         <Button disabled={sibuk || (perluPutuskan && (!perubahan || !catatan.trim()))} onClick={async () => {
           aturSibuk(true); aturGalat("");
@@ -78,7 +78,9 @@ function Daftar() {
   const [berlaku, aturBerlaku] = useState<string[]>([]);
   const [edit, aturEdit] = useState<Dokumen>(), [sibuk, aturSibuk] = useState(false);
   const [galat, aturGalat] = useState(""), [pesan, aturPesan] = useState("");
-  const semua = data.data ?? [];
+  const semua = data.data?.dokumen ?? [];
+  const folder = data.data?.folder_url;
+  const tanpaSop = onboarding.data?.kelompok_tanpa_sop ?? [];
   const baru = semua.filter((d) => d.status === "Baru · belum diatur").length;
   const berubah = semua.filter((d) => d.wajib && d.berubah).length;
   const terakhir = semua.reduce((terbaru, d) => d.sinkron_pada > terbaru ? d.sinkron_pada : terbaru, "");
@@ -88,6 +90,9 @@ function Daftar() {
         <p className="text-muted-foreground">Folder Google Drive · {terakhir ? "sinkron terakhir " + waktu(terakhir) : "belum disinkronkan"} · Senin 06.00 WIB</p>
       </div>
       <div className="flex flex-wrap gap-2">
+      {folder && <Button asChild variant="outline"><a href={folder} target="_blank" rel="noopener noreferrer">
+        <FolderOpen aria-hidden />Buka folder Drive
+      </a></Button>}
       <Button variant="outline" aria-pressed={filter.length === 1 && filter[0] === "Template"} onClick={() => {
         aturFilter(filter.length === 1 && filter[0] === "Template" ? [] : ["Template"]);
         aturCari(""); aturStatus([]); aturBerlaku([]); setPage(1);
@@ -106,13 +111,14 @@ function Daftar() {
     </header>
     {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galat}</p>}
     {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}
-    {(baru > 0 || berubah > 0) && <p className="rounded-lg bg-warning p-3 text-warning-foreground">
-      {!!berubah && `${berubah} dokumen wajib berubah. Pilih Perubahan kecil atau Perubahan penting. `}
-      {!!baru && `${baru} dokumen baru belum diatur.`}
-    </p>}
-    {!!onboarding.data?.kelompok_tanpa_sop.length && <p className="rounded-lg bg-warning p-3 text-warning-foreground">
-      Belum ada SOP &quot;Ikut onboarding&quot; untuk {onboarding.data.kelompok_tanpa_sop.map((k) => labelKelompok[k]).join(", ")}.
-    </p>}
+    {(baru > 0 || berubah > 0 || tanpaSop.length > 0) && <div className="flex items-start gap-2 rounded-lg bg-warning p-3 text-sm text-warning-foreground">
+      <TriangleAlert aria-hidden className="size-4 shrink-0" />
+      <p>
+        {berubah > 0 && `${berubah} dokumen wajib berubah${baru ? " dan " : ". "}`}
+        {baru > 0 && `${baru} dokumen baru belum diatur. `}
+        {tanpaSop.length > 0 && <>Belum ada SOP &quot;Ikut onboarding&quot; untuk <strong>{tanpaSop.map((k) => labelKelompok[k]).join(", ")}</strong>.</>}
+      </p>
+    </div>}
     <DaftarHRD><TabelCK judul="Dokumen" page={page} setPage={setPage} aksi
       kolom={["Judul","Kategori","Berlaku untuk","Wajib","Onboarding","Sinkron terakhir","Status"]}
       memuat={!data.data && data.menyegarkan} menyegarkan={!!data.data && data.menyegarkan}

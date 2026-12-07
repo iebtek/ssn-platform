@@ -61,9 +61,10 @@ export default function DataKaryawan() {
     <Button data-hrd-aksi type="button" variant="ghost" size="icon-sm"
       aria-label={(jenis === "pengajuan" ? "Periksa pengajuan " : "Lihat detail ") + nama}
       onClick={() => setPilih({ jenis, id })}><Eye aria-hidden /></Button>;
-  const kemajuan = new Map(ringkasan.data?.onboarding.berjalan.map((k) => [k.id, k.jumlah]));
   const karyawan = (daftar?.karyawan ?? []).map((k) => {
     const status = statusKaryawan(k.tanggal_keluar);
+    const onboarding = k.onboarding_jumlah == null ? "—"
+      : (k.onboarding_selesai ? "Selesai" : "Berjalan") + " · " + k.onboarding_jumlah + "/7";
     return { id: k.id, nama: k.nama_lengkap, outlet: lokasi(k.outlet_id), jabatan: k.jabatan, status, akun: k.akun, jenis: "Karyawan",
       sel: [<span data-hrd-hanya-tabel key="id">{k.id}</span>,
         <Nama key="nama" nama={k.nama_lengkap} ringkas={[k.id, lokasi(k.outlet_id), k.jabatan].join(" · ")} />,
@@ -71,7 +72,7 @@ export default function DataKaryawan() {
         <span data-hrd-status key="status"><Status nilai={status} /></span>,
         <InfoHP key="peran" label="Peran" nilai={namaPeran(k.peran)} />,
         <InfoHP key="akun" label="Akun" nilai={<Status nilai={k.akun} />} />,
-        <InfoHP key="onboarding" label="Onboarding" nilai={kemajuan.has(k.id) ? "Berjalan · " + kemajuan.get(k.id) + "/7" : "—"} />],
+        <InfoHP key="onboarding" label="Onboarding" nilai={onboarding} />],
       aksi: aksi("karyawan", k.id, k.nama_lengkap) };
   });
   const pengajuan = (daftar?.pengajuan ?? []).map((p) => ({
@@ -140,7 +141,7 @@ export default function DataKaryawan() {
             <ProductFilter key={label} label={label} values={opsi[label]} selected={filter[label] ?? []}
               onChange={(nilai) => { setFilter((f) => ({ ...f, [label]: nilai })); setPage(1); }} />)} /></KartuBarangHP>
         {kelola && peran === "owner" && <KelolaAkun edit={kelola} tutup={() => setKelola(undefined)} selesai={() => { setKelola(undefined); hasil.segarkan(); }} />}
-        {pilih?.jenis === "pengajuan" && <Persetujuan id={pilih.id} kembali={kembali} />}
+        {pilih?.jenis === "pengajuan" && <Persetujuan id={pilih.id} outlet={daftar?.outlet ?? []} kembali={kembali} />}
       </>}
   </section>;
 }

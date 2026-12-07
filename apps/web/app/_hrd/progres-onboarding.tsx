@@ -11,21 +11,21 @@ export function OnboardingBeranda() {
   const { data } = useMuatDaftar(pengingatOnboarding);
   if (!data?.spk_belum && !data?.panduan_belum) return null;
   return <div className="grid gap-3">
-    {data.spk_belum && <Card className="flex-row items-center gap-3 p-3 sm:p-4">
+    {data.spk_belum && <Card className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 border-l-2 border-l-primary p-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:p-4">
       <FileSignature aria-hidden className="size-5 shrink-0 text-primary" />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold">SPK belum ditandatangani</p>
         <p className="text-xs text-muted-foreground">Baca lalu tanda tangan dengan jari</p>
       </div>
-      <Button size="sm" variant="outline" asChild><Link href="/outlet/spk/">Tanda tangani <ArrowRight aria-hidden /></Link></Button>
+      <Button size="sm" variant="outline" className="max-sm:col-span-full" asChild><Link href="/outlet/spk/">Tanda tangani <ArrowRight aria-hidden /></Link></Button>
     </Card>}
-    {data.panduan_belum > 0 && <Card className="flex-row items-center gap-3 p-3 sm:p-4">
+    {data.panduan_belum > 0 && <Card className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 border-l-2 border-l-primary p-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:p-4">
       <BookOpen aria-hidden className="size-5 shrink-0 text-primary" />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold">{data.panduan_belum} panduan belum kamu konfirmasi</p>
         <p className="text-xs text-muted-foreground">Peraturan SN dan SOP</p>
       </div>
-      <Button size="sm" variant="outline" asChild><Link href="/outlet/panduan/">Baca <ArrowRight aria-hidden /></Link></Button>
+      <Button size="sm" variant="outline" className="max-sm:col-span-full" asChild><Link href="/outlet/panduan/">Baca <ArrowRight aria-hidden /></Link></Button>
     </Card>}
   </div>;
 }

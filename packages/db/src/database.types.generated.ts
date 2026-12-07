@@ -525,6 +525,9 @@ isOneToOne: false
 "hrd_ringkasan_onboarding":
 { Args: { "data": Json }; Returns: Json
                            },
+"hrd_spk_karyawan":
+{ Args: { "data": Json }; Returns: Json
+                           },
 "hrd_tandai_tidak_perlu_pengganti":
 { Args: { "data": Json }; Returns: undefined
                            },
