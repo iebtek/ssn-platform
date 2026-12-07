@@ -4,7 +4,7 @@
 
 > **8 Des: P21a + P21b digabung ke `main` (`c0cceb8`):** CI cabang `47902215674` hijau (perbaikan data uji P14z oleh C#3). CI main `47907338960` dan Migrasi Staging berjalan. Menunggu uji Owner di Staging; belum ditandai OK. C#2 dan C#3 kembali Siaga.
 
-> **8 Des (chat Broadcast): mockup Onboarding & Komunikasi di-ACC Owner (1 A, 2 A).** Brief `docs/brief/P22-hrd-onboarding-komunikasi.md` **tahap 1 + 2 selesai** di `codex/p22` (`441a48b`, 1.841 asersi SQL dan 15 skenario browser lulus lokal, tinjauan PM sudah, CI `47922726327` berjalan). Gabung ke `main` menunggu CI hijau dan OK Owner. Perlu pengganti mulai 1 Nov 2026; Head Office jadi kelompok dokumen sendiri (SOP HO).
+> **8 Des (chat Broadcast): mockup Onboarding & Komunikasi di-ACC Owner (1 A, 2 A).** Brief `docs/brief/P22-hrd-onboarding-komunikasi.md` **tahap 1 + 2 selesai** di `codex/p22` (`441a48b`, 1.841 asersi SQL dan 15 skenario browser lulus lokal, tinjauan PM sudah, CI cabang `47922726327` hijau). **Digabung ke `main` (`dc9d289`, OK Owner), Migrasi ssn-staging sukses, CI `main` `47930562470` berjalan; menunggu uji Owner di Staging.** Belum ditandai OK di `tugas-ok.json`. Perlu pengganti mulai 1 Nov 2026; Head Office jadi kelompok dokumen sendiri (SOP HO).
 
 > **8 Des: CI gabungan P21a+P21b `47899266960` merah:** `tests/p14z-bilah-penjaga.spec.ts` (bilah aksi `/outlet/data-diri/` tidak tampil, konsisten). P8b webkit sekali flaky. C#3 dilanjutkan di `codex/p21b`. Belum digabung.
 
