@@ -6,6 +6,8 @@
 
 ## 7 Des — Finance P14c
 
+- Migrasi Staging P14c-3 hijau (run 47766202475). Mode Wallet masih mati.
+
 - **Owner 1 A, 2 A, 3 A:** mockup revisi pilihan A → C#1 mengerjakan **P14c-4** (BUG-2 s.d. BUG-5, `codex/p14c-4`). **`CI_LIMPAH=on`** (runner GitHub cadangan, batas 1.500 mnt/bulan; matikan dengan menghapus variabel). C#3 menyiapkan aktivasi Wallet Staging (`codex/p14c-3-staging`).
 
 - **Uji Owner di Staging: P14c-1 dan P14c-2 OK** dengan 3 temuan kecil (BUG-3 termin, BUG-4 warna dialog Bayar = mockup dulu, BUG-5 lihat bukti tanpa tab baru). **P14c-3 digabung ke `main`** (izin 1 A); mode Wallet kosong, belum ada kiriman. Sisa: aktivasi Staging (DEV-P14c-3) lalu tes "TES"; revisi BUG-2 s.d. BUG-5 satu brief setelah Owner OK mockup.
