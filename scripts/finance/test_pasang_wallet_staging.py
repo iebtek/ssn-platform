@@ -7,6 +7,7 @@ import subprocess
 import unittest
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
+from urllib.parse import parse_qs, urlsplit
 
 
 spec = importlib.util.spec_from_file_location("pasang_wallet", Path(__file__).with_name("pasang-wallet-staging.py"))
@@ -150,6 +151,44 @@ class PasangWallet(unittest.TestCase):
             pasang.jalankan("matikan", REF, "uji", {})
         db.assert_not_called()
         edge.assert_called_with(REF, "uji", {"WALLET_MODE": "mati"})
+
+    def test_diagnosa_hanya_membaca_dan_mencetak_ringkasan(self):
+        ringkasan = {"baris_pengaturan": 1, "token_id_terisi": False, "nama_secret_ada": True,
+                     "akun_diizinkan": 1, "pemilik_bisa_create_secret": True}
+        cetak = io.StringIO()
+        with patch.dict(pasang.os.environ, ENV, clear=True), patch.object(pasang.sys, "argv", ["skrip", "diagnosa"]), \
+                patch.object(pasang, "psql", return_value=json.dumps(ringkasan | {"rahasia": DB})) as db, \
+                patch.object(pasang, "rahasia_edge") as edge, patch.object(pasang, "build_opener") as http, \
+                contextlib.redirect_stdout(cetak):
+            respons = http.return_value.open.return_value.__enter__.return_value
+            respons.read.return_value = json.dumps({"result": [{"sqlstate": "23505", "event_message": DB}]})
+            pasang.main()
+        edge.assert_not_called()
+        self.assertEqual(db.call_count, 1)
+        self.assertTrue(db.call_args.args[1].startswith("BEGIN READ ONLY;"))
+        request = http.return_value.open.call_args.args[0]
+        self.assertEqual(request.get_method(), "GET")
+        self.assertEqual(urlsplit(request.full_url).path, f"/v1/projects/{REF}/analytics/endpoints/logs")
+        kueri = parse_qs(urlsplit(request.full_url).query)["sql"][0]
+        self.assertIn("fin_simpan_pengaturan_wallet", kueri)
+        self.assertNotIn("event_message", kueri)
+        self.assertEqual(json.loads(cetak.getvalue()), ringkasan | {"galat_simpan_terakhir": {
+            "log_tersedia": True, "sqlstate": "23505", "pesan": "Konflik nilai unik.",
+        }})
+
+    def test_diagnosa_log_gagal_tidak_meneruskan_badan_respons(self):
+        with patch.object(pasang, "build_opener") as http:
+            respons = http.return_value.open.return_value.__enter__.return_value
+            respons.read.side_effect = [
+                json.dumps({"error": DB}),
+                json.dumps({"result": [{"sqlstate": DB}]}),
+            ]
+            self.assertEqual(pasang.galat_simpan_terakhir(REF, "uji"), {
+                "log_tersedia": False, "sqlstate": None, "pesan": "Logs API / baca SQLSTATE: kueri ditolak",
+            })
+            self.assertEqual(pasang.galat_simpan_terakhir(REF, "uji"), {
+                "log_tersedia": True, "sqlstate": None, "pesan": None,
+            })
 
 
 if __name__ == "__main__":

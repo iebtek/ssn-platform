@@ -1,6 +1,7 @@
 """Pasang rahasia pemicu Wallet hanya pada proyek Staging yang tercatat di repo."""
 
 from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import os
@@ -11,7 +12,7 @@ import shutil
 import ssl
 import subprocess
 import sys
-from urllib.parse import parse_qsl, unquote, urlsplit
+from urllib.parse import parse_qsl, unquote, urlencode, urlsplit
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -183,6 +184,65 @@ STATUS = f"""SELECT json_build_object(
   'pekerja_aktif', EXISTS(SELECT FROM fin.pengaturan_wallet WHERE pekerja_sampai>now())
 );"""
 
+DIAGNOSA = """BEGIN READ ONLY;
+SELECT json_build_object(
+  'baris_pengaturan', (SELECT count(*) FROM fin.pengaturan_wallet),
+  'token_id_terisi', EXISTS(SELECT FROM fin.pengaturan_wallet WHERE token_id IS NOT NULL),
+  'nama_secret_ada', EXISTS(SELECT FROM vault.secrets WHERE name='ssn-fin-wallet'),
+  'akun_diizinkan', (SELECT count(*) FROM fin.wallet_akun_diizinkan WHERE diizinkan),
+  'pemilik_bisa_create_secret', COALESCE((
+    SELECT has_schema_privilege(proowner, 'vault', 'USAGE')
+      AND has_function_privilege(proowner, to_regprocedure('vault.create_secret(text,text,text,uuid)'), 'EXECUTE')
+    FROM pg_proc WHERE oid=to_regprocedure('public.fin_simpan_pengaturan_wallet(jsonb)')
+  ), false)
+);
+COMMIT;"""
+
+LOG_SIMPAN = """SELECT log_attributes['parsed.sql_state_code'] AS sqlstate
+FROM logs WHERE source = 'postgres_logs'
+  AND log_attributes['parsed.error_severity'] IN ('ERROR', 'FATAL', 'PANIC')
+  AND log_attributes['parsed.user_name'] = 'authenticator'
+  AND match(log_attributes['parsed.query'], '(?i)fin_simpan_pengaturan_wallet')
+ORDER BY timestamp DESC LIMIT 1"""
+
+PESAN_SQLSTATE = {
+    "23505": "Konflik nilai unik.",
+    "42501": "Izin ditolak.",
+    "P0001": "Aturan database menolak permintaan.",
+    "P0002": "Baris yang diwajibkan tidak ditemukan.",
+    "P0003": "Terlalu banyak baris.",
+    "42883": "Fungsi database tidak ditemukan.",
+    "55P03": "Kunci database tidak tersedia.",
+    "57014": "Kueri database dibatalkan.",
+    "XX000": "Galat internal database.",
+}
+
+
+def galat_simpan_terakhir(ref, akses):
+    akhir = datetime.now(timezone.utc)
+    parameter = urlencode({
+        "sql": LOG_SIMPAN,
+        "iso_timestamp_start": (akhir - timedelta(hours=24)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "iso_timestamp_end": akhir.strftime("%Y-%m-%dT%H:%M:%SZ"),
+    })
+    try:
+        with diagnosis("Logs API / baca SQLSTATE"):
+            request = Request(
+                f"https://api.supabase.com/v1/projects/{ref}/analytics/endpoints/logs?{parameter}",
+                headers={"Authorization": f"Bearer {akses}"},
+            )
+            with build_opener(NoRedirect()).open(request, timeout=30) as respons:
+                data = json.load(respons)
+            if data.get("error"):
+                raise GalatTahap("Logs API / baca SQLSTATE: kueri ditolak")
+            baris = data["result"]
+            kode = baris[0].get("sqlstate") if baris else None
+            if not isinstance(kode, str) or not re.fullmatch("[0-9A-Z]{5}", kode):
+                return {"log_tersedia": True, "sqlstate": None, "pesan": None}
+            return {"log_tersedia": True, "sqlstate": kode, "pesan": PESAN_SQLSTATE.get(kode, "Galat database.")}
+    except GalatTahap as galat:
+        return {"log_tersedia": False, "sqlstate": None, "pesan": str(galat)}
+
 KUNCI = """BEGIN;
 SET LOCAL lock_timeout='5s';
 LOCK TABLE fin.pembayaran IN SHARE ROW EXCLUSIVE MODE;
@@ -214,6 +274,14 @@ COMMIT;"""
 
 
 def jalankan(aksi, ref, akses, env):
+    if aksi == "diagnosa":
+        with diagnosis("DB / baca diagnosa"):
+            hasil = json.loads(psql(env, DIAGNOSA, baca=True, tahap="DB / baca diagnosa"))
+        ringkasan = {k: hasil[k] for k in ("baris_pengaturan", "akun_diizinkan") if type(hasil.get(k)) is int}
+        ringkasan.update({k: hasil[k] for k in ("token_id_terisi", "nama_secret_ada", "pemilik_bisa_create_secret")
+                          if type(hasil.get(k)) is bool})
+        print(json.dumps({**ringkasan, "galat_simpan_terakhir": galat_simpan_terakhir(ref, akses)}))
+        return
     if aksi == "matikan":
         rahasia_edge(ref, akses, {"WALLET_MODE": "mati"})
         print("Mode Wallet: mati.")
@@ -258,7 +326,7 @@ def main():
     aksi = sys.argv[1] if len(sys.argv) == 2 else ""
     if ref != STAGING["project_id"]:
         sys.exit("Ref tujuan harus cocok dengan ssn-staging di repo.")
-    if aksi not in {"pasang", "tahan", "nyalakan", "matikan", "pulihkan", "status"}:
+    if aksi not in {"pasang", "tahan", "nyalakan", "matikan", "pulihkan", "status", "diagnosa"}:
         sys.exit("Pilih aksi Wallet Staging yang tersedia.")
     akses = os.environ.get("SUPABASE_ACCESS_TOKEN")
     if not akses:

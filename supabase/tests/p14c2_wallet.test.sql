@@ -31,5 +31,23 @@ select lives_ok($$select fin_simpan_pengaturan_wallet('{"aksi":"putuskan"}')$$,'
 select is(fin_pengaturan_wallet()->>'status','terputus','Putuskan mengubah status');
 reset role;
 select ok(not exists(select from vault.secrets where name='ssn-fin-wallet'),'Rahasia yang diputuskan dihapus dari Vault');
+
+-- Sesi TES aktif, dengan nama Vault lama dan pengaturan tanpa referensi.
+insert into fin.wallet_tes_staging default values;
+create temp table wallet_lama as
+  select vault.create_secret(gen_random_uuid()::text,'ssn-fin-wallet') as id;
+set local role authenticated;
+select lives_ok($$select fin_simpan_pengaturan_wallet(jsonb_build_object('aksi','simpan',
+  'akun','["contoh-kasir"]'::jsonb,'token',concat('TIRUAN','-','BARU')))$$,
+  'Owner dapat menyimpan token baru saat nama rahasia lama masih ada');
+select is(fin_pengaturan_wallet()->>'status','tersambung','Sambungan pulih pada sesi TES');
+reset role;
+select is((select token_id from fin.pengaturan_wallet),(select id from wallet_lama),
+  'Pengaturan merujuk kembali ke rahasia bernama yang sama');
+select ok(exists(select from vault.decrypted_secrets v join wallet_lama l on l.id=v.id
+  where v.decrypted_secret=concat('TIRUAN','-','BARU')),
+  'Isi rahasia lama diganti dengan token uji yang baru');
+select is((select count(*) from fin.wallet_tes_staging where pembayaran_tes is null),1::bigint,
+  'Simpan token tidak mengambil jatah pembayaran TES');
 select * from finish();
 rollback;
