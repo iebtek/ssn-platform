@@ -1,10 +1,22 @@
 # STATUS — SSN Platform
 
+> **CI P14c-5 `47779046619` merah** (3 tes chromium-1280: p14c-1, p14z, p7f). C#3 dilanjutkan; tes Wallet TES tertunda sampai hijau dan digabung.
+>
+> **P14c-6 selesai `e27b8fc`**, CI `47787773053` berjalan, menunggu uji Owner di pratinjau. Terbuka: (1) keputusan Owner soal total nota beda → Perlu cek harga (belum ada di PRD §5.2), (2) PRD §5.1–5.2 ditulis PM setelah itu, (3) BUG-7 tabel Barang di nota di HP.
+>
+> **7 Des sore:** BUG-6 digabung (`f230b72`, CI `47780450443` hijau, OK Owner). P14c-5 (membawa P14c-4/BUG-2..5) menunggu CI `47779046619`. P14c-6 (kata di Cek harga, mockup v4 di-ACC) dikerjakan C#2. P18 (kartu papan) selesai `d85b9a3`, tinjauan PM lulus, menunggu CI `47786896914`; C#1 siaga.
+>
 > **Keputusan owner 29 Nov: LIVE fase 1 + fase 2 sekaligus** (fase 1 sendirian membuat saldo bahan salah karena pemakaian masak belum tercatat). Urutan: owner cek prototipe fase 2 di Staging → PM rancang database fase 2 → 3 agent sambung database → uji tim CK fase 1+2 (langkah 17) → rilis. Target ±2–4 hari kerja, bergantung jeda tinjauan.
 >
 > Terakhir diperbarui: 6 Des 2026 (P14y/P14z/P15e/P15f/P15g di `main` + Staging, impor master karyawan ke Staging, P14z2 `4b95514` lulus CI cabang `47562123456`, tinjauan PM selesai, sudah digabung dan di-push ke `origin/main` (`b6b075c`) dengan izin Owner. P15e HRD sudah diuji Owner di Staging dan dinyatakan OK). Sebelumnya: 5 Des 2026 sore (Finance P14b/P14u/P14v/P14w/P14x + HRD P15a–P15d digabung, CI main + Staging hijau, siap uji owner). Sebelumnya: 3 Des 2026 sore (P13d/e/f di cabang gabungan, CI hijau). Sebelumnya: 3 Des 2026 (hasil uji tim CK: 2 feedback → P13a/b/c). Sebelumnya: 2 Des 2026 larut (P12i panduan uji, P12j tes stabil, draf rilis note; uji tim CK 3 Des). Sebelumnya: 1 Des 2026 pagi (temuan uji Staging owner, brief P12a–d). Sebelumnya: 30 Nov 2026 larut malam (P11j–P11r digabung). Sebelumnya: 30 Nov 2026 malam (P11d/e/f/g/h/i digabung). Sebelumnya: 30 Nov 2026 malam (P11c, P10i, P10j digabung). Sebelumnya: 30 Nov 2026 sore (P10h + P11a/P11b). Sebelumnya: 30 Nov 2026 malam (P10 digabung). Sebelumnya: 30 Nov 2026 06.45 WIB (lihat entri teratas dan tabel Tindak lanjut). Sebelumnya: 28 Nov 2026 malam (langkah 1–15b selesai di `main`; 16 berjalan; berikutnya 17 uji tim CK). Fase 2 berjalan paralel: prototipe P8 + revisi P8r (baris 20).
 
 ## 7 Des — Finance P14c
+
+- **BUG-6 OK Owner** (pratinjau). Gabung begitu CI `47780450443` hijau.
+
+- **P14c-5 OK Owner** (pratinjau). Gabung begitu CI `47779046619` hijau (sudah memuat P14c-4 dan persiapan Wallet Staging), lalu aktivasi dan tes 'TES'.
+
+- **P14c-5 selesai C#3** (`8daaffd`), CI `47779046619`, pratinjau codex-p14c-5-stag menunggu cek Owner. CI Wallet Staging terpisah dibatalkan (sudah tercakup P14c-5). **BUG-6** (tombol Cek harga tidak muncul setelah AI selesai) direproduksi dan diperbaiki C#1 (`9ee5ede`), menunggu CI dan OK Owner.
 
 - **Owner 1 A: C#3 mulai P14c-5** (`codex/p14c-5`, brief `docs/brief/P14c-5-label-metode-wallet.md`). Owner membuat label QRIS/Transfer/Tunai di Wallet. Tes 'TES' menunggu P14c-5.
 
