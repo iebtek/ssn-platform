@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **8 Des: Owner OK (1 A):** gabung `codex/p21b` (berisi P21a) ke `main` bila CI `47899266960` hijau, lalu kabari Owner untuk tes di Staging. Belum ditandai OK uji.
+>
 > **8 Des: P21a + P21b dipadukan** di `codex/p21b` (`348cc9a`); laporan agent: 1.756 tes SQL dan 84 tes browser lulus lokal. CI `47899266960` berjalan. Gabung ke `main` menunggu CI hijau dan OK Owner.
 >
 > **8 Des, chat Broadcast:** mockup Onboarding & Komunikasi (HO + Team Outlet) siap, menunggu cek Owner (`docs/modul/hrd/referensi-mockup/mockup-onboarding-komunikasi.html`). Belum ada brief maupun agent; kerja `apps/` menunggu P21a dan P21b masuk `main`.
