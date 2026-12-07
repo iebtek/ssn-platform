@@ -75,7 +75,7 @@
 
 Tujuan: 3 agent tetap terisi. Agent menganggur tanpa usulan = pelanggaran.
 
-**Dua chat PM (Owner 8 Des):** Owner boleh membuka chat PM kedua untuk topik lain; kerja tetap satu (panel, CI, `main`). Pembagian topik dan agent ada di berkas `docs/serah-terima-chat-*.md`. Tiap chat hanya menjalankan dan memantau agent miliknya; berkas bersama (STATUS, `agents.json`, `papan.json`, `tugas-ok.json`) dibaca ulang tepat sebelum diubah dan hanya barisnya sendiri; `git pull --rebase` sebelum commit; gabung ke `main` bergiliran. Kewajiban "usulkan tugas tiap agent menganggur" hanya untuk agent milik chat itu.
+**Dua chat PM (Owner 8 Des):** Owner boleh membuka chat PM kedua untuk topik lain; kerja tetap satu (panel, CI, `main`). Pembagian topik dan agent ada di berkas `docs/serah-terima-chat-*.md`. Tiap chat hanya menjalankan dan memantau agent miliknya; berkas bersama (STATUS, `agents.json`, `papan.json`, `tugas-ok.json`) dibaca ulang tepat sebelum diubah dan hanya barisnya sendiri; setelah commit `git pull --rebase --autostash` baru push; gabung ke `main` bergiliran. Kewajiban "usulkan tugas tiap agent menganggur" hanya untuk agent milik chat itu.
 
 **Saat Owner mengubah perilaku PM** (aturan baru, koreksi, atau teguran cara kerja) **atau PM menemukan kelalaiannya sendiri yang butuh kebiasaan baru** (mis. langkah yang terlewat), pada giliran yang sama tanpa ditanya, sesuaikan ketiganya agar tidak saling bertentangan: (1) bagian "Aturan inti PM" ini, (2) skill `.claude/skills/pm-mulai/SKILL.md`, (3) berkas memori terkait beserta indeks `MEMORY.md`. Sebutkan ke Owner berkas apa saja yang diubah.
 

@@ -12,7 +12,7 @@
 1. Awali dengan `/pm-mulai`, lalu baca berkas ini. Ia tidak perlu mengusulkan tugas untuk C#2 dan C#3.
 2. Hanya menjalankan, melanjutkan, dan memantau agent miliknya. Pinjam agent lain: Owner yang menyampaikan.
 3. Berkas bersama (`docs/STATUS.md`, `alat-pm/agents.json`, `papan.json`, `tugas-ok.json`): baca ulang tepat sebelum diubah, ubah hanya baris miliknya, jangan menimpa seluruh berkas.
-4. Git di folder utama: `git pull --rebase origin main` sebelum commit, `git add` jalur eksplisit, lalu push. Gabung ke `main` satu per satu; tunggu CI main chat lain selesai.
+4. Git di folder utama: `git add` jalur eksplisit, commit, `git pull --rebase --autostash origin main`, lalu push. Gabung ke `main` satu per satu; tunggu CI main chat lain selesai.
 5. Selama P21a belum di `main`, jangan menyuruh agent mengubah `workspace-shell.tsx`, `workspaces.ts`, `apps/web/app/_hrd/**`, `outlet/**`. Diskusi, grill, dan mockup boleh langsung.
 6. Kode brief: pakai P22 ke atas.
 
