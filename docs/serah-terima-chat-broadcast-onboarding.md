@@ -9,6 +9,7 @@
 | Agent | C#2, C#3 | C#1 saja |
 
 ## Aturan chat 2
+0. **C#1 sedang mengerjakan P21c (label papan, 8 Des, chat 1).** Pakai C#1 setelah P21c selesai (`alat-pm/agents.json` kembali "Siaga"). Epic tugas baru ditulis di kunci `epic` pada `papan.json`.
 1. Awali dengan `/pm-mulai`, lalu baca berkas ini. Ia tidak perlu mengusulkan tugas untuk C#2 dan C#3.
 2. Hanya menjalankan, melanjutkan, dan memantau agent miliknya. Pinjam agent lain: Owner yang menyampaikan.
 3. Berkas bersama (`docs/STATUS.md`, `alat-pm/agents.json`, `papan.json`, `tugas-ok.json`): baca ulang tepat sebelum diubah, ubah hanya baris miliknya, jangan menimpa seluruh berkas.
