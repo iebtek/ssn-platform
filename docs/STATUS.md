@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **8 Des: P21e jalan (Owner 1 A, 2 B):** kotak ONGOING TASK di panel layar penuh, acuan `alat-pm/pratinjau-ongoing-task.html`. C#1 di `codex/p21e`, brief `docs/brief/P21e-panel-ongoing-task.md`.
+
 > **8 Des: Owner OK (1 A):** gabung `codex/p21b` (berisi P21a) ke `main` bila CI `47899266960` hijau, lalu kabari Owner untuk tes di Staging. Belum ditandai OK uji.
 >
 > **8 Des: P21a + P21b dipadukan** di `codex/p21b` (`348cc9a`); laporan agent: 1.756 tes SQL dan 84 tes browser lulus lokal. CI `47899266960` berjalan. Gabung ke `main` menunggu CI hijau dan OK Owner.
