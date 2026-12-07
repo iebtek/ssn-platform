@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **P14c-5 diperbaiki `1cff708`** (detail Faktur/form dari PO tidak lagi menunggu daftar lengkap), CI ulang `47792361220`. Cek saat uji: setelah Kembali dari detail, daftar tampil utuh.
+>
 > **P18 digabung** (CI `47786896914` hijau). C#1 siaga.
 >
 > **CI P14c-5 `47779046619` merah** (3 tes chromium-1280: p14c-1, p14z, p7f). C#3 dilanjutkan; tes Wallet TES tertunda sampai hijau dan digabung.
