@@ -226,7 +226,7 @@ test("P14z2 · tanda nota, barang luar PO, dan penyimpanan harga", async ({ page
   await expect(tombol(page, "Pakai Harga PO").locator("svg.lucide-file-text")).toHaveCount(1);
   await expect(tombol(page, "Pakai Penyesuaian Harga").locator("svg.lucide-circle-check")).toHaveCount(1);
   await expect(tombol(page, "Batal").locator("svg.lucide-x")).toHaveCount(1);
-  await expect(page.getByText("Ada di PO-UJI-005", { exact: true })).toBeVisible();
+  await expect(page.getByText("Ada di PO-UJI-005", { exact: true }).filter({ visible: true })).toBeVisible();
   await page.getByLabel("Penyesuaian Harga Satuan Serai", { exact: true }).filter({ visible: true }).fill("14000");
   await alasan.fill("Jumlah Lengkuas dan satuan Serai terkonfirmasi dengan supplier.");
   await banding(page, info, "2", 2);
