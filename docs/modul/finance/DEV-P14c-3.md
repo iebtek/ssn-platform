@@ -18,10 +18,48 @@
 
 ## Aktivasi Staging oleh PM
 
-1. Terapkan migrasi di Staging dan deploy Edge Function `wallet-kirim` dengan `--no-verify-jwt`. Fungsi memverifikasi header `x-wallet-cron` sendiri. Deploy Staging yang ada perlu memasang fungsi baru ini secara terpisah.
-2. Siapkan rahasia pemicu internal `WALLET_CRON_SECRET` di Edge dan nilai pasangannya `wallet_cron_secret` di Vault. Isi `wallet_project_url` di Vault dengan alamat proyek Supabase Staging. Isi `WALLET_APP_URL` di Edge dengan alamat aplikasi Staging agar tautan catatan menuju Laporan. Gunakan nilai melalui pengelola rahasia.
-3. Mode kosong menghentikan pekerja sebelum mengambil klaim. Jalankan pengujian dengan `WALLET_MODE=tiruan` dan `WALLET_TIRUAN_URL` hanya untuk layanan lokal. PM mengaktifkan `WALLET_MODE=nyata` khusus Staging untuk satu pembayaran TES yang disetujui. Periksa antrean Staging lebih dulu karena token baru membangunkan seluruh pembayaran tertunda. Owner memasukkan token lewat Pengaturan Wallet dan mengizinkan akun yang akan dipakai.
-4. Cek satu transaksi TES di Wallet dan statusnya di Laporan. Kembalikan mode ke nonaktif setelah tes itu bila PM belum mengizinkan pengiriman lanjutan.
+1. Setelah perubahan ini masuk `main`, pastikan workflow **Migrasi ssn-staging** berhasil. Workflow memasang `wallet-kirim` dengan `--no-verify-jwt` karena fungsi memeriksa rahasia pemicu sendiri. Biarkan variabel repo `WALLET_MODE` kosong atau hapus variabelnya. Deploy Staging menyalin nilai itu ke Edge, termasuk nilai kosong.
+2. Dari terminal PM, sediakan `STAGING_PROJECT_REF`, `STAGING_DB_URL`, dan `SUPABASE_ACCESS_TOKEN` melalui pengelola rahasia. Jalankan `python3 scripts/finance/pasang-wallet-staging.py` dengan `psql` 17+. Script memvalidasi ref dan alamat database terhadap Staging di repo, menonaktifkan mode Edge, dan membuat rahasia pemicu baru untuk Edge dan Vault. Koneksi database memverifikasi nama host dan sertifikat. Bila koneksi Staging memerlukan CA khusus, set `STAGING_DB_CA` ke jalur sertifikat Supabase. Jika salah satu pemasangan gagal, pertahankan mode mati dan ulangi script setelah penyebabnya diperbaiki. [Management API Supabase](https://supabase.com/docs/reference/api/v1-bulk-create-secrets)
+3. Jadwalkan jeda singkat di Staging. Selama jeda, hentikan pembayaran lain dan penggunaan **Coba lagi** oleh penguji maupun otomatisasi. Dari sesi `psql` Staging yang sama dan dibiarkan terbuka dengan `ON_ERROR_STOP` aktif, cek semua pembayaran tertunda sebelum memasukkan token. Tahan jadwalnya tanpa mengubah status atau isi pembayaran.
+
+   ```sql
+   SELECT nomor, tanggal, total, status_wallet, wallet_coba_pada
+   FROM fin.pembayaran
+   WHERE status_wallet IN ('belum_tercatat', 'gagal') AND transaksi_wallet_id IS NULL
+   ORDER BY tanggal, nomor;
+
+   BEGIN;
+   DO $$
+   BEGIN
+     IF EXISTS (SELECT FROM fin.pengaturan_wallet WHERE pekerja_sampai > now()) THEN
+       RAISE EXCEPTION 'Masih ada pekerja Wallet aktif. Tunggu sebelum menahan antrean.';
+     END IF;
+   END
+   $$;
+   CREATE TEMP TABLE jadwal_wallet_sebelum_tes AS
+   SELECT id, wallet_coba_pada FROM fin.pembayaran
+   WHERE status_wallet = 'belum_tercatat' AND transaksi_wallet_id IS NULL;
+   UPDATE fin.pembayaran p SET wallet_coba_pada = 'infinity'
+   FROM jadwal_wallet_sebelum_tes j WHERE p.id = j.id;
+   SELECT count(*) AS siap_kirim FROM fin.pembayaran
+   WHERE status_wallet = 'belum_tercatat' AND transaksi_wallet_id IS NULL
+     AND wallet_coba_pada <= now();
+   COMMIT;
+   ```
+
+   Pastikan `siap_kirim = 0`. Baris **Gagal** tidak dikirim otomatis. Pastikan juga tidak ada pengiriman lama yang masih berjalan. Jika jeda pembayaran tidak bisa dijamin, tunda aktivasi.
+4. PM boleh mengaktifkan Edge Staging sementara dengan `pnpm exec supabase secrets set WALLET_MODE=nyata --remote="$STAGING_PROJECT_REF" --yes`. Pastikan ref itu milik Staging. Biarkan variabel repo kosong agar deploy berikutnya kembali mati. Hindari deploy bersamaan selama tes. Setelah Owner menyambungkan Wallet dan daftar akun tersinkron, izinkan akun **Kasir**. Simpan tepat satu pembayaran **TES Rp1.000** lewat alur normal. Pastikan satu-satunya pembayaran yang boleh dikirim adalah TES dan nomor di Laporan cocok dengan satu record pengeluaran Rp1.000 di Kasir. Jika status Gagal atau hasil belum pasti, hentikan tes dan periksa Wallet sebelum tindakan lanjutan.
+5. Set mode Edge kembali kosong dengan `pnpm exec supabase secrets set WALLET_MODE= --remote="$STAGING_PROJECT_REF" --yes`. Pastikan variabel repo tetap kosong dan pengiriman yang sedang berjalan sudah selesai. Baru pulihkan jadwal lama dari sesi `psql` yang sama, lalu akhiri jeda pembayaran.
+
+   ```sql
+   UPDATE fin.pembayaran p SET wallet_coba_pada = j.wallet_coba_pada
+   FROM jadwal_wallet_sebelum_tes j
+   WHERE p.id = j.id AND p.status_wallet = 'belum_tercatat'
+     AND p.transaksi_wallet_id IS NULL AND p.wallet_coba_pada = 'infinity';
+   DROP TABLE jadwal_wallet_sebelum_tes;
+   ```
+
+   Jika sesi `psql` terputus, pembayaran yang ditahan tetap tertahan. Biarkan mode mati dan tinjau jadwal per pembayaran sebelum memulihkannya.
 
 ## Layar
 
