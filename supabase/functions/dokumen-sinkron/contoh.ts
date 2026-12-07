@@ -15,6 +15,9 @@ export const contohDokumen = [
   { id: "contoh-sop-ck", nama: "Produksi bumbu dasar", kategori: "SOP CK", dokumen: { body: { content: [
     paragraf("Produksi bumbu dasar", "HEADING_1"), paragraf("Ikuti Acuan Produksi yang aktif."),
   ] } } satisfies DokumenDocs },
+  { id: "contoh-sop-ho", nama: "Cek tindak lanjut harian", kategori: "SOP HO", dokumen: { body: { content: [
+    paragraf("Cek tindak lanjut harian", "HEADING_1"), paragraf("Tinjau tugas yang masih menunggu."),
+  ] } } satisfies DokumenDocs },
   { id: "contoh-template", nama: "Template SPK", kategori: "Template", dokumen: { body: { content: [
     paragraf("Surat Perjanjian Kerja", "HEADING_1"),
     paragraf("{{nama}} ({{id}}) bekerja sebagai {{jabatan}} di {{outlet}} mulai {{tgl_mulai}}."),

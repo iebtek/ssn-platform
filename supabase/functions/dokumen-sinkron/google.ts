@@ -4,7 +4,7 @@ const drive = "https://www.googleapis.com/drive/v3/files";
 const oauth = "https://oauth2.googleapis.com/token";
 const folderMime = "application/vnd.google-apps.folder";
 const dokumenMime = "application/vnd.google-apps.document";
-const kategori = new Set(["Peraturan SN", "SOP Outlet", "SOP CK", "Panduan aplikasi", "Template"]);
+const kategori = new Set(["Peraturan SN", "SOP Outlet", "SOP CK", "SOP HO", "Panduan aplikasi", "Template"]);
 
 const b64url = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
