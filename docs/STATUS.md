@@ -6,6 +6,9 @@
 
 ## 7 Des — Finance P14c
 
+- **P17c hijau (run 47772762367) → digabung ke `main`** (`aef38f0`); CI ulang P14c-4 dan Wallet Staging dijalankan.
+- **Owner Q1–Q5 ya (label Wallet):** kirim sebagai Pengeluaran biasa (bukan Transfer); label QRIS/Transfer/Tunai dibuat Owner di Wallet, aplikasi hanya mencocokkan; label tidak ada → Gagal + Coba lagi; kotak 'Akan dicatat' tambah baris Label dan kalimat 'dicatat sebagai Transfer' dihapus. Menunggu konfirmasi Owner untuk mulai dikerjakan.
+
 - **P14c-4 OK Owner** (pratinjau); gabung setelah CI hijau (menunggu P17c). **Permintaan baru:** metode bayar dicatat sebagai label di Wallet (menggantikan 'tanpa label'); sedang digali (grill). Temuan PM: aplikasi mengirim `transfer.pairingMode=unpaired`, padahal data lama Wallet mencatat belanja sebagai Pengeluaran biasa; dipastikan ke Owner. Tes 'TES' ke Wallet asli ditunda sampai keduanya diputuskan.
 
 - **P14c-4 selesai C#1** (`cbac314`, 63 Playwright, pratinjau codex-p14c-4-stag aktif; unduhan PDF pertama ±458 kB), menunggu uji Owner. CI `47768356343` (Wallet Staging) juga lewat 35 mnt; CI P14c-4 `47773108736` dihentikan PM. Urutan: P17c hijau → gabung → bawa `main` ke `codex/p14c-3-staging` dan `codex/p14c-4` → CI ulang.
