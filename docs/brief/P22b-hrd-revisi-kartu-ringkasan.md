@@ -14,7 +14,7 @@
 - Tampilan tab "PO belum difakturkan" **tidak boleh berubah**. Tab "Perlu cek harga" mengikuti gaya tabel dan aksi yang sama.
 
 ### 2. Kartu Data Karyawan
-- Gradasi di seluruh kartu seperti Faktur (`1-kartu-onboarding-staging.png` salah: pink hanya di panel).
+- Latar putih di seluruh kartu seperti Faktur (`1-kartu-onboarding-staging.png` salah: ada pink). Ralat PM 8 Des: versi awal brief ini menulis "gradasi di seluruh kartu", itu keliru.
 - Peringatan "Belum ada SOP" **hanya saat kartu dibuka**, jadi catatan bawah: `Belum ada SOP "Ikut onboarding" untuk Head Office · Atur di Dokumen`. Bila lebih dari satu kelompok, gabung dalam satu catatan.
 - Tabel kedua tab mengikuti Faktur (`2-tabel-faktur-dibuka.png`):
   - Status dari `_bersama/status.tsx` (tambahkan varian di sana, hapus `Lencana` lokal): Lewat 5 hari (segitiga, merah), Menunggu HRD (jam, kuning), Menunggu karyawan (jam, biru), Segera keluar · tgl (jam, kuning), Sudah keluar · tgl (tanda larangan, abu).
