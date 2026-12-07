@@ -6,9 +6,9 @@ import { ujiAntreanWallet } from "../finance/uji-antrean-wallet.mjs";
 
 const container = process.argv[2] ?? "supabase_db_ssn-platform-local";
 const database = "p2b_" + randomUUID().replaceAll("-", "");
-function sql(query, db = database) {
+function sql(query, db = database, user = "postgres") {
   return new Promise((resolve, reject) => {
-    const child = spawn("docker", ["exec","-i",container,"psql","-XAtq","-v","ON_ERROR_STOP=1","-U","postgres","-d",db]);
+    const child = spawn("docker", ["exec","-i",container,"psql","-XAtq","-v","ON_ERROR_STOP=1","-U",user,"-d",db]);
     let output = "", error = "";
     child.stdout.on("data", data => output += data);
     child.stderr.on("data", data => error += data);
@@ -66,7 +66,10 @@ try {
   await Promise.all([first,sql(prefix+write(24,3,foto[1])+"commit;")]);
   assert.equal(await sql("select trim_scale(saldo) from ck.stok_saldo where item_id='"+item+"'"),"75");
   console.log("Dua Faktur bersamaan menambah 2 dan 3. Saldo 70 menjadi 75.");
-  await ujiAntreanWallet(sql,actor,supplier);
+  // LOAD perlu admin lokal. RPC berjalan dengan otorisasi awal dan peran API.
+  const sqlApi = (query) => sql("LOAD 'safeupdate'; SET SESSION AUTHORIZATION authenticator;\n" + query,
+    database, "supabase_admin");
+  await ujiAntreanWallet(sql,sqlApi,actor,supplier);
 } finally {
   await sql("drop database "+database+" with (force)","postgres");
 }
