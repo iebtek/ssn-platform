@@ -22,3 +22,7 @@ Supabase jalur 3 direset dengan `db reset --local --no-seed`. Log mencatat migra
 Playwright menjalankan `akses`, `area`, `p15a-hrd`, `p15b-hrd-komunikasi`, `p21a-team-outlet`, dan `p21b-hrd` di Chromium 360/1280 serta WebKit 360 dengan satu pekerja. Hasilnya 78 lulus. Tiga kasus Absen tanpa alamat dilewati sesuai kondisi build beralamat contoh. Owner dan HRD sampai ke Data Karyawan melalui alamat lama, Finance tetap ditolak, dan HRD tetap tidak bisa melihat atau mengelola undangan. Putaran awal dibatalkan karena build dimulai saat database masih restart dan konfigurasi login belum lengkap. Build ulang sesudah reset selesai memulihkan konfigurasi.
 
 Enam pemeriksaan tambahan lulus di tiga profil. Purchasing yang diundang dapat membuka Central Kitchen dengan aksesnya dan tetap ditolak di alamat lama Pengguna. HRD yang sebelumnya mencoba membuka halaman tanpa izin diarahkan ke dasbor Head Office saat masuk.
+
+## Regresi penjaga bilah Data Diri
+
+Kegagalan CI `47899266960` terulang pada Chromium 360 dan 1280. Halaman menampilkan pesan untuk akun tanpa data karyawan karena fixture lama hanya menyimulasikan peran Crew. Setelah fixture mengikuti API P21a, seluruh 14 pemeriksaan lulus di kedua ukuran Chromium. Cakupan meliputi bilah Data Diri dalam tampilan baca dan form Ajukan perubahan, bilah Team Outlet lain, serta alur P21a dan P21b. Batas jarak bilah dari dasar area gulir tetap 1 px. Typecheck, lint, unit, dan build lulus. Perubahan hanya pada tes, sehingga bukti visual P21b tetap berlaku.

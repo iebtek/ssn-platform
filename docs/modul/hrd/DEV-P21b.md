@@ -15,3 +15,7 @@ Merge `c335b3e` menyatukan dua blok yang bentrok di `tests/akses.spec.ts`. Owner
 Tes akses detail Inventory memakai ID karyawan lain. Permintaan tanpa ID disediakan untuk data diri akun terhubung sesuai aturan Team Outlet P21a.
 
 Reset dari kosong menguji urutan migrasi P21a lalu P21b. Seluruh 1.756 tes SQL lulus. Skenario pengalihan, pembatasan akses, dan alur HRD gabungan juga lulus di ketiga profil browser. Rincian tersedia di QA-P21b.
+
+## Penjaga bilah Data Diri
+
+Fixture Playwright sekarang menyimulasikan akun yang terhubung lewat `hrd_team_outlet` dan memasok profilnya lewat `hrd_data_diri`, sesuai kontrak P21a. Pengukuran tetap dilakukan pada bilah tampilan baca dan bilah yang memuat tombol Kirim data setelah Ajukan perubahan dibuka.
