@@ -43,3 +43,10 @@ Acuan: `docs/brief/P15b-hrd-broadcast-dokumen-onboarding.md`, `docs/modul/hrd/re
 - "Berlaku untuk" tetap ada supaya bisa dibedakan outlet atau CK (4 B).
 - TTD SPK tetap di aplikasi lewat pengingat Beranda (5). Centang langkah tatap muka: HRD, Owner, Manager dari detail karyawan; Onboarding Tim SPV dihapus (6 A + Manager). Centang bisa dibatalkan, tercatat di Riwayat (7).
 - Template SPK pindah ke Dokumen (keputusan PM).
+
+## Grill Onboarding putaran 2 (Owner 8 Des)
+- Tab kedua bernama **Perlu pengganti**; label Segera keluar · tgl (kuning) dan Sudah keluar · tgl (abu) (1 A, 2).
+- Nama hilang dari Perlu pengganti saat HRD menyetujui karyawan baru dan memilih "Menggantikan" (kolom `menggantikan_id`), atau HRD memilih "Tidak perlu pengganti" (3 A).
+- Dokumen onboarding mengikuti "Berlaku untuk": Peraturan SN untuk semua, SOP sesuai kelompok (4 A). Pilihan "Berlaku untuk" jadi Semua · Team Outlet · Central Kitchen (5 A).
+- Batal centang: HRD, Owner, Manager (6). Kartu ringkasan tampil untuk semua yang punya akses menu Data Karyawan (7).
+- Mockup diperbarui, menunggu ACC: `docs/modul/hrd/referensi-mockup/mockup-onboarding-komunikasi.html`.
