@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **P14c-6 OK Owner dan digabung** (`4560578`, CI cabang `47799929678` hijau). Menunggu CI main `47808896491` dan Migrasi Staging `47808896563` (migrasi aturan Alasan). Wallet Staging: `pasang/tahan/status` gagal, C#3 mendiagnosa di `codex/p14c-3-diagnosa`.
+>
 > **P14c-5 digabung ke `main`** (`6bf700d`, CI cabang `47801025548` hijau; membawa P14c-4, BUG-2..5, persiapan Wallet Staging). Menunggu Migrasi ssn-staging `47806846605` dan CI main `47806846531`, lalu aktivasi Wallet (pasang → tahan → status → nyalakan). P14c-6 CI hijau (`b6089c0`), menunggu uji Owner di pratinjau.
 >
 > **C#2 tertahan:** 4 akun Codex di magpie kedaluwarsa, sisanya habis jatah. Perbaikan CI P14c-6 belum di-commit (`.worktrees/p4`, tests/p14z-cek-harga.spec.ts). Coba sambung lagi ±18.50 atau setelah Owner login ulang.
