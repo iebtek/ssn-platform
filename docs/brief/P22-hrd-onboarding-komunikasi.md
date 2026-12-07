@@ -45,20 +45,22 @@
 ### D. Komunikasi di Head Office (mockup C)
 1. **Buat broadcast** (`c-bcbuat`): daftar centang panjang diganti tombol pilihan Semua / Outlet / Jabatan + chip; jumlah penerima tampil ("13 karyawan aktif", "Dikirim ke 13 orang"). Data `hrd.broadcast` tetap.
 2. **Dokumen** (`c-dok`):
-   - "Berlaku untuk" jadi **Semua · Team Outlet · Central Kitchen** (database, filter, kolom). Ubah `hrd.dokumen.target` dengan migrasi; `panduan_karyawan` dan `langkah_onboarding` ikut kelompok karyawan.
+   - "Berlaku untuk" jadi **Semua · Team Outlet · Central Kitchen · Head Office** (database, filter, kolom; di HP pilihan tampil 2×2 seperti mockup). Ubah `hrd.dokumen.target` dengan migrasi; `panduan_karyawan` dan `langkah_onboarding` ikut kelompok karyawan.
    - Tombol **Buka folder Drive** (folder yang sama dengan sinkron).
    - Peringatan atas: dokumen wajib berubah, dokumen baru belum diatur, dan kelompok tanpa SOP ikut onboarding.
    - **Template SPK** dikelola di sini (dulu tombol di menu Onboarding).
 3. **Atur dokumen**: dua versi (`c-atur`, `c-atur-berubah`). Bagian **Perubahan terbaru** (kecil/penting + yang berubah) hanya tampil untuk dokumen wajib yang berubah di Drive sejak sinkron terakhir.
 
 ## Keputusan PM (8 Des)
-1. **Tanggal mulai fitur Perlu pengganti**: data keluar lama hasil impor tidak masuk daftar. Batasnya satu tanggal tetap di migrasi, disebut di `DEV-P22.md`. (Menunggu konfirmasi Owner; PM akan mengabari angkanya sebelum agent mulai.)
-2. **Kelompok karyawan**: outlet Central Kitchen = **Central Kitchen**; semua outlet lain, termasuk Head Office, = **Team Outlet**. Satu fungsi database untuk ini, dipakai Dokumen, Panduan, dan Onboarding.
+1. **Tanggal mulai Perlu pengganti** (Owner 8 Des, 1 A): hanya karyawan dengan `tanggal_keluar` **≥ 1 Nov 2026**. Data keluar lama hasil impor tidak masuk daftar.
+2. **Kelompok karyawan** (Owner 8 Des, 2 B): outlet Central Kitchen (`00`) = **Central Kitchen**; outlet `HO` = **Head Office**; outlet lain = **Team Outlet**. Satu fungsi database untuk ini, dipakai Dokumen, Panduan, Onboarding, dan peringatan "Belum ada SOP".
+   - Kategori dokumen baru **SOP HO** (subfolder Drive "SOP HO", dibaca `supabase/functions/dokumen-sinkron/google.ts`; ikut batasan kategori di database dan daftar kategori di `head-office/dokumen/page.tsx`).
+   - Langkah 3 "Baca SOP" membaca dokumen SOP (Outlet, CK, atau HO) ikut onboarding yang berlaku untuk kelompok karyawan. Langkah 2 tetap Peraturan SN.
 3. Migrasi data `hrd.dokumen.target` lama: `semua` tetap; selain itu kategori `SOP CK` → Central Kitchen, `SOP Outlet` → Team Outlet, lainnya → Semua. Daftar perubahan ditulis di DEV.
 4. Migrasi baru bernomor `202612090001xx`, sesudah migrasi P21a/P21b. Fungsi yang sudah diubah P21a/P21b: dasarkan pada versi `main`, sebut namanya di laporan.
 
 ## Wilayah berkas
-- Boleh: `apps/web/app/head-office/{data-karyawan,onboarding,dokumen,broadcast}/**`, `apps/web/app/outlet/{page.tsx,onboarding,onboarding-tim,panduan,spk}/**`, `apps/web/app/_hrd/{onboarding-data,progres-onboarding,komunikasi-data,menu-team-outlet}.*`, `workspaces.ts` dan `workspace-shell.tsx` hanya untuk menghapus/mengalihkan menu, `packages/db/**` bila perlu, migrasi baru, `tests/**` terkait.
+- Boleh: `apps/web/app/head-office/{data-karyawan,onboarding,dokumen,broadcast}/**`, `apps/web/app/outlet/{page.tsx,onboarding,onboarding-tim,panduan,spk}/**`, `apps/web/app/_hrd/{onboarding-data,progres-onboarding,komunikasi-data,menu-team-outlet}.*`, `workspaces.ts` dan `workspace-shell.tsx` hanya untuk menghapus/mengalihkan menu, `packages/db/**` bila perlu, `supabase/functions/dokumen-sinkron/**` hanya untuk kategori SOP HO, migrasi baru, `tests/**` terkait.
 - Jangan ubah: lonceng, pengumuman, dan Wajib dibaca (`d-lonceng`, `d-umum`, `d-wajib`, `d-baca`), hitungan resign `packages/domain/src/karyawan-resign*`.
 
 ## Selesai bila
@@ -66,7 +68,7 @@
   - centang/batal centang: Owner, Manager, HRD boleh; crew (termasuk SPV) ditolak;
   - aturan Perlu pengganti: batas 30 hari, sudah keluar, hilang saat digantikan, hilang saat ditandai, data sebelum tanggal mulai tidak muncul;
   - Setujui ditolak tanpa Menggantikan bila outlet punya nama di daftar;
-  - Berlaku untuk: karyawan CK hanya melihat dokumen Semua + Central Kitchen, Team Outlet sebaliknya; langkah 2/3 mengikuti kelompok dan tetap menunggu bila dokumen kosong.
+  - Berlaku untuk: tiap kelompok (Team Outlet, Central Kitchen, Head Office) hanya melihat dokumen Semua + kelompoknya; langkah 2/3 mengikuti kelompok dan tetap menunggu bila dokumen kosong.
 - Tes browser: menu Onboarding hilang untuk HRD dan Team Outlet (rute lama dialihkan); pengingat Beranda hilang setelah SPK ditandatangani; kartu ringkasan tampil dan tab diingat.
 - Tangkapan laptop 1280 px dan HP 360 px tiap layar berlabel "Berubah" di mockup, dibandingkan berdampingan dengan mockup, dicantumkan di `QA-P22.md`.
 - Tulis `docs/modul/hrd/DEV-P22.md` dan `QA-P22.md`.
