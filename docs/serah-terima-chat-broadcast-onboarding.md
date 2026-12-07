@@ -24,3 +24,10 @@
 - Menunggu jawaban Owner: akun robot Google untuk sinkron Dokumen.
 
 Acuan: `docs/brief/P15b-hrd-broadcast-dokumen-onboarding.md`, `docs/modul/hrd/referensi-mockup/mockup-hrd-lengkap.html` bagian "M1 Broadcast · Panduan · Onboarding".
+
+## Hasil cek kode chat 2 (8 Des), bahan revisi P22
+- Menu Onboarding karyawan muncul hanya bila akun punya langkah belum tuntas; langkah dibuat hanya saat **Daftar baru** disetujui. "Onboarding Tim" muncul untuk SPV/Wakil SPV.
+- Detail karyawan hanya menampilkan teks `status_onboarding` + batas tanggal, bukan daftar langkah seperti mockup `detkar`.
+- `status_onboarding` diisi "Belum selesai" saat disetujui dan tidak pernah diperbarui, jadi detail dan daftar Data Karyawan tetap "Belum selesai" walau 7/7.
+- Langkah Baca Peraturan SN / Baca SOP tidak pernah tuntas bila tidak ada dokumen "Ikut onboarding" yang berlaku.
+- Kerja di `apps/` menunggu P21a dan P21b masuk `main`.
