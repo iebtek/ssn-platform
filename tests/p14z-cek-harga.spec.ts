@@ -238,8 +238,10 @@ test("P14z · perbandingan nota di tabel, AI kurang yakin, dan edit Siap dibayar
   const lebar = page.viewportSize()!.width;
   if (lebar >= 640) {
     const tabel = page.getByRole("table", { name: "Perbandingan harga nota" });
-    await expect(tabel.getByRole("row").filter({ has: page.getByRole("cell", { name: "Total", exact: true }) })
-      .getByRole("cell")).toHaveText(["Total", "Rp284.000total PO", "309.000", "Rp309.000total bayar", "+Rp25.000"]);
+    const total = tabel.getByRole("row").filter({ has: page.getByRole("cell", { name: "Total", exact: true }) });
+    await expect(total.getByRole("cell")).toHaveText([
+      "Total", "Rp284.000total PO", "309.000", "Rp309.000total bayar", "+Rp25.000sesuai nota",
+    ]);
     await expect.poll(() => harga(page, "Kencur").evaluate((input) => {
       const sel = input.closest("td")!;
       return {
@@ -252,6 +254,7 @@ test("P14z · perbandingan nota di tabel, AI kurang yakin, dan edit Siap dibayar
     await expect.poll(() => harga(page, "Kencur").evaluate((input) =>
       input.getBoundingClientRect().width - input.closest("label")!.getBoundingClientRect().width)).toBe(0);
   }
+  await expect(page.getByText("sesuai nota", { exact: true }).filter({ visible: true })).toHaveClass(/\btext-success-foreground\b/);
   await ukurBilah(bilah(page));
   if (fotoUji) await expect(tombol(page, "Perbesar foto nota 1")).toBeEnabled();
   await banding(page, info, 1);
@@ -276,5 +279,7 @@ test("P14z · perbandingan nota di tabel, AI kurang yakin, dan edit Siap dibayar
   await harga(page, "Gula Pasir").fill("15500");
   await page.getByLabel("Alasan", { exact: true }).fill("Diskon supplier, nota salah tulis");
   await expect(page.getByText("−Rp5.000", { exact: true }).filter({ visible: true }).first()).toHaveClass(/\btext-success-foreground\b/);
+  await expect(page.getByText("beda Rp5.000 dari nota", { exact: true }).filter({ visible: true })).toHaveClass(/\bbg-warning\b/);
+  await expect(page.getByText("sesuai nota", { exact: true }).filter({ visible: true })).toHaveCount(0);
   await banding(page, info, 3);
 });

@@ -6,6 +6,10 @@ Domain menghitung selisih total dan kewajiban Alasan. Layar menghitung total unt
 
 Tata letak mengikuti layar Cek harga yang sudah ada di P14z2 dan acuan Owner v4. Tabel, isian harga, serta bilah aksi HP memakai komponen yang sama.
 
+Keputusan final Owner menegaskan bahwa total nota yang berbeda tetap membuat Faktur masuk **Perlu cek harga**, termasuk saat semua barang cocok. Tes SQL memeriksa status ini dan kewajiban mengisi Alasan saat keputusan harga disimpan.
+
+Run CI 47787773053 gagal karena tes P14z masih mengharapkan sel Total hanya berisi selisih PO **+Rp25.000**. Pada data tes, total bayar dan total nota sama-sama **Rp309.000**, jadi sel itu juga menampilkan label hijau **sesuai nota**. Tes kini memeriksa keduanya dan memastikan label berubah menjadi peringatan setelah harga diedit sehingga total berbeda.
+
 ## Sisa untuk PM
 
 Brief meminta perubahan PRD Finance bagian 5.1–5.2, sementara AGENTS.md melarang Codex mengubah PRD. Peninjau otomatis menolak upaya yang mencakup edit PRD itu. Berikut usulan perubahan untuk PM.
