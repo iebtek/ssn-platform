@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Plus, RotateCw, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { bolehKelolaPembelian, labelPeran, type Peran } from "@ssn/domain/peran";
-import { formatNumber, hargaDasar, hargaDipakai, parseNonNegativeNumber, perluAlasanHarga, selisihHargaRupiah } from "@ssn/domain";
+import { kondisiPerbandinganNota, formatNumber, hargaDasar, hargaDipakai, parseNonNegativeNumber, perluAlasanHarga, selisihHargaRupiah } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { useAkses } from "../../masuk/sesi";
@@ -34,15 +34,17 @@ const angkaTabel = (nilai: number | null) => nilai == null ? "—" : formatNumbe
 type Baris = RincianCekNota["baris"][number];
 const hargaNota = (b: Baris) => b.nota?.hargaNota ?? null;
 const jumlahNota = (b: Baris) => b.nota?.jumlahNota ?? null;
+const tidakTerbaca = (b: Baris) => !b.nota?.tidakAdaDiNota &&
+  (b.nota?.tidakTerbaca === true || hargaNota(b) === null || jumlahNota(b) === null);
 const hargaPembandingNota = (b: Baris) => b.nota?.satuanBeda ? null : b.nota?.hargaSatuanFaktur ?? hargaNota(b);
 const jumlahPembandingNota = (b: Baris) => b.nota?.jumlahSatuanFaktur ?? jumlahNota(b);
 const rumusPO = (b: Baris) => b.hargaPODasar == null || !b.satuanDasar || !b.konversi ||
   (b.satuanPO === b.satuan && b.isiSebenarnya == null) ? null
   : rupiah(b.hargaPODasar) + "/" + b.satuanDasar + " × " + formatNumber(b.konversi);
 const jumlahBeda = (b: Baris) => b.luarPO !== "menunggu" && !b.nota?.satuanBeda && jumlahPembandingNota(b) !== null && jumlahPembandingNota(b) !== b.jumlah;
-const tandaNota = (b: Baris) => [
+const tandaNota = (b: Baris, tanpaNota: boolean) => [
   b.luarPO === "menunggu" ? "Di luar PO · menunggu konfirmasi Inventory" : b.luarPO ? "Di luar PO" : null,
-  b.nota?.tidakAdaDiNota ? "Tidak ada di nota" : b.nota?.tidakTerbaca ? "Tidak terbaca" : null,
+  b.nota?.tidakAdaDiNota ? "Tidak ada di nota" : (tanpaNota ? b.nota?.tidakTerbaca : tidakTerbaca(b)) ? "Tidak terbaca" : null,
   jumlahBeda(b) ? "Nota " + jumlah(jumlahPembandingNota(b), b.satuan) + " · diterima " + jumlah(b.jumlah, b.satuan) : null,
   b.nota?.satuanBeda ? "Satuan nota beda" + (b.nota.satuanNota ? " (" + b.nota.satuanNota + ")" : "") : null,
   (b.nota?.jumlahBarisNota ?? 0) > 1 ? b.nota!.jumlahBarisNota + " baris di nota, digabung" : null,
@@ -114,18 +116,17 @@ function Pemeriksaan({ id }: { id: string }) {
   const kurangYakin = !data.contoh && data.penyebab === "yakin_rendah";
   const tandai = (b: Baris) => kurangYakin && (hargaNota(b) !== null || jumlahNota(b) !== null);
   const ulang = dapatCek && (kurangYakin || data.alasan === "Nota belum terbaca");
-  const belumCocok = data.baris.filter((b) => b.nota?.tidakAdaDiNota || b.nota?.tidakTerbaca).length + (data.barangLuar?.length ?? 0);
   const pesanStatus = data.contoh
     ? "Mode Contoh: hasil baca dibuat otomatis, bukan dari foto. AI sungguhan aktif setelah kunci AI dipasang."
     : kurangYakin ? pesanBaca.yakin_rendah
-      : ulang ? (data.penyebab && pesanBaca[data.penyebab]) || "Nota belum terbaca."
-        : data.penyebab === "berhasil" && belumCocok ? "Nota terbaca. " + belumCocok + " barang belum cocok dengan Faktur, cek manual." : null;
+      : ulang ? (data.penyebab && pesanBaca[data.penyebab]) || "Nota belum terbaca." : null;
   const siap = data.status === "siap_bayar";
   const bisaEdit = dapatCek || siap;
   const tanpaNota = !!data.alasanTanpaNota;
   const diterima = data.baris.filter((b) => b.luarPO !== "menunggu");
   const barangMenunggu = data.baris.filter((b) => b.luarPO === "menunggu");
-  const labelHarga = data.po ? "Harga PO" : "Harga Faktur";
+  const labelDasar = data.po ? "PO" : "Faktur";
+  const labelHarga = "Harga " + labelDasar;
   const dasar = (b: Baris) => b.luarPO ? null : hargaDasar(b.harga, b.hargaPO);
   const bawaan = (b: Baris) => b.luarPO ? b.harga
     : hargaDipakai(b.harga, b.hargaPO, hargaPembandingNota(b), siap || alasanTersimpan !== null);
@@ -156,16 +157,60 @@ function Pemeriksaan({ id }: { id: string }) {
       (nilai === null ? "." : " (" + rupiah(Math.abs(delta * nilai)) + ").");
   });
   const totalNota = data.totalNota ?? total(hargaNota, jumlahNota);
+  const jumlahNotaBermasalah = {
+    tidakAda: diterima.filter((b) => b.nota?.tidakAdaDiNota).length,
+    tidakTerbaca: diterima.filter(tidakTerbaca).length,
+    luar: (data.barangLuar?.length ?? 0) + barangMenunggu.length + (data.barangDitolak?.length ?? 0),
+    satuanBeda: diterima.some((b) => b.nota?.satuanBeda),
+  };
+  const { tidakAda, tidakTerbaca: belumTerbaca, luar } = jumlahNotaBermasalah;
+  const peringatanNota = [
+    tidakAda > 0 && tidakAda + " barang Faktur tidak ada di nota",
+    belumTerbaca > 0 && belumTerbaca + " barang Faktur tidak terbaca di nota",
+    luar > 0 && luar + " barang di nota tidak ada di Faktur",
+  ].filter(Boolean).join(" · ");
+  const bandingNota = kondisiPerbandinganNota(totalNota, totalDipakai, jumlahNotaBermasalah);
+  const bandingDasar = kondisiPerbandinganNota(totalNota, total((b) => dasar(b) ?? b.harga), jumlahNotaBermasalah);
+  const alasanDariNota = !tanpaNota && (bandingNota.wajibAlasan || (!siap && bandingDasar.wajibAlasan));
+  const sebabAlasanNota = [
+    (tidakAda > 0 || belumTerbaca > 0 || luar > 0 || jumlahNotaBermasalah.satuanBeda) && "ada barang yang tidak bisa dicek ke nota",
+    ((bandingNota.bedaTotal ?? 0) > 0 || (!siap && (bandingDasar.bedaTotal ?? 0) > 0)) && "total berbeda dari nota",
+  ].filter(Boolean).join(" atau ");
+  const wajibAlasan = data.baris.some((b) => ralat(b)) || alasanDariNota;
+  const petunjukAlasan = tanpaNota ? "(wajib bila Penyesuaian Harga Satuan beda dari " +
+    (data.po ? "PO" : "harga Faktur") + ")"
+    : alasanDariNota
+      ? "(wajib karena " + sebabAlasanNota + ")"
+      : "(wajib bila Penyesuaian Harga Satuan beda dari harga nota, atau jumlah di nota beda)";
   const tandaBaris = (b: Baris) => <>
     {(b.isiSebenarnya != null || (b.satuanPO && b.satuanPO !== b.satuan)) && <span className="w-fit rounded bg-blue-100 px-1.5 py-0.5 text-xs text-blue-900 dark:bg-blue-950 dark:text-blue-200">
       Satuan {b.satuan}{b.isiSebenarnya != null && " · isi sebenarnya " + jumlah(b.isiSebenarnya, b.satuanDasar ?? "")}
     </span>}
-    {tandaNota(b).map((tanda) =>
+    {tandaNota(b, tanpaNota).map((tanda) =>
       <span key={tanda} className="w-fit rounded bg-warning px-1.5 py-0.5 text-xs text-warning-foreground">{tanda}</span>)}
   </>;
+  const lencanaNota = (teks: string, sesuai = false) => <span className={
+    "w-fit max-w-full whitespace-normal rounded px-1.5 py-0.5 text-xs font-semibold " +
+    (sesuai ? "bg-success text-success-foreground" : "bg-warning text-warning-foreground")}>{teks}</span>;
   const sel = (angka: number | null) => <span className={angka === null ? undefined : angka === 0
-    ? "text-success-foreground" : angka < 0 ? "font-semibold text-success-foreground" : "font-semibold text-destructive"}>
-    {angka === 0 ? "cocok" : nilaiSelisih(angka)}</span>;
+    ? tanpaNota ? "text-success-foreground" : "text-muted-foreground"
+    : angka < 0 ? "font-semibold text-success-foreground" : "font-semibold text-destructive"}>
+    {angka === 0 ? tanpaNota ? "cocok" : "sama dengan " + labelDasar : nilaiSelisih(angka)}</span>;
+  const selBaris = (b: Baris) => {
+    const angka = selisih(b);
+    return !tanpaNota && (angka === 0 || angka === null) && (b.nota?.tidakAdaDiNota || tidakTerbaca(b))
+      ? lencanaNota("Perlu cek manual") : sel(angka);
+  };
+  const selTotal = () => {
+    if (tanpaNota) return sel(totalSelisih);
+    const beda = bandingNota.bedaTotal;
+    const statusNota = beda !== null && beda > 0 ? lencanaNota("beda " + rupiah(beda) + " dari nota")
+      : bandingNota.sesuaiNota ? lencanaNota("sesuai nota", true) : null;
+    return statusNota ? <div className="grid justify-items-end gap-1">
+      {totalSelisih !== null && totalSelisih !== 0 && sel(totalSelisih)}
+      {statusNota}
+    </div> : sel(totalSelisih);
+  };
   function mulaiUbah() {
     setPesan("");
     setGalatSimpan("");
@@ -265,10 +310,14 @@ function Pemeriksaan({ id }: { id: string }) {
       setGalatSimpan("Isi harga yang benar untuk setiap barang.");
       return;
     }
-    if (data.baris.some((b) => ralat(b, !ubah)) && !alasan.trim()) {
+    if (!alasan.trim() && data.baris.some((b) => ralat(b, !ubah))) {
       setGalatSimpan(tanpaNota ? "Isi alasan jika harga berbeda dari " + (data.po ? "PO." : "Faktur.")
         : data.baris.some((b) => jumlahBeda(b) || b.nota?.satuanBeda)
           ? "Isi alasan jika jumlah atau satuan nota berbeda." : "Isi alasan jika harga berbeda dari nota.");
+      return;
+    }
+    if (!tanpaNota && !alasan.trim() && (ubah ? bandingNota : bandingDasar).wajibAlasan) {
+      setGalatSimpan("Isi alasan bila ada barang yang tidak bisa dicek ke nota atau total berbeda dari nota.");
       return;
     }
     setSibuk(true);
@@ -331,6 +380,9 @@ function Pemeriksaan({ id }: { id: string }) {
         {ulang &&
           <Button type="button" variant="outline" disabled={sibuk} onClick={() => void bacaUlang()}><RotateCw />Baca ulang</Button>}
       </div>}
+      {!tanpaNota && !menunggu && peringatanNota && <p className="rounded-lg border bg-warning p-3 text-warning-foreground">
+        {peringatanNota}.
+      </p>}
       {tanpaNota && dapatCek && <p className="rounded-lg border bg-warning p-3 text-warning-foreground">
         {data.po ? "Faktur tanpa nota. Periksa harga dengan PO, lalu Simpan harga."
           : "Faktur tanpa nota dan tanpa PO: harga diketik Inventory. Cek dengan harga pasar, lalu Simpan harga."}
@@ -346,7 +398,7 @@ function Pemeriksaan({ id }: { id: string }) {
                   <TableHead key={label} scope="col" angka={i > 0} className="whitespace-normal">{label}</TableHead>)}
               </TableRow></TableHeader>
               <TableBody>{data.baris.map((b) => <TableRow key={b.id}
-                className={b.nota?.hargaBeda ? "bg-destructive/10" : tandaNota(b).length ? "bg-warning/60" : undefined}>
+                className={b.nota?.hargaBeda ? "bg-destructive/10" : tandaNota(b, tanpaNota).length ? "bg-warning/60" : undefined}>
                 <TableCell className="font-medium"><div className="grid gap-1">{b.nama}{tandaBaris(b)}{tambahSatuan(b)}</div></TableCell>
                 <TableCell angka>{jumlah(b.luarPO === "menunggu" ? null : b.jumlah, b.satuan)}</TableCell>
                 {!tanpaNota && <TableCell angka>{jumlah(jumlahNota(b), b.nota?.satuanNota ?? b.satuan)}</TableCell>}
@@ -359,13 +411,13 @@ function Pemeriksaan({ id }: { id: string }) {
                   {!tanpaNota && hargaNota(b) === null && !b.nota?.tidakAdaDiNota && !b.nota?.tidakTerbaca &&
                     <span className="block text-xs text-muted-foreground">Tidak terbaca</span>}
                 </TableCell>
-                <TableCell angka>{isianHarga(b)}</TableCell><TableCell angka>{sel(selisih(b))}</TableCell>
+                <TableCell angka>{isianHarga(b)}</TableCell><TableCell angka>{selBaris(b)}</TableCell>
               </TableRow>)}
                 <TableRow className="font-semibold"><TableCell colSpan={tanpaNota ? 2 : 3}>Total</TableCell>
                   <TableCell angka>{rupiah(total(dasar, undefined, barisDasar))}<span className="block text-xs font-normal text-muted-foreground">
                     {data.po ? "total PO" : "total Faktur"}
                   </span></TableCell><TableCell angka>{tanpaNota ? null : angkaTabel(totalNota)}</TableCell>
-                  <TableCell angka>{rupiah(totalDipakai)}<span className="block text-xs font-normal text-muted-foreground">total bayar</span></TableCell><TableCell angka>{sel(totalSelisih)}</TableCell>
+                  <TableCell angka>{rupiah(totalDipakai)}<span className="block text-xs font-normal text-muted-foreground">total bayar</span></TableCell><TableCell angka>{selTotal()}</TableCell>
                 </TableRow>
               </TableBody>
             </Table>
@@ -373,7 +425,7 @@ function Pemeriksaan({ id }: { id: string }) {
           <ul aria-label="Perbandingan harga nota" className="divide-y border-y sm:hidden">
             {data.baris.map((b) => <li key={b.id} className="grid gap-1.5 py-3">
               <div className="flex items-start justify-between gap-2 text-sm">
-                <strong>{b.nama} · {jumlah(b.luarPO === "menunggu" ? null : b.jumlah, b.satuan)}</strong>{sel(selisih(b))}
+                <strong>{b.nama} · {jumlah(b.luarPO === "menunggu" ? null : b.jumlah, b.satuan)}</strong>{selBaris(b)}
               </div>
               <p className="text-sm text-muted-foreground">{data.po ? "PO" : "Faktur"} {rupiah(dasar(b))}{b.hargaPO != null && b.satuanDasar && "/" + b.satuan}{rumusPO(b) && " (" + rumusPO(b) + ")"} · {tanpaNota
                 ? "Tanpa nota" : b.nota?.tidakAdaDiNota ? "Tidak ada harga nota" : hargaNota(b) === null ? "Nota tidak terbaca"
@@ -383,21 +435,27 @@ function Pemeriksaan({ id }: { id: string }) {
               {tandai(b) && <p className="text-xs text-muted-foreground">Cek manual</p>}
               <label className="grid gap-1 text-xs text-muted-foreground">Penyesuaian Harga Satuan · per {b.satuan}{isianHarga(b, true)}</label>
             </li>)}
+            {!tanpaNota && <li className="grid gap-1.5 py-3 text-sm">
+              <div className="flex items-start justify-between gap-2">
+                <strong>Total bayar {rupiah(totalDipakai)}</strong>{selTotal()}
+              </div>
+              {totalNota !== null && <p className="text-muted-foreground">Total nota {rupiah(totalNota)}</p>}
+            </li>}
           </ul>
           {!tanpaNota && totalNota !== null && totalDipakai !== null && totalNota !== totalDipakai && <div
-            className="m-3 flex items-start gap-2 rounded-lg border bg-card p-3 text-sm">
+            className={"m-3 items-start gap-2 rounded-lg border bg-card p-3 text-sm " + (selisihJumlah.length ? "flex" : "hidden sm:flex")}>
             <TriangleAlert aria-hidden className="size-4 shrink-0 text-warning-foreground" />
             <div><strong>Total nota {rupiah(totalNota)} · Total bayar {rupiah(totalDipakai)}.</strong>
               {selisihJumlah.length > 0 && <p>{selisihJumlah.join(" ")} Yang dibayar tetap jumlah diterima.</p>}</div>
           </div>}
-          {dapatCek && !!data.barangLuar?.length &&
+          {dapatCek && data.po && !!data.barangLuar?.length &&
             <TambahanNota baris={data.barangLuar} sibuk={sibuk} tambah={(indeks, bahanId) => void tambahBarang(indeks, bahanId)} />}
           {bisaEdit && <label className="mt-3 grid gap-1.5 text-sm font-medium sm:px-4 sm:pb-3">
-            <span>Alasan {data.baris.some((b) => ralat(b)) && <span className="text-destructive" aria-hidden>* </span>}
-              <span id="petunjuk-alasan-cek-harga" className="font-normal text-muted-foreground">(wajib bila Penyesuaian Harga Satuan beda dari {tanpaNota ? data.po ? "PO" : "harga Faktur" : "harga nota, atau jumlah di nota beda"})</span></span>
+            <span>Alasan {wajibAlasan && <span className="text-destructive" aria-hidden>* </span>}
+              <span id="petunjuk-alasan-cek-harga" className="font-normal text-muted-foreground">{petunjukAlasan}</span></span>
             <Textarea id="alasan-cek-harga" aria-label="Alasan" aria-describedby="petunjuk-alasan-cek-harga"
               rows={3} className="field-sizing-fixed min-h-0 bg-background dark:bg-background"
-              required={data.baris.some((b) => ralat(b))} value={alasan} disabled={sibuk}
+              required={wajibAlasan} value={alasan} disabled={sibuk}
               onChange={(e) => { isiAlasan(e.target.value); mulaiUbah(); }}
               placeholder="Contoh: supplier salah tulis, sudah konfirmasi" />
             {galatSimpan && <span role="alert" className="text-destructive">{galatSimpan}</span>}

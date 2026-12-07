@@ -1,6 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cocokkanNota, hargaSatuanFaktur, penerimaanSatuan, perluAlasanHarga, progresBacaNota, selisihHargaRupiah, ubahSatuanNota } from "../src/nota.ts";
+import { cocokkanNota, hargaSatuanFaktur, kondisiPerbandinganNota, penerimaanSatuan, perluAlasanHarga, progresBacaNota, selisihHargaRupiah, ubahSatuanNota } from "../src/nota.ts";
+
+test("P14c-6: cocokkan total keputusan dan cek kelengkapan barang secara terpisah", () => {
+  const lengkap = { tidakAda: 0, tidakTerbaca: 0, luar: 0, satuanBeda: false };
+  assert.deepEqual(kondisiPerbandinganNota(225000, 200000, lengkap),
+    { bedaTotal: 25000, sesuaiNota: false, wajibAlasan: true });
+  assert.deepEqual(kondisiPerbandinganNota(225000, 225000, lengkap),
+    { bedaTotal: 0, sesuaiNota: true, wajibAlasan: false });
+  for (const kendala of [{ tidakAda: 1 }, { tidakTerbaca: 1 }, { luar: 1 }, { satuanBeda: true }]) {
+    assert.deepEqual(kondisiPerbandinganNota(225000, 225000, { ...lengkap, ...kendala }),
+      { bedaTotal: 0, sesuaiNota: false, wajibAlasan: true });
+  }
+  assert.deepEqual(kondisiPerbandinganNota(null, 225000, { ...lengkap, tidakTerbaca: 1 }),
+    { bedaTotal: null, sesuaiNota: false, wajibAlasan: true });
+});
 
 const faktur = [{ id: "k", nama: "Kencur", satuan: "kg", jumlah: 5, harga: 40000 }];
 const kencur = { nama: "  KENCUR ", satuan: "kilogram", jumlah: 5, harga: 40000, subtotal: 200000 };

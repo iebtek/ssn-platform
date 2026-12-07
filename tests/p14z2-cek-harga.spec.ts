@@ -219,7 +219,7 @@ test("P14z2 · tanda nota, barang luar PO, dan penyimpanan harga", async ({ page
   for (const tanda of ["Nota 3 kg · diterima 2,5 kg", "Tidak ada di nota", "Satuan nota beda (ikat)", "2 baris di nota, digabung"]) {
     await expect(page.getByText(tanda, { exact: true }).filter({ visible: true })).toBeVisible();
   }
-  await expect(page.getByText("Nota terbaca. 3 barang belum cocok dengan Faktur, cek manual.", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 barang Faktur tidak ada di nota · 2 barang di nota tidak ada di Faktur.", { exact: true })).toBeVisible();
   const alasan = page.getByLabel("Alasan", { exact: true });
   await expect(alasan).toHaveAttribute("rows", "3");
   await expect(alasan).toHaveAttribute("required", "");
