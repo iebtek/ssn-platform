@@ -31,3 +31,8 @@ Acuan: `docs/brief/P15b-hrd-broadcast-dokumen-onboarding.md`, `docs/modul/hrd/re
 - `status_onboarding` diisi "Belum selesai" saat disetujui dan tidak pernah diperbarui, jadi detail dan daftar Data Karyawan tetap "Belum selesai" walau 7/7.
 - Langkah Baca Peraturan SN / Baca SOP tidak pernah tuntas bila tidak ada dokumen "Ikut onboarding" yang berlaku.
 - Kerja di `apps/` menunggu P21a dan P21b masuk `main`.
+
+## Jawaban Owner 8 Des dan mockup
+- Karyawan **tidak** punya Onboarding (1 B). TTD SPK tidak otomatis hilang; usulan pintu baru: pengingat di Beranda (menunggu konfirmasi).
+- HRD melihat dan **mencentang dari detail karyawan** (2 A). Langkah baca tanpa dokumen tetap menunggu + peringatan HRD (3 A). Akun robot Google disiapkan setelah revisi tampilan (4 A).
+- Mockup menunggu ACC: `docs/modul/hrd/referensi-mockup/mockup-onboarding-komunikasi.html`.

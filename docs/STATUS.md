@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **8 Des, chat Broadcast:** mockup Onboarding & Komunikasi (HO + Team Outlet) siap, menunggu cek Owner (`docs/modul/hrd/referensi-mockup/mockup-onboarding-komunikasi.html`). Belum ada brief maupun agent; kerja `apps/` menunggu P21a dan P21b masuk `main`.
+>
 > **8 Des, keputusan Owner:** saat Hubungkan akun disetujui, Gmail lama kehilangan akses Team Outlet; akses pengelola di Gmail lama tetap ada dan hanya Owner yang mencabut (sudah sesuai P21a). P21d (panel layar penuh) dijalankan di C#1.
 >
 > **8 Des: P21a (C#2) dan P21b (C#3) dijalankan** (revisi uji HRD, mockup di-ACC; akun pengelola yang terhubung ke karyawan tetap punya Team Outlet). M2 ditunda Owner. Broadcast, Dokumen, Onboarding, SPK dibahas di chat PM kedua (`docs/serah-terima-chat-broadcast-onboarding.md`, agent C#1).
