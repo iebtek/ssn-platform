@@ -287,11 +287,15 @@ function usePembelian({
     return () => { aktif = false; };
   }, [dalamForm, versiPemilih, sesi]);
 
+  const menungguNota = (d: Dok) => d.status === "Diterima" && d.statusBayar === "menunggu_baca";
+  // Daftar yang dimuat ulang sesudah Final bisa belum memuat Faktur di detail.
+  const idNotaDetail = layar === "detail" && menungguNota(dok) ? dok.id : undefined;
   const segarkanNota = useEffectEvent(async (aktif: () => boolean) => {
-    const ids = (data?.daftar ?? []).filter((d) => d.status === "Diterima" && d.statusBayar === "menunggu_baca").map((d) => d.id);
-    if (!ids.length) return;
+    const ids = new Set((data?.daftar ?? []).filter(menungguNota).map((d) => d.id));
+    if (idNotaDetail) ids.add(idNotaDetail);
+    if (!ids.size) return;
     try {
-      const status = await statusNotaFaktur(ids);
+      const status = await statusNotaFaktur([...ids]);
       if (!aktif()) return;
       const terapkan = (d: Dok) => {
         const baru = d.statusBayar === "menunggu_baca" ? status.get(d.id) : undefined;
@@ -304,7 +308,7 @@ function usePembelian({
       // Pembacaan berlanjut di server. Periksa lagi saat halaman masih terbuka.
     }
   });
-  const adaMenungguNota = faktur && !!data?.daftar.some((d) => d.status === "Diterima" && d.statusBayar === "menunggu_baca");
+  const adaMenungguNota = faktur && !!(idNotaDetail || data?.daftar.some(menungguNota));
   useEffect(() => {
     if (!adaMenungguNota) return;
     let aktif = true;
