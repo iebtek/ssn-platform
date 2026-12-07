@@ -87,8 +87,9 @@ select throws_ok($$insert into storage.objects(bucket_id,name) values('ck-nota',
 select is(public.fin_pilihan_bayar(jsonb_build_object('supplier',id))->>'akun_terakhir','contoh-kasir',
   'Pilihan akun terakhir milik Finance') from uji where nama='supplier A';
 select ok((public.fin_ringkasan_wallet()->>'menunggu')::integer>=3
-  and not (public.fin_ringkasan_wallet()-'menunggu'-'tersambung' <> '{}'::jsonb),
-  'Ringkasan Wallet hanya mengembalikan status dan jumlah');
+  and public.fin_ringkasan_wallet() ? 'terputus_pada'
+  and (public.fin_ringkasan_wallet()-'menunggu'-'tersambung'-'terputus_pada') = '{}'::jsonb,
+  'Ringkasan Wallet hanya mengembalikan status, waktu putus, dan jumlah');
 select pg_temp.pakai('inventory');
 select throws_ok('select public.fin_ringkasan_wallet()','42501','AKSES_DITOLAK','Inventory tidak melihat ringkasan Wallet');
 select is(public.fin_info_bayar(jsonb_build_object('faktur',id))->>'status_wallet','belum_tercatat',

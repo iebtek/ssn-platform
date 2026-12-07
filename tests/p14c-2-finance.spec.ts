@@ -145,7 +145,7 @@ test("P14c-2 · Owner melihat status Wallet dan menyimpan izin akun", async ({ p
   pengaturan = { ...pengaturan, status: "terputus", terputus_pada: "2026-12-07T00:00:00Z" };
   await page.reload();
   await expect(akun).not.toBeChecked();
-  await expect(page.getByRole("status").filter({ hasText: "Terputus" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /^Terputus/ })).toBeVisible();
   await expect(page.getByLabel("Token Wallet", { exact: true })).toHaveValue("");
   await expect(page.getByLabel("Token Wallet", { exact: true })).toHaveAttribute("placeholder", "••••••••");
 
@@ -172,7 +172,7 @@ test("P14c-2 · Laporan menampilkan metode aktual, filter dan bukti", async ({ p
   const tunai = page.getByRole("row").filter({ hasText: "BYR-CONTOH-02" });
   await expect(qris).toContainText("QRIS");
   await expect(tunai).toContainText("Tunai");
-  await expect(qris.getByRole("button", { name: "Coba lagi" })).toBeDisabled();
+  await expect(qris.getByRole("button", { name: "Coba lagi" })).toBeEnabled();
   await bandingTema(page, info, 11);
   await tombol(page, "Filter Metode").click();
   await page.getByRole("option", { name: "QRIS", exact: true }).click();

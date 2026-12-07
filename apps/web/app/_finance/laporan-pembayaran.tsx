@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { CircleAlert, CircleCheck, Clock, Wallet } from "lucide-react";
+import { Suspense, useEffect, useEffectEvent, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Wallet } from "lucide-react";
 import { db } from "@ssn/db";
 import { labelPeran, type Peran } from "@ssn/domain/peran";
 import { Dialog, DialogContent, DialogTitle } from "@ssn/ui/components/dialog";
 import { Button } from "@ssn/ui/components/button";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@ssn/ui/components/tooltip";
 import { Input } from "../gaya/b/_ui/input";
 import { useAkses } from "../masuk/sesi";
 import { TabelCK, judulHalaman } from "../central-kitchen/_bersama/tabel";
@@ -17,30 +17,58 @@ import { hariIni } from "../central-kitchen/_bersama/tanggal-ck";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../central-kitchen/_bersama/muat";
 import { KartuRingkasHariIni } from "../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 import { rpcPembayaran } from "./rpc";
+import { StatusWallet, labelStatusWallet as status } from "./status-wallet";
+import { PesanInduk } from "../central-kitchen/_bersama/induk";
 
 const metode = { qris: "QRIS", transfer: "Transfer", tunai: "Tunai" };
-const status = { belum_tercatat: "Belum tercatat", tercatat: "Tercatat", gagal: "Gagal" };
-const ikonWallet = { belum_tercatat: Clock, tercatat: CircleCheck, gagal: CircleAlert };
 const kolom = ["Nomor", "Tanggal bayar", "Supplier", "Faktur", "Metode", "Akun", "Total bayar", "Oleh", "Wallet", "Bukti"];
 type Pembayaran = {
   id: string; nomor: string; tanggal: string; supplier: string; faktur: string[];
   metode: keyof typeof metode; akun: string; total: number; peran?: Peran | null;
   nama_pembayar?: string | null;
-  status_wallet: keyof typeof status; bukti: string;
+  status_wallet: keyof typeof status; pesan_wallet?: string | null; bukti: string;
 };
 const bulan = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "UTC" });
 const muat = () => rpcPembayaran<Pembayaran[]>("fin_laporan_pembayaran");
 
 function Laporan({ hanyaBaca }: { hanyaBaca: boolean }) {
   const hasil = useMuatDaftar(muat);
-  const [periode, aturPeriode] = useState<Periode>(() => pilihanCepatTanggal(hariIni())["Bulan Ini"]);
-  const [cari, aturCari] = useState("");
+  const nomor = useSearchParams().get("nomor") ?? "";
+  const [periode, aturPeriode] = useState<Periode>(() => nomor ? ["", ""] : pilihanCepatTanggal(hariIni())["Bulan Ini"]);
+  const [cari, aturCari] = useState(nomor);
   const [supplier, aturSupplier] = useState<string[]>([]);
   const [pilihMetode, aturMetode] = useState<string[]>([]);
   const [pilihStatus, aturStatus] = useState<string[]>([]);
   const [halaman, aturHalaman] = useState(1);
   const [gagalBukti, aturGagalBukti] = useState<string>();
   const [bukti, aturBukti] = useState<string>();
+  const [mengulang, aturMengulang] = useState<string>();
+  const [pesanUlang, aturPesanUlang] = useState<{ teks: string; gagal?: boolean }>();
+  const segarkanStatus = useEffectEvent(() => {
+    if (document.visibilityState === "visible") hasil.segarkan();
+  });
+  const menunggu = hasil.data?.some((r) => r.status_wallet === "belum_tercatat");
+  useEffect(() => {
+    if (!menunggu) return;
+    const interval = window.setInterval(() => segarkanStatus(), 10_000);
+    return () => window.clearInterval(interval);
+  }, [menunggu]);
+  async function cobaLagi(id: string) {
+    aturMengulang(id);
+    aturPesanUlang(undefined);
+    try {
+      await rpcPembayaran("fin_coba_lagi_wallet", { id });
+      aturPesanUlang({ teks: "Pembayaran masuk antrean Wallet." });
+      hasil.segarkan();
+    } catch (e) {
+      const teks = e instanceof Error && e.message === "Sambungkan Wallet untuk mencoba lagi."
+        ? e.message : "Pembayaran belum bisa dimasukkan ke antrean Wallet.";
+      aturPesanUlang({ teks, gagal: true });
+      hasil.segarkan();
+    } finally {
+      aturMengulang(undefined);
+    }
+  }
   const semua = hasil.data ?? [];
   const dalamPeriode = semua.filter((r) => (!periode[0] || r.tanggal >= periode[0]) && (!periode[1] || r.tanggal <= periode[1]));
   const kata = cari.trim().toLowerCase();
@@ -59,7 +87,7 @@ function Laporan({ hanyaBaca }: { hanyaBaca: boolean }) {
     } catch { aturGagalBukti(jalur); }
   }
   const belum = dalamPeriode.filter((r) => r.status_wallet !== "tercatat").length;
-  return <TooltipProvider><section className="flex min-h-0 flex-1 flex-col gap-4">
+  return <section className="flex min-h-0 flex-1 flex-col gap-4">
     <header><h1 className={judulHalaman}>Laporan Pembayaran</h1>
       <p className="text-muted-foreground">Pembayaran supplier yang sudah disimpan</p></header>
     <KartuRingkasHariIni kunci="laporan-pembayaran" judul="Dibayar" ikon={<Wallet />}
@@ -67,6 +95,7 @@ function Laporan({ hanyaBaca }: { hanyaBaca: boolean }) {
         ? bulan.format(new Date(periode[0] + "T00:00:00Z")) : undefined}
       formatNilai={formatRupiah} nilai={dalamPeriode.reduce((total, r) => total + r.total, 0)} satuan={dalamPeriode.length + " pembayaran"}
       segmen={[{ label: "belum tercatat di Wallet", jumlah: belum, warna: "warning" }]} />
+    {pesanUlang && <PesanInduk gagal={pesanUlang.gagal}>{pesanUlang.teks}</PesanInduk>}
     {gagalBukti && <GalatMuat galat="Bukti pembayaran belum bisa dibuka." coba={() => void bukaBukti(gagalBukti)} ulangGalatBiasa />}
     <Dialog open={!!bukti} onOpenChange={(terbuka) => { if (!terbuka) aturBukti(undefined); }}>
       <DialogContent>
@@ -86,25 +115,23 @@ function Laporan({ hanyaBaca }: { hanyaBaca: boolean }) {
         <ProductFilter label="Metode" values={Object.values(metode)} selected={pilihMetode} onChange={filter(aturMetode)} />
         <ProductFilter label="Wallet" values={Object.values(status)} selected={pilihStatus} onChange={filter(aturStatus)} />
       </>}
-      rows={rows.map((r) => {
-        const IkonWallet = ikonWallet[r.status_wallet];
-        return { id: r.id, sel: [
+      rows={rows.map((r) => ({ id: r.id, sel: [
           r.nomor, r.tanggal.split("-").reverse().join("/"), r.supplier,
           <span key="faktur" title={r.faktur.join(", ")}>{r.faktur.length} Faktur</span>, metode[r.metode], r.akun,
           formatRupiah(r.total), [r.nama_pembayar, r.peran && (labelPeran[r.peran] ?? r.peran)].filter(Boolean).join(" · ") || "—",
-          <span key="wallet" className="inline-flex items-center gap-2">
-            <span className={"inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium " + (r.status_wallet === "tercatat"
-              ? "bg-success text-success-foreground" : "bg-warning text-warning-foreground")}><IkonWallet aria-hidden className="size-3" />{status[r.status_wallet]}</span>
-            {!hanyaBaca && r.status_wallet === "gagal" && <Tooltip>
-              <TooltipTrigger asChild><span tabIndex={0}><Button type="button" size="sm" variant="outline" disabled>Coba lagi</Button></span></TooltipTrigger>
-              <TooltipContent>tersedia setelah Wallet tersambung</TooltipContent>
-            </Tooltip>}
-          </span>,
+          <div key="wallet" className="grid gap-1">
+            <div className="flex items-center gap-2">
+              <StatusWallet status={r.status_wallet} />
+              {!hanyaBaca && r.status_wallet === "gagal" &&
+                <Button type="button" size="sm" variant="outline" disabled={!!mengulang}
+                  onClick={() => void cobaLagi(r.id)}>Coba lagi</Button>}
+            </div>
+            {r.pesan_wallet && <p className="max-w-56 whitespace-normal text-xs text-muted-foreground">{r.pesan_wallet}</p>}
+          </div>,
           <button key="bukti" type="button" className="cursor-pointer underline"
             onClick={() => void bukaBukti(r.bukti)}>Lihat bukti</button>,
-        ] };
-      })} />
-  </section></TooltipProvider>;
+        ] }))} />
+  </section>;
 }
 
 export default function LaporanPembayaran() {
@@ -113,5 +140,5 @@ export default function LaporanPembayaran() {
   if (!["owner", "manager", "finance", "purchasing"].includes(akses.peran)) {
     return <h1 className={judulHalaman}>Halaman ini bukan untuk peranmu</h1>;
   }
-  return <Laporan hanyaBaca={akses.peran === "purchasing"} />;
+  return <Suspense fallback={<GarisMemuat />}><Laporan hanyaBaca={akses.peran === "purchasing"} /></Suspense>;
 }

@@ -40,7 +40,7 @@ const ambil = supplierCK;
 type Supplier = Awaited<ReturnType<typeof ambil>>[number] & {
   termin_hari?: number; kategori_wallet?: string; ada_metode_bayar?: boolean;
 };
-const kategoriWallet = [kategoriWalletBawaan].map((label) => ({ label, value: label }));
+const muatKategoriWallet = () => rpcPembayaran<string[]>("fin_daftar_kategori_wallet");
 const opsiTermin = terminSupplier.map((hari) => ({ label: labelTermin(hari), value: String(hari) }));
 
 export default function Page() {
@@ -62,6 +62,11 @@ export default function Page() {
     ? rpcPembayaran<RincianMetode>("ck_rincian_metode_supplier", { supplier: id })
     : Promise.resolve({ metode: [], riwayat: [] }), [id]);
   const rincian = useMuatDaftar(muatMetode);
+  const muatKategori = useCallback(() => bolehAtur && edit !== undefined ? muatKategoriWallet() : Promise.resolve([]),
+    [bolehAtur, edit]);
+  const daftarKategori = useMuatDaftar(muatKategori);
+  const kategoriWallet = [...new Set([kategoriWalletBawaan, ...(daftarKategori.data ?? []), kategori])]
+    .map((label) => ({ label, value: label }));
   async function simpan(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (sibuk) return;
@@ -175,7 +180,7 @@ export default function Page() {
               </ToggleGroup>
             </div>
             <Isian label="Kategori Wallet"><Pilihan label="Kategori Wallet" value={kategori} ubah={aturKategori}
-              opsi={kategoriWallet.some((o) => o.value === kategori) ? kategoriWallet : [...kategoriWallet, { label: kategori, value: kategori }]}
+              opsi={kategoriWallet}
               disabled={!bolehAtur || sibuk} /></Isian>
           </div>
           <Isian label="Alamat *">

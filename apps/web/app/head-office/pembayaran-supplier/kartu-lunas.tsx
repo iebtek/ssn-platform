@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Clock, Eye } from "lucide-react";
+import { Eye } from "lucide-react";
+import { StatusWallet } from "../../_finance/status-wallet";
 import { bolehBayarSupplier } from "@ssn/domain/peran";
 import { useAkses } from "../../masuk/sesi";
 import { useEffect, useState } from "react";
@@ -29,9 +30,20 @@ export function KartuLunas({ id }: { id: string }) {
     }).catch((e: unknown) => { if (aktif) setGalat(e instanceof Error ? e.message : "Gagal memuat pembayaran."); });
     return () => { aktif = false; };
   }, [id, versi]);
+  useEffect(() => {
+    if (info?.status_wallet !== "belum_tercatat") return;
+    let hidup = true;
+    const interval = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      void rpcBayar<InfoBayar | null>("fin_info_bayar", { faktur: id }).then((hasil) => {
+        if (hidup && hasil) setInfo(hasil);
+      }, () => {});
+    }, 10_000);
+    return () => { hidup = false; window.clearInterval(interval); };
+  }, [id, info?.status_wallet]);
   if (galat != null) return <GalatMuat galat={galat} coba={() => { setGalat(undefined); setVersi(versi + 1); }} />;
   if (!info) return info === undefined ? <p role="status">Memuat informasi pembayaran…</p> : null;
-  return <Card aria-label="Informasi pembayaran" className="gap-2 p-4 text-sm">
+  return <Card role="region" aria-label="Informasi pembayaran" className="gap-2 p-4 text-sm">
     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2">
       <dt className="text-muted-foreground">Dibayar</dt>
       <dd className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -43,10 +55,9 @@ export function KartuLunas({ id }: { id: string }) {
       </dd>
       <dt className="text-muted-foreground">Wallet</dt>
       <dd className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <span><span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs">
-          <Clock className="size-3" aria-hidden />{info.status_wallet === "tercatat" ? "Tercatat" :
-            info.status_wallet === "gagal" ? "Gagal dicatat" : "Belum tercatat"}</span>
-          {info.status_wallet === "belum_tercatat" && <span className="text-muted-foreground"> · tercatat otomatis setelah sambungan Wallet dipasang</span>}</span>
+        <span><StatusWallet status={info.status_wallet} />
+          {info.status_wallet === "belum_tercatat" && <span className="text-muted-foreground"> · dikirim otomatis saat Wallet tersambung</span>}
+          {info.pesan_wallet && <span className="text-muted-foreground"> · {info.pesan_wallet}</span>}</span>
         {laporan && <Link className="text-[color-mix(in_srgb,var(--primary)_65%,var(--foreground))] hover:underline" href="/head-office/laporan-pembayaran/">Laporan Pembayaran</Link>}
       </dd>
     </dl>
