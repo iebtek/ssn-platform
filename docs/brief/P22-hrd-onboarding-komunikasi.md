@@ -1,8 +1,12 @@
 # P22: Revisi Onboarding dan Komunikasi (Broadcast, Dokumen, Panduan)
 
-> PM 8 Des 2026 (chat Broadcast), ACC Owner. Cabang `codex/p22` dari `origin/main` **setelah P21a dan P21b digabung**. Hanya Staging.
+> PM 8 Des 2026 (chat Broadcast), ACC Owner. Cabang `codex/p22` dari `origin/codex/p21b` (lihat Tahapan). Hanya Staging.
 > **Acuan visual wajib:** `docs/modul/hrd/referensi-mockup/mockup-onboarding-komunikasi.html` bagian A–D (laptop dan HP, terang dan gelap). Satu layar bisa dibuka sendiri dengan `?b=<id>`, mis. `?b=a-kartu-ganti`. Gambar acuan Owner: `docs/modul/hrd/referensi-onboarding-8des/`. Keputusan lengkap: `docs/serah-terima-chat-broadcast-onboarding.md`.
 > Pakai komponen aplikasi yang ada (TabelCK, BilahFilter, Status, Pagination, Dialog, Tombol). Kartu ringkasan bertab meniru `RingkasanFaktur` dan `KartuRingkasHariIni` (`apps/web/app/central-kitchen/`), termasuk tab dan buka/tutup yang diingat.
+
+## Tahapan (Owner 8 Des, 1 A)
+- **Tahap 1, sekarang:** cabang `codex/p22` dibuat dari `origin/codex/p21b` (sudah berisi P21a + P21b). Kerjakan **hanya database**: migrasi, `supabase/functions/dokumen-sinkron/**` (kategori SOP HO), tipe `packages/db/**`, dan tes SQL untuk semua aturan di bagian "Selesai bila". **Jangan ubah `apps/`** dan tes browser. Fungsi RPC yang dibutuhkan layar (kartu ringkasan, Perlu pengganti, centang/batal, Tandai tidak perlu, Setujui dengan Menggantikan, Dokumen/Panduan per kelompok, pengingat Beranda) disiapkan di tahap ini. Tulis di `DEV-P22.md` daftar RPC beserta bentuk data masuk/keluar, lalu commit, push, lapor.
+- **Tahap 2, setelah P21a + P21b di `main`:** PM meminta `git merge origin/main`, lalu layar (`apps/`) dan tes browser.
 
 ## Latar (hasil cek kode PM)
 - Langkah dibuat pemicu `hrd.mulai_onboarding()` saat Daftar baru disetujui; progres dihitung `hrd.langkah_onboarding()` (`supabase/migrations/20261205000300_hrd_onboarding_langkah.sql`).
