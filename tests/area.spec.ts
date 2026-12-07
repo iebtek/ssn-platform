@@ -92,7 +92,7 @@ for (const [role, groups] of Object.entries(roles)) {
       ).toBeVisible();
       await page.goto("/head-office/");
 
-      await expect(page.locator("main [data-slot=card-title]").filter({ hasNotText: /^Pengguna$/ })).toHaveText(groups);
+      await expect(page.locator("main [data-slot=card-title]")).toHaveText(groups);
       if (role === "Owner" || role === "Manager") {
         const finance = page.locator("main [data-slot=card]").filter({
           has: page.locator("[data-slot=card-title]").filter({ hasText: /^Finance$/ }),
