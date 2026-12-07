@@ -1,3 +1,4 @@
+import { contohPagination } from "./p21f-fixture-pagination";
 import { tungguDaftarLog } from "./siap-daftar-log";
 import { fixtureStatusLog } from "./fixture-produksi-db";
 import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
@@ -37,7 +38,7 @@ async function menuDaftar(page: Page) {
 }
 
 test("Daftar sidebar CK mengikuti kaki kartu dan tepi kiri Supplier", async ({ page, browser, browserName }, info) => {
-  await penjualanContohUntukTes(page);
+  await penjualanContohUntukTes(page, true);
   test.skip(browserName !== "chromium", "Cek ukuran Chromium sesuai brief P9n");
   test.setTimeout(240_000);
   const viewport = page.viewportSize()!;
@@ -56,18 +57,14 @@ test("Daftar sidebar CK mengikuti kaki kartu dan tepi kiri Supplier", async ({ p
   const daftar = await menuDaftar(page);
   for (const { nama, jalur } of daftar) {
     await test.step(nama, async () => {
-      const contohSupplier = jalur === "/central-kitchen/supplier/";
-      const rpcSupplier = "**/rest/v1/ck_supplier?**";
-      if (contohSupplier) await page.route(rpcSupplier, (r) => r.fulfill({ json: Array.from({ length: 26 }, (_, i) => ({
-        id: String(i), nama: "Supplier Contoh " + (i + 1), telepon: "Uji", status: "aktif",
-      })) }));
+      const lepasFixture = await contohPagination(page, jalur.split("/").at(-2)!);
       await page.goto(jalur);
       if (jalur === "/central-kitchen/log-produksi/") await tungguDaftarLog(page);
       const judul = utama.getByRole("heading", { level: 1 });
       await expect(judul).toBeVisible();
       await expect(tabel).toBeVisible();
       await expect(tabel).not.toHaveAttribute("aria-busy", "true");
-      if (contohSupplier) await expect(pagination).toBeVisible();
+      await expect(pagination).toBeVisible();
       await expect(cari).toBeVisible();
       await expect(filterPertama).toBeVisible();
       await expect(kolom).toBeVisible();
@@ -109,7 +106,8 @@ test("Daftar sidebar CK mengikuti kaki kartu dan tepi kiri Supplier", async ({ p
         expect(Math.abs(kotakJudul!.x - kotakTabel!.x), nama + " · tepi judul dan tabel").toBeLessThanOrEqual(2);
         if (keadaan === "kosong") {
           await expect(pagination).toHaveCount(0);
-        } else if (await pagination.count()) {
+        } else {
+          await expect(pagination).toBeVisible();
           const jarak = await pagination.evaluate((nav) => {
             // Kartu aplikasi bisa bergulir. Ukur dasar isinya, termasuk bagian di bawah viewport.
             let kartu = nav.parentElement;
@@ -133,7 +131,7 @@ test("Daftar sidebar CK mengikuti kaki kartu dan tepi kiri Supplier", async ({ p
           expect(satuBaris, nama + " · " + keadaan + " · satu baris").toBe(true);
         }
       }
-      if (contohSupplier) await page.unroute(rpcSupplier);
+      await lepasFixture();
       const slug = jalur.split("/").at(-2)!;
       if (process.env.P9N_GAMBAR && urutanGambar.includes(slug)) {
         await cari.blur();

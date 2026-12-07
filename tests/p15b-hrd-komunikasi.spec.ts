@@ -113,6 +113,7 @@ test("P15b · Broadcast wajib digulir sebelum konfirmasi dan pengingat muncul la
     await hrd.getByRole("button", { name: "Kirim", exact: true }).click();
     const baris = hrd.getByRole("row").filter({ hasText: judul });
     await expect(baris.getByText("0/2", { exact: true })).toBeVisible();
+    await expect(hrd.getByRole("status").filter({ hasText: "Broadcast terkirim." })).toHaveCount(1);
     await banding(hrd, info, "bclist");
 
     await penerima.goto(outlet);
@@ -153,7 +154,7 @@ test("P15b · Broadcast wajib digulir sebelum konfirmasi dan pengingat muncul la
       commit;`);
     await penerima.goto(outlet + "pengumuman/");
     const infoOwner = penerima.getByRole("row").filter({ hasText: judulOwner });
-    await expect(infoOwner.getByRole("cell", { name: "Management", exact: true })).toBeVisible();
+    await expect(infoOwner.getByText("Management", { exact: true })).toBeVisible();
     await infoOwner.getByRole("link", { name: judulOwner, exact: true }).click();
     await expect(penerima.getByRole("heading", { name: judulOwner, exact: true })).toBeVisible();
     await expect(penerima.getByText(/^Management · /)).toBeVisible();
@@ -238,7 +239,16 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     await bandingP22(karyawan, info, "b-beranda");
     await karyawan.goto(outlet + "panduan/");
     const bacaan = karyawan.getByRole("link", { name: new RegExp(judul) });
-    await expect(karyawan.getByRole("row").filter({ has: bacaan })).toContainText("Belum konfirmasi");
+    const tabelPanduan = karyawan.getByRole("table", { name: "Panduan" });
+    await expect(tabelPanduan.getByRole("row").filter({ has: bacaan })
+      .getByText("Belum konfirmasi", { exact: true })).toBeInViewport();
+    const wadahPanduan = tabelPanduan.locator("..");
+    expect(await wadahPanduan.evaluate((el) => el.scrollWidth)).toBe(await wadahPanduan.evaluate((el) => el.clientWidth));
+    if (process.env.P21F_GAMBAR && info.project.name === "chromium-360") {
+      const folder = "docs/modul/hrd/qa-screenshot/p21f";
+      await mkdir(folder, { recursive: true });
+      await karyawan.screenshot({ path: folder + "/panduan-penerima-360.png", animations: "disabled" });
+    }
     await banding(karyawan, info, "panduan");
     await bandingP22(karyawan, info, "d-panduan");
     await bacaan.click();
@@ -248,6 +258,10 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     await gulir(karyawan);
     await paham.click();
     await expect(karyawan.getByRole("status").filter({ hasText: "Konfirmasi tercatat" })).toBeVisible();
+    await karyawan.getByRole("link", { name: "Kembali ke Panduan" }).click();
+    await expect(tabelPanduan.getByRole("row").filter({ has: bacaan })
+      .getByText("Sudah konfirmasi", { exact: true })).toBeInViewport();
+    await bacaan.click();
     simpanContoh(doc, judul, "Peraturan SN", ["Aturan baru", ...isi], kode);
     await hrd.reload();
     await hrd.getByRole("searchbox", { name: "Cari judul" }).fill(kode);

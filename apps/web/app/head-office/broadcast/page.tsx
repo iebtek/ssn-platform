@@ -144,7 +144,7 @@ function Daftar() {
   const [periode, aturPeriode] = useState<[string,string]>(["",""]);
   const [pesan, aturPesan] = useState(""), [galat, aturGalat] = useState(""), [ingat, aturIngat] = useState<string>();
   if (buat) return <BuatBroadcast tutup={() => aturBuat(false)} selesai={() => {
-    aturBuat(false); data.segarkan();
+    aturBuat(false); aturPesan("Broadcast terkirim."); data.segarkan();
   }} />;
 
   const semua = data.data ?? [];

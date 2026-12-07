@@ -44,6 +44,16 @@ select is(jsonb_array_length(hrd_pengumuman('{}')),1,'Crew hanya menerima pengum
 select ok((hrd_pengumuman('{}')->0->>'wajib')::boolean,'Crew tetap menerima status wajib');
 select is((select count(*) from storage.objects where bucket_id='hrd-broadcast' and name in ('uji/a.pdf','uji/b.pdf','uji/c.pdf')),
   1::bigint,'Crew hanya membaca lampiran yang ditujukan kepadanya');
+reset role;
+insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web,tanggal_keluar)
+values ('P21F-KELUAR',md5('p21f-finance')::uuid,'01','Finance Fiktif','Staff',true,
+  (now() at time zone 'Asia/Jakarta')::date - 1);
+insert into hrd.broadcast_penerima(broadcast_id,karyawan_id) values(md5('p21f-a')::uuid,'P21F-KELUAR');
+set local role authenticated;
+select set_config('request.jwt.claim.sub',md5('p21f-finance')::uuid::text,true);
+select throws_ok($$select hrd_pengumuman('{}')$$,'42501','AKSES_DITOLAK','Karyawan keluar tidak membaca terbitan dengan sesi lama');
+select is((select count(*) from storage.objects where bucket_id='hrd-broadcast' and name='uji/a.pdf'),
+  0::bigint,'Karyawan keluar tidak membaca lampiran yang dahulu ditujukan kepadanya');
 select set_config('request.jwt.claim.sub',md5('p21f-tanpa-peran')::uuid::text,true);
 select throws_ok($$select hrd_pengumuman('{}')$$,'42501','AKSES_DITOLAK','Sesi tanpa peran tidak membaca terbitan');
 select is((select count(*) from storage.objects where bucket_id='hrd-broadcast' and name in ('uji/a.pdf','uji/b.pdf','uji/c.pdf')),

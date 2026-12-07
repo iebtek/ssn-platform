@@ -77,11 +77,27 @@ test("P21a · akses Finance yang terhubung, lonceng, dan batas informasi pribadi
       await mkdir(folder, { recursive: true });
       await page.screenshot({ path: folder + "/lonceng-" + page.viewportSize()!.width + ".png", animations: "disabled" });
     }
-    await panel.getByRole("link", { name: new RegExp(judul) }).click();
+    await panel.getByRole("link", { name: "Lihat semua" }).click();
+    const tabel = page.getByRole("table", { name: "Pengumuman" });
+    const baris = tabel.getByRole("row").filter({ hasText: judul });
+    await expect(baris.getByText("Belum dibaca", { exact: true })).toBeInViewport();
+    await expect(baris.getByText(/^Wajib, batas /)).toBeInViewport();
+    await expect(baris.getByText("Belum konfirmasi", { exact: true })).toBeInViewport();
+    const wadah = tabel.locator("..");
+    expect(await wadah.evaluate((el) => el.scrollWidth)).toBe(await wadah.evaluate((el) => el.clientWidth));
+    if (process.env.P21F_GAMBAR && info.project.name === "chromium-360") {
+      const folder = "docs/modul/hrd/qa-screenshot/p21f";
+      await mkdir(folder, { recursive: true });
+      await page.screenshot({ path: folder + "/pengumuman-penerima-360.png", animations: "disabled" });
+    }
+    await baris.getByRole("link", { name: judul, exact: true }).click();
     await expect(page.getByRole("heading", { name: judul })).toBeVisible();
     await expect(page.getByRole("button", { name: "Pengumuman", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Saya sudah membaca" }).click();
     await expect(page.getByRole("status").filter({ hasText: "konfirmasi tercatat" })).toBeVisible();
+    await page.getByRole("link", { name: "Kembali ke Pengumuman" }).click();
+    await expect(baris.getByText("Sudah konfirmasi", { exact: true })).toBeInViewport();
+    await expect(baris.getByText("Belum dibaca", { exact: true })).toHaveCount(0);
     await page.goto("/outlet/data-diri/");
     await page.getByRole("button", { name: "Ajukan perubahan" }).click();
     const nama = (await page.getByRole("textbox", { name: "Nama lengkap" }).boundingBox())!;

@@ -7,10 +7,10 @@ Mockup gabungan, detail, resign, dan lonceng dibuka di Chromium sebelum perubaha
 | Data Karyawan, detail, dan Riwayat | Daftar dan Riwayat memakai TabelCK. Riwayat menampilkan Waktu, Aksi, Perubahan, Catatan dan mengelompokkan akses rahasia. Pagination muncul mulai baris keenam. |
 | Resign, Aktifkan kembali, Cabut akses, Simpan data, Ganti peran | Status yang diperbarui menggantikan pesan hijau untuk tiga aksi akses. Pesan Simpan data dan Ganti peran tetap tersedia. |
 | Lonceng di Head Office, Central Kitchen, Team Outlet | Semua peran aktif dapat membuka panel. Akun terhubung mendapat pesan sasaran. Akun baca-saja dapat membuka terbitan dan lampiran tanpa menulis atau menghitung konfirmasi. |
-| Team Outlet › Pengumuman, Panduan, Data diri | Pengumuman dan Panduan memakai tabel bersama dengan pencarian serta filter. Konfirmasi hanya tampil sekali di detail Pengumuman. Data diri tetap berupa kartu baca/form. |
-| Broadcast, Dokumen | Daftar sudah memakai tabel bersama. Broadcast memakai status baris sebagai hasil kirim dan tetap menampilkan jumlah penerima pengingat. Pesan sinkron Dokumen tetap memberi hasil aksi. |
+| Team Outlet › Pengumuman, Panduan, Data diri | Pengumuman dan Panduan memakai tabel bersama dan kartu HP DaftarHRD. Batas wajib baca, penanda belum dibaca, serta status konfirmasi terlihat langsung di kartu penerima. Konfirmasi hanya tampil sekali di detail Pengumuman. Data diri tetap berupa kartu baca/form. |
+| Broadcast, Dokumen | Daftar sudah memakai tabel bersama. Broadcast memulihkan pesan “Broadcast terkirim.” dan tetap menampilkan jumlah penerima pengingat. Pesan sinkron Dokumen tetap memberi hasil aksi. |
 | Supplier, Bahan Baku, Pembeli, Stok Opname, Stok Terbuang, Acuan Produksi, Acuan Packing, Rencana Produksi, Log Produksi, Harga Produk, Penjualan | Tabel bersama dan pagination bersyarat. Pemeriksaan keseragaman mencakup posisi daftar, filter, dan hasil kosong. |
-| Purchase Order, Faktur Pembelian | Pindah ke tabel bersama. Filter, pengurutan, kolom harga berdasarkan izin, serta Aksi dokumen tersedia. |
+| Purchase Order, Faktur Pembelian | Pengecualian PM. Tata letak mengikuti main, dengan urut lewat kepala Nomor dan pagination bersyarat. Gagal muat memakai pesan galat yang sudah ada. |
 | Inventori Stok, Pembayaran Supplier | Pengecualian PM untuk tabel bertingkat dan pilihan pembayaran per supplier. Pagination bersyarat tetap berlaku. Pembayaran Supplier menampilkan satu peringatan Wallet terputus. |
 | Laporan Pembayaran, Pengaturan Wallet | Laporan memakai tabel bersama. Pengaturan Wallet berupa form. Pemeriksaan memakai Wallet tiruan. |
 | Beranda CK, Dashboard Head Office, Beranda Team Outlet | Ringkasan dan pintu navigasi. Lonceng mengikuti sesi aktif. |
@@ -24,3 +24,13 @@ Mockup gabungan, detail, resign, dan lonceng dibuka di Chromium sebelum perubaha
 - Tangkapan terang tersedia untuk [Riwayat 360](qa-screenshot/p21f/riwayat-360.png), [Riwayat 1280](qa-screenshot/p21f/riwayat-1280.png), [lonceng 360](qa-screenshot/p21f/lonceng-360.png), [lonceng 1280](qa-screenshot/p21f/lonceng-1280.png), [Pengumuman 360](qa-screenshot/p21f/pengumuman-360.png), dan [Pengumuman 1280](qa-screenshot/p21f/pengumuman-1280.png).
 
 CI, WebKit, Staging, login Google asli, dan aplikasi lama belum diuji pada putaran ini.
+
+## Revisi tinjauan PM 8 Des
+
+Bukti akun penerima di HP 360 tersedia pada [Pengumuman](qa-screenshot/p21f/pengumuman-penerima-360.png) dan [Panduan](qa-screenshot/p21f/panduan-penerima-360.png). Tes memeriksa lebar kontainer dan perpindahan status sebelum dan sesudah konfirmasi. Posisi pagination diuji dengan data contoh lebih dari 25 baris di semua rute yang diperiksa. Hasil kosong di keseragaman tetap memeriksa posisi tabel dan bahwa pager disembunyikan.
+
+Temuan peninjau kedua ditindaklanjuti dengan membatasi tangkapan penerima ke Chromium 360, memeriksa status setelah konfirmasi, dan menyelaraskan DEV/QA dengan pengecualian PO/Faktur serta pesan Broadcast.
+
+Revisi lulus typecheck, lint, unit, build, dan 1.876 asersi SQL. Pada putaran browser, locator nama pengirim diperbarui mengikuti kartu HP dan data tambahan Harga Produk ditempatkan setelah barang utama. Uji ulang Broadcast dan P8f lulus di kedua ukuran. Simulasi respons 503 membuktikan PO dan Faktur menampilkan satu galat tanpa pesan “Dokumen tidak ditemukan.”.
+
+Ke-58 kombinasi skenario dan profil Chromium 360/1280 lulus setelah uji ulang terarah. CI 47943799823 atas commit 5491e56 masih berjalan saat pemeriksaan terakhir.

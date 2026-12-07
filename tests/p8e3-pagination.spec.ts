@@ -1,3 +1,5 @@
+import { contohPagination } from "./p21f-fixture-pagination";
+import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { tungguDaftarLog } from "./siap-daftar-log";
 import { expect, test } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
@@ -12,19 +14,14 @@ const menu = [
 
 for (const slug of menu) {
   test("P8e3 · pagination satu baris di " + slug, async ({ page }, info) => {
+    await contohPagination(page, slug);
+    if (slug === "penjualan-ke-outlet") await penjualanContohUntukTes(page, true);
     await page.goto("/central-kitchen/" + slug + "/");
     if (slug === "log-produksi") await tungguDaftarLog(page);
     const pagination = page.getByRole("navigation", { name: "Pagination tabel" });
     const pilih = pagination.getByRole("combobox", { name: "Baris per halaman" });
     const berikut = pagination.getByRole("button", { name: "Halaman berikutnya" });
     const tabel = page.getByRole("main").getByRole("table");
-    await expect(tabel).toBeVisible();
-    await expect(tabel).not.toHaveAttribute("aria-busy", "true");
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
-    if (!await pagination.count()) {
-      expect(await tabel.locator("tbody tr > td:first-child:not([colspan])").count()).toBeLessThanOrEqual(25);
-      return;
-    }
     await expect(pilih.locator("[data-slot=select-value]")).toHaveText("25");
     await expect(berikut).toBeVisible();
     await expect(tabel).toBeVisible();

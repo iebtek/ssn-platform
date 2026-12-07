@@ -7,7 +7,7 @@ type Masukan = {
   baris?: { jenis_item: string; item_id: string; qty?: number | null; harga?: number | null; harga_diubah?: boolean }[];
 };
 
-export async function penjualanContohUntukTes(page: Page) {
+export async function penjualanContohUntukTes(page: Page, isiPagination = false) {
   const katalog = new Map(katalogJual.map((b) => [String(b.id), {
     item_id: String(b.id), jenis_item: b.jenis === "Produk" ? "produk" : "bahan", nama: b.nama,
     nama_varian: b.jenis === "Produk" ? b.varian : b.nama, satuan: b.satuan,
@@ -35,6 +35,18 @@ export async function penjualanContohUntukTes(page: Page) {
       harga_jual_master: Number(b.hargaAwal), harga_diubah: !!b.hargaDiubah })),
     riwayat: [...n.riwayat],
   }]));
+  if (isiPagination) {
+    const barang = katalog.values().next().value!;
+    const dokumen = nota.values().next().value!;
+    for (let i = 1; i <= 26; i++) {
+      const id = "PAGING-" + i;
+      const nama = "Z Barang contoh " + i;
+      katalog.set(id, { ...barang, item_id: id, nama, nama_varian: nama,
+        kelompok_id: null, kelompok_nama: "Bahan Baku", jenis_item: "bahan" });
+      const nomor = "PJ-20261001-" + String(i).padStart(3, "0");
+      nota.set(nomor, { ...dokumen, id: nomor, nomor, status: "Final", tanggal: "2026-10-01" });
+    }
+  }
   let urut = 100;
   const kepala = (n: Nota) => ({
     id: n.id, nomor: n.nomor, tanggal: n.tanggal, pembeli_id: n.pembeli_id, pembeli_nama: n.pembeli_nama,
