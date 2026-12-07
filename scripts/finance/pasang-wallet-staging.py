@@ -1,15 +1,18 @@
 """Pasang rahasia pemicu Wallet hanya pada proyek Staging yang tercatat di repo."""
 
+from contextlib import contextmanager
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import secrets
+import shutil
 import ssl
 import subprocess
 import sys
 from urllib.parse import parse_qsl, unquote, urlsplit
+from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
@@ -20,6 +23,28 @@ STAGING = json.loads((ROOT / "scripts/auth-staging/supabase/config.json").read_t
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *_args, **_kwargs):
         return None
+
+
+class GalatTahap(Exception):
+    """Pesan dibuat hanya dari label tetap dan kode galat yang aman."""
+
+
+@contextmanager
+def diagnosis(tahap):
+    try:
+        yield
+    except GalatTahap:
+        raise
+    except HTTPError as galat:
+        kode = galat.code
+        jenis = f"HTTP {kode}" if type(kode) is int and 100 <= kode <= 599 else "HTTPError"
+        raise GalatTahap(f"{tahap}: {jenis}") from None
+    except Exception as galat:
+        sebab = galat.reason if isinstance(galat, URLError) else galat
+        if isinstance(sebab, ssl.SSLError):
+            tahap += " / TLS"
+        jenis = type(sebab).__name__ if isinstance(sebab, Exception) else type(galat).__name__
+        raise GalatTahap(f"{tahap}: {jenis}") from None
 
 
 def koneksi_db(alamat, ref, ca):
@@ -41,18 +66,20 @@ def koneksi_db(alamat, ref, ca):
 
 
 def rahasia_edge(ref, akses, isi=None):
-    body = None if isi is None else json.dumps([
-        {"name": nama, "value": nilai} for nama, nilai in isi.items()
-    ]).encode()
-    request = Request(
-        f"https://api.supabase.com/v1/projects/{ref}/secrets",
-        data=body,
-        headers={"Authorization": f"Bearer {akses}", "Content-Type": "application/json"},
-        method="GET" if isi is None else "POST",
-    )
-    with build_opener(NoRedirect()).open(request, timeout=30) as respons:
-        if isi is None:
-            return {item["name"]: item["value"] for item in json.load(respons)}
+    tahap = "Edge secret API / baca" if isi is None else "Edge secret API / tulis"
+    with diagnosis(tahap):
+        body = None if isi is None else json.dumps([
+            {"name": nama, "value": nilai} for nama, nilai in isi.items()
+        ]).encode()
+        request = Request(
+            f"https://api.supabase.com/v1/projects/{ref}/secrets",
+            data=body,
+            headers={"Authorization": f"Bearer {akses}", "Content-Type": "application/json"},
+            method="GET" if isi is None else "POST",
+        )
+        with build_opener(NoRedirect()).open(request, timeout=30) as respons:
+            if isi is None:
+                return {item["name"]: item["value"] for item in json.load(respons)}
     return None
 
 
@@ -74,12 +101,44 @@ def pasang_edge(ref, akses, pemicu):
     })
 
 
-def psql(env, sql, baca=False):
-    respons = subprocess.run(
-        ["psql", "-X", "-qAt", "-w", "-v", "ON_ERROR_STOP=1"],
-        input=sql, text=True, env=env, check=True, timeout=45,
-        stdout=subprocess.PIPE if baca else subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
+def cari_psql(path):
+    ditemukan = shutil.which("psql", path=path)
+    if ditemukan:
+        return ditemukan
+    if sys.platform == "darwin":
+        for formula in ("libpq@17", "postgresql@17", "libpq"):
+            ditemukan = shutil.which("psql", path=f"/opt/homebrew/opt/{formula}/bin")
+            if ditemukan:
+                return ditemukan
+    raise FileNotFoundError("psql")
+
+
+def galat_psql(tahap, kode, stderr):
+    # Stderr dapat memuat host, SQL, atau data COPY. Hanya keluarkan label tetap.
+    if kode == 3:
+        for sqlstate in ("42501", "42P01", "42703", "42883", "3F000", "55P03", "P0001"):
+            if re.search(rf"^(?:ERROR|FATAL):\s+{sqlstate}[ \t]*$", stderr, re.MULTILINE):
+                return GalatTahap(f"{tahap}: SQLSTATE {sqlstate}")
+        return GalatTahap(f"{tahap}: galat SQL")
+    pesan = stderr.lower()
+    if any(tanda in pesan for tanda in ("certificate", "ssl error", "ssl syscall error", "sslrootcert", "does not support ssl")):
+        return GalatTahap("Koneksi DB / TLS: verifikasi atau negosiasi gagal")
+    if "password authentication failed" in pesan:
+        return GalatTahap("Koneksi DB: autentikasi ditolak")
+    if "could not translate host name" in pesan:
+        return GalatTahap("Koneksi DB: DNS gagal")
+    return GalatTahap(f"Koneksi DB / psql: kode keluar {kode}")
+
+
+def psql(env, sql, baca=False, tahap="Kueri DB"):
+    with diagnosis("Koneksi DB / psql"):
+        respons = subprocess.run(
+            [cari_psql(env["PATH"]), "-X", "-qAt", "-w", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=sqlstate"],
+            input=sql, encoding="utf-8", errors="replace", env={**env, "LC_ALL": "C"}, check=False, timeout=45,
+            stdout=subprocess.PIPE if baca else subprocess.DEVNULL, stderr=subprocess.PIPE,
+        )
+    if respons.returncode:
+        raise galat_psql(tahap, respons.returncode, respons.stderr)
     return respons.stdout if baca else None
 
 
@@ -110,7 +169,7 @@ END
 $$;
 COMMIT;
 """
-    psql(env, sql)
+    psql(env, sql, tahap="Vault / pasang")
 
 
 SIAP = """SELECT count(*) FROM fin.pembayaran WHERE status_wallet='belum_tercatat'
@@ -169,7 +228,10 @@ def jalankan(aksi, ref, akses, env):
 
     daftar = rahasia_edge(ref, akses)
     mode = mode_edge(daftar)
-    status = json.loads(psql(env, STATUS, baca=True)) if aksi in ("status", "nyalakan") else None
+    status = None
+    if aksi in ("status", "nyalakan"):
+        with diagnosis("DB / baca status antrean"):
+            status = json.loads(psql(env, STATUS, baca=True, tahap="DB / baca status antrean"))
     if aksi == "status":
         print(json.dumps({"mode": mode, **status}))
         return
@@ -177,14 +239,14 @@ def jalankan(aksi, ref, akses, env):
     if mode != "mati":
         sys.exit("Matikan mode Wallet sebelum mengubah antrean atau memulai tes.")
     if aksi == "tahan":
-        psql(env, TAHAN)
+        psql(env, TAHAN, tahap="DB / tahan antrean")
     elif aksi == "pulihkan":
-        psql(env, PULIHKAN)
+        psql(env, PULIHKAN, tahap="DB / pulihkan antrean")
     elif aksi == "nyalakan":
         if status["siap_kirim"] != 0 or not status["sesi_tes"] or status["tes_dibuat"] or status["pekerja_aktif"]:
             sys.exit("Nyalakan ditolak. Perlu sesi tahan baru, siap_kirim = 0, dan tidak ada pekerja aktif.")
         digest_vault = psql(env, """SELECT encode(sha256(convert_to(decrypted_secret,'UTF8')),'hex')
-FROM vault.decrypted_secrets WHERE name='wallet_cron_secret';""", baca=True).strip()
+FROM vault.decrypted_secrets WHERE name='wallet_cron_secret';""", baca=True, tahap="Vault / periksa pemicu").strip()
         if not digest_vault or digest_vault != daftar.get("WALLET_CRON_SECRET") or not daftar.get("WALLET_APP_URL"):
             sys.exit("Pemasangan pemicu belum lengkap. Jalankan aksi pasang dahulu.")
         rahasia_edge(ref, akses, {"WALLET_MODE": "nyata"})
@@ -206,14 +268,14 @@ def main():
         try:
             pg = koneksi_db(os.environ.get("STAGING_DB_URL", ""), ref, os.environ.get("STAGING_DB_CA"))
         except ValueError:
-            sys.exit("STAGING_DB_URL harus cocok dengan koneksi langsung atau session pooler ssn-staging.")
+            sys.exit(f"Aksi {aksi} gagal di konfigurasi DB: ValueError. Gunakan koneksi langsung atau session pooler ssn-staging.")
         env = {"PATH": os.environ.get("PATH", os.defpath), **pg}
 
     try:
-        jalankan(aksi, ref, akses, env)
-    except Exception:
-        # Jangan tampilkan keluaran PostgreSQL atau badan respons dari Management API.
-        sys.exit(f"Aksi {aksi} gagal. Periksa izin, koneksi TLS, dan apakah masih ada pekerja aktif.")
+        with diagnosis("Skrip Wallet Staging"):
+            jalankan(aksi, ref, akses, env)
+    except GalatTahap as galat:
+        sys.exit(f"Aksi {aksi} gagal di {galat}.")
 
 
 if __name__ == "__main__":
