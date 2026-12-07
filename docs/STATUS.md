@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **BUG-7 selesai** (`35b5254`, CI `47848935888` berjalan, pratinjau aktif, menunggu uji Owner di HP). BUG-8 dikerjakan C#3.
+>
 > **P14c-3 tes Wallet nyata BERHASIL, OK Owner (7 Des 21.24):** satu pengeluaran Rp1.000 di Kasir, status Tercatat. Wallet Staging dimatikan dan jadwal dipulihkan (mode mati, 2 pembayaran uji lama siap kirim; disarankan Owner klik Putuskan). Masukan catatan Wallet jadi BUG-8.
 >
 > **7 Des malam: simpan token Wallet diperbaiki** (`10e0b62`, CI cabang `47831164906` hijau, Migrasi Staging `47836473758` sukses). Penyebab: pengaman database `safeupdate` menolak ubah-semua-baris dari aplikasi; dugaan sisa token lama tidak terbukti. Belum dicoba di Staging. Wallet mode **mati**; `nyalakan` ditolak pemeriksa izin otomatis, menunggu Owner. P20b (tanda cek PM 35/60 menit) ikut digabung; pemeriksa berkala kini tiap 30 menit.
