@@ -712,8 +712,9 @@ def simbol_run(run):
 
 
 def ci_main_gabungan(gabung, riwayat):
-    """Ambil run tertua yang sudah memuat commit gabungan."""
-    return next((run for run in reversed(riwayat) if leluhur(gabung, run["headSha"])), None)
+    """Pakai run CI main terbaru yang memuat commit gabungan (urutan dari GitHub)."""
+    return next((run for run in riwayat
+                 if run["conclusion"] != "skipped" and leluhur(gabung, run["headSha"])), None)
 
 
 def migrasi_staging():
@@ -872,6 +873,23 @@ def status_tugas(t, agen, runner_kerja, biasa, W=80, *, ok=(), prod=None, lokal=
     return tanda, ket, nama_a, dict(tahap=st, giliran=giliran, agent=kode_a, mulai=mulai)
 
 
+def tanda_cek_pm(kini):
+    try:
+        with open(os.path.join(PROGRES, "pm-cek.txt"), encoding="utf-8") as f:
+            jam = f.read(32).strip()
+            diubah = os.fstat(f.fileno()).st_mtime
+        if not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", jam):
+            return "PM cek —"
+    except (OSError, UnicodeError):
+        return "PM cek —"
+
+    detik = max(0, kini.timestamp() - diubah)
+    if detik <= 10 * 60:
+        return f"PM cek {jam} {HIJAU}✓{R}"
+    warna = MERAH if detik > 30 * 60 else KUNING
+    return f"{warna}PM cek {jam} ⚠ sudah {math.ceil(detik / 60)} mnt{R}"
+
+
 def tampil():
     try:
         with open(DAFTAR) as f:
@@ -880,7 +898,8 @@ def tampil():
         daftar = []
     W = max(24, min(100, shutil.get_terminal_size((80, 24)).columns - 1))
     garis = D + "─" * W + R
-    jam = f"{datetime.now(WIB):%H:%M:%S}"
+    kini = datetime.now(WIB)
+    jam = f"{kini:%H:%M:%S}"
     agen = {}
     for a in daftar:
         cab = cabang_agent(a)
@@ -904,11 +923,13 @@ def tampil():
         and t["kode"].lower() in prod and prod[t["kode"].lower()].get("dites") is not True
     ]
     # Aturan WIP (Owner 7 Des): hanya tugas yang sedang dikerjakan agent (maks 3).
-    tugas = [t for t in disetujui_aktif + terbuka if t["kode"].lower() in aktif][:3]
+    # Tugas yang sudah Done (Prod dan dites) tidak dianggap ongoing walau worktree agent masih di cabangnya.
+    tugas = [t for t in disetujui_aktif + terbuka if t["kode"].lower() in aktif
+             and prod.get(t["kode"].lower(), {}).get("dites") is not True][:3]
     try:
         with open(PAPAN) as f:
             pj = json.load(f)
-        n_todo = len([x for x in pj.get("todo", []) if x["kode"].lower() not in aktif])
+        n_todo = len([x for x in pj.get("todo", []) if x["kode"].lower() not in aktif and x["kode"].lower() not in ok])
         n_blok = len(pj.get("blocked", []))
     except (OSError, ValueError):
         n_todo = n_blok = 0
@@ -925,6 +946,7 @@ def tampil():
             status_papan[a["agent"]] = dict(cabang=cab, status=status_agent(k)[1],
                                            mulai=waktu(k["mulai"]).timestamp() if k["mulai"] else None)
     simpan_status_agent_papan(dict(waktu=time.time(), agents=status_papan))
+    out += bungkus_warna(tanda_cek_pm(kini), W)
     out += [garis, "", B + "CI" + R]
     out += bagian_ci(W, True, biasa, ringkas=True, agen={a["agent"]: a for a in daftar})[1:]
     out += [garis, "", B + "ONGOING TASK" + R, pemisah]
