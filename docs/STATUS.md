@@ -6,6 +6,8 @@
 
 ## 7 Des — Finance P14c
 
+- C#3 push persiapan aktivasi Wallet Staging (`f98f57a`). Tinjauan PM: aktivasi dibuat lewat workflow manual (tanpa menyalin rahasia) dan nilai mode kosong harus dibuktikan; C#3 melanjutkan.
+
 - Migrasi Staging P14c-3 hijau (run 47766202475). Mode Wallet masih mati.
 
 - **Owner 1 A, 2 A, 3 A:** mockup revisi pilihan A → C#1 mengerjakan **P14c-4** (BUG-2 s.d. BUG-5, `codex/p14c-4`). **`CI_LIMPAH=on`** (runner GitHub cadangan, batas 1.500 mnt/bulan; matikan dengan menghapus variabel). C#3 menyiapkan aktivasi Wallet Staging (`codex/p14c-3-staging`).
