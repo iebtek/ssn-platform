@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **8 Des: P21f dipush** (`codex/p21f` `5491e56`). Laporan agent: 1.874 tes SQL dan 114 pemeriksaan Chromium lulus; WebKit belum. CI `47943799823` dan peninjau kedua berjalan. Pratinjau `https://codex-p21f-stag.sngroup.workers.dev`. Gabung menunggu OK Owner.
+
 > **8 Des (chat Broadcast): revisi uji P22** (`docs/brief/P22b-hrd-revisi-kartu-ringkasan.md`) jalan di C#1, cabang `codex/p22b`: kartu ringkasan seragam dengan Faktur + panduan desain, kartu Onboarding sesuai mockup, tombol Template SPK dihapus. Data diri dipegang chat HRD.
 
 > **8 Des: tugas tanpa Staging dari backlog (Owner 1 A, 2 B, 3 A, 4 A):** P21g (stabilkan tes Safari) jalan di C#2. P21h (alat pemantau) antre untuk C#2/C#3; C#1 dibiarkan untuk chat 2. P21i (status otomatis) antre setelah P21f dan P21h. Peninjau kedua dan baris Tujuan di brief jadi aturan PM.
