@@ -20,6 +20,8 @@ if (bagian === "webkit" ? !/^[1-3]\/3$/.test(shard) : shard !== "") {
   throw new Error("PW_CI_SHARD wajib 1/3, 2/3, atau 3/3 khusus untuk WebKit hosted.");
 }
 const argumenShard = shard ? ["--shard", shard, "--global-timeout", "1080000"] : [];
-const hasil = spawnSync("pnpm", ["jalur", "test", ...specs, "--grep-invert", "alamat kosong", ...profil[bagian], ...argumenShard], { stdio: "inherit" });
+const laptopCI = bagian === "" && process.env.GITHUB_ACTIONS === "true" && process.env.RUNNER_OS === "macOS";
+const batasLaptop = laptopCI ? ["--global-timeout", "2700000"] : [];
+const hasil = spawnSync("pnpm", ["jalur", "test", ...specs, "--grep-invert", "alamat kosong", ...profil[bagian], ...argumenShard, ...batasLaptop], { stdio: "inherit" });
 if (hasil.error) throw hasil.error;
 process.exitCode = hasil.status ?? 1;
