@@ -10,10 +10,10 @@ import { komunikasi } from "./komunikasi-data";
 export function useMenuTeamOutlet(space: Workspace) {
   const akses = useAkses();
   const path = usePathname();
-  const crew = space.slug === "outlet" && akses.status === "aktif" && String(akses.peran) === "crew";
-  const muat = useCallback(() => crew
+  const terhubung = space.slug === "outlet" && akses.status === "aktif" && akses.teamOutlet;
+  const muat = useCallback(() => terhubung
     ? komunikasi<{ aktif: boolean; tim: boolean }>("hrd_menu_onboarding", { layar: path }) : Promise.resolve(null),
-  [crew, path]);
+  [terhubung, path]);
   const { data } = useMuatDaftar(muat);
   if (space.slug !== "outlet") return space;
   return { ...space, groups: space.groups.filter(({ name }) =>

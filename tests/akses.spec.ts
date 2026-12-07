@@ -80,10 +80,9 @@ test(
     await expect(page.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
     if (page.viewportSize()!.width === 360)
       await page.getByRole("button", { name: "Buka atau tutup menu" }).click();
-    await page
-      .getByRole("navigation", { name: "Menu Head Office" })
-      .getByRole("link", { name: "Pengguna", exact: true })
-      .click();
+    await expect(page.getByRole("navigation", { name: "Menu Head Office" })
+      .getByRole("link", { name: "Pengguna", exact: true })).toHaveCount(0);
+    await page.goto("/head-office/pengguna/");
     await expect(page.getByRole("table")).toBeVisible();
     await axe(page);
     await bukti(page, info, "daftar");
@@ -130,7 +129,7 @@ test(
       await expect(hrd.getByRole("navigation", { name: "Menu Head Office" })).toBeVisible();
       await expect(hrd.getByRole("link", { name: "Pengguna", exact: true })).toHaveCount(0);
       await hrd.goto("/head-office/pengguna/");
-      await expect(hrd.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
+      await expect(hrd.getByRole("heading", { name: "Akses terbatas" })).toBeVisible();
       const response = await context.request.get(
         process.env.NEXT_PUBLIC_SUPABASE_URL + "/rest/v1/undangan?select=id",
         {

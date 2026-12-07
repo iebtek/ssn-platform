@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { mkdir } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
@@ -10,6 +11,7 @@ const jalur = portJalur();
 const pendaftar = "/masuk/pendaftar/";
 const karyawan = "/head-office/data-karyawan/";
 const outlet = "/outlet/";
+const lokasiP21a = "docs/modul/hrd/qa-screenshot/p21a";
 test.use({ storageState: { cookies: [], origins: [] }, actionTimeout: 12_000 });
 
 function sql(query: string) {
@@ -170,9 +172,14 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await opsi(akun,"Jenis rekening",bank ? "Bank" : "E-wallet");
     await lanjut.click();
     await expect(akun.getByText(bank ? "Isi nama bank." : "Isi nama e-wallet.", { exact: true })).toBeVisible();
-    for (const label of [bank ? "Nama bank" : "Nama e-wallet", bank ? "Nomor rekening" : "Nomor e-wallet", "Atas nama"]) {
-      await akun.getByRole("textbox", { name: label, exact: true }).fill("Contoh");
-    }
+    const penyedia = akun.getByRole("textbox", { name: bank ? "Nama bank" : "Nama e-wallet", exact: true });
+    await penyedia.fill("Contoh 12");
+    await akun.getByRole("textbox", { name: bank ? "Nomor rekening" : "Nomor e-wallet", exact: true }).fill("00000000");
+    await akun.getByRole("textbox", { name: "Atas nama", exact: true }).fill("Contoh");
+    await lanjut.click();
+    await expect(penyedia).toHaveAttribute("aria-invalid", "true");
+    await expect(akun.getByText("Nama bank atau e-wallet hanya boleh berisi huruf dan spasi.")).toBeVisible();
+    await penyedia.fill("Contoh");
     await simpanBanding(akun,info,"baru-rekening",true);
     await lanjut.click();
     await expect(akun.getByRole("heading", { name: "Foto", exact: true })).toBeVisible();
@@ -188,8 +195,26 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await kirim.click();
     await expect(akun.getByText("Pilih foto ktp.", { exact: true })).toBeVisible();
     await akun.getByLabel("Foto KTP", { exact: true }).setInputFiles(foto);
+    if (process.env.P21A_GAMBAR && info.project.name.startsWith("chromium")) {
+      await mkdir(lokasiP21a, { recursive: true });
+      await akun.getByRole("heading", { name: "Foto", exact: true }).locator("..").screenshot({
+        path: lokasiP21a + "/foto-" + akun.viewportSize()!.width + ".png", animations: "disabled",
+      });
+    }
+    await akun.getByRole("button", { name: "Perbesar foto karyawan" }).click();
+    const pratinjau = akun.getByRole("dialog", { name: foto.name });
+    await expect(pratinjau.getByRole("img", { name: "Foto karyawan" })).toBeVisible();
+    await pratinjau.getByRole("button", { name: "Tutup" }).click();
+    const kotakFoto = akun.locator('[data-kolom-pengajuan="foto"]');
+    const pilihFoto = akun.waitForEvent("filechooser");
+    await kotakFoto.getByRole("button", { name: "Ganti", exact: true }).click();
+    await (await pilihFoto).setFiles({ ...foto, name: "foto-pengganti.png" });
+    await expect(kotakFoto.getByText("foto-pengganti.png", { exact: true })).toBeVisible();
+    await kotakFoto.getByRole("button", { name: "Hapus", exact: true }).click();
+    await expect(kotakFoto.getByRole("button", { name: "Perbesar foto karyawan" })).toHaveCount(0);
+    await kotakFoto.getByLabel("Foto karyawan", { exact: true }).setInputFiles(foto);
     await kirim.click();
-    await expect(akun.getByRole("heading", { name: "Menunggu persetujuan" })).toBeVisible();
+    await expect(akun.getByRole("heading", { name: "Data kamu sudah terkirim" })).toBeVisible();
     await hrd.goto(karyawan);
     await expect(hrd.getByRole("heading", { name: "Data Karyawan", exact: true })).toBeVisible();
     await hrd.getByRole("textbox", { name: "Cari nama atau ID" }).fill(nama);
@@ -319,7 +344,8 @@ test("P15a · pendaftar memilih nama di outlet dan HRD menyetujui pilihan", asyn
   const tanda = randomUUID().slice(0,8);
   const nama = "Contoh Uji Cempaka " + tanda;
   sql(`insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web) values
-    ('UJI-${tanda}','03','${nama}','Staff',true),('LUAR-${tanda}','04','Contoh Luar ${tanda}','Staff',true);`);
+    ('UJI-${tanda}','03','${nama}','Staff',true),('LUAR-${tanda}','04','Contoh Luar ${tanda}','Staff',true);
+    update hrd.karyawan set email='uji.p21a.lama.${tanda}'||chr(64)||'gmail.com' where id='UJI-${tanda}';`);
   const pelamar = await browser.newContext({ ...info.project.use, baseURL, storageState: await sesiPendaftar(tanda) });
   const admin = await browser.newContext({ ...info.project.use, baseURL, storageState: storageUji(await sesiUji("qa-p15a-hrd-" + tanda,"hrd",true)) });
   try {
@@ -328,12 +354,23 @@ test("P15a · pendaftar memilih nama di outlet dan HRD menyetujui pilihan", asyn
     await akun.goto(pendaftar);
     await opsi(akun,"Outlet","04-Pare");
     await opsi(akun,"Nama","Contoh Luar " + tanda);
+    const daftarNama = akun.waitForResponse((r) => r.url().endsWith("/rpc/hrd_nama_pendaftar") && r.ok());
     await opsi(akun,"Outlet","03-Kaliombo");
+    const namaOutlet = await (await daftarNama).json() as { id: string; nama: string }[];
+    const pilihan = namaOutlet.find((k) => k.nama === nama);
+    expect(pilihan).toEqual({ id: expect.stringMatching(/^[a-f0-9-]{36}$/), nama });
     await expect(akun.getByRole("button", { name: "Kirim ke HRD" })).toBeDisabled();
     await opsi(akun,"Nama",nama);
     await simpanBanding(akun,info,"hubung");
     await akun.getByRole("button", { name: "Kirim ke HRD" }).click();
-    await expect(akun.getByRole("heading", { name: "Menunggu persetujuan" })).toBeVisible();
+    await expect(akun.getByRole("heading", { name: "Data kamu sudah terkirim" })).toBeVisible();
+    await expect(akun.getByRole("list", { name: "Status pendaftaran" }).getByRole("listitem")).toHaveCount(3);
+    await expect(akun.getByRole("button", { name: "Segarkan status" }).locator("svg")).toHaveCount(1);
+    await expect(akun.getByRole("button", { name: "Keluar", exact: true })).toBeVisible();
+    if (process.env.P21A_GAMBAR && info.project.name.startsWith("chromium")) {
+      await mkdir(lokasiP21a, { recursive: true });
+      await akun.screenshot({ path: lokasiP21a + "/sukses-" + akun.viewportSize()!.width + ".png", animations: "disabled" });
+    }
     await hrd.goto(karyawan);
     await hrd.getByRole("textbox", { name: "Cari nama atau ID" }).fill(nama);
     await hrd.getByRole("button", { name: "Periksa pengajuan " + nama }).click();
@@ -341,6 +378,9 @@ test("P15a · pendaftar memilih nama di outlet dan HRD menyetujui pilihan", asyn
     await expect(hrd.getByRole("dialog").getByText("Contoh Luar " + tanda)).toHaveCount(0);
     await hrd.getByRole("button", { name: "Setujui", exact: true }).click();
     await expect(hrd.getByRole("dialog")).toHaveCount(0);
+    expect(sql(`select public.periksa_undangan_baru(jsonb_build_object('user',jsonb_build_object(
+      'email','uji.p21a.lama.${tanda}'||chr(64)||'gmail.com',
+      'app_metadata',jsonb_build_object('provider','google')))) #>> '{error,message}';`).trim()).toBe("AKSES_DICABUT");
     await akun.reload();
     await expect(akun).toHaveURL(outlet);
   } finally { await admin.close(); await pelamar.close(); }

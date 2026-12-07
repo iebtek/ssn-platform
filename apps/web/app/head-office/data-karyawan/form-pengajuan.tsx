@@ -7,6 +7,7 @@ import { normalisasiHp, validasiDataKaryawan } from "../../../../../packages/dom
 import { Input } from "@ssn/ui/components/input";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
+import { PratinjauFoto } from "../../_hrd/pratinjau-foto";
 import { hrd, unggahFotoKaryawan, type Isi, type Outlet, type Pengajuan } from "./data";
 import { Bagian, bidang, IsianBidang, IsianHrd, type Kunci } from "./isian";
 import { cekPengajuanKaryawan, diriPengajuan, kerjaPengajuan, rekeningPengajuan } from "../../../../../packages/domain/src/karyawan-pengajuan";
@@ -20,6 +21,7 @@ export function FormPengajuan({ jenis, outlet, selesai, kembali, gmail, awal = {
   const [halaman, setHalaman] = useState(0);
   const [isian, setIsian] = useState<Isi>({});
   const [foto, setFoto] = useState<Partial<Record<"karyawan" | "ktp", File>>>({});
+  const inputFoto = useRef<Partial<Record<"karyawan" | "ktp", HTMLInputElement | null>>>({});
   const form = useRef<HTMLElement>(null);
   const [galatIsian, setGalatIsian] = useState<Partial<Record<Kunci, string>>>({});
   const [galat, setGalat] = useState("");
@@ -89,17 +91,26 @@ export function FormPengajuan({ jenis, outlet, selesai, kembali, gmail, awal = {
     finally { setSibuk(false); }
   }
   const fotoIsian = <div className="grid gap-4 sm:grid-cols-2">
-    {([["karyawan","foto"],["ktp","foto_ktp"]] as const).map(([jenisFoto, kunci]) =>
-      <IsianHrd key={kunci} kunci={kunci} nama={bidang[kunci]} wajib={daftar} galat={galatIsian[kunci]} anak={(id, akses) =>
-        <div className="grid gap-2 rounded-lg border border-dashed bg-card p-4">
-          <FileImage aria-hidden className="size-5 text-muted-foreground" />
-          <Input {...akses} aria-label={bidang[kunci]} aria-required={daftar || undefined} id={id} type="file" accept="image/*" disabled={sibuk} onChange={(e) => {
-            const file = e.currentTarget.files?.[0];
-            setFoto((v) => ({ ...v, [jenisFoto]: file }));
-            setGalatIsian((v) => ({ ...v, [kunci]: undefined }));
-          }} />
-          {foto[jenisFoto] && <p className="text-xs text-muted-foreground">Foto dipilih.</p>}
-        </div>} />)}
+    {([["karyawan","foto"],["ktp","foto_ktp"]] as const).map(([jenisFoto, kunci]) => {
+      const file = foto[jenisFoto];
+      const ubahFoto = (baru?: File) => {
+        setFoto((v) => ({ ...v, [jenisFoto]: baru }));
+        setGalatIsian((v) => ({ ...v, [kunci]: undefined }));
+      };
+      return <IsianHrd key={kunci} kunci={kunci} nama={bidang[kunci]} wajib={daftar} galat={galatIsian[kunci]} anak={(id, akses) =>
+        <div className={file ? "grid gap-2" : "grid gap-2 rounded-lg border border-dashed bg-card p-4"}>
+          {!file && <FileImage aria-hidden className="size-5 text-muted-foreground" />}
+          <Input {...akses} aria-label={bidang[kunci]} aria-required={daftar || undefined} id={id} type="file" accept="image/*"
+            className={file ? "hidden" : undefined} disabled={sibuk} ref={(el) => { inputFoto.current[jenisFoto] = el; }}
+            onChange={(e) => {
+              const baru = e.currentTarget.files?.[0];
+              if (baru) ubahFoto(baru);
+              e.currentTarget.value = "";
+            }} />
+          {file && <PratinjauFoto foto={file} label={bidang[kunci]} sibuk={sibuk}
+            ganti={() => inputFoto.current[jenisFoto]?.click()} hapus={() => ubahFoto()} />}
+        </div>} />;
+    })}
   </div>;
   const pilihan = { nilai, ubah, outlet, galat: galatIsian, wajib: daftar };
   return <section ref={form} className="flex min-w-0 flex-1 flex-col gap-4">
@@ -121,7 +132,7 @@ export function FormPengajuan({ jenis, outlet, selesai, kembali, gmail, awal = {
     </ol>}
     {daftar && halaman === 0 && <Bagian judul="Data kerja"><IsianBidang daftar={kerjaPengajuan} tigaKolom {...pilihan} /></Bagian>}
     {(!daftar || halaman === 1) && <Bagian judul="Data diri">
-      <IsianBidang daftar={daftar ? diriPengajuan : ["nama_lengkap","nama_panggilan","telepon", ...diriPengajuan]} tigaKolom={daftar} {...pilihan} />
+      <IsianBidang daftar={daftar ? diriPengajuan : ["nama_lengkap","nama_panggilan","telepon", ...diriPengajuan]} tigaKolom {...pilihan} />
     </Bagian>}
     {(!daftar || halaman === 2) && <Bagian judul="Rekening">
       <IsianBidang daftar={nilai.jenis_rekening ? rekeningPengajuan : ["jenis_rekening"]} {...pilihan} label={label} />

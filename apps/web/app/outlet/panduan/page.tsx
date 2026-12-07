@@ -96,7 +96,7 @@ function PanduanDaftar() {
 }
 
 export default function PanduanPage() {
-  return <AksesKomunikasi peran={["owner","manager","hrd","crew"]}>
+  return <AksesKomunikasi teamOutlet peran={["owner","manager","hrd","crew"]}>
     <Suspense fallback={<GarisMemuat />}><PanduanDaftar /></Suspense>
   </AksesKomunikasi>;
 }

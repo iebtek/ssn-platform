@@ -12,6 +12,8 @@ export const labelValidasi = {
   ukuran_seragam: "Pilih ukuran seragam S, M, L, XL, atau XXL.",
   provinsi: "Pilih provinsi dari daftar.",
   kota: "Pilih kota/kabupaten yang sesuai dengan provinsi.",
+  bank: "Nama bank atau e-wallet hanya boleh berisi huruf dan spasi.",
+  nomor_rekening: "Nomor rekening atau e-wallet hanya boleh berisi angka.",
 } as const;
 
 export function normalisasiHp(teks: string) {
@@ -36,6 +38,7 @@ export function validasiDataKaryawan(isi: Record<string, unknown>, hari = hariWi
     tanggal_tercatat: tanggalValid(teks("tanggal_tercatat")) && teks("tanggal_tercatat") <= batas,
     alamat: [...teks("alamat")].length >= 10, ukuran_seragam: ukuranSeragam.includes(teks("ukuran_seragam")),
     provinsi: Object.hasOwn(wilayah, teks("provinsi")), kota: !!wilayah[teks("provinsi")]?.includes(teks("kota")),
+    bank: /^[\p{L} ]+$/u.test(teks("bank")), nomor_rekening: /^\d+$/.test(teks("nomor_rekening")),
   };
   return Object.fromEntries((Object.keys(lulus) as (keyof typeof lulus)[]).flatMap((k) =>
     !lulus[k] && (!parsial || Object.hasOwn(isi,k) || (k === "kota" && Object.hasOwn(isi,"provinsi"))) ? [[k,labelValidasi[k]]] : []));

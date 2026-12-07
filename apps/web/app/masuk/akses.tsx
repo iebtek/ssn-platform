@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { db, galatKoneksiCK, LoginBelumDisiapkan, type Peran } from "@ssn/db";
 import Link from "next/link";
-import { areaPeran, centralKitchen, menuItems, menuPath, outlet, type Workspace } from "../gaya/workspaces";
+import { areaPeran, centralKitchen, headOffice, menuItems, menuPath, outlet, type Workspace } from "../gaya/workspaces";
 import { WorkspaceShell } from "../_kerangka/workspace-shell";
 import { WorkspaceShell as KerangkaPrototipe } from "../gaya/workspace-shell";
 import { alamatLayarProduksi } from "../central-kitchen/log-produksi/alamat";
@@ -18,6 +18,11 @@ function areaHalaman(areas: Workspace[], pathname: string) {
   const path = pathname.endsWith("/") ? pathname : pathname + "/";
   if (path === alamatLayarProduksi) return areas.find((a) => a.slug === centralKitchen.slug);
   if (path === "/gaya/" || path === "/gaya/b/") return areas.find((a) => a.slug === centralKitchen.slug);
+  if (path === "/outlet/pengumuman/") return areas.find((a) => a.slug === outlet.slug && a.groups.some((g) => g.name === "Panduan"));
+  if (path === "/head-office/pengguna/") {
+    const kantor = areas.find((a) => a.slug === headOffice.slug);
+    return kantor && menuItems(kantor).some((i) => i.path === "/head-office/data-karyawan/") ? kantor : undefined;
+  }
   return areas.find((a) => menuPath(a, a.home) === path || menuItems(a).some((i) => i.path === path));
 }
 
@@ -33,8 +38,8 @@ function galatSementara(error: unknown) {
     ("status" in error && typeof error.status === "number" && error.status >= 500 && error.status < 600);
 }
 
-function kembali(peran: Peran) {
-  const areas = areaPeran(peran);
+function kembali(peran: Peran, teamOutlet: boolean) {
+  const areas = areaPeran(peran, teamOutlet);
   const pertama = areas[1] ?? outlet;
   let href = menuPath(pertama, pertama.home);
   const path = sessionStorage.getItem(tujuan);
@@ -202,11 +207,19 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
             else if (!login) location.replace("/masuk/?error=access_denied&error_description=AKSES_DICABUT");
             else tampilkan({ status: "dicabut" });
           }
-        } else if (login || layarPendaftar) {
-          alive = false;
-          kembali(peran);
         } else {
-          tampilkan({ status: "aktif", nama: data.session.user.user_metadata.full_name || "Pengguna", peran });
+          const tim = await client.rpc("hrd_team_outlet");
+          if (!alive) return;
+          if (tim.error && (tim.status === 0 || tim.status >= 500)) {
+            throw new Error(galatKoneksiCK, { cause: tim.error });
+          }
+          const teamOutlet = tim.data === true;
+          if (login || layarPendaftar) {
+            alive = false;
+            kembali(peran, teamOutlet);
+          } else {
+            tampilkan({ status: "aktif", nama: data.session.user.user_metadata.full_name || "Pengguna", peran, teamOutlet });
+          }
         }
       } catch (error) {
         if (!alive) return;
@@ -287,7 +300,7 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
     <main aria-label="Memeriksa sesi" aria-busy="true" className="min-h-dvh animate-pulse bg-muted/30" />
   );
   if (login && akses.status !== "aktif" && akses.status !== "memeriksa") content = children;
-  const areas = areaPeran(akses.status === "aktif" ? akses.peran : undefined);
+  const areas = areaPeran(akses.status === "aktif" ? akses.peran : undefined, akses.status === "aktif" && akses.teamOutlet);
   const pertama = areas[1] ?? outlet;
   const awal = menuPath(pertama, pertama.home);
   useEffect(() => {
