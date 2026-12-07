@@ -39,7 +39,7 @@ select ck_simpan_bahan('{"nama":"Kencur P14b","sku":"P14B-K","satuan":[{"satuan"
   ck_simpan_supplier('{"nama":"Pemasok P14b","telepon":"uji"}')::uuid supplier;
 alter table uji_nota add column po uuid, add column baris_po uuid, add column payload jsonb, add column faktur uuid, add column upaya uuid;
 update uji_nota set po=(ck_simpan_po(jsonb_build_object('tanggal','2026-12-04','supplier_id',supplier,'baris',
-  jsonb_build_array(jsonb_build_object('bahan_id',bahan,'satuan','kg','qty',40,'harga_satuan',40000))))->>'id')::uuid;
+  jsonb_build_array(jsonb_build_object('bahan_id',bahan,'satuan','kg','qty',60,'harga_satuan',40000))))->>'id')::uuid;
 update uji_nota set baris_po=(select id from ck_purchase_order_baris where po_id=po);
 update uji_nota set payload=jsonb_build_object('tanggal','2026-12-04','supplier_id',supplier,'po_id',po,'baris',
   jsonb_build_array(jsonb_build_object('bahan_id',bahan,'satuan','kg','qty_diterima',5,'po_baris_id',baris_po,'harga_satuan',1,'nominal',1)));
@@ -76,6 +76,9 @@ select throws_ok($$select pg_temp.mulai('inventory',faktur,true) from uji_nota$$
 
 select pg_temp.pakai('purchasing');
 select ok((ck_rincian_cek_nota(jsonb_build_object('id',faktur))->>'contoh')::boolean,'Rincian menandai mode Contoh') from uji_nota;
+select throws_ok($$select pg_temp.putusan('setujui',null,' ')$$,'P0001',
+  'Isi alasan bila ada barang yang tidak bisa dicek ke nota atau total berbeda dari nota.',
+  'Harga PO memerlukan alasan saat total beda walau semua barang terbaca');
 select throws_ok($$select pg_temp.putusan('ubah',46000,null)$$,'P0001',
   'Isi alasan jika harga berbeda dari nota.','Alasan wajib untuk koreksi manual');
 select lives_ok($$select pg_temp.putusan('ubah',45000,null)$$,'Purchasing memilih harga nota');
@@ -98,7 +101,7 @@ begin
   update uji_nota set upaya=pg_temp.mulai(peran,faktur,true);
   return next ok((select upaya is not null from uji_nota),peran||' boleh baca ulang');
   perform pg_temp.hasil(upaya,45000,'Harga beda') from uji_nota;
-  perform pg_temp.putusan('setujui',null,null);
+  perform pg_temp.putusan('setujui',null,'Harga PO dikonfirmasi');
   return next is((select f.total::numeric from ck_faktur f,uji_nota u where f.id=u.faktur),200000::numeric,peran||' Setujui tidak mengubah harga');
 
   update uji_nota set faktur=(ck_simpan_faktur(payload||jsonb_build_object('foto_nota',array[pg_temp.foto()]))->>'id')::uuid;
@@ -117,6 +120,34 @@ reset role;
 select is((select count(*) from ck.faktur_cek_harga
   where keputusan='setujui' and perubahan->0->>'lama'='40000' and perubahan->0->>'baru'='40000'),
   3::bigint,'Setujui mencatat harga tetap per baris untuk ketiga peran');
+
+create function pg_temp.hasil_p14c6(upaya uuid, total numeric, tak_terbaca boolean) returns boolean
+language sql security definer set search_path='' as $$
+  select public.nota_selesai(jsonb_build_object('upaya',$1,'penyebab','berhasil',
+    'hasil',jsonb_build_object('total',$2,'baris','[]'::jsonb),
+    'kecocokan',jsonb_build_array(jsonb_build_object('id',l.id,'hargaNota',40000,'jumlahNota',5,'tidakTerbaca',$3))))
+  from ck.faktur_baca_nota n join ck.faktur_baris l on l.faktur_id=n.faktur_id where n.id=$1
+$$;
+set local role authenticated;
+select pg_temp.pakai('purchasing');
+update uji_nota set faktur=(ck_simpan_faktur(payload||jsonb_build_object('foto_nota',array[pg_temp.foto()]))->>'id')::uuid;
+update uji_nota set upaya=pg_temp.mulai('purchasing',faktur);
+select ok(pg_temp.hasil_p14c6(upaya,205000,false),'Total nota eksplisit disimpan') from uji_nota;
+select is((select status_bayar from ck_faktur where id=faktur),'perlu_cek','Total nota saja berbeda tetap membuka cek harga') from uji_nota;
+select throws_ok($$select pg_temp.putusan('ubah',40000,null)$$,'P0001',
+  'Isi alasan bila ada barang yang tidak bisa dicek ke nota atau total berbeda dari nota.',
+  'Penyesuaian yang sama dengan harga tiap baris tetap membutuhkan alasan jika total berbeda');
+select lives_ok($$select pg_temp.putusan('ubah',40000,'Total nota dikonfirmasi')$$,'Penyesuaian diterima dengan alasan');
+select throws_ok($$select pg_temp.putusan('ubah',40000,null)$$,'P0001',
+  'Isi alasan bila ada barang yang tidak bisa dicek ke nota atau total berbeda dari nota.',
+  'Simpan perubahan setelah siap bayar tetap memerlukan alasan');
+update uji_nota set faktur=(ck_simpan_faktur(payload||jsonb_build_object('foto_nota',array[pg_temp.foto()]))->>'id')::uuid;
+update uji_nota set upaya=pg_temp.mulai('purchasing',faktur);
+select ok(pg_temp.hasil_p14c6(upaya,200000,true),'Hasil tidak terbaca tersimpan') from uji_nota;
+select throws_ok($$select pg_temp.putusan('setujui',null,null)$$,'P0001',
+  'Isi alasan bila ada barang yang tidak bisa dicek ke nota atau total berbeda dari nota.',
+  'Total sama tetap memerlukan alasan jika ada barang tidak terbaca');
+reset role;
 
 create function pg_temp.hasil_p14y(upaya uuid, penyebab text) returns boolean
 language sql security definer set search_path='' as $$

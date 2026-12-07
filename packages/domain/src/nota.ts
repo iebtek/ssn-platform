@@ -140,3 +140,14 @@ export function progresBacaNota(jumlahFoto: number, detikBerjalan: number, rataP
 export function selisihHargaRupiah(harga: number | null, dasar: number | null, jumlah: number) {
   return harga === null || dasar === null ? null : (harga - dasar) * jumlah;
 }
+
+export function kondisiPerbandinganNota(totalNota: number | null, totalBayar: number | null,
+  jumlah: { tidakAda: number; tidakTerbaca: number; luar: number; satuanBeda: boolean }) {
+  const bedaTotal = totalNota === null || totalBayar === null ? null : Math.abs(totalNota - totalBayar);
+  const perluCek = jumlah.tidakAda > 0 || jumlah.tidakTerbaca > 0 || jumlah.luar > 0 || jumlah.satuanBeda;
+  return {
+    bedaTotal,
+    sesuaiNota: bedaTotal === 0 && !perluCek,
+    wajibAlasan: perluCek || (bedaTotal !== null && bedaTotal !== 0),
+  };
+}

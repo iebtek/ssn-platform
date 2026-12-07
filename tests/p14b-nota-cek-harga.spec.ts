@@ -151,6 +151,7 @@ test("P14v · contoh tetap memberi selisih dari harga PO lain dan Setujui memaka
   try {
     const pemeriksa = await context.newPage();
     await pemeriksa.goto(cekHarga + faktur.id);
+    await pemeriksa.getByLabel("Alasan", { exact: true }).fill("Harga PO dikonfirmasi ke pemasok.");
     await tombol(pemeriksa, "Pakai Harga PO").click();
     await expect(pemeriksa.getByText("Siap dibayar", { exact: true })).toBeVisible();
     await expect(pemeriksa.getByLabel("Penyesuaian Harga Satuan Pala Uji", { exact: true }).filter({ visible: true })).toHaveValue("45.000");
