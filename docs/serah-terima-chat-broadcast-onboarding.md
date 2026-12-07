@@ -59,3 +59,9 @@ Acuan: `docs/brief/P15b-hrd-broadcast-dokumen-onboarding.md`, `docs/modul/hrd/re
 - "Menggantikan" di popup Setujui wajib dipilih bila outlet punya nama di Perlu pengganti (nama atau "Bukan pengganti"); bila tidak ada, disembunyikan (4 A).
 - Popup Atur dokumen: bagian "Perubahan terbaru" hanya muncul untuk dokumen wajib yang berubah di Drive; mockup memuat dua versi.
 - Gambar acuan revisi: `docs/modul/hrd/referensi-onboarding-8des/5..10-revisi-mockup-v2-*.png`.
+
+### Revisi wording (Owner 8 Des, setelah putaran 3)
+- Angka Perlu pengganti = nama yang masih ada di daftar. Nama hilang dan angka berkurang saat karyawan baru disetujui sebagai pengganti atau HRD menandai tidak perlu. Ada layar contoh angka 0.
+- Tombol laptop jadi "Tandai tidak perlu" (HP tetap "Tidak perlu") supaya terbaca sebagai aksi, bukan status.
+- Teks popup Tandai tidak perlu pengganti dan teks bantu Menggantikan ditulis ulang. Syarat "kolom tidak muncul bila outlet tak punya nama di Perlu pengganti" pindah ke catatan mockup, bukan teks untuk pengguna.
+- Gambar acuan: `docs/modul/hrd/referensi-onboarding-8des/11-13-*.png`.
