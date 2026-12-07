@@ -105,7 +105,7 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
 - Model: **Claude Haiku** (Q8 A) lewat fungsi server Supabase. Kunci API dibuat Owner dan disimpan sebagai rahasia server, tidak pernah tampil di aplikasi.
 - Faktur dari PO: dibaca **setelah Final**, di belakang layar (Q6 B). Faktur tanpa PO: dibaca **saat foto diunggah di form** (Q16 A).
 - Yang dibaca per baris: nama barang, jumlah, satuan, harga satuan, subtotal; plus total nota. AI mencocokkan baris nota ke baris Faktur berdasarkan nama barang dan satuan.
-- Masuk **Perlu cek harga** bila: harga nota ≠ harga Faktur (selisih berapa pun), jumlah nota ≠ jumlah diterima (Q9), atau ada baris yang tidak bisa dicocokkan / tidak terbaca (Q10). Selain itu otomatis **Siap dibayar**.
+- Masuk **Perlu cek harga** bila: harga nota ≠ harga Faktur (selisih berapa pun), jumlah nota ≠ jumlah diterima (Q9), **total nota ≠ total Faktur walau harga dan jumlah per baris sudah sama** (Owner 7 Des), atau ada baris yang tidak bisa dicocokkan / tidak terbaca (Q10). Selain itu otomatis **Siap dibayar**.
 - Jumlah nota hanya informasi untuk Purchasing; **stok tetap mengikuti jumlah diterima Inventory**.
 - Hasil AI **kurang yakin** (tingkat yakin < 0,5, mis. tulisan tangan) tetap ditampilkan dengan label "AI kurang yakin, cek manual" dan Faktur selalu masuk **Perlu cek harga** (owner 5 Des, 2 A). Bila AI gagal membaca, layar menyebut penyebabnya (kunci belum dipasang, foto tidak bisa dibuka, AI gagal, tidak ada baris).
 - Hasil baca AI disimpan apa adanya (untuk jejak), terpisah dari harga Faktur yang berlaku.
@@ -115,6 +115,8 @@ Semua layar meniru komponen yang sudah ada (kartu ringkas, tabel daftar, bilah b
 - **Ubah harga**: Purchasing mengisi harga benar per baris (bawaan = harga nota AI), wajib alasan singkat bila berbeda dari harga nota. Status Siap dibayar.
 - **Harga modal dihitung ulang** mulai Faktur itu ke depan (rata-rata tertimbang, keputusan CK 124), memakai urutan Faktur Final yang sama. Produksi yang sudah tercatat memakai harga modal hasil hitung ulang untuk laporan berikutnya; angka yang sudah dicetak tidak diubah.
 - Faktur Perlu cek harga lebih dari **2 hari** ditandai merah "Lama" (Q17).
+- **Tampilan selisih (P14c-6, Owner 7 Des):** selisih nol disebut **sama dengan PO** atau **sama dengan Faktur**. Bila barang hilang atau tidak terbaca dan selisih rupiahnya nol atau belum diketahui, tampil **Perlu cek manual**. Pada total, tampil selisih dari nota, atau **sesuai nota** bila semua barang bisa dibandingkan dan total sama.
+- **Alasan wajib:** Pakai Harga PO/Faktur, Pakai Penyesuaian Harga, dan Simpan perubahan memerlukan Alasan bila ada barang yang tidak bisa dicocokkan, atau total bayar hasil tindakan itu berbeda dari total nota. Server menegakkan syarat ini, bersama syarat alasan sebelumnya. Faktur **Tanpa nota** mengikuti aturan yang sudah berlaku.
 
 ### 5.3 Termin dan jatuh tempo
 - Termin di data Supplier: **Tunai, 1 hari, 2 hari, 3 hari**; bawaan **1 hari** (Q21, praktik CK: rata-rata 1 hari, maks 3 hari).
