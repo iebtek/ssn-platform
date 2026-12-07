@@ -8,7 +8,7 @@
 
 ## Aturan chat 2
 1. Awali dengan `/pm-mulai`, lalu baca berkas ini.
-2. Bila semua agent terpakai: lanjutkan diskusi, mockup, dan brief; brief yang sudah di-ACC masuk `todo` di `papan.json` dan dijalankan begitu ada agent kosong.
+2. Bila semua agent terpakai: lanjutkan diskusi, mockup, dan brief; brief yang sudah di-ACC masuk `todo` di `papan.json` dan dijalankan begitu ada agent kosong. Isi `antre_sejak` (ISO, WIB) dan `chat` supaya tampil di antrian panel; hapus `antre_sejak` saat dijalankan. Yang antre duluan dapat duluan, kecuali Owner bilang "urgent" (`urgent: true`).
 3. Berkas bersama (`docs/STATUS.md`, `alat-pm/agents.json`, `papan.json`, `tugas-ok.json`): baca ulang tepat sebelum diubah, ubah hanya baris miliknya, jangan menimpa seluruh berkas.
 4. Git di folder utama: `git add` jalur eksplisit, commit, `git pull --rebase --autostash origin main`, lalu push. Gabung ke `main` satu per satu; tunggu CI main chat lain selesai.
 5. Selama P21a belum di `main`, jangan menyuruh agent mengubah `workspace-shell.tsx`, `workspaces.ts`, `apps/web/app/_hrd/**`, `outlet/**`. Diskusi, grill, dan mockup boleh langsung.
