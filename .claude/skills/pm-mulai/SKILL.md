@@ -54,3 +54,4 @@ Akhiri dengan "Balas dengan nomor dan huruf, mis. 1 A, 2 B", daftar pertanyaan, 
 
 
 **Pemantauan (Owner 7 Des, grill):** (1) pemantau agent/CI hanya lewat `run_in_background` langsung, tanpa `&`/`nohup`; (2) selain itu pasang pemeriksa mandiri CronCreate tiap 30 mnt (tidak bergantung notifikasi; Owner 7 Des memilih 30 mnt untuk hemat token), lapor bila ada perubahan, bila tidak ada cukup satu baris 'masih menunggu', dihapus saat semua selesai dan Owner sudah dilapori; (3) tiap laporan diakhiri tabel C#1/C#2/C#3, CI berjalan, langkah berikutnya, yang ditunggu dari Owner; (4) tulis jam cek ke /tmp/ssn-pantau/pm-cek.txt untuk panel. Cron hanya hidup selama sesi terbuka.
+- Dua chat PM (Owner 8 Des): bila ada `docs/serah-terima-chat-*.md` yang masih berlaku, pegang hanya topik dan agent bagian chat ini; berkas bersama dibaca ulang sebelum diubah, hanya baris sendiri; `git pull --rebase` sebelum commit. Rincian di `CLAUDE.md` bagian "Dua chat PM".
