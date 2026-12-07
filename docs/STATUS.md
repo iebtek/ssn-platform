@@ -1,5 +1,17 @@
 # STATUS — SSN Platform
 
+> **C#2 tertahan:** 4 akun Codex di magpie kedaluwarsa, sisanya habis jatah. Perbaikan CI P14c-6 belum di-commit (`.worktrees/p4`, tests/p14z-cek-harga.spec.ts). Coba sambung lagi ±18.50 atau setelah Owner login ulang.
+>
+> **CI P14c-6 `47787773053` merah** (1 tes: p14z-cek-harga:213). C#2 dilanjutkan.
+>
+> **P14c-5 diperbaiki `1cff708`** (detail Faktur/form dari PO tidak lagi menunggu daftar lengkap), CI ulang `47792361220`. Cek saat uji: setelah Kembali dari detail, daftar tampil utuh.
+>
+> **P18 digabung** (CI `47786896914` hijau). C#1 siaga.
+>
+> **CI P14c-5 `47779046619` merah** (3 tes chromium-1280: p14c-1, p14z, p7f). C#3 dilanjutkan; tes Wallet TES tertunda sampai hijau dan digabung.
+>
+> **P14c-6 selesai `e27b8fc`**, CI `47787773053` berjalan, menunggu uji Owner di pratinjau. Terbuka: (1) keputusan Owner soal total nota beda → Perlu cek harga (belum ada di PRD §5.2), (2) PRD §5.1–5.2 ditulis PM setelah itu, (3) BUG-7 tabel Barang di nota di HP.
+>
 > **7 Des sore:** BUG-6 digabung (`f230b72`, CI `47780450443` hijau, OK Owner). P14c-5 (membawa P14c-4/BUG-2..5) menunggu CI `47779046619`. P14c-6 (kata di Cek harga, mockup v4 di-ACC) dikerjakan C#2. P18 (kartu papan) selesai `d85b9a3`, tinjauan PM lulus, menunggu CI `47786896914`; C#1 siaga.
 >
 > **Keputusan owner 29 Nov: LIVE fase 1 + fase 2 sekaligus** (fase 1 sendirian membuat saldo bahan salah karena pemakaian masak belum tercatat). Urutan: owner cek prototipe fase 2 di Staging → PM rancang database fase 2 → 3 agent sambung database → uji tim CK fase 1+2 (langkah 17) → rilis. Target ±2–4 hari kerja, bergantung jeda tinjauan.
