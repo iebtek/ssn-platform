@@ -649,10 +649,12 @@ def tugas_prod():
         return {}
 
 
-def tautan(teks, path):
+def tautan(teks, path, *, web=False):
     """Teks yang bisa di-Cmd+klik di Terminal (OSC 8) untuk membuka berkas."""
     from urllib.parse import quote
-    return f"\033]8;;file://{quote(path)}\033\\{TAUTAN}{teks}{R}\033]8;;\033\\"
+    alamat = path if web else "file://" + quote(path)
+    gaya = BIRU + "\033[4m" if web else TAUTAN
+    return f"\033]8;;{alamat}\033\\{gaya}{teks}{R}\033]8;;\033\\"
 
 
 def daftar_brief():
@@ -740,6 +742,11 @@ def bungkus_warna(baris, w):
     return [warna + x + (R if warna else "") for x in isi[:3]]
 
 
+def commit_gabung(kode, log):
+    pola = r"^Gabung\b.*(?<![\w-])" + re.escape(kode) + r"(?![\w-])"
+    return next((sha for sha, judul in log if re.search(pola, judul, re.I)), None)
+
+
 def status_tugas(t, agen, runner_kerja, biasa, W=80, *, ok=(), prod=None, lokal=None):
     """Tahap, keterangan, agent, dan data giliran untuk panel dan papan.
 
@@ -752,8 +759,7 @@ def status_tugas(t, agen, runner_kerja, biasa, W=80, *, ok=(), prod=None, lokal=
     jeda = 5 if lokal is not None else 30
     kepala = sekali("rev:" + cab, jeda, lambda: sh("git", "-C", REPO, "rev-parse", "-q", "--verify", "origin/" + cab))
     log = lokal["log"] if lokal is not None else log_main()
-    pola_gabung = r"^Gabung\b.*(?<![\w-])" + re.escape(t["kode"]) + r"(?![\w-])"
-    gabung = next((sha for sha, s in log if re.search(pola_gabung, s, re.I)), None)
+    gabung = commit_gabung(t["kode"], log)
     nama_a = a["agent"] if a else "–"
     st = {}
     ket = None
@@ -890,21 +896,252 @@ def tanda_cek_pm(kini):
     return f"{warna}PM cek {jam} ⚠ sudah {math.ceil(detik / 60)} mnt{R}"
 
 
+LEBAR_PENUH = 150
+CHAT = "\033[48;2;76;55;105;38;2;234;220;255m"
+
+
+def teks_panel(nilai):
+    return " ".join("".join(c if c.isprintable() else " " for c in nilai).split()) if isinstance(nilai, str) else ""
+
+
+def pasangan(kiri, kanan, W):
+    if not kanan:
+        return pas(kiri, W)
+    return pas(kiri, W - lebar(kanan) - 1) + " " + kanan
+
+
+def kotak(judul, isi, W, tinggi, ekor="", warna=D):
+    kepala = f"{warna}┌─ {R}{B}{judul}{R}{warna} "
+    kepala += "─" * (W - lebar(kepala) - lebar(ekor) - 1)
+    awal = kepala + ekor + f"{warna}┐{R}"
+    badan = [f"{warna}│ {R}{pas(baris, W - 4)}{warna} │{R}" for baris in isi + [""] * (tinggi - len(isi))]
+    return [awal, *badan, f"{warna}└{'─' * (W - 2)}┘{R}"]
+
+
+def berdampingan(*kolom):
+    return [" ".join(baris) for baris in zip(*kolom)]
+
+
+def lebar_kolom(W, jumlah):
+    bagian, sisa = divmod(W - jumlah + 1, jumlah)
+    return [bagian + (i < sisa) for i in range(jumlah)]
+
+
+def label_chat(chat, W):
+    chat = teks_panel(chat)
+    return f"{CHAT} {pas(chat, W).rstrip()} {R}" if chat else ""
+
+
+def daftar_papan(papan, kunci):
+    data = papan.get(kunci)
+    return [d for d in data if isinstance(d, dict) and teks_panel(d.get("kode"))] if isinstance(data, list) else []
+
+
+def antrean_agent(todo, aktif, ok):
+    antre = []
+    for t in todo:
+        if t["kode"].lower() in aktif | ok or not isinstance(t.get("antre_sejak"), str):
+            continue
+        try:
+            sejak = waktu(t["antre_sejak"])
+        except ValueError:
+            continue
+        if sejak.tzinfo is None:
+            sejak = sejak.replace(tzinfo=WIB)
+        antre.append((t, sejak.timestamp()))
+    return sorted(antre, key=lambda x: (x[0].get("urgent") is not True, x[1]))
+
+
+def umur_antre(sejak, kini):
+    menit = int(max(0, kini.timestamp() - sejak)) // 60
+    return durasi(menit * 60) if menit >= 60 else f"{menit} mnt"
+
+
+def kotak_agent(nama, tugas, a, keadaan_agent, agen, kerja, biasa, ok, prod, W):
+    ruang = W - 4
+    k = keadaan_agent.get(nama, {})
+    status, kode, _ = status_agent(k) if k else (f"{D}○ Idle{R}", "baru", None)
+    if kode == "kerja":
+        status = f"{KUNING}● working{R}"
+    chat = label_chat(a.get("chat"), min(20, ruang // 3))
+    isi = [pasangan(status, chat, ruang), ""]
+    if tugas:
+        judul = textwrap.wrap(teks_panel(tugas["kode"] + " " + tugas["judul"]), ruang)
+        nama_tugas = [pas(baris, ruang).rstrip() for baris in (judul[:1] + [" ".join(judul[1:])])]
+        if tugas.get("path"):
+            nama_tugas = [tautan(baris, tugas["path"]) for baris in nama_tugas if baris]
+        isi += (nama_tugas + [""])[:2] + [""]
+        tahap_tugas, kegiatan, _, _ = status_tugas(tugas, agen, kerja, biasa, ruang, ok=ok, prod=prod)
+        tahap_tugas = tahap_tugas.replace("Agent", "Agt").replace("Push", "Psh")
+        isi += ["  ".join(tahap_tugas.split()), ""]
+        ringkas = kegiatan.splitlines()
+        if len(ringkas) > 3:
+            ringkas = [ringkas[0], *ringkas[-2:]]
+        isi += ringkas
+    else:
+        isi += [f"{D}No open task{R}"]
+    model = teks_panel(k.get("model"))
+    effort = teks_panel(k.get("effort"))
+    info = model + ("·" + ({"low": "L", "medium": "M", "high": "H"}.get(effort, effort)) if model and effort else "")
+    ekor = f" {pas(info, 26).rstrip()} " if info else ""
+    return kotak(nama, isi, W, 10, ekor)
+
+
+def ci_penuh(W, snapshot, biasa, kini):
+    runners, kerja, antre, selesai = snapshot
+    riwayat = ci_main()
+    if riwayat:
+        run = riwayat[0]
+        status = simbol_run(run)
+        aktif = "queued" if run["status"] in ANTRE else "running"
+        tanda = {"✅": f"{HIJAU}✓ passed", "❌": f"{MERAH}✗ failed", "⏳": f"{KUNING}◐ {aktif}"}[status]
+        out = [f"main      {tanda}{R} {D}{run['headSha'][:7]}{R}"]
+    else:
+        out = [f"main      {D}○ none{R}"]
+    laptop = sorted((r for r in runners if any(l["name"] == "ssn" for l in r.get("labels", []))),
+                    key=lambda r: r["name"])
+    aktif, menit = gh_limpah()
+    hosted = min((j for j in kerja.values() if j.get("hosted") and j["job"] != "pilih-runner" and j["alur"] == "CI"),
+                 key=lambda j: (j["job"] != "check", j["mulai"]), default=None)
+
+    for i in range(3):
+        runner = laptop[i] if i < min(2, len(laptop)) else {}
+        if i == 2:
+            job = hosted
+            keterangan = ("GitHub, " + (str(menit) if menit is not None else "?") + f"/{GH_BATAS} menit bulan ini"
+                          if aktif else "GitHub")
+            diam = (f"{MERAH}! limit{R}" if aktif and menit is not None and menit >= GH_BATAS else
+                    f"{D}○ standby{R}" if aktif else f"{D}– off{R}")
+        else:
+            job = kerja.get(runner.get("name"))
+            keterangan = ""
+            diam = f"{D}○ idle{R}" if runner.get("status") == "online" else f"{MERAH}✖ down{R}"
+        nama = f"Runner {i + 1}"
+        if job:
+            kode = teks_panel(job["cabang"]).removeprefix("codex/")
+            persen, _ = progres_ci(job, biasa)
+            n = min(40, W // 2)
+            penuh = round(n * persen / 100)
+            bar = f"{KUNING}{'█' * penuh}{R}{D}{'░' * (n - penuh)}{R}"
+            out.append(f"{nama:<10}{KUNING}● {pas(kode, 14)}{R} {bar} {KUNING}{persen:3.0f}%{R}")
+            langkah = langkah_runner(job, W - 10)[0]
+            out.append(pasangan(" " * 10 + langkah, D + keterangan + R if keterangan else "", W))
+        else:
+            out.append(pasangan(f"{nama:<10}{diam}", D + keterangan + R if keterangan else "", W))
+
+    antre = sorted((t for t in antre if t[1] in ("CI", "Migrasi ssn-staging")), key=lambda t: t[2])
+    if antre:
+        out += [D + "─" * W + R, pasangan(B + "CI QUEUE" + R, KUNING + f"{len(antre)} waiting" + R, W)]
+        for i, (cabang, alur, sejak) in enumerate(antre[:4], 1):
+            jenis = "migrasi Staging" if alur == "Migrasi ssn-staging" else "tes sesudah gabung" if cabang == "main" else "tes cabang"
+            out.append(pasangan(f"{i}  {pas(teks_panel(cabang).removeprefix('codex/'), 23)} {D}{jenis}{R}",
+                                D + umur_antre(sejak, kini) + R, W))
+        if len(antre) > 4:
+            out.append(kecil_penuh(f"+{len(antre) - 4} more"))
+    hasil = [f"{HIJAU + '✓' if r['conclusion'] == 'success' else MERAH + '✗'}{R} "
+             + pas(teks_panel(r["headBranch"]).removeprefix("codex/"), 18).rstrip() for r in selesai[:3]]
+    out += [D + "─" * W + R, kecil_penuh("Terakhir  ") + ("   ".join(hasil) or kecil_penuh("—"))]
+    return out
+
+
+def kecil_penuh(teks):
+    return D + teks + R
+
+
+def giliran_owner(brief, agen, ok, prod):
+    log = log_main()
+    main = ci_main()
+    migrasi = [r for r in migrasi_staging() if r["status"] == "completed" and r["conclusion"] == "success"]
+    hasil = []
+    for t in brief:
+        kode = t["kode"]
+        if kode.lower() in ok or kode.lower() in prod:
+            continue
+        gabung = commit_gabung(kode, log)
+        if not gabung:
+            continue
+        run = ci_main_gabungan(gabung, main)
+        if not run or simbol_run(run) != "✅" or not any(leluhur(gabung, r["headSha"]) for r in migrasi):
+            continue
+        cabang = agen.get(kode, {}).get("cabang", "codex/" + kode.lower()).casefold()
+        if re.fullmatch(r"codex/[a-z0-9][a-z0-9-]*", cabang):
+            url = "https://" + cabang.replace("/", "-") + "-stag.sngroup.workers.dev"
+            hasil.append((kode, url))
+    return hasil
+
+
+def render_penuh(W, kini, papan, n_todo, n_blok, agen, keadaan_agent, brief, ok, prod, snapshot, biasa):
+    out = [pasangan(B + "SSN PLATFORM · PANTAU" + R, tanda_cek_pm(kini) + f"   {D}{kini:%H:%M:%S}{R}", W), ""]
+    per_agent = {a["agent"]: (kode, a) for kode, a in agen.items()}
+    tugas = {t["kode"]: t for t in brief}
+    kotak_atas = []
+    for i, lebar_agent in enumerate(lebar_kolom(W, 3), 1):
+        nama = f"C#{i}"
+        kode, a = per_agent.get(nama, ("", {}))
+        t = tugas.get(kode) or (dict(kode=kode, judul=teks_panel(a.get("judul"))) if kode else None)
+        kotak_atas.append(kotak_agent(nama, t, a, keadaan_agent, agen, snapshot[1], biasa,
+                                      ok, prod, lebar_agent))
+    out += berdampingan(*kotak_atas) + [""]
+    kiri, kanan = lebar_kolom(W, 2)
+    antre = antrean_agent(daftar_papan(papan, "todo"), {k.lower() for k in agen}, ok)
+    baris = []
+    for i, (t, sejak) in enumerate(antre[:4], 1):
+        umur = kecil_penuh(umur_antre(sejak, kini))
+        chat = label_chat(t.get("chat"), 18)
+        ekor = (chat + "  " if chat else "") + umur
+        tanda = f"{ORANYE}!{R}" if t.get("urgent") is True else " "
+        baris.append(pasangan(f"{i}{tanda} {pas(teks_panel(t['kode']), 11)} {teks_panel(t.get('judul'))}", ekor, kiri - 4))
+    if len(antre) > 4:
+        baris.append(kecil_penuh(f"+{len(antre) - 4} more"))
+    baris += ["", kecil_penuh("Nomor 1 jalan begitu ada agent kosong.")] if antre else [kecil_penuh("Empty")]
+    ci = ci_penuh(kanan - 4, snapshot, biasa, kini)
+    tinggi = max(len(baris), len(ci))
+    out += berdampingan(kotak("AGENT QUEUE", baris, kiri, tinggi, f" {len(antre)} waiting "),
+                        kotak("CI (automated tests)", ci, kanan, tinggi)) + [""]
+
+    owner = giliran_owner(brief, agen, ok, prod)
+    isi_papan = [f"To Do      {B}{n_todo}{R}", f"Blocked    {B}{n_blok}{R}",
+                 f"Staging    {B}{len(ok - prod.keys())}{R}  {D}menunggu rilis Prod{R}"]
+    if owner:
+        baris_owner = []
+        for kode, url in owner[:4]:
+            judul = f"{ORANYE}◐{R} {pas(kode, 11)} "
+            ruang = kiri - 4 - lebar(judul)
+            taut = pas(url, min(lebar(url), ruang - 5)).rstrip()
+            pesan = pas("Coba pratinjau di HP", ruang - lebar(taut) - 1)
+            baris_owner.append(judul + pesan + " " + tautan(taut, url, web=True))
+        if len(owner) > 4:
+            baris_owner.append(kecil_penuh(f"+{len(owner) - 4} more"))
+        tinggi = max(len(baris_owner), len(isi_papan))
+        out += berdampingan(kotak("GILIRAN KAMU", baris_owner, kiri, tinggi, warna=ORANYE),
+                            kotak("PAPAN", isi_papan, kanan, tinggi))
+    else:
+        out += kotak("PAPAN", isi_papan, W, len(isi_papan))
+    out += ["", pasangan(f"{HIJAU}✓{R} done  {KUNING}◐{R} running  {ORANYE}◐{R} you  {MERAH}✗{R} failed  ○ not yet",
+                         f"{D}Every {JEDA}s · Cmd+click judul = brief{R}", W)]
+    return "\n".join(out)
+
+
 def tampil():
     try:
         with open(DAFTAR) as f:
             daftar = json.load(f)
     except (OSError, ValueError):
         daftar = []
-    W = max(24, min(100, shutil.get_terminal_size((80, 24)).columns - 1))
+    daftar = [a for a in daftar if isinstance(a, dict) and all(
+        isinstance(a.get(k), str) for k in ("agent", "brief", "cabang")
+    )] if isinstance(daftar, list) else []
+    lebar_terminal = shutil.get_terminal_size((80, 24)).columns
+    W = max(24, min(100, lebar_terminal - 1))
     garis = D + "─" * W + R
     kini = datetime.now(WIB)
     jam = f"{kini:%H:%M:%S}"
     agen = {}
+    daftar_tugas = daftar_brief()
     for a in daftar:
         cab = cabang_agent(a)
         kode = re.sub(r"^codex/", "", cab)
-        agen[next((b["kode"] for b in daftar_brief() if b["kode"].lower() == kode), a["brief"])] = dict(a, cabang=cab)
+        agen[next((b["kode"] for b in daftar_tugas if b["kode"].lower() == kode.lower()), a["brief"])] = dict(a, cabang=cab)
     runners, kerja, antre, selesai = ci_laptop() or ([], {}, [], [])
     durasi_biasa = [x for x in (lama_kerja(r["databaseId"]) for r in selesai) if x and x > 120]
     biasa = sorted(durasi_biasa)[len(durasi_biasa) // 2] if durasi_biasa else 1800
@@ -913,14 +1150,9 @@ def tampil():
     ok = {kode.lower() for kode in tugas_ok()}
     prod = tugas_prod()
     aktif = {kode.lower() for kode in agen}
-    daftar_tugas = daftar_brief()
     terbuka = [t for t in daftar_tugas if t["kode"].lower() not in ok]
     disetujui_aktif = [
         t for t in daftar_tugas if t["kode"].lower() in ok and t["kode"].lower() in aktif
-    ]
-    menunggu_prod = [
-        t for t in daftar_tugas if t["kode"].lower() in ok and t["kode"].lower() not in aktif
-        and t["kode"].lower() in prod and prod[t["kode"].lower()].get("dites") is not True
     ]
     # Aturan WIP (Owner 7 Des): hanya tugas yang sedang dikerjakan agent (maks 3).
     # Tugas yang sudah Done (Prod dan dites) tidak dianggap ongoing walau worktree agent masih di cabangnya.
@@ -929,23 +1161,28 @@ def tampil():
     try:
         with open(PAPAN) as f:
             pj = json.load(f)
-        n_todo = len([x for x in pj.get("todo", []) if x["kode"].lower() not in aktif and x["kode"].lower() not in ok])
-        n_blok = len(pj.get("blocked", []))
     except (OSError, ValueError):
-        n_todo = n_blok = 0
+        pj = {}
+    pj = pj if isinstance(pj, dict) else {}
+    n_todo = sum(x["kode"].lower() not in aktif | ok for x in daftar_papan(pj, "todo"))
+    n_blok = len(daftar_papan(pj, "blocked"))
     kode_terbuka = {t["kode"].lower(): t["kode"] for t in terbuka}
     out = [B + "AGENTS" + R + " " * (W - 6 - len(jam)) + D + jam + R]
     out.append(pemisah)
-    status_papan = {}
+    status_papan, keadaan_agent = {}, {}
     for a in daftar:
         path = berkas_sesi(a["sesi"]) if a.get("sesi") else None
         k = keadaan(path) if path else {}
+        keadaan_agent[a["agent"]] = k
         cab = cabang_agent(a).removeprefix("codex/").lower()
         out.append(baris_agent(a["agent"], k, kode_terbuka.get(cab), W))
         if k:
             status_papan[a["agent"]] = dict(cabang=cab, status=status_agent(k)[1],
                                            mulai=waktu(k["mulai"]).timestamp() if k["mulai"] else None)
     simpan_status_agent_papan(dict(waktu=time.time(), agents=status_papan))
+    if lebar_terminal >= LEBAR_PENUH:
+        return render_penuh(lebar_terminal - 1, kini, pj, n_todo, n_blok, agen, keadaan_agent,
+                            daftar_tugas, ok, prod, (runners, kerja, antre, selesai), biasa)
     out += bungkus_warna(tanda_cek_pm(kini), W)
     out += [garis, "", B + "CI" + R]
     out += bagian_ci(W, True, biasa, ringkas=True, agen={a["agent"]: a for a in daftar})[1:]
