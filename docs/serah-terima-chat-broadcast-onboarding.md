@@ -36,3 +36,10 @@ Acuan: `docs/brief/P15b-hrd-broadcast-dokumen-onboarding.md`, `docs/modul/hrd/re
 - Karyawan **tidak** punya Onboarding (1 B). TTD SPK tidak otomatis hilang; usulan pintu baru: pengingat di Beranda (menunggu konfirmasi).
 - HRD melihat dan **mencentang dari detail karyawan** (2 A). Langkah baca tanpa dokumen tetap menunggu + peringatan HRD (3 A). Akun robot Google disiapkan setelah revisi tampilan (4 A).
 - Mockup menunggu ACC: `docs/modul/hrd/referensi-mockup/mockup-onboarding-komunikasi.html`.
+
+## Grill Onboarding putaran 1 (Owner 8 Des)
+- Menu HRD › Onboarding dihapus; diganti kartu ringkasan bertab (pola kartu Faktur Pembelian) di atas daftar Data Karyawan (1 A). Tab: Onboarding berjalan + karyawan keluar (2 Ya). Acuan gambar: `docs/modul/hrd/referensi-onboarding-8des/`.
+- Tab keluar: tanggal keluar 30 hari ke depan, dibedakan antara yang akan keluar dan sudah keluar; nama tab bukan "Akan keluar" (3 A, wording menunggu).
+- "Berlaku untuk" tetap ada supaya bisa dibedakan outlet atau CK (4 B).
+- TTD SPK tetap di aplikasi lewat pengingat Beranda (5). Centang langkah tatap muka: HRD, Owner, Manager dari detail karyawan; Onboarding Tim SPV dihapus (6 A + Manager). Centang bisa dibatalkan, tercatat di Riwayat (7).
+- Template SPK pindah ke Dokumen (keputusan PM).
