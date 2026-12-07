@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **8 Des (chat Broadcast): mockup Onboarding & Komunikasi di-ACC Owner (1 A, 2 A).** Brief `docs/brief/P22-hrd-onboarding-komunikasi.md` antre di papan, dijalankan setelah P21a+P21b masuk `main`. Menunggu Owner: tanggal mulai Perlu pengganti.
+
 > **8 Des: CI gabungan P21a+P21b `47899266960` merah:** `tests/p14z-bilah-penjaga.spec.ts` (bilah aksi `/outlet/data-diri/` tidak tampil, konsisten). P8b webkit sekali flaky. C#3 dilanjutkan di `codex/p21b`. Belum digabung.
 
 > **8 Des: P21e selesai:** CI `47901083550` hijau, digabung ke `main` (`b592e77`). Kotak ONGOING TASK tampil di panel layar penuh. Ditandai Done (alat). C#1 kembali Siaga.
