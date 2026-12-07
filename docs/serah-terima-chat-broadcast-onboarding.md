@@ -50,3 +50,12 @@ Acuan: `docs/brief/P15b-hrd-broadcast-dokumen-onboarding.md`, `docs/modul/hrd/re
 - Dokumen onboarding mengikuti "Berlaku untuk": Peraturan SN untuk semua, SOP sesuai kelompok (4 A). Pilihan "Berlaku untuk" jadi Semua · Team Outlet · Central Kitchen (5 A).
 - Batal centang: HRD, Owner, Manager (6). Kartu ringkasan tampil untuk semua yang punya akses menu Data Karyawan (7).
 - Mockup diperbarui, menunggu ACC: `docs/modul/hrd/referensi-mockup/mockup-onboarding-komunikasi.html`.
+
+## Grill Onboarding putaran 3 (Owner 8 Des)
+- Data Perlu pengganti berasal dari tombol Resign di detail karyawan (`tanggal_keluar` boleh tanggal mendatang).
+- Tombol "Tidak perlu pengganti" tetap ada: keputusan HRD, tercatat di Riwayat; nama tidak hilang otomatis (1 A).
+- Onboarding selesai 7/7: kartu turun ke paling bawah detail jadi satu baris "Onboarding selesai · tgl" + tombol Lihat langkah (2 A).
+- Batalkan centang: tombol ikon putar balik (keterangan saat disorot) + popup konfirmasi; onboarding kembali Berjalan (3 Ya).
+- "Menggantikan" di popup Setujui wajib dipilih bila outlet punya nama di Perlu pengganti (nama atau "Bukan pengganti"); bila tidak ada, disembunyikan (4 A).
+- Popup Atur dokumen: bagian "Perubahan terbaru" hanya muncul untuk dokumen wajib yang berubah di Drive; mockup memuat dua versi.
+- Gambar acuan revisi: `docs/modul/hrd/referensi-onboarding-8des/5..10-revisi-mockup-v2-*.png`.
