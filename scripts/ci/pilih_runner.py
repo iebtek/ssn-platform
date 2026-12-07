@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 import json
 import math
 import os
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -85,6 +86,12 @@ def antrean_laptop(get, repo, run_id):
     return len(run_laptop["queued"]), len(run_laptop["in_progress"]), len(hosted)
 
 
+def galat_api(bagian, error):
+    # Hanya kategori aman, tanpa mencetak respons, header, atau isi exception.
+    status = f"HTTP {error.code}" if isinstance(error, HTTPError) else type(error).__name__
+    return f"API {bagian}, {status}"
+
+
 def pilih_runner(get, repository, run_id, ci_runner, sekarang, cadangan_di_github=False):
     if ci_runner == "github":
         return "github", ["Pemaksaan Ubuntu lewat CI_RUNNER.", "Menit Actions bulan ini: tidak diperiksa (override)."]
@@ -92,8 +99,8 @@ def pilih_runner(get, repository, run_id, ci_runner, sekarang, cadangan_di_githu
     repo = f"/repos/{repository}"
     try:
         menit = menit_actions(get, owner, sekarang)
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError):
-        return "laptop", ["Menit Actions bulan ini: tidak tersedia (API billing)."]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError) as error:
+        return "laptop", ["Menit Actions bulan ini: tidak tersedia (" + galat_api("billing", error) + ")."]
     ringkasan = [f"Menit Actions bulan ini (UTC): {menit:g} / {BATAS_MENIT}."]
     if menit >= BATAS_MENIT:
         return "laptop", ringkasan + ["Batas menit tercapai."]
@@ -105,8 +112,8 @@ def pilih_runner(get, repository, run_id, ci_runner, sekarang, cadangan_di_githu
                     raise ValueError("Status runner tidak valid")
                 kosong += runner["status"] == "online" and not runner["busy"]
         antre, jalan, hosted = antrean_laptop(get, repo, run_id)
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        return "laptop", ringkasan + ["API runner atau antrean tidak tersedia."]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        return "laptop", ringkasan + ["Tidak tersedia: " + galat_api("runner/antrean", error) + "."]
     ringkasan.append(f"Laptop tersedia: {kosong}. Run CI/Migrasi antre: {antre}, jalan: {jalan}.")
     if kosong and not antre:
         return "laptop", ringkasan
@@ -129,7 +136,9 @@ if __name__ == "__main__":
     else:
         runner = "laptop"
         ringkasan = ["Menit Actions bulan ini: tidak tersedia (RUNNER_STATUS_TOKEN belum dipasang)."]
+    catatan = "\n".join([f"Runner: {runner}", *ringkasan])
+    print(catatan)
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-        print("### Pilihan runner CI", "", f"**Runner: {runner}**", "", *ringkasan, sep="\n", file=summary)
+        print("### Pilihan runner CI", "", catatan, sep="\n\n", file=summary)
     with open(os.environ["GITHUB_OUTPUT"], "a") as output:
         print(f"runner={runner}", file=output)

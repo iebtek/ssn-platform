@@ -47,8 +47,9 @@ jobs:
     needs: pilih-runner
     # Tetap jalan bila pemilih dilewati atau gagal sebelum menghasilkan pilihan.
     if: ${{ !cancelled() }}
-    # CI penuh normal selesai sekitar 21 menit; hentikan tes yang menggantung.
-    timeout-minutes: 35
+    # Laptop menjalankan tiga profil dalam satu job. Sisakan waktu untuk setup,
+    # suite 45 menit, tes alamat kosong, dan cleanup. Batas hosted tetap 35 menit.
+    timeout-minutes: ${{ (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && 35 || 55 }}
     outputs:
       backup: ${{ steps.scope.outputs.backup }}
       web: ${{ steps.scope.outputs.web }}

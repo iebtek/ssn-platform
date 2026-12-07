@@ -1,0 +1,28 @@
+# DEV P17c — Cadangan waktu CI laptop
+
+## Pengukuran sebelum perubahan
+
+Waktu memakai UTC. Durasi browser pada tabel mencakup persiapan Edge pada awal langkah.
+
+| Run | Antre check | Setup sebelum browser | Browser | Worker dan hasil |
+|---|---:|---:|---:|---|
+| [47766202749 main, bfd5db8](https://github.com/iebtek/ssn-platform/actions/runs/47766202749/job/146451841996) | 5 d | 4 m 02 d, termasuk 2 m 09 d instalasi pnpm | 31 m 11 d sebelum diputus | 1.159 kasus, 2 worker, load 17,80 saat mulai, 8 CPU, runner laptop pertama. Anotasi GitHub mencatat batas 35 menit. |
+| [47697774289 P14c-2](https://github.com/iebtek/ssn-platform/actions/runs/47697774289/job/146234619943) | 5 d | 2 m 02 d | 36 m 24 d (reporter 36,3 m) | 1.126 kasus, 2 worker, load 10,85 saat mulai, 8 CPU, runner laptop pertama. Suite berakhir dengan 14 gagal, 1 lulus saat retry, 85 dilewati dan 1.026 lulus. |
+| [47711256972 main, sebelum P14c-3](https://github.com/iebtek/ssn-platform/actions/runs/47711256972/job/146277209667) | 2 m 57 d | 5 m | 23,5 m menurut reporter | 1.129 kasus, 2 worker, load 15,22 saat mulai, 8 CPU, runner laptop kedua. 1.045 lulus dan 84 dilewati. Check hijau 29 m 02 d. |
+
+- Log `main` pada baris 1357–1358 mencatat jumlah kasus dan worker. Dari progres sampai baris 1585, sempat tercetak 1.110 hasil akhir: 1.009 sesuai ekspektasi, 91 dilewati, 4 lulus saat retry, dan 6 gagal final, serta 10 percobaan yang akan diulang. Pembatalan memotong pencetakan daftar tes terlama dan rincian enam kegagalan. Tambahan waktu dapat mengembalikan hasil lengkap. Kegagalan tes tetap membuat CI merah.
+- Tes paling mahal pada run P14c-2 (baris 2300–2309) adalah bilah Pembayaran Supplier di dua Chromium dan alur Hapus/Void/Final Faktur di ketiga profil. Masing-masing sekitar 240 detik dari dua percobaan yang menyentuh tenggat 120 detik. Lima kasus itu menyumbang ±20 menit kerja worker, meskipun sebagian berjalan serentak. Tes terlama berikutnya Stok WebKit 40,40 detik dan skenario pemulihan setelah dua permintaan 15 detik sebesar 30,80 detik. Run `main` hijau sebelumnya hanya mencatat puncak 30,77 detik pada skenario pemulihan itu. Hasil P14c-2 dipakai sebagai pembanding durasi nyata, bukan sebagai diagnosis enam kegagalan terbaru.
+- Jumlah kasus di `main` bertambah 30 dari 1.129 sebelum P14c-3 menjadi 1.159 pada `bfd5db8` (+2,7%). Daftar lokal sesudah perubahan masih 394 Chromium 360, 384 Chromium 1280, 381 WebKit 360. Dua spec P14c-3 menyumbang 18 dan 12 kasus. Suite run P14c-2 berbeda basis cabang, 1.126 kasus. Pertambahan kasus lebih kecil daripada selisih waktu antara run bersih dan run dengan retry.
+- Playwright memilih 2 worker saat load mencapai jumlah CPU. Pada awal tes utama 17,80 ≥ 8. Saat run hijau 15,22 pun memakai 2 worker, jadi jumlah worker saja belum menjelaskan selisih. Migrasi Staging 47766202475 beririsan sampai 06.50.11, ada run cabang singkat sekitar 06.54, dan check 47768356343 pada runner laptop kedua beririsan sejak 07.00.57. Besarnya pengaruh agent lokal, CPU, memori atau I/O tidak terukur dari log.
+
+## Perubahan dan angka sesudah
+
+Batas job `check` khusus laptop naik dari **35 ke 55 menit**. Batas suite utama laptop **45 menit** memberi ruang di job untuk setup, tiga tes alamat kosong, dan penutupan Supabase. Perkiraan berdasarkan suite lambat yang terukur (36 m 24 d) dan setup 4–5 menit adalah ±42 menit dengan tes tambahan dan cleanup. Batas suite punya sekitar 8,5 menit ruang atas contoh itu. Pemisahan runner, daftar kasus, timeout per kasus, jumlah worker, retry, pemeriksaan database, dan bukti cadangan tetap. Laptop kini mencatat nama, status, dan durasi percobaan ≥30 detik atau timeout sebelum suite selesai.
+
+Job `check` hosted tetap 35 menit. Job Chromium 1280, tiga shard WebKit, dan laporan mempertahankan batas lama. Cadangan hitungan pemilih tetap 147 menit per run hosted. Setelah perubahan, pemanggilan lokal membuktikan 45 menit hanya masuk ke suite laptop dan batas shard WebKit hosted tetap 18 menit. Durasi/hasil CI penuh sesudah perubahan masih menunggu run PM. Suite browser penuh lokal tidak dijalankan saat agent lain memakai laptop.
+
+## Pemilih runner dan anggaran
+
+- Variabel repo `CI_LIMPAH` terbaca `on`. Pada run yang terkena batas, pemilih berstatus skipped. Alasannya dari konfigurasi saat run dibuat tidak tersimpan di log. Dua run cabang setelahnya menjalankan pemilih, lalu memilih laptop. Salah satunya [47768356343](https://github.com/iebtek/ssn-platform/actions/runs/47768356343) menjalankan `check` di runner laptop kedua. Job Ubuntu pengujian dilewati.
+- Akses baca-saja melalui `gh` Owner mengembalikan **336/1.500 menit** bulan Desember UTC. Menjalankan fungsi pemilihan dengan respons API dari sesi CLI itu mendapatkan satu runner kosong, 0 antre, 1 run berjalan, dan memilih **laptop**. Ini membuktikan keputusan dengan data nyata untuk sesi Owner. Log lama job pemilih hanya menulis alasan ke ringkasan GitHub, sehingga angka dan alasan spesifik dari akun token workflow lama belum bisa dipastikan dari log langkah. Sesudah perubahan, ringkasan yang sama muncul di log dan summary, termasuk kode HTTP bila API menolak. Detail respons dan secret tidak dicetak.
+- Sisa terukur 1.164 menit pada saat cek. Otomatis tetap memasukkan cadangan 855 menit untuk pemilih dan 147 menit untuk kandidat serta tiap run hosted aktif, lalu beralih ke laptop jika melewati 1.500. Pada 336 menit, tanpa run hosted aktif, jumlah konservatifnya 1.338. Revisi menambah waktu laptop saja. Tidak menambah job hosted atau mengubah pengaturan tagihan. Penundaan billing dan pemakaian di luar CI ini masih membatasi ketepatan angka.
