@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **8 Des: P21e selesai:** CI `47901083550` hijau, digabung ke `main` (`b592e77`). Kotak ONGOING TASK tampil di panel layar penuh. Ditandai Done (alat). C#1 kembali Siaga.
+
 > **8 Des: P21e jalan (Owner 1 A, 2 B):** kotak ONGOING TASK di panel layar penuh, acuan `alat-pm/pratinjau-ongoing-task.html`. C#1 di `codex/p21e`, brief `docs/brief/P21e-panel-ongoing-task.md`.
 
 > **8 Des: Owner OK (1 A):** gabung `codex/p21b` (berisi P21a) ke `main` bila CI `47899266960` hijau, lalu kabari Owner untuk tes di Staging. Belum ditandai OK uji.
