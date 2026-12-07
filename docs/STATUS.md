@@ -6,6 +6,8 @@
 
 ## 7 Des — Finance P14c
 
+- C#3 push workflow manual **Wallet ssn-staging** (`b7138c6`, 1.689 tes SQL lokal), CI `47768356343`. Setelah hijau: gabung (tanpa `apps/`), lalu jalankan aksi `status` dulu (baca saja) untuk membuktikan sambungan database dari workflow, termasuk verifikasi sertifikat TLS.
+
 - C#3 push persiapan aktivasi Wallet Staging (`f98f57a`). Tinjauan PM: aktivasi dibuat lewat workflow manual (tanpa menyalin rahasia) dan nilai mode kosong harus dibuktikan; C#3 melanjutkan.
 
 - Migrasi Staging P14c-3 hijau (run 47766202475). Mode Wallet masih mati.
