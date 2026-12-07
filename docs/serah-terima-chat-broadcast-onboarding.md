@@ -69,4 +69,4 @@ Acuan: `docs/brief/P15b-hrd-broadcast-dokumen-onboarding.md`, `docs/modul/hrd/re
 ### ACC mockup dan brief P22 (Owner 8 Des)
 - Mockup di-ACC, grill selesai (1 A, 2 A). Brief `docs/brief/P22-hrd-onboarding-komunikasi.md` antre di papan.
 - Perlu pengganti hanya untuk tanggal keluar ≥ 1 Nov 2026 (1 A).
-- Head Office jadi kelompok sendiri (2 B): Berlaku untuk = Semua · Team Outlet · Central Kitchen · Head Office; kategori dokumen baru SOP HO (keputusan PM, menunggu konfirmasi Owner).
+- Head Office jadi kelompok sendiri (2 B): Berlaku untuk = Semua · Team Outlet · Central Kitchen · Head Office; kategori dokumen baru SOP HO dari subfolder Drive "SOP HO" yang dibuat HRD (Owner 8 Des, 1 A).
