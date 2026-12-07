@@ -46,7 +46,7 @@ async function buka(page: Page, path: string) {
     await rpc(page, "peran_saya", "crew");
     await rpc(page, "hrd_team_outlet", true);
     const isi = [{ jenis: "paragraf", teks: "Isi uji" }];
-    const bacaan = { id: kode, versi_id: kode, judul: "Bacaan Uji", kategori: "SOP", isi, wajib: true,
+    const bacaan = { id: kode, versi_id: kode, judul: "Bacaan Uji", kategori: "SOP", isi, wajib: true, perlu_konfirmasi: true,
       diperbarui: tanggal, dikirim_pada: tanggal, dibuat_pada: tanggal };
     await rpc(page, "hrd_panduan", [bacaan]);
     await rpc(page, "hrd_pengumuman", path.includes("pengumuman") ? [{
@@ -57,7 +57,7 @@ async function buka(page: Page, path: string) {
     await rpc(page, "hrd_status_pengajuan", null);
     await rpc(page, "hrd_spk_saya", null);
     await rpc(page, "hrd_pratinjau_spk", { versi_id: kode, isi, kolom: { nama: "Karyawan Uji", jabatan: "Crew", outlet: "Outlet Uji", tgl_mulai: "2026-12-05" } });
-    const akhiran = path.includes("onboarding") ? "?spk=1" : path.includes("data-diri") ? "" : "?id=" + kode;
+    const akhiran = path.includes("data-diri") || path === "/outlet/spk/" ? "" : "?id=" + kode;
     await page.goto(path + akhiran);
     return;
   }
@@ -78,6 +78,9 @@ async function buka(page: Page, path: string) {
     const karyawan = { id: kode, nama_lengkap: "Karyawan Uji", jabatan: "Crew", status: "Aktif", akun: "Aktif" };
     await rpc(page, "hrd_daftar_karyawan", { karyawan: [karyawan], pengajuan: [], sudah_impor: false });
     await rpc(page, "hrd_detail_karyawan", karyawan);
+    await rpc(page, "hrd_detail_onboarding", null);
+    await rpc(page, "hrd_ringkasan_onboarding", { berjalan: [], kelompok_tanpa_sop: [] });
+    await rpc(page, "hrd_perlu_pengganti", []);
     await rpc(page, "hrd_outlet", []);
     await page.goto(path);
     await tombol(page, "Lihat detail Karyawan Uji").click();

@@ -11,7 +11,7 @@ type Riwayat = { id: number; aksi: string; waktu: string; peran?: string | null;
 export type Karyawan = {
   id: string; nama_lengkap: string; nama_panggilan?: string | null; outlet_id: string; outlet: string; jabatan: string;
   akun: string; tampil_di_web: boolean; wajib_absen: boolean; tanggal_tercatat?: string | null; tanggal_keluar?: string | null;
-  status_onboarding?: string | null; batas_onboarding?: string | null; foto?: string | null;
+  foto?: string | null;
   tarif_jam_khusus?: number | null; setor_tunai_tetap?: number | null; skema_manual?: string | null;
   menggantikan_id?: string | null; catatan?: string | null;
   email?: string | null; peran?: PeranKaryawan | null; jenis_resign?: string | null;
@@ -39,7 +39,7 @@ type Kontrak = {
   hrd_foto_pengajuan: [{ id: string; buka_ktp?: boolean }, { foto?: string | null; ada_foto_ktp?: boolean; gmail_lama?: string; gmail_baru?: string } | null];
   hrd_ganti_peran_karyawan: [{ id: string; peran: PeranKaryawan }, void];
   hrd_ajukan_data: [{ jenis: Pengajuan["jenis"]; outlet_id?: string; karyawan_id?: string; isi: Isi }, string];
-  hrd_periksa_pengajuan: [{ id: string; setuju: boolean; karyawan_id?: string; catatan: string }, string | null];
+  hrd_periksa_pengajuan: [{ id: string; setuju: boolean; karyawan_id?: string; catatan: string; menggantikan_id?: string }, string | null];
   hrd_ubah_karyawan: [Isi, string];
   hrd_akses_karyawan: [Isi, void];
 };

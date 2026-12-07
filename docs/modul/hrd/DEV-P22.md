@@ -32,3 +32,19 @@ Daftar dan penandaan untuk Owner, Manager, HRD. Persetujuan tetap Owner/HRD. Bat
 - `dokumen-sinkron` mengenali subfolder Drive **SOP HO** dan menyediakannya juga dalam mode contoh. Tombol Drive memakai folder sumber sinkron yang telah dikonfigurasi. Tautan folder untuk layar diputuskan saat Tahap 2.
 
 `hrd.kelompok_karyawan` memetakan outlet `00` ke `central_kitchen`, `HO` ke `head_office`, dan outlet lainnya ke `team_outlet`. Target dokumen `semua` tetap. Target lama selain `semua` menjadi kelompok CK untuk SOP CK, kelompok Outlet untuk SOP Outlet, atau `semua` untuk kategori lain. Array sasaran lama dikosongkan. Langkah 2 menghitung Peraturan SN dan langkah 3 menghitung SOP yang ikut onboarding serta berlaku untuk kelompok.
+
+## Tahap 2 — Layar HRD
+
+- Data Karyawan memuat ringkasan dan daftar pengganti secara terpisah dari tabel utama. Tab mengikuti Ringkasan Faktur, isi yang dapat dilipat memakai KartuRingkasHariIni, dan tabel ringkas mengikuti pola Faktur dengan bagian gulir sendiri. Tab dan keadaan buka/tutup tersimpan di perangkat.
+- Kartu detail memakai gaya kartu Data Karyawan dan mengambil langkah dari `hrd_detail_onboarding`. Setelah centang atau batal, layar memuat langkah serta riwayat lagi. Ringkasan diperbarui ketika kembali ke daftar. Kolom Onboarding membaca jumlah langkah berjalan dari ringkasan.
+- Persetujuan membaca kandidat pengganti berdasarkan outlet pengajuan dan membatasi pilihan pada hasil yang masih tersedia. Server memeriksa ulang pilihan ketika menyimpan. Dialog mengikuti pola dialog persetujuan dan dialog tindakan Data Karyawan.
+- Tiga alamat Onboarding lama masih dikenali penjaga akses dan mengarah ke Data Karyawan atau Beranda Team Outlet. Sidebar serta pencarian menu tidak menampilkan ketiganya. SPK pindah ke `/outlet/spk/` dengan form, tanda tangan dan salinan yang sama seperti sebelumnya.
+- Pengingat Beranda mengikuti pola kartu pengingat Team Outlet dan membaca `hrd_pengingat_onboarding`. Daftar Panduan memakai `perlu_konfirmasi`. Layar baca Panduan, Wajib dibaca, lonceng, dan Pengumuman tetap memakai alur sebelumnya.
+- Dokumen menampilkan empat target, kategori SOP HO, template, serta peringatan dari daftar dokumen dan onboarding. Pengelolaan Template SPK membuka filter Template dan memakai dialog Atur yang sama. Broadcast menjaga kode target dan payload pengiriman serta mengganti daftar centang dengan chip.
+- Tes P15b memakai pilihan chip dan target dokumen baru, menandatangani SPK dari Beranda, lalu memeriksa hak HRD dan pembatalan centang di detail. Fixture P21a memiliki langkah SPK agar pengingat yang diperiksa sesuai keadaan karyawan. Penjaga bilah mengikuti rute SPK yang baru.
+
+## Sisa untuk PM
+
+- `apps/web/app/head-office/dokumen/page.tsx` · tombol Buka folder Drive menunggu keputusan cara membaca folder sinkron yang tersimpan di konfigurasi server.
+- `apps/web/app/head-office/data-karyawan/langkah-onboarding.tsx` · Lihat SPK di Head Office menunggu akses baca salinan per karyawan. `hrd_detail_onboarding` mengembalikan ID salinan dan `hrd_spk_saya` hanya membaca salinan milik sesi.
+- `apps/web/app/head-office/data-karyawan/page.tsx` · kolom daftar membedakan onboarding berjalan dari baris lain. Label 7/7 sudah tersedia di detail. Kolom daftar untuk onboarding selesai menunggu keluaran hitungan dari daftar karyawan, khususnya bagi Manager yang tidak punya akses ke RPC daftar onboarding lama.

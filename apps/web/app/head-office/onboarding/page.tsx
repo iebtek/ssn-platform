@@ -1,8 +1,10 @@
 "use client";
 
-import { AksesKomunikasi } from "../../_hrd/komunikasi-ui";
-import { DaftarOnboardingPetugas } from "./daftar";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
-export default function OnboardingPage() {
-  return <AksesKomunikasi peran={["owner", "hrd"]}><DaftarOnboardingPetugas /></AksesKomunikasi>;
+export default function AlihkanOnboarding() {
+  const router = useRouter();
+  useEffect(() => { router.replace("/head-office/data-karyawan/"); }, [router]);
+  return null;
 }

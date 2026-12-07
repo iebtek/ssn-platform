@@ -20,6 +20,8 @@ import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { useJejakDetail } from "../../_kerangka/workspace-shell";
 import { hrd, namaOutlet, namaPeran, samarkanGmail, statusKaryawan, type Isi, type Karyawan, type Outlet } from "./data";
+import { detailOnboarding, namaLangkah } from "../../_hrd/onboarding-data";
+import { LangkahOnboarding } from "./langkah-onboarding";
 import { Bagian, bidang, GridIsian, IsianBidang, IsianHrd, Nilai, rekening, type Kunci, tampilkan } from "./isian";
 
 const kerja = ["nama_lengkap","nama_panggilan","outlet_id","jabatan","tanggal_tercatat","catatan"] as const;
@@ -54,6 +56,10 @@ function Riwayat({ riwayat }: { riwayat: NonNullable<Karyawan["riwayat"]> }) {
           <p className="font-medium">{r.aksi}{r.jumlah > 1 && ` (${r.jumlah}×)`}</p>
           <time dateTime={r.waktu} className="text-xs text-muted-foreground">{new Date(r.waktu).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}</time>
         </div>
+        {(r.aksi === "Centang onboarding" || r.aksi === "Batalkan centang onboarding" || r.aksi === "Tandai tidak perlu pengganti") && <p className="text-xs text-muted-foreground">
+          {[typeof r.sesudah?.langkah === "number" ? namaLangkah[r.sesudah.langkah - 1] : undefined,
+            r.peran ? namaPeran(r.peran as Karyawan["peran"]) : undefined].filter(Boolean).join(" · ")}
+        </p>}
         {r.sesudah?.alasan && <p className="wrap-break-word text-muted-foreground">{r.sesudah.alasan}</p>}
         {r.sesudah?.peran_baru && <p className="text-muted-foreground">{namaPeran(r.sesudah.peran_baru as Karyawan["peran"])}</p>}
         {Object.keys(r.sesudah ?? {}).filter((k) => k in bidang && r.sebelum && r.sebelum[k] !== r.sesudah?.[k]).map((k) =>
@@ -114,6 +120,8 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, kembali }: {
 }) {
   const ambil = useCallback(() => hrd("hrd_detail_karyawan", { id }), [id]);
   const hasil = useMuatDaftar(ambil);
+  const ambilOnboarding = useCallback(() => detailOnboarding(id), [id]);
+  const onboarding = useMuatDaftar(ambilOnboarding);
   const data = hasil.data;
   useJejakDetail(data?.nama_lengkap, kembali);
   const [edit, setEdit] = useState<Isi>({});
@@ -155,6 +163,9 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, kembali }: {
     } catch (e) { setGalat(e instanceof Error ? e.message : "Perubahan belum berhasil disimpan."); }
     finally { setSibuk(false); }
   }
+  const langkah = onboarding.data && <LangkahOnboarding id={id} data={onboarding.data}
+    nama={k.nama_lengkap} outlet={namaOutlet({ id: k.outlet_id, nama: k.outlet })}
+    segarkan={() => { onboarding.segarkan(); hasil.segarkan(); }} />;
   return <section className="flex flex-1 flex-col gap-4">
     <header className="space-y-1">
       <Link href="/head-office/data-karyawan/" onClick={(e) => { e.preventDefault(); kembali(); }}
@@ -166,6 +177,8 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, kembali }: {
       </div>
       <p className="text-base">{k.id} · {k.jabatan} · {namaOutlet({ id: k.outlet_id, nama: k.outlet })}</p>
     </header>
+    {onboarding.data && onboarding.data.jumlah < 7 && langkah}
+    {onboarding.galat && <GalatMuat galat={onboarding.galat} coba={onboarding.segarkan} />}
     {pesan && <PesanInduk>{pesan}</PesanInduk>}
     {galat && !dialog && <PesanInduk gagal>{galat}</PesanInduk>}
     {k.tanggal_keluar && <PesanInduk gagal>{statusKaryawan(k.tanggal_keluar) === "Nonaktif"
@@ -210,9 +223,7 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, kembali }: {
       </>}
     </div>
     <Bagian judul="Riwayat"><Riwayat riwayat={k.riwayat ?? []} /></Bagian>
-    <Bagian judul="Onboarding"><p>{k.status_onboarding || "—"}</p>
-      {k.batas_onboarding && <p className="text-sm text-muted-foreground">Batas {formatTanggal(k.batas_onboarding)}</p>}
-    </Bagian>
+    {onboarding.data?.jumlah === 7 && langkah}
     {ubahAkses && <>
       <BilahAksi ringkasan={<p className="text-sm text-muted-foreground">Perubahan tercatat di Riwayat</p>}
         sekunder={[

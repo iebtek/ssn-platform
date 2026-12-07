@@ -37,12 +37,15 @@ export type Pengumuman = {
   lampiran: string | null; lampiran_mime: string | null; lampiran_nama: string | null;
   pengirim_peran: "owner" | "manager" | "hrd";
 };
-export type Dokumen = Target & {
+export type TargetDokumen = "semua" | "team_outlet" | "central_kitchen" | "head_office";
+export type Dokumen = {
+  target: TargetDokumen;
   id: string; judul: string; kategori: string; wajib: boolean; ikut_onboarding: boolean;
   sinkron_pada: string; versi_terbaru_id: string; berubah: boolean; status: "Tampil" | "Baru · belum diatur";
 };
 export type Panduan = {
   id: string; judul: string; kategori: string; wajib: boolean; ikut_onboarding: boolean;
+  perlu_konfirmasi: boolean;
   versi_id: string; isi: BlokDokumen[]; diperbarui: string; catatan_perubahan: string | null; dikonfirmasi: string | null;
 };
 

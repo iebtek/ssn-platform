@@ -42,7 +42,6 @@ import { MenuLinks, WorkspaceBrand } from "../gaya/navigation";
 import { usePathname } from "next/navigation";
 import { centralKitchen, menuItems, menuPath, type Workspace } from "../gaya/workspaces";
 import { ThemeToggle } from "../gaya/theme-toggle";
-import { useMenuTeamOutlet } from "../_hrd/menu-team-outlet";
 import { LoncengPengumuman } from "../_hrd/lonceng-pengumuman";
 import { PengingatWajib } from "../_hrd/pengingat";
 import { Separator } from "../gaya/b/_ui/separator";
@@ -162,9 +161,8 @@ export function WorkspaceShell({
   const [logoutError, setLogoutError] = useState(false);
   const [jejakDetail, aturJejak] = useState<JejakDetail | null>(null);
   const detail = jejakDetail?.path === pathname ? jejakDetail : null;
-  const ruangMenu = useMenuTeamOutlet(space);
   const item = menuItems(space).find((item) => item.path === pathname);
-  const screen = item?.name ?? (pathname.startsWith("/outlet/pengumuman") ? "Pengumuman" : space.home);
+  const screen = pathname === "/outlet/spk/" ? "Tanda tangan SPK" : item?.name ?? (pathname.startsWith("/outlet/pengumuman") ? "Pengumuman" : space.home);
   const group = item?.group.children?.length ? item.group : undefined;
   const menuGrup = group?.children;
   const menuPertama = menuGrup?.[0];
@@ -188,7 +186,7 @@ export function WorkspaceShell({
           <SidebarContent className="overflow-x-hidden">
             <SidebarGroup className="group-data-[collapsible=icon]:px-1">
               <SidebarGroupLabel>Ruang kerja</SidebarGroupLabel>
-              <MenuLinks space={ruangMenu} current={screen} />
+              <MenuLinks space={space} current={screen} />
             </SidebarGroup>
           </SidebarContent>
 
@@ -283,7 +281,7 @@ export function WorkspaceShell({
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
-            <MenuSearch space={ruangMenu} />
+            <MenuSearch space={space} />
             {akses.status === "aktif" && akses.teamOutlet && <LoncengPengumuman />}
             <ThemeToggle />
             {akses.status !== "aktif" && (

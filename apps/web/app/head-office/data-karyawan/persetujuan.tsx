@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@ssn/ui/components/button";
 import { ImageIcon, LockKeyhole } from "lucide-react";
 import { PratinjauFoto } from "../../_hrd/pratinjau-foto";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
@@ -9,6 +10,8 @@ import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../central-kitchen/_bersama/tabel-dasar";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { useMuatDaftar } from "../../central-kitchen/_bersama/muat";
+import { perluPengganti } from "../../_hrd/onboarding-data";
+import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { hrd, labelPengajuan, unduhFotoKaryawan } from "./data";
 import { bidang, IsianHrd, tampilkan, type Kunci } from "./isian";
 
@@ -49,6 +52,13 @@ export function Persetujuan({ id, kembali }: {id: string; kembali: () => void}) 
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState("");
   const data = hasil.data;
+  const outletPengajuan = data?.jenis === "daftar_baru" ? data.outlet_id : undefined;
+  const muatPengganti = useCallback(() => outletPengajuan ? perluPengganti(outletPengajuan) : Promise.resolve(null), [outletPengajuan]);
+  const pengganti = useMuatDaftar(muatPengganti);
+  const [menggantikan, setMenggantikan] = useState("");
+  const opsiPengganti = pengganti.data?.filter((k) => k.outlet_id === outletPengajuan) ?? [];
+  const belumPilih = Boolean(outletPengajuan && (pengganti.data == null || (opsiPengganti.length &&
+    menggantikan !== "bukan_pengganti" && !opsiPengganti.some((k) => k.id === menggantikan))));
   const kandidat = data?.kandidat[0];
   const lama = { ...data?.lama, ...data?.lama?.rahasia };
   const kolom = Object.entries(data?.baru ?? {}).filter(([k, nilai]) => k in bidang && nilai !== lama[k]);
@@ -62,7 +72,7 @@ export function Persetujuan({ id, kembali }: {id: string; kembali: () => void}) 
   async function putuskan(setuju: boolean) {
     setSibuk(true);
     setGalat("");
-    try { await hrd("hrd_periksa_pengajuan", { id, setuju, catatan, karyawan_id: kandidat?.id }); kembali(); }
+    try { await hrd("hrd_periksa_pengajuan", { id, setuju, catatan, karyawan_id: kandidat?.id, menggantikan_id: opsiPengganti.length ? menggantikan : undefined }); kembali(); }
     catch (e) { setGalat(e instanceof Error ? e.message : "Keputusan belum berhasil disimpan."); }
     finally { setSibuk(false); }
   }
@@ -93,13 +103,21 @@ export function Persetujuan({ id, kembali }: {id: string; kembali: () => void}) 
             <TableCell className="max-w-44 whitespace-normal wrap-break-word">{k.startsWith("foto") && nilai ? "Tersedia" : tampilkan(nilai)}</TableCell>
           </TableRow>)}</TableBody>
         </Table>
+        {!!opsiPengganti.length && <IsianHrd nama="Menggantikan *" anak={(id) => <Pilihan id={id}
+          value={menggantikan} ubah={setMenggantikan} placeholder="Pilih karyawan yang digantikan" disabled={sibuk}
+          opsi={[...opsiPengganti.map(({ id, nama }) => ({ label: nama, value: id })),
+            { label: "Bukan pengganti", value: "bukan_pengganti" }]} />} />}
+        {outletPengajuan && pengganti.galat && <div className="grid gap-2">
+          <PesanInduk gagal>Daftar pengganti belum bisa dimuat.</PesanInduk>
+          <Button variant="outline" onClick={pengganti.segarkan}>Coba lagi</Button>
+        </div>}
         <IsianHrd nama="Catatan HRD" anak={(id) => <Textarea id={id} value={catatan} onChange={(e) => setCatatan(e.target.value)} />} />
       </>}
       {(galat || hasil.galat) && <PesanInduk gagal>{galat || "Pengajuan belum bisa dimuat."}</PesanInduk>}
       <DialogFooter>
         <DialogClose render={<TombolAksi aksi="batal" disabled={sibuk} />}>Batal</DialogClose>
         <TombolAksi aksi="void" disabled={sibuk || !data || !catatan.trim()} onClick={() => void putuskan(false)}>Tolak</TombolAksi>
-        <TombolAksi aksi="simpan" utama disabled={sibuk || !data || (data.jenis === "hubungkan_akun" && !kandidat)}
+        <TombolAksi aksi="simpan" utama disabled={sibuk || !data || belumPilih || (data.jenis === "hubungkan_akun" && !kandidat)}
           onClick={() => void putuskan(true)}>Setujui</TombolAksi>
       </DialogFooter>
     </DialogContent>
