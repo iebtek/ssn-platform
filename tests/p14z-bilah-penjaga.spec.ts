@@ -44,6 +44,7 @@ const rpc = (page: Page, nama: string, json: unknown) =>
 async function buka(page: Page, path: string) {
   if (path.startsWith("/outlet/")) {
     await rpc(page, "peran_saya", "crew");
+    await rpc(page, "hrd_team_outlet", true);
     const isi = [{ jenis: "paragraf", teks: "Isi uji" }];
     const bacaan = { id: kode, versi_id: kode, judul: "Bacaan Uji", kategori: "SOP", isi, wajib: true,
       diperbarui: tanggal, dikirim_pada: tanggal, dibuat_pada: tanggal };
@@ -52,7 +53,7 @@ async function buka(page: Page, path: string) {
       ...bacaan, isi: "Isi uji", dikirim: tanggal, dibaca: tanggal,
       batas: tanggal, pengirim_peran: "hrd",
     }] : []);
-    await rpc(page, "hrd_detail_karyawan", { id: kode, nama_lengkap: "Karyawan Uji", jabatan: "Crew", outlet: "Outlet Uji" });
+    await rpc(page, "hrd_data_diri", { id: kode, nama_lengkap: "Karyawan Uji", jabatan: "Crew", outlet_id: "03", outlet: "Outlet Uji" });
     await rpc(page, "hrd_status_pengajuan", null);
     await rpc(page, "hrd_spk_saya", null);
     await rpc(page, "hrd_pratinjau_spk", { versi_id: kode, isi, kolom: { nama: "Karyawan Uji", jabatan: "Crew", outlet: "Outlet Uji", tgl_mulai: "2026-12-05" } });
@@ -134,8 +135,9 @@ for (const path of daftar) {
     await ukurBilah(utama(page));
     if (path === "/outlet/data-diri/") {
       await tombol(page, "Ajukan perubahan").click();
-      await expect(tombol(page, "Kirim data")).toBeVisible();
-      await ukurBilah(utama(page));
+      const bilahForm = utama(page).filter({ has: tombol(page, "Kirim data") });
+      await expect(bilahForm.getByRole("button", { name: "Kirim data", exact: true })).toBeVisible();
+      await ukurBilah(bilahForm);
     }
     if (path === "/head-office/data-karyawan/") {
       const catatan = page.getByLabel("Catatan", { exact: true });

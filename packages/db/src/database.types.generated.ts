@@ -492,6 +492,9 @@ isOneToOne: false
 "ck_void_terbuang":
 { Args: { "data": Json }; Returns: Json
                            },
+"hrd_team_outlet":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "peran_saya":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["peran"]
                            },

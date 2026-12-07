@@ -57,5 +57,5 @@ function Layar() {
 }
 
 export default function OnboardingPage() {
-  return <AksesKomunikasi peran={["owner", "manager", "hrd", "crew"]}><Suspense fallback={<GarisMemuat />}><Layar /></Suspense></AksesKomunikasi>;
+  return <AksesKomunikasi teamOutlet peran={["owner", "manager", "hrd", "crew"]}><Suspense fallback={<GarisMemuat />}><Layar /></Suspense></AksesKomunikasi>;
 }

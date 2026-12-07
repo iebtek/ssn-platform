@@ -15,6 +15,7 @@ import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { AksesKomunikasi, BacaSampaiAkhir, LampiranPrivat, StatusKonfirmasi } from "../../_hrd/komunikasi-ui";
 import { komunikasi, daftarPengumuman, teksGalat, waktu, type Pengumuman } from "../../_hrd/komunikasi-data";
+import { pengumumanDiperbarui } from "../../_hrd/lonceng-pengumuman";
 import { alamatPengumuman } from "../../_hrd/pengingat";
 
 const status = (p: Pengumuman) => !p.wajib ? "Terkirim" : p.dikonfirmasi ? "Sudah konfirmasi" : "Belum konfirmasi";
@@ -26,7 +27,8 @@ function Baca({ pesan, segarkan }: { pesan: Pengumuman; segarkan: () => void }) 
   const tunggu = pesan.wajib && !pesan.dikonfirmasi && !waktuKonfirmasi;
   useEffect(() => {
     if (pesan.dibaca) return;
-    void komunikasi("hrd_baca_broadcast", { id: pesan.id }).catch((e) => aturGalat(teksGalat(e)));
+    void komunikasi("hrd_baca_broadcast", { id: pesan.id })
+      .then(() => window.dispatchEvent(new Event(pengumumanDiperbarui))).catch((e) => aturGalat(teksGalat(e)));
   }, [pesan.id, pesan.dibaca]);
   return <section className={formHalaman}>
     <Link href={"/outlet/pengumuman/" + (waktuKonfirmasi ? "?dikonfirmasi=" + pesan.id : "")} className="w-fit underline">Kembali ke Pengumuman</Link>
@@ -52,6 +54,7 @@ function Baca({ pesan, segarkan }: { pesan: Pengumuman; segarkan: () => void }) 
           await komunikasi("hrd_baca_broadcast", { id: pesan.id, konfirmasi: true });
           const [terbaru] = await komunikasi<Pengumuman[]>("hrd_pengumuman", { id: pesan.id });
           aturWaktu(terbaru?.dikonfirmasi ?? undefined);
+          window.dispatchEvent(new Event(pengumumanDiperbarui));
           segarkan();
         } catch (e) { aturGalat(teksGalat(e)); }
         finally { aturSibuk(false); }
@@ -123,7 +126,7 @@ function KotakMasuk() {
 }
 
 export default function PengumumanPage() {
-  return <AksesKomunikasi peran={["owner","manager","hrd","crew"]}>
+  return <AksesKomunikasi teamOutlet peran={["owner","manager","hrd","crew"]}>
     <Suspense fallback={<GarisMemuat />}><KotakMasuk /></Suspense>
   </AksesKomunikasi>;
 }

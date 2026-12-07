@@ -43,6 +43,7 @@ import { usePathname } from "next/navigation";
 import { centralKitchen, menuItems, menuPath, type Workspace } from "../gaya/workspaces";
 import { ThemeToggle } from "../gaya/theme-toggle";
 import { useMenuTeamOutlet } from "../_hrd/menu-team-outlet";
+import { LoncengPengumuman } from "../_hrd/lonceng-pengumuman";
 import { PengingatWajib } from "../_hrd/pengingat";
 import { Separator } from "../gaya/b/_ui/separator";
 
@@ -163,7 +164,7 @@ export function WorkspaceShell({
   const detail = jejakDetail?.path === pathname ? jejakDetail : null;
   const ruangMenu = useMenuTeamOutlet(space);
   const item = menuItems(space).find((item) => item.path === pathname);
-  const screen = item?.name ?? space.home;
+  const screen = item?.name ?? (pathname.startsWith("/outlet/pengumuman") ? "Pengumuman" : space.home);
   const group = item?.group.children?.length ? item.group : undefined;
   const menuGrup = group?.children;
   const menuPertama = menuGrup?.[0];
@@ -173,7 +174,7 @@ export function WorkspaceShell({
   const sidebarTerbuka = useSyncExternalStore(pantauSidebar, bacaSidebar, sidebarAwal);
   return (
     <div data-template="b">
-      {space.slug === "outlet" && akses.status === "aktif" && String(akses.peran) === "crew" &&
+      {space.slug === "outlet" && akses.status === "aktif" && akses.teamOutlet &&
         <PengingatWajib membaca={pathname.startsWith("/outlet/pengumuman")} />}
       <SidebarProvider
         open={sidebarTerbuka}
@@ -283,6 +284,7 @@ export function WorkspaceShell({
               </BreadcrumbList>
             </Breadcrumb>
             <MenuSearch space={ruangMenu} />
+            {akses.status === "aktif" && akses.teamOutlet && <LoncengPengumuman />}
             <ThemeToggle />
             {akses.status !== "aktif" && (
               <Link href="/masuk/" className="text-xs underline">

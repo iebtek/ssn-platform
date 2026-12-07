@@ -8,15 +8,16 @@ import { Status } from "../../central-kitchen/_bersama/status";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
-import { hrd, namaOutlet, type Isi } from "../../head-office/data-karyawan/data";
+import { hrd, namaOutlet, type Isi, type Karyawan } from "../../head-office/data-karyawan/data";
 import { Bagian, diri, Nilai, rekening } from "../../head-office/data-karyawan/isian";
 import { FormPengajuan } from "../../head-office/data-karyawan/form-pengajuan";
 import { useAkses } from "../../masuk/sesi";
 
+import { komunikasi } from "../../_hrd/komunikasi-data";
 import { SalinanSPKDataDiri } from "../../_hrd/salinan-spk";
 
 const muat = async () => {
-  const [data, status] = await Promise.all([hrd("hrd_detail_karyawan", {}), hrd("hrd_status_pengajuan")]);
+  const [data, status] = await Promise.all([komunikasi<Karyawan | null>("hrd_data_diri"), hrd("hrd_status_pengajuan")]);
   return { data, status };
 };
 
@@ -48,7 +49,7 @@ function DataDiriCrew() {
 }
 export default function DataDiri() {
   const akses = useAkses();
-  return akses.status === "aktif" && String(akses.peran) === "crew" ? <DataDiriCrew /> : <section className="space-y-2">
-    <h1 className="text-2xl font-semibold">Data diri</h1><p>Data diri tersedia untuk akun Team Outlet yang terhubung ke data karyawan.</p>
+  return akses.status === "aktif" && akses.teamOutlet ? <DataDiriCrew /> : <section className="space-y-2">
+    <h1 className="text-2xl font-semibold">Data diri</h1><p>Data diri tersedia untuk akun yang terhubung ke data karyawan.</p>
   </section>;
 }

@@ -1,0 +1,119 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path=public,extensions;
+select no_plan();
+
+create function pg_temp.uid(nama text) returns uuid language sql immutable as $$select md5('p21b-'||nama)::uuid$$;
+create function pg_temp.aktor(nama text) returns text language sql as $$
+  select set_config('request.jwt.claim.sub',pg_temp.uid(nama)::text,true)
+$$;
+insert into public.undangan(alamat,peran)
+select 'p21b-'||nama||chr(64)||'example.test',nama::public.peran
+from unnest(array['owner','hrd','manager','finance']) nama;
+insert into auth.users(id,email,raw_app_meta_data)
+select pg_temp.uid(nama),'p21b-'||nama||chr(64)||'example.test','{"provider":"google"}'
+from unnest(array['owner','hrd','manager','finance']) nama;
+insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web,wajib_absen,tarif_jam_khusus,setor_tunai_tetap,
+  skema_manual,menggantikan_id,tanggal_tercatat,email,telepon)
+select 'P21B-'||nama,pg_temp.uid(nama),'03','Karyawan Uji '||nama,'Staff',true,true,12000,4000,'Manual','UJI-LAMA',
+  '2025-01-01','p21b-'||nama||chr(64)||'example.test',repeat('0',8)||'1234'
+from unnest(array['owner','finance']) nama;
+insert into hrd.karyawan_rahasia(karyawan_id,nik,nomor_rekening,foto_ktp)
+values('P21B-finance',repeat('0',12)||'1234','uji-rekening-1234','foto-uji/ktp/berkas-uji.jpg');
+insert into hrd.pengajuan_data(id,pengaju_id,karyawan_id,outlet_id,jenis,data)
+values(pg_temp.uid('foto'),pg_temp.uid('finance'),'P21B-finance','03','perubahan',
+  '{"foto":"uji/karyawan/p21b-pengajuan.jpg","foto_ktp":"uji/ktp/p21b-pengajuan.jpg"}'),
+  (pg_temp.uid('hubung'),pg_temp.uid('manager'),'P21B-finance','03','hubungkan_akun','{}');
+insert into storage.objects(bucket_id,name) values
+  ('hrd-foto','uji/karyawan/p21b-pengajuan.jpg'),('hrd-foto','uji/ktp/p21b-pengajuan.jpg');
+
+set local role authenticated;
+select pg_temp.aktor('manager');
+select is(hrd_daftar_karyawan()->'pengelola','[]'::jsonb,'Manager tidak mendapat daftar pengelola');
+select throws_ok($$select hrd_ganti_peran_karyawan('{"id":"P21B-finance","peran":"crew"}')$$,'42501','AKSES_DITOLAK','Manager tidak mengganti peran');
+select throws_ok($$insert into public.undangan(alamat,peran) values('tes-p21b'||chr(64)||'example.test','hrd')$$,'42501',null,'Manager tidak mengundang');
+select throws_ok($$select hrd_akses_karyawan('{"id":"P21B-finance","aksi":"aktifkan_kembali","alasan":"Uji"}')$$,'42501','AKSES_DITOLAK','Manager tidak mengaktifkan kembali');
+select throws_ok($$select hrd_buka_foto_ktp('{"id":"P21B-finance"}')$$,'42501','AKSES_DITOLAK','Manager tidak membuka KTP');
+
+select pg_temp.aktor('hrd');
+select is(hrd_daftar_karyawan()->'pengelola','[]'::jsonb,'HRD tidak mendapat daftar pengelola');
+select throws_ok($$select hrd_ganti_peran_karyawan('{"id":"P21B-finance","peran":"crew"}')$$,'42501','AKSES_DITOLAK','HRD tidak mengganti peran');
+select throws_ok($$insert into public.undangan(alamat,peran) values('tes-p21b'||chr(64)||'example.test','hrd')$$,'42501',null,'HRD tidak mengundang');
+select is(hrd_detail_karyawan('{"id":"P21B-finance"}')->>'akun','Aktif','Peran Finance terhubung tampil Aktif');
+select is(hrd_detail_karyawan('{"id":"P21B-finance"}')->>'telepon','•••• 1234','No. HP tersamar saat detail dibuka');
+select ok(not (hrd_buka_rahasia('{"id":"P21B-finance"}') ? 'foto_ktp'),'Buka data rahasia tidak membuka KTP');
+select is(hrd_buka_foto_ktp('{"id":"P21B-finance"}'),'foto-uji/ktp/berkas-uji.jpg','HRD dapat membuka KTP secara terpisah');
+select is(hrd_foto_pengajuan(jsonb_build_object('id',pg_temp.uid('foto')))->>'foto',
+  'uji/karyawan/p21b-pengajuan.jpg','HRD boleh melihat foto pengajuan');
+select is((select count(*) from storage.objects where bucket_id='hrd-foto' and name='uji/ktp/p21b-pengajuan.jpg'),
+  0::bigint,'Pratinjau foto karyawan tidak membuka KTP dalam pengajuan');
+select is(hrd_foto_pengajuan(jsonb_build_object('id',pg_temp.uid('foto'),'buka_ktp',true))->>'foto',
+  'uji/ktp/p21b-pengajuan.jpg','HRD mencatat pembukaan foto KTP pengajuan');
+select ok(exists(select from jsonb_array_elements(hrd_detail_karyawan('{"id":"P21B-finance"}')->'riwayat') r
+  where (r->>'id')::bigint<0 and r->>'aksi'='Buka foto KTP'),'Riwayat juga memuat pembukaan KTP pengajuan');
+select is(hrd_foto_pengajuan(jsonb_build_object('id',pg_temp.uid('hubung')))->>'gmail_lama',
+  'p21•••'||chr(64)||'example.test','Gmail lama tersamar saat persetujuan');
+select is(hrd_foto_pengajuan(jsonb_build_object('id',pg_temp.uid('hubung')))->>'gmail_baru',
+  'p21b-manager'||chr(64)||'example.test','HRD bisa membandingkan Gmail baru');
+select lives_ok($$select hrd_ubah_karyawan('{"id":"P21B-finance","nama_lengkap":"Nama Uji Baru","tarif_jam_khusus":null,"tampil_di_web":false}')$$,
+  'Simpan perubahan kerja menolak perubahan kolom tersembunyi dengan mengabaikannya');
+reset role;
+select ok((select nama_lengkap='Nama Uji Baru' and tarif_jam_khusus=12000 and setor_tunai_tetap=4000
+  and tampil_di_web and wajib_absen and skema_manual='Manual' and menggantikan_id='UJI-LAMA' from hrd.karyawan where id='P21B-finance'),
+  'Kolom tersembunyi tetap utuh');
+select is((select count(*) from hrd.karyawan_riwayat where karyawan_id='P21B-finance' and aksi='Buka foto KTP'),1::bigint,'Buka KTP masuk Riwayat');
+
+set local role authenticated;
+select pg_temp.aktor('owner');
+select ok(exists(select from jsonb_array_elements(hrd_daftar_karyawan()->'pengelola') u
+  where u->>'alamat'='p21b-hrd'||chr(64)||'example.test'),'Owner membaca akun pengelola tanpa karyawan');
+select ok(not exists(select from jsonb_array_elements(hrd_daftar_karyawan()->'pengelola') u
+  where u->>'alamat'='p21b-finance'||chr(64)||'example.test'),'Akun terhubung tidak diduplikasi');
+select lives_ok($$select hrd_ganti_peran_karyawan('{"id":"P21B-finance","peran":"crew"}')$$,'Owner bisa menjadikan Team Outlet');
+select lives_ok($$select hrd_ganti_peran_karyawan('{"id":"P21B-finance","peran":"finance"}')$$,'Owner bisa mengembalikan peran Finance');
+select pg_temp.aktor('hrd');
+select lives_ok($$select hrd_akses_karyawan(jsonb_build_object('id','P21B-finance','aksi','resign',
+  'tanggal_keluar',(now() at time zone 'Asia/Jakarta')::date-1,'jenis_resign','baik-baik'))$$,'HRD bisa menyimpan resign Finance');
+select pg_temp.aktor('finance');
+select is(peran_saya(),null::public.peran,'Finance kehilangan akses setelah tanggal keluar');
+reset role;
+select is(periksa_token(jsonb_build_object('user_id',pg_temp.uid('finance'),'claims','{}'::jsonb))#>>'{error,message}',
+  'AKSES_DICABUT','Refresh Finance ditolak setelah tanggal keluar');
+set local role authenticated;
+select pg_temp.aktor('hrd');
+select throws_ok($$select hrd_akses_karyawan('{"id":"P21B-finance","aksi":"aktifkan_kembali","alasan":" "}')$$,
+  'P0001','Isi alasan aktifkan kembali.','Alasan aktifkan kembali wajib');
+select lives_ok($$select hrd_akses_karyawan('{"id":"P21B-finance","aksi":"aktifkan_kembali","alasan":"Kembali bekerja"}')$$,
+  'HRD boleh mengaktifkan kembali');
+select pg_temp.aktor('finance');
+select is(peran_saya(),'finance'::public.peran,'Peran dan Gmail yang sama kembali aktif');
+select is(hrd_detail_karyawan('{}')->>'id','P21B-finance','Finance terhubung kembali membaca data diri sendiri');
+select throws_ok($$select hrd_detail_karyawan('{"id":"P21B-owner"}')$$,
+  '42501','AKSES_DITOLAK','Finance terhubung tidak membaca detail karyawan lain');
+reset role;
+select is(periksa_token(jsonb_build_object('user_id',pg_temp.uid('finance'),'claims','{}'::jsonb))->'claims',
+  '{}'::jsonb,'Refresh Finance dipulihkan ke Gmail yang sama');
+select ok((select tanggal_keluar is null and jenis_resign is null and akun_id=pg_temp.uid('finance') from hrd.karyawan where id='P21B-finance'),
+  'Aktifkan kembali mengosongkan status resign dan menjaga referensi akun');
+select is((select sesudah->>'alasan' from hrd.karyawan_riwayat where karyawan_id='P21B-finance' and aksi='Aktifkan kembali'),
+  'Kembali bekerja','Alasan tersimpan di Riwayat');
+update public.undangan set aktif=false where peran='owner' and alamat<>'p21b-owner'||chr(64)||'example.test';
+set local role authenticated;
+select pg_temp.aktor('hrd');
+select throws_ok($$select hrd_akses_karyawan(jsonb_build_object('id','P21B-owner','aksi','resign',
+  'tanggal_keluar',(now() at time zone 'Asia/Jakarta')::date+2,'jenis_resign','baik-baik'))$$,
+  'P0001','Owner terakhir tidak dapat di-resign.','Resign terjadwal juga melindungi Owner terakhir');
+reset role;
+-- Keadaan sesudah P21a mengganti Gmail lama dengan akun penghubung.
+update hrd.karyawan set email='p21b-manager'||chr(64)||'example.test',akun_id=pg_temp.uid('manager')
+where id='P21B-finance';
+set local role authenticated;
+select pg_temp.aktor('owner');
+select ok(exists(select from jsonb_array_elements(hrd_daftar_karyawan()->'pengelola') u
+  where u->>'alamat'='p21b-finance'||chr(64)||'example.test' and (u->>'aktif')::boolean),
+  'Gmail pengelola lama muncul sebagai baris sendiri setelah karyawan ditautkan ulang');
+update public.undangan set aktif=false where alamat='p21b-finance'||chr(64)||'example.test';
+select pg_temp.aktor('finance');
+select is(peran_saya(),null::public.peran,'Owner bisa mencabut akses Gmail pengelola lama');
+select * from finish();
+rollback;

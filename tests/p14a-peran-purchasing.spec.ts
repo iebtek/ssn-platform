@@ -175,11 +175,14 @@ test.describe("Owner", () => {
     const alamat = alamatUji(alias);
     try {
       await page.goto("/head-office/pengguna/");
-      await tombol(page, "Undang").click();
+      await expect(page).toHaveURL(/\/head-office\/data-karyawan\/$/);
+      await tombol(page, "Undang pengelola").click();
       const dialog = page.getByRole("dialog");
       await dialog.getByLabel("Alamat akun Google").fill(alamat);
-      await dialog.getByLabel("Peran").selectOption("purchasing");
-      await dialog.getByRole("button", { name: "Undang", exact: true }).click();
+      await dialog.getByRole("combobox", { name: "Peran" }).click();
+      await page.getByRole("option", { name: "Purchasing", exact: true }).click();
+      await dialog.getByRole("button", { name: "Undang pengelola", exact: true }).click();
+      await page.getByRole("textbox", { name: "Cari nama atau ID" }).fill(alamat);
       await expect(page.getByRole("row").filter({ hasText: alamat })).toContainText("Purchasing");
       const akun = await sesiUji(alias, "purchasing");
       const context = await browser.newContext({ ...info.project.use, storageState: storageUji(akun) });

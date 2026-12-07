@@ -3,7 +3,7 @@ import { createContext, useContext } from "react";
 import { db, type Peran } from "@ssn/db";
 
 export type Akses =
-  | { status: "aktif"; nama: string; peran: Peran }
+  | { status: "aktif"; nama: string; peran: Peran; teamOutlet: boolean }
   | { status: "memeriksa" | "masuk" | "pendaftar" | "sesi-berakhir" | "dicabut" | "belum" | "gagal" | "konfigurasi" };
 export const AksesContext = createContext<Akses>({ status: "memeriksa" });
 export const useAkses = () => useContext(AksesContext);

@@ -21,7 +21,7 @@ export const outlet: Workspace = {
   name: "Team Outlet",
   subtitle: "Absen & data diri",
   home: "Beranda Team Outlet",
-  groups: [{ name: "Pengumuman" }, { name: "Panduan" }, { name: "Onboarding" }, { name: "Onboarding Tim" }, { name: "Data diri" }],
+  groups: [{ name: "Panduan" }, { name: "Onboarding" }, { name: "Onboarding Tim" }, { name: "Data diri" }],
 };
 export const headOffice: Workspace = {
   slug: "head-office",
@@ -73,9 +73,9 @@ export function menuItems(space: Workspace, sertakanAcuan = true) {
 }
 
 export const alamatLama = process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL?.trim();
-export function areaPeran(peran?: Peran): Workspace[] {
+export function areaPeran(peran?: Peran, teamOutlet = false): Workspace[] {
   const pengelola = peran && ["owner", "manager", "hrd"].includes(peran);
-  const team = pengelola || String(peran) === "crew" ? outlet : { ...outlet, groups: [{ name: "Data diri" }] };
+  const team = pengelola || teamOutlet || String(peran) === "crew" ? outlet : { ...outlet, groups: [{ name: "Data diri" }] };
   if (!peran || String(peran) === "crew") return [team];
   const semua = peran === "owner" || peran === "manager";
   const grup: Partial<Record<Peran, string>> = { hrd: "HRD", logistik: "Logistik & Maintenance", inventory: "Inventory", purchasing: "Inventory", finance: "Finance" };
@@ -91,6 +91,5 @@ export function areaPeran(peran?: Peran): Workspace[] {
     const finance = groups.findIndex((g) => g.name === "Finance");
     if (finance >= 0) groups[finance] = { ...groups[finance], children: groups[finance].children?.filter((nama) => nama !== "Pengaturan Wallet") };
   }
-  if (peran === "owner") groups.push({ name: "Pengguna" });
   return [team, ...(semua || peran === "inventory" || peran === "purchasing" || peran === "finance" ? [centralKitchen] : []), { ...headOffice, groups }];
 }
