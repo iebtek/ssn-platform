@@ -9,11 +9,12 @@
 
 [Tangkapan banding](qa-screenshot/p14c-4/) memakai pilihan A yang disetujui Owner. Mockup hanya menyediakan tema terang, sehingga pasangan bertanda gelap membandingkan bentuk mockup terang dengan aplikasi gelap.
 
-CI, Staging, Safari/Chrome pada HP fisik, dan kiriman Wallet sungguhan belum diuji.
-
 ## Uji lokal jalur 1
 
-- Putaran regresi sebelum integrasi penampil PDF mencatat 45 skenario lulus. Putaran terarah setelah penyesuaian tombol tutup mencatat 21 lulus, termasuk status Wallet di detail Faktur Lunas. Keduanya memakai Chromium 360, Chromium 1280, dan WebKit 360. Typecheck, lint, tes unit, dan build Webpack juga lulus pada tahap itu.
-- Penampil PDF bawaan browser kosong di Chromium 360. WebKit 360 hanya menampilkan halaman pertama dari fixture dua halaman. Tes PDF sekarang memeriksa isi kanvas pada kedua halaman, setelah membuka dialog dan berpindah halaman.
-- Percobaan PDF.js terpisah menampilkan halaman kedua di Chromium dan WebKit 360. Build aplikasi awal gagal menggambar dengan worker hasil bundel. Penggantian aset pada hasil build lokal dengan worker asli membuat tes dua halaman lulus di Chromium 360. Percobaan itu belum membuktikan build dari checkout bersih.
-- Percobaan kedua memakai `new Worker` pada hasil build Webpack. Build lulus, tetapi isi PDF belum muncul di ketiga proyek Playwright. P14c-4 masih menunggu izin menambahkan dependensi resmi dan verifikasi paket PDF dari checkout bersih.
+- Checkout terpisah dari commit `1b1f33c` dimulai tanpa hasil build dan tanpa `node_modules`. `pnpm install --frozen-lockfile`, typecheck, lint, tes unit, dan `pnpm jalur build` dengan Turbopack lulus.
+- Modul dan worker PDF di hasil ekspor byte demi byte sama dengan aset legacy dari paket. Komponen penampil terpisah dari bundel yang dimuat HTML awal.
+- Empat spes regresi Finance mencatat 63 lulus, masing-masing 21 di Chromium 360, Chromium 1280, dan WebKit 360. Tes PDF dan foto lulus di ketiganya. Tangkapan `pdf-halaman-2-*` menunjukkan halaman kedua dari build statis.
+- Tes PDF memakai fixture dua halaman. Playwright memeriksa piksel isi kedua halaman, navigasi, dan permintaan modul serta worker yang baru muncul sesudah PDF dibuka. Tes foto memeriksa gambar dimuat dan tidak ada permintaan ke aset PDF.
+- Penampil bawaan browser kosong di Chromium 360 dan hanya memperlihatkan halaman pertama di WebKit 360. Worker yang diproses bundler juga gagal. Aset legacy asli disalin ke hasil ekspor agar perilakunya dapat ditinjau dari build statis.
+
+CI, Staging, Safari/Chrome pada HP fisik, dan kiriman Wallet sungguhan belum diuji.
