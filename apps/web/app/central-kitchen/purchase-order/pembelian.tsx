@@ -200,6 +200,10 @@ function usePembelian({
     let aktif = true;
     async function muat() {
       if (id !== null) {
+        if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
+          setGalat(judul + " tidak ditemukan.");
+          return;
+        }
         const k = await katalog(jenis, id);
         if (!aktif) return;
         const dokumen = k.daftar.find((d) => d.id.toLowerCase() === id.toLowerCase());

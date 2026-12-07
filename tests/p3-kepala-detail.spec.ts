@@ -4,7 +4,7 @@ import { storagePeran } from "./local-auth.mjs";
 test.use({ storageState: async ({}, lanjut) => lanjut(await storagePeran("owner")) });
 
 test("U24 · kepala detail PO dan Opname", async ({ page }) => {
-  const dokumen = { id: "dok-c1", tanggal: "2026-11-27", dibuat_pada: "2026-11-27T00:00:00Z" };
+  const dokumen = { id: "00000000-0000-4000-8000-000000000031", tanggal: "2026-11-27", dibuat_pada: "2026-11-27T00:00:00Z" };
   await page.route("**/rest/v1/ck_*", (r) => {
     const view = new URL(r.request().url()).pathname.split("/").pop();
     return r.fulfill({ json: view === "ck_purchase_order"
