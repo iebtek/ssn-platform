@@ -4,11 +4,12 @@ import { storagePeran } from "./local-auth.mjs";
 test.use({ storageState: async ({}, lanjut) => lanjut(await storagePeran("owner")) });
 
 test("P3 · paging daftar dan posisi label Aktif", async ({ page, context }) => {
-  const data = ["aktif", "nonaktif"].map((status, i) => ({
+  let jumlah = 25;
+  const data = Array.from({ length: 26 }, (_, i) => ({
     id: String(i + 1),
-    nama: i ? "Bahan cadangan" : "Bahan contoh",
+    nama: i ? "Z Bahan cadangan " + i : "Bahan contoh",
     sku: "CK-" + i,
-    status,
+    status: i === 0 ? "nonaktif" : "aktif",
     monitor: false,
     min_stok: 0,
   }));
@@ -20,7 +21,7 @@ test("P3 · paging daftar dan posisi label Aktif", async ({ page, context }) => 
         : view === "ck_supplier"
           ? data.map((d, i) => ({
               ...d,
-              nama: i ? "Supplier cadangan" : "Supplier contoh",
+              nama: i ? "Z Supplier cadangan " + i : "Supplier contoh",
               telepon: "Uji",
             }))
           : view === "ck_bahan_satuan"
@@ -33,13 +34,19 @@ test("P3 · paging daftar dan posisi label Aktif", async ({ page, context }) => 
                 urutan: 1,
               }))
             : [];
-    return route.fulfill({ json: rows });
+    return route.fulfill({ json: rows.slice(0, jumlah) });
   });
   for (const [slug, judul, nama] of [
     ["supplier", "Supplier", "Supplier contoh"],
     ["bahan-baku", "Bahan Baku", "Bahan contoh"],
   ]) {
-    await page.goto("/central-kitchen/" + slug + "/");
+    jumlah = 25;
+    const path = "/central-kitchen/" + slug + "/";
+    await page.goto(path);
+    await expect(page.getByRole("cell", { name: nama, exact: true })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Pagination tabel" })).toHaveCount(0);
+    jumlah = 26;
+    await page.reload();
     await expect(page.getByRole("cell", { name: nama, exact: true })).toBeVisible();
     await expect(page.getByText("Nonaktif", { exact: true }).locator("svg")).toHaveCount(1);
     const pager = page.getByRole("combobox", { name: "Baris per halaman" });

@@ -54,7 +54,7 @@ tesHarga("Harga Produk dan Atur Barang memakai kelompok varian, form memakai nam
   await page.getByLabel("Harga Jual [Contoh] Wonton Plastik isi 10 pcs", { exact: true }).fill("14900");
   await expect(tabel.getByText("Margin", { exact: true })).toBeVisible();
   const pager = page.getByRole("navigation", { name: "Pagination tabel" });
-  expect(Math.abs((await pager.boundingBox())!.height - (await pager.getByRole("button", { name: "Halaman berikutnya" }).boundingBox())!.height)).toBeLessThanOrEqual(1);
+  await expect(pager).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
   await bukti(page, info, "harga-kelompok");
 

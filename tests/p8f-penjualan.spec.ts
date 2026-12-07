@@ -23,8 +23,10 @@ async function bukti(page: Page, info: TestInfo, layar: number) {
 async function cekDaftar(page: Page) {
   const pager = page.getByRole("navigation", { name: "Pagination tabel" });
   const berikut = pager.getByRole("button", { name: "Halaman berikutnya" });
-  await expect(berikut).toBeVisible();
+  await expect(page.getByRole("main").getByRole("table")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
+  if (!await pager.count()) return;
+  await expect(berikut).toBeVisible();
   const [bilah, tombol] = await Promise.all([pager.boundingBox(), berikut.boundingBox()]);
   expect(Math.abs(bilah!.height - tombol!.height)).toBeLessThanOrEqual(1);
 }

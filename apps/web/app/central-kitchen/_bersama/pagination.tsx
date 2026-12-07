@@ -6,7 +6,8 @@ import { formatNumber } from "@ssn/domain";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { Pilihan } from "./pilihan";
 
-export function Pagination({ halaman, jumlah, ukuran, setHalaman, setUkuran, className, pilihanUkuran = [25, 50, 75, 100] }: {
+export function Pagination({ totalBaris, halaman, jumlah, ukuran, setHalaman, setUkuran, className, pilihanUkuran = [25, 50, 75, 100] }: {
+  totalBaris: number;
   halaman: number;
   jumlah: number;
   ukuran: number;
@@ -15,6 +16,7 @@ export function Pagination({ halaman, jumlah, ukuran, setHalaman, setUkuran, cla
   className?: string;
   pilihanUkuran?: readonly number[];
 }) {
+  if (totalBaris <= Math.min(...pilihanUkuran)) return null;
   const tombol = [
     { label: "Halaman pertama", tujuan: 1, Ikon: ChevronsLeft, luar: true },
     { label: "Halaman sebelumnya", tujuan: halaman - 1, Ikon: ChevronLeft },

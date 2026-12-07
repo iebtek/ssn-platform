@@ -56,13 +56,18 @@ test("Daftar sidebar CK mengikuti kaki kartu dan tepi kiri Supplier", async ({ p
   const daftar = await menuDaftar(page);
   for (const { nama, jalur } of daftar) {
     await test.step(nama, async () => {
+      const contohSupplier = jalur === "/central-kitchen/supplier/";
+      const rpcSupplier = "**/rest/v1/ck_supplier?**";
+      if (contohSupplier) await page.route(rpcSupplier, (r) => r.fulfill({ json: Array.from({ length: 26 }, (_, i) => ({
+        id: String(i), nama: "Supplier Contoh " + (i + 1), telepon: "Uji", status: "aktif",
+      })) }));
       await page.goto(jalur);
       if (jalur === "/central-kitchen/log-produksi/") await tungguDaftarLog(page);
       const judul = utama.getByRole("heading", { level: 1 });
       await expect(judul).toBeVisible();
       await expect(tabel).toBeVisible();
       await expect(tabel).not.toHaveAttribute("aria-busy", "true");
-      await expect(pagination).toBeVisible();
+      if (contohSupplier) await expect(pagination).toBeVisible();
       await expect(cari).toBeVisible();
       await expect(filterPertama).toBeVisible();
       await expect(kolom).toBeVisible();
@@ -100,30 +105,35 @@ test("Daftar sidebar CK mengikuti kaki kartu dan tepi kiri Supplier", async ({ p
           expect(kotakFilter!.y, nama + " · filter di bawah cari di HP").toBeGreaterThanOrEqual(kotakCari!.y + kotakCari!.height);
         }
         expect(Math.abs(kotakCari!.height - kotakFilter!.height), nama + " · tinggi cari setara filter").toBeLessThanOrEqual(2);
-        const jarak = await pagination.evaluate((nav) => {
-          // Kartu aplikasi bisa bergulir. Ukur dasar isinya, termasuk bagian di bawah viewport.
-          let kartu = nav.parentElement;
-          while (kartu && getComputedStyle(kartu).overflowY !== "auto") kartu = kartu.parentElement;
-          if (!kartu) throw new Error("Wadah gulir kartu halaman tidak ditemukan.");
-          const dasar = kartu.getBoundingClientRect().top + kartu.scrollHeight - kartu.scrollTop;
-          return dasar - nav.getBoundingClientRect().bottom;
-        });
-        dasarSupplier ??= jarak;
-        expect(Math.abs(jarak - dasarSupplier), nama + " · " + keadaan + " · dasar kartu").toBeLessThanOrEqual(2);
-        expect(dasarSupplier, "Pagination Supplier menempel dekat dasar kartu").toBeGreaterThanOrEqual(0);
-        expect(dasarSupplier).toBeLessThanOrEqual(18);
         expect(Math.abs(kotakCari!.x - kotakTabel!.x), nama + " · tepi cari dan tabel").toBeLessThanOrEqual(2);
         expect(Math.abs(kotakJudul!.x - kotakTabel!.x), nama + " · tepi judul dan tabel").toBeLessThanOrEqual(2);
-        const satuBaris = await pagination.evaluate((nav) => {
-          const kotak = nav.getBoundingClientRect();
-          const kontrol = [...nav.querySelectorAll("button, [role=combobox]")].filter((el) => el.getClientRects().length);
-          return nav.scrollWidth <= nav.clientWidth && kontrol.length >= 3 && kontrol.every((el) => {
-            const tombol = el.getBoundingClientRect();
-            return Math.abs(tombol.top - kotak.top) <= 1 && Math.abs(tombol.bottom - kotak.bottom) <= 1;
+        if (keadaan === "kosong") {
+          await expect(pagination).toHaveCount(0);
+        } else if (await pagination.count()) {
+          const jarak = await pagination.evaluate((nav) => {
+            // Kartu aplikasi bisa bergulir. Ukur dasar isinya, termasuk bagian di bawah viewport.
+            let kartu = nav.parentElement;
+            while (kartu && getComputedStyle(kartu).overflowY !== "auto") kartu = kartu.parentElement;
+            if (!kartu) throw new Error("Wadah gulir kartu halaman tidak ditemukan.");
+            const dasar = kartu.getBoundingClientRect().top + kartu.scrollHeight - kartu.scrollTop;
+            return dasar - nav.getBoundingClientRect().bottom;
           });
-        });
-        expect(satuBaris, nama + " · " + keadaan + " · satu baris").toBe(true);
+          dasarSupplier ??= jarak;
+          expect(Math.abs(jarak - dasarSupplier), nama + " · " + keadaan + " · dasar kartu").toBeLessThanOrEqual(2);
+          expect(dasarSupplier, "Pagination Supplier menempel dekat dasar kartu").toBeGreaterThanOrEqual(0);
+          expect(dasarSupplier).toBeLessThanOrEqual(18);
+          const satuBaris = await pagination.evaluate((nav) => {
+            const kotak = nav.getBoundingClientRect();
+            const kontrol = [...nav.querySelectorAll("button, [role=combobox]")].filter((el) => el.getClientRects().length);
+            return nav.scrollWidth <= nav.clientWidth && kontrol.length >= 3 && kontrol.every((el) => {
+              const tombol = el.getBoundingClientRect();
+              return Math.abs(tombol.top - kotak.top) <= 1 && Math.abs(tombol.bottom - kotak.bottom) <= 1;
+            });
+          });
+          expect(satuBaris, nama + " · " + keadaan + " · satu baris").toBe(true);
+        }
       }
+      if (contohSupplier) await page.unroute(rpcSupplier);
       const slug = jalur.split("/").at(-2)!;
       if (process.env.P9N_GAMBAR && urutanGambar.includes(slug)) {
         await cari.blur();

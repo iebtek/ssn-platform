@@ -36,7 +36,7 @@ test("P21b · daftar, detail, privasi, dan aktifkan kembali", async ({ browser }
     select '${id}',id,'03','${nama}','Contoh','Staff','2025-01-01',null,'mendadak',true,true,12000,email,'${foto}'
       from auth.users where email='${kontak}';
     insert into hrd.karyawan_rahasia(karyawan_id,nik,foto_ktp) values('${id}',repeat('0',12)||'1234','${ktp}');
-    insert into hrd.karyawan_riwayat(karyawan_id,aksi) select '${id}','Perubahan uji '||i from generate_series(1,6) i;`);
+    insert into hrd.karyawan_riwayat(karyawan_id,aksi) select '${id}','Perubahan uji '||i from generate_series(1,5) i;`);
   const context = await browser.newContext({ ...info.project.use, storageState: storageUji(pemilik) });
   try {
     const page = await context.newPage();
@@ -56,6 +56,11 @@ test("P21b · daftar, detail, privasi, dan aktifkan kembali", async ({ browser }
     const asli = await tombol(page, "Perbesar foto karyawan").boundingBox();
     const tertutup = await kotak.boundingBox();
     expect(asli?.height).toBe(tertutup?.height);
+    const tabelRiwayat = page.getByRole("table", { name: "Riwayat" });
+    const pagerRiwayat = page.getByRole("navigation", { name: "Pagination tabel" });
+    await expect(tabelRiwayat.getByRole("columnheader")).toHaveText(["Waktu", "Aksi", "Perubahan", "Catatan"]);
+    await expect(tabelRiwayat.locator("tbody tr")).toHaveCount(5);
+    await expect(pagerRiwayat).toHaveCount(0);
     await ambilGambar(page, page, "detail");
     await tombol(page, "Ganti peran").click();
     const peran = page.getByRole("dialog", { name: "Ganti peran" });
@@ -74,6 +79,12 @@ test("P21b · daftar, detail, privasi, dan aktifkan kembali", async ({ browser }
     await expect(tombol(page, "Perbesar foto ktp")).toBeVisible();
     const riwayat = page.getByRole("navigation", { name: "Pagination tabel" });
     await expect(riwayat).toContainText("1 dari 2");
+    if (process.env.P21F_GAMBAR) {
+      const dir = "docs/modul/hrd/qa-screenshot/p21f";
+      await mkdir(dir, { recursive: true });
+      await riwayat.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: dir + "/riwayat-" + page.viewportSize()!.width + ".png", animations: "disabled" });
+    }
     await tombol(riwayat, "Halaman berikutnya").click();
     await expect(riwayat).toContainText("2 dari 2");
 
@@ -104,8 +115,13 @@ test("P21b · daftar, detail, privasi, dan aktifkan kembali", async ({ browser }
     await ambilGambar(dialog, page, "aktifkan");
     await dialog.getByLabel("Alasan aktifkan kembali", { exact: false }).fill("Kembali bekerja");
     await tombol(dialog, "Aktifkan kembali").click();
-    await expect(page.getByText("Karyawan sudah diaktifkan kembali.")).toBeVisible();
+    await expect(tombol(page, "Ganti peran")).toBeEnabled();
+    await expect(page.getByText("Karyawan sudah diaktifkan kembali.")).toHaveCount(0);
     await expect(page.getByText("Kembali bekerja", { exact: true })).toBeVisible();
+    await tombol(page, "Cabut akses").click();
+    await tombol(page.getByRole("alertdialog", { name: "Hapus akses akun?" }), "Cabut akses").click();
+    await expect(tombol(page, "Cabut akses")).toBeDisabled();
+    await expect(page.getByText("Akses sudah dicabut.", { exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
   } finally { await context.close(); }
 });

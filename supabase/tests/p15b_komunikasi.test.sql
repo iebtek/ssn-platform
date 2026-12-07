@@ -70,7 +70,7 @@ select pg_temp.pakai('crew-spv');
 select ok(hrd_pengumuman((select jsonb_build_object('id',id) from contoh where nama='wajib'))->0->>'diingatkan' is not null,'Pengingat tercatat');
 
 select pg_temp.pakai('inventory');
-select throws_ok($$select hrd_pengumuman('{}')$$,'42501','AKSES_DITOLAK','Inventory tidak membaca pengumuman');
+select is(jsonb_array_length(hrd_pengumuman('{}')),3,'Inventory membaca terbitan tanpa akun karyawan');
 select pg_temp.pakai('pendaftar');
 select throws_ok($$select hrd_panduan('{}')$$,'42501','AKSES_DITOLAK','Sesi tanpa peran tidak membaca panduan');
 

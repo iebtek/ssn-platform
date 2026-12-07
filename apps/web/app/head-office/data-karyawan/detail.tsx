@@ -8,6 +8,7 @@ import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { DialogHapus, useBatalUbah } from "../../central-kitchen/_bersama/dialog-konfirmasi";
+import { TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { Pagination } from "../../central-kitchen/_bersama/pagination";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../central-kitchen/_bersama/tabel-dasar";
 import { Textarea } from "../../gaya/b/_ui/textarea";
@@ -48,25 +49,30 @@ function Riwayat({ riwayat }: { riwayat: NonNullable<Karyawan["riwayat"]> }) {
   }
   const jumlah = Math.max(1, Math.ceil(baris.length / 5));
   const halaman = Math.min(page, jumlah);
-  if (!baris.length) return <p className="text-sm text-muted-foreground">Belum ada perubahan.</p>;
+  const rows = baris.slice((halaman - 1) * 5, halaman * 5).map((r) => {
+    const onboarding = ["Centang onboarding", "Batalkan centang onboarding", "Tandai tidak perlu pengganti"].includes(r.aksi);
+    const perubahan = Object.keys(r.sesudah ?? {}).filter((k) => k in bidang && r.sebelum && r.sebelum[k] !== r.sesudah?.[k]);
+    return {
+      id: String(r.id),
+      sel: [
+        <time key="waktu" dateTime={r.waktu}>{new Date(r.waktu).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}</time>,
+        r.aksi + (r.jumlah > 1 ? ` (${r.jumlah}×)` : ""),
+        <div key="perubahan" className="max-w-72 whitespace-normal wrap-break-word">
+          {onboarding && <p>{[typeof r.sesudah?.langkah === "number" ? namaLangkah[r.sesudah.langkah - 1] : undefined,
+            r.peran ? namaPeran(r.peran as Karyawan["peran"]) : undefined].filter(Boolean).join(" · ")}</p>}
+          {r.sesudah?.peran_baru && <p>Peran: {namaPeran(r.sesudah.peran_baru as Karyawan["peran"])}</p>}
+          {perubahan.map((k) => <p key={k}>{bidang[k as Kunci]}: {tampilkan(r.sebelum?.[k])} → {tampilkan(r.sesudah?.[k])}</p>)}
+          {!onboarding && !r.sesudah?.peran_baru && !perubahan.length && "—"}
+        </div>,
+        <p key="catatan" className="max-w-56 whitespace-normal wrap-break-word">{r.sesudah?.alasan || "—"}</p>,
+      ],
+    };
+  });
   return <>
-    <ul className="divide-y">
-      {baris.slice((halaman - 1) * 5, halaman * 5).map((r) => <li key={r.id} className="space-y-1 py-2 text-sm">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <p className="font-medium">{r.aksi}{r.jumlah > 1 && ` (${r.jumlah}×)`}</p>
-          <time dateTime={r.waktu} className="text-xs text-muted-foreground">{new Date(r.waktu).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}</time>
-        </div>
-        {(r.aksi === "Centang onboarding" || r.aksi === "Batalkan centang onboarding" || r.aksi === "Tandai tidak perlu pengganti") && <p className="text-xs text-muted-foreground">
-          {[typeof r.sesudah?.langkah === "number" ? namaLangkah[r.sesudah.langkah - 1] : undefined,
-            r.peran ? namaPeran(r.peran as Karyawan["peran"]) : undefined].filter(Boolean).join(" · ")}
-        </p>}
-        {r.sesudah?.alasan && <p className="wrap-break-word text-muted-foreground">{r.sesudah.alasan}</p>}
-        {r.sesudah?.peran_baru && <p className="text-muted-foreground">{namaPeran(r.sesudah.peran_baru as Karyawan["peran"])}</p>}
-        {Object.keys(r.sesudah ?? {}).filter((k) => k in bidang && r.sebelum && r.sebelum[k] !== r.sesudah?.[k]).map((k) =>
-          <p key={k} className="wrap-break-word text-muted-foreground">{bidang[k as Kunci]} · {tampilkan(r.sebelum?.[k])} → {tampilkan(r.sesudah?.[k])}</p>)}
-      </li>)}
-    </ul>
-    <Pagination halaman={halaman} jumlah={jumlah} ukuran={5} pilihanUkuran={[5]} setHalaman={setPage} setUkuran={() => {}} />
+    <TabelCK judul="Riwayat" kolom={["Waktu", "Aksi", "Perubahan", "Catatan"]} rows={rows}
+      toolbar={null} pesan="Belum ada perubahan." page={1} setPage={setPage} />
+    <Pagination totalBaris={baris.length} halaman={halaman} jumlah={jumlah} ukuran={5} pilihanUkuran={[5]}
+      setHalaman={setPage} setUkuran={() => {}} />
   </>;
 }
 
@@ -156,9 +162,8 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, kembali }: {
         ...(aksi === "resign" ? { tanggal_keluar: tanggal, jenis_resign: resign } : {}),
         ...(aksi === "aktifkan_kembali" ? { alasan } : {}) });
       setDialog(undefined);
-      if (aksi !== "rahasia" && aksi !== "foto_ktp") setPesan(aksi === "kirim_ulang" ? "Undangan siap. Bagikan tautan Masuk kepada karyawan." :
-        aksi === "cabut" ? "Akses sudah dicabut." : aksi === "resign" ? "Resign tersimpan." :
-        aksi === "aktifkan_kembali" ? "Karyawan sudah diaktifkan kembali." : "Data karyawan tersimpan.");
+      if (aksi === "kirim_ulang") setPesan("Undangan siap. Bagikan tautan Masuk kepada karyawan.");
+      if (aksi === "simpan") setPesan("Data karyawan tersimpan.");
       hasil.segarkan();
     } catch (e) { setGalat(e instanceof Error ? e.message : "Perubahan belum berhasil disimpan."); }
     finally { setSibuk(false); }

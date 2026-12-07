@@ -17,9 +17,16 @@ for (const slug of menu) {
     const pagination = page.getByRole("navigation", { name: "Pagination tabel" });
     const pilih = pagination.getByRole("combobox", { name: "Baris per halaman" });
     const berikut = pagination.getByRole("button", { name: "Halaman berikutnya" });
+    const tabel = page.getByRole("main").getByRole("table");
+    await expect(tabel).toBeVisible();
+    await expect(tabel).not.toHaveAttribute("aria-busy", "true");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
+    if (!await pagination.count()) {
+      expect(await tabel.locator("tbody tr > td:first-child:not([colspan])").count()).toBeLessThanOrEqual(25);
+      return;
+    }
     await expect(pilih.locator("[data-slot=select-value]")).toHaveText("25");
     await expect(berikut).toBeVisible();
-    const tabel = pagination.locator("xpath=preceding-sibling::*[1]").getByRole("table");
     await expect(tabel).toBeVisible();
     await expect(tabel).not.toHaveAttribute("aria-busy", "true");
     const lebar = page.viewportSize()!.width;

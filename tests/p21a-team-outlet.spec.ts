@@ -107,9 +107,13 @@ test("P21a · akses Finance yang terhubung, lonceng, dan batas informasi pribadi
     const tanpa = await konteksLepas.newPage();
     await tanpa.goto("/outlet/");
     await expect(tanpa.getByRole("heading", { name: /^Halo/ })).toBeVisible();
-    await expect(tanpa.getByRole("button", { name: /^Pengumuman/ })).toHaveCount(0);
+    await expect(tanpa.getByRole("button", { name: "Pengumuman", exact: true })).toBeVisible();
     await tanpa.goto("/outlet/pengumuman/");
-    await expect(tanpa.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
+    await expect(tanpa.getByRole("table", { name: "Pengumuman" })).toBeVisible();
+    await tanpa.getByRole("link", { name: judul, exact: true }).click();
+    await expect(tanpa.getByRole("heading", { name: judul })).toBeVisible();
+    await expect(tanpa.getByRole("button", { name: "Saya sudah membaca" })).toHaveCount(0);
+
   } finally {
     await konteks.close();
     await konteksLepas.close();

@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Input } from "@ssn/ui/components/input";
-import { Card } from "../../gaya/b/_ui/card";
+import { Eye } from "lucide-react";
+import { buttonVariants } from "@ssn/ui/components/button";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
-import { BilahFilter } from "../../central-kitchen/_bersama/bilah-filter";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
-import { judulHalaman, formHalaman } from "../../central-kitchen/_bersama/tabel";
+import { TabelCK, judulHalaman, formHalaman } from "../../central-kitchen/_bersama/tabel";
+import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { AksesKomunikasi, BacaSampaiAkhir, IsiDokumen, StatusKonfirmasi } from "../../_hrd/komunikasi-ui";
 import { komunikasi, daftarPanduan, teksGalat, waktu, type Panduan } from "../../_hrd/komunikasi-data";
@@ -45,6 +46,7 @@ function PanduanDaftar() {
   const data = useMuatDaftar(daftarPanduan);
   const id = useSearchParams().get("id");
   const [cari, aturCari] = useState(""), [kategori, aturKategori] = useState<string[]>([]), [pilihStatus, aturStatus] = useState<string[]>([]);
+  const [page, setPage] = useState(1);
   const semua = data.data ?? [];
   const panduan = semua.find((p) => p.id === id);
   if (id) {
@@ -66,32 +68,24 @@ function PanduanDaftar() {
       }
     }).join(" ")).toLowerCase().includes(kata));
 
-  return <section className="grid min-w-0 gap-4">
+  const rows = kelompok.flatMap((k) => tampil.filter((p) => p.kategori === k).map((p) => ({
+    id: p.id,
+    kelompok: { id: k, judul: k },
+    sel: [<TeksSel key="judul">{p.judul}</TeksSel>, <time key="waktu" dateTime={p.diperbarui}>{waktu(p.diperbarui)}</time>, <StatusKonfirmasi key="status" nilai={status(p)} />],
+    aksi: <Link href={"/outlet/panduan/?id=" + p.id} aria-label={p.judul} title="Baca panduan"
+      className={buttonVariants({ variant: "ghost", size: "icon" })}><Eye aria-hidden /></Link>,
+  })));
+  return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <header><h1 className={judulHalaman}>Panduan</h1>
       <p className="text-muted-foreground">Peraturan SN dan SOP · {semua.filter((p) => p.perlu_konfirmasi && !p.dikonfirmasi).length} belum dikonfirmasi</p></header>
-    <BilahFilter kolom={null} label="Pencarian dan filter Panduan"
-      cari={<Input type="search" aria-label="Cari judul atau isi" value={cari} onChange={(e) => aturCari(e.target.value)} />}
-      filter={<>
-        <ProductFilter label="Kategori" values={kelompok} selected={kategori} onChange={aturKategori} />
+    <TabelCK judul="Panduan" kolom={["Judul", "Diperbarui", "Status"]} rows={rows} aksi page={page} setPage={setPage}
+      menyegarkan={data.menyegarkan} pesan={data.galat ? <GalatMuat galat={data.galat} coba={data.muat} /> : "Tidak ada panduan yang sesuai."}
+      cari={<Input type="search" aria-label="Cari judul atau isi" value={cari} onChange={(e) => { aturCari(e.target.value); setPage(1); }} />}
+      toolbar={<>
+        <ProductFilter label="Kategori" values={kelompok} selected={kategori} onChange={(v) => { aturKategori(v); setPage(1); }} />
         <ProductFilter label="Status" values={["Terkirim","Belum konfirmasi","Sudah konfirmasi"]} selected={pilihStatus}
-          statusBaris={semua.map(status)} onChange={aturStatus} />
+          statusBaris={semua.map(status)} onChange={(v) => { aturStatus(v); setPage(1); }} />
       </>} />
-    {data.menyegarkan && <GarisMemuat />}
-    {data.galat && <GalatMuat galat={data.galat} coba={data.muat} />}
-    {!data.menyegarkan && !data.galat && !tampil.length && <p className="text-muted-foreground">Tidak ada panduan yang sesuai.</p>}
-    {kelompok.map((k) => {
-      const rows = tampil.filter((p) => p.kategori === k);
-      return rows.length > 0 && <Card key={k} className="gap-0 py-0">
-        <h2 className="bg-muted px-4 py-2 text-sm font-semibold">{k}</h2>
-        <ul className="divide-y">{rows.map((p) => <li key={p.id}>
-          <Link href={"/outlet/panduan/?id=" + p.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-muted">
-            <span className="grid gap-1"><span className="font-medium">{p.judul}</span>
-              <span className="text-xs text-muted-foreground">Diperbarui {waktu(p.diperbarui)}</span></span>
-            <StatusKonfirmasi nilai={status(p)} />
-          </Link>
-        </li>)}</ul>
-      </Card>;
-    })}
   </section>;
 }
 

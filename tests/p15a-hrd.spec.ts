@@ -230,7 +230,8 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await hrd.getByRole("button", { name: "Simpan", exact: true }).click();
     await expect(hrd.getByRole("status").getByText("Data karyawan tersimpan.")).toBeVisible();
     await expect(hrd.getByText("Ubah data kerja", { exact: false }).first()).toBeVisible();
-    await expect(hrd.getByText("Outlet · 03 → 04", { exact: true })).toBeVisible();
+    await expect(hrd.getByRole("table", { name: "Riwayat" })
+      .getByRole("cell", { name: "Outlet: 03 → 04", exact: true })).toBeVisible();
 
     await akun.reload();
     await expect(akun).toHaveURL(outlet);
@@ -273,7 +274,8 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await expect(hari).toBeVisible();
     await hari.click();
     await hrd.getByRole("button", { name: "Simpan resign" }).click();
-    await expect(hrd.getByText("Resign tersimpan.", { exact: true })).toBeVisible();
+    await expect(hrd.getByText("Karyawan sudah resign. Akses dicabut setelah tanggal keluar.", { exact: true })).toBeVisible();
+    await expect(hrd.getByText("Resign tersimpan.", { exact: true })).toHaveCount(0);
     await akun.goto(outlet);
     await expect(akun.getByRole("alert").getByText("Akses kamu sudah dicabut")).toBeVisible();
     await expect(akun).toHaveURL(/\/masuk\/$/);

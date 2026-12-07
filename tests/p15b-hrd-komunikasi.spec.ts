@@ -152,9 +152,9 @@ test("P15b · Broadcast wajib digulir sebelum konfirmasi dan pengingat muncul la
       }))}::jsonb);
       commit;`);
     await penerima.goto(outlet + "pengumuman/");
-    const infoOwner = penerima.getByRole("link").filter({ hasText: judulOwner });
-    await expect(infoOwner.getByText("Management", { exact: true })).toBeVisible();
-    await infoOwner.click();
+    const infoOwner = penerima.getByRole("row").filter({ hasText: judulOwner });
+    await expect(infoOwner.getByRole("cell", { name: "Management", exact: true })).toBeVisible();
+    await infoOwner.getByRole("link", { name: judulOwner, exact: true }).click();
     await expect(penerima.getByRole("heading", { name: judulOwner, exact: true })).toBeVisible();
     await expect(penerima.getByText(/^Management · /)).toBeVisible();
   } finally { await Promise.all([admin.close(), crew.close(), crewKedua.close()]); }
@@ -238,7 +238,7 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     await bandingP22(karyawan, info, "b-beranda");
     await karyawan.goto(outlet + "panduan/");
     const bacaan = karyawan.getByRole("link", { name: new RegExp(judul) });
-    await expect(bacaan).toContainText("Belum konfirmasi");
+    await expect(karyawan.getByRole("row").filter({ has: bacaan })).toContainText("Belum konfirmasi");
     await banding(karyawan, info, "panduan");
     await bandingP22(karyawan, info, "d-panduan");
     await bacaan.click();
@@ -358,7 +358,7 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     await karyawan.emulateMedia({ media: "screen" });
     await karyawan.goto(outlet + "panduan/");
     const sopBelum = karyawan.getByRole("link", { name: new RegExp(sop) });
-    await expect(sopBelum).toContainText("Belum konfirmasi");
+    await expect(karyawan.getByRole("row").filter({ has: sopBelum })).toContainText("Belum konfirmasi");
     await sopBelum.click();
     await paham.click();
     await expect(karyawan.getByRole("status").filter({ hasText: "Konfirmasi tercatat" })).toBeVisible();
