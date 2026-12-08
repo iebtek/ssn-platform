@@ -8,12 +8,12 @@ Terakhir diperbarui: 9 Des 2026 (PM#1).
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
 | C#1 | Siaga (BUG-10 digabung 9 Des: tak terreproduksi, tes penjaga ditambah) | – | – |
-| C#2 | Siaga (P25 digabung 9 Des, Done alat) | – | – |
+| C#2 | P26 CI otomatis setelah penerusan | `codex/p26` | PM#1 |
 | C#3 | BUG-11 kartu ringkasan bergeser saat memuat (jawaban PM 1 A, 2 A di brief) | `codex/bug11` | PM#1 |
 
 ## Menunggu Owner
 - **BUG-11** kartu bergeser: revisi `ba07238`, coba pratinjau https://codex-bug11-stag.sngroup.workers.dev lalu OK gabung. Catatan PO lama tetap di sebelah angka (Owner 1 A).
-- C#1, C#2 Siaga untuk revamp Dokumen/P24 (PM#2) (Owner 2 A).
+- C#1 Siaga untuk revamp Dokumen/P24 (PM#2) (Owner 2 A).
 - **P21k** (resign = satu-satunya pintu akses) di Staging: tes Owner. Wajib sebelum Prod: cek akun pengelola/Owner tak tertaut tetap baca-saja.
 - **P22/P22b**: menu Dokumen OK; kartu Onboarding di detail karyawan belum dites.
 - **P24** Sumber Dokumen (PM#2): mockup putaran 2 siap (dua menu Dokumen + Sumber dokumen untuk Owner/HRD/Manager, sidebar, Team Outlet, dialog Atur); brief butir 7 dan 16 diperbarui. Template SPK: sepuluh kolom isian termasuk nomor KTP (Owner 1 B, brief butir 17-18). Menunggu: ACC mockup (lalu PM commit dan siapkan agent), akun robot Google, Owner membuat dokumen template di Drive. Agent belum jalan.
