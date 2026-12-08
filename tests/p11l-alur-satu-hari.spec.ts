@@ -99,13 +99,18 @@ for (const peran of peranAlur) test(
           await page.getByRole("checkbox", { name: nama }).check();
         }
         await tombol("Terapkan").click();
+        // Selama transisi tutup, dialog masih menahan fokus keyboard.
+        await expect(page.locator('[data-slot="dialog-content"]')).toHaveCount(0);
         for (const [nama, jumlah, harga] of [[f.namaTepung, "100", "10"], [f.namaWadah, "20", "2"]]) {
           const baris = barisBarang(nama);
           const isiJumlah = baris.getByLabel("Jumlah", { exact: true });
           const isiHarga = baris.getByLabel("Harga satuan", { exact: true });
-          await isiJumlah.fill(jumlah);
+          for (const [input, nilai] of [[isiJumlah, jumlah], [isiHarga, harga]] as const) {
+            // InputAngka terkontrol perlu menerima peristiwa ketik sebelum pindah fokus.
+            await input.press("ControlOrMeta+a");
+            await input.pressSequentially(nilai);
+          }
           await expect(isiJumlah).toHaveValue(jumlah);
-          await isiHarga.fill(harga);
           await expect(isiHarga).toHaveValue("Rp" + harga);
         }
         await konfirmasi("Simpan Final");

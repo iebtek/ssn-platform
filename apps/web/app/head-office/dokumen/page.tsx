@@ -20,12 +20,14 @@ import { catatanBacaan, labelKelompok, ringkasanOnboarding } from "../../_hrd/on
 
 const berlakuUntuk = { semua: "Semua", ...labelKelompok };
 const opsiBerlaku = Object.keys(berlakuUntuk) as TargetDokumen[];
-const ringkasanSasaran = (d: Dokumen) => d.template_spk ? "—" : berlakuUntuk[d.target];
+const ringkasanSasaran = (d: Dokumen) => d.belum_tayang || d.template_spk ? "—" : berlakuUntuk[d.target];
 const statusDokumen = (d: Dokumen) => d.berubah && d.wajib ? "Berubah · putuskan" : d.status;
 
 function Atur({ dok, tutup, selesai }: { dok: Dokumen; tutup: () => void; selesai: () => void }) {
-  const [target, aturTarget] = useState(dok.target);
-  const [wajib, aturWajib] = useState(dok.wajib), [onboarding, aturOnboarding] = useState(dok.ikut_onboarding);
+  const belumTayang = dok.belum_tayang ?? dok.status === "Belum tampil";
+  const awal = (belumTayang && dok.bawaan) || dok;
+  const [target, aturTarget] = useState(awal.target);
+  const [wajib, aturWajib] = useState(awal.wajib), [onboarding, aturOnboarding] = useState(awal.ikut_onboarding);
   const [perubahan, aturPerubahan] = useState<"kecil" | "penting">();
   const [catatan, aturCatatan] = useState(""), [galat, aturGalat] = useState(""), [sibuk, aturSibuk] = useState(false);
   const perluPutuskan = dok.berubah && dok.wajib && dok.status === "Tampil";
@@ -34,8 +36,9 @@ function Atur({ dok, tutup, selesai }: { dok: Dokumen; tutup: () => void; selesa
       <DialogTitle>{dok.judul}</DialogTitle>
       <DialogDescription>{dok.kategori} · diperbarui {waktu(dok.sinkron_pada)}</DialogDescription>
       <div role="region" aria-label="Pengaturan dokumen" tabIndex={0} className="grid max-h-[55dvh] gap-4 overflow-y-auto">
-        {!dok.template_spk && <p className="rounded-lg bg-muted p-3 text-sm">{dok.dikecualikan
-          ? "Dokumen ini dikecualikan manual." : <>Mengikuti bawaan kategori <strong>{dok.kategori}</strong>. Ubah hanya bila dokumen ini berbeda.</>}</p>}
+        {(belumTayang || !dok.template_spk) && <p className="rounded-lg bg-muted p-3 text-sm">{belumTayang
+          ? "Belum tampil di Panduan. Periksa pengaturan awal dari kategori sebelum menerbitkan."
+          : dok.dikecualikan ? "Dokumen ini dikecualikan manual." : <>Mengikuti bawaan kategori <strong>{dok.kategori}</strong>. Ubah hanya bila dokumen ini berbeda.</>}</p>}
         {perluPutuskan && <fieldset className="grid gap-2">
           <legend className="font-semibold">Perubahan terbaru</legend>
           <div className="flex flex-wrap gap-2">{(["kecil", "penting"] as const).map((jenis) =>
@@ -69,7 +72,7 @@ function Atur({ dok, tutup, selesai }: { dok: Dokumen; tutup: () => void; selesa
             selesai();
           } catch (e) { aturGalat(teksGalat(e)); }
           finally { aturSibuk(false); }
-        }}>Simpan</Button>
+        }}>{belumTayang ? "Terbitkan" : "Simpan"}</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>;
@@ -172,8 +175,8 @@ function Daftar() {
           <JudulBarisHRD key="judul" nama={d.judul} ringkas={d.kategori + " · " + waktu(d.sinkron_pada)} />,
           <span data-hrd-hanya-tabel key="kategori">{d.kategori}</span>,
           <InfoBarisHRD key="berlaku" label="Berlaku untuk">{ringkasanSasaran(d)}</InfoBarisHRD>,
-          <span data-hrd-hanya-tabel key="wajib">{d.template_spk ? "—" : d.wajib ? "Wajib" : "Info"}</span>,
-          <InfoBarisHRD key="orientasi" label="Onboarding">{d.ikut_onboarding && d.langkah ? "Langkah " + d.langkah : "—"}</InfoBarisHRD>,
+          <span data-hrd-hanya-tabel key="wajib">{d.belum_tayang || d.template_spk ? "—" : d.wajib ? "Wajib" : "Info"}</span>,
+          <InfoBarisHRD key="orientasi" label="Onboarding">{!d.belum_tayang && d.ikut_onboarding && d.langkah ? "Langkah " + d.langkah : "—"}</InfoBarisHRD>,
           <span data-hrd-status key="status"><Status nilai={statusDokumen(d)} />{d.dikecualikan && <span className="ml-2 text-xs text-muted-foreground">Dikecualikan manual</span>}</span>],
           aksi: <span data-hrd-aksi><AksiBaris nama={d.judul} jumlahMaks={2} tindakan={[
             { nama: "Lihat", ikon: Eye, jalankan: () => aturLihat(d) },

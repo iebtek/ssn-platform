@@ -36,15 +36,12 @@ update hrd.kategori_dokumen set nama_lama=nama;
 
 alter table hrd.dokumen add column kategori_id uuid references hrd.kategori_dokumen,
   add column dikecualikan boolean not null default false,
+  add column menunggu_atur boolean not null default false,
   add column tidak_ada_di_drive boolean not null default false;
 update hrd.dokumen d set kategori_id=k.id,
+  menunggu_atur=d.versi_tampil_id is null,
   dikecualikan=d.versi_tampil_id is not null and
-    (d.target,d.wajib,d.ikut_onboarding) is distinct from (coalesce(k.target,'semua'),k.wajib,k.langkah is not null),
-  target=case when d.versi_tampil_id is null then coalesce(k.target,'semua') else d.target end,
-  wajib=case when d.versi_tampil_id is null then k.wajib else d.wajib end,
-  ikut_onboarding=case when d.versi_tampil_id is null then k.langkah is not null else d.ikut_onboarding end,
-  versi_tampil_id=case when not k.template_spk then coalesce(d.versi_tampil_id,d.versi_terbaru_id) else d.versi_tampil_id end,
-  versi_konfirmasi_id=case when not k.template_spk then coalesce(d.versi_konfirmasi_id,d.versi_terbaru_id) else d.versi_konfirmasi_id end
+    (d.target,d.wajib,d.ikut_onboarding) is distinct from (coalesce(k.target,'semua'),k.wajib,k.langkah is not null)
   from hrd.kategori_dokumen k where k.nama=d.kategori;
 alter table hrd.dokumen alter column kategori_id set not null;
 create index dokumen_kategori_id on hrd.dokumen(kategori_id);
@@ -114,7 +111,7 @@ begin
     with sumber as materialized (
       select d.id,d.versi_tampil_id,case when baru.wajib and not d.wajib
         then hrd.versi_minta_konfirmasi(d.versi_tampil_id) else d.versi_konfirmasi_id end as konfirmasi
-      from hrd.dokumen d where d.kategori_id=id_lama and not d.dikecualikan and not baru.template_spk
+      from hrd.dokumen d where d.kategori_id=id_lama and not d.dikecualikan and not d.menunggu_atur and not baru.template_spk
       order by d.id for update
     )
     update hrd.dokumen d set target=baru.target,wajib=baru.wajib,ikut_onboarding=baru.langkah is not null,
@@ -193,7 +190,7 @@ begin
     return false;
   end if;
   if blok is null or jsonb_typeof(blok)<>'array' then raise exception 'ISI_DOKUMEN_TIDAK_VALID'; end if;
-  if kat.template_spk and blok::text ~ '([0-9][[:blank:]–-]*){15}[0-9]' then
+  if kat.template_spk and blok::text ~ '([0-9][[:blank:]./–-]*){15}[0-9]' then
     raise exception 'Template memuat nomor pribadi. Ganti dengan kolom isian.';
   end if;
   aman:=not kat.template_spk or hrd.template_dikenal(blok);
@@ -209,12 +206,12 @@ begin
     insert into hrd.dokumen_versi(dokumen_id,isi,sidik) values(dok.id,blok,sidik_isi) returning id into versi;
   end if;
   update hrd.dokumen set judul=data->>'judul',kategori_id=kat.id,versi_terbaru_id=versi,
-    target=case when pindah then coalesce(kat.target,'semua') else dok.target end,
-    wajib=case when pindah then kat.wajib else dok.wajib end,
-    ikut_onboarding=case when pindah then kat.langkah is not null else dok.ikut_onboarding end,
+    target=case when pindah and not dok.menunggu_atur then coalesce(kat.target,'semua') else dok.target end,
+    wajib=case when pindah and not dok.menunggu_atur then kat.wajib else dok.wajib end,
+    ikut_onboarding=case when pindah and not dok.menunggu_atur then kat.langkah is not null else dok.ikut_onboarding end,
     dikecualikan=dok.dikecualikan and not pindah,tidak_ada_di_drive=false,
-    versi_tampil_id=case when aman and (pindah or not dok.wajib or dok.versi_tampil_id is null or kat.template_spk) then versi else dok.versi_tampil_id end,
-    versi_konfirmasi_id=case when aman then coalesce(dok.versi_konfirmasi_id,versi) else dok.versi_konfirmasi_id end,
+    versi_tampil_id=case when aman and not dok.menunggu_atur and (pindah or not dok.wajib or dok.versi_tampil_id is null or kat.template_spk) then versi else dok.versi_tampil_id end,
+    versi_konfirmasi_id=case when aman and not dok.menunggu_atur then coalesce(dok.versi_konfirmasi_id,versi) else dok.versi_konfirmasi_id end,
     sinkron_pada=statement_timestamp() where id=dok.id;
   return pindah or dok.judul is distinct from data->>'judul' or dok.versi_terbaru_id is distinct from versi;
 end $$;
@@ -269,7 +266,7 @@ begin
   end if;
   versi_baru := case when wajib_baru and not dok.wajib then hrd.versi_minta_konfirmasi(dok.versi_terbaru_id)
     else dok.versi_terbaru_id end;
-  update hrd.dokumen set dikecualikan=(target_baru,wajib_baru,ikut)
+  update hrd.dokumen set menunggu_atur=false, dikecualikan=(target_baru,wajib_baru,ikut)
       is distinct from (coalesce(kat.target,'semua'),kat.wajib,kat.langkah is not null), target=target_baru, sasaran=sasaran_baru, wajib=wajib_baru, ikut_onboarding=ikut,
     versi_terbaru_id=versi_baru, versi_tampil_id=versi_baru,
     versi_konfirmasi_id=case when dok.versi_konfirmasi_id is null or perubahan='penting'
@@ -454,7 +451,9 @@ begin
     select jsonb_agg(jsonb_build_object('id',d.id,'judul',d.judul,'kategori',k.nama,'kategori_id',k.id,
       'template_spk',k.template_spk,'langkah',k.langkah,'target',d.target,'sasaran',d.sasaran,'wajib',d.wajib,
       'ikut_onboarding',d.ikut_onboarding,'dikecualikan',d.dikecualikan,'sinkron_pada',d.sinkron_pada,
-      'versi_terbaru_id',d.versi_terbaru_id,'berubah',d.versi_tampil_id is distinct from d.versi_terbaru_id,
+      'bawaan',jsonb_build_object('target',coalesce(k.target,'semua'),'wajib',k.wajib,'ikut_onboarding',k.langkah is not null),
+      'versi_terbaru_id',d.versi_terbaru_id,'belum_tayang',d.versi_tampil_id is null,
+      'berubah',d.versi_tampil_id is not null and d.versi_tampil_id is distinct from d.versi_terbaru_id,
       'status',case when not k.aktif then 'Diarsipkan' when d.tidak_ada_di_drive then 'Tidak ada di Drive'
         when k.template_spk and not hrd.template_dikenal(v.isi) then 'Kolom tidak dikenal'
         when d.versi_tampil_id is null then 'Belum tampil' else 'Tampil' end)

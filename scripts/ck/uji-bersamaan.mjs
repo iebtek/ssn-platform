@@ -38,8 +38,7 @@ try {
   const migrations = new URL("../../supabase/migrations/",import.meta.url);
   for (const file of readdirSync(migrations).filter(f=>f.endsWith(".sql")).sort()) {
     // Klon ini tidak memasang pg_cron/pg_net. Jadwal dan antrean HRD diuji oleh supabase test db.
-    if (file === "20261205000400_hrd_jadwal_sinkron_dokumen.sql" ||
-        file === "20261209001620_hrd_antrean_sinkron_dokumen.sql") continue;
+    if (file === "20261205000400_hrd_jadwal_sinkron_dokumen.sql") continue;
     await sql(readFileSync(new URL(file,migrations),"utf8"));
   }
   await sql("grant usage on schema storage to authenticated; grant select, insert on storage.objects to authenticated;");

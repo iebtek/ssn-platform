@@ -110,8 +110,8 @@ select ok((select versi_tampil_id is not null and versi_tampil_id<>versi_terbaru
 select throws_ok($$select hrd_simpan_sinkron_dokumen(pg_temp.berkas('p24-template',repeat('0',16)) || '{"kategori":"Template"}')$$,
   'P0001','Template memuat nomor pribadi. Ganti dengan kolom isian.','Template yang menyimpan nomor 16 digit ditolak');
 select throws_ok($$select hrd_simpan_sinkron_dokumen(pg_temp.berkas('p24-template',
-  repeat('0',4)||' '||repeat('0',4)||'-'||repeat('0',8)) || '{"kategori":"Template"}')$$,
-  'P0001','Template memuat nomor pribadi. Ganti dengan kolom isian.','NIK berformat spasi dan strip ditolak');
+  repeat('0',4)||' '||repeat('0',4)||'-'||repeat('0',4)||'./'||repeat('0',4)) || '{"kategori":"Template"}')$$,
+  'P0001','Template memuat nomor pribadi. Ganti dengan kolom isian.','NIK berformat spasi, strip, titik dan garis miring ditolak');
 select ok(not exists(select from hrd.dokumen_versi where isi::text ~ '[0-9]{16}'),'Isi versi tidak memuat KTP');
 select is(hrd.tanggal_surat(date '2026-12-09'),'9 Des 2026','Tanggal isi menggunakan bulan Indonesia');
 insert into hrd.onboarding_langkah(karyawan_id,langkah) values ('p24-crew',4);
@@ -140,6 +140,15 @@ select throws_ok($$select hrd_simpan_sumber_dokumen(jsonb_build_object('nama','L
   'pelaku',md5('p24-owner')::uuid,'drive_id','folder-lain','kategori_diperiksa',data)) from link_snapshot$$,
   'P0001','Sumber dokumen berubah. Uji link lagi.','Perubahan kumpulan link tetap mewajibkan validasi ulang');
 
+select is((select schedule from cron.job where jobname='hrd-sinkron-dokumen'),'0 23 * * 0',
+  'Pemicu otomatis tetap terdaftar untuk Senin 06.00 WIB');
+update hrd.kategori_dokumen set sync_pada=now(),hasil_sinkron='{"jumlah":7}' where nama='Peraturan SN';
+select hrd.jalankan_sinkron_dokumen();
+select is((select hasil_sinkron from hrd.kategori_dokumen where nama='Peraturan SN'),'{"jumlah":7}'::jsonb,
+  'Vault kosong tidak menimpa hasil sinkron terakhir');
+select is((select count(*) from hrd.antrean_sinkron_dokumen),0::bigint,
+  'Vault kosong tidak menjadwalkan permintaan');
+update hrd.kategori_dokumen set sync_pada=null where nama='Peraturan SN';
 select vault.create_secret('http://127.0.0.1','dokumen_project_url');
 select vault.create_secret('penanda-uji-lokal','dokumen_cron_secret');
 select hrd.jalankan_sinkron_dokumen();
@@ -157,5 +166,26 @@ select is((select hasil_sinkron->>'galat' from hrd.kategori_dokumen where nama='
   'Sinkron otomatis belum berhasil. Coba Sinkron sekarang.','Galat HTTP otomatis tersimpan pada kategorinya');
 select is((select k.nama from hrd.antrean_sinkron_dokumen a join hrd.kategori_dokumen k on k.id=a.kategori_id
   where a.permintaan is not null),'SOP Outlet','Galat tidak menghalangi kategori berikutnya');
+insert into net._http_response(id,status_code,timed_out)
+  select permintaan,204,false from hrd.antrean_sinkron_dokumen where permintaan is not null;
+update hrd.kategori_dokumen set aktif=false where nama='SOP CK';
+select hrd.lanjutkan_sinkron_dokumen();
+select ok(not exists(select from hrd.antrean_sinkron_dokumen a join hrd.kategori_dokumen k on k.id=a.kategori_id
+  where k.nama in ('SOP Outlet','SOP CK')),'Respons 2xx selesai dan kategori nonaktif di tengah antrean dilewati');
+select is((select k.nama from hrd.antrean_sinkron_dokumen a join hrd.kategori_dokumen k on k.id=a.kategori_id
+  where a.permintaan is not null),'SOP HO','Antrean melanjutkan kategori aktif berikutnya');
+update hrd.antrean_sinkron_dokumen set mulai=statement_timestamp()-interval '3 minutes' where permintaan is not null;
+create function pg_temp.gagalkan_http_post() returns trigger language plpgsql as $$
+begin
+  raise exception 'Galat jaringan tiruan';
+end $$;
+create trigger p24_gagal_http before insert on net.http_request_queue for each row execute function pg_temp.gagalkan_http_post();
+select hrd.lanjutkan_sinkron_dokumen();
+select is((select hasil_sinkron->>'galat' from hrd.kategori_dokumen where nama='SOP HO'),
+  'Sinkron otomatis melewati batas waktu.','Permintaan tanpa respons kedaluwarsa setelah tiga menit');
+select ok(not exists(select from hrd.antrean_sinkron_dokumen a join hrd.kategori_dokumen k on k.id=a.kategori_id
+  where k.nama in ('SOP HO','Panduan aplikasi')),'Baris kedaluwarsa dan galat http_post tidak diulang');
+select is((select hasil_sinkron->>'galat' from hrd.kategori_dokumen where nama='Panduan aplikasi'),
+  'Permintaan sinkron otomatis belum bisa dikirim.','Galat http_post dicatat pada kategori yang bersangkutan');
 select * from finish();
 rollback;

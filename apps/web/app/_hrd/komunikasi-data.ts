@@ -42,6 +42,7 @@ export type Dokumen = {
   target: TargetDokumen;
   id: string; judul: string; kategori: string; wajib: boolean; ikut_onboarding: boolean;
   sinkron_pada: string; versi_terbaru_id: string; berubah: boolean; status: "Tampil" | "Belum tampil" | "Diarsipkan" | "Tidak ada di Drive" | "Kolom tidak dikenal";
+  belum_tayang?: boolean; bawaan?: { target: TargetDokumen; wajib: boolean; ikut_onboarding: boolean };
   kategori_id: string; template_spk: boolean; langkah: 2 | 3 | null; dikecualikan: boolean;
 };
 export type Panduan = {

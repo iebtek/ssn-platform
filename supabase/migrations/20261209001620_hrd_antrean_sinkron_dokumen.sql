@@ -13,7 +13,7 @@ declare
   alamat text;
   otorisasi text;
   antre hrd.antrean_sinkron_dokumen;
-  respons net._http_response;
+  respons record;
   galat text;
 begin
   perform pg_advisory_xact_lock(hashtext('hrd.antrean_sinkron_dokumen'));
@@ -39,19 +39,20 @@ begin
 
   select decrypted_secret into alamat from vault.decrypted_secrets where name='dokumen_project_url';
   select decrypted_secret into otorisasi from vault.decrypted_secrets where name='dokumen_cron_secret';
-  if nullif(alamat,'') is null or nullif(otorisasi,'') is null then
-    update hrd.kategori_dokumen set hasil_sinkron=jsonb_build_object('galat','Sinkron otomatis belum disiapkan.')
-      where id in (select kategori_id from hrd.antrean_sinkron_dokumen);
-    delete from hrd.antrean_sinkron_dokumen;
-    return;
-  end if;
+  if nullif(alamat,'') is null or nullif(otorisasi,'') is null then return; end if;
 
-  update hrd.antrean_sinkron_dokumen a set
-    permintaan=net.http_post(url := rtrim(alamat,'/') || '/functions/v1/dokumen-sinkron',
-      headers := jsonb_build_object('Content-Type','application/json','x-dokumen-cron',otorisasi),
-      body := jsonb_build_object('kategori_id',a.kategori_id), timeout_milliseconds := 110000),
-    mulai=statement_timestamp(),drive_id=k.drive_id
-  from hrd.kategori_dokumen k where a.kategori_id=antre.kategori_id and k.id=a.kategori_id;
+  begin
+    update hrd.antrean_sinkron_dokumen a set
+      permintaan=net.http_post(url := rtrim(alamat,'/') || '/functions/v1/dokumen-sinkron',
+        headers := jsonb_build_object('Content-Type','application/json','x-dokumen-cron',otorisasi),
+        body := jsonb_build_object('kategori_id',a.kategori_id), timeout_milliseconds := 110000),
+      mulai=statement_timestamp(),drive_id=k.drive_id
+    from hrd.kategori_dokumen k where a.kategori_id=antre.kategori_id and k.id=a.kategori_id;
+  exception when others then
+    update hrd.kategori_dokumen set hasil_sinkron=jsonb_build_object('galat','Permintaan sinkron otomatis belum bisa dikirim.')
+      where id=antre.kategori_id and aktif;
+    delete from hrd.antrean_sinkron_dokumen where kategori_id=antre.kategori_id;
+  end;
 end $$;
 revoke all on function hrd.lanjutkan_sinkron_dokumen() from public,anon,authenticated;
 
@@ -59,10 +60,17 @@ create or replace function hrd.jalankan_sinkron_dokumen() returns void
 language plpgsql security definer set search_path='' as $$
 begin
   perform pg_advisory_xact_lock(hashtext('hrd.antrean_sinkron_dokumen'));
+  if (select count(*) from vault.decrypted_secrets where name in ('dokumen_project_url','dokumen_cron_secret')
+    and nullif(decrypted_secret,'') is not null) <> 2 then return; end if;
   insert into hrd.antrean_sinkron_dokumen(kategori_id)
     select id from hrd.kategori_dokumen where aktif on conflict do nothing;
   perform hrd.lanjutkan_sinkron_dokumen();
 end $$;
 
 -- Jadwal mingguan lama tetap menjadi pemicu; pekerja ringan meneruskan antrean satu per satu.
-select cron.schedule('hrd-lanjutkan-sinkron-dokumen','* * * * *','select hrd.lanjutkan_sinkron_dokumen()');
+do $$
+begin
+  if current_database()='postgres' and to_regnamespace('cron') is not null then
+    perform cron.schedule('hrd-lanjutkan-sinkron-dokumen','* * * * *','select hrd.lanjutkan_sinkron_dokumen()');
+  end if;
+end $$;

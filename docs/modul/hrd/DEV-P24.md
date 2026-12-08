@@ -36,7 +36,7 @@ Migrasi `20261209001610_hrd_audit_salinan_spk.sql` menerapkan keputusan Owner 9 
 
 | Butir | Hasil verifikasi dan perubahan |
 |---|---|
-| 1, 7 | Migrasi lama menyamakan status tampil dengan pengecualian. Sekarang target, Wajib, dan keikutsertaan dibandingkan dengan bawaan. Dokumen biasa yang belum diatur memakai bawaan dan versi terakhirnya bisa langsung dibaca. Template yang belum ditayangkan tetap menunggu. Konfirmasi yang sudah ada dipertahankan. Atur memakai pembanding yang sama. |
+| 1, 7 | Migrasi lama menyamakan status tampil dengan pengecualian. Sekarang target, Wajib, dan keikutsertaan dibandingkan dengan bawaan. Putaran 3 menggantikan keputusan penerbitan otomatis untuk dokumen lama. Dokumen lama yang belum diatur tetap menunggu penerbitan. Konfirmasi yang sudah ada dipertahankan. Atur memakai pembanding yang sama. |
 | 2 | Jadwal lama mengirim satu permintaan kosong. Migrasi `20261209001620_hrd_antrean_sinkron_dokumen.sql` mempertahankan pemicu Senin 06.00 WIB dan menambahkan pekerja ringan per menit. Antrean menunggu satu respons sebelum mengirim kategori berikutnya. Galat kategori dicatat oleh Edge. Jika permintaan otomatis gagal atau tidak memberi respons, pekerja mencatat kegagalan kategori dan melanjutkan antrean. |
 | 3, 9 | Pembacaan kategori pembanding yang rusak sebelumnya menghentikan Uji/Simpan. Kini sumber tersebut menghasilkan peringatan, sementara link identik dan folder bersarang yang ditemukan tetap ditolak. Pemeriksaan serentak di database mencocokkan ID, link, keaktifan dan jenis Template. Waktu serta hasil sinkron bisa berubah tanpa membatalkan Simpan. Link Docs berprofil diterima dan galat kuota 403 diberi pesan terpisah dari galat berbagi. Jalur lama `DOKUMEN_FOLDER_ID` juga membaca subfolder hingga empat lapis setelah folder kategori ditemukan. |
 | 4, 5 | Fixture Template memang menyalin langkah 3. Baris dan tangkapannya sekarang menunjukkan tanda pisah. Edge mengirim hasil kategori tanpa jumlah jika sumber belum diisi, termasuk Template, dan klien menampilkan pesan yang sesuai. Folder yang sudah terhubung dan benar-benar kosong tetap menghasilkan jumlah nol. |
@@ -48,10 +48,23 @@ Sisa uji eksternal tetap mencakup Drive dengan akun robot, jadwal cron di Stagin
 
 ## Perbaikan CI 48154612085
 
-`uji-bersamaan.mjs` membuat klon database untuk skenario transaksi CK dan antrean Wallet. Klon memuat skema Auth dan Storage. Pengecualian migrasi jadwal HRD yang lama membuat klon berjalan tanpa `pg_net` dan `pg_cron`. Saat migrasi antrean P24 diterapkan di klon, tipe `net._http_response` gagal ditemukan. Skrip kini mengecualikan kedua migrasi penjadwalan HRD di klon. Kedua migrasi dan tes antrean HRD tetap tercakup oleh `supabase test db` pada database lokal utama.
+`uji-bersamaan.mjs` membuat klon database untuk skenario transaksi CK dan antrean Wallet. Klon memuat skema Auth dan Storage. Pengecualian migrasi jadwal HRD yang lama membuat klon berjalan tanpa `pg_net` dan `pg_cron`. Saat migrasi antrean P24 diterapkan di klon, tipe `net._http_response` gagal ditemukan. Perbaikan awal mengecualikan kedua migrasi penjadwalan HRD di klon. Putaran 3 memasukkan migrasi antrean kembali dengan penjaga pendaftaran jadwal. Kedua migrasi dan tes antrean HRD tetap tercakup oleh `supabase test db` pada database lokal utama.
 
 ## Perbaikan CI 48155564057
 
 - WebKit menemukan status Panduan di luar viewport pada kedua percobaan. P24 membuat lebih banyak dokumen langsung tampil, sehingga pilihan fixture bergantung pada isi dan urutan daftar. Dengan 30 dokumen fiktif yang mendahului fixture, tes lokal juga gagal menemukan tautan di halaman awal. Tes kini mencari judul pada tiap kunjungan ke daftar. Cek status di viewport, lebar tabel, dan alur konfirmasi tetap dipertahankan.
 - Chromium 1280 melaporkan Jumlah PO tetap bernilai awal `1` setelah rangkaian tombol pintasan dan ketik. Tes transaksi kini memakai `fill` dan tetap memeriksa nilai Jumlah dan Harga satuan sebelum menyimpan. Log belum membuktikan masalah di komponen angka, sehingga perubahan hanya pada tes alur.
 - Baris `memuat-ck` dan `p4-pembelian` dalam daftar diagnostik tercatat lulus pada run yang sama.
+
+## Revisi peninjau putaran 3
+
+- Migrasi lama terbukti mengisi penanda tampil dan menyalin bawaan ke dokumen belum diatur. Koreksi ini menjaga semua kolom pengaturan dan referensi lama. Penanda internal baru menjaga dokumen tersebut menunggu Atur saat sumber disinkronkan ulang. Daftar menyebut **Belum tampil** dan dialog menyiapkan bawaan kategori sebelum **Terbitkan**. Dokumen baru hasil sinkron tetap langsung mengikuti bawaan.
+- Fixture `supabase/tests/fixtures/p24-migrasi` disisipkan sebelum migrasi 01600 dan diverifikasi setelah 01620 pada database uji kosong. Perbandingan menyertakan seluruh nilai lama selain nama kategori yang memang menjadi FK, data versi, sidik, dan baris konfirmasi. Fixture dibersihkan sebelum suite SQL.
+- Jalur keyboard P11l dipulihkan, termasuk cek Jumlah dan Harga setelah kedua isian diketik. Reproduksi Chromium 1280 dari PO baru dengan **Atur Barang → Terapkan → ControlOrMeta+a → ketik 100** menampilkan nilai 1. Jejak kejadian menunjukkan digit pertama masuk ke input Jumlah, tetapi dialog yang sedang menutup mengambil fokus sebelum dua nol. Tes kini menunggu elemen dialog lepas dari halaman. InputAngka menerima input yang memang sampai ke kolom, sehingga koreksi dilakukan pada kesiapan langkah tes. Tes P15b menggunakan daftar Panduan penuh, berpindah halaman bila perlu, lalu menggulir ke lencana status. Cek viewport dan lebar wadah tetap berjalan pada daftar penuh.
+- Vault kosong sekarang membuat pemicu berhenti tanpa menimpa hasil sinkron. Galat saat mengantrekan HTTP dicatat hanya pada kategori yang gagal dan barisnya dihapus. Cron hanya didaftarkan di database `postgres` yang memiliki skema `cron`. Klon konkurensi dapat memasang definisi antrean tanpa menjalankan jadwal.
+- Pengaman Template SPK menerima deteksi rangkaian digit dengan pemisah titik dan garis miring, selain spasi dan strip.
+
+### Catatan rilis
+
+- Siapkan pembersihan berkala `cron.job_run_details`. Pekerja per menit dapat menambah sekitar 1.440 catatan per hari. Putaran ini belum mengatur masa simpan.
+- Jalur kompatibilitas `DOKUMEN_FOLDER_ID` menelusuri subfolder hingga empat lapis setelah menemukan folder kategori.

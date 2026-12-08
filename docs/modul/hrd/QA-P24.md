@@ -58,3 +58,12 @@ SQL penuh lulus dengan 1.991 asersi. Typecheck, lint, unit, dan build juga lulus
 ## Regresi browser CI 48155564057
 
 Panduan P15b lulus 3/3 di WebKit 360 pada database lokal yang ditambah 30 dokumen fiktif. Alur PO sampai penjualan P11l lulus 3/3 di Chromium 1280 dengan mode nota contoh. Typecheck, lint, unit, dan build lulus. Rangkaian keyboard yang gagal di CI belum terbukti sebagai bug aplikasi.
+
+## Putaran 3
+
+- Migrasi diuji dari database kosong dengan fixture sebelum 01600 dan pemeriksaan sesudah 01620. Ketiga dokumen lama mempertahankan konfigurasi dan penanda tampil. Versi, sidik, dan baris konfirmasi dicek utuh. Sinkron ulang tidak menerbitkan dokumen yang menunggu Atur dan langkah 3 tidak menghitungnya.
+- Seluruh 1.999 asersi SQL lulus. Stok dua Faktur serentak dan antrean Wallet tiruan juga lulus di klon yang kini memasang migrasi antrean HRD tanpa mendaftarkan cron.
+- Tes antrean SQL meliputi jadwal mingguan, Vault kosong, respons 2xx, kedaluwarsa tiga menit, kategori yang dinonaktifkan saat menunggu, dan exception saat pengiriman. Pemeriksaan Template juga menolak 16 digit yang bercampur titik dan garis miring.
+- Tangkapan Atur memperlihatkan dokumen lama belum tampil dengan pengaturan kategori sebagai nilai awal. Tes juga memeriksa data saat menekan **Terbitkan**. [Atur 360](qa-screenshot/p24/dokumen-belum-tayang-360.png) · [Atur 1280](qa-screenshot/p24/dokumen-belum-tayang-1280.png)
+- P24 dan P15b lulus 12 skenario di Chromium 360/1280 dan WebKit 360, dengan 30 dokumen tambahan di Panduan. Tes P15b berpindah halaman dan menggulir ke status tanpa memakai kolom cari.
+- Jalur ketik asli P11l mereproduksi Jumlah 1. Jejak fokus menunjukkan dua nol masuk ke dialog yang masih menutup. Setelah tes menunggu dialog lepas dari halaman, jalur ketik asli lulus 3/3 di Chromium 1280. Typecheck, lint, unit, dan build lulus.

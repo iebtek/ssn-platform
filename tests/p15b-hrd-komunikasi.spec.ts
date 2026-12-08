@@ -81,6 +81,22 @@ async function buktiP24(page: Page, nama: string) {
     animations: "disabled", style: "[data-sonner-toaster] { visibility: hidden }" });
 }
 
+async function cariBarisPadaDaftarPanduan(page: Page, judul: string) {
+  const tabel = page.getByRole("table", { name: "Panduan" });
+  await expect(tabel).not.toHaveAttribute("aria-busy", "true");
+  const tautan = page.getByRole("link", { name: judul, exact: true });
+  const paginasi = page.getByRole("navigation", { name: "Pagination tabel" });
+  const berikutnya = paginasi.getByRole("button", { name: "Halaman berikutnya", exact: true });
+  const posisi = paginasi.locator("span[title*=' dari ']");
+  while (await tautan.count() === 0 && await berikutnya.isVisible() && await berikutnya.isEnabled()) {
+    const awal = await posisi.getAttribute("title");
+    await berikutnya.click({ timeout: 5000 });
+    if (awal) await expect(posisi).not.toHaveAttribute("title", awal);
+  }
+  await expect(tautan).toBeVisible();
+  return { tabel, tautan, baris: tabel.getByRole("row").filter({ has: tautan }) };
+}
+
 function simpanContoh(drive: string, judul: string, kategori: string, paragraf: string[], outletId = "") {
   sql(`select public.hrd_simpan_sinkron_dokumen(${literal(JSON.stringify({
     drive_id: drive, judul, kategori, isi: paragraf.map((teks) => ({ jenis: "paragraf", teks })),
@@ -237,9 +253,7 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     await hrd.getByRole("searchbox", { name: "Cari judul" }).fill(kode);
     await karyawan.goto(outlet + "panduan/");
     await expect(karyawan.getByRole("heading", { name: "Panduan", exact: true })).toBeVisible();
-    const cariPanduan = karyawan.getByRole("searchbox", { name: "Cari judul atau isi" });
-    await cariPanduan.fill(judul);
-    await expect(karyawan.getByRole("link", { name: new RegExp(judul) })).toBeVisible();
+    await cariBarisPadaDaftarPanduan(karyawan, judul);
     await baris.getByRole("button", { name: "Atur " + judul, exact: true }).click();
     const atur = hrd.getByRole("dialog", { name: judul });
     await atur.getByRole("checkbox", { name: "Wajib dibaca" }).check();
@@ -253,11 +267,11 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     await bandingP22(karyawan, info, "b-beranda");
     await buktiP24(karyawan, "beranda");
     await karyawan.goto(outlet + "panduan/");
-    await cariPanduan.fill(judul);
-    const bacaan = karyawan.getByRole("link", { name: new RegExp(judul) });
-    const tabelPanduan = karyawan.getByRole("table", { name: "Panduan" });
-    await expect(tabelPanduan.getByRole("row").filter({ has: bacaan })
-      .getByText("Belum konfirmasi", { exact: true })).toBeInViewport();
+    const { tabel: tabelPanduan, tautan: bacaan, baris: barisPanduan } = await cariBarisPadaDaftarPanduan(karyawan, judul);
+    const belumKonfirmasi = barisPanduan.getByText("Belum konfirmasi", { exact: true });
+    await expect(belumKonfirmasi).toBeVisible();
+    await belumKonfirmasi.scrollIntoViewIfNeeded({ timeout: 5000 });
+    await expect(belumKonfirmasi).toBeInViewport();
     const wadahPanduan = tabelPanduan.locator("..");
     expect(await wadahPanduan.evaluate((el) => el.scrollWidth)).toBe(await wadahPanduan.evaluate((el) => el.clientWidth));
     if (process.env.P21F_GAMBAR && info.project.name === "chromium-360") {
@@ -276,9 +290,11 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     await paham.click();
     await expect(karyawan.getByRole("status").filter({ hasText: "Konfirmasi tercatat" })).toBeVisible();
     await karyawan.getByRole("link", { name: "Kembali ke Panduan" }).click();
-    await cariPanduan.fill(judul);
-    await expect(tabelPanduan.getByRole("row").filter({ has: bacaan })
-      .getByText("Sudah konfirmasi", { exact: true })).toBeInViewport();
+    const { baris: barisTerkonfirmasi } = await cariBarisPadaDaftarPanduan(karyawan, judul);
+    const sudahKonfirmasi = barisTerkonfirmasi.getByText("Sudah konfirmasi", { exact: true });
+    await expect(sudahKonfirmasi).toBeVisible();
+    await sudahKonfirmasi.scrollIntoViewIfNeeded({ timeout: 5000 });
+    await expect(sudahKonfirmasi).toBeInViewport();
     await bacaan.click();
     simpanContoh(doc, judul, "Peraturan SN", ["Aturan baru", ...isi], kode);
     await hrd.reload();
@@ -393,9 +409,8 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
       commit;`);
     await karyawan.emulateMedia({ media: "screen" });
     await karyawan.goto(outlet + "panduan/");
-    await cariPanduan.fill(sop);
-    const sopBelum = karyawan.getByRole("link", { name: new RegExp(sop) });
-    await expect(karyawan.getByRole("row").filter({ has: sopBelum })).toContainText("Belum konfirmasi");
+    const { tautan: sopBelum, baris: barisSop } = await cariBarisPadaDaftarPanduan(karyawan, sop);
+    await expect(barisSop).toContainText("Belum konfirmasi");
     await sopBelum.click();
     await paham.click();
     await expect(karyawan.getByRole("status").filter({ hasText: "Konfirmasi tercatat" })).toBeVisible();
