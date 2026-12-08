@@ -715,12 +715,16 @@ def tugas_ok():
         return set()
 
 
+def baca_log_main():
+    out = sh("git", "-C", REPO, "log", "--first-parent", "origin/main", "-n", "400", "--format=%H %s")
+    return [l.split(" ", 1) for l in out.splitlines() if " " in l]
+
+
 def log_main():
     """(sha, judul) commit main terbaru, untuk mengenali commit 'Gabung <kode>'."""
     def ambil():
         sekali("fetch", 60, lambda: sh("git", "-C", REPO, "fetch", "-q", "origin"))
-        out = sh("git", "-C", REPO, "log", "--first-parent", "origin/main", "-n", "400", "--format=%H %s")
-        return [l.split(" ", 1) for l in out.splitlines() if " " in l]
+        return baca_log_main()
     return sekali("log_main", 60, ambil) or []
 
 
@@ -745,9 +749,17 @@ def simbol_run(run):
 
 
 def ci_main_gabungan(gabung, riwayat):
-    """Pakai run CI main terbaru yang memuat commit gabungan (urutan dari GitHub)."""
-    return next((run for run in riwayat
-                 if run["conclusion"] != "skipped" and leluhur(gabung, run["headSha"])), None)
+    """Pilih bukti sukses historis, atau keadaan terkini jika belum sukses."""
+    terbaru = None
+    for run in riwayat:
+        hasil = run["conclusion"]
+        if hasil in ("cancelled", "skipped") or not leluhur(gabung, run["headSha"]):
+            continue
+        if run["status"] == "completed" and hasil == "success":
+            return run
+        if terbaru is None:
+            terbaru = run
+    return terbaru
 
 
 def migrasi_staging():

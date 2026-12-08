@@ -3,6 +3,7 @@
 import argparse
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
+import importlib.util
 import re
 import subprocess
 import sys
@@ -112,6 +113,27 @@ def teks_run(run):
     return f"{pendek(run['headBranch'], 65)} {hasil} #{run['databaseId']}/{run['attempt']}"
 
 
+def main_per_tugas(agents):
+    tugas = {a["brief"] for a in agents if a.get("brief") and a.get("judul") != "Siaga"}
+    if not tugas:
+        return {}
+    # Pakai aturan tahap Main panel. Pembacaan ini tidak mengganti hasil CI global.
+    spec = importlib.util.spec_from_file_location("panel", pantau.ALAT / "pantau-codex.py")
+    panel = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(panel)
+    panel.REPO = str(pantau.REPO)
+    try:
+        log, riwayat = panel.baca_log_main(), panel.ci_main()
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    hasil = {}
+    for kode in tugas:
+        if gabung := panel.commit_gabung(kode, log):
+            run = panel.ci_main_gabungan(gabung, riwayat)
+            hasil[kode] = {"✅": "✓", "❌": "✗", "⏳": "◐"}[panel.simbol_run(run) if run else "⏳"]
+    return hasil
+
+
 def cek_pm():
     pantau.PROGRES.mkdir(parents=True, exist_ok=True)
     path = pantau.PROGRES / "cek-pm-p25.json"
@@ -124,6 +146,7 @@ def cek_pm():
             remote = commit_origin(aktif)
         except (RuntimeError, OSError, subprocess.TimeoutExpired):
             remote = None
+        main = main_per_tugas(agents)
         baris, laporan = [], {}
         for nama in pantau.AGEN.values():
             a = next((a for a in agents if a["agent"] == nama), {})
@@ -136,7 +159,9 @@ def cek_pm():
             sha = ("?" if remote is None else remote.get(cab, "—")) if cab else "—"
             judul = pendek(a.get("judul") or "Belum tercatat", 75)
             status = kini["agent"].get(nama, {}).get("status", "—")
-            baris.append(f"{nama} {judul} · {pendek(cab, 65) or '—'} · {status} · origin {sha} · laporan {'baru' if baru else '—'}")
+            tahap = main.get(a.get("brief")) if a.get("judul") != "Siaga" else None
+            tambahan = f" · {tahap}Main" if tahap else ""
+            baris.append(f"{nama} {judul} · {pendek(cab, 65) or '—'} · {status} · origin {sha} · laporan {'baru' if baru else '—'}{tambahan}")
         jalan = kini["berjalan"]
         jumlah = ", +" + str(len(jalan) - 5) if len(jalan) > 5 else ""
         baris.append("CI berjalan · " + ("GitHub belum terbaca" if kini["ci_gagal_dibaca"] else

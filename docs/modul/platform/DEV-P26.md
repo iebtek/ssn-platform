@@ -8,3 +8,11 @@ PM mulai dengan `./tunggu-ci.sh <run_id>` di `alat-pm/`. CI cabang tetap dimulai
 - Setelah agent dilepas menjadi **Siaga**, status panel berasal dari penugasan kini dan panel tidak membuka sesi lama. `cek-pm.sh` memakai pemeriksaan laporan yang sama dan mengabaikan laporan giliran lama.
 
 Pemasangan mengganti dua berkas Python secara atomik dan menyimpan `.bak-p26`. Perintah shell memakai jalur yang sama. Proses pemantau Python yang sudah berjalan tetap memakai kode yang dimuat saat mulai. Panel menggunakan mekanisme muat ulang yang sudah ada. Pemantau baru memakai P26.
+
+## Tambahan 9 Des — Tahap Main per tugas
+
+Panel sebelumnya mengambil run main terbaru yang memuat commit gabungan. Karena riwayat Git ikut membawa commit lama, satu run merah setelah BUG-10 ikut memerahkan tugas yang sudah lulus sebelumnya.
+
+Pemilihan bukti kini mencari run sukses yang memuat commit gabungan. Bila belum ada, tahap memakai run relevan terbaru. Gagal tampil merah, aktif atau antre tampil kuning, dan run cancelled/skipped diabaikan. Jika belum ada run relevan, tahap menunggu CI. Kotak CI tetap menampilkan run global terbaru. Papan dan status otomatis memakai fungsi yang sama. Cek PM menampilkan tahap Main di baris agent yang brief-nya sudah punya commit gabungan.
+
+Pemasangan tambahan menyimpan cadangan `pantau-codex.py.bak-p26b` dan `ringkas_pm.py.bak-p26b`. Papan yang sudah terbuka perlu dibuka ulang agar memakai modul panel terbaru.
