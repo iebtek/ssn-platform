@@ -156,17 +156,19 @@ def keadaan(path):
 
 def status_agent(k):
     """(label pendek, kode, lama detik)."""
+    if k.get("siaga"):
+        return f"{D}○ Siaga{R}", "diam", None
     if k.get("tanya_pm"):
         return f"{KUNING}⏸ menunggu jawaban PM{R}", "tanya", None
-    if k["habis"]:
+    if k.get("habis"):
         return f"{MERAH}⏸ Limit reached{R}", "habis", None
-    bekerja = k["mulai"] and (not k["selesai"] or waktu(k["mulai"]) > waktu(k["selesai"]))
+    bekerja = k.get("mulai") and (not k.get("selesai") or waktu(k["mulai"]) > waktu(k["selesai"]))
     if bekerja:
         lama = time.time() - waktu(k["mulai"]).timestamp()
         if time.time() - k["terakhir"] > 900:
             return f"{KUNING}● Stalled?{R}", "diam", lama
         return f"{HIJAU}● Working{R}", "kerja", lama
-    pesan = k["pesan"].strip()
+    pesan = k.get("pesan", "").strip()
     if re.search(r"(^|\n)\s*\d+\s*[A-C](,\s*\d+\s*[A-C])*\s*$", pesan) or pesan.endswith("?"):
         return f"{KUNING}⏸ Asking{R}", "tanya", None
     if re.search(r"selesai|CI hijau|dipush|di-push|sudah push", pesan, re.I):
@@ -263,6 +265,8 @@ def baris_agent(nama, k, cab, W):
         "habis": (MERAH, "⏸ limit"), "macet": (KUNING, "● stalled?"),
         "selesai": (HIJAU, "✓ done"), "diam": (D, "○ idle"), "baru": (D, "○ new"),
     }[kode]
+    if k.get("siaga"):
+        status = "○ Siaga"
     kiri = f"{B}{nama}{R} {warna}{status}{R}"
     ruang = W - lebar(kiri) - 1
     if lebar(model + "·" + tingkat) > ruang:
@@ -468,26 +472,41 @@ def lama_kerja(rid):
     return sekali(f"kerja:{rid}", 10 ** 9, ambil)
 
 
+def langkah_aktif(steps):
+    """Gunakan nomor langkah dan waktu selesai jika status API masih tertinggal."""
+    terurut = [(x.get("number") or i, x) for i, x in enumerate(steps, 1)]
+    terurut.sort(key=lambda item: item[0])
+    for nomor, langkah in reversed(terurut):
+        if langkah.get("conclusion") == "skipped":
+            continue
+        status = langkah["status"]
+        if status == "in_progress" and not langkah.get("completed_at"):
+            return langkah["name"], nomor, len(steps)
+        if status == "completed" or langkah.get("started_at") or langkah.get("completed_at"):
+            return "menunggu langkah berikutnya", nomor, len(steps)
+    return "menyiapkan", 0, len(steps)
+
+
 def ci_laptop():
     """Runner laptop (status, sibuk), job yang sedang dikerjakan tiap runner, antrean, dan hasil terakhir."""
     def ambil():
         runners = json.loads(sh("gh", "api", "repos/iebtek/ssn-platform/actions/runners") or "{}").get("runners", [])
         runs = json.loads(sh("gh", "run", "list", "-R", "iebtek/ssn-platform", "-L", "25",
-                             "--json", "databaseId,headBranch,status,conclusion,createdAt,workflowName") or "[]")
+                             "--json", "databaseId,attempt,headBranch,status,conclusion,createdAt,workflowName") or "[]")
         kerja = {}
         for r in runs:
             if r["status"] != "in_progress":
                 continue
-            jobs = json.loads(sh("gh", "api", f"repos/iebtek/ssn-platform/actions/runs/{r['databaseId']}/jobs") or "{}").get("jobs", [])
+            endpoint = f"repos/{GH_REPO}/actions/runs/{r['databaseId']}/attempts/{r.get('attempt', 1)}/jobs"
+            jobs = json.loads(sh("gh", "api", endpoint, "--paginate", "--slurp") or "[]")
+            jobs = [j for halaman in jobs for j in halaman.get("jobs", [])]
             for j in jobs:
                 if j["status"] == "in_progress" and j.get("runner_name"):
-                    st = j.get("steps") or []
+                    langkah, ke, dari = langkah_aktif(j.get("steps") or [])
                     kerja[j["runner_name"]] = dict(
                         cabang=r["headBranch"], alur=r["workflowName"], job=j["name"],
                         run=r["databaseId"], hosted="ubuntu-24.04" in j.get("labels", []),
-                        langkah=next((x["name"] for x in st if x["status"] == "in_progress"), "menyiapkan"),
-                        mulai=waktu(j["started_at"]).timestamp(),
-                        ke=sum(x["status"] == "completed" for x in st) + 1, dari=len(st))
+                        langkah=langkah, mulai=waktu(j["started_at"]).timestamp(), ke=ke, dari=dari)
         antre = [(r["headBranch"], r["workflowName"], waktu(r["createdAt"]).timestamp())
                  for r in runs if r["status"] in ANTRE]
         selesai = [r for r in runs if r["workflowName"] == "CI" and r["status"] == "completed"
@@ -571,7 +590,12 @@ def langkah_runner(job, W):
         langkah = "Browser tests"
     elif langkah == "Jalankan Supabase lokal dan terapkan migrasi":
         langkah = "Supabase"
-    return [D + baris + R for baris in textwrap.wrap(f"Step {job['ke']}/{job['dari']} · {langkah}", W)]
+    teks = f"Step {job['ke']}/{job['dari']} · {langkah}" if job["ke"] else langkah
+    return [D + baris + R for baris in textwrap.wrap(teks, W)]
+
+
+def progres_tugas_ci(label, job, biasa, W):
+    return baris_progres(f"{KUNING}▸ {label}{R}", *progres_ci(job, biasa), W) + langkah_runner(job, W)
 
 
 def bagian_ci(W, sempit, biasa, ringkas=False, *, agen=None):
@@ -695,7 +719,7 @@ def log_main():
     """(sha, judul) commit main terbaru, untuk mengenali commit 'Gabung <kode>'."""
     def ambil():
         sekali("fetch", 60, lambda: sh("git", "-C", REPO, "fetch", "-q", "origin"))
-        out = sh("git", "-C", REPO, "log", "origin/main", "-n", "400", "--format=%H %s")
+        out = sh("git", "-C", REPO, "log", "--first-parent", "origin/main", "-n", "400", "--format=%H %s")
         return [l.split(" ", 1) for l in out.splitlines() if " " in l]
     return sekali("log_main", 60, ambil) or []
 
@@ -754,6 +778,103 @@ def commit_gabung(kode, log):
     return next((sha for sha, judul in log if re.search(pola, judul, re.I)), None)
 
 
+def git_lokal(*args):
+    return sh("git", "-C", REPO, *args)
+
+
+def perubahan_gabungan(gabung):
+    # Bandingkan hasil gabung dengan main tepat sebelum tugas masuk.
+    return sekali("berkas-gabung:" + gabung, 600, lambda: git_lokal(
+        "diff", "--name-only", "--no-renames", gabung + "^1", gabung, "--")) or ""
+
+
+def fakta_tugas(kode, log, riwayat):
+    gabung = commit_gabung(kode, log)
+    if not gabung:
+        return None, None, None
+    berkas = perubahan_gabungan(gabung).splitlines()
+    alat = not any(p.startswith("apps/") for p in berkas) if berkas else None
+    return gabung, ci_main_gabungan(gabung, riwayat) if alat else None, alat
+
+
+def selesai_otomatis(kode, log, riwayat):
+    gabung, run, alat = fakta_tugas(kode, log, riwayat)
+    if alat is not True or not run or simbol_run(run) != "✅":
+        return {}
+    cap = sekali("waktu-gabung:" + gabung, 600, lambda: git_lokal("show", "-s", "--format=%ct", gabung))
+    tanggal = datetime.fromtimestamp(int(cap), WIB).date().isoformat() if cap and cap.isdigit() else ""
+    return dict(kode=kode, versi="alat", dites=True, tanggal=tanggal, otomatis=True)
+
+
+def kepala_cabang(cabang, worktree=""):
+    def ambil():
+        if worktree:
+            wt = os.path.join(REPO, worktree)
+            if sh("git", "-C", wt, "branch", "--show-current") == cabang:
+                return sh("git", "-C", wt, "rev-parse", "HEAD")
+        for ref in ("refs/heads/", "refs/remotes/origin/"):
+            if sha := git_lokal("rev-parse", "-q", "--verify", ref + cabang):
+                return sha
+        return ""
+    return sekali("kepala:" + cabang + ":" + worktree, JEDA, ambil) or ""
+
+
+def mulai_cabang(cabang, agent=None):
+    agent = agent or {}
+    lokal = kepala_cabang(cabang, agent.get("worktree", ""))
+    remote = sekali("rev:" + cabang, JEDA, lambda: git_lokal(
+        "rev-parse", "-q", "--verify", "refs/remotes/origin/" + cabang))
+    awal = agent.get("awal")
+    main = sekali("kepala-main-p21i", JEDA, lambda: git_lokal("rev-parse", "-q", "--verify", "origin/main"))
+    if not main:
+        return False
+    for kepala in filter(None, dict.fromkeys([lokal, remote])):
+        if kepala == main or kepala == awal or leluhur(kepala, main):
+            continue
+        if not awal:
+            return True
+        beda = sekali("awal:" + awal + ":" + kepala + ":" + main, 60, lambda: git_lokal(
+            "rev-list", "--count", "--no-merges", f"{awal}..{kepala}", "^" + main))
+        if beda and beda.isdigit() and int(beda):
+            return True
+    return False
+
+
+def proses_codex():
+    if pantau_agent is not None:
+        return sekali("proses-codex", JEDA, pantau_agent.proses)
+    return None
+
+
+def agent_siaga(a, log, riwayat, ps):
+    """Status tampilan. Kepemilikan P21h tetap mengikuti kunci agents.json."""
+    if ps is None or not a.get("sesi") or pantau_agent is None:
+        return False, ""
+    if pantau_agent.berjalan(a, ps):
+        return False, "Siaga di berkas, proses aktif" if a.get("judul") == "Siaga" else ""
+    kode, cab = a.get("brief"), a.get("cabang")
+    if kode and cab:
+        gabung = commit_gabung(kode, log)
+        kepala = kepala_cabang(cab, a.get("worktree", ""))
+        dasar = gabung or (kepala if a.get("awal") and kepala != a["awal"] and leluhur(a["awal"], kepala) else "")
+        run = ci_main_gabungan(dasar, riwayat) if dasar else None
+        if kepala and run and simbol_run(run) == "✅" and leluhur(kepala, run["headSha"]):
+            return True, "Kunci chat masih tercatat" if a.get("chat") else ""
+    return False, ""
+
+
+def status_berkas(kode, log, riwayat, rilis, *, todo=False, blocked=False, mulai=False):
+    if todo and mulai:
+        return "To Do masih tercatat"
+    if blocked and rilis.get("otomatis"):
+        return "Blocked masih tercatat"
+    if rilis.get("versi") == "alat" and rilis.get("dites") and not rilis.get("otomatis"):
+        gabung, run, alat = fakta_tugas(kode, log, riwayat)
+        if gabung and (alat is False or (run and simbol_run(run) == "❌")):
+            return "Done alat perlu dicek"
+    return ""
+
+
 def status_tugas(t, agen, runner_kerja, biasa, W=80, *, ok=(), prod=None, lokal=None, bukti_push=""):
     """Tahap, keterangan, agent, dan data giliran untuk panel dan papan.
 
@@ -800,15 +921,18 @@ def status_tugas(t, agen, runner_kerja, biasa, W=80, *, ok=(), prod=None, lokal=
             ket = f"{KUNING}▸ {nama_a} quiet 15m+, PM checking{R}"
     if lokal is not None and kode_a in ("tanya", "habis"):
         st["Agent"] = ("⏸", MERAH if kode_a == "habis" else KUNING)
+    if "Agent" not in st and not gabung and a and a.get("agent") == "—":
+        st["Agent"] = ("✓", HIJAU) if kepala else ("◐", KUNING)
     if "Agent" not in st:
         st["Agent"] = ("✓", HIJAU) if (gabung or bukti_push or (kepala and kode_a in ("selesai", "diam"))) else ("○", D)
     # Push
     if gabung:
         st["Push"] = ("✓", HIJAU)
     elif a and kepala:
-        wt = os.path.join(REPO, a.get("worktree", ""))
-        belum = sekali("unpush:" + cab, jeda, lambda: sh("git", "-C", wt, "rev-list", "--count", f"origin/{cab}..HEAD")) or "0"
-        st["Push"] = ("◐", KUNING) if belum not in ("", "0") else ("✓", HIJAU) if kode_a != "kerja" or sh("git", "-C", REPO, "rev-list", "--count", f"origin/main..origin/{cab}") not in ("", "0") else ("○", D)
+        lokal_sha = kepala_cabang(cab, a.get("worktree", ""))
+        belum = sekali("unpush:" + cab + ":" + lokal_sha, jeda, lambda: git_lokal(
+            "rev-list", "--count", f"{kepala}..{lokal_sha}")) if lokal_sha and lokal_sha != kepala else "0"
+        st["Push"] = ("◐", KUNING) if belum not in (None, "", "0") else ("✓", HIJAU) if kode_a != "kerja" or sh("git", "-C", REPO, "rev-list", "--count", f"origin/main..origin/{cab}") not in ("", "0") else ("○", D)
     else:
         st["Push"] = ("✓", HIJAU) if kepala and st["Agent"][0] == "✓" else ("○", D)
     # CI
@@ -820,7 +944,7 @@ def status_tugas(t, agen, runner_kerja, biasa, W=80, *, ok=(), prod=None, lokal=
         if ket is None and simbol == "⏳":
             j = next((j for j in runner_kerja.values() if j["cabang"] == cab and j["alur"] == "CI"), None)
             if j:
-                ket = "\n".join(baris_progres(f"{KUNING}▸ CI{R}", *progres_ci(j, biasa), W))
+                ket = "\n".join(progres_tugas_ci("CI", j, biasa, W))
             else:
                 ket = f"{KUNING}▸ CI queued{R}"
         elif ket is None and simbol == "❌":
@@ -844,12 +968,13 @@ def status_tugas(t, agen, runner_kerja, biasa, W=80, *, ok=(), prod=None, lokal=
             elif simbol == "⏳":
                 job = next((j for j in sorted(runner_kerja.values(), key=lambda j: j["job"] != "check")
                             if run and j.get("run") == run["databaseId"] and j["job"] != "pilih-runner"), None)
-                ket = ("\n".join(baris_progres(f"{KUNING}▸ CI main{R}", *progres_ci(job, biasa), W))
+                ket = ("\n".join(progres_tugas_ci("CI main", job, biasa, W))
                        if job else f"{KUNING}▸ CI main queued{R}")
     if ket is None and not gabung and st["CI"][0] == "✓":
         ket = f"{KUNING}▸ waiting PM review + merge{R}"
     # Staging
-    if st["Main"][0] == "✓":
+    rilis = (prod or {}).get(t["kode"].lower())
+    if st["Main"][0] == "✓" and not (rilis and rilis.get("otomatis")):
         migrasi = lokal["migrasi"] if lokal is not None else migrasi_staging()
         runs = [r for r in migrasi if leluhur(gabung, r["headSha"])]
         if any(r["status"] == "completed" and r["conclusion"] == "success" for r in runs):
@@ -875,14 +1000,15 @@ def status_tugas(t, agen, runner_kerja, biasa, W=80, *, ok=(), prod=None, lokal=
     elif st["Stg"][0] == "✓":
         st["OK"] = ("◐", ORANYE)
         giliran, ket = "Owner", f"{ORANYE}▸ waiting owner test on Staging{R}"
-    rilis = (prod or {}).get(t["kode"].lower())
     if rilis is not None:
         if rilis.get("dites") is True:
             st["Prod"] = ("✓", HIJAU)
-            ket = f"{HIJAU}▸ Done{R}"
+            ket = f"{HIJAU}▸ Done otomatis{R}" if rilis.get("otomatis") else f"{HIJAU}▸ Done{R}"
         else:
             st["Prod"] = ("◐", ORANYE)
             giliran, ket = "Owner", f"{ORANYE}▸ live in Prod, waiting owner test{R}"
+    if ket is None and a and a["agent"] == "—" and not gabung and not kepala:
+        ket = f"{KUNING}▸ menunggu push{R}"
     if ket is None:
         ket = f"{D}▸ not started{R}"
     pendek = {"Agent": "Agt", "Push": "Psh"} if W < 46 else {}
@@ -987,10 +1113,12 @@ def kotak_agent(nama, tugas, a, keadaan_agent, agen, kerja, biasa, ok, prod, W):
         isi += ["  ".join(tahap_tugas.split())]
         ringkas = kegiatan.splitlines()
         if len(ringkas) > 3:
-            ringkas = [ringkas[0], *ringkas[-2:]]
+            ringkas = [ringkas[0], ringkas[1], ringkas[-1]]
         isi += ringkas
     else:
         isi += [f"{D}No open task{R}"]
+    if k.get("peringatan"):
+        isi.append(f"{KUNING}⚠ {k['peringatan']}{R}")
     model = teks_panel(k.get("model"))
     effort = teks_panel(k.get("effort"))
     info = model + ("·" + ({"low": "L", "medium": "M", "high": "H"}.get(effort, effort)) if model and effort else "")
@@ -1122,8 +1250,10 @@ def kotak_ongoing(W, kini, papan, agen, brief, ok, prod, kerja, biasa):
             continue
         giliran = data["giliran"] == "Owner"
         gagal = any(simbol == "✗" for simbol, _ in status.values()) or data["agent"] == "habis"
+        rincian = ket.splitlines()
+        ket = next((b for b in rincian if ANSI.sub("", b).startswith("Step ")), rincian[0])
         hasil.append((0 if giliran else 2 if gagal else 1, t, agent, nama_cabang, tahapan,
-                      ket.splitlines()[0], data["mulai"] or sejak, gabung))
+                      ket, data["mulai"] or sejak, gabung))
 
     hasil.sort(key=lambda x: x[0])
     if not hasil:
@@ -1161,7 +1291,7 @@ def kotak_ongoing(W, kini, papan, agen, brief, ok, prod, kerja, biasa):
     return kotak("ONGOING TASK", isi, W, len(isi), f" {len(hasil)} berjalan ")
 
 
-def render_penuh(W, kini, papan, n_todo, n_blok, agen, keadaan_agent, brief, ok, prod, snapshot, biasa):
+def render_penuh(W, kini, papan, n_todo, n_blok, agen, keadaan_agent, brief, ok, prod, snapshot, biasa, mulai=(), peringatan=()):
     out = [pasangan(B + "SSN PLATFORM · PANTAU" + R, tanda_cek_pm(kini) + f"   {D}{kini:%H:%M:%S}{R}", W), ""]
     per_agent = {a["agent"]: (kode, a) for kode, a in agen.items()}
     tugas = {t["kode"]: t for t in brief}
@@ -1174,7 +1304,7 @@ def render_penuh(W, kini, papan, n_todo, n_blok, agen, keadaan_agent, brief, ok,
                                       ok, prod, lebar_agent))
     out += berdampingan(*kotak_atas) + [""]
     kiri, kanan = lebar_kolom(W, 2)
-    antre = antrean_agent(daftar_papan(papan, "todo"), {k.lower() for k in agen}, ok)
+    antre = antrean_agent(daftar_papan(papan, "todo"), {k.lower() for k, a in agen.items() if not a.get("awal")} | set(mulai), ok | prod.keys())
     baris = []
     for i, (t, sejak) in enumerate(antre[:4], 1):
         umur = kecil_penuh(umur_antre(sejak, kini))
@@ -1190,9 +1320,16 @@ def render_penuh(W, kini, papan, n_todo, n_blok, agen, keadaan_agent, brief, ok,
     out += berdampingan(kotak("AGENT QUEUE", baris, kiri, tinggi, f" {len(antre)} waiting "),
                         kotak("CI (automated tests)", ci, kanan, tinggi)) + [""]
 
-    out += kotak_ongoing(W, kini, papan, agen, brief, ok, prod, snapshot[1], biasa)
+    sedang = {t["kode"]: dict(agent="—", cabang="codex/" + t["kode"].lower())
+              for t in brief if t["kode"].lower() in mulai}
+    out += kotak_ongoing(W, kini, papan, {**sedang, **agen}, brief, ok, prod, snapshot[1], biasa)
     isi_papan = (f"To Do {B}{n_todo}{R}    Blocked {B}{n_blok}{R}    "
                  f"Staging {B}{len(ok - prod.keys())}{R}  {D}menunggu rilis Prod{R}")
+    done_alat = sum(r.get("otomatis") is True for r in prod.values())
+    if done_alat:
+        isi_papan += f"    Done alat {B}{done_alat}{R}"
+    if peringatan:
+        isi_papan += f"    {KUNING}⚠ {len(peringatan)} catatan status berbeda{R}"
     out += kotak("PAPAN", [isi_papan], W, 1)
     out += ["", pasangan(f"{HIJAU}✓{R} done  {KUNING}◐{R} running  {ORANYE}◐{R} you  {MERAH}✗{R} failed  ○ not yet",
                          f"{D}Every {JEDA}s · Cmd+click judul = brief{R}", W)]
@@ -1213,11 +1350,13 @@ def tampil():
     garis = D + "─" * W + R
     kini = datetime.now(WIB)
     jam = f"{kini:%H:%M:%S}"
-    if pantau_agent is not None and any(a.get("awal") for a in daftar):
+    ps = proses_codex() if daftar else None
+    log, riwayat = log_main(), ci_main()
+    siaga = {a["agent"]: agent_siaga(a, log, riwayat, ps) for a in daftar}
+    if ps is not None and any(a.get("awal") for a in daftar):
         # Satu pembacaan proses untuk semua agent yang punya baseline.
         def status_p21h():
             try:
-                ps = pantau_agent.proses()
                 return {a["agent"]: pantau_agent.status_agent(a, ps)[0] for a in daftar if a.get("awal")}
             except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired):
                 return {}
@@ -1227,6 +1366,8 @@ def tampil():
     agen = {}
     daftar_tugas = daftar_brief()
     for a in daftar:
+        if siaga[a["agent"]][0] or (a.get("judul") == "Siaga" and not a["brief"]):
+            continue
         cab = cabang_agent(a)
         kode = re.sub(r"^codex/", "", cab)
         agen[next((b["kode"] for b in daftar_tugas if b["kode"].lower() == kode.lower()), a["brief"])] = dict(a, cabang=cab)
@@ -1238,22 +1379,35 @@ def tampil():
     ok = {kode.lower() for kode in tugas_ok()}
     prod = tugas_prod()
     aktif = {kode.lower() for kode in agen}
-    terbuka = [t for t in daftar_tugas if t["kode"].lower() not in ok]
-    disetujui_aktif = [
-        t for t in daftar_tugas if t["kode"].lower() in ok and t["kode"].lower() in aktif
-    ]
-    # Aturan WIP (Owner 7 Des): hanya tugas yang sedang dikerjakan agent (maks 3).
-    # Tugas yang sudah Done (Prod dan dites) tidak dianggap ongoing walau worktree agent masih di cabangnya.
-    tugas = [t for t in disetujui_aktif + terbuka if t["kode"].lower() in aktif
-             and prod.get(t["kode"].lower(), {}).get("dites") is not True][:3]
     try:
         with open(PAPAN) as f:
             pj = json.load(f)
     except (OSError, ValueError):
         pj = {}
     pj = pj if isinstance(pj, dict) else {}
-    n_todo = sum(x["kode"].lower() not in aktif | ok for x in daftar_papan(pj, "todo"))
-    n_blok = len(daftar_papan(pj, "blocked"))
+    todo = {x["kode"].lower(): x for x in daftar_papan(pj, "todo")}
+    dikenal = {t["kode"].lower() for t in daftar_tugas}
+    daftar_tugas = daftar_tugas + [
+        dict(t, judul=teks_panel(t.get("judul")), path=None) for k, t in todo.items() if k not in dikenal
+    ]
+    blocked = {x["kode"].lower() for x in daftar_papan(pj, "blocked")}
+    pemilik = {k.lower(): a for k, a in agen.items()}
+    mulai = {k for k in todo if commit_gabung(k, log)
+             or mulai_cabang(pemilik.get(k, {}).get("cabang", "codex/" + k), pemilik.get(k))}
+    antre_lama = {k for k, a in pemilik.items() if not a.get("awal")}
+    mulai_atau_aktif_lama = mulai | antre_lama
+    for t in daftar_tugas:
+        k = t["kode"].lower()
+        if k not in prod and (rilis := selesai_otomatis(t["kode"], log, riwayat)):
+            prod[k] = rilis
+    peringatan = {k: catatan for k in mulai | prod.keys() if (catatan := status_berkas(
+        k, log, riwayat, prod.get(k, {}), todo=k in todo, mulai=k in mulai, blocked=k in blocked))}
+    terbuka = [t for t in daftar_tugas if t["kode"].lower() not in ok]
+    disetujui_aktif = [t for t in daftar_tugas if t["kode"].lower() in ok and t["kode"].lower() in aktif]
+    tugas = [t for t in disetujui_aktif + terbuka if t["kode"].lower() in (aktif - todo.keys()) | mulai_atau_aktif_lama
+             and prod.get(t["kode"].lower(), {}).get("dites") is not True][:3]
+    n_todo = len(todo.keys() - mulai_atau_aktif_lama - ok - prod.keys() - blocked)
+    n_blok = len(blocked - {k for k, rilis in prod.items() if rilis.get("otomatis")})
     kode_terbuka = {t["kode"].lower(): t["kode"] for t in terbuka}
     out = [B + "AGENTS" + R + " " * (W - 6 - len(jam)) + D + jam + R]
     out.append(pemisah)
@@ -1261,19 +1415,22 @@ def tampil():
     for a in daftar:
         path = berkas_sesi(a["sesi"]) if a.get("sesi") else None
         k = keadaan(path) if path else {}
-        if a.get("tanya_pm"):
-            k = dict(k, tanya_pm=True)
+        otomatis, beda = siaga[a["agent"]]
+        if a.get("tanya_pm") or otomatis or beda:
+            k = dict(k, tanya_pm=a.get("tanya_pm"), siaga=otomatis, peringatan=beda)
         keadaan_agent[a["agent"]] = k
         cab = cabang_agent(a).removeprefix("codex/").lower()
-        out.append(baris_agent(a["agent"], k, kode_terbuka.get(cab), W))
+        out.append(baris_agent(a["agent"], k, kode_terbuka.get(cab) if not otomatis else None, W))
+        if beda:
+            out += bungkus_warna(f"{KUNING}⚠ {a['agent']} {beda}{R}", W)
         if k:
             status_papan[a["agent"]] = dict(cabang=cab, status=status_agent(k)[1],
                                            terakhir=k.get("terakhir"),
-                                           mulai=waktu(k["mulai"]).timestamp() if k["mulai"] else None)
-    simpan_status_agent_papan(dict(waktu=time.time(), agents=status_papan))
+                                           mulai=waktu(k["mulai"]).timestamp() if k.get("mulai") else None)
+    simpan_status_agent_papan(dict(waktu=time.time(), agents=status_papan, main=riwayat))
     if lebar_terminal >= LEBAR_PENUH:
         return render_penuh(lebar_terminal - 1, kini, pj, n_todo, n_blok, agen, keadaan_agent,
-                            daftar_tugas, ok, prod, (runners, kerja, antre, selesai), biasa)
+                            daftar_tugas, ok, prod, (runners, kerja, antre, selesai), biasa, mulai, peringatan)
     out += bungkus_warna(tanda_cek_pm(kini), W)
     out += [garis, "", B + "CI" + R]
     out += bagian_ci(W, True, biasa, ringkas=True, agen={a["agent"]: a for a in daftar})[1:]
@@ -1283,11 +1440,12 @@ def tampil():
     for i, t in enumerate(tugas[:8]):
         if i:
             out.append(pemisah)
-        tanda_tahap, ket, _, _ = status_tugas(t, agen, kerja, biasa, W, ok=ok, prod=prod)
+        tambahan = {t["kode"]: dict(agent="—", cabang="codex/" + t["kode"].lower())}
+        tanda_tahap, ket, _, _ = status_tugas(t, {**tambahan, **agen}, kerja, biasa, W, ok=ok, prod=prod)
         ringkas = {"P14z3": "Satuan & harga beli", "P14z2": "Cek harga faktur", "P15e": "Form & validasi HRD"}
         judul = textwrap.wrap(f"{t['kode']} {ringkas.get(t['kode'], t['judul'])}", W)
         for baris in judul[:1] + ([pas(" ".join(judul[1:]), W).rstrip()] if len(judul) > 1 else []):
-            out.append(tautan(baris, t["path"]))
+            out.append(tautan(baris, t["path"]) if t.get("path") else baris)
         baris = ""
         for tanda in tanda_tahap.split():
             if baris and lebar(baris) + 1 + lebar(tanda) > W:
@@ -1297,7 +1455,10 @@ def tampil():
         out.append(baris)
         for baris in ket.splitlines():
             out += bungkus_warna(baris, W)
-    out += [pemisah, D + f"To Do {n_todo} · Blocked {n_blok}" + R]
+    if peringatan:
+        out += [f"{KUNING}⚠ {len(peringatan)} catatan status berbeda{R}"]
+    done_alat = sum(r.get("otomatis") is True for r in prod.values())
+    out += [pemisah, D + f"To Do {n_todo} · Blocked {n_blok}" + (f" · Done alat {done_alat}" if done_alat else "") + R]
     out += [garis, f"{HIJAU}✓{R} done · {KUNING}◐{R} running · {ORANYE}◐{R} you", f"{MERAH}✗{R} failed · ○ not yet"]
     out += bungkus_warna(D + f"Every {JEDA}s · Cmd+click title = brief" + R, W)
     return "\n".join(out)

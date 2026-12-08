@@ -213,8 +213,19 @@ class Sumber:
         self.cache = baca_json(self.alat / "github-papan.json", dict, self.pesan, opsional=True)
         self.ringkasan = baca_json(self.alat / "status-agent-papan.json", dict, self.pesan, opsional=True)
         self.brief = self.briefs()
-        log = git(self.repo, "log", "origin/main", "-n", "400", "--format=%H %s")
+        log = git(self.repo, "log", "--first-parent", "origin/main", "-n", "400", "--format=%H %s")
         self.log = [baris.split(" ", 1) for baris in log.splitlines() if " " in baris]
+        riwayat = self.cache.get("main")
+        waktu_panel = self.ringkasan.get("waktu")
+        try:
+            waktu_cache = datetime.fromisoformat(self.cache.get("waktu", "")).timestamp()
+        except (TypeError, ValueError):
+            waktu_cache = 0
+        if (type(waktu_panel) in (int, float) and waktu_panel >= waktu_cache
+                and self.ringkasan.get("main")):
+            riwayat = self.ringkasan["main"]
+        self.main = [r for r in riwayat if isinstance(r, dict) and isinstance(r.get("headSha"), str)
+                     and "status" in r and "conclusion" in r] if isinstance(riwayat, list) else None
         self.backlog = baca_backlog(self.repo / "docs/backlog.md", self.pesan)
         self.prod = butir_kode(papan.get("prod"))
         self.todo = butir_kode(papan.get("todo"))
@@ -292,11 +303,38 @@ class Sumber:
     def kolom(self, kini):
         hari = kini.date()
         aktif = {a["brief"].lower(): a for a in self.agents}
+        ps = panel.proses_codex() if self.agents else None
+        for kode, a in list(aktif.items()):
+            siaga, beda = panel.agent_siaga(a, self.log, self.main or [], ps)
+            if beda:
+                self.pesan.append(f"⚠ {a['agent']} {beda}")
+            if siaga:
+                del aktif[kode]
+        mulai = set()
+        for kode, t in self.todo.items():
+            a = aktif.get(kode, {})
+            cabang = a.get("cabang") or "codex/" + kode
+            if panel.commit_gabung(t["kode"], self.log) or panel.mulai_cabang(cabang, a):
+                mulai.add(kode)
+                aktif.setdefault(kode, dict(agent="—", brief=t["kode"], cabang=cabang, **{
+                    k: t[k] for k in ("judul", "modul") if k in t
+                }))
+        rilis = dict(self.prod)
+        if self.main:
+            for kode in dict.fromkeys([*aktif, *self.todo, *self.blocked, *self.brief]):
+                if kode not in rilis and (alat := panel.selesai_otomatis(self.info(kode)["kode"], self.log, self.main)):
+                    rilis[kode] = alat
+        peringatan = {k: catatan for k in mulai | rilis.keys() if (catatan := panel.status_berkas(
+            k, self.log, self.main or [], rilis.get(k, {}), todo=k in self.todo,
+            mulai=k in mulai, blocked=k in self.blocked))}
         self.terlihat = {k: v for k, v in self.terlihat.items() if k[1] in aktif}
         backlog, todo, wip, blocked, stag, prod = list(self.backlog), [], [], [], [], []
-        selesai = set(self.tugas_ok) | self.prod.keys()
+        selesai = set(self.tugas_ok) | rilis.keys()
         for kode, t in self.todo.items():
-            if kode in selesai or kode in aktif or kode in self.blocked:
+            a = aktif.get(kode, {})
+            menahan_slot = not a.get("awal") and kode in aktif
+            status_agent = self.agent(a, kini.timestamp())[0] if a else None
+            if kode in selesai or kode in mulai or menahan_slot or kode in self.blocked or status_agent in ("tanya", "habis"):
                 continue
             info = self.info(t["kode"], t)
             sejak = tanggal(t.get("sejak"))
@@ -320,9 +358,12 @@ class Sumber:
             info = self.info(a["brief"], a)
             agen = {info["kode"]: a}
             lokal = dict(log=self.log, ci=self.ci, migrasi=self.migrasi(), agent=self.agent(a, kini.timestamp()))
-            _, _, _, status = panel.status_tugas(info, agen, {}, 0, ok=self.tugas_ok, prod=self.prod, lokal=lokal)
+            lokal["main"] = self.main or []
+            _, _, _, status = panel.status_tugas(info, agen, {}, 0, ok=self.tugas_ok, prod=rilis, lokal=lokal)
             usia = lama_kolom(status["mulai"], kini.timestamp())
             alasan = {"tanya": "Agent menunggu jawaban PM", "habis": "Limit Codex tercapai"}.get(status["agent"])
+            if kode in self.todo and a.get("awal") and kode not in mulai and not alasan:
+                continue
             ci = self.hasil_ci(a.get("cabang"))
             if not alasan and status["tahap"]["CI"][0] == "✗" and ci.get("dua_gagal") is True:
                 alasan = "CI cabang gagal 2×"
@@ -332,8 +373,11 @@ class Sumber:
             giliran = status["giliran"]
             tahap = [panel.cap(simbol, {"✓": OKC, "◐": TO, "✗": BLK}.get(simbol, D), nama)
                      for panjang, nama in TAHAP.items() for simbol, _ in [status["tahap"][panjang]]]
-            wip.append(kartu(info, WARNA[giliran], [meta(a), tahap, baris_giliran(giliran, usia)]))
-        menunggu = self.tugas_ok.keys() - self.prod.keys()
+            isi = [meta(a), tahap, baris_giliran(giliran, usia)]
+            if kode in peringatan:
+                isi.append(kecil("⚠ " + peringatan[kode]))
+            wip.append(kartu(info, WARNA[giliran], isi))
+        menunggu = self.tugas_ok.keys() - rilis.keys()
         tergabung = set()
         for judul, anggota in self.kelompok.items():
             if not isinstance(anggota, list):
@@ -347,18 +391,24 @@ class Sumber:
                 stag.append(Kartu(teks(judul), "", OKC, [kecil(f"{len(anak)} tugas · Enter=lihat")], anggota=anak))
         stag.extend(self.kartu_stag(kode) for kode in self.tugas_ok if kode in menunggu - tergabung)
         riwayat = []
-        for t in sorted(self.prod.values(), key=lambda entri: tanggal(entri.get("tanggal")) or date.min, reverse=True):
+        for t in sorted(rilis.values(), key=lambda entri: tanggal(entri.get("tanggal")) or date.min, reverse=True):
             info = self.info_rilis(t["kode"])
             kapan = tanggal(t.get("tanggal"))
             dites = t.get("dites") is True
-            isi = [kecil(f"Prod {teks(t.get('versi'))} · {hari_singkat(kapan)}".replace("  ·", " ·")),
+            label = "Alat" if t.get("versi") == "alat" else f"Prod {teks(t.get('versi'))}".rstrip()
+            isi = [kecil(f"{label} · {hari_singkat(kapan)}"),
+                   f"{OKC}Done otomatis{R}" if t.get("otomatis") else
                    f"{OKC}Done{R}" if dites else f"{OWN}Prod · menunggu tes{R}"]
+            if catatan := peringatan.get(t["kode"].lower()):
+                isi.append(kecil("⚠ " + catatan))
             if not dites:
                 isi.append(baris_giliran("Owner"))
             baris = kartu(info, OKC if dites else OWN, isi)
             riwayat.append(baris)
             if kapan and 0 <= (hari - kapan).days < 7:
                 prod.append(baris)
+        if peringatan:
+            self.pesan.append(f"⚠ {len(peringatan)} catatan status berbeda")
         return [backlog, todo, wip, blocked, stag, prod], riwayat
 
     def kartu_stag(self, kode):
@@ -416,12 +466,20 @@ def ambil_migrasi():
     return [dict(headSha=r["head_sha"], status=r["status"], conclusion=r["conclusion"]) for r in runs]
 
 
+def ambil_ci_main():
+    runs = github("repos/iebtek/ssn-platform/actions/workflows/ci.yml/runs",
+                  "-f", "branch=main", "-F", "per_page=100")["workflow_runs"]
+    return [dict(headSha=r["head_sha"], status=r["status"], conclusion=r["conclusion"])
+            for r in runs if r.get("conclusion") != "skipped"]
+
+
 def perbarui_github(alat, cabang):
     # Satu cache utuh. Refresh gagal mempertahankan hasil sebelumnya.
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         migrasi = pool.submit(ambil_migrasi)
+        main = pool.submit(ambil_ci_main)
         futures = {c: pool.submit(ambil_ci, c) for c in cabang}
-        data = dict(waktu=datetime.now(panel.WIB).isoformat(), migrasi=migrasi.result(),
+        data = dict(waktu=datetime.now(panel.WIB).isoformat(), migrasi=migrasi.result(), main=main.result(),
                     ci={c: f.result() for c, f in futures.items()})
     path = alat / "github-papan.json"
     sementara = path.with_suffix(f".{os.getpid()}.tmp")
@@ -679,6 +737,7 @@ class Tampilan:
                     self.sorot = True
         elif tombol == "r" and self.refresh is None:
             cabang = {c for a in self.sumber.agents if CABANG.fullmatch(c := teks(a.get("cabang")))}
+            cabang.update("codex/" + kode for kode in self.sumber.todo if panel.mulai_cabang("codex/" + kode))
             hasil = concurrent.futures.Future()
             self.refresh = hasil
             self.pesan = "Memperbarui GitHub…"
