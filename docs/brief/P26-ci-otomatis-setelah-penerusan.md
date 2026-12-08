@@ -26,3 +26,13 @@ Hasil diminta:
 2. Belum pernah sukses: `✗` bila run selesai terbaru yang memuatnya gagal; `◐` bila masih jalan/antre. Run `cancelled`/`skipped` diabaikan (bukan gagal).
 3. Kegagalan CI `main` yang terbaru tetap tampil di kotak CI (jangan disembunyikan).
 4. Semua pemakai fungsi itu ikut benar (panel, papan tugas, status otomatis, `cek-pm.sh`). Tes untuk keempat keadaan di atas.
+
+## Revisi 2 (9 Des, temuan PM): run CI tanpa uji browser dihitung lulus
+
+Gabungan dokumen/alat membuat run CI `main` "success" dengan langkah uji browser dilewati (run 48144450441, 48128727610). Panel memakainya sebagai bukti lulus, sehingga kegagalan nyata (48129783144, `89c8577`) tertutup.
+
+Hasil diminta:
+1. Run sukses yang uji browsernya dilewati **bukan bukti** untuk tugas yang gabungan sebelumnya diuji penuh dan gagal. Bukti lulus untuk tugas berisi `apps/`, `tests/`, `supabase/`, atau `packages/` harus run yang benar-benar menjalankan uji.
+2. Tugas yang hanya dokumen/alat tetap boleh hijau dari run ringan miliknya sendiri.
+3. Kotak CI dan `cek-pm.sh` tidak menampilkan `main` hijau bila run uji penuh terakhir gagal dan sesudahnya hanya run ringan.
+4. Tes dengan data tiruan untuk ketiganya; verifikasi dengan data nyata (BUG-10 merah, P21k tetap hijau dari run 48110209784).
