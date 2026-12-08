@@ -37,7 +37,7 @@ try {
   const { readdirSync } = await import("node:fs");
   const migrations = new URL("../../supabase/migrations/",import.meta.url);
   for (const file of readdirSync(migrations).filter(f=>f.endsWith(".sql")).sort()) {
-    // pg_cron hanya bisa dipasang di database postgres, bukan klon sementara ini.
+    // Klon ini tidak memasang pg_cron/pg_net. Jadwal dan antrean HRD diuji oleh supabase test db.
     if (file === "20261205000400_hrd_jadwal_sinkron_dokumen.sql") continue;
     await sql(readFileSync(new URL(file,migrations),"utf8"));
   }

@@ -15,7 +15,7 @@ panel = papan.panel
 
 
 def run(sha, hasil="success", status="completed", id_run=11):
-    return dict(headSha=sha, status=status, conclusion=hasil, databaseId=id_run)
+    return dict(headSha=sha, status=status, conclusion=hasil, databaseId=id_run, browser=True)
 
 
 class StatusTest(unittest.TestCase):

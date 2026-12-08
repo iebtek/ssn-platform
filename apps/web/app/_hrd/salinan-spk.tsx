@@ -30,13 +30,17 @@ export function PratinjauSalinanSPK({ spk }: { spk: SPKTersimpan }) {
   return <LembarCetak unit="HRD" pratinjau judul="Surat Perjanjian Kerja" label="Pratinjau cetak SPK"><IsiSPK spk={spk} /></LembarCetak>;
 }
 
+export function LembarSalinanSPK({ spk }: { spk: SPKTersimpan }) {
+  return <LembarCetak unit="HRD" judul="Surat Perjanjian Kerja" label="Lembar cetak SPK"><IsiSPK spk={spk} /></LembarCetak>;
+}
+
 export function SalinanSPK({ spk }: { spk: SPKTersimpan }) {
   const [buka, aturBuka] = useState(false);
   return <section className="grid gap-3">
     <h2 className="font-semibold">Salinan SPK</h2>
     <p className="text-sm text-muted-foreground">Ditandatangani {waktu(spk.ditandatangani)} WIB</p>
     {buka && <PratinjauSalinanSPK spk={spk} />}
-    <LembarCetak unit="HRD" judul="Surat Perjanjian Kerja" label="Lembar cetak SPK"><IsiSPK spk={spk} /></LembarCetak>
+    <LembarSalinanSPK spk={spk} />
     <BilahAksi sekunder={[{ aksi: "lihat", label: buka ? "Tutup salinan" : "Lihat salinan SPK", jalankan: () => aturBuka(!buka) }]}
       utama={<TombolAksi aksi="cetak" onClick={() => window.print()}>Cetak SPK</TombolAksi>} />
   </section>;

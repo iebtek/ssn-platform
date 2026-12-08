@@ -1,3 +1,4 @@
+import { tungguFormBahan } from "./siap-form-bahan";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { cariDataInduk } from "./data-induk-fixture";
@@ -22,15 +23,7 @@ async function bukti(page: Page, info: TestInfo, nama: string) {
 
 async function bukaUbah(page: Page, nama: string) {
   const baris = await cariDataInduk(page, "Bahan Baku", nama);
-  const [hargaBahan] = await Promise.all([
-    page.waitForResponse((r) => {
-      const url = new URL(r.url());
-      return url.pathname === "/rest/v1/ck_stok_saldo" && url.searchParams.get("jenis_item") === "eq.bahan";
-    }),
-    baris.getByRole("button", { name: "Ubah " + nama, exact: true }).click(),
-  ]);
-  expect(hargaBahan.ok(), "Data modal untuk form Bahan Baku berhasil dimuat").toBe(true);
-  await expect(page.getByRole("status").filter({ hasText: "Memuat dokumen…" })).toBeHidden();
+  await tungguFormBahan(page, () => baris.getByRole("button", { name: "Ubah " + nama, exact: true }).click());
   await expect(page.getByLabel("Nama bahan", { exact: true })).toHaveValue(nama);
 }
 
@@ -69,7 +62,7 @@ test("P9z · tanda tersimpan dan bahan aktif muncul di dua katalog Outlet", asyn
   await tombol(page, "Simpan").click();
   await expect(page.getByRole("status").filter({ hasText: "Pembeli tersimpan." })).toBeVisible();
   await page.goto(bahan);
-  await tombol(page, "Buat bahan baku").click();
+  await tungguFormBahan(page, () => tombol(page, "Buat bahan baku").click());
   await page.getByLabel("Nama bahan", { exact: true }).fill(nama);
   await page.getByLabel("SKU bahan", { exact: true }).fill("P9Z-" + kode);
   await page.getByLabel("Nama satuan", { exact: true }).fill("pcs");
@@ -151,7 +144,7 @@ test("P9z · database tanpa kolom baru masih bisa membuka form dan melaporkan ka
   }));
 
   await page.goto(bahan);
-  await tombol(page, "Buat bahan baku").click();
+  await tungguFormBahan(page, () => tombol(page, "Buat bahan baku").click());
   await expect(page.getByLabel("Nama bahan", { exact: true })).toBeEnabled();
   await expect(tanda(page)).toBeDisabled();
   await page.goto(harga);

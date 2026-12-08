@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState, type PointerEvent } from "react";
 import { ArrowLeft } from "lucide-react";
-import { isiTemplateSPK, type BlokDokumen } from "../../../../../packages/domain/src/hrd/komunikasi";
+import { isiTemplateSPK, tanggalIsiSPK, type BlokDokumen } from "../../../../../packages/domain/src/hrd/komunikasi";
 import { Card } from "../../gaya/b/_ui/card";
 import { kartuIsian } from "../../central-kitchen/_bersama/kartu-catatan";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
@@ -16,6 +16,7 @@ import { IsiDokumen } from "../../_hrd/komunikasi-ui";
 import { bacaSPK, SalinanSPK } from "../../_hrd/salinan-spk";
 
 type Template = { versi_id: string; isi: BlokDokumen[]; kolom: Parameters<typeof isiTemplateSPK>[1] };
+const galatDataDiri = (pesan?: string | null) => pesan?.includes("Lengkapi Data diri");
 const pratinjau = () => komunikasi<Template | null>("hrd_pratinjau_spk");
 
 function FormSPK({ spk, selesai }: { spk: Template; selesai: () => void }) {
@@ -59,7 +60,7 @@ function FormSPK({ spk, selesai }: { spk: Template; selesai: () => void }) {
     aturSibuk(true);
     aturGalat("");
     try {
-      await komunikasi("hrd_tandatangani_spk", { versi_id: spk.versi_id, kolom: spk.kolom, dibaca,
+      await komunikasi("hrd_tandatangani_spk", { versi_id: spk.versi_id, dibaca,
         png: kanvas.current.toDataURL("image/png").split(",")[1], perangkat: navigator.userAgent });
       selesai();
     } catch (e) {
@@ -74,7 +75,7 @@ function FormSPK({ spk, selesai }: { spk: Template; selesai: () => void }) {
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <Card className={kartuIsian}>
         <p className="text-sm text-muted-foreground">Surat Perjanjian Kerja</p>
-        <div className="grid gap-4 rounded-lg border bg-card p-4"><IsiDokumen isi={isiTemplateSPK(spk.isi, spk.kolom)} /></div>
+        <div className="grid gap-4 rounded-lg border bg-card p-4"><IsiDokumen isi={isiTemplateSPK(spk.isi, { ...spk.kolom, tgl_mulai: tanggalIsiSPK(spk.kolom.tgl_mulai) })} /></div>
       </Card>
       <Card className={kartuIsian}>
         <h2 className="font-semibold">Tanda tangan karyawan</h2>
@@ -108,5 +109,6 @@ export function PratinjauSPK() {
       : hasil.menyegarkan || salinan.menyegarkan ? <GarisMemuat />
       : spk ? <FormSPK key={spk.versi_id} spk={spk} selesai={salinan.segarkan} />
       : <p>Pratinjau SPK belum tersedia. Hubungi HRD.</p>}
+    {galatDataDiri(hasil.galat) && <Link href="/outlet/data-diri/" className="text-primary underline">Buka Data diri</Link>}
   </section>;
 }

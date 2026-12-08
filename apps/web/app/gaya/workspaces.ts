@@ -30,7 +30,7 @@ export const headOffice: Workspace = {
   home: "Dashboard Head Office",
   groups: [
     { name: "HRD", children: ["Data Karyawan"] },
-    { name: "Komunikasi", children: ["Broadcast", "Dokumen"] },
+    { name: "Komunikasi", children: ["Broadcast", "Dokumen", "Sumber dokumen"] },
     { name: "Absensi HRD", children: ["Dashboard HRD", "Rekap absen"], legacy: true },
     {
       name: "Logistik & Maintenance",
@@ -93,11 +93,6 @@ export function areaPeran(peran?: Peran, teamOutlet = false): Workspace[] {
   const grup: Partial<Record<Peran, string>> = { hrd: "HRD", logistik: "Logistik & Maintenance", inventory: "Inventory", purchasing: "Inventory", finance: "Finance" };
   const groups = semua ? [...headOffice.groups] : headOffice.groups.filter((g) => g.name === grup[peran] || (peran === "hrd" && g.name === "Absensi HRD"));
   if (peran === "hrd") groups.push(headOffice.groups.find((g) => g.name === "Komunikasi")!);
-  if (peran === "manager") {
-    groups.splice(0, groups.length, ...groups.map((g) => g.name === "HRD"
-      ? { ...g, children: ["Data Karyawan"] }
-      : g.name === "Komunikasi" ? { ...g, children: ["Broadcast"] } : g));
-  }
   if (peran === "purchasing") groups.push({ name: "Finance", children: ["Laporan Pembayaran"] });
   if (peran !== "owner") {
     const finance = groups.findIndex((g) => g.name === "Finance");

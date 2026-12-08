@@ -24,6 +24,7 @@ ALAT = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("pantau_codex", ALAT / "pantau-codex.py")
 panel = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(panel)
+panel.BACA_JOB_MAIN = False
 
 B, D, R = panel.B, panel.D, panel.R
 OWN, PM, AGT, BLK, OKC, TO, SUB = [f"\033[38;5;{n}m" for n in (173, 110, 246, 167, 108, 179, 244)]
@@ -469,8 +470,17 @@ def ambil_migrasi():
 def ambil_ci_main():
     runs = github("repos/iebtek/ssn-platform/actions/workflows/ci.yml/runs",
                   "-f", "branch=main", "-F", "per_page=100")["workflow_runs"]
-    return [dict(headSha=r["head_sha"], status=r["status"], conclusion=r["conclusion"])
-            for r in runs if r.get("conclusion") != "skipped"]
+    riwayat = [dict(headSha=r["head_sha"], status=r["status"], conclusion=r["conclusion"],
+                    databaseId=r["id"], attempt=r["run_attempt"])
+               for r in runs if r.get("conclusion") not in ("skipped", "cancelled")]
+    # Satu bukti sukses main juga mencakup semua commit gabungan yang lebih lama.
+    for run in riwayat:
+        browser = panel.bukti_browser(run, jaringan=True)
+        if browser is not None:
+            run["browser"] = browser
+        if browser and run["conclusion"] == "success":
+            break
+    return riwayat
 
 
 def perbarui_github(alat, cabang):

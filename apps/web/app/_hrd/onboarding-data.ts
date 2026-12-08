@@ -1,7 +1,7 @@
 import { komunikasi } from "./komunikasi-data";
 
 export const namaLangkah = [
-  "Lengkapi data diri", "Baca Peraturan SN", "Baca SOP", "Tanda tangan SPK",
+  "Lengkapi data diri", "Baca Peraturan", "Baca SOP", "Tanda tangan SPK",
   "Terima seragam", "Meeting onboarding", "Masuk grup WA",
 ];
 
@@ -12,6 +12,7 @@ export type Langkah = {
   tuntas: boolean;
   dibaca: number | null;
   total: number | null;
+  nama_kategori?: string | null;
 };
 
 export const tanggalOnboarding = new Intl.DateTimeFormat("id-ID", {
@@ -29,6 +30,7 @@ export type RingkasanOnboarding = {
   berjalan: { id: string; nama: string; outlet_id: string; outlet: string; kelompok: Kelompok;
     mulai: string; jumlah: number; yang_ditunggu: YangDitunggu }[];
   kelompok_tanpa_sop: Kelompok[];
+  bacaan_kosong?: { kelompok: Kelompok; langkah: number; nama_kategori: string | null }[];
 };
 export type DetailOnboarding = {
   mulai: string; jumlah: number; selesai: string | null;
@@ -41,4 +43,11 @@ export type PerluPengganti = {
 export const ringkasanOnboarding = () => komunikasi<RingkasanOnboarding>("hrd_ringkasan_onboarding");
 export const detailOnboarding = (id: string) => komunikasi<DetailOnboarding | null>("hrd_detail_onboarding", { id });
 export const perluPengganti = (outlet_id?: string) => komunikasi<PerluPengganti[]>("hrd_perlu_pengganti", { outlet_id });
-export const pengingatOnboarding = () => komunikasi<{ spk_belum: boolean; panduan_belum: number }>("hrd_pengingat_onboarding");
+export const pengingatOnboarding = () => komunikasi<{ spk_belum: boolean; panduan_belum: number; nama_kategori?: string[] }>("hrd_pengingat_onboarding");
+
+
+export function catatanBacaan(kosong: NonNullable<RingkasanOnboarding["bacaan_kosong"]>[number]) {
+  const nama = kosong.nama_kategori ?? (kosong.langkah === 2 ? "Peraturan" : "SOP");
+  return "Belum ada " + nama + ' "Ikut onboarding" untuk ' + labelKelompok[kosong.kelompok] +
+    (kosong.nama_kategori ? "" : " · belum ada kategori bertanda");
+}

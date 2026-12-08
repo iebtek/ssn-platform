@@ -41,7 +41,9 @@ export type TargetDokumen = "semua" | "team_outlet" | "central_kitchen" | "head_
 export type Dokumen = {
   target: TargetDokumen;
   id: string; judul: string; kategori: string; wajib: boolean; ikut_onboarding: boolean;
-  sinkron_pada: string; versi_terbaru_id: string; berubah: boolean; status: "Tampil" | "Baru · belum diatur";
+  sinkron_pada: string; versi_terbaru_id: string; berubah: boolean; status: "Tampil" | "Belum tampil" | "Diarsipkan" | "Tidak ada di Drive" | "Kolom tidak dikenal";
+  belum_tayang?: boolean; bawaan?: { target: TargetDokumen; wajib: boolean; ikut_onboarding: boolean };
+  kategori_id: string; template_spk: boolean; langkah: 2 | 3 | null; dikecualikan: boolean;
 };
 export type Panduan = {
   id: string; judul: string; kategori: string; wajib: boolean; ikut_onboarding: boolean;
@@ -61,3 +63,37 @@ const waktuID = new Intl.DateTimeFormat("id-ID", {
 export const waktu = (nilai: string) => waktuID.format(new Date(nilai));
 export const sasaranAwal = (): Target => ({ target: "semua", sasaran: [] });
 export const jabatan = ["Staff", "SPV", "Wakil SPV", "Kasir"];
+
+export type KategoriDokumen = {
+  id: string; nama: string; target: TargetDokumen | null; wajib: boolean; langkah: 2 | 3 | null;
+  template_spk: boolean; aktif: boolean; drive_id: string | null; sync_pada: string | null;
+  hasil_sinkron?: { jumlah?: number; dilewati?: number; galat?: string; belum_diisi?: boolean } | null;
+};
+
+export const daftarSumberDokumen = () => komunikasi<KategoriDokumen[]>("hrd_sumber_dokumen");
+
+export type HasilSinkronDokumen = { id: string; nama: string; jumlah?: number; dilewati?: number; galat?: string };
+
+export async function sumberDokumen<T>(body: object): Promise<T> {
+  const hasil = await db().functions.invoke<T>("dokumen-sinkron", { body });
+  if (hasil.error) {
+    const context = (hasil.error as { context?: Response }).context;
+    const jawaban = await context?.json().catch(() => null);
+    throw new Error(jawaban?.galat ?? "Sumber dokumen belum bisa diproses. Coba lagi.");
+  }
+  if (!hasil.data) throw new Error("Jawaban sinkron belum tersedia.");
+  return hasil.data;
+}
+
+export async function sinkronKategori(
+  kategori: readonly KategoriDokumen[], hasilKategori: (hasil: HasilSinkronDokumen) => void,
+) {
+  for (const k of kategori.filter((item) => item.aktif)) {
+    try {
+      const respons = await sumberDokumen<{ hasil?: HasilSinkronDokumen[] }>({ kategori_id: k.id });
+      hasilKategori(respons.hasil?.[0] ?? { id: k.id, nama: k.nama });
+    } catch (e) {
+      hasilKategori({ id: k.id, nama: k.nama, galat: teksGalat(e) });
+    }
+  }
+}
