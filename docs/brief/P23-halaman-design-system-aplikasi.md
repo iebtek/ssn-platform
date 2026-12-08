@@ -1,5 +1,7 @@
 # P23: Halaman design system di aplikasi (komponen asli)
 
+> **DIBATALKAN Owner 8 Des 2026: cukup hub HTML.** Tidak dikerjakan; WIP lokal di cabang `codex/p23` (tidak dipush).
+>
 > PM 8 Des 2026 (chat Broadcast). ACC Owner (1 A). Cabang `codex/p23` dari `origin/main`. Hanya Staging. Tanpa perubahan database.
 
 **Tujuan:** acuan design system tampil dari komponen aplikasi yang sebenarnya, supaya contoh yang dilihat Owner, PM, dan agent selalu 100% sama dengan hasil di aplikasi dan tidak bisa lagi berbeda dari salinan HTML.
