@@ -1,25 +1,40 @@
 # Desain kartu ringkasan (wajib untuk semua menu)
 
-> Owner 8 Des 2026. Acuan tunggal: kartu di **Faktur Pembelian** (tab "PO belum difakturkan").
-> Gambar: `docs/modul/hrd/referensi-revisi-p22/1-kartu-faktur-tertutup.png` dan `2-tabel-faktur-dibuka.png`.
+> Owner 8 Des 2026. Contoh visual (dengan tab, tanpa tab, kosong, HP): `docs/panduan/referensi-kartu/desain-kartu-ringkasan.html`.
+> **Sudah diputuskan Owner (1 A–5 A):** gradasi 7%, berlaku untuk 7 kartu di bawah, tab hanya bila ada 2 ringkasan atau lebih, semua unsur diseragamkan, kosong tanpa kalimat.
+> **Menunggu ACC Owner:** halaman contoh secara keseluruhan, aturan 10 (daftar kedua), dan aturan 11 bagian "alasan". Kode belum diubah.
 
-Berlaku untuk kartu ringkasan di atas daftar, bertab maupun tidak.
+## Kartu yang tunduk pada panduan ini
+| Menu | Isi kartu | Jenis |
+|---|---|---|
+| CK › Faktur Pembelian | PO belum difakturkan + Perlu cek harga | tab |
+| CK › Faktur Pembelian (tanpa hak cek harga) | PO belum difakturkan | tanpa tab |
+| Head Office › Data Karyawan | Onboarding + Perlu pengganti | tab |
+| CK › Log Produksi | Produksi hari ini | tanpa tab |
+| CK › Stok Opname | Opname hari ini | tanpa tab |
+| Head Office › Pembayaran Supplier | Jatuh tempo | tanpa tab |
+| Head Office › Laporan Pembayaran | Dibayar | tanpa tab |
+
+Kartu angka Beranda CK dan ringkasan layar Log Produksi **tidak** termasuk.
 
 ## Komponen
-- Isi panel: `apps/web/app/central-kitchen/_bersama/kartu-ringkas-hari-ini.tsx` (`KartuRingkasHariIni`).
-- Bertab, tabel di dalam kartu, tautan aksi, dan catatan bawah: `apps/web/app/central-kitchen/_bersama/kartu-ringkas-bertab.tsx` (dibuat di P22b).
-- Menu **tidak boleh** menyusun tab, pembungkus, tabel, label status, atau catatan sendiri. Kurang fitur: tambahkan di komponen bersama.
+- Isi kartu: `apps/web/app/central-kitchen/_bersama/kartu-ringkas-hari-ini.tsx`.
+- Tab, tabel, aksi, catatan bawah: `apps/web/app/central-kitchen/_bersama/kartu-ringkas-bertab.tsx`.
+- Menu **tidak boleh** menyusun tab, tabel, label status, atau catatan sendiri. Kurang fitur: tambahkan di komponen bersama.
 
 ## Aturan
-1. **Latar:** putih (`bg-card`) dari baris tab sampai bawah, di semua tab, sama seperti tab "PO belum difakturkan". Tidak boleh ada bagian yang tampak pink. Panel di dalamnya tanpa garis atau bayangan sendiri.
-2. **Tertutup:** hanya tab, judul, angka, bilah, dan legenda. Peringatan atau catatan apa pun baru tampil saat kartu dibuka.
-3. **Catatan bawah:** di bawah tabel, ikon i + teks abu + titik + tautan merah. Tidak memakai kotak kuning.
-4. **Tabel:** judul kolom abu, judul kolom Aksi disembunyikan (tetap terbaca pembaca layar), tinggi baris seragam, tinggi maksimal dengan gulir, tanpa pagination.
-5. **Status:** label berwarna + ikon dari komponen bersama (`_bersama/status.tsx`).
-6. **Aksi:** teks merah tanpa kotak, boleh dengan ikon kecil (contoh "+ Buat faktur").
-7. **Tanggal:** pendek, "30 Nov". Tahun ditulis hanya bila bukan tahun berjalan.
-8. **Kosong:** angka 0, bilah abu penuh, legenda tetap di tempat yang sama, kartu tidak bisa dibuka, tanpa kalimat ucapan tambahan. Kartu tidak bertab yang sudah memakai teks kosong sendiri (mis. "Semua PO sudah difakturkan") tetap seperti sekarang.
-9. **HP 360 px:** daftar kartu kecil seperti Faktur; label tab pendek.
+1. **Latar:** gradasi merah dari bawah (`bg-linear-to-t from-primary/7 to-card`) untuk seluruh kartu, dengan tab maupun tanpa tab. Panel di dalam tab transparan; tidak ada lapisan putih yang menutupinya.
+2. **Tab:** hanya bila satu menu punya 2 ringkasan atau lebih. Isi di bawah tab sama persis dengan kartu tanpa tab. Tab terakhir diingat.
+3. **Kepala:** ikon, judul, keterangan kecil, angka besar (boleh total + persen, atau Rupiah), bilah, legenda. Tombol utama kartu di kanan; di HP selebar kartu di bawah.
+4. **Buka/tutup:** awalnya tertutup dan pilihan diingat. Tanpa rincian atau kosong: tanpa panah.
+5. **Tabel:** putih (`bg-card`), judul kolom abu, tinggi baris 40 px, **kolom pertama tebal (semibold)**, tanpa pagination, bergulir bila panjang.
+6. **Status:** label bulat berwarna + ikon.
+7. **Aksi:** teks merah tanpa kotak; judul kolom Aksi disembunyikan (tetap terbaca pembaca layar). Tabel tanpa aksi tidak punya kolomnya.
+8. **Tanggal:** pendek, "30 Nov"; tahun hanya bila bukan tahun berjalan.
+9. **Catatan bawah:** ikon i, teks abu, tautan merah; hanya saat kartu dibuka.
+10. **Daftar kedua** (menunggu ACC): judul kecil berikon lalu tabel bergaya sama, tanpa kotak kuning.
+11. **Kosong:** angka 0, bilah abu penuh, legenda tetap, tanpa kalimat. *Menunggu ACC:* bila perlu alasan, tulis di keterangan kecil di sebelah judul.
+12. **HP 360 px:** tiap baris berisi nama + status, keterangan, lalu aksi di kanan bawah (area sentuh minimal 36 px).
 
 ## Cek sebelum siap uji
-Tangkapan 1280 px dan 360 px, tertutup dan dibuka, **berdampingan dengan kartu Faktur Pembelian**, dicantumkan di berkas QA. PM memeriksanya sebelum menyatakan siap uji.
+Tangkapan 1280 px dan 360 px, tertutup dan dibuka, **berdampingan dengan halaman contoh**, dicantumkan di berkas QA. PM memeriksanya sebelum menyatakan siap uji.

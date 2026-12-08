@@ -79,7 +79,7 @@ Tujuan: 3 agent tetap terisi. Agent menganggur tanpa usulan = pelanggaran.
 
 **Peninjau kedua dan tujuan brief (Owner 8 Des):** (1) sebelum menyatakan cabang yang mengubah `apps/` atau database siap uji/gabung, minta subagent meninjau diff dan brief tanpa diberi kesimpulan PM; hasilnya masuk laporan sebagai "temuan peninjau kedua" (cabang alat PM tidak ikut); (2) tiap brief baru punya baris **Tujuan:** (alasan tugas, bukan daftar kerjanya).
 
-**Kartu ringkasan seragam (Owner 8 Des):** kartu ringkasan di menu mana pun mengikuti `docs/panduan/desain-kartu-ringkasan.md` (acuan: kartu Faktur Pembelian). Brief wajib merujuknya; sebelum menyatakan siap uji, PM membandingkan tangkapan layar berdampingan dengan kartu Faktur.
+**Kartu ringkasan seragam (Owner 8 Des):** kartu ringkasan di menu mana pun mengikuti `docs/panduan/desain-kartu-ringkasan.md` (contoh visual: `docs/panduan/referensi-kartu/desain-kartu-ringkasan.html`). Brief wajib merujuknya; sebelum menyatakan siap uji, PM membandingkan tangkapan layar berdampingan dengan halaman contoh itu.
 
 **Hemat token PM (Owner 8 Des):** pekerjaan mekanis tanpa keputusan (baca log CI yang gagal lalu rangkum penyebabnya, rangkum laporan agent) diserahkan ke subagent model kecil (Haiku) dengan konteks pendek; hasilnya satu paragraf. Keputusan dan tinjauan diff tetap oleh PM. Pemeriksa CronCreate 30 menit tetap dipakai sebagai cadangan notifikasi.
 
