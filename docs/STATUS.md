@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **8 Des: P21f (`a20ef44`) sudah memuat P21g, CI cabang `48017260185` berjalan.** Peninjau kedua (`5a8b920`): tanpa penghalang; catatan kecil: akun tertaut yang kehilangan hak Team Outlet melihat lonceng kosong (ditanyakan ke Owner). Gabung ke `main` menunggu CI hijau + OK Owner. C#1, C#2 Siaga; C#3 pegang P21f.
+
 > **8 Des: P21h digabung ke `main`** (CI `47985040212` hijau), Done (alat). Ambil agent kini lewat `ambil-agent.sh`. Jadwal macOS terpasang tapi prosesnya menggantung (menunggu jawaban Owner soal izin). C#2 Siaga. C#3 memadukan `main` ke P21f; CI P21f menyusul.
 
 > **8 Des: P21g digabung ke `main` (`530e309`)**, CI cabang hijau 2x. Ditandai Done (alat). P21h jalan di C#2. CI P21f diulang setelah CI main selesai.
