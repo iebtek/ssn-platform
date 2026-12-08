@@ -1,3 +1,4 @@
+import { tungguFormBahan } from "./siap-form-bahan";
 import { cariDataInduk } from "./data-induk-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
@@ -34,7 +35,7 @@ test("P3 · tambah dan ubah satuan bahan", async ({ page }) => {
   const kode = "C3-" + randomUUID().slice(0, 8);
   const nama = "[C#3] Bahan " + kode;
   await page.goto("/central-kitchen/bahan-baku/");
-  await page.getByRole("button", { name: "Buat bahan baku" }).click();
+  await tungguFormBahan(page, () => page.getByRole("button", { name: "Buat bahan baku" }).click());
   await page.getByLabel("Nama bahan").fill(nama);
   await page.getByLabel("SKU bahan").fill(kode);
   await page.getByLabel("Nama satuan").fill("ml");
@@ -56,7 +57,7 @@ test("P3 · tambah dan ubah satuan bahan", async ({ page }) => {
   await expect(page.getByRole("status").filter({ hasText: "Bahan baku tersimpan." })).toBeVisible();
   const baris = await cariDataInduk(page, "Bahan Baku", nama);
   await expect(baris.getByRole("button", { name: "Ubah " + nama, exact: true })).toBeEnabled();
-  await baris.getByRole("button", { name: "Ubah " + nama, exact: true }).click();
+  await tungguFormBahan(page, () => baris.getByRole("button", { name: "Ubah " + nama, exact: true }).click());
   await expect(page.getByLabel("Nama satuan").first()).toBeDisabled();
   await expect(dus.getByLabel("Nama satuan")).toHaveValue("Dus (1.000pcs)");
   await expect(liter.getByLabel("Harga beli")).toHaveValue("Rp15.000");
@@ -66,7 +67,7 @@ test("P3 · tambah dan ubah satuan bahan", async ({ page }) => {
   await expect(page.getByRole("status").filter({ hasText: "Bahan baku tersimpan." })).toBeVisible();
   await cariDataInduk(page, "Bahan Baku", nama);
   await expect(baris.getByRole("button", { name: "Ubah " + nama, exact: true })).toBeEnabled();
-  await baris.getByRole("button", { name: "Ubah " + nama, exact: true }).click();
+  await tungguFormBahan(page, () => baris.getByRole("button", { name: "Ubah " + nama, exact: true }).click());
   await expect(dus).toHaveCount(0);
   await expect(liter.getByLabel("SKU satuan")).toHaveValue(kode + "-L");
 });

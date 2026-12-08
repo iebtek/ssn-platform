@@ -1,3 +1,4 @@
+import { tungguFormBahan } from "./siap-form-bahan";
 import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdir } from "node:fs/promises";
@@ -386,7 +387,7 @@ test("P14z2 · setelah simpan dan simpan ulang, Lihat Faktur membuka dokumen yan
 });
 
 test("P14z2 · peraga Batal menjelaskan kapan membuang perubahan", async ({ page }, info) => {
-  await page.goto("/central-kitchen/bahan-baku/?buat=1");
+  await tungguFormBahan(page, () => page.goto("/central-kitchen/bahan-baku/?buat=1"));
   await expect(page.getByLabel("Nama bahan", { exact: true })).toBeEditable();
   await page.goto("/gaya/");
   const contoh = page.getByRole("region", { name: "Tombol bawah" });
