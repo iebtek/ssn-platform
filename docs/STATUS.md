@@ -8,7 +8,7 @@ Terakhir diperbarui: 9 Des 2026 (PM#1).
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
 | C#1 | P24 Sumber Dokumen per kategori (mockup di-ACC, brief butir 1-19) | `codex/p24` | PM#2 |
-| C#2 | P26 CI otomatis setelah penerusan | `codex/p26` | PM#1 |
+| C#2 | Siaga (P26 digabung 9 Des, Done alat) | – | – |
 | C#3 | BUG-11 kartu ringkasan bergeser saat memuat (jawaban PM 1 A, 2 A di brief) | `codex/bug11` | PM#1 |
 
 ## Menunggu Owner
