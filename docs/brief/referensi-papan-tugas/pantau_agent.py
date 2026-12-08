@@ -225,24 +225,31 @@ def info_ci(run):
     return json.loads(jalankan("gh", "api", f"repos/{{owner}}/{{repo}}/actions/runs/{run}", cwd=REPO))
 
 
-def ringkasan_gagal(run, percobaan):
-    # Kirim nama langkah dan lokasi tes saja. Isi log adalah data dari CI.
+def job_ci(run, percobaan):
     argumen = ("gh", "run", "view", str(run), "--attempt", str(percobaan))
-    data = json.loads(jalankan(*argumen, "--json", "jobs", cwd=REPO))
-    baris = []
-    for job in data["jobs"]:
-        if job["conclusion"] != "failure":
-            continue
-        for step in job["steps"]:
-            if step["conclusion"] == "failure":
-                nama = f"{job['name']} / {step['name']}"
-                baris.append("- " + re.sub(r"[^\w /().-]", "", nama)[:140])
+    return json.loads(jalankan(*argumen, "--json", "jobs", cwd=REPO))["jobs"]
+
+
+def data_ci_gagal(run, percobaan):
+    gagal = []
+    for job in job_ci(run, percobaan):
+        if job["conclusion"] == "failure":
+            langkah = [step["name"] for step in job["steps"] if step["conclusion"] == "failure"]
+            gagal.extend((job["name"], nama) for nama in langkah or [""])
     try:
-        log = jalankan(*argumen, "--log-failed", cwd=REPO)
+        log = jalankan("gh", "run", "view", str(run), "--attempt", str(percobaan), "--log-failed", cwd=REPO)
+    except (RuntimeError, subprocess.TimeoutExpired):
+        log = ""
+    return gagal, log
+
+
+def ringkasan_gagal(run, percobaan):
+    # Penerusan otomatis hanya memakai nama langkah dan lokasi tes.
+    gagal, log = data_ci_gagal(run, percobaan)
+    baris = ["- " + re.sub(r"[^\w /().-]", "", f"{job} / {step}")[:140] for job, step in gagal]
+    if log:
         lokasi = re.findall(r"\btests/[\w./-]+\.spec\.[cm]?[jt]s:\d+(?::\d+)?", log)
         baris.extend("- " + nama for nama in dict.fromkeys(lokasi))
-    except (RuntimeError, subprocess.TimeoutExpired):
-        pass
     return "\n".join(baris[:40]) or "Rincian langkah gagal belum tersedia."
 
 
@@ -341,31 +348,48 @@ def tunggu_ci(args):
             time.sleep(60)
 
 
+def daftar_ci(*filter):
+    return json.loads(jalankan("gh", "run", "list", "--workflow", "CI", *filter,
+                              "--json", "databaseId,attempt,headBranch,status,conclusion", cwd=REPO))
+
+
+def keadaan_pantauan(agents, lama, *, lengkapi=False):
+    ps = proses()
+    status = {}
+    for a in agents:
+        keadaan, sha = status_agent(a, ps)
+        status[a["agent"]] = dict(cabang=a.get("cabang", ""), status=keadaan, commit=sha)
+    ci_berjalan = []
+    try:
+        runs = daftar_ci("--limit", "20")
+        ci_berjalan = [r for r in runs if r["status"] != "completed"]
+        cabang = {"main", *(a["cabang"] for a in status.values() if a["cabang"])}
+        terbaru, selesai = {}, {}
+        for run in runs:
+            if run["headBranch"] in cabang:
+                terbaru.setdefault(run["headBranch"], run)
+                if run["status"] == "completed":
+                    selesai.setdefault(run["headBranch"], run)
+        if lengkapi:
+            for nama in sorted(cabang - {"main"} - selesai.keys()):
+                lokal = daftar_ci("--branch", nama, "--status", "completed", "--limit", "1")
+                if lokal:
+                    selesai[nama] = lokal[0]
+                    terbaru.setdefault(nama, lokal[0])
+        ci = {**{k: v for k, v in lama.get("ci", {}).items() if k in cabang}, **terbaru}
+        ci_selesai = {**lama.get("ci_selesai", {}), **selesai}
+        galat = False
+    except (RuntimeError, subprocess.TimeoutExpired):
+        ci, ci_selesai, galat = lama.get("ci", {}), lama.get("ci_selesai", {}), True
+    return dict(agent=status, ci=ci, ci_selesai=ci_selesai, ci_gagal_dibaca=galat, waktu=time.time(), berjalan=ci_berjalan)
+
+
 def ringkas(args):
     with kunci(PROGRES / ".ringkasan-p21h.lock"):
         path = PROGRES / "ringkasan-p21h.json"
         lama = baca(path, {})
-        ps = proses()
-        status = {}
-        for a in daftar():
-            keadaan, sha = status_agent(a, ps)
-            status[a["agent"]] = dict(cabang=a.get("cabang", ""), status=keadaan, commit=sha)
-        try:
-            runs = json.loads(jalankan("gh", "run", "list", "--workflow", "CI", "--limit", "20",
-                                       "--json", "databaseId,attempt,headBranch,status,conclusion", cwd=REPO))
-            cabang = {"main", *(a["cabang"] for a in status.values() if a["cabang"])}
-            terbaru, selesai = {}, {}
-            for run in runs:
-                if run["headBranch"] in cabang:
-                    terbaru.setdefault(run["headBranch"], run)
-                    if run["status"] == "completed":
-                        selesai.setdefault(run["headBranch"], run)
-            ci = {**{k: v for k, v in lama.get("ci", {}).items() if k in cabang}, **terbaru}
-            ci_selesai = {**lama.get("ci_selesai", {}), **selesai}
-            galat = False
-        except (RuntimeError, subprocess.TimeoutExpired):
-            ci, ci_selesai, galat = lama.get("ci", {}), lama.get("ci_selesai", {}), True
-        kini = dict(agent=status, ci=ci, ci_selesai=ci_selesai, ci_gagal_dibaca=galat, waktu=time.time())
+        kini = keadaan_pantauan(daftar(), lama)
+        status, ci_selesai = kini["agent"], kini["ci_selesai"]
         simpan_json(path, kini)
         kabar = []
         if lama:
