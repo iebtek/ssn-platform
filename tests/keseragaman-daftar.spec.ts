@@ -86,10 +86,13 @@ test("Daftar sidebar CK mengikuti kaki kartu dan tepi kiri Supplier", async ({ p
           await cari.fill("p9n-pencarian-tanpa-hasil");
           await expect(tabel.locator("tbody")).toHaveText(/Belum ada|tidak ditemukan|Data kosong/i);
         }
-        const [kotakJudul, kotakCari, kotakTabel] = await Promise.all(
-          [judul, cari, tabel].map((bagian) => bagian.boundingBox()),
-        );
-        const [kotakFilter, kotakKolom] = await Promise.all([filterPertama.boundingBox(), kolom.boundingBox()]);
+        // Baca seluruh posisi dalam satu snapshot, agar pergeseran gulir antar panggilan tidak mengubah selisih y.
+        const elemen = await Promise.all([judul, cari, tabel, filterPertama, kolom].map((bagian) => bagian.elementHandle()));
+        const [kotakJudul, kotakCari, kotakTabel, kotakFilter, kotakKolom] = await page.evaluate((bagian) =>
+          bagian.map((el) => {
+            const { x, y, width, height } = el.getBoundingClientRect();
+            return { x, y, width, height };
+          }), elemen).finally(() => Promise.all(elemen.map((el) => el.dispose())));
         if (viewport.width === 1280) {
           lebarCariSupplier ??= kotakCari!.width;
           expect(Math.abs(kotakCari!.width - lebarCariSupplier), nama + " · lebar cari setara Supplier").toBeLessThanOrEqual(2);

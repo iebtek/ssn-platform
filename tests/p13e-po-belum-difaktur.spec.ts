@@ -1,3 +1,4 @@
+import { tungguDokumenPembelian } from "./siap-dokumen-pembelian";
 import { lampirkanNotaUji } from "./p14b-nota-fixture";
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
@@ -63,14 +64,30 @@ test("PO terbuka dari kartu, Draf dilanjutkan, hasil penerimaan menyegarkan kart
   await expect(pilihBaris(baru.nomor)).toContainText("9 hari");
   await expect(pilihBaris(baru.nomor)).toContainText("0 dari 1 diterima");
   const ikonBuat = pilihBaris(baru.nomor).getByRole("link", { name: "Buat faktur" });
-  await ikonBuat.click();
+  const [barisPO] = await Promise.all([
+    page.waitForResponse((r) => {
+      const url = new URL(r.url());
+      return url.pathname.endsWith("/ck_purchase_order_baris") && url.searchParams.get("po_id") === "eq." + baru.id;
+    }),
+    ikonBuat.click(),
+  ]);
+  expect(barisPO.ok(), "Baris PO dari kartu berhasil dimuat").toBe(true);
+  await tungguDokumenPembelian(page);
   await expect(page).toHaveURL((url) => url.pathname === faktur && url.searchParams.get("po") === baru.id);
   await expect(page.getByRole("combobox", { name: "Purchase Order" })).toContainText(baru.nomor);
   await expect(page.getByRole("table", { name: "Penerimaan Faktur", exact: true }).getByText(nama, { exact: true })).toBeVisible();
 
   await page.goto(faktur);
   await expect(pemicu).toHaveAttribute("aria-expanded", "true");
-  await pilihBaris(lanjut.nomor).getByRole("button", { name: "Lanjutkan", exact: true }).click();
+  const [barisDraf] = await Promise.all([
+    page.waitForResponse((r) => {
+      const url = new URL(r.url());
+      return url.pathname.endsWith("/ck_faktur_baris") && url.searchParams.get("faktur_id") === "eq." + drafFaktur.id;
+    }),
+    pilihBaris(lanjut.nomor).getByRole("button", { name: "Lanjutkan", exact: true }).click(),
+  ]);
+  expect(barisDraf.ok(), "Baris draf terkait termuat setelah Lanjutkan").toBe(true);
+  await tungguDokumenPembelian(page);
   await expect(page.getByLabel("Diterima", { exact: true })).toHaveValue("10");
   await expect(page.getByLabel("Diterima", { exact: true })).toBeEditable();
   await lampirkanNotaUji(page);

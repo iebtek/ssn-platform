@@ -280,9 +280,19 @@ test("P5 · alur stok", async ({ page }) => {
   await cariBarangStok(page, nama);
   await page.getByRole("button", { name: /Filter Tanggal/ }).click();
   await tombol("Bulan Lalu").click();
-  await tombol("Terapkan").click();
-  await expect(page.getByRole("row").filter({ hasText: nama })
-    .getByRole("cell", { name: "Menipis", exact: true })).toBeVisible();
+  const [rekapBulanLalu] = await Promise.all([
+    page.waitForResponse((r) => {
+      if (!new URL(r.url()).pathname.endsWith("/rpc/ck_rekap_stok")) return false;
+      const { mulai, akhir } = r.request().postDataJSON();
+      return mulai === "2026-10-01" && akhir === "2026-10-31";
+    }),
+    tombol("Terapkan").click(),
+  ]);
+  expect(rekapBulanLalu.ok(), "Rekap bulan yang dipilih berhasil dimuat").toBe(true);
+  await expect(page.getByRole("dialog", { name: "Pilih rentang tanggal", includeHidden: true })).toHaveCount(0);
+  const rowInventori = page.getByRole("row").filter({ hasText: nama });
+  await expect(rowInventori.getByRole("cell", { name: "27.003", exact: true })).toBeVisible();
+  await expect(rowInventori.getByRole("cell", { name: "Menipis", exact: true })).toBeVisible();
   await tombol("Filter Status").click();
   await page.getByRole("option", { name: "Menipis" }).click();
   await page.keyboard.press("Escape");
@@ -292,7 +302,6 @@ test("P5 · alur stok", async ({ page }) => {
   await tombol("Kolom").click();
   await tombol("Tampilkan semua").click();
   await page.keyboard.press("Escape");
-  const rowInventori = page.getByRole("row").filter({ hasText: nama });
   await expect(rowInventori).toContainText("26.993");
   await expect(rowInventori).toContainText("27.003");
   await expect(rowInventori).toContainText("−30");
