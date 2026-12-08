@@ -1,3 +1,4 @@
+import { tungguDokumenPembelian } from "./siap-dokumen-pembelian";
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { aksesProduksi, hariProduksi } from "./fixture-produksi-db";
@@ -74,9 +75,20 @@ for (const daftarTertinggal of [false, true]) {
       }
 
       tahanDaftar = false;
-      await page.goto(daftarFaktur + "?id=" + faktur.id);
+      async function tungguDetail(buka: () => Promise<unknown>) {
+        const [baris] = await Promise.all([
+          page.waitForResponse((r) => {
+            const url = new URL(r.url());
+            return url.pathname.endsWith("/ck_faktur_baris") && url.searchParams.get("faktur_id") === "eq." + faktur.id;
+          }),
+          buka(),
+        ]);
+        expect(baris.ok(), "Baris Faktur termuat untuk detail yang dibuka").toBe(true);
+        await tungguDokumenPembelian(page);
+      }
+      await tungguDetail(() => page.goto(daftarFaktur + "?id=" + faktur.id));
       await expect(tombol("Cek harga")).toBeEnabled();
-      await page.reload();
+      await tungguDetail(() => page.reload());
       await expect(wilayah).toHaveText("Perlu cek harga");
       await expect(tombol("Cek harga")).toBeEnabled();
     } finally {

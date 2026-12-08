@@ -119,7 +119,12 @@ test("koreksi masak Produk, hasil sampingan, minus packing, dan rujukan QC dua a
   await expect(dialog.getByRole("status").filter({ hasText: uji.namaPacking })).toContainText(uji.namaPacking + " akan minus");
   await expect(dialog.getByRole("status").filter({ hasText: uji.namaPacking })).toContainText("Packing tetap bisa disimpan.");
   await bukti(page, "minus-packing");
-  await tombol(page, "Ya, Simpan").click();
+  const [simpanPacking] = await Promise.all([
+    page.waitForResponse((r) => new URL(r.url()).pathname.endsWith("/rpc/ck_simpan_packing")),
+    tombol(page, "Ya, Simpan").click(),
+  ]);
+  expect(simpanPacking.ok(), "Simpan packing QC berhasil").toBe(true);
+  await expect(dialog).toBeHidden();
 
   const tautan = page.getByRole("link", { name: /^Stok Terbuang ST-/ });
   await tautan.click();

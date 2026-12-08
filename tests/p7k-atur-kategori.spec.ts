@@ -82,6 +82,8 @@ test("P7k · Inventory mengatur kategori Bahan Baku", async ({ page }, info) => 
   await page.getByLabel("Nama satuan", { exact: true }).press("g");
   await expect(page.getByLabel("Min (g)", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Simpan", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Bahan baku tersimpan." })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Bahan Baku" })).not.toHaveAttribute("aria-busy", "true");
   await page.getByRole("searchbox", { name: "Cari", exact: true }).fill(namaBahan);
   await page.getByRole("button", { name: "Ubah " + namaBahan, exact: true }).click();
 

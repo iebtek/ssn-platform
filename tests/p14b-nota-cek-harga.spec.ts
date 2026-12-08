@@ -1,3 +1,4 @@
+import { tungguDokumenPembelian } from "./siap-dokumen-pembelian";
 import { lainnyaBilah, tombolBilah, ukurPasanganBilah } from "./bilah-aksi";
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
@@ -197,13 +198,24 @@ test("P14v · Faktur dari PO menandai bahan nonaktif dan menyimpan setelah baris
   const po = await uji.buatPO(40000);
   const barang = page.getByRole("table", { name: "Penerimaan Faktur" });
   const nonaktif = barang.getByRole("row").filter({ hasText: "Pala Uji" });
-  await page.goto(daftar + "?po=" + po.id);
+  async function tungguPO(buka: () => Promise<unknown>) {
+    const [barisPO] = await Promise.all([
+      page.waitForResponse((r) => {
+        const url = new URL(r.url());
+        return url.pathname.endsWith("/ck_purchase_order_baris") && url.searchParams.get("po_id") === "eq." + po.id;
+      }),
+      buka(),
+    ]);
+    expect(barisPO.ok(), "Baris PO termuat untuk Faktur yang dibuka").toBe(true);
+    await tungguDokumenPembelian(page);
+  }
+  await tungguPO(() => page.goto(daftar + "?po=" + po.id));
   await expect(nonaktif.getByLabel("Diterima", { exact: true })).toBeEditable();
   await uji.rpc("ck_simpan_bahan", { id: uji.bahan[0], nama: "Pala Uji", status: "nonaktif",
     sku: "P14B-" + uji.kode + "-0", satuan: [{ satuan: "kg", konversi_ke_dasar: 1 }] });
   await tombol(page, "Simpan Draf").click();
   await expect(page.getByRole("alert").filter({ hasText: "Pala Uji sudah tidak aktif. Hapus barisnya dulu." })).toBeVisible();
-  await page.reload();
+  await tungguPO(() => page.reload());
   await expect(nonaktif.getByText("Barang ini sudah tidak aktif. Hapus baris atau aktifkan barang di Bahan Baku.")).toBeVisible();
   await expect(page.getByText("Pala Uji sudah tidak aktif. Hapus barisnya dulu.", { exact: true })).toBeVisible();
   await expect(tombol(page, "Simpan Final")).toBeDisabled();
@@ -214,7 +226,15 @@ test("P14v · Faktur dari PO menandai bahan nonaktif dan menyimpan setelah baris
   const draf = page.waitForResponse((r) => r.url().endsWith("/rpc/ck_simpan_faktur") && r.ok());
   await tombol(page, "Simpan Draf").click();
   const { id } = await (await draf).json();
-  await page.goto(daftar + "?id=" + id);
+  const [barisDraf] = await Promise.all([
+    page.waitForResponse((r) => {
+      const url = new URL(r.url());
+      return url.pathname.endsWith("/ck_faktur_baris") && url.searchParams.get("faktur_id") === "eq." + id;
+    }),
+    page.goto(daftar + "?id=" + id),
+  ]);
+  expect(barisDraf.ok(), "Baris draf yang baru tersimpan dimuat kembali").toBe(true);
+  await tungguDokumenPembelian(page);
   await expect(barang.getByText("Lengkuas", { exact: true })).toBeVisible();
   await expect(nonaktif).toHaveCount(0);
   await expect(tombol(page, "Simpan Final")).toBeEnabled();

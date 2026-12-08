@@ -1,3 +1,4 @@
+import { tungguDokumenPembelian } from "./siap-dokumen-pembelian";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile } from "node:fs/promises";
@@ -237,8 +238,8 @@ test("Tujuan supplier memakai QRIS awal, rekening terbaru dan metode aktual", as
   } finally { await konteks.close(); }
 });
 
-test("Susunan aksi Faktur mengikuti peran dan status pembayaran", async ({ browser }, info) => {
-  for (const peran of ["owner", "manager", "purchasing", "inventory", "finance"] as const) {
+for (const peran of ["owner", "manager", "purchasing", "inventory", "finance"] as const) {
+  test(`Susunan aksi Faktur mengikuti peran dan status pembayaran · ${peran}`, async ({ browser }, info) => {
     const uji = await fixture(peran);
     const konteks = await browser.newContext({ storageState: uji.storage, viewport: info.project.use.viewport });
     const page = await konteks.newPage();
@@ -254,7 +255,15 @@ test("Susunan aksi Faktur mengikuti peran dan status pembayaran", async ({ brows
         ["siap", siap, [...(kelola ? ["void", "setujui"] : []), "cetak", ...(bolehBayar ? ["bayar"] : [])]],
         ["lunas", lunas, ["cetak", "wa"]],
       ] as const) {
-        await page.goto(faktur + "?id=" + d.id);
+        const [rincian] = await Promise.all([
+          page.waitForResponse((r) => {
+            const url = new URL(r.url());
+            return url.pathname.endsWith("/ck_faktur_baris") && url.searchParams.get("faktur_id") === "eq." + d.id;
+          }),
+          page.goto(faktur + "?id=" + d.id),
+        ]);
+        expect(rincian.ok(), `Baris Faktur ${status} termuat untuk ${peran}`).toBe(true);
+        await tungguDokumenPembelian(page);
         const bilah = page.locator("[data-tombol-bilah]").filter({ visible: true });
         const aksiBilah = bilah.locator("[data-aksi]");
         await expect(aksiBilah, `Aksi Faktur ${status} untuk ${peran}`).toHaveCount(aksi.length);
@@ -265,5 +274,5 @@ test("Susunan aksi Faktur mengikuti peran dan status pembayaran", async ({ brows
         await bilah.screenshot({ path: `${folder}/7-${peran}-${status}-${page.viewportSize()!.width}.png`, animations: "disabled", scale: "css" });
       }
     } finally { await konteks.close(); }
-  }
-});
+  });
+}
