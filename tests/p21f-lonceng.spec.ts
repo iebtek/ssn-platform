@@ -19,7 +19,7 @@ for (const [peran, jalur] of [
       if (peran === "finance") await page.route("**/rest/v1/rpc/peran_saya", (r) => r.fulfill({ json: "finance" }));
       await page.route("**/rest/v1/rpc/hrd_pengumuman", (r) => r.fulfill({ json: [{
         id: "p21f-contoh", judul: "Pengumuman Contoh", isi: "Isi fiktif untuk QA.",
-        pengirim_peran: "hrd", dikirim: "2026-12-08T00:00:00+07:00", wajib: false, dibaca: null,
+        pengirim_peran: "hrd", dikirim: "2026-12-08T00:00:00+07:00", wajib: false, batas: "2026-12-09", dibaca: null,
       }] }));
       let penulisan = 0;
       await page.route("**/rest/v1/rpc/hrd_baca_broadcast", (r) => { penulisan++; return r.abort(); });
@@ -29,21 +29,19 @@ for (const [peran, jalur] of [
       const tautan = panel.getByRole("link", { name: /Pengumuman Contoh/ });
       await expect(tautan).toBeVisible();
       await expect(panel.getByText(/belum dibaca|wajib|belum dikonfirmasi/i)).toHaveCount(0);
-      if (process.env.P21F_GAMBAR && peran === "owner") {
-        const dir = "docs/modul/hrd/qa-screenshot/p21f";
-        await mkdir(dir, { recursive: true });
-        await page.screenshot({ path: dir + "/lonceng-" + page.viewportSize()!.width + ".png", animations: "disabled" });
-      }
       await panel.getByRole("link", { name: "Lihat semua" }).click();
-      await expect(page.getByRole("table", { name: "Pengumuman" })).toBeVisible();
-      if (process.env.P21F_GAMBAR && peran === "owner") {
-        await expect(page.getByRole("link", { name: "Pengumuman Contoh", exact: true })).toBeVisible();
+      const tabel = page.getByRole("table", { name: "Pengumuman" });
+      await expect(tabel.getByText("Wajib, batas 2026-12-09", { exact: true })).toBeInViewport();
+      await expect(page.getByRole("main").getByText(/belum dibaca|belum (?:di)?konfirmasi/i)).toHaveCount(0);
+      if (process.env.P21F_GAMBAR && peran === "owner" && info.project.name.startsWith("chromium")) {
+        await mkdir("docs/modul/hrd/qa-screenshot/p21f", { recursive: true });
         await page.screenshot({ path: "docs/modul/hrd/qa-screenshot/p21f/pengumuman-" + page.viewportSize()!.width + ".png",
           animations: "disabled" });
       }
       await page.getByRole("link", { name: "Pengumuman Contoh", exact: true }).click();
       await expect(page.getByRole("heading", { name: "Pengumuman Contoh" })).toBeVisible();
       await expect(page.getByText("Isi fiktif untuk QA.")).toBeVisible();
+      await expect(page.getByText("Wajib · batas 2026-12-09", { exact: true })).toBeVisible();
       await expect(page.getByRole("button", { name: "Saya sudah membaca" })).toHaveCount(0);
       expect(penulisan).toBe(0);
     } finally { await context.close(); }

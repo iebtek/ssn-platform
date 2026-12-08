@@ -32,7 +32,9 @@ begin
   daftar := hrd_pengumuman('{}');
   return next is((select count(*) from jsonb_array_elements(daftar) k where k->>'judul' in ('Terbit A','Terbit B')),2::bigint,p || ' membaca kedua terbitan');
   return next ok(not exists(select from jsonb_array_elements(daftar) k where k->>'judul'='Belum terbit' or (k->>'wajib')::boolean
-    or k->>'batas' is not null or k->>'dibaca' is not null or k->>'dikonfirmasi' is not null),p || ' tidak menerima kewajiban atau jadwal mendatang');
+    or k->>'dibaca' is not null or k->>'dikonfirmasi' is not null or k->>'diingatkan' is not null),p || ' tidak menerima kewajiban atau jadwal mendatang');
+  return next is((select k->>'batas' from jsonb_array_elements(daftar) k where k->>'judul'='Terbit A'),
+    (current_date+1)::text,p || ' melihat batas sebagai informasi');
   return next is((select count(*) from storage.objects where bucket_id='hrd-broadcast' and name in ('uji/a.pdf','uji/b.pdf','uji/c.pdf')),
     2::bigint,p || ' hanya membaca lampiran terbit');
   return next throws_ok($q$select hrd_baca_broadcast(jsonb_build_object('id',md5('p21f-a')::uuid,'konfirmasi',true))$q$,

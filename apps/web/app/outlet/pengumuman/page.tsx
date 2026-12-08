@@ -94,7 +94,7 @@ function KotakMasuk({ penerima }: { penerima: boolean }) {
       </div>,
       ...(penerima ? [<span key="status" data-hrd-status><StatusKonfirmasi nilai={status(p)} /></span>] : []),
       <InfoBarisHRD key="pengirim" label="Pengirim">{namaPeran[p.pengirim_peran]}
-        {penerima && p.batas && <span className="block text-xs text-muted-foreground">Wajib, batas {p.batas}</span>}
+        {p.batas && <span className="block text-xs text-muted-foreground">Wajib, batas {p.batas}</span>}
       </InfoBarisHRD>,
       <time key="waktu" data-hrd-hanya-tabel dateTime={p.dikirim}>{waktu(p.dikirim)}</time>,
     ],

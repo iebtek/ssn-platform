@@ -21,7 +21,7 @@ begin
     jsonb_build_object('id',b.id,'judul',b.judul,'isi',b.isi,
       'lampiran',b.lampiran,'lampiran_nama',b.lampiran_nama,'lampiran_mime',b.lampiran_mime,
       'wajib',case when baca_saja then false else b.wajib end,
-      'batas',case when baca_saja then null else b.batas end,'pengirim_peran',b.pengirim_peran,
+      'batas',b.batas,'pengirim_peran',b.pengirim_peran,
       'dikirim',b.dikirim,'dibaca',p.dibaca,'dikonfirmasi',p.dikonfirmasi,'diingatkan',p.diingatkan)
     order by b.dikirim desc, b.id)
     from hrd.broadcast b left join hrd.broadcast_penerima p

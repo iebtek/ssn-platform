@@ -10,7 +10,7 @@ import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { TabelCK, judulHalaman, formHalaman } from "../../central-kitchen/_bersama/tabel";
-import { DaftarHRD, InfoBarisHRD, JudulBarisHRD } from "../../_hrd/daftar-hrd";
+import { DaftarHRD, JudulBarisHRD } from "../../_hrd/daftar-hrd";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { AksesKomunikasi, BacaSampaiAkhir, IsiDokumen, StatusKonfirmasi } from "../../_hrd/komunikasi-ui";
 import { komunikasi, daftarPanduan, teksGalat, waktu, type Panduan } from "../../_hrd/komunikasi-data";

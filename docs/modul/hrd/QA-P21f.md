@@ -34,3 +34,9 @@ Temuan peninjau kedua ditindaklanjuti dengan membatasi tangkapan penerima ke Chr
 Revisi lulus typecheck, lint, unit, build, dan 1.876 asersi SQL. Pada putaran browser, locator nama pengirim diperbarui mengikuti kartu HP dan data tambahan Harga Produk ditempatkan setelah barang utama. Uji ulang Broadcast dan P8f lulus di kedua ukuran. Simulasi respons 503 membuktikan PO dan Faktur menampilkan satu galat tanpa pesan “Dokumen tidak ditemukan.”.
 
 Ke-58 kombinasi skenario dan profil Chromium 360/1280 lulus setelah uji ulang terarah. CI 47943799823 atas commit 5491e56 masih berjalan saat pemeriksaan terakhir.
+
+## Revisi Owner 2 A
+
+Reset lokal dari database kosong dan 1.883 tes SQL lulus. Untuk setiap peran baca-saja, server tetap mengirim tanggal batas dan menolak konfirmasi. Tes juga menjaga penolakan akses untuk karyawan yang sudah keluar. Temuan peninjau kedua ditindaklanjuti dengan memeriksa label persis “Belum konfirmasi” dan menguji tampilan Finance baca-saja menggunakan respons database lokal. Pratinjau dengan data Staging masih bergantung pada pemasangan migrasi P21f.
+
+Typecheck, lint, unit, build, dan 16 pemeriksaan Chromium 360/1280 lulus setelah uji ulang terarah. Tes Finance awal pada database kosong ditolak oleh aturan Owner terakhir. Fixture sekarang menyiapkan Owner aktif tersendiri sebelum kedua akun skenario diubah menjadi Finance. Tangkapan daftar baca-saja 360/1280 di atas sudah diperbarui.

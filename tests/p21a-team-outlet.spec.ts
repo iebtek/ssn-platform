@@ -19,6 +19,8 @@ test("P21a · akses Finance yang terhubung, lonceng, dan batas informasi pribadi
   const kode = randomUUID().slice(0, 8);
   const karyawan = "P21A-" + kode;
   const judul = "Pengumuman Uji " + kode;
+  // Dua akun skenario akan dipindah ke Finance, jadi sisakan Owner aktif pada database kosong.
+  await sesiUji("qa-p21a-owner", "owner", true);
   const akun = await Promise.all([sesiUji("qa-p21a-a-" + kode, "owner", true), sesiUji("qa-p21a-b-" + kode, "owner", true)]);
   const [terhubung, lepas] = akun;
   const [uid, uidLepas] = akun.map((sesi) => sesi.user.id as string);
@@ -125,7 +127,11 @@ test("P21a · akses Finance yang terhubung, lonceng, dan batas informasi pribadi
     await expect(tanpa.getByRole("heading", { name: /^Halo/ })).toBeVisible();
     await expect(tanpa.getByRole("button", { name: "Pengumuman", exact: true })).toBeVisible();
     await tanpa.goto("/outlet/pengumuman/");
-    await expect(tanpa.getByRole("table", { name: "Pengumuman" })).toBeVisible();
+    await tanpa.getByRole("searchbox", { name: "Cari pengumuman" }).fill(judul);
+    const daftarBacaSaja = tanpa.getByRole("table", { name: "Pengumuman" });
+    const infoBacaSaja = daftarBacaSaja.getByRole("row").filter({ hasText: judul });
+    await expect(infoBacaSaja.getByText(/^Wajib, batas /)).toBeInViewport();
+    await expect(infoBacaSaja.getByText(/Belum dibaca|Sudah konfirmasi|Belum konfirmasi/)).toHaveCount(0);
     await tanpa.getByRole("link", { name: judul, exact: true }).click();
     await expect(tanpa.getByRole("heading", { name: judul })).toBeVisible();
     await expect(tanpa.getByRole("button", { name: "Saya sudah membaca" })).toHaveCount(0);
