@@ -1,3 +1,4 @@
+import { tungguDokumenPembelian } from "./siap-dokumen-pembelian";
 import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { readFile, writeFile } from "node:fs/promises";
@@ -164,10 +165,21 @@ test("PO memakai nomor Supplier dan mengunduh PDF saat membuka WhatsApp di brows
       Object.defineProperty(navigator, "canShare", { value: () => false });
       window.open = (url) => { document.documentElement.dataset.waTujuan = String(url); return null; };
     });
-    await page.goto(ck + "purchase-order/?id=" + draf.id);
+    async function bukaPO(id: string) {
+      const [baris] = await Promise.all([
+        page.waitForResponse((r) => {
+          const url = new URL(r.url());
+          return url.pathname === "/rest/v1/ck_purchase_order_baris" && url.searchParams.get("po_id") === "eq." + id;
+        }),
+        page.goto(ck + "purchase-order/?id=" + id),
+      ]);
+      expect(baris.ok(), "Baris PO berhasil dimuat").toBe(true);
+      await tungguDokumenPembelian(page);
+    }
+    await bukaPO(draf.id);
     await expect(tombol(page, "Ubah")).toBeVisible();
     await expect(tombol(page, "Kirim ke WA")).toHaveCount(0);
-    await page.goto(ck + "purchase-order/?id=" + po.id);
+    await bukaPO(po.id);
     await expect(page.getByRole("region", { name: "Ringkasan" }).locator("button[data-aksi]")).toHaveText(["Void", "Kirim ke WA", "Cetak", "Buat Faktur Pembelian"]);
     await tombol(page, "Kirim ke WA").click();
     const dialog = page.getByRole("dialog", { name: "Kirim " + po.nomor + " ke WhatsApp" });

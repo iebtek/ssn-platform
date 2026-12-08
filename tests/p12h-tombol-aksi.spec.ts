@@ -1,4 +1,5 @@
 import { lainnyaBilah, ukurPasanganBilah } from "./bilah-aksi";
+import { tungguDokumenPembelian } from "./siap-dokumen-pembelian";
 import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
@@ -21,8 +22,10 @@ type Aksi = keyof typeof ikon;
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 
 async function cekBilah(page: Page, info: TestInfo, nama: string, aksi: Aksi[], utama?: Aksi) {
-  await expect(tombol(page, "Tindakan")).toHaveCount(0);
   const bilah = page.locator("[data-tombol-bilah]").filter({ has: page.locator("[data-aksi]") });
+  // Indikator muat bisa belum muncul tepat setelah navigasi. Tunggu bilah yang akan diukur.
+  await bilah.first().waitFor({ state: "visible", timeout: 25_000 });
+  await expect(tombol(page, "Tindakan")).toHaveCount(0);
   await expect(bilah).toHaveCount(1);
   const panel = bilah.locator("..");
   const angka = panel.locator(":scope > [data-angka-bilah]");
@@ -95,7 +98,9 @@ async function cekMenuWA(page: Page, nomor: string, dialog: Locator) {
   await tombol(page, "Aksi " + nomor).click();
   await expect(menu(page, "Kirim ke WA").locator("svg.lucide-message-circle")).toHaveCount(1);
   await menu(page, "Kirim ke WA").click();
-  await expect(dialog.getByRole("status")).toContainText("A4 · 1 halaman");
+  // PDF baru dibuat setelah PDF viewer dan baris dokumen siap.
+  await expect(dialog).toBeVisible({ timeout: 25_000 });
+  await expect(dialog.getByRole("status")).toContainText("A4 · 1 halaman", { timeout: 25_000 });
   await dialog.getByRole("button", { name: "Batal", exact: true }).click();
   await expect(dialog).toHaveCount(0);
 }
@@ -195,12 +200,14 @@ test("P12h · PO, Faktur, Opname dan Terbuang mempertahankan aksi yang diizinkan
     ["stok-terbuang", terbuang.id, ["void"], undefined],
   ] as [string, string, Aksi[], Aksi?][]) {
     await page.goto(ck + jalur + "/?id=" + id);
+    await tungguDokumenPembelian(page);
     await cekBilah(page, info, jalur, aksi, utama);
     if (jalur === "purchase-order") {
       ukuranPO = await page.locator("[data-angka-bilah] output").evaluate((el) => getComputedStyle(el).fontSize);
     }
   }
   await page.goto(ck + "purchase-order/?id=" + drafPO.id);
+  await tungguDokumenPembelian(page);
   await tombol(page, "Ubah").click();
   const catatan = page.getByLabel("Catatan", { exact: true });
   await catatan.fill("Belum disimpan");

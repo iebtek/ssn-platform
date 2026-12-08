@@ -1,3 +1,4 @@
+import { cariBarang } from "./inventori-stok-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
@@ -107,16 +108,23 @@ test.describe("Penyegaran data induk", () => {
       await route.continue();
     });
     try {
+      // Tab pilihan juga menunggu satuan dari daftar yang dimuat beberapa halaman.
+      const bacaSatuan = page.waitForResponse(async (r) => {
+        if (new URL(r.url()).pathname !== "/rest/v1/ck_bahan_satuan" || !r.ok()) return false;
+        const rows: { bahan_id: string }[] = await r.json();
+        return rows.some((row) => row.bahan_id === id);
+      });
       const bacaMaster = page.waitForRequest(polaBahan);
       await buat.click();
       await bacaMaster;
       await page.getByRole("button", { name: "Atur Barang" }).click();
       const dialog = page.getByRole("dialog");
-      await dialog.getByRole("textbox", { name: /Cari/ }).fill(nama);
+      await cariBarang(dialog.getByRole("textbox", { name: /Cari/ }), nama);
       const pilihan = dialog.getByRole("checkbox", { name: new RegExp(nama) });
       await expect(pilihan).toHaveCount(0);
       lepas();
-      await expect(pilihan).toBeVisible();
+      await bacaSatuan;
+      await expect(pilihan).toBeVisible({ timeout: 25_000 });
       expect(muatUlang).toBe(0);
     } finally {
       lepas();
