@@ -13,8 +13,7 @@ Terakhir diperbarui: 9 Des 2026 (PM#1).
 
 ## Menunggu Owner
 - **BUG-11** kartu bergeser: revisi `ba07238`, coba pratinjau https://codex-bug11-stag.sngroup.workers.dev lalu OK gabung. Catatan PO lama tetap di sebelah angka (Owner 1 A).
-- **P21k** (resign = satu-satunya pintu akses) di Staging: tes Owner. Wajib sebelum Prod: cek akun pengelola/Owner tak tertaut tetap baca-saja.
-- **P22/P22b**: menu Dokumen OK; kartu Onboarding di detail karyawan belum dites.
+- **P21k, P22, P22b** OK Owner 9 Des. Wajib sebelum Prod (P21k): cek baca-saja pengelola/Owner tak tertaut tidak ikut tertutup loginnya.
 - **P24** Sumber Dokumen (PM#2): mockup di-ACC Owner 9 Des; agent C#1 jalan di `codex/p24` (brief butir 1-19, termasuk temuan peninjau kedua). Owner masih perlu: membuat akun robot Google (kunci jangan ditempel di chat) dan dokumen template SPK di Drive. Kolom baru SPK jangan dipakai di dokumen asli sebelum P24 selesai. Owner 9 Des (1 B): Manager juga melihat KTP penuh di salinan SPK, pembukaan dicatat (brief 19.3, PRD diperbarui). **PM#2: teruskan ke C#1 begitu putaran yang berjalan selesai.**
 - Uji fisik printer XP-420B + bagikan PDF di HP asli.
 
