@@ -60,3 +60,11 @@ Sebelum revisi, tes membuktikan Owner dan Finance tanpa tautan kehilangan peran 
 Setelah migrasi, 1.934 pemeriksaan SQL lulus di 47 berkas. Tes mencakup akses hari-H, penutupan setelah semua baris keluar, pemulihan, dan Owner cadangan dengan arsip ber-Gmail sama. Putaran terarah P21b mengulang 90 asersi setelah memperkuat fixture pemilik undangan yang sudah resign tetapi tetap tertaut. Arsip itu tetap memblokir pemulihan pihak lain. Akun yang peran undangannya tidak memenuhi syarat bisa memulihkan status kerja tanpa mengaktifkan undangannya.
 
 Typecheck, lint, unit, build, dan 14 tes browser HRD di Chromium 360/1280 lulus di jalur 3. Peninjau kedua memeriksa prioritas pencocokan profil, aturan Owner terakhir, dan pemeriksaan kepemilikan undangan. Revisi ini tidak mengubah kewenangan pemulihan non-Crew, dan belum diverifikasi di CI atau Staging.
+
+## CI 48035225690 percobaan 1
+
+WebKit 1/3 menyelesaikan 103 tes dan melewati 34 sesuai konfigurasi. Satu tes gagal pada dua percobaan, yaitu pencabutan sesi di `tests/akses.spec.ts`. Hook refresh Auth menolak sesi yang dicabut. Cuplikan kegagalan memperlihatkan halaman Masuk terbuka tanpa pesan pencabutan.
+
+Reproduksi lokal menahan respons navigasi pertama sambil memicu fokus kedua. WebKit meminta halaman Masuk dua kali: pertama membawa alasan pencabutan, lalu tanpa alasan. Permintaan kedua menimpa pengalihan pertama. Perbaikan menutup pemeriksaan sesi sebelum panggilan keluar dapat memicu `SIGNED_OUT` atau fokus. Tes tetap memeriksa hook refresh, akses halaman yang dicabut, pesan Masuk, dan kemampuan Owner mengaktifkan lagi undangan pengelola.
+
+Build lama gagal saat fokus disimulasikan selama navigasi tertahan. Build perbaikan lulus 15 tes WebKit 360 dari spes Akses, P15a, dan P21b. Kasus pencabutan lulus tiga pengulangan per profil di WebKit 360, Chromium 360, dan Chromium 1280. Regresi menegaskan hanya satu permintaan navigasi ke Masuk. Fokus selama respons tertahan disimulasikan di WebKit karena Chromium menangguhkan dokumen lama saat navigasi. Typecheck, lint, unit, dan build lulus. Peninjau kedua tidak menemukan penghalang. CI belum diulang untuk perbaikan ini.
