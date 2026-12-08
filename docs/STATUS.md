@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **8 Des: Owner OK P21f di Staging** (sekaligus tes ulang P21a dan P21b). P21a, P21b, P21f ditandai OK. P21k menunggu CI (percobaan ke-3, gagal sebelumnya karena laptop kelebihan beban).
+
 > **8 Des 17:20: CI `main` P21f hijau** (setelah diulang; 1 tes WebKit goyah), Staging siap dites. **P21i digabung**, Done (alat). **P21k** (`27231b2`) revisi temuan peninjau kedua selesai, CI `48035225690` berjalan; gabung menunggu OK Owner.
 
 > **8 Des: P21f (`a20ef44`) sudah memuat P21g, CI cabang `48017260185` berjalan.** Peninjau kedua (`5a8b920`): tanpa penghalang; catatan kecil: akun tertaut yang kehilangan hak Team Outlet melihat lonceng kosong (Owner 8 Des: dibiarkan kosong; Owner juga setuju memberi izin Python bila macOS memintanya). Gabung ke `main` menunggu CI hijau + OK Owner. C#1, C#2 Siaga; C#3 pegang P21f.
