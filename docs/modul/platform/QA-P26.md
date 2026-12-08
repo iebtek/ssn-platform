@@ -23,3 +23,14 @@ Data Git dan GitHub nyata menunjukkan ketiga kartu berubah dari `✗Main` akibat
 Kotak CI global tetap menampilkan `✗ failed 89c8577` dari data yang sama. Tes tiruan memeriksa riwayat hijau disusul merah atau aktif, gagal pertama, antre/berjalan, serta run cancelled/skipped. Papan, status Done otomatis, dan cek PM ikut diperiksa. Hasil nyata diverifikasi lewat render lokal menggunakan snapshot API GitHub, tanpa memicu run.
 
 56 tes Python lulus. Satu ekspektasi di suite lokal `tes_pantau.py` diperbarui agar kegagalan susulan tidak membatalkan status hijau. Pengujian untuk aturan baru disalin ke repo sebagai `tes_p26b.py`. Typecheck, lint, tes unit, dan build lulus. `cek-pm.sh` terpasang berhasil membaca data nyata dalam 8 baris.
+
+## Revisi 2 — Verifikasi run ringan dan run browser
+
+| Data nyata | Bukti langkah browser | Hasil tampilan |
+| --- | --- | --- |
+| BUG-10 `89c8577`, run `48129783144` | Dijalankan, gagal | `✗Main`. Kotak CI juga tetap merah. |
+| P21k `000d79b`, run `48110209784` | Dijalankan, lulus | `✓Main` dari run ini. |
+| P26 `9dc4c0e`, run `48144450441` | Dilewati | `✓Main` untuk P26 sebagai alat. Run tidak menghijaukan kotak CI. |
+| Run `48128727610` | Dilewati pada semua job browser | Tidak dipakai sebagai bukti untuk tugas berkode. |
+
+61 tes Python lulus. Tes mencakup pemisahan bukti per percobaan, cache offline, status tugas kode dan alat, serta CI global di panel dan cek PM. Typecheck, lint, tes unit, dan build lokal lulus. Tes memakai data tiruan. Verifikasi data nyata hanya membaca riwayat dan langkah GitHub. `cek-pm.sh` yang terpasang menghasilkan 9 baris dengan `CI main · failure #48129783144 · 89c8577`. CI cabang menunggu PM.

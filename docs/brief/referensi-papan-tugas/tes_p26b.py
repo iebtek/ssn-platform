@@ -13,7 +13,7 @@ panel = fixture.panel
 
 
 def run(sha, hasil, status="completed", id_run=1):
-    return dict(headSha=sha, status=status, conclusion=hasil, databaseId=id_run)
+    return dict(headSha=sha, status=status, conclusion=hasil, databaseId=id_run, browser=True)
 
 
 class MainTest(unittest.TestCase):
@@ -61,6 +61,7 @@ class MainTest(unittest.TestCase):
                         return panel.ci_main_gabungan(kode, riwayat)
                 modul.ci_main_gabungan = cocok
                 modul.simbol_run = panel.simbol_run
+                modul.ci_main_teruji = panel.ci_main_teruji
 
             agents = [dict(agent="C#2", judul="Tugas", brief="P31", cabang="codex/p31")]
             keadaan = dict(agent={"C#2": dict(cabang="codex/p31", status="SELESAI")}, berjalan=[],

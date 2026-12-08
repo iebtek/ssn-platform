@@ -147,7 +147,8 @@ class SusulanTest(unittest.TestCase):
         (self.progres / "laporan-C2.txt").write_text("Hasil: bertanya\nPertanyaan: 1 A, 2 B")
         self.assertEqual(alat.status_agent(a, ""), ("SIAGA", None))
         self.assertEqual(alat.laporan_baru(a), "")
-        with patch.object(alat, "daftar_ci", return_value=[]):
+        with patch.object(alat, "daftar_ci", return_value=[]), \
+                patch.object(ringkas_pm, "main_per_tugas", return_value=({}, None)):
             baris = ringkas_pm.cek_pm()
         self.assertIn("SIAGA", baris[1])
         self.assertIn("laporan —", baris[1])
