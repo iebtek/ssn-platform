@@ -12,3 +12,7 @@
 7. **Keterangan di layar:** sebelum tanggal efektif, status akun tetap "Aktif" dengan keterangan "Resign efektif <tanggal>. Akses ditutup setelah tanggal itu." Setelah efektif, banner status yang ada ditambah satu kalimat "Akses login dicabut. Aktifkan kembali untuk mengembalikannya." Satu aksi = satu pesan; tidak ada pesan hijau tambahan.
 8. **Tes:** SQL (hari-H masih bisa, hari berikutnya ditolak, aktifkan kembali memulihkan, Owner terakhir), Playwright 360 dan 1280 (tombol hilang, keterangan, banner). Jangan melemahkan tes lama; ubah tes yang menyebut "Cabut akses".
 9. Tulis `docs/modul/hrd/DEV-P21k.md` dan `QA-P21k.md`. Commit dan push cabang.
+
+## Tambahan keputusan Owner 8 Des
+10. Akun yang dulu dicabut lewat "Cabut akses" lama dipulihkan lewat **Resign lalu Aktifkan kembali**: Aktifkan kembali menyalakan lagi undangan dan "Tampil di Web" karyawan itu, dengan Gmail dan peran yang sama. Tanpa tombol baru dan tanpa pemulihan massal. Tambahkan tes SQL untuk kasus ini.
+11. Disetujui: peran Team Outlet baru bisa diganti setelah akunnya tersambung.
