@@ -8,6 +8,9 @@ import { Pilihan } from "../_bersama/pilihan";
 import { RentangTanggal, type Periode } from "../_bersama/rentang-tanggal";
 import { Button } from "@ssn/ui/components/button";
 
+const dokumenContoh = Array.from({ length: 25 }, (_, i) => ({
+  id: "contoh-" + (i + 1), nomor: "FP-CONTOH-" + (i + 1), tanggal: "2026-11-27", status: "Diterima",
+}));
 const tanggalAwal = "2026-11-27";
 const bahan = [{ id: "tepung", nama: "Tepung contoh", sku: "P3A-G", satuan: "gram" }];
 const suppliers = [{ id: "supplier", nama: "Pemasok contoh" }];
@@ -75,7 +78,7 @@ export default function Contoh() {
           judul="Contoh komponen CK"
           buat={() => buka(true)}
           status={["Draf", "Diterima", "Void"]}
-          daftar={[{ id: "contoh", nomor: "FP-CONTOH", tanggal, status }]}
+          daftar={[{ id: "contoh", nomor: "FP-CONTOH", tanggal, status }, ...dokumenContoh]}
         />
         <PeragaFilter />
       </>

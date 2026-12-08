@@ -11,7 +11,7 @@ import { alamatPengumuman } from "./pengingat";
 
 export const pengumumanDiperbarui = "ssn:pengumuman-diperbarui";
 
-export function LoncengPengumuman() {
+export function LoncengPengumuman({ penerima }: { penerima: boolean }) {
   const { data, galat, segarkan } = useMuatDaftar(daftarPengumuman);
   const [buka, setBuka] = useState(false);
   const segar = useEffectEvent(segarkan);
@@ -24,7 +24,7 @@ export function LoncengPengumuman() {
       window.removeEventListener("focus", muat);
     };
   }, []);
-  const belum = data?.filter((pesan) => !pesan.dibaca).length ?? 0;
+  const belum = penerima ? data?.filter((pesan) => !pesan.dibaca).length ?? 0 : 0;
   return <Popover open={buka} onOpenChange={(terbuka) => {
     setBuka(terbuka);
     if (terbuka) segarkan();
@@ -39,17 +39,17 @@ export function LoncengPengumuman() {
     <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)]">
       <PopoverHeader>
         <PopoverTitle>Pengumuman</PopoverTitle>
-        <p className="text-xs text-muted-foreground">{belum} belum dibaca</p>
+        {penerima && <p className="text-xs text-muted-foreground">{belum} belum dibaca</p>}
       </PopoverHeader>
       {galat && <p role="alert" className="px-2 text-muted-foreground">Pengumuman belum bisa dimuat.</p>}
       {data?.length === 0 && <p className="px-2 text-muted-foreground">Belum ada pengumuman.</p>}
       {!!data?.length && <ul aria-label="Pengumuman terbaru" className="max-h-64 divide-y overflow-y-auto">
         {data.slice(0, 5).map((pesan) => <li key={pesan.id}>
           <Link href={alamatPengumuman(pesan.id)} onClick={() => setBuka(false)}
-            className={"grid gap-1 rounded-md px-2 py-2 hover:bg-muted " + (!pesan.dibaca ? "bg-muted/60" : "")}>
-            {pesan.wajib && <span className="w-fit rounded-full bg-warning px-2 py-0.5 text-xs text-warning-foreground">Wajib</span>}
+            className={"grid gap-1 rounded-md px-2 py-2 hover:bg-muted " + (penerima && !pesan.dibaca ? "bg-muted/60" : "")}>
+            {penerima && pesan.wajib && <span className="w-fit rounded-full bg-warning px-2 py-0.5 text-xs text-warning-foreground">Wajib</span>}
             <span className="wrap-anywhere font-semibold">{pesan.judul}</span>
-            <span className="text-xs text-muted-foreground">{waktu(pesan.dikirim)}{pesan.wajib && !pesan.dikonfirmasi ? " · Belum dikonfirmasi" : ""}</span>
+            <span className="text-xs text-muted-foreground">{waktu(pesan.dikirim)}{penerima && pesan.wajib && !pesan.dikonfirmasi ? " · Belum dikonfirmasi" : ""}</span>
           </Link>
         </li>)}
       </ul>}

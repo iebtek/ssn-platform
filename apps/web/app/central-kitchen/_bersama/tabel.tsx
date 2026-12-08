@@ -137,7 +137,7 @@ export function TabelCK({
           </TableBody>
         </Table>
       </div>
-      <Pagination halaman={current} jumlah={pages} ukuran={ukuran} setHalaman={setPage} setUkuran={aturUkuran} />
+      <Pagination totalBaris={rows.length} halaman={current} jumlah={pages} ukuran={ukuran} setHalaman={setPage} setUkuran={aturUkuran} />
     </div>
   );
 }

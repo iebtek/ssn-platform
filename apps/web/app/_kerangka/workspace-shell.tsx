@@ -282,7 +282,7 @@ export function WorkspaceShell({
               </BreadcrumbList>
             </Breadcrumb>
             <MenuSearch space={space} />
-            {akses.status === "aktif" && akses.teamOutlet && <LoncengPengumuman />}
+            {akses.status === "aktif" && <LoncengPengumuman penerima={akses.teamOutlet} />}
             <ThemeToggle />
             {akses.status !== "aktif" && (
               <Link href="/masuk/" className="text-xs underline">

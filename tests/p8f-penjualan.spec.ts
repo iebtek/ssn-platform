@@ -1,3 +1,4 @@
+import { contohPagination } from "./p21f-fixture-pagination";
 import { klikAksiBilah } from "./bilah-aksi";
 import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { cekKartuBarangHP, cekTabKartu, gambarKartu } from "./cek-kartu-barang-hp";
@@ -23,8 +24,9 @@ async function bukti(page: Page, info: TestInfo, layar: number) {
 async function cekDaftar(page: Page) {
   const pager = page.getByRole("navigation", { name: "Pagination tabel" });
   const berikut = pager.getByRole("button", { name: "Halaman berikutnya" });
-  await expect(berikut).toBeVisible();
+  await expect(page.getByRole("main").getByRole("table")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
+  await expect(berikut).toBeVisible();
   const [bilah, tombol] = await Promise.all([pager.boundingBox(), berikut.boundingBox()]);
   expect(Math.abs(bilah!.height - tombol!.height)).toBeLessThanOrEqual(1);
 }
@@ -34,7 +36,7 @@ const tesHarga = test.extend({
 });
 
 tesHarga("harga baru dipakai Penjualan dan stok kurang bisa difinalkan", async ({ page }, info) => {
-  await penjualanContohUntukTes(page);
+  await penjualanContohUntukTes(page, true);
   await pembeliContohUntukTes(page);
   await page.goto(ck + "harga-produk/");
   await expect(page.getByRole("heading", { name: "Harga Produk" })).toBeVisible();
@@ -146,6 +148,7 @@ tesHarga("harga baru dipakai Penjualan dan stok kurang bisa difinalkan", async (
 
 tesInventory("Inventory menyimpan Pembeli di database dengan pola Supplier", async ({ page }, info) => {
   const nama = "[Contoh] Pembeli " + crypto.randomUUID().slice(0, 6);
+  await contohPagination(page, "data-pembeli");
   await page.goto(ck + "data-pembeli/");
   await cekDaftar(page);
   await tombol(page, "Tambah pembeli").click();

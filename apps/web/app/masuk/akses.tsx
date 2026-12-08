@@ -18,7 +18,7 @@ function areaHalaman(areas: Workspace[], pathname: string) {
   const path = pathname.endsWith("/") ? pathname : pathname + "/";
   if (path === alamatLayarProduksi) return areas.find((a) => a.slug === centralKitchen.slug);
   if (path === "/gaya/" || path === "/gaya/b/") return areas.find((a) => a.slug === centralKitchen.slug);
-  if (path === "/outlet/pengumuman/") return areas.find((a) => a.slug === outlet.slug && a.groups.some((g) => g.name === "Panduan"));
+  if (path === "/outlet/pengumuman/") return areas.find((a) => a.slug === outlet.slug);
   if (path === "/head-office/pengguna/") {
     const kantor = areas.find((a) => a.slug === headOffice.slug);
     return kantor && menuItems(kantor).some((i) => i.path === "/head-office/data-karyawan/") ? kantor : undefined;

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { CircleAlert, CircleCheck, Clock, TriangleAlert } from "lucide-react";
 import { Card } from "../gaya/b/_ui/card";
 
@@ -19,12 +20,14 @@ export function StatusWallet({ status }: { status: Status }) {
 
 const tanggal = new Intl.DateTimeFormat("id-ID", { dateStyle: "short", timeZone: "Asia/Jakarta" });
 
-export function WalletTerputus({ sejak }: { sejak: string }) {
+export function WalletTerputus({ sejak, menunggu, tautan }: { sejak: string; menunggu?: number; tautan?: ReactNode }) {
   return <Card role="status" className="flex-row items-start gap-3 bg-warning p-3 text-sm text-warning-foreground">
     <TriangleAlert aria-hidden className="size-5 shrink-0" />
     <div>
       <p><strong>Sambungan Wallet terputus sejak {tanggal.format(new Date(sejak))}.</strong></p>
       <p>Pembayaran tetap bisa disimpan. Owner dapat menyambungkan kembali dari Pengaturan Wallet.</p>
+      {!!menunggu && <p>{menunggu} pembayaran menunggu.</p>}
+      {tautan}
     </div>
   </Card>;
 }

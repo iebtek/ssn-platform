@@ -295,7 +295,7 @@ export function Daftar({
             </TableBody>
           </Table>
         </div>{" "}
-        <Pagination halaman={current} jumlah={pages} ukuran={pageSize} setHalaman={setPage} setUkuran={setPageSize}
+        <Pagination totalBaris={filtered.length} halaman={current} jumlah={pages} ukuran={pageSize} setHalaman={setPage} setUkuran={setPageSize}
           className="[&>div:last-child]:gap-2" />
       </div>
     </section>

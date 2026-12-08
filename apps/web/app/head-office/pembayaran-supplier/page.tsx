@@ -106,6 +106,7 @@ export default function PembayaranSupplier() {
   }
 
   if (!boleh) return null;
+  const tautanWallet = wallet && !wallet.tersambung && akses.peran === "owner" && <Link className="text-[color-mix(in_srgb,var(--primary)_65%,var(--foreground))] underline" href="/head-office/pengaturan-wallet/">Cara menyambungkan →</Link>;
   return <section className={(terpilih.length ? formHalaman : "flex flex-1 flex-col gap-4") + " min-w-0"}>
     <div>
       <h1 className="text-2xl font-bold tracking-tight">Pembayaran Supplier</h1>
@@ -113,14 +114,13 @@ export default function PembayaranSupplier() {
     </div>
     {data && <KartuJatuhTempo faktur={siap} />}
     {pesan && <p role="status" className="rounded-lg border border-green-300 bg-green-50 p-3 text-sm text-green-900 dark:border-green-900 dark:bg-green-950 dark:text-green-200">{pesan}</p>}
-    {wallet?.terputus_pada && <WalletTerputus sejak={wallet.terputus_pada} />}
-    {wallet && <Card className="flex-row items-start gap-3 p-3 text-sm">
+    {wallet?.terputus_pada && <WalletTerputus sejak={wallet.terputus_pada} menunggu={wallet.menunggu} tautan={tautanWallet} />}
+    {wallet && !wallet.terputus_pada && <Card className="flex-row items-start gap-3 p-3 text-sm">
       <Wallet aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-      <div><strong>{wallet.tersambung ? "Wallet tersambung." : wallet.terputus_pada
-        ? "Pembayaran tetap disimpan." : "Wallet belum tersambung. Pembayaran tetap bisa disimpan."}</strong>
-        <p>{wallet.tersambung ? "Pembayaran tersimpan di aplikasi." : "Faktur langsung Lunas dan tercatat ke Wallet otomatis setelah sambungan dipasang."}
-          {!!wallet.menunggu && <> Saat ini {wallet.menunggu} pembayaran menunggu.</>}</p>
-        {!wallet.tersambung && akses.peran === "owner" && <Link className="text-[color-mix(in_srgb,var(--primary)_65%,var(--foreground))] underline" href="/head-office/pengaturan-wallet/">Cara menyambungkan →</Link>}
+      <div><strong>{wallet.tersambung ? "Wallet tersambung." : "Wallet belum tersambung. Pembayaran tetap bisa disimpan."}</strong>
+        {!wallet.tersambung && <p>Faktur langsung Lunas dan tercatat ke Wallet otomatis setelah sambungan dipasang.</p>}
+        {!!wallet.menunggu && <p>{wallet.menunggu} pembayaran menunggu.</p>}
+        {tautanWallet}
       </div>
     </Card>}
     <BilahFilter kolom={null} label="Pencarian dan filter pembayaran" cari={<Input aria-label="Cari supplier atau nomor"
@@ -181,7 +181,7 @@ export default function PembayaranSupplier() {
           </Table>
         </div>
         </div>
-        <Pagination className="py-2" halaman={halamanKini} jumlah={halamanMaks} ukuran={ukuran} setHalaman={setHalaman}
+        <Pagination totalBaris={hasil.length} className="py-2" halaman={halamanKini} jumlah={halamanMaks} ukuran={ukuran} setHalaman={setHalaman}
           setUkuran={(v) => { setUkuran(v); setHalaman(1); }} />
       </div>}
     {!!perluCek && <p className="rounded-lg bg-amber-100 p-3 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100">

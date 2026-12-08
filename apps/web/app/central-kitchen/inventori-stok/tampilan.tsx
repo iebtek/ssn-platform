@@ -333,7 +333,7 @@ export function Tabel({
       </div>
       {!pagerAktif && detail.paging}
       {pagerAktif && (
-        <Pagination halaman={page} jumlah={pages} ukuran={ukuran} setHalaman={setHalaman} setUkuran={setUkuran}
+        <Pagination totalBaris={baris.length} halaman={page} jumlah={pages} ukuran={ukuran} setHalaman={setHalaman} setUkuran={setUkuran}
           className="px-0 sm:px-2" />
       )}
     </>

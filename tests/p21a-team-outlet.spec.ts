@@ -19,6 +19,8 @@ test("P21a · akses Finance yang terhubung, lonceng, dan batas informasi pribadi
   const kode = randomUUID().slice(0, 8);
   const karyawan = "P21A-" + kode;
   const judul = "Pengumuman Uji " + kode;
+  // Dua akun skenario akan dipindah ke Finance, jadi sisakan Owner aktif pada database kosong.
+  await sesiUji("qa-p21a-owner", "owner", true);
   const akun = await Promise.all([sesiUji("qa-p21a-a-" + kode, "owner", true), sesiUji("qa-p21a-b-" + kode, "owner", true)]);
   const [terhubung, lepas] = akun;
   const [uid, uidLepas] = akun.map((sesi) => sesi.user.id as string);
@@ -77,11 +79,27 @@ test("P21a · akses Finance yang terhubung, lonceng, dan batas informasi pribadi
       await mkdir(folder, { recursive: true });
       await page.screenshot({ path: folder + "/lonceng-" + page.viewportSize()!.width + ".png", animations: "disabled" });
     }
-    await panel.getByRole("link", { name: new RegExp(judul) }).click();
+    await panel.getByRole("link", { name: "Lihat semua" }).click();
+    const tabel = page.getByRole("table", { name: "Pengumuman" });
+    const baris = tabel.getByRole("row").filter({ hasText: judul });
+    await expect(baris.getByText("Belum dibaca", { exact: true })).toBeInViewport();
+    await expect(baris.getByText(/^Wajib, batas /)).toBeInViewport();
+    await expect(baris.getByText("Belum konfirmasi", { exact: true })).toBeInViewport();
+    const wadah = tabel.locator("..");
+    expect(await wadah.evaluate((el) => el.scrollWidth)).toBe(await wadah.evaluate((el) => el.clientWidth));
+    if (process.env.P21F_GAMBAR && info.project.name === "chromium-360") {
+      const folder = "docs/modul/hrd/qa-screenshot/p21f";
+      await mkdir(folder, { recursive: true });
+      await page.screenshot({ path: folder + "/pengumuman-penerima-360.png", animations: "disabled" });
+    }
+    await baris.getByRole("link", { name: judul, exact: true }).click();
     await expect(page.getByRole("heading", { name: judul })).toBeVisible();
     await expect(page.getByRole("button", { name: "Pengumuman", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Saya sudah membaca" }).click();
     await expect(page.getByRole("status").filter({ hasText: "konfirmasi tercatat" })).toBeVisible();
+    await page.getByRole("link", { name: "Kembali ke Pengumuman" }).click();
+    await expect(baris.getByText("Sudah konfirmasi", { exact: true })).toBeInViewport();
+    await expect(baris.getByText("Belum dibaca", { exact: true })).toHaveCount(0);
     await page.goto("/outlet/data-diri/");
     await page.getByRole("button", { name: "Ajukan perubahan" }).click();
     const nama = (await page.getByRole("textbox", { name: "Nama lengkap" }).boundingBox())!;
@@ -107,9 +125,17 @@ test("P21a · akses Finance yang terhubung, lonceng, dan batas informasi pribadi
     const tanpa = await konteksLepas.newPage();
     await tanpa.goto("/outlet/");
     await expect(tanpa.getByRole("heading", { name: /^Halo/ })).toBeVisible();
-    await expect(tanpa.getByRole("button", { name: /^Pengumuman/ })).toHaveCount(0);
+    await expect(tanpa.getByRole("button", { name: "Pengumuman", exact: true })).toBeVisible();
     await tanpa.goto("/outlet/pengumuman/");
-    await expect(tanpa.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
+    await tanpa.getByRole("searchbox", { name: "Cari pengumuman" }).fill(judul);
+    const daftarBacaSaja = tanpa.getByRole("table", { name: "Pengumuman" });
+    const infoBacaSaja = daftarBacaSaja.getByRole("row").filter({ hasText: judul });
+    await expect(infoBacaSaja.getByText(/^Wajib, batas /)).toBeInViewport();
+    await expect(infoBacaSaja.getByText(/Belum dibaca|Sudah konfirmasi|Belum konfirmasi/)).toHaveCount(0);
+    await tanpa.getByRole("link", { name: judul, exact: true }).click();
+    await expect(tanpa.getByRole("heading", { name: judul })).toBeVisible();
+    await expect(tanpa.getByRole("button", { name: "Saya sudah membaca" })).toHaveCount(0);
+
   } finally {
     await konteks.close();
     await konteksLepas.close();

@@ -352,3 +352,20 @@ test("P4 · tautan langsung kedua dokumen", async ({ page, browser, baseURL, vie
     await hrd.close();
   }
 });
+
+test("P21f · gagal muat daftar pembelian menampilkan satu pesan", async ({ page }) => {
+  const owner = await storagePeran("owner");
+  await page.addInitScript((simpanan) => {
+    for (const { name, value } of simpanan) localStorage.setItem(name, value);
+  }, owner.origins[0].localStorage);
+  for (const [slug, view] of [["purchase-order", "ck_purchase_order"], ["faktur-pembelian", "ck_faktur"]]) {
+    const endpoint = "**/rest/v1/" + view + "?**";
+    await page.route(endpoint, (route) => route.fulfill({ status: 503, body: "Uji gagal muat" }));
+    await page.goto("/central-kitchen/" + slug + "/");
+    const galat = page.getByRole("alert").filter({ hasText: "Data belum berhasil dimuat" });
+    await expect(galat).toHaveCount(1);
+    await expect(galat.getByRole("button", { name: "Coba lagi" })).toBeVisible();
+    await expect(page.getByText("Dokumen tidak ditemukan.", { exact: true })).toHaveCount(0);
+    await page.unroute(endpoint);
+  }
+});

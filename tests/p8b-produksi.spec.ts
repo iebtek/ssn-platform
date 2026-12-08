@@ -394,9 +394,7 @@ for (const tema of ["terang", "gelap"]) {
     }
     if (lebar === 360) {
       const pagination = page.getByRole("navigation", { name: "Pagination tabel" });
-      const ukuran = await pagination.getByRole("combobox", { name: "Baris per halaman" }).boundingBox();
-      const berikutnya = await pagination.getByRole("button", { name: "Halaman berikutnya" }).boundingBox();
-      expect(Math.abs(ukuran!.y - berikutnya!.y)).toBeLessThanOrEqual(1);
+      await expect(pagination).toHaveCount(0);
     }
     await tangkap("log-daftar");
     await aksi("Di luar rencana").click();

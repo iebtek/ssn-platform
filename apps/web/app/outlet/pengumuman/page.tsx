@@ -7,13 +7,14 @@ import { Input } from "@ssn/ui/components/input";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { RentangTanggal } from "../../central-kitchen/_bersama/rentang-tanggal";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
-import { formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel";
-import { BilahFilter } from "../../central-kitchen/_bersama/bilah-filter";
-import { Pagination } from "../../central-kitchen/_bersama/pagination";
-import { Card } from "../../gaya/b/_ui/card";
+import { TabelCK, formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel";
+import { Eye } from "lucide-react";
+import { buttonVariants } from "@ssn/ui/components/button";
+import { useAkses } from "../../masuk/sesi";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
+import { DaftarHRD, InfoBarisHRD, JudulBarisHRD } from "../../_hrd/daftar-hrd";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
-import { AksesKomunikasi, BacaSampaiAkhir, LampiranPrivat, StatusKonfirmasi } from "../../_hrd/komunikasi-ui";
+import { BacaSampaiAkhir, LampiranPrivat, StatusKonfirmasi } from "../../_hrd/komunikasi-ui";
 import { komunikasi, daftarPengumuman, teksGalat, waktu, type Pengumuman } from "../../_hrd/komunikasi-data";
 import { pengumumanDiperbarui } from "../../_hrd/lonceng-pengumuman";
 import { alamatPengumuman } from "../../_hrd/pengingat";
@@ -21,25 +22,26 @@ import { alamatPengumuman } from "../../_hrd/pengingat";
 const status = (p: Pengumuman) => !p.wajib ? "Terkirim" : p.dikonfirmasi ? "Sudah konfirmasi" : "Belum konfirmasi";
 const namaPeran = { owner: "Management", manager: "Manager", hrd: "HRD" };
 
-function Baca({ pesan, segarkan }: { pesan: Pengumuman; segarkan: () => void }) {
+function Baca({ pesan, segarkan, penerima }: { pesan: Pengumuman; segarkan: () => void; penerima: boolean }) {
   const [akhir, aturAkhir] = useState(false), [sibuk, aturSibuk] = useState(false);
   const [galat, aturGalat] = useState(""), [waktuKonfirmasi, aturWaktu] = useState<string>();
-  const tunggu = pesan.wajib && !pesan.dikonfirmasi && !waktuKonfirmasi;
+  const tunggu = penerima && pesan.wajib && !pesan.dikonfirmasi && !waktuKonfirmasi;
   useEffect(() => {
-    if (pesan.dibaca) return;
+    if (!penerima || pesan.dibaca) return;
     void komunikasi("hrd_baca_broadcast", { id: pesan.id })
       .then(() => window.dispatchEvent(new Event(pengumumanDiperbarui))).catch((e) => aturGalat(teksGalat(e)));
-  }, [pesan.id, pesan.dibaca]);
+  }, [pesan.id, pesan.dibaca, penerima]);
   return <section className={formHalaman}>
-    <Link href={"/outlet/pengumuman/" + (waktuKonfirmasi ? "?dikonfirmasi=" + pesan.id : "")} className="w-fit underline">Kembali ke Pengumuman</Link>
+    <Link href="/outlet/pengumuman/" className="w-fit underline">Kembali ke Pengumuman</Link>
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div><h1 className={judulHalaman}>{pesan.judul}</h1>
         <p className="text-muted-foreground">{namaPeran[pesan.pengirim_peran]} · {waktu(pesan.dikirim)}</p></div>
-      <StatusKonfirmasi nilai={status(pesan)} />
+      {penerima && (waktuKonfirmasi
+        ? <p role="status" className="text-sm font-medium">Sudah konfirmasi · konfirmasi tercatat {waktu(waktuKonfirmasi)}.</p>
+        : <StatusKonfirmasi nilai={status(pesan)} />)}
     </header>
     {pesan.batas && <p className="text-sm text-muted-foreground">Wajib · batas {pesan.batas}</p>}
     {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galat}</p>}
-    {waktuKonfirmasi && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">Terima kasih, konfirmasi tercatat {waktu(waktuKonfirmasi)}.</p>}
     <div className="max-w-3xl">
       <BacaSampaiAkhir selesai={aturAkhir}>
         <p className="whitespace-pre-wrap wrap-break-word">{pesan.isi}</p>
@@ -62,71 +64,60 @@ function Baca({ pesan, segarkan }: { pesan: Pengumuman; segarkan: () => void }) 
   </section>;
 }
 
-function KotakMasuk() {
+function KotakMasuk({ penerima }: { penerima: boolean }) {
   const data = useMuatDaftar(daftarPengumuman);
   const parameter = useSearchParams();
   const id = parameter.get("id");
-  const [ukuran, aturUkuran] = useState(25);
   const [page, setPage] = useState(1), [cari, aturCari] = useState(""), [filter, aturFilter] = useState<string[]>([]);
   const [periode, aturPeriode] = useState<[string,string]>(["",""]);
   const semua = data.data ?? [];
   const pesan = semua.find((item) => item.id === id);
   if (id) {
-    if (pesan) return <Baca key={id} pesan={pesan} segarkan={data.segarkan} />;
+    if (pesan) return <Baca key={id} pesan={pesan} segarkan={data.segarkan} penerima={penerima} />;
     if (data.menyegarkan) return <GarisMemuat />;
     return <GalatMuat galat={data.galat ?? "Pengumuman tidak ditemukan."} coba={data.muat} />;
   }
-  const tandaTerima = semua.find((p) => p.id === parameter.get("dikonfirmasi") && p.dikonfirmasi);
   const tampil = semua.filter((p) => {
     const tgl = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" }).format(new Date(p.dikirim));
     return p.judul.toLowerCase().includes(cari.trim().toLowerCase()) &&
       (!filter.length || filter.includes(status(p))) &&
       (!periode[0] || tgl >= periode[0]) && (!periode[1] || tgl <= periode[1]);
   });
-  const jumlah = Math.max(1, Math.ceil(tampil.length / ukuran));
-  const halaman = Math.min(page, jumlah);
+  const rows = tampil.map((p) => ({
+    id: p.id,
+    sel: [
+      <div key="judul" data-hrd-nama className="min-w-0 whitespace-normal wrap-anywhere">
+        <JudulBarisHRD nama={p.judul} ringkas={waktu(p.dikirim)} />
+        {penerima && !p.dibaca && <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+          <span className="size-2 rounded-full bg-destructive" aria-hidden />Belum dibaca
+        </span>}
+      </div>,
+      ...(penerima ? [<span key="status" data-hrd-status><StatusKonfirmasi nilai={status(p)} /></span>] : []),
+      <InfoBarisHRD key="pengirim" label="Pengirim">{namaPeran[p.pengirim_peran]}
+        {p.batas && <span className="block text-xs text-muted-foreground">Wajib, batas {p.batas}</span>}
+      </InfoBarisHRD>,
+      <time key="waktu" data-hrd-hanya-tabel dateTime={p.dikirim}>{waktu(p.dikirim)}</time>,
+    ],
+    aksi: <Link data-hrd-aksi className={buttonVariants({ variant: "ghost", size: "icon" })}
+      aria-label={p.judul} title="Baca pengumuman" href={alamatPengumuman(p.id)}><Eye aria-hidden /></Link>,
+  }));
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <header><h1 className={judulHalaman}>Pengumuman</h1>
-      <p className="text-muted-foreground">{semua.filter((p) => !p.dibaca).length} belum dibaca</p></header>
-    {tandaTerima?.dikonfirmasi && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">
-      Terima kasih, konfirmasi {tandaTerima.judul} tercatat {waktu(tandaTerima.dikonfirmasi)}.
-    </p>}
-    <BilahFilter label="Pencarian dan filter Pengumuman" kolom={null}
+      {penerima && <p className="text-muted-foreground">{semua.filter((p) => !p.dibaca).length} belum dibaca</p>}</header>
+    <DaftarHRD><TabelCK judul="Pengumuman" kolom={["Judul", ...(penerima ? ["Status"] : []), "Pengirim", "Dikirim"]}
+      rows={rows} page={page} setPage={setPage} aksi menyegarkan={data.menyegarkan}
+      pesan={data.galat ? <GalatMuat galat={data.galat} coba={data.muat} /> : "Belum ada pengumuman yang sesuai."}
       cari={<Input type="search" aria-label="Cari pengumuman" value={cari} onChange={(e) => { aturCari(e.target.value); setPage(1); }} />}
-      filter={<>
-        <ProductFilter label="Status" values={["Terkirim","Belum konfirmasi","Sudah konfirmasi"]} selected={filter}
-          statusBaris={semua.map(status)} onChange={(v) => { aturFilter(v); setPage(1); }} />
+      toolbar={<>
+        {penerima && <ProductFilter label="Status" values={["Terkirim","Belum konfirmasi","Sudah konfirmasi"]} selected={filter}
+          statusBaris={semua.map(status)} onChange={(v) => { aturFilter(v); setPage(1); }} />}
         <RentangTanggal nilai={periode} ubah={(mulai,sampai) => { aturPeriode([mulai,sampai]); setPage(1); }} />
-      </>} />
-    <Card className="relative min-h-0 flex-1 gap-0 overflow-hidden py-0">
-      {data.menyegarkan && <GarisMemuat />}
-      {data.galat ? <GalatMuat galat={data.galat} coba={data.muat} />
-        : !tampil.length && !data.menyegarkan ? <p role="status" className="p-4">Belum ada pengumuman yang sesuai.</p>
-        : <ul className="min-h-0 flex-1 divide-y overflow-y-auto" aria-label="Kotak masuk pengumuman" tabIndex={0}>
-          {tampil.slice((halaman - 1) * ukuran, halaman * ukuran).map((p) => <li key={p.id}>
-            <Link href={alamatPengumuman(p.id)}
-              className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 p-4 hover:bg-muted sm:grid-cols-[auto_minmax(0,1fr)_auto]">
-              <span className={"mt-1.5 size-2 rounded-full " + (p.dibaca ? "bg-transparent" : "bg-destructive")}
-                role={p.dibaca ? undefined : "img"} aria-label={p.dibaca ? undefined : "Belum dibaca"} />
-              <span className="grid min-w-0 gap-1">
-                <span className={p.dibaca ? "font-medium" : "font-semibold"}>{p.judul}</span>
-                <span className="text-sm text-muted-foreground">{namaPeran[p.pengirim_peran]}{p.batas && " · Wajib, batas " + p.batas}</span>
-              </span>
-              <span className="col-start-2 flex flex-wrap items-center gap-2 sm:col-start-3">
-                <time dateTime={p.dikirim} className="text-sm text-muted-foreground">{waktu(p.dikirim)}</time>
-                <StatusKonfirmasi nilai={status(p)} />
-              </span>
-            </Link>
-          </li>)}
-        </ul>}
-      <Pagination className="mt-auto border-t p-2" halaman={halaman} jumlah={jumlah} ukuran={ukuran}
-        setHalaman={setPage} setUkuran={aturUkuran} />
-    </Card>
+      </>} /></DaftarHRD>
   </section>;
 }
 
 export default function PengumumanPage() {
-  return <AksesKomunikasi teamOutlet peran={["owner","manager","hrd","crew"]}>
-    <Suspense fallback={<GarisMemuat />}><KotakMasuk /></Suspense>
-  </AksesKomunikasi>;
+  const akses = useAkses();
+  if (akses.status !== "aktif") return null;
+  return <Suspense fallback={<GarisMemuat />}><KotakMasuk penerima={akses.teamOutlet} /></Suspense>;
 }
