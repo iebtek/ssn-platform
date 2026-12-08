@@ -16,7 +16,7 @@ Terakhir diperbarui: 9 Des 2026 (PM#1).
 - C#1, C#2 Siaga untuk revamp Dokumen/P24 (PM#2) (Owner 2 A).
 - **P21k** (resign = satu-satunya pintu akses) di Staging: tes Owner. Wajib sebelum Prod: cek akun pengelola/Owner tak tertaut tetap baca-saja.
 - **P22/P22b**: menu Dokumen OK; kartu Onboarding di detail karyawan belum dites.
-- **P24** Sumber Dokumen (PM#2): koreksi mockup admin + akun robot Google belum dibuat.
+- **P24** Sumber Dokumen (PM#2): mockup putaran 2 siap (dua menu Dokumen + Sumber dokumen untuk Owner/HRD/Manager, sidebar, Team Outlet, dialog Atur); brief butir 7 dan 16 diperbarui. Template SPK: sepuluh kolom isian termasuk nomor KTP (Owner 1 B, brief butir 17-18). Menunggu: ACC mockup (lalu PM commit dan siapkan agent), akun robot Google, Owner membuat dokumen template di Drive. Agent belum jalan.
 - Uji fisik printer XP-420B + bagikan PDF di HP asli.
 
 ## Ditahan / ditunda
