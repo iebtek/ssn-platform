@@ -7,14 +7,14 @@ Terakhir diperbarui: 9 Des 2026 (PM#1).
 ## Sedang berjalan
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
-| C#1 | P24 Sumber Dokumen per kategori (mockup di-ACC, brief butir 1-19) | `codex/p24` | PM#2 |
+| C#1 | P24 selesai dikerjakan, CI hijau, menunggu tinjauan kedua dan OK Owner | `codex/p24` | PM#2 |
 | C#2 | Siaga (P26 digabung 9 Des, Done alat) | – | – |
 | C#3 | BUG-11 kartu ringkasan bergeser saat memuat (jawaban PM 1 A, 2 A di brief) | `codex/bug11` | PM#1 |
 
 ## Menunggu Owner
 - **BUG-11** kartu bergeser: revisi `ba07238`, coba pratinjau https://codex-bug11-stag.sngroup.workers.dev lalu OK gabung. Catatan PO lama tetap di sebelah angka (Owner 1 A).
 - **P21k, P22, P22b** OK Owner 9 Des. Wajib sebelum Prod (P21k): cek baca-saja pengelola/Owner tak tertaut tidak ikut tertutup loginnya.
-- **P24** Sumber Dokumen (PM#2): kode selesai di `codex/p24` (`7bc9632`, termasuk KTP penuh di salinan SPK + catatan pembukaan; brief 19.3). CI `48150753068` dan peninjau kedua berjalan. Belum diuji: Drive nyata, Staging, printer fisik. Owner perlu: akun robot Google (kunci jangan ditempel di chat) dan dokumen template SPK di Drive; kolom baru SPK jangan dipakai di dokumen asli sebelum P24 naik. Gabung ke `main` menunggu CI hijau + OK Owner.
+- **P24** Sumber Dokumen (PM#2): revisi peninjau kedua selesai di `codex/p24` (`554bec1`), CI penuh `48160358521` hijau (CI sebelumnya merah karena jadwal HRD di uji konkurensi, diperbaiki C#1). Peninjau kedua putaran revisi berjalan. Gabung ke `main` menunggu OK Owner (apps/ + database); migrasi baru masuk Staging hanya setelah gabung. Belum diuji: Drive nyata, Staging, printer. Owner perlu: akun robot Google (kunci jangan ditempel di chat) dan dokumen template SPK di Drive; kolom baru SPK jangan dipakai di dokumen asli sebelum P24 naik.
 - Uji fisik printer XP-420B + bagikan PDF di HP asli.
 
 ## Ditahan / ditunda
