@@ -1,5 +1,7 @@
 # Panduan: sewa VPS IDCloudHost untuk runner CI
 
+> **Ditunda (Owner 8 Des, 1 A):** tunggu hasil CI setelah P21g. Bila mesin tetap perlu, pilihan utama Mac mini M4 16 GB (tanpa perubahan CI); panduan VPS ini cadangan.
+
 > PM 8 Des 2026, Owner 1 A: percobaan 1 bulan, Cloud VPS 4 inti / 16 GB. Tujuan: memindahkan sebagian tes otomatis dari Mac supaya Mac lebih ringan dan tes Safari tidak goyah karena laptop sibuk.
 
 ## Bagian Owner (sekali saja)

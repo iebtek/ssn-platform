@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **8 Des: mesin tambahan CI ditunda (Owner 1 A):** tunggu P21g digabung. Bila CI masih sering diulang, beli Mac mini M4 16 GB (runner Mac, CI tanpa perubahan). VPS dan P21j jadi cadangan. P21f CI `47947198301` merah (9 tes webkit-360 PO/Faktur), C#3 memperbaiki.
+
 > **8 Des: Owner 1 A sewa VPS IDCloudHost** (Cloud VPS 4 inti/16 GB, percobaan 1 bulan) untuk runner CI tambahan. Panduan `docs/panduan-vps-runner.md`; brief P21j (blocked, menunggu IP VPS). Owner 2 A: teks "Wajib, batas" tetap tampil untuk akun tidak terhubung (revisi kecil P21f, C#3).
 
 > **8 Des: P21f dipush** (`codex/p21f` `5491e56`). Laporan agent: 1.874 tes SQL dan 114 pemeriksaan Chromium lulus; WebKit belum. CI `47943799823` dan peninjau kedua berjalan. Pratinjau `https://codex-p21f-stag.sngroup.workers.dev`. Gabung menunggu OK Owner.
