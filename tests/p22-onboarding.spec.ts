@@ -1,3 +1,4 @@
+import { buktiKartu, cekTabelKartu } from "./p22c-bukti";
 import { expect, test, type Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { bandingP22 } from "./p22-banding";
@@ -74,11 +75,9 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     const catatanSop = kartu.getByText(/Belum ada SOP/);
     const cekLatar = async () => {
       const panel = kartu.getByRole("tabpanel").locator("[data-slot=card]").first();
-      await expect(kartu).toHaveCSS("background-image", "none");
+      await expect.poll(() => kartu.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain("linear-gradient");
       await expect(panel).toHaveCSS("background-image", "none");
-      const latar = await kartu.evaluate((el) => getComputedStyle(el).backgroundColor);
-      expect(latar).not.toBe("rgba(0, 0, 0, 0)");
-      await expect(panel).toHaveCSS("background-color", latar);
+      await expect(panel).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     };
     await cekLatar();
     const gambar = async (nama: string, bagian = kartu) => {
@@ -90,6 +89,7 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     };
     await expect(lipat).toHaveAttribute("aria-expanded", "false");
     await expect(catatanSop).toHaveCount(0);
+    await buktiKartu(page, kartu, "hrd-tutup");
     await gambar("hrd-tutup");
     await bandingP22(page, info, "a-kartu");
     await lipat.click();
@@ -115,9 +115,10 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     const cekTinggiBaris = async () => {
       const baris = kartu.getByRole("tabpanel").getByRole("table").locator("tbody tr");
       await expect(baris).toHaveCount(3);
-      expect(await baris.evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height))).toEqual([40, 40, 40]);
+      await cekTabelKartu(kartu.getByRole("tabpanel").getByRole("table"));
     };
     if (page.viewportSize()!.width === 1280) await cekTinggiBaris();
+    await buktiKartu(page, kartu, "hrd-onboarding");
     await gambar("hrd-onboarding");
     await bandingP22(page, info, "a-kartu-onb");
     await tabBerjalan.focus();
@@ -133,6 +134,7 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
       expect(Math.abs(subjudul!.y - judul!.y)).toBeLessThan(4);
       await cekTinggiBaris();
     }
+    await buktiKartu(page, kartu, "hrd-pengganti");
     await gambar("hrd-pengganti");
     await bandingP22(page, info, "a-kartu-ganti");
     const aksiTidakPerlu = kartu.getByRole("button", { name: "Tandai tidak perlu " + keluar[0].nama });
@@ -181,6 +183,7 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
       return [posisi.x - asal.x, posisi.y - asal.y];
     });
     const posisiPengganti = await posisiBilah(bilahKosong);
+    await buktiKartu(page, kartu, "hrd-kosong");
     await gambar("hrd-kosong");
     await bandingP22(page, info, "a-kartu-ganti-nol");
 

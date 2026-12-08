@@ -1,3 +1,4 @@
+import { buktiKartu, cekTabelKartu } from "./p22c-bukti";
 import { expect, test, type Locator } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { storagePeran } from "./local-auth.mjs";
@@ -33,6 +34,8 @@ test("Ringkasan Faktur memakai tabel, aksi dan catatan yang sama", async ({ page
   const lipat = kartu.getByRole("button", { name: "Buka atau tutup PO belum difakturkan" });
   await expect(lipat).toHaveAttribute("aria-expanded", "false");
   await expect(kartu.getByText(/PO lebih dari 10 hari/)).toHaveCount(0);
+  await expect.poll(() => kartu.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain("linear-gradient");
+  await buktiKartu(page, kartu, "faktur-tutup");
   await bukti("faktur-tutup");
   await lipat.click();
   await expect(kartu.getByRole("link", { name: "Buat faktur" })).toHaveAttribute("href", /\?po=po-contoh$/);
@@ -43,6 +46,7 @@ test("Ringkasan Faktur memakai tabel, aksi dan catatan yang sama", async ({ page
   await expect(tautanCatatan).toHaveCSS("white-space", "nowrap");
   expect(await tautanCatatan.evaluate((el) => el.getBoundingClientRect().left -
     el.parentElement!.getBoundingClientRect().left)).toBeGreaterThan(1);
+  await buktiKartu(page, kartu, "faktur-po");
   await bukti("faktur-buka");
   const posisiBilah = () => kartu.getByRole("tabpanel").getByRole("img").boundingBox();
   const posisiPO = await posisiBilah();
@@ -70,6 +74,7 @@ test("Ringkasan Faktur memakai tabel, aksi dan catatan yang sama", async ({ page
   if (page.viewportSize()!.width === 1280) {
     expect(barisPO).toEqual([40]);
     expect(await tinggiBaris()).toEqual([barisPO[0], barisPO[0]]);
+    await cekTabelKartu(rincian);
     await expect(panel.getByTitle(beda, { exact: true })).toHaveText(beda);
     expect(Math.abs(posisiCek!.y - posisiPO!.y)).toBeLessThanOrEqual(1);
     const subjudul = await kartu.getByText("harga atau jumlah nota beda", { exact: true }).boundingBox();
@@ -85,6 +90,7 @@ test("Ringkasan Faktur memakai tabel, aksi dan catatan yang sama", async ({ page
         el.clientHeight > Number.parseFloat(gaya.lineHeight) && gaya.textOverflow !== "ellipsis";
     })).toBe(true);
   }
+  await buktiKartu(page, kartu, "faktur-cek");
   await bukti("faktur-cek");
   if (page.viewportSize()!.width === 1280) {
     await page.evaluate(() => { document.documentElement.style.zoom = "1.25"; });

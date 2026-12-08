@@ -1,33 +1,30 @@
 "use client";
 
 import { type ReactNode, useEffect } from "react";
-import { ArrowRight, CircleCheck, Plus, Receipt } from "lucide-react";
+import { ArrowRight, Plus, Receipt } from "lucide-react";
 import { formatNumber } from "@ssn/domain";
 import { buatSimpananKartu, KartuRingkasHariIni, useDataKartuTerakhir } from "../_bersama/kartu-ringkas-hari-ini";
 import { GalatMuat, useMuatDaftar } from "../_bersama/muat";
 import { Status } from "../_bersama/status";
-import { AksiKartuRingkas, CatatanKartuRingkas, TabelKartuRingkas, teksUmurLama, UmurKartuRingkas } from "../_bersama/kartu-ringkas-bertab";
-import { tanggal } from "../_bersama/tanggal-ck";
+import { AksiKartuRingkas, CatatanKartuRingkas, TabelKartuRingkas, tanggalRingkas, UmurKartuRingkas } from "../_bersama/kartu-ringkas-bertab";
 import type { Dok } from "./data";
 import { bacaPOBelumDifaktur, type BarisPOBelumDifaktur, type DataPOBelumDifaktur } from "./data-po-belum-difaktur";
 import { hitungSegmenPO } from "./segmen-po-belum-difaktur";
 
 const judul = "PO belum difakturkan";
 const simpanan = buatSimpananKartu<DataPOBelumDifaktur>();
-const tgl = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", timeZone: "UTC" });
 const namaSupplier = (po: BarisPOBelumDifaktur) => po.supplier ?? "Supplier terhapus";
 const barangDiterima = (po: BarisPOBelumDifaktur) =>
   formatNumber(po.barang_diterima) + " dari " + formatNumber(po.barang_total) + " diterima";
-const umurHari = (umur: number) => umur === 0 ? "hari ini" : formatNumber(umur) + " hari";
 
 function AksiFaktur({ po, draf, lanjutkan, sibuk }: {
   po: BarisPOBelumDifaktur; draf?: Dok; lanjutkan: (draf: Dok) => void; sibuk: boolean;
 }) {
   return po.draf_faktur_id
-    ? <AksiKartuRingkas ringkas disabled={!draf || sibuk} jalankan={() => { if (draf) lanjutkan(draf); }}>
+    ? <AksiKartuRingkas disabled={!draf || sibuk} jalankan={() => { if (draf) lanjutkan(draf); }}>
       <ArrowRight aria-hidden className="size-4" />Lanjutkan
     </AksiKartuRingkas>
-    : <AksiKartuRingkas ringkas href={"/central-kitchen/faktur-pembelian/?po=" + encodeURIComponent(po.id)}>
+    : <AksiKartuRingkas href={"/central-kitchen/faktur-pembelian/?po=" + encodeURIComponent(po.id)}>
       <Plus aria-hidden className="size-4" />Buat faktur
     </AksiKartuRingkas>;
 }
@@ -66,31 +63,24 @@ export function KartuPOBelumDifaktur({ daftar, lanjutkan, sibuk, muatDaftar, bun
 
   const kartu = <KartuRingkasHariIni kunci="po-belum-difakturkan" judul={judul} ikon={<Receipt aria-hidden />}
       keterangan="10 hari terakhir" nilai={baris.length} satuan="PO"
-      memuat={data ? undefined : { tinggiIsi: "h-[290px] md:h-[238px]" }}
+      memuat={!data}
       segmen={[
         { label: "lama", jumlah: lama, warna: "destructive" },
         { label: "ada draf faktur", jumlah: draf, warna: "muted" },
         { label: "diterima sebagian", jumlah: sebagian, warna: "blue" },
         { label: "menunggu", jumlah: menunggu, warna: "warning" },
       ]}
-      kosong={!data || baris.length ? undefined : <div className="mt-1 grid gap-3">
-        <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
-          <CircleCheck aria-hidden className="size-4 shrink-0" />Semua PO sudah difakturkan
-        </p>
-        <LebihLama jumlah={lebih_lama} />
-      </div>}>
+      catatanKosong={data && !baris.length && lebih_lama > 0 ? <LebihLama jumlah={lebih_lama} /> : undefined}>
       {baris.length > 0 && <TabelKartuRingkas judul={judul} labelRincian="Rincian PO belum difakturkan"
         kolom={["Nomor PO", "Supplier", "Tanggal", "Umur", "Barang", "Status"]}
         catatan={<LebihLama jumlah={lebih_lama} />}
         rows={baris.map((po) => ({
           id: po.id, nama: po.nomor,
           sel: [<span key="supplier" className="block max-w-35 truncate" title={namaSupplier(po)}>{namaSupplier(po)}</span>,
-            tgl.format(tanggal(po.tanggal)), <UmurKartuRingkas key="umur" umur={po.umur} batas={7} />, barangDiterima(po), <Status key="status" nilai={po.status} />],
-          ringkas: namaSupplier(po) + " · " + tgl.format(tanggal(po.tanggal)) + " · " + barangDiterima(po),
+            tanggalRingkas(po.tanggal), <UmurKartuRingkas key="umur" umur={po.umur} batas={7} />, barangDiterima(po), <Status key="status" nilai={po.status} />],
+          ringkas: namaSupplier(po) + " · " + tanggalRingkas(po.tanggal) + " · " + barangDiterima(po),
           kanan: <Status nilai={po.status} />,
-          bawah: <span className={"text-xs " + (po.umur > 7 ? teksUmurLama : "text-muted-foreground")}>
-            {po.umur > 7 && "Lama · "}{umurHari(po.umur)}
-          </span>,
+          bawah: <UmurKartuRingkas umur={po.umur} batas={7} />,
           aksi: aksiBaris(po),
         }))} />}
     </KartuRingkasHariIni>;
