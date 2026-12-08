@@ -6,8 +6,8 @@ import { ChevronDown, CircleCheck, Eye, RotateCcw } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@ssn/ui/components/dialog";
 import { komunikasi, teksGalat } from "../../_hrd/komunikasi-data";
-import { labelKelompok, namaLangkah, tanggalOnboarding, type DetailOnboarding, type Langkah } from "../../_hrd/onboarding-data";
-import { PratinjauSalinanSPK, type SPKTersimpan } from "../../_hrd/salinan-spk";
+import { catatanBacaan, namaLangkah, tanggalOnboarding, type DetailOnboarding, type Langkah } from "../../_hrd/onboarding-data";
+import { LembarSalinanSPK, PratinjauSalinanSPK, type SPKTersimpan } from "../../_hrd/salinan-spk";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { Card } from "../../gaya/b/_ui/card";
 
@@ -56,7 +56,7 @@ export function LangkahOnboarding({ data, id, nama, outlet, segarkan }: {
         </div>
         <ol className="mt-2 divide-y border-t">
           {data.langkah.filter((l) => (l.langkah >= 5) === pengelola).map((l) => {
-            const nama = l.langkah === 3 && l.total !== 0 ? "Baca SOP " + labelKelompok[data.kelompok].replace("Team ", "") : namaLangkah[l.langkah - 1];
+            const nama = l.nama_kategori ? "Baca " + l.nama_kategori : namaLangkah[l.langkah - 1];
             const tanpaDokumen = l.total === 0;
             return <li key={l.langkah} className={"grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 text-sm " + (selesai ? "py-2" : "min-h-14 py-3")}>
               {l.tuntas ? <span className="grid size-5 place-items-center rounded-full bg-success text-success-foreground">
@@ -66,7 +66,7 @@ export function LangkahOnboarding({ data, id, nama, outlet, segarkan }: {
               <div>
                 <p className="font-medium">{nama}</p>
                 <p className="text-xs text-muted-foreground">
-                  {tanpaDokumen ? <>Belum ada {l.langkah === 2 ? "Peraturan SN" : "SOP"} &quot;Ikut onboarding&quot; untuk {labelKelompok[data.kelompok]}</> :
+                  {tanpaDokumen ? catatanBacaan({ kelompok: data.kelompok, langkah: l.langkah, nama_kategori: l.nama_kategori ?? null }) :
                     <>
                       {l.total !== null && l.total > 0 && <>{l.dibaca ?? 0} dari {l.total} dokumen · </>}
                       {l.selesai ? (l.langkah === 4 ? "Ditandatangani " : "") + tanggal(l.selesai) : "Belum"}
@@ -121,14 +121,24 @@ export function LangkahOnboarding({ data, id, nama, outlet, segarkan }: {
 function DialogSPK({ id, nama, tutup }: { id: string; nama: string; tutup: () => void }) {
   const ambil = useCallback(() => komunikasi<SPKTersimpan | null>("hrd_spk_karyawan", { id }), [id]);
   const hasil = useMuatDaftar(ambil);
+  const salinan = hasil.menyegarkan || hasil.galat ? null : hasil.data;
   return <Dialog open onOpenChange={(buka) => { if (!buka) tutup(); }}>
-    <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-3xl">
-      <DialogTitle>Salinan SPK</DialogTitle>
-      <DialogDescription>{nama}</DialogDescription>
-      {hasil.galat ? <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />
-        : hasil.menyegarkan ? <GarisMemuat />
-        : hasil.data ? <PratinjauSalinanSPK spk={hasil.data} /> : <p>Salinan SPK belum tersedia.</p>}
-      <DialogFooter><Button onClick={tutup}>Tutup</Button></DialogFooter>
+    <DialogContent className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-w-3xl">
+      <div className="space-y-1 px-4 pt-4 pb-3 sm:px-6">
+        <DialogTitle>Salinan SPK</DialogTitle>
+        <DialogDescription>{nama}</DialogDescription>
+      </div>
+      <div className="min-w-0 overflow-y-auto px-4 sm:px-6 max-sm:[&_.ck-info-cetak]:grid-cols-1
+        max-sm:[&_.ck-kop-cetak]:flex-col max-sm:[&_.ck-kop-cetak]:items-start
+        max-sm:[&_.ck-kop-cetak_h1]:text-left">
+        {hasil.galat ? <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />
+          : hasil.menyegarkan ? <GarisMemuat />
+          : salinan ? <><PratinjauSalinanSPK spk={salinan} /><LembarSalinanSPK spk={salinan} /></> : <p>Salinan SPK belum tersedia.</p>}
+      </div>
+      <DialogFooter className="border-t bg-card p-4 sm:px-6 max-sm:grid max-sm:grid-cols-2">
+        <Button variant="outline" onClick={tutup}>Tutup</Button>
+        {salinan && <Button onClick={() => window.print()}>Cetak SPK</Button>}
+      </DialogFooter>
     </DialogContent>
   </Dialog>;
 }

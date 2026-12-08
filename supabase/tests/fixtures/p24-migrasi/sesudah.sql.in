@@ -1,0 +1,34 @@
+-- Salin ke direktori migrasi database uji kosong dengan versi 20261209001630.
+do $$
+begin
+  if (select count(*) from p24_qa_migrasi.awal) <> 3 or exists (
+    select from p24_qa_migrasi.awal a left join hrd.dokumen d on d.drive_id=a.drive_id
+    left join hrd.dokumen_versi v on v.dokumen_id=d.id
+    left join hrd.dokumen_konfirmasi c on c.versi_id=v.id
+    where (to_jsonb(d)-array['kategori_id','dikecualikan','menunggu_atur','tidak_ada_di_drive'],to_jsonb(v),to_jsonb(c))
+      is distinct from (a.dokumen,a.versi,a.konfirmasi)
+  ) then raise exception 'Migrasi mengubah pengaturan lama, penanda tampil, sidik versi, atau konfirmasi'; end if;
+  if not exists(select from hrd.dokumen where drive_id='p24-migrasi-khusus' and dikecualikan)
+    or not exists(select from hrd.dokumen where drive_id='p24-migrasi-konfirmasi' and not dikecualikan)
+    or not exists(select from hrd.dokumen where drive_id='p24-migrasi-menunggu' and menunggu_atur)
+    then raise exception 'Klasifikasi bawaan atau belum terbit keliru'; end if;
+
+  perform public.hrd_simpan_sinkron_dokumen('{
+    "kategori":"SOP Outlet","drive_id":"p24-migrasi-menunggu","judul":"Dokumen lama menunggu",
+    "isi":[{"jenis":"paragraf","teks":"Isi lama disinkron ulang"}]
+  }');
+  if exists(select from hrd.dokumen where drive_id='p24-migrasi-menunggu' and
+      (versi_tampil_id is not null or versi_konfirmasi_id is not null))
+    or exists(select from hrd.panduan_karyawan('p24-migrasi-crew') where drive_id='p24-migrasi-menunggu')
+    or exists(select from hrd.langkah_onboarding('p24-migrasi-crew') where langkah=3 and total<>0)
+    then raise exception 'Sinkron ulang menerbitkan atau menghitung dokumen lama yang belum diatur'; end if;
+end $$;
+
+delete from hrd.dokumen_konfirmasi where karyawan_id='p24-migrasi-crew';
+delete from hrd.onboarding_langkah where karyawan_id='p24-migrasi-crew';
+delete from hrd.karyawan where id='p24-migrasi-crew';
+update hrd.dokumen set versi_terbaru_id=null,versi_tampil_id=null,versi_konfirmasi_id=null where drive_id like 'p24-migrasi-%';
+delete from hrd.dokumen_versi v using hrd.dokumen d where d.id=v.dokumen_id and d.drive_id like 'p24-migrasi-%';
+delete from hrd.dokumen where drive_id like 'p24-migrasi-%';
+drop table p24_qa_migrasi.awal;
+drop schema p24_qa_migrasi;

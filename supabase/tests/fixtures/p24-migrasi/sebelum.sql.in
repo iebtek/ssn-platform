@@ -1,0 +1,24 @@
+-- Salin ke direktori migrasi database uji kosong dengan versi 20261209001590.
+create schema p24_qa_migrasi;
+insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan)
+  values('p24-migrasi-crew','01','Karyawan Contoh Migrasi','Staff');
+insert into hrd.onboarding_langkah(karyawan_id,langkah)
+  select 'p24-migrasi-crew',i from generate_series(1,7) i;
+insert into hrd.dokumen(drive_id,kategori,judul,target,wajib,ikut_onboarding) values
+  ('p24-migrasi-menunggu','SOP Outlet','Dokumen lama menunggu','semua',false,false),
+  ('p24-migrasi-khusus','Panduan aplikasi','Pengecualian lama','team_outlet',true,false),
+  ('p24-migrasi-konfirmasi','Peraturan SN','Konfirmasi lama','semua',false,true);
+insert into hrd.dokumen_versi(dokumen_id,isi,sidik)
+  select id,jsonb_build_array(jsonb_build_object('jenis','paragraf','teks',judul)),sha256(convert_to(judul,'UTF8')) from hrd.dokumen
+  where drive_id like 'p24-migrasi-%';
+update hrd.dokumen d set versi_terbaru_id=v.id,
+  versi_tampil_id=case when d.drive_id<>'p24-migrasi-menunggu' then v.id end,
+  versi_konfirmasi_id=case when d.drive_id<>'p24-migrasi-menunggu' then v.id end
+  from hrd.dokumen_versi v where v.dokumen_id=d.id and d.drive_id like 'p24-migrasi-%';
+insert into hrd.dokumen_konfirmasi(karyawan_id,versi_id)
+  select 'p24-migrasi-crew',versi_konfirmasi_id from hrd.dokumen where drive_id='p24-migrasi-konfirmasi';
+
+create table p24_qa_migrasi.awal as
+  select d.drive_id,to_jsonb(d)-'kategori' as dokumen,to_jsonb(v) as versi,to_jsonb(c) as konfirmasi
+  from hrd.dokumen d join hrd.dokumen_versi v on v.dokumen_id=d.id
+  left join hrd.dokumen_konfirmasi c on c.versi_id=v.id where d.drive_id like 'p24-migrasi-%';

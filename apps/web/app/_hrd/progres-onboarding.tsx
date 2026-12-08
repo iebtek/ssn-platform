@@ -23,7 +23,7 @@ export function OnboardingBeranda() {
       <BookOpen aria-hidden className="size-5 shrink-0 text-primary" />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold">{data.panduan_belum} panduan belum kamu konfirmasi</p>
-        <p className="text-xs text-muted-foreground">Peraturan SN dan SOP</p>
+        <p className="text-xs text-muted-foreground">{data.nama_kategori?.join(", ") || "Bacaan onboarding"}</p>
       </div>
       <Button size="sm" variant="outline" className="max-sm:col-span-full" asChild><Link href="/outlet/panduan/">Baca <ArrowRight aria-hidden /></Link></Button>
     </Card>}

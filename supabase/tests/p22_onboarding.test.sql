@@ -100,8 +100,12 @@ select results_eq($$select total from hrd.langkah_onboarding('p22-ho') where lan
 select results_eq($$select total,tuntas from hrd.langkah_onboarding('p22-outlet') where langkah in (2,3) order by langkah$$,
   $$select * from (values (1,true),(1,true)) v$$,'Konfirmasi menuntaskan langkah 2 dan 3 untuk Outlet');
 insert into hrd.spk(karyawan_id,versi_template_id,isi,tanda_tangan,akun,perangkat,sidik)
-select 'p22-outlet',(data->>'versi_terbaru_id')::uuid,'[]',decode(repeat('00',45),'hex'),md5('p22-outlet')::uuid,'uji',sha256('uji')
+select 'p22-outlet',(data->>'versi_terbaru_id')::uuid,
+  jsonb_build_array(jsonb_build_object('jenis','paragraf','teks',repeat('0',16))),decode(repeat('00',45),'hex'),md5('p22-outlet')::uuid,'uji',sha256('uji')
 from dok_uji where nama='Template';
+
+insert into hrd.karyawan_rahasia(karyawan_id,nik) values ('p22-outlet',repeat('0',16))
+  on conflict(karyawan_id) do update set nik=excluded.nik;
 
 set local role authenticated;
 select pg_temp.login('outlet');
@@ -127,6 +131,26 @@ begin
   end loop;
 end $$;
 select * from pg_temp.uji_spk();
+select pg_temp.login('spv');
+select is(hrd_spk_saya('{}'),null,'Crew lain tidak menerima salinan lewat RPC karyawan sendiri');
+select pg_temp.login('manager');
+select throws_ok($$select hrd_buka_rahasia('{"id":"p22-outlet"}')$$,
+  '42501','AKSES_DITOLAK','Manager tetap tidak bisa membuka NIK dari Data Karyawan');
+select ok(not (hrd_detail_karyawan('{"id":"p22-outlet"}') ? 'rahasia'),
+  'Detail Data Karyawan Manager tidak mengirim data rahasia');
+reset role;
+select results_eq(
+  $$select pelaku,count(*) from hrd.karyawan_riwayat where karyawan_id='p22-outlet'
+      and aksi='Buka salinan SPK' group by pelaku order by pelaku$$,
+  $$select md5('p22-'||nama)::uuid,1::bigint from unnest(array['owner','manager','hrd']) nama order by 1$$,
+  'Satu pembukaan tercatat untuk tiap peran yang berhak');
+select is((select count(*) from hrd.karyawan_riwayat where aksi='Buka salinan SPK'),3::bigint,
+  'Panggilan yang ditolak, salinan kosong, dan pembacaan sendiri tidak menambah catatan HO');
+select ok((select bool_and(waktu is not null and sebelum is null and sesudah is null)
+  from hrd.karyawan_riwayat where aksi='Buka salinan SPK'),
+  'Catatan berisi waktu dan metadata akses tanpa NIK atau isi salinan');
+set local role authenticated;
+
 
 create function pg_temp.uji_centang() returns setof text language plpgsql as $$
 declare
@@ -154,7 +178,6 @@ reset role;
 select is((select count(distinct pelaku) from hrd.karyawan_riwayat where karyawan_id='p22-outlet'),3::bigint,'Audit mencatat tiga pelaku');
 update hrd.karyawan set tempat_lahir='Kota Uji',tanggal_lahir=date '2000-01-01',
   alamat='Alamat fiktif',jenis_kelamin='Perempuan',ukuran_seragam='M' where id='p22-outlet';
-insert into hrd.karyawan_rahasia(karyawan_id,nik) values('p22-outlet',repeat('0',16));
 update hrd.onboarding_langkah set mulai=now()-interval '1 day' where karyawan_id='p22-outlet';
 set local role authenticated;
 select pg_temp.login('manager');

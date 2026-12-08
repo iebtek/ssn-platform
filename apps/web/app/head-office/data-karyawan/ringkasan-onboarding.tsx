@@ -6,7 +6,7 @@ import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@ssn/ui/components/dialog";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { komunikasi, teksGalat } from "../../_hrd/komunikasi-data";
-import { labelKelompok, type PerluPengganti, type RingkasanOnboarding } from "../../_hrd/onboarding-data";
+import { catatanBacaan, type PerluPengganti, type RingkasanOnboarding } from "../../_hrd/onboarding-data";
 import { KartuRingkasHariIni } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 import { AksiKartuRingkas, CatatanKartuRingkas, KartuRingkasBertab, TabelKartuRingkas, tanggalRingkas } from "../../central-kitchen/_bersama/kartu-ringkas-bertab";
 import { Status } from "../../central-kitchen/_bersama/status";
@@ -25,7 +25,11 @@ export function RingkasanKaryawan({ onboarding, pengganti, jabatan, buka, segark
   onboarding: RingkasanOnboarding; pengganti: PerluPengganti[]; jabatan: ReadonlyMap<string, string>; buka: (id: string) => void; segarkan: () => void;
 }) {
   const [konfirmasi, setKonfirmasi] = useState<PerluPengganti>();
-  const { berjalan, kelompok_tanpa_sop } = onboarding;
+  const { berjalan } = onboarding;
+  const bacaanKosong = onboarding.bacaan_kosong ?? onboarding.kelompok_tanpa_sop.map((kelompok) =>
+    ({ kelompok, langkah: 3, nama_kategori: null }));
+  const catatan = bacaanKosong.map(catatanBacaan).join(". ");
+  const perluKategori = bacaanKosong.some((item) => item.nama_kategori === null);
   const keluar = pengganti.filter((k) => k.status === "Sudah keluar").length;
   const outlet = new Map<string, { nama: string; jumlah: number }>();
   for (const k of pengganti) {
@@ -36,8 +40,9 @@ export function RingkasanKaryawan({ onboarding, pengganti, jabatan, buka, segark
     ikon={<ClipboardList />} keterangan="karyawan baru" nilai={berjalan.length} kepalaSeragamHP diam={!berjalan.length}
     segmen={segmenOnboarding.map((s) => ({ ...s, jumlah: berjalan.filter((k) => k.yang_ditunggu === s.kode).length }))}>
     <TabelKartuRingkas judul={namaTab.onboarding} kolom={["Karyawan", "Outlet", "Mulai", "Kemajuan", "Yang ditunggu"]}
-      catatan={kelompok_tanpa_sop.length > 0 && <CatatanKartuRingkas href="/head-office/dokumen/" aksi="Atur di Dokumen">
-        Belum ada SOP &quot;Ikut onboarding&quot; untuk {kelompok_tanpa_sop.map((k) => labelKelompok[k]).join(", ")}
+      catatan={catatan && <CatatanKartuRingkas href={perluKategori ? "/head-office/sumber-dokumen/" : "/head-office/dokumen/"}
+        aksi={perluKategori ? "Atur di Sumber dokumen" : "Atur di Dokumen"}>
+        {catatan}
       </CatatanKartuRingkas>}
       rows={berjalan.map((k) => {
         const lokasi = namaLokasi(k.outlet_id, k.outlet);

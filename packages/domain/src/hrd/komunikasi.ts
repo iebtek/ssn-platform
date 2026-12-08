@@ -20,10 +20,24 @@ export type BlokDokumen =
   | { jenis: "tabel"; baris: string[][] }
   | { jenis: "gambar"; berkas: string; alt: string };
 
-type KolomSPK = "nama" | "jabatan" | "outlet" | "tgl_mulai" | "id";
+export const kolomSPK = ["nama", "id", "jabatan", "outlet", "tgl_mulai", "no_ktp", "tempat_lahir",
+  "tanggal_lahir", "alamat", "tgl_surat"] as const;
+export type KolomSPK = typeof kolomSPK[number];
+const polaKolom = /\{\{([^{}]+)\}\}/g;
+
+export function kolomSPKTidakDikenal(template: readonly BlokDokumen[]) {
+  return [...new Set(Array.from(JSON.stringify(template).matchAll(polaKolom), ([, kunci]) => kunci)
+    .filter((kunci) => !kolomSPK.includes(kunci as KolomSPK)))];
+}
+
+export function tanggalIsiSPK(iso: string) {
+  const [tahun, bulan, hari] = iso.split("-");
+  const nama = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"][Number(bulan) - 1];
+  return nama && hari ? Number(hari) + " " + nama + " " + tahun : iso;
+}
 
 export function isiTemplateSPK(template: readonly BlokDokumen[], data: Record<KolomSPK, string>) {
-  const isi = (teks: string) => teks.replace(/\{\{(nama|jabatan|outlet|tgl_mulai|id)\}\}/g, (_, kolom: KolomSPK) => data[kolom]);
+  const isi = (teks: string) => teks.replace(polaKolom, (asal, kolom: KolomSPK) => kolomSPK.includes(kolom) ? data[kolom] ?? asal : asal);
   return template.map((blok): BlokDokumen => {
     switch (blok.jenis) {
       case "daftar": return { ...blok, butir: blok.butir.map(isi) };

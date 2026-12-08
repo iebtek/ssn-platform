@@ -99,6 +99,8 @@ for (const peran of peranAlur) test(
           await page.getByRole("checkbox", { name: nama }).check();
         }
         await tombol("Terapkan").click();
+        // Selama transisi tutup, dialog masih menahan fokus keyboard.
+        await expect(page.locator('[data-slot="dialog-content"]')).toHaveCount(0);
         for (const [nama, jumlah, harga] of [[f.namaTepung, "100", "10"], [f.namaWadah, "20", "2"]]) {
           const baris = barisBarang(nama);
           const isiJumlah = baris.getByLabel("Jumlah", { exact: true });
