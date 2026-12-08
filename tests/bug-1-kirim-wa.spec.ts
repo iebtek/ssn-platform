@@ -23,7 +23,14 @@ test("Bilah PO tetap di tempat saat dialog WhatsApp dimuat dan dibuka ulang", as
   const lanjut = Promise.withResolvers<void>();
   try {
     const page = await konteks.newPage();
-    await page.goto("/central-kitchen/purchase-order/?id=" + po.id);
+    const [baris] = await Promise.all([
+      page.waitForResponse((r) => {
+        const url = new URL(r.url());
+        return url.pathname.endsWith("/ck_purchase_order_baris") && url.searchParams.get("po_id") === "eq." + po.id;
+      }),
+      page.goto("/central-kitchen/purchase-order/?id=" + po.id),
+    ]);
+    expect(baris.ok(), "Baris PO termuat sebelum mengukur bilah").toBe(true);
     const bilah = page.getByRole("region", { name: "Ringkasan", exact: true });
     const kirim = bilah.getByRole("button", { name: "Kirim ke WA", exact: true });
     const dialog = page.getByRole("dialog", { name: "Kirim " + po.nomor + " ke WhatsApp" });

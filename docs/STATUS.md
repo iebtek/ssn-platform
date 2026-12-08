@@ -1,10 +1,16 @@
 # STATUS — SSN Platform
 
+> **8 Des: P21g digabung ke `main` (`530e309`)**, CI cabang hijau 2x. Ditandai Done (alat). P21h jalan di C#2. CI P21f diulang setelah CI main selesai.
+
+> **8 Des ~08:00: Owner menutup laptop (sleep), dilanjut nanti.** Saat dibuka: (1) cek CI P21g `47951756643` (`78de0f0`); bila putus/merah, ulang; butuh 2x hijau lalu gabung (tanpa apps/), tandai Done. (2) Setelah P21g di main, ulang CI P21f (`8fcc33b`; CI `47947198301` merah 9 tes webkit-360 PO/Faktur, C#3 tidak menemukan regresi). Gabung P21f menunggu OK Owner. (3) Antrian: P21h di C#2/C#3 yang Siaga, lalu P21i. Panel salah membaca langkah CI (typecheck tampak berjalan) - masukkan ke P21i.
+
+> **8 Des: mesin tambahan CI ditunda (Owner 1 A):** tunggu P21g digabung. Bila CI masih sering diulang, beli Mac mini M4 16 GB (runner Mac, CI tanpa perubahan). VPS dan P21j jadi cadangan. P21f CI `47947198301` merah (9 tes webkit-360 PO/Faktur), C#3 memperbaiki.
+
 > **8 Des: Owner 1 A sewa VPS IDCloudHost** (Cloud VPS 4 inti/16 GB, percobaan 1 bulan) untuk runner CI tambahan. Panduan `docs/panduan-vps-runner.md`; brief P21j (blocked, menunggu IP VPS). Owner 2 A: teks "Wajib, batas" tetap tampil untuk akun tidak terhubung (revisi kecil P21f, C#3).
 
 > **8 Des: P21f dipush** (`codex/p21f` `5491e56`). Laporan agent: 1.874 tes SQL dan 114 pemeriksaan Chromium lulus; WebKit belum. CI `47943799823` dan peninjau kedua berjalan. Pratinjau `https://codex-p21f-stag.sngroup.workers.dev`. Gabung menunggu OK Owner.
 
-> **8 Des (chat Broadcast): revisi uji P22** (`docs/brief/P22b-hrd-revisi-kartu-ringkasan.md`) jalan di C#1, cabang `codex/p22b`: kartu ringkasan seragam dengan Faktur + panduan desain, kartu Onboarding sesuai mockup, tombol Template SPK dihapus. Data diri dipegang chat HRD.
+> **8 Des (chat Broadcast): revisi uji P22 (P22b) digabung ke `main` (`0517297`, OK Owner 1 A, CI cabang `47971522118` hijau).** Migrasi ssn-staging dan CI `main` `47975321852` berjalan; menunggu uji Owner di Staging (kartu Data Karyawan seragam dengan Faktur, kartu Onboarding, tombol Template SPK hilang). Tindak lanjut: kartu ringkasan non-tab (PO tanpa tab, Opname, Produksi, Jatuh tempo, Dibayar) masih pink, lihat Sisa untuk PM di `DEV-P22b.md`. Data diri dipegang chat HRD.
 
 > **8 Des: tugas tanpa Staging dari backlog (Owner 1 A, 2 B, 3 A, 4 A):** P21g (stabilkan tes Safari) jalan di C#2. P21h (alat pemantau) antre untuk C#2/C#3; C#1 dibiarkan untuk chat 2. P21i (status otomatis) antre setelah P21f dan P21h. Peninjau kedua dan baris Tujuan di brief jadi aturan PM.
 

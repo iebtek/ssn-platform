@@ -703,7 +703,9 @@ for (const tema of ["terang", "gelap"]) {
     const direncanakan = daftarRencana.getByRole("row").filter({ hasText: "Direncanakan" }).filter({ hasText: minyak })
       .filter({ has: page.getByRole("cell", { name: tanggalSimpan, exact: true }) });
     await expect(direncanakan).toContainText("0/1");
-    await page.getByRole("textbox", { name: "Cari tanggal atau produk" }).fill("tidak cocok");
+    await cariRencana.press("ControlOrMeta+A");
+    await cariRencana.pressSequentially("tidak cocok");
+    await expect(cariRencana).toHaveValue("tidak cocok");
     await expect(direncanakan).toHaveCount(0);
     await page.getByRole("textbox", { name: "Cari tanggal atau produk" }).fill(minyak);
     await expect(direncanakan).toBeVisible();

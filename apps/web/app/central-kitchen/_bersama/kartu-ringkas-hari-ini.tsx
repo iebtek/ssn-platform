@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ChevronDown, Circle } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { formatNumber } from "@ssn/domain";
@@ -39,8 +39,12 @@ export type KartuRingkasHariIniProps = {
   kosong?: ReactNode;
   children?: ReactNode;
   diam?: boolean;
+  bilahKosong?: boolean;
+  keteranganBolehTurun?: boolean;
   memuat?: { tinggiIsi: string; aksiLaptop?: boolean };
 };
+
+export const AcuanKepalaKartu = createContext<{ judul: string; keterangan: string } | null>(null);
 
 const bayang = styles.bayang + " m-0! min-w-0! rounded-full";
 function KerangkaIsi({ tinggi }: { tinggi: string }) {
@@ -76,8 +80,9 @@ export function useDataKartuTerakhir<T>(simpanan: WeakMap<Akses, T>, data: T | n
 }
 
 export function KartuRingkasHariIni({
-  kunci, judul, ikon, keterangan, segarkan, nilai, formatNilai = formatNumber, total, satuan, segmen, tambahanLegenda, aksi, kosong, children, diam, memuat,
+  kunci, judul, ikon, keterangan, segarkan, nilai, formatNilai = formatNumber, total, satuan, segmen, tambahanLegenda, aksi, kosong, children, diam, bilahKosong, keteranganBolehTurun, memuat,
 }: KartuRingkasHariIniProps) {
+  const acuan = useContext(AcuanKepalaKartu);
   const [pilihan, setPilihan] = useState<{ simpan: string; buka: boolean }>();
   const id = useId();
   const simpan = "ssn:kartu-ringkas:" + kunci;
@@ -104,13 +109,33 @@ export function KartuRingkasHariIni({
   return (
     <Card aria-label={judul} aria-busy={memuat ? true : undefined} role="region"
       className="gap-3 bg-linear-to-t from-primary/7 to-card px-4 py-3.5 shadow-md">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)_auto_auto] lg:gap-x-5">
+      <div className={"grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-3 lg:gap-x-5 " +
+        (acuan ? "lg:grid-cols-[fit-content(55%)_minmax(0,1fr)_auto_2rem]" : "lg:grid-cols-[auto_minmax(0,1fr)_auto_auto]") +
+        (bilahKosong && acuan && !keteranganBolehTurun ? " max-lg:grid-rows-[minmax(4rem,auto)]" : "")}>
         <div className="col-start-1 row-start-1 min-w-0">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-1 text-[13px] lg:flex-nowrap lg:whitespace-nowrap">
-            {bisaLipat && !memuat
-              ? <button type="button" {...ekspansi} onClick={lipat} className="inline-flex items-center gap-1.5 rounded-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring">{judulKecil}</button>
-              : <span className="inline-flex items-center gap-1.5 font-semibold">{judulKecil}</span>}
-            {keterangan && <span className="text-xs text-muted-foreground">· {keterangan}</span>}
+          {/* Tab berbagi ukuran kepala tanpa bergantung pada isi tab aktif. */}
+          {acuan && <div aria-hidden className="invisible hidden h-0 items-center gap-x-1 overflow-hidden pr-px whitespace-nowrap lg:flex">
+            <span className="inline-flex items-center gap-x-1">
+              <span data-judul={acuan.judul}
+                className="inline-flex items-center gap-1.5 text-[13px] font-semibold after:content-[attr(data-judul)]">
+                <span className="w-3.5" />
+              </span>
+              <span className="text-xs">·</span>
+            </span>
+            <span data-keterangan={acuan.keterangan} className="text-xs before:content-[attr(data-keterangan)]" />
+          </div>}
+          <div className={"flex min-w-0 flex-wrap items-center gap-x-1 text-[13px]" +
+            (!acuan ? " lg:flex-nowrap lg:whitespace-nowrap" : " lg:w-0 lg:min-w-full")}>
+            <span className="inline-flex min-w-0 items-center gap-x-1">
+              {bisaLipat && !memuat
+                ? <button type="button" {...ekspansi} onClick={lipat} className="inline-flex items-center gap-1.5 rounded-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring">{judulKecil}</button>
+                : <span className="inline-flex items-center gap-1.5 font-semibold">{judulKecil}</span>}
+              {acuan && keterangan && !keteranganBolehTurun && <span aria-hidden className="hidden text-xs text-muted-foreground lg:inline">·</span>}
+            </span>
+            {keterangan && <span className="text-xs text-muted-foreground">
+              {!keteranganBolehTurun && <span className={acuan ? "lg:hidden" : undefined} aria-hidden>· </span>}
+              <span>{keterangan}</span>
+            </span>}
             {segarkan}
           </div>
           {kosong && !memuat
@@ -131,10 +156,12 @@ export function KartuRingkasHariIni({
               </span>}
             </p>}
         </div>
-        {(!kosong || memuat) && <div className="col-span-2 row-start-2 grid min-w-0 gap-2 lg:col-span-1 lg:col-start-2 lg:row-start-1">
+        {(!kosong || memuat) && <div className={"col-span-2 row-start-2 grid min-w-0 gap-2 lg:col-span-1 lg:col-start-2 lg:row-start-1" +
+          (acuan ? " lg:self-start" : "")}>
           {memuat ? <div aria-hidden="true" className={bayang + " h-2.5! w-full"} />
             : <div className="flex h-2.5 gap-[3px]" role="img"
               aria-label={segmen.map((s) => formatNumber(s.jumlah) + " " + s.label).join(", ")}>
+              {bilahKosong && diam && !segmen.some((s) => s.jumlah > 0) && <span className="w-full rounded-full bg-muted-foreground/25" />}
               {segmen.filter((s) => s.jumlah > 0).map((s) => <span key={s.label}
                 className={"min-w-1.5 rounded-full " + warna[s.warna]} style={{ flex: s.jumlah }} />)}
             </div>}

@@ -73,3 +73,9 @@ Acuan: `docs/brief/P15b-hrd-broadcast-dokumen-onboarding.md`, `docs/modul/hrd/re
 
 ## Revisi uji P22 (Owner 8 Des)
 1 A–6 A, 8 B: dikerjakan sekarang lewat `docs/brief/P22b-hrd-revisi-kartu-ringkasan.md`. Butir 7 (Data diri) dipegang chat PM sebelah, tidak dikerjakan di sini.
+
+## Posisi saat jeda (8 Des 07.48)
+- P22b selesai di `codex/p22b` (`0963146`); CI `47956771204` perlu dicek atau dijalankan ulang (runner laptop ikut mati saat laptop ditutup).
+- Pertanyaan terbuka ke Owner: 1 A gabung begitu CI hijau / 1 B coba pratinjau dulu.
+- C#1 tetap bertanda chat Broadcast di `agents.json` sampai P22b digabung dan CI `main` hijau.
+- Saat lanjut: pasang lagi pemantau CI (`tunggu-ci.sh`) dan pemeriksa CronCreate 30 menit, karena keduanya hanya hidup di sesi.
