@@ -8,7 +8,7 @@ Terakhir diperbarui: 9 Des 2026 (PM#1).
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
 | C#1 | Siaga (P24 sudah digabung) | - | - |
-| C#2 | Siaga (P26 digabung 9 Des, Done alat) | – | – |
+| C#2 | Siaga (P27 digabung 9 Des: tes WebKit menunggu kesiapan layar, Done alat) | – | – |
 | C#3 | BUG-11 kartu ringkasan bergeser saat memuat (jawaban PM 1 A, 2 A di brief) | `codex/bug11` | PM#1 |
 
 ## Menunggu Owner
