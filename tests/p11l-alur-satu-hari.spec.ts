@@ -236,11 +236,28 @@ for (const peran of peranAlur) test(
       await pesan(/tersimpan sebagai Dimasak/);
       await expect(isi("Layak jual " + f.label[0])).toHaveValue("4");
       await expect(isi("Layak jual " + f.label[1])).toHaveValue("3");
-      await isi("Layak jual " + f.label[0]).fill("3");
-      await isi("Tidak layak " + f.label[0]).fill("1");
+      const layak = isi("Layak jual " + f.label[0]);
+      const tidakLayak = isi("Tidak layak " + f.label[0]);
+      // Pakai ketikan pengguna agar state isian angka terkontrol diproses WebKit.
+      await layak.press("ControlOrMeta+a");
+      await layak.pressSequentially("3");
+      await tidakLayak.press("ControlOrMeta+a");
+      await tidakLayak.pressSequentially("1");
       await isi("Catatan").fill("Wadah bocor");
+      await expect(layak).toHaveValue("3");
+      await expect(tidakLayak).toHaveValue("1");
       await page.locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "uji.png", mimeType: "image/png", buffer: pngUji });
-      await konfirmasi("Simpan packing");
+      await expect(page.getByRole("img", { name: "Foto QC 1" })).toBeVisible();
+      await expect(tidakLayak).toHaveValue("1");
+      const [simpanPacking] = await Promise.all([
+        page.waitForResponse((r) => new URL(r.url()).pathname === "/rest/v1/rpc/ck_simpan_packing"),
+        konfirmasi("Simpan packing"),
+      ]);
+      expect(simpanPacking.request().postDataJSON()).toMatchObject({ data: {
+        baris: expect.arrayContaining([{ varian_id: kecil.id, layak_jual: 3, tidak_layak: 1 }]),
+      } });
+      expect(simpanPacking.ok(), "Simpan packing QC berhasil").toBe(true);
+      await expect(page.getByRole("alertdialog")).toBeHidden();
       await pesan(/Packing ke-1 tersimpan.*Tidak layak/);
       await konfirmasi("Selesaikan Log", "Selesaikan");
       await pesan("Log Produksi selesai.");

@@ -139,7 +139,8 @@ test("P13a · Beranda menghitung produk Belum dikemas dan bahan menurut jadwal y
   const produkDraf = daftar.getByRole("listitem").filter({ hasText: namaKedua + " · Belum dikemas" });
   await expect(produkDraf.getByText("Draf", { exact: true })).toBeVisible();
   await expect(produkDraf).toContainText(draf.nomor);
-  await expect(daftar.getByRole("listitem").filter({ hasText: namaBahan[2] }).getByText("Belum", { exact: true })).toBeVisible();
+  const belum = daftar.getByRole("listitem").filter({ hasText: namaBahan[2] }).getByText("Belum", { exact: true });
+  await expect(belum.locator("svg.lucide-circle-minus")).toBeVisible();
   await expect(daftar.getByRole("listitem").filter({ hasText: namaBahan[6] }).getByText("Terlewat", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Mulai Stok Opname →" })).toHaveAttribute("href", "/central-kitchen/stok-opname/");
   if (info.project.name.startsWith("chromium")) await tangkap(page, kartu, "beranda");

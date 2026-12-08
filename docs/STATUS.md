@@ -1,5 +1,11 @@
 # STATUS — SSN Platform
 
+> **8 Des 21:35: P21l digabung** (CI `48081689648` hijau), Done (alat). Penyebab angka "Tidak layak" tersimpan 0 belum ketemu: BUG-10. C#3 memadukan `main` ke P21k, lalu CI P21k diulang.
+
+> **8 Des: Owner OK P21f di Staging** (sekaligus tes ulang P21a dan P21b). P21a, P21b, P21f ditandai OK. P21k menunggu CI (percobaan ke-3, gagal sebelumnya karena laptop kelebihan beban).
+
+> **8 Des 17:20: CI `main` P21f hijau** (setelah diulang; 1 tes WebKit goyah), Staging siap dites. **P21i digabung**, Done (alat). **P21k** (`27231b2`) revisi temuan peninjau kedua selesai, CI `48035225690` berjalan; gabung menunggu OK Owner.
+
 > **8 Des: P21f (`a20ef44`) sudah memuat P21g, CI cabang `48017260185` berjalan.** Peninjau kedua (`5a8b920`): tanpa penghalang; catatan kecil: akun tertaut yang kehilangan hak Team Outlet melihat lonceng kosong (Owner 8 Des: dibiarkan kosong; Owner juga setuju memberi izin Python bila macOS memintanya). Gabung ke `main` menunggu CI hijau + OK Owner. C#1, C#2 Siaga; C#3 pegang P21f.
 
 > **8 Des: P21h digabung ke `main`** (CI `47985040212` hijau), Done (alat). Ambil agent kini lewat `ambil-agent.sh`. Jadwal macOS terpasang tapi prosesnya menggantung (menunggu jawaban Owner soal izin). C#2 Siaga. C#3 memadukan `main` ke P21f; CI P21f menyusul.
@@ -19,6 +25,12 @@
 > **8 Des (chat Broadcast): P22c ditinjau** (`7a2c7fc`): peninjau kedua tanpa penghalang; tangkapan 1280 terang 6 layar + Log Produksi 360 gelap dicek PM. Sisa kecil: judul daftar kedua Log Produksi hitam (contoh: kuning-cokelat) dan aksinya berikon (contoh: tanpa ikon), ditampung sampai Owner selesai mencoba; geser tata letak saat memuat masuk backlog. CI run `48025872445` masih berjalan; gabung menunggu CI hijau + OK Owner.
 > **8 Des (chat Broadcast): P22c OK Owner** (coba pratinjau: "sudah sesuai"), ditandai di `tugas-ok.json`. PM menggabungkan ke `main` begitu CI `48025872445` hijau. Sesudah gabung: samakan halaman contoh kartu dengan hasil yang di-OK (judul daftar kedua Log Produksi teks biasa, aksi berikon), pantau CI `main`, lepas C#1.
 > **8 Des (chat Broadcast) 16.52: CI P22c `48025872445` merah** (uji browser, beberapa berkas tes alur CK dan Faktur). Penyebab belum diketahui; `tunggu-ci.sh` sudah meneruskan ke C#1 (percobaan 1). Gabung ditahan. Bila perbaikannya mengubah tampilan, Owner diberi tahu dulu sebelum digabung.
+> **Diagnosis C#1** (`a833a2d`, hanya QA): tidak ada bukti regresi P22c (P7k macet "Memuat dokumen…" di form Bahan Baku, berkas yang tidak diubah P22c; Faktur WebKit galat Playwright, lulus saat ulang). CI diulang: run `48034591562`. Bila P7k gagal lagi di titik sama, selidiki sebagai bug tersendiri.
+> **8 Des 17.25 (chat Broadcast): P22c digabung ke `main` (`ddd1363`)**, CI cabang `48034591562` hijau (ulangan; kegagalan pertama = P7k macet memuat + galat Playwright WebKit, bukan regresi). CI main `48040338899` dan Migrasi Staging `48040338934` berjalan. C#1 dilepas. Sisa: samakan halaman contoh kartu (judul daftar kedua Log Produksi, aksi berikon); BUG-9 menunggu "selesai tes"; P22 dan P22b menunggu OK Owner (kartu Onboarding di detail karyawan belum dites).
+> **8 Des 20.00 (chat Broadcast): Owner 1 A, 2 A.** P23 halaman design system di aplikasi (`docs/brief/P23-halaman-design-system-aplikasi.md`, Owner saja, `/head-office/design-system/`) jalan di C#1 (`codex/p23`). BUG-9 menunggu "selesai tes". CI main pasca-P22c `48040338899` ulangan ke-4 (ulangan 2-3 putus karena laptop tidur).
+> **8 Des (chat Broadcast): P23 dibatalkan Owner** ("cukup html hub aja"). C#1 dihentikan dan dilepas; WIP lokal `codex/p23` tidak dipush. Hub HTML tetap satu-satunya acuan design system.
+> **8 Des 20.25 (chat Broadcast): CI `main` pasca-P22c `48040338899` HIJAU** pada ulangan ke-4 (ulangan 2 dan 3 putus karena laptop tidur). P22c tuntas: digabung, Staging terbarui, C#1 Siaga. Tersisa: Owner tes kartu Onboarding (P22, P22b), lalu "selesai tes" untuk BUG-9.
+> **8 Des (chat Broadcast): BUG-9 ditunda Owner ("nanti aja")**, pindah dari To Do ke `docs/backlog.md`; mockup tetap berlaku.
 > **8 Des (chat Broadcast): P22b sebagian OK** (Owner: bagian menu Dokumen sudah OK; kartu Onboarding di detail karyawan belum dijawab, jadi belum ditandai). Temuan baru: popup Atur dokumen minta dirapikan, mockup dulu: `docs/modul/hrd/referensi-mockup/mockup-popup-atur-dokumen.html` (di-ACC Owner 1 A, 2 A: usulan A, pilihan aktif hitam; BUG-9, dikerjakan setelah Owner "selesai tes").
 > **8 Des (chat Broadcast): revisi uji P22 (P22b) digabung ke `main` (`0517297`, OK Owner 1 A, CI cabang `47971522118` hijau).** Migrasi ssn-staging dan CI `main` `47975321852` berjalan; menunggu uji Owner di Staging (kartu Data Karyawan seragam dengan Faktur, kartu Onboarding, tombol Template SPK hilang). Tindak lanjut: kartu ringkasan non-tab (PO tanpa tab, Opname, Produksi, Jatuh tempo, Dibayar) masih pink, lihat Sisa untuk PM di `DEV-P22b.md`. Data diri dipegang chat HRD.
 

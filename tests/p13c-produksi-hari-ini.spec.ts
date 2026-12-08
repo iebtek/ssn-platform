@@ -1,3 +1,4 @@
+import { buktiKartu, cekTabelKartu } from "./p22c-bukti";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { sesiUji, storagePeran, storageUji } from "./local-auth.mjs";
@@ -81,6 +82,7 @@ test("P13c · kartu terlipat, aksi masak/packing, dan sisa rujuk Log yang tepat"
   } else {
     await expect(kartu.getByRole("link", { name: "Layar penuh" })).toHaveCount(0);
   }
+  await buktiKartu(page, kartu, "produksi-tutup");
   const sebelumnya = data.muat();
   await kartu.getByRole("button", { name: "Segarkan" }).click();
   await expect.poll(data.muat).toBeGreaterThan(sebelumnya);
@@ -88,7 +90,23 @@ test("P13c · kartu terlipat, aksi masak/packing, dan sisa rujuk Log yang tepat"
   await expect(lipat).toHaveAttribute("aria-expanded", "true");
   await expect(kartu.getByRole("button", { name: "Catat hasil masak · Saus Sambal", exact: true })).toBeVisible();
   await expect(kartu.getByRole("button", { name: /Lihat LP-.*Dimsum Ayam/ })).toBeVisible();
-  await expect(kartu.getByText(/sisa 2.400 g/)).toBeVisible();
+  const sisa = kartu.getByRole("region", { name: "Belum dikemas dari hari sebelumnya" });
+  const rincianSisa = viewport!.width === 1280 ? sisa.getByRole("table") : kartu.getByRole("list", { name: "Belum dikemas dari hari sebelumnya" });
+  const umurSisa = rincianSisa.getByText("1 hari", { exact: true });
+  await expect(umurSisa).toHaveClass(/\bbg-warning\b/);
+  await expect(umurSisa.locator("svg.lucide-clock")).toBeVisible();
+  if (viewport!.width === 1280) {
+    const tabelSisa = sisa.getByRole("table");
+    await expect(tabelSisa.getByRole("columnheader", { name: "Batch", exact: true })).toBeVisible();
+    const bakso = tabelSisa.getByRole("row").filter({ hasText: "Bakso Ayam" });
+    await expect(bakso.getByRole("cell", { name: "2.400 g" })).toBeVisible();
+    await expect(bakso.getByRole("cell", { name: data.logs.find((l) => l.id === "log-bakso")!.nomor, exact: true })).toBeVisible();
+    await cekTabelKartu(tabelSisa);
+    await cekTabelKartu(kartu.getByRole("table", { name: "Produksi hari ini" }));
+  } else {
+    await expect(kartu.getByRole("list", { name: "Belum dikemas dari hari sebelumnya" }).getByText(/sisa 2.400 g/)).toBeVisible();
+  }
+  await buktiKartu(page, kartu, "produksi-buka");
   await kartu.getByRole("button", { name: "Tambah packing · Wonton Udang", exact: true }).click();
   await expect(page.getByRole("heading", { name: /Packing ke-2 · Wonton Udang/ })).toBeVisible();
   await expect(page.locator("[data-kepala-detail]").getByText(data.logs[1].nomor + " · Wonton Udang", { exact: true })).toBeVisible();
@@ -113,7 +131,8 @@ test("P13c · tanpa Rencana, Log luar rencana dan sisa masih dapat dibuka", asyn
   await fixture(page, false, false);
   await page.goto(logPath);
   const kartu = page.getByRole("region", { name: "Produksi hari ini" });
-  await expect(kartu.getByText(/Belum ada Rencana Produksi hari ini/)).toBeVisible();
+  await expect(kartu.getByText("belum ada rencana", { exact: true })).toBeVisible();
+  await expect(kartu.getByText("0 batch", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Buka Rencana Produksi" })).toHaveCount(0);
   await expect(page.locator("[data-kartu-produksi] a[href*='/rencana-produksi']")).toHaveCount(0);
   await kartu.getByRole("button", { name: /Buka atau tutup Produksi hari ini/i }).click();

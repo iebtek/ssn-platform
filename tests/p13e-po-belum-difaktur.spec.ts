@@ -1,3 +1,4 @@
+import { buktiKartu } from "./p22c-bukti";
 import { tungguDokumenPembelian } from "./siap-dokumen-pembelian";
 import { lampirkanNotaUji } from "./p14b-nota-fixture";
 import { randomUUID } from "node:crypto";
@@ -193,8 +194,9 @@ test("Tampilan kartu PO di tema terang/gelap, dengan gulir internal dan keadaan 
     isi = { ...contoh, baris: [], lebih_lama: 0 };
     await page.reload();
     const kosong = kartu.getByText("Semua PO sudah difakturkan", { exact: true });
-    await expect(kosong).toBeVisible();
-    await expect(kosong.locator("svg.lucide-circle-check")).toHaveCount(1);
+    await expect(kosong).toHaveCount(0);
+    await expect(kartu.getByText("0 PO", { exact: true })).toBeVisible();
+    await expect(kartu.getByRole("img").locator(":scope > span")).toHaveCount(1);
     await expect(pemicu).toHaveCount(0);
     await expect(kartu.getByRole("link", { name: "Lihat" })).toHaveCount(0);
     if (lebar === 360) await tangkap("kosong", tema);
@@ -202,6 +204,20 @@ test("Tampilan kartu PO di tema terang/gelap, dengan gulir internal dan keadaan 
     await page.reload();
     await expect(kartu.getByText("+1 PO lebih dari 10 hari belum difakturkan")).toBeVisible();
     await expect(kartu.getByRole("link", { name: "Lihat", exact: true })).toBeVisible();
+    await expect(pemicu).toHaveCount(0);
+    if (lebar === 1280) {
+      const kepalaDanCatatan = kartu.locator(":scope > div").first();
+      await expect(kepalaDanCatatan).not.toHaveCSS("grid-template-rows", /\b0px\b/);
+      const jarak = await kepalaDanCatatan.evaluate((grid) => {
+        const kepala = grid.firstElementChild!.getBoundingClientRect();
+        const catatan = grid.lastElementChild!.getBoundingClientRect();
+        return { celah: catatan.top - kepala.bottom, standar: Number.parseFloat(getComputedStyle(grid).rowGap) };
+      });
+      expect(jarak.celah).toBeCloseTo(jarak.standar, 0);
+    }
+    if (tema === "terang") {
+      await buktiKartu(page, page.getByRole("region", { name: "Ringkasan Faktur", exact: true }), "po-lama-kosong");
+    }
   }
 });
 
@@ -231,7 +247,7 @@ test("Galat koneksi daftar dan kartu menghasilkan satu alert dengan satu pemulih
   const kartuPulih = page.waitForResponse((r) => r.url().endsWith("/rpc/ck_po_belum_difaktur") && r.ok());
   await alert.getByRole("button", { name: "Coba lagi" }).click();
   await Promise.all([daftarPulih, kartuPulih]);
-  await expect(kartuPO(page).getByText("Semua PO sudah difakturkan")).toBeVisible();
+  await expect(kartuPO(page).getByText("0 PO", { exact: true })).toBeVisible();
   await expect(tombol(page, "Buat dokumen")).toBeEnabled();
   await expect(alert).toHaveCount(0);
 });

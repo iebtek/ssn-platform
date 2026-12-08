@@ -1,4 +1,4 @@
-import { Ban, CircleCheck, CircleMinus, Clock, Flame, Package, Pencil, RotateCw, Send, TriangleAlert } from "lucide-react";
+import { Ban, Circle, CircleCheck, CircleDashed, CircleMinus, Clock, Flame, Package, Pencil, RotateCw, Send, TriangleAlert } from "lucide-react";
 
 const netral = "bg-muted text-muted-foreground";
 const hijau = "bg-success text-success-foreground";
@@ -8,6 +8,10 @@ const merah = "bg-destructive/10 text-[color-mix(in_srgb,var(--destructive)_65%,
 
 const status = {
   Draf: [Pencil, netral],
+  "Sudah opname": [CircleCheck, hijau],
+  "Belum opname": [Circle, netral],
+  "Terlewat opname": [TriangleAlert, merah],
+  "Draf opname": [CircleDashed, biru],
   Menunggu: [Clock, kuning],
   "Lewat 5 hari": [TriangleAlert, merah],
   "Menunggu HRD": [Clock, kuning],
@@ -43,12 +47,12 @@ const waktuWIB = new Intl.DateTimeFormat("id-ID", {
   hour: "2-digit", minute: "2-digit", hourCycle: "h23",
 });
 
-export function Status({ nilai, rincian }: { nilai: string; rincian?: string }) {
-  const [Ikon, warna] = status[nilai as keyof typeof status] ?? [CircleMinus, netral];
+export function Status({ nilai, rincian, ringkasHP, varian }: { nilai: string; rincian?: string; ringkasHP?: boolean; varian?: keyof typeof status }) {
+  const [Ikon, warna] = status[varian ?? nilai as keyof typeof status] ?? [CircleMinus, netral];
   return (
     <span className={"inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium " + warna}>
       <Ikon aria-hidden="true" className="size-3 shrink-0" />
-      {nilai}{rincian && " · " + rincian}
+      {nilai}{rincian && (ringkasHP ? <span className="hidden md:inline">· {rincian}</span> : " · " + rincian)}
     </span>
   );
 }
