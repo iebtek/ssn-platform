@@ -7,7 +7,7 @@ Terakhir diperbarui: 9 Des 2026 (PM#1).
 ## Sedang berjalan
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
-| C#1 | BUG-10 angka "Tidak layak" bisa tersimpan 0 | `codex/bug10` | PM#1 |
+| C#1 | Siaga (BUG-10 digabung 9 Des: tak terreproduksi, tes penjaga ditambah) | – | – |
 | C#2 | Siaga (P25 digabung 9 Des, Done alat) | – | – |
 | C#3 | BUG-11 kartu ringkasan bergeser saat memuat (jawaban PM 1 A, 2 A di brief) | `codex/bug11` | PM#1 |
 
