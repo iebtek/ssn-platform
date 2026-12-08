@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **9 Des: P24 (Sumber Dokumen fleksibel) diserahkan ke PM#2** (Owner 1 B). Brief `docs/brief/P24-dokumen-sumber-per-kategori.md`; mockup `mockup-sumber-dokumen.html` (Owner masih ingin koreksi, bagian belum disebut) dan `mockup-dokumen-karyawan.html`. Agent belum jalan. Akun robot Google: Owner belum membuat. P21k di Staging menunggu tes Owner (PM#1).
+
 > **8 Des 23:50: P21k digabung ke `main`** (CI `48088516079` hijau, OK Owner). Menunggu migrasi Staging dan CI main, lalu Owner tes. Wajib sebelum Prod: cek baca-saja pengelola/Owner tak tertaut (lihat brief P21k). BUG-10 terbuka.
 
 > **8 Des 21:35: P21l digabung** (CI `48081689648` hijau), Done (alat). Penyebab angka "Tidak layak" tersimpan 0 belum ketemu: BUG-10. C#3 memadukan `main` ke P21k, lalu CI P21k diulang.
