@@ -21,8 +21,17 @@ async function bukti(page: Page, info: TestInfo, nama: string) {
 }
 
 async function bukaUbah(page: Page, nama: string) {
-  await cariDataInduk(page, "Bahan Baku", nama);
-  await tombol(page, "Ubah " + nama).click();
+  const baris = await cariDataInduk(page, "Bahan Baku", nama);
+  const [hargaBahan] = await Promise.all([
+    page.waitForResponse((r) => {
+      const url = new URL(r.url());
+      return url.pathname === "/rest/v1/ck_stok_saldo" && url.searchParams.get("jenis_item") === "eq.bahan";
+    }),
+    baris.getByRole("button", { name: "Ubah " + nama, exact: true }).click(),
+  ]);
+  expect(hargaBahan.ok(), "Data modal untuk form Bahan Baku berhasil dimuat").toBe(true);
+  await expect(page.getByRole("status").filter({ hasText: "Memuat dokumen…" })).toBeHidden();
+  await expect(page.getByLabel("Nama bahan", { exact: true })).toHaveValue(nama);
 }
 
 async function bukaKatalog(page: Page, alamat: string) {
