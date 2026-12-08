@@ -8,6 +8,11 @@ import glob, json, math, os, re, shutil, subprocess, sys, textwrap, time, unicod
 from threading import Thread
 from datetime import datetime, timezone, timedelta
 
+try:
+    import pantau_agent
+except ModuleNotFoundError:
+    pantau_agent = None
+
 ALAT = os.path.dirname(os.path.abspath(__file__))
 DAFTAR = os.path.join(ALAT, "agents.json")
 REPO = os.path.expanduser("~/Documents/claude-project/ssn-platform")
@@ -151,6 +156,8 @@ def keadaan(path):
 
 def status_agent(k):
     """(label pendek, kode, lama detik)."""
+    if k.get("tanya_pm"):
+        return f"{KUNING}⏸ menunggu jawaban PM{R}", "tanya", None
     if k["habis"]:
         return f"{MERAH}⏸ Limit reached{R}", "habis", None
     bekerja = k["mulai"] and (not k["selesai"] or waktu(k["mulai"]) > waktu(k["selesai"]))
@@ -252,7 +259,7 @@ def baris_agent(nama, k, cab, W):
     if kode == "selesai" and not cab:
         kode = "diam"
     warna, status = {
-        "kerja": (KUNING, "● working"), "tanya": (KUNING, "⏸ asking PM"),
+        "kerja": (KUNING, "● working"), "tanya": (KUNING, "⏸ menunggu jawaban PM"),
         "habis": (MERAH, "⏸ limit"), "macet": (KUNING, "● stalled?"),
         "selesai": (HIJAU, "✓ done"), "diam": (D, "○ idle"), "baru": (D, "○ new"),
     }[kode]
@@ -770,6 +777,10 @@ def status_tugas(t, agen, runner_kerja, biasa, W=80, *, ok=(), prod=None, lokal=
         kode_a, mulai = lokal["agent"]
         if kode_a == "kerja":
             st["Agent"] = ("◐", KUNING)
+    elif a and a.get("tanya_pm"):
+        kode_a = "tanya"
+        st["Agent"] = ("⏸", KUNING)
+        ket = f"{KUNING}▸ {nama_a} menunggu jawaban PM{R}"
     elif a and a.get("sesi") and (path := berkas_sesi(a["sesi"])):
         k = keadaan(path)
         mulai = waktu(k["mulai"]).timestamp() if k["mulai"] else None
@@ -1202,6 +1213,17 @@ def tampil():
     garis = D + "─" * W + R
     kini = datetime.now(WIB)
     jam = f"{kini:%H:%M:%S}"
+    if pantau_agent is not None and any(a.get("awal") for a in daftar):
+        # Satu pembacaan proses untuk semua agent yang punya baseline.
+        def status_p21h():
+            try:
+                ps = pantau_agent.proses()
+                return {a["agent"]: pantau_agent.status_agent(a, ps)[0] for a in daftar if a.get("awal")}
+            except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired):
+                return {}
+
+        status_baru = sekali("status-p21h", JEDA, status_p21h) or {}
+        daftar = [dict(a, tanya_pm=status_baru.get(a["agent"]) == "TANYA") for a in daftar]
     agen = {}
     daftar_tugas = daftar_brief()
     for a in daftar:
@@ -1239,11 +1261,14 @@ def tampil():
     for a in daftar:
         path = berkas_sesi(a["sesi"]) if a.get("sesi") else None
         k = keadaan(path) if path else {}
+        if a.get("tanya_pm"):
+            k = dict(k, tanya_pm=True)
         keadaan_agent[a["agent"]] = k
         cab = cabang_agent(a).removeprefix("codex/").lower()
         out.append(baris_agent(a["agent"], k, kode_terbuka.get(cab), W))
         if k:
             status_papan[a["agent"]] = dict(cabang=cab, status=status_agent(k)[1],
+                                           terakhir=k.get("terakhir"),
                                            mulai=waktu(k["mulai"]).timestamp() if k["mulai"] else None)
     simpan_status_agent_papan(dict(waktu=time.time(), agents=status_papan))
     if lebar_terminal >= LEBAR_PENUH:
