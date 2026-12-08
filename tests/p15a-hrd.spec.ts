@@ -265,16 +265,23 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
       await hrd.getByRole("menuitem", { name: "Resign / dikeluarkan" }).click();
     }
     await expect(hrd.getByRole("dialog", { name: /^Resign · / }).getByText("Pratinjau pembayaran")).toBeVisible();
-    const tanggal = new Date(Date.now() - 86_400_000);
+    const tanggal = new Date();
     const namaTanggal = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(tanggal);
     await hrd.getByRole("group", { name: "Tanggal keluar", exact: true }).getByRole("button").click();
     const hari = hrd.getByRole("button", { name: namaTanggal, exact: true });
-    if (await hari.count() === 0 && Number(new Intl.DateTimeFormat("en", { day:"numeric",timeZone:"Asia/Jakarta" }).format(new Date())) === 1)
-      await hrd.getByRole("button", { name: "Bulan sebelumnya" }).click();
     await expect(hari).toBeVisible();
     await hari.click();
     await hrd.getByRole("button", { name: "Simpan resign" }).click();
-    await expect(hrd.getByText("Karyawan sudah resign. Akses dicabut setelah tanggal keluar.", { exact: true })).toBeVisible();
+    await expect(hrd.getByText(/^Resign efektif .+\. Akses ditutup setelah tanggal itu\.$/)).toBeVisible();
+    await akun.goto(outlet);
+    await expect(akun.getByRole("heading", { name: "Halo, " + namaPanggilan, exact: true })).toBeVisible();
+
+    // Geser tanggal keluar satu hari ke belakang untuk mensimulasikan pergantian hari WIB.
+    sql(`update hrd.karyawan set tanggal_keluar=(now() at time zone 'Asia/Jakarta')::date-1 where nama_lengkap='${nama}';`);
+    await hrd.goto(karyawan);
+    await hrd.getByRole("textbox", { name: "Cari nama atau ID" }).fill(nama);
+    await lihat.click();
+    await expect(hrd.getByText("Karyawan sudah resign. Akses login dicabut. Aktifkan kembali untuk mengembalikannya.", { exact: true })).toBeVisible();
     await expect(hrd.getByText("Resign tersimpan.", { exact: true })).toHaveCount(0);
     await akun.goto(outlet);
     await expect(akun.getByRole("alert").getByText("Akses kamu sudah dicabut")).toBeVisible();

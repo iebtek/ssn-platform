@@ -188,7 +188,10 @@ select lives_ok($$select public.hrd_ajukan_data('{"jenis":"perubahan","isi":{"na
 select throws_ok($$select data from hrd.pengajuan_data$$,'42501',null,'Crew tidak membaca tabel pengajuan');
 select pg_temp.hrd_login('hrd');
 select lives_ok($$select public.hrd_akses_karyawan(jsonb_build_object('id','UJI-P15A-01','aksi','resign',
-  'tanggal_keluar',(now() at time zone 'Asia/Jakarta')::date - 1,'jenis_resign','baik-baik'))$$,'HRD menyimpan resign');
+  'tanggal_keluar',(now() at time zone 'Asia/Jakarta')::date,'jenis_resign','baik-baik'))$$,'HRD menyimpan resign');
+reset role;
+update hrd.karyawan set tanggal_keluar=(now() at time zone 'Asia/Jakarta')::date-1 where id='UJI-P15A-01';
+set local role authenticated;
 select pg_temp.hrd_login('penghubung');
 select is(public.peran_saya(),null::public.peran,'Resign yang sudah efektif langsung menutup akses RPC');
 select throws_ok($$select public.hrd_detail_karyawan('{}')$$,'42501',null,'Token lama kehilangan akses data diri');
@@ -208,15 +211,19 @@ set local role authenticated;
 select pg_temp.hrd_login('impor');
 select is(public.peran_saya(),'crew'::public.peran,'Pendaftar yang cocok dengan impor langsung menjadi crew');
 select pg_temp.hrd_login('hrd');
-select lives_ok($$select public.hrd_akses_karyawan('{"id":"P15A-IM","aksi":"cabut"}')$$,'HRD bisa mencabut akun Crew');
+select throws_ok($$select public.hrd_akses_karyawan('{"id":"P15A-IM","aksi":"cabut"}')$$,
+  'P0001','Aksi akun belum dikenal.','RPC lama tidak dapat mencabut akses Crew');
+reset role;
+update hrd.karyawan set tanggal_keluar=(now() at time zone 'Asia/Jakarta')::date-1,jenis_resign='dikeluarkan' where id='P15A-IM';
+set local role authenticated;
 select pg_temp.hrd_login('impor');
-select is(public.peran_saya(),null::public.peran,'Cabut akses langsung menutup akses Crew');
+select is(public.peran_saya(),null::public.peran,'Tanggal keluar yang sudah lewat menutup akses Crew');
 
 reset role;
 select is(public.periksa_token(jsonb_build_object('user_id',md5('p15a-penghubung')::uuid))#>>'{error,message}',
   'AKSES_DICABUT','Auth menolak refresh setelah tanggal keluar');
 select is(public.periksa_token(jsonb_build_object('user_id',md5('p15a-impor')::uuid))#>>'{error,message}',
-  'AKSES_DICABUT','Auth menolak refresh setelah cabut akses');
+  'AKSES_DICABUT','Auth menolak refresh Crew setelah tanggal keluar');
 select is((select k.tanggal_tercatat from hrd.karyawan k join hrd.pengajuan_data p on p.karyawan_id=k.id
   where p.id::text=current_setting('p15a.baru')),'2025-01-01'::date,'Tanggal bergabung tersimpan sesuai isian');
 select is((select k.telepon from hrd.karyawan k join hrd.pengajuan_data p on p.karyawan_id=k.id
