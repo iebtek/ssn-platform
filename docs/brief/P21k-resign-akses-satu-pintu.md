@@ -16,3 +16,7 @@
 ## Tambahan keputusan Owner 8 Des
 10. Akun yang dulu dicabut lewat "Cabut akses" lama dipulihkan lewat **Resign lalu Aktifkan kembali**: Aktifkan kembali menyalakan lagi undangan dan "Tampil di Web" karyawan itu, dengan Gmail dan peran yang sama. Tanpa tombol baru dan tanpa pemulihan massal. Tambahkan tes SQL untuk kasus ini.
 11. Disetujui: peran Team Outlet baru bisa diganti setelah akunnya tersambung.
+
+## Temuan peninjau kedua 8 Des (dec71cf), belum dikirim ke agent
+12. (Penghalang) Akses undangan yang dicocokkan lewat Gmail hanya ditutup bila **tidak ada** baris karyawan aktif dengan Gmail itu. Baris arsip lama tidak boleh mengunci akun yang masih bekerja, termasuk Owner. Tambah tes: arsip tak tertaut + baris aktif untuk pengelola tak tertaut.
+13. Aktifkan kembali tidak boleh buntu: baris arsip (sudah resign) dengan Gmail sama tidak menghalangi; cek peran dulu sebelum menolak karena undangan dipakai karyawan lain. Tambah tes.
