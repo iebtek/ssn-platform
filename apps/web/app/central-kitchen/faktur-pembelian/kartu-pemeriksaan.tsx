@@ -29,20 +29,20 @@ export function RingkasanFaktur({ daftar, namaSupplier, po, jumlahPO }: {
     {(f.umurCek ?? 0) > 2 && "Lama · "}{f.umurCek ? formatNumber(f.umurCek) + " hari" : "hari ini"}
   </span>;
   const periksa = <KartuRingkasHariIni kunci="po-belum-difakturkan" judul="Perlu cek harga" ikon={<ReceiptText />}
-    keterangan="harga atau jumlah nota beda" nilai={cek.length} satuan="Faktur" segmen={segmen}
-    sejajarkanSegmen diam={!cek.length}>
+    keterangan={<span className="lg:text-[11px] lg:tracking-tight">harga atau jumlah nota beda</span>} nilai={cek.length} satuan="Faktur" segmen={segmen}
+    sejajarkanSegmen="faktur" diam={!cek.length}>
     {!!cek.length && <TabelKartuRingkas judul="Faktur perlu cek harga"
-      kolom={["Faktur", "Supplier", "Umur", "Yang beda", "Selisih"]} kolomAngka={["Selisih"]}
+      kolom={["Faktur", "Supplier", "Umur", "Yang beda", "Selisih"]} kolomAngka={["Selisih"]} bungkusRingkasanHP
       rows={cek.map((f) => ({
         id: f.id, nama: f.nomor, sel: [namaSupplier(f), umur(f), f.ringkasanCek ?? f.alasanBayar, nilaiSelisih(f.selisihCek)],
         ringkas: [namaSupplier(f), f.ringkasanCek ?? f.alasanBayar].filter(Boolean).join(" · "),
         kanan: nilaiSelisih(f.selisihCek), bawah: <span className="text-xs">{umur(f)}</span>,
-        aksi: <AksiKartuRingkas href={alamatCekHarga(f.id)}>Cek harga<span className="sr-only"> {f.nomor}</span></AksiKartuRingkas>,
+        aksi: <AksiKartuRingkas sentuh href={alamatCekHarga(f.id)}>Cek harga<span className="sr-only"> {f.nomor}</span></AksiKartuRingkas>,
       }))} />}
   </KartuRingkasHariIni>;
   return <KartuRingkasBertab judul="Ringkasan Faktur" kunci="ssn:faktur:ringkasan-tab"
     tabs={[
-      { id: "po", label: "PO belum difakturkan", singkat: "PO belum faktur", jumlah: jumlahPO, isi: po, panelBerlatar: true },
+      { id: "po", label: "PO belum difakturkan", singkat: "PO belum faktur", jumlah: jumlahPO, isi: po },
       { id: "cek", label: "Perlu cek harga", singkat: "Cek harga", jumlah: cek.length, isi: periksa },
     ]} />;
 }

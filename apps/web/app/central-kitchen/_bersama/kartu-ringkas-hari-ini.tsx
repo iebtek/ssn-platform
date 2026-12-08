@@ -39,7 +39,7 @@ export type KartuRingkasHariIniProps = {
   kosong?: ReactNode;
   children?: ReactNode;
   diam?: boolean;
-  sejajarkanSegmen?: boolean;
+  sejajarkanSegmen?: "karyawan" | "faktur";
   memuat?: { tinggiIsi: string; aksiLaptop?: boolean };
 };
 
@@ -106,10 +106,11 @@ export function KartuRingkasHariIni({
     <Card aria-label={judul} aria-busy={memuat ? true : undefined} role="region"
       className="gap-3 bg-linear-to-t from-primary/7 to-card px-4 py-3.5 shadow-md">
       <div className={"grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-3 lg:gap-x-5 " +
-        (sejajarkanSegmen ? "grid-rows-[minmax(4rem,auto)] lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)_auto_2rem]"
+        (sejajarkanSegmen === "karyawan" ? "max-lg:grid-rows-[minmax(4rem,auto)] lg:grid-cols-[24rem_minmax(0,1fr)_auto_2rem]"
+          : sejajarkanSegmen === "faktur" ? "lg:grid-cols-[15.375rem_minmax(0,1fr)_auto_2rem]"
           : "lg:grid-cols-[auto_minmax(0,1fr)_auto_auto]")}>
         <div className="col-start-1 row-start-1 min-w-0">
-          <div className={"flex min-w-0 flex-wrap items-center gap-x-1 text-[13px]" + (sejajarkanSegmen ? "" : " lg:flex-nowrap lg:whitespace-nowrap")}>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-1 text-[13px] lg:flex-nowrap lg:whitespace-nowrap">
             {bisaLipat && !memuat
               ? <button type="button" {...ekspansi} onClick={lipat} className="inline-flex items-center gap-1.5 rounded-sm font-semibold focus-visible:ring-2 focus-visible:ring-ring">{judulKecil}</button>
               : <span className="inline-flex items-center gap-1.5 font-semibold">{judulKecil}</span>}
@@ -134,12 +135,11 @@ export function KartuRingkasHariIni({
               </span>}
             </p>}
         </div>
-        {(!kosong || memuat) && <div className={"col-span-2 row-start-2 grid min-w-0 gap-2 lg:col-span-1 lg:col-start-2 lg:row-start-1" +
-          (sejajarkanSegmen ? " lg:self-start lg:pt-3" : "")}>
+        {(!kosong || memuat) && <div className="col-span-2 row-start-2 grid min-w-0 gap-2 lg:col-span-1 lg:col-start-2 lg:row-start-1">
           {memuat ? <div aria-hidden="true" className={bayang + " h-2.5! w-full"} />
             : <div className="flex h-2.5 gap-[3px]" role="img"
               aria-label={segmen.map((s) => formatNumber(s.jumlah) + " " + s.label).join(", ")}>
-              {sejajarkanSegmen && !segmen.some((s) => s.jumlah > 0) && <span className="w-full rounded-full bg-muted-foreground/25" />}
+              {sejajarkanSegmen && diam && !segmen.some((s) => s.jumlah > 0) && <span className="w-full rounded-full bg-muted-foreground/25" />}
               {segmen.filter((s) => s.jumlah > 0).map((s) => <span key={s.label}
                 className={"min-w-1.5 rounded-full " + warna[s.warna]} style={{ flex: s.jumlah }} />)}
             </div>}

@@ -75,7 +75,7 @@ export function KartuPOBelumDifaktur({ daftar, lanjutkan, sibuk, muatDaftar, bun
     draf={po.draf_faktur_id ? drafTersedia.get(po.draf_faktur_id) : undefined} />;
 
   const kartu = <KartuRingkasHariIni kunci="po-belum-difakturkan" judul={judul} ikon={<Receipt aria-hidden />}
-      keterangan="10 hari terakhir" nilai={baris.length} satuan="PO"
+      sejajarkanSegmen="faktur" keterangan="10 hari terakhir" nilai={baris.length} satuan="PO"
       memuat={data ? undefined : { tinggiIsi: "h-[290px] md:h-[238px]" }}
       segmen={[
         { label: "lama", jumlah: lama, warna: "destructive" },

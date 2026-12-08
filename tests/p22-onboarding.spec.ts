@@ -72,9 +72,15 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     const lipat = page.getByRole("button", { name: "Buka atau tutup Onboarding berjalan" });
     const kartu = page.getByRole("region", { name: "Ringkasan karyawan" });
     const catatanSop = kartu.getByText(/Belum ada SOP/);
-    await expect(kartu).toHaveCSS("background-image", /linear-gradient/);
-    await expect(kartu.getByRole("region", { name: "Onboarding berjalan", exact: true }))
-      .toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    const cekLatar = async () => {
+      const panel = kartu.getByRole("tabpanel").locator("[data-slot=card]").first();
+      await expect(kartu).toHaveCSS("background-image", "none");
+      await expect(panel).toHaveCSS("background-image", "none");
+      const latar = await kartu.evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(latar).not.toBe("rgba(0, 0, 0, 0)");
+      await expect(panel).toHaveCSS("background-color", latar);
+    };
+    await cekLatar();
     const gambar = async (nama: string, bagian = kartu) => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
       const folder = process.env.P22B_BUKTI;
@@ -89,6 +95,14 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     await lipat.click();
     await expect(lipat).toHaveAttribute("aria-expanded", "true");
     await expect(catatanSop).toBeVisible();
+    await cekLatar();
+    const posisiIkon = await catatanSop.evaluate((el) => {
+      const ikon = el.parentElement!.querySelector("svg")!.getBoundingClientRect();
+      const teks = el.getBoundingClientRect();
+      return { diKiri: ikon.right <= teks.left, bedaAtas: Math.abs(ikon.top - teks.top) };
+    });
+    expect(posisiIkon.diKiri).toBe(true);
+    expect(posisiIkon.bedaAtas).toBeLessThanOrEqual(3);
     await expect(kartu.getByRole("link", { name: "Atur di Dokumen" })).toHaveAttribute("href", "/head-office/dokumen/");
     await gambar("hrd-onboarding");
     await bandingP22(page, info, "a-kartu-onb");
@@ -96,6 +110,14 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     await page.keyboard.press("ArrowRight");
     await expect(tabPengganti).toBeFocused();
     await expect(tabPengganti).toHaveAttribute("aria-selected", "true");
+    await cekLatar();
+    if (page.viewportSize()!.width === 1280) {
+      const label = kartu.getByRole("button", { name: "Perlu pengganti", exact: true });
+      const keterangan = kartu.getByText("· keluar ≤30 hari lagi atau belum ada pengganti", { exact: true });
+      const [judul, subjudul] = await Promise.all([label.boundingBox(), keterangan.boundingBox()]);
+      expect(subjudul!.x).toBeGreaterThanOrEqual(judul!.x + judul!.width);
+      expect(Math.abs(subjudul!.y - judul!.y)).toBeLessThan(4);
+    }
     await gambar("hrd-pengganti");
     await bandingP22(page, info, "a-kartu-ganti");
     await page.getByRole("button", { name: "Tandai tidak perlu " + keluar[0].nama }).click();
@@ -164,6 +186,7 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     await page.getByRole("button", { name: "Buka " + contoh[1].nama }).click();
     await expect(page.getByText(/Belum ada SOP/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Atur dokumen" })).toBeVisible();
+    await expect(page.getByText("Baca SOP", { exact: true })).toBeVisible();
     await gambar("detail-sop", page.getByRole("region", { name: "Onboarding", exact: true }));
     await bandingP22(page, info, "a-detail-sop");
     await page.getByRole("link", { name: "Kembali ke Data Karyawan" }).click();

@@ -2,11 +2,11 @@
 
 | Kriteria | Bukti lokal |
 | --- | --- |
-| Catatan SOP mengikuti buka/tutup | `p22-onboarding.spec.ts` memeriksa gradasi pembungkus, latar panel transparan, catatan yang baru muncul setelah dibuka, dan tautan ke Dokumen. Panah kanan memindah fokus tab. Muat ulang mengingat tab yang dipilih. |
+| Catatan SOP mengikuti buka/tutup | `p22-onboarding.spec.ts` memeriksa latar putih pada pembungkus dan panel, catatan yang baru muncul setelah dibuka, dan tautan ke Dokumen. Panah kanan memindah fokus tab. Muat ulang mengingat tab yang dipilih. |
 | Kedua tab kosong | Tes yang sama memeriksa kedua tab tanpa tombol buka, tanpa catatan atau kalimat lama, dan segmen abu selebar bilah. Posisi bilah diperiksa relatif ke kartu dengan toleransi satu piksel CSS untuk pembulatan subpiksel. |
 | Detail Onboarding | Tes memeriksa tautan Atur dokumen dan Lihat SPK, serta keadaan selesai dan dialog centang/batal. Tangkapan menunjukkan bulatan hijau dan pesan SOP di baris langkah. |
 | Dokumen | `p22b-dokumen.spec.ts` membuktikan tombol pintas Template SPK hilang, opsi Template tetap tersedia dan tindakan Atur di baris membuka dialog. |
-| Faktur | Seluruh `p13e-po-belum-difaktur.spec.ts` lulus di tiga proyek, termasuk gulir, kontras terang/gelap, aksi Buat/Lanjutkan, dan pemulihan galat. `p22b-kartu-faktur.spec.ts` memeriksa tab Perlu cek harga, tujuan aksi, catatan di tab PO, dan keadaan kosong. Tangkapan PO sebelum/sesudah punya ukuran sama. Selisih maksimum 105 piksel berada di tepian render dan tidak menggeser isi kartu. |
+| Faktur | Seluruh `p13e-po-belum-difaktur.spec.ts` lulus di tiga proyek, termasuk gulir, kontras terang/gelap, aksi Buat/Lanjutkan, dan pemulihan galat. `p22b-kartu-faktur.spec.ts` memeriksa tab Perlu cek harga, tujuan aksi, catatan di tab PO, dan keadaan kosong. |
 
 Typecheck, lint, unit, dan build Webpack lulus. Putaran Playwright mencatat 16 lulus dan dua kegagalan cek posisi karena selisih subpiksel 0,56 px. Setelah pengukuran diikat ke tepi kartu dan memakai toleransi satu piksel CSS, ulangan skenario onboarding lulus pada Chromium 360, Chromium 1280, dan WebKit 360. P22b tidak mengubah database.
 
@@ -18,8 +18,16 @@ Typecheck, lint, unit, dan build Webpack lulus. Putaran Playwright mencatat 16 l
 | Tab Onboarding dibuka | [360](qa-screenshot/p22b/banding-onboarding-360.png) | [1280](qa-screenshot/p22b/banding-onboarding-1280.png) |
 | Tab Perlu pengganti dibuka | [360](qa-screenshot/p22b/banding-pengganti-360.png) | [1280](qa-screenshot/p22b/banding-pengganti-1280.png) |
 | Tab Perlu pengganti kosong | [360](qa-screenshot/p22b/banding-kosong-360.png) | [1280](qa-screenshot/p22b/banding-kosong-1280.png) |
+| Tab Perlu cek harga | [360](qa-screenshot/p22b/banding-cek-harga-360.png) | [1280](qa-screenshot/p22b/banding-cek-harga-1280.png) |
 | Detail Onboarding | [360](qa-screenshot/p22b/banding-detail-360.png) | [1280](qa-screenshot/p22b/banding-detail-1280.png) |
 | Langkah SOP tanpa dokumen | [360](qa-screenshot/p22b/banding-detail-sop-360.png) | [1280](qa-screenshot/p22b/banding-detail-sop-1280.png) |
 | Dokumen | [360](qa-screenshot/p22b/dokumen-360.png) | [1280](qa-screenshot/p22b/dokumen-1280.png) |
 
 Data tangkapan berasal dari fixture fiktif, sehingga jumlah dokumen dan tanggal berbeda dari mockup. Staging, akun Google sungguhan, dan iPhone fisik belum diuji.
+
+## Ulang setelah ralat latar putih
+
+- `p22-onboarding.spec.ts` lulus di tiga proyek. Cek memastikan pembungkus dan panel memakai warna kartu yang sama tanpa gradasi, ikon catatan berada di kiri awal teks, judul Perlu pengganti satu baris di laptop, dan langkah baca kosong memakai judul Baca SOP.
+- `p22b-kartu-faktur.spec.ts` dan `p15b-hrd-komunikasi.spec.ts` lulus 9/9 di Chromium 360, Chromium 1280, dan WebKit 360 pada build akhir. Posisi bilah kedua tab Faktur dibandingkan di laptop, tempat bilah sejajar dengan judul. Pada HP, teks panjang Cek harga membungkus dan area sentuh minimal 36 px. Spes P15b tetap utuh.
+- Ketiga skenario PO P13e lulus di masing-masing proyek. Tangkapan PO sebelum dan sesudah punya ukuran sama. Latar pembungkus mengikuti ralat putih. Posisi layar dan perilaku PO diperiksa lewat tes lama.
+- `p14b-nota-cek-harga.spec.ts` lulus 15 skenario dalam mode AI Contoh di tiga proyek. Tiga skenario mode Contoh mati dilewati sesuai setelannya. Typecheck, lint, unit, dan build Webpack lulus. Tangkapan atas memakai build ralat, termasuk kedua ukuran tab Perlu cek harga.

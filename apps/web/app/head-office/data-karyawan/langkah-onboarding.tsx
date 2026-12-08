@@ -56,7 +56,7 @@ export function LangkahOnboarding({ data, id, nama, outlet, segarkan }: {
         </div>
         <ol className="mt-2 divide-y border-t">
           {data.langkah.filter((l) => (l.langkah >= 5) === pengelola).map((l) => {
-            const nama = l.langkah === 3 ? "Baca SOP " + labelKelompok[data.kelompok].replace("Team ", "") : namaLangkah[l.langkah - 1];
+            const nama = l.langkah === 3 && l.total !== 0 ? "Baca SOP " + labelKelompok[data.kelompok].replace("Team ", "") : namaLangkah[l.langkah - 1];
             const tanpaDokumen = l.total === 0;
             return <li key={l.langkah} className={"grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 text-sm " + (selesai ? "py-2" : "min-h-14 py-3")}>
               {l.tuntas ? <span className="grid size-5 place-items-center rounded-full bg-success text-success-foreground">
