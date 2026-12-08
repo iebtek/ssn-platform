@@ -41,7 +41,7 @@ function periksaStabil(sebelum: Awaited<ReturnType<typeof ukuran>>, sesudah: Awa
 }
 
 for (const menu of layar) {
-  const keadaanUji = menu.rute === "faktur-pembelian" ? ["isi", "kosong", "po-lama"] as const : ["isi", "kosong"] as const;
+  const keadaanUji = menu.rute === "faktur-pembelian" ? ["isi", "kosong", "po-lama"] as const : ["isi", "kosong", "selesai"] as const;
   for (const keadaan of keadaanUji) {
     test(`BUG-11 · ${menu.judul} memuat → ${keadaan}`, async ({ page, browserName, viewport }) => {
       await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
@@ -50,7 +50,10 @@ for (const menu of layar) {
       const tahan = Promise.withResolvers<void>();
       await page.route("**/rest/v1/rpc/" + menu.rpc, async (route) => {
         await tahan.promise;
-        await route.fulfill({ json: keadaan === "po-lama" ? { ...menu.kosong, lebih_lama: 2 } : menu[keadaan] });
+        const hasil = keadaan === "po-lama" ? { ...menu.kosong, lebih_lama: 2 }
+          : keadaan === "selesai" ? { ...menu.isi, baris: menu.isi.baris.map((baris) => ({ ...baris, terakhir: tanggal })) }
+          : menu[keadaan];
+        await route.fulfill({ json: hasil });
       });
       try {
         await page.goto("/central-kitchen/" + menu.rute + "/");
@@ -60,7 +63,7 @@ for (const menu of layar) {
         await expect(kartu).toHaveAttribute("aria-busy", "true");
         await expect(tabel).toBeVisible();
         await page.evaluate(() => document.fonts.ready.then(() => undefined));
-        const banding = browserName === "chromium" && keadaan === "isi" ? process.env.BUG11_GAMBAR : undefined;
+        const banding = browserName === "chromium" ? process.env.BUG11_GAMBAR : undefined;
         async function gambar(tahap: string) {
           if (!banding) return;
           await mkdir(banding, { recursive: true });
@@ -68,13 +71,21 @@ for (const menu of layar) {
           await page.evaluate(() => window.scrollTo(0, 0));
         }
         const sebelum = await ukuran(pembungkus, tabel);
-        await gambar("memuat");
+        const aksi = kartu.locator(":scope > div > .row-start-4");
+        const tanpaAksi = menu.rute === "stok-opname" && keadaan !== "isi" ? await aksi.evaluate((slot) => {
+          const posisi = slot.style.display;
+          slot.style.display = "none";
+          const tinggi = slot.closest("[role=region]")!.getBoundingClientRect().height;
+          slot.style.display = posisi;
+          return tinggi;
+        }) : undefined;
+        if (keadaan === "isi") await gambar("memuat");
         tahan.resolve();
         await expect(kartu).not.toHaveAttribute("aria-busy", "true");
         await expect(kartu.getByRole("img")).toBeVisible();
         const sesudah = await ukuran(pembungkus, tabel);
-        await gambar("berisi");
-        if (keadaan !== "isi") {
+        if (keadaan !== "kosong") await gambar(keadaan === "isi" ? "berisi" : keadaan);
+        if (keadaan === "kosong" || keadaan === "po-lama") {
           await expect(kartu.getByRole("button", { name: "Buka atau tutup " + menu.judul })).toHaveCount(0);
           await expect(kartu.getByRole("button", { name: /Opname sekarang/ })).toHaveCount(0);
         }
@@ -82,7 +93,21 @@ for (const menu of layar) {
           await expect(kartu.getByText(/PO lebih dari 10 hari/)).toBeVisible();
           await expect(kartu.getByRole("link", { name: "Lihat", exact: true })).toHaveAttribute("href", /purchase-order/);
         }
-        periksaStabil(sebelum, sesudah);
+        if (tanpaAksi !== undefined) {
+          // Main tidak merender baris aksi jika tidak ada pekerjaan yang bisa dimulai.
+          await expect(aksi).toHaveCount(0);
+          expect(Math.abs(sesudah.tinggi - tanpaAksi), JSON.stringify({ tanpaAksi, sesudah })).toBeLessThanOrEqual(1);
+          expect(sesudah.atas).toBe(sebelum.atas);
+          expect(Math.abs((sebelum.daftar - sesudah.daftar) - (sebelum.tinggi - sesudah.tinggi))).toBeLessThanOrEqual(1);
+          if (keadaan === "selesai") {
+            await expect(kartu.getByText("100%", { exact: true })).toBeVisible();
+            const panah = kartu.getByRole("button", { name: "Buka atau tutup Opname hari ini" });
+            await panah.click();
+            await expect(kartu.getByRole(viewport!.width === 360 ? "listitem" : "row").filter({ hasText: "Bawang Uji" })).toBeVisible();
+          }
+        } else {
+          periksaStabil(sebelum, sesudah);
+        }
       } finally {
         tahan.resolve();
       }
@@ -91,7 +116,7 @@ for (const menu of layar) {
 }
 
 for (const isi of [false, true]) {
-  test(`BUG-11 · Data Karyawan menyediakan ruang saat ${isi ? "berisi" : "kosong"}`, async ({ page }) => {
+  test(`BUG-11 · Data Karyawan menyediakan ruang saat ${isi ? "berisi" : "kosong"}`, async ({ page, browserName, viewport }) => {
     const tahan = Promise.withResolvers<void>();
     await page.route("**/rest/v1/rpc/hrd_ringkasan_onboarding", async (r) => {
       await tahan.promise;
@@ -100,21 +125,69 @@ for (const isi of [false, true]) {
         kelompok: "head_office", mulai: tanggal + "T00:00:00Z", jumlah: 3, yang_ditunggu: "menunggu_hrd",
       }] : [] } });
     });
-    await page.route("**/rest/v1/rpc/hrd_perlu_pengganti", (r) => r.fulfill({ json: [] }));
+    await page.route("**/rest/v1/rpc/hrd_perlu_pengganti", (r) => r.fulfill({ json: isi ? [{
+      id: "UJI-02", nama: "Karyawan Contoh Lain", outlet_id: "HO", outlet_nama: "Head Office",
+      tanggal_keluar: tanggal, status: "Segera keluar",
+    }] : [] }));
     await page.route("**/rest/v1/rpc/hrd_daftar_karyawan", (r) => r.fulfill({ json: { karyawan: [], pengajuan: [], pengelola: [] } }));
     try {
       await page.goto("/head-office/data-karyawan/");
-      const kartu = page.getByRole("region", { name: "Onboarding berjalan", exact: true });
       const bertab = page.getByRole("region", { name: "Ringkasan karyawan", exact: true });
       const tabel = page.getByRole("table", { name: "Data Karyawan", exact: true });
-      await expect(kartu).toHaveAttribute("aria-busy", "true");
+      const menu = [
+        { nama: /Onboarding/, judul: "Onboarding berjalan" },
+        { nama: /Pengganti/i, judul: "Perlu pengganti" },
+      ];
+      for (const { nama } of menu) {
+        const tab = bertab.getByRole("tab", { name: nama });
+        await expect(tab).toHaveAttribute("aria-busy", "true");
+        await expect(tab.locator("[data-kerangka-jumlah]")).toBeVisible();
+        await expect(tab).not.toContainText("0");
+      }
       await expect(tabel).toBeVisible();
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
-      const sebelum = await ukuran(bertab, tabel);
+      async function gambarTab(tahap: string) {
+        const folder = browserName === "chromium" && isi ? process.env.BUG11_GAMBAR : undefined;
+        if (!folder) return;
+        await mkdir(folder, { recursive: true });
+        await bertab.screenshot({ path: `${folder}/data-karyawan-${viewport!.width}-tab-${tahap}.png`, animations: "disabled" });
+      }
+      const ukuranAwal = [];
+      for (const { nama, judul } of menu) {
+        await bertab.getByRole("tab", { name: nama }).click();
+        await expect(page.getByRole("region", { name: judul, exact: true })).toHaveAttribute("aria-busy", "true");
+        ukuranAwal.push(await ukuran(bertab, tabel));
+      }
+      await gambarTab("memuat");
       tahan.resolve();
-      await expect(kartu.getByRole("img")).toBeVisible();
-      const sesudah = await ukuran(bertab, tabel);
-      periksaStabil(sebelum, sesudah);
+      for (const [i, { nama, judul }] of menu.entries()) {
+        const tab = bertab.getByRole("tab", { name: nama });
+        await expect(tab).not.toHaveAttribute("aria-busy", "true");
+        await expect(tab.getByText(isi ? "1" : "0", { exact: true })).toBeVisible();
+        await expect(tab.locator("[data-kerangka-jumlah]")).toHaveCount(0);
+        await tab.click();
+        const kartu = page.getByRole("region", { name: judul, exact: true });
+        await expect(kartu.getByRole("img")).toBeVisible();
+        const sesudah = await ukuran(bertab, tabel);
+        if (judul === "Perlu pengganti" && isi) {
+          // Legenda outlet berasal dari data. Ukur tambahan tingginya tanpa mengubah tampilan P22c.
+          const legenda = kartu.getByText("Head Office 1", { exact: true });
+          await expect(legenda).toBeVisible();
+          const tinggiLegenda = await legenda.evaluate((el) => {
+            const kartu = el.closest("[role=region]")!;
+            const tinggi = kartu.getBoundingClientRect().height;
+            const semula = el.style.display;
+            el.style.display = "none";
+            const tanpaLegenda = kartu.getBoundingClientRect().height;
+            el.style.display = semula;
+            return tinggi - tanpaLegenda;
+          });
+          periksaStabil(ukuranAwal[i], { ...sesudah, tinggi: sesudah.tinggi - tinggiLegenda, daftar: sesudah.daftar - tinggiLegenda });
+        } else {
+          periksaStabil(ukuranAwal[i], sesudah);
+        }
+      }
+      await gambarTab("berisi");
     } finally {
       tahan.resolve();
     }

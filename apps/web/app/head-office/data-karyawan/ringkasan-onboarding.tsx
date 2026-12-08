@@ -76,8 +76,8 @@ export function RingkasanKaryawan({ onboarding, pengganti = [], jabatan, buka, s
   return <>
     <KartuRingkasBertab judul="Ringkasan karyawan" kunci="ssn:hrd:tab-ringkasan-karyawan"
       acuan={{ judul: namaTab.pengganti, keterangan: keteranganPengganti }} tabs={[
-      { id: "onboarding", label: namaTab.onboarding, singkat: "Onboarding", jumlah: berjalan.length, isi: kartuOnboarding },
-      { id: "pengganti", label: namaTab.pengganti, singkat: "Pengganti", jumlah: pengganti.length, isi: kartuPengganti },
+      { id: "onboarding", label: namaTab.onboarding, singkat: "Onboarding", jumlah: memuat ? undefined : berjalan.length, isi: kartuOnboarding },
+      { id: "pengganti", label: namaTab.pengganti, singkat: "Pengganti", jumlah: memuat ? undefined : pengganti.length, isi: kartuPengganti },
     ]} />
     {konfirmasi && <TandaiPengganti karyawan={konfirmasi} tutup={() => setKonfirmasi(undefined)} selesai={() => {
       setKonfirmasi(undefined); segarkan();

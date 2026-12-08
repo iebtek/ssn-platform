@@ -35,7 +35,7 @@ Kartu angka Beranda CK dan ringkasan layar Log Produksi **tidak** termasuk.
 10. **Daftar kedua**: judul kecil berikon lalu tabel bergaya sama, tanpa kotak kuning.
 11. **Kosong:** angka 0, bilah abu penuh, legenda tetap, tanpa kalimat. Bila perlu alasan, tulis di keterangan kecil di sebelah judul. Pengecualian Faktur: bila tidak ada PO dalam 10 hari terakhir tetapi masih ada PO lama yang perlu difakturkan, tampilkan tautan **Lihat** bersama catatan jumlah PO lama. Angka tetap 0 dan panah tidak tampil.
 12. **HP 360 px:** tiap baris berisi nama + status, keterangan, lalu aksi di kanan bawah (area sentuh minimal 36 px).
-13. **Saat memuat:** kartu tertutup tetap sama tinggi pada keadaan kerangka, kosong, dan berisi. Sediakan tempat panah dan aksi pada keadaan kosong tanpa membuat kontrolnya terlihat atau bisa dipilih. Rincian terbuka mengikuti tinggi isi seperti semula.
+13. **Saat memuat:** jaga tinggi kartu tertutup saat kerangka berganti menjadi data. Panah kosong menjaga ruangnya tanpa dapat dipilih. Kerangka aksi hanya tampil selama memuat jika slot aksi disiapkan. Jika data tiba tanpa aksi, gunakan tinggi alami kartu. Jumlah tab menampilkan kerangka selama data jumlah belum tersedia. Rincian terbuka mengikuti tinggi isi seperti semula.
 
 ## Cek sebelum siap uji
 Tangkapan 1280 px dan 360 px, tertutup dan dibuka, **berdampingan dengan halaman contoh**, dicantumkan di berkas QA. PM memeriksanya sebelum menyatakan siap uji.

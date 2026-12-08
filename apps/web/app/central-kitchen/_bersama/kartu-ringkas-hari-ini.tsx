@@ -90,9 +90,8 @@ export function KartuRingkasHariIni({
   const id = useId();
   const simpan = "ssn:kartu-ringkas:" + kunci;
   const bisaLipat = !diam && (!!children || !!memuat);
-  // Kondisi JSX false berarti slot tersedia, tetapi rincian atau aksinya belum ada.
+  // Kondisi JSX false berarti tempat panah tersedia, meski rincian sedang kosong.
   const adaTempatLipat = bisaLipat || children != null;
-  const adaTempatAksi = aksi != null;
   const catatanKepala = !bisaLipat && catatanKosong;
   const tersimpan = useSyncExternalStore(tanpaLangganan, () => {
     try {
@@ -191,8 +190,8 @@ export function KartuRingkasHariIni({
           <ChevronDown className={"size-[18px] transition-transform motion-reduce:transition-none" + (buka ? " rotate-180" : "")} />
         </Button>}
         {bisaLipat && <div id={id} hidden={!buka} className="col-span-full row-start-3 lg:row-start-2">{buka && (memuat ? <KerangkaIsi /> : children)}</div>}
-        {adaTempatAksi && <div className={"col-span-2 row-start-4 [&_button]:w-full lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:[&_button]:w-auto" + (aksiKhususLaptop ? " hidden lg:block" : "")}>{memuat || !aksi ? <span aria-hidden="true"
-          className={bayang + " h-9! rounded-md lg:h-8! lg:w-32" + (!aksi ? " invisible" : "")} /> : aksi}</div>}
+        {aksi && <div className={"col-span-2 row-start-4 [&_button]:w-full lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:[&_button]:w-auto" + (aksiKhususLaptop ? " hidden lg:block" : "")}>{memuat ? <span aria-hidden="true"
+          className={bayang + " h-9! rounded-md lg:h-8! lg:w-32"} /> : aksi}</div>}
       </div>
     </Card>
   );
