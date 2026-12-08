@@ -22,7 +22,7 @@ Terakhir diperbarui: 9 Des 2026 (PM#1).
 - **Wallet**: tes nyata kedua + persiapan Prod dikerjakan saat naik Prod (backlog).
 - **Rilis v1.0 Prod**: terkunci `PROD_AKTIF=false` sampai v1.2 dicek; buka kunci sebelum impor data; sisa langkah di arsip baris "Rilis v1.0".
 - **P21j** runner VPS: blocked, mesin tambahan menunggu (backlog).
-- **BUG-9** popup Atur dokumen: backlog.
+- **BUG-9** popup Atur dokumen: dihapus Owner 9 Des (modul Dokumen akan di-revamp).
 - **Graphify**: batal (Owner 9 Des 3 A), diganti P25.
 
 ## Tindak lanjut terbuka
