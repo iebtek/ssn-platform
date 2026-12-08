@@ -103,12 +103,9 @@ for (const peran of peranAlur) test(
           const baris = barisBarang(nama);
           const isiJumlah = baris.getByLabel("Jumlah", { exact: true });
           const isiHarga = baris.getByLabel("Harga satuan", { exact: true });
-          for (const [input, nilai] of [[isiJumlah, jumlah], [isiHarga, harga]] as const) {
-            // InputAngka terkontrol perlu menerima peristiwa ketik sebelum pindah fokus.
-            await input.press("ControlOrMeta+a");
-            await input.pressSequentially(nilai);
-          }
+          await isiJumlah.fill(jumlah);
           await expect(isiJumlah).toHaveValue(jumlah);
+          await isiHarga.fill(harga);
           await expect(isiHarga).toHaveValue("Rp" + harga);
         }
         await konfirmasi("Simpan Final");

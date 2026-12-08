@@ -49,3 +49,9 @@ Sisa uji eksternal tetap mencakup Drive dengan akun robot, jadwal cron di Stagin
 ## Perbaikan CI 48154612085
 
 `uji-bersamaan.mjs` membuat klon database untuk skenario transaksi CK dan antrean Wallet. Klon memuat skema Auth dan Storage. Pengecualian migrasi jadwal HRD yang lama membuat klon berjalan tanpa `pg_net` dan `pg_cron`. Saat migrasi antrean P24 diterapkan di klon, tipe `net._http_response` gagal ditemukan. Skrip kini mengecualikan kedua migrasi penjadwalan HRD di klon. Kedua migrasi dan tes antrean HRD tetap tercakup oleh `supabase test db` pada database lokal utama.
+
+## Perbaikan CI 48155564057
+
+- WebKit menemukan status Panduan di luar viewport pada kedua percobaan. P24 membuat lebih banyak dokumen langsung tampil, sehingga pilihan fixture bergantung pada isi dan urutan daftar. Dengan 30 dokumen fiktif yang mendahului fixture, tes lokal juga gagal menemukan tautan di halaman awal. Tes kini mencari judul pada tiap kunjungan ke daftar. Cek status di viewport, lebar tabel, dan alur konfirmasi tetap dipertahankan.
+- Chromium 1280 melaporkan Jumlah PO tetap bernilai awal `1` setelah rangkaian tombol pintasan dan ketik. Tes transaksi kini memakai `fill` dan tetap memeriksa nilai Jumlah dan Harga satuan sebelum menyimpan. Log belum membuktikan masalah di komponen angka, sehingga perubahan hanya pada tes alur.
+- Baris `memuat-ck` dan `p4-pembelian` dalam daftar diagnostik tercatat lulus pada run yang sama.

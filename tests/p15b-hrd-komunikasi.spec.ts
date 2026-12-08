@@ -237,6 +237,8 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     await hrd.getByRole("searchbox", { name: "Cari judul" }).fill(kode);
     await karyawan.goto(outlet + "panduan/");
     await expect(karyawan.getByRole("heading", { name: "Panduan", exact: true })).toBeVisible();
+    const cariPanduan = karyawan.getByRole("searchbox", { name: "Cari judul atau isi" });
+    await cariPanduan.fill(judul);
     await expect(karyawan.getByRole("link", { name: new RegExp(judul) })).toBeVisible();
     await baris.getByRole("button", { name: "Atur " + judul, exact: true }).click();
     const atur = hrd.getByRole("dialog", { name: judul });
@@ -251,6 +253,7 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     await bandingP22(karyawan, info, "b-beranda");
     await buktiP24(karyawan, "beranda");
     await karyawan.goto(outlet + "panduan/");
+    await cariPanduan.fill(judul);
     const bacaan = karyawan.getByRole("link", { name: new RegExp(judul) });
     const tabelPanduan = karyawan.getByRole("table", { name: "Panduan" });
     await expect(tabelPanduan.getByRole("row").filter({ has: bacaan })
@@ -273,6 +276,7 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     await paham.click();
     await expect(karyawan.getByRole("status").filter({ hasText: "Konfirmasi tercatat" })).toBeVisible();
     await karyawan.getByRole("link", { name: "Kembali ke Panduan" }).click();
+    await cariPanduan.fill(judul);
     await expect(tabelPanduan.getByRole("row").filter({ has: bacaan })
       .getByText("Sudah konfirmasi", { exact: true })).toBeInViewport();
     await bacaan.click();
@@ -389,6 +393,7 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
       commit;`);
     await karyawan.emulateMedia({ media: "screen" });
     await karyawan.goto(outlet + "panduan/");
+    await cariPanduan.fill(sop);
     const sopBelum = karyawan.getByRole("link", { name: new RegExp(sop) });
     await expect(karyawan.getByRole("row").filter({ has: sopBelum })).toContainText("Belum konfirmasi");
     await sopBelum.click();

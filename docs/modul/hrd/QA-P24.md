@@ -54,3 +54,7 @@ Drive sungguhan dengan akun robot, lingkungan Staging, iPhone fisik dan pencetak
 Skrip `node scripts/ck/uji-bersamaan.mjs supabase_db_ssn-ck-jalur-1` lulus di jalur lokal. Dua Faktur serentak mengubah saldo dari 70 ke 75. Skenario Wallet tiruan tetap lulus untuk klaim tunggal, pemulihan setelah respons putus, dan batas percobaan ulang 429/500.
 
 SQL penuh lulus dengan 1.991 asersi. Typecheck, lint, unit, dan build juga lulus.
+
+## Regresi browser CI 48155564057
+
+Panduan P15b lulus 3/3 di WebKit 360 pada database lokal yang ditambah 30 dokumen fiktif. Alur PO sampai penjualan P11l lulus 3/3 di Chromium 1280 dengan mode nota contoh. Typecheck, lint, unit, dan build lulus. Rangkaian keyboard yang gagal di CI belum terbukti sebagai bug aplikasi.
