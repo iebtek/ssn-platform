@@ -191,8 +191,15 @@ insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web,email,t
 select 'P21K-belum-'||nama,'03','Contoh '||nama,'Staff',nama<>'finance-cabut','p21k-belum-'||nama||chr(64)||'example.test',
   (now() at time zone 'Asia/Jakarta')::date
 from unnest(array['hrd','manager','finance','finance-cabut']) nama;
+insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,email,tanggal_keluar)
+values('P21K-arsip-finance','03','Contoh Arsip Finance','Staff','p21k-belum-finance'||chr(64)||'example.test',
+  (now() at time zone 'Asia/Jakarta')::date-10);
 select is(periksa_token(jsonb_build_object('user_id',pg_temp.uid('belum-finance'),'claims','{}'::jsonb))->'claims',
-  '{}'::jsonb,'Refresh Finance tanpa tautan masih aktif pada hari keluar');
+  '{}'::jsonb,'Refresh Finance tanpa tautan masih aktif pada hari keluar meski ada arsip Gmail sama');
+set local role authenticated;
+select pg_temp.aktor('belum-finance');
+select is(peran_saya(),'finance'::public.peran,'Sesi Finance tanpa tautan tetap aktif bila Gmail juga dipakai baris aktif');
+reset role;
 update hrd.karyawan set tanggal_keluar=tanggal_keluar-1 where id like 'P21K-belum-%';
 select results_eq($$select nama,periksa_token(jsonb_build_object('user_id',pg_temp.uid('belum-'||nama),'claims','{}'::jsonb))#>>'{error,message}'
   from unnest(array['finance','hrd','manager']) nama$$,
@@ -224,18 +231,22 @@ select is(periksa_token(jsonb_build_object('user_id',pg_temp.uid('belum-finance-
 -- Jejak Cabut akses lama, termasuk undangan yang kemudian dipakai karyawan lain.
 insert into public.undangan(alamat,peran)
 select 'p21k-lama-'||nama||chr(64)||'example.test',peran::public.peran
-from (values ('crew','crew'),('manager','manager'),('bersama','finance'),('tanpa-tautan','manager'),('tanpa-undangan','crew')) x(nama,peran);
+from (values ('crew','crew'),('manager','manager'),('bersama','crew'),('arsip','crew'),('tanpa-tautan','manager'),('tanpa-undangan','crew')) x(nama,peran);
 insert into auth.users(id,email,raw_app_meta_data)
 select pg_temp.uid('lama-'||nama),'p21k-lama-'||nama||chr(64)||'example.test','{"provider":"google"}'
-from unnest(array['crew','manager','bersama','tanpa-tautan','tanpa-undangan']) nama;
+from unnest(array['crew','manager','bersama','arsip','tanpa-tautan','tanpa-undangan']) nama;
 update public.undangan set aktif=false where alamat like 'p21k-lama-%';
 insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web,email)
 select 'P21K-lama-'||nama,case when nama in ('crew','manager') then pg_temp.uid('lama-'||nama) end,'03','Contoh Lama '||nama,'Staff',false,
   'p21k-lama-'||nama||chr(64)||'example.test'
-from unnest(array['crew','manager','bersama','tanpa-tautan','tanpa-undangan']) nama;
-insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web,email)
+from unnest(array['crew','manager','bersama','arsip','tanpa-tautan','tanpa-undangan']) nama;
+insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web,email,tanggal_keluar)
 values('P21K-pemakai-lain',pg_temp.uid('lama-bersama'),'03','Contoh Pemakai','Staff',true,
-  'p21k-alamat-lain'||chr(64)||'example.test');
+  'p21k-alamat-lain'||chr(64)||'example.test',(now() at time zone 'Asia/Jakarta')::date-10);
+insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,email,tanggal_keluar)
+values('P21K-duplikat-arsip','03','Contoh Arsip Crew','Staff','p21k-lama-arsip'||chr(64)||'example.test',
+  (now() at time zone 'Asia/Jakarta')::date-10),
+  ('P21K-duplikat-manager','03','Contoh Duplikat Manager','Staff','p21k-lama-tanpa-tautan'||chr(64)||'example.test',null);
 insert into hrd.karyawan_riwayat(karyawan_id,aksi,sebelum,sesudah)
 select k.id,'cabut',hrd.proyeksi(k,false) || '{"tampil_di_web":true}',
   case k.id when 'P21K-lama-crew' then hrd.proyeksi(k,false)-'peran'
@@ -249,32 +260,34 @@ select throws_ok($$select hrd_akses_karyawan('{"id":"P21K-lama-crew","aksi":"akt
   'P0001','Karyawan belum resign.','Akses lama memerlukan Resign sebelum Aktifkan kembali');
 select lives_ok($$select hrd_akses_karyawan(jsonb_build_object('id',id,'aksi','resign','jenis_resign','baik-baik',
   'tanggal_keluar',(now() at time zone 'Asia/Jakarta')::date))
-  from unnest(array['P21K-lama-crew','P21K-lama-manager','P21K-lama-bersama','P21K-lama-tanpa-tautan','P21K-lama-tanpa-undangan']) id$$,
+  from unnest(array['P21K-lama-crew','P21K-lama-manager','P21K-lama-bersama','P21K-lama-arsip','P21K-lama-tanpa-tautan','P21K-lama-tanpa-undangan']) id$$,
   'Karyawan dengan riwayat cabut lama dapat dijadwalkan resign');
 select lives_ok($$select hrd_akses_karyawan(jsonb_build_object('id',id,'aksi','aktifkan_kembali','alasan','Kembali bekerja'))
   from unnest(array['P21K-lama-crew','P21K-lama-manager']) id$$,
   'HRD dapat memulihkan Crew dan Manager yang tertaut');
+select lives_ok($$select hrd_akses_karyawan('{"id":"P21K-lama-arsip","aksi":"aktifkan_kembali","alasan":"Kembali bekerja"}')$$,
+  'Arsip dengan Gmail sama tidak menghalangi pemulihan undangan Crew');
 select throws_ok($$select hrd_akses_karyawan('{"id":"P21K-lama-bersama","aksi":"aktifkan_kembali","alasan":"Kembali bekerja"}')$$,
   'P0001','Undangan dipakai atau cocok dengan data karyawan lain.',
-  'Pemulihan ditolak ketika undangan dipakai karyawan lain');
+  'Pemulihan ditolak ketika undangan masih tertaut ke karyawan lain yang sudah resign');
 select lives_ok($$select hrd_akses_karyawan('{"id":"P21K-lama-tanpa-tautan","aksi":"aktifkan_kembali","alasan":"Kembali bekerja"}')$$,
-  'Status kerja pengelola tanpa tautan bisa kembali aktif meski undangannya dimatikan secara terpisah');
+  'Peran pengelola diperiksa sebelum menolak Gmail yang juga cocok dengan karyawan lain');
 select lives_ok($$select hrd_akses_karyawan('{"id":"P21K-lama-tanpa-undangan","aksi":"aktifkan_kembali","alasan":"Kembali bekerja"}')$$,
   'Status kerja Crew dapat dipulihkan jika saat Cabut akses belum ada undangan');
 reset role;
 select results_eq($$select k.id,k.tampil_di_web,u.aktif,u.peran::text from hrd.karyawan k
   join public.undangan u on u.alamat=k.email where k.id like 'P21K-lama-%' order by k.id$$,
-  $$values ('P21K-lama-bersama',false,false,'finance'),('P21K-lama-crew',true,true,'crew'),('P21K-lama-manager',true,true,'manager'),('P21K-lama-tanpa-tautan',false,false,'manager'),('P21K-lama-tanpa-undangan',false,false,'crew')$$,
+  $$values ('P21K-lama-arsip',true,true,'crew'),('P21K-lama-bersama',false,false,'crew'),('P21K-lama-crew',true,true,'crew'),('P21K-lama-manager',true,true,'manager'),('P21K-lama-tanpa-tautan',false,false,'manager'),('P21K-lama-tanpa-undangan',false,false,'crew')$$,
   'Tampil di Web dan undangan pulih hanya pada karyawan yang berhak dengan peran semula');
 select results_eq($$select nama,periksa_token(jsonb_build_object('user_id',pg_temp.uid('lama-'||nama),'claims','{}'::jsonb))->'claims'
-  from unnest(array['crew','manager']) nama$$,$$values ('crew','{}'::jsonb),('manager','{}'::jsonb)$$,
+  from unnest(array['crew','manager','arsip']) nama$$,$$values ('crew','{}'::jsonb),('manager','{}'::jsonb),('arsip','{}'::jsonb)$$,
   'Akun lama yang dipulihkan dapat masuk dengan identitas yang sama');
 select is(periksa_token(jsonb_build_object('user_id',pg_temp.uid('lama-tanpa-tautan'),'claims','{}'::jsonb))#>>'{error,message}',
   'AKSES_DICABUT','Jejak cabut pada pengelola tanpa tautan tidak menghidupkan undangan yang dimatikan terpisah');
 select ok((select tanggal_keluar is not null from hrd.karyawan where id='P21K-lama-bersama'),
   'Kegagalan pemulihan tidak mengosongkan tanggal keluar');
 select is((select count(*) from hrd.karyawan_riwayat
-  where karyawan_id like 'P21K-lama-%' and sesudah->>'pulihkan_cabut_lama'='true'),2::bigint,
+  where karyawan_id like 'P21K-lama-%' and sesudah->>'pulihkan_cabut_lama'='true'),3::bigint,
   'Pemulihan undangan lama tercatat di Riwayat');
 
 -- Arsip ganda dengan Gmail sama tidak mengalahkan tautan profil seorang Owner.
@@ -287,20 +300,33 @@ set local role authenticated;
 select pg_temp.aktor('owner');
 select is(peran_saya(),'owner'::public.peran,'Sesi Owner tertaut mengikuti baris yang tertaut');
 reset role;
-delete from hrd.karyawan where id='P21K-owner-arsip';
-
--- Jaga Owner terakhir, termasuk undangan yang tidak memiliki profil atau akun_id.
+-- Uji Owner tanpa tautan dengan baris kerja dan arsip sekaligus.
 update hrd.karyawan set akun_id=null where id='P21B-owner';
+select is(periksa_token(jsonb_build_object('user_id',pg_temp.uid('owner'),'claims','{}'::jsonb))->'claims',
+  '{}'::jsonb,'Baris aktif lewat Gmail menjaga refresh Owner tanpa tautan walau ada arsip');
 set local role authenticated;
 select pg_temp.aktor('owner');
+select is(peran_saya(),'owner'::public.peran,'Baris aktif lewat Gmail menjaga peran Owner tanpa tautan');
 select throws_ok($$select hrd_akses_karyawan(jsonb_build_object('id','P21B-owner','aksi','resign',
   'tanggal_keluar',(now() at time zone 'Asia/Jakarta')::date,'jenis_resign','baik-baik'))$$,
   'P0001','Owner terakhir tidak dapat di-resign.','Gmail Owner terakhir tetap dilindungi bila akun_id kosong');
 reset role;
+insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,email)
+values('P21K-owner-aktif-lain','03','Contoh Baris Aktif Owner','Staff','p21b-owner'||chr(64)||'example.test');
+set local role authenticated;
+select pg_temp.aktor('owner');
+select lives_ok($$select hrd_akses_karyawan(jsonb_build_object('id','P21K-owner-aktif-lain','aksi','resign',
+  'tanggal_keluar',(now() at time zone 'Asia/Jakarta')::date,'jenis_resign','baik-baik'))$$,
+  'Resign satu baris tidak menghilangkan Owner bila baris aktif lain menjaga akun yang sama');
+reset role;
+update hrd.karyawan set tanggal_keluar=(now() at time zone 'Asia/Jakarta')::date-1 where id='P21K-owner-aktif-lain';
 insert into public.undangan(alamat,peran) values('p21k-owner-cadangan'||chr(64)||'example.test','owner');
 insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,email,tanggal_keluar)
 values('P21K-owner-cadangan','03','Contoh Owner Cadangan','Staff','p21k-owner-cadangan'||chr(64)||'example.test',
   (now() at time zone 'Asia/Jakarta')::date+1);
+insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,email,tanggal_keluar)
+values('P21K-arsip-cadangan','03','Contoh Arsip Cadangan','Staff','p21k-owner-cadangan'||chr(64)||'example.test',
+  (now() at time zone 'Asia/Jakarta')::date-10);
 set local role authenticated;
 select pg_temp.aktor('owner');
 select throws_ok($$select hrd_akses_karyawan(jsonb_build_object('id','P21B-owner','aksi','resign',

@@ -52,3 +52,11 @@ Log WebKit 3/3 berhenti sebelum Playwright berjalan. Supabase CLI masih mengundu
 Pembungkus jalur membaca versi image dari Supabase CLI yang terpasang. Image yang sudah tersedia dipakai langsung. Jika belum tersedia, Docker mengunduhnya sebelum waktu pemeriksaan endpoint dimulai, dengan satu kesempatan ulang bila unduhan gagal. Batas pemeriksaan endpoint, pemeriksaan fungsi, dan syarat laporan CI tetap berlaku.
 
 Di jalur 3, 11 tes skrip lulus, termasuk simulasi image tersedia, unduhan ulang, dan dua kegagalan unduhan. Typecheck, lint, unit, serta build lulus. WebKit 360 menjalankan P14b, P15b, dan P21b dengan Edge contoh: 9 lulus dan 1 dilewati karena skenarionya memakai mode tanpa Edge contoh. Kedua fungsi menerima permintaan, dan `unzip -tq` memvalidasi laporan ZIP. Integrasi lokal memakai image yang sudah tersedia; unduhan pada runner GitHub yang masih kosong belum diverifikasi.
+
+## Tambahan butir 12–13
+
+Sebelum revisi, tes membuktikan Owner dan Finance tanpa tautan kehilangan peran meski masih ada baris aktif dengan Gmail yang sama. Tes pemulihan juga gagal karena arsip tanpa tautan dan karena konflik Gmail diperiksa sebelum kelayakan peran undangan.
+
+Setelah migrasi, 1.934 pemeriksaan SQL lulus di 47 berkas. Tes mencakup akses hari-H, penutupan setelah semua baris keluar, pemulihan, dan Owner cadangan dengan arsip ber-Gmail sama. Putaran terarah P21b mengulang 90 asersi setelah memperkuat fixture pemilik undangan yang sudah resign tetapi tetap tertaut. Arsip itu tetap memblokir pemulihan pihak lain. Akun yang peran undangannya tidak memenuhi syarat bisa memulihkan status kerja tanpa mengaktifkan undangannya.
+
+Typecheck, lint, unit, build, dan 14 tes browser HRD di Chromium 360/1280 lulus di jalur 3. Peninjau kedua memeriksa prioritas pencocokan profil, aturan Owner terakhir, dan pemeriksaan kepemilikan undangan. Revisi ini tidak mengubah kewenangan pemulihan non-Crew, dan belum diverifikasi di CI atau Staging.
