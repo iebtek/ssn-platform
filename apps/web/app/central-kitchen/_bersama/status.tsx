@@ -9,6 +9,11 @@ const merah = "bg-destructive/10 text-[color-mix(in_srgb,var(--destructive)_65%,
 const status = {
   Draf: [Pencil, netral],
   Menunggu: [Clock, kuning],
+  "Lewat 5 hari": [TriangleAlert, merah],
+  "Menunggu HRD": [Clock, kuning],
+  "Menunggu karyawan": [Clock, biru],
+  "Segera keluar": [Clock, kuning],
+  "Sudah keluar": [Ban, netral],
   Diproses: [RotateCw, biru],
   Direncanakan: [Clock, netral],
   Berjalan: [Flame, biru],
@@ -38,12 +43,12 @@ const waktuWIB = new Intl.DateTimeFormat("id-ID", {
   hour: "2-digit", minute: "2-digit", hourCycle: "h23",
 });
 
-export function Status({ nilai }: { nilai: string }) {
+export function Status({ nilai, rincian }: { nilai: string; rincian?: string }) {
   const [Ikon, warna] = status[nilai as keyof typeof status] ?? [CircleMinus, netral];
   return (
     <span className={"inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium " + warna}>
       <Ikon aria-hidden="true" className="size-3 shrink-0" />
-      {nilai}
+      {nilai}{rincian && " · " + rincian}
     </span>
   );
 }
