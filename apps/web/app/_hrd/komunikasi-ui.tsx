@@ -91,21 +91,23 @@ export function LampiranPrivat({ bucket, berkas, nama, gambar }: {
   return <img src={tautan.alamat} alt={nama} className="h-auto max-w-full rounded-md" />;
 }
 
-export function IsiDokumen({ isi }: { isi: readonly BlokDokumen[] }) {
+export function IsiDokumen({ isi, tampilkanTeks = (teks) => teks }: {
+  isi: readonly BlokDokumen[]; tampilkanTeks?: (teks: string) => ReactNode;
+}) {
   return isi.map((blok, index) => {
     if (blok.jenis === "judul") {
       const Judul = blok.tingkat === 1 ? "h2" : blok.tingkat === 2 ? "h3" : "h4";
-      return <Judul className="font-semibold" key={index}>{blok.teks}</Judul>;
+      return <Judul className="font-semibold" key={index}>{tampilkanTeks(blok.teks)}</Judul>;
     }
     if (blok.jenis === "daftar") return <ul className="list-disc space-y-1 pl-5" key={index}>
-      {blok.butir.map((butir,i) => <li key={i}>{butir}</li>)}
+      {blok.butir.map((butir,i) => <li key={i}>{tampilkanTeks(butir)}</li>)}
     </ul>;
     if (blok.jenis === "tabel") return <div key={index} role="region" aria-label="Tabel dalam dokumen" tabIndex={0} className="overflow-x-auto">
       <table className="w-full border-collapse bg-card"><tbody>
-        {blok.baris.map((baris,i) => <tr key={i}>{baris.map((sel,j) => <td className="border p-2" key={j}>{sel}</td>)}</tr>)}
+        {blok.baris.map((baris,i) => <tr key={i}>{baris.map((sel,j) => <td className="border p-2" key={j}>{tampilkanTeks(sel)}</td>)}</tr>)}
       </tbody></table>
     </div>;
     if (blok.jenis === "gambar") return <LampiranPrivat key={index} bucket="hrd-dokumen" berkas={blok.berkas} nama={blok.alt} gambar />;
-    return <p className="whitespace-pre-wrap wrap-break-word" key={index}>{blok.teks}</p>;
+    return <p className="whitespace-pre-wrap wrap-break-word" key={index}>{tampilkanTeks(blok.teks)}</p>;
   });
 }

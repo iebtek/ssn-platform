@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { isiTemplateSPK, penerimaBroadcast, statusBroadcast } from "./komunikasi";
+import { isiTemplateSPK, kolomSPKTidakDikenal, tanggalIsiSPK, penerimaBroadcast, statusBroadcast } from "./komunikasi";
 import { konversiDocs } from "./blok-docs";
 
 test("Broadcast mengambil snapshot sasaran aktif dan menghitung status tiga keadaan", () => {
@@ -42,16 +42,22 @@ test("Konversi Docs hanya menghasilkan blok data yang dikenal, termasuk gambar p
   ]);
 });
 
-test("Template SPK mengisi lima kolom tanpa mengubah path gambar", () => {
+test("Template SPK mengisi sepuluh kolom tanpa mengubah path gambar", () => {
   expect(isiTemplateSPK([
     { jenis: "judul", tingkat: 1, teks: "{{nama}} · {{id}}" },
     { jenis: "daftar", butir: ["{{jabatan}}", "{{outlet}}"] },
-    { jenis: "tabel", baris: [["{{tgl_mulai}}"]] },
+    { jenis: "tabel", baris: [["{{tgl_mulai}}", "{{no_ktp}}", "{{tempat_lahir}}", "{{tanggal_lahir}}", "{{alamat}}", "{{tgl_surat}}", "{{Nama}}"]] },
     { jenis: "gambar", berkas: "spk/ttd.png", alt: "HRD" },
-  ], { nama: "Karyawan Uji", id: "3-01", jabatan: "Staff", outlet: "Kaliombo", tgl_mulai: "2026-12-04" })).toEqual([
+  ], { nama: "Karyawan Uji", id: "3-01", jabatan: "Staff", outlet: "Kaliombo", tgl_mulai: tanggalIsiSPK("2026-12-04"),
+    no_ktp: "KTP contoh", tempat_lahir: "Kota Uji", tanggal_lahir: "1 Jan 2000", alamat: "Alamat Uji", tgl_surat: "9 Des 2026" })).toEqual([
     { jenis: "judul", tingkat: 1, teks: "Karyawan Uji · 3-01" },
     { jenis: "daftar", butir: ["Staff", "Kaliombo"] },
-    { jenis: "tabel", baris: [["2026-12-04"]] },
+    { jenis: "tabel", baris: [["4 Des 2026", "KTP contoh", "Kota Uji", "1 Jan 2000", "Alamat Uji", "9 Des 2026", "{{Nama}}"]] },
     { jenis: "gambar", berkas: "spk/ttd.png", alt: "HRD" },
   ]);
+});
+
+
+test("Kolom tidak dikenal dipertahankan dan dilaporkan satu kali", () => {
+  expect(kolomSPKTidakDikenal([{ jenis: "paragraf", teks: "{{nama}} {{Nama}} {{Nama}}" }])).toEqual(["Nama"]);
 });

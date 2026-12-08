@@ -4,7 +4,6 @@ const drive = "https://www.googleapis.com/drive/v3/files";
 const oauth = "https://oauth2.googleapis.com/token";
 const folderMime = "application/vnd.google-apps.folder";
 const dokumenMime = "application/vnd.google-apps.document";
-const kategori = new Set(["Peraturan SN", "SOP Outlet", "SOP CK", "SOP HO", "Panduan aplikasi", "Template"]);
 
 const b64url = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
@@ -32,31 +31,86 @@ export async function tokenGoogle(json: string) {
   return access_token;
 }
 
-export async function* dokumenDiFolder(akar: string, token: string) {
-  const headers = { Authorization: "Bearer " + token };
-  async function* berkas(induk: string, mime: string) {
-    if (!/^[a-zA-Z0-9_-]+$/.test(induk)) throw new Error("ID folder Drive tidak valid.");
-    let pageToken: string | undefined;
-    do {
-      const query = new URLSearchParams({ q: "'" + induk + "' in parents and trashed = false and mimeType = '" + mime + "'",
-        fields: "nextPageToken,files(id,name)", supportsAllDrives: "true", includeItemsFromAllDrives: "true", pageSize: "100" });
-      if (pageToken) query.set("pageToken", pageToken);
-      const hasil = await fetch(drive + "?" + query, { headers, signal: AbortSignal.timeout(15_000) });
-      if (!hasil.ok) throw new Error("Folder Drive belum bisa dibaca.");
-      const data = await hasil.json() as { files?: { id: string; name: string }[]; nextPageToken?: string };
-      yield* data.files ?? [];
-      pageToken = data.nextPageToken;
-    } while (pageToken);
-  }
+export class SumberDiSampah extends Error {}
 
-  for await (const folder of berkas(akar, folderMime)) {
-    if (!kategori.has(folder.name)) continue;
-    for await (const file of berkas(folder.id, dokumenMime)) {
-      const respons = await fetch("https://docs.googleapis.com/v1/documents/" + encodeURIComponent(file.id) + "?includeTabsContent=true",
-        { headers, signal: AbortSignal.timeout(15_000) });
-      if (!respons.ok) throw new Error("Google Docs belum bisa dibaca.");
-      const dokumen: DokumenDocs = await respons.json();
-      yield { id: file.id, nama: file.name, kategori: folder.name, dokumen };
+export type BerkasDrive = { id: string; name: string; mimeType: string; parents?: string[]; trashed?: boolean };
+
+export function idLinkGoogle(link: string, template: boolean) {
+  const url = new URL(link);
+  const pola = template ? /^\/document\/d\/([\w-]+)(?:\/|$)/ : /^\/drive\/(?:u\/\d+\/)?folders\/([\w-]+)(?:\/|$)/;
+  const id = url.pathname.match(pola)?.[1];
+  if (url.protocol !== "https:" || url.username || url.password || url.port ||
+    url.hostname !== (template ? "docs.google.com" : "drive.google.com") || !id) {
+    throw new Error(template ? "Masukkan link satu dokumen Google Docs." : "Link bukan folder Google Drive.");
+  }
+  return id;
+}
+
+export function sumberGoogle(token: string, batas: AbortSignal, minta = fetch) {
+  const headers = { Authorization: "Bearer " + token };
+  async function baca<T>(url: string): Promise<T> {
+    const hasil = await minta(url, { headers, signal: AbortSignal.any([batas, AbortSignal.timeout(12_000)]) });
+    if (hasil.status === 403) throw new Error("Bagikan sumber ke akun robot sebagai Pelihat.");
+    if (hasil.status === 404) throw new Error("Sumber Drive tidak ditemukan atau belum dibagikan.");
+    if (!hasil.ok) throw new Error("Drive belum bisa dibaca. Coba lagi.");
+    return hasil.json();
+  }
+  const metadata = (id: string) => baca<BerkasDrive>(drive + "/" + encodeURIComponent(id) +
+    "?fields=id,name,mimeType,parents,trashed&supportsAllDrives=true");
+  async function* anak(id: string) {
+    if (!/^[\w-]+$/.test(id)) throw new Error("ID folder Drive tidak valid.");
+    const query = new URLSearchParams({ q: "'" + id + "' in parents and trashed = false",
+      fields: "nextPageToken,incompleteSearch,files(id,name,mimeType,parents)", supportsAllDrives: "true",
+      includeItemsFromAllDrives: "true", pageSize: "100" });
+    for (;;) {
+      const daftar = await baca<{ files?: BerkasDrive[]; nextPageToken?: string; incompleteSearch?: boolean }>(drive + "?" + query);
+      if (daftar.incompleteSearch) throw new Error("Daftar Drive belum lengkap. Coba lagi.");
+      yield* daftar.files ?? [];
+      if (!daftar.nextPageToken) break;
+      query.set("pageToken", daftar.nextPageToken);
     }
   }
+  async function sumber(id: string, template: boolean) {
+    const file = await metadata(id);
+    if (file.trashed) throw new SumberDiSampah("Sumber Drive sudah dipindah ke sampah.");
+    if (file.mimeType !== (template ? dokumenMime : folderMime)) {
+      throw new Error(template ? "Link bukan dokumen Google Docs." : "Link bukan folder Google Drive.");
+    }
+    return file;
+  }
+  async function daftar(file: BerkasDrive, template: boolean) {
+    const dokumen = template ? [file] : [];
+    let dilewati = 0;
+    async function telusuri(id: string, lapis: number) {
+      for await (const item of anak(id)) {
+        if (item.mimeType === folderMime) {
+          if (lapis < 4) await telusuri(item.id, lapis + 1);
+        } else if (item.mimeType === dokumenMime) {
+          dokumen.push(item);
+          if (dokumen.length > 200) throw new Error("Maksimal 200 Google Docs per kategori. Pisahkan folder ini.");
+        } else dilewati++;
+      }
+    }
+    if (!template) await telusuri(file.id, 0);
+    return { dokumen, dilewati };
+  }
+  async function induk(file: BerkasDrive) {
+    const ids = new Set<string>();
+    const antre = [...file.parents ?? []];
+    while (antre.length) {
+      const id = antre.shift()!;
+      if (ids.has(id)) continue;
+      ids.add(id);
+      try {
+        const parent = await metadata(id);
+        antre.push(...parent.parents ?? []);
+      } catch (e) {
+        // Folder dapat dibagikan langsung walau induknya tidak dapat dibaca.
+        if (!(e instanceof Error) || !/Pelihat|tidak ditemukan/.test(e.message)) throw e;
+      }
+    }
+    return ids;
+  }
+  return { sumber, daftar, induk, anak, dokumen: (id: string) => baca<DokumenDocs>(
+    "https://docs.googleapis.com/v1/documents/" + encodeURIComponent(id) + "?includeTabsContent=true") };
 }

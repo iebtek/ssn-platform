@@ -73,6 +73,14 @@ async function gulir(page: Page) {
   await isi.evaluate((el) => { el.scrollTop = el.scrollHeight; });
 }
 
+async function buktiP24(page: Page, nama: string) {
+  const folder = process.env.P24_BUKTI;
+  if (!folder) return;
+  await mkdir(folder, { recursive: true });
+  await page.screenshot({ path: folder + "/" + nama + "-" + page.viewportSize()?.width + ".png",
+    animations: "disabled", style: "[data-sonner-toaster] { visibility: hidden }" });
+}
+
 function simpanContoh(drive: string, judul: string, kategori: string, paragraf: string[], outletId = "") {
   sql(`select public.hrd_simpan_sinkron_dokumen(${literal(JSON.stringify({
     drive_id: drive, judul, kategori, isi: paragraf.map((teks) => ({ jenis: "paragraf", teks })),
@@ -184,7 +192,8 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     await expect(karyawan).toHaveURL(/\/outlet\/$/);
     const pengelola = await manager.newPage();
     await pengelola.goto(dokumen);
-    await expect(pengelola.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
+    await expect(pengelola.getByRole("heading", { name: "Dokumen", exact: true })).toBeVisible();
+    await expect(pengelola.getByRole("button", { name: "Sinkron sekarang" })).toBeVisible();
 
     await hrd.goto(dokumen);
     await expect(hrd.getByRole("heading", { name: "Dokumen", exact: true })).toBeVisible();
@@ -202,7 +211,9 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
       });
     }
     await hrd.getByRole("button", { name: "Sinkron sekarang" }).click();
-    await expect(hrd.getByRole("status").filter({ hasText: "Sinkron selesai." })).toBeVisible();
+    const hasilSinkron = hrd.getByRole("dialog", { name: "Hasil sinkron" });
+    await expect(hasilSinkron.getByText(/Google Docs/).first()).toBeVisible();
+    await hasilSinkron.getByRole("button", { name: "Tutup" }).click();
     if (process.env.P15B_EDGE) {
       await hrd.getByRole("searchbox", { name: "Cari judul" }).fill("Template SPK");
       await expect(hrd.getByRole("row").filter({ hasText: "Template SPK" })).toBeVisible();
@@ -211,7 +222,7 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     }
     await hrd.getByRole("searchbox", { name: "Cari judul" }).fill(kode);
     const baris = hrd.getByRole("row").filter({ hasText: judul });
-    await expect(baris.getByText("Baru · belum diatur", { exact: true })).toBeVisible();
+    await expect(baris.getByText("Tampil", { exact: true })).toBeVisible();
     await banding(hrd, info, "dok");
     await expect(hrd.getByRole("link", { name: "Buka folder Drive" })).toHaveCount(0);
     const folder = "https://drive.google.com/drive/folders/folder-uji";
@@ -220,13 +231,13 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
       await r.fulfill({ response, json: { ...await response.json(), folder_url: folder } });
     }, { times: 1 });
     await hrd.reload();
-    await expect(hrd.getByRole("link", { name: "Buka folder Drive" })).toHaveAttribute("href", folder);
+    await expect(hrd.getByRole("link", { name: "Buka folder Drive" })).toHaveCount(0);
     await bandingP22(hrd, info, "c-dok");
     await hrd.getByRole("searchbox", { name: "Cari judul" }).fill(kode);
     await karyawan.goto(outlet + "panduan/");
     await expect(karyawan.getByRole("heading", { name: "Panduan", exact: true })).toBeVisible();
-    await expect(karyawan.getByRole("link", { name: new RegExp(judul) })).toHaveCount(0);
-    await baris.getByRole("button", { name: "Atur" }).click();
+    await expect(karyawan.getByRole("link", { name: new RegExp(judul) })).toBeVisible();
+    await baris.getByRole("button", { name: "Atur " + judul, exact: true }).click();
     const atur = hrd.getByRole("dialog", { name: judul });
     await atur.getByRole("checkbox", { name: "Wajib dibaca" }).check();
     await atur.getByRole("checkbox", { name: "Ikut onboarding" }).check();
@@ -237,6 +248,7 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     await karyawan.goto(outlet);
     await expect(kartu.getByText(/panduan belum kamu konfirmasi/)).toBeVisible();
     await bandingP22(karyawan, info, "b-beranda");
+    await buktiP24(karyawan, "beranda");
     await karyawan.goto(outlet + "panduan/");
     const bacaan = karyawan.getByRole("link", { name: new RegExp(judul) });
     const tabelPanduan = karyawan.getByRole("table", { name: "Panduan" });
@@ -251,6 +263,7 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     }
     await banding(karyawan, info, "panduan");
     await bandingP22(karyawan, info, "d-panduan");
+    await buktiP24(karyawan, "panduan");
     await bacaan.click();
     const paham = karyawan.getByRole("button", { name: "Saya paham" });
     await expect(paham).toBeDisabled();
@@ -265,7 +278,7 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     simpanContoh(doc, judul, "Peraturan SN", ["Aturan baru", ...isi], kode);
     await hrd.reload();
     await hrd.getByRole("searchbox", { name: "Cari judul" }).fill(kode);
-    await baris.getByRole("button", { name: "Atur" }).click();
+    await baris.getByRole("button", { name: "Atur " + judul, exact: true }).click();
     await atur.getByRole("button", { name: "Perubahan penting" }).click();
     await expect(atur.getByText("Perubahan terbaru", { exact: true })).toBeVisible();
     await bandingP22(hrd, info, "c-atur-berubah");
@@ -279,6 +292,14 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     await paham.click();
     await expect(karyawan.getByRole("status").filter({ hasText: "Konfirmasi tercatat" })).toBeVisible();
 
+    // Data diri lengkap sudah menjadi prasyarat server untuk membuka dan menandatangani SPK.
+    sql(`begin;
+      update hrd.karyawan set tempat_lahir='Lokasi Uji',tanggal_lahir='2000-01-01',alamat='Alamat Uji',
+        jenis_kelamin='L',ukuran_seragam='M' where nama_lengkap=${literal(baru.nama)};
+      insert into hrd.karyawan_rahasia(karyawan_id,nik)
+        select id,'nik-uji' from hrd.karyawan where nama_lengkap=${literal(baru.nama)}
+        on conflict(karyawan_id) do update set nik=excluded.nik;
+      commit;`);
     // Template yang sama dipakai di semua proyek agar tes paralel tidak menerbitkan template ganda.
     if (!process.env.P15B_EDGE) {
       simpanContoh("contoh-template", "Template SPK", "Template", ["Surat Perjanjian Kerja", "{{nama}} · {{jabatan}} · {{outlet}} · {{tgl_mulai}} · {{id}}"]);
@@ -302,6 +323,7 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     await expect(tanda).toBeEnabled();
     await banding(karyawan, info, "spk");
     await bandingP22(karyawan, info, "b-spk");
+    await buktiP24(karyawan, "spk");
     await tanda.click();
     await expect(karyawan.getByRole("heading", { name: "Salinan SPK" })).toBeVisible();
     await karyawan.getByRole("link", { name: "Kembali ke Beranda" }).click();
@@ -352,15 +374,10 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
       await dialog.getByRole("button", { name: "Centang", exact: true }).click();
       await expect(hrd.getByRole("button", { name: "Batalkan centang " + langkah, exact: true })).toBeVisible();
     }
-    // Data diri lengkap disiapkan di fixture. Alur pengajuan perubahan sudah diuji P15a.
+    // Alur pengajuan perubahan Data diri diuji P15a.
     const sop = "SOP Uji " + kode;
     simpanContoh("sop-" + kode, sop, "SOP Outlet", ["Baca SOP uji sampai akhir."], kode);
     sql(`begin;
-      update hrd.karyawan set tempat_lahir='Lokasi Uji',tanggal_lahir='2000-01-01',alamat='Alamat Uji',
-        jenis_kelamin='L',ukuran_seragam='M' where nama_lengkap=${literal(baru.nama)};
-      insert into hrd.karyawan_rahasia(karyawan_id,nik)
-        select id,'nik-uji' from hrd.karyawan where nama_lengkap=${literal(baru.nama)}
-        on conflict(karyawan_id) do update set nik=excluded.nik;
       update hrd.dokumen set versi_tampil_id=versi_terbaru_id,versi_konfirmasi_id=versi_terbaru_id,ikut_onboarding=true
         where drive_id=${literal("sop-" + kode)};
       insert into hrd.dokumen_konfirmasi(karyawan_id,versi_id)

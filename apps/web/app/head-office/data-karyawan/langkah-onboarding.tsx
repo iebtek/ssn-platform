@@ -6,7 +6,7 @@ import { ChevronDown, CircleCheck, Eye, RotateCcw } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@ssn/ui/components/dialog";
 import { komunikasi, teksGalat } from "../../_hrd/komunikasi-data";
-import { labelKelompok, namaLangkah, tanggalOnboarding, type DetailOnboarding, type Langkah } from "../../_hrd/onboarding-data";
+import { catatanBacaan, namaLangkah, tanggalOnboarding, type DetailOnboarding, type Langkah } from "../../_hrd/onboarding-data";
 import { PratinjauSalinanSPK, type SPKTersimpan } from "../../_hrd/salinan-spk";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { Card } from "../../gaya/b/_ui/card";
@@ -56,7 +56,7 @@ export function LangkahOnboarding({ data, id, nama, outlet, segarkan }: {
         </div>
         <ol className="mt-2 divide-y border-t">
           {data.langkah.filter((l) => (l.langkah >= 5) === pengelola).map((l) => {
-            const nama = l.langkah === 3 && l.total !== 0 ? "Baca SOP " + labelKelompok[data.kelompok].replace("Team ", "") : namaLangkah[l.langkah - 1];
+            const nama = l.nama_kategori ? "Baca " + l.nama_kategori : namaLangkah[l.langkah - 1];
             const tanpaDokumen = l.total === 0;
             return <li key={l.langkah} className={"grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 text-sm " + (selesai ? "py-2" : "min-h-14 py-3")}>
               {l.tuntas ? <span className="grid size-5 place-items-center rounded-full bg-success text-success-foreground">
@@ -66,7 +66,7 @@ export function LangkahOnboarding({ data, id, nama, outlet, segarkan }: {
               <div>
                 <p className="font-medium">{nama}</p>
                 <p className="text-xs text-muted-foreground">
-                  {tanpaDokumen ? <>Belum ada {l.langkah === 2 ? "Peraturan SN" : "SOP"} &quot;Ikut onboarding&quot; untuk {labelKelompok[data.kelompok]}</> :
+                  {tanpaDokumen ? catatanBacaan({ kelompok: data.kelompok, langkah: l.langkah, nama_kategori: l.nama_kategori ?? null }) :
                     <>
                       {l.total !== null && l.total > 0 && <>{l.dibaca ?? 0} dari {l.total} dokumen · </>}
                       {l.selesai ? (l.langkah === 4 ? "Ditandatangani " : "") + tanggal(l.selesai) : "Belum"}

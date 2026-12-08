@@ -1,6 +1,6 @@
-import { konversiDocs } from "./blok-docs.ts";
+import { konversiDocs, type DokumenDocs } from "./blok-docs.ts";
 import { contohDokumen } from "./contoh.ts";
-import { dokumenDiFolder, tokenGoogle } from "./google.ts";
+import { idLinkGoogle, sumberGoogle, SumberDiSampah, tokenGoogle } from "./google.ts";
 
 const cors = {
   "access-control-allow-origin": "*",
@@ -46,6 +46,11 @@ async function gambarPrivat(alamat: string, project: string, auth: Record<string
   return jalur;
 }
 
+type Kategori = {
+  id: string; nama: string; nama_lama: string | null; aktif: boolean;
+  drive_id: string | null; template_spk: boolean;
+};
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
   if (request.method !== "POST") return jawab({ galat: "Metode tidak didukung." }, 405);
@@ -53,51 +58,134 @@ Deno.serve(async (request) => {
   const server = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const publik = Deno.env.get("SUPABASE_ANON_KEY");
   if (!project || !server || !publik) return jawab({ galat: "Layanan belum siap." }, 503);
-
+  const batas = AbortSignal.timeout(95_000);
+  const auth = { authorization: "Bearer " + server, apikey: server };
+  const panggil = async <T>(nama: string, data: object): Promise<T> => {
+    const respons = await fetch(project + "/rest/v1/rpc/" + nama, {
+      method: "POST", headers: { ...auth, "content-type": "application/json" },
+      body: JSON.stringify({ data }), signal: batas,
+    });
+    if (!respons.ok) {
+      const galat = await respons.json().catch(() => null);
+      const pesan = galat?.code === "P0001" ? galat.message : "Pengaturan atau dokumen belum bisa disimpan.";
+      throw new Error(pesan);
+    }
+    return respons.json();
+  };
+  let kategoriId: string | undefined;
   try {
     const cron = Deno.env.get("DOKUMEN_CRON_SECRET");
-    const otomatis = cron && request.headers.get("x-dokumen-cron") === cron;
+    const otomatis = Boolean(cron && request.headers.get("x-dokumen-cron") === cron);
+    const masukan = await request.json().catch(() => ({}));
+    kategoriId = masukan.kategori_id;
+    let pelaku: string | undefined;
     if (!otomatis) {
       const authorization = request.headers.get("authorization");
       if (!authorization?.startsWith("Bearer ")) return jawab({ galat: "Akses ditolak." }, 403);
+      const headers = { authorization, apikey: publik };
       const izin = await fetch(project + "/rest/v1/rpc/peran_saya", {
-        method: "POST", headers: { authorization, apikey: publik, "content-type": "application/json" },
-        body: "{}", signal: AbortSignal.timeout(8_000),
+        method: "POST", headers: { ...headers, "content-type": "application/json" },
+        body: "{}", signal: batas,
       });
-      if (!izin.ok || !["owner","hrd"].includes(await izin.json())) return jawab({ galat: "Akses ditolak." }, 403);
+      if (!izin.ok || !["owner", "hrd", "manager"].includes(await izin.json())) return jawab({ galat: "Akses ditolak." }, 403);
+      if (masukan.aksi === "simpan") {
+        const profil = await fetch(project + "/auth/v1/user", { headers, signal: batas });
+        if (!profil.ok) return jawab({ galat: "Akses ditolak." }, 403);
+        pelaku = (await profil.json()).id;
+      }
     }
-
-    let folderUrl: string | null = null;
-    let sumber: typeof contohDokumen | ReturnType<typeof dokumenDiFolder>;
-    if (Deno.env.get("DOKUMEN_MODE") === "contoh") sumber = contohDokumen;
-    else {
+    const kategori = await panggil<Kategori[]>("hrd_sumber_dokumen", {});
+    const contoh = Deno.env.get("DOKUMEN_MODE") === "contoh";
+    const folderLama = Deno.env.get("DOKUMEN_FOLDER_ID");
+    const google = async () => {
       const akun = Deno.env.get("DOKUMEN_AKUN_ROBOT_JSON");
-      const folder = Deno.env.get("DOKUMEN_FOLDER_ID");
-      if (!akun || !folder || !/^[A-Za-z0-9_-]+$/.test(folder)) return jawab({ galat: "Sumber Dokumen belum disiapkan." }, 503);
-      sumber = dokumenDiFolder(folder, await tokenGoogle(akun));
-      folderUrl = "https://drive.google.com/drive/folders/" + folder;
+      if (!akun) throw new Error("Akun robot Drive belum disiapkan.");
+      try { return sumberGoogle(await tokenGoogle(akun), batas); }
+      catch { throw new Error("Akun robot belum bisa masuk ke Drive."); }
+    };
+    if (masukan.aksi === "uji" || masukan.aksi === "simpan") {
+      if (otomatis) return jawab({ galat: "Akses ditolak." }, 403);
+      const lama = kategori.find((k) => k.id === masukan.id);
+      if (masukan.id && !lama) throw new Error("Kategori tidak ditemukan.");
+      const link = masukan.aktif === false ? "" : String(masukan.link ?? "").trim();
+      let driveId: string | null = null;
+      let hasil: { jumlah: number; judul: string[] } | undefined;
+      if (link) {
+        const template = Boolean(lama?.template_spk);
+        try { driveId = idLinkGoogle(link, template); }
+        catch { throw new Error(template ? "Masukkan link satu dokumen Google Docs." : "Link bukan folder Google Drive."); }
+        const api = await google();
+        const file = await api.sumber(driveId, template);
+        const atas = template ? new Set<string>() : await api.induk(file);
+        for (const lain of kategori) {
+          if (lain.id === lama?.id || !lain.aktif || !lain.drive_id) continue;
+          if (lain.drive_id === driveId || (!template && !lain.template_spk &&
+            (atas.has(lain.drive_id) || (await api.induk(await api.sumber(lain.drive_id, false))).has(driveId)))) {
+            throw new Error("Link sama atau folder bertumpuk dengan kategori " + lain.nama + ".");
+          }
+        }
+        if (masukan.aksi === "uji") {
+          const { dokumen } = await api.daftar(file, template);
+          hasil = { jumlah: dokumen.length, judul: dokumen.slice(0, 3).map((d) => d.name) };
+        }
+      }
+      if (masukan.aksi === "uji") return hasil ? jawab(hasil) : jawab({ galat: "Isi link terlebih dahulu." }, 400);
+      const { id, nama, target, wajib, langkah, aktif } = masukan;
+      return jawab({ id: await panggil("hrd_simpan_sumber_dokumen", {
+        id, nama, target, wajib, langkah, aktif, drive_id: driveId, pelaku, kategori_diperiksa: kategori,
+      }) });
     }
 
-    const auth = { authorization: "Bearer " + server, apikey: server };
-    const simpanSinkron = async (data: object) => {
-      const simpan = await fetch(project + "/rest/v1/rpc/hrd_simpan_sinkron_dokumen", {
-        method: "POST", headers: { ...auth, "content-type": "application/json" },
-        body: JSON.stringify({ data }),
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (!simpan.ok) throw new Error("Dokumen belum bisa disimpan.");
-      return await simpan.json() === true;
-    };
-    let jumlah = 0;
-    let berubah = 0;
-    for await (const item of sumber) {
-      const isi = await konversiDocs(item.dokumen, (alamat) => gambarPrivat(alamat, project, auth));
-      if (await simpanSinkron({ drive_id: item.id, judul: item.nama, kategori: item.kategori, isi })) berubah++;
-      jumlah++;
+    const pilihan = kategori.filter((k) => k.aktif && (!kategoriId || k.id === kategoriId));
+    const hasil = [];
+    let api: ReturnType<typeof sumberGoogle> | undefined;
+    const templateId = kategori.find((k) => k.template_spk && k.aktif)?.drive_id;
+    for (const k of pilihan) {
+      try {
+        let dokumen: { id: string; nama: string; dokumen: DokumenDocs }[] = contohDokumen.filter((d) => d.kategori === k.nama_lama);
+        let dilewati = 0;
+        if (!contoh) {
+          if (!k.drive_id && (k.template_spk || !k.nama_lama || !folderLama)) continue;
+          api ??= await google();
+          let file;
+          if (k.drive_id) file = await api.sumber(k.drive_id, k.template_spk);
+          else if (!k.template_spk && k.nama_lama && folderLama) {
+            for await (const anak of api.anak(folderLama)) {
+              if (anak.name === k.nama_lama && anak.mimeType === "application/vnd.google-apps.folder") { file = anak; break; }
+            }
+          }
+          if (!file) continue;
+          const daftar = await api.daftar(file, k.template_spk);
+          dilewati = daftar.dilewati;
+          dokumen = [];
+          for (const d of daftar.dokumen) {
+            if (!k.template_spk && d.id === templateId) continue;
+            dokumen.push({ id: d.id, nama: d.name, dokumen: await api.dokumen(d.id) });
+          }
+        }
+        const berkas = [];
+        for (const item of dokumen) berkas.push({ drive_id: item.id, judul: item.nama,
+          isi: await konversiDocs(item.dokumen, (alamat) => gambarPrivat(alamat, project, auth)) });
+        const berubah = await panggil<boolean>("hrd_simpan_sinkron_dokumen", {
+          kategori_id: k.id, sumber_drive_id: k.drive_id, berkas, contoh, dilewati,
+        });
+        hasil.push({ id: k.id, nama: k.nama, jumlah: berkas.length, dilewati, berubah });
+      } catch (e) {
+        const galat = e instanceof Error && !batas.aborted ? e.message : "Sinkron melewati batas waktu. Coba lagi.";
+        hasil.push({ id: k.id, nama: k.nama, galat });
+        if (!batas.aborted) {
+          if (k.template_spk && e instanceof SumberDiSampah) await panggil("hrd_simpan_sinkron_dokumen", {
+            kategori_id: k.id, sumber_drive_id: k.drive_id, ditemukan: [],
+          }).catch(() => undefined);
+          await panggil("hrd_simpan_sinkron_dokumen", {
+            kategori_id: k.id, sumber_drive_id: k.drive_id, galat,
+          }).catch(() => undefined);
+        }
+      }
     }
-    await simpanSinkron({ folder_url: folderUrl });
-    return jawab({ jumlah, berubah });
-  } catch {
-    return jawab({ galat: "Sinkron belum berhasil. Coba lagi." }, 502);
+    return jawab({ hasil, jumlah: hasil.reduce((n, item) => n + (item.jumlah ?? 0), 0),
+      berubah: hasil.filter((item) => item.berubah).length });
+  } catch (e) {
+    return jawab({ kategori_id: kategoriId, galat: e instanceof Error && !batas.aborted ? e.message : "Operasi belum berhasil. Coba lagi." }, 400);
   }
 });
