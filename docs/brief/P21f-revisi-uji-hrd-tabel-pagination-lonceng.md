@@ -19,3 +19,6 @@ Diluar lingkup: layar Onboarding P22 (chat 2).
 3. **Pengumuman dan Panduan (`outlet/*`):** informasi yang ada di `main` tidak boleh hilang ("Wajib, batas <tanggal>", penanda "Belum dibaca", status konfirmasi). Di HP harus terlihat tanpa menggeser, seperti tampilan HP di `main` atau pola `DaftarHRD` pada Broadcast. Sertakan tangkapan 360 sebagai akun penerima.
 4. **Tes jangan dilemahkan:** `keseragaman-daftar`, `p8e3-pagination`, `p8f-penjualan` diberi data contoh lebih dari 25 baris sehingga posisi pagination tetap diperiksa; tidak berhenti lebih awal bila pagination tidak ada.
 5. `p21f_lonceng.test.sql`: tambah kasus karyawan yang sudah keluar.
+
+## Keputusan Owner (8 Des, 2 A)
+Teks "Wajib, batas <tanggal>" di daftar Pengumuman **tetap tampil untuk akun tidak terhubung** (Owner, Manager, dll.) sebagai info saja, tanpa hitungan wajib baca dan tanpa status "Belum dibaca". Rapikan juga impor `InfoBarisHRD` yang tidak dipakai di `outlet/panduan/page.tsx`.
