@@ -1,0 +1,14 @@
+# P21k: Resign/Dikeluarkan menjadi satu-satunya pintu akses karyawan
+
+> Owner 8 Des 2026 (1 A–5 A, 6 A–8 A). Cabang `codex/p21k` dari `origin/main`. Mengubah `apps/` dan database. Modul HRD, Data Karyawan.
+> **Tujuan:** akses login mengikuti status kerja karyawan, tanpa tombol ganda yang membingungkan dan tanpa jalan buntu setelah akses dicabut.
+
+1. **Hapus tombol "Cabut akses"** (dan dialognya) dari kartu Akun & akses. Sisa: "Ganti peran" dan "Kirim ulang". Aksi `cabut` di RPC dihapus atau tidak lagi dipakai UI.
+2. **Resign/Dikeluarkan menutup login:** tanggal keluar boleh hari ini atau ke depan. Akses tetap aktif **sampai akhir hari tanggal keluar**; tutup mulai hari berikutnya 00.00 WIB. Cek dilakukan **saat karyawan masuk/memakai akun** (tidak ada tugas terjadwal): bila tanggal keluar sudah lewat, akun ditolak. Samakan aturan ini di semua tempat yang membaca tanggal keluar (label Nonaktif, lonceng, login, RLS/`peran_saya`); sekarang label mulai besok tetapi lonceng berhenti di hari-H, satukan.
+3. **Data tidak dihapus:** undangan/peran/Gmail tetap tersimpan, hanya aksesnya ditutup oleh tanggal keluar.
+4. **Aktifkan kembali** (alasan tetap wajib): mengosongkan tanggal keluar sehingga akses menyala lagi dengan Gmail dan peran yang sama, tanpa undang ulang. Bila dilakukan sebelum tanggal keluar tiba, hanya membatalkan resign; akses tidak pernah terputus.
+5. **Akun terkunci:** "Kirim ulang" dan "Ganti peran" tetap nonaktif selama karyawan berstatus resign yang sudah efektif.
+6. **Owner terakhir** tetap tidak bisa di-resign.
+7. **Keterangan di layar:** sebelum tanggal efektif, status akun tetap "Aktif" dengan keterangan "Resign efektif <tanggal>. Akses ditutup setelah tanggal itu." Setelah efektif, banner status yang ada ditambah satu kalimat "Akses login dicabut. Aktifkan kembali untuk mengembalikannya." Satu aksi = satu pesan; tidak ada pesan hijau tambahan.
+8. **Tes:** SQL (hari-H masih bisa, hari berikutnya ditolak, aktifkan kembali memulihkan, Owner terakhir), Playwright 360 dan 1280 (tombol hilang, keterangan, banner). Jangan melemahkan tes lama; ubah tes yang menyebut "Cabut akses".
+9. Tulis `docs/modul/hrd/DEV-P21k.md` dan `QA-P21k.md`. Commit dan push cabang.
