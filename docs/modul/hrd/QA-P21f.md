@@ -40,3 +40,13 @@ Ke-58 kombinasi skenario dan profil Chromium 360/1280 lulus setelah uji ulang te
 Reset lokal dari database kosong dan 1.883 tes SQL lulus. Untuk setiap peran baca-saja, server tetap mengirim tanggal batas dan menolak konfirmasi. Tes juga menjaga penolakan akses untuk karyawan yang sudah keluar. Temuan peninjau kedua ditindaklanjuti dengan memeriksa label persis “Belum konfirmasi” dan menguji tampilan Finance baca-saja menggunakan respons database lokal. Pratinjau dengan data Staging masih bergantung pada pemasangan migrasi P21f.
 
 Typecheck, lint, unit, build, dan 16 pemeriksaan Chromium 360/1280 lulus setelah uji ulang terarah. Tes Finance awal pada database kosong ditolak oleh aturan Owner terakhir. Fixture sekarang menyiapkan Owner aktif tersendiri sebelum kedua akun skenario diubah menjadi Finance. Tangkapan daftar baca-saja 360/1280 di atas sudah diperbarui.
+
+## Diagnosis WebKit CI 47947198301
+
+Run pada `aa1283b` memakai dua pekerja dengan load awal 34,90 pada 8 CPU. Sembilan kasus gagal setelah retry dan tiga lulus setelah retry. Suite mencapai batas 45 menit dengan 201 kasus belum berjalan. Kasus P11c dan P11g gagal di Acuan Packing. Kasus pembelian gagal saat menunggu detail, formulir penerimaan, informasi pembayaran, atau dialog WA. Log menunjukkan titik asersi yang gagal dan belum mengidentifikasi permintaan yang terlambat atau gagal.
+
+Daftar PO/Faktur pada `aa1283b` sama dengan main selain jumlah baris yang diteruskan ke Pagination. Nilai tersebut menentukan apakah navigasi pagination dirender. Ia tidak dipakai ketika memilih aksi, mengambil data detail, atau memuat PO di form Faktur. Fixture 26 baris dicegat di halaman dan konteks tes pagination, tanpa menambah data di database bersama. P21g sudah mencatat P14b, P14c-1, dan P13e sebagai kasus pemuatan yang juga muncul di run sebelum P21f. Perbaikan P21g tetap di cabangnya agar pekerjaan tes itu dapat ditinjau tersendiri.
+
+WebKit 360 lokal dengan satu pekerja lulus **78 tes tanpa retry** dalam dua putaran. Kesembilan kasus gagal CI dan ketiga kasus flaky lulus, termasuk P14x yang membuka detail dengan endpoint kategori sengaja gagal. Kontrol pagination mencakup batas 25/26, daftar PO/Faktur, dan tiga layar P8f. Kontrol lonceng mencakup akun penerima dan baca-saja. Satu varian P14b dilewati sesuai kondisi tes karena memerlukan mode Nota berbeda.
+
+Kegagalan CI tidak terulang dan belum ada bukti bahwa perubahan pagination, fixture P21f, atau lonceng menyebabkan kegagalan. Bukti paling kuat mengarah ke pemuatan yang melambat pada runner bersama, dengan beberapa kasus yang sudah dikenal P21g. Pengujian lokal tidak mengulang beban maupun susunan penuh run CI. Tidak ada perubahan aplikasi, fixture, timeout, atau retry dalam diagnosis ini.
