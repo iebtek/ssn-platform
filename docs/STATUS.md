@@ -7,14 +7,14 @@ Terakhir diperbarui: 9 Des 2026 (PM#1).
 ## Sedang berjalan
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
-| C#1 | P24 putaran 3 selesai, CI penuh hijau, menunggu OK Owner untuk gabung | `codex/p24` | PM#2 |
+| C#1 | Siaga (P24 sudah digabung) | - | - |
 | C#2 | Siaga (P26 digabung 9 Des, Done alat) | – | – |
 | C#3 | BUG-11 kartu ringkasan bergeser saat memuat (jawaban PM 1 A, 2 A di brief) | `codex/bug11` | PM#1 |
 
 ## Menunggu Owner
 - **BUG-11** kartu bergeser: revisi `ba07238`, coba pratinjau https://codex-bug11-stag.sngroup.workers.dev lalu OK gabung. Catatan PO lama tetap di sebelah angka (Owner 1 A).
 - **P21k, P22, P22b** OK Owner 9 Des. Wajib sebelum Prod (P21k): cek baca-saja pengelola/Owner tak tertaut tidak ikut tertutup loginnya.
-- **P24** Sumber Dokumen (PM#2): putaran 3 di `codex/p24` (`2aa8661`), CI penuh `48168099383` hijau (uji browser jalan, ±19 mnt). Dokumen lama tetap menunggu "Terbitkan" (tidak terbit otomatis saat migrasi). Tes p11l/p15b sudah saya baca: tidak dilemahkan. Gabung ke `main` menunggu OK Owner (apps/ + database); migrasi baru masuk Staging hanya setelah gabung. Belum diuji: Drive nyata, Staging, printer, iPhone. Owner perlu: akun robot Google (kunci jangan ditempel di chat) dan dokumen template SPK di Drive; kolom baru SPK jangan dipakai di dokumen asli sebelum P24 naik. Owner/HRD/Manager melihat NIK penuh di salinan SPK (tercatat tiap dibuka).
+- **P24** Sumber Dokumen (PM#2): digabung ke `main` (`96f132cc`, OK Owner 9 Des). CI main `48173685618` hijau, Migrasi ssn-staging `48173685550` hijau. **Menunggu uji Owner di Staging.** Belum terbukti: Drive nyata (butuh akun robot Google; kunci jangan ditempel di chat), jadwal sinkron di Staging, printer, iPhone. Owner perlu dokumen template SPK di Drive; kolom baru SPK jangan dipakai di dokumen asli sebelum P24 naik Prod. Catatan rilis: bersihkan riwayat cron (±1.440 baris/hari), folder lama kini dibaca sampai 4 tingkat subfolder, pengecualian NIK penuh di salinan SPK (Owner/HRD/Manager, tercatat).
 - Uji fisik printer XP-420B + bagikan PDF di HP asli.
 
 ## Ditahan / ditunda
