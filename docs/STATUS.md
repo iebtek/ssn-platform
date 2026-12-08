@@ -12,6 +12,8 @@ Terakhir diperbarui: 9 Des 2026 (PM#1).
 | C#3 | BUG-11 kartu ringkasan bergeser saat memuat (jawaban PM 1 A, 2 A di brief) | `codex/bug11` | PM#1 |
 
 ## Menunggu Owner
+- **BUG-11** kartu bergeser: revisi `ba07238`, coba pratinjau https://codex-bug11-stag.sngroup.workers.dev lalu OK gabung. Catatan PO lama tetap di sebelah angka (Owner 1 A).
+- C#1, C#2 Siaga untuk revamp Dokumen/P24 (PM#2) (Owner 2 A).
 - **P21k** (resign = satu-satunya pintu akses) di Staging: tes Owner. Wajib sebelum Prod: cek akun pengelola/Owner tak tertaut tetap baca-saja.
 - **P22/P22b**: menu Dokumen OK; kartu Onboarding di detail karyawan belum dites.
 - **P24** Sumber Dokumen (PM#2): koreksi mockup admin + akun robot Google belum dibuat.

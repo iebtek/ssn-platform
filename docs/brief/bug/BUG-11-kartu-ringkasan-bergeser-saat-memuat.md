@@ -20,3 +20,5 @@
 **Kriteria selesai:** tes penjaga + tes kartu yang ada lulus lokal, tangkapan 1280 dan 360 (terang) satu menu bertab dan satu tanpa tab di keadaan memuat dan berisi disimpan di `docs/modul/platform/referensi-bug11/`, `DEV-BUG11.md` + `QA-BUG11.md` di `docs/modul/platform/`, commit dan push cabang.
 
 **Jawaban PM 9 Des (pertanyaan C#3):** (1) A: penjaga ±1 px untuk kartu tertutup; rincian terbuka tetap seperti P22c (tinggi mengikuti jumlah baris). (2) A: boleh perubahan minimum di Data Karyawan dan Pembayaran Supplier untuk memasang kerangka sejak awal; pengaturan tata letak tetap di komponen bersama.
+
+**Keputusan Owner 9 Des (1 A):** catatan "+N PO lebih dari 10 hari · Lihat" tetap di sebelah angka (posisi bawah P22c menggeser kartu ±49 px di HP). Hub design system mengikuti posisi ini.
