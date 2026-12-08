@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **9 Des (PM#1): Owner 1 A, 2 B, 3 A.** BUG-10 (angka Tidak layak) jalan di C#1 `codex/bug10`; BUG-11 (kartu ringkasan bergeser saat memuat, dari backlog) jalan di C#3 `codex/bug11`. M2 Pengajuan tetap ditunda, C#2 Siaga. P21k menunggu tes Owner di Staging.
+
 > **9 Des: P24 (Sumber Dokumen fleksibel) diserahkan ke PM#2** (Owner 1 B). Brief `docs/brief/P24-dokumen-sumber-per-kategori.md`; mockup `mockup-sumber-dokumen.html` (Owner masih ingin koreksi, bagian belum disebut) dan `mockup-dokumen-karyawan.html`. Agent belum jalan. Akun robot Google: Owner belum membuat. P21k di Staging menunggu tes Owner (PM#1).
 
 > **8 Des 23:50: P21k digabung ke `main`** (CI `48088516079` hijau, OK Owner). Menunggu migrasi Staging dan CI main, lalu Owner tes. Wajib sebelum Prod: cek baca-saja pengelola/Owner tak tertaut (lihat brief P21k). BUG-10 terbuka.
