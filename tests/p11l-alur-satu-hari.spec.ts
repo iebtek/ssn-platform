@@ -101,8 +101,15 @@ for (const peran of peranAlur) test(
         await tombol("Terapkan").click();
         for (const [nama, jumlah, harga] of [[f.namaTepung, "100", "10"], [f.namaWadah, "20", "2"]]) {
           const baris = barisBarang(nama);
-          await baris.getByLabel("Jumlah", { exact: true }).fill(jumlah);
-          await baris.getByLabel("Harga satuan", { exact: true }).fill(harga);
+          const isiJumlah = baris.getByLabel("Jumlah", { exact: true });
+          const isiHarga = baris.getByLabel("Harga satuan", { exact: true });
+          for (const [input, nilai] of [[isiJumlah, jumlah], [isiHarga, harga]] as const) {
+            // InputAngka terkontrol perlu menerima peristiwa ketik sebelum pindah fokus.
+            await input.press("ControlOrMeta+a");
+            await input.pressSequentially(nilai);
+          }
+          await expect(isiJumlah).toHaveValue(jumlah);
+          await expect(isiHarga).toHaveValue("Rp" + harga);
         }
         await konfirmasi("Simpan Final");
         await expect(tombol("Cetak")).toBeEnabled();
@@ -248,13 +255,17 @@ for (const peran of peranAlur) test(
       await expect(tidakLayak).toHaveValue("1");
       await page.locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "uji.png", mimeType: "image/png", buffer: pngUji });
       await expect(page.getByRole("img", { name: "Foto QC 1" })).toBeVisible();
+      await expect(layak).toHaveValue("3");
       await expect(tidakLayak).toHaveValue("1");
+      await expect(page.getByText("Tidak layak (1 kemasan)", { exact: true })).toBeVisible();
       const [simpanPacking] = await Promise.all([
         page.waitForResponse((r) => new URL(r.url()).pathname === "/rest/v1/rpc/ck_simpan_packing"),
         konfirmasi("Simpan packing"),
       ]);
       expect(simpanPacking.request().postDataJSON()).toMatchObject({ data: {
         baris: expect.arrayContaining([{ varian_id: kecil.id, layak_jual: 3, tidak_layak: 1 }]),
+        catatan_qc: "Wadah bocor",
+        foto: [expect.any(String)],
       } });
       expect(simpanPacking.ok(), "Simpan packing QC berhasil").toBe(true);
       await expect(page.getByRole("alertdialog")).toBeHidden();
