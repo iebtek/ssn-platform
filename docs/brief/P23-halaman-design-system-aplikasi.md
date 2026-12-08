@@ -21,16 +21,17 @@
 
 ## Batasan
 - Jangan mengubah tampilan atau perilaku komponen bersama. Bila sebuah komponen tidak bisa dipakai tanpa data asli, buat pembungkus contoh di folder rute ini; bila perlu mengubah komponen bersama, berhenti dan tanya PM.
-- Tidak ada panggilan Supabase dari halaman ini.
+- Isi halaman tidak memanggil Supabase; kerangka aplikasi (akses, lonceng) boleh.
 
 ## Wilayah berkas
 - Boleh: `apps/web/app/head-office/design-system/**`, ekspor kecil di `_bersama/status.tsx` (dan ekspor sejenis tanpa mengubah perilaku), `docs/panduan/design-system/**`, tes baru `tests/p23-design-system.spec.ts`, dokumen DEV/QA.
-- **Jangan ubah** (sedang diubah P21k di C#3): `head-office/data-karyawan/detail.tsx`, `masuk/akses.tsx`, `scripts/lokal/**`, `tests/akses.spec.ts`, `tests/p15a-hrd.spec.ts`, `supabase/**`. Juga jangan ubah menu samping (`workspace-shell.tsx`, `workspaces.ts`).
+- **Pengecualian `masuk/akses.tsx` (keputusan PM 8 Des):** boleh menambah **satu** pengecualian rute di `areaHalaman` untuk `/head-office/design-system/` (khusus Owner), mengikuti pola `/head-office/pengguna/` yang ada. Jangan mengubah bagian lain berkas itu (P21k mengubah alur keluar di bagian bawah). Halaman memakai kerangka aplikasi biasa (`WorkspaceShell`); tidak perlu tampilan tanpa lonceng.
+- **Jangan ubah** (sedang diubah P21k di C#3): `head-office/data-karyawan/detail.tsx`, bagian lain `masuk/akses.tsx`, `scripts/lokal/**`, `tests/akses.spec.ts`, `tests/p15a-hrd.spec.ts`, `supabase/**`. Juga jangan ubah menu samping (`workspace-shell.tsx`, `workspaces.ts`).
 
 ## Aturan UI tetap 2
 Contoh daftar memakai tabel bersama; pagination hanya lewat komponen `Pagination`; tanpa pesan sukses ganda.
 
 ## Selesai bila
-- Tes browser: Owner bisa membuka halaman, peran lain melihat "bukan untuk peranmu"; jumlah label status di halaman = jumlah kunci peta status; semua kunci `ikonAksi` tampil; `Pagination` tidak tampil untuk ≤ 25 baris dan tampil untuk > 25; tidak ada permintaan jaringan ke Supabase dari halaman ini.
+- Tes browser: Owner bisa membuka halaman, peran lain melihat "bukan untuk peranmu"; jumlah label status di halaman = jumlah kunci peta status; semua kunci `ikonAksi` tampil; `Pagination` tidak tampil untuk ≤ 25 baris dan tampil untuk > 25; isi halaman tidak memanggil Supabase (panggilan kerangka aplikasi seperti akses dan lonceng dikecualikan).
 - Tangkapan 1280 px dan 360 px, terang dan gelap, tiap bagian, berdampingan dengan halaman HTML hub yang sesuai, di `QA-P23.md`.
 - `docs/modul/platform/DEV-P23.md` dan `QA-P23.md`. Tes terkait lulus. Commit dan push `codex/p23`.
