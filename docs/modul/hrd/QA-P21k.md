@@ -25,12 +25,22 @@ Reset lokal tanpa seed, lalu terapkan revisi akhir migrasi pada database lokal. 
 | Resign terjadwal | [HP](qa-screenshot/p21k/terjadwal-360.png) | [Laptop](qa-screenshot/p21k/terjadwal-1280.png) |
 | Resign efektif | [HP](qa-screenshot/p21k/efektif-360.png) | [Laptop](qa-screenshot/p21k/efektif-1280.png) |
 
-CI dan Staging belum diuji. Pergantian hari WIB disimulasikan dengan fixture. Akun yang pernah dicabut manual sebelum P21k memerlukan keputusan pemulihan dari PM.
+CI dan Staging belum diuji. Pergantian hari WIB disimulasikan dengan fixture. Keputusan pemulihan akun lama tercakup di bagian tambahan di bawah.
 
 ## Revisi pencocokan Gmail non-Crew
 
 Tes baru di `supabase/tests/p21b_hrd.test.sql` mereproduksi celah sebelum migrasi revisi. Sesi Finance tanpa tautan masih mendapat peran, refresh tetap lolos setelah tanggal keluar, dan Owner terakhir tanpa tautan bisa dijadwalkan resign. Hasil sebelum perbaikan: 9 pemeriksaan gagal, termasuk efek berantai setelah operasi yang seharusnya ditolak.
 
-Cakupan revisi: refresh hari-H, penolakan refresh Finance/HRD/Manager/Owner setelah hari-H, pencabutan peran pada sesi Finance yang sudah ada, pemulihan Finance dengan undangan yang sama, penolakan penonaktifan undangan langsung, dan Owner cadangan dengan jadwal keluar. Tes memastikan undangan yang pernah dicabut manual tetap ditolak setelah status kerja dipulihkan.
+Cakupan revisi: refresh hari-H, penolakan refresh Finance/HRD/Manager/Owner setelah hari-H, pencabutan peran pada sesi Finance yang sudah ada, pemulihan Finance dengan undangan yang sama, penolakan penonaktifan undangan langsung, dan Owner cadangan dengan jadwal keluar. Tes memastikan undangan nonaktif tanpa jejak Cabut akses tetap ditolak setelah status kerja dipulihkan.
 
 Setelah perbaikan, 1.918 pemeriksaan SQL di 47 berkas lulus. Tambahan tes arsip memastikan refresh dan sesi Owner tetap aktif bila profilnya sudah tertaut ke baris karyawan aktif. Typecheck, lint, unit, build, dan 7 tes regresi Chromium 360 (P15a/P21b) lulus. Revisi ini menyentuh database dan tes; acuan tampilan di atas tetap berlaku. CI dan Staging belum diperiksa untuk revisi ini.
+
+## Tambahan butir 10–11
+
+Tes awal menemukan lima pemeriksaan gagal pada keadaan lama. Kedua akun dengan jejak Cabut akses tetap nonaktif, konflik kepemilikan lolos, dan pemulihan belum tercatat di Riwayat.
+
+Tes SQL memakai alur Resign lalu Aktifkan kembali untuk Crew dan Manager yang tertaut. Keduanya memperoleh akses dengan peran dan akun yang sama, serta Tampil di Web kembali menyala. Jika undangan tertaut ke karyawan lain, pemulihan ditolak dan tanggal keluar tetap tersimpan. Undangan nonaktif tanpa jejak Cabut akses tetap nonaktif. Hal yang sama berlaku untuk undangan pengelola tanpa tautan yang pernah dimatikan secara terpisah.
+
+Peninjau kedua memeriksa batas bukti Riwayat. Format lama tanpa kolom peran masih bisa memulihkan Crew yang memenuhi syarat. Riwayat yang mencatat peran kosong berarti saat itu tidak ada undangan yang cocok, sehingga tidak memulihkan undangan yang dibuat kemudian.
+
+Hasil akhir jalur 3: 1.929 pemeriksaan SQL dari 47 berkas dan 2 tes regresi Chromium 360 lulus. Typecheck, lint, unit, dan build lulus. Tidak ada perubahan tampilan. CI dan Staging belum diuji untuk tambahan ini.
