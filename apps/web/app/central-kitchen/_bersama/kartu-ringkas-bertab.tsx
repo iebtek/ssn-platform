@@ -54,7 +54,7 @@ export function KartuRingkasBertab({ judul, kunci, acuan, tabs }: { judul: strin
 export function AksiKartuRingkas({ href, jalankan, disabled, label, ringkas, children }: {
   href?: string; jalankan?: () => void; disabled?: boolean; label?: string; ringkas?: boolean; children: ReactNode;
 }) {
-  const kelas = "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-primary hover:underline dark:text-sidebar-accent-foreground" + (ringkas ? "" : " min-h-9");
+  const kelas = "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-primary hover:underline dark:text-sidebar-accent-foreground" + (ringkas ? "" : " max-md:min-h-9");
   return href ? <Link href={href} prefetch={false} className={kelas} aria-label={label}>{children}</Link>
     : <button type="button" className={kelas + " disabled:opacity-50"} aria-label={label}
       disabled={disabled} onClick={jalankan}>{children}</button>;

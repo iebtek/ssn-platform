@@ -48,6 +48,9 @@ test("Ringkasan Faktur memakai tabel, aksi dan catatan yang sama", async ({ page
   const posisiPO = await posisiBilah();
   const keteranganPO = kartu.getByText("10 hari terakhir", { exact: true });
   const fontPO = await keteranganPO.evaluate((el) => getComputedStyle(el).fontSize);
+  const tinggiBaris = () => kartu.getByRole("tabpanel").getByRole("table").locator("tbody tr")
+    .evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height));
+  const barisPO = page.viewportSize()!.width === 1280 ? await tinggiBaris() : [];
   if (page.viewportSize()!.width === 1280) {
     const judul = await kartu.getByRole("tabpanel").getByText("PO belum difakturkan", { exact: true }).boundingBox();
     const keterangan = await keteranganPO.boundingBox();
@@ -65,6 +68,8 @@ test("Ringkasan Faktur memakai tabel, aksi dan catatan yang sama", async ({ page
   await expect(rincian.getByText("4 hari", { exact: true }).locator("svg.lucide-triangle-alert")).toBeVisible();
   await expect(rincian.getByText("hari ini", { exact: true }).locator("svg.lucide-clock")).toBeVisible();
   if (page.viewportSize()!.width === 1280) {
+    expect(barisPO).toEqual([40]);
+    expect(await tinggiBaris()).toEqual([barisPO[0], barisPO[0]]);
     await expect(panel.getByTitle(beda, { exact: true })).toHaveText(beda);
     expect(Math.abs(posisiCek!.y - posisiPO!.y)).toBeLessThanOrEqual(1);
     const subjudul = await kartu.getByText("harga atau jumlah nota beda", { exact: true }).boundingBox();

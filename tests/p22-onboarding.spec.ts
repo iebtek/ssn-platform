@@ -112,6 +112,12 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
       await expect(kelompok).toHaveText("· Atur di Dokumen");
       await expect(kelompok).toHaveCSS("white-space", "nowrap");
     }
+    const cekTinggiBaris = async () => {
+      const baris = kartu.getByRole("tabpanel").getByRole("table").locator("tbody tr");
+      await expect(baris).toHaveCount(3);
+      expect(await baris.evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height))).toEqual([40, 40, 40]);
+    };
+    if (page.viewportSize()!.width === 1280) await cekTinggiBaris();
     await gambar("hrd-onboarding");
     await bandingP22(page, info, "a-kartu-onb");
     await tabBerjalan.focus();
@@ -125,6 +131,7 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
       const [judul, subjudul] = await Promise.all([label.boundingBox(), keterangan.boundingBox()]);
       expect(subjudul!.x).toBeGreaterThanOrEqual(judul!.x + judul!.width);
       expect(Math.abs(subjudul!.y - judul!.y)).toBeLessThan(4);
+      await cekTinggiBaris();
     }
     await gambar("hrd-pengganti");
     await bandingP22(page, info, "a-kartu-ganti");

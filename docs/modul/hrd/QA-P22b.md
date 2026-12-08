@@ -39,3 +39,9 @@ Data tangkapan berasal dari fixture fiktif, sehingga jumlah dokumen dan tanggal 
 - Tangkapan banding di atas diperbarui pada 360 dan 1280 px. Tangkapan komponen diambil tanpa toast menutupi kartu.
 - Typecheck, lint, unit, dan build statis Webpack lulus. P22 dan kedua spes P22b lulus 9/9 pada build akhir. P13e, P14b, dan P15b lulus 30 skenario regresi di Chromium 360, Chromium 1280, dan WebKit 360. Tiga skenario P14b yang memerlukan mode Contoh mati dilewati. Berkas tes P15b tetap utuh.
 - Zoom diuji lewat CSS `zoom: 1.25` pada viewport 1280. CI, Staging, dan perangkat fisik belum diuji pada putaran ini.
+
+## Tinggi baris tabel laptop
+
+- Pada 1280 px, kedua tab Data Karyawan dan Perlu cek harga memiliki tinggi baris terukur 40 px, sama dengan tabel PO belum difakturkan. Pada 360 px, area sentuh Buka, Tidak perlu, dan Cek harga tetap minimal 36 px.
+- `p22-onboarding.spec.ts` dan `p22b-kartu-faktur.spec.ts` lulus 6/6 di Chromium 360, Chromium 1280, dan WebKit 360. Typecheck, lint, unit, dan build statis Webpack lulus.
+- Tangkapan 1280 px untuk Onboarding, Perlu pengganti, dan Perlu cek harga pada tabel di atas memakai hasil build ini. CI, Staging, dan perangkat fisik belum diuji.
