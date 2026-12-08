@@ -8,7 +8,7 @@ Terakhir diperbarui: 9 Des 2026 (PM#1).
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
 | C#1 | BUG-10 angka "Tidak layak" bisa tersimpan 0 | `codex/bug10` | PM#1 |
-| C#2 | P25 hemat token PM (skrip ringkas CI, cek-pm, laporan agent) | `codex/p25` | PM#1 |
+| C#2 | Siaga (P25 digabung 9 Des, Done alat) | – | – |
 | C#3 | BUG-11 kartu ringkasan bergeser saat memuat (jawaban PM 1 A, 2 A di brief) | `codex/bug11` | PM#1 |
 
 ## Menunggu Owner
