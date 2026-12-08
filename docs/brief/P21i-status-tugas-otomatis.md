@@ -9,3 +9,4 @@
 3. Tetap manual (keputusan Owner): OK uji Owner (`tugas-ok.json`) dan rilis Prod aplikasi.
 4. Data lama tetap terbaca; bila fakta dan berkas bertentangan, tampilkan tanda peringatan kecil, jangan menimpa berkas.
 5. Kerja di salinan, `.bak-p21i`, tes ramping lulus, render 188 × 49. Tulis `docs/modul/platform/DEV-P21i.md` dan `QA-P21i.md`. Commit dan push cabang.
+6. Bug panel yang ikut diperbaiki: langkah CI "typecheck" yang sudah selesai masih tampil sedang berjalan di panel (kotak CI dan tahap tugas). Cari penyebabnya di pembacaan langkah CI, perbaiki, dan tambahkan tes ramping.
