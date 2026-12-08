@@ -14,3 +14,9 @@
 ## Sisa untuk PM
 
 - Putuskan pemulihan akun yang pernah dicabut manual lewat fitur sebelum P21k. Migrasi tidak mengaktifkan undangan lama secara otomatis. PRD M0–M1 dan DEV-P22 masih mendeskripsikan aturan lama pada bagian Cabut akses dan label hari-H.
+
+## Revisi pencocokan undangan pengelola
+
+Migrasi `20261209001510_hrd_resign_undangan_gmail.sql` memakai satu pencocokan undangan untuk peran sesi, penyegaran token, pengubahan undangan, dan perlindungan Owner terakhir. Peninjau kedua mengidentifikasi risiko arsip duplikat. Profil yang sudah tertaut mengikuti satu baris dari `akun_id`; arsip dengan Gmail yang sama tidak memengaruhi aksesnya. Undangan non-Crew tanpa tautan diperiksa lewat Gmail. Bila ada beberapa baris tanpa tautan dengan Gmail yang sama, tanggal keluar yang sudah lewat pada salah satu baris menutup akses hingga data diselaraskan. Undangan Owner cadangan yang punya jadwal resign tidak memenuhi syarat sebagai Owner yang tetap aktif.
+
+Aktifkan kembali mengosongkan tanggal keluar. Gmail, peran, tautan profil pengelola, dan nilai aktif undangan tetap tersimpan. Undangan yang dinonaktifkan manual sebelum P21k tetap nonaktif setelah tanggal keluar dikosongkan.

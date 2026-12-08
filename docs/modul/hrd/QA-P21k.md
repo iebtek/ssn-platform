@@ -26,3 +26,11 @@ Reset lokal tanpa seed, lalu terapkan revisi akhir migrasi pada database lokal. 
 | Resign efektif | [HP](qa-screenshot/p21k/efektif-360.png) | [Laptop](qa-screenshot/p21k/efektif-1280.png) |
 
 CI dan Staging belum diuji. Pergantian hari WIB disimulasikan dengan fixture. Akun yang pernah dicabut manual sebelum P21k memerlukan keputusan pemulihan dari PM.
+
+## Revisi pencocokan Gmail non-Crew
+
+Tes baru di `supabase/tests/p21b_hrd.test.sql` mereproduksi celah sebelum migrasi revisi. Sesi Finance tanpa tautan masih mendapat peran, refresh tetap lolos setelah tanggal keluar, dan Owner terakhir tanpa tautan bisa dijadwalkan resign. Hasil sebelum perbaikan: 9 pemeriksaan gagal, termasuk efek berantai setelah operasi yang seharusnya ditolak.
+
+Cakupan revisi: refresh hari-H, penolakan refresh Finance/HRD/Manager/Owner setelah hari-H, pencabutan peran pada sesi Finance yang sudah ada, pemulihan Finance dengan undangan yang sama, penolakan penonaktifan undangan langsung, dan Owner cadangan dengan jadwal keluar. Tes memastikan undangan yang pernah dicabut manual tetap ditolak setelah status kerja dipulihkan.
+
+Setelah perbaikan, 1.918 pemeriksaan SQL di 47 berkas lulus. Tambahan tes arsip memastikan refresh dan sesi Owner tetap aktif bila profilnya sudah tertaut ke baris karyawan aktif. Typecheck, lint, unit, build, dan 7 tes regresi Chromium 360 (P15a/P21b) lulus. Revisi ini menyentuh database dan tes; acuan tampilan di atas tetap berlaku. CI dan Staging belum diperiksa untuk revisi ini.
