@@ -20,6 +20,14 @@ async function ambilGambar(layar: Page | Locator, page: Page, nama: string) {
   await layar.screenshot({ path: `${folder}/${nama}-${page.viewportSize()!.width}.png`, animations: "disabled" });
 }
 
+async function ambilGambarP21k(page: Page, bagian: Locator, nama: string) {
+  if (!process.env.P21K_GAMBAR || page.context().browser()?.browserType().name() !== "chromium") return;
+  const folder = "docs/modul/hrd/qa-screenshot/p21k";
+  await mkdir(folder, { recursive: true });
+  await bagian.evaluate((elemen) => elemen.scrollIntoView({ block: "center" }));
+  await page.screenshot({ path: `${folder}/${nama}-${page.viewportSize()!.width}.png`, animations: "disabled" });
+}
+
 test("P21b · daftar, detail, privasi, dan aktifkan kembali", async ({ browser }, info) => {
   const kode = randomUUID().slice(0, 8);
   const id = "P21B-" + kode;
@@ -103,13 +111,30 @@ test("P21b · daftar, detail, privasi, dan aktifkan kembali", async ({ browser }
     await ambilGambar(dialog, page, "banding-resign");
     await tombol(dialog, "Mengerti").click();
     await tombol(dialog, "Batal").click();
+    await expect(tombol(page, "Cabut akses")).toHaveCount(0);
+
+    sql(`update hrd.karyawan set tanggal_keluar=(now() at time zone 'Asia/Jakarta')::date+1,jenis_resign='mendadak' where id='${id}';`);
+    await page.goto(daftar);
+    await page.getByRole("textbox", { name: "Cari nama atau ID" }).fill(nama);
+    await tombol(page, "Lihat detail " + nama).click();
+    const keterangan = page.getByText(/^Resign efektif .+\. Akses ditutup setelah tanggal itu\.$/);
+    await expect(keterangan).toBeVisible();
+    await expect(tombol(page, "Ganti peran")).toBeEnabled();
+    await expect(page.getByText("Aktif", { exact: true })).toHaveCount(2);
+    await expect(page.getByText("Resign tersimpan.", { exact: true })).toHaveCount(0);
+    await ambilGambarP21k(page, keterangan, "terjadwal");
 
     sql(`update hrd.karyawan set tanggal_keluar=(now() at time zone 'Asia/Jakarta')::date-1,jenis_resign='mendadak' where id='${id}';`);
     await page.goto(daftar);
     await page.getByRole("textbox", { name: "Cari nama atau ID" }).fill(nama);
     await tombol(page, "Lihat detail " + nama).click();
     await expect(tombol(page, "Ganti peran")).toBeDisabled();
-    await expect(tombol(page, "Cabut akses")).toBeDisabled();
+    await expect(tombol(page, "Kirim ulang")).toBeDisabled();
+    await expect(tombol(page, "Cabut akses")).toHaveCount(0);
+    const banner = page.getByText("Karyawan sudah resign. Akses login dicabut. Aktifkan kembali untuk mengembalikannya.", { exact: true });
+    await expect(banner).toBeVisible();
+    await expect(page.getByText("Resign tersimpan.", { exact: true })).toHaveCount(0);
+    await ambilGambarP21k(page, banner, "efektif");
     await tombol(bilah, "Aktifkan kembali").click();
     await expect(tombol(dialog, "Aktifkan kembali")).toBeDisabled();
     await ambilGambar(dialog, page, "aktifkan");
@@ -118,10 +143,9 @@ test("P21b · daftar, detail, privasi, dan aktifkan kembali", async ({ browser }
     await expect(tombol(page, "Ganti peran")).toBeEnabled();
     await expect(page.getByText("Karyawan sudah diaktifkan kembali.")).toHaveCount(0);
     await expect(page.getByText("Kembali bekerja", { exact: true })).toBeVisible();
-    await tombol(page, "Cabut akses").click();
-    await tombol(page.getByRole("alertdialog", { name: "Hapus akses akun?" }), "Cabut akses").click();
-    await expect(tombol(page, "Cabut akses")).toBeDisabled();
-    await expect(page.getByText("Akses sudah dicabut.", { exact: true })).toHaveCount(0);
+    await expect(banner).toHaveCount(0);
+    await expect(keterangan).toHaveCount(0);
+    await expect(tombol(page, "Cabut akses")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
   } finally { await context.close(); }
 });

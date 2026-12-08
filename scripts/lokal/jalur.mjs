@@ -12,6 +12,7 @@ import {
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { portJalur } from "./port.mjs";
+import { siapkanImageEdge } from "./image-edge.mjs";
 
 const lane = portJalur();
 const [cmd, ...args] = process.argv.slice(2);
@@ -19,6 +20,7 @@ function run(tool, argv, options = {}) {
   return execFileSync(tool, argv, { stdio: "inherit", ...options });
 }
 async function siapkanEdgeContoh(cli, dir, url) {
+  siapkanImageEdge(cli, dir);
   const fungsi = join(dir, "supabase", "functions");
   cpSync("supabase/functions", fungsi, { recursive: true });
   run(process.execPath, [resolve("scripts/supabase/siapkan-fungsi.mjs"), fungsi]);

@@ -7,7 +7,7 @@ import { jenisResign, pratinjauResign, type JenisResign } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
-import { DialogHapus, useBatalUbah } from "../../central-kitchen/_bersama/dialog-konfirmasi";
+import { useBatalUbah } from "../../central-kitchen/_bersama/dialog-konfirmasi";
 import { TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { Pagination } from "../../central-kitchen/_bersama/pagination";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../central-kitchen/_bersama/tabel-dasar";
@@ -132,7 +132,7 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, kembali }: {
   useJejakDetail(data?.nama_lengkap, kembali);
   const [edit, setEdit] = useState<Isi>({});
   const batalUbah = useBatalUbah();
-  const [dialog, setDialog] = useState<"cabut" | "resign" | "banding" | "aktifkan_kembali" | "peran">();
+  const [dialog, setDialog] = useState<"resign" | "banding" | "aktifkan_kembali" | "peran">();
   const [resign, setResign] = useState<JenisResign>("baik-baik");
   const [tanggal, setTanggal] = useState("");
   const [alasan, setAlasan] = useState("");
@@ -145,9 +145,12 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, kembali }: {
     hasil.menyegarkan ? <GarisMemuat /> : <p>Karyawan tidak ditemukan.</p>;
   const k = data;
   const sudahResign = !!k.tanggal_keluar;
+  const status = statusKaryawan(k.tanggal_keluar);
+  const resignEfektif = status === "Nonaktif";
+  const belumTertaut = k.akun === "Undangan siap";
   const ubah = (kode: string, nilai: Isi[string]) => setEdit((v) => ({ ...v, [kode]: nilai }));
   const isian = { ...k, ...edit } as Isi;
-  async function jalankan(aksi: "simpan" | "cabut" | "resign" | "kirim_ulang" | "rahasia" | "foto_ktp" | "aktifkan_kembali") {
+  async function jalankan(aksi: "simpan" | "resign" | "kirim_ulang" | "rahasia" | "foto_ktp" | "aktifkan_kembali") {
     if (aksi === "resign" && !tanggal) { setGalat("Isi tanggal keluar."); return; }
     setGalat("");
     setPesan("");
@@ -177,7 +180,7 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, kembali }: {
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><ArrowLeft className="size-4" aria-hidden />Kembali ke Data Karyawan</Link>
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">{k.nama_lengkap}</h1>
-        <Status nilai={statusKaryawan(k.tanggal_keluar)} />
+        <Status nilai={status} />
         {k.tanggal_keluar && <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium">Resign · {formatTanggal(k.tanggal_keluar)}</span>}
       </div>
       <p className="text-base">{k.id} · {k.jabatan} · {namaOutlet({ id: k.outlet_id, nama: k.outlet })}</p>
@@ -186,8 +189,7 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, kembali }: {
     {onboarding.galat && <GalatMuat galat={onboarding.galat} coba={onboarding.segarkan} />}
     {pesan && <PesanInduk>{pesan}</PesanInduk>}
     {galat && !dialog && <PesanInduk gagal>{galat}</PesanInduk>}
-    {k.tanggal_keluar && <PesanInduk gagal>{statusKaryawan(k.tanggal_keluar) === "Nonaktif"
-      ? "Karyawan sudah resign. Akses dicabut setelah tanggal keluar." : "Resign dijadwalkan. Akses dicabut setelah tanggal keluar."}</PesanInduk>}
+    {resignEfektif && <PesanInduk gagal>Karyawan sudah resign. Akses login dicabut. Aktifkan kembali untuk mengembalikannya.</PesanInduk>}
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <Bagian judul="Data kerja">
         {ubahAkses ? <IsianBidang daftar={kerja} nilai={isian} ubah={ubah} outlet={lokasi} />
@@ -195,16 +197,18 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, kembali }: {
       </Bagian>
       <Bagian judul="Akun & akses">
         <div><Status nilai={k.akun} /></div>
+        {k.tanggal_keluar && !resignEfektif && <p className="text-sm text-muted-foreground">
+          Resign efektif {formatTanggal(k.tanggal_keluar)}. Akses ditutup setelah tanggal itu.
+        </p>}
         <Rincian daftar={ubahAkses ? [["Gmail", samarkanGmail(k.email)], ["Peran", namaPeran(k.peran)]]
           : [["Peran", namaPeran(k.peran)]]} />
         {ubahAkses && <>
-          {owner && <TombolAksi aksi="ubah" disabled={sibuk || sudahResign || !k.peran} onClick={() => setDialog("peran")}>Ganti peran</TombolAksi>}
+          {owner && <TombolAksi aksi="ubah" disabled={sibuk || resignEfektif || belumTertaut || !k.peran} onClick={() => setDialog("peran")}>Ganti peran</TombolAksi>}
+          {owner && belumTertaut && !resignEfektif && <p className="text-sm text-muted-foreground">Peran bisa diganti setelah akun tertaut.</p>}
           {!owner && <p className="text-sm text-muted-foreground">Hanya Owner yang bisa mengganti peran. HRD hanya melihat.</p>}
           <div className="flex flex-wrap gap-2">
-            <TombolAksi aksi="kirim" disabled={sibuk || sudahResign || !k.email || k.akun === "Aktif" || k.akun === "Nonaktif"}
+            <TombolAksi aksi="kirim" disabled={sibuk || resignEfektif || !k.email || k.akun === "Aktif" || k.akun === "Nonaktif"}
               onClick={() => void jalankan("kirim_ulang")}>Kirim ulang</TombolAksi>
-            <TombolAksi aksi="void" disabled={sibuk || sudahResign || k.akun === "Nonaktif"}
-              onClick={() => { setGalat(""); setDialog("cabut"); }}>Cabut akses</TombolAksi>
           </div>
         </>}
       </Bagian>
@@ -241,12 +245,6 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, kembali }: {
         utama={<TombolAksi aksi="simpan" utama disabled={sibuk || !Object.keys(edit).length} onClick={() => void jalankan("simpan")}>Simpan</TombolAksi>} />
     </>}
     {batalUbah.dialog}
-    <DialogHapus open={dialog === "cabut"} nama="akses akun"
-      deskripsi="Karyawan akan keluar dari SN System dan tidak dapat masuk lagi."
-      sibuk={sibuk} tutup={() => { setDialog(undefined); setGalat(""); }}
-      konfirmasi={() => jalankan("cabut")} labelAksi="Cabut akses">
-      {galat && dialog === "cabut" && <PesanInduk gagal>{galat}</PesanInduk>}
-    </DialogHapus>
     {dialog === "peran" && owner && k.peran && <KelolaAkun
       edit={{ aksi: "Ganti peran", id, peran: k.peran, alamat: k.email }} tutup={() => setDialog(undefined)}
       selesai={() => { setDialog(undefined); setPesan("Peran karyawan tersimpan."); hasil.segarkan(); }} />}

@@ -202,10 +202,16 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
               location.replace(alamatPendaftar + (daftar ? "?daftar=baru" : ""));
             }
           } else {
-            await client.auth.signOut({ scope: "local" });
-            if (hilang) tampilkan({ status: "masuk" });
-            else if (!login) location.replace("/masuk/?error=access_denied&error_description=AKSES_DICABUT");
-            else tampilkan({ status: "dicabut" });
+            // SIGNED_OUT dan fokus tidak boleh menimpa pengalihan yang membawa alasan pencabutan.
+            alive = false;
+            aktivitas.berhenti();
+            try {
+              await client.auth.signOut({ scope: "local" });
+            } finally {
+              if (hilang) tampilkan({ status: "masuk" });
+              else if (!login) location.replace("/masuk/?error=access_denied&error_description=AKSES_DICABUT");
+              else tampilkan({ status: "dicabut" });
+            }
           }
         } else {
           const tim = await client.rpc("hrd_team_outlet");

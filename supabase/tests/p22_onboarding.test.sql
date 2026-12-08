@@ -215,7 +215,7 @@ select throws_ok($$select hrd_perlu_pengganti('{}')$$,'42501','AKSES_DITOLAK','C
 select throws_ok($$select hrd_tandai_tidak_perlu_pengganti('{"id":"p22-ditandai"}')$$,'42501','AKSES_DITOLAK','Crew tidak membuat keputusan pengganti');
 select pg_temp.login('manager');
 select results_eq($$select d->>'id',d->>'status' from jsonb_array_elements(hrd_perlu_pengganti('{"outlet_id":"01"}')) d order by d->>'tanggal_keluar',d->>'id'$$,
- $$select * from (values ('p22-lewat','Sudah keluar'),('p22-ditandai','Sudah keluar'),('p22-batas','Segera keluar')) v$$,
+ $$select * from (values ('p22-lewat','Sudah keluar'),('p22-ditandai','Segera keluar'),('p22-batas','Segera keluar')) v$$,
  'Tanggal mulai inklusif; hari +30 masuk, +31 dan impor sebelum mulai keluar');
 select lives_ok($$select hrd_tandai_tidak_perlu_pengganti('{"id":"p22-ditandai","alasan":"Posisi ditutup"}')$$,'Manager boleh menandai tidak perlu');
 select is(jsonb_array_length(hrd_perlu_pengganti('{"outlet_id":"01"}')),2,'Keputusan mengeluarkan nama dari daftar');

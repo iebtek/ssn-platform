@@ -153,6 +153,25 @@ test(
       );
       expect(response.status()).toBe(200);
       expect(await response.json()).toEqual([]);
+      const navigasiMasuk: (string | null)[] = [];
+      hrd.on("request", (request) => {
+        const url = new URL(request.url());
+        if (request.isNavigationRequest() && url.pathname === "/masuk/") {
+          navigasiMasuk.push(url.searchParams.get("error_description"));
+        }
+      });
+      // WebKit masih menjalankan dokumen lama saat respons navigasi tertahan.
+      // Fokus pada saat itu tidak boleh memicu pengalihan kedua tanpa alasan.
+      if (info.project.use.browserName === "webkit") {
+        await hrd.route((url) => url.pathname === "/masuk/" && url.searchParams.get("error_description") === "AKSES_DICABUT",
+          async (route) => {
+            await hrd.evaluate(async () => {
+              window.dispatchEvent(new Event("focus"));
+              await new Promise<void>((selesai) => setTimeout(selesai, 0));
+            });
+            await route.continue();
+          });
+      }
       await page.bringToFront();
       await tindakan("Cabut", "Cabut");
       await expect(row).toContainText("Nonaktif");
@@ -169,6 +188,7 @@ test(
       // Browser headless dapat mempertahankan fokus ketika berpindah konteks.
       await hrd.evaluate(() => window.dispatchEvent(new Event("focus")));
       await expect(hrd.getByText("Akses kamu sudah dicabut")).toBeVisible({ timeout: 15000 });
+      expect(navigasiMasuk).toEqual(["AKSES_DICABUT"]);
       await bukti(hrd, info, "dicabut");
       await tindakan("Aktifkan", "Aktifkan");
       await expect(row).toContainText("Aktif");
