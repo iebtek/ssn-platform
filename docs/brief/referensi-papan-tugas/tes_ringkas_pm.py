@@ -69,6 +69,7 @@ class CekPMTest(unittest.TestCase):
                         ("BEKERJA", "TANYA", "SELESAI")[int(a["agent"][-1]) - 1], None)), \
                     patch.object(pantau, "daftar_ci", side_effect=lambda *args: [aktif, selesai]
                                  if "--branch" not in args else []) as gh, \
+                    patch.object(ringkas, "main_per_tugas", return_value=({}, None)), \
                     patch.object(ringkas, "commit_origin", return_value={"codex/uji2": "a" * 12}) as origin:
                 pertama, ulang = ringkas.cek_pm(), ringkas.cek_pm()
                 self.assertEqual((pertama[-1], ulang[-1]), ("BERUBAH", "TETAP"))

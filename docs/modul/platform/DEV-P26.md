@@ -16,3 +16,11 @@ Panel sebelumnya mengambil run main terbaru yang memuat commit gabungan. Karena 
 Pemilihan bukti kini mencari run sukses yang memuat commit gabungan. Bila belum ada, tahap memakai run relevan terbaru. Gagal tampil merah, aktif atau antre tampil kuning, dan run cancelled/skipped diabaikan. Jika belum ada run relevan, tahap menunggu CI. Kotak CI tetap menampilkan run global terbaru. Papan dan status otomatis memakai fungsi yang sama. Cek PM menampilkan tahap Main di baris agent yang brief-nya sudah punya commit gabungan.
 
 Pemasangan tambahan menyimpan cadangan `pantau-codex.py.bak-p26b` dan `ringkas_pm.py.bak-p26b`. Papan yang sudah terbuka perlu dibuka ulang agar memakai modul panel terbaru.
+
+## Revisi 2 — Bukti uji browser
+
+Tahap Main memeriksa langkah `Uji browser…` dari percobaan run GitHub yang sesuai. Nama job dan kesimpulan workflow saja tidak membuktikan uji jalan. Run sukses yang seluruh langkah browsernya dilewati tidak mengesahkan perubahan `apps/`, `tests/`, `supabase/`, atau `packages/`. Run ringan boleh mengesahkan gabungan dokumen/alat yang tepat pada commit run itu. Bukti sukses historis yang memenuhi syarat tetap berlaku untuk tugas lama.
+
+Kotak CI dan cek PM melewati hasil hijau tanpa bukti browser. Kegagalan sebelum browser sempat mulai tetap terlihat di ringkasan CI global. Bukti tersimpan per ID run dan nomor percobaan di cache lokal. Papan membaca cache tanpa polling GitHub tambahan. Tombol `r` memperbarui bukti sampai run browser hijau yang mencakup tugas lama.
+
+Skrip lokal dicadangkan dengan akhiran `.bak-p26r2`. Panel memuat ulang otomatis. Buka ulang papan yang sudah berjalan agar memuat perubahan.

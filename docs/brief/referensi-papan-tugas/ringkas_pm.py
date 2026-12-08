@@ -115,23 +115,22 @@ def teks_run(run):
 
 def main_per_tugas(agents):
     tugas = {a["brief"] for a in agents if a.get("brief") and a.get("judul") != "Siaga"}
-    if not tugas:
-        return {}
-    # Pakai aturan tahap Main panel. Pembacaan ini tidak mengganti hasil CI global.
+    # Pakai aturan bukti yang sama dengan panel dan papan.
     spec = importlib.util.spec_from_file_location("panel", pantau.ALAT / "pantau-codex.py")
     panel = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(panel)
     panel.REPO = str(pantau.REPO)
     try:
-        log, riwayat = panel.baca_log_main(), panel.ci_main()
+        log = panel.baca_log_main() if tugas else []
+        riwayat = panel.ci_main()
     except (OSError, subprocess.SubprocessError):
-        return {}
+        return {}, None
     hasil = {}
     for kode in tugas:
         if gabung := panel.commit_gabung(kode, log):
             run = panel.ci_main_gabungan(gabung, riwayat)
             hasil[kode] = {"✅": "✓", "❌": "✗", "⏳": "◐"}[panel.simbol_run(run) if run else "⏳"]
-    return hasil
+    return hasil, panel.ci_main_teruji(riwayat)
 
 
 def cek_pm():
@@ -146,7 +145,7 @@ def cek_pm():
             remote = commit_origin(aktif)
         except (RuntimeError, OSError, subprocess.TimeoutExpired):
             remote = None
-        main = main_per_tugas(agents)
+        main, ci_main = main_per_tugas(agents)
         baris, laporan = [], {}
         for nama in pantau.AGEN.values():
             a = next((a for a in agents if a["agent"] == nama), {})
@@ -166,6 +165,9 @@ def cek_pm():
         jumlah = ", +" + str(len(jalan) - 5) if len(jalan) > 5 else ""
         baris.append("CI berjalan · " + ("GitHub belum terbaca" if kini["ci_gagal_dibaca"] else
                      (", ".join(teks_run(r) for r in jalan[:5]) + jumlah or "—")))
+        if ci_main:
+            baris.append("CI main · " + (ci_main["conclusion"] or ci_main["status"])
+                         + f" #{ci_main['databaseId']} · {ci_main['headSha'][:7]}")
         for cab in sorted(aktif):
             selesai = kini["ci_selesai"].get(cab)
             baris.append("CI terakhir · " + (teks_run(selesai) if selesai else f"{pendek(cab, 65)} —"))
