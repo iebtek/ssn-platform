@@ -45,3 +45,7 @@ Migrasi `20261209001610_hrd_audit_salinan_spk.sql` menerapkan keputusan Owner 9 
 | 10 | Dialog di main menggulir pratinjau bersama tombol. Di 360 px, kop pratinjau kini bertumpuk, metadata memakai satu kolom, dan tombol Cetak berada di kaki dialog di luar area gulir. Lembar cetak memakai gaya cetak yang sama. Potongan di ujung chip Dokumen berasal dari wadah gulir horizontal `BilahFilter` yang juga dipakai daftar lain di main. Perilaku bersama ini dipertahankan. |
 
 Sisa uji eksternal tetap mencakup Drive dengan akun robot, jadwal cron di Staging, serta printer fisik.
+
+## Perbaikan CI 48154612085
+
+`uji-bersamaan.mjs` membuat klon database untuk skenario transaksi CK dan antrean Wallet. Klon memuat skema Auth dan Storage. Pengecualian migrasi jadwal HRD yang lama membuat klon berjalan tanpa `pg_net` dan `pg_cron`. Saat migrasi antrean P24 diterapkan di klon, tipe `net._http_response` gagal ditemukan. Skrip kini mengecualikan kedua migrasi penjadwalan HRD di klon. Kedua migrasi dan tes antrean HRD tetap tercakup oleh `supabase test db` pada database lokal utama.

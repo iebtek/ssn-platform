@@ -48,3 +48,9 @@ Drive sungguhan dengan akun robot, lingkungan Staging, iPhone fisik dan pencetak
 - Chromium 360/1280 lulus 10 skenario. WebKit 360 lulus 3 skenario. Cek salinan memakai dokumen panjang, memastikan Cetak terlihat sebelum menggulir serta membuktikan pratinjau dan cetak memakai salinan yang sama.
 - Tangkapan Dokumen, hasil sinkron, dan salinan SPK Head Office diperbarui pada 360/1280. Filter Dokumen memakai pola gulir horizontal yang sama dengan daftar di main.
 - Jadwal cron dan Drive asli belum diuji di Staging. SQL menguji antrean dengan respons HTTP lokal tiruan.
+
+## Regresi CI 48154612085
+
+Skrip `node scripts/ck/uji-bersamaan.mjs supabase_db_ssn-ck-jalur-1` lulus di jalur lokal. Dua Faktur serentak mengubah saldo dari 70 ke 75. Skenario Wallet tiruan tetap lulus untuk klaim tunggal, pemulihan setelah respons putus, dan batas percobaan ulang 429/500.
+
+SQL penuh lulus dengan 1.991 asersi. Typecheck, lint, unit, dan build juga lulus.
