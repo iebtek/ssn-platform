@@ -16,3 +16,13 @@ Pakai ulang fungsi di `pantau_agent.py` (`penerusan`, `tunggu_ci`, `status_agent
 
 ## Kriteria selesai
 Tes lulus, skrip aktif di `alat-pm/`, commit dan push cabang. PM menjalankan CI dan menggabung.
+
+## Tambahan 9 Des (permintaan Owner): tahap Main di panel salah merah
+
+P21k, P22, dan P22b tampil `✗Main · CI main failed` padahal CI `main` saat tugas itu digabung sudah hijau (P21k: run 48110209784). Penyebab: `ci_main_gabungan` di `pantau-codex.py` memakai run CI `main` **terbaru** yang memuat commit gabungan, sehingga kegagalan gabungan sesudahnya (89c8577, BUG-10) ditimpakan ke semua tugas lama.
+
+Hasil diminta:
+1. Tugas yang commit gabungannya sudah pernah termuat di run CI `main` yang **sukses** = `✓Main`, walau ada run sesudahnya yang gagal atau sedang jalan.
+2. Belum pernah sukses: `✗` bila run selesai terbaru yang memuatnya gagal; `◐` bila masih jalan/antre. Run `cancelled`/`skipped` diabaikan (bukan gagal).
+3. Kegagalan CI `main` yang terbaru tetap tampil di kotak CI (jangan disembunyikan).
+4. Semua pemakai fungsi itu ikut benar (panel, papan tugas, status otomatis, `cek-pm.sh`). Tes untuk keempat keadaan di atas.
