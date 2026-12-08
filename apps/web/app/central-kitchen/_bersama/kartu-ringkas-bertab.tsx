@@ -2,14 +2,15 @@
 
 import { useId, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { Info } from "lucide-react";
+import { Clock, Info, TriangleAlert } from "lucide-react";
 import { formatNumber } from "@ssn/domain";
+import { AcuanKepalaKartu } from "./kartu-ringkas-hari-ini";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./tabel-dasar";
 
 const tanpaLangganan = () => () => {};
 type TabRingkas = { id: string; label: string; singkat: string; jumlah: number; isi: ReactNode };
 
-export function KartuRingkasBertab({ judul, kunci, tabs }: { judul: string; kunci: string; tabs: readonly [TabRingkas, ...TabRingkas[]] }) {
+export function KartuRingkasBertab({ judul, kunci, acuan, tabs }: { judul: string; kunci: string; acuan: { judul: string; keterangan: string }; tabs: readonly [TabRingkas, ...TabRingkas[]] }) {
   const id = useId();
   const [pilihan, pilih] = useState<string>();
   const bawaan = tabs[0].id;
@@ -45,28 +46,37 @@ export function KartuRingkasBertab({ judul, kunci, tabs }: { judul: string; kunc
     {tabs.map(({ id: kode, isi }) => <div role="tabpanel" key={kode} id={id + "-panel-" + kode}
       aria-labelledby={id + "-tab-" + kode} hidden={aktif !== kode}
       className="[&>[data-slot=card]]:rounded-none [&>[data-slot=card]]:border-0 [&>[data-slot=card]]:bg-card [&>[data-slot=card]]:bg-none [&>[data-slot=card]]:ring-0 [&>[data-slot=card]]:shadow-none">
-      {aktif === kode && isi}
+      {aktif === kode && <AcuanKepalaKartu value={acuan}>{isi}</AcuanKepalaKartu>}
     </div>)}
   </section>;
 }
 
-export function AksiKartuRingkas({ href, jalankan, disabled, label, sentuh, children }: {
-  href?: string; jalankan?: () => void; disabled?: boolean; label?: string; sentuh?: boolean; children: ReactNode;
+export function AksiKartuRingkas({ href, jalankan, disabled, label, ringkas, children }: {
+  href?: string; jalankan?: () => void; disabled?: boolean; label?: string; ringkas?: boolean; children: ReactNode;
 }) {
-  const kelas = "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-primary hover:underline dark:text-sidebar-accent-foreground" + (sentuh ? " min-h-9" : "");
+  const kelas = "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-primary hover:underline dark:text-sidebar-accent-foreground" + (ringkas ? "" : " min-h-9");
   return href ? <Link href={href} prefetch={false} className={kelas} aria-label={label}>{children}</Link>
     : <button type="button" className={kelas + " disabled:opacity-50"} aria-label={label}
       disabled={disabled} onClick={jalankan}>{children}</button>;
 }
 
+export const teksUmurLama = "text-[color-mix(in_srgb,var(--primary)_75%,var(--foreground))] dark:text-sidebar-accent-foreground";
+
+export function UmurKartuRingkas({ umur, batas }: { umur: number; batas: number }) {
+  const lama = umur > batas;
+  const Ikon = lama ? TriangleAlert : Clock;
+  return <span className={"inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium "
+    + (lama ? "bg-destructive/10 " + teksUmurLama : "bg-muted text-muted-foreground")}>
+    <Ikon aria-hidden className="size-3" />{umur > 0 ? formatNumber(umur) + " hari" : "hari ini"}
+  </span>;
+}
+
 export function CatatanKartuRingkas({ children, href, aksi }: { children: ReactNode; href: string; aksi: string }) {
-  return <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-muted-foreground">
-    <span className="inline-flex max-w-full items-start gap-2">
-      <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
-      <span className="min-w-0">{children}</span>
+  return <div className="flex items-start gap-2 text-[13px] text-muted-foreground">
+    <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+    <span className="min-w-0">{children}{"\u00a0"}
+      <span className="whitespace-nowrap"><span aria-hidden>·</span>{" "}<AksiKartuRingkas ringkas href={href}>{aksi}</AksiKartuRingkas></span>
     </span>
-    <span aria-hidden>·</span>
-    <AksiKartuRingkas href={href}>{aksi}</AksiKartuRingkas>
   </div>;
 }
 

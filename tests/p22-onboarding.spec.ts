@@ -86,7 +86,7 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
       const folder = process.env.P22B_BUKTI;
       if (!folder || !info.project.name.startsWith("chromium")) return;
       await mkdir(folder, { recursive: true });
-      await bagian.screenshot({ path: folder + "/" + nama + "-" + page.viewportSize()!.width + ".png", animations: "disabled" });
+      await bagian.screenshot({ path: folder + "/" + nama + "-" + page.viewportSize()!.width + ".png", animations: "disabled", style: "[data-sonner-toaster] { visibility: hidden }" });
     };
     await expect(lipat).toHaveAttribute("aria-expanded", "false");
     await expect(catatanSop).toHaveCount(0);
@@ -104,6 +104,14 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     expect(posisiIkon.diKiri).toBe(true);
     expect(posisiIkon.bedaAtas).toBeLessThanOrEqual(3);
     await expect(kartu.getByRole("link", { name: "Atur di Dokumen" })).toHaveAttribute("href", "/head-office/dokumen/");
+    if (page.viewportSize()!.width === 360) {
+      const buka = kartu.getByRole("button", { name: "Buka " + contoh[0].nama });
+      expect((await buka.boundingBox())!.height).toBeGreaterThanOrEqual(36);
+      const tautan = kartu.getByRole("link", { name: "Atur di Dokumen" });
+      const kelompok = tautan.locator("..");
+      await expect(kelompok).toHaveText("· Atur di Dokumen");
+      await expect(kelompok).toHaveCSS("white-space", "nowrap");
+    }
     await gambar("hrd-onboarding");
     await bandingP22(page, info, "a-kartu-onb");
     await tabBerjalan.focus();
@@ -113,14 +121,18 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     await cekLatar();
     if (page.viewportSize()!.width === 1280) {
       const label = kartu.getByRole("button", { name: "Perlu pengganti", exact: true });
-      const keterangan = kartu.getByText("· keluar ≤30 hari lagi atau belum ada pengganti", { exact: true });
+      const keterangan = kartu.getByText("keluar ≤30 hari lagi atau belum ada pengganti", { exact: true });
       const [judul, subjudul] = await Promise.all([label.boundingBox(), keterangan.boundingBox()]);
       expect(subjudul!.x).toBeGreaterThanOrEqual(judul!.x + judul!.width);
       expect(Math.abs(subjudul!.y - judul!.y)).toBeLessThan(4);
     }
     await gambar("hrd-pengganti");
     await bandingP22(page, info, "a-kartu-ganti");
-    await page.getByRole("button", { name: "Tandai tidak perlu " + keluar[0].nama }).click();
+    const aksiTidakPerlu = kartu.getByRole("button", { name: "Tandai tidak perlu " + keluar[0].nama });
+    if (page.viewportSize()!.width === 360) {
+      expect((await aksiTidakPerlu.boundingBox())!.height).toBeGreaterThanOrEqual(36);
+    }
+    await aksiTidakPerlu.click();
     const tidakPerlu = page.getByRole("dialog", { name: "Tandai tidak perlu pengganti?" });
     await expect(tidakPerlu).toBeVisible();
     await bandingP22(page, info, "a-tidakperlu");

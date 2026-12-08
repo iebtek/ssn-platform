@@ -18,6 +18,7 @@ const segmenOnboarding = [
 ] as const;
 
 const namaTab = { onboarding: "Onboarding berjalan", pengganti: "Perlu pengganti" };
+const keteranganPengganti = "keluar ≤30 hari lagi atau belum ada pengganti";
 const namaLokasi = (id: string, nama: string) => id === "HO" || nama.startsWith(id + "-") ? nama : id + "-" + nama;
 
 export function RingkasanKaryawan({ onboarding, pengganti, jabatan, buka, segarkan }: {
@@ -32,7 +33,7 @@ export function RingkasanKaryawan({ onboarding, pengganti, jabatan, buka, segark
     outlet.set(k.outlet_id, { nama: namaLokasi(k.outlet_id, k.outlet_nama), jumlah: (grup?.jumlah ?? 0) + 1 });
   }
   const kartuOnboarding = <KartuRingkasHariIni kunci="hrd-karyawan" judul={namaTab.onboarding} satuan="karyawan"
-    ikon={<ClipboardList />} keterangan="karyawan baru" nilai={berjalan.length} sejajarkanSegmen="karyawan" diam={!berjalan.length}
+    ikon={<ClipboardList />} keterangan="karyawan baru" nilai={berjalan.length} bilahKosong diam={!berjalan.length}
     segmen={segmenOnboarding.map((s) => ({ ...s, jumlah: berjalan.filter((k) => k.yang_ditunggu === s.kode).length }))}>
     <TabelKartuRingkas judul={namaTab.onboarding} kolom={["Karyawan", "Outlet", "Mulai", "Kemajuan", "Yang ditunggu"]}
       catatan={kelompok_tanpa_sop.length > 0 && <CatatanKartuRingkas href="/head-office/dokumen/" aksi="Atur di Dokumen">
@@ -50,8 +51,8 @@ export function RingkasanKaryawan({ onboarding, pengganti, jabatan, buka, segark
       })} />
   </KartuRingkasHariIni>;
   const kartuPengganti = <KartuRingkasHariIni kunci="hrd-karyawan" judul={namaTab.pengganti} satuan="karyawan"
-    ikon={<UserMinus />} keterangan="keluar ≤30 hari lagi atau belum ada pengganti" nilai={pengganti.length}
-    sejajarkanSegmen="karyawan" diam={!pengganti.length} segmen={[
+    ikon={<UserMinus />} keterangan={keteranganPengganti} nilai={pengganti.length}
+    bilahKosong diam={!pengganti.length} segmen={[
       { label: "sudah keluar", jumlah: keluar, warna: "muted" },
       { label: "segera keluar", jumlah: pengganti.length - keluar, warna: "warning" },
     ]}
@@ -72,7 +73,8 @@ export function RingkasanKaryawan({ onboarding, pengganti, jabatan, buka, segark
       })} />
   </KartuRingkasHariIni>;
   return <>
-    <KartuRingkasBertab judul="Ringkasan karyawan" kunci="ssn:hrd:tab-ringkasan-karyawan" tabs={[
+    <KartuRingkasBertab judul="Ringkasan karyawan" kunci="ssn:hrd:tab-ringkasan-karyawan"
+      acuan={{ judul: namaTab.pengganti, keterangan: keteranganPengganti }} tabs={[
       { id: "onboarding", label: namaTab.onboarding, singkat: "Onboarding", jumlah: berjalan.length, isi: kartuOnboarding },
       { id: "pengganti", label: namaTab.pengganti, singkat: "Pengganti", jumlah: pengganti.length, isi: kartuPengganti },
     ]} />

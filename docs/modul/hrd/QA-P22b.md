@@ -31,3 +31,11 @@ Data tangkapan berasal dari fixture fiktif, sehingga jumlah dokumen dan tanggal 
 - `p22b-kartu-faktur.spec.ts` dan `p15b-hrd-komunikasi.spec.ts` lulus 9/9 di Chromium 360, Chromium 1280, dan WebKit 360 pada build akhir. Posisi bilah kedua tab Faktur dibandingkan di laptop, tempat bilah sejajar dengan judul. Pada HP, teks panjang Cek harga membungkus dan area sentuh minimal 36 px. Spes P15b tetap utuh.
 - Ketiga skenario PO P13e lulus di masing-masing proyek. Tangkapan PO sebelum dan sesudah punya ukuran sama. Latar pembungkus mengikuti ralat putih. Posisi layar dan perilaku PO diperiksa lewat tes lama.
 - `p14b-nota-cek-harga.spec.ts` lulus 15 skenario dalam mode AI Contoh di tiga proyek. Tiga skenario mode Contoh mati dilewati sesuai setelannya. Typecheck, lint, unit, dan build Webpack lulus. Tangkapan atas memakai build ralat, termasuk kedua ukuran tab Perlu cek harga.
+
+## Putaran 3
+
+- Data Karyawan: cek posisi bilah antar-tab, tinggi aksi Buka dan Tidak perlu minimal 36 px di 360 px, serta ikon dan kelompok titik-tautan pada catatan SOP.
+- Faktur: cek ukuran huruf keterangan setara dengan PO, posisi bilah kedua tab, dan batas kanan judul serta keterangan pada simulasi zoom 125% di Chromium 1280. Cek lencana umur lama dan baru, tooltip teks Yang beda, dan catatan PO yang menjaga kata terakhir bersama titik dan tautan.
+- Tangkapan banding di atas diperbarui pada 360 dan 1280 px. Tangkapan komponen diambil tanpa toast menutupi kartu.
+- Typecheck, lint, unit, dan build statis Webpack lulus. P22 dan kedua spes P22b lulus 9/9 pada build akhir. P13e, P14b, dan P15b lulus 30 skenario regresi di Chromium 360, Chromium 1280, dan WebKit 360. Tiga skenario P14b yang memerlukan mode Contoh mati dilewati. Berkas tes P15b tetap utuh.
+- Zoom diuji lewat CSS `zoom: 1.25` pada viewport 1280. CI, Staging, dan perangkat fisik belum diuji pada putaran ini.

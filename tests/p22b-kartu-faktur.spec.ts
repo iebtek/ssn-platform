@@ -9,9 +9,13 @@ test("Ringkasan Faktur memakai tabel, aksi dan catatan yang sama", async ({ page
   const tanggal = saatIni.toISOString().slice(0, 10);
   const nomor = "FP-CONTOH-001";
   const beda = "Harga bahan pada nota berbeda dan jumlah diterima perlu diperiksa kembali sebelum disetujui.";
+  const lama = new Date(saatIni.getTime() - 4 * 86400000).toISOString();
   let faktur = [{
     id: "faktur-contoh", nomor, tanggal, dibuat_pada: saatIni.toISOString(), status: "Diterima",
     status_bayar: "perlu_cek", total: 12000, supplier_id: "supplier-contoh", ringkasan_cek: beda, selisih_cek: 5000,
+  }, {
+    id: "faktur-lama", nomor: "FP-CONTOH-002", tanggal, dibuat_pada: lama, status: "Diterima",
+    status_bayar: "perlu_cek", total: 9000, supplier_id: "supplier-contoh", ringkasan_cek: "Harga bahan berbeda", selisih_cek: 1000,
   }];
   await page.route((url) => url.pathname.endsWith("/rest/v1/ck_faktur"), (route) => route.fulfill({ json: faktur }));
   await page.route("**/rest/v1/rpc/ck_po_belum_difaktur", (route) => route.fulfill({ json: { tanggal, lebih_lama: 2,
@@ -24,7 +28,7 @@ test("Ringkasan Faktur memakai tabel, aksi dan catatan yang sama", async ({ page
   async function bukti(nama: string, bagian: Locator = kartu) {
     if (!folder || !info.project.name.startsWith("chromium")) return;
     await mkdir(folder, { recursive: true });
-    await bagian.screenshot({ path: folder + "/" + nama + "-" + page.viewportSize()!.width + ".png", animations: "disabled" });
+    await bagian.screenshot({ path: folder + "/" + nama + "-" + page.viewportSize()!.width + ".png", animations: "disabled", style: "[data-sonner-toaster] { visibility: hidden }" });
   }
   const lipat = kartu.getByRole("button", { name: "Buka atau tutup PO belum difakturkan" });
   await expect(lipat).toHaveAttribute("aria-expanded", "false");
@@ -33,23 +37,42 @@ test("Ringkasan Faktur memakai tabel, aksi dan catatan yang sama", async ({ page
   await lipat.click();
   await expect(kartu.getByRole("link", { name: "Buat faktur" })).toHaveAttribute("href", /\?po=po-contoh$/);
   await expect(kartu.getByText(/PO lebih dari 10 hari/)).toBeVisible();
+  const catatan = kartu.getByText(/PO lebih dari 10 hari/);
+  const tautanCatatan = catatan.getByRole("link").locator("..");
+  await expect(tautanCatatan).toContainText(/^· /);
+  await expect(tautanCatatan).toHaveCSS("white-space", "nowrap");
+  expect(await tautanCatatan.evaluate((el) => el.getBoundingClientRect().left -
+    el.parentElement!.getBoundingClientRect().left)).toBeGreaterThan(1);
   await bukti("faktur-buka");
   const posisiBilah = () => kartu.getByRole("tabpanel").getByRole("img").boundingBox();
   const posisiPO = await posisiBilah();
+  const keteranganPO = kartu.getByText("10 hari terakhir", { exact: true });
+  const fontPO = await keteranganPO.evaluate((el) => getComputedStyle(el).fontSize);
+  if (page.viewportSize()!.width === 1280) {
+    const judul = await kartu.getByRole("tabpanel").getByText("PO belum difakturkan", { exact: true }).boundingBox();
+    const keterangan = await keteranganPO.boundingBox();
+    expect(Math.abs(judul!.y - keterangan!.y)).toBeLessThan(4);
+  }
   const tabCek = kartu.getByRole("tab", { name: /Cek harga/i });
   await tabCek.click();
   const aksi = kartu.getByRole("link", { name: "Cek harga " + nomor });
   await expect(aksi).toHaveAttribute("href", /\?cek=faktur-contoh$/);
   const posisiCek = await posisiBilah();
+  await expect(kartu.getByText("harga atau jumlah nota beda", { exact: true })).toHaveCSS("font-size", fontPO);
   expect(Math.abs(posisiCek!.x - posisiPO!.x)).toBeLessThanOrEqual(1);
+  const panel = kartu.getByRole("tabpanel");
+  const rincian = panel.getByRole(page.viewportSize()!.width === 1280 ? "table" : "list");
+  await expect(rincian.getByText("4 hari", { exact: true }).locator("svg.lucide-triangle-alert")).toBeVisible();
+  await expect(rincian.getByText("hari ini", { exact: true }).locator("svg.lucide-clock")).toBeVisible();
   if (page.viewportSize()!.width === 1280) {
+    await expect(panel.getByTitle(beda, { exact: true })).toHaveText(beda);
     expect(Math.abs(posisiCek!.y - posisiPO!.y)).toBeLessThanOrEqual(1);
     const subjudul = await kartu.getByText("harga atau jumlah nota beda", { exact: true }).boundingBox();
     expect(subjudul!.x + subjudul!.width).toBeLessThanOrEqual(posisiCek!.x);
   }
   if (page.viewportSize()!.width === 360) {
     expect((await aksi.boundingBox())!.height).toBeGreaterThanOrEqual(36);
-    const teks = kartu.getByRole("listitem").getByText(beda, { exact: false });
+    const teks = kartu.getByRole("listitem").filter({ hasText: nomor }).getByText(beda, { exact: false });
     await expect(teks).toBeVisible();
     expect(await teks.evaluate((el) => {
       const gaya = getComputedStyle(el);
@@ -58,6 +81,25 @@ test("Ringkasan Faktur memakai tabel, aksi dan catatan yang sama", async ({ page
     })).toBe(true);
   }
   await bukti("faktur-cek");
+  if (page.viewportSize()!.width === 1280) {
+    await page.evaluate(() => { document.documentElement.style.zoom = "1.25"; });
+    const periksaKepala = async (judul: string, keterangan: string) => {
+      const bilah = await posisiBilah();
+      for (const teks of [judul, keterangan]) {
+        const posisi = await panel.getByText(teks, { exact: true }).filter({ visible: true }).boundingBox();
+        expect(posisi!.x + posisi!.width).toBeLessThanOrEqual(bilah!.x);
+      }
+      return bilah!;
+    };
+    const cek = await periksaKepala("Perlu cek harga", "harga atau jumlah nota beda");
+    const tabPO = kartu.getByRole("tab", { name: /PO belum difakturkan/ });
+    await tabPO.click();
+    const po = await periksaKepala("PO belum difakturkan", "10 hari terakhir");
+    expect(Math.abs(cek.x - po.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(cek.y - po.y)).toBeLessThanOrEqual(1);
+    await tabCek.click();
+    await page.evaluate(() => { document.documentElement.style.zoom = ""; });
+  }
   faktur = [];
   const baca = page.waitForResponse((r) => r.url().includes("/rest/v1/ck_faktur?") && r.ok());
   await page.reload();
