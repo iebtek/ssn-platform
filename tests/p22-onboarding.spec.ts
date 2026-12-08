@@ -63,7 +63,8 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     await selalu(page, "hrd_spk_karyawan", ({ id }) => {
       expect(id).toBe(contoh[0].id);
       jumlahBukaSPK++;
-      return { id: "salinan-uji", isi: [{ jenis: "paragraf", teks: "Isi SPK contoh · NIK uji " + nikUji }],
+      return { id: "salinan-uji", isi: [{ jenis: "paragraf", teks: "Isi SPK contoh · NIK uji " + nikUji },
+        ...Array.from({ length: 18 }, (_, i) => ({ jenis: "paragraf", teks: "Bagian contoh " + (i + 1) }))],
         png: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2CYAAAAASUVORK5CYII=",
         ditandatangani: dibuat, sidik: "a".repeat(64) };
     });
@@ -106,13 +107,13 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     });
     expect(posisiIkon.diKiri).toBe(true);
     expect(posisiIkon.bedaAtas).toBeLessThanOrEqual(3);
-    await expect(kartu.getByRole("link", { name: "Atur di Dokumen" })).toHaveAttribute("href", "/head-office/dokumen/");
+    await expect(kartu.getByRole("link", { name: "Atur di Sumber dokumen" })).toHaveAttribute("href", "/head-office/sumber-dokumen/");
     if (page.viewportSize()!.width === 360) {
       const buka = kartu.getByRole("button", { name: "Buka " + contoh[0].nama });
       expect((await buka.boundingBox())!.height).toBeGreaterThanOrEqual(36);
-      const tautan = kartu.getByRole("link", { name: "Atur di Dokumen" });
+      const tautan = kartu.getByRole("link", { name: "Atur di Sumber dokumen" });
       const kelompok = tautan.locator("..");
-      await expect(kelompok).toHaveText("· Atur di Dokumen");
+      await expect(kelompok).toHaveText("· Atur di Sumber dokumen");
       await expect(kelompok).toHaveCSS("white-space", "nowrap");
     }
     const cekTinggiBaris = async () => {
@@ -202,6 +203,8 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     const spk = page.getByRole("dialog", { name: "Salinan SPK" });
     await expect(spk.getByRole("article", { name: "Pratinjau cetak SPK" })).toContainText("Isi SPK contoh · NIK uji " + nikUji);
     expect(jumlahBukaSPK).toBe(1);
+    await expect(spk.getByRole("button", { name: "Cetak SPK" })).toBeInViewport();
+    expect(await spk.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(await spk.evaluate((el) => el.clientWidth));
     const folderAudit = process.env.P24_AUDIT_BUKTI;
     if (folderAudit) {
       await mkdir(folderAudit, { recursive: true });

@@ -245,6 +245,9 @@ select is(hrd_spk_saya('{"karyawan":"p15b-a"}'),null,'Crew lain tidak membaca SP
 select pg_temp.pakai('hrd');
 select throws_ok($$select hrd_tandatangani_spk('{}')$$,'42501','AKSES_DITOLAK','HRD tidak dapat menandatangani atas nama crew');
 reset role;
+select ok(not exists(select from hrd.karyawan_riwayat where karyawan_id='p15b-a'
+  and (coalesce(sebelum::text,'') || coalesce(sesudah::text,'')) ~ 'kolom|nik-uji-a'),
+  'Kolom dari permintaan atau sumber SPK tidak tersimpan dalam riwayat');
 select ok(sidik = extensions.digest(convert_to(isi::text,'UTF8') || tanda_tangan,'sha256'),
   'Sidik cocok dengan isi final dan byte PNG') from hrd.spk where karyawan_id='p15b-a';
 select ok(sidik <> extensions.digest(convert_to((isi || '["ubah"]'::jsonb)::text,'UTF8') || tanda_tangan,'sha256'),

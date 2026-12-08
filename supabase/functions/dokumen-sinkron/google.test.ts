@@ -1,3 +1,5 @@
+import { periksaTumpangTindih, type Kategori } from "./sumber.ts";
+
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { idLinkGoogle, sumberGoogle, type BerkasDrive } from "./google.ts";
@@ -51,4 +53,28 @@ test("P24 · bedakan sumber tidak ditemukan, izin, dan jenis salah", async () =>
   }
   const { api } = apiUji({});
   await assert.rejects(api.sumber("awal", true), /bukan dokumen/);
+});
+
+test("P24 · link Google Docs profil dan galat kuota 403", async () => {
+  assert.equal(idLinkGoogle("https://docs.google.com/document/u/0/d/contoh/edit", true), "contoh");
+  const api = sumberGoogle("uji-lokal", AbortSignal.timeout(1000), async () =>
+    Response.json({ error: { errors: [{ reason: "userRateLimitExceeded" }] } }, { status: 403 }));
+  await assert.rejects(api.sumber("awal", false), /Batas permintaan/);
+});
+
+test("P24 · periksa link sama dan dua arah folder bersarang; lewati sumber rusak dengan peringatan", async () => {
+  const kategori = (id: string, aktif = true): Kategori =>
+    ({ id, nama: id, nama_lama: null, aktif, drive_id: id, template_spk: false });
+  const api = {
+    sumber: async (id: string) => {
+      if (id === "rusak" || id === "nonaktif") throw new Error("Tidak terbaca");
+      return folder(id);
+    },
+    induk: async (file: BerkasDrive) => new Set(file.id === "anak" ? ["induk"] : []),
+  };
+  for (const [baru, lama] of [["induk", "induk"], ["anak", "induk"], ["induk", "anak"]]) {
+    await assert.rejects(periksaTumpangTindih(api, [kategori(lama)], folder(baru), false), /bertumpuk/);
+  }
+  assert.deepEqual(await periksaTumpangTindih(api, [kategori("rusak"), kategori("nonaktif", false)], folder("baru"), false),
+    ["Sumber rusak belum bisa diperiksa untuk tumpang tindih."]);
 });

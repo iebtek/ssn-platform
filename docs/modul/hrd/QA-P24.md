@@ -4,7 +4,7 @@ Uji memakai data fiktif di Supabase lokal jalur 1. Mockup Sumber Dokumen dan Dok
 
 | Kriteria | Bukti lokal |
 |---|---|
-| Migrasi kategori, arsip, bawaan dan konfirmasi | Reset dari database kosong, 1.977 asersi SQL dalam 48 berkas. Enam kategori awal, FK, arsip, pindah kategori, publikasi bawaan, pengecualian, konfirmasi ulang dan batas listing diuji. |
+| Migrasi kategori, arsip, bawaan dan konfirmasi | Reset dari database kosong, 1.991 asersi SQL dalam 48 berkas. Enam kategori awal, FK, arsip, pindah kategori, publikasi bawaan, pengecualian, konfirmasi ulang dan batas listing diuji. |
 | Akses per peran | SQL memeriksa Owner, Manager, HRD, penolakan Inventory, dan penolakan Crew membaca SPK karyawan lain. Edge lokal menguji tiga peran yang diizinkan, penolakan Inventory, link salah, dan sinkron lima Google Docs contoh. |
 | Validasi Drive | Empat tes dengan fetch tiruan. Link umum, empat lapis, hitungan non-Docs, kategori melebihi 200, listing tak lengkap, jenis link, 403 dan 404. Browser menguji ringkasan berbasis kategori dan kategori nonaktif dilewati. |
 | Template dan SPK | Tes unit sepuluh kolom dan kolom tak dikenal. SQL menguji kegagalan bila NIK kosong, tanggal Indonesia, larangan 16 digit di template, versi sah tetap aktif, identitas klien diabaikan dan isi tanda tangan terisi oleh server. |
@@ -40,3 +40,11 @@ Mockup memakai lebih banyak baris contoh. Tangkapan aplikasi mempertahankan kera
 ## Belum terbukti
 
 Drive sungguhan dengan akun robot, lingkungan Staging, iPhone fisik dan pencetakan dengan printer fisik.
+
+## Revisi peninjau kedua
+
+- Seluruh 1.991 asersi SQL lulus setelah reset final. Fixture sebelum migrasi membuktikan dokumen lama yang sudah sesuai bawaan mempertahankan versi dan penanda konfirmasi, serta dokumen biasa yang belum diatur mendapat bawaan kategori. SQL juga menguji konfirmasi baru setelah Owner menyalakan Wajib, RLS, urutan Panduan, permintaan cron berurutan, kegagalan kategori, dan pemeriksaan link saat hasil sinkron berubah.
+- Tujuh tes tiruan Drive dan Edge lulus, termasuk sumber rusak, peringatan, link sama atau bersarang dua arah, kategori nonaktif, galat kuota, dan Template tanpa link.
+- Chromium 360/1280 lulus 10 skenario. WebKit 360 lulus 3 skenario. Cek salinan memakai dokumen panjang, memastikan Cetak terlihat sebelum menggulir serta membuktikan pratinjau dan cetak memakai salinan yang sama.
+- Tangkapan Dokumen, hasil sinkron, dan salinan SPK Head Office diperbarui pada 360/1280. Filter Dokumen memakai pola gulir horizontal yang sama dengan daftar di main.
+- Jadwal cron dan Drive asli belum diuji di Staging. SQL menguji antrean dengan respons HTTP lokal tiruan.

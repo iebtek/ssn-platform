@@ -31,3 +31,17 @@ Migrasi `20261209001610_hrd_audit_salinan_spk.sql` menerapkan keputusan Owner 9 
 1. Di **Sumber dokumen**, buka kategori bertanda Sumber Template SPK. Tempel link satu Google Docs yang sudah dibagikan ke akun robot sebagai Pelihat, lalu pilih **Uji link** dan **Simpan**.
 2. Pakai tabel dua kolom untuk label dan isian. Letakkan `{{no_ktp}}` pada sel nomor KTP. Teks, judul, daftar, tabel dan gambar ikut terbawa. Tebal, miring, perataan, header/footer, tab dan jarak tidak ikut terbawa.
 3. Pilih **Sinkron sekarang**, lalu buka ikon mata di **Dokumen**. Periksa sorotan data contoh dan perbaiki kolom tak dikenal di Google Docs sebelum uji tanda tangan.
+
+## Revisi peninjau kedua
+
+| Butir | Hasil verifikasi dan perubahan |
+|---|---|
+| 1, 7 | Migrasi lama menyamakan status tampil dengan pengecualian. Sekarang target, Wajib, dan keikutsertaan dibandingkan dengan bawaan. Dokumen biasa yang belum diatur memakai bawaan dan versi terakhirnya bisa langsung dibaca. Template yang belum ditayangkan tetap menunggu. Konfirmasi yang sudah ada dipertahankan. Atur memakai pembanding yang sama. |
+| 2 | Jadwal lama mengirim satu permintaan kosong. Migrasi `20261209001620_hrd_antrean_sinkron_dokumen.sql` mempertahankan pemicu Senin 06.00 WIB dan menambahkan pekerja ringan per menit. Antrean menunggu satu respons sebelum mengirim kategori berikutnya. Galat kategori dicatat oleh Edge. Jika permintaan otomatis gagal atau tidak memberi respons, pekerja mencatat kegagalan kategori dan melanjutkan antrean. |
+| 3, 9 | Pembacaan kategori pembanding yang rusak sebelumnya menghentikan Uji/Simpan. Kini sumber tersebut menghasilkan peringatan, sementara link identik dan folder bersarang yang ditemukan tetap ditolak. Pemeriksaan serentak di database mencocokkan ID, link, keaktifan dan jenis Template. Waktu serta hasil sinkron bisa berubah tanpa membatalkan Simpan. Link Docs berprofil diterima dan galat kuota 403 diberi pesan terpisah dari galat berbagi. Jalur lama `DOKUMEN_FOLDER_ID` juga membaca subfolder hingga empat lapis setelah folder kategori ditemukan. |
+| 4, 5 | Fixture Template memang menyalin langkah 3. Baris dan tangkapannya sekarang menunjukkan tanda pisah. Edge mengirim hasil kategori tanpa jumlah jika sumber belum diisi, termasuk Template, dan klien menampilkan pesan yang sesuai. Folder yang sudah terhubung dan benar-benar kosong tetap menghasilkan jumlah nol. |
+| 6, 11 | Panduan dan pengingat memakai syarat yang sama dengan langkah onboarding. Bacaan Wajib tetap meminta konfirmasi. Ringkasan yang mendeteksi langkah tanpa kategori bertanda mengarah ke Sumber dokumen. |
+| 8, 12 | Tes tambahan mencakup RLS, urutan Panduan, payload SPK di luar catatan akses, kategori nonaktif, galat per kategori, dan validasi link. Template menolak rangkaian 16 digit dengan pemisah spasi atau strip. |
+| 10 | Dialog di main menggulir pratinjau bersama tombol. Di 360 px, kop pratinjau kini bertumpuk, metadata memakai satu kolom, dan tombol Cetak berada di kaki dialog di luar area gulir. Lembar cetak memakai gaya cetak yang sama. Potongan di ujung chip Dokumen berasal dari wadah gulir horizontal `BilahFilter` yang juga dipakai daftar lain di main. Perilaku bersama ini dipertahankan. |
+
+Sisa uji eksternal tetap mencakup Drive dengan akun robot, jadwal cron di Staging, serta printer fisik.

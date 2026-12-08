@@ -37,7 +37,7 @@ export type BerkasDrive = { id: string; name: string; mimeType: string; parents?
 
 export function idLinkGoogle(link: string, template: boolean) {
   const url = new URL(link);
-  const pola = template ? /^\/document\/d\/([\w-]+)(?:\/|$)/ : /^\/drive\/(?:u\/\d+\/)?folders\/([\w-]+)(?:\/|$)/;
+  const pola = template ? /^\/document\/(?:u\/\d+\/)?d\/([\w-]+)(?:\/|$)/ : /^\/drive\/(?:u\/\d+\/)?folders\/([\w-]+)(?:\/|$)/;
   const id = url.pathname.match(pola)?.[1];
   if (url.protocol !== "https:" || url.username || url.password || url.port ||
     url.hostname !== (template ? "docs.google.com" : "drive.google.com") || !id) {
@@ -50,7 +50,17 @@ export function sumberGoogle(token: string, batas: AbortSignal, minta = fetch) {
   const headers = { Authorization: "Bearer " + token };
   async function baca<T>(url: string): Promise<T> {
     const hasil = await minta(url, { headers, signal: AbortSignal.any([batas, AbortSignal.timeout(12_000)]) });
-    if (hasil.status === 403) throw new Error("Bagikan sumber ke akun robot sebagai Pelihat.");
+    if (hasil.status === 429) throw new Error("Batas permintaan Google tercapai. Coba lagi nanti.");
+    if (hasil.status === 403) {
+      const body = await hasil.json().catch(() => null) as {
+        error?: { status?: string; errors?: { reason?: string }[] };
+      } | null;
+      if (body?.error?.status === "RESOURCE_EXHAUSTED" ||
+        body?.error?.errors?.some(({ reason }) => /limit|quota/i.test(reason ?? ""))) {
+        throw new Error("Batas permintaan Google tercapai. Coba lagi nanti.");
+      }
+      throw new Error("Bagikan sumber ke akun robot sebagai Pelihat.");
+    }
     if (hasil.status === 404) throw new Error("Sumber Drive tidak ditemukan atau belum dibagikan.");
     if (!hasil.ok) throw new Error("Drive belum bisa dibaca. Coba lagi.");
     return hasil.json();

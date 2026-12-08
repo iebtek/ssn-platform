@@ -17,6 +17,9 @@ values('p24-crew',md5('p24-crew')::uuid,'01','Crew Contoh','Staff',true);
 
 select is((select count(*) from hrd.kategori_dokumen),6::bigint,'Enam kategori lama dimigrasikan');
 select is((select count(*) from hrd.kategori_dokumen where template_spk and aktif),1::bigint,'Tepat satu sumber template aktif');
+select ok((select count(*)=3 and bool_and(relrowsecurity) from pg_class where oid in
+  ('hrd.kategori_dokumen'::regclass,'hrd.kategori_dokumen_riwayat'::regclass,'hrd.antrean_sinkron_dokumen'::regclass)),
+  'Kategori, riwayat, dan antrean memakai RLS');
 select ok(not has_table_privilege('authenticated','hrd.kategori_dokumen','SELECT'),'Kategori hanya dibaca melalui RPC');
 select ok(not has_table_privilege('authenticated','hrd.kategori_dokumen_riwayat','SELECT'),'Audit tidak terbuka langsung');
 select ok(not has_function_privilege('authenticated','public.hrd_simpan_sumber_dokumen(jsonb)','EXECUTE'),'Penyimpanan link khusus Edge');
@@ -48,6 +51,9 @@ select pg_temp.pakai('manager');
 select lives_ok($$select hrd_sumber_dokumen('{}'),hrd_daftar_dokumen('{}'),hrd_lihat_dokumen(pg_temp.atur()),hrd_atur_dokumen(pg_temp.atur())$$,'Manager dapat membuka dan mengatur dokumen');
 select ok(hrd_baca_gambar_dokumen('contoh.png'),'Manager dapat melihat gambar pratinjau');
 select ok(not exists(select from jsonb_array_elements(hrd_daftar_dokumen('{}')->'dokumen') d where d ? 'isi'),'Daftar tidak memuat isi');
+select is((select (d->>'dikecualikan')::boolean from jsonb_array_elements(hrd_daftar_dokumen('{}')->'dokumen') d
+  where d->>'id'=(select id::text from dokumen_uji)),false,'Atur dengan bawaan tidak menjadi pengecualian');
+select hrd_atur_dokumen(pg_temp.atur() || '{"ikut_onboarding":false}');
 select pg_temp.pakai('inventory');
 select throws_ok($$select hrd_sumber_dokumen('{}')$$,'42501','AKSES_DITOLAK','Inventory ditolak di sumber');
 select throws_ok($$select hrd_daftar_dokumen('{}')$$,'42501','AKSES_DITOLAK','Inventory ditolak di daftar');
@@ -103,10 +109,53 @@ select ok((select versi_tampil_id is not null and versi_tampil_id<>versi_terbaru
   'Kolom tak dikenal tidak mengganti template yang berlaku');
 select throws_ok($$select hrd_simpan_sinkron_dokumen(pg_temp.berkas('p24-template',repeat('0',16)) || '{"kategori":"Template"}')$$,
   'P0001','Template memuat nomor pribadi. Ganti dengan kolom isian.','Template yang menyimpan nomor 16 digit ditolak');
+select throws_ok($$select hrd_simpan_sinkron_dokumen(pg_temp.berkas('p24-template',
+  repeat('0',4)||' '||repeat('0',4)||'-'||repeat('0',8)) || '{"kategori":"Template"}')$$,
+  'P0001','Template memuat nomor pribadi. Ganti dengan kolom isian.','NIK berformat spasi dan strip ditolak');
 select ok(not exists(select from hrd.dokumen_versi where isi::text ~ '[0-9]{16}'),'Isi versi tidak memuat KTP');
 select is(hrd.tanggal_surat(date '2026-12-09'),'9 Des 2026','Tanggal isi menggunakan bulan Indonesia');
 insert into hrd.onboarding_langkah(karyawan_id,langkah) values ('p24-crew',4);
 select throws_ok($$select * from hrd.template_spk('p24-crew')$$,'P0001','Lengkapi Data diri sebelum menandatangani SPK.',
   'SPK tidak disusun bila NIK kosong');
+select hrd_simpan_sinkron_dokumen(pg_temp.berkas('panduan-tanpa-langkah','Panduan uji') || '{"kategori":"Panduan aplikasi"}');
+update hrd.dokumen set ikut_onboarding=true where drive_id='panduan-tanpa-langkah';
+select hrd_simpan_sinkron_dokumen(pg_temp.berkas('panduan-lebih-awal','Peraturan uji') || '{"kategori":"Peraturan SN"}');
+set local role authenticated;
+select pg_temp.pakai('crew');
+select is(hrd_panduan('{}')->0->>'kategori','Peraturan SN','Panduan mengikuti urutan kategori, meski disinkron belakangan');
+select is((select (d->>'perlu_konfirmasi')::boolean from jsonb_array_elements(hrd_panduan('{}')) d
+  where d->>'kategori'='Panduan aplikasi'),false,'Panduan tanpa langkah tidak menagih konfirmasi onboarding');
+select is((hrd_pengingat_onboarding('{}')->>'panduan_belum')::int,2,
+  'Pengingat menghitung Peraturan dan SOP yang belum dibaca tanpa panduan di luar langkah');
+reset role;
+
+create temp table link_snapshot as
+select jsonb_agg(jsonb_build_object('id',id,'drive_id',drive_id,'aktif',aktif,'template_spk',template_spk)
+  order by urutan) as data from hrd.kategori_dokumen;
+update hrd.kategori_dokumen set sync_pada=now(),hasil_sinkron='{"jumlah":1}' where nama='SOP CK';
+select lives_ok($$select hrd_simpan_sumber_dokumen(jsonb_build_object('nama','Link uji','target','semua',
+  'pelaku',md5('p24-owner')::uuid,'drive_id','folder-uji','kategori_diperiksa',data)) from link_snapshot$$,
+  'Status sinkron kategori lain tidak membatalkan Simpan link');
+select throws_ok($$select hrd_simpan_sumber_dokumen(jsonb_build_object('nama','Link lain','target','semua',
+  'pelaku',md5('p24-owner')::uuid,'drive_id','folder-lain','kategori_diperiksa',data)) from link_snapshot$$,
+  'P0001','Sumber dokumen berubah. Uji link lagi.','Perubahan kumpulan link tetap mewajibkan validasi ulang');
+
+select vault.create_secret('http://127.0.0.1','dokumen_project_url');
+select vault.create_secret('penanda-uji-lokal','dokumen_cron_secret');
+select hrd.jalankan_sinkron_dokumen();
+select is((select k.nama from hrd.antrean_sinkron_dokumen a join hrd.kategori_dokumen k on k.id=a.kategori_id
+  where a.permintaan is not null),'Peraturan SN','Cron memulai satu permintaan pada kategori pertama');
+select ok(not exists(select from hrd.antrean_sinkron_dokumen a join hrd.kategori_dokumen k on k.id=a.kategori_id
+  where not k.aktif),'Cron melewati kategori nonaktif');
+select hrd.lanjutkan_sinkron_dokumen();
+select is((select count(*) from hrd.antrean_sinkron_dokumen where permintaan is not null),1::bigint,
+  'Pekerja menunggu respons sebelum mengirim kategori berikutnya');
+insert into net._http_response(id,status_code,timed_out)
+  select permintaan,503,false from hrd.antrean_sinkron_dokumen where permintaan is not null;
+select hrd.lanjutkan_sinkron_dokumen();
+select is((select hasil_sinkron->>'galat' from hrd.kategori_dokumen where nama='Peraturan SN'),
+  'Sinkron otomatis belum berhasil. Coba Sinkron sekarang.','Galat HTTP otomatis tersimpan pada kategorinya');
+select is((select k.nama from hrd.antrean_sinkron_dokumen a join hrd.kategori_dokumen k on k.id=a.kategori_id
+  where a.permintaan is not null),'SOP Outlet','Galat tidak menghalangi kategori berikutnya');
 select * from finish();
 rollback;

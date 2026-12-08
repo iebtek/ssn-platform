@@ -123,13 +123,19 @@ function DialogSPK({ id, nama, tutup }: { id: string; nama: string; tutup: () =>
   const hasil = useMuatDaftar(ambil);
   const salinan = hasil.menyegarkan || hasil.galat ? null : hasil.data;
   return <Dialog open onOpenChange={(buka) => { if (!buka) tutup(); }}>
-    <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-3xl">
-      <DialogTitle>Salinan SPK</DialogTitle>
-      <DialogDescription>{nama}</DialogDescription>
-      {hasil.galat ? <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />
-        : hasil.menyegarkan ? <GarisMemuat />
-        : salinan ? <><PratinjauSalinanSPK spk={salinan} /><LembarSalinanSPK spk={salinan} /></> : <p>Salinan SPK belum tersedia.</p>}
-      <DialogFooter>
+    <DialogContent className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-w-3xl">
+      <div className="space-y-1 px-4 pt-4 pb-3 sm:px-6">
+        <DialogTitle>Salinan SPK</DialogTitle>
+        <DialogDescription>{nama}</DialogDescription>
+      </div>
+      <div className="min-w-0 overflow-y-auto px-4 sm:px-6 max-sm:[&_.ck-info-cetak]:grid-cols-1
+        max-sm:[&_.ck-kop-cetak]:flex-col max-sm:[&_.ck-kop-cetak]:items-start
+        max-sm:[&_.ck-kop-cetak_h1]:text-left">
+        {hasil.galat ? <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />
+          : hasil.menyegarkan ? <GarisMemuat />
+          : salinan ? <><PratinjauSalinanSPK spk={salinan} /><LembarSalinanSPK spk={salinan} /></> : <p>Salinan SPK belum tersedia.</p>}
+      </div>
+      <DialogFooter className="border-t bg-card p-4 sm:px-6 max-sm:grid max-sm:grid-cols-2">
         <Button variant="outline" onClick={tutup}>Tutup</Button>
         {salinan && <Button onClick={() => window.print()}>Cetak SPK</Button>}
       </DialogFooter>

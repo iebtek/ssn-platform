@@ -26,8 +26,10 @@ export function RingkasanKaryawan({ onboarding, pengganti, jabatan, buka, segark
 }) {
   const [konfirmasi, setKonfirmasi] = useState<PerluPengganti>();
   const { berjalan } = onboarding;
-  const catatan = (onboarding.bacaan_kosong ?? onboarding.kelompok_tanpa_sop.map((kelompok) =>
-    ({ kelompok, langkah: 3, nama_kategori: null }))).map(catatanBacaan).join(". ");
+  const bacaanKosong = onboarding.bacaan_kosong ?? onboarding.kelompok_tanpa_sop.map((kelompok) =>
+    ({ kelompok, langkah: 3, nama_kategori: null }));
+  const catatan = bacaanKosong.map(catatanBacaan).join(". ");
+  const perluKategori = bacaanKosong.some((item) => item.nama_kategori === null);
   const keluar = pengganti.filter((k) => k.status === "Sudah keluar").length;
   const outlet = new Map<string, { nama: string; jumlah: number }>();
   for (const k of pengganti) {
@@ -38,7 +40,8 @@ export function RingkasanKaryawan({ onboarding, pengganti, jabatan, buka, segark
     ikon={<ClipboardList />} keterangan="karyawan baru" nilai={berjalan.length} kepalaSeragamHP diam={!berjalan.length}
     segmen={segmenOnboarding.map((s) => ({ ...s, jumlah: berjalan.filter((k) => k.yang_ditunggu === s.kode).length }))}>
     <TabelKartuRingkas judul={namaTab.onboarding} kolom={["Karyawan", "Outlet", "Mulai", "Kemajuan", "Yang ditunggu"]}
-      catatan={catatan && <CatatanKartuRingkas href="/head-office/dokumen/" aksi="Atur di Dokumen">
+      catatan={catatan && <CatatanKartuRingkas href={perluKategori ? "/head-office/sumber-dokumen/" : "/head-office/dokumen/"}
+        aksi={perluKategori ? "Atur di Sumber dokumen" : "Atur di Dokumen"}>
         {catatan}
       </CatatanKartuRingkas>}
       rows={berjalan.map((k) => {

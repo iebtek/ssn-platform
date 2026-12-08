@@ -207,7 +207,8 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
         };
         if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers });
         simpanContoh(doc, judul, "Peraturan SN", isi, kode);
-        return route.fulfill({ headers, json: { jumlah: 1, berubah: 1 } });
+        const id = route.request().postDataJSON().kategori_id;
+        return route.fulfill({ headers, json: { hasil: [{ id, nama: "Kategori contoh", jumlah: 1 }] } });
       });
     }
     await hrd.getByRole("button", { name: "Sinkron sekarang" }).click();

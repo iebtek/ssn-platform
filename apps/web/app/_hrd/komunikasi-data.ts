@@ -66,7 +66,7 @@ export const jabatan = ["Staff", "SPV", "Wakil SPV", "Kasir"];
 export type KategoriDokumen = {
   id: string; nama: string; target: TargetDokumen | null; wajib: boolean; langkah: 2 | 3 | null;
   template_spk: boolean; aktif: boolean; drive_id: string | null; sync_pada: string | null;
-  hasil_sinkron?: { jumlah?: number; dilewati?: number; galat?: string } | null;
+  hasil_sinkron?: { jumlah?: number; dilewati?: number; galat?: string; belum_diisi?: boolean } | null;
 };
 
 export const daftarSumberDokumen = () => komunikasi<KategoriDokumen[]>("hrd_sumber_dokumen");
@@ -89,8 +89,8 @@ export async function sinkronKategori(
 ) {
   for (const k of kategori.filter((item) => item.aktif)) {
     try {
-      const respons = await sumberDokumen<{ hasil?: HasilSinkronDokumen[]; jumlah?: number }>({ kategori_id: k.id });
-      hasilKategori(respons.hasil?.[0] ?? { id: k.id, nama: k.nama, jumlah: respons.jumlah });
+      const respons = await sumberDokumen<{ hasil?: HasilSinkronDokumen[] }>({ kategori_id: k.id });
+      hasilKategori(respons.hasil?.[0] ?? { id: k.id, nama: k.nama });
     } catch (e) {
       hasilKategori({ id: k.id, nama: k.nama, galat: teksGalat(e) });
     }

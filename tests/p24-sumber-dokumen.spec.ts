@@ -26,9 +26,11 @@ test("P24 · Manager menguji link, menyimpan kategori, dan melihat hasil sinkron
     let arsip = false;
     let simpan = false;
     const disinkronkan: string[] = [];
+    const tanpaLink = { ...contohKategori, id: "tanpa-link", nama: "Template tanpa link", drive_id: null, template_spk: true,
+      target: null, langkah: null, wajib: false };
     const galatKategori = { ...contohKategori, id: "izin-uji", nama: "Kategori tanpa izin" };
     await page.route("**/rest/v1/rpc/hrd_sumber_dokumen", (r) => r.fulfill({
-      json: [{ ...contohKategori, aktif: !arsip, drive_id: arsip ? null : contohKategori.drive_id }, galatKategori],
+      json: [{ ...contohKategori, aktif: !arsip, drive_id: arsip ? null : contohKategori.drive_id }, galatKategori, tanpaLink],
     }));
     await page.route("**/functions/v1/dokumen-sinkron", async (r) => {
       const headers = { "access-control-allow-origin": "*",
@@ -48,6 +50,9 @@ test("P24 · Manager menguji link, menyimpan kategori, dan melihat hasil sinkron
       if (data.kategori_id === galatKategori.id) return r.fulfill({ headers, json: { hasil: [
         { id: galatKategori.id, nama: galatKategori.nama, galat: "Bagikan sumber ke akun robot sebagai Pelihat." },
       ] } });
+      if (data.kategori_id === tanpaLink.id) return r.fulfill({ headers, json: { hasil: [
+        { id: tanpaLink.id, nama: tanpaLink.nama },
+      ], jumlah: 0 } });
       expect(data.kategori_id).toBe(contohKategori.id);
       return r.fulfill({ headers, json: { hasil: [{ id: contohKategori.id, nama: contohKategori.nama, jumlah: 2, dilewati: 1 }] } });
     });
@@ -92,7 +97,8 @@ test("P24 · Manager menguji link, menyimpan kategori, dan melihat hasil sinkron
     const hasil = page.getByRole("dialog", { name: "Hasil sinkron" });
     await expect(hasil.getByText("2 Google Docs · 1 file dilewati")).toBeVisible();
     await expect(hasil.getByText("Bagikan sumber ke akun robot sebagai Pelihat.")).toBeVisible();
-    expect(disinkronkan).toEqual([contohKategori.id, galatKategori.id]);
+    await expect(hasil.getByText("Sumber belum diisi.")).toBeVisible();
+    expect(disinkronkan).toEqual([contohKategori.id, galatKategori.id, tanpaLink.id]);
     await bukti(page, "hasil-sinkron");
     await hasil.getByRole("button", { name: "Tutup" }).click();
     await page.getByRole("button", { name: "Ubah Panduan Shift" }).click();
@@ -103,7 +109,7 @@ test("P24 · Manager menguji link, menyimpan kategori, dan melihat hasil sinkron
     await expect(page.getByText("Nonaktif", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Sinkron sekarang" }).click();
     await expect(hasil.getByRole("button", { name: "Tutup" })).toBeEnabled();
-    expect(disinkronkan).toEqual([contohKategori.id, galatKategori.id, galatKategori.id]);
+    expect(disinkronkan).toEqual([contohKategori.id, galatKategori.id, tanpaLink.id, galatKategori.id, tanpaLink.id]);
   } finally { await context.close(); }
 });
 
@@ -116,7 +122,7 @@ test("P24 · HRD membuka dokumen melalui ikon mata dan melihat konfirmasi", asyn
     await page.route("**/rest/v1/rpc/hrd_daftar_dokumen", (r) => r.fulfill({ json: {
       folder_url: "https://drive.google.com/drive/folders/folder-contoh", dokumen: [contohDokumen,
         { ...contohDokumen, id: "template-uji", judul: "Template SPK", kategori: "Template",
-          template_spk: true, wajib: false, status: "Kolom tidak dikenal" }],
+          template_spk: true, wajib: false, langkah: null, ikut_onboarding: false, status: "Kolom tidak dikenal" }],
     } }));
     await page.route("**/rest/v1/rpc/hrd_lihat_dokumen", (r) => r.fulfill({ json: r.request().postDataJSON()?.data?.id === "template-uji" ? {
       isi: [{ jenis: "paragraf", teks: "Nama {{nama}} · {{no_ktp}} · {{Nama}}" }],

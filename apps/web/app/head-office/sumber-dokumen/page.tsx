@@ -31,14 +31,14 @@ function Editor({ kategori, tutup, selesai }: { kategori: KategoriDokumen; tutup
   const [sibuk, setSibuk] = useState(false);
   const [konfirmasi, setKonfirmasi] = useState(false);
   const [galat, setGalat] = useState("");
-  const [uji, setUji] = useState<{ jumlah: number; judul: string[] }>();
+  const [uji, setUji] = useState<{ jumlah: number; judul: string[]; peringatan?: string[] }>();
   async function jalankan(aksi: "uji" | "simpan", aktif = true) {
     setSibuk(true); setGalat(""); setUji(undefined);
     try {
-      const hasil = await sumberDokumen<{ jumlah: number; judul: string[] }>({ aksi, id: kategori.id || undefined,
+      const hasil = await sumberDokumen<{ jumlah: number; judul: string[]; peringatan?: string[] }>({ aksi, id: kategori.id || undefined,
         nama, link, target, wajib, langkah: langkahBaru ? Number(langkahBaru) : null, aktif });
       if (aksi === "uji") setUji(hasil);
-      else selesai(!aktif ? "Kategori dinonaktifkan." : "Kategori tersimpan.");
+      else selesai([!aktif ? "Kategori dinonaktifkan." : "Kategori tersimpan.", ...hasil.peringatan ?? []].join(" "));
     } catch (e) { setGalat(teksGalat(e)); }
     finally { setSibuk(false); }
   }
@@ -56,6 +56,7 @@ function Editor({ kategori, tutup, selesai }: { kategori: KategoriDokumen; tutup
         <Button className="w-fit" variant="outline" disabled={!link.trim() || sibuk} onClick={() => void jalankan("uji")}>Uji link</Button>
         {uji && <div role="status" className="rounded-lg bg-muted p-3 text-sm">
           {uji.jumlah} Google Docs ditemukan<ul>{uji.judul.map((judul, i) => <li key={i}>{judul}</li>)}</ul>
+          {uji.peringatan?.map((pesan) => <p key={pesan}>{pesan}</p>)}
         </div>}
         {!kategori.template_spk && <>
           <fieldset>
@@ -125,7 +126,7 @@ function Daftar() {
               k.hasil_sinkron?.jumlah !== undefined
                 ? <span title={k.sync_pada ? waktu(k.sync_pada) : undefined}>{k.hasil_sinkron.jumlah} dokumen
                     {k.hasil_sinkron.dilewati ? " · " + k.hasil_sinkron.dilewati + " file dilewati" : ""}</span>
-                : <Status nilai={k.drive_id ? "Belum sinkron" : "Belum ada link"} />}</span>],
+                : <Status nilai={k.hasil_sinkron?.belum_diisi || !k.drive_id ? "Belum ada link" : "Belum sinkron"} />}</span>],
         aksi: <Button data-hrd-aksi variant="outline" size="sm" aria-label={"Ubah " + k.nama}
           onClick={() => { setPesan(""); setEdit(k); }}>Ubah</Button>,
       }))} /></DaftarHRD>

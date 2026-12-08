@@ -37,7 +37,14 @@ update hrd.kategori_dokumen set nama_lama=nama;
 alter table hrd.dokumen add column kategori_id uuid references hrd.kategori_dokumen,
   add column dikecualikan boolean not null default false,
   add column tidak_ada_di_drive boolean not null default false;
-update hrd.dokumen d set kategori_id=k.id,dikecualikan=d.versi_tampil_id is not null
+update hrd.dokumen d set kategori_id=k.id,
+  dikecualikan=d.versi_tampil_id is not null and
+    (d.target,d.wajib,d.ikut_onboarding) is distinct from (coalesce(k.target,'semua'),k.wajib,k.langkah is not null),
+  target=case when d.versi_tampil_id is null then coalesce(k.target,'semua') else d.target end,
+  wajib=case when d.versi_tampil_id is null then k.wajib else d.wajib end,
+  ikut_onboarding=case when d.versi_tampil_id is null then k.langkah is not null else d.ikut_onboarding end,
+  versi_tampil_id=case when not k.template_spk then coalesce(d.versi_tampil_id,d.versi_terbaru_id) else d.versi_tampil_id end,
+  versi_konfirmasi_id=case when not k.template_spk then coalesce(d.versi_konfirmasi_id,d.versi_terbaru_id) else d.versi_konfirmasi_id end
   from hrd.kategori_dokumen k where k.nama=d.kategori;
 alter table hrd.dokumen alter column kategori_id set not null;
 create index dokumen_kategori_id on hrd.dokumen(kategori_id);
@@ -85,7 +92,8 @@ begin
     raise exception using errcode='42501',message='AKSES_DITOLAK';
   end if;
   perform pg_advisory_xact_lock(hashtext('hrd.kategori_dokumen'));
-  if id_drive is not null and (select coalesce(jsonb_agg(to_jsonb(k) order by urutan),'[]') from hrd.kategori_dokumen k)
+  if id_drive is not null and (select coalesce(jsonb_agg(jsonb_build_object('id',k.id,'drive_id',k.drive_id,
+    'aktif',k.aktif,'template_spk',k.template_spk) order by k.urutan),'[]') from hrd.kategori_dokumen k)
     is distinct from data->'kategori_diperiksa' then
     raise exception 'Sumber dokumen berubah. Uji link lagi.';
   end if;
@@ -150,6 +158,10 @@ begin
   else
     select * into strict kat from hrd.kategori_dokumen where nama_lama=data->>'kategori' and aktif for update;
   end if;
+  if data ? 'belum_diisi' then
+    update hrd.kategori_dokumen set hasil_sinkron='{"belum_diisi":true}' where id=kat.id;
+    return false;
+  end if;
   if data ? 'galat' then
     update hrd.kategori_dokumen set hasil_sinkron=jsonb_build_object('galat',left(data->>'galat',240))
       where id=kat.id;
@@ -181,7 +193,7 @@ begin
     return false;
   end if;
   if blok is null or jsonb_typeof(blok)<>'array' then raise exception 'ISI_DOKUMEN_TIDAK_VALID'; end if;
-  if kat.template_spk and blok::text ~ '[0-9]{16}' then
+  if kat.template_spk and blok::text ~ '([0-9][[:blank:]–-]*){15}[0-9]' then
     raise exception 'Template memuat nomor pribadi. Ganti dengan kolom isian.';
   end if;
   aman:=not kat.template_spk or hrd.template_dikenal(blok);
@@ -222,6 +234,7 @@ create or replace function public.hrd_atur_dokumen(data jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   dok hrd.dokumen;
+  kat hrd.kategori_dokumen;
   target_baru text := data->>'target';
   sasaran_baru text[] := array(select distinct jsonb_array_elements_text(coalesce(data->'sasaran','[]')));
   wajib_baru boolean := coalesce((data->>'wajib')::boolean, false);
@@ -240,10 +253,11 @@ begin
   if dok.versi_terbaru_id is distinct from (data->>'versi_terbaru_id')::uuid then
     raise exception 'DOKUMEN_SUDAH_BERUBAH';
   end if;
-  if (select template_spk from hrd.kategori_dokumen where id=dok.kategori_id) and (target_baru <> 'semua' or wajib_baru or ikut) then
+  select * into strict kat from hrd.kategori_dokumen where id=dok.kategori_id;
+  if kat.template_spk and (target_baru <> 'semua' or wajib_baru or ikut) then
     raise exception 'PENGATURAN_TEMPLATE_TIDAK_VALID';
   end if;
-  if exists(select from hrd.kategori_dokumen where id=dok.kategori_id and template_spk)
+  if kat.template_spk
     and exists(select from hrd.dokumen_versi where id=dok.versi_terbaru_id and not hrd.template_dikenal(isi)) then
     raise exception 'Template memuat kolom yang tidak dikenal.';
   end if;
@@ -255,7 +269,8 @@ begin
   end if;
   versi_baru := case when wajib_baru and not dok.wajib then hrd.versi_minta_konfirmasi(dok.versi_terbaru_id)
     else dok.versi_terbaru_id end;
-  update hrd.dokumen set dikecualikan=true, target=target_baru, sasaran=sasaran_baru, wajib=wajib_baru, ikut_onboarding=ikut,
+  update hrd.dokumen set dikecualikan=(target_baru,wajib_baru,ikut)
+      is distinct from (coalesce(kat.target,'semua'),kat.wajib,kat.langkah is not null), target=target_baru, sasaran=sasaran_baru, wajib=wajib_baru, ikut_onboarding=ikut,
     versi_terbaru_id=versi_baru, versi_tampil_id=versi_baru,
     versi_konfirmasi_id=case when dok.versi_konfirmasi_id is null or perubahan='penting'
       or (wajib_baru and not dok.wajib) then versi_baru else dok.versi_konfirmasi_id end
@@ -301,7 +316,7 @@ begin
     'versi_id',v.id,'isi',v.isi,'diperbarui',v.sinkron_pada,'catatan_perubahan',v.catatan_perubahan,
     'dikonfirmasi',k.dikonfirmasi,'target',d.target,
     'perlu_konfirmasi',k.dikonfirmasi is null and (d.wajib or (
-      d.ikut_onboarding and exists(select from hrd.langkah_onboarding(karyawan) l where not l.tuntas)))) order by kat.urutan,d.judul,d.id)
+      d.ikut_onboarding and kat.langkah is not null and exists(select from hrd.langkah_onboarding(karyawan) l where not l.tuntas)))) order by kat.urutan,d.judul,d.id)
     from hrd.panduan_karyawan(karyawan) d join hrd.kategori_dokumen kat on kat.id=d.kategori_id join hrd.dokumen_versi v on v.id = d.versi_tampil_id
     left join hrd.dokumen_konfirmasi k on k.karyawan_id = karyawan and k.versi_id = d.versi_konfirmasi_id
     where data->>'id' is null or d.id = (data->>'id')::uuid), '[]');
@@ -530,6 +545,7 @@ begin
     'nama_kategori',(select coalesce(jsonb_agg(nama order by urutan),'[]') from hrd.kategori_dokumen
       where aktif and langkah in (2,3) and target in ('semua',(select hrd.kelompok_karyawan(outlet_id) from hrd.karyawan k where k.id=id_karyawan_aktif))),
     'panduan_belum',(select count(*) from hrd.panduan_karyawan(id_karyawan_aktif) d
-      where d.ikut_onboarding and not exists(select from hrd.dokumen_konfirmasi c
+      join hrd.kategori_dokumen kat on kat.id=d.kategori_id
+      where d.ikut_onboarding and kat.langkah is not null and not exists(select from hrd.dokumen_konfirmasi c
         where c.karyawan_id=id_karyawan_aktif and c.versi_id=d.versi_konfirmasi_id)));
 end $$;

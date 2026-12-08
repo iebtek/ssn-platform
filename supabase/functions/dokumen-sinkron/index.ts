@@ -1,3 +1,4 @@
+import { periksaTumpangTindih, type Kategori } from "./sumber.ts";
 import { konversiDocs, type DokumenDocs } from "./blok-docs.ts";
 import { contohDokumen } from "./contoh.ts";
 import { idLinkGoogle, sumberGoogle, SumberDiSampah, tokenGoogle } from "./google.ts";
@@ -11,13 +12,13 @@ const cors = {
 const jawab = (data: unknown, status = 200) => Response.json(data, { status, headers: cors });
 const ekstensi: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
-async function gambarPrivat(alamat: string, project: string, auth: Record<string,string>) {
+async function gambarPrivat(alamat: string, project: string, auth: Record<string,string>, batas: AbortSignal) {
   const url = new URL(alamat);
   if (url.protocol !== "https:" || url.username || url.password || url.port ||
       !/(^|\.)(googleusercontent\.com|googleapis\.com)$/.test(url.hostname)) {
     throw new Error("Sumber gambar bukan layanan Google.");
   }
-  const gambar = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(12_000) });
+  const gambar = await fetch(url, { redirect: "error", signal: AbortSignal.any([batas, AbortSignal.timeout(12_000)]) });
   const mime = gambar.headers.get("content-type")?.split(";")[0] ?? "";
   if (!gambar.ok || !Object.hasOwn(ekstensi, mime)) throw new Error("Gambar tidak tersedia atau tidak didukung.");
   const pembaca = gambar.body?.getReader();
@@ -40,16 +41,11 @@ async function gambarPrivat(alamat: string, project: string, auth: Record<string
   const jalur = Array.from(sidik, (b) => b.toString(16).padStart(2, "0")).join("") + "." + ekstensi[mime];
   const unggah = await fetch(project + "/storage/v1/object/hrd-dokumen/" + jalur, {
     method: "POST", headers: { ...auth, "content-type": mime, "x-upsert": "true" }, body: bytes,
-    signal: AbortSignal.timeout(12_000),
+    signal: AbortSignal.any([batas, AbortSignal.timeout(12_000)]),
   });
   if (!unggah.ok) throw new Error("Gambar belum bisa disimpan.");
   return jalur;
 }
-
-type Kategori = {
-  id: string; nama: string; nama_lama: string | null; aktif: boolean;
-  drive_id: string | null; template_spk: boolean;
-};
 
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
@@ -60,10 +56,10 @@ Deno.serve(async (request) => {
   if (!project || !server || !publik) return jawab({ galat: "Layanan belum siap." }, 503);
   const batas = AbortSignal.timeout(95_000);
   const auth = { authorization: "Bearer " + server, apikey: server };
-  const panggil = async <T>(nama: string, data: object): Promise<T> => {
+  const panggil = async <T>(nama: string, data: object, signal = batas): Promise<T> => {
     const respons = await fetch(project + "/rest/v1/rpc/" + nama, {
       method: "POST", headers: { ...auth, "content-type": "application/json" },
-      body: JSON.stringify({ data }), signal: batas,
+      body: JSON.stringify({ data }), signal,
     });
     if (!respons.ok) {
       const galat = await respons.json().catch(() => null);
@@ -78,6 +74,7 @@ Deno.serve(async (request) => {
     const otomatis = Boolean(cron && request.headers.get("x-dokumen-cron") === cron);
     const masukan = await request.json().catch(() => ({}));
     kategoriId = masukan.kategori_id;
+    if (otomatis && !kategoriId) return jawab({ galat: "Kategori sinkron otomatis wajib dipilih." }, 400);
     let pelaku: string | undefined;
     if (!otomatis) {
       const authorization = request.headers.get("authorization");
@@ -109,6 +106,7 @@ Deno.serve(async (request) => {
       if (masukan.id && !lama) throw new Error("Kategori tidak ditemukan.");
       const link = masukan.aktif === false ? "" : String(masukan.link ?? "").trim();
       let driveId: string | null = null;
+      let peringatan: string[] = [];
       let hasil: { jumlah: number; judul: string[] } | undefined;
       if (link) {
         const template = Boolean(lama?.template_spk);
@@ -116,24 +114,18 @@ Deno.serve(async (request) => {
         catch { throw new Error(template ? "Masukkan link satu dokumen Google Docs." : "Link bukan folder Google Drive."); }
         const api = await google();
         const file = await api.sumber(driveId, template);
-        const atas = template ? new Set<string>() : await api.induk(file);
-        for (const lain of kategori) {
-          if (lain.id === lama?.id || !lain.aktif || !lain.drive_id) continue;
-          if (lain.drive_id === driveId || (!template && !lain.template_spk &&
-            (atas.has(lain.drive_id) || (await api.induk(await api.sumber(lain.drive_id, false))).has(driveId)))) {
-            throw new Error("Link sama atau folder bertumpuk dengan kategori " + lain.nama + ".");
-          }
-        }
+        peringatan = await periksaTumpangTindih(api, kategori, file, template, lama?.id);
         if (masukan.aksi === "uji") {
           const { dokumen } = await api.daftar(file, template);
           hasil = { jumlah: dokumen.length, judul: dokumen.slice(0, 3).map((d) => d.name) };
         }
       }
-      if (masukan.aksi === "uji") return hasil ? jawab(hasil) : jawab({ galat: "Isi link terlebih dahulu." }, 400);
+      if (masukan.aksi === "uji") return hasil ? jawab({ ...hasil, peringatan }) : jawab({ galat: "Isi link terlebih dahulu." }, 400);
       const { id, nama, target, wajib, langkah, aktif } = masukan;
       return jawab({ id: await panggil("hrd_simpan_sumber_dokumen", {
-        id, nama, target, wajib, langkah, aktif, drive_id: driveId, pelaku, kategori_diperiksa: kategori,
-      }) });
+        id, nama, target, wajib, langkah, aktif, drive_id: driveId, pelaku,
+        kategori_diperiksa: kategori.map(({ id, drive_id, aktif, template_spk }) => ({ id, drive_id, aktif, template_spk })),
+      }), peringatan });
     }
 
     const pilihan = kategori.filter((k) => k.aktif && (!kategoriId || k.id === kategoriId));
@@ -142,10 +134,15 @@ Deno.serve(async (request) => {
     const templateId = kategori.find((k) => k.template_spk && k.aktif)?.drive_id;
     for (const k of pilihan) {
       try {
+        async function tanpaSumber() {
+          await panggil("hrd_simpan_sinkron_dokumen", { kategori_id: k.id, sumber_drive_id: k.drive_id, belum_diisi: true });
+          hasil.push({ id: k.id, nama: k.nama });
+        }
         let dokumen: { id: string; nama: string; dokumen: DokumenDocs }[] = contohDokumen.filter((d) => d.kategori === k.nama_lama);
         let dilewati = 0;
+        if (contoh && !k.drive_id && !dokumen.length) { await tanpaSumber(); continue; }
         if (!contoh) {
-          if (!k.drive_id && (k.template_spk || !k.nama_lama || !folderLama)) continue;
+          if (!k.drive_id && (k.template_spk || !k.nama_lama || !folderLama)) { await tanpaSumber(); continue; }
           api ??= await google();
           let file;
           if (k.drive_id) file = await api.sumber(k.drive_id, k.template_spk);
@@ -154,7 +151,7 @@ Deno.serve(async (request) => {
               if (anak.name === k.nama_lama && anak.mimeType === "application/vnd.google-apps.folder") { file = anak; break; }
             }
           }
-          if (!file) continue;
+          if (!file) { await tanpaSumber(); continue; }
           const daftar = await api.daftar(file, k.template_spk);
           dilewati = daftar.dilewati;
           dokumen = [];
@@ -165,7 +162,7 @@ Deno.serve(async (request) => {
         }
         const berkas = [];
         for (const item of dokumen) berkas.push({ drive_id: item.id, judul: item.nama,
-          isi: await konversiDocs(item.dokumen, (alamat) => gambarPrivat(alamat, project, auth)) });
+          isi: await konversiDocs(item.dokumen, (alamat) => gambarPrivat(alamat, project, auth, batas)) });
         const berubah = await panggil<boolean>("hrd_simpan_sinkron_dokumen", {
           kategori_id: k.id, sumber_drive_id: k.drive_id, berkas, contoh, dilewati,
         });
@@ -177,10 +174,10 @@ Deno.serve(async (request) => {
           if (k.template_spk && e instanceof SumberDiSampah) await panggil("hrd_simpan_sinkron_dokumen", {
             kategori_id: k.id, sumber_drive_id: k.drive_id, ditemukan: [],
           }).catch(() => undefined);
-          await panggil("hrd_simpan_sinkron_dokumen", {
-            kategori_id: k.id, sumber_drive_id: k.drive_id, galat,
-          }).catch(() => undefined);
         }
+        await panggil("hrd_simpan_sinkron_dokumen", {
+          kategori_id: k.id, sumber_drive_id: k.drive_id, galat,
+        }, AbortSignal.timeout(5000)).catch((gagal) => { if (otomatis) throw gagal; });
       }
     }
     return jawab({ hasil, jumlah: hasil.reduce((n, item) => n + (item.jumlah ?? 0), 0),
