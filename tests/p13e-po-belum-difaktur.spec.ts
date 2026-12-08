@@ -205,16 +205,15 @@ test("Tampilan kartu PO di tema terang/gelap, dengan gulir internal dan keadaan 
     await expect(kartu.getByText("+1 PO lebih dari 10 hari belum difakturkan")).toBeVisible();
     await expect(kartu.getByRole("link", { name: "Lihat", exact: true })).toBeVisible();
     await expect(pemicu).toHaveCount(0);
-    if (lebar === 1280) {
-      const kepalaDanCatatan = kartu.locator(":scope > div").first();
-      await expect(kepalaDanCatatan).not.toHaveCSS("grid-template-rows", /\b0px\b/);
-      const jarak = await kepalaDanCatatan.evaluate((grid) => {
-        const kepala = grid.firstElementChild!.getBoundingClientRect();
-        const catatan = grid.lastElementChild!.getBoundingClientRect();
-        return { celah: catatan.top - kepala.bottom, standar: Number.parseFloat(getComputedStyle(grid).rowGap) };
-      });
-      expect(jarak.celah).toBeCloseTo(jarak.standar, 0);
-    }
+    const [angka, catatan, kotak] = await Promise.all([
+      kartu.getByText("0 PO", { exact: true }).boundingBox(),
+      kartu.getByText("+1 PO lebih dari 10 hari belum difakturkan").boundingBox(),
+      kartu.boundingBox(),
+    ]);
+    expect(catatan!.x).toBeGreaterThanOrEqual(angka!.x + angka!.width);
+    expect(catatan!.x + catatan!.width).toBeLessThanOrEqual(kotak!.x + kotak!.width);
+    expect(catatan!.y).toBeLessThan(angka!.y + angka!.height);
+    expect(catatan!.y + catatan!.height).toBeGreaterThan(angka!.y);
     if (tema === "terang") {
       await buktiKartu(page, page.getByRole("region", { name: "Ringkasan Faktur", exact: true }), "po-lama-kosong");
     }

@@ -132,6 +132,10 @@ for (const isi of [false, true]) {
     await page.route("**/rest/v1/rpc/hrd_daftar_karyawan", (r) => r.fulfill({ json: { karyawan: [], pengajuan: [], pengelola: [] } }));
     try {
       await page.goto("/head-office/data-karyawan/");
+      // Uji kondisi pembungkusan yang bergantung pada metrik huruf di runner.
+      if (viewport!.width === 360) {
+        await page.addStyleTag({ content: '[aria-label="Ringkasan karyawan"] { letter-spacing: 0.2px; }' });
+      }
       const bertab = page.getByRole("region", { name: "Ringkasan karyawan", exact: true });
       const tabel = page.getByRole("table", { name: "Data Karyawan", exact: true });
       const menu = [
@@ -160,6 +164,7 @@ for (const isi of [false, true]) {
       }
       await gambarTab("memuat");
       tahan.resolve();
+      const posisiBilah: number[] = [];
       for (const [i, { nama, judul }] of menu.entries()) {
         const tab = bertab.getByRole("tab", { name: nama });
         await expect(tab).not.toHaveAttribute("aria-busy", "true");
@@ -167,8 +172,10 @@ for (const isi of [false, true]) {
         await expect(tab.locator("[data-kerangka-jumlah]")).toHaveCount(0);
         await tab.click();
         const kartu = page.getByRole("region", { name: judul, exact: true });
-        await expect(kartu.getByRole("img")).toBeVisible();
+        const bilah = kartu.getByRole("img");
+        await expect(bilah).toBeVisible();
         const sesudah = await ukuran(bertab, tabel);
+        posisiBilah.push((await bilah.boundingBox())!.y - sesudah.atas);
         if (judul === "Perlu pengganti" && isi) {
           // Legenda outlet berasal dari data. Ukur tambahan tingginya tanpa mengubah tampilan P22c.
           const legenda = kartu.getByText("Head Office 1", { exact: true });
@@ -187,6 +194,7 @@ for (const isi of [false, true]) {
           periksaStabil(ukuranAwal[i], sesudah);
         }
       }
+      expect(Math.abs(posisiBilah[0] - posisiBilah[1])).toBeLessThanOrEqual(1);
       await gambarTab("berisi");
     } finally {
       tahan.resolve();
@@ -224,7 +232,7 @@ for (const isi of [false, true]) {
 }
 
 for (const jumlahLuar of [0, 12]) {
-  test(`BUG-11 · Log Produksi tidak bergeser dengan ${jumlahLuar} log di luar rencana`, async ({ page }) => {
+  test(`BUG-11 · Log Produksi tidak bergeser dengan ${jumlahLuar} log di luar rencana`, async ({ page, browserName, viewport }) => {
     const tahan = Promise.withResolvers<void>();
     await page.route("**/rest/v1/rpc/ck_beranda", async (r) => {
       await tahan.promise;
@@ -238,12 +246,22 @@ for (const jumlahLuar of [0, 12]) {
     await page.route("**/rest/v1/rpc/ck_data_produksi", (r) => r.fulfill({ json: { barang: [], versi: [] } }));
     try {
       await page.goto("/central-kitchen/log-produksi/");
+      if (page.viewportSize()!.width === 360) {
+        await page.addStyleTag({ content: '[data-kartu-produksi] { letter-spacing: 0.2px; }' });
+      }
       const kartu = page.getByRole("region", { name: "Produksi hari ini", exact: true });
       const tabel = page.getByRole("table", { name: "Log Produksi", exact: true });
       await expect(kartu).toHaveAttribute("aria-busy", "true");
       await expect(tabel).toBeVisible();
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
       const sebelum = await ukuran(kartu, tabel);
+      async function gambar(tahap: string) {
+        const folder = browserName === "chromium" && jumlahLuar === 12 ? process.env.BUG11_CI_GAMBAR : undefined;
+        if (!folder) return;
+        await mkdir(folder, { recursive: true });
+        await kartu.screenshot({ path: `${folder}/log-produksi-${viewport!.width}-${tahap}.png`, animations: "disabled" });
+      }
+      await gambar("memuat");
       tahan.resolve();
       await expect(kartu.getByText("belum ada rencana", { exact: true })).toBeVisible();
       const panah = kartu.getByRole("button", { name: "Buka atau tutup Produksi hari ini" });
@@ -251,6 +269,7 @@ for (const jumlahLuar of [0, 12]) {
       if (jumlahLuar && page.viewportSize()!.width === 360) await expect(kartu.getByText("+12 di luar rencana")).toBeVisible();
       const sesudah = await ukuran(kartu, tabel);
       periksaStabil(sebelum, sesudah);
+      await gambar("berisi");
     } finally {
       tahan.resolve();
     }

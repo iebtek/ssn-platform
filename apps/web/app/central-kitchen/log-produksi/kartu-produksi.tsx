@@ -82,6 +82,7 @@ export function KartuProduksi({ buka }: { buka: (aksi: AksiProduksi) => void }) 
   return <div data-kartu-produksi className="min-w-0 shrink-0 space-y-2">
     <KartuRingkasHariIni kunci="produksi" judul="Produksi hari ini" ikon={<CookingPot aria-hidden />}
       keterangan={tanpaRencana ? "belum ada rencana" : !data && hasil.galat ? undefined : "diperbarui " + (data ? jamProduksi(data.waktu) : "—")}
+      acuanKeteranganHP={["belum ada rencana", "diperbarui 00.00"]}
       memuat={!data && !hasil.galat} aksiKhususLaptop
       segarkan={<Button type="button" variant="ghost" size="icon-sm" className="size-6 text-muted-foreground"
         aria-label="Segarkan" title="Segarkan" disabled={hasil.menyegarkan} onClick={hasil.segarkan}><RefreshCw aria-hidden className="size-3.5" /></Button>}

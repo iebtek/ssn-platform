@@ -28,8 +28,23 @@ Reproduksi sebelum perubahan: pada Opname 360 px, kartu dan posisi tabel di bawa
 | PO lama saat ini | [HP](referensi-bug11/faktur-pembelian-360-po-lama.png) | [Laptop](referensi-bug11/faktur-pembelian-1280-po-lama.png) |
 | PO lama, simulasi baris bawah P22c | [HP](referensi-bug11/faktur-pembelian-360-po-lama-bawah-p22c.png) | [Laptop](referensi-bug11/faktur-pembelian-1280-po-lama-bawah-p22c.png) |
 
-Eksperimen memindahkan catatan ke baris bawah seperti P22c menambah tinggi kartu dan menggeser awal tabel **49,125 px di 360** dan **30,5625 px di 1280**. Posisi di samping angka tidak menggeser tabel untuk fixture yang sama. Kode posisi catatan mengikuti versi sebelum revisi sambil menunggu pilihan Owner.
+Eksperimen memindahkan catatan ke baris bawah seperti P22c menambah tinggi kartu dan menggeser awal tabel **49,125 px di 360** dan **30,5625 px di 1280**. Posisi di samping angka tidak menggeser tabel untuk fixture yang sama. Owner kemudian memilih posisi di samping angka pada 9 Des.
 
 Pada Pengganti 360 px, legenda outlet aktual menambah 22 px setelah data tiba. Tes mengukur kontribusi legenda secara terpisah dan memastikan sisa perubahan tinggi serta posisi tetap dalam 1 px. Pada Opname, tes pembanding menyembunyikan sementara slot aksi kerangka untuk mengukur tinggi alami, lalu memeriksa bahwa hasil tanpa aksi cocok dalam 1 px. Empat tangkapan awal Faktur/Opname berisi data masih identik piksel dengan pembanding main.
 
 Hasil revisi di jalur 3: 53 skenario lulus pada putaran penuh Chromium 360/1280. Satu skenario Pengganti 360 yang semula gagal karena tinggi legenda lulus pada uji ulang bersama tiga skenario Data Karyawan lainnya. Typecheck, lint, unit, dan build lulus. CI, WebKit lokal, dan perangkat fisik belum diverifikasi untuk revisi ini.
+
+## CI 48129918901 percobaan 1
+
+Empat kasus gagal secara konsisten. P13e di 1280 masih mengharapkan catatan PO lama di baris bawah. Di 360, dua skenario Log Produksi bergeser 18,56 px, sedangkan bilah dua tab HRD berbeda posisi vertikal 16,56 px. Log CI lainnya tidak menunjukkan kegagalan tambahan.
+
+Putaran pembanding lokal mengulang kegagalan P13e. Eksperimen jarak huruf 0,2 px mengulang lonjakan Log yang sama persis, dari tinggi 150 ke 168,56 px. Regresi Chromium 360 mempertahankan toleransi 1 px dengan variasi jarak huruf tersebut. Pada Data Karyawan, tes juga membandingkan posisi bilah antar-tab. Tes P13e memeriksa posisi di samping angka di kedua ukuran dan tema, sesuai keputusan Owner.
+
+| Log Produksi dengan 12 log di luar rencana | Memuat | Berisi |
+| --- | --- | --- |
+| HP 360 px, variasi jarak huruf 0,2 px | [Tangkapan](referensi-bug11/log-produksi-360-memuat.png) | [Tangkapan](referensi-bug11/log-produksi-360-berisi.png) |
+| Laptop 1280 px | [Tangkapan](referensi-bug11/log-produksi-1280-memuat.png) | [Tangkapan](referensi-bug11/log-produksi-1280-berisi.png) |
+
+Peninjau kedua tidak menemukan penghalang dan meminta variasi jarak huruf pada bukti HP dicatat.
+
+Build akhir di jalur 3 lulus typecheck, lint, unit, dan build. Chromium 360/1280 menjalankan tujuh spes terkait, dengan 75 lulus dan 3 lewati bawaan spes P13c (dua tangkapan opsional dan satu pemeriksaan khusus laptop pada profil HP). Semua kasus yang gagal pada CI di atas lulus. WebKit, Staging, dan CI setelah push belum diverifikasi.
