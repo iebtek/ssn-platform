@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **8 Des 21:35: P21l digabung** (CI `48081689648` hijau), Done (alat). Penyebab angka "Tidak layak" tersimpan 0 belum ketemu: BUG-10. C#3 memadukan `main` ke P21k, lalu CI P21k diulang.
+
 > **8 Des: Owner OK P21f di Staging** (sekaligus tes ulang P21a dan P21b). P21a, P21b, P21f ditandai OK. P21k menunggu CI (percobaan ke-3, gagal sebelumnya karena laptop kelebihan beban).
 
 > **8 Des 17:20: CI `main` P21f hijau** (setelah diulang; 1 tes WebKit goyah), Staging siap dites. **P21i digabung**, Done (alat). **P21k** (`27231b2`) revisi temuan peninjau kedua selesai, CI `48035225690` berjalan; gabung menunggu OK Owner.
