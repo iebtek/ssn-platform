@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **8 Des 23:50: P21k digabung ke `main`** (CI `48088516079` hijau, OK Owner). Menunggu migrasi Staging dan CI main, lalu Owner tes. Wajib sebelum Prod: cek baca-saja pengelola/Owner tak tertaut (lihat brief P21k). BUG-10 terbuka.
+
 > **8 Des 21:35: P21l digabung** (CI `48081689648` hijau), Done (alat). Penyebab angka "Tidak layak" tersimpan 0 belum ketemu: BUG-10. C#3 memadukan `main` ke P21k, lalu CI P21k diulang.
 
 > **8 Des: Owner OK P21f di Staging** (sekaligus tes ulang P21a dan P21b). P21a, P21b, P21f ditandai OK. P21k menunggu CI (percobaan ke-3, gagal sebelumnya karena laptop kelebihan beban).
