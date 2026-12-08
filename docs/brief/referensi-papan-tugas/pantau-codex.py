@@ -715,12 +715,16 @@ def tugas_ok():
         return set()
 
 
+def baca_log_main():
+    out = sh("git", "-C", REPO, "log", "--first-parent", "origin/main", "-n", "400", "--format=%H %s")
+    return [l.split(" ", 1) for l in out.splitlines() if " " in l]
+
+
 def log_main():
     """(sha, judul) commit main terbaru, untuk mengenali commit 'Gabung <kode>'."""
     def ambil():
         sekali("fetch", 60, lambda: sh("git", "-C", REPO, "fetch", "-q", "origin"))
-        out = sh("git", "-C", REPO, "log", "--first-parent", "origin/main", "-n", "400", "--format=%H %s")
-        return [l.split(" ", 1) for l in out.splitlines() if " " in l]
+        return baca_log_main()
     return sekali("log_main", 60, ambil) or []
 
 
@@ -745,9 +749,17 @@ def simbol_run(run):
 
 
 def ci_main_gabungan(gabung, riwayat):
-    """Pakai run CI main terbaru yang memuat commit gabungan (urutan dari GitHub)."""
-    return next((run for run in riwayat
-                 if run["conclusion"] != "skipped" and leluhur(gabung, run["headSha"])), None)
+    """Pilih bukti sukses historis, atau keadaan terkini jika belum sukses."""
+    terbaru = None
+    for run in riwayat:
+        hasil = run["conclusion"]
+        if hasil in ("cancelled", "skipped") or not leluhur(gabung, run["headSha"]):
+            continue
+        if run["status"] == "completed" and hasil == "success":
+            return run
+        if terbaru is None:
+            terbaru = run
+    return terbaru
 
 
 def migrasi_staging():
@@ -848,10 +860,11 @@ def proses_codex():
 
 def agent_siaga(a, log, riwayat, ps):
     """Status tampilan. Kepemilikan P21h tetap mengikuti kunci agents.json."""
-    if ps is None or not a.get("sesi") or pantau_agent is None:
+    aktif = ps is not None and a.get("sesi") and pantau_agent is not None and pantau_agent.berjalan(a, ps)
+    if a.get("judul") == "Siaga":
+        return not aktif, "Siaga di berkas, proses aktif" if aktif else ""
+    if aktif or ps is None or not a.get("sesi") or pantau_agent is None:
         return False, ""
-    if pantau_agent.berjalan(a, ps):
-        return False, "Siaga di berkas, proses aktif" if a.get("judul") == "Siaga" else ""
     kode, cab = a.get("brief"), a.get("cabang")
     if kode and cab:
         gabung = commit_gabung(kode, log)
@@ -902,7 +915,7 @@ def status_tugas(t, agen, runner_kerja, biasa, W=80, *, ok=(), prod=None, lokal=
         kode_a = "tanya"
         st["Agent"] = ("⏸", KUNING)
         ket = f"{KUNING}▸ {nama_a} menunggu jawaban PM{R}"
-    elif a and a.get("sesi") and (path := berkas_sesi(a["sesi"])):
+    elif a and a.get("judul") != "Siaga" and a.get("sesi") and (path := berkas_sesi(a["sesi"])):
         k = keadaan(path)
         mulai = waktu(k["mulai"]).timestamp() if k["mulai"] else None
         label, kode_a, lama = status_agent(k)
@@ -1362,7 +1375,7 @@ def tampil():
                 return {}
 
         status_baru = sekali("status-p21h", JEDA, status_p21h) or {}
-        daftar = [dict(a, tanya_pm=status_baru.get(a["agent"]) == "TANYA") for a in daftar]
+        daftar = [dict(a, tanya_pm=a.get("judul") != "Siaga" and status_baru.get(a["agent"]) == "TANYA") for a in daftar]
     agen = {}
     daftar_tugas = daftar_brief()
     for a in daftar:
@@ -1413,9 +1426,11 @@ def tampil():
     out.append(pemisah)
     status_papan, keadaan_agent = {}, {}
     for a in daftar:
-        path = berkas_sesi(a["sesi"]) if a.get("sesi") else None
-        k = keadaan(path) if path else {}
         otomatis, beda = siaga[a["agent"]]
+        path = berkas_sesi(a["sesi"]) if a.get("sesi") and a.get("judul") != "Siaga" else None
+        k = keadaan(path) if path else {}
+        if a.get("judul") == "Siaga" and beda:
+            k = dict(mulai=kini.isoformat(), terakhir=kini.timestamp())
         if a.get("tanya_pm") or otomatis or beda:
             k = dict(k, tanya_pm=a.get("tanya_pm"), siaga=otomatis, peringatan=beda)
         keadaan_agent[a["agent"]] = k
