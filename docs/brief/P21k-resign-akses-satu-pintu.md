@@ -21,3 +21,7 @@
 12. (Penghalang) Akses undangan yang dicocokkan lewat Gmail hanya ditutup bila **tidak ada** baris karyawan aktif dengan Gmail itu. Baris arsip lama tidak boleh mengunci akun yang masih bekerja, termasuk Owner. Tambah tes: arsip tak tertaut + baris aktif untuk pengelola tak tertaut.
 13. Aktifkan kembali tidak boleh buntu: baris arsip (sudah resign) dengan Gmail sama tidak menghalangi; cek peran dulu sebelum menolak karena undangan dipakai karyawan lain. Tambah tes.
 14. Keputusan Owner 8 Des: HRD boleh memulihkan akun lama untuk **semua peran** (termasuk Manager, Finance, Owner) lewat Resign lalu Aktifkan kembali. Perilaku sekarang dipertahankan.
+
+## Peninjau kedua 8 Des (27231b2): tanpa penghalang
+- **Wajib sebelum rilis Prod:** cek baca-saja bahwa tidak ada pengelola atau Owner aktif tak tertaut yang Gmail-nya hanya cocok dengan baris karyawan bertanggal keluar lampau (migrasi akan menutup loginnya). Masukkan ke rilis note.
+- Kasus sempit karena data ganda/salah (diterima dulu, belum diubah): (a) pengelola tak tertaut dengan baris ganda ber-Gmail sama tetap bisa login walau satu baris dikeluarkan, banner tetap menulis "Akses login dicabut"; (b) Gmail pengelola yang salah tercatat pada karyawan lain ikut tertutup saat karyawan itu resign.
