@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **8 Des: Owner 1 A sewa VPS IDCloudHost** (Cloud VPS 4 inti/16 GB, percobaan 1 bulan) untuk runner CI tambahan. Panduan `docs/panduan-vps-runner.md`; brief P21j (blocked, menunggu IP VPS). Owner 2 A: teks "Wajib, batas" tetap tampil untuk akun tidak terhubung (revisi kecil P21f, C#3).
+
 > **8 Des: P21f dipush** (`codex/p21f` `5491e56`). Laporan agent: 1.874 tes SQL dan 114 pemeriksaan Chromium lulus; WebKit belum. CI `47943799823` dan peninjau kedua berjalan. Pratinjau `https://codex-p21f-stag.sngroup.workers.dev`. Gabung menunggu OK Owner.
 
 > **8 Des (chat Broadcast): revisi uji P22** (`docs/brief/P22b-hrd-revisi-kartu-ringkasan.md`) jalan di C#1, cabang `codex/p22b`: kartu ringkasan seragam dengan Faktur + panduan desain, kartu Onboarding sesuai mockup, tombol Template SPK dihapus. Data diri dipegang chat HRD.
