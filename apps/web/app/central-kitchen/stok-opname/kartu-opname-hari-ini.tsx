@@ -28,10 +28,10 @@ export type RingkasanJadwal = {
 };
 
 const status = {
-  sudah: { label: "Sudah", segmen: "success" },
-  draf: { label: "Draf", segmen: "blue" },
-  belum: { label: "Belum", warna: "bg-muted text-muted-foreground", segmen: "muted" },
-  terlewat: { label: "Terlewat", warna: "bg-destructive/10 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]", segmen: "destructive" },
+  sudah: { label: "Sudah", varian: "Sudah opname", segmen: "success" },
+  draf: { label: "Draf", varian: "Draf opname", segmen: "blue" },
+  belum: { label: "Belum", varian: "Belum opname", warna: "bg-muted text-muted-foreground", segmen: "muted" },
+  terlewat: { label: "Terlewat", varian: "Terlewat opname", warna: "bg-destructive/10 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]", segmen: "destructive" },
 } as const;
 const urutan = ["sudah", "draf", "belum", "terlewat"] as const;
 const simpanan = buatSimpananKartu<RingkasanJadwal>();
@@ -51,7 +51,8 @@ function StatusBarang({ baris }: { baris: BarisJadwal }) {
   const rujukan = baris.status === "terlewat" && baris.jadwalTerlewat
     ? "jadwal " + tanggalRingkas(baris.jadwalTerlewat)
     : baris.status === "sudah" ? baris.sudah_nomor : baris.status === "draf" ? baris.draf_nomor : null;
-  return <Status nilai={status[baris.status].label} varian={baris.status === "draf" ? "Draf opname" : undefined} rincian={rujukan ?? undefined} ringkasHP />;
+  const { label, varian } = status[baris.status];
+  return <Status nilai={label} varian={varian} rincian={rujukan ?? undefined} ringkasHP />;
 }
 
 export function TandaJadwal({ status: nilai }: { status: StatusJadwal }) {

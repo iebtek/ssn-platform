@@ -59,14 +59,14 @@ function DaftarProduk({ data, buka }: { data: ProduksiHariIni; buka: (aksi: Aksi
       <h3 className="flex items-center gap-1.5 text-[13px] font-semibold">
         <Package aria-hidden className="size-4 text-primary" />Belum dikemas dari hari sebelumnya
       </h3>
-      <TabelKartuRingkas judul="Belum dikemas dari hari sebelumnya" kolom={["Produk", "Sisa", "Masak", "Umur"]}
+      <TabelKartuRingkas judul="Belum dikemas dari hari sebelumnya" kolom={["Produk", "Batch", "Sisa", "Masak", "Umur"]}
         rows={data.sisa.map((b) => {
           const aksi: AksiProduksi = { jenis: b.bisaPacking ? "packing" : "lihat", id: b.id, nomor: b.nomor };
           const sisa = formatNumber(b.sisa) + " " + b.satuan;
           const tanggal = tanggalRingkas(b.tanggal);
-          const umur = <UmurKartuRingkas umur={b.umur} batas={Infinity} />;
+          const umur = <UmurKartuRingkas umur={b.umur} batas="peringatan" />;
           return {
-            id: b.id, nama: b.nama, sel: [sisa, tanggal, umur], kanan: umur,
+            id: b.id, nama: b.nama, sel: [b.nomor, sisa, tanggal, umur], kanan: umur,
             ringkas: "sisa " + sisa + " · " + b.nomor + " · masak " + tanggal,
             aksi: aksiProduk(b.nama, aksi, buka, finance),
           };

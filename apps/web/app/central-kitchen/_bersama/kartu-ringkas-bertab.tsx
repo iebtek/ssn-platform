@@ -62,11 +62,12 @@ export function AksiKartuRingkas({ href, jalankan, disabled, label, ringkas, chi
 
 const teksUmurLama = "text-[color-mix(in_srgb,var(--primary)_75%,var(--foreground))] dark:text-sidebar-accent-foreground";
 
-export function UmurKartuRingkas({ umur, batas }: { umur: number; batas: number }) {
-  const lama = umur > batas;
+export function UmurKartuRingkas({ umur, batas }: { umur: number; batas: number | "peringatan" }) {
+  const lama = typeof batas === "number" && umur > batas;
   const Ikon = lama ? TriangleAlert : Clock;
   return <span className={"inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium "
-    + (lama ? "bg-destructive/10 " + teksUmurLama : "bg-muted text-muted-foreground")}>
+    + (batas === "peringatan" ? "bg-warning text-warning-foreground"
+      : lama ? "bg-destructive/10 " + teksUmurLama : "bg-muted text-muted-foreground")}>
     <Ikon aria-hidden className="size-3" />{umur > 0 ? formatNumber(umur) + " hari" : "hari ini"}
   </span>;
 }

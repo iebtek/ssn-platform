@@ -181,7 +181,7 @@ export function KartuRingkasHariIni({
           <ChevronDown className={"size-[18px] transition-transform motion-reduce:transition-none" + (buka ? " rotate-180" : "")} />
         </Button>}
         {bisaLipat && <div id={id} hidden={!buka} className="col-span-full row-start-3 lg:row-start-2">{buka && (memuat ? <KerangkaIsi /> : children)}</div>}
-        {!bisaLipat && catatanKosong && <div className="col-span-full row-start-3">{catatanKosong}</div>}
+        {!bisaLipat && catatanKosong && <div className="col-span-full row-start-3 lg:row-start-2">{catatanKosong}</div>}
         {aksi && <div className={"col-span-2 row-start-4 [&_button]:w-full lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:[&_button]:w-auto" + (aksiKhususLaptop ? " hidden lg:block" : "")}>{memuat ? <span aria-hidden="true" className={bayang + " h-9! rounded-md lg:h-8! lg:w-32"} /> : aksi}</div>}
       </div>
     </Card>

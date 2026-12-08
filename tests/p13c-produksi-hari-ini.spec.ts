@@ -91,9 +91,16 @@ test("P13c · kartu terlipat, aksi masak/packing, dan sisa rujuk Log yang tepat"
   await expect(kartu.getByRole("button", { name: "Catat hasil masak · Saus Sambal", exact: true })).toBeVisible();
   await expect(kartu.getByRole("button", { name: /Lihat LP-.*Dimsum Ayam/ })).toBeVisible();
   const sisa = kartu.getByRole("region", { name: "Belum dikemas dari hari sebelumnya" });
+  const rincianSisa = viewport!.width === 1280 ? sisa.getByRole("table") : kartu.getByRole("list", { name: "Belum dikemas dari hari sebelumnya" });
+  const umurSisa = rincianSisa.getByText("1 hari", { exact: true });
+  await expect(umurSisa).toHaveClass(/\bbg-warning\b/);
+  await expect(umurSisa.locator("svg.lucide-clock")).toBeVisible();
   if (viewport!.width === 1280) {
     const tabelSisa = sisa.getByRole("table");
-    await expect(tabelSisa.getByRole("cell", { name: "2.400 g" })).toBeVisible();
+    await expect(tabelSisa.getByRole("columnheader", { name: "Batch", exact: true })).toBeVisible();
+    const bakso = tabelSisa.getByRole("row").filter({ hasText: "Bakso Ayam" });
+    await expect(bakso.getByRole("cell", { name: "2.400 g" })).toBeVisible();
+    await expect(bakso.getByRole("cell", { name: data.logs.find((l) => l.id === "log-bakso")!.nomor, exact: true })).toBeVisible();
     await cekTabelKartu(tabelSisa);
     await cekTabelKartu(kartu.getByRole("table", { name: "Produksi hari ini" }));
   } else {

@@ -27,3 +27,15 @@ Aplikasi memakai data uji fiktif. Untuk keadaan yang tidak disediakan sebagai co
 - Typecheck, lint, unit, dan build statis Webpack lulus setelah menggabungkan P21f dari main. P22c tidak menambahkan migrasi.
 - Playwright **109 lulus** di Chromium 360, Chromium 1280, dan WebKit 360. Delapan kasus bersyarat adalah pengambilan tangkapan P13 lama atau pemeriksaan khusus ukuran monitor. Tangkapan P22c di atas dijalankan pada kedua lebar.
 - Staging, CI, dan perangkat fisik belum diuji.
+
+## Revisi peninjau kedua
+
+- Tabel **Belum dikemas** di laptop menampilkan kembali nomor LP pada kolom **Batch**. Uji P13c memeriksa nomor asli pada barisnya, tinggi baris 40 px, dan label umur kuning berikon jam di HP dan laptop. Tangkapan Log Produksi di atas telah diperbarui.
+- Uji Beranda P13a memeriksa ikon lingkaran minus pada status **Belum**. Daftar Opname tetap memakai varian lencananya sendiri.
+- Uji P13e mengukur satu sela grid antara kepala dan catatan PO lama di 1280 px. Keadaan ini tetap menampilkan 0 PO dan tautan **Lihat** tanpa panah.
+
+| Keadaan | 360 terang | 360 gelap | 1280 terang | 1280 gelap |
+| --- | --- | --- | --- | --- |
+| Faktur kosong dengan PO lama | [Lihat](qa-screenshot/p22c/banding-po-lama-kosong-360-terang.png) | [Lihat](qa-screenshot/p22c/banding-po-lama-kosong-360-gelap.png) | [Lihat](qa-screenshot/p22c/banding-po-lama-kosong-1280-terang.png) | [Lihat](qa-screenshot/p22c/banding-po-lama-kosong-1280-gelap.png) |
+
+Typecheck, lint, unit, dan build statis lulus. Playwright mencatat 94 lulus di Chromium 360, Chromium 1280, dan WebKit 360. Delapan tes bersyarat dilewati. Seluruh 27 skenario P13f lulus, termasuk pengukuran posisi saat kerangka muat Opname dan Produksi berganti ke data. Staging dan perangkat fisik belum diuji.

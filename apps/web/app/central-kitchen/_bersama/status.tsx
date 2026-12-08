@@ -8,9 +8,9 @@ const merah = "bg-destructive/10 text-[color-mix(in_srgb,var(--destructive)_65%,
 
 const status = {
   Draf: [Pencil, netral],
-  Sudah: [CircleCheck, hijau],
-  Belum: [Circle, netral],
-  Terlewat: [TriangleAlert, merah],
+  "Sudah opname": [CircleCheck, hijau],
+  "Belum opname": [Circle, netral],
+  "Terlewat opname": [TriangleAlert, merah],
   "Draf opname": [CircleDashed, biru],
   Menunggu: [Clock, kuning],
   "Lewat 5 hari": [TriangleAlert, merah],
