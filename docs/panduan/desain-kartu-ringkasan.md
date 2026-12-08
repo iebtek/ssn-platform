@@ -2,7 +2,7 @@
 
 > Owner 8 Des 2026. Contoh visual (dengan tab, tanpa tab, kosong, HP): `docs/panduan/referensi-kartu/desain-kartu-ringkasan.html`.
 > **Sudah diputuskan Owner (1 A–5 A):** gradasi 7%, berlaku untuk 7 kartu di bawah, tab hanya bila ada 2 ringkasan atau lebih, semua unsur diseragamkan, kosong tanpa kalimat.
-> **Menunggu ACC Owner:** halaman contoh secara keseluruhan, aturan 10 (daftar kedua), dan aturan 11 bagian "alasan". Kode belum diubah.
+> **ACC Owner P22c:** halaman contoh, aturan daftar kedua, dan alasan singkat pada keadaan kosong.
 
 ## Kartu yang tunduk pada panduan ini
 | Menu | Isi kartu | Jenis |
@@ -25,15 +25,15 @@ Kartu angka Beranda CK dan ringkasan layar Log Produksi **tidak** termasuk.
 ## Aturan
 1. **Latar:** gradasi merah dari bawah (`bg-linear-to-t from-primary/7 to-card`) untuk seluruh kartu, dengan tab maupun tanpa tab. Panel di dalam tab transparan; tidak ada lapisan putih yang menutupinya.
 2. **Tab:** hanya bila satu menu punya 2 ringkasan atau lebih. Isi di bawah tab sama persis dengan kartu tanpa tab. Tab terakhir diingat.
-3. **Kepala:** ikon, judul, keterangan kecil, angka besar (boleh total + persen, atau Rupiah), bilah, legenda. Tombol utama kartu di kanan; di HP selebar kartu di bawah.
+3. **Kepala:** ikon, judul, keterangan kecil, angka besar (boleh total + persen, atau Rupiah), bilah, legenda. Tombol utama kartu di kanan; di HP selebar kartu di bawah. Tombol Layar penuh di Log Produksi hanya tampil di laptop.
 4. **Buka/tutup:** awalnya tertutup dan pilihan diingat. Tanpa rincian atau kosong: tanpa panah.
 5. **Tabel:** putih (`bg-card`), judul kolom abu, tinggi baris 40 px, **kolom pertama tebal (semibold)**, tanpa pagination, bergulir bila panjang.
 6. **Status:** label bulat berwarna + ikon.
 7. **Aksi:** teks merah tanpa kotak; judul kolom Aksi disembunyikan (tetap terbaca pembaca layar). Tabel tanpa aksi tidak punya kolomnya.
 8. **Tanggal:** pendek, "30 Nov"; tahun hanya bila bukan tahun berjalan.
 9. **Catatan bawah:** ikon i, teks abu, tautan merah; hanya saat kartu dibuka.
-10. **Daftar kedua** (menunggu ACC): judul kecil berikon lalu tabel bergaya sama, tanpa kotak kuning.
-11. **Kosong:** angka 0, bilah abu penuh, legenda tetap, tanpa kalimat. *Menunggu ACC:* bila perlu alasan, tulis di keterangan kecil di sebelah judul.
+10. **Daftar kedua**: judul kecil berikon lalu tabel bergaya sama, tanpa kotak kuning.
+11. **Kosong:** angka 0, bilah abu penuh, legenda tetap, tanpa kalimat. Bila perlu alasan, tulis di keterangan kecil di sebelah judul. Pengecualian Faktur: bila tidak ada PO dalam 10 hari terakhir tetapi masih ada PO lama yang perlu difakturkan, tampilkan tautan **Lihat** bersama catatan jumlah PO lama. Angka tetap 0 dan panah tidak tampil.
 12. **HP 360 px:** tiap baris berisi nama + status, keterangan, lalu aksi di kanan bawah (area sentuh minimal 36 px).
 
 ## Cek sebelum siap uji

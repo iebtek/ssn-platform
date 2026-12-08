@@ -1,12 +1,14 @@
 "use client";
 
 import { createContext, useContext, useEffect, useId, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ChevronDown, Circle } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { formatNumber } from "@ssn/domain";
 import { Card } from "../../gaya/b/_ui/card";
 import { useAkses, type Akses } from "../../masuk/sesi";
 import styles from "./muat.module.css";
+
+export const gradasiKartuRingkas = "bg-linear-to-t from-primary/7 to-card";
 
 const warna = {
   success: "bg-success-foreground",
@@ -36,21 +38,22 @@ export type KartuRingkasHariIniProps = {
   segmen: readonly SegmenHariIni[];
   tambahanLegenda?: ReactNode;
   aksi?: ReactNode;
-  kosong?: ReactNode;
+  catatanKosong?: ReactNode;
   children?: ReactNode;
   diam?: boolean;
-  bilahKosong?: boolean;
+  kepalaSeragamHP?: boolean;
   keteranganBolehTurun?: boolean;
-  memuat?: { tinggiIsi: string; aksiLaptop?: boolean };
+  memuat?: boolean;
+  aksiKhususLaptop?: boolean;
 };
 
 export const AcuanKepalaKartu = createContext<{ judul: string; keterangan: string } | null>(null);
 
 const bayang = styles.bayang + " m-0! min-w-0! rounded-full";
-function KerangkaIsi({ tinggi }: { tinggi: string }) {
-  return <div aria-hidden="true" className={"grid grid-rows-4 divide-y overflow-hidden rounded-lg border bg-card sm:grid-rows-5 " + tinggi}>
+function KerangkaIsi() {
+  return <div aria-hidden="true" className="grid h-74 grid-rows-4 divide-y overflow-hidden rounded-lg border bg-card md:h-[238px] md:grid-rows-5">
     {Array.from({ length: 5 }, (_, baris) => <div key={baris}
-      className="grid grid-cols-[2fr_1fr_1fr] items-center gap-4 px-3 last:max-sm:hidden">
+      className="grid grid-cols-[2fr_1fr_1fr] items-center gap-4 px-3 last:max-md:hidden">
       <span className={bayang + " h-3! w-3/4"} />
       <span className={bayang + " h-3! w-2/3"} />
       <span className={bayang + " h-3! w-3/4 justify-self-end"} />
@@ -80,7 +83,7 @@ export function useDataKartuTerakhir<T>(simpanan: WeakMap<Akses, T>, data: T | n
 }
 
 export function KartuRingkasHariIni({
-  kunci, judul, ikon, keterangan, segarkan, nilai, formatNilai = formatNumber, total, satuan, segmen, tambahanLegenda, aksi, kosong, children, diam, bilahKosong, keteranganBolehTurun, memuat,
+  kunci, judul, ikon, keterangan, segarkan, nilai, formatNilai = formatNumber, total, satuan, segmen, tambahanLegenda, aksi, catatanKosong, children, diam, kepalaSeragamHP, keteranganBolehTurun, memuat, aksiKhususLaptop,
 }: KartuRingkasHariIniProps) {
   const acuan = useContext(AcuanKepalaKartu);
   const [pilihan, setPilihan] = useState<{ simpan: string; buka: boolean }>();
@@ -104,14 +107,15 @@ export function KartuRingkasHariIni({
       // Pilihan masih berlaku selama kartu terbuka di halaman ini.
     }
   }
+  const segmenTerisi = segmen.filter((s) => s.jumlah > 0);
   const ekspansi = { "aria-expanded": buka, "aria-controls": id };
   const judulKecil = <><span className="text-primary [&_svg]:size-3.5">{ikon}</span>{judul}</>;
   return (
     <Card aria-label={judul} aria-busy={memuat ? true : undefined} role="region"
-      className="gap-3 bg-linear-to-t from-primary/7 to-card px-4 py-3.5 shadow-md">
+      className={"gap-3 px-4 py-3.5 shadow-md " + (acuan ? "" : gradasiKartuRingkas)}>
       <div className={"grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-3 lg:gap-x-5 " +
         (acuan ? "lg:grid-cols-[fit-content(55%)_minmax(0,1fr)_auto_2rem]" : "lg:grid-cols-[auto_minmax(0,1fr)_auto_auto]") +
-        (bilahKosong && acuan && !keteranganBolehTurun ? " max-lg:grid-rows-[minmax(4rem,auto)]" : "")}>
+        (kepalaSeragamHP ? " max-lg:grid-rows-[minmax(4rem,auto)]" : "")}>
         <div className="col-start-1 row-start-1 min-w-0">
           {/* Tab berbagi ukuran kepala tanpa bergantung pada isi tab aktif. */}
           {acuan && <div aria-hidden className="invisible hidden h-0 items-center gap-x-1 overflow-hidden pr-px whitespace-nowrap lg:flex">
@@ -138,31 +142,27 @@ export function KartuRingkasHariIni({
             </span>}
             {segarkan}
           </div>
-          {kosong && !memuat
-            ? typeof kosong === "string"
-              ? <p className="mt-1 flex items-center gap-2 text-[13px] text-muted-foreground"><Circle className="size-4 shrink-0" />{kosong}</p>
-              : kosong
-            : <p className={"mt-1 flex items-center gap-2 whitespace-nowrap text-[26px] leading-none font-semibold tabular-nums" + (memuat ? " min-h-[26px]" : "")}>
+          <p className={"mt-1 flex items-center gap-2 whitespace-nowrap text-[26px] leading-none font-semibold tabular-nums" + (memuat ? " min-h-[26px]" : "")}>
               {memuat ? <span aria-hidden="true" className={bayang + " h-5! w-5"} /> : formatNilai(nilai)}{" "}
               <span className={memuat ? bayang + " h-3! w-16" : "text-sm font-medium text-muted-foreground"}>
                 {memuat ? <span className="sr-only">Memuat ringkasan</span>
-                  : total === undefined ? satuan : "/ " + formatNumber(total) + " " + satuan}
+                  : total === undefined || total === 0 ? satuan : "/ " + formatNumber(total) + " " + satuan}
               </span>
-              {total !== undefined && <span aria-hidden={memuat ? true : undefined}
+              {(!!total || memuat && total !== undefined) && <span aria-hidden={memuat ? true : undefined}
                 className={"rounded-full border px-2 py-0.5 text-xs font-medium " +
                   (memuat ? "border-transparent" : "border-border")}>
                 {memuat ? <span className={bayang + " h-2.5! w-5"} />
                   : formatNumber(total ? Math.round(nilai * 100 / total) : 0) + "%"}
               </span>}
-            </p>}
+            </p>
         </div>
-        {(!kosong || memuat) && <div className={"col-span-2 row-start-2 grid min-w-0 gap-2 lg:col-span-1 lg:col-start-2 lg:row-start-1" +
+        <div className={"col-span-2 row-start-2 grid min-w-0 gap-2 lg:col-span-1 lg:col-start-2 lg:row-start-1" +
           (acuan ? " lg:self-start" : "")}>
           {memuat ? <div aria-hidden="true" className={bayang + " h-2.5! w-full"} />
             : <div className="flex h-2.5 gap-[3px]" role="img"
               aria-label={segmen.map((s) => formatNumber(s.jumlah) + " " + s.label).join(", ")}>
-              {bilahKosong && diam && !segmen.some((s) => s.jumlah > 0) && <span className="w-full rounded-full bg-muted-foreground/25" />}
-              {segmen.filter((s) => s.jumlah > 0).map((s) => <span key={s.label}
+              {segmenTerisi.length === 0 && <span className="w-full rounded-full bg-muted-foreground/25" />}
+              {segmenTerisi.map((s) => <span key={s.label}
                 className={"min-w-1.5 rounded-full " + warna[s.warna]} style={{ flex: s.jumlah }} />)}
             </div>}
           <div aria-hidden={memuat ? true : undefined} className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
@@ -174,14 +174,15 @@ export function KartuRingkasHariIni({
             </span>)}
             {tambahanLegenda}
           </div>
-        </div>}
+        </div>
         {bisaLipat && <Button {...ekspansi} type="button" variant="ghost" size="icon-sm" onClick={lipat}
           aria-hidden={memuat ? true : undefined} disabled={!!memuat}
           aria-label={"Buka atau tutup " + judul} className="col-start-2 row-start-1 self-start text-muted-foreground lg:col-start-4 lg:self-center">
           <ChevronDown className={"size-[18px] transition-transform motion-reduce:transition-none" + (buka ? " rotate-180" : "")} />
         </Button>}
-        {bisaLipat && <div id={id} hidden={!buka} className="col-span-full row-start-3 lg:row-start-2">{buka && (memuat ? <KerangkaIsi tinggi={memuat.tinggiIsi} /> : children)}</div>}
-        {aksi && <div className={"col-span-2 row-start-4 [&_button]:w-full lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:[&_button]:w-auto" + (memuat?.aksiLaptop ? " hidden lg:block" : "")}>{memuat ? <span aria-hidden="true" className={bayang + " h-9! rounded-md lg:h-8! lg:w-32"} /> : aksi}</div>}
+        {bisaLipat && <div id={id} hidden={!buka} className="col-span-full row-start-3 lg:row-start-2">{buka && (memuat ? <KerangkaIsi /> : children)}</div>}
+        {!bisaLipat && catatanKosong && <div className="col-span-full row-start-3 lg:row-start-2">{catatanKosong}</div>}
+        {aksi && <div className={"col-span-2 row-start-4 [&_button]:w-full lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:[&_button]:w-auto" + (aksiKhususLaptop ? " hidden lg:block" : "")}>{memuat ? <span aria-hidden="true" className={bayang + " h-9! rounded-md lg:h-8! lg:w-32"} /> : aksi}</div>}
       </div>
     </Card>
   );

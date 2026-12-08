@@ -1,3 +1,4 @@
+import { buktiKartu, cekTabelKartu } from "./p22c-bukti";
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -45,6 +46,7 @@ test("P13b · komponen lipat, proporsi, dan pilihan perangkat", async ({ page })
   await page.route(rpcJadwal, (route) => route.fulfill({ json: contoh() }));
   await page.goto(opname);
   await expect(lipat(page)).toHaveAttribute("aria-expanded", "false");
+  await buktiKartu(page, kartu(page), "opname-tutup");
   const segmen = kartu(page).getByRole("img");
   const lebar = await segmen.locator(":scope > span").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
   expect(lebar).toHaveLength(3);
@@ -59,8 +61,14 @@ test("P13b · komponen lipat, proporsi, dan pilihan perangkat", async ({ page })
   await kartu(page).getByRole("button", { name: "Opname hari ini", exact: true }).click();
   await expect(lipat(page)).toHaveAttribute("aria-expanded", "true");
   await expect(kartu(page).getByText("Keju Mozzarella", { exact: true }).filter({ visible: true })).toBeVisible();
-  await expect(kartu(page).getByText("Terlewat", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(kartu(page).getByText(/^Terlewat(?:\s*·|$)/).filter({ visible: true }).first()).toBeVisible();
   await expect(kartu(page).getByText("Stok Sistem", { exact: true })).toHaveCount(0);
+  if (page.viewportSize()!.width === 1280) {
+    const tabel = kartu(page).getByRole("table");
+    await expect(tabel.getByRole("columnheader", { name: "Aksi" })).toHaveCount(0);
+    await cekTabelKartu(tabel);
+  }
+  await buktiKartu(page, kartu(page), "opname-buka");
   await page.reload();
   await expect(lipat(page)).toHaveAttribute("aria-expanded", "true");
   await lipat(page).click();
@@ -109,8 +117,9 @@ test("P13b · kartu tetap bisa dilipat tanpa penyimpanan dan hilang di Stok Terb
   await expect(lipat(page)).toHaveAttribute("aria-expanded", "true");
   isi = false;
   await page.reload();
-  await expect(kartu(page).getByText("Tidak ada jadwal opname hari ini")).toBeVisible();
+  await expect(kartu(page).getByText("Tidak ada jadwal opname hari ini")).toHaveCount(0);
   await expect(lipat(page)).toHaveCount(0);
+  await expect(kartu(page).getByRole("paragraph").filter({ hasText: /^0 sudah$/ })).toBeVisible();
   await page.goto("/central-kitchen/stok-terbuang/");
   await expect(page.getByRole("heading", { name: "Stok Terbuang" })).toBeVisible();
   await expect(kartu(page)).toHaveCount(0);
@@ -350,7 +359,7 @@ test("P13b · tangkapan banding mockup", async ({ page, context, browserName }) 
       await simpan(kartu(page), "#hp-draf", "draf");
       mode = "kosong";
       await page.reload();
-      await expect(kartu(page).getByText("Tidak ada jadwal opname hari ini")).toBeVisible();
+      await expect(kartu(page).getByText("Tidak ada jadwal opname hari ini")).toHaveCount(0);
       await simpan(kartu(page), "#hp-kosong", "kosong");
     }
     mode = "normal";

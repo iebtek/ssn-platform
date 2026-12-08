@@ -4,8 +4,8 @@ import { useId, useState, useSyncExternalStore, type KeyboardEvent, type ReactNo
 import Link from "next/link";
 import { Clock, Info, TriangleAlert } from "lucide-react";
 import { formatNumber } from "@ssn/domain";
-import { AcuanKepalaKartu } from "./kartu-ringkas-hari-ini";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./tabel-dasar";
+import { AcuanKepalaKartu, gradasiKartuRingkas } from "./kartu-ringkas-hari-ini";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "./tabel-dasar";
 
 const tanpaLangganan = () => () => {};
 type TabRingkas = { id: string; label: string; singkat: string; jumlah: number; isi: ReactNode };
@@ -31,7 +31,7 @@ export function KartuRingkasBertab({ judul, kunci, acuan, tabs }: { judul: strin
     pilihTab(tab);
     document.getElementById(id + "-tab-" + tab)?.focus();
   }
-  return <section aria-label={judul} className="min-w-0 overflow-hidden rounded-xl border bg-card shadow-md">
+  return <section aria-label={judul} className={"min-w-0 overflow-hidden rounded-xl border bg-card shadow-md " + gradasiKartuRingkas}>
     <div role="tablist" aria-label={judul} className="flex items-center gap-1 border-b px-2 pt-1 sm:px-4">
       {tabs.map(({ id: kode, label, singkat, jumlah }, indeks) => <button type="button" role="tab"
         id={id + "-tab-" + kode} key={kode} tabIndex={aktif === kode ? 0 : -1} aria-selected={aktif === kode}
@@ -45,7 +45,7 @@ export function KartuRingkasBertab({ judul, kunci, acuan, tabs }: { judul: strin
     </div>
     {tabs.map(({ id: kode, isi }) => <div role="tabpanel" key={kode} id={id + "-panel-" + kode}
       aria-labelledby={id + "-tab-" + kode} hidden={aktif !== kode}
-      className="[&>[data-slot=card]]:rounded-none [&>[data-slot=card]]:border-0 [&>[data-slot=card]]:bg-card [&>[data-slot=card]]:bg-none [&>[data-slot=card]]:ring-0 [&>[data-slot=card]]:shadow-none">
+      className="[&>[data-slot=card]]:rounded-none [&>[data-slot=card]]:border-0 [&>[data-slot=card]]:bg-transparent [&>[data-slot=card]]:ring-0 [&>[data-slot=card]]:shadow-none">
       {aktif === kode && <AcuanKepalaKartu value={acuan}>{isi}</AcuanKepalaKartu>}
     </div>)}
   </section>;
@@ -60,13 +60,14 @@ export function AksiKartuRingkas({ href, jalankan, disabled, label, ringkas, chi
       disabled={disabled} onClick={jalankan}>{children}</button>;
 }
 
-export const teksUmurLama = "text-[color-mix(in_srgb,var(--primary)_75%,var(--foreground))] dark:text-sidebar-accent-foreground";
+const teksUmurLama = "text-[color-mix(in_srgb,var(--primary)_75%,var(--foreground))] dark:text-sidebar-accent-foreground";
 
-export function UmurKartuRingkas({ umur, batas }: { umur: number; batas: number }) {
-  const lama = umur > batas;
+export function UmurKartuRingkas({ umur, batas }: { umur: number; batas: number | "peringatan" }) {
+  const lama = typeof batas === "number" && umur > batas;
   const Ikon = lama ? TriangleAlert : Clock;
   return <span className={"inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium "
-    + (lama ? "bg-destructive/10 " + teksUmurLama : "bg-muted text-muted-foreground")}>
+    + (batas === "peringatan" ? "bg-warning text-warning-foreground"
+      : lama ? "bg-destructive/10 " + teksUmurLama : "bg-muted text-muted-foreground")}>
     <Ikon aria-hidden className="size-3" />{umur > 0 ? formatNumber(umur) + " hari" : "hari ini"}
   </span>;
 }
@@ -81,13 +82,14 @@ export function CatatanKartuRingkas({ children, href, aksi }: { children: ReactN
 }
 
 type Baris = {
-  id: string; nama: string; sel: ReactNode[]; ringkas: string;
-  kanan?: ReactNode; bawah?: ReactNode; aksi: ReactNode;
+  id: string; nama: string; tambahanNama?: ReactNode; sel: ReactNode[]; ringkas: string;
+  kanan?: ReactNode; bawah?: ReactNode; aksi?: ReactNode;
 };
 
 export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAngka, rows, catatan, bungkusRingkasanHP }: {
   judul: string; labelRincian?: string; kolom: string[]; kolomAngka?: string[]; rows: Baris[]; catatan?: ReactNode; bungkusRingkasanHP?: boolean;
 }) {
+  const adaAksi = rows.some((row) => row.aksi != null);
   return <div className="grid min-w-0 gap-3">
     <div tabIndex={0} role="region" aria-label={labelRincian}
       className="hidden max-h-[238px] overflow-auto overscroll-contain rounded-lg border bg-card [scrollbar-width:thin] md:block [&>[data-slot=table-container]]:overflow-visible">
@@ -95,23 +97,23 @@ export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAng
         <TableHeader className="sticky top-0 z-10 bg-muted"><TableRow>
           {kolom.map((label) => <TableHead key={label} scope="col" angka={kolomAngka?.includes(label)}
             className="h-9 text-muted-foreground">{label}</TableHead>)}
-          <TableHead scope="col" className="h-9 text-muted-foreground"><span className="sr-only">Aksi</span></TableHead>
+          {adaAksi && <TableHead scope="col" className="h-9 text-muted-foreground"><span className="sr-only">Aksi</span></TableHead>}
         </TableRow></TableHeader>
         <TableBody>{rows.map((row) => <TableRow key={row.id} className="h-10 bg-card">
-          <TableCell className="font-medium">{row.nama}</TableCell>
+          <TableCell className="font-semibold"><TeksSel>{row.nama}</TeksSel>{row.tambahanNama}</TableCell>
           {row.sel.map((sel, i) => <TableCell key={kolom[i + 1]} angka={kolomAngka?.includes(kolom[i + 1])}>{sel}</TableCell>)}
-          <TableCell className="text-right">{row.aksi}</TableCell>
+          {adaAksi && <TableCell className="text-right">{row.aksi}</TableCell>}
         </TableRow>)}</TableBody>
       </Table>
     </div>
     <ul tabIndex={0} aria-label={labelRincian}
-      className="max-h-[290px] divide-y overflow-y-auto overscroll-contain rounded-lg border bg-card px-3 [scrollbar-width:thin] md:hidden">
-      {rows.map((row) => <li key={row.id} className={"grid min-w-0 content-center gap-0.5 " + (bungkusRingkasanHP ? "py-2" : "h-18")}>
+      className="max-h-74 divide-y overflow-y-auto overscroll-contain rounded-lg border bg-card px-3 [scrollbar-width:thin] md:hidden">
+      {rows.map((row) => <li key={row.id} className={"grid min-w-0 content-center bg-card " + (bungkusRingkasanHP ? "gap-0.5 py-2" : row.aksi ? "min-h-18" : "min-h-15 py-2")}>
         <div className="flex items-center justify-between gap-2">
-          <b className="min-w-0 truncate font-medium" title={row.nama}>{row.nama}</b>{row.kanan}
+          <b className="min-w-0 truncate font-semibold" title={row.nama}>{row.nama}{row.tambahanNama}</b>{row.kanan}
         </div>
         <p className={"text-xs text-muted-foreground " + (bungkusRingkasanHP ? "wrap-anywhere" : "truncate")} title={bungkusRingkasanHP ? undefined : row.ringkas}>{row.ringkas}</p>
-        <div className="flex items-center justify-between gap-2">{row.bawah ?? <span />}{row.aksi}</div>
+        {(row.bawah || row.aksi) && <div className="flex items-center justify-between gap-2">{row.bawah ?? <span />}{row.aksi}</div>}
       </li>)}
     </ul>
     {catatan}

@@ -25,7 +25,7 @@ export function RingkasanFaktur({ daftar, namaSupplier, po, jumlahPO }: {
   ];
   const periksa = <KartuRingkasHariIni kunci="po-belum-difakturkan" judul="Perlu cek harga" ikon={<ReceiptText />}
     keterangan="harga atau jumlah nota beda" keteranganBolehTurun nilai={cek.length} satuan="Faktur" segmen={segmen}
-    bilahKosong diam={!cek.length}>
+    diam={!cek.length}>
     {!!cek.length && <TabelKartuRingkas judul="Faktur perlu cek harga"
       kolom={["Faktur", "Supplier", "Umur", "Yang beda", "Selisih"]} kolomAngka={["Selisih"]} bungkusRingkasanHP
       rows={cek.map((f) => {
