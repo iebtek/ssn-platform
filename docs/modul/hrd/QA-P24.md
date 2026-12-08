@@ -4,7 +4,7 @@ Uji memakai data fiktif di Supabase lokal jalur 1. Mockup Sumber Dokumen dan Dok
 
 | Kriteria | Bukti lokal |
 |---|---|
-| Migrasi kategori, arsip, bawaan dan konfirmasi | Reset dari database kosong, 1.971 asersi SQL dalam 48 berkas. Enam kategori awal, FK, arsip, pindah kategori, publikasi bawaan, pengecualian, konfirmasi ulang dan batas listing diuji. |
+| Migrasi kategori, arsip, bawaan dan konfirmasi | Reset dari database kosong, 1.977 asersi SQL dalam 48 berkas. Enam kategori awal, FK, arsip, pindah kategori, publikasi bawaan, pengecualian, konfirmasi ulang dan batas listing diuji. |
 | Akses per peran | SQL memeriksa Owner, Manager, HRD, penolakan Inventory, dan penolakan Crew membaca SPK karyawan lain. Edge lokal menguji tiga peran yang diizinkan, penolakan Inventory, link salah, dan sinkron lima Google Docs contoh. |
 | Validasi Drive | Empat tes dengan fetch tiruan. Link umum, empat lapis, hitungan non-Docs, kategori melebihi 200, listing tak lengkap, jenis link, 403 dan 404. Browser menguji ringkasan berbasis kategori dan kategori nonaktif dilewati. |
 | Template dan SPK | Tes unit sepuluh kolom dan kolom tak dikenal. SQL menguji kegagalan bila NIK kosong, tanggal Indonesia, larangan 16 digit di template, versi sah tetap aktif, identitas klien diabaikan dan isi tanda tangan terisi oleh server. |
@@ -31,6 +31,12 @@ Uji memakai data fiktif di Supabase lokal jalur 1. Mockup Sumber Dokumen dan Dok
 
 Mockup memakai lebih banyak baris contoh. Tangkapan aplikasi mempertahankan kerangka Head Office, kartu tabel HRD pada HP, dan kontrol design system yang sama dengan daftar lain.
 
+## Salinan SPK dan audit akses
+
+- Tes SQL membandingkan salinan milik karyawan dengan salinan yang diterima Owner, HRD dan Manager, memakai nomor uji sintetis. Setiap peran yang berhak menghasilkan satu baris audit tanpa isi salinan atau NIK. Akses yang ditolak, salinan kosong, dan pembacaan sendiri tidak menghasilkan catatan pembukaan Head Office.
+- Tes SQL membuktikan Manager tetap ditolak oleh RPC pembuka data rahasia dan detail Data Karyawan tidak mengirim bagian rahasia untuk Manager.
+- Enam skenario terkait lulus di Chromium 360, Chromium 1280, dan WebKit 360. Tes browser memeriksa NIK uji utuh di pratinjau dan lembar cetak, tombol Cetak SPK, serta satu permintaan salinan untuk buka dan cetak. Membuka kembali meminta salinan baru. [Dialog 360](qa-screenshot/p24/salinan-spk-ho-360.png) · [Dialog 1280](qa-screenshot/p24/salinan-spk-ho-1280.png)
+
 ## Belum terbukti
 
-Drive sungguhan dengan akun robot, lingkungan Staging, iPhone fisik dan pencetakan dengan printer fisik. Tampilan dan catatan pembukaan KTP pada salinan SPK Head Office dicatat sebagai pekerjaan terpisah sesuai keputusan lingkup PM.
+Drive sungguhan dengan akun robot, lingkungan Staging, iPhone fisik dan pencetakan dengan printer fisik.

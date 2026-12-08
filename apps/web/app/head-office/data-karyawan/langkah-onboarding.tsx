@@ -7,7 +7,7 @@ import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@ssn/ui/components/dialog";
 import { komunikasi, teksGalat } from "../../_hrd/komunikasi-data";
 import { catatanBacaan, namaLangkah, tanggalOnboarding, type DetailOnboarding, type Langkah } from "../../_hrd/onboarding-data";
-import { PratinjauSalinanSPK, type SPKTersimpan } from "../../_hrd/salinan-spk";
+import { LembarSalinanSPK, PratinjauSalinanSPK, type SPKTersimpan } from "../../_hrd/salinan-spk";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { Card } from "../../gaya/b/_ui/card";
 
@@ -121,14 +121,18 @@ export function LangkahOnboarding({ data, id, nama, outlet, segarkan }: {
 function DialogSPK({ id, nama, tutup }: { id: string; nama: string; tutup: () => void }) {
   const ambil = useCallback(() => komunikasi<SPKTersimpan | null>("hrd_spk_karyawan", { id }), [id]);
   const hasil = useMuatDaftar(ambil);
+  const salinan = hasil.menyegarkan || hasil.galat ? null : hasil.data;
   return <Dialog open onOpenChange={(buka) => { if (!buka) tutup(); }}>
     <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-3xl">
       <DialogTitle>Salinan SPK</DialogTitle>
       <DialogDescription>{nama}</DialogDescription>
       {hasil.galat ? <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />
         : hasil.menyegarkan ? <GarisMemuat />
-        : hasil.data ? <PratinjauSalinanSPK spk={hasil.data} /> : <p>Salinan SPK belum tersedia.</p>}
-      <DialogFooter><Button onClick={tutup}>Tutup</Button></DialogFooter>
+        : salinan ? <><PratinjauSalinanSPK spk={salinan} /><LembarSalinanSPK spk={salinan} /></> : <p>Salinan SPK belum tersedia.</p>}
+      <DialogFooter>
+        <Button variant="outline" onClick={tutup}>Tutup</Button>
+        {salinan && <Button onClick={() => window.print()}>Cetak SPK</Button>}
+      </DialogFooter>
     </DialogContent>
   </Dialog>;
 }

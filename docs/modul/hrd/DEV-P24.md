@@ -14,6 +14,8 @@
 
 Pengisi template menerima sepuluh kolom. NIK dibaca di dalam jalur server yang sudah dibatasi. NIK, tempat dan tanggal lahir, serta alamat harus ada untuk menyusun SPK. Tanggal isi ditulis dalam bahasa Indonesia. Tanggal surat dihitung saat tanda tangan dalam WIB, sementara tanggal mulai pada tajuk tetap ISO. Tanda tangan membandingkan ID versi dan menyusun isi dari data server, sehingga isian klien diabaikan. Template dengan rangkaian 16 digit ditolak sebelum penyimpanan. Isi SPK yang sudah ditandatangani tetap memakai salinan beku.
 
+Migrasi `20261209001610_hrd_audit_salinan_spk.sql` menerapkan keputusan Owner 9 Des. `hrd_spk_karyawan` mencatat satu baris pada `hrd.karyawan_riwayat` untuk setiap pembacaan yang berhasil oleh Owner, HRD, atau Manager. Catatan menyimpan pelaku, ID karyawan pemilik salinan, aksi, dan waktu, dengan kolom sebelum dan sesudah kosong. Pratinjau dan Cetak SPK memakai isi salinan yang sama, termasuk NIK penuh bila ada di SPK yang telah ditandatangani. Cetak memakai lembar yang sudah dimuat. Karyawan tetap membaca salinan sendiri melalui `hrd_spk_saya`. Hak Manager di Data Karyawan tetap terbatas, termasuk saat meminta NIK lewat `hrd_buka_rahasia`.
+
 ## Acuan tampilan
 
 - Daftar memakai pola Supplier melalui `TabelCK`, `BilahFilter`, filter kolom, dan pagination bersama. Pada HP mengikuti kartu `DaftarHRD` yang sudah dipakai Dokumen.
@@ -22,7 +24,6 @@ Pengisi template menerima sepuluh kolom. NIK dibaca di dalam jalur server yang s
 
 ## Sisa untuk PM
 
-- Tampilan KTP, pencatatan pembukaan salinan, dan cetak SPK Head Office tetap pada kontrak lama sesuai batas yang PM berikan untuk putaran ini. Keputusan tampilan yang menyusul di main perlu diterapkan bersama pencatatan akses sebelum template berisi `{{no_ktp}}` diaktifkan untuk data nyata.
 - Uji akun robot dengan sumber Drive nyata, terutama berbagi subfolder dan file Template tunggal. Lokal memakai respons tiruan dan contoh.
 
 ## Cara menyiapkan Template SPK
