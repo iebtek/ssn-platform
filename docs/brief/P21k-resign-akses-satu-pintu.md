@@ -20,3 +20,4 @@
 ## Temuan peninjau kedua 8 Des (dec71cf), belum dikirim ke agent
 12. (Penghalang) Akses undangan yang dicocokkan lewat Gmail hanya ditutup bila **tidak ada** baris karyawan aktif dengan Gmail itu. Baris arsip lama tidak boleh mengunci akun yang masih bekerja, termasuk Owner. Tambah tes: arsip tak tertaut + baris aktif untuk pengelola tak tertaut.
 13. Aktifkan kembali tidak boleh buntu: baris arsip (sudah resign) dengan Gmail sama tidak menghalangi; cek peran dulu sebelum menolak karena undangan dipakai karyawan lain. Tambah tes.
+14. Keputusan Owner 8 Des: HRD boleh memulihkan akun lama untuk **semua peran** (termasuk Manager, Finance, Owner) lewat Resign lalu Aktifkan kembali. Perilaku sekarang dipertahankan.
