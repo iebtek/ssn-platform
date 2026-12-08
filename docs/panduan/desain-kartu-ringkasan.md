@@ -11,7 +11,7 @@ Berlaku untuk kartu ringkasan di atas daftar, bertab maupun tidak.
 - Menu **tidak boleh** menyusun tab, pembungkus, tabel, label status, atau catatan sendiri. Kurang fitur: tambahkan di komponen bersama.
 
 ## Aturan
-1. **Latar:** satu gradasi untuk seluruh kartu (baris tab sampai bawah). Panel di dalamnya tidak punya latar, garis, atau bayangan sendiri.
+1. **Latar:** putih (`bg-card`) dari baris tab sampai bawah, di semua tab, sama seperti tab "PO belum difakturkan". Tidak boleh ada bagian yang tampak pink. Panel di dalamnya tanpa garis atau bayangan sendiri.
 2. **Tertutup:** hanya tab, judul, angka, bilah, dan legenda. Peringatan atau catatan apa pun baru tampil saat kartu dibuka.
 3. **Catatan bawah:** di bawah tabel, ikon i + teks abu + titik + tautan merah. Tidak memakai kotak kuning.
 4. **Tabel:** judul kolom abu, judul kolom Aksi disembunyikan (tetap terbaca pembaca layar), tinggi baris seragam, tinggi maksimal dengan gulir, tanpa pagination.
