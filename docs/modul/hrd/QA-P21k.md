@@ -44,3 +44,11 @@ Tes SQL memakai alur Resign lalu Aktifkan kembali untuk Crew dan Manager yang te
 Peninjau kedua memeriksa batas bukti Riwayat. Format lama tanpa kolom peran masih bisa memulihkan Crew yang memenuhi syarat. Riwayat yang mencatat peran kosong berarti saat itu tidak ada undangan yang cocok, sehingga tidak memulihkan undangan yang dibuat kemudian.
 
 Hasil akhir jalur 3: 1.929 pemeriksaan SQL dari 47 berkas dan 2 tes regresi Chromium 360 lulus. Typecheck, lint, unit, dan build lulus. Tidak ada perubahan tampilan. CI dan Staging belum diuji untuk tambahan ini.
+
+## CI 48030093966 percobaan 1
+
+Log WebKit 3/3 berhenti sebelum Playwright berjalan. Supabase CLI masih mengunduh image Edge Runtime ketika pemeriksaan kesiapan `nota-baca` dan `dokumen-sinkron` berakhir. Log tidak menunjukkan transfer image selesai. Langkah simpan laporan gagal sesudahnya karena Playwright belum membuat ZIP.
+
+Pembungkus jalur membaca versi image dari Supabase CLI yang terpasang. Image yang sudah tersedia dipakai langsung. Jika belum tersedia, Docker mengunduhnya sebelum waktu pemeriksaan endpoint dimulai, dengan satu kesempatan ulang bila unduhan gagal. Batas pemeriksaan endpoint, pemeriksaan fungsi, dan syarat laporan CI tetap berlaku.
+
+Di jalur 3, 11 tes skrip lulus, termasuk simulasi image tersedia, unduhan ulang, dan dua kegagalan unduhan. Typecheck, lint, unit, serta build lulus. WebKit 360 menjalankan P14b, P15b, dan P21b dengan Edge contoh: 9 lulus dan 1 dilewati karena skenarionya memakai mode tanpa Edge contoh. Kedua fungsi menerima permintaan, dan `unzip -tq` memvalidasi laporan ZIP. Integrasi lokal memakai image yang sudah tersedia; unduhan pada runner GitHub yang masih kosong belum diverifikasi.
