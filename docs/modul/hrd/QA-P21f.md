@@ -50,3 +50,9 @@ Daftar PO/Faktur pada `aa1283b` sama dengan main selain jumlah baris yang diteru
 WebKit 360 lokal dengan satu pekerja lulus **78 tes tanpa retry** dalam dua putaran. Kesembilan kasus gagal CI dan ketiga kasus flaky lulus, termasuk P14x yang membuka detail dengan endpoint kategori sengaja gagal. Kontrol pagination mencakup batas 25/26, daftar PO/Faktur, dan tiga layar P8f. Kontrol lonceng mencakup akun penerima dan baca-saja. Satu varian P14b dilewati sesuai kondisi tes karena memerlukan mode Nota berbeda.
 
 Kegagalan CI tidak terulang dan belum ada bukti bahwa perubahan pagination, fixture P21f, atau lonceng menyebabkan kegagalan. Bukti paling kuat mengarah ke pemuatan yang melambat pada runner bersama, dengan beberapa kasus yang sudah dikenal P21g. Pengujian lokal tidak mengulang beban maupun susunan penuh run CI. Tidak ada perubahan aplikasi, fixture, timeout, atau retry dalam diagnosis ini.
+
+## Integrasi P21g
+
+Merge `b39182b` memasukkan `origin/main` (`da9f9d1`, mencakup P21g `530e309` dan P22b). Git menggabungkan `keseragaman-daftar` dan `p8b-produksi` tanpa konflik. Keseragaman tetap mengukur posisi dalam satu snapshot, memakai fixture lebih dari 25 baris, mengukur posisi pager, dan mengecek pager hilang ketika pencarian kosong. Tes PO/Faktur tetap menunggu respons dokumen dan memeriksa aksi sesuai peran.
+
+WebKit 360 lulus 52 tes tanpa retry di dua putaran, termasuk seluruh kasus gagal konsisten dari CI sebelumnya, pagination, serta kartu Faktur P22b. Satu varian P14b dilewati sesuai syarat mode Nota. Spes keseragaman khusus Chromium lulus di 360 dan 1280. Putaran pertama Chromium 360 berhenti saat navigasi awal sebelum asersi dan lulus saat dijalankan ulang. Typecheck, lint, unit, dan build lulus. CI gabungan belum diverifikasi.
