@@ -39,3 +39,11 @@ Aplikasi memakai data uji fiktif. Untuk keadaan yang tidak disediakan sebagai co
 | Faktur kosong dengan PO lama | [Lihat](qa-screenshot/p22c/banding-po-lama-kosong-360-terang.png) | [Lihat](qa-screenshot/p22c/banding-po-lama-kosong-360-gelap.png) | [Lihat](qa-screenshot/p22c/banding-po-lama-kosong-1280-terang.png) | [Lihat](qa-screenshot/p22c/banding-po-lama-kosong-1280-gelap.png) |
 
 Typecheck, lint, unit, dan build statis lulus. Playwright mencatat 94 lulus di Chromium 360, Chromium 1280, dan WebKit 360. Delapan tes bersyarat dilewati. Seluruh 27 skenario P13f lulus, termasuk pengukuran posisi saat kerangka muat Opname dan Produksi berganti ke data. Staging dan perangkat fisik belum diuji.
+
+## Diagnosis CI 48025872445, percobaan 1
+
+- Ringkasan CI mencatat 1 gagal, 1 lulus saat retry, 98 dilewati, dan 1.158 lulus. Baris `memuat-ck`, `p7t-telat-input`, `p8b-produksi`, `alur-pembelian`, `p11l-alur-satu-hari`, `p4-pembelian`, dan `p5-stok` yang dilaporkan adalah catatan durasi tes yang lulus pada percobaan pertama.
+- P7k Chromium 1280 gagal membuka Kategori saat buat bahan, lalu gagal menemukan Kategori setelah klik Ubah pada retry. Kedua snapshot runner menunjukkan **Memuat dokumen…** pada layar Bahan Baku. Form menunggu pemuatan data harga dan satuan. Bukti yang tersedia belum menunjukkan permintaan mana yang tertahan di CI. Tes lulus **5/5** pada build lokal yang sama, dengan satu worker.
+- Faktur WebKit 360 gagal dari protokol Playwright saat membuat objek debugger karena objek browser induk tidak ditemukan. Tes tersebut membuka prototipe `/gaya/b/faktur/` dan lulus saat CI mencoba lagi. Uji lokal lulus **5/5**.
+- Perbandingan dengan dasar cabang menunjukkan layar Bahan Baku, pemuatan data, pengelolaan kategori, prototipe Faktur, serta kedua spes itu tidak diubah P22c. Diagnosis ini memperbarui catatan QA tanpa perubahan aplikasi atau tes.
+- Regresi P13f, P22b Faktur, dan P22c lulus **24/24** pada Chromium 1280 dan WebKit 360. Ulang CI diserahkan ke PM.
