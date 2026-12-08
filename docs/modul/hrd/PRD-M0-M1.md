@@ -49,7 +49,7 @@ Empat langkah (Data kerja, Data diri, Rekening, Foto) → **Kirim data** → sta
 ### 4.1 Data
 Satu karyawan = satu baris, kolom mengikuti `Master_Karyawan` (lihat `struktur-master-hr.md`): ID (format lama, mis. `3-12`), nama lengkap/panggilan, outlet, jabatan (Staff, SPV, Wakil SPV, Kasir), Tampil di Web, Wajib absen, tarif/jam khusus, setor tunai tetap, skema manual, tgl tercatat, status onboarding, data diri (NIK, KK, tempat/tgl lahir, alamat, jenis kelamin, ukuran seragam), rekening (bank/e-wallet, nomor, atas nama, ShopeePay/GoPay/OVO), foto karyawan + foto KTP, tgl keluar + jenis resign, menggantikan ID, catatan.
 
-- **Data rahasia** (NIK, KK, nomor rekening/e-wallet, foto KTP) disimpan terpisah dengan akses paling ketat; di layar tampil 4 digit akhir. Hanya Owner/HRD (kelak Finance: rekening) yang bisa membuka penuh, dan tiap buka tercatat.
+- **Data rahasia** (NIK, KK, nomor rekening/e-wallet, foto KTP) disimpan terpisah dengan akses paling ketat; di layar tampil 4 digit akhir. Hanya Owner/HRD (kelak Finance: rekening) yang bisa membuka penuh, dan tiap buka tercatat. **Pengecualian (Owner 9 Des 2026, P24):** salinan SPK memuat NIK penuh dan boleh dibuka serta dicetak Owner, HRD, dan Manager; tiap pembukaan tercatat. Di luar salinan SPK aturan di atas tetap.
 - Foto karyawan/KTP di penyimpanan privat Supabase (jumlah kecil). R2 (K8) diputuskan saat M4 untuk selfie absen.
 - **Riwayat perubahan**: setiap ubah data tercatat (siapa, kapan, dari → ke), tampil di detail (pengganti `Master_Log`).
 
@@ -102,7 +102,7 @@ Absen, jadwal, freelance (M4); Perizinan/Banding/Kompensasi (M2); Lapor kerusaka
 
 ## 9. Kriteria selesai
 - Gmail tak dikenal tidak bisa membaca data apa pun (dites di server). Crew tidak bisa membuka Central Kitchen maupun data karyawan lain.
-- Manager tidak bisa membaca NIK/KK/rekening; pembukaan data rahasia tercatat.
+- Manager tidak bisa membaca NIK/KK/rekening (kecuali NIK di salinan SPK, P24); pembukaan data rahasia tercatat.
 - Impor CSV contoh (data palsu) menghasilkan akun untuk Tampil + email valid, dan daftar temuan yang benar.
 - Broadcast wajib: jendela muncul, konfirmasi hanya setelah gulir habis, hitungan n/total benar, Ingatkan berfungsi.
 - Sinkron Dokumen dengan **mode contoh** (tanpa Google sungguhan) di lokal/CI; perubahan penting meminta konfirmasi ulang.
