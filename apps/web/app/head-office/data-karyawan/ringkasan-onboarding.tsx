@@ -21,11 +21,12 @@ const namaTab = { onboarding: "Onboarding berjalan", pengganti: "Perlu pengganti
 const keteranganPengganti = "keluar ≤30 hari lagi atau belum ada pengganti";
 const namaLokasi = (id: string, nama: string) => id === "HO" || nama.startsWith(id + "-") ? nama : id + "-" + nama;
 
-export function RingkasanKaryawan({ onboarding, pengganti, jabatan, buka, segarkan }: {
-  onboarding: RingkasanOnboarding; pengganti: PerluPengganti[]; jabatan: ReadonlyMap<string, string>; buka: (id: string) => void; segarkan: () => void;
+export function RingkasanKaryawan({ onboarding, pengganti = [], jabatan, buka, segarkan }: {
+  onboarding?: RingkasanOnboarding; pengganti?: PerluPengganti[]; jabatan: ReadonlyMap<string, string>; buka: (id: string) => void; segarkan: () => void;
 }) {
   const [konfirmasi, setKonfirmasi] = useState<PerluPengganti>();
-  const { berjalan, kelompok_tanpa_sop } = onboarding;
+  const { berjalan, kelompok_tanpa_sop } = onboarding ?? { berjalan: [], kelompok_tanpa_sop: [] };
+  const memuat = !onboarding;
   const keluar = pengganti.filter((k) => k.status === "Sudah keluar").length;
   const outlet = new Map<string, { nama: string; jumlah: number }>();
   for (const k of pengganti) {
@@ -33,7 +34,7 @@ export function RingkasanKaryawan({ onboarding, pengganti, jabatan, buka, segark
     outlet.set(k.outlet_id, { nama: namaLokasi(k.outlet_id, k.outlet_nama), jumlah: (grup?.jumlah ?? 0) + 1 });
   }
   const kartuOnboarding = <KartuRingkasHariIni kunci="hrd-karyawan" judul={namaTab.onboarding} satuan="karyawan"
-    ikon={<ClipboardList />} keterangan="karyawan baru" nilai={berjalan.length} kepalaSeragamHP diam={!berjalan.length}
+    ikon={<ClipboardList />} keterangan="karyawan baru" nilai={berjalan.length} kepalaSeragamHP memuat={memuat} diam={!memuat && !berjalan.length}
     segmen={segmenOnboarding.map((s) => ({ ...s, jumlah: berjalan.filter((k) => k.yang_ditunggu === s.kode).length }))}>
     <TabelKartuRingkas judul={namaTab.onboarding} kolom={["Karyawan", "Outlet", "Mulai", "Kemajuan", "Yang ditunggu"]}
       catatan={kelompok_tanpa_sop.length > 0 && <CatatanKartuRingkas href="/head-office/dokumen/" aksi="Atur di Dokumen">
@@ -52,7 +53,7 @@ export function RingkasanKaryawan({ onboarding, pengganti, jabatan, buka, segark
   </KartuRingkasHariIni>;
   const kartuPengganti = <KartuRingkasHariIni kunci="hrd-karyawan" judul={namaTab.pengganti} satuan="karyawan"
     ikon={<UserMinus />} keterangan={keteranganPengganti} nilai={pengganti.length}
-    kepalaSeragamHP diam={!pengganti.length} segmen={[
+    kepalaSeragamHP memuat={memuat} diam={!memuat && !pengganti.length} segmen={[
       { label: "sudah keluar", jumlah: keluar, warna: "muted" },
       { label: "segera keluar", jumlah: pengganti.length - keluar, warna: "warning" },
     ]}

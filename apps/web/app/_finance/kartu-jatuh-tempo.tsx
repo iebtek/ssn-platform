@@ -7,11 +7,11 @@ import { hariIni } from "../central-kitchen/_bersama/tanggal-ck";
 import { KartuRingkasHariIni } from "../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 
 export function KartuJatuhTempo({ faktur }: {
-  faktur: readonly { jatuhTempo?: string | null; total: number }[];
+  faktur?: readonly { jatuhTempo?: string | null; total: number }[];
 }) {
-  const { jumlah, total } = ringkasJatuhTempo(faktur, hariIni());
+  const { jumlah, total } = ringkasJatuhTempo(faktur ?? [], hariIni());
   return <KartuRingkasHariIni kunci="jatuh-tempo" judul="Jatuh tempo" keterangan="sampai besok"
-    ikon={<Clock />} nilai={total} formatNilai={formatRupiah} satuan={jumlah.reduce((a, b) => a + b, 0) + " Faktur"}
+    ikon={<Clock />} diam memuat={!faktur} nilai={total} formatNilai={formatRupiah} satuan={jumlah.reduce((a, b) => a + b, 0) + " Faktur"}
     segmen={[
       { label: "lewat jatuh tempo", jumlah: jumlah[0], warna: "destructive" },
       { label: "hari ini", jumlah: jumlah[1], warna: "warning" },

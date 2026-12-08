@@ -112,7 +112,7 @@ export default function PembayaranSupplier() {
       <h1 className="text-2xl font-bold tracking-tight">Pembayaran Supplier</h1>
       <p className="text-muted-foreground">Faktur yang harganya sudah dicek, siap dibayar</p>
     </div>
-    {data && <KartuJatuhTempo faktur={siap} />}
+    {(data || !galat) && <KartuJatuhTempo faktur={data ? siap : undefined} />}
     {pesan && <p role="status" className="rounded-lg border border-green-300 bg-green-50 p-3 text-sm text-green-900 dark:border-green-900 dark:bg-green-950 dark:text-green-200">{pesan}</p>}
     {wallet?.terputus_pada && <WalletTerputus sejak={wallet.terputus_pada} menunggu={wallet.menunggu} tautan={tautanWallet} />}
     {wallet && !wallet.terputus_pada && <Card className="flex-row items-start gap-3 p-3 text-sm">

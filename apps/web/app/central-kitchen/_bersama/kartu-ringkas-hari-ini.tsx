@@ -90,6 +90,10 @@ export function KartuRingkasHariIni({
   const id = useId();
   const simpan = "ssn:kartu-ringkas:" + kunci;
   const bisaLipat = !diam && (!!children || !!memuat);
+  // Kondisi JSX false berarti slot tersedia, tetapi rincian atau aksinya belum ada.
+  const adaTempatLipat = bisaLipat || children != null;
+  const adaTempatAksi = aksi != null;
+  const catatanKepala = !bisaLipat && catatanKosong;
   const tersimpan = useSyncExternalStore(tanpaLangganan, () => {
     try {
       return localStorage.getItem(simpan) === "1";
@@ -142,7 +146,8 @@ export function KartuRingkasHariIni({
             </span>}
             {segarkan}
           </div>
-          <p className={"mt-1 flex items-center gap-2 whitespace-nowrap text-[26px] leading-none font-semibold tabular-nums" + (memuat ? " min-h-[26px]" : "")}>
+          <div className={catatanKepala ? "mt-1 flex items-center gap-x-2" : "contents"}>
+            <p className={"flex shrink-0 items-center gap-2 whitespace-nowrap text-[26px] leading-none font-semibold tabular-nums" + (catatanKepala ? "" : " mt-1") + (memuat ? " min-h-[26px]" : "")}>
               {memuat ? <span aria-hidden="true" className={bayang + " h-5! w-5"} /> : formatNilai(nilai)}{" "}
               <span className={memuat ? bayang + " h-3! w-16" : "text-sm font-medium text-muted-foreground"}>
                 {memuat ? <span className="sr-only">Memuat ringkasan</span>
@@ -155,6 +160,10 @@ export function KartuRingkasHariIni({
                   : formatNumber(total ? Math.round(nilai * 100 / total) : 0) + "%"}
               </span>}
             </p>
+            {catatanKepala && <div className="min-w-0 [&>div]:items-center [&>div]:gap-1 [&>div]:text-xs [&>div]:leading-[13px] [&_a]:text-xs [&_a]:leading-[13px] [&_svg]:mt-0">
+              {catatanKepala}
+            </div>}
+          </div>
         </div>
         <div className={"col-span-2 row-start-2 grid min-w-0 gap-2 lg:col-span-1 lg:col-start-2 lg:row-start-1" +
           (acuan ? " lg:self-start" : "")}>
@@ -175,14 +184,15 @@ export function KartuRingkasHariIni({
             {tambahanLegenda}
           </div>
         </div>
-        {bisaLipat && <Button {...ekspansi} type="button" variant="ghost" size="icon-sm" onClick={lipat}
-          aria-hidden={memuat ? true : undefined} disabled={!!memuat}
-          aria-label={"Buka atau tutup " + judul} className="col-start-2 row-start-1 self-start text-muted-foreground lg:col-start-4 lg:self-center">
+        {adaTempatLipat && <Button {...ekspansi} type="button" variant="ghost" size="icon-sm" onClick={lipat}
+          aria-hidden={memuat || !bisaLipat ? true : undefined} disabled={!!memuat || !bisaLipat}
+          aria-label={"Buka atau tutup " + judul} className={"col-start-2 row-start-1 self-start text-muted-foreground lg:col-start-4 lg:self-center" +
+            (!bisaLipat ? " invisible" : "")}>
           <ChevronDown className={"size-[18px] transition-transform motion-reduce:transition-none" + (buka ? " rotate-180" : "")} />
         </Button>}
         {bisaLipat && <div id={id} hidden={!buka} className="col-span-full row-start-3 lg:row-start-2">{buka && (memuat ? <KerangkaIsi /> : children)}</div>}
-        {!bisaLipat && catatanKosong && <div className="col-span-full row-start-3 lg:row-start-2">{catatanKosong}</div>}
-        {aksi && <div className={"col-span-2 row-start-4 [&_button]:w-full lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:[&_button]:w-auto" + (aksiKhususLaptop ? " hidden lg:block" : "")}>{memuat ? <span aria-hidden="true" className={bayang + " h-9! rounded-md lg:h-8! lg:w-32"} /> : aksi}</div>}
+        {adaTempatAksi && <div className={"col-span-2 row-start-4 [&_button]:w-full lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:[&_button]:w-auto" + (aksiKhususLaptop ? " hidden lg:block" : "")}>{memuat || !aksi ? <span aria-hidden="true"
+          className={bayang + " h-9! rounded-md lg:h-8! lg:w-32" + (!aksi ? " invisible" : "")} /> : aksi}</div>}
       </div>
     </Card>
   );

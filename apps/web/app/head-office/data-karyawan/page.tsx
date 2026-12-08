@@ -131,7 +131,7 @@ export default function DataKaryawan() {
         </header>
         {hasil.galat && <GalatMuat galat="Data karyawan belum bisa dimuat." coba={hasil.segarkan} />}
         {ringkasan.galat && <GalatMuat galat={ringkasan.galat} coba={ringkasan.segarkan} />}
-        {ringkasan.data && <RingkasanKaryawan {...ringkasan.data} jabatan={new Map(daftar?.karyawan.map((k) => [k.id, k.jabatan]))} segarkan={ringkasan.segarkan}
+        {(ringkasan.data || !ringkasan.galat) && <RingkasanKaryawan {...ringkasan.data} jabatan={new Map(daftar?.karyawan.map((k) => [k.id, k.jabatan]))} segarkan={ringkasan.segarkan}
           buka={(id) => setPilih({ jenis: "karyawan", id })} />}
         <KartuBarangHP className={styles.daftar}><TabelCK judul="Data Karyawan" kolom={kolom} rows={tersaring} aksi
           memuat={!daftar && !hasil.galat} menyegarkan={hasil.menyegarkan} page={page} setPage={setPage}

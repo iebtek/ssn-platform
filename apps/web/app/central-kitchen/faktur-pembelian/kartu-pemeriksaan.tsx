@@ -8,12 +8,12 @@ import { alamatCekHarga, nilaiSelisih } from "./data-nota";
 import type { Dok } from "../purchase-order/data";
 
 export function RingkasanFaktur({ daftar, namaSupplier, po, jumlahPO }: {
-  daftar: Dok[];
+  daftar?: Dok[];
   namaSupplier: (f: Dok) => string;
   po: ReactNode;
   jumlahPO: number;
 }) {
-  const cek = daftar.filter((f) => f.status === "Diterima" && f.statusBayar === "perlu_cek")
+  const cek = (daftar ?? []).filter((f) => f.status === "Diterima" && f.statusBayar === "perlu_cek")
     .sort((a, b) => (b.umurCek ?? 0) - (a.umurCek ?? 0));
   const lama = cek.filter((f) => (f.umurCek ?? 0) > 2);
   const lainnya = cek.filter((f) => (f.umurCek ?? 0) <= 2);
@@ -25,7 +25,7 @@ export function RingkasanFaktur({ daftar, namaSupplier, po, jumlahPO }: {
   ];
   const periksa = <KartuRingkasHariIni kunci="po-belum-difakturkan" judul="Perlu cek harga" ikon={<ReceiptText />}
     keterangan="harga atau jumlah nota beda" keteranganBolehTurun nilai={cek.length} satuan="Faktur" segmen={segmen}
-    diam={!cek.length}>
+    memuat={!daftar} diam={!!daftar && !cek.length}>
     {!!cek.length && <TabelKartuRingkas judul="Faktur perlu cek harga"
       kolom={["Faktur", "Supplier", "Umur", "Yang beda", "Selisih"]} kolomAngka={["Selisih"]} bungkusRingkasanHP
       rows={cek.map((f) => {

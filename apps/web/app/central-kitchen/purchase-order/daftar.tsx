@@ -134,7 +134,7 @@ export function Daftar({
       {muatFaktur && !finance && <KartuPOBelumDifaktur daftar={data?.daftar ?? []}
         lanjutkan={(draf) => pilihAksi(draf, "ubah")} sibuk={sibuk} muatDaftar={muatFaktur}
         bungkus={kelolaPembelian ? (po, jumlahPO) =>
-          <RingkasanFaktur daftar={data?.daftar ?? []} namaSupplier={nama} po={po} jumlahPO={jumlahPO} /> : undefined} />}
+          <RingkasanFaktur daftar={data?.daftar} namaSupplier={nama} po={po} jumlahPO={jumlahPO} /> : undefined} />}
       <div className="flex min-h-0 flex-1 flex-col gap-4">
         <BilahFilter
           label="Pencarian dan filter dokumen"
