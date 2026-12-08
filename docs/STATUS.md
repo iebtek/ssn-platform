@@ -1,5 +1,7 @@
 # STATUS — SSN Platform
 
+> **8 Des: P21g digabung ke `main` (`530e309`)**, CI cabang hijau 2x. Ditandai Done (alat). P21h jalan di C#2. CI P21f diulang setelah CI main selesai.
+
 > **8 Des ~08:00: Owner menutup laptop (sleep), dilanjut nanti.** Saat dibuka: (1) cek CI P21g `47951756643` (`78de0f0`); bila putus/merah, ulang; butuh 2x hijau lalu gabung (tanpa apps/), tandai Done. (2) Setelah P21g di main, ulang CI P21f (`8fcc33b`; CI `47947198301` merah 9 tes webkit-360 PO/Faktur, C#3 tidak menemukan regresi). Gabung P21f menunggu OK Owner. (3) Antrian: P21h di C#2/C#3 yang Siaga, lalu P21i. Panel salah membaca langkah CI (typecheck tampak berjalan) - masukkan ke P21i.
 
 > **8 Des: mesin tambahan CI ditunda (Owner 1 A):** tunggu P21g digabung. Bila CI masih sering diulang, beli Mac mini M4 16 GB (runner Mac, CI tanpa perubahan). VPS dan P21j jadi cadangan. P21f CI `47947198301` merah (9 tes webkit-360 PO/Faktur), C#3 memperbaiki.
