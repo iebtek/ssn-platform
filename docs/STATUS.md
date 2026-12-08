@@ -9,10 +9,9 @@ Terakhir diperbarui: 9 Des 2026 (PM#1).
 |---|---|---|---|
 | C#1 | Siaga (P24 sudah digabung) | - | - |
 | C#2 | Siaga (P27 digabung 9 Des: tes WebKit menunggu kesiapan layar, Done alat) | – | – |
-| C#3 | BUG-11 kartu ringkasan bergeser saat memuat (jawaban PM 1 A, 2 A di brief) | `codex/bug11` | PM#1 |
+| C#3 | Siaga (BUG-11 digabung 9 Des, menunggu rilis Prod) | – | – |
 
 ## Menunggu Owner
-- **BUG-11** kartu bergeser: revisi `ba07238`, coba pratinjau https://codex-bug11-stag.sngroup.workers.dev lalu OK gabung. Catatan PO lama tetap di sebelah angka (Owner 1 A).
 - **P21k, P22, P22b** OK Owner 9 Des. Wajib sebelum Prod (P21k): cek baca-saja pengelola/Owner tak tertaut tidak ikut tertutup loginnya.
 - **P24** Sumber Dokumen (PM#2): digabung ke `main` (`96f132cc`, OK Owner 9 Des). CI main `48173685618` hijau, Migrasi ssn-staging `48173685550` hijau. **Menunggu uji Owner di Staging.** Belum terbukti: Drive nyata (butuh akun robot Google; kunci jangan ditempel di chat), jadwal sinkron di Staging, printer, iPhone. Owner perlu dokumen template SPK di Drive; kolom baru SPK jangan dipakai di dokumen asli sebelum P24 naik Prod. Catatan rilis: bersihkan riwayat cron (±1.440 baris/hari), folder lama kini dibaca sampai 4 tingkat subfolder, pengecualian NIK penuh di salinan SPK (Owner/HRD/Manager, tercatat).
 - Uji fisik printer XP-420B + bagikan PDF di HP asli.
