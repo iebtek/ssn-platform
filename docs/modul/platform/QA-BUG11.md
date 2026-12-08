@@ -48,3 +48,13 @@ Putaran pembanding lokal mengulang kegagalan P13e. Eksperimen jarak huruf 0,2 px
 Peninjau kedua tidak menemukan penghalang dan meminta variasi jarak huruf pada bukti HP dicatat.
 
 Build akhir di jalur 3 lulus typecheck, lint, unit, dan build. Chromium 360/1280 menjalankan tujuh spes terkait, dengan 75 lulus dan 3 lewati bawaan spes P13c (dua tangkapan opsional dan satu pemeriksaan khusus laptop pada profil HP). Semua kasus yang gagal pada CI di atas lulus. WebKit, Staging, dan CI setelah push belum diverifikasi.
+
+## CI 48138587934 percobaan 1
+
+Ringkasan CI mencatat delapan gagal setelah retry dan empat lulus saat diulang, semuanya di WebKit 360. Delapan kegagalan akhir terjadi saat menunggu dialog PDF P12h, bilah form data induk P12h, form Batal P14z2, bilah Faktur P4, hasil pemilih barang P6k, tombol Ubah PO P8g3, form fallback P9z, dan isian satuan P3. Gagalnya aturan posisi kartu, catatan PO, atau tab Onboarding dari run sebelumnya tidak tercatat pada run ini.
+
+Delapan kasus tersebut berhenti pada batas asersi 5 detik saat menunggu kontrol atau isi tampil. Ini juga mengenai form Bahan Baku dan Satuan yang tidak memakai kartu ringkasan. CI memakai tiga worker dengan load 1 menit 6,12 saat mulai. Log mencatat peringatan durasi dan penghentian dini pada pekerja Edge, tetapi tidak menyediakan trace yang mengaitkannya dengan kasus browser. Kondisi runner patut diperiksa. Penyebab tepat keterlambatan masih belum terbukti.
+
+Uji terarah pada build `9230d18` di Supabase jalur 3, WebKit 360, satu worker dan tanpa retry, menghasilkan **26 lulus**. Cakupannya semua delapan kegagalan akhir, empat kasus yang lulus saat retry di CI, dan 14 tes kartu BUG-11. Karena kegagalan tidak berulang dan jalur yang gagal juga mencakup layar tanpa kartu, pembaruan kali ini hanya mencatat diagnosis dan bukti uji. Timeout serta semua asersi tetap sama. CI penuh dijalankan PM.
+
+Cek akhir lulus typecheck, lint, unit, build, dan **18 tes Chromium 360** pada spes BUG-11, P13e, dan P22 Onboarding.
