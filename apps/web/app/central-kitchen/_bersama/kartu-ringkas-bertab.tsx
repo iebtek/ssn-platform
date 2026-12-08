@@ -5,10 +5,11 @@ import Link from "next/link";
 import { Clock, Info, TriangleAlert } from "lucide-react";
 import { formatNumber } from "@ssn/domain";
 import { AcuanKepalaKartu, gradasiKartuRingkas } from "./kartu-ringkas-hari-ini";
+import styles from "./muat.module.css";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "./tabel-dasar";
 
 const tanpaLangganan = () => () => {};
-type TabRingkas = { id: string; label: string; singkat: string; jumlah: number; isi: ReactNode };
+type TabRingkas = { id: string; label: string; singkat: string; jumlah?: number; isi: ReactNode };
 
 export function KartuRingkasBertab({ judul, kunci, acuan, tabs }: { judul: string; kunci: string; acuan: { judul: string; keterangan: string }; tabs: readonly [TabRingkas, ...TabRingkas[]] }) {
   const id = useId();
@@ -35,12 +36,15 @@ export function KartuRingkasBertab({ judul, kunci, acuan, tabs }: { judul: strin
     <div role="tablist" aria-label={judul} className="flex items-center gap-1 border-b px-2 pt-1 sm:px-4">
       {tabs.map(({ id: kode, label, singkat, jumlah }, indeks) => <button type="button" role="tab"
         id={id + "-tab-" + kode} key={kode} tabIndex={aktif === kode ? 0 : -1} aria-selected={aktif === kode}
+        aria-busy={jumlah === undefined || undefined}
         aria-controls={id + "-panel-" + kode} onClick={() => pilihTab(kode)} onKeyDown={(e) => pindah(e, indeks)}
         className={"inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap border-b-2 px-2 text-sm font-semibold sm:px-3 " +
           (aktif === kode ? "border-primary text-foreground" : "border-transparent text-muted-foreground")}>
         <span className="sm:hidden">{singkat}</span><span className="max-sm:hidden">{label}</span>
-        <span className={"rounded-full px-2 py-0.5 text-xs tabular-nums " +
-          (aktif === kode ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>{formatNumber(jumlah)}</span>
+        {jumlah === undefined ? <span aria-hidden className="inline-flex h-5 items-center px-2 text-xs">
+          <span data-kerangka-jumlah className={styles.bayang + " m-0! h-3! w-[1ch] min-w-0! rounded-full"} />
+        </span> : <span className={"rounded-full px-2 py-0.5 text-xs tabular-nums " +
+          (aktif === kode ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>{formatNumber(jumlah)}</span>}
       </button>)}
     </div>
     {tabs.map(({ id: kode, isi }) => <div role="tabpanel" key={kode} id={id + "-panel-" + kode}

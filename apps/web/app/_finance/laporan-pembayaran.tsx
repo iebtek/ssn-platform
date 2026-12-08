@@ -80,7 +80,7 @@ function Laporan({ hanyaBaca }: { hanyaBaca: boolean }) {
   return <section className="flex min-h-0 flex-1 flex-col gap-4">
     <header><h1 className={judulHalaman}>Laporan Pembayaran</h1>
       <p className="text-muted-foreground">Pembayaran supplier yang sudah disimpan</p></header>
-    <KartuRingkasHariIni kunci="laporan-pembayaran" judul="Dibayar" ikon={<Wallet />}
+    <KartuRingkasHariIni kunci="laporan-pembayaran" judul="Dibayar" ikon={<Wallet />} diam memuat={!hasil.data && !hasil.galat}
       keterangan={periode[0] && periode[1] && periode[0].slice(0, 7) === periode[1].slice(0, 7)
         ? bulan.format(new Date(periode[0] + "T00:00:00Z")) : undefined}
       formatNilai={formatRupiah} nilai={dalamPeriode.reduce((total, r) => total + r.total, 0)} satuan={dalamPeriode.length + " pembayaran"}
