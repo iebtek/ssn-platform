@@ -46,6 +46,26 @@ export function idLinkGoogle(link: string, template: boolean) {
   return id;
 }
 
+export async function unduhGambarGoogle(alamat: string, judul: string, batas: AbortSignal, minta = fetch) {
+  let url: URL;
+  try {
+    url = new URL(alamat);
+  } catch {
+    throw new Error(`Gambar di dokumen ${judul} ditolak: server tidak diketahui.`);
+  }
+  // URL menormalkan port bawaan seperti :443. Periksa bagian server asli juga.
+  const server = alamat.match(/^https:\/\/([a-z0-9.-]+)(?:[/?#]|$)/i)?.[1];
+  if (server?.toLowerCase() !== url.hostname ||
+    !/(^|\.)(googleusercontent\.com|googleapis\.com|docs\.google\.com)$/.test(url.hostname)) {
+    throw new Error(`Gambar di dokumen ${judul} ditolak: server ${url.hostname || "tidak diketahui"}.`);
+  }
+  try {
+    return await minta(url, { redirect: "error", signal: AbortSignal.any([batas, AbortSignal.timeout(12_000)]) });
+  } catch {
+    throw new Error(`Gambar di dokumen ${judul} gagal diunduh: server ${url.hostname}.`);
+  }
+}
+
 export function sumberGoogle(token: string, batas: AbortSignal, minta = fetch) {
   const headers = { Authorization: "Bearer " + token };
   async function baca<T>(url: string): Promise<T> {

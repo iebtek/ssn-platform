@@ -2,7 +2,7 @@ import { periksaTumpangTindih, type Kategori } from "./sumber.ts";
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { idLinkGoogle, sumberGoogle, type BerkasDrive } from "./google.ts";
+import { idLinkGoogle, sumberGoogle, unduhGambarGoogle, type BerkasDrive } from "./google.ts";
 
 const folder = (id: string): BerkasDrive => ({ id, name: id, mimeType: "application/vnd.google-apps.folder" });
 const dok = (id: string): BerkasDrive => ({ id, name: id, mimeType: "application/vnd.google-apps.document" });
@@ -77,4 +77,48 @@ test("P24 · periksa link sama dan dua arah folder bersarang; lewati sumber rusa
   }
   assert.deepEqual(await periksaTumpangTindih(api, [kategori("rusak"), kategori("nonaktif", false)], folder("baru"), false),
     ["Sumber rusak belum bisa diperiksa untuk tumpang tindih."]);
+});
+
+test("Gambar Docs boleh diunduh lewat HTTPS tanpa mengikuti redirect", async () => {
+  const server = ["docs.google.com", "lh7-rt.docs.google.com", "lh3.googleusercontent.com", "www.googleapis.com"];
+  for (const hostname of server) {
+    const isi = new Response("gambar uji");
+    const hasil = await unduhGambarGoogle(`https://${hostname}/gambar?uji=contoh`, "Panduan Uji", new AbortController().signal,
+      async (alamat, opsi) => {
+        assert.equal(new URL(String(alamat)).hostname, hostname);
+        assert.equal(opsi?.redirect, "error");
+        assert.ok(opsi?.signal);
+        return isi;
+      });
+    assert.equal(hasil, isi);
+  }
+});
+
+test("Alamat gambar yang ditolak hanya menyebut judul dan hostname", async (t) => {
+  const batas = new AbortController().signal;
+  const larangan = [
+    ["https://bukan-google.example/gambar?uji=contoh", "bukan-google.example"],
+    ["https://docs.google.com.example/gambar", "docs.google.com.example"],
+    ["https://bukandocs.google.com/gambar", "bukandocs.google.com"],
+    ["https://drive.google.com/gambar", "drive.google.com"],
+    ["https://docs.google.com@bukan-google.example/gambar", "bukan-google.example"],
+    ["http://docs.google.com/gambar", "docs.google.com"],
+    ["https://docs.google.com:443/gambar", "docs.google.com"],
+    ["https://docs.google.com:8443/gambar", "docs.google.com"],
+    ["https://uji:contoh@docs.google.com/gambar", "docs.google.com"],
+    ["alamat rusak?uji=contoh", "tidak diketahui"],
+  ];
+  const minta = t.mock.fn<typeof fetch>();
+  for (const [alamat, hostname] of larangan) {
+    await assert.rejects(unduhGambarGoogle(alamat, "Panduan Uji", batas, minta),
+      { message: `Gambar di dokumen Panduan Uji ditolak: server ${hostname}.` });
+  }
+  assert.equal(minta.mock.callCount(), 0);
+});
+
+test("Galat transport gambar tidak meneruskan URL bertanda tangan", async () => {
+  const alamat = "https://lh7-rt.docs.google.com/gambar?uji=contoh";
+  await assert.rejects(unduhGambarGoogle(alamat, "Panduan Uji", new AbortController().signal, async () => {
+    throw new Error("Permintaan gagal: " + alamat);
+  }), { message: "Gambar di dokumen Panduan Uji gagal diunduh: server lh7-rt.docs.google.com." });
 });

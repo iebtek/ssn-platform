@@ -8,6 +8,12 @@ Owner 9 Des (kebutuhan uji butir 8 dan mockup 6–7) menetapkan dokumen baru lan
 - SPK pertama memakai nomor versi 1, termasuk ketika langkah SPK karyawan lama sudah disiapkan oleh P28. Tabel menyimpan riwayat per nomor versi dan RPC salinan menampilkan versi tertinggi. RPC tanda tangan onboarding tetap menolak pengiriman ulang. Alur menerbitkan SPK lanjutan tidak termasuk brief P29.
 - Urutan penerapan untuk PM setelah penggabungan adalah migrasi, Edge Function `dokumen-sinkron`, lalu verifikasi bersama P28. Pengujian browser memakai respons Google Drive tiruan.
 
+## Revisi sinkron gambar SOP Outlet
+
+Staging melaporkan penolakan sumber gambar setelah Uji link menemukan lima Google Docs. Uji link memeriksa daftar, sedangkan sinkron membaca isi dan mengunduh gambar. Host aktual dari Docs API belum dikonfirmasi. Sesuai persetujuan Owner 1 A, HTTPS di `docs.google.com` dan subdomainnya kini diizinkan bersama domain yang sudah ada. URL dengan port eksplisit atau kredensial ditolak dan pengalihan tetap ditolak. Pesan penolakan atau kegagalan unduh memuat judul dokumen dan hostname saja dari URL gambar.
+
+Sinkron menyimpan kategori dalam satu batch setelah isi lengkap. Bila gambar satu dokumen gagal, kategori itu dilaporkan gagal dan kategori lain tetap diproses. Pengujian lokal memakai respons tiruan untuk host yang diizinkan, penolakan host lain, dan pesan tanpa URL maupun query.
+
 ## Sisa untuk PM
 
 Jalankan CI dan periksa akses Drive serta satu alur tanda tangan karyawan lama bersama P28.
