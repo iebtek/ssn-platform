@@ -85,8 +85,16 @@ test("P7k · Inventory mengatur kategori Bahan Baku", async ({ page }, info) => 
   await expect(page.getByRole("status").filter({ hasText: "Bahan baku tersimpan." })).toBeVisible();
   await expect(page.getByRole("table", { name: "Bahan Baku" })).not.toHaveAttribute("aria-busy", "true");
   await page.getByRole("searchbox", { name: "Cari", exact: true }).fill(namaBahan);
+  const satuanHarga = page.waitForResponse((r) => r.url().includes("/ck_bahan_satuan?") && r.url().includes("harga_beli"));
+  const modal = page.waitForResponse((r) => r.url().includes("/ck_stok_saldo?") && r.url().includes("harga_modal"));
   await page.getByRole("button", { name: "Ubah " + namaBahan, exact: true }).click();
 
+  const [resSatuan, resModal] = await Promise.all([satuanHarga, modal]);
+  expect(resSatuan.ok()).toBe(true);
+  expect(resModal.ok()).toBe(true);
+  const idSatuan = new URL(resSatuan.url()).searchParams.get("bahan_id");
+  expect(idSatuan).toMatch(/^eq\.[a-f0-9-]{36}$/);
+  expect(new URL(resModal.url()).searchParams.get("item_id")).toBe(idSatuan);
   await expect(kategori).toContainText(tetap);
   await buka();
   const terpakai = row(tetap).getByRole("button", { name: "Hapus " + tetap, exact: true });

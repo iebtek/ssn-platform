@@ -113,13 +113,18 @@ def teks_run(run):
     return f"{pendek(run['headBranch'], 65)} {hasil} #{run['databaseId']}/{run['attempt']}"
 
 
-def main_per_tugas(agents):
-    tugas = {a["brief"] for a in agents if a.get("brief") and a.get("judul") != "Siaga"}
+def muat_panel():
     # Pakai aturan bukti yang sama dengan panel dan papan.
     spec = importlib.util.spec_from_file_location("panel", pantau.ALAT / "pantau-codex.py")
     panel = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(panel)
     panel.REPO = str(pantau.REPO)
+    return panel
+
+
+def main_per_tugas(agents):
+    tugas = {a["brief"] for a in agents if a.get("brief") and a.get("judul") != "Siaga"}
+    panel = muat_panel()
     try:
         log = panel.baca_log_main() if tugas else []
         riwayat = panel.ci_main()
@@ -146,6 +151,7 @@ def cek_pm():
         except (RuntimeError, OSError, subprocess.TimeoutExpired):
             remote = None
         main, ci_main = main_per_tugas(agents)
+        panel = None
         baris, laporan = [], {}
         for nama in pantau.AGEN.values():
             a = next((a for a in agents if a["agent"] == nama), {})
@@ -158,6 +164,12 @@ def cek_pm():
             sha = ("?" if remote is None else remote.get(cab, "—")) if cab else "—"
             judul = pendek(a.get("judul") or "Belum tercatat", 75)
             status = kini["agent"].get(nama, {}).get("status", "—")
+            if a.get("sesi") and a.get("judul") != "Siaga" and status not in {"BEKERJA", "TANYA", "LIMIT"}:
+                if panel is None:
+                    panel = muat_panel()
+                k = panel.keadaan_tercatat(a, panel.proses_codex())
+                if k and panel.status_agent(k)[1] == "berhenti":
+                    status = "○ Stopped"
             tahap = main.get(a.get("brief")) if a.get("judul") != "Siaga" else None
             tambahan = f" · {tahap}Main" if tahap else ""
             baris.append(f"{nama} {judul} · {pendek(cab, 65) or '—'} · {status} · origin {sha} · laporan {'baru' if baru else '—'}{tambahan}")

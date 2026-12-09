@@ -1,0 +1,6 @@
+# DEV P31 — Peringatan papan dan status agent
+
+- Panel dan papan memakai `status_berkas` untuk memperingatkan kartu yang masih di To Do ketika kode yang sama tercatat di daftar Prod pada papan. Mulai kerja, gabung ke main, dan Done otomatis untuk alat tidak memicu peringatan itu. Pemeriksaan Blocked, Done alat, dan hitungan Staging tetap mengikuti aturan sebelumnya.
+- Status sesi memakai log yang sudah dibaca panel dan mencocokkan proses `codex exec resume` untuk ID sesi yang sama lewat `ps`. Keluaran berupa perintah yang dikutip oleh shell dan ID yang hanya cocok sebagian tidak dihitung. Sesi terbuka dengan proses yang sudah hilang tampil **○ Stopped**, tanpa perkiraan kegiatan. Jika `ps` gagal dibaca, panel memakai keadaan log seperti sebelumnya.
+- Papan memakai status dari panel dan memeriksa ulang bila status tersimpan masih bekerja tetapi proses telah hilang. `cek-pm.sh` mendapat status yang sama lewat `ringkas_pm.py`. Penanganan Siaga, tunggu jawaban, dan batas kuota tetap berlaku. Status tampilan tidak mengubah pelanjut sesi otomatis.
+- Skrip referensi berada di `docs/brief/referensi-papan-tugas/`. Tab panel atau papan yang sudah berjalan perlu dibuka ulang untuk memuat skrip baru.

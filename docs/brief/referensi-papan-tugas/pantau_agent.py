@@ -90,7 +90,7 @@ def berjalan(a, daftar_proses):
     sesi = a.get("sesi")
     if not sesi:
         raise RuntimeError(f"Sesi {a.get('agent')} belum ditetapkan.")
-    pola = r"(?:^|[\s/])codex\s+exec\s+resume\b[^\n]*?(?<!\S)" + re.escape(sesi) + r"(?=\s|$)"
+    pola = r"^[ \t]*(?:/[^ \t\n]*/)?codex[ \t]+exec[ \t]+resume[ \t]+[^\n]*?(?<!\S)" + re.escape(sesi) + r"(?=[ \t]|$)"
     return bool(re.search(pola, daftar_proses, re.M))
 
 

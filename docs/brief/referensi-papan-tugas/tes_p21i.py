@@ -88,8 +88,17 @@ class StatusTest(unittest.TestCase):
         kolom, _ = self.data()
         self.assertEqual([k.judul for k in kolom[2]], ["P33 Tugas P33", "P34 Tugas P34"])
         self.assertNotIn("P33 Tugas P33", [k.judul for k in kolom[1]])
-        self.assertIn("To Do masih tercatat", kolom[2][0].isi[-1])
+        self.assertNotIn("To Do masih tercatat", kolom[2][0].isi[-1])
         self.assertEqual(sebelum, [(self.root / n).read_bytes() for n in nama])
+
+    def test_todo_yang_juga_tercatat_di_prod_diperingatkan(self):
+        self.tulis("papan.json", dict(
+            todo=[dict(kode="P33")],
+            prod=[dict(kode="p33", tanggal=self.kini.date().isoformat(), dites=False)],
+        ))
+        kolom, _ = self.data()
+        self.assertIn("Giliran: Owner", kolom[5][0].isi[2])
+        self.assertIn("To Do masih tercatat", kolom[5][0].isi[-1])
 
     def test_done_alat_menunggu_ci_main_dan_ok_aplikasi_tetap_manual(self):
         _, alat = self.gabung("P31", "docs/alat.txt")
