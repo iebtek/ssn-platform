@@ -12,15 +12,16 @@ export type PilihanBanyakTabel = {
   aksi: (ids: readonly string[]) => ReactNode;
 };
 
-export function CentangTabel({ label, terpilih, sebagian, alasan, ubah }: {
+export function CentangTabel({ label, terpilih, sebagian, alasan, disabled, ubah }: {
   label: string;
   terpilih: boolean;
   sebagian?: boolean;
   alasan?: string;
+  disabled?: boolean;
   ubah: (nilai: boolean) => void;
 }) {
   const input = <input type="checkbox" aria-label={label} checked={terpilih}
-    disabled={!!alasan} className="size-4 shrink-0 accent-primary"
+    disabled={disabled || !!alasan} className="size-4 shrink-0 accent-primary"
     ref={(el) => { if (el) el.indeterminate = sebagian ?? false; }}
     onChange={(e) => ubah(e.target.checked)} />;
   if (!alasan) return input;

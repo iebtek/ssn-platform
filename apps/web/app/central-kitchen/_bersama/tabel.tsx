@@ -8,6 +8,7 @@ import { Pagination } from "./pagination";
 import { ProductFilter } from "./filter";
 import { JudulKelompok, type KelompokTabel } from "./kelompok-tabel";
 import { BilahPilihanTabel, CentangTabel, type PilihanBanyakTabel } from "./tabel-pilihan";
+import { statusPilihSemua } from "./tabel-status-pilihan";
 import { potongKelompok } from "./paging-kelompok";
 
 export { tombolUtamaHP, judulHalaman, formHalaman } from "./kelas-tabel";
@@ -100,7 +101,7 @@ export function TabelCK({
                   className={(i === 0 ? beku + " bg-muted " : "") + (sembunyiHP.includes(k) ? "hidden md:table-cell" : "")}>
                   {pilihan && i === 0 ? <span className="inline-flex items-center gap-2">
                     <CentangTabel label="Pilih semua hasil yang memenuhi syarat" terpilih={semua}
-                      sebagian={!semua && dipilih.length > 0} alasan={tersedia.length ? undefined : "Tidak ada baris yang memenuhi syarat"}
+                      sebagian={!semua && dipilih.length > 0} {...statusPilihSemua(memuat, tersedia.length)}
                       ubah={(nilai) => pilihan.onChange(nilai ? tersedia : [])} />{k}
                   </span> : k}
                 </TableHead>

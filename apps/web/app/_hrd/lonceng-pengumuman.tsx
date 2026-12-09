@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { db } from "@ssn/db";
 import { Bell } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
@@ -10,6 +10,17 @@ import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } 
 import { useMuatDaftar } from "../central-kitchen/_bersama/muat";
 import { daftarPengumuman, waktu } from "./komunikasi-data";
 import { alamatPengumuman } from "./pengingat";
+
+const tandaBaca = "pemberitahuan";
+const idPemberitahuan = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
+
+function alamatPemberitahuan(pesan: Pemberitahuan) {
+  if (pesan.dibaca) return pesan.alamat;
+  const [jalur, query] = pesan.alamat.split("?", 2);
+  const params = new URLSearchParams(query);
+  params.set(tandaBaca, pesan.id);
+  return jalur + "?" + params;
+}
 
 export const pengumumanDiperbarui = "ssn:pengumuman-diperbarui";
 
@@ -25,6 +36,7 @@ export function LoncengPengumuman({ penerima }: { penerima: boolean }) {
   const { data, galat, segarkan } = useMuatDaftar(daftarPengumuman);
   const pribadi = useMuatDaftar(daftarPemberitahuan);
   const router = useRouter();
+  const pathname = usePathname();
   const [galatBaca, setGalatBaca] = useState(false);
   const [membaca, setMembaca] = useState(false);
   const [buka, setBuka] = useState(false);
@@ -41,6 +53,26 @@ export function LoncengPengumuman({ penerima }: { penerima: boolean }) {
       window.removeEventListener("focus", muat);
     };
   }, []);
+  // Navigasi asli browser, termasuk menu konteks, membuka URL ini di tab tujuan.
+  useEffect(() => {
+    let aktif = true;
+    const url = new URL(window.location.href);
+    const id = url.searchParams.get(tandaBaca);
+    if (!id || !idPemberitahuan.test(id)) return;
+    void (async () => {
+      try {
+        const { error } = await db().rpc("hrd_baca_pemberitahuan", { id });
+        if (error) throw error;
+        if (!aktif || window.location.href !== url.href) return;
+        url.searchParams.delete(tandaBaca);
+        window.history.replaceState(null, "", url);
+        segar();
+      } catch {
+        if (aktif) setGalatBaca(true);
+      }
+    })();
+    return () => { aktif = false; };
+  }, [pathname]);
   const belum = (penerima ? data?.filter((pesan) => !pesan.dibaca).length ?? 0 : 0) + (pribadi.data?.belum ?? 0);
   const baris = [
     ...(data?.slice(0, 5).map((pesan) => ({ jenis: "umum" as const, pesan })) ?? []),
@@ -88,7 +120,7 @@ export function LoncengPengumuman({ penerima }: { penerima: boolean }) {
       {data?.length === 0 && baris.length === 0 && <p className="px-2 text-muted-foreground">Belum ada pengumuman.</p>}
       {!!baris.length && <ul aria-label="Pengumuman terbaru" className="max-h-64 divide-y overflow-y-auto">
         {baris.map(({ jenis, pesan }) => jenis === "pribadi" ? <li key={"pribadi-" + pesan.id}>
-          <Link href={pesan.alamat} prefetch={false} onNavigate={(e) => {
+          <Link href={alamatPemberitahuan(pesan)} prefetch={false} onNavigate={(e) => {
             if (!pesan.dibaca) {
               e.preventDefault();
               void bukaPemberitahuan(pesan);
