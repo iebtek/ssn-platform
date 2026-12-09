@@ -27,3 +27,6 @@
 ## Tambahan Owner 9 Des
 - **Tombol Sinkron sekarang** hanya di **Sumber dokumen**; dihapus dari halaman Dokumen (tidak redundan). Hasil sinkron tetap tampil lewat Sumber dokumen.
 - **Semua tombol mockup dan layar baru wajib memakai pola CK yang sudah dikunci** (ikon polos ghost 32 px, tooltip merah, hanya ikon di `ikonAksi`, Tolak = gaya Void CK). Dilarang membuat gaya/ikon baru; bila CK tidak punya acuan, tanyakan Owner.
+
+## P30 (Owner 9 Des, mockup di-OK)
+- Menu Sumber dokumen digabung ke Dokumen (tombol Kelola kategori + Sinkron di header). Layar baca dokumen dibenahi. Brief: `docs/brief/P30-hrd-dokumen-satu-menu-layar-baca.md`; dimulai setelah P29 digabung.
