@@ -65,3 +65,7 @@ Build revisi lulus typecheck, lint, unit dan build. Putaran regresi enam spes HR
 ### Jalur CI handler Edge
 
 Di salinan bersih dari `git archive`, pemanggilan langsung sebelum penyiapan gagal dengan `ERR_MODULE_NOT_FOUND`. Blok shell yang sama persis dengan langkah CI kemudian lulus 1 skenario handler dengan seluruh asersinya, memakai Node 26 dan Bash 3.2 lokal. Uji memakai respons tiruan untuk penyimpanan parsial satu RPC, penyaringan pesan, pengganti template yang gagal dikonversi, penolakan Inventory, dan status `permintaan_gagal`. Asersi yang sengaja dibuat gagal hanya di salinan uji membuat langkah CI keluar dengan status gagal. Pada kedua putaran, folder runner sementara dibersihkan dan berkas hasil persiapan tetap tidak ada di checkout. Runner GitHub belum dijalankan pada putaran ini.
+
+### CI 48368218223 · Pengumuman Team Outlet
+
+Tes P21a lama mengharapkan wadah tanpa gulir. Kegagalan terulang lokal pada Chromium 360 dengan lebar isi 584 px dan wadah 326 px. Tabel Pengumuman sudah mengikuti P32. Tes kini memeriksa gulir di dalam wadah pada 360 px, lebar halaman tetap, Status di kolom kedua dan terlihat penuh pada posisi awal, serta Judul dan Aksi tetap di tempat saat digeser. Keterangan wajib dapat dibaca setelah digeser dan tautan Aksi masih bisa membuka pengumuman. Asersi akses per peran dan konfirmasi tetap diuji. Lulus di Chromium 360/1280 dan WebKit 360.
