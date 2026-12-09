@@ -80,5 +80,6 @@ Acuan: `docs/brief/P15b-hrd-broadcast-dokumen-onboarding.md`, `docs/modul/hrd/re
 - C#1 tetap bertanda chat Broadcast di `agents.json` sampai P22b digabung dan CI `main` hijau.
 - Saat lanjut: pasang lagi pemantau CI (`tunggu-ci.sh`) dan pemeriksa CronCreate 30 menit, karena keduanya hanya hidup di sesi.
 
-## Catatan 9 Des (PM#1)
-Revisi uji Owner 9 Des untuk area P24 (dialog Sumber dokumen/Atur dokumen, kop SPK, pembaruan karyawan lama) **dipegang PM#1** atas keputusan Owner. Rincian: `docs/brief/kebutuhan-uji-9des.md` bagian B. PM#2 jangan membuka brief baru di area itu.
+## Serah terima 9 Des dari PM#1 (revisi uji Owner 9 Des)
+Owner memutuskan: **PM#2 memegang seluruh pengerjaan** `docs/brief/kebutuhan-uji-9des.md` bagian A dan B (mockup, brief, agent, tinjauan, gabung). PM#1 hanya memfinalkan kebutuhan. Gambar uji: `docs/modul/hrd/referensi-uji-9des/`. Bagian C (kunci absen pulang) dicatat untuk M4. BUG-12 tetap di PM#1.
+Status: kebutuhan **menunggu konfirmasi akhir Owner**; serah terima berlaku setelah baris status di berkas kebutuhan berubah jadi "final".
