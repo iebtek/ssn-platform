@@ -168,6 +168,15 @@ jobs:
         if: steps.scope.outputs.code == 'true'
       - run: pnpm test
         if: steps.scope.outputs.code == 'true'
+      - name: Uji handler Edge sinkron dokumen
+        if: steps.scope.outputs.code == 'true'
+        run: |
+          fungsi="$(mktemp -d "$RUNNER_TEMP/ssn-dokumen.XXXXXX")"
+          trap 'rm -rf "$fungsi"' EXIT
+          mkdir "$fungsi/nota-baca"
+          cp -R supabase/functions/dokumen-sinkron "$fungsi/dokumen-sinkron"
+          node scripts/supabase/siapkan-fungsi.mjs "$fungsi"
+          node --test "$fungsi/dokumen-sinkron/index.test.ts"
       - &build
         run: pnpm jalur build
         if: steps.scope.outputs.web == 'true'

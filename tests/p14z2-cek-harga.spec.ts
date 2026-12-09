@@ -221,6 +221,29 @@ test("P14z2 · tanda nota, barang luar PO, dan penyimpanan harga", async ({ page
     await expect(page.getByText(tanda, { exact: true }).filter({ visible: true })).toBeVisible();
   }
   await expect(page.getByText("1 barang Faktur tidak ada di nota · 2 barang di nota tidak ada di Faktur.", { exact: true })).toBeVisible();
+  const total = page.getByText("Total nota", { exact: true }).locator("..").filter({ hasText: "Rp469.000" });
+  await expect(total).toBeVisible();
+  await expect(total.locator("strong")).toHaveCount(2);
+  await expect(total.locator("strong").first()).toHaveText("Rp469.000");
+  await expect(total.locator("strong").last()).toHaveText(/^Rp[\d.]+$/);
+  await expect(total.getByText("Total nota", { exact: true })).toHaveCSS("font-weight", "400");
+  await expect(total.getByText("Total bayar", { exact: true })).toHaveCSS("font-weight", "400");
+  const kotakTotal = total.locator("..");
+  const warnaWarning = await kotakTotal.evaluate((el) => {
+    const contoh = document.createElement("span");
+    contoh.style.backgroundColor = "var(--warning)";
+    el.append(contoh);
+    const warna = getComputedStyle(contoh).backgroundColor;
+    contoh.remove();
+    return warna;
+  });
+  await expect(kotakTotal).toHaveCSS("background-color", warnaWarning);
+  await expect(kotakTotal.locator("svg.lucide-triangle-alert")).toHaveCount(1);
+  if (process.env.P32_BUKTI && info.project.name.startsWith("chromium")) {
+    await mkdir(process.env.P32_BUKTI, { recursive: true });
+    await kotakTotal.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await page.screenshot({ path: `${process.env.P32_BUKTI}/cek-harga-${page.viewportSize()?.width}.png`, animations: "disabled" });
+  }
   const alasan = page.getByLabel("Alasan", { exact: true });
   await expect(alasan).toHaveAttribute("rows", "3");
   await expect(alasan).toHaveAttribute("required", "");

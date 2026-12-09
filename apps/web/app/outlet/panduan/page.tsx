@@ -6,14 +6,14 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Input } from "@ssn/ui/components/input";
-import { Eye } from "lucide-react";
-import { buttonVariants } from "@ssn/ui/components/button";
+import { Button } from "@ssn/ui/components/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ssn/ui/components/tooltip";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
-import { TabelCK, judulHalaman, formHalaman } from "../../central-kitchen/_bersama/tabel";
-import { DaftarHRD, JudulBarisHRD } from "../../_hrd/daftar-hrd";
-import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
+import { Status, TabelCK, formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel";
+import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
+import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { AksesKomunikasi, BacaSampaiAkhir, IsiDokumen, StatusKonfirmasi } from "../../_hrd/komunikasi-ui";
 import { komunikasi, daftarPanduan, teksGalat, waktu, type Panduan } from "../../_hrd/komunikasi-data";
 
@@ -21,27 +21,41 @@ const status = (p: Panduan) => p.dikonfirmasi ? "Sudah konfirmasi" : p.perlu_kon
 
 function Baca({ panduan, segarkan }: { panduan: Panduan; segarkan: () => void }) {
   const [akhir, aturAkhir] = useState(false), [sibuk, aturSibuk] = useState(false), [galat, aturGalat] = useState("");
+  const [tercatat, aturTercatat] = useState(false);
   const router = useRouter();
   return <section className={formHalaman}>
     <KembaliInduk judul="Panduan" href="/outlet/panduan/" kembali={() => router.push("/outlet/panduan/")} />
-    <header><h1 className={judulHalaman}>{panduan.judul}</h1>
-      <p className="text-muted-foreground">{panduan.kategori} · diperbarui {waktu(panduan.diperbarui)}</p></header>
-    {panduan.catatan_perubahan && <div className="rounded-lg bg-warning p-3 text-warning-foreground">
-      <p className="font-semibold">Yang berubah</p><p>{panduan.catatan_perubahan}</p>
-    </div>}
-    {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galat}</p>}
-    <div className="max-w-3xl"><BacaSampaiAkhir selesai={aturAkhir}><IsiDokumen isi={panduan.isi} /></BacaSampaiAkhir></div>
-    {panduan.dikonfirmasi && <p role="status">Konfirmasi tercatat {waktu(panduan.dikonfirmasi)}.</p>}
-    {(panduan.wajib || panduan.ikut_onboarding) && !panduan.dikonfirmasi &&
-      <BilahAksi ringkasan={<p>{akhir ? "" : "Gulir sampai akhir untuk konfirmasi"}</p>}
-        utama={<TombolAksi aksi="simpan" utama disabled={!akhir || sibuk} onClick={async () => {
-          aturSibuk(true); aturGalat("");
-          try {
-            await komunikasi("hrd_konfirmasi_panduan", { id: panduan.id, versi_id: panduan.versi_id });
-            segarkan();
-          } catch (e) { aturGalat(teksGalat(e)); }
-          finally { aturSibuk(false); }
-        }}>Saya paham</TombolAksi>} />}
+    <div className="mx-auto flex min-w-0 w-full max-w-[720px] flex-1 flex-col gap-4">
+      <header className="space-y-2">
+        <h1 className="text-2xl leading-tight font-bold sm:text-[28px]">{panduan.judul}</h1>
+        <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
+          <span>{panduan.kategori} · diperbarui <time dateTime={panduan.diperbarui}>{waktu(panduan.diperbarui)}</time></span>
+          <Status nilai="Terbit" varian="Tampil" />
+        </div>
+      </header>
+      {panduan.catatan_perubahan && <div className="rounded-lg border bg-warning px-4 py-3 text-sm text-warning-foreground">
+        <p className="font-semibold">Yang berubah</p><p>{panduan.catatan_perubahan}</p>
+      </div>}
+      {galat && <p role="alert" className="rounded-lg border bg-warning p-3 text-warning-foreground">{galat}</p>}
+      <BacaSampaiAkhir selesai={aturAkhir} panduan><IsiDokumen isi={panduan.isi} panduan /></BacaSampaiAkhir>
+      {panduan.dikonfirmasi || tercatat
+        ? <BilahAksi ringkasan={<p role="status" className="text-sm text-success-foreground">
+          Konfirmasi tercatat{panduan.dikonfirmasi && <> <time dateTime={panduan.dikonfirmasi}>{waktu(panduan.dikonfirmasi)}</time></>}
+        </p>} />
+        : (panduan.wajib || panduan.ikut_onboarding) &&
+          <BilahAksi ringkasan={<p className="text-[13px] text-muted-foreground">
+            {akhir ? "Anda sudah sampai akhir dokumen" : "Gulir sampai akhir untuk konfirmasi"}
+          </p>}
+            utama={<TombolAksi aksi="simpan" utama disabled={!akhir || sibuk} onClick={async () => {
+              aturSibuk(true); aturGalat("");
+              try {
+                await komunikasi("hrd_konfirmasi_panduan", { id: panduan.id, versi_id: panduan.versi_id });
+                aturTercatat(true);
+                segarkan();
+              } catch (e) { aturGalat(teksGalat(e)); }
+              finally { aturSibuk(false); }
+            }}>Saya paham</TombolAksi>} />}
+    </div>
   </section>;
 }
 
@@ -75,24 +89,30 @@ function PanduanDaftar() {
     id: p.id,
     kelompok: { id: k, judul: k },
     sel: [
-      <JudulBarisHRD key="judul" nama={p.judul} ringkas={"Diperbarui " + waktu(p.diperbarui)} />,
-      <span key="status" data-hrd-status><StatusKonfirmasi nilai={status(p)} /></span>,
-      <time key="waktu" data-hrd-hanya-tabel dateTime={p.diperbarui}>{waktu(p.diperbarui)}</time>,
+      <TeksSel key="judul" bukaSaatDiketuk className="font-medium max-sm:max-w-20">{p.judul}</TeksSel>,
+      <StatusKonfirmasi key="status" nilai={status(p)} />,
+      <time key="waktu" dateTime={p.diperbarui}>{waktu(p.diperbarui)}</time>,
     ],
-    aksi: <Link data-hrd-aksi href={"/outlet/panduan/?id=" + p.id} aria-label={p.judul} title="Baca panduan"
-      className={buttonVariants({ variant: "ghost", size: "icon" })}><Eye aria-hidden /></Link>,
+    aksi: <Tooltip>
+      <TooltipTrigger asChild>
+        <Button asChild variant="ghost" size="icon" className="size-8">
+          <Link href={"/outlet/panduan/?id=" + p.id} aria-label={p.judul}><ikonAksi.lihat aria-hidden /></Link>
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>Lihat</TooltipContent>
+    </Tooltip>,
   })));
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <header><h1 className={judulHalaman}>Panduan</h1>
       <p className="text-muted-foreground">Peraturan SN dan SOP · {semua.filter((p) => p.perlu_konfirmasi && !p.dikonfirmasi).length} belum dikonfirmasi</p></header>
-    <DaftarHRD><TabelCK judul="Panduan" kolom={["Judul", "Status", "Diperbarui"]} rows={rows} aksi page={page} setPage={setPage}
+    <TabelCK judul="Panduan" kolom={["Judul", "Status", "Diperbarui"]} rows={rows} aksi page={page} setPage={setPage}
       menyegarkan={data.menyegarkan} pesan={data.galat ? <GalatMuat galat={data.galat} coba={data.muat} /> : "Tidak ada panduan yang sesuai."}
-      cari={<Input type="search" aria-label="Cari judul atau isi" value={cari} onChange={(e) => { aturCari(e.target.value); setPage(1); }} />}
+      cari={<Input type="search" aria-label="Cari judul atau isi" placeholder="Cari judul atau isi…" value={cari} onChange={(e) => { aturCari(e.target.value); setPage(1); }} />}
       toolbar={<>
         <ProductFilter label="Kategori" values={kelompok} selected={kategori} onChange={(v) => { aturKategori(v); setPage(1); }} />
         <ProductFilter label="Status" values={["Terkirim","Belum konfirmasi","Sudah konfirmasi"]} selected={pilihStatus}
           statusBaris={semua.map(status)} onChange={(v) => { aturStatus(v); setPage(1); }} />
-      </>} /></DaftarHRD>
+      </>} />
   </section>;
 }
 

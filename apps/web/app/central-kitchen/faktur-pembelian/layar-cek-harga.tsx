@@ -443,9 +443,10 @@ function Pemeriksaan({ id }: { id: string }) {
             </li>}
           </ul>
           {!tanpaNota && totalNota !== null && totalDipakai !== null && totalNota !== totalDipakai && <div
-            className={"m-3 items-start gap-2 rounded-lg border bg-card p-3 text-sm " + (selisihJumlah.length ? "flex" : "hidden sm:flex")}>
+            className={"m-3 items-start gap-2 rounded-lg border bg-warning p-3 text-sm text-warning-foreground " + (selisihJumlah.length ? "flex" : "hidden sm:flex")}>
             <TriangleAlert aria-hidden className="size-4 shrink-0 text-warning-foreground" />
-            <div><strong>Total nota {rupiah(totalNota)} · Total bayar {rupiah(totalDipakai)}.</strong>
+            <div><span className="font-normal">Total nota</span> <strong>{rupiah(totalNota)}</strong>
+              {" · "}<span className="font-normal">Total bayar</span> <strong>{rupiah(totalDipakai)}</strong>.
               {selisihJumlah.length > 0 && <p>{selisihJumlah.join(" ")} Yang dibayar tetap jumlah diterima.</p>}</div>
           </div>}
           {dapatCek && data.po && !!data.barangLuar?.length &&

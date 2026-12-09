@@ -82,17 +82,52 @@ test("P21a · akses Finance yang terhubung, lonceng, dan batas informasi pribadi
     await panel.getByRole("link", { name: "Lihat semua" }).click();
     const tabel = page.getByRole("table", { name: "Pengumuman" });
     const baris = tabel.getByRole("row").filter({ hasText: judul });
+    const sel = baris.getByRole("cell");
+    const baca = sel.last().getByRole("link", { name: judul, exact: true });
+    const status = sel.nth(1).getByText("Belum konfirmasi", { exact: true });
+    const wajib = baris.getByText(/^Wajib, batas /);
+    await expect(tabel.getByRole("columnheader")).toHaveText(["Judul", "Status", "Pengirim", "Dikirim", "Aksi"]);
     await expect(baris.getByText("Belum dibaca", { exact: true })).toBeInViewport();
-    await expect(baris.getByText(/^Wajib, batas /)).toBeInViewport();
-    await expect(baris.getByText("Belum konfirmasi", { exact: true })).toBeInViewport();
+    await expect(status).toBeInViewport();
     const wadah = tabel.locator("..");
-    expect(await wadah.evaluate((el) => el.scrollWidth)).toBe(await wadah.evaluate((el) => el.clientWidth));
+    const lebarGulir = await wadah.evaluate((el) => el.scrollWidth - el.clientWidth);
+    const lebarLayar = page.viewportSize()!.width;
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebarLayar);
+    if (lebarLayar === 360) {
+      expect(lebarGulir).toBeGreaterThan(0);
+      await expect(wadah).toHaveCSS("overflow-x", "auto");
+      const kiri = sel.first();
+      const kanan = sel.last();
+      const posisi = async () => [(await kiri.boundingBox())!.x, (await kanan.boundingBox())!.x];
+      const sebelum = await posisi();
+      const lencana = (await status.boundingBox())!;
+      const awal = (await kiri.boundingBox())!;
+      expect(lencana.x).toBeGreaterThanOrEqual(awal.x + awal.width - 1);
+      expect(lencana.x + lencana.width).toBeLessThanOrEqual(sebelum[1] + 1);
+
+      const geser = await wajib.evaluate((el) => {
+        const row = el.closest("tr")!;
+        const container = row.closest<HTMLElement>("[data-slot=table-container]")!;
+        container.scrollLeft += el.getBoundingClientRect().left - row.cells[0].getBoundingClientRect().right - 6;
+        return container.scrollLeft;
+      });
+      expect(geser).toBeGreaterThan(0);
+      const sesudah = await posisi();
+      sesudah.forEach((x, i) => expect(Math.abs(x - sebelum[i])).toBeLessThanOrEqual(1));
+      const batas = (await wajib.boundingBox())!;
+      expect(batas.x).toBeGreaterThanOrEqual(awal.x + awal.width - 1);
+      expect(batas.x + batas.width).toBeLessThanOrEqual(sesudah[1] + 1);
+    } else {
+      expect(lebarGulir).toBe(0);
+    }
+    await expect(wajib).toBeInViewport();
+    await expect(baca).toBeInViewport();
     if (process.env.P21F_GAMBAR && info.project.name === "chromium-360") {
       const folder = "docs/modul/hrd/qa-screenshot/p21f";
       await mkdir(folder, { recursive: true });
       await page.screenshot({ path: folder + "/pengumuman-penerima-360.png", animations: "disabled" });
     }
-    await baris.getByRole("link", { name: judul, exact: true }).click();
+    await baca.click();
     await expect(page.getByRole("heading", { name: judul })).toBeVisible();
     await expect(page.getByRole("button", { name: "Pengumuman", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Saya sudah membaca" }).click();

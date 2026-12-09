@@ -26,6 +26,8 @@ const status = {
   Dipacking: [Package, kuning],
   "Menunggu packing": [Package, kuning],
   Selesai: [CircleCheck, hijau],
+  Gagal: [TriangleAlert, merah],
+  "Belum diisi": [CircleMinus, netral],
   Terkirim: [Send, netral],
   "Baru · belum diatur": [Clock, netral],
   "Berubah · putuskan": [TriangleAlert, kuning],

@@ -44,7 +44,9 @@ export function StatusKonfirmasi({ nilai }: { nilai: "Terkirim" | "Belum konfirm
   return <Status nilai={nilai} />;
 }
 
-export function BacaSampaiAkhir({ children, selesai }: { children: ReactNode; selesai: (akhir: boolean) => void }) {
+export function BacaSampaiAkhir({ children, selesai, panduan }: {
+  children: ReactNode; selesai: (akhir: boolean) => void; panduan?: boolean;
+}) {
   const kotak = useRef<HTMLDivElement>(null);
   const isi = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -65,9 +67,10 @@ export function BacaSampaiAkhir({ children, selesai }: { children: ReactNode; se
     };
   }, [selesai]);
 
-  return <Card className={kartuIsian}>
-    <div ref={kotak} tabIndex={0} role="region" aria-label="Isi bacaan" className="max-h-[55dvh] overflow-y-auto">
-      <div ref={isi} className="grid gap-4">{children}</div>
+  return <Card className={panduan ? "min-w-0 gap-0 py-0" : kartuIsian}>
+    <div ref={kotak} tabIndex={0} role="region" aria-label="Isi bacaan"
+      className={panduan ? "max-h-[55dvh] overflow-y-auto rounded-xl" : "max-h-[55dvh] overflow-y-auto"}>
+      <div ref={isi} className={panduan ? "space-y-3.5 px-4 py-[18px] text-base leading-[1.75] sm:px-8 sm:py-7" : "grid gap-4"}>{children}</div>
     </div>
   </Card>;
 }
@@ -91,15 +94,15 @@ export function LampiranPrivat({ bucket, berkas, nama, gambar }: {
   return <img src={tautan.alamat} alt={nama} className="h-auto max-w-full rounded-md" />;
 }
 
-export function IsiDokumen({ isi, tampilkanTeks = (teks) => teks }: {
-  isi: readonly BlokDokumen[]; tampilkanTeks?: (teks: string) => ReactNode;
+export function IsiDokumen({ isi, tampilkanTeks = (teks) => teks, panduan }: {
+  isi: readonly BlokDokumen[]; tampilkanTeks?: (teks: string) => ReactNode; panduan?: boolean;
 }) {
   return isi.map((blok, index) => {
     if (blok.jenis === "judul") {
       const Judul = blok.tingkat === 1 ? "h2" : blok.tingkat === 2 ? "h3" : "h4";
-      return <Judul className="font-semibold" key={index}>{tampilkanTeks(blok.teks)}</Judul>;
+      return <Judul className={panduan ? "mt-8 text-xl leading-[1.35] font-bold first:mt-0" : "font-semibold"} key={index}>{tampilkanTeks(blok.teks)}</Judul>;
     }
-    if (blok.jenis === "daftar") return <ul className="list-disc space-y-1 pl-5" key={index}>
+    if (blok.jenis === "daftar") return <ul className={panduan ? "list-disc space-y-2.5 pl-5 marker:text-muted-foreground" : "list-disc space-y-1 pl-5"} key={index}>
       {blok.butir.map((butir,i) => <li key={i}>{tampilkanTeks(butir)}</li>)}
     </ul>;
     if (blok.jenis === "tabel") return <div key={index} role="region" aria-label="Tabel dalam dokumen" tabIndex={0} className="overflow-x-auto">
@@ -108,6 +111,11 @@ export function IsiDokumen({ isi, tampilkanTeks = (teks) => teks }: {
       </tbody></table>
     </div>;
     if (blok.jenis === "gambar") return <LampiranPrivat key={index} bucket="hrd-dokumen" berkas={blok.berkas} nama={blok.alt} gambar />;
+    const contoh = panduan && /^Contoh:\s*(\S[\s\S]*)$/i.exec(blok.teks);
+    if (contoh) return <div key={index} className="rounded-lg bg-muted px-4 py-3 text-[15px]">
+      <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Contoh</p>
+      <p className="whitespace-pre-wrap wrap-break-word">{tampilkanTeks(contoh[1])}</p>
+    </div>;
     return <p className="whitespace-pre-wrap wrap-break-word" key={index}>{tampilkanTeks(blok.teks)}</p>;
   });
 }

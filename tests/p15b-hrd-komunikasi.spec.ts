@@ -10,7 +10,7 @@ const jalur = portJalur();
 const outlet = "/outlet/";
 const broadcast = "/head-office/broadcast/";
 const dokumen = "/head-office/dokumen/";
-const sumberDokumen = "/head-office/sumber-dokumen/";
+const kelolaKategori = "/head-office/dokumen/?kelola=kategori";
 const authKosong = { cookies: [], origins: [] };
 const literal = (nilai: string) => "'" + nilai.replaceAll("'", "''") + "'";
 const namaBacaan = "Aturan absensi & keterlambatan";
@@ -210,12 +210,13 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     const pengelola = await manager.newPage();
     await pengelola.goto(dokumen);
     await expect(pengelola.getByRole("heading", { name: "Dokumen", exact: true })).toBeVisible();
-    await expect(pengelola.getByRole("button", { name: "Sinkron sekarang" })).toHaveCount(0);
-    await pengelola.goto(sumberDokumen);
     await expect(pengelola.getByRole("button", { name: "Sinkron sekarang" })).toBeVisible();
+    await pengelola.goto(kelolaKategori);
+    await expect(pengelola.getByRole("heading", { name: "Kelola kategori", exact: true })).toBeVisible();
+    await expect(pengelola.getByRole("button", { name: "Sinkron sekarang" })).toHaveCount(0);
 
-    await hrd.goto(sumberDokumen);
-    await expect(hrd.getByRole("heading", { name: "Sumber dokumen", exact: true })).toBeVisible();
+    await hrd.goto(dokumen);
+    await expect(hrd.getByRole("heading", { name: "Dokumen", exact: true })).toBeVisible();
     if (!process.env.P15B_EDGE) {
       // Pada uji tanpa Edge, respons fungsi Google contoh diisolasi dan penyimpanan memakai database nyata.
       await hrd.route("**/functions/v1/dokumen-sinkron", (route) => {
@@ -232,7 +233,7 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     }
     await hrd.getByRole("button", { name: "Sinkron sekarang" }).click();
     const hasilSinkron = hrd.getByRole("dialog", { name: "Hasil sinkron" });
-    await expect(hasilSinkron.getByText(/Google Docs/).first()).toBeVisible();
+    await expect(hasilSinkron.getByText(/dokumen tersinkron/)).toBeVisible();
     await hasilSinkron.getByRole("button", { name: "Tutup" }).click();
     await hrd.goto(dokumen);
     if (process.env.P15B_EDGE) {
@@ -281,7 +282,11 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     await belumKonfirmasi.scrollIntoViewIfNeeded({ timeout: 5000 });
     await expect(belumKonfirmasi).toBeInViewport();
     const wadahPanduan = tabelPanduan.locator("..");
-    expect(await wadahPanduan.evaluate((el) => el.scrollWidth)).toBe(await wadahPanduan.evaluate((el) => el.clientWidth));
+    await expect(wadahPanduan).toHaveCSS("overflow-x", "auto");
+    if (karyawan.viewportSize()?.width === 360) {
+      expect(await wadahPanduan.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(0);
+    }
+    expect(await karyawan.evaluate(() => document.documentElement.scrollWidth)).toBe(karyawan.viewportSize()?.width);
     if (process.env.P21F_GAMBAR && info.project.name === "chromium-360") {
       const folder = "docs/modul/hrd/qa-screenshot/p21f";
       await mkdir(folder, { recursive: true });

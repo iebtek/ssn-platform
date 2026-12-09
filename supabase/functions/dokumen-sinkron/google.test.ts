@@ -2,6 +2,7 @@ import { periksaTumpangTindih, type Kategori } from "./sumber.ts";
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { siapkanBerkas } from "./siapkan-berkas.ts";
 import { idLinkGoogle, sumberGoogle, unduhGambarGoogle, type BerkasDrive } from "./google.ts";
 
 const folder = (id: string): BerkasDrive => ({ id, name: id, mimeType: "application/vnd.google-apps.folder" });
@@ -79,14 +80,14 @@ test("P24 · periksa link sama dan dua arah folder bersarang; lewati sumber rusa
     ["Sumber rusak belum bisa diperiksa untuk tumpang tindih."]);
 });
 
-test("Gambar Docs boleh diunduh lewat HTTPS tanpa mengikuti redirect", async () => {
+test("Gambar Docs boleh diunduh lewat HTTPS pada host Google", async () => {
   const server = ["docs.google.com", "lh7-rt.docs.google.com", "lh3.googleusercontent.com", "www.googleapis.com"];
   for (const hostname of server) {
-    const isi = new Response("gambar uji");
-    const hasil = await unduhGambarGoogle(`https://${hostname}/gambar?uji=contoh`, "Panduan Uji", new AbortController().signal,
+    const isi = new Response("gambar uji", { headers: { "content-type": "image/png" } });
+    const hasil = await unduhGambarGoogle(`https://${hostname}/gambar?uji=contoh`, "Panduan Uji", new AbortController().signal, undefined,
       async (alamat, opsi) => {
         assert.equal(new URL(String(alamat)).hostname, hostname);
-        assert.equal(opsi?.redirect, "error");
+        assert.equal(opsi?.redirect, "manual");
         assert.ok(opsi?.signal);
         return isi;
       });
@@ -110,7 +111,7 @@ test("Alamat gambar yang ditolak hanya menyebut judul dan hostname", async (t) =
   ];
   const minta = t.mock.fn<typeof fetch>();
   for (const [alamat, hostname] of larangan) {
-    await assert.rejects(unduhGambarGoogle(alamat, "Panduan Uji", batas, minta),
+    await assert.rejects(unduhGambarGoogle(alamat, "Panduan Uji", batas, undefined, minta),
       { message: `Gambar di dokumen Panduan Uji ditolak: server ${hostname}.` });
   }
   assert.equal(minta.mock.callCount(), 0);
@@ -118,7 +119,100 @@ test("Alamat gambar yang ditolak hanya menyebut judul dan hostname", async (t) =
 
 test("Galat transport gambar tidak meneruskan URL bertanda tangan", async () => {
   const alamat = "https://lh7-rt.docs.google.com/gambar?uji=contoh";
-  await assert.rejects(unduhGambarGoogle(alamat, "Panduan Uji", new AbortController().signal, async () => {
+  await assert.rejects(unduhGambarGoogle(alamat, "Panduan Uji", new AbortController().signal, undefined, async () => {
     throw new Error("Permintaan gagal: " + alamat);
-  }), { message: "Gambar di dokumen Panduan Uji gagal diunduh: server lh7-rt.docs.google.com." });
+  }), { message: "Gambar di dokumen Panduan Uji gagal diunduh: koneksi ke lh7-rt.docs.google.com terputus." });
+});
+
+const gambar = () => new Response("gambar uji", { headers: { "content-type": "image/png" } });
+const bergeser = (location: string) => new Response(null, { status: 302, headers: { location } });
+
+test("BUG-15 · tiga pengalihan HTTPS Google diikuti secara manual", async () => {
+  const awal = "https://docs.google.com/gambar";
+  const tujuan = ["https://lh3.googleusercontent.com/satu", "/dua", "//www.googleapis.com/tiga"];
+  const jejak: string[] = [];
+  const hasil = await unduhGambarGoogle(awal, "Panduan Uji", new AbortController().signal, "tiruan",
+    async (alamat, opsi) => {
+      assert.equal(opsi?.redirect, "manual");
+      assert.equal(new Headers(opsi?.headers).has("authorization"), false);
+      jejak.push(String(alamat));
+      return jejak.length <= tujuan.length ? bergeser(tujuan[jejak.length - 1]) : gambar();
+    });
+  assert.equal(await hasil.text(), "gambar uji");
+  assert.deepEqual(jejak, [awal, "https://lh3.googleusercontent.com/satu",
+    "https://lh3.googleusercontent.com/dua", "https://www.googleapis.com/tiga"]);
+});
+
+test("BUG-15 · pengalihan ke host lain, port, atau kredensial ditolak sebelum fetch", async () => {
+  const awal = "https://docs.google.com/gambar";
+  for (const [tujuan, host] of [
+    ["https://luar.example/gambar?uji=contoh", "luar.example"],
+    ["//docs.google.com:443/gambar", "docs.google.com"],
+    ["/\t/docs.google.com:443/gambar", "docs.google.com"],
+    ["https://uji:contoh@docs.google.com/gambar", "docs.google.com"],
+    ["http://docs.google.com/gambar", "docs.google.com"],
+  ]) {
+    let panggilan = 0;
+    await assert.rejects(unduhGambarGoogle(awal, "Panduan Uji", new AbortController().signal, "tiruan",
+      async (alamat, opsi) => {
+        assert.equal(String(alamat), awal);
+        panggilan++;
+        const berizin = new Headers(opsi?.headers).has("authorization");
+        return berizin ? bergeser(tujuan) : new Response(null, { status: 403 });
+      }), { message: `Gambar di dokumen Panduan Uji gagal diunduh: pengalihan ke server ${host} ditolak.` });
+    assert.equal(panggilan, 2);
+  }
+});
+
+test("BUG-15 · hanya satu percobaan berizin dan berhenti pada batas pengalihan", async () => {
+  const awal = "https://docs.google.com/gambar";
+  for (const status of [401, 403]) {
+    let jumlah = 0;
+    const hasil = await unduhGambarGoogle(awal, "Panduan Uji", new AbortController().signal, "tiruan",
+      async (_alamat, opsi) => {
+        const token = new Headers(opsi?.headers).get("authorization");
+        if (++jumlah === 1) {
+          assert.equal(token, null);
+          return new Response(null, { status });
+        }
+        assert.equal(token, "Bearer tiruan");
+        return gambar();
+      });
+    assert.equal(await hasil.text(), "gambar uji");
+    assert.equal(jumlah, 2);
+  }
+  let izin = 0;
+  await assert.rejects(unduhGambarGoogle(awal, "Panduan Uji", new AbortController().signal, "tiruan",
+    async (_alamat, opsi) => {
+      if (new Headers(opsi?.headers).has("authorization")) izin++;
+      return new Response(null, { status: 403 });
+    }), /status 403 dari docs\.google\.com\.$/);
+  assert.equal(izin, 1);
+  let lompatan = 0;
+  await assert.rejects(unduhGambarGoogle(awal, "Panduan Uji", new AbortController().signal, undefined,
+    async () => bergeser("/gambar/" + ++lompatan)), /lebih dari 3 pengalihan\.$/);
+  assert.equal(lompatan, 4);
+});
+
+test("BUG-15 · pesan gambar tidak membocorkan alamat atau respons dan dokumen lain tetap siap", async () => {
+  const awal = "https://docs.google.com/gambar?uji=contoh";
+  const nama = "Panduan Uji";
+  const batas = new AbortController().signal;
+  await assert.rejects(unduhGambarGoogle(awal, nama, batas, undefined, async () => new Response("uji=contoh", {
+    headers: { "content-type": "text/html" },
+  })), { message: "Gambar di dokumen Panduan Uji gagal diunduh: bukan gambar." });
+  await assert.rejects(unduhGambarGoogle(awal, nama, AbortSignal.abort(), undefined, async () => {
+    throw new Error(awal);
+  }), { message: "Gambar di dokumen Panduan Uji gagal diunduh: waktu habis." });
+  const hasil = await siapkanBerkas([
+    { id: "sop1", nama, dokumen: awal }, { id: "sop2", nama: "Panduan Lain", dokumen: null },
+  ], async ({ dokumen: alamat, nama: judul }) => {
+    if (alamat) await unduhGambarGoogle(alamat, judul, batas, undefined,
+      async () => new Response(awal, { status: 403 }));
+    return [{ jenis: "paragraf", teks: "Panduan contoh" }];
+  }, batas);
+  assert.deepEqual(hasil, {
+    berkas: [{ drive_id: "sop2", judul: "Panduan Lain", isi: [{ jenis: "paragraf", teks: "Panduan contoh" }] }],
+    gagal: [{ nama, galat: "Gambar di dokumen Panduan Uji gagal diunduh: status 403 dari docs.google.com." }],
+  });
 });

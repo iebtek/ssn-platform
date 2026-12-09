@@ -46,23 +46,60 @@ export function idLinkGoogle(link: string, template: boolean) {
   return id;
 }
 
-export async function unduhGambarGoogle(alamat: string, judul: string, batas: AbortSignal, minta = fetch) {
-  let url: URL;
-  try {
-    url = new URL(alamat);
-  } catch {
-    throw new Error(`Gambar di dokumen ${judul} ditolak: server tidak diketahui.`);
+function alamatGambar(alamat: string, asal?: URL) {
+  let url: URL | undefined;
+  try { url = new URL(alamat, asal); } catch { /* Ditangani dengan pesan singkat. */ }
+  const host = url?.hostname || "tidak diketahui";
+  // Periksa authority mentah juga karena URL membuang port bawaan seperti :443.
+  const authority = alamat.match(/^(?:[a-z]+:)?\/\/([^/?#]*)/i)?.[1];
+  const sah = url?.protocol === "https:" && !url.port && !url.username && !url.password &&
+    !alamat.includes("\\") && alamat === alamat.trim() && ![...alamat].some((karakter) => karakter.charCodeAt(0) < 32) &&
+    (authority === undefined ? Boolean(asal && !/^[a-z][a-z0-9+.-]*:/i.test(alamat)) : authority.toLowerCase() === host) &&
+    /(^|\.)(googleusercontent\.com|googleapis\.com|docs\.google\.com)$/.test(host);
+  return { url: sah ? url : undefined, host };
+}
+
+export async function unduhGambarGoogle(alamat: string, judul: string, batas: AbortSignal, token?: string, minta = fetch) {
+  const awal = alamatGambar(alamat);
+  if (!awal.url) throw new Error(`Gambar di dokumen ${judul} ditolak: server ${awal.host}.`);
+  let url = awal.url;
+  let lompatan = 0;
+  let hostOtorisasi: string | undefined;
+  const signal = AbortSignal.any([batas, AbortSignal.timeout(12_000)]);
+  function gagal(penyebab: string) {
+    return new Error(`Gambar di dokumen ${judul} gagal diunduh: ${penyebab}.`);
   }
-  // URL menormalkan port bawaan seperti :443. Periksa bagian server asli juga.
-  const server = alamat.match(/^https:\/\/([a-z0-9.-]+)(?:[/?#]|$)/i)?.[1];
-  if (server?.toLowerCase() !== url.hostname ||
-    !/(^|\.)(googleusercontent\.com|googleapis\.com|docs\.google\.com)$/.test(url.hostname)) {
-    throw new Error(`Gambar di dokumen ${judul} ditolak: server ${url.hostname || "tidak diketahui"}.`);
-  }
-  try {
-    return await minta(url, { redirect: "error", signal: AbortSignal.any([batas, AbortSignal.timeout(12_000)]) });
-  } catch {
-    throw new Error(`Gambar di dokumen ${judul} gagal diunduh: server ${url.hostname}.`);
+  for (;;) {
+    let respons: Response;
+    try {
+      respons = await minta(url, { redirect: "manual", signal,
+        headers: token && hostOtorisasi === url.hostname ? { Authorization: "Bearer " + token } : undefined });
+    } catch {
+      throw gagal(signal.aborted ? "waktu habis" : "koneksi ke " + url.hostname + " terputus");
+    }
+    if ([301, 302, 303, 307, 308].includes(respons.status)) {
+      await respons.body?.cancel().catch(() => undefined);
+      const lokasi = respons.headers.get("location");
+      if (!lokasi) throw gagal("alamat pengalihan tidak tersedia");
+      const tujuan = alamatGambar(lokasi, url);
+      if (!tujuan.url) throw gagal("pengalihan ke server " + tujuan.host + " ditolak");
+      if (++lompatan > 3) throw gagal("lebih dari 3 pengalihan");
+      url = tujuan.url;
+      continue;
+    }
+    if (!respons.ok) {
+      await respons.body?.cancel().catch(() => undefined);
+      if ((respons.status === 401 || respons.status === 403) && token && !hostOtorisasi) {
+        hostOtorisasi = url.hostname;
+        continue;
+      }
+      throw gagal("status " + respons.status + " dari " + url.hostname);
+    }
+    if (!respons.headers.get("content-type")?.toLowerCase().startsWith("image/")) {
+      await respons.body?.cancel().catch(() => undefined);
+      throw gagal("bukan gambar");
+    }
+    return respons;
   }
 }
 

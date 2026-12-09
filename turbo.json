@@ -15,6 +15,12 @@
     },
     "dev": { "cache": false, "persistent": true },
     "test": {},
+    "@ssn/domain#test": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/supabase/functions/dokumen-sinkron/google.ts",
+        "$TURBO_ROOT$/supabase/functions/dokumen-sinkron/google.test.ts",
+        "$TURBO_ROOT$/supabase/functions/dokumen-sinkron/siapkan-berkas.ts",
+        "$TURBO_ROOT$/supabase/functions/dokumen-sinkron/sumber.ts"]
+    },
     "typecheck": { "cache": false }
   }
 }

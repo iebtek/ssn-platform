@@ -50,6 +50,7 @@ export function TabelCK({
     (tergulir
       ? "after:absolute after:inset-y-0 after:left-full after:w-1 after:bg-linear-to-r after:from-foreground/15 after:to-transparent"
       : "");
+  const sorotBeku = "bg-[color-mix(in_oklab,var(--warning)_30%,var(--background))] group-hover:bg-[color-mix(in_oklab,var(--warning)_40%,var(--background))]";
   const tampil = kolom.filter((k) => !disembunyikan.includes(k));
   const pages = Math.max(1, Math.ceil(rows.length / ukuran)),
     current = Math.min(page, pages);
@@ -110,7 +111,7 @@ export function TabelCK({
                         key={k}
                         angka={kolomAngka.includes(k)}
                         className={
-                          (i === 0 ? beku + (r.berubah ? " bg-transparent " : " bg-background group-hover:bg-muted ") : "") +
+                          (i === 0 ? `${beku} ${r.berubah ? sorotBeku : "bg-background group-hover:bg-muted"} ` : "") +
                           (k === "Nama" || k === "Nomor" ? "font-medium " : "") +
                           (sembunyiHP.includes(k) ? "hidden md:table-cell" : "")
                         }
@@ -123,7 +124,7 @@ export function TabelCK({
                       </TableCell>
                     ),
                   )}
-                  {aksi && <TableCell className="sticky right-0 bg-background">{r.aksi}</TableCell>}
+                  {aksi && <TableCell className={`sticky right-0 ${r.berubah ? sorotBeku : "bg-background"}`}>{r.aksi}</TableCell>}
                 </TableRow>
               </Fragment>
             ))}
