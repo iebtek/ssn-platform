@@ -7,7 +7,7 @@ import {
 } from "@ssn/ui/components/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ssn/ui/components/tooltip";
 
-export type TindakanBaris = { nama: string; ikon: LucideIcon; jalankan: () => void };
+export type TindakanBaris = { nama: string; ikon: LucideIcon; jalankan: () => void; disabled?: boolean };
 
 export function AksiBaris({
   nama,
@@ -30,8 +30,8 @@ export function AksiBaris({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {tindakan.map(({ nama: label, ikon: Ikon, jalankan }) => (
-            <DropdownMenuItem key={label} onSelect={jalankan}><Ikon aria-hidden="true" />{label}</DropdownMenuItem>
+          {tindakan.map(({ nama: label, ikon: Ikon, jalankan, disabled: tindakanMati }) => (
+            <DropdownMenuItem key={label} disabled={tindakanMati} onSelect={jalankan}><Ikon aria-hidden="true" />{label}</DropdownMenuItem>
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
@@ -39,11 +39,11 @@ export function AksiBaris({
   }
   return (
     <div className="flex gap-1">
-      {tindakan.map(({ nama: label, ikon: Ikon, jalankan }) => (
+      {tindakan.map(({ nama: label, ikon: Ikon, jalankan, disabled: tindakanMati }) => (
         <Tooltip key={label}>
           <TooltipTrigger asChild>
             <Button type="button" variant="ghost" size="icon" className="size-8"
-              aria-label={label + " " + nama} disabled={disabled} onClick={jalankan}>
+              aria-label={label + " " + nama} disabled={disabled || tindakanMati} onClick={jalankan}>
               <Ikon />
             </Button>
           </TooltipTrigger>

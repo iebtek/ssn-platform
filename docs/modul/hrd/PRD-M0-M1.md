@@ -81,10 +81,10 @@ Mengikuti Opsi A tanpa bagian yang menunggu modul lain:
 - Status: **Terkirim** (tanpa wajib), **Belum konfirmasi**, **Sudah konfirmasi**, dengan ikon. Tabel Broadcast: Judul, Penerima, Dikirim, Konfirmasi (n/total), Status, **Ingatkan** (memunculkan jendela lagi di HP yang belum).
 
 ### 5.2 Dokumen dan Panduan (mockup `dok`, `dokatur`, `panduan`, `panduanbaca`)
-- Sumber: **satu folder Google Drive privat** berisi Google Docs; subfolder = kategori (Peraturan SN, SOP Outlet, SOP CK, Panduan aplikasi). Dibaca oleh **akun robot Google** (Pelihat saja). Owner membuat akun robot sekali (dipandu PM); kuncinya disimpan sebagai rahasia server.
-- Sinkron: tombol **Sinkron sekarang** + otomatis **seminggu sekali** (Senin 06.00 WIB). Dokumen baru muncul berstatus "Baru · belum diatur" dan belum tampil ke karyawan sampai HRD mengatur.
+- Sumber: setiap kategori dapat memakai folder Google Drive privat berisi Google Docs. Sumber Template SPK memakai satu Google Docs tersendiri. Sumber dibaca oleh **akun robot Google** (Pelihat saja). Owner membuat akun robot sekali (dipandu PM).
+- Sinkron: tombol **Sinkron sekarang** di Sumber dokumen dan jadwal otomatis **seminggu sekali** (Senin 06.00 WIB). Dokumen baru langsung tersedia di Panduan untuk sasaran sesuai aturan bawaan kategori.
 - Isi Docs disimpan sebagai teks rapi (judul, paragraf, daftar, tabel sederhana, gambar) dan tampil dengan huruf aplikasi; isi bisa dicari.
-- Atur per dokumen: Berlaku untuk (semua / outlet / jabatan), Wajib dibaca, Ikut onboarding. Bila dokumen wajib berubah, HRD memilih **Perubahan kecil** (tanpa konfirmasi ulang) atau **Perubahan penting** (semua penerima konfirmasi ulang) + catatan "Yang berubah".
+- Atur per dokumen bila berbeda dari bawaan kategori: Berlaku untuk (Semua / Team Outlet / Central Kitchen / Head Office), Wajib dibaca, Ikut onboarding. Bila dokumen wajib berubah, HRD memilih **Perubahan kecil** (tanpa konfirmasi ulang) atau **Perubahan penting** (semua penerima konfirmasi ulang) + catatan "Yang berubah".
 - Konfirmasi baca Panduan wajib sama dengan Broadcast.
 
 ## 6. Onboarding (mockup `onb`, `spk`, `onbhrd`)

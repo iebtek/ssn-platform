@@ -1,44 +1,41 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Eye, RefreshCw, Settings2, TriangleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
+import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
+import { BerlakuUntukDokumen, SaklarDokumen, labelTargetDokumen as berlakuUntuk } from "../../_hrd/pengaturan-dokumen";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { kolomSPK, kolomSPKTidakDikenal, type BlokDokumen, type KolomSPK } from "../../../../../packages/domain/src/hrd/komunikasi";
 import { Button } from "@ssn/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@ssn/ui/components/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@ssn/ui/components/dialog";
 import { Input } from "@ssn/ui/components/input";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { Status, TabelCK, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { DaftarHRD, InfoBarisHRD, JudulBarisHRD } from "../../_hrd/daftar-hrd";
-import { DialogHasilSinkronDokumen } from "../../_hrd/hasil-sinkron-dokumen";
 import { AksesKomunikasi, IsiDokumen } from "../../_hrd/komunikasi-ui";
-import { komunikasi, daftarDokumen, teksGalat, waktu, daftarSumberDokumen, sinkronKategori, type HasilSinkronDokumen, type Dokumen, type TargetDokumen } from "../../_hrd/komunikasi-data";
+import { komunikasi, daftarDokumen, teksGalat, waktu, type Dokumen } from "../../_hrd/komunikasi-data";
 
-import { catatanBacaan, labelKelompok, ringkasanOnboarding } from "../../_hrd/onboarding-data";
+import { catatanBacaan, ringkasanOnboarding } from "../../_hrd/onboarding-data";
 
-const berlakuUntuk = { semua: "Semua", ...labelKelompok };
-const opsiBerlaku = Object.keys(berlakuUntuk) as TargetDokumen[];
-const ringkasanSasaran = (d: Dokumen) => d.belum_tayang || d.template_spk ? "—" : berlakuUntuk[d.target];
+const ringkasanSasaran = (d: Dokumen) => d.template_spk ? "—" : berlakuUntuk[d.target];
 const statusDokumen = (d: Dokumen) => d.berubah && d.wajib ? "Berubah · putuskan" : d.status;
 
 function Atur({ dok, tutup, selesai }: { dok: Dokumen; tutup: () => void; selesai: () => void }) {
-  const belumTayang = dok.belum_tayang ?? dok.status === "Belum tampil";
-  const awal = (belumTayang && dok.bawaan) || dok;
-  const [target, aturTarget] = useState(awal.target);
-  const [wajib, aturWajib] = useState(awal.wajib), [onboarding, aturOnboarding] = useState(awal.ikut_onboarding);
+  const [target, aturTarget] = useState(dok.target);
+  const [wajib, aturWajib] = useState(dok.wajib), [onboarding, aturOnboarding] = useState(dok.ikut_onboarding);
   const [perubahan, aturPerubahan] = useState<"kecil" | "penting">();
   const [catatan, aturCatatan] = useState(""), [galat, aturGalat] = useState(""), [sibuk, aturSibuk] = useState(false);
   const perluPutuskan = dok.berubah && dok.wajib && dok.status === "Tampil";
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-    <DialogContent showCloseButton={false} className="max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none">
-      <DialogTitle>{dok.judul}</DialogTitle>
-      <DialogDescription>{dok.kategori} · diperbarui {waktu(dok.sinkron_pada)}</DialogDescription>
-      <div role="region" aria-label="Pengaturan dokumen" tabIndex={0} className="grid max-h-[55dvh] gap-4 overflow-y-auto">
-        {(belumTayang || !dok.template_spk) && <p className="rounded-lg bg-muted p-3 text-sm">{belumTayang
-          ? "Belum tampil di Panduan. Periksa pengaturan awal dari kategori sebelum menerbitkan."
-          : dok.dikecualikan ? "Dokumen ini dikecualikan manual." : <>Mengikuti bawaan kategori <strong>{dok.kategori}</strong>. Ubah hanya bila dokumen ini berbeda.</>}</p>}
+    <DialogContent showCloseButton={false} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none">
+      <DialogHeader className="border-b pb-4 text-left">
+        <DialogTitle>{dok.judul}</DialogTitle>
+        <DialogDescription>{dok.kategori} · diperbarui {waktu(dok.sinkron_pada)} · <Status nilai={statusDokumen(dok)} /></DialogDescription>
+      </DialogHeader>
+      <div role="region" aria-label="Pengaturan dokumen" tabIndex={0} className="grid min-w-0 gap-4 overflow-y-auto">
+        {!dok.template_spk && <p className="rounded-lg bg-muted p-3 text-sm">{dok.dikecualikan ? "Dokumen ini dikecualikan manual." : <>Mengikuti bawaan kategori <strong>{dok.kategori}</strong>. Ubah hanya bila dokumen ini berbeda.</>}</p>}
         {perluPutuskan && <fieldset className="grid gap-2">
           <legend className="font-semibold">Perubahan terbaru</legend>
           <div className="flex flex-wrap gap-2">{(["kecil", "penting"] as const).map((jenis) =>
@@ -48,22 +45,18 @@ function Atur({ dok, tutup, selesai }: { dok: Dokumen; tutup: () => void; selesa
           <p className="text-sm text-muted-foreground">Tulis bagian yang berubah. Karyawan akan membaca catatan ini di Panduan.</p>
         </fieldset>}
         {!dok.template_spk && <>
-          <fieldset disabled={sibuk}>
-            <legend className="mb-2 text-sm font-semibold">Berlaku untuk</legend>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {opsiBerlaku.map((nilai) => <Button key={nilai} type="button" aria-pressed={target === nilai}
-                className="h-auto min-h-9 whitespace-normal px-2" variant={target === nilai ? "default" : "outline"}
-                onClick={() => aturTarget(nilai)}>{berlakuUntuk[nilai]}</Button>)}
-            </div>
-          </fieldset>
-          <label className="flex gap-2"><input type="checkbox" checked={wajib} onChange={(e) => aturWajib(e.target.checked)} />Wajib dibaca</label>
-          {dok.langkah && <label className="flex gap-2"><input type="checkbox" checked={onboarding} onChange={(e) => aturOnboarding(e.target.checked)} />Ikut onboarding · langkah {dok.langkah}</label>}
+          <BerlakuUntukDokumen nilai={target} ubah={aturTarget} disabled={sibuk} />
+          <SaklarDokumen label="Wajib dibaca" keterangan="Karyawan sasaran diminta membaca lalu konfirmasi."
+            aktif={wajib} ubah={aturWajib} disabled={sibuk} />
+          {dok.langkah && <SaklarDokumen label="Ikut onboarding" keterangan={dok.langkah === 2
+            ? "Jadi langkah 2 · Baca Peraturan." : "Jadi langkah 3 · Baca SOP."}
+            aktif={onboarding} ubah={aturOnboarding} disabled={sibuk} />}
         </>}
         {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galat}</p>}
       </div>
-      <DialogFooter className="max-sm:grid max-sm:grid-cols-2">
-        <Button variant="outline" disabled={sibuk} onClick={tutup}>Batal</Button>
-        <Button disabled={sibuk || (perluPutuskan && (!perubahan || !catatan.trim()))} onClick={async () => {
+      <DialogFooter className="border-t pt-4 max-sm:grid max-sm:grid-cols-2">
+        <TombolAksi aksi="batal" disabled={sibuk} onClick={tutup}>Batal</TombolAksi>
+        <TombolAksi aksi="simpan" utama disabled={sibuk || (perluPutuskan && (!perubahan || !catatan.trim()))} onClick={async () => {
           aturSibuk(true); aturGalat("");
           try {
             await komunikasi("hrd_atur_dokumen", { id: dok.id, versi_terbaru_id: dok.versi_terbaru_id,
@@ -72,7 +65,7 @@ function Atur({ dok, tutup, selesai }: { dok: Dokumen; tutup: () => void; selesa
             selesai();
           } catch (e) { aturGalat(teksGalat(e)); }
           finally { aturSibuk(false); }
-        }}>{belumTayang ? "Terbitkan" : "Simpan"}</Button>
+        }}>Simpan</TombolAksi>
       </DialogFooter>
     </DialogContent>
   </Dialog>;
@@ -123,13 +116,11 @@ function Lihat({ dok, tutup }: { dok: Dokumen; tutup: () => void }) {
 
 function Daftar() {
   const data = useMuatDaftar(daftarDokumen), onboarding = useMuatDaftar(ringkasanOnboarding);
-  const sumber = useMuatDaftar(daftarSumberDokumen);
   const [lihat, aturLihat] = useState<Dokumen>();
-  const [hasil, aturHasil] = useState<HasilSinkronDokumen[] | null>(null);
   const [page,setPage] = useState(1), [cari, aturCari] = useState("");
   const [filter, aturFilter] = useState<string[]>([]), [status, aturStatus] = useState<string[]>([]);
   const [berlaku, aturBerlaku] = useState<string[]>([]);
-  const [edit, aturEdit] = useState<Dokumen>(), [sibuk, aturSibuk] = useState(false);
+  const [edit, aturEdit] = useState<Dokumen>();
   const [pesan, aturPesan] = useState("");
   const semua = data.data?.dokumen ?? [];
   const kosong = (onboarding.data?.bacaan_kosong ?? []).map(catatanBacaan).join(". ");
@@ -140,15 +131,7 @@ function Daftar() {
       <div><h1 className={judulHalaman}>Dokumen</h1>
         <p className="text-muted-foreground">Folder Google Drive · {terakhir ? "sinkron terakhir " + waktu(terakhir) : "belum disinkronkan"} · Senin 06.00 WIB</p>
       </div>
-      <div className="flex flex-wrap gap-2">
-      <Button disabled={sibuk || !sumber.data} onClick={async () => {
-        aturSibuk(true); aturPesan(""); aturHasil([]);
-        await sinkronKategori(sumber.data ?? [], (item) => aturHasil((semua) => [...(semua ?? []), item]));
-        aturSibuk(false); data.segarkan(); sumber.segarkan();
-      }}><RefreshCw aria-hidden />Sinkron sekarang</Button>
-      </div>
     </header>
-    {sumber.galat && <GalatMuat galat={sumber.galat} coba={sumber.muat} />}
     {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}
     {(berubah > 0 || kosong) && <div className="flex items-start gap-2 rounded-lg bg-warning p-3 text-sm text-warning-foreground">
       <TriangleAlert aria-hidden className="size-4 shrink-0" />
@@ -166,7 +149,7 @@ function Daftar() {
         <ProductFilter label="Kategori" values={[...new Set(semua.map((d) => d.kategori))]} selected={filter} onChange={(v) => { aturFilter(v); setPage(1); }} />
         <ProductFilter label="Berlaku untuk" values={Object.values(berlakuUntuk)} selected={berlaku}
           onChange={(v) => { aturBerlaku(v); setPage(1); }} />
-        <ProductFilter label="Status" values={["Tampil","Belum tampil","Berubah · putuskan","Diarsipkan","Tidak ada di Drive","Kolom tidak dikenal"]} selected={status}
+        <ProductFilter label="Status" values={["Tampil","Berubah · putuskan","Diarsipkan","Tidak ada di Drive","Kolom tidak dikenal"]} selected={status}
           statusBaris={semua.map(statusDokumen)} onChange={(v) => { aturStatus(v); setPage(1); }} />
       </>}
       rows={semua.filter((d) => d.judul.toLowerCase().includes(cari.trim().toLowerCase()) &&
@@ -175,15 +158,14 @@ function Daftar() {
           <JudulBarisHRD key="judul" nama={d.judul} ringkas={d.kategori + " · " + waktu(d.sinkron_pada)} />,
           <span data-hrd-hanya-tabel key="kategori">{d.kategori}</span>,
           <InfoBarisHRD key="berlaku" label="Berlaku untuk">{ringkasanSasaran(d)}</InfoBarisHRD>,
-          <span data-hrd-hanya-tabel key="wajib">{d.belum_tayang || d.template_spk ? "—" : d.wajib ? "Wajib" : "Info"}</span>,
-          <InfoBarisHRD key="orientasi" label="Onboarding">{!d.belum_tayang && d.ikut_onboarding && d.langkah ? "Langkah " + d.langkah : "—"}</InfoBarisHRD>,
+          <span data-hrd-hanya-tabel key="wajib">{d.template_spk ? "—" : d.wajib ? "Wajib" : "Info"}</span>,
+          <InfoBarisHRD key="orientasi" label="Onboarding">{d.ikut_onboarding && d.langkah ? "Langkah " + d.langkah : "—"}</InfoBarisHRD>,
           <span data-hrd-status key="status"><Status nilai={statusDokumen(d)} />{d.dikecualikan && <span className="ml-2 text-xs text-muted-foreground">Dikecualikan manual</span>}</span>],
           aksi: <span data-hrd-aksi><AksiBaris nama={d.judul} jumlahMaks={2} tindakan={[
-            { nama: "Lihat", ikon: Eye, jalankan: () => aturLihat(d) },
-            { nama: "Atur", ikon: Settings2, jalankan: () => { aturPesan(""); aturEdit(d); } },
+            { nama: "Lihat", ikon: ikonAksi.lihat, jalankan: () => aturLihat(d) },
+            { nama: "Atur", ikon: ikonAksi.ubah, jalankan: () => { aturPesan(""); aturEdit(d); } },
           ]} /></span> }))} /></DaftarHRD>
     {lihat && <Lihat dok={lihat} tutup={() => aturLihat(undefined)} />}
-    {hasil && <DialogHasilSinkronDokumen hasil={hasil} sibuk={sibuk} tutup={() => aturHasil(null)} />}
     {edit && <Atur dok={edit} tutup={() => aturEdit(undefined)} selesai={() => {
       aturEdit(undefined); aturPesan("Pengaturan tersimpan."); data.segarkan();
     }} />}

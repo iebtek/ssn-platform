@@ -10,6 +10,7 @@ const jalur = portJalur();
 const outlet = "/outlet/";
 const broadcast = "/head-office/broadcast/";
 const dokumen = "/head-office/dokumen/";
+const sumberDokumen = "/head-office/sumber-dokumen/";
 const authKosong = { cookies: [], origins: [] };
 const literal = (nilai: string) => "'" + nilai.replaceAll("'", "''") + "'";
 const namaBacaan = "Aturan absensi & keterlambatan";
@@ -209,10 +210,12 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     const pengelola = await manager.newPage();
     await pengelola.goto(dokumen);
     await expect(pengelola.getByRole("heading", { name: "Dokumen", exact: true })).toBeVisible();
+    await expect(pengelola.getByRole("button", { name: "Sinkron sekarang" })).toHaveCount(0);
+    await pengelola.goto(sumberDokumen);
     await expect(pengelola.getByRole("button", { name: "Sinkron sekarang" })).toBeVisible();
 
-    await hrd.goto(dokumen);
-    await expect(hrd.getByRole("heading", { name: "Dokumen", exact: true })).toBeVisible();
+    await hrd.goto(sumberDokumen);
+    await expect(hrd.getByRole("heading", { name: "Sumber dokumen", exact: true })).toBeVisible();
     if (!process.env.P15B_EDGE) {
       // Pada uji tanpa Edge, respons fungsi Google contoh diisolasi dan penyimpanan memakai database nyata.
       await hrd.route("**/functions/v1/dokumen-sinkron", (route) => {
@@ -231,6 +234,7 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     const hasilSinkron = hrd.getByRole("dialog", { name: "Hasil sinkron" });
     await expect(hasilSinkron.getByText(/Google Docs/).first()).toBeVisible();
     await hasilSinkron.getByRole("button", { name: "Tutup" }).click();
+    await hrd.goto(dokumen);
     if (process.env.P15B_EDGE) {
       await hrd.getByRole("searchbox", { name: "Cari judul" }).fill("Template SPK");
       await expect(hrd.getByRole("row").filter({ hasText: "Template SPK" })).toBeVisible();
@@ -256,8 +260,12 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     await cariBarisPadaDaftarPanduan(karyawan, judul);
     await baris.getByRole("button", { name: "Atur " + judul, exact: true }).click();
     const atur = hrd.getByRole("dialog", { name: judul });
-    await atur.getByRole("checkbox", { name: "Wajib dibaca" }).check();
-    await atur.getByRole("checkbox", { name: "Ikut onboarding" }).check();
+    for (const name of ["Wajib dibaca", "Ikut onboarding"]) {
+      const saklar = atur.getByRole("switch", { name });
+      await expect(saklar).toBeVisible();
+      if (await saklar.getAttribute("aria-checked") === "false") await saklar.click();
+      await expect(saklar).toBeChecked();
+    }
     await banding(hrd, info, "dokatur");
     await bandingP22(hrd, info, "c-atur");
     await atur.getByRole("button", { name: "Simpan", exact: true }).click();

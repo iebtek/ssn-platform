@@ -9,7 +9,7 @@ import { komunikasi, waktu } from "./komunikasi-data";
 import { IsiDokumen } from "./komunikasi-ui";
 import type { BlokDokumen } from "../../../../packages/domain/src/hrd/komunikasi";
 
-export type SPKTersimpan = { id: string; isi: BlokDokumen[]; png: string; ditandatangani: string; sidik: string };
+export type SPKTersimpan = { id: string; versi?: number; isi: BlokDokumen[]; png: string; ditandatangani: string; sidik: string };
 export const bacaSPK = () => komunikasi<SPKTersimpan | null>("hrd_spk_saya");
 
 function IsiSPK({ spk }: { spk: SPKTersimpan }) {
@@ -27,18 +27,18 @@ function IsiSPK({ spk }: { spk: SPKTersimpan }) {
 }
 
 export function PratinjauSalinanSPK({ spk }: { spk: SPKTersimpan }) {
-  return <LembarCetak unit="HRD" pratinjau judul="Surat Perjanjian Kerja" label="Pratinjau cetak SPK"><IsiSPK spk={spk} /></LembarCetak>;
+  return <LembarCetak unit="HRD" merek="seblak-ngambek" pratinjau judul="Surat Perjanjian Kerja" label="Pratinjau cetak SPK"><IsiSPK spk={spk} /></LembarCetak>;
 }
 
 export function LembarSalinanSPK({ spk }: { spk: SPKTersimpan }) {
-  return <LembarCetak unit="HRD" judul="Surat Perjanjian Kerja" label="Lembar cetak SPK"><IsiSPK spk={spk} /></LembarCetak>;
+  return <LembarCetak unit="HRD" merek="seblak-ngambek" judul="Surat Perjanjian Kerja" label="Lembar cetak SPK"><IsiSPK spk={spk} /></LembarCetak>;
 }
 
 export function SalinanSPK({ spk }: { spk: SPKTersimpan }) {
   const [buka, aturBuka] = useState(false);
   return <section className="grid gap-3">
     <h2 className="font-semibold">Salinan SPK</h2>
-    <p className="text-sm text-muted-foreground">Ditandatangani {waktu(spk.ditandatangani)} WIB</p>
+    <p className="text-sm text-muted-foreground">Versi {spk.versi ?? 1} · Ditandatangani {waktu(spk.ditandatangani)} WIB</p>
     {buka && <PratinjauSalinanSPK spk={spk} />}
     <LembarSalinanSPK spk={spk} />
     <BilahAksi sekunder={[{ aksi: "lihat", label: buka ? "Tutup salinan" : "Lihat salinan SPK", jalankan: () => aturBuka(!buka) }]}

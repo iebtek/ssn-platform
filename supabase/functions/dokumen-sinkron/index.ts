@@ -1,7 +1,7 @@
 import { periksaTumpangTindih, type Kategori } from "./sumber.ts";
 import { konversiDocs, type DokumenDocs } from "./blok-docs.ts";
 import { contohDokumen } from "./contoh.ts";
-import { idLinkGoogle, sumberGoogle, SumberDiSampah, tokenGoogle } from "./google.ts";
+import { idLinkGoogle, sumberGoogle, SumberDiSampah, tokenGoogle, unduhGambarGoogle } from "./google.ts";
 
 const cors = {
   "access-control-allow-origin": "*",
@@ -12,13 +12,8 @@ const cors = {
 const jawab = (data: unknown, status = 200) => Response.json(data, { status, headers: cors });
 const ekstensi: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
-async function gambarPrivat(alamat: string, project: string, auth: Record<string,string>, batas: AbortSignal) {
-  const url = new URL(alamat);
-  if (url.protocol !== "https:" || url.username || url.password || url.port ||
-      !/(^|\.)(googleusercontent\.com|googleapis\.com)$/.test(url.hostname)) {
-    throw new Error("Sumber gambar bukan layanan Google.");
-  }
-  const gambar = await fetch(url, { redirect: "error", signal: AbortSignal.any([batas, AbortSignal.timeout(12_000)]) });
+async function gambarPrivat(alamat: string, judul: string, project: string, auth: Record<string,string>, batas: AbortSignal) {
+  const gambar = await unduhGambarGoogle(alamat, judul, batas);
   const mime = gambar.headers.get("content-type")?.split(";")[0] ?? "";
   if (!gambar.ok || !Object.hasOwn(ekstensi, mime)) throw new Error("Gambar tidak tersedia atau tidak didukung.");
   const pembaca = gambar.body?.getReader();
@@ -104,12 +99,15 @@ Deno.serve(async (request) => {
       if (otomatis) return jawab({ galat: "Akses ditolak." }, 403);
       const lama = kategori.find((k) => k.id === masukan.id);
       if (masukan.id && !lama) throw new Error("Kategori tidak ditemukan.");
+      if (lama?.template_spk && masukan.aktif === false) {
+        throw new Error("Sumber Template SPK masih dipakai dan tidak bisa dinonaktifkan.");
+      }
+      const template = typeof masukan.template_spk === "boolean" ? masukan.template_spk : Boolean(lama?.template_spk);
       const link = masukan.aktif === false ? "" : String(masukan.link ?? "").trim();
       let driveId: string | null = null;
       let peringatan: string[] = [];
       let hasil: { jumlah: number; judul: string[] } | undefined;
       if (link) {
-        const template = Boolean(lama?.template_spk);
         try { driveId = idLinkGoogle(link, template); }
         catch { throw new Error(template ? "Masukkan link satu dokumen Google Docs." : "Link bukan folder Google Drive."); }
         const api = await google();
@@ -123,7 +121,7 @@ Deno.serve(async (request) => {
       if (masukan.aksi === "uji") return hasil ? jawab({ ...hasil, peringatan }) : jawab({ galat: "Isi link terlebih dahulu." }, 400);
       const { id, nama, target, wajib, langkah, aktif } = masukan;
       return jawab({ id: await panggil("hrd_simpan_sumber_dokumen", {
-        id, nama, target, wajib, langkah, aktif, drive_id: driveId, pelaku,
+        id, nama, target, wajib, langkah, aktif, template_spk: template, drive_id: driveId, pelaku,
         kategori_diperiksa: kategori.map(({ id, drive_id, aktif, template_spk }) => ({ id, drive_id, aktif, template_spk })),
       }), peringatan });
     }
@@ -162,7 +160,7 @@ Deno.serve(async (request) => {
         }
         const berkas = [];
         for (const item of dokumen) berkas.push({ drive_id: item.id, judul: item.nama,
-          isi: await konversiDocs(item.dokumen, (alamat) => gambarPrivat(alamat, project, auth, batas)) });
+          isi: await konversiDocs(item.dokumen, (alamat) => gambarPrivat(alamat, item.nama, project, auth, batas)) });
         const berubah = await panggil<boolean>("hrd_simpan_sinkron_dokumen", {
           kategori_id: k.id, sumber_drive_id: k.drive_id, berkas, contoh, dilewati,
         });

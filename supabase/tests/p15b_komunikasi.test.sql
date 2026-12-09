@@ -232,6 +232,7 @@ select lives_ok($$select hrd_tandatangani_spk(pg_temp.permohonan_spk() ||
   '{"kolom":{"id":"p15b-b"},"isi":[{"jenis":"paragraf","teks":"SPK palsu"}]}')$$,'Crew menandatangani SPK sendiri');
 select throws_ok($$select hrd_tandatangani_spk(current_setting('p15b.permohonan_spk')::jsonb)$$,
   'P0001','SPK_SUDAH_DITANDATANGANI','Pengiriman ulang tidak mengganti SPK yang sudah ditandatangani');
+select is((hrd_spk_saya('{}')->>'versi')::int,1,'Tanda tangan pertama membuat SPK versi 1');
 select is(hrd_spk_saya('{}')->'isi'->0->>'teks','SPK Crew Uji A','Isi final dibentuk server dari template');
 select is(hrd_spk_saya('{}')->'isi'->2->'baris'->0->>0,'p15b-a','Identitas dari klien diabaikan saat mengisi tabel template');
 select is(hrd_spk_saya('{}')->'isi'->2->'baris'->1,jsonb_build_array(
