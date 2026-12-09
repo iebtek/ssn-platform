@@ -6,11 +6,11 @@ import { sesiUji, storageUji } from "./local-auth.mjs";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 const roles = {
-  Owner: ["HRD", "Absensi HRD", "Logistik & Maintenance", "Finance"],
-  Manager: ["HRD", "Absensi HRD", "Logistik & Maintenance", "Finance"],
+  Owner: ["HRD", "Absensi HRD", "Maintenance", "Logistik", "Finance"],
+  Manager: ["HRD", "Absensi HRD", "Maintenance", "Logistik", "Finance"],
   Inventory: [],
   HRD: ["HRD", "Absensi HRD"],
-  Logistik: ["Logistik & Maintenance"],
+  Logistik: ["Maintenance", "Logistik"],
 };
 async function capture(page: Page, info: TestInfo, name: string) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
@@ -98,8 +98,8 @@ for (const [role, groups] of Object.entries(roles)) {
           has: page.locator("[data-slot=card-title]").filter({ hasText: /^Finance$/ }),
         });
         await expect(finance.getByRole("link")).toHaveText(role === "Owner"
-          ? ["Pembayaran Supplier", "Laporan Pembayaran", "Pengaturan Wallet"]
-          : ["Pembayaran Supplier", "Laporan Pembayaran"]);
+          ? ["Pembayaran Supplier", "Laporan Pembayaran", "Pengaturan Wallet", "Kompensasi"]
+          : ["Pembayaran Supplier", "Laporan Pembayaran", "Kompensasi"]);
       }
       const toggle = page.locator("header").getByRole("button", { name: "Buka atau tutup menu" });
       const mobile = page.viewportSize()!.width === 360;

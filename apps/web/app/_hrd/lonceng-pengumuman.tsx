@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { db } from "@ssn/db";
 import { Bell } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { Button } from "../gaya/b/_ui/button";
@@ -11,10 +13,25 @@ import { alamatPengumuman } from "./pengingat";
 
 export const pengumumanDiperbarui = "ssn:pengumuman-diperbarui";
 
+type Pemberitahuan = { id: string; judul: string; teks: string; alamat: string; dikirim: string; dibaca: string | null };
+
+async function daftarPemberitahuan() {
+  const { data, error } = await db().rpc("hrd_pemberitahuan");
+  if (error) throw error;
+  return data as { pesan: Pemberitahuan[]; belum: number };
+}
+
 export function LoncengPengumuman({ penerima }: { penerima: boolean }) {
   const { data, galat, segarkan } = useMuatDaftar(daftarPengumuman);
+  const pribadi = useMuatDaftar(daftarPemberitahuan);
+  const router = useRouter();
+  const [galatBaca, setGalatBaca] = useState(false);
+  const [membaca, setMembaca] = useState(false);
   const [buka, setBuka] = useState(false);
-  const segar = useEffectEvent(segarkan);
+  const segar = useEffectEvent(() => {
+    segarkan();
+    pribadi.segarkan();
+  });
   useEffect(() => {
     const muat = () => segar();
     window.addEventListener(pengumumanDiperbarui, muat);
@@ -24,10 +41,34 @@ export function LoncengPengumuman({ penerima }: { penerima: boolean }) {
       window.removeEventListener("focus", muat);
     };
   }, []);
-  const belum = penerima ? data?.filter((pesan) => !pesan.dibaca).length ?? 0 : 0;
+  const belum = (penerima ? data?.filter((pesan) => !pesan.dibaca).length ?? 0 : 0) + (pribadi.data?.belum ?? 0);
+  const baris = [
+    ...(data?.slice(0, 5).map((pesan) => ({ jenis: "umum" as const, pesan })) ?? []),
+    ...(pribadi.data?.pesan.map((pesan) => ({ jenis: "pribadi" as const, pesan })) ?? []),
+  ].sort((a, b) => Date.parse(b.pesan.dikirim) - Date.parse(a.pesan.dikirim));
+  async function bukaPemberitahuan(pesan: Pemberitahuan) {
+    if (membaca) return;
+    setMembaca(true);
+    setGalatBaca(false);
+    try {
+      const { error } = await db().rpc("hrd_baca_pemberitahuan", { id: pesan.id });
+      if (error) throw error;
+      pribadi.segarkan();
+      setBuka(false);
+      router.push(pesan.alamat);
+    } catch {
+      setGalatBaca(true);
+    } finally {
+      setMembaca(false);
+    }
+  }
   return <Popover open={buka} onOpenChange={(terbuka) => {
     setBuka(terbuka);
-    if (terbuka) segarkan();
+    if (terbuka) {
+      setGalatBaca(false);
+      segarkan();
+      pribadi.segarkan();
+    }
   }}>
     <PopoverTrigger aria-label={belum ? "Pengumuman, " + belum + " belum dibaca" : "Pengumuman"}
       render={<Button variant="outline" size="icon" className="relative" />}>
@@ -39,12 +80,25 @@ export function LoncengPengumuman({ penerima }: { penerima: boolean }) {
     <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)]">
       <PopoverHeader>
         <PopoverTitle>Pengumuman</PopoverTitle>
-        {penerima && <p className="text-xs text-muted-foreground">{belum} belum dibaca</p>}
+        {(penerima || !!pribadi.data?.belum) && <p className="text-xs text-muted-foreground">{belum} belum dibaca</p>}
       </PopoverHeader>
       {galat && <p role="alert" className="px-2 text-muted-foreground">Pengumuman belum bisa dimuat.</p>}
-      {data?.length === 0 && <p className="px-2 text-muted-foreground">Belum ada pengumuman.</p>}
-      {!!data?.length && <ul aria-label="Pengumuman terbaru" className="max-h-64 divide-y overflow-y-auto">
-        {data.slice(0, 5).map((pesan) => <li key={pesan.id}>
+      {pribadi.galat && <p role="alert" className="px-2 text-muted-foreground">Pemberitahuan belum bisa dimuat.</p>}
+      {galatBaca && <p role="alert" className="px-2 text-muted-foreground">Pemberitahuan belum bisa ditandai dibaca. Coba lagi.</p>}
+      {data?.length === 0 && baris.length === 0 && <p className="px-2 text-muted-foreground">Belum ada pengumuman.</p>}
+      {!!baris.length && <ul aria-label="Pengumuman terbaru" className="max-h-64 divide-y overflow-y-auto">
+        {baris.map(({ jenis, pesan }) => jenis === "pribadi" ? <li key={"pribadi-" + pesan.id}>
+          <Link href={pesan.alamat} prefetch={false} onNavigate={(e) => {
+            if (!pesan.dibaca) {
+              e.preventDefault();
+              void bukaPemberitahuan(pesan);
+            } else setBuka(false);
+          }} className={"grid gap-1 rounded-md px-2 py-2 hover:bg-muted " + (!pesan.dibaca ? "bg-muted/60" : "")}>
+            <span className="wrap-anywhere font-semibold">{pesan.judul}</span>
+            <span className="wrap-anywhere text-xs text-muted-foreground">{pesan.teks}</span>
+            <span className="text-xs text-muted-foreground">{waktu(pesan.dikirim)}</span>
+          </Link>
+        </li> : <li key={pesan.id}>
           <Link href={alamatPengumuman(pesan.id)} onClick={() => setBuka(false)}
             className={"grid gap-1 rounded-md px-2 py-2 hover:bg-muted " + (penerima && !pesan.dibaca ? "bg-muted/60" : "")}>
             {penerima && pesan.wajib && <span className="w-fit rounded-full bg-warning px-2 py-0.5 text-xs text-warning-foreground">Wajib</span>}

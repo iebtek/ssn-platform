@@ -21,10 +21,10 @@ function AksiFaktur({ po, draf, lanjutkan, sibuk }: {
   po: BarisPOBelumDifaktur; draf?: Dok; lanjutkan: (draf: Dok) => void; sibuk: boolean;
 }) {
   return po.draf_faktur_id
-    ? <AksiKartuRingkas disabled={!draf || sibuk} jalankan={() => { if (draf) lanjutkan(draf); }}>
+    ? <AksiKartuRingkas ikon="ubah" disabled={!draf || sibuk} jalankan={() => { if (draf) lanjutkan(draf); }}>
       <ArrowRight aria-hidden className="size-4" />Lanjutkan
     </AksiKartuRingkas>
-    : <AksiKartuRingkas href={"/central-kitchen/faktur-pembelian/?po=" + encodeURIComponent(po.id)}>
+    : <AksiKartuRingkas ikon="faktur" href={"/central-kitchen/faktur-pembelian/?po=" + encodeURIComponent(po.id)}>
       <Plus aria-hidden className="size-4" />Buat faktur
     </AksiKartuRingkas>;
 }
@@ -78,9 +78,6 @@ export function KartuPOBelumDifaktur({ daftar, lanjutkan, sibuk, muatDaftar, bun
           id: po.id, nama: po.nomor,
           sel: [<span key="supplier" className="block max-w-35 truncate" title={namaSupplier(po)}>{namaSupplier(po)}</span>,
             tanggalRingkas(po.tanggal), <UmurKartuRingkas key="umur" umur={po.umur} batas={7} />, barangDiterima(po), <Status key="status" nilai={po.status} />],
-          ringkas: namaSupplier(po) + " · " + tanggalRingkas(po.tanggal) + " · " + barangDiterima(po),
-          kanan: <Status nilai={po.status} />,
-          bawah: <UmurKartuRingkas umur={po.umur} batas={7} />,
           aksi: aksiBaris(po),
         }))} />}
     </KartuRingkasHariIni>;

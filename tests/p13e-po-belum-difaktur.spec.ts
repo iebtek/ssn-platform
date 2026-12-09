@@ -60,7 +60,7 @@ test("PO terbuka dari kartu, Draf dilanjutkan, hasil penerimaan menyegarkan kart
   const pemicu = bukaTutup(kartu);
   await expect(pemicu).toHaveAttribute("aria-expanded", "false");
   const pilihBaris = (nomor: string) =>
-    kartu.getByRole(page.viewportSize()!.width === 360 ? "listitem" : "row").filter({ hasText: nomor });
+    kartu.getByRole("row").filter({ hasText: nomor });
   await pemicu.click();
   await expect(pilihBaris(baru.nomor)).toContainText("9 hari");
   await expect(pilihBaris(baru.nomor)).toContainText("0 dari 1 diterima");
@@ -175,13 +175,13 @@ test("Tampilan kartu PO di tema terang/gelap, dengan gulir internal dan keadaan 
     await bebasKontras(page);
     await tangkap("tutup", tema);
     await pemicu.click();
-    const area = lebar === 360 ? kartu.getByRole("list", { name: /Rincian PO/ }) : kartu.getByRole("region", { name: /Rincian PO/ });
+    const area = kartu.getByRole("region", { name: /Rincian PO/ });
     await expect(area).toBeVisible();
-    expect(await area.evaluate((el, hp) => {
+    expect(await area.evaluate((el) => {
       const batas = el.getBoundingClientRect();
-      const baris = [...el.querySelectorAll(hp ? "li" : "tbody tr")];
+      const baris = [...el.querySelectorAll("tbody tr")];
       return { gulir: el.scrollHeight > el.clientHeight, terlihat: baris.filter((r) => r.getBoundingClientRect().bottom <= batas.bottom + 1).length };
-    }, lebar === 360)).toEqual({ gulir: true, terlihat: lebar === 360 ? 4 : 5 });
+    })).toEqual({ gulir: true, terlihat: 5 });
     if (lebar === 1280) {
       const tabel = area.getByRole("table");
       await expect(tabel.getByRole("columnheader", { name: "Umur" })).toBeVisible();

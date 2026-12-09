@@ -52,8 +52,7 @@ export function RingkasanKaryawan({ onboarding, pengganti = [], jabatan, buka, s
         const status = <Status nilai={{ lewat_5_hari: "Lewat 5 hari", menunggu_hrd: "Menunggu HRD", menunggu_karyawan: "Menunggu karyawan" }[k.yang_ditunggu]} />;
         return {
           id: k.id, nama: k.nama, sel: [lokasi, mulai, k.jumlah + " / 7", status],
-          ringkas: lokasi + " · mulai " + mulai + " · " + k.jumlah + "/" + (k.total ?? 7), bawah: status,
-          aksi: <AksiKartuRingkas label={"Buka " + k.nama} jalankan={() => buka(k.id)}>Buka</AksiKartuRingkas>,
+          aksi: <AksiKartuRingkas ikon="lihat" label={"Buka " + k.nama} jalankan={() => buka(k.id)}>Buka</AksiKartuRingkas>,
         };
       })} />
   </KartuRingkasHariIni>;
@@ -72,8 +71,7 @@ export function RingkasanKaryawan({ onboarding, pengganti = [], jabatan, buka, s
         const status = <Status nilai={k.status} rincian={tanggalRingkas(k.tanggal_keluar)} />;
         return {
           id: k.id, nama: k.nama, sel: [lokasi, peran ?? "—", status],
-          ringkas: [lokasi, peran].filter(Boolean).join(" · "), bawah: status,
-          aksi: <AksiKartuRingkas label={"Tandai tidak perlu " + k.nama} jalankan={() => setKonfirmasi(k)}>
+          aksi: <AksiKartuRingkas ikon="batal" label={"Tandai tidak perlu " + k.nama} jalankan={() => setKonfirmasi(k)}>
             <span className="max-sm:hidden">Tandai tidak perlu</span><span className="sm:hidden">Tidak perlu</span>
           </AksiKartuRingkas>,
         };

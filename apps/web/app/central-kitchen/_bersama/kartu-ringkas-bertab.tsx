@@ -1,10 +1,12 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, useContext, useId, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { Clock, Info, TriangleAlert } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ssn/ui/components/tooltip";
 import { formatNumber } from "@ssn/domain";
 import { AcuanKepalaKartu, gradasiKartuRingkas } from "./kartu-ringkas-hari-ini";
+import { ikonAksi, type JenisTombolAksi } from "./tombol-aksi";
 import styles from "./muat.module.css";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "./tabel-dasar";
 
@@ -55,9 +57,25 @@ export function KartuRingkasBertab({ judul, kunci, acuan, tabs }: { judul: strin
   </section>;
 }
 
-export function AksiKartuRingkas({ href, jalankan, disabled, label, ringkas, children }: {
-  href?: string; jalankan?: () => void; disabled?: boolean; label?: string; ringkas?: boolean; children: ReactNode;
+const AksiTabelHP = createContext(false);
+
+export function AksiKartuRingkas({ href, jalankan, disabled, label, ringkas, ikon = "lihat", children }: {
+  href?: string; jalankan?: () => void; disabled?: boolean; label?: string; ringkas?: boolean;
+  ikon?: JenisTombolAksi; children: ReactNode;
 }) {
+  const diTabelHP = useContext(AksiTabelHP);
+  if (diTabelHP) {
+    const Ikon = ikonAksi[ikon];
+    const kelas = "inline-flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-muted disabled:opacity-50";
+    const isi = <><Ikon aria-hidden className="size-4" /><span className="sr-only">{children}</span></>;
+    return <Tooltip>
+      <TooltipTrigger asChild>
+        {href ? <Link href={href} prefetch={false} className={kelas} aria-label={label}>{isi}</Link>
+          : <button type="button" className={kelas} aria-label={label} disabled={disabled} onClick={jalankan}>{isi}</button>}
+      </TooltipTrigger>
+      <TooltipContent className="[&_svg]:hidden">{label ?? children}</TooltipContent>
+    </Tooltip>;
+  }
   const kelas = "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-primary hover:underline dark:text-sidebar-accent-foreground" + (ringkas ? "" : " max-md:min-h-9");
   return href ? <Link href={href} prefetch={false} className={kelas} aria-label={label}>{children}</Link>
     : <button type="button" className={kelas + " disabled:opacity-50"} aria-label={label}
@@ -86,14 +104,17 @@ export function CatatanKartuRingkas({ children, href, aksi }: { children: ReactN
 }
 
 type Baris = {
-  id: string; nama: string; tambahanNama?: ReactNode; sel: ReactNode[]; ringkas: string;
-  kanan?: ReactNode; bawah?: ReactNode; aksi?: ReactNode;
+  id: string; nama: string; tambahanNama?: ReactNode; sel: ReactNode[]; aksi?: ReactNode;
 };
 
-export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAngka, rows, catatan, bungkusRingkasanHP }: {
-  judul: string; labelRincian?: string; kolom: string[]; kolomAngka?: string[]; rows: Baris[]; catatan?: ReactNode; bungkusRingkasanHP?: boolean;
+export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAngka, rows, catatan, kolomStatusHP }: {
+  judul: string; labelRincian?: string; kolom: string[]; kolomAngka?: string[]; rows: Baris[]; catatan?: ReactNode; kolomStatusHP?: string;
 }) {
   const adaAksi = rows.some((row) => row.aksi != null);
+  const statusHP = kolomStatusHP ?? kolom.find((nama) => ["Status", "Yang ditunggu", "Keluar"].includes(nama));
+  const indeksStatus = statusHP ? kolom.indexOf(statusHP) : -1;
+  const indeksHP = kolom.map((_, i) => i).filter((i) => i !== indeksStatus || i === 0);
+  if (indeksStatus > 0) indeksHP.splice(1, 0, indeksStatus);
   return <div className="grid min-w-0 gap-3">
     <div tabIndex={0} role="region" aria-label={labelRincian}
       className="hidden max-h-[238px] overflow-auto overscroll-contain rounded-lg border bg-card [scrollbar-width:thin] md:block [&>[data-slot=table-container]]:overflow-visible">
@@ -110,16 +131,31 @@ export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAng
         </TableRow>)}</TableBody>
       </Table>
     </div>
-    <ul tabIndex={0} aria-label={labelRincian}
-      className="max-h-74 divide-y overflow-y-auto overscroll-contain rounded-lg border bg-card px-3 [scrollbar-width:thin] md:hidden">
-      {rows.map((row) => <li key={row.id} className={"grid min-w-0 content-center bg-card " + (bungkusRingkasanHP ? "gap-0.5 py-2" : row.aksi ? "min-h-18" : "min-h-15 py-2")}>
-        <div className="flex items-center justify-between gap-2">
-          <b className="min-w-0 truncate font-semibold" title={row.nama}>{row.nama}{row.tambahanNama}</b>{row.kanan}
-        </div>
-        <p className={"text-xs text-muted-foreground " + (bungkusRingkasanHP ? "wrap-anywhere" : "truncate")} title={bungkusRingkasanHP ? undefined : row.ringkas}>{row.ringkas}</p>
-        {(row.bawah || row.aksi) && <div className="flex items-center justify-between gap-2">{row.bawah ?? <span />}{row.aksi}</div>}
-      </li>)}
-    </ul>
+    <div tabIndex={0} role="region" aria-label={labelRincian}
+      className="max-h-[238px] min-w-0 overflow-auto overscroll-contain rounded-lg border bg-card [scrollbar-width:thin] md:hidden [&>[data-slot=table-container]]:overflow-visible">
+      <Table aria-label={judul} className="min-w-max bg-card whitespace-nowrap">
+        <TableHeader className="sticky top-0 z-10 bg-muted"><TableRow>
+          {indeksHP.map((i) => <TableHead scope="col" key={kolom[i]} angka={kolomAngka?.includes(kolom[i])}
+            className={"h-9 text-muted-foreground " + (i === 0 ? "sticky left-0 z-[2] bg-muted" : "")}>
+            {i === indeksStatus ? "Status" : kolom[i]}
+          </TableHead>)}
+          {adaAksi && <TableHead scope="col" className="sticky right-0 z-[1] h-9 bg-muted">
+            <span className="sr-only">Aksi</span>
+          </TableHead>}
+        </TableRow></TableHeader>
+        <TableBody>{rows.map((row) => <TableRow key={row.id} className="group h-10 bg-card">
+          <TableCell className="sticky left-0 z-[2] bg-card font-semibold group-hover:bg-muted">
+            <TeksSel className="max-w-32" bukaSaatDiketuk>{row.nama}</TeksSel>{row.tambahanNama}
+          </TableCell>
+          {indeksHP.slice(1).map((i) => <TableCell key={kolom[i]} angka={kolomAngka?.includes(kolom[i])}>
+            {row.sel[i - 1]}
+          </TableCell>)}
+          {adaAksi && <TableCell className="sticky right-0 z-[1] bg-card py-0 text-right group-hover:bg-muted">
+            <AksiTabelHP value>{row.aksi}</AksiTabelHP>
+          </TableCell>}
+        </TableRow>)}</TableBody>
+      </Table>
+    </div>
     {catatan}
   </div>;
 }
