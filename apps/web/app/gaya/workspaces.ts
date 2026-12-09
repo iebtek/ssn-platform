@@ -21,7 +21,12 @@ export const outlet: Workspace = {
   name: "Team Outlet",
   subtitle: "Absen & data diri",
   home: "Beranda Team Outlet",
-  groups: [{ name: "Panduan" }, { name: "Data diri" }],
+  groups: [
+    { name: "Panduan" },
+    { name: "Pengajuan", children: ["Pengajuan saya", "Perizinan", "Banding", "Kompensasi"] },
+    { name: "Lapor kerusakan" },
+    { name: "Data diri" },
+  ],
 };
 export const headOffice: Workspace = {
   slug: "head-office",
@@ -29,15 +34,12 @@ export const headOffice: Workspace = {
   subtitle: "HRD & Logistik",
   home: "Dashboard Head Office",
   groups: [
-    { name: "HRD", children: ["Data Karyawan"] },
+    { name: "HRD", children: ["Data Karyawan", "Verifikasi pengajuan"] },
     { name: "Komunikasi", children: ["Broadcast", "Dokumen"] },
     { name: "Absensi HRD", children: ["Dashboard HRD", "Rekap absen"], legacy: true },
-    {
-      name: "Logistik & Maintenance",
-      children: ["CheckPoint logistik", "Ambil barang", "Maintenance"],
-      legacy: true,
-    },
-    { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Pengaturan Wallet"] },
+    { name: "Maintenance", children: ["Maintenance", "Tugas maintenance"] },
+    { name: "Logistik", children: ["CheckPoint", "Ambil barang", "Laporan CheckPoint", "Atur rute"] },
+    { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Pengaturan Wallet", "Kompensasi"] },
     { name: "Inventory", children: ["Request jemput barang"], legacy: true },
   ],
 };
@@ -84,19 +86,35 @@ export function menuItems(space: Workspace, sertakanAcuan = true) {
   return items;
 }
 
+export const alamatCheckPointLama = "/head-office/checkpoint-logistik/";
+export const alamatCheckPoint = "/head-office/checkpoint/";
+
 export const alamatLama = process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL?.trim();
-export function areaPeran(peran?: Peran, teamOutlet = false): Workspace[] {
+export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompensasi = false): Workspace[] {
+  const crew = peran === "crew";
   const pengelola = peran && ["owner", "manager", "hrd"].includes(peran);
-  const team = pengelola || teamOutlet || String(peran) === "crew" ? outlet : { ...outlet, groups: [{ name: "Data diri" }] };
-  if (!peran || String(peran) === "crew") return [team];
+  const team = pengelola || teamOutlet || crew ? {
+    ...outlet,
+    groups: outlet.groups.filter((g) => crew || !["Pengajuan", "Lapor kerusakan"].includes(g.name))
+      .map((g) => g.name === "Pengajuan" && !bolehKompensasi
+        ? { ...g, children: g.children?.filter((nama) => nama !== "Kompensasi") } : g),
+  } : { ...outlet, groups: [{ name: "Data diri" }] };
+  if (!peran || crew) return [team];
   const semua = peran === "owner" || peran === "manager";
-  const grup: Partial<Record<Peran, string>> = { hrd: "HRD", logistik: "Logistik & Maintenance", inventory: "Inventory", purchasing: "Inventory", finance: "Finance" };
-  const groups = semua ? [...headOffice.groups] : headOffice.groups.filter((g) => g.name === grup[peran] || (peran === "hrd" && g.name === "Absensi HRD"));
+  const grup: Partial<Record<Peran, string[]>> = {
+    hrd: ["HRD", "Absensi HRD"], logistik: ["Maintenance", "Logistik"],
+    inventory: ["Inventory"], purchasing: ["Inventory"], finance: ["Finance"],
+  };
+  const groups = headOffice.groups
+    .filter((g) => semua || grup[peran]?.includes(g.name))
+    .map((g) => {
+      if (g.name === "Maintenance") return { ...g, children: [semua ? "Maintenance" : "Tugas maintenance"] };
+      if (g.name === "Logistik" && !semua) return { ...g, children: ["CheckPoint", "Ambil barang"] };
+      if (g.name === "Finance" && peran !== "owner")
+        return { ...g, children: g.children?.filter((nama) => nama !== "Pengaturan Wallet") };
+      return g;
+    });
   if (peran === "hrd") groups.push(headOffice.groups.find((g) => g.name === "Komunikasi")!);
   if (peran === "purchasing") groups.push({ name: "Finance", children: ["Laporan Pembayaran"] });
-  if (peran !== "owner") {
-    const finance = groups.findIndex((g) => g.name === "Finance");
-    if (finance >= 0) groups[finance] = { ...groups[finance], children: groups[finance].children?.filter((nama) => nama !== "Pengaturan Wallet") };
-  }
   return [team, ...(semua || peran === "inventory" || peran === "purchasing" || peran === "finance" ? [centralKitchen] : []), { ...headOffice, groups }];
 }

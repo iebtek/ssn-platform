@@ -498,6 +498,9 @@ isOneToOne: false
 "hrd_baca_pemberitahuan":
 { Args: { "id": string }; Returns: undefined
                            },
+"hrd_boleh_ajukan_kompensasi":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "hrd_broadcast_sasaran":
 { Args: { "data": Json }; Returns: Json
                            },
