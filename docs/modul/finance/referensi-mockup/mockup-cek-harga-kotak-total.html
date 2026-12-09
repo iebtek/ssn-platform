@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup Cek harga: kotak Total nota / Total bayar</title>
+<style>
+/* VOICE  layar Cek harga apa adanya, hanya kotak ringkasan Total yang berubah
+   IDEA   kotak peringatan memakai bg-warning + text-warning-foreground, sama dengan banner lain di layar yang sama
+   PICTURE sebelum (tangkapan Owner 129.png) lawan sesudah, laptop dan HP 360 px, plus keadaan sehat
+   COLOUR token packages/ui/src/theme.css (warning, warning-foreground, success, border, muted)
+   TYPE   Geist (cadangan sistem)
+   LAYOUT 1280 px dua kolom; HP 360 px */
+:root{
+  --background:#FFFFFF;--foreground:#0A0A0A;--card:#FFFFFF;--muted:#F5F5F5;--muted-foreground:#666666;--border:#E5E5E5;
+  --warning:#FFF3D6;--warning-foreground:#8A5300;--success:#E2F1E7;--success-foreground:#1E6B3A;
+  --destructive:oklch(0.63 0.19 23.03);--page:#F4F4F5;
+  --font:"Geist","Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--foreground);font-family:var(--font);font-size:14px;line-height:1.45;padding:24px 20px 56px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1{font-size:24px;margin:0;letter-spacing:-.02em}
+.lead{color:var(--muted-foreground);margin:6px 0 0;max-width:100ch}
+.cap{font-size:15px;font-weight:600;margin:0 0 8px}
+.cap small{font-weight:400;color:var(--muted-foreground);font-size:13px}
+.cap .tag{display:inline-block;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:700;margin-right:6px}
+.tag.sebelum{background:#FBE7EA;color:#7A1020}.tag.sesudah{background:var(--success);color:var(--success-foreground)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.row3{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
+.catatan{background:#fff;border:1px solid var(--border);border-radius:10px;padding:14px 18px;font-size:13px}
+.catatan h2{font-size:14px;margin:0 0 6px}.catatan ul{margin:0;padding-left:18px}.catatan code{background:var(--muted);padding:0 4px;border-radius:3px}
+
+/* komponen layar aplikasi */
+.layar{background:var(--background);border:1px solid var(--border);border-radius:12px;padding:16px}
+.layar.hp{width:360px;padding:12px}
+.judul{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.judul h2{margin:0;font-size:18px;letter-spacing:-.01em}
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;background:#FBE7EA;color:#7A1020;font-size:11px;padding:2px 8px;font-weight:500}
+.sub{color:var(--muted-foreground);font-size:12px;margin:2px 0 10px}
+.tabel{border:1px solid var(--border);border-radius:8px;background:var(--card);overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:var(--muted);font-weight:500;text-align:right;padding:8px 8px;white-space:normal;vertical-align:middle}
+td{padding:8px;text-align:right;vertical-align:top;border-top:1px solid var(--border)}
+th:first-child,td:first-child{text-align:left}
+tr.kuning td{background:rgb(255 243 214 / .6)}
+.nm{font-weight:500}
+.chip{display:inline-block;margin-top:3px;border-radius:4px;background:var(--warning);color:var(--warning-foreground);padding:1px 5px;font-size:11px}
+.chip.b{font-weight:600;white-space:nowrap}.chip.ok{background:var(--success);color:var(--success-foreground);font-weight:600}
+.isian{display:inline-block;border:1px solid var(--border);border-radius:6px;padding:3px 8px;background:var(--background)}
+.kecil{display:block;font-size:11px;color:var(--muted-foreground);font-weight:400}
+.muted{color:var(--muted-foreground)}
+tr.total td{font-weight:600}
+
+/* kotak ringkasan: m-3 items-start gap-2 rounded-lg border p-3 text-sm */
+.kotak{display:flex;margin:12px;align-items:flex-start;gap:8px;border:1px solid var(--border);border-radius:8px;padding:12px;font-size:14px}
+.kotak svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--warning-foreground)}
+.kotak p{margin:4px 0 0}
+.kotak.lama{background:var(--card)}                                  /* bg-card */
+.kotak.baru{background:var(--warning);color:var(--warning-foreground)} /* bg-warning text-warning-foreground */
+.kotak strong{font-weight:700}
+.kotak.baru .lbl{font-weight:400}
+
+.alasan{margin:12px;display:grid;gap:6px;font-size:13px;font-weight:500}
+.alasan .pt{font-weight:400;color:var(--muted-foreground)}
+.alasan .ta{border:1px solid var(--border);border-radius:8px;height:56px;padding:8px;color:var(--muted-foreground);font-weight:400}
+.alasan b.req{color:var(--destructive)}
+
+/* HP */
+ul.hp{list-style:none;margin:0;padding:0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+ul.hp li{padding:10px 0;display:grid;gap:5px;font-size:13px;border-bottom:1px solid var(--border)}
+ul.hp li:last-child{border-bottom:0}
+ul.hp .l1{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.layar.hp .kotak{margin:12px 0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><symbol id="peringatan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol></svg>
+<div class="wrap">
+  <div>
+    <h1>Kotak "Total nota / Total bayar" di Cek harga</h1>
+    <p class="lead">Masalah: kotak peringatan berlatar putih (<code>bg-card</code>) sama dengan latar halaman, jadi tidak menonjol. Usulan: pakai latar peringatan yang sama dengan banner lain di layar ini (<code>bg-warning</code> + <code>text-warning-foreground</code>). Angka dari data layar uji Owner (FP-20261206-002).</p>
+  </div>
+
+  <section>
+    <p class="cap"><span class="tag sebelum">SEBELUM</span><span class="tag sesudah">SESUDAH</span> Laptop 1280 px, berdampingan <small>kiri = kode sekarang, kanan = usulan; hanya kotak yang berbeda</small></p>
+    <div class="pair">
+      <div class="layar" id="sebelum">
+        <div class="judul"><h2>Cek harga FP-20261206-002</h2><span class="pill"><svg width="12" height="12"><use href="#peringatan"/></svg>Perlu cek harga</span></div>
+        <p class="sub">Bu Endi · PO-20261206-001 · diterima Owner 6 Des, 01.22 · dibaca 6 Des, 03.57</p>
+        <div class="tabel">
+          <table>
+            <thead><tr><th>Barang</th><th>Diterima</th><th>Jml di Nota</th><th>Harga PO</th><th>Harga nota</th><th>Penyesuaian Harga Satuan</th><th>Selisih dari PO (Rp)</th></tr></thead>
+            <tbody>
+              <tr class="kuning"><td><div class="nm">CK-Telur Ayam</div><span class="chip">Satuan nota beda (kg)</span></td><td>11 pcs</td><td>10 kg</td><td>1.000/pcs</td><td>25.200/kg</td><td><span class="isian">1.000 <span class="muted">/pcs</span></span><span class="kecil">= Rp11.000</span></td><td class="muted">sama dengan PO</td></tr>
+              <tr class="total"><td colspan="3">Total</td><td>Rp11.000<span class="kecil">total PO</span></td><td>252.000</td><td>Rp11.000<span class="kecil">total bayar</span></td><td><span class="chip b">beda Rp241.000 dari nota</span></td></tr>
+            </tbody>
+          </table>
+          <div class="kotak lama"><svg><use href="#peringatan"/></svg><div><strong>Total nota Rp252.000 · Total bayar Rp11.000.</strong></div></div>
+          <div class="alasan"><span>Alasan <b class="req">*</b> <span class="pt">(wajib karena ada barang yang tidak bisa dicek ke nota atau total berbeda dari nota)</span></span><div class="ta">Contoh: supplier salah tulis, sudah konfirmasi</div></div>
+        </div>
+      </div>
+
+      <div class="layar" id="sesudah">
+        <div class="judul"><h2>Cek harga FP-20261206-002</h2><span class="pill"><svg width="12" height="12"><use href="#peringatan"/></svg>Perlu cek harga</span></div>
+        <p class="sub">Bu Endi · PO-20261206-001 · diterima Owner 6 Des, 01.22 · dibaca 6 Des, 03.57</p>
+        <div class="tabel">
+          <table>
+            <thead><tr><th>Barang</th><th>Diterima</th><th>Jml di Nota</th><th>Harga PO</th><th>Harga nota</th><th>Penyesuaian Harga Satuan</th><th>Selisih dari PO (Rp)</th></tr></thead>
+            <tbody>
+              <tr class="kuning"><td><div class="nm">CK-Telur Ayam</div><span class="chip">Satuan nota beda (kg)</span></td><td>11 pcs</td><td>10 kg</td><td>1.000/pcs</td><td>25.200/kg</td><td><span class="isian">1.000 <span class="muted">/pcs</span></span><span class="kecil">= Rp11.000</span></td><td class="muted">sama dengan PO</td></tr>
+              <tr class="total"><td colspan="3">Total</td><td>Rp11.000<span class="kecil">total PO</span></td><td>252.000</td><td>Rp11.000<span class="kecil">total bayar</span></td><td><span class="chip b">beda Rp241.000 dari nota</span></td></tr>
+            </tbody>
+          </table>
+          <div class="kotak baru"><svg><use href="#peringatan"/></svg><div><span class="lbl">Total nota</span> <strong>Rp252.000</strong> · <span class="lbl">Total bayar</span> <strong>Rp11.000</strong>.</div></div>
+          <div class="alasan"><span>Alasan <b class="req">*</b> <span class="pt">(wajib karena ada barang yang tidak bisa dicek ke nota atau total berbeda dari nota)</span></span><div class="ta">Contoh: supplier salah tulis, sudah konfirmasi</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="cap"><span class="tag sesudah">SESUDAH</span> HP 360 px dan keadaan sehat</p>
+    <div class="row3">
+      <div>
+        <p class="cap" style="font-size:13px">HP, total beda <small>kotak tampil di HP hanya bila ada selisih jumlah barang (kode: <code>hidden sm:flex</code>)</small></p>
+        <div class="layar hp">
+          <div class="judul"><h2 style="font-size:16px">Cek harga FP-20261206-002</h2><span class="pill">Perlu cek harga</span></div>
+          <p class="sub">Bu Endi · PO-20261206-001</p>
+          <ul class="hp">
+            <li><div class="l1"><strong>CK-Telur Ayam · 11 pcs</strong><span class="muted">sama dengan PO</span></div>
+              <span class="muted">PO Rp1.000/pcs · nota Rp25.200/kg</span>
+              <span class="chip" style="width:fit-content">Satuan nota beda (kg)</span>
+              <span class="kecil">Penyesuaian Harga Satuan · per pcs</span><span class="isian" style="width:fit-content">1.000</span></li>
+            <li><div class="l1"><strong>Total bayar Rp11.000</strong><span class="chip b">beda Rp241.000 dari nota</span></div>
+              <span class="muted">Total nota Rp252.000</span></li>
+          </ul>
+          <div class="kotak baru"><svg><use href="#peringatan"/></svg><div><span class="lbl">Total nota</span> <strong>Rp252.000</strong> · <span class="lbl">Total bayar</span> <strong>Rp11.000</strong>.
+            <p>Contoh selisih jumlah: Nota menagih 1 pcs CK-Telur Ayam lebih banyak dari yang diterima (Rp1.000). Yang dibayar tetap jumlah diterima.</p></div></div>
+          <div class="alasan" style="margin:0"><span>Alasan <b class="req">*</b></span><div class="ta">Contoh: supplier salah tulis, sudah konfirmasi</div></div>
+        </div>
+      </div>
+
+      <div style="flex:1;min-width:560px">
+        <p class="cap" style="font-size:13px">Keadaan sehat, total sama <small>kode: kotak tidak dirender bila <code>totalNota === totalDipakai</code>; lencana Total jadi hijau "sesuai nota"</small></p>
+        <div class="layar">
+          <div class="tabel">
+            <table>
+              <thead><tr><th>Barang</th><th>Diterima</th><th>Jml di Nota</th><th>Harga PO</th><th>Harga nota</th><th>Penyesuaian Harga Satuan</th><th>Selisih dari PO (Rp)</th></tr></thead>
+              <tbody>
+                <tr><td><div class="nm">CK-Telur Ayam</div></td><td>10 kg</td><td>10 kg</td><td>25.200/kg</td><td>25.200/kg</td><td><span class="isian">25.200 <span class="muted">/kg</span></span><span class="kecil">= Rp252.000</span></td><td class="muted">sama dengan PO</td></tr>
+                <tr class="total"><td colspan="3">Total</td><td>Rp252.000<span class="kecil">total PO</span></td><td>252.000</td><td>Rp252.000<span class="kecil">total bayar</span></td><td><span class="chip ok">sesuai nota</span></td></tr>
+              </tbody>
+            </table>
+            <div class="alasan"><span>Alasan <span class="pt">(opsional)</span></span><div class="ta">Contoh: supplier salah tulis, sudah konfirmasi</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="catatan">
+    <h2>Perubahan di kode (satu baris)</h2>
+    <ul>
+      <li><code>apps/web/app/central-kitchen/faktur-pembelian/layar-cek-harga.tsx</code> baris 446: <code>bg-card</code> diganti <code>bg-warning text-warning-foreground</code> pada kotak; ikon tetap <code>TriangleAlert</code> (sudah <code>text-warning-foreground</code>).</li>
+      <li>Angka Total nota dan Total bayar dibungkus <code>&lt;strong&gt;</code> sendiri, kata "Total nota" / "Total bayar" berat normal (sekarang seluruh kalimat tebal).</li>
+      <li>Bingkai tetap <code>border</code> bawaan, sama dengan banner <code>bg-warning</code> lain di layar ini (tidak ada token border-warning).</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>
