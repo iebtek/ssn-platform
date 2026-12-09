@@ -24,3 +24,13 @@ Typecheck, lint, unit, dan build lulus. Di Supabase jalur 3, P30, P24, P22 dan P
 Bilah HP mengikuti pola CK satu tombol selebar bilah. Mockup menggambar tombol pendek, serta memadatkan kerangka dan menghilangkan beberapa filter. Status pada aplikasi memakai ikon dan warna standar. Bukti perbandingan menunjukkan perbedaan tersebut.
 
 Sinkron diuji dengan respons Drive contoh yang dicegat. Drive nyata, Staging, perangkat fisik, dan CI penuh belum diuji dalam tugas ini.
+
+## Revisi PM
+
+- Panduan pendek memiliki tinggi isi sama dengan tinggi area baca. Tanpa menggulir, **Saya paham** aktif dan petunjuk akhir terlihat.
+- Panduan panjang memeriksa bahwa hanya **Contoh:** yang menjadi blok contoh. Kalimat “Contoh penerapan” tetap utuh pada paragraf biasa. Lebar kartu baca tepat 720 px di Chromium 1280 dan memenuhi area isi pada 360 px. Teks isi berukuran 16 px dengan tinggi baris 28 px.
+- Kelola kategori memakai varian outline dengan garis tepi. Sinkron sekarang memakai latar warna utama tema dan ikon RefreshCw. Tes mengunci urutan kolom Dokumen, kolom yang disembunyikan pada HP, serta enam kolom kategori dengan gulir internal.
+- Fixture “Template tanpa link” tetap `template_spk: true`. Sakelar Sumber Template SPK tetap tercentang dan terkunci, dan tombol Nonaktifkan tetap mati.
+- [Tangkapan Dokumen HP 360](qa-screenshot/p30/dokumen-360.png) · [Tangkapan Kelola kategori HP 360](qa-screenshot/p30/kategori-360.png)
+
+P30 dan P24 lulus **18/18** di Chromium 360/1280 dan WebKit 360. Typecheck, lint, unit, dan build lulus. CI ulang, Staging, Drive nyata, dan perangkat fisik belum diverifikasi pada putaran ini.

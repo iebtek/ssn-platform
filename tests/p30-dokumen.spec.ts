@@ -37,8 +37,27 @@ test("P30 · satu menu Dokumen, kategori, dan hanya satu tempat sinkron", async 
     return r.fulfill({ headers, json: { hasil: [{ id: kategori.id, nama: kategori.nama, jumlah: 1 }] } });
   });
   await page.goto(dokumen);
-  await expect(page.getByRole("row").filter({ hasText: judul })).toBeVisible();
+  const daftarDokumen = page.getByRole("table", { name: "Dokumen" });
+  await expect(daftarDokumen.getByRole("row").filter({ hasText: judul })).toBeVisible();
+  await expect(daftarDokumen.getByRole("columnheader", { name: "Diperbarui" })).toBeVisible();
+  const hp = page.viewportSize()?.width === 360;
+  await expect(daftarDokumen.getByRole("columnheader")).toHaveText(hp
+    ? ["Judul", "Kategori", "Wajib", "Diperbarui", "Status", "Aksi"]
+    : ["Judul", "Kategori", "Berlaku untuk", "Wajib", "Onboarding", "Diperbarui", "Status", "Aksi"]);
+  const kelolaKategori = page.getByRole("link", { name: "Kelola kategori" });
+  await expect(kelolaKategori).toHaveAttribute("data-variant", "outline");
+  await expect(kelolaKategori).toHaveCSS("border-top-width", "1px");
   const sinkron = page.getByRole("button", { name: "Sinkron sekarang" });
+  await expect(sinkron).toHaveAttribute("data-variant", "default");
+  const merahTema = await sinkron.evaluate((tombol) => {
+    const contoh = document.createElement("span");
+    contoh.style.backgroundColor = "var(--primary)";
+    tombol.append(contoh);
+    const warna = getComputedStyle(contoh).backgroundColor;
+    contoh.remove();
+    return warna;
+  });
+  await expect(sinkron).toHaveCSS("background-color", merahTema);
   await expect(sinkron).toHaveCount(1);
   await expect(sinkron.locator("svg.lucide-refresh-cw")).toHaveCount(1);
   await expect(sinkron).toBeEnabled();
@@ -55,9 +74,15 @@ test("P30 · satu menu Dokumen, kategori, dan hanya satu tempat sinkron", async 
   await expect(sidebar.getByRole("link", { name: "Broadcast", exact: true })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "Sumber dokumen", exact: true, includeHidden: true })).toHaveCount(0);
   if (page.viewportSize()?.width === 360) await page.keyboard.press("Escape");
-  await page.getByRole("link", { name: "Kelola kategori" }).click();
+  await kelolaKategori.click();
   await expect(page).toHaveURL(kelola);
   const tabel = page.getByRole("table", { name: "Kategori dokumen" });
+  await expect(tabel.getByRole("columnheader")).toHaveText(
+    ["Kategori", "Sumber Drive", "Berlaku untuk", "Wajib", "Onboarding", "Status sinkron", "Aksi"]);
+  if (hp) {
+    const wadah = tabel.locator("..");
+    expect(await wadah.evaluate((el) => el.scrollWidth)).toBeGreaterThan(await wadah.evaluate((el) => el.clientWidth));
+  }
   const ubah = tabel.getByRole("button", { name: "Ubah Panduan Shift" });
   await expect(ubah).toBeVisible();
   await expect(tabel.getByText("Tersinkron", { exact: false })).toBeVisible();
@@ -83,11 +108,13 @@ test("P30 · satu menu Dokumen, kategori, dan hanya satu tempat sinkron", async 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()?.width);
 });
 
-test("P30 · Panduan menunggu akhir bacaan dan menampilkan konfirmasi sekali", async ({ page }) => {
+test("P30 · Panduan menunggu akhir bacaan dan menampilkan konfirmasi sekali", async ({ page, viewport }) => {
   const awal = { jenis: "judul", tingkat: 1, teks: "Menyiapkan outlet" };
+  const kalimatBiasa = "Contoh penerapan dipilih sesuai kebutuhan outlet.";
   const panduan = { ...terbit, versi_id: "versi-uji", diperbarui: waktu, catatan_perubahan: "Langkah penutupan diperjelas.",
     perlu_konfirmasi: true, isi: [awal, { jenis: "daftar", butir: ["Periksa peralatan.", "Siapkan meja layanan."] },
       { jenis: "paragraf", teks: "Contoh: Letakkan catatan serah terima di meja layanan." },
+      { jenis: "paragraf", teks: kalimatBiasa },
       ...Array.from({ length: 8 }, (_, i) => ({ jenis: "paragraf", teks: "Langkah contoh " + (i + 1) + " untuk persiapan dan penutupan shift." })),
       { ...awal, teks: "Akhir panduan" }] };
   let dikonfirmasi: string | null = null;
@@ -111,9 +138,22 @@ test("P30 · Panduan menunggu akhir bacaan dan menampilkan konfirmasi sekali", a
   await expect(page.getByText("Terbit", { exact: true })).toBeVisible();
   await expect(page.getByText("Yang berubah", { exact: true })).toBeVisible();
   await expect(bacaan.getByRole("heading", { name: awal.teks })).toHaveCSS("font-size", "20px");
-  await expect(bacaan.getByText("Periksa peralatan.")).toHaveCSS("line-height", "28px");
-  await expect(bacaan.getByText("Contoh", { exact: true })).toBeVisible();
-  expect((await bacaan.boundingBox())!.width).toBeLessThanOrEqual(720);
+  const teksIsi = bacaan.getByText("Periksa peralatan.");
+  await expect(teksIsi).toHaveCSS("font-size", "16px");
+  await expect(teksIsi).toHaveCSS("line-height", "28px");
+  const contoh = bacaan.getByText("Contoh", { exact: true });
+  await expect(contoh).toHaveCount(1);
+  await expect(contoh.locator("..")).toContainText("Letakkan catatan serah terima di meja layanan.");
+  const paragraf = bacaan.getByText(kalimatBiasa, { exact: true });
+  await expect(paragraf).toBeVisible();
+  await expect(paragraf).toHaveCSS("font-size", "16px");
+  if (viewport?.width === 1280) {
+    await expect(bacaan.locator("..")).toHaveCSS("width", "720px");
+  } else {
+    const areaBaca = page.getByRole("link", { name: "Kembali ke Panduan" }).locator("..");
+    const lebarArea = await areaBaca.evaluate((el) => el.clientWidth);
+    await expect(bacaan.locator("..")).toHaveCSS("width", lebarArea + "px");
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()?.width);
   await expect(konfirmasi).toBeDisabled();
   await expect(page.getByText("Gulir sampai akhir untuk konfirmasi")).toBeVisible();
@@ -136,6 +176,18 @@ test("P30 · Panduan menunggu akhir bacaan dan menampilkan konfirmasi sekali", a
   await bukti(page, "baca-tercatat");
   await page.getByRole("link", { name: "Kembali ke Panduan" }).click();
   await expect(page).toHaveURL("/outlet/panduan/");
+});
+
+test("P30 · panduan pendek langsung siap dikonfirmasi", async ({ page }) => {
+  await rpc(page, "hrd_panduan", [{ ...terbit, versi_id: "versi-uji", diperbarui: waktu,
+    perlu_konfirmasi: true, dikonfirmasi: null,
+    isi: [{ jenis: "paragraf", teks: "Periksa meja layanan sebelum membuka outlet." }] }]);
+  await page.goto("/outlet/panduan/?id=" + terbit.id);
+  const bacaan = page.getByRole("region", { name: "Isi bacaan" });
+  await expect(bacaan).toBeVisible();
+  expect(await bacaan.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+  await expect(page.getByRole("button", { name: "Saya paham" })).toBeEnabled();
+  await expect(page.getByText("Anda sudah sampai akhir dokumen", { exact: true })).toBeVisible();
 });
 
 test("P30 · alamat lama memakai hak akses Dokumen", async ({ browser }, info) => {

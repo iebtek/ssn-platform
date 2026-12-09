@@ -111,7 +111,7 @@ export function IsiDokumen({ isi, tampilkanTeks = (teks) => teks, panduan }: {
       </tbody></table>
     </div>;
     if (blok.jenis === "gambar") return <LampiranPrivat key={index} bucket="hrd-dokumen" berkas={blok.berkas} nama={blok.alt} gambar />;
-    const contoh = panduan && /^Contoh(?:\s*:\s*|\s+)([\s\S]+)$/i.exec(blok.teks);
+    const contoh = panduan && /^Contoh:\s*(\S[\s\S]*)$/i.exec(blok.teks);
     if (contoh) return <div key={index} className="rounded-lg bg-muted px-4 py-3 text-[15px]">
       <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Contoh</p>
       <p className="whitespace-pre-wrap wrap-break-word">{tampilkanTeks(contoh[1])}</p>

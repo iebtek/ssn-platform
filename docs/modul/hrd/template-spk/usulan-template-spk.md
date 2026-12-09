@@ -6,7 +6,7 @@
 1. Buka Google Docs milik Owner. Paling mudah: salin surat acuan (Berkas → Buat salinan) supaya kop dan tata letaknya terbawa, lalu ganti isinya dengan teks di bawah. Hapus semua data orang di surat acuan.
 2. Tulis kolom isian persis seperti di bawah, huruf kecil semua, dua kurung kurawal: `{{nama}}`.
 3. Bagikan dokumen ke akun robot sebagai **Pelihat** (setelah akun robot dibuat).
-4. Di aplikasi: Sumber dokumen → kategori Template SPK → tempel link dokumen → Uji link.
+4. Di aplikasi: Dokumen → Kelola kategori → kategori Template SPK → tempel link dokumen → Uji link.
 
 ## Yang terbawa ke aplikasi (dan yang tidak)
 Aplikasi membaca **teks, judul, daftar, tabel, dan gambar** dari Google Docs. **Tidak terbawa**: huruf tebal/miring, rata kiri-kanan-tengah, kop di header/footer, nomor halaman, jarak spasi/tab.

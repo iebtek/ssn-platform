@@ -109,6 +109,9 @@ test("P24 · Manager menguji link, menyimpan kategori, dan melihat hasil sinkron
     await page.getByRole("link", { name: "Kelola kategori" }).click();
     await page.getByRole("button", { name: "Ubah Template tanpa link" }).click();
     const template = page.getByRole("dialog", { name: "Ubah kategori “Template tanpa link”" });
+    const sumberSPK = template.getByRole("switch", { name: "Sumber Template SPK" });
+    await expect(sumberSPK).toBeChecked();
+    await expect(sumberSPK).toBeDisabled();
     await expect(template.getByRole("button", { name: "Nonaktifkan" })).toBeDisabled();
     await template.getByRole("button", { name: "Batal" }).click();
     await page.getByRole("button", { name: "Ubah Panduan Shift" }).click();

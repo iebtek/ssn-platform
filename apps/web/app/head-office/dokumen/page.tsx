@@ -8,7 +8,7 @@ import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi
 import { BerlakuUntukDokumen, SaklarDokumen, labelTargetDokumen as berlakuUntuk } from "../../_hrd/pengaturan-dokumen";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { kolomSPK, kolomSPKTidakDikenal, type BlokDokumen, type KolomSPK } from "../../../../../packages/domain/src/hrd/komunikasi";
-import { Button, buttonVariants } from "@ssn/ui/components/button";
+import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@ssn/ui/components/dialog";
 import { Input } from "@ssn/ui/components/input";
 import { Textarea } from "../../gaya/b/_ui/textarea";
@@ -153,7 +153,7 @@ function Daftar() {
         <p className="text-muted-foreground">Folder Google Drive · {terakhir ? "sinkron terakhir " + waktu(terakhir) : "belum disinkronkan"} · Senin 06.00 WIB</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Link href={alamatKelolaKategori} className={buttonVariants({ variant: "outline" })}>Kelola kategori</Link>
+        <Button asChild variant="outline"><Link href={alamatKelolaKategori}>Kelola kategori</Link></Button>
         <Button disabled={sibukSinkron || !kategori.data} onClick={() => void sinkron()}>
           <RefreshCw aria-hidden />Sinkron sekarang
         </Button>
