@@ -56,6 +56,9 @@ select is(pg_temp.lapor_ambil(1,'Tidak bisa diambil','{"lintang":1,"bujur":2,"al
   'Menunggu konfirmasi','Kegagalan dapat dilaporkan dengan GPS saja di luar hari ambil');
 select is(pg_temp.lapor_ambil(4,'Tidak bisa diambil',jsonb_build_object('alasan','Barang belum siap','foto_id',pg_temp.ambil_id(8))),
   'Menunggu konfirmasi','Kegagalan dapat dilaporkan dengan foto saja');
+select throws_ok($$select pg_temp.lapor_ambil(4,'Tidak bisa diambil','{"lintang":0,"bujur":0,"alasan":"Supplier tutup"}')$$,
+  'P0001','Pengambilan sudah berubah. Muat ulang daftar.','Laporan ulang tidak menambah pemberitahuan');
+select is(hrd_pemberitahuan()->>'belum','0','Pengirim tidak menerima pemberitahuan untuk Purchasing');
 select throws_ok($$select pg_temp.lapor_ambil(2,'Sudah diambil',jsonb_build_object('lintang',20,'bujur',30,
   'foto_id',pg_temp.ambil_id(9)))$$,'P0001','Foto bukti belum diunggah.','Bukti harus milik pengirim dan sudah terunggah');
 select is(pg_temp.lapor_ambil(2,'Sudah diambil',jsonb_build_object('lintang',20,'bujur',30,'foto_id',pg_temp.ambil_id(10))),
@@ -64,6 +67,9 @@ select throws_ok($$select hrd_koreksi_ambil(jsonb_build_object('id',pg_temp.ambi
   '42501','AKSES_DITOLAK','Logistik tidak melakukan koreksi');
 
 select pg_temp.peran_ambil('purchasing');
+select is(hrd_pemberitahuan()->>'belum','2','Hanya dua laporan gagal yang dikirim ke Purchasing pembuat Faktur');
+select is(hrd_pemberitahuan()#>>'{pesan,0,alamat}',
+  '/central-kitchen/faktur-pembelian/?id='||pg_temp.ambil_id(4)::text,'Lonceng mengarah ke Faktur yang gagal diambil');
 select ok(hrd_boleh_baca_foto_logistik(pg_temp.uid_ambil('logistik')||'/'||pg_temp.ambil_id(8)||'.jpg'),
   'Purchasing pembuat Faktur dapat membuka foto bukti');
 select is(hrd_konfirmasi_ambil(jsonb_build_object('id',pg_temp.ambil_id(4),'keputusan','Terima')),

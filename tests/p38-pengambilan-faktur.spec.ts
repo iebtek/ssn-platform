@@ -137,20 +137,49 @@ test("P38 · Faktur ke Ambil barang, laporan gagal, dan konfirmasi Purchasing", 
     expect(respons.request().postDataJSON().data).not.toHaveProperty("pengambilan");
     await expect(ambil.getByText(tujuan,{exact:true})).toBeVisible();
 
-    // Sebelum P35 menyediakan halaman Ambil barang, tahap Logistik memakai RPC produksi
-    // melalui akun Logistik. Tahap buat Faktur dan konfirmasi berjalan lewat layar asli.
-    expect((await daftar()).daftar.find((item) => item.id === hasil.id))
-      .toMatchObject({ status:"Menunggu", antar_ke:tujuan,catatan:"Ambil di pintu samping" });
-    expect(await petugas.rpc("hrd_lapor_ambil", { id:hasil.id,hasil:"Tidak bisa diambil",alasan:"Barang belum siap",
-      keterangan:"Barang siap besok",lintang:0,bujur:0,konfirmasi_tanggal:true })).toBe("Menunggu konfirmasi");
+    const log = await browser.newPage({ ...info.project.use, storageState:storageUji(logistik) });
+    try {
+      await log.addInitScript(() => localStorage.setItem("ssn-theme","light"));
+      await log.goto("/head-office/ambil-barang/");
+      await log.getByRole("searchbox",{ name:"Cari faktur atau supplier" }).fill(hasil.nomor);
+      const tabel = log.getByRole("table",{ name:"Ambil barang", exact:true });
+      await expect(tabel.getByRole("columnheader").nth(1)).toHaveText("Status");
+      const barisAmbil = tabel.getByRole("row").filter({hasText:hasil.nomor});
+      await expect(barisAmbil.getByRole("cell",{ name:"Menunggu", exact:true })).toBeVisible();
+      await expect(barisAmbil.getByRole("cell",{ name:tujuan })).toBeVisible();
+      if (info.project.use.viewport?.width === 360) {
+        const status = await barisAmbil.getByText("Menunggu",{exact:true}).boundingBox();
+        const aksi = await barisAmbil.getByRole("cell").last().boundingBox();
+        expect(status!.x + status!.width).toBeLessThanOrEqual(aksi!.x + 1);
+      }
+      await gambar(log,info,"ambil");
+      await barisAmbil.getByRole("button",{ name:"Tidak bisa diambil "+hasil.nomor, exact:true }).click();
+      const laporan = log.getByRole("dialog",{name:"Tidak bisa diambil · "+hasil.nomor});
+      await laporan.getByRole("radio",{ name:"Barang belum siap", exact:true }).click();
+      await laporan.getByLabel("Keterangan").fill("Barang siap besok");
+      if (tanggalRute(jadwal) !== hariProduksi) await laporan.getByRole("checkbox").check();
+      const foto = { name:"bukti.png", mimeType:"image/png", buffer:Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNoWHAAAAOEAeE2qCkcAAAAAElFTkSuQmCC", "base64") };
+      await laporan.getByLabel("Foto bukti",{ exact:true }).setInputFiles(foto);
+      const kirimLaporan = laporan.getByRole("button",{ name:"Kirim laporan", exact:true });
+      await expect(kirimLaporan).toBeEnabled();
+      await gambar(laporan,info,"ambilTidak");
+      const [lapor] = await Promise.all([log.waitForResponse("**/rpc/hrd_lapor_ambil"),kirimLaporan.click()]);
+      expect(lapor.ok()).toBe(true);
+      await expect(barisAmbil.getByRole("cell",{ name:"Menunggu konfirmasi", exact:true })).toBeVisible();
+    } finally { await log.context().close(); }
 
-    await page.goto(faktur + "?id=" + hasil.id);
+    await page.getByRole("button",{ name:/^Pengumuman/ }).click();
+    await page.getByRole("link", { name:/Tidak bisa diambil.*Konfirmasi laporan/ }).click();
+    await expect(page).toHaveURL((url) => url.pathname === faktur && url.searchParams.get("id") === hasil.id);
     await ambil.getByRole("button",{ name:"Konfirmasi Tidak bisa diambil", exact:true }).click();
     const dialog = page.getByRole("dialog",{ name:"Konfirmasi · " + hasil.nomor });
     await expect(dialog.getByText(supplier,{ exact:true })).toBeVisible();
     await expect(dialog.getByText(nama,{ exact:true })).toBeVisible();
     await expect(dialog.getByText("Barang belum siap",{ exact:true })).toBeVisible();
     await expect(dialog.getByText("Barang siap besok",{ exact:true })).toBeVisible();
+    await dialog.getByRole("button",{ name:"Siapkan foto bukti", exact:true }).click();
+    await expect(dialog.getByRole("link",{ name:"Buka foto bukti", exact:true })).toBeVisible();
     await gambar(dialog,info,"fakturKonf");
     const tungguHasil = Promise.withResolvers<void>();
     await page.route(muatUlang, async (route) => { await tungguHasil.promise; await route.continue(); }, { times:1 });
@@ -161,5 +190,15 @@ test("P38 · Faktur ke Ambil barang, laporan gagal, dan konfirmasi Purchasing", 
     } finally { tungguHasil.resolve(); }
     await expect(ambil.getByText(tujuan,{exact:true})).toBeVisible();
     expect((await daftar()).daftar.find((item) => item.id === hasil.id)?.status).toBe("Dikecualikan");
+    if (process.env.P38_GAMBAR === "1" && info.project.name.startsWith("chromium")) {
+      const pengelola = await browser.newPage({ ...info.project.use,storageState:storageUji(owner) });
+      try {
+        await pengelola.addInitScript(() => localStorage.setItem("ssn-theme","light"));
+        await pengelola.goto("/head-office/ambil-barang/");
+        await pengelola.getByRole("searchbox",{ name:"Cari faktur atau supplier" }).fill(hasil.nomor);
+        await pengelola.getByRole("button",{ name:"Koreksi "+hasil.nomor,exact:true }).click();
+        await gambar(pengelola.getByRole("dialog",{ name:"Koreksi · "+hasil.nomor }),info,"ambilKoreksi");
+      } finally { await pengelola.context().close(); }
+    }
   } finally { await page.context().close(); }
 });

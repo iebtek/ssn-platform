@@ -82,6 +82,10 @@ begin
     keterangan=lapor.catatan,dilaporkan_oleh=auth.uid(),dilaporkan_pada=sekarang,
     di_luar_jadwal=beda_hari,foto=lapor.foto,lintang=lapor.lintang,bujur=lapor.bujur
   where a.faktur_id=faktur;
+  if status_baru='Menunggu konfirmasi' then
+    perform hrd.buat_pemberitahuan('Tidak bisa diambil', 'Konfirmasi laporan pengambilan pada Faktur.',
+      '/central-kitchen/faktur-pembelian/?id='||faktur::text, akun=>dokumen.dibuat_oleh);
+  end if;
   return status_baru;
 end $$;
 
