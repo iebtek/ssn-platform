@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { formatNumber, formatRupiah } from "@ssn/domain";
+import { formatNumber, formatRupiah, lewatSlaMaintenance } from "@ssn/domain";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { AksiBaris, type TindakanBaris } from "../../central-kitchen/_bersama/aksi-baris";
@@ -16,7 +16,6 @@ import { latarIsian } from "../../central-kitchen/_bersama/kartu-catatan";
 import { DaftarLaporan } from "./daftar";
 import { DetailMaintenance } from "./detail";
 import { daftarMaintenance, jamMaintenance, ubahMaintenance, verifikasiMaintenance, type Laporan } from "./data";
-import { lewatSlaMaintenance } from "../../../../../packages/domain/src/hrd/maintenance";
 import { StatusLaporan } from "./tampilan";
 
 type Keputusan = { jenis: "Sesuai" | "Belum sesuai" | "Koreksi"; ids: readonly string[]; revisi?: number };

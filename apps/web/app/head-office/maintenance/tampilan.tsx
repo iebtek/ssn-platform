@@ -7,7 +7,7 @@ import { Status } from "../../central-kitchen/_bersama/status";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { bukaFotoMaintenance, type FotoMaintenance } from "./data";
-import type { StatusMaintenance } from "../../../../../packages/domain/src/hrd/maintenance";
+import type { StatusMaintenance } from "@ssn/domain";
 
 const varian = {
   "Perlu validasi": "Menunggu", "Belum dikerjakan": "Belum dicatat", Ditangani: "Diproses",

@@ -9,6 +9,12 @@
 - `hrd_final_maintenance(bulan)` khusus Owner untuk bulan yang telah lewat, dengan snapshot yang tidak dihitung ulang. M5 belum membaca snapshot. Nilai awal tarif, pokok, dan pembulatan tersimpan di `hrd.param_maintenance`. Layar setelan nominal menyusul.
 - Pemicu pemberitahuan mengirim laporan baru ke Owner/Manager, tugas Valid dan pengembalian Belum sesuai ke Logistik. Tautan lonceng membuka detail berdasarkan ID laporan.
 
+## Revisi peninjau kedua
+
+- Koreksi **Belum selesai** mengosongkan keputusan, waktu, dan alasan verifikasi sebelumnya. Riwayat audit tetap tersedia. Simpan draf hanya meneruskan keputusan **Belum sesuai** agar alasan pengembalian tetap terlihat. Laporan yang dibuka kembali menjadi Ditangani dan hasil berikutnya perlu verifikasi baru.
+- Bulan SLA dihitung dalam WIB. Validasi memakai kunci bulan yang sama dengan Final sebelum mengunci laporan. Koreksi dan verifikasi memakai kunci baris yang juga diambil Final. Ketiganya mengecek snapshot bulan sesudah mengambil kunci dan menolak keputusan saat bulan sudah Final. Pengiriman hasil oleh Logistik tetap tersedia, dan verifikasi hasil itu ditolak jika bulan SLA sudah Final.
+- Form manual menolak nominal di luar rentang bilangan bulat database dan menampilkan **Nominal tidak valid.** pada isian. Server membedakan galat nominal dari catatan wajib. Impor tipe dan aturan Maintenance di layar lewat `@ssn/domain`.
+
 ## Tampilan
 
 Form mengikuti kartu isian CK dan catatan putih. Daftar memakai TabelCK, bilah filter, ikon aksi yang terdaftar, dan pagination bersama. Keputusan massal menggunakan centang P35. Kartu memakai KartuRingkasBertab, KartuRingkasHariIni, dan TabelKartuRingkas dengan Status eksplisit di HP. Batas aksi utama mengikuti BilahAksi. Nomor daftar berupa teks biasa dan detail dibuka lewat Aksi, mengikuti aturan daftar CK. Tidak ada antrean offline atau tombol Mulai.
@@ -28,4 +34,4 @@ Butir 0 memakai `kolomStatusHP` pada pemanggil yang membutuhkan kolom Status di 
 - Jika diperlukan layar pembekuan bulan dan riwayat bulan, masukkan ke brief payroll atau pengaturan berikutnya. P36 menyiapkan RPC dan snapshot saja.
 - Lintas bulan mengikuti PRD 10 Des. Penyelesaian terlambat masuk bulan jatuh tempo sebelum snapshot dikunci, dengan tunjangan Rp0. Implementasi lama mengelompokkan kasus terbawa dengan cara berbeda.
 - Alasan koreksi dan tarif dimasukkan secara manual sesuai PRD. Saat laporan dikoreksi menjadi Selesai tanpa jam pengerjaan, pokok ikut dihitung dan tunjangan Rp0.
-- Retensi mengikuti tanggal laporan. Untuk tugas yang masih terbuka setelah 60 hari, foto tidak lagi dapat dibaca. Jika bukti pengerjaan baru untuk kasus seperti ini perlu disimpan melampaui umur laporan, putuskan aturan retensinya sebelum memperpanjang akses.
+- Keputusan Owner yang dipertahankan pada revisi ini adalah maksimum tiga foto pengerjaan untuk semua putaran dan retensi 60 hari sejak laporan dibuat, termasuk tugas yang masih terbuka.

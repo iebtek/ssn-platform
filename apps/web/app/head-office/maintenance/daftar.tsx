@@ -6,10 +6,9 @@ import { Card } from "../../gaya/b/_ui/card";
 import { TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
-import { formatRupiah } from "@ssn/domain";
+import { formatRupiah, lewatSlaMaintenance } from "@ssn/domain";
 import { jamMaintenance, type Laporan } from "./data";
 import { StatusLaporan } from "./tampilan";
-import { lewatSlaMaintenance } from "../../../../../packages/domain/src/hrd/maintenance";
 import { Status } from "../../central-kitchen/_bersama/status";
 import type { PilihanBanyakTabel } from "../../central-kitchen/_bersama/tabel-pilihan";
 

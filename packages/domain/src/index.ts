@@ -9,3 +9,4 @@ export * from "#domain/penjualan";
 export * from "#domain/opname-jadwal";
 export * from "#domain/nota";
 export * from "#domain/karyawan-resign";
+export * from "#domain/hrd/maintenance";

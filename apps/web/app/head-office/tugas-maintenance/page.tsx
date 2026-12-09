@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { formatRupiah } from "@ssn/domain";
+import { bulanSlaMaintenance, formatRupiah, lewatSlaMaintenance, rekapMaintenance, selesaiMaintenance, tunjanganMaintenance } from "@ssn/domain";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { KartuRingkasHariIni } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 import { KartuRingkasBertab, AksiKartuRingkas, TabelKartuRingkas } from "../../central-kitchen/_bersama/kartu-ringkas-bertab";
@@ -14,7 +14,6 @@ import { DaftarLaporan } from "../maintenance/daftar";
 import { daftarMaintenance, jamMaintenance, type Laporan } from "../maintenance/data";
 import { StatusLaporan } from "../maintenance/tampilan";
 import { RincianTugas } from "./rincian";
-import { bulanSlaMaintenance, lewatSlaMaintenance, rekapMaintenance, selesaiMaintenance, tunjanganMaintenance } from "../../../../../packages/domain/src/hrd/maintenance";
 
 const bisaDikerjakan = (r: Laporan) => ["Belum dikerjakan", "Ditangani", "Belum sesuai", "Belum selesai"].includes(r.status);
 const namaBulan = new Intl.DateTimeFormat("id-ID", { month: "short", year: "numeric", timeZone: "Asia/Jakarta" });

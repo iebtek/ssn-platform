@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Input } from "@ssn/ui/components/input";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
-import { formatRupiah, parseNonNegativeNumber } from "@ssn/domain";
+import { formatRupiah, nominalMaintenance, parseNonNegativeNumber, pelaksanaMaintenance, tingkatMaintenance,
+  type PelaksanaMaintenance, type TingkatMaintenance } from "@ssn/domain";
 import { Card } from "../../gaya/b/_ui/card";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { KembaliInduk, PesanInduk } from "../../central-kitchen/_bersama/induk";
@@ -18,8 +19,6 @@ import { RiwayatStatus } from "../../central-kitchen/_bersama/status";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { FotoLaporan, StatusLaporan } from "./tampilan";
 import { detailMaintenance, jamMaintenance, ubahMaintenance, type Aturan, type Laporan } from "./data";
-import { nominalMaintenance, pelaksanaMaintenance, tingkatMaintenance,
-  type PelaksanaMaintenance, type TingkatMaintenance } from "../../../../../packages/domain/src/hrd/maintenance";
 
 const opsi = (values: readonly string[]) => values.map((value) => ({ label: value, value }));
 

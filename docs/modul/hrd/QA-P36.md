@@ -41,3 +41,12 @@ Pada HP, kolom Status mengikuti aturan bersama dan ditempatkan setelah Nomor. Ak
 ## Batas bukti
 
 Kamera HP fisik, pemasangan worker retensi pada lingkungan terpasang, login Google sungguhan, serta verifikasi Owner di Staging belum diuji. GPS dan Wallet di luar P36. Pemantau menjalankan CI setelah push.
+
+## Uji ulang setelah tinjauan kedua
+
+- SQL mengikuti laporan dari **Terverifikasi** ke koreksi **Belum selesai**, Simpan draf **Ditangani**, hasil baru **Perlu verifikasi**, lalu keputusan baru. Draf tidak membawa jam selesai atau persetujuan sebelumnya.
+- SQL tetap membuktikan koreksi audit sebelum Final. Sesudah Final, validasi pada batas hari WIB, koreksi, dan verifikasi mendapat pesan **Bulan … sudah dikunci.** tanpa mengubah status. Snapshot tetap sama.
+- SQL memeriksa nominal negatif, tidak terbaca, dan melewati batas integer. Kasus nominal valid tanpa catatan tetap diperiksa tersendiri. Playwright mengisi nominal melewati batas dengan catatan sudah terisi, memeriksa pesan dan tombol Simpan nonaktif, lalu mengoreksi nominal dan meneruskan alur.
+- Pembuatan database dari nol dan seluruh `supabase test db` lulus 2.209 asersi dari 57 berkas, termasuk 66 asersi Maintenance. Typecheck, lint, unit dan empat tes Node juga lulus. Lint masih mencatat dua peringatan lama pada `hrd-review.js`.
+- `scripts/ck/uji-bersamaan.mjs` lulus pada klon kosong. Dua Faktur bersamaan menghasilkan saldo 75 dari 70, dan pemeriksaan antrean Wallet menggunakan respons tiruan.
+- Build statis Webpack lulus. `p36-maintenance.spec.ts` lulus 6/6 di Chromium 360, Chromium 1280, dan WebKit 360, termasuk cek nominal di form.

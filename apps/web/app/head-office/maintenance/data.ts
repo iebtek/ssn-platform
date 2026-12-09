@@ -1,6 +1,6 @@
 import { db } from "@ssn/db";
 import type { Json } from "../../../../../packages/db/src/database.types.generated";
-import type { FaktaMaintenance, PelaksanaMaintenance, rekapMaintenance, StatusMaintenance, TarifMaintenance, TingkatMaintenance } from "../../../../../packages/domain/src/hrd/maintenance";
+import type { FaktaMaintenance, PelaksanaMaintenance, rekapMaintenance, StatusMaintenance, TarifMaintenance, TingkatMaintenance } from "@ssn/domain";
 import { kecilkanFoto } from "../../central-kitchen/stok-terbuang/kompres-foto";
 
 export type FotoMaintenance = { jalur: string; jenis: "laporan" | "pengerjaan" };
