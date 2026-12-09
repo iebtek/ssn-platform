@@ -93,11 +93,11 @@ language sql stable security definer set search_path='' as $$
 $$;
 revoke all on function public.hrd_m2_boleh_foto(text,boolean) from public,anon;
 grant execute on function public.hrd_m2_boleh_foto(text,boolean) to authenticated;
-create policy unggah_bukti_pengajuan on storage.objects for insert to authenticated with check (
+create policy hrd_unggah_bukti_pengajuan on storage.objects for insert to authenticated with check (
   bucket_id='hrd-bukti-pengajuan' and
   name ~ '^(ajuan|transfer)/[0-9a-f-]{36}/[0-9a-f-]{36}\.(jpg|png|webp)$' and public.hrd_m2_boleh_foto(name,true)
 );
-create policy baca_bukti_pengajuan on storage.objects for select to authenticated using (
+create policy hrd_baca_bukti_pengajuan on storage.objects for select to authenticated using (
   bucket_id='hrd-bukti-pengajuan' and public.hrd_m2_boleh_foto(name,false)
 );
 

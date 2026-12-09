@@ -52,6 +52,8 @@ select lives_ok($$select hrd_m2_ajukan(pg_temp.izin((date_trunc('month',pg_temp.
   || jsonb_build_object('sampai',(date_trunc('month',pg_temp.hari())+interval '3 months')::date))$$,'Kuota terpisah di akhir dan awal bulan');
 select is((select count(*) from jsonb_array_elements(hrd_m2_daftar('{}')) a where a->>'info'='Sakit ke-1 bulan ini'),3::bigint,'Nomor sakit dimulai lagi di setiap bulan');
 select ok(hrd_m2_boleh_foto(pg_temp.foto('crew'),false),'Pengaju membaca bukti sendiri');
+select is((select count(*) from storage.objects where bucket_id='hrd-bukti-pengajuan' and name=pg_temp.foto('crew')),
+  1::bigint,'Kebijakan Storage memperlihatkan bukti kepada pengaju');
 select throws_ok($$select hrd_m2_ajukan(pg_temp.kompensasi('p37-wakil'))$$,'P0001','Kompensasi hanya untuk SPV atau Wakil SPV.','Staff tidak bisa ajukan kompensasi');
 select throws_ok($$select hrd_m2_daftar('{"lingkup":"finance"}')$$,'42501','AKSES_DITOLAK','Crew ditolak dari daftar Finance');
 select pg_temp.login('tersembunyi');
@@ -63,6 +65,8 @@ select throws_ok($$select hrd_m2_ajukan(pg_temp.kompensasi('p37-crew'))$$,'42501
 select pg_temp.login('lain');
 select is(jsonb_array_length(hrd_m2_daftar('{}')),0,'Crew lain tidak bisa membaca pengajuan');
 select ok(not hrd_m2_boleh_foto(pg_temp.foto('crew'),false),'Crew lain tidak bisa menandatangani tautan bukti');
+select is((select count(*) from storage.objects where bucket_id='hrd-bukti-pengajuan' and name=pg_temp.foto('crew')),
+  0::bigint,'Kebijakan Storage menyembunyikan bukti dari Crew lain');
 select pg_temp.login('spv');
 select throws_ok($$select hrd_m2_ajukan(pg_temp.kompensasi('p37-lain'))$$,'P0001','Pilih karyawan lain dari outlet yang sama.','Outlet lain ditolak');
 insert into id_uji select 'kompensasi',(r->>'id')::uuid,r->>'nomor' from jsonb_array_elements(hrd_m2_ajukan(pg_temp.kompensasi('p37-crew'))) r;

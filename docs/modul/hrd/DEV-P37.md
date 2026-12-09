@@ -4,6 +4,7 @@
 - Migrasi 20261210001000 menambah tabel pengajuan M2, bukti, kompensasi, riwayat dan pengaturan. Data Karyawan tetap memakai tabelnya sendiri. RPC memakai identitas sesi dan waktu server. Kunci transaksi menjaga kuota per karyawan dan menolak kompensasi ganda per orang/tanggal. Nomor memakai penghitung terpisah per jenis dan tanggal WIB.
 - Satu pengajuan izin mencakup maksimal 31 hari kalender termasuk tanggal awal dan akhir. Server memeriksa batas sebelum membuat baris.
 - Bukti kesehatan memakai bucket privat. Pengaju, HRD, dan Owner dapat membuka tautan bertanda waktu. Manager dapat memverifikasi berdasarkan data teks. Bukti transfer dapat dibaca Finance, HRD, Owner, dan pengaju.
+- Kebijakan `storage.objects` untuk bukti P37 memakai awalan `hrd_`. `uji-bersamaan.mjs` menyaring kebijakan aplikasi itu dari salinan skema awal, lalu membuatnya kembali lewat migrasi setelah fungsi `hrd_m2_boleh_foto(text, boolean)` tersedia. Nama lama tanpa awalan membuat CI `48421327264` gagal saat mengimpor salinan skema.
 - M4/M5 dapat membaca hasil dari tabel pengajuan dan kompensasi setelah kontrak konsumennya disepakati. Retensi tiga bulan dihitung setelah M5 menyediakan penutupan periode.
 
 ## Perlu keputusan Owner

@@ -23,6 +23,12 @@ Semua bukti memakai data fiktif di jalur lokal 2. Pola layar mengacu pada bagian
 
 Putaran revisi lulus lint, typecheck, build, dan 676 tes unit dengan 4 dilewati. Suite SQL dari skema bersih lulus 2.206 pemeriksaan dalam 57 berkas. Chromium 360 lulus 27 tes, terdiri dari 18 tes Wallet P37/P14c-3/P14c-5 dan 9 tes alur pembayaran P14c-1. Pengujian memakai Wallet tiruan.
 
+## Perbaikan CI 48421327264
+
+- `uji-bersamaan.mjs` mereproduksi galat fungsi foto P37 saat database sumber masih memakai nama kebijakan awal. Setelah database QA lokal dibangun ulang dari nol dengan awalan `hrd_`, skrip yang sama lulus. Saldo dua Faktur bersamaan berubah dari 70 menjadi 75. Uji antrean Wallet tiruan lulus untuk klaim tunggal, respons putus tanpa pencatatan ganda, dan batas pengulangan 429/500.
+- `supabase test db` lulus 2.208 pemeriksaan dalam 57 berkas. Dua asersi baru membaca `storage.objects` langsung untuk membuktikan bahwa pengaju melihat bukti sendiri dan Crew lain tidak melihatnya.
+- `uji-fixture.mjs` melaporkan 44 kasus stok dan 80 kasus database lulus, masing-masing dengan 2 dilewati. Lint, typecheck, unit, dan build juga lulus.
+
 ## Pemeriksaan
 
 - `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan build jalur 2 lulus. Tes unit 676 lulus, 4 dilewati. Lint melaporkan dua peringatan pada skrip mockup lama.
