@@ -32,3 +32,16 @@ Pada build statis dan konfigurasi browser yang sama setelah migrasi, keenam peng
 - Inisialisasi ulang database kosong menerapkan migrasi sampai `20261209003100`. Seluruh SQL lulus 2.059/2.059 dari 51 berkas. Tes `undangan`, P14a, dan P14c-1 mencakup akses katalog dan harga bagi peran yang diizinkan, termasuk Finance baca saja, serta penolakan bagi peran di luar CK.
 - Typecheck, lint, unit, dan ekspor statis Webpack lulus. Supabase jalur 1 dimatikan.
 - Suite penuh CI setelah perubahan dan kinerja di Safari iPhone fisik belum diverifikasi.
+
+## Tindak lanjut CI 48294556054
+
+Dua alur yang gagal di CI, P7k dan P9t, lulus 4/4 pada WebKit 360 lokal sebelum perubahan lanjutan. Pengukuran lima kali memakai fixture 500 Faktur dan 500 saldo fiktif. Pembacaan saldo dibatasi pada ID yang dipakai oleh form. Kueri daftar Faktur memakai proyeksi dan urutan aplikasi.
+
+| Kueri | Median sebelum | Median sesudah |
+| --- | ---: | ---: |
+| Daftar Faktur, 500 baris dengan kolom terlindungi, katalog sama | 397,006 ms | 6,914 ms |
+| Saldo harga modal yang dibaca form Bahan Baku | 240,624 ms, semua bahan | 1,790 ms, satu bahan |
+
+Pembanding daftar Faktur tanpa kolom terlindungi berada di 1,304–1,481 ms. Rencana sesudah menunjukkan cek izin sebagai `InitPlan`. Perbaikan Bahan Baku mengurangi data jaringan yang diminta dari satu halaman saldo menjadi paling banyak satu saldo, dan mengambil harga satuan hanya untuk bahan yang diedit.
+
+Regresi sesudah perbaikan lanjutan lulus 15/15 di Chromium 360, Chromium 1280, dan WebKit 360. Cakupan meliputi P7k, P9t, P14x, akses harga dan nama lama P3. P7k juga memeriksa batas pembacaan harga satuan dan saldo pada permintaan jaringan. Typecheck, lint, unit, ekspor statis, serta seluruh SQL dari database kosong (2.059/2.059) lulus. Supabase jalur 1 dimatikan. Hasil CI penuh setelah push belum teruji.

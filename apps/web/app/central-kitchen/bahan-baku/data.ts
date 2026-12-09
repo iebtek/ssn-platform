@@ -1,5 +1,5 @@
 import { db, pesanGalatCK } from "@ssn/db";
-import { bahanCK, izinHarga, kategoriCK, satuanDasarCK, satuanCK, semua } from "../_bersama/master-ck";
+import { bahanCK, izinHarga, kategoriCK, satuanDasarCK } from "../_bersama/master-ck";
 
 async function bahanDenganTanda() {
   const hasil = [];
@@ -21,15 +21,15 @@ export async function daftarBahan() {
   return { rows, tandaTersedia, kategori: kategori.filter((k) => k.jenis === "bahan") };
 }
 
-export async function hargaBahan() {
+export async function hargaBahan(id?: string) {
   const [harga, satuan, saldo] = await Promise.all([
-    izinHarga(), satuanCK(),
-    semua((a, b) => db().from("ck_stok_saldo").select("item_id,harga_modal")
-      .eq("jenis_item", "bahan").order("item_id").range(a, b)).catch((e: unknown) => {
-        throw new Error(pesanGalatCK(e instanceof Error ? e : { message: "Gagal memuat data." }));
-      }),
+    izinHarga(),
+    id ? db().from("ck_bahan_satuan").select("satuan,harga_beli").eq("bahan_id", id) : null,
+    id ? db().from("ck_stok_saldo").select("harga_modal").eq("jenis_item", "bahan").eq("item_id", id).maybeSingle() : null,
   ]);
-  return { harga, satuan, saldo };
+  const error = satuan?.error ?? saldo?.error;
+  if (error) throw new Error(pesanGalatCK(error));
+  return { harga, satuan: satuan?.data ?? [], modal: saldo?.data?.harga_modal };
 }
 
 function gabung(bahan: (Awaited<ReturnType<typeof bahanCK>>[number] & { bisa_dijual?: boolean })[], satuan: Awaited<ReturnType<typeof satuanDasarCK>>) {
@@ -48,12 +48,11 @@ function gabung(bahan: (Awaited<ReturnType<typeof bahanCK>>[number] & { bisa_dij
 }
 
 export function isiHargaBahan(bahan: Bahan, data: Awaited<ReturnType<typeof hargaBahan>>) {
-  const satuan = data.satuan.filter((s) => s.bahan_id === bahan.id);
   return {
     ...bahan,
-    modal: data.saldo.find((s) => s.item_id === bahan.id)?.harga_modal,
+    modal: data.modal,
     satuan: bahan.satuan.map((s) => {
-      const harga = satuan.find((u) => u.satuan === s.nama)?.harga_beli;
+      const harga = data.satuan.find((u) => u.satuan === s.nama)?.harga_beli;
       return { ...s, harga: data.harga && harga != null ? String(harga) : "" };
     }),
   };

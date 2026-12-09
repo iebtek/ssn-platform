@@ -13,3 +13,10 @@ CI main 48266102488 memakai dua worker untuk 1.318 tes. Load satu menit saat mul
 Run main hijau 48271240564 memakai tiga shard WebKit pada runner hosted. Shard 3/3 menjalankan 145 skenario dengan dua worker dan melaporkan 143 lulus dalam 8,2 menit. Commit, infrastruktur, dan pembagian suite berbeda dari run laptop, jadi perbandingan ini tidak mengisolasi efek beban.
 
 Setelan dan batas tes dipertahankan. Jika suite masih menyentuh 45 menit setelah migrasi, PM dapat membandingkan run pada laptop dengan satu suite aktif dan profil WebKit pada runner terpisah dengan cakupan yang sama. Ukur durasi per profil, retry, dan tes yang belum berjalan sebelum memilih setelan worker baru.
+
+## Tindak lanjut CI 48294556054
+
+Suite laptop selesai dalam 44,2 menit dengan 1.235 lulus, dua lulus saat retry, dan tiga kegagalan akhir. P7k gagal menemukan kategori saat form edit dimuat pada WebKit 360 dan Chromium 1280. P9t WebKit 360 berhenti sebelum tombol Buat dokumen aktif. Kedua alur lulus ulang 4/4 di WebKit lokal sebelum perbaikan lanjutan. Pengukuran jalur data menemukan biaya yang dapat dihapus, tetapi akar tiap timeout CI masih belum terbukti.
+
+- Form Bahan Baku sebelumnya menunggu katalog harga satuan dan saldo semua bahan. Sekarang buat bahan hanya meminta izin harga, sedangkan ubah bahan meminta satuan dan harga modal untuk ID yang dibuka. Cache dibedakan per ID, dengan hak akses dan pesan galat tetap diperiksa. P7k membuktikan kedua permintaan edit memakai ID yang sama dan mempertahankan cek kategori.
+- Daftar Faktur mengeksekusi cek izin berulang pada total, ringkasan, dan selisih. Migrasi `20261209003200_ck_daftar_faktur_izin_sekali.sql` memakai subkueri tanpa korelasi, mengikuti perbaikan katalog. Daftar peran yang melihat total dan rincian cek harga tetap sama.
