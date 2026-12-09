@@ -26,3 +26,28 @@ Tes unit memakai respons tiruan. Lihat [QA BUG-15](QA-BUG15.md). Unduhan gambar 
 ## 6. Cek harga Faktur
 
 Tiga profil lulus untuk skenario tanda nota dan barang luar PO, termasuk cek warna latar token peringatan, dua nominal dalam teks tebal, label normal, ikon, dan hitungan sesudah perubahan harga.
+
+## Bukti layar aplikasi
+
+| Daftar | HP 360 awal | HP 360 digeser | Laptop 1280 |
+| --- | --- | --- | --- |
+| Broadcast | [Awal](qa-screenshot/p32/broadcast-360-awal.png) | [Digeser](qa-screenshot/p32/broadcast-360-geser.png) | [Laptop](qa-screenshot/p32/broadcast-1280-awal.png) |
+| Dokumen | [Awal](qa-screenshot/p32/dokumen-360-awal.png) | [Digeser](qa-screenshot/p32/dokumen-360-geser.png) | [Laptop](qa-screenshot/p32/dokumen-1280-awal.png) |
+| Kelola kategori | [Awal](qa-screenshot/p32/kategori-360-awal.png) | [Digeser](qa-screenshot/p32/kategori-360-geser.png) | [Laptop](qa-screenshot/p32/kategori-1280-awal.png) |
+| Data Karyawan | [Awal](qa-screenshot/p32/data-karyawan-360-awal.png) | [Digeser](qa-screenshot/p32/data-karyawan-360-geser.png) | [Laptop](qa-screenshot/p32/data-karyawan-1280-awal.png) |
+| Panduan Outlet | [Awal](qa-screenshot/p32/panduan-360-awal.png) | [Digeser](qa-screenshot/p32/panduan-360-geser.png) | [Laptop](qa-screenshot/p32/panduan-1280-awal.png) |
+| Pengumuman Outlet | [Awal](qa-screenshot/p32/pengumuman-360-awal.png) | [Digeser](qa-screenshot/p32/pengumuman-360-geser.png) | [Laptop](qa-screenshot/p32/pengumuman-1280-awal.png) |
+
+- Tooltip galat kategori [HP](qa-screenshot/p32/kategori-360-tooltip.png) dan [laptop](qa-screenshot/p32/kategori-1280-tooltip.png).
+- Hasil sinkron campuran [HP](qa-screenshot/p32/hasil-sinkron-360.png) dan [laptop](qa-screenshot/p32/hasil-sinkron-1280.png).
+- Cek harga [HP](qa-screenshot/p32/cek-harga-360.png) dan [laptop](qa-screenshot/p32/cek-harga-1280.png).
+
+Seluruh contoh memakai data fiktif. Komponen tabel asli memakai lebar isi, sehingga nama panjang di HP menyisakan lebih sedikit ruang untuk Status daripada beberapa baris mockup. Ketuk judul panjang untuk melihat teks utuh. Di laptop semua kolom contoh muat dalam satu tampilan, sehingga tidak ada keadaan geser terpisah.
+
+## Batas uji
+
+Tangkapan memakai browser lokal, termasuk WebKit untuk tes. HP asli, login Google, dan sinkron Google nyata belum diuji. Sinkron parsial memakai panggilan RPC terpisah. Putus sambungan antar-panggilan belum diuji. Uji SOP Outlet di Staging menunggu pemasangan Edge Function melalui main.
+
+## Putaran akhir lokal
+
+Typecheck, lint, unit, dan build lulus. Playwright lulus 78/78 di Chromium 360/1280 dan WebKit 360, satu worker. Cakupannya P32, P30, P29, P24, P21b, P15b, dan P14z2. Tes P15b memakai Edge dengan mode contoh. Asersi lama yang melarang gulir tabel Panduan diganti dengan cek gulir hanya pada wadah tabel dan lebar halaman tetap 360 px. Tes Google tiruan lulus 13/13 dan tes SQL parsial lulus 4/4. Peninjau kedua memeriksa ulang perbaikan tanpa menemukan penghalang baru.

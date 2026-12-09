@@ -29,3 +29,7 @@ Lihat [DEV BUG-15](DEV-BUG15.md). Respons gambar yang gagal tetap di daftar gala
 ## 6. Cek harga Faktur
 
 Kotak selisih Total nota dan Total bayar mengikuti acuan Finance: latar peringatan, warna teks peringatan, ikon tetap, dan hanya kedua nominal yang tebal. Syarat kemunculan dan hitungan tetap memakai alur Cek harga semula.
+
+## Peninjauan kedua
+
+Peninjau memeriksa diff dan menemukan rekonsiliasi hasil parsial perlu melihat semua ID dari Drive. Perbaikan mempertahankan dokumen yang gagal dikonversi sekaligus menandai file yang benar-benar hilang. Karakter kontrol kini ditolak sebelum memeriksa pengalihan. Judul panjang pada enam daftar dapat diketuk untuk membuka tooltip yang sama. Rincian lengkap beberapa dokumen gagal tersedia di respons Edge. Kelola kategori tetap memakai batas pesan tersimpan 240 karakter, sedangkan popup hanya menampilkan nama kategori.
