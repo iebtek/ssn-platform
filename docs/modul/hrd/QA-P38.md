@@ -21,3 +21,7 @@ Tindak lanjut peninjau kedua menambah cek SQL untuk pengecualian yang dibuat set
 ## 5. Ambil barang
 
 19 cek SQL lulus untuk daftar per peran, Draf tersembunyi, status lewat tanggal, konfirmasi beda tanggal, bukti foto/lokasi, koreksi, dan konfirmasi Purchasing. Browser dan tangkapan menunggu halaman P35.
+
+## 7. Hapus Request jemput barang
+
+Chromium 360 dan 1280 menjalankan `area.spec.ts` dan `gaya.spec.ts` dengan 18 lulus. Dua kasus alamat aplikasi lama kosong dilewati karena build pembanding memakai alamat contoh. Tes memeriksa kartu Dashboard, pencarian menu, akses per peran, dan navigasi tiga workspace.

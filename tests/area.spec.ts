@@ -6,9 +6,9 @@ import { sesiUji, storageUji } from "./local-auth.mjs";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 const roles = {
-  Owner: ["HRD", "Absensi HRD", "Logistik & Maintenance", "Finance", "Inventory"],
-  Manager: ["HRD", "Absensi HRD", "Logistik & Maintenance", "Finance", "Inventory"],
-  Inventory: ["Inventory"],
+  Owner: ["HRD", "Absensi HRD", "Logistik & Maintenance", "Finance"],
+  Manager: ["HRD", "Absensi HRD", "Logistik & Maintenance", "Finance"],
+  Inventory: [],
   HRD: ["HRD", "Absensi HRD"],
   Logistik: ["Logistik & Maintenance"],
 };

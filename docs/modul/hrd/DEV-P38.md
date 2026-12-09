@@ -29,3 +29,7 @@ Komponen form dan dialog mengikuti kartu Faktur dan dialog konfirmasi yang ada. 
 Daftar menggunakan TabelCK dan pola filter Broadcast. Faktur beku di kiri, Status di kolom kedua dan tindakan di kanan. Barang menampilkan dua nama dan membuka daftar lengkap lewat “+N lainnya”. Dialog laporan mengikuti pola popup CK dan memakai kompresi serta GPS CheckPoint. GPS disimpan tanpa penilaian radius. Koreksi Owner/Manager disimpan terpisah dari hasil laporan. Pembatalan manual masih dapat dikoreksi selama Faktur aktif.
 
 Folder berisi komponen layar, menunggu rute dan akses workspace P35.
+
+## 7. Hapus Request jemput barang
+
+Grup Inventory dan satu-satunya tautan lama di Head Office dihapus. Hak workspace serta menu Central Kitchen bagi Inventory tetap sama. Daftar area per peran dan pencarian menu punya tes yang diperbarui.

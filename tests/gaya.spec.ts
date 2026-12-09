@@ -119,10 +119,10 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
   await switchWorkspace("Head Office");
   await expect(page.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
   await inspect();
-  await expect(page.locator("main").getByRole("link", { name: "Request jemput barang" })).toHaveAttribute(
-    "target",
-    "_blank",
-  );
+  await expect(page.locator("main").getByRole("link", { name: "Request jemput barang" })).toHaveCount(0);
+  const jemput = await searchMenu("Request jemput barang");
+  await expect(jemput.getByText("Menu tidak ditemukan.")).toBeVisible();
+  await page.keyboard.press("Escape");
   await switchWorkspace("Central Kitchen");
   const dialog = await searchMenu("Inventori Stok");
   await dialog.getByRole("option", { name: "Inventori Stok" }).click();

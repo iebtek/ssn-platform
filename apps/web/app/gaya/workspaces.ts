@@ -38,7 +38,6 @@ export const headOffice: Workspace = {
       legacy: true,
     },
     { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Pengaturan Wallet"] },
-    { name: "Inventory", children: ["Request jemput barang"], legacy: true },
   ],
 };
 export const workspaces = [outlet, centralKitchen, headOffice];
@@ -90,7 +89,7 @@ export function areaPeran(peran?: Peran, teamOutlet = false): Workspace[] {
   const team = pengelola || teamOutlet || String(peran) === "crew" ? outlet : { ...outlet, groups: [{ name: "Data diri" }] };
   if (!peran || String(peran) === "crew") return [team];
   const semua = peran === "owner" || peran === "manager";
-  const grup: Partial<Record<Peran, string>> = { hrd: "HRD", logistik: "Logistik & Maintenance", inventory: "Inventory", purchasing: "Inventory", finance: "Finance" };
+  const grup: Partial<Record<Peran, string>> = { hrd: "HRD", logistik: "Logistik & Maintenance", finance: "Finance" };
   const groups = semua ? [...headOffice.groups] : headOffice.groups.filter((g) => g.name === grup[peran] || (peran === "hrd" && g.name === "Absensi HRD"));
   if (peran === "hrd") groups.push(headOffice.groups.find((g) => g.name === "Komunikasi")!);
   if (peran === "purchasing") groups.push({ name: "Finance", children: ["Laporan Pembayaran"] });
