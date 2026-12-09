@@ -56,6 +56,15 @@ Aktivasi oleh PM setelah digabung mengikuti pola cron Dokumen. Pasang fungsi Edg
 
 - Pasang dan uji jadwal penghapusan pada lingkungan target sesuai wewenang PM.
 
+## Tinjauan PM
+
+- CheckPoint menyimpan jam server dan jam HP secara terpisah. Online dengan selisih hingga lima menit dinilai memakai jam server. Offline atau selisih di atas lima menit masuk Perlu dicek dengan jam HP sebagai perkiraan. Jika jam HP melewati waktu penerimaan, perkiraan dibatasi di jam server agar slot rute berikutnya tetap tersedia. Jam HP asli terlihat di Detail. Kolom Offline menunjukkan sumber dan selisih waktu. Tanggal Tidak jalan tetap Tidak dihitung.
+- Antrean dipertahankan saat jam perangkat mundur. Server menentukan usia catatan. Penolakan aturan tetap tersimpan bersama pesannya. Logistik dapat mengubah keterangan untuk mengirim ulang UUID dan foto yang sama, atau memilih Buang dari antrean. Pengiriman ulang dari antrean ditandai Offline. Catatan kedaluwarsa tidak bisa diterima server.
+- Tanggal ambil yang dipilih Purchasing minimal hari ini WIB. Bila jadwal draf kedaluwarsa atau rutenya batal menjelang Final, Faktur tetap masuk Diterima dan pengambilan berstatus Perlu atur ulang. Hanya Purchasing pembuat Faktur dapat mengganti tanggal dari kartu Pengambilan barang. Penggantian tanggal tidak menulis ulang Faktur.
+- `public.ck_simpan_faktur(jsonb)` adalah pembungkus yang memanggil `ck.simpan_faktur_pembelian(jsonb)` lalu menangani pengambilan dalam transaksi yang sama. Migrasi CK berikutnya harus mengubah fungsi internal itu dan mempertahankan pembungkus publik. Jangan menimpa `public.ck_simpan_faktur`.
+
 ## Perlu keputusan Owner
 
-- Isi titik GPS dan radius operasional sebelum uji HP di lapangan. Nilai saat ini fiktif. Belum ada keputusan bisnis tambahan.
+- Konfirmasi keputusan PM bahwa CheckPoint offline atau selisih jam lebih dari 5 menit masuk Perlu dicek. Urutan Tiba tetap mengikuti perkiraan waktu kejadian sehingga catatan yang terlambat terkirim bisa menggeser batas urutan tiba lain. Owner dapat memeriksa catatan itu di Laporan.
+- Tanggal Tidak jalan tetap Tidak dihitung sesuai keputusan Owner.
+- Isi titik GPS dan radius operasional sebelum uji HP di lapangan. Nilai saat ini fiktif.

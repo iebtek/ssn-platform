@@ -74,3 +74,16 @@ Temuan browser awal dan perbaikannya tercatat di DEV. IndexedDB WebKit menerima 
 | Detail, koreksi dan sampling | [HP](qa-screenshot/p38/cpDetail-360.png) | [Laptop](qa-screenshot/p38/cpDetail-1280.png) |
 
 Kamera, GPS, jam HP dan pemutusan jaringan memakai simulasi browser. HP fisik dan aktivasi retensi pada lingkungan target belum diuji.
+
+## Revisi peninjau kedua
+
+Reset tanpa seed dan seluruh 2.256 cek SQL lulus. Typecheck, lint, unit, build, dan `scripts/ck/uji-bersamaan.mjs` lulus. Lint masih memuat dua peringatan pada skrip mockup lama. Playwright lulus 39 skenario di Chromium 360, Chromium 1280, dan WebKit 360. Cakupan mencakup CheckPoint, Laporan, Atur rute, Faktur–Ambil barang, `p4-pembelian`, `alur-pembelian`, `p14a-peran-purchasing`, dan `p14z3-satuan-faktur`.
+
+- SQL memeriksa Offline berstatus Perlu dicek walaupun jam HP sebelum batas. Selisih tepat lima menit memakai jam server, selisih enam menit perlu dicek, dan jam HP yang maju sehari tidak mengambil slot besok. Catatan pada hari Tidak jalan tetap Tidak dihitung.
+- SQL memeriksa penolakan tanggal yang sudah lewat di WIB dan Final oleh Inventory saat rute draf dibatalkan. Browser memeriksa status Diterima, pesan Perlu atur ulang, penjadwalan baru oleh Purchasing, dan nomor Faktur yang sama di detail. Pada uji awal, asersi nomor sempat memilih teks dari daftar yang tersembunyi. Asersi kini membaca isian Nomor dokumen pada detail.
+- Browser memundurkan jam setelah catatan masuk antrean, menerima penolakan aturan, menampilkan sebabnya, dan mengirim ulang UUID yang sama setelah keterangan diperbaiki. Laporan menampilkan penanda, filter Offline, dan jam server serta jam HP di Detail.
+
+| Bukti revisi | HP 360 | Laptop 1280 |
+|---|---|---|
+| Filter dan kolom Offline | [HP, tabel digeser ke kolom Offline](qa-screenshot/p38/cpOffline-360.png) | [Laptop](qa-screenshot/p38/cpOffline-1280.png) |
+| Detail dengan kedua jam | [HP](qa-screenshot/p38/cpDetailOffline-360.png) | [Laptop](qa-screenshot/p38/cpDetailOffline-1280.png) |
