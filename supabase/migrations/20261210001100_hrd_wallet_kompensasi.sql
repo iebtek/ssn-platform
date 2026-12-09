@@ -136,6 +136,7 @@ begin
     update hrd.wallet_kompensasi set status='gagal',perlu_cocok=cocok,klaim=null,
       galat=case kode when 'kategori_hilang' then 'Kategori Beban Karyawan tidak ada di Wallet.'
         when 'kategori_ambigu' then 'Ada lebih dari satu kategori induk Beban Karyawan di Wallet.'
+        when 'hierarki_kategori' then 'Wallet tidak memberi informasi induk kategori Beban Karyawan.'
         when 'tidak_pasti' then 'Catatan belum terkonfirmasi di Wallet. Coba lagi untuk memeriksa.'
         else 'Wallet belum bisa mencatat kompensasi.' end where id=q.id;
   end if;

@@ -37,6 +37,7 @@ const rentang = 2 * menit;
 const maxHalaman = 5;
 const benarObjek = (data: unknown): data is Pembungkus => !!data && typeof data === "object" && !Array.isArray(data);
 const teks = (data: unknown): data is string => typeof data === "string" && data.length > 0;
+const namaKategori = (item: Pembungkus) => teks(item.customName) ? item.customName : item.name;
 
 class MasalahWallet extends Error {
   readonly status?: number;
@@ -95,7 +96,7 @@ function daftarNama(items: Pembungkus[], kategori: boolean) {
   const daftar = new Map<string, Pilihan>();
   for (const item of items) {
     if (item.archived === true || (kategori && item.enabled === false)) continue;
-    const nama = kategori && teks(item.customName) ? item.customName : item.name;
+    const nama = kategori ? namaKategori(item) : item.name;
     if (!teks(nama) || !teks(item.id)) throw new MasalahWallet();
     daftar.set(item.id, { id: item.id, nama });
   }
@@ -173,8 +174,16 @@ export async function kerjakanWallet(
     if (bayar.kompensasi) {
       const daftar = await bacaDaftar((q) => panggil("categories", q), "categories");
       if (daftar.sinkron) return hasil({ hasil: "ulang" });
-      const induk = daftarNama(daftar.hasil.filter((item) => item.parentId == null), true)
-        .filter(({ nama }) => nama.trim().toLowerCase() === "beban karyawan");
+      const kandidat = daftar.hasil.filter((item) => {
+        const nama = namaKategori(item);
+        return item.archived !== true && item.enabled !== false && teks(nama) && nama.trim().toLowerCase() === "beban karyawan";
+      });
+      // OpenAPI menghilangkan parentId untuk kategori dasar. customCategory=false menegaskan tipe itu.
+      if (kandidat.some(({ parentId, customCategory }) => parentId !== null && !teks(parentId)
+        && !(parentId === undefined && customCategory === false))) {
+        return hasil({ hasil: "gagal", kode: "hierarki_kategori" });
+      }
+      const induk = daftarNama(kandidat.filter((item) => item.customCategory !== true && item.parentId == null), true);
       if (induk.length > 1) return hasil({ hasil: "gagal", kode: "kategori_ambigu" });
       kategori = induk[0]?.id ?? null;
     } else if (kategori) {

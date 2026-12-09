@@ -7,8 +7,8 @@ const bayar = {
   waktu:"2026-12-10T08:00:00Z",catatan:"Kompensasi HRD · KP-20261210-001",cocokkan:false,boleh_post:true,
 } satisfies NonNullable<Klaim["bayar"]>;
 const tugas = { klaim:"klaim-uji",generasi:"generasi-uji",token:["wallet","uji"].join("-"),bayar };
-const induk = { id:"induk-uji",name:"Beban Karyawan",parentId:null };
-const anak = { id:"anak-uji",name:"Beban Karyawan",parentId:"induk-uji" };
+const induk = { id:"induk-uji",name:"Beban Karyawan",customName:true,customCategory:false };
+const anak = { id:"anak-uji",name:"Beban Karyawan",customCategory:true,parentId:"induk-uji" };
 const kuota = async () => true;
 
 test("P37 Wallet memakai kategori induk dan mencocokkan kiriman putus tanpa POST kedua",async ({},info) => {
@@ -58,6 +58,17 @@ test("P37 Wallet menahan ketika kategori induk hilang atau kiriman lama belum te
     await expect(kerjakanWallet(tugas,mock.alamat,kuota,jaringan)).resolves.toMatchObject({ hasil:"gagal",kode:"kategori_hilang" });
     await expect(kerjakanWallet({ ...tugas,bayar:{ ...bayar,cocokkan:true,boleh_post:false } },mock.alamat,kuota,jaringan))
       .resolves.toMatchObject({ hasil:"gagal",kode:"tidak_pasti",cocokkan:true });
+    expect(mock.kiriman).toHaveLength(0);
+  } finally { await mock.tutup(); }
+});
+
+test("P37 Wallet menolak nama yang cocok tanpa penanda hierarki kategori",async ({},info) => {
+  test.skip(info.project.name !== "chromium-360","uji HTTP cukup sekali");
+  const mock = await walletTiruan();
+  const jaringan: typeof fetch = async (input,init) => String(input).includes("/categories?")
+    ? Response.json({ categories:[{ id:"tanpa-hierarki",name:"Beban Karyawan" },induk] }) : fetch(input,init);
+  try {
+    await expect(kerjakanWallet(tugas,mock.alamat,kuota,jaringan)).resolves.toEqual({ hasil:"gagal",kode:"hierarki_kategori" });
     expect(mock.kiriman).toHaveLength(0);
   } finally { await mock.tutup(); }
 });

@@ -10,6 +10,7 @@
 
 - PRD §3 dan T1 mengizinkan Manager memverifikasi, sedangkan §9 menyebut baca saja. Implementasi mengikuti keputusan T1, membatasi akses foto kesehatan pada peran yang disebut §2.
 - Nominal awal Rp40.000 mengikuti nilai cadangan sistem lama. Nilai Sheet saat peralihan belum diimpor. Tenggat Banding menunggu jadwal periode, jadi kosong sebagai nilai awal.
+- Tanggal Sakit dan Izin pribadi di masa depan tetap dapat diajukan sesuai keputusan Owner. Batas baru hanya menghitung panjang rentang dalam satu pengajuan.
 - Selama data hadir M4 belum tersedia, pengaju menjadi penerima default. Owner/HRD bisa memilih pengganti dari outlet yang sama sebelum setuju.
 - Daftar Finance mengikuti menu P35 sehingga Owner dan Manager punya akses baca. Tandai Sudah TF dan Coba lagi tetap khusus Finance sesuai matriks aksi PRD.
 
@@ -18,6 +19,8 @@
 Pengaturan Wallet memakai pemetaan 01–05. Aktifkan satu akun berbeda untuk masing-masing outlet. RPC pengaturan menyimpan pemetaan dan pengaturan supplier dalam transaksi yang sama. Opsi akun outlet dikecualikan dari Bayar supplier. Kompensasi masuk antrean setelah bukti TF dan perubahan status tersimpan.
 
 Pekerja memakai kunci, batas permintaan, dan koneksi Wallet Finance yang sudah ada. Pengeluaran kompensasi memakai kategori induk Beban Karyawan dari daftar kategori. Setelah timeout atau klaim kedaluwarsa, pekerja mencocokkan akun, jumlah, waktu, dan nomor pengajuan. Satu hasil cocok diakui sebagai catatan yang sudah tersimpan. Hasil kosong dari seluruh halaman yang berhasil dibaca mengizinkan POST selama masih ada jatah, seperti supplier (`upaya < 4`). Pencocokan gagal, ambigu, atau masih sinkron menghentikan POST. Coba lagi mengembalikan jatah dan mempertahankan akun pada kiriman tak pasti. [Dokumentasi API Wallet](https://rest.budgetbakers.com/wallet/reference)
+
+OpenAPI Wallet v2.1.1 mendefinisikan `parentId` sebagai ID induk yang hanya dikirim untuk kategori kustom. Pada `GET /v1/api/categories`, `customCategory: false` menandai kategori sistem dan `true` menandai subkategori kustom. Pemilih memeriksa kategori aktif bernama Beban Karyawan. Respons tanpa `parentId` hanya diterima bila `customCategory` tegas bernilai `false`. Kandidat tanpa informasi hierarki menghasilkan pesan galat di detail Kompensasi. Kontrak diuji lewat respons tiruan. [OpenAPI Wallet, skema Category](https://rest.budgetbakers.com/wallet/openapi)
 
 ## Integrasi P35
 

@@ -11,6 +11,18 @@ Semua bukti memakai data fiktif di jalur lokal 2. Pola layar mengacu pada bagian
 | Pemberitahuan dalam aplikasi | SQL memeriksa pengajuan baru kepada tiga peran pemeriksa, putusan dan transfer kepada pengaju, serta penolakan panggilan fungsi internal oleh klien. Alur browser mengirim izin, membuka Verifikasi dari lonceng HRD, menolak izin, lalu membuka dan menandai kabar hasil dibaca dari lonceng Crew. |
 | Data M4/M5 | Pengajuan tersimpan di aplikasi. Tidak ada operasi tulis Sheet. Pembacaan oleh M4/M5 dan retensi setelah tutup periode belum teruji. Panel absen dan cek jadwal mengikuti batas brief. |
 
+## Tinjauan kedua
+
+| Kasus | Bukti regresi |
+|---|---|
+| POST timeout sebelum Wallet menyimpan | Wallet tiruan tidak menyimpan POST pertama. Saat pencocokan gagal, jumlah POST tetap satu. Sesudah pencocokan berhasil dengan hasil kosong, percobaan berikutnya menyimpan tepat satu pengeluaran. SQL memeriksa bahwa Coba lagi mempertahankan pencocokan dan memulihkan jatah POST. |
+| Wallet menyimpan sebelum respons putus | Wallet tiruan mengembalikan catatan yang sama lewat pencocokan, dengan satu POST dan satu pengeluaran. |
+| Edge berhenti setelah mengambil klaim | SQL memajukan waktu kedaluwarsa klaim lalu memeriksa bahwa pekerja baru memperoleh klaim dengan pencocokan dan jatah POST. Respons terlambat dari pekerja lama tidak membebaskan klaim baru. |
+| Rentang tanggal | RPC menerima 31 hari termasuk kedua tanggal dan menolak 32 hari serta rentang hingga 2099 dengan pesan yang sama. |
+| Hierarki kategori | Wallet tiruan memakai bentuk OpenAPI tanpa `parentId` untuk `customCategory: false`. Kategori dengan nama sama tanpa penanda hierarki membuat pencatatan gagal sebelum POST. Subkategori saja tetap menghasilkan kategori induk hilang. |
+
+Putaran revisi lulus lint, typecheck, build, dan 676 tes unit dengan 4 dilewati. Suite SQL dari skema bersih lulus 2.206 pemeriksaan dalam 57 berkas. Chromium 360 lulus 27 tes, terdiri dari 18 tes Wallet P37/P14c-3/P14c-5 dan 9 tes alur pembayaran P14c-1. Pengujian memakai Wallet tiruan.
+
 ## Pemeriksaan
 
 - `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan build jalur 2 lulus. Tes unit 676 lulus, 4 dilewati. Lint melaporkan dua peringatan pada skrip mockup lama.
