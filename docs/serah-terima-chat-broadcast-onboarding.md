@@ -79,3 +79,6 @@ Acuan: `docs/brief/P15b-hrd-broadcast-dokumen-onboarding.md`, `docs/modul/hrd/re
 - Pertanyaan terbuka ke Owner: 1 A gabung begitu CI hijau / 1 B coba pratinjau dulu.
 - C#1 tetap bertanda chat Broadcast di `agents.json` sampai P22b digabung dan CI `main` hijau.
 - Saat lanjut: pasang lagi pemantau CI (`tunggu-ci.sh`) dan pemeriksa CronCreate 30 menit, karena keduanya hanya hidup di sesi.
+
+## Catatan 9 Des (PM#1)
+Revisi uji Owner 9 Des untuk area P24 (dialog Sumber dokumen/Atur dokumen, kop SPK, pembaruan karyawan lama) **dipegang PM#1** atas keputusan Owner. Rincian: `docs/brief/kebutuhan-uji-9des.md` bagian B. PM#2 jangan membuka brief baru di area itu.
