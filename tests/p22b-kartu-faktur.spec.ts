@@ -1,3 +1,4 @@
+import { periksaTabelKartuHP } from "./p35-tabel-kartu";
 import { buktiKartu, cekTabelKartu } from "./p22c-bukti";
 import { expect, test, type Locator } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
@@ -46,6 +47,7 @@ test("Ringkasan Faktur memakai tabel, aksi dan catatan yang sama", async ({ page
   await expect(tautanCatatan).toHaveCSS("white-space", "nowrap");
   expect(await tautanCatatan.evaluate((el) => el.getBoundingClientRect().left -
     el.parentElement!.getBoundingClientRect().left)).toBeGreaterThan(1);
+  await periksaTabelKartuHP(page, kartu.getByRole("table", { name: "PO belum difakturkan" }), "faktur-po", true);
   await buktiKartu(page, kartu, "faktur-po");
   await bukti("faktur-buka");
   const posisiBilah = () => kartu.getByRole("tabpanel").getByRole("img").boundingBox();
@@ -68,28 +70,28 @@ test("Ringkasan Faktur memakai tabel, aksi dan catatan yang sama", async ({ page
   await expect(kartu.getByText("harga atau jumlah nota beda", { exact: true })).toHaveCSS("font-size", fontPO);
   expect(Math.abs(posisiCek!.x - posisiPO!.x)).toBeLessThanOrEqual(1);
   const panel = kartu.getByRole("tabpanel");
-  const rincian = panel.getByRole(page.viewportSize()!.width === 1280 ? "table" : "list");
+  const rincian = panel.getByRole("table");
   await expect(rincian.getByText("4 hari", { exact: true }).locator("svg.lucide-triangle-alert")).toBeVisible();
   await expect(rincian.getByText("hari ini", { exact: true }).locator("svg.lucide-clock")).toBeVisible();
   if (page.viewportSize()!.width === 1280) {
     expect(barisPO).toEqual([40]);
     expect(await tinggiBaris()).toEqual([barisPO[0], barisPO[0]]);
     await cekTabelKartu(rincian);
-    await expect(panel.getByTitle(beda, { exact: true })).toHaveText(beda);
+    await expect(rincian.getByTitle(beda, { exact: true })).toHaveText(beda);
     expect(Math.abs(posisiCek!.y - posisiPO!.y)).toBeLessThanOrEqual(1);
     const subjudul = await kartu.getByText("harga atau jumlah nota beda", { exact: true }).boundingBox();
     expect(subjudul!.x + subjudul!.width).toBeLessThanOrEqual(posisiCek!.x);
   }
   if (page.viewportSize()!.width === 360) {
     expect((await aksi.boundingBox())!.height).toBeGreaterThanOrEqual(36);
-    const teks = kartu.getByRole("listitem").filter({ hasText: nomor }).getByText(beda, { exact: false });
+    const teks = rincian.getByRole("row").filter({ hasText: nomor }).getByTitle(beda, { exact: true });
     await expect(teks).toBeVisible();
     expect(await teks.evaluate((el) => {
       const gaya = getComputedStyle(el);
-      return el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight &&
-        el.clientHeight > Number.parseFloat(gaya.lineHeight) && gaya.textOverflow !== "ellipsis";
+      return gaya.whiteSpace === "nowrap" && gaya.textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth;
     })).toBe(true);
   }
+  await periksaTabelKartuHP(page, rincian, "faktur-cek");
   await buktiKartu(page, kartu, "faktur-cek");
   await bukti("faktur-cek");
   if (page.viewportSize()!.width === 1280) {

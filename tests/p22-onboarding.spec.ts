@@ -1,3 +1,4 @@
+import { periksaTabelKartuHP } from "./p35-tabel-kartu";
 import { buktiKartu, cekTabelKartu } from "./p22c-bukti";
 import { expect, test, type Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
@@ -122,6 +123,7 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
       await cekTabelKartu(kartu.getByRole("tabpanel").getByRole("table"));
     };
     if (page.viewportSize()!.width === 1280) await cekTinggiBaris();
+    await periksaTabelKartuHP(page, kartu.getByRole("tabpanel").getByRole("table"), "onboarding", true);
     await buktiKartu(page, kartu, "hrd-onboarding");
     await gambar("hrd-onboarding");
     await bandingP22(page, info, "a-kartu-onb");
@@ -138,6 +140,7 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
       expect(Math.abs(subjudul!.y - judul!.y)).toBeLessThan(4);
       await cekTinggiBaris();
     }
+    await periksaTabelKartuHP(page, kartu.getByRole("tabpanel").getByRole("table"), "pengganti", true);
     await buktiKartu(page, kartu, "hrd-pengganti");
     await gambar("hrd-pengganti");
     await bandingP22(page, info, "a-kartu-ganti");

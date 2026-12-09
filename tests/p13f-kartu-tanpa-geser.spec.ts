@@ -138,8 +138,7 @@ for (const layar of halaman) {
         await expect(kartu.getByRole("img")).toBeVisible();
         if (jumlahBacaKatalog) expect(jumlahBacaKatalog()).toBe(1);
         if (terbuka) {
-          const isi = page.viewportSize()!.width === 360
-            ? kartu.getByRole("listitem") : kartu.getByRole("table").locator("tbody tr");
+          const isi = kartu.getByRole("table").locator("tbody tr");
           await expect(isi).toHaveCount(contoh.length);
         }
         const setelah = await atas(tabel);

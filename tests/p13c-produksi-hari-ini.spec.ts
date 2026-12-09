@@ -1,3 +1,4 @@
+import { periksaTabelKartuHP } from "./p35-tabel-kartu";
 import { buktiKartu, cekTabelKartu } from "./p22c-bukti";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
@@ -90,13 +91,13 @@ test("P13c · kartu terlipat, aksi masak/packing, dan sisa rujuk Log yang tepat"
   await expect(lipat).toHaveAttribute("aria-expanded", "true");
   await expect(kartu.getByRole("button", { name: "Catat hasil masak · Saus Sambal", exact: true })).toBeVisible();
   await expect(kartu.getByRole("button", { name: /Lihat LP-.*Dimsum Ayam/ })).toBeVisible();
-  const sisa = kartu.getByRole("region", { name: "Belum dikemas dari hari sebelumnya" });
-  const rincianSisa = viewport!.width === 1280 ? sisa.getByRole("table") : kartu.getByRole("list", { name: "Belum dikemas dari hari sebelumnya" });
+  const sisa = kartu.getByRole("region", { name: "Belum dikemas dari hari sebelumnya", exact: true }).getByRole("table").filter({ visible: true });
+  const rincianSisa = sisa;
   const umurSisa = rincianSisa.getByText("1 hari", { exact: true });
   await expect(umurSisa).toHaveClass(/\bbg-warning\b/);
   await expect(umurSisa.locator("svg.lucide-clock")).toBeVisible();
   if (viewport!.width === 1280) {
-    const tabelSisa = sisa.getByRole("table");
+    const tabelSisa = sisa;
     await expect(tabelSisa.getByRole("columnheader", { name: "Batch", exact: true })).toBeVisible();
     const bakso = tabelSisa.getByRole("row").filter({ hasText: "Bakso Ayam" });
     await expect(bakso.getByRole("cell", { name: "2.400 g" })).toBeVisible();
@@ -104,8 +105,10 @@ test("P13c · kartu terlipat, aksi masak/packing, dan sisa rujuk Log yang tepat"
     await cekTabelKartu(tabelSisa);
     await cekTabelKartu(kartu.getByRole("table", { name: "Produksi hari ini" }));
   } else {
-    await expect(kartu.getByRole("list", { name: "Belum dikemas dari hari sebelumnya" }).getByText(/sisa 2.400 g/)).toBeVisible();
+    await expect(sisa.getByRole("cell", { name: "2.400 g", exact: true })).toBeVisible();
   }
+  await periksaTabelKartuHP(page, kartu.getByRole("table", { name: "Produksi hari ini", exact: true }), "produksi", true);
+  await periksaTabelKartuHP(page, sisa, "belum-dikemas");
   await buktiKartu(page, kartu, "produksi-buka");
   await kartu.getByRole("button", { name: "Tambah packing · Wonton Udang", exact: true }).click();
   await expect(page.getByRole("heading", { name: /Packing ke-2 · Wonton Udang/ })).toBeVisible();

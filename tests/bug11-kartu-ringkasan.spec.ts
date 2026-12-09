@@ -103,7 +103,7 @@ for (const menu of layar) {
             await expect(kartu.getByText("100%", { exact: true })).toBeVisible();
             const panah = kartu.getByRole("button", { name: "Buka atau tutup Opname hari ini" });
             await panah.click();
-            await expect(kartu.getByRole(viewport!.width === 360 ? "listitem" : "row").filter({ hasText: "Bawang Uji" })).toBeVisible();
+            await expect(kartu.getByRole("row").filter({ hasText: "Bawang Uji" })).toBeVisible();
           }
         } else {
           periksaStabil(sebelum, sesudah);
