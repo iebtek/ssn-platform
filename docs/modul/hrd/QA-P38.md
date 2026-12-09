@@ -11,3 +11,5 @@ Tes `packages/domain/src/logistik.test.ts` mencakup urutan kedatangan, batas jam
 ## 3. CheckPoint
 
 20 cek SQL lokal lulus, mencakup peran, foto wajib, GPS bermasalah, penyebab telat, kedatangan offline yang menggeser urutan, catatan tanpa keterangan di luar jadwal, batas 72 jam, pengiriman berulang, dan persetujuan atomik. Pengujian kamera/GPS HP asli dan pengiriman dari ponsel offline belum dilakukan. Browser dan tangkapan menunggu rute P35.
+
+Tindak lanjut peninjau kedua menambah cek SQL untuk pengecualian yang dibuat setelah CheckPoint tercatat. Kasus koneksi kembali di tengah pengiriman dan pemilihan dua foto cepat masih perlu tes browser setelah halaman tersedia.

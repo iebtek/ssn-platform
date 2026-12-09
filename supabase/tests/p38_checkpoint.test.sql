@@ -67,5 +67,9 @@ select is((select hrd.status_checkpoint(c) from hrd.log_checkpoint c where c.id=
   'Tepat','Persetujuan pemberhentian luar jadwal dihitung tepat');
 select ok((select jam_server>jam_hp from hrd.log_checkpoint c where c.id=md5('p38-cp-4')::uuid),
   'Jam server dan jam offline disimpan terpisah');
+insert into hrd.rute_pengecualian(tanggal,jenis)
+select c.tanggal,'Tidak jalan' from hrd.log_checkpoint c where c.id=md5('p38-cp-4')::uuid;
+select is((select hrd.status_checkpoint(c) from hrd.log_checkpoint c where c.id=md5('p38-cp-4')::uuid),
+  'Tidak dihitung','Pengecualian baru juga berlaku untuk CheckPoint yang sudah tercatat');
 select * from finish();
 rollback;

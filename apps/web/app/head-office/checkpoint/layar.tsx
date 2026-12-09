@@ -79,8 +79,18 @@ export default function LayarCheckPoint() {
   const [galat,setGalat] = useState("");
   const [sibuk,setSibuk] = useState(false);
   const [jam,setJam] = useState(0);
+  const [versiAntrean,setVersiAntrean] = useState(0);
   const mengirim = useRef(false);
+  const ulangDiminta = useRef(false);
   const segarkan = useEffectEvent(hasil.segarkan);
+
+  const akhiriKirim = useCallback(() => {
+    mengirim.current=false;
+    if (ulangDiminta.current) {
+      ulangDiminta.current=false;
+      if (navigator.onLine) setVersiAntrean((versi) => versi+1);
+    }
+  },[]);
 
   const kirim = useCallback(async (milik: string, catatan: CatatanAntrean, offline: boolean) => {
     await unggahBuktiLogistik(milik,catatan.id,catatan.foto);
@@ -91,7 +101,8 @@ export default function LayarCheckPoint() {
   },[]);
 
   const ulangAntrean = useCallback(async (milik: string) => {
-    if (!milik || mengirim.current) return false;
+    if (!milik) return false;
+    if (mengirim.current) { ulangDiminta.current=true; return false; }
     mengirim.current=true;
     try {
       const daftar = await bacaAntrean(milik);
@@ -111,8 +122,8 @@ export default function LayarCheckPoint() {
       ].filter(Boolean).join(" "));
       return terkirim > 0;
     } catch { setGalat("Antrean di perangkat belum bisa dibuka."); return false; }
-    finally { mengirim.current=false; }
-  },[kirim]);
+    finally { akhiriKirim(); }
+  },[akhiriKirim,kirim]);
 
   useEffect(() => {
     let aktif=true;
@@ -140,7 +151,7 @@ export default function LayarCheckPoint() {
       if (akun) void ulangAntrean(akun).then((terkirim) => { if (aktif && terkirim) segarkan(); });
     },0);
     return () => { aktif = false; window.clearTimeout(timer); };
-  },[akun,terhubung,ulangAntrean]);
+  },[akun,terhubung,ulangAntrean,versiAntrean]);
 
   if (!data) return hasil.galat ? <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa /> : <GarisMemuat />;
   const sudahBerangkat = data.catatan.some(({jenis}) => jenis === "Berangkat");
@@ -184,7 +195,7 @@ export default function LayarCheckPoint() {
     finally {
       try { setAntrean(await bacaAntrean(akun)); }
       catch { setGalat("Antrean di perangkat belum bisa dibuka."); }
-      mengirim.current=false; setSibuk(false);
+      akhiriKirim(); setSibuk(false);
     }
   }
 
@@ -207,7 +218,7 @@ export default function LayarCheckPoint() {
               mengirim.current=true;
               try { await hapusAntrean(akun,item.id); setAntrean(await bacaAntrean(akun)); }
               catch { setGalat("Catatan antrean belum bisa dihapus."); }
-              finally { mengirim.current=false; }
+              finally { akhiriKirim(); }
             }}>Buang dari antrean</TombolAksi>
           </li>;
         })}

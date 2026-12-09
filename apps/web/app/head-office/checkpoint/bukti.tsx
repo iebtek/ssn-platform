@@ -1,6 +1,7 @@
 "use client";
 
 import { Camera, MapPin } from "lucide-react";
+import { useRef } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { db } from "@ssn/db";
 import { kecilkanFoto } from "../../central-kitchen/stok-terbuang/kompres-foto";
@@ -23,6 +24,7 @@ export function BuktiLogistik({ label, foto, aturFoto, gps, aturGps, galat, sibu
   label: string; foto: Blob | null; aturFoto: (nilai: Blob | null) => void; gps: GPSLogistik;
   aturGps: (nilai: GPSLogistik) => void; galat: (nilai: string) => void; sibuk: boolean;
 }) {
+  const pilihanFoto = useRef(0);
   return <>
     <label className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-card p-4 text-sm">
       <Camera aria-hidden className="size-5" />{foto ? "Foto siap dikirim. Ganti foto" : label}
@@ -30,9 +32,12 @@ export function BuktiLogistik({ label, foto, aturFoto, gps, aturGps, galat, sibu
         onChange={async (e) => {
           const file=e.currentTarget.files?.[0];
           if (!file) return;
+          const pilihan = ++pilihanFoto.current;
           aturFoto(null);
-          try { aturFoto(await kecilkanFoto(file)); galat(""); }
-          catch (masalah) { galat(pesanLogistik(masalah)); }
+          try {
+            const kecil = await kecilkanFoto(file);
+            if (pilihan === pilihanFoto.current) { aturFoto(kecil); galat(""); }
+          } catch (masalah) { if (pilihan === pilihanFoto.current) galat(pesanLogistik(masalah)); }
         }} />
     </label>
     <div className="flex flex-wrap items-center gap-2">

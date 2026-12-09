@@ -13,3 +13,7 @@ Menu memakai dua TabelCK, mengikuti daftar kategori Dokumen dan aksi baris CK. H
 Rute hari ini, form foto/GPS, dan bilah aksi memakai komponen aplikasi. Server menyimpan jam penerimaan dan memeriksa jarak, alasan lokasi, keterlambatan, serta umur catatan. Jam perangkat disimpan terpisah untuk catatan offline. UUID pengiriman dan kunci tanggal/jenis/tujuan mencegah duplikasi. Kedatangan offline diurutkan ulang menurut waktu kejadian. Foto dikompres di perangkat dan dibuka melalui akses Storage yang dibatasi per peran.
 
 Antrean foto dan isian disimpan per akun di IndexedDB. Pengiriman otomatis berjalan saat halaman terbuka kembali atau perangkat tersambung saat halaman aktif. Penggunaan offline dimulai dari halaman yang sudah memuat rute. Pengiriman saat aplikasi ditutup dan membuka halaman dari awal tanpa jaringan belum dicakup.
+
+### Tindak lanjut peninjau kedua
+
+Koneksi yang kembali selama pengiriman berjalan menjadwalkan satu percobaan lagi setelah pengiriman sebelumnya berakhir. Pilihan foto terakhir memenangkan hasil kompresi. Pengecualian rute terkini dipakai untuk menentukan status, dengan jam pencatatan asli tetap tersimpan.
