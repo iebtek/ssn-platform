@@ -41,6 +41,7 @@ export type KartuRingkasHariIniProps = {
   catatanKosong?: ReactNode;
   children?: ReactNode;
   diam?: boolean;
+  selaluTerbuka?: boolean;
   kepalaSeragamHP?: boolean;
   acuanKeteranganHP?: readonly string[];
   keteranganBolehTurun?: boolean;
@@ -84,15 +85,15 @@ export function useDataKartuTerakhir<T>(simpanan: WeakMap<Akses, T>, data: T | n
 }
 
 export function KartuRingkasHariIni({
-  kunci, judul, ikon, keterangan, segarkan, nilai, formatNilai = formatNumber, total, satuan, segmen, tambahanLegenda, aksi, catatanKosong, children, diam, kepalaSeragamHP, acuanKeteranganHP, keteranganBolehTurun, memuat, aksiKhususLaptop,
+  kunci, judul, ikon, keterangan, segarkan, nilai, formatNilai = formatNumber, total, satuan, segmen, tambahanLegenda, aksi, catatanKosong, children, diam, selaluTerbuka, kepalaSeragamHP, acuanKeteranganHP, keteranganBolehTurun, memuat, aksiKhususLaptop,
 }: KartuRingkasHariIniProps) {
   const acuan = useContext(AcuanKepalaKartu);
   const [pilihan, setPilihan] = useState<{ simpan: string; buka: boolean }>();
   const id = useId();
   const simpan = "ssn:kartu-ringkas:" + kunci;
-  const bisaLipat = !diam && (!!children || !!memuat);
+  const bisaLipat = !diam && !selaluTerbuka && (!!children || !!memuat);
   // Kondisi JSX false berarti tempat panah tersedia, meski rincian sedang kosong.
-  const adaTempatLipat = bisaLipat || children != null;
+  const adaTempatLipat = !selaluTerbuka && (bisaLipat || children != null);
   const catatanKepala = !bisaLipat && catatanKosong;
   const tersimpan = useSyncExternalStore(tanpaLangganan, () => {
     try {
@@ -207,6 +208,7 @@ export function KartuRingkasHariIni({
             (!bisaLipat ? " invisible" : "")}>
           <ChevronDown className={"size-[18px] transition-transform motion-reduce:transition-none" + (buka ? " rotate-180" : "")} />
         </Button>}
+        {selaluTerbuka && <div className="col-span-full row-start-3 lg:row-start-2">{children}</div>}
         {bisaLipat && <div id={id} hidden={!buka} className="col-span-full row-start-3 lg:row-start-2">{buka && (memuat ? <KerangkaIsi /> : children)}</div>}
         {aksi && <div className={"col-span-2 row-start-4 [&_button]:w-full lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:[&_button]:w-auto" + (aksiKhususLaptop ? " hidden lg:block" : "")}>{memuat ? <span aria-hidden="true"
           className={bayang + " h-9! rounded-md lg:h-8! lg:w-32"} /> : aksi}</div>}

@@ -7,7 +7,7 @@ import { Input } from "../../gaya/b/_ui/input";
 import { DialogHapus } from "./dialog-konfirmasi";
 import { formatNumber } from "@ssn/domain";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
-import { ArrowLeft, CircleCheck, CircleAlert } from "lucide-react";
+import { ArrowLeft, CircleCheck, CircleAlert, Clock } from "lucide-react";
 import { GalatMuat, useMuatDaftar } from "./muat";
 import { AksiBaris } from "./aksi-baris";
 import { kartuIsian, latarIsian } from "./kartu-catatan";
@@ -89,10 +89,10 @@ export function StatusInduk({ nilai, onUbah }: { nilai?: Status; onUbah?: (aktif
     </div>
   );
 }
-export function KembaliInduk({ judul, kembali }: { judul: string; kembali: () => void }) {
+export function KembaliInduk({ judul, href, kembali }: { judul: string; href?: string; kembali: () => void }) {
   return (
     <a
-      href={judul === "Supplier" ? "/central-kitchen/supplier/" : "/central-kitchen/bahan-baku/"}
+      href={href ?? (judul === "Supplier" ? "/central-kitchen/supplier/" : "/central-kitchen/bahan-baku/")}
       className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       onClick={(e) => {
         e.preventDefault();
@@ -104,12 +104,12 @@ export function KembaliInduk({ judul, kembali }: { judul: string; kembali: () =>
     </a>
   );
 }
-export function PesanInduk({ children, gagal }: { children: ReactNode; gagal?: boolean }) {
+export function PesanInduk({ children, gagal, menunggu }: { children: ReactNode; gagal?: boolean; menunggu?: boolean }) {
   const kotak = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (gagal) kotak.current?.scrollIntoView({ block: "nearest" });
   }, [gagal, children]);
-  const Ikon = gagal ? CircleAlert : CircleCheck;
+  const Ikon = gagal ? CircleAlert : menunggu ? Clock : CircleCheck;
   return (
     <div
       ref={kotak}
@@ -118,7 +118,7 @@ export function PesanInduk({ children, gagal }: { children: ReactNode; gagal?: b
         "flex items-center gap-2 rounded-lg p-3 text-sm " +
         (gagal
           ? "bg-destructive/10 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]"
-          : "bg-success text-success-foreground")
+          : menunggu ? "bg-warning text-warning-foreground" : "bg-success text-success-foreground")
       }
     >
       <Ikon aria-hidden="true" className="size-4 shrink-0" />

@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Ellipsis, Eye, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@ssn/ui/components/dropdown-menu";
 import { Input } from "@ssn/ui/components/input";
 import { useAkses } from "../../masuk/sesi";
+import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
+import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { KartuBarangHP } from "../../central-kitchen/_bersama/kartu-barang-hp";
 import { Status } from "../../central-kitchen/_bersama/status";
@@ -58,13 +59,14 @@ export default function DataKaryawan() {
   const lokasi = (id: string) => namaOutlet(daftar?.outlet.find((l) => l.id === id));
   const kolom = ["ID", "Nama", "Outlet", "Jabatan", "Status", "Peran", "Akun", "Onboarding"];
   const aksi = (jenis: "karyawan" | "pengajuan", id: string, nama: string) =>
-    <Button data-hrd-aksi type="button" variant="ghost" size="icon-sm"
-      aria-label={(jenis === "pengajuan" ? "Periksa pengajuan " : "Lihat detail ") + nama}
-      onClick={() => setPilih({ jenis, id })}><Eye aria-hidden /></Button>;
+    <div data-hrd-aksi><AksiBaris nama={nama} jumlahMaks={1} tindakan={[{
+      nama: jenis === "pengajuan" ? "Periksa pengajuan" : "Lihat detail", ikon: ikonAksi.lihat,
+      jalankan: () => setPilih({ jenis, id }),
+    }]} /></div>;
   const karyawan = (daftar?.karyawan ?? []).map((k) => {
     const status = statusKaryawan(k.tanggal_keluar);
     const onboarding = k.onboarding_jumlah == null ? "—"
-      : (k.onboarding_selesai ? "Selesai" : "Berjalan") + " · " + k.onboarding_jumlah + "/7";
+      : (k.onboarding_selesai ? "Selesai" : "Berjalan") + " · " + k.onboarding_jumlah + "/" + (k.onboarding_total ?? 7);
     return { id: k.id, nama: k.nama_lengkap, outlet: lokasi(k.outlet_id), jabatan: k.jabatan, status, akun: k.akun, jenis: "Karyawan",
       sel: [<span data-hrd-hanya-tabel key="id">{k.id}</span>,
         <Nama key="nama" nama={k.nama_lengkap} ringkas={[k.id, lokasi(k.outlet_id), k.jabatan].join(" · ")} />,
@@ -99,17 +101,11 @@ export default function DataKaryawan() {
         <InfoHP key="akun" label="Akun" nilai={<Status nilai={status} />} />,
         <InfoHP key="onboarding" label="Onboarding" nilai="—" />,
       ],
-      aksi: <DropdownMenu>
-        <DropdownMenuTrigger asChild><Button data-hrd-aksi type="button" variant="ghost" size="icon-sm" aria-label={"Kelola " + u.alamat}>
-          <Ellipsis aria-hidden />
-        </Button></DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => setKelola({ aksi: "Ganti peran", row: u })}>Ganti peran</DropdownMenuItem>
-          <DropdownMenuItem variant={u.aktif ? "destructive" : "default"} onSelect={() => setKelola({ aksi: u.aktif ? "Cabut" : "Aktifkan", row: u })}>
-            {u.aktif ? "Cabut" : "Aktifkan"}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>,
+      aksi: <div data-hrd-aksi><AksiBaris nama={u.alamat} jumlahMaks={2} tindakan={[
+        { nama: "Ganti peran", ikon: ikonAksi.ubah, jalankan: () => setKelola({ aksi: "Ganti peran", row: u }) },
+        { nama: u.aktif ? "Cabut" : "Aktifkan", ikon: u.aktif ? ikonAksi.void : ikonAksi.setujui,
+          jalankan: () => setKelola({ aksi: u.aktif ? "Cabut" : "Aktifkan", row: u }) },
+      ]} /></div>,
     };
   });
   const opsi: Record<KolomFilter, string[]> = {

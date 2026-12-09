@@ -1,5 +1,7 @@
 "use client";
 
+import { KembaliInduk } from "../../central-kitchen/_bersama/induk";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -19,8 +21,9 @@ const status = (p: Panduan) => p.dikonfirmasi ? "Sudah konfirmasi" : p.perlu_kon
 
 function Baca({ panduan, segarkan }: { panduan: Panduan; segarkan: () => void }) {
   const [akhir, aturAkhir] = useState(false), [sibuk, aturSibuk] = useState(false), [galat, aturGalat] = useState("");
+  const router = useRouter();
   return <section className={formHalaman}>
-    <Link className="w-fit underline" href="/outlet/panduan/">Kembali ke Panduan</Link>
+    <KembaliInduk judul="Panduan" href="/outlet/panduan/" kembali={() => router.push("/outlet/panduan/")} />
     <header><h1 className={judulHalaman}>{panduan.judul}</h1>
       <p className="text-muted-foreground">{panduan.kategori} · diperbarui {waktu(panduan.diperbarui)}</p></header>
     {panduan.catatan_perubahan && <div className="rounded-lg bg-warning p-3 text-warning-foreground">

@@ -28,7 +28,8 @@ function DataDiriCrew() {
   if (hasil.galat) return <GalatMuat galat="Data diri belum bisa dimuat." coba={hasil.segarkan} />;
   if (!hasil.data) return <GarisMemuat />;
   if (!data) return <p>Data diri belum tersedia.</p>;
-  const status = hasil.data.status?.jenis === "perubahan" ? hasil.data.status : undefined;
+  const pengajuan = hasil.data.status;
+  const status = pengajuan?.jenis === "perubahan" && (pengajuan.status === "Menunggu" || pengajuan.status === "Ditolak") ? pengajuan : undefined;
   const lokasi = namaOutlet({ id: data.outlet_id, nama: data.outlet });
   if (edit) return <FormPengajuan jenis="perubahan" outlet={[]} awal={data as Isi} kembali={() => setEdit(false)}
     selesai={() => { setEdit(false); hasil.segarkan(); }} />;
@@ -37,7 +38,14 @@ function DataDiriCrew() {
       <h1 className="text-2xl font-semibold tracking-tight">Data diri</h1>
       <p className="text-sm text-muted-foreground">ID {data.id} · {data.jabatan} · {lokasi}{data.tanggal_tercatat ? " · bergabung " + formatTanggal(data.tanggal_tercatat) : ""}</p>
     </header>
-    {status && <PesanInduk>Pengajuan perubahan · <Status nilai={status.status} /> {status.catatan}</PesanInduk>}
+    {status?.status === "Menunggu" && <PesanInduk menunggu><div className="space-y-1">
+      <p>Pengajuan perubahan · <Status nilai="Menunggu" /></p>
+      <p>HRD sedang memeriksa perubahan data Anda.</p>
+    </div></PesanInduk>}
+    {status?.status === "Ditolak" && <PesanInduk gagal><div className="space-y-1">
+      <p>Pengajuan perubahan · <Status nilai="Ditolak" /></p>
+      <p>Alasan: {status.catatan}</p>
+    </div></PesanInduk>}
     <div className="grid gap-4 lg:grid-cols-2">
       <Bagian judul="Data diri"><Nilai daftar={["nama_lengkap","nama_panggilan",...diri]} data={{ ...data, ...data.rahasia }} /></Bagian>
       <Bagian judul="Rekening"><Nilai daftar={rekening} data={{ ...data, ...data.rahasia }} /></Bagian>

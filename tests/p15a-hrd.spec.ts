@@ -221,7 +221,11 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await expect(hrd.getByRole("button", { name: "Periksa pengajuan " + nama })).toBeVisible();
     await hrd.getByRole("button", { name: "Periksa pengajuan " + nama }).click();
     await expect(hrd.getByRole("dialog").getByText(nama, { exact: true })).toBeVisible();
+    const tersimpan = hrd.waitForResponse((r) => r.url().endsWith("/rpc/hrd_periksa_pengajuan"));
+    const daftarSegar = hrd.waitForResponse((r) => r.url().endsWith("/rpc/hrd_daftar_karyawan") && r.ok());
     await hrd.getByRole("button", { name: "Setujui", exact: true }).click();
+    expect((await tersimpan).ok()).toBe(true);
+    await daftarSegar;
     const lihat = hrd.getByRole("button", { name: "Lihat detail " + nama });
     await expect(lihat).toBeVisible();
     await lihat.click();
@@ -235,7 +239,7 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
 
     await akun.reload();
     await expect(akun).toHaveURL(outlet);
-    await expect(akun.getByRole("heading", { name: "Halo, " + namaPanggilan, exact: true })).toBeVisible();
+    await expect(akun.getByRole("heading", { name: "Selamat bergabung, " + namaPanggilan, exact: true })).toBeVisible();
     await expect(akun.getByText(/04-Pare/)).toBeVisible();
     await expect(akun.getByRole("link", { name: "Absen (Apps Script)" })).toHaveAttribute("href", process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL!);
     await akun.goto(outlet + "data-diri/");
@@ -274,7 +278,7 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await hrd.getByRole("button", { name: "Simpan resign" }).click();
     await expect(hrd.getByText(/^Resign efektif .+\. Akses ditutup setelah tanggal itu\.$/)).toBeVisible();
     await akun.goto(outlet);
-    await expect(akun.getByRole("heading", { name: "Halo, " + namaPanggilan, exact: true })).toBeVisible();
+    await expect(akun.getByRole("heading", { name: "Selamat bergabung, " + namaPanggilan, exact: true })).toBeVisible();
 
     // Geser tanggal keluar satu hari ke belakang untuk mensimulasikan pergantian hari WIB.
     sql(`update hrd.karyawan set tanggal_keluar=(now() at time zone 'Asia/Jakarta')::date-1 where nama_lengkap='${nama}';`);

@@ -11,7 +11,7 @@ type Riwayat = { id: number; aksi: string; waktu: string; peran?: string | null;
 export type Karyawan = {
   id: string; nama_lengkap: string; nama_panggilan?: string | null; outlet_id: string; outlet: string; jabatan: string;
   akun: string; tampil_di_web: boolean; wajib_absen: boolean; tanggal_tercatat?: string | null; tanggal_keluar?: string | null;
-  foto?: string | null; onboarding_jumlah?: number | null; onboarding_selesai?: boolean;
+  foto?: string | null; onboarding_jumlah?: number | null; onboarding_total?: number; onboarding_selesai?: boolean;
   tarif_jam_khusus?: number | null; setor_tunai_tetap?: number | null; skema_manual?: string | null;
   menggantikan_id?: string | null; catatan?: string | null;
   email?: string | null; peran?: PeranKaryawan | null; jenis_resign?: string | null;
@@ -24,7 +24,7 @@ export type Pengajuan = {
 export type DetailPengajuan = Pick<Pengajuan, "id" | "jenis" | "outlet_id" | "dibuat_pada"> & {
   lama?: Karyawan | null; baru: Isi; kandidat: { id: string; nama_lengkap: string; jabatan: string }[];
 };
-export type StatusPengajuan = { jenis: Pengajuan["jenis"]; status: "Menunggu" | "Disetujui" | "Ditolak"; catatan?: string };
+export type StatusPengajuan = { id: string; jenis: Pengajuan["jenis"]; status: "Menunggu" | "Disetujui" | "Ditolak"; catatan?: string; nama_lengkap?: string | null; jabatan?: string | null };
 type Kontrak = {
   hrd_status_pendaftar: [undefined, boolean];
   hrd_outlet: [undefined, Outlet[]];

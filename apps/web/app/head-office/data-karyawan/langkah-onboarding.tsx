@@ -20,7 +20,8 @@ export function LangkahOnboarding({ data, id, nama, outlet, segarkan }: {
   const [konfirmasi, aturKonfirmasi] = useState<Langkah>();
   const [sibuk, aturSibuk] = useState(false);
   const [galat, aturGalat] = useState("");
-  const selesai = data.jumlah === 7;
+  const total = data.langkah.length;
+  const selesai = data.jumlah === total;
   const tanggal = (nilai: string) => tanggalOnboarding.format(new Date(nilai));
   const label = konfirmasi?.tuntas ? "Batalkan centang" : "Centang";
   const tanggalSelesai = data.selesai && tanggal(data.selesai);
@@ -31,7 +32,7 @@ export function LangkahOnboarding({ data, id, nama, outlet, segarkan }: {
           {!buka && <CircleCheck aria-hidden className="my-auto size-4 shrink-0 text-success-foreground" />}
           {buka ? "Onboarding" : "Onboarding selesai"}
           <span className={"text-xs font-normal text-muted-foreground sm:text-sm" + (buka ? "" : " max-sm:basis-full")}>
-            {buka ? "selesai 7 dari 7" : <><span className="max-sm:hidden">· </span>7 dari 7 langkah</>}{tanggalSelesai && " · " + tanggalSelesai}
+            {buka ? "selesai " + total + " dari " + total : <><span className="max-sm:hidden">· </span>{total} dari {total} langkah</>}{tanggalSelesai && " · " + tanggalSelesai}
           </span>
         </h2>
         <Button variant="outline" size="sm" onClick={() => aturBuka(!buka)}
@@ -40,16 +41,16 @@ export function LangkahOnboarding({ data, id, nama, outlet, segarkan }: {
         </Button>
       </> : <>
         <h2 className="text-base font-semibold">Onboarding</h2>
-        <p className="text-right text-sm text-muted-foreground">{data.jumlah} dari 7 langkah · mulai {tanggal(data.mulai)}</p>
+        <p className="text-right text-sm text-muted-foreground">{data.jumlah} dari {total} langkah · mulai {tanggal(data.mulai)}</p>
       </>}
     </div>
-    {!selesai && <div role="progressbar" aria-label="Kemajuan onboarding" aria-valuemin={0} aria-valuemax={7}
+    {!selesai && <div role="progressbar" aria-label="Kemajuan onboarding" aria-valuemin={0} aria-valuemax={total}
       aria-valuenow={data.jumlah} className="h-2 overflow-hidden rounded-full bg-muted">
-      <div className="h-full rounded-full bg-primary" style={{ width: (data.jumlah / 7 * 100) + "%" }} />
+      <div className="h-full rounded-full bg-primary" style={{ width: (data.jumlah / total * 100) + "%" }} />
     </div>}
     <div id={idLangkah} hidden={selesai && !buka}>
       {(!selesai || buka) && <div className={"grid md:grid-cols-2 " + (selesai ? "gap-3" : "gap-y-6 md:gap-x-7")}>
-      {[false, true].map((pengelola) => <section key={String(pengelola)} className="min-w-0">
+      {(total > 4 ? [false, true] : [false]).map((pengelola) => <section key={String(pengelola)} className="min-w-0">
         <div className="flex flex-wrap items-baseline gap-x-2">
           <h3 className="text-sm font-semibold">{pengelola ? "Dicentang pengelola" : "Dikerjakan karyawan"}</h3>
           <p className="text-xs text-muted-foreground">{pengelola ? "HRD, Owner, Manager" : selesai ? "Tercentang otomatis" : "tercentang otomatis"}</p>

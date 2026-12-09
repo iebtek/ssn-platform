@@ -8,6 +8,8 @@ import { DialogBukti, type BuktiPembayaran } from "./dialog-bukti";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../gaya/b/_ui/input";
 import { useAkses } from "../masuk/sesi";
+import { AksiBaris } from "../central-kitchen/_bersama/aksi-baris";
+import { ikonAksi } from "../central-kitchen/_bersama/tombol-aksi";
 import { TabelCK, judulHalaman } from "../central-kitchen/_bersama/tabel";
 import { RentangTanggal, pilihanCepatTanggal, type Periode } from "../central-kitchen/_bersama/rentang-tanggal";
 import { ProductFilter } from "../central-kitchen/_bersama/filter";
@@ -20,7 +22,7 @@ import { StatusWallet, labelStatusWallet as status } from "./status-wallet";
 import { PesanInduk } from "../central-kitchen/_bersama/induk";
 
 const metode = { qris: "QRIS", transfer: "Transfer", tunai: "Tunai" };
-const kolom = ["Nomor", "Tanggal bayar", "Supplier", "Faktur", "Metode", "Akun", "Total bayar", "Oleh", "Wallet", "Bukti"];
+const kolom = ["Nomor", "Tanggal bayar", "Supplier", "Faktur", "Metode", "Akun", "Total bayar", "Oleh", "Wallet", "Aksi"];
 type Pembayaran = {
   id: string; nomor: string; tanggal: string; supplier: string; faktur: string[];
   metode: keyof typeof metode; akun: string; total: number; peran?: Peran | null;
@@ -112,8 +114,8 @@ function Laporan({ hanyaBaca }: { hanyaBaca: boolean }) {
             </div>
             {r.pesan_wallet && <p className="max-w-56 whitespace-normal text-xs text-muted-foreground">{r.pesan_wallet}</p>}
           </div>,
-          <button key="bukti" type="button" className="cursor-pointer underline"
-            onClick={() => aturBukti(r)}>Lihat bukti</button>,
+          <AksiBaris key="bukti" nama={r.nomor} jumlahMaks={1}
+            tindakan={[{ nama: "Lihat bukti", ikon: ikonAksi.lihat, jalankan: () => aturBukti(r) }]} />,
         ] }))} />
   </section>;
 }
