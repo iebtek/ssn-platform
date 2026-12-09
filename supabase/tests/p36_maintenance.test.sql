@@ -90,6 +90,17 @@ select is(public.hrd_detail_maintenance('00000000-0000-4000-8000-000000000368')-
  'laporan kedua ikut terverifikasi');
 select throws_ok($$select public.hrd_final_maintenance('2026-01-01')$$,'42501','AKSES_DITOLAK','hanya Owner mengunci bulan');
 select pg_temp.sebagai('owner');
+select lives_ok($$select pg_temp.ubah('{"aksi":"koreksi","koreksi":"Belum selesai","catatan":"Perlu hasil kerja baru"}')$$,
+ 'Owner membuka kembali laporan terverifikasi');
+select is(pg_temp.detail()->>'verifikasi',null,'koreksi Belum selesai mengosongkan keputusan sebelumnya');
+select pg_temp.sebagai('logistik');
+select lives_ok($$select pg_temp.ubah('{"aksi":"draf","catatan":"Mulai perbaikan ulang"}')$$,'Logistik menyimpan draf baru');
+select is(pg_temp.detail()->>'status','Ditangani','draf laporan yang dibuka kembali tetap menjadi tugas');
+select is(pg_temp.detail()->>'selesai',null,'draf belum mencatat jam selesai');
+select lives_ok($$select pg_temp.ubah('{"aksi":"selesai","catatan":"Hasil kerja baru"}')$$,'Logistik menyerahkan hasil baru');
+select is(pg_temp.detail()->>'status','Perlu verifikasi','hasil baru harus diverifikasi kembali');
+select pg_temp.sebagai('owner');
+select lives_ok($$select pg_temp.verif('Sesuai')$$,'Owner menerima hasil baru');
 select is(public.hrd_final_maintenance('2026-01-01')->>'tunjangan','0','terlambat tidak menerima tunjangan');
 select is(public.hrd_final_maintenance('2026-01-01')->>'pokok','150000','terlambat tetap dihitung selesai untuk pokok');
 select lives_ok($$select pg_temp.ubah('{"aksi":"koreksi","koreksi":"Dikecualikan","catatan":"Koreksi contoh"}')$$,'koreksi audit');

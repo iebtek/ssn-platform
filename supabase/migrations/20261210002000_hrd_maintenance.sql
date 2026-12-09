@@ -250,7 +250,11 @@ begin
       not coalesce(data->>'koreksi' in ('Selesai','Belum selesai','Dikecualikan'),false) then
       raise exception 'Isi status akhir dan alasan koreksi.';
     end if;
-    update hrd.kerusakan set koreksi=data->>'koreksi',alasan_koreksi=catatan,revisi=revisi+1 where id=r.id;
+    update hrd.kerusakan set koreksi=data->>'koreksi',alasan_koreksi=catatan,
+      verifikasi=case when data->>'koreksi' <> 'Belum selesai' then verifikasi end,
+      diverifikasi=case when data->>'koreksi' <> 'Belum selesai' then diverifikasi end,
+      alasan_verifikasi=case when data->>'koreksi' <> 'Belum selesai' then alasan_verifikasi end,
+      revisi=revisi+1 where id=r.id;
   else
     if r.validasi is distinct from 'Valid' or hrd.status_maintenance(r) not in
       ('Belum dikerjakan','Ditangani','Belum sesuai','Belum selesai') then raise exception 'Pengerjaan tidak tersedia.'; end if;
@@ -264,7 +268,7 @@ begin
       raise exception 'Unggah minimal satu foto pengerjaan.';
     end if;
     update hrd.kerusakan set mulai=coalesce(mulai,kini),selesai=case when aksi='selesai' then kini end,
-      verifikasi=case when aksi='draf' then verifikasi end,
+      verifikasi=case when aksi='draf' and verifikasi='Belum sesuai' then verifikasi end,
       koreksi=null,alasan_koreksi=null,catatan_pengerjaan=catatan,revisi=revisi+1 where id=r.id;
   end if;
   insert into hrd.kerusakan_riwayat(laporan,pelaku,aksi,catatan)
