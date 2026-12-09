@@ -51,7 +51,7 @@ function Riwayat({ riwayat }: { riwayat: NonNullable<Karyawan["riwayat"]> }) {
   const halaman = Math.min(page, jumlah);
   const rows = baris.slice((halaman - 1) * 5, halaman * 5).map((r) => {
     const onboarding = ["Centang onboarding", "Batalkan centang onboarding", "Tandai tidak perlu pengganti"].includes(r.aksi);
-    const pelakuPemulihan = r.aksi === "Aktifkan kembali" && r.peran;
+    const pelakuPemulihan = r.aksi === "Aktifkan kembali" && r.sesudah?.peran_pelaku;
     const perubahan = Object.keys(r.sesudah ?? {}).filter((k) => k in bidang && r.sebelum && r.sebelum[k] !== r.sesudah?.[k]);
     return {
       id: String(r.id),
