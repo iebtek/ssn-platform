@@ -34,3 +34,9 @@ Percobaan awal membekukan kolom Aksi Laporan Pembayaran memakai slot tabel CK. D
 ## Tindak lanjut CI 48252234068
 
 Tiga tes memakai kontrol sebelum P28. Tes akses kini memilih ikon berdasarkan aksi dan akun, tes foto bukti memilih tombol dengan nomor pembayaran, dan tes Team Outlet memilih tautan SPK di kartu progres serta memeriksa tujuannya. Pemeriksaan pencabutan sesi, gambar bukti, dan hak akses Finance tetap dijalankan.
+
+## Tindak lanjut CI 48261553795
+
+Run lanjutan tidak mencatat kegagalan dari tiga tes P28 yang sudah diperbaiki. Tujuh kegagalan yang dilaporkan semuanya pada WebKit 360. Dua percobaan gagal menampilkan isi detail Faktur Wallet, aksi detail PO/Faktur, status pembayaran Faktur beda satuan, dan bilah hapus draf Faktur. Kasus panel Nota dan form Bahan Baku gagal menampilkan isian pada satu percobaan. Kasus izin harga Inventory terputus dengan galat debugger browser menjelang batas global.
+
+Log mencatat 1.107 lulus, 7 gagal, 3 lulus pada retry, serta 116 belum berjalan saat batas global 45 menit tercapai. Runner memakai dua worker dan mencatat load 19,44 pada 8 CPU saat mulai. Angka itu menunjukkan tekanan pada runner saat mulai, sementara penyebab setiap kegagalan UI masih perlu dibuktikan. Ketujuh skenario lulus di WebKit 360 lokal dengan satu worker pada database jalur 1. Perubahan putaran ini hanya mencatat bukti diagnosis karena belum ada perubahan kode yang terbukti perlu.

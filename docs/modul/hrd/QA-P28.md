@@ -39,3 +39,7 @@ Login Google sungguhan, iPhone fisik, dan data Staging belum diuji. Aturan absen
 - Sembilan kegagalan berulang berasal dari tiga tes yang mencari kontrol lama di ketiga proyek. Ketiga tes dan regresi P28 lulus 18/18 setelah selektor diperbarui. Typecheck, lint, unit, dan build lulus.
 - BUG-11 Data Karyawan, P7k kategori Bahan Baku, P14c-3 status Wallet, dan P7f Void lulus 15/15 pada uji terarah tiga proyek dengan satu worker. Gejala CI pada skenario itu tidak muncul kembali secara lokal.
 - Rujukan P4, P5, P13d, memuat CK, dan alur pembelian punya hasil lulus pada log CI. Run tersebut juga mencapai batas global 45 menit. Hasil suite penuh setelah perbaikan menunggu CI otomatis.
+
+## Verifikasi ulang CI 48261553795
+
+WebKit 360 pada build P28 dan database lokal jalur 1 lulus 7/7 dengan satu worker. Skenario yang diuji adalah status Wallet pada detail Faktur Lunas, bilah PO/Faktur, satuan Faktur, alur pembelian P4, panel Nota dan konfirmasi Inventory, alur Owner Data Induk, serta izin harga Inventory. Semua memakai asersi dan batas waktu asli. Hasil suite penuh pada runner CI masih terbuka.
