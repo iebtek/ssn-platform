@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { db } from "@ssn/db";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -10,7 +10,9 @@ import { Textarea } from "../../gaya/b/_ui/textarea";
 import { bucketFotoLogistik } from "../../head-office/checkpoint/bukti";
 import { pesanLogistik, rpcLogistik } from "../../head-office/checkpoint/rpc";
 import { kartuIsian } from "../_bersama/kartu-catatan";
+import { useBatalUbah } from "../_bersama/dialog-konfirmasi";
 import { formatTanggal } from "../_bersama/isian";
+import { GalatMuat, GarisMemuat, useMuatDaftar } from "../_bersama/muat";
 import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { Pilihan } from "../_bersama/pilihan";
 import { TombolAksi } from "../_bersama/tombol-aksi";
@@ -33,13 +35,68 @@ export type OpsiAmbil = {
 const waktuWib = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" });
 export const muatPengambilan = (id?: string) => rpcLogistik<OpsiAmbil>("hrd_pengambilan_faktur",{ id });
 
-export function galatPengambilan(nilai: IsianAmbil, opsi: OpsiAmbil) {
-  const pengecualian = opsi.pengecualian[nilai.tanggal];
-  const hari = new Date(nilai.tanggal + "T00:00:00Z").getUTCDay() || 7;
-  if (!nilai.tanggal || pengecualian === "Tidak jalan" || pengecualian === "Diganti" ||
-    (pengecualian !== "Tambah rute" && !opsi.hari.includes(hari))) return "Pilih tanggal hari rute Logistik.";
+const pesanTanggal = "Pilih tanggal hari rute Logistik.";
+function tanggalAmbilValid(tanggal: string, opsi: OpsiAmbil) {
+  const pengecualian = opsi.pengecualian[tanggal];
+  const hari = new Date(tanggal + "T00:00:00Z").getUTCDay();
+  return !!tanggal && pengecualian !== "Tidak jalan" && pengecualian !== "Diganti" &&
+    (pengecualian === "Tambah rute" || opsi.hari.includes(hari === 0 ? 7 : hari));
+}
+
+function galatPengambilan(nilai: IsianAmbil, opsi: OpsiAmbil) {
+  if (!tanggalAmbilValid(nilai.tanggal,opsi)) return pesanTanggal;
   if (nilai.tujuan === "lain") return nilai.alamat?.trim() ? "" : "Isi alamat tujuan pengambilan.";
   return opsi.tujuan.some((t) => t.id === nilai.tujuan) ? "" : "Pilih tujuan pengantaran.";
+}
+
+export function usePengambilanFaktur(aktif: boolean, id: string, bacaSaja: boolean) {
+  const rujukan = aktif ? id : "";
+  const ambil = useCallback(() => aktif ? muatPengambilan(rujukan || undefined) : Promise.resolve(undefined), [aktif,rujukan]);
+  const hasil = useMuatDaftar(ambil);
+  const dialogBatal = useBatalUbah();
+  const asal = aktif ? id + (bacaSaja ? ":detail" : ":form") : "";
+  const [edit, setEdit] = useState<{ asal: string; nilai?: IsianAmbil | null }>({ asal });
+  if (edit.asal !== asal) setEdit({ asal });
+  const tersimpan = hasil.data?.pengambilan ?? null;
+  const nilaiEdit = aktif && !bacaSaja && edit.asal === asal ? edit.nilai : undefined;
+  const sama = nilaiEdit === null ? tersimpan === null && !!hasil.data : nilaiEdit && tersimpan &&
+    nilaiEdit.tanggal === tersimpan.tanggal && nilaiEdit.tujuan === tersimpan.tujuan &&
+    nilaiEdit.alamat === tersimpan.alamat && nilaiEdit.catatan === tersimpan.catatan;
+  const perubahan = sama ? undefined : nilaiEdit;
+  return { aktif, hasil, bacaSaja, perubahan,
+    nilai: perubahan === undefined ? tersimpan : perubahan,
+    ubah: (nilai: IsianAmbil | null) => setEdit({ asal, nilai }),
+    batal: (lanjut: () => void) => dialogBatal.batal(perubahan !== undefined,lanjut),
+    dialogBatal: aktif && dialogBatal.dialog,
+    galatSimpan: perubahan === undefined ? "" : !hasil.data ? "Tunggu pengaturan rute dimuat sebelum menyimpan." :
+      !hasil.data.boleh_atur ? "Pengambilan barang tidak dapat diubah." : perubahan ? galatPengambilan(perubahan,hasil.data) : "",
+  };
+}
+
+export function PanelPengambilanFaktur({ pengambilan, sibuk, sukses, bolehKonfirmasi }: {
+  pengambilan: ReturnType<typeof usePengambilanFaktur>; sibuk: boolean; sukses: () => void; bolehKonfirmasi: boolean;
+}) {
+  const { aktif, hasil, bacaSaja, nilai, ubah } = pengambilan;
+  const [konfirmasiId, setKonfirmasi] = useState<string>();
+  if (!aktif) return null;
+  if (!hasil.data) return hasil.galat
+    ? <section className={kartuIsian} aria-label="Pengambilan barang">
+      <h2 className="font-semibold">Pengambilan barang</h2>
+      <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />
+    </section>
+    : <GarisMemuat />;
+  if (!bacaSaja && !hasil.data.boleh_atur) return null;
+  const laporan = hasil.data.pengambilan;
+  return <>
+    <PengambilanFaktur opsi={hasil.data} nilai={nilai} ubah={ubah} bacaSaja={bacaSaja} disabled={sibuk}
+      konfirmasi={bolehKonfirmasi && laporan ? () => setKonfirmasi(laporan.faktur_id) : undefined} />
+    {bolehKonfirmasi && bacaSaja && laporan?.status === "Menunggu konfirmasi" && konfirmasiId === laporan.faktur_id &&
+      <KonfirmasiPengambilan data={laporan} tutup={() => setKonfirmasi(undefined)} selesai={() => {
+        setKonfirmasi(undefined);
+        hasil.muat();
+        sukses();
+      }} />}
+  </>;
 }
 
 export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, konfirmasi }: {
@@ -51,14 +108,15 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, konfi
   konfirmasi?: () => void;
 }) {
   const id = useId();
+  const [galatTanggal, setGalatTanggal] = useState(false);
   if (bacaSaja && !nilai) return null;
-  const galat = nilai?.tanggal && !bacaSaja ? galatPengambilan(nilai,opsi) : "";
   const tujuan = opsi.tujuan.map((v) => ({ value:v.id,label:v.id === "00" ? v.nama : v.id + "-" + v.nama }));
   return <section className={kartuIsian} aria-label="Pengambilan barang">
     <h2 className="font-semibold">Pengambilan barang</h2>
     {!bacaSaja && <div className="grid gap-1">
       <label className="flex items-center gap-2 text-sm font-medium">
         <Switch checked={nilai !== null} disabled={disabled || !opsi.boleh_atur} onCheckedChange={(aktif) => {
+          setGalatTanggal(false);
           ubah(aktif ? { tanggal:"", tujuan:"00", alamat:null, catatan:"" } : null);
         }} />Diambil tim Logistik
       </label>
@@ -74,8 +132,13 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, konfi
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="grid gap-1">
           <label htmlFor={id} className="text-sm font-medium">Ambil kapan</label>
-          <PilihTanggal id={id} nilai={nilai.tanggal} disabled={disabled} ubah={(tanggal) => ubah({...nilai,tanggal})} />
+          <PilihTanggal id={id} nilai={nilai.tanggal} disabled={disabled} ubah={(tanggal) => {
+            const valid = tanggalAmbilValid(tanggal,opsi);
+            setGalatTanggal(!valid);
+            if (valid) ubah({...nilai,tanggal});
+          }} />
           <p className="text-sm text-muted-foreground">Hari rute Logistik atau hari tambahan dari Atur rute.</p>
+          {galatTanggal && <p role="alert" className="text-sm text-warning-foreground">{pesanTanggal}</p>}
         </div>
         <div className="grid gap-3">
           <Pilihan label="Diantar ke" value={nilai.tujuan} disabled={disabled} opsi={[...tujuan,{value:"lain",label:"Alamat lain…"}]}
@@ -86,7 +149,6 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, konfi
           </label>}
         </div>
       </div>
-      {galat && <p className="text-sm text-warning-foreground">{galat}</p>}
       <label className="grid gap-1 text-sm">Catatan untuk Logistik
         <Textarea maxLength={500} disabled={disabled} value={nilai.catatan}
           onChange={(e) => ubah({...nilai,catatan:e.target.value})} />

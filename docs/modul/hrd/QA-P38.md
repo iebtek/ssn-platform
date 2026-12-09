@@ -16,7 +16,17 @@ Tindak lanjut peninjau kedua menambah cek SQL untuk pengecualian yang dibuat set
 
 ## 4. Pengambilan dari Faktur
 
-16 cek SQL lulus untuk hari rute, alamat wajib, penolakan peran, rollback transaksi, mempertahankan draf dari payload lama, Final, konfirmasi pembuat, dan penerimaan otomatis. Komponen form belum terpasang ke halaman Faktur sehingga alur layar dan tangkapan belum tersedia.
+16 cek SQL lulus untuk hari rute, alamat wajib, penolakan peran, rollback transaksi, mempertahankan draf dari payload lama, Final, konfirmasi pembuat, dan penerimaan otomatis.
+
+Tes `p38-pengambilan-faktur.spec.ts` membuka PO, membuat dan memfinalkan Faktur dari Draf, memeriksa pengambilan, melaporkan Tidak bisa diambil dan mengonfirmasi sebagai Purchasing pembuat. Logistik memakai RPC lokal dengan peran Logistik sampai halaman Ambil barang dari P35 tersedia. Langkah Faktur, pembatalan perubahan draf, dan konfirmasi memakai layar aplikasi. Nota memakai mode contoh.
+
+Tes P38 lulus di Chromium 360/1280 dan WebKit 360. Typecheck, lint, unit, dan build lulus. Tes menolak tanggal di luar rute dan alamat kosong, memeriksa isian tetap utuh ketika pemuatan jadwal ditahan selama penyegaran sesi, dan memastikan aksi konfirmasi hilang sebelum data terbaru tiba. Regresi `p4-pembelian`, `alur-pembelian`, dan `p14z3-satuan-faktur` lulus di Chromium 360/1280 dengan 12 tes. Dua skenario peran P14a lulus di Chromium 360/1280 dan WebKit 360 dengan 6 tes.
+
+| Acuan | HP 360 | Laptop 1280 |
+|---|---|---|
+| `fakturAmbil` | [Pilihan tujuan](qa-screenshot/p38/fakturAmbil-360.png) | [Pilihan tujuan](qa-screenshot/p38/fakturAmbil-1280.png) |
+| `fakturAlamat` | [Alamat lain](qa-screenshot/p38/fakturAlamat-360.png) | [Alamat lain](qa-screenshot/p38/fakturAlamat-1280.png) |
+| `fakturKonf` | [Konfirmasi](qa-screenshot/p38/fakturKonf-360.png) | [Konfirmasi](qa-screenshot/p38/fakturKonf-1280.png) |
 
 ## 5. Ambil barang
 
@@ -35,4 +45,4 @@ Lima cek SQL lulus untuk batas umur, bucket privat, perlindungan berkas yang bar
 - Reset Supabase jalur 3 tanpa data awal. Seluruh 2.195 cek SQL lulus, termasuk 75 cek P38.
 - Typecheck, lint, unit dan build lulus. Lint memuat dua peringatan pada skrip mockup yang sudah ada.
 - Chromium 360 dan 1280 lulus 24 tes. Cakupan navigasi, akses per peran, keseragaman 14 daftar CK dan dua alur Faktur P14z3 per profil. Dua skenario alamat kosong dilewati pada build dengan alamat contoh.
-- Layar P38 serta kartu laporan terbuka belum bisa diuji atau ditangkap di kedua lebar. Rute/menu P35 dan sambungan di form Faktur masih menunggu. Kamera, GPS, dan penggunaan offline di HP asli belum diuji.
+- Layar Logistik serta kartu laporan terbuka masih menunggu rute/menu P35 untuk diuji dan ditangkap di kedua lebar. Kamera, GPS, dan penggunaan offline di HP asli belum diuji.

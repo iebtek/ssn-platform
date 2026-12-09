@@ -22,7 +22,9 @@ Koneksi yang kembali selama pengiriman berjalan menjadwalkan satu percobaan lagi
 
 Migrasi menambahkan pengambilan sebagai bagian dari transaksi simpan Faktur. RPC tetap menerima payload lama. Payload pengambilan hanya tersedia bagi Purchasing pembuat Faktur, dan tanggal hari rute serta alamat lain diperiksa di server. Draf menyimpan pengaturan tetapi tidak masuk daftar Logistik. Konfirmasi oleh pembuat Faktur tersedia selama 72 jam, setelah itu laporan diterima otomatis. Faktur Void tampil sebagai Dibatalkan.
 
-Komponen form dan dialog mengikuti kartu Faktur dan dialog konfirmasi yang ada. Pemasangan komponen menunggu izin PM untuk menambah slot, mengelola state perubahan, dan meneruskan payload di `central-kitchen/purchase-order/{pembelian,isian-pembelian}.tsx`. Kedua berkas itu belum diubah.
+Dengan izin PM, `central-kitchen/purchase-order/{pembelian,isian-pembelian}.tsx` memasang kartu Pengambilan dan dialog Konfirmasi hanya untuk Purchasing di Faktur. Kartu mengikuti `kartuIsian` dan dialog memakai tombol Faktur yang sudah ada. Tanggal di luar rute ditolak saat dipilih, termasuk Tidak jalan dan Diganti. Alamat lain wajib diisi. Draf memakai pengaturan terakhir yang sah, dan pengaturan yang tidak diedit tidak dikirim ulang pada saat Final.
+
+Peninjau kedua menemukan risiko perubahan hilang saat sesi disegarkan, perubahan terbuang saat Batal, dan aksi konfirmasi tersisa setelah Void. Perubahan lokal sekarang dipertahankan selama pemuatan jadwal. Simpan menunggu jadwal bila isian pengambilan berubah. Batal memakai dialog Buang perubahan, dan konfirmasi hanya tersedia untuk Faktur Diterima yang menunggu keputusan.
 
 ## 5. Ambil barang
 
@@ -43,7 +45,7 @@ Aktivasi oleh PM setelah digabung mengikuti pola cron Dokumen. Pasang fungsi Edg
 ## Sisa untuk PM
 
 - P35 belum masuk main. Setelah PM memberi aba-aba, sambungkan halaman CheckPoint, Atur rute, dan Ambil barang, teruskan pemberitahuan ke pembuat Faktur melalui lonceng, lalu kerjakan Laporan CheckPoint dan centang massal terakhir.
-- Perlu izin dua berkas form bersama PO/Faktur yang dicatat pada butir 4. Alur dan bukti visual 360/1280 untuk layar baru, termasuk kartu terbuka, menyusul setelah sambungan itu dan halaman P35 tersedia.
+- Alur dan bukti visual 360/1280 untuk layar Logistik, termasuk kartu Laporan CheckPoint terbuka, menyusul setelah halaman P35 tersedia.
 - Pasang dan uji jadwal penghapusan pada lingkungan target sesuai wewenang PM.
 
 ## Perlu keputusan Owner
