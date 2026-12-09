@@ -12,7 +12,7 @@ begin
 end $$;
 
 -- Satu transaksi QA lokal. Pulihkan daftar persis seperti semula saat rollback.
-truncate table public.profil, public.undangan;
+truncate table hrd.pemberitahuan, public.profil, public.undangan;
 set constraints all immediate;
 
 create function pg_temp.alamat(text) returns text language sql immutable as $$ select $1 || chr(64) || case when $1='pendaftar' then 'gmail.com' else 'example.test' end $$;
