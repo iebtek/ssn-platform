@@ -1,0 +1,1098 @@
+<!doctype html>
+<meta charset="utf-8"><title>Mockup HRD v3 · M0–M3</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+
+/* VOICE work: layar aplikasi SSN apa adanya
+   IDEA salinan kerangka CK (rail, panel, bilah atas, BilahFilter bergaris putus, tabel, form + bilah bawah) untuk seluruh alur HRD
+   PICTURE tiap layar tampil di laptop 1280 dan HP 360, dikelompokkan per modul M0-M6
+   COLOUR token packages/ui/src/theme.css
+   TYPE Geist
+   LAYOUT navigasi modul lengket di atas; bagian per layar */
+:root{
+  --bg:#FFFFFF;--card:#FFFFFF;--fg:#0A0A0A;--muted:#F5F5F5;--muted-fg:#666666;--border:#E5E5E5;--ring:rgba(10,10,10,.1);
+  --sidebar:#FAFAFA;--primary:#C8102E;--primary-fg:#FFFFFF;--tint:rgba(200,16,46,.06);--foot:#F7F5F5;
+  --success:#E2F1E7;--success-fg:#1E6B3A;--warning:#FFF3D6;--warning-fg:#8A5300;--blue:#DBEAFE;--blue-fg:#1E3A8A;--red:#FBE7EA;--red-fg:#7A1020;
+  --side-on:#FBE4E7;--side-on-fg:#A00D25;--note:#FFFBEA;--note-border:#F0D98A;--page:#F4F4F5;--new:#C8102E;--cam:#1C1C1E;--ok:#2F9E5B;--late:#D99A1E;--off:#D4D4D4;--sec:#FAFAFA;
+  --font:"Geist","Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0A0A0A;--card:#141414;--fg:#FAFAFA;--muted:#1F1F1F;--muted-fg:#A3A3A3;--border:#262626;--ring:rgba(250,250,250,.1);
+  --sidebar:#111111;--primary:#E01010;--tint:rgba(224,16,16,.1);--foot:#181616;
+  --success:#0F2A18;--success-fg:#6FD68F;--warning:#33270A;--warning-fg:#F2C14E;--blue:#172554;--blue-fg:#BFDBFE;--red:#3A1015;--red-fg:#FF9AA3;
+  --side-on:#2A1212;--side-on-fg:#FF7B73;--note:#1E1A0A;--note-border:#4A3E12;--page:#050505;--new:#FF4D45;--off:#3A3A3A;--sec:#121212;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0A0A0A;--card:#141414;--fg:#FAFAFA;--muted:#1F1F1F;--muted-fg:#A3A3A3;--border:#262626;--ring:rgba(250,250,250,.1);
+  --sidebar:#111111;--primary:#E01010;--tint:rgba(224,16,16,.1);--foot:#181616;
+  --success:#0F2A18;--success-fg:#6FD68F;--warning:#33270A;--warning-fg:#F2C14E;--blue:#172554;--blue-fg:#BFDBFE;--red:#3A1015;--red-fg:#FF9AA3;
+  --side-on:#2A1212;--side-on-fg:#FF7B73;--note:#1E1A0A;--note-border:#4A3E12;--page:#050505;--new:#FF4D45;--off:#3A3A3A;--sec:#121212;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--page);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.45;overflow-x:clip;margin:0;padding-block:0 56px}
+.band{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1680px;margin:0 auto;display:flex;flex-direction:column;gap:30px}
+header.band{padding-block:24px 4px}
+h1{font-size:26px;margin:0;letter-spacing:-.02em}
+.lead{color:var(--muted-fg);margin:6px 0 0;max-width:110ch;font-size:15px}
+.navmod{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--page) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--border);padding-block:10px}
+.navmod .in{max-width:1680px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;align-items:center}
+.navmod a{white-space:nowrap;text-decoration:none;color:var(--fg);border:1px solid var(--border);background:var(--card);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:500}
+.navmod button{margin-left:auto;font:inherit;font-size:13px;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:8px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+.modul{display:flex;flex-direction:column;gap:22px;scroll-margin-top:64px}
+.modul>h2{font-size:22px;margin:8px 0 0;letter-spacing:-.02em;border-top:2px solid var(--fg);padding-top:14px}
+.modul>p{margin:-14px 0 0;color:var(--muted-fg);max-width:110ch}
+.layar{display:flex;flex-direction:column;gap:10px}
+.cap{font-size:15px;font-weight:600;margin:0}
+.cap small{font-weight:400;color:var(--muted-fg);font-size:13px}
+.pasang{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
+.gulir-x{overflow-x:auto;border-radius:16px;flex:none;max-width:100%}
+/* kerangka laptop */
+.desk{width:1280px;min-height:var(--h,560px);background:var(--sidebar);display:grid;grid-template-columns:76px 1fr;padding:8px 8px 8px 0;border:1px solid var(--border);border-radius:16px}
+.rail{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:6px}
+.rail .lg{width:28px;height:auto;margin-bottom:4px}
+.rail .ws{width:36px;height:36px;border-radius:10px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.rail .ik{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--fg);position:relative}
+.rail .ik.on{background:var(--side-on);color:var(--side-on-fg)}
+.rail .ik.on::before{content:"";position:absolute;left:-18px;top:10px;width:3px;height:20px;border-radius:2px;background:var(--primary)}
+.rail svg{width:18px;height:18px}
+.rail .sp{flex:1}
+.rail .me{width:32px;height:32px;border-radius:999px;background:var(--side-on);color:var(--side-on-fg);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.panel{background:var(--bg);border-radius:12px;box-shadow:0 0 0 1px var(--border);display:flex;flex-direction:column;overflow:hidden}
+.atas{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--border)}
+.atas .tg{width:18px;height:18px;color:var(--fg);flex:none}
+.atas .gr{width:1px;height:18px;background:var(--border)}
+.atas .bc{font-size:14px;color:var(--muted-fg);display:flex;gap:8px;align-items:center;white-space:nowrap;overflow:hidden}
+.atas .bc b{color:var(--fg);font-weight:600}
+.atas .sp{flex:1}
+.cari{width:288px;height:32px;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;gap:8px;padding:0 6px 0 10px;color:var(--muted-fg);font-size:13px}
+.cari kbd{margin-left:auto;font:11px var(--font);border:1px solid var(--border);border-radius:4px;padding:1px 5px;background:var(--muted);color:var(--fg)}
+.cari svg{width:16px;height:16px}
+.atas .cr{display:none}
+.isi{flex:1;padding:24px 24px 28px;display:flex;flex-direction:column;gap:16px}
+/* kerangka HP */
+.hp{width:360px;min-height:var(--hh,640px);background:var(--bg);border:1px solid var(--border);border-radius:24px;overflow:hidden;flex:none;display:flex;flex-direction:column}
+.hp .atas{height:auto;flex-wrap:wrap;padding:12px 12px 10px;gap:0}
+.hp .atas .gr,.hp .cari{display:none}
+.hp .atas .bc{order:5;width:100%;margin-top:10px;font-size:12px}
+.hp .atas .cr{display:block;width:18px;height:18px;margin-right:14px}
+.hp .isi{padding:16px 16px 20px;gap:14px}
+.hp .sembunyi-hp{display:none!important}
+.desk .hanya-hp{display:none!important}
+/* isi halaman */
+.judul{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.judul h2{font-size:24px;font-weight:700;margin:0;letter-spacing:-.02em;line-height:1.2;display:flex;align-items:center;gap:10px}
+.judul p{margin:2px 0 0;color:var(--muted-fg)}
+.judul .ak{display:flex;gap:8px;flex-wrap:wrap}
+.hp .judul h2{font-size:20px}
+.hp .judul .ak{width:100%}.hp .judul .ak .btn{flex:1}
+.balik{color:var(--muted-fg);display:flex;align-items:center;gap:6px;font-size:14px;margin-bottom:-8px}
+.balik svg{width:16px;height:16px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.utama2{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.hp .g2,.hp .g3,.hp .g4,.hp .utama2{grid-template-columns:minmax(0,1fr)}
+.sec{border:1px solid var(--border);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:14px;background:var(--sec)}
+.hp .sec{padding:16px}
+.sec h3{margin:0;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px;justify-content:space-between}
+.sec h3 small{font-weight:400;color:var(--muted-fg);font-size:13px}
+.f{display:flex;flex-direction:column;gap:6px}
+.f label{font-size:14px;font-weight:500}
+.f .in{min-height:36px;border:1px solid var(--border);border-radius:8px;padding:6px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card)}
+.f .in.ro{background:var(--muted);color:var(--muted-fg)}
+.f .in.area{min-height:72px;align-items:flex-start;color:var(--muted-fg)}
+.f .in.ph{color:var(--muted-fg)}
+.f .in svg{width:16px;height:16px;color:var(--muted-fg);flex:none}
+.f .bantu{font-size:12px;color:var(--muted-fg)}
+.f .galat{font-size:12px;color:var(--red-fg)}
+.fg{display:grid;grid-template-columns:repeat(var(--k,3),minmax(0,1fr));gap:16px}
+.hp .fg{grid-template-columns:minmax(0,1fr)}
+.span2{grid-column:span 2}.hp .span2{grid-column:auto}
+.pilihan{display:grid;grid-template-columns:repeat(var(--k,3),minmax(0,1fr));gap:8px}
+.hp .pilihan{grid-template-columns:minmax(0,1fr)}
+.pil{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start;background:var(--card)}
+.pil .rd{width:16px;height:16px;border-radius:999px;border:1.5px solid var(--border);flex:none;margin-top:2px}
+.pil.on{border-color:var(--primary);background:var(--tint)}
+.pil.on .rd{border:5px solid var(--primary)}
+.pil b{display:block;font-weight:600}.pil span{font-size:12px;color:var(--muted-fg)}
+.seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--muted);border-radius:8px;padding:3px;gap:2px}
+.seg span{padding:6px 12px;border-radius:6px;font-weight:500;color:var(--muted-fg);text-align:center;white-space:nowrap}
+.seg span.on{background:var(--card);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.hp .seg{display:grid;width:100%}
+.info{background:var(--warning);color:var(--warning-fg);border-radius:8px;padding:10px 12px;font-size:13px;display:flex;gap:8px}
+.info.biru{background:var(--blue);color:var(--blue-fg)}.info.hijau{background:var(--success);color:var(--success-fg)}.info.merah{background:var(--red);color:var(--red-fg)}
+.info svg{width:16px;height:16px;flex:none;margin-top:1px}
+.foto{display:flex;gap:8px;flex-wrap:wrap}
+.foto span{width:64px;height:64px;border:1px dashed var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--muted-fg)}
+.foto span.ada{border-style:solid;background:linear-gradient(135deg,#d9d4cf,#a9a29b)}
+.foto svg{width:20px;height:20px}
+.kaki{min-height:64px;flex:none;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;padding:10px 24px;background:var(--bg);flex-wrap:wrap}
+.kaki .k{margin-right:auto;color:var(--muted-fg)}
+.kaki .k b{color:var(--fg);font-size:16px}
+.hp .kaki{padding:12px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.hp .kaki .k{grid-column:1/-1;margin:0}.hp .kaki .btn{width:100%}.hp .kaki .btn.utama{grid-column:1/-1}.hp .kaki.satu .btn.utama{grid-column:auto}.hp .kaki .btn.sembunyi-hp{display:none}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;padding:1px 8px;border-radius:999px;white-space:nowrap;line-height:20px;border:1px solid transparent}
+.st svg{width:12px;height:12px}
+.st.netral{border-color:var(--border);color:var(--fg);background:var(--card)}
+.st.abu{background:var(--muted);color:var(--muted-fg)}
+.st.biru{background:var(--blue);color:var(--blue-fg)}.st.hijau{background:var(--success);color:var(--success-fg)}
+.st.merah{background:var(--red);color:var(--red-fg)}.st.kuning{background:var(--warning);color:var(--warning-fg)}
+.btn{font:inherit;font-size:14px;font-weight:500;border-radius:8px;height:36px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;border:1px solid var(--border);background:var(--card);color:var(--fg)}
+.btn.utama{background:var(--primary);color:var(--primary-fg);border-color:var(--primary)}
+.btn.hantu{border-color:transparent;background:transparent}
+.btn.kecil{height:30px;padding:0 10px;font-size:13px}
+.btn.besar{height:44px;font-size:15px}
+.btn.penuh{width:100%}
+.btn.bahaya{color:color-mix(in srgb,var(--primary) 65%,var(--fg));background:var(--card);border-color:color-mix(in srgb,var(--primary) 35%,transparent)}
+.btn svg{width:16px;height:16px;flex:none}
+/* BilahFilter CK */
+.bf{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bf .cr2{width:224px;height:36px;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--muted-fg)}
+.bf .cr2 svg{width:16px;height:16px}
+.bf .fl{height:32px;border:1px dashed var(--border);border-radius:8px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;font-size:13px;font-weight:500;white-space:nowrap}
+.bf .fl svg{width:14px;height:14px;color:var(--muted-fg)}
+.bf .fl .ln{border-left:1px solid var(--border);padding-left:6px;margin-left:2px;display:inline-flex;gap:4px}
+.bf .fl .ln i{font-style:normal;background:var(--muted);border-radius:4px;padding:0 5px;font-size:12px;font-weight:400}
+.bf .kl{margin-left:auto}
+.hp .bf .cr2{width:100%}.hp .bf .kl{display:none}
+/* tabel */
+.tb{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:500;color:var(--muted-fg);text-align:left;padding:9px 12px;background:var(--muted);white-space:nowrap}
+td{padding:10px 12px;border-top:1px solid var(--border);vertical-align:middle}
+td .s2{display:block;font-size:12px;color:var(--muted-fg)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.a,th.a{text-align:right;white-space:nowrap}
+.pg{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted-fg);padding-top:2px;gap:8px;flex-wrap:wrap}
+.pg .bt{display:flex;gap:6px}
+.pg .bt span{width:30px;height:30px;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center}
+/* kartu HP daftar */
+.kd{border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--sec)}
+.kd .a{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.kd b{font-weight:600}.kd .m{font-size:12px;color:var(--muted-fg)}
+.kd .r{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px}
+.kd .r span{color:var(--muted-fg)}.kd .r em{font-style:normal;text-align:right}
+.ri{display:flex;align-items:center;gap:12px;padding:8px 0}
+.ri+.ri{border-top:1px solid var(--border)}
+.av{width:36px;height:36px;border-radius:999px;background:var(--muted);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:none;position:relative}
+.av.kecil{width:28px;height:28px;font-size:11px}
+.ri .tx{flex:1;display:flex;flex-direction:column}
+.ri .tx b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri .tx span{font-size:12px;color:var(--muted-fg)}
+.dk{display:grid;grid-template-columns:auto 1fr;gap:8px 14px}
+.dk span{color:var(--muted-fg)}.dk b{font-weight:500;text-align:right}
+.dk.kiri b{text-align:left}
+.lensa{background:var(--cam);border-radius:12px;aspect-ratio:4/3;position:relative;overflow:hidden}
+.lensa svg{position:absolute;inset:0;width:100%;height:100%}
+.lensa .lbl{position:absolute;left:12px;bottom:12px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;border-radius:999px;padding:3px 10px}
+.lensa .lbl2{position:absolute;left:12px;top:12px;background:var(--primary);color:#fff;font-size:12px;border-radius:999px;padding:3px 10px;font-weight:600}
+/* langkah */
+.langkah{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));width:100%;max-width:560px}
+.langkah span{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--muted-fg);text-align:center;line-height:1.2}
+.langkah span i{position:relative;z-index:1;font-style:normal;width:28px;height:28px;border-radius:999px;border:1px solid var(--border);background:var(--bg);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+.langkah span+span::before{content:"";position:absolute;top:14px;left:calc(-50% + 20px);right:calc(50% + 20px);height:1px;background:var(--border)}
+.langkah span.on{color:var(--fg);font-weight:600}.langkah span.on i{background:var(--primary);border-color:var(--primary);color:#fff}
+.langkah span.ok i{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.langkah span.ok+span::before{background:var(--fg)}
+.hp .langkah span{font-size:12px}
+/* linimasa status */
+.lm{display:flex;flex-direction:column;gap:0}
+.lm div{display:grid;grid-template-columns:18px 1fr;gap:10px;padding-bottom:14px;position:relative}
+.lm div::before{content:"";position:absolute;left:8px;top:18px;bottom:0;width:1px;background:var(--border)}
+.lm div:last-child::before{display:none}
+.lm i{width:17px;height:17px;border-radius:999px;border:2px solid var(--border);background:var(--card);margin-top:2px}
+.lm i.ok{border-color:var(--ok);background:var(--ok)}.lm i.on{border-color:var(--primary)}
+.lm b{display:block;font-weight:600}.lm span{font-size:12px;color:var(--muted-fg)}
+/* login-04 */
+.login{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:40px 24px;background:var(--muted)}
+.hp .login{padding:24px 16px;justify-content:flex-start;padding-top:56px}
+.lcard{width:100%;max-width:880px;background:var(--card);border-radius:14px;box-shadow:0 0 0 1px var(--ring),0 1px 3px rgba(0,0,0,.06);display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
+.hp .lcard{grid-template-columns:1fr}
+.lform{padding:40px 36px;display:flex;flex-direction:column;justify-content:center;gap:22px}
+.hp .lform{padding:28px 22px}
+.lform .hd{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.lform .hd img{width:118px;margin-bottom:6px}
+.lform h3{margin:0;font-size:24px;letter-spacing:-.02em}
+.lform .hd p{margin:0;color:var(--muted-fg)}
+.lform .atau{display:flex;align-items:center;gap:10px;color:var(--muted-fg);font-size:13px}
+.lform .atau::before,.lform .atau::after{content:"";flex:1;height:1px;background:var(--border)}
+.lform .bawah{text-align:center;font-size:13px;color:var(--muted-fg)}
+.lform .bawah u{color:var(--fg)}
+.lgambar{background:var(--primary);position:relative;min-height:420px;overflow:hidden}
+.hp .lgambar{display:none}
+.lgambar svg{position:absolute;inset:0;width:100%;height:100%}
+.lgambar img{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:46%}
+.lgambar p{position:absolute;left:28px;right:28px;bottom:24px;margin:0;color:#fff;font-size:15px;line-height:1.4}
+.lgambar p b{display:block;font-size:20px;letter-spacing:-.01em}
+.syarat{font-size:12px;color:var(--muted-fg);text-align:center;max-width:420px}
+.syarat u{color:var(--fg)}
+.desk.polos{display:flex;padding:0;background:var(--bg)}
+/* beranda opsi A */
+.sapa{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;flex-wrap:wrap}
+.sapa h2{margin:0;font-size:28px;letter-spacing:-.02em}
+.sapa p{margin:2px 0 0;color:var(--muted-fg)}
+.hp .sapa h2{font-size:22px}
+.shift{background:linear-gradient(to top,color-mix(in srgb,var(--primary) 6%,var(--card)),var(--card));box-shadow:0 1px 2px rgba(0,0,0,.05);color:var(--fg);border:1px solid var(--border);border-radius:16px;padding:20px 22px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center}
+:root[data-theme="dark"] .shift,:root[data-theme="dark"] .gradien{background:var(--card)}
+.gradien{background:linear-gradient(to top,color-mix(in srgb,var(--primary) 6%,var(--card)),var(--card));box-shadow:0 1px 2px rgba(0,0,0,.05);border:1px solid var(--border);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.hp .shift{grid-template-columns:minmax(0,1fr);padding:18px}
+.shift .lbl{font-size:13px;color:var(--muted-fg)}
+.shift .bsr{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+.hp .shift .bsr{font-size:28px}
+.trek{position:relative;height:44px;margin-top:12px}
+.trek .ln{position:absolute;left:0;right:0;top:18px;height:8px;border-radius:999px;background:var(--border)}
+.trek .sh{position:absolute;top:18px;height:8px;border-radius:999px;background:var(--primary)}
+.trek .now{position:absolute;top:10px;width:2px;height:24px;background:var(--fg)}
+.trek .now::after{content:"09.58";position:absolute;top:-18px;left:-14px;font-size:11px;font-weight:600}
+.trek .t{position:absolute;top:30px;font-size:11px;color:var(--muted-fg);transform:translateX(-50%)}
+.shift .btn.utama{height:48px;font-size:16px;padding:0 22px}
+.shift .btn.terang{background:var(--bg);color:var(--fg);border-color:transparent}
+.blok{display:flex;flex-direction:column;gap:10px}
+.blok>h4{margin:0;font-size:16px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.blok>h4 a{font-size:13px;color:var(--primary);font-weight:500;text-decoration:none}
+.tim{display:flex;gap:14px;flex-wrap:wrap}
+.tim .o{display:flex;flex-direction:column;align-items:center;gap:4px;width:64px;font-size:12px;text-align:center}
+.tim .o .av{width:48px;height:48px;font-size:14px;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--c,var(--off))}
+.tim .o span{color:var(--muted-fg);font-size:11px;line-height:1.2}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted-fg)}
+.leg i{display:inline-block;width:8px;height:8px;border-radius:999px;margin-right:5px;vertical-align:1px}
+.pintas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.hp .pintas{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pintas span{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--muted);font-weight:500}
+.pintas svg{width:18px;height:18px;color:var(--primary)}
+.garis{height:1px;background:var(--border)}
+.umum{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-left:3px solid var(--primary);border-radius:12px;background:var(--bg)}
+.umum>svg{width:20px;height:20px;color:var(--primary);flex:none}
+.umum .tx{flex:1;display:flex;flex-direction:column}.umum .tx b{font-weight:600}.umum .tx span{font-size:12px;color:var(--muted-fg)}
+.hp .umum{flex-wrap:wrap}.hp .umum .btn{width:100%}
+.inbox{border:1px solid var(--border);border-radius:10px;background:var(--card);overflow:hidden}
+.inbox .kat{padding:8px 14px;font-size:12px;font-weight:600;color:var(--muted-fg);background:var(--sec);border-bottom:1px solid var(--border)}
+.inbox .r+.kat,.inbox .kat+.kat{border-top:1px solid var(--border)}
+.inbox .r{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px}
+.inbox .r+.r{border-top:1px solid var(--border)}
+.inbox .r .dot{width:8px;height:8px;border-radius:999px}
+.inbox .r.baru .dot{background:var(--primary)}
+.inbox .r b{display:block;font-weight:500}.inbox .r.baru b{font-weight:700}
+.inbox .r>div:not(.ka)>span,.inbox .r .ka>span:not(.st):not(.btn){font-size:12px;color:var(--muted-fg)}
+.inbox .r .ka{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.hp .inbox .r{grid-template-columns:10px minmax(0,1fr)}.hp .inbox .r .ka{grid-column:2;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px}
+.artikel{display:flex;flex-direction:column;gap:10px;line-height:1.6}
+.artikel h4{margin:6px 0 0;font-size:15px}.artikel p{margin:0}.artikel ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.artikel mark{background:var(--warning);color:var(--warning-fg);border-radius:3px;padding:0 2px}
+.pdf{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--muted)}
+.pdfbar{display:flex;justify-content:space-between;padding:8px 12px;font-size:12px;color:var(--muted-fg);border-bottom:1px solid var(--border);background:var(--sec)}
+.halaman{margin:16px auto;width:min(520px,calc(100% - 24px));min-height:300px;background:#fff;color:#111;box-shadow:0 1px 4px rgba(0,0,0,.12);padding:28px 26px}
+.pdf.kecil .halaman{min-height:120px;padding:16px}
+.hp .halaman{padding:16px}
+.btn.mati{opacity:.45}
+.ttd{height:150px;border:1px dashed var(--border);border-radius:10px;background:var(--card);position:relative}
+.ttd svg{position:absolute;inset:0;width:100%;height:100%}
+.ttd span{position:absolute;left:12px;bottom:8px;font-size:12px;color:var(--muted-fg)}
+.cek{display:flex;gap:10px;align-items:flex-start}
+.cek i{flex:none;width:18px;height:18px;border-radius:5px;border:1.5px solid var(--border);margin-top:2px}
+.cek i.on{background:var(--primary);border-color:var(--primary)}
+.alur5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.hp .alur5{grid-template-columns:minmax(0,1fr)}
+.alur5 div{border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--card);display:flex;flex-direction:column;gap:4px}
+.alur5 div i{font-style:normal;font-size:12px;color:var(--muted-fg)}.alur5 div b{font-size:13px}
+.progres{height:8px;border-radius:999px;background:var(--border);overflow:hidden}.progres i{display:block;height:100%;background:var(--primary);border-radius:999px}
+.editor{border:1px solid var(--border);border-radius:8px;background:var(--card);overflow:hidden}
+.editor .tl{display:flex;gap:2px;padding:6px;border-bottom:1px solid var(--border);background:var(--sec);font-size:13px;font-weight:600}
+.editor .tl span{min-width:28px;height:26px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px}
+.editor .ar{padding:12px;min-height:150px;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.55}
+.editor .ar b{font-size:14px}
+.saklar{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.saklar b{display:block;font-weight:500}.saklar span{font-size:12px;color:var(--muted-fg)}
+.saklar i{flex:none;width:36px;height:20px;border-radius:999px;background:var(--border);position:relative}
+.saklar i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:999px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.saklar i.on{background:var(--primary)}.saklar i.on::after{left:18px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips span{border:1px solid var(--border);border-radius:999px;padding:3px 10px;font-size:12px;background:var(--card)}
+.chips span.on{border-color:var(--primary);background:var(--tint);color:var(--side-on-fg);font-weight:500}
+/* beranda opsi B (daftar berkelompok) */
+.grup{border-radius:14px;background:var(--muted);padding:4px}
+.grup .bar{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;background:var(--card)}
+.grup .bar+.bar{margin-top:4px}
+.grup .bar .ik{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:var(--tint);color:var(--primary);flex:none}
+.grup .bar .ik svg{width:18px;height:18px}
+.grup .bar .tx{flex:1}.grup .bar .tx b{display:block;font-weight:600}.grup .bar .tx span{font-size:12px;color:var(--muted-fg)}
+.grup .bar .v{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.grup .bar .pn{width:16px;height:16px;color:var(--muted-fg)}
+/* foto grid HRD */
+.fotog{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.hp .fotog{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fk{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--card)}
+.fk .im{aspect-ratio:1;background:linear-gradient(160deg,#cfc8c1,#8d857d);position:relative}
+.fk .im::after{content:"";position:absolute;left:50%;top:40%;width:34%;aspect-ratio:1;border-radius:999px;background:rgba(255,255,255,.35);transform:translate(-50%,-50%)}
+.fk .bw{padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.fk .bw b{font-size:13px}.fk .bw span{font-size:12px;color:var(--muted-fg)}
+.fk .bw .bb{display:flex;gap:6px}.fk .bw .bb .btn{flex:1;height:28px;font-size:12px;padding:0}
+/* kalender jadwal */
+.jd th,.jd td{text-align:center;padding:8px 6px}
+.jd td:first-child,.jd th:first-child{text-align:left;padding-left:12px}
+.jd .m{display:inline-block;min-width:44px;border-radius:6px;padding:2px 6px;font-size:12px;font-weight:600;background:var(--success);color:var(--success-fg)}
+.jd .l{display:inline-block;min-width:44px;border-radius:6px;padding:2px 6px;font-size:12px;background:var(--muted);color:var(--muted-fg)}
+/* periode gaji */
+.alur{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.hp .alur{grid-template-columns:minmax(0,1fr)}
+.alur div{border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:4px;background:var(--card)}
+.alur div i{font-style:normal;font-size:12px;color:var(--muted-fg)}
+.alur div b{font-size:13px}
+.alur div.ok{background:var(--success);border-color:transparent}
+.alur div.ok i,.alur div.ok b{color:var(--success-fg)}
+.alur div.on{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.slip{border:1px solid var(--border);border-radius:10px;padding:16px;background:var(--card);display:flex;flex-direction:column;gap:10px;font-size:13px}
+.slip .hd{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--fg);padding-bottom:8px}
+.slip .hd img{width:90px}
+.slip .ln{display:flex;justify-content:space-between;gap:8px}
+.slip .ln.t{border-top:1px solid var(--border);padding-top:8px;font-weight:700;font-size:15px}
+.dialog{width:520px;max-width:100%;background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--ring),0 12px 32px rgba(0,0,0,.16);padding:20px;display:flex;flex-direction:column;gap:14px;align-self:center}
+.hp .dialog{width:100%;border-radius:16px 16px 0 0;align-self:stretch;margin-top:auto}
+.dialog h3{margin:0;font-size:17px}.dialog>p{margin:0;color:var(--muted-fg)}
+.dialog .ak{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.hp .dialog .ak .btn{flex:1}
+.lapis{flex:1;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:24px}
+.hp .lapis{padding:0;align-items:stretch}
+.beda td:nth-child(2){color:var(--muted-fg);text-decoration:line-through}
+.beda td:nth-child(3){font-weight:600}
+.label-baru{display:inline-block;font-size:11px;font-weight:600;color:var(--new);border:1px solid var(--new);border-radius:999px;padding:0 7px;margin-left:6px;vertical-align:2px}
+.note{background:var(--note);border:1px solid var(--note-border);border-radius:12px;padding:14px 18px;line-height:1.55;max-width:420px;flex:1;min-width:260px}
+.note.lebar{max-width:120ch}
+.note h3{margin:0 0 6px;font-size:15px}.note ul,.note ol{margin:4px 0 0;padding-left:20px}.note li{margin:3px 0}
+code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:var(--muted);padding:1px 4px;border-radius:4px}
+.peta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:900px){.peta{grid-template-columns:1fr}}
+.peta div{background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--ring);padding:14px 16px}
+.peta h4{margin:0 0 6px;font-size:15px}.peta ul{margin:0;padding-left:18px;line-height:1.7}
+.peta .t{font-size:12px;color:var(--muted-fg)}
+
+.panel{position:relative}
+.thumb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1px dashed var(--border);border-radius:8px;background:var(--muted);color:var(--muted-fg);min-height:96px;padding:10px;font-size:12px;text-align:center}
+.thumb svg{width:22px;height:22px}.thumb em{font-style:normal}
+.thumb.besar{min-height:140px}.thumb.raksasa{min-height:240px;width:100%}.thumb.kunci{background:var(--tint)}
+.aksi2{display:flex;gap:8px;margin-top:8px}
+.ddl{border:1px solid var(--border);border-radius:8px;background:var(--card);margin-top:4px;box-shadow:0 4px 12px var(--ring);display:flex;flex-direction:column;padding:4px;position:absolute;left:0;right:0;z-index:2}
+.f{position:relative}.ddl span{padding:7px 10px;border-radius:6px;font-size:14px}.ddl span.on{background:var(--muted)}.ddl .sp2{border-top:1px solid var(--border);border-radius:0;color:var(--muted-fg);margin-top:4px}
+.besarcek svg{width:44px;height:44px;color:#16a34a}
+.f .in.salah{border-color:var(--primary)}
+.btn.bahaya svg{color:inherit}
+.jdl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.meta{margin:0;color:var(--muted-fg);font-size:13px}
+.rw{display:flex;flex-direction:column}.rw>div{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}.rw em{font-style:normal;color:var(--muted-fg);white-space:nowrap}
+.bell{position:relative;display:inline-flex}.bell b{position:absolute;top:-6px;right:-6px;background:var(--primary);color:#fff;border-radius:10px;font-size:10px;min-width:16px;height:16px;display:flex;align-items:center;justify-content:center;font-weight:600}
+.pop{position:absolute;right:12px;top:52px;width:300px;max-width:calc(100% - 24px);background:var(--card);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px var(--ring);z-index:5;overflow:hidden}
+.pop .ph{padding:10px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border)}.pop small{color:var(--muted-fg)}
+.pop .pi{padding:10px 12px;display:flex;flex-direction:column;gap:2px;border-bottom:1px solid var(--border);font-size:13px}.pop .pi.baru{background:var(--tint)}
+.pop .pf{padding:10px;text-align:center;font-size:13px;font-weight:500}
+td svg.aksi{width:16px;height:16px;color:var(--muted-fg)}
+.bell svg{width:18px;height:18px;margin:0}.bell{margin:0 6px;flex:none}
+.sec>.st{align-self:flex-start;justify-self:start}
+.hp{position:relative}
+.pg .uk i{font-style:normal;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);border-radius:8px;padding:4px 8px;margin-left:6px}.pg .uk i svg{width:14px;height:14px}
+.pg .bt{align-items:center}.pg .bt em{font-style:normal;font-weight:500;color:var(--fg);margin-right:4px;white-space:nowrap}.hp .pg .luar{display:none}.hp .pg{font-size:12px;gap:4px}
+.ddl{top:100%}.pop .pi .st{align-self:flex-start}.hp .bell{margin:0 12px 0 6px}
+.foto2 .thumb{height:150px;min-height:150px}
+.data2{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}.data2 div{display:flex;flex-direction:column;gap:2px;min-width:0}.data2 span{font-size:12px;color:var(--muted-fg)}.data2 b{font-weight:500;font-size:14px}
+.daftarperan{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:8px;padding:4px}.daftarperan span{padding:4px 10px;border-radius:6px;font-size:13px}.daftarperan span.on{background:var(--muted);font-weight:600}
+.akibat{border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px;text-align:left}
+.akibat .besar{display:flex;justify-content:space-between;align-items:center;gap:8px}.akibat strong{font-size:30px;line-height:1}
+.akibat .tingkat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.akibat .tingkat span{border:1px solid var(--border);border-radius:8px;padding:6px;text-align:center;font-size:11px;color:var(--muted-fg);display:flex;flex-direction:column}.akibat .tingkat b{font-size:15px;color:var(--fg)}.akibat .tingkat .on{border-color:var(--primary);background:var(--tint);color:var(--fg)}
+.akibat ul{list-style:none;margin:0;padding:0}.akibat li{display:grid;grid-template-columns:110px 1fr;gap:10px;padding:7px 0;border-top:1px solid var(--border);font-size:14px}.akibat li span{color:var(--muted-fg)}.akibat li b{font-weight:500}
+.banding{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}.banding th,.banding td{border-bottom:1px solid var(--border);padding:10px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}.banding thead th{font-size:12px}.banding tbody th{font-weight:400;color:var(--muted-fg)}.banding td.tidak{color:var(--muted-fg)}.hp .banding{font-size:12px}
+.lapis .dialog{max-height:100%;overflow:auto}
+.banding th,.banding td{white-space:normal!important;height:auto}.banding tbody th{background:transparent!important}.banding th:first-child{width:28%}
+.hp .banding th,.hp .banding td{padding:8px 3px;overflow-wrap:normal}.hp .banding thead th{font-size:11px}.hp .banding th:first-child{width:23%}
+
+.rk{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:linear-gradient(to top,color-mix(in srgb,var(--primary) 7%,var(--card)),var(--card));box-shadow:0 4px 6px -1px rgba(0,0,0,.08)}
+.rk-tab{display:flex;gap:4px;border-bottom:1px solid var(--border);padding:4px 16px 0}
+.hp .rk-tab{padding:4px 8px 0}
+.rk-tab span{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-bottom:2px solid transparent;font-weight:600;color:var(--muted-fg);white-space:nowrap}
+.rk-tab span.on{border-color:var(--primary);color:var(--fg)}
+.rk-tab em{font-style:normal}.rk-tab .sk{display:none}.hp .rk-tab .sk{display:inline}.hp .rk-tab .pj{display:none}
+.rk-tab b{border-radius:999px;padding:1px 8px;font-size:12px;background:var(--muted);color:var(--muted-fg)}.rk-tab .on b{background:var(--primary);color:var(--primary-fg)}
+.rk-isi{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.rk-baris{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:20px;align-items:center}
+.hp .rk-baris{grid-template-columns:minmax(0,1fr) auto;gap:12px}.hp .rk-tengah{grid-column:1/-1;grid-row:2}
+.rk-jdl{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}.hp .rk-jdl{white-space:normal;flex-wrap:wrap}
+.rk-jdl svg{width:14px;height:14px;color:var(--primary)}.rk-jdl span{font-size:12px;color:var(--muted-fg)}
+.rk-angka{margin:4px 0 0;font-size:26px;font-weight:600;line-height:1}.rk-angka span{font-size:14px;font-weight:500;color:var(--muted-fg)}
+.rk-tengah{display:flex;flex-direction:column;gap:8px}
+.rk-bar{display:flex;gap:3px;height:10px}.rk-bar i{border-radius:999px;min-width:6px}
+.rk-leg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--muted-fg)}.rk-leg>span{display:inline-flex;align-items:center;gap:6px}
+.rk-leg i{width:8px;height:8px;border-radius:999px}.rk-leg b{color:var(--fg)}
+.w-merah{background:color-mix(in srgb,var(--primary) 65%,var(--fg))}.w-kuning{background:var(--warning-fg)}.w-biru{background:var(--blue-fg)}.w-abu{background:color-mix(in srgb,var(--muted-fg) 45%,transparent)}
+.rk-warn{color:var(--warning-fg)}.rk-warn svg{width:13px;height:13px;vertical-align:-2px;margin-right:4px}.rk-ex{color:var(--muted-fg)}
+.rk-chev{width:32px;height:32px;display:flex;align-items:center;justify-content:center;color:var(--muted-fg)}.rk-chev svg{width:18px;height:18px}.rk-chev.buka svg{transform:rotate(180deg)}
+.hp .rk-chev{grid-column:2;grid-row:1;align-self:start}
+.rk-daftar .tb{max-height:238px;overflow:auto}
+.rk-hp{list-style:none;margin:0;padding:0 12px;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+.rk-hp li{display:flex;flex-direction:column;gap:3px;padding:8px 0}.rk-hp li+li{border-top:1px solid var(--border)}
+.rk-hp .a{display:flex;justify-content:space-between;align-items:center;gap:8px}.rk-hp small{font-size:12px;color:var(--muted-fg)}
+.merah{color:color-mix(in srgb,var(--primary) 65%,var(--fg));font-style:normal}td .s2.merah{color:color-mix(in srgb,var(--primary) 65%,var(--fg))}
+.hp .rk-jdl span{display:none}
+.rk-hp li>.a{margin-top:4px}
+.btn.ikon{width:32px;padding:0;position:relative}
+.tip{position:absolute;bottom:calc(100% + 6px);right:0;white-space:nowrap;font-style:normal;font-size:12px;background:var(--fg);color:var(--bg);border-radius:6px;padding:3px 8px}
+.sec.ringkas{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:12px}
+.ringkas .rb{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ringkas .rb svg{width:18px;height:18px;color:var(--success-fg)}.ringkas .rb span{color:var(--muted-fg);font-size:13px}
+.rb2{display:flex;justify-content:space-between;align-items:center;gap:8px}.balik180{transform:rotate(180deg)}
+.hp .seg>span{padding-inline:4px;font-size:13px;white-space:nowrap;min-width:0}
+.hp .tip{display:none}
+.hp .rb2 h3 small{display:block;margin-top:2px}
+.rk-bar:empty{background:var(--muted);border-radius:999px}
+.hp .seg:has(>span:nth-child(4)){display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:row;gap:2px}.hp .seg:has(>span:nth-child(4))>span{text-align:center}
+
+.desk{grid-template-rows:minmax(0,1fr)}
+.pn{width:14px;height:14px;flex:none}
+.tb.penuh{flex:1}.pg{margin-top:auto}
+.kmj{display:inline-flex;align-items:center;gap:8px}.kmj .progres{width:96px}.kmj em{font-style:normal;font-variant-numeric:tabular-nums}
+.onb{gap:28px}.onb h4{margin:0 0 4px;font-size:13px;font-weight:600}.onb h4 small{font-weight:400;color:var(--muted-fg)}
+.lk{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--border);min-height:58px}
+.lk b{display:block;font-weight:500}.lk small{color:var(--muted-fg);font-size:12px}
+.lk .no{width:22px;height:22px;border-radius:999px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
+.lk .no.ok{background:var(--success);color:var(--success-fg);border-color:transparent}.lk .no svg{width:12px;height:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{border:1px solid var(--border);border-radius:8px;padding:4px 10px;font-size:13px;background:var(--card)}
+.chips span.on{background:var(--primary);border-color:var(--primary);color:var(--primary-fg)}
+.cek i{display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-size:12px}
+.f .in:has(>svg:first-child){justify-content:flex-start}
+.dialog>.st{align-self:flex-start}
+.umum .btn{flex:none}
+.cap .st{vertical-align:2px;margin-right:4px}
+
+/* ===== v3: komponen sesuai hub (menimpa gaya lama) ===== */
+.tb{border-radius:8px;overflow-x:auto;overflow-y:hidden;max-width:100%}
+table{border-collapse:separate;border-spacing:0}
+th{height:40px;padding:0 6px;color:var(--fg);font-weight:500;background:var(--muted);white-space:nowrap}
+td{padding:8px 6px;border-top:1px solid var(--border);white-space:nowrap;vertical-align:middle}
+th:first-child,td:first-child{padding-left:16px}th:last-child,td:last-child{padding-right:16px}
+.tb tbody tr:hover td{background:color-mix(in srgb,var(--muted) 50%,var(--card))}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;padding-right:24px}td.n:last-child,th.n:last-child{padding-right:16px}
+.tb th.b,.tb td.b{position:sticky;left:0;z-index:2;background:var(--card);font-weight:600}
+.tb th.b{background:var(--muted);z-index:3}
+.tb th.r,.tb td.r{position:sticky;right:0;z-index:2;background:var(--card);text-align:right}
+.tb th.r{background:var(--muted);z-index:3}
+.tb th.r span{position:absolute;left:-9999px}
+.tb tbody tr:hover td.b,.tb tbody tr:hover td.r{background:color-mix(in srgb,var(--muted) 50%,var(--card))}
+.tb tr.gagal td{background:color-mix(in srgb,var(--warning) 55%,var(--card))}
+.tb tr.gagal td.b,.tb tr.gagal td.r{background:color-mix(in srgb,var(--warning) 55%,var(--card))}
+.ts{display:inline-block;max-width:176px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+.ts[data-full]{cursor:help}
+.hp .tb td.b .ts,.hp .tb td.b{max-width:112px}
+.hp .tb td.b{overflow:hidden;text-overflow:ellipsis}
+td .s2{display:block;font-size:12px;color:var(--muted-fg);font-weight:400}
+.ak-row{display:inline-flex;gap:4px;align-items:center}
+.ik-aksi{width:32px;height:32px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:var(--fg);cursor:pointer}
+.ik-aksi:hover{background:var(--muted)}.ik-aksi svg{width:16px;height:16px}
+#tt{position:fixed;z-index:80;display:none;pointer-events:none;max-width:280px;padding:6px 10px;border-radius:8px;font-size:12px;line-height:1.35;background:var(--card);color:var(--fg);border:1px solid var(--border);box-shadow:0 4px 12px rgba(0,0,0,.15);white-space:normal}
+#tt.merah{background:var(--primary);color:#fff;border-color:var(--primary);white-space:nowrap}
+.aksi-teks{color:var(--primary);font-weight:500;font-size:13px}
+/* Switch bersama: tombol h-8, trek h-6 w-11 berborder, hidup = merah, jempol 20 px */
+.saklar i{width:44px;height:24px;border:1px solid var(--border);background:var(--muted-fg);border-radius:999px;position:relative;margin:4px 0;flex:none}
+.saklar i::after{content:"";position:absolute;top:1px;left:2px;width:20px;height:20px;border-radius:999px;background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.saklar i.on{background:var(--primary)}.saklar i.on::after{left:18px}
+.seg.hitam span.on{background:var(--fg);color:var(--bg)}
+.garis-pisah{border-top:1px solid var(--border);margin:0 -20px}
+.uji{border-radius:8px;padding:8px 10px;font-size:13px;display:flex;gap:8px}.uji.ok{background:var(--success);color:var(--success-fg)}.uji.gal{background:var(--red);color:var(--red-fg)}.uji svg{width:16px;height:16px;flex:none;margin-top:1px}
+.bacaan{max-width:720px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.bacaan .artikel{font-size:16px;line-height:1.7}.bacaan .artikel h4{font-size:18px;margin:10px 0 0}.bacaan .artikel p,.bacaan .artikel li{margin:0}
+.hp .bacaan .artikel{font-size:15px}
+.lkx{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--border);min-height:56px}
+.lkx b{display:block;font-weight:500}.lkx small{color:var(--muted-fg);font-size:12px}
+.lkx .no{width:22px;height:22px;border-radius:999px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
+.lkx .no.ok{background:var(--success);color:var(--success-fg);border-color:transparent}.lkx .no svg{width:12px;height:12px}
+.lkx.info-saja b,.lkx.info-saja small{color:var(--muted-fg)}
+.grupjudul{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted-fg);margin-top:8px}
+.kop{display:flex;align-items:center;gap:10px;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:6px}.kop img{width:84px}.kop b{font-size:12px;letter-spacing:.04em}
+.catatan-ow{background:var(--note);border:1px solid var(--note-border);border-radius:8px;padding:8px 12px;font-size:12px;max-width:760px}
+.ringkasan-audit table{font-size:13px}.ringkasan-audit td{white-space:normal;vertical-align:top;height:auto}
+details.audit{background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--ring);padding:12px 16px}details.audit summary{cursor:pointer;font-weight:600}
+
+
+/* P32/10 Des: popup Hasil sinkron, tombol Nonaktifkan di HP, flyout submenu */
+.dialog.sink{padding:0;gap:0;overflow:hidden}
+.sink .kepsk{padding:20px 20px 14px;border-bottom:1px solid var(--border);display:grid;gap:12px}
+.sink .kepsk h3{margin:0;font-size:18px}
+.sink .chips2{display:flex;flex-wrap:wrap;gap:8px}
+.sink .isisk{padding:14px 20px;display:grid;gap:12px}
+.sink .isisk .tot{margin:0;color:var(--fg)}
+.sink .gl{background:var(--warning);color:var(--warning-fg);border-radius:8px;padding:12px;font-size:14px}.sink .gl b{display:block;font-weight:600}.sink .gl ul{margin:4px 0 0;padding-left:18px}
+.sink .lnk{color:var(--primary);font-weight:500;width:fit-content}
+.sink .ak{padding:14px 20px;border-top:1px solid var(--border)}
+.hp .lapis.tengah{padding:16px;align-items:center}
+.hp .dialog.sink{align-self:center;margin-top:0;width:100%;border-radius:12px}
+.hp .sink .ak .btn{width:100%}
+.hp .dialog .ak .btn.bahaya{flex:1 1 100%;margin-right:0!important;order:-1}
+.desk,.hp{position:relative}
+.fly{position:absolute;z-index:8;left:82px;top:96px;width:250px;background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--ring),0 12px 32px rgba(0,0,0,.16);padding:8px;display:flex;flex-direction:column;gap:2px}
+.fly h4{margin:6px 10px 4px;font-size:12px;color:var(--muted-fg);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.fly a{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;color:var(--fg);font-size:14px;text-decoration:none}
+.fly a.on{background:var(--tint);color:var(--side-on-fg);font-weight:500}
+.fly a small{font-size:11px;color:var(--muted-fg);font-weight:400}
+.hp .fly{left:12px;right:12px;top:auto;bottom:12px;width:auto}
+.jmenu{position:absolute;top:8px;left:196px;z-index:6;width:300px;background:var(--card);border-radius:10px;box-shadow:0 0 0 1px var(--ring),0 8px 24px rgba(0,0,0,.14);padding:6px;font-size:13px;margin:0}
+.hp .jmenu{left:0;right:0;width:auto}
+.jmenu h5{margin:8px 8px 2px;font-size:12px;color:var(--fg);font-weight:600}
+.jmenu label{display:flex;align-items:center;gap:8px;padding:5px 8px 5px 18px;color:var(--fg)}
+.jmenu label i{width:14px;height:14px;border:1px solid var(--border);border-radius:4px;flex:none;background:var(--card)}
+.jmenu label.on i{background:var(--primary);border-color:var(--primary)}
+
+/* 10 Des putaran 2: centang massal, tabel di kartu, kolom Barang, daftar Select */
+input.pk,span.pk{width:16px;height:16px;margin:0 10px 0 0;vertical-align:-3px;accent-color:var(--primary);display:inline-block}
+.taut{color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--border);cursor:pointer}
+.massal{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--primary);border-radius:8px;padding:8px 12px;background:var(--tint)}
+.massal .sp{flex:1}.massal .lepas{color:var(--primary);font-size:13px}
+.hp .massal .sp{flex:1 1 100%;height:0}.hp .massal .btn{flex:1}
+.ka{display:flex;gap:14px;justify-content:flex-end;white-space:nowrap}.ka a{color:var(--primary);font-weight:500;cursor:pointer}.ka .ik{display:none}
+.hp .ka{gap:4px}.hp .ka a{color:var(--fg)}.hp .ka .tx{display:none}.hp .ka .ik{display:flex;width:32px;height:36px;align-items:center;justify-content:center}.hp .ka .ik svg{width:18px;height:18px}
+.rk-daftar .tb th{position:sticky;top:0;z-index:2;background:var(--muted)}.rk-daftar .tb th.b,.rk-daftar .tb th.r{z-index:3}
+button.rk-chev{border:0;background:none;cursor:pointer;padding:0}
+input.pk:disabled{opacity:.35;cursor:not-allowed}.massal .dari{color:var(--muted-fg);font-size:13px}
+.brg{display:grid;gap:2px;min-width:320px;white-space:normal;padding:6px 0}.hp .brg{min-width:220px}
+.opsi{margin-top:6px;border:1px solid var(--border);border-radius:8px;background:var(--card);box-shadow:0 8px 24px rgba(0,0,0,.14);padding:4px;display:grid}
+.opsi span{padding:7px 10px;border-radius:6px;font-size:14px}.opsi span.on{background:var(--muted)}
+/* HP: nomor/tanggal utuh walau ada kotak centang; kartu ringkasan jadi baris (desain-kartu-ringkasan butir 12) */
+.hp .tb td.b,.hp .tb td.b .ts{max-width:150px}
+.hp .tb td.b:has(.pk){max-width:176px;white-space:nowrap}
+.hp .tb td.b:has(.pk),.hp .tb th.b:has(.pk){padding-left:10px;padding-right:6px}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-g" viewBox="0 0 24 24"><path fill="currentColor" d="M21.35 12.22c0-.68-.06-1.34-.17-1.98H12v3.75h5.24a4.48 4.48 0 0 1-1.94 2.94v2.44h3.14c1.84-1.69 2.91-4.19 2.91-7.15ZM12 21.750c2.62 0 4.82-.87 6.44-2.38l-3.14-2.44c-.87.59-1.98.94-3.3.94-2.54 0-4.69-1.72-5.46-4.03H3.3v2.52A9.74 9.74 0 0 0 12 21.75ZM6.54 13.84a5.85 5.85 0 0 1 0-3.68V7.64H3.3a9.75 9.75 0 0 0 0 8.72l3.24-2.52ZM12 6.13c1.43 0 2.71.49 3.72 1.46l2.79-2.79A9.37 9.37 0 0 0 12 2.25a9.74 9.74 0 0 0-8.7 5.39l3.24 2.52C7.31 7.85 9.46 6.13 12 6.13Z"/></symbol>
+<symbol id="i-panel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></symbol>
+<symbol id="i-cari" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-tema" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a2.83 2.83 0 0 0 4 4 4 4 0 1 1-4-4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></symbol>
+<symbol id="i-beranda" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+<symbol id="i-orang" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+<symbol id="i-kamera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+<symbol id="i-dok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></symbol>
+<symbol id="i-kunci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+<symbol id="i-id" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2M15 12h2M7 16h10"/></symbol>
+<symbol id="i-kiri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></symbol>
+<symbol id="i-kanan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-bawah" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-cek" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-jam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="i-awas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+<symbol id="i-lokasi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-plusl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></symbol>
+<symbol id="i-kirim" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></symbol>
+<symbol id="i-uang" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="i-ho" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4"/></symbol>
+<symbol id="i-toko" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9 4.5 4h15L21 9M3 9v11h18V9M3 9h18M9 20v-6h6v6"/></symbol>
+<symbol id="i-kolom" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+<symbol id="i-titik" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></symbol>
+<symbol id="i-truk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+<symbol id="i-gaji" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8M12 17.5v-11"/></symbol>
+<symbol id="i-kalender" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+<symbol id="i-perisai" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+<symbol id="i-toa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+<symbol id="i-buku" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+<symbol id="i-ban" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol>
+<symbol id="i-keluar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 11h-6"/></symbol>
+<symbol id="i-cekbulat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-unduh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+<symbol id="i-wa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+<symbol id="i-cetak" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
+<symbol id="i-gambar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+<symbol id="i-gembok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="i-segar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></symbol>
+<symbol id="i-mata" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-lonceng" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+<symbol id="i-pensil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol>
+<symbol id="i-putar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+<symbol id="i-api" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+<symbol id="i-paket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/><path d="m7.5 4.27 9 5.15"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+<symbol id="i-hapus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><path d="M10 11v6M14 11v6"/></symbol>
+<symbol id="i-draf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></symbol>
+<symbol id="i-simpan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-impor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+<symbol id="i-lihat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+
+</svg>
+<header class="band"><div class="wrap" style="gap:6px">
+  <h1>Mockup HRD v3 · M0, M1, M2, M3</h1>
+  <p class="lead">Dibuat dari mockup lengkap 5 Des (tata letak, rail, form, dialog, data contoh dipertahankan), komponennya ditukar mengikuti design system hub dan keputusan Owner 9–10 Des, lalu layar versi terbaru digabung (revisi M0/M1 8 Des, onboarding dan komunikasi, Dokumen satu menu, revisi uji 9 Des). Tiap layar tampil di laptop 1280 px dan HP 360 px. Nama dan angka contoh; anggapan hari ini Rabu 9 Des 2026. Dasar: <code>docs/modul/hrd/PRD-M0-M1.md</code>, <code>PRD-M2.md</code>, <code>peta-migrasi.md</code>.</p>
+</div></header>
+<nav class="navmod band" aria-label="Modul"><div class="in">
+  <a href="#peta">Peta menu</a><a href="#m0">M0 Masuk</a><a href="#m1t">M1 Team Outlet</a><a href="#m1k">M1 Data Karyawan</a><a href="#m1o">M1 SPK</a><a href="#mk">M1 Komunikasi · Dokumen</a><a href="#m2">M2 Pengajuan</a><a href="#m3">M3 Maintenance · Logistik</a><a href="#tanya">Pertanyaan</a><a href="mockup-hrd-v3-m4-m6.html">M4–M6 →</a>
+  <button type="button" data-tema-ganti>Mode gelap</button>
+</div></nav>
+<main class="band"><div class="wrap" id="isi-mockup" style="padding-top:20px"></div></main>
+<script>
+{
+/* ===== v3: pembantu sesuai design system hub ===== */
+const D = [];
+const L0 = (o) => D.push(o);
+const ic = (n, c = "") => `<svg class="${c}"><use href="#${n}"/></svg>`;
+/* Label status: hanya yang terdaftar di status.tsx (+ Gagal, Belum diisi). Yang belum terdaftar dipetakan ke label terdaftar + rincian; sisanya ditandai. */
+const REG = {"Draf":["i-pensil","abu"],"Menunggu":["i-jam","kuning"],"Lewat 5 hari":["i-awas","merah"],"Menunggu HRD":["i-jam","kuning"],"Menunggu karyawan":["i-jam","biru"],"Segera keluar":["i-jam","kuning"],"Sudah keluar":["i-ban","abu"],"Diproses":["i-putar","biru"],"Direncanakan":["i-jam","abu"],"Berjalan":["i-api","biru"],"Belum dicatat":["i-jam","abu"],"Dimasak":["i-api","biru"],"Dipacking":["i-paket","kuning"],"Menunggu packing":["i-paket","kuning"],"Selesai":["i-cekbulat","hijau"],"Terkirim":["i-kirim","abu"],"Baru · belum diatur":["i-jam","abu"],"Berubah · putuskan":["i-awas","kuning"],"Tampil":["i-cekbulat","hijau"],"Belum konfirmasi":["i-jam","kuning"],"Sudah konfirmasi":["i-cekbulat","hijau"],"Tersimpan":["i-cekbulat","hijau"],"Diterima":["i-cekbulat","hijau"],"Final":["i-cekbulat","hijau"],"Normal":["i-cekbulat","hijau"],"Aktif":["i-cekbulat","hijau"],"Void":["i-ban","merah"],"Minus":["i-minus","merah"],"Menipis":["i-awas","kuning"],"Nonaktif":["i-minus","abu"],"Gagal":["i-awas","merah"],"Belum diisi":["i-minus","abu"]};
+const ALIAS = {"Menunggu persetujuan":["Menunggu HRD"],"Karyawan baru":["Berjalan","Karyawan baru"],"Email kosong":["Menunggu","Email kosong"],"Belum pernah masuk":["Belum dicatat","Belum pernah masuk"],"Resign 30 Nov":["Sudah keluar","30 Nov"],"Dicabut":["Nonaktif","Akses dicabut"],"Tersambung":["Aktif","Tersambung"],"Undangan siap":["Terkirim","Undangan siap"],"Disetujui":["Selesai","Disetujui"],"Disetujui HRD":["Selesai","Disetujui HRD"],"Ditolak":["Void","Ditolak"],"Ditransfer":["Selesai","Ditransfer"],"Sudah TF":["Selesai","Sudah TF"],"Cek HRD":["Menunggu HRD"],"Perlu validasi":["Menunggu","Perlu validasi"],"Ditangani":["Diproses","Ditangani"],"Terverifikasi":["Selesai","Terverifikasi"],"Terambil":["Selesai","Terambil"],"Tidak terambil":["Void","Tidak terambil"],"Wajib dibaca":["Belum konfirmasi"],"Info":["Terkirim"],"Dalam radius · 40 m":["Normal","radius 40 m"],"Dalam radius · 24 m":["Normal","radius 24 m"],"Dalam radius":["Normal","radius"],"Lewat SLA":["Lewat 5 hari","SLA"],"Aktif · tersambung":["Aktif","Tersambung"],"Diundang":["Terkirim","Diundang"],"Kosong":["Belum dicatat","Masuk kosong"],"Resign · keluar 1 Des 2026":["Sudah keluar","1 Des 2026"]};
+const st = (w, t, i) => {
+  let lab = t, rin = "", reg = REG[t];
+  if (!reg && ALIAS[t]) { lab = ALIAS[t][0]; rin = ALIAS[t][1] || ""; reg = REG[lab]; }
+  if (!reg && /^Masuk \d/.test(t)) { lab = "Aktif"; rin = t; reg = REG[lab]; }
+  if (!reg && /^Wajib dibaca · /.test(t)) { lab = "Belum konfirmasi"; rin = t.slice(15); reg = REG[lab]; }
+  if (!reg && /^Wajib · /.test(t)) { lab = "Belum konfirmasi"; rin = t.slice(8); reg = REG[lab]; }
+  if (!reg && /^\d+\/\d+ · /.test(t)) { const sel = /Selesai/.test(t); lab = sel ? "Selesai" : (w === "merah" ? "Lewat 5 hari" : "Berjalan"); rin = t.replace(/ · Selesai/, ""); reg = REG[lab]; }
+  if (!reg && /^\d+\/\d+ konfirmasi$/.test(t)) { lab = "Sudah konfirmasi"; rin = t.split(" ")[0]; reg = REG[lab]; }
+  if (!reg) { const m = t.split(" · "); if (REG[m[0]]) { lab = m[0]; rin = m.slice(1).join(" · "); reg = REG[lab]; } }
+  if (!reg) { (window.__baru = window.__baru || new Set()).add(t); reg = [i || "i-jam", w]; lab = t; }
+  return `<span class="st ${reg[1]}">${ic(reg[0])}${lab}${rin ? " · " + rin : ""}</span>`;
+};
+/* Aksi baris: pola CK terkunci (ikon ghost 32 px, tooltip merah, ikon dari ikonAksi; 1-2 = ikon, 3+ = menu ⋯) */
+const ikA = {bayar:"i-wallet",void:"i-ban",hapus:"i-hapus",ubah:"i-pensil",cetak:"i-cetak",wa:"i-wa",draf:"i-draf",simpan:"i-simpan",tambah:"i-plus",faktur:"i-gaji",import:"i-impor",lihat:"i-lihat",kolom:"i-kolom",batal:"i-x","pakai-po":"i-dok",setujui:"i-cekbulat",kirim:"i-kirim"};
+const aksiB = (list) => list.length >= 3 ? `<span class="ak-row"><span class="ik-aksi" data-tip="Aksi">${ic("i-titik")}</span></span>` : `<span class="ak-row">${list.map(([a, t]) => `<span class="ik-aksi" data-tip="${t}" aria-label="${t}">${ic(ikA[a])}</span>`).join("")}</span>`;
+const AKSI_LAB = {Atur:"ubah",Ubah:"ubah",Ingatkan:"kirim",Buka:"lihat",Lihat:"lihat",Detail:"lihat",Tolak:"batal",Setujui:"setujui",Validasi:"ubah",Sesuai:"setujui","Belum sesuai":"batal",Kerjakan:"ubah","Tandai tidak perlu":"batal","Tidak perlu":"batal",Centang:"simpan",Absenkan:"tambah",Pulang:"kirim","Ajukan banding":"kirim","Tandai Sudah TF":"bayar",Verifikasi:"setujui","Sudah diambil":"setujui","Tidak bisa diambil":"batal",Koreksi:"ubah",Hapus:"hapus"};
+const akKartu = (a) => `<span class="ka">${a.map((t) => `<a aria-label="${t}"><span class="tx">${t}</span><span class="ik" data-tip="${t}">${ic(ikA[AKSI_LAB[t]])}</span></a>`).join("")}</span>`;
+const panelRk = (ikon, judul, ket, nilai, satuan, seg, buka, isi = "", tambahan = "") => `<div class="rk-isi"><div class="rk-baris"><div class="rk-kiri"><div class="rk-jdl">${ic(ikon)}<b>${judul}</b><span>· ${ket}</span></div><p class="rk-angka">${nilai} <span>${satuan}</span></p></div><div class="rk-tengah"><div class="rk-bar">${seg.filter((s)=>s[1]).map((s)=>`<i class="w-${s[2]}" style="flex:${s[1]}"></i>`).join("")}</div><div class="rk-leg">${seg.map((s)=>`<span><i class="w-${s[2]}"></i><b>${s[1]}</b> ${s[0]}</span>`).join("")}${tambahan}</div></div><button type="button" class="rk-chev ${buka?"buka":""}" aria-expanded="${!!buka}" aria-label="Buka atau tutup rincian">${ic("i-bawah")}</button></div><div class="rk-daftar" ${buka ? "" : "hidden"}>${isi}</div></div>`;
+const toAksi = (html) => {
+  const out = []; let m; const re = /<span class="btn[^"]*">(?:<svg[^>]*><use[^>]*><\/svg>)?([^<]+)<\/span>/g;
+  while ((m = re.exec(html))) { const a = AKSI_LAB[m[1].trim()]; if (!a) { (window.__aksiX = window.__aksiX || new Set()).add(m[1]); continue; } out.push([a, m[1].trim()]); }
+  if (!out.length && /<svg class="aksi"/.test(html)) out.push(["lihat", "Lihat"]);
+  return out.length ? aksiB(out) : html;
+};
+/* Tabel bersama: kolom pertama beku, Status kolom ke-2, Aksi beku di kanan; sama di laptop dan HP */
+const ts = (v) => (typeof v === "string" && !/[<]/.test(v) && v.length > 22) ? `<span class="ts" data-full="${v}">${v}</span>` : v;
+const tbl = (h, r, cls = "", rowCls = []) => {
+  let hs = h.map((x) => { const [t, c] = x.split("|"); return [t, (c || "").replace("r", "n")]; });
+  let ord = hs.map((_, i) => i);
+  if (hs[0][0] === "ID" && hs.length > 2 && !/^Status/.test(hs[1][0])) { ord = [1, 0, ...ord.slice(2)]; }
+  const si = ord.findIndex((i) => /^Status/.test(hs[i][0]));
+  if (si > 1) { const [x] = ord.splice(si, 1); ord.splice(1, 0, x); }
+  const lastA = hs[ord[ord.length - 1]][1].includes("a");
+  const cl = (k, i) => ord.indexOf(i) === 0 ? "b" : (lastA && ord.indexOf(i) === ord.length - 1 ? "r" : hs[i][1].includes("n") ? "n" : "");
+  return `<div class="tb"><table class="${cls}"><thead><tr>${ord.map((i) => `<th class="${cl("h", i)}">${hs[i][0] || "<span>Aksi</span>"}</th>`).join("")}</tr></thead><tbody>${r.map((row, ri) => `<tr class="${rowCls[ri] || ""}">${ord.map((i) => { let v = row[i]; const k = cl("d", i); if (k === "r") v = toAksi(v); else if (k === "b" || k === "") v = ts(v); return `<td class="${k}">${v}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
+};
+const bf = (cari, f, kolom = true) => `<div class="bf"><span class="cr2">${ic("i-cari")}${cari}</span>${f.map((x) => { const [t, v] = x.split("="); return `<span class="fl">${ic("i-plusl")}${t}${v ? `<span class="ln">${v.split(",").map((y) => `<i>${y}</i>`).join("")}</span>` : ""}</span>`; }).join("")}${kolom ? `<span class="btn kecil kl">${ic("i-kolom")}Kolom</span>` : ""}</div>`;
+/* Pagination hanya bila baris > 25: data contoh sedikit, jadi tidak tampil. */
+const pg = () => "";
+const f = (l, v, k = "", b = "") => `<div class="f ${k.includes("span2") ? "span2" : ""}"><label>${l}</label><span class="in ${k}">${v}</span>${b ? `<span class="bantu">${b}</span>` : ""}</div>`;
+/* helper kartu lama dimatikan: daftar HP = tabel yang sama digeser */
+const kd = () => "";
+const hp = () => "";
+const dn = (x) => x;
+const sw = (judul, ket, on = true) => `<div class="saklar"><div><b>${judul}</b><span>${ket}</span></div><i class="${on ? "on" : ""}"></i></div>`;
+const lensa = (lbl, atas) => `<div class="lensa"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><ellipse cx="200" cy="150" rx="78" ry="100" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3" stroke-dasharray="8 8"/><circle cx="200" cy="125" r="42" fill="#3A3A3C"/><path d="M118 300c6-62 42-96 82-96s76 34 82 96z" fill="#3A3A3C"/></svg>${atas ? `<span class="lbl2">${atas}</span>` : ""}<span class="lbl">${lbl}</span></div>`;
+const langkah = (a, n) => `<div class="langkah" style="--n:${a.length}">${a.map((t, i) => `<span class="${i < n ? "ok" : i === n ? "on" : ""}"><i>${i < n ? "✓" : i + 1}</i>${t}</span>`).join("")}</div>`;
+const WS = {
+  to: { ik: "i-toko", me: "RL", menu: ["i-beranda","i-kamera","i-dok","i-toa","i-buku","i-kunci","i-id"], map: {0:0,1:1,2:2,7:3,8:4,4:5,5:6} },
+  ho: { ik: "i-ho", me: "HR", menu: ["i-beranda","i-orang","i-id","i-dok","i-toa","i-truk","i-gaji","i-kunci"], map: {1:0,2:1,3:3,7:4,4:5,5:6,6:7} },
+};
+const rail = (ws, on) => { const w = WS[ws]; const idx = w.map[on] ?? -1; return `<div class="rail"><img class="lg" src="brand/maskot.png" alt=""><span class="ws">${ic(w.ik)}</span>${w.menu.map((m, i) => `<span class="ik${i === idx ? " on" : ""}">${ic(m)}</span>`).join("")}<span class="sp"></span><span class="me">${w.me}</span></div>`; };
+const wsNama = { to: "Team Outlet", ho: "Head Office" };
+/* lonceng pengumuman untuk semua akun, termasuk Owner */
+const bel = `<span class="bell">${ic("i-lonceng","tg")}<b>2</b></span>`;
+const atas = (o) => `<div class="atas">${ic("i-panel","tg")}<span class="gr"></span><span class="bc">${o.wsn || wsNama[o.ws] || ""}${o.bc ? ` <svg style="width:14px;height:14px"><use href="#i-kanan"/></svg> ${o.bc.includes("<b>") ? o.bc : `<b>${o.bc}</b>`}` : ""}</span><span class="sp"></span><span class="cari">${ic("i-cari")}Cari menu…<kbd>⌘ K</kbd></span>${ic("i-cari","cr")}${bel}${ic("i-tema","tg")}</div>`;
+const frame = (o, jenis) => {
+  if (o.polos) return jenis === "desk" ? `<div class="gulir-x"><div class="desk polos" style="--h:600px">${o.isi}</div></div>` : `<div class="hp" style="--hh:600px">${o.isi}</div>`;
+  const isi = o.polosIsi ? o.isi : `<div class="isi">${o.isi}</div>`;
+  const nSek = o.kaki ? (o.kaki.match(/class="btn(?![^"]*utama)(?![^"]*sembunyi-hp)/g) || []).length : 0;
+  const kaki = o.kaki ? `<div class="kaki${nSek === 1 ? " satu" : ""}">${o.kaki}</div>` : "";
+  const panel = `${atas(o)}${isi}${kaki}`;
+  return jenis === "desk" ? `<div class="gulir-x"><div class="desk" style="--h:${o.tinggi || (o.polosIsi ? 520 : 560)}px">${rail(o.ws, o.on)}<div class="panel">${panel}</div>${o.fly ? `<div class="fly">${o.fly}</div>` : ""}</div></div>` : `<div class="hp" style="--hh:${o.tinggiHp || o.tinggi || 560}px">${panel}${o.fly ? `<div class="fly">${o.fly}</div>` : ""}</div>`;
+};
+
+{ const L = L0;
+/* ================= PETA ================= */
+/* ================= M0 ================= */
+L({m:"m0", id:"masuk", cap:"Halaman Masuk", ket:"gaya shadcn login-04: kartu dua kolom, gambar di kanan (hilang di HP)", polos:1, isi:`<div class="login"><div class="lcard"><div class="lform"><div class="hd"><img src="brand/logo.png" alt="Seblak Ngambek"><h3>Selamat datang</h3><p>Masuk ke SN System</p></div><span class="btn utama penuh besar">${ic("i-g")}Masuk dengan Google</span><p class="bawah">Belum terdaftar? <u>Klik di sini</u></p></div><div class="lgambar"><svg viewBox="0 0 400 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="#fff" opacity=".07">${Array.from({length:60},(_,i)=>`<circle cx="${(i%10)*44+12}" cy="${Math.floor(i/10)*76+30}" r="${8+(i*7)%10}"/>`).join("")}</g></svg><img src="brand/maskot.png" alt=""><p><b>Seblak Ngambek</b>Everything behind every bowl, in one system.</p></div></div><p class="syarat">Dengan masuk, kamu setuju dengan <u>Kebijakan Privasi</u> SN System.</p></div>`});
+/* ================= TEAM OUTLET: beranda ================= */
+const timA = [["DW","Dewi","08.52","var(--ok)"],["FH","Fajar","09.14 telat","var(--late)"],["SN","Siti","08.47","var(--ok)"],["AS","Agus","jadwal 10.00","var(--off)"],["RL","Rina","jadwal 10.00","var(--off)"],["YP","Yoga","libur","transparent"]];
+const berandaA = `<div class="sapa"><div><h2>Halo, Rina</h2><p>Jumat, 04 Desember 2026 · 03-Kaliombo</p></div></div>
+<div class="umum">${ic("i-toa")}<div class="tx"><b>Libur Natal & jadwal pengganti</b><span>Pengumuman HRD · hari ini 08.00 · wajib dikonfirmasi</span></div><span class="btn kecil">Baca</span></div>
+<div class="shift"><div><div class="lbl">Shift hari ini</div><div class="bsr">10.00 – 18.00</div><div class="trek"><div class="ln"></div><div class="sh" style="left:16.6%;width:66.6%"></div><div class="now" style="left:16.3%"></div><span class="t" style="left:0">08</span><span class="t" style="left:16.6%">10</span><span class="t" style="left:50%">14</span><span class="t" style="left:83.3%">18</span><span class="t" style="left:100%">20</span></div></div><div style="display:flex;flex-direction:column;gap:8px"><span class="btn utama">${ic("i-kamera")}Absen masuk</span><span class="btn">Absenkan teman / freelance</span></div></div>
+<div class="g2" style="gap:28px"><div class="blok"><h4>Tim hari ini <a href="#">Absen tim →</a></h4><div class="tim">${timA.map(([i,n,s,c])=>`<div class="o"><span class="av" style="--c:${c}">${i}</span>${n}<span>${s}</span></div>`).join("")}</div><div class="leg"><span><i style="background:var(--ok)"></i>3 masuk</span><span><i style="background:var(--late)"></i>1 telat</span><span><i style="background:var(--off)"></i>2 belum</span><span>1 libur</span></div></div>
+<div class="blok"><h4>Pengajuan saya <a href="#">Semua →</a></h4><div class="lm"><div><i class="on"></i><p style="margin:0"><b>Tidak masuk · Sakit · Sab 5 Des</b><span>Menunggu HRD · dikirim 07.12</span></p></div><div><i class="ok"></i><p style="margin:0"><b>Banding lupa absen · Sen 30 Nov</b><span>Disetujui HRD · jam masuk 09.55</span></p></div><div><i class="ok"></i><p style="margin:0"><b>Izin pribadi · Kam 19 Nov</b><span>Disetujui HRD</span></p></div></div></div></div>`;
+L({m:"m1", id:"berandaA", cap:"Beranda Team Outlet (Opsi A, dipilih owner)", ket:"kartu shift bergaya kartu bagian CK; pengumuman terbaru di atas; avatar tim bercincin status; linimasa pengajuan; tanpa Ajukan cepat", bc:"Beranda Team Outlet", ws:"to", on:0, isi:berandaA});
+/* ================= M1 Data Karyawan ================= */
+/* ================= KOMUNIKASI + ONBOARDING (M1) ================= */
+const sK = (t) => ({"Terkirim": st("abu","Terkirim","i-kirim"), "Belum konfirmasi": st("kuning","Belum konfirmasi","i-jam"), "Sudah konfirmasi": st("hijau","Sudah konfirmasi","i-cekbulat")})[t];
+const umumTO = [["baru","Libur Natal & jadwal pengganti","HRD · Semua Team Outlet · wajib, batas Sen 7 Des","Hari ini 08.00",sK("Belum konfirmasi")],["baru","Seragam baru mulai 15 Des","HRD · Semua Team Outlet","Kam 3 Des",sK("Terkirim")],["","Rapat SPV Sabtu 12 Des","Management · SPV & Wakil SPV","Sel 1 Des",sK("Sudah konfirmasi")],["","Menu bundling Desember","Manager · Semua outlet","Sab 28 Nov",sK("Terkirim")]];
+const baris = (a) => a.map(([b,j,m,w,s2])=>`<div class="r ${b}"><span class="dot"></span><div><b>${j}</b><span>${m}</span></div><div class="ka">${w ? `<span>${w}</span>` : ""}${s2}</div></div>`).join("");
+L({m:"mk", id:"pulangtahan", cap:"Absen pulang tertahan", ket:"selama ada pengumuman wajib yang belum dikonfirmasi; setelah konfirmasi, tombol Absen pulang langsung aktif", bc:"Absensi › <b>Absen</b>", ws:"to", on:1, kaki:`<span class="k">Konfirmasi 1 pengumuman dulu</span><span class="btn utama mati">${ic("i-kamera")}Absen pulang</span>`, isi:`<div class="judul"><div><h2>Absen pulang</h2><p>Shift 10.00 – 18.00 · masuk 09.58</p></div></div><div class="info merah">${ic("i-awas")}<span>Ada pengumuman wajib yang belum kamu konfirmasi. Baca dan konfirmasi dulu, lalu absen pulang.</span></div><div class="inbox">${baris([["baru","Libur Natal & jadwal pengganti","HRD · batas Sen 7 Des","",`<span class="btn kecil utama">${ic("i-cek")}Baca & konfirmasi</span>`]])}</div>`});
+/* Panduan: sinkron folder Google Drive */
+/* Onboarding karyawan baru */
+L({m:"mk", id:"spk", cap:"Tanda tangan SPK (Team Outlet)", ket:"SPK dibuat otomatis dari template Google Docs HRD (tanda tangan HRD sudah tercetak) + data karyawan; karyawan tanda tangan jari; tanpa meterai: bukti = jam server, akun Google, perangkat, sidik dokumen (PDF tidak bisa diubah diam-diam)", bc:"<b>Tanda tangan SPK</b>", ws:"to", on:0, kaki:`<span class="k">SPK-2026-12-004 · 3 halaman</span><span class="btn">Hapus tanda tangan</span><span class="btn utama">${ic("i-cek")}Tanda tangani</span>`, isi:`<span class="balik">${ic("i-kiri")}Kembali ke Beranda</span><div class="judul"><div><h2>Surat Perjanjian Kerja</h2><p>Budi Santoso · Staff · 04-Pare · mulai 1 Des 2026</p></div></div><div class="utama2"><div class="pdf"><div class="pdfbar"><span>SPK-2026-12-004.pdf</span><span>1 / 3</span></div><div class="halaman"><div class="kop"><img src="brand/logo.png" alt="Seblak Ngambek"><b>SEBLAK NGAMBEK</b></div><div class="artikel"><h4>SURAT PERJANJIAN KERJA</h4><p>Yang bertanda tangan di bawah ini, <b>Budi Santoso</b>, selanjutnya disebut Pihak Kedua, bekerja sebagai <b>Staff</b> di outlet <b>04-Pare</b> mulai <b>1 Desember 2026</b>…</p><p><b>Pasal 1.</b> Masa percobaan 3 bulan…</p></div></div></div><div class="sec"><h3>Tanda tangan</h3><div class="cek"><i class="on"></i><span>Saya sudah membaca seluruh isi SPK dan menyetujuinya.</span></div><div class="ttd"><svg viewBox="0 0 300 150" aria-hidden="true"><path d="M30 100c20-40 40-60 55-30s10 40 30 10 30-50 45-20 20 30 40 0 30-20 60-10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span>Tanda tangan dengan jari</span></div><span style="font-size:12px;color:var(--muted-fg)">Tanda tangan HRD (Pihak Pertama) sudah tercetak di SPK. Setelah kamu tanda tangan, salinan PDF tersimpan di menu Data diri.</span></div></div>`});
+/* ================= M2 Pengajuan ================= */
+const ajuanSaya=[["IZ-20261204-017","<b>Perizinan</b><span class='s2'>Tidak masuk · Sakit</span>","Sab, 5 Des",st("kuning","Menunggu HRD","i-jam"),"—"],["BD-20261130-004","<b>Banding</b><span class='s2'>Lupa absen · Jam masuk</span>","Sen, 30 Nov",st("hijau","Disetujui","i-cek"),"Jam masuk 09.55"],["KP-20261121-002","<b>Kompensasi</b><span class='s2'>1 orang · Rp50.000</span>","Sab, 21 Nov",st("biru","Ditransfer"),"Rp50.000"],["BD-20261108-002","<b>Banding</b><span class='s2'>Telat</span>","Sab, 7 Nov",st("merah","Ditolak"),"Tidak ada bukti"]];
+L({m:"m2", id:"ajuansaya", cap:"Pengajuan saya (Crew)", ket:"daftar seragam CK; status mengikuti verifikasi HRD/Finance", bc:"Pengajuan › <b>Pengajuan saya</b>", ws:"to", on:2, isi:`<div class="judul"><h2>Pengajuan saya</h2><div class="ak"><span class="btn utama">${ic("i-plus")}Buat pengajuan</span></div></div>${bf("Cari nomor",["Jenis","Status","Bulan=Des 2026"])}${tbl(["Nomor","Jenis","Tanggal","Status","Hasil"],ajuanSaya)}${hp(ajuanSaya.map((r)=>kd(r[1],`${r[2]} · ${r[0]}`,r[3],[["Hasil",r[4]]])).join(""))}${pg("1–4 dari 4")}`});
+L({...D.find((o)=>o.id==="ajuansaya"), id:"menuPeng", cap:"Menu Pengajuan (Team Outlet)", ket:"satu grup, empat menu terpisah: Pengajuan saya, Perizinan, Banding, Kompensasi (hanya SPV / Wakil SPV). Isi dan urutan menu yang dibahas; bentuk flyout mengikuti sidebar aplikasi", fly:`<h4>Pengajuan</h4><a class="on">Pengajuan saya</a><a>Perizinan</a><a>Banding</a><a>Kompensasi <small>SPV / Wakil SPV</small></a>`});
+L({m:"m2", id:"izin", cap:"Perizinan baru (Crew)", ket:"ditata ulang: pilihan jenis berupa kartu, isian satu kolom, panel aturan + status di kanan", bc:"Pengajuan › <b>Perizinan</b>", ws:"to", on:2, kaki:`<span class="k">Setelah dikirim: <b>Menunggu HRD</b></span><span class="btn">Batal</span><span class="btn utama">${ic("i-kirim")}Kirim pengajuan</span>`, isi:`<span class="balik">${ic("i-kiri")}Kembali ke Pengajuan saya</span><div class="judul"><h2>Perizinan baru</h2></div><div class="utama2"><div class="sec" style="max-width:760px"><h3>Jenis</h3><div class="pilihan"><div class="pil on"><span class="rd"></span><div><b>Tidak masuk</b><span>Sakit atau izin pribadi</span></div></div><div class="pil"><span class="rd"></span><div><b>Masuk sebagian</b><span>Datang telat / pulang awal terencana</span></div></div><div class="pil"><span class="rd"></span><div><b>Lembur</b><span>Di luar jam shift</span></div></div></div><h3 style="margin-top:6px">Alasan</h3><div class="seg"><span class="on">Sakit</span><span>Izin pribadi</span></div><span class="bantu" style="font-size:12px;color:var(--muted-fg)">Keadaan darurat masuk Izin pribadi. HRD yang memutuskan disetujui atau ditolak.</span><div class="fg" style="--k:2">${f("Tanggal","Sab, 5 Des 2026 "+ic("i-kalender"))}${f("Sampai","Sab, 5 Des 2026 "+ic("i-kalender"),"","1 hari")}</div>${f("Keterangan","Demam sejak semalam","area")}<div class="f"><label>Bukti foto <span style="font-weight:400;color:var(--muted-fg)">(opsional untuk sakit hari 1–2)</span></label><div class="foto"><span>${ic("i-kamera")}</span><span>${ic("i-plus")}</span></div></div></div>
+<div style="display:flex;flex-direction:column;gap:16px"><div class="sec"><h3>Aturan sakit</h3><div class="dk"><span>Batas kirim</span><b>H+1 (Sab 5 Des s/d Min 6 Des)</b><span>Kuota tanpa bukti</span><b>2 hari/bulan · sisa 2</b><span>Hari ke-3 berturut</span><b>Wajib surat dokter</b></div></div><div class="sec"><h3>Alur</h3><div class="lm"><div><i class="on"></i><p style="margin:0"><b>Kamu kirim</b><span>Sekarang</span></p></div><div><i></i><p style="margin:0"><b>HRD memeriksa</b><span>Disetujui / ditolak + catatan</span></p></div><div><i></i><p style="margin:0"><b>Dihitung di gaji & Seblak Berkah</b><span>Otomatis</span></p></div></div></div></div></div>`});
+L({m:"m2", id:"banding", cap:"Banding absensi (Crew)", ket:"lupa absen / telat; tautan dari riwayat absen mengisi tanggal otomatis", bc:"Pengajuan › <b>Banding</b>", ws:"to", on:2, kaki:`<span class="k">Batas: sebelum Transparansi ditutup (12 Des)</span><span class="btn">Batal</span><span class="btn utama">${ic("i-kirim")}Kirim banding</span>`, isi:`<span class="balik">${ic("i-kiri")}Kembali ke Riwayat absen</span><div class="judul"><h2>Banding absensi</h2></div><div class="utama2"><div class="sec"><h3>Jenis</h3><div class="pilihan" style="--k:2"><div class="pil on"><span class="rd"></span><div><b>Tidak absen / lupa absen</b><span>Jam masuk atau pulang kosong</span></div></div><div class="pil"><span class="rd"></span><div><b>Telat</b><span>Ada alasan sah</span></div></div></div><div class="fg" style="--k:2">${f("Tanggal","Sen, 30 Nov 2026","ro")}${f("Yang kosong","Jam masuk","ro")}</div>${f("Alasan","HP mati, sudah lapor SPV","area")}<div class="f"><label>Bukti</label><div class="foto"><span class="ada"></span><span>${ic("i-plus")}</span></div></div></div><div class="sec"><h3>Absen tanggal ini</h3><div class="dk"><span>Jadwal</span><b>10.00 – 18.00</b><span>Masuk</span><b>${st("merah","Kosong")}</b><span>Pulang</span><b>18.04</b></div></div></div>`});
+L({m:"m2", id:"komp", cap:"Kompensasi (SPV / Wakil SPV)", ket:"saat outlet kurang orang; cek ganda per orang per tanggal; Finance transfer", bc:"Pengajuan › <b>Kompensasi</b>", ws:"to", on:2, kaki:`<span class="k">Nominal: <b>Rp50.000</b> per orang</span><span class="btn">Batal</span><span class="btn utama">${ic("i-kirim")}Kirim kompensasi</span>`, isi:`<span class="balik">${ic("i-kiri")}Kembali ke Pengajuan saya</span><div class="judul"><h2>Kompensasi</h2></div><div class="sec" style="max-width:860px"><div class="fg">${f("Tanggal","Jum, 4 Des 2026 "+ic("i-kalender"))}${f("Yang tidak masuk","Agus Setiawan "+ic("i-bawah"),"","Cek jadwal: Agus terjadwal hari ini")}${f("Penerima","Saya (Dewi Wulandari) "+ic("i-bawah"))}</div>${f("Alasan","Agus sakit mendadak, saya menggantikan shift sore","area")}<div class="info hijau">${ic("i-cek")}Belum ada kompensasi untuk Agus Setiawan tanggal 4 Des.</div></div>`});
+const verif=[["IZ-20261205-019","Rina Lestari<span class='s2'>03-Kaliombo</span>","<b>Perizinan</b><span class='s2'>Tidak masuk · Sakit</span>","Sab, 5 Des","Kuota sakit sisa 2",st("kuning","Menunggu")],["IZ-20261205-021","Fajar Hidayat<span class='s2'>03-Kaliombo</span>","<b>Perizinan</b><span class='s2'>Tidak masuk · Izin pribadi</span>","Sen, 7 Des","H-2 · HRD yang memutuskan",st("kuning","Menunggu")],["IZ-20261203-012","Dewi Wulandari<span class='s2'>03-Kaliombo</span>","<b>Perizinan</b><span class='s2'>Masuk sebagian · Pulang awal</span>","Kam, 3 Des","2 jam · jadwal 10.00–18.00",st("kuning","Menunggu")],["IZ-20261203-013","Agus Setiawan<span class='s2'>03-Kaliombo</span>","<b>Perizinan</b><span class='s2'>Lembur · 3 jam</span>","Rab, 2 Des","Di luar jam shift",st("kuning","Menunggu")],["BD-20261203-011","Fajar Hidayat<span class='s2'>03-Kaliombo</span>","<b>Banding</b><span class='s2'>Telat</span>","Kam, 3 Des","Telat 14 menit",st("kuning","Menunggu")],["BD-20261202-009","Lia Anggraini<span class='s2'>01-Loceret</span>","<b>Banding</b><span class='s2'>Lupa absen · Jam pulang</span>","Rab, 2 Des","Jam pulang kosong",st("kuning","Menunggu")],["KP-20261204-003","Dewi Wulandari<span class='s2'>03-Kaliombo</span>","<b>Kompensasi</b><span class='s2'>1 orang · Agus Setiawan tidak masuk</span>","Jum, 4 Des","Sesuai: Agus terjadwal",st("kuning","Menunggu")],["IZ-20261202-014","Lia Anggraini<span class='s2'>01-Loceret</span>","<b>Perizinan</b><span class='s2'>Tidak masuk · Izin pribadi</span>","Rab, 9 Des","H-7 · sah",st("hijau","Disetujui")]];
+L({m:"m2", id:"verif", cap:"Verifikasi pengajuan (Owner, Manager, HRD)", ket:"Perizinan, Banding, Kompensasi dalam satu daftar; kolom Jenis dua baris (jenis tebal, rincian di bawahnya); filter Jenis + Rincian; hasil cek sistem tampil", bc:"HRD › <b>Verifikasi pengajuan</b>", ws:"ho", on:3, isi:`<div class="judul"><h2>Verifikasi pengajuan</h2></div>${bf("Cari nama atau nomor",["Jenis","Rincian","Outlet","Status=Menunggu","Tanggal"])}${tbl(["Nomor","Jenis","Karyawan","Tanggal","Cek sistem","Status","|a"],verif.map((r,i)=>[r[0],r[2],r[1],r[3],r[4],r[5],i<7?`<span class="btn kecil">Tolak</span> <span class="btn kecil utama">Setujui</span>`:""]))}${hp(verif.slice(0,3).map((r)=>kd(r[2],r[1].replace(/<[^>]+>/g," · ").replace(" · 03"," 03"),r[5],[["Tanggal",r[3]],["Cek sistem",r[4]]])+`<div style="display:flex;gap:8px"><span class="btn" style="flex:1">Tolak</span><span class="btn utama" style="flex:1">Setujui</span></div>`).join(""))}${pg("1–8 dari 8 · 7 menunggu")}`});
+L({...D.find((o)=>o.id==="verif"), id:"verifJenis", cap:"Verifikasi pengajuan: filter Jenis dibuka", ket:"pilihan dikelompokkan per jenis (Perizinan, Banding, Kompensasi) lalu rincian; bisa pilih beberapa; kombinasi apa pun terbaca di kolom Jenis", isi:D.find((o)=>o.id==="verif").isi.replace(/(<div class="bf">.*?<\/div>)/s,"$1<div style=\"height:0;position:relative\"><div class=\"jmenu\"><h5>Perizinan</h5><label class=\"on\"><i></i>Tidak masuk · Sakit</label><label><i></i>Tidak masuk · Izin pribadi</label><label><i></i>Masuk sebagian · Datang telat</label><label><i></i>Masuk sebagian · Pulang awal</label><label><i></i>Lembur</label><h5>Banding</h5><label><i></i>Lupa absen · Jam masuk</label><label><i></i>Lupa absen · Jam pulang</label><label><i></i>Telat</label><h5>Kompensasi</h5><label><i></i>1 orang tidak masuk</label></div></div>")});
+L({m:"m2", id:"komptf", cap:"Kompensasi: transfer Finance", ket:"setelah HRD setuju; Finance tandai Sudah TF; tercatat otomatis ke wallet outlet penerima (5 wallet, terpisah dari wallet faktur CK); tanpa cek saldo dan tanpa peringatan", bc:"Keuangan › <b>Kompensasi</b>", ws:"ho", on:3, polosIsi:1, isi:`<div class="lapis"><div class="dialog"><h3>Transfer kompensasi · KP-20261204-003</h3><div class="dk"><span>Penerima</span><b>Rina Lestari</b><span>Rekening</span><b>Tersimpan di Data Karyawan</b><span>Nominal</span><b>Rp50.000</b><span>Disetujui HRD</span><b>4 Des 10.12</b><span>Wallet</span><b>Wallet outlet 03-Kaliombo</b></div>${f("Bukti transfer","Unggah foto","ph","Setelah Tandai Sudah TF, transfer tercatat otomatis di wallet outlet penerima (terpisah dari wallet faktur CK).")}<div class="ak"><span class="btn">Tutup</span><span class="btn utama">Tandai Sudah TF</span></div></div></div>`});
+
+/* ================= M3 Logistik ================= */
+L({m:"m3", id:"lapor", cap:"Lapor kerusakan (Crew)", ket:"isian mengikuti form lama: lokasi, nama aset, deskripsi, 1–3 foto; jam dari server; Owner/Manager memvalidasi", bc:"<b>Lapor kerusakan</b>", ws:"to", on:4, tinggi:760, tinggiHp:900, kaki:`<span class="k">Dikirim ke Owner/Manager untuk validasi</span><span class="btn utama">${ic("i-kirim")}Kirim laporan</span>`, isi:`<div class="judul"><h2>Lapor kerusakan</h2></div><div class="sec" style="max-width:860px"><div class="fg" style="--k:2">${f("Lokasi kerusakan","03-Kaliombo "+ic("i-bawah"),"","Outlet, Kendaraan, atau Lainnya.")}${f("Nama aset","Kompor 2 tungku")}</div>${f("Deskripsi kerusakan","Api kecil, regulator bocor","area")}<div class="f"><label>Foto (wajib, 1–3)</label><div class="foto"><span class="ada"></span><span>${ic("i-kamera")}</span></div></div></div><h3 style="margin:0">Laporan outlet ini</h3>${tbl(["Nomor","Barang","Status","Dilapor"],[["KR-1204-01","Kompor 2 tungku",st("kuning","Menunggu · Perlu validasi"),"Jum, 4 Des"],["KR-1202-03","Freezer tidak dingin",st("biru","Diproses · Ditangani"),"Rab, 2 Des"],["KR-1125-01","Lampu dapur",st("hijau","Selesai · Terverifikasi"),"Rab, 25 Nov"]])}`});
+const kr=[["KR-1204-01","03-Kaliombo","Kompor 2 tungku","—","—",st("kuning","Perlu validasi")],["KR-1202-03","01-Loceret","Freezer tidak dingin","Sedang","Sab 5 Des 12.00",st("biru","Ditangani")],["KR-1130-02","04-Pare","Pintu gudang","Ringan","Sen 30 Nov",st("merah","Lewat SLA")],["KR-1125-01","03-Kaliombo","Lampu dapur","Ringan","Rab 26 Nov",st("hijau","Terverifikasi")]];
+
+}
+{ const RM0=(o)=>o.ws==="ho"?({0:1,1:2,2:7,3:4,4:5}[o.on]??o.on):({0:0,1:8,2:5}[o.on]??o.on);const L=(o)=>L0({...o});
+/* ================= REVISI UJI M0/M1 (8 Des) ================= */
+const nmA = ["Budi Santoso","Nanda Putri","Yoga Pratama","Siti Nurhaliza"];
+const thumb = (t, k = "") => `<span class="thumb ${k}">${ic("i-gambar")}<em>${t}</em></span>`;
+const sembunyiKtp = `<span class="thumb kunci">${ic("i-gembok")}<em>Foto KTP tersembunyi</em><span class="btn kecil">${ic("i-mata")}Buka foto KTP</span></span>`;
+const loginKartu = (hd, isi, kanan) => `<div class="login"><div class="lcard"><div class="lform"><div class="hd"><img src="brand/logo.png" alt="">${hd}</div>${isi}</div><div class="lgambar"><img src="brand/maskot.png" alt="">${kanan}</div></div><p class="syarat">Masuk dengan akun lain? <u>Keluar</u></p></div>`;
+
+L({m:"ra", id:"r-hubung", cap:"Hubungkan akunmu: daftar nama terisi (gambar 57)", ket:"daftar memuat semua karyawan aktif outlet itu yang belum punya akun terhubung, termasuk yang Gmail lamanya sudah ada. Pendaftar hanya melihat nama.", polos:1, isi: loginKartu(`<h3>Hubungkan akunmu</h3><p>Gmail ini belum ada di data karyawan.</p>`, `${f("Outlet","03-Kaliombo "+ic("i-bawah"))}<div class="f"><label>Nama</label><span class="in">Pilih nama ${ic("i-bawah")}</span><div class="ddl">${nmA.map((n,i)=>`<span class="${i===1?"on":""}">${n}</span>`).join("")}<span class="sp2">Saya karyawan baru</span></div></div><span class="btn utama penuh" style="margin-top:150px">Kirim ke HRD</span>`, `<p><b>Menunggu HRD</b>Setelah disetujui, Gmail ini tersimpan di data karyawan dan kamu langsung masuk.</p>`)});
+L({m:"ra", id:"r-sukses", cap:"Halaman sukses: data terkirim (gambar 61)", ket:"menggantikan kartu polos 'Menunggu persetujuan': judul, tiga langkah, dan tombol Segarkan status", polos:1, isi: loginKartu(`<h3>Data kamu sudah terkirim</h3><p>HRD akan memeriksa data yang kamu kirim.</p>`, `${langkah(["Dikirim","HRD memeriksa","Akun aktif"],1)}<div class="info biru">${ic("i-jam")}Tidak perlu mengirim ulang. Masuk lagi dengan Gmail yang sama untuk melihat status.</div><span class="btn utama penuh">${ic("i-segar")}Segarkan status</span><span class="btn penuh">${ic("i-keluar")}Keluar</span>`, `<p><b>Menunggu persetujuan</b>Setelah disetujui, akunmu aktif dan kamu langsung masuk.</p>`)});
+L({m:"ra", id:"r-diri", cap:"Daftar baru · Data diri dan Rekening: kolom seragam, nama e-wallet huruf saja (gambar 58, 59)", ket:"semua isian satu lebar kolom di laptop dan satu kolom di HP; berlaku sama di Daftar baru, Data diri, dan Detail karyawan", ws:"to", on:-1, bc:"Daftar karyawan baru", kaki:`<span class="btn">${ic("i-kiri")}Kembali</span><span class="btn utama">Lanjut</span>`, isi:`<div class="sec"><h3>Data diri</h3><div class="fg" style="--k:3">${f("NIK *","1234 5678 9012 3456")}${f("Tempat lahir *","Kediri")}${f("Tanggal lahir *",ic("i-kalender")+" 6 Jul 2000")}${f("Jenis kelamin *","Laki-laki "+ic("i-bawah"))}${f("Provinsi *","Jawa Timur "+ic("i-bawah"))}${f("Kota/Kabupaten *","Kabupaten Nganjuk "+ic("i-bawah"))}${f("Alamat *","Jl. Contoh No. 1","span2")}${f("Kode pos *","67742")}${f("Ukuran seragam *","L "+ic("i-bawah"))}</div></div><div class="sec"><h3>Rekening</h3><div class="fg" style="--k:2">${f("Jenis rekening *","E-wallet "+ic("i-bawah"))}${f("Nama e-wallet *","08•• •••• ••••","salah","Hanya huruf, mis. ShopeePay")}${f("Nomor e-wallet *","08•• •••• ••••")}${f("Atas nama *","Karyawan Contoh")}</div></div>`});
+L({m:"ra", id:"r-foto", cap:"Daftar baru · Foto dengan pratinjau (gambar 60)", ket:"setelah dipilih, foto tampil sebagai kotak pratinjau yang bisa diperbesar; Ganti dan Hapus tersedia", ws:"to", on:-1, bc:"Daftar karyawan baru", kaki:`<span class="btn">${ic("i-kiri")}Kembali</span><span class="btn utama">${ic("i-kirim")}Kirim data</span>`, isi:`<div class="sec"><h3>Foto</h3><div class="fg" style="--k:2"><div class="f"><label>Foto karyawan *</label>${thumb("foto-karyawan.jpg","besar")}<span class="aksi2"><span class="btn kecil">Ganti</span><span class="btn kecil hantu">Hapus</span></span></div><div class="f"><label>Foto KTP *</label>${thumb("foto-ktp.jpg","besar")}<span class="aksi2"><span class="btn kecil">Ganti</span><span class="btn kecil hantu">Hapus</span></span></div></div><span class="bantu">Klik foto untuk memperbesar.</span></div>`});
+L({m:"ra", id:"r-lensa", cap:"Pratinjau foto diperbesar", ket:"dialog sistem; foto KTP hanya terbuka untuk Owner dan HRD", polosIsi:1, ws:"to", on:-1, bc:"Daftar karyawan baru", isi:`<div class="lapis"><div class="dialog"><h3>foto-karyawan.jpg</h3><span class="thumb raksasa">${ic("i-gambar")}</span><div class="ak"><span class="btn">Ganti foto</span><span class="btn utama">Tutup</span></div></div></div>`});
+
+const dataK = [["3-01","Budi Santoso<span class='s2'>Karyawan</span>","03-Kaliombo · Staff","Team Outlet",st("hijau","Aktif","i-cek"),st("abu","Undangan siap"),ic("i-mata","aksi")],["5-28","Nanda Putri<span class='s2'>Karyawan</span>","05-Caruban · SPV","Team Outlet",st("hijau","Aktif","i-cek"),st("hijau","Tersambung"),ic("i-mata","aksi")],["—","Yoga Pratama<span class='s2'>Daftar karyawan baru</span>","01-Loceret · Staff","—",st("kuning","Menunggu","i-jam"),"—",ic("i-mata","aksi")],["—","Akun Pengelola 1<span class='s2'>Akun pengelola</span>","Head Office","Manager",st("hijau","Aktif","i-cek"),st("hijau","Tersambung"),"⋯"],["—","Akun Pengelola 2<span class='s2'>Akun pengelola</span>","Head Office","Inventory",st("abu","Diundang"),st("abu","Undangan siap"),"⋯"]];
+L({m:"rb", id:"r-menu", cap:"Data Karyawan + Pengguna jadi satu menu (gambar 62, 63)", ket:"menu Pengguna dihapus dari sidebar; akun pengelola yang bukan karyawan jadi baris berlabel 'Akun pengelola'; Undang pengelola pindah ke sini", ws:"ho", on:2, bc:"HRD › <b>Data Karyawan</b>", isi:`<div class="judul"><h2>Data Karyawan</h2><div class="ak"><span class="btn utama">${ic("i-plus")}Undang pengelola</span></div></div>${bf("Cari nama, ID, atau Gmail",["Outlet","Jabatan","Status","Akun","Jenis=Karyawan,Akun pengelola"])}${tbl(["ID","Nama","Outlet · Jabatan","Peran","Status","Akun","|a"],dataK)}${hp(dataK.map((r)=>kd(r[1].replace(/<[^>]+>/g," ").trim(),`${r[2]} · ${r[3]}`,r[4],[["Akun",r[5]]])).join(""))}${pg("1 dari 2")}`});
+const rwH = [["Buka data rahasia (4×)","8/12/2026, 00.44"],["Ubah Jabatan: Staff → SPV","7/12/2026, 15.02"],["Hubungkan akun disetujui","5/12/2026, 10.30"],["Buka foto KTP","5/12/2026, 10.28"],["Impor data awal","4/12/2026, 09.00"]];
+const detail = (resign) => `<span class="balik">${ic("i-kiri")}Kembali ke Data Karyawan</span><div class="judul"><h2 class="jdl">Budi Santoso ${resign ? st("abu","Nonaktif","i-ban")+" "+st("merah","Resign · keluar 1 Des 2026") : st("hijau","Aktif","i-cek")}</h2></div><p class="meta">3-01 · Staff · 03-Kaliombo</p>${resign ? `<div class="info merah">${ic("i-ban")}Karyawan ini sudah resign (Mendadak) per 1 Des 2026. Akses dicabut dan tidak muncul di daftar aktif.</div>` : ""}<div class="utama2"><div class="sec"><h3>Data kerja</h3><div class="fg" style="--k:2">${f("Nama lengkap","Budi Santoso")}${f("Nama panggilan","Budi")}${f("Outlet","03-Kaliombo "+ic("i-bawah"))}${f("Jabatan","Staff "+ic("i-bawah"))}${f("Tanggal bergabung",ic("i-kalender")+" 20 Nov 2026")}${f("Catatan","Belum ada di Data SN")}</div></div><div class="sec"><h3>Akun & akses</h3><span class="st abu">${resign?"Nonaktif":"Undangan siap"}</span><div class="dk"><span>Gmail</span><b>••••@••••.com</b><span>Peran</span><b>Team Outlet</b></div><span class="btn penuh ${resign?"mati":""}">${ic("i-perisai")}Ganti peran</span><span class="bantu">Hanya Owner yang bisa mengganti peran. HRD hanya melihat.</span><div class="ak"><span class="btn ${resign?"mati":""}">${ic("i-kirim")}Kirim ulang</span><span class="btn bahaya ${resign?"mati":""}">${ic("i-ban")}Cabut akses</span></div></div></div><div class="utama2"><div class="sec"><h3>Data diri <small>diubah karyawan, disetujui HRD</small></h3><div class="data2">${[["NIK","•••• •••• •••• 3456"],["No. HP","0812 •••• 4410"],["Tempat lahir","Kediri"],["Tanggal lahir","6 Jul 2000"],["Jenis kelamin","Laki-laki"],["Ukuran seragam","L"],["Provinsi","Jawa Timur"],["Kota/Kabupaten","Kabupaten Nganjuk"],["Alamat","Jl. Contoh No. 1"],["Kode pos","67742"]].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join("")}</div><div class="fg foto2" style="--k:2"><div class="f"><label>Foto karyawan</label>${thumb("Klik untuk memperbesar")}</div><div class="f"><label>Foto KTP</label>${sembunyiKtp}</div></div></div><div class="sec"><h3>Rekening</h3><div class="dk"><span>Jenis</span><b>Bank</b><span>Bank</span><b>BSI</b><span>Atas nama</span><b>Budi Santoso</b><span>Nomor</span><b>•••• 2807</b><span>ShopeePay</span><b>—</b><span>GoPay</span><b>—</b><span>OVO</span><b>—</b></div><span class="btn penuh">${ic("i-mata")}Buka data rahasia</span><span class="bantu">Membuka NIK, No. HP, dan nomor rekening penuh. Tercatat di Riwayat.</span></div></div><div class="sec"><h3>Riwayat <small>5 baris, sisanya di halaman berikutnya</small></h3><div class="rw">${rwH.map((r)=>`<div><span>${r[0]}</span><em>${r[1]}</em></div>`).join("")}</div>${pg("1 dari 3",5)}</div><div class="sec"><h3>Onboarding <small>dibahas terpisah</small></h3><p style="margin:0;color:var(--muted-fg)">Tampilan diperjelas di putaran berikutnya.</p></div>`;
+L({m:"rb", id:"r-detail", cap:"Detail karyawan (gambar 66, 67, 71, 72)", ket:"status di samping nama; semua data diri tampil; peran di kartu Akun &amp; akses; kotak foto sama besar; foto karyawan dan KTP; Riwayat 5 baris + halaman; kolom Tarif, Setor tunai, Tampil di Web, Wajib absen, Skema manual, Menggantikan ID tidak tampil", ws:"ho", on:2, bc:"HRD › Data Karyawan › <b>Budi Santoso</b>", kaki:`<span class="k">Perubahan tercatat di Riwayat</span><span class="btn bahaya">${ic("i-ban")}Resign / dikeluarkan</span><span class="btn utama">${ic("i-cek")}Simpan</span>`, isi: detail(false)});
+L({m:"rb", id:"r-peran", tinggi:640, cap:"Ganti peran (Owner)", ket:"pindahan dari menu Pengguna; dibuka dari kartu Akun &amp; akses atau dari menu ⋯ pada baris Akun pengelola", polosIsi:1, ws:"ho", on:2, bc:"HRD › Data Karyawan", isi:`<div class="lapis"><div class="dialog"><h3>Ganti peran · Budi Santoso</h3><p style="margin:0">••••@••••.com</p><div class="f"><label>Peran</label><span class="in">Team Outlet ${ic("i-bawah")}</span></div><div class="daftarperan">${["Team Outlet","Owner","Manager","HRD","Logistik","Inventory","Purchasing","Finance"].map((x,i)=>`<span class="${i===0?"on":""}">${x}</span>`).join("")}</div><div class="ak"><span class="btn">Batal</span><span class="btn utama">${ic("i-cek")}Simpan</span></div></div></div>`});
+L({m:"rb", id:"r-setuju", tinggi:640, cap:"Persetujuan: foto bisa diperiksa (gambar 72)", ket:"foto karyawan tampil; foto KTP terbuka setelah klik dan tercatat di Riwayat; untuk Hubungkan akun, HRD melihat Gmail lama (disamarkan) dan Gmail baru", polosIsi:1, ws:"ho", on:2, bc:"HRD › Data Karyawan", isi:`<div class="lapis"><div class="dialog"><h3>Setujui · Hubungkan akun</h3><div class="fg foto2" style="--k:2"><div class="f"><label>Foto karyawan</label>${thumb("Klik untuk memperbesar")}</div><div class="f"><label>Foto KTP</label>${sembunyiKtp}</div></div><div class="dk"><span>Karyawan pilihan</span><b>Budi Santoso · 03-Kaliombo</b><span>Gmail lama</span><b>••••@••••.com</b><span>Gmail baru</span><b>••••@••••.com</b></div>${f("Catatan HRD","","area")}<div class="ak"><span class="btn">${ic("i-keluar")}Batal</span><span class="btn bahaya">${ic("i-ban")}Tolak</span><span class="btn utama">${ic("i-cek")}Setujui</span></div></div></div>`});
+
+L({m:"rc", id:"r-resign", tinggi:700, cap:"Popup Resign dengan keterangan akibat (gambar 69)", ket:"masa kerja dan persen dihitung otomatis dari tanggal bergabung dan tanggal keluar; aturan dari Apps Script (P_Dikeluarkan 50%, P_Resign1 50%, P_Resign2 75%, minimal 7 hari); rupiah dihitung di M5", polosIsi:1, ws:"ho", on:2, bc:"HRD › Data Karyawan", isi:`<div class="lapis"><div class="dialog"><h3>Resign · Budi Santoso</h3><div class="fg" style="--k:2">${f("Jenis","Resign mendadak "+ic("i-bawah"))}${f("Tanggal keluar (hari terakhir kerja)",ic("i-kalender")+" 1 Des 2026")}</div><div class="dk"><span>Masa kerja</span><b>11 hari (20 Nov – 1 Des)</b></div><div class="akibat"><div class="besar"><span>Gaji pokok yang dibayar</span><strong>50%</strong></div><div class="tingkat"><span>Di bawah 7 hari<b>0%</b></span><span class="on">7 hari – 1 bulan<b>50%</b></span><span>Lebih 1 bulan<b>75%</b></span></div><ul><li><span>Transfer 1</span><b>Tidak ada</b></li><li><span>Transfer 2</span><b>50% gaji pokok</b></li><li><span>Tunjangan</span><b>Tidak dibayar</b></li><li><span>Seblak Berkah</span><b>Voucher sesudah 1 Des tidak diterima</b></li><li><span>Akun</span><b>Dicabut 2 Des, 00.00</b></li></ul></div><span class="bantu">Nominal rupiah dihitung saat gaji diproses. <u>Bandingkan semua jenis</u></span><div class="ak"><span class="btn">Batal</span><span class="btn bahaya">${ic("i-ban")}Simpan resign</span></div></div></div>`});
+L({m:"rc", id:"r-resign-lain", cap:"Bandingkan jenis resign", ket:"dibuka dari tautan di popup Resign", polosIsi:1, ws:"ho", on:2, bc:"HRD › Data Karyawan", isi:`<div class="lapis"><div class="dialog"><h3>Bandingkan jenis resign</h3><table class="banding"><thead><tr><th></th><th>Baik-baik</th><th>Mendadak</th><th>Dikeluarkan</th></tr></thead><tbody>${[["Gaji pokok","Penuh sampai tanggal keluar","0%, 50%, atau 75%","50%"],["Transfer 1","Seperti biasa","Tidak ada","Tidak ada"],["Tunjangan","Dibayar","Hangus","Hangus"],["KPI &amp; lembur (Head Office)","Dibayar","Hangus","Hangus"]].map(r=>`<tr><th>${r[0]}</th>${r.slice(1).map(v=>`<td class="${v==="Hangus"||v==="Tidak ada"?"tidak":""}">${v}</td>`).join("")}</tr>`).join("")}</tbody></table><span class="bantu">Semua jenis: voucher Seblak Berkah sesudah tanggal keluar tidak diterima.</span><div class="ak"><span class="btn utama">Mengerti</span></div></div></div>`});
+L({m:"rc", id:"r-resign-detail", cap:"Detail setelah resign: Aktifkan kembali (gambar 70, 71)", ket:"tombol Resign diganti Aktifkan kembali; Kirim ulang dan Cabut akses nonaktif; status Nonaktif dan Resign di samping nama", ws:"ho", on:2, bc:"HRD › Data Karyawan › <b>Budi Santoso</b>", kaki:`<span class="k">Perubahan tercatat di Riwayat</span><span class="btn">${ic("i-cek")}Aktifkan kembali</span><span class="btn utama mati">${ic("i-cek")}Simpan</span>`, isi: detail(true)});
+L({m:"rc", id:"r-aktif", cap:"Dialog Aktifkan kembali", ket:"mengosongkan jenis dan tanggal keluar, memulihkan akses Gmail yang sama, tercatat di Riwayat; hanya Owner dan HRD", polosIsi:1, ws:"ho", on:2, bc:"HRD › Data Karyawan", isi:`<div class="lapis"><div class="dialog"><h3>Aktifkan kembali · Budi Santoso</h3><p style="margin:0">Jenis resign dan tanggal keluar dikosongkan. Akses Gmail <b>••••@••••.com</b> dipulihkan, dan karyawan bisa masuk lagi.</p>${f("Alasan *","Contoh: salah input tanggal keluar","area")}<div class="ak"><span class="btn">Batal</span><span class="btn utama">${ic("i-cek")}Aktifkan kembali</span></div></div></div>`});
+
+L({m:"rd", id:"r-lonceng", cap:"Lonceng pengumuman di kanan atas (gambar 65)", ket:"sejajar kolom cari; angka belum dibaca; klik membuka panel; 'Lihat semua' ke halaman penuh; menu Pengumuman di sidebar dihapus", ws:"to", on:0, bc:"Beranda", lonceng:1, isi:`<div class="judul"><h2>Beranda</h2></div><div class="sec"><h3>Selamat datang</h3><p style="margin:0;color:var(--muted-fg)">Isi Beranda Team Outlet tidak berubah.</p></div><div class="pop"><div class="ph"><b>Pengumuman</b><small>2 belum dibaca</small></div><div class="pi baru"><span class="st merah">Wajib</span><b>Aturan seragam baru</b><small>1 jam lalu · belum dikonfirmasi</small></div><div class="pi baru"><b>Libur akhir tahun</b><small>Kemarin · belum dibaca</small></div><div class="pi"><b>Panduan absen diperbarui</b><small>5 Des · sudah dibaca</small></div><div class="pf">Lihat semua</div></div>`});
+
+}
+{ const RM=(o)=>o.ws==="ho"?({0:1,1:2,2:7,3:4,4:5}[o.on]??o.on):({0:0,1:8,2:5}[o.on]??o.on);const L=(o)=>L0({...o,on:RM(o)});
+/* ================= BAGIAN KECIL ================= */
+const dftr = (head, rows, kartu, hal = "1 dari 1") => `${tbl(head, rows).replace('class="tb sembunyi-hp"', 'class="tb penuh sembunyi-hp"')}${hp(kartu)}${pg(hal)}`;
+const balik = (t) => `<span class="balik">${ic("i-kiri")}${t}</span>`;
+const seg = (a, on) => `<span class="seg">${a.map((t, i) => `<span class="${i === on ? "on" : ""}">${t}</span>`).join("")}</span>`;
+const cek = (t, on) => `<div class="cek"><i class="${on ? "on" : ""}">${on ? "✓" : ""}</i><span>${t}</span></div>`;
+const chip = (a, on) => `<div class="chips">${a.map((t, i) => `<span class="${on.includes(i) ? "on" : ""}">${t}</span>`).join("")}</div>`;
+const bar = (n, t = 7) => `<span class="kmj"><span class="progres"><i style="width:${Math.round(n / t * 100)}%"></i></span><em>${n}/${t}</em></span>`;
+const lk = (no, nama, ket, kanan, beres) => `<div class="lk"><span class="no ${beres ? "ok" : ""}">${beres ? ic("i-cek") : no}</span><div><b>${nama}</b><small>${ket}</small></div><span class="ka">${kanan}</span></div>`;
+const berjalan = st("biru","Berjalan","i-jam"), selesai = st("hijau","Selesai","i-cekbulat");
+const belum = st("kuning","Belum konfirmasi","i-jam"), sudah = st("hijau","Sudah konfirmasi","i-cekbulat"), terkirim = st("abu","Terkirim","i-kirim");
+
+/* ================= A. ONBOARDING · HEAD OFFICE ================= */
+/* kartu ringkasan bertab: pola RingkasanFaktur + KartuRingkasHariIni */
+/* kartu ringkasan bertab: pola RingkasanFaktur + KartuRingkasHariIni */
+const kartuTab = (aktif, n1, n2, panel) => `<section class="rk"><div class="rk-tab">${[["Onboarding berjalan","Onboarding",n1],["Perlu pengganti","Pengganti",n2]].map(([p,s,n],i)=>`<span class="${i===aktif?"on":""}"><em class="pj">${p}</em><em class="sk">${s}</em><b>${n}</b></span>`).join("")}</div>${panel}</section>`;
+const segOnb = [["lewat 5 hari",1,"merah"],["menunggu HRD",1,"kuning"],["menunggu karyawan",1,"biru"]];
+const dokKurang = `<span class="rk-warn">${ic("i-awas")}Belum ada SOP "Ikut onboarding" untuk Central Kitchen · <u>Atur di Dokumen</u></span>`;
+const onbR = [
+  ["Nanda Putri","00-Central Kitchen","28 Nov 2026",2,"Baca SOP · dokumen belum diatur",1],
+  ["Budi Santoso","04-Pare","3 Des 2026",4,"Seragam, Meeting, Grup WA · HRD",0],
+  ["Yoga Pratama","01-Loceret","6 Des 2026",1,"Baca Peraturan SN · karyawan",0],
+];
+const buka = akKartu(["Buka"]);
+const mini = (head, rows) => `<div class="tb"><table><thead><tr>${head.map((h,i)=>`<th class="${i===0?"b":i===head.length-1?"r":""}">${i===head.length-1?"<span>Aksi</span>":h.split("|")[0]}</th>`).join("")}</tr></thead><tbody>${rows.map((r)=>`<tr>${r.map((v,i)=>`<td class="${i===0?"b":i===r.length-1?"r":""}">${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+const isiOnb = mini(["Karyawan","Outlet","Mulai","Kemajuan","Yang ditunggu","Aksi|a"],
+  onbR.map((r)=>[`<b>${r[0]}</b>`,r[1],`${r[2]}${r[5]?`<span class="s2 merah">Lewat 5 hari</span>`:""}`,bar(r[3]),r[4],buka]));
+const segGanti = [["sudah keluar",2,"abu"],["segera keluar",1,"kuning"]];
+const gantiR = [
+  ["Hendra Wijaya","04-Pare","Staff",st("abu","Sudah keluar · 1 Des","i-ban")],
+  ["Lia Anggraini","04-Pare","Kasir",st("kuning","Segera keluar · 20 Des","i-jam")],
+  ["Fikri Ramadhan","05-Caruban","SPV",st("abu","Sudah keluar · 5 Des","i-ban")],
+];
+const tidakPerlu = akKartu(["Tandai tidak perlu"]);
+const isiGanti = mini(["Karyawan","Outlet","Jabatan","Keluar","Aksi|a"],
+  gantiR.map((r)=>[`<b>${r[0]}</b>`,r[1],r[2],r[3],tidakPerlu]));
+const pOnb = (b) => panelRk("i-orang","Onboarding berjalan","karyawan baru",3,"karyawan",segOnb,b,isiOnb,dokKurang);
+const pGanti = (b) => panelRk("i-ban","Perlu pengganti","keluar ≤30 hari lagi atau belum ada pengganti",3,"karyawan",segGanti,b,isiGanti,`<span class="rk-ex">04-Pare 2 · 05-Caruban 1</span>`);
+const dataK = [["4-31","Budi Santoso","04-Pare · Staff","Team Outlet",st("hijau","Aktif","i-cek"),st("hijau","Tersambung")],["5-28","Dewi Wulandari","05-Caruban · SPV","Team Outlet",st("hijau","Aktif","i-cek"),st("hijau","Tersambung")],["—","Agus Setiawan<span class='s2'>Daftar karyawan baru</span>","04-Pare · Staff","—",st("kuning","Menunggu","i-jam"),"—"]];
+const daftarK = (panel) => `<div class="judul"><h2>Data Karyawan</h2><div class="ak"><span class="btn utama">${ic("i-plus")}Undang pengelola</span></div></div>${panel}${bf("Cari nama, ID, atau Gmail",["Outlet","Jabatan","Status","Akun","Jenis"])}${tbl(["ID","Nama","Outlet · Jabatan","Peran","Status","Akun","|a"],dataK.map((r)=>[...r,ic("i-mata","aksi")]))}${hp(dataK.map((r)=>kd(r[1].replace(/<[^>]+>/g," ").trim(),`${r[2]} · ${r[3]}`,r[4],[["Akun",r[5]]])).join(""))}${pg("1 dari 2")}`;
+L({m:"a", id:"a-kartu", tag:"berubah", cap:"Data Karyawan: kartu ringkasan (tertutup)", ket:"menu HRD › Onboarding dihapus; kartu ini tampil untuk yang punya akses menu Data Karyawan (Owner, Manager, HRD); pilihan tab dan buka/tutup diingat seperti kartu Faktur", ws:"ho", on:1, bc:"HRD › <b>Data Karyawan</b>", isi:daftarK(kartuTab(0,3,3,pOnb(false))), tinggi:640, tinggiHp:980});
+L({m:"a", id:"a-kartu-onb", tag:"berubah", cap:"Tab Onboarding berjalan (dibuka)", ket:"karyawan yang 7 langkahnya belum selesai; Buka = ke detail karyawan, centang di sana", ws:"ho", on:1, bc:"HRD › <b>Data Karyawan</b>", isi:daftarK(kartuTab(0,3,3,pOnb(true))), tinggi:860, tinggiHp:1260});
+L({m:"a", id:"a-kartu-ganti", tag:"berubah", cap:"Tab Perlu pengganti (dibuka)", ket:"tanggal keluar 30 hari ke depan (Segera keluar) dan yang sudah keluar tapi belum ada penggantinya; angka 3 = nama yang masih ada di daftar; nama hilang (angka berkurang) saat karyawan baru disetujui sebagai penggantinya atau HRD menekan Tandai tidak perlu", ws:"ho", on:1, bc:"HRD › <b>Data Karyawan</b>", isi:daftarK(kartuTab(1,3,3,pGanti(true))), tinggi:840, tinggiHp:1240});
+L({m:"a", id:"a-kartu-ganti-nol", tag:"berubah", cap:"Perlu pengganti: semua sudah beres", ket:"contoh setelah ketiga nama di atas ditandai tidak perlu (atau sudah ada penggantinya): angka jadi 0", ws:"ho", on:1, bc:"HRD › <b>Data Karyawan</b>", isi:daftarK(kartuTab(1,3,0,panelRk("i-ban","Perlu pengganti","keluar ≤30 hari lagi atau belum ada pengganti",0,"karyawan",[["sudah keluar",0,"abu"],["segera keluar",0,"kuning"]],false,"",`<span class="rk-ex">Semua posisi sudah ada penggantinya</span>`))), tinggi:640, tinggiHp:980});
+L({m:"a", id:"a-setuju", tag:"berubah", tinggi:700, cap:"Persetujuan karyawan baru: pilih yang digantikan", ket:"muncul saat HRD membuka baris berstatus Menunggu (Daftar karyawan baru) di Data Karyawan; pilihan hanya berisi nama di Perlu pengganti untuk outlet yang sama; bila outlet itu tidak punya nama di Perlu pengganti, kolom Menggantikan tidak muncul", polosIsi:1, ws:"ho", on:1, bc:"HRD › Data Karyawan", isi:`<div class="lapis"><div class="dialog"><h3>Setujui · Daftar karyawan baru</h3><div class="dk"><span>Nama</span><b>Agus Setiawan</b><span>Outlet · Jabatan</span><b>04-Pare · Staff</b></div><div class="f"><label>Menggantikan *</label><span class="in ph">Pilih karyawan yang digantikan ${ic("i-bawah")}</span><span class="bantu">04-Pare masih punya 2 karyawan keluar yang belum ada penggantinya: Hendra Wijaya dan Lia Anggraini. Pilih salah satu, atau pilih "Bukan pengganti" bila ini posisi tambahan.</span></div>${f("Catatan HRD","","area")}<div class="ak"><span class="btn">Batal</span><span class="btn bahaya">${ic("i-ban")}Tolak</span><span class="btn utama">${ic("i-cek")}Setujui</span></div></div></div>`});
+L({m:"a", id:"a-tidakperlu", tag:"berubah", cap:"Tandai tidak perlu pengganti", ket:"keputusan HRD untuk posisi yang memang tidak diisi lagi (mis. outlet mengurangi orang); tercatat di Riwayat karyawan yang keluar", polosIsi:1, ws:"ho", on:1, bc:"HRD › Data Karyawan", isi:`<div class="lapis"><div class="dialog"><h3>Tandai tidak perlu pengganti?</h3><p style="margin:0">Posisi Fikri Ramadhan (SPV, 05-Caruban) tidak akan dicarikan pengganti, jadi namanya keluar dari daftar Perlu pengganti. Keputusan ini tercatat di Riwayat karyawan.</p>${f("Alasan (opsional)","Contoh: posisi digabung","area")}<div class="ak"><span class="btn">Batal</span><span class="btn utama">${ic("i-cek")}Simpan</span></div></div></div>`});
+
+const kepala = `${balik("Kembali ke Data Karyawan")}<div class="judul"><div><h2>Budi Santoso ${st("hijau","Aktif","i-cek")}</h2><p>4-31 · Staff · 04-Pare</p></div></div>`;
+const bawahDetail = `<div class="utama2"><div class="sec"><h3>Data kerja</h3><div class="fg" style="--k:2">${f("Nama lengkap","Budi Santoso")}${f("Nama panggilan","Budi")}</div></div><div class="sec"><h3>Akun & akses</h3>${st("hijau","Tersambung")}</div></div><span class="bantu">… Data diri, Rekening, Riwayat seperti revisi yang sudah disetujui.</span>`;
+const centang = `<span class="btn kecil">${ic("i-cek")}Centang</span>`;
+const kartuOnb = (sopKosong) => `<div class="sec"><h3>Onboarding <small>${sopKosong ? "3" : "4"} dari 7 langkah · mulai 3 Des 2026</small></h3><div class="progres"><i style="width:${sopKosong ? 43 : 57}%"></i></div><div class="g2 onb"><div><h4>Dikerjakan karyawan <small>tercentang otomatis</small></h4>${lk(1,"Lengkapi data diri","3 Des 2026","",1)}${lk(2,"Baca Peraturan SN","3 dari 3 dokumen · 4 Des 2026","",1)}${sopKosong ? lk(3,"Baca SOP","Belum ada SOP \"Ikut onboarding\" untuk Team Outlet",`<span class="btn kecil">Atur dokumen</span>`) : lk(3,"Baca SOP Outlet","4 dari 4 dokumen · 5 Des 2026","",1)}${lk(4,"Tanda tangan SPK","Ditandatangani 3 Des 2026",`<span class="btn kecil">${ic("i-mata")}Lihat SPK</span>`,1)}</div><div><h4>Dicentang pengelola <small>HRD, Owner, Manager</small></h4>${lk(5,"Terima seragam","Belum",centang)}${lk(6,"Meeting onboarding","Belum",centang)}${lk(7,"Masuk grup WA","Belum",centang)}</div></div></div>`;
+L({m:"a", id:"a-detail", tag:"berubah", cap:"Detail karyawan: kartu Onboarding", ket:"naik ke bawah nama selama belum selesai; kiri tugas karyawan, kanan dicentang HRD/Owner/Manager; SOP yang dibaca mengikuti kelompoknya (Team Outlet, Central Kitchen, atau Head Office)", ws:"ho", on:1, bc:"HRD › Data Karyawan › <b>Budi Santoso</b>", isi:`${kepala}${kartuOnb(false)}${bawahDetail}`, tinggi:760, tinggiHp:1080});
+L({m:"a", id:"a-detail-sop", tag:"berubah", cap:"Detail: langkah baca tanpa dokumen", ket:"langkah tetap menunggu, peringatan per kelompok (bukan per outlet), tombol menuju Dokumen", ws:"ho", on:1, bc:"HRD › Data Karyawan › <b>Budi Santoso</b>", isi:`${kepala}${kartuOnb(true)}`, tinggi:600, tinggiHp:860});
+L({m:"a", id:"a-centang", tag:"berubah", cap:"Konfirmasi sebelum mencentang", ket:"mencegah salah pencet; tercatat siapa dan kapan", ws:"ho", on:1, bc:"HRD › Data Karyawan", polosIsi:1, isi:`<div class="lapis"><div class="dialog"><h3>Centang Terima seragam?</h3><p style="margin:0">Budi Santoso · 04-Pare. Dicatat atas nama akunmu, tanggal hari ini.</p><div class="ak"><span class="btn">Batal</span><span class="btn utama">${ic("i-cek")}Centang</span></div></div></div>`});
+const undo = (tip) => `<span class="btn kecil ikon" title="Batalkan centang">${ic("i-undo")}${tip ? `<em class="tip">Batalkan centang</em>` : ""}</span>`;
+const kepalaD = `${balik("Kembali ke Data Karyawan")}<div class="judul"><div><h2>Siti Nurhaliza ${st("hijau","Aktif","i-cek")}</h2><p>3-18 · Staff · 03-Kaliombo</p></div></div>`;
+const isiD = `<div class="utama2"><div class="sec"><h3>Data kerja</h3><div class="fg" style="--k:2">${f("Nama lengkap","Siti Nurhaliza")}${f("Nama panggilan","Siti")}</div></div><div class="sec"><h3>Akun & akses</h3>${st("hijau","Tersambung")}</div></div><span class="bantu">… Data diri, Rekening, Riwayat seperti revisi yang sudah disetujui.</span>`;
+const selesaiTutup = `<div class="sec ringkas"><div class="rb">${ic("i-cekbulat")}<b>Onboarding selesai</b><span>7 dari 7 langkah · 27 Nov 2026</span></div><span class="btn kecil">Lihat langkah ${ic("i-bawah")}</span></div>`;
+const selesaiBuka = `<div class="sec"><div class="rb2"><h3 style="margin:0">Onboarding <small>selesai 7 dari 7 · 27 Nov 2026</small></h3><span class="btn kecil">Tutup ${ic("i-bawah","balik180")}</span></div><div class="g2 onb"><div><h4>Dikerjakan karyawan</h4>${lk(1,"Lengkapi data diri","20 Nov 2026","",1)}${lk(2,"Baca Peraturan SN","3 dari 3 dokumen · 21 Nov 2026","",1)}${lk(3,"Baca SOP Outlet","4 dari 4 dokumen · 22 Nov 2026","",1)}${lk(4,"Tanda tangan SPK","Ditandatangani 20 Nov 2026",`<span class="btn kecil">${ic("i-mata")}Lihat SPK</span>`,1)}</div><div><h4>Dicentang pengelola <small>HRD, Owner, Manager</small></h4>${lk(5,"Terima seragam","HRD · 24 Nov 2026",undo(1),1)}${lk(6,"Meeting onboarding","Manager · 27 Nov 2026",undo(),1)}${lk(7,"Masuk grup WA","HRD · 27 Nov 2026",undo(),1)}</div></div></div>`;
+L({m:"a", id:"a-selesai", tag:"berubah", cap:"Detail setelah onboarding selesai", ket:"kartu turun ke paling bawah dan jadi satu baris; Lihat langkah membukanya", ws:"ho", on:1, bc:"HRD › Data Karyawan › <b>Siti Nurhaliza</b>", isi:`${kepalaD}${isiD}${selesaiTutup}`, tinggi:600, tinggiHp:900});
+L({m:"a", id:"a-selesai-buka", tag:"berubah", cap:"Langkah dibuka: centang bisa dibatalkan", ket:"tombol ikon putar balik, keterangan muncul saat disorot; HRD, Owner, Manager", ws:"ho", on:1, bc:"HRD › Data Karyawan › <b>Siti Nurhaliza</b>", isi:`${kepalaD}${isiD}${selesaiBuka}`, tinggi:900, tinggiHp:1380});
+L({m:"a", id:"a-batal", tag:"berubah", cap:"Konfirmasi batalkan centang", ket:"setelah dibatalkan, onboarding kembali Berjalan dan muncul lagi di kartu ringkasan; tercatat di Riwayat", ws:"ho", on:1, bc:"HRD › Data Karyawan", polosIsi:1, isi:`<div class="lapis"><div class="dialog"><h3>Batalkan centang Terima seragam?</h3><p style="margin:0">Siti Nurhaliza · 03-Kaliombo. Langkah ini kembali Belum, dan onboarding kembali Berjalan.</p><div class="ak"><span class="btn">Batal</span><span class="btn bahaya">${ic("i-undo")}Batalkan centang</span></div></div></div>`});
+
+/* ================= B. ONBOARDING · TEAM OUTLET ================= */
+const sapa = `<div class="judul"><div><h2>Halo, Budi</h2><p>Selasa, 08 Desember 2026 · 04-Pare</p></div></div><span class="btn" style="align-self:flex-start">Absen (Apps Script)</span>`;
+const tugas = (ik, judul, ket, tombol) => `<div class="umum">${ic(ik)}<div class="tx"><b>${judul}</b><span>${ket}</span></div><span class="btn kecil">${tombol}</span></div>`;
+/* ================= C. KOMUNIKASI · HEAD OFFICE ================= */
+const bcR = [["Aturan seragam baru","Semua Team Outlet · 34","Sel, 8 Des, 09.10","12/34",belum,1],["Libur akhir tahun","Semua Team Outlet · 34","Sen, 7 Des, 16.00","—",terkirim,0],["SOP tutup toko","04-Pare · 7","Jum, 4 Des, 10.30","7/7",sudah,0]];
+const ingat = `<span class="btn kecil">${ic("i-toa")}Ingatkan</span>`;
+L({m:"c", id:"c-bcbuat", tag:"berubah", cap:"Buat broadcast", ket:"daftar centang panjang diganti tombol pilihan Semua / Outlet / Jabatan dan chip outlet", ws:"ho", on:2, bc:"Komunikasi › <b>Broadcast</b>", isi:`${balik("Kembali ke Broadcast")}<div class="judul"><h2>Buat broadcast</h2></div><div class="utama2"><div class="sec">${f("Judul","Aturan seragam baru")}${f("Isi","Mulai Senin depan seragam hitam dipakai setiap shift…","area")}<div class="f"><label>Lampiran (foto atau PDF, opsional)</label><span class="in ph">Pilih berkas</span></div></div><div style="display:flex;flex-direction:column;gap:16px"><div class="sec"><h3>Penerima</h3>${seg(["Semua","Outlet","Jabatan"],1)}${chip(["00-Central Kitchen","01-Loceret","02-Warujayeng","03-Kaliombo","04-Pare","05-Caruban","Head Office"],[1,4])}<span class="bantu">13 karyawan aktif</span></div><div class="sec"><h3>Pengaturan</h3>${cek("Wajib konfirmasi baca",1)}${f("Batas konfirmasi",ic("i-kalender")+" 10 Des 2026")}</div></div></div>`, kaki:`<span class="k">Dikirim ke <b>13 orang</b></span><span class="btn">Batal</span><span class="btn utama">${ic("i-kirim")}Kirim</span>`, tinggi:700, tinggiHp:940});
+const baru = st("abu","Baru · belum diatur","i-jam"), tampil = st("hijau","Tampil","i-cekbulat"), putus = st("kuning","Berubah · putuskan","i-awas");
+const dkR = [["Aturan absensi","Peraturan SN","Semua","Wajib","Ya","8 Des, 06.00",putus],["Peraturan karyawan","Peraturan SN","Semua","Wajib","Ya","8 Des, 06.00",tampil],["Tutup toko & setor kas","SOP Outlet","Team Outlet","Info","Ya","8 Des, 06.00",tampil],["Produksi bumbu dasar","SOP CK","Central Kitchen","Wajib","—","8 Des, 06.00",tampil],["SOP promo","SOP Outlet","—","—","—","8 Des, 06.00",baru],["Template SPK","Template","—","—","—","8 Des, 06.00",tampil]];
+const atur = `<span class="btn kecil">Atur</span>`;
+/* ================= D. KOMUNIKASI · TEAM OUTLET ================= */
+L({m:"d", id:"d-wajib", tag:"tetap", cap:"Jendela Wajib dibaca saat aplikasi dibuka", ket:"boleh Nanti; muncul lagi bila HRD menekan Ingatkan", ws:"to", on:0, bc:"<b>Beranda Team Outlet</b>", polosIsi:1, isi:`<div class="lapis"><div class="dialog">${st("kuning","Wajib dibaca · 1 dari 1","i-jam")}<h3>Aturan seragam baru</h3><span class="bantu">Sel, 8 Des, 09.10 · batas konfirmasi 10 Des 2026</span><p style="margin:0">Mulai Senin depan seragam hitam dipakai setiap shift…</p><div class="ak"><span class="btn">Nanti</span><span class="btn utama">Baca sekarang</span></div></div></div>`});
+const ib = (baruk, judul, ket, kanan) => `<div class="r${baruk ? " baru" : ""}"><i class="dot"></i><div><b>${judul}</b><span>${ket}</span></div><div class="ka">${kanan}</div></div>`;
+L({m:"d", id:"d-baca", tag:"tetap", cap:"Baca pengumuman wajib", ket:"tombol aktif setelah digulir sampai akhir", ws:"to", on:0, bc:"<b>Pengumuman</b>", isi:`${balik("Kembali ke Pengumuman")}<div class="judul"><div><h2>Aturan seragam baru</h2><p>HRD · Sel, 8 Des, 09.10</p></div>${belum}</div><div class="artikel"><p>Mulai Senin depan seragam hitam dipakai setiap shift.</p><p>Celana panjang gelap dan sepatu tertutup tetap berlaku.</p></div>`, kaki:`<span class="k">Gulir sampai akhir untuk konfirmasi</span><span class="btn utama mati">${ic("i-cek")}Saya sudah membaca</span>`});
+}
+/* ===== LAYAR BARU / DIGABUNG (Owner 9–10 Des) ===== */
+{
+const L = L0;
+const balikx = (t) => `<span class="balik">${ic("i-kiri")}${t}</span>`;
+const lkx = (no, nama, ket, kanan = "", beres = 0, info = 0) => `<div class="lkx${info ? " info-saja" : ""}"><span class="no ${beres ? "ok" : ""}">${beres ? ic("i-cek") : no}</span><div><b>${nama}</b><small>${ket}</small></div><span>${kanan}</span></div>`;
+const segx = (a, on, k = "") => `<span class="seg ${k}">${a.map((t, i) => `<span class="${i === on ? "on" : ""}">${t}</span>`).join("")}</span>`;
+const sapaB = (h, p) => `<div class="judul"><div><h2>${h}</h2><p>${p}</p></div></div>`;
+
+/* --- Beranda dengan kartu progres onboarding (9 Des) --- */
+L({id:"berandaBaru", cap:"Beranda karyawan baru: kartu progres onboarding", ket:"kartu gradasi standar; langkah 1–4 dikerjakan karyawan dan bisa diklik; langkah 5–7 diurus HRD hanya info; kartu hilang setelah langkah karyawan tuntas. Absen pulang terkunci menunggu M4", ws:"to", on:0, bc:"<b>Beranda Team Outlet</b>", tinggi:760, isi:`${sapaB("Selamat bergabung, Budi","04-Pare · Staff · mulai Sen 1 Des 2026")}
+<div class="gradien"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px"><b>2 dari 4 langkah Anda selesai</b><span style="color:var(--muted-fg)">Berikutnya: Baca SOP Outlet</span></div><div class="progres"><i style="width:50%"></i></div>
+${lkx(1,"Lengkapi data diri","Selesai 1 Des · disetujui HRD","",1)}${lkx(2,"Baca Peraturan SN (3 dokumen)","Selesai 2 Des","",1)}${lkx(3,"Baca SOP Outlet (4 dokumen) · 2/4","Lanjut: Tutup toko &amp; setor kas →","")}${lkx(4,"Tanda tangan SPK","Belum ditandatangani →","")}
+<div class="grupjudul">Diurus HRD (info saja)</div>${lkx(5,"Terima seragam","Dicentang saat seragam diserahkan","",0,1)}${lkx(6,"Meeting onboarding","Dicentang HRD · Sab 5 Des 14.00","",0,1)}${lkx(7,"Masuk grup WhatsApp outlet","Dicentang HRD","",0,1)}</div>`});
+L({id:"berandaLama", cap:"Beranda karyawan lama: pembaruan sekali pakai", ket:"3 tugas (Peraturan terbaru, SOP kelompok, SPK versi 1); kartu sama, hilang setelah selesai", ws:"to", on:0, bc:"<b>Beranda Team Outlet</b>", tinggi:560, isi:`${sapaB("Halo, Rina","Rabu, 09 Desember 2026 · 03-Kaliombo")}
+<div class="gradien"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px"><b>1 dari 3 tugas selesai</b><span style="color:var(--muted-fg)">Berikutnya: Baca SOP kelompok Anda</span></div><div class="progres"><i style="width:33%"></i></div>
+${lkx(1,"Baca Peraturan Seblak Ngambek terbaru","Selesai 9 Des","",1)}${lkx(2,"Baca SOP kelompok Anda · 1/4","Lanjut: Buka toko →","")}${lkx(3,"Tanda tangan SPK versi 1","Belum ditandatangani →","")}</div>`});
+
+/* --- Data diri (Crew), banner pengajuan perubahan hanya Menunggu/Ditolak --- */
+L({id:"diriCrew", cap:"Data diri (Crew)", ket:"lihat data sendiri, ubah = pengajuan ke HRD; banner hanya saat Menunggu atau Ditolak (Disetujui tanpa banner); salinan SPK bisa dibuka dan dicetak", ws:"to", on:5, bc:"<b>Data diri</b>", tinggi:760, kaki:`<span class="k">Perubahan rekening/NIK diperiksa HRD</span><span class="btn">${ic("i-dok")}Ajukan perubahan</span>`, isi:`<div class="judul"><div><h2>Data diri</h2><p>ID 3-12 · Staff · 03-Kaliombo · bergabung 14 Mar 2025</p></div></div>
+<div class="info">${ic("i-jam")}<span><b>Pengajuan perubahan · Menunggu.</b> HRD sedang memeriksa perubahan No. HP (dikirim 2 Des).</span></div>
+<div class="g2"><div class="sec"><h3>Data kerja</h3><div class="dk"><span>Outlet</span><b>03-Kaliombo</b><span>Jabatan</span><b>Staff</b><span>Status</span><b>${st("hijau","Aktif")}</b><span>Akun Google</span><b>Tersambung</b></div></div><div class="sec"><h3>Rekening gaji</h3><div class="dk"><span>Bank</span><b>BRI</b><span>No. rekening</span><b>Tersembunyi</b><span>Atas nama</span><b>Rina Lestari</b></div></div></div>
+<div class="sec"><h3>SPK <small>ditandatangani 3 Des 2026</small></h3><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="btn">${ic("i-mata")}Lihat SPK</span><span class="btn">${ic("i-cetak")}Cetak SPK</span></div></div>`});
+
+/* --- Team Outlet: Pengumuman, Panduan, baca dokumen --- */
+L({id:"umumTO", cap:"Pengumuman (Team Outlet)", ket:"tabel bersama: Judul, Status, Pengirim, Dikirim; Lihat membuka isi; satu hasil aksi = satu pesan (tanpa banner hijau tambahan)", ws:"to", on:7, bc:"<b>Pengumuman</b>", isi:`<div class="judul"><div><h2>Pengumuman</h2><p>2 belum dikonfirmasi</p></div></div>${bf("Cari judul…",["Status"],false)}${tbl(["Judul","Status","Pengirim","Dikirim","|a"],[["Libur Natal & jadwal pengganti",st("kuning","Belum konfirmasi"),"HRD","Jum, 4 Des, 08.00",`<span class="btn kecil">Lihat</span>`],["Seragam baru mulai 15 Des",st("abu","Terkirim"),"HRD","Kam, 3 Des, 10.20",`<span class="btn kecil">Lihat</span>`],["Rapat SPV Sabtu 12 Des",st("hijau","Sudah konfirmasi"),"Manager","Sel, 1 Des, 16.05",`<span class="btn kecil">Lihat</span>`],["Menu bundling Desember",st("abu","Terkirim"),"Manager","Sab, 28 Nov, 09.00",`<span class="btn kecil">Lihat</span>`]])}`});
+L({id:"panduanTO", cap:"Panduan (Team Outlet)", ket:"daftar otomatis dari folder Google Drive; hanya dokumen yang berlaku untuk karyawan ini; Template SPK tidak tampil; kategori mengikuti nama dari Kelola kategori", ws:"to", on:8, bc:"<b>Panduan</b>", isi:`<div class="judul"><div><h2>Panduan</h2><p>Dokumen kerja untukmu · 2 belum dikonfirmasi</p></div></div>${bf("Cari judul atau isi…",["Kategori","Status"])}${tbl(["Judul","Status","Kategori","Diperbarui","|a"],[["Aturan absensi & keterlambatan",st("kuning","Belum konfirmasi"),"Peraturan SN","Rab, 2 Des",`<span class="btn kecil">Lihat</span>`],["Seragam & penampilan",st("hijau","Sudah konfirmasi"),"Peraturan SN","Jum, 20 Nov",`<span class="btn kecil">Lihat</span>`],["Tutup toko & setor kas",st("kuning","Belum konfirmasi"),"SOP Outlet","Sel, 8 Des",`<span class="btn kecil">Lihat</span>`],["Cek stok pembukaan",st("hijau","Sudah konfirmasi"),"SOP Outlet","Sel, 1 Des",`<span class="btn kecil">Lihat</span>`],["Cara absen di aplikasi",st("abu","Terkirim"),"Panduan aplikasi","Sab, 5 Des",`<span class="btn kecil">Lihat</span>`]])}`});
+L({id:"bacaDok", cap:"Baca dokumen (dibenahi)", ket:"Kembali pola KembaliInduk; judul + satu baris meta + status; banner kuning CK; isi di kolom baca terpusat (maks 720 px, penuh di HP) teks 16 px; Saya paham mati sampai digulir habis, lalu menyala", bc:"Panduan › <b>Aturan absensi</b>", ws:"to", on:8, tinggi:700, kaki:`<span class="k">Gulir sampai akhir untuk konfirmasi</span><span class="btn utama mati">${ic("i-cek")}Saya paham</span>`, isi:`${balikx("Kembali ke Panduan")}<div class="bacaan"><div class="judul"><div><h2>Aturan absensi &amp; keterlambatan</h2><p>Peraturan SN · diperbarui Rab, 2 Des, 14.10 ${st("kuning","Belum konfirmasi")}</p></div></div><div class="info">${ic("i-awas")}<span><b>Yang berubah:</b> batas telat tanpa potongan menjadi 15 menit (catatan HRD).</span></div><div class="sec"><div class="artikel"><h4>1. Jam masuk</h4><p>Absen masuk paling lambat jam mulai shift. Absen dari HP sendiri dengan selfie.</p><h4>2. Terlambat</h4><ol><li>Terlambat 1–15 menit: dicatat, tanpa potongan.</li><li><mark>Terlambat lebih dari 15 menit: dihitung per menit dan memengaruhi Seblak Berkah.</mark></li><li>Terlambat karena alasan sah: ajukan Banding paling lambat H+1.</li></ol><h4>3. Lupa absen</h4><p>Ajukan Banding dari Riwayat absen dengan bukti.</p></div></div></div>`});
+
+/* --- Broadcast (tabel; Status ke-2; Ingatkan = ikon kirim) --- */
+L({id:"bclist", cap:"Broadcast (Owner, Manager, HRD)", ket:"Judul, Status, Penerima, Dikirim, Konfirmasi (angka rata kanan), Aksi; Ingatkan = ikon kirim bertooltip merah; baris tanpa aksi kosong", ws:"ho", on:7, bc:"Komunikasi › <b>Broadcast</b>", isi:`<div class="judul"><h2>Broadcast</h2><div class="ak"><span class="btn utama">${ic("i-plus")}Buat broadcast</span></div></div>${bf("Cari judul…",["Penerima","Status","Tanggal"])}${tbl(["Judul","Status","Penerima","Dikirim","Konfirmasi|n","|a"],[["Libur Natal & jadwal pengganti",st("kuning","Belum konfirmasi"),"Semua Team Outlet · 34","Jum, 4 Des, 08.00","3/34",`<span class="btn kecil">Ingatkan</span>`],["Seragam baru mulai 15 Des",st("abu","Terkirim"),"Semua Team Outlet · 34","Kam, 3 Des, 10.20","—",""],["Rapat SPV Sabtu 12 Des",st("hijau","Sudah konfirmasi"),"SPV & Wakil SPV · 7","Sel, 1 Des, 16.05","7/7",""],["Cuci exhaust Senin pagi",st("hijau","Sudah konfirmasi"),"03-Kaliombo · 6","Sel, 1 Des, 09.10","6/6",""]])}`});
+
+/* --- Dokumen: satu menu --- */
+const lihatAtur = `<span class="btn kecil">Lihat</span><span class="btn kecil">Atur</span>`;
+L({id:"dokumen", cap:"Dokumen (HRD, Owner, Manager): satu menu", ket:"menu Sumber dokumen digabung; header punya Kelola kategori (garis) dan Sinkron sekarang (merah); sinkron mingguan Senin 06.00 atau manual; subfolder = kategori", ws:"ho", on:7, bc:"Komunikasi › <b>Dokumen</b>", tinggi:600, isi:`<div class="judul"><div><h2>Dokumen</h2><p>Folder Google Drive · sinkron terakhir Sel, 8 Des, 06.00 · berikutnya Senin 06.00 WIB</p></div><div class="ak"><span class="btn">Kelola kategori</span><span class="btn utama">${ic("i-segar")}Sinkron sekarang</span></div></div>
+<div class="info">${ic("i-awas")}<span>1 dokumen wajib berubah di Drive: pilih <b>Perubahan kecil</b> (tanpa konfirmasi ulang) atau <b>Perubahan penting</b> (semua penerima konfirmasi ulang). 1 dokumen baru belum diatur.</span></div>
+${bf("Cari dokumen…",["Kategori","Berlaku untuk","Status"])}${tbl(["Dokumen","Status","Kategori","Berlaku untuk","Wajib","Diperbarui","|a"],[["Aturan absensi & keterlambatan",st("kuning","Berubah · putuskan"),"Peraturan SN","Team Outlet","Wajib","Rab, 2 Des",lihatAtur],["Peraturan karyawan",st("hijau","Tampil"),"Peraturan SN","Semua","Wajib","Jum, 1 Agu",lihatAtur],["Tutup toko & setor kas",st("hijau","Tampil"),"SOP Outlet","Team Outlet","Wajib","Kam, 12 Nov",lihatAtur],["Produksi bumbu dasar",st("hijau","Tampil"),"SOP CK","Central Kitchen","Wajib","Jum, 20 Nov",lihatAtur],["Draf SOP promo 2027",st("abu","Baru · belum diatur"),"SOP Outlet","—","—","Jum, 4 Des",lihatAtur]])}`});
+const kat = [["Tata Tertib SN",st("hijau","Tersinkron","i-cekbulat")+`<span class="s2">1 dokumen · 0 file dilewati</span>`,"Folder Google Drive","Semua","Ya","Langkah 2 · Peraturan","Rab, 9 Des, 22.51",`<span class="btn kecil">Ubah</span>`],
+["SOP Outlet",st("merah","Gagal")+`<span class="s2 ts" data-full="Gambar di dokumen SOP PENGGANTIAN MINYAK GORENG gagal diunduh: server docs.google.com.">Gambar di dokumen SOP PENGGANTIAN MINYAK GORENG gagal diunduh: server docs.google.com.</span>`,"Folder Google Drive","Team Outlet","Ya","Langkah 3 · SOP","Rab, 9 Des, 22.51",`<span class="btn kecil">Ubah</span>`],
+["SOP CK",st("abu","Belum diisi")+`<span class="s2">Isi link folder lewat Ubah.</span>`,"Belum diisi","Central Kitchen","Ya","Langkah 3 · SOP","—",`<span class="btn kecil">Ubah</span>`],
+["SOP HO",st("abu","Belum diisi")+`<span class="s2">Isi link folder lewat Ubah.</span>`,"Belum diisi","Head Office","Ya","Langkah 3 · SOP","—",`<span class="btn kecil">Ubah</span>`],
+["Panduan aplikasi",st("abu","Belum diisi")+`<span class="s2">Isi link folder lewat Ubah.</span>`,"Belum diisi","Semua","—","—","—",`<span class="btn kecil">Ubah</span>`],
+["Template SPK",st("hijau","Tersinkron","i-cekbulat")+`<span class="s2">1 dokumen · 0 file dilewati</span>`,"Google Docs","—","—","—","Rab, 9 Des, 22.51",`<span class="btn kecil">Ubah</span>`]];
+L({id:"kategori", cap:"Kelola kategori: status sinkron terikat ke baris kategori", ket:"kolom Status sinkron memakai label bersama (Tersinkron, Gagal merah dengan ikon peringatan, Belum diisi abu) + satu baris keterangan; galat dipotong satu baris, lengkapnya saat diketuk/disorot; baris gagal disorot kuning tipis; kolom Sinkron terakhir", ws:"ho", on:7, bc:"Komunikasi › Dokumen › <b>Kelola kategori</b>", tinggi:640, isi:`${balikx("Kembali ke Dokumen")}<div class="judul"><div><h2>Kelola kategori</h2><p>Atur folder Drive dan aturan tiap kategori. Klik Ubah untuk mengubah atau menonaktifkan.</p></div><div class="ak"><span class="btn">${ic("i-plus")}Tambah kategori</span></div></div>${tbl(["Kategori","Status sinkron","Sumber Drive","Berlaku untuk","Wajib","Onboarding","Sinkron terakhir","|a"],kat,"",["","gagal"])}`});
+L({id:"hasilsinkron", cap:"Hasil sinkron (popup setelah Sinkron sekarang): campuran", ket:"mengikuti rancangan P32 (mockup-popup-hasil-sinkron): chip ringkasan di kepala, kotak kuning daftar kategori gagal, tautan Lihat status per kategori, satu tombol Tutup (selebar di HP)", polosIsi:1, ws:"ho", on:7, bc:"Komunikasi › <b>Dokumen</b>", tinggi:560, isi:`<div class="lapis tengah"><div class="dialog sink"><div class="kepsk"><h3>Hasil sinkron</h3><div class="chips2"><span class="st hijau">${ic("i-cekbulat")}2 berhasil</span><span class="st merah">${ic("i-awas")}1 gagal</span><span class="st abu">${ic("i-minus")}3 belum diisi</span></div></div><div class="isisk"><p class="tot"><b>2 dokumen</b> tersinkron · 0 dilewati</p><div class="gl" role="alert"><b>1 kategori gagal</b><ul><li>SOP Outlet</li></ul></div><span class="lnk">Lihat status per kategori</span></div><div class="ak"><span class="btn utama">Tutup</span></div></div></div>`});
+L({id:"hasilsinkron2", cap:"Hasil sinkron: semua berhasil", ket:"tanpa kotak kuning", polosIsi:1, ws:"ho", on:7, bc:"Komunikasi › <b>Dokumen</b>", tinggi:460, isi:`<div class="lapis tengah"><div class="dialog sink"><div class="kepsk"><h3>Hasil sinkron</h3><div class="chips2"><span class="st hijau">${ic("i-cekbulat")}6 berhasil</span></div></div><div class="isisk"><p class="tot"><b>16 dokumen</b> tersinkron · 1 dilewati</p><span class="lnk">Lihat status per kategori</span></div><div class="ak"><span class="btn utama">Tutup</span></div></div></div>`});
+L({id:"hasilsinkron3", cap:"Hasil sinkron: semua gagal", ket:"semua kategori masuk kotak kuning", polosIsi:1, ws:"ho", on:7, bc:"Komunikasi › <b>Dokumen</b>", tinggi:640, isi:`<div class="lapis tengah"><div class="dialog sink"><div class="kepsk"><h3>Hasil sinkron</h3><div class="chips2"><span class="st merah">${ic("i-awas")}6 gagal</span></div></div><div class="isisk"><p class="tot"></p><div class="gl" role="alert"><b>6 kategori gagal</b><ul><li>Tata Tertib SN</li><li>SOP Outlet</li><li>SOP CK</li><li>SOP HO</li><li>Panduan aplikasi</li><li>Template SPK</li></ul></div><span class="lnk">Lihat status per kategori</span></div><div class="ak"><span class="btn utama">Tutup</span></div></div></div>`});
+
+/* --- Atur dokumen (tanpa Terbitkan) --- */
+const aturIsi = (judul, meta, atas) => `<h3>${judul}</h3><p>${meta}</p>${atas}<div class="f"><label>Berlaku untuk</label>${segx(["Semua","Team Outlet","Central Kitchen","Head Office"],1,"hitam")}</div><div class="garis-pisah"></div>${sw("Wajib dibaca","Karyawan yang dipilih di atas diminta membaca lalu konfirmasi.",true)}${sw("Ikut onboarding","Jadi langkah bacaan untuk karyawan baru.",true)}<div class="ak"><span class="btn">Batal</span><span class="btn utama">${ic("i-simpan")}Simpan</span></div>`;
+L({id:"dokatur", cap:"Atur dokumen", ket:"judul dan isi tetap diurus di Google Docs; di aplikasi hanya Berlaku untuk (pilihan hitam), Wajib dibaca dan Ikut onboarding (saklar bersama) dengan penjelasan", polosIsi:1, ws:"ho", on:7, bc:"Komunikasi › <b>Dokumen</b>", tinggi:600, isi:`<div class="lapis"><div class="dialog">${aturIsi("Aturan absensi &amp; keterlambatan","Peraturan SN · disinkronkan Sel, 8 Des, 06.05","")}</div></div>`});
+L({id:"dokatur2", cap:"Atur dokumen: dokumen wajib yang isinya berubah", ket:"bagian Perubahan terbaru hanya muncul bila dokumen wajib berubah di Drive: Perubahan kecil / Perubahan penting + catatan Yang berubah", polosIsi:1, ws:"ho", on:7, bc:"Komunikasi › <b>Dokumen</b>", tinggi:760, isi:`<div class="lapis"><div class="dialog">${aturIsi("Aturan absensi &amp; keterlambatan","Peraturan SN · disinkronkan Sel, 8 Des, 06.05",`<div class="sec"><h3>Perubahan terbaru</h3>${segx(["Perubahan kecil","Perubahan penting"],1,"hitam")}<span class="bantu" style="font-size:12px;color:var(--muted-fg)">Penting: karyawan diminta konfirmasi ulang.</span>${f("Yang berubah","Batas telat tanpa potongan menjadi 15 menit")}</div>`)}</div></div>`});
+L({id:"dokatur3", cap:"Atur dokumen: dokumen Template", ket:"Template tidak punya pengaturan sasaran; Simpan memakai versi terbaru", polosIsi:1, ws:"ho", on:7, bc:"Komunikasi › <b>Dokumen</b>", tinggi:420, isi:`<div class="lapis"><div class="dialog"><h3>Template SPK Crew</h3><p>Template · disinkronkan Sel, 8 Des, 06.05</p><div class="info biru">${ic("i-awas")}Template tidak punya pengaturan sasaran. Tekan Simpan untuk memakai versi terbaru.</div><div class="ak"><span class="btn">Batal</span><span class="btn utama">${ic("i-simpan")}Simpan</span></div></div></div>`});
+
+/* --- Dialog kategori --- */
+const aturanKat = (spk) => `<div class="garis-pisah"></div><div class="grupjudul" style="margin-top:0">Aturan bawaan dokumen</div><div class="f"><label>Berlaku untuk</label>${segx(["Semua","Team Outlet","Central Kitchen","Head Office"],0,"hitam")}</div>${sw("Wajib dibaca","Karyawan sasaran diminta membaca lalu konfirmasi.",true)}${f("Ikut onboarding sebagai","Peraturan (langkah 2) "+ic("i-bawah"),"","Peraturan → langkah 2 “Baca Peraturan”. SOP → langkah 3 “Baca SOP”. Tidak ikut → tetap bisa dibaca di Panduan.")}<div class="garis-pisah"></div><div class="grupjudul" style="margin-top:0">Khusus</div>${sw("Sumber Template SPK","Dipakai langkah 4 onboarding. Hanya satu kategori boleh bertanda ini.",spk)}`;
+L({id:"katTambah", cap:"Tambah kategori + Uji link berhasil", ket:"hasil Uji link muncul di tempat; tiga saklar dipisah garis dari kepala dan kaki dialog", polosIsi:1, ws:"ho", on:7, bc:"Komunikasi › Dokumen › <b>Kelola kategori</b>", tinggi:980, isi:`<div class="lapis"><div class="dialog"><h3>Tambah kategori</h3>${f("Nama kategori","Prosedur Gudang")}${f("Link folder Drive (opsional)","https://drive.google.com/drive/folders/1MnO…lmn","","Subfolder ikut terbaca. Hanya Google Docs; file lain dilewati.")}<div><span class="btn kecil">Uji link</span></div><div class="uji ok">${ic("i-cek")}<span>Link bisa dibaca · 5 dokumen ditemukan. Cek gudang pagi · Stok opname bulanan · … (belum disimpan)</span></div>${aturanKat(false)}<div class="ak"><span class="btn">Batal</span><span class="btn utama">${ic("i-simpan")}Simpan</span></div></div></div>`});
+L({id:"katUbah", cap:"Ubah kategori + Uji link gagal", ket:"galat merah di tempat; konfirmasi Nonaktifkan di dialog berikutnya", polosIsi:1, ws:"ho", on:7, bc:"Komunikasi › Dokumen › <b>Kelola kategori</b>", tinggi:980, isi:`<div class="lapis"><div class="dialog"><h3>Ubah kategori “Prosedur Gudang”</h3>${f("Nama kategori","Prosedur Gudang")}${f("Link folder Drive","https://drive.google.com/drive/folders/1MnO…lmn")}<div><span class="btn kecil">Uji link</span></div><div class="uji gal">${ic("i-awas")}<span>Folder belum dibagikan ke akun robot. Bagikan sebagai Pelihat, lalu Uji link lagi.</span></div>${aturanKat(false)}<div class="ak"><span class="btn bahaya" style="margin-right:auto">${ic("i-ban")}Nonaktifkan</span><span class="btn">Batal</span><span class="btn utama">${ic("i-simpan")}Simpan</span></div></div></div>`});
+L({id:"katSpk", cap:"Ubah “Template SPK”: Nonaktifkan mati", ket:"kategori Template SPK = satu dokumen Google Docs; Berlaku untuk, Wajib, Onboarding tidak dipakai", polosIsi:1, ws:"ho", on:7, bc:"Komunikasi › Dokumen › <b>Kelola kategori</b>", tinggi:620, isi:`<div class="lapis"><div class="dialog"><h3>Ubah kategori “Template SPK”</h3>${f("Nama kategori","Template SPK")}${f("Link dokumen Google Docs (satu file)","https://docs.google.com/document/d/1JkL…opq/edit","","Satu link = satu dokumen.")}<div><span class="btn kecil">Uji link</span></div><div class="uji ok">${ic("i-cek")}<span>Dokumen terbaca · “Surat Perjanjian Kerja Crew” · 3 halaman</span></div><div class="garis-pisah"></div>${sw("Sumber Template SPK","Berlaku untuk, Wajib, dan Onboarding tidak dipakai di sini.",true)}<div class="ak"><span class="btn bahaya mati" style="margin-right:auto">${ic("i-ban")}Nonaktifkan</span><span class="btn">Batal</span><span class="btn utama">${ic("i-simpan")}Simpan</span></div></div></div>`});
+L({id:"katNon", cap:"Konfirmasi Nonaktifkan kategori", ket:"menyebut nama dan jumlah dokumen", polosIsi:1, ws:"ho", on:7, bc:"Komunikasi › Dokumen › <b>Kelola kategori</b>", tinggi:420, isi:`<div class="lapis"><div class="dialog"><h3>Nonaktifkan “Prosedur Gudang”?</h3><p>Kategori Prosedur Gudang dinonaktifkan: sinkron berhenti dan link diputus. 5 dokumen di dalamnya tetap ada di arsip beserta riwayat konfirmasinya. Bisa diaktifkan lagi kapan saja.</p><div class="ak"><span class="btn">Batal</span><span class="btn bahaya">${ic("i-ban")}Nonaktifkan</span></div></div></div>`});
+
+/* --- M2: tolak pengajuan (catatan wajib, PRD-M2 bagian 5) --- */
+L({id:"tolak", cap:"Tolak pengajuan: catatan wajib (HRD, Manager, Owner)", ket:"Kirim tolak menyala setelah catatan terisi; catatan dibaca karyawan; Setujui tetap satu-satunya tombol utama di daftar", polosIsi:1, ws:"ho", on:3, bc:"HRD › <b>Verifikasi pengajuan</b>", tinggi:520, isi:`<div class="lapis"><div class="dialog"><h3>Tolak · Perizinan IZ-20261204-017</h3><div class="dk"><span>Karyawan</span><b>Rina Lestari · 03-Kaliombo</b><span>Jenis</span><b>Tidak masuk · Sakit</b><span>Tanggal</span><b>Sab, 5 Des</b></div>${f("Catatan penolakan (wajib)","Tulis alasan…","area ph","Isi catatan dulu, baru tombol Kirim tolak menyala. Catatan ini dibaca karyawan.")}<div class="ak"><span class="btn">Batal</span><span class="btn utama mati">${ic("i-kirim")}Kirim tolak</span></div></div></div>`});
+}
+
+/* ===== M3 revisi 10 Des (putaran 2): Maintenance, Logistik, Ambil barang lewat Faktur ===== */
+{ const L = L0;
+const balikx = (t) => `<span class="balik">${ic("i-kiri")}${t}</span>`;
+const segx = (a, on, k = "") => `<span class="seg ${k}">${a.map((t, i) => `<span class="${i === on ? "on" : ""}">${t}</span>`).join("")}</span>`;
+const ds = (a) => `<div class="dk">${a.map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join("")}</div>`;
+const bantu = (t) => `<span style="font-size:12px;color:var(--muted-fg)">${t}</span>`;
+const blokLap = `<div class="sec"><h3>Laporan</h3>${ds([["Nomor","KR-1204-01"],["Outlet","03-Kaliombo"],["Pelapor","Crew outlet · Jum, 4 Des 08.30"],["Lokasi","Dapur"],["Barang / aset","Kompor 2 tungku"],["Masalah","Api kecil, regulator bocor"]])}<div class="foto"><span class="ada"></span><span class="ada"></span></div></div>`;
+const kerjaBelum = `<div class="sec"><h3>Pengerjaan</h3>${bantu("Belum dimulai. Laporan muncul di Tugas maintenance setelah divalidasi.")}</div>`;
+const kerjaSelesai = `<div class="sec"><h3>Pengerjaan</h3>${ds([["Mulai","Sab, 5 Des 09.10"],["Selesai","Sab, 5 Des 11.40"],["Terhadap SLA",st("hijau","Normal · Tepat waktu")],["Catatan","Regulator diganti, sudah dites"]])}<div class="foto"><span class="ada"></span><span class="ada"></span></div></div>`;
+const pilih = (l, v, b) => f(l, v + " " + ic("i-bawah"), "", b);
+const cb = (on) => `<input type="checkbox" class="pk"${on ? " checked" : ""} aria-label="Pilih baris">`;
+const mati = (t) => `<input type="checkbox" class="pk" disabled aria-label="${t}" data-tip="${t}">`;
+const kosong = mati("Hanya yang Perlu verifikasi bisa dipilih");
+const kosongCp = mati("Hanya yang Perlu dicek bisa dipilih");
+const taut = (t) => `<a class="taut">${t}</a>`;
+const b1 = (t) => `<span class="btn kecil">${t}</span>`;
+const massal = (n, dari, tolak, setuju) => `<div class="massal"><b>${n} dipilih</b><span class="dari">dari ${n} yang ${dari}</span><span class="lepas">Batal pilih</span><span class="sp"></span><span class="btn">${ic("i-x")}${tolak}</span><span class="btn utama">${ic("i-cekbulat")}${setuju}</span></div>`;
+const kartu = (tabs, aktif, h, kepala, rows, buka = true) => {
+  const aksi = kepala[kepala.length - 1] === "";
+  const kl = (i) => i === 0 ? "b" : aksi && i === kepala.length - 1 ? "r" : "";
+  const tabel = `<div class="tb"><table><thead><tr>${kepala.map((t, i) => `<th class="${kl(i)}">${t || "<span>Aksi</span>"}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v, i) => `<td class="${kl(i)}">${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  return `<section class="rk"><div class="rk-tab">${tabs.map(([p, s, n], i) => `<span class="${i === aktif ? "on" : ""}"><em class="pj">${p}</em><em class="sk">${s}</em>${n === "" ? "" : `<b>${n}</b>`}</span>`).join("")}</div>${panelRk(h[0], h[1], h[2], h[3], h[4], h[5], buka, tabel, h[6] || "")}</section>`;
+};
+const ak = akKartu;
+
+const penilaianForm = `<div class="sec"><h3>Penilaian</h3><div class="fg" style="--k:2">${pilih("Validasi", "Valid")}${pilih("Tingkat", "Sedang")}</div><div class="f"><label>Pelaksana</label>${segx(["Sendiri", "Vendor"], 0)}</div><div class="fg" style="--k:2">${f("Jatuh tempo SLA", "Sab, 5 Des 2026 12.00 " + ic("i-kalender"))}<div class="f"><label>Nominal tunjangan</label><b style="font-size:16px">Rp50.000</b>${bantu("Otomatis dari Sedang · Sendiri. Di luar kategori: isi nominal manual dan catatan wajib.")}</div></div></div>`;
+const penilaianBaca = (tk, pl, nom) => `<div class="sec"><h3>Penilaian</h3>${ds([["Validasi", "Valid"], ["Tingkat", tk], ["Pelaksana", pl], ["Jatuh tempo SLA", "Sab, 5 Des 12.00"], ["Nominal tunjangan", nom]])}</div>`;
+const penilaianTugas = (tk, nom) => `<div class="sec"><h3>Penilaian</h3>${ds([["Tingkat", tk], ["Jatuh tempo SLA", "Sab, 5 Des 12.00"], ["Nominal tunjangan", nom]])}${bantu("Tunjangan cair bila selesai sebelum jatuh tempo dan diverifikasi Sesuai.")}</div>`;
+const kerjaIsi = `<div class="sec"><h3>Pengerjaan</h3>${ds([["Mulai (draf pertama)", "Sab, 5 Des 09.10"], ["Draf terakhir", "Sab, 5 Des 10.05"]])}<div class="f"><label>Foto selesai (1–3)</label><div class="foto"><span class="ada"></span><span>${ic("i-kamera")}</span></div></div>${f("Catatan", "Regulator diganti, tinggal tes nyala", "area")}</div>`;
+const kakiTugas = `<span class="k">Selesai dikirim ke Owner/Manager untuk verifikasi</span><span class="btn">Batal</span><span class="btn">${ic("i-draf")}Simpan draf</span><span class="btn utama">${ic("i-cekbulat")}Selesai</span>`;
+const det = (id, cap, ket, no, bc, status, blok, kaki, balik) => L({ m: "m3", id, cap, ket, bc, ws: "ho", on: 6, kaki, isi: `${balikx(balik)}<div class="judul"><h2>${no}</h2></div><div>${status}</div><div style="display:grid;gap:16px;max-width:860px">${blok}</div>` });
+const dlg = (id, cap, ket, on, bc, tinggi, isi) => L({ m: "m3", id, cap, ket, polosIsi: 1, ws: "ho", on, bc, tinggi, isi: `<div class="lapis"><div class="dialog">${isi}</div></div>` });
+const tombolDlg = (utama) => `<div class="ak"><span class="btn">Batal</span><span class="btn utama">${utama}</span></div>`;
+
+const rowsVal = [
+  [cb(false) + taut("KR-1203-02"), "03-Kaliombo", "Pompa air", "Ringan", "Vendor", "Rp10.000", "Sab, 5 Des 15.00", st("kuning", "Menunggu · Perlu verifikasi"), b1("Belum sesuai") + b1("Sesuai")],
+  [cb(false) + taut("KR-1201-04"), "04-Pare", "Kipas exhaust", "Sedang", "Sendiri", "Rp50.000", "Jum, 4 Des 17.00", st("kuning", "Menunggu · Perlu verifikasi"), b1("Belum sesuai") + b1("Sesuai")],
+  [kosong + "KR-1204-01", "03-Kaliombo", "Kompor 2 tungku", "—", "—", "—", "—", st("kuning", "Menunggu · Perlu validasi"), b1("Lihat") + b1("Validasi")],
+  [kosong + "KR-1202-03", "01-Loceret", "Freezer tidak dingin", "Sedang", "Sendiri", "Rp50.000", "Sab, 5 Des 12.00", st("biru", "Diproses · Ditangani"), b1("Lihat")],
+  [kosong + "KR-1130-02", "04-Pare", "Pintu gudang", "Ringan", "Sendiri", "Rp25.000", "Sen, 30 Nov 17.00", st("merah", "Lewat SLA"), b1("Lihat")],
+  [kosong + "KR-1125-01", "03-Kaliombo", "Lampu dapur", "Ringan", "Sendiri", "Rp25.000", "Rab, 26 Nov 12.00", st("hijau", "Selesai · Terverifikasi"), b1("Lihat")]];
+rowsVal[0][0] = cb(true) + taut("KR-1203-02"); rowsVal[1][0] = cb(true) + taut("KR-1201-04");
+const tabMt = [["Perlu verifikasi", "Verifikasi", 2], ["Perlu validasi", "Validasi", 1]];
+const kartuVerDgn = (buka) => kartu(tabMt, 0, ["i-cekbulat", "Perlu verifikasi", "hasil kerja menunggu dicek", 2, "laporan", [["tepat waktu", 2, "biru"], ["lewat SLA", 0, "merah"]]], ["Nomor", "Barang", "Tingkat", "Selesai", "Tunjangan", ""], [
+  ["KR-1203-02", "Pompa air", "Ringan", "Sab, 5 Des 11.40", "Rp10.000", ak(["Belum sesuai", "Sesuai"])],
+  ["KR-1201-04", "Kipas exhaust", "Sedang", "Jum, 4 Des 15.20", "Rp50.000", ak(["Belum sesuai", "Sesuai"])]], buka);
+const kartuVer = kartuVerDgn(true);
+const kartuVld = kartu(tabMt, 1, ["i-jam", "Perlu validasi", "belum bisa dikerjakan", 1, "laporan", [["hari ini", 0, "biru"], ["sejak kemarin atau lebih", 1, "kuning"]]], ["Nomor", "Outlet", "Barang", "Dilapor", ""], [["KR-1204-01", "03-Kaliombo", "Kompor 2 tungku", "Jum, 4 Des 08.30", ak(["Validasi"])]]);
+const bfMt = bf("Cari laporan", ["Outlet", "Tingkat", "Pelaksana", "Status"]);
+const tblMt = tbl([cb(false) + "Nomor", "Outlet", "Barang", "Tingkat", "Pelaksana", "Tunjangan", "Jatuh tempo SLA", "Status", "|a"], rowsVal);
+L({ m: "m3", id: "mtValidasi", cap: "Menu 2 · Maintenance (Owner, Manager)", ket: "kartu ringkasan + daftar; Perlu verifikasi: Belum sesuai / Sesuai langsung di baris, bisa dicentang banyak; Perlu validasi: Lihat dan Validasi (membuka Detail); klik nomor = Detail", bc: "Maintenance › <b>Maintenance</b>", ws: "ho", on: 6, tinggi: 780,
+  isi: `<div class="judul"><h2>Maintenance</h2></div>${kartuVer}${bfMt}${massal(2, "Perlu verifikasi", "Belum sesuai", "Sesuai")}${tblMt}${pg("1–6 dari 6")}` });
+L({ m: "m3", id: "mtKartuTutup", cap: "Maintenance: kartu ringkasan tertutup", ket: "bawaan tertutup dan pilihan diingat (panduan kartu butir 4); ketuk panah untuk membuka", bc: "Maintenance › <b>Maintenance</b>", ws: "ho", on: 6, tinggi: 380,
+  isi: `<div class="judul"><h2>Maintenance</h2></div>${kartuVerDgn(false)}` });
+L({ m: "m3", id: "mtKartuValidasi", cap: "Maintenance: kartu tab Perlu validasi", ket: "validasi butuh tingkat, pelaksana, dan jatuh tempo, jadi tidak bisa massal", bc: "Maintenance › <b>Maintenance</b>", ws: "ho", on: 6, tinggi: 420,
+  isi: `<div class="judul"><h2>Maintenance</h2></div>${kartuVld}` });
+det("mtDet1", "Detail 1 · Perlu validasi (Owner, Manager)", "Validasi dan Tingkat memakai Select, Pelaksana Toggle group (acuan pilihan di hub); simpan meneruskan laporan ke pelaksana", "KR-1204-01 · Kompor 2 tungku", "Maintenance › <b>KR-1204-01</b>", st("kuning", "Menunggu · Perlu validasi"), blokLap + penilaianForm + kerjaBelum, `<span class="k">Setelah disimpan: diteruskan ke pelaksana</span><span class="btn">Batal</span><span class="btn utama">${ic("i-simpan")}Simpan</span>`, "Kembali ke Maintenance");
+det("mtDet2", "Detail 2 · Menunggu verifikasi (Owner, Manager)", "keputusan jadi dua tombol di bilah bawah; Belum sesuai membuka isian alasan wajib", "KR-1203-02 · Pompa air", "Maintenance › <b>KR-1203-02</b>", st("kuning", "Menunggu · Perlu verifikasi"), blokLap.replace("KR-1204-01", "KR-1203-02").replace("Kompor 2 tungku", "Pompa air").replace("Api kecil, regulator bocor", "Pompa tidak mau menyala") + penilaianBaca("Ringan", "Vendor", "Rp10.000") + kerjaSelesai.replace("Regulator diganti, sudah dites", "Kapasitor diganti, sudah dites"), `<span class="k">Hasil kerja pelaksana</span><span class="btn">${ic("i-x")}Belum sesuai</span><span class="btn utama">${ic("i-cekbulat")}Sesuai</span>`, "Kembali ke Maintenance");
+dlg("mtTolak", "Belum sesuai: alasan wajib (satu atau beberapa laporan)", "dibuka dari baris, dari pilihan massal, atau dari Detail; satu alasan berlaku untuk semua yang dipilih", 6, "Maintenance › <b>Maintenance</b>", 520, `<h3>Belum sesuai · 2 laporan</h3><p>KR-1203-02 Pompa air · KR-1201-04 Kipas exhaust</p>${f("Alasan (wajib)", "Masih bunyi kasar saat dinyalakan", "area")}${bantu("Laporan kembali ke Tugas maintenance pelaksana beserta alasan ini.")}${tombolDlg("Kirim kembali")}`);
+dlg("mtKoreksi", "Koreksi status laporan (Owner, Manager)", "koreksi manual tetap ada; dibuka dari Detail; status akhir memakai koreksi", 6, "Maintenance › <b>KR-1130-02</b>", 520, `<h3>Koreksi · KR-1130-02</h3>${ds([["Status sistem", st("merah", "Lewat SLA")]])}${pilih("Status akhir", "Dikecualikan", "Pilihan: Selesai, Belum selesai, Dikecualikan.")}${f("Alasan koreksi (wajib)", "Pintu diganti vendor pemilik gedung", "area")}${tombolDlg(ic("i-simpan") + "Simpan")}`);
+
+const rowsTugas = [
+  [taut("KR-1202-03"), "01-Loceret", "Freezer tidak dingin", "Sedang", "Rp50.000", "Sab, 5 Des 12.00", st("biru", "Diproses · Ditangani"), b1("Kerjakan")],
+  [taut("KR-1204-01"), "03-Kaliombo", "Kompor 2 tungku", "Sedang", "Rp50.000", "Sab, 5 Des 12.00", st("kuning", "Menunggu · Belum dikerjakan"), b1("Kerjakan")],
+  [taut("KR-1128-03"), "03-Kaliombo", "Blender bumbu", "Ringan", "Rp25.000", "Sab, 5 Des 15.00", st("kuning", "Menunggu · Belum sesuai"), b1("Kerjakan")],
+  [taut("KR-1130-02"), "04-Pare", "Pintu gudang", "Ringan", "Rp25.000", "Sen, 30 Nov 17.00", st("merah", "Lewat SLA"), b1("Kerjakan")],
+  [taut("KR-1125-01"), "03-Kaliombo", "Lampu dapur", "Ringan", "Rp25.000", "Rab, 26 Nov 12.00", st("hijau", "Selesai · Terverifikasi"), b1("Lihat")]];
+const tabTg = [["Perlu dikerjakan", "Dikerjakan", 4], ["Tunjangan bulan ini", "Tunjangan", ""]];
+const kartuTg = kartu(tabTg, 0, ["i-jam", "Perlu dikerjakan", "urut jatuh tempo", 4, "laporan", [["lewat SLA", 1, "merah"], ["belum sesuai", 1, "kuning"], ["berjalan", 2, "biru"]]], ["Nomor", "Barang", "Tingkat", "Jatuh tempo SLA", "Tunjangan", ""], [
+  ["KR-1130-02", "Pintu gudang", "Ringan", "Sen, 30 Nov 17.00", "Rp0 · lewat SLA", ak(["Kerjakan"])],
+  ["KR-1202-03", "Freezer tidak dingin", "Sedang", "Sab, 5 Des 12.00", "Rp50.000", ak(["Kerjakan"])],
+  ["KR-1204-01", "Kompor 2 tungku", "Sedang", "Sab, 5 Des 12.00", "Rp50.000", ak(["Kerjakan"])],
+  ["KR-1128-03", "Blender bumbu", "Ringan", "Sab, 5 Des 15.00", "Rp25.000", ak(["Kerjakan"])]]);
+const kartuTj = kartu(tabTg, 1, ["i-wallet", "Tunjangan Des 2026", "Menunggu verifikasi (2)", "Rp50.000", "", [["tepat waktu", 2, "biru"], ["lewat SLA", 1, "merah"]], `<span class="rk-ex">Rp60.000 belum masuk hitungan</span>`], ["Nomor", "Barang", "Selesai", "Terhadap SLA", "Tunjangan"], [
+  ["KR-1201-02", "Kran air", "Sel, 1 Des 10.10", "Tepat waktu", "Rp25.000"],
+  ["KR-1202-01", "Stop kontak", "Rab, 2 Des 14.00", "Tepat waktu", "Rp25.000"],
+  ["KR-1201-03", "Rak piring", "Kam, 3 Des 18.30", "Lewat", "Rp0"]]);
+L({ m: "m3", id: "mtTugas", cap: "Menu 3 · Tugas maintenance (pelaksana)", ket: "kartu ringkasan dengan nominal tunjangan; hanya laporan yang sudah divalidasi; Kerjakan (pensil) membuka Detail", bc: "Maintenance › <b>Tugas maintenance</b>", ws: "ho", on: 6, tinggi: 780,
+  isi: `<div class="judul"><h2>Tugas maintenance</h2></div>${kartuTg}${bf("Cari laporan", ["Outlet", "Status"])}${tbl(["Nomor", "Outlet", "Barang", "Tingkat", "Tunjangan", "Jatuh tempo SLA", "Status", "|a"], rowsTugas)}${pg("1–5 dari 5")}` });
+L({ m: "m3", id: "mtTunjangan", cap: "Tugas maintenance: kartu tab Tunjangan bulan ini", ket: "total, status bulan, dan rincian per laporan yang sudah terverifikasi", bc: "Maintenance › <b>Tugas maintenance</b>", ws: "ho", on: 6, tinggi: 480,
+  isi: `<div class="judul"><h2>Tugas maintenance</h2></div>${kartuTj}` });
+const kerjaBaru = `<div class="sec"><h3>Pengerjaan</h3>${bantu("Belum dimulai. Jam mulai tercatat otomatis saat Simpan draf pertama.")}<div class="f"><label>Foto selesai (1–3)</label><div class="foto"><span>${ic("i-kamera")}</span></div></div>${f("Catatan", "", "area")}</div>`;
+det("mtDet0", "Detail · Tugas belum dikerjakan (pelaksana)", "tidak ada tombol Mulai: Simpan draf pertama mencatat jam mulai dan mengubah status jadi Ditangani; langsung Selesai = jam mulai sama dengan jam selesai", "KR-1204-01 · Kompor 2 tungku", "Maintenance › Tugas maintenance › <b>KR-1204-01</b>", st("kuning", "Menunggu · Belum dikerjakan"), blokLap + penilaianTugas("Sedang", "Rp50.000") + kerjaBaru, kakiTugas, "Kembali ke Tugas maintenance");
+det("mtDet3", "Detail 3 · Tugas: sedang dikerjakan (pelaksana)", "Simpan draf menyimpan foto dan catatan tanpa menandai selesai; Selesai butuh minimal 1 foto dan catatan", "KR-1204-01 · Kompor 2 tungku", "Maintenance › Tugas maintenance › <b>KR-1204-01</b>", st("biru", "Diproses · Ditangani"), blokLap + penilaianTugas("Sedang", "Rp50.000") + kerjaIsi, kakiTugas, "Kembali ke Tugas maintenance");
+det("mtDet4", "Detail 4 · Tugas dikembalikan: Belum sesuai (pelaksana)", "alasan dari Owner/Manager tampil di atas", "KR-1128-03 · Blender bumbu", "Maintenance › Tugas maintenance › <b>KR-1128-03</b>", st("kuning", "Menunggu · Belum sesuai"), `<div class="info merah">${ic("i-awas")}<span><b>Belum sesuai.</b> Pisau masih longgar. Perbaiki lalu tandai Selesai lagi.</span></div>` + blokLap.replace("KR-1204-01", "KR-1128-03").replace("Kompor 2 tungku", "Blender bumbu").replace("Api kecil, regulator bocor", "Pisau longgar") + penilaianTugas("Ringan", "Rp25.000") + kerjaIsi.replace("Regulator diganti, tinggal tes nyala", "Baut pisau diganti"), kakiTugas, "Kembali ke Tugas maintenance");
+
+/* --- Logistik --- */
+L({ m:"m3", id:"cp", cap:"CheckPoint pengiriman (Logistik)", ket:"CheckPoint = pengiriman barang ke outlet: foto, GPS, jam server; rute Selasa/Jumat; offline tersimpan", bc:"Logistik › <b>CheckPoint</b>", ws:"ho", on:4, kaki:`<span class="k">Rute Jumat · 01 → 05</span><span class="btn utama">${ic("i-kamera")}Catat tiba di 03-Kaliombo</span>`, isi:`<div class="judul"><h2>CheckPoint</h2></div><div class="utama2"><div class="sec"><h3>Rute hari ini</h3><div class="lm"><div><i class="ok"></i><p style="margin:0"><b>Berangkat dari CK</b><span>07.02 · tepat waktu</span></p></div><div><i class="ok"></i><p style="margin:0"><b>01-Loceret</b><span>Tiba 07.40 · batas 08.00</span></p></div><div><i class="on"></i><p style="margin:0"><b>03-Kaliombo</b><span>Batas 08.45 · sekarang 08.31</span></p></div><div><i></i><p style="margin:0"><b>05-Caruban</b><span>Batas 09.40</span></p></div></div></div><div class="sec"><h3>Foto tiba</h3>${lensa("Foto barang di outlet")}<div class="dk"><span>Lokasi</span><b>${st("hijau","Dalam radius · 40 m")}</b></div></div></div>` });
+const brg = (a, n) => `<div class="brg">${a.map((t) => `<span>${t}</span>`).join("")}${n ? `<a class="taut">+${n} lainnya</a>` : ""}</div>`;
+const ambilRows = [
+  ["FK-1204-02", "UD Sumber Rejeki", brg(["Cabai merah keriting 10 kg", "Bawang putih kupas 5 kg"], 3), "Jum, 4 Des", "Central Kitchen", st("kuning", "Menunggu · Belum diambil"), b1("Sudah diambil") + b1("Tidak bisa diambil")],
+  ["FK-1204-05", "Toko Plastik Jaya", brg(["Mika bento ukuran M 500 pcs", "Sendok plastik 1.000 pcs"], 0), "Jum, 4 Des", "Gudang titipan Pare", st("kuning", "Menunggu · Konfirmasi Purchasing"), ""],
+  ["FK-1201-01", "CV Bumbu Nusa", brg(["Kencur 3 kg"], 0), "Sel, 1 Des", "Central Kitchen", st("hijau", "Selesai · Terambil"), ""],
+  ["FK-1130-03", "Toko Kemasan", brg(["Dus nasi 200 pcs", "Kantong kertas 300 pcs"], 1), "Sen, 30 Nov", "01-Loceret", st("merah", "Gagal · Tidak terambil"), ""]];
+L({ m: "m3", id: "ambil", cap: "Ambil barang (Logistik)", ket: "daftar otomatis dari Faktur bertanda Diambil Logistik; kolom Barang lebar, dua baris + “+N lainnya” (lengkapnya saat diketuk), tanpa halaman detail", bc: "Logistik › <b>Ambil barang</b>", ws: "ho", on: 4,
+  isi: `<div class="judul"><h2>Ambil barang</h2></div>${bf("Cari faktur atau supplier", ["Tanggal", "Tujuan", "Status"])}${tbl(["Faktur", "Supplier", "Barang", "Ambil kapan", "Antar ke", "Status", "|a"], ambilRows)}${pg("1–4 dari 4")}` });
+L({ m:"m3", id:"ambilTidak", cap:"Ambil barang: Tidak bisa diambil (Logistik)", ket:"alasan wajib, foto atau lokasi; laporan menunggu konfirmasi Purchasing", polosIsi:1, ws:"ho", on:4, bc:"Logistik › <b>Ambil barang</b>", tinggi:560, isi:`<div class="lapis"><div class="dialog"><h3>Tidak bisa diambil · FK-1204-05</h3>${ds([["Supplier","Toko Plastik Jaya"],["Barang","Mika 500"]])}<div class="f"><label>Alasan</label>${segx(["Supplier tutup","Barang belum siap","Lainnya"],1)}</div>${f("Keterangan","Stok baru datang Senin","area")}<div class="f"><label>Foto atau lokasi</label><div class="foto"><span class="ada"></span><span>${ic("i-kamera")}</span></div></div><div class="ak"><span class="btn">Batal</span><span class="btn utama">${ic("i-kirim")}Kirim laporan</span></div></div></div>` });
+dlg("ambilKoreksi", "Koreksi status pengambilan (Owner, Manager)", "koreksi manual: Terambil, Tidak terambil, Dikecualikan, Dibatalkan", 4, "Logistik › <b>Ambil barang</b>", 520, `<h3>Koreksi · FK-1130-03</h3>${ds([["Status sistem", st("merah", "Gagal · Tidak terambil")]])}${pilih("Status akhir", "Dikecualikan")}${f("Alasan koreksi (wajib)", "Supplier menunda kirim, sudah diberi tahu", "area")}${tombolDlg(ic("i-simpan") + "Simpan")}`);
+const faktur = (isiTujuan) => `<div style="padding:24px;display:grid;gap:16px;max-width:860px"><div class="judul"><h2>Faktur pembelian · FK-1204-02</h2></div><div class="sec"><h3>Pengambilan barang</h3>${sw("Diambil tim Logistik", "Aktif bila Logistik yang menjemput dari supplier.", true)}<div class="fg" style="--k:2">${f("Ambil kapan", "Jum, 4 Des 2026 " + ic("i-kalender"), "", "Hari rute Logistik atau hari tambahan dari Atur rute.")}<div>${isiTujuan}</div></div>${f("Catatan untuk Logistik", "Ambil di gudang belakang, bawa nota", "area")}</div></div>`;
+const opsiTujuan = ["Central Kitchen", "01-Loceret", "02-Warujayeng", "03-Kaliombo", "04-Pare", "05-Caruban", "Alamat lain…"];
+L({ m: "m3", id: "fakturAmbil", cap: "Faktur pembelian: Pengambilan barang, pilihan Diantar ke", ket: "Select 7 pilihan: Central Kitchen, 5 outlet, Alamat lain", polos: 1, ws: "ho", on: 99,
+  isi: faktur(pilih("Diantar ke", "Central Kitchen") + `<div class="opsi">${opsiTujuan.map((o, i) => `<span class="${i === 0 ? "on" : ""}">${o}</span>`).join("")}</div>`) });
+L({ m: "m3", id: "fakturAlamat", cap: "Faktur pembelian: Alamat lain", ket: "isian alamat wajib; tampil di kolom Antar ke milik Logistik; tidak ikut penilaian rute dan tanpa cek radius", polos: 1, ws: "ho", on: 99,
+  isi: faktur(pilih("Diantar ke", "Alamat lain…") + `<div style="margin-top:12px">${f("Alamat tujuan (wajib)", "Gudang titipan Pare, sebelah pasar", "area")}</div>`) });
+L({ m:"m3", id:"fakturKonf", cap:"Konfirmasi Tidak bisa diambil (Purchasing)", ket:"pembuat faktur menerima (tidak dihitung gagal) atau menolak (dihitung tidak terambil); tanpa tanggapan 3 hari otomatis diterima", polosIsi:1, ws:"ho", on:99, wsn:"Central Kitchen", bc:"Pembelian › <b>Faktur pembelian</b>", tinggi:520, isi:`<div class="lapis"><div class="dialog"><h3>Konfirmasi · FK-1204-05</h3>${ds([["Supplier","Toko Plastik Jaya"],["Barang","Mika 500"],["Alasan","Barang belum siap"],["Keterangan","Stok baru datang Senin"],["Dilaporkan","Jum, 4 Des 09.40"]])}<div class="foto"><span class="ada"></span></div><div class="ak"><span class="btn">Tolak</span><span class="btn utama">${ic("i-cek")}Terima</span></div></div></div>` });
+
+L({ m:"m3", id:"cpLuar", cap:"CheckPoint di luar jadwal (Logistik)", ket:"bukan hari rute atau outlet di luar rute: tetap dicatat dengan foto, GPS, jam server; ditandai Di luar jadwal dan menunggu dicek Owner/Manager", bc:"Logistik › <b>CheckPoint</b>", ws:"ho", on:4, kaki:`<span class="k">Menunggu dicek setelah dikirim</span><span class="btn utama">${ic("i-kamera")}Catat tiba</span>`, isi:`<div class="judul"><h2>CheckPoint</h2></div><div class="sec" style="max-width:640px"><h3>Pengiriman di luar jadwal</h3>${bantu("Hari ini bukan hari rute.")}${pilih("Outlet", "04-Pare")}${f("Keterangan (tidak wajib)", "Tambahan stok mendadak", "area")}</div>` });
+
+/* --- Laporan CheckPoint dan Atur rute (Owner, Manager) --- */
+const tabCp = [["Perlu dicek", "Dicek", 3], ["Telat bulan ini", "Telat", 1]];
+const kartuCp = kartu(tabCp, 0, ["i-lokasi", "Perlu dicek", "lokasi atau jadwal perlu diputuskan", 3, "kejadian", [["di luar radius", 1, "kuning"], ["GPS bermasalah", 1, "abu"], ["di luar jadwal", 1, "biru"]]], ["Tanggal", "Jenis", "Outlet", "Jam", "Batas", "Jarak", ""], [
+  [taut("Sel, 1 Des"), "Tiba", "02-Warujayeng", "12.20", "12.30", "310 m", ak(["Tolak", "Setujui"])],
+  [taut("Sel, 1 Des"), "Tiba", "03-Kaliombo", "15.10", "15.30", "GPS bermasalah", ak(["Tolak", "Setujui"])],
+  [taut("Rab, 2 Des"), "Tiba", "04-Pare", "10.15", "—", "20 m", ak(["Tolak", "Setujui"])]]);
+const kartuTelat = kartu(tabCp, 1, ["i-awas", "Telat bulan ini", "Des 2026", 1, "kejadian", [["berangkat", 1, "merah"], ["tiba", 0, "kuning"]]], ["Tanggal", "Jenis", "Outlet", "Jam", "Batas", "Penyebab", ""], [["Sel, 1 Des", "Berangkat", "Central Kitchen", "09.12", "09.00", "Barang belum siap", ak(["Lihat"])]]);
+const cpRows = [
+  [cb(true) + taut("Rab, 2 Des"), "Tiba", "04-Pare", "10.15", "—", "20 m", st("kuning", "Menunggu · Di luar jadwal"), "Belum dicek", b1("Tolak") + b1("Setujui")],
+  [cb(true) + taut("Sel, 1 Des"), "Tiba", "02-Warujayeng", "12.20", "12.30", "310 m", st("kuning", "Menunggu · Dicek"), "Belum dicek", b1("Tolak") + b1("Setujui")],
+  [cb(true) + taut("Sel, 1 Des"), "Tiba", "03-Kaliombo", "15.10", "15.30", "GPS bermasalah", st("kuning", "Menunggu · Dicek"), "Belum dicek", b1("Tolak") + b1("Setujui")],
+  [kosongCp + "Sel, 1 Des", "Berangkat", "Central Kitchen", "09.12", "09.00", "40 m", st("merah", "Telat"), "—", b1("Lihat")],
+  [kosongCp + "Sel, 1 Des", "Tiba", "01-Loceret", "09.28", "09.30", "25 m", st("hijau", "Normal"), "Ya", b1("Lihat")],
+  [kosongCp + "Jum, 4 Des", "Berangkat", "Central Kitchen", "13.58", "14.00", "30 m", st("hijau", "Normal"), "—", b1("Lihat")]];
+L({ m: "m3", id: "cpLaporan", cap: "Laporan CheckPoint (Owner, Manager)", ket: "kartu berisi tabel; Tolak / Setujui langsung di baris dan bisa dicentang banyak; Setujui = lokasi diterima, status mengikuti jam (di luar jadwal: dihitung tepat waktu); Tolak = tidak dihitung, alasan wajib", bc: "Logistik › <b>Laporan CheckPoint</b>", ws: "ho", on: 4, tinggi: 760,
+  isi: `<div class="judul"><h2>Laporan CheckPoint</h2></div>${kartuCp}${bf("Cari outlet", ["Bulan=Des 2026", "Jenis", "Outlet", "Status"])}${massal(3, "Perlu dicek", "Tolak", "Setujui")}${tbl([cb(false) + "Tanggal", "Jenis", "Outlet", "Jam", "Batas", "Jarak", "Status", "Barang lengkap", "|a"], cpRows)}${pg("1–6 dari 6")}` });
+L({ m: "m3", id: "cpKartuTelat", cap: "Laporan CheckPoint: kartu tab Telat bulan ini", ket: "", bc: "Logistik › <b>Laporan CheckPoint</b>", ws: "ho", on: 4, tinggi: 420, isi: `<div class="judul"><h2>Laporan CheckPoint</h2></div>${kartuTelat}` });
+dlg("cpTolak", "Tolak kejadian: alasan wajib", "satu alasan berlaku untuk semua yang dipilih", 4, "Logistik › <b>Laporan CheckPoint</b>", 480, `<h3>Tolak · 3 kejadian</h3><p>Tiba 04-Pare (Rab, 2 Des) · Tiba 02-Warujayeng dan 03-Kaliombo (Sel, 1 Des)</p>${f("Alasan (wajib)", "Foto bukan di depan outlet", "area")}${bantu("Kejadian yang ditolak tidak dihitung tepat waktu.")}${tombolDlg(ic("i-x") + "Tolak")}`);
+dlg("cpDetail", "Detail CheckPoint + Koreksi (Owner, Manager)", "dibuka dari tanggal atau Lihat; koreksi manual dengan alasan wajib", 4, "Logistik › <b>Laporan CheckPoint</b>", 740, `<h3>Tiba · 02-Warujayeng · Sel, 1 Des</h3>${ds([["Jam tiba", "12.20 · batas 12.30"], ["Jarak ke outlet", "310 m (di luar radius)"], ["Status", st("kuning", "Menunggu · Dicek")]])}${lensa("Foto tiba")}<div class="f"><label>Koreksi</label>${segx(["Tepat", "Telat", "Tidak dihitung"], 0)}</div>${f("Alasan koreksi", "Foto sesuai, lokasi GPS meleset", "area")}${tombolDlg(ic("i-simpan") + "Simpan")}`);
+L({ m:"m3", id:"aturRute", cap:"Atur rute (Owner, Manager)", ket:"hari rute dan batas jam, lalu pengecualian: Tidak jalan, Diganti, Tambah rute; hanya hari bertanda yang dihitung", bc:"Logistik › <b>Atur rute</b>", ws:"ho", on:4,
+  isi:`<div class="judul"><h2>Atur rute</h2></div><h3 style="margin:0">Hari rute</h3>${tbl(["Hari","Outlet","Batas berangkat","Tiba 1","Tiba 2","Tiba 3","Tiba 4","|a"],[["Selasa","01, 02, 03, 04","09.00","09.30","12.30","15.30","17.30",`<span class="btn kecil">Ubah</span>`],["Jumat","01, 05","14.00","14.30","16.30","—","—",`<span class="btn kecil">Ubah</span>`]])}<div class="judul"><h3 style="margin:0">Pengecualian rute</h3><div class="ak"><span class="btn">${ic("i-plus")}Tambah pengecualian</span></div></div>${tbl(["Tanggal","Jenis","Keterangan","|a"],[["Sel, 15 Des","Tidak jalan","Libur",`<span class="btn kecil">Ubah</span> <span class="btn kecil">Hapus</span>`],["Jum, 11 Des","Diganti","Logistik tidak masuk; rute dikerjakan pengganti",`<span class="btn kecil">Ubah</span> <span class="btn kecil">Hapus</span>`],["Min, 20 Des","Tambah rute","Outlet 03 · berangkat 08.00, tiba 09.00",`<span class="btn kecil">Ubah</span> <span class="btn kecil">Hapus</span>`]])}` });
+}
+
+/* ===== PETA, RENDER ===== */
+const peta = `<section class="modul" id="peta"><h2>Peta menu</h2><p>Dua workspace. Peran menentukan menu yang tampil; Crew hanya melihat Team Outlet. Lonceng pengumuman ada di bilah atas semua akun, termasuk Owner.</p>
+<div class="peta">
+<div><h4>Team Outlet <span class="t">semua karyawan outlet + CK (peran Crew)</span></h4><ul><li>Beranda (kartu progres onboarding bila ada tugas)</li><li>Absensi: Absen · Absen tim · Riwayat absen saya</li><li>Pengajuan (satu grup): Pengajuan saya · Perizinan · Banding · Kompensasi (SPV/Wakil SPV)</li><li>Pengumuman · Panduan</li><li>Lapor kerusakan</li><li>Data diri (tanda tangan SPK dari Beranda)</li></ul></div>
+<div><h4>Head Office · HRD <span class="t">Owner, Manager, HRD</span></h4><ul><li>Dashboard HRD</li><li><b>Data Karyawan</b> (satu menu: karyawan, akun pengelola, peran, persetujuan, onboarding lewat kartu ringkasan, resign)</li><li>Verifikasi pengajuan (satu daftar: Perizinan, Banding, Kompensasi; kolom Jenis dua baris, filter Jenis + Rincian)</li><li>Keuangan › Kompensasi (Finance: Tandai Sudah TF, tercatat ke wallet outlet)</li><li>Komunikasi: <b>Broadcast</b> · <b>Dokumen</b> (Kelola kategori dibuka dari Dokumen)</li><li>Absensi: Rekap absen · Periksa foto · Jadwal · Freelance</li><li>Gaji: Periode gaji · Rekap gaji · Gaji HO · Input bulanan · Seblak Berkah</li></ul></div>
+<div><h4>Head Office · Logistik, Maintenance</h4><ul><li><b>Logistik</b> (peran Logistik: CheckPoint pengiriman · Ambil barang; Owner/Manager juga Laporan CheckPoint · Atur rute)</li><li><b>Maintenance</b> (dua menu: Maintenance untuk Owner/Manager, Tugas maintenance untuk pelaksana). Pelapor memakai Lapor kerusakan di Team Outlet</li><li>Request jemput barang Inventory dihapus: pengambilan barang diisi Purchasing di Faktur pembelian</li><li>Menu Pengguna, Onboarding, dan Sumber dokumen sudah dihapus (digabung ke Data Karyawan dan Dokumen)</li><li>KPI: modul terpisah</li></ul></div>
+</div></section>`;
+const audit = `<details class="audit ringkasan-audit" open><summary>Hasil audit mockup 5 Des terhadap hub design system dan keputusan Owner 9–10 Des</summary><div class="tb" style="margin-top:12px"><table><thead><tr><th class="b">Layar</th><th>Penyimpangan dari mockup 5 Des</th><th>Perbaikan di v3</th></tr></thead><tbody>
+<tr><td class="b">Semua daftar (Data Karyawan, Dokumen, Broadcast, Kelola kategori, Verifikasi, Pengajuan saya, Maintenance, Jemput, Pengumuman, Panduan)</td><td>Di HP daftar jadi kartu bertumpuk (helper kd/hp); tabel laptop dengan header 9 px, sel 10 px, tanpa kolom beku; pagination "1–6 dari 130" padahal 6 baris</td><td>Satu tabel bersama di laptop dan HP: header bg-muted 40 px, sel 8 px, jarak 12 px, angka rata kanan, kolom pertama beku, Status kolom ke-2, Aksi beku di kanan, teks panjang dipotong satu baris + tooltip; pagination dibuang (baris ≤ 25)</td></tr>
+<tr><td class="b">Aksi di baris tabel</td><td>Tombol berlabel kecil (Atur, Buka, Tolak, Setujui, Ingatkan) di dalam sel</td><td>Ikon ghost 32 px, tooltip merah, ikon dari ikonAksi; 1–2 aksi = ikon, 3+ = menu ⋯</td></tr>
+<tr><td class="b">Label status</td><td>Banyak label buatan (Perlu validasi, Ditangani, Disetujui, Tersambung, Wajib, Info, …) dengan ikon seadanya</td><td>Dipetakan ke label terdaftar di status.tsx + rincian (mis. Menunggu · Perlu validasi); Gagal dan Belum diisi ditambah; yang belum punya padanan dicatat di bagian pertanyaan</td></tr>
+<tr><td class="b">Saklar (Wajib dibaca, Ikut onboarding, Sumber Template SPK, Wajib konfirmasi)</td><td>Saklar buatan 36×20 px dan kotak centang</td><td>Switch bersama: trek 44×24 berborder, hidup = merah, jempol 20 px</td></tr>
+<tr><td class="b">Lonceng</td><td>Hanya workspace Team Outlet</td><td>Lonceng di bilah atas semua akun, termasuk Owner</td></tr>
+<tr><td class="b">Menu</td><td>Menu Pengguna, Onboarding, Sumber dokumen terpisah; Data Karyawan tanpa akun pengelola</td><td>Data Karyawan satu menu (+ akun pengelola, detail, persetujuan, resign, kartu ringkasan Onboarding / Perlu pengganti), Dokumen satu menu (+ Kelola kategori)</td></tr>
+<tr><td class="b">Dokumen, Kelola kategori, Hasil sinkron, Atur dokumen</td><td>Versi 5 Des: tabel dengan status campur, popup Atur dokumen penuh centang, galat di popup</td><td>Layar mockup 9 Des: Dokumen dengan Kelola kategori + Sinkron sekarang; status sinkron dan galat terikat ke baris kategori (kolom Sinkron terakhir, galat satu baris, lengkapnya saat diketuk); popup Hasil sinkron diringkas; Atur dokumen dengan pilihan hitam + saklar</td></tr>
+<tr><td class="b">Onboarding</td><td>Menu Onboarding HRD dan menu Onboarding karyawan</td><td>Kartu ringkasan bergradasi 7% (tab Onboarding / Perlu pengganti) di Data Karyawan; kartu progres 4 langkah karyawan + 3 langkah info HRD di Beranda; centang di detail karyawan dengan konfirmasi</td></tr>
+<tr><td class="b">Baca dokumen / SPK</td><td>Kartu abu 2/3 layar, tautan Kembali bergaris bawah; SPK tanpa kop</td><td>Kolom baca terpusat (maks 720 px), Kembali pola KembaliInduk, Saya paham mati lalu menyala; kop SPK berlogo Seblak Ngambek</td></tr>
+<tr><td class="b">M2 Pengajuan</td><td>Kompensasi dibuat Crew; Tolak tanpa catatan; rekening di dialog transfer</td><td>Kompensasi dibuat SPV/Wakil SPV (PRD-M2 bagian 3); dialog Tolak dengan catatan wajib; rekening disembunyikan</td></tr>
+<tr><td class="b">Data pribadi</td><td>Email sebagian, nomor rekening, nama generik</td><td>Dibuang; nama fiktif konkret; teks penjelasan menyebut peran</td></tr>
+</tbody></table></div></details>`;
+const SEK = [
+  {id:"m0", t:["M0 · Masuk & daftar","Masuk Google, hubungkan akun bila email belum cocok, daftar karyawan baru (Data kerja, Data diri, Rekening, Foto)."], ids:["masuk","r-hubung","r-sukses","r-diri","r-foto","r-lensa"]},
+  {id:"m1t", t:["M1 · Team Outlet: Beranda & Data diri","Beranda (kartu progres onboarding bila ada tugas), lonceng pengumuman untuk semua akun, Data diri."], ids:["berandaA","berandaBaru","berandaLama","r-lonceng","diriCrew"]},
+  {id:"m1k", t:["M1 · Data Karyawan (HRD)","Satu menu: karyawan + akun pengelola, kartu ringkasan Onboarding / Perlu pengganti, detail, persetujuan, ganti peran, resign."], ids:["r-menu","a-kartu","a-kartu-onb","a-kartu-ganti","a-kartu-ganti-nol","r-detail","a-detail","a-detail-sop","a-centang","a-selesai","a-selesai-buka","a-batal","r-setuju","a-setuju","a-tidakperlu","r-peran","r-resign","r-resign-lain","r-resign-detail","r-aktif"]},
+  {id:"m1o", t:["M1 · Onboarding: tanda tangan SPK","Pintu masuk dari kartu progres di Beranda."], ids:["spk"]},
+  {id:"mk", t:["M1 · Komunikasi, Panduan & Dokumen","Pengumuman wajib konfirmasi, Panduan Team Outlet, Broadcast, dan Dokumen satu menu (Kelola kategori, Hasil sinkron, Atur dokumen)."], ids:["d-wajib","d-baca","umumTO","pulangtahan","panduanTO","bacaDok","bclist","c-bcbuat","dokumen","kategori","hasilsinkron","hasilsinkron2","hasilsinkron3","dokatur","dokatur2","dokatur3","katTambah","katUbah","katSpk","katNon"]},
+  {id:"m2", t:["M2 · Pengajuan","Crew mengajukan Perizinan dan Banding, SPV/Wakil SPV membuat Kompensasi; Owner/Manager/HRD memverifikasi; Finance mentransfer. Owner menunda M2, mockup dicek ulang terhadap PRD-M2."], ids:["menuPeng","ajuansaya","izin","banding","komp","verif","verifJenis","tolak","komptf"]},
+  {id:"m3", t:["M3 · Maintenance, Logistik & Ambil barang","Tiga menu Maintenance (Lapor kerusakan di Team Outlet, Maintenance untuk Owner/Manager, Tugas maintenance untuk pelaksana), grup Logistik (CheckPoint pengiriman, Ambil barang, Laporan CheckPoint, Atur rute), dan bagian Pengambilan barang di Faktur pembelian menggantikan Request jemput barang."], ids:["lapor","mtValidasi","mtKartuTutup","mtKartuValidasi","mtDet1","mtDet2","mtTolak","mtKoreksi","mtTugas","mtTunjangan","mtDet0","mtDet3","mtDet4","cp","cpLuar","cpLaporan","cpKartuTelat","cpTolak","cpDetail","aturRute","ambil","ambilTidak","ambilKoreksi","fakturAmbil","fakturAlamat","fakturKonf"]},
+];
+const byId = Object.fromEntries(D.map((o) => [o.id, o]));
+const hilang = [];
+let out = audit + peta;
+SEK.forEach((s) => {
+  out += `<section class="modul" id="${s.id}"><h2>${s.t[0]}</h2><p>${s.t[1]}</p>`;
+  s.ids.forEach((id) => { const o = byId[id]; if (!o) { hilang.push(id); return; } out += `<div class="layar" id="${o.id}"><p class="cap">${o.cap}${o.ket ? ` <small>· ${o.ket}</small>` : ""}</p><div class="pasang">${frame(o, "desk")}${frame(o, "hp")}</div></div>`; });
+  out += `</section>`;
+});
+if (hilang.length) console.warn("id hilang", hilang);
+out += `<section class="note lebar" id="tanya"><h3>Perlu keputusan Owner (jangan ditebak)</h3><ul>
+<li><b>Label status baru</b>: beberapa keadaan belum punya padanan di daftar status terdaftar (mis. Tersinkron, Lewat SLA diganti jadi Lewat 5 hari · SLA). Pilih: tambah ke daftar status atau pakai padanan yang ada.</li>
+<li><b>Sudah diputuskan Owner 10 Des</b>: tabel di dalam kartu ringkasan juga digeser ke samping di HP (bukan baris bertumpuk); jam mulai maintenance tercatat saat Simpan draf pertama.</li>
+<li><b>Tombol bertulisan di bilah halaman</b> yang tidak punya aksi di ikonAksi (Export, Kelola kategori, Resign, Cabut akses) tampil tanpa ikon. Perlu ikon baru atau tetap tanpa ikon?</li>
+<li><b>Atur dokumen</b>: BUG-9 menghapus popup ini 9 Des dan modul Dokumen akan di-revamp; layar ini ditampilkan menurut mockup 9 Des, tolong konfirmasi masih dipakai.</li>
+<li><b>Sudah diputuskan Owner 10 Des</b>: Perizinan memakai Alasan (Sakit, Izin pribadi; keadaan darurat masuk Izin pribadi dan HRD yang memutuskan); Perizinan, Banding, Kompensasi tetap satu grup menu Pengajuan dengan empat menu; Kompensasi tercatat otomatis ke wallet outlet penerima (5 wallet, terpisah dari wallet faktur CK) tanpa cek saldo dan tanpa peringatan; 5 wallet outlet disambungkan lewat Pengaturan Wallet yang sama.</li>
+<li><b>Bentuk flyout submenu Pengajuan</b> pada layar "Menu Pengajuan" hanya menunjukkan isi dan urutan menu; bentuknya mengikuti sidebar aplikasi yang sekarang.</li>
+<li><b>M3, sudah diputuskan Owner 10 Des</b>: tiga menu Maintenance; kartu ringkasan berisi tabel; nominal tunjangan terlihat juga oleh pelaksana; Simpan draf; koreksi manual tetap ada; Setujui / Tolak langsung di tabel dan bisa massal; Barang dua baris; Diantar ke 7 pilihan termasuk Alamat lain; konfirmasi Tidak bisa diambil oleh Purchasing; pemberitahuan lewat lonceng saja.</li>
+<li><b>Pola baru yang belum ada di aplikasi</b>: centang banyak baris dengan bilah "N dipilih" di tabel bersama. Perlu masuk komponen tabel dan hub saat implementasi.</li>
+<li><b>Pengiriman di luar jadwal</b>, sudah diputuskan Owner 10 Des: dicatat seperti biasa, ditandai Di luar jadwal, Setujui = dihitung tepat waktu, Tolak = tidak dihitung. KPI Logistik tampil nanti di modul KPI.</li><li><b>M2</b> tetap ditunda; Manager boleh memverifikasi seperti PRD (T1 B), tidak hanya HRD.</li></ul></section>`;
+document.getElementById("isi-mockup").innerHTML = out;
+/* tooltip: tombol aksi (merah) dan teks terpotong (popover kecil); hover di laptop, ketuk di HP */
+const tip = document.createElement("div"); tip.id = "tt"; document.body.appendChild(tip);
+const tampil = (el) => { const merah = el.hasAttribute("data-tip"); tip.textContent = el.getAttribute(merah ? "data-tip" : "data-full"); tip.className = merah ? "merah" : ""; tip.style.display = "block"; const r = el.getBoundingClientRect(); tip.style.left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, r.left + r.width / 2 - tip.offsetWidth / 2)) + "px"; tip.style.top = Math.max(8, r.top - tip.offsetHeight - 6) + "px"; };
+document.addEventListener("mouseover", (e) => { const a = e.target.closest("[data-tip],[data-full]"); if (a) tampil(a); else tip.style.display = "none"; });
+document.addEventListener("click", (e) => { const c = e.target.closest("button.rk-chev"); if (c) { const d = c.closest(".rk-isi").querySelector(".rk-daftar"); d.hidden = !d.hidden; c.classList.toggle("buka", !d.hidden); c.setAttribute("aria-expanded", String(!d.hidden)); } });
+document.addEventListener("click", (e) => { const a = e.target.closest("[data-full]"); if (a) tampil(a); });
+addEventListener("scroll", () => { tip.style.display = "none"; }, true);
+let gelap = false;
+const tb2 = document.querySelector("[data-tema-ganti]");
+const pasangTema = () => { document.documentElement.setAttribute("data-theme", gelap ? "dark" : "light"); tb2.textContent = gelap ? "Mode terang" : "Mode gelap"; };
+pasangTema(); tb2.addEventListener("click", () => { gelap = !gelap; pasangTema(); });
+
+}
+</script>

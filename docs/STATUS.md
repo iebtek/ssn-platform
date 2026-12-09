@@ -2,14 +2,17 @@
 
 > Berkas ini hanya **kondisi sekarang** (maks ±60 baris). Riwayat lengkap s.d. 9 Des ada di [arsip](status-arsip/STATUS-sd-2026-12-09.md). Aturan menulis: entri baru ganti yang lama di bagian yang sama; yang sudah selesai pindah ke arsip bulan berjalan (`status-arsip/2026-12.md`), bukan ditumpuk di atas.
 
-Terakhir diperbarui: 9 Des 2026 (PM#1).
+Terakhir diperbarui: 10 Des 2026 01:50 (PM#1).
 
 ## Sedang berjalan
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
 | C#1 | Siaga (P24 sudah digabung) | - | - |
 | C#2 | Siaga (P27 digabung 9 Des: tes WebKit menunggu kesiapan layar, Done alat) | – | – |
-| C#3 | Siaga (BUG-11 digabung 9 Des, menunggu rilis Prod) | – | – |
+| C#3 | Siaga. P30+P32 sudah digabung ke `main` (`b47e8940`, 10 Des), CI main #48388486981 hijau, migrasi dan Edge Function `dokumen-sinkron` sudah naik ke Staging. Menunggu uji Staging Owner (sinkron Drive dan gambar SOP / BUG-15, popup Hasil sinkron, tabel HP). | - | - |
+
+Mockup Wallet, M0–M3 dan M4–M6 lokal untuk review visual Owner. 10 Des: bagian M3 direvisi lagi (Setujui/Tolak di tabel dan massal, kartu ringkasan berisi tabel, nominal tunjangan, Simpan draf, Diantar ke + Alamat lain); aturan memilih Switch/Toggle/Select masuk design hub; draf `docs/modul/hrd/PRD-M3.md`. Revisi kedua 10 Des: tabel HP di kartu ringkasan ikut digeser, kartu bisa dibuka-tutup, centang massal hanya baris yang bisa diputuskan, tombol cukup Simpan, jam mulai dari Simpan draf pertama; pengiriman di luar jadwal masuk Perlu dicek (Owner: dihitung bila disetujui); tiga Sheet disalin ke `data-sumber/` (tidak ikut git). Belum ada izin implementasi.
+- **BUG-17** (To Do): kartu ringkasan aplikasi masih bertumpuk di HP. 7 tabel di 4 menu, satu komponen bersama. Menunggu jawaban Owner kapan dikerjakan.
 
 ## Menunggu Owner
 - **P21k, P22, P22b** OK Owner 9 Des. Wajib sebelum Prod (P21k): cek baca-saja pengelola/Owner tak tertaut tidak ikut tertutup loginnya.
@@ -17,7 +20,7 @@ Terakhir diperbarui: 9 Des 2026 (PM#1).
 - Uji fisik printer XP-420B + bagikan PDF di HP asli.
 
 ## Ditahan / ditunda
-- **M2 Pengajuan**: PRD `docs/modul/hrd/PRD-M2.md` + mockup siap, Owner menunda (9 Des 2 B).
+- **M2 + M3**: Owner 10 Des minta dikerjakan bersama (BUG-17 ikut). ACC Owner 10 Des (1 A, 2 B Beban Karyawan, 3 A: PM boleh gabung P35 setelah CI hijau + peninjau kedua, 4 A: mockup M0–M3 disetujui, jalankan `gpt-6.2-sol` high). **Diluncurkan:** C#1 P35 lalu P36, C#2 P37, C#3 P38. Owner tidur: PM memantau dan memutuskan hal teknis; hal yang butuh Owner dilewati dan dikumpulkan. P36–P38 **tidak digabung** tanpa OK Owner.
 - **Wallet**: tes nyata kedua + persiapan Prod dikerjakan saat naik Prod (backlog).
 - **Rilis v1.0 Prod**: terkunci `PROD_AKTIF=false` sampai v1.2 dicek; buka kunci sebelum impor data; sisa langkah di arsip baris "Rilis v1.0".
 - **P21j** runner VPS: blocked, mesin tambahan menunggu (backlog).

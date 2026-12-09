@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pengaturan Wallet · mockup v3</title>
+<style>
+/* Token = packages/ui/src/theme.css (aplikasi). Merah dan hijau pil = docs/panduan/design-system/ds.css (--merah/--merahbg, --ok/--okbg). */
+:root{
+  --background:#FFFFFF;--foreground:#0A0A0A;--card:#FFFFFF;--primary:#C8102E;--primary-foreground:#FFFFFF;
+  --muted:#F5F5F5;--muted-foreground:#666666;--border:#E5E5E5;--input:#E5E5E5;--sidebar:#FAFAFA;--accent:#F5F5F5;
+  --success:#E2F1E7;--success-foreground:#1E6B3A;
+  --merah:#8d2630;--merahbg:#f9e7ea;--ok:#2f6b3a;--okbg:#e4f2e6;
+  --ring-card:rgb(10 10 10 / .10);
+}
+.dark{
+  color-scheme:dark;
+  --background:#0A0A0A;--foreground:#FAFAFA;--card:#141414;--primary:#E01010;
+  --muted:#1F1F1F;--muted-foreground:#A3A3A3;--border:#262626;--input:#262626;--sidebar:#111111;--accent:#1F1F1F;
+  --success:#0F2A18;--success-foreground:#6FD68F;
+  --merah:#ffb4b4;--merahbg:#3a1517;--ok:#8fd19a;--okbg:#17301c;
+  --ring-card:rgb(250 250 250 / .10);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--background);color:var(--foreground);font-family:"Geist Variable",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.5}
+svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[hidden]{display:none!important}
+
+/* ===== Bilah demo (bukan bagian halaman) ===== */
+.demo{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 16px;background:#1b1b1f;color:#e8e8ea;font:13px/1.4 -apple-system,system-ui,sans-serif;border-bottom:1px solid #000}
+.demo b{font-weight:600;color:#fff}
+.demo .grp{display:inline-flex;align-items:center;gap:6px}
+.demo button{font:inherit;cursor:pointer;padding:4px 10px;border:1px solid #4a4a52;border-radius:6px;background:#2a2a30;color:#e8e8ea}
+.demo button[aria-pressed=true]{background:#fff;color:#111;border-color:#fff}
+.demo small{color:#a8a8b0}
+
+/* ===== Halaman (meniru Pengaturan Wallet asli) ===== */
+#bingkai{container-type:inline-size;width:100%;margin:0 auto}
+#bingkai.hp{width:360px;max-width:100%;border-inline:1px dashed var(--border)}
+.pagina{padding:16px}
+@container (min-width:768px){.pagina{padding:24px}}
+
+section.hal{display:grid;gap:16px}              /* grid gap-4 */
+header h1{margin:0;font-size:24px;line-height:32px;font-weight:700}     /* text-2xl font-bold */
+header p{margin:0;color:var(--muted-foreground)}                         /* text-muted-foreground */
+
+.kartu{display:flex;flex-direction:column;gap:16px;overflow:hidden;border-radius:12px;background:var(--card);color:var(--foreground);font-size:14px;line-height:20px;box-shadow:0 0 0 1px var(--ring-card);padding:16px}
+.kartu p,.kartu h2,.kartu ol{margin:0}
+.isian{background:var(--sidebar)}                /* kartuIsian = bg-sidebar p-4 md:p-6 */
+@container (min-width:768px){.isian{padding:24px}}
+
+/* Banner terputus: WalletTerputus (p-3, gap-3), warna diganti merah (satu-satunya beda) */
+.banner{flex-direction:row;align-items:flex-start;gap:12px;padding:12px;background:var(--merahbg);color:var(--merah)}
+.banner svg{width:20px;height:20px;margin-top:0}
+.banner div p{color:inherit}
+
+.dua{display:grid;gap:16px;align-items:start;grid-template-columns:minmax(0,1fr)}
+@container (min-width:1280px){.dua{grid-template-columns:minmax(0,1fr) minmax(0,.75fr)}}   /* xl */
+form{display:grid;gap:16px;min-width:0}
+
+.statusbaris{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;line-height:20px}
+.pil{display:inline-flex;align-items:center;gap:4px;border-radius:6px;border:1px solid var(--border);background:var(--card);padding:4px 8px;font-weight:500}
+.pil svg{width:16px;height:16px}
+.pil.merah{background:var(--merahbg);color:var(--merah);border-color:color-mix(in srgb,var(--merah) 25%,transparent)}
+.pil.hijau{background:var(--okbg);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 25%,transparent)}
+.redam{color:var(--muted-foreground)}
+
+ol.langkah{display:grid;gap:12px;list-style:decimal;padding-left:20px}
+ol.langkah li::marker{font-weight:600}
+h2.sub{font-weight:600;font-size:14px;line-height:20px}
+
+/* Daftar akun: grid dua kolom (laptop dan HP), saklar Switch bersama */
+.ringkas{margin-top:-8px;color:var(--muted-foreground)}
+.ringkas .belum{color:var(--merah);font-weight:500}
+.usul{margin-left:6px;border-radius:999px;background:var(--muted);color:var(--muted-foreground);font-size:12px;font-weight:500;padding:2px 8px;vertical-align:1px}
+.outlet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.outlet .sel select{height:32px;min-width:0;max-width:56%;border:1px solid var(--input);border-radius:8px;background:var(--background);color:var(--foreground);font:inherit;font-size:14px;padding:0 6px}
+.akun{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sel{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;border:1px solid var(--border);border-radius:8px;background:var(--card);padding:4px 8px 4px 12px}
+.sel label{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+
+/* packages/ui/src/components/switch.tsx */
+.sw{display:inline-flex;align-items:center;width:fit-content;height:32px;padding:0;border:0;background:none;border-radius:9999px;cursor:pointer;color:inherit;font:inherit;flex:none}
+.sw:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.sw:disabled{opacity:.5;cursor:not-allowed}
+.sw .trek{display:inline-flex;align-items:center;width:44px;height:24px;padding:0 2px;border:1px solid var(--input);border-radius:9999px;background:var(--muted-foreground)}
+.sw[aria-checked=true] .trek{background:var(--primary)}
+.sw .jempol{width:20px;height:20px;border-radius:9999px;background:var(--background);box-shadow:0 1px 2px 0 rgb(0 0 0 / .05);transition:transform .15s}
+.sw[aria-checked=true] .jempol{transform:translateX(16px)}
+
+.catatan{font-size:14px;line-height:20px;color:var(--muted-foreground)}
+
+/* Field + Label + Input (app/gaya/b/_ui) */
+.field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.field label{width:fit-content;font-size:14px;font-weight:500;line-height:1.375}
+.field input{height:32px;width:100%;min-width:0;border:1px solid var(--input);border-radius:8px;background:var(--background);color:var(--foreground);padding:4px 10px;font:inherit;font-size:16px;outline:none}
+@container (min-width:768px){.field input{font-size:14px}}
+.field input::placeholder{color:var(--muted-foreground)}
+.field input:focus-visible{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 50%,transparent)}
+
+/* PesanInduk */
+.pesan{display:flex;align-items:center;gap:8px;border-radius:8px;padding:12px;font-size:14px;line-height:20px;background:var(--success);color:var(--success-foreground)}
+.pesan svg{width:16px;height:16px}
+
+/* Button (packages/ui/src/components/button.tsx) */
+.tombol{display:flex;flex-wrap:wrap;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:8px 16px;border-radius:6px;border:1px solid transparent;font:inherit;font-size:14px;line-height:20px;font-weight:500;white-space:nowrap;cursor:pointer}
+.btn.utama{background:var(--primary);color:var(--primary-foreground)}
+.btn.utama:hover{background:color-mix(in srgb,var(--primary) 90%,transparent)}
+.btn.garis{background:var(--background);color:var(--foreground);border-color:var(--border);box-shadow:0 1px 2px 0 rgb(0 0 0 / .05)}
+.dark .btn.garis{background:color-mix(in srgb,var(--input) 30%,transparent);border-color:var(--input)}
+.btn:disabled{opacity:.5;pointer-events:none}
+.btn:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 50%,transparent)}
+
+/* Kartu kanan: Tiga keadaan */
+.keadaan{display:flex;align-items:flex-start;gap:12px;border:1px solid var(--border);border-radius:8px;background:var(--card);padding:12px;font-size:14px;line-height:20px}
+.keadaan svg{width:20px;height:20px;color:var(--muted-foreground)}
+.keadaan p{margin:0}.keadaan .j{font-weight:600}.keadaan .t{color:var(--muted-foreground)}
+</style>
+</head>
+<body>
+
+<div class="demo" id="demo">
+  <b>Mockup lokal</b>
+  <span class="grp"><small>Keadaan:</small>
+    <button type="button" data-keadaan="terputus" aria-pressed="true">Terputus</button>
+    <button type="button" data-keadaan="tersambung" aria-pressed="false">Tersambung</button>
+    <button type="button" data-keadaan="belum" aria-pressed="false">Belum tersambung</button>
+  </span>
+  <span class="grp"><small>Layar:</small>
+    <button type="button" data-layar="laptop" aria-pressed="true">Laptop</button>
+    <button type="button" data-layar="hp" aria-pressed="false">HP 360 px</button>
+  </span>
+  <span class="grp"><small>Tema:</small>
+    <button type="button" data-tema="terang" aria-pressed="true">Terang</button>
+    <button type="button" data-tema="gelap" aria-pressed="false">Gelap</button>
+  </span>
+</div>
+
+<div id="bingkai"><div class="pagina">
+<section class="hal">
+  <header><h1>Pengaturan Wallet</h1><p>BudgetBakers · hanya Owner</p></header>
+
+  <div id="banner" class="kartu banner" role="status">
+    <svg aria-hidden viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+    <div>
+      <p><strong>Sambungan Wallet terputus sejak 07/12/26.</strong></p>
+      <p>Pembayaran tetap bisa disimpan. Owner dapat menyambungkan kembali dari Pengaturan Wallet.</p>
+    </div>
+  </div>
+
+  <div class="dua">
+    <form id="form" novalidate>
+      <div class="kartu isian">
+        <div role="status" class="statusbaris">
+          <span id="pil" class="pil"></span>
+          <span id="sejak" class="redam">Sejak 07/12/26</span>
+        </div>
+        <ol class="langkah">
+          <li>Buka aplikasi Wallet → Pengaturan → REST API → Buat token, lalu salin tokennya.</li>
+          <li>Tempel token di bawah lalu klik Simpan. Token disimpan terenkripsi di server.</li>
+          <li>Pembayaran tertunda dikirim otomatis. Periksa hasilnya di Laporan Pembayaran.</li>
+        </ol>
+        <h2 class="sub">Akun yang boleh dipakai untuk pembayaran supplier</h2>
+        <p class="catatan ringkas" id="ringkas" aria-live="polite"><span id="hitung">4 dari 12 akun aktif</span><span id="belumsimpan" class="belum" hidden> · Perubahan belum disimpan</span></p>
+        <div class="akun" id="akun"></div>
+        <p class="catatan">Hanya akun yang aktif yang muncul di dialog Bayar. Pembayaran dicatat sebagai Pengeluaran dengan label sesuai metode bayar.</p>
+        <h2 class="sub">Wallet outlet untuk Kompensasi HRD <span class="usul">Usulan baru</span></h2>
+        <p class="catatan ringkas">Tiap outlet memakai satu akun Wallet sendiri, terpisah dari akun faktur CK. Saat Finance menandai Sudah TF di Kompensasi, transfer tercatat otomatis ke akun outlet penerima. Akun outlet tidak muncul di dialog Bayar supplier.</p>
+        <div class="outlet" id="outlet"></div>
+        <div class="field">
+          <label for="token">Token Wallet</label>
+          <input id="token" type="password" autocomplete="off" readonly>
+        </div>
+        <p class="catatan">Token yang sudah disimpan bisa diganti atau diputuskan.</p>
+        <div id="pesan" class="pesan" role="status" hidden>
+          <svg aria-hidden viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span id="pesanteks"></span>
+        </div>
+        <div class="tombol">
+          <button type="button" id="putuskan" class="btn garis">Putuskan</button>
+          <button type="submit" id="simpan" class="btn utama">Simpan</button>
+        </div>
+      </div>
+    </form>
+
+    <div class="kartu isian">
+      <h2 class="sub">Tiga keadaan sambungan</h2>
+      <p class="catatan">Yang dilihat Finance dan Owner</p>
+      <div class="keadaan">
+        <svg aria-hidden viewBox="0 0 24 24"><path d="M9 17H7A5 5 0 0 1 7 7"/><path d="M15 7h2a5 5 0 0 1 4 8"/><line x1="8" x2="12" y1="12" y2="12"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+        <div><p class="j">Belum tersambung</p><p class="t">Pembayaran tetap disimpan dan Faktur menjadi Lunas. Laporan menampilkan Belum tercatat.</p></div>
+      </div>
+      <div class="keadaan">
+        <svg aria-hidden viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+        <div><p class="j">Tersambung</p><p class="t">Token sudah disimpan. Pembayaran dikirim ke Wallet secara otomatis.</p></div>
+      </div>
+      <div class="keadaan">
+        <svg aria-hidden viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        <div><p class="j">Terputus</p><p class="t">Pembayaran tetap disimpan. Owner dapat mengganti token untuk menyambungkan kembali.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+</div></div>
+
+<script>
+(function(){
+  var $ = function(s){return document.querySelector(s)};
+  var nama = ["Akun 1","Akun 2","Akun operasional 1","Akun 4","Akun 5","Akun harian toko utama cabang pusat","Akun 7","Akun 8","Akun cadangan 2","Akun 10","Akun 11","Akun 12"];
+  var tersimpan = [true,true,false,true,false,false,true,false,false,false,false,false];  // 4 hidup
+  var pilihan = tersimpan.slice();
+  var keadaan = "terputus";
+  var IK = {
+    peringatan:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+    centang:'<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+    putus:'<path d="M9 17H7A5 5 0 0 1 7 7"/><path d="M15 7h2a5 5 0 0 1 4 8"/><line x1="8" x2="12" y1="12" y2="12"/><line x1="2" x2="22" y1="2" y2="22"/>'
+  };
+  var LABEL = {belum:"Belum tersambung",terputus:"Terputus",tersambung:"Tersambung"};
+
+  function bangunAkun(){
+    var w = $("#akun"); w.innerHTML = "";
+    nama.forEach(function(n,i){
+      var d = document.createElement("div"); d.className = "sel";
+      var l = document.createElement("label"); l.htmlFor = "sw"+i; l.textContent = n; l.title = n;
+      var b = document.createElement("button");
+      b.type = "button"; b.id = "sw"+i; b.className = "sw"; b.setAttribute("role","switch");
+      b.setAttribute("aria-checked", String(pilihan[i]));
+      b.innerHTML = '<span aria-hidden="true" class="trek"><span class="jempol"></span></span>';
+      b.addEventListener("click", function(){
+        pilihan[i] = !pilihan[i];
+        b.setAttribute("aria-checked", String(pilihan[i]));
+        $("#pesan").hidden = true;
+        ringkas();
+      });
+      d.appendChild(l); d.appendChild(b); w.appendChild(d);
+    });
+  }
+  var outlet = [["01-Loceret",6],["02-Warujayeng",7],["03-Kaliombo",9],["04-Pare",10],["05-Caruban",11]];
+  function bangunOutlet(){
+    var w = $("#outlet"); w.innerHTML = "";
+    outlet.forEach(function(o,k){
+      var d = document.createElement("div"); d.className = "sel";
+      var l = document.createElement("label"); l.htmlFor = "ol"+k; l.textContent = o[0]; l.title = l.textContent;
+      var s = document.createElement("select"); s.id = "ol"+k;
+      nama.forEach(function(n,i){ var op = document.createElement("option"); op.value = i; op.textContent = n; if(i===o[1]) op.selected = true; s.appendChild(op); });
+      s.addEventListener("change", function(){ $("#belumsimpan").hidden = false; });
+      d.appendChild(l); d.appendChild(s); w.appendChild(d);
+    });
+  }
+  function ringkas(){
+    var n = pilihan.filter(Boolean).length;
+    $("#hitung").textContent = n + " dari " + nama.length + " akun aktif";
+    var beda = pilihan.some(function(v,i){return v !== tersimpan[i]});
+    $("#belumsimpan").hidden = !beda;
+  }
+  function tampil(){
+    $("#banner").hidden = keadaan !== "terputus";
+    var p = $("#pil");
+    p.className = "pil" + (keadaan === "terputus" ? " merah" : keadaan === "tersambung" ? " hijau" : "");
+    var ik = keadaan === "terputus" ? IK.peringatan : keadaan === "tersambung" ? IK.centang : IK.putus;
+    p.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24">'+ik+'</svg>' + LABEL[keadaan];
+    $("#sejak").hidden = keadaan !== "terputus";
+    var ada = keadaan !== "belum";
+    $("#token").value = "";
+    $("#token").placeholder = ada ? "••••••••" : "Tempel token dari Wallet di sini";
+    $("#putuskan").disabled = keadaan === "belum";
+    document.querySelectorAll("[data-keadaan]").forEach(function(b){
+      b.setAttribute("aria-pressed", String(b.dataset.keadaan === keadaan));
+    });
+  }
+  function pesan(t){ $("#pesanteks").textContent = t; $("#pesan").hidden = false; }
+
+  $("#form").addEventListener("submit", function(e){
+    e.preventDefault();
+    tersimpan = pilihan.slice();
+    ringkas();
+    pesan("Pengaturan Wallet tersimpan.");
+  });
+  $("#putuskan").addEventListener("click", function(){
+    keadaan = "belum"; tampil(); pesan("Sambungan Wallet diputuskan.");
+  });
+
+  document.querySelectorAll("[data-keadaan]").forEach(function(b){
+    b.addEventListener("click", function(){ keadaan = b.dataset.keadaan; $("#pesan").hidden = true; tampil(); });
+  });
+  document.querySelectorAll("[data-layar]").forEach(function(b){
+    b.addEventListener("click", function(){
+      $("#bingkai").classList.toggle("hp", b.dataset.layar === "hp");
+      document.querySelectorAll("[data-layar]").forEach(function(x){x.setAttribute("aria-pressed", String(x === b))});
+    });
+  });
+  document.querySelectorAll("[data-tema]").forEach(function(b){
+    b.addEventListener("click", function(){
+      document.documentElement.classList.toggle("dark", b.dataset.tema === "gelap");
+      document.querySelectorAll("[data-tema]").forEach(function(x){x.setAttribute("aria-pressed", String(x === b))});
+    });
+  });
+
+  bangunAkun(); bangunOutlet(); ringkas(); tampil();
+})();
+</script>
+</body>
+</html>
