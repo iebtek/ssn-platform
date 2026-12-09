@@ -25,3 +25,7 @@ Dialog mengikuti mockup B. Lencana menampilkan jumlah kategori berhasil, gagal, 
 ## 5. BUG-15 · Unduh gambar
 
 Lihat [DEV BUG-15](DEV-BUG15.md). Respons gambar yang gagal tetap di daftar galat dan tidak menggagalkan dokumen lain yang konversinya berhasil dalam kategori yang sama.
+
+## 6. Cek harga Faktur
+
+Kotak selisih Total nota dan Total bayar mengikuti acuan Finance: latar peringatan, warna teks peringatan, ikon tetap, dan hanya kedua nominal yang tebal. Syarat kemunculan dan hitungan tetap memakai alur Cek harga semula.

@@ -22,3 +22,7 @@ P24 dan P30 lulus di Chromium 360 dan 1280 untuk hasil campuran dan semua berhas
 ## 5. BUG-15 · Unduh gambar
 
 Tes unit memakai respons tiruan. Lihat [QA BUG-15](QA-BUG15.md). Unduhan gambar nyata dan pemasangan Edge Function di Staging baru dapat dikonfirmasi setelah cabang digabung ke main.
+
+## 6. Cek harga Faktur
+
+Tiga profil lulus untuk skenario tanda nota dan barang luar PO, termasuk cek warna latar token peringatan, dua nominal dalam teks tebal, label normal, ikon, dan hitungan sesudah perubahan harga.
