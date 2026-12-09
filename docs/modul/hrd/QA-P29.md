@@ -27,3 +27,9 @@
 | Kop SPK | [360](qa-screenshot/p29/banding-kop-spk-360.png) | [1280](qa-screenshot/p29/banding-kop-spk-1280.png) |
 
 Google Drive sungguhan, Safari di iPhone fisik, dan hasil cetak printer belum diuji. Data bukti fiktif. PM menjalankan CI.
+
+## Uji ulang CI 48243048627
+
+P15b, P24, dan P29 lulus 18/18 dengan Edge lokal jalur 2, masing-masing 6 kasus di Chromium 360, Chromium 1280, dan WebKit 360. Uji P15b tetap melakukan sinkron, konfirmasi awal dan ulang, tanda tangan SPK, serta aksi HRD untuk mencentang dan membatalkan. Run CI setelah push dijalankan pemantau.
+
+Empat kasus CK yang gagal di CI (P14t, P14x, P7k, P8c) gagal lagi pada Chromium 1280 dan WebKit 360 (0/8). Semua tangkapan galat menunjukkan “Memuat dokumen…”. P14x dan P7k juga gagal pada build bebas perubahan P29 dari `origin/main` `12a5bab5`, dengan database jalur 2 yang sama. Pada sampel P14x dari main, header dan baris PO sudah menerima HTTP 200 dalam satu detik, tetapi pemuatan detail menunggu pembacaan katalog satuan. Halaman pertama katalog baru merespons sekitar detik keempat dari awal navigasi, lalu halaman berikutnya mulai diminta ketika batas asersi mendekat. Gerbang dan batas waktu tes di repo tidak diubah.

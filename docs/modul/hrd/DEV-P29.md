@@ -17,3 +17,9 @@ Sinkron menyimpan kategori dalam satu batch setelah isi lengkap. Bila gambar sat
 ## Sisa untuk PM
 
 Jalankan CI dan periksa akses Drive serta satu alur tanda tangan karyawan lama bersama P28.
+
+## Regresi CI 48243048627
+
+P15b masih mencari Sinkron sekarang di Dokumen pada ketiga profil browser. Tes kini memeriksa bahwa Manager melihat tombol itu di Sumber dokumen dan bahwa Dokumen tidak punya tombol kedua. Alur HRD melakukan sinkron di Sumber dokumen, lalu membuka Dokumen untuk mengaktifkan dan memeriksa saklar Wajib dibaca serta Ikut onboarding. Alur konfirmasi bacaan, perubahan penting, dan tanda tangan SPK tetap diuji.
+
+Job `check` di jalur `ci2` melaporkan 29 gagal, 10 lulus setelah ulang, 98 dilewati, dan 1.187 lulus langsung. Di luar tiga kegagalan P15b, 26 kegagalan terjadi di CK pada beragam pemeriksaan tampilan dan pemuatan data. Log mencatat tiga worker dan load awal 7,32 pada delapan CPU. Data itu belum membuktikan penyebab kegagalan CK. Perbaikan ini hanya menyentuh tes HRD terkait P29.
