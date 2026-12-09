@@ -23,3 +23,7 @@
 ## C. Masuk M4 Absensi (aturan bisnis, belum dibangun)
 12. Absen masuk tetap bebas. **Absen pulang terkunci** sampai karyawan menuntaskan: baru = langkah 1–4 onboarding (data diri, baca Peraturan, baca SOP, tanda tangan SPK); lama = 3 tugas butir 10. Berlaku sejak hari pertama, termasuk hari Prod live (tanpa masa tenggang). Langkah HRD (5–7) tidak mengunci.
 - Prasyarat live: dokumen Peraturan, SOP per kelompok, dan template SPK sudah final di Drive sebelum hari-H, karena semua karyawan wajib membacanya hari itu.
+
+## Tambahan Owner 9 Des
+- **Tombol Sinkron sekarang** hanya di **Sumber dokumen**; dihapus dari halaman Dokumen (tidak redundan). Hasil sinkron tetap tampil lewat Sumber dokumen.
+- **Semua tombol mockup dan layar baru wajib memakai pola CK yang sudah dikunci** (ikon polos ghost 32 px, tooltip merah, hanya ikon di `ikonAksi`, Tolak = gaya Void CK). Dilarang membuat gaya/ikon baru; bila CK tidak punya acuan, tanyakan Owner.
