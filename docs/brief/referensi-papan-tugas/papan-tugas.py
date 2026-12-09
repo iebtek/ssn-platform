@@ -162,10 +162,8 @@ class Sumber:
             folder = repo / "docs/brief"
             paths = sorted(folder.glob("P*.md")) + sorted(folder.glob("bug/BUG-*.md"))
             for path in paths:
-                nama = re.match(r"^(BUG-\d+|P\d+[A-Za-z0-9]*(?:-(?:[0-9]+|[A-Z]))?)-", path.name)
-                if not nama:
+                if not (kode := panel.pantau_agent.kode_berkas_brief(path)):
                     continue
-                kode = nama[1]
                 try:
                     mtime = path.stat().st_mtime_ns
                     lama = self.file_brief.get(path)
@@ -202,18 +200,19 @@ class Sumber:
         }
         self.agents = []
         for a in baca_json(self.alat / "agents.json", list, self.pesan):
-            if not isinstance(a, dict) or not KODE.fullmatch(teks(a.get("brief"))) or not re.fullmatch(r"C#[1-3]", teks(a.get("agent"))):
+            if not isinstance(a, dict) or a.get("judul") == "Siaga" or not re.fullmatch(r"C#[1-3]", teks(a.get("agent"))):
                 continue
             cabang = git(self.repo / teks(a.get("worktree")), "branch", "--show-current")
-            if CABANG.fullmatch(cabang) and cabang != a.get("cabang"):
-                # Cabang tambahan seperti codex/p14z2-setelah-simpan tetap milik brief yang dicatat PM.
-                kode = cabang.removeprefix("codex/")
-                if KODE.fullmatch(kode) and not kode.lower().startswith(a["brief"].lower() + "-"):
-                    a = dict(a, brief=kode, cabang=cabang)
+            if CABANG.fullmatch(cabang):
+                a = dict(a, cabang=cabang)
             self.agents.append(a)
         self.cache = baca_json(self.alat / "github-papan.json", dict, self.pesan, opsional=True)
         self.ringkasan = baca_json(self.alat / "status-agent-papan.json", dict, self.pesan, opsional=True)
         self.brief = self.briefs()
+        dikenal = panel.pantau_agent.kode_tugas_papan(papan)
+        dikenal.update((k, t["kode"]) for k, t in self.brief.items())
+        self.agents = [dict(a, brief=kode) for a in self.agents
+                       if (kode := panel.pantau_agent.kode_tugas_agent(a, dikenal))]
         log = git(self.repo, "log", "--first-parent", "origin/main", "-n", "400", "--format=%H %s")
         self.log = [baris.split(" ", 1) for baris in log.splitlines() if " " in baris]
         riwayat = self.cache.get("main")
@@ -274,7 +273,9 @@ class Sumber:
         if type(waktu) in (int, float) and 0 <= sekarang - waktu <= 30:
             daftar = self.ringkasan.get("agents", {})
             status = daftar.get(a["agent"], {}) if isinstance(daftar, dict) else {}
-            if isinstance(status, dict) and status.get("cabang") == teks(a.get("cabang")).removeprefix("codex/").lower():
+            if (isinstance(status, dict)
+                    and status.get("cabang") == teks(a.get("cabang")).removeprefix("codex/").lower()
+                    and (not status.get("brief") or status["brief"].lower() == a["brief"].lower())):
                 mulai = status.get("mulai")
                 kode = status.get("status")
                 if kode != "kerja" or aktif is not False:
@@ -337,16 +338,16 @@ class Sumber:
         self.terlihat = {k: v for k, v in self.terlihat.items() if k[1] in aktif}
         backlog, todo, wip, blocked, stag, prod = list(self.backlog), [], [], [], [], []
         selesai = set(self.tugas_ok) | rilis.keys()
+        pemegang = {a["agent"]: kode for kode, a in aktif.items() if a["agent"] != "—"}
         for kode, t in self.todo.items():
-            a = aktif.get(kode, {})
-            menahan_slot = not a.get("awal") and kode in aktif
-            status_agent = self.agent(a, kini.timestamp(), ps)[0] if a else None
-            if kode in selesai or kode in mulai or menahan_slot or kode in self.blocked or status_agent in ("tanya", "habis"):
+            if kode in selesai or kode in aktif or kode in self.blocked:
                 continue
             info = self.info(t["kode"], t)
             sejak = tanggal(t.get("sejak"))
             usia = (hari - sejak).days if sejak else 0
             nama = teks(t.get("agent"), "—")
+            if pemegang.get(nama, kode) != kode:
+                nama = "—"
             isi = kecil(nama) + (f"{D} · {R}{TO}{usia} hari{R}" if usia > 7 else "")
             if t.get("jenis") == "bug":
                 isi += f"{D} · {R}{BLK}bug{R}"
@@ -369,8 +370,6 @@ class Sumber:
             _, _, _, status = panel.status_tugas(info, agen, {}, 0, ok=self.tugas_ok, prod=rilis, lokal=lokal)
             usia = lama_kolom(status["mulai"], kini.timestamp())
             alasan = {"tanya": "Agent menunggu jawaban PM", "habis": "Limit Codex tercapai"}.get(status["agent"])
-            if kode in self.todo and a.get("awal") and kode not in mulai and not alasan:
-                continue
             ci = self.hasil_ci(a.get("cabang"))
             if not alasan and status["tahap"]["CI"][0] == "✗" and ci.get("dua_gagal") is True:
                 alasan = "CI cabang gagal 2×"

@@ -82,6 +82,36 @@ def nama_agen(nilai):
     return nama
 
 
+def kode_berkas_brief(path):
+    nama = re.match(r"^((?i:BUG)-\d+|(?i:P)\d+[A-Za-z0-9]*(?:-(?:[0-9]+|[A-Z]))?)(?:-|\.md$)",
+                    Path(path).name)
+    return nama[1] if nama else ""
+
+
+def kode_tugas_papan(papan):
+    if not isinstance(papan, dict):
+        return {}
+    hasil = {}
+    for bagian in ("prod", "blocked", "todo"):
+        daftar = papan.get(bagian)
+        if isinstance(daftar, list):
+            for t in daftar:
+                if isinstance(t, dict) and isinstance(kode := t.get("kode"), str) and kode:
+                    hasil[kode.lower()] = kode
+    return hasil
+
+
+def kode_tugas_agent(a, dikenal):
+    """Pilih brief tercatat; cabang hanya cadangan identitas."""
+    brief = a.get("brief") or ""
+    brief = brief.strip() if isinstance(brief, str) else ""
+    if brief.endswith(".md"):
+        brief = kode_berkas_brief(brief)
+    cabang = a.get("cabang") or ""
+    cabang = cabang.removeprefix("codex/") if isinstance(cabang, str) else ""
+    return dikenal.get(brief.lower()) or dikenal.get(cabang.lower(), cabang)
+
+
 def proses():
     return jalankan("ps", "-ww", "-ax", "-o", "command=")
 

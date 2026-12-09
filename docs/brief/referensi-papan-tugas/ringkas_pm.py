@@ -123,18 +123,22 @@ def muat_panel():
 
 
 def main_per_tugas(agents):
-    tugas = {a["brief"] for a in agents if a.get("brief") and a.get("judul") != "Siaga"}
     panel = muat_panel()
+    folder = pantau.REPO / "docs/brief"
+    dikenal = {kode.lower(): kode for path in (*folder.glob("*.md"), *folder.glob("bug/BUG-*.md"))
+               if (kode := pantau.kode_berkas_brief(path))}
+    dikenal = pantau.kode_tugas_papan(pantau.baca(pantau.ALAT / "papan.json", {})) | dikenal
+    tugas = {a["agent"]: pantau.kode_tugas_agent(a, dikenal) for a in agents if a.get("judul") != "Siaga"}
     try:
-        log = panel.baca_log_main() if tugas else []
+        log = panel.baca_log_main() if any(tugas.values()) else []
         riwayat = panel.ci_main()
     except (OSError, subprocess.SubprocessError):
         return {}, None
     hasil = {}
-    for kode in tugas:
-        if gabung := panel.commit_gabung(kode, log):
+    for nama, kode in tugas.items():
+        if kode and (gabung := panel.commit_gabung(kode, log)):
             run = panel.ci_main_gabungan(gabung, riwayat)
-            hasil[kode] = {"✅": "✓", "❌": "✗", "⏳": "◐"}[panel.simbol_run(run) if run else "⏳"]
+            hasil[nama] = {"✅": "✓", "❌": "✗", "⏳": "◐"}[panel.simbol_run(run) if run else "⏳"]
     return hasil, panel.ci_main_teruji(riwayat)
 
 
@@ -170,7 +174,7 @@ def cek_pm():
                 k = panel.keadaan_tercatat(a, panel.proses_codex())
                 if k and panel.status_agent(k)[1] == "berhenti":
                     status = "○ Stopped"
-            tahap = main.get(a.get("brief")) if a.get("judul") != "Siaga" else None
+            tahap = main.get(nama)
             tambahan = f" · {tahap}Main" if tahap else ""
             baris.append(f"{nama} {judul} · {pendek(cab, 65) or '—'} · {status} · origin {sha} · laporan {'baru' if baru else '—'}{tambahan}")
         jalan = kini["berjalan"]
