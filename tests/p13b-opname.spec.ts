@@ -1,3 +1,4 @@
+import { periksaTabelKartuHP } from "./p35-tabel-kartu";
 import { buktiKartu, cekTabelKartu } from "./p22c-bukti";
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -83,10 +84,9 @@ for (const tema of ["light", "dark"] as const) {
     await page.goto(opname);
     await expect(page.locator("html")).toHaveClass(tema === "dark" ? /\bdark\b/ : /^(?!.*\bdark\b)/);
     await lipat(page).click();
-    const baris = page.viewportSize()!.width === 360
-      ? kartu(page).getByRole("list", { name: "Rincian jadwal opname" }).getByRole("listitem")
-      : kartu(page).getByRole("table", { name: "Opname hari ini" }).locator("tbody tr");
+    const baris = kartu(page).getByRole("table", { name: "Opname hari ini" }).locator("tbody tr");
     await expect(baris).toHaveCount(7);
+    if (tema === "light") await periksaTabelKartuHP(page, kartu(page).getByRole("table", { name: "Opname hari ini" }), "opname", true);
     await expect(baris.first()).toBeVisible();
     await expect.poll(() => baris.evaluateAll((elemen) => {
       const contoh = document.createElement("div");

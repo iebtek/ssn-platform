@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { db, galatKoneksiCK, LoginBelumDisiapkan, type Peran } from "@ssn/db";
 import Link from "next/link";
-import { areaPeran, centralKitchen, headOffice, menuItems, menuPath, outlet, type Workspace } from "../gaya/workspaces";
+import { alamatCheckPoint, alamatCheckPointLama, areaPeran, centralKitchen, headOffice, menuItems, menuPath, outlet, workspaces, type Workspace } from "../gaya/workspaces";
 import { WorkspaceShell } from "../_kerangka/workspace-shell";
 import { WorkspaceShell as KerangkaPrototipe } from "../gaya/workspace-shell";
 import { alamatLayarProduksi } from "../central-kitchen/log-produksi/alamat";
@@ -23,11 +23,13 @@ function areaHalaman(areas: Workspace[], pathname: string) {
     const kantor = areas.find((a) => a.slug === headOffice.slug);
     return kantor && menuItems(kantor).some((i) => i.path === "/head-office/data-karyawan/") ? kantor : undefined;
   }
-  const menu = path === "/head-office/sumber-dokumen/" ? "/head-office/dokumen/" : path;
+  const menu = path === "/head-office/sumber-dokumen/" ? "/head-office/dokumen/"
+    : path === alamatCheckPointLama ? alamatCheckPoint : path;
   return areas.find((a) => menuPath(a, a.home) === menu || menuItems(a).some((i) => i.path === menu));
 }
 
-const semuaArea = areaPeran("owner");
+// Kenali semua rute statis, lalu periksa izin memakai area akun yang aktif.
+const semuaArea = workspaces;
 type AksesPintu = Akses | { status: "galat-periksa" };
 
 function galatSementara(error: unknown) {
@@ -39,8 +41,8 @@ function galatSementara(error: unknown) {
     ("status" in error && typeof error.status === "number" && error.status >= 500 && error.status < 600);
 }
 
-function kembali(peran: Peran, teamOutlet: boolean) {
-  const areas = areaPeran(peran, teamOutlet);
+function kembali(peran: Peran, teamOutlet: boolean, bolehKompensasi: boolean) {
+  const areas = areaPeran(peran, teamOutlet, bolehKompensasi);
   const pertama = areas[1] ?? outlet;
   let href = menuPath(pertama, pertama.home);
   const path = sessionStorage.getItem(tujuan);
@@ -221,11 +223,20 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
             throw new Error(galatKoneksiCK, { cause: tim.error });
           }
           const teamOutlet = tim.data === true;
+          let bolehKompensasi = false;
+          if (String(peran) === "crew" && teamOutlet) {
+            const kompensasi = await client.rpc("hrd_boleh_ajukan_kompensasi");
+            if (!alive) return;
+            if (kompensasi.error && (kompensasi.status === 0 || kompensasi.status >= 500)) {
+              throw new Error(galatKoneksiCK, { cause: kompensasi.error });
+            }
+            bolehKompensasi = !kompensasi.error && kompensasi.data === true;
+          }
           if (login || layarPendaftar) {
             alive = false;
-            kembali(peran, teamOutlet);
+            kembali(peran, teamOutlet, bolehKompensasi);
           } else {
-            tampilkan({ status: "aktif", nama: data.session.user.user_metadata.full_name || "Pengguna", peran, teamOutlet });
+            tampilkan({ status: "aktif", nama: data.session.user.user_metadata.full_name || "Pengguna", peran, teamOutlet, bolehKompensasi });
           }
         }
       } catch (error) {
@@ -307,7 +318,8 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
     <main aria-label="Memeriksa sesi" aria-busy="true" className="min-h-dvh animate-pulse bg-muted/30" />
   );
   if (login && akses.status !== "aktif" && akses.status !== "memeriksa") content = children;
-  const areas = areaPeran(akses.status === "aktif" ? akses.peran : undefined, akses.status === "aktif" && akses.teamOutlet);
+  const areas = areaPeran(akses.status === "aktif" ? akses.peran : undefined, akses.status === "aktif" && akses.teamOutlet,
+    akses.status === "aktif" && akses.bolehKompensasi);
   const pertama = areas[1] ?? outlet;
   const awal = menuPath(pertama, pertama.home);
   useEffect(() => {

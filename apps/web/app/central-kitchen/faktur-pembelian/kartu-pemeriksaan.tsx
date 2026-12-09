@@ -27,15 +27,13 @@ export function RingkasanFaktur({ daftar, namaSupplier, po, jumlahPO }: {
     keterangan="harga atau jumlah nota beda" keteranganBolehTurun nilai={cek.length} satuan="Faktur" segmen={segmen}
     memuat={!daftar} diam={!!daftar && !cek.length}>
     {!!cek.length && <TabelKartuRingkas judul="Faktur perlu cek harga"
-      kolom={["Faktur", "Supplier", "Umur", "Yang beda", "Selisih"]} kolomAngka={["Selisih"]} bungkusRingkasanHP
+      kolom={["Faktur", "Supplier", "Umur", "Yang beda", "Selisih"]} kolomAngka={["Selisih"]}
       rows={cek.map((f) => {
         const beda = f.ringkasanCek ?? f.alasanBayar;
         const umur = <UmurKartuRingkas umur={f.umurCek ?? 0} batas={2} />;
         return {
           id: f.id, nama: f.nomor, sel: [namaSupplier(f), umur, beda, nilaiSelisih(f.selisihCek)],
-          ringkas: [namaSupplier(f), beda].filter(Boolean).join(" · "),
-          kanan: nilaiSelisih(f.selisihCek), bawah: umur,
-          aksi: <AksiKartuRingkas href={alamatCekHarga(f.id)}>Cek harga<span className="sr-only"> {f.nomor}</span></AksiKartuRingkas>,
+          aksi: <AksiKartuRingkas ikon="lihat" href={alamatCekHarga(f.id)}>Cek harga<span className="sr-only"> {f.nomor}</span></AksiKartuRingkas>,
         };
       })} />}
   </KartuRingkasHariIni>;

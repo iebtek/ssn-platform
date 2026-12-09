@@ -7,6 +7,7 @@ import { BilahFilter } from "./bilah-filter";
 import { Pagination } from "./pagination";
 import { ProductFilter } from "./filter";
 import { JudulKelompok, type KelompokTabel } from "./kelompok-tabel";
+import { BilahPilihanTabel, CentangTabel, type PilihanBanyakTabel } from "./tabel-pilihan";
 import { potongKelompok } from "./paging-kelompok";
 
 export { tombolUtamaHP, judulHalaman, formHalaman } from "./kelas-tabel";
@@ -26,12 +27,13 @@ export function TabelCK({
   page,
   setPage,
   kolomTersembunyiAwal,
+  pilihan,
 }: {
   judul: string;
   kolom: string[];
   kolomAngka?: string[];
   sembunyiHP?: string[];
-  rows: { id: string; sel: ReactNode[]; aksi?: ReactNode; berubah?: boolean; kelompok?: KelompokTabel }[];
+  rows: { id: string; sel: ReactNode[]; aksi?: ReactNode; berubah?: boolean; kelompok?: KelompokTabel; pilihan?: { label: string; alasan?: string } }[];
   toolbar: ReactNode;
   cari?: ReactNode;
   pesan?: ReactNode;
@@ -41,6 +43,7 @@ export function TabelCK({
   page: number;
   setPage: (n: number) => void;
   kolomTersembunyiAwal?: string[];
+  pilihan?: PilihanBanyakTabel;
 }) {
   const [disembunyikan, sembunyikan] = useState<string[]>(() => kolomTersembunyiAwal ?? []),
     [ukuran, aturUkuran] = useState(25);
@@ -52,6 +55,9 @@ export function TabelCK({
       : "");
   const sorotBeku = "bg-[color-mix(in_oklab,var(--warning)_30%,var(--background))] group-hover:bg-[color-mix(in_oklab,var(--warning)_40%,var(--background))]";
   const tampil = kolom.filter((k) => !disembunyikan.includes(k));
+  const tersedia = pilihan && !memuat ? rows.filter((baris) => baris.pilihan && !baris.pilihan.alasan).map((baris) => baris.id) : [];
+  const dipilih = pilihan ? tersedia.filter((id) => pilihan.ids.includes(id)) : [];
+  const semua = tersedia.length > 0 && tersedia.length === dipilih.length;
   const pages = Math.max(1, Math.ceil(rows.length / ukuran)),
     current = Math.min(page, pages);
   const awal = (current - 1) * ukuran;
@@ -80,6 +86,7 @@ export function TabelCK({
           </div>
         </div>
       )}
+      {pilihan && <BilahPilihanTabel pilihan={pilihan} ids={dipilih} tersedia={tersedia.length} />}
       <div
         onScrollCapture={(e) => setTergulir((e.target as HTMLElement).scrollLeft > 0)}
         className="relative min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]"
@@ -91,7 +98,11 @@ export function TabelCK({
               {tampil.map((k, i) => (
                 <TableHead key={k} scope="col" angka={kolomAngka.includes(k)}
                   className={(i === 0 ? beku + " bg-muted " : "") + (sembunyiHP.includes(k) ? "hidden md:table-cell" : "")}>
-                  {k}
+                  {pilihan && i === 0 ? <span className="inline-flex items-center gap-2">
+                    <CentangTabel label="Pilih semua hasil yang memenuhi syarat" terpilih={semua}
+                      sebagian={!semua && dipilih.length > 0} alasan={tersedia.length ? undefined : "Tidak ada baris yang memenuhi syarat"}
+                      ubah={(nilai) => pilihan.onChange(nilai ? tersedia : [])} />{k}
+                  </span> : k}
                 </TableHead>
               ))}
               {aksi && <TableHead className="sticky right-0 bg-muted">Aksi</TableHead>}
@@ -105,8 +116,14 @@ export function TabelCK({
                     lanjutan={lanjutan} />
                 )}
                 <TableRow className={r.berubah ? "group bg-warning/30 hover:bg-warning/40" : "group hover:bg-muted"}>
-                  {kolom.map((k, i) =>
-                    disembunyikan.includes(k) ? null : (
+                  {kolom.map((k, i) => {
+                    if (disembunyikan.includes(k)) return null;
+                    const isi = i === 0 && r.kelompok ? <div className="flex items-start gap-1.5">
+                      <CornerDownRight aria-hidden className="mt-0.5 size-3 shrink-0 text-border" />
+                      {r.sel[i]}
+                    </div> : k === "Nama" && typeof r.sel[i] === "string"
+                      ? <TeksSel>{String(r.sel[i])}</TeksSel> : r.sel[i];
+                    return (
                       <TableCell
                         key={k}
                         angka={kolomAngka.includes(k)}
@@ -116,14 +133,15 @@ export function TabelCK({
                           (sembunyiHP.includes(k) ? "hidden md:table-cell" : "")
                         }
                       >
-                      {i === 0 && r.kelompok ? <div className="flex items-start gap-1.5">
-                        <CornerDownRight aria-hidden className="mt-0.5 size-3 shrink-0 text-border" />
-                        {r.sel[i]}
-                      </div> : k === "Nama" && typeof r.sel[i] === "string"
-                        ? <TeksSel>{String(r.sel[i])}</TeksSel> : r.sel[i]}
+                      {pilihan && i === 0 && r.pilihan ? <div className="flex items-center gap-2">
+                        <CentangTabel label={"Pilih " + r.pilihan.label} terpilih={dipilih.includes(r.id)}
+                          alasan={r.pilihan.alasan || (memuat ? "Data sedang dimuat" : undefined)}
+                          ubah={(nilai) => pilihan.onChange(nilai ? [...dipilih, r.id] : dipilih.filter((id) => id !== r.id))} />
+                        {isi}
+                      </div> : isi}
                       </TableCell>
-                    ),
-                  )}
+                    );
+                  })}
                   {aksi && <TableCell className={`sticky right-0 ${r.berubah ? sorotBeku : "bg-background"}`}>{r.aksi}</TableCell>}
                 </TableRow>
               </Fragment>
