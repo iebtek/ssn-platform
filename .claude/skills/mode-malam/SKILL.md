@@ -35,7 +35,7 @@ Tugas yang **tidak mengubah apa yang dilihat atau dialami pengguna**, aturan bis
 ## Mati: `/mode-malam off` atau pesan apa pun dari Owner
 
 Pesan Owner = teks yang Owner ketik sendiri (bukan prompt cron, bukan notifikasi agent/CI/tugas latar). Saat itu juga (2 B):
-1. Tulis `mode-malam.json` → `{"aktif": false, ...}`; hentikan `caffeinate` (TaskStop) bila PM yang menyalakannya. Pemantau agent/CI dan cron 30 menit tetap jalan selama masih ada agent bekerja (aturan biasa).
+1. Tulis `mode-malam.json` → `{"aktif": false, ...}`; hentikan `caffeinate` (TaskStop) bila PM yang menyalakannya **dan** tidak ada agent yang masih bekerja (Mac tertidur = agent berhenti). Pemantau agent/CI dan cron 30 menit tetap jalan selama masih ada agent bekerja (aturan biasa).
 2. Jawab pesan Owner, lalu **laporan pagi** dari `catatan-malam.md`:
    - Yang terjadi semalam: tugas selesai, digabung ke Staging (apa yang perlu dites Owner), CI, tugas teknis.
    - Keputusan Owner yang terkumpul (pilihan agent di DEV.md yang perlu dicek).
