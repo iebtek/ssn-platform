@@ -49,3 +49,10 @@ Regresi sesudah perbaikan lanjutan lulus 15/15 di Chromium 360, Chromium 1280, d
 ## Verifikasi ulang CI 48305171977
 
 P14z2 peraga Batal, dua skenario P9z, Satuan Bahan, dan P7k lulus sesuai cakupan per proyek, total 15/15 di Chromium 360, Chromium 1280, dan WebKit 360. Pengulangan terarah P11g Acuan Packing dan P11l Inventory lulus 2/2 di WebKit 360. Typecheck, lint, unit, serta build statis lulus. Supabase jalur 1 dimatikan. Suite penuh setelah push masih menunggu CI otomatis.
+
+## Revisi peninjau kedua
+
+- Tes kontrak kedua view lulus 38/38. Peran di luar CK mendapat nol baris. Owner, Manager, Inventory, Purchasing, dan Finance melihat harga beli dan total. Ringkasan dan selisih hanya terlihat untuk Owner, Manager, dan Purchasing. Simulasi izin harga mati dalam transaksi membuktikan harga beli dan total menjadi `NULL` pada baris yang masih terlihat. Seluruh SQL lulus 2.097/2.097.
+- Cek langsung UI lokal sebagai Owner, melalui langkah browser terarah. Buka bahan fiktif dengan harga Rp15.000, ubah ke Rp17.500, simpan, lalu buka ulang bahan yang sama dari daftar tanpa reload. Respons harga untuk ID yang sama berhasil dan isian menampilkan Rp17.500. Berikutnya buka Buat Bahan Baku. Isian harga kosong dan tidak ada permintaan saldo atau harga satuan. Cek lulus di 360 dan 1280 Chromium serta WebKit 360.
+- Pada mode buat, `page.tsx` memberi `useMuatDaftar` kunci `undefined`. `bacaCacheDaftar` tidak mengambil snapshot dan `segarkanCacheDaftar` langsung memanggil pemuat form tanpa menyimpan hasil form. Pemeriksaan izin harga tetap punya cache sendiri. Mode edit memakai kunci per ID dan cache dibersihkan oleh peristiwa simpan.
+- Regresi Satuan Bahan dan P7k juga lulus di tiga proyek. Total 9/9 pemeriksaan browser. Typecheck, lint, unit, dan build lulus. Supabase jalur 1 dimatikan. CI otomatis setelah push belum diverifikasi.

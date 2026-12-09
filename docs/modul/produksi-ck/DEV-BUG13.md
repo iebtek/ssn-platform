@@ -26,3 +26,9 @@ Suite laptop selesai dalam 44,2 menit dengan 1.235 lulus, dua lulus saat retry, 
 Delapan kegagalan Chromium (empat skenario pada dua proyek) menunggu respons saldo yang memang tidak dikirim saat form Bahan Baku baru dibuka. Optimasi sebelumnya menghapus pembacaan itu untuk pembuatan dan mempertahankannya untuk edit. Helper `tungguFormBahan` sekarang membedakan kedua jalur. Buat menunggu nama bahan tampil. Ubah tetap mewajibkan respons saldo berhasil dan memastikan permintaan dibatasi ke satu bahan. Pemeriksaan bisnis pada skenario P14z2, P9z, dan Satuan Bahan tetap berlaku.
 
 Run memakai dua worker pada load awal 13,94 untuk 8 CPU. Keenam belas percobaan Chromium yang menunggu respons tersebut masing-masing memakai sekitar 120 detik. Ini sekitar 32 menit kerja worker, bukan 32 menit tambahan durasi dinding. Run mencapai batas 45 menit dengan 233 skenario belum berjalan. P11g Acuan Packing dan P11l Inventory lulus saat retry di CI dan diperiksa terpisah di WebKit lokal. Profil, retry, dan batas suite tetap.
+
+## Revisi peninjau kedua
+
+BUG-13 juga mengubah aplikasi di `apps/web/app/central-kitchen/bahan-baku/data.ts` dan `apps/web/app/central-kitchen/bahan-baku/page.tsx`. Kedua berkas membatasi pembacaan harga ke bahan yang dibuka dan memakai kunci `bahan-baku:harga:<id>` hanya untuk edit. Saat menyimpan, `jalankanCK` mengirim `ssn:mutasi-ck`, sehingga pendengar cache membuang data lama sebelum form dibuka kembali.
+
+Tes `bug13_akses_view.test.sql` mencakup seluruh peran. Inventory dan Finance dapat membaca Faktur dan total, sementara rincian cek harga keduanya disamarkan. Karena semua peran CK saat ini boleh melihat harga beli dan total, tes mematikan izin harga sementara di dalam transaksi yang di-rollback. Ini membuktikan kedua kolom tetap `NULL` saat izin harga mati meski barisnya terlihat.
