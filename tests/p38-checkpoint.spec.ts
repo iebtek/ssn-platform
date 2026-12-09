@@ -117,11 +117,25 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     await expect(catat).toBeEnabled();
     await catat.click();
     await expect(log.getByRole("heading",{name:"Antrean offline · 1"})).toBeVisible();
-    const terkirim = log.waitForResponse("**/rpc/hrd_catat_checkpoint");
+    await log.clock.setFixedTime(Date.now()-60_000);
+    let idAntrean: string | undefined;
+    await log.route("**/rpc/hrd_catat_checkpoint", async (route) => {
+      idAntrean=route.request().postDataJSON().data.id;
+      await route.fulfill({status:400,json:{code:"P0001",message:"Lengkapi keterangan lokasi uji."}});
+    },{times:1});
     await log.context().setOffline(false);
+    await expect(log.getByText("Lengkapi keterangan lokasi uji.",{exact:true})).toBeVisible();
+    await expect(log.getByRole("heading",{name:"Antrean offline · 1"})).toBeVisible();
+    await expect(log.getByRole("button",{name:"Buang dari antrean",exact:true})).toBeEnabled();
+    await log.getByRole("button",{name:"Ubah keterangan",exact:true}).click();
+    const editAntrean = log.getByRole("dialog",{name:"Ubah keterangan CheckPoint",exact:true});
+    await editAntrean.getByLabel("Keterangan",{exact:true}).fill("Lokasi sudah diperjelas");
+    const terkirim = log.waitForResponse("**/rpc/hrd_catat_checkpoint");
+    await editAntrean.getByRole("button",{name:"Simpan",exact:true}).click();
     const respons = await terkirim;
     expect(respons.ok()).toBe(true);
     const catatan = await respons.json() as Baris;
+    expect(catatan.id).toBe(idAntrean);
     ids.push(catatan.id);
     expect(catatan.jam_hp).toEqual(expect.any(String));
     expect(catatan.offline).toBe(true);
@@ -206,6 +220,7 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
       await gambar(detail,info,"cpDetailOffline");
     }
     await expect(detail.getByText("Lokasi uji di luar radius",{exact:true})).toBeVisible();
+    await expect(detail.getByText("Lokasi sudah diperjelas",{exact:true})).toBeVisible();
     await detail.getByRole("button",{name:"Siapkan foto bukti",exact:true}).click();
     await expect(detail.getByRole("link",{name:"Buka foto bukti",exact:true})).toBeVisible();
     await detail.getByRole("radio",{name:"Tepat",exact:true}).click();

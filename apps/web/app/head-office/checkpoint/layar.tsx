@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { db } from "@ssn/db";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
@@ -12,7 +13,7 @@ import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import {
-  batasCheckPoint, jarakMeterLogistik, masihBisaKirimOffline, statusWaktuLogistik,
+  batasCheckPoint, jarakMeterLogistik, statusWaktuLogistik,
   type RuteLogistik, type TitikLogistik,
 } from "../../../../../packages/domain/src/logistik";
 import { bacaAntrean, hapusAntrean, simpanAntrean, type CatatanAntrean } from "./antrean";
@@ -27,6 +28,10 @@ type CheckPoint = { sekarang: string; tanggal: string; boleh_catat: boolean; rut
   lokasi: Lokasi[]; catatan: Catatan[]; selisihJam: number };
 
 const pilihanSebab = ["Barang belum siap","Kendaraan","Lalu lintas","Supplier","Lainnya"];
+function galatAturan(e: unknown) {
+  return e instanceof Error && e.cause && typeof e.cause === "object" && "code" in e.cause && e.cause.code === "P0001"
+    ? e.message : undefined;
+}
 const jamWib = new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
 const pendek = (j: string | null) => j?.slice(0,5).replace(":",".") ?? "—";
 const namaLokasi = (l: Lokasi) => l.id === "00" ? l.nama : l.id + "-" + l.nama;
@@ -69,6 +74,7 @@ export default function LayarCheckPoint() {
   const data = hasil.data;
   const [akun,setAkun] = useState("");
   const [antrean,setAntrean] = useState<CatatanAntrean[]>([]);
+  const [editAntrean,setEditAntrean] = useState<CatatanAntrean>();
   const [terhubung,setTerhubung] = useState(true);
   const [jenis,setJenis] = useState<Jenis>();
   const [tujuan,setTujuan] = useState("");
@@ -96,8 +102,8 @@ export default function LayarCheckPoint() {
 
   const kirim = useCallback(async (milik: string, catatan: CatatanAntrean, offline: boolean) => {
     await unggahBuktiLogistik(milik,catatan.id,catatan.foto);
-    const { foto: _foto, waktuHP, ...isian } = catatan;
-    void _foto;
+    const { foto: _foto, waktuHP, galatAturan: _galat, ...isian } = catatan;
+    void _foto; void _galat;
     await rpcLogistik("hrd_catat_checkpoint", { ...isian, offline, jam_hp:new Date(waktuHP).toISOString() });
     await hapusAntrean(milik,catatan.id);
   },[]);
@@ -108,20 +114,19 @@ export default function LayarCheckPoint() {
     mengirim.current=true;
     try {
       const daftar = await bacaAntrean(milik);
-      let terkirim=0, kedaluwarsa=0;
+      let terkirim=0;
       for (const item of daftar.sort((a,b) => a.waktuHP-b.waktuHP)) {
-        if (!masihBisaKirimOffline(item.waktuHP,Date.now())) {
-          await hapusAntrean(milik,item.id); kedaluwarsa++; continue;
-        }
+        if (item.galatAturan) continue;
         if (!navigator.onLine) break;
         try { await kirim(milik,item,true); terkirim++; }
-        catch (e) { setGalat(pesanLogistik(e)); }
+        catch (e) {
+          const alasan = galatAturan(e);
+          if (alasan) await simpanAntrean(milik,{...item,galatAturan:alasan});
+          else setGalat(pesanLogistik(e));
+        }
       }
       setAntrean(await bacaAntrean(milik));
-      if (terkirim || kedaluwarsa) setPesan([
-        terkirim ? terkirim + " CheckPoint terkirim." : "",
-        kedaluwarsa ? kedaluwarsa + " catatan melewati batas 3 hari." : "",
-      ].filter(Boolean).join(" "));
+      if (terkirim) setPesan(terkirim + " CheckPoint terkirim.");
       return terkirim > 0;
     } catch { setGalat("Antrean di perangkat belum bisa dibuka."); return false; }
     finally { akhiriKirim(); }
@@ -177,6 +182,9 @@ export default function LayarCheckPoint() {
   const perluAlasan = gps === "gagal" || (jarak !== null && tempat && jarak > tempat.radius_meter);
   const duplikat = data.catatan.some((c) => c.jenis === mode && c.outlet_id === pilihan) ||
     antrean.some((c) => c.jenis === mode && c.outlet_id === pilihan);
+  function kosongkanIsian() {
+    setFoto(null); setGps(null); setTujuan(""); setAlasan(""); setSebab(""); setKeterangan("");
+  }
   async function simpan() {
     if (!foto || !akun || !gps || mengirim.current) return;
     const posisi = gps === "gagal" ? null : gps;
@@ -191,13 +199,13 @@ export default function LayarCheckPoint() {
         await kirim(akun,catatan,false);
         setPesan("CheckPoint tersimpan."); hasil.segarkan();
       } else setPesan("CheckPoint tersimpan di antrean perangkat.");
-      setFoto(null); setGps(null); setTujuan(""); setAlasan(""); setSebab(""); setKeterangan("");
+      kosongkanIsian();
     } catch (e) {
-      // Penolakan aturan sudah pasti tidak tersimpan, jadi isian dapat diperbaiki langsung.
-      if (e instanceof Error && e.cause && typeof e.cause === "object" && "code" in e.cause && e.cause.code === "P0001") {
-        await hapusAntrean(akun,catatan.id).catch(() => undefined);
-      }
-      setGalat(pesanLogistik(e));
+      const alasan = galatAturan(e);
+      if (alasan) {
+        try { await simpanAntrean(akun,{...catatan,galatAturan:alasan}); kosongkanIsian(); }
+        catch { setGalat("Penolakan belum bisa disimpan di antrean."); }
+      } else setGalat(pesanLogistik(e));
     }
     finally {
       try { setAntrean(await bacaAntrean(akun)); }
@@ -218,8 +226,12 @@ export default function LayarCheckPoint() {
       <ul className="grid gap-2">
         {antrean.map((item) => {
           const lokasi = data.lokasi.find((l) => l.id === item.outlet_id);
-          return <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span>{item.jenis} · {lokasi ? namaLokasi(lokasi) : item.outlet_id}</span>
+          return <li key={item.id} className="grid gap-2 text-sm">
+            <div>{item.jenis} · {lokasi ? namaLokasi(lokasi) : item.outlet_id}
+              {item.galatAturan && <p className="text-warning-foreground">{item.galatAturan}</p>}
+            </div>
+            <div className="flex flex-wrap gap-2">
+            {item.galatAturan && <TombolAksi aksi="ubah" disabled={sibuk} onClick={() => setEditAntrean(item)}>Ubah keterangan</TombolAksi>}
             <TombolAksi aksi="batal" disabled={sibuk} onClick={async () => {
               if (mengirim.current) return;
               mengirim.current=true;
@@ -227,14 +239,46 @@ export default function LayarCheckPoint() {
               catch { setGalat("Catatan antrean belum bisa dihapus."); }
               finally { akhiriKirim(); }
             }}>Buang dari antrean</TombolAksi>
+            </div>
           </li>;
         })}
       </ul>
-      <TombolAksi aksi="simpan" disabled={!terhubung || sibuk} onClick={async () => {
+      <TombolAksi aksi="simpan" disabled={!terhubung || sibuk || antrean.every((item) => !!item.galatAturan)} onClick={async () => {
         setGalat(""); setSibuk(true);
         try { await ulangAntrean(akun); hasil.segarkan(); } finally { setSibuk(false); }
       }}>Kirim antrean</TombolAksi>
     </section>}
+    {editAntrean && <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) setEditAntrean(undefined); }}>
+      <DialogContent showCloseButton={false}>
+        <DialogHeader><DialogTitle>Ubah keterangan CheckPoint</DialogTitle>
+          <DialogDescription>{editAntrean.galatAturan}</DialogDescription></DialogHeader>
+        <label className="grid gap-1 text-sm">Alasan lokasi
+          <Textarea maxLength={500} value={editAntrean.alasan_lokasi} disabled={sibuk}
+            onChange={(e) => setEditAntrean({...editAntrean,alasan_lokasi:e.target.value})} />
+        </label>
+        <Pilihan label="Penyebab keterlambatan" value={editAntrean.penyebab_telat} disabled={sibuk}
+          ubah={(nilai) => setEditAntrean({...editAntrean,penyebab_telat:nilai})}
+          opsi={pilihanSebab.map((label) => ({ label,value:label }))} />
+        <label className="grid gap-1 text-sm">Keterangan
+          <Textarea maxLength={500} value={editAntrean.keterangan} disabled={sibuk}
+            onChange={(e) => setEditAntrean({...editAntrean,keterangan:e.target.value})} />
+        </label>
+        <DialogFooter>
+          <TombolAksi aksi="batal" disabled={sibuk} onClick={() => setEditAntrean(undefined)}>Batal</TombolAksi>
+          <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={async () => {
+            if (mengirim.current) return;
+            setSibuk(true); setGalat(""); mengirim.current=true;
+            try {
+              await simpanAntrean(akun,{...editAntrean,galatAturan:undefined});
+              setAntrean(await bacaAntrean(akun));
+              setEditAntrean(undefined);
+              if (navigator.onLine) ulangDiminta.current=true;
+            } catch { setGalat("Keterangan antrean belum bisa disimpan."); }
+            finally { akhiriKirim(); setSibuk(false); }
+          }}>Simpan</TombolAksi>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>}
     <div className="grid min-w-0 gap-4 lg:grid-cols-2">
       <RuteHariIni data={data} />
       <section className={kartuIsian}>

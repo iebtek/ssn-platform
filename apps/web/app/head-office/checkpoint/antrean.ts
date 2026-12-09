@@ -10,6 +10,7 @@ export type CatatanAntrean = {
   alasan_lokasi: string;
   penyebab_telat: string;
   keterangan: string;
+  galatAturan?: string;
 };
 
 type Tersimpan = Omit<CatatanAntrean, "foto"> & { akun: string; foto: Blob | ArrayBuffer };
@@ -36,10 +37,10 @@ async function transaksi<T>(mode: IDBTransactionMode, kerja: (simpan: IDBObjectS
 
 export async function bacaAntrean(akun: string): Promise<CatatanAntrean[]> {
   const catatan = await transaksi<Tersimpan[]>("readonly", (s) => s.index("akun").getAll(akun));
-  return catatan.map((item) => ({
-    ...item,
-    foto: item.foto instanceof Blob ? item.foto : new Blob([item.foto], { type: "image/jpeg" }),
-  }));
+  return catatan.map(({ akun: _akun, foto, ...isian }) => {
+    void _akun;
+    return { ...isian, foto: foto instanceof Blob ? foto : new Blob([foto], { type:"image/jpeg" }) };
+  });
 }
 
 export async function simpanAntrean(akun: string, data: CatatanAntrean) {
