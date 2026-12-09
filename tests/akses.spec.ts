@@ -1,4 +1,4 @@
-import { test as base, expect, type Page, type TestInfo } from "@playwright/test";
+import { test as base, expect, type Page, type Response, type TestInfo } from "@playwright/test";
 import { auditAksesibilitas } from "./audit-aksesibilitas";
 import { mkdir } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
@@ -343,9 +343,22 @@ test("Pemeriksaan berkala yang gagal mempertahankan halaman pengguna aktif", asy
     await expect(judul).toBeVisible();
     await expect(page.getByRole("button", { name: "Coba lagi", exact: true })).toHaveCount(0);
 
-    const pulih = page.waitForResponse(periksaPeran);
-    await page.clock.fastForward(60_000);
-    const izin = await pulih;
+    let responsPulih: Response | undefined;
+    const catatPemulihan = (respons: Response) => {
+      if (new URL(respons.url()).pathname === "/rest/v1/rpc/peran_saya") responsPulih ??= respons;
+    };
+    page.on("response", catatPemulihan);
+    try {
+      // requestfailed bisa tiba sebelum pemeriksaan selesai di browser. Interval
+      // melewati pemeriksaan yang masih berjalan, lalu memeriksa lagi pada tick berikutnya.
+      await expect.poll(async () => {
+        if (!responsPulih) await page.clock.fastForward(60_000);
+        return Boolean(responsPulih);
+      }, { message: "Pemeriksaan berkala berikutnya mengembalikan respons peran" }).toBe(true);
+    } finally {
+      page.off("response", catatPemulihan);
+    }
+    const izin = responsPulih!;
     expect(izin.ok()).toBe(true);
     expect(await izin.json()).toBe("inventory");
     await expect(page).toHaveURL(/\/central-kitchen\/$/);

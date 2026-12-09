@@ -75,3 +75,9 @@ Tes P21a lama mengharapkan wadah tanpa gulir. Kegagalan terulang lokal pada Chro
 Asersi nol tombol dengan nama persis Template SPK juga gagal lokal. P22b menghapus tombol khusus di kepala layar. P32 memakai nama tersebut untuk pemicu tooltip di sel Judul. Tes sekarang memastikan tombol yang bernama persis Template SPK hanya ada di sel tersebut, membuka tooltip bila terpotong di HP, dan tidak membuka dialog pengaturan. Filter kategori Template dan tombol Atur di kolom Aksi tetap diuji. Lulus di Chromium 360/1280 dan WebKit 360.
 
 CI mencatat tes pemeriksaan sesi berkala dan tes Inventory membuat Faktur sebagai flaky. Keduanya mencapai timeout 120 detik pada percobaan pertama lalu lulus saat diulang. Keduanya juga lulus pada ketiga profil dalam putaran lokal terarah yang mencakup empat skenario, 12/12 lulus.
+
+### CI 48368218223 · Kasus flaky
+
+Pemeriksaan sesi berkala gagal sekali dalam tiga pengulangan lokal pada Chromium 1280. Jejak tes menunjukkan `requestfailed` sudah tiba dan jam virtual sudah maju, tetapi tidak ada permintaan peran pada tick pemulihan. Penjaga sesi melewati tick bila pemeriksaan sebelumnya masih berjalan. Tes sekarang menunggu respons peran pada tick virtual berikutnya dan tetap memeriksa respons Inventory yang sukses serta halaman yang sama tetap terpasang. Lulus 10/10 pengulangan pada profil yang semula flaky.
+
+Kasus Inventory membuat Faktur di `p14a-peran-purchasing.spec.ts` lulus 3/3 pengulangan WebKit 360. Timeout pertama hanya tercatat di CI dan tidak terulang lokal, sehingga tes dan alur Purchasing dibiarkan seperti semula.
