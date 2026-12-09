@@ -501,6 +501,27 @@ isOneToOne: false
 "hrd_boleh_ajukan_kompensasi":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"hrd_boleh_baca_foto_maintenance":
+{ Args: { "jalur": string }; Returns: boolean
+                           },
+"hrd_daftar_maintenance":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"hrd_detail_maintenance":
+{ Args: { "id": string }; Returns: Json
+                           },
+"hrd_final_maintenance":
+{ Args: { "bulan": string }; Returns: Json
+                           },
+"hrd_lapor_kerusakan":
+{ Args: { "data": Json }; Returns: string
+                           },
+"hrd_ubah_maintenance":
+{ Args: { "data": Json }; Returns: undefined
+                           },
+"hrd_verifikasi_maintenance":
+{ Args: { "data": Json }; Returns: undefined
+                           },
 "hrd_broadcast_sasaran":
 { Args: { "data": Json }; Returns: Json
                            },

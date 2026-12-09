@@ -1,0 +1,77 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path=public,extensions;
+select no_plan();
+create function pg_temp.uid(n text) returns uuid language sql immutable as $$ select md5('p36-'||n)::uuid $$;
+create function pg_temp.alamat(n text) returns text language sql immutable as $$ select 'p36-'||n||chr(64)||'example.test' $$;
+insert into public.undangan(alamat,peran)
+select pg_temp.alamat(n),p::public.peran from (values
+ ('crew','crew'),('beda','crew'),('logistik','logistik'),('owner','owner'),('manager','manager'),('hrd','hrd')) a(n,p);
+insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web,email)
+values ('P36-A','03','Crew contoh A','Staff',true,pg_temp.alamat('crew')),
+ ('P36-B','04','Crew contoh B','Staff',true,pg_temp.alamat('beda'));
+insert into auth.users(id,email,raw_app_meta_data)
+select pg_temp.uid(n),pg_temp.alamat(n),'{"provider":"google"}' from unnest(array['crew','beda','logistik','owner','manager','hrd']) n;
+insert into storage.objects(bucket_id,name)
+select 'hrd-maintenance',pg_temp.uid(n)||'/00000000-0000-4000-8000-000000000001.jpg' from unnest(array['crew','logistik']) n;
+create function pg_temp.foto(n text) returns text language sql immutable as $$ select pg_temp.uid(n)||'/00000000-0000-4000-8000-000000000001.jpg' $$;
+create function pg_temp.sebagai(n text) returns text language sql as $$ select set_config('request.jwt.claim.sub',pg_temp.uid(n)::text,true) $$;
+create function pg_temp.detail() returns jsonb language sql as $$ select public.hrd_detail_maintenance(current_setting('uji.p36.id')::uuid) $$;
+create function pg_temp.ubah(data jsonb) returns void language sql as $$
+  select public.hrd_ubah_maintenance(data||jsonb_build_object('id',current_setting('uji.p36.id'),'revisi',(pg_temp.detail()->>'revisi')::int))
+$$;
+create function pg_temp.verif(hasil text, alasan text default null) returns void language sql as $$
+  select public.hrd_verifikasi_maintenance(jsonb_build_object('ids',array[current_setting('uji.p36.id')],'verifikasi',hasil,'alasan',alasan))
+$$;
+set local role authenticated;
+select pg_temp.sebagai('crew');
+select throws_ok($$select public.hrd_lapor_kerusakan('{"lokasi":"Outlet","aset":"Kompor contoh","deskripsi":"Uji","foto":[]}')$$,
+ 'P0001','Unggah 1 sampai 3 foto.','laporan memerlukan foto');
+select set_config('uji.p36.id',public.hrd_lapor_kerusakan(jsonb_build_object(
+ 'lokasi','Outlet','aset','Kompor contoh','deskripsi','Laporan uji','foto',array[pg_temp.foto('crew')]))::text,true);
+select matches(pg_temp.detail()->>'nomor','^KR-[0-9]{4}-[0-9]{2,}$','pola nomor');
+select is(pg_temp.detail()->>'status','Perlu validasi','status baru');
+select ok(public.hrd_boleh_baca_foto_maintenance(pg_temp.foto('crew')),'foto tersedia bagi outlet pelapor');
+select throws_ok($$select public.hrd_ubah_maintenance('{"aksi":"validasi"}')$$,'42501','AKSES_DITOLAK','Crew tidak memvalidasi');
+select pg_temp.sebagai('beda');
+select is(jsonb_array_length(public.hrd_daftar_maintenance()->'laporan'),0,'Crew outlet lain tidak melihat');
+select throws_ok($$select pg_temp.detail()$$,'42501','AKSES_DITOLAK','detail outlet lain ditolak');
+select ok(not public.hrd_boleh_baca_foto_maintenance(pg_temp.foto('crew')),'foto outlet lain ditolak');
+select pg_temp.sebagai('logistik');
+select is(jsonb_array_length(public.hrd_daftar_maintenance()->'laporan'),0,'belum valid tidak terlihat oleh Logistik');
+select throws_ok($$select public.hrd_verifikasi_maintenance('{}')$$,'42501','AKSES_DITOLAK','Logistik bukan verifier');
+select pg_temp.sebagai('hrd');
+select throws_ok($$select public.hrd_daftar_maintenance()$$,'42501','AKSES_DITOLAK','HRD tidak membuka Maintenance');
+select pg_temp.sebagai('manager');
+select throws_ok($$select pg_temp.ubah('{"aksi":"validasi","validasi":"Valid","tingkat":"Berat","pelaksana":"Vendor","jatuh_tempo":"2026-01-31T12:00:00Z","nominal_manual":1}')$$,
+ 'P0001','Nominal manual memerlukan catatan validasi.','manual harus beralasan');
+select lives_ok($$select pg_temp.ubah('{"aksi":"validasi","validasi":"Valid","tingkat":"Berat","pelaksana":"Vendor","jatuh_tempo":"2026-01-31T12:00:00Z"}')$$,
+ 'manager memvalidasi');
+select is(pg_temp.detail()->>'nominal','50000','tarif server');
+select is(pg_temp.detail()->>'status','Belum dikerjakan','tugas diteruskan');
+select throws_ok($$select pg_temp.verif('Sesuai')$$,'P0001','Pilihan berisi laporan yang tidak perlu verifikasi.','tidak dapat verifikasi terlalu awal');
+select pg_temp.sebagai('logistik');
+select lives_ok($$select pg_temp.ubah(jsonb_build_object('aksi','draf','catatan','Draf contoh','foto',array[pg_temp.foto('logistik')]))$$,'simpan draf');
+select is(pg_temp.detail()->>'status','Ditangani','draf mengubah status');
+select ok(pg_temp.detail()->>'mulai' is not null,'jam mulai dicatat server');
+select throws_ok($$select pg_temp.ubah('{"aksi":"selesai"}')$$,'P0001','Isi catatan pengerjaan.','selesai harus ada catatan');
+select lives_ok($$select pg_temp.ubah('{"aksi":"selesai","catatan":"Perbaikan contoh"}')$$,'logistik selesai');
+select is(pg_temp.detail()->>'status','Perlu verifikasi','hasil menunggu keputusan');
+select pg_temp.sebagai('owner');
+select throws_ok($$select pg_temp.verif('Belum sesuai')$$,'P0001','Periksa keputusan dan alasan verifikasi.','pengembalian perlu alasan');
+select lives_ok($$select pg_temp.verif('Belum sesuai','Periksa kembali')$$,'owner mengembalikan');
+select pg_temp.sebagai('logistik');
+select is(pg_temp.detail()->>'alasan_verifikasi','Periksa kembali','pelaksana melihat alasan');
+select lives_ok($$select pg_temp.ubah('{"aksi":"selesai","catatan":"Diperbaiki kembali"}')$$,'hasil kirim ulang');
+select pg_temp.sebagai('manager');
+select lives_ok($$select pg_temp.verif('Sesuai')$$,'manager menerima');
+select is(pg_temp.detail()->>'status','Terverifikasi','selesai diverifikasi');
+select throws_ok($$select public.hrd_final_maintenance('2026-01-01')$$,'42501','AKSES_DITOLAK','hanya Owner mengunci bulan');
+select pg_temp.sebagai('owner');
+select is(public.hrd_final_maintenance('2026-01-01')->>'tunjangan','0','terlambat tidak menerima tunjangan');
+select is(public.hrd_final_maintenance('2026-01-01')->>'pokok','150000','terlambat tetap dihitung selesai untuk pokok');
+select lives_ok($$select pg_temp.ubah('{"aksi":"koreksi","koreksi":"Dikecualikan","catatan":"Koreksi contoh"}')$$,'koreksi audit');
+select is(pg_temp.detail()->>'status','Dikecualikan','koreksi didahulukan');
+select is(public.hrd_final_maintenance('2026-01-01')->>'selesai','1','snapshot final tidak dihitung ulang');
+select * from finish();
+rollback;
