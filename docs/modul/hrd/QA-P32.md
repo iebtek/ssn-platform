@@ -61,3 +61,7 @@ Typecheck, lint, unit, dan build lulus. Playwright lulus 78/78 di Chromium 360/1
 - Turbo dry-run menampilkan pengunduh, tes Google, helper berkas, dan helper sumber sebagai input cache unit domain.
 
 Build revisi lulus typecheck, lint, unit dan build. Putaran regresi enam spes HRD lulus 63/63. Setelah koreksi terakhir, spes P32 lulus lagi 24/24 di Chromium 360/1280 dan WebKit 360. Database jalur 3 direset tanpa seed sebelum 2.120 tes SQL lulus. Empat belas tes Edge/Google tiruan dan pemeriksaan tipe fungsi Edge juga lulus. Peninjau kedua mengecek ulang perbaikan status kolom asing dan retry ketika data lama tetap tampil. CI remote dan Staging belum diuji pada putaran ini.
+
+### Jalur CI handler Edge
+
+Di salinan bersih dari `git archive`, pemanggilan langsung sebelum penyiapan gagal dengan `ERR_MODULE_NOT_FOUND`. Blok shell yang sama persis dengan langkah CI kemudian lulus 1 skenario handler dengan seluruh asersinya, memakai Node 26 dan Bash 3.2 lokal. Uji memakai respons tiruan untuk penyimpanan parsial satu RPC, penyaringan pesan, pengganti template yang gagal dikonversi, penolakan Inventory, dan status `permintaan_gagal`. Asersi yang sengaja dibuat gagal hanya di salinan uji membuat langkah CI keluar dengan status gagal. Pada kedua putaran, folder runner sementara dibersihkan dan berkas hasil persiapan tetap tidak ada di checkout. Runner GitHub belum dijalankan pada putaran ini.
