@@ -1,5 +1,5 @@
 "use client";
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAkses } from "../../masuk/sesi";
 import { bolehKelolaPembelian } from "@ssn/domain/peran";
@@ -88,7 +88,9 @@ export default function Page() {
 }
 
 function FormDenganHarga({ bahan, ...props }: Omit<React.ComponentProps<typeof FormBahan>, "harga">) {
-  const harga = useMuatDaftar(hargaBahan, "bahan-baku:harga");
+  const id = bahan?.id ?? undefined;
+  const muat = useCallback(() => hargaBahan(id), [id]);
+  const harga = useMuatDaftar(muat, id ? "bahan-baku:harga:" + id : undefined);
   if (harga.galat) return <GalatMuat galat={harga.galat} coba={harga.muat} ulangGalatBiasa />;
   if (harga.menyegarkan || !harga.data) return <GarisMemuat />;
   return <FormBahan {...props} bahan={bahan && isiHargaBahan(bahan, harga.data)} harga={harga.data.harga} />;
