@@ -34,3 +34,13 @@ Sinkron diuji dengan respons Drive contoh yang dicegat. Drive nyata, Staging, pe
 - [Tangkapan Dokumen HP 360](qa-screenshot/p30/dokumen-360.png) · [Tangkapan Kelola kategori HP 360](qa-screenshot/p30/kategori-360.png)
 
 P30 dan P24 lulus **18/18** di Chromium 360/1280 dan WebKit 360. Typecheck, lint, unit, dan build lulus. CI ulang, Staging, Drive nyata, dan perangkat fisik belum diverifikasi pada putaran ini.
+
+## CI 48294562850 percobaan 1
+
+Penjaga bilah Panduan gagal konsisten di kedua profil Chromium, termasuk retry. Build sebelum perbaikan mereproduksi selisih persisnya di lokal: **524,5 px pada 360** dan **536 px pada 1280** dari dasar area kerja. Kolom baca yang hanya setinggi isinya tidak memberi ruang bagi bilah untuk menempel di bawah. Perbaikan mengembalikan pembungkus form CK dan membuat kolom baca mengisi ruang vertikal yang tersisa. Tes P30 dokumen pendek sekarang juga mengukur bilah dengan pemeriksaan P14z yang sama.
+
+Suite CI berhenti pada batas 45 menit. Playwright mulai dengan dua worker, load satu menit 16,96, dan 102 kasus belum berjalan. Selain dua kegagalan Panduan, sembilan kasus WebKit di alur CK gagal dan enam kasus lain lulus saat retry.
+
+Build perbaikan lulus typecheck, lint, unit, dan build. P30 dan penjaga bilah lulus **14 kasus** dengan satu skip bawaan penjaga Chromium. Kesembilan kegagalan WebKit CK lulus saat diulang tanpa retry di jalur 3. Penyebab masing-masing kegagalan CK di runner belum terbukti. Peninjau kedua tidak menemukan penghalang baru.
+
+Bukti bilah dokumen pendek di dasar layar tersedia di [HP 360](qa-screenshot/p30/baca-pendek-360.png) dan [laptop 1280](qa-screenshot/p30/baca-pendek-1280.png). CI ulang dan Staging belum diverifikasi.

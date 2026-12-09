@@ -12,3 +12,7 @@
 - **Dokumen** memakai kolom **Diperbarui** tersendiri karena mockup bagian 2 menampilkannya di laptop dan HP. **Berlaku untuk** serta **Onboarding** tampil di laptop. Pada 360 px, keduanya dilipat untuk mendahulukan judul, kategori, wajib baca, tanggal, dan aksi seperti mockup. Label **Judul** dan kolom **Status** dipertahankan dari P29. Status perubahan dokumen tetap bisa diperiksa di HP; Onboarding tersedia di laptop.
 - **Kelola kategori** mempertahankan enam kolom data P29. Mockup bagian 3 menampilkan keenamnya dengan gulir mendatar di dalam tabel pada HP. P30 memakai tabel CK yang sama, menggantikan tampilan kartu HP, sehingga bagian lain halaman tetap selebar layar. Aksi Ubah membuka dialog P29 yang juga memuat Nonaktifkan.
 - Perbandingan memakai Cari/Kolom dan kerangka aplikasi yang mengikuti standar CK. [Dokumen HP 360](qa-screenshot/p30/dokumen-360.png) · [Kelola kategori HP 360](qa-screenshot/p30/kategori-360.png)
+
+## Bilah Panduan pada dokumen pendek
+
+Halaman baca memakai `formHalaman` dari form CK agar tinggi area mengikuti workspace dan padding bawah diimbangi. Kolom baca di dalamnya ikut mengisi tinggi sisa. `BilahAksi` lalu menempel di dasar area, dengan lebar kolom baca tetap maksimum 720 px. Tes penjaga P14z tetap memakai toleransi 1 px.

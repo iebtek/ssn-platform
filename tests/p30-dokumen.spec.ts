@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
+import { ukurBilah } from "./p14z-bilah";
 
 const dokumen = "/head-office/dokumen/";
 const kelola = dokumen + "?kelola=kategori";
@@ -188,6 +189,8 @@ test("P30 · panduan pendek langsung siap dikonfirmasi", async ({ page }) => {
   expect(await bacaan.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
   await expect(page.getByRole("button", { name: "Saya paham" })).toBeEnabled();
   await expect(page.getByText("Anda sudah sampai akhir dokumen", { exact: true })).toBeVisible();
+  await ukurBilah(page.locator("[data-bilah-aksi]"));
+  await bukti(page, "baca-pendek");
 });
 
 test("P30 · alamat lama memakai hak akses Dokumen", async ({ browser }, info) => {

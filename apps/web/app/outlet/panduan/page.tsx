@@ -11,7 +11,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@ssn/ui/components/tool
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
-import { Status, TabelCK, judulHalaman } from "../../central-kitchen/_bersama/tabel";
+import { Status, TabelCK, formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { DaftarHRD, JudulBarisHRD } from "../../_hrd/daftar-hrd";
 import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { AksesKomunikasi, BacaSampaiAkhir, IsiDokumen, StatusKonfirmasi } from "../../_hrd/komunikasi-ui";
@@ -23,9 +23,9 @@ function Baca({ panduan, segarkan }: { panduan: Panduan; segarkan: () => void })
   const [akhir, aturAkhir] = useState(false), [sibuk, aturSibuk] = useState(false), [galat, aturGalat] = useState("");
   const [tercatat, aturTercatat] = useState(false);
   const router = useRouter();
-  return <section className="flex min-w-0 flex-col gap-4">
+  return <section className={formHalaman}>
     <KembaliInduk judul="Panduan" href="/outlet/panduan/" kembali={() => router.push("/outlet/panduan/")} />
-    <div className="mx-auto flex min-w-0 w-full max-w-[720px] flex-col gap-4">
+    <div className="mx-auto flex min-w-0 w-full max-w-[720px] flex-1 flex-col gap-4">
       <header className="space-y-2">
         <h1 className="text-2xl leading-tight font-bold sm:text-[28px]">{panduan.judul}</h1>
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
