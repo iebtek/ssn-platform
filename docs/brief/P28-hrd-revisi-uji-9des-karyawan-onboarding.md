@@ -18,3 +18,6 @@
 - Tes: SQL untuk butir 1, 2, 4; Playwright 360/1280/webkit-360 untuk alur Tolak, banner, kartu onboarding (varian a, b). Tes ramping: alur dan akses, bukan tampilan.
 - Bandingkan hasil dengan mockup; tangkapan layar masuk `docs/modul/hrd/qa-screenshot/p28/`.
 - `docs/modul/hrd/DEV-P28.md`, `QA-P28.md`. Commit, push cabang. PM yang menjalankan CI. Laporan maks 15 baris ke `/tmp/ssn-pantau/laporan-C1.txt`.
+
+## Catatan PM 9 Des (keputusan atas pertanyaan C#1)
+- Layar/RPC "tambah karyawan manual oleh HRD" belum ada di aplikasi dan **tidak dibangun di P28**. Onboarding terpasang di persetujuan Daftar karyawan baru dan di fungsi pembaruan karyawan lama; jalur tambah manual otomatis perlu memanggil `hrd.mulai_langkah_karyawan()` saat kelak dibuat (catat di backlog fitur itu).
