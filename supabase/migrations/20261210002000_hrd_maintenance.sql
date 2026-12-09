@@ -246,8 +246,13 @@ begin
         raise exception 'Isi tingkat, pelaksana, dan jatuh tempo.';
       end if;
       if data->>'nominal_manual' is not null then
-        nominal := (data->>'nominal_manual')::integer;
-        if nominal<0 or catatan is null then raise exception 'Nominal manual memerlukan catatan validasi.'; end if;
+        begin
+          nominal := (data->>'nominal_manual')::integer;
+        exception when invalid_text_representation or numeric_value_out_of_range then
+          raise exception 'Nominal tidak valid.';
+        end;
+        if nominal<0 then raise exception 'Nominal tidak valid.'; end if;
+        if catatan is null then raise exception 'Nominal manual memerlukan catatan validasi.'; end if;
       else
         select (a.tarif #>> array[tingkat,pelaksana])::integer into nominal from hrd.param_maintenance a;
         if nominal is null then raise exception 'Isi nominal manual dan catatan validasi.'; end if;

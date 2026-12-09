@@ -57,8 +57,10 @@ function Validasi({ r, aturan, selesai, kembali }: { r: Laporan; aturan: Aturan;
   const [catatan, setCatatan] = useState("");
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState("");
-  const nominalManual = manual.trim() ? parseNonNegativeNumber(manual) ?? -1 : null;
-  const nominal = tingkat && pelaksana ? nominalMaintenance(tingkat, pelaksana, aturan.tarif, nominalManual, catatan) : null;
+  const nominalManual = parseNonNegativeNumber(manual);
+  const nominalTidakValid = !!manual.trim() && (nominalManual === undefined || !Number.isInteger(nominalManual) || nominalManual > 2_147_483_647);
+  const nominal = tingkat && pelaksana && !nominalTidakValid
+    ? nominalMaintenance(tingkat, pelaksana, aturan.tarif, nominalManual ?? null, catatan) : null;
   const valid = validasi !== "Valid" || (nominal !== null && !!tanggal && /^\d\d:\d\d$/.test(jam));
 
   return <>
@@ -70,7 +72,7 @@ function Validasi({ r, aturan, selesai, kembali }: { r: Laporan; aturan: Aturan;
         try {
           await ubahMaintenance({ id: r.id, revisi: r.revisi, aksi: "validasi", validasi, tingkat, pelaksana,
             jatuh_tempo: validasi === "Valid" ? tanggal + "T" + jam + ":00+07:00" : null,
-            nominal_manual: nominalManual, catatan });
+            nominal_manual: nominalManual ?? null, catatan });
           selesai();
         } catch (error) { setGalat(error instanceof Error ? error.message : "Validasi belum disimpan."); }
         finally { setSibuk(false); }
@@ -102,8 +104,10 @@ function Validasi({ r, aturan, selesai, kembali }: { r: Laporan; aturan: Aturan;
           <p className="text-sm text-muted-foreground">Nominal tunjangan {nominal === null ? "—" : formatRupiah(nominal)}</p>
           <label className="grid gap-2">Nominal manual (Rp)
             <InputAngka value={manual} ubah={setManual} uang desimal={0} className={latarIsian}
+              aria-invalid={nominalTidakValid || undefined} aria-describedby={nominalTidakValid ? "galat-nominal-maintenance" : undefined}
               placeholder={tingkat === "Di luar kategori" ? "Wajib" : "Opsional"} disabled={sibuk} />
           </label>
+          {nominalTidakValid && <p id="galat-nominal-maintenance" role="alert" className="text-sm text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]">Nominal tidak valid.</p>}
         </>}
         <label className="grid gap-2">Catatan validasi
           <Textarea className={latarIsian} value={catatan} onChange={(e) => setCatatan(e.target.value)} maxLength={1000}

@@ -49,6 +49,12 @@ select pg_temp.sebagai('manager');
 select is(public.hrd_pemberitahuan()#>>'{pesan,0,judul}','Laporan kerusakan baru','Manager diberi tahu laporan baru');
 select throws_ok($$select pg_temp.ubah('{"aksi":"validasi","validasi":"Valid","tingkat":"Berat","pelaksana":"Vendor","jatuh_tempo":"2026-01-31T12:00:00Z","nominal_manual":1}')$$,
  'P0001','Nominal manual memerlukan catatan validasi.','manual harus beralasan');
+select throws_ok($$select pg_temp.ubah('{"aksi":"validasi","validasi":"Valid","tingkat":"Berat","pelaksana":"Vendor","jatuh_tempo":"2026-01-31T12:00:00Z","nominal_manual":-1,"catatan":"Uji nominal"}')$$,
+ 'P0001','Nominal tidak valid.','angka negatif ditolak walau catatan diisi');
+select throws_ok($$select pg_temp.ubah('{"aksi":"validasi","validasi":"Valid","tingkat":"Berat","pelaksana":"Vendor","jatuh_tempo":"2026-01-31T12:00:00Z","nominal_manual":"tidak terbaca","catatan":"Uji nominal"}')$$,
+ 'P0001','Nominal tidak valid.','teks angka yang rusak ditolak dengan pesan nominal');
+select throws_ok($$select pg_temp.ubah('{"aksi":"validasi","validasi":"Valid","tingkat":"Berat","pelaksana":"Vendor","jatuh_tempo":"2026-01-31T12:00:00Z","nominal_manual":2147483648,"catatan":"Uji nominal"}')$$,
+ 'P0001','Nominal tidak valid.','angka di luar kapasitas penyimpanan ditolak dengan pesan nominal');
 select lives_ok($$select pg_temp.ubah('{"aksi":"validasi","validasi":"Valid","tingkat":"Berat","pelaksana":"Vendor","jatuh_tempo":"2026-01-31T12:00:00Z"}')$$,
  'manager memvalidasi');
 select is(pg_temp.detail()->>'nominal','50000','tarif server');
