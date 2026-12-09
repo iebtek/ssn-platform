@@ -17,3 +17,9 @@
 - Katalog PostgreSQL menunjukkan enam fungsi API yang langsung atau lewat pembantu memanggil proyeksi memakai `security definer`. Pembantu `hrd.isi_riwayat` dan `hrd.proyeksi` tidak dapat dieksekusi langsung oleh `authenticated`. Tes memeriksa izin skema/fungsi dan batas unik `profil.undangan_id`.
 
 Hasil akhir revisi di jalur 3: **2.023 SQL lulus** setelah reset bersih, **9 tes browser lulus** di Chromium 360/1280 dan WebKit 360, serta typecheck, lint, unit, dan build lulus. Peninjau kedua tidak menemukan penghalang baru. CI dan Staging belum diuji.
+
+## CI 48227932716 percobaan 1
+
+Suite pada runner laptop mencapai batas global 45 menit. Ringkasan mencatat 13 gagal (2 Chromium 1280, 11 WebKit 360), 13 lulus saat retry, dan 65 belum sempat berjalan. Kegagalan akhir tersebar pada alur CK, terutama detail PO/Faktur dan bilah aksinya. Kasus pemulihan akun BUG-12 tidak tercantum sebagai kegagalan. Pada P4 WebKit, dua percobaan CI masing-masing menghabiskan 68 dan 33 detik sebelum gagal, sedangkan pengulangan lokal lulus dalam 13 detik. CI memulai tiga worker dengan load 1 menit 6,05 dan mencatat peringatan durasi serta penghentian pekerja Edge selama suite. Log tidak cukup untuk memastikan penyebab masing-masing timeout.
+
+Uji terarah pada versi `65583225` di jalur 3, satu worker tanpa retry, mengulang semua 13 kasus gagal pada profil asal. Hasilnya **2/2 Chromium 1280 dan 12/12 WebKit 360**, termasuk satu tes penjaga pemulihan akun. Kegagalan tidak muncul kembali, sehingga perubahan putaran ini hanya mencatat diagnosis. Lingkup suite, timeout, retry, dan isi asersi tetap sama. Hasil CI penuh masih perlu diverifikasi oleh pemantau setelah push.
