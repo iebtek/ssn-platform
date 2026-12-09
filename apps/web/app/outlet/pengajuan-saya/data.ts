@@ -1,4 +1,5 @@
 import { db } from "@ssn/db";
+import type { Database, Json } from "../../../../../packages/db/src/database.types.generated";
 import { labelJenisPengajuan, rincianPengajuan, type JenisPengajuan } from "../../../../../packages/domain/src/hrd/pengajuan";
 import { kecilkanFoto } from "../../central-kitchen/stok-terbuang/kompres-foto";
 
@@ -21,13 +22,12 @@ export type Konteks = {
 
 export const bucketPengajuan = "hrd-bukti-pengajuan";
 
-export async function rpcPengajuan<T>(nama: string, data: object = {}): Promise<T> {
-  const client = db();
-  const rpc = client.rpc as unknown as (nama: string, args: { data: object }) =>
-    PromiseLike<{ data: T; error: { code?: string; message: string } | null }>;
-  const hasil = await rpc.call(client, nama, { data });
+type RpcM2 = Extract<keyof Database["public"]["Functions"], `hrd_m2_${string}`>;
+
+export async function rpcPengajuan<T>(nama: Exclude<RpcM2, "hrd_m2_boleh_foto">, data: Json = {}): Promise<T> {
+  const hasil = await db().rpc(nama, { data });
   if (hasil.error) throw new Error(hasil.error.code === "P0001" ? hasil.error.message : "Permintaan belum berhasil. Coba lagi.");
-  return hasil.data;
+  return hasil.data as T;
 }
 
 export const daftarPengajuan = () => rpcPengajuan<Pengajuan[]>("hrd_m2_daftar");
