@@ -476,7 +476,7 @@ _gh_thread = None
 def cabang_agent(a):
     """Cabang yang benar-benar dibuka di worktree agent (agents.json bisa ketinggalan)."""
     wt = os.path.join(REPO, a.get("worktree", ""))
-    return sekali("cab:" + a["agent"], 30, lambda: sh("git", "-C", wt, "branch", "--show-current")) or a["cabang"]
+    return sekali("cab:" + a["agent"], 30, lambda: sh("git", "-C", wt, "branch", "--show-current")) or a.get("cabang", "")
 
 
 def lama_kerja(rid):
@@ -1334,7 +1334,9 @@ def kotak_ongoing(W, kini, papan, agen, brief, ok, prod, kerja, biasa):
         tahapan, ket, _, data = status_tugas(dict(t, kode=kode), agen, kerja, biasa, 44,
                                              ok=ok, prod=prod, bukti_push=sha)
         status = data["tahap"]
-        if status["Agent"][0] == "○" or (status["Agent"][0] == "⏸" and data["mulai"] is None and not sha):
+        ditugaskan = agent.get("agent") not in (None, "—")
+        if not ditugaskan and (status["Agent"][0] == "○" or
+                                (status["Agent"][0] == "⏸" and data["mulai"] is None and not sha)):
             continue
         giliran = data["giliran"] == "Owner"
         gagal = any(simbol == "✗" for simbol, _ in status.values()) or data["agent"] == "habis"
@@ -1430,14 +1432,27 @@ def tampil():
             daftar = json.load(f)
     except (OSError, ValueError):
         daftar = []
-    daftar = [a for a in daftar if isinstance(a, dict) and all(
-        isinstance(a.get(k), str) for k in ("agent", "brief", "cabang")
+    daftar = [a for a in daftar if isinstance(a, dict) and a.get("agent") and all(
+        isinstance(a.get(k, ""), str) for k in ("agent", "brief", "cabang")
     )] if isinstance(daftar, list) else []
     lebar_terminal = shutil.get_terminal_size((80, 24)).columns
     W = max(24, min(100, lebar_terminal - 1))
     garis = D + "─" * W + R
     kini = datetime.now(WIB)
     jam = f"{kini:%H:%M:%S}"
+    daftar_tugas = daftar_brief()
+    try:
+        with open(PAPAN) as f:
+            pj = json.load(f)
+    except (OSError, ValueError):
+        pj = {}
+    pj = pj if isinstance(pj, dict) else {}
+    dikenal = pantau_agent.kode_tugas_papan(pj)
+    dikenal.update((t["kode"].lower(), t["kode"]) for t in daftar_tugas)
+    for a in daftar:
+        if a.get("judul") != "Siaga":
+            a["cabang"] = cabang_agent(a)
+            a["brief"] = pantau_agent.kode_tugas_agent(a, dikenal)
     ps = proses_codex() if daftar else None
     log, riwayat = log_main(), ci_main()
     siaga = {a["agent"]: agent_siaga(a, log, riwayat, ps) for a in daftar}
@@ -1452,13 +1467,9 @@ def tampil():
         status_baru = sekali("status-p21h", JEDA, status_p21h) or {}
         daftar = [dict(a, tanya_pm=a.get("judul") != "Siaga" and status_baru.get(a["agent"]) == "TANYA") for a in daftar]
     agen = {}
-    daftar_tugas = daftar_brief()
     for a in daftar:
-        if siaga[a["agent"]][0] or (a.get("judul") == "Siaga" and not a["brief"]):
-            continue
-        cab = cabang_agent(a)
-        kode = re.sub(r"^codex/", "", cab)
-        agen[next((b["kode"] for b in daftar_tugas if b["kode"].lower() == kode.lower()), a["brief"])] = dict(a, cabang=cab)
+        if not siaga[a["agent"]][0] and (kode := a.get("brief")):
+            agen[kode] = a
     runners, kerja, antre, selesai = ci_laptop() or ([], {}, [], [])
     durasi_biasa = [x for x in (lama_kerja(r["databaseId"]) for r in selesai) if x and x > 120]
     biasa = sorted(durasi_biasa)[len(durasi_biasa) // 2] if durasi_biasa else 1800
@@ -1468,16 +1479,13 @@ def tampil():
     prod = tugas_prod()
     prod_tercatat = set(prod)
     aktif = {kode.lower() for kode in agen}
-    try:
-        with open(PAPAN) as f:
-            pj = json.load(f)
-    except (OSError, ValueError):
-        pj = {}
-    pj = pj if isinstance(pj, dict) else {}
     todo = {x["kode"].lower(): x for x in daftar_papan(pj, "todo")}
-    dikenal = {t["kode"].lower() for t in daftar_tugas}
+    calon_tambahan = {k: t for k, t in todo.items()}
+    for kode, a in agen.items():
+        calon_tambahan.setdefault(kode.lower(), dict(a, kode=kode))
+    ada_berkas = {t["kode"].lower() for t in daftar_tugas}
     daftar_tugas = daftar_tugas + [
-        dict(t, judul=teks_panel(t.get("judul")), path=None) for k, t in todo.items() if k not in dikenal
+        dict(t, judul=teks_panel(t.get("judul")), path=None) for k, t in calon_tambahan.items() if k not in ada_berkas
     ]
     blocked = {x["kode"].lower() for x in daftar_papan(pj, "blocked")}
     pemilik = {k.lower(): a for k, a in agen.items()}
@@ -1493,11 +1501,11 @@ def tampil():
         k, log, riwayat, prod[k], todo=k in todo, prod=k in prod_tercatat, blocked=k in blocked))}
     terbuka = [t for t in daftar_tugas if t["kode"].lower() not in ok]
     disetujui_aktif = [t for t in daftar_tugas if t["kode"].lower() in ok and t["kode"].lower() in aktif]
-    tugas = [t for t in disetujui_aktif + terbuka if t["kode"].lower() in (aktif - todo.keys()) | mulai_atau_aktif_lama
+    tugas = [t for t in disetujui_aktif + terbuka if t["kode"].lower() in aktif | mulai_atau_aktif_lama
              and prod.get(t["kode"].lower(), {}).get("dites") is not True][:3]
     n_todo = len(todo.keys() - mulai_atau_aktif_lama - ok - prod.keys() - blocked)
     n_blok = len(blocked - {k for k, rilis in prod.items() if rilis.get("otomatis")})
-    kode_terbuka = {t["kode"].lower(): t["kode"] for t in terbuka}
+    kode_per_agent = {a["agent"]: kode for kode, a in agen.items()}
     out = [B + "AGENTS" + R + " " * (W - 6 - len(jam)) + D + jam + R]
     out.append(pemisah)
     status_papan, keadaan_agent = {}, {}
@@ -1509,12 +1517,12 @@ def tampil():
         if a.get("tanya_pm") or otomatis or beda:
             k = dict(k, tanya_pm=a.get("tanya_pm"), siaga=otomatis, peringatan=beda)
         keadaan_agent[a["agent"]] = k
-        cab = cabang_agent(a).removeprefix("codex/").lower()
-        out.append(baris_agent(a["agent"], k, kode_terbuka.get(cab) if not otomatis else None, W))
+        cab = a.get("cabang", "").removeprefix("codex/").lower()
+        out.append(baris_agent(a["agent"], k, kode_per_agent.get(a["agent"]), W))
         if beda:
             out += bungkus_warna(f"{KUNING}⚠ {a['agent']} {beda}{R}", W)
         if k:
-            status_papan[a["agent"]] = dict(cabang=cab, status=status_agent(k)[1],
+            status_papan[a["agent"]] = dict(cabang=cab, brief=a.get("brief", ""), status=status_agent(k)[1],
                                            terakhir=k.get("terakhir"),
                                            mulai=waktu(k["mulai"]).timestamp() if k.get("mulai") else None)
     simpan_status_agent_papan(dict(waktu=time.time(), agents=status_papan, main=riwayat))
