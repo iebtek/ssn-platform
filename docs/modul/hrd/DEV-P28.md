@@ -23,3 +23,10 @@ Versi migrasi P28 adalah `20261209003000_hrd_pembaruan_onboarding.sql`, sesudah 
 ## Diagnosis WebKit
 
 Percobaan awal membekukan kolom Aksi Laporan Pembayaran memakai slot tabel CK. Dalam WebKit 360, klik Filter Metode dimulai di tombol tetapi berakhir di wadah bilah filter setelah gulir otomatis. Dropdown tidak terbuka. Build pembanding memakai kode Laporan Pembayaran sebelum P28 dan lulus. Implementasi akhir mempertahankan alur gulir kolom sebelumnya sambil memakai ikon `AksiBaris`. Skenario filter, pemilihan QRIS, dan buka PDF lulus dua kali di WebKit tanpa perubahan pada tes lama.
+
+## Revisi peninjau kedua
+
+- Saat pembaruan lama tidak memiliki bacaan onboarding untuk suatu langkah, langkah itu dihitung tuntas. Konfirmasi tetap diperlukan jika ada bacaan yang berlaku. Untuk pendaftar baru, bacaan kosong tetap menunggu penyiapan HRD.
+- Pembaruan lama dikecualikan dari status Lewat 5 hari. Label itu tetap berlaku bagi pendaftar baru. Ringkasan tidak memperingatkan bacaan kosong yang sudah dihitung tuntas.
+- `hrd_onboarding_saya` memberikan `judul_spk` untuk template tunggal yang aktif dan tayang. Judul langkah bacaan, jumlah dokumen, serta tautan bacaan berikutnya mengikuti RPC pada kedua varian.
+- Beranda memakai `KartuRingkasHariIni` dengan gradasi bersama dan opsi `selaluTerbuka`. Banner perubahan Menunggu memakai `PesanInduk` dengan gaya peringatan dan ikon jam, seukuran banner Ditolak.

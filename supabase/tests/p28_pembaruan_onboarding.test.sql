@@ -64,6 +64,30 @@ select results_eq(
   $$select generate_series(2,4)$$,'Pembaruan lama hanya membuat dua bacaan dan satu SPK');
 select is((select count(*)::int from hrd.onboarding_langkah where karyawan_id='p28-keluar'),0,'Karyawan keluar dilewati');
 
+-- Pembaruan lama melewati bacaan kosong. Jalur pendaftar tetap menunggu isi kategori.
+update hrd.dokumen set ikut_onboarding=false;
+select results_eq(
+  $$select langkah::int,tuntas,total from hrd.langkah_onboarding('p28-lama') where langkah in (2,3)$$,
+  $$values (2,true,0),(3,true,0)$$,'Bacaan kosong tuntas untuk pembaruan lama');
+select results_eq(
+  $$select l.langkah::int,l.tuntas,l.total from hrd.karyawan k cross join lateral hrd.langkah_onboarding(k.id) l
+    where k.akun_id=md5('p28-baru')::uuid and l.langkah in (2,3)$$,
+  $$values (2,false,0),(3,false,0)$$,'Pendaftar baru tetap menunggu bacaan kosong');
+update hrd.onboarding_langkah l set mulai=now()-interval '7 days'
+where l.karyawan_id='p28-lama' or exists (select from hrd.karyawan k where k.id=l.karyawan_id and k.akun_id=md5('p28-baru')::uuid);
+set local role authenticated;
+select pg_temp.login('hrd');
+select is((select k->>'yang_ditunggu' from jsonb_array_elements(hrd_ringkasan_onboarding('{}')->'berjalan') k
+  where k->>'id'='p28-lama'),'menunggu_karyawan','Pembaruan lama belum terlambat pada hari ketujuh');
+select is((select k->>'yang_ditunggu' from jsonb_array_elements(hrd_ringkasan_onboarding('{}')->'berjalan') k
+  where k->>'nama'='Karyawan Uji baru'),'lewat_5_hari','Pendaftar baru tetap memakai tenggat lima hari');
+reset role;
+update hrd.onboarding_langkah set mulai=now()-interval '15 days' where karyawan_id='p28-lama';
+set local role authenticated;
+select is((select k->>'yang_ditunggu' from jsonb_array_elements(hrd_ringkasan_onboarding('{}')->'berjalan') k
+  where k->>'id'='p28-lama'),'menunggu_karyawan','Pembaruan lama tidak diberi label terlambat');
+reset role;
+
 insert into hrd.pengajuan_data(id,pengaju_id,karyawan_id,outlet_id,jenis,data)
 values (md5('p28-perubahan')::uuid,md5('p28-crew')::uuid,'p28-lama','01','perubahan','{}');
 set local role authenticated;

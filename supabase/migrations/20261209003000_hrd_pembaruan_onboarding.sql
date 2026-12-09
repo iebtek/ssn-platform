@@ -51,6 +51,42 @@ begin
   ) p where p.jenis <> 'perubahan' or p.status in ('Menunggu','Ditolak'));
 end $$;
 
+create or replace function hrd.langkah_onboarding(karyawan text)
+returns table (langkah smallint, mulai timestamptz, selesai timestamptz, tuntas boolean, dibaca integer, total integer)
+language sql stable set search_path = '' as $$
+  with panduan as (
+    select kat.langkah, c.versi_id, c.dikonfirmasi
+    from hrd.panduan_karyawan(karyawan) d join hrd.kategori_dokumen kat on kat.id=d.kategori_id
+    left join hrd.dokumen_konfirmasi c on c.karyawan_id = karyawan and c.versi_id = d.versi_konfirmasi_id
+    where d.ikut_onboarding and kat.langkah is not null
+  ), bacaan as (
+    select panduan.langkah,
+      count(*)::integer as total, count(versi_id)::integer as dibaca, max(dikonfirmasi) as terakhir
+      from panduan group by 1
+  ), progres as (
+    select l.langkah, l.mulai, case
+      when l.langkah = 1 and nullif(btrim(k.nama_lengkap),'') is not null
+        and k.tempat_lahir is not null and k.tanggal_lahir is not null and nullif(btrim(k.alamat),'') is not null
+        and k.jenis_kelamin is not null and k.ukuran_seragam is not null
+        and nullif(btrim(r.nik),'') is not null then l.mulai
+      when l.langkah in (2,3) then case
+        when b.total = b.dibaca then b.terakhir
+        when b.total is null and not exists (
+          select from hrd.onboarding_langkah awal where awal.karyawan_id=l.karyawan_id and awal.langkah=1
+        ) then l.mulai
+      end
+      when l.langkah = 4 then s.ditandatangani
+      else l.selesai end as selesai, b.dibaca, b.total
+    from hrd.onboarding_langkah l join hrd.karyawan k on k.id = l.karyawan_id
+    left join hrd.karyawan_rahasia r on r.karyawan_id = l.karyawan_id
+    left join bacaan b on b.langkah = l.langkah
+    left join hrd.spk s on s.karyawan_id = l.karyawan_id
+    where l.karyawan_id = karyawan
+  )
+  select p.langkah,p.mulai,p.selesai,p.selesai is not null,case when p.langkah in (2,3) then coalesce(p.dibaca,0) end,
+    case when p.langkah in (2,3) then coalesce(p.total,0) end from progres p order by p.langkah
+$$;
+
 create or replace function public.hrd_onboarding_saya(data jsonb) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare karyawan text := hrd.karyawan_komunikasi();
@@ -59,6 +95,10 @@ begin
   return (
     select jsonb_build_object('id', k.id, 'nama', coalesce(nullif(k.nama_panggilan, ''), k.nama_lengkap),
       'outlet', o.nama, 'jabatan', k.jabatan,
+      'judul_spk', (select min(d.judul)
+        from hrd.dokumen d join hrd.kategori_dokumen kat on kat.id=d.kategori_id
+        where kat.template_spk and kat.aktif and not d.tidak_ada_di_drive and d.versi_tampil_id is not null
+        having count(*)=1),
       'langkah', (select jsonb_agg(to_jsonb(l) || jsonb_build_object(
         'nama_kategori',hrd.nama_kategori_onboarding(hrd.kelompok_karyawan(k.outlet_id),l.langkah),
         'bacaan_berikutnya', case when l.langkah in (2,3) then (
@@ -93,12 +133,13 @@ begin
   return (with berjalan as materialized (
     select k.id,k.nama_lengkap as nama,k.outlet_id,o.nama as outlet,
       p->>'kelompok' as kelompok,(p->>'mulai')::timestamptz as mulai,(p->>'jumlah')::int as jumlah,
-      case when now() > (p->>'mulai')::timestamptz + interval '5 days' then 'lewat_5_hari'
+      case when jsonb_array_length(p->'langkah') > 3
+        and now() > (p->>'mulai')::timestamptz + interval '5 days' then 'lewat_5_hari'
         when not exists (select from jsonb_array_elements(p->'langkah') l
                          where (l->>'langkah')::int <= 4 and not (l->>'tuntas')::boolean) then 'menunggu_hrd'
         else 'menunggu_karyawan' end as yang_ditunggu,
       exists (select from jsonb_array_elements(p->'langkah') l
-              where (l->>'langkah')::int = 3 and (l->>'total')::int = 0) as sop_kosong,
+              where (l->>'langkah')::int = 3 and (l->>'total')::int = 0 and not (l->>'tuntas')::boolean) as sop_kosong,
       jsonb_array_length(p->'langkah') as total,p->'langkah' as langkah
     from hrd.karyawan k join hrd.outlet o on o.id=k.outlet_id
     cross join lateral hrd.ringkasan_onboarding(k.id) progres(p)
@@ -111,7 +152,7 @@ begin
     'bacaan_kosong',coalesce((select jsonb_agg(to_jsonb(kosong) order by kelompok,langkah) from (
       select distinct b.kelompok,(l->>'langkah')::int as langkah,l->>'nama_kategori' as nama_kategori
       from berjalan b cross join lateral jsonb_array_elements(b.langkah) l
-      where (l->>'langkah')::int in (2,3) and (l->>'total')::int=0
+      where (l->>'langkah')::int in (2,3) and (l->>'total')::int=0 and not (l->>'tuntas')::boolean
     ) kosong),'[]')));
 end $$;
 

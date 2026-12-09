@@ -24,3 +24,12 @@ Tangkapan [P28](qa-screenshot/p28/) mencakup dialog penolakan, pendaftaran ditol
 ## Di luar uji lokal
 
 Login Google sungguhan, iPhone fisik, dan data Staging belum diuji. Aturan absen M4 dan form tambah manual di luar lingkup keputusan P28.
+
+## Revisi peninjau kedua
+
+- SQL pada basis data kosong lulus 24/24 untuk P28 dan 2.023/2.023 untuk seluruh regresi. Tes memastikan dua bacaan kosong tuntas hanya pada pembaruan lama, pendaftar baru tetap memakai tenggat lima hari, dan pembaruan lama tetap berstatus menunggu karyawan setelah 7 maupun 15 hari.
+- Typecheck, lint, unit, dan build statis lulus. P28, P15b, serta P22 lulus 18/18 di Chromium 360, Chromium 1280, dan WebKit 360. Cek browser membuktikan nama SOP dan judul SPK dari fixture RPC tampil di kartu, serta status perubahan tetap terlihat sesuai hasil pemeriksaan.
+- Tangkapan banding terhadap halaman contoh kartu tanpa tab. Gradasi, jumlah, persen, bilah, dan legenda memakai komponen bersama. Onboarding tetap menampilkan daftar langkah, tanpa tombol lipat.
+  - Karyawan baru [360 px](qa-screenshot/p28/banding-onboarding-baru-360.png) · [1280 px](qa-screenshot/p28/banding-onboarding-baru-1280.png)
+  - Pembaruan lama [360 px](qa-screenshot/p28/banding-onboarding-lama-360.png) · [1280 px](qa-screenshot/p28/banding-onboarding-lama-1280.png)
+  - Banner Menunggu [360 px](qa-screenshot/p28/banner-menunggu-360.png) · [1280 px](qa-screenshot/p28/banner-menunggu-1280.png)

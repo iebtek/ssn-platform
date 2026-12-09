@@ -108,19 +108,22 @@ test("P28 · banner perubahan dan progres onboarding baru/lama", async ({ page }
   let lama = false;
   let tuntas = false;
   await page.route("**/rest/v1/rpc/hrd_onboarding_saya", (r) => r.fulfill({
-    json: { nama: karyawan.nama_lengkap, outlet: karyawan.outlet, jabatan: karyawan.jabatan,
+    json: { nama: karyawan.nama_lengkap, outlet: karyawan.outlet, jabatan: karyawan.jabatan, judul_spk: "Perjanjian Kerja Contoh",
       langkah: (lama ? [2, 3, 4] : [1, 2, 3, 4, 5, 6, 7]).map((langkah) => {
         const selesai = langkah <= 2 || (langkah <= 4 && tuntas);
         return { langkah, mulai: waktu, tuntas: selesai, selesai: selesai ? waktu : null,
           total: langkah === 3 ? 4 : null, dibaca: langkah === 3 ? 2 : null,
-          nama_kategori: langkah === 3 ? "SOP Outlet" : null,
+          nama_kategori: langkah === 3 ? (lama ? "SOP Shift Pagi" : "SOP Outlet") : null,
           bacaan_berikutnya: langkah === 3 && !selesai ? { id: "sop-uji", judul: "Tutup toko" } : null };
       }) },
   }));
   await page.goto("/outlet/");
   const kartu = page.getByRole("region", { name: "Progres onboarding" });
   await expect(page.getByRole("heading", { name: "Selamat bergabung, Karyawan Contoh" })).toBeVisible();
-  await expect(kartu.getByText("2 dari 4 langkah Anda selesai")).toBeVisible();
+  await expect(kartu.getByText("/ 4 langkah", { exact: true })).toBeVisible();
+  await expect(kartu.getByRole("img", { name: "2 selesai, 2 belum selesai" })).toBeVisible();
+  await expect(kartu).toHaveClass(/from-primary/);
+  await expect(kartu.getByRole("button", { name: /Buka atau tutup/ })).toHaveCount(0);
   await expect(kartu.getByText("Diurus HRD (info saja)")).toBeVisible();
   await expect(kartu.getByRole("link", { name: /Baca SOP Outlet/ })).toHaveAttribute("href", "/outlet/panduan/?id=sop-uji");
   await expect(kartu.getByRole("link", { name: /^Tanda tangan SPK/ })).toHaveAttribute("href", "/outlet/spk/");
@@ -133,9 +136,11 @@ test("P28 · banner perubahan dan progres onboarding baru/lama", async ({ page }
   lama = true;
   tuntas = false;
   await page.reload();
-  await expect(kartu.getByText("1 dari 3 tugas selesai")).toBeVisible();
+  await expect(kartu.getByText("/ 3 tugas", { exact: true })).toBeVisible();
+  await expect(kartu.getByRole("img", { name: "1 selesai, 2 belum selesai" })).toBeVisible();
+  await expect(kartu.getByRole("link", { name: /Baca SOP Shift Pagi/ })).toBeVisible();
   await expect(kartu.getByText("Diurus HRD (info saja)")).toHaveCount(0);
-  await expect(kartu.getByRole("link", { name: /Tanda tangan SPK versi 1/ })).toBeVisible();
+  await expect(kartu.getByRole("link", { name: /Tanda tangan SPK · Perjanjian Kerja Contoh/ })).toBeVisible();
   await bukti(page, info, "onboarding-lama");
   tuntas = true;
   const selesai = page.waitForResponse((r) => r.url().endsWith("/rpc/hrd_onboarding_saya") && r.ok());

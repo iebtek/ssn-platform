@@ -46,7 +46,7 @@ export const detailOnboarding = (id: string) => komunikasi<DetailOnboarding | nu
 export const perluPengganti = (outlet_id?: string) => komunikasi<PerluPengganti[]>("hrd_perlu_pengganti", { outlet_id });
 
 
-export type OnboardingSaya = { nama: string; outlet: string; jabatan: string; langkah: Langkah[] };
+export type OnboardingSaya = { nama: string; outlet: string; jabatan: string; judul_spk?: string | null; langkah: Langkah[] };
 export const onboardingSaya = () => komunikasi<OnboardingSaya | null>("hrd_onboarding_saya");
 
 export function catatanBacaan(kosong: NonNullable<RingkasanOnboarding["bacaan_kosong"]>[number]) {

@@ -38,10 +38,10 @@ function DataDiriCrew() {
       <h1 className="text-2xl font-semibold tracking-tight">Data diri</h1>
       <p className="text-sm text-muted-foreground">ID {data.id} · {data.jabatan} · {lokasi}{data.tanggal_tercatat ? " · bergabung " + formatTanggal(data.tanggal_tercatat) : ""}</p>
     </header>
-    {status?.status === "Menunggu" && <div role="status" className="rounded-lg bg-warning p-3 text-sm text-warning-foreground">
+    {status?.status === "Menunggu" && <PesanInduk menunggu><div className="space-y-1">
       <p>Pengajuan perubahan · <Status nilai="Menunggu" /></p>
       <p>HRD sedang memeriksa perubahan data Anda.</p>
-    </div>}
+    </div></PesanInduk>}
     {status?.status === "Ditolak" && <PesanInduk gagal><div className="space-y-1">
       <p>Pengajuan perubahan · <Status nilai="Ditolak" /></p>
       <p>Alasan: {status.catatan}</p>
