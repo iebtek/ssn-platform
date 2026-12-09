@@ -13,7 +13,7 @@ Uji memakai basis data lokal jalur 1 dan fixture fiktif. Mockup bagian 1–5 dib
 ## Hasil lokal
 
 - Typecheck, lint, unit, dan build ekspor statis Webpack lulus. Unit mencakup 331 tes domain dan 10 tes web. Dua tes domain dilewati sesuai setelan suite.
-- Database kosong memuat migrasi berurutan. Seluruh SQL lulus, 2.018 pemeriksaan dari 49 berkas.
+- Database kosong memuat migrasi berurutan sampai `20261209003000_hrd_pembaruan_onboarding.sql` tanpa migrasi BUG-12 dan P29. Tes SQL P28 lulus 19/19. Seluruh SQL lulus, 2.018 pemeriksaan dari 49 berkas.
 - Build akhir lulus 9/9 skenario P28 di Chromium 360, Chromium 1280, dan WebKit 360. Cek Lihat bukti juga membuka foto fiktif di dalam dialog.
 - Putaran regresi HRD dan Finance sempat menghasilkan 26/27. Satu skenario WebKit 360 berhenti di pilihan QRIS. Skenario itu lulus pada pembanding sebelum perubahan Laporan Pembayaran. Setelah kolom Aksi kembali mengikuti gulir tabel, skenario yang sama lulus dua kali di WebKit dan sekali di tiap proyek Chromium dengan asersi dan klik asli. Cek ikon dan foto P28 juga lulus ulang di tiga proyek.
 

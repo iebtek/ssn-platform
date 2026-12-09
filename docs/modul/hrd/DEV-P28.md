@@ -11,6 +11,8 @@
 - `public.hrd_mulai_pembaruan_lama()` hanya untuk Owner dan HRD, menghasilkan jumlah karyawan yang baru diberi tugas. Fungsi mengisi langkah 2–4 untuk karyawan aktif tanpa langkah, aman dijalankan ulang. Migrasi tidak memanggil fungsi ini. PM menjalankannya saat rilis HRD.
 - `hrd_onboarding_saya` menyertakan nama kategori dan bacaan berikutnya yang belum dikonfirmasi. Beranda menampilkan kelompok karyawan dan kelompok informasi HRD untuk pendaftar baru, serta tiga tugas untuk pembaruan lama. Kartu hilang setelah tugas milik karyawan tuntas. Daftar dan detail HRD menghitung progres sesuai jumlah langkah sebenarnya.
 
+Versi migrasi P28 adalah `20261209003000_hrd_pembaruan_onboarding.sql`, sesudah nomor P29 dan terpisah dari BUG-12. Isi SQL tetap sama. Fungsi kategori dan bacaan memakai skema P24 yang sudah ada di dasar cabang. Fungsi akses dan onboarding memakai migrasi HRD yang juga sudah ada di dasar cabang.
+
 ## Acuan CK
 
 - Daftar langkah mengambil pola `ProgresNota` di Faktur Pembelian serta pola status selesai pada detail Onboarding. Owner menyetujui langkah selalu terbuka di Beranda (2 B). Pengecualian dicatat di hub.
