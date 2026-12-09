@@ -45,3 +45,7 @@ Dua alur yang gagal di CI, P7k dan P9t, lulus 4/4 pada WebKit 360 lokal sebelum 
 Pembanding daftar Faktur tanpa kolom terlindungi berada di 1,304–1,481 ms. Rencana sesudah menunjukkan cek izin sebagai `InitPlan`. Perbaikan Bahan Baku mengurangi data jaringan yang diminta dari satu halaman saldo menjadi paling banyak satu saldo, dan mengambil harga satuan hanya untuk bahan yang diedit.
 
 Regresi sesudah perbaikan lanjutan lulus 15/15 di Chromium 360, Chromium 1280, dan WebKit 360. Cakupan meliputi P7k, P9t, P14x, akses harga dan nama lama P3. P7k juga memeriksa batas pembacaan harga satuan dan saldo pada permintaan jaringan. Typecheck, lint, unit, ekspor statis, serta seluruh SQL dari database kosong (2.059/2.059) lulus. Supabase jalur 1 dimatikan. Hasil CI penuh setelah push belum teruji.
+
+## Verifikasi ulang CI 48305171977
+
+P14z2 peraga Batal, dua skenario P9z, Satuan Bahan, dan P7k lulus sesuai cakupan per proyek, total 15/15 di Chromium 360, Chromium 1280, dan WebKit 360. Pengulangan terarah P11g Acuan Packing dan P11l Inventory lulus 2/2 di WebKit 360. Typecheck, lint, unit, serta build statis lulus. Supabase jalur 1 dimatikan. Suite penuh setelah push masih menunggu CI otomatis.

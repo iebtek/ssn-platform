@@ -20,3 +20,9 @@ Suite laptop selesai dalam 44,2 menit dengan 1.235 lulus, dua lulus saat retry, 
 
 - Form Bahan Baku sebelumnya menunggu katalog harga satuan dan saldo semua bahan. Sekarang buat bahan hanya meminta izin harga, sedangkan ubah bahan meminta satuan dan harga modal untuk ID yang dibuka. Cache dibedakan per ID, dengan hak akses dan pesan galat tetap diperiksa. P7k membuktikan kedua permintaan edit memakai ID yang sama dan mempertahankan cek kategori.
 - Daftar Faktur mengeksekusi cek izin berulang pada total, ringkasan, dan selisih. Migrasi `20261209003200_ck_daftar_faktur_izin_sekali.sql` memakai subkueri tanpa korelasi, mengikuti perbaikan katalog. Daftar peran yang melihat total dan rincian cek harga tetap sama.
+
+## Tindak lanjut CI 48305171977
+
+Delapan kegagalan Chromium (empat skenario pada dua proyek) menunggu respons saldo yang memang tidak dikirim saat form Bahan Baku baru dibuka. Optimasi sebelumnya menghapus pembacaan itu untuk pembuatan dan mempertahankannya untuk edit. Helper `tungguFormBahan` sekarang membedakan kedua jalur. Buat menunggu nama bahan tampil. Ubah tetap mewajibkan respons saldo berhasil dan memastikan permintaan dibatasi ke satu bahan. Pemeriksaan bisnis pada skenario P14z2, P9z, dan Satuan Bahan tetap berlaku.
+
+Run memakai dua worker pada load awal 13,94 untuk 8 CPU. Keenam belas percobaan Chromium yang menunggu respons tersebut masing-masing memakai sekitar 120 detik. Ini sekitar 32 menit kerja worker, bukan 32 menit tambahan durasi dinding. Run mencapai batas 45 menit dengan 233 skenario belum berjalan. P11g Acuan Packing dan P11l Inventory lulus saat retry di CI dan diperiksa terpisah di WebKit lokal. Profil, retry, dan batas suite tetap.

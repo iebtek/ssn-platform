@@ -387,7 +387,7 @@ test("P14z2 · setelah simpan dan simpan ulang, Lihat Faktur membuka dokumen yan
 });
 
 test("P14z2 · peraga Batal menjelaskan kapan membuang perubahan", async ({ page }, info) => {
-  await tungguFormBahan(page, () => page.goto("/central-kitchen/bahan-baku/?buat=1"));
+  await tungguFormBahan(page, "buat", () => page.goto("/central-kitchen/bahan-baku/?buat=1"));
   await expect(page.getByLabel("Nama bahan", { exact: true })).toBeEditable();
   await page.goto("/gaya/");
   const contoh = page.getByRole("region", { name: "Tombol bawah" });
