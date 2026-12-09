@@ -19,12 +19,33 @@ test("P37 Wallet memakai kategori induk dan mencocokkan kiriman putus tanpa POST
   try {
     mock.skenario.push("tersimpan-putus");
     await expect(kerjakanWallet(tugas,mock.alamat,kuota,jaringan)).resolves.toMatchObject({ hasil:"ulang",cocokkan:true });
-    const ulang = { ...tugas,bayar:{ ...bayar,cocokkan:true,boleh_post:false } };
+    const ulang = { ...tugas,bayar:{ ...bayar,cocokkan:true } };
     await expect(kerjakanWallet(ulang,mock.alamat,kuota,jaringan)).resolves.toMatchObject({ hasil:"tercatat",id_wallet:"record-1" });
     expect(mock.records).toHaveLength(1);
     expect(mock.kiriman).toHaveLength(1);
     expect(mock.kiriman[0][0]).toMatchObject({ accountId:"contoh-b",categoryId:"induk-uji",amount:{ currencyCode:"IDR",value:-40000 } });
     expect(mock.jejak.every((r: { jalur: string }) => r.jalur === "records")).toBe(true);
+  } finally { await mock.tutup(); }
+});
+
+test("P37 Wallet pulih setelah POST timeout tanpa menyimpan",async ({},info) => {
+  test.skip(info.project.name !== "chromium-360","uji HTTP cukup sekali");
+  const mock = await walletTiruan();
+  const jaringan: typeof fetch = async (input,init) => String(input).includes("/categories?")
+    ? Response.json({ categories:[induk] }) : fetch(input,init);
+  try {
+    mock.skenario.push("tunggu");
+    await expect(kerjakanWallet(tugas,mock.alamat,kuota,jaringan,500)).resolves.toMatchObject({ hasil:"ulang",cocokkan:true });
+    expect(mock.kiriman).toHaveLength(1);
+    expect(mock.records).toHaveLength(0);
+    const ulang = { ...tugas,bayar:{ ...bayar,cocokkan:true } };
+    mock.galatPencocokan(500);
+    await expect(kerjakanWallet(ulang,mock.alamat,kuota,jaringan)).resolves.toMatchObject({ hasil:"gagal",kode:"tidak_pasti",cocokkan:true });
+    expect(mock.kiriman).toHaveLength(1);
+    mock.galatPencocokan(undefined);
+    await expect(kerjakanWallet(ulang,mock.alamat,kuota,jaringan)).resolves.toMatchObject({ hasil:"tercatat",id_wallet:"record-1" });
+    expect(mock.jejak.map(({ metode }) => metode)).toEqual(["POST","GET","GET","POST"]);
+    expect(mock.records).toHaveLength(1);
   } finally { await mock.tutup(); }
 });
 

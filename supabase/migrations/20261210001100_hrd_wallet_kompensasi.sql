@@ -110,7 +110,7 @@ begin
   return jsonb_build_object('klaim',k,'generasi',w.generasi,'token',token_wallet,'bayar',jsonb_build_object(
     'kompensasi',true,'akun',rincian.akun,'metode','transfer','kategori',null,'kategori_ambigu',false,
     'total',rincian.nominal,'waktu',rincian.ditransfer,'catatan','Kompensasi HRD · '||rincian.nomor,
-    'cocokkan',q.perlu_cocok,'boleh_post',not q.perlu_cocok));
+    'cocokkan',q.perlu_cocok,'boleh_post',q.upaya<4));
 end $$;
 
 create function public.hrd_m2_wallet_selesai(data jsonb) returns void
