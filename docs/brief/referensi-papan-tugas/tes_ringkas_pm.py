@@ -3,7 +3,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import ringkas_pm as ringkas
 
@@ -63,7 +63,12 @@ class CekPMTest(unittest.TestCase):
             asli = {f: (path / f).read_bytes() for f in ("agents.json", "laporan-C2.txt")}
             aktif = dict(headBranch="main", status="in_progress", conclusion="", databaseId=22, attempt=1)
             selesai = dict(aktif, headBranch="codex/uji2", status="completed", conclusion="success")
-            with patch.multiple(pantau, PROGRES=path, DAFTAR=path / "agents.json"), \
+            panel = Mock()
+            panel.proses_codex.return_value = ""
+            panel.keadaan_tercatat.return_value = {"proses_hidup": False}
+            panel.status_agent.return_value = ("○ Stopped", "berhenti", None)
+            with patch.object(ringkas, "muat_panel", return_value=panel), \
+                    patch.multiple(pantau, PROGRES=path, DAFTAR=path / "agents.json"), \
                     patch.object(pantau, "proses", return_value=""), \
                     patch.object(pantau, "status_agent", side_effect=lambda a, _: (
                         ("BEKERJA", "TANYA", "SELESAI")[int(a["agent"][-1]) - 1], None)), \
@@ -75,6 +80,7 @@ class CekPMTest(unittest.TestCase):
                 self.assertEqual((pertama[-1], ulang[-1]), ("BERUBAH", "TETAP"))
                 self.assertLessEqual(len(ulang), 10)
                 self.assertIn("TANYA · origin aaaaaaaaaaaa · laporan baru", ulang[1])
+                self.assertIn("○ Stopped", ulang[2])
                 self.assertIn("main in_progress #22/1", ulang[3])
                 self.assertIn("CI terakhir · codex/uji2 success", "\n".join(ulang))
                 origin.return_value = {"codex/uji2": "b" * 12}
