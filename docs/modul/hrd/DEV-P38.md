@@ -8,11 +8,15 @@ Batas tiba mengikuti urutan kedatangan yang dijadwalkan, bukan urutan daftar out
 
 Menu memakai dua TabelCK, mengikuti daftar kategori Dokumen dan aksi baris CK. Hari yang terisi menjadi rute aktif. Pemilik dapat menambah hari kosong dan menghapus hari tanpa ketergantungan. Pengecualian harian memakai satu baris per tanggal. Tambah rute pada hari kosong membutuhkan batas jam. Titik dan radius disimpan di tabel dengan akses terbatas. Nilai awal titik adalah simulasi dan perlu diganti sebelum uji lapangan.
 
+Dialog Atur rute memakai Base UI seperti Pembayaran Supplier agar kalender CK tetap dapat diklik di HP dan laptop.
+
 ## 3. CheckPoint
 
 Rute hari ini, form foto/GPS, dan bilah aksi memakai komponen aplikasi. Server menyimpan jam penerimaan dan memeriksa jarak, alasan lokasi, keterlambatan, serta umur catatan. Jam perangkat disimpan terpisah untuk catatan offline. UUID pengiriman dan kunci tanggal/jenis/tujuan mencegah duplikasi. Kedatangan offline diurutkan ulang menurut waktu kejadian. Foto dikompres di perangkat dan dibuka melalui akses Storage yang dibatasi per peran.
 
 Antrean foto dan isian disimpan per akun di IndexedDB. Pengiriman otomatis berjalan saat halaman terbuka kembali atau perangkat tersambung saat halaman aktif. Penggunaan offline dimulai dari halaman yang sudah memuat rute. Pengiriman saat aplikasi ditutup dan membuka halaman dari awal tanpa jaringan belum dicakup.
+
+Uji WebKit menemukan IndexedDB menolak Blob hasil kamera. Antrean menyimpan byte JPEG dan membentuk lagi Blob saat dibaca. Antrean yang sudah tersimpan sebagai Blob tetap bisa dibaca.
 
 ### Tindak lanjut peninjau kedua
 
@@ -30,7 +34,13 @@ Peninjau kedua menemukan risiko perubahan hilang saat sesi disegarkan, perubahan
 
 Daftar menggunakan TabelCK dan pola filter Broadcast. Faktur beku di kiri, Status di kolom kedua dan tindakan di kanan. Barang menampilkan dua nama dan membuka daftar lengkap lewat “+N lainnya”. Dialog laporan mengikuti pola popup CK dan memakai kompresi serta GPS CheckPoint. GPS disimpan tanpa penilaian radius. Koreksi Owner/Manager disimpan terpisah dari hasil laporan. Pembatalan manual masih dapat dikoreksi selama Faktur aktif.
 
-Folder berisi komponen layar, menunggu rute dan akses workspace P35.
+Empat halaman Logistik memakai rute resmi dan penjaga akses P35. Owner/Manager bisa melihat CheckPoint hari ini. Form pencatatan hanya tersedia untuk Logistik.
+
+## 6. Laporan CheckPoint
+
+Laporan terdiri dari daftar berfilter dan dua tab kartu ringkasan sesuai pola Faktur P35. Tab Perlu dicek mengikuti bulan filter. Tab Telat bulan ini tetap memakai bulan WIB berjalan. Daftar menempatkan Status di kolom kedua. Pilihan banyak P35 hanya mengaktifkan baris Perlu dicek. Setujui/Tolak tersedia di baris dan bilah pilihan. Satu alasan Tolak berlaku pada seluruh pilihan, dalam satu transaksi.
+
+Owner dan Manager bisa membuka detail, melihat waktu server serta waktu HP offline, membuka foto privat melalui tautan 60 detik, dan mengoreksi dengan alasan. Sampling Barang lengkap hanya untuk Owner pada kedatangan. Pilihan Ya/Tidak membedakan hasil eksplisit dari Belum dicek. Riwayat koreksi dan sampling disimpan terpisah. Tanggal membuka detail pada baris yang kedua aksi kanannya dipakai untuk Tolak/Setujui, mengikuti mockup. Baris lain memakai ikon Lihat.
 
 ## 7. Hapus Request jemput barang
 
@@ -40,12 +50,10 @@ Grup Inventory dan satu-satunya tautan lama di Head Office dihapus. Hak workspac
 
 Cron harian memilih sampai 500 objek privat berumur 60 hari, termasuk unggahan tanpa catatan. Edge Function `logistik-retensi` menghapus lewat [Storage API](https://supabase.com/docs/guides/storage/management/delete-objects). Catatan pengiriman tetap tersimpan. Berkas yang berumur lebih dari 72 jam tidak dapat ditautkan ke catatan baru, agar retensi tidak balapan dengan pelaporan. Kegagalan penghapusan tidak menandai berkas sebagai terhapus dan daftar diperiksa lagi pada jadwal berikutnya.
 
-Aktivasi oleh PM setelah digabung mengikuti pola cron Dokumen. Pasang fungsi Edge dengan `--no-verify-jwt`, isi `LOGISTIK_CRON_SECRET` di Edge, lalu isi `logistik_cron_secret` yang sama dan `logistik_project_url` di Vault. Tanpa konfigurasi, cron tidak mengirim permintaan. Workflow deploy berada di luar wilayah P38 dan belum diubah. Pemberitahuan ke Purchasing menunggu P35 masuk main.
+Aktivasi oleh PM setelah digabung mengikuti pola cron Dokumen. Pasang fungsi Edge dengan `--no-verify-jwt`, isi `LOGISTIK_CRON_SECRET` di Edge, lalu isi `logistik_cron_secret` yang sama dan `logistik_project_url` di Vault. Tanpa konfigurasi, cron tidak mengirim permintaan. Workflow deploy berada di luar wilayah P38 dan belum diubah. Laporan Tidak bisa diambil memanggil fungsi internal P35 dari RPC SECURITY DEFINER. Pesan hanya dibuat untuk akun pembuat Faktur, menunjuk langsung ke Faktur, dan ikut dibatalkan bila transaksi laporan gagal.
 
 ## Sisa untuk PM
 
-- P35 belum masuk main. Setelah PM memberi aba-aba, sambungkan halaman CheckPoint, Atur rute, dan Ambil barang, teruskan pemberitahuan ke pembuat Faktur melalui lonceng, lalu kerjakan Laporan CheckPoint dan centang massal terakhir.
-- Alur dan bukti visual 360/1280 untuk layar Logistik, termasuk kartu Laporan CheckPoint terbuka, menyusul setelah halaman P35 tersedia.
 - Pasang dan uji jadwal penghapusan pada lingkungan target sesuai wewenang PM.
 
 ## Perlu keputusan Owner

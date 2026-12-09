@@ -6,19 +6,19 @@ Tes `packages/domain/src/logistik.test.ts` mencakup urutan kedatangan, batas jam
 
 ## 2. Atur rute
 
-14 cek SQL lokal lulus. Cakupan Selasa/Jumat, rute mandiri, Diganti, tambah outlet tanpa mengganti jam, serta akses Owner/Manager dan penolakan Inventory/Logistik. Typecheck lulus. Browser dan tangkapan menunggu rute serta penjaga menu P35.
+14 cek SQL lokal lulus. Cakupan Selasa/Jumat, rute mandiri, Diganti, tambah outlet tanpa mengganti jam, serta akses Owner/Manager dan penolakan Inventory/Logistik. Typecheck lulus. Layar Atur rute juga diuji dengan menambah pengecualian Diganti melalui form.
 
 ## 3. CheckPoint
 
-20 cek SQL lokal lulus, mencakup peran, foto wajib, GPS bermasalah, penyebab telat, kedatangan offline yang menggeser urutan, catatan tanpa keterangan di luar jadwal, batas 72 jam, pengiriman berulang, dan persetujuan atomik. Pengujian kamera/GPS HP asli dan pengiriman dari ponsel offline belum dilakukan. Browser dan tangkapan menunggu rute P35.
+20 cek SQL lokal lulus, mencakup peran, foto wajib, GPS bermasalah, penyebab telat, kedatangan offline yang menggeser urutan, catatan tanpa keterangan di luar jadwal, batas 72 jam, pengiriman berulang, dan persetujuan atomik. Pengujian kamera/GPS HP asli dan pengiriman dari ponsel offline belum dilakukan. Alur browser memakai kamera dan GPS simulasi serta koneksi offline Playwright.
 
-Tindak lanjut peninjau kedua menambah cek SQL untuk pengecualian yang dibuat setelah CheckPoint tercatat. Kasus koneksi kembali di tengah pengiriman dan pemilihan dua foto cepat masih perlu tes browser setelah halaman tersedia.
+Tindak lanjut peninjau kedua menambah cek SQL untuk pengecualian yang dibuat setelah CheckPoint tercatat. Pengiriman ulang setelah offline diuji di browser. Koneksi kembali tepat saat pengiriman sebelumnya masih aktif dan pemilihan dua foto cepat belum diuji khusus.
 
 ## 4. Pengambilan dari Faktur
 
 16 cek SQL lulus untuk hari rute, alamat wajib, penolakan peran, rollback transaksi, mempertahankan draf dari payload lama, Final, konfirmasi pembuat, dan penerimaan otomatis.
 
-Tes `p38-pengambilan-faktur.spec.ts` membuka PO, membuat dan memfinalkan Faktur dari Draf, memeriksa pengambilan, melaporkan Tidak bisa diambil dan mengonfirmasi sebagai Purchasing pembuat. Logistik memakai RPC lokal dengan peran Logistik sampai halaman Ambil barang dari P35 tersedia. Langkah Faktur, pembatalan perubahan draf, dan konfirmasi memakai layar aplikasi. Nota memakai mode contoh.
+Tes `p38-pengambilan-faktur.spec.ts` membuka PO, membuat dan memfinalkan Faktur dari Draf, memeriksa pengambilan, melaporkan Tidak bisa diambil dan mengonfirmasi sebagai Purchasing pembuat. Logistik mengirim laporan dari halaman Ambil barang memakai bukti foto. Purchasing memilih pemberitahuan dari lonceng, masuk ke Faktur yang tepat, membuka bukti, lalu memilih Terima. Nota memakai mode contoh.
 
 Tes P38 lulus di Chromium 360/1280 dan WebKit 360. Typecheck, lint, unit, dan build lulus. Tes menolak tanggal di luar rute dan alamat kosong, memeriksa isian tetap utuh ketika pemuatan jadwal ditahan selama penyegaran sesi, dan memastikan aksi konfirmasi hilang sebelum data terbaru tiba. Regresi `p4-pembelian`, `alur-pembelian`, dan `p14z3-satuan-faktur` lulus di Chromium 360/1280 dengan 12 tes. Dua skenario peran P14a lulus di Chromium 360/1280 dan WebKit 360 dengan 6 tes.
 
@@ -30,7 +30,11 @@ Tes P38 lulus di Chromium 360/1280 dan WebKit 360. Typecheck, lint, unit, dan bu
 
 ## 5. Ambil barang
 
-19 cek SQL lulus untuk daftar per peran, Draf tersembunyi, status lewat tanggal, konfirmasi beda tanggal, bukti foto/lokasi, koreksi, dan konfirmasi Purchasing. Browser dan tangkapan menunggu halaman P35.
+19 cek SQL lulus untuk daftar per peran, Draf tersembunyi, status lewat tanggal, konfirmasi beda tanggal, bukti foto/lokasi, koreksi, dan konfirmasi Purchasing. Alur browser memeriksa tabel HP, aksi Tidak bisa diambil, bukti foto privat, dan konfirmasi pembuat Faktur melalui lonceng.
+
+## 6. Laporan CheckPoint
+
+Tes mencatat Berangkat dan Tiba, termasuk satu Tiba offline yang terkirim sekali saat tersambung kembali. Pemeriksaan mencakup penolakan dengan alasan, persetujuan dua baris, centang yang nonaktif setelah diputuskan, detail foto dan jam HP, serta koreksi dan sampling Tidak. Tes SQL menolak akses Logistik ke laporan, sampling Manager, dan koreksi tanpa alasan.
 
 ## 7. Hapus Request jemput barang
 
@@ -38,11 +42,35 @@ Chromium 360 dan 1280 menjalankan `area.spec.ts` dan `gaya.spec.ts` dengan 18 lu
 
 ## 8. Retensi foto
 
-Lima cek SQL lulus untuk batas umur, bucket privat, perlindungan berkas yang baru dirujuk, dan akses pekerja. Tiga tes handler dengan HTTP tiruan lulus, mencakup penolakan pemicu, penghapusan hanya pada bucket yang ditentukan, dan sanitasi galat. Jadwal dan penghapusan fisik di lingkungan target belum diuji. Lonceng menunggu P35.
+Lima cek SQL lulus untuk batas umur, bucket privat, perlindungan berkas yang baru dirujuk, dan akses pekerja. Tiga tes handler dengan HTTP tiruan lulus, mencakup penolakan pemicu, penghapusan hanya pada bucket yang ditentukan, dan sanitasi galat. Jadwal dan penghapusan fisik di lingkungan target belum diuji. Lonceng P35 diuji sampai membuka Faktur dari pemberitahuan. Tes SQL memeriksa penerima dan memastikan laporan ulang tidak menggandakan pesan.
 
-## Ringkasan tahap independen
+## Hasil sebelum integrasi P35
 
 - Reset Supabase jalur 3 tanpa data awal. Seluruh 2.195 cek SQL lulus, termasuk 75 cek P38.
 - Typecheck, lint, unit dan build lulus. Lint memuat dua peringatan pada skrip mockup yang sudah ada.
 - Chromium 360 dan 1280 lulus 24 tes. Cakupan navigasi, akses per peran, keseragaman 14 daftar CK dan dua alur Faktur P14z3 per profil. Dua skenario alamat kosong dilewati pada build dengan alamat contoh.
-- Layar Logistik serta kartu laporan terbuka masih menunggu rute/menu P35 untuk diuji dan ditangkap di kedua lebar. Kamera, GPS, dan penggunaan offline di HP asli belum diuji.
+
+## Verifikasi sesudah gabung P35
+
+Reset jalur 3 menjalankan seluruh migrasi berurutan dari database bersih. Putaran sesudah isolasi fixture dan penambahan tes sampling lulus 2.240 cek pada 61 berkas. Tiga uji retensi memakai HTTP tiruan. Typecheck, lint, unit, dan build lulus. Lint memuat dua peringatan pada skrip mockup lama.
+
+Playwright lulus 50 skenario di Chromium 360, Chromium 1280, dan WebKit 360. Cakupannya tiga alur Faktur–Ambil barang dan 47 tes CheckPoint, Atur rute, akses Head Office, navigasi, keseragaman daftar CK, serta peran Purchasing/Inventory pada PO dan Faktur. Keseragaman daftar melewati WebKit sesuai kondisi tes lama.
+
+Temuan browser awal dan perbaikannya tercatat di DEV. IndexedDB WebKit menerima byte JPEG setelah menolak Blob. Kalender Atur rute kini memakai dialog Base UI yang sama dengan pola Pembayaran Supplier. Playwright memeriksa bahwa Aksi tidak menutupi badge Status di posisi awal tabel 360 px.
+
+| Layar | HP 360 | Laptop 1280 |
+|---|---|---|
+| Atur rute | [HP](qa-screenshot/p38/aturRute-360.png) | [Laptop](qa-screenshot/p38/aturRute-1280.png) |
+| CheckPoint | [HP](qa-screenshot/p38/cp-360.png) | [Laptop](qa-screenshot/p38/cp-1280.png) |
+| CheckPoint di luar jadwal | [HP](qa-screenshot/p38/cpLuar-360.png) | [Laptop](qa-screenshot/p38/cpLuar-1280.png) |
+| Ambil barang | [HP](qa-screenshot/p38/ambil-360.png) | [Laptop](qa-screenshot/p38/ambil-1280.png) |
+| Tidak bisa diambil | [HP](qa-screenshot/p38/ambilTidak-360.png) | [Laptop](qa-screenshot/p38/ambilTidak-1280.png) |
+| Koreksi pengambilan | [HP](qa-screenshot/p38/ambilKoreksi-360.png) | [Laptop](qa-screenshot/p38/ambilKoreksi-1280.png) |
+| Laporan CheckPoint | [HP](qa-screenshot/p38/cpLaporan-360.png) | [Laptop](qa-screenshot/p38/cpLaporan-1280.png) |
+| Kartu Perlu dicek tertutup | [Banding HP](qa-screenshot/p38/banding-kartu-tertutup-360.png) | [Banding laptop](qa-screenshot/p38/banding-kartu-tertutup-1280.png) |
+| Kartu Perlu dicek dibuka | [Banding HP](qa-screenshot/p38/banding-kartu-terbuka-360.png) | [Banding laptop](qa-screenshot/p38/banding-kartu-terbuka-1280.png) |
+| Kartu Telat bulan ini dibuka | [HP](qa-screenshot/p38/cpKartuTelat-360.png) | [Laptop](qa-screenshot/p38/cpKartuTelat-1280.png) |
+| Tolak CheckPoint | [HP](qa-screenshot/p38/cpTolak-360.png) | [Laptop](qa-screenshot/p38/cpTolak-1280.png) |
+| Detail, koreksi dan sampling | [HP](qa-screenshot/p38/cpDetail-360.png) | [Laptop](qa-screenshot/p38/cpDetail-1280.png) |
+
+Kamera, GPS, jam HP dan pemutusan jaringan memakai simulasi browser. HP fisik dan aktivasi retensi pada lingkungan target belum diuji.
