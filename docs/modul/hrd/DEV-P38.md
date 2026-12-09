@@ -7,3 +7,9 @@ Batas tiba mengikuti urutan kedatangan yang dijadwalkan, bukan urutan daftar out
 ## 2. Atur rute
 
 Menu memakai dua TabelCK, mengikuti daftar kategori Dokumen dan aksi baris CK. Hari yang terisi menjadi rute aktif. Pemilik dapat menambah hari kosong dan menghapus hari tanpa ketergantungan. Pengecualian harian memakai satu baris per tanggal. Tambah rute pada hari kosong membutuhkan batas jam. Titik dan radius disimpan di tabel dengan akses terbatas. Nilai awal titik adalah simulasi dan perlu diganti sebelum uji lapangan.
+
+## 3. CheckPoint
+
+Rute hari ini, form foto/GPS, dan bilah aksi memakai komponen aplikasi. Server menyimpan jam penerimaan dan memeriksa jarak, alasan lokasi, keterlambatan, serta umur catatan. Jam perangkat disimpan terpisah untuk catatan offline. UUID pengiriman dan kunci tanggal/jenis/tujuan mencegah duplikasi. Kedatangan offline diurutkan ulang menurut waktu kejadian. Foto dikompres di perangkat dan dibuka melalui akses Storage yang dibatasi per peran.
+
+Antrean foto dan isian disimpan per akun di IndexedDB. Pengiriman otomatis berjalan saat halaman terbuka kembali atau perangkat tersambung saat halaman aktif. Penggunaan offline dimulai dari halaman yang sudah memuat rute. Pengiriman saat aplikasi ditutup dan membuka halaman dari awal tanpa jaringan belum dicakup.

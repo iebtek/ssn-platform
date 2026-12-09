@@ -1,0 +1,250 @@
+"use client";
+
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { db } from "@ssn/db";
+import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
+import { Textarea } from "../../gaya/b/_ui/textarea";
+import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
+import { kartuIsian } from "../../central-kitchen/_bersama/kartu-catatan";
+import { formHalaman, judulHalaman, Status } from "../../central-kitchen/_bersama/tabel";
+import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
+import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
+import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
+import { formatTanggal } from "../../central-kitchen/_bersama/isian";
+import {
+  batasCheckPoint, jarakMeterLogistik, masihBisaKirimOffline, statusWaktuLogistik,
+  type RuteLogistik, type TitikLogistik,
+} from "../../../../../packages/domain/src/logistik";
+import { bacaAntrean, hapusAntrean, simpanAntrean, type CatatanAntrean } from "./antrean";
+import { BuktiLogistik, unggahBuktiLogistik, type GPSLogistik } from "./bukti";
+import { pesanLogistik, rpcLogistik } from "./rpc";
+
+type Jenis = CatatanAntrean["jenis"];
+type Lokasi = TitikLogistik & { id: string; nama: string; radius_meter: number };
+type Catatan = { id: string; jenis: Jenis; outlet_id: string; waktu: string; urutan: number | null;
+  batas: string | null; status: string; status_waktu: string };
+type CheckPoint = { sekarang: string; tanggal: string; rute: RuteLogistik & { pengecualian?: string };
+  lokasi: Lokasi[]; catatan: Catatan[]; selisihJam: number };
+
+const pilihanSebab = ["Barang belum siap","Kendaraan","Lalu lintas","Supplier","Lainnya"];
+const jamWib = new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+const pendek = (j: string | null) => j?.slice(0,5).replace(":",".") ?? "—";
+const namaLokasi = (l: Lokasi) => l.id === "00" ? l.nama : l.id + "-" + l.nama;
+const muat = async () => {
+  const hasil = await rpcLogistik<Omit<CheckPoint,"selisihJam">>("hrd_checkpoint_hari");
+  return { ...hasil, selisihJam: Date.parse(hasil.sekarang)-Date.now() };
+};
+
+function labelStatus(nilai: string) {
+  switch (nilai) {
+    case "Tepat": return <Status nilai="Tepat" varian="Selesai" />;
+    case "Telat": return <Status nilai="Telat" varian="Gagal" />;
+    case "Perlu dicek": return <Status nilai="Perlu dicek" varian="Menunggu" />;
+    default: return <Status nilai={nilai} />;
+  }
+}
+
+function RuteHariIni({ data }: { data: CheckPoint }) {
+  const daftar = ["00",...data.rute.outlet];
+  return <section className={kartuIsian}>
+    <h2 className="font-semibold">Rute hari ini</h2>
+    {!data.rute.outlet.length && <p className="text-sm text-muted-foreground">{data.rute.pengecualian || "Hari ini bukan hari rute."}</p>}
+    <ol className="grid gap-3">{daftar.map((id,i) => {
+      const tempat = data.lokasi.find((l) => l.id === id);
+      const catat = data.catatan.find((c) => c.outlet_id === id);
+      const batas = catat?.batas ?? (i === 0 ? data.rute.berangkat : data.rute.tiba[Math.min(i,data.rute.tiba.length)-1]);
+      return <li key={id} className="flex flex-wrap items-center justify-between gap-2">
+        <div><p className="font-medium">{i === 0 ? "Berangkat dari CK" : tempat ? namaLokasi(tempat) : id}</p>
+          <p className="text-sm text-muted-foreground">{catat ? "Tercatat " + jamWib.format(new Date(catat.waktu)) + " · " : ""}Batas {pendek(batas ?? null)}</p></div>
+        {catat && labelStatus(catat.status)}
+      </li>;
+    })}</ol>
+  </section>;
+}
+
+export default function LayarCheckPoint() {
+  const hasil = useMuatDaftar(muat);
+  const data = hasil.data;
+  const [akun,setAkun] = useState("");
+  const [antrean,setAntrean] = useState<CatatanAntrean[]>([]);
+  const [terhubung,setTerhubung] = useState(true);
+  const [jenis,setJenis] = useState<Jenis>();
+  const [tujuan,setTujuan] = useState("");
+  const [gps,setGps] = useState<GPSLogistik>(null);
+  const [foto,setFoto] = useState<Blob | null>(null);
+  const [alasan,setAlasan] = useState("");
+  const [sebab,setSebab] = useState("");
+  const [keterangan,setKeterangan] = useState("");
+  const [pesan,setPesan] = useState("");
+  const [galat,setGalat] = useState("");
+  const [sibuk,setSibuk] = useState(false);
+  const [jam,setJam] = useState(0);
+  const mengirim = useRef(false);
+  const segarkan = useEffectEvent(hasil.segarkan);
+
+  const kirim = useCallback(async (milik: string, catatan: CatatanAntrean, offline: boolean) => {
+    await unggahBuktiLogistik(milik,catatan.id,catatan.foto);
+    const { foto: _foto, waktuHP, ...isian } = catatan;
+    void _foto;
+    await rpcLogistik("hrd_catat_checkpoint", { ...isian, jam_hp:offline ? new Date(waktuHP).toISOString() : null });
+    await hapusAntrean(milik,catatan.id);
+  },[]);
+
+  const ulangAntrean = useCallback(async (milik: string) => {
+    if (!milik || mengirim.current) return false;
+    mengirim.current=true;
+    try {
+      const daftar = await bacaAntrean(milik);
+      let terkirim=0, kedaluwarsa=0;
+      for (const item of daftar.sort((a,b) => a.waktuHP-b.waktuHP)) {
+        if (!masihBisaKirimOffline(item.waktuHP,Date.now())) {
+          await hapusAntrean(milik,item.id); kedaluwarsa++; continue;
+        }
+        if (!navigator.onLine) break;
+        try { await kirim(milik,item,true); terkirim++; }
+        catch (e) { setGalat(pesanLogistik(e)); }
+      }
+      setAntrean(await bacaAntrean(milik));
+      if (terkirim || kedaluwarsa) setPesan([
+        terkirim ? terkirim + " CheckPoint terkirim." : "",
+        kedaluwarsa ? kedaluwarsa + " catatan melewati batas 3 hari." : "",
+      ].filter(Boolean).join(" "));
+      return terkirim > 0;
+    } catch { setGalat("Antrean di perangkat belum bisa dibuka."); return false; }
+    finally { mengirim.current=false; }
+  },[kirim]);
+
+  useEffect(() => {
+    let aktif=true;
+    void db().auth.getSession().then(({data}) => {
+      if (!aktif || !data.session) return;
+      setAkun(data.session.user.id);
+    });
+    const ubah = () => setTerhubung(navigator.onLine);
+    window.addEventListener("online",ubah);
+    window.addEventListener("offline",ubah);
+    const timer = window.setInterval(() => setJam(Date.now()),1000);
+    const mulai = window.setTimeout(() => { ubah(); setJam(Date.now()); },0);
+    return () => {
+      aktif=false;
+      window.removeEventListener("online",ubah);
+      window.removeEventListener("offline",ubah);
+      window.clearInterval(timer);
+      window.clearTimeout(mulai);
+    };
+  },[]);
+
+  useEffect(() => {
+    let aktif = true;
+    const timer = window.setTimeout(() => {
+      if (akun) void ulangAntrean(akun).then((terkirim) => { if (aktif && terkirim) segarkan(); });
+    },0);
+    return () => { aktif = false; window.clearTimeout(timer); };
+  },[akun,terhubung,ulangAntrean]);
+
+  if (!data) return hasil.galat ? <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa /> : <GarisMemuat />;
+  const sudahBerangkat = data.catatan.some(({jenis}) => jenis === "Berangkat");
+  const mode = jenis ?? (sudahBerangkat ? "Tiba" : "Berangkat");
+  const belumTiba = data.lokasi.filter((l) => l.id !== "00" && !data.catatan.some((c) => c.outlet_id === l.id));
+  const pilihan = mode === "Berangkat" ? "00" : tujuan ||
+    data.rute.outlet.find((id) => belumTiba.some((l) => l.id === id)) || belumTiba[0]?.id || "";
+  const tempat = data.lokasi.find((l) => l.id === pilihan);
+  const urutan = 1 + data.catatan.filter((c) => c.urutan !== null).length;
+  const rute = data.rute.berangkat ? data.rute : null;
+  const batas = batasCheckPoint(rute,mode,pilihan,urutan)?.slice(0,5) ?? null;
+  const jamSekarang = jamWib.format(new Date(jam ? jam+data.selisihJam : data.sekarang));
+  const waktu = statusWaktuLogistik(jamSekarang.replace(".",":"),batas);
+  const luarJadwal = batas === null;
+  const jarak = gps && gps !== "gagal" && tempat ? jarakMeterLogistik(gps,tempat) : null;
+  const perluAlasan = gps === "gagal" || (jarak !== null && tempat && jarak > tempat.radius_meter);
+  const duplikat = data.catatan.some((c) => c.jenis === mode && c.outlet_id === pilihan) ||
+    antrean.some((c) => c.jenis === mode && c.outlet_id === pilihan);
+  async function simpan() {
+    if (!foto || !akun || !gps || mengirim.current) return;
+    const posisi = gps === "gagal" ? null : gps;
+    const catatan: CatatanAntrean = { id:crypto.randomUUID(), foto, waktuHP:Date.now(), jenis:mode, outlet_id:pilihan,
+      lintang:posisi?.lintang ?? null,bujur:posisi?.bujur ?? null,akurasi:posisi?.akurasi ?? null,
+      alasan_lokasi:alasan,penyebab_telat:sebab,keterangan };
+    setSibuk(true); setGalat(""); setPesan("");
+    mengirim.current=true;
+    try {
+      await simpanAntrean(akun,catatan);
+      if (navigator.onLine) {
+        await kirim(akun,catatan,false);
+        setPesan("CheckPoint tersimpan."); hasil.segarkan();
+      } else setPesan("CheckPoint tersimpan di antrean perangkat.");
+      setFoto(null); setGps(null); setTujuan(""); setAlasan(""); setSebab(""); setKeterangan("");
+    } catch (e) {
+      // Penolakan aturan sudah pasti tidak tersimpan, jadi isian dapat diperbaiki langsung.
+      if (e instanceof Error && e.cause && typeof e.cause === "object" && "code" in e.cause && e.cause.code === "P0001") {
+        await hapusAntrean(akun,catatan.id).catch(() => undefined);
+      }
+      setGalat(pesanLogistik(e));
+    }
+    finally {
+      try { setAntrean(await bacaAntrean(akun)); }
+      catch { setGalat("Antrean di perangkat belum bisa dibuka."); }
+      mengirim.current=false; setSibuk(false);
+    }
+  }
+
+  return <section className={formHalaman}>
+    <header><h1 className={judulHalaman}>CheckPoint</h1>
+      <p className="text-sm text-muted-foreground">{formatTanggal(data.tanggal)} · Jam server {jamSekarang}</p>
+    </header>
+    {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}
+    {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galat}</p>}
+    {antrean.length > 0 && <section className={kartuIsian}>
+      <h2 className="font-semibold">Antrean offline · {antrean.length}</h2>
+      <p className="text-sm text-muted-foreground">Dikirim saat terhubung. Catatan berlaku maksimal 3 hari.</p>
+      <ul className="grid gap-2">
+        {antrean.map((item) => {
+          const lokasi = data.lokasi.find((l) => l.id === item.outlet_id);
+          return <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span>{item.jenis} · {lokasi ? namaLokasi(lokasi) : item.outlet_id}</span>
+            <TombolAksi aksi="batal" disabled={sibuk} onClick={async () => {
+              if (mengirim.current) return;
+              mengirim.current=true;
+              try { await hapusAntrean(akun,item.id); setAntrean(await bacaAntrean(akun)); }
+              catch { setGalat("Catatan antrean belum bisa dihapus."); }
+              finally { mengirim.current=false; }
+            }}>Buang dari antrean</TombolAksi>
+          </li>;
+        })}
+      </ul>
+      <TombolAksi aksi="simpan" disabled={!terhubung || sibuk} onClick={async () => {
+        setGalat(""); setSibuk(true);
+        try { await ulangAntrean(akun); hasil.segarkan(); } finally { setSibuk(false); }
+      }}>Kirim antrean</TombolAksi>
+    </section>}
+    <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+      <RuteHariIni data={data} />
+      <section className={kartuIsian}>
+        <h2 className="font-semibold">{luarJadwal ? "Pengiriman di luar jadwal" : "Catat CheckPoint"}</h2>
+        <ToggleGroup type="single" value={mode} onValueChange={(v) => {
+          if (v === "Berangkat" || v === "Tiba") { setJenis(v); setGps(null); setTujuan(""); }
+        }} variant="outline" aria-label="Jenis CheckPoint">
+          <ToggleGroupItem value="Berangkat">Berangkat</ToggleGroupItem><ToggleGroupItem value="Tiba">Tiba</ToggleGroupItem>
+        </ToggleGroup>
+        {mode === "Tiba" && <Pilihan label="Outlet" value={pilihan} ubah={(v) => { setTujuan(v); setGps(null); }}
+          opsi={belumTiba.map((l) => ({ value:l.id,label:namaLokasi(l) }))} />}
+        {luarJadwal && <p className="text-sm text-muted-foreground">Menunggu dicek setelah dikirim.</p>}
+        <BuktiLogistik label={mode === "Tiba" ? "Foto tiba" : "Foto berangkat"} foto={foto} aturFoto={setFoto}
+          gps={gps} aturGps={setGps} galat={setGalat} sibuk={sibuk} />
+        {jarak !== null && labelStatus(perluAlasan ? "Perlu dicek" : "Dalam radius · " + Math.round(jarak) + " m")}
+        {perluAlasan && <label className="grid gap-1 text-sm">Alasan lokasi<Textarea maxLength={500} value={alasan}
+          onChange={(e) => setAlasan(e.target.value)} /></label>}
+        {(waktu === "Telat" || !terhubung) && <Pilihan label="Penyebab keterlambatan" value={sebab} ubah={setSebab}
+          placeholder="Pilih penyebab" opsi={pilihanSebab.map((label) => ({ label,value:label }))} />}
+        <label className="grid gap-1 text-sm">Keterangan (tidak wajib)<Textarea maxLength={500} value={keterangan}
+          onChange={(e) => setKeterangan(e.target.value)} /></label>
+        {duplikat && <p className="text-sm text-muted-foreground">CheckPoint untuk lokasi ini sudah dicatat.</p>}
+      </section>
+    </div>
+    <BilahAksi ringkasan={<p className="text-sm">{terhubung ? (luarJadwal ? "Di luar jadwal" : "Batas " + pendek(batas)) : "Offline · simpan di perangkat"}</p>}
+      utama={<TombolAksi aksi="simpan" utama disabled={sibuk || !tempat || !akun || !foto || !gps || duplikat ||
+        (perluAlasan && !alasan.trim()) || (waktu === "Telat" && !sebab)} onClick={() => void simpan()}>
+        {mode === "Berangkat" ? "Catat berangkat" : "Catat tiba"}
+      </TombolAksi>} />
+  </section>;
+}
