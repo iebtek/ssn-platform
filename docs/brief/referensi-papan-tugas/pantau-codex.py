@@ -156,6 +156,19 @@ def keadaan(path):
     return dict(st, terakhir=os.path.getmtime(path))
 
 
+def keadaan_tercatat(a, ps):
+    sesi = a.get("sesi")
+    if not sesi or a.get("judul") == "Siaga":
+        return {}
+    path = berkas_sesi(sesi)
+    if not path:
+        return {}
+    k = keadaan(path)
+    if ps is not None:
+        k["proses_hidup"] = pantau_agent.berjalan(a, ps)
+    return k
+
+
 def status_agent(k):
     """(label pendek, kode, lama detik)."""
     if k.get("siaga"):
@@ -166,6 +179,8 @@ def status_agent(k):
         return f"{MERAH}⏸ Limit reached{R}", "habis", None
     bekerja = k.get("mulai") and (not k.get("selesai") or waktu(k["mulai"]) > waktu(k["selesai"]))
     if bekerja:
+        if k.get("proses_hidup") is False:
+            return f"{D}○ Stopped{R}", "berhenti", None
         lama = time.time() - waktu(k["mulai"]).timestamp()
         if time.time() - k["terakhir"] > 900:
             return f"{KUNING}● Stalled?{R}", "diam", lama
@@ -265,7 +280,7 @@ def baris_agent(nama, k, cab, W):
     warna, status = {
         "kerja": (KUNING, "● working"), "tanya": (KUNING, "⏸ menunggu jawaban PM"),
         "habis": (MERAH, "⏸ limit"), "macet": (KUNING, "● stalled?"),
-        "selesai": (HIJAU, "✓ done"), "diam": (D, "○ idle"), "baru": (D, "○ new"),
+        "selesai": (HIJAU, "✓ done"), "diam": (D, "○ idle"), "berhenti": (D, "○ Stopped"), "baru": (D, "○ new"),
     }[kode]
     if k.get("siaga"):
         status = "○ Siaga"
@@ -940,8 +955,8 @@ def agent_siaga(a, log, riwayat, ps):
     return False, ""
 
 
-def status_berkas(kode, log, riwayat, rilis, *, todo=False, blocked=False, mulai=False):
-    if todo and mulai:
+def status_berkas(kode, log, riwayat, rilis, *, todo=False, prod=False, blocked=False):
+    if todo and prod:
         return "To Do masih tercatat"
     if blocked and rilis.get("otomatis"):
         return "Blocked masih tercatat"
@@ -979,8 +994,7 @@ def status_tugas(t, agen, runner_kerja, biasa, W=80, *, ok=(), prod=None, lokal=
         kode_a = "tanya"
         st["Agent"] = ("⏸", KUNING)
         ket = f"{KUNING}▸ {nama_a} menunggu jawaban PM{R}"
-    elif a and a.get("judul") != "Siaga" and a.get("sesi") and (path := berkas_sesi(a["sesi"])):
-        k = keadaan(path)
+    elif a and (k := keadaan_tercatat(a, proses_codex())):
         mulai = waktu(k["mulai"]).timestamp() if k["mulai"] else None
         label, kode_a, lama = status_agent(k)
         if kode_a == "kerja":
@@ -1002,6 +1016,8 @@ def status_tugas(t, agen, runner_kerja, biasa, W=80, *, ok=(), prod=None, lokal=
         st["Agent"] = ("✓", HIJAU) if kepala else ("◐", KUNING)
     if "Agent" not in st:
         st["Agent"] = ("✓", HIJAU) if (gabung or bukti_push or (kepala and kode_a in ("selesai", "diam"))) else ("○", D)
+    if kode_a == "berhenti":
+        ket = f"{D}▸ {nama_a} ○ Stopped{R}"
     # Push
     if gabung:
         st["Push"] = ("✓", HIJAU)
@@ -1450,6 +1466,7 @@ def tampil():
     pemisah = D + "┄" * W + R
     ok = {kode.lower() for kode in tugas_ok()}
     prod = tugas_prod()
+    prod_tercatat = set(prod)
     aktif = {kode.lower() for kode in agen}
     try:
         with open(PAPAN) as f:
@@ -1472,8 +1489,8 @@ def tampil():
         k = t["kode"].lower()
         if k not in prod and (rilis := selesai_otomatis(t["kode"], log, riwayat)):
             prod[k] = rilis
-    peringatan = {k: catatan for k in mulai | prod.keys() if (catatan := status_berkas(
-        k, log, riwayat, prod.get(k, {}), todo=k in todo, mulai=k in mulai, blocked=k in blocked))}
+    peringatan = {k: catatan for k in prod if (catatan := status_berkas(
+        k, log, riwayat, prod[k], todo=k in todo, prod=k in prod_tercatat, blocked=k in blocked))}
     terbuka = [t for t in daftar_tugas if t["kode"].lower() not in ok]
     disetujui_aktif = [t for t in daftar_tugas if t["kode"].lower() in ok and t["kode"].lower() in aktif]
     tugas = [t for t in disetujui_aktif + terbuka if t["kode"].lower() in (aktif - todo.keys()) | mulai_atau_aktif_lama
@@ -1486,8 +1503,7 @@ def tampil():
     status_papan, keadaan_agent = {}, {}
     for a in daftar:
         otomatis, beda = siaga[a["agent"]]
-        path = berkas_sesi(a["sesi"]) if a.get("sesi") and a.get("judul") != "Siaga" else None
-        k = keadaan(path) if path else {}
+        k = keadaan_tercatat(a, ps)
         if a.get("judul") == "Siaga" and beda:
             k = dict(mulai=kini.isoformat(), terakhir=kini.timestamp())
         if a.get("tanya_pm") or otomatis or beda:

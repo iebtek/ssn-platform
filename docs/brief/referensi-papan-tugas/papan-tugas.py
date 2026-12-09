@@ -266,16 +266,22 @@ class Sumber:
             info["path"] = self.repo / metadata["path"]
         return info
 
-    def agent(self, a, sekarang):
+    def agent(self, a, sekarang, ps):
         identitas = (a["agent"], a["brief"].lower(), a.get("cabang"))
         awal = self.terlihat.setdefault(identitas, sekarang)
+        aktif = panel.pantau_agent.berjalan(a, ps) if ps is not None and a.get("sesi") else None
         waktu = self.ringkasan.get("waktu", 0)
         if type(waktu) in (int, float) and 0 <= sekarang - waktu <= 30:
             daftar = self.ringkasan.get("agents", {})
             status = daftar.get(a["agent"], {}) if isinstance(daftar, dict) else {}
             if isinstance(status, dict) and status.get("cabang") == teks(a.get("cabang")).removeprefix("codex/").lower():
                 mulai = status.get("mulai")
-                return status.get("status"), mulai if type(mulai) in (int, float) and 0 < mulai <= sekarang else awal
+                kode = status.get("status")
+                if kode != "kerja" or aktif is not False:
+                    return kode, mulai if type(mulai) in (int, float) and 0 < mulai <= sekarang else awal
+        if aktif is False:
+            k = panel.keadaan_tercatat(a, ps)
+            return (panel.status_agent(k)[1] if k else None), awal
         nama = a["agent"].replace("#", "")
         try:
             usia = sekarang - (Path(panel.PROGRES) / f"{nama}.json").stat().st_mtime
@@ -325,16 +331,16 @@ class Sumber:
             for kode in dict.fromkeys([*aktif, *self.todo, *self.blocked, *self.brief]):
                 if kode not in rilis and (alat := panel.selesai_otomatis(self.info(kode)["kode"], self.log, self.main)):
                     rilis[kode] = alat
-        peringatan = {k: catatan for k in mulai | rilis.keys() if (catatan := panel.status_berkas(
-            k, self.log, self.main or [], rilis.get(k, {}), todo=k in self.todo,
-            mulai=k in mulai, blocked=k in self.blocked))}
+        peringatan = {k: catatan for k in rilis if (catatan := panel.status_berkas(
+            k, self.log, self.main or [], rilis[k], todo=k in self.todo,
+            prod=k in self.prod, blocked=k in self.blocked))}
         self.terlihat = {k: v for k, v in self.terlihat.items() if k[1] in aktif}
         backlog, todo, wip, blocked, stag, prod = list(self.backlog), [], [], [], [], []
         selesai = set(self.tugas_ok) | rilis.keys()
         for kode, t in self.todo.items():
             a = aktif.get(kode, {})
             menahan_slot = not a.get("awal") and kode in aktif
-            status_agent = self.agent(a, kini.timestamp())[0] if a else None
+            status_agent = self.agent(a, kini.timestamp(), ps)[0] if a else None
             if kode in selesai or kode in mulai or menahan_slot or kode in self.blocked or status_agent in ("tanya", "habis"):
                 continue
             info = self.info(t["kode"], t)
@@ -358,7 +364,7 @@ class Sumber:
                 continue
             info = self.info(a["brief"], a)
             agen = {info["kode"]: a}
-            lokal = dict(log=self.log, ci=self.ci, migrasi=self.migrasi(), agent=self.agent(a, kini.timestamp()))
+            lokal = dict(log=self.log, ci=self.ci, migrasi=self.migrasi(), agent=self.agent(a, kini.timestamp(), ps))
             lokal["main"] = self.main or []
             _, _, _, status = panel.status_tugas(info, agen, {}, 0, ok=self.tugas_ok, prod=rilis, lokal=lokal)
             usia = lama_kolom(status["mulai"], kini.timestamp())
@@ -400,10 +406,10 @@ class Sumber:
             isi = [kecil(f"{label} · {hari_singkat(kapan)}"),
                    f"{OKC}Done otomatis{R}" if t.get("otomatis") else
                    f"{OKC}Done{R}" if dites else f"{OWN}Prod · menunggu tes{R}"]
-            if catatan := peringatan.get(t["kode"].lower()):
-                isi.append(kecil("⚠ " + catatan))
             if not dites:
                 isi.append(baris_giliran("Owner"))
+            if catatan := peringatan.get(t["kode"].lower()):
+                isi.append(kecil("⚠ " + catatan))
             baris = kartu(info, OKC if dites else OWN, isi)
             riwayat.append(baris)
             if kapan and 0 <= (hari - kapan).days < 7:
