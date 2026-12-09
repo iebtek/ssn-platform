@@ -1,11 +1,11 @@
 # Kebutuhan revisi uji Owner 9 Des (HRD, Dokumen, onboarding)
 
-> Hasil sesi tanya-jawab PM#1 dengan Owner, 9 Des 2026. Gambar: `docs/modul/hrd/referensi-uji-9des/`. Status: **draf, menunggu konfirmasi Owner**, lalu mockup, lalu brief. PM#1 hanya memfinalkan kebutuhan; mockup, brief, dan pengerjaan bagian A dan B diserahkan ke PM#2 (Owner 9 Des). BUG-12 tetap di PM#1.
+> Hasil sesi tanya-jawab PM#1 dengan Owner, 9 Des 2026. Gambar: `docs/modul/hrd/referensi-uji-9des/`. Status: **final**, lalu mockup, lalu brief. Kebutuhan disetujui Owner 9 Des. Seluruh pengerjaan (mockup, brief, agent) dipegang **PM#1** (Owner 9 Des, supaya tidak ada yang terlewat). Mockup dulu, baru brief.
 
 ## Sudah jalan
 - **BUG-12** (penghalang): Aktifkan kembali memulihkan akun yang dicabut tombol lama, semua peran. C#3, `codex/bug12`.
 
-## A. HRD (dikerjakan PM#2)
+## A. HRD (PM#1)
 1. **Tolak Daftar karyawan baru** (108): tombol Tolak selalu aktif; klik → alasan wajib; alasan tampil ke karyawan. Tidak ada pengajuan menggantung.
 2. **Banner Pengajuan perubahan** (113): tampil hanya saat Menunggu atau Ditolak (dengan alasan). Disetujui tidak tampil.
 3. **Onboarding di Beranda karyawan** (110, 111): kartu progres langkah seperti mockup lama 111, tiap langkah bisa diklik (SPK, dokumen), hilang setelah selesai. Ganti pengingat kecil P22.
@@ -13,7 +13,7 @@
 5. **Tombol aksi tabel** (117–119): Broadcast, Sumber dokumen, Laporan Pembayaran, Data Karyawan, Dokumen ikut hub (`AksiBaris` + `ikonAksi`, ikon 32 px + tooltip; >2 aksi menu ⋯). Ikon baru: ingatkan, lihat bukti, atur (bukan ikon Kolom).
 6. **Tombol kembali** (112): pola CK `KembaliInduk` (panah ←, teks abu, tanpa garis bawah). Tambah aturan tombol kembali ke hub.
 
-## B. Area P24 (dikerjakan PM#2)
+## B. Area P24 (PM#1)
 7. **Dialog Sumber dokumen** (115 vs 116) dan **Atur dokumen** (114) disamakan dengan mockup `mockup-sumber-dokumen.html` bagian 2, 3, 4, 7b: Berlaku untuk segmented hitam, saklar Wajib/Ikut onboarding/Sumber Template SPK (komponen saklar bersama baru + hub), garis pemisah kepala/kaki, Uji link hijau/merah di bawah tombol, konfirmasi Nonaktifkan menyebut nama + jumlah dokumen, dialog terpisah "Tidak bisa dinonaktifkan" untuk Template SPK, Nonaktifkan mati pada Template SPK.
 8. **Atur dokumen**: hapus status "Belum tampil" + Terbitkan; dokumen langsung tampil dengan aturan bawaan kategori (sesuai mockup 6).
 9. **Kop SPK** (109): logo Seblak Ngambek (`/brand/logo.png`), nama "Seblak Ngambek", keterangan HRD, warna merah aplikasi. Kop cetak CK tidak berubah kecuali diminta.
