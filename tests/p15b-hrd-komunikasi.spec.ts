@@ -233,7 +233,7 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     }
     await hrd.getByRole("button", { name: "Sinkron sekarang" }).click();
     const hasilSinkron = hrd.getByRole("dialog", { name: "Hasil sinkron" });
-    await expect(hasilSinkron.getByText(/Google Docs/).first()).toBeVisible();
+    await expect(hasilSinkron.getByText(/dokumen tersinkron/)).toBeVisible();
     await hasilSinkron.getByRole("button", { name: "Tutup" }).click();
     await hrd.goto(dokumen);
     if (process.env.P15B_EDGE) {

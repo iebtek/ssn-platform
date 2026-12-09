@@ -98,7 +98,10 @@ test("P30 · satu menu Dokumen, kategori, dan hanya satu tempat sinkron", async 
   await expect(page).toHaveURL(dokumen);
   await sinkron.click();
   const hasil = page.getByRole("dialog", { name: "Hasil sinkron" });
-  await expect(hasil.getByText("1 Google Docs · 0 file dilewati", { exact: true })).toBeVisible();
+  await expect(hasil.getByText("1 dokumen tersinkron · 0 dilewati", { exact: true })).toBeVisible();
+  await expect(hasil.getByText("1 berhasil", { exact: true })).toBeVisible();
+  await expect(hasil.getByText("0 gagal", { exact: true })).toHaveCount(0);
+  await expect(hasil.getByText("0 belum diisi", { exact: true })).toHaveCount(0);
   expect(jumlahSinkron).toBe(1);
   await hasil.getByRole("button", { name: "Tutup" }).click();
   await page.goto("/head-office/sumber-dokumen/");

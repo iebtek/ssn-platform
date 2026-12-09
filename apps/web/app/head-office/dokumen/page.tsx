@@ -195,7 +195,7 @@ function Daftar() {
             { nama: "Lihat", ikon: ikonAksi.lihat, jalankan: () => aturLihat(d) },
             { nama: "Atur", ikon: ikonAksi.ubah, jalankan: () => { aturPesan(""); aturEdit(d); } },
           ]} /> }))} />
-    {hasilSinkron && <DialogHasilSinkronDokumen hasil={hasilSinkron} sibuk={sibukSinkron} tutup={() => setHasilSinkron(undefined)} />}
+    {hasilSinkron && <DialogHasilSinkronDokumen hasil={hasilSinkron} sibuk={sibukSinkron} alamatKategori={alamatKelolaKategori} tutup={() => setHasilSinkron(undefined)} />}
     {lihat && <Lihat dok={lihat} tutup={() => aturLihat(undefined)} />}
     {edit && <Atur dok={edit} tutup={() => aturEdit(undefined)} selesai={() => {
       aturEdit(undefined); aturPesan("Pengaturan tersimpan."); data.segarkan();

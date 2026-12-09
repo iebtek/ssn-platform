@@ -14,3 +14,7 @@ Lulus di Chromium 360 dan 1280 dengan dokumen contoh yang sama pada dua build. T
 ## 3. Status per kategori
 
 Lulus di Chromium 360, Chromium 1280 dan WebKit 360. Kategori contoh Tersinkron, Gagal dan Belum diisi menampilkan hasil masing-masing. Tes memeriksa elipsis terpakai (teks lebih lebar dari sel), isi tooltip utuh, ikon gagal, sorot opak, dan pengaturan kolom Sinkron terakhir.
+
+## 4. Popup Hasil sinkron
+
+P24 dan P30 lulus di Chromium 360 dan 1280 untuk hasil campuran dan semua berhasil. Tes melihat lencana, jumlah dokumen dan dilewati, satu tombol Tutup, dan tautan yang membuka kategori tepat dengan galat tetap pada barisnya.

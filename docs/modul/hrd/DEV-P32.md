@@ -17,3 +17,7 @@ Pada baris kuning, TabelCK mencampur warna peringatan dengan warna latar untuk k
 ## 3. Status per kategori
 
 Kelola kategori membaca `hasil_sinkron` dan `sync_pada` dari baris yang sama. Status sinkron berisi lencana dan keterangan satu baris. Galat memakai Tooltip merah bersama. Ketuk di HP, sorot dengan kursor, atau fokus dengan papan ketik untuk membaca selengkapnya. Kolom Sinkron terakhir dapat disembunyikan. Tanggal berasal dari sinkron terakhir yang tersimpan. Kategori aktif dengan link baru tetap menampilkan Belum sinkron sampai ada hasil, sedangkan kategori tanpa sumber menampilkan Belum diisi.
+
+## 4. Popup Hasil sinkron
+
+Dialog mengikuti mockup B. Lencana menampilkan jumlah kategori berhasil, gagal, dan belum diisi bila masing-masing ada. Total dokumen dan file dilewati menjadi satu baris. Blok kuning hanya memuat nama kategori yang gagal. Lihat status per kategori membawa pengguna langsung ke tabel kategori dan menutup popup. Indikator selama proses dan satu tombol Tutup tetap tersedia.

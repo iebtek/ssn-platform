@@ -29,9 +29,11 @@ test("P24 · Manager menguji link, menyimpan kategori, dan melihat hasil sinkron
     const disinkronkan: string[] = [];
     const tanpaLink = { ...contohKategori, id: "tanpa-link", nama: "Template tanpa link", drive_id: null, template_spk: true,
       target: null, langkah: null, wajib: false };
+    const galatSinkron = "Bagikan sumber ke akun robot sebagai Pelihat.";
     const galatKategori = { ...contohKategori, id: "izin-uji", nama: "Kategori tanpa izin" };
     await page.route("**/rest/v1/rpc/hrd_sumber_dokumen", (r) => r.fulfill({
-      json: [{ ...contohKategori, aktif: !arsip, drive_id: arsip ? null : contohKategori.drive_id }, galatKategori, tanpaLink],
+      json: [{ ...contohKategori, aktif: !arsip, drive_id: arsip ? null : contohKategori.drive_id },
+        { ...galatKategori, hasil_sinkron: disinkronkan.includes(galatKategori.id) ? { galat: galatSinkron } : null }, tanpaLink],
     }));
     await page.route("**/functions/v1/dokumen-sinkron", async (r) => {
       const headers = { "access-control-allow-origin": "*",
@@ -49,7 +51,7 @@ test("P24 · Manager menguji link, menyimpan kategori, dan melihat hasil sinkron
       }
       disinkronkan.push(data.kategori_id);
       if (data.kategori_id === galatKategori.id) return r.fulfill({ headers, json: { hasil: [
-        { id: galatKategori.id, nama: galatKategori.nama, galat: "Bagikan sumber ke akun robot sebagai Pelihat." },
+        { id: galatKategori.id, nama: galatKategori.nama, galat: galatSinkron },
       ] } });
       if (data.kategori_id === tanpaLink.id) return r.fulfill({ headers, json: { hasil: [
         { id: tanpaLink.id, nama: tanpaLink.nama },
@@ -100,13 +102,19 @@ test("P24 · Manager menguji link, menyimpan kategori, dan melihat hasil sinkron
     await page.getByRole("link", { name: "Kembali ke Dokumen" }).click();
     await page.getByRole("button", { name: "Sinkron sekarang" }).click();
     const hasil = page.getByRole("dialog", { name: "Hasil sinkron" });
-    await expect(hasil.getByText("2 Google Docs · 1 file dilewati")).toBeVisible();
-    await expect(hasil.getByText("Bagikan sumber ke akun robot sebagai Pelihat.")).toBeVisible();
-    await expect(hasil.getByText("Sumber belum diisi.")).toBeVisible();
+    await expect(hasil.getByText("2 dokumen tersinkron · 1 dilewati")).toBeVisible();
+    for (const teks of ["1 berhasil", "1 gagal", "1 belum diisi", galatKategori.nama]) {
+      await expect(hasil.getByText(teks, { exact: true })).toBeVisible();
+    }
+    await expect(hasil.getByText(galatSinkron)).toHaveCount(0);
     expect(disinkronkan).toEqual([contohKategori.id, galatKategori.id, tanpaLink.id]);
+    await expect(hasil.getByRole("button")).toHaveCount(1);
+    await expect(hasil.getByRole("button", { name: "Tutup" })).toHaveAttribute("data-variant", "default");
     await bukti(page, "hasil-sinkron");
-    await hasil.getByRole("button", { name: "Tutup" }).click();
-    await page.getByRole("link", { name: "Kelola kategori" }).click();
+    await hasil.getByRole("link", { name: "Lihat status per kategori" }).click();
+    await expect(hasil).toHaveCount(0);
+    await expect(page).toHaveURL(alamatKelola);
+    await expect(page.getByRole("row").filter({ hasText: galatKategori.nama }).getByRole("button", { name: galatSinkron })).toBeVisible();
     await page.getByRole("button", { name: "Ubah Template tanpa link" }).click();
     const template = page.getByRole("dialog", { name: "Ubah kategori “Template tanpa link”" });
     const sumberSPK = template.getByRole("switch", { name: "Sumber Template SPK" });
