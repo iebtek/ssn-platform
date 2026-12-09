@@ -17,3 +17,9 @@ Antrean foto dan isian disimpan per akun di IndexedDB. Pengiriman otomatis berja
 ### Tindak lanjut peninjau kedua
 
 Koneksi yang kembali selama pengiriman berjalan menjadwalkan satu percobaan lagi setelah pengiriman sebelumnya berakhir. Pilihan foto terakhir memenangkan hasil kompresi. Pengecualian rute terkini dipakai untuk menentukan status, dengan jam pencatatan asli tetap tersimpan.
+
+## 4. Pengambilan dari Faktur
+
+Migrasi menambahkan pengambilan sebagai bagian dari transaksi simpan Faktur. RPC tetap menerima payload lama. Payload pengambilan hanya tersedia bagi Purchasing pembuat Faktur, dan tanggal hari rute serta alamat lain diperiksa di server. Draf menyimpan pengaturan tetapi tidak masuk daftar Logistik. Konfirmasi oleh pembuat Faktur tersedia selama 72 jam, setelah itu laporan diterima otomatis. Faktur Void tampil sebagai Dibatalkan.
+
+Komponen form dan dialog mengikuti kartu Faktur dan dialog konfirmasi yang ada. Pemasangan komponen menunggu izin PM untuk menambah slot, mengelola state perubahan, dan meneruskan payload di `central-kitchen/purchase-order/{pembelian,isian-pembelian}.tsx`. Kedua berkas itu belum diubah.

@@ -13,3 +13,7 @@ Tes `packages/domain/src/logistik.test.ts` mencakup urutan kedatangan, batas jam
 20 cek SQL lokal lulus, mencakup peran, foto wajib, GPS bermasalah, penyebab telat, kedatangan offline yang menggeser urutan, catatan tanpa keterangan di luar jadwal, batas 72 jam, pengiriman berulang, dan persetujuan atomik. Pengujian kamera/GPS HP asli dan pengiriman dari ponsel offline belum dilakukan. Browser dan tangkapan menunggu rute P35.
 
 Tindak lanjut peninjau kedua menambah cek SQL untuk pengecualian yang dibuat setelah CheckPoint tercatat. Kasus koneksi kembali di tengah pengiriman dan pemilihan dua foto cepat masih perlu tes browser setelah halaman tersedia.
+
+## 4. Pengambilan dari Faktur
+
+16 cek SQL lulus untuk hari rute, alamat wajib, penolakan peran, rollback transaksi, mempertahankan draf dari payload lama, Final, konfirmasi pembuat, dan penerimaan otomatis. Komponen form belum terpasang ke halaman Faktur sehingga alur layar dan tangkapan belum tersedia.
