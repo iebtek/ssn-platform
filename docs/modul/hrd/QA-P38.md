@@ -25,3 +25,14 @@ Tindak lanjut peninjau kedua menambah cek SQL untuk pengecualian yang dibuat set
 ## 7. Hapus Request jemput barang
 
 Chromium 360 dan 1280 menjalankan `area.spec.ts` dan `gaya.spec.ts` dengan 18 lulus. Dua kasus alamat aplikasi lama kosong dilewati karena build pembanding memakai alamat contoh. Tes memeriksa kartu Dashboard, pencarian menu, akses per peran, dan navigasi tiga workspace.
+
+## 8. Retensi foto
+
+Lima cek SQL lulus untuk batas umur, bucket privat, perlindungan berkas yang baru dirujuk, dan akses pekerja. Tiga tes handler dengan HTTP tiruan lulus, mencakup penolakan pemicu, penghapusan hanya pada bucket yang ditentukan, dan sanitasi galat. Jadwal dan penghapusan fisik di lingkungan target belum diuji. Lonceng menunggu P35.
+
+## Ringkasan tahap independen
+
+- Reset Supabase jalur 3 tanpa data awal. Seluruh 2.195 cek SQL lulus, termasuk 75 cek P38.
+- Typecheck, lint, unit dan build lulus. Lint memuat dua peringatan pada skrip mockup yang sudah ada.
+- Chromium 360 dan 1280 lulus 24 tes. Cakupan navigasi, akses per peran, keseragaman 14 daftar CK dan dua alur Faktur P14z3 per profil. Dua skenario alamat kosong dilewati pada build dengan alamat contoh.
+- Layar P38 serta kartu laporan terbuka belum bisa diuji atau ditangkap di kedua lebar. Rute/menu P35 dan sambungan di form Faktur masih menunggu. Kamera, GPS, dan penggunaan offline di HP asli belum diuji.

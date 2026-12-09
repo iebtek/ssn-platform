@@ -33,3 +33,19 @@ Folder berisi komponen layar, menunggu rute dan akses workspace P35.
 ## 7. Hapus Request jemput barang
 
 Grup Inventory dan satu-satunya tautan lama di Head Office dihapus. Hak workspace serta menu Central Kitchen bagi Inventory tetap sama. Daftar area per peran dan pencarian menu punya tes yang diperbarui.
+
+## 8. Retensi foto dan pemberitahuan
+
+Cron harian memilih sampai 500 objek privat berumur 60 hari, termasuk unggahan tanpa catatan. Edge Function `logistik-retensi` menghapus lewat [Storage API](https://supabase.com/docs/guides/storage/management/delete-objects). Catatan pengiriman tetap tersimpan. Berkas yang berumur lebih dari 72 jam tidak dapat ditautkan ke catatan baru, agar retensi tidak balapan dengan pelaporan. Kegagalan penghapusan tidak menandai berkas sebagai terhapus dan daftar diperiksa lagi pada jadwal berikutnya.
+
+Aktivasi oleh PM setelah digabung mengikuti pola cron Dokumen. Pasang fungsi Edge dengan `--no-verify-jwt`, isi `LOGISTIK_CRON_SECRET` di Edge, lalu isi `logistik_cron_secret` yang sama dan `logistik_project_url` di Vault. Tanpa konfigurasi, cron tidak mengirim permintaan. Workflow deploy berada di luar wilayah P38 dan belum diubah. Pemberitahuan ke Purchasing menunggu P35 masuk main.
+
+## Sisa untuk PM
+
+- P35 belum masuk main. Setelah PM memberi aba-aba, sambungkan halaman CheckPoint, Atur rute, dan Ambil barang, teruskan pemberitahuan ke pembuat Faktur melalui lonceng, lalu kerjakan Laporan CheckPoint dan centang massal terakhir.
+- Perlu izin dua berkas form bersama PO/Faktur yang dicatat pada butir 4. Alur dan bukti visual 360/1280 untuk layar baru, termasuk kartu terbuka, menyusul setelah sambungan itu dan halaman P35 tersedia.
+- Pasang dan uji jadwal penghapusan pada lingkungan target sesuai wewenang PM.
+
+## Perlu keputusan Owner
+
+- Isi titik GPS dan radius operasional sebelum uji HP di lapangan. Nilai saat ini fiktif. Belum ada keputusan bisnis tambahan.
