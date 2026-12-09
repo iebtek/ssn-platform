@@ -18,3 +18,7 @@ Lulus di Chromium 360, Chromium 1280 dan WebKit 360. Kategori contoh Tersinkron,
 ## 4. Popup Hasil sinkron
 
 P24 dan P30 lulus di Chromium 360 dan 1280 untuk hasil campuran dan semua berhasil. Tes melihat lencana, jumlah dokumen dan dilewati, satu tombol Tutup, dan tautan yang membuka kategori tepat dengan galat tetap pada barisnya.
+
+## 5. BUG-15 · Unduh gambar
+
+Tes unit memakai respons tiruan. Lihat [QA BUG-15](QA-BUG15.md). Unduhan gambar nyata dan pemasangan Edge Function di Staging baru dapat dikonfirmasi setelah cabang digabung ke main.

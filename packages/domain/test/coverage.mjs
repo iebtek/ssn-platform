@@ -10,6 +10,7 @@ import { registerFixtures } from "./fixture-cases.mjs";
 import "../fixtures/impor/cek.mjs";
 import "../src/impor/resep.test.mjs";
 import "./nota-cases.mjs";
+import "../../../supabase/functions/dokumen-sinkron/google.test.ts";
 
 
 // Ikut hitung sumber yang belum diimpor oleh satu pun tes.

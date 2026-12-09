@@ -21,3 +21,7 @@ Kelola kategori membaca `hasil_sinkron` dan `sync_pada` dari baris yang sama. St
 ## 4. Popup Hasil sinkron
 
 Dialog mengikuti mockup B. Lencana menampilkan jumlah kategori berhasil, gagal, dan belum diisi bila masing-masing ada. Total dokumen dan file dilewati menjadi satu baris. Blok kuning hanya memuat nama kategori yang gagal. Lihat status per kategori membawa pengguna langsung ke tabel kategori dan menutup popup. Indikator selama proses dan satu tombol Tutup tetap tersedia.
+
+## 5. BUG-15 · Unduh gambar
+
+Lihat [DEV BUG-15](DEV-BUG15.md). Respons gambar yang gagal tetap di daftar galat dan tidak menggagalkan dokumen lain yang konversinya berhasil dalam kategori yang sama.

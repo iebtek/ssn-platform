@@ -1,5 +1,6 @@
 import { periksaTumpangTindih, type Kategori } from "./sumber.ts";
 import { konversiDocs, type DokumenDocs } from "./blok-docs.ts";
+import { siapkanBerkas } from "./siapkan-berkas.ts";
 import { contohDokumen } from "./contoh.ts";
 import { idLinkGoogle, sumberGoogle, SumberDiSampah, tokenGoogle, unduhGambarGoogle } from "./google.ts";
 
@@ -12,25 +13,34 @@ const cors = {
 const jawab = (data: unknown, status = 200) => Response.json(data, { status, headers: cors });
 const ekstensi: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
-async function gambarPrivat(alamat: string, judul: string, project: string, auth: Record<string,string>, batas: AbortSignal) {
-  const gambar = await unduhGambarGoogle(alamat, judul, batas);
-  const mime = gambar.headers.get("content-type")?.split(";")[0] ?? "";
-  if (!gambar.ok || !Object.hasOwn(ekstensi, mime)) throw new Error("Gambar tidak tersedia atau tidak didukung.");
+async function gambarPrivat(alamat: string, judul: string, project: string, auth: Record<string,string>, batas: AbortSignal, token?: string) {
+  const gambar = await unduhGambarGoogle(alamat, judul, batas, token);
+  const mime = gambar.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";
+  if (!Object.hasOwn(ekstensi, mime)) {
+    await gambar.body?.cancel().catch(() => undefined);
+    throw new Error(`Gambar di dokumen ${judul} tidak didukung.`);
+  }
   const pembaca = gambar.body?.getReader();
   if (!pembaca) throw new Error("Gambar kosong.");
   const potongan: Uint8Array<ArrayBuffer>[] = [];
   let ukuran = 0;
+  let melebihiBatas = false;
   try {
     for (;;) {
       const { done, value } = await pembaca.read();
       if (done) break;
       ukuran += value.byteLength;
-      if (ukuran > 8388608) throw new Error("Gambar melebihi 8 MB.");
+      if (ukuran > 8388608) { melebihiBatas = true; break; }
       potongan.push(new Uint8Array(value));
     }
+  } catch (e) {
+    const penyebab = e instanceof Error && (e.name === "AbortError" || e.name === "TimeoutError")
+      ? "waktu habis" : "koneksi terputus";
+    throw new Error(`Gambar di dokumen ${judul} gagal diunduh: ${penyebab}.`);
   } finally {
-    await pembaca.cancel();
+    await pembaca.cancel().catch(() => undefined);
   }
+  if (melebihiBatas) throw new Error(`Gambar di dokumen ${judul} melebihi 8 MB.`);
   const bytes = new Uint8Array(await new Blob(potongan).arrayBuffer());
   const sidik = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   const jalur = Array.from(sidik, (b) => b.toString(16).padStart(2, "0")).join("") + "." + ekstensi[mime];
@@ -89,10 +99,14 @@ Deno.serve(async (request) => {
     const kategori = await panggil<Kategori[]>("hrd_sumber_dokumen", {});
     const contoh = Deno.env.get("DOKUMEN_MODE") === "contoh";
     const folderLama = Deno.env.get("DOKUMEN_FOLDER_ID");
+    let tokenRobot: string | undefined;
     const google = async () => {
       const akun = Deno.env.get("DOKUMEN_AKUN_ROBOT_JSON");
       if (!akun) throw new Error("Akun robot Drive belum disiapkan.");
-      try { return sumberGoogle(await tokenGoogle(akun), batas); }
+      try {
+        tokenRobot ??= await tokenGoogle(akun);
+        return sumberGoogle(tokenRobot, batas);
+      }
       catch { throw new Error("Akun robot belum bisa masuk ke Drive."); }
     };
     if (masukan.aksi === "uji" || masukan.aksi === "simpan") {
@@ -158,13 +172,23 @@ Deno.serve(async (request) => {
             dokumen.push({ id: d.id, nama: d.name, dokumen: await api.dokumen(d.id) });
           }
         }
-        const berkas = [];
-        for (const item of dokumen) berkas.push({ drive_id: item.id, judul: item.nama,
-          isi: await konversiDocs(item.dokumen, (alamat) => gambarPrivat(alamat, item.nama, project, auth, batas)) });
-        const berubah = await panggil<boolean>("hrd_simpan_sinkron_dokumen", {
-          kategori_id: k.id, sumber_drive_id: k.drive_id, berkas, contoh, dilewati,
+        const { berkas, gagal } = await siapkanBerkas(dokumen, (isi, judul) =>
+          konversiDocs(isi, (alamat) => gambarPrivat(alamat, judul, project, auth, batas, tokenRobot)), batas);
+        const sumber = { kategori_id: k.id, sumber_drive_id: k.drive_id };
+        // Rekonsiliasi parsial memakai semua ID hasil listing, termasuk konversi yang gagal.
+        const berubah = gagal.length > 0 && berkas.length === 0 ? false : await panggil<boolean>("hrd_simpan_sinkron_dokumen", {
+          ...sumber, berkas, contoh: contoh || gagal.length > 0, dilewati,
         });
-        hasil.push({ id: k.id, nama: k.nama, jumlah: berkas.length, dilewati, berubah });
+        if (gagal.length) {
+          if (!contoh) await panggil("hrd_simpan_sinkron_dokumen", {
+            ...sumber, ditemukan: dokumen.map((item) => item.id),
+          });
+          const galat = gagal[0].galat + (gagal.length > 1 ? ` ${gagal.length - 1} dokumen lain gagal.` : "");
+          await panggil("hrd_simpan_sinkron_dokumen", { ...sumber, galat });
+          hasil.push({ id: k.id, nama: k.nama, jumlah: berkas.length, dilewati, berubah, galat, dokumen_gagal: gagal });
+        } else {
+          hasil.push({ id: k.id, nama: k.nama, jumlah: berkas.length, dilewati, berubah });
+        }
       } catch (e) {
         const galat = e instanceof Error && !batas.aborted ? e.message : "Sinkron melewati batas waktu. Coba lagi.";
         hasil.push({ id: k.id, nama: k.nama, galat });
