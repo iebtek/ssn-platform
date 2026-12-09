@@ -10,12 +10,12 @@ import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { RentangTanggal } from "../../central-kitchen/_bersama/rentang-tanggal";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { TabelCK, formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel";
-import { Eye } from "lucide-react";
-import { buttonVariants } from "@ssn/ui/components/button";
+import { Button } from "@ssn/ui/components/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ssn/ui/components/tooltip";
 import { useAkses } from "../../masuk/sesi";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
-import { DaftarHRD, InfoBarisHRD, JudulBarisHRD } from "../../_hrd/daftar-hrd";
-import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
+import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
+import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { BacaSampaiAkhir, LampiranPrivat, StatusKonfirmasi } from "../../_hrd/komunikasi-ui";
 import { komunikasi, daftarPengumuman, teksGalat, waktu, type Pengumuman } from "../../_hrd/komunikasi-data";
 import { pengumumanDiperbarui } from "../../_hrd/lonceng-pengumuman";
@@ -89,33 +89,36 @@ function KotakMasuk({ penerima }: { penerima: boolean }) {
   const rows = tampil.map((p) => ({
     id: p.id,
     sel: [
-      <div key="judul" data-hrd-nama className="min-w-0 whitespace-normal wrap-anywhere">
-        <JudulBarisHRD nama={p.judul} ringkas={waktu(p.dikirim)} />
-        {penerima && !p.dibaca && <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+      <div key="judul">
+        <TeksSel bukaSaatDiketuk className="font-medium">{p.judul}</TeksSel>
+        {penerima && !p.dibaca && <span className="flex items-center gap-1 text-xs text-muted-foreground">
           <span className="size-2 rounded-full bg-destructive" aria-hidden />Belum dibaca
         </span>}
       </div>,
-      ...(penerima ? [<span key="status" data-hrd-status><StatusKonfirmasi nilai={status(p)} /></span>] : []),
-      <InfoBarisHRD key="pengirim" label="Pengirim">{namaPeran[p.pengirim_peran]}
+      <StatusKonfirmasi key="status" nilai={penerima ? status(p) : "Terkirim"} />,
+      <span key="pengirim">{namaPeran[p.pengirim_peran]}
         {p.batas && <span className="block text-xs text-muted-foreground">Wajib, batas {p.batas}</span>}
-      </InfoBarisHRD>,
-      <time key="waktu" data-hrd-hanya-tabel dateTime={p.dikirim}>{waktu(p.dikirim)}</time>,
+      </span>,
+      <time key="waktu" dateTime={p.dikirim}>{waktu(p.dikirim)}</time>,
     ],
-    aksi: <Link data-hrd-aksi className={buttonVariants({ variant: "ghost", size: "icon" })}
-      aria-label={p.judul} title="Baca pengumuman" href={alamatPengumuman(p.id)}><Eye aria-hidden /></Link>,
+    aksi: <Tooltip><TooltipTrigger asChild>
+      <Button asChild variant="ghost" size="icon" className="size-8">
+        <Link aria-label={p.judul} href={alamatPengumuman(p.id)}><ikonAksi.lihat aria-hidden /></Link>
+      </Button>
+    </TooltipTrigger><TooltipContent>Baca pengumuman</TooltipContent></Tooltip>,
   }));
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <header><h1 className={judulHalaman}>Pengumuman</h1>
       {penerima && <p className="text-muted-foreground">{semua.filter((p) => !p.dibaca).length} belum dibaca</p>}</header>
-    <DaftarHRD><TabelCK judul="Pengumuman" kolom={["Judul", ...(penerima ? ["Status"] : []), "Pengirim", "Dikirim"]}
+    <TabelCK judul="Pengumuman" kolom={["Judul", "Status", "Pengirim", "Dikirim"]}
       rows={rows} page={page} setPage={setPage} aksi menyegarkan={data.menyegarkan}
       pesan={data.galat ? <GalatMuat galat={data.galat} coba={data.muat} /> : "Belum ada pengumuman yang sesuai."}
-      cari={<Input type="search" aria-label="Cari pengumuman" value={cari} onChange={(e) => { aturCari(e.target.value); setPage(1); }} />}
+      cari={<Input type="search" aria-label="Cari pengumuman" placeholder="Cari judul…" value={cari} onChange={(e) => { aturCari(e.target.value); setPage(1); }} />}
       toolbar={<>
         {penerima && <ProductFilter label="Status" values={["Terkirim","Belum konfirmasi","Sudah konfirmasi"]} selected={filter}
           statusBaris={semua.map(status)} onChange={(v) => { aturFilter(v); setPage(1); }} />}
         <RentangTanggal nilai={periode} ubah={(mulai,sampai) => { aturPeriode([mulai,sampai]); setPage(1); }} />
-      </>} /></DaftarHRD>
+      </>} />
   </section>;
 }
 

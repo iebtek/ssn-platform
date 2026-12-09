@@ -1,6 +1,7 @@
 "use client";
 
-import { useContext, type ComponentProps } from "react";
+import { useContext, useRef, useState, type ComponentProps } from "react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ssn/ui/components/tooltip";
 import { cn } from "@ssn/ui/utils";
 import {
   Table as TablePrototipe, TableCell as SelPrototipe, TableHead as KepalaPrototipe,
@@ -36,8 +37,22 @@ export function Table({ className, ...props }: ComponentProps<typeof TableProtot
   return <TablePrototipe role={kartuHP ? "table" : undefined} className={cn(jarakTabel, isian, kartuHP && paddingKartuBarangHP, className)} {...props} />;
 }
 
-export function TeksSel({ children, className }: { children: string; className?: string }) {
-  return <span title={children} className={cn("inline-block max-w-44 truncate align-middle", className)}>{children}</span>;
+function TeksKetuk({ teks, className }: { teks: string; className: string }) {
+  const pemicu = useRef<HTMLButtonElement>(null);
+  const [buka, aturBuka] = useState(false);
+  const terpotong = () => pemicu.current != null && pemicu.current.scrollWidth > pemicu.current.clientWidth;
+  return <Tooltip open={buka} onOpenChange={(nilai) => aturBuka(nilai && terpotong())}>
+    <TooltipTrigger ref={pemicu} type="button" className={cn("text-left", className)}
+      onClick={(e) => { e.preventDefault(); aturBuka(terpotong()); }}>{teks}</TooltipTrigger>
+    <TooltipContent className="max-w-64 whitespace-normal wrap-break-word">{teks}</TooltipContent>
+  </Tooltip>;
+}
+
+export function TeksSel({ children, className, bukaSaatDiketuk }: { children: string; className?: string; bukaSaatDiketuk?: boolean }) {
+  const gaya = cn("inline-block max-w-44 truncate align-middle", className);
+  return bukaSaatDiketuk
+    ? <TeksKetuk teks={children} className={gaya} />
+    : <span title={children} className={gaya}>{children}</span>;
 }
 
 export const kolomNamaBarang = "w-36 min-w-36 max-w-36 lg:w-90 lg:min-w-72 lg:max-w-90";

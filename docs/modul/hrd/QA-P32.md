@@ -6,3 +6,7 @@ Lulus di Chromium 360 dan 1280 dengan dokumen contoh yang sama pada dua build. T
 
 - [Banding sebelum dan sesudah · 360 px](qa-screenshot/p32/banding-baca-360.png)
 - [Banding sebelum dan sesudah · 1280 px](qa-screenshot/p32/banding-baca-1280.png)
+
+## 2. Enam daftar di HP dan laptop
+
+20 tes Chromium lulus pada putaran butir 2, termasuk P30. Pemeriksaan mencakup urutan kolom, semua kolom tersedia, petunjuk cari, pagination tersembunyi untuk data pendek, halaman tidak melebar, serta kedua tepi tabel tetap pada tempatnya selama digeser. Baris pengajuan Data Karyawan memeriksa latar sel beku opak. Di 1280 px seluruh kolom muat dengan data contoh, sehingga bukti geser diambil pada 360 px.

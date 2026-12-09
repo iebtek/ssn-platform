@@ -151,24 +151,25 @@ export function KelolaKategori() {
       <TombolAksi aksi="tambah" onClick={() => bukaEditor(kosong)}>Tambah kategori</TombolAksi>
     </header>
     {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}
-    <TabelCK judul="Kategori dokumen" kolom={["Kategori","Sumber Drive","Berlaku untuk","Wajib","Onboarding","Status sinkron"]}
+    <TabelCK judul="Kategori dokumen" kolom={["Kategori","Status sinkron","Sumber Drive","Berlaku untuk","Wajib","Onboarding"]}
       page={page} setPage={setPage} aksi toolbar={null}
-      cari={<Input type="search" aria-label="Cari kategori" placeholder="Cari…" value={cari} onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
+      cari={<Input type="search" aria-label="Cari kategori" placeholder="Cari kategori…" value={cari} onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
       pesan={data.galat && <GalatMuat galat={data.galat} coba={data.muat} />} memuat={!data.data && data.menyegarkan}
       rows={(data.data ?? []).filter((k) => k.nama.toLowerCase().includes(cari.trim().toLowerCase())).map((k) => ({
         id: k.id, sel: [
-          <span key="nama" className="font-semibold"><TeksSel>{k.nama}</TeksSel></span>,
-          <span key="sumber">{k.drive_id ? k.template_spk ? "Google Docs" : "Folder Google Drive" : "Belum diisi"}</span>,
-          <span key="target">{k.target ? berlaku[k.target] : "—"}</span>,
-          <span key="wajib">{k.wajib ? "Ya" : "—"}</span>,
-          <span key="langkah">{k.langkah ? langkah.find((item) => item.value === String(k.langkah))?.label : "—"}</span>,
+          <span key="nama" className="font-semibold"><TeksSel bukaSaatDiketuk>{k.nama}</TeksSel></span>,
           <span key="status">{!k.aktif ? <Status nilai="Nonaktif" /> :
             k.hasil_sinkron?.galat ? <Status nilai={"Gagal: " + k.hasil_sinkron.galat} varian="Void" /> :
               k.hasil_sinkron?.jumlah !== undefined
                 ? <span title={k.sync_pada ? waktu(k.sync_pada) : undefined}>
                     <Status nilai="Tersinkron" varian="Selesai" rincian={k.hasil_sinkron.jumlah + " dokumen" +
                       (k.hasil_sinkron.dilewati ? " · " + k.hasil_sinkron.dilewati + " file dilewati" : "")} /></span>
-                : <Status nilai={k.hasil_sinkron?.belum_diisi || !k.drive_id ? "Belum ada link" : "Belum sinkron"} />}</span>],
+                : <Status nilai={k.hasil_sinkron?.belum_diisi || !k.drive_id ? "Belum ada link" : "Belum sinkron"} />}</span>,
+          <span key="sumber">{k.drive_id ? k.template_spk ? "Google Docs" : "Folder Google Drive" : "Belum diisi"}</span>,
+          <span key="target">{k.target ? berlaku[k.target] : "—"}</span>,
+          <span key="wajib">{k.wajib ? "Ya" : "—"}</span>,
+          <span key="langkah">{k.langkah ? langkah.find((item) => item.value === String(k.langkah))?.label : "—"}</span>,
+        ],
         aksi: <AksiBaris nama={k.nama} jumlahMaks={2} tindakan={[
           { nama: "Ubah", ikon: ikonAksi.ubah, jalankan: () => bukaEditor(k) },
         ]} />,

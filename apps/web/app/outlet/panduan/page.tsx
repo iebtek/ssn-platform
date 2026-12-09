@@ -12,7 +12,7 @@ import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { Status, TabelCK, formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel";
-import { DaftarHRD, JudulBarisHRD } from "../../_hrd/daftar-hrd";
+import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { AksesKomunikasi, BacaSampaiAkhir, IsiDokumen, StatusKonfirmasi } from "../../_hrd/komunikasi-ui";
 import { komunikasi, daftarPanduan, teksGalat, waktu, type Panduan } from "../../_hrd/komunikasi-data";
@@ -89,30 +89,30 @@ function PanduanDaftar() {
     id: p.id,
     kelompok: { id: k, judul: k },
     sel: [
-      <JudulBarisHRD key="judul" nama={p.judul} ringkas={"Diperbarui " + waktu(p.diperbarui)} />,
-      <span key="status" data-hrd-status><StatusKonfirmasi nilai={status(p)} /></span>,
-      <time key="waktu" data-hrd-hanya-tabel dateTime={p.diperbarui}>{waktu(p.diperbarui)}</time>,
+      <TeksSel key="judul" bukaSaatDiketuk className="font-medium">{p.judul}</TeksSel>,
+      <StatusKonfirmasi key="status" nilai={status(p)} />,
+      <time key="waktu" dateTime={p.diperbarui}>{waktu(p.diperbarui)}</time>,
     ],
-    aksi: <span data-hrd-aksi><Tooltip>
+    aksi: <Tooltip>
       <TooltipTrigger asChild>
         <Button asChild variant="ghost" size="icon" className="size-8">
           <Link href={"/outlet/panduan/?id=" + p.id} aria-label={p.judul}><ikonAksi.lihat aria-hidden /></Link>
         </Button>
       </TooltipTrigger>
       <TooltipContent>Lihat</TooltipContent>
-    </Tooltip></span>,
+    </Tooltip>,
   })));
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <header><h1 className={judulHalaman}>Panduan</h1>
       <p className="text-muted-foreground">Peraturan SN dan SOP · {semua.filter((p) => p.perlu_konfirmasi && !p.dikonfirmasi).length} belum dikonfirmasi</p></header>
-    <DaftarHRD><TabelCK judul="Panduan" kolom={["Judul", "Status", "Diperbarui"]} rows={rows} aksi page={page} setPage={setPage}
+    <TabelCK judul="Panduan" kolom={["Judul", "Status", "Diperbarui"]} rows={rows} aksi page={page} setPage={setPage}
       menyegarkan={data.menyegarkan} pesan={data.galat ? <GalatMuat galat={data.galat} coba={data.muat} /> : "Tidak ada panduan yang sesuai."}
-      cari={<Input type="search" aria-label="Cari judul atau isi" value={cari} onChange={(e) => { aturCari(e.target.value); setPage(1); }} />}
+      cari={<Input type="search" aria-label="Cari judul atau isi" placeholder="Cari judul atau isi…" value={cari} onChange={(e) => { aturCari(e.target.value); setPage(1); }} />}
       toolbar={<>
         <ProductFilter label="Kategori" values={kelompok} selected={kategori} onChange={(v) => { aturKategori(v); setPage(1); }} />
         <ProductFilter label="Status" values={["Terkirim","Belum konfirmasi","Sudah konfirmasi"]} selected={pilihStatus}
           statusBaris={semua.map(status)} onChange={(v) => { aturStatus(v); setPage(1); }} />
-      </>} /></DaftarHRD>
+      </>} />
   </section>;
 }
 

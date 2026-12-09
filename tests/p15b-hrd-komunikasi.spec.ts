@@ -282,7 +282,11 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     await belumKonfirmasi.scrollIntoViewIfNeeded({ timeout: 5000 });
     await expect(belumKonfirmasi).toBeInViewport();
     const wadahPanduan = tabelPanduan.locator("..");
-    expect(await wadahPanduan.evaluate((el) => el.scrollWidth)).toBe(await wadahPanduan.evaluate((el) => el.clientWidth));
+    await expect(wadahPanduan).toHaveCSS("overflow-x", "auto");
+    if (karyawan.viewportSize()?.width === 360) {
+      expect(await wadahPanduan.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(0);
+    }
+    expect(await karyawan.evaluate(() => document.documentElement.scrollWidth)).toBe(karyawan.viewportSize()?.width);
     if (process.env.P21F_GAMBAR && info.project.name === "chromium-360") {
       const folder = "docs/modul/hrd/qa-screenshot/p21f";
       await mkdir(folder, { recursive: true });

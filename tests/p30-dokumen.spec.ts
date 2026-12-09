@@ -42,9 +42,8 @@ test("P30 · satu menu Dokumen, kategori, dan hanya satu tempat sinkron", async 
   await expect(daftarDokumen.getByRole("row").filter({ hasText: judul })).toBeVisible();
   await expect(daftarDokumen.getByRole("columnheader", { name: "Diperbarui" })).toBeVisible();
   const hp = page.viewportSize()?.width === 360;
-  await expect(daftarDokumen.getByRole("columnheader")).toHaveText(hp
-    ? ["Judul", "Kategori", "Wajib", "Diperbarui", "Status", "Aksi"]
-    : ["Judul", "Kategori", "Berlaku untuk", "Wajib", "Onboarding", "Diperbarui", "Status", "Aksi"]);
+  await expect(daftarDokumen.getByRole("columnheader")).toHaveText(
+    ["Judul", "Status", "Kategori", "Berlaku untuk", "Wajib", "Onboarding", "Diperbarui", "Aksi"]);
   const kelolaKategori = page.getByRole("link", { name: "Kelola kategori" });
   await expect(kelolaKategori).toHaveAttribute("data-variant", "outline");
   await expect(kelolaKategori).toHaveCSS("border-top-width", "1px");
@@ -79,7 +78,7 @@ test("P30 · satu menu Dokumen, kategori, dan hanya satu tempat sinkron", async 
   await expect(page).toHaveURL(kelola);
   const tabel = page.getByRole("table", { name: "Kategori dokumen" });
   await expect(tabel.getByRole("columnheader")).toHaveText(
-    ["Kategori", "Sumber Drive", "Berlaku untuk", "Wajib", "Onboarding", "Status sinkron", "Aksi"]);
+    ["Kategori", "Status sinkron", "Sumber Drive", "Berlaku untuk", "Wajib", "Onboarding", "Aksi"]);
   if (hp) {
     const wadah = tabel.locator("..");
     expect(await wadah.evaluate((el) => el.scrollWidth)).toBeGreaterThan(await wadah.evaluate((el) => el.clientWidth));

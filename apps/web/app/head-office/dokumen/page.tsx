@@ -168,11 +168,11 @@ function Daftar() {
         {kosong}
       </p>
     </div>}
-    <TabelCK judul="Dokumen" page={page} setPage={setPage} aksi sembunyiHP={["Berlaku untuk", "Onboarding"]}
-      kolom={["Judul","Kategori","Berlaku untuk","Wajib","Onboarding","Diperbarui","Status"]}
+    <TabelCK judul="Dokumen" page={page} setPage={setPage} aksi
+      kolom={["Judul","Status","Kategori","Berlaku untuk","Wajib","Onboarding","Diperbarui"]}
       memuat={!data.data && data.menyegarkan} menyegarkan={!!data.data && data.menyegarkan}
       pesan={data.galat && <GalatMuat galat={data.galat} coba={data.muat} />}
-      cari={<Input type="search" aria-label="Cari judul" placeholder="Cari…" value={cari} onChange={(e) => { aturCari(e.target.value); setPage(1); }} />}
+      cari={<Input type="search" aria-label="Cari judul" placeholder="Cari judul…" value={cari} onChange={(e) => { aturCari(e.target.value); setPage(1); }} />}
       toolbar={<>
         <ProductFilter label="Kategori" values={[...new Set(semua.map((d) => d.kategori))]} selected={filter} onChange={(v) => { aturFilter(v); setPage(1); }} />
         <ProductFilter label="Berlaku untuk" values={Object.values(berlakuUntuk)} selected={berlaku}
@@ -183,13 +183,14 @@ function Daftar() {
       rows={semua.filter((d) => d.judul.toLowerCase().includes(cari.trim().toLowerCase()) &&
         (!filter.length || filter.includes(d.kategori)) && (!berlaku.length || berlaku.includes(ringkasanSasaran(d))) && (!status.length || status.includes(statusDokumen(d))))
         .map((d) => ({ id: d.id, sel: [
-          <span key="judul" className="font-semibold"><TeksSel>{d.judul}</TeksSel></span>,
-          <span key="kategori">{d.kategori}</span>,
+          <span key="judul" className="font-semibold"><TeksSel bukaSaatDiketuk>{d.judul}</TeksSel></span>,
+          <span key="status"><Status nilai={statusDokumen(d)} />{d.dikecualikan && <span className="ml-2 text-xs text-muted-foreground">Dikecualikan manual</span>}</span>,
+          d.kategori,
           <span key="berlaku">{ringkasanSasaran(d)}</span>,
           <span key="wajib">{d.template_spk ? "—" : d.wajib ? "Wajib" : "Info"}</span>,
           <span key="orientasi">{d.ikut_onboarding && d.langkah ? "Langkah " + d.langkah : "—"}</span>,
           <time key="diperbarui" dateTime={d.sinkron_pada}>{waktu(d.sinkron_pada)}</time>,
-          <span key="status"><Status nilai={statusDokumen(d)} />{d.dikecualikan && <span className="ml-2 text-xs text-muted-foreground">Dikecualikan manual</span>}</span>],
+          ],
           aksi: <AksiBaris nama={d.judul} jumlahMaks={2} tindakan={[
             { nama: "Lihat", ikon: ikonAksi.lihat, jalankan: () => aturLihat(d) },
             { nama: "Atur", ikon: ikonAksi.ubah, jalankan: () => { aturPesan(""); aturEdit(d); } },
