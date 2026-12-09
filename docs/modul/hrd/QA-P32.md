@@ -10,3 +10,7 @@ Lulus di Chromium 360 dan 1280 dengan dokumen contoh yang sama pada dua build. T
 ## 2. Enam daftar di HP dan laptop
 
 20 tes Chromium lulus pada putaran butir 2, termasuk P30. Pemeriksaan mencakup urutan kolom, semua kolom tersedia, petunjuk cari, pagination tersembunyi untuk data pendek, halaman tidak melebar, serta kedua tepi tabel tetap pada tempatnya selama digeser. Baris pengajuan Data Karyawan memeriksa latar sel beku opak. Di 1280 px seluruh kolom muat dengan data contoh, sehingga bukti geser diambil pada 360 px.
+
+## 3. Status per kategori
+
+Lulus di Chromium 360, Chromium 1280 dan WebKit 360. Kategori contoh Tersinkron, Gagal dan Belum diisi menampilkan hasil masing-masing. Tes memeriksa elipsis terpakai (teks lebih lebar dari sel), isi tooltip utuh, ikon gagal, sorot opak, dan pengaturan kolom Sinkron terakhir.

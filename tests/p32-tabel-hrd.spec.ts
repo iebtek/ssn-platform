@@ -9,6 +9,11 @@ const broadcast = { id: "bc-contoh", judul, target: "semua", sasaran: [], wajib:
 const kategori = { id: "kategori-contoh", nama: "Panduan Operasional Outlet Contoh", target: "team_outlet",
   drive_id: "folder-contoh", aktif: true, wajib: true, langkah: 3, sync_pada: waktu,
   hasil_sinkron: { jumlah: 1 } };
+const galat = "Gambar dokumen SOP Penutupan Outlet Contoh gagal diunduh: status 403 dari docs.google.com.";
+const kategoriGagal = { ...kategori, id: "gagal-contoh", nama: "SOP Outlet Contoh", hasil_sinkron: { galat } };
+const kategoriKosong = { ...kategori, id: "kosong-contoh", nama: "SOP CK Contoh", drive_id: null,
+  sync_pada: null, hasil_sinkron: { belum_diisi: true } };
+const semuaKategori = [kategori, kategoriGagal, kategoriKosong];
 const dokumen = { id: "dok-contoh", judul, kategori: kategori.nama, kategori_id: kategori.id,
   target: "team_outlet", wajib: true, ikut_onboarding: true, langkah: 3, sinkron_pada: waktu,
   berubah: true, status: "Tampil" };
@@ -23,7 +28,7 @@ const daftar = [
   { nama: "Dokumen", berkas: "dokumen", url: "/head-office/dokumen/", rpc: "hrd_daftar_dokumen",
     isi: { dokumen: [dokumen] }, kolom: ["Judul", "Status", "Kategori", "Berlaku untuk", "Wajib", "Onboarding", "Diperbarui", "Aksi"] },
   { nama: "Kategori dokumen", berkas: "kategori", url: "/head-office/dokumen/?kelola=kategori", rpc: "hrd_sumber_dokumen",
-    isi: [kategori], kolom: ["Kategori", "Status sinkron", "Sumber Drive", "Berlaku untuk", "Wajib", "Onboarding", "Aksi"] },
+    isi: semuaKategori, kolom: ["Kategori", "Status sinkron", "Sumber Drive", "Berlaku untuk", "Wajib", "Onboarding", "Sinkron terakhir", "Aksi"] },
   { nama: "Data Karyawan", berkas: "data-karyawan", url: "/head-office/data-karyawan/", rpc: "hrd_daftar_karyawan",
     isi: { karyawan: [karyawan], pengajuan: [pengajuan] },
     kolom: ["Nama", "Status", "ID", "Outlet", "Jabatan", "Peran", "Akun", "Onboarding", "Aksi"] },
@@ -40,7 +45,7 @@ test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("manager"
 for (const layar of daftar) {
   test(`P32 · ${layar.nama} mengikuti tabel gulir Purchase Order`, async ({ page, viewport }) => {
     const respons = {
-      hrd_sumber_dokumen: [kategori], hrd_outlet: [{ id: "01", nama: "Outlet Contoh" }],
+      hrd_sumber_dokumen: semuaKategori, hrd_outlet: [{ id: "01", nama: "Outlet Contoh" }],
       hrd_ringkasan_onboarding: { bacaan_kosong: [], berjalan: [] }, hrd_perlu_pengganti: [],
       [layar.rpc]: layar.isi,
     };
@@ -104,3 +109,37 @@ for (const layar of daftar) {
     }
   });
 }
+
+test("P32 · status sinkron dan galat lengkap mengikuti barisnya", async ({ page, viewport }) => {
+  await page.route("**/rest/v1/rpc/hrd_sumber_dokumen", (r) => r.fulfill({ json: semuaKategori }));
+  await page.goto("/head-office/dokumen/?kelola=kategori");
+  const tabel = page.getByRole("table", { name: "Kategori dokumen" });
+  const baris = (nama: string) => tabel.getByRole("row").filter({ has: page.getByText(nama, { exact: true }) });
+  const berhasil = baris(kategori.nama);
+  const gagal = baris(kategoriGagal.nama);
+  const kosong = baris(kategoriKosong.nama);
+  await expect(berhasil.getByText("Tersinkron", { exact: true })).toBeVisible();
+  await expect(berhasil.getByText("1 dokumen · 0 file dilewati")).toBeVisible();
+  await expect(berhasil.locator("time")).toHaveAttribute("datetime", waktu);
+  await expect(kosong.getByRole("cell").nth(1)).toContainText("Belum diisi");
+  await expect(gagal.getByRole("cell").nth(1).locator("svg.lucide-triangle-alert")).toHaveCount(1);
+  await expect(gagal.getByRole("cell").nth(1)).toContainText("Gagal");
+  await expect(gagal.getByRole("cell").first()).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  const potongan = gagal.getByRole("button", { name: galat, exact: true });
+  await expect(potongan).toHaveCSS("text-overflow", "ellipsis");
+  await expect(potongan).toHaveCSS("white-space", "nowrap");
+  expect(await potongan.evaluate((el) => el.scrollWidth)).toBeGreaterThan(await potongan.evaluate((el) => el.clientWidth));
+  if (viewport?.width === 360) await potongan.tap();
+  else await potongan.hover();
+  await expect(page.getByRole("tooltip")).toHaveText(galat);
+  if (process.env.P32_BUKTI && page.context().browser()?.browserType().name() === "chromium") {
+    await mkdir(process.env.P32_BUKTI, { recursive: true });
+    await page.screenshot({ path: `${process.env.P32_BUKTI}/kategori-${viewport?.width}-tooltip.png`, animations: "disabled" });
+  }
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+  await page.getByRole("button", { name: /^Kolom/ }).click();
+  await page.getByRole("option", { name: "Sinkron terakhir", exact: true }).click();
+  await expect(tabel.getByRole("columnheader", { name: "Sinkron terakhir" })).toHaveCount(0);
+  await expect(gagal.getByText("Gagal", { exact: true })).toBeVisible();
+});

@@ -13,3 +13,7 @@ Pengimpor menentukan judul dari gaya Heading dokumen sumber. Teks yang hanya dit
 Enam daftar memakai TabelCK seperti Purchase Order. Kolom pertama dan Aksi tetap terlihat saat digeser, Status tampil kedua, dan kolom lain tetap tersedia di HP. Data Karyawan memakai Nama sebagai identitas beku dengan ID di kolom ketiga. Pengumuman untuk akun yang bukan penerima menampilkan Terkirim. Status baca dan konfirmasi tetap hanya berlaku bagi penerima. Pencarian memberi petunjuk pada keenam layar. Pembungkus kartu daftar HRD dan CSS-nya dihapus setelah pencarian referensi.
 
 Pada baris kuning, TabelCK mencampur warna peringatan dengan warna latar untuk kedua sel beku. Acuan diperbarui di halaman Tabel pada hub. Tabel isian formulir tetap memakai KartuBarangHP.
+
+## 3. Status per kategori
+
+Kelola kategori membaca `hasil_sinkron` dan `sync_pada` dari baris yang sama. Status sinkron berisi lencana dan keterangan satu baris. Galat memakai Tooltip merah bersama. Ketuk di HP, sorot dengan kursor, atau fokus dengan papan ketik untuk membaca selengkapnya. Kolom Sinkron terakhir dapat disembunyikan. Tanggal berasal dari sinkron terakhir yang tersimpan. Kategori aktif dengan link baru tetap menampilkan Belum sinkron sampai ada hasil, sedangkan kategori tanpa sumber menampilkan Belum diisi.

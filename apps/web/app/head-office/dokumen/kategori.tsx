@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "@ssn/ui/components/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@ssn/ui/components/dialog";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ssn/ui/components/tooltip";
 import { daftarSumberDokumen, sumberDokumen, teksGalat, waktu, type KategoriDokumen } from "../../_hrd/komunikasi-data";
 import { BerlakuUntukDokumen, SaklarDokumen, labelTargetDokumen as berlaku } from "../../_hrd/pengaturan-dokumen";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
@@ -22,6 +23,33 @@ const kosong = { id: "", nama: "", target: "semua", wajib: false, langkah: null,
   template_spk: false, aktif: true, drive_id: null, sync_pada: null } satisfies KategoriDokumen;
 
 type DialogKategori = "edit" | "nonaktif" | "terlindungi";
+
+function GalatSinkron({ pesan }: { pesan: string }) {
+  const [buka, aturBuka] = useState(false);
+  return <Tooltip open={buka} onOpenChange={aturBuka}>
+    <TooltipTrigger className="block max-w-36 truncate text-left text-xs text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]"
+      type="button" onClick={(e) => { e.preventDefault(); aturBuka(true); }}>{pesan}</TooltipTrigger>
+    <TooltipContent className="max-w-64 whitespace-normal wrap-break-word">{pesan}</TooltipContent>
+  </Tooltip>;
+}
+
+function StatusSinkron({ kategori: k }: { kategori: KategoriDokumen }) {
+  if (!k.aktif) return <Status nilai="Nonaktif" />;
+  const hasil = k.hasil_sinkron;
+  if (hasil?.galat) return <div className="grid justify-items-start gap-0.5">
+    <Status nilai="Gagal" />
+    <GalatSinkron pesan={hasil.galat} />
+  </div>;
+  if (hasil?.jumlah !== undefined) return <div className="grid justify-items-start gap-0.5">
+    <Status nilai="Tersinkron" varian="Selesai" />
+    <TeksSel className="text-xs text-muted-foreground">{hasil.jumlah + " dokumen · " + (hasil.dilewati ?? 0) + " file dilewati"}</TeksSel>
+  </div>;
+  if (hasil?.belum_diisi || !k.drive_id) return <div className="grid justify-items-start gap-0.5">
+    <Status nilai="Belum diisi" />
+    <TeksSel className="text-xs text-muted-foreground">Isi link lewat Ubah.</TeksSel>
+  </div>;
+  return <Status nilai="Belum sinkron" />;
+}
 
 function Editor({ kategori, mode, aturMode, tutup, selesai }: {
   kategori: KategoriDokumen; mode: DialogKategori; aturMode: (mode: DialogKategori) => void;
@@ -151,24 +179,19 @@ export function KelolaKategori() {
       <TombolAksi aksi="tambah" onClick={() => bukaEditor(kosong)}>Tambah kategori</TombolAksi>
     </header>
     {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}
-    <TabelCK judul="Kategori dokumen" kolom={["Kategori","Status sinkron","Sumber Drive","Berlaku untuk","Wajib","Onboarding"]}
+    <TabelCK judul="Kategori dokumen" kolom={["Kategori","Status sinkron","Sumber Drive","Berlaku untuk","Wajib","Onboarding","Sinkron terakhir"]}
       page={page} setPage={setPage} aksi toolbar={null}
       cari={<Input type="search" aria-label="Cari kategori" placeholder="Cari kategori…" value={cari} onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
       pesan={data.galat && <GalatMuat galat={data.galat} coba={data.muat} />} memuat={!data.data && data.menyegarkan}
       rows={(data.data ?? []).filter((k) => k.nama.toLowerCase().includes(cari.trim().toLowerCase())).map((k) => ({
-        id: k.id, sel: [
+        id: k.id, berubah: k.aktif && Boolean(k.hasil_sinkron?.galat), sel: [
           <span key="nama" className="font-semibold"><TeksSel bukaSaatDiketuk>{k.nama}</TeksSel></span>,
-          <span key="status">{!k.aktif ? <Status nilai="Nonaktif" /> :
-            k.hasil_sinkron?.galat ? <Status nilai={"Gagal: " + k.hasil_sinkron.galat} varian="Void" /> :
-              k.hasil_sinkron?.jumlah !== undefined
-                ? <span title={k.sync_pada ? waktu(k.sync_pada) : undefined}>
-                    <Status nilai="Tersinkron" varian="Selesai" rincian={k.hasil_sinkron.jumlah + " dokumen" +
-                      (k.hasil_sinkron.dilewati ? " · " + k.hasil_sinkron.dilewati + " file dilewati" : "")} /></span>
-                : <Status nilai={k.hasil_sinkron?.belum_diisi || !k.drive_id ? "Belum ada link" : "Belum sinkron"} />}</span>,
+          <StatusSinkron key="status" kategori={k} />,
           <span key="sumber">{k.drive_id ? k.template_spk ? "Google Docs" : "Folder Google Drive" : "Belum diisi"}</span>,
           <span key="target">{k.target ? berlaku[k.target] : "—"}</span>,
           <span key="wajib">{k.wajib ? "Ya" : "—"}</span>,
           <span key="langkah">{k.langkah ? langkah.find((item) => item.value === String(k.langkah))?.label : "—"}</span>,
+          k.sync_pada ? <time key="waktu" dateTime={k.sync_pada}>{waktu(k.sync_pada)}</time> : "—",
         ],
         aksi: <AksiBaris nama={k.nama} jumlahMaks={2} tindakan={[
           { nama: "Ubah", ikon: ikonAksi.ubah, jalankan: () => bukaEditor(k) },

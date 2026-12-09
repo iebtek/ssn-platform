@@ -78,7 +78,7 @@ test("P30 · satu menu Dokumen, kategori, dan hanya satu tempat sinkron", async 
   await expect(page).toHaveURL(kelola);
   const tabel = page.getByRole("table", { name: "Kategori dokumen" });
   await expect(tabel.getByRole("columnheader")).toHaveText(
-    ["Kategori", "Status sinkron", "Sumber Drive", "Berlaku untuk", "Wajib", "Onboarding", "Aksi"]);
+    ["Kategori", "Status sinkron", "Sumber Drive", "Berlaku untuk", "Wajib", "Onboarding", "Sinkron terakhir", "Aksi"]);
   if (hp) {
     const wadah = tabel.locator("..");
     expect(await wadah.evaluate((el) => el.scrollWidth)).toBeGreaterThan(await wadah.evaluate((el) => el.clientWidth));
