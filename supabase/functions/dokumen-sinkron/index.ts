@@ -104,12 +104,15 @@ Deno.serve(async (request) => {
       if (otomatis) return jawab({ galat: "Akses ditolak." }, 403);
       const lama = kategori.find((k) => k.id === masukan.id);
       if (masukan.id && !lama) throw new Error("Kategori tidak ditemukan.");
+      if (lama?.template_spk && masukan.aktif === false) {
+        throw new Error("Sumber Template SPK masih dipakai dan tidak bisa dinonaktifkan.");
+      }
+      const template = typeof masukan.template_spk === "boolean" ? masukan.template_spk : Boolean(lama?.template_spk);
       const link = masukan.aktif === false ? "" : String(masukan.link ?? "").trim();
       let driveId: string | null = null;
       let peringatan: string[] = [];
       let hasil: { jumlah: number; judul: string[] } | undefined;
       if (link) {
-        const template = Boolean(lama?.template_spk);
         try { driveId = idLinkGoogle(link, template); }
         catch { throw new Error(template ? "Masukkan link satu dokumen Google Docs." : "Link bukan folder Google Drive."); }
         const api = await google();
@@ -123,7 +126,7 @@ Deno.serve(async (request) => {
       if (masukan.aksi === "uji") return hasil ? jawab({ ...hasil, peringatan }) : jawab({ galat: "Isi link terlebih dahulu." }, 400);
       const { id, nama, target, wajib, langkah, aktif } = masukan;
       return jawab({ id: await panggil("hrd_simpan_sumber_dokumen", {
-        id, nama, target, wajib, langkah, aktif, drive_id: driveId, pelaku,
+        id, nama, target, wajib, langkah, aktif, template_spk: template, drive_id: driveId, pelaku,
         kategori_diperiksa: kategori.map(({ id, drive_id, aktif, template_spk }) => ({ id, drive_id, aktif, template_spk })),
       }), peringatan });
     }

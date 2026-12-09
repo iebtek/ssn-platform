@@ -5,7 +5,7 @@ import { sesiUji, storageUji } from "./local-auth.mjs";
 const alamatSumber = "/head-office/sumber-dokumen/";
 const alamatDokumen = "/head-office/dokumen/";
 const contohKategori = { id: "kategori-uji", nama: "Panduan Shift", target: "team_outlet", wajib: true,
-  langkah: 3, template_spk: false, aktif: true, drive_id: "folder-contoh", sync_pada: null };
+  langkah: 3, template_spk: false, aktif: true, drive_id: "folder-contoh", sync_pada: null, jumlah_dokumen: 2 };
 const contohDokumen = { id: "dokumen-uji", judul: "Tutup toko", kategori: contohKategori.nama,
   kategori_id: contohKategori.id, template_spk: false, langkah: 3, target: "team_outlet",
   wajib: true, ikut_onboarding: true, dikecualikan: false, versi_terbaru_id: "versi-uji",
@@ -85,7 +85,7 @@ test("P24 · Manager menguji link, menyimpan kategori, dan melihat hasil sinkron
     } finally { await supplier.close(); }
 
     await page.getByRole("button", { name: "Ubah Panduan Shift" }).click();
-    const editor = page.getByRole("dialog", { name: "Ubah kategori" });
+    const editor = page.getByRole("dialog", { name: "Ubah kategori “Panduan Shift”" });
     await editor.getByRole("button", { name: "Uji link" }).click();
     await expect(editor.getByRole("status")).toContainText("2 Google Docs ditemukan");
     expect(simpan).toBe(false);
@@ -101,10 +101,11 @@ test("P24 · Manager menguji link, menyimpan kategori, dan melihat hasil sinkron
     expect(disinkronkan).toEqual([contohKategori.id, galatKategori.id, tanpaLink.id]);
     await bukti(page, "hasil-sinkron");
     await hasil.getByRole("button", { name: "Tutup" }).click();
-    await page.getByRole("button", { name: "Ubah Panduan Shift" }).click();
-    await editor.getByRole("button", { name: "Nonaktifkan" }).click();
-    const konfirmasi = page.getByRole("dialog", { name: "Nonaktifkan kategori?" });
+    await expect(page.getByRole("button", { name: "Nonaktifkan Template tanpa link" })).toBeDisabled();
+    await page.getByRole("button", { name: "Nonaktifkan Panduan Shift" }).click();
+    const konfirmasi = page.getByRole("dialog", { name: "Nonaktifkan “Panduan Shift”?" });
     await expect(konfirmasi.getByText(/riwayat konfirmasi/)).toBeVisible();
+    await expect(konfirmasi.getByText("2 dokumen", { exact: true })).toBeVisible();
     await konfirmasi.getByRole("button", { name: "Nonaktifkan" }).click();
     await expect(page.getByText("Nonaktif", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Sinkron sekarang" }).click();
@@ -118,11 +119,9 @@ test("P24 · HRD membuka dokumen melalui ikon mata dan melihat konfirmasi", asyn
   const context = await browser.newContext({ ...info.project.use, storageState: storageUji(sesi) });
   try {
     const page = await context.newPage();
-    let diterbitkan = false;
-    let pengaturanTerbit: object | undefined;
+    let pengaturan: object | undefined;
     await page.route("**/rest/v1/rpc/hrd_atur_dokumen", (r) => {
-      pengaturanTerbit = r.request().postDataJSON().data;
-      diterbitkan = true;
+      pengaturan = r.request().postDataJSON().data;
       return r.fulfill({ json: null });
     });
     await page.route("**/rest/v1/rpc/hrd_sumber_dokumen", (r) => r.fulfill({ json: [contohKategori] }));
@@ -130,10 +129,7 @@ test("P24 · HRD membuka dokumen melalui ikon mata dan melihat konfirmasi", asyn
       folder_url: "https://drive.google.com/drive/folders/folder-contoh", dokumen: [contohDokumen,
         { ...contohDokumen, id: "template-uji", judul: "Template SPK", kategori: "Template",
           template_spk: true, wajib: false, langkah: null, ikut_onboarding: false, status: "Kolom tidak dikenal" },
-        { ...contohDokumen, id: "lama-uji", judul: "Dokumen lama menunggu",
-          belum_tayang: !diterbitkan, status: diterbitkan ? "Tampil" : "Belum tampil",
-          target: diterbitkan ? "team_outlet" : "semua", wajib: diterbitkan, ikut_onboarding: diterbitkan,
-          bawaan: { target: "team_outlet", wajib: true, ikut_onboarding: true } }],
+        { ...contohDokumen, id: "baru-uji", judul: "Dokumen baru" }],
     } }));
     await page.route("**/rest/v1/rpc/hrd_lihat_dokumen", (r) => r.fulfill({ json: r.request().postDataJSON()?.data?.id === "template-uji" ? {
       isi: [{ jenis: "paragraf", teks: "Nama {{nama}} · {{no_ktp}} · {{Nama}}" }],
@@ -155,19 +151,23 @@ test("P24 · HRD membuka dokumen melalui ikon mata dan melihat konfirmasi", asyn
     await expect(page.getByRole("table", { name: "Dokumen" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Buka folder Drive" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Kolom", exact: true })).toBeVisible();
-    const lama = page.getByRole("row").filter({ hasText: "Dokumen lama menunggu" });
-    await expect(lama.getByText("Belum tampil", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sinkron sekarang" })).toHaveCount(0);
+    const baru = page.getByRole("row").filter({ hasText: "Dokumen baru" });
+    await expect(baru.getByText("Tampil", { exact: true })).toBeVisible();
     await bukti(page, "dokumen");
-    await page.getByRole("button", { name: "Atur Dokumen lama menunggu" }).click();
-    const terbit = page.getByRole("dialog", { name: "Dokumen lama menunggu" });
-    await expect(terbit.getByText(/Belum tampil di Panduan/)).toBeVisible();
-    await expect(terbit.getByRole("button", { name: "Team Outlet", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await expect(terbit.getByRole("checkbox", { name: "Wajib dibaca" })).toBeChecked();
-    await expect(terbit.getByRole("checkbox", { name: /Ikut onboarding/ })).toBeChecked();
-    await bukti(page, "dokumen-belum-tayang");
-    await terbit.getByRole("button", { name: "Terbitkan" }).click();
-    await expect(lama.getByText("Tampil", { exact: true })).toBeVisible();
-    expect(pengaturanTerbit).toMatchObject({ id: "lama-uji", target: "team_outlet", wajib: true, ikut_onboarding: true });
+    await page.getByRole("button", { name: "Atur Dokumen baru" }).click();
+    const atur = page.getByRole("dialog", { name: "Dokumen baru" });
+    await expect(atur.getByText(/Mengikuti bawaan kategori/)).toBeVisible();
+    await expect(atur.getByRole("radio", { name: "Team Outlet", exact: true })).toBeChecked();
+    await expect(atur.getByRole("switch", { name: "Wajib dibaca" })).toBeChecked();
+    await expect(atur.getByRole("switch", { name: "Ikut onboarding" })).toBeChecked();
+    await expect(atur.getByRole("button", { name: "Terbitkan" })).toHaveCount(0);
+    await bukti(page, "atur-dokumen");
+    await atur.getByRole("radio", { name: "Head Office", exact: true }).click();
+    await atur.getByRole("switch", { name: "Wajib dibaca" }).click();
+    await atur.getByRole("button", { name: "Simpan" }).click();
+    await expect(atur).toHaveCount(0);
+    expect(pengaturan).toMatchObject({ id: "baru-uji", target: "head_office", wajib: false, ikut_onboarding: true });
     await page.getByRole("button", { name: "Lihat Tutup toko" }).click();
     const lihat = page.getByRole("dialog", { name: "Tutup toko" });
     await expect(lihat.getByText("5 dari 7 sudah konfirmasi")).toBeVisible();
@@ -177,7 +177,7 @@ test("P24 · HRD membuka dokumen melalui ikon mata dan melihat konfirmasi", asyn
     await bukti(page, "pratinjau");
     await lihat.getByRole("button", { name: "Tutup" }).click();
     await page.getByRole("button", { name: "Atur Tutup toko" }).click();
-    await expect(page.getByRole("checkbox", { name: "Wajib dibaca" })).toBeChecked();
+    await expect(page.getByRole("switch", { name: "Wajib dibaca" })).toBeChecked();
     await page.getByRole("dialog", { name: "Tutup toko" }).getByRole("button", { name: "Batal" }).click();
     await page.getByRole("button", { name: "Lihat Template SPK" }).click();
     const template = page.getByRole("dialog", { name: "Template SPK · pratinjau dengan data contoh" });

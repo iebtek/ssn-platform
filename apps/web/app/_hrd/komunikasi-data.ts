@@ -41,8 +41,7 @@ export type TargetDokumen = "semua" | "team_outlet" | "central_kitchen" | "head_
 export type Dokumen = {
   target: TargetDokumen;
   id: string; judul: string; kategori: string; wajib: boolean; ikut_onboarding: boolean;
-  sinkron_pada: string; versi_terbaru_id: string; berubah: boolean; status: "Tampil" | "Belum tampil" | "Diarsipkan" | "Tidak ada di Drive" | "Kolom tidak dikenal";
-  belum_tayang?: boolean; bawaan?: { target: TargetDokumen; wajib: boolean; ikut_onboarding: boolean };
+  sinkron_pada: string; versi_terbaru_id: string; berubah: boolean; status: "Tampil" | "Diarsipkan" | "Tidak ada di Drive" | "Kolom tidak dikenal";
   kategori_id: string; template_spk: boolean; langkah: 2 | 3 | null; dikecualikan: boolean;
 };
 export type Panduan = {
@@ -67,6 +66,7 @@ export const jabatan = ["Staff", "SPV", "Wakil SPV", "Kasir"];
 export type KategoriDokumen = {
   id: string; nama: string; target: TargetDokumen | null; wajib: boolean; langkah: 2 | 3 | null;
   template_spk: boolean; aktif: boolean; drive_id: string | null; sync_pada: string | null;
+  jumlah_dokumen?: number;
   hasil_sinkron?: { jumlah?: number; dilewati?: number; galat?: string; belum_diisi?: boolean } | null;
 };
 
