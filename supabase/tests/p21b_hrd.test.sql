@@ -270,8 +270,9 @@ select lives_ok($$select hrd_akses_karyawan('{"id":"P21K-lama-arsip","aksi":"akt
 select throws_ok($$select hrd_akses_karyawan('{"id":"P21K-lama-bersama","aksi":"aktifkan_kembali","alasan":"Kembali bekerja"}')$$,
   'P0001','Undangan dipakai atau cocok dengan data karyawan lain.',
   'Pemulihan ditolak ketika undangan masih tertaut ke karyawan lain yang sudah resign');
-select lives_ok($$select hrd_akses_karyawan('{"id":"P21K-lama-tanpa-tautan","aksi":"aktifkan_kembali","alasan":"Kembali bekerja"}')$$,
-  'Peran pengelola diperiksa sebelum menolak Gmail yang juga cocok dengan karyawan lain');
+select throws_ok($$select hrd_akses_karyawan('{"id":"P21K-lama-tanpa-tautan","aksi":"aktifkan_kembali","alasan":"Kembali bekerja"}')$$,
+  'P0001','Undangan dipakai atau cocok dengan data karyawan lain.',
+  'Pemulihan Manager tanpa tautan ditolak jika Gmail masih dipakai karyawan aktif lain');
 select lives_ok($$select hrd_akses_karyawan('{"id":"P21K-lama-tanpa-undangan","aksi":"aktifkan_kembali","alasan":"Kembali bekerja"}')$$,
   'Status kerja Crew dapat dipulihkan jika saat Cabut akses belum ada undangan');
 reset role;
@@ -283,7 +284,7 @@ select results_eq($$select nama,periksa_token(jsonb_build_object('user_id',pg_te
   from unnest(array['crew','manager','arsip']) nama$$,$$values ('crew','{}'::jsonb),('manager','{}'::jsonb),('arsip','{}'::jsonb)$$,
   'Akun lama yang dipulihkan dapat masuk dengan identitas yang sama');
 select is(periksa_token(jsonb_build_object('user_id',pg_temp.uid('lama-tanpa-tautan'),'claims','{}'::jsonb))#>>'{error,message}',
-  'AKSES_DICABUT','Jejak cabut pada pengelola tanpa tautan tidak menghidupkan undangan yang dimatikan terpisah');
+  'AKSES_DICABUT','Gmail yang dipakai karyawan aktif lain tetap tidak dapat memakai undangan yang dicabut');
 select ok((select tanggal_keluar is not null from hrd.karyawan where id='P21K-lama-bersama'),
   'Kegagalan pemulihan tidak mengosongkan tanggal keluar');
 select is((select count(*) from hrd.karyawan_riwayat
