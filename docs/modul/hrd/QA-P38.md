@@ -3,3 +3,7 @@
 ## 1. Aturan domain
 
 Tes `packages/domain/src/logistik.test.ts` mencakup urutan kedatangan, batas jam, pengecualian rute, GPS kosong, batas radius, persetujuan, umur antrean offline, akhir tanggal ambil, dan penerimaan otomatis.
+
+## 2. Atur rute
+
+14 cek SQL lokal lulus. Cakupan Selasa/Jumat, rute mandiri, Diganti, tambah outlet tanpa mengganti jam, serta akses Owner/Manager dan penolakan Inventory/Logistik. Typecheck lulus. Browser dan tangkapan menunggu rute serta penjaga menu P35.
