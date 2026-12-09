@@ -33,3 +33,13 @@ Google Drive sungguhan, Safari di iPhone fisik, dan hasil cetak printer belum di
 P15b, P24, dan P29 lulus 18/18 dengan Edge lokal jalur 2, masing-masing 6 kasus di Chromium 360, Chromium 1280, dan WebKit 360. Uji P15b tetap melakukan sinkron, konfirmasi awal dan ulang, tanda tangan SPK, serta aksi HRD untuk mencentang dan membatalkan. Run CI setelah push dijalankan pemantau.
 
 Empat kasus CK yang gagal di CI (P14t, P14x, P7k, P8c) gagal lagi pada Chromium 1280 dan WebKit 360 (0/8). Semua tangkapan galat menunjukkan “Memuat dokumen…”. P14x dan P7k juga gagal pada build bebas perubahan P29 dari `origin/main` `12a5bab5`, dengan database jalur 2 yang sama. Pada sampel P14x dari main, header dan baris PO sudah menerima HTTP 200 dalam satu detik, tetapi pemuatan detail menunggu pembacaan katalog satuan. Halaman pertama katalog baru merespons sekitar detik keempat dari awal navigasi, lalu halaman berikutnya mulai diminta ketika batas asersi mendekat. Gerbang dan batas waktu tes di repo tidak diubah.
+
+## Pemeriksaan CI 48251761767
+
+Percobaan 1 di `dd2fc09c` mencatat 1.204 lulus, 98 dilewati, tujuh lulus setelah ulang, dan 15 tetap gagal. P15b pada WebKit lulus pada percobaan pertama (31,9 detik). Ringkasan akhir tidak mencatat kegagalan HRD di profil mana pun. Seluruh kegagalan dan percobaan ulang berasal dari CK di WebKit.
+
+P14x, P14t, P7k, dan P8c mengulang pola pemuatan detail yang dicatat di run sebelumnya. P12d juga mencapai batas waktu saat menunggu hasil impor atau tombol Import resep. Log belum membuktikan seluruh kasus CK punya penyebab yang sama. Batas perbaikan P29 tetap pada dokumen HRD dan salinan SPK.
+
+Ulang WebKit di jalur 2: P15b/P24/P29 lulus 6/6 dengan Edge lokal dan build lulus. P14x/P7k gagal 2/2 dengan “Memuat dokumen…”. Pada P14x, PO sempat siap, lalu Faktur masih memuat ketika tes mencari Cetak.
+
+Pengukuran SQL baca-saja sebagai Owner uji pada data jalur 2 membandingkan permintaan 500 satuan dengan urutan yang sama. Dengan `harga_beli` waktu eksekusi 1.566 ms, tanpa kolom tersebut 3 ms. Rencana eksekusi memproses 1.462 satuan sebelum membatasi hasil menjadi 500. View `public.ck_bahan_satuan` menjalankan `boleh_lihat_harga()` pada tiap baris saat harga diminta, sedangkan izin masuk CK sudah dievaluasi sekali. `satuanCK` mengambil halaman secara berurutan dan detail menunggu katalog. Ini menjelaskan hambatan yang terukur pada sampel PO/Faktur, tanpa menyimpulkan penyebab kasus CK lain yang belum diukur.
