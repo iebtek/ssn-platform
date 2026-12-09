@@ -29,6 +29,18 @@ Putaran revisi lulus lint, typecheck, build, dan 676 tes unit dengan 4 dilewati.
 - `supabase test db` lulus 2.208 pemeriksaan dalam 57 berkas. Dua asersi baru membaca `storage.objects` langsung untuk membuktikan bahwa pengaju melihat bukti sendiri dan Crew lain tidak melihatnya.
 - `uji-fixture.mjs` melaporkan 44 kasus stok dan 80 kasus database lulus, masing-masing dengan 2 dilewati. Lint, typecheck, unit, dan build juga lulus.
 
+## Perbaikan browser CI 48424428159
+
+CI mencatat 19 gagal setelah retry. Enam kasus Pengaturan Wallet memakai RPC tiruan lama. Enam penjaga bilah tidak memuat konteks P37. Tujuh tes lonceng baca-saja melihat pemberitahuan pribadi dari database bersama. Fixture diselaraskan dengan RPC aktif dan pemeriksaan payload, ukuran bilah, serta akses baca-saja tetap dijalankan.
+
+Laporan CI juga mencatat lima kasus yang lulus saat retry. Satu di antaranya adalah lonceng Finance. Empat lainnya adalah aksesibilitas daftar, Acuan Packing, alur satu hari Manager, dan benchmark P9d yang tercatat pada WebKit. Suite di runner memakai dua worker dengan beban awal 22,75 pada 8 CPU dan selesai dalam 44,9 menit.
+
+Playwright terarah setelah perbaikan mencatat 51 lulus di Chromium 360/1280 dan WebKit 360. Tiga penjaga ukuran bilah dilewati di WebKit sesuai cakupan yang sudah ada dan lulus di kedua Chromium. Lint, typecheck, unit, dan build lokal lulus.
+
+Ulangan WebKit terpisah kembali menemukan komposisi kosong atau pemuatan katalog Acuan Packing yang belum selesai pada P11c dan tombol Acuan Baru yang nonaktif pada P11l. Saat diagnosis P11l, permintaan katalog `ck_stok_saldo` mengembalikan HTTP 500 dan log database lokal mencatat `statement timeout`. P9d dilewati sesuai aturan benchmark khusus Chromium. Kedua kasus Acuan masih terbuka.
+
+Audit aksesibilitas WebKit juga sempat melaporkan wadah tabel yang belum bisa difokuskan. Tes akses kini menunggu tabel Data Karyawan selesai memuat sebelum menjalankan audit dengan aturan yang sama. Ulangan terarah lulus satu kali.
+
 ## Pemeriksaan
 
 - `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan build jalur 2 lulus. Tes unit 676 lulus, 4 dilewati. Lint melaporkan dua peringatan pada skrip mockup lama.

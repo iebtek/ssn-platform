@@ -31,6 +31,8 @@ RPC pengajuan, putusan, dan transfer memanggil `hrd.buat_pemberitahuan` dari tra
 
 Tipe RPC M2 dicocokkan ulang dengan generator skema lokal setelah P35 tergabung. Halaman daftar memakai `TabelCK`, `BilahFilter`, dan `Pagination` seperti Supplier. P37 memproses putusan dan transfer per pengajuan sesuai mockup, sehingga layar P37 tidak memakai prop centang massal. Bilah formulir memakai `BilahAksi` seperti formulir pembelian, dan bukti transfer memakai kompresi foto Stok Terbuang.
 
+Pada CI `48424428159`, tes Pengaturan Wallet lama masih mencegat `fin_simpan_pengaturan_wallet`, sehingga aplikasi mengirim akun contoh ke RPC P37 yang nyata. Fixture sekarang mencegat `hrd_m2_wallet_simpan` dan menyediakan data pemetaan outlet. Penjaga bilah yang menemukan otomatis tiga formulir P37 diberi konteks M2 dan izin SPV. Tes lonceng baca-saja diberi respons pemberitahuan pribadi kosong agar fan-out SQL dari tes pengajuan P37 tidak mengubah hasilnya. Alur pemberitahuan pribadi tetap diuji di spec P35 dan P37.
+
 ## Sisa untuk PM
 
 - Saat M4 dan M5 tersedia, sambungkan data hadir, pemilihan penerima, konsumsi hasil pengajuan, serta penghapusan bukti tiga bulan setelah periode gaji ditutup. Blok Pengajuan saya di beranda Team Outlet berada di luar wilayah P37.

@@ -21,8 +21,12 @@ for (const [peran, jalur] of [
         id: "p21f-contoh", judul: "Pengumuman Contoh", isi: "Isi fiktif untuk QA.",
         pengirim_peran: "hrd", dikirim: "2026-12-08T00:00:00+07:00", wajib: false, batas: "2026-12-09", dibaca: null,
       }] }));
+      // Pisahkan pengumuman baca-saja dari pemberitahuan pribadi yang dibuat spec lain.
+      await page.route("**/rest/v1/rpc/hrd_pemberitahuan", (r) => r.fulfill({ json: { belum: 0, pesan: [] } }));
       let penulisan = 0;
-      await page.route("**/rest/v1/rpc/hrd_baca_broadcast", (r) => { penulisan++; return r.abort(); });
+      for (const rpc of ["hrd_baca_broadcast", "hrd_baca_pemberitahuan"]) {
+        await page.route("**/rest/v1/rpc/" + rpc, (r) => { penulisan++; return r.abort(); });
+      }
       await page.goto(jalur);
       await page.getByRole("button", { name: "Pengumuman", exact: true }).click();
       const panel = page.getByRole("dialog", { name: "Pengumuman" });

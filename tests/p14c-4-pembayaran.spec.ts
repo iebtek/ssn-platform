@@ -98,12 +98,13 @@ test("Pengaturan Wallet membedakan galat teknis dari aturan", async ({ page }) =
   await page.route("**/rpc/fin_pengaturan_wallet", (r) => r.fulfill({ json: {
     status: "belum", ada_token: false, akun: [{ id: "kasir-uji", nama: "Kasir", diizinkan: true }],
   } }));
-  await page.route("**/rpc/fin_simpan_pengaturan_wallet", (r) => r.fulfill(sqlError(teknis)), { times: 1 });
+  await page.route("**/rpc/hrd_m2_wallet_pengaturan", (r) => r.fulfill({ json: [] }));
+  await page.route("**/rpc/hrd_m2_wallet_simpan", (r) => r.fulfill(sqlError(teknis)), { times: 1 });
   await page.goto("/head-office/pengaturan-wallet/");
   await tombol(page, "Simpan").click();
   await expect(page.locator("main").getByRole("alert")).toHaveText("Pengaturan Wallet belum tersimpan. Coba lagi.");
   const aturan = "Akun Wallet tidak dikenal.";
-  await page.route("**/rpc/fin_simpan_pengaturan_wallet", (r) => r.fulfill(sqlError(aturan, "P0001")));
+  await page.route("**/rpc/hrd_m2_wallet_simpan", (r) => r.fulfill(sqlError(aturan, "P0001")));
   await tombol(page, "Simpan").click();
   await expect(page.locator("main").getByRole("alert")).toHaveText(aturan);
 });
