@@ -32,7 +32,7 @@ type KolomFilter = "Outlet" | "Jabatan" | "Status" | "Akun" | "Jenis";
 
 function Nama({ nama, jenis }: { nama: string; jenis?: string }) {
   return <div>
-    <TeksSel bukaSaatDiketuk className="font-medium">{nama}</TeksSel>
+    <TeksSel bukaSaatDiketuk className="font-medium max-sm:max-w-20">{nama}</TeksSel>
     {jenis && <span className="block text-xs text-muted-foreground">{jenis}</span>}
   </div>;
 }
@@ -62,14 +62,14 @@ export default function DataKaryawan() {
       : (k.onboarding_selesai ? "Selesai" : "Berjalan") + " · " + k.onboarding_jumlah + "/" + (k.onboarding_total ?? 7);
     return { id: k.id, nama: k.nama_lengkap, outlet: lokasi(k.outlet_id), jabatan: k.jabatan, status, akun: k.akun, jenis: "Karyawan",
       sel: [<Nama key="nama" nama={k.nama_lengkap} />, <Status key="status" nilai={status} />,
-        k.id, lokasi(k.outlet_id), k.jabatan, namaPeran(k.peran), <Status key="akun" nilai={k.akun} />, onboarding],
+        k.id, <TeksSel key="outlet" bukaSaatDiketuk>{lokasi(k.outlet_id)}</TeksSel>, k.jabatan, namaPeran(k.peran), <Status key="akun" nilai={k.akun} />, onboarding],
       aksi: aksi("karyawan", k.id, k.nama_lengkap) };
   });
   const pengajuan = (daftar?.pengajuan ?? []).map((p) => ({
     id: p.id, nama: p.nama_lengkap, outlet: lokasi(p.outlet_id), jabatan: p.jabatan ?? "—",
     status: "Menunggu persetujuan", akun: "—", jenis: "Pengajuan",
     sel: [<Nama key="nama" nama={p.nama_lengkap} jenis={labelPengajuan[p.jenis]} />,
-      <Status key="status" nilai="Menunggu" />, "—", lokasi(p.outlet_id), p.jabatan ?? "—", "—", "—", "—"],
+      <Status key="status" nilai="Menunggu" />, "—", <TeksSel key="outlet" bukaSaatDiketuk>{lokasi(p.outlet_id)}</TeksSel>, p.jabatan ?? "—", "—", "—", "—"],
     aksi: aksi("pengajuan", p.id, p.nama_lengkap), berubah: true,
   }));
   const pengelola = (peran === "owner" ? daftar?.pengelola ?? [] : []).map((u) => {

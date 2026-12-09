@@ -90,7 +90,7 @@ function KotakMasuk({ penerima }: { penerima: boolean }) {
     id: p.id,
     sel: [
       <div key="judul">
-        <TeksSel bukaSaatDiketuk className="font-medium">{p.judul}</TeksSel>
+        <TeksSel bukaSaatDiketuk className="font-medium max-sm:max-w-20">{p.judul}</TeksSel>
         {penerima && !p.dibaca && <span className="flex items-center gap-1 text-xs text-muted-foreground">
           <span className="size-2 rounded-full bg-destructive" aria-hidden />Belum dibaca
         </span>}

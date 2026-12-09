@@ -1,5 +1,5 @@
 import { db } from "@ssn/db";
-import type { BlokDokumen } from "../../../../packages/domain/src/hrd/komunikasi";
+import { teksSinkronAman, type BlokDokumen, type DokumenGagalSinkron } from "../../../../packages/domain/src/hrd/komunikasi";
 
 const masalah: Record<string, string> = {
   PNG_TIDAK_VALID: "Gambar tanda tangan tidak valid atau melebihi 200 KB.",
@@ -41,7 +41,7 @@ export type TargetDokumen = "semua" | "team_outlet" | "central_kitchen" | "head_
 export type Dokumen = {
   target: TargetDokumen;
   id: string; judul: string; kategori: string; wajib: boolean; ikut_onboarding: boolean;
-  sinkron_pada: string; versi_terbaru_id: string; berubah: boolean; status: "Tampil" | "Diarsipkan" | "Tidak ada di Drive" | "Kolom tidak dikenal";
+  sinkron_pada: string; diperbarui?: string | null; versi_terbaru_id: string; berubah: boolean; status: "Tampil" | "Diarsipkan" | "Tidak ada di Drive" | "Kolom tidak dikenal";
   kategori_id: string; template_spk: boolean; langkah: 2 | 3 | null; dikecualikan: boolean;
 };
 export type Panduan = {
@@ -67,19 +67,23 @@ export type KategoriDokumen = {
   id: string; nama: string; target: TargetDokumen | null; wajib: boolean; langkah: 2 | 3 | null;
   template_spk: boolean; aktif: boolean; drive_id: string | null; sync_pada: string | null;
   jumlah_dokumen?: number;
-  hasil_sinkron?: { jumlah?: number; dilewati?: number; galat?: string; belum_diisi?: boolean } | null;
+  hasil_sinkron?: { jumlah?: number; dilewati?: number; galat?: string; belum_diisi?: boolean; dokumen_gagal?: DokumenGagalSinkron[] } | null;
 };
 
 export const daftarSumberDokumen = () => komunikasi<KategoriDokumen[]>("hrd_sumber_dokumen");
 
-export type HasilSinkronDokumen = { id: string; nama: string; jumlah?: number; dilewati?: number; galat?: string };
+export type HasilSinkronDokumen = {
+  id: string; nama: string; jumlah?: number; dilewati?: number; galat?: string;
+  permintaan_gagal?: string; dokumen_gagal?: DokumenGagalSinkron[];
+};
+export type PercobaanSinkron = Record<string, { galat: string; dokumen_gagal?: DokumenGagalSinkron[] }>;
 
 export async function sumberDokumen<T>(body: object): Promise<T> {
   const hasil = await db().functions.invoke<T>("dokumen-sinkron", { body });
   if (hasil.error) {
     const context = (hasil.error as { context?: Response }).context;
     const jawaban = await context?.json().catch(() => null);
-    throw new Error(jawaban?.galat ?? "Sumber dokumen belum bisa diproses. Coba lagi.");
+    throw new Error(teksSinkronAman(jawaban?.galat, "Sumber dokumen belum bisa diproses. Coba lagi."));
   }
   if (!hasil.data) throw new Error("Jawaban sinkron belum tersedia.");
   return hasil.data;
@@ -91,9 +95,11 @@ export async function sinkronKategori(
   for (const k of kategori.filter((item) => item.aktif)) {
     try {
       const respons = await sumberDokumen<{ hasil?: HasilSinkronDokumen[] }>({ kategori_id: k.id });
-      hasilKategori(respons.hasil?.[0] ?? { id: k.id, nama: k.nama });
+      const item = respons.hasil?.find((item) => item.id === k.id);
+      if (!item) throw new Error("Jawaban sinkron kategori tidak tersedia. Coba lagi.");
+      hasilKategori({ ...item, nama: k.nama });
     } catch (e) {
-      hasilKategori({ id: k.id, nama: k.nama, galat: teksGalat(e) });
+      hasilKategori({ id: k.id, nama: k.nama, permintaan_gagal: teksSinkronAman(teksGalat(e)) });
     }
   }
 }

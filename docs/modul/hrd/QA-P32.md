@@ -46,8 +46,18 @@ Seluruh contoh memakai data fiktif. Komponen tabel asli memakai lebar isi, sehin
 
 ## Batas uji
 
-Tangkapan memakai browser lokal, termasuk WebKit untuk tes. HP asli, login Google, dan sinkron Google nyata belum diuji. Sinkron parsial memakai panggilan RPC terpisah. Putus sambungan antar-panggilan belum diuji. Uji SOP Outlet di Staging menunggu pemasangan Edge Function melalui main.
+Tangkapan memakai browser lokal, termasuk WebKit untuk tes. HP asli, login Google, dan sinkron Google nyata belum diuji. Pada putaran 874d8f59, sinkron parsial masih memakai panggilan RPC terpisah. Revisi di bawah menambahkan tes pembatalan transaksi. Uji SOP Outlet di Staging menunggu pemasangan Edge Function melalui main.
 
 ## Putaran akhir lokal
 
 Typecheck, lint, unit, dan build lulus. Playwright lulus 78/78 di Chromium 360/1280 dan WebKit 360, satu worker. Cakupannya P32, P30, P29, P24, P21b, P15b, dan P14z2. Tes P15b memakai Edge dengan mode contoh. Asersi lama yang melarang gulir tabel Panduan diganti dengan cek gulir hanya pada wadah tabel dan lebar halaman tetap 360 px. Tes Google tiruan lulus 13/13 dan tes SQL parsial lulus 4/4. Peninjau kedua memeriksa ulang perbaikan tanpa menemukan penghalang baru.
+
+## Revisi setelah 874d8f59
+
+- SQL memeriksa bahwa sumber SPK lama tetap bisa dipakai bila pengganti belum siap, sumber yang sengaja dikosongkan atau terbukti masuk sampah berhenti dipakai, dan izin RPC tetap tertutup bagi pengguna biasa. Tes membatalkan transaksi pada penulisan status dan memeriksa bahwa dokumen baru, penandaan file hilang, dan status tidak tersisa sebagian.
+- Edge tiruan memeriksa satu panggilan simpan saat satu dokumen gagal dan satu berhasil. Pengganti template dengan gambar gagal tidak memanggil RPC perubahan sumber. Respons Google asli dan pencabutan akses yang tidak bisa dibedakan dari 404 belum diuji.
+- Bukti 360 px: [Dokumen](qa-screenshot/p32/dokumen-360-awal.png) dan [Broadcast](qa-screenshot/p32/broadcast-360-awal.png). Tes mengukur batas lencana Status terhadap kolom pertama dan Aksi. Ketuk pada layar HP, sorot di laptop, dan gulir ke kolom panjang diperiksa pada data fiktif.
+- Rincian galat per dokumen: [HP](qa-screenshot/p32/kategori-360-rincian.png) dan [laptop](qa-screenshot/p32/kategori-1280-rincian.png). Tes juga memeriksa penyaringan tautan dan kredensial, status lokal tetap tersedia setelah membuka kategori, retry daftar tanpa muat ulang, dan hitungan dilewati saat semua dokumen gagal.
+- Turbo dry-run menampilkan pengunduh, tes Google, helper berkas, dan helper sumber sebagai input cache unit domain.
+
+Build revisi lulus typecheck, lint, unit dan build. Putaran regresi enam spes HRD lulus 63/63. Setelah koreksi terakhir, spes P32 lulus lagi 24/24 di Chromium 360/1280 dan WebKit 360. Database jalur 3 direset tanpa seed sebelum 2.120 tes SQL lulus. Empat belas tes Edge/Google tiruan dan pemeriksaan tipe fungsi Edge juga lulus. Peninjau kedua mengecek ulang perbaikan status kolom asing dan retry ketika data lama tetap tampil. CI remote dan Staging belum diuji pada putaran ini.

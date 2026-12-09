@@ -89,7 +89,7 @@ function PanduanDaftar() {
     id: p.id,
     kelompok: { id: k, judul: k },
     sel: [
-      <TeksSel key="judul" bukaSaatDiketuk className="font-medium">{p.judul}</TeksSel>,
+      <TeksSel key="judul" bukaSaatDiketuk className="font-medium max-sm:max-w-20">{p.judul}</TeksSel>,
       <StatusKonfirmasi key="status" nilai={status(p)} />,
       <time key="waktu" dateTime={p.diperbarui}>{waktu(p.diperbarui)}</time>,
     ],

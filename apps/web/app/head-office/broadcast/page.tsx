@@ -176,9 +176,9 @@ function Daftar() {
           (status.length > 0 && !status.includes(nilai)) || (penerima.length > 0 && !penerima.includes(labelSasaran(r))) ||
           (periode[0] && tgl < periode[0]) || (periode[1] && tgl > periode[1])) return [];
         return [{ id: r.id, sel: [
-          <TeksSel key="judul" bukaSaatDiketuk className="font-medium">{r.judul}</TeksSel>,
+          <TeksSel key="judul" bukaSaatDiketuk className="font-medium max-sm:max-w-20">{r.judul}</TeksSel>,
           <StatusKonfirmasi key="status" nilai={nilai} />,
-          labelSasaran(r) + " · " + r.total, waktu(r.dikirim),
+          <TeksSel key="penerima" bukaSaatDiketuk>{labelSasaran(r) + " · " + r.total}</TeksSel>, waktu(r.dikirim),
           r.wajib ? r.konfirmasi + "/" + r.total : "—"], aksi: nilai === "Belum konfirmasi" && (
           <AksiBaris nama={r.judul} jumlahMaks={1} disabled={!!ingat} tindakan={[{
             nama: "Ingatkan", ikon: ikonAksi.kirim, jalankan: async () => {

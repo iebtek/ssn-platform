@@ -4,18 +4,25 @@ import { storagePeran } from "./local-auth.mjs";
 
 const waktu = "2026-12-09T13:20:00+07:00";
 const judul = "Panduan Penutupan Shift Outlet Contoh";
-const broadcast = { id: "bc-contoh", judul, target: "semua", sasaran: [], wajib: true,
+const outlet = "Outlet Contoh Dengan Nama Lokasi Yang Sangat Panjang";
+const penerima = ["Tim Outlet Cabang Pasar Contoh", "Tim Outlet Cabang Timur Contoh"];
+const broadcast = { id: "bc-contoh", judul, target: "outlet", sasaran: penerima, wajib: true,
   batas: "2026-12-15", dikirim: waktu, total: 12, konfirmasi: 3 };
 const kategori = { id: "kategori-contoh", nama: "Panduan Operasional Outlet Contoh", target: "team_outlet",
   drive_id: "folder-contoh", aktif: true, wajib: true, langkah: 3, sync_pada: waktu,
   hasil_sinkron: { jumlah: 1 } };
 const galat = "Gambar dokumen SOP Penutupan Outlet Contoh gagal diunduh: status 403 dari docs.google.com.";
-const kategoriGagal = { ...kategori, id: "gagal-contoh", nama: "SOP Outlet Contoh", hasil_sinkron: { galat } };
+const kategoriGagal = { ...kategori, id: "gagal-contoh", nama: "SOP Outlet Contoh", hasil_sinkron: {
+  galat, dokumen_gagal: [
+    { nama: "Prosedur Buka Outlet", galat: "Waktu unduh habis." },
+    { nama: "Prosedur Tutup Outlet", galat: "Status 403 dari docs.google.com https://example.test/privat?signature=tanda-uji Bearer tiruan" },
+  ],
+} };
 const kategoriKosong = { ...kategori, id: "kosong-contoh", nama: "SOP CK Contoh", drive_id: null,
   sync_pada: null, hasil_sinkron: { belum_diisi: true } };
 const semuaKategori = [kategori, kategoriGagal, kategoriKosong];
 const dokumen = { id: "dok-contoh", judul, kategori: kategori.nama, kategori_id: kategori.id,
-  target: "team_outlet", wajib: true, ikut_onboarding: true, langkah: 3, sinkron_pada: waktu,
+  target: "team_outlet", wajib: true, ikut_onboarding: true, langkah: 3, sinkron_pada: waktu, diperbarui: "2026-12-07T13:20:00+07:00",
   berubah: true, status: "Tampil" };
 const karyawan = { id: "CONTOH-01", nama_lengkap: "Karyawan Contoh Satu", outlet_id: "01",
   jabatan: "Staff", peran: "crew", akun: "Aktif", onboarding_jumlah: 4, onboarding_total: 7 };
@@ -45,7 +52,7 @@ test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("manager"
 for (const layar of daftar) {
   test(`P32 · ${layar.nama} mengikuti tabel gulir Purchase Order`, async ({ page, viewport }) => {
     const respons = {
-      hrd_sumber_dokumen: semuaKategori, hrd_outlet: [{ id: "01", nama: "Outlet Contoh" }],
+      hrd_sumber_dokumen: semuaKategori, hrd_outlet: [{ id: "01", nama: outlet }],
       hrd_ringkasan_onboarding: { bacaan_kosong: [], berjalan: [] }, hrd_perlu_pengganti: [],
       [layar.rpc]: layar.isi,
     };
@@ -84,6 +91,17 @@ for (const layar of daftar) {
       await mkdir(folder, { recursive: true });
       await page.screenshot({ path: `${folder}/${layar.berkas}-${viewport?.width}-${keadaan}.png`, animations: "disabled" });
     };
+    if (layar.berkas === "dokumen") {
+      await expect(baris.locator("time")).toHaveAttribute("datetime", dokumen.diperbarui);
+    }
+    if (viewport?.width === 360) {
+      const lencana = baris.getByRole("cell").nth(1).locator("span.inline-flex").first();
+      const status = await lencana.boundingBox();
+      const kanan = await aksi.boundingBox();
+      const kiri = await awal.boundingBox();
+      expect(status!.x).toBeGreaterThanOrEqual(kiri!.x + kiri!.width - 1);
+      expect(status!.x + status!.width).toBeLessThanOrEqual(kanan!.x + 1);
+    }
     await simpan("awal");
     const tepi = async () => [
       (await awal.boundingBox())!.x,
@@ -100,12 +118,22 @@ for (const layar of daftar) {
       sesudah.forEach((x, i) => expect(Math.abs(x - sebelum[i])).toBeLessThanOrEqual(1));
       await simpan("geser");
     }
-    if (layar.berkas === "broadcast") {
-      const pemicu = awal.getByRole("button", { name: judul, exact: true });
+    const teksPanjang = layar.berkas === "broadcast" ? penerima.join(" · ") + " · 12"
+      : layar.berkas === "dokumen" ? kategori.nama
+        : layar.berkas === "data-karyawan" ? "01-" + outlet : null;
+    if (teksPanjang) {
+      const pemicu = baris.getByRole("button", { name: teksPanjang, exact: true });
       await expect(pemicu).toHaveCSS("text-overflow", "ellipsis");
-      if (viewport?.width === 360) await pemicu.tap();
+      const bagian = await pemicu.evaluate((el) => {
+        const wadah = el.closest("[data-slot=table-container]")!;
+        const sel = el.closest("td")!;
+        wadah.scrollLeft = sel.offsetLeft - sel.parentElement!.firstElementChild!.clientWidth;
+        return el.getBoundingClientRect().left;
+      });
+      expect(bagian).toBeGreaterThan(0);
+      if (viewport?.width === 360) await pemicu.tap({ position: { x: 5, y: 5 } });
       else await pemicu.hover();
-      await expect(page.getByRole("tooltip")).toHaveText(judul);
+      await expect(page.getByRole("tooltip")).toHaveText(teksPanjang);
     }
   });
 }
@@ -130,16 +158,84 @@ test("P32 · status sinkron dan galat lengkap mengikuti barisnya", async ({ page
   await expect(potongan).toHaveCSS("white-space", "nowrap");
   expect(await potongan.evaluate((el) => el.scrollWidth)).toBeGreaterThan(await potongan.evaluate((el) => el.clientWidth));
   if (viewport?.width === 360) await potongan.tap();
-  else await potongan.hover();
-  await expect(page.getByRole("tooltip")).toHaveText(galat);
+  else {
+    await potongan.hover();
+    await expect(page.getByRole("tooltip")).toHaveText(galat);
+    await potongan.click();
+  }
+  const rincian = page.getByRole("dialog", { name: "Galat sinkron · SOP Outlet Contoh" });
+  await expect(rincian.getByRole("listitem")).toHaveCount(2);
+  await expect(rincian.getByText("Waktu unduh habis.")).toBeVisible();
+  await expect(rincian.getByText("Prosedur Tutup Outlet")).toBeVisible();
+  await expect(rincian.getByText(/Status 403 dari docs\.google\.com/)).toBeVisible();
+  await expect(rincian).not.toContainText(/example\.test|tanda-uji|Bearer tiruan/);
   if (process.env.P32_BUKTI && page.context().browser()?.browserType().name() === "chromium") {
     await mkdir(process.env.P32_BUKTI, { recursive: true });
-    await page.screenshot({ path: `${process.env.P32_BUKTI}/kategori-${viewport?.width}-tooltip.png`, animations: "disabled" });
+    await page.screenshot({ path: `${process.env.P32_BUKTI}/kategori-${viewport?.width}-rincian.png`, animations: "disabled" });
   }
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("tooltip")).toHaveCount(0);
+  await rincian.getByRole("button", { name: "Tutup" }).click();
+  await expect(rincian).toHaveCount(0);
   await page.getByRole("button", { name: /^Kolom/ }).click();
   await page.getByRole("option", { name: "Sinkron terakhir", exact: true }).click();
   await expect(tabel.getByRole("columnheader", { name: "Sinkron terakhir" })).toHaveCount(0);
   await expect(gagal.getByText("Gagal", { exact: true })).toBeVisible();
+});
+
+test("P32 · kegagalan permintaan berbeda dari hasil kategori dan bisa dibaca setelah berpindah", async ({ page }) => {
+  let permintaanDaftar = 0;
+  let semuaGagal = false;
+  let gagalSegarkan = false;
+  await page.route("**/rest/v1/rpc/hrd_sumber_dokumen", (r) => {
+    const json = [kategori, kategoriGagal];
+    if (++permintaanDaftar === 1 || gagalSegarkan) {
+      gagalSegarkan = false;
+      return r.fulfill({ status: 503, json: {} });
+    }
+    return r.fulfill({ json });
+  });
+  await page.route("**/rest/v1/rpc/hrd_daftar_dokumen", (r) => r.fulfill({ json: { dokumen: [] } }));
+  await page.route("**/rest/v1/rpc/hrd_ringkasan_onboarding", (r) => r.fulfill({ json: { bacaan_kosong: [], berjalan: [] } }));
+  await page.route("**/functions/v1/dokumen-sinkron", (r) => {
+    const headers = { "access-control-allow-origin": "*",
+      "access-control-allow-headers": "authorization, apikey, x-client-info, content-type" };
+    if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers });
+    const masukan = r.request().postDataJSON();
+    if (masukan.aksi === "simpan") {
+      gagalSegarkan = true;
+      return r.fulfill({ headers, json: { id: kategori.id } });
+    }
+    const id = masukan.kategori_id;
+    if (id === kategori.id && !semuaGagal) return r.fulfill({
+      status: 503, headers, json: { galat: "Jawaban server terputus saat menyimpan." },
+    });
+    return r.fulfill({ headers, json: { hasil: [{ id, galat, jumlah: 0, dilewati: id === kategori.id ? 0 : 2 }] } });
+  });
+  await page.goto("/head-office/dokumen/?kelola=kategori");
+  await page.getByRole("button", { name: "Coba lagi" }).click();
+  await expect(page.getByText(kategori.nama, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Ubah " + kategori.nama }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Simpan", exact: true }).click();
+  await expect(page.getByText(kategori.nama, { exact: true })).toBeVisible();
+  const cobaLagi = page.getByRole("button", { name: "Coba lagi" });
+  await cobaLagi.click();
+  await expect(cobaLagi).toHaveCount(0);
+  await page.getByRole("link", { name: "Kembali ke Dokumen" }).click();
+  await page.getByRole("button", { name: "Sinkron sekarang" }).click();
+  const hasil = page.getByRole("dialog", { name: "Hasil sinkron" });
+  await expect(hasil.getByText("1 gagal", { exact: true })).toBeVisible();
+  await expect(hasil.getByText("1 belum terverifikasi", { exact: true })).toBeVisible();
+  await expect(hasil.getByText("0 dokumen tersinkron · 2 dilewati")).toBeVisible();
+  await expect(hasil.getByText("2 gagal", { exact: true })).toHaveCount(0);
+  await hasil.getByRole("link", { name: "Lihat status per kategori" }).click();
+  await expect(hasil).toHaveCount(0);
+  const baris = page.getByRole("row").filter({ has: page.getByText(kategori.nama, { exact: true }) });
+  await expect(baris.getByText("Tersinkron", { exact: true })).toBeVisible();
+  await baris.getByRole("button", { name: /Percobaan belum terverifikasi/ }).click();
+  await expect(page.getByRole("dialog")).toContainText("Jawaban server terputus saat menyimpan.");
+  await page.getByRole("dialog").getByRole("button", { name: "Tutup" }).click();
+  semuaGagal = true;
+  await page.getByRole("link", { name: "Kembali ke Dokumen" }).click();
+  await page.getByRole("button", { name: "Sinkron sekarang" }).click();
+  await expect(hasil.getByText("2 gagal", { exact: true })).toBeVisible();
+  await expect(hasil.getByText("0 dokumen tersinkron · 2 dilewati")).toBeVisible();
 });

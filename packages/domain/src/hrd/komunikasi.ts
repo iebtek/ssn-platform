@@ -47,3 +47,16 @@ export function isiTemplateSPK(template: readonly BlokDokumen[], data: Record<Ko
     }
   });
 }
+
+// Pesan dan judul sumber bisa tampil kembali di status sinkron.
+export type DokumenGagalSinkron = { nama: string; galat: string };
+export function teksSinkronAman(nilai: unknown, bawaan = "Permintaan belum berhasil. Coba lagi.") {
+  if (typeof nilai !== "string" || !nilai.trim()) return bawaan;
+  return nilai
+    .replace(/(?:\b[a-z][a-z0-9+.-]*:\/\/|\/\/|\bwww\.)[^\s<>"']+/gi, "[tautan disembunyikan]")
+    .replace(/\/(?:storage\/v1\/object|auth\/v1|rest\/v1)\/[^\s<>"']+/gi, "[alamat disembunyikan]")
+    .replace(/\bBearer\s+[^\s,;]+/gi, "[rahasia disembunyikan]")
+    .replace(/\b(?:(?:access|refresh|service_role|api)[_-])?(?:token|key|signature|password|secret|authorization|apikey)["\x27]?\s*[:=]\s*["\x27]?[^\s,;"\x27]+/gi, "[rahasia disembunyikan]")
+    .replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]+\b/g, "[rahasia disembunyikan]")
+    .trim();
+}

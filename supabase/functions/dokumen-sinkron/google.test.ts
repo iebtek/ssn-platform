@@ -206,7 +206,7 @@ test("BUG-15 · pesan gambar tidak membocorkan alamat atau respons dan dokumen l
   }), { message: "Gambar di dokumen Panduan Uji gagal diunduh: waktu habis." });
   const hasil = await siapkanBerkas([
     { id: "sop1", nama, dokumen: awal }, { id: "sop2", nama: "Panduan Lain", dokumen: null },
-  ], async (alamat, judul) => {
+  ], async ({ dokumen: alamat, nama: judul }) => {
     if (alamat) await unduhGambarGoogle(alamat, judul, batas, undefined,
       async () => new Response(awal, { status: 403 }));
     return [{ jenis: "paragraf", teks: "Panduan contoh" }];
