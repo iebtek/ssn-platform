@@ -1,5 +1,6 @@
 export type Bayar = {
   akun: string;
+  kompensasi?: boolean;
   metode: "qris" | "transfer" | "tunai";
   kategori: string | null;
   kategori_ambigu: boolean;
@@ -162,29 +163,40 @@ export async function kerjakanWallet(
     }
   }
 
-  if (!bayar.boleh_post) return hasil({ hasil: "gagal" });
+  if (!bayar.boleh_post) return hasil(bayar.kompensasi
+    ? { hasil: "gagal", kode: "tidak_pasti", cocokkan: true } : { hasil: "gagal" });
   if (bayar.kategori_ambigu) return hasil({ hasil: "gagal", kode: "kategori_ambigu" });
-  if (!bayar.kategori) return hasil({ hasil: "gagal", kode: "kategori_hilang" });
-  if (bayar.total <= 0) return hasil({ hasil: "gagal", kode: "jumlah_nol" });
-  let labelId: string;
+  if (bayar.total <= 0 && (bayar.kompensasi || bayar.kategori)) return hasil({ hasil: "gagal", kode: "jumlah_nol" });
+  let kategori = bayar.kategori;
+  let labelId: string | undefined;
   try {
-    const daftar = await bacaDaftar((q) => panggil("labels", q), "labels");
-    if (daftar.sinkron) return hasil({ hasil: "ulang" });
-    const metode = bayar.metode.toLowerCase();
-    const cocok = daftarNama(daftar.hasil, false).filter(({ nama }) => nama.trim().toLowerCase() === metode);
-    if (cocok.length !== 1) return hasil({ hasil: "gagal", kode: "label_hilang" });
-    labelId = cocok[0].id;
+    if (bayar.kompensasi) {
+      const daftar = await bacaDaftar((q) => panggil("categories", q), "categories");
+      if (daftar.sinkron) return hasil({ hasil: "ulang" });
+      const induk = daftarNama(daftar.hasil.filter((item) => item.parentId == null), true)
+        .filter(({ nama }) => nama.trim().toLowerCase() === "beban karyawan");
+      if (induk.length > 1) return hasil({ hasil: "gagal", kode: "kategori_ambigu" });
+      kategori = induk[0]?.id ?? null;
+    } else if (kategori) {
+      const daftar = await bacaDaftar((q) => panggil("labels", q), "labels");
+      if (daftar.sinkron) return hasil({ hasil: "ulang" });
+      const metode = bayar.metode.toLowerCase();
+      const cocok = daftarNama(daftar.hasil, false).filter(({ nama }) => nama.trim().toLowerCase() === metode);
+      if (cocok.length !== 1) return hasil({ hasil: "gagal", kode: "label_hilang" });
+      labelId = cocok[0].id;
+    }
   } catch (error) {
     const status = kodeGalat(error);
     return hasil({ hasil: status === 401 || status === 403 ? "terputus" : "ulang" });
   }
+  if (!kategori) return hasil({ hasil: "gagal", kode: "kategori_hilang" });
   try {
     const respons = await panggil("records", new URLSearchParams({ returnData: "false" }), [{
       accountId: bayar.akun,
       amount: { value: -bayar.total, currencyCode: "IDR" },
       recordDate: new Date(bayar.waktu).toISOString(),
-      labelIds: [labelId],
-      categoryId: bayar.kategori,
+      ...(labelId ? { labelIds: [labelId] } : {}),
+      categoryId: kategori,
       recordState: "cleared",
       note: bayar.catatan,
     }]);

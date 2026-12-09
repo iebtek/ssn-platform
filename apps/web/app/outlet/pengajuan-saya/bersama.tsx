@@ -13,7 +13,7 @@ import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { Status, TabelCK, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { formatTanggal, formatRupiah } from "../../central-kitchen/_bersama/isian";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
-import { bucketPengajuan, daftarPengajuan, labelJenisPengajuan, namaRincian, statusPengajuan, type Pengajuan } from "./data";
+import { bucketPengajuan, daftarPengajuan, labelJenisPengajuan, namaRincian, rpcPengajuan, statusPengajuan, type Pengajuan } from "./data";
 
 export function StatusPengajuan({ nilai }: { nilai: Pengajuan["status"] }) {
   const varian = { "Menunggu HRD": "Menunggu HRD", Disetujui: "Selesai", Ditolak: "Void", Ditransfer: "Selesai" } as const;
@@ -50,6 +50,7 @@ export function DetailPengajuan({ ajuan, tutup, judul, children, kaki }: {
         {ajuan.nominal !== null && <p>Nominal · {formatRupiah(ajuan.nominal)}</p>}
         <p className="whitespace-pre-wrap break-words">{ajuan.alasan}</p>
         {ajuan.info && <p>{ajuan.info}</p>}
+        {ajuan.wallet_galat && <PesanInduk gagal>{ajuan.wallet_galat}</PesanInduk>}
         {ajuan.catatan && <p className="whitespace-pre-wrap break-words">Catatan · {ajuan.catatan}</p>}
         {bukti.map((berkas, i) => <Button variant="outline" key={berkas} onClick={() => void lihatBukti(berkas)}>
           {berkas === ajuan.bukti_tf ? "Lihat bukti transfer" : "Lihat bukti " + (i + 1)}
@@ -62,11 +63,19 @@ export function DetailPengajuan({ ajuan, tutup, judul, children, kaki }: {
   </Dialog>;
 }
 
+async function daftarFinance() {
+  const [ajuan,wallet] = await Promise.all([
+    daftarPengajuan(),
+    rpcPengajuan<Record<string,Pick<Pengajuan,"wallet_status" | "wallet_galat" | "akun_wallet">>>("hrd_m2_wallet_status"),
+  ]);
+  return ajuan.map((a) => ({ ...a,...wallet[a.id] }));
+}
+
 export function DaftarM2({ mode, judul, kepala, aksi }: {
   mode: "crew" | "verifikasi" | "finance"; judul: string; kepala?: ReactNode;
   aksi?: (ajuan: Pengajuan, segarkan: () => void) => TindakanBaris[];
 }) {
-  const data = useMuatDaftar(daftarPengajuan);
+  const data = useMuatDaftar(mode === "finance" ? daftarFinance : daftarPengajuan);
   const [lihat, setLihat] = useState<Pengajuan>();
   const [cari, setCari] = useState("");
   const [page, setPage] = useState(1);

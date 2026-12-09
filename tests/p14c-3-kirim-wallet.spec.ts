@@ -131,6 +131,8 @@ test("P14c-3 · respons Edge hanya berisi hasil ringkas dan akses pemicu diverif
       case "/rest/v1/rpc/fin_wallet_ambil":
         expect(JSON.parse(String(init?.body))).toEqual({ data: { versi_catatan: 2 } });
         return Response.json(klaimBaca++ === 0 ? klaim : null);
+      case "/rest/v1/rpc/hrd_m2_wallet_ambil":
+        return Response.json(null);
       case "/rest/v1/rpc/fin_wallet_kuota":
         return Response.json(true);
       case "/rest/v1/rpc/fin_wallet_selesai":

@@ -45,7 +45,12 @@ function Finance() {
   return <>
     {pesan && <PesanInduk>{pesan}</PesanInduk>}
     <DaftarM2 judul="Kompensasi" mode="finance" aksi={(ajuan,segarkan) => ajuan.status === "Disetujui" ?
-      [{ nama:"Transfer",ikon:ikonAksi.bayar,jalankan:() => { setPesan(""); setPilihan({ ajuan,segarkan }); } }] : []} />
+      [{ nama:"Transfer",ikon:ikonAksi.bayar,jalankan:() => { setPesan(""); setPilihan({ ajuan,segarkan }); } }] :
+      ajuan.wallet_status === "gagal" ? [{ nama:"Coba lagi",ikon:ikonAksi.kirim,jalankan:async () => {
+        setPesan("");
+        try { await rpcPengajuan("hrd_m2_wallet_ulang",{ id:ajuan.id }); segarkan(); }
+        catch { setPesan("Pencatatan Wallet belum bisa dicoba lagi."); }
+      } }] : []} />
     {pilihan && <DialogTransfer pilihan={pilihan} tutup={() => setPilihan(undefined)}
       selesai={() => { setPilihan(undefined); setPesan("Transfer ditandai."); }} />}
   </>;

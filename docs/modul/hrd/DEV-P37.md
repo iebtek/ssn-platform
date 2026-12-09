@@ -10,3 +10,9 @@
 - PRD §3 dan T1 mengizinkan Manager memverifikasi, sedangkan §9 menyebut baca saja. Implementasi mengikuti keputusan T1, membatasi akses foto kesehatan pada peran yang disebut §2.
 - Nominal awal Rp40.000 mengikuti nilai cadangan sistem lama. Nilai Sheet saat peralihan belum diimpor. Tenggat Banding menunggu jadwal periode, jadi kosong sebagai nilai awal.
 - Selama data hadir M4 belum tersedia, pengaju menjadi penerima default. Owner/HRD bisa memilih pengganti dari outlet yang sama sebelum setuju.
+
+## Wallet outlet
+
+Pengaturan Wallet memakai pemetaan 01–05. Aktifkan satu akun berbeda untuk masing-masing outlet. RPC pengaturan menyimpan pemetaan dan pengaturan supplier dalam transaksi yang sama. Opsi akun outlet dikecualikan dari Bayar supplier. Kompensasi masuk antrean setelah bukti TF dan perubahan status tersimpan.
+
+Pekerja memakai kunci, batas permintaan, dan koneksi Wallet Finance yang sudah ada. Pengeluaran kompensasi memakai kategori induk Beban Karyawan dari daftar kategori, tanpa label metode, cek saldo, atau peringatan saldo. Percobaan yang hasilnya tidak pasti hanya mencocokkan akun, jumlah, waktu, dan nomor pengajuan. Data sinkron eksternal dapat tertunda sehingga hasil kosong belum menjadi bukti bahwa POST sebelumnya gagal. [Dokumentasi API Wallet](https://rest.budgetbakers.com/wallet/reference)

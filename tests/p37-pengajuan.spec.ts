@@ -91,6 +91,7 @@ test("P37 HRD wajib isi catatan penolakan dan Finance wajib menyiapkan bukti", a
     const kp = { ...ajuan,nomor:"KP-20261210-001",jenis:"kompensasi",rincian:"tidak_hadir",
       status:"Disetujui",nominal:40000,nama_penerima:"Penyelia Contoh",nama_absen:"Karyawan Contoh" };
     await rpc(page,"hrd_m2_daftar",[kp]);
+    await rpc(page,"hrd_m2_wallet_status",{});
     await page.goto("/head-office/kompensasi/");
     await expect(page.getByRole("table",{ name:"Kompensasi" })).toBeVisible();
     await foto(page,"kompensasi-finance");
