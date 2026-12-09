@@ -44,3 +44,11 @@ Suite CI berhenti pada batas 45 menit. Playwright mulai dengan dua worker, load 
 Build perbaikan lulus typecheck, lint, unit, dan build. P30 dan penjaga bilah lulus **14 kasus** dengan satu skip bawaan penjaga Chromium. Kesembilan kegagalan WebKit CK lulus saat diulang tanpa retry di jalur 3. Penyebab masing-masing kegagalan CK di runner belum terbukti. Peninjau kedua tidak menemukan penghalang baru.
 
 Bukti bilah dokumen pendek di dasar layar tersedia di [HP 360](qa-screenshot/p30/baca-pendek-360.png) dan [laptop 1280](qa-screenshot/p30/baca-pendek-1280.png). CI ulang dan Staging belum diverifikasi.
+
+## CI 48304306839 percobaan 1
+
+Suite selesai 38,7 menit dengan 1 kegagalan akhir, 3 kasus lulus saat retry, 1.246 lulus, dan 98 skip. Regresi bilah Panduan dari run sebelumnya tidak muncul lagi. Satu kegagalan akhir terjadi dua kali di WebKit 360 saat label **Belum tercatat** belum ditemukan di detail Faktur Lunas. Log tidak menunjukkan apakah detail Faktur atau respons informasi pembayaran yang terlambat. Tidak ada perubahan kode CK atau Wallet pada P30. Kelambatan detail CK dilacak terpisah di [BUG-13](../../brief/bug/BUG-13-ck-webkit-lambat-ci.md).
+
+Semua pengulangan lokal memakai satu worker tanpa retry. Kasus Faktur Lunas dengan Wallet tiruan, bilah PO/Faktur, dan galat stok minus masing-masing lulus tiga kali di WebKit 360. Kasus isian Min dan dua penjaga bilah Panduan lulus di Chromium 360 dan 1280. Kegagalan Wallet tidak terulang, sehingga putaran ini hanya memperbarui bukti QA.
+
+Hasil akhir putaran ini **15 tes browser lulus**, termasuk dua penjaga bilah dan dua pemeriksaan dokumen pendek. Typecheck, lint, unit, dan build lulus. CI ulang dan Staging belum diuji.
