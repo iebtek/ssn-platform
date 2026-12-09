@@ -531,6 +531,9 @@ isOneToOne: false
 "hrd_foto_logistik_kedaluwarsa":
 { Args: Record<PropertyKey, never>; Returns: string[]
                            },
+"hrd_jadwalkan_ulang_ambil":
+{ Args: { "data": Json }; Returns: undefined
+                           },
 "hrd_konfirmasi_ambil":
 { Args: { "data": Json }; Returns: string
                            },

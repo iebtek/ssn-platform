@@ -4,6 +4,7 @@ create table hrd.ambil_barang (
   outlet_id text references hrd.titik_logistik,
   alamat text,
   catatan text not null default '' check (char_length(catatan)<=500),
+  perlu_atur_ulang boolean not null default false,
   status text not null default 'Menunggu'
     check (status in ('Menunggu','Menunggu konfirmasi','Terambil','Tidak terambil','Dikecualikan','Dibatalkan')),
   hasil text check (hasil in ('Sudah diambil','Tidak bisa diambil')),
@@ -33,6 +34,7 @@ returns text language sql stable set search_path='' as $$
     when status_faktur='Void' then 'Dibatalkan'
     when ambil.koreksi is not null then ambil.koreksi
     when ambil.status='Dibatalkan' then ambil.status
+    when ambil.perlu_atur_ulang then 'Perlu atur ulang'
     when exists(select from hrd.rute_pengecualian e where e.tanggal=ambil.tanggal and e.jenis in ('Tidak jalan','Diganti'))
       then 'Dikecualikan'
     when ambil.status='Menunggu' and ambil.tanggal<(sekarang at time zone 'Asia/Jakarta')::date
@@ -106,9 +108,27 @@ begin
       alamat=excluded.alamat,catatan=excluded.catatan;
   elsif faktur.status='Diterima' then
     perform pg_advisory_xact_lock(hashtext('hrd.rute_logistik'));
-    perform hrd.periksa_tanggal_ambil(a.tanggal) from hrd.ambil_barang a where a.faktur_id=id_faktur;
+    update hrd.ambil_barang a set perlu_atur_ulang=true
+    where a.faktur_id=id_faktur and (a.tanggal<(statement_timestamp() at time zone 'Asia/Jakarta')::date or
+      not exists(select from hrd.rute_logistik(a.tanggal) r where r.berangkat is not null));
   end if;
   return hasil;
+end $$;
+
+create function public.hrd_jadwalkan_ulang_ambil(data jsonb) returns void
+language plpgsql security definer set search_path='' as $$
+declare
+  faktur uuid := (data->>'id')::uuid;
+  tanggal_baru date := nullif(data->>'tanggal','')::date;
+begin
+  perform hrd.periksa(array['purchasing']::public.peran[]);
+  perform 1 from ck.faktur f where f.id=faktur and f.dibuat_oleh=auth.uid() and f.status='Diterima' for share;
+  if not found then raise exception using errcode='42501',message='AKSES_DITOLAK'; end if;
+  perform pg_advisory_xact_lock(hashtext('hrd.rute_logistik'));
+  perform hrd.periksa_tanggal_ambil(tanggal_baru);
+  update hrd.ambil_barang a set tanggal=tanggal_baru,perlu_atur_ulang=false
+  where a.faktur_id=faktur and a.perlu_atur_ulang and a.status='Menunggu' and a.koreksi is null;
+  if not found then raise exception 'Pengambilan sudah tidak perlu diatur ulang.'; end if;
 end $$;
 
 create function hrd.barang_ambil(id uuid) returns jsonb
@@ -167,6 +187,6 @@ end $$;
 
 revoke all on function hrd.status_ambil(hrd.ambil_barang,text,timestamptz), hrd.periksa_tanggal_ambil(date),
   hrd.barang_ambil(uuid), public.ck_simpan_faktur(jsonb), public.hrd_pengambilan_faktur(jsonb),
-  public.hrd_konfirmasi_ambil(jsonb) from public,anon,authenticated;
+  public.hrd_konfirmasi_ambil(jsonb), public.hrd_jadwalkan_ulang_ambil(jsonb) from public,anon,authenticated;
 grant execute on function public.ck_simpan_faktur(jsonb), public.hrd_pengambilan_faktur(jsonb),
-  public.hrd_konfirmasi_ambil(jsonb) to authenticated;
+  public.hrd_konfirmasi_ambil(jsonb), public.hrd_jadwalkan_ulang_ambil(jsonb) to authenticated;

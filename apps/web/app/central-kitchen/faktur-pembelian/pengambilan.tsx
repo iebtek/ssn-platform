@@ -77,7 +77,7 @@ export function usePengambilanFaktur(aktif: boolean, id: string, bacaSaja: boole
 }
 
 export function PanelPengambilanFaktur({ pengambilan, sibuk, sukses, bolehKonfirmasi }: {
-  pengambilan: ReturnType<typeof usePengambilanFaktur>; sibuk: boolean; sukses: () => void; bolehKonfirmasi: boolean;
+  pengambilan: ReturnType<typeof usePengambilanFaktur>; sibuk: boolean; sukses: (pesan: string) => void; bolehKonfirmasi: boolean;
 }) {
   const { aktif, hasil, bacaSaja, nilai, ubah } = pengambilan;
   const [konfirmasiId, setKonfirmasi] = useState<string>();
@@ -92,23 +92,29 @@ export function PanelPengambilanFaktur({ pengambilan, sibuk, sukses, bolehKonfir
   const laporan = hasil.data.pengambilan;
   return <>
     <PengambilanFaktur opsi={hasil.data} nilai={nilai} ubah={ubah} bacaSaja={bacaSaja} disabled={sibuk}
-      konfirmasi={bolehKonfirmasi && laporan ? () => setKonfirmasi(laporan.faktur_id) : undefined} />
+      konfirmasi={bolehKonfirmasi && laporan ? () => setKonfirmasi(laporan.faktur_id) : undefined}
+      aturUlang={bolehKonfirmasi && bacaSaja && laporan?.status === "Perlu atur ulang" &&
+        <JadwalkanUlang key={laporan.faktur_id} opsi={hasil.data} idFaktur={laporan.faktur_id} selesai={() => {
+          hasil.muat();
+          sukses("Tanggal pengambilan diperbarui.");
+        }} />} />
     {bolehKonfirmasi && bacaSaja && laporan?.status === "Menunggu konfirmasi" && konfirmasiId === laporan.faktur_id &&
       <KonfirmasiPengambilan data={laporan} tutup={() => setKonfirmasi(undefined)} selesai={() => {
         setKonfirmasi(undefined);
         hasil.muat();
-        sukses();
+        sukses("Konfirmasi pengambilan tersimpan.");
       }} />}
   </>;
 }
 
-export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, konfirmasi }: {
+export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, konfirmasi, aturUlang }: {
   opsi: OpsiAmbil;
   nilai: IsianAmbil | null;
   ubah: (v: IsianAmbil | null) => void;
   bacaSaja?: boolean;
   disabled?: boolean;
   konfirmasi?: () => void;
+  aturUlang?: React.ReactNode;
 }) {
   const id = useId();
   const [galatTanggal, setGalatTanggal] = useState("");
@@ -159,7 +165,31 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, konfi
     </>)}
     {bacaSaja && opsi.pengambilan?.status === "Menunggu konfirmasi" && konfirmasi &&
       <TombolAksi aksi="setujui" onClick={konfirmasi}>Konfirmasi Tidak bisa diambil</TombolAksi>}
+    {aturUlang}
   </section>;
+}
+
+function JadwalkanUlang({ opsi, idFaktur, selesai }: { opsi: OpsiAmbil; idFaktur: string; selesai: () => void }) {
+  const id = useId();
+  const [tanggal,setTanggal] = useState("");
+  const [galat,setGalat] = useState("");
+  const [sibuk,setSibuk] = useState(false);
+  return <div className="grid gap-2">
+    <p className="rounded-lg bg-warning p-3 text-sm text-warning-foreground">Jadwal pengambilan perlu diatur ulang.</p>
+    <label htmlFor={id} className="text-sm font-medium">Tanggal ambil baru</label>
+    <PilihTanggal id={id} nilai={tanggal} disabled={sibuk} ubah={(nilai) => {
+      const pesan = galatTanggalAmbil(nilai,opsi);
+      setGalat(pesan);
+      if (!pesan) setTanggal(nilai);
+    }} />
+    {galat && <p role="alert" className="text-sm text-warning-foreground">{galat}</p>}
+    <TombolAksi aksi="simpan" className="w-fit" disabled={sibuk || !tanggal} onClick={async () => {
+      setSibuk(true); setGalat("");
+      try { await rpcLogistik("hrd_jadwalkan_ulang_ambil",{id:idFaktur,tanggal}); selesai(); }
+      catch (e) { setGalat(pesanLogistik(e)); }
+      finally { setSibuk(false); }
+    }}>Simpan tanggal</TombolAksi>
+  </div>;
 }
 
 export function KonfirmasiPengambilan({ data, tutup, selesai }: {

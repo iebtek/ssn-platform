@@ -24,7 +24,7 @@ begin
       'tanggal',a.tanggal,'tujuan',coalesce(a.outlet_id,'lain'),'antar_ke',coalesce(o.nama,a.alamat),
       'catatan',a.catatan,'status',hrd.status_ambil(a,f.status,sekarang),
       'status_sistem',hrd.status_ambil(jsonb_populate_record(a,'{"koreksi":null}'),f.status,sekarang),
-      'boleh_koreksi',f.status='Diterima',
+      'boleh_koreksi',f.status='Diterima' and not a.perlu_atur_ulang,
       'boleh_lapor',a.status='Menunggu' and a.koreksi is null and f.status='Diterima'
         and hrd.status_ambil(a,f.status,sekarang) in ('Menunggu','Tidak terambil'),
       'hasil',a.hasil,'alasan',a.alasan,'keterangan',a.keterangan,'dilaporkan_pada',a.dilaporkan_pada,
@@ -57,7 +57,7 @@ begin
   if not found or dokumen.status<>'Diterima' then raise exception 'Pengambilan belum tersedia.'; end if;
   select * into ambil from hrd.ambil_barang a where a.faktur_id=faktur for update;
   if not found or ambil.status<>'Menunggu' or ambil.koreksi is not null
-    or hrd.status_ambil(ambil,dokumen.status,sekarang)='Dikecualikan' then
+    or hrd.status_ambil(ambil,dokumen.status,sekarang) in ('Dikecualikan','Perlu atur ulang') then
     raise exception 'Pengambilan sudah berubah. Muat ulang daftar.';
   end if;
   beda_hari:=ambil.tanggal<>(sekarang at time zone 'Asia/Jakarta')::date;
@@ -103,7 +103,7 @@ begin
   if not found then raise exception 'Pengambilan belum tersedia.'; end if;
   update hrd.ambil_barang a set koreksi=status_baru,alasan_koreksi=sebab,
     dikoreksi_pada=statement_timestamp(),dikoreksi_oleh=auth.uid()
-    where a.faktur_id=faktur;
+    where a.faktur_id=faktur and not a.perlu_atur_ulang;
   if not found then raise exception 'Pengambilan belum tersedia.'; end if;
   return status_baru;
 end $$;

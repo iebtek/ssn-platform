@@ -38,7 +38,7 @@ const namaBarang = (b: BarangAmbil) => b.nama + " " + angka.format(b.jumlah) + "
 
 function statusAmbil(nilai: string) {
   const varian = nilai === "Terambil" ? "Selesai" : nilai === "Tidak terambil" ? "Gagal" :
-    nilai.startsWith("Menunggu") ? "Menunggu" : "Nonaktif";
+    nilai.startsWith("Menunggu") || nilai === "Perlu atur ulang" ? "Menunggu" : "Nonaktif";
   return <Status nilai={nilai} varian={varian} />;
 }
 
@@ -164,7 +164,7 @@ export default function LayarAmbilBarang() {
         <RentangTanggal nilai={periode} ubah={(mulai,sampai) => { setPeriode([mulai,sampai]); setPage(1); }} />
         <ProductFilter label="Tujuan" values={[...new Set(semua.map(lokasi))]} selected={tujuan}
           onChange={(v) => { setTujuan(v); setPage(1); }} />
-        <ProductFilter label="Status" values={["Menunggu","Menunggu konfirmasi",...statusAkhir]} selected={status}
+        <ProductFilter label="Status" values={["Menunggu","Menunggu konfirmasi","Perlu atur ulang",...statusAkhir]} selected={status}
           statusBaris={semua.map(({status}) => status)} onChange={(v) => { setStatus(v); setPage(1); }} />
       </>}
       rows={rows.map((item) => ({ id:item.id, sel:[

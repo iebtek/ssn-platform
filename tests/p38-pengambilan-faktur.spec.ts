@@ -206,3 +206,50 @@ test("P38 · Faktur ke Ambil barang, laporan gagal, dan konfirmasi Purchasing", 
     }
   } finally { await page.context().close(); }
 });
+
+test("P38 · Final tetap berhasil saat rute dibatalkan, Purchasing menjadwal ulang", async ({ browser }, info) => {
+  const kode = randomUUID().slice(0,8);
+  const [owner,purchasing,inventory] = await Promise.all([
+    sesiUji("qa-p38-jadwal-owner-"+kode,"owner",true),
+    sesiUji("qa-p38-jadwal-purchasing-"+kode,"purchasing",true),
+    sesiUji("qa-p38-jadwal-inventory-"+kode,"inventory",true),
+  ]);
+  const admin = aksesProduksi(owner.access_token);
+  const pembuat = aksesProduksi(purchasing.access_token);
+  const penerima = aksesProduksi(inventory.access_token);
+  const [barang,supplier,jadwal] = await Promise.all([
+    admin.rpc<string>("ck_simpan_bahan",{nama:"Tepung Jadwal "+kode,sku:"P38-J-"+kode,satuan:[{satuan:"kg",konversi_ke_dasar:1}]}),
+    admin.rpc<string>("ck_simpan_supplier",{nama:"Pemasok Jadwal "+kode,telepon:"uji"}),
+    pembuat.rpc<Jadwal>("hrd_pengambilan_faktur",{}),
+  ]);
+  const awal = new Date(hariProduksi+"T00:00:00Z");
+  const profil = ["chromium-360","chromium-1280","webkit-360"].indexOf(info.project.name);
+  awal.setUTCDate(awal.getUTCDate()+28+Math.max(0,profil)*7);
+  while (!jadwal.hari.includes(awal.getUTCDay() || 7) || jadwal.pengecualian[awal.toISOString().slice(0,10)]) {
+    awal.setUTCDate(awal.getUTCDate()+1);
+  }
+  const tanggalBatal = awal.toISOString().slice(0,10);
+  const payload = {tanggal:hariProduksi,supplier_id:supplier,baris:[{bahan_id:barang,satuan:"kg",qty:2,harga_satuan:1000}]};
+  const draf = await pembuat.rpc<HasilSimpan>("ck_simpan_faktur",{...payload,draf:true,pengambilan:{tanggal:tanggalBatal,tujuan:"00"}});
+  const rute = await admin.permintaan("rpc/hrd_simpan_rute",{mode:"pengecualian",tanggal:tanggalBatal,jenis:"Tidak jalan"});
+  expect(rute.ok).toBe(true);
+  const page = await browser.newPage({...info.project.use,storageState:storageUji(purchasing)});
+  try {
+    const simpan = await penerima.rpc<HasilSimpan>("ck_simpan_faktur",{...payload,id:draf.id});
+    expect(simpan).toMatchObject({id:draf.id,nomor:draf.nomor,status:"Diterima"});
+    await page.goto(faktur+"?id="+draf.id);
+    const bagian = page.getByRole("region",{name:"Pengambilan barang",exact:true});
+    await expect(bagian.getByText("Jadwal pengambilan perlu diatur ulang.",{exact:true})).toBeVisible();
+    await pilihTanggal(page,tanggalRute(jadwal),"Tanggal ambil baru");
+    const [jadwalkan] = await Promise.all([page.waitForResponse("**/rpc/hrd_jadwalkan_ulang_ambil"),
+      bagian.getByRole("button",{name:"Simpan tanggal",exact:true}).click()]);
+    expect(jadwalkan.ok()).toBe(true);
+    await expect(page.getByText("Tanggal pengambilan diperbarui.",{exact:true})).toBeVisible();
+    await expect(bagian.getByText("Jadwal pengambilan perlu diatur ulang.",{exact:true})).toHaveCount(0);
+    await expect(page.getByRole("textbox",{name:"Nomor dokumen",exact:true})).toHaveValue(draf.nomor);
+  } finally {
+    await page.context().close();
+    const hapus = await admin.permintaan("rpc/hrd_simpan_rute",{mode:"pengecualian",tanggal:tanggalBatal,aksi:"hapus"});
+    expect(hapus.ok).toBe(true);
+  }
+});

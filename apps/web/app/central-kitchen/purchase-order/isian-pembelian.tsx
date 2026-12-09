@@ -306,7 +306,7 @@ export default function IsianPembelian({
             </Card>
             {faktur && <>
               <PanelPengambilanFaktur pengambilan={pengambilan} sibuk={sibuk} bolehKonfirmasi={dok.status === "Diterima"}
-                sukses={() => setPesan("Konfirmasi pengambilan tersimpan.")} />
+                sukses={setPesan} />
               {pengambilan.dialogBatal}
             </>}
             <Card className="p4-kartu-isian min-w-0 bg-sidebar p-4 md:p-6">
