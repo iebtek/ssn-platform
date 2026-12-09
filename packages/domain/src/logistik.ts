@@ -48,15 +48,17 @@ export function jarakMeterLogistik(a: TitikLogistik, b: TitikLogistik) {
 }
 
 export function statusCheckPoint({
-  waktu, jarak, radius, keputusan, dikecualikan = false,
+  waktu, jarak, radius, keputusan, dikecualikan = false, offline = false, selisihJamDetik = 0,
 }: {
   waktu: "Tepat" | "Telat" | "Di luar jadwal";
   jarak: number | null; radius: number; keputusan?: "Setujui" | "Tolak";
   dikecualikan?: boolean;
+  offline?: boolean;
+  selisihJamDetik?: number;
 }) {
   if (dikecualikan || keputusan === "Tolak") return "Tidak dihitung";
   if (keputusan === "Setujui") return waktu === "Di luar jadwal" ? "Tepat" : waktu;
-  if (waktu === "Di luar jadwal" || jarak === null || jarak > radius) return "Perlu dicek";
+  if (offline || selisihJamDetik > 300 || waktu === "Di luar jadwal" || jarak === null || jarak > radius) return "Perlu dicek";
   return waktu;
 }
 

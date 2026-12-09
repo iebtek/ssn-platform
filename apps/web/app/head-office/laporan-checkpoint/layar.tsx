@@ -13,7 +13,7 @@ import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { Status, TabelCK, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
-import { bulanLabel, jam, jamBatas, jarak, lokasi, muatLaporan, type CheckPointLaporan, type Laporan, type Putusan } from "./data";
+import { bulanLabel, catatanWaktu, jam, jamBatas, jarak, lokasi, muatLaporan, type CheckPointLaporan, type Laporan, type Putusan } from "./data";
 import { DialogCheckPoint, DialogPutusan } from "./dialog";
 
 const perluDicek = (c: CheckPointLaporan) => c.status === "Perlu dicek";
@@ -32,9 +32,9 @@ function Ringkasan({ data, bulan, buka, putuskan }: {
 }) {
   const dicek = bulan.filter(perluDicek);
   const telat = data?.baris.filter((c) => c.tanggal.slice(0,7) === data.bulan_ini.slice(0,7) && c.status === "Telat") ?? [];
-  const alasan = (c: CheckPointLaporan) => c.status_waktu === "Di luar jadwal" ? "di luar jadwal" :
+  const alasan = (c: CheckPointLaporan) => catatanWaktu(c) ? "periksa jam" : c.status_waktu === "Di luar jadwal" ? "di luar jadwal" :
     c.jarak_meter === null ? "GPS bermasalah" : "di luar radius";
-  const warnaDicek = { "di luar radius":"warning", "GPS bermasalah":"muted", "di luar jadwal":"blue" } as const;
+  const warnaDicek = { "di luar radius":"warning", "GPS bermasalah":"muted", "di luar jadwal":"blue", "periksa jam":"destructive" } as const;
   const segmenDicek: SegmenHariIni[] = Object.entries(warnaDicek).map(([label,warna]) => ({
     label,warna,jumlah:dicek.filter((c) => alasan(c) === label).length,
   }));
@@ -79,6 +79,7 @@ export default function LayarLaporanCheckPoint() {
   const [jenis,setJenis] = useState<string[]>([]);
   const [outlet,setOutlet] = useState<string[]>([]);
   const [statusFilter,setStatus] = useState<string[]>([]);
+  const [offline,setOffline] = useState<string[]>([]);
   const [page,setPage] = useState(1);
   const [ids,setIds] = useState<string[]>([]);
   const [pesan,setPesan] = useState("");
@@ -87,7 +88,7 @@ export default function LayarLaporanCheckPoint() {
   const riwayat = data?.baris.filter((c) => c.tanggal.slice(0,7) === data.bulan.slice(0,7)) ?? [];
   const rows = riwayat.filter((c) => lokasi(c).toLowerCase().includes(cari.trim().toLowerCase()) &&
     (!jenis.length || jenis.includes(c.jenis)) && (!outlet.length || outlet.includes(lokasi(c))) &&
-    (!statusFilter.length || statusFilter.includes(c.status)));
+    (!statusFilter.length || statusFilter.includes(c.status)) && (!offline.length || offline.includes(c.offline ? "Ya" : "Tidak")));
   const buka: Buka = (item) => { setPesan(""); setDetail(item); };
   const putuskan: Putuskan = (putusan,items) => { setPesan(""); setPutus({putusan,items}); };
   const selesai = (isi: string) => {
@@ -98,7 +99,7 @@ export default function LayarLaporanCheckPoint() {
     <Ringkasan data={data} bulan={riwayat} buka={buka} putuskan={putuskan} />
     {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}
     <TabelCK judul="Laporan CheckPoint" page={page} setPage={setPage} aksi
-      kolom={["Tanggal","Status","Jenis","Outlet","Jam","Batas","Jarak","Barang lengkap"]}
+      kolom={["Tanggal","Status","Offline","Jenis","Outlet","Jam","Batas","Jarak","Barang lengkap"]}
       memuat={!data && hasil.menyegarkan} menyegarkan={!!data && hasil.menyegarkan}
       pesan={hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />}
       cari={<Input type="search" aria-label="Cari outlet" placeholder="Cari outlet…" value={cari}
@@ -112,6 +113,8 @@ export default function LayarLaporanCheckPoint() {
           onChange={(v) => { setOutlet(v); setPage(1); }} />
         <ProductFilter label="Status" values={["Perlu dicek","Tepat","Telat","Tidak dihitung"]} selected={statusFilter}
           statusBaris={riwayat.map((r) => r.status)} onChange={(v) => { setStatus(v); setPage(1); }} />
+        <ProductFilter label="Offline" values={["Ya","Tidak"]} selected={offline}
+          onChange={(v) => { setOffline(v); setPage(1); }} />
       </>}
       pilihan={{ids,onChange:setIds,syarat:"perlu dicek",aksi:(terpilih) => {
         const items = rows.filter((r) => terpilih.includes(r.id));
@@ -125,7 +128,8 @@ export default function LayarLaporanCheckPoint() {
         sel:[
           perluDicek(r) ? <button key="tanggal" type="button" aria-label={"Lihat "+identitas(r)}
             className="text-sm font-medium hover:underline" onClick={() => buka(r)}>{tanggalRingkas(r.tanggal)}</button> : tanggalRingkas(r.tanggal),
-          status(r),r.jenis,<TeksSel key="outlet" bukaSaatDiketuk>{lokasi(r)}</TeksSel>,
+          status(r),<TeksSel key="offline" bukaSaatDiketuk>{catatanWaktu(r) || "—"}</TeksSel>,
+          r.jenis,<TeksSel key="outlet" bukaSaatDiketuk>{lokasi(r)}</TeksSel>,
           jam.format(new Date(r.waktu)),jamBatas(r),jarak(r),
           r.jenis === "Berangkat" ? "—" : r.barang_lengkap === null ? "Belum dicek" : r.barang_lengkap ? "Ya" : "Tidak",
         ],

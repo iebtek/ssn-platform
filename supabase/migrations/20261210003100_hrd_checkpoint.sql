@@ -6,6 +6,8 @@ create table hrd.log_checkpoint (
   outlet_id text not null references hrd.titik_logistik,
   jam_server timestamptz not null,
   jam_hp timestamptz,
+  offline boolean not null default false,
+  selisih_jam_detik integer generated always as (ceil(abs(extract(epoch from jam_server-jam_hp)))::integer) stored,
   waktu timestamptz not null,
   urutan int,
   batas time,
@@ -87,9 +89,11 @@ declare
   outlet_baru text := data->>'outlet_id';
   sekarang timestamptz := statement_timestamp();
   jam_hp timestamptz := (data->>'jam_hp')::timestamptz;
-  waktu timestamptz := coalesce(jam_hp,sekarang);
-  tanggal date := (waktu at time zone 'Asia/Jakarta')::date;
-  pukul time := date_trunc('minute',waktu at time zone 'Asia/Jakarta')::time;
+  offline boolean := coalesce((data->>'offline')::boolean,jam_hp is not null);
+  perlu_perkiraan boolean := offline or abs(extract(epoch from sekarang-jam_hp))>300;
+  waktu timestamptz;
+  tanggal date;
+  pukul time;
   lintang double precision := (data->>'lintang')::double precision;
   bujur double precision := (data->>'bujur')::double precision;
   akurasi double precision := (data->>'akurasi')::double precision;
@@ -115,9 +119,14 @@ begin
     or (jenis_baru='Berangkat' and outlet_baru is distinct from '00') or (jenis_baru='Tiba' and outlet_baru='00') then
     raise exception 'Jenis dan tujuan CheckPoint belum valid.';
   end if;
-  if jam_hp is not null and (jam_hp<sekarang-interval '72 hours' or jam_hp>sekarang) then
+  if (offline and jam_hp is null) or (jam_hp is not null and (not isfinite(jam_hp) or
+    jam_hp<sekarang-interval '72 hours' or jam_hp>sekarang+interval '72 hours')) then
     raise exception 'Catatan offline melewati batas 3 hari atau jam HP tidak sesuai.';
   end if;
+  -- Jam perangkat di masa depan tetap dicatat tanpa mengambil slot rute hari berikutnya.
+  waktu:=case when perlu_perkiraan then least(jam_hp,sekarang) else sekarang end;
+  tanggal:=(waktu at time zone 'Asia/Jakarta')::date;
+  pukul:=date_trunc('minute',waktu at time zone 'Asia/Jakarta')::time;
   select t.* into titik from hrd.titik_logistik t join hrd.outlet o on o.id=t.outlet_id where t.outlet_id=outlet_baru and o.aktif;
   if not found then raise exception 'Lokasi CheckPoint belum valid.'; end if;
   if (lintang is null)<>(bujur is null) or lintang not between -90 and 90 or bujur not between -180 and 180
@@ -153,9 +162,9 @@ begin
   end if;
   if batas is not null then dinilai:=case when pukul<=batas then 'Tepat' else 'Telat' end; end if;
   if dinilai='Telat' and sebab='' then raise exception 'Pilih penyebab keterlambatan.'; end if;
-  insert into hrd.log_checkpoint(id,pelaku,tanggal,jenis,outlet_id,jam_server,jam_hp,waktu,urutan,batas,batas_urutan,
+  insert into hrd.log_checkpoint(id,pelaku,tanggal,jenis,outlet_id,jam_server,jam_hp,offline,waktu,urutan,batas,batas_urutan,
     status_waktu,jadwal_dikecualikan,foto,lintang,bujur,akurasi,jarak_meter,radius_meter,alasan_lokasi,penyebab_telat,keterangan)
-  values(id_baru,auth.uid(),tanggal,jenis_baru,outlet_baru,sekarang,jam_hp,waktu,urut,batas,arah.tiba,
+  values(id_baru,auth.uid(),tanggal,jenis_baru,outlet_baru,sekarang,jam_hp,offline,waktu,urut,batas,arah.tiba,
     dinilai,coalesce(arah.pengecualian in ('Tidak jalan','Diganti'),false),foto_baru,lintang,bujur,akurasi,jarak,
     titik.radius_meter,alasan,sebab,catatan);
   if urut is not null then

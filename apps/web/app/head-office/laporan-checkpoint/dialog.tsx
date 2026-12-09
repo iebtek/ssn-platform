@@ -9,7 +9,9 @@ import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { bucketFotoLogistik } from "../checkpoint/bukti";
 import { pesanLogistik, rpcLogistik } from "../checkpoint/rpc";
-import { keputusan, jam, jamBatas, jarak, lokasi, type CheckPointLaporan, type Putusan } from "./data";
+import { catatanWaktu, keputusan, jam, jamBatas, jarak, lokasi, type CheckPointLaporan, type Putusan } from "./data";
+
+const waktuLengkap = new Intl.DateTimeFormat("id-ID", { timeZone:"Asia/Jakarta",dateStyle:"short",timeStyle:"short" });
 
 export function DialogCheckPoint({ item, sampling, tutup, selesai }: {
   item: CheckPointLaporan; sampling: boolean; tutup: () => void; selesai: (pesan: string) => void;
@@ -31,8 +33,9 @@ export function DialogCheckPoint({ item, sampling, tutup, selesai }: {
       <div className="grid min-w-0 gap-4 overflow-y-auto">
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
           <dt>Jam kejadian</dt><dd>{jam.format(new Date(item.waktu))} · batas {jamBatas(item)}</dd>
-          <dt>Jam server</dt><dd>{jam.format(new Date(item.jam_server))}</dd>
-          {item.jam_hp && <><dt>Jam HP (offline)</dt><dd>{jam.format(new Date(item.jam_hp))}</dd></>}
+          <dt>Jam server</dt><dd>{waktuLengkap.format(new Date(item.jam_server))}</dd>
+          {item.jam_hp && <><dt>Jam HP{item.offline && " (offline)"}</dt><dd>{waktuLengkap.format(new Date(item.jam_hp))}</dd></>}
+          {catatanWaktu(item) && <><dt>Pemeriksaan jam</dt><dd>{catatanWaktu(item)}</dd></>}
           <dt>Jarak ke outlet</dt><dd>{jarak(item)}{item.jarak_meter !== null && item.jarak_meter > item.radius_meter && " (di luar radius)"}</dd>
           {item.lintang !== null && item.bujur !== null && <><dt>Lokasi</dt><dd className="wrap-anywhere">
             {item.lintang.toFixed(6)}, {item.bujur.toFixed(6)}{item.akurasi !== null && " · akurasi "+Math.round(item.akurasi)+" m"}

@@ -11,7 +11,7 @@ const laporan = "/head-office/laporan-checkpoint/";
 const foto = { name:"bukti.png", mimeType:"image/png", buffer:Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNoWHAAAAOEAeE2qCkcAAAAAElFTkSuQmCC", "base64") };
 const profilOutlet: Record<string,string> = {"chromium-360":"01","chromium-1280":"02","webkit-360":"03"};
-type Baris = { id: string; outlet_id: string; status: string; jam_hp: string | null };
+type Baris = { id: string; outlet_id: string; status: string; jam_hp: string | null; offline: boolean };
 type Hasil = { baris: Baris[] };
 
 function sql(query: string, data: object) {
@@ -87,7 +87,7 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
       const [berangkat] = await Promise.all([log.waitForResponse("**/rpc/hrd_catat_checkpoint"),
         log.getByRole("button",{name:"Catat berangkat",exact:true}).click()]);
       expect(berangkat.ok()).toBe(true);
-      expect(await berangkat.json()).toMatchObject({jenis:"Berangkat",jam_hp:null});
+      expect(await berangkat.json()).toMatchObject({jenis:"Berangkat",offline:false,jam_hp:expect.any(String)});
       await expect(log.getByText("CheckPoint tersimpan.",{exact:true})).toBeVisible();
     }
     await log.getByRole("radio",{name:"Tiba",exact:true}).click();
@@ -124,6 +124,7 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     const catatan = await respons.json() as Baris;
     ids.push(catatan.id);
     expect(catatan.jam_hp).toEqual(expect.any(String));
+    expect(catatan.offline).toBe(true);
     expect(catatan.status).toBe("Perlu dicek");
     await expect(log.getByRole("heading",{name:/Antrean offline/})).toHaveCount(0);
     await expect(log.getByText("1 CheckPoint terkirim.",{exact:true})).toBeVisible();
@@ -133,11 +134,27 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     const tiba = tabel.getByRole("row").filter({hasText:nama});
     await expect(tiba.getByRole("cell",{name:"Perlu dicek",exact:true})).toBeVisible();
     await expect(tabel.getByRole("columnheader").nth(1)).toHaveText("Status");
+    await expect(tabel.getByRole("columnheader").nth(2)).toHaveText("Offline");
     if (info.project.use.viewport?.width === 360) {
       const status = await tiba.getByText("Perlu dicek",{exact:true}).boundingBox();
       const aksi = await tiba.getByRole("cell").last().boundingBox();
       expect(status!.x + status!.width).toBeLessThanOrEqual(aksi!.x + 1);
     }
+    const filterOffline = page.getByRole("button",{ name:/^Filter Offline/ });
+    await filterOffline.click();
+    await page.getByRole("option",{ name:"Ya",exact:true }).click();
+    await page.keyboard.press("Escape");
+    await expect(tabel.getByRole("row")).toHaveCount(2);
+    await expect(tiba.getByRole("cell",{ name:/Offline · selisih jam/ })).toBeVisible();
+    if (process.env.P38_GAMBAR === "1" && info.project.use.viewport?.width === 360) {
+      await tabel.locator("..").evaluate((el) => { el.scrollLeft=108; });
+    }
+    await gambar(page,info,"cpOffline");
+    await filterOffline.click();
+    await page.getByRole("option",{ name:"Ya",exact:true }).click();
+    await page.keyboard.press("Escape");
+    await expect(tabel.getByRole("row").filter({hasText:"05-Caruban"})).toBeVisible();
+    await tabel.locator("..").evaluate((el) => { el.scrollLeft=0; });
     const kartu = page.getByRole("region",{name:"Ringkasan CheckPoint",exact:true});
     const lipat = kartu.getByRole("button",{name:"Buka atau tutup Perlu dicek"});
     await expect(lipat).toHaveAttribute("aria-expanded","false");
@@ -182,6 +199,12 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     await tiba.getByRole("button",{name:/^Lihat Tiba/}).click();
     const detail = page.getByRole("dialog",{name:/^Tiba ·/});
     await expect(detail.getByText("Jam HP (offline)",{exact:true})).toBeVisible();
+    await expect(detail.getByText("Jam server",{exact:true})).toBeVisible();
+    await expect(detail.getByText(/Offline · selisih jam/)).toBeVisible();
+    if (process.env.P38_GAMBAR === "1") {
+      await detail.getByText("Jam kejadian",{exact:true}).scrollIntoViewIfNeeded();
+      await gambar(detail,info,"cpDetailOffline");
+    }
     await expect(detail.getByText("Lokasi uji di luar radius",{exact:true})).toBeVisible();
     await detail.getByRole("button",{name:"Siapkan foto bukti",exact:true}).click();
     await expect(detail.getByRole("link",{name:"Buka foto bukti",exact:true})).toBeVisible();

@@ -50,6 +50,15 @@ describe("P38 · rute dan CheckPoint", () => {
     expect(masihBisaKirimOffline(0, hariTahanLogistik + 1)).toBe(false);
     expect(masihBisaKirimOffline(1, 0)).toBe(false);
   });
+
+  it("offline atau selisih lebih dari lima menit perlu diperiksa", () => {
+    const dalamRadius = { waktu:"Tepat",jarak:10,radius:100 } as const;
+    expect(statusCheckPoint({ ...dalamRadius,offline:true })).toBe("Perlu dicek");
+    expect(statusCheckPoint({ ...dalamRadius,selisihJamDetik:301 })).toBe("Perlu dicek");
+    expect(statusCheckPoint({ ...dalamRadius,selisihJamDetik:300 })).toBe("Tepat");
+    expect(statusCheckPoint({ ...dalamRadius,offline:true,keputusan:"Setujui" })).toBe("Tepat");
+    expect(statusCheckPoint({ ...dalamRadius,offline:true,dikecualikan:true })).toBe("Tidak dihitung");
+  });
 });
 
 describe("P38 · pengambilan", () => {

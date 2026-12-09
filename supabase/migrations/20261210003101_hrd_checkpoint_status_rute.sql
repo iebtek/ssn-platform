@@ -5,7 +5,8 @@ language sql stable set search_path='' as $$
     when c.keputusan='Tolak' or exists(select from hrd.rute_pengecualian e
       where e.tanggal=c.tanggal and e.jenis in ('Tidak jalan','Diganti')) then 'Tidak dihitung'
     when c.keputusan='Setujui' and c.status_waktu='Di luar jadwal' then 'Tepat'
-    when c.keputusan is null and (c.status_waktu='Di luar jadwal' or c.jarak_meter is null or c.jarak_meter>c.radius_meter)
+    when c.keputusan is null and (c.offline or c.selisih_jam_detik>300 or
+      c.status_waktu='Di luar jadwal' or c.jarak_meter is null or c.jarak_meter>c.radius_meter)
       then 'Perlu dicek'
     else c.status_waktu end
 $$;

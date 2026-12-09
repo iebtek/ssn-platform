@@ -19,7 +19,7 @@ begin
       select bulan_ini as bulan union select date_trunc('month',c.tanggal::timestamp)::date from hrd.log_checkpoint c
     ) daftar),
     'baris',(select coalesce(jsonb_agg(to_jsonb(x) order by x.waktu desc,x.id),'[]') from (
-      select c.id,c.tanggal,c.jenis,c.outlet_id,o.nama as outlet,c.waktu,c.batas,c.jam_server,c.jam_hp,
+      select c.id,c.tanggal,c.jenis,c.outlet_id,o.nama as outlet,c.waktu,c.batas,c.jam_server,c.jam_hp,c.offline,c.selisih_jam_detik,
         c.foto,c.lintang,c.bujur,c.akurasi,c.jarak_meter,c.radius_meter,c.alasan_lokasi,c.penyebab_telat,c.keterangan,
         c.status_waktu,c.keputusan,c.alasan_keputusan,c.koreksi,c.alasan_koreksi,c.barang_lengkap,
         hrd.status_checkpoint(c) as status

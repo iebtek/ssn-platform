@@ -98,7 +98,7 @@ export default function LayarCheckPoint() {
     await unggahBuktiLogistik(milik,catatan.id,catatan.foto);
     const { foto: _foto, waktuHP, ...isian } = catatan;
     void _foto;
-    await rpcLogistik("hrd_catat_checkpoint", { ...isian, jam_hp:offline ? new Date(waktuHP).toISOString() : null });
+    await rpcLogistik("hrd_catat_checkpoint", { ...isian, offline, jam_hp:new Date(waktuHP).toISOString() });
     await hapusAntrean(milik,catatan.id);
   },[]);
 
