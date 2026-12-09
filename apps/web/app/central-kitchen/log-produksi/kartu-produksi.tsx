@@ -27,7 +27,7 @@ function aksiProduk(nama: string, aksi: AksiProduksi, buka: (aksi: AksiProduksi)
   if (finance && aksi.jenis !== "lihat") return undefined;
   const Ikon = aksi.jenis === "masak" ? Flame : aksi.jenis === "packing" ? Package : Eye;
   const label = labelAksi(aksi);
-  return <AksiKartuRingkas label={label + " · " + nama} jalankan={() => buka(aksi)}>
+  return <AksiKartuRingkas ikon={aksi.jenis === "lihat" ? "lihat" : "tambah"} label={label + " · " + nama} jalankan={() => buka(aksi)}>
     <Ikon aria-hidden className="size-4" />{label}
   </AksiKartuRingkas>;
 }
@@ -51,7 +51,6 @@ function DaftarProduk({ data, buka }: { data: ProduksiHariIni; buka: (aksi: Aksi
             </span>}
             <span className="font-medium tabular-nums">{teksBatch(b)}</span>
           </div>, status],
-          kanan: status, ringkas: teksBatch(b) + (b.target === null ? " · di luar rencana" : ""),
           aksi: aksiProduk(b.nama, b.aksi, buka, finance),
         };
       })} />}
@@ -66,8 +65,7 @@ function DaftarProduk({ data, buka }: { data: ProduksiHariIni; buka: (aksi: Aksi
           const tanggal = tanggalRingkas(b.tanggal);
           const umur = <UmurKartuRingkas umur={b.umur} batas="peringatan" />;
           return {
-            id: b.id, nama: b.nama, sel: [b.nomor, sisa, tanggal, umur], kanan: umur,
-            ringkas: "sisa " + sisa + " · " + b.nomor + " · masak " + tanggal,
+            id: b.id, nama: b.nama, sel: [b.nomor, sisa, tanggal, umur],
             aksi: aksiProduk(b.nama, aksi, buka, finance),
           };
         })} />

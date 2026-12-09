@@ -53,9 +53,9 @@ export const AcuanKepalaKartu = createContext<{ judul: string; keterangan: strin
 
 const bayang = styles.bayang + " m-0! min-w-0! rounded-full";
 function KerangkaIsi() {
-  return <div aria-hidden="true" className="grid h-74 grid-rows-4 divide-y overflow-hidden rounded-lg border bg-card md:h-[238px] md:grid-rows-5">
+  return <div aria-hidden="true" className="grid h-[238px] grid-rows-5 divide-y overflow-hidden rounded-lg border bg-card">
     {Array.from({ length: 5 }, (_, baris) => <div key={baris}
-      className="grid grid-cols-[2fr_1fr_1fr] items-center gap-4 px-3 last:max-md:hidden">
+      className="grid grid-cols-[2fr_1fr_1fr] items-center gap-4 px-3">
       <span className={bayang + " h-3! w-3/4"} />
       <span className={bayang + " h-3! w-2/3"} />
       <span className={bayang + " h-3! w-3/4 justify-self-end"} />
