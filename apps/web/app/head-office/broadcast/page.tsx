@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type FormEvent } from "react";
-import { Megaphone, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { db } from "@ssn/db";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "@ssn/ui/components/input";
@@ -9,8 +9,10 @@ import { Card } from "../../gaya/b/_ui/card";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { TabelCK, judulHalaman, formHalaman } from "../../central-kitchen/_bersama/tabel";
-import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
+import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
+import { TombolAksi, ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
+import { KembaliInduk } from "../../central-kitchen/_bersama/induk";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { RentangTanggal } from "../../central-kitchen/_bersama/rentang-tanggal";
 import { PilihTanggal } from "../../central-kitchen/_bersama/pilih-tanggal";
@@ -103,7 +105,7 @@ function BuatBroadcast({ tutup, selesai }: { tutup: () => void; selesai: () => v
 
   return <form className={formHalaman} onSubmit={(e) => void kirim(e)}>
     <header className="grid gap-2">
-      <Button className="w-fit px-0" variant="link" type="button" onClick={tutup}>Kembali ke Broadcast</Button>
+      <KembaliInduk judul="Broadcast" href="/head-office/broadcast/" kembali={tutup} />
       <h1 className={judulHalaman}>Buat broadcast</h1>
     </header>
     {galat && <p role="alert" className="rounded-lg border bg-warning p-3 text-warning-foreground">{galat}</p>}
@@ -179,15 +181,17 @@ function Daftar() {
           <span data-hrd-hanya-tabel key="dikirim">{waktu(r.dikirim)}</span>,
           <InfoBarisHRD key="konfirmasi" label="Konfirmasi">{r.wajib ? r.konfirmasi + "/" + r.total : "—"}</InfoBarisHRD>,
           <span data-hrd-status key="status"><StatusKonfirmasi nilai={nilai} /></span>], aksi: nilai === "Belum konfirmasi" && (
-          <Button data-hrd-aksi variant="outline" size="sm" disabled={!!ingat} onClick={async () => {
-            aturGalat(""); aturPesan(""); aturIngat(r.id);
-            try {
-              const n = await komunikasi<number>("hrd_pengingat_broadcast", { id: r.id });
-              aturPesan("Pengingat terkirim untuk " + n + " penerima.");
-              data.segarkan();
-            } catch (e) { aturGalat(teksGalat(e)); }
-            finally { aturIngat(undefined); }
-          }}><Megaphone aria-hidden />Ingatkan</Button>
+          <div data-hrd-aksi><AksiBaris nama={r.judul} jumlahMaks={1} disabled={!!ingat} tindakan={[{
+            nama: "Ingatkan", ikon: ikonAksi.kirim, jalankan: async () => {
+              aturGalat(""); aturPesan(""); aturIngat(r.id);
+              try {
+                const n = await komunikasi<number>("hrd_pengingat_broadcast", { id: r.id });
+                aturPesan("Pengingat terkirim untuk " + n + " penerima.");
+                data.segarkan();
+              } catch (e) { aturGalat(teksGalat(e)); }
+              finally { aturIngat(undefined); }
+            },
+          }]} /></div>
         ) }];
       })} /></DaftarHRD>
   </section>;

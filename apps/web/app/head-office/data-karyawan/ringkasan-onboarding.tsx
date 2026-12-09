@@ -51,7 +51,7 @@ export function RingkasanKaryawan({ onboarding, pengganti = [], jabatan, buka, s
         const status = <Status nilai={{ lewat_5_hari: "Lewat 5 hari", menunggu_hrd: "Menunggu HRD", menunggu_karyawan: "Menunggu karyawan" }[k.yang_ditunggu]} />;
         return {
           id: k.id, nama: k.nama, sel: [lokasi, mulai, k.jumlah + " / 7", status],
-          ringkas: lokasi + " · mulai " + mulai + " · " + k.jumlah + "/7", bawah: status,
+          ringkas: lokasi + " · mulai " + mulai + " · " + k.jumlah + "/" + (k.total ?? 7), bawah: status,
           aksi: <AksiKartuRingkas label={"Buka " + k.nama} jalankan={() => buka(k.id)}>Buka</AksiKartuRingkas>,
         };
       })} />

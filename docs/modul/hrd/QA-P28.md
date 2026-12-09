@@ -1,0 +1,26 @@
+# QA P28 — Revisi uji 9 Des
+
+Uji memakai basis data lokal jalur 1 dan fixture fiktif. Mockup bagian 1–5 dibuka di Chromium. Perbandingan memakai tema terang pada 360 dan 1280 px.
+
+| Kriteria | Bukti |
+| --- | --- |
+| **Tolak pendaftaran** | SQL menguji penolakan tanpa alasan dan alasan yang bisa dilihat pendaftar. Playwright memeriksa Tolak tetap aktif saat persetujuan menunggu pilihan pengganti, Setujui hilang di mode penolakan, dan Kirim ulang membuka kembali form daftar baru. |
+| **Banner perubahan** | SQL dan Playwright mencakup Menunggu, Ditolak dengan alasan, dan Disetujui tanpa banner. SQL memeriksa penolakan lama tidak muncul lagi setelah pengajuan terbaru disetujui. |
+| **Progres onboarding** | Playwright memeriksa tujuh langkah untuk karyawan baru dan tiga tugas pembaruan lama, tautan bacaan/SPK, dan kartu hilang setelah tugas karyawan tuntas. P15b menguji penandatanganan SPK dan konfirmasi bacaan memakai data lokal. |
+| **Inisialisasi** | SQL membuktikan persetujuan memasang tujuh langkah dan pembaruan lama hanya memasang tiga tugas pada karyawan aktif yang belum memiliki langkah. Owner dan HRD boleh menjalankan, Manager dan Crew ditolak. Belum ada jalur tambah manual sesuai keputusan PM. |
+| **Aksi tabel dan Kembali** | Playwright memeriksa ikon 32 px pada Broadcast, Laporan Pembayaran, dan Data Karyawan. Tautan Kembali dari Panduan menuju daftar dan tidak bergaris bawah. |
+
+## Hasil lokal
+
+- Typecheck, lint, unit, dan build ekspor statis Webpack lulus. Unit mencakup 331 tes domain dan 10 tes web. Dua tes domain dilewati sesuai setelan suite.
+- Database kosong memuat migrasi berurutan. Seluruh SQL lulus, 2.018 pemeriksaan dari 49 berkas.
+- Build akhir lulus 9/9 skenario P28 di Chromium 360, Chromium 1280, dan WebKit 360. Cek Lihat bukti juga membuka foto fiktif di dalam dialog.
+- Putaran regresi HRD dan Finance sempat menghasilkan 26/27. Satu skenario WebKit 360 berhenti di pilihan QRIS. Skenario itu lulus pada pembanding sebelum perubahan Laporan Pembayaran. Setelah kolom Aksi kembali mengikuti gulir tabel, skenario yang sama lulus dua kali di WebKit dan sekali di tiap proyek Chromium dengan asersi dan klik asli. Cek ikon dan foto P28 juga lulus ulang di tiga proyek.
+
+## Bukti gambar
+
+Tangkapan [P28](qa-screenshot/p28/) mencakup dialog penolakan, pendaftaran ditolak, tiga keadaan banner, onboarding baru/lama, aksi tabel, dan Kembali di Panduan. Header Aksi dan warna tooltip mengikuti CK sesuai keputusan PM. Aplikasi memakai bingkai navigasi dan komponen CK/HRD. Contoh HP Laporan Pembayaran di mockup berbentuk kartu. Aplikasi tetap memakai tabel CK yang dapat digulir, sesuai lingkup perubahan aksi.
+
+## Di luar uji lokal
+
+Login Google sungguhan, iPhone fisik, dan data Staging belum diuji. Aturan absen M4 dan form tambah manual di luar lingkup keputusan P28.

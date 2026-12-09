@@ -1,0 +1,23 @@
+# DEV P28 — Revisi uji 9 Des
+
+## Alur pengajuan
+
+- Data Karyawan membuka mode **Tolak** dari dialog persetujuan pendaftaran. Alasan penolakan memiliki isian sendiri. Pilihan pengganti hanya mengunci persetujuan. Batal dalam mode Tolak kembali ke pilihan keputusan. Tombol Kirim tolak mengikuti tombol utama dan susunan dua kolom dialog Cetak Penjualan di HP. Server tetap memakai validasi alasan dan penguncian pengajuan yang sudah ada di `hrd_periksa_pengajuan`.
+- Pendaftar melihat alasan dan **Kirim ulang**. Tombol membuka ulang form daftar baru. Ringkasan penolakan daftar baru mengambil nama dan jabatan dari pengajuan akun itu. RPC status tidak mengirim isian lengkap. Data diri hanya menampilkan banner perubahan terbaru dalam status Menunggu atau Ditolak. Status Disetujui menghapus banner tanpa menampilkan penolakan yang lebih lama.
+
+## Onboarding
+
+- Persetujuan pendaftar memanggil `hrd.mulai_langkah_karyawan(karyawan, waktu)` untuk tujuh langkah. Tambah manual masih ditunda sesuai keputusan PM 1 A. Saat jalur itu dibuat, pemanggilan inisialisasi yang sama memasang onboarding. Jalur impor tetap terpisah.
+- `public.hrd_mulai_pembaruan_lama()` hanya untuk Owner dan HRD, menghasilkan jumlah karyawan yang baru diberi tugas. Fungsi mengisi langkah 2–4 untuk karyawan aktif tanpa langkah, aman dijalankan ulang. Migrasi tidak memanggil fungsi ini. PM menjalankannya saat rilis HRD.
+- `hrd_onboarding_saya` menyertakan nama kategori dan bacaan berikutnya yang belum dikonfirmasi. Beranda menampilkan kelompok karyawan dan kelompok informasi HRD untuk pendaftar baru, serta tiga tugas untuk pembaruan lama. Kartu hilang setelah tugas milik karyawan tuntas. Daftar dan detail HRD menghitung progres sesuai jumlah langkah sebenarnya.
+
+## Acuan CK
+
+- Daftar langkah mengambil pola `ProgresNota` di Faktur Pembelian serta pola status selesai pada detail Onboarding. Owner menyetujui langkah selalu terbuka di Beranda (2 B). Pengecualian dicatat di hub.
+- Broadcast, Laporan Pembayaran, dan Data Karyawan memakai `AksiBaris` serta `ikonAksi`, sama seperti aksi baris di daftar PO. Header **Aksi** tetap terlihat sesuai tabel CK (3 A). Pada Laporan Pembayaran, kolom Aksi tetap ikut gulir dengan data seperti kolom Bukti sebelumnya.
+- Kembali dari Panduan dan Pengumuman memakai `KembaliInduk` seperti daftar Supplier. Form Broadcast juga memakai pola itu. Tujuan tautan bisa diisi lewat prop `href`; pemakai CK lama tetap memakai tujuan masing-masing.
+- Tes P15a menunggu respons persetujuan dan daftar baru sebelum mengecek tombol detail. Tes P15a memeriksa sapaan karyawan baru. Tes P15b memakai nama langkah dan tautan SPK terbaru. Cek pengiriman, konfirmasi, tanda tangan, serta penyelesaian onboarding dipertahankan. Dokumen dan Sumber dokumen di luar wilayah P28.
+
+## Diagnosis WebKit
+
+Percobaan awal membekukan kolom Aksi Laporan Pembayaran memakai slot tabel CK. Dalam WebKit 360, klik Filter Metode dimulai di tombol tetapi berakhir di wadah bilah filter setelah gulir otomatis. Dropdown tidak terbuka. Build pembanding memakai kode Laporan Pembayaran sebelum P28 dan lulus. Implementasi akhir mempertahankan alur gulir kolom sebelumnya sambil memakai ikon `AksiBaris`. Skenario filter, pemilihan QRIS, dan buka PDF lulus dua kali di WebKit tanpa perubahan pada tes lama.

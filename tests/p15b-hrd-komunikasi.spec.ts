@@ -203,7 +203,7 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     const hrd = await admin.newPage(), karyawan = await crew.newPage(), pengawas = await petugas.newPage();
     await karyawan.goto(outlet);
     const kartu = karyawan.locator("[data-onboarding-team-outlet]");
-    await expect(kartu.getByRole("link", { name: "Tanda tangani" })).toBeVisible();
+    await expect(kartu.getByRole("link", { name: /^Tanda tangan SPK/ })).toBeVisible();
     await karyawan.goto(outlet + "onboarding/");
     await expect(karyawan).toHaveURL(/\/outlet\/$/);
     const pengelola = await manager.newPage();
@@ -263,7 +263,7 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     await atur.getByRole("button", { name: "Simpan", exact: true }).click();
     await expect(baris.getByText("Tampil", { exact: true })).toBeVisible();
     await karyawan.goto(outlet);
-    await expect(kartu.getByText(/panduan belum kamu konfirmasi/)).toBeVisible();
+    await expect(kartu.getByRole("link", { name: /Baca Peraturan SN/ })).toBeVisible();
     await bandingP22(karyawan, info, "b-beranda");
     await buktiP24(karyawan, "beranda");
     await karyawan.goto(outlet + "panduan/");
@@ -327,8 +327,8 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     }
     sql("update hrd.dokumen set versi_tampil_id=versi_terbaru_id,versi_konfirmasi_id=versi_terbaru_id where drive_id='contoh-template';");
     await karyawan.goto(outlet);
-    await expect(kartu.getByText("SPK belum ditandatangani")).toBeVisible();
-    await kartu.getByRole("link", { name: "Tanda tangani" }).click();
+    await expect(kartu.getByText("Belum ditandatangani", { exact: true })).toBeVisible();
+    await kartu.getByRole("link", { name: /^Tanda tangan SPK/ }).click();
     await expect(karyawan).toHaveURL(/\/outlet\/spk\/$/);
     const tanda = karyawan.getByRole("button", { name: "Tanda tangani" });
     const bidang = karyawan.getByRole("img", { name: "Bidang tanda tangan" });
@@ -349,7 +349,7 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     await expect(karyawan.getByRole("heading", { name: "Salinan SPK" })).toBeVisible();
     await karyawan.getByRole("link", { name: "Kembali ke Beranda" }).click();
     await expect(karyawan).toHaveURL(/\/outlet\/$/);
-    await expect(kartu.getByText("SPK belum ditandatangani")).toHaveCount(0);
+    await expect(kartu.getByText("Belum ditandatangani", { exact: true })).toHaveCount(0);
     await karyawan.goto(outlet + "data-diri/");
     await bandingP22(karyawan, info, "b-selesai");
     await karyawan.getByRole("button", { name: "Lihat salinan SPK" }).click();
@@ -416,8 +416,8 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     await expect(karyawan.getByRole("status").filter({ hasText: "Konfirmasi tercatat" })).toBeVisible();
     await karyawan.goto(outlet);
     await expect(karyawan.getByRole("heading", { name: "Halo, " + baru.nama })).toBeVisible();
-    await expect(kartu.getByRole("link", { name: "Tanda tangani" })).toHaveCount(0);
-    await expect(kartu.getByText(/panduan belum kamu konfirmasi/)).toHaveCount(0);
+    await expect(kartu.getByRole("link", { name: /^Tanda tangan SPK/ })).toHaveCount(0);
+    await expect(kartu.getByRole("region", { name: "Progres onboarding" })).toHaveCount(0);
     await bandingP22(karyawan, info, "b-selesai");
     await hrd.reload();
     await hrd.getByRole("textbox", { name: "Cari nama atau ID" }).fill(baru.nama);

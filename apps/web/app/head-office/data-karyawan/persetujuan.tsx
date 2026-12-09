@@ -50,6 +50,8 @@ export function Persetujuan({ id, outlet, kembali }: {id: string; outlet: { id: 
   const muatFoto = useCallback(() => hrd("hrd_foto_pengajuan", { id }), [id]);
   const foto = useMuatDaftar(muatFoto);
   const [ktp, setKtp] = useState<string>();
+  const [menolak, setMenolak] = useState(false);
+  const [alasan, setAlasan] = useState("");
   const [catatan, setCatatan] = useState("");
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState("");
@@ -77,7 +79,7 @@ export function Persetujuan({ id, outlet, kembali }: {id: string; outlet: { id: 
   async function putuskan(setuju: boolean) {
     setSibuk(true);
     setGalat("");
-    try { await hrd("hrd_periksa_pengajuan", { id, setuju, catatan, karyawan_id: kandidat?.id, menggantikan_id: opsiPengganti.length ? menggantikan : undefined }); kembali(); }
+    try { await hrd("hrd_periksa_pengajuan", { id, setuju, catatan: menolak ? alasan : catatan, karyawan_id: kandidat?.id, menggantikan_id: opsiPengganti.length ? menggantikan : undefined }); kembali(); }
     catch (e) { setGalat(e instanceof Error ? e.message : "Keputusan belum berhasil disimpan."); }
     finally { setSibuk(false); }
   }
@@ -85,7 +87,7 @@ export function Persetujuan({ id, outlet, kembali }: {id: string; outlet: { id: 
     <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-xl"
       showCloseButton={data?.jenis !== "daftar_baru"}>
       <DialogHeader>
-        <DialogTitle>{data?.jenis === "daftar_baru" ? "Setujui · " + labelPengajuan[data.jenis]
+        <DialogTitle>{data?.jenis === "daftar_baru" ? (menolak ? "Tolak · " : "Setujui · ") + labelPengajuan[data.jenis]
           : data ? [labelPengajuan[data.jenis], data.baru.nama_lengkap ?? data.lama?.nama_lengkap].filter(Boolean).join(" · ")
           : "Persetujuan data karyawan"}</DialogTitle>
         <DialogDescription>{data ? "Dikirim karyawan " + new Date(data.dibuat_pada).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }) : "Memuat pengajuan…"}</DialogDescription>
@@ -96,7 +98,7 @@ export function Persetujuan({ id, outlet, kembali }: {id: string; outlet: { id: 
           <dt className="text-muted-foreground">Outlet · Jabatan</dt>
           <dd className="text-right font-medium">{lokasi} · {data.baru.jabatan}</dd>
         </dl>}
-        {!!opsiPengganti.length && <div className="grid gap-2">
+        {!menolak && !!opsiPengganti.length && <div className="grid gap-2">
           <IsianHrd nama="Menggantikan *" anak={(id) => <div aria-describedby={idBantuan} role="group"><Pilihan id={id}
             value={menggantikan} ubah={setMenggantikan} placeholder="Pilih karyawan yang digantikan" disabled={sibuk}
             opsi={[...opsiPengganti.map(({ id, nama }) => ({ label: nama, value: id })),
@@ -105,7 +107,7 @@ export function Persetujuan({ id, outlet, kembali }: {id: string; outlet: { id: 
             {lokasi === "—" ? opsiPengganti[0].outlet_nama : lokasi} masih punya {opsiPengganti.length} karyawan keluar yang belum ada penggantinya: {daftarNama.format(opsiPengganti.map((k) => k.nama))}. Pilih salah satu, atau pilih &quot;Bukan pengganti&quot; bila ini posisi tambahan.
           </p>
         </div>}
-        {outletPengajuan && pengganti.galat && <div className="grid gap-2">
+        {!menolak && outletPengajuan && pengganti.galat && <div className="grid gap-2">
           <PesanInduk gagal>Daftar pengganti belum bisa dimuat.</PesanInduk>
           <Button variant="outline" onClick={pengganti.segarkan}>Coba lagi</Button>
         </div>}
@@ -116,26 +118,38 @@ export function Persetujuan({ id, outlet, kembali }: {id: string; outlet: { id: 
             <div><dt>Gmail baru</dt><dd className="wrap-anywhere">{foto.data?.gmail_baru ?? "—"}</dd></div>
           </dl>
         </div>}
-        {data.jenis !== "hubungkan_akun" && <div className="grid gap-3 sm:grid-cols-2">
+        {!menolak && data.jenis !== "hubungkan_akun" && <div className="grid gap-3 sm:grid-cols-2">
           <FotoHrd label="Foto karyawan" jalur={foto.data?.foto ?? data.lama?.foto} />
           <FotoHrd label="Foto KTP" jalur={ktp} buka={!ktp && foto.data?.ada_foto_ktp ? bukaKtp : undefined} sibuk={sibuk} />
         </div>}
-        <Table aria-label="Perbandingan data lama dan baru">
+        {!menolak && <Table aria-label="Perbandingan data lama dan baru">
           <TableHeader><TableRow>{["Kolom","Sebelum","Sesudah"].map((k) => <TableHead key={k}>{k}</TableHead>)}</TableRow></TableHeader>
           <TableBody>{kolom.map(([k, nilai]) => <TableRow key={k}>
             <TableCell>{bidang[k as Kunci]}</TableCell>
             <TableCell className="max-w-44 whitespace-normal wrap-break-word">{k.startsWith("foto") && lama[k] ? "Tersedia" : tampilkan(lama[k])}</TableCell>
             <TableCell className="max-w-44 whitespace-normal wrap-break-word">{k.startsWith("foto") && nilai ? "Tersedia" : tampilkan(nilai)}</TableCell>
           </TableRow>)}</TableBody>
-        </Table>
-        <IsianHrd nama="Catatan HRD" anak={(id) => <Textarea id={id} value={catatan} onChange={(e) => setCatatan(e.target.value)} />} />
+        </Table>}
+        {menolak ? <IsianHrd nama="Alasan penolakan *" anak={(id) => <>
+          <Textarea id={id} required aria-describedby={id + "-petunjuk"} placeholder="Tulis alasan…" value={alasan} onChange={(e) => setAlasan(e.target.value)} />
+          <p id={id + "-petunjuk"} className="text-xs text-muted-foreground">{alasan.trim()
+            ? "Alasan ini dibaca karyawan." : "Isi alasan dulu, baru tombol Kirim tolak menyala."}</p>
+        </>} /> : <IsianHrd nama="Catatan HRD" anak={(id) => <Textarea id={id} value={catatan}
+          placeholder={data.jenis === "daftar_baru" ? "Opsional untuk Setujui" : undefined} onChange={(e) => setCatatan(e.target.value)} />} />}
       </>}
       {(galat || hasil.galat) && <PesanInduk gagal>{galat || "Pengajuan belum bisa dimuat."}</PesanInduk>}
-      <DialogFooter className={data?.jenis === "daftar_baru" ? "max-sm:grid max-sm:grid-cols-3" : undefined}>
-        <DialogClose render={<TombolAksi aksi="batal" disabled={sibuk} />}>Batal</DialogClose>
-        <TombolAksi aksi="void" disabled={sibuk || !data || !catatan.trim()} onClick={() => void putuskan(false)}>Tolak</TombolAksi>
-        <TombolAksi aksi="simpan" utama disabled={sibuk || !data || belumPilih || (data.jenis === "hubungkan_akun" && !kandidat)}
-          onClick={() => void putuskan(true)}>Setujui</TombolAksi>
+      <DialogFooter className={data?.jenis === "daftar_baru"
+        ? (menolak ? "max-sm:grid max-sm:grid-cols-2" : "max-sm:grid max-sm:grid-cols-3") : undefined}>
+        {menolak ? <>
+          <TombolAksi aksi="batal" disabled={sibuk} onClick={() => { setMenolak(false); setGalat(""); }}>Batal</TombolAksi>
+          <TombolAksi aksi="kirim" utama disabled={sibuk || !alasan.trim()} onClick={() => void putuskan(false)}>Kirim tolak</TombolAksi>
+        </> : <>
+          <DialogClose render={<TombolAksi aksi="batal" disabled={sibuk} />}>Batal</DialogClose>
+          <TombolAksi aksi="void" disabled={sibuk || !data || (data.jenis !== "daftar_baru" && !catatan.trim())}
+            onClick={() => data?.jenis === "daftar_baru" ? setMenolak(true) : void putuskan(false)}>Tolak</TombolAksi>
+          <TombolAksi aksi="simpan" utama disabled={sibuk || !data || belumPilih || (data.jenis === "hubungkan_akun" && !kandidat)}
+            onClick={() => void putuskan(true)}>Setujui</TombolAksi>
+        </>}
       </DialogFooter>
     </DialogContent>
   </Dialog>;

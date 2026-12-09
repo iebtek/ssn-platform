@@ -89,10 +89,10 @@ export function StatusInduk({ nilai, onUbah }: { nilai?: Status; onUbah?: (aktif
     </div>
   );
 }
-export function KembaliInduk({ judul, kembali }: { judul: string; kembali: () => void }) {
+export function KembaliInduk({ judul, href, kembali }: { judul: string; href?: string; kembali: () => void }) {
   return (
     <a
-      href={judul === "Supplier" ? "/central-kitchen/supplier/" : "/central-kitchen/bahan-baku/"}
+      href={href ?? (judul === "Supplier" ? "/central-kitchen/supplier/" : "/central-kitchen/bahan-baku/")}
       className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       onClick={(e) => {
         e.preventDefault();

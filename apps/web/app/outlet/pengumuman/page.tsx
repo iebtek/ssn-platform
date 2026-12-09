@@ -1,5 +1,7 @@
 "use client";
 
+import { KembaliInduk } from "../../central-kitchen/_bersama/induk";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -31,8 +33,9 @@ function Baca({ pesan, segarkan, penerima }: { pesan: Pengumuman; segarkan: () =
     void komunikasi("hrd_baca_broadcast", { id: pesan.id })
       .then(() => window.dispatchEvent(new Event(pengumumanDiperbarui))).catch((e) => aturGalat(teksGalat(e)));
   }, [pesan.id, pesan.dibaca, penerima]);
+  const router = useRouter();
   return <section className={formHalaman}>
-    <Link href="/outlet/pengumuman/" className="w-fit underline">Kembali ke Pengumuman</Link>
+    <KembaliInduk judul="Pengumuman" href="/outlet/pengumuman/" kembali={() => router.push("/outlet/pengumuman/")} />
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div><h1 className={judulHalaman}>{pesan.judul}</h1>
         <p className="text-muted-foreground">{namaPeran[pesan.pengirim_peran]} · {waktu(pesan.dikirim)}</p></div>

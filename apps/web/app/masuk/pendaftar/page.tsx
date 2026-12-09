@@ -1,5 +1,7 @@
 "use client";
 
+import { PesanInduk } from "../../central-kitchen/_bersama/induk";
+
 import Image from "next/image";
 import { useCallback, useState } from "react";
 import { Check, Clock, LogOut, RefreshCw } from "lucide-react";
@@ -109,21 +111,41 @@ function Hubungkan({ outlet, daftar, selesai }: { outlet: Outlet[]; daftar: () =
 export default function Pendaftar() {
   const [baru, setBaru] = useState(() => typeof window !== "undefined" && new URLSearchParams(location.search).get("daftar") === "baru");
   const hasil = useMuatDaftar(muat);
+  const [ulang, setUlang] = useState<string>();
+  const status = hasil.data?.status;
+  const ditolak = status?.jenis === "daftar_baru" && status.status === "Ditolak" && status.id !== ulang ? status : undefined;
   const menunggu = hasil.data?.status?.status === "Menunggu" ? hasil.data.status : undefined;
   return <main className={"grid min-h-dvh content-start justify-items-center gap-5 bg-muted px-4 pt-14 " +
-    (baru && !menunggu ? "" : "pb-6 md:content-center")}>
+    (baru && !menunggu && !ditolak ? "" : "pb-6 md:content-center")}>
     {hasil.galat && <GalatMuat galat="Data pendaftaran belum bisa dimuat." coba={hasil.segarkan} ulangGalatBiasa />}
     {!hasil.data && !hasil.galat && <GarisMemuat />}
     {menunggu && <DataTerkirim />}
-    {hasil.data && !menunggu && (baru
+    {hasil.data && !menunggu && !ditolak && (baru
       ? <Card className="flex min-h-[calc(100dvh-3.5rem)] w-full max-w-4xl flex-col gap-4 overflow-clip px-5 pt-5 pb-0 sm:px-8 sm:pt-8">
         <Image src="/brand/logo.png" alt="Seblak Ngambek" width={920} height={470} className="h-auto w-28" unoptimized />
         <FormPengajuan jenis="daftar_baru" outlet={hasil.data.outlet} gmail={hasil.data.gmail}
           selesai={hasil.segarkan} kembali={() => setBaru(false)} />
       </Card>
       : <Hubungkan outlet={hasil.data.outlet} daftar={() => setBaru(true)} selesai={hasil.segarkan} />)}
-    {hasil.data?.status?.status === "Ditolak" && <p role="status" className="rounded-md bg-warning p-3 text-sm text-warning-foreground">
-      Pengajuan sebelumnya ditolak. {hasil.data.status.catatan}
+    {ditolak && <Card className="grid w-full max-w-md gap-4 p-4 sm:p-6">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight">Daftar karyawan baru</h1>
+        {ditolak.nama_lengkap && <p className="text-sm text-muted-foreground">
+          {[ditolak.nama_lengkap, ditolak.jabatan].filter(Boolean).join(" · ")}
+        </p>}
+      </header>
+      <PesanInduk gagal><div>
+        <p className="font-semibold">Pendaftaran ditolak HRD</p>
+        <p>Alasan: {ditolak.catatan}</p>
+      </div></PesanInduk>
+      <div>
+        <p className="font-semibold">Perbaiki data</p>
+        <p className="text-sm text-muted-foreground">Lengkapi lalu kirim ulang.</p>
+      </div>
+      <Button onClick={() => { setBaru(true); setUlang(ditolak.id); }}>Kirim ulang</Button>
+    </Card>}
+    {status?.jenis === "hubungkan_akun" && status.status === "Ditolak" && <p role="status" className="rounded-md bg-warning p-3 text-sm text-warning-foreground">
+      Pengajuan sebelumnya ditolak. {status.catatan}
     </p>}
     {!menunggu && !baru && <Keluar />}
   </main>;

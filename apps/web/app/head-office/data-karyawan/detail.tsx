@@ -185,7 +185,7 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, kembali }: {
       </div>
       <p className="text-base">{k.id} · {k.jabatan} · {namaOutlet({ id: k.outlet_id, nama: k.outlet })}</p>
     </header>
-    {onboarding.data && onboarding.data.jumlah < 7 && langkah}
+    {onboarding.data && !onboarding.data.selesai && langkah}
     {onboarding.galat && <GalatMuat galat={onboarding.galat} coba={onboarding.segarkan} />}
     {pesan && <PesanInduk>{pesan}</PesanInduk>}
     {galat && !dialog && <PesanInduk gagal>{galat}</PesanInduk>}
@@ -232,7 +232,7 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, kembali }: {
       </>}
     </div>
     <Bagian judul="Riwayat"><Riwayat riwayat={k.riwayat ?? []} /></Bagian>
-    {onboarding.data?.jumlah === 7 && langkah}
+    {onboarding.data?.selesai && langkah}
     {ubahAkses && <>
       <BilahAksi ringkasan={<p className="text-sm text-muted-foreground">Perubahan tercatat di Riwayat</p>}
         sekunder={[
