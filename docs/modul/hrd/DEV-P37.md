@@ -16,3 +16,7 @@
 Pengaturan Wallet memakai pemetaan 01–05. Aktifkan satu akun berbeda untuk masing-masing outlet. RPC pengaturan menyimpan pemetaan dan pengaturan supplier dalam transaksi yang sama. Opsi akun outlet dikecualikan dari Bayar supplier. Kompensasi masuk antrean setelah bukti TF dan perubahan status tersimpan.
 
 Pekerja memakai kunci, batas permintaan, dan koneksi Wallet Finance yang sudah ada. Pengeluaran kompensasi memakai kategori induk Beban Karyawan dari daftar kategori, tanpa label metode, cek saldo, atau peringatan saldo. Percobaan yang hasilnya tidak pasti hanya mencocokkan akun, jumlah, waktu, dan nomor pengajuan. Data sinkron eksternal dapat tertunda sehingga hasil kosong belum menjadi bukti bahwa POST sebelumnya gagal. [Dokumentasi API Wallet](https://rest.budgetbakers.com/wallet/reference)
+
+## Integrasi P35
+
+Trigger pengajuan memanggil fungsi pemberitahuan P35 saat fungsi tersebut tersedia. Satu pengajuan rentang tanggal menghasilkan satu pemberitahuan pengajuan baru per penerima. Putusan dan transfer mengirim pemberitahuan ke pengaju. Isi lonceng hanya memuat nomor dan status pengajuan. Menu dan penjaga rute mengikuti P35.

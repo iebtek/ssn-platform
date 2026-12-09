@@ -82,5 +82,24 @@ reset role;
 select ok(not (select public from storage.buckets where id='hrd-bukti-pengajuan'),'Bucket foto privat');
 select ok(not has_table_privilege('authenticated','hrd.pengajuan','SELECT'),'Tabel dibaca lewat RPC terotorisasi');
 
+create function pg_temp.cek_pemberitahuan() returns setof text language plpgsql as $$
+begin
+  if to_regclass('hrd.pemberitahuan') is null then
+    return next skip('Fondasi P35 belum terpasang.',3);
+    return;
+  end if;
+  return next ok((select count(*)=3 and count(distinct penerima)=3 from hrd.pemberitahuan
+    where teks='Pengajuan '||(select nomor from id_uji where nama='kompensasi')||' menunggu verifikasi.'
+    and penerima in (md5('p37-owner')::uuid,md5('p37-manager')::uuid,md5('p37-hrd')::uuid)),
+    'Hanya tiga peran pemeriksa menerima pesan baru');
+  return next is((select array_agg(teks order by teks) from hrd.pemberitahuan where penerima=md5('p37-spv')::uuid
+    and teks like 'Pengajuan '||(select nomor from id_uji where nama='kompensasi')||' %'),
+    array(select 'Pengajuan '||nomor||' '||status||'.' from id_uji cross join unnest(array['disetujui','ditransfer']) status),
+    'Pengaju menerima putusan dan transfer');
+  return next ok(not exists(select from hrd.pemberitahuan where penerima in (md5('p37-lain')::uuid,md5('p37-finance')::uuid)),
+    'Crew lain dan Finance tidak mendapat pemberitahuan pengajuan');
+end $$;
+select * from pg_temp.cek_pemberitahuan();
+
 select * from finish();
 rollback;
