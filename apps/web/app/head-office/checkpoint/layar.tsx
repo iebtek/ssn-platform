@@ -23,7 +23,7 @@ type Jenis = CatatanAntrean["jenis"];
 type Lokasi = TitikLogistik & { id: string; nama: string; radius_meter: number };
 type Catatan = { id: string; jenis: Jenis; outlet_id: string; waktu: string; urutan: number | null;
   batas: string | null; status: string; status_waktu: string };
-type CheckPoint = { sekarang: string; tanggal: string; rute: RuteLogistik & { pengecualian?: string };
+type CheckPoint = { sekarang: string; tanggal: string; boleh_catat: boolean; rute: RuteLogistik & { pengecualian?: string };
   lokasi: Lokasi[]; catatan: Catatan[]; selisihJam: number };
 
 const pilihanSebab = ["Barang belum siap","Kendaraan","Lalu lintas","Supplier","Lainnya"];
@@ -45,7 +45,8 @@ function labelStatus(nilai: string) {
 }
 
 function RuteHariIni({ data }: { data: CheckPoint }) {
-  const daftar = ["00",...data.rute.outlet];
+  const jadwal = ["00",...data.rute.outlet];
+  const daftar = [...new Set([...jadwal,...data.catatan.map((c) => c.outlet_id)])];
   return <section className={kartuIsian}>
     <h2 className="font-semibold">Rute hari ini</h2>
     {!data.rute.outlet.length && <p className="text-sm text-muted-foreground">{data.rute.pengecualian || "Hari ini bukan hari rute."}</p>}
@@ -55,7 +56,8 @@ function RuteHariIni({ data }: { data: CheckPoint }) {
       const batas = catat?.batas ?? (i === 0 ? data.rute.berangkat : data.rute.tiba[Math.min(i,data.rute.tiba.length)-1]);
       return <li key={id} className="flex flex-wrap items-center justify-between gap-2">
         <div><p className="font-medium">{i === 0 ? "Berangkat dari CK" : tempat ? namaLokasi(tempat) : id}</p>
-          <p className="text-sm text-muted-foreground">{catat ? "Tercatat " + jamWib.format(new Date(catat.waktu)) + " · " : ""}Batas {pendek(batas ?? null)}</p></div>
+          <p className="text-sm text-muted-foreground">{catat ? "Tercatat " + jamWib.format(new Date(catat.waktu)) + " · " : ""}
+            {catat?.status_waktu === "Di luar jadwal" ? "Di luar jadwal" : "Batas " + pendek(batas ?? null)}</p></div>
         {catat && labelStatus(catat.status)}
       </li>;
     })}</ol>
@@ -147,13 +149,18 @@ export default function LayarCheckPoint() {
 
   useEffect(() => {
     let aktif = true;
+    if (!data?.boleh_catat) return;
     const timer = window.setTimeout(() => {
       if (akun) void ulangAntrean(akun).then((terkirim) => { if (aktif && terkirim) segarkan(); });
     },0);
     return () => { aktif = false; window.clearTimeout(timer); };
-  },[akun,terhubung,ulangAntrean,versiAntrean]);
+  },[akun,data?.boleh_catat,terhubung,ulangAntrean,versiAntrean]);
 
-  if (!data) return hasil.galat ? <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa /> : <GarisMemuat />;
+  if (!data || !data.boleh_catat) return <section className={formHalaman}>
+    <h1 className={judulHalaman}>CheckPoint</h1>
+    {data ? <RuteHariIni data={data} /> : hasil.galat
+      ? <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa /> : <GarisMemuat />}
+  </section>;
   const sudahBerangkat = data.catatan.some(({jenis}) => jenis === "Berangkat");
   const mode = jenis ?? (sudahBerangkat ? "Tiba" : "Berangkat");
   const belumTiba = data.lokasi.filter((l) => l.id !== "00" && !data.catatan.some((c) => c.outlet_id === l.id));

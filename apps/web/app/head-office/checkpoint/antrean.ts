@@ -12,7 +12,7 @@ export type CatatanAntrean = {
   keterangan: string;
 };
 
-type Tersimpan = CatatanAntrean & { akun: string };
+type Tersimpan = Omit<CatatanAntrean, "foto"> & { akun: string; foto: Blob | ArrayBuffer };
 
 async function transaksi<T>(mode: IDBTransactionMode, kerja: (simpan: IDBObjectStore) => IDBRequest<T>) {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -34,6 +34,17 @@ async function transaksi<T>(mode: IDBTransactionMode, kerja: (simpan: IDBObjectS
   } finally { db.close(); }
 }
 
-export const bacaAntrean = (akun: string) => transaksi<Tersimpan[]>("readonly", (s) => s.index("akun").getAll(akun));
-export const simpanAntrean = (akun: string, data: CatatanAntrean) => transaksi("readwrite", (s) => s.put({ ...data, akun }));
+export async function bacaAntrean(akun: string): Promise<CatatanAntrean[]> {
+  const catatan = await transaksi<Tersimpan[]>("readonly", (s) => s.index("akun").getAll(akun));
+  return catatan.map((item) => ({
+    ...item,
+    foto: item.foto instanceof Blob ? item.foto : new Blob([item.foto], { type: "image/jpeg" }),
+  }));
+}
+
+export async function simpanAntrean(akun: string, data: CatatanAntrean) {
+  // WebKit bisa menolak Blob hasil kamera di IndexedDB. Simpan byte JPEG; baca juga antrean lama.
+  const foto = await data.foto.arrayBuffer();
+  return transaksi("readwrite", (s) => s.put({ ...data, akun, foto }));
+}
 export const hapusAntrean = (akun: string, id: string) => transaksi("readwrite", (s) => s.delete([akun,id]));

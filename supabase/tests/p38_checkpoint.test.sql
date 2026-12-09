@@ -52,6 +52,7 @@ select throws_ok($$select hrd_catat_checkpoint(pg_temp.cp(7,'03','13:00','{"alas
 select throws_ok($$select hrd_putuskan_checkpoint(jsonb_build_object('keputusan','Setujui','ids',array[md5('p38-cp-3')::uuid]))$$,
   '42501','AKSES_DITOLAK','Logistik tidak memutuskan sendiri');
 select set_config('request.jwt.claim.sub',md5('p38-cp-manager')::uuid::text,true);
+select is(hrd_checkpoint_hari('{}')->>'boleh_catat','false','Manager dapat melihat rute dengan akses baca saja');
 select throws_ok($$select hrd_putuskan_checkpoint(jsonb_build_object('keputusan','Setujui','ids',array[md5('p38-cp-3')::uuid,gen_random_uuid()]))$$,
   'P0001','Pilihan berisi CheckPoint yang sudah berubah.','Keputusan massal dibatalkan bila ada pilihan tak sah');
 select is(hrd_putuskan_checkpoint(jsonb_build_object('keputusan','Setujui','ids',array[md5('p38-cp-3')::uuid,md5('p38-cp-5')::uuid])),

@@ -66,8 +66,8 @@ create function public.hrd_checkpoint_hari(data jsonb default '{}') returns json
 language plpgsql stable security definer set search_path='' as $$
 declare wib date := (statement_timestamp() at time zone 'Asia/Jakarta')::date;
 begin
-  perform hrd.periksa(array['logistik']::public.peran[]);
-  return jsonb_build_object('sekarang',statement_timestamp(),'tanggal',wib,
+  perform hrd.periksa(array['owner','manager','logistik']::public.peran[]);
+  return jsonb_build_object('sekarang',statement_timestamp(),'tanggal',wib,'boleh_catat',public.peran_saya()='logistik',
     'rute',(select to_jsonb(r) from hrd.rute_logistik(wib) r),
     'lokasi',(select coalesce(jsonb_agg(jsonb_build_object('id',o.id,'nama',o.nama,'lintang',t.lintang,
       'bujur',t.bujur,'radius_meter',t.radius_meter) order by o.id),'[]')
@@ -184,7 +184,7 @@ declare
   jumlah integer;
 begin
   perform hrd.periksa(array['owner','manager']::public.peran[]);
-  if coalesce(pilihan,'') not in ('Setujui','Tolak') or cardinality(ids) not between 1 and 100
+  if coalesce(pilihan,'') not in ('Setujui','Tolak') or cardinality(ids) not between 1 and 186
     or char_length(alasan)>500 or (pilihan='Tolak' and alasan='') then
     raise exception 'Pilih kejadian dan isi alasan bila ditolak.';
   end if;
