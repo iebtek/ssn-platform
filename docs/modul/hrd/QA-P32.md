@@ -69,3 +69,9 @@ Di salinan bersih dari `git archive`, pemanggilan langsung sebelum penyiapan gag
 ### CI 48368218223 · Pengumuman Team Outlet
 
 Tes P21a lama mengharapkan wadah tanpa gulir. Kegagalan terulang lokal pada Chromium 360 dengan lebar isi 584 px dan wadah 326 px. Tabel Pengumuman sudah mengikuti P32. Tes kini memeriksa gulir di dalam wadah pada 360 px, lebar halaman tetap, Status di kolom kedua dan terlihat penuh pada posisi awal, serta Judul dan Aksi tetap di tempat saat digeser. Keterangan wajib dapat dibaca setelah digeser dan tautan Aksi masih bisa membuka pengumuman. Asersi akses per peran dan konfirmasi tetap diuji. Lulus di Chromium 360/1280 dan WebKit 360.
+
+### CI 48368218223 · Template SPK di Dokumen
+
+Asersi nol tombol dengan nama persis Template SPK juga gagal lokal. P22b menghapus tombol khusus di kepala layar. P32 memakai nama tersebut untuk pemicu tooltip di sel Judul. Tes sekarang memastikan tombol yang bernama persis Template SPK hanya ada di sel tersebut, membuka tooltip bila terpotong di HP, dan tidak membuka dialog pengaturan. Filter kategori Template dan tombol Atur di kolom Aksi tetap diuji. Lulus di Chromium 360/1280 dan WebKit 360.
+
+CI mencatat tes pemeriksaan sesi berkala dan tes Inventory membuat Faktur sebagai flaky. Keduanya mencapai timeout 120 detik pada percobaan pertama lalu lulus saat diulang. Keduanya juga lulus pada ketiga profil dalam putaran lokal terarah yang mencakup empat skenario, 12/12 lulus.
