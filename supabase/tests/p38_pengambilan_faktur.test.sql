@@ -17,6 +17,8 @@ create function pg_temp.pilih_peran(r text) returns void language sql as $$
 $$;
 
 insert into hrd.rute_pengecualian(tanggal,jenis) values('2030-12-06','Diganti');
+insert into hrd.rute_pengecualian(tanggal,jenis,outlet,berangkat,tiba)
+values ('2000-01-01','Tambah rute',array['01'],'09:00',array['09:30']::time[]);
 set local role authenticated;
 select pg_temp.pilih_peran('owner');
 insert into data_ambil(supplier,barang)
@@ -33,6 +35,8 @@ select lives_ok($$select pg_temp.simpan_ambil('{}')$$,'Simpan Faktur biasa tetap
 select throws_ok($$select pg_temp.simpan_ambil('{"pengambilan":{"tanggal":"2030-12-03","tujuan":"00"}}')$$,
   '42501','AKSES_DITOLAK','Inventory tidak dapat meminta pengambilan');
 select pg_temp.pilih_peran('purchasing');
+select throws_ok($$select pg_temp.simpan_ambil('{"pengambilan":{"tanggal":"2000-01-01","tujuan":"00"}}')$$,
+  'P0001','Tanggal pengambilan sudah lewat. Pilih hari rute mulai hari ini.','Hari rute lampau ditolak');
 select throws_ok($$select pg_temp.simpan_ambil('{"pengambilan":{"tanggal":"2030-12-06","tujuan":"00"}}')$$,
   'P0001','Pilih tanggal hari rute Logistik.','Hari Diganti ditolak');
 select throws_ok($$select pg_temp.simpan_ambil('{"pengambilan":{"tanggal":"2030-12-04","tujuan":"00"}}')$$,
@@ -40,7 +44,7 @@ select throws_ok($$select pg_temp.simpan_ambil('{"pengambilan":{"tanggal":"2030-
 select throws_ok($$select pg_temp.simpan_ambil('{"pengambilan":{"tanggal":"2030-12-03","tujuan":"lain","alamat":" "}}')$$,
   'P0001','Isi alamat tujuan pengambilan.','Alamat lain harus diisi');
 select is((select count(*) from ck_faktur where supplier_id=(select supplier from data_ambil)),1::bigint,
-  'Tiga kegagalan dan satu penolakan tidak meninggalkan Faktur');
+  'Pengambilan tidak valid tidak meninggalkan Faktur');
 update data_ambil set faktur=(pg_temp.simpan_ambil('{"pengambilan":{"tanggal":"2030-12-03","tujuan":"lain","alamat":"Gudang Uji","catatan":"Bawa nota"}}')->>'id')::uuid;
 select is(hrd_pengambilan_faktur(jsonb_build_object('id',faktur))#>>'{pengambilan,alamat}','Gudang Uji',
   'Alamat lain tersimpan bersama draf') from data_ambil;

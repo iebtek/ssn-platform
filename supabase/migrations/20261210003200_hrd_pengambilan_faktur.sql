@@ -45,6 +45,9 @@ $$;
 create function hrd.periksa_tanggal_ambil(tanggal date) returns void
 language plpgsql stable set search_path='' as $$
 begin
+  if tanggal<(statement_timestamp() at time zone 'Asia/Jakarta')::date then
+    raise exception 'Tanggal pengambilan sudah lewat. Pilih hari rute mulai hari ini.';
+  end if;
   if tanggal is null or not exists(select from hrd.rute_logistik(tanggal) r where r.berangkat is not null) then
     raise exception 'Pilih tanggal hari rute Logistik.';
   end if;
@@ -130,7 +133,7 @@ begin
     left join ck.supplier s on s.id=f.supplier_id
     where a.faktur_id=faktur and f.dibuat_oleh=auth.uid();
   end if;
-  return jsonb_build_object('pengambilan',pengambilan,
+  return jsonb_build_object('pengambilan',pengambilan,'hari_ini',(statement_timestamp() at time zone 'Asia/Jakarta')::date,
     'boleh_atur',faktur is null or exists(select from ck.faktur f where f.id=faktur and f.dibuat_oleh=auth.uid() and f.status='Draf'),
     'hari',(select coalesce(jsonb_agg(p.hari order by p.hari),'[]') from hrd.rute_param p),
     'pengecualian',(select coalesce(jsonb_object_agg(e.tanggal,e.jenis),'{}') from hrd.rute_pengecualian e),

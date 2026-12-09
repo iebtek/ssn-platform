@@ -70,6 +70,10 @@ test("P38 · Faktur ke Ambil barang, laporan gagal, dan konfirmasi Purchasing", 
     const sakelar = ambil.getByRole("switch", { name:"Diambil tim Logistik" });
     await expect(sakelar).not.toBeChecked();
     await sakelar.click();
+    const kemarin = new Date(hariProduksi + "T00:00:00Z");
+    kemarin.setUTCDate(kemarin.getUTCDate()-1);
+    await pilihTanggal(page,kemarin.toISOString().slice(0,10),"Ambil kapan");
+    await expect(ambil.getByRole("alert")).toHaveText("Tanggal pengambilan sudah lewat. Pilih hari rute mulai hari ini.");
     await pilihTanggal(page,tanggalRute(jadwal,false),"Ambil kapan");
     await expect(ambil.getByRole("alert")).toHaveText("Pilih tanggal hari rute Logistik.");
     await pilihTanggal(page,tanggalRute(jadwal),"Ambil kapan");

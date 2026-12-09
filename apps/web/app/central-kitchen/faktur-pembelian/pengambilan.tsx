@@ -26,6 +26,7 @@ type AmbilFaktur = IsianAmbil & {
 };
 export type OpsiAmbil = {
   boleh_atur: boolean;
+  hari_ini: string;
   hari: number[];
   tujuan: { id: string; nama: string }[];
   pengecualian: Record<string,string>;
@@ -36,15 +37,17 @@ const waktuWib = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", da
 export const muatPengambilan = (id?: string) => rpcLogistik<OpsiAmbil>("hrd_pengambilan_faktur",{ id });
 
 const pesanTanggal = "Pilih tanggal hari rute Logistik.";
-function tanggalAmbilValid(tanggal: string, opsi: OpsiAmbil) {
+function galatTanggalAmbil(tanggal: string, opsi: OpsiAmbil) {
+  if (tanggal && tanggal < opsi.hari_ini) return "Tanggal pengambilan sudah lewat. Pilih hari rute mulai hari ini.";
   const pengecualian = opsi.pengecualian[tanggal];
   const hari = new Date(tanggal + "T00:00:00Z").getUTCDay();
   return !!tanggal && pengecualian !== "Tidak jalan" && pengecualian !== "Diganti" &&
-    (pengecualian === "Tambah rute" || opsi.hari.includes(hari === 0 ? 7 : hari));
+    (pengecualian === "Tambah rute" || opsi.hari.includes(hari === 0 ? 7 : hari)) ? "" : pesanTanggal;
 }
 
 function galatPengambilan(nilai: IsianAmbil, opsi: OpsiAmbil) {
-  if (!tanggalAmbilValid(nilai.tanggal,opsi)) return pesanTanggal;
+  const tanggal = galatTanggalAmbil(nilai.tanggal,opsi);
+  if (tanggal) return tanggal;
   if (nilai.tujuan === "lain") return nilai.alamat?.trim() ? "" : "Isi alamat tujuan pengambilan.";
   return opsi.tujuan.some((t) => t.id === nilai.tujuan) ? "" : "Pilih tujuan pengantaran.";
 }
@@ -108,7 +111,7 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, konfi
   konfirmasi?: () => void;
 }) {
   const id = useId();
-  const [galatTanggal, setGalatTanggal] = useState(false);
+  const [galatTanggal, setGalatTanggal] = useState("");
   if (bacaSaja && !nilai) return null;
   const tujuan = opsi.tujuan.map((v) => ({ value:v.id,label:v.id === "00" ? v.nama : v.id + "-" + v.nama }));
   return <section className={kartuIsian} aria-label="Pengambilan barang">
@@ -116,7 +119,7 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, konfi
     {!bacaSaja && <div className="grid gap-1">
       <label className="flex items-center gap-2 text-sm font-medium">
         <Switch checked={nilai !== null} disabled={disabled || !opsi.boleh_atur} onCheckedChange={(aktif) => {
-          setGalatTanggal(false);
+          setGalatTanggal("");
           ubah(aktif ? { tanggal:"", tujuan:"00", alamat:null, catatan:"" } : null);
         }} />Diambil tim Logistik
       </label>
@@ -133,12 +136,12 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, konfi
         <div className="grid gap-1">
           <label htmlFor={id} className="text-sm font-medium">Ambil kapan</label>
           <PilihTanggal id={id} nilai={nilai.tanggal} disabled={disabled} ubah={(tanggal) => {
-            const valid = tanggalAmbilValid(tanggal,opsi);
-            setGalatTanggal(!valid);
-            if (valid) ubah({...nilai,tanggal});
+            const galat = galatTanggalAmbil(tanggal,opsi);
+            setGalatTanggal(galat);
+            if (!galat) ubah({...nilai,tanggal});
           }} />
           <p className="text-sm text-muted-foreground">Hari rute Logistik atau hari tambahan dari Atur rute.</p>
-          {galatTanggal && <p role="alert" className="text-sm text-warning-foreground">{pesanTanggal}</p>}
+          {galatTanggal && <p role="alert" className="text-sm text-warning-foreground">{galatTanggal}</p>}
         </div>
         <div className="grid gap-3">
           <Pilihan label="Diantar ke" value={nilai.tujuan} disabled={disabled} opsi={[...tujuan,{value:"lain",label:"Alamat lain…"}]}
