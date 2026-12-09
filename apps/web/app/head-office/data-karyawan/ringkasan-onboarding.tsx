@@ -1,5 +1,6 @@
 "use client";
 
+import { alamatDokumen, alamatKelolaKategori } from "../dokumen/alamat";
 import { useState } from "react";
 import { ClipboardList, UserMinus } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
@@ -41,8 +42,8 @@ export function RingkasanKaryawan({ onboarding, pengganti = [], jabatan, buka, s
     ikon={<ClipboardList />} keterangan="karyawan baru" nilai={berjalan.length} kepalaSeragamHP memuat={memuat} diam={!memuat && !berjalan.length}
     segmen={segmenOnboarding.map((s) => ({ ...s, jumlah: berjalan.filter((k) => k.yang_ditunggu === s.kode).length }))}>
     <TabelKartuRingkas judul={namaTab.onboarding} kolom={["Karyawan", "Outlet", "Mulai", "Kemajuan", "Yang ditunggu"]}
-      catatan={catatan && <CatatanKartuRingkas href={perluKategori ? "/head-office/sumber-dokumen/" : "/head-office/dokumen/"}
-        aksi={perluKategori ? "Atur di Sumber dokumen" : "Atur di Dokumen"}>
+      catatan={catatan && <CatatanKartuRingkas href={perluKategori ? alamatKelolaKategori : alamatDokumen}
+        aksi={perluKategori ? "Atur di Kelola kategori" : "Atur di Dokumen"}>
         {catatan}
       </CatatanKartuRingkas>}
       rows={berjalan.map((k) => {

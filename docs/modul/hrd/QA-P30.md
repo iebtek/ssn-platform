@@ -1,0 +1,26 @@
+# QA P30 · Dokumen satu menu dan Panduan
+
+Acuan visual dibuka di Chromium sebelum perubahan. Bukti memakai data fiktif, mode terang, serta kerangka aplikasi yang sudah ada. Filter Cari dan Kolom tetap mengikuti tabel bersama. Kolom status dan onboarding Dokumen tetap tersedia sesuai fitur P29. Tampilan aplikasi menyesuaikan kerangka workspace nyata, sementara mockup menggambarkan isinya dengan data dan navigasi contoh.
+
+| Layar | HP 360 | Laptop 1280 |
+| --- | --- | --- |
+| Dokumen dan satu tempat Sinkron sekarang | [Banding](qa-screenshot/p30/banding-dokumen-360.png) | [Banding](qa-screenshot/p30/banding-dokumen-1280.png) |
+| Kelola kategori dengan Kembali dan Ubah | [Banding](qa-screenshot/p30/banding-kategori-360.png) | [Banding](qa-screenshot/p30/banding-kategori-1280.png) |
+| Panduan, belum sampai akhir | [Banding](qa-screenshot/p30/banding-baca-awal-360.png) | [Banding](qa-screenshot/p30/banding-baca-awal-1280.png) |
+| Panduan, tombol sudah aktif | [Tangkapan](qa-screenshot/p30/baca-akhir-360.png) | [Tangkapan](qa-screenshot/p30/baca-akhir-1280.png) |
+| Konfirmasi tercatat | [Tangkapan](qa-screenshot/p30/baca-tercatat-360.png) | [Tangkapan](qa-screenshot/p30/baca-tercatat-1280.png) |
+
+## Pemeriksaan
+
+- Menu Komunikasi hanya menampilkan Broadcast dan Dokumen. Rute lama membuka Kelola kategori dan mempertahankan izin Owner, HRD, dan Manager. Inventory tetap ditolak.
+- Tabel kategori memakai ikon Ubah lebar 32 px dan pagination tersembunyi ketika baris sedikit. Tambah dan Ubah memakai dialog P29. Uji link, perlindungan Template SPK, dan nonaktifkan kategori tetap diperiksa oleh tes regresi. Hasil Sinkron sekarang muncul hanya dari halaman Dokumen.
+- Panduan memeriksa batas lebar 720 px, judul bagian 20 px, tinggi baris 28 px pada isi 16 px, kartu Contoh, dan lebar halaman tanpa gulir samping. Tombol mati sebelum akhir, aktif saat gulir mencapai akhir, serta hilang setelah RPC berhasil. Uji menahan pemuatan ulang untuk memastikan hanya satu konfirmasi keluar. Cap waktu muncul setelah server mengembalikannya.
+- Tinjauan kedua menemukan peluang konfirmasi ganda selama pemuatan ulang, tata letak tabel HP, dan status sinkron tanpa ikon. Putaran revisi mencakup ketiganya.
+
+## Hasil dan batas uji
+
+Typecheck, lint, unit, dan build lulus. Di Supabase jalur 3, P30, P24, P22 dan P29 lulus 24 kasus. P15b lulus 6 kasus pada build yang sama. Keduanya mencakup Chromium 360, Chromium 1280, dan WebKit 360 dengan satu worker. QA sempat menemukan judul panjang bertumpuk dengan aksi di HP, lalu memakai pemotongan teks tabel CK dan mengulang alur edit P15b di ketiga profil.
+
+Bilah HP mengikuti pola CK satu tombol selebar bilah. Mockup menggambar tombol pendek, serta memadatkan kerangka dan menghilangkan beberapa filter. Status pada aplikasi memakai ikon dan warna standar. Bukti perbandingan menunjukkan perbedaan tersebut.
+
+Sinkron diuji dengan respons Drive contoh yang dicegat. Drive nyata, Staging, perangkat fisik, dan CI penuh belum diuji dalam tugas ini.

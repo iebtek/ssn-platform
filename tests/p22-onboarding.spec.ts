@@ -107,13 +107,13 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     });
     expect(posisiIkon.diKiri).toBe(true);
     expect(posisiIkon.bedaAtas).toBeLessThanOrEqual(3);
-    await expect(kartu.getByRole("link", { name: "Atur di Sumber dokumen" })).toHaveAttribute("href", "/head-office/sumber-dokumen/");
+    await expect(kartu.getByRole("link", { name: "Atur di Kelola kategori" })).toHaveAttribute("href", "/head-office/dokumen/?kelola=kategori");
     if (page.viewportSize()!.width === 360) {
       const buka = kartu.getByRole("button", { name: "Buka " + contoh[0].nama });
       expect((await buka.boundingBox())!.height).toBeGreaterThanOrEqual(36);
-      const tautan = kartu.getByRole("link", { name: "Atur di Sumber dokumen" });
+      const tautan = kartu.getByRole("link", { name: "Atur di Kelola kategori" });
       const kelompok = tautan.locator("..");
-      await expect(kelompok).toHaveText("· Atur di Sumber dokumen");
+      await expect(kelompok).toHaveText("· Atur di Kelola kategori");
       await expect(kelompok).toHaveCSS("white-space", "nowrap");
     }
     const cekTinggiBaris = async () => {

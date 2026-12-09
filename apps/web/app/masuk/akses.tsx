@@ -23,7 +23,8 @@ function areaHalaman(areas: Workspace[], pathname: string) {
     const kantor = areas.find((a) => a.slug === headOffice.slug);
     return kantor && menuItems(kantor).some((i) => i.path === "/head-office/data-karyawan/") ? kantor : undefined;
   }
-  return areas.find((a) => menuPath(a, a.home) === path || menuItems(a).some((i) => i.path === path));
+  const menu = path === "/head-office/sumber-dokumen/" ? "/head-office/dokumen/" : path;
+  return areas.find((a) => menuPath(a, a.home) === menu || menuItems(a).some((i) => i.path === menu));
 }
 
 const semuaArea = areaPeran("owner");

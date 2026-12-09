@@ -33,9 +33,8 @@ test("P29 · Uji link gagal di tempat dan respons proteksi membuka dialog tersen
       expect(data).toMatchObject({ id: kategori.id, aktif: false });
       return r.fulfill({ status: 400, headers, json: { galat: "Sumber Template SPK masih dipakai dan tidak bisa dinonaktifkan." } });
     });
-    await page.goto("/head-office/sumber-dokumen/");
-    await expect(page.getByRole("button", { name: "Sinkron sekarang" })).toHaveCount(1);
-    await expect(page.getByRole("button", { name: "Nonaktifkan Template SPK" })).toBeDisabled();
+    await page.goto("/head-office/dokumen/?kelola=kategori");
+    await expect(page.getByRole("button", { name: "Sinkron sekarang" })).toHaveCount(0);
     await page.getByRole("button", { name: "Ubah Template SPK" }).click();
     const pengaturanSPK = page.getByRole("dialog", { name: /Ubah kategori.*Template SPK/ });
     await expect(pengaturanSPK.getByRole("switch", { name: "Sumber Template SPK" })).toBeChecked();

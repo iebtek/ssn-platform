@@ -30,7 +30,7 @@ export const headOffice: Workspace = {
   home: "Dashboard Head Office",
   groups: [
     { name: "HRD", children: ["Data Karyawan"] },
-    { name: "Komunikasi", children: ["Broadcast", "Dokumen", "Sumber dokumen"] },
+    { name: "Komunikasi", children: ["Broadcast", "Dokumen"] },
     { name: "Absensi HRD", children: ["Dashboard HRD", "Rekap absen"], legacy: true },
     {
       name: "Logistik & Maintenance",

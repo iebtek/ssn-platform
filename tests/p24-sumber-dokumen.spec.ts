@@ -2,7 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { sesiUji, storageUji } from "./local-auth.mjs";
 
-const alamatSumber = "/head-office/sumber-dokumen/";
+const alamatLama = "/head-office/sumber-dokumen/";
+const alamatKelola = "/head-office/dokumen/?kelola=kategori";
 const alamatDokumen = "/head-office/dokumen/";
 const contohKategori = { id: "kategori-uji", nama: "Panduan Shift", target: "team_outlet", wajib: true,
   langkah: 3, template_spk: false, aktif: true, drive_id: "folder-contoh", sync_pada: null, jumlah_dokumen: 2 };
@@ -56,30 +57,32 @@ test("P24 · Manager menguji link, menyimpan kategori, dan melihat hasil sinkron
       expect(data.kategori_id).toBe(contohKategori.id);
       return r.fulfill({ headers, json: { hasil: [{ id: contohKategori.id, nama: contohKategori.nama, jumlah: 2, dilewati: 1 }] } });
     });
-    await page.goto(alamatSumber);
-    await expect(page.getByRole("heading", { name: "Sumber dokumen", exact: true })).toBeVisible();
+    await page.goto(alamatLama);
+    await expect(page).toHaveURL(alamatKelola);
+    await expect(page.getByRole("heading", { name: "Kelola kategori", exact: true })).toBeVisible();
     await expect(page.getByText(contohKategori.nama, { exact: true })).toBeVisible();
     await expect(page.getByText("Baris per halaman")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()?.width);
     const sidebar = page.locator("[data-sidebar=content]");
     const menuDokumen = sidebar.getByRole("link", { name: "Dokumen", exact: true });
-    await page.getByRole("button", { name: "Buka atau tutup menu" }).click();
+    const pemicuMenu = page.getByRole("button", { name: "Buka atau tutup menu" });
+    if (await pemicuMenu.getAttribute("aria-expanded") === "false") await pemicuMenu.click();
     await expect(sidebar).toBeVisible();
     if (!await menuDokumen.isVisible()) await sidebar.getByRole("button", { name: "Komunikasi", exact: true }).click();
     await expect(menuDokumen).toHaveAttribute("href", alamatDokumen);
-    await expect(sidebar.getByRole("link", { name: "Sumber dokumen", exact: true })).toHaveAttribute("href", alamatSumber);
+    await expect(sidebar.getByRole("link", { name: "Sumber dokumen", exact: true })).toHaveCount(0);
     if (page.viewportSize()?.width === 360) await page.keyboard.press("Escape");
     await bukti(page, "sumber-dokumen");
     const supplier = await context.newPage();
     try {
       await supplier.goto("/central-kitchen/supplier/");
-      for (const [layar, judul] of [[page, "Sumber dokumen"], [supplier, "Supplier"]] as const) {
+      for (const [layar, judul] of [[page, "Kelola kategori"], [supplier, "Supplier"]] as const) {
         const kepala = layar.getByRole("heading", { name: judul, exact: true });
         await expect(kepala).toBeVisible();
-        const x = (await kepala.boundingBox())!.x;
         for (const bagian of [layar.getByRole("searchbox"), layar.locator("[data-slot=table-container]").first()]) {
           await expect(bagian).toBeVisible();
-          expect(Math.abs((await bagian.boundingBox())!.x - x)).toBeLessThanOrEqual(2);
+          const [judulKotak, bagianKotak] = await Promise.all([kepala.boundingBox(), bagian.boundingBox()]);
+          expect(Math.abs(bagianKotak!.x - judulKotak!.x)).toBeLessThanOrEqual(2);
         }
       }
     } finally { await supplier.close(); }
@@ -93,6 +96,8 @@ test("P24 · Manager menguji link, menyimpan kategori, dan melihat hasil sinkron
     await editor.getByRole("button", { name: "Simpan", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "Kategori tersimpan." })).toBeVisible();
     expect(simpan).toBe(true);
+    await expect(page.getByRole("button", { name: "Sinkron sekarang" })).toHaveCount(0);
+    await page.getByRole("link", { name: "Kembali ke Dokumen" }).click();
     await page.getByRole("button", { name: "Sinkron sekarang" }).click();
     const hasil = page.getByRole("dialog", { name: "Hasil sinkron" });
     await expect(hasil.getByText("2 Google Docs · 1 file dilewati")).toBeVisible();
@@ -101,13 +106,19 @@ test("P24 · Manager menguji link, menyimpan kategori, dan melihat hasil sinkron
     expect(disinkronkan).toEqual([contohKategori.id, galatKategori.id, tanpaLink.id]);
     await bukti(page, "hasil-sinkron");
     await hasil.getByRole("button", { name: "Tutup" }).click();
-    await expect(page.getByRole("button", { name: "Nonaktifkan Template tanpa link" })).toBeDisabled();
-    await page.getByRole("button", { name: "Nonaktifkan Panduan Shift" }).click();
+    await page.getByRole("link", { name: "Kelola kategori" }).click();
+    await page.getByRole("button", { name: "Ubah Template tanpa link" }).click();
+    const template = page.getByRole("dialog", { name: "Ubah kategori “Template tanpa link”" });
+    await expect(template.getByRole("button", { name: "Nonaktifkan" })).toBeDisabled();
+    await template.getByRole("button", { name: "Batal" }).click();
+    await page.getByRole("button", { name: "Ubah Panduan Shift" }).click();
+    await page.getByRole("dialog", { name: "Ubah kategori “Panduan Shift”" }).getByRole("button", { name: "Nonaktifkan" }).click();
     const konfirmasi = page.getByRole("dialog", { name: "Nonaktifkan “Panduan Shift”?" });
     await expect(konfirmasi.getByText(/riwayat konfirmasi/)).toBeVisible();
     await expect(konfirmasi.getByText("2 dokumen", { exact: true })).toBeVisible();
     await konfirmasi.getByRole("button", { name: "Nonaktifkan" }).click();
     await expect(page.getByText("Nonaktif", { exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Kembali ke Dokumen" }).click();
     await page.getByRole("button", { name: "Sinkron sekarang" }).click();
     await expect(hasil.getByRole("button", { name: "Tutup" })).toBeEnabled();
     expect(disinkronkan).toEqual([contohKategori.id, galatKategori.id, tanpaLink.id, galatKategori.id, tanpaLink.id]);
@@ -151,7 +162,7 @@ test("P24 · HRD membuka dokumen melalui ikon mata dan melihat konfirmasi", asyn
     await expect(page.getByRole("table", { name: "Dokumen" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Buka folder Drive" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Kolom", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Sinkron sekarang" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Sinkron sekarang" })).toHaveCount(1);
     const baru = page.getByRole("row").filter({ hasText: "Dokumen baru" });
     await expect(baru.getByText("Tampil", { exact: true })).toBeVisible();
     await bukti(page, "dokumen");

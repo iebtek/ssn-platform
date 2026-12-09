@@ -10,7 +10,7 @@ const jalur = portJalur();
 const outlet = "/outlet/";
 const broadcast = "/head-office/broadcast/";
 const dokumen = "/head-office/dokumen/";
-const sumberDokumen = "/head-office/sumber-dokumen/";
+const kelolaKategori = "/head-office/dokumen/?kelola=kategori";
 const authKosong = { cookies: [], origins: [] };
 const literal = (nilai: string) => "'" + nilai.replaceAll("'", "''") + "'";
 const namaBacaan = "Aturan absensi & keterlambatan";
@@ -210,12 +210,13 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     const pengelola = await manager.newPage();
     await pengelola.goto(dokumen);
     await expect(pengelola.getByRole("heading", { name: "Dokumen", exact: true })).toBeVisible();
-    await expect(pengelola.getByRole("button", { name: "Sinkron sekarang" })).toHaveCount(0);
-    await pengelola.goto(sumberDokumen);
     await expect(pengelola.getByRole("button", { name: "Sinkron sekarang" })).toBeVisible();
+    await pengelola.goto(kelolaKategori);
+    await expect(pengelola.getByRole("heading", { name: "Kelola kategori", exact: true })).toBeVisible();
+    await expect(pengelola.getByRole("button", { name: "Sinkron sekarang" })).toHaveCount(0);
 
-    await hrd.goto(sumberDokumen);
-    await expect(hrd.getByRole("heading", { name: "Sumber dokumen", exact: true })).toBeVisible();
+    await hrd.goto(dokumen);
+    await expect(hrd.getByRole("heading", { name: "Dokumen", exact: true })).toBeVisible();
     if (!process.env.P15B_EDGE) {
       // Pada uji tanpa Edge, respons fungsi Google contoh diisolasi dan penyimpanan memakai database nyata.
       await hrd.route("**/functions/v1/dokumen-sinkron", (route) => {
