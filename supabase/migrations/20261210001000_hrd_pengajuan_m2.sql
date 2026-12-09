@@ -175,6 +175,7 @@ begin
     or akhir>date '9999-12-31' or (jenis_baru is distinct from 'izin' and awal<>akhir) then
     raise exception 'Rentang tanggal pengajuan tidak valid.';
   end if;
+  if akhir-awal>=31 then raise exception 'Rentang pengajuan maksimal 31 hari.'; end if;
   if jenis_baru not in ('izin','banding','kompensasi') or jenis_baru is null or
     coalesce(length(alasan_baru),0) not between 1 and (case when jenis_baru='izin' then 480 else 500 end) then
     raise exception 'Jenis dan alasan pengajuan wajib diisi dengan benar.';

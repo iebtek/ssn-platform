@@ -117,5 +117,17 @@ select is((select count(*) from hrd.pemberitahuan where penerima=md5('p37-owner'
 select ok(not has_function_privilege('authenticated','hrd.m2_kabar_hasil(hrd.pengajuan,text)','EXECUTE'),
   'Klien tidak bisa membuat kabar pengajuan lewat fungsi internal');
 
+set local role authenticated;
+select pg_temp.login('crew');
+select throws_ok($$select hrd_m2_ajukan(pg_temp.izin(pg_temp.hari()+1,'pribadi')
+  || jsonb_build_object('sampai',pg_temp.hari()+32))$$,'P0001','Rentang pengajuan maksimal 31 hari.',
+  'Rentang 32 hari ditolak dari RPC');
+select throws_ok($$select hrd_m2_ajukan(pg_temp.izin(pg_temp.hari()+1,'pribadi')
+  || jsonb_build_object('sampai','2099-12-31'))$$,'P0001','Rentang pengajuan maksimal 31 hari.',
+  'Rentang hingga 2099 ditolak dari RPC');
+select is(jsonb_array_length(hrd_m2_ajukan(pg_temp.izin(pg_temp.hari()+1,'pribadi')
+  || jsonb_build_object('sampai',pg_temp.hari()+31))),31,'Rentang 31 hari termasuk kedua tanggal diterima');
+reset role;
+
 select * from finish();
 rollback;
