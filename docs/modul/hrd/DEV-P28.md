@@ -30,3 +30,7 @@ Percobaan awal membekukan kolom Aksi Laporan Pembayaran memakai slot tabel CK. D
 - Pembaruan lama dikecualikan dari status Lewat 5 hari. Label itu tetap berlaku bagi pendaftar baru. Ringkasan tidak memperingatkan bacaan kosong yang sudah dihitung tuntas.
 - `hrd_onboarding_saya` memberikan `judul_spk` untuk template tunggal yang aktif dan tayang. Judul langkah bacaan, jumlah dokumen, serta tautan bacaan berikutnya mengikuti RPC pada kedua varian.
 - Beranda memakai `KartuRingkasHariIni` dengan gradasi bersama dan opsi `selaluTerbuka`. Banner perubahan Menunggu memakai `PesanInduk` dengan gaya peringatan dan ikon jam, seukuran banner Ditolak.
+
+## Tindak lanjut CI 48252234068
+
+Tiga tes memakai kontrol sebelum P28. Tes akses kini memilih ikon berdasarkan aksi dan akun, tes foto bukti memilih tombol dengan nomor pembayaran, dan tes Team Outlet memilih tautan SPK di kartu progres serta memeriksa tujuannya. Pemeriksaan pencabutan sesi, gambar bukti, dan hak akses Finance tetap dijalankan.

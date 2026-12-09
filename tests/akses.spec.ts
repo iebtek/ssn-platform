@@ -110,11 +110,9 @@ test(
     await dialog.getByRole("button", { name: "Undang pengelola", exact: true }).click();
     await page.getByRole("textbox", { name: "Cari nama atau ID" }).fill(alamat);
     const row = page.getByRole("row").filter({ hasText: alamat });
-    const kelola = row.getByRole("button");
     await expect(row).toContainText("Inventory");
     async function tindakan(aksi: string, konfirmasi: string) {
-      await kelola.click();
-      await page.getByRole("menuitem", { name: aksi, exact: true }).click();
+      await row.getByRole("button", { name: aksi + " " + alamat, exact: true }).click();
       if (aksi === "Ganti peran") {
         await dialog.getByRole("combobox", { name: "Peran" }).click();
         await page.getByRole("option", { name: "HRD", exact: true }).click();

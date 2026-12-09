@@ -33,3 +33,9 @@ Login Google sungguhan, iPhone fisik, dan data Staging belum diuji. Aturan absen
   - Karyawan baru [360 px](qa-screenshot/p28/banding-onboarding-baru-360.png) · [1280 px](qa-screenshot/p28/banding-onboarding-baru-1280.png)
   - Pembaruan lama [360 px](qa-screenshot/p28/banding-onboarding-lama-360.png) · [1280 px](qa-screenshot/p28/banding-onboarding-lama-1280.png)
   - Banner Menunggu [360 px](qa-screenshot/p28/banner-menunggu-360.png) · [1280 px](qa-screenshot/p28/banner-menunggu-1280.png)
+
+## Verifikasi ulang CI 48252234068
+
+- Sembilan kegagalan berulang berasal dari tiga tes yang mencari kontrol lama di ketiga proyek. Ketiga tes dan regresi P28 lulus 18/18 setelah selektor diperbarui. Typecheck, lint, unit, dan build lulus.
+- BUG-11 Data Karyawan, P7k kategori Bahan Baku, P14c-3 status Wallet, dan P7f Void lulus 15/15 pada uji terarah tiga proyek dengan satu worker. Gejala CI pada skenario itu tidak muncul kembali secara lokal.
+- Rujukan P4, P5, P13d, memuat CK, dan alur pembelian punya hasil lulus pada log CI. Run tersebut juga mencapai batas global 45 menit. Hasil suite penuh setelah perbaikan menunggu CI otomatis.
