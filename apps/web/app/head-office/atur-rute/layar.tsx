@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Input } from "@ssn/ui/components/input";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@ssn/ui/components/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";

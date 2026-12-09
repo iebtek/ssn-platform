@@ -4,11 +4,11 @@ set local search_path=public,extensions;
 select no_plan();
 
 insert into public.undangan(alamat,peran)
-select 'qa-p38-'||r||chr(64)||'example.test',r::public.peran
+select 'qa-p38-rute-sql-'||r||chr(64)||'example.test',r::public.peran
 from unnest(array['owner','manager','logistik','inventory']) r;
 insert into auth.users(id,email,raw_app_meta_data)
 select md5('p38-'||peran)::uuid,alamat,'{"provider":"google"}'
-from public.undangan where alamat like 'qa-p38-%';
+from public.undangan where alamat like 'qa-p38-rute-sql-%';
 
 select is((select outlet from hrd.rute_logistik('2026-12-15')),array['01','02','03','04'],'Jadwal Selasa baku');
 select is((select tiba::text from hrd.rute_logistik('2026-12-18')),'{14:30:00,16:30:00}','Batas Jumat baku');
