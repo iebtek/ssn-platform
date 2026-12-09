@@ -1,0 +1,193 @@
+"use client";
+
+import { useState } from "react";
+import { db } from "@ssn/db";
+import { Input } from "@ssn/ui/components/input";
+import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@ssn/ui/components/dialog";
+import { Textarea } from "../../gaya/b/_ui/textarea";
+import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
+import { ProductFilter } from "../../central-kitchen/_bersama/filter";
+import { formatTanggal } from "../../central-kitchen/_bersama/isian";
+import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
+import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
+import { RentangTanggal } from "../../central-kitchen/_bersama/rentang-tanggal";
+import { Status, TabelCK, judulHalaman } from "../../central-kitchen/_bersama/tabel";
+import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
+import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
+import type { BarangAmbil } from "../../central-kitchen/faktur-pembelian/pengambilan";
+import { BuktiLogistik, bucketFotoLogistik, unggahBuktiLogistik, type GPSLogistik } from "../checkpoint/bukti";
+import { pesanLogistik, rpcLogistik } from "../checkpoint/rpc";
+
+type Ambil = {
+  id: string; nomor: string; tanggal: string; supplier: string | null; barang: BarangAmbil[];
+  tujuan: string; antar_ke: string; catatan: string; status: string; status_sistem: string;
+  boleh_lapor: boolean; boleh_koreksi: boolean;
+  hasil: string | null; alasan: string | null; keterangan: string | null; dilaporkan_pada: string | null;
+  di_luar_jadwal: boolean; foto: string | null; lintang: number | null; bujur: number | null;
+  alasan_koreksi: string | null;
+};
+type DaftarAmbil = { hari_ini: string; koreksi: boolean; lapor: boolean; daftar: Ambil[] };
+type Mode = "Sudah diambil" | "Tidak bisa diambil" | "Koreksi" | "Barang";
+const statusAkhir = ["Terambil","Tidak terambil","Dikecualikan","Dibatalkan"];
+const alasanGagal = ["Supplier tutup","Barang belum siap","Lainnya"];
+const ambil = () => rpcLogistik<DaftarAmbil>("hrd_daftar_ambil");
+const angka = new Intl.NumberFormat("id-ID",{ maximumFractionDigits:3 });
+const waktu = new Intl.DateTimeFormat("id-ID",{ timeZone:"Asia/Jakarta",dateStyle:"medium",timeStyle:"short" });
+const namaBarang = (b: BarangAmbil) => b.nama + " " + angka.format(b.jumlah) + " " + b.satuan;
+
+function statusAmbil(nilai: string) {
+  const varian = nilai === "Terambil" ? "Selesai" : nilai === "Tidak terambil" ? "Gagal" :
+    nilai.startsWith("Menunggu") ? "Menunggu" : "Nonaktif";
+  return <Status nilai={nilai} varian={varian} />;
+}
+
+function DialogAmbil({ item, mode, hariIni, tutup, selesai }: {
+  item: Ambil; mode: Mode; hariIni: string; tutup: () => void; selesai: (pesan: string) => void;
+}) {
+  const [foto,setFoto] = useState<Blob | null>(null);
+  const [gps,setGps] = useState<GPSLogistik>(null);
+  const [alasan,setAlasan] = useState("");
+  const [keterangan,setKeterangan] = useState("");
+  const [akhir,setAkhir] = useState("");
+  const [konfirmasi,setKonfirmasi] = useState(false);
+  const [sibuk,setSibuk] = useState(false);
+  const [galat,setGalat] = useState("");
+  const [tautan,setTautan] = useState("");
+  const bedaHari = item.tanggal !== hariIni;
+  const laporan = mode === "Sudah diambil" || mode === "Tidak bisa diambil";
+  const posisi = gps === "gagal" ? null : gps;
+  const siap = mode === "Koreksi" ? akhir && keterangan.trim() :
+    (!bedaHari || konfirmasi) && (mode === "Sudah diambil" ? foto && posisi : alasan && (foto || posisi));
+  async function simpan() {
+    setSibuk(true); setGalat("");
+    try {
+      if (mode === "Koreksi") {
+        await rpcLogistik("hrd_koreksi_ambil",{id:item.id,koreksi:akhir,alasan:keterangan});
+        selesai("Koreksi pengambilan tersimpan.");
+        return;
+      }
+      let fotoId: string | undefined;
+      if (foto) {
+        const { data } = await db().auth.getSession();
+        if (!data.session) throw new Error("Sesi sudah berakhir.");
+        fotoId=crypto.randomUUID();
+        await unggahBuktiLogistik(data.session.user.id,fotoId,foto);
+      }
+      await rpcLogistik("hrd_lapor_ambil",{ id:item.id,hasil:mode,alasan,keterangan,foto_id:fotoId,
+        lintang:posisi?.lintang,bujur:posisi?.bujur,konfirmasi_tanggal:konfirmasi });
+      selesai(mode === "Sudah diambil" ? "Pengambilan tersimpan." : "Laporan menunggu konfirmasi Purchasing.");
+    } catch (e) { setGalat(pesanLogistik(e)); }
+    finally { setSibuk(false); }
+  }
+
+  return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
+    <DialogContent showCloseButton={mode === "Barang"} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden">
+      <DialogHeader className="border-b pb-4 text-left">
+        <DialogTitle>{mode} · {item.nomor}</DialogTitle>
+        <DialogDescription>{item.supplier || "Supplier"} · {item.antar_ke}</DialogDescription>
+      </DialogHeader>
+      <div className="grid gap-4 overflow-y-auto">
+        {mode === "Koreksi" ? <>
+          <div className="flex flex-wrap items-center gap-2 text-sm">Status sistem {statusAmbil(item.status_sistem)}</div>
+          <Pilihan label="Status akhir" value={akhir} ubah={setAkhir} opsi={statusAkhir.map((s) => ({label:s,value:s}))} />
+        </> : <ul className="grid gap-1 text-sm">{item.barang.map((b,i) => <li key={i}>{namaBarang(b)}</li>)}</ul>}
+        {laporan && bedaHari && <label className="flex gap-2 rounded-lg bg-warning p-3 text-sm text-warning-foreground">
+          <input type="checkbox" className="size-4 shrink-0 accent-foreground" checked={konfirmasi}
+            onChange={(e) => setKonfirmasi(e.target.checked)} />Saya mengonfirmasi pengambilan di luar jadwal {formatTanggal(item.tanggal)}.
+        </label>}
+        {mode === "Tidak bisa diambil" && <div className="grid gap-2">
+          <p className="text-sm font-medium">Alasan</p>
+          <ToggleGroup type="single" aria-label="Alasan" variant="outline" value={alasan} className="flex-wrap"
+            onValueChange={setAlasan}>
+            {alasanGagal.map((a) => <ToggleGroupItem key={a} value={a}>{a}</ToggleGroupItem>)}
+          </ToggleGroup>
+        </div>}
+        {mode !== "Barang" && <label className="grid gap-1 text-sm">{mode === "Koreksi" ? "Alasan koreksi (wajib)" : "Keterangan"}
+          <Textarea disabled={sibuk} maxLength={500} value={keterangan} onChange={(e) => setKeterangan(e.target.value)} />
+        </label>}
+        {laporan && <BuktiLogistik label={mode === "Sudah diambil" ? "Foto barang" : "Foto bukti"} foto={foto} aturFoto={setFoto}
+          gps={gps} aturGps={setGps} galat={setGalat} sibuk={sibuk} />}
+        {mode === "Barang" && <>
+          {item.catatan && <p className="whitespace-pre-wrap break-words text-sm">{item.catatan}</p>}
+          {item.hasil && <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+            <dt>Hasil</dt><dd>{item.hasil}{item.di_luar_jadwal && " · Di luar jadwal"}</dd>
+            {item.alasan && <><dt>Alasan</dt><dd>{item.alasan}</dd></>}
+            {item.keterangan && <><dt>Keterangan</dt><dd className="break-words">{item.keterangan}</dd></>}
+            {item.dilaporkan_pada && <><dt>Dilaporkan</dt><dd>{waktu.format(new Date(item.dilaporkan_pada))}</dd></>}
+            {item.lintang !== null && item.bujur !== null && <><dt>Lokasi</dt><dd>{item.lintang}, {item.bujur}</dd></>}
+          </dl>}
+          {item.alasan_koreksi && <p className="break-words text-sm">Koreksi · {item.alasan_koreksi}</p>}
+          {item.foto && (tautan ? <a href={tautan} className="text-sm underline" target="_blank" rel="noreferrer">Buka foto bukti</a> :
+            <TombolAksi aksi="lihat" onClick={async () => {
+              const {data}=await db().storage.from(bucketFotoLogistik).createSignedUrl(item.foto!,60);
+              if (data) setTautan(data.signedUrl);
+              else setGalat("Foto belum bisa dibuka.");
+            }}>Siapkan foto bukti</TombolAksi>)}
+        </>}
+        {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galat}</p>}
+      </div>
+      {mode !== "Barang" && <DialogFooter className="border-t pt-4 max-sm:grid max-sm:grid-cols-2">
+        <TombolAksi aksi="batal" disabled={sibuk} onClick={tutup}>Batal</TombolAksi>
+        <TombolAksi aksi={mode === "Tidak bisa diambil" ? "kirim" : "simpan"} utama disabled={sibuk || !siap}
+          onClick={() => void simpan()}>{mode === "Tidak bisa diambil" ? "Kirim laporan" : "Simpan"}</TombolAksi>
+      </DialogFooter>}
+    </DialogContent>
+  </Dialog>;
+}
+
+export default function LayarAmbilBarang() {
+  const hasil = useMuatDaftar(ambil);
+  const [pilih,setPilih] = useState<{ item: Ambil; mode: Mode }>();
+  const [page,setPage] = useState(1);
+  const [cari,setCari] = useState("");
+  const [tujuan,setTujuan] = useState<string[]>([]);
+  const [status,setStatus] = useState<string[]>([]);
+  const [periode,setPeriode] = useState<[string,string]>(["",""]);
+  const [pesan,setPesan] = useState("");
+  const semua = hasil.data?.daftar ?? [];
+  const buka = (item: Ambil, mode: Mode) => { setPesan(""); setPilih({item,mode}); };
+  const lokasi = (item: Ambil) => item.tujuan === "lain" ? "Alamat lain" : item.antar_ke;
+  const rows = semua.filter((item) => (item.nomor + " " + (item.supplier ?? "")).toLowerCase().includes(cari.trim().toLowerCase()) &&
+    (!tujuan.length || tujuan.includes(lokasi(item))) && (!status.length || status.includes(item.status)) &&
+    (!periode[0] || item.tanggal >= periode[0]) && (!periode[1] || item.tanggal <= periode[1]));
+  return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+    <h1 className={judulHalaman}>Ambil barang</h1>
+    {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}
+    <TabelCK judul="Ambil barang" page={page} setPage={setPage} aksi
+      kolom={["Faktur","Status","Supplier","Barang","Ambil kapan","Antar ke"]}
+      memuat={!hasil.data && hasil.menyegarkan} menyegarkan={!!hasil.data && hasil.menyegarkan}
+      pesan={hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />}
+      cari={<Input type="search" aria-label="Cari faktur atau supplier" placeholder="Cari faktur atau supplier…" value={cari}
+        onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
+      toolbar={<>
+        <RentangTanggal nilai={periode} ubah={(mulai,sampai) => { setPeriode([mulai,sampai]); setPage(1); }} />
+        <ProductFilter label="Tujuan" values={[...new Set(semua.map(lokasi))]} selected={tujuan}
+          onChange={(v) => { setTujuan(v); setPage(1); }} />
+        <ProductFilter label="Status" values={["Menunggu","Menunggu konfirmasi",...statusAkhir]} selected={status}
+          statusBaris={semua.map(({status}) => status)} onChange={(v) => { setStatus(v); setPage(1); }} />
+      </>}
+      rows={rows.map((item) => ({ id:item.id, sel:[
+        <TeksSel key="nomor" bukaSaatDiketuk className="font-medium max-sm:max-w-20">{item.nomor}</TeksSel>,statusAmbil(item.status),
+        <TeksSel key="supplier" bukaSaatDiketuk>{item.supplier ?? "—"}</TeksSel>,
+        <div key="barang" className="grid min-w-40 gap-1">
+          {item.barang.slice(0,2).map((b,i) => <TeksSel key={i} bukaSaatDiketuk>{namaBarang(b)}</TeksSel>)}
+          {item.barang.length > 2 && <button type="button" className="w-fit text-sm underline"
+            onClick={() => buka(item,"Barang")}>+{item.barang.length-2} lainnya</button>}
+        </div>,formatTanggal(item.tanggal),
+        <TeksSel key="tujuan" bukaSaatDiketuk>{item.antar_ke}</TeksSel>],
+        aksi:<AksiBaris nama={item.nomor} jumlahMaks={2} tindakan={
+          hasil.data?.lapor && item.boleh_lapor ? [
+            { nama:"Sudah diambil",ikon:ikonAksi.setujui,jalankan:() => buka(item,"Sudah diambil") },
+            { nama:"Tidak bisa diambil",ikon:ikonAksi.kirim,jalankan:() => buka(item,"Tidak bisa diambil") },
+          ] : [
+            { nama:"Lihat barang dan bukti",ikon:ikonAksi.lihat,jalankan:() => buka(item,"Barang") },
+            ...(hasil.data?.koreksi && item.boleh_koreksi
+              ? [{ nama:"Koreksi",ikon:ikonAksi.ubah,jalankan:() => buka(item,"Koreksi") }] : []),
+          ]
+        } />,
+      }))} />
+    {pilih && hasil.data && <DialogAmbil {...pilih} hariIni={hasil.data.hari_ini} tutup={() => setPilih(undefined)}
+      selesai={(v) => { setPesan(v); setPilih(undefined); hasil.segarkan(); }} />}
+  </section>;
+}

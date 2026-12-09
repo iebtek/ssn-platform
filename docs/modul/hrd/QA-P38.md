@@ -17,3 +17,7 @@ Tindak lanjut peninjau kedua menambah cek SQL untuk pengecualian yang dibuat set
 ## 4. Pengambilan dari Faktur
 
 16 cek SQL lulus untuk hari rute, alamat wajib, penolakan peran, rollback transaksi, mempertahankan draf dari payload lama, Final, konfirmasi pembuat, dan penerimaan otomatis. Komponen form belum terpasang ke halaman Faktur sehingga alur layar dan tangkapan belum tersedia.
+
+## 5. Ambil barang
+
+19 cek SQL lulus untuk daftar per peran, Draf tersembunyi, status lewat tanggal, konfirmasi beda tanggal, bukti foto/lokasi, koreksi, dan konfirmasi Purchasing. Browser dan tangkapan menunggu halaman P35.

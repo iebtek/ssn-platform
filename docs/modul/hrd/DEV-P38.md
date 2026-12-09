@@ -23,3 +23,9 @@ Koneksi yang kembali selama pengiriman berjalan menjadwalkan satu percobaan lagi
 Migrasi menambahkan pengambilan sebagai bagian dari transaksi simpan Faktur. RPC tetap menerima payload lama. Payload pengambilan hanya tersedia bagi Purchasing pembuat Faktur, dan tanggal hari rute serta alamat lain diperiksa di server. Draf menyimpan pengaturan tetapi tidak masuk daftar Logistik. Konfirmasi oleh pembuat Faktur tersedia selama 72 jam, setelah itu laporan diterima otomatis. Faktur Void tampil sebagai Dibatalkan.
 
 Komponen form dan dialog mengikuti kartu Faktur dan dialog konfirmasi yang ada. Pemasangan komponen menunggu izin PM untuk menambah slot, mengelola state perubahan, dan meneruskan payload di `central-kitchen/purchase-order/{pembelian,isian-pembelian}.tsx`. Kedua berkas itu belum diubah.
+
+## 5. Ambil barang
+
+Daftar menggunakan TabelCK dan pola filter Broadcast. Faktur beku di kiri, Status di kolom kedua dan tindakan di kanan. Barang menampilkan dua nama dan membuka daftar lengkap lewat “+N lainnya”. Dialog laporan mengikuti pola popup CK dan memakai kompresi serta GPS CheckPoint. GPS disimpan tanpa penilaian radius. Koreksi Owner/Manager disimpan terpisah dari hasil laporan. Pembatalan manual masih dapat dikoreksi selama Faktur aktif.
+
+Folder berisi komponen layar, menunggu rute dan akses workspace P35.
