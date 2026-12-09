@@ -23,3 +23,13 @@ Hasil akhir revisi di jalur 3: **2.023 SQL lulus** setelah reset bersih, **9 tes
 Suite pada runner laptop mencapai batas global 45 menit. Ringkasan mencatat 13 gagal (2 Chromium 1280, 11 WebKit 360), 13 lulus saat retry, dan 65 belum sempat berjalan. Kegagalan akhir tersebar pada alur CK, terutama detail PO/Faktur dan bilah aksinya. Kasus pemulihan akun BUG-12 tidak tercantum sebagai kegagalan. Pada P4 WebKit, dua percobaan CI masing-masing menghabiskan 68 dan 33 detik sebelum gagal, sedangkan pengulangan lokal lulus dalam 13 detik. CI memulai tiga worker dengan load 1 menit 6,05 dan mencatat peringatan durasi serta penghentian pekerja Edge selama suite. Log tidak cukup untuk memastikan penyebab masing-masing timeout.
 
 Uji terarah pada versi `65583225` di jalur 3, satu worker tanpa retry, mengulang semua 13 kasus gagal pada profil asal. Hasilnya **2/2 Chromium 1280 dan 12/12 WebKit 360**, termasuk satu tes penjaga pemulihan akun. Kegagalan tidak muncul kembali, sehingga perubahan putaran ini hanya mencatat diagnosis. Lingkup suite, timeout, retry, dan isi asersi tetap sama. Hasil CI penuh masih perlu diverifikasi oleh pemantau setelah push.
+
+## CI 48234803570 percobaan 1
+
+Runner memilih laptop karena kedua runner tampak kosong dan antrean kosong. Pemilihan itu memakai status antrean, sedangkan load satu menit saat Playwright mulai sudah 35,57 pada 8 CPU dan Playwright memilih dua worker. Suite kembali mencapai batas 45 menit, dengan 3 kegagalan akhir di Chromium 1280, 6 lulus saat retry, dan 532 tes belum berjalan. Tiga kasus akhir (P4 Pembelian, P7k Kategori, P8c Konversi Faktur) masing-masing lulus tiga kali tanpa retry di Chromium 1280 jalur 3. Alur P15a dan penjaga BUG-12 juga masing-masing lulus dua kali di Chromium 360.
+
+Untuk hasil flaky kartu Data Karyawan, eksperimen lokal menahan respons daftar secara terpisah. Setelah daftar siap, posisi tabel berubah dari 477,5625 ke 473,5625 px, sama dengan CI. Posisi dan tinggi kartu tetap identik. Tes kini menunggu daftar siap sebelum mengambil ukuran, dengan respons kartu tetap ditahan untuk diuji. Toleransi 1 px dan asersi yang lain tetap sama.
+
+Suite lengkap menunggu CI ulang oleh pemantau. Batas CI tetap 45 menit. Data ini mengarahkan pemeriksaan ke kondisi runner ketika suite dimulai, sementara penyebab spesifik tiga kegagalan akhir CK belum bisa dipastikan.
+
+Penantian kesiapan daftar lulus pada kedua keadaan kartu di tiga profil (**6/6**). Typecheck, lint, unit, dan build lulus.
