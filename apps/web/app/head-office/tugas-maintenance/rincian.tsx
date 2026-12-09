@@ -1,0 +1,62 @@
+"use client";
+
+import { useState } from "react";
+import { Card } from "../../gaya/b/_ui/card";
+import { Textarea } from "../../gaya/b/_ui/textarea";
+import { PesanInduk, KembaliInduk } from "../../central-kitchen/_bersama/induk";
+import { kartuIsian, latarIsian } from "../../central-kitchen/_bersama/kartu-catatan";
+import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
+import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
+import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
+import { RiwayatStatus } from "../../central-kitchen/_bersama/status";
+import { detailMaintenance, ubahMaintenance, unggahFotoMaintenance, type Laporan } from "../maintenance/data";
+import { FotoLaporan, PilihFotoMaintenance } from "../maintenance/tampilan";
+import { IsiDetail } from "../maintenance/detail";
+
+export function RincianTugas({ id, kembali, simpan }: { id: string; kembali: () => void; simpan: (teks: string) => void }) {
+  const [ambil] = useState(() => () => detailMaintenance(id));
+  const detail = useMuatDaftar(ambil);
+  return <div className="flex min-w-0 flex-1 flex-col gap-4">
+    <KembaliInduk judul="Tugas maintenance" kembali={kembali} />
+    {detail.galat && <GalatMuat galat={detail.galat} coba={detail.muat} />}
+    {detail.data && <Tugas r={detail.data} simpan={simpan} />}
+  </div>;
+}
+
+function Tugas({ r, simpan }: { r: Laporan; simpan: (teks: string) => void }) {
+  const [catatan, setCatatan] = useState(r.catatan_pengerjaan ?? "");
+  const [files, setFiles] = useState<File[]>([]);
+  const [sibuk, setSibuk] = useState(false);
+  const [galat, setGalat] = useState("");
+  const foto = r.foto?.filter((f) => f.jenis === "pengerjaan") ?? [];
+  const edit = ["Belum dikerjakan", "Ditangani", "Belum sesuai", "Belum selesai"].includes(r.status);
+  async function simpanTugas(aksi: "draf" | "selesai") {
+    if (sibuk) return;
+    setSibuk(true); setGalat("");
+    try {
+      await ubahMaintenance({ id: r.id, revisi: r.revisi, aksi, catatan, foto: await unggahFotoMaintenance(files) });
+      simpan(aksi === "draf" ? "Draf pengerjaan tersimpan." : "Pengerjaan selesai dan menunggu verifikasi.");
+    } catch (error) { setGalat(error instanceof Error ? error.message : "Pengerjaan belum disimpan."); }
+    finally { setSibuk(false); }
+  }
+  return <>
+    {r.status === "Belum sesuai" && <PesanInduk gagal>Belum sesuai · {r.alasan_verifikasi}</PesanInduk>}
+    <IsiDetail r={r} />
+    <Card className={kartuIsian}>
+      <FotoLaporan judul="Foto hasil pengerjaan" foto={foto} />
+      {edit && <PilihFotoMaintenance files={files} ubah={setFiles} maks={3 - foto.length} disabled={sibuk} />}
+    </Card>
+    <Card className={kartuIsian}>
+      {edit ? <label className="grid gap-2">Catatan pengerjaan
+        <Textarea className={latarIsian} value={catatan} onChange={(e) => setCatatan(e.target.value)} maxLength={1000}
+          required disabled={sibuk} />
+      </label> : <div><h2 className="font-semibold">Catatan pengerjaan</h2><p className="break-words">{r.catatan_pengerjaan ?? "—"}</p></div>}
+    </Card>
+    {!!r.riwayat?.length && <Card className={kartuIsian}><RiwayatStatus baris={r.riwayat} /></Card>}
+    {galat && <PesanInduk gagal>{galat}</PesanInduk>}
+    {edit && <BilahAksi label="Aksi pengerjaan"
+      sekunder={[{ aksi: "draf", label: "Simpan draf", disabled: sibuk, jalankan: () => void simpanTugas("draf") }]}
+      utama={<TombolAksi aksi="simpan" utama disabled={sibuk || !catatan.trim() || !(foto.length + files.length)}
+        onClick={() => void simpanTugas("selesai")}>Selesai</TombolAksi>} />}
+  </>;
+}
