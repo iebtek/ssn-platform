@@ -13,6 +13,7 @@ import { PilihTanggal } from "../../central-kitchen/_bersama/pilih-tanggal";
 import { InputAngka } from "../../central-kitchen/_bersama/input-angka";
 import { kartuIsian, latarIsian } from "../../central-kitchen/_bersama/kartu-catatan";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
+import { useBatalUbah } from "../../central-kitchen/_bersama/dialog-konfirmasi";
 import { RiwayatStatus } from "../../central-kitchen/_bersama/status";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { FotoLaporan, StatusLaporan } from "./tampilan";
@@ -45,7 +46,8 @@ export function IsiDetail({ r }: { r: Laporan }) {
   </Card>;
 }
 
-function Validasi({ r, aturan, selesai }: { r: Laporan; aturan: Aturan; selesai: () => void }) {
+function Validasi({ r, aturan, selesai, kembali }: { r: Laporan; aturan: Aturan; selesai: () => void; kembali: () => void }) {
+  const batal = useBatalUbah();
   const [validasi, setValidasi] = useState("Valid");
   const [tingkat, setTingkat] = useState<TingkatMaintenance | "">("");
   const [pelaksana, setPelaksana] = useState<PelaksanaMaintenance | "">("");
@@ -110,8 +112,10 @@ function Validasi({ r, aturan, selesai }: { r: Laporan; aturan: Aturan; selesai:
       </form>
     </Card>
     {galat && <PesanInduk gagal>{galat}</PesanInduk>}
-    <BilahAksi label="Aksi validasi" utama={<TombolAksi aksi="simpan" utama type="submit" form="validasi-maintenance"
+    <BilahAksi label="Aksi validasi" sekunder={[{ aksi: "batal", label: "Batal", disabled: sibuk,
+      jalankan: () => batal.batal(validasi !== "Valid" || !!(tingkat || pelaksana || tanggal || jam || manual || catatan), kembali) }]} utama={<TombolAksi aksi="simpan" utama type="submit" form="validasi-maintenance"
       disabled={sibuk || !valid}>Simpan</TombolAksi>} />
+    {batal.dialog}
   </>;
 }
 
@@ -123,11 +127,11 @@ export function DetailMaintenance({ id, aturan, kembali, selesai, pilih }: {
   const detail = useMuatDaftar(ambil);
   const r = detail.data;
   return <div className="flex min-w-0 flex-1 flex-col gap-4">
-    <KembaliInduk judul="Maintenance" kembali={kembali} />
+    <KembaliInduk judul="Maintenance" href="/head-office/maintenance/" kembali={kembali} />
     {detail.galat && <GalatMuat galat={detail.galat} coba={detail.muat} />}
     {r && <>
       <IsiDetail r={r} />
-      {r.validasi === null && aturan ? <Validasi r={r} aturan={aturan} selesai={selesai} /> : <>
+      {r.validasi === null && aturan ? <Validasi r={r} aturan={aturan} selesai={selesai} kembali={kembali} /> : <>
         <Card className={kartuIsian}>
           <FotoLaporan judul="Foto pengerjaan" foto={(r.foto ?? []).filter((f) => f.jenis === "pengerjaan")} />
           {r.catatan_pengerjaan && <div><h2 className="font-semibold">Catatan pengerjaan</h2><p className="break-words">{r.catatan_pengerjaan}</p></div>}

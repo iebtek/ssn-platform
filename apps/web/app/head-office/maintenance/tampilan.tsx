@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { Status } from "../../central-kitchen/_bersama/status";
@@ -19,15 +19,32 @@ export function StatusLaporan({ status }: { status: StatusMaintenance }) {
   return <Status nilai={status} varian={varian[status]} />;
 }
 
+function PratinjauFoto({ file }: { file: File }) {
+  const [sumber, setSumber] = useState("");
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    let aktif = true;
+    const pratinjau = new Image();
+    pratinjau.src = url;
+    void pratinjau.decode().then(() => { if (aktif) setSumber(url); }, () => {});
+    return () => {
+      aktif = false;
+      URL.revokeObjectURL(url);
+    };
+  }, [file]);
+  // eslint-disable-next-line @next/next/no-img-element
+  return sumber ? <img src={sumber} alt="" className="size-10 shrink-0 rounded-md object-cover" /> : null;
+}
+
 export function PilihFotoMaintenance({ files, ubah, maks, disabled }: {
   files: File[]; ubah: (f: File[]) => void; maks: number; disabled?: boolean;
 }) {
   const [galat, setGalat] = useState("");
   return <div className="space-y-2">
-    {maks > 0 && <label className="block space-y-2">
-      <span className="block font-medium">Tambah foto</span>
+    {maks > 0 && <label className="inline-flex cursor-pointer items-center rounded-md border bg-background px-2 py-1 focus-within:ring-2 focus-within:ring-ring">
+      <span>Tambah foto</span>
       <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={disabled}
-        className="w-full text-sm file:mr-2 file:rounded-md file:border file:bg-background file:px-2 file:py-1"
+        className="sr-only"
         onChange={(e) => {
           const baru = Array.from(e.target.files ?? []);
           e.target.value = "";
@@ -41,6 +58,7 @@ export function PilihFotoMaintenance({ files, ubah, maks, disabled }: {
     </label>}
     {galat && <PesanInduk gagal>{galat}</PesanInduk>}
     {files.map((file, i) => <div key={file.name + i} className="flex items-center gap-2">
+      <PratinjauFoto file={file} />
       <span className="min-w-0 flex-1 truncate text-sm" title={file.name}>{file.name}</span>
       <Button type="button" size="icon-sm" variant="ghost" aria-label={"Lepas foto " + (i + 1)} disabled={disabled}
         onClick={() => ubah(files.filter((_, indeks) => indeks !== i))}><ikonAksi.hapus aria-hidden /></Button>

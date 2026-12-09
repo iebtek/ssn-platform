@@ -85,7 +85,7 @@ function Rincian({ id, kembali }: { id: string; kembali: () => void }) {
   const detail = useMuatDaftar(ambil);
   const r = detail.data;
   return <div className="grid min-w-0 gap-4">
-    <KembaliInduk judul="Lapor kerusakan" kembali={kembali} />
+    <KembaliInduk judul="Lapor kerusakan" href="/outlet/lapor-kerusakan/" kembali={kembali} />
     {detail.galat && <GalatMuat galat={detail.galat} coba={detail.muat} />}
     {r && <Card className={kartuIsian}>
       <div><StatusLaporan status={r.status} /><h1 className="text-2xl font-bold">{r.aset}</h1>

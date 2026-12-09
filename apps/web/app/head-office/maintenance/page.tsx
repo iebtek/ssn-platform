@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { formatNumber } from "@ssn/domain";
+import { formatNumber, formatRupiah } from "@ssn/domain";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { AksiBaris, type TindakanBaris } from "../../central-kitchen/_bersama/aksi-baris";
@@ -28,15 +28,24 @@ export default function Maintenance() {
 
 function LayarMaintenance() {
   const dariLonceng = useSearchParams().get("laporan") ?? "";
+  const [tautanTerakhir, setTautanTerakhir] = useState(dariLonceng);
   const daftar = useMuatDaftar(daftarMaintenance);
   const laporan = daftar.data?.laporan ?? [];
   const [detail, setDetail] = useState(dariLonceng);
+  if (tautanTerakhir !== dariLonceng) {
+    setTautanTerakhir(dariLonceng);
+    if (dariLonceng) setDetail(dariLonceng);
+  }
+  function tutupDetail() {
+    setDetail("");
+    if (dariLonceng) window.history.replaceState(null, "", location.pathname);
+  }
   const [ids, setIds] = useState<string[]>([]);
   const [dialog, setDialog] = useState<Keputusan>();
   const [pesan, setPesan] = useState("");
   const memuat = !daftar.data && daftar.menyegarkan;
   function berhasil(teks: string) {
-    setDialog(undefined); setDetail(""); setIds([]); setPesan(teks); daftar.segarkan();
+    setDialog(undefined); tutupDetail(); setIds([]); setPesan(teks); daftar.segarkan();
   }
   function buka(id: string) { setPesan(""); setDetail(id); }
   function verifikasi(jenis: Keputusan["jenis"], ids: readonly string[], revisi?: number) {
@@ -64,9 +73,14 @@ function LayarMaintenance() {
         { label: perluVerif ? "tepat waktu" : "hari ini", jumlah: baris.length - jumlah, warna: "blue" },
         { label: perluVerif ? "lewat SLA" : "sejak kemarin atau lebih", jumlah, warna: perluVerif ? "destructive" : "warning" },
       ]}>
-      <TabelKartuRingkas judul={judul + " Maintenance"} kolomStatusHP="Status"
-        kolom={["Nomor", "Outlet", "Aset", "Status", "Jatuh tempo"]} rows={baris.map((r) => ({
-          id: r.id, nama: r.nomor, sel: [r.outlet ?? r.outlet_id, r.aset, <StatusLaporan key="status" status={r.status} />, jamMaintenance(r.jatuh_tempo)],
+      <TabelKartuRingkas judul={judul + " Maintenance"} kolomStatusHP="Status" kolomAngka={["Tunjangan"]}
+        kolom={perluVerif ? ["Nomor", "Aset", "Tingkat", "Selesai", "Tunjangan", "Status"]
+          : ["Nomor", "Outlet", "Aset", "Dibuat", "Status"]} rows={baris.map((r) => ({
+          id: r.id, nama: r.nomor, sel: [
+            ...(perluVerif ? [r.aset, r.tingkat ?? "—", jamMaintenance(r.selesai), formatRupiah(r.nominal ?? 0)]
+              : [r.outlet ?? r.outlet_id, r.aset, jamMaintenance(r.dibuat)]),
+            <StatusLaporan key="status" status={r.status} />,
+          ],
           aksi: <div className="flex justify-end gap-2">
             {tindakan(r).map((a) => <AksiKartuRingkas key={a.nama}
               ikon={a.nama === "Sesuai" ? "setujui" : a.nama === "Belum sesuai" ? "batal" : "ubah"}
@@ -77,7 +91,7 @@ function LayarMaintenance() {
   }
   return <>
     {detail ? <DetailMaintenance key={detail} id={detail} aturan={daftar.data?.aturan ?? null}
-      kembali={() => setDetail("")} selesai={() => berhasil("Validasi laporan tersimpan.")}
+      kembali={tutupDetail} selesai={() => berhasil("Validasi laporan tersimpan.")}
       pilih={(jenis, r) => verifikasi(jenis, [r.id], r.revisi)} />
       : <div className="flex min-w-0 flex-1 flex-col gap-4">
         <h1 className="text-2xl font-bold tracking-tight">Maintenance</h1>

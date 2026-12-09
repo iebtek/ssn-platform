@@ -44,7 +44,8 @@ export function selesaiMaintenance(r: FaktaMaintenance) {
 export function lewatSlaMaintenance(r: FaktaMaintenance, sekarang: number) {
   if (!r.jatuh_tempo || statusMaintenance(r) === "Dikecualikan") return false;
   if (selesaiMaintenance(r) && !r.selesai) return false;
-  const akhir = r.selesai && r.verifikasi !== "Belum sesuai" ? Date.parse(r.selesai) : sekarang;
+  const akhir = r.selesai && statusMaintenance(r) !== "Belum sesuai" && statusMaintenance(r) !== "Belum selesai"
+    ? Date.parse(r.selesai) : sekarang;
   return akhir > Date.parse(r.jatuh_tempo);
 }
 

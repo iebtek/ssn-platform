@@ -6,7 +6,8 @@ test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner"))
 
 for (const cara of ["klik", "modifier", "tengah", "tab tujuan"] as const) {
   test("Lonceng menggabungkan hitungan dan menandai pesan pribadi · " + cara, async ({ page, context, browserName }, info) => {
-  test.skip(cara === "modifier" && browserName === "webkit", "Klik modifier WebKit tidak membuka popup di Playwright");
+    test.skip(browserName === "webkit" && (cara === "modifier" || cara === "tengah"),
+      "WebKit headless tidak membuka tab dari klik ini. Navigasi ke href diuji pada kasus tab tujuan.");
     const id = "00000000-0000-4000-8000-000000000135";
     let dibaca: string | null = null;
     await context.route("**/rest/v1/rpc/hrd_team_outlet", (r) => r.fulfill({ json: true }));

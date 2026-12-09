@@ -121,7 +121,8 @@ begin
   end if;
   for jalur in select jsonb_array_elements_text(foto) loop
     if split_part(jalur,'/',1) is distinct from auth.uid()::text or
-      not exists(select from storage.objects o where o.bucket_id='hrd-maintenance' and o.name=jalur) then
+      not exists(select from storage.objects o where o.bucket_id='hrd-maintenance' and o.name=jalur
+        and o.created_at>statement_timestamp()-interval '1 day') then
       raise exception 'Foto tidak tersedia.';
     end if;
     insert into hrd.kerusakan_foto values(jalur,laporan,jenis);
@@ -143,7 +144,9 @@ begin
   select * into k from hrd.karyawan where id=hrd.karyawan_komunikasi();
   if k.id is null then raise exception using errcode='42501',message='AKSES_DITOLAK'; end if;
   perform pg_advisory_xact_lock(36100,hari-date '2000-01-01');
-  select count(*)+1 into urutan from hrd.kerusakan where (dibuat at time zone 'Asia/Jakarta')::date=hari;
+  select coalesce(max(split_part(nomor,'-',3)::integer),0)+1 into urutan from hrd.kerusakan
+    where dibuat >= hari::timestamp at time zone 'Asia/Jakarta'
+      and dibuat < (hari+1)::timestamp at time zone 'Asia/Jakarta';
   kode := 'KR-'||to_char(hari,'MMDD')||'-'||lpad(urutan::text,greatest(2,length(urutan::text)),'0');
   insert into hrd.kerusakan(nomor,outlet_id,pelapor,lokasi,aset,deskripsi)
     values(kode,k.outlet_id,k.id,data->>'lokasi',btrim(data->>'aset'),btrim(data->>'deskripsi')) returning id into hasil;

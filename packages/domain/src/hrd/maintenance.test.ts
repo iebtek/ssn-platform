@@ -25,6 +25,7 @@ test("status alur, koreksi, dan SLA", () => {
     .toEqual(["Perlu validasi", "Belum dikerjakan", "Ditangani", "Perlu verifikasi", "Belum sesuai", "Terverifikasi", "Belum selesai", "Dikecualikan"]);
   expect(lewatSlaMaintenance(selesai, Date.parse("2027-01-01"))).toBe(false);
   expect(lewatSlaMaintenance(siap, Date.parse("2027-01-01"))).toBe(true);
+  expect(lewatSlaMaintenance({ ...selesai, koreksi: "Belum selesai" }, Date.parse("2027-01-01"))).toBe(true);
   expect(tunjanganMaintenance({ ...selesai, verifikasi: "Sesuai" })).toBe(50000);
   expect(tunjanganMaintenance({ ...siap, koreksi: "Selesai" })).toBe(0);
 });

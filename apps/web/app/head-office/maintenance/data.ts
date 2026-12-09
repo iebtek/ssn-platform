@@ -48,13 +48,13 @@ const bucket = "hrd-maintenance";
 
 export async function unggahFotoMaintenance(files: File[]) {
   if (!files.length) return [];
+  const fotoSiap = await Promise.all(files.map(kecilkanFoto));
   const client = db();
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) throw new Error("Masuk kembali untuk mengunggah foto.");
   const jalur: string[] = [];
-  for (const file of files) {
+  for (const foto of fotoSiap) {
     const path = data.user.id + "/" + crypto.randomUUID() + ".jpg";
-    const foto = await kecilkanFoto(file);
     const { error: galat } = await client.storage.from(bucket).upload(path, foto, { contentType: "image/jpeg" });
     if (galat) throw new Error("Foto belum berhasil diunggah. Coba lagi.");
     jalur.push(path);

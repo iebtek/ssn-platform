@@ -97,8 +97,10 @@ for (const peran of ["owner", "manager", "hrd", "finance", "logistik", "inventor
         await page.goto("/head-office/" + jalur + "/");
         await expect(main.getByRole("heading", { name: boleh ? label : "Halaman ini bukan untuk peranmu", exact: true })).toBeVisible();
         if (!boleh) continue;
-        await expect(main.getByText("Segera hadir", { exact: true })).toBeVisible();
-        if (process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL) {
+        const halamanSementara = jalur !== "maintenance" && jalur !== "tugas-maintenance";
+        if (halamanSementara) await expect(main.getByText("Segera hadir", { exact: true })).toBeVisible();
+        else await expect(main.getByRole("table", { name: label, exact: true })).toBeVisible();
+        if (halamanSementara && process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL) {
           await expect(main.getByRole("link", { name: /Buka di aplikasi lama/ }))
             .toHaveAttribute("href", process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL);
         }

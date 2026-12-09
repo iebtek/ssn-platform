@@ -35,11 +35,13 @@ select ok(public.hrd_boleh_baca_foto_maintenance(pg_temp.foto('crew')),'foto ter
 select throws_ok($$select public.hrd_ubah_maintenance('{"aksi":"validasi"}')$$,'42501','AKSES_DITOLAK','Crew tidak memvalidasi');
 select is((public.hrd_pemberitahuan()->>'belum')::int,0,'Crew tidak menerima pesan pengelola');
 select pg_temp.sebagai('beda');
-select is(jsonb_array_length(public.hrd_daftar_maintenance()->'laporan'),0,'Crew outlet lain tidak melihat');
+select ok(not exists(select from jsonb_array_elements(public.hrd_daftar_maintenance()->'laporan') laporan
+  where laporan->>'id'=current_setting('uji.p36.id')),'Crew outlet lain tidak melihat');
 select throws_ok($$select pg_temp.detail()$$,'42501','AKSES_DITOLAK','detail outlet lain ditolak');
 select ok(not public.hrd_boleh_baca_foto_maintenance(pg_temp.foto('crew')),'foto outlet lain ditolak');
 select pg_temp.sebagai('logistik');
-select is(jsonb_array_length(public.hrd_daftar_maintenance()->'laporan'),0,'belum valid tidak terlihat oleh Logistik');
+select ok(not exists(select from jsonb_array_elements(public.hrd_daftar_maintenance()->'laporan') laporan
+  where laporan->>'id'=current_setting('uji.p36.id')),'belum valid tidak terlihat oleh Logistik');
 select throws_ok($$select public.hrd_verifikasi_maintenance('{}')$$,'42501','AKSES_DITOLAK','Logistik bukan verifier');
 select pg_temp.sebagai('hrd');
 select throws_ok($$select public.hrd_daftar_maintenance()$$,'42501','AKSES_DITOLAK','HRD tidak membuka Maintenance');
@@ -70,8 +72,22 @@ select ok(exists(select from jsonb_array_elements(public.hrd_pemberitahuan()->'p
 select is(pg_temp.detail()->>'alasan_verifikasi','Periksa kembali','pelaksana melihat alasan');
 select lives_ok($$select pg_temp.ubah('{"aksi":"selesai","catatan":"Diperbaiki kembali"}')$$,'hasil kirim ulang');
 select pg_temp.sebagai('manager');
-select lives_ok($$select pg_temp.verif('Sesuai')$$,'manager menerima');
+select throws_ok($$select public.hrd_verifikasi_maintenance(jsonb_build_object(
+  'verifikasi','Sesuai','ids',array[current_setting('uji.p36.id'),'00000000-0000-4000-8000-000000000369']))$$,
+ 'P0001','Pilihan berisi laporan yang tidak perlu verifikasi.','hasil massal dibatalkan seluruhnya bila satu id tidak memenuhi syarat');
+select is(pg_temp.detail()->>'status','Perlu verifikasi','baris sah tidak ditandai oleh permintaan massal yang gagal');
+reset role;
+insert into hrd.kerusakan(id,nomor,outlet_id,pelapor,lokasi,aset,deskripsi,
+  validasi,tingkat,pelaksana,jatuh_tempo,nominal,mulai,selesai)
+values('00000000-0000-4000-8000-000000000368','KR-9999-08','03','P36-A','Outlet','Aset uji massal',
+  'Laporan kedua','Valid','Ringan','Vendor','2026-02-15T12:00:00Z',10000,now(),now());
+set local role authenticated;
+select lives_ok($$select public.hrd_verifikasi_maintenance(jsonb_build_object(
+  'verifikasi','Sesuai','ids',array[current_setting('uji.p36.id'),'00000000-0000-4000-8000-000000000368']))$$,
+ 'manager menerima dua laporan sekaligus');
 select is(pg_temp.detail()->>'status','Terverifikasi','selesai diverifikasi');
+select is(public.hrd_detail_maintenance('00000000-0000-4000-8000-000000000368')->>'status','Terverifikasi',
+ 'laporan kedua ikut terverifikasi');
 select throws_ok($$select public.hrd_final_maintenance('2026-01-01')$$,'42501','AKSES_DITOLAK','hanya Owner mengunci bulan');
 select pg_temp.sebagai('owner');
 select is(public.hrd_final_maintenance('2026-01-01')->>'tunjangan','0','terlambat tidak menerima tunjangan');

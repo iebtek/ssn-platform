@@ -1,0 +1,31 @@
+# DEV P36 — Maintenance
+
+## Kontrak
+
+- `hrd_lapor_kerusakan({lokasi, aset, deskripsi, foto})` membuat nomor harian WIB `KR-MMDD-NN` dan jam dari server. Outlet berasal dari akun Crew aktif. Foto wajib 1–3.
+- `hrd_daftar_maintenance()` memberi waktu server, daftar, dan konfigurasi tarif sesuai hak. Crew hanya menerima daftar outlet sendiri. Logistik hanya melihat laporan Valid. Owner dan Manager mengelola seluruh laporan. `hrd_detail_maintenance(id)` mengikuti batas yang sama, termasuk akses foto bertanda waktu.
+- `hrd_ubah_maintenance({id, revisi, aksi, ...})` menerima validasi/koreksi dari Owner atau Manager dan draf/selesai dari Logistik. Revisi mengunci perubahan yang sudah basi. Validasi otomatis memakai tarif database. Simpan draf pertama atau langsung Selesai mencatat waktu mulai di server. Penyerahan ulang memakai waktu selesai terbaru.
+- `hrd_verifikasi_maintenance({ids, verifikasi, alasan})` mengunci laporan terurut dan menerapkan keputusan dalam satu transaksi. Satu laporan yang tidak memenuhi syarat membatalkan seluruh aksi. Laporan dikembalikan dengan satu alasan yang sama.
+- `hrd_final_maintenance(bulan)` khusus Owner untuk bulan yang telah lewat, dengan snapshot yang tidak dihitung ulang. M5 belum membaca snapshot. Nilai awal tarif, pokok, dan pembulatan tersimpan di `hrd.param_maintenance`. Layar setelan nominal menyusul.
+- Pemicu pemberitahuan mengirim laporan baru ke Owner/Manager, tugas Valid dan pengembalian Belum sesuai ke Logistik. Tautan lonceng membuka detail berdasarkan ID laporan.
+
+## Tampilan
+
+Form mengikuti kartu isian CK dan catatan putih. Daftar memakai TabelCK, bilah filter, ikon aksi yang terdaftar, dan pagination bersama. Keputusan massal menggunakan centang P35. Kartu memakai KartuRingkasBertab, KartuRingkasHariIni, dan TabelKartuRingkas dengan Status eksplisit di HP. Batas aksi utama mengikuti BilahAksi. Nomor daftar berupa teks biasa dan detail dibuka lewat Aksi, mengikuti aturan daftar CK. Tidak ada antrean offline atau tombol Mulai.
+
+Detail pengerjaan memakai kembali dan dialog Buang perubahan dari pola Ubah CK. Tautan laporan pada lonceng tetap membuka detail saat pengguna sudah berada di halaman tujuan. Tunjangan membedakan jumlah terverifikasi tepat waktu dan terlambat. Nominal tepat waktu yang masih menunggu verifikasi tampil terpisah dengan keterangan belum masuk hitungan.
+
+Butir 0 memakai `kolomStatusHP` pada pemanggil yang membutuhkan kolom Status di posisi kedua. Judul dan urutan laptop tetap dari pemanggil. Lonceng menandai pemberitahuan dibaca di tab tujuan melalui parameter URL dan membersihkannya setelah berhasil. Centang semua selama memuat nonaktif tanpa penjelasan hasil kosong.
+
+## Retensi
+
+- Foto memakai bucket privat `hrd-maintenance`, dikompres dengan pola Stok Terbuang. Setelah 60 hari dari waktu laporan, akses baca berhenti dan pekerja terjadwal menghapus objek melalui Storage API. Metadata laporan dan riwayat tetap tersimpan. Unggahan yang tidak dipakai dibersihkan setelah satu hari.
+- Jadwal berjalan tiap jam pada menit 15 UTC, maksimum 100 objek per giliran. Objek yang gagal dihapus akan muncul lagi pada giliran berikutnya.
+- PM perlu memasang fungsi `maintenance-retensi` tanpa pemeriksaan JWT gateway dan menyediakan konfigurasi cron sesuai pola `dokumen-sinkron`: vault `maintenance_project_url` dan `maintenance_cron_secret` serta variabel server `MAINTENANCE_CRON_SECRET` dengan nilai yang cocok. Penyesuaian workflow dan pemasangan lingkungan di luar wilayah P36.
+
+## Perlu keputusan Owner
+
+- Jika diperlukan layar pembekuan bulan dan riwayat bulan, masukkan ke brief payroll atau pengaturan berikutnya. P36 menyiapkan RPC dan snapshot saja.
+- Lintas bulan mengikuti PRD 10 Des. Penyelesaian terlambat masuk bulan jatuh tempo sebelum snapshot dikunci, dengan tunjangan Rp0. Implementasi lama mengelompokkan kasus terbawa dengan cara berbeda.
+- Alasan koreksi dan tarif dimasukkan secara manual sesuai PRD. Saat laporan dikoreksi menjadi Selesai tanpa jam pengerjaan, pokok ikut dihitung dan tunjangan Rp0.
+- Retensi mengikuti tanggal laporan. Untuk tugas yang masih terbuka setelah 60 hari, foto tidak lagi dapat dibaca. Jika bukti pengerjaan baru untuk kasus seperti ini perlu disimpan melampaui umur laporan, putuskan aturan retensinya sebelum memperpanjang akses.
