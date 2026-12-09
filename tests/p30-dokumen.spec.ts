@@ -137,7 +137,8 @@ test("P30 · Panduan menunggu akhir bacaan dan menampilkan konfirmasi sekali", a
   const konfirmasi = page.getByRole("button", { name: "Saya paham" });
   await expect(page.getByRole("heading", { name: judul })).toBeVisible();
   await expect(page.getByText("Terbit", { exact: true })).toBeVisible();
-  await expect(page.getByText("Yang berubah", { exact: true })).toBeVisible();
+  const banner = page.getByText("Yang berubah", { exact: true }).locator("..");
+  await expect(banner).toBeVisible();
   await expect(bacaan.getByRole("heading", { name: awal.teks })).toHaveCSS("font-size", "20px");
   const teksIsi = bacaan.getByText("Periksa peralatan.");
   await expect(teksIsi).toHaveCSS("font-size", "16px");
@@ -148,13 +149,19 @@ test("P30 · Panduan menunggu akhir bacaan dan menampilkan konfirmasi sekali", a
   const paragraf = bacaan.getByText(kalimatBiasa, { exact: true });
   await expect(paragraf).toBeVisible();
   await expect(paragraf).toHaveCSS("font-size", "16px");
-  if (viewport?.width === 1280) {
-    await expect(bacaan.locator("..")).toHaveCSS("width", "720px");
-  } else {
-    const areaBaca = page.getByRole("link", { name: "Kembali ke Panduan" }).locator("..");
-    const lebarArea = await areaBaca.evaluate((el) => el.clientWidth);
-    await expect(bacaan.locator("..")).toHaveCSS("width", lebarArea + "px");
-  }
+  const kartu = bacaan.locator("..");
+  const kolom = kartu.locator("..");
+  const areaBaca = kolom.locator("..");
+  await expect.poll(async () => {
+    const [peringatan, isi, wadah, halaman] = await Promise.all(
+      [banner, kartu, kolom, areaBaca].map((el) => el.boundingBox()),
+    );
+    if (!peringatan || !isi || !wadah || !halaman) return false;
+    const lebar = viewport?.width === 1280 ? 720 : halaman.width;
+    return wadah.width === lebar && isi.width === lebar && peringatan.width === lebar &&
+      isi.x === wadah.x && peringatan.x === wadah.x &&
+      Math.abs(2 * wadah.x + wadah.width - 2 * halaman.x - halaman.width) <= 1;
+  }).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()?.width);
   await expect(konfirmasi).toBeDisabled();
   await expect(page.getByText("Gulir sampai akhir untuk konfirmasi")).toBeVisible();
