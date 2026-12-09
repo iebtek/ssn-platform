@@ -1,4 +1,5 @@
-import { db, type Json } from "@ssn/db";
+import { db } from "@ssn/db";
+import type { Json } from "../../../../../packages/db/src/database.types.generated";
 import type { FaktaMaintenance, PelaksanaMaintenance, rekapMaintenance, StatusMaintenance, TarifMaintenance, TingkatMaintenance } from "../../../../../packages/domain/src/hrd/maintenance";
 import { kecilkanFoto } from "../../central-kitchen/stok-terbuang/kompres-foto";
 
