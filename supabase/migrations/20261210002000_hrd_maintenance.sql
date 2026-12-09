@@ -208,6 +208,7 @@ declare
   tingkat text := data->>'tingkat';
   pelaksana text := data->>'pelaksana';
   jatuh timestamptz;
+  bulan_sla date;
   nominal integer;
   catatan text := nullif(btrim(data->>'catatan'),'');
   kini timestamptz := statement_timestamp();
@@ -216,16 +217,30 @@ begin
     (p='logistik' and aksi in ('draf','selesai')),false) then
     raise exception using errcode='42501',message='AKSES_DITOLAK';
   end if;
+  if aksi='validasi' and validasi='Valid' then
+    jatuh := (data->>'jatuh_tempo')::timestamptz;
+    if jatuh is not null and isfinite(jatuh) then
+      bulan_sla := date_trunc('month',jatuh at time zone 'Asia/Jakarta')::date;
+      -- Validasi menambah anggota bulan. Ambil kunci bulan sebelum kunci baris, sama seperti Final.
+      perform pg_advisory_xact_lock(36200,bulan_sla-date '2000-01-01');
+    end if;
+  end if;
   select * into r from hrd.kerusakan k where k.id=(data->>'id')::uuid for update;
   if r.id is null or r.revisi is distinct from (data->>'revisi')::integer then
     raise exception 'Laporan sudah berubah. Muat ulang.';
   end if;
   if length(catatan)>1000 then raise exception 'Catatan maksimal 1.000 karakter.'; end if;
+  if aksi='koreksi' then
+    -- Final juga mengunci baris ini sebelum menyimpan snapshot.
+    bulan_sla := date_trunc('month',r.jatuh_tempo at time zone 'Asia/Jakarta')::date;
+  end if;
+  if exists(select from hrd.maintenance_bulan b where b.bulan=bulan_sla) then
+    raise exception 'Bulan % sudah dikunci.', to_char(bulan_sla,'YYYY-MM');
+  end if;
   if aksi='validasi' then
     if hrd.status_maintenance(r)<>'Perlu validasi' or
       not coalesce(validasi in ('Valid','Tidak valid','Dobel'),false) then raise exception 'Validasi tidak tersedia.'; end if;
     if validasi='Valid' then
-      jatuh := (data->>'jatuh_tempo')::timestamptz;
       if not coalesce(tingkat in ('Ringan','Sedang','Berat','Di luar kategori'),false)
         or not coalesce(pelaksana in ('Sendiri','Vendor'),false) or jatuh is null or not isfinite(jatuh) then
         raise exception 'Isi tingkat, pelaksana, dan jatuh tempo.';
@@ -282,6 +297,7 @@ declare
   p public.peran := public.peran_saya();
   ids uuid[];
   diproses integer;
+  bulan_final date;
   pilihan text := data->>'verifikasi';
   alasan text := nullif(btrim(data->>'alasan'),'');
 begin
@@ -293,6 +309,10 @@ begin
   select array_agg(distinct nilai::uuid) into ids from jsonb_array_elements_text(data->'ids') nilai;
   if coalesce(cardinality(ids),0)=0 then raise exception 'Pilih laporan.'; end if;
   perform 1 from hrd.kerusakan where id=any(ids) order by id for update;
+  select b.bulan into bulan_final from hrd.kerusakan r join hrd.maintenance_bulan b
+    on b.bulan=date_trunc('month',r.jatuh_tempo at time zone 'Asia/Jakarta')::date
+    where r.id=any(ids) order by b.bulan limit 1;
+  if found then raise exception 'Bulan % sudah dikunci.', to_char(bulan_final,'YYYY-MM'); end if;
   with ubah as (
     update hrd.kerusakan r set verifikasi=pilihan,alasan_verifikasi=alasan,diverifikasi=statement_timestamp(),
       revisi=revisi+1 where r.id=any(ids) and hrd.status_maintenance(r)='Perlu verifikasi'

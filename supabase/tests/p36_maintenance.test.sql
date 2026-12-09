@@ -101,10 +101,36 @@ select lives_ok($$select pg_temp.ubah('{"aksi":"selesai","catatan":"Hasil kerja 
 select is(pg_temp.detail()->>'status','Perlu verifikasi','hasil baru harus diverifikasi kembali');
 select pg_temp.sebagai('owner');
 select lives_ok($$select pg_temp.verif('Sesuai')$$,'Owner menerima hasil baru');
-select is(public.hrd_final_maintenance('2026-01-01')->>'tunjangan','0','terlambat tidak menerima tunjangan');
-select is(public.hrd_final_maintenance('2026-01-01')->>'pokok','150000','terlambat tetap dihitung selesai untuk pokok');
 select lives_ok($$select pg_temp.ubah('{"aksi":"koreksi","koreksi":"Dikecualikan","catatan":"Koreksi contoh"}')$$,'koreksi audit');
 select is(pg_temp.detail()->>'status','Dikecualikan','koreksi didahulukan');
+select lives_ok($$select pg_temp.ubah('{"aksi":"koreksi","koreksi":"Selesai","catatan":"Pulihkan hasil yang sudah diperiksa"}')$$,
+ 'koreksi sebelum Final masuk hitungan');
+select is(public.hrd_final_maintenance('2026-01-01')->>'tunjangan','0','terlambat tidak menerima tunjangan');
+select is(public.hrd_final_maintenance('2026-01-01')->>'pokok','150000','terlambat tetap dihitung selesai untuk pokok');
+select throws_ok($$select pg_temp.ubah('{"aksi":"koreksi","koreksi":"Dikecualikan","catatan":"Koreksi setelah Final"}')$$,
+ 'P0001','Bulan 2026-01 sudah dikunci.','koreksi setelah Final ditolak');
+select is(pg_temp.detail()->>'status','Selesai','penolakan koreksi mempertahankan laporan');
 select is(public.hrd_final_maintenance('2026-01-01')->>'selesai','1','snapshot final tidak dihitung ulang');
+
+reset role;
+insert into hrd.kerusakan(id,nomor,outlet_id,pelapor,lokasi,aset,deskripsi)
+values('00000000-0000-4000-8000-000000000367','KR-9999-07','03','P36-A','Outlet','Aset uji bulan Final','Uji terakhir');
+insert into storage.objects(bucket_id,name) values('hrd-maintenance',pg_temp.uid('logistik')||'/00000000-0000-4000-8000-000000000002.jpg');
+set local role authenticated;
+select set_config('uji.p36.id','00000000-0000-4000-8000-000000000367',true);
+select pg_temp.sebagai('manager');
+select throws_ok($$select pg_temp.ubah('{"aksi":"validasi","validasi":"Valid","tingkat":"Ringan","pelaksana":"Vendor","jatuh_tempo":"2025-12-31T18:30:00Z"}')$$,
+ 'P0001','Bulan 2026-01 sudah dikunci.','validasi memakai bulan WIB untuk menolak bulan Final');
+select is(pg_temp.detail()->>'status','Perlu validasi','penolakan validasi mempertahankan laporan');
+select lives_ok($$select pg_temp.ubah('{"aksi":"validasi","validasi":"Valid","tingkat":"Ringan","pelaksana":"Vendor","jatuh_tempo":"2026-02-28T18:30:00Z"}')$$,
+ 'validasi masih boleh untuk bulan yang belum Final');
+select pg_temp.sebagai('owner');
+select is(public.hrd_final_maintenance('2026-03-01')->>'selesai','0','bulan dikunci sebelum hasil terlambat diserahkan');
+select pg_temp.sebagai('logistik');
+select lives_ok($$select pg_temp.ubah(jsonb_build_object('aksi','selesai','catatan','Hasil untuk bulan terkunci',
+ 'foto',array[pg_temp.uid('logistik')||'/00000000-0000-4000-8000-000000000002.jpg']))$$,'Logistik tetap dapat menyerahkan hasil kerja');
+select pg_temp.sebagai('manager');
+select throws_ok($$select pg_temp.verif('Sesuai')$$,'P0001','Bulan 2026-03 sudah dikunci.','verifikasi setelah Final ditolak');
+select is(pg_temp.detail()->>'status','Perlu verifikasi','penolakan verifikasi mempertahankan laporan');
 select * from finish();
 rollback;
