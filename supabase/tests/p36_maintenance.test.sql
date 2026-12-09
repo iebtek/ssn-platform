@@ -33,6 +33,7 @@ select matches(pg_temp.detail()->>'nomor','^KR-[0-9]{4}-[0-9]{2,}$','pola nomor'
 select is(pg_temp.detail()->>'status','Perlu validasi','status baru');
 select ok(public.hrd_boleh_baca_foto_maintenance(pg_temp.foto('crew')),'foto tersedia bagi outlet pelapor');
 select throws_ok($$select public.hrd_ubah_maintenance('{"aksi":"validasi"}')$$,'42501','AKSES_DITOLAK','Crew tidak memvalidasi');
+select is((public.hrd_pemberitahuan()->>'belum')::int,0,'Crew tidak menerima pesan pengelola');
 select pg_temp.sebagai('beda');
 select is(jsonb_array_length(public.hrd_daftar_maintenance()->'laporan'),0,'Crew outlet lain tidak melihat');
 select throws_ok($$select pg_temp.detail()$$,'42501','AKSES_DITOLAK','detail outlet lain ditolak');
@@ -43,6 +44,7 @@ select throws_ok($$select public.hrd_verifikasi_maintenance('{}')$$,'42501','AKS
 select pg_temp.sebagai('hrd');
 select throws_ok($$select public.hrd_daftar_maintenance()$$,'42501','AKSES_DITOLAK','HRD tidak membuka Maintenance');
 select pg_temp.sebagai('manager');
+select is(public.hrd_pemberitahuan()#>>'{pesan,0,judul}','Laporan kerusakan baru','Manager diberi tahu laporan baru');
 select throws_ok($$select pg_temp.ubah('{"aksi":"validasi","validasi":"Valid","tingkat":"Berat","pelaksana":"Vendor","jatuh_tempo":"2026-01-31T12:00:00Z","nominal_manual":1}')$$,
  'P0001','Nominal manual memerlukan catatan validasi.','manual harus beralasan');
 select lives_ok($$select pg_temp.ubah('{"aksi":"validasi","validasi":"Valid","tingkat":"Berat","pelaksana":"Vendor","jatuh_tempo":"2026-01-31T12:00:00Z"}')$$,
@@ -51,6 +53,7 @@ select is(pg_temp.detail()->>'nominal','50000','tarif server');
 select is(pg_temp.detail()->>'status','Belum dikerjakan','tugas diteruskan');
 select throws_ok($$select pg_temp.verif('Sesuai')$$,'P0001','Pilihan berisi laporan yang tidak perlu verifikasi.','tidak dapat verifikasi terlalu awal');
 select pg_temp.sebagai('logistik');
+select is(public.hrd_pemberitahuan()#>>'{pesan,0,judul}','Tugas maintenance baru','Logistik diberi tahu tugas baru');
 select lives_ok($$select pg_temp.ubah(jsonb_build_object('aksi','draf','catatan','Draf contoh','foto',array[pg_temp.foto('logistik')]))$$,'simpan draf');
 select is(pg_temp.detail()->>'status','Ditangani','draf mengubah status');
 select ok(pg_temp.detail()->>'mulai' is not null,'jam mulai dicatat server');
@@ -58,9 +61,12 @@ select throws_ok($$select pg_temp.ubah('{"aksi":"selesai"}')$$,'P0001','Isi cata
 select lives_ok($$select pg_temp.ubah('{"aksi":"selesai","catatan":"Perbaikan contoh"}')$$,'logistik selesai');
 select is(pg_temp.detail()->>'status','Perlu verifikasi','hasil menunggu keputusan');
 select pg_temp.sebagai('owner');
+select is(public.hrd_pemberitahuan()#>>'{pesan,0,judul}','Laporan kerusakan baru','Owner diberi tahu laporan baru');
 select throws_ok($$select pg_temp.verif('Belum sesuai')$$,'P0001','Periksa keputusan dan alasan verifikasi.','pengembalian perlu alasan');
 select lives_ok($$select pg_temp.verif('Belum sesuai','Periksa kembali')$$,'owner mengembalikan');
 select pg_temp.sebagai('logistik');
+select ok(exists(select from jsonb_array_elements(public.hrd_pemberitahuan()->'pesan') pesan
+  where pesan->>'judul'='Hasil maintenance belum sesuai'), 'Logistik diberi tahu tugas dikembalikan');
 select is(pg_temp.detail()->>'alasan_verifikasi','Periksa kembali','pelaksana melihat alasan');
 select lives_ok($$select pg_temp.ubah('{"aksi":"selesai","catatan":"Diperbaiki kembali"}')$$,'hasil kirim ulang');
 select pg_temp.sebagai('manager');
