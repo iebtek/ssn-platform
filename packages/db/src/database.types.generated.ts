@@ -495,6 +495,9 @@ isOneToOne: false
 "hrd_atur_dokumen":
 { Args: { "data": Json }; Returns: undefined
                            },
+"hrd_baca_pemberitahuan":
+{ Args: { "id": string }; Returns: undefined
+                           },
 "hrd_broadcast_sasaran":
 { Args: { "data": Json }; Returns: Json
                            },
@@ -512,6 +515,9 @@ isOneToOne: false
                            },
 "hrd_panduan":
 { Args: { "data": Json }; Returns: Json
+                           },
+"hrd_pemberitahuan":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "hrd_pengingat_onboarding":
 { Args: { "data": Json }; Returns: Json
