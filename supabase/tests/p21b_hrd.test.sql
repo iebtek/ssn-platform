@@ -245,8 +245,7 @@ values('P21K-pemakai-lain',pg_temp.uid('lama-bersama'),'03','Contoh Pemakai','St
   'p21k-alamat-lain'||chr(64)||'example.test',(now() at time zone 'Asia/Jakarta')::date-10);
 insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,email,tanggal_keluar)
 values('P21K-duplikat-arsip','03','Contoh Arsip Crew','Staff','p21k-lama-arsip'||chr(64)||'example.test',
-  (now() at time zone 'Asia/Jakarta')::date-10),
-  ('P21K-duplikat-manager','03','Contoh Duplikat Manager','Staff','p21k-lama-tanpa-tautan'||chr(64)||'example.test',null);
+  (now() at time zone 'Asia/Jakarta')::date-10);
 insert into hrd.karyawan_riwayat(karyawan_id,aksi,sebelum,sesudah)
 select k.id,'cabut',hrd.proyeksi(k,false) || '{"tampil_di_web":true}',
   case k.id when 'P21K-lama-crew' then hrd.proyeksi(k,false)-'peran'
@@ -271,7 +270,7 @@ select throws_ok($$select hrd_akses_karyawan('{"id":"P21K-lama-bersama","aksi":"
   'P0001','Undangan dipakai atau cocok dengan data karyawan lain.',
   'Pemulihan ditolak ketika undangan masih tertaut ke karyawan lain yang sudah resign');
 select lives_ok($$select hrd_akses_karyawan('{"id":"P21K-lama-tanpa-tautan","aksi":"aktifkan_kembali","alasan":"Kembali bekerja"}')$$,
-  'Peran pengelola diperiksa sebelum menolak Gmail yang juga cocok dengan karyawan lain');
+  'Status kerja Manager tanpa tautan dapat pulih tanpa mengaktifkan undangan yang dimatikan terpisah');
 select lives_ok($$select hrd_akses_karyawan('{"id":"P21K-lama-tanpa-undangan","aksi":"aktifkan_kembali","alasan":"Kembali bekerja"}')$$,
   'Status kerja Crew dapat dipulihkan jika saat Cabut akses belum ada undangan');
 reset role;

@@ -190,3 +190,52 @@ test("P21b · HRD membandingkan Gmail dan membuka KTP pengajuan", async ({ brows
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
   } finally { await context.close(); }
 });
+
+test("BUG-12 · Aktifkan kembali memulihkan label akun Manager lama", async ({ browser }, info) => {
+  const kode = randomUUID().slice(0, 8);
+  const id = "BUG12-" + kode;
+  const nama = "Karyawan Contoh " + kode;
+  const akun = "qa-bug12-manager-" + kode;
+  const kontak = alamatUji(akun);
+  const owner = await sesiUji("qa-bug12-owner-" + kode, "owner", true);
+  await sesiUji(akun, "manager", true);
+  // Simulasikan Cabut lama pada akun tertaut sebelum riwayat menyimpan peran.
+  sql(`update public.undangan set aktif=false where alamat='${kontak}';
+    insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tanggal_keluar,jenis_resign,tampil_di_web,email)
+    select '${id}',id,'03','${nama}','Staff',(now() at time zone 'Asia/Jakarta')::date-1,'baik-baik',false,email
+    from auth.users where email='${kontak}';
+    insert into hrd.karyawan_riwayat(karyawan_id,aksi,sesudah,pelaku)
+    values('${id}','Aktifkan kembali','{"alasan":"Catatan pemulihan lama"}',md5('${alamatUji("qa-bug12-owner-" + kode)}')::uuid),
+      ('${id}','cabut','{"tampil_di_web":false}',null);`);
+  const context = await browser.newContext({ ...info.project.use, storageState: storageUji(owner) });
+  try {
+    const page = await context.newPage();
+    await page.goto(daftar);
+    await page.getByRole("textbox", { name: "Cari nama atau ID" }).fill(nama);
+    await tombol(page, "Lihat detail " + nama).click();
+    const akses = page.locator('[data-slot="card"]').filter({ has: page.getByRole("heading", { name: "Akun & akses" }) });
+    await expect(akses.getByText("Nonaktif", { exact: true })).toBeVisible();
+    await tombol(page.locator("[data-bilah-aksi]"), "Aktifkan kembali").click();
+    const dialog = page.getByRole("dialog", { name: "Aktifkan kembali · " + nama });
+    await dialog.getByLabel("Alasan aktifkan kembali", { exact: false }).fill("Kembali bekerja");
+    await tombol(dialog, "Aktifkan kembali").click();
+    await expect(akses.getByText("Aktif", { exact: true })).toBeVisible();
+    await expect(akses.getByText("Manager", { exact: true })).toBeVisible();
+    const riwayat = page.getByRole("table", { name: "Riwayat" });
+    const pemulihan = riwayat.getByRole("row").filter({ hasText: "Kembali bekerja" });
+    await expect(pemulihan).toContainText("Aktifkan kembali");
+    await expect(pemulihan).toContainText("Oleh Owner");
+    await expect(pemulihan.locator("time")).toHaveAttribute("datetime", /\d{4}-\d{2}-\d{2}T/);
+    const lama = riwayat.getByRole("row").filter({ hasText: "Catatan pemulihan lama" });
+    await expect(lama).toContainText("Aktifkan kembali");
+    await expect(lama).not.toContainText("Oleh");
+    await expect(akses.getByText("Nonaktif", { exact: true })).toHaveCount(0);
+    if (process.env.BUG12_GAMBAR && page.context().browser()?.browserType().name() === "chromium") {
+      const folder = "docs/modul/hrd/qa-screenshot/bug12";
+      await mkdir(folder, { recursive: true });
+      const lebar = page.viewportSize()!.width;
+      await akses.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await akses.screenshot({ path: `${folder}/akun-aktif-${lebar}.png`, animations: "disabled" });
+    }
+  } finally { await context.close(); }
+});

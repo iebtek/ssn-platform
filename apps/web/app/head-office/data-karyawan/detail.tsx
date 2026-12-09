@@ -51,6 +51,7 @@ function Riwayat({ riwayat }: { riwayat: NonNullable<Karyawan["riwayat"]> }) {
   const halaman = Math.min(page, jumlah);
   const rows = baris.slice((halaman - 1) * 5, halaman * 5).map((r) => {
     const onboarding = ["Centang onboarding", "Batalkan centang onboarding", "Tandai tidak perlu pengganti"].includes(r.aksi);
+    const pelakuPemulihan = r.aksi === "Aktifkan kembali" && r.sesudah?.peran_pelaku;
     const perubahan = Object.keys(r.sesudah ?? {}).filter((k) => k in bidang && r.sebelum && r.sebelum[k] !== r.sesudah?.[k]);
     return {
       id: String(r.id),
@@ -60,9 +61,10 @@ function Riwayat({ riwayat }: { riwayat: NonNullable<Karyawan["riwayat"]> }) {
         <div key="perubahan" className="max-w-72 whitespace-normal wrap-break-word">
           {onboarding && <p>{[typeof r.sesudah?.langkah === "number" ? namaLangkah[r.sesudah.langkah - 1] : undefined,
             r.peran ? namaPeran(r.peran as Karyawan["peran"]) : undefined].filter(Boolean).join(" · ")}</p>}
+          {pelakuPemulihan && <p>Oleh {namaPeran(pelakuPemulihan as Karyawan["peran"])}</p>}
           {r.sesudah?.peran_baru && <p>Peran: {namaPeran(r.sesudah.peran_baru as Karyawan["peran"])}</p>}
           {perubahan.map((k) => <p key={k}>{bidang[k as Kunci]}: {tampilkan(r.sebelum?.[k])} → {tampilkan(r.sesudah?.[k])}</p>)}
-          {!onboarding && !r.sesudah?.peran_baru && !perubahan.length && "—"}
+          {!onboarding && !pelakuPemulihan && !r.sesudah?.peran_baru && !perubahan.length && "—"}
         </div>,
         <p key="catatan" className="max-w-56 whitespace-normal wrap-break-word">{r.sesudah?.alasan || "—"}</p>,
       ],

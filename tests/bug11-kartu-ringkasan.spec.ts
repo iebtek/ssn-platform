@@ -149,6 +149,8 @@ for (const isi of [false, true]) {
         await expect(tab).not.toContainText("0");
       }
       await expect(tabel).toBeVisible();
+      // Daftar memakai RPC sendiri. Ukur perubahan kartu setelah daftar siap.
+      await expect(tabel).not.toHaveAttribute("aria-busy", "true");
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
       async function gambarTab(tahap: string) {
         const folder = browserName === "chromium" && isi ? process.env.BUG11_GAMBAR : undefined;
