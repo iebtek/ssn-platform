@@ -97,6 +97,10 @@ for (const peran of ["owner", "manager", "hrd", "finance", "logistik", "inventor
         await page.goto("/head-office/" + jalur + "/");
         await expect(main.getByRole("heading", { name: boleh ? label : "Halaman ini bukan untuk peranmu", exact: true })).toBeVisible();
         if (!boleh) continue;
+        if (jalur === "kompensasi" || jalur === "verifikasi-pengajuan") {
+          await expect(main.getByRole("table", { name: label, exact: true })).toBeVisible();
+          continue;
+        }
         await expect(main.getByText("Segera hadir", { exact: true })).toBeVisible();
         if (process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL) {
           await expect(main.getByRole("link", { name: /Buka di aplikasi lama/ }))
@@ -123,8 +127,8 @@ for (const jabatan of ["Staff", "SPV", "Wakil SPV"] as const) {
       await page.goto("/outlet/");
       const sidebar = await bukaSidebar(page, "Menu Team Outlet");
       const ruteOutlet = [
-        ["pengajuan-saya", "Pengajuan saya", true], ["perizinan", "Perizinan", true],
-        ["banding", "Banding", true], ["kompensasi", "Kompensasi", bolehKompensasi],
+        ["pengajuan-saya", "Pengajuan saya", true], ["perizinan", "Perizinan baru", true],
+        ["banding", "Banding absensi", true], ["kompensasi", "Kompensasi", bolehKompensasi],
         ["lapor-kerusakan", "Lapor kerusakan", true],
       ] as const;
       for (const [jalur, , boleh] of ruteOutlet) {

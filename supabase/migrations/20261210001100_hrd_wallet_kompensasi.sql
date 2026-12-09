@@ -60,7 +60,7 @@ $$;
 create function public.hrd_m2_wallet_status(data jsonb) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 begin
-  perform hrd.periksa(array['finance']::public.peran[]);
+  perform hrd.periksa(array['owner','manager','finance']::public.peran[]);
   return coalesce((select jsonb_object_agg(a.id,jsonb_build_object('wallet_status',q.status,'wallet_galat',q.galat,
     'akun_wallet',w.nama)) from hrd.pengajuan a join hrd.pengajuan_kompensasi k on k.id=a.id
     left join hrd.wallet_kompensasi q on q.id=a.id left join hrd.wallet_outlet o on o.outlet_id=a.outlet_id

@@ -8,6 +8,7 @@ import { Isian, PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { DaftarM2, DetailPengajuan } from "../../outlet/pengajuan-saya/bersama";
 import { rpcPengajuan, unggahBukti, type Pengajuan } from "../../outlet/pengajuan-saya/data";
+import { useAkses } from "../../masuk/sesi";
 
 type Transfer = { ajuan: Pengajuan; segarkan: () => void };
 
@@ -40,11 +41,13 @@ function DialogTransfer({ pilihan, tutup, selesai }: { pilihan: Transfer; tutup:
 }
 
 function Finance() {
+  const akses = useAkses();
+  const bolehTransfer = akses.status === "aktif" && akses.peran === "finance";
   const [pilihan,setPilihan] = useState<Transfer>();
   const [pesan,setPesan] = useState("");
   return <>
     {pesan && <PesanInduk>{pesan}</PesanInduk>}
-    <DaftarM2 judul="Kompensasi" mode="finance" aksi={(ajuan,segarkan) => ajuan.status === "Disetujui" ?
+    <DaftarM2 judul="Kompensasi" mode="finance" aksi={(ajuan,segarkan) => !bolehTransfer ? [] : ajuan.status === "Disetujui" ?
       [{ nama:"Transfer",ikon:ikonAksi.bayar,jalankan:() => { setPesan(""); setPilihan({ ajuan,segarkan }); } }] :
       ajuan.wallet_status === "gagal" ? [{ nama:"Coba lagi",ikon:ikonAksi.kirim,jalankan:async () => {
         setPesan("");
@@ -56,5 +59,5 @@ function Finance() {
   </>;
 }
 export default function Page() {
-  return <AksesKomunikasi peran={["finance"]}><Finance /></AksesKomunikasi>;
+  return <AksesKomunikasi peran={["owner","manager","finance"]}><Finance /></AksesKomunikasi>;
 }

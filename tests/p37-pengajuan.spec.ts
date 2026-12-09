@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
+import { portJalur } from "../scripts/lokal/port.mjs";
 import { sesiUji, storageUji } from "./local-auth.mjs";
 
 const konteks = { id:"uji-spv", nama:"Penyelia Contoh", outlet_id:"01", jabatan:"SPV", hari_ini:"2026-12-10",
@@ -13,6 +16,27 @@ const ajuan = { id:"uji-ajuan", nomor:"IZ-20261210-001", jenis:"izin", rincian:"
 
 const rpc = (page: Page, nama: string, hasil: unknown) =>
   page.route("**/rest/v1/rpc/" + nama, (r) => r.fulfill({ json: hasil }));
+
+async function akunP37(peran: "crew" | "finance", jabatan: "Staff" | "SPV" = "Staff") {
+  const jalur = portJalur();
+  if (!jalur.id || process.env.NEXT_PUBLIC_SUPABASE_URL !== "http://127.0.0.1:" + jalur.api) {
+    throw new Error("Fixture P37 hanya memakai Supabase lokal.");
+  }
+  const kode = randomUUID();
+  const sesi = await sesiUji("qa-p37-" + kode,"inventory",true);
+  const id = String(sesi.user.id);
+  if (!/^[a-f\d-]{36}$/.test(id)) throw new Error("Akun uji P37 tidak valid.");
+  execFileSync("docker", ["exec","-i","supabase_db_" + jalur.id,"psql","-Xq","-v","ON_ERROR_STOP=1","-U","postgres"], {
+    input: `begin;
+      update public.undangan u set peran='${peran}' from public.profil p where p.id='${id}' and p.undangan_id=u.id;
+      ${peran === "crew" ? `insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web,akun_id)
+        values ('P37-${kode}','01','Karyawan Contoh','${jabatan}',true,'${id}');` : ""}
+      commit;`,
+    stdio: ["pipe","pipe","pipe"],
+  });
+  return storageUji(sesi);
+}
+
 async function foto(page: Page,nama: string) {
   const folder = process.env.P37_BUKTI;
   if (!folder || page.context().browser()?.browserType().name() !== "chromium") return;
@@ -21,12 +45,11 @@ async function foto(page: Page,nama: string) {
 }
 
 test("P37 Crew mengirim izin dan membuka Banding serta Kompensasi", async ({ browser }, info) => {
-  const sesi = await sesiUji("qa-p37-crew", "manager", true);
-  const browserKonteks = await browser.newContext({ ...info.project.use,storageState:storageUji(sesi) });
+  const browserKonteks = await browser.newContext({ ...info.project.use,storageState:await akunP37("crew","SPV") });
   try {
     const page = await browserKonteks.newPage();
-    await rpc(page,"peran_saya","crew");
-    await rpc(page,"hrd_team_outlet",true);
+    await rpc(page,"hrd_pengumuman",[]);
+    await rpc(page,"hrd_pemberitahuan",{ belum:0,pesan:[] });
     await rpc(page,"hrd_m2_konteks",konteks);
     await rpc(page,"hrd_m2_daftar",[ajuan]);
     await page.route("**/rest/v1/rpc/hrd_m2_ajukan", (r) => {
@@ -41,6 +64,11 @@ test("P37 Crew mengirim izin dan membuka Banding serta Kompensasi", async ({ bro
     await expect(daftar.getByRole("columnheader").nth(1)).toHaveText("Status");
     await expect(page.getByRole("navigation",{ name:"Pagination tabel" })).toHaveCount(0);
     await foto(page,"pengajuan-saya");
+    await page.getByRole("button",{ name:"Lihat " + ajuan.nomor }).click();
+    const detail = page.getByRole("dialog",{ name:"Pengajuan saya" });
+    await expect(detail.getByText("Keterangan uji")).toBeVisible();
+    await foto(page,"rincian-pengajuan");
+    await page.keyboard.press("Escape");
     await page.getByRole("button",{ name:"Buat pengajuan" }).click();
     const buat = page.getByRole("menuitem",{ name:"Perizinan" });
     await expect(buat).toBeVisible();
@@ -66,7 +94,7 @@ test("P37 Crew mengirim izin dan membuka Banding serta Kompensasi", async ({ bro
   } finally { await browserKonteks.close(); }
 });
 
-test("P37 HRD wajib isi catatan penolakan dan Finance wajib menyiapkan bukti", async ({ browser }, info) => {
+test("P37 HRD wajib isi catatan penolakan", async ({ browser }, info) => {
   const sesi = await sesiUji("qa-p37-hrd", "hrd", true);
   const browserKonteks = await browser.newContext({ ...info.project.use, storageState: storageUji(sesi) });
   try {
@@ -96,11 +124,19 @@ test("P37 HRD wajib isi catatan penolakan dan Finance wajib menyiapkan bukti", a
     await dialog.getByRole("button",{ name:"Tolak",exact:true }).click();
     await expect(page.getByText("Pengajuan ditolak.",{ exact:true })).toBeVisible();
     await expect(page.getByText("Ditolak",{ exact:true })).toBeVisible();
+  } finally { await browserKonteks.close(); }
+});
 
-    await rpc(page,"peran_saya","finance");
+test("P37 Finance wajib menyiapkan bukti transfer", async ({ browser },info) => {
+  const browserKonteks = await browser.newContext({ ...info.project.use,storageState:await akunP37("finance") });
+  try {
+    const page = await browserKonteks.newPage();
     const kp = { ...ajuan,nomor:"KP-20261210-001",jenis:"kompensasi",rincian:"tidak_hadir",sebab:null,info:null,
       status:"Disetujui",nominal:40000,nama_penerima:"Penyelia Contoh",nama_absen:"Karyawan Contoh" };
-    await rpc(page,"hrd_m2_daftar",[kp]);
+    await page.route("**/rest/v1/rpc/hrd_m2_daftar", (r) => {
+      expect(r.request().postDataJSON().data).toEqual({ lingkup:"finance" });
+      return r.fulfill({ json:[kp] });
+    });
     await rpc(page,"hrd_m2_wallet_status",{ [kp.id]:{ akun_wallet:"Wallet Outlet Contoh" } });
     await page.goto("/head-office/kompensasi/");
     await expect(page.getByRole("table",{ name:"Kompensasi" })).toBeVisible();
@@ -112,6 +148,58 @@ test("P37 HRD wajib isi catatan penolakan dan Finance wajib menyiapkan bukti", a
     await expect(transfer.getByText("Wallet · Wallet Outlet Contoh",{ exact:true })).toBeVisible();
     await foto(page,"transfer");
   } finally { await browserKonteks.close(); }
+});
+
+test("P37 Crew ditolak dari Head Office dan membaca hasil pengajuan lewat lonceng resmi", async ({ browser },info) => {
+  const crew = await browser.newContext({ ...info.project.use,storageState:await akunP37("crew") });
+  const hrd = await browser.newContext({ ...info.project.use,
+    storageState:storageUji(await sesiUji("qa-p37-notifikasi-hrd","hrd",true)) });
+  try {
+    const page = await crew.newPage();
+    await rpc(page,"hrd_pengumuman",[]);
+    for (const path of ["/head-office/","/head-office/verifikasi-pengajuan/","/head-office/kompensasi/","/outlet/kompensasi/"]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading",{ name:"Halaman ini bukan untuk peranmu" })).toBeVisible();
+    }
+    await page.goto("/outlet/perizinan/");
+    await page.getByLabel("Keterangan").fill("Keterangan fiktif untuk uji lonceng");
+    await page.getByRole("button",{ name:"Kirim pengajuan" }).click();
+    const pesanKirim = page.getByText(/Pengajuan terkirim · IZ-/);
+    await expect(pesanKirim).toBeVisible();
+    const nomor = (await pesanKirim.textContent())?.match(/IZ-\d{8}-\d{3,}/)?.[0];
+    expect(nomor).toBeTruthy();
+
+    const pemeriksa = await hrd.newPage();
+    await pemeriksa.goto("/head-office/");
+    await pemeriksa.getByRole("button",{ name:/^Pengumuman, \d+ belum dibaca$/ }).click();
+    const panel = pemeriksa.getByRole("dialog",{ name:"Pengumuman" });
+    const kabar = panel.getByRole("link",{ name:new RegExp(nomor!) });
+    await expect(kabar).toHaveAttribute("href","/head-office/verifikasi-pengajuan/");
+    await kabar.click();
+    await expect(pemeriksa.getByRole("table",{ name:"Verifikasi pengajuan" })).toBeVisible();
+    await pemeriksa.getByRole("searchbox",{ name:"Cari nama atau nomor" }).fill(nomor!);
+    await pemeriksa.getByRole("button",{ name:"Aksi " + nomor }).click();
+    await pemeriksa.getByRole("menuitem",{ name:"Tolak" }).click();
+    const tolak = pemeriksa.getByRole("dialog",{ name:"Tolak pengajuan" });
+    await tolak.getByLabel("Catatan penolakan (wajib)").fill("Catatan uji lonceng");
+    await tolak.getByRole("button",{ name:"Tolak",exact:true }).click();
+    await expect(pemeriksa.getByText("Pengajuan ditolak.",{ exact:true })).toBeVisible();
+
+    await page.reload();
+    const lonceng = page.getByRole("button",{ name:/^Pengumuman, \d+ belum dibaca$/ });
+    await lonceng.click();
+    const hasil = page.getByRole("dialog",{ name:"Pengumuman" }).getByRole("link",{ name:new RegExp(nomor! + " ditolak") });
+    await expect(hasil).toHaveAttribute("href","/outlet/pengajuan-saya/");
+    await foto(page,"lonceng-pengajuan");
+    const [dibaca] = await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith("/rpc/hrd_baca_pemberitahuan")),
+      hasil.click(),
+    ]);
+    expect(dibaca.ok()).toBe(true);
+    await expect(page).toHaveURL(/\/outlet\/pengajuan-saya\/$/);
+    await expect(page.getByRole("row").filter({ hasText:nomor! }).getByText("Ditolak",{ exact:true })).toBeVisible();
+    await expect(lonceng).toHaveCount(0);
+  } finally { await Promise.all([crew.close(),hrd.close()]); }
 });
 
 test("P37 Pengaturan Wallet memisahkan pilihan akun outlet dari supplier", async ({ browser }, info) => {

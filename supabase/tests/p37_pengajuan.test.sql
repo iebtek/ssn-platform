@@ -21,7 +21,7 @@ $$;
 insert into public.undangan(alamat,peran)
 select 'p37-'||nama||chr(64)||'example.test',peran::public.peran
 from (values ('owner','owner'),('manager','manager'),('hrd','hrd'),('finance','finance'),
-  ('crew','crew'),('spv','crew'),('wakil','crew'),('lain','crew')) v(nama,peran);
+  ('crew','crew'),('spv','crew'),('wakil','crew'),('lain','crew'),('tersembunyi','crew'),('keluar','crew')) v(nama,peran);
 insert into auth.users(id,email,raw_app_meta_data)
 select md5(split_part(alamat,chr(64),1))::uuid,alamat,'{"provider":"google"}'
 from public.undangan where alamat like 'p37-%';
@@ -29,7 +29,10 @@ insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web
   ('p37-crew',md5('p37-crew')::uuid,'01','Karyawan Uji','Staff',true),
   ('p37-spv',md5('p37-spv')::uuid,'01','Penyelia Uji','SPV',true),
   ('p37-wakil',md5('p37-wakil')::uuid,'01','Wakil Uji','Wakil SPV',true),
+  ('p37-tersembunyi',md5('p37-tersembunyi')::uuid,'01','Penyelia Nonaktif','SPV',false),
+  ('p37-keluar',md5('p37-keluar')::uuid,'01','Wakil Keluar','Wakil SPV',true),
   ('p37-lain',md5('p37-lain')::uuid,'02','Karyawan Outlet Lain','Staff',true);
+update hrd.karyawan set tanggal_keluar=pg_temp.hari()-1 where id='p37-keluar';
 insert into storage.objects(bucket_id,name)
 select 'hrd-bukti-pengajuan',pg_temp.foto('crew') union all
 select 'hrd-bukti-pengajuan',pg_temp.foto('finance','transfer');
@@ -50,6 +53,13 @@ select lives_ok($$select hrd_m2_ajukan(pg_temp.izin((date_trunc('month',pg_temp.
 select is((select count(*) from jsonb_array_elements(hrd_m2_daftar('{}')) a where a->>'info'='Sakit ke-1 bulan ini'),3::bigint,'Nomor sakit dimulai lagi di setiap bulan');
 select ok(hrd_m2_boleh_foto(pg_temp.foto('crew'),false),'Pengaju membaca bukti sendiri');
 select throws_ok($$select hrd_m2_ajukan(pg_temp.kompensasi('p37-wakil'))$$,'P0001','Kompensasi hanya untuk SPV atau Wakil SPV.','Staff tidak bisa ajukan kompensasi');
+select throws_ok($$select hrd_m2_daftar('{"lingkup":"finance"}')$$,'42501','AKSES_DITOLAK','Crew ditolak dari daftar Finance');
+select pg_temp.login('tersembunyi');
+select throws_ok($$select hrd_m2_ajukan(pg_temp.kompensasi('p37-crew'))$$,'42501','AKSES_DITOLAK','SPV nonaktif ditolak meski memanggil RPC langsung');
+select pg_temp.login('keluar');
+select throws_ok($$select hrd_m2_ajukan(pg_temp.kompensasi('p37-crew'))$$,'42501','AKSES_DITOLAK','Wakil SPV yang sudah keluar ditolak dari RPC');
+select pg_temp.login('owner');
+select throws_ok($$select hrd_m2_ajukan(pg_temp.kompensasi('p37-crew'))$$,'42501','AKSES_DITOLAK','Akun Head Office tidak bisa mengajukan kompensasi');
 select pg_temp.login('lain');
 select is(jsonb_array_length(hrd_m2_daftar('{}')),0,'Crew lain tidak bisa membaca pengajuan');
 select ok(not hrd_m2_boleh_foto(pg_temp.foto('crew'),false),'Crew lain tidak bisa menandatangani tautan bukti');
@@ -59,6 +69,8 @@ insert into id_uji select 'kompensasi',(r->>'id')::uuid,r->>'nomor' from jsonb_a
 select pg_temp.login('wakil');
 select throws_ok($$select hrd_m2_ajukan(pg_temp.kompensasi('p37-crew'))$$,'P0001',
   'Kompensasi sudah pernah diajukan ('||(select nomor from id_uji where nama='kompensasi')||').','SPV dan Wakil tidak bisa mengajukan orang dan tanggal sama');
+select lives_ok($$select hrd_m2_ajukan(pg_temp.kompensasi('p37-crew')||jsonb_build_object('tanggal',pg_temp.hari()-1))$$,
+  'Wakil SPV aktif dapat mengajukan untuk tanggal lain');
 select pg_temp.login('finance');
 select is(jsonb_array_length(hrd_m2_daftar('{}')),0,'Finance belum melihat kompensasi tertunda');
 select throws_ok($$select hrd_m2_transfer(jsonb_build_object('id',(select id from id_uji)))$$,'P0001',
@@ -70,6 +82,14 @@ select throws_ok($$select hrd_m2_putuskan(jsonb_build_object('id',(select id fro
 select pg_temp.login('hrd');
 select ok(hrd_m2_boleh_foto(pg_temp.foto('crew'),false),'HRD bisa membuka bukti');
 select lives_ok($$select hrd_m2_putuskan(jsonb_build_object('id',(select id from id_uji),'putusan','Disetujui'))$$,'HRD menyetujui kompensasi');
+select pg_temp.login('owner');
+select is(jsonb_array_length(hrd_m2_daftar('{"lingkup":"finance"}')),1,'Owner membaca daftar Finance yang sudah disetujui');
+select lives_ok($$select hrd_m2_wallet_status('{}')$$,'Owner dapat membaca status Wallet Kompensasi');
+select throws_ok($$select hrd_m2_transfer(jsonb_build_object('id',(select id from id_uji)))$$,'42501','AKSES_DITOLAK',
+  'Hak lihat Owner tidak memberi hak transfer');
+select pg_temp.login('manager');
+select is(jsonb_array_length(hrd_m2_daftar('{"lingkup":"finance"}')),1,'Manager membaca daftar Finance');
+select lives_ok($$select hrd_m2_wallet_status('{}')$$,'Manager dapat membaca status Wallet Kompensasi');
 select pg_temp.login('finance');
 select is(jsonb_array_length(hrd_m2_daftar('{}')),1,'Finance hanya melihat kompensasi yang disetujui');
 select throws_ok($$select hrd_m2_transfer(jsonb_build_object('id',(select id from id_uji)))$$,'P0001','Unggah bukti transfer.','Bukti transfer wajib');
@@ -82,24 +102,20 @@ reset role;
 select ok(not (select public from storage.buckets where id='hrd-bukti-pengajuan'),'Bucket foto privat');
 select ok(not has_table_privilege('authenticated','hrd.pengajuan','SELECT'),'Tabel dibaca lewat RPC terotorisasi');
 
-create function pg_temp.cek_pemberitahuan() returns setof text language plpgsql as $$
-begin
-  if to_regclass('hrd.pemberitahuan') is null then
-    return next skip('Fondasi P35 belum terpasang.',3);
-    return;
-  end if;
-  return next ok((select count(*)=3 and count(distinct penerima)=3 from hrd.pemberitahuan
+select ok((select count(*)=3 and count(distinct penerima)=3 from hrd.pemberitahuan
     where teks='Pengajuan '||(select nomor from id_uji where nama='kompensasi')||' menunggu verifikasi.'
     and penerima in (md5('p37-owner')::uuid,md5('p37-manager')::uuid,md5('p37-hrd')::uuid)),
     'Hanya tiga peran pemeriksa menerima pesan baru');
-  return next is((select array_agg(teks order by teks) from hrd.pemberitahuan where penerima=md5('p37-spv')::uuid
+select is((select array_agg(teks order by teks) from hrd.pemberitahuan where penerima=md5('p37-spv')::uuid
     and teks like 'Pengajuan '||(select nomor from id_uji where nama='kompensasi')||' %'),
     array(select 'Pengajuan '||nomor||' '||status||'.' from id_uji cross join unnest(array['disetujui','ditransfer']) status),
     'Pengaju menerima putusan dan transfer');
-  return next ok(not exists(select from hrd.pemberitahuan where penerima in (md5('p37-lain')::uuid,md5('p37-finance')::uuid)),
+select ok(not exists(select from hrd.pemberitahuan where penerima in (md5('p37-lain')::uuid,md5('p37-finance')::uuid)),
     'Crew lain dan Finance tidak mendapat pemberitahuan pengajuan');
-end $$;
-select * from pg_temp.cek_pemberitahuan();
+select is((select count(*) from hrd.pemberitahuan where penerima=md5('p37-owner')::uuid
+  and teks like 'Pengajuan IZ-% menunggu verifikasi.'),4::bigint,'Satu pemberitahuan per pengajuan, termasuk rentang dua hari');
+select ok(not has_function_privilege('authenticated','hrd.m2_kabar_hasil(hrd.pengajuan,text)','EXECUTE'),
+  'Klien tidak bisa membuat kabar pengajuan lewat fungsi internal');
 
 select * from finish();
 rollback;

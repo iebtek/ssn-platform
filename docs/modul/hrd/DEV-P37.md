@@ -10,6 +10,7 @@
 - PRD §3 dan T1 mengizinkan Manager memverifikasi, sedangkan §9 menyebut baca saja. Implementasi mengikuti keputusan T1, membatasi akses foto kesehatan pada peran yang disebut §2.
 - Nominal awal Rp40.000 mengikuti nilai cadangan sistem lama. Nilai Sheet saat peralihan belum diimpor. Tenggat Banding menunggu jadwal periode, jadi kosong sebagai nilai awal.
 - Selama data hadir M4 belum tersedia, pengaju menjadi penerima default. Owner/HRD bisa memilih pengganti dari outlet yang sama sebelum setuju.
+- Daftar Finance mengikuti menu P35 sehingga Owner dan Manager punya akses baca. Tandai Sudah TF dan Coba lagi tetap khusus Finance sesuai matriks aksi PRD.
 
 ## Wallet outlet
 
@@ -19,12 +20,13 @@ Pekerja memakai kunci, batas permintaan, dan koneksi Wallet Finance yang sudah a
 
 ## Integrasi P35
 
-Trigger pengajuan memanggil fungsi pemberitahuan P35 saat fungsi tersebut tersedia. Satu pengajuan rentang tanggal menghasilkan satu pemberitahuan pengajuan baru per penerima. Putusan dan transfer mengirim pemberitahuan ke pengaju. Isi lonceng hanya memuat nomor dan status pengajuan. Menu dan penjaga rute mengikuti P35.
+P37 memakai menu, katalog rute, dan penjaga akses P35 (`3807369d`). Pilihan Kompensasi di tombol Buat pengajuan mengambil keputusan jabatan dari sesi P35. RPC `hrd_m2_ajukan` juga memeriksa peran serta jabatan aktif pada server dan mempertahankan batas outlet sendiri. Uji SQL mencakup Staff, SPV nonaktif, Wakil SPV yang sudah keluar, akun Head Office, SPV aktif, dan Wakil SPV aktif.
 
-Tipe RPC M2 diambil dari hasil pembangkitan skema lokal setelah menyusul `origin/main`. Hanya tanda tangan RPC P37 yang disalin supaya tipisasi JSON Central Kitchen tetap tersedia. Halaman daftar memakai `TabelCK`, `BilahFilter`, dan `Pagination` seperti Supplier. Bilah formulir memakai `BilahAksi` seperti formulir pembelian, dan bukti transfer memakai kompresi foto Stok Terbuang.
+RPC pengajuan, putusan, dan transfer memanggil `hrd.buat_pemberitahuan` dari transaksi yang sudah memeriksa peran. Putusan dan transfer berbagi fungsi internal yang tidak dapat dijalankan klien. Satu pengajuan rentang tanggal menghasilkan satu pemberitahuan baru per penerima. Putusan dan transfer mengirim kabar ke pengaju. Isi lonceng hanya memuat nomor dan status pengajuan. Logika ini masuk ke migrasi P37 `20261210001000` yang masih di cabang tugas, menggantikan trigger sementara `20261210001200`.
+
+Tipe RPC M2 dicocokkan ulang dengan generator skema lokal setelah P35 tergabung. Halaman daftar memakai `TabelCK`, `BilahFilter`, dan `Pagination` seperti Supplier. P37 memproses putusan dan transfer per pengajuan sesuai mockup, sehingga layar P37 tidak memakai prop centang massal. Bilah formulir memakai `BilahAksi` seperti formulir pembelian, dan bukti transfer memakai kompresi foto Stok Terbuang.
 
 ## Sisa untuk PM
 
-- Gabungkan fondasi P35 ke `main`, lalu uji kembali akses menu, penjaga rute Crew, dan lonceng pada cabang P37. Rute pengajuan belum terdaftar pada basis `main` yang diuji. Bukti browser menggunakan daftar rute sementara di salinan QA lokal.
 - Saat M4 dan M5 tersedia, sambungkan data hadir, pemilihan penerima, konsumsi hasil pengajuan, serta penghapusan bukti tiga bulan setelah periode gaji ditutup. Blok Pengajuan saya di beranda Team Outlet berada di luar wilayah P37.
 - Saat peralihan, isi nominal dari Sheet dan tentukan tenggat banding. Pengujian Wallet memakai simulasi. Login Google nyata dan kamera HP belum diuji.

@@ -108,6 +108,14 @@ language sql stable set search_path='' as $$
   )
 $$;
 
+create function hrd.m2_kabar_hasil(pengajuan hrd.pengajuan, hasil text) returns integer
+language sql set search_path='' as $$
+  select hrd.buat_pemberitahuan('Hasil pengajuan', 'Pengajuan '||pengajuan.nomor||' '||lower(hasil)||'.',
+    '/outlet/pengajuan-saya/', akun=>k.akun_id)
+  from hrd.karyawan k where k.id=pengajuan.pengaju and k.akun_id is not null
+$$;
+revoke all on function hrd.m2_kabar_hasil(hrd.pengajuan,text) from public,anon,authenticated;
+
 create function public.hrd_m2_konteks(data jsonb) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 declare
@@ -152,7 +160,9 @@ declare
   kelompok_baru uuid := gen_random_uuid();
   id_baru uuid;
   nomor_baru text;
+  nomor_pertama text;
   nomor_urut bigint;
+  peran_tujuan public.peran;
   urutan_sakit integer;
   info_baru text;
   hasil jsonb := '[]';
@@ -194,7 +204,10 @@ begin
     end if;
     if statement_timestamp()>pengaturan.tenggat_banding then info_baru:='Terlambat'; end if;
   else
-    if k.jabatan not in ('SPV','Wakil SPV') or k.jabatan is null then raise exception 'Kompensasi hanya untuk SPV atau Wakil SPV.'; end if;
+    if not public.hrd_boleh_ajukan_kompensasi() or k.jabatan is null or k.jabatan not in ('SPV','Wakil SPV')
+      or not k.tampil_di_web or k.tanggal_keluar<hari_ini then
+      raise exception 'Kompensasi hanya untuk SPV atau Wakil SPV.';
+    end if;
     if awal>hari_ini then raise exception 'Tanggal kompensasi tidak boleh di masa depan.'; end if;
     if not exists(select from hrd.karyawan r where r.id=absen_baru and r.id<>k.id and r.outlet_id=k.outlet_id
       and r.tampil_di_web and (r.tanggal_keluar is null or r.tanggal_keluar>=hari_ini)) then
@@ -224,6 +237,7 @@ begin
       on conflict(jenis,hari) do update set urutan=n.urutan+1 returning urutan into nomor_urut;
     nomor_baru:=(case jenis_baru when 'izin' then 'IZ' when 'banding' then 'BD' else 'KP' end)
       ||'-'||to_char(hari_ini,'YYYYMMDD')||'-'||lpad(nomor_urut::text,greatest(3,length(nomor_urut::text)),'0');
+    nomor_pertama:=coalesce(nomor_pertama,nomor_baru);
     insert into hrd.pengajuan(nomor,jenis,rincian,pengaju,outlet_id,tanggal,kelompok,sebab,masuk,pulang,absen_kosong,alasan,info)
       values(nomor_baru,jenis_baru,rincian_baru,k.id,k.outlet_id,tanggal_baru,kelompok_baru,
         case when jenis_baru='izin' then sebab_baru end,
@@ -239,6 +253,10 @@ begin
     hasil:=hasil||jsonb_build_object('id',id_baru,'nomor',nomor_baru);
     tanggal_baru:=tanggal_baru+1;
   end loop;
+  foreach peran_tujuan in array array['owner','manager','hrd']::public.peran[] loop
+    perform hrd.buat_pemberitahuan('Pengajuan baru','Pengajuan '||nomor_pertama||' menunggu verifikasi.',
+      '/head-office/verifikasi-pengajuan/',peran=>peran_tujuan);
+  end loop;
   return hasil;
 end $$;
 
@@ -247,9 +265,13 @@ language plpgsql stable security definer set search_path='' as $$
 declare
   peran text := public.peran_saya();
   pengaju_sendiri text;
+  lingkup_finance boolean := coalesce(data->>'lingkup'='finance',false);
 begin
   if peran='crew' then pengaju_sendiri:=hrd.karyawan_komunikasi(); end if;
   if peran is null or peran not in ('crew','owner','manager','hrd','finance') or (peran='crew' and pengaju_sendiri is null) then
+    raise exception using errcode='42501',message='AKSES_DITOLAK';
+  end if;
+  if lingkup_finance and peran not in ('owner','manager','finance') then
     raise exception using errcode='42501',message='AKSES_DITOLAK';
   end if;
   return coalesce((
@@ -265,7 +287,7 @@ begin
     left join hrd.pengajuan_kompensasi c on c.id=a.id
     left join hrd.karyawan absen on absen.id=c.absen
     left join hrd.karyawan penerima on penerima.id=c.penerima
-    where (peran<>'crew' or a.pengaju=pengaju_sendiri) and (peran<>'finance' or
+    where (peran<>'crew' or a.pengaju=pengaju_sendiri) and (not lingkup_finance and peran<>'finance' or
       (a.jenis='kompensasi' and a.status in ('Disetujui','Ditransfer')))
     and (data->>'id' is null or a.id=(data->>'id')::uuid)
   ),'[]'::jsonb);
@@ -299,6 +321,7 @@ begin
   end if;
   update hrd.pengajuan set status=status_baru,catatan=catatan_baru,pemeriksa=auth.uid(),diperiksa=statement_timestamp() where id=a.id;
   insert into hrd.pengajuan_riwayat(pengajuan_id,aksi,pelaku) values(a.id,status_baru,auth.uid());
+  perform hrd.m2_kabar_hasil(a,status_baru);
 end $$;
 
 create function public.hrd_m2_penerima(data jsonb) returns jsonb
@@ -326,6 +349,7 @@ begin
   update hrd.pengajuan_kompensasi set bukti_tf=bukti,ditransfer=statement_timestamp(),petugas=auth.uid() where id=a.id;
   update hrd.pengajuan set status='Ditransfer' where id=a.id;
   insert into hrd.pengajuan_riwayat(pengajuan_id,aksi,pelaku) values(a.id,'Ditransfer',auth.uid());
+  perform hrd.m2_kabar_hasil(a,'Ditransfer');
 end $$;
 
 revoke all on function hrd.m2_periksa_berkas(text,text) from public,anon,authenticated;

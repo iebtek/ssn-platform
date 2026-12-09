@@ -65,7 +65,7 @@ export function DetailPengajuan({ ajuan, tutup, judul, children, kaki }: {
 
 async function daftarFinance() {
   const [ajuan,wallet] = await Promise.all([
-    daftarPengajuan(),
+    rpcPengajuan<Pengajuan[]>("hrd_m2_daftar",{ lingkup:"finance" }),
     rpcPengajuan<Record<string,Pick<Pengajuan,"wallet_status" | "wallet_galat" | "akun_wallet">>>("hrd_m2_wallet_status"),
   ]);
   return ajuan.map((a) => ({ ...a,...wallet[a.id] }));
