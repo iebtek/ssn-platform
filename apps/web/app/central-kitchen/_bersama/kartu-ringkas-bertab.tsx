@@ -104,12 +104,11 @@ export function CatatanKartuRingkas({ children, href, aksi }: { children: ReactN
 }
 
 type Baris = {
-  id: string; nama: string; tambahanNama?: ReactNode; sel: ReactNode[]; ringkas: string;
-  kanan?: ReactNode; bawah?: ReactNode; aksi?: ReactNode;
+  id: string; nama: string; tambahanNama?: ReactNode; sel: ReactNode[]; aksi?: ReactNode;
 };
 
 export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAngka, rows, catatan, kolomStatusHP }: {
-  judul: string; labelRincian?: string; kolom: string[]; kolomAngka?: string[]; rows: Baris[]; catatan?: ReactNode; bungkusRingkasanHP?: boolean; kolomStatusHP?: string;
+  judul: string; labelRincian?: string; kolom: string[]; kolomAngka?: string[]; rows: Baris[]; catatan?: ReactNode; kolomStatusHP?: string;
 }) {
   const adaAksi = rows.some((row) => row.aksi != null);
   const statusHP = kolomStatusHP ?? kolom.find((nama) => ["Status", "Yang ditunggu", "Keluar"].includes(nama));

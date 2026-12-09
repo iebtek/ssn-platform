@@ -112,6 +112,7 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     if (page.viewportSize()!.width === 360) {
       const buka = kartu.getByRole("button", { name: "Buka " + contoh[0].nama });
       expect((await buka.boundingBox())!.height).toBeGreaterThanOrEqual(36);
+      await expect(buka.locator(":scope > svg")).toHaveClass(/lucide-eye/);
       const tautan = kartu.getByRole("link", { name: "Atur di Kelola kategori" });
       const kelompok = tautan.locator("..");
       await expect(kelompok).toHaveText("· Atur di Kelola kategori");
@@ -147,6 +148,7 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     const aksiTidakPerlu = kartu.getByRole("button", { name: "Tandai tidak perlu " + keluar[0].nama });
     if (page.viewportSize()!.width === 360) {
       expect((await aksiTidakPerlu.boundingBox())!.height).toBeGreaterThanOrEqual(36);
+      await expect(aksiTidakPerlu.locator(":scope > svg")).toHaveClass(/lucide-x/);
     }
     await aksiTidakPerlu.click();
     const tidakPerlu = page.getByRole("dialog", { name: "Tandai tidak perlu pengganti?" });

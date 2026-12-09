@@ -90,8 +90,7 @@ export function KartuOpnameHariIni({ data: terbaru, sibuk, bukaForm }: {
         return {
           id: b.jenis_item + ":" + b.item_id, nama: b.nama,
           tambahanNama: b.jenis_item === "produk" ? <span className={chip + " ml-1 bg-warning text-warning-foreground max-md:hidden"}>Belum dikemas</span> : undefined,
-          sel: [kategori, jadwal, status], kanan: status,
-          ringkas: [b.jenis_item === "produk" ? "Belum dikemas" : null, kategori, jadwal].filter(Boolean).join(" · "),
+          sel: [kategori, jadwal, status],
         };
       })} />}
   </KartuRingkasHariIni>;

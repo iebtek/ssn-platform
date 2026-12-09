@@ -26,11 +26,17 @@ Pola bilah mengikuti Maintenance dan Laporan CheckPoint pada `mtValidasi` dan `c
 
 Pola mengikuti tabel daftar CK. `TabelKartuRingkas` menggunakan kolom pertama dan Aksi beku, Status di posisi kedua bila ada, serta teks satu baris. `AksiKartuRingkas` menerima `ikon` dari `ikonAksi` untuk tampilan HP. Tinggi maksimum kerangka mengikuti tabel yang dibuka. Tabel dan teks aksi laptop dipertahankan.
 
+## Menu dan akses
+
+- Katalog statis memakai `workspaces` untuk mengenali rute. Izin navigasi dan alamat langsung memakai `areaPeran` untuk sesi aktif. Crew tetap hanya punya Team Outlet. Daftar peran Head Office, termasuk Tugas maintenance untuk Logistik, mengikuti butir 3.
+- `hrd_boleh_ajukan_kompensasi()` memeriksa Crew aktif yang tercatat sebagai SPV atau Wakil SPV tanpa mengirim data jabatan ke klien. Pintu sesi membaca hasilnya saat membuka aplikasi dan pemeriksaan berkala. Hak tersebut dipakai oleh menu dan penjaga rute Kompensasi Team Outlet. RPC bisnis P37 tetap wajib memeriksa hak saat pengajuan dibuat.
+- Halaman sementara memakai `SegeraHadir` dan `alamatLama`. URL lama `/head-office/checkpoint-logistik/` tetap membuka placeholder CheckPoint dengan hak yang sama. Grup Inventory disisakan untuk P38.
+- Ikon HP memakai `ikonAksi`: Buat faktur memakai nota, Lanjutkan memakai pensil, penambahan hasil masak/packing memakai plus, Tandai tidak perlu memakai X, dan Buka/Lihat/Cek harga memakai mata. Prop daftar HP lama sudah dibuang dari tujuh pemanggil tabel. Isi aksi, teks, dan ikon yang sudah ada di laptop dipertahankan.
+
 ## Sisa untuk PM
 
-- Penjaga `apps/web/app/masuk/akses.tsx` sekarang memakai menu Owner sebagai katalog rute. Rute khusus Crew dan rute Tugas maintenance khusus Logistik memerlukan katalog terpisah. Menu serta rute Kompensasi Crew juga membutuhkan hak dari sesi berdasarkan jabatan aktif, melalui `masuk/akses.tsx` dan `masuk/sesi.ts`. Kedua berkas berada di luar daftar wilayah P35. Perubahan menu dan placeholder draf belum dirilis sebagai butir selesai.
-- Pada HP, aksi lama memakai ikon bawaan Lihat kecuali pemanggil memberi jenis aksi. Penyesuaian jenis ikon serta penghapusan prop daftar HP lama di Faktur, Log Produksi, Stok Opname, dan Data Karyawan menunggu perluasan wilayah pemanggil.
+- P36, P37 dan P38 mengganti placeholder sesuai brief masing-masing. Aksi massal pada layar produksi M2/M3 diuji setelah ada pemakai.
 
 ## Perlu keputusan Owner
 
-Belum ada perbedaan bisnis yang memerlukan keputusan Owner. Akses dan pilihan gaya mengikuti PRD serta mockup yang disetujui.
+Tidak ada. Tautan CheckPoint lama dipertahankan untuk pengguna yang sudah menyimpannya.

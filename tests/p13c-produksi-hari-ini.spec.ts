@@ -107,6 +107,12 @@ test("P13c · kartu terlipat, aksi masak/packing, dan sisa rujuk Log yang tepat"
   } else {
     await expect(sisa.getByRole("cell", { name: "2.400 g", exact: true })).toBeVisible();
   }
+  if (viewport!.width === 360) {
+    await expect(kartu.getByRole("button", { name: "Catat hasil masak · Saus Sambal", exact: true })
+      .locator(":scope > svg")).toHaveClass(/lucide-plus/);
+    await expect(kartu.getByRole("button", { name: /Lihat LP-.*Dimsum Ayam/ })
+      .locator(":scope > svg")).toHaveClass(/lucide-eye/);
+  }
   await periksaTabelKartuHP(page, kartu.getByRole("table", { name: "Produksi hari ini", exact: true }), "produksi", true);
   await periksaTabelKartuHP(page, sisa, "belum-dikemas");
   await buktiKartu(page, kartu, "produksi-buka");

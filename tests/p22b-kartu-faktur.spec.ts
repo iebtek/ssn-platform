@@ -47,6 +47,10 @@ test("Ringkasan Faktur memakai tabel, aksi dan catatan yang sama", async ({ page
   await expect(tautanCatatan).toHaveCSS("white-space", "nowrap");
   expect(await tautanCatatan.evaluate((el) => el.getBoundingClientRect().left -
     el.parentElement!.getBoundingClientRect().left)).toBeGreaterThan(1);
+  if (page.viewportSize()!.width === 360) {
+    await expect(kartu.getByRole("link", { name: "Buat faktur" })
+      .locator(":scope > svg")).toHaveClass(/lucide-receipt/);
+  }
   await periksaTabelKartuHP(page, kartu.getByRole("table", { name: "PO belum difakturkan" }), "faktur-po", true);
   await buktiKartu(page, kartu, "faktur-po");
   await bukti("faktur-buka");
@@ -84,6 +88,7 @@ test("Ringkasan Faktur memakai tabel, aksi dan catatan yang sama", async ({ page
   }
   if (page.viewportSize()!.width === 360) {
     expect((await aksi.boundingBox())!.height).toBeGreaterThanOrEqual(36);
+    await expect(aksi.locator(":scope > svg")).toHaveClass(/lucide-eye/);
     const teks = rincian.getByRole("row").filter({ hasText: nomor }).getByTitle(beda, { exact: true });
     await expect(teks).toBeVisible();
     expect(await teks.evaluate((el) => {
