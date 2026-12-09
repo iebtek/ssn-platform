@@ -1,0 +1,15 @@
+# DEV BUG-13 — Katalog satuan CK lambat
+
+## Penyebab pada kode
+
+Detail PO dan Faktur memuat katalog satuan berharga secara berhalaman. Kueri meminta 500 baris dengan urutan `bahan_id, urutan`. View `public.ck_bahan_satuan` sudah mengevaluasi izin masuk CK sekali, tetapi mengevaluasi izin harga pada setiap baris kandidat sebelum pengurutan dan pembatasan hasil. Pada katalog fiktif 1.500 satuan, rencana awal memproses 1.500 kandidat untuk halaman pertama.
+
+Migrasi `20261209003100_ck_katalog_satuan_izin_sekali.sql` menjadikan cek harga subkueri tanpa korelasi. PostgreSQL menjalankannya sekali per kueri dan memakai hasilnya untuk menyamarkan harga pada tiap baris. Nama dan tipe kolom, paginasi, penyaringan bahan yang dihapus lunak, akses per peran, dan penghalang keamanan view dipertahankan lewat `CREATE OR REPLACE VIEW`. Pengukuran hanya mendasari perubahan pada view katalog satuan.
+
+## Runner
+
+CI main 48266102488 memakai dua worker untuk 1.318 tes. Load satu menit saat mulai 11,82 pada 8 CPU. Log menunjukkan kegagalan dan retry di WebKit serta 46 tes belum berjalan saat batas 45 menit tercapai. Pengukuran SQL di luar Playwright membuktikan biaya berulang di aplikasi. Data runner menunjukkan kondisi yang dapat memperparahnya, dengan penyebab tiap kegagalan CI lain masih terbuka.
+
+Run main hijau 48271240564 memakai tiga shard WebKit pada runner hosted. Shard 3/3 menjalankan 145 skenario dengan dua worker dan melaporkan 143 lulus dalam 8,2 menit. Commit, infrastruktur, dan pembagian suite berbeda dari run laptop, jadi perbandingan ini tidak mengisolasi efek beban.
+
+Setelan dan batas tes dipertahankan. Jika suite masih menyentuh 45 menit setelah migrasi, PM dapat membandingkan run pada laptop dengan satu suite aktif dan profil WebKit pada runner terpisah dengan cakupan yang sama. Ukur durasi per profil, retry, dan tes yang belum berjalan sebelum memilih setelan worker baru.
