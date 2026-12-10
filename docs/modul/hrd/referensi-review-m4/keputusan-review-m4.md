@@ -117,3 +117,10 @@ Permintaan baru Owner (10 Des): payslip yang sudah final bisa dicek tim lewat me
 38. **B** — Slip muncul di akun karyawan setelah HRD **menutup periode** (bukan saat TF 2 ditandai). Akibatnya langkah 3 Periode gaji = "TF 2", slip terbit di langkah 4 Tutup periode; tombol WA aktif setelah periode ditutup.
 39. A — Karyawan hanya melihat slipnya sendiri; **SPV dan Wakil tidak bisa** melihat slip tim outletnya. HRD, Manager, Owner melihat semua.
 40. A — Tombol WA mengirim pemberitahuan + tautan ke Payslip saya (login), bukan berkas PDF.
+41. **B** — Slip orang yang belum dibayar saat periode ditutup **ditahan** sampai TF-nya ditandai Sudah TF (lalu muncul di Payslip saya).
+
+## Ronde 8: review mockup v6 (gambar `owner-197.png`, `198`, `199`, `201`)
+- Absen masuk (`owner-197`): laptop dua kolom, foto penuh di kiri, Ringkasan di kanan.
+- Absen pulang (`owner-198`): juga dua kolom dan diringkas supaya tidak memanjang ke bawah.
+- Riwayat absen (`owner-199`): ikon Banding diganti (ikon pesawat kertas terbaca seperti "kirim pesan").
+- Jadwal (`owner-201`): Owner bingung cara pindah outlet (chip filter "Outlet" kurang jelas) → PM: ganti jadi tab outlet di atas tabel.
