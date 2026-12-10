@@ -163,3 +163,45 @@ test("P40 · Kompensasi dari layar tercatat sekali di Wallet outlet", async ({ b
     await Promise.all([mock.tutup(), fixture.tutup()]);
   }
 });
+
+test("P40 · Finance mencoba lagi respons Wallet putus tanpa membuat catatan ganda", async ({ browser }, info) => {
+  const fixture = await siapkanKompensasi(browser, info);
+  const { id, kasir, nomor } = fixture;
+  const mock = await buatWallet(fixture.akun);
+  try {
+    mock.skenario.push("tersimpan-putus");
+    await jalankanPekerja(fixture, mock, 1);
+    expect(mock.records).toHaveLength(1);
+    expect(statusAntrean(id)).toEqual({ status: "belum", wallet_id: null, perlu_cocok: true, galat: null });
+
+    // Lewati waktu tunggu hanya untuk pengajuan ini. Gagalkan pencarian supaya
+    // Finance harus memakai Coba lagi sebelum catatan lama dapat diakui.
+    sqlP40(`update hrd.wallet_kompensasi set coba_pada=now() where id='${id}';`);
+    mock.galatPencocokan(500);
+    await jalankanPekerja(fixture, mock, 1);
+    const galat = "Catatan belum terkonfirmasi di Wallet. Coba lagi untuk memeriksa.";
+    expect(statusAntrean(id)).toEqual({ status: "gagal", wallet_id: null, perlu_cocok: true, galat });
+    await kasir.reload();
+    await kasir.getByRole("searchbox", { name: "Cari nama atau nomor" }).fill(nomor);
+    const baris = barisPengajuan(kasir, nomor);
+    await expect(baris.getByRole("cell", { name: "Gagal", exact: true })).toBeVisible();
+    await baris.getByRole("button", { name: "Lihat " + nomor }).click();
+    const detail = kasir.getByRole("dialog", { name: "Kompensasi" });
+    await expect(detail.getByText(galat, { exact: true })).toBeVisible();
+    await kasir.keyboard.press("Escape");
+    await expect(detail).toBeHidden();
+    await baris.getByRole("button", { name: "Coba lagi " + nomor }).click();
+    await expect(baris.getByRole("cell", { name: "Belum tercatat", exact: true })).toBeVisible();
+    expect(statusAntrean(id)).toEqual({ status: "belum", wallet_id: null, perlu_cocok: true, galat: null });
+
+    mock.galatPencocokan(undefined);
+    await jalankanPekerja(fixture, mock, 1);
+    await cekTercatat(fixture, mock.records[0].id);
+    expect(mock.jejak.filter((entri) => entri.jalur === "records").map((entri) => entri.metode))
+      .toEqual(["POST", "GET", "GET"]);
+    expect(mock.kiriman).toHaveLength(1);
+    expect(mock.records).toHaveLength(1);
+  } finally {
+    await Promise.all([mock.tutup(), fixture.tutup()]);
+  }
+});
