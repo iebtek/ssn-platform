@@ -95,3 +95,10 @@ Penjaga bilah otomatis memasukkan CheckPoint karena layarnya memakai BilahAksi. 
 CI mencatat dua kegagalan konsisten pada penjaga CheckPoint. Kedua percobaan pada masing-masing profil menghabiskan sekitar 240 detik. Tes alur Inventory dan galat Pengaturan Wallet berstatus flaky. Suite mencapai batas 45 menit sehingga empat tes tidak sempat berjalan. Batas waktu, logika aplikasi, dan kedua tes WebKit tersebut tetap seperti semula.
 
 Verifikasi lokal jalur 3 lulus. Enam skenario mencakup penjaga bilah dan alur P38 di Chromium 360, Chromium 1280, serta WebKit 360. Dua kasus flaky juga lulus saat dijalankan ulang secara terarah di WebKit 360. Typecheck, lint, unit, dan build lulus. Lint masih mencatat dua peringatan di skrip mockup lama.
+
+## Tindak lanjut CI 48436407387
+
+- WebKit 360 gagal dua kali pada komposisi P11c setelah memuat ulang. Percobaan lokal yang menahan respons katalog bahan membuktikan bahwa daftar Packing sudah bisa dibuka ketika tabel detail masih menampilkan “Belum ada bahan.” Bahan muncul begitu respons katalog dilepas. Tes sekarang memeriksa ID bahan dan jumlah yang benar lewat RPC, menunggu kesiapan katalog setelah muat ulang, lalu tetap memeriksa bahan di tabel Komposisi.
+- CI juga mencatat galat di luar tes karena fixture pagination meneruskan GET Pembeli saat tes berakhir. Fixture layout kini mengembalikan 26 baris sintetis langsung. Tes P8f melepas fixture setelah memeriksa pagination, sebelum membuat Pembeli dan memeriksa hasil dari basis data setelah muat ulang.
+- Run berhenti pada 41,7 menit dengan satu tes gagal dan satu belum dijalankan. Kedua profil Chromium melewati penjaga CheckPoint yang gagal pada run sebelumnya. Perubahan hanya pada tes dan QA.
+- Jalur 3 mencatat delapan skenario lulus di Chromium 360, Chromium 1280, dan WebKit 360. Pemeriksaan ukuran keseragaman daftar dilewati di WebKit sesuai cakupan awal. Tiga pengulangan tambahan P11c di WebKit 360 semuanya lulus.

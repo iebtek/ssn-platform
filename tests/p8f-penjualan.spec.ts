@@ -148,9 +148,10 @@ tesHarga("harga baru dipakai Penjualan dan stok kurang bisa difinalkan", async (
 
 tesInventory("Inventory menyimpan Pembeli di database dengan pola Supplier", async ({ page }, info) => {
   const nama = "[Contoh] Pembeli " + crypto.randomUUID().slice(0, 6);
-  await contohPagination(page, "data-pembeli");
+  const lepasPagination = await contohPagination(page, "data-pembeli");
   await page.goto(ck + "data-pembeli/");
   await cekDaftar(page);
+  await lepasPagination();
   await tombol(page, "Tambah pembeli").click();
   const menu = page.getByRole("navigation", { name: "Jejak halaman" });
   const jejak = menu.locator("[data-slot=breadcrumb-item]");

@@ -14,6 +14,7 @@ const view: Record<string, string> = {
   supplier: "ck_supplier", "bahan-baku": "ck_bahan", "inventori-stok": "ck_bahan",
   "purchase-order": "ck_purchase_order", "faktur-pembelian": "ck_faktur",
   "stok-opname": "ck_stok_opname", "stok-terbuang": "ck_stok_terbuang",
+  "data-pembeli": "ck_pembeli",
 };
 const rpc: Record<string, string> = {
   "acuan-produksi": "ck_acuan_produksi", "acuan-packing": "ck_acuan_packing",
@@ -21,23 +22,12 @@ const rpc: Record<string, string> = {
 };
 
 export async function contohPagination(page: Page, slug: string) {
-  if (slug === "data-pembeli") {
-    const alamat = "**/rest/v1/ck_pembeli?**";
-    await page.route(alamat, async (route) => {
-      if (new URL(route.request().url()).searchParams.has("id")) return route.fallback();
-      const response = await route.fetch();
-      if (!response.ok()) return route.fulfill({ response });
-      const asli = await response.json() as unknown[];
-      return route.fulfill({ response, json: [...asli, ...contoh.map((b) => ({
-        ...b, telepon: "Fiktif", alamat: "", kota: "", keterangan: "",
-      }))] });
-    });
-    return () => page.unroute(alamat);
-  }
   const namaView = view[slug];
   if (namaView) {
     const alamat = "**/rest/v1/" + namaView + "?**";
-    const rows = ["ck_bahan", "ck_supplier"].includes(namaView)
+    const rows = namaView === "ck_pembeli"
+      ? contoh.map((b) => ({ ...b, telepon: "Fiktif", alamat: "", kota: "", keterangan: "" }))
+      : ["ck_bahan", "ck_supplier"].includes(namaView)
       ? contoh.map((b) => ({ ...b, telepon: "Fiktif", monitor: false }))
       : dokumen(namaView === "ck_purchase_order" ? "PO" : namaView === "ck_faktur" ? "FP" : "STOK");
     await page.route(alamat, (route) => {
