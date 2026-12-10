@@ -48,7 +48,7 @@ for (const selisih of [4, 50]) {
       // Skenario lokasi memakai penolakan dari pengaturan radius yang berbeda
       // dari data layar. Sesudah pengaturan dibetulkan, GPS yang sama diterima.
       await page.route("**/rpc/hrd_catat_checkpoint", (route) => route.fulfill({
-        status: 400, json: { code: "P0001", message: pesanDitolak },
+        json: { penolakan: pesanDitolak },
       }), { times: 1 });
       await bukaCheckPoint(page, jamServer, tanggal);
       await page.getByLabel("Foto berangkat", { exact: true }).setInputFiles(foto);
@@ -59,9 +59,10 @@ for (const selisih of [4, 50]) {
         page.waitForResponse("**/rpc/hrd_catat_checkpoint"),
         page.getByRole("button", { name: "Catat berangkat", exact: true }).click(),
       ]);
-      expect(penolakan.status()).toBe(400);
+      expect(penolakan.ok()).toBe(true);
+      expect(await penolakan.json()).toEqual({ penolakan: pesanDitolak });
       const awal = penolakan.request().postDataJSON().data;
-      expect(awal).toMatchObject({ offline: false, jam_hp: jamHP, alasan_lokasi: "" });
+      expect(awal).toMatchObject({ offline: false, jam_hp: jamHP, alasan_lokasi: "", rekam_penolakan: true });
       await expect(page.getByText(pesanDitolak, { exact: true })).toBeVisible();
       await page.reload();
       await expect(page.getByText(pesanDitolak, { exact: true })).toBeVisible();
@@ -81,9 +82,12 @@ for (const selisih of [4, 50]) {
         page.waitForResponse("**/rpc/hrd_catat_checkpoint"),
         edit.getByRole("button", { name: "Simpan", exact: true }).click(),
       ]);
-      expect(kirim.request().postDataJSON().data).toMatchObject({
-        id: awal.id, offline: false, jam_hp: jamHP, alasan_lokasi: "Lokasi sudah diperiksa.",
+      const dikirim = kirim.request().postDataJSON().data;
+      expect(dikirim).toMatchObject({
+        id: awal.id, offline: false, jam_hp: jamHP, alasan_lokasi: "Lokasi sudah diperiksa.", rekam_penolakan: true,
       });
+      expect(dikirim).not.toHaveProperty("jam_server");
+      expect(dikirim).not.toHaveProperty("jam_percobaan_pertama");
       await expect(page.getByText("1 CheckPoint terkirim.", { exact: true })).toBeVisible();
       await expect(antrean).toHaveCount(0);
 
@@ -146,7 +150,9 @@ test("P42 · item IndexedDB lama tanpa penanda tetap dikirim sebagai Offline", a
       page.waitForResponse("**/rpc/hrd_catat_checkpoint"),
       bukaCheckPoint(page, jamServer, jamServer.slice(0, 10)),
     ]);
-    expect(respons.request().postDataJSON().data).toMatchObject({ id, offline: true, jam_hp: expect.any(String) });
+    const dikirim = respons.request().postDataJSON().data;
+    expect(dikirim).toMatchObject({ id, offline: true, jam_hp: expect.any(String) });
+    expect(dikirim).not.toHaveProperty("rekam_penolakan");
     await expect(page.getByText("1 CheckPoint terkirim.", { exact: true })).toBeVisible();
   } finally { await page.context().close(); }
 });

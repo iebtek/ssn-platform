@@ -4,8 +4,12 @@ Percobaan langsung yang dimulai online dikirim sebagai online. Salinan di Indexe
 
 Item lama yang belum memiliki penanda tetap diperlakukan Offline. Antrean yang memuat catatan online berjudul Antrean CheckPoint. Laporan memakai nilai Offline dari server, sehingga selisih jam pada catatan online tetap dapat diperiksa tanpa label Offline.
 
-Untuk percobaan ulang online yang diterima dengan selisih hingga lima menit, waktu kejadian ialah jam server pada **pengiriman yang berhasil**. Percobaan yang ditolak tidak menyimpan jam server yang bisa dijadikan bukti kejadian. Server tidak memakai jam perangkat yang lebih awal untuk menentukan Tepat dalam kondisi ini. Bila selisih melewati lima menit, status tetap Perlu dicek. Jam HP tetap menjadi perkiraan yang dapat dilihat pemeriksa sesuai P38. Logistik tidak berwenang menyetujuinya. Keputusan pemeriksa mengikuti aturan P38.
+## Keputusan Owner 10 Des (10 B)
+
+Untuk penolakan online yang bisa dikoreksi dari antrean, RPC mengembalikan `penolakan` sebagai hasil agar catatan jam server tidak ikut dibatalkan. Server menulis cap setelah foto sudah tersedia untuk UUID dan akun itu. Cap terikat pada akun, UUID, jenis, outlet, dan koordinat bukti. Penolakan berulang mempertahankan cap awal. Sumbernya jam server dari percobaan pertama yang ditolak dan tercatat, bukan isian waktu klien.
+
+Kirim ulang yang cocok dalam lima menit, termasuk tepat lima menit, memakai cap pertama sebagai waktu kejadian dan jam rujukan server. Setelah itu, waktu kejadian memakai jam server terbaru. Jam HP yang tersimpan pada penolakan pertama dipertahankan untuk pemeriksaan selisih. Jika selisih terhadap jam rujukan lebih dari lima menit atau GPS masih di luar radius, status tetap Perlu dicek. Jalur offline dan klien lama tetap memakai kontrak galat semula. Catatan penolakan dihapus saat berhasil dan catatan lewat 72 jam dibersihkan ketika ada penolakan online baru.
 
 Bukti bahwa jam HP yang dimundurkan tidak langsung menghasilkan Tepat berasal dari pgTAP di `supabase/tests/p38_checkpoint.test.sql`, yang memanggil RPC sebenarnya. Playwright memakai respons tiruan untuk memeriksa payload, antrean, dan penanda di Laporan.
 
-Perubahan memakai kontrak RPC yang sudah ada. Radius, batas urutan tiba, batas usia 72 jam, penanganan UUID yang sama, dan status Tidak dihitung pada hari Tidak jalan tetap mengikuti aturan sebelumnya.
+Migrasi `20261210004700_hrd_checkpoint_jam_percobaan.sql` menutup baca/tulis langsung ke tabel cap dan tetap memakai RPC CheckPoint yang sama. Radius, batas urutan tiba, batas usia 72 jam, pencegahan duplikat UUID, dan status Tidak dihitung pada hari Tidak jalan mengikuti aturan sebelumnya.

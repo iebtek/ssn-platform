@@ -105,7 +105,10 @@ export default function LayarCheckPoint() {
     const { foto: _foto, waktuHP, offline = true, galatAturan: _galat, ...isian } = catatan;
     void _foto; void _galat;
     try {
-      await rpcLogistik("hrd_catat_checkpoint", { ...isian, offline, jam_hp:new Date(waktuHP).toISOString() });
+      const hasil = await rpcLogistik<{ penolakan?: string }>("hrd_catat_checkpoint", {
+        ...isian, offline, jam_hp:new Date(waktuHP).toISOString(), rekam_penolakan:offline ? undefined : true,
+      });
+      if (hasil.penolakan) throw new Error(hasil.penolakan,{ cause:{ code:"P0001" } });
     } catch (e) {
       const alasan = galatAturan(e);
       if (!alasan) throw e;

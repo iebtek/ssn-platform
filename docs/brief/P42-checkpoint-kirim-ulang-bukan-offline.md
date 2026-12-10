@@ -22,3 +22,8 @@
 - Tes Playwright: (a) kirim online ditolak karena alasan lokasi kosong → lengkapi → kirim ulang dalam 5 menit → status bukan Perlu dicek dan tanpa tanda Offline; (b) offline sungguhan tetap Offline dan Perlu dicek; (c) item antrean lama tanpa penanda tetap Offline; (d) upaya memundurkan jam HP lewat kirim ulang tidak menghasilkan Tepat.
 - Tes SQL bila server berubah. Lint, typecheck, unit, build lulus. Tes P38 lama tetap lulus tanpa asersi dilemahkan.
 - Satu commit per butir, push `codex/p42` (`git push -u origin codex/p42`). Laporan akhir: baris pertama SELESAI/TANYA/TERHALANG, commit, tes yang dijalankan.
+
+## Keputusan Owner 10 Des (10 B, 11)
+
+- **10 B.** CheckPoint yang ditolak aturan saat online memakai jam server pada percobaan pertama bila kirim ulang diterima dalam lima menit, termasuk tepat lima menit. Jika lebih lama, pakai jam server saat kirim ulang. Server mencatat sendiri jam percobaan dengan UUID yang sama. Jam HP tidak menentukan jam percobaan itu. Aturan offline tetap berlaku.
+- **11.** Antrean yang berisi kiriman online yang ditolak memakai judul “Antrian data masuk ke sistem (Online)”. Bila seluruh item offline, gunakan “Antrean offline”.

@@ -26,3 +26,7 @@ Playwright memutus unggah foto, RPC pertama, dan RPC setelah koreksi sambil mema
 pgTAP kini membuat catatan dengan UUID baru untuk kasus selisih enam menit dan memeriksa `Perlu dicek` serta `offline: false` pada respons yang sama. Bukti anti-mundur-jam memakai RPC asli di pgTAP. Status tiruan dalam Playwright dipakai untuk pemeriksaan tampilan laporan.
 
 Seluruh 2.480 cek SQL, typecheck, lint, unit, dan build lulus. Putaran Playwright tiga profil mencatat 29 lulus dan satu timeout WebKit pada pembukaan filter di tes P38, sesudah asersi pengiriman Offline dan status Perlu dicek lulus. Pengulangan tes P38 yang sama di WebKit lulus 3 dari 3 tanpa perubahan asersi. Peninjau kedua memeriksa perubahan simpan sebelum pengiriman dan tidak menemukan penghalang pada pemeriksaan ulang.
+
+## Keputusan Owner 10 Des (10 B)
+
+pgTAP memeriksa cap penolakan terhadap jam database, kirim ulang tiga dan enam menit, manipulasi jam HP, UUID dengan outlet berbeda, pembatasan akses tabel, serta perilaku offline. Playwright memeriksa bahwa klien menerima hasil penolakan, mempertahankan UUID, meneruskan penanda online, dan tidak memasok cap waktu server. Untuk offline, payload tetap tanpa permintaan pencatatan cap.
