@@ -40,7 +40,7 @@ Server menegakkan (RPC + RLS); tombol yang tidak boleh disembunyikan.
 
 **Banding**: dua jenis (`Tidak absen / lupa absen`, `Telat`). Tanggal dan alasan wajib (maks 500 karakter), foto opsional. **Tenggat banding** adalah pengaturan (tanggal dan jam); pengajuan sesudah tenggat tetap diterima dengan penanda **Terlambat** di Verifikasi. Tautan dari Riwayat absen yang mengisi tanggal otomatis dibangun di M4; di M2 tanggal diisi manual.
 
-**Kompensasi**: satu pengajuan = satu orang yang tidak masuk. Tanggal tidak boleh di masa depan. Orang yang sama pada tanggal yang sama hanya satu kali (kecuali yang pertama Ditolak): ditolak server dengan nomor pengajuan pertama. Nominal per orang adalah pengaturan (mockup Rp50.000; nilai awal dari Sheet). Penerima transfer: pengaju (SPV/Wakil SPV); bila SPV tidak hadir, Wakil SPV; bila keduanya tidak hadir HRD memilih penerima manual. Kompensasi di luar penggajian (tidak masuk Rekap Gaji/payslip).
+**Kompensasi**: satu pengajuan = satu orang yang tidak masuk. Tanggal tidak boleh di masa depan. Orang yang sama pada tanggal yang sama hanya satu kali (kecuali yang pertama Ditolak): ditolak server dengan nomor pengajuan pertama. Nominal per orang adalah pengaturan, nilai awal **Rp40.000** (Owner 10 Des 4 B; angka Rp50.000 di mockup hanya contoh). Penerima transfer: pengaju (SPV/Wakil SPV); bila SPV tidak hadir, Wakil SPV; bila keduanya tidak hadir HRD memilih penerima manual. Kompensasi di luar penggajian (tidak masuk Rekap Gaji/payslip).
 - **Cek sistem** (Sesuai / Melebihi kekurangan / Tidak ada kekurangan / Menunggu data absen) butuh jadwal dan absen dari M4, yang live bersamaan. Kolom dan aturannya disiapkan di brief M2 dan diisi setelah M4 tersedia; di Staging sebelum itu tampil **"Menunggu data absen"**.
 
 ## 5. Layar (mockup `m2`; tiru komponen Finance/CK, tidak membuat gaya baru)
@@ -67,7 +67,7 @@ Tukar jadwal (Owner 7 Des), isi cek sistem Kompensasi dan tautan dari Riwayat ab
 ## 9. Kriteria selesai
 - Aturan izin ditolak/diterima benar di **server** (Sakit H+2, Sakit hari ke-3 tanpa foto, Izin pribadi lewat H+1, Izin pribadi H-1 diterima dengan penanda, dua kasus sah); batas kuota di pergantian bulan dites.
 - Kompensasi ganda ditolak; hanya SPV/Wakil SPV, hanya outlet sendiri; Finance hanya bisa Sudah TF setelah HRD Setujui.
-- Crew tidak bisa membaca pengajuan atau foto orang lain; Manager baca saja; semua dites di server.
+- Crew tidak bisa membaca pengajuan atau foto orang lain; Manager boleh Setujui/Tolak seperti HRD (Owner 10 Des 3 A, sesuai T1); semua dites di server.
 - Foto bukti privat, tautan bertanda waktu, tidak ada di log atau tangkapan.
 - Tidak ada kode yang menulis ke Sheet; data pengajuan siap dibaca M4 dan M5 lewat tampilan/RPC yang disepakati di brief.
 - Playwright Chromium 360/1280 + WebKit 360; tampilan = mockup.
@@ -79,4 +79,4 @@ Tukar jadwal (Owner 7 Des), isi cek sistem Kompensasi dan tautan dari Riwayat ab
 | T2 | Hasil ke Sheet | Tidak ada; semua dari aplikasi, live bersamaan M0, M1, M4, M5, M3 menyusul (K20) |
 | T3 | Pemberitahuan | Dalam aplikasi saja, tanpa email (3 A) |
 | T4 | Tukar jadwal | Dibuang dari M2 (4 B) |
-| T5 | Nominal Kompensasi | Ikut nilai Sheet PROD saat impor (5 A) |
+| T5 | Nominal Kompensasi | Nilai awal Rp40.000, bisa diubah di pengaturan (Owner 10 Des 4 B) |

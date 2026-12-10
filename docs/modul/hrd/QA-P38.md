@@ -102,3 +102,11 @@ Verifikasi lokal jalur 3 lulus. Enam skenario mencakup penjaga bilah dan alur P3
 - CI juga mencatat galat di luar tes karena fixture pagination meneruskan GET Pembeli saat tes berakhir. Fixture layout kini mengembalikan 26 baris sintetis langsung. Tes P8f melepas fixture setelah memeriksa pagination, sebelum membuat Pembeli dan memeriksa hasil dari basis data setelah muat ulang.
 - Run berhenti pada 41,7 menit dengan satu tes gagal dan satu belum dijalankan. Kedua profil Chromium melewati penjaga CheckPoint yang gagal pada run sebelumnya. Perubahan hanya pada tes dan QA.
 - Jalur 3 mencatat delapan skenario lulus di Chromium 360, Chromium 1280, dan WebKit 360. Pemeriksaan ukuran keseragaman daftar dilewati di WebKit sesuai cakupan awal. Tiga pengulangan tambahan P11c di WebKit 360 semuanya lulus.
+
+## Verifikasi gabungan P36
+
+Merge `origin/main` pada `847bce54` mempertahankan optimasi `ck_stok_saldo`, pembaruan tes Pembeli, dan lonceng baca-saja dari P36. Untuk Pembeli, setup dan pelepasan intersep mengikuti main. Tes P11c tetap memeriksa komposisi tersimpan dan menunggu katalog karena daftar dan katalog dimuat terpisah. Penjaga bilah tetap menguji CheckPoint sebagai Logistik sekaligus mempertahankan fixture Maintenance dari P36. Konflik tes menu diselesaikan dengan mempertahankan cek tabel Maintenance dan cek layar Logistik aktif, serta akses per peran. Tipe database mencakup RPC kedua modul.
+
+Reset Supabase jalur 3 tanpa seed menerapkan seluruh migrasi berurutan. Sebanyak 2.336 cek SQL di 63 berkas lulus. Uji bersamaan, typecheck, lint, unit, dan build lulus. Lint mencatat dua peringatan lama pada skrip mockup.
+
+Putaran browser gabungan lulus pada 80 kasus, termasuk P11c di WebKit 360, akses menu, Maintenance, lonceng, Pembeli, dan alur Faktur–Ambil barang. Tiga kasus dilewati sesuai cakupan awal. Satu kasus CheckPoint Chromium 1280 tertahan pada keadaan Offline meski jaringan emulasi sudah dinyalakan kembali. Tes kini menyimulasikan perubahan `navigator.onLine` beserta event koneksi secara eksplisit, sambil tetap memutus jaringan dan memeriksa respons penolakan. Pengulangan CheckPoint tiga kali di setiap profil lulus 9 dari 9 tanpa perubahan kode aplikasi. Peralihan koneksi di HP fisik belum diuji.

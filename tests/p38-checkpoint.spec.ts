@@ -32,6 +32,16 @@ async function gambar(layar: Page | Locator, info: TestInfo, nama: string) {
   await layar.screenshot({path:folder+"/"+nama+"-"+info.project.use.viewport?.width+".png",animations:"disabled"});
 }
 
+async function aturOffline(page: Page, offline: boolean) {
+  await page.context().setOffline(offline);
+  // Simulasikan sinyal koneksi perangkat secara eksplisit. Emulasi jaringan
+  // tidak selalu mengirim event online ke halaman.
+  await page.evaluate((mati) => {
+    Object.defineProperty(navigator, "onLine", { configurable: true, get: () => !mati });
+    window.dispatchEvent(new Event(mati ? "offline" : "online"));
+  }, offline);
+}
+
 test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", async ({ browser },info) => {
   const kode = randomUUID().slice(0,8);
   const [logistik,owner] = await Promise.all([
@@ -106,7 +116,7 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     const pilihan = log.getByRole("option",{name:new RegExp("^"+idOutlet+"-")});
     const nama = (await pilihan.textContent())!.trim();
     await pilihan.click();
-    await log.context().setOffline(true);
+    await aturOffline(log,true);
     await expect(log.getByText("Offline · simpan di perangkat",{exact:true})).toBeVisible();
     await log.getByLabel("Foto tiba",{exact:true}).setInputFiles(foto);
     await log.getByRole("button",{name:"Ambil lokasi",exact:true}).click();
@@ -123,7 +133,9 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
       idAntrean=route.request().postDataJSON().data.id;
       await route.fulfill({status:400,json:{code:"P0001",message:"Lengkapi keterangan lokasi uji."}});
     },{times:1});
-    await log.context().setOffline(false);
+    const ditolak = log.waitForResponse("**/rpc/hrd_catat_checkpoint");
+    await aturOffline(log,false);
+    expect((await ditolak).status()).toBe(400);
     await expect(log.getByText("Lengkapi keterangan lokasi uji.",{exact:true})).toBeVisible();
     await expect(log.getByRole("heading",{name:"Antrean offline · 1"})).toBeVisible();
     await expect(log.getByRole("button",{name:"Buang dari antrean",exact:true})).toBeEnabled();

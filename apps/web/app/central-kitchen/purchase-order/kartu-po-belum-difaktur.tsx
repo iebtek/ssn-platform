@@ -72,7 +72,7 @@ export function KartuPOBelumDifaktur({ daftar, lanjutkan, sibuk, muatDaftar, bun
       ]}
       catatanKosong={data && !baris.length && lebih_lama > 0 ? <LebihLama jumlah={lebih_lama} /> : undefined}>
       {baris.length > 0 && <TabelKartuRingkas judul={judul} labelRincian="Rincian PO belum difakturkan"
-        kolom={["Nomor PO", "Supplier", "Tanggal", "Umur", "Barang", "Status"]}
+        kolomStatusHP="Status" kolom={["Nomor PO", "Supplier", "Tanggal", "Umur", "Barang", "Status"]}
         catatan={<LebihLama jumlah={lebih_lama} />}
         rows={baris.map((po) => ({
           id: po.id, nama: po.nomor,

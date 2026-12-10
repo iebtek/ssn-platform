@@ -111,8 +111,7 @@ export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAng
   judul: string; labelRincian?: string; kolom: string[]; kolomAngka?: string[]; rows: Baris[]; catatan?: ReactNode; kolomStatusHP?: string;
 }) {
   const adaAksi = rows.some((row) => row.aksi != null);
-  const statusHP = kolomStatusHP ?? kolom.find((nama) => ["Status", "Yang ditunggu", "Keluar"].includes(nama));
-  const indeksStatus = statusHP ? kolom.indexOf(statusHP) : -1;
+  const indeksStatus = kolomStatusHP ? kolom.indexOf(kolomStatusHP) : -1;
   const indeksHP = kolom.map((_, i) => i).filter((i) => i !== indeksStatus || i === 0);
   if (indeksStatus > 0) indeksHP.splice(1, 0, indeksStatus);
   return <div className="grid min-w-0 gap-3">
