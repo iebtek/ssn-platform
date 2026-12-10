@@ -47,8 +47,8 @@ jobs:
     needs: pilih-runner
     # Tetap jalan bila pemilih dilewati atau gagal sebelum menghasilkan pilihan.
     if: ${{ !cancelled() }}
-    # Laptop menjalankan tiga profil dalam satu job. Sisakan waktu untuk setup,
-    # suite 45 menit, tes alamat kosong, dan cleanup. Batas hosted tetap 35 menit.
+    # Cabang codex di laptop menjalankan Chromium di sini dan WebKit di job sendiri.
+    # Main laptop tetap menjalankan tiga profil. Batas hosted tetap 35 menit.
     timeout-minutes: ${{ (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && 35 || 55 }}
     outputs:
       backup: ${{ steps.scope.outputs.backup }}
@@ -56,7 +56,7 @@ jobs:
     env:
       NEXT_PUBLIC_APLIKASI_LAMA_URL: https://example.org/
       PW_CI_REPORT: chromium-360
-      PW_CI_PART: ${{ (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && 'chromium-360' || '' }}
+      PW_CI_PART: ${{ (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && 'chromium-360' || (startsWith(github.ref, 'refs/heads/codex/') && 'chromium-laptop' || '') }}
     # Output kosong memilih laptop selama CI_RUNNER tidak memaksa Ubuntu.
     runs-on: ${{ fromJSON((vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
     steps:
@@ -91,13 +91,13 @@ jobs:
         run: python3 -m unittest discover -s scripts/auth-staging
       - &pnpm
         uses: pnpm/action-setup@v6
-        if: steps.scope.outputs.code == 'true' && (env.PW_CI_PART == '' || env.PW_CI_PART == 'chromium-360' || steps.scope.outputs.web == 'true')
+        if: steps.scope.outputs.code == 'true' && (github.job == 'check' || steps.scope.outputs.web == 'true')
         with:
           # Folder pnpm per runner: dua runner laptop tidak boleh berbagi ~/setup-pnpm (P6r).
           dest: ${{ runner.tool_cache }}/setup-pnpm
       - &node
         uses: actions/setup-node@v7
-        if: steps.scope.outputs.code == 'true' && (env.PW_CI_PART == '' || env.PW_CI_PART == 'chromium-360' || steps.scope.outputs.web == 'true')
+        if: steps.scope.outputs.code == 'true' && (github.job == 'check' || steps.scope.outputs.web == 'true')
         with:
           node-version: "26"
           # Runner laptop: tanpa cache GitHub (unduh 512 MB lambat; store pnpm lokal sudah ada).
@@ -105,7 +105,7 @@ jobs:
           package-manager-cache: ${{ runner.os == 'Linux' }}
       - &install
         run: pnpm install --frozen-lockfile
-        if: steps.scope.outputs.code == 'true' && (env.PW_CI_PART == '' || env.PW_CI_PART == 'chromium-360' || steps.scope.outputs.web == 'true')
+        if: steps.scope.outputs.code == 'true' && (github.job == 'check' || steps.scope.outputs.web == 'true')
       - &browser-env
         name: Siapkan cache browser sesuai distribusi Linux
         id: playwright
@@ -149,7 +149,7 @@ jobs:
       - &supabase
         name: Jalankan Supabase lokal dan terapkan migrasi
         id: supabase
-        if: steps.scope.outputs.web == 'true' || ((env.PW_CI_PART == '' || env.PW_CI_PART == 'chromium-360') && steps.scope.outputs.db == 'true')
+        if: steps.scope.outputs.web == 'true' || (github.job == 'check' && steps.scope.outputs.db == 'true')
         run: |
           pnpm exec supabase stop --project-id "$SUPABASE_CI_PROJECT" --no-backup
           pnpm jalur start
@@ -180,8 +180,15 @@ jobs:
       - &build
         run: pnpm jalur build
         if: steps.scope.outputs.web == 'true'
-      - run: pnpm exec playwright install chromium webkit
+      - name: Pasang browser untuk job check di laptop
         if: runner.os == 'macOS' && steps.scope.outputs.web == 'true'
+        run: |
+          # Alamat kosong pada job check hosted tetap mengikuti matriks lama.
+          if [[ "$PW_CI_PART" == chromium-laptop ]]; then
+            pnpm exec playwright install chromium
+          else
+            pnpm exec playwright install chromium webkit
+          fi
       - &browser-test
         name: Uji browser sesuai profil dan cakupan
         id: browser-test
@@ -202,18 +209,49 @@ jobs:
           if-no-files-found: error
           overwrite: true
           retention-days: 7
-      - name: Uji aplikasi lama tanpa alamat
+      - &alamat-kosong
+        name: Uji aplikasi lama tanpa alamat
         if: steps.scope.outputs.web == 'true' && (steps.scope.outputs.specs == '[]' || contains(fromJSON(steps.scope.outputs.specs), 'tests/area.spec.ts'))
         env:
           NEXT_PUBLIC_APLIKASI_LAMA_URL: ""
           PW_LAPORAN: alamat-kosong
         run: |
           pnpm jalur build
-          pnpm jalur test tests/area.spec.ts --grep "alamat kosong"
+          proyek=()
+          case "$PW_CI_PART" in
+            chromium-laptop) proyek=(--project=chromium-360 --project=chromium-1280) ;;
+            webkit-laptop) proyek=(--project=webkit-360) ;;
+          esac
+          pnpm jalur test tests/area.spec.ts --grep "alamat kosong" "${proyek[@]}"
       - &stop
         name: Hentikan Supabase CI tanpa cadangan
         if: always() && steps.supabase.outcome != '' && steps.supabase.outcome != 'skipped'
         run: pnpm exec supabase stop --project-id "$SUPABASE_CI_PROJECT" --no-backup
+
+  browser-webkit-laptop:
+    needs: pilih-runner
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/heads/codex/') && vars.CI_RUNNER != 'github' && needs.pilih-runner.outputs.runner != 'github' }}
+    name: WebKit (laptop)
+    runs-on: [self-hosted, macOS, ARM64, ssn]
+    # Anggaran suite 36 menit, dengan ruang build, alamat kosong, dan cleanup.
+    timeout-minutes: 45
+    env:
+      NEXT_PUBLIC_APLIKASI_LAMA_URL: https://example.org/
+      PW_CI_PART: webkit-laptop
+    steps:
+      - *checkout
+      - *jalur
+      - *cakupan
+      - *pnpm
+      - *node
+      - *install
+      - run: pnpm exec playwright install webkit
+        if: steps.scope.outputs.web == 'true'
+      - *supabase
+      - *build
+      - *browser-test
+      - *alamat-kosong
+      - *stop
 
   browser-chromium:
     needs: pilih-runner

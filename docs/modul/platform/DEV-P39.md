@@ -49,3 +49,15 @@ Pengukuran sebagai Inventory pada jalur 1, median tiga eksekusi `EXPLAIN (ANALYZ
 | Daftar PO, proyeksi total dan barang | 309,028 ms | 2,387 ms |
 
 SQL membandingkan semua kolom dan baris dengan view pembanding untuk setiap peran. Fixture memuat stok bahan, bahan dihapus yang tercatat pada PO, dan produk tanpa mutasi. PgTAP juga membuktikan nol baris bagi peran di luar CK serta pengosongan kolom harga saat izin harga disimulasikan mati. Pemeriksaan akses baru lulus 39/39.
+
+## Pembagian job laptop
+
+Cabang `codex/*` pada laptop memisahkan Chromium 360/1280 ke `check` dan WebKit 360 ke `browser-webkit-laptop`. Keduanya dapat berjalan saat dua runner tersedia. Masing-masing memakai port Supabase dari runner yang mendapat job. Runner `ci` dan `ci2` sudah digunakan oleh job P37/P38. Setup dan model data tiap job berdiri sendiri. Saat kedua runner sibuk, job berikutnya antre menurut mekanisme GitHub.
+
+Batas suite per bagian 36 menit, dengan batas job Chromium 55 menit (termasuk SQL, lint, unit, build, alamat kosong, cleanup) dan WebKit 45 menit. Worker tetap mengikuti load 1 menit, dengan 2 worker saat load ≥ jumlah CPU, 3 ketika lebih rendah, dan tidak melampaui jumlah CPU. Timeout kasus 120 detik dan retry tetap. Jalur `main` dan pembagian hosted tetap. Dengan garis waktu lama, WebKit menempati bagian akhir suite dan terpisah dari rentang dua Chromium yang tercatat. Ini memberi cadangan per job dan peluang tumpang tindih. Durasi penuh serta efek dua job pada laptop yang sama perlu diukur di CI.
+
+Inventaris lokal `playwright test --list` membuktikan gabungan dua job sama persis dengan daftar suite lama. Chromium 360 mencakup 485 kasus, Chromium 1280 mencakup 475, dan WebKit 360 mencakup 472 (total 1.432 dari 119 spec). Tes alamat kosong tetap tiga profil dan dibagi 2 + 1. Tidak ada tes yang dipindah dari tiga profil ke satu profil atau asersi yang dilemahkan. Reporter baru mencatat hingga 20 kasus terlama dan membedakan rentang waktu per profil dari jumlah detik semua percobaan, termasuk retry.
+
+Pemeriksaan `actionlint` 1.7.12 memakai konfigurasi lokal label `ssn`, 10 tes Node, dan 14 tes pemilih cakupan/runner lulus.
+
+Smoke test lokal dengan build statis dan satu worker per giliran menjalankan Acuan, Maintenance, dan alamat Inventori Stok. Lulus 24/24. Reporter mencatat rentang 19,57 detik Chromium 360, 55,74 detik Chromium 1280, dan 58,92 detik WebKit 360. Durasi sampel lokal menggambarkan pemeriksaan perubahan dan reporter, bukan proyeksi waktu seluruh suite. Typecheck, lint, unit, dan build Webpack lulus. Lint mencatat dua peringatan lama di `hrd-review.js`.
