@@ -2,14 +2,14 @@
 
 > Berkas ini hanya **kondisi sekarang** (maks ±60 baris). Riwayat lengkap s.d. 9 Des ada di [arsip](status-arsip/STATUS-sd-2026-12-09.md). Aturan menulis: entri baru ganti yang lama di bagian yang sama; yang sudah selesai pindah ke arsip bulan berjalan (`status-arsip/2026-12.md`), bukan ditumpuk di atas.
 
-Terakhir diperbarui: 10 Des 2026 09:45 (PM#1, setelah mode malam).
+Terakhir diperbarui: 10 Des 2026 10:10 (PM#1).
 
 ## Sedang berjalan
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
-| C#1 | P36 M3 Maintenance: selesai + revisi peninjau kedua; CI #48452603687 berjalan (berisi percepatan view `ck_stok_saldo`) | `codex/p36` | PM#1 |
-| C#2 | P37 M2 Pengajuan + Wallet outlet: selesai + revisi peninjau kedua; CI diulang #48443183186 (sebelumnya kena batas waktu 45 mnt, bukan tes gagal) | `codex/p37` | PM#1 |
-| C#3 | P38 M3 Logistik + Ambil barang: selesai + revisi peninjau kedua; CI kena batas waktu, diulang setelah P36 masuk `main` | `codex/p38` | PM#1 |
+| C#1 | P39 Percepat uji browser CI (tugas teknis). P36 sudah digabung (`847bce54`, OK Owner 10 Des 1 A), CI main #48462243966 berjalan | `codex/p39` | PM#1 |
+| C#2 | P37: menarik `main` (berisi P36), lalu CI ulang; gabung setelah hijau (OK Owner 1 A) | `codex/p37` | PM#1 |
+| C#3 | P38: menarik `main` (berisi P36), lalu CI ulang; gabung setelah hijau (OK Owner 1 A) | `codex/p38` | PM#1 |
 
 
 Mockup Wallet, M0–M3 dan M4–M6 lokal untuk review visual Owner. 10 Des: bagian M3 direvisi lagi (Setujui/Tolak di tabel dan massal, kartu ringkasan berisi tabel, nominal tunjangan, Simpan draf, Diantar ke + Alamat lain); aturan memilih Switch/Toggle/Select masuk design hub; draf `docs/modul/hrd/PRD-M3.md`. Revisi kedua 10 Des: tabel HP di kartu ringkasan ikut digeser, kartu bisa dibuka-tutup, centang massal hanya baris yang bisa diputuskan, tombol cukup Simpan, jam mulai dari Simpan draf pertama; pengiriman di luar jadwal masuk Perlu dicek (Owner: dihitung bila disetujui); tiga Sheet disalin ke `data-sumber/` (tidak ikut git). Belum ada izin implementasi.
