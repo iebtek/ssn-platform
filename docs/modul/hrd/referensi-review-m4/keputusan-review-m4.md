@@ -236,3 +236,14 @@ Langsung diterapkan (perintah Owner):
 103. A — Aturan hub: pengaturan aktif/nonaktif selalu toggle; kotak centang hanya untuk memilih baris tabel atau daftar periksa.
 104. A — Batalkan: catatan Wallet (dan biaya admin) dihapus otomatis lewat API; Wallet mati → dicoba ulang s.d. 24 jam, lalu "Gagal hapus" dengan Coba lagi / Tandai sudah dihapus. "Hapus manual di Wallet" hanya untuk baris Tercatat · manual (nomor catatan Wallet tidak diketahui).
 105. A — Aturan hub ⋯ (mengikuti `AksiBaris`): bila satu baris saja punya > 2 aksi, semua baris tabel itu memakai ⋯ (termasuk baris 1 aksi); aksi yang tidak berlaku tidak dimunculkan; sama di HP dan laptop.
+
+### Ronde 15: review v13 (11 Des, `ronde15/r15-257..259`)
+Langsung diterapkan (perintah Owner): halaman dengan tab tabel → bilah filter (cari, filter, Kolom) di **atas** tab; berlaku untuk semua halaman sejenis dan jadi aturan hub (`r15-257`).
+- Fakta: layar `r15-259` adalah Rincian gaji di HRD › Rekap gaji (HRD/Owner/Finance), bukan tampilan karyawan; karyawan melihat Payslip saya kosong sampai TF 2 dibayar.
+106. A — Satu bilah filter di atas tab berlaku untuk semua tab; angka di tab ikut filter; filter yang tidak berlaku di tab aktif disembunyikan; isi menu Kolom mengikuti tab aktif.
+107. A — Tab Kategori supplier: cari supplier + filter Kategori (termasuk "Tidak ada di Wallet") + Pagination bersama (tampil bila baris > ukuran halaman terkecil); hanya supplier aktif.
+108. A — "Akun per unit" → tab **Akun transfer karyawan** (kolom Unit · Dicatat keluar dari akun Wallet; keterangan: gaji, freelance, Seblak Berkah, kompensasi karyawan unit ini dicatat keluar dari akun ini); tab ketiga → **Kategori transfer karyawan**.
+109. A — Rincian gaji sebelum payslip terbit tetap menampilkan angka untuk HRD/Owner/Finance, tetapi kop "SLIP GAJI KARYAWAN" diganti pita "Draf perhitungan · belum terbit · tidak terlihat karyawan"; kop slip muncul setelah terbit.
+110. A — Tabel di dalam kartu ringkasan tidak dihitung aturan 101 (boleh di dalam kartu); Kebutuhan tim kembali ke kartu Analisa Jadwal.
+111. A — Tugas P45 (C#2): rapikan 13 layar aplikasi ke aturan ⋯, tab tabel (+ filter di atas tab), kotak geser, toggle; setelah mockup v14 OK.
+112. A — Pilihan mandiri v13 disetujui: toggle untuk semua on/off, Voucher 1/2 jadi filter, Simpan per tab di Pengaturan Wallet, baris rekening kosong tanpa aksi.
