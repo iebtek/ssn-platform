@@ -1,3 +1,4 @@
+import { buktiP45 } from "./p45-bukti";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
@@ -208,6 +209,14 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     const centang = (lokasi: string) => tabel.getByRole("checkbox",{name:"Pilih Tiba "+lokasi+" "+tanggalLabel,exact:true});
     const terpilih = page.getByRole("toolbar",{name:"Aksi baris terpilih"});
     await page.getByRole("searchbox",{name:"Cari outlet"}).fill("04-Pare");
+    const aksiPare = tabel.getByRole("button",{name:/^Aksi Tiba 04-Pare/});
+    const selTanggal = tabel.getByRole("row").filter({hasText:"04-Pare"}).first().getByRole("cell").first();
+    await expect(selTanggal).toBeVisible();
+    await expect(selTanggal.getByRole("button")).toHaveCount(0);
+    await aksiPare.click();
+    await expect(page.getByRole("menuitem")).toHaveText(["Lihat","Tolak","Setujui"]);
+    await buktiP45(page,"laporan-checkpoint");
+    await page.keyboard.press("Escape");
     await expect(centang("04-Pare")).toBeEnabled();
     await centang("04-Pare").check();
     await terpilih.getByRole("button",{name:"Tolak",exact:true}).click();
@@ -232,7 +241,14 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     await expect(page.getByText("2 CheckPoint disetujui.",{exact:true})).toBeVisible();
     await expect(tiba.getByRole("checkbox")).toBeDisabled();
 
-    await tiba.getByRole("button",{name:/^Lihat Tiba/}).click();
+    const aksiTiba = tiba.getByRole("button",{name:/^Aksi Tiba/});
+    const lihatTiba = tiba.getByRole("button",{name:/^Lihat Tiba/});
+    await expect(aksiTiba.or(lihatTiba)).toBeVisible();
+    if (await aksiTiba.isVisible()) {
+      await aksiTiba.click();
+      await expect(page.getByRole("menuitem")).toHaveText(["Lihat"]);
+      await page.getByRole("menuitem",{name:"Lihat",exact:true}).click();
+    } else await lihatTiba.click();
     const detail = page.getByRole("dialog",{name:/^Tiba ·/});
     await expect(detail.getByText("Jam HP (offline)",{exact:true})).toBeVisible();
     await expect(detail.getByText("Jam server",{exact:true})).toBeVisible();
@@ -258,6 +274,29 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     const rute = page.getByRole("table",{name:"Hari rute",exact:true});
     await expect(rute.getByText("Selasa",{exact:true})).toBeVisible();
     await expect(rute.getByText("Jumat",{exact:true})).toBeVisible();
+    const rutin = page.getByRole("tab",{name:"Hari rute",exact:true});
+    const tabPengecualian = page.getByRole("tab",{name:"Pengecualian rute",exact:true});
+    const daftarRute = page.getByRole("table",{name:"Pengecualian rute",exact:true});
+    await expect(rutin).toHaveAttribute("aria-selected","true");
+    await expect(daftarRute).toHaveCount(0);
+    await buktiP45(page,"atur-rute-hari");
+    const kolomRute = page.getByRole("button",{name:/^Kolom/});
+    await expect(kolomRute).toHaveCount(1);
+    await kolomRute.click();
+    await expect(page.getByRole("option",{name:"Outlet",exact:true})).toHaveAttribute("aria-checked","true");
+    await page.keyboard.press("Escape");
+    await tabPengecualian.click();
+    await expect(tabPengecualian).toHaveAttribute("aria-selected","true");
+    await expect(rute).toHaveCount(0);
+    await expect(daftarRute).toBeVisible();
+    await expect(kolomRute).toHaveCount(1);
+    await kolomRute.click();
+    await expect(page.getByRole("option",{name:"Jenis",exact:true})).toBeVisible();
+    await expect(page.getByRole("option",{name:"Outlet",exact:true})).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    expect(await page.getByRole("toolbar",{name:"Pencarian dan filter Pengecualian rute"}).evaluate((bar) =>
+      !!(bar.compareDocumentPosition(document.querySelector('[role="tablist"][aria-label="Daftar rute"]')!) &
+        Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
     await page.getByRole("button",{name:"Tambah pengecualian",exact:true}).click();
     await pilihTanggal(page,pengecualian);
     const ruteDialog = page.getByRole("dialog",{name:"Tambah pengecualian",exact:true});
@@ -270,6 +309,7 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     perluBersihkanRute = true;
     await expect(page.getByRole("table",{name:"Pengecualian rute",exact:true}).getByText("Rute uji",{exact:true})).toBeVisible();
     await gambar(page,info,"aturRute");
+    await buktiP45(page,"atur-rute-pengecualian");
   } finally {
     try {
       sql(`delete from hrd.log_checkpoint c using fixture where c.pelaku=(d->>'pelaku')::uuid`,kepemilikan);
