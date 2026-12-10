@@ -193,4 +193,18 @@ Langsung diterapkan (perintah Owner):
 - Tombol Bagikan WA payslip dihapus dari HRD (`r13-244`); pindah ke Finance › Transfer karyawan.
 - Peringatan "Catatan wajib" di Tunjangan/Penyesuaian (`r13-245`) tidak boleh membuat baris memanjang: cukup bingkai merah + ikon, teks lengkap saat diketuk/diarahkan; jumlahnya tetap di bilah bawah ("1 perlu catatan").
 - Status Seblak Berkah per outlet (`r13-247`) berbentuk toggle on/off.
-Masih dibahas: arti lembur per menit (`r13-242`), periode dan riwayat Seblak Berkah (`r13-246`), pengaturan khusus CK, Pengaturan Wallet + kategori per supplier + edge case Wallet.
+- Fakta: lembur "per menit" = aturan sheet khusus CK (menit setelah jam pulang × Rp6.500/jam); outlet per hari Rp10.000. Kategori Wallet per supplier **sudah ada di Staging** (form Supplier, `ck.supplier.kategori_wallet`).
+76. A — Label lembur: "Per hari (nominal tetap)" / "Per jam (dihitung per menit)"; isian nominal menyesuaikan (Rp…/hari atau Rp…/jam).
+77. A — CK ikut layar Jadwal biasa (tab 00-Central Kitchen, pola awal Masuk Sen–Sab, HRD ubah per hari); tabel Hari khusus CK tidak dipakai.
+78. A dengan catatan — Pengaturan gaji › Tarif umum dua kolom Team Outlet dan CK; yang tidak berlaku untuk CK tampil "tidak berlaku". Owner: CK **punya tunjangan jabatan dengan nama berbeda** (sheet: semua CK berjabatan Staff, satu orang punya Tunj. Jabatan Rp150.000 khusus) → nama ditanyakan.
+79. B — Tombol WA payslip per baris di Finance › Transfer karyawan aktif per orang begitu TF 2-nya Sudah dibayar; payslip terbit per orang saat itu dan langsung terlihat di Payslip saya (menggantikan "payslip terbit saat Tutup periode"); filter Belum dikirim WA.
+80. A — Seblak Berkah punya pilihan bulan (bawaan bulan berjalan); bulan depan bisa diatur lebih awal (menyalin bulan sebelumnya); bulan lewat = riwayat hanya baca; tidak bergantung Tutup periode gaji.
+81. A — Status Seblak Berkah per outlet = dua toggle: Dapat Seblak Berkah, dan Bonus checkpoint (aktif hanya bila Dapat on; on = Reward Checkpoint otomatis).
+82. A — Absenkan teman juga menampilkan teman yang sudah masuk tapi belum pulang (ikon clock out, tanpa jam masuk).
+83. A — Pengaturan Wallet punya tabel Kategori per supplier (dropdown kategori Wallet, satu Simpan, kategori yang hilang di Wallet ditandai merah); isian di form Supplier tetap.
+84. A — Kiriman Wallet gagal: Coba lagi (bisa ganti akun/kategori dulu), Tandai sudah dicatat manual, Coba lagi semua yang gagal; Coba lagi kompensasi juga untuk Owner.
+85. A — Batalkan pembayaran (Owner, Manager, alasan wajib): faktur kembali Siap bayar, catatan Wallet dihapus otomatis; bila Wallet menolak → tugas "hapus manual di Wallet". Berlaku juga untuk kompensasi dan transfer karyawan.
+86. A — Wallet mati: coba ulang otomatis dengan jeda makin panjang s.d. 24 jam (status Menunggu Wallet) sebelum gagal; banner "N kiriman tertahan" saat token terputus; Putuskan minta konfirmasi.
+87. Owner — **Biaya admin dihapus seluruhnya** (supplier dan HRD; membatalkan 66 A); biaya admin sudah menyatu dengan nominal transaksi. Cara mencatatnya ditanyakan.
+88. A — Brief P44 "Wallet: kategori per supplier, pemulihan, pembatalan, akun CK/HO" untuk C#1, tanpa menunggu M4; tampilan mengikuti mockup Pengaturan Wallet v12 yang dicek Owner dulu.
+- Keputusan teknis PM: tiap kiriman Wallet membawa kode unik (nomor BYR/pengajuan) di catatan dan dicocokkan dengan kode itu; kategori disimpan dengan ID-nya.
