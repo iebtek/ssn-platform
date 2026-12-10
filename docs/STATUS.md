@@ -7,7 +7,7 @@ Terakhir diperbarui: 10 Des 2026 10:10 (PM#1).
 ## Sedang berjalan
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
-| C#1 | P39 Percepat uji browser CI (tugas teknis). P36 sudah digabung (`847bce54`, OK Owner 10 Des 1 A), CI main #48462243966 berjalan | `codex/p39` | PM#1 |
+| C#1 | P39 Percepat uji browser CI (tugas teknis): selesai, peninjau kedua tanpa temuan penting, sedang merapikan 3 temuan kecil lalu CI. P36 sudah digabung (`847bce54`, OK Owner 10 Des 1 A), CI main #48462243966 berjalan | `codex/p39` | PM#1 |
 | C#2 | P37: menarik `main` (berisi P36), lalu CI ulang; gabung setelah hijau (OK Owner 1 A) | `codex/p37` | PM#1 |
 | C#3 | P38: menarik `main` (berisi P36), lalu CI ulang; gabung setelah hijau (OK Owner 1 A) | `codex/p38` | PM#1 |
 
@@ -38,6 +38,7 @@ Mockup Wallet, M0–M3 dan M4–M6 lokal untuk review visual Owner. 10 Des: bagi
 | DEV-P11k | Tanggal mulai stok produksi tanpa layar Owner | PM isi saat rilis Prod |
 | DEV-P11e | Riwayat Harga Jual tidak tampil | backlog (audit) |
 | CI | WebKit-360 goyah saat laptop berat | pantau; mesin tambahan di backlog |
+| CI | `CI_LIMPAH=off` sejak 10 Des (Owner 1 A): menit GitHub Desember 1.515/1.500. Semua CI di 2 laptop | nyalakan lagi awal Januari |
 | Bersih-bersih | Worktree/cabang lama gabungan P10/P11 | belum |
 
 ## Urutan besar (Owner 4 Des)
