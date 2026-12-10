@@ -2,6 +2,7 @@ import { expect, test, type Browser, type Page, type TestInfo } from "@playwrigh
 import { randomUUID } from "node:crypto";
 import { walletTiruan } from "../scripts/finance/wallet-tiruan.mjs";
 import { pngUji } from "./foto-uji";
+import { denganWalletEdge } from "./fixture-wallet-edge";
 import { sesiUji, storageUji } from "./local-auth.mjs";
 import { sqlP40, transaksiWalletP40 } from "./p40-wallet-db";
 
@@ -95,11 +96,8 @@ const buatWallet = (akun: string) => walletTiruan({ awalanRecord: akun + "-", ka
   { id: kategoriInduk, name: "Beban Karyawan", customCategory: false },
 ] });
 
-let handler: ((req: Request) => Promise<Response>) | undefined;
 async function jalankanPekerja(fixture: { id: string; akun: string }, mock: MockWallet, jumlah: number) {
   await transaksiWalletP40(fixture.id, fixture.akun, async (rpc) => {
-    const globalDeno = globalThis as typeof globalThis & { Deno?: unknown };
-    const denoAsli = globalDeno.Deno;
     const fetchAsli = globalThis.fetch;
     const pemicu = randomUUID();
     const db = "http://p40-uji.invalid";
@@ -107,11 +105,7 @@ async function jalankanPekerja(fixture: { id: string; akun: string }, mock: Mock
       ["WALLET_MODE", "tiruan"], ["WALLET_TIRUAN_URL", mock.alamat], ["WALLET_CRON_SECRET", pemicu],
       ["SUPABASE_URL", db], ["SUPABASE_SERVICE_ROLE_KEY", "otorisasi-adapter-p40"],
     ]);
-    globalDeno.Deno = {
-      env: { get: (nama: string) => env.get(nama) },
-      serve: (fungsi: typeof handler) => { handler = fungsi; },
-    };
-    globalThis.fetch = async (input, init) => {
+    await denganWalletEdge(env, async (input, init) => {
       const alamat = new URL(String(input));
       if (alamat.origin === mock.alamat) return fetchAsli(input, init);
       const prefix = "/rest/v1/rpc/";
@@ -119,17 +113,11 @@ async function jalankanPekerja(fixture: { id: string; akun: string }, mock: Mock
         throw new Error("Jaringan di luar fixture Wallet P40 ditolak.");
       }
       return rpc(alamat.pathname.slice(prefix.length), String(init.body));
-    };
-    try {
-      if (!handler) await import("../supabase/functions/wallet-kirim/index");
-      const respons = await handler!(new Request(mock.alamat, { method: "POST", headers: { "x-wallet-cron": pemicu } }));
+    }, async (web) => {
+      const respons = await web(new Request(mock.alamat, { method: "POST", headers: { "x-wallet-cron": pemicu } }));
       expect(respons.status).toBe(200);
       expect(await respons.json()).toEqual({ selesai: jumlah });
-    } finally {
-      globalThis.fetch = fetchAsli;
-      if (denoAsli === undefined) delete globalDeno.Deno;
-      else globalDeno.Deno = denoAsli;
-    }
+    });
   });
 }
 

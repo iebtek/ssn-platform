@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { alamatWallet, kerjakanWallet, type Klaim } from "../supabase/functions/wallet-kirim/kirim";
 import { walletTiruan } from "../scripts/finance/wallet-tiruan.mjs";
+import { denganWalletEdge } from "./fixture-wallet-edge";
 
 const tokenTiruan = ["uji", "wallet", "tiruan"].join("-");
 const klaim: Klaim = {
@@ -112,9 +113,7 @@ test.describe("P14c-3 · HTTP Wallet tiruan", () => {
 test("P14c-3 · respons Edge hanya berisi hasil ringkas dan akses pemicu diverifikasi", async ({}, info) => {
   test.skip(info.project.name !== "chromium-360", "Tes server dijalankan sekali");
   const mock = await walletTiruan();
-  let web!: (req: Request) => Promise<Response>;
   const jaringan = globalThis.fetch;
-  const globalDeno = globalThis as typeof globalThis & { Deno?: unknown };
   const pemicu = ["pemicu", "uji"].join("-");
   const env = new Map([
     ["WALLET_MODE", "tiruan"], ["WALLET_TIRUAN_URL", mock.alamat], ["WALLET_CRON_SECRET", pemicu],
@@ -122,8 +121,7 @@ test("P14c-3 · respons Edge hanya berisi hasil ringkas dan akses pemicu diverif
   ]);
   let klaimBaca = 0;
   let selesai: unknown;
-  globalDeno.Deno = { env: { get: (nama: string) => env.get(nama) }, serve: (handler: typeof web) => { web = handler; } };
-  globalThis.fetch = async (input, init) => {
+  const fetchUji: typeof fetch = async (input, init) => {
     if (String(input).startsWith(mock.alamat + "/")) return jaringan(input, init);
     const url = new URL(String(input));
     expect(url.hostname).toBe("db-uji.invalid");
@@ -143,18 +141,17 @@ test("P14c-3 · respons Edge hanya berisi hasil ringkas dan akses pemicu diverif
     }
   };
   try {
-    await import("../supabase/functions/wallet-kirim/index");
-    const req = (headers?: HeadersInit) => new Request(mock.alamat, { method: "POST", headers });
-    expect((await web(req())).status).toBe(401);
-    expect(klaimBaca).toBe(0);
-    const hasil = await web(req({ "x-wallet-cron": pemicu }));
-    expect(hasil.status).toBe(200);
-    expect(await hasil.json()).toEqual({ selesai: 1 });
-    expect(selesai).toEqual({ data: { klaim: klaim.klaim, generasi: klaim.generasi, hasil: "tercatat", id_wallet: "record-1" } });
-    expect(mock.records).toHaveLength(1);
+    await denganWalletEdge(env, fetchUji, async (web) => {
+      const req = (headers?: HeadersInit) => new Request(mock.alamat, { method: "POST", headers });
+      expect((await web(req())).status).toBe(401);
+      expect(klaimBaca).toBe(0);
+      const hasil = await web(req({ "x-wallet-cron": pemicu }));
+      expect(hasil.status).toBe(200);
+      expect(await hasil.json()).toEqual({ selesai: 1 });
+      expect(selesai).toEqual({ data: { klaim: klaim.klaim, generasi: klaim.generasi, hasil: "tercatat", id_wallet: "record-1" } });
+      expect(mock.records).toHaveLength(1);
+    });
   } finally {
-    globalThis.fetch = jaringan;
-    delete globalDeno.Deno;
     await mock.tutup();
   }
 });
