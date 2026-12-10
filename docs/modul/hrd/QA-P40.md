@@ -14,3 +14,8 @@
 ## Batas uji
 
 Wallet memakai server tiruan dan handler asli. Autentikasi HTTP pekerja ke PostgREST, pemicu terjadwal, Wallet asli, dan CI cabang belum diverifikasi. Bukti transfer berupa gambar fiktif 1 × 1.
+
+## Uji ulang CI 48480123067
+
+- Sebelum perbaikan, tes handler P14c-3 lulus lalu P40 gagal `handler is not a function` dalam satu worker. Setelah menggunakan fixture bersama, P14c-3, P37, dan P40 lulus 33/33 di Chromium 360, tiga putaran dengan satu worker dan tanpa retry.
+- BUG-1 lulus 15/15 dengan tiga worker dan tanpa retry, lima kali per profil Chromium 360, Chromium 1280, dan WebKit 360. Pemeriksaan dialog dan posisi bilah tetap diuji.

@@ -73,6 +73,10 @@ test("Bilah PO tetap di tempat saat dialog WhatsApp dimuat dan dibuka ulang", as
     await expect(teksMemuat).toHaveCount(0);
   } finally {
     lanjut.resolve();
-    await konteks.close();
+    try {
+      await Promise.all(konteks.pages().map((page) => page.unrouteAll({ behavior: "wait" })));
+    } finally {
+      await konteks.close();
+    }
   }
 });

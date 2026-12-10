@@ -19,3 +19,8 @@ pnpm exec supabase stop --project-id ssn-ck-jalur-2
 ```
 
 Adapter pekerja menjalankan fungsi database langsung, sehingga uji ini tidak mengukur autentikasi PostgREST pekerja, pemicu terjadwal, atau koneksi Wallet asli. Kedua skenario berjalan di Chromium 360. Durasi lokal tercatat di [QA P40](QA-P40.md).
+
+## Perbaikan CI 48480123067
+
+- P14c-3 dan P40 memuat modul Edge Wallet yang sama. Dalam satu worker, impor kedua memakai cache modul sehingga `Deno.serve` tidak memanggil penangkap handler P40. Urutan ini mereproduksi `handler is not a function` di lokal. Kedua tes kini memakai `fixture-wallet-edge.ts` untuk menyimpan handler yang sama dan memulihkan lingkungan serta jaringan setiap selesai skenario.
+- Chromium dan WebKit juga melaporkan galat di luar tes saat BUG-1 menutup konteks ketika `route.fetch` masih membaca berkas JavaScript. Tes melepas respons yang ditahan lalu menunggu callback rute selesai sebelum menutup konteks. Pengukuran posisi bilah dan pemeriksaan dialog tetap sama.
