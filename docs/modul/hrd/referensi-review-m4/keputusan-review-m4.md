@@ -205,6 +205,7 @@ Langsung diterapkan (perintah Owner):
 84. A — Kiriman Wallet gagal: Coba lagi (bisa ganti akun/kategori dulu), Tandai sudah dicatat manual, Coba lagi semua yang gagal; Coba lagi kompensasi juga untuk Owner.
 85. A — Batalkan pembayaran (Owner, Manager, alasan wajib): faktur kembali Siap bayar, catatan Wallet dihapus otomatis; bila Wallet menolak → tugas "hapus manual di Wallet". Berlaku juga untuk kompensasi dan transfer karyawan.
 86. A — Wallet mati: coba ulang otomatis dengan jeda makin panjang s.d. 24 jam (status Menunggu Wallet) sebelum gagal; banner "N kiriman tertahan" saat token terputus; Putuskan minta konfirmasi.
-87. Owner — **Biaya admin dihapus seluruhnya** (supplier dan HRD; membatalkan 66 A); biaya admin sudah menyatu dengan nominal transaksi. Cara mencatatnya ditanyakan.
+87. Owner (koreksi 11 Des) — **Biaya admin tetap dicatat** dan berlaku untuk semua pembayaran (supplier dan semua transfer HRD); rincian ditanyakan ulang (ronde 13b).
 88. A — Brief P44 "Wallet: kategori per supplier, pemulihan, pembatalan, akun CK/HO" untuk C#1, tanpa menunggu M4; tampilan mengikuti mockup Pengaturan Wallet v12 yang dicek Owner dulu.
 - Keputusan teknis PM: tiap kiriman Wallet membawa kode unik (nomor BYR/pengajuan) di catatan dan dicocokkan dengan kode itu; kategori disimpan dengan ID-nya.
+89. B — Tunjangan jabatan CK tanpa tarif standar: diisi per orang di Pengaturan gaji › Per karyawan dengan nama/label bebas.
