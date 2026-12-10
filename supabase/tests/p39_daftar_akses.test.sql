@@ -41,7 +41,33 @@ left join lateral (
   order by (v.status='Aktif') desc,v.nomor desc limit 1
 ) r on true
 where public.boleh_buka_ck() and p.dihapus_pada is null;
-grant select on p39_sebelum_purchase_order,p39_sebelum_daftar_stok to authenticated;
+
+create temporary view p39_sebelum_faktur with (security_barrier=true) as
+select id, nomor, tanggal, status, supplier_id, po_id, sumber,
+  case when (select public.boleh_lihat_harga()) then total end as total,
+  catatan, dibuat_oleh, dibuat_pada, diubah_oleh, diubah_pada, void_oleh, void_pada, alasan_void,
+  nomor_supplier,
+  array(
+    select b.nama::text
+    from ck.faktur_baris l
+    join ck.bahan b on b.id = l.bahan_id
+    where l.faktur_id = f.id
+    order by l.urutan
+  ) as barang, f.peran_pembuat,
+  f.status_bayar,
+  f.foto_nota, f.nota_lama,
+  f.alasan_bayar,
+  case when (select public.peran_saya() in ('owner','manager','purchasing')) then f.ringkasan_cek end as ringkasan_cek,
+  case when (select public.peran_saya() in ('owner','manager','purchasing')) then f.selisih_cek end as selisih_cek,
+  f.alasan_tanpa_nota,
+  (f.status='Diterima' and f.status_bayar='menunggu_baca' and exists (
+    select from ck.faktur_baca_nota b
+    where b.faktur_id=f.id and b.dibuat_pada=f.mulai_baca_nota and b.selesai_pada is null
+  )) is true as sedang_baca_nota, f.jatuh_tempo
+from ck.faktur f
+where public.boleh_buka_ck();
+
+grant select on p39_sebelum_purchase_order,p39_sebelum_daftar_stok,p39_sebelum_faktur to authenticated;
 
 create function pg_temp.uid(p public.peran) returns uuid language sql immutable as $$
   select md5('p39-'||p::text)::uuid
@@ -66,6 +92,20 @@ values ('00000000-0000-4000-8000-000000000394','PO-P39-UJI',current_date,'Menung
 insert into ck.purchase_order_baris(po_id,urutan,bahan_id,satuan,konversi,qty,qty_dasar,harga_satuan,subtotal) values
  ('00000000-0000-4000-8000-000000000394',1,'00000000-0000-4000-8000-000000000392','g',1,1,1,800,800),
  ('00000000-0000-4000-8000-000000000394',2,'00000000-0000-4000-8000-000000000391','g',1,1,1,200,200);
+insert into ck.faktur(id,nomor,tanggal,status,sumber,total,dibuat_oleh,peran_pembuat,status_bayar,
+                      mulai_baca_nota,ringkasan_cek,selisih_cek)
+values ('00000000-0000-4000-8000-000000000395','FP-P39-UJI',current_date,'Diterima','Tanpa PO',1500,
+        pg_temp.uid('owner'),'inventory','menunggu_baca',now(),'Ringkasan uji',500);
+insert into ck.faktur_baca_nota(faktur_id,diminta_oleh,foto,dibuat_pada)
+values ('00000000-0000-4000-8000-000000000395',pg_temp.uid('owner'),'{}',now());
+insert into ck.faktur_baris(faktur_id,urutan,bahan_id,satuan,konversi,qty_diterima,qty_dasar,harga_satuan,subtotal) values
+ ('00000000-0000-4000-8000-000000000395',1,'00000000-0000-4000-8000-000000000392','g',1,1,1,1000,1000),
+ ('00000000-0000-4000-8000-000000000395',2,'00000000-0000-4000-8000-000000000391','g',1,1,1,500,500);
+
+select results_eq(
+  $$select attname,atttypid,atttypmod from pg_attribute where attrelid='public.ck_faktur'::regclass and attnum>0 order by attnum$$,
+  $$select attname,atttypid,atttypmod from pg_attribute where attrelid='p39_sebelum_faktur'::regclass and attnum>0 order by attnum$$,
+  'nama, tipe dan urutan kolom Faktur tetap sama');
 
 create function pg_temp.banding() returns setof text language sql as $$
   select results_eq(
@@ -76,11 +116,18 @@ create function pg_temp.banding() returns setof text language sql as $$
   select results_eq(
     'select to_jsonb(p) from public.ck_purchase_order p order by id',
     'select to_jsonb(p) from p39_sebelum_purchase_order p order by id',
-    public.peran_saya()||' PO sama dengan sebelum P39');
+    public.peran_saya()||' PO sama dengan sebelum P39')
+  union all
+  select results_eq(
+    'select to_jsonb(f) from public.ck_faktur f order by id',
+    'select to_jsonb(f) from p39_sebelum_faktur f order by id',
+    public.peran_saya()||' Faktur sama dengan sebelum P39');
 $$;
 
 create function pg_temp.cek(p public.peran) returns setof text language plpgsql as $$
-declare boleh boolean := p in ('owner','manager','inventory','purchasing','finance');
+declare
+  boleh boolean := p in ('owner','manager','inventory','purchasing','finance');
+  boleh_cek boolean := p in ('owner','manager','purchasing');
 begin
   perform set_config('request.jwt.claim.sub',pg_temp.uid(p)::text,true);
   return query select * from pg_temp.banding();
@@ -88,6 +135,15 @@ begin
     (case when boleh then 1 else 0 end)::bigint,p||' jumlah baris stok');
   return next is((select count(*) from public.ck_purchase_order where nomor='PO-P39-UJI'),
     (case when boleh then 1 else 0 end)::bigint,p||' jumlah baris PO');
+  return next is((select count(*) from public.ck_faktur where nomor='FP-P39-UJI'),
+    (case when boleh then 1 else 0 end)::bigint,p||' jumlah baris Faktur');
+  if boleh then
+    return next is((select total::numeric from public.ck_faktur where nomor='FP-P39-UJI'),1500::numeric,p||' total Faktur terlihat');
+    return next is((select ringkasan_cek from public.ck_faktur where nomor='FP-P39-UJI'),
+      (case when boleh_cek then 'Ringkasan uji' end)::text,p||' visibilitas ringkasan cek tetap');
+    return next is((select selisih_cek::numeric from public.ck_faktur where nomor='FP-P39-UJI'),
+      (case when boleh_cek then 500 end)::numeric,p||' visibilitas selisih cek tetap');
+  end if;
 end $$;
 
 set local role authenticated;
@@ -96,6 +152,8 @@ select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);
 select is((select harga_modal::numeric from public.ck_daftar_stok where item_id='00000000-0000-4000-8000-000000000391'),25::numeric,'harga modal terlihat');
 select is((select total::numeric from public.ck_purchase_order where nomor='PO-P39-UJI'),1000::numeric,'total PO terlihat');
 select is((select barang from public.ck_purchase_order where nomor='PO-P39-UJI'),array['Bahan lama','Bahan uji'],'PO mempertahankan urutan dan nama bahan lama');
+select is((select barang from public.ck_faktur where nomor='FP-P39-UJI'),array['Bahan lama','Bahan uji'],'Faktur mempertahankan urutan dan nama bahan lama');
+select ok((select sedang_baca_nota from public.ck_faktur where nomor='FP-P39-UJI'),'Faktur tetap menandai upaya baca aktif');
 reset role;
 
 -- Pisahkan penyamaran harga dari penyaringan baris, hanya untuk transaksi tes ini.
@@ -109,5 +167,8 @@ select results_eq(
 select results_eq(
   $$select nomor::text,total::numeric from public.ck_purchase_order where nomor='PO-P39-UJI'$$,
   $$values ('PO-P39-UJI'::text,null::numeric)$$,'PO terlihat dan total tersamarkan');
+select results_eq(
+  $$select nomor::text,total::numeric from public.ck_faktur where nomor='FP-P39-UJI'$$,
+  $$values ('FP-P39-UJI'::text,null::numeric)$$,'Faktur terlihat dan total tersamarkan');
 select * from finish();
 rollback;

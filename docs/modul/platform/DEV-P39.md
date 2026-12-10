@@ -50,6 +50,14 @@ Pengukuran sebagai Inventory pada jalur 1, median tiga eksekusi `EXPLAIN (ANALYZ
 
 SQL membandingkan semua kolom dan baris dengan view pembanding untuk setiap peran. Fixture memuat stok bahan, bahan dihapus yang tercatat pada PO, dan produk tanpa mutasi. PgTAP juga membuktikan nol baris bagi peran di luar CK serta pengosongan kolom harga saat izin harga disimulasikan mati. Pemeriksaan akses baru lulus 39/39.
 
+### Faktur setelah tinjauan kedua
+
+Migrasi `20261202000900` memang memeriksa harga per baris. Definisi aktif sebelum P39 berasal dari `20261209003200` (BUG-13), yang sudah memakai `InitPlan` untuk total, ringkasan, dan selisih harga. P39 mempertahankan definisi aktif tersebut dan menuliskan cek akses CK sebagai subkueri sekali per kueri, seperti daftar stok dan PO.
+
+Pengukuran sebagai Owner memakai 1.000 Faktur dan baris bahan fiktif pada transaksi lokal yang sama. Tiga definisi view dibaca bergantian, masing-masing lima kali, dengan proyeksi harga dan pengecekan, urutan tanggal/nomor, dan batas 500 baris. Median `EXPLAIN (ANALYZE, BUFFERS, TIMING OFF)` adalah 6.881,733 ms untuk definisi historis lengkap sebelum BUG-13, 14,357 ms untuk definisi aktif sebelum P39, dan 12,923 ms setelah revisi. Selisih dua definisi terakhir berada dalam variasi sampel, sehingga penghematan besar berasal dari BUG-13.
+
+`p39_daftar_akses.test.sql` membandingkan Faktur dengan salinan definisi aktif sebelum P39 untuk semua peran, termasuk urutan dan tipe kolom, total, ringkasan, selisih, serta upaya baca nota aktif. Tes juga memeriksa nama bahan lama tetap muncul, dan total tetap disamarkan saat hanya izin harga yang dimatikan. Total tes kontrak ketiga view kini 75 asersi.
+
 ## Pembagian job laptop
 
 Cabang `codex/*` pada laptop memisahkan Chromium 360/1280 ke `check` dan WebKit 360 ke `browser-webkit-laptop`. Keduanya dapat berjalan saat dua runner tersedia. Masing-masing memakai port Supabase dari runner yang mendapat job. Runner `ci` dan `ci2` sudah digunakan oleh job P37/P38. Setup dan model data tiap job berdiri sendiri. Saat kedua runner sibuk, job berikutnya antre menurut mekanisme GitHub.
