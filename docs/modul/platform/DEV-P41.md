@@ -9,3 +9,13 @@ Panduan bersama kini meminta nomor migrasi cabang baru diperiksa terhadap nomor 
 ## Uji lokal
 
 `supabase db reset --local` menjalankan 115 migrasi dari kosong di jalur 1. Log menunjukkan urutan `20261210002300` → `20261210002400` → `20261210002500` → `20261210004000`. `supabase test db --local` lulus 2.363 asersi dalam 60 berkas. Penerapan di Staging masih menunggu PM.
+
+## Diagnosis CI
+
+Pada [CI 48480091882, percobaan 1](https://github.com/iebtek/ssn-platform/actions/runs/48480091882/attempts/1), migrasi berhasil di kedua job laptop dan job Chromium lulus. WebKit mencatat 398 lulus, 85 dilewati, dan satu belum jalan dalam 14,1 menit. Galat di luar kasus berasal dari `route.fetch: Request context disposed` pada `tests/bug-1-kirim-wa.spec.ts:43`. Tes itu mencegat semua chunk JavaScript untuk menahan modul dialog dan menutup konteks tanpa menunggu handler lain selesai. Daftar berkas lain pada ringkasan CI memuat tes lambat yang lulus.
+
+P41 menyusul `main` setelah P38 digabung pada `4471bda4`. Migrasi P38 kini bernomor `20261210004100` hingga `20261210004600`, sesudah P37 dan P39. Rujukan di panduan bersama mengikuti nomor yang sudah dipakai. Reset gabungan dari kosong lulus 122 migrasi, lalu seluruh 2.476 asersi SQL di 66 berkas lulus.
+
+WebKit 360 lokal mengulang tes WhatsApp lima kali dengan satu worker. Semua asersi lulus, tetapi suite keluar merah karena satu galat `route.fetch: Request context disposed` pada baris yang sama. Build lokal memakai Webpack karena Turbopack gagal membuka port internal di lingkungan uji. Supabase jalur 1 dihentikan.
+
+Perbaikan yang diajukan adalah menunggu semua handler selesai setelah melepas modul yang ditahan dan sebelum menutup konteks. Perubahan pada `tests/` memerlukan perluasan lingkup P41.
