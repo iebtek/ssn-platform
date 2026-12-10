@@ -144,3 +144,8 @@ Permintaan baru Owner (10 Des): payslip yang sudah final bisa dicek tim lewat me
 53. A — Kartu ringkasan Riwayat absen hanya hitungan (hari, kali, menit, jam), tanpa nominal rupiah; denda hanya di Payslip saya.
 54. A — Aturan batas banding tgl 2 (49–51) ditampung sebagai kartu revisi P37 (`BUG-18`), dikerjakan bersama temuan uji P37.
 55. A — Mockup v9 menerapkan 48–53.
+
+## Ronde 11: Transfer karyawan dirapikan (10 Des)
+- Owner (`owner-207-transfer-karyawan.png`): tabel Finance › Transfer karyawan kurang rapi (9 kolom, baris tidak sama tinggi, ikon tanpa judul kolom).
+56. A — Satu baris rata per orang: Nama (unit di bawah) · Status (gabung Wallet: Belum TF / Sudah TF / Sudah TF · Wallet gagal) · Nominal · Rekening (bank · nomor satu baris + salin) · Tgl TF · Aksi (ikon rata kanan: Unggah; Lihat bukti, Ganti bukti, Batalkan; Coba lagi bila Wallet gagal). Unggah/Ganti bukti membuka dialog: berkas bukti, tanggal TF (bawaan hari ini), biaya admin (bawaan 0).
+57. A — Kolom Akun Wallet disembunyikan bawaan, bisa ditampilkan lewat menu Kolom.
