@@ -97,3 +97,23 @@ Pertanyaan menunggu jawaban Owner (A = rekomendasi):
 32. Tempat — A: satu menu Finance › Transfer karyawan (tab Gaji, Freelance, Seblak Berkah, Kompensasi): centang → Tandai Sudah TF → bukti. B: menu terpisah.
 33. Bukti — A: wajib, 1+ berkas per penandaan. B: tidak wajib.
 Setelah dijawab: tambahkan layar transfer freelance dan Seblak Berkah ke mockup.
+
+### Jawaban Owner 29–33 (10 Des)
+29. Akun Wallet mengikuti konteks: Kompensasi → wallet outlet terkait; gaji → wallet sesuai unit orangnya (team outlet → wallet outletnya, CK → wallet CK, HO → wallet HO). Total **7 akun**: 5 outlet, CK, HO.
+30. B — satu catatan Wallet **per orang**.
+31. A — gaji + freelance = Gaji Karyawan; Seblak Berkah = Bonus karyawan; Kompensasi tetap Beban Karyawan; diberi label jenis.
+32. A — satu menu Finance › Transfer karyawan (tab Gaji, Freelance, Seblak Berkah, Kompensasi).
+33. **Satu bukti per orang** (di-TF masing-masing).
+
+### Jawaban Owner 35–37 (10 Des)
+35. A — Baris transfer: bank + nomor rekening bertombol salin + **Unggah bukti**; begitu berkas dipilih langsung Sudah TF dan tercatat di Wallet; tanggal = hari ini, bisa diubah.
+36. A — **Batalkan** dengan alasan wajib: kembali Belum TF dan catatan Wallet dihapus (kemampuan hapus lewat API belum dibuktikan, uji dulu sebelum dibangun); bukti salah cukup ganti berkas.
+37. A — Biaya admin opsional per orang, dicatat di Wallet sebagai pengeluaran terpisah.
+Usul PM yang tidak dikoreksi Owner: Seblak Berkah → wallet unit orangnya; freelance → wallet outlet tempat bekerja hari itu.
+
+Permintaan baru Owner (10 Des): payslip yang sudah final bisa dicek tim lewat menu di SN System.
+
+### Jawaban Owner 38–40 (10 Des)
+38. **B** — Slip muncul di akun karyawan setelah HRD **menutup periode** (bukan saat TF 2 ditandai). Akibatnya langkah 3 Periode gaji = "TF 2", slip terbit di langkah 4 Tutup periode; tombol WA aktif setelah periode ditutup.
+39. A — Karyawan hanya melihat slipnya sendiri; **SPV dan Wakil tidak bisa** melihat slip tim outletnya. HRD, Manager, Owner melihat semua.
+40. A — Tombol WA mengirim pemberitahuan + tautan ke Payslip saya (login), bukan berkas PDF.
