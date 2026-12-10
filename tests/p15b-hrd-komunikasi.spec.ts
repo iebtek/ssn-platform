@@ -1,3 +1,4 @@
+import { buktiP45 } from "./p45-bukti";
 import { randomBytes, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdir } from "node:fs/promises";
@@ -127,7 +128,10 @@ test("P15b · Broadcast wajib digulir sebelum konfirmasi dan pengingat muncul la
     await hrd.getByLabel("Isi", { exact: true }).fill("Periksa jadwal outlet sebelum mulai shift.\n\n".repeat(40));
     await hrd.getByRole("button", { name: "Outlet", exact: true }).click();
     await hrd.getByRole("button", { name: new RegExp(lokasi) }).click();
-    await hrd.getByRole("checkbox", { name: "Wajib konfirmasi baca" }).check();
+    const wajib = hrd.getByRole("switch", { name: "Wajib konfirmasi baca" });
+    await wajib.click();
+    await expect(wajib).toBeChecked();
+    await buktiP45(hrd, "broadcast", wajib);
     await hrd.getByText("Batas konfirmasi", { exact: true }).locator("..").getByRole("button").click();
     const hari = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric" }).format(new Date());
     await hrd.getByRole("button", { name: hari, exact: true }).click();

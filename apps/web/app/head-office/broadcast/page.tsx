@@ -1,5 +1,6 @@
 "use client";
 
+import { Switch } from "@ssn/ui/components/switch";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { Send } from "lucide-react";
 import { db } from "@ssn/db";
@@ -126,7 +127,7 @@ function BuatBroadcast({ tutup, selesai }: { tutup: () => void; selesai: () => v
         </Card>
         <Card className={kartuIsian}>
           <h2 className="font-semibold">Pengaturan</h2>
-          <label className="flex gap-2"><input type="checkbox" checked={wajib} onChange={(e) => aturWajib(e.target.checked)} />Wajib konfirmasi baca</label>
+          <label className="flex items-center gap-2"><Switch checked={wajib} onCheckedChange={aturWajib} />Wajib konfirmasi baca</label>
           {wajib && <Field><FieldLabel htmlFor={idBatas}>Batas konfirmasi</FieldLabel>
             <PilihTanggal id={idBatas} nilai={batas} ubah={aturBatas} /></Field>}
         </Card>

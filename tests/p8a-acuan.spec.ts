@@ -1,3 +1,4 @@
+import { buktiP45 } from "./p45-bukti";
 import { klikAksiBilah } from "./bilah-aksi";
 import { acuanContohUntukTes } from "./p11c-contoh-fixture";
 import { cekKartuBarangHP, cekTabKartu, gambarKartu } from "./cek-kartu-barang-hp";
@@ -254,7 +255,13 @@ ujiOwner("Owner melihat daftar, detail, dan tata letak draf Acuan Produksi", asy
   await expect(page.getByRole("textbox", { name: "Nama produk", exact: true })).toBeEditable();
   await cekDuaKolom(page, "Modal resep", "Informasi produk", "Rp4.400");
   await cekKotakRingkasan(page);
-  await expect(page.getByRole("checkbox", { name: "Menyusut [Contoh] Kulit Ayam" })).toBeChecked();
+  const menyusut = page.getByRole("switch", { name: "Menyusut [Contoh] Kulit Ayam" });
+  await expect(menyusut).toBeChecked();
+  await menyusut.click();
+  await expect(menyusut).not.toBeChecked();
+  await menyusut.click();
+  await expect(menyusut).toBeChecked();
+  await buktiP45(page, "acuan-produksi-menyusut", menyusut);
   await expect(page.getByRole("table", { name: "Kemasan jual" }).getByText("Rp9.600")).toBeVisible();
   const bilah = page.locator("footer[aria-label='Aksi acuan']");
   await expect(bilah.locator("button[data-aksi]")).toHaveText(["Hapus", "Cetak", "Batal", "Simpan Draf", "Aktifkan"]);
