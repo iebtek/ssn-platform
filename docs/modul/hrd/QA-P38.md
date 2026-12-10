@@ -87,3 +87,11 @@ Reset tanpa seed dan seluruh 2.256 cek SQL lulus. Typecheck, lint, unit, build, 
 |---|---|---|
 | Filter dan kolom Offline | [HP, tabel digeser ke kolom Offline](qa-screenshot/p38/cpOffline-360.png) | [Laptop](qa-screenshot/p38/cpOffline-1280.png) |
 | Detail dengan kedua jam | [HP](qa-screenshot/p38/cpDetailOffline-360.png) | [Laptop](qa-screenshot/p38/cpDetailOffline-1280.png) |
+
+## Tindak lanjut CI 48427404242
+
+Penjaga bilah otomatis memasukkan CheckPoint karena layarnya memakai BilahAksi. Setup umum membuka semua daftar sebagai Owner dan mencari tombol Buat dokumen. CheckPoint hanya memberi Owner rute baca saja, sedangkan form Logistik langsung terbuka dengan tombol Catat berangkat. Tes kini masuk sebagai Logistik, memakai respons rute tanpa catatan pekerja lain, dan tetap mengukur jarak bilah ke dasar wadah dengan toleransi 1 px. Pemeriksaan ini juga dijalankan di WebKit 360.
+
+CI mencatat dua kegagalan konsisten pada penjaga CheckPoint. Kedua percobaan pada masing-masing profil menghabiskan sekitar 240 detik. Tes alur Inventory dan galat Pengaturan Wallet berstatus flaky. Suite mencapai batas 45 menit sehingga empat tes tidak sempat berjalan. Batas waktu, logika aplikasi, dan kedua tes WebKit tersebut tetap seperti semula.
+
+Verifikasi lokal jalur 3 lulus. Enam skenario mencakup penjaga bilah dan alur P38 di Chromium 360, Chromium 1280, serta WebKit 360. Dua kasus flaky juga lulus saat dijalankan ulang secara terarah di WebKit 360. Typecheck, lint, unit, dan build lulus. Lint masih mencatat dua peringatan di skrip mockup lama.
