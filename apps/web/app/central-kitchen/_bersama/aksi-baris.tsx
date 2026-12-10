@@ -7,7 +7,9 @@ import {
 } from "@ssn/ui/components/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ssn/ui/components/tooltip";
 
-export type TindakanBaris = { nama: string; ikon: LucideIcon; jalankan: () => void; disabled?: boolean };
+type IsiAksi = { nama: string; ikon: LucideIcon; disabled?: boolean };
+export type TindakanBaris = IsiAksi & { jalankan: () => void };
+type TautanBaris = IsiAksi & { href: string };
 
 export function AksiBaris({
   nama,
@@ -16,7 +18,7 @@ export function AksiBaris({
   disabled,
 }: {
   nama: string;
-  tindakan: TindakanBaris[];
+  tindakan: (TindakanBaris | TautanBaris)[];
   jumlahMaks: number;
   disabled?: boolean;
 }) {
@@ -30,26 +32,34 @@ export function AksiBaris({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {tindakan.map(({ nama: label, ikon: Ikon, jalankan, disabled: tindakanMati }) => (
-            <DropdownMenuItem key={label} disabled={tindakanMati} onSelect={jalankan}><Ikon aria-hidden="true" />{label}</DropdownMenuItem>
-          ))}
+          {tindakan.map((aksi) => {
+            const { nama: label, ikon: Ikon, disabled: mati } = aksi;
+            const isi = <><Ikon aria-hidden="true" />{label}</>;
+            return "href" in aksi && !mati
+              ? <DropdownMenuItem key={label} asChild><a href={aksi.href}>{isi}</a></DropdownMenuItem>
+              : <DropdownMenuItem key={label} disabled={mati} onSelect={"jalankan" in aksi ? aksi.jalankan : undefined}>
+                  {isi}
+                </DropdownMenuItem>;
+          })}
         </DropdownMenuContent>
       </DropdownMenu>
     );
   }
   return (
     <div className="flex gap-1">
-      {tindakan.map(({ nama: label, ikon: Ikon, jalankan, disabled: tindakanMati }) => (
-        <Tooltip key={label}>
+      {tindakan.map((aksi) => {
+        const { nama: label, ikon: Ikon, disabled: mati } = aksi;
+        const tombol = { variant: "ghost", size: "icon", className: "size-8", "aria-label": label + " " + nama } as const;
+        return <Tooltip key={label}>
           <TooltipTrigger asChild>
-            <Button type="button" variant="ghost" size="icon" className="size-8"
-              aria-label={label + " " + nama} disabled={disabled || tindakanMati} onClick={jalankan}>
-              <Ikon />
-            </Button>
+            {"href" in aksi && !disabled && !mati
+              ? <Button {...tombol} asChild><a href={aksi.href}><Ikon /></a></Button>
+              : <Button {...tombol} type="button" disabled={disabled || mati}
+                  onClick={"jalankan" in aksi ? aksi.jalankan : undefined}><Ikon /></Button>}
           </TooltipTrigger>
           <TooltipContent>{label}</TooltipContent>
-        </Tooltip>
-      ))}
+        </Tooltip>;
+      })}
     </div>
   );
 }

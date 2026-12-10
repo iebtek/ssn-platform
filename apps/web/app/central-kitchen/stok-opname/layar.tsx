@@ -453,6 +453,7 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
     setSukses, sibuk, so, status, ubahDariDaftar,
   } = useLayarStok(props);
   const kata = nomor.trim().toLowerCase();
+  const jumlahMaks = !finance && docs.data?.some((d) => d.status === "Draf" && !d.otomatis_qc) ? 3 : 2;
   const dasarDaftar = (docs.data ?? []).filter((d) =>
     (d.nomor.toLowerCase().includes(kata) || [...(d.barang ?? []), ...(d.varian ?? [])].some((b) => b?.toLowerCase().includes(kata))) &&
     (!dari || d.tanggal >= dari) && (!akhir || d.tanggal <= akhir),
@@ -544,13 +545,14 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
                     ? [<StatusDokumen key="s" nilai={d.status} />]
                     : []),
                   d.status === "Void" || d.otomatis_qc || finance ? (
-                    <AksiBaris key="aksi" nama={d.nomor} jumlahMaks={1} tindakan={[
+                    <AksiBaris key="aksi" nama={d.nomor} jumlahMaks={jumlahMaks} tindakan={[
                       { nama: "Lihat detail", ikon: ikonAksi.lihat, jalankan: () => arah(d.id) },
                     ]} />
                   ) : (
                     <Aksi
                       key="aksi"
                       nama={d.nomor}
+                      jumlahMaks={jumlahMaks}
                       pilihan={[
                         { label: "Lihat detail", ikon: "lihat", href: "?id=" + d.id },
                         ...(d.status === "Draf"

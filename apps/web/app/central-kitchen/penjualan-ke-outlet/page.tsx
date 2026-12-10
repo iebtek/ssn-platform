@@ -429,6 +429,22 @@ export default function Penjualan() {
     {peringatan && <p role="status" className="rounded-lg bg-warning p-3 text-warning-foreground">{peringatan}</p>}
   </>;
 
+  function tindakanBaris(d: KepalaNota) {
+    const detail = { nama: "Lihat detail", ikon: ikonAksi.lihat, jalankan: () => bukaDaftar(d) };
+    return d.status === "Draf" && !finance ? [
+      detail,
+      { nama: "Hapus", ikon: ikonAksi.hapus, jalankan: () => konfirmasiDaftar(d, "hapus") },
+      { nama: "Ubah", ikon: ikonAksi.ubah, jalankan: () => bukaDaftar(d, true) },
+      { nama: "Simpan Final", ikon: ikonAksi.simpan, jalankan: () => konfirmasiDaftar(d, "final") },
+    ] : d.status === "Final" ? [
+      detail,
+      ...(!finance ? [{ nama: "Void", ikon: ikonAksi.void, jalankan: () => konfirmasiDaftar(d, "void") }] : []),
+      { nama: "Cetak", ikon: ikonAksi.cetak, jalankan: () => konfirmasiDaftar(d, "cetak") },
+      { nama: "Kirim ke WA", ikon: ikonAksi.wa, jalankan: () => konfirmasiDaftar(d, "wa") },
+    ] : [detail];
+  }
+  const jumlahMaks = daftar.some((d) => tindakanBaris(d).length > 2) ? 3 : 2;
+
   const kueri = cari.trim().toLocaleLowerCase("id");
   const dasarFilter = daftar.filter((d) =>
     (!filterPembeli.length || filterPembeli.includes(d.pembeli)) &&
@@ -586,20 +602,9 @@ export default function Penjualan() {
             onChange={(nilai) => { setFilter(nilai); setPage(1); }} />
         </>}
         rows={dasarFilter.filter((d) => !filter.length || filter.includes(d.status)).map((d) => {
-          const detail = { nama: "Lihat detail", ikon: ikonAksi.lihat, jalankan: () => bukaDaftar(d) };
           return {
             id: d.nomor, sel: [d.nomor, d.tanggal.split("-").reverse().join("/"), d.pembeli, formatNumber(d.totalBarang), formatRupiah(d.total), <Status key="status" nilai={d.status} />],
-            aksi: <AksiBaris nama={d.nomor} jumlahMaks={d.status === "Void" || finance && d.status === "Draf" ? 1 : 4} tindakan={d.status === "Draf" && !finance ? [
-              detail,
-              { nama: "Hapus", ikon: ikonAksi.hapus, jalankan: () => konfirmasiDaftar(d, "hapus") },
-              { nama: "Ubah", ikon: ikonAksi.ubah, jalankan: () => bukaDaftar(d, true) },
-              { nama: "Simpan Final", ikon: ikonAksi.simpan, jalankan: () => konfirmasiDaftar(d, "final") },
-            ] : d.status === "Final" ? [
-              detail,
-              ...(!finance ? [{ nama: "Void", ikon: ikonAksi.void, jalankan: () => konfirmasiDaftar(d, "void") }] : []),
-              { nama: "Cetak", ikon: ikonAksi.cetak, jalankan: () => konfirmasiDaftar(d, "cetak") },
-              { nama: "Kirim ke WA", ikon: ikonAksi.wa, jalankan: () => konfirmasiDaftar(d, "wa") },
-            ] : [detail]} />,
+            aksi: <AksiBaris nama={d.nomor} jumlahMaks={jumlahMaks} tindakan={tindakanBaris(d)} />,
           };
         })} />
       {konfirmasi}

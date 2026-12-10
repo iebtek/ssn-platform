@@ -1,3 +1,4 @@
+import { buktiP45 } from "./p45-bukti";
 import { klikAksiBilah } from "./bilah-aksi";
 import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { acuanContohUntukTes } from "./p11c-contoh-fixture";
@@ -232,8 +233,12 @@ test("P9t A · Final, Void, Cetak dan Hapus tetap di daftar Penjualan", async ({
   await expect(pesan(page, final + " dibatalkan.")).toBeVisible();
   await diDaftar();
 
-  const lihat = baris(page, final).getByRole("button", { name: "Lihat detail " + final, exact: true });
+  const aksiVoid = baris(page, final).getByRole("button", { name: "Aksi " + final, exact: true });
+  await aksiVoid.click();
+  await expect(page.getByRole("menuitem")).toHaveText(["Lihat detail"]);
+  const lihat = page.getByRole("menuitem", { name: "Lihat detail", exact: true });
   await expect(lihat.locator("svg.lucide-eye")).toBeVisible();
+  await buktiP45(page, "penjualan-ke-outlet");
   if (process.env.P10A_GAMBAR) {
     await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p10a/penjualan-" + page.viewportSize()!.width + ".png",
       animations: "disabled", scale: "css" });

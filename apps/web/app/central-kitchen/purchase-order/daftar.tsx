@@ -112,7 +112,7 @@ export function Daftar({
   );
   const filtered = dasar.filter((d) => (!tanpaNota || d.alasanTanpaNota != null) && (!pilihStatus.length || pilihStatus.includes(d.status))
     && (!pilihBayar.length || (d.status !== "Void" && d.statusBayar && pilihBayar.includes(pembayaran[d.statusBayar]))));
-  const pakaiMenu = data?.daftar.some((d) => aksiDok(jenis, d, kelolaPembelian, finance).length >= 2);
+  const jumlahMaks = data?.daftar.some((d) => 1 + aksiDok(jenis, d, kelolaPembelian, finance).length > 2) ? 3 : 2;
   if (urut) filtered.sort((a, b) => a.nomor.localeCompare(b.nomor));
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = Math.min(page, pages);
@@ -240,7 +240,6 @@ export function Daftar({
             <TableBody>
               {body.map((d) => {
                 const aksi = aksiDok(jenis, d, kelolaPembelian, finance);
-                const adaWA = aksi.includes("wa");
                 const daftarAksi: AksiDok[] = ["lihat", ...aksi];
                 const tindakan = daftarAksi.map((kunci) => ({
                   nama: aksiBaris[kunci].label, ikon: aksiBaris[kunci].icon, jalankan: () => pilihAksi(d, kunci),
@@ -273,11 +272,7 @@ export function Daftar({
                   )}
                   {data?.izin && kolom.includes("Total") && <TableCell angka>{formatRupiah(d.total)}</TableCell>}
                   <TableCell className="sticky right-0 bg-background">
-                    {d.status === "Void" && adaWA ? <div className="flex gap-1">
-                      <AksiBaris nama={d.nomor} jumlahMaks={1} tindakan={tindakan.slice(0, 1)} disabled={sibuk} />
-                      <AksiBaris nama={d.nomor} jumlahMaks={3} tindakan={tindakan.slice(1)} disabled={sibuk} />
-                    </div> : <AksiBaris nama={d.nomor} jumlahMaks={pakaiMenu && d.status !== "Void" ? 3 : tindakan.length}
-                      tindakan={tindakan} disabled={sibuk} />}
+                    <AksiBaris nama={d.nomor} jumlahMaks={jumlahMaks} tindakan={tindakan} disabled={sibuk} />
                   </TableCell>
                 </TableRow>
                 );

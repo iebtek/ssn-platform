@@ -87,6 +87,7 @@ export function DaftarM2({ mode, judul, kepala, aksi }: {
   const crew = mode === "crew";
   const finance = mode === "finance";
   const semua = data.data ?? [];
+  const jumlahMaks = !finance && semua.some((a) => (aksi?.(a, data.segarkan).length ?? 0) > 1) ? 3 : 2;
   const filterRincian = semua.filter((a) => !jenis.length || jenis.includes(labelJenisPengajuan[a.jenis]));
   const bulanAda = [...new Set(semua.map((a) => a.tanggal.slice(0, 7)))].sort().reverse();
   const rows = semua.filter((a) =>
@@ -130,7 +131,7 @@ export function DaftarM2({ mode, judul, kepala, aksi }: {
           ? [a.nama_penerima,a.outlet,tanggal,a.nominal === null ? "—" : formatRupiah(a.nominal),
             a.status === "Ditransfer" ? a.wallet_status === "tercatat" ? "Tercatat" : a.wallet_status === "gagal" ? "Gagal" : "Belum tercatat" : "—"]
           : [tipe,<div key="karyawan" className="grid"><strong>{a.nama}</strong><span className="text-xs text-muted-foreground">{a.outlet}</span></div>,
-            tanggal,a.info ?? a.cek_sistem])], aksi: <AksiBaris nama={a.nomor} tindakan={tindakan} jumlahMaks={tindakan.length} /> };
+            tanggal,a.info ?? a.cek_sistem])], aksi: <AksiBaris nama={a.nomor} tindakan={tindakan} jumlahMaks={finance ? tindakan.length : jumlahMaks} /> };
       })} />
     {lihat && <DetailPengajuan ajuan={lihat} judul={judul} tutup={() => setLihat(undefined)} />}
   </section>;

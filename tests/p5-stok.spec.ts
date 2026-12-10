@@ -273,8 +273,17 @@ test("P5 · alur stok", async ({ page }) => {
   });
   await page.getByRole("link", { name: "Kembali ke Stok Terbuang" }).click();
   await page.getByLabel("Cari nomor atau barang", { exact: true }).fill(nomorVoid);
-  await expect(tombol("Lihat detail " + nomorVoid)).toBeVisible();
-  await expect(tombol("Aksi " + nomorVoid)).toHaveCount(0);
+  const aksiVoid = tombol("Aksi " + nomorVoid);
+  const lihatVoid = tombol("Lihat detail " + nomorVoid);
+  await expect(aksiVoid.or(lihatVoid)).toBeVisible();
+  if (await aksiVoid.isVisible()) {
+    await aksiVoid.click();
+    await expect(page.getByRole("menuitem")).toHaveText(["Lihat detail"]);
+    await page.keyboard.press("Escape");
+  } else {
+    const barisVoid = page.getByRole("row").filter({ hasText: nomorVoid });
+    await expect(barisVoid.getByRole("button")).toHaveCount(1);
+  }
   await page.clock.setFixedTime(new Date("2026-11-27T05:00:00Z"));
   await page.goto("/central-kitchen/inventori-stok/");
   await cariBarangStok(page, nama);
