@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { join } from "node:path";
-import { diCI, jumlahWorker, ringkasanDurasi, ringkasanFlaky } from "./playwright-ci.mjs";
+import { argumenBagianBrowser, diCI, jumlahWorker, ringkasanDurasi, ringkasanFlaky, ringkasanProfil } from "./playwright-ci.mjs";
 
 test("retry dan reporter CI hanya berlaku saat penanda CI aktif", () => {
   assert.equal(diCI({ CI: "true" }), true);
@@ -17,6 +17,39 @@ test("worker turun saat load semenit mencapai kapasitas CPU", () => {
   assert.equal(jumlahWorker(0, 1), 1);
 });
 
+test("kedua job laptop membagi tiga profil dan tetap memakai batas per bagian", () => {
+  assert.deepEqual(argumenBagianBrowser("chromium-laptop", "", true),
+    ["--project=chromium-360", "--project=chromium-1280", "--global-timeout", "2160000"]);
+  assert.deepEqual(argumenBagianBrowser("webkit-laptop", "", true),
+    ["--project=webkit-360", "--global-timeout", "2160000"]);
+  assert.deepEqual(argumenBagianBrowser("", "", true), ["--global-timeout", "2700000"]);
+  assert.throws(() => argumenBagianBrowser("webkit-laptop", "", false), /runner/);
+  assert.throws(() => argumenBagianBrowser("chromium-laptop", "1/3", true), /PW_CI_SHARD/);
+});
+
+test("profil dan shard hosted tetap sama", () => {
+  for (const profil of ["chromium-360", "chromium-1280"])
+    assert.deepEqual(argumenBagianBrowser(profil, "", false), ["--project=" + profil, "--add-reporter=blob"]);
+  for (const shard of ["1/3", "2/3", "3/3"])
+    assert.deepEqual(argumenBagianBrowser("webkit", shard, false),
+      ["--project=webkit-360", "--add-reporter=blob", "--shard", shard, "--global-timeout", "1080000"]);
+  assert.throws(() => argumenBagianBrowser("webkit", "", false), /PW_CI_SHARD/);
+});
+
+test("rentang per profil membedakan waktu kalender dari jumlah detik percobaan", () => {
+  const item = (name, ...rentang) => ({
+    parent: { project: () => ({ name }) },
+    results: rentang.map(([mulai, duration]) => ({ status: "passed", startTime: new Date(mulai), duration })),
+  });
+  const laporan = ringkasanProfil([
+    item("chromium-360", [0, 3000], [4000, 2000]), item("chromium-360", [0, 5000]),
+    item("webkit-360", [3000, 6000]), item("webkit-360"), item("chromium-1280"),
+  ]);
+  assert.match(laporan, /\| chromium-360 \| 2\/2 \| 6\.00 \| 10\.00 \|/);
+  assert.match(laporan, /\| chromium-1280 \| 0\/1 \| — \| 0\.00 \|/);
+  assert.match(laporan, /\| webkit-360 \| 1\/2 \| 6\.00 \| 6\.00 \|/);
+});
+
 test("ringkasan menggabungkan kasus flaky dari berbagai proyek menurut spec", () => {
   const tes = (file, status) => ({ location: { file: join("/repo", file) }, outcome: () => status });
   assert.equal(ringkasanFlaky([
@@ -30,7 +63,7 @@ test("ringkasan menggabungkan kasus flaky dari berbagai proyek menurut spec", ()
   assert.match(ringkasanFlaky([tes("tests/b.spec.ts", "unexpected")], "/repo"), /\*\*0\*\* tes.*\*\*0\*\* spec/);
 });
 
-test("durasi menjumlahkan percobaan, membedakan profil dan mengambil paling banyak sepuluh", () => {
+test("durasi menjumlahkan percobaan, membedakan profil dan mengambil paling banyak dua puluh", () => {
   const kasus = (judul, profil, results, file = "tes.spec.ts") => ({
     titlePath: () => ["", profil, file, "Grup", judul],
     parent: { project: () => ({ name: profil }) },
@@ -42,16 +75,16 @@ test("durasi menjumlahkan percobaan, membedakan profil dan mengambil paling bany
     kasus("Sama", "chromium-360", [["passed", 3000]]),
     kasus("Dilewati", "webkit-360", [["skipped", 999999]]),
     kasus("Belum dijalankan", "webkit-360", []),
-    ...Array.from({ length: 12 }, (_, n) => kasus("Kasus " + String(n).padStart(2, "0"), "webkit-360", [["passed", 1000]])),
+    ...Array.from({ length: 22 }, (_, n) => kasus("Kasus " + String(n).padStart(2, "0"), "webkit-360", [["passed", 1000]])),
   ];
   const laporan = ringkasanDurasi(data, "/repo");
   assert.equal(ringkasanDurasi(data.toReversed(), "/repo"), laporan);
   const isi = laporan.split("\n").filter((baris) => /^\| (chromium|webkit)/.test(baris));
-  assert.equal(isi.length, 10);
+  assert.equal(isi.length, 20);
   assert.equal(isi[0], "| webkit-360 | tests/tes.spec.ts | Grup › Sama | 121.50 | 2 |");
   assert.equal(isi[1], "| chromium-360 | tests/tes.spec.ts | Grup › Sama | 3.00 | 1 |");
   assert.equal(isi[2], "| webkit-360 | tests/tes.spec.ts | Grup › Kasus 00 | 1.00 | 1 |");
-  assert.match(isi.at(-1), /Kasus 07/);
+  assert.match(isi.at(-1), /Kasus 17/);
   assert.doesNotMatch(laporan, /Dilewati|Belum dijalankan/);
   assert.match(ringkasanDurasi([kasus("Kecil | satu", "webkit-360", [["passed", 42]])], "/repo"),
     /Kecil &#124; satu \| 0.04 \| 1 \|/);

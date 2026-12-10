@@ -2,7 +2,7 @@ import { appendFileSync } from "node:fs";
 import { availableParallelism, loadavg } from "node:os";
 import { relative } from "node:path";
 import type { FullConfig, Reporter, Suite, TestCase, TestResult } from "@playwright/test/reporter";
-import { ringkasanDurasi, ringkasanFlaky } from "./playwright-ci.mjs";
+import { ringkasanDurasi, ringkasanFlaky, ringkasanProfil } from "./playwright-ci.mjs";
 
 export default class PlaywrightCIReporter implements Reporter {
   private suite?: Suite;
@@ -28,7 +28,7 @@ export default class PlaywrightCIReporter implements Reporter {
     const tes = this.suite?.allTests() ?? [];
     const grup = process.env.PW_LAPORAN === "alamat-kosong" ? "Alamat aplikasi lama kosong" : "Suite utama";
     const catatan = `## Playwright — ${grup}\n\n` +
-      ringkasanDurasi(tes, process.cwd()) + ringkasanFlaky(tes, process.cwd());
+      ringkasanProfil(tes) + ringkasanDurasi(tes, process.cwd()) + ringkasanFlaky(tes, process.cwd());
     console.log(catatan);
     if (process.env.GITHUB_STEP_SUMMARY) {
       appendFileSync(process.env.GITHUB_STEP_SUMMARY, catatan);
