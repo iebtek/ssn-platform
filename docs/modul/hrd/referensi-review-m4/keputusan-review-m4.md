@@ -218,3 +218,21 @@ Pembayaran yang kena: Bayar supplier (Staging, satu pembayaran bisa banyak faktu
 93. A — Catatan biaya admin mengikuti induknya: Batalkan hapus keduanya; Coba lagi kirim yang belum tercatat; Tandai manual untuk keduanya; Ganti bukti bisa ubah biaya admin dan Wallet ikut diperbarui.
 94. A — Kolom Biaya admin (bisa disembunyikan lewat Kolom) + total bulan itu di Laporan Pembayaran dan Transfer karyawan.
 95. A — P44 mencakup biaya admin Bayar supplier dan Kompensasi; gaji/freelance/Seblak Berkah bersama M5.
+
+### Ronde 14: review v12 (11 Des, `ronde14/r14-249..256`)
+Langsung diterapkan (perintah Owner):
+- Akun yang boleh dipakai untuk pembayaran supplier (`r14-254`) berbentuk toggle, bukan kotak centang.
+- Popup WA memakai ulang popup Kirim ke WA yang sudah ada (`central-kitchen/_bersama/dialog-kirim-wa.tsx`, dipakai PO, Penjualan ke outlet, Rencana produksi), kode dan desain; dicatat di design system hub.
+- Hub hanya memuat satu model tab: garis bawah merah (`r14-253`); kotak geser bukan model tab.
+- Semua tabel di mockup disisir ulang terhadap aturan ⋯ dan tab tabel; tabel aplikasi yang belum sesuai dicatat sebagai usulan tugas terpisah (menunggu ACC).
+- Fakta: API Wallet 2.1.1 punya `DELETE /v1/api/{type}` (records, maks 10 ID, cek references dulu) dan `PATCH /v1/api/records`; aplikasi menyimpan `transaksi_wallet_id`. Aturan ⋯ sudah ada di komponen `AksiBaris` (jumlah aksi maks tabel > 2 → ⋯ semua baris).
+96. A — Status di Transfer karyawan dipisah dua kolom: **Status bayar** (Belum/Sudah dibayar) dan **Status Wallet** (Tercatat/Menunggu Wallet/Gagal); di HP kolom ke-2 = Status bayar.
+97. A — Kolom WA dan filter WA dihapus; aplikasi tidak melacak WA terkirim.
+98. A — Popup WA pemberitahuan gaji tanpa lampiran PDF: pesan + tautan Payslip saya; komponen popup WA ditambah pilihan tanpa lampiran.
+99. Owner — Ikon WA tetap yang sekarang (gelembung chat, sama dengan "Kirim ke WA" di aplikasi).
+100. B — Pengaturan Wallet: kartu Sambungan (token, tiga keadaan, toggle akun supplier) tetap di atas, lalu tab garis bawah: Kategori supplier · Akun per unit · Kategori transfer HRD.
+101. A — Aturan hub: dua tabel atau lebih dalam satu halaman → tab garis bawah, satu tabel tampil; kecuali tabel di dokumen/slip, di dialog, dan tabel isian formulir.
+102. A — Kotak geser (pilihan bersegmen) hanya untuk pilihan di formulir (Metode bayar, Voucher 1/2); pindah tampilan selalu tab garis bawah. Transfer karyawan: tab sejajar Gaji TF 1 · Gaji TF 2 · Freelance · Seblak Berkah · Kompensasi.
+103. A — Aturan hub: pengaturan aktif/nonaktif selalu toggle; kotak centang hanya untuk memilih baris tabel atau daftar periksa.
+104. A — Batalkan: catatan Wallet (dan biaya admin) dihapus otomatis lewat API; Wallet mati → dicoba ulang s.d. 24 jam, lalu "Gagal hapus" dengan Coba lagi / Tandai sudah dihapus. "Hapus manual di Wallet" hanya untuk baris Tercatat · manual (nomor catatan Wallet tidak diketahui).
+105. A — Aturan hub ⋯ (mengikuti `AksiBaris`): bila satu baris saja punya > 2 aksi, semua baris tabel itu memakai ⋯ (termasuk baris 1 aksi); aksi yang tidak berlaku tidak dimunculkan; sama di HP dan laptop.
