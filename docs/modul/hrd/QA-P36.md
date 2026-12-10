@@ -50,3 +50,10 @@ Kamera HP fisik, pemasangan worker retensi pada lingkungan terpasang, login Goog
 - Pembuatan database dari nol dan seluruh `supabase test db` lulus 2.209 asersi dari 57 berkas, termasuk 66 asersi Maintenance. Typecheck, lint, unit dan empat tes Node juga lulus. Lint masih mencatat dua peringatan lama pada `hrd-review.js`.
 - `scripts/ck/uji-bersamaan.mjs` lulus pada klon kosong. Dua Faktur bersamaan menghasilkan saldo 75 dari 70, dan pemeriksaan antrean Wallet menggunakan respons tiruan.
 - Build statis Webpack lulus. `p36-maintenance.spec.ts` lulus 6/6 di Chromium 360, Chromium 1280, dan WebKit 360, termasuk cek nominal di form.
+
+## Uji ulang CI 48428205491
+
+- Penjaga bilah lulus 6/6 untuk validasi Maintenance, pengerjaan Logistik, dan Lapor kerusakan di 360/1280. Toleransi jarak tetap 1 px.
+- Spec P21f, P35, dan P36 lulus 37 skenario di tiga profil. Dua gestur tab baru WebKit headless dilewati seperti sebelumnya. Cek fokus tabel berjalan saat RPC ditahan dan sesudah hasil kosong diterima.
+- CI mencatat 167 skenario belum sempat berjalan ketika batas total 45 menit tercapai. Alur P11l/P11o untuk Owner, Manager, dan Inventory lulus di WebKit lokal. Audit akses Owner dan komposisi Acuan Packing lulus masing-masing 2/2 pada build perbaikan. Penyebab komposisi kosong di CI belum terkonfirmasi, sehingga cek P11c tetap dipertahankan.
+- Skenario dua permintaan CK yang masing-masing melewati 15 detik lulus di Chromium 1280 dalam 31,8 detik. Typecheck, lint, unit, dan build Webpack lulus. Dua peringatan lint lama pada `hrd-review.js` masih tercatat.

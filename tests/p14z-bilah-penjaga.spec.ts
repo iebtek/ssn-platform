@@ -42,6 +42,21 @@ const rpc = (page: Page, nama: string, json: unknown) =>
   page.route("**/rest/v1/rpc/" + nama, (route) => route.fulfill({ json }));
 
 async function buka(page: Page, path: string) {
+  if (path === "/head-office/maintenance/" || path === "/head-office/tugas-maintenance/") {
+    const tugas = path === "/head-office/tugas-maintenance/";
+    const laporan = { id: kode, nomor: "KR-1205-01", outlet_id: "03", aset: "Aset uji bilah",
+      lokasi: "Outlet", deskripsi: "Laporan uji", dibuat: tanggal, revisi: 0, nominal: null,
+      validasi: tugas ? "Valid" : null, status: tugas ? "Belum dikerjakan" : "Perlu validasi" };
+    if (tugas) await rpc(page, "peran_saya", "logistik");
+    await rpc(page, "hrd_daftar_maintenance", { sekarang: tanggal,
+      aturan: { tarif: {}, maks_pokok: 150000, pembulatan: 1000 }, laporan: [laporan], bulan: [] });
+    await rpc(page, "hrd_detail_maintenance", laporan);
+    await page.goto(path);
+    const tabel = page.getByRole("table", { name: tugas ? "Tugas maintenance" : "Maintenance", exact: true });
+    await tabel.getByRole("button", { name: (tugas ? "Kerjakan " : "Validasi ") + laporan.nomor, exact: true }).click();
+    await expect(utama(page).getByRole("button", { name: tugas ? "Simpan draf" : "Simpan", exact: true })).toBeVisible();
+    return;
+  }
   if (path.startsWith("/outlet/")) {
     await rpc(page, "peran_saya", "crew");
     await rpc(page, "hrd_team_outlet", true);
@@ -57,6 +72,12 @@ async function buka(page: Page, path: string) {
     await rpc(page, "hrd_status_pengajuan", null);
     await rpc(page, "hrd_spk_saya", null);
     await rpc(page, "hrd_pratinjau_spk", { versi_id: kode, isi, kolom: { nama: "Karyawan Uji", jabatan: "Crew", outlet: "Outlet Uji", tgl_mulai: "2026-12-05" } });
+    if (path === "/outlet/lapor-kerusakan/") {
+      await rpc(page, "hrd_daftar_maintenance", { sekarang: tanggal, outlet: "03", aturan: null, laporan: [], bulan: [] });
+      await page.goto(path);
+      await expect(utama(page).getByRole("button", { name: "Simpan", exact: true })).toBeVisible();
+      return;
+    }
     const akhiran = path.includes("data-diri") || path === "/outlet/spk/" ? "" : "?id=" + kode;
     await page.goto(path + akhiran);
     return;

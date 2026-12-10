@@ -241,12 +241,17 @@ test("P36 · pilih semua mati tanpa alasan kosong saat data Maintenance masih di
   try {
     await page.goto(maintenance);
     await terlihat.promise;
+    const tabel = page.getByRole("table", { name: "Maintenance", exact: true });
+    await expect(tabel).toHaveAttribute("tabindex", "0");
+    await tabel.focus();
+    await expect(tabel).toBeFocused();
     const semua = page.getByRole("checkbox", { name: "Pilih semua hasil yang memenuhi syarat" });
     await expect(semua).toBeDisabled();
     await expect(semua.locator("..")).not.toHaveAttribute("tabindex", "0");
     tahan.resolve();
     const pemicu = semua.locator("..");
     await expect(pemicu).toHaveAttribute("tabindex", "0");
+    await expect(tabel).toHaveAttribute("tabindex", "0");
     await pemicu.focus();
     await expect(page.getByRole("tooltip")).toHaveText("Tidak ada baris yang memenuhi syarat");
   } finally {

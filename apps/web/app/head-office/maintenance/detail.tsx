@@ -8,6 +8,7 @@ import { formatRupiah, nominalMaintenance, parseNonNegativeNumber, pelaksanaMain
   type PelaksanaMaintenance, type TingkatMaintenance } from "@ssn/domain";
 import { Card } from "../../gaya/b/_ui/card";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
+import { formHalaman } from "../../central-kitchen/_bersama/kelas-tabel";
 import { KembaliInduk, PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { PilihTanggal } from "../../central-kitchen/_bersama/pilih-tanggal";
@@ -129,7 +130,7 @@ export function DetailMaintenance({ id, aturan, kembali, selesai, pilih }: {
   const [ambil] = useState(() => () => detailMaintenance(id));
   const detail = useMuatDaftar(ambil);
   const r = detail.data;
-  return <div className="flex min-w-0 flex-1 flex-col gap-4">
+  return <div className={formHalaman + " min-w-0"}>
     <KembaliInduk judul="Maintenance" href="/head-office/maintenance/" kembali={kembali} />
     {detail.galat && <GalatMuat galat={detail.galat} coba={detail.muat} />}
     {r && <>

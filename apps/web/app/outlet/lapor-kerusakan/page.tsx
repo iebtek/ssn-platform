@@ -10,6 +10,7 @@ import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { PesanInduk, KembaliInduk } from "../../central-kitchen/_bersama/induk";
 import { latarIsian, kartuIsian } from "../../central-kitchen/_bersama/kartu-catatan";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
+import { formHalaman } from "../../central-kitchen/_bersama/kelas-tabel";
 import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { FotoLaporan, PilihFotoMaintenance, StatusLaporan } from "../../head-office/maintenance/tampilan";
@@ -40,7 +41,7 @@ export default function LaporKerusakan() {
     } finally { setSibuk(false); }
   }
   if (detailId) return <Rincian id={detailId} kembali={() => pilihDetail("")} />;
-  return <div className="flex min-w-0 flex-1 flex-col gap-4">
+  return <div className={formHalaman + " min-w-0"}>
     <h1 className="text-2xl font-bold tracking-tight">Lapor kerusakan</h1>
     {daftar.galat && <GalatMuat galat={daftar.galat} coba={daftar.muat} />}
     <Card className={kartuIsian}>

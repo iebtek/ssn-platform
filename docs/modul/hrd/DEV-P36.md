@@ -23,6 +23,12 @@ Detail pengerjaan memakai kembali dan dialog Buang perubahan dari pola Ubah CK. 
 
 Butir 0 memakai `kolomStatusHP` pada pemanggil yang membutuhkan kolom Status di posisi kedua. Judul dan urutan laptop tetap dari pemanggil. Lonceng menandai pemberitahuan dibaca di tab tujuan melalui parameter URL dan membersihkannya setelah berhasil. Centang semua selama memuat nonaktif tanpa penjelasan hasil kosong.
 
+## Tindak lanjut CI 48428205491
+
+- Penjaga bilah memindai impor `BilahAksi`, sehingga tiga rute Maintenance baru ikut diuji. Fixture sekarang membuka formulir validasi, pengerjaan, dan laporan melalui peran serta aksi yang berlaku. Tiga layar memakai `formHalaman`, pola formulir CK yang mengimbangi padding bawah kerangka agar bilah menempel di kaki area gulir.
+- Tes P21f membatasi data pada pengumuman umum. Pemberitahuan pribadi ke Owner, Manager, dan Logistik dari tes Maintenance memiliki hitungan belum dibaca sendiri dan tetap diuji di P35/P36.
+- Tabel daftar yang memuat atau kosong dapat menerima fokus papan ketik walau belum memiliki aksi baris. Ini menutup keadaan `scrollable-region-focusable` yang muncul pada audit Data Karyawan di WebKit.
+
 ## Retensi
 
 - Foto memakai bucket privat `hrd-maintenance`, dikompres dengan pola Stok Terbuang. Setelah 60 hari dari waktu laporan, akses baca berhenti dan pekerja terjadwal menghapus objek melalui Storage API. Metadata laporan dan riwayat tetap tersimpan. Unggahan yang tidak dipakai dibersihkan setelah satu hari.

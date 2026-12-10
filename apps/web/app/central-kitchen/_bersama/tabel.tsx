@@ -93,7 +93,8 @@ export function TabelCK({
         className="relative min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]"
       >
         {(memuat || menyegarkan) && <GarisMemuat />}
-        <Table aria-busy={memuat || menyegarkan || undefined} aria-label={judul} className="w-full">
+        <Table aria-busy={memuat || menyegarkan || undefined} aria-label={judul}
+          tabIndex={memuat || !rows.length ? 0 : undefined} className="w-full">
           <TableHeader className="sticky top-0 z-10 bg-muted">
             <TableRow>
               {tampil.map((k, i) => (

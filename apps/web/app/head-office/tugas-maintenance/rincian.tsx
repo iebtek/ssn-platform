@@ -7,6 +7,7 @@ import { PesanInduk, KembaliInduk } from "../../central-kitchen/_bersama/induk";
 import { kartuIsian, latarIsian } from "../../central-kitchen/_bersama/kartu-catatan";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
+import { formHalaman } from "../../central-kitchen/_bersama/kelas-tabel";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { useBatalUbah } from "../../central-kitchen/_bersama/dialog-konfirmasi";
 import { RiwayatStatus } from "../../central-kitchen/_bersama/status";
@@ -17,7 +18,7 @@ import { IsiDetail } from "../maintenance/detail";
 export function RincianTugas({ id, kembali, simpan }: { id: string; kembali: () => void; simpan: (teks: string) => void }) {
   const [ambil] = useState(() => () => detailMaintenance(id));
   const detail = useMuatDaftar(ambil);
-  return <div className="flex min-w-0 flex-1 flex-col gap-4">
+  return <div className={formHalaman + " min-w-0"}>
     <KembaliInduk judul="Tugas maintenance" href="/head-office/tugas-maintenance/" kembali={kembali} />
     {detail.galat && <GalatMuat galat={detail.galat} coba={detail.muat} />}
     {detail.data && <Tugas r={detail.data} simpan={simpan} kembali={kembali} />}
