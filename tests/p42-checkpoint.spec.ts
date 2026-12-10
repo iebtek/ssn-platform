@@ -163,7 +163,7 @@ test("P42 · koneksi putus saat menyimpan sebelum kiriman pertama", async ({ bro
     await page.evaluate(() => {
       const simpan = IDBObjectStore.prototype.put;
       IDBObjectStore.prototype.put = function (nilai, ...args) {
-        if (this.name === "checkpoint" && nilai.offline === false) {
+        if (this.name === "checkpoint") {
           Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false });
           window.dispatchEvent(new Event("offline"));
         }
@@ -187,3 +187,84 @@ test("P42 · koneksi putus saat menyimpan sebelum kiriman pertama", async ({ bro
     await expect(page.getByText("1 CheckPoint terkirim.", { exact: true })).toBeVisible();
   } finally { await page.context().close(); }
 });
+
+for (const gagalPada of ["unggah foto", "RPC pertama", "RPC setelah koreksi"]) {
+  test(`P42 · galat jaringan pada ${gagalPada} mengantrekan CheckPoint sebagai Offline`, async ({ browser }, info) => {
+    const logistik = await sesiUji("qa-p42-logistik", "logistik", true);
+    const page = await browser.newPage({ ...info.project.use, storageState: storageUji(logistik) });
+    const jamHP = "2026-12-10T02:28:00.000Z";
+    const endpoint = "**/rpc/hrd_catat_checkpoint";
+    try {
+      await page.clock.setFixedTime(new Date(jamHP));
+      await page.route(bukti, (route) => route.fulfill({ json: {} }));
+      await bukaCheckPoint(page, jamHP, "2026-12-10");
+      await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(true);
+      await page.getByLabel("Foto berangkat", { exact: true }).setInputFiles(foto);
+      await page.getByRole("button", { name: "Ambil lokasi", exact: true }).click();
+      const catat = page.getByRole("button", { name: "Catat berangkat", exact: true });
+      let id: string;
+      if (gagalPada === "RPC setelah koreksi") {
+        await page.route(endpoint, (route) => route.fulfill({
+          status: 400, json: { code: "P0001", message: pesanDitolak },
+        }), { times: 1 });
+        const [penolakan] = await Promise.all([page.waitForResponse(endpoint), catat.click()]);
+        expect(penolakan.status()).toBe(400);
+        id = penolakan.request().postDataJSON().data.id;
+        await expect(page.getByRole("heading", { name: "Antrean CheckPoint · 1", exact: true })).toBeVisible();
+        await page.getByRole("button", { name: "Ubah keterangan", exact: true }).click();
+        const edit = page.getByRole("dialog", { name: "Ubah keterangan CheckPoint", exact: true });
+        await edit.getByLabel("Alasan lokasi", { exact: true }).fill("Lokasi sudah diperiksa.");
+        const menunggu = Promise.withResolvers<void>();
+        const lanjut = Promise.withResolvers<void>();
+        await page.route(endpoint, async (route) => {
+          menunggu.resolve();
+          await lanjut.promise;
+          await route.abort("timedout");
+        }, { times: 1 });
+        const gagalKirim = page.waitForEvent("requestfailed", (r) => r.url().endsWith("/hrd_catat_checkpoint"));
+        try {
+          await edit.getByRole("button", { name: "Simpan", exact: true }).click();
+          await menunggu.promise;
+          const tersimpan = await page.evaluate(({ akun, id }) => new Promise<boolean>((resolve, reject) => {
+            const buka = indexedDB.open("ssn-antrean-checkpoint", 1);
+            buka.onerror = () => reject(buka.error);
+            buka.onsuccess = () => {
+              const db = buka.result;
+              const ambil = db.transaction("checkpoint").objectStore("checkpoint").get([akun, id]);
+              ambil.onsuccess = () => { db.close(); resolve(ambil.result?.offline); };
+              ambil.onerror = () => { db.close(); reject(ambil.error); };
+            };
+          }), { akun: logistik.user.id, id });
+          expect(tersimpan).toBe(true);
+        } finally { lanjut.resolve(); }
+        const gagal = await gagalKirim;
+        expect(gagal.postDataJSON().data).toMatchObject({ id, offline: false, jam_hp: jamHP });
+      } else if (gagalPada === "unggah foto") {
+        await page.route(bukti, (route) => route.abort("timedout"), { times: 1 });
+        const [gagal] = await Promise.all([
+          page.waitForEvent("requestfailed", (r) => r.url().includes("/object/hrd-logistik/")), catat.click(),
+        ]);
+        id = new URL(gagal.url()).pathname.split("/").at(-1)!.replace(/\.jpg$/, "");
+      } else {
+        await page.route(endpoint, (route) => route.abort("timedout"), { times: 1 });
+        const [gagal] = await Promise.all([
+          page.waitForEvent("requestfailed", (r) => r.url().endsWith("/hrd_catat_checkpoint")), catat.click(),
+        ]);
+        id = gagal.postDataJSON().data.id;
+        expect(gagal.postDataJSON().data).toMatchObject({ offline: false, jam_hp: jamHP });
+      }
+
+      const antrean = page.getByRole("heading", { name: "Antrean offline · 1", exact: true });
+      await expect(antrean).toBeVisible();
+      expect(await page.evaluate(() => navigator.onLine)).toBe(true);
+      await expect(page.getByText(pesanDitolak, { exact: true })).toHaveCount(0);
+      await page.route(endpoint, (route) => route.fulfill({ json: { id, status: "Perlu dicek" } }));
+      const [kirim] = await Promise.all([
+        page.waitForResponse(endpoint), page.getByRole("button", { name: "Kirim antrean", exact: true }).click(),
+      ]);
+      expect(kirim.request().postDataJSON().data).toMatchObject({ id, offline: true, jam_hp: jamHP });
+      await expect(antrean).toHaveCount(0);
+      await expect(page.getByText("1 CheckPoint terkirim.", { exact: true })).toBeVisible();
+    } finally { await page.context().close(); }
+  });
+}

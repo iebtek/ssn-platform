@@ -104,8 +104,20 @@ export default function LayarCheckPoint() {
     await unggahBuktiLogistik(milik,catatan.id,catatan.foto);
     const { foto: _foto, waktuHP, offline = true, galatAturan: _galat, ...isian } = catatan;
     void _foto; void _galat;
-    await rpcLogistik("hrd_catat_checkpoint", { ...isian, offline, jam_hp:new Date(waktuHP).toISOString() });
+    try {
+      await rpcLogistik("hrd_catat_checkpoint", { ...isian, offline, jam_hp:new Date(waktuHP).toISOString() });
+    } catch (e) {
+      const alasan = galatAturan(e);
+      if (!alasan) throw e;
+      try {
+        await simpanAntrean(milik,{...catatan,galatAturan:alasan});
+      } catch {
+        throw new Error("Perubahan antrean belum bisa disimpan di perangkat.");
+      }
+      return false;
+    }
     await hapusAntrean(milik,catatan.id);
+    return true;
   },[]);
 
   const ulangAntrean = useCallback(async (milik: string) => {
@@ -118,12 +130,13 @@ export default function LayarCheckPoint() {
       for (const item of daftar.sort((a,b) => a.waktuHP-b.waktuHP)) {
         if (item.galatAturan) continue;
         if (!navigator.onLine) break;
-        try { await kirim(milik,item); terkirim++; }
-        catch (e) {
-          const alasan = galatAturan(e);
-          if (alasan) await simpanAntrean(milik,{...item,galatAturan:alasan});
-          else setGalat(pesanLogistik(e));
+        try {
+          // Jaga salinan jika halaman ditutup sebelum percobaan ulang mendapat jawaban.
+          if (item.offline === false) await simpanAntrean(milik,{...item,offline:true});
+          if (!navigator.onLine) break;
+          if (await kirim(milik,item)) terkirim++;
         }
+        catch (e) { setGalat(pesanLogistik(e)); }
       }
       setAntrean(await bacaAntrean(milik));
       if (terkirim) setPesan(terkirim + " CheckPoint terkirim.");
@@ -195,23 +208,15 @@ export default function LayarCheckPoint() {
     setSibuk(true); setGalat(""); setPesan("");
     mengirim.current=true;
     try {
-      await simpanAntrean(akun,catatan);
+      // Bila kiriman terputus sebelum ada respons, salinan di perangkat masuk pemeriksaan.
+      await simpanAntrean(akun,{...catatan,offline:true});
       if (navigator.onLine) {
-        await kirim(akun,catatan);
-        setPesan("CheckPoint tersimpan."); hasil.segarkan();
-      } else {
-        // Koneksi bisa putus selama IndexedDB menyimpan foto, sebelum RPC pertama.
-        if (!catatan.offline) await simpanAntrean(akun,{...catatan,offline:true});
-        setPesan("CheckPoint tersimpan di antrean perangkat.");
-      }
+        if (await kirim(akun,catatan)) {
+          setPesan("CheckPoint tersimpan."); hasil.segarkan();
+        }
+      } else setPesan("CheckPoint tersimpan di antrean perangkat.");
       kosongkanIsian();
-    } catch (e) {
-      const alasan = galatAturan(e);
-      if (alasan) {
-        try { await simpanAntrean(akun,{...catatan,galatAturan:alasan}); kosongkanIsian(); }
-        catch { setGalat("Penolakan belum bisa disimpan di antrean."); }
-      } else setGalat(pesanLogistik(e));
-    }
+    } catch (e) { setGalat(pesanLogistik(e)); }
     finally {
       try { setAntrean(await bacaAntrean(akun)); }
       catch { setGalat("Antrean di perangkat belum bisa dibuka."); }
