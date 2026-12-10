@@ -6,9 +6,11 @@
 | Brief | Agent | Isi | Mulai | Nomor migrasi |
 |---|---|---|---|---|
 | P35 | C#1 | Fondasi bersama + BUG-17 | duluan | `20261210000100`–`000999` |
-| P36 | C#1 | M3 Maintenance | setelah P35 digabung | `20261210002000`–`002999` |
-| P37 | C#2 | M2 Pengajuan | bersamaan dengan P35 | `20261210001000`–`001999` |
+| P36 | C#1 | M3 Maintenance | setelah P35 digabung | `20261210002000`–`20261210002300` (terpakai) |
+| P37 | C#2 | M2 Pengajuan | bersamaan dengan P35 | `20261210002400_hrd_pengajuan_m2.sql`, `20261210002500_hrd_wallet_kompensasi.sql` (diurutkan ulang oleh P41) |
 | P38 | C#3 | M3 Logistik + Ambil barang | bersamaan dengan P35 | `20261210003000`–`003999` |
+
+Sebelum cabang baru digabung, pastikan nomor tiap migrasi baru lebih besar dari nomor migrasi terakhir di `main` pada saat penggabungan.
 
 ## Alamat halaman (dipakai semua brief)
 | Menu | Alamat | Brief |

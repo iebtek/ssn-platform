@@ -1,7 +1,7 @@
 # DEV P37 · Pengajuan M2
 
 - Aturan domain mencakup hari kalender, kuota sakit, H+1, H-3, jam masuk/pulang, tenggat banding, serta batas pengaju kompensasi.
-- Migrasi 20261210001000 menambah tabel pengajuan M2, bukti, kompensasi, riwayat dan pengaturan. Data Karyawan tetap memakai tabelnya sendiri. RPC memakai identitas sesi dan waktu server. Kunci transaksi menjaga kuota per karyawan dan menolak kompensasi ganda per orang/tanggal. Nomor memakai penghitung terpisah per jenis dan tanggal WIB.
+- Migrasi `20261210002400_hrd_pengajuan_m2.sql` menambah tabel pengajuan M2, bukti, kompensasi, riwayat dan pengaturan. Data Karyawan tetap memakai tabelnya sendiri. RPC memakai identitas sesi dan waktu server. Kunci transaksi menjaga kuota per karyawan dan menolak kompensasi ganda per orang/tanggal. Nomor memakai penghitung terpisah per jenis dan tanggal WIB.
 - Satu pengajuan izin mencakup maksimal 31 hari kalender termasuk tanggal awal dan akhir. Server memeriksa batas sebelum membuat baris.
 - Bukti kesehatan memakai bucket privat. Pengaju, HRD, dan Owner dapat membuka tautan bertanda waktu. Manager dapat memverifikasi berdasarkan data teks. Bukti transfer dapat dibaca Finance, HRD, Owner, dan pengaju.
 - Keputusan Owner 10 Des sudah diterapkan. Manager boleh Setujui/Tolak pengajuan. Nilai awal kompensasi Rp40.000 dan dapat diubah di pengaturan.
@@ -15,6 +15,8 @@
 
 ## Wallet outlet
 
+Migrasi `20261210002500_hrd_wallet_kompensasi.sql` berjalan setelah migrasi Pengajuan M2. P41 mengurutkan ulang kedua migrasi setelah P36 agar bisa diterapkan di Staging.
+
 Pengaturan Wallet memakai pemetaan 01–05. Aktifkan satu akun berbeda untuk masing-masing outlet. RPC pengaturan menyimpan pemetaan dan pengaturan supplier dalam transaksi yang sama. Opsi akun outlet dikecualikan dari Bayar supplier. Kompensasi masuk antrean setelah bukti TF dan perubahan status tersimpan.
 
 Pekerja memakai kunci, batas permintaan, dan koneksi Wallet Finance yang sudah ada. Pengeluaran kompensasi memakai kategori induk Beban Karyawan dari daftar kategori. Setelah timeout atau klaim kedaluwarsa, pekerja mencocokkan akun, jumlah, waktu, dan nomor pengajuan. Satu hasil cocok diakui sebagai catatan yang sudah tersimpan. Hasil kosong dari seluruh halaman yang berhasil dibaca mengizinkan POST selama masih ada jatah, seperti supplier (`upaya < 4`). Pencocokan gagal, ambigu, atau masih sinkron menghentikan POST. Coba lagi mengembalikan jatah dan mempertahankan akun pada kiriman tak pasti. [Dokumentasi API Wallet](https://rest.budgetbakers.com/wallet/reference)
@@ -27,7 +29,7 @@ P37 memakai menu, katalog rute, dan penjaga akses P35 (`3807369d`). Pilihan Komp
 
 Daftar Finance mengikuti menu P35 sehingga Owner dan Manager punya akses baca. Tandai Sudah TF dan Coba lagi tetap khusus Finance. Tanggal Sakit dan Izin pribadi di masa depan tetap bisa diajukan sesuai keputusan Owner.
 
-RPC pengajuan, putusan, dan transfer memanggil `hrd.buat_pemberitahuan` dari transaksi yang sudah memeriksa peran. Putusan dan transfer berbagi fungsi internal yang tidak dapat dijalankan klien. Satu pengajuan rentang tanggal menghasilkan satu pemberitahuan baru per penerima. Putusan dan transfer mengirim kabar ke pengaju. Isi lonceng hanya memuat nomor dan status pengajuan. Logika ini masuk ke migrasi P37 `20261210001000` yang masih di cabang tugas, menggantikan trigger sementara `20261210001200`.
+RPC pengajuan, putusan, dan transfer memanggil `hrd.buat_pemberitahuan` dari transaksi yang sudah memeriksa peran. Putusan dan transfer berbagi fungsi internal yang tidak dapat dijalankan klien. Satu pengajuan rentang tanggal menghasilkan satu pemberitahuan baru per penerima. Putusan dan transfer mengirim kabar ke pengaju. Isi lonceng hanya memuat nomor dan status pengajuan. Logika ini masuk ke `20261210002400_hrd_pengajuan_m2.sql`, menggantikan trigger sementara `20261210001200`.
 
 Tipe RPC M2 dicocokkan ulang dengan generator skema lokal setelah P35 tergabung. Halaman daftar memakai `TabelCK`, `BilahFilter`, dan `Pagination` seperti Supplier. P37 memproses putusan dan transfer per pengajuan sesuai mockup, sehingga layar P37 tidak memakai prop centang massal. Bilah formulir memakai `BilahAksi` seperti formulir pembelian, dan bukti transfer memakai kompresi foto Stok Terbuang.
 
