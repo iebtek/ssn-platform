@@ -16,6 +16,10 @@ const tesInventory = test.extend({
   storageState: async ({}, pakai) => pakai(await storagePeran("inventory")),
 });
 
+tesInventory.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: "wait" });
+});
+
 async function bukti(page: Page, info: TestInfo, layar: number) {
   if (!process.env.P8F_GAMBAR || !info.project.name.startsWith("chromium")) return;
   await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8f/" + layar + "-" + page.viewportSize()!.width + ".png",

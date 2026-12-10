@@ -33,6 +33,8 @@ Tipe RPC M2 dicocokkan ulang dengan generator skema lokal setelah P35 tergabung.
 
 Pada CI `48424428159`, tes Pengaturan Wallet lama masih mencegat `fin_simpan_pengaturan_wallet`, sehingga aplikasi mengirim akun contoh ke RPC P37 yang nyata. Fixture sekarang mencegat `hrd_m2_wallet_simpan` dan menyediakan data pemetaan outlet. Penjaga bilah yang menemukan otomatis tiga formulir P37 diberi konteks M2 dan izin SPV. Tes lonceng baca-saja diberi respons pemberitahuan pribadi kosong agar fan-out SQL dari tes pengajuan P37 tidak mengubah hasilnya. Alur pemberitahuan pribadi tetap diuji di spec P35 dan P37.
 
+CI `48435112232` menunjukkan dua jalur kegagalan browser. Setelah muat ulang di P11c, daftar Acuan Packing dan katalog bahan punya siklus muat terpisah. Tes menunggu indikator siap katalog dan satuan sebelum membuka komposisi. Galat luar tes `route.fetch: Test ended` berasal dari permintaan daftar `ck_pembeli` yang masih dilayani saat teardown. Kedua tes pemakai fixture Pembeli menunggu handler aktif selesai sebelum peramban menutup halaman.
+
 ## Sisa untuk PM
 
 - Saat M4 dan M5 tersedia, sambungkan data hadir, pemilihan penerima, konsumsi hasil pengajuan, serta penghapusan bukti tiga bulan setelah periode gaji ditutup. Blok Pengajuan saya di beranda Team Outlet berada di luar wilayah P37.

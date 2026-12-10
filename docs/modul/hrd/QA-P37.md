@@ -41,6 +41,14 @@ Ulangan WebKit terpisah kembali menemukan komposisi kosong atau pemuatan katalog
 
 Audit aksesibilitas WebKit juga sempat melaporkan wadah tabel yang belum bisa difokuskan. Tes akses kini menunggu tabel Data Karyawan selesai memuat sebelum menjalankan audit dengan aturan yang sama. Ulangan terarah lulus satu kali.
 
+## Perbaikan browser CI 48435112232
+
+Run mencatat 1.333 lulus, satu kasus P11c yang lulus saat retry, dan satu galat luar tes saat handler `ck_pembeli` masih aktif. `memuat-ck`, P11l, P5, dan P8b tercantum pada daftar tes terlama dan lulus pada percobaan pertama.
+
+P11c sekarang menunggu katalog bahan dan satuan sebelum membuka komposisi setelah muat ulang. Pemeriksaan bahan tersimpan tetap lewat tabel Komposisi. Di database jalur 2 yang dibuat dari nol, WebKit lulus 3/3 tanpa retry. Tes Pembeli dan keseragaman daftar menunggu handler aktif saat teardown dengan `behavior: "wait"`.
+
+Chromium HP lulus untuk P11c. Tes Pembeli dan keseragaman daftar lulus 4/4 pada Chromium 360 dan 1280. Lint, typecheck, unit, dan build lulus.
+
 ## Pemeriksaan
 
 - `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan build jalur 2 lulus. Tes unit 676 lulus, 4 dilewati. Lint melaporkan dua peringatan pada skrip mockup lama.
