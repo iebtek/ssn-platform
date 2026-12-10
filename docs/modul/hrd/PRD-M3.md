@@ -52,7 +52,7 @@ Angka ini isian pemilik (tab `Master_KPI`), bukan kode: di aplikasi harus bisa d
 ## 3. Logistik
 
 ### CheckPoint pengiriman (Logistik)
-- **Berangkat** dari Central Kitchen dan **Tiba** di tiap outlet: foto kamera, GPS, **jam server**. Offline: antrean di HP, jam HP, ditandai offline, terkirim otomatis maksimal 3 hari; Owner memeriksa sampling.
+- **Berangkat** dari Central Kitchen dan **Tiba** di tiap outlet: foto kamera, GPS, **jam server**. Offline: antrean di HP, jam HP, ditandai offline, terkirim otomatis maksimal 3 hari; Owner memeriksa sampling. Catatan yang dikirim lewat antrean offline, atau yang jam HP-nya berselisih lebih dari **5 menit** dari jam server, selalu masuk **Perlu dicek** (tidak langsung Tepat); Laporan punya penanda dan filter Offline, Detail menampilkan jam HP dan jam server (Owner 10 Des 2 A).
 - Jam dibandingkan batas di Atur rute: **Tepat** atau **Telat**; telat wajib memilih penyebab. Urutan tiba dihitung otomatis dari urutan kedatangan.
 - Di luar radius atau GPS bermasalah (checkpoint dilakukan tetapi lokasinya gagal terbaca): **Perlu verifikasi**, alasan wajib. Tanpa koreksi, tidak dihitung tepat sampai dicek.
 - Tidak ada catatan sama sekali pada hari rute = dihitung tidak tepat waktu.

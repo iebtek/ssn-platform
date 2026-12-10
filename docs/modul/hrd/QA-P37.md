@@ -49,6 +49,14 @@ P11c sekarang menunggu katalog bahan dan satuan sebelum membuka komposisi setela
 
 Chromium HP lulus untuk P11c. Tes Pembeli dan keseragaman daftar lulus 4/4 pada Chromium 360 dan 1280. Lint, typecheck, unit, dan build lulus.
 
+## Setelah P36 masuk main
+
+- Seluruh migrasi P35, P37, dan P36 terpasang pada database lokal kosong. Suite SQL lulus 2.288 pemeriksaan dalam 59 berkas.
+- `scripts/ck/uji-bersamaan.mjs` lulus dari skema yang sama. Dua Faktur mengubah saldo 70 menjadi 75. Antrean Wallet tiruan lulus pada klaim tunggal, pemulihan tanpa pencatatan ganda, dan batas percobaan 429/500.
+- Typecheck, lint, dan build lulus. Tes unit mencatat 679 lulus dan 4 dilewati. Tiga belas tanda tangan RPC P37 cocok dengan tipe yang dibangkitkan dari skema gabungan.
+- Putaran pertama Playwright di tiga profil meluluskan 89 kasus, termasuk P11c, dan melewati 13 sesuai cakupan profil. Tiga kegagalan sama berasal dari asersi P37 yang masih mengharapkan tautan lonceng tanpa parameter. P37 kini memeriksa tujuan dan ID pada tautan resmi P36, lalu mencocokkan ID yang ditandai dibaca. Ulangan P35 dan P37 lulus 13 kasus, dengan 2 dilewati karena WebKit headless tidak membuka tab untuk klik modifier dan tombol tengah. Navigasi tab tujuan tetap diuji di WebKit.
+- P11c di WebKit 360 lulus dua ulangan tambahan tanpa retry. Alur Owner tetap memeriksa bahan yang tersimpan setelah memuat ulang dan membuka komposisi.
+
 ## Pemeriksaan
 
 - `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan build jalur 2 lulus. Tes unit 676 lulus, 4 dilewati. Lint melaporkan dua peringatan pada skrip mockup lama.
@@ -81,4 +89,4 @@ Tangkapan Perizinan, Banding, dan Kompensasi Crew memperlihatkan kartu aturan fo
 
 ## Belum terbukti
 
-Login Google nyata, kamera HP fisik, Wallet nyata, dan hasil CI. Data periode gaji serta impor nilai Sheet menunggu tahap peralihan.
+Login Google nyata, kamera HP fisik, Wallet nyata, dan hasil CI. Integrasi data periode gaji menunggu M5.

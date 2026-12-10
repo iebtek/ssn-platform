@@ -41,7 +41,7 @@ export function RingkasanKaryawan({ onboarding, pengganti = [], jabatan, buka, s
   const kartuOnboarding = <KartuRingkasHariIni kunci="hrd-karyawan" judul={namaTab.onboarding} satuan="karyawan"
     ikon={<ClipboardList />} keterangan="karyawan baru" nilai={berjalan.length} kepalaSeragamHP memuat={memuat} diam={!memuat && !berjalan.length}
     segmen={segmenOnboarding.map((s) => ({ ...s, jumlah: berjalan.filter((k) => k.yang_ditunggu === s.kode).length }))}>
-    <TabelKartuRingkas judul={namaTab.onboarding} kolom={["Karyawan", "Outlet", "Mulai", "Kemajuan", "Yang ditunggu"]}
+    <TabelKartuRingkas judul={namaTab.onboarding} kolomStatusHP="Yang ditunggu" kolom={["Karyawan", "Outlet", "Mulai", "Kemajuan", "Yang ditunggu"]}
       catatan={catatan && <CatatanKartuRingkas href={perluKategori ? alamatKelolaKategori : alamatDokumen}
         aksi={perluKategori ? "Atur di Kelola kategori" : "Atur di Dokumen"}>
         {catatan}
@@ -64,7 +64,7 @@ export function RingkasanKaryawan({ onboarding, pengganti = [], jabatan, buka, s
     ]}
     tambahanLegenda={outlet.size > 0 &&
       <span>{[...outlet.values()].map(({ nama, jumlah }) => nama + " " + jumlah).join(" · ")}</span>}>
-    <TabelKartuRingkas judul={namaTab.pengganti} kolom={["Karyawan", "Outlet", "Jabatan", "Keluar"]}
+    <TabelKartuRingkas judul={namaTab.pengganti} kolomStatusHP="Keluar" kolom={["Karyawan", "Outlet", "Jabatan", "Keluar"]}
       rows={pengganti.map((k) => {
         const lokasi = namaLokasi(k.outlet_id, k.outlet_nama);
         const peran = jabatan.get(k.id);

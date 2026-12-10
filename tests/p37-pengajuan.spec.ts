@@ -174,8 +174,9 @@ test("P37 Crew ditolak dari Head Office dan membaca hasil pengajuan lewat loncen
     await pemeriksa.getByRole("button",{ name:/^Pengumuman, \d+ belum dibaca$/ }).click();
     const panel = pemeriksa.getByRole("dialog",{ name:"Pengumuman" });
     const kabar = panel.getByRole("link",{ name:new RegExp(nomor!) });
-    await expect(kabar).toHaveAttribute("href","/head-office/verifikasi-pengajuan/");
+    await expect(kabar).toHaveAttribute("href",/^\/head-office\/verifikasi-pengajuan\/\?pemberitahuan=[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i);
     await kabar.click();
+    await expect(pemeriksa).toHaveURL(/\/head-office\/verifikasi-pengajuan\/$/);
     await expect(pemeriksa.getByRole("table",{ name:"Verifikasi pengajuan" })).toBeVisible();
     await pemeriksa.getByRole("searchbox",{ name:"Cari nama atau nomor" }).fill(nomor!);
     await pemeriksa.getByRole("button",{ name:"Aksi " + nomor }).click();
@@ -189,13 +190,15 @@ test("P37 Crew ditolak dari Head Office dan membaca hasil pengajuan lewat loncen
     const lonceng = page.getByRole("button",{ name:/^Pengumuman, \d+ belum dibaca$/ });
     await lonceng.click();
     const hasil = page.getByRole("dialog",{ name:"Pengumuman" }).getByRole("link",{ name:new RegExp(nomor! + " ditolak") });
-    await expect(hasil).toHaveAttribute("href","/outlet/pengajuan-saya/");
+    await expect(hasil).toHaveAttribute("href",/^\/outlet\/pengajuan-saya\/\?pemberitahuan=[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i);
+    const idPemberitahuan = new URLSearchParams((await hasil.getAttribute("href"))!.split("?")[1]).get("pemberitahuan");
     await foto(page,"lonceng-pengajuan");
     const [dibaca] = await Promise.all([
       page.waitForResponse((r) => r.url().endsWith("/rpc/hrd_baca_pemberitahuan")),
       hasil.click(),
     ]);
     expect(dibaca.ok()).toBe(true);
+    expect(dibaca.request().postDataJSON()).toEqual({ id:idPemberitahuan });
     await expect(page).toHaveURL(/\/outlet\/pengajuan-saya\/$/);
     await expect(page.getByRole("row").filter({ hasText:nomor! }).getByText("Ditolak",{ exact:true })).toBeVisible();
     await expect(lonceng).toHaveCount(0);

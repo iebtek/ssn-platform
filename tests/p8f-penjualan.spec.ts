@@ -16,10 +16,6 @@ const tesInventory = test.extend({
   storageState: async ({}, pakai) => pakai(await storagePeran("inventory")),
 });
 
-tesInventory.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "wait" });
-});
-
 async function bukti(page: Page, info: TestInfo, layar: number) {
   if (!process.env.P8F_GAMBAR || !info.project.name.startsWith("chromium")) return;
   await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8f/" + layar + "-" + page.viewportSize()!.width + ".png",
@@ -186,4 +182,6 @@ tesInventory("Inventory menyimpan Pembeli di database dengan pola Supplier", asy
   await menu.getByRole("link", { name: "Pembeli", exact: true }).click();
   await expect(jejak).toHaveText(["Central Kitchen", "Data Utama", "Pembeli"]);
   await expect(row).toBeVisible();
+  // Cache menampilkan baris sebelum permintaan pembaruan setelah navigasi selesai.
+  await page.unrouteAll({ behavior: "wait" });
 });

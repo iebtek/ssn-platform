@@ -17,6 +17,8 @@ for (const [peran, jalur] of [
       const page = await context.newPage();
       // Helper sesi tidak menyediakan Finance. Hak Finance asli diperiksa di pgTAP dan P21a.
       if (peran === "finance") await page.route("**/rest/v1/rpc/peran_saya", (r) => r.fulfill({ json: "finance" }));
+      // Pengumuman umum baca-saja. Pemberitahuan pribadi memakai jalur baca terpisah (P35).
+      await page.route("**/rest/v1/rpc/hrd_pemberitahuan", (r) => r.fulfill({ json: { belum: 0, pesan: [] } }));
       await page.route("**/rest/v1/rpc/hrd_pengumuman", (r) => r.fulfill({ json: [{
         id: "p21f-contoh", judul: "Pengumuman Contoh", isi: "Isi fiktif untuk QA.",
         pengirim_peran: "hrd", dikirim: "2026-12-08T00:00:00+07:00", wajib: false, batas: "2026-12-09", dibaca: null,
