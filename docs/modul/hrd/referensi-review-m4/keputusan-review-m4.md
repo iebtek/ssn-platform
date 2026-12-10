@@ -249,3 +249,7 @@ Langsung diterapkan (perintah Owner): halaman dengan tab tabel → bilah filter 
 112. A — Pilihan mandiri v13 disetujui: toggle untuk semua on/off, Voucher 1/2 jadi filter, Simpan per tab di Pengaturan Wallet, baris rekening kosong tanpa aksi.
 
 113. Owner (11 Des) — Istilah tempat kerja karyawan selalu **Outlet** (termasuk 00-Central Kitchen dan Head Office); kata "unit" tidak dipakai di layar mana pun, termasuk judul kolom tab Akun transfer karyawan (mengubah 108). Berlaku juga untuk brief P44, P45, dan seterusnya.
+
+### Ronde 16: review v14 (11 Des, `ronde16/r16-261..263`)
+114. Owner — Kartu angka di Riwayat absen (`r16-261`) diganti ke gaya kartu ringkasan seperti `r16-262`: ikon + judul, angka besar hitam + satuan, baris keterangan, gradasi merah. Berlaku untuk semua kartu angka sejenis (ikuti `docs/panduan/desain-kartu-ringkasan.md`).
+115. Owner — Rekap gaji (`r16-263`): "Status TF 1" dan "Status TF 2" digabung jadi **satu kolom Status**: Belum dibayar · Sudah TF 1 · Sudah TF 1 & TF 2 · Menunggu (dengan sebab, mis. Rekening kosong). Urutan kolom uang: **TF 1, TF 2, Total**. Untuk kolom gabungan ini label tersebut menggantikan "Sudah dibayar" (74).
