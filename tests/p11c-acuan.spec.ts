@@ -104,6 +104,8 @@ test("P11c · Owner menyimpan packing, versi, varian, dan menjaga produk terpaka
   await page.getByRole("button", { name: "Simpan", exact: true }).click();
   await expect(page.getByText("Acuan Packing berhasil disimpan.")).toBeVisible();
   await page.reload();
+  // Daftar bisa selesai sebelum katalog bahan yang dipakai komposisi.
+  await expect(page.getByRole("button", { name: "Tambah Acuan Packing", exact: true })).toBeEnabled({ timeout: 20_000 });
   await bukaBaris(page, "Acuan Packing", namaPacking, "Lihat");
   await expect(page.getByRole("table", { name: "Komposisi" })).toContainText(bahan);
   await bukti(page, "packing");
