@@ -22,6 +22,7 @@ import { bisaFaktur, aksiDok, hariIni, hapusDraf, barisDok, barisPO, katalog, da
 
 import { alamatCekHarga, bacaNota, storageNota } from "../faktur-pembelian/data-nota";
 import { unggahNota } from "../faktur-pembelian/foto-nota";
+import { usePengambilanFaktur } from "../faktur-pembelian/pengambilan";
 
 const IsianPembelian = lazy(() => import("./isian-pembelian"));
 
@@ -145,6 +146,9 @@ function usePembelian({
   const [dok, setDok] = useState<Dok>(kosong);
   const [barisMentah, setRows] = useState<Baris[]>([]);
   const [layar, setLayar] = useState<"daftar" | "form" | "detail">("daftar");
+  const pengambilan = usePengambilanFaktur(
+    faktur && layar !== "daftar" && akses.status === "aktif" && akses.peran === "purchasing", dok.id, layar !== "form",
+  );
   const rows = faktur && (layar === "form" || dok.status === "Draf") ? barisMentah.map((b) => {
     const faktor = master?.satuan.find((u) => u.bahan_id === b.bahan && u.satuan === b.satuan)?.konversi_ke_dasar ?? b.faktor;
     const baris = { ...b, faktor };
@@ -718,6 +722,11 @@ function usePembelian({
       tampilkanValidasi(salah);
       return;
     }
+    if (!calon && pengambilan.galatSimpan) {
+      ubahDialog("");
+      tampilkanValidasi(["pengambilan", pengambilan.galatSimpan]);
+      return;
+    }
     if (!draf && dialog !== "final") {
       setGalat("");
       setDialog("final");
@@ -741,7 +750,8 @@ function usePembelian({
           isi_sebenarnya: faktur ? angka(b.isiSebenarnya ?? "") : undefined,
         })),
       };
-      const payloadFaktur = { ...payload, po_id: d.po || undefined, nomor_supplier: d.nomorSupplier, foto_nota: d.fotoNota ?? [], alasan_tanpa_nota: d.alasanTanpaNota ?? null };
+      const payloadFaktur = { ...payload, po_id: d.po || undefined, nomor_supplier: d.nomorSupplier, foto_nota: d.fotoNota ?? [], alasan_tanpa_nota: d.alasanTanpaNota ?? null,
+        pengambilan: calon ? undefined : pengambilan.perubahan };
       const hasil = faktur
         ? await jalankanCK("ck_simpan_faktur", payloadFaktur)
         : await jalankanCK("ck_simpan_po", payload);
@@ -764,6 +774,7 @@ function usePembelian({
         })));
         setDok(baru);
         setLayar("detail");
+        if (pengambilan.perubahan !== undefined) pengambilan.hasil.muat();
       }
       setData((lama) => lama && { ...lama, daftar: [
         baru, ...lama.daftar.filter((d) => d.id !== baru.id),
@@ -867,18 +878,21 @@ function usePembelian({
     }, cekHarga: () => router.push(alamatCekHarga(dok.id)), tambahFotoNota, hapusFotoNota, pilihTanpaNota, notaAktif, kelolaPembelian, memprosesFoto,
     bolehKonfirmasiTambahan: akses.status === "aktif" && ["owner", "manager", "inventory"].includes(akses.peran),
     segarkanFaktur: () => setVersiSegar((v) => v + 1),
-    batalEdit: () => {
+    batalEdit: () => pengambilan.batal(() => {
       const tersimpan = data?.daftar.find((d) => d.id === dok.id);
       if (tersimpan) buka(tersimpan, "lihat");
       else if (id || asalPO) router.push(kembaliKe);
       else kembali();
-    },
+    }),
     cari, daftarPO, dariPO, data, dialog, dok, dokAksi, faktur, galatRincian: calon?.galat,
     field, galat, halamanBarang, hapusDok, hasilCari, id, infoTelat,
     judul, katalogIsian, kategori, kembali, kembaliKe, kerja, kirim,
     labelKembali, layar, lokasiGalat, memuatBarangPO, menungguRincian, masterCetak: calon?.master, namaSupplier, pemasok, penerimaan, petunjuk,
     barangNonaktif, barisNonaktif,
-    pilihBahan, pilihPO, pilihSumber, pilihan, poPilihan, rows, semuaTerpilih,
+    pengambilan: { ...pengambilan, ubah: (nilai: Parameters<typeof pengambilan.ubah>[0]) => {
+      pengambilan.ubah(nilai);
+      setGalat("");
+    } }, pilihBahan, pilihPO, pilihSumber, pilihan, poPilihan, rows, semuaTerpilih,
     rowsAksi, setAlasan, setCari, setDialog: ubahDialog, setGalat, setKategori, setLayar, setPesan,
     setPilihan, setPoPilihan, setRows, setVersiPemilih, siapkanFinal, sibuk, simpanBarang,
     sumber, statusPilihanPO, tindakan, total, ubah, ulangPilihanPO, umpan, voidDok,

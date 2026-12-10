@@ -93,7 +93,7 @@ async function tungguBahanResep(page: Page, bahan: string) {
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 
 test("P11c · Owner menyimpan packing, versi, varian, dan menjaga produk terpakai", async ({ page }) => {
-  const { kode, bahan, satuan, rpc } = await dataUji();
+  const { kode, bahan, bahanId, satuan, rpc } = await dataUji();
   const namaPacking = "Pack P11c " + kode, nama = "Saus P11c " + kode;
   await page.goto(packing);
   await page.getByRole("button", { name: "Tambah Acuan Packing" }).click();
@@ -101,7 +101,14 @@ test("P11c · Owner menyimpan packing, versi, varian, dan menjaga produk terpaka
   await page.getByRole("combobox", { name: "Satuan kemasan" }).click();
   await page.getByRole("option", { name: satuan, exact: true }).click();
   await pilih(page, "Atur Bahan", bahan);
-  await page.getByRole("button", { name: "Simpan", exact: true }).click();
+  const [simpanPacking] = await Promise.all([
+    page.waitForResponse("**/rpc/ck_simpan_acuan_packing"),
+    page.getByRole("button", { name: "Simpan", exact: true }).click(),
+  ]);
+  expect(simpanPacking.ok()).toBe(true);
+  const idPacking = await simpanPacking.json() as string;
+  const [packingTersimpan] = await rpc<{ bahan: { bahan_id: string; jumlah: number }[] }[]>("ck_acuan_packing", { id: idPacking });
+  expect(packingTersimpan.bahan).toMatchObject([{ bahan_id: bahanId, jumlah: 1 }]);
   await expect(page.getByText("Acuan Packing berhasil disimpan.")).toBeVisible();
   await page.reload();
   // Daftar bisa selesai sebelum katalog bahan yang dipakai komposisi.

@@ -495,11 +495,17 @@ isOneToOne: false
 "hrd_atur_dokumen":
 { Args: { "data": Json }; Returns: undefined
                            },
+"hrd_atur_rute":
+{ Args: { "data"?: Json }; Returns: Json
+                           },
 "hrd_baca_pemberitahuan":
 { Args: { "id": string }; Returns: undefined
                            },
 "hrd_boleh_ajukan_kompensasi":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"hrd_boleh_baca_foto_logistik":
+{ Args: { "data": string }; Returns: boolean
                            },
 "hrd_boleh_baca_foto_maintenance":
 { Args: { "jalur": string }; Returns: boolean
@@ -525,8 +531,17 @@ isOneToOne: false
 "hrd_broadcast_sasaran":
 { Args: { "data": Json }; Returns: Json
                            },
+"hrd_catat_checkpoint":
+{ Args: { "data": Json }; Returns: Json
+                           },
 "hrd_centang_onboarding":
 { Args: { "data": Json }; Returns: undefined
+                           },
+"hrd_checkpoint_hari":
+{ Args: { "data"?: Json }; Returns: Json
+                           },
+"hrd_daftar_ambil":
+{ Args: { "data"?: Json }; Returns: Json
                            },
 "hrd_daftar_dokumen":
 { Args: { "data": Json }; Returns: Json
@@ -534,8 +549,29 @@ isOneToOne: false
 "hrd_detail_onboarding":
 { Args: { "data": Json }; Returns: Json
                            },
+"hrd_foto_logistik_kedaluwarsa":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
+"hrd_jadwalkan_ulang_ambil":
+{ Args: { "data": Json }; Returns: undefined
+                           },
+"hrd_konfirmasi_ambil":
+{ Args: { "data": Json }; Returns: string
+                           },
 "hrd_konfirmasi_panduan":
 { Args: { "data": Json }; Returns: undefined
+                           },
+"hrd_koreksi_ambil":
+{ Args: { "data": Json }; Returns: string
+                           },
+"hrd_koreksi_checkpoint":
+{ Args: { "data": Json }; Returns: undefined
+                           },
+"hrd_lapor_ambil":
+{ Args: { "data": Json }; Returns: string
+                           },
+"hrd_laporan_checkpoint":
+{ Args: { "data"?: Json }; Returns: Json
                            },
 "hrd_m2_ajukan":
 { Args: { "data": Json }; Returns: Json
@@ -582,6 +618,9 @@ isOneToOne: false
 "hrd_pemberitahuan":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"hrd_pengambilan_faktur":
+{ Args: { "data"?: Json }; Returns: Json
+                           },
 "hrd_pengingat_onboarding":
 { Args: { "data": Json }; Returns: Json
                            },
@@ -591,8 +630,14 @@ isOneToOne: false
 "hrd_perlu_pengganti":
 { Args: { "data": Json }; Returns: Json
                            },
+"hrd_putuskan_checkpoint":
+{ Args: { "data": Json }; Returns: number
+                           },
 "hrd_ringkasan_onboarding":
 { Args: { "data": Json }; Returns: Json
+                           },
+"hrd_simpan_rute":
+{ Args: { "data": Json }; Returns: undefined
                            },
 "hrd_spk_karyawan":
 { Args: { "data": Json }; Returns: Json

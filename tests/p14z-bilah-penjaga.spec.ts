@@ -36,6 +36,7 @@ const pintu: Record<string, string> = {
 };
 const kode = "00000000-0000-4000-8000-000000000114";
 const tanggal = "2026-12-05T00:00:00+07:00";
+const checkpoint = "/head-office/checkpoint/";
 const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const utama = (page: Page) => page.locator("[data-bilah-aksi]").filter({ visible: true }).last();
 const rpc = (page: Page, nama: string, json: unknown) =>
@@ -149,11 +150,27 @@ async function buka(page: Page, path: string) {
   await tombol(page, pintu[path] ?? "Buat dokumen").click();
 }
 
-test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
+test.use({ storageState: async ({}, pakai, info) => {
+  await pakai(await storagePeran(info.title === "Bilah menempel · " + checkpoint ? "logistik" : "owner"));
+} });
 for (const path of daftar) {
   test("Bilah menempel · " + path, async ({ page, browserName }) => {
-    test.skip(browserName !== "chromium" && path !== "/head-office/pembayaran-supplier/",
+    test.skip(browserName !== "chromium" && path !== "/head-office/pembayaran-supplier/" && path !== checkpoint,
       "Penjaga ukuran rute lain memakai Chromium 360 dan 1280.");
+    if (path === checkpoint) {
+      // Form Logistik langsung terbuka. Rute uji kosong dari catatan pekerja lain.
+      await rpc(page, "hrd_checkpoint_hari", {
+        sekarang: tanggal, tanggal: "2026-12-05", boleh_catat: true,
+        rute: { berangkat: "09:00", tiba: ["10:00"], outlet: ["01"] },
+        lokasi: [{ id: "00", nama: "Central Kitchen", lintang: 0, bujur: 0, radius_meter: 150 }],
+        catatan: [],
+      });
+      await page.goto(path);
+      const bilah = utama(page);
+      await expect(bilah.getByRole("button", { name: "Catat berangkat", exact: true })).toBeDisabled();
+      await ukurBilah(bilah);
+      return;
+    }
     await buka(page, path);
     if (path === "/gaya/") {
       await expect(page.getByRole("region", { name: "Tombol bawah" }).getByRole("button", { name: "Batal" })).toBeVisible();

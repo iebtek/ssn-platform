@@ -92,18 +92,15 @@ for (const peran of ["owner", "manager", "hrd", "finance", "logistik", "inventor
         await expect(sidebar.locator('a[href="' + rute + '"]')).toHaveCount(boleh ? 1 : 0);
       }
       await buktiMenu(page, info, sidebar, "menu-" + peran);
+      await expect(sidebar.getByRole("link", { name: "Request jemput barang", exact: true })).toHaveCount(0);
       for (const [jalur, label, izin] of tujuan) {
         const boleh = (izin as readonly string[]).includes(peran);
         await page.goto("/head-office/" + jalur + "/");
         await expect(main.getByRole("heading", { name: boleh ? label : "Halaman ini bukan untuk peranmu", exact: true })).toBeVisible();
         if (!boleh) continue;
-        const halamanSementara = !["maintenance", "tugas-maintenance", "verifikasi-pengajuan", "kompensasi"].includes(jalur);
-        if (halamanSementara) await expect(main.getByText("Segera hadir", { exact: true })).toBeVisible();
+        const logistikAktif = ["checkpoint", "ambil-barang", "laporan-checkpoint", "atur-rute"].includes(jalur);
+        if (logistikAktif) await expect(main.getByText("Segera hadir", { exact: true })).toHaveCount(0);
         else await expect(main.getByRole("table", { name: label, exact: true })).toBeVisible();
-        if (halamanSementara && process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL) {
-          await expect(main.getByRole("link", { name: /Buka di aplikasi lama/ }))
-            .toHaveAttribute("href", process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL);
-        }
         if (peran === "owner" || jalur === "tugas-maintenance") await bukti(page, info, "ho-" + jalur);
       }
       if (peran === "logistik") {
