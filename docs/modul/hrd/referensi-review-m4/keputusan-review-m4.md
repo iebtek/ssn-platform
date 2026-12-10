@@ -1,0 +1,73 @@
+# Review mockup M4 Absensi — keputusan Owner (grill, 10 Des 2026)
+
+Gambar acuan Owner: `owner-166.png` … `owner-175.png` di folder ini.
+
+## Langsung diterapkan (pesan Owner)
+- Dashboard HRD: kolom **Diabsenkan** dibuang.
+- Layar "Tercatat" (fl2) di HP dirapikan.
+- Periksa foto jadi tabel (acuan susunan `owner-173.png`), tetap memakai tabel bersama.
+
+## Ronde 1
+1. A — Team Outlet › Absensi = **Absen** (layar depan) · **Absen tim** · **Riwayat absen**.
+2. A — Layar depan Absen: kartu shift hari ini + satu tombol besar Absen masuk → berubah jadi Absen pulang, pintasan Absenkan teman / Freelance, jam server.
+3. A — Absen pulang normal: selfie → lokasi → kirim, hasil "Tercatat · Absen pulang · kerja X j Y m"; pulang sebelum jadwal pilih Sakit/Izin; tertahan pengumuman wajib.
+4. A — Freelance: halaman berisi tabel freelance terdaftar (cari, Masuk/Pulang) + tombol **Daftar freelance baru** membuka formulir sendiri, lalu lanjut selfie.
+5. B — Baris "Pulang: Dari Absen tim" di layar Tercatat **dibuang**.
+6. B — Daftar status Riwayat dikoreksi Owner; Owner minta contoh "Masuk kosong" dan "Belum dicatat" dulu (ronde 2).
+7. A — Kartu Dashboard HRD = gaya kartu angka Beranda CK (angka, lencana pojok, bagian bawah keterangan, bisa diklik).
+8. A — Periksa foto kolom: pilih · Nama (outlet) · Tanggal · Masuk (foto+jam) · Pulang (foto+jam) · Total jam · Penanda · Status · Aksi Tolak/OK · Catatan; foto diketuk diperbesar; Tolak wajib alasan; HP: Nama beku, Status kolom 2, Aksi kanan.
+9. B — Dashboard HRD juga menampilkan daftar Onboarding (bukan hanya tautan ke Data Karyawan).
+10. A — Layar Rekap absen digambar: per orang per periode gaji (Hadir, Telat, Alpa, Izin, Sakit, Cuti, Libur, total jam) + rincian per hari.
+
+## Ronde 2 (dasar: `temuan-jadwal-apps-script.md`)
+1. A — Jadwal = Masuk/Libur per orang per hari (pola Sen–Min); jam masuk/pulang per outlet; Telat dari jam masuk outlet.
+2. A — Edit di web: tabel per outlet, ketuk kotak ganti Masuk/Libur, Tambah orang, Pakai pola contoh (Template_Pola); wajib Berlaku mulai (hari ini/nanti) + Alasan → Simpan versi; riwayat versi (siapa, kapan, apa, alasan); absen memakai versi sesuai tanggal berlaku.
+3. A — Semua peringatan sheet dibawa sebagai peringatan (tidak menahan simpan): lencana per orang + daftar per outlet di bawah tabel; cek Kasir tetap mati.
+4. A — Baris **Butuh** per hari dari omzet Majoo + tangga, peringatan Kurang orang; unggah file Majoo; tangga + pengali tanggal merah di Pengaturan HRD.
+5. A — Daftar tanggal merah per bulan di Pengaturan Jadwal (kebutuhan ×1,3, laporan).
+6. A — Validasi_Jadwal jadi bagian Rekap absen (status per hari, filter Perlu dicek = Alpa, Di luar jadwal, menunggu); dibekukan bulanan.
+7. A — Status: Hadir (hijau); Telat N mnt, Pulang cepat, Di luar jadwal, Menunggu (kuning); Masuk kosong / Pulang kosong, Alpa, Foto ditolak (merah); Izin / Sakit / Cuti, Tukar jadwal, Lembur (biru); Libur, Belum dicatat (abu).
+8. A — Masuk/Pulang kosong belum dihitung hadir sampai Banding lupa absen disetujui; tombol Banding di baris Riwayat.
+9. A — Rencana gaji dari jadwal ditunda ke M5.
+
+## Ronde 3 (review mockup v4, gambar `owner-178.png` … `owner-189.png`)
+Langsung diterapkan (pesan Owner):
+- Banner "Sinyal hilang?" hanya muncul saat HP terdeteksi tanpa internet.
+- Pulang cepat (Sakit/Izin + alasan) dan alasan lokasi tampil di halaman selfie yang sama, di bawah kartu Ringkasan (bukan layar terpisah).
+- Daftar freelance baru: No. WhatsApp dan No. rekening/e-wallet tidak boleh sama dengan freelance terdaftar; bila sudah ada, pakai akun yang ada.
+- Dashboard HRD: daftar Onboarding berjalan tidak di Dashboard (tetap di Data Karyawan); Dashboard cukup menampilkan Perlu pengganti sebagai kartu kotak.
+- Cuti dihapus dari Rekap absen, rincian, dan daftar status (tidak ada jenis Cuti di M2).
+- Kartu angka di rincian Rekap dibuat lebih berwarna.
+- Gaji HO dikeluarkan dari M5 → backlog bersama monitoring KPI.
+- Payslip PDF mengikuti format slip di sheet.
+Masih dibahas: jam shift sesuai aturan Apps Script/sheet, perlu tidaknya alur periode gaji (Cek_Admin), alur Input bulanan yang lebih mudah, grouping menu HRD, layar kamera selfie.
+
+### Jawaban Owner ronde 3 (10 Des)
+1. A — Selfie: kamera depan penuh layar dengan lingkaran panduan wajah, label Absen masuk/pulang, tombol potret bulat; lalu foto diam + Ambil ulang / Pakai foto; lokasi dicek di latar; halaman kembali ke foto kecil + Ringkasan (nama, outlet, jam server, lokasi) + isian tambahan bila perlu + Kirim. Izin kamera ditolak → panduan cara mengizinkan.
+2. B — Freelance duplikat (No. WhatsApp atau No. rekening/e-wallet sama): cukup pesan galat "Nomor sudah terdaftar"; Crew mencari sendiri di tabel freelance lalu memakai akun itu. Tidak ada kartu "Pakai akun ini".
+3. A — Dashboard HRD: kartu ke-4 di baris atas = **Perlu pengganti** (menggantikan "Onboarding telat"): angka posisi, lencana outlet paling lama kosong, baris bawah per outlet; klik → tab Perlu pengganti di Data Karyawan.
+4. A — Kartu angka rincian Rekap berwarna sesuai status: Hadir hijau, Telat kuning, Alpa merah, Izin/Sakit biru, Libur abu; Total jam merah brand.
+5. A — Menu HRD: Dashboard HRD; Karyawan (Data Karyawan, Freelance); Absensi (Rekap absen, Periksa foto); Jadwal (Jadwal, Pengaturan jadwal); Pengajuan (Verifikasi pengajuan); Gaji (Periode gaji, Input bulanan, Payslip). **Komunikasi tetap modul tersendiri** (Broadcast, Dokumen), tidak masuk HRD, karena dipakai tim lain juga. Maintenance, Logistik, Finance tetap grup sendiri. Riwayat versi jadwal di dalam layar Jadwal.
+Masih terbuka: nomor 6–9 (jam kerja per outlet, alur periode gaji, Penyesuaian gaji, contoh payslip), cara menentukan nominal Check Point dan Selisih stok.
+
+### Jawaban Owner ronde 4 (10 Des)
+6. A — Jam kerja per outlet (biasa 09.45–21.45, Kaliombo 10.15–22.15, CK 07.00–15.00), toleransi telat 5 mnt, denda Rp5.000/Rp25.000 (>20 mnt) ×2 bila >5 kali sebulan, pulang cepat >30 mnt (CK 0) wajib Sakit/Izin, lembur CK per menit; diatur per outlet di Pengaturan jadwal; angka pasti dicocokkan ke sheet PROD.
+7. A — Periode gaji 4 langkah: Transparansi → TF 1 (tgl 5) → TF 2 + payslip (tgl 15) → Tutup periode; periode baru otomatis tgl 16; Cek temuan jadi panel peringatan yang selalu tampil.
+8. Belum diputuskan — Owner: Input bulanan = tunjangan dan potongan yang berubah tiap bulan, memang diinput bulanan; minta pendekatan yang mudah dikelola. PM membaca tab Input bulanan di sheet dulu.
+9. Owner: ikuti tab **Payslip** di sheet (`owner-192-payslip-sheet.png`), ada 3 mode: Team Outlet, CK, HO; payslip web menyesuaikan ketiganya. PM membaca tab Payslip di salinan sheet.
+8. A (jawaban akhir, 14 A) — Input bulanan = tabel per periode: karyawan × Check Point, Selisih stok, Bonus (+), Potongan lain (−) + Catatan (wajib bila Bonus/Potongan lain); alat Bagi selisih stok outlet, Isi satu outlet sekaligus, filter Hanya yang terisi; kolom Setor tunai dan Cek atribut dibuang. Owner: lebih mudah, tidak banyak klik.
+15. A — Selisih stok outlet dibagi proporsional hari masuk di periode, bisa diubah manual per orang sebelum simpan.
+16. A — Payslip web mode Outlet dan CK di M5, susunan isi mengikuti sheet; Owner: tampilan dirapikan supaya lebih rapi dan bagus karena sudah di web (bukan salinan kaku sheet). Mode HO murni dan Gabungan menyusul bersama Gaji HO (backlog).
+Berikutnya: grill Analisa kebutuhan tim (baris Butuh dari omzet harian bulan sebelumnya per outlet).
+
+### P42 (Owner 10 Des)
+10. B — CheckPoint yang ditolak aturan saat online lalu dikirim ulang ≤5 mnt sejak percobaan pertama memakai jam server percobaan pertama; >5 mnt memakai jam kirim ulang. Jam percobaan dicatat server, bukan jam HP.
+11. Judul antrean berisi kiriman yang ditolak saat online: "Antrian data masuk ke sistem (Online)"; semua offline tetap "Antrean offline".
+12. A — P42 digabung setelah CI hijau + tinjauan bersih. 13. A — C#1/C#2 menunggu aba-aba M4. 22. A — C#3 mengerjakan 10 B + 11 di cabang P42.
+
+## Ronde 5: Analisa kebutuhan tim (dasar: `temuan-jadwal-apps-script.md` bagian Tambahan 10 Des)
+17. A — Acuan omzet 1 bulan penuh sebelum bulan target, rata-rata per hari Sen–Min per outlet (tanpa omzet 0, Abaikan, tanggal merah); CK tidak ikut; outlet tanpa data → "Belum ada data omzet".
+18. A — Tangga global dibenarkan: <1,7 jt = 3 orang, 1,7 = 4, 2,4 = 5, 3,2 = 6, 4,0 = 7, 4,9 = 8, 5,9 = 8 (sheet salah: langsung 9), ≥7,1 jt = 9; batas bisa diubah di Pengaturan jadwal.
+19. A — Terjadwal = semua orang di jadwal outlet (SPV, Wakil, Kasir, Staff); freelance tidak dihitung, dipakai menutup kekurangan.
+20. A — Layar Jadwal: baris Butuh per hari di bawah Terjadwal (merah kurang, kuning lebih) + kartu ringkasan per outlet (rata-rata omzet Sen–Min, kebutuhan, orang ideal vs aktif, mis. "Kurang 1 orang").
+21. A — Tanggal merah: kebutuhan dari omzet × 1,3; tambahan orang lewat pengajuan Lembur, pola jadwal tidak diubah.
