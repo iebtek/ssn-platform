@@ -3,6 +3,11 @@ create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
 select no_plan();
 
+-- Kasus P38/P42 di bawah menggunakan koordinat fiktif dan radius yang tetap.
+update hrd.titik_logistik
+set lintang=0, bujur=outlet_id::integer*0.01, radius_meter=150
+where outlet_id in ('00','01','02','03','04','05');
+
 insert into public.undangan(alamat,peran)
 select 'qa-p38-checkpoint-'||r||chr(64)||'example.test',r::public.peran
 from unnest(array['manager','logistik','inventory']) r;
