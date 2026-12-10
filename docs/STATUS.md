@@ -7,7 +7,7 @@ Terakhir diperbarui: 10 Des 2026 (PM#1).
 ## Sedang berjalan
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
-| C#1 | P41 Urutan migrasi P37 ke Staging (tugas teknis): CI #48504193660 berjalan; hijau → gabung, lalu migrasi Staging harus hijau | `codex/p41` | PM#1 |
+| C#1 | Siaga. P41 digabung (`8c5d5191`, CI hijau #48504193660); migrasi Staging #48512183412 berjalan | - | - |
 | C#2 | Siaga. P40 digabung (`6ead1d90`, CI hijau #48500635267) | - | - |
 | C#3 | P42 CheckPoint kirim ulang bukan Offline: temuan peninjau kedua diperbaiki, peninjau ulang tanpa temuan penting, CI #48506702803 antre; gabung perlu OK Owner | `codex/p42` | PM#1 |
 
