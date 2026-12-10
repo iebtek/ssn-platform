@@ -95,12 +95,18 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
     await expect(heading(beda, "Halaman ini bukan untuk peranmu")).toBeVisible();
 
     await man.goto(maintenance);
-    await man.getByRole("button", { name: /Pengumuman, 1 belum dibaca/ }).click();
+    await man.getByRole("button", { name: /^Pengumuman, [1-9]\d* belum dibaca$/ }).click();
     const lonceng = man.getByRole("dialog", { name: "Pengumuman" });
     const pemberitahuan = lonceng.getByRole("link", { name: /Laporan kerusakan baru/ })
       .filter({ hasText: nomor });
     await expect(pemberitahuan).toHaveAttribute("href", /laporan=.*pemberitahuan=/);
-    await pemberitahuan.click();
+    const idPesan = new URL((await pemberitahuan.getAttribute("href"))!, baseURL).searchParams.get("pemberitahuan");
+    const [dibaca] = await Promise.all([
+      man.waitForResponse((r) => r.url().endsWith("/rpc/hrd_baca_pemberitahuan")),
+      pemberitahuan.click(),
+    ]);
+    expect(dibaca.request().postDataJSON()).toEqual({ id: idPesan });
+    expect(dibaca.ok()).toBe(true);
     await expect(heading(man, nomor + " · " + aset)).toBeVisible();
     await man.getByRole("link", { name: "Kembali ke Maintenance" }).click();
     await expect(man.getByRole("table", { name: "Maintenance", exact: true }).getByRole("row").filter({ hasText: aset })).toBeVisible();

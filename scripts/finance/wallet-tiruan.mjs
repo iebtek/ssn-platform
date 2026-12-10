@@ -1,10 +1,11 @@
 import { createServer } from "node:http";
 
-export async function walletTiruan({ port = 0 } = {}) {
+export async function walletTiruan({ port = 0, awalanRecord = "record-", kategori = [
+  { id: "kategori-bahan", name: "Bahan Pasar dan Bahan" }, { id: "kategori2", name: "Bumbu contoh" },
+] } = {}) {
   const akun = ["Kasir", "Akun B", "Akun C"].map((name, i) => ({
     name, id: ["contoh-kasir", "contoh-b", "contoh-c"][i], accountType: i ? "general" : "credit_card",
   }));
-  const kategori = [{ id: "kategori-bahan", name: "Bahan Pasar dan Bahan" }, { id: "kategori2", name: "Bumbu contoh" }];
   const labels = ["QRIS", "Transfer", "Tunai"].map((name) => ({ id: "label-" + name.toLowerCase(), name }));
   const records = [];
   const kiriman = [];
@@ -45,7 +46,7 @@ export async function walletTiruan({ port = 0 } = {}) {
         if (aksi === 429) return jawab(429, {}, { "X-RateLimit-Remaining": "0", "Retry-After": "120" });
         if (aksi === 500 || aksi === 401) return jawab(aksi, {});
         if (aksi === "tunggu") return;
-        const id = "record-" + (records.length + 1);
+        const id = awalanRecord + (records.length + 1);
         records.push({ ...body[0], id });
         if (aksi === "tersimpan-putus") return req.socket.destroy();
         return jawab(200, { results: [{ inputIndex: 0, success: true, id }] },
