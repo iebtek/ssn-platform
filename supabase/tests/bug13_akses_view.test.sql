@@ -15,11 +15,14 @@ select pg_temp.uid(r::text),'bug13-view-' || r::text || chr(64) || 'example.test
 from unnest(enum_range(null::public.peran)) r;
 
 with bahan as (
-  insert into ck.bahan(sku,nama)
-  values ('BUG13-VIEW','Bahan Uji View') returning id
+  insert into ck.bahan(id,sku,nama)
+  values ('00000000-0000-4000-8000-000000000013','BUG13-VIEW','Bahan Uji View') returning id
 )
 insert into ck.bahan_satuan(bahan_id,urutan,satuan,konversi_ke_dasar,sku,harga_beli)
 select id,1,'g',1,'BUG13-VIEW-G',125 from bahan;
+
+insert into ck.stok_saldo(jenis_item,item_id,saldo,harga_modal)
+select 'bahan',id,10,25 from ck.bahan where sku='BUG13-VIEW';
 
 insert into ck.faktur(nomor,tanggal,status,sumber,total,dibuat_oleh,ringkasan_cek,selisih_cek)
 values('FP-BUG13-VIEW',current_date,'Draf','Tanpa PO',2500,pg_temp.uid('owner'),'Ringkasan uji',125);
@@ -34,7 +37,11 @@ begin
     case when boleh_ck then 1 else 0 end::bigint,peran || ' jumlah baris satuan');
   return next is((select count(*) from public.ck_faktur where nomor='FP-BUG13-VIEW'),
     case when boleh_ck then 1 else 0 end::bigint,peran || ' jumlah baris Faktur');
+  return next is((select count(*) from public.ck_stok_saldo where item_id='00000000-0000-4000-8000-000000000013'),
+    case when boleh_ck then 1 else 0 end::bigint,peran || ' jumlah baris saldo');
   if boleh_ck then
+    return next is((select harga_modal::numeric from public.ck_stok_saldo
+      where item_id='00000000-0000-4000-8000-000000000013'),25::numeric,peran || ' boleh melihat modal saldo');
     return next is((select harga_beli::numeric from public.ck_bahan_satuan where sku='BUG13-VIEW-G'),
       125::numeric,peran || ' boleh melihat harga beli');
     return next is((select total::numeric from public.ck_faktur where nomor='FP-BUG13-VIEW'),
@@ -62,5 +69,8 @@ select results_eq(
 select results_eq(
   $$select nomor::text,total::numeric from public.ck_faktur where nomor='FP-BUG13-VIEW'$$,
   $$values ('FP-BUG13-VIEW'::text,null::numeric)$$,'Faktur tetap terlihat, total disamarkan');
+select results_eq(
+  $$select saldo::numeric,harga_modal::numeric from public.ck_stok_saldo where item_id='00000000-0000-4000-8000-000000000013'$$,
+  $$values (10::numeric,null::numeric)$$,'Saldo tetap terlihat, harga modal disamarkan');
 select * from finish();
 rollback;
