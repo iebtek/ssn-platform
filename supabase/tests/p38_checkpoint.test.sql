@@ -126,7 +126,7 @@ delete from hrd.log_checkpoint where pelaku=md5('p38-cp-logistik')::uuid;
 delete from hrd.rute_pengecualian where tanggal=(statement_timestamp() at time zone 'Asia/Jakarta')::date-1;
 insert into storage.objects(bucket_id,name)
 select 'hrd-logistik',md5('p38-cp-logistik')::uuid::text||'/'||md5('p38-cp-'||i)::uuid::text||'.jpg'
-from unnest(array[15,16,17,18,19]) i;
+from unnest(array[15,16,17,18,19,20,21]) i;
 
 create function pg_temp.coba_checkpoint(n int, lokasi text, tambahan jsonb default '{}') returns jsonb language sql as $$
   select pg_temp.cp_online(n,lokasi,'0 minutes')||'{"lintang":0.01,"rekam_penolakan":true}'||tambahan
@@ -149,7 +149,17 @@ select is(hrd_catat_checkpoint(pg_temp.coba_checkpoint(19,'05'))->>'penolakan',
   'Isi alasan lokasi saat GPS bermasalah atau di luar radius.','P42: siapkan cap untuk batas tepat lima menit');
 select throws_ok($$select hrd_catat_checkpoint(pg_temp.coba_checkpoint(17,'03','{"offline":true}'))$$,
   'P0001','Isi alasan lokasi saat GPS bermasalah atau di luar radius.','P42: penolakan offline tetap berupa galat lama');
+select throws_ok($$select hrd_catat_checkpoint(pg_temp.coba_checkpoint(20,'03',
+  jsonb_build_object('keterangan',repeat('x',501))))$$,
+  'P0001','Keterangan maksimal 500 karakter.','P42: keterangan panjang ditolak meski alasan lokasi juga kosong');
+select throws_ok($$select hrd_catat_checkpoint(pg_temp.coba_checkpoint(21,'01','{"lintang":91}'))$$,
+  'P0001','Koordinat GPS belum valid.','P42: koordinat tidak valid tidak mencatat cap');
+select throws_ok($$select hrd_catat_checkpoint(pg_temp.coba_checkpoint(22,'01'))$$,
+  'P0001','Foto CheckPoint belum diunggah.','P42: penolakan tanpa foto tidak mencatat cap');
 reset role;
+select is((select count(*) from hrd.checkpoint_penolakan where id in (
+    md5('p38-cp-20')::uuid,md5('p38-cp-21')::uuid,md5('p38-cp-22')::uuid)),0::bigint,
+  'P42: tidak ada cap untuk keterangan panjang, koordinat salah, atau foto kosong');
 select ok(jam between transaction_timestamp() and statement_timestamp(),
   'P42: cap pertama berasal dari penerimaan server, nilai kiriman diabaikan')
 from hrd.checkpoint_penolakan where id=md5('p38-cp-15')::uuid;
@@ -191,6 +201,11 @@ from hrd_catat_checkpoint(pg_temp.coba_checkpoint(17,'03',
 select is((c->>'waktu')::timestamptz,statement_timestamp(),
   'P42: UUID yang sama tidak membawa cap lama ke outlet yang berbeda')
 from hrd_catat_checkpoint(pg_temp.coba_checkpoint(18,'04','{"alasan_lokasi":"Sudah diperiksa."}')) c;
+select ok((c->>'waktu')::timestamptz=statement_timestamp() and c->>'offline'='false' and c->>'status'='Perlu dicek',
+  'P42: kirim ulang setelah penolakan 501 karakter memakai jam terbaru; lokasi tetap perlu dicek')
+from hrd_catat_checkpoint(pg_temp.coba_checkpoint(20,'03','{"alasan_lokasi":"Sudah diperiksa."}')) c;
+select throws_ok($$select hrd_catat_checkpoint(pg_temp.coba_checkpoint(21,'03'))$$,
+  'P0001','CheckPoint untuk lokasi ini sudah tercatat hari itu.','P42: duplikat ditolak sebelum memeriksa alasan lokasi');
 reset role;
 create function pg_temp.kirim_tepat_lima_menit() returns jsonb language plpgsql as $$
 begin

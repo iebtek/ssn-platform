@@ -103,12 +103,8 @@ begin
     jarak:=12742000*asin(sqrt(least(1,power(sin(radians(lintang-titik.lintang)/2),2) +
       cos(radians(lintang))*cos(radians(titik.lintang))*power(sin(radians(bujur-titik.bujur)/2),2))));
   end if;
-  if (jarak is null or jarak>titik.radius_meter) and alasan='' then
-    return hrd.tolak_checkpoint(id_baru,rekam_penolakan,foto_baru,bukti,sekarang,jam_hp,
-      'Isi alasan lokasi saat GPS bermasalah atau di luar radius.');
-  end if;
   if greatest(char_length(alasan),char_length(sebab),char_length(catatan))>500 then
-    return hrd.tolak_checkpoint(id_baru,rekam_penolakan,foto_baru,bukti,sekarang,jam_hp,'Keterangan maksimal 500 karakter.');
+    raise exception 'Keterangan maksimal 500 karakter.';
   end if;
   if not exists(select from storage.objects o where o.bucket_id='hrd-logistik' and o.name=foto_baru) then
     raise exception 'Foto CheckPoint belum diunggah.';
@@ -121,6 +117,11 @@ begin
       return to_jsonb(simpan)||jsonb_build_object('status',hrd.status_checkpoint(simpan));
     end if;
     raise exception 'CheckPoint untuk lokasi ini sudah tercatat hari itu.';
+  end if;
+  -- Baru boleh mencatat jam penolakan setelah bukti dan slot dinyatakan sah.
+  if (jarak is null or jarak>titik.radius_meter) and alasan='' then
+    return hrd.tolak_checkpoint(id_baru,rekam_penolakan,foto_baru,bukti,sekarang,jam_hp,
+      'Isi alasan lokasi saat GPS bermasalah atau di luar radius.');
   end if;
   select * into arah from hrd.rute_logistik(tanggal);
   if jenis_baru='Berangkat' then batas:=arah.berangkat;

@@ -6,7 +6,9 @@ Item lama yang belum memiliki penanda tetap diperlakukan Offline. Sesuai keputus
 
 ## Keputusan Owner 10 Des (10 B)
 
-Untuk penolakan online yang bisa dikoreksi dari antrean, RPC mengembalikan `penolakan` sebagai hasil agar catatan jam server tidak ikut dibatalkan. Server menulis cap setelah foto sudah tersedia untuk UUID dan akun itu. Cap terikat pada akun, UUID, jenis, outlet, dan koordinat bukti. Penolakan berulang mempertahankan cap awal. Sumbernya jam server dari percobaan pertama yang ditolak dan tercatat, bukan isian waktu klien.
+Hanya penolakan online karena **alasan lokasi wajib** atau **penyebab telat wajib** yang mencatat jam. RPC mengembalikan `penolakan` sebagai hasil agar cap jam tersimpan. Server lebih dulu memeriksa panjang isian, koordinat, foto, dan duplikat. Cap terikat pada akun, UUID, jenis, outlet, dan koordinat bukti. Penolakan berulang mempertahankan cap pertama yang ditulis oleh server.
+
+Mengisi alasan lokasi tidak mengubah hasil pemeriksaan radius. Bila posisi tetap di luar radius atau GPS masih bermasalah, hasilnya tetap **Perlu dicek**. CheckPoint tetap tercatat online dengan jam server yang benar.
 
 Kirim ulang yang cocok dalam lima menit, termasuk tepat lima menit, memakai cap pertama sebagai waktu kejadian dan jam rujukan server. Setelah itu, waktu kejadian memakai jam server terbaru. Jam HP yang tersimpan pada penolakan pertama dipertahankan untuk pemeriksaan selisih. Jika selisih terhadap jam rujukan lebih dari lima menit atau GPS masih di luar radius, status tetap Perlu dicek. Jalur offline dan klien lama tetap memakai kontrak galat semula. Catatan penolakan dihapus saat berhasil dan catatan lewat 72 jam dibersihkan ketika ada penolakan online baru.
 
