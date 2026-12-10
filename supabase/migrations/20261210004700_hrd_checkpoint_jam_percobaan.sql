@@ -4,14 +4,15 @@ create table hrd.checkpoint_penolakan (
   pelaku uuid not null references auth.users on delete cascade,
   bukti jsonb not null,
   jam timestamptz not null,
-  jam_hp timestamptz
+  jam_hp timestamptz,
+  jam_hp_awal timestamptz
 );
 alter table hrd.checkpoint_penolakan enable row level security;
 revoke all on hrd.checkpoint_penolakan from public, anon, authenticated;
 create index checkpoint_penolakan_jam_idx on hrd.checkpoint_penolakan(jam);
 
 create function hrd.tolak_checkpoint(id_baru uuid, rekam boolean, foto text, bukti jsonb,
-  sekarang timestamptz, jam_hp timestamptz, alasan text)
+  sekarang timestamptz, jam_hp timestamptz, jam_hp_awal timestamptz, alasan text)
 returns jsonb language plpgsql set search_path='' as $$
 begin
   -- Klien lama dan catatan offline tetap memakai kontrak galat lama.
@@ -19,13 +20,13 @@ begin
       where o.bucket_id='hrd-logistik' and o.name=foto) then
     raise exception using errcode='P0001',message=alasan;
   end if;
-  delete from hrd.checkpoint_penolakan where jam<sekarang-interval '72 hours';
-  insert into hrd.checkpoint_penolakan(id,pelaku,bukti,jam,jam_hp)
-  values(id_baru,auth.uid(),bukti,sekarang,jam_hp) on conflict (id) do nothing;
+  delete from hrd.checkpoint_penolakan where jam<sekarang-interval '1 day';
+  insert into hrd.checkpoint_penolakan(id,pelaku,bukti,jam,jam_hp,jam_hp_awal)
+  values(id_baru,auth.uid(),bukti,sekarang,jam_hp,jam_hp_awal) on conflict (id) do nothing;
   -- Galat yang dapat diperbaiki dikembalikan sebagai hasil agar jam tidak ikut rollback.
   return jsonb_build_object('penolakan',alasan);
 end $$;
-revoke all on function hrd.tolak_checkpoint(uuid,boolean,text,jsonb,timestamptz,timestamptz,text)
+revoke all on function hrd.tolak_checkpoint(uuid,boolean,text,jsonb,timestamptz,timestamptz,timestamptz,text)
   from public, anon, authenticated;
 
 create or replace function public.hrd_catat_checkpoint(data jsonb) returns jsonb
@@ -79,10 +80,10 @@ begin
     select * into pertama from hrd.checkpoint_penolakan p where p.id=id_baru
       and p.pelaku=auth.uid() and p.bukti=catat.bukti;
     if found then
-      jam_hp_awal:=pertama.jam_hp;
+      jam_hp_awal:=pertama.jam_hp_awal;
       if sekarang between pertama.jam and pertama.jam+interval '5 minutes' then
         jam_server:=pertama.jam;
-        jam_hp:=jam_hp_awal;
+        jam_hp:=pertama.jam_hp;
       end if;
     end if;
   end if;
@@ -128,7 +129,7 @@ begin
   end if;
   -- Baru boleh mencatat jam penolakan setelah bukti dan slot dinyatakan sah.
   if (jarak is null or jarak>titik.radius_meter) and alasan='' then
-    return hrd.tolak_checkpoint(id_baru,rekam_penolakan,foto_baru,bukti,sekarang,jam_hp,
+    return hrd.tolak_checkpoint(id_baru,rekam_penolakan,foto_baru,bukti,sekarang,jam_hp,jam_hp_awal,
       'Isi alasan lokasi saat GPS bermasalah atau di luar radius.');
   end if;
   select * into arah from hrd.rute_logistik(tanggal);
@@ -140,7 +141,8 @@ begin
   end if;
   if batas is not null then dinilai:=case when pukul<=batas then 'Tepat' else 'Telat' end; end if;
   if dinilai='Telat' and sebab='' then
-    return hrd.tolak_checkpoint(id_baru,rekam_penolakan,foto_baru,bukti,sekarang,jam_hp,'Pilih penyebab keterlambatan.');
+    return hrd.tolak_checkpoint(id_baru,rekam_penolakan,foto_baru,bukti,sekarang,jam_hp,jam_hp_awal,
+      'Pilih penyebab keterlambatan.');
   end if;
   insert into hrd.log_checkpoint(id,pelaku,tanggal,jenis,outlet_id,jam_server,jam_hp,offline,waktu,urutan,batas,batas_urutan,
     status_waktu,jadwal_dikecualikan,foto,lintang,bujur,akurasi,jarak_meter,radius_meter,alasan_lokasi,penyebab_telat,keterangan)

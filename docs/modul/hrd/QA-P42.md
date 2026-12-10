@@ -36,3 +36,13 @@ pgTAP memeriksa cap penolakan terhadap jam database, kirim ulang tiga dan enam m
 Judul antrean online diuji dengan teks “Antrian data masuk ke sistem (Online)”. Kasus offline, antrean lama, dan galat jaringan tetap menguji “Antrean offline”. Tangkapan judul dijalankan lagi di [HP 360](qa-screenshot/p42/antrean-online-360.png) dan [laptop 1280](qa-screenshot/p42/antrean-online-1280.png).
 
 Reset jalur 3, 2.494 cek SQL termasuk tepat lima menit, typecheck, lint, unit, dan build lulus. Playwright tiga profil mencatat 29 lulus dan satu timeout WebKit pada skenario Faktur P38. Skenario itu lulus dua kali saat diulang tanpa perubahan asersi. Tinjauan kedua tidak menemukan penghalang setelah cek batas lima menit dan izin tabel diperkuat. CI, Staging, dan HP fisik belum diperiksa.
+
+## Pembatasan cap penolakan
+
+pgTAP mengirim keterangan 501 karakter tanpa alasan lokasi dan memeriksa bahwa RPC menolak panjang isian terlebih dahulu. Setelah alasan diisi dan kiriman diperbaiki dengan UUID yang sama, kejadian memakai jam penerimaan terbaru. Status tetap Perlu dicek karena GPS masih di luar radius. GPS tidak valid, foto belum diunggah, dan duplikat juga ditolak tanpa cap.
+
+Tes enam menit memeriksa bahwa waktu kejadian memakai server dan perhitungan selisih memakai jam HP kirim ulang. Kasus tiga dan tepat lima menit tetap memakai cap server awal. Playwright memeriksa dua jam pada payload kirim ulang online dan memastikan kiriman offline tetap memakai payload lama. pgTAP juga membuktikan cap berumur 25 jam dibersihkan pada penolakan online berikutnya.
+
+Uji tambahan memulai kirim ulang saat catatan berumur 71 jam 59 menit. Setelah server menolak dan batas 72 jam terlewati, jam HP terbaru tidak membuat catatan dapat diterima kembali. Pengujian ini memisahkan jam untuk batas usia dari jam untuk pengukuran selisih.
+
+Reset jalur 3 dari kosong dan 2.503 cek SQL lulus. Typecheck, lint, unit, dan build lulus. Setelah reset terakhir, 24 tes browser P42 serta CheckPoint P38 lulus di Chromium 360, Chromium 1280, dan WebKit 360.

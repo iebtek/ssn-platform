@@ -10,7 +10,7 @@ Hanya penolakan online karena **alasan lokasi wajib** atau **penyebab telat waji
 
 Mengisi alasan lokasi tidak mengubah hasil pemeriksaan radius. Bila posisi tetap di luar radius atau GPS masih bermasalah, hasilnya tetap **Perlu dicek**. CheckPoint tetap tercatat online dengan jam server yang benar.
 
-Kirim ulang yang cocok dalam lima menit, termasuk tepat lima menit, memakai cap pertama sebagai waktu kejadian dan jam rujukan server. Pemeriksaan selisih memakai jam HP dari percobaan pertama. Setelah lewat lima menit, atau bila tidak ada cap yang cocok, kirim ulang online memakai jam penerimaan server dan memakai jam HP kiriman terbaru untuk memeriksa selisih. Jam HP awal tetap diperiksa terhadap batas usia 72 jam. Jalur offline dan klien lama tetap memakai kontrak galat semula. Catatan penolakan dihapus saat berhasil dan catatan lewat 72 jam dibersihkan ketika ada penolakan online baru.
+Kirim ulang yang cocok dalam lima menit, termasuk tepat lima menit, memakai cap pertama sebagai waktu kejadian dan jam rujukan server. Pemeriksaan selisih memakai jam HP dari percobaan pertama. Setelah lewat lima menit, atau bila tidak ada cap yang cocok, kirim ulang online memakai jam penerimaan server dan memakai jam HP kiriman terbaru untuk memeriksa selisih. Jam HP awal tetap diperiksa terhadap batas usia 72 jam. Jalur offline dan klien lama tetap memakai kontrak galat semula. Catatan penolakan dihapus saat berhasil dan catatan berumur lebih dari satu hari dibersihkan ketika ada penolakan online baru.
 
 Bukti bahwa jam HP yang dimundurkan tidak langsung menghasilkan Tepat berasal dari pgTAP di `supabase/tests/p38_checkpoint.test.sql`, yang memanggil RPC sebenarnya. Playwright memakai respons tiruan untuk memeriksa payload, antrean, dan penanda di Laporan.
 
