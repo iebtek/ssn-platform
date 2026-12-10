@@ -7,7 +7,7 @@ Terakhir diperbarui: 10 Des 2026 (PM#1).
 ## Sedang berjalan
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
-| C#1 | Siaga. P43 titik GPS asli digabung (`6440f27c`, CI cabang #48559163074 hijau); migrasi Staging #48567931003 berjalan | - | - |
+| C#1 | Siaga. P43 titik GPS asli digabung (`6440f27c`); CI main #48567931506 hijau (percobaan 5, sebelumnya runner laptop tidur) + migrasi Staging #48567931003 hijau | - | - |
 | C#2 | Siaga. P40 digabung (`6ead1d90`, CI hijau #48500635267) | - | - |
 | C#3 | Siaga. P42 digabung (`0e1f32c1`), CI main #48539603760 hijau; migrasi DB Staging masuk (deploy Edge terpotong batas 7 mnt, P42 tidak mengubah fungsi; jalankan ulang macet, dibatalkan atas OK Owner) | - | - |
 
