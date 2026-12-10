@@ -167,3 +167,20 @@ Langsung diterapkan (perintah Owner, tanpa pilihan):
 - Tombol "Simpan pengaturan" → "Simpan" (`r12-238`).
 - Pengaturan Wallet digabung dengan halaman token Wallet (`r12-240`); Akun Wallet = daftar akun dari Wallet; kategori dipilih dari dropdown kategori Wallet; transfer HRD tanpa label QRIS/Tunai/TF.
 - "Check Point" → **Reward Checkpoint** (`r12-241`), keterangan "Input bulanan" dihapus.
+Jawaban ronde 12 (11 Des):
+58. A — Absen tim dihapus dari Team Outlet; Absenkan teman hanya menampilkan nama teman satu outlet yang belum absen hari ini.
+59. A — Kolom kanan Riwayat absen berjudul Aksi: tombol Banding atau "Lewat batas banding" (abu, ikon gembok).
+60. A — Perlu dicek berwarna **ungu** = menunggu aksi HRD; warna ke-6 ditambahkan ke hub (status.html).
+61. B — Tambah orang ke jadwal: cari karyawan semua outlet; popup "terdaftar di <outlet>, tetap tambahkan?"; Masuk di dua outlet pada tanggal sama hanya **diberi peringatan**, tetap bisa disimpan.
+62. A — Tanggal merah sinkron otomatis tiap bulan dari kalender Google "Hari Libur di Indonesia"; HRD tetap bisa tambah/hapus tanggal khusus.
+63. B — Tutup periode oleh Owner, Manager, HRD; boleh ditutup walau ada transfer belum dibayar, dengan peringatan berisi daftar orangnya (27 A tetap).
+64. A — Karyawan tanpa absen satu periode otomatis Tidak tampil saat periode ditutup; HRD bisa menampilkan lagi.
+65. A — Status freelance: Berjalan (biru), Menunggu HRD (ungu), Menunggu pembayaran (kuning), **Sudah dibayar** (hijau, Owner: ganti dari "Sudah TF"), Ditolak HRD (merah).
+66. A — Biaya admin dicatat di Wallet sebagai transaksi terpisah dengan **kategori sama** dengan transaksinya (mis. Gaji Karyawan).
+67. A — Payslip saya untuk Team Outlet tetap ada; Bagikan WA membuka halaman itu.
+68. A — Semua stepper memakai gaya Periode gaji (lebar penuh, selesai hijau, sekarang merah, keterangan, HP tegak); masuk hub.
+69. A — Impor Majoo: beberapa file sekaligus (satu per outlet); omzet = Total Penjualan dihitung sekali per No Transaksi, dijumlah per outlet per hari; tampil cek jumlah transaksi dan total vs ringkasan file.
+70. A — Pengaturan Seblak Berkah di Finance › Seblak Berkah mengikuti sheet (umum + per outlet per bulan, aturan layak, batal alpa oleh HRD).
+71. A — Outlet berstatus "Seblak berkah + bonus checkpoint" otomatis dapat Reward Checkpoint (dibagi per hari masuk); outlet lain 0.
+72. A — Kalimat WA payslip dari sheet (Parameter P_TemplateWA), tautan PDF diganti tautan aplikasi menu Payslip saya; dikirim lewat WA di HP pengirim.
+Terbuka: 12 (letak nilai gaji per orang).
