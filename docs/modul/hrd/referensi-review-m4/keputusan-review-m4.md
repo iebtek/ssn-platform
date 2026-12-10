@@ -133,3 +133,10 @@ Permintaan baru Owner (10 Des): payslip yang sudah final bisa dicek tim lewat me
 45. A — Isi Perlu dicek: Di luar jadwal (masuk hari libur, bukan lembur disetujui), lokasi luar radius / GPS gagal, jam tidak wajar (masuk ≥ 20.00 atau kerja > 12 jam). Alpa dan Masuk/Pulang kosong tidak masuk (ubah lewat Banding crew).
 46. A — Foto belum diperiksa tetap terhitung sampai ditolak di Periksa foto.
 47. A — Belum dicek saat periode ditutup = tetap tidak dihitung; di Transparansi bertanda "?"; Tutup periode menampilkan peringatan jumlahnya, tetap bisa ditutup.
+
+## Ronde 10: Transparansi dan batas banding (grill, 10 Des)
+- Owner: Riwayat absen per orang + tombol Banding sudah menggantikan Transparansi; crew memang tidak perlu tahu data teman (termasuk satu outlet).
+48. A — **Transparansi dihapus total** (HRD dan Team Outlet; membatalkan permintaan ronde 4). Riwayat absen saya ditambah kartu ringkasan (Hadir, Telat kali/menit, Total jam, Lembur, Pelanggaran atribut) dan baris pelanggaran atribut. Langkah 1 Periode gaji jadi "Batas banding"; Unduh PDF per outlet dibuang.
+49. A — Batas banding otomatis **tgl 2 bulan berikutnya jam 23.59** (banding November s/d 2 Des 23.59), tanpa pengaturan HRD; HRD verifikasi tgl 3–4 sebelum TF 1 tgl 5.
+50. A — Lewat tgl 2, tombol Banding bulan itu tertutup (mengganti aturan P37 "tetap diterima, ditandai Terlambat").
+51. A — Baris yang ditolak HRD (Perlu dicek atau foto) setelah tgl 2 tetap bisa dibanding sampai periode ditutup; disetujui = koreksi masuk TF 2.
