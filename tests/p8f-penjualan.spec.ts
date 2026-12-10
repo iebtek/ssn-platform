@@ -182,4 +182,6 @@ tesInventory("Inventory menyimpan Pembeli di database dengan pola Supplier", asy
   await menu.getByRole("link", { name: "Pembeli", exact: true }).click();
   await expect(jejak).toHaveText(["Central Kitchen", "Data Utama", "Pembeli"]);
   await expect(row).toBeVisible();
+  // Cache menampilkan baris sebelum permintaan pembaruan setelah navigasi selesai.
+  await page.unrouteAll({ behavior: "wait" });
 });

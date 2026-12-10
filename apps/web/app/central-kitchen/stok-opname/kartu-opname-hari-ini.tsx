@@ -83,7 +83,7 @@ export function KartuOpnameHariIni({ data: terbaru, sibuk, bukaForm }: {
       <SquareCheckBig aria-hidden />{aksi}
     </Button>}>
     {baris.length > 0 && <TabelKartuRingkas judul="Opname hari ini" labelRincian="Rincian jadwal opname"
-      kolom={["Barang", "Kategori", "Jadwal", "Status"]} rows={baris.map((b) => {
+      kolomStatusHP="Status" kolom={["Barang", "Kategori", "Jadwal", "Status"]} rows={baris.map((b) => {
         const kategori = b.kategori ?? "—";
         const jadwal = nilaiJadwal(b.jadwal);
         const status = <StatusBarang baris={b} />;
