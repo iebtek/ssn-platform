@@ -209,3 +209,12 @@ Langsung diterapkan (perintah Owner):
 88. A — Brief P44 "Wallet: kategori per supplier, pemulihan, pembatalan, akun CK/HO" untuk C#1, tanpa menunggu M4; tampilan mengikuti mockup Pengaturan Wallet v12 yang dicek Owner dulu.
 - Keputusan teknis PM: tiap kiriman Wallet membawa kode unik (nomor BYR/pengajuan) di catatan dan dicocokkan dengan kode itu; kategori disimpan dengan ID-nya.
 89. B — Tunjangan jabatan CK tanpa tarif standar: diisi per orang di Pengaturan gaji › Per karyawan dengan nama/label bebas.
+
+### Ronde 13b: biaya admin di semua pembayaran (11 Des)
+Pembayaran yang kena: Bayar supplier (Staging, satu pembayaran bisa banyak faktur), Kompensasi (Staging), Gaji TF 1/TF 2, Freelance, Seblak Berkah (M5, mockup).
+90. A — Isian Biaya admin (bawaan Rp0) di semua pembayaran; dicatat Wallet sebagai transaksi terpisah dengan akun dan kategori sama, catatan "Biaya admin · <nomor pembayaran>" (66 A berlaku lagi).
+91. A — Satu pembayaran supplier untuk banyak faktur = satu isian biaya admin; tidak mengubah nilai faktur atau status lunas.
+92. A — Biaya admin beban perusahaan: tidak memotong gaji, tidak tampil di payslip/rekap gaji.
+93. A — Catatan biaya admin mengikuti induknya: Batalkan hapus keduanya; Coba lagi kirim yang belum tercatat; Tandai manual untuk keduanya; Ganti bukti bisa ubah biaya admin dan Wallet ikut diperbarui.
+94. A — Kolom Biaya admin (bisa disembunyikan lewat Kolom) + total bulan itu di Laporan Pembayaran dan Transfer karyawan.
+95. A — P44 mencakup biaya admin Bayar supplier dan Kompensasi; gaji/freelance/Seblak Berkah bersama M5.
