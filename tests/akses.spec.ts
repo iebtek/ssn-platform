@@ -85,7 +85,9 @@ test(
     await page.goto("/head-office/pengguna/");
     await expect(page).toHaveURL(/\/head-office\/data-karyawan\/$/);
     await expect(page.getByRole("heading", { name: "Data Karyawan" })).toBeVisible();
-    await expect(page.getByRole("table")).toBeVisible();
+    const tabelKaryawan = page.getByRole("table", { name: "Data Karyawan", exact: true });
+    await expect(tabelKaryawan).toBeVisible();
+    await expect(tabelKaryawan).not.toHaveAttribute("aria-busy", "true");
     await axe(page);
     await bukti(page, info, "daftar");
     await page.getByRole("button", { name: "Undang pengelola", exact: true }).click();

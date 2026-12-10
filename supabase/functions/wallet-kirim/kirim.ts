@@ -1,5 +1,6 @@
 export type Bayar = {
   akun: string;
+  kompensasi?: boolean;
   metode: "qris" | "transfer" | "tunai";
   kategori: string | null;
   kategori_ambigu: boolean;
@@ -36,6 +37,7 @@ const rentang = 2 * menit;
 const maxHalaman = 5;
 const benarObjek = (data: unknown): data is Pembungkus => !!data && typeof data === "object" && !Array.isArray(data);
 const teks = (data: unknown): data is string => typeof data === "string" && data.length > 0;
+const namaKategori = (item: Pembungkus) => teks(item.customName) ? item.customName : item.name;
 
 class MasalahWallet extends Error {
   readonly status?: number;
@@ -94,7 +96,7 @@ function daftarNama(items: Pembungkus[], kategori: boolean) {
   const daftar = new Map<string, Pilihan>();
   for (const item of items) {
     if (item.archived === true || (kategori && item.enabled === false)) continue;
-    const nama = kategori && teks(item.customName) ? item.customName : item.name;
+    const nama = kategori ? namaKategori(item) : item.name;
     if (!teks(nama) || !teks(item.id)) throw new MasalahWallet();
     daftar.set(item.id, { id: item.id, nama });
   }
@@ -162,29 +164,48 @@ export async function kerjakanWallet(
     }
   }
 
-  if (!bayar.boleh_post) return hasil({ hasil: "gagal" });
+  if (!bayar.boleh_post) return hasil(bayar.kompensasi
+    ? { hasil: "gagal", kode: "tidak_pasti", cocokkan: true } : { hasil: "gagal" });
   if (bayar.kategori_ambigu) return hasil({ hasil: "gagal", kode: "kategori_ambigu" });
-  if (!bayar.kategori) return hasil({ hasil: "gagal", kode: "kategori_hilang" });
-  if (bayar.total <= 0) return hasil({ hasil: "gagal", kode: "jumlah_nol" });
-  let labelId: string;
+  if (bayar.total <= 0 && (bayar.kompensasi || bayar.kategori)) return hasil({ hasil: "gagal", kode: "jumlah_nol" });
+  let kategori = bayar.kategori;
+  let labelId: string | undefined;
   try {
-    const daftar = await bacaDaftar((q) => panggil("labels", q), "labels");
-    if (daftar.sinkron) return hasil({ hasil: "ulang" });
-    const metode = bayar.metode.toLowerCase();
-    const cocok = daftarNama(daftar.hasil, false).filter(({ nama }) => nama.trim().toLowerCase() === metode);
-    if (cocok.length !== 1) return hasil({ hasil: "gagal", kode: "label_hilang" });
-    labelId = cocok[0].id;
+    if (bayar.kompensasi) {
+      const daftar = await bacaDaftar((q) => panggil("categories", q), "categories");
+      if (daftar.sinkron) return hasil({ hasil: "ulang" });
+      const kandidat = daftar.hasil.filter((item) => {
+        const nama = namaKategori(item);
+        return item.archived !== true && item.enabled !== false && teks(nama) && nama.trim().toLowerCase() === "beban karyawan";
+      });
+      // OpenAPI menghilangkan parentId untuk kategori dasar. customCategory=false menegaskan tipe itu.
+      if (kandidat.some(({ parentId, customCategory }) => parentId !== null && !teks(parentId)
+        && !(parentId === undefined && customCategory === false))) {
+        return hasil({ hasil: "gagal", kode: "hierarki_kategori" });
+      }
+      const induk = daftarNama(kandidat.filter((item) => item.customCategory !== true && item.parentId == null), true);
+      if (induk.length > 1) return hasil({ hasil: "gagal", kode: "kategori_ambigu" });
+      kategori = induk[0]?.id ?? null;
+    } else if (kategori) {
+      const daftar = await bacaDaftar((q) => panggil("labels", q), "labels");
+      if (daftar.sinkron) return hasil({ hasil: "ulang" });
+      const metode = bayar.metode.toLowerCase();
+      const cocok = daftarNama(daftar.hasil, false).filter(({ nama }) => nama.trim().toLowerCase() === metode);
+      if (cocok.length !== 1) return hasil({ hasil: "gagal", kode: "label_hilang" });
+      labelId = cocok[0].id;
+    }
   } catch (error) {
     const status = kodeGalat(error);
     return hasil({ hasil: status === 401 || status === 403 ? "terputus" : "ulang" });
   }
+  if (!kategori) return hasil({ hasil: "gagal", kode: "kategori_hilang" });
   try {
     const respons = await panggil("records", new URLSearchParams({ returnData: "false" }), [{
       accountId: bayar.akun,
       amount: { value: -bayar.total, currencyCode: "IDR" },
       recordDate: new Date(bayar.waktu).toISOString(),
-      labelIds: [labelId],
-      categoryId: bayar.kategori,
+      ...(labelId ? { labelIds: [labelId] } : {}),
+      categoryId: kategori,
       recordState: "cleared",
       note: bayar.catatan,
     }]);

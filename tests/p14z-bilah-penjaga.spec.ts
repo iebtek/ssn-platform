@@ -61,6 +61,14 @@ async function buka(page: Page, path: string) {
   if (path.startsWith("/outlet/")) {
     await rpc(page, "peran_saya", "crew");
     await rpc(page, "hrd_team_outlet", true);
+    if (["/outlet/banding/", "/outlet/kompensasi/", "/outlet/perizinan/"].includes(path)) {
+      await rpc(page, "hrd_boleh_ajukan_kompensasi", true);
+      await rpc(page, "hrd_m2_konteks", {
+        id: kode, nama: "Karyawan Uji", outlet_id: "03", jabatan: "SPV", hari_ini: "2026-12-05",
+        batas_sesudah: 1, batas_mendadak: 3, kuota_sakit: 2, sakit: {}, nominal_kompensasi: 40000,
+        tenggat_banding: null, rekan: [],
+      });
+    }
     const isi = [{ jenis: "paragraf", teks: "Isi uji" }];
     const bacaan = { id: kode, versi_id: kode, judul: "Bacaan Uji", kategori: "SOP", isi, wajib: true, perlu_konfirmasi: true,
       diperbarui: tanggal, dikirim_pada: tanggal, dibuat_pada: tanggal };

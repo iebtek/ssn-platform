@@ -110,3 +110,11 @@ Merge `origin/main` pada `847bce54` mempertahankan optimasi `ck_stok_saldo`, pem
 Reset Supabase jalur 3 tanpa seed menerapkan seluruh migrasi berurutan. Sebanyak 2.336 cek SQL di 63 berkas lulus. Uji bersamaan, typecheck, lint, unit, dan build lulus. Lint mencatat dua peringatan lama pada skrip mockup.
 
 Putaran browser gabungan lulus pada 80 kasus, termasuk P11c di WebKit 360, akses menu, Maintenance, lonceng, Pembeli, dan alur Faktur–Ambil barang. Tiga kasus dilewati sesuai cakupan awal. Satu kasus CheckPoint Chromium 1280 tertahan pada keadaan Offline meski jaringan emulasi sudah dinyalakan kembali. Tes kini menyimulasikan perubahan `navigator.onLine` beserta event koneksi secara eksplisit, sambil tetap memutus jaringan dan memeriksa respons penolakan. Pengulangan CheckPoint tiga kali di setiap profil lulus 9 dari 9 tanpa perubahan kode aplikasi. Peralihan koneksi di HP fisik belum diuji.
+
+## Verifikasi gabungan P37 dan P39
+
+Main `cf152f4a` memuat P37 serta pemisahan profil CI laptop dari P39. Konflik tipe database menyatukan RPC Pengajuan dan Logistik. Cek P35 tetap memeriksa peran dan tabel aktif Pengajuan, Kompensasi, serta Maintenance, dan memastikan layar Logistik sudah aktif. P11c memakai penantian dari main dan tetap memeriksa bahan serta jumlah tersimpan.
+
+Reset jalur 3 dari kosong tanpa seed menerapkan migrasi P39 `20261210004000` sebelum tujuh migrasi P38 yang dinomori ulang ke `20261210004100`–`20261210004600`. Seluruh 2.476 cek SQL dari 66 berkas lulus. Typecheck, lint, dan build lulus. Setelah tes Logistik dijalankan lewat pemeriksaan cakupan yang sama dengan tes domain lain, unit lulus dengan cakupan baris 91,03% dari ambang 90%. Seluruh asersi Logistik dipertahankan.
+
+Playwright lulus 57 dari 57 skenario di Chromium 360, Chromium 1280, dan WebKit 360. Spes yang dijalankan ialah `p38-checkpoint`, `p38-pengambilan-faktur`, `p35-menu`, dan `p11c-acuan`. Verifikasi penjadwalan CI terpisah dilakukan oleh PM sesudah push.

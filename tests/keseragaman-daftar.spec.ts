@@ -6,6 +6,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: "wait" });
+});
 
 // Tautan ini menuju beranda, tanpa kartu daftar.
 const tanpaTabel = new Set(["/central-kitchen/"]);

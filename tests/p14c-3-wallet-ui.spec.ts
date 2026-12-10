@@ -72,6 +72,7 @@ test("Pembayaran Supplier dan Pengaturan Wallet menampilkan peringatan putus", a
   await page.route("**/rpc/fin_ringkasan_wallet", (route) => route.fulfill({ json: {
     tersambung: false, terputus_pada: sejak, menunggu: 1,
   } }));
+  await page.route("**/rpc/hrd_m2_wallet_pengaturan", (route) => route.fulfill({ json: [] }));
   await page.route("**/rpc/fin_pengaturan_wallet", (route) => route.fulfill({ json: {
     status: "terputus", ada_token: true, terputus_pada: sejak,
     akun: [{ id: "contoh-kasir", nama: "Kasir", diizinkan: true }],

@@ -126,8 +126,11 @@ test("P14c-2 · Owner melihat status Wallet dan menyimpan izin akun", async ({ p
     akun: [{ id: "contoh-kasir", nama: "Kasir", diizinkan: true },
       { id: "contoh-b", nama: "Akun B", diizinkan: true }, { id: "contoh-c", nama: "Akun C", diizinkan: true }] };
   await page.route("**/rpc/fin_pengaturan_wallet", (route) => route.fulfill({ json: pengaturan }));
-  await page.route("**/rpc/fin_simpan_pengaturan_wallet", async (route) => {
-    expect(route.request().postDataJSON().data).toEqual({ aksi: "simpan", akun: ["contoh-b", "contoh-c"] });
+  await page.route("**/rpc/hrd_m2_wallet_pengaturan", (route) => route.fulfill({ json: [
+    { outlet: "01", nama: "Outlet Contoh", akun: null },
+  ] }));
+  await page.route("**/rpc/hrd_m2_wallet_simpan", async (route) => {
+    expect(route.request().postDataJSON().data).toEqual({ aksi: "simpan", akun: ["contoh-b", "contoh-c"], outlet: { "01": "" } });
     pengaturan.akun = pengaturan.akun.map((a) => ({ ...a, diizinkan: a.id !== "contoh-kasir" }));
     await route.fulfill({ json: null });
   });

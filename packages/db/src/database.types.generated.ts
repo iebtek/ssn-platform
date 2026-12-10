@@ -573,6 +573,45 @@ isOneToOne: false
 "hrd_laporan_checkpoint":
 { Args: { "data"?: Json }; Returns: Json
                            },
+"hrd_m2_ajukan":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"hrd_m2_boleh_foto":
+{ Args: { "berkas": string,"unggah": boolean }; Returns: boolean
+                           },
+"hrd_m2_daftar":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"hrd_m2_konteks":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"hrd_m2_penerima":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"hrd_m2_putuskan":
+{ Args: { "data": Json }; Returns: undefined
+                           },
+"hrd_m2_transfer":
+{ Args: { "data": Json }; Returns: undefined
+                           },
+"hrd_m2_wallet_ambil":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"hrd_m2_wallet_pengaturan":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"hrd_m2_wallet_selesai":
+{ Args: { "data": Json }; Returns: undefined
+                           },
+"hrd_m2_wallet_simpan":
+{ Args: { "data": Json }; Returns: undefined
+                           },
+"hrd_m2_wallet_status":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"hrd_m2_wallet_ulang":
+{ Args: { "data": Json }; Returns: undefined
+                           },
 "hrd_panduan":
 { Args: { "data": Json }; Returns: Json
                            },

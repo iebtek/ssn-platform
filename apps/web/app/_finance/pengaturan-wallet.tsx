@@ -8,6 +8,7 @@ import { Card } from "../gaya/b/_ui/card";
 import { Input } from "../gaya/b/_ui/input";
 import { GarisMemuat, GalatMuat, useMuatDaftar } from "../central-kitchen/_bersama/muat";
 import { PesanInduk, Isian } from "../central-kitchen/_bersama/induk";
+import { Pilihan } from "../central-kitchen/_bersama/pilihan";
 import { kartuIsian } from "../central-kitchen/_bersama/kartu-catatan";
 import { WalletTerputus } from "./status-wallet";
 import { rpcPembayaran } from "./rpc";
@@ -18,7 +19,14 @@ type Pengaturan = {
   terputus_pada: string | null;
   akun: { id: string; nama: string; diizinkan: boolean }[];
 };
-const muat = () => rpcPembayaran<Pengaturan>("fin_pengaturan_wallet");
+type OutletWallet = { outlet: string; nama: string; akun: string | null };
+async function muat() {
+  const [wallet,outlet] = await Promise.all([
+    rpcPembayaran<Pengaturan>("fin_pengaturan_wallet"),
+    rpcPembayaran<OutletWallet[]>("hrd_m2_wallet_pengaturan",{}),
+  ]);
+  return { ...wallet,outlet };
+}
 const status = { belum: "Belum tersambung", terputus: "Terputus", tersambung: "Tersambung" };
 const tanggalWIB = new Intl.DateTimeFormat("id-ID", { dateStyle: "short", timeZone: "Asia/Jakarta" });
 const keadaan = [
@@ -32,9 +40,12 @@ const langkah = [
   "Pembayaran tertunda dikirim otomatis. Periksa hasilnya di Laporan Pembayaran.",
 ];
 
-function FormWallet({ data, segarkan }: { data: Pengaturan; segarkan: () => void }) {
+function FormWallet({ data, segarkan }: { data: Pengaturan & { outlet: OutletWallet[] }; segarkan: () => void }) {
   const [pilihan, aturPilihan] = useState<string[]>();
   const akun = pilihan ?? data.akun.filter((a) => a.diizinkan).map((a) => a.id);
+  const [pemetaan, aturPemetaan] = useState<Record<string,string>>();
+  const outlet = pemetaan ?? Object.fromEntries(data.outlet.map((o) => [o.outlet,o.akun ?? ""]));
+  const akunOutlet = Object.values(outlet).filter(Boolean);
   const [sibuk, aturSibuk] = useState(false);
   const [pesan, aturPesan] = useState("");
   const [galat, aturGalat] = useState("");
@@ -45,14 +56,16 @@ function FormWallet({ data, segarkan }: { data: Pengaturan; segarkan: () => void
     aturPesan("");
     aturGalat("");
     try {
-      await rpcPembayaran("fin_simpan_pengaturan_wallet", { aksi, akun, ...(token ? { token } : {}) });
+      await rpcPembayaran("hrd_m2_wallet_simpan", { aksi, akun, outlet, ...(token ? { token } : {}) });
       form?.reset();
       aturPilihan(undefined);
+      aturPemetaan(undefined);
       aturPesan(aksi === "simpan" ? "Pengaturan Wallet tersimpan." : "Sambungan Wallet diputuskan.");
       segarkan();
     } catch (e) {
       const pesan = e instanceof Error ? e.message : "";
-      aturGalat(["Pengaturan Wallet tidak valid.", "Akun Wallet tidak dikenal.", "Token Wallet belum valid."].includes(pesan)
+      aturGalat(["Pengaturan Wallet tidak valid.", "Akun Wallet tidak dikenal.", "Token Wallet belum valid.",
+        "Pilih akun outlet yang tersedia dan terpisah dari akun supplier.", "Tiap outlet harus memakai akun Wallet yang berbeda."].includes(pesan)
         ? pesan : "Pengaturan Wallet belum tersimpan. Coba lagi.");
     } finally { aturSibuk(false); }
   }
@@ -75,7 +88,7 @@ function FormWallet({ data, segarkan }: { data: Pengaturan; segarkan: () => void
         </ol>
         <h2 className="font-semibold">Akun yang boleh dipakai untuk pembayaran supplier</h2>
         <div className="grid gap-2">
-          {data.akun.map((a) => <label key={a.id} className="inline-flex w-fit items-center gap-2 py-1">
+          {data.akun.filter((a) => !akunOutlet.includes(a.id)).map((a) => <label key={a.id} className="inline-flex w-fit items-center gap-2 py-1">
             <input type="checkbox" className="size-4 accent-primary" checked={akun.includes(a.id)} disabled={sibuk}
               onChange={(e) => {
                 const pilih = e.target.checked;
@@ -84,6 +97,18 @@ function FormWallet({ data, segarkan }: { data: Pengaturan; segarkan: () => void
           </label>)}
         </div>
         <p className="text-sm text-muted-foreground">Hanya akun bercentang yang muncul di dialog Bayar. Pembayaran dicatat sebagai Pengeluaran dengan label sesuai metode bayar.</p>
+        <h2 className="font-semibold">Wallet outlet untuk Kompensasi HRD</h2>
+        <p className="text-sm text-muted-foreground">Saat Finance menandai Sudah TF, kompensasi dicatat di Wallet outlet penerima.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {data.outlet.map((o) => <Isian key={o.outlet} label={o.outlet + " · " + o.nama}>
+            <Pilihan label={"Wallet outlet " + o.outlet} value={outlet[o.outlet] ?? ""} disabled={sibuk}
+              ubah={(nilai) => aturPemetaan({ ...outlet,[o.outlet]:nilai })} opsi={[
+                { value:"",label:"Belum dipilih" },...data.akun.filter((a) =>
+                  !akun.includes(a.id) && (!akunOutlet.includes(a.id) || outlet[o.outlet] === a.id))
+                  .map((a) => ({ value:a.id,label:a.nama })),
+              ]} />
+          </Isian>)}
+        </div>
         <Isian label="Token Wallet">
           <Input type="password" name="token" autoComplete="off" maxLength={4096} disabled={sibuk}
             placeholder={data.ada_token ? "••••••••" : "Tempel token dari Wallet di sini"} />

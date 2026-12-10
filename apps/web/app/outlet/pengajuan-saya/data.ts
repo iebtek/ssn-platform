@@ -1,0 +1,59 @@
+import { db } from "@ssn/db";
+import type { Database, Json } from "../../../../../packages/db/src/database.types.generated";
+import { labelJenisPengajuan, rincianPengajuan, type JenisPengajuan } from "../../../../../packages/domain/src/hrd/pengajuan";
+import { kecilkanFoto } from "../../central-kitchen/stok-terbuang/kompres-foto";
+
+export type Pengajuan = {
+  id: string; nomor: string; jenis: JenisPengajuan; rincian: keyof typeof rincianPengajuan;
+  status: "Menunggu HRD" | "Disetujui" | "Ditolak" | "Ditransfer";
+  nama: string; outlet: string; outlet_id: string; tanggal: string; alasan: string;
+  info: string | null; sebab: "sakit" | "pribadi" | null; catatan: string | null;
+  masuk: string | null; pulang: string | null; absen_kosong: string | null;
+  diperiksa: string | null; ditransfer: string | null; bukti: string[]; bukti_tf: string | null;
+  nominal: number | null; nama_absen: string | null; nama_penerima: string | null; cek_sistem: string;
+  wallet_status?: "belum" | "gagal" | "tercatat"; wallet_galat?: string; akun_wallet?: string;
+};
+
+export type Konteks = {
+  id: string; nama: string; outlet_id: string; jabatan: string; hari_ini: string; batas_sesudah: number;
+  batas_mendadak: number; kuota_sakit: number; nominal_kompensasi: number; tenggat_banding: string | null;
+  sakit: Record<string, number>; rekan: { id: string; nama: string }[];
+};
+
+export const bucketPengajuan = "hrd-bukti-pengajuan";
+
+type RpcM2 = Extract<keyof Database["public"]["Functions"], `hrd_m2_${string}`>;
+
+export async function rpcPengajuan<T>(nama: Exclude<RpcM2, "hrd_m2_boleh_foto">, data: Json = {}): Promise<T> {
+  const hasil = await db().rpc(nama, { data });
+  if (hasil.error) throw new Error(hasil.error.code === "P0001" ? hasil.error.message : "Permintaan belum berhasil. Coba lagi.");
+  return hasil.data as T;
+}
+
+export const daftarPengajuan = () => rpcPengajuan<Pengajuan[]>("hrd_m2_daftar");
+export const konteksPengajuan = () => rpcPengajuan<Konteks>("hrd_m2_konteks");
+export const bolehKompensasi = (jabatan: string) => jabatan === "SPV" || jabatan === "Wakil SPV";
+
+export function namaRincian(a: Pengajuan) {
+  const rincian = rincianPengajuan[a.rincian];
+  if (a.sebab) return rincian + (a.sebab === "sakit" ? " · Sakit" : " · Izin pribadi");
+  if (a.absen_kosong) return rincian + " · " + ({ masuk: "Jam masuk", pulang: "Jam pulang", keduanya: "Keduanya" }[a.absen_kosong] ?? "");
+  return rincian;
+}
+
+export { labelJenisPengajuan, rincianPengajuan, type JenisPengajuan };
+export const rutePengajuan = { izin: "/outlet/perizinan/", banding: "/outlet/banding/", kompensasi: "/outlet/kompensasi/" };
+export const daftarSaya = "/outlet/pengajuan-saya/";
+export const statusPengajuan = ["Menunggu HRD", "Disetujui", "Ditolak", "Ditransfer"];
+
+export async function unggahBukti(file: File, jenis: "ajuan" | "transfer") {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("Pilih foto JPG, PNG, atau WebP.");
+  const isi = await kecilkanFoto(file);
+  const client = db();
+  const { data: { session } } = await client.auth.getSession();
+  if (!session) throw new Error("Sesi sudah berakhir. Masuk kembali.");
+  const nama = jenis + "/" + session.user.id + "/" + crypto.randomUUID() + ".jpg";
+  const { error } = await client.storage.from(bucketPengajuan).upload(nama, isi, { contentType: "image/jpeg" });
+  if (error) throw new Error("Foto belum bisa diunggah. Coba lagi.");
+  return nama;
+}

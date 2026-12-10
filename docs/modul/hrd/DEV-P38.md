@@ -66,3 +66,7 @@ Aktivasi oleh PM setelah digabung mengikuti pola cron Dokumen. Pasang fungsi Edg
 ## Perlu keputusan Owner
 
 - Isi titik GPS dan radius operasional sebelum uji HP di lapangan. Nilai saat ini fiktif.
+
+## Urutan migrasi setelah P39
+
+Ketujuh migrasi P38 memakai versi `20261210004100` sampai `20261210004600`, sesudah migrasi terakhir di main `20261210004000`. Hanya nomor berkas yang berubah. Isi dan urutan relatif P38 tetap sama, termasuk pembungkus `public.ck_simpan_faktur`.
