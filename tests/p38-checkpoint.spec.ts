@@ -42,6 +42,15 @@ async function aturOffline(page: Page, offline: boolean) {
   }, offline);
 }
 
+async function aturGPS(page: Page, latitude: number, longitude: number) {
+  await page.evaluate(({ latitude, longitude }) => {
+    navigator.geolocation.getCurrentPosition = (sukses) => sukses({
+      coords:{latitude,longitude,accuracy:5,altitude:null,altitudeAccuracy:null,heading:null,speed:null},
+      timestamp:Date.now(),toJSON:() => ({}),
+    });
+  }, { latitude, longitude });
+}
+
 test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", async ({ browser },info) => {
   const kode = randomUUID().slice(0,8);
   const [logistik,owner] = await Promise.all([
@@ -74,18 +83,18 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
       p.setDefaultTimeout(12_000);
       await p.addInitScript(() => localStorage.setItem("ssn-theme","light"));
     }
-    await log.addInitScript(() => {
-      navigator.geolocation.getCurrentPosition = (sukses) => sukses({
-        coords:{latitude:0,longitude:0,accuracy:5,altitude:null,altitudeAccuracy:null,heading:null,speed:null},
-        timestamp:Date.now(),toJSON:() => ({}),
-      });
-    });
     const ruteHariIni = log.waitForResponse("**/rpc/hrd_checkpoint_hari");
     await log.goto("/head-office/checkpoint/");
-    const ruteAktif = (await (await ruteHariIni).json()).rute as { outlet: string[] };
+    const { rute: ruteAktif, lokasi } = await (await ruteHariIni).json() as {
+      rute: { outlet: string[] };
+      lokasi: { id: string; lintang: number; bujur: number }[];
+    };
     await expect(log.getByRole("heading",{name:"Rute hari ini",exact:true})).toBeVisible();
     await gambar(log,info,"cp");
     if (info.project.name === "chromium-360") {
+      const titikCK = lokasi.find((titik) => titik.id === "00");
+      if (!titikCK) throw new Error("Titik CK belum tersedia di respons CheckPoint.");
+      await aturGPS(log, titikCK.lintang, titikCK.bujur);
       await log.getByRole("radio",{name:"Berangkat",exact:true}).click();
       await log.getByLabel("Foto berangkat",{exact:true}).setInputFiles(foto);
       await log.getByRole("button",{name:"Ambil lokasi",exact:true}).click();
@@ -100,6 +109,7 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
       expect(await berangkat.json()).toMatchObject({jenis:"Berangkat",offline:false,jam_hp:expect.any(String)});
       await expect(log.getByText("CheckPoint tersimpan.",{exact:true})).toBeVisible();
     }
+    await aturGPS(log, 0, 0);
     await log.getByRole("radio",{name:"Tiba",exact:true}).click();
     const outlet = log.getByRole("combobox",{name:"Outlet",exact:true});
     if (process.env.P38_GAMBAR === "1") {
