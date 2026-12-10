@@ -11,7 +11,7 @@ Antrean dihitung dari waktu job dibuat hingga job mulai. Waktu langkah browser m
 | [P36 48452603687, pembanding selesai](https://github.com/iebtek/ssn-platform/actions/runs/48452603687) | 20 m 09 d | 38 m 31 d | 38,3 m | 2 worker, load 14,39 dari 8 CPU. 1.329 lulus, 103 dilewati. |
 | [Main setelah P36 48462243966](https://github.com/iebtek/ssn-platform/actions/runs/48462243966) | 15 d | 2 m 03 d sampai pembatalan | — | Langkah terputus dan tidak ada ringkasan akhir. |
 
-Percobaan kedua P37 dibatalkan sesudah 36 m 05 d pada langkah browser, dengan 2 worker dan load 10,43. Uji laptop lama menulis 10 kasus teratas pada akhir suite dan log percobaan lambat. Log itu belum menyimpan durasi lengkap tiap proyek. Sebagai patokan waktu, P38 masih mencatat Chromium 360 pada menit 12:47 suite, Chromium 1280 pada menit 26:27, dan WebKit pada menit 41:59. Itu waktu selesainya kasus lambat yang tercatat, bukan batas akhir proyek. Pada P37, Chromium 1280 masih tercatat pada menit 24:26 dan WebKit pada menit 42:19. Ringkasan per profil yang lengkap mulai tersedia dengan perubahan P39.
+Percobaan kedua P37 dibatalkan sesudah 36 m 05 d pada langkah browser, dengan 2 worker dan load 10,43. Uji laptop lama menulis 10 kasus teratas pada akhir suite dan log percobaan lambat. Log itu belum menyimpan durasi lengkap tiap proyek. Sebagai patokan waktu, P38 masih mencatat Chromium 360 pada menit 12:40 suite, Chromium 1280 pada menit 26:21, dan WebKit pada menit 41:56. Itu waktu selesainya kasus lambat yang tercatat, bukan batas akhir proyek. Pada P37, Chromium 1280 masih tercatat pada menit 24:26 dan WebKit pada menit 42:19. Ringkasan per profil yang lengkap mulai tersedia dengan perubahan P39.
 
 ### 20 kasus terlama yang tercatat
 
@@ -36,3 +36,16 @@ Setiap baris mengambil durasi tertinggi yang tersedia dalam log P37 percobaan 1,
 | chromium-1280 | `tests/memuat-ck.spec.ts` | memuat kembali sesudah dua permintaan masing-masing mencapai 15 detik | 31.76 | 48443183186 |
 | webkit-360 | `tests/p8a-acuan.spec.ts` | Owner mengelola kategori, menyimpan Sub Produk, dan menghapus draf baru | 31.09 | 48443183186 |
 | chromium-1280 | `tests/p4-pembelian.spec.ts` | P4 · pembelian | 31.07 | 48443183186 |
+
+## Kueri stok dan Purchase Order
+
+`ck_daftar_stok` dan `ck_purchase_order` dipakai daftar stok/pembelian dan alur browser lintas menu. Keduanya berulang kali membaca hak harga pada hasil yang diurutkan sebelum mengambil 500 baris. Migrasi `20261210004000` memakai subkueri tanpa korelasi seperti P36 dan BUG-13. PostgreSQL menghitungnya sekali per cabang kueri melalui `InitPlan`. Nama, tipe, urutan kolom, `security_barrier`, isi daftar dan filter peran tetap setara dengan view lama.
+
+Pengukuran sebagai Inventory pada jalur 1, median tiga eksekusi `EXPLAIN (ANALYZE, BUFFERS, TIMING OFF)`. Fixture fiktif membuat 2.000 saldo dan 1.000 PO dengan bahan, lalu dibatalkan di masing-masing transaksi. Kueri mengurutkan serta mengambil 500 baris dengan kolom harga.
+
+| Kueri | Sebelum | Sesudah |
+| --- | ---: | ---: |
+| Daftar stok, proyeksi modal | 620,775 ms | 2,028 ms |
+| Daftar PO, proyeksi total dan barang | 309,028 ms | 2,387 ms |
+
+SQL membandingkan semua kolom dan baris dengan view pembanding untuk setiap peran. Fixture memuat stok bahan, bahan dihapus yang tercatat pada PO, dan produk tanpa mutasi. PgTAP juga membuktikan nol baris bagi peran di luar CK serta pengosongan kolom harga saat izin harga disimulasikan mati. Pemeriksaan akses baru lulus 39/39.
