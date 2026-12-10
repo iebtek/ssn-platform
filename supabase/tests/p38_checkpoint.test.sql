@@ -22,7 +22,7 @@ on conflict on constraint rute_param_pkey do update set outlet=excluded.outlet,b
 
 insert into storage.objects(bucket_id,name)
 select 'hrd-logistik',md5('p38-cp-logistik')::uuid::text||'/'||md5('p38-cp-'||i)::uuid::text||'.jpg'
-from unnest(array[1,2,3,4,5,6,8,9,10,11]) i;
+from unnest(array[1,2,3,4,5,6,8,9,10,11,12,13]) i;
 
 insert into hrd.rute_param
 values (extract(isodow from statement_timestamp() at time zone 'Asia/Jakarta'),
@@ -70,6 +70,25 @@ select ok((c->>'tanggal')::date=(statement_timestamp() at time zone 'Asia/Jakart
   (c->>'jam_hp')::timestamptz>(c->>'jam_server')::timestamptz and c->>'status'='Perlu dicek',
   'Jam HP maju disimpan dan diperiksa tanpa mengambil slot CheckPoint besok')
 from hrd_catat_checkpoint(pg_temp.cp_online(11,'00','-1 day')) c;
+reset role;
+update hrd.rute_param
+set outlet=outlet||array['04','05'], tiba=array_fill(
+  greatest(date_trunc('minute',statement_timestamp() at time zone 'Asia/Jakarta') - interval '1 minute',
+    date_trunc('day',statement_timestamp() at time zone 'Asia/Jakarta'))::time,array[5])
+where hari=extract(isodow from statement_timestamp() at time zone 'Asia/Jakarta');
+set local role authenticated;
+select throws_ok($$select hrd_catat_checkpoint(pg_temp.cp_online(13,'04','4 minutes')||'{"lintang":0.01}')$$,
+  'P0001','Isi alasan lokasi saat GPS bermasalah atau di luar radius.','P42: kiriman online di luar radius ditolak bila alasan belum diisi');
+select ok(c->>'offline'='false' and c->>'status'='Perlu dicek',
+  'P42: setelah alasan dilengkapi, lokasi yang tetap di luar radius memerlukan pemeriksaan tanpa tanda Offline')
+from hrd_catat_checkpoint(pg_temp.cp_online(13,'04','4 minutes')||'{"lintang":0.01,"alasan_lokasi":"Lokasi diperiksa."}') c;
+select ok(c->>'offline'='false' and c->>'waktu'=c->>'jam_server' and
+  c->>'status'=case when date_trunc('minute',(c->>'jam_server')::timestamptz at time zone 'Asia/Jakarta')::time='00:00'
+    then 'Tepat' else 'Telat' end,
+  'P42: jam penerimaan online menentukan Tepat/Telat, walau jam HP mundur empat menit')
+from hrd_catat_checkpoint(pg_temp.cp_online(12,'05','4 minutes')) c;
+select is(c->>'offline','false','P42: selisih enam menit perlu dicek tanpa tanda Offline')
+from hrd_catat_checkpoint(pg_temp.cp_online(10,'03','6 minutes')) c;
 select throws_ok($$select hrd_putuskan_checkpoint(jsonb_build_object('keputusan','Setujui','ids',array[md5('p38-cp-3')::uuid]))$$,
   '42501','AKSES_DITOLAK','Logistik tidak memutuskan sendiri');
 select set_config('request.jwt.claim.sub',md5('p38-cp-manager')::uuid::text,true);

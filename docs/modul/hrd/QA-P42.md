@@ -1,0 +1,20 @@
+# QA P42 · Kirim ulang CheckPoint
+
+| Kriteria | Bukti |
+|---|---|
+| Online ditolak dan dikirim ulang | Playwright menyimulasikan server menolak alasan lokasi yang kosong saat pengaturan radius berbeda dari data layar. Setelah pengaturan dikoreksi, pengiriman dengan GPS yang sama kembali memenuhi radius. Tes memuat ulang halaman sebelum memperbaiki alasan, lalu memeriksa UUID, jam HP asli, dan `offline: false`. Laporan tanpa tanda Offline. |
+| Jam HP mundur | Pada simulasi 09.31 WIB dengan batas 09.30, jam HP 09.27 tidak menggantikan jam server. Untuk selisih 50 menit, laporan menampilkan Perlu dicek dan filter Offline tetap mengecualikan baris. SQL memverifikasi secara terpisah keputusan server, termasuk GPS yang tetap di luar radius setelah alasan dilengkapi. |
+| Offline sungguhan | Tes P38 memutus dan menghubungkan kembali jaringan, lalu memeriksa Offline, Perlu dicek, filter, dua jam di Detail, dan deduplikasi. P42 juga menguji koneksi yang putus selama penulisan IndexedDB sebelum permintaan pertama. |
+| Antrean lama | Playwright menulis contoh berformat lama tanpa penanda ke IndexedDB, membuka CheckPoint, lalu memeriksa permintaan tetap membawa `offline: true`. |
+| Regresi | Skenario P38 CheckPoint, Atur rute, Laporan, Faktur dan Ambil barang dijalankan tanpa melemahkan asersi lama. |
+
+Tes browser P42 menyimulasikan respons RPC agar batas waktu dan penolakan bisa diulang. pgTAP menguji fungsi yang sebenarnya dengan database lokal. GPS, kamera, putus-sambung jaringan, dan jam memakai simulasi. HP fisik dan Staging belum diuji.
+
+Reset database lokal dari kosong dan 2.480 cek SQL dalam 66 berkas lulus. Typecheck, lint, unit, dan build lulus. Lint menyisakan dua peringatan lama pada skrip mockup. Playwright lulus 21 skenario P42 dan P38 di Chromium 360, Chromium 1280, dan WebKit 360.
+
+Peninjau kedua menemukan celah koneksi saat menulis IndexedDB dan meminta pembedaan antara kasus radius dan jam. Keduanya diuji secara terpisah. Pemeriksaan ulang tidak menemukan penghalang.
+
+| Layar | HP 360 | Laptop 1280 |
+|---|---|---|
+| Antrean CheckPoint online menampilkan alasan penolakan | [HP](qa-screenshot/p42/antrean-online-360.png) | [Laptop](qa-screenshot/p42/antrean-online-1280.png) |
+| Laporan menampilkan Telat tanpa tanda Offline | [HP](qa-screenshot/p42/laporan-online-360.png) | [Laptop](qa-screenshot/p42/laporan-online-1280.png) |
