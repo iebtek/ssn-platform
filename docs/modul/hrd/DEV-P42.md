@@ -2,7 +2,7 @@
 
 Percobaan langsung yang dimulai online dikirim sebagai online. Salinan di IndexedDB dianggap Offline selama belum ada jawaban, sehingga kiriman yang terputus atau mengalami timeout bisa diperiksa setelah dikirim ulang. Hanya penolakan aturan `P0001` dari RPC CheckPoint yang menyimpan percobaan online di antrean sebagai online. Bila pengiriman berikutnya gagal pada unggah foto, RPC, atau jaringan, salinan itu kembali ditandai Offline. Penyuntingan keterangan dan kirim ulang tetap memakai UUID dan jam HP asli.
 
-Item lama yang belum memiliki penanda tetap diperlakukan Offline. Antrean yang memuat catatan online berjudul Antrean CheckPoint. Laporan memakai nilai Offline dari server, sehingga selisih jam pada catatan online tetap dapat diperiksa tanpa label Offline.
+Item lama yang belum memiliki penanda tetap diperlakukan Offline. Sesuai keputusan Owner 10 Des (11), judulnya “Antrian data masuk ke sistem (Online)” jika ada item ditolak saat online. Bila seluruh item offline, judulnya “Antrean offline”. Laporan memakai nilai Offline dari server, sehingga selisih jam pada catatan online tetap dapat diperiksa tanpa label Offline.
 
 ## Keputusan Owner 10 Des (10 B)
 

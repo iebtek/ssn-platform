@@ -66,7 +66,7 @@ for (const selisih of [4, 50]) {
       await expect(page.getByText(pesanDitolak, { exact: true })).toBeVisible();
       await page.reload();
       await expect(page.getByText(pesanDitolak, { exact: true })).toBeVisible();
-      const antrean = page.getByRole("heading", { name: "Antrean CheckPoint · 1", exact: true });
+      const antrean = page.getByRole("heading", { name: "Antrian data masuk ke sistem (Online) · 1", exact: true });
       await expect(antrean).toBeVisible();
       await expect(page.getByRole("heading", { name: /Antrean offline/ })).toHaveCount(0);
       if (selisih === 4) await tangkapan(page, "antrean-online");
@@ -216,7 +216,7 @@ for (const gagalPada of ["unggah foto", "RPC pertama", "RPC setelah koreksi"]) {
         const [penolakan] = await Promise.all([page.waitForResponse(endpoint), catat.click()]);
         expect(penolakan.status()).toBe(400);
         id = penolakan.request().postDataJSON().data.id;
-        await expect(page.getByRole("heading", { name: "Antrean CheckPoint · 1", exact: true })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Antrian data masuk ke sistem (Online) · 1", exact: true })).toBeVisible();
         await page.getByRole("button", { name: "Ubah keterangan", exact: true }).click();
         const edit = page.getByRole("dialog", { name: "Ubah keterangan CheckPoint", exact: true });
         await edit.getByLabel("Alasan lokasi", { exact: true }).fill("Lokasi sudah diperiksa.");

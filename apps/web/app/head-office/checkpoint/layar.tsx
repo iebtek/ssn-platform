@@ -235,7 +235,7 @@ export default function LayarCheckPoint() {
     {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galat}</p>}
     {antrean.length > 0 && <section className={kartuIsian}>
       <h2 className="font-semibold">
-        {antrean.some((item) => item.offline === false) ? "Antrean CheckPoint" : "Antrean offline"} · {antrean.length}
+        {antrean.some((item) => item.offline === false) ? "Antrian data masuk ke sistem (Online)" : "Antrean offline"} · {antrean.length}
       </h2>
       <p className="text-sm text-muted-foreground">Dikirim saat terhubung. Catatan berlaku maksimal 3 hari.</p>
       <ul className="grid gap-2">

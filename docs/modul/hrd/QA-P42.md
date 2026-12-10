@@ -30,3 +30,9 @@ Seluruh 2.480 cek SQL, typecheck, lint, unit, dan build lulus. Putaran Playwrigh
 ## Keputusan Owner 10 Des (10 B)
 
 pgTAP memeriksa cap penolakan terhadap jam database, kirim ulang tiga dan enam menit, manipulasi jam HP, UUID dengan outlet berbeda, pembatasan akses tabel, serta perilaku offline. Playwright memeriksa bahwa klien menerima hasil penolakan, mempertahankan UUID, meneruskan penanda online, dan tidak memasok cap waktu server. Untuk offline, payload tetap tanpa permintaan pencatatan cap.
+
+## Keputusan Owner 10 Des (11)
+
+Judul antrean online diuji dengan teks “Antrian data masuk ke sistem (Online)”. Kasus offline, antrean lama, dan galat jaringan tetap menguji “Antrean offline”. Tangkapan judul dijalankan lagi di [HP 360](qa-screenshot/p42/antrean-online-360.png) dan [laptop 1280](qa-screenshot/p42/antrean-online-1280.png).
+
+Reset jalur 3, 2.494 cek SQL termasuk tepat lima menit, typecheck, lint, unit, dan build lulus. Playwright tiga profil mencatat 29 lulus dan satu timeout WebKit pada skenario Faktur P38. Skenario itu lulus dua kali saat diulang tanpa perubahan asersi. Tinjauan kedua tidak menemukan penghalang setelah cek batas lima menit dan izin tabel diperkuat. CI, Staging, dan HP fisik belum diperiksa.
