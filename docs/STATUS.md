@@ -7,8 +7,8 @@ Terakhir diperbarui: 10 Des 2026 (PM#1).
 ## Sedang berjalan
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
-| C#1 | P44 Wallet: slot diambil; peluncuran ditolak pemeriksaan izin integrasi Wallet eksternal. Tidak ada proses. Pelepasan dini memerlukan izin Owner. | `codex/p44` | PM#1 |
-| C#2 | P45 rapikan tabel: proses berjalan, pemantau aktif. Teks kotak cari tetap. | `codex/p45` | PM#1 |
+| C#1 | P44 Wallet: berjalan (diluncurkan Owner lewat `!` karena pemeriksa auto mode menolak; Wallet tiruan, tanpa token asli). Pemantau aktif. | `codex/p44` | PM#1 |
+| C#2 | P45 rapikan tabel: selesai, push `86fe8e59`; CI cabang #48675400624 + peninjau kedua berjalan; pratinjau codex-p45-stag. | `codex/p45` | PM#1 |
 | C#3 | Siaga. P42 digabung (`0e1f32c1`), CI main #48539603760 hijau; migrasi DB Staging masuk (deploy Edge terpotong batas 7 mnt, P42 tidak mengubah fungsi; jalankan ulang macet, dibatalkan atas OK Owner) | - | - |
 
 P36, P37, P38, P39 sudah di `main`. Staging pulih setelah P41: **P37, P38, P42 menunggu uji Owner di Staging** (P38 CheckPoint kini memakai titik GPS asli P43, radius 100 m). Review mockup M4/M5 sampai ronde 16 (keputusan 76–115; v15 **disetujui Owner** dan sudah di `main`); penugasan P44/P45 dikonfirmasi Owner, lihat tabel; BUG-18 batas banding tgl 2 menunggu "selesai tes" P37. Review berjalan (`docs/modul/hrd/referensi-review-m4/keputusan-review-m4.md`); Seluruh 11 paket M4–M6 menunggu aba-aba Owner tersendiri; jangan otomatis dijalankan setelah P44/P45.
