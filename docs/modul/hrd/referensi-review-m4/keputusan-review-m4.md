@@ -149,3 +149,21 @@ Permintaan baru Owner (10 Des): payslip yang sudah final bisa dicek tim lewat me
 - Owner (`owner-207-transfer-karyawan.png`): tabel Finance › Transfer karyawan kurang rapi (9 kolom, baris tidak sama tinggi, ikon tanpa judul kolom).
 56. A — Satu baris rata per orang: Nama (unit di bawah) · Status (gabung Wallet: Belum TF / Sudah TF / Sudah TF · Wallet gagal) · Nominal · Rekening (bank · nomor satu baris + salin) · Tgl TF · Aksi (ikon rata kanan: Unggah; Lihat bukti, Ganti bukti, Batalkan; Coba lagi bila Wallet gagal). Unggah/Ganti bukti membuka dialog: berkas bukti, tanggal TF (bawaan hari ini), biaya admin (bawaan 0).
 57. A — Kolom Akun Wallet disembunyikan bawaan, bisa ditampilkan lewat menu Kolom.
+
+## Ronde 12: review v10 (Owner 11 Des, gambar `ronde12/r12-207` s.d. `r12-241`)
+Langsung diterapkan (perintah Owner, tanpa pilihan):
+- Step progress (`r12-207/208`) disamakan dengan stepper Finance; masuk design system hub.
+- Judul kolom **Aksi** di semua tabel yang kolom kanannya berisi ikon/tombol; ikon absenkan dan pulang freelance (`r12-210`) diganti ikon clock in / clock out.
+- Jadwal Team Outlet (`r12-212`): hapus "Telat dari …, toleransi 5 mnt". Rekap absen (`r12-213`): hapus "gaji dibayar TF 1 … TF 2 …". Filter Periode = per bulan; bulan berjalan menampilkan 1 s.d. hari ini.
+- Tab kategori tabel (Semua / Perlu dicek, `r12-215`) memakai tab garis bawah seperti Rekap per orang / Perlu dicek (`r12-216`); masuk hub: halaman dengan 2 tabel atau lebih memakai tab garis bawah.
+- Kartu angka berwarna (`r12-217`) diberi gradasi 7% dengan warna sekarang (hijau, kuning, merah, biru, abu); masuk hub.
+- Baris Perlu dicek diberi kolom Aksi (`r12-218`). Pagination rincian (`r12-219`) mengikuti hub.
+- Mockup mode edit untuk Jam kerja per outlet, Denda telat, Tangga kebutuhan orang (`r12-222/224`).
+- Filter "Status TF" → "Status" (`r12-228`). Kartu Masa banding Apps Script vs Aplikasi dihapus dari web (`r12-229`); pembandingan dicatat di luar sistem sebagai bahan uji.
+- Input bulanan → **Tunjangan/Penyesuaian · <bulan>** (`r12-230`); tombol Isi satu outlet sekaligus dihapus (`r12-231`).
+- Alat Bagi per outlet (`r12-232`) juga untuk **Reward Checkpoint** outlet (+), selain Selisih stok (−); pembagian berdasar hari masuk.
+- Payslip tampil di halaman rincian rekap gaji per karyawan (`r12-233`); menu Payslip dan kartu Kirim payslip dihapus (`r12-234`).
+- Ikon aksi hitam semua (`r12-237`); Bagikan = kirim WA dengan kalimat dari sheet, diubah: payslip dicek di aplikasi masing-masing.
+- Tombol "Simpan pengaturan" → "Simpan" (`r12-238`).
+- Pengaturan Wallet digabung dengan halaman token Wallet (`r12-240`); Akun Wallet = daftar akun dari Wallet; kategori dipilih dari dropdown kategori Wallet; transfer HRD tanpa label QRIS/Tunai/TF.
+- "Check Point" → **Reward Checkpoint** (`r12-241`), keterangan "Input bulanan" dihapus.
