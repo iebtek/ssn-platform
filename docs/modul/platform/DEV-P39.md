@@ -61,3 +61,13 @@ Inventaris lokal `playwright test --list` membuktikan gabungan dua job sama pers
 Pemeriksaan `actionlint` 1.7.12 memakai konfigurasi lokal label `ssn`, 10 tes Node, dan 14 tes pemilih cakupan/runner lulus.
 
 Smoke test lokal dengan build statis dan satu worker per giliran menjalankan Acuan, Maintenance, dan alamat Inventori Stok. Lulus 24/24. Reporter mencatat rentang 19,57 detik Chromium 360, 55,74 detik Chromium 1280, dan 58,92 detik WebKit 360. Durasi sampel lokal menggambarkan pemeriksaan perubahan dan reporter, bukan proyeksi waktu seluruh suite. Typecheck, lint, unit, dan build Webpack lulus. Lint mencatat dua peringatan lama di `hrd-review.js`.
+
+## Anggaran Actions
+
+Pembagian menambah satu job self-hosted pada cabang laptop dan nol job hosted. Jalur GitHub tetap memakai dua profil Chromium, tiga shard WebKit, dan job laporan yang sudah ada. P39 tidak menjalankan CI atau mengubah variabel repo. Pemilih P19 tetap memilih laptop ketika API melaporkan ≥1.500 menit.
+
+Saat pemeriksaan Desember UTC, API billing mencatat **1.515 dari 1.500 menit** dan `CI_LIMPAH=on`. Itu pemakaian sebelum uji P39. PM sudah diberi tahu bahwa job pemilih sendiri memakai Ubuntu. Untuk uji penerimaan ini, matikan limpahan agar pemilih itu juga tidak menambah menit, dan jalankan `codex/p39` di laptop saat kedua runner kosong. Lihat durasi langkah browser paling lambat dari `check` dan `WebKit (laptop)`, waktu antre masing-masing, serta tabel per profil. Target penerimaan adalah CI hijau pada percobaan pertama dengan langkah browser sekitar di bawah 30 menit. Pembatasan otomatis P19 memakai nilai API saat diperiksa, sehingga pengaturan anggaran akun tetap menentukan apakah pemakaian lain boleh bertambah.
+
+## Verifikasi akhir sebelum push
+
+Database kosong menerapkan 112 migrasi. Seluruh 2.262 asersi SQL dari 58 berkas lulus. `scripts/ck/uji-bersamaan.mjs` lulus pada klon kosong dengan dua Faktur yang mengubah saldo 70 menjadi 75 dan Wallet tiruan yang menangani putus koneksi serta batas retry tanpa pencatatan ganda. Kedua stack uji jalur 1 dihentikan. CI penuh cabang setelah perubahan belum dijalankan oleh agent.
