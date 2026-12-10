@@ -47,8 +47,8 @@ jobs:
     needs: pilih-runner
     # Tetap jalan bila pemilih dilewati atau gagal sebelum menghasilkan pilihan.
     if: ${{ !cancelled() }}
-    # Cabang codex di laptop menjalankan Chromium di sini dan WebKit di job sendiri.
-    # Main laptop tetap menjalankan tiga profil. Batas hosted tetap 35 menit.
+    # Runner laptop menjalankan Chromium di sini dan WebKit di job sendiri.
+    # Batas hosted tetap 35 menit.
     timeout-minutes: ${{ (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && 35 || 55 }}
     outputs:
       backup: ${{ steps.scope.outputs.backup }}
@@ -56,7 +56,7 @@ jobs:
     env:
       NEXT_PUBLIC_APLIKASI_LAMA_URL: https://example.org/
       PW_CI_REPORT: chromium-360
-      PW_CI_PART: ${{ (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && 'chromium-360' || (startsWith(github.ref, 'refs/heads/codex/') && 'chromium-laptop' || '') }}
+      PW_CI_PART: ${{ (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && 'chromium-360' || 'chromium-laptop' }}
     # Output kosong memilih laptop selama CI_RUNNER tidak memaksa Ubuntu.
     runs-on: ${{ fromJSON((vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
     steps:
@@ -230,7 +230,7 @@ jobs:
 
   browser-webkit-laptop:
     needs: pilih-runner
-    if: ${{ !cancelled() && startsWith(github.ref, 'refs/heads/codex/') && vars.CI_RUNNER != 'github' && needs.pilih-runner.outputs.runner != 'github' }}
+    if: ${{ !cancelled() && vars.CI_RUNNER != 'github' && needs.pilih-runner.outputs.runner != 'github' }}
     name: WebKit (laptop)
     runs-on: [self-hosted, macOS, ARM64, ssn]
     # Anggaran suite 36 menit, dengan 14 menit untuk setup, alamat kosong, dan cleanup.
