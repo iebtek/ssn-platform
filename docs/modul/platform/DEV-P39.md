@@ -79,6 +79,14 @@ Pembagian menambah satu job self-hosted. Satu run `codex/*` atau `main` bisa mem
 
 Billing Desember UTC mencatat **1.515 dari 1.500 menit** sebelum uji P39. Owner mematikan limpahan pada 10 Des sampai awal Januari dan nilai `CI_LIMPAH=off` sudah diverifikasi. Cabang lain kini bisa antre di laptop ketika dua job cabang pertama masih berjalan. Untuk uji penerimaan, jalankan `codex/p39` saat kedua runner tersedia. Catat durasi browser paling lambat dari `check` dan `WebKit (laptop)`, waktu antre masing-masing, serta tabel per profil. Target penerimaan adalah CI hijau pada percobaan pertama dengan langkah browser sekitar di bawah 30 menit.
 
+## Sinkronisasi tes Maintenance di WebKit
+
+Log main 48462243966 percobaan 2 menunjukkan baris laporan baru belum ditemukan saat asersi `Perlu validasi` habis pada 5 detik. CI cabang P36 lulus untuk kasus yang sama. Kode layar membuat dan mengunggah foto, menyimpan laporan, lalu menyegarkan daftar setelah simpan berhasil. Sebelumnya, waktu tunggu asersi mencakup seluruh rangkaian tersebut.
+
+Di WebKit 360 lokal, menahan respons sukses RPC simpan selama 6,5 detik menghasilkan galat yang sama pada asersi lama. Tes kini menunggu tombol siap, respons simpan dan penyegaran daftar, serta pesan berhasil. Asersi `Perlu validasi` pada baris aset tetap memakai batas 5 detik. Kode aplikasi dan batas waktu tes tetap. Log CI tidak menyediakan waktu tiap permintaan, sehingga 6,5 detik adalah kondisi reproduksi lokal.
+
+Pada build statis dan Supabase jalur 1, versi lama gagal 1/1 pada reproduksi lambat dan versi baru lulus 1/1. Kedua kasus spec P36 lulus di Chromium 360, Chromium 1280, dan WebKit 360 (6/6). Alur lapor lulus lagi pada tiga pengulangan WebKit 360. Typecheck, lint, unit, dan build Webpack lulus pada lanjutan ini. Dua peringatan lint lama tetap tercatat.
+
 ## Verifikasi akhir sebelum push
 
 Setelah revisi peninjau kedua, database kosong menerapkan 112 migrasi dan seluruh 2.298 asersi SQL dari 58 berkas lulus. `scripts/ck/uji-bersamaan.mjs` lulus pada klon kosong dengan dua Faktur yang mengubah saldo 70 menjadi 75 dan Wallet tiruan yang menangani putus koneksi serta batas retry tanpa pencatatan ganda. Lint, typecheck, unit, build Webpack, dan actionlint 1.7.12 lulus. Stack uji jalur 1 dihentikan. CI penuh cabang setelah perubahan belum dijalankan oleh agent.
