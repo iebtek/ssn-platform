@@ -40,7 +40,6 @@ export const headOffice: Workspace = {
     { name: "Maintenance", children: ["Maintenance", "Tugas maintenance"] },
     { name: "Logistik", children: ["CheckPoint", "Ambil barang", "Laporan CheckPoint", "Atur rute"] },
     { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Pengaturan Wallet", "Kompensasi"] },
-    { name: "Inventory", children: ["Request jemput barang"], legacy: true },
   ],
 };
 export const workspaces = [outlet, centralKitchen, headOffice];
@@ -103,7 +102,7 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
   const semua = peran === "owner" || peran === "manager";
   const grup: Partial<Record<Peran, string[]>> = {
     hrd: ["HRD", "Absensi HRD"], logistik: ["Maintenance", "Logistik"],
-    inventory: ["Inventory"], purchasing: ["Inventory"], finance: ["Finance"],
+    finance: ["Finance"],
   };
   const groups = headOffice.groups
     .filter((g) => semua || grup[peran]?.includes(g.name))

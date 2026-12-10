@@ -1,0 +1,79 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  batasCheckPoint, hariTahanLogistik, jamKeMenit, jarakMeterLogistik, masihBisaKirimOffline,
+  ruteUntukHari, statusAkhirAmbil, statusCheckPoint, statusWaktuLogistik,
+} from "../src/logistik.ts";
+
+const rutin = { outlet: ["01", "02"], berangkat: "09:00", tiba: ["09:30", "12:30"] };
+
+describe("P38 · rute dan CheckPoint", () => {
+  it("Tidak jalan dan Diganti meniadakan rute pada tanggal tersebut", () => {
+    for (const jenis of ["Tidak jalan", "Diganti"]) {
+      assert.equal(ruteUntukHari(rutin, { jenis, outlet: [] }), null);
+    }
+  });
+
+  it("Tambah rute mempertahankan jam rutin, menambah outlet unik, dan bisa menjadi rute mandiri", () => {
+    const opsi = { jenis: "Tambah rute", outlet: ["02", "03"], rute: rutin };
+    assert.equal(ruteUntukHari(rutin), rutin);
+    assert.deepEqual(ruteUntukHari(rutin, opsi), { ...rutin, outlet: ["01", "02", "03"] });
+    assert.equal(ruteUntukHari(null, opsi), rutin);
+    assert.equal(ruteUntukHari(null, { jenis: "Tambah rute", outlet: ["03"] }), null);
+  });
+
+  it("urutan kedatangan menentukan batas, dan urutan tambahan memakai batas terakhir", () => {
+    assert.equal(batasCheckPoint(rutin, "Berangkat", "00", 0), "09:00");
+    assert.equal(batasCheckPoint(rutin, "Tiba", "02", 1), "09:30");
+    assert.equal(batasCheckPoint(rutin, "Tiba", "01", 3), "12:30");
+    assert.equal(batasCheckPoint(rutin, "Tiba", "03", 2), null);
+    assert.equal(batasCheckPoint(rutin, "Tiba", "02", 0), null);
+    assert.equal(batasCheckPoint(null, "Berangkat", "00", 0), null);
+    assert.equal(jamKeMenit("25:00"), null);
+    assert.equal(statusWaktuLogistik("09:30", "09:30"), "Tepat");
+    assert.equal(statusWaktuLogistik("09:31", "09:30"), "Telat");
+    assert.equal(statusWaktuLogistik("09:31", null), "Di luar jadwal");
+  });
+
+  it("radius dan persetujuan tidak menghapus hasil perbandingan waktu", () => {
+    assert.ok(Math.abs(jarakMeterLogistik({ lintang: 0, bujur: 0 }, { lintang: 0, bujur: 0.001 }) - 111) < 0.5);
+    assert.equal(statusCheckPoint({ waktu: "Tepat", jarak: null, radius: 100 }), "Perlu dicek");
+    assert.equal(statusCheckPoint({ waktu: "Telat", jarak: 101, radius: 100, keputusan: "Setujui" }), "Telat");
+    assert.equal(statusCheckPoint({ waktu: "Tepat", jarak: 100, radius: 100 }), "Tepat");
+    assert.equal(statusCheckPoint({ waktu: "Di luar jadwal", jarak: 10, radius: 100 }), "Perlu dicek");
+    assert.equal(statusCheckPoint({ waktu: "Di luar jadwal", jarak: 10, radius: 100, keputusan: "Setujui" }), "Tepat");
+    assert.equal(statusCheckPoint({ waktu: "Di luar jadwal", jarak: 10, radius: 100, keputusan: "Tolak" }), "Tidak dihitung");
+    assert.equal(statusCheckPoint({ waktu: "Di luar jadwal", jarak: null, radius: 100, keputusan: "Setujui", dikecualikan: true }), "Tidak dihitung");
+  });
+
+  it("antrean offline hanya dalam jendela tiga hari", () => {
+    assert.equal(masihBisaKirimOffline(0, hariTahanLogistik), true);
+    assert.equal(masihBisaKirimOffline(0, hariTahanLogistik + 1), false);
+    assert.equal(masihBisaKirimOffline(1, 0), false);
+  });
+
+  it("offline atau selisih lebih dari lima menit perlu diperiksa", () => {
+    const dalamRadius = { waktu:"Tepat",jarak:10,radius:100 };
+    assert.equal(statusCheckPoint({ ...dalamRadius,offline:true }), "Perlu dicek");
+    assert.equal(statusCheckPoint({ ...dalamRadius,selisihJamDetik:301 }), "Perlu dicek");
+    assert.equal(statusCheckPoint({ ...dalamRadius,selisihJamDetik:300 }), "Tepat");
+    assert.equal(statusCheckPoint({ ...dalamRadius,offline:true,keputusan:"Setujui" }), "Tepat");
+    assert.equal(statusCheckPoint({ ...dalamRadius,offline:true,dikecualikan:true }), "Tidak dihitung");
+  });
+});
+
+describe("P38 · pengambilan", () => {
+  const waktu = { tanggal: "2026-12-10", hariIni: "2026-12-10", sekarang: hariTahanLogistik };
+  it("menunggu sampai akhir tanggal ambil dan diterima otomatis setelah tiga hari konfirmasi", () => {
+    assert.equal(statusAkhirAmbil({ ...waktu, status: "Menunggu" }), "Menunggu");
+    assert.equal(statusAkhirAmbil({ ...waktu, status: "Menunggu", hariIni: "2026-12-11" }), "Tidak terambil");
+    assert.equal(statusAkhirAmbil({ ...waktu, status: "Menunggu konfirmasi", jamLapor: 1 }), "Menunggu konfirmasi");
+    assert.equal(statusAkhirAmbil({ ...waktu, status: "Menunggu konfirmasi", jamLapor: 0 }), "Dikecualikan");
+  });
+
+  it("koreksi mendahului pengecualian, dan pembatalan dipertahankan", () => {
+    assert.equal(statusAkhirAmbil({ ...waktu, status: "Terambil", ruteDikecualikan: true }), "Dikecualikan");
+    assert.equal(statusAkhirAmbil({ ...waktu, status: "Dibatalkan", ruteDikecualikan: true }), "Dibatalkan");
+    assert.equal(statusAkhirAmbil({ ...waktu, status: "Menunggu", ruteDikecualikan: true, koreksi: "Terambil" }), "Terambil");
+  });
+});
