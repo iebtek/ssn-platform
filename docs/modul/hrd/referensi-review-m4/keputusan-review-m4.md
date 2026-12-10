@@ -186,3 +186,11 @@ Jawaban ronde 12 (11 Des):
 73. A — HRD › Gaji › **Pengaturan gaji**, 2 tab: Tarif umum (tarif per jam, transport + uang makan per hari outlet/CK, lembur, tunjangan jabatan standar SPV/Wakil SPV, denda atribut) dan Per karyawan (satu tabel semua karyawan, filter Outlet/Jabatan, isi langsung Tunjangan jabatan khusus, Loyalitas, Setor tunai, Tarif khusus; kosong = ikut tarif umum; satu Simpan).
 74. A — "Sudah TF" → **Sudah dibayar** (pasangan Belum dibayar) di semua layar: Freelance, Transfer karyawan, Rekap gaji, Seblak Berkah.
 75. A — Mockup v11 menerapkan ronde 12 + hub diperbarui (stepper, tab garis bawah, kartu angka gradasi, judul Aksi selalu tampil, warna ungu).
+
+## Ronde 13: review v11 (Owner 11 Des, gambar `ronde13/r13-242` s.d. `r13-247`)
+Langsung diterapkan (perintah Owner):
+- Rincian rekap gaji per karyawan (`r13-243`) memakai format yang sama dengan payslip (identitas, Kehadiran, Transfer 1, Transfer 2).
+- Tombol Bagikan WA payslip dihapus dari HRD (`r13-244`); pindah ke Finance › Transfer karyawan.
+- Peringatan "Catatan wajib" di Tunjangan/Penyesuaian (`r13-245`) tidak boleh membuat baris memanjang: cukup bingkai merah + ikon, teks lengkap saat diketuk/diarahkan; jumlahnya tetap di bilah bawah ("1 perlu catatan").
+- Status Seblak Berkah per outlet (`r13-247`) berbentuk toggle on/off.
+Masih dibahas: arti lembur per menit (`r13-242`), periode dan riwayat Seblak Berkah (`r13-246`), pengaturan khusus CK, Pengaturan Wallet + kategori per supplier + edge case Wallet.
