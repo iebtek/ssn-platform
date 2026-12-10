@@ -9,9 +9,9 @@ Terakhir diperbarui: 10 Des 2026 (PM#1).
 |---|---|---|---|
 | C#1 | Siaga. P41 digabung (`8c5d5191`); CI main #48512183330 + migrasi Staging #48512183412 hijau | - | - |
 | C#2 | Siaga. P40 digabung (`6ead1d90`, CI hijau #48500635267) | - | - |
-| C#3 | Siaga. P42 digabung (`0e1f32c1`, CI hijau #48533773670, peninjau ulang bersih); CI main #48539603760 + migrasi Staging #48539603781 berjalan | - | - |
+| C#3 | Siaga. P42 digabung (`0e1f32c1`), CI main #48539603760 hijau; migrasi DB Staging masuk (deploy Edge terpotong batas 7 mnt, P42 tidak mengubah fungsi; jalankan ulang macet, dibatalkan atas OK Owner) | - | - |
 
-P36, P37, P38, P39 sudah di `main`. Staging pulih setelah P41: **P37, P38, P42 menunggu uji Owner di Staging**. Mockup HRD v5 (M4–M5) menunggu review Owner + jawaban 23–26. Review mockup M4 v4 ronde 3–4 berjalan (`docs/modul/hrd/referensi-review-m4/keputusan-review-m4.md`); M4 dst menunggu aba-aba Owner.
+P36, P37, P38, P39 sudah di `main`. Staging pulih setelah P41: **P37, P38, P42 menunggu uji Owner di Staging**. Mockup HRD v6 (M4–M5) menunggu review Owner + jawaban 29–33 (transfer Finance ke Wallet). Review mockup M4 v4 ronde 3–4 berjalan (`docs/modul/hrd/referensi-review-m4/keputusan-review-m4.md`); M4 dst menunggu aba-aba Owner.
 
 Mockup Wallet, M0–M3 dan M4–M6 lokal untuk review visual Owner. 10 Des: bagian M3 direvisi lagi (Setujui/Tolak di tabel dan massal, kartu ringkasan berisi tabel, nominal tunjangan, Simpan draf, Diantar ke + Alamat lain); aturan memilih Switch/Toggle/Select masuk design hub; draf `docs/modul/hrd/PRD-M3.md`. Revisi kedua 10 Des: tabel HP di kartu ringkasan ikut digeser, kartu bisa dibuka-tutup, centang massal hanya baris yang bisa diputuskan, tombol cukup Simpan, jam mulai dari Simpan draf pertama; pengiriman di luar jadwal masuk Perlu dicek (Owner: dihitung bila disetujui); tiga Sheet disalin ke `data-sumber/` (tidak ikut git). Belum ada izin implementasi.
 - **P35 + BUG-17** digabung ke `main` (`3807369d`, 10 Des 05:05, mode malam), CI main #48416535199 + migrasi Staging hijau. **Menunggu uji Owner di Staging.** Catatan malam lengkap: `../alat-pm/catatan-malam.md`.
@@ -40,6 +40,7 @@ Mockup Wallet, M0–M3 dan M4–M6 lokal untuk review visual Owner. 10 Des: bagi
 | DEV-P11e | Riwayat Harga Jual tidak tampil | backlog (audit) |
 | CI | WebKit-360 goyah saat laptop berat | pantau; mesin tambahan di backlog |
 | CI | `CI_LIMPAH=off` sejak 10 Des (Owner 1 A): menit GitHub Desember 1.515/1.500. Semua CI di 2 laptop | nyalakan lagi awal Januari |
+| CI | batas 7 mnt job migrasi Staging terlewati sekali (pnpm install 4 mnt) | bila terulang: tugas teknis naikkan batas |
 | Bersih-bersih | Worktree/cabang lama gabungan P10/P11 | belum |
 
 ## Urutan besar (Owner 4 Des)

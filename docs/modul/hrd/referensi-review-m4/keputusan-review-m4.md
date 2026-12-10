@@ -71,3 +71,21 @@ Berikutnya: grill Analisa kebutuhan tim (baris Butuh dari omzet harian bulan seb
 19. A — Terjadwal = semua orang di jadwal outlet (SPV, Wakil, Kasir, Staff); freelance tidak dihitung, dipakai menutup kekurangan.
 20. A — Layar Jadwal: baris Butuh per hari di bawah Terjadwal (merah kurang, kuning lebih) + kartu ringkasan per outlet (rata-rata omzet Sen–Min, kebutuhan, orang ideal vs aktif, mis. "Kurang 1 orang").
 21. A — Tanggal merah: kebutuhan dari omzet × 1,3; tambahan orang lewat pengajuan Lembur, pola jadwal tidak diubah.
+
+## Ronde 6: review mockup v5 (gambar `owner-193.png` … `owner-196.png`)
+23. A — Rekap gaji dibuka dari Periode gaji; Seblak Berkah masuk grup Finance.
+24. A — Isi satu outlet sekaligus tidak menimpa angka terisi kecuali dicentang "Timpa".
+25. A — Tanggal merah maks 10 per bulan.
+26. A — "Foto ditolak" punya tombol Banding.
+Permintaan Owner:
+- Periode gaji (`owner-193`): UI dibuat lebih menarik dan rapi.
+- Input bulanan (`owner-194`): tambah kolom Outlet.
+- Payslip (`owner-195`): Owner mempertanyakan tombol "Buat semua payslip" → usul PM: dibuang (PDF dibuat saat slip dibuka/dikirim).
+- **Transparansi** harus punya menu (acuan tab `Transparansi` di sheet; tidak ada tab bernama "Transparansi Jadwal"). Akses semua tim: HRD, Manager, Owner di menu HRD; workspace Team Outlet juga bisa, **hanya data outletnya sendiri**.
+- Tutup periode (`owner-196`): tanggalnya **tidak tetap tgl 16**; bisa lebih cepat atau lebih lama, tgl 16 hanya anjuran. Ini mengoreksi 7 A ("periode baru otomatis tgl 16").
+27. A — Periode boleh ditutup walau masih ada transfer belum dibayar, setelah peringatan berisi daftar orangnya; mereka tetap tercatat belum dibayar dan masih bisa ditandai Sudah TF.
+28. B — Team Outlet juga melihat jadwal Masuk/Libur outletnya sendiri (hanya baca); HRD tidak perlu mengirim PDF jadwal.
+
+## Ronde 7: transfer Finance terekap ke Wallet (grill, 10 Des)
+Owner: transfer gaji outlet, Seblak Berkah, dan freelance oleh Finance otomatis terekap ke Wallet, sama seperti Kompensasi.
+Fakta: Kompensasi saat Sudah TF → pengeluaran di akun Wallet outlet penerima (5 akun, Pengaturan Wallet), kategori Beban Karyawan, antre + coba lagi bila gagal (`20261210002500_hrd_wallet_kompensasi.sql`, PRD-M2). Wallet punya subkategori Gaji Karyawan, Bonus karyawan, Tunjangan Makan (`finance/referensi-kompensasi/kategori-beban-karyawan.png`). App lama: freelance Rp5.500/jam, HRD Setujui lalu Finance "Sudah TF" per baris; Seblak Berkah 2 voucher × Rp20.000/bulan, TF Jumat ke-2 dan ke-4 ke e-wallet, di luar gaji (`SN-Sistem/src/attendance/Freelance.js`, `src/payroll/Seblak Berkah.js`).
