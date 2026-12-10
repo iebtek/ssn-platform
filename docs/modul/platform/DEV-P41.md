@@ -18,4 +18,6 @@ P41 menyusul `main` setelah P38 digabung pada `4471bda4`. Migrasi P38 kini berno
 
 WebKit 360 lokal mengulang tes WhatsApp lima kali dengan satu worker. Semua asersi lulus, tetapi suite keluar merah karena satu galat `route.fetch: Request context disposed` pada baris yang sama. Build lokal memakai Webpack karena Turbopack gagal membuka port internal di lingkungan uji. Supabase jalur 1 dihentikan.
 
-Perbaikan yang diajukan adalah menunggu semua handler selesai setelah melepas modul yang ditahan dan sebelum menutup konteks. Perubahan pada `tests/` memerlukan perluasan lingkup P41.
+Setelah PM mengizinkan perubahan di tes BUG-1, P41 mengambil hanya `tests/bug-1-kirim-wa.spec.ts` dari commit P40 `753e5487`. Tes melepas modul yang ditahan, menunggu semua handler lewat `unrouteAll({ behavior: "wait" })`, lalu menutup konteks. Semua asersi tetap.
+
+Pada build Webpack yang sama, lima pengulangan WebKit 360 dengan satu worker lulus dalam 53,1 detik tanpa galat penutupan. Supabase jalur 1 dihentikan. Hasil suite CI penuh masih menunggu pemantau.
