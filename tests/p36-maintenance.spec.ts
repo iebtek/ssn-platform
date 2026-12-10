@@ -73,7 +73,18 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
     await pelapor.getByLabel("Deskripsi").fill("Api kecil dan regulator perlu diperiksa.");
     await pelapor.getByLabel("Tambah foto").setInputFiles(foto);
     await gambar(pelapor, "lapor");
-    await pelapor.getByRole("button", { name: "Simpan", exact: true }).click();
+    const simpanLaporan = pelapor.getByRole("button", { name: "Simpan", exact: true });
+    // Tunggu daftar awal siap agar respons yang ditangkap berasal dari penyegaran setelah simpan.
+    await simpanLaporan.click({ trial: true });
+    const [daftarLaporanRespons] = await Promise.all([
+      pelapor.waitForResponse("**/rest/v1/rpc/hrd_daftar_maintenance"),
+      pelapor.waitForResponse("**/rest/v1/rpc/hrd_lapor_kerusakan").then((respons) => {
+        expect(respons.ok(), "Laporan berhasil disimpan lewat RPC").toBe(true);
+      }),
+      simpanLaporan.click(),
+    ]);
+    expect(daftarLaporanRespons.ok(), "Daftar dimuat ulang setelah simpan").toBe(true);
+    await expect(pelapor.getByText("Laporan kerusakan tersimpan.", { exact: true })).toBeVisible();
     const row = pelapor.getByRole("table", { name: "Laporan outlet ini" }).getByRole("row").filter({ hasText: aset });
     await expect(row).toContainText("Perlu validasi");
     const nomor = (await row.getByRole("cell").first().innerText()).trim();
