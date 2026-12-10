@@ -63,6 +63,7 @@ for (const selisih of [4, 50]) {
       expect(await penolakan.json()).toEqual({ penolakan: pesanDitolak });
       const awal = penolakan.request().postDataJSON().data;
       expect(awal).toMatchObject({ offline: false, jam_hp: jamHP, alasan_lokasi: "", rekam_penolakan: true });
+      expect(awal).not.toHaveProperty("jam_hp_kirim_ulang");
       await expect(page.getByText(pesanDitolak, { exact: true })).toBeVisible();
       await page.reload();
       await expect(page.getByText(pesanDitolak, { exact: true })).toBeVisible();
@@ -73,8 +74,9 @@ for (const selisih of [4, 50]) {
 
       // Kontrak pengiriman diuji di sini. Penilaian waktu dengan RPC nyata diuji di pgTAP.
       await page.route("**/rpc/hrd_catat_checkpoint", (route) => route.fulfill({ json: { id: awal.id, status } }));
-      // Jam HP ketika mengirim ulang juga diubah. Antrean harus memakai cap saat dibuat.
-      await page.clock.setFixedTime(new Date(Date.parse(jamHP) - 60_000));
+      // RPC menerima kedua jam. Hanya server menentukan mana yang dipakai.
+      const jamUlang = new Date(Date.parse(jamHP) - 60_000);
+      await page.clock.setFixedTime(jamUlang);
       await page.getByRole("button", { name: "Ubah keterangan", exact: true }).click();
       const edit = page.getByRole("dialog", { name: "Ubah keterangan CheckPoint", exact: true });
       await edit.getByLabel("Alasan lokasi", { exact: true }).fill("Lokasi sudah diperiksa.");
@@ -85,6 +87,7 @@ for (const selisih of [4, 50]) {
       const dikirim = kirim.request().postDataJSON().data;
       expect(dikirim).toMatchObject({
         id: awal.id, offline: false, jam_hp: jamHP, alasan_lokasi: "Lokasi sudah diperiksa.", rekam_penolakan: true,
+        jam_hp_kirim_ulang: jamUlang.toISOString(),
       });
       expect(dikirim).not.toHaveProperty("jam_server");
       expect(dikirim).not.toHaveProperty("jam_percobaan_pertama");
@@ -153,6 +156,7 @@ test("P42 · item IndexedDB lama tanpa penanda tetap dikirim sebagai Offline", a
     const dikirim = respons.request().postDataJSON().data;
     expect(dikirim).toMatchObject({ id, offline: true, jam_hp: expect.any(String) });
     expect(dikirim).not.toHaveProperty("rekam_penolakan");
+    expect(dikirim).not.toHaveProperty("jam_hp_kirim_ulang");
     await expect(page.getByText("1 CheckPoint terkirim.", { exact: true })).toBeVisible();
   } finally { await page.context().close(); }
 });

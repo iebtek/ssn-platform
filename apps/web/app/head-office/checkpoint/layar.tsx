@@ -100,13 +100,14 @@ export default function LayarCheckPoint() {
     }
   },[]);
 
-  const kirim = useCallback(async (milik: string, catatan: CatatanAntrean) => {
+  const kirim = useCallback(async (milik: string, catatan: CatatanAntrean, ulang = false) => {
     await unggahBuktiLogistik(milik,catatan.id,catatan.foto);
     const { foto: _foto, waktuHP, offline = true, galatAturan: _galat, ...isian } = catatan;
     void _foto; void _galat;
     try {
       const hasil = await rpcLogistik<{ penolakan?: string }>("hrd_catat_checkpoint", {
         ...isian, offline, jam_hp:new Date(waktuHP).toISOString(), rekam_penolakan:offline ? undefined : true,
+        jam_hp_kirim_ulang:ulang && !offline ? new Date().toISOString() : undefined,
       });
       if (hasil.penolakan) throw new Error(hasil.penolakan,{ cause:{ code:"P0001" } });
     } catch (e) {
@@ -137,7 +138,7 @@ export default function LayarCheckPoint() {
           // Jaga salinan jika halaman ditutup sebelum percobaan ulang mendapat jawaban.
           if (item.offline === false) await simpanAntrean(milik,{...item,offline:true});
           if (!navigator.onLine) break;
-          if (await kirim(milik,item)) terkirim++;
+          if (await kirim(milik,item,true)) terkirim++;
         }
         catch (e) { setGalat(pesanLogistik(e)); }
       }

@@ -37,8 +37,10 @@ declare
   outlet_baru text := data->>'outlet_id';
   sekarang timestamptz := statement_timestamp();
   jam_hp timestamptz := (data->>'jam_hp')::timestamptz;
+  jam_hp_awal timestamptz := jam_hp;
   offline boolean := coalesce((data->>'offline')::boolean,jam_hp is not null);
   rekam_penolakan boolean := not offline and coalesce(data->>'rekam_penolakan','')='true';
+  ulang_online boolean := rekam_penolakan and nullif(data->>'jam_hp_kirim_ulang','') is not null;
   perlu_perkiraan boolean;
   bukti jsonb;
   pertama hrd.checkpoint_penolakan;
@@ -77,19 +79,25 @@ begin
     select * into pertama from hrd.checkpoint_penolakan p where p.id=id_baru
       and p.pelaku=auth.uid() and p.bukti=catat.bukti;
     if found then
-      jam_hp:=pertama.jam_hp;
+      jam_hp_awal:=pertama.jam_hp;
       if sekarang between pertama.jam and pertama.jam+interval '5 minutes' then
         jam_server:=pertama.jam;
+        jam_hp:=jam_hp_awal;
       end if;
     end if;
   end if;
-  if (offline and jam_hp is null) or (jam_hp is not null and (not isfinite(jam_hp) or
-    jam_hp<sekarang-interval '72 hours' or jam_hp>sekarang+interval '72 hours')) then
+  if ulang_online and jam_server=sekarang then
+    jam_hp:=(data->>'jam_hp_kirim_ulang')::timestamptz;
+  end if;
+  if (offline and jam_hp is null) or exists (
+    select from unnest(array[jam_hp_awal,jam_hp]) hp(jam)
+    where not isfinite(jam) or jam not between sekarang-interval '72 hours' and sekarang+interval '72 hours'
+  ) then
     raise exception 'Catatan offline melewati batas 3 hari atau jam HP tidak sesuai.';
   end if;
   -- Jam perangkat di masa depan tetap dicatat tanpa mengambil slot rute hari berikutnya.
   perlu_perkiraan:=offline or abs(extract(epoch from sekarang-jam_hp))>300;
-  waktu:=case when pertama.id is not null then jam_server
+  waktu:=case when pertama.id is not null or ulang_online then jam_server
     when perlu_perkiraan then least(jam_hp,sekarang) else sekarang end;
   tanggal:=(waktu at time zone 'Asia/Jakarta')::date;
   pukul:=date_trunc('minute',waktu at time zone 'Asia/Jakarta')::time;

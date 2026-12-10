@@ -188,11 +188,14 @@ select ok((c->>'waktu')::timestamptz=w.jam and (c->>'jam_server')::timestamptz=w
   'P42: tiga menit ditambatkan ke jam server pertama, sekalipun jam HP dan jam percobaan dipalsukan')
 from p42_waktu w cross join lateral hrd_catat_checkpoint(pg_temp.coba_checkpoint(15,'01',
   jsonb_build_object('alasan_lokasi','Sudah diperiksa.','jam_hp',w.jam-interval '1 hour',
+    'jam_hp_kirim_ulang',w.jam-interval '1 hour',
     'jam_percobaan_pertama',w.jam-interval '2 hours'))) c
 where w.id=md5('p38-cp-15')::uuid;
 select ok((c->>'waktu')::timestamptz=statement_timestamp() and (c->>'jam_server')::timestamptz<>w.jam
-  and c->>'offline'='false','P42: kirim ulang setelah enam menit memakai jam penerimaan terbaru')
-from p42_waktu w cross join lateral hrd_catat_checkpoint(pg_temp.coba_checkpoint(16,'02','{"alasan_lokasi":"Sudah diperiksa."}')) c
+  and (c->>'jam_hp')::timestamptz=statement_timestamp() and (c->>'selisih_jam_detik')::int=0
+  and c->>'offline'='false','P42: setelah enam menit memakai jam penerimaan dan jam HP terbaru')
+from p42_waktu w cross join lateral hrd_catat_checkpoint(pg_temp.coba_checkpoint(16,'02',
+  jsonb_build_object('alasan_lokasi','Sudah diperiksa.','jam_hp',w.jam_hp,'jam_hp_kirim_ulang',statement_timestamp()))) c
 where w.id=md5('p38-cp-16')::uuid;
 select ok(c->>'offline'='true' and c->>'waktu'=c->>'jam_hp' and c->>'status'='Perlu dicek',
   'P42: kirim ulang offline tetap memakai jam HP sebagai perkiraan')
