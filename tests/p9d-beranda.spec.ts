@@ -1,3 +1,4 @@
+import { buktiP45 } from "./p45-bukti";
 import { dataFotoNotaUji } from "./p14b-nota-fixture";
 import AxeBuilder from "@axe-core/playwright";
 import { randomUUID } from "node:crypto";
@@ -203,7 +204,7 @@ for (const tema of ["light", "dark"]) {
       expect(new Set(tinggi).size).toBe(1);
     }
     const grafik = page.locator("[data-grafik-penjualan]");
-    await expect(grafik.getByRole("radio", { name: "30 hari" })).toHaveAttribute("aria-checked", "true");
+    await expect(grafik.getByRole("tab", { name: "30 hari" })).toHaveAttribute("aria-selected", "true");
     if (process.env.P9D_GAMBAR && info.project.name.startsWith("chromium")) {
       // Halaman bergulir di dalam kerangka aplikasi. Tambah tinggi viewport sementara untuk bukti seluruh Beranda.
       const viewport = page.viewportSize()!;
@@ -216,9 +217,11 @@ for (const tema of ["light", "dark"]) {
       grafik.getByText(judul, { exact: true }).locator("..").locator("[title]"));
     const nilaiPerRentang = [];
     for (const rentang of ["30 hari", "7 hari", "3 bulan"]) {
-      const pilihan = grafik.getByRole("radio", { name: rentang });
+      const pilihan = grafik.getByRole("tab", { name: rentang });
       await pilihan.click();
-      await expect(pilihan).toHaveAttribute("aria-checked", "true");
+      await expect(pilihan).toHaveAttribute("aria-selected", "true");
+      await expect(grafik.locator(".recharts-area")).toHaveCount(2);
+      if (tema === "light" && rentang === "3 bulan") await buktiP45(page, "beranda-grafik", pilihan);
       nilaiPerRentang.push(await Promise.all(angkaGrafik.map((angka) => angka.textContent())));
       const bawahNol = await grafik.locator(".recharts-area").evaluateAll((seri) => seri.map((g) => {
         const garis = g.querySelector<SVGPathElement>(".recharts-area-curve")!;
