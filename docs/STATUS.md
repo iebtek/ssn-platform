@@ -2,15 +2,16 @@
 
 > Berkas ini hanya **kondisi sekarang** (maks ±60 baris). Riwayat lengkap s.d. 9 Des ada di [arsip](status-arsip/STATUS-sd-2026-12-09.md). Aturan menulis: entri baru ganti yang lama di bagian yang sama; yang sudah selesai pindah ke arsip bulan berjalan (`status-arsip/2026-12.md`), bukan ditumpuk di atas.
 
-Terakhir diperbarui: 10 Des 2026 10:10 (PM#1).
+Terakhir diperbarui: 10 Des 2026 (PM#1).
 
 ## Sedang berjalan
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
-| C#1 | P39 Percepat uji browser CI (tugas teknis): selesai, peninjau kedua tanpa temuan penting, sedang merapikan 3 temuan kecil lalu CI. P36 sudah digabung (`847bce54`, OK Owner 10 Des 1 A), CI main #48462243966 berjalan | `codex/p39` | PM#1 |
-| C#2 | P37: menarik `main` (berisi P36), lalu CI ulang; gabung setelah hijau (OK Owner 1 A) | `codex/p37` | PM#1 |
-| C#3 | P38: menarik `main` (berisi P36), lalu CI ulang; gabung setelah hijau (OK Owner 1 A) | `codex/p38` | PM#1 |
+| C#1 | P41 Urutan migrasi P37 ke Staging (tugas teknis): CI #48504193660 berjalan; hijau → gabung, lalu migrasi Staging harus hijau | `codex/p41` | PM#1 |
+| C#2 | Siaga. P40 digabung (`6ead1d90`, CI hijau #48500635267) | - | - |
+| C#3 | P42 CheckPoint kirim ulang bukan Offline: temuan peninjau kedua diperbaiki, peninjau ulang tanpa temuan penting, CI #48506702803 antre; gabung perlu OK Owner | `codex/p42` | PM#1 |
 
+P36, P37, P38, P39 sudah di `main`. Staging tertahan: migrasi P37 bernomor lebih awal dari P36 (diperbaiki P41). Review mockup M4 v4 ronde 3–4 berjalan (`docs/modul/hrd/referensi-review-m4/keputusan-review-m4.md`); M4 dst menunggu aba-aba Owner.
 
 Mockup Wallet, M0–M3 dan M4–M6 lokal untuk review visual Owner. 10 Des: bagian M3 direvisi lagi (Setujui/Tolak di tabel dan massal, kartu ringkasan berisi tabel, nominal tunjangan, Simpan draf, Diantar ke + Alamat lain); aturan memilih Switch/Toggle/Select masuk design hub; draf `docs/modul/hrd/PRD-M3.md`. Revisi kedua 10 Des: tabel HP di kartu ringkasan ikut digeser, kartu bisa dibuka-tutup, centang massal hanya baris yang bisa diputuskan, tombol cukup Simpan, jam mulai dari Simpan draf pertama; pengiriman di luar jadwal masuk Perlu dicek (Owner: dihitung bila disetujui); tiga Sheet disalin ke `data-sumber/` (tidak ikut git). Belum ada izin implementasi.
 - **P35 + BUG-17** digabung ke `main` (`3807369d`, 10 Des 05:05, mode malam), CI main #48416535199 + migrasi Staging hijau. **Menunggu uji Owner di Staging.** Catatan malam lengkap: `../alat-pm/catatan-malam.md`.
@@ -21,7 +22,7 @@ Mockup Wallet, M0–M3 dan M4–M6 lokal untuk review visual Owner. 10 Des: bagi
 - Uji fisik printer XP-420B + bagikan PDF di HP asli.
 
 ## Ditahan / ditunda
-- **M2 + M3**: ACC Owner 10 Des. P36, P37, P38 menunggu CI hijau lalu gabung (perlu OK Owner di luar mode malam). Keputusan bisnis terkumpul di `../alat-pm/catatan-malam.md`. Tugas teknis prioritas: percepat uji browser CI (±45 mnt, kena batas global).
+- **M2 + M3**: digabung 10 Des; uji Owner di Staging menunggu P41 (migrasi). Keputusan bisnis terkumpul di `../alat-pm/catatan-malam.md`.
 - **Wallet**: tes nyata kedua + persiapan Prod dikerjakan saat naik Prod (backlog).
 - **Rilis v1.0 Prod**: terkunci `PROD_AKTIF=false` sampai v1.2 dicek; buka kunci sebelum impor data; sisa langkah di arsip baris "Rilis v1.0".
 - **P21j** runner VPS: blocked, mesin tambahan menunggu (backlog).
