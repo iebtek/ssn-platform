@@ -124,3 +124,12 @@ Permintaan baru Owner (10 Des): payslip yang sudah final bisa dicek tim lewat me
 - Absen pulang (`owner-198`): juga dua kolom dan diringkas supaya tidak memanjang ke bawah.
 - Riwayat absen (`owner-199`): ikon Banding diganti (ikon pesawat kertas terbaca seperti "kirim pesan").
 - Jadwal (`owner-201`): Owner bingung cara pindah outlet (chip filter "Outlet" kurang jelas) → PM: ganti jadi tab outlet di atas tabel.
+42. A — Radius 100 m semua outlet dan CK. 43. A — Titik asli dipasang lewat migrasi (P43, C#1).
+
+## Ronde 9 (10 Des)
+- Owner bertanya ID karyawan dari mana. Fakta: ID = nomor outlet + "-" + nomor urut (mis. `3-12`), dibuat saat HRD menyetujui pendaftaran (`20261205000900_hrd_validasi_dan_hubungkan.sql:824`), format sama dengan sheet; NIK KTP disimpan terpisah sebagai data rahasia dan dicek tidak ganda.
+- Rekap absen (`owner-202`): "Perlu dicek" harus punya aksi untuk memvalidasi; absen yang masuk Perlu dicek **belum terhitung** sampai divalidasi.
+44. A — Baris "Perlu dicek" (kuning, belum terhitung) di rincian per hari punya **Sah** (jadi terhitung) dan **Tolak** (alasan wajib, tidak dihitung, crew masih bisa Banding); tab Perlu dicek bisa centang massal Sah/Tolak; riwayat siapa dan kapan.
+45. A — Isi Perlu dicek: Di luar jadwal (masuk hari libur, bukan lembur disetujui), lokasi luar radius / GPS gagal, jam tidak wajar (masuk ≥ 20.00 atau kerja > 12 jam). Alpa dan Masuk/Pulang kosong tidak masuk (ubah lewat Banding crew).
+46. A — Foto belum diperiksa tetap terhitung sampai ditolak di Periksa foto.
+47. A — Belum dicek saat periode ditutup = tetap tidak dihitung; di Transparansi bertanda "?"; Tutup periode menampilkan peringatan jumlahnya, tetap bisa ditutup.
