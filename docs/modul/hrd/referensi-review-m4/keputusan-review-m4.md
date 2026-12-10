@@ -140,3 +140,7 @@ Permintaan baru Owner (10 Des): payslip yang sudah final bisa dicek tim lewat me
 49. A — Batas banding otomatis **tgl 2 bulan berikutnya jam 23.59** (banding November s/d 2 Des 23.59), tanpa pengaturan HRD; HRD verifikasi tgl 3–4 sebelum TF 1 tgl 5.
 50. A — Lewat tgl 2, tombol Banding bulan itu tertutup (mengganti aturan P37 "tetap diterima, ditandai Terlambat").
 51. A — Baris yang ditolak HRD (Perlu dicek atau foto) setelah tgl 2 tetap bisa dibanding sampai periode ditutup; disetujui = koreksi masuk TF 2.
+52. A — Pelanggaran atribut dicatat HRD di **Periksa foto** (centang atribut yang tidak dipakai: Topi, Apron, Sarung tangan, Sepatu); hasilnya masuk Riwayat absen crew.
+53. A — Kartu ringkasan Riwayat absen hanya hitungan (hari, kali, menit, jam), tanpa nominal rupiah; denda hanya di Payslip saya.
+54. A — Aturan batas banding tgl 2 (49–51) ditampung sebagai kartu revisi P37 (`BUG-18`), dikerjakan bersama temuan uji P37.
+55. A — Mockup v9 menerapkan 48–53.
