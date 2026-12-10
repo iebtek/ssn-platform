@@ -89,3 +89,11 @@ Permintaan Owner:
 ## Ronde 7: transfer Finance terekap ke Wallet (grill, 10 Des)
 Owner: transfer gaji outlet, Seblak Berkah, dan freelance oleh Finance otomatis terekap ke Wallet, sama seperti Kompensasi.
 Fakta: Kompensasi saat Sudah TF → pengeluaran di akun Wallet outlet penerima (5 akun, Pengaturan Wallet), kategori Beban Karyawan, antre + coba lagi bila gagal (`20261210002500_hrd_wallet_kompensasi.sql`, PRD-M2). Wallet punya subkategori Gaji Karyawan, Bonus karyawan, Tunjangan Makan (`finance/referensi-kompensasi/kategori-beban-karyawan.png`). App lama: freelance Rp5.500/jam, HRD Setujui lalu Finance "Sudah TF" per baris; Seblak Berkah 2 voucher × Rp20.000/bulan, TF Jumat ke-2 dan ke-4 ke e-wallet, di luar gaji (`SN-Sistem/src/attendance/Freelance.js`, `src/payroll/Seblak Berkah.js`).
+
+Pertanyaan menunggu jawaban Owner (A = rekomendasi):
+29. Akun Wallet — A: akun outlet penerima (5 akun Kompensasi + 1 akun CK di Pengaturan Wallet). B: Finance pilih akun sumber tiap transfer.
+30. Isi catatan — A: satu catatan per outlet tiap Tandai Sudah TF. B: satu per orang.
+31. Subkategori — A: gaji + freelance = Gaji Karyawan, Seblak Berkah = Bonus karyawan, Kompensasi tetap Beban Karyawan, diberi label jenis. B: semua Beban Karyawan.
+32. Tempat — A: satu menu Finance › Transfer karyawan (tab Gaji, Freelance, Seblak Berkah, Kompensasi): centang → Tandai Sudah TF → bukti. B: menu terpisah.
+33. Bukti — A: wajib, 1+ berkas per penandaan. B: tidak wajib.
+Setelah dijawab: tambahkan layar transfer freelance dan Seblak Berkah ke mockup.
