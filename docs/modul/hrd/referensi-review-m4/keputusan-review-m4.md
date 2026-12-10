@@ -247,3 +247,5 @@ Langsung diterapkan (perintah Owner): halaman dengan tab tabel → bilah filter 
 110. A — Tabel di dalam kartu ringkasan tidak dihitung aturan 101 (boleh di dalam kartu); Kebutuhan tim kembali ke kartu Analisa Jadwal.
 111. A — Tugas P45 (C#2): rapikan 13 layar aplikasi ke aturan ⋯, tab tabel (+ filter di atas tab), kotak geser, toggle; setelah mockup v14 OK.
 112. A — Pilihan mandiri v13 disetujui: toggle untuk semua on/off, Voucher 1/2 jadi filter, Simpan per tab di Pengaturan Wallet, baris rekening kosong tanpa aksi.
+
+113. Owner (11 Des) — Istilah tempat kerja karyawan selalu **Outlet** (termasuk 00-Central Kitchen dan Head Office); kata "unit" tidak dipakai di layar mana pun, termasuk judul kolom tab Akun transfer karyawan (mengubah 108). Berlaku juga untuk brief P44, P45, dan seterusnya.
