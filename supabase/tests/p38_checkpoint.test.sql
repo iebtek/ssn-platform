@@ -22,7 +22,7 @@ on conflict on constraint rute_param_pkey do update set outlet=excluded.outlet,b
 
 insert into storage.objects(bucket_id,name)
 select 'hrd-logistik',md5('p38-cp-logistik')::uuid::text||'/'||md5('p38-cp-'||i)::uuid::text||'.jpg'
-from unnest(array[1,2,3,4,5,6,8,9,10,11,12,13]) i;
+from unnest(array[1,2,3,4,5,6,8,9,10,11,12,13,14]) i;
 
 insert into hrd.rute_param
 values (extract(isodow from statement_timestamp() at time zone 'Asia/Jakarta'),
@@ -87,8 +87,13 @@ select ok(c->>'offline'='false' and c->>'waktu'=c->>'jam_server' and
     then 'Tepat' else 'Telat' end,
   'P42: jam penerimaan online menentukan Tepat/Telat, walau jam HP mundur empat menit')
 from hrd_catat_checkpoint(pg_temp.cp_online(12,'05','4 minutes')) c;
-select is(c->>'offline','false','P42: selisih enam menit perlu dicek tanpa tanda Offline')
-from hrd_catat_checkpoint(pg_temp.cp_online(10,'03','6 minutes')) c;
+reset role;
+-- Kosongkan slot yang sudah diperiksa agar RPC membuat catatan dengan UUID baru.
+delete from hrd.log_checkpoint where id=md5('p38-cp-10')::uuid;
+set local role authenticated;
+select ok(c->>'id'=md5('p38-cp-14')::uuid::text and c->>'offline'='false' and c->>'status'='Perlu dicek',
+  'P42: catatan online baru dengan selisih enam menit perlu dicek tanpa tanda Offline')
+from hrd_catat_checkpoint(pg_temp.cp_online(14,'03','6 minutes')) c;
 select throws_ok($$select hrd_putuskan_checkpoint(jsonb_build_object('keputusan','Setujui','ids',array[md5('p38-cp-3')::uuid]))$$,
   '42501','AKSES_DITOLAK','Logistik tidak memutuskan sendiri');
 select set_config('request.jwt.claim.sub',md5('p38-cp-manager')::uuid::text,true);
