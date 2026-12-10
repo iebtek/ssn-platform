@@ -233,8 +233,8 @@ jobs:
     if: ${{ !cancelled() && startsWith(github.ref, 'refs/heads/codex/') && vars.CI_RUNNER != 'github' && needs.pilih-runner.outputs.runner != 'github' }}
     name: WebKit (laptop)
     runs-on: [self-hosted, macOS, ARM64, ssn]
-    # Anggaran suite 36 menit, dengan ruang build, alamat kosong, dan cleanup.
-    timeout-minutes: 45
+    # Anggaran suite 36 menit, dengan 14 menit untuk setup, alamat kosong, dan cleanup.
+    timeout-minutes: 50
     env:
       NEXT_PUBLIC_APLIKASI_LAMA_URL: https://example.org/
       PW_CI_PART: webkit-laptop
