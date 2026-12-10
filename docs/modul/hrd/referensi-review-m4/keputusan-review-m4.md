@@ -183,4 +183,6 @@ Jawaban ronde 12 (11 Des):
 70. A — Pengaturan Seblak Berkah di Finance › Seblak Berkah mengikuti sheet (umum + per outlet per bulan, aturan layak, batal alpa oleh HRD).
 71. A — Outlet berstatus "Seblak berkah + bonus checkpoint" otomatis dapat Reward Checkpoint (dibagi per hari masuk); outlet lain 0.
 72. A — Kalimat WA payslip dari sheet (Parameter P_TemplateWA), tautan PDF diganti tautan aplikasi menu Payslip saya; dikirim lewat WA di HP pengirim.
-Terbuka: 12 (letak nilai gaji per orang).
+73. A — HRD › Gaji › **Pengaturan gaji**, 2 tab: Tarif umum (tarif per jam, transport + uang makan per hari outlet/CK, lembur, tunjangan jabatan standar SPV/Wakil SPV, denda atribut) dan Per karyawan (satu tabel semua karyawan, filter Outlet/Jabatan, isi langsung Tunjangan jabatan khusus, Loyalitas, Setor tunai, Tarif khusus; kosong = ikut tarif umum; satu Simpan).
+74. A — "Sudah TF" → **Sudah dibayar** (pasangan Belum dibayar) di semua layar: Freelance, Transfer karyawan, Rekap gaji, Seblak Berkah.
+75. A — Mockup v11 menerapkan ronde 12 + hub diperbarui (stepper, tab garis bawah, kartu angka gradasi, judul Aksi selalu tampil, warna ungu).
