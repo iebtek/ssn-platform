@@ -29,6 +29,12 @@ Butir 0 memakai `kolomStatusHP` pada pemanggil yang membutuhkan kolom Status di 
 - Tes P21f membatasi data pada pengumuman umum. Pemberitahuan pribadi ke Owner, Manager, dan Logistik dari tes Maintenance memiliki hitungan belum dibaca sendiri dan tetap diuji di P35/P36.
 - Tabel daftar yang memuat atau kosong dapat menerima fokus papan ketik walau belum memiliki aksi baris. Ini menutup keadaan `scrollable-region-focusable` yang muncul pada audit Data Karyawan di WebKit.
 
+## Tindak lanjut CI 48442593005
+
+- Acuan Produksi dan Acuan Packing merakit rincian bahan dari katalog bersama. Katalog menunggu seluruh halaman `ck_stok_saldo`, yang sebelumnya memanggil `boleh_lihat_harga()` untuk setiap saldo kandidat walaupun hanya mengirim 500 baris. Pada data uji ramai, detail Packing sudah terbuka sementara katalog masih dimuat dan tabel menulis “Belum ada bahan.”
+- Migrasi `20261210002300_ck_saldo_izin_sekali.sql` memakai pola BUG-13. PostgreSQL mengevaluasi izin harga dan akses CK sekali per kueri melalui `InitPlan`. Susunan kolom, penyamaran harga, batas akses, dan `security_barrier` tetap memakai kontrak lama. Tes Acuan memakai data nyata di database lokal dan mempertahankan asersi serta batas waktunya.
+- Tes Pembeli juga mereproduksi `Response has been disposed` tanpa batas total CI. Sesudah kembali dari detail, baris dari cache sudah terlihat sementara fixture pagination masih membaca respons pembaruan dari server. Tes kini menunggu handler yang masih aktif sebelum Playwright menutup halaman.
+
 ## Retensi
 
 - Foto memakai bucket privat `hrd-maintenance`, dikompres dengan pola Stok Terbuang. Setelah 60 hari dari waktu laporan, akses baca berhenti dan pekerja terjadwal menghapus objek melalui Storage API. Metadata laporan dan riwayat tetap tersimpan. Unggahan yang tidak dipakai dibersihkan setelah satu hari.

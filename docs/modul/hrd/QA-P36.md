@@ -57,3 +57,17 @@ Kamera HP fisik, pemasangan worker retensi pada lingkungan terpasang, login Goog
 - Spec P21f, P35, dan P36 lulus 37 skenario di tiga profil. Dua gestur tab baru WebKit headless dilewati seperti sebelumnya. Cek fokus tabel berjalan saat RPC ditahan dan sesudah hasil kosong diterima.
 - CI mencatat 167 skenario belum sempat berjalan ketika batas total 45 menit tercapai. Alur P11l/P11o untuk Owner, Manager, dan Inventory lulus di WebKit lokal. Audit akses Owner dan komposisi Acuan Packing lulus masing-masing 2/2 pada build perbaikan. Penyebab komposisi kosong di CI belum terkonfirmasi, sehingga cek P11c tetap dipertahankan.
 - Skenario dua permintaan CK yang masing-masing melewati 15 detik lulus di Chromium 1280 dalam 31,8 detik. Typecheck, lint, unit, dan build Webpack lulus. Dua peringatan lint lama pada `hrd-review.js` masih tercatat.
+
+## Uji ulang CI 48442593005
+
+CI mencapai batas total 45 menit dengan 54 skenario belum berjalan. Kegagalan akhir yang dilaporkan adalah komposisi Packing kosong di WebKit. Skenario akses Acuan Inventory masih menunggu baris bahan dan skenario Pembeli kehilangan respons saat run berakhir.
+
+Di jalur 1, 2.000 bahan dan saldo fiktif mereproduksi kegagalan Owner pada Komposisi setelah muat ulang. Skenario Inventory lulus tetapi memerlukan 28 detik. Pada 2.027 saldo yang sama sebagai Inventory, median tiga kali `EXPLAIN (ANALYZE, BUFFERS, TIMING OFF)` untuk 500 baris pertama turun dari 3.998,911 ms menjadi 6,500 ms. Rencana sesudah menunjukkan `InitPlan` untuk kedua izin.
+
+Tes SQL akses view lulus 52/52, termasuk baris saldo bagi peran CK, nol baris bagi peran lain, dan `NULL` untuk harga ketika hanya izin melihat harga dimatikan di dalam transaksi tes. Seluruh 2.223 asersi SQL dari 57 berkas lulus setelah migrasi dijalankan dari database kosong. Supabase jalur 1 sudah dimatikan.
+
+Seluruh spec P11c lulus 15/15 di Chromium 360, Chromium 1280, dan WebKit 360 dengan bahan tambahan yang sama. Di WebKit, skenario Owner lulus dalam 27,5 detik dan Inventory dalam 5,3 detik. Typecheck, lint, unit, dan build statis lulus.
+
+Pengulangan terarah Owner dan Inventory lulus 4/4 di WebKit 360. Galat `Response has been disposed` pada Pembeli juga muncul pada tes lokal sebelum perbaikan. Sesudah fixture menunggu permintaan yang sedang berjalan sebelum halaman ditutup, skenario lulus 5/5 di Chromium 1280 dengan asersi yang sama.
+
+Regresi P5, P11l, dan P11o lulus 6/6 di WebKit 360 dengan katalog besar. Total 30 skenario Playwright lulus setelah perbaikan terkait. Durasi suite CI penuh masih perlu dibuktikan.
