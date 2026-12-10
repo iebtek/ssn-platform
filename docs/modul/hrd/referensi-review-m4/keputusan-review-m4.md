@@ -253,3 +253,8 @@ Langsung diterapkan (perintah Owner): halaman dengan tab tabel → bilah filter 
 ### Ronde 16: review v14 (11 Des, `ronde16/r16-261..263`)
 114. Owner — Kartu angka di Riwayat absen (`r16-261`) diganti ke gaya kartu ringkasan seperti `r16-262`: ikon + judul, angka besar hitam + satuan, baris keterangan, gradasi merah. Berlaku untuk semua kartu angka sejenis (ikuti `docs/panduan/desain-kartu-ringkasan.md`).
 115. Owner — Rekap gaji (`r16-263`): "Status TF 1" dan "Status TF 2" digabung jadi **satu kolom Status**: Belum dibayar · Sudah TF 1 · Sudah TF 1 & TF 2 · Menunggu (dengan sebab, mis. Rekening kosong). Urutan kolom uang: **TF 1, TF 2, Total**. Untuk kolom gabungan ini label tersebut menggantikan "Sudah dibayar" (74).
+
+### Ronde 17: OK mockup v15 (11 Des)
+116. Owner — Mockup v15 **OK**. Mockup + design system hub di-commit; brief P44 (C#1) dan P45 (C#2) ditulis dan dijalankan. M4/M5 tetap menunggu aba-aba Owner.
+117. B — Teks petunjuk kotak cari di aplikasi dibiarkan dulu (tidak masuk P45).
+118. A — Di HP, tombol Banding di tabel Riwayat absen cukup ikon.

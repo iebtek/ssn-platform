@@ -26,7 +26,7 @@ th{background:var(--muted);color:var(--fg);text-align:left;font-weight:500;heigh
 td{padding:8px 6px;border-top:1px solid var(--border);white-space:nowrap;font-size:14px}tbody tr:hover td{background:color-mix(in srgb,var(--muted) 50%,transparent)}
 th:first-child,td:first-child{padding-left:16px}th:last-child,td:last-child{padding-right:16px}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;padding-right:24px}td.a,th.a{text-align:right}td.t{font-weight:600}
-.aksi{display:inline-flex;align-items:center;gap:6px;color:var(--primary);font-weight:500;font-size:13px;white-space:nowrap}
+.aksi{display:inline-flex;align-items:center;gap:6px;color:var(--fg);font-weight:500;font-size:13px;white-space:nowrap}
 .st{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;border-radius:99px;padding:2px 8px;white-space:nowrap}.st svg{width:12px;height:12px}
 .hijau{background:var(--okbg);color:var(--ok)}.kuning{background:var(--warnbg);color:var(--warn)}.biru{background:var(--birubg);color:var(--biru)}.merah{background:var(--merahbg);color:var(--merah)}.abu{background:var(--muted);color:var(--mfg)}
 .in{display:flex;align-items:center;gap:8px;height:36px;border:1px solid var(--border);border-radius:8px;padding:0 10px;color:var(--mfg);background:var(--card);font-size:13px}
@@ -45,3 +45,46 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;padding-right:24px}
 .pasang{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.pasang .kotak{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 details{border:1px solid var(--border);border-radius:10px;padding:10px 14px;background:var(--card)}summary{cursor:pointer;font-weight:600}
 details ul{margin:8px 0 0;padding-left:18px;color:var(--mfg)}details li{margin:2px 0}details small{color:var(--mfg)}
+/* ronde 12 HRD (Owner 11 Des): warna ke-6 ungu, stepper, tab garis bawah, kartu angka berwarna */
+:root{--ungu:#5B2E9E;--ungubg:#EEE8FB}.gelap{--ungu:#CDB8F5;--ungubg:#251A3F}
+.ungu{background:var(--ungubg);color:var(--ungu)}
+.stp{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}
+.stp>div{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding-right:16px;min-width:0}
+.stp>div::before{content:"";position:absolute;top:15px;left:40px;right:8px;height:2px;border-radius:2px;background:var(--border)}
+.stp>div.ok::before{background:var(--ok)}.stp>div:last-child::before{display:none}
+.stp .bl{position:relative;z-index:1;width:32px;height:32px;margin-bottom:6px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;background:var(--card);border:2px solid var(--border);color:var(--mfg)}
+.stp .ok .bl{background:var(--ok);border-color:var(--ok);color:#fff}
+.stp .on .bl{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--primary) 18%,transparent)}
+.stp small{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--mfg)}.stp .ok small{color:var(--ok)}.stp .on small{color:var(--primary)}
+.stp b{font-size:15px;font-weight:600}.stp>div:not(.ok):not(.on) b{color:var(--mfg)}
+.hp .stp{grid-template-columns:minmax(0,1fr)}
+.hp .stp>div{display:grid;grid-template-columns:32px minmax(0,1fr);column-gap:12px;row-gap:1px;padding:0 0 16px}.hp .stp>div:last-child{padding-bottom:0}
+.hp .stp>div::before{top:36px;bottom:4px;left:15px;right:auto;width:2px;height:auto}.hp .stp .bl{grid-row:1/span 3;margin:0}.hp .stp>div>:not(.bl){grid-column:2}
+.tabo{display:flex;gap:2px;border-bottom:1px solid var(--border);overflow-x:auto}
+.tabo span{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-bottom:2px solid transparent;font-weight:600;color:var(--mfg);white-space:nowrap}
+.tabo span.on{border-color:var(--primary);color:var(--fg)}.tabo b{border-radius:999px;padding:1px 8px;font-size:12px;background:var(--muted);color:var(--mfg)}.tabo .on b{background:var(--primary);color:#fff}
+.ka{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}.hp .ka{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ka>div{border:1px solid var(--border);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;gap:2px;box-shadow:0 1px 3px rgba(0,0,0,.06);--w:var(--mfg);background:linear-gradient(to top,color-mix(in srgb,var(--w) 7%,var(--card)),var(--card))}
+.ka>div span{font-size:12px;color:var(--w)}.ka>div b{font-size:18px;color:var(--w)}
+.ka .k-hijau{--w:var(--ok)}.ka .k-kuning{--w:var(--warn)}.ka .k-merah{--w:var(--merah)}.ka .k-biru{--w:var(--biru)}.ka .k-ungu{--w:var(--ungu)}.ka .k-total{--w:var(--primary)}
+.hp .ka .k-total{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center}
+
+/* v13 ronde 14: kotak geser (pilihan di formulir) dan popup Kirim ke WA */
+.seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--muted);border-radius:8px;padding:3px;gap:2px}
+.seg span{padding:6px 12px;border-radius:6px;font-weight:500;color:var(--mfg);text-align:center;white-space:nowrap}
+.seg span.on{background:var(--card);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.wa-dlg{display:flex;flex-direction:column;gap:8px;max-width:520px}
+.wa-dlg label{font-size:14px;font-weight:500}.wa-dlg label small{font-weight:400;color:var(--mfg);margin-left:6px}
+.wa-dlg .in{display:block;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--card);font-size:14px}.wa-dlg .in.area{min-height:64px;line-height:1.5}
+.btn.wa-kirim{background:var(--ok);border-color:var(--ok);color:#fff}
+.pasang>.kotak{min-width:0}.kotak .tabo{max-width:100%}
+.pasang .kotak.wa-dlg{align-items:stretch;grid-column:span 2}.wa-dlg .in{height:auto!important;width:auto}
+@media (max-width:640px){.pasang .kotak.wa-dlg{grid-column:auto}}
+/* ronde 16 HRD (Owner 11 Des, 114): kartu angka = gaya kartu ringkasan */
+.kangka{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;container-type:inline-size}
+.kangka>div{border:1px solid var(--border);border-radius:12px;padding:12px 16px;background:linear-gradient(to top,color-mix(in srgb,var(--primary) 7%,var(--card)),var(--card));box-shadow:0 1px 3px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:4px;min-width:0}
+.kangka .j{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mfg)}.kangka .j svg{width:14px;height:14px;color:var(--primary);fill:none;stroke:currentColor;stroke-width:2}
+.kangka b{font-size:24px;font-weight:600;line-height:1.1;white-space:nowrap}.kangka b span{font-size:13px;font-weight:500;color:var(--mfg)}
+.kangka em{font-style:normal;font-size:12px;color:var(--mfg)}.kangka>.lebar{grid-column:span 2}
+.hp .kangka{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hp .kangka>div{padding:10px 12px}.hp .kangka b{font-size:18px}
+@media (max-width:640px){.kangka{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kangka>div{padding:10px 12px}.kangka b{font-size:18px}}

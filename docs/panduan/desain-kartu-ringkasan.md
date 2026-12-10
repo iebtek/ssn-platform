@@ -30,7 +30,7 @@ Kartu angka Beranda CK dan ringkasan layar Log Produksi **tidak** termasuk.
 4. **Buka/tutup:** awalnya tertutup dan pilihan diingat. Tanpa rincian atau kosong: tanpa panah. Khusus progres onboarding Team Outlet, daftar langkah selalu terbuka tanpa panah dan kartu hilang setelah tugas karyawan tuntas.
 5. **Tabel:** putih (`bg-card`), judul kolom abu, tinggi baris 40 px, **kolom pertama tebal (semibold)**, tanpa pagination, bergulir bila panjang.
 6. **Status:** label bulat berwarna + ikon.
-7. **Aksi:** teks merah tanpa kotak; judul kolom Aksi disembunyikan (tetap terbaca pembaca layar). Tabel tanpa aksi tidak punya kolomnya.
+7. **Aksi:** teks merah tanpa kotak; judul kolom **Aksi** selalu tampil (Owner 11 Des). Tabel tanpa aksi tidak punya kolomnya.
 8. **Tanggal:** pendek, "30 Nov"; tahun hanya bila bukan tahun berjalan.
 9. **Catatan bawah:** ikon i, teks abu, tautan merah; hanya saat kartu dibuka.
 10. **Daftar kedua**: judul kecil berikon lalu tabel bergaya sama, tanpa kotak kuning.
