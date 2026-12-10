@@ -1,6 +1,7 @@
 export type CatatanAntrean = {
   id: string;
   waktuHP: number;
+  offline?: boolean; // Catatan dari versi lama belum menyimpan asal koneksi.
   foto: Blob;
   jenis: "Berangkat" | "Tiba";
   outlet_id: string;
