@@ -2,8 +2,11 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { db } from "@ssn/db";
+import { RotateCcw } from "lucide-react";
+import { Button } from "@ssn/ui/components/button";
 import { useAkses } from "../../masuk/sesi";
-import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
+import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
+import { GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { lokasiAbsen, type JenisAbsen } from "../../../../../packages/domain/src/hrd/absensi";
@@ -68,7 +71,10 @@ function LayarAbsen() {
 
   if (!data) return <section className={formHalaman}>
     <h1 className={judulHalaman}>Absen</h1>
-    {muat.galat ? <GalatMuat galat={muat.galat} coba={muat.muat} ulangGalatBiasa /> : <GarisMemuat />}
+    {muat.galat ? <>
+      <PesanInduk gagal>{muat.galat}</PesanInduk>
+      <BilahAksi label="Aksi absen" utama={<Button data-utama onClick={muat.muat}><RotateCcw aria-hidden />Coba lagi</Button>} />
+    </> : <GarisMemuat />}
   </section>;
 
   const untukTeman = subjek && subjek.id !== data.id;

@@ -3,6 +3,7 @@
 import { Camera, Megaphone, Radio, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@ssn/ui/components/button";
+import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { kartuIsian } from "../../central-kitchen/_bersama/kartu-catatan";
 import { gradasiKartuRingkas } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 import { formHalaman, judulHalaman, Status } from "../../central-kitchen/_bersama/tabel";
@@ -25,6 +26,7 @@ export function AbsenDepan({ data, online, antrean, waktu, sibuk, mulai, daftar,
   const tertahan = jenis === "pulang" && data.pengumuman > 0;
   const adaTertunda = antrean.some((a) => !a.ditolak);
   const jadwal = data.jam_kerja;
+  const jamSekarang = <p className="text-sm text-muted-foreground">{online ? "Jam server " : "Jam HP "}{jamTampil(waktu)}</p>;
   return <section className={formHalaman}>
     <header><h1 className={judulHalaman}>Absen</h1>
       <p className="text-sm text-muted-foreground">{formatTanggal(tanggal)} · {namaOutletAbsen(data)}</p>
@@ -45,7 +47,7 @@ export function AbsenDepan({ data, online, antrean, waktu, sibuk, mulai, daftar,
       <span>{labelAbsen(a.jenis)} gagal. {a.ditolak}</span>
       <Button variant="outline" size="sm" onClick={() => tutupDitolak(a.id)}>Tutup pemberitahuan</Button>
     </div>)}
-    <section className={kartuIsian + " " + gradasiKartuRingkas + " grid gap-4 rounded-xl md:grid-cols-2 md:items-center"}>
+    <section className={kartuIsian + " " + gradasiKartuRingkas + " rounded-xl"}>
       <div className="min-w-0 space-y-2">
         <h2 className="font-semibold">Jam kerja hari ini</h2>
         <p className="text-3xl font-bold tabular-nums">{jadwal ? jamJadwal(jadwal.jam_masuk) + " – " + jamJadwal(jadwal.jam_pulang) : "Belum diatur"}</p>
@@ -54,14 +56,15 @@ export function AbsenDepan({ data, online, antrean, waktu, sibuk, mulai, daftar,
           : sudahMasuk ? <Status nilai={"Masuk " + jamTampil(sudahMasuk)} varian="Berjalan" />
           : masukTertunda ? <Status nilai="Masuk tertunda" varian="Menunggu" />
           : <Status nilai="Belum absen" varian="Belum dicatat" />}
-        <p className="text-sm text-muted-foreground">{online ? "Jam server " : "Jam HP "}{jamTampil(waktu)}</p>
+        {!jenis && jamSekarang}
       </div>
-      {jenis && <Button size="lg" className="min-h-11 w-full" onClick={() => mulai(jenis)}
-        disabled={!jadwal || sibuk || tertahan}><Camera aria-hidden />{labelAbsen(jenis)}</Button>}
     </section>
     <div className="grid gap-2 sm:grid-cols-2">
       <Button variant="outline" className="min-h-11" disabled={!jadwal} onClick={daftar}><Users aria-hidden />Absenkan teman</Button>
       <Button variant="outline" className="min-h-11" disabled><UserPlus aria-hidden />Freelance · Segera hadir</Button>
     </div>
+    {jenis && <BilahAksi label="Aksi absen" ringkasan={jamSekarang}
+      utama={<Button data-utama size="lg" className="min-h-11" onClick={() => mulai(jenis)}
+        disabled={!jadwal || sibuk || tertahan}><Camera aria-hidden />{labelAbsen(jenis)}</Button>} />}
   </section>;
 }

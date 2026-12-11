@@ -51,3 +51,10 @@ Kamera dan GPS pada perangkat fisik Android/iPhone, mode pesawat HP sungguhan, l
 - Putaran `--last-failed` pada build yang sama lulus 25 dari 27 kasus, termasuk seluruh kasus yang terkena putus koneksi. Dua kegagalan tersisa adalah penjaga bilah lama di Chromium 360 dan 1280. Pengukuran langsung dari Ringkasan P46 lulus di tiga profil.
 - Tiga tes kondisi alamat Apps Script kosong lulus setelah build terpisah, satu di tiap profil. Dari semua percobaan, 1.431 kasus terbukti lulus, 125 dilewati sesuai kondisi tes, dan dua penjaga bilah lama masih gagal. Rincian putaran pertama dan ulang tetap dicatat terpisah.
 - Supabase lokal jalur 1 dimatikan setelah tes terakhir. Kamera, GPS, dan kehilangan sinyal pada HP fisik, serta CI dan Staging, belum diverifikasi pada revisi ini.
+
+## Perbaikan penjaga bilah layar depan
+
+- Akar masalah ada di layar P46. Tombol masuk/pulang berada di kartu. Saat data gagal dimuat, Coba lagi berada di isi halaman. Kedua kondisi kini memakai bilah aksi bersama di dasar layar.
+- Kasus `Bilah menempel · /outlet/absen/` lulus 3/3 di Chromium 360, Chromium 1280, dan WebKit 360. Ukuran dan ambang pengujian tetap sama. Cakupan WebKit diperluas untuk Absen.
+- Suite `p14z-bilah-penjaga.spec.ts` dan `p46-absen.spec.ts` lulus 96 kasus, dengan 30 kasus rute lain dilewati sesuai cakupan WebKit. P46 juga mengukur posisi bilah saat Coba lagi, Absen masuk, dan Absen pulang serta membuktikan alur pulih setelah kegagalan muat.
+- Typecheck, lint, tes paket, dan build Webpack lulus. Bukti visual `bilah-depan` dan `bilah-muat-ulang` masing-masing tersedia pada 360 dan 1280 px.

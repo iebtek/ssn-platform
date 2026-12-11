@@ -134,9 +134,19 @@ test("P46 · masuk, izin kamera, pengumuman wajib, pulang dan durasi", async ({ 
   try {
     const page = await context.newPage();
     await tiruanHP(page, { tolakKamera: true });
+    const rpcHari = "**/rpc/hrd_absen_hari";
+    await page.route(rpcHari, (route) => route.fulfill({ status: 503, json: { code: "PGRST000" } }));
     await page.goto(alamat);
+    await expect(page.getByRole("alert").filter({ hasText: "Data absen belum bisa dibuka." })).toBeVisible();
+    const bilah = page.getByRole("region", { name: "Aksi absen" });
+    await ukurBilah(bilah);
+    await bukti(page, info, "bilah-muat-ulang", true);
+    await page.unroute(rpcHari);
+    await bilah.getByRole("button", { name: "Coba lagi" }).click();
     const masuk = page.getByRole("button", { name: "Absen masuk", exact: true });
-    await expect(masuk).toBeEnabled();
+    await expect(bilah.getByRole("button", { name: "Absen masuk", exact: true })).toBeEnabled();
+    await ukurBilah(bilah);
+    await bukti(page, info, "bilah-depan", true);
     await expect(page.getByRole("button", { name: /Freelance/ })).toBeDisabled();
     await expect(page.getByText("Sinyal hilang.")).toHaveCount(0);
     await bukti(page, info, "absen");
@@ -159,7 +169,8 @@ test("P46 · masuk, izin kamera, pengumuman wajib, pulang dan durasi", async ({ 
     await page.getByRole("button", { name: "Kirim", exact: true }).click();
     await expect(page.getByRole("heading", { name: /^Tercatat / })).toBeVisible();
     await page.getByRole("link", { name: "Kembali ke Absen" }).click();
-    await expect(page.getByRole("button", { name: "Absen pulang", exact: true })).toBeEnabled();
+    await expect(bilah.getByRole("button", { name: "Absen pulang", exact: true })).toBeEnabled();
+    await ukurBilah(bilah);
     await bukti(page, info, "absen-pulang");
 
     const id = randomUUID();

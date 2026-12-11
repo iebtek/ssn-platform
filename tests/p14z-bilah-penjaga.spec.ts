@@ -37,6 +37,7 @@ const pintu: Record<string, string> = {
 const kode = "00000000-0000-4000-8000-000000000114";
 const tanggal = "2026-12-05T00:00:00+07:00";
 const checkpoint = "/head-office/checkpoint/";
+const absen = "/outlet/absen/";
 const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const utama = (page: Page) => page.locator("[data-bilah-aksi]").filter({ visible: true }).last();
 const rpc = (page: Page, nama: string, json: unknown) =>
@@ -155,7 +156,7 @@ test.use({ storageState: async ({}, pakai, info) => {
 } });
 for (const path of daftar) {
   test("Bilah menempel · " + path, async ({ page, browserName }) => {
-    test.skip(browserName !== "chromium" && path !== "/head-office/pembayaran-supplier/" && path !== checkpoint,
+    test.skip(browserName !== "chromium" && path !== "/head-office/pembayaran-supplier/" && path !== checkpoint && path !== absen,
       "Penjaga ukuran rute lain memakai Chromium 360 dan 1280.");
     if (path === checkpoint) {
       // Form Logistik langsung terbuka. Rute uji kosong dari catatan pekerja lain.
