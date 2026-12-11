@@ -1,6 +1,6 @@
 ---
-name: codex-sol-high
-description: Pembuat mockup HTML untuk PM SSN Platform memakai Codex gpt-6.2-sol effort high lewat magpie. Wajib mengikuti design system hub.
+name: mockup-design
+description: [Codex sol · high] Pembuat mockup HTML untuk PM SSN Platform memakai Codex gpt-6.2-sol effort high lewat magpie. Wajib mengikuti design system hub.
 model: codex/gpt-6.2-sol
 effort: high
 ---

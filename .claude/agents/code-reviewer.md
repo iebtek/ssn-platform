@@ -1,6 +1,6 @@
 ---
-name: sonnet-peninjau
-description: Peninjau kedua diff cabang agent Codex (apps/, supabase/) memakai Claude Sonnet 5.5 effort medium, berbeda dari model pembuat kode. Hanya membaca.
+name: code-reviewer
+description: [Sonnet 5.5 · medium] Peninjau kedua diff cabang agent Codex (apps/, supabase/) memakai Claude Sonnet 5.5 effort medium, berbeda dari model pembuat kode. Hanya membaca.
 model: sonnet
 effort: medium
 ---

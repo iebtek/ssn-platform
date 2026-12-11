@@ -1,6 +1,6 @@
 ---
-name: codex-sol
-description: Subagent umum PM (menulis brief draf, riset di repo, merangkum) memakai Codex gpt-6.2-sol lewat magpie. Hasilnya klaim yang wajib dicek PM.
+name: brief-writer
+description: [Codex sol · medium] Subagent umum PM (menulis brief draf, riset di repo, merangkum) memakai Codex gpt-6.2-sol lewat magpie. Hasilnya klaim yang wajib dicek PM.
 model: codex/gpt-6.2-sol
 effort: medium
 ---
