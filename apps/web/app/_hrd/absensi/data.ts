@@ -63,6 +63,7 @@ export async function kirimAbsen(akun: string, kiriman: KirimanAbsen): Promise<H
   return data as unknown as HasilAbsen;
 }
 
+export const tanggalWibAbsen = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" });
 export const jamWibAbsen = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
 });

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { antreAbsen, bacaAntreanAbsen, hapusAntreanAbsen } from "./antrean";
-import { GalatAbsen, kirimAbsen, type HasilAbsen, type KirimanAbsen } from "./data";
+import { GalatAbsen, kirimAbsen, tanggalWibAbsen, type HasilAbsen, type KirimanAbsen } from "./data";
 
 export function useAntreanAbsen(akun: string, pengumuman: number, selesai: (hasil: HasilAbsen) => void) {
   const [online, setOnline] = useState(true);
@@ -81,7 +81,10 @@ export function useAntreanAbsen(akun: string, pengumuman: number, selesai: (hasi
     try {
       // Salinan untuk kirim ulang memakai jam tombol ditekan, termasuk bila halaman tertutup sebelum ada respons.
       await antreAbsen(akun, { ...kiriman, offline: true });
-      if (!navigator.onLine) return "tertunda";
+      const menungguMasuk = kiriman.jenis === "pulang" && antrean.some((item) =>
+        item.jenis === "masuk" && item.subjek_id === kiriman.subjek_id && !item.ditolak &&
+        tanggalWibAbsen.format(item.waktuHP) === tanggalWibAbsen.format(kiriman.waktuHP));
+      if (!navigator.onLine || menungguMasuk) return "tertunda";
       try {
         const diterima = await kirimAbsen(akun, kiriman);
         await hapusAntreanAbsen(akun, kiriman.id);
@@ -101,7 +104,7 @@ export function useAntreanAbsen(akun: string, pengumuman: number, selesai: (hasi
       }
       mengirim.current = false;
       setSibuk(false);
-      if (kiriman.offline && navigator.onLine) setUlangi((versi) => versi + 1);
+      if (navigator.onLine && (kiriman.offline || antrean.some((item) => !item.ditolak))) setUlangi((versi) => versi + 1);
     }
   }
 

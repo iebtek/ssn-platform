@@ -9,7 +9,7 @@ import { formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel"
 import { lokasiAbsen, type JenisAbsen } from "../../../../../packages/domain/src/hrd/absensi";
 import { jarakMeterLogistik } from "../../../../../packages/domain/src/logistik";
 import { AbsenDepan } from "../../_hrd/absensi/depan";
-import { GalatAbsen, bacaHariAbsen, labelAbsen, type HasilAbsen, type PosisiAbsen } from "../../_hrd/absensi/data";
+import { GalatAbsen, bacaHariAbsen, labelAbsen, tanggalWibAbsen, type HasilAbsen, type PosisiAbsen } from "../../_hrd/absensi/data";
 import { bacaPosisiAbsen, IzinKameraAbsen, KameraAbsen } from "../../_hrd/absensi/kamera";
 import { AbsenTercatat, RingkasanAbsen, type IsianAbsen, type SubjekAbsen } from "../../_hrd/absensi/ringkasan";
 import { DaftarTemanAbsen, LangkahTeman } from "../../_hrd/absensi/teman";
@@ -21,7 +21,6 @@ const muatAbsen = async () => {
   const data = await bacaHariAbsen();
   return { ...data, selisih: Date.parse(data.sekarang) - Date.now() };
 };
-const tanggalWib = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" });
 
 function LayarAbsen() {
   const muat = useMuatDaftar(muatAbsen);
@@ -59,7 +58,7 @@ function LayarAbsen() {
     };
   }, []);
 
-  const tanggalServer = data && jamHp ? tanggalWib.format(new Date(jamHp + data.selisih)) : data?.tanggal;
+  const tanggalServer = data && jamHp ? tanggalWibAbsen.format(new Date(jamHp + data.selisih)) : data?.tanggal;
   useEffect(() => {
     if (!data?.tanggal || !tanggalServer || tanggalServer === data.tanggal || !antre.online) return;
     if (tanggalDiminta.current === tanggalServer) return;

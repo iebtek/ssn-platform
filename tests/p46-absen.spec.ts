@@ -207,7 +207,7 @@ test("P46 · offline, otomatis sinkron dan dua kiriman serentak tetap satu kejad
     await selfie(page, info);
     await page.getByRole("button", { name: "Kirim", exact: true }).click();
     await expect(page.getByText("Absen tertunda sampai server menerima kiriman.")).toBeVisible();
-    await expect(tombol).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Absen pulang", exact: true })).toBeEnabled();
     expect(sql(`select count(*) from hrd.absen_kejadian where subjek_id='${uji.crew}'`)).toBe("0");
 
     let selesai = false;
@@ -338,5 +338,36 @@ test("P46 · RPC putus saat online, kirim ulang memakai jam tombol ditekan", asy
     expect(waktu).toBeGreaterThanOrEqual(sebelumKirim);
     expect(waktu).toBeLessThanOrEqual(setelahTertunda);
     expect(diterima).toBeGreaterThan(waktu);
+  } finally { await context.close(); }
+});
+
+test("P46 · satu hari tanpa sinyal tetap bisa merekam masuk dan pulang", async ({ browser }, info) => {
+  const uji = await fixture();
+  const context = await browser.newContext({ ...opsiContext(info), storageState: uji.storageState });
+  try {
+    const page = await context.newPage();
+    await tiruanHP(page);
+    await page.goto(alamat);
+    const masuk = page.getByRole("button", { name: "Absen masuk", exact: true });
+    const pulang = page.getByRole("button", { name: "Absen pulang", exact: true });
+    const kirim = page.getByRole("button", { name: "Kirim", exact: true });
+    await expect(masuk).toBeEnabled();
+    await context.setOffline(true);
+    await masuk.click();
+    await selfie(page, info);
+    await kirim.click();
+    await expect(page.getByText("Masuk tertunda", { exact: true })).toBeVisible();
+    await expect(pulang).toBeEnabled();
+    await pulang.click();
+    await selfie(page, info);
+    await kirim.click();
+    await expect(page.getByText("Pulang tertunda", { exact: true })).toBeVisible();
+    await expect(masuk.or(pulang)).toHaveCount(0);
+    expect(sql(`select count(*) from hrd.absen_kejadian where subjek_id='${uji.crew}'`)).toBe("0");
+
+    await context.setOffline(false);
+    await expect(page.getByText(/Absen pulang · kerja/)).toBeVisible();
+    expect(sql(`select string_agg(jenis,',' order by waktu,diterima_pada) from hrd.absen_kejadian
+      where subjek_id='${uji.crew}' and offline and waktu_hp=waktu`)).toBe("masuk,pulang");
   } finally { await context.close(); }
 });
