@@ -374,6 +374,28 @@ def siapkan_tugas(args):
     return tunggu_resume(anak, args.agent)
 
 
+def lanjut_tugas(args):
+    if not args.pesan.strip():
+        raise RuntimeError("Isi pesan lanjutan dari PM.")
+    with kunci(ALAT / ".agents.lock"):
+        data = daftar()
+        a = cari(data, args.agent)
+        if (a.get("judul") == "Siaga" or not a.get("chat")
+                or not CABANG.fullmatch(a.get("cabang") or "") or not a.get("sesi") or not a.get("awal")):
+            raise RuntimeError(f"{args.agent} tidak memegang tugas dengan sesi yang tercatat.")
+        if berjalan(a, proses()):
+            raise RuntimeError(f"Sesi {a['cabang']} masih berjalan.")
+        kepala(a)
+        diteruskan = dict(a, mulai=time.time())
+        simpan_json(DAFTAR, [diteruskan if agen is a else agen for agen in data])
+        try:
+            anak = mulai_resume(diteruskan, args.pesan)
+        except (OSError, RuntimeError, ValueError, KeyboardInterrupt):
+            simpan_json(DAFTAR, data)
+            raise
+    return tunggu_resume(anak, args.agent)
+
+
 def lepas(args):
     with kunci(ALAT / ".agents.lock"):
         data = daftar()
@@ -892,6 +914,9 @@ def main():
     for kolom in ("kode", "brief", "judul", "chat"):
         p.add_argument(kolom)
     p.add_argument("--catatan")
+    p = sub.add_parser("lanjut-tugas")
+    p.add_argument("agent", type=nama_agen)
+    p.add_argument("pesan")
     sub.add_parser("tunggu-agent").add_argument("agent", nargs="+", type=nama_agen)
     sub.add_parser("tunggu-tugas").add_argument("agent", nargs="+", type=nama_agen)
     sub.add_parser("tunggu-ci").add_argument("run", nargs="+", type=int)
@@ -899,10 +924,10 @@ def main():
         sub.add_parser(perintah)
     args = parser.parse_args()
     try:
-        if args.perintah != "siapkan-tugas":
+        if args.perintah not in {"siapkan-tugas", "lanjut-tugas"}:
             PROGRES.mkdir(parents=True, exist_ok=True)
         aksi = {"ambil": ambil, "lepas": lepas, "siapkan-tugas": siapkan_tugas,
-                "tunggu-agent": tunggu_agent, "tunggu-ci": tunggu_ci,
+                "lanjut-tugas": lanjut_tugas, "tunggu-agent": tunggu_agent, "tunggu-ci": tunggu_ci,
                 "tunggu-tugas": tunggu_tugas, "ringkas": ringkas, "pasang": atur_launchd, "lepas-rutinitas": atur_launchd}
         return aksi[args.perintah](args)
     except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as galat:
