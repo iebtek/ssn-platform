@@ -21,6 +21,7 @@ PROGRES = Path("/tmp/ssn-pantau")
 LABEL = "id.sngroup.ssn-pantau"
 BASI = 2 * 60 * 60
 AGEN = {"1": "C#1", "2": "C#2", "3": "C#3"}
+ARGUMEN_MODEL_AGEN = ("-m", "gpt-6.2-sol", "-c", "model_reasoning_effort=high")
 CABANG = re.compile(r"codex/[a-z0-9][a-z0-9-]*")
 SHA = re.compile(r"[0-9a-f]{40}")
 LIMIT = re.compile(r"out of credits|usage limit|rate limit", re.I)
@@ -357,7 +358,7 @@ def penerusan(ci):
         try:
             with berkas_agen(a, "log-", "txt").open("w") as log:
                 anak = subprocess.Popen(
-                    ["codex", "exec", "resume", "-m", "gpt-6.2-sol", "-c", "model_reasoning_effort=medium",
+                    ["codex", "exec", "resume", *ARGUMEN_MODEL_AGEN,
                      "-o", str(laporan), a["sesi"], prompt],
                     cwd=worktree(a), stdout=log, stderr=subprocess.STDOUT,
                     stdin=subprocess.DEVNULL, start_new_session=True,
