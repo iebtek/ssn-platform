@@ -29,6 +29,10 @@
 
 Klon uji transaksi menolak pemasangan `pg_cron`. Migrasi penjadwal sekarang mendaftarkan dua tugas hanya di `postgres`. `node scripts/ck/uji-bersamaan.mjs supabase_db_ssn-ck-jalur-2` lulus dengan status keluar 0, termasuk transaksi Faktur bersamaan dan antrean Wallet tiruan. Kedua jadwal dibuat ulang di dalam transaksi lokal yang kemudian dibatalkan. Seluruh 37 cek SQL P50 dan pemeriksaan repo lulus sesudah perbaikan.
 
+## Perbaikan CI 48839172651
+
+Penjaga bilah aksi membuka Pengaturan jadwal melalui **Ubah Telat ringan** dan mengukur bilah setelah Batal serta Simpan muncul. Sebelumnya jalur bawaan mencari tombol Buat dokumen di halaman itu. Chromium 360 dan 1280 lulus 10 tes gabungan penjaga bilah P50 dan alur P50. WebKit 360 lulus 10 tes gabungan P50, Faktur, dan Rencana. Dua skenario CK yang gagal di runner lulus lagi masing-masing dua kali di jalur 2. Aplikasi dan tes CK tetap memakai kode yang sama. `memuat-ck.spec.ts:18` berstatus lulus pada log CI tersebut. Typecheck, lint, tes repo, dan build lulus lokal.
+
 ## Belum terbukti
 
 - Berkas Majoo produksi yang disamarkan dan uji mundur periode gaji K20. Uji parser dan layar memakai berkas fiktif.

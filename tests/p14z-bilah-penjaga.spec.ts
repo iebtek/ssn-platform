@@ -146,6 +146,14 @@ async function buka(page: Page, path: string) {
       .getByLabel("Harga Jual " + nama, { exact: true }).fill("25000");
     return;
   }
+  if (path === "/head-office/pengaturan-jadwal/") {
+    await page.goto(path);
+    await tombol(page, "Ubah Telat ringan").click();
+    const bilah = utama(page);
+    await expect(bilah.getByRole("button", { name: "Batal", exact: true })).toBeVisible();
+    await expect(bilah.getByRole("button", { name: "Simpan", exact: true })).toBeVisible();
+    return;
+  }
   if (path === "/head-office/pengaturan-gaji/") {
     await page.goto(path);
     await expect(utama(page).getByRole("button", { name: "Simpan", exact: true })).toBeVisible();
