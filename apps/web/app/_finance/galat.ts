@@ -27,6 +27,12 @@ const aturan = new Set([
   "Pilih akun outlet yang tersedia dan terpisah dari akun supplier.",
   "Tiap outlet harus memakai akun Wallet yang berbeda.",
   "Biaya admin tidak valid.",
+  "Pembayaran tidak ditemukan.",
+  "Pembayaran ini sudah dibatalkan atau tidak ditemukan.",
+  "Pembayaran sudah berubah. Muat ulang.",
+  "Tindakan tidak tersedia untuk pembayaran ini.",
+  "Isi alasan pembatalan (maksimal 500 karakter).",
+  "Kiriman Wallet sedang dikerjakan. Coba lagi sebentar.",
 ]);
 const kodeCK = new Set(["AKSES_DITOLAK", "TELEPON_WAJIB", "SUPPLIER_KEMBAR", "TIDAK_DITEMUKAN"]);
 
