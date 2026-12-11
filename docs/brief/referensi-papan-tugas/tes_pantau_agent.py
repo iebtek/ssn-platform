@@ -16,6 +16,8 @@ from unittest.mock import patch
 import pantau_agent as alat
 
 SUMBER = Path(__file__).resolve().parent
+SESI_UJI = "01990000-0000-7000-8000-000000000001"
+SESI_BARU_UJI = "01990000-0000-7000-8000-000000000002"
 
 
 class PantauAgentTest(unittest.TestCase):
@@ -60,12 +62,38 @@ class PantauAgentTest(unittest.TestCase):
         return subprocess.Popen(["bash", str(self.tools / skrip), *args], env=env,
                                 text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
-    def test_dua_proses_ambil_agent_bersamaan(self):
+    def pasang_cli_uji(self):
         for nama in ("ambil-agent.sh", "lepas-agent.sh", "pantau_agent.py"):
             shutil.copy2(SUMBER / nama, self.tools / nama)
         # Pisahkan direktori progres proses uji dari panel yang sedang berjalan.
         sumber = self.tools / "pantau_agent.py"
         sumber.write_text(sumber.read_text().replace('Path("/tmp/ssn-pantau")', f"Path({str(self.progres)!r})"))
+
+    def codex_uji(self, sesi=SESI_UJI, kode=0):
+        codex = self.tools / "codex"
+        codex.write_text(
+            "#!/usr/bin/env python3\n"
+            "import json, os, sys\n"
+            "from pathlib import Path\n"
+            'with Path(__file__).with_name("panggilan.jsonl").open("a") as f:\n'
+            '    f.write(json.dumps([os.getcwd(), sys.argv[1:]]) + "\\n")\n'
+            f'print(json.dumps(dict(type="thread.started", thread_id={sesi!r})))\n'
+            'print(json.dumps(dict(type="turn.completed", usage={})))\n'
+            f"sys.exit({kode})\n"
+        )
+        codex.chmod(0o755)
+
+    def ambil_cli(self, cabang):
+        proses = self.jalan_cli("ambil-agent.sh", "2", "Uji", "Tugas uji", cabang, "PM A")
+        keluaran, galat = proses.communicate(timeout=10)
+        return proses.returncode, keluaran, galat
+
+    def panggilan_cli(self):
+        return [json.loads(baris) for baris in (self.tools / "panggilan.jsonl").read_text().splitlines()]
+
+    def test_dua_proses_ambil_agent_bersamaan(self):
+        self.pasang_cli_uji()
+        self.codex_uji()
         with alat.kunci(self.tools / ".agents.lock"):
             proses = [self.jalan_cli("ambil-agent.sh", "2", "Uji", "Tugas uji", "codex/uji", chat)
                       for chat in ("PM A", "PM B")]
@@ -74,11 +102,80 @@ class PantauAgentTest(unittest.TestCase):
         pemenang = alat.daftar()[0]
         self.assertEqual(pemenang["awal"], self.awal)
         self.assertIn(f"C#2 sudah diambil chat {pemenang['chat']}", "".join(e[1] for e in keluaran))
+        self.assertEqual(len(self.panggilan_cli()), 1)
+        self.assertIn(f"Sesi: {SESI_UJI}", "".join(e[0] for e in keluaran))
         lepas = self.jalan_cli("lepas-agent.sh", "C#2")
         lepas.communicate(timeout=10)
         self.assertEqual(lepas.returncode, 0)
         self.assertEqual(alat.daftar()[0]["judul"], "Siaga")
         self.assertNotIn("chat", alat.daftar()[0])
+        self.assertEqual(alat.daftar()[0]["sesi_cabang"], {"codex/uji": SESI_UJI})
+
+    def test_cabang_baru_membuat_sesi_dan_revisi_memakai_sesi_lama(self):
+        self.pasang_cli_uji()
+        self.codex_uji()
+        self.simpan({k: v for k, v in self.agent.items() if k != "sesi"})
+        for cabang, sesi in (("codex/uji", SESI_UJI), ("codex/baru", SESI_BARU_UJI)):
+            self.git("switch", "-C", cabang)
+            self.codex_uji(sesi)
+            self.assertEqual(self.ambil_cli(cabang), (0, f"C#2 diambil chat PM A.\nSesi: {sesi}\n", ""))
+            self.assertEqual(alat.daftar()[0]["sesi"], sesi)
+            with patch("builtins.print"):
+                alat.lepas(alat.argparse.Namespace(agent="C#2"))
+
+        self.git("switch", "codex/uji")
+        self.assertEqual(self.ambil_cli("codex/uji"), (0, f"C#2 diambil chat PM A.\nSesi: {SESI_UJI}\n", ""))
+        agent = alat.daftar()[0]
+        self.assertEqual(agent["sesi"], SESI_UJI)
+        self.assertEqual(agent["sesi_cabang"], {"codex/uji": SESI_UJI, "codex/baru": SESI_BARU_UJI})
+        panggilan = self.panggilan_cli()
+        self.assertEqual(len(panggilan), 2)
+        for cwd, argv in panggilan:
+            self.assertEqual(Path(cwd), self.wt.resolve())
+            self.assertEqual(argv[:-1], ["exec", "--json", "--sandbox", "read-only", "-m", "gpt-6.2-sol",
+                                         "-c", "model_reasoning_effort=high"])
+            self.assertIn("Jawab hanya: siap.", argv[-1])
+
+    def test_lepas_menyimpan_sesi_aktif_lama_yang_belum_dipetakan(self):
+        self.simpan(self.aktif())
+        with patch("builtins.print"):
+            alat.lepas(alat.argparse.Namespace(agent="C#2"))
+        self.assertEqual(alat.daftar()[0]["sesi_cabang"], {"codex/uji": self.agent["sesi"]})
+
+        self.pasang_cli_uji()
+        self.codex_uji()
+        self.assertEqual(self.ambil_cli("codex/uji"),
+                         (0, f"C#2 diambil chat PM A.\nSesi: {self.agent['sesi']}\n", ""))
+        self.assertFalse((self.tools / "panggilan.jsonl").exists())
+
+    def test_gagal_dan_keluaran_tidak_valid_tidak_mengubah_daftar(self):
+        self.pasang_cli_uji()
+        awal = alat.DAFTAR.read_bytes()
+        for sesi, kode, pesan in ((SESI_UJI, 1, "kode keluar 1"), ("bukan-nomor-sesi", 0, "JSON sesi Codex tidak valid")):
+            with self.subTest(sesi=sesi, kode=kode):
+                self.codex_uji(sesi, kode)
+                status, keluaran, galat = self.ambil_cli("codex/uji")
+                self.assertEqual(status, 1)
+                self.assertEqual(keluaran, "")
+                self.assertIn(pesan, galat)
+                self.assertEqual(alat.DAFTAR.read_bytes(), awal)
+
+    def test_batas_waktu_pembuatan_sesi_tidak_mengubah_daftar(self):
+        awal = alat.DAFTAR.read_bytes()
+        args = alat.argparse.Namespace(agent="C#2", brief="Uji", judul="Uji", cabang="codex/uji",
+                                      chat="PM A", paksa=False)
+        run_asli = subprocess.run
+
+        def timeout_codex(argv, **kwargs):
+            if argv[0] == "codex":
+                self.assertEqual(kwargs["timeout"], 120)
+                raise subprocess.TimeoutExpired(argv, kwargs["timeout"])
+            return run_asli(argv, **kwargs)
+
+        with patch.object(alat.subprocess, "run", side_effect=timeout_codex):
+            with self.assertRaisesRegex(RuntimeError, "batas 120 detik"):
+                alat.ambil(args)
+        self.assertEqual(alat.DAFTAR.read_bytes(), awal)
 
     def test_kunci_basi_harus_dipaksa_dan_proses_hidup_tetap_ditolak(self):
         self.simpan(self.aktif(time.time() - 7500))
@@ -175,6 +272,7 @@ class PantauAgentTest(unittest.TestCase):
                                           "model_reasoning_effort=high"])
             self.assertEqual(panggilan[0].kwargs["cwd"], self.wt.resolve())
             self.assertEqual(argv[8], str(self.progres / "laporan-C2.txt"))
+            self.assertEqual(argv[9], self.agent["sesi"])
             self.assertIn("tests/uji.spec.ts:9", argv[-1])
             self.assertIn("batas dua", (self.progres / "ci-perlu-pm-uji.txt").read_text())
 
