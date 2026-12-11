@@ -317,11 +317,14 @@ test("P5 · alur stok", async ({ page }) => {
   ]);
   expect(rekapBulanLalu.ok(), "Rekap bulan yang dipilih berhasil dimuat").toBe(true);
   await expect(page.getByRole("dialog", { name: "Pilih rentang tanggal", includeHidden: true })).toHaveCount(0);
-  const rowInventori = page.getByRole("row").filter({ hasText: nama });
+  const tabelInventori = page.getByRole("table", { name: "Inventori Stok", exact: true });
+  const rowInventori = tabelInventori.getByRole("row").filter({ hasText: nama });
   await expect(rowInventori.getByRole("cell", { name: "27.003", exact: true })).toBeVisible();
   await expect(rowInventori.getByRole("cell", { name: "Menipis", exact: true })).toBeVisible();
   await tombol("Filter Status").click();
-  await page.getByRole("option", { name: "Menipis" }).click();
+  const opsiMenipis = page.getByRole("option", { name: "Menipis", exact: true });
+  await expect(opsiMenipis).toBeVisible();
+  await opsiMenipis.click();
   await page.keyboard.press("Escape");
   await expect(
     page.getByRole("columnheader", { name: "Telat Input" }),

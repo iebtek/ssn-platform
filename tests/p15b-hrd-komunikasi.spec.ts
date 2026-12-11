@@ -86,6 +86,7 @@ async function buktiP24(page: Page, nama: string) {
 
 async function cariBarisPadaDaftarPanduan(page: Page, judul: string) {
   const tabel = page.getByRole("table", { name: "Panduan" });
+  await expect(tabel).toBeVisible();
   await expect(tabel).not.toHaveAttribute("aria-busy", "true");
   const tautan = page.getByRole("link", { name: judul, exact: true });
   const paginasi = page.getByRole("navigation", { name: "Pagination tabel" });
@@ -236,7 +237,12 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
         return route.fulfill({ headers, json: { hasil: [{ id, nama: "Kategori contoh", jumlah: 1 }] } });
       });
     }
-    await hrd.getByRole("button", { name: "Sinkron sekarang" }).click();
+    const [sinkron] = await Promise.all([
+      hrd.waitForResponse((respons) => new URL(respons.url()).pathname === "/functions/v1/dokumen-sinkron"
+        && respons.request().method() === "POST"),
+      hrd.getByRole("button", { name: "Sinkron sekarang" }).click(),
+    ]);
+    expect(sinkron.ok()).toBe(true);
     const hasilSinkron = hrd.getByRole("dialog", { name: "Hasil sinkron" });
     const tutupSinkron = hasilSinkron.getByRole("button", { name: "Tutup" });
     await expect(tutupSinkron).toBeEnabled({ timeout: 30_000 });
@@ -399,11 +405,13 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     if (hrd.viewportSize()!.width === 360) await hrd.keyboard.press("Escape");
     const tab = hrd.getByRole("tab", { name: /^(Perlu )?pengganti( \d+)?$/i });
     await tab.click();
+    await expect(tab).toHaveAttribute("aria-selected", "true");
     await hrd.reload();
     await expect(tab).toHaveAttribute("aria-selected", "true");
     await hrd.getByRole("tab", { name: /^Onboarding( berjalan)?( \d+)?$/i }).click();
     const lipat = hrd.getByRole("button", { name: "Buka atau tutup Onboarding berjalan" });
     await lipat.click();
+    await expect(lipat).toHaveAttribute("aria-expanded", "true");
     await hrd.reload();
     await expect(lipat).toHaveAttribute("aria-expanded", "true");
     await hrd.getByRole("textbox", { name: "Cari nama atau ID" }).fill(baru.nama);

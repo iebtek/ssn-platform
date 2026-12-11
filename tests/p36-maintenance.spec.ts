@@ -83,7 +83,9 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
     await gambar(pelapor, "lapor");
     const simpanLaporan = pelapor.getByRole("button", { name: "Simpan", exact: true });
     // Tunggu daftar awal siap agar respons yang ditangkap berasal dari penyegaran setelah simpan.
-    await simpanLaporan.click({ trial: true });
+    const laporanOutlet = pelapor.getByRole("table", { name: "Laporan outlet ini" });
+    await expect(laporanOutlet).toBeVisible();
+    await expect(laporanOutlet).not.toHaveAttribute("aria-busy", "true");
     const [daftarLaporanRespons] = await Promise.all([
       pelapor.waitForResponse("**/rest/v1/rpc/hrd_daftar_maintenance"),
       pelapor.waitForResponse("**/rest/v1/rpc/hrd_lapor_kerusakan").then((respons) => {
@@ -93,7 +95,7 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
     ]);
     expect(daftarLaporanRespons.ok(), "Daftar dimuat ulang setelah simpan").toBe(true);
     await expect(pelapor.getByText("Laporan kerusakan tersimpan.", { exact: true })).toBeVisible();
-    const row = pelapor.getByRole("table", { name: "Laporan outlet ini" }).getByRole("row").filter({ hasText: aset });
+    const row = laporanOutlet.getByRole("row").filter({ hasText: aset });
     await expect(row).toContainText("Perlu validasi");
     const nomor = (await row.getByRole("cell").first().innerText()).trim();
     await beda.goto(laporan);
