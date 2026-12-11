@@ -9,7 +9,7 @@ Terakhir diperbarui: 11 Des 2026 (orchestrator#1).
 |---|---|---|---|
 | C#1 | **P46 Absen** (G1) di `codex/p46`; CI `816c780c` merah (job check), sudah diteruskan otomatis ke C#1. Owner OK gabung ke Staging setelah CI hijau (11 Des). P44 menunggu uji tampilan Owner. | `codex/p46` | tunggu-tugas |
 | C#2 | Siaga. P50 menunggu P46 masuk `main`; brief P67 (CI lebih ringan) menunggu keputusan Owner soal runner. P52 Pengaturan gaji **digabung ke main** (`4dfa8c10`, 11 Des), migrasi Staging hijau, **menunggu uji Owner**. | — | Siaga |
-| C#3 | Siaga. **P59 Kelola akses digabung ke `main`** (`0574ff37`, 11 Des, Owner OK 4 A); CI `main` + migrasi Staging berjalan, lalu uji Owner. | — | Siaga |
+| C#3 | **P67 CI cabang ringan + saklar runner GitHub** (teknis, Owner: urgent) di `codex/p67`, diluncurkan 22:55 lewat `siapkan-tugas.sh` (pemakaian pertama, berhasil). P59 digabung ke `main` (`0574ff37`), menunggu uji Owner. | `codex/p67` | tunggu-tugas |
 
 P36, P37, P38, P39 sudah di `main`. Staging pulih setelah P41: **P37, P38, P42 menunggu uji Owner di Staging** (P38 CheckPoint kini memakai titik GPS asli P43, radius 100 m). Review mockup M4/M5 sampai ronde 16 (keputusan 76–115; v15 **disetujui Owner** dan sudah di `main`); penugasan P44/P45 dikonfirmasi Owner, lihat tabel; BUG-18 batas banding tgl 2 menunggu "selesai tes" P37. Review berjalan (`docs/modul/hrd/referensi-review-m4/keputusan-review-m4.md`); Seluruh 11 paket M4–M6 menunggu aba-aba Owner tersendiri; jangan otomatis dijalankan setelah P44/P45.
 Antrean M4–M6: **15 paket urut** di [antrean-m4-m6.md](modul/hrd/antrean-m4-m6.md) (Owner 1 A, 11 Des). Belum brief; mulai hanya setelah aba-aba Owner.
@@ -28,7 +28,7 @@ Mockup Wallet, M0–M3 dan M4–M6 lokal untuk review visual Owner. 10 Des: bagi
 - **Rilis v1.0 Prod**: terkunci `PROD_AKTIF=false` sampai v1.2 dicek; buka kunci sebelum impor data; sisa langkah di arsip baris "Rilis v1.0".
 - **P21j** runner VPS: blocked, mesin tambahan menunggu (backlog).
 - **BUG-9** popup Atur dokumen: dihapus Owner 9 Des (modul Dokumen akan di-revamp).
-- **Repo public** (Owner 1 A, 11 Des): masih privat. Urutan: bersihkan data orang (audit gambar berjalan; hapus/tulis ulang riwayat perlu izin khusus), matikan Pull Request, baru public. Runner setelah public (Owner 2, 11 Des): CI pindah ke runner GitHub, **1 runner laptop tetap sebagai cadangan**, runner laptop kedua dilepas. Audit gambar lanjut dengan Codex Sol.
+- **Repo public** (Owner 1 A, 11 Des): masih privat. Urutan: bersihkan data orang (audit gambar berjalan; hapus/tulis ulang riwayat perlu izin khusus), matikan Pull Request, baru public. Runner setelah public (Owner 2, 11 Des): CI pindah ke runner GitHub, **1 runner laptop tetap sebagai cadangan**, runner laptop kedua dilepas. Audit gambar lanjut dengan Codex Sol. Audit 473 gambar acuan selesai (39 sensitif, 42 ragu); Owner 1 A: ke-81 dipindah ke `../referensi-lokal/`, Owner izinkan hapus dari riwayat git setelah P46 masuk dan tanpa agent bekerja.
 - **Graphify**: batal (Owner 9 Des 3 A), diganti P25. **codebase-memory-mcp** 0.13.0 diuji di folder asli 11 Des: 3 soal tetap benar, tetapi token di luar cache naik 69.525 → 137.071 (+97%) dan waktu 68 → 116 dtk; 17 migrasi SQL gagal diurai. Dicopot sesuai patokan 4 A, pengaturan kembali sama dengan cadangan `../alat-pm/cadangan-cbm-20261211/`.
 
 ## Tindak lanjut terbuka
