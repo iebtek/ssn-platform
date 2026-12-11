@@ -7,7 +7,7 @@ Terakhir diperbarui: 10 Des 2026 (orchestrator#1).
 ## Sedang berjalan
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
-| C#1 | Siaga. P44 digabung `3d51f876` (OK Owner 3 A). Uji Wallet asli di Staging belum, perlu izin terpisah. | — | — |
+| C#1 | Siaga. P44 digabung `3d51f876`, sudah di Staging (CI, migrasi, dan fungsi `wallet-kirim` hijau). Uji Wallet asli menunggu izin Owner. | — | — |
 | C#2 | Siaga. P45 digabung `0027b16f` (OK Owner 1 A), menunggu uji Owner di Staging. | — | — |
 | C#3 | Siaga. P63 digabung `95e303bc`, alat pantau sudah terpasang. Pembuatan sesi dengan model nyata terbukti saat brief berikutnya. | — | — |
 
