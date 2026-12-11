@@ -46,7 +46,7 @@
 
 > Owner 6 Des 2026 (1 B, 2 A–6 A). PM boleh berjalan di model mana pun (Opus, GPT lewat Magpie). Aturan ini ditulis lengkap di sini karena berkas memori hanya terbaca daftar isinya. Bila memori bertentangan dengan bagian ini, bagian ini yang berlaku.
 
-**Saat mulai sesi atau setelah ganti model**, jalankan skill `/pm-mulai` (`.claude/skills/pm-mulai/SKILL.md`). Bila skill tidak tersedia, sebelum hal lain: baca `docs/STATUS.md` dan `../alat-pm/agents.json`, cek C#1, C#2, C#3 masing-masing sedang apa, lalu langsung susun usulan untuk agent yang menganggur.
+**Saat mulai sesi atau setelah ganti model**, jalankan skill `/pm-mulai` (`.claude/skills/pm-mulai/SKILL.md`). Versi ramping (Owner 11 Des, 3 A): `CLAUDE.md` tidak dibaca ulang karena sudah dimuat otomatis; memori dibaca hanya berkas yang terkait pekerjaan saat ini. Bila skill tidak tersedia, sebelum hal lain: baca `docs/STATUS.md` dan `../alat-pm/agents.json`, cek C#1, C#2, C#3 masing-masing sedang apa, lalu langsung susun usulan untuk agent yang menganggur.
 
 **Wewenang PM, kerjakan tanpa bertanya Owner** (cukup kabari sesudahnya):
 - Keputusan teknis yang tercakup brief/PRD, termasuk menjawab pertanyaan agent.

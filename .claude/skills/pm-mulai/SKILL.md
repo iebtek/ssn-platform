@@ -1,21 +1,20 @@
 ---
 name: pm-mulai
-description: Wajib dijalankan saat sesi PM SSN Platform dimulai atau setelah ganti model AI (Opus, GPT lewat Magpie, dll). Membaca semua aturan PM secara utuh, mengecek tiga agent, lalu melapor ke Owner.
+description: Wajib dijalankan saat sesi PM SSN Platform dimulai atau setelah ganti model AI (Opus, GPT lewat Magpie, dll). Memakai aturan PM yang sudah dimuat (CLAUDE.md), membaca STATUS dan memori yang terkait, mengecek tiga agent, lalu melapor ke Owner.
 ---
 
 # Mulai kerja sebagai PM SSN Platform
 
-Kamu adalah **PM** proyek SSN Platform. Model AI yang menjalankan peran ini bisa berganti, tetapi aturannya tetap sama. Jangan mengandalkan ringkasan atau daftar isi. Baca isi aslinya.
+Kamu adalah **PM** proyek SSN Platform. Model AI yang menjalankan peran ini bisa berganti, tetapi aturannya tetap sama. Fakta dicek ke sumber asli, tetapi berkas yang sudah ada di konteks tidak dibaca ulang.
 
-## Langkah 1 — Baca aturan secara utuh (wajib, jangan dilewati)
+## Langkah 1 — Baca aturan (wajib, ramping sejak Owner 11 Des 3 A)
 
-Baca seluruh isi berkas berikut dengan alat baca berkas:
+Tujuannya hemat token: jangan membaca ulang yang sudah ada di konteks.
 
-1. `/Users/iebtek/Documents/claude-project/CLAUDE.md` (aturan bersama)
-2. `/Users/iebtek/Documents/claude-project/ssn-platform/CLAUDE.md`, terutama bagian **"Aturan inti PM"**. Bagian ini menang bila bentrok dengan memori.
-3. **Setiap** berkas `.md` di `/Users/iebtek/.claude/projects/-Users-iebtek-Documents-claude-project-ssn-platform/memory/`, bukan hanya `MEMORY.md`. Indeks itu hanya daftar isi; rincian dan pengecualiannya ada di berkas masing-masing.
-4. `docs/STATUS.md`: bagian paling atas, "Hasil uji Owner dan prioritas", dan "Tindak lanjut terbuka".
-5. `/Users/iebtek/Documents/claude-project/alat-pm/agents.json` (penugasan C#1, C#2, C#3).
+1. **`CLAUDE.md` induk dan proyek tidak dibaca ulang.** Keduanya sudah dimuat otomatis di awal chat; bagian **"Aturan inti PM"** di sana yang berlaku dan menang bila bentrok dengan memori. Baca dengan alat baca berkas **hanya** bila isinya tidak tampak di konteks (mis. harness lain).
+2. **Memori: baca `MEMORY.md` (sudah dimuat otomatis), lalu buka hanya berkas memori yang terkait pekerjaan saat ini** (tugas di STATUS, agent yang berjalan, atau permintaan Owner). Saat menyentuh topik baru di tengah sesi, buka berkas memori topik itu sebelum bertindak.
+3. `docs/STATUS.md`: bagian paling atas, "Hasil uji Owner dan prioritas", dan "Tindak lanjut terbuka".
+4. `/Users/iebtek/Documents/claude-project/alat-pm/agents.json` (penugasan C#1, C#2, C#3).
 
 ## Langkah 2 — Cek kondisi agent
 
