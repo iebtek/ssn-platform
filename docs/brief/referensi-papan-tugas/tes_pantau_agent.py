@@ -1,6 +1,7 @@
 """Uji alat PM dengan worktree dan respons CI fiktif."""
-from contextlib import ExitStack
+from contextlib import ExitStack, redirect_stdout
 import importlib.util
+from io import StringIO
 import json
 import os
 from pathlib import Path
@@ -215,6 +216,28 @@ class PantauAgentTest(unittest.TestCase):
         self.commit()
         self.assertEqual(alat.status_agent(a, ""), ("SELESAI", self.git("rev-parse", "HEAD")))
         self.assertEqual(alat.status_agent(a, "/opt/bin/codex exec resume sesi-fiktif lanjutan")[0], "BEKERJA")
+
+    def test_tunggu_agent_lama_selesai_tanpa_ci(self):
+        a = self.aktif()
+        self.simpan(a)
+        self.commit()
+        sha = self.git("rev-parse", "HEAD")
+        alat.berkas_agen(a, "laporan-", "txt").write_text("Hasil: selesai")
+        keluaran = StringIO()
+        with patch.object(alat, "ci_setelah_push") as ci, redirect_stdout(keluaran):
+            kode = alat.tunggu_agent(alat.argparse.Namespace(agent=["C#2"]))
+        self.assertEqual(kode, 0)
+        self.assertEqual(keluaran.getvalue().splitlines(), [f"C#2 SELESAI {sha[:7]}", "Hasil: selesai"])
+        ci.assert_not_called()
+
+    def test_tunggu_ci_lama_melaporkan_merah_dengan_kode_nol(self):
+        ci = dict(name="CI", head_branch="main", id=10, head_sha=self.awal,
+                  status="completed", conclusion="failure")
+        keluaran = StringIO()
+        with patch.object(alat, "info_ci", return_value=ci), redirect_stdout(keluaran):
+            kode = alat.tunggu_ci(alat.argparse.Namespace(run=[10]))
+        self.assertEqual(kode, 0)
+        self.assertEqual(keluaran.getvalue().splitlines(), ["10 CI main completed failure"])
 
     def test_panel_menunggu_jawaban_pm(self):
         spec = importlib.util.spec_from_file_location("panel", SUMBER / "pantau-codex.py")
