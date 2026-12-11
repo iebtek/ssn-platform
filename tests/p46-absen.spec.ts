@@ -1,0 +1,314 @@
+import { randomBytes, randomUUID } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { mkdir } from "node:fs/promises";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { storageUji, storagePeran } from "./local-auth.mjs";
+import { portJalur } from "../scripts/lokal/port.mjs";
+
+const alamat = "/outlet/absen/";
+const jalur = portJalur();
+const opsiContext = (info: TestInfo) => ({
+  baseURL: info.project.use.baseURL, viewport: info.project.use.viewport, isMobile: info.project.use.isMobile,
+  hasTouch: info.project.use.hasTouch, reducedMotion: "reduce" as const, colorScheme: "light" as const,
+});
+const hariWib = "(statement_timestamp() at time zone 'Asia/Jakarta')::date";
+
+function sql(query: string) {
+  if (!jalur.id || process.env.NEXT_PUBLIC_SUPABASE_URL !== "http://127.0.0.1:" + jalur.api) {
+    throw new Error("Tes P46 memerlukan Supabase lokal.");
+  }
+  return execFileSync("docker", ["exec", "-i", "supabase_db_" + jalur.id, "psql", "-XqAt", "-v", "ON_ERROR_STOP=1", "-U", "postgres"],
+    { input: query, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }).trim();
+}
+
+async function fixture(teman = 0, pulangCepat = false) {
+  const kode = randomUUID().slice(0, 8);
+  const uid = randomUUID(), sid = randomUUID(), token = randomBytes(6).toString("hex");
+  const outlet = "U" + kode.slice(0, 5), crew = "P46-" + kode;
+  sql(`begin;
+    insert into hrd.outlet(id,nama) values('${outlet}','Outlet Uji ${kode.slice(0, 5)}');
+    insert into hrd.titik_logistik(outlet_id,lintang,bujur,radius_meter) values('${outlet}',0,0,100);
+    insert into hrd.jam_kerja_outlet(outlet_id,berlaku_mulai,jam_masuk,jam_pulang,toleransi_telat_menit,
+      batas_pulang_cepat_menit,mode_lembur,nominal_lembur)
+      values('${outlet}','1900-01-01','10:15','${pulangCepat ? "23:59" : "22:15"}',5,${pulangCepat ? 0 : 1335},'per_hari',10000);
+    insert into public.undangan(alamat,peran) values('qa-p46-${kode}'||chr(64)||'gmail.com','crew');
+    insert into auth.users(id,email,instance_id,aud,role,email_confirmed_at,created_at,updated_at,raw_app_meta_data,raw_user_meta_data,
+      confirmation_token,recovery_token,email_change,email_change_token_new)
+    values('${uid}','qa-p46-${kode}'||chr(64)||'gmail.com','00000000-0000-0000-0000-000000000000',
+      'authenticated','authenticated',now(),now(),now(),'{"provider":"google","providers":["google"]}','{"full_name":"Crew Uji P46"}','','','','');
+    insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web)
+    values('${crew}','${uid}','${outlet}','Crew Uji P46','Staff',true);
+    insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web)
+    select '${crew}-'||i,'${outlet}','Teman Uji '||lpad(i::text,2,'0'),'Staff',true from generate_series(1,${teman}) i;
+    insert into hrd.absen_kejadian(id,jenis,pelaku_id,subjek_id,outlet_id,tanggal,waktu,diterima_pada,offline,lokasi,foto,perlu_dicek)
+    select gen_random_uuid(),'masuk','${crew}','${crew}-2','${outlet}',${hariWib},now()-interval '37 minutes',now(),false,
+      'dalam_radius','fixture-${kode}',false where ${teman}>=2;
+    insert into auth.sessions(id,user_id,aal,created_at,updated_at) values('${sid}','${uid}','aal1',now(),now());
+    insert into auth.refresh_tokens(instance_id,token,user_id,session_id,revoked,created_at,updated_at)
+    values('00000000-0000-0000-0000-000000000000','${token}','${uid}','${sid}',false,now(),now());
+    commit;`);
+  const respons = await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token", {
+    method: "POST", headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh_token: token }),
+  });
+  if (!respons.ok) {
+    const galat = await respons.json();
+    throw new Error("Sesi Crew lokal gagal dibuat (" + respons.status + ", " + galat.error_code + ").");
+  }
+  const session = await respons.json();
+  session.expires_at = Math.floor(Date.now() / 1000) + session.expires_in;
+  return { crew, session, storageState: storageUji(session) };
+}
+
+async function tiruanHP(page: Page, { tolakKamera = false, gpsGagal = false, gpsLuar = false } = {}) {
+  await page.addInitScript(({ tolakKamera, gpsGagal, gpsLuar }) => {
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: {
+      async getUserMedia() {
+        if (tolakKamera && !sessionStorage.getItem("p46-kamera-uji")) {
+          sessionStorage.setItem("p46-kamera-uji", "sudah");
+          throw new DOMException("Izin uji", "NotAllowedError");
+        }
+        const kanvas = document.createElement("canvas");
+        kanvas.width = 320;
+        kanvas.height = 480;
+        const gambar = kanvas.getContext("2d")!;
+        const gerak = kanvas.captureStream(8);
+        let frame = 0;
+        function lukis() {
+          gambar.fillStyle = "#73665a";
+          gambar.fillRect(0, 0, 320, 480);
+          gambar.fillStyle = "#dbc6b0";
+          gambar.beginPath();
+          gambar.ellipse(160, 210, 54, 70, 0, 0, Math.PI * 2);
+          gambar.fill();
+          gambar.fillStyle = "#616979";
+          gambar.fillRect(82, 294, 156, 140);
+          frame = requestAnimationFrame(lukis);
+        }
+        for (const track of gerak.getTracks()) {
+          const stop = track.stop.bind(track);
+          track.stop = () => { cancelAnimationFrame(frame); stop(); };
+        }
+        lukis();
+        return gerak;
+      },
+    } });
+    Object.defineProperty(navigator, "geolocation", { configurable: true, value: {
+      getCurrentPosition(ok: PositionCallback, gagal: PositionErrorCallback) {
+        if (gpsGagal) gagal({ code: 2 } as GeolocationPositionError);
+        else ok({ coords: { latitude: 0, longitude: gpsLuar ? 0.01 : 0, accuracy: 5 } } as GeolocationPosition);
+      },
+    } });
+  }, { tolakKamera, gpsGagal, gpsLuar });
+}
+
+async function bukti(page: Page, info: TestInfo, layar: string) {
+  const lebar = page.viewportSize()!.width;
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
+  if (!process.env.P46_BUKTI || !info.project.name.startsWith("chromium")) return;
+  const folder = "docs/modul/hrd/qa-screenshot/p46";
+  await mkdir(folder, { recursive: true });
+  await page.screenshot({ path: folder + "/" + layar + "-" + lebar + ".png", animations: "disabled" });
+}
+
+async function selfie(page: Page, info: TestInfo, catat = false) {
+  const kamera = page.getByRole("dialog");
+  const potret = kamera.getByRole("button", { name: "Potret" });
+  await expect(potret).toBeEnabled();
+  if (catat) {
+    await expect.poll(() => kamera.locator("video").evaluate((video) => (video as HTMLVideoElement).currentTime)).toBeGreaterThan(0);
+    await bukti(page, info, "absen-kamera");
+  }
+  await potret.click();
+  await expect(kamera.getByRole("img", { name: "Pratinjau selfie" })).toBeVisible();
+  if (catat) await bukti(page, info, "absen-foto");
+  await kamera.getByRole("button", { name: "Pakai foto" }).click();
+  await expect(page.getByRole("heading", { name: "Ringkasan" })).toBeVisible();
+}
+
+test("P46 · masuk, izin kamera, pengumuman wajib, pulang dan durasi", async ({ browser }, info) => {
+  const uji = await fixture();
+  const context = await browser.newContext({ ...opsiContext(info), storageState: uji.storageState });
+  try {
+    const page = await context.newPage();
+    await tiruanHP(page, { tolakKamera: true });
+    await page.goto(alamat);
+    const masuk = page.getByRole("button", { name: "Absen masuk", exact: true });
+    await expect(masuk).toBeEnabled();
+    await expect(page.getByRole("button", { name: /Freelance/ })).toBeDisabled();
+    await expect(page.getByText("Sinyal hilang.")).toHaveCount(0);
+    await bukti(page, info, "absen");
+    await masuk.click();
+    await expect(page.getByRole("heading", { name: "Izinkan kamera" })).toBeVisible();
+    await bukti(page, info, "absen-izin");
+    await page.getByRole("button", { name: "Coba lagi" }).click();
+    await selfie(page, info, true);
+    await expect(page.getByText("Dalam radius", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Alasan lokasi")).toHaveCount(0);
+    const ringkasan = await page.getByRole("heading", { name: "Ringkasan" }).boundingBox();
+    const foto = await page.getByRole("img", { name: "Selfie untuk absen" }).boundingBox();
+    expect(ringkasan && foto).toBeTruthy();
+    if (page.viewportSize()!.width === 360) expect(ringkasan!.y).toBeGreaterThan(foto!.y + foto!.height);
+    else expect(ringkasan!.x).toBeGreaterThan(foto!.x + foto!.width);
+    await bukti(page, info, "absen1");
+    await page.getByRole("button", { name: "Kirim", exact: true }).click();
+    await expect(page.getByRole("heading", { name: /^Tercatat / })).toBeVisible();
+    await page.getByRole("link", { name: "Kembali ke Absen" }).click();
+    await expect(page.getByRole("button", { name: "Absen pulang", exact: true })).toBeEnabled();
+    await bukti(page, info, "absen-pulang");
+
+    const id = randomUUID();
+    sql(`insert into hrd.broadcast(id,judul,isi,target,wajib,batas,pengirim_peran)
+      values('${id}','Pengumuman uji P46','Baca pengumuman ini.','semua',true,${hariWib},'hrd');
+      insert into hrd.broadcast_penerima(broadcast_id,karyawan_id) values('${id}','${uji.crew}');`);
+    await page.reload();
+    await page.getByRole("dialog", { name: "Pengumuman uji P46" }).getByRole("button", { name: "Nanti" }).click();
+    await expect(page.getByRole("button", { name: "Absen pulang", exact: true })).toBeDisabled();
+    await bukti(page, info, "pulangtahan");
+    await page.getByRole("link", { name: "Buka Pengumuman" }).click();
+    await page.getByRole("link", { name: "Pengumuman uji P46" }).click();
+    await page.getByRole("button", { name: "Saya sudah membaca" }).click();
+    await expect(page.getByText(/konfirmasi tercatat/)).toBeVisible();
+    await page.goto(alamat);
+    await page.getByRole("button", { name: "Absen pulang", exact: true }).click();
+    await selfie(page, info);
+    await expect(page.getByRole("heading", { name: "Pulang cepat", exact: true })).toHaveCount(0);
+    await bukti(page, info, "pulang1");
+    await page.getByRole("button", { name: "Kirim", exact: true }).click();
+    await expect(page.getByRole("heading", { name: /^Tercatat / })).toHaveCount(1);
+    await expect(page.getByText(/Absen pulang · kerja \d+ j \d+ m/)).toBeVisible();
+    await bukti(page, info, "pulang2");
+    expect(sql(`select count(*) from hrd.absen_kejadian where subjek_id='${uji.crew}' and waktu=diterima_pada and not offline`)).toBe("2");
+    const fotoPrivat = sql(`select foto from hrd.absen_kejadian where subjek_id='${uji.crew}' and jenis='masuk'`);
+    const storage = process.env.NEXT_PUBLIC_SUPABASE_URL + "/storage/v1/object";
+    const anonim = await context.request.get(storage + "/public/hrd-absensi/" + fotoPrivat);
+    expect(anonim.ok()).toBe(false);
+    const bertanda = await context.request.post(storage + "/sign/hrd-absensi/" + fotoPrivat, {
+      headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, Authorization: "Bearer " + uji.session.access_token },
+      data: { expiresIn: 120 },
+    });
+    expect(bertanda.ok()).toBe(true);
+  } finally { await context.close(); }
+});
+
+test("P46 · offline, otomatis sinkron dan dua kiriman serentak tetap satu kejadian", async ({ browser }, info) => {
+  const uji = await fixture();
+  const context = await browser.newContext({ ...opsiContext(info), storageState: uji.storageState });
+  try {
+    const page = await context.newPage();
+    await tiruanHP(page);
+    await page.goto(alamat);
+    const tombol = page.getByRole("button", { name: "Absen masuk", exact: true });
+    await expect(tombol).toBeEnabled();
+    await context.setOffline(true);
+    await expect(page.getByText("Sinyal hilang.")).toBeVisible();
+    await bukti(page, info, "absen-offline");
+    await tombol.click();
+    await selfie(page, info);
+    await page.getByRole("button", { name: "Kirim", exact: true }).click();
+    await expect(page.getByText("Absen tertunda sampai server menerima kiriman.")).toBeVisible();
+    await expect(tombol).toBeDisabled();
+    expect(sql(`select count(*) from hrd.absen_kejadian where subjek_id='${uji.crew}'`)).toBe("0");
+
+    let selesai = false;
+    await page.route("**/rpc/hrd_catat_absen", async (route) => {
+      const [satu, dua] = await Promise.all([route.fetch(), route.fetch()]);
+      expect(satu.ok() && dua.ok()).toBe(true);
+      expect(await satu.json()).toEqual(await dua.json());
+      selesai = true;
+      await route.fulfill({ response: satu });
+    });
+    await context.setOffline(false);
+    await expect(page.getByRole("heading", { name: /^Tercatat / })).toBeVisible();
+    expect(selesai).toBe(true);
+    await page.getByRole("link", { name: "Kembali ke Absen" }).click();
+    await expect(page.getByText("Absen tertunda sampai server menerima kiriman.")).toHaveCount(0);
+    await expect(page.getByText("Sinyal hilang.")).toHaveCount(0);
+    expect(sql(`select count(*) from hrd.absen_kejadian where subjek_id='${uji.crew}'
+      and offline and perlu_dicek and waktu_hp is not null and diterima_pada>=waktu`)).toBe("1");
+  } finally { await context.close(); }
+});
+
+test("P46 · daftar teman, foto wakil, GPS gagal dan pulang cepat Izin", async ({ browser }, info) => {
+  const uji = await fixture(27, true);
+  const context = await browser.newContext({ ...opsiContext(info), storageState: uji.storageState });
+  try {
+    const page = await context.newPage();
+    await tiruanHP(page, { gpsGagal: true });
+    await page.goto(alamat);
+    await page.getByRole("button", { name: "Absenkan teman" }).click();
+    const tabel = page.getByRole("table", { name: "Pilih teman" });
+    const navigasi = page.getByRole("navigation", { name: "Pagination tabel" });
+    await expect(navigasi).toBeVisible();
+    const jarakKakiTabel = await navigasi.evaluate((el) =>
+      el.parentElement!.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom);
+    expect(Math.abs(jarakKakiTabel)).toBeLessThanOrEqual(2);
+    await expect(tabel.getByRole("columnheader")).toHaveText(["Nama", "Status", "Jam Outlet", "Aksi"]);
+    expect(await tabel.locator("th").first().evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
+    expect(await tabel.locator("th").last().evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
+    await expect(page.getByRole("button", { name: "Absen masuk Teman Uji 01" })).toBeVisible();
+    const pulang = page.getByRole("button", { name: "Absen pulang Teman Uji 02" });
+    await expect(pulang).toBeVisible();
+    await bukti(page, info, "teman1");
+    await page.getByRole("searchbox", { name: "Cari nama" }).fill("Teman Uji 02");
+    await expect(navigasi).toHaveCount(0);
+    await pulang.click();
+    await expect(page.getByRole("dialog", { name: "Absen pulang · Teman Uji 02" })).toBeVisible();
+    await selfie(page, info);
+    const kirim = page.getByRole("button", { name: "Kirim absen" });
+    await expect(kirim).toBeDisabled();
+    await page.getByRole("radio", { name: "Izin" }).click();
+    await expect(page.getByLabel("Alasan izin")).toBeVisible();
+    await page.getByLabel("Alasan lokasi").fill("GPS belum terbaca");
+    await page.getByLabel("Alasan absenkan teman").fill("Perangkat teman rusak");
+    await expect(kirim).toBeDisabled();
+    await page.getByLabel("Alasan izin").fill("Keperluan keluarga");
+    await expect(kirim).toBeEnabled();
+    await bukti(page, info, "teman2");
+    await kirim.click();
+    await expect(page.getByRole("heading", { name: /^Tercatat / })).toBeVisible();
+    expect(sql(`select count(*) from hrd.absen_kejadian where pelaku_id='${uji.crew}' and subjek_id='${uji.crew}-2' and jenis='pulang'
+      and perlu_dicek and lokasi='gps_gagal' and sebab_cepat='Izin'`)).toBe("1");
+  } finally { await context.close(); }
+});
+
+test("P46 · pengelola tidak dapat membuka kamera dari rute Crew", async ({ browser }, info) => {
+  const context = await browser.newContext({ ...opsiContext(info), storageState: await storagePeran("manager") });
+  try {
+    const page = await context.newPage();
+    await page.goto(alamat);
+    await expect(page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
+    await page.goto("/central-kitchen/supplier/");
+    await expect(page.getByRole("table", { name: "Supplier" })).toBeVisible();
+    const utama = page.getByRole("main");
+    await expect(utama.getByRole("heading", { name: "Supplier" })).toBeVisible();
+    await expect(utama.getByRole("searchbox")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
+  } finally { await context.close(); }
+});
+
+test("P46 · alasan Sakit dan lokasi luar radius pada absen sendiri", async ({ browser }, info) => {
+  const uji = await fixture(0, true);
+  sql(`insert into hrd.absen_kejadian(id,jenis,pelaku_id,subjek_id,outlet_id,tanggal,waktu,diterima_pada,offline,lokasi,foto,perlu_dicek)
+    select gen_random_uuid(),'masuk',id,id,outlet_id,${hariWib},now()-interval '37 minutes',now(),false,'dalam_radius',
+      'fixture-'||id,false from hrd.karyawan where id='${uji.crew}';`);
+  const context = await browser.newContext({ ...opsiContext(info), storageState: uji.storageState });
+  try {
+    const page = await context.newPage();
+    await tiruanHP(page, { gpsLuar: true });
+    await page.goto(alamat);
+    await page.getByRole("button", { name: "Absen pulang", exact: true }).click();
+    await selfie(page, info);
+    await expect(page.getByText("Di luar radius", { exact: true })).toBeVisible();
+    await page.getByRole("radio", { name: "Sakit" }).click();
+    await page.getByLabel("Alasan lokasi").fill("Sedang di luar Outlet");
+    await expect(page.getByLabel("Alasan izin")).toHaveCount(0);
+    const kirim = page.getByRole("button", { name: "Kirim", exact: true });
+    await expect(kirim).toBeEnabled();
+    await bukti(page, info, "absen2");
+    await kirim.click();
+    await expect(page.getByRole("heading", { name: /^Tercatat / })).toBeVisible();
+    expect(sql(`select count(*) from hrd.absen_kejadian where subjek_id='${uji.crew}' and jenis='pulang'
+      and perlu_dicek and lokasi='luar_radius' and sebab_cepat='Sakit' and alasan_cepat is null`)).toBe("1");
+  } finally { await context.close(); }
+});

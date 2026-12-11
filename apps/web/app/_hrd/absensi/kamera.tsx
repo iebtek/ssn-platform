@@ -86,8 +86,8 @@ export function KameraAbsen({ label, batal, gagal, pakai }: {
   return <Dialog open onOpenChange={(buka) => { if (!buka) batal(); }}>
     <DialogContent showCloseButton={false}
       className="inset-0 flex h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col overflow-hidden rounded-none bg-foreground p-0 text-background sm:max-w-none">
-      <video ref={video} muted autoPlay playsInline aria-hidden className="absolute inset-0 size-full object-cover -scale-x-100"
-        onLoadedData={() => setSiap(true)} />
+      <video ref={video} muted autoPlay playsInline aria-hidden className={"absolute inset-0 size-full object-cover -scale-x-100" + (foto ? " invisible" : "")}
+        onPlaying={() => setSiap(true)} />
       {foto && /* eslint-disable-next-line @next/next/no-img-element */
         <img src={foto.url} alt="Pratinjau selfie" className="absolute inset-0 size-full object-contain" />}
       <div className="relative grid grid-cols-[auto_1fr_auto] items-start gap-2 p-4">
@@ -97,7 +97,7 @@ export function KameraAbsen({ label, batal, gagal, pakai }: {
       </div>
       <DialogDescription className="sr-only">Ambil selfie dari kamera depan untuk mencatat kehadiran.</DialogDescription>
       {!foto && <div aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center">
-        <div className="aspect-square w-3/5 max-w-xs rounded-full border-2 border-white/90 shadow-sm" />
+        <div className="aspect-square w-3/5 max-w-xs rounded-full border-2 border-background/90 shadow-sm" />
       </div>}
       <div className="relative mt-auto grid justify-items-center gap-3 p-4 pb-[calc(--spacing(4)+env(safe-area-inset-bottom))]">
         {galat && <p role="alert" className="rounded-lg bg-card p-2 text-foreground">{galat}</p>}
@@ -124,7 +124,7 @@ export function IzinKameraAbsen({ kembali, coba }: { kembali: () => void; coba: 
     <header><h1 className={judulHalaman}>Izinkan kamera</h1>
       <p className="text-sm text-muted-foreground">Absen memerlukan selfie dari kamera depan.</p>
     </header>
-    <div className={kartuIsian}>
+    <div className={kartuIsian + " grid gap-3 rounded-xl"}>
       <h2 className="font-semibold">Chrome di Android</h2>
       <ol className="list-decimal space-y-1 pl-5 text-sm">
         <li>Ketuk ikon setelan situs di kiri alamat.</li><li>Buka Izin, lalu ubah Kamera ke Izinkan.</li>

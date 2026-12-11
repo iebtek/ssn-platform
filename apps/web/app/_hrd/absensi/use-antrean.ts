@@ -9,6 +9,7 @@ export function useAntreanAbsen(akun: string, pengumuman: number, selesai: (hasi
   const [antrean, setAntrean] = useState<KirimanAbsen[]>([]);
   const [galat, setGalat] = useState("");
   const [sibuk, setSibuk] = useState(false);
+  const [ulangi, setUlangi] = useState(0);
   const mengirim = useRef(false);
   const sesudahKirim = useEffectEvent(selesai);
 
@@ -48,7 +49,6 @@ export function useAntreanAbsen(akun: string, pengumuman: number, selesai: (hasi
             await antreAbsen(akun, { ...item, foto: new Blob(), ditolak: e.message });
             continue;
           }
-          if (navigator.onLine) setGalat("Absen masih tertunda. Coba kirim ulang.");
           break;
         }
       }
@@ -61,10 +61,17 @@ export function useAntreanAbsen(akun: string, pengumuman: number, selesai: (hasi
     }
   }, [akun, pengumuman]);
 
+  const adaTertunda = antrean.some((item) => !item.ditolak && (item.jenis !== "pulang" || !pengumuman));
   useEffect(() => {
     const mulai = window.setTimeout(() => { void kirimUlang((nilai) => sesudahKirim(nilai)); }, 0);
     return () => window.clearTimeout(mulai);
-  }, [online, kirimUlang]);
+  }, [online, kirimUlang, ulangi]);
+
+  useEffect(() => {
+    if (!online || !adaTertunda) return;
+    const ulang = window.setInterval(() => { void kirimUlang((nilai) => sesudahKirim(nilai)); }, 20_000);
+    return () => window.clearInterval(ulang);
+  }, [online, adaTertunda, kirimUlang]);
 
   async function kirim(kiriman: KirimanAbsen) {
     if (!akun || mengirim.current) return null;
@@ -93,6 +100,7 @@ export function useAntreanAbsen(akun: string, pengumuman: number, selesai: (hasi
       }
       mengirim.current = false;
       setSibuk(false);
+      if (kiriman.offline && navigator.onLine) setUlangi((versi) => versi + 1);
     }
   }
 

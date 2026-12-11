@@ -18,7 +18,7 @@ export type SubjekAbsen = { id: string; nama: string; jenis: JenisAbsen };
 export type IsianAbsen = { alasan_lokasi: string; alasan_wakil: string; sebab_cepat: AlasanCepat | null; alasan_cepat: string };
 
 function RincianAbsen({ baris }: { baris: [string, ReactNode][] }) {
-  return <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2 text-sm">
+  return <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2 text-base">
     {baris.map(([label, isi]) => <Fragment key={label}>
       <dt className="text-muted-foreground">{label}</dt><dd className="min-w-0 break-words font-medium">{isi}</dd>
     </Fragment>)}

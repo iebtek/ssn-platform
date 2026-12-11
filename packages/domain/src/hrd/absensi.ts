@@ -1,4 +1,4 @@
-import { hariTahanLogistik, jamKeMenit } from "../logistik.ts";
+import { hariTahanLogistik, jamKeMenit } from "#domain/logistik";
 
 export type JenisAbsen = "masuk" | "pulang";
 export type AlasanCepat = "Sakit" | "Izin";
@@ -16,7 +16,7 @@ export function bolehAbsenkan(pelaku: { outlet_id: string; aktif: boolean }, sub
 export function lokasiAbsen(jarak: number | null, radius: number | null): StatusLokasi {
   if (radius === null) return "titik_belum_ada";
   if (jarak === null) return "gps_gagal";
-  return jarak > radius ? "luar_radius" : "dalam_radius";
+  return jarak > radius + 0.0000001 ? "luar_radius" : "dalam_radius";
 }
 
 export function perluAlasanCepat(jenis: JenisAbsen, pukul: string, akhir: string, batas: number) {

@@ -39,7 +39,7 @@ export function AbsenDepan({ data, online, antrean, waktu, sibuk, mulai, daftar,
       <span>{labelAbsen(a.jenis)} gagal. {a.ditolak}</span>
       <Button variant="outline" size="sm" onClick={() => tutupDitolak(a.id)}>Tutup pemberitahuan</Button>
     </div>)}
-    <section className={kartuIsian + " " + gradasiKartuRingkas + " md:grid-cols-2 md:items-center"}>
+    <section className={kartuIsian + " " + gradasiKartuRingkas + " grid gap-4 rounded-xl md:grid-cols-2 md:items-center"}>
       <div className="min-w-0 space-y-2">
         <h2 className="font-semibold">Jam kerja hari ini</h2>
         <p className="text-3xl font-bold tabular-nums">{jadwal ? jamJadwal(jadwal.jam_masuk) + " – " + jamJadwal(jadwal.jam_pulang) : "Belum diatur"}</p>
