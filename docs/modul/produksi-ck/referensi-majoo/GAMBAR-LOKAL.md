@@ -1,0 +1,29 @@
+Gambar berikut memuat data asli dan disimpan di luar repo, di `../referensi-lokal/docs/modul/produksi-ck/referensi-majoo/` pada laptop Owner (Owner 11 Des 2026):
+
+- `01-bahan-baku-detail.png`
+- `01-bahan-baku-list.png`
+- `02-pemesanan-stok-atur-barang.png`
+- `02-pemesanan-stok-buat-a.png`
+- `02-pemesanan-stok-detail.png`
+- `02-pemesanan-stok-list.png`
+- `03-faktur-pembelian-detail.png`
+- `03-faktur-pembelian-list-a.png`
+- `03-faktur-pembelian-list-b.png`
+- `04-daftar-stok-list.png`
+- `05-stok-opname-atur-barang.png`
+- `05-stok-opname-detail.png`
+- `05-stok-opname-list.png`
+- `06-stok-terbuang-atur-barang.png`
+- `06-stok-terbuang-detail.png`
+- `06-stok-terbuang-input.png`
+- `06-stok-terbuang-list.png`
+- `07-acuan-produksi-detail.png`
+- `07-acuan-produksi-list.png`
+- `07-acuan-produksi-pilih-sumber-hasil.png`
+- `07-acuan-produksi-tambah-a.png`
+- `08-log-produksi-detail.png`
+- `08-log-produksi-list.png`
+- `08-log-produksi-tambah-b.png`
+- `09-penjualan-outlet-a.png`
+- `09-penjualan-outlet-b.png`
+- `10-daftar-supplier-list.png`
