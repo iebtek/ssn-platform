@@ -7,9 +7,9 @@ Terakhir diperbarui: 11 Des 2026 (orchestrator#1).
 ## Sedang berjalan
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
-| C#1 | **P46 Absen** (G1) di `codex/p46`; memperbaiki 2 temuan penting peninjau kedua. Owner OK gabung ke Staging setelah CI hijau + temuan beres (11 Des). P44 menunggu uji tampilan Owner. | `codex/p46` | tunggu-tugas |
-| C#2 | **P66 Skrip siapkan-tugas** (teknis, Owner 3 A) di `codex/p66`. P52 Pengaturan gaji **digabung ke main/Staging** (`4dfa8c10`, 11 Des), menunggu uji Owner. | `codex/p66` | tunggu-tugas |
-| C#3 | **P59 Kelola akses** (G1) di `codex/p59`; memperbaiki temuan, keputusan 131. Owner OK gabung ke Staging setelah CI hijau + temuan beres (11 Des). | `codex/p59` | tunggu-tugas |
+| C#1 | **P46 Absen** (G1) di `codex/p46`; temuan dan keputusan 132 sudah dikerjakan, menunggu CI (`816c780c`). Owner OK gabung ke Staging setelah CI hijau (11 Des). P44 menunggu uji tampilan Owner. | `codex/p46` | CI antre |
+| C#2 | Siaga. P50 menunggu P46 masuk `main`; brief P67 (CI lebih ringan) menunggu keputusan Owner soal runner. P52 Pengaturan gaji **digabung ke main** (`4dfa8c10`, 11 Des), migrasi Staging masih antre, lalu uji Owner. | — | Siaga |
+| C#3 | **P59 Kelola akses** (G1) di `codex/p59`; selesai, menunggu CI (`502f63a7`). Owner OK gabung ke Staging setelah CI hijau (11 Des). | `codex/p59` | CI jalan |
 
 P36, P37, P38, P39 sudah di `main`. Staging pulih setelah P41: **P37, P38, P42 menunggu uji Owner di Staging** (P38 CheckPoint kini memakai titik GPS asli P43, radius 100 m). Review mockup M4/M5 sampai ronde 16 (keputusan 76–115; v15 **disetujui Owner** dan sudah di `main`); penugasan P44/P45 dikonfirmasi Owner, lihat tabel; BUG-18 batas banding tgl 2 menunggu "selesai tes" P37. Review berjalan (`docs/modul/hrd/referensi-review-m4/keputusan-review-m4.md`); Seluruh 11 paket M4–M6 menunggu aba-aba Owner tersendiri; jangan otomatis dijalankan setelah P44/P45.
 Antrean M4–M6: **15 paket urut** di [antrean-m4-m6.md](modul/hrd/antrean-m4-m6.md) (Owner 1 A, 11 Des). Belum brief; mulai hanya setelah aba-aba Owner.
@@ -28,6 +28,7 @@ Mockup Wallet, M0–M3 dan M4–M6 lokal untuk review visual Owner. 10 Des: bagi
 - **Rilis v1.0 Prod**: terkunci `PROD_AKTIF=false` sampai v1.2 dicek; buka kunci sebelum impor data; sisa langkah di arsip baris "Rilis v1.0".
 - **P21j** runner VPS: blocked, mesin tambahan menunggu (backlog).
 - **BUG-9** popup Atur dokumen: dihapus Owner 9 Des (modul Dokumen akan di-revamp).
+- **Repo public** (Owner 1 A, 11 Des): masih privat. Urutan: bersihkan data orang (audit gambar berjalan; hapus/tulis ulang riwayat perlu izin khusus), matikan Pull Request, baru public. Pilihan runner setelah public belum diputuskan.
 - **Graphify**: batal (Owner 9 Des 3 A), diganti P25. **codebase-memory-mcp** 0.13.0 diuji di folder asli 11 Des: 3 soal tetap benar, tetapi token di luar cache naik 69.525 → 137.071 (+97%) dan waktu 68 → 116 dtk; 17 migrasi SQL gagal diurai. Dicopot sesuai patokan 4 A, pengaturan kembali sama dengan cadangan `../alat-pm/cadangan-cbm-20261211/`.
 
 ## Tindak lanjut terbuka
