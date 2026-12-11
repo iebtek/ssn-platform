@@ -1,3 +1,4 @@
+import { buktiP45 } from "./p45-bukti";
 import { expect, test, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -180,6 +181,8 @@ test("P37 Crew ditolak dari Head Office dan membaca hasil pengajuan lewat loncen
     await expect(pemeriksa.getByRole("table",{ name:"Verifikasi pengajuan" })).toBeVisible();
     await pemeriksa.getByRole("searchbox",{ name:"Cari nama atau nomor" }).fill(nomor!);
     await pemeriksa.getByRole("button",{ name:"Aksi " + nomor }).click();
+    await expect(pemeriksa.getByRole("menuitem")).toHaveText(["Lihat", "Tolak", "Setujui"]);
+    await buktiP45(pemeriksa,"verifikasi-pengajuan");
     await pemeriksa.getByRole("menuitem",{ name:"Tolak" }).click();
     const tolak = pemeriksa.getByRole("dialog",{ name:"Tolak pengajuan" });
     await tolak.getByLabel("Catatan penolakan (wajib)").fill("Catatan uji lonceng");

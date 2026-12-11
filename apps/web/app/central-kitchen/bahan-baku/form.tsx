@@ -1,5 +1,6 @@
 "use client";
 
+import { Switch } from "@ssn/ui/components/switch";
 import { BilahAksi } from "../_bersama/bilah-aksi";
 import { AngkaBilah } from "../_bersama/angka-bilah";
 import { KepalaDetail } from "../_bersama/kepala-detail";
@@ -208,9 +209,8 @@ export function FormBahan({
           </div>
           <Field>
             <FieldLabel htmlFor={tandaOutlet}>
-              <input id={tandaOutlet} type="checkbox" className="size-4 accent-primary"
-                checked={bisaDijual} disabled={!tandaTersedia} aria-describedby={tandaOutlet + "-info"}
-                onChange={(e) => setBisaDijual(e.target.checked)} />
+              <Switch id={tandaOutlet} checked={bisaDijual} disabled={!tandaTersedia}
+                aria-describedby={tandaOutlet + "-info"} onCheckedChange={setBisaDijual} />
               Bisa dijual ke Outlet
             </FieldLabel>
             <FieldDescription id={tandaOutlet + "-info"}>

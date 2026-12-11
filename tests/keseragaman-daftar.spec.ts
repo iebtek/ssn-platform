@@ -12,9 +12,13 @@ test.afterEach(async ({ page }) => {
 
 // Tautan ini menuju beranda, tanpa kartu daftar.
 const tanpaTabel = new Set(["/central-kitchen/"]);
-// Kedua daftar ini memiliki baris Void bawaan yang tersedia di setiap sesi uji.
+// Penjualan selalu memiliki fixture baris Void dan baris dengan lebih dari dua aksi.
 const contohVoid = new Map([
   ["/central-kitchen/penjualan-ke-outlet/", "PJ-20261128-001"],
+]);
+const daftarAksiSeragam = new Set([
+  "/central-kitchen/penjualan-ke-outlet/", "/central-kitchen/purchase-order/",
+  "/central-kitchen/faktur-pembelian/", "/central-kitchen/stok-opname/", "/central-kitchen/stok-terbuang/",
 ]);
 const urutanGambar = ["supplier", "data-pembeli", "penjualan-ke-outlet", "harga-produk"];
 
@@ -81,10 +85,22 @@ test("Daftar sidebar CK mengikuti kaki kartu dan tepi kiri Supplier", async ({ p
       }
       const selPertama = tabel.locator("tbody tr > td:first-child:not([colspan])");
       await expect(selPertama.locator("a, button"), nama + " · sel pertama berupa teks").toHaveCount(0);
+      const menuAksi = tabel.getByRole("button", { name: /^Aksi / });
+      const pakaiMenu = daftarAksiSeragam.has(jalur) && (contohVoid.has(jalur) || await menuAksi.count() > 0);
+      if (pakaiMenu) {
+        await expect(menuAksi, nama + " · satu menu per baris data").toHaveCount(await selPertama.count());
+      }
       const barisVoid = tabel.locator("tbody tr").filter({ has: page.getByText("Void", { exact: true }) });
       for (const baris of await barisVoid.all()) {
-        await expect(baris.getByRole("button", { name: /^Lihat(?: detail)?(?: |$)/ }),
-          nama + " · baris Void punya tombol Lihat langsung").toBeVisible();
+        const lihat = /^Lihat(?: detail)?(?: |$)/;
+        if (pakaiMenu) {
+          await expect(baris.getByRole("button", { name: lihat })).toHaveCount(0);
+          await baris.getByRole("button", { name: /^Aksi / }).click();
+          await expect(page.getByRole("menuitem", { name: lihat }), nama + " · baris Void bisa dilihat dari menu").toBeVisible();
+          await page.keyboard.press("Escape");
+        } else {
+          await expect(baris.getByRole("button", { name: lihat }), nama + " · baris Void punya tombol Lihat langsung").toBeVisible();
+        }
       }
       for (const keadaan of ["awal", "kosong"]) {
         if (keadaan === "kosong") {

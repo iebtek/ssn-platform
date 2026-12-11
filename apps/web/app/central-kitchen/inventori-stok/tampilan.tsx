@@ -9,7 +9,7 @@ import { formatNumber } from "@ssn/domain";
 import { ArrowLeft, CornerDownRight } from "lucide-react";
 import { usePagingDetail } from "../_bersama/paging-detail";
 import { potongKelompok } from "../_bersama/paging-kelompok";
-import { Button } from "@ssn/ui/components/button";
+import { AksiBaris } from "../_bersama/aksi-baris";
 import { ikonAksi, type JenisTombolAksi } from "../_bersama/tombol-aksi";
 import {
   Table,
@@ -19,16 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "../_bersama/tabel-dasar";
-import {
-  ArrowDownUp,
-  Ellipsis,
-} from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from "@ssn/ui/components/dropdown-menu";
+import { ArrowDownUp } from "lucide-react";
 export const kartu = "bg-sidebar p-4 md:p-6";
 export const judul = "text-2xl font-bold tracking-tight";
 export const daftarLayout = "flex min-h-0 flex-1 flex-col gap-4";
@@ -88,39 +79,14 @@ export function Kembali({
   );
 }
 export { Status as LabelStatus } from "../_bersama/status";
-export function Aksi({
-  nama,
-  pilihan,
-}: {
+export function Aksi({ nama, jumlahMaks, pilihan }: {
   nama: string;
+  jumlahMaks: number;
   pilihan: ({ label: string; ikon: JenisTombolAksi; href: string } | { label: string; ikon: JenisTombolAksi; buka: () => void })[];
 }) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-8"
-          aria-label={"Aksi " + nama}
-          title={"Aksi " + nama}
-        >
-          <Ellipsis />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {pilihan.map((aksi) => {
-          const Ikon = ikonAksi[aksi.ikon];
-          const isi = <>{Ikon && <Ikon aria-hidden="true" />}{aksi.label}</>;
-          return "href" in aksi ? (
-            <DropdownMenuItem key={aksi.label} asChild>
-              <a href={aksi.href} aria-label={aksi.label}>{isi}</a>
-            </DropdownMenuItem>
-          ) : <DropdownMenuItem key={aksi.label} onSelect={aksi.buka}>{isi}</DropdownMenuItem>;
-        })}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
+  return <AksiBaris nama={nama} jumlahMaks={jumlahMaks} judulMenu={"Aksi " + nama} tindakan={pilihan.map((aksi) => ({
+    nama: aksi.label, ikon: ikonAksi[aksi.ikon], ...("href" in aksi ? { href: aksi.href } : { jalankan: aksi.buka }),
+  }))} />;
 }
 export const useMuat = useMuatDaftar;
 

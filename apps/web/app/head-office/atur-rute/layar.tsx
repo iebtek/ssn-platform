@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Input } from "@ssn/ui/components/input";
+import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import { Textarea } from "../../gaya/b/_ui/textarea";
@@ -100,6 +101,8 @@ export default function LayarAturRute() {
   const [sibuk, setSibuk] = useState(false);
   const [pesan, setPesan] = useState("");
   const [galat, setGalat] = useState("");
+  const [tab, setTab] = useState("rutin");
+  const rutin = tab === "rutin";
   const [halamanRutin, setHalamanRutin] = useState(1);
   const [halamanKecuali, setHalamanKecuali] = useState(1);
   const buka = (atur: typeof setEdit, nilai: Editor) => { setPesan(""); setGalat(""); atur(nilai); };
@@ -112,23 +115,30 @@ export default function LayarAturRute() {
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />}
     {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}
     {galat && !hapus && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galat}</p>}
-    <div className="flex items-center justify-between gap-2">
-      <h2 className="font-semibold">Hari rute</h2>
-      <TombolAksi aksi="tambah" disabled={!data || data.rutin.length === 7} onClick={() => buka(setEdit,{mode:"rutin"})}>Tambah hari</TombolAksi>
-    </div>
-    <TabelCK judul="Hari rute" kolom={["Hari","Outlet","Batas berangkat","Tiba 1","Tiba 2","Tiba 3","Tiba 4","Tiba 5"]}
-      rows={(data?.rutin ?? []).map((r) => ({ id:String(r.hari), sel:[hari[r.hari-1],r.outlet.join(", "),jam(r.berangkat),
-        ...Array.from({ length:5 },(_,i) => jam(r.tiba[i]))], aksi:tindakan(hari[r.hari-1],{mode:"rutin",asal:r}) }))}
-      aksi toolbar={null} page={halamanRutin} setPage={setHalamanRutin} memuat={!data && hasil.menyegarkan} />
-    <div className="flex items-center justify-between gap-2">
-      <h2 className="font-semibold">Pengecualian rute</h2>
-      <TombolAksi aksi="tambah" disabled={!data} onClick={() => buka(setEdit,{mode:"pengecualian"})}>Tambah pengecualian</TombolAksi>
-    </div>
-    <TabelCK judul="Pengecualian rute" kolom={["Tanggal","Jenis","Keterangan"]}
-      rows={(data?.pengecualian ?? []).map((r) => ({ id:r.tanggal, sel:[formatTanggal(r.tanggal),r.jenis,
-        [r.keterangan,r.jenis === "Tambah rute" ? "Outlet " + r.outlet.join(", ") + (r.berangkat ? " · " + jam(r.berangkat) : "") : ""]
-          .filter(Boolean).join(" · ") || "—"], aksi:tindakan(formatTanggal(r.tanggal),{mode:"pengecualian",asal:r}) }))}
-      aksi toolbar={null} page={halamanKecuali} setPage={setHalamanKecuali} memuat={!data && hasil.menyegarkan} />
+    <Tabs value={tab} onValueChange={setTab} className="min-h-0 flex-1">
+      <TabelCK judul={rutin ? "Hari rute" : "Pengecualian rute"}
+        kolom={rutin ? ["Hari","Outlet","Batas berangkat","Tiba 1","Tiba 2","Tiba 3","Tiba 4","Tiba 5"] : ["Tanggal","Jenis","Keterangan"]}
+        rows={rutin
+          ? (data?.rutin ?? []).map((r) => ({ id:String(r.hari), sel:[hari[r.hari-1],r.outlet.join(", "),jam(r.berangkat),
+            ...Array.from({ length:5 },(_,i) => jam(r.tiba[i]))], aksi:tindakan(hari[r.hari-1],{mode:"rutin",asal:r}) }))
+          : (data?.pengecualian ?? []).map((r) => ({ id:r.tanggal, sel:[formatTanggal(r.tanggal),r.jenis,
+            [r.keterangan,r.jenis === "Tambah rute" ? "Outlet " + r.outlet.join(", ") + (r.berangkat ? " · " + jam(r.berangkat) : "") : ""]
+              .filter(Boolean).join(" · ") || "—"], aksi:tindakan(formatTanggal(r.tanggal),{mode:"pengecualian",asal:r}) }))}
+        aksi page={rutin ? halamanRutin : halamanKecuali} setPage={rutin ? setHalamanRutin : setHalamanKecuali}
+        memuat={!data && hasil.menyegarkan}
+        toolbar={<TombolAksi aksi="tambah" disabled={!data || rutin && data.rutin.length === 7}
+          onClick={() => buka(setEdit,{mode:rutin ? "rutin" : "pengecualian"})}>
+          {rutin ? "Tambah hari" : "Tambah pengecualian"}
+        </TombolAksi>}
+        tab={{ aktif: tab, navigasi:
+          <div className="border-b">
+            <TabsList variant="line" aria-label="Daftar rute">
+              <TabsTrigger value="rutin">Hari rute</TabsTrigger>
+              <TabsTrigger value="pengecualian">Pengecualian rute</TabsTrigger>
+            </TabsList>
+          </div>,
+        }} />
+    </Tabs>
     {edit && data && <EditRute data={data} edit={edit} tutup={() => setEdit(undefined)} selesai={() => {
       setEdit(undefined); setPesan("Rute tersimpan."); hasil.segarkan();
     }} />}

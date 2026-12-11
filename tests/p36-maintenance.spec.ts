@@ -1,3 +1,4 @@
+import { buktiP45 } from "./p45-bukti";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
@@ -48,6 +49,13 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
   ]);
   const contexts = await Promise.all(sesi.map((s) => browser.newContext({ ...info.project.use, baseURL, storageState: storageUji(s) })));
   const [pelapor, beda, man, teknisi] = await Promise.all(contexts.map((c) => c.newPage()));
+  // Status laporan dari tes paralel tidak ikut menentukan bentuk aksi baris.
+  await man.route("**/rest/v1/rpc/hrd_daftar_maintenance", async (rute) => {
+    const response = await rute.fetch();
+    if (!response.ok()) return rute.fulfill({ response });
+    const data = await response.json();
+    await rute.fulfill({ response, json: { ...data, laporan: data.laporan.filter((r: { aset: string }) => r.aset === aset) } });
+  });
   async function gambar(page: Page, nama: string) {
     const folder = process.env.P36_GAMBAR;
     if (!folder || !info.project.name.startsWith("chromium")) return;
@@ -115,7 +123,9 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
     const tabelValidasi = man.getByRole("table", { name: "Perlu validasi Maintenance" });
     await expect(tabelValidasi).toBeVisible();
     await gambar(man, "mtKartuValidasi");
-    await man.getByRole("table", { name: "Maintenance", exact: true }).getByRole("button", { name: "Validasi " + nomor }).click();
+    const barisLaporan = man.getByRole("table", { name: "Maintenance", exact: true }).getByRole("row").filter({ hasText: nomor });
+    await expect(barisLaporan.getByRole("button", { name: "Aksi " + nomor, exact: true })).toHaveCount(0);
+    await barisLaporan.getByRole("button", { name: "Validasi " + nomor, exact: true }).click();
     await expect(heading(man, nomor + " · " + aset)).toBeVisible();
     await man.getByRole("region", { name: "Foto laporan" }).getByRole("button", { name: "Foto 1" }).click();
     const bukti = man.getByRole("dialog", { name: "Foto laporan" });
@@ -216,6 +226,8 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
 
     await man.reload();
     await tabel.getByRole("button", { name: "Aksi " + nomor, exact: true }).click();
+    await expect(man.getByRole("menuitem")).toHaveText(["Belum sesuai", "Sesuai", "Lihat"]);
+    await buktiP45(man, "maintenance");
     await man.getByRole("menuitem", { name: "Lihat", exact: true }).click();
     await expect(heading(man, nomor + " · " + aset)).toBeVisible();
     await gambar(man, "mtDet2");
@@ -234,7 +246,8 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
     await expect(laporanTerlambat.getByRole("cell", { name: /^Rp\s?0$/ })).toBeVisible();
     await expect(laporanTerlambat).toContainText("Lewat SLA");
     await gambar(teknisi, "mtTunjangan");
-    await tabel.getByRole("button", { name: "Lihat " + nomor, exact: true }).click();
+    await expect(barisLaporan.getByRole("button", { name: "Aksi " + nomor, exact: true })).toHaveCount(0);
+    await barisLaporan.getByRole("button", { name: "Lihat " + nomor, exact: true }).click();
     await man.getByRole("button", { name: "Koreksi", exact: true }).click();
     const koreksi = man.getByRole("dialog", { name: /Koreksi/ });
     await pilih(man, "Status akhir", "Selesai");
@@ -243,7 +256,8 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
     await koreksi.getByRole("button", { name: "Simpan", exact: true }).click();
     await expect(man.getByText("Koreksi tersimpan.")).toBeVisible();
   } finally {
-    await Promise.allSettled(contexts.map((c) => c.close()));
+    try { await man.unrouteAll({ behavior: "wait" }); }
+    finally { await Promise.allSettled(contexts.map((c) => c.close())); }
   }
 });
 

@@ -1,6 +1,7 @@
 "use client";
 import { BarisKerangka, GarisMemuat } from "./muat";
 import { Fragment, useState, type ReactNode } from "react";
+import { TabsContent } from "@ssn/ui/components/tabs";
 import { CornerDownRight } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "./tabel-dasar";
 import { BilahFilter } from "./bilah-filter";
@@ -10,6 +11,7 @@ import { JudulKelompok, type KelompokTabel } from "./kelompok-tabel";
 import { BilahPilihanTabel, CentangTabel, type PilihanBanyakTabel } from "./tabel-pilihan";
 import { statusPilihSemua } from "./tabel-status-pilihan";
 import { potongKelompok } from "./paging-kelompok";
+import { siapkanKolomTab } from "./kolom-per-tab";
 
 export { tombolUtamaHP, judulHalaman, formHalaman } from "./kelas-tabel";
 export { Status } from "./status";
@@ -29,6 +31,7 @@ export function TabelCK({
   setPage,
   kolomTersembunyiAwal,
   pilihan,
+  tab,
 }: {
   judul: string;
   kolom: string[];
@@ -45,10 +48,16 @@ export function TabelCK({
   setPage: (n: number) => void;
   kolomTersembunyiAwal?: string[];
   pilihan?: PilihanBanyakTabel;
+  tab?: { aktif: string; navigasi: ReactNode };
 }) {
-  const [disembunyikan, sembunyikan] = useState<string[]>(() => kolomTersembunyiAwal ?? []),
-    [ukuran, aturUkuran] = useState(25);
+  const kodeTab = tab?.aktif ?? "";
+  const [kolomPerTab, sembunyikan] = useState(() => siapkanKolomTab(new Map(), kodeTab, kolomTersembunyiAwal));
+  const [ukuranPerTab, aturUkuran] = useState<Record<string, number>>({});
   const [tergulir, setTergulir] = useState(false);
+  const kolomTabAktif = siapkanKolomTab(kolomPerTab, kodeTab, kolomTersembunyiAwal);
+  if (kolomTabAktif !== kolomPerTab) sembunyikan(kolomTabAktif);
+  const disembunyikan = kolomTabAktif.get(kodeTab) ?? [];
+  const ukuran = ukuranPerTab[kodeTab] ?? 25;
   const beku =
     "sticky left-0 z-[1] " +
     (tergulir
@@ -68,25 +77,10 @@ export function TabelCK({
       label="Kolom"
       values={kolom.slice(1)}
       selected={tampil.slice(1)}
-      onChange={(v) => sembunyikan(kolom.slice(1).filter((k) => !v.includes(k)))}
+      onChange={(v) => sembunyikan((lama) => new Map(lama).set(kodeTab, kolom.slice(1).filter((k) => !v.includes(k))))}
     />
   );
-  return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      {cari ? (
-        <BilahFilter label={"Pencarian dan filter " + judul} cari={cari} filter={toolbar} kolom={pilihKolom} />
-      ) : (
-        <div
-          role="toolbar"
-          aria-label={"Pencarian dan filter " + judul}
-          className="flex flex-wrap items-start justify-between gap-2"
-        >
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{toolbar}</div>
-          <div className="flex items-center gap-2">
-            {pilihKolom}
-          </div>
-        </div>
-      )}
+  const isi = <>
       {pilihan && <BilahPilihanTabel pilihan={pilihan} ids={dipilih} tersedia={tersedia.length} />}
       <div
         onScrollCapture={(e) => setTergulir((e.target as HTMLElement).scrollLeft > 0)}
@@ -158,7 +152,28 @@ export function TabelCK({
           </TableBody>
         </Table>
       </div>
-      <Pagination totalBaris={rows.length} halaman={current} jumlah={pages} ukuran={ukuran} setHalaman={setPage} setUkuran={aturUkuran} />
+      <Pagination totalBaris={rows.length} halaman={current} jumlah={pages} ukuran={ukuran} setHalaman={setPage} setUkuran={(nilai) => aturUkuran((lama) => ({ ...lama, [kodeTab]: nilai }))} />
+  </>;
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      {cari ? (
+        <BilahFilter label={"Pencarian dan filter " + judul} cari={cari} filter={toolbar} kolom={pilihKolom} />
+      ) : (
+        <div
+          role="toolbar"
+          aria-label={"Pencarian dan filter " + judul}
+          className="flex flex-wrap items-start justify-between gap-2"
+        >
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{toolbar}</div>
+          <div className="flex items-center gap-2">
+            {pilihKolom}
+          </div>
+        </div>
+      )}
+      {tab ? <>
+        {tab.navigasi}
+        <TabsContent key={tab.aktif} value={tab.aktif} className="flex min-h-0 flex-col gap-4">{isi}</TabsContent>
+      </> : isi}
     </div>
   );
 }
