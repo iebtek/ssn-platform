@@ -28,11 +28,13 @@ test("P47: gabungan satu periode menghitung satu jam efektif per hari", () => {
 });
 
 test("P47: pilihan Banding mengikuti hasil server dan pengajuan M2 lain tetap memakai aturannya", () => {
-  const asal = { fase_banding: "normal", bagian_kosong: "pulang", penolakan: null, bisa_banding_telat: true };
-  assert.deepEqual(opsiBandingHari({ ...asal, banding: [{ rincian: "lupa_absen", status: "Ditolak" }] }), ["lupa_absen", "telat"]);
-  assert.deepEqual(opsiBandingHari({ ...asal, bagian_kosong: null, penolakan: "ditolak_hrd", fase_banding: "tf2", banding: [] }),
+  const hariIni = "2026-12-02";
+  const asal = { tanggal: "2026-12-01", fase_banding: "normal", bagian_kosong: "pulang", penolakan: null, bisa_banding_telat: true };
+  assert.deepEqual(opsiBandingHari({ ...asal, banding: [{ rincian: "lupa_absen", status: "Ditolak" }] }, hariIni), ["lupa_absen", "telat"]);
+  assert.deepEqual(opsiBandingHari({ ...asal, bagian_kosong: null, penolakan: "ditolak_hrd", fase_banding: "tf2", banding: [] }, hariIni),
     ["penolakan_absen"]);
-  assert.deepEqual(opsiBandingHari({ ...asal, fase_banding: "tidak_tersedia", banding: [] }), []);
+  assert.deepEqual(opsiBandingHari({ ...asal, fase_banding: "tidak_tersedia", banding: [] }, hariIni), []);
+  assert.deepEqual(opsiBandingHari({ ...asal, tanggal: hariIni, banding: [] }, hariIni), ["telat"]);
   assert.deepEqual(tanggalPengajuan("2026-12-31", "2027-01-01"), ["2026-12-31", "2027-01-01"]);
   assert.deepEqual(tanggalPengajuan("2026-11-31"), []);
   assert.equal(jamMasukSebagianSah("09:30", "15:00"), true);

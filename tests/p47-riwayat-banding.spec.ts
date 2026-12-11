@@ -8,7 +8,8 @@ import type { BarisAbsen, KalenderAbsen } from "../apps/web/app/outlet/riwayat-a
 
 const idCrew = "P47-UJI";
 const tanggal = "2026-12-28";
-const nomor = "BD-20261228-001";
+const hariIni = "2026-12-29";
+const nomor = "BD-20261229-001";
 const jam = {
   berlaku_mulai: "1900-01-01", jam_masuk: "09:45", jam_pulang: "21:45",
   toleransi_telat_menit: 5, batas_pulang_cepat_menit: 30, mode_lembur: "per_hari",
@@ -61,11 +62,12 @@ test("P47 Crew meninjau riwayat dan mengajukan Banding dengan tanggal terikat", 
     await page.route("**/rest/v1/rpc/hrd_riwayat_absen", (route) => {
       const bulanLalu = route.request().postDataJSON()?.bulan === "2026-11";
       const kalender: KalenderAbsen = {
-        bulan: bulanLalu ? "2026-11" : "2026-12", hari_ini: tanggal, pilihan_bulan: ["2026-12", "2026-11"],
+        bulan: bulanLalu ? "2026-11" : "2026-12", hari_ini: hariIni, pilihan_bulan: ["2026-12", "2026-11"],
         baris: bulanLalu ? [
           { ...kosongPulang, tanggal: "2026-11-30", fase_banding: "lewat", batas_banding: "2026-12-02T16:59:00Z" },
           { ...dasar, tanggal: "2026-11-29", jadwal: "libur" },
         ] : [
+          { ...kosongPulang, tanggal: hariIni },
           { ...kosongPulang, banding: terkirim ? [{ id: "uji-p47", nomor, status: "Menunggu HRD", rincian: "lupa_absen", tf2: false }] : [] },
           { ...dasar, tanggal: "2026-12-27", masuk: "09:45", pulang: "21:45", perlu_dicek: true },
           { ...dasar, tanggal: "2026-12-26", masuk: "09:51", pulang: "21:45", atribut: ["Apron"] },
@@ -74,9 +76,13 @@ test("P47 Crew meninjau riwayat dan mengajukan Banding dengan tanggal terikat", 
       };
       return route.fulfill({ json: kalender });
     });
-    await rpc(page, "hrd_m2_konteks", {
-      id: idCrew, nama: "Crew Contoh P47", outlet_id: "01", jabatan: "Staff", hari_ini: tanggal,
-      batas_sesudah: 1, batas_mendadak: 3, kuota_sakit: 2, nominal_kompensasi: 40000, sakit: {}, rekan: [], banding: kosongPulang,
+    await page.route("**/rest/v1/rpc/hrd_m2_konteks", (route) => {
+      const dipilih = route.request().postDataJSON().data?.tanggal_banding;
+      return route.fulfill({ json: {
+        id: idCrew, nama: "Crew Contoh P47", outlet_id: "01", jabatan: "Staff", hari_ini: hariIni,
+        batas_sesudah: 1, batas_mendadak: 3, kuota_sakit: 2, nominal_kompensasi: 40000, sakit: {}, rekan: [],
+        banding: dipilih ? { ...kosongPulang, tanggal: dipilih } : undefined,
+      } });
     });
     await page.route("**/rest/v1/rpc/hrd_m2_ajukan", (route) => {
       expect(route.request().postDataJSON().data).toMatchObject({
@@ -90,6 +96,9 @@ test("P47 Crew meninjau riwayat dan mengajukan Banding dengan tanggal terikat", 
     const tabel = page.getByRole("table", { name: "Riwayat absen" });
     const navigasi = page.getByRole("navigation", { name: "Pagination tabel" });
     await expect(tabel.getByRole("columnheader").nth(1)).toHaveText("Status");
+    const barisHariIni = tabel.getByRole("row", { name: /29 Des.*Pulang kosong/ });
+    await expect(barisHariIni).toBeVisible();
+    await expect(barisHariIni.getByRole("link", { name: /Banding/ })).toHaveCount(0);
     await expect(tabel.getByText("Perlu dicek", { exact: true })).toHaveClass(/bg-violet/);
     await expect(tabel.getByText("Belum dicatat").first()).toBeVisible();
     await expect(tabel.getByText("Alpa", { exact: true })).toHaveCount(0);
@@ -121,8 +130,18 @@ test("P47 Crew meninjau riwayat dan mengajukan Banding dengan tanggal terikat", 
     await foto(page, "form-banding");
     await page.getByLabel("Alasan").fill("Perlu melengkapi jam pulang");
     await page.getByRole("button", { name: "Kirim banding" }).click();
-    await expect(page.getByText("Banding terkirim · " + nomor)).toHaveCount(1);
+    const pesan = page.getByText("Banding terkirim · " + nomor);
+    await expect(pesan).toBeVisible();
+    await expect(pesan).toHaveCount(1);
+    await expect(page).toHaveURL(/riwayat-absen\/\?bulan=2026-12$/);
     await expect(tabel.getByText("Menunggu banding", { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(tabel.getByText("Menunggu banding", { exact: true })).toBeVisible();
+    await expect(pesan).toHaveCount(0);
+
+    await page.goto("/outlet/banding/");
+    await expect(page.getByText("Tidak ada catatan yang bisa dibanding pada tanggal ini.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Kirim banding" })).toBeDisabled();
   } finally {
     await konteks.close();
   }
@@ -135,7 +154,7 @@ test("P47 tepi daftar Riwayat absen mengikuti Supplier", async ({ browser }, inf
     const riwayat = await crew.newPage();
     const supplier = await inventory.newPage();
     await rpc(riwayat, "hrd_riwayat_absen", {
-      bulan: "2026-12", hari_ini: tanggal, pilihan_bulan: ["2026-12"], baris: [kosongPulang],
+      bulan: "2026-12", hari_ini: hariIni, pilihan_bulan: ["2026-12"], baris: [kosongPulang],
     });
     await Promise.all([riwayat.goto("/outlet/riwayat-absen/"), supplier.goto("/central-kitchen/supplier/")]);
     async function posisi(page: Page, nama: string) {

@@ -31,13 +31,16 @@ describe("Pengajuan M2", () => {
       tanggal: "2026-11-01", fase_banding: "normal", batas_banding: "2026-12-02T16:59:00Z",
       bagian_kosong: "pulang", penolakan: null, bisa_banding_telat: true, banding: [],
     } as const;
-    expect(opsiBandingHari({ ...hari, banding: [] })).toEqual(["lupa_absen", "telat"]);
+    const hariIni = "2026-11-02";
+    expect(opsiBandingHari({ ...hari, banding: [] }, hariIni)).toEqual(["lupa_absen", "telat"]);
+    expect(opsiBandingHari({ ...hari, banding: [] }, hari.tanggal)).toEqual(["telat"]);
+    expect(opsiBandingHari({ ...hari, banding: [], bisa_banding_telat: false }, hari.tanggal)).toEqual([]);
     expect(opsiBandingHari({
       ...hari, banding: [{ id: "uji", nomor: "BD-uji", rincian: "lupa_absen", status: "Menunggu HRD", tf2: false }],
-    })).toEqual(["telat"]);
+    }, hariIni)).toEqual(["telat"]);
     expect(opsiBandingHari({
       ...hari, fase_banding: "tf2", bagian_kosong: null, penolakan: "foto_ditolak", banding: [],
-    })).toEqual(["penolakan_absen"]);
+    }, hariIni)).toEqual(["penolakan_absen"]);
   });
   it("membatasi kompensasi ke SPV atau wakil, orang lain di outlet yang sama, dan tanggal lampau", () => {
     const data = { jabatan: "SPV", pengaju: "a", outlet: "01", absen: "b", outletAbsen: "01", tanggal: "2026-12-10", hariIni: "2026-12-11" };

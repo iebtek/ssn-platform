@@ -2,7 +2,7 @@
 
 import { CalendarCheck, Clock3, FilePenLine, LockKeyhole, ShieldAlert, Timer } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useState, type ComponentProps } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState, type ComponentProps } from "react";
 import { formatNumber } from "@ssn/domain";
 import { AksesKomunikasi } from "../../_hrd/komunikasi-ui";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
@@ -47,8 +47,8 @@ function statusHari(baris: BarisAbsen, angka: AngkaHari): ComponentProps<typeof 
   return { nilai: "Hadir", varian: "Selesai" };
 }
 
-function AksiBanding({ baris }: { baris: BarisAbsen }) {
-  const rincian = opsiBandingHari(baris)[0];
+function AksiBanding({ baris, hariIni }: { baris: BarisAbsen; hariIni: string }) {
+  const rincian = opsiBandingHari(baris, hariIni)[0];
   if (!rincian) return null;
   if (baris.fase_banding === "lewat" || baris.fase_banding === "periode_tutup") {
     const label = baris.fase_banding === "lewat" ? "Lewat batas banding" : "Periode gaji sudah ditutup";
@@ -95,12 +95,22 @@ function Riwayat() {
   const [bulan, setBulan] = useState(/^\d{4}-(0[1-9]|1[0-2])$/.test(parameterBulan) ? parameterBulan : "");
   const [page, setPage] = useState(1);
   const [pilihanBulan, setPilihanBulan] = useState<string[]>([]);
-  const nomor = query.get("terkirim");
+  const [nomor] = useState(() => query.get("terkirim"));
+  useEffect(() => {
+    if (nomor === null) return;
+    const alamat = new URL(window.location.href);
+    if (!alamat.searchParams.has("terkirim")) return;
+    alamat.searchParams.delete("terkirim");
+    window.history.replaceState(null, "", alamat);
+  }, [nomor]);
   const ambil = useCallback(() => riwayatAbsen(bulan || undefined), [bulan]);
   const data = useMuatDaftar(ambil);
   const kalender = data.data;
-  const bulanTersedia = kalender?.pilihan_bulan;
-  if (bulanTersedia && bulanTersedia.join(",") !== pilihanBulan.join(",")) setPilihanBulan(bulanTersedia);
+  // Simpan opsi saat pengguna memilih, supaya pilihan tetap tersedia selama kalender dimuat.
+  const bulanTersedia = kalender?.pilihan_bulan ?? pilihanBulan;
+  const opsiBulan = useMemo(() => bulanTersedia.map((value) => ({
+    value, label: bulanID.format(new Date(value + "-01T00:00:00Z")),
+  })), [bulanTersedia]);
   const daftar = (kalender?.baris ?? []).map((baris) => ({ baris, angka: angkaHari(baris) }));
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <h1 className={judulHalaman}>{judul}</h1>
@@ -108,15 +118,14 @@ function Riwayat() {
     <Ringkasan daftar={daftar} memuat={data.menyegarkan && !kalender} />
     <TabelCK judul={judul} kolom={["Tanggal", "Status", "Masuk", "Pulang", "Jam aktual", "Atribut"]} kolomAngka={["Jam aktual"]}
       aksi page={page} setPage={setPage} memuat={data.menyegarkan}
-      toolbar={<Pilihan label="Periode" value={bulan || kalender?.bulan || pilihanBulan[0] || ""} className="w-auto"
-        disabled={!pilihanBulan.length} ubah={(pilihan) => {
-          if (!pilihanBulan.includes(pilihan)) return;
+      toolbar={<Pilihan label="Periode" value={bulan || kalender?.bulan || bulanTersedia[0] || ""} className="w-auto"
+        disabled={!bulanTersedia.length} ubah={(pilihan) => {
+          if (!bulanTersedia.includes(pilihan)) return;
+          setPilihanBulan(bulanTersedia);
           setPage(1);
           setBulan(pilihan);
         }}
-        opsi={pilihanBulan.map((value) => ({
-          value, label: bulanID.format(new Date(value + "-01T00:00:00Z")),
-        }))} />}
+        opsi={opsiBulan} />}
       pesan={data.galat && <GalatMuat galat={data.galat} coba={() => { if (bulan) setBulan(""); else data.muat(); }} />}
       rows={daftar.map(({ baris, angka }) => {
         const aktual = angka.hitungan?.menitAktual;
@@ -124,7 +133,7 @@ function Riwayat() {
           sel: [labelTanggal(baris.tanggal), <Status key="status" {...statusHari(baris, angka)} />,
             jamTampil(baris.masuk), jamTampil(baris.pulang), aktual == null ? "—" : durasi(aktual),
             baris.atribut.length ? baris.atribut.join(", ") : "—"],
-          aksi: <AksiBanding baris={baris} />,
+          aksi: kalender && <AksiBanding baris={baris} hariIni={kalender.hari_ini} />,
         };
       })} />
   </section>;

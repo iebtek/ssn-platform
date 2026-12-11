@@ -56,10 +56,10 @@ export type HariBanding = {
   banding: { id: string; nomor: string; rincian: RincianBanding; status: "Disetujui" | "Menunggu HRD" | "Ditolak"; tf2: boolean }[];
 };
 
-export function opsiBandingHari(hari: HariBanding): RincianBanding[] {
+export function opsiBandingHari(hari: HariBanding, hariIniWib: string): RincianBanding[] {
   if (hari.fase_banding === "tidak_tersedia") return [];
   const opsi: RincianBanding[] = hari.penolakan ? ["penolakan_absen"] : [];
-  if (hari.bagian_kosong) opsi.push("lupa_absen");
+  if (hari.bagian_kosong && (hari.bagian_kosong !== "pulang" || hari.tanggal < hariIniWib)) opsi.push("lupa_absen");
   if (hari.bisa_banding_telat && hari.fase_banding !== "tf2") opsi.push("telat");
   return opsi.filter((rincian) => !hari.banding.some((b) => b.rincian === rincian && b.status !== "Ditolak"));
 }

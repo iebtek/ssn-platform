@@ -57,11 +57,11 @@ function Form({ jenis, data, rujukan }: { jenis: JenisPengajuan; data: Konteks; 
   const bulan = tanggal.slice(0, 7);
   const sisa = Math.max(0, data.kuota_sakit - (data.sakit[bulan] ?? 0));
   const ambilBanding = useCallback(() => banding && /^\d{4}-\d{2}-\d{2}$/.test(tanggal)
-    ? rpcPengajuan<Konteks>("hrd_m2_konteks", { tanggal_banding: tanggal }).then((k) => k.banding)
+    ? rpcPengajuan<Konteks>("hrd_m2_konteks", { tanggal_banding: tanggal })
     : Promise.resolve(undefined), [banding, tanggal]);
   const hasilBanding = useMuatDaftar(ambilBanding);
-  const hariBanding = hasilBanding.data;
-  const opsiBanding = hariBanding ? opsiBandingHari(hariBanding) : [];
+  const hariBanding = hasilBanding.data?.banding;
+  const opsiBanding = hariBanding && hasilBanding.data ? opsiBandingHari(hariBanding, hasilBanding.data.hari_ini) : [];
   const pilihan = rujukan?.rincian ?? pilihanBanding;
   const rincianBanding = pilihan && opsiBanding.includes(pilihan) ? pilihan : opsiBanding[0];
   const batasBanding = hariBanding ? hariBandingWIB.format(new Date(hariBanding.batas_banding)) + " WIB" : "";
