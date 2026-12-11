@@ -7,7 +7,7 @@ Terakhir diperbarui: 10 Des 2026 (orchestrator#1).
 ## Sedang berjalan
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
-| C#1 | P44: 7 temuan peninjau kedua diperbaiki (lokal `d2d40f70`, tes lulus); sedang memadukan main (konflik aturan ⋯ dengan P45, PM jawab 1 A) + perbaiki error CI `walletTiruan`, lalu push. | `codex/p44` | orchestrator#1 |
+| C#1 | P44: temuan peninjau kedua + konflik P45 selesai, push `f39452a6`, CI #48705682218 berjalan. PM belum meninjau diff perbaikan. | `codex/p44` | orchestrator#1 |
 | C#2 | Siaga. P45 digabung `0027b16f` (OK Owner 1 A), menunggu uji Owner di Staging. | — | — |
 | C#3 | Siaga. P62 (alat pantau effort high) digabung `3dde78be` setelah CI hijau. | — | — |
 
