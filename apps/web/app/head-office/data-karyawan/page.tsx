@@ -6,7 +6,7 @@ import { labelPeran } from "@ssn/domain/peran";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "@ssn/ui/components/input";
 import { useAkses } from "../../masuk/sesi";
-import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
+import { AksiBaris, type TindakanBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
@@ -61,12 +61,14 @@ export default function DataKaryawan() {
   const undanganPengelola = peran === "owner" ? daftar?.pengelola ?? [] : [];
   const pakaiMenu = undanganPengelola.length > 0 || (daftar?.karyawan ?? []).some((k) => k.peran && akunKaryawan.has(k.id));
   const jumlahMaks = pakaiMenu ? 3 : 1;
+  const aksiBaris = (nama: string, tindakan: TindakanBaris[]) =>
+    <div className="[&>button]:size-8"><AksiBaris nama={nama} jumlahMaks={jumlahMaks} tindakan={tindakan} /></div>;
   const aksi = (jenis: Dipilih["jenis"], id: string, nama: string, bukaAkses?: () => void) =>
-    <AksiBaris nama={nama} jumlahMaks={jumlahMaks} tindakan={[
+    aksiBaris(nama, [
       { nama: jenis === "pengajuan" ? "Periksa pengajuan" : "Lihat detail", ikon: ikonAksi.lihat,
         jalankan: () => setPilih({ jenis, id }) },
       ...(bukaAkses ? [{ nama: "Akses akun", ikon: ikonAksi.ubah, jalankan: bukaAkses }] : []),
-    ]} />;
+    ]);
   const karyawan = (daftar?.karyawan ?? []).map((k) => {
     const status = statusKaryawan(k.tanggal_keluar);
     const infoAkun = akunKaryawan.get(k.id);
@@ -96,9 +98,9 @@ export default function DataKaryawan() {
     return { id: "akun-" + u.id, nama: alamatSamar, outlet: "—", jabatan: "—", jenis: "Akun pengelola", status, akun: status, peran: namaPeran(u.peran),
       sel: [<Nama key="nama" nama={alamatSamar} jenis="Akun pengelola" />, <Status key="status" nilai={status} />,
         "—", "—", "—", namaPeran(u.peran), <Status key="akun" nilai={status} />, "—", waktuAkun(akunUndangan.get(u.id)?.terakhir_masuk)],
-      aksi: <AksiBaris nama={alamatSamar} jumlahMaks={jumlahMaks} judulMenu="Aksi akun" tindakan={[
+      aksi: aksiBaris(alamatSamar, [
         { nama: "Akses akun", ikon: ikonAksi.ubah, jalankan: () => setKelola({ aksi: "Akses akun", row: u, akun: infoAkun }) },
-      ]} />,
+      ]),
     };
   });
   const opsi: Record<KolomFilter, string[]> = {

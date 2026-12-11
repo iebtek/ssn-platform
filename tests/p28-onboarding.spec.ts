@@ -194,6 +194,7 @@ test("P28 · aksi tabel berikon dan pola kembali CK", async ({ page }, info) => 
   await page.goto("/head-office/data-karyawan/");
   const aksiAkun = page.getByRole("button", { name: "Aksi •••" });
   await expect(aksiAkun).toBeVisible();
+  expect((await aksiAkun.boundingBox())?.height).toBe(32);
   await aksiAkun.click();
   await expect(page.getByRole("menuitem", { name: "Akses akun" })).toBeVisible();
   await bukti(page, info, "aksi-data-karyawan");
