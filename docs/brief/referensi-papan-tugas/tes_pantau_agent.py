@@ -7,12 +7,13 @@ import os
 from pathlib import Path
 import plistlib
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pantau_agent as alat
 
@@ -337,6 +338,242 @@ class PantauAgentTest(unittest.TestCase):
         plist = plistlib.loads(plistlib.dumps(alat.isi_plist()))
         self.assertEqual(plist["StartInterval"], 1800)
         self.assertEqual(plist["ProgramArguments"][-1], "ringkas")
+
+
+class TungguTugasTest(unittest.TestCase):
+    def setUp(self):
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+        self.progres = root / "progres"
+        self.progres.mkdir()
+        (root / ".worktrees" / "p4").mkdir(parents=True)
+        stack.enter_context(patch.multiple(alat, ALAT=root, DAFTAR=root / "agents.json",
+                                           REPO=root, PROGRES=self.progres))
+        self.awal = "a" * 40
+        self.sha = "b" * 40
+        self.cabang = "codex/uji"
+        self.agent = dict(agent="C#2", judul="Tugas uji", chat="PM A", sesi=SESI_UJI,
+                          worktree=".worktrees/p4", cabang=self.cabang, awal=self.awal, mulai=time.time())
+        alat.simpan_json(alat.DAFTAR, [self.agent])
+        self.laporan = self.progres / "laporan-C2.txt"
+        self.laporan.write_text("Hasil: selesai")
+        self.origin = self.sha
+        self.keluaran = StringIO()
+        self.cek_run = []
+        self.dispatch = []
+        self.codex = []
+        self.terlihat = True
+        self.perbaikan = self.push_perbaikan
+        self.runs = {10: self.run_ci(10, self.sha), 11: self.run_ci(11, "c" * 40)}
+        self.terdaftar = {}
+        self.ps = stack.enter_context(patch.object(alat, "proses", return_value=""))
+        self.jeda = stack.enter_context(patch.object(alat.time, "sleep"))
+        stack.enter_context(patch.object(alat, "jalankan", side_effect=self.jalankan))
+        stack.enter_context(patch.object(alat.subprocess, "Popen", side_effect=self.spawn))
+
+    def run_ci(self, run, sha):
+        return dict(name="CI", head_branch=self.cabang, id=run, head_sha=sha, run_attempt=1,
+                    status="completed", conclusion="success")
+
+    def jalankan(self, *args, **kwargs):
+        if args[0] == "git":
+            return {"branch": self.cabang, "rev-parse": self.sha,
+                    "rev-list": str(int(args[-1].split("..")[0] != self.sha)),
+                    "ls-remote": self.origin, "merge-base": args[-2]}[args[1]]
+        if args[:2] == ("gh", "api"):
+            run = int(args[-1].rsplit("/", 1)[1])
+            self.cek_run.append(run)
+            self.assertEqual(self.keluaran.getvalue(), "", "Laporan harus menunggu hasil CI.")
+            return json.dumps(self.runs[run])
+        if args[:3] == ("gh", "run", "list"):
+            sha = args[args.index("--commit") + 1]
+            run = self.terdaftar.get(sha)
+            if run is None:
+                return "[]"
+            ci = self.runs[run]
+            return json.dumps([dict(databaseId=run, attempt=ci["run_attempt"],
+                                    status=ci["status"], conclusion=ci["conclusion"])])
+        if args[:3] == ("gh", "workflow", "run"):
+            self.assertEqual(args[3:], ("CI", "--ref", self.cabang))
+            self.dispatch.append(self.origin)
+            if self.terlihat:
+                run = next(run for run, ci in self.runs.items() if ci["head_sha"] == self.origin)
+                self.terdaftar[self.origin] = run
+                return f"https://example.test/actions/runs/{run}"
+            return ""
+        if args[:3] == ("gh", "run", "view"):
+            return '{"jobs":[]}' if "--json" in args else ""
+        self.fail(f"Perintah di luar fixture: {args}")
+
+    def spawn(self, argv, **kwargs):
+        self.assertEqual(argv[:3], ["codex", "exec", "resume"])
+        self.assertIn(self.agent["sesi"], argv)
+        self.codex.append(argv)
+        return Mock(wait=self.perbaikan)
+
+    def push_perbaikan(self, timeout):
+        self.assertEqual(timeout, 5400)
+        self.sha = self.origin = self.runs[11]["head_sha"]
+        self.laporan.write_text("Hasil: selesai\nPerbaikan sudah dipush")
+        return 0
+
+    def tunggu(self):
+        with patch.object(sys, "argv", ["pantau_agent.py", "tunggu-tugas", "C#2"]), redirect_stdout(self.keluaran):
+            kode = alat.main()
+        return kode, self.keluaran.getvalue().splitlines()
+
+    def test_push_memicu_ci_sekali_dan_melapor_setelah_hijau(self):
+        awal = "Bagian lama\n" + "x" * 1500
+        self.laporan.write_text(awal)
+        selesai = self.runs[10].copy()
+
+        def selesaikan(_detik):
+            self.runs[10] = selesai
+
+        self.runs[10]["status"] = "in_progress"
+        self.jeda.side_effect = selesaikan
+        self.assertEqual(self.tunggu(), (0, [
+            "C#2 SELESAI bbbbbbb", "x" * 1500, "10 CI codex/uji completed success",
+        ]))
+        self.assertEqual(self.dispatch, [self.sha])
+        self.assertEqual(self.cek_run, [10, 10])
+        self.assertEqual(self.codex, [])
+
+    def test_ci_merah_diteruskan_dan_hanya_melaporkan_hasil_final(self):
+        self.runs[10]["conclusion"] = "failure"
+        self.assertEqual(self.tunggu(), (0, [
+            "C#2 SELESAI ccccccc", "Hasil: selesai", "Perbaikan sudah dipush",
+            "11 CI codex/uji completed success",
+        ]))
+        self.assertEqual(self.dispatch, ["b" * 40, "c" * 40])
+        self.assertEqual(self.cek_run, [10, 11])
+        self.assertEqual(len(self.codex), 1)
+
+    def test_ci_merah_setelah_batas_dua_penerusan_keluar_dua(self):
+        self.runs[10]["conclusion"] = "failure"
+        alat.simpan_json(alat.ALAT / "ci-resume.json", {self.cabang: ["8/1", "9/1"]})
+        self.assertEqual(self.tunggu(), (2, [
+            "C#2 SELESAI bbbbbbb", "Hasil: selesai", "10 CI codex/uji completed failure",
+        ]))
+        self.assertEqual(self.codex, [])
+
+    def test_perbaikan_bertanya_menyertakan_laporan_baru_dan_ci_merah(self):
+        self.runs[10]["conclusion"] = "failure"
+
+        def bertanya(timeout):
+            self.laporan.write_text("Hasil: bertanya\nPerlu keputusan PM")
+            return 0
+
+        self.perbaikan = bertanya
+        self.assertEqual(self.tunggu(), (2, [
+            "C#2 TANYA", "Hasil: bertanya", "Perlu keputusan PM",
+            "TANYA C#2 codex/uji: menunggu jawaban PM.",
+            "10 CI codex/uji completed failure",
+        ]))
+        self.assertEqual(self.dispatch, [self.sha])
+        self.assertEqual(self.cek_run, [10])
+
+    def test_tanya_langsung_tanpa_ci(self):
+        self.laporan.write_text("Hasil: bertanya\nPertanyaan: 1 A")
+        self.assertEqual(self.tunggu(), (2, ["C#2 TANYA", "Hasil: bertanya", "Pertanyaan: 1 A"]))
+        self.assertEqual(self.dispatch, [])
+        self.assertEqual(self.cek_run, [])
+        self.jeda.assert_not_called()
+
+    def test_status_agent_lain_berhenti_dengan_keluaran_lama(self):
+        kasus = [
+            ("GALAT", self.agent, "Hasil: gagal"),
+            ("SIAGA", dict(self.agent, judul="Siaga"), "Hasil: selesai"),
+            ("BELUM TERCATAT", dict(self.agent, awal=""), "Hasil: selesai"),
+            ("PERLU CEK PM", dict(self.agent, awal=self.sha), "Hasil: selesai"),
+        ]
+        for status, agent, laporan in kasus:
+            with self.subTest(status=status):
+                self.laporan.write_text(laporan)
+                alat.simpan_json(alat.DAFTAR, [agent])
+                lama = StringIO()
+                with redirect_stdout(lama):
+                    alat.tunggu_agent(alat.argparse.Namespace(agent=["C#2"]))
+                self.keluaran = StringIO()
+                self.assertEqual(self.tunggu(), (2, lama.getvalue().splitlines()))
+                self.assertIn(f"C#2 {status}", lama.getvalue())
+        self.assertEqual(self.dispatch, [])
+        self.jeda.assert_not_called()
+
+    def test_limit_masih_menunggu_kuota(self):
+        self.sha = self.origin = self.awal
+        (self.progres / "log-C2.txt").write_text("usage limit")
+        with patch.object(alat.os, "access", return_value=True), \
+                patch.object(alat.subprocess, "run", return_value=Mock(returncode=0)) as run:
+            self.assertEqual(self.tunggu(), (2, [
+                "C#2 LIMIT", "Kuota Codex tersedia.", "Hasil: selesai",
+            ]))
+        self.assertEqual(run.call_args.args[0][1:], ["quota", "wait", "codex", "--timeout", "6h", "--quiet"])
+        self.assertEqual(self.dispatch, [])
+
+    def test_commit_lokal_belum_dipush_atau_origin_berbeda(self):
+        for origin, pesan in (("", "belum ada push baru"), (self.awal, "belum ada push baru"),
+                              ("d" * 40, "commit lokal tidak cocok dengan origin")):
+            with self.subTest(origin=origin):
+                self.origin = origin
+                self.keluaran = StringIO()
+                kode, baris = self.tunggu()
+                self.assertEqual(kode, 2)
+                self.assertIn(pesan, baris[-1])
+        self.assertEqual(self.dispatch, [])
+        self.assertEqual(self.cek_run, [])
+        self.jeda.assert_not_called()
+
+    def test_run_lama_dipakai_tanpa_dispatch_ulang(self):
+        self.terdaftar[self.sha] = 10
+        self.assertEqual(self.tunggu(), (0, [
+            "C#2 SELESAI bbbbbbb", "Hasil: selesai", "10 CI codex/uji completed success",
+        ]))
+        self.assertEqual(self.dispatch, [])
+
+    def test_dispatch_gagal_berhenti_dengan_galat_asli(self):
+        sakelar = self.progres / "ci-resume-off"
+        sakelar.touch()
+        kode, baris = self.tunggu()
+        self.assertEqual(kode, 2)
+        self.assertIn("Penerusan otomatis dimatikan.", baris[-1])
+        self.assertEqual(self.dispatch, [])
+        sakelar.unlink()
+
+        self.keluaran = StringIO()
+        self.terlihat = False
+        kode, baris = self.tunggu()
+        self.assertEqual(kode, 2)
+        self.assertIn("belum terlihat setelah 60 detik", baris[-1])
+        self.assertEqual(self.dispatch, [self.sha])
+        self.assertEqual(self.cek_run, [])
+
+    def test_batas_agent_melaporkan_status_terakhir(self):
+        self.ps.return_value = f"codex exec resume {self.agent['sesi']}"
+        self.jeda.side_effect = lambda _: signal.raise_signal(signal.SIGALRM)
+        self.assertEqual(self.tunggu(), (2, [
+            "Batas 90 menit tercapai. Keadaan terakhir: C#2 BEKERJA.",
+        ]))
+        self.assertEqual(self.dispatch, [])
+
+    def test_batas_ci_melaporkan_status_terakhir(self):
+        self.runs[10]["status"] = "queued"
+        self.jeda.side_effect = lambda _: signal.raise_signal(signal.SIGALRM)
+        self.assertEqual(self.tunggu(), (2, [
+            "C#2 SELESAI bbbbbbb", "Hasil: selesai",
+            "Batas 120 menit tercapai. Keadaan terakhir: 10 CI codex/uji queued.",
+        ]))
+        self.assertEqual(self.dispatch, [self.sha])
+
+    def test_batas_ci_juga_berlaku_saat_agent_memperbaiki(self):
+        self.runs[10]["conclusion"] = "failure"
+        self.perbaikan = lambda timeout: signal.raise_signal(signal.SIGALRM)
+        kode, baris = self.tunggu()
+        self.assertEqual(kode, 2)
+        self.assertIn("Batas 120 menit tercapai.", baris[-1])
+        self.assertIn("10 CI codex/uji completed failure. C#2 sedang memperbaiki.", baris[-1])
+        self.assertEqual(self.cek_run, [10])
 
 
 if __name__ == "__main__":
