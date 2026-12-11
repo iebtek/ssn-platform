@@ -9,7 +9,7 @@ Terakhir diperbarui: 10 Des 2026 (orchestrator-hrd).
 |---|---|---|---|
 | C#1 | P44 Wallet: push `ab4a28b2`, CI antre. Peninjau kedua (Sonnet 5.5): 0 penghalang, 1 sedang + 7 kecil; PM cek ke kode, C#1 memperbaiki (11 Des 08.15). | `codex/p44` | orchestrator-hrd |
 | C#2 | P45: CI #48680843851 hijau; merapikan 3 temuan peninjau kedua (dicek PM), lalu CI ulang dan minta OK gabung Owner. | `codex/p45` | orchestrator-hrd |
-| C#3 | Siaga. P61 panel antrean ⏸ digabung (`384c51b6`), CI cabang #48684588150 hijau. | - | - |
+| C#3 | Siaga. P62 (alat pantau effort high) digabung `3dde78be` setelah CI hijau. | — | — |
 
 P36, P37, P38, P39 sudah di `main`. Staging pulih setelah P41: **P37, P38, P42 menunggu uji Owner di Staging** (P38 CheckPoint kini memakai titik GPS asli P43, radius 100 m). Review mockup M4/M5 sampai ronde 16 (keputusan 76–115; v15 **disetujui Owner** dan sudah di `main`); penugasan P44/P45 dikonfirmasi Owner, lihat tabel; BUG-18 batas banding tgl 2 menunggu "selesai tes" P37. Review berjalan (`docs/modul/hrd/referensi-review-m4/keputusan-review-m4.md`); Seluruh 11 paket M4–M6 menunggu aba-aba Owner tersendiri; jangan otomatis dijalankan setelah P44/P45.
 Antrean M4–M6: **15 paket urut** di [antrean-m4-m6.md](modul/hrd/antrean-m4-m6.md) (Owner 1 A, 11 Des). Belum brief; mulai hanya setelah aba-aba Owner.
