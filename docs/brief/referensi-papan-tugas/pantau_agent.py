@@ -25,6 +25,8 @@ BASI = 2 * 60 * 60
 BATAS_AGENT = 90 * 60
 BATAS_CI = 120 * 60
 AGEN = {"1": "C#1", "2": "C#2", "3": "C#3"}
+WORKTREE_BAWAAN = {"C#1": ".worktrees/p3", "C#2": ".worktrees/p4", "C#3": ".worktrees/p5"}
+KODE = re.compile(r"^(?:P[0-9][A-Za-z0-9]*|BUG)(?:-[A-Za-z0-9]+)*$", re.I)
 ARGUMEN_MODEL_AGEN = ("-m", "gpt-6.2-sol", "-c", "model_reasoning_effort=high")
 CABANG = re.compile(r"codex/[a-z0-9][a-z0-9-]*")
 SHA = re.compile(r"[0-9a-f]{40}")
@@ -134,7 +136,8 @@ def berkas_agen(a, awalan, ekstensi):
 
 
 def worktree(a):
-    jalur = (REPO / a.get("worktree", "")).resolve()
+    lokasi = a.get("worktree") or WORKTREE_BAWAAN.get(a.get("agent"), "")
+    jalur = (REPO / lokasi).resolve()
     if not jalur.is_relative_to(REPO.resolve() / ".worktrees"):
         raise RuntimeError("Worktree agent di luar direktori worktree repo.")
     return jalur
@@ -205,33 +208,105 @@ def buat_sesi(a):
     return sesi
 
 
+def ambil_terkunci(args):
+    data = daftar()
+    a = cari(data, args.agent)
+    daftar_proses = proses()
+    aktif = a.get("sesi") and berjalan(a, daftar_proses)
+    if aktif or a.get("chat") or a.get("judul") != "Siaga":
+        pesan = f"{args.agent} sudah diambil chat {a.get('chat') or '(belum dicatat)'}"
+        basi = a.get("chat") and not aktif and time.time() - aktivitas(a) > BASI
+        if not basi or not args.paksa:
+            raise RuntimeError(pesan + (" (kunci basi, gunakan --paksa)." if basi else "."))
+        print(f"Peringatan: {pesan}; mengambil alih kunci basi.", file=sys.stderr)
+    if not CABANG.fullmatch(args.cabang) or not args.chat.strip() or args.judul == "Siaga":
+        raise RuntimeError("Isi cabang codex/*, judul tugas, dan nama chat.")
+    awal = kepala(dict(a, cabang=args.cabang))
+    peta = sesi_per_cabang(a)
+    sesi = peta.get(args.cabang)
+    if sesi and berjalan(dict(a, sesi=sesi), daftar_proses):
+        raise RuntimeError(f"Sesi {args.cabang} masih berjalan.")
+    if not sesi:
+        sesi = buat_sesi(a)
+    peta[args.cabang] = sesi
+    a.update(brief=args.brief, judul=args.judul, cabang=args.cabang, chat=args.chat,
+             awal=awal, mulai=time.time(), sesi=sesi, sesi_cabang=peta)
+    simpan_json(DAFTAR, data)
+    return a
+
+
+def cetak_pengambilan(a):
+    print(f"{a['agent']} diambil chat {a['chat']}.", flush=True)
+    print(f"Sesi: {a['sesi']}", flush=True)
+
+
 def ambil(args):
     with kunci(ALAT / ".agents.lock"):
-        data = daftar()
-        a = cari(data, args.agent)
-        daftar_proses = proses()
-        aktif = a.get("sesi") and berjalan(a, daftar_proses)
-        if aktif or a.get("chat") or a.get("judul") != "Siaga":
-            pesan = f"{args.agent} sudah diambil chat {a.get('chat') or '(belum dicatat)'}"
-            basi = a.get("chat") and not aktif and time.time() - aktivitas(a) > BASI
-            if not basi or not args.paksa:
-                raise RuntimeError(pesan + (" (kunci basi, gunakan --paksa)." if basi else "."))
-            print(f"Peringatan: {pesan}; mengambil alih kunci basi.", file=sys.stderr)
-        if not CABANG.fullmatch(args.cabang) or not args.chat.strip() or args.judul == "Siaga":
-            raise RuntimeError("Isi cabang codex/*, judul tugas, dan nama chat.")
-        awal = kepala(dict(a, cabang=args.cabang))
-        peta = sesi_per_cabang(a)
-        sesi = peta.get(args.cabang)
-        if sesi and berjalan(dict(a, sesi=sesi), daftar_proses):
-            raise RuntimeError(f"Sesi {args.cabang} masih berjalan.")
-        if not sesi:
-            sesi = buat_sesi(a)
-        peta[args.cabang] = sesi
-        a.update(brief=args.brief, judul=args.judul, cabang=args.cabang, chat=args.chat,
-                 awal=awal, mulai=time.time(), sesi=sesi, sesi_cabang=peta)
-        simpan_json(DAFTAR, data)
-    print(f"{args.agent} diambil chat {args.chat}.")
-    print(f"Sesi: {sesi}")
+        a = ambil_terkunci(args)
+    cetak_pengambilan(a)
+
+
+def kartu_todo(kode):
+    papan = baca(ALAT / "papan.json")
+    todo = papan.get("todo") if isinstance(papan, dict) else None
+    if not isinstance(todo, list):
+        raise RuntimeError("Format todo di papan.json tidak valid.")
+    cocok = [k for k in todo if isinstance(k, dict) and isinstance(k.get("kode"), str)
+             and k["kode"].lower() == kode.lower()]
+    if len(cocok) != 1:
+        raise RuntimeError(f"Kartu {kode} harus ada tepat satu di todo.")
+    return papan, cocok[0]
+
+
+def bersihkan_antrian(kartu):
+    for kolom in ("antre_sejak", "tunggu_aba"):
+        kartu.pop(kolom, None)
+    if isinstance(kartu.get("judul"), str):
+        kartu["judul"] = kartu["judul"].removeprefix("⏸ ")
+
+
+def mulai_resume(a, prompt):
+    PROGRES.mkdir(parents=True, exist_ok=True)
+    laporan = berkas_agen(a, "laporan-", "txt")
+    with berkas_agen(a, "log-", "txt").open("w") as log:
+        return subprocess.Popen(
+            ["codex", "exec", "resume", *ARGUMEN_MODEL_AGEN, "-o", str(laporan),
+             "--", a["sesi"], prompt],
+            cwd=worktree(a), stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+        )
+
+
+def tunggu_resume(anak, agen):
+    anak.wait()
+    return tunggu_tugas(argparse.Namespace(agent=[agen]))
+
+
+def siapkan_tugas(args):
+    if not KODE.fullmatch(args.kode):
+        raise RuntimeError("Kode kartu tidak sesuai pola KODE di papan tugas.")
+    args.cabang = f"codex/{args.kode.lower()}"
+    args.paksa = False
+    prompt = (
+        f"Tugas baru dari PM ({args.chat}): kerjakan brief {args.brief} di cabang {args.cabang} "
+        "(worktree ini). Baca utuh brief itu, aturan bersama yang dirujuknya, dan AGENTS.md. "
+        "Satu commit per butir, tulis DEV/QA sesuai brief, jalankan tes terkait, push cabang. "
+        "Bila sumber bentrok atau butuh keputusan bisnis, berhenti dan tanya PM di jawaban akhir."
+    )
+    if args.catatan:
+        prompt += f"\n\n{args.catatan}"
+
+    with kunci(ALAT / ".agents.lock"):
+        jalur = worktree(cari(daftar(), args.agent))
+        jalankan("git", "fetch", "origin", cwd=jalur)
+        jalankan("git", "switch", "--no-track", "-c", args.cabang, "origin/main", cwd=jalur)
+        a = ambil_terkunci(args)
+        papan, kartu = kartu_todo(args.kode)
+        bersihkan_antrian(kartu)
+        simpan_json(ALAT / "papan.json", papan)
+        anak = mulai_resume(a, prompt)
+
+    cetak_pengambilan(a)
+    return tunggu_resume(anak, args.agent)
 
 
 def lepas(args):
@@ -747,6 +822,11 @@ def main():
         p.add_argument(kolom)
     p.add_argument("--paksa", action="store_true")
     sub.add_parser("lepas").add_argument("agent", type=nama_agen)
+    p = sub.add_parser("siapkan-tugas")
+    p.add_argument("agent", type=nama_agen)
+    for kolom in ("kode", "brief", "judul", "chat"):
+        p.add_argument(kolom)
+    p.add_argument("--catatan")
     sub.add_parser("tunggu-agent").add_argument("agent", nargs="+", type=nama_agen)
     sub.add_parser("tunggu-tugas").add_argument("agent", nargs="+", type=nama_agen)
     sub.add_parser("tunggu-ci").add_argument("run", nargs="+", type=int)
@@ -754,8 +834,10 @@ def main():
         sub.add_parser(perintah)
     args = parser.parse_args()
     try:
-        PROGRES.mkdir(parents=True, exist_ok=True)
-        aksi = {"ambil": ambil, "lepas": lepas, "tunggu-agent": tunggu_agent, "tunggu-ci": tunggu_ci,
+        if args.perintah != "siapkan-tugas":
+            PROGRES.mkdir(parents=True, exist_ok=True)
+        aksi = {"ambil": ambil, "lepas": lepas, "siapkan-tugas": siapkan_tugas,
+                "tunggu-agent": tunggu_agent, "tunggu-ci": tunggu_ci,
                 "tunggu-tugas": tunggu_tugas, "ringkas": ringkas, "pasang": atur_launchd, "lepas-rutinitas": atur_launchd}
         return aksi[args.perintah](args)
     except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as galat:
