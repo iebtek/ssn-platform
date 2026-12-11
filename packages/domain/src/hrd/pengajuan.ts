@@ -7,6 +7,7 @@ export const rincianPengajuan = {
   lembur: "Lembur",
   lupa_absen: "Tidak absen / lupa absen",
   telat: "Telat",
+  penolakan_absen: "Penolakan absensi",
   tidak_hadir: "1 orang tidak masuk",
 } as const;
 
@@ -44,8 +45,23 @@ export function jamMasukSebagianSah(masuk: string, pulang: string) {
   return jam.test(masuk) && jam.test(pulang) && pulang > masuk;
 }
 
-export function bandingTerlambat(dikirim: Date, tenggat: string | null) {
-  return tenggat !== null && dikirim.getTime() > Date.parse(tenggat);
+export type RincianBanding = "lupa_absen" | "telat" | "penolakan_absen";
+export type HariBanding = {
+  tanggal: string;
+  fase_banding: "normal" | "tf2" | "lewat" | "periode_tutup" | "tidak_tersedia";
+  batas_banding: string;
+  bagian_kosong: "masuk" | "pulang" | "keduanya" | null;
+  penolakan: "foto_ditolak" | "ditolak_hrd" | null;
+  bisa_banding_telat: boolean;
+  banding: { id: string; nomor: string; rincian: RincianBanding; status: "Disetujui" | "Menunggu HRD" | "Ditolak"; tf2: boolean }[];
+};
+
+export function opsiBandingHari(hari: HariBanding): RincianBanding[] {
+  if (hari.fase_banding === "tidak_tersedia") return [];
+  const opsi: RincianBanding[] = hari.penolakan ? ["penolakan_absen"] : [];
+  if (hari.bagian_kosong) opsi.push("lupa_absen");
+  if (hari.bisa_banding_telat && hari.fase_banding !== "tf2") opsi.push("telat");
+  return opsi.filter((rincian) => !hari.banding.some((b) => b.rincian === rincian && b.status !== "Ditolak"));
 }
 
 export function pemeriksaanKompensasi({

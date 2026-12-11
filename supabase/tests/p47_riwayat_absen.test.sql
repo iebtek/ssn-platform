@@ -45,5 +45,71 @@ select throws_ok($$select * from hrd.absen_kejadian$$,'42501',null,'Crew tidak d
 select throws_ok($$select hrd.riwayat_absen_hari('P47-lain','00',pg_temp.hari(),now())$$,'42501',null,'RPC internal tidak dapat dipanggil Crew');
 select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
 select throws_ok($$select hrd_riwayat_absen()$$,'42501','AKSES_DITOLAK','kalender pribadi hanya untuk Crew');
+
+reset role;
+create function pg_temp.lama() returns date language sql stable as $$
+  select (date_trunc('month',pg_temp.hari()::timestamp)-interval '2 months')::date+8
+$$;
+create function pg_temp.kirim(tanggal date,rincian text default 'lupa_absen',kosong text default 'pulang')
+returns jsonb language sql as $$
+  select jsonb_build_object('jenis','banding','tanggal',tanggal,'rincian',rincian,
+    'absen_kosong',kosong,'alasan','Catatan Banding uji')
+$$;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('crew')::text,true);
+select ok(not (hrd_m2_konteks('{}') ? 'tenggat_banding'),'konteks M2 berhenti mengirim pengaturan tenggat manual');
+select is(hrd_m2_konteks(jsonb_build_object('tanggal_banding',pg_temp.hari()))->'banding'->>'bagian_kosong',
+  'pulang','konteks formulir M2 memakai subjek sesi dan tanggal yang sama dengan Riwayat');
+select throws_ok($$select hrd_m2_ajukan(pg_temp.kirim(pg_temp.hari())||'{"subjek_id":"P47-lain"}')$$,
+  '42501','AKSES_DITOLAK','pengajuan bertanggal tidak bisa menunjuk Crew lain');
+select throws_ok($$select hrd_m2_ajukan(pg_temp.kirim(pg_temp.hari(),kosong=>'masuk'))$$,
+  'P0001','Jam absen kosong tidak sesuai dengan catatan tanggal ini.','formulir manual wajib mengikuti jam kosong sebenarnya');
+select throws_ok($$select hrd_m2_ajukan(pg_temp.kirim(pg_temp.lama()))$$,
+  'P0001',format('Batas banding %s sudah lewat (%s WIB).',to_char(pg_temp.lama(),'MM/YYYY'),
+    to_char(date_trunc('month',pg_temp.lama()::timestamp)+interval '1 month 1 day 23 hours 59 minutes','DD/MM/YYYY HH24:MI')),
+  'formulir manual tidak bisa melewati BUG-18');
+select lives_ok($$select hrd_m2_ajukan(pg_temp.kirim(pg_temp.hari()))$$,'Banding Pulang kosong sah');
+select throws_ok($$select hrd_m2_ajukan(pg_temp.kirim(pg_temp.hari())||'{"subjek_id":"P47-crew"}')$$,
+  'P0001','Banding untuk catatan ini sudah diajukan.','pengajuan manual dan dari Riwayat tidak bisa mengganda');
+select is(hrd_riwayat_absen()->'baris'->0->'banding'->0->>'status','Menunggu HRD','putusan menunggu berasal dari M2');
+select set_config('request.jwt.claim.sub',pg_temp.uid('lain')::text,true);
+select is(jsonb_array_length(hrd_m2_daftar('{}')),0,'Crew lain tidak melihat pengajuan Banding ini');
+
+reset role;
+-- Pengganti sumber untuk uji integrasi. Definisi ini dipulihkan oleh rollback.
+create or replace function hrd.riwayat_periksa(p_karyawan text,p_tanggal date)
+returns table(status text,ditolak_pada timestamptz,atribut text[])
+language sql stable set search_path='' as $$
+  select 'foto_ditolak',hrd.batas_banding(p_tanggal)+interval '1 minute',array['Apron']
+  where p_karyawan='P47-crew' and p_tanggal=pg_temp.lama()
+$$;
+create or replace function hrd.riwayat_periode_tertutup(p_bulan date) returns boolean
+language sql stable set search_path='' as $$ select nullif(current_setting('p47.uji_periode',true),'')::boolean $$;
+create or replace function hrd.riwayat_jadwal(p_karyawan text,p_tanggal date) returns text
+language sql stable set search_path='' as $$ select 'masuk'::text where p_karyawan='P47-crew' and p_tanggal=pg_temp.hari()-1 $$;
+select set_config('p47.uji_periode','true',true);
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('crew')::text,true);
+select throws_ok($$select hrd_m2_ajukan(pg_temp.kirim(pg_temp.lama(),'penolakan_absen'))$$,
+  'P0001','Periode gaji sudah ditutup.','penolakan nyata tidak membuka periode tertutup');
+select set_config('p47.uji_periode','false',true);
+select throws_ok($$select hrd_m2_ajukan(pg_temp.kirim(pg_temp.lama()))$$,
+  'P0001','Setelah batas banding, hanya penolakan absensi ini yang bisa dibanding.','pengecualian hanya untuk penolakan yang nyata');
+select lives_ok($$select hrd_m2_ajukan(pg_temp.kirim(pg_temp.lama(),'penolakan_absen'))$$,
+  'penolakan sesudah tenggat dapat diajukan ketika sumber periode menegaskan terbuka');
+select lives_ok($$select hrd_m2_ajukan(pg_temp.kirim(pg_temp.hari()-1,kosong=>'keduanya'))$$,
+  'jadwal Masuk yang sah mendukung Banding ketika tanggal tanpa kejadian');
+select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
+select lives_ok($$select hrd_m2_putuskan(jsonb_build_object('id',
+  (select r->>'id' from jsonb_array_elements(hrd_m2_daftar('{}')) r where r->>'rincian'='penolakan_absen'),
+  'putusan','Disetujui'))$$,'HRD dapat menyetujui koreksi penolakan');
+select is((select r->>'info' from jsonb_array_elements(hrd_m2_daftar('{}')) r where r->>'rincian'='penolakan_absen'),
+  'Koreksi masuk TF 2','persetujuan lewat tenggat tercatat untuk TF 2');
+select lives_ok($$select hrd_m2_putuskan(jsonb_build_object('id',
+  (select r->>'id' from jsonb_array_elements(hrd_m2_daftar('{}')) r where r->>'absen_kosong'='pulang'),
+  'putusan','Disetujui'))$$,'HRD dapat menyetujui pengajuan jam kosong');
+reset role;
+select is((select count(*) from hrd.absen_kejadian where subjek_id='P47-crew'),1::bigint,'keputusan mempertahankan bukti mentah dan tidak membuat kejadian baru');
 select * from finish();
 rollback;
