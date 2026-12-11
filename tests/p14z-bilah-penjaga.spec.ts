@@ -145,6 +145,11 @@ async function buka(page: Page, path: string) {
       .getByLabel("Harga Jual " + nama, { exact: true }).fill("25000");
     return;
   }
+  if (path === "/head-office/pengaturan-gaji/") {
+    await page.goto(path);
+    await expect(utama(page).getByRole("button", { name: "Simpan", exact: true })).toBeVisible();
+    return;
+  }
   await page.goto(path);
   if (path === "/gaya/" || path === "/gaya/b/faktur/" || path === "/central-kitchen/inventori-stok/") return;
   await tombol(page, pintu[path] ?? "Buat dokumen").click();

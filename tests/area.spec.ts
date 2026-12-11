@@ -6,10 +6,10 @@ import { sesiUji, storageUji } from "./local-auth.mjs";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 const roles = {
-  Owner: ["HRD", "Absensi HRD", "Maintenance", "Logistik", "Finance"],
-  Manager: ["HRD", "Absensi HRD", "Maintenance", "Logistik", "Finance"],
+  Owner: ["HRD", "Absensi HRD", "Gaji", "Maintenance", "Logistik", "Finance"],
+  Manager: ["HRD", "Absensi HRD", "Gaji", "Maintenance", "Logistik", "Finance"],
   Inventory: [],
-  HRD: ["HRD", "Absensi HRD"],
+  HRD: ["HRD", "Absensi HRD", "Gaji"],
   Logistik: ["Maintenance", "Logistik"],
 };
 async function capture(page: Page, info: TestInfo, name: string) {
@@ -93,6 +93,13 @@ for (const [role, groups] of Object.entries(roles)) {
       await page.goto("/head-office/");
 
       await expect(page.locator("main [data-slot=card-title]")).toHaveText(groups);
+      if (groups.includes("Gaji")) {
+        const gaji = page.locator("main [data-slot=card]").filter({
+          has: page.locator("[data-slot=card-title]").filter({ hasText: /^Gaji$/ }),
+        });
+        await expect(gaji.getByRole("link", { name: "Pengaturan gaji", exact: true }))
+          .toHaveAttribute("href", "/head-office/pengaturan-gaji/");
+      }
       if (role === "Owner" || role === "Manager") {
         const finance = page.locator("main [data-slot=card]").filter({
           has: page.locator("[data-slot=card-title]").filter({ hasText: /^Finance$/ }),
