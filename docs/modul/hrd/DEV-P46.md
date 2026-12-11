@@ -26,7 +26,7 @@
 
 ## Perlu keputusan Owner
 
-Mockup v15 `pulang2` menampilkan satu konfirmasi tanpa nama. Konfirmasi sekarang tetap satu panel dan menampilkan nama hanya untuk absen wakil, termasuk setelah sinkron otomatis. Mohon Owner menilai apakah baris **Untuk** dipertahankan pada absen wakil.
+**Selesai · keputusan Owner 132 (11 Des).** Konfirmasi absen wakil menampilkan nama orang yang diabsenkan pada baris **Untuk**, termasuk setelah sinkron otomatis. Konfirmasi absen sendiri tampil tanpa nama, sesuai mockup v15 `pulang2`.
 
 ## Temuan peninjau kedua
 
