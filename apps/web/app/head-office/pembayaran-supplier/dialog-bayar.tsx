@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Banknote, Camera, Eye, Landmark, QrCode, TriangleAlert } from "lucide-react";
+import { parseNonNegativeNumber } from "@ssn/domain";
 import { db } from "@ssn/db";
 import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
+import { InputAngka } from "../../central-kitchen/_bersama/input-angka";
 import { formatRupiah } from "../../central-kitchen/_bersama/isian";
 import { PilihTanggal } from "../../central-kitchen/_bersama/pilih-tanggal";
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
@@ -36,6 +38,8 @@ export function DialogBayar({ dokumen, nama, tutup, selesai }: {
   const [akun, setAkun] = useState("");
   const [dibuka] = useState(Date.now);
   const [tanggal, setTanggal] = useState(hariIni);
+  const [biayaAdmin, setBiayaAdmin] = useState("0");
+  const biaya = parseNonNegativeNumber(biayaAdmin || "0");
   const [bukti, setBukti] = useState<File>();
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState("");
@@ -87,7 +91,7 @@ export function DialogBayar({ dokumen, nama, tutup, selesai }: {
   }
 
   async function simpan() {
-    if (kunci.current || !bukti || !akun || !tanggal || tanggal > hariIni()) return;
+    if (biaya === undefined || kunci.current || !bukti || !akun || !tanggal || tanggal > hariIni()) return;
     kunci.current = true;
     setSibuk(true);
     setGalat("");
@@ -103,7 +107,7 @@ export function DialogBayar({ dokumen, nama, tutup, selesai }: {
         throw new Error(galatFinance("unggah bukti", e, "Bukti bayar belum berhasil diunggah. Coba lagi."));
       }
       const hasil = await rpcBayar<{ nomor: string; jumlah: number }>("fin_bayar_faktur", {
-        faktur: dokumen.map((d) => d.id), tanggal, total, metode, akun_wallet: akun, bukti: jalur,
+        faktur: dokumen.map((d) => d.id), tanggal, total, metode, akun_wallet: akun, bukti: jalur, biaya_admin: biaya,
       });
       selesai(`Pembayaran ${hasil.nomor} tersimpan · ${hasil.jumlah} Faktur Lunas`);
     } catch (e) {
@@ -191,6 +195,12 @@ export function DialogBayar({ dokumen, nama, tutup, selesai }: {
               <Button variant="outline" size="sm" disabled={sibuk} onClick={() => berkas.current?.click()}>Pilih berkas</Button>
             </div>
           </div>
+          <div className={kartuBayar}>
+            <label htmlFor="biaya-admin-bayar" className="text-sm font-medium">Biaya admin</label>
+            <InputAngka id="biaya-admin-bayar" value={biayaAdmin} ubah={setBiayaAdmin} uang desimal={0} disabled={sibuk} />
+            <p className="text-sm text-muted-foreground">Dicatat terpisah dengan akun dan kategori yang sama.</p>
+            {biaya === undefined && <p role="alert" className="text-sm text-destructive">Biaya admin tidak valid.</p>}
+          </div>
           <dl className={kartuBayar + " grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm"}>
             <dt className="text-muted-foreground">Wallet</dt><dd>Belum tercatat · otomatis setelah tersambung</dd>
             <dt className="text-muted-foreground">Akan dicatat</dt><dd className="font-semibold">Pengeluaran {formatRupiah(total)}</dd>
@@ -203,7 +213,7 @@ export function DialogBayar({ dokumen, nama, tutup, selesai }: {
       </div>
       <BilahAksi label="Aksi pembayaran"
         className="mx-0 shrink-0 md:grid-cols-1 md:px-4" sekunder={[{ aksi: "batal", label: "Batal", disabled: sibuk, jalankan: tutup }]}
-        utama={<TombolAksi aksi="simpan" utama disabled={sibuk || !akun || !bukti || tanggal > hariIni()}
+        utama={<TombolAksi aksi="simpan" utama disabled={sibuk || biaya === undefined || !akun || !bukti || tanggal > hariIni()}
           onClick={() => void simpan()}>Simpan</TombolAksi>} />
     </DialogContent>
   </Dialog>;

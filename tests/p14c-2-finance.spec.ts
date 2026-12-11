@@ -130,7 +130,7 @@ test("P14c-2 · Owner melihat status Wallet dan menyimpan izin akun", async ({ p
     { outlet: "01", nama: "Outlet Contoh", akun: null },
   ] }));
   await page.route("**/rpc/hrd_m2_wallet_simpan", async (route) => {
-    expect(route.request().postDataJSON().data).toEqual({ aksi: "simpan", akun: ["contoh-b", "contoh-c"], outlet: { "01": "" } });
+    expect(route.request().postDataJSON().data).toEqual({ aksi: "simpan", akun: ["contoh-b", "contoh-c"] });
     pengaturan.akun = pengaturan.akun.map((a) => ({ ...a, diizinkan: a.id !== "contoh-kasir" }));
     await route.fulfill({ json: null });
   });
@@ -138,11 +138,11 @@ test("P14c-2 · Owner melihat status Wallet dan menyimpan izin akun", async ({ p
   await expect(page.getByRole("heading", { name: "Pengaturan Wallet" })).toBeVisible();
   await expect(page.getByText("Pembayaran dicatat sebagai Pengeluaran dengan label sesuai metode bayar.", { exact: false })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Belum tersambung" })).toBeVisible();
-  const akun = page.getByRole("checkbox", { name: "Kasir" });
+  const akun = page.getByRole("switch", { name: "Kasir" });
   await expect(akun).toBeChecked();
   await bandingTema(page, info, 13);
-  await akun.uncheck();
-  await tombol(page, "Simpan").click();
+  await akun.click();
+  await page.getByRole("form", { name: "Sambungan" }).getByRole("button", { name: "Simpan" }).click();
   await expect(page.getByText("Pengaturan Wallet tersimpan.")).toBeVisible();
   pengaturan = { ...pengaturan, status: "tersambung", ada_token: true };
   await page.reload();
@@ -188,7 +188,13 @@ test("P14c-2 · Laporan menampilkan metode aktual, filter dan bukti", async ({ p
   const tunai = page.getByRole("row").filter({ hasText: "BYR-CONTOH-02" });
   await expect(qris).toContainText("QRIS");
   await expect(tunai).toContainText("Tunai");
-  await expect(qris.getByRole("button", { name: "Coba lagi" })).toBeEnabled();
+  const menu = qris.getByRole("button", { name: "Aksi BYR-CONTOH-01" });
+  await menu.click();
+  await expect(page.getByRole("menuitem", { name: "Coba lagi", exact: true })).toBeEnabled();
+  await page.keyboard.press("Escape");
+  // Tunggu menu selesai ditutup dan mengembalikan fokus sebelum membuka filter.
+  await expect(page.getByRole("menu")).toBeHidden();
+  await expect(menu).toBeFocused();
   await bandingTema(page, info, 11);
   await tombol(page, "Filter Metode").click();
   await page.getByRole("option", { name: "QRIS", exact: true }).click();
@@ -197,7 +203,8 @@ test("P14c-2 · Laporan menampilkan metode aktual, filter dan bukti", async ({ p
   await expect(tunai).toHaveCount(0);
   expect(asetPdf.size).toBe(0);
   const muatBukti = page.waitForResponse((r) => r.url().endsWith("bukti-contoh.pdf?uji=1") && r.ok());
-  await qris.getByRole("button", { name: "Lihat bukti" }).click();
+  await qris.getByRole("button", { name: "Aksi BYR-CONTOH-01" }).click();
+  await page.getByRole("menuitem", { name: "Lihat bukti", exact: true }).click();
   const bukti = page.getByRole("dialog", { name: "Bukti pembayaran" });
   await expect(bukti.getByText("BYR-CONTOH-01 · Supplier contoh · Rp42.000")).toBeVisible();
   await expect(bukti.getByRole("link")).toHaveCount(0);
@@ -265,7 +272,8 @@ test("P14c-2 · Purchasing melihat Laporan tanpa aksi kirim ulang", async ({ bro
     await page.goto(laporan);
     const row = page.getByRole("row").filter({ hasText: "BYR-CONTOH-01" });
     await expect(row).toContainText("Gagal");
-    await expect(row.getByRole("button", { name: "Lihat bukti" })).toBeVisible();
-    await expect(row.getByRole("button", { name: "Coba lagi" })).toHaveCount(0);
+    await expect(row.getByRole("button", { name: "Aksi BYR-CONTOH-01" })).toHaveCount(0);
+    await expect(row.getByRole("button", { name: "Lihat bukti BYR-CONTOH-01" })).toBeVisible();
+    await expect(row.getByRole("button", { name: /^Coba lagi/ })).toHaveCount(0);
   } finally { await context.close(); }
 });

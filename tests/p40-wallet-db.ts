@@ -20,7 +20,7 @@ export function sqlP40(query: string) {
 }
 
 const fungsiPekerja = new Set([
-  "fin_wallet_ambil", "fin_wallet_kuota", "fin_wallet_selesai", "hrd_m2_wallet_ambil", "hrd_m2_wallet_selesai",
+  "fin_wallet_p44_ambil", "fin_wallet_p44_selesai", "fin_wallet_kuota", "fin_wallet_selesai",
 ]);
 
 // Pekerja memakai transaksi lokal sendiri. Konfigurasi uji dan penundaan
@@ -74,6 +74,16 @@ export async function transaksiWalletP40<T>(
         set token_id=vault.create_secret('wallet-tiruan-p40',${akunUji}),terputus_pada=null,pekerja=null,
           pekerja_sampai=null,pembayaran_aktif=null,tahan_sampai=null,permintaan='{}' where tunggal;
       update fin.pengaturan_wallet set generasi_daftar=generasi,ambil_daftar_pada=now()+interval '1 hour' where tunggal;
+      create temporary table lama_wallet_bayar on commit drop as select id from fin.wallet_bayar;
+      select fin.wallet_salin_bayar(p) from fin.pembayaran p
+        where not exists(select from fin.wallet_bayar b where b.pembayaran=p.id);
+      select fin.wallet_salin_kompensasi(c.id) from hrd.pengajuan_kompensasi c where c.ditransfer is not null
+        and not exists(select from fin.wallet_bayar b where b.kompensasi=c.id and b.batal_pada is null);
+      create temporary table lama_wallet_jadwal on commit drop as
+        select c.bayar,c.admin,c.mulai,c.coba_pada from fin.wallet_catatan c join fin.wallet_bayar b on b.id=c.bayar
+        where b.kompensasi is distinct from ${pengajuan};
+      update fin.wallet_catatan c set mulai='infinity',coba_pada='infinity' from lama_wallet_jadwal l
+        where c.bayar=l.bayar and c.admin=l.admin;
       set local role service_role;
     `);
     const hasil = await kerjakan(async (nama, body) => {
@@ -89,7 +99,7 @@ export async function transaksiWalletP40<T>(
       reset role;
       update fin.pengaturan_wallet w set token_id=l.token_id,terputus_pada=l.terputus_pada,pekerja=l.pekerja,
         pekerja_sampai=l.pekerja_sampai,pembayaran_aktif=l.pembayaran_aktif,tahan_sampai=l.tahan_sampai,
-        permintaan=l.permintaan from lama_pengaturan l where w.tunggal;
+        permintaan=l.permintaan,protokol_p44=l.protokol_p44 from lama_pengaturan l where w.tunggal;
       -- Pemicu perubahan token mengubah dua kolom ini. Pulihkan sesudah token.
       update fin.pengaturan_wallet w set generasi=l.generasi,generasi_daftar=l.generasi_daftar,
         ambil_daftar_pada=l.ambil_daftar_pada from lama_pengaturan l where w.tunggal;
@@ -99,6 +109,12 @@ export async function transaksiWalletP40<T>(
       delete from fin.wallet_akun_diizinkan where id_akun=${akunUji};
       update fin.pembayaran p set wallet_coba_pada=l.wallet_coba_pada from lama_supplier l where p.id=l.id;
       update hrd.wallet_kompensasi q set coba_pada=l.coba_pada from lama_kompensasi l where q.id=l.id;
+      update fin.wallet_catatan c set mulai=l.mulai,coba_pada=l.coba_pada from lama_wallet_jadwal l
+        where c.bayar=l.bayar and c.admin=l.admin;
+      delete from fin.wallet_catatan c using fin.wallet_bayar b where b.id=c.bayar and b.kompensasi is distinct from ${pengajuan}
+        and not exists(select from lama_wallet_bayar l where l.id=b.id);
+      delete from fin.wallet_bayar b where b.kompensasi is distinct from ${pengajuan}
+        and not exists(select from lama_wallet_bayar l where l.id=b.id);
       commit;
     `);
     return hasil;

@@ -35,19 +35,18 @@ Deno.serve(async (req) => {
         redirect: "error",
       });
       if (!res.ok) throw new Error("Penyimpanan Wallet gagal.");
-      if (nama === "fin_wallet_selesai" || nama === "hrd_m2_wallet_selesai") return undefined as T;
+      if (nama.endsWith("_selesai")) return undefined as T;
       return await res.json();
     }
 
     const mulai = Date.now();
     let selesai = 0;
     while (selesai < 12 && Date.now() - mulai < 40_000) {
-      const supplier = await rpc<Klaim | null>("fin_wallet_ambil", { versi_catatan: 2 });
-      const tugas = supplier ?? await rpc<Klaim | null>("hrd_m2_wallet_ambil", {});
+      const tugas = await rpc<Klaim | null>("fin_wallet_p44_ambil", {});
       if (!tugas) break;
       const { klaim, generasi } = tugas;
       const hasil = await kerjakanWallet(tugas, dasar, () => rpc<boolean>("fin_wallet_kuota", { klaim, generasi }));
-      await rpc(supplier ? "fin_wallet_selesai" : "hrd_m2_wallet_selesai", { klaim, generasi, ...hasil });
+      await rpc(tugas.p44 ? "fin_wallet_p44_selesai" : "fin_wallet_selesai", { klaim, generasi, ...hasil });
       selesai++;
       if (hasil.tunggu || hasil.hasil === "terputus") break;
     }

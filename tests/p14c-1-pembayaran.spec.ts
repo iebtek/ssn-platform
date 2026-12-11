@@ -66,6 +66,11 @@ async function bayar(page: Page, info: TestInfo, layar: number) {
   expect(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
   await dialog.locator('input[type=file][accept*="application/pdf"]').setInputFiles(foto);
   await expect(dialog.getByText(/Gula Uji .*1kg @/)).toBeVisible();
+  await dialog.getByLabel("Biaya admin", { exact: true }).fill("2.500");
+  if (layar === 8 && process.env.P44_GAMBAR && info.project.name.startsWith("chromium")) {
+    await dialog.getByLabel("Biaya admin", { exact: true }).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${process.env.P44_GAMBAR}/bayar-${page.viewportSize()?.width}.png`, animations: "disabled" });
+  }
   await gambar(page, info, layar);
   if (layar === 8 && process.env.P14C1_GAMBAR) {
     await page.evaluate(() => document.documentElement.classList.add("dark"));
@@ -74,7 +79,7 @@ async function bayar(page: Page, info: TestInfo, layar: number) {
   }
   const hasil = page.waitForResponse((r) => r.url().endsWith("/rpc/fin_bayar_faktur") && r.ok());
   await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
-  await hasil;
+  expect((await hasil).request().postDataJSON().data.biaya_admin).toBe(2500);
 }
 
 test("Finance memilih satu supplier, kembali dari detail dan membayar gabungan", async ({ browser }, info) => {
@@ -143,7 +148,7 @@ test("Owner membayar satu Faktur dari detail dan melihat bukti Lunas", async ({ 
     await expect(bukti.getByRole("img", { name: "Foto bukti pembayaran" })).not.toHaveJSProperty("naturalWidth", 0);
     await bukti.getByRole("button", { name: "Tutup bukti", exact: true }).click();
     await expect(page).toHaveURL(alamatFaktur);
-    await expect(page.getByText("Belum tercatat", { exact: true })).toBeVisible();
+    await expect(page.getByText("Menunggu Wallet", { exact: true })).toBeVisible();
     await expect(tombol(page, "Cetak")).toBeVisible();
     await expect(tombol(page, "Kirim ke WA")).toBeVisible();
     for (const aksi of ["Void", "Ubah", "Cek harga", "Bayar"]) await expect(tombol(page, aksi)).toHaveCount(0);

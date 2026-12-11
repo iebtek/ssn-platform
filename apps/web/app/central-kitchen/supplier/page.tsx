@@ -38,9 +38,9 @@ import { supplierCK } from "../_bersama/master-ck";
 
 const ambil = supplierCK;
 type Supplier = Awaited<ReturnType<typeof ambil>>[number] & {
-  termin_hari?: number; kategori_wallet?: string; ada_metode_bayar?: boolean;
+  termin_hari?: number; kategori_wallet?: string; kategori_wallet_id?: string | null; ada_metode_bayar?: boolean;
 };
-const muatKategoriWallet = () => rpcPembayaran<string[]>("fin_daftar_kategori_wallet");
+const muatKategoriWallet = () => rpcPembayaran<{ id: string; nama: string }[]>("fin_pilihan_kategori_wallet");
 const opsiTermin = terminSupplier.map((hari) => ({ label: labelTermin(hari), value: String(hari) }));
 
 export default function Page() {
@@ -55,7 +55,7 @@ export default function Page() {
   const bolehAtur = akses.status === "aktif" && ["owner", "manager", "purchasing"].includes(akses.peran);
   const [metodeKosong, aturMetodeKosong] = useState(false);
   const [termin, aturTermin] = useState(1);
-  const [kategori, aturKategori] = useState(kategoriWalletBawaan);
+  const [kategori, aturKategori] = useState("");
   const [metode, aturMetode] = useState<Metode[]>();
   const id = bolehAtur ? edit?.id : undefined;
   const muatMetode = useCallback(() => id
@@ -65,8 +65,14 @@ export default function Page() {
   const muatKategori = useCallback(() => bolehAtur && edit !== undefined ? muatKategoriWallet() : Promise.resolve([]),
     [bolehAtur, edit]);
   const daftarKategori = useMuatDaftar(muatKategori);
-  const kategoriWallet = [...new Set([kategoriWalletBawaan, ...(daftarKategori.data ?? []), kategori])]
-    .map((label) => ({ label, value: label }));
+  const pilihanKategori = daftarKategori.data ?? [];
+  const namaKategori = edit?.kategori_wallet ?? kategoriWalletBawaan;
+  const kandidatNama = pilihanKategori.filter((pilihan) => pilihan.nama === namaKategori);
+  const kategoriTersimpan = edit?.kategori_wallet_id ?? (kandidatNama.length === 1 ? kandidatNama[0].id : "");
+  const idKategori = kategori || kategoriTersimpan;
+  const kategoriWallet = pilihanKategori.map(({ id, nama }) => ({ value: id, label: nama }));
+  if (!kategoriWallet.some(({ value }) => value === kategoriTersimpan))
+    kategoriWallet.unshift({ value: kategoriTersimpan, label: namaKategori });
   async function simpan(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (sibuk) return;
@@ -96,7 +102,9 @@ export default function Page() {
         status: nilai(f, "status") as Status,
       };
       if (bolehAtur) {
-        await rpcPembayaran("ck_simpan_supplier", { ...isian, termin_hari: termin, kategori_wallet: kategori,
+        await rpcPembayaran("ck_simpan_supplier", { ...isian, termin_hari: termin,
+          ...(pilihanKategori.some((opsi) => opsi.id === idKategori)
+            ? { kategori_wallet_id: idKategori } : { kategori_wallet: namaKategori }),
           ...(metode ? { metode_bayar: metode } : {}) });
       } else await jalankanCK("ck_simpan_supplier", isian);
       setEdit(undefined);
@@ -125,7 +133,7 @@ export default function Page() {
           daftar.segarkan();
           setEdit(r);
           aturTermin(r?.termin_hari ?? 1);
-          aturKategori(r?.kategori_wallet ?? kategoriWalletBawaan);
+          aturKategori("");
           aturMetode(undefined);
           setAktif(r?.status !== "nonaktif");
           setPesan("");
@@ -179,7 +187,9 @@ export default function Page() {
                 {opsiTermin.map(({ label, value }) => <ToggleGroupItem key={value} value={value} className="data-[state=on]:bg-foreground data-[state=on]:text-background">{label}</ToggleGroupItem>)}
               </ToggleGroup>
             </div>
-            <Isian label="Kategori Wallet"><Pilihan label="Kategori Wallet" value={kategori} ubah={aturKategori}
+            <Isian label="Kategori Wallet"><Pilihan label="Kategori Wallet" value={idKategori} ubah={(id) => {
+              if (pilihanKategori.some((pilihan) => pilihan.id === id)) aturKategori(id);
+            }}
               opsi={kategoriWallet}
               disabled={!bolehAtur || sibuk} /></Isian>
           </div>

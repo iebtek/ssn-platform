@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { db } from "@ssn/db";
 import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@ssn/ui/components/dialog";
@@ -12,8 +12,12 @@ import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { Status, TabelCK, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { formatTanggal, formatRupiah } from "../../central-kitchen/_bersama/isian";
+import { StatusWallet, labelStatusWallet } from "../../_finance/status-wallet";
+import { hariIni } from "../../central-kitchen/_bersama/tanggal-ck";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { bucketPengajuan, daftarPengajuan, labelJenisPengajuan, namaRincian, rpcPengajuan, statusPengajuan, type Pengajuan } from "./data";
+
+const bulanWIB = new Intl.DateTimeFormat("sv-SE", { year: "numeric", month: "2-digit", timeZone: "Asia/Jakarta" });
 
 export function StatusPengajuan({ nilai }: { nilai: Pengajuan["status"] }) {
   const varian = { "Menunggu HRD": "Menunggu HRD", Disetujui: "Selesai", Ditolak: "Void", Ditransfer: "Selesai" } as const;
@@ -66,7 +70,7 @@ export function DetailPengajuan({ ajuan, tutup, judul, children, kaki }: {
 async function daftarFinance() {
   const [ajuan,wallet] = await Promise.all([
     rpcPengajuan<Pengajuan[]>("hrd_m2_daftar",{ lingkup:"finance" }),
-    rpcPengajuan<Record<string,Pick<Pengajuan,"wallet_status" | "wallet_galat" | "akun_wallet">>>("hrd_m2_wallet_status"),
+    rpcPengajuan<Record<string,Partial<Pengajuan>>>("hrd_m2_wallet_status"),
   ]);
   return ajuan.map((a) => ({ ...a,...wallet[a.id] }));
 }
@@ -82,28 +86,49 @@ export function DaftarM2({ mode, judul, kepala, aksi }: {
   const [jenis, setJenis] = useState<string[]>([]);
   const [rincian, setRincian] = useState<string[]>([]);
   const [status, setStatus] = useState<string[]>([]);
+  const [wallet, setWallet] = useState<string[]>([]);
   const [outlet, setOutlet] = useState<string[]>([]);
   const [bulan, setBulan] = useState("");
   const crew = mode === "crew";
   const finance = mode === "finance";
   const semua = data.data ?? [];
-  const jumlahMaks = !finance && semua.some((a) => (aksi?.(a, data.segarkan).length ?? 0) > 1) ? 3 : 2;
+  const sedangDikirim = finance && semua.some((a) => a.wallet_status === "belum_tercatat" || a.wallet_status === "menghapus");
+  const segarkanWallet = useEffectEvent(() => { if (document.visibilityState === "visible") data.segarkan(); });
+  useEffect(() => {
+    if (!sedangDikirim) return;
+    const interval = window.setInterval(() => segarkanWallet(), 10_000);
+    return () => window.clearInterval(interval);
+  }, [sedangDikirim]);
+  const statusBayar = (a: Pengajuan) => a.status === "Ditransfer" ? "Sudah dibayar" : "Belum dibayar";
+  const statusWallet = (a: Pengajuan) => a.wallet_status === "belum" ? "belum_tercatat" : a.wallet_status;
+  const periodeAdmin = bulan || hariIni().slice(0, 7);
+  const totalAdmin = semua.reduce((jumlah, a) => {
+    const dibayar = a.dibayar_pada ?? a.ditransfer;
+    return a.status === "Ditransfer" && dibayar && bulanWIB.format(new Date(dibayar)) === periodeAdmin
+      ? jumlah + (a.biaya_admin ?? 0) : jumlah;
+  }, 0);
   const filterRincian = semua.filter((a) => !jenis.length || jenis.includes(labelJenisPengajuan[a.jenis]));
   const bulanAda = [...new Set(semua.map((a) => a.tanggal.slice(0, 7)))].sort().reverse();
   const rows = semua.filter((a) =>
     (crew ? a.nomor : [a.nomor,a.nama,a.nama_penerima].join(" ")).toLowerCase().includes(cari.trim().toLowerCase())
     && (!jenis.length || jenis.includes(labelJenisPengajuan[a.jenis]))
     && (!rincian.length || rincian.includes(namaRincian(a)))
-    && (!status.length || status.includes(a.status))
+    && (!status.length || status.includes(finance ? statusBayar(a) : a.status))
+    && (!wallet.length || (a.wallet_status && wallet.includes(labelStatusWallet[statusWallet(a)!])))
     && (!outlet.length || outlet.includes(a.outlet))
     && (!bulan || a.tanggal.startsWith(bulan)));
+  const aksiPerBaris = new Map(semua.map((a) => [a.id, [
+    { nama: "Lihat", ikon: ikonAksi.lihat, jalankan: () => setLihat(a) }, ...(aksi?.(a, data.segarkan) ?? []),
+  ]]));
+  const jumlahMaks = [...aksiPerBaris.values()].reduce((maks, tindakan) => Math.max(maks, tindakan.length), 0);
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <header className="flex flex-wrap items-end justify-between gap-3"><h1 className={judulHalaman}>{judul}</h1>{kepala}</header>
+    {finance && <p className="text-sm text-muted-foreground">Total biaya admin {bulan || "bulan ini"} <strong>{formatRupiah(totalAdmin)}</strong></p>}
     <TabelCK judul={judul} page={page} setPage={setPage} aksi
       kolom={crew ? ["Nomor","Status","Jenis","Tanggal","Hasil"] : finance
-        ? ["Nomor","Status","Penerima","Outlet","Tanggal","Nominal","Wallet"]
+        ? ["Nomor","Status bayar","Status Wallet","Penerima","Outlet","Tanggal","Nominal","Biaya admin"]
         : ["Nomor","Status","Jenis","Karyawan","Tanggal","Cek sistem"]}
-      kolomAngka={finance ? ["Nominal"] : []}
+      kolomAngka={finance ? ["Nominal","Biaya admin"] : []}
       memuat={!data.data && data.menyegarkan} menyegarkan={!!data.data && data.menyegarkan}
       pesan={data.galat && <GalatMuat galat={data.galat} coba={data.muat} />}
       cari={<Input type="search" aria-label={crew ? "Cari nomor" : "Cari nama atau nomor"} placeholder="Cari…"
@@ -115,23 +140,30 @@ export function DaftarM2({ mode, judul, kepala, aksi }: {
           selected={rincian} onChange={(v) => { setRincian(v); setPage(1); }} />}
         {!crew && <ProductFilter label="Outlet" values={[...new Set(semua.map((a) => a.outlet))]} selected={outlet}
           onChange={(v) => { setOutlet(v); setPage(1); }} />}
-        <ProductFilter label="Status" values={statusPengajuan} selected={status} statusBaris={semua.map((a) => a.status)}
+        <ProductFilter label={finance ? "Status bayar" : "Status"} values={finance ? ["Belum dibayar","Sudah dibayar"] : statusPengajuan} selected={status} statusBaris={semua.map((a) => finance ? statusBayar(a) : a.status)}
           onChange={(v) => { setStatus(v); setPage(1); }} />
+        {finance && <ProductFilter label="Status Wallet" values={Object.values(labelStatusWallet)} selected={wallet}
+          onChange={(v) => { setWallet(v); setPage(1); }} />}
         <Pilihan label="Bulan" value={bulan} ubah={(v) => { setBulan(v); setPage(1); }} className="w-auto"
           opsi={[{ value: "", label: "Semua bulan" }, ...bulanAda.map((value) => ({ value, label: new Intl.DateTimeFormat("id-ID",
             { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(value + "-01T00:00:00Z")) }))]} />
       </>}
       rows={rows.map((a) => {
-        const tindakan = [{ nama: "Lihat", ikon: ikonAksi.lihat, jalankan: () => setLihat(a) }, ...(aksi?.(a, data.segarkan) ?? [])];
+        const tindakan = aksiPerBaris.get(a.id) ?? [];
         const tipe = <div className="grid"><strong>{labelJenisPengajuan[a.jenis]}</strong>
           <span className="text-xs text-muted-foreground">{namaRincian(a)}</span></div>;
-        const dasar = [a.nomor,<StatusPengajuan key="status" nilai={a.status} />];
+        const dasar = [a.nomor,finance
+          ? <Status key="status" nilai={statusBayar(a)} varian={a.status === "Ditransfer" ? "Selesai" : "Menunggu HRD"} />
+          : <StatusPengajuan key="status" nilai={a.status} />];
+        const labelWallet = statusWallet(a);
         const tanggal = formatTanggal(a.tanggal);
         return { id: a.id, sel: [...dasar, ...(crew ? [tipe,tanggal,a.catatan ?? a.info ?? "—"] : finance
-          ? [a.nama_penerima,a.outlet,tanggal,a.nominal === null ? "—" : formatRupiah(a.nominal),
-            a.status === "Ditransfer" ? a.wallet_status === "tercatat" ? "Tercatat" : a.wallet_status === "gagal" ? "Gagal" : "Belum tercatat" : "—"]
+          ? [labelWallet ? <div key="wallet" className="grid gap-1"><StatusWallet status={labelWallet} />
+            {a.wallet_galat && <span className="max-w-56 truncate text-xs text-muted-foreground" title={a.wallet_galat}>{a.wallet_galat}</span>}</div> : "—",
+            a.nama_penerima,a.outlet,tanggal,a.nominal === null ? "—" : formatRupiah(a.nominal),
+            a.status === "Ditransfer" ? formatRupiah(a.biaya_admin ?? 0) : "—"]
           : [tipe,<div key="karyawan" className="grid"><strong>{a.nama}</strong><span className="text-xs text-muted-foreground">{a.outlet}</span></div>,
-            tanggal,a.info ?? a.cek_sistem])], aksi: <AksiBaris nama={a.nomor} tindakan={tindakan} jumlahMaks={finance ? tindakan.length : jumlahMaks} /> };
+            tanggal,a.info ?? a.cek_sistem])], aksi: <AksiBaris nama={a.nomor} tindakan={tindakan} jumlahMaks={jumlahMaks} /> };
       })} />
     {lihat && <DetailPengajuan ajuan={lihat} judul={judul} tutup={() => setLihat(undefined)} />}
   </section>;

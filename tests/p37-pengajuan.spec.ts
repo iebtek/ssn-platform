@@ -102,7 +102,8 @@ test("P37 HRD wajib isi catatan penolakan", async ({ browser }, info) => {
     const page = await browserKonteks.newPage();
     let ditolak = false;
     await page.route("**/rest/v1/rpc/hrd_m2_daftar", (r) => r.fulfill({ json:[{ ...ajuan,
-      status: ditolak ? "Ditolak" : "Menunggu HRD" }] }));
+      status: ditolak ? "Ditolak" : "Menunggu HRD" },
+      { ...ajuan, id: "uji-ditolak", nomor: "IZ-UJI-DITOLAK", status: "Ditolak" }] }));
     await page.route("**/rest/v1/rpc/hrd_m2_putuskan", (r) => {
       expect(r.request().postDataJSON().data).toMatchObject({ id:ajuan.id,putusan:"Ditolak",catatan:"Catatan uji" });
       ditolak = true;
@@ -110,7 +111,12 @@ test("P37 HRD wajib isi catatan penolakan", async ({ browser }, info) => {
     });
     await page.goto("/head-office/verifikasi-pengajuan/");
     await expect(page.getByRole("table",{ name:"Verifikasi pengajuan" })).toBeVisible();
-    await expect(page.getByText("Tidak masuk · Sakit",{ exact:true })).toBeVisible();
+    await expect(page.getByRole("row").filter({ hasText: ajuan.nomor })).toContainText("Tidak masuk · Sakit");
+    const aksiDitolak = page.getByRole("button",{ name:"Aksi IZ-UJI-DITOLAK", exact:true });
+    await aksiDitolak.click();
+    await expect(page.getByRole("menuitem")).toHaveText(["Lihat"]);
+    await page.keyboard.press("Escape");
+    await expect(aksiDitolak).toBeFocused();
     await foto(page,"verifikasi");
     await page.getByRole("button",{ name:"Filter Jenis" }).click();
     await expect(page.getByRole("option",{ name:"Perizinan" })).toBeVisible();
@@ -124,7 +130,9 @@ test("P37 HRD wajib isi catatan penolakan", async ({ browser }, info) => {
     await dialog.getByLabel("Catatan penolakan (wajib)").fill("Catatan uji");
     await dialog.getByRole("button",{ name:"Tolak",exact:true }).click();
     await expect(page.getByText("Pengajuan ditolak.",{ exact:true })).toBeVisible();
-    await expect(page.getByText("Ditolak",{ exact:true })).toBeVisible();
+    const baris = page.getByRole("row").filter({ hasText: ajuan.nomor });
+    await expect(baris.getByText("Ditolak",{ exact:true })).toBeVisible();
+    await expect(baris.getByRole("button",{ name:"Lihat " + ajuan.nomor, exact:true })).toBeVisible();
   } finally { await browserKonteks.close(); }
 });
 
@@ -141,12 +149,18 @@ test("P37 Finance wajib menyiapkan bukti transfer", async ({ browser },info) => 
     await rpc(page,"hrd_m2_wallet_status",{ [kp.id]:{ akun_wallet:"Wallet Outlet Contoh" } });
     await page.goto("/head-office/kompensasi/");
     await expect(page.getByRole("table",{ name:"Kompensasi" })).toBeVisible();
+    if (process.env.P44_GAMBAR && info.project.name.startsWith("chromium"))
+      await page.screenshot({ path: `${process.env.P44_GAMBAR}/komp-${page.viewportSize()?.width}.png`, animations: "disabled" });
     await foto(page,"kompensasi-finance");
-    await page.getByRole("button",{ name:"Transfer " + kp.nomor }).click();
+    await expect(page.getByRole("button",{ name:"Aksi " + kp.nomor })).toHaveCount(0);
+    await page.getByRole("button",{ name:"Transfer " + kp.nomor,exact:true }).click();
     const transfer = page.getByRole("dialog",{ name:"Transfer kompensasi" });
-    await expect(transfer.getByRole("button",{ name:"Tandai Sudah TF" })).toBeDisabled();
+    await expect(transfer.getByRole("button",{ name:"Tandai Sudah dibayar" })).toBeDisabled();
     await expect(transfer.getByLabel("Bukti transfer")).toBeVisible();
     await expect(transfer.getByText("Wallet · Wallet Outlet Contoh",{ exact:true })).toBeVisible();
+    await expect(transfer.getByLabel("Biaya admin", { exact: true })).toHaveValue("0");
+    if (process.env.P44_GAMBAR && info.project.name.startsWith("chromium"))
+      await page.screenshot({ path: `${process.env.P44_GAMBAR}/komp-transfer-${page.viewportSize()?.width}.png`, animations: "disabled" });
     await foto(page,"transfer");
   } finally { await browserKonteks.close(); }
 });
@@ -216,13 +230,13 @@ test("P37 Pengaturan Wallet memisahkan pilihan akun outlet dari supplier", async
     await rpc(page,"fin_pengaturan_wallet",{ status:"tersambung",ada_token:true,terputus_pada:null,akun:[
       { id:"ck",nama:"Wallet Supplier Contoh",diizinkan:true },{ id:"outlet",nama:"Wallet Outlet Contoh",diizinkan:false },
     ] });
-    await rpc(page,"hrd_m2_wallet_pengaturan",Array.from({ length:5 },(_,i) =>
-      ({ outlet:"0" + (i+1),nama:"Outlet Contoh " + (i+1),akun:i===0 ? "outlet" : null })));
+    await rpc(page,"hrd_m2_wallet_pengaturan",["00","01","02","03","04","05","HO"].map((outlet) =>
+      ({ outlet,nama:"Outlet Contoh " + outlet,akun:outlet==="01" ? "outlet" : null })));
     await page.goto("/head-office/pengaturan-wallet/");
-    await expect(page.getByRole("heading",{ name:"Wallet outlet untuk Kompensasi HRD" })).toBeVisible();
-    await expect(page.getByRole("checkbox",{ name:"Wallet Supplier Contoh" })).toBeChecked();
-    await expect(page.getByRole("checkbox",{ name:"Wallet Outlet Contoh" })).toHaveCount(0);
-    await expect(page.getByRole("combobox",{ name:/Wallet outlet/ })).toHaveCount(5);
+    await expect(page.getByRole("switch",{ name:"Wallet Supplier Contoh" })).toBeChecked();
+    await expect(page.getByRole("switch",{ name:"Wallet Outlet Contoh" })).toHaveCount(0);
+    await page.getByRole("tab",{ name:"Akun transfer karyawan" }).click();
+    await expect(page.getByRole("combobox",{ name:/Wallet outlet/ })).toHaveCount(7);
     await page.getByRole("combobox",{ name:"Wallet outlet 05" }).scrollIntoViewIfNeeded();
     await foto(page,"pengaturan-wallet");
     await page.getByRole("combobox",{ name:"Wallet outlet 02" }).click();

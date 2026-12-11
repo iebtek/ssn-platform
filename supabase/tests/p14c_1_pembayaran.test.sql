@@ -36,9 +36,10 @@ $$;
 insert into storage.objects(bucket_id,name,metadata)
 select 'fin-bukti-bayar',pg_temp.bukti(p),'{"mimetype":"application/pdf","size":100}'::jsonb
 from unnest(array['owner','manager','finance']) p;
-create function pg_temp.bayar(p text,nama_faktur text[],total numeric,akun text default 'contoh-kasir') returns jsonb language sql as $$
+create function pg_temp.bayar(p text,nama_faktur text[],total numeric,akun text default 'contoh-kasir',biaya numeric default 0) returns jsonb language sql as $$
   select public.fin_bayar_faktur(jsonb_build_object('tanggal',(now() at time zone 'Asia/Jakarta')::date,'metode','tunai',
-    'akun_wallet',akun,'bukti',pg_temp.bukti(p),'total',total,'faktur',(select jsonb_agg(id) from uji where nama=any(nama_faktur))))
+    'akun_wallet',akun,'bukti',pg_temp.bukti(p),'total',total,'biaya_admin',biaya,
+    'faktur',(select jsonb_agg(id) from uji where nama=any(nama_faktur))))
 $$;
 
 set local role authenticated;
@@ -54,7 +55,9 @@ select throws_ok($$select pg_temp.bayar('finance',array['1','4'],500)$$,'P0001',
 select throws_ok($$select pg_temp.bayar('finance',array['1','2'],400)$$,'P0001','Total Faktur sudah berubah. Muat ulang sebelum membayar.','Total lama ditolak');
 select throws_ok($$select pg_temp.bayar('finance',array['1'],100,'tidak-diizinkan')$$,'P0001','Pilih akun sumber yang diizinkan.','Akun di luar daftar ditolak');
 select throws_ok($$select pg_temp.bayar('owner',array['1'],100)$$,'P0001','Unggah bukti bayar terlebih dahulu.','Bukti milik akun lain ditolak');
-update uji set hasil=pg_temp.bayar('finance',array['1','2'],300) where nama='supplier A';
+select throws_ok($$select pg_temp.bayar('finance',array['1','2'],300,'contoh-kasir',-1)$$,
+  'P0001','Biaya admin tidak valid.','Biaya admin negatif ditolak');
+update uji set hasil=pg_temp.bayar('finance',array['1','2'],300,'contoh-kasir',25) where nama='supplier A';
 select is((hasil->>'jumlah')::integer,2,'Finance membayar dua Faktur satu supplier') from uji where nama='supplier A';
 select throws_ok($$select pg_temp.bayar('finance',array['1','2'],300)$$,'P0001','Hanya Faktur Siap dibayar yang dapat dibayar.','Pembayaran ganda ditolak');
 select pg_temp.pakai('manager');
@@ -68,6 +71,9 @@ select is((select count(*) from ck.faktur where id in (select id from uji where 
   4::bigint,'Semua Faktur yang dibayar menjadi Lunas');
 select is((select sum(nilai) from fin.pembayaran_faktur where pembayaran_id=(select (hasil->>'id')::uuid from uji where nama='supplier A')),
   300::numeric,'Nilai Faktur tercatat utuh');
+select results_eq(
+  $$select total,biaya_admin from fin.pembayaran where id=(select (hasil->>'id')::uuid from uji where nama='supplier A')$$,
+  $$values (300::numeric,25::numeric)$$,'Biaya admin hanya disimpan sekali dan terpisah dari total pembayaran');
 select is((select status_wallet from fin.pembayaran where id=(select (hasil->>'id')::uuid from uji where nama='supplier A')),
   'belum_tercatat','Pembayaran menunggu pencatatan Wallet');
 set local role authenticated;

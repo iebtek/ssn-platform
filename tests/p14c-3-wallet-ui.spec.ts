@@ -3,6 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { aksesProduksi, hariProduksi } from "./fixture-produksi-db";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
+import { sqlP40 } from "./p40-wallet-db";
 
 const laporan = "/head-office/laporan-pembayaran/";
 const bayar = "/head-office/pembayaran-supplier/";
@@ -31,8 +32,8 @@ for (const peran of ["owner", "manager", "purchasing"] as const) {
         status_wallet: status, pesan_wallet: status === "gagal" ? tidakPasti : null,
       }] }));
       let antre = 0;
-      await page.route("**/rpc/fin_coba_lagi_wallet", async (route) => {
-        expect(route.request().postDataJSON()).toEqual({ data: { id } });
+      await page.route("**/rpc/fin_wallet_p44_tindakan", async (route) => {
+        expect(route.request().postDataJSON()).toEqual({ data: { id, jenis: "supplier", aksi: "ulang" } });
         status = "belum_tercatat";
         antre++;
         await route.fulfill({ status: 204 });
@@ -40,16 +41,21 @@ for (const peran of ["owner", "manager", "purchasing"] as const) {
       await page.goto(laporan + "?nomor=BYR-UJI-1");
       const baris = page.getByRole("row").filter({ hasText: "BYR-UJI-1" });
       await expect(baris).toContainText(tidakPasti);
-      const ulang = baris.getByRole("button", { name: "Coba lagi", exact: true });
+      const menu = baris.getByRole("button", { name: "Aksi BYR-UJI-1" });
       if (peran === "purchasing") {
-        await expect(ulang).toHaveCount(0);
+        await expect(menu).toHaveCount(0);
+        await expect(baris.getByRole("button", { name: "Lihat bukti BYR-UJI-1" })).toBeVisible();
+        await expect(baris.getByRole("button", { name: /^Coba lagi/ })).toHaveCount(0);
         expect(antre).toBe(0);
         return;
       }
+      await menu.click();
+      const ulang = page.getByRole("menuitem", { name: "Coba lagi", exact: true });
       await expect(ulang).toBeEnabled();
       await ulang.scrollIntoViewIfNeeded();
       if (peran === "owner") {
-        if (page.viewportSize()!.width === 360) await ulang.evaluate((elemen) => {
+        await page.keyboard.press("Escape");
+        if (page.viewportSize()!.width === 360) await menu.evaluate((elemen) => {
           const sel = elemen.closest("td");
           const pertama = sel?.parentElement?.firstElementChild;
           const pembungkus = sel?.closest("[data-slot=table-container]");
@@ -58,10 +64,12 @@ for (const peran of ["owner", "manager", "purchasing"] as const) {
           }
         });
         await gambar(page, info, "11-laporan");
+        await menu.click();
       }
       await ulang.click();
+      await page.getByRole("dialog", { name: /^Coba lagi/ }).getByRole("button", { name: "Kirim ulang", exact: true }).click();
       await expect(page.getByText("Pembayaran masuk antrean Wallet.", { exact: true })).toBeVisible();
-      await expect(baris).toContainText("Belum tercatat");
+      await expect(baris).toContainText("Menunggu Wallet");
       expect(antre).toBe(1);
     });
   });
@@ -115,7 +123,7 @@ test("Detail Faktur Lunas mengikuti status kiriman Wallet", async ({ page }, inf
   await page.clock.install();
   await page.goto("/central-kitchen/faktur-pembelian/?id=" + fp.id);
   const kartu = page.getByRole("region", { name: "Informasi pembayaran" });
-  await expect(kartu.getByText("Belum tercatat", { exact: true })).toBeVisible();
+  await expect(kartu.getByText("Menunggu Wallet", { exact: true })).toBeVisible();
   status = "tercatat";
   await page.clock.runFor(10_100);
   await expect(kartu.getByText("Tercatat", { exact: true })).toBeVisible();
@@ -130,19 +138,21 @@ test("Supplier memilih kategori tersinkron dari Wallet", async ({ page }, info) 
   const sesi = await sesiUji("qa-p14c3-supplier-" + kode, "owner", true);
   const api = aksesProduksi(sesi.access_token);
   const nama = "Supplier kategori " + kode;
+  const idKategori = "p44-kategori-" + kode;
+  const namaKategori = "Bumbu contoh " + kode;
   await api.rpc<string>("ck_simpan_supplier", { nama, telepon: "uji" });
-  await page.route("**/rpc/fin_daftar_kategori_wallet", (route) => route.fulfill({ json: ["Bumbu contoh"] }));
+  sqlP40(`insert into fin.wallet_kategori(id,nama) values ('${idKategori}','${namaKategori}')`);
   await page.goto("/central-kitchen/supplier/");
   await page.getByRole("searchbox", { name: "Cari", exact: true }).fill(nama);
   await page.getByRole("row").filter({ hasText: nama }).getByRole("button", { name: /Ubah/ }).click();
   const kategori = page.getByRole("combobox", { name: "Kategori Wallet" });
   await expect(kategori.locator("[data-slot=select-value]")).toHaveText("Bahan Pasar dan Bahan");
   await kategori.click();
-  await expect(page.getByRole("option", { name: "Bumbu contoh", exact: true })).toBeVisible();
+  await expect(page.getByRole("option", { name: namaKategori, exact: true })).toBeVisible();
   await gambar(page, info, "12-kategori-supplier");
-  await page.getByRole("option", { name: "Bumbu contoh", exact: true }).click();
+  await page.getByRole("option", { name: namaKategori, exact: true }).click();
   const tersimpan = page.waitForResponse((r) => r.url().endsWith("/rpc/ck_simpan_supplier") && r.ok());
   await page.getByRole("button", { name: "Simpan", exact: true }).click();
-  expect((await tersimpan).request().postDataJSON().data.kategori_wallet).toBe("Bumbu contoh");
+  expect((await tersimpan).request().postDataJSON().data.kategori_wallet_id).toBe(idKategori);
   await expect(page.getByText("Supplier tersimpan.", { exact: true })).toBeVisible();
 });
