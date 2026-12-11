@@ -48,3 +48,9 @@ Login Google sungguhan, Staging, dan perangkat HP asli. Playwright memakai sesi 
 - Daftar dan dialog akun pengelola mandiri menampilkan alamat lengkap hanya untuk Owner. Tes memakai dua alamat fiktif yang memiliki samaran sama, lalu membuka dialog yang sesuai lewat label tombol ⋯. Dialog karyawan tetap menampilkan samaran.
 - SQL P21b lulus 100 pemeriksaan, termasuk hak baca Owner dan penolakan baca alamat pengelola melalui RPC daftar dan RLS undangan untuk HRD serta Manager.
 - Playwright lulus 85 tes Chromium 360 untuk P59 dan alur Data Karyawan. Chromium 1280 dan WebKit 360 lulus 18 tes tambahan. Pemeriksaan tipe, lint, unit, dan build lulus. Tangkapan daftar Owner dan dialog pengelola diperbarui dengan data fiktif.
+
+## Perbaikan setelah CI 48775559830
+
+- P15a sempat memilih tombol Periksa pengajuan sebelum data akun selesai. Tombol terganti dengan menu ⋯ sebelum sempat diklik. Data Karyawan kini menandai tabel sedang memuat dan menampilkan aksi setelah bentuk tombol bisa dipastikan. Tes P59 menahan respons akun untuk memeriksa kondisi ini.
+- P5 Stok Opname habis waktu pada dua titik pemuatan detail di Chromium 1280. Tes sekarang menunggu respons baris dokumen yang tepat dan tampilnya barang sebelum memeriksa input nonaktif dan angka selisih yang sama.
+- Uji lokal lulus 121 cek SQL dan 43 skenario Playwright terkait di Chromium 360/1280 serta WebKit 360. Setelah pemilih P5 dibatasi ke baris yang terlihat, uji P5 lulus di ketiga profil, termasuk dua ulangan tambahan di Chromium 1280. WebKit lulus setelah satu percobaan ulang karena pemilih Filter Status sempat tidak terbuka. Typecheck, lint, tes unit, dan build lulus.

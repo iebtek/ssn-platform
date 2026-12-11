@@ -61,7 +61,9 @@ export default function DataKaryawan() {
   const undanganPengelola = peran === "owner" ? daftar?.pengelola ?? [] : [];
   const pakaiMenu = undanganPengelola.length > 0 || (daftar?.karyawan ?? []).some((k) => akunKaryawan.has(k.id));
   const jumlahMaks = pakaiMenu ? 3 : 1;
-  const aksiBaris = (nama: string, tindakan: TindakanBaris[]) =>
+  // Bentuk tombol baru bisa ditentukan setelah daftar akun selesai dimuat.
+  const menyiapkanAksi = bolehLihatAkun && akun.menyegarkan && !akun.data;
+  const aksiBaris = (nama: string, tindakan: TindakanBaris[]) => menyiapkanAksi ? null :
     <div className="[&>button]:size-8"><AksiBaris nama={nama} jumlahMaks={jumlahMaks} tindakan={tindakan} /></div>;
   const aksi = (jenis: Dipilih["jenis"], id: string, nama: string, bukaAkses?: () => void) =>
     aksiBaris(nama, [
@@ -127,7 +129,7 @@ export default function DataKaryawan() {
         {(ringkasan.data || !ringkasan.galat) && <RingkasanKaryawan {...ringkasan.data} jabatan={new Map(daftar?.karyawan.map((k) => [k.id, k.jabatan]))} segarkan={ringkasan.segarkan}
           buka={(id) => setPilih({ jenis: "karyawan", id })} />}
         <TabelCK judul="Data Karyawan" kolom={kolom} rows={tersaring} aksi
-          memuat={!daftar && !hasil.galat} menyegarkan={hasil.menyegarkan} page={page} setPage={setPage}
+          memuat={!daftar && !hasil.galat} menyegarkan={hasil.menyegarkan || menyiapkanAksi} page={page} setPage={setPage}
           cari={<Input aria-label="Cari nama atau ID" placeholder="Cari nama atau ID" value={cari}
             onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
           toolbar={(Object.keys(opsi) as KolomFilter[]).map((label) =>

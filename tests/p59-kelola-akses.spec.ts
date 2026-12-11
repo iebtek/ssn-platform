@@ -12,7 +12,7 @@ const samar = "p59•••";
 const alamatPengelola = alamatUji("qa-p59-pengelola");
 const alamatPengelolaLain = alamatUji("qa-p59-pengelola-lain");
 
-async function siapkan(page: Page, owner: boolean) {
+async function siapkan(page: Page, owner: boolean, tungguAkun?: Promise<void>) {
   const daftar = {
     karyawan: [crew, { ...crew, id: "P59-INV", nama_lengkap: "Inventory Uji", peran: "inventory" }],
     pengajuan: [],
@@ -28,7 +28,10 @@ async function siapkan(page: Page, owner: boolean) {
     hrd_perlu_pengganti: [], hrd_terakhir_masuk: owner ? [akunCrew, akunPengelola, { ...akunPengelola, undangan_id: idPengelolaLain }] : [akunCrew],
   };
   for (const [nama, json] of Object.entries(rpc))
-    await page.route("**/rest/v1/rpc/" + nama, (route) => route.fulfill({ json }));
+    await page.route("**/rest/v1/rpc/" + nama, async (route) => {
+      if (nama === "hrd_terakhir_masuk") await tungguAkun;
+      await route.fulfill({ json });
+    });
   await page.route("**/rest/v1/hrd_riwayat_akses?*", (route) => {
     const id = new URL(route.request().url()).searchParams.get("undangan_id");
     const crew = id === "eq." + idCrew;
@@ -93,6 +96,21 @@ for (const peran of ["owner", "hrd"] as const) {
       await expect(dialog.getByRole("button", { name: "Cabut akses" })).toHaveCount(0);
       await expect(dialog.getByRole("combobox", { name: "Peran" })).toHaveCount(owner ? 1 : 0);
       await bukti(page, info, "akses-crew-" + peran);
+    });
+
+    if (peran === "hrd") test("aksi muncul setelah bentuk menu diketahui", async ({ page }) => {
+      const akun = Promise.withResolvers<void>();
+      try {
+        await siapkan(page, false, akun.promise);
+        const tabel = page.getByRole("table", { name: "Data Karyawan", exact: true });
+        await expect(tabel.getByText("Inventory Uji", { exact: true })).toBeVisible();
+        await expect(tabel).toHaveAttribute("aria-busy", "true");
+        await expect(tabel.getByRole("button", { name: /^(Aksi|Lihat detail) / })).toHaveCount(0);
+      } finally {
+        akun.resolve();
+      }
+      await page.getByRole("button", { name: "Aksi Inventory Uji", exact: true }).click();
+      await expect(page.getByRole("menuitem", { name: "Lihat detail", exact: true })).toBeVisible();
     });
 
     if (peran === "owner") test("galat ganti peran karyawan ditampilkan", async ({ page }) => {
