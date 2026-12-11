@@ -96,6 +96,7 @@ test.describe("HRD · Pengaturan jadwal", () => {
   test("Denda batal dan simpan, tangga menolak ambang ganda, saklar dapat disimpan", async ({ page }, info) => {
     await fixture(page);
     await page.goto(alamat);
+    await bukaTab(page, "Denda telat");
     await expect(tabel(page).getByText("Rp25.000", { exact: true })).toBeVisible();
     await expect(pagination(page)).toHaveCount(0);
     await gambar(page, info, "denda");
@@ -213,6 +214,7 @@ test.describe("Manager · Pengaturan jadwal", () => {
 
   test("membaca aturan dari database lokal tanpa aksi edit", async ({ page, context }, info) => {
     await page.goto(alamat);
+    await bukaTab(page, "Denda telat");
     await expect(tabel(page).getByText("Rp5.000", { exact: true })).toBeVisible();
     await expect(tabel(page).getByRole("button", { name: /^Ubah/ })).toHaveCount(0);
     await bukaTab(page, "Tanggal merah");

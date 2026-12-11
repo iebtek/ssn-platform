@@ -521,6 +521,9 @@ isOneToOne: false
 "hrd_baca_pemberitahuan":
 { Args: { "id": string }; Returns: undefined
                            },
+"hrd_baca_jam_kerja_jadwal":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "hrd_baca_pengaturan_jadwal":
 { Args: { "p_tanggal"?: string }; Returns: Json
                            },
@@ -550,6 +553,9 @@ isOneToOne: false
                            },
 "hrd_lapor_kerusakan":
 { Args: { "data": Json }; Returns: string
+                           },
+"hrd_simpan_jam_kerja_jadwal":
+{ Args: { "data": Json }; Returns: undefined
                            },
 "hrd_simpan_pengaturan_jadwal":
 { Args: { "data": Json }; Returns: undefined

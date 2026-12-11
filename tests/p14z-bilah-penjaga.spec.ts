@@ -148,6 +148,7 @@ async function buka(page: Page, path: string) {
   }
   if (path === "/head-office/pengaturan-jadwal/") {
     await page.goto(path);
+    await page.getByRole("tab", { name: "Denda telat", exact: true }).click();
     await tombol(page, "Ubah Telat ringan").click();
     const bilah = utama(page);
     await expect(bilah.getByRole("button", { name: "Batal", exact: true })).toBeVisible();

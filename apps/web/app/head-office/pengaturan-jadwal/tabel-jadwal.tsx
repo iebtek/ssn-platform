@@ -10,6 +10,7 @@ import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import type { PengaturanJadwal } from "./data";
 
 const TAB = [
+  ["jam", "Jam kerja"],
   ["denda", "Denda telat"],
   ["kebutuhan", "Kebutuhan orang"],
   ["omzet", "Omzet Majoo"],

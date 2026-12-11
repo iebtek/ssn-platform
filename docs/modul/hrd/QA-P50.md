@@ -9,21 +9,28 @@
 | Berkas Majoo dengan transaksi berulang, selisih, dan impor ulang | Lulus. Tes domain dan alur Excel fiktif menguji nomor transaksi berulang, selisih ringkasan dan format rusak. SQL menguji impor yang sama dua kali serta pembatalan satu kelompok saat satu berkas gagal. Abaikan tetap berlaku pada semua Outlet untuk tanggal yang sama. |
 | Tidak ada data acuan | Lulus. Hari tanpa sampel tampil sebagai garis panjang. Outlet tanpa sampel mendapat status Belum ada data omzet dan CK di luar daftar. |
 | Sinkron dan perubahan HRD | Lulus lokal. Umpan Google merespons HTTP 200 dan 26 tanggal tersimpan pada rentang uji. Pemicu dan penerima dijalankan manual dan dua jadwal tercatat. Tes SQL mengecek tambahan HRD mendapat kuota lebih dulu, tanggal yang dihapus tetap hilang saat sinkron ulang, dan sumber gagal menjaga hasil terakhir. |
-| Jam Kerja dan perubahan satuan CK | Menunggu keputusan waktu efektif RPC edit. Bukti uji perubahan CK belum tersedia. |
+| Jam Kerja dan perubahan satuan CK | SQL lulus 22 cek. Nilai awal CK Rp6.500/jam dan batas pulang cepat 0 berasal dari P46. HRD dapat menyimpan hari mendatang, Owner dapat mengatur Outlet baru hari ini, Manager membaca, dan Crew ditolak dari layar pengaturan. Pembaca Absensi mempertahankan aturan lama sebelum tanggal berlaku, lalu membaca versi yang baru. Audit merekam perubahan tanggal yang sama dan pengulangan simpan tanpa duplikat. |
 
 ## Hasil perintah dan tangkapan
 
 - `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan build lewat `SSN_JALUR=2 pnpm jalur build` lulus. Lint memberi dua peringatan lama pada berkas mockup. Vitest lulus 358 tes dengan 2 dilewati. Pelacak cakupan domain mencatat 90,01% baris.
 - `pnpm test:e2e:cepat tests/p50-pengaturan-jadwal.spec.ts` lulus 4 tes di Chromium 360. Matriks lokal lulus 12 skenario P50 dan dua pemeriksaan keseragaman daftar CK. Pemeriksaan CK untuk WebKit dilewati sesuai spec yang hanya memeriksa Chromium.
 - Pengaturan jadwal dan Supplier dibuka berdampingan pada 360 dan 1280 px. Tepi kiri judul, bilah, dan tabel cocok dalam 2 px. Pengaturan jadwal menempatkan tab di antara bilah dan tabel. Pagination tersembunyi pada data tanggal merah yang pendek. Di 360 px, kolom Outlet tetap beku saat tabel Butuh digeser, tabel tetap di dalam layar, dan sel Denda tampil utuh di samping aksi.
-- Sembilan keadaan layar pada dua lebar dengan tema terang tersimpan di [qa-screenshot/p50](qa-screenshot/p50/). Tangkapan bersumber dari data fiktif.
+- Dua belas keadaan layar pada dua lebar dengan tema terang tersimpan di [qa-screenshot/p50](qa-screenshot/p50/). Tangkapan bersumber dari data fiktif.
+
+## Integrasi Jam Kerja
+
+- Tiga berkas pgTAP P50 dan regresi Absensi P46 lulus 97 cek. Tes Faktur bersamaan dan Wallet tiruan lulus pada klon database yang memutar ulang migrasi P50 dengan nomor baru.
+- Chromium 360 lulus 6 tes cepat. Chromium 360, Chromium 1280, dan WebKit 360 lulus 18 skenario P50. Tes memeriksa formulir CK, perubahan satuan dan tanggal, penolakan tanggal mundur, pembatalan perubahan, dan pembacaan data lokal oleh Manager.
+- Tangkapan baru **jam-kerja**, **jam-kerja-outlet**, dan **jam-kerja-ck** disimpan dalam tema terang pada 360 dan 1280 px.
 
 ## Cara uji sebagai HRD
 
-1. Buka **Head Office › HRD › Pengaturan jadwal**. Pada **Denda telat**, pilih ikon Ubah dan ganti nominal. Pilih **Batal › Buang**. Pastikan nominal lama kembali.
-2. Pada **Kebutuhan orang**, buka Ubah, masukkan ambang yang sama dengan baris sebelumnya, lalu pilih **Simpan**. Periksa pesan validasi. Coba ubah saklar dan simpan dengan ambang yang sah.
-3. Pada **Omzet Majoo**, pilih dua berkas Excel fiktif untuk dua Outlet. Cocokkan kolom hitung dan file, simpan, lalu unggah berkas yang sama. Pastikan rincian tanggal tidak ganda dan tanda **Abaikan** masih berlaku.
-4. Di HP, buka **Butuh per hari** dan geser tabel ke kanan. Nama Outlet tetap di tempat. Buka **Tanggal merah**, pilih bulan, tambahkan tanggal uji, periksa sumber **HRD**, lalu hapus melalui ikon tempat sampah.
+1. Buka **Head Office › HRD › Pengaturan jadwal**. Pada **Jam kerja**, pilih ikon Ubah di CK. Periksa Rp6.500/jam dan batas pulang cepat 0. Ganti pilihan Per hari untuk memeriksa satuan isian. Pilih tanggal mendatang, isi alasan uji, dan simpan. Pastikan versi itu berstatus Terjadwal, sementara aturan hari ini tetap Aktif. Coba tanggal kemarin dan pastikan Simpan dinonaktifkan.
+2. Pada **Denda telat**, pilih ikon Ubah dan ganti nominal. Pilih **Batal › Buang**. Pastikan nominal lama kembali.
+3. Pada **Kebutuhan orang**, buka Ubah, masukkan ambang yang sama dengan baris sebelumnya, lalu pilih **Simpan**. Periksa pesan validasi. Coba ubah saklar dan simpan dengan ambang yang sah.
+4. Pada **Omzet Majoo**, pilih dua berkas Excel fiktif untuk dua Outlet. Cocokkan kolom hitung dan file, simpan, lalu unggah berkas yang sama. Pastikan rincian tanggal tidak ganda dan tanda **Abaikan** masih berlaku.
+5. Di HP, buka **Butuh per hari** dan geser tabel ke kanan. Nama Outlet tetap di tempat. Buka **Tanggal merah**, pilih bulan, tambahkan tanggal uji, periksa sumber **HRD**, lalu hapus melalui ikon tempat sampah.
 
 ## Perbaikan CI 48830755097
 
