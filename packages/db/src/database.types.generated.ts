@@ -548,6 +548,15 @@ isOneToOne: false
 "hrd_broadcast_sasaran":
 { Args: { "data": Json }; Returns: Json
                            },
+"hrd_absen_hari":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"hrd_boleh_baca_foto_absen":
+{ Args: { "jalur": string }; Returns: boolean
+                           },
+"hrd_catat_absen":
+{ Args: { "data": Json }; Returns: Json
+                           },
 "hrd_catat_checkpoint":
 { Args: { "data": Json }; Returns: Json
                            },
@@ -586,6 +595,9 @@ isOneToOne: false
                            },
 "hrd_lapor_ambil":
 { Args: { "data": Json }; Returns: string
+                           },
+"hrd_jam_kerja_efektif":
+{ Args: { "outlet_id": string,"tanggal"?: string }; Returns: Json
                            },
 "hrd_laporan_checkpoint":
 { Args: { "data"?: Json }; Returns: Json
