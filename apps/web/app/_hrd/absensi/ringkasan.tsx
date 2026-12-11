@@ -76,7 +76,8 @@ export function RingkasanAbsen({ data, subjek, foto, lokasi, waktu, online, sibu
         <Card className={kartuIsian}>
           <h2 className="font-semibold">Ringkasan</h2>
           <RincianAbsen baris={[
-            ["Nama", subjek.nama], ["Outlet", namaOutletAbsen(data)], [online ? "Jam server" : "Jam HP", jam],
+            [wakil ? "Untuk" : "Nama", subjek.nama], ["Outlet", namaOutletAbsen(data)], [online ? "Jam server" : "Jam HP", jam],
+            ...(wakil ? [["Jenis", labelAbsen(jenis)], ["Oleh", data.nama]] as [string, string][] : []),
             ["Lokasi", lokasi ? <Status nilai={labelLokasi[lokasi]} varian={lokasi === "dalam_radius" ? "Selesai" : "Menunggu"} /> : "Memeriksa lokasi…"],
           ]} />
         </Card>
@@ -98,7 +99,7 @@ export function RingkasanAbsen({ data, subjek, foto, lokasi, waktu, online, sibu
     <BilahAksi utama={<Button data-utama disabled={belumLengkap || sibuk} onClick={() => kirim({
       alasan_lokasi: butuhLokasi ? alasanLokasi : "", alasan_wakil: wakil ? alasanWakil : "",
       sebab_cepat: cepat ? sebabCepat || null : null, alasan_cepat: cepat && sebabCepat === "Izin" ? alasanCepat : "",
-    })}>{sibuk ? "Mengirim…" : "Kirim"}</Button>} />
+    })}>{sibuk ? "Mengirim…" : wakil ? "Kirim absen" : "Kirim"}</Button>} />
   </section>;
 }
 
