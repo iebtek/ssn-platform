@@ -86,6 +86,7 @@ export function KelolaAkun({ edit, tutup, selesai }: { edit: AksiPengelola; tutu
       const sebab = e as { code?: string; message?: string } | null;
       setGalat(sebab?.code === "23505" ? "Alamat ini sudah ada di daftar undangan."
         : ["OWNER_TERAKHIR", "Satu Owner aktif harus tetap ada."].includes(sebab?.message ?? "") ? "Satu Owner aktif harus tetap ada."
+        : karyawan && e instanceof Error ? e.message
         : "Perubahan gagal. Muat ulang daftar dan coba lagi.");
     } finally { setSibuk(false); }
   }

@@ -86,6 +86,21 @@ for (const peran of ["owner", "hrd"] as const) {
       await bukti(page, info, "akses-crew-" + peran);
     });
 
+    if (peran === "owner") test("galat ganti peran karyawan ditampilkan", async ({ page }) => {
+      const pesan = "Aktifkan kembali karyawan sebelum mengganti peran.";
+      await page.route("**/rest/v1/rpc/hrd_ganti_peran_karyawan", (route) => route.fulfill({
+        status: 400, json: { code: "P0001", message: pesan },
+      }));
+      await siapkan(page, true);
+      await page.getByRole("button", { name: "Aksi " + crew.nama_lengkap }).click();
+      await page.getByRole("menuitem", { name: "Akses akun" }).click();
+      const dialog = page.getByRole("dialog", { name: "Akses akun" });
+      await dialog.getByRole("combobox", { name: "Peran" }).click();
+      await page.getByRole("option", { name: "Inventory", exact: true }).click();
+      await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
+      await expect(dialog.getByRole("alert")).toHaveText(pesan);
+    });
+
     if (peran === "owner") test("workspace mengikuti peran dan konfirmasi cabut diperlukan", async ({ page }, info) => {
       await siapkan(page, true);
       await page.getByRole("button", { name: "Aksi " + samar }).click();
