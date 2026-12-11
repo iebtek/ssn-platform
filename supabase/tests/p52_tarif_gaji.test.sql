@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(34);
+select plan(39);
 
 insert into public.undangan(alamat,peran)
 select 'p52-'||peran||chr(64)||'example.test',peran::public.peran
@@ -14,6 +14,9 @@ from public.undangan where alamat like 'p52-%';
 insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tarif_jam_khusus,setor_tunai_tetap)
 values ('p52-ck','00','Staf CK Uji','Staff',0,33000),('p52-out','01','SPV Outlet Uji','SPV',null,null),
        ('p52-ho','HO','Staf HO Uji','Staff',null,null);
+insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tanggal_keluar,tarif_jam_khusus)
+values ('p52-resign-lalu','00','Staf CK Keluar Uji','Staff',hrd.bulan_mulai_tarif()-1,4700),
+       ('p52-resign-kini','01','Staf Outlet Keluar Uji','Staff',hrd.bulan_mulai_tarif(),null);
 
 create function pg_temp.p52_umum(tarif integer default 4100) returns jsonb language sql as $$
   select jsonb_build_object('tab','umum','periode',hrd_baca_tarif_gaji()->>'periode',
@@ -46,6 +49,20 @@ select is(hrd_baca_tarif_gaji()#>>'{umum,outlet,tarif_jam}','4100','Tarif umum t
 select is(hrd_baca_tarif_gaji()#>>'{per_karyawan,p52-ck,tarif_jam_khusus}','0','Tarif M1 Rp0 terbaca apa adanya');
 select ok(not exists(select 1 from jsonb_array_elements(hrd_baca_tarif_gaji()->'karyawan') k where k->>'outlet_id'='HO'),
   'Head Office di luar daftar tarif');
+select ok(not exists(select 1 from jsonb_array_elements(hrd_baca_tarif_gaji()->'karyawan') k where k->>'id'='p52-resign-lalu')
+  and not (hrd_baca_tarif_gaji()->'per_karyawan' ? 'p52-resign-lalu'),'Resign sebelum awal bulan dikeluarkan dari layar');
+select ok(exists(select 1 from jsonb_array_elements(hrd_baca_tarif_gaji()->'karyawan') k where k->>'id'='p52-resign-kini'),
+  'Resign tepat di awal bulan masih masuk layar');
+select is(hrd_baca_tarif_gaji((hrd_baca_tarif_gaji()->>'periode')::date)
+  #>>'{per_karyawan,p52-resign-lalu,tarif_jam_khusus}','4700','Pembacaan tarif eksplisit tetap menyertakan revisi karyawan lama');
+select throws_ok($$
+  select hrd_simpan_tarif_gaji((pg_temp.p52_orang(5100)-'perubahan')||jsonb_build_object('perubahan',jsonb_build_object(
+    'p52-resign-lalu',(pg_temp.p52_orang(5100)#>'{perubahan,p52-ck}')||'{"revisi":null}')))
+$$,'P0001','Karyawan sudah di luar cakupan gaji. Muat ulang daftar.','Resign sebelum awal bulan ditolak saat simpan');
+select lives_ok($$
+  select hrd_simpan_tarif_gaji((pg_temp.p52_orang(5100)-'perubahan')||jsonb_build_object('perubahan',jsonb_build_object(
+    'p52-resign-kini',(pg_temp.p52_orang(5100)#>'{perubahan,p52-ck}')||'{"revisi":null}')))
+$$,'Resign tepat di awal bulan masih bisa disunting');
 select throws_ok($$select hrd_simpan_tarif_gaji(pg_temp.p52_umum()||jsonb_build_object('revisi',null))$$,
   'P0001','Tarif umum sudah diubah. Muat ulang sebelum menyimpan.','Simpan umum menolak revisi usang');
 select throws_ok($$select hrd_simpan_tarif_gaji(pg_temp.p52_umum()||'{"ck":{"tarif_jam":3}}')$$,

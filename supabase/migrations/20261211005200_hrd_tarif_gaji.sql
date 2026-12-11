@@ -93,15 +93,19 @@ begin
   end if;
   hasil := hrd.baca_tarif_gaji(bulan);
   if periode is null then
-    hasil := hasil || jsonb_build_object(
+    with cakupan as (
+      select k.id,k.nama_lengkap as nama,k.outlet_id,o.nama as outlet,k.jabatan
+      from hrd.karyawan k join hrd.outlet o on o.id=k.outlet_id
+      where k.outlet_id<>'HO' and (k.tanggal_keluar is null or k.tanggal_keluar>=bulan)
+    )
+    select hasil || jsonb_build_object(
       'boleh_ubah',public.peran_saya() in ('owner','hrd'),
-      'karyawan',coalesce((
-        select jsonb_agg(jsonb_build_object(
-          'id',k.id,'nama',k.nama_lengkap,'outlet_id',o.id,'outlet',o.nama,'jabatan',k.jabatan
-        ) order by k.nama_lengkap,k.id)
-        from hrd.karyawan k join hrd.outlet o on o.id=k.outlet_id where o.id<>'HO'
-      ),'[]'::jsonb)
-    );
+      'karyawan',coalesce((select jsonb_agg(to_jsonb(k) order by k.nama,k.id) from cakupan k),'[]'::jsonb),
+      'per_karyawan',coalesce((
+        select jsonb_object_agg(v.key,v.value) from jsonb_each(hasil->'per_karyawan') v
+        join cakupan k on k.id=v.key
+      ),'{}'::jsonb)
+    ) into hasil;
   end if;
   return hasil;
 end $$;
@@ -193,7 +197,9 @@ begin
     tarif := (isian->>'tarif_jam_khusus')::numeric;
     versi := isian->>'revisi';
 
-    select * into k from hrd.karyawan where id=baris.key and outlet_id<>'HO' for update;
+    select * into k from hrd.karyawan
+    where id=baris.key and outlet_id<>'HO' and (tanggal_keluar is null or tanggal_keluar>=bulan)
+    for update;
     if not found then raise exception 'Karyawan sudah di luar cakupan gaji. Muat ulang daftar.'; end if;
     select * into awal from hrd.gaji_tarif_karyawan
     where karyawan_id=k.id and berlaku_mulai<=bulan order by berlaku_mulai desc,revisi desc limit 1;

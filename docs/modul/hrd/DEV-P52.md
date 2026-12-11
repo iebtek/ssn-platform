@@ -1,6 +1,6 @@
 # P52 · Pengaturan gaji
 
-Pengaturan gaji ada di Head Office › Gaji. Owner dan HRD dapat menyimpan. Manager dapat membuka kedua tab dalam mode baca saja. Kedua RPC memeriksa peran di server. Tabel tarif privat dan memakai RLS. Pengaturan mengambil semua karyawan dengan Outlet selain Head Office, termasuk karyawan yang disembunyikan dari Team Outlet. P54 menentukan keanggotaan masing-masing rekap gaji.
+Pengaturan gaji ada di Head Office › Gaji. Owner dan HRD dapat menyimpan. Manager dapat membuka kedua tab dalam mode baca saja. Kedua RPC memeriksa peran di server. Tabel tarif privat dan memakai RLS. Pengaturan mengambil karyawan dengan Outlet selain Head Office yang belum keluar sebelum awal bulan kerja WIB, termasuk karyawan yang disembunyikan dari Team Outlet. P54 menentukan keanggotaan masing-masing rekap gaji.
 
 ## Pola layar
 
@@ -23,6 +23,10 @@ Pengaturan gaji ada di Head Office › Gaji. Owner dan HRD dapat menyimpan. Mana
 - P53 memasukkan identitas Outlet dan jabatan yang sesuai dengan periode hitung ke `tarifGajiBerlaku`. Nilai kosong berarti pakai standar bila ada. Rp0 menggantikan standar. Label bebas ikut ke rincian dan payslip saat ada nominal tunjangan khusus, termasuk Rp0. Loyalitas dan Setor tunai masing-masing jatuh ke Rp0 jika kosong. Uang makan dan denda atribut untuk CK ditandai `null`. CK tidak mendapat tunjangan jabatan standar.
 - Pakai `nominalLemburGaji` untuk kolom Z. Hari lembur disetujui memakai tarif harian di kedua kelompok. CK juga mendapat bagian menit lembur × tarif per jam ÷ 60, dibulatkan ke Rupiah sebelum dijumlahkan. P47/P50 memasok aturan jam dan denda telat.
 - **Pembekuan P54/P57.** Saat menetapkan hasil beku, simpan nilai tarif yang benar-benar dipakai beserta nomor revisi tarif umum dan tarif karyawan jika ada. Rincian beku, pembayaran, dan payslip membaca data beku itu. Bacaan aktif bulan yang sama dapat berubah setelah Simpan berikutnya.
+
+## Perlu keputusan Owner
+
+- Apakah cakupan tab Per karyawan sudah sesuai? Untuk saat ini karyawan yang keluar sebelum awal bulan kerja WIB dikeluarkan dari daftar, jumlah karyawan, dan penyimpanan. Karyawan yang keluar pada bulan itu tetap dapat diatur. Pembacaan tarif untuk periode tertentu tetap menyertakan riwayat tarif.
 
 ## Sisa untuk PM
 
