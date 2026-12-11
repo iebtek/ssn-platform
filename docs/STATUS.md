@@ -7,9 +7,9 @@ Terakhir diperbarui: 10 Des 2026 (orchestrator#1).
 ## Sedang berjalan
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
-| C#1 | Siaga. P44 digabung `3d51f876`, sudah di Staging. Owner uji tampilan dulu; uji Wallet asli ditunda (Owner 11 Des 1 B, dicatat di backlog). | — | — |
-| C#2 | Siaga. P64 digabung `00625387`, `tunggu-tugas.sh` terpasang. | — | — |
-| C#3 | Siaga. P63 digabung `95e303bc`, alat pantau sudah terpasang. Pembuatan sesi dengan model nyata terbukti saat brief berikutnya. | — | — |
+| C#1 | **P46 Absen** (G1) berjalan di `codex/p46`; pertanyaan dijawab (keputusan 126–127, PM: Izin wajib alasan, Beranda diganti P60). P44 menunggu uji tampilan Owner. | `codex/p46` | tunggu-tugas |
+| C#2 | **P52 Pengaturan gaji** (G1) berjalan di `codex/p52`; lembur CK ikut rumus Sheet (K10), tarif berlaku bulan kerja saat simpan (128). | `codex/p52` | tunggu-tugas |
+| C#3 | **P59 Kelola akses** (G1) berjalan di `codex/p59`; workspace = turunan peran (119, jawaban PM). | `codex/p59` | tunggu-tugas |
 
 P36, P37, P38, P39 sudah di `main`. Staging pulih setelah P41: **P37, P38, P42 menunggu uji Owner di Staging** (P38 CheckPoint kini memakai titik GPS asli P43, radius 100 m). Review mockup M4/M5 sampai ronde 16 (keputusan 76–115; v15 **disetujui Owner** dan sudah di `main`); penugasan P44/P45 dikonfirmasi Owner, lihat tabel; BUG-18 batas banding tgl 2 menunggu "selesai tes" P37. Review berjalan (`docs/modul/hrd/referensi-review-m4/keputusan-review-m4.md`); Seluruh 11 paket M4–M6 menunggu aba-aba Owner tersendiri; jangan otomatis dijalankan setelah P44/P45.
 Antrean M4–M6: **15 paket urut** di [antrean-m4-m6.md](modul/hrd/antrean-m4-m6.md) (Owner 1 A, 11 Des). Belum brief; mulai hanya setelah aba-aba Owner.
