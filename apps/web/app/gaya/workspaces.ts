@@ -37,6 +37,7 @@ export const headOffice: Workspace = {
     { name: "HRD", children: ["Data Karyawan", "Verifikasi pengajuan"] },
     { name: "Komunikasi", children: ["Broadcast", "Dokumen"] },
     { name: "Absensi HRD", children: ["Dashboard HRD", "Rekap absen"], legacy: true },
+    { name: "Gaji", children: ["Pengaturan gaji"] },
     { name: "Maintenance", children: ["Maintenance", "Tugas maintenance"] },
     { name: "Logistik", children: ["CheckPoint", "Ambil barang", "Laporan CheckPoint", "Atur rute"] },
     { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Pengaturan Wallet", "Kompensasi"] },
@@ -101,7 +102,7 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
   if (!peran || crew) return [team];
   const semua = peran === "owner" || peran === "manager";
   const grup: Partial<Record<Peran, string[]>> = {
-    hrd: ["HRD", "Absensi HRD"], logistik: ["Maintenance", "Logistik"],
+    hrd: ["HRD", "Absensi HRD", "Gaji"], logistik: ["Maintenance", "Logistik"],
     finance: ["Finance"],
   };
   const groups = headOffice.groups

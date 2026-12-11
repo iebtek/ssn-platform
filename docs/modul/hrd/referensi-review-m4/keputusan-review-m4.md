@@ -273,3 +273,7 @@ Langsung diterapkan (perintah Owner): halaman dengan tab tabel → bilah filter 
 126. A — Absen Crew CK ikut aplikasi baru (K6, mockup v15: Team Outlet = karyawan outlet + CK); catatan lama "absen CK tetap di Apps Script" tidak berlaku lagi. (P46, Owner 11 Des)
 127. A — Foto selfie disimpan di bucket privat Supabase, dihapus otomatis 3 bulan setelah periode gajinya ditutup (retensi K8 tetap); pindah ke Cloudflare R2 bila penyimpanan terpakai ±700 MB dari kuota 1 GB. (P46/P54, Owner 11 Des)
 128. A — Tarif gaji yang disimpan berlaku mulai bulan kerja saat disimpan (WIB); periode gaji yang masih terbuka tidak ikut berubah, angka yang sudah dibekukan tetap tarif asal. (P52, Owner 11 Des)
+129. A — Daftar tarif per karyawan menyembunyikan karyawan yang keluar sebelum awal bulan berjalan; yang keluar di bulan berjalan tetap tampil. (P52, Owner 11 Des)
+130. A — Teks bilah simpan Pengaturan gaji menjadi "Berlaku mulai bulan <nama bulan>", menggantikan "Dipakai mulai periode berjalan" di mockup. (P52, Owner 11 Des)
+131. A — Alamat akun pengelola di Data Karyawan tetap tampil utuh untuk Owner, di daftar maupun dialog pengelola; dialog akun karyawan tetap tersamar. (P59, Owner 11 Des)
+132. A — Konfirmasi absen yang dicatatkan teman (absen wakil) menampilkan nama orang yang diabsenkan; absen sendiri tanpa nama. Menjawab "Perlu keputusan Owner" di DEV-P46. (P46, Owner 11 Des)
