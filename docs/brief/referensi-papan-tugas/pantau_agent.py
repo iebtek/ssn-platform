@@ -292,20 +292,29 @@ def pulihkan_antrian(kode, semula, hasil):
         simpan_json(ALAT / "papan.json", papan)
 
 
-def cek_brief(lokasi, jalur):
+def cek_brief(lokasi, jalur, commit):
     brief = Path(lokasi)
     if brief.is_absolute() or ".." in brief.parts or not brief.name:
         raise RuntimeError("Isi jalur brief relatif terhadap repo.")
-    info = jalankan("git", "ls-tree", "origin/main", "--", f":(literal){brief.as_posix()}", cwd=jalur)
+    info = jalankan("git", "ls-tree", commit, "--", f":(literal){brief.as_posix()}", cwd=jalur)
     if not info.startswith("100"):
         raise RuntimeError(f"Berkas brief {lokasi} tidak ada di origin/main.")
 
 
 def cek_cabang_baru(cabang, jalur):
     ref = f"refs/heads/{cabang}"
+    pesan = f"Cabang {cabang} sudah ada. Lanjutkan sesi lama (siapkan-tugas.sh --lanjut)."
     lokal = jalankan("git", "for-each-ref", "--format=%(refname)", ref, cwd=jalur)
-    if ref in lokal.splitlines() or jalankan("git", "ls-remote", "--heads", "origin", ref, cwd=jalur):
-        raise RuntimeError(f"Cabang {cabang} sudah ada. Lanjutkan sesi lama (siapkan-tugas.sh --lanjut).")
+    if ref in lokal.splitlines():
+        raise RuntimeError(pesan)
+    main = "refs/heads/main"
+    keluaran = jalankan("git", "ls-remote", "--heads", "origin", main, ref, cwd=jalur)
+    refs = {nama: sha for sha, nama in (baris.split() for baris in keluaran.splitlines())}
+    if ref in refs:
+        raise RuntimeError(pesan)
+    if not SHA.fullmatch(refs.get(main, "")):
+        raise RuntimeError("Cabang main di origin tidak terbaca.")
+    return refs[main]
 
 
 def mulai_resume(a, prompt):
@@ -319,9 +328,28 @@ def mulai_resume(a, prompt):
         )
 
 
-def tunggu_resume(anak, agen):
-    anak.wait()
-    return tunggu_tugas(argparse.Namespace(agent=[agen]))
+class GagalMulaiCodex(RuntimeError):
+    pass
+
+
+def tunggu_resume(anak, a):
+    kode = anak.wait()
+    if kode and status_agent(a, "")[0] == "MENUNGGU":
+        log = berkas_agen(a, "log-", "txt")
+        raise GagalMulaiCodex(f"Codex berhenti (kode {kode}) tanpa hasil. Periksa {log}.")
+    return tunggu_tugas(argparse.Namespace(agent=[a["agent"]]))
+
+
+def pulihkan_penugasan(semula, diambil, kode=None, perubahan=None):
+    data = daftar()
+    a = cari(data, diambil["agent"])
+    if a != diambil:
+        raise RuntimeError("Giliran agent sudah berubah saat pemulihan. Periksa papan dan penugasan.")
+    try:
+        if perubahan and perubahan[0] != perubahan[1]:
+            pulihkan_antrian(kode, *perubahan)
+    finally:
+        simpan_json(DAFTAR, [semula if agen is a else agen for agen in data])
 
 
 def siapkan_tugas(args):
@@ -340,38 +368,40 @@ def siapkan_tugas(args):
 
     cek_penugasan(args)
     with kunci(ALAT / ".agents.lock"):
-        data_awal = daftar()
-        agen_awal = cari(data_awal, args.agent)
+        agen_awal = cari(daftar(), args.agent)
         cek_siaga(agen_awal, proses())
         jalur = worktree(agen_awal)
-        if jalankan("git", "status", "--porcelain=v1", "--untracked-files=all", cwd=jalur):
+        if jalankan("git", "--no-optional-locks", "status", "--porcelain=v1", "--untracked-files=all", cwd=jalur):
             raise RuntimeError(f"Worktree {args.agent} kotor. Periksa perubahan sebelum menyiapkan tugas.")
-        cek_brief(args.brief, jalur)
         kartu_todo(args.kode)
-        cek_cabang_baru(args.cabang, jalur)
-
+        commit = cek_cabang_baru(args.cabang, jalur)
+        tersimpan = jalankan("git", "for-each-ref", "--format=%(objectname)", "refs/remotes/origin/main", cwd=jalur)
+        if commit != tersimpan:
+            # Baca brief terbaru tanpa menggeser ref maupun worktree saat penolakan.
+            jalankan("git", "fetch", "--no-tags", "--no-write-fetch-head", "--refmap=", "origin", commit, cwd=jalur)
+        cek_brief(args.brief, jalur, commit)
         jalankan("git", "fetch", "origin", cwd=jalur)
-        cek_brief(args.brief, jalur)
-        ref_origin = f"refs/remotes/origin/{args.cabang}"
-        refs = jalankan("git", "for-each-ref", "--format=%(refname)", ref_origin, cwd=jalur)
-        if ref_origin in refs.splitlines():
-            raise RuntimeError(f"Cabang {args.cabang} sudah ada. Lanjutkan sesi lama (siapkan-tugas.sh --lanjut).")
-        jalankan("git", "switch", "--no-track", "-c", args.cabang, "origin/main", cwd=jalur)
+        commit = cek_cabang_baru(args.cabang, jalur)
+        cek_brief(args.brief, jalur, "origin/main")
+        if jalankan("git", "rev-parse", "origin/main", cwd=jalur) != commit:
+            raise RuntimeError("Cabang main di origin berubah saat persiapan. Ulangi perintah.")
+        jalankan("git", "switch", "--no-track", "-c", args.cabang, commit, cwd=jalur)
         a = ambil_terkunci(args)
         perubahan = None
         try:
             perubahan = bersihkan_antrian(args.kode)
             anak = mulai_resume(a, prompt)
         except (OSError, RuntimeError, ValueError, KeyboardInterrupt):
-            try:
-                if perubahan and perubahan[0] != perubahan[1]:
-                    pulihkan_antrian(args.kode, *perubahan)
-            finally:
-                simpan_json(DAFTAR, data_awal)
+            pulihkan_penugasan(agen_awal, a, args.kode, perubahan)
             raise
 
     cetak_pengambilan(a)
-    return tunggu_resume(anak, args.agent)
+    try:
+        return tunggu_resume(anak, a)
+    except GagalMulaiCodex:
+        with kunci(ALAT / ".agents.lock"):
+            pulihkan_penugasan(agen_awal, a, args.kode, perubahan)
+        raise
 
 
 def lanjut_tugas(args):
@@ -393,7 +423,12 @@ def lanjut_tugas(args):
         except (OSError, RuntimeError, ValueError, KeyboardInterrupt):
             simpan_json(DAFTAR, data)
             raise
-    return tunggu_resume(anak, args.agent)
+    try:
+        return tunggu_resume(anak, diteruskan)
+    except GagalMulaiCodex:
+        with kunci(ALAT / ".agents.lock"):
+            pulihkan_penugasan(a, diteruskan)
+        raise
 
 
 def lepas(args):
