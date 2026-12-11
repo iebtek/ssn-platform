@@ -37,6 +37,10 @@ Per karyawan dibandingkan dengan Supplier pada 360 dan 1280 px. Posisi judul, le
 - Seluruh Playwright dijalankan tanpa membatasi berkas, dengan tiga proyek, tiga worker, dan satu pengulangan otomatis. Hasil 1.412 lulus, 128 dilewati oleh konfigurasi, 3 lulus pada pengulangan otomatis, dan 3 gagal setelah pengulangan. Ketiganya berada di luar P52 pada WebKit. Dua skenario P11o mencapai batas 120 detik, dan P5 tidak menemukan baris contoh stok. Ketiga kasus lulus dalam uji terpisah dengan satu worker, masing-masing dalam 30,2 detik, 20,8 detik, dan 5,6 detik. Batas diagnosis 240 detik hanya dipakai di perintah ulang. Tes repo tetap memakai batas semula.
 - Daftar tepat Gaji untuk Owner, Manager, dan HRD lulus di matriks akses. Lima kasus P52 lulus pada masing-masing proyek. Penjaga bilah P52 lulus pada kedua proyek Chromium. Build tanpa alamat lama menjalankan ketiga kasus alamat kosong dan semuanya lulus.
 
+## Verifikasi keputusan Owner 130
+
+Bilah Tarif umum menampilkan “Berlaku mulai bulan Desember” pada tangkapan 360 dan 1280 px. Tes P52 memeriksa Desember dan perubahan ke Januari setelah data bulan baru dimuat. Kedua spec P52 dan P14z lulus dengan 83 kasus di tiga proyek. Sebanyak 31 kasus dilewati sesuai aturan penjaga di WebKit.
+
 ## Cara uji di HP
 
 1. Pakai akun HRD atau Owner, buka Head Office › Gaji › Pengaturan gaji pada pratinjau dengan data fiktif.

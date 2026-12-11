@@ -62,6 +62,7 @@ test.describe("P52 · Owner", () => {
     await page.goto(alamat);
     await expect(tabel(page)).toHaveCount(1);
     await expect(tabel(page)).toHaveAccessibleName("Tarif umum");
+    await expect(page.getByText("Berlaku mulai bulan Desember", { exact: true })).toBeVisible();
     await expect(tabel(page).getByText("Tidak berlaku", { exact: true })).toHaveCount(4);
     await expect(page.getByRole("toolbar", { name: "Pencarian dan filter Tarif umum" })).toBeHidden();
     await expect(pagination(page)).toBeHidden();
@@ -174,8 +175,8 @@ test.describe("P52 · Owner", () => {
   });
 
   for (const skenario of [
-    { nama: "revisi usang", baru: periode, pesan: "Tarif umum sudah diubah. Muat ulang sebelum menyimpan." },
-    { nama: "bulan berganti", baru: "2027-01-01", pesan: "Bulan gaji sudah berganti. Muat ulang sebelum menyimpan." },
+    { nama: "revisi usang", baru: periode, bulan: "Desember", pesan: "Tarif umum sudah diubah. Muat ulang sebelum menyimpan." },
+    { nama: "bulan berganti", baru: "2027-01-01", bulan: "Januari", pesan: "Bulan gaji sudah berganti. Muat ulang sebelum menyimpan." },
   ]) {
     test("Batal memulihkan editor setelah " + skenario.nama, async ({ page }) => {
       let data: DataGaji = { periode, umum, boleh_ubah: true, karyawan: [], per_karyawan: {} };
@@ -201,6 +202,7 @@ test.describe("P52 · Owner", () => {
       await page.getByRole("alertdialog").getByRole("button", { name: "Buang", exact: true }).click();
       await expect(galat).toHaveCount(0);
       await expect(tarif).toHaveValue("Rp5.500");
+      await expect(page.getByText("Berlaku mulai bulan " + skenario.bulan, { exact: true })).toBeVisible();
       await tarif.fill("5600");
       await simpan(page).click();
       await expect(page.getByText("Pengaturan gaji tersimpan.", { exact: true })).toBeVisible();

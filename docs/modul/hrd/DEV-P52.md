@@ -1,12 +1,14 @@
 # P52 · Pengaturan gaji
 
-Pengaturan gaji ada di Head Office › Gaji. Owner dan HRD dapat menyimpan. Manager dapat membuka kedua tab dalam mode baca saja. Kedua RPC memeriksa peran di server. Tabel tarif privat dan memakai RLS. Pengaturan mengambil karyawan dengan Outlet selain Head Office yang belum keluar sebelum awal bulan kerja WIB, termasuk karyawan yang disembunyikan dari Team Outlet. P54 menentukan keanggotaan masing-masing rekap gaji.
+Pengaturan gaji ada di Head Office › Gaji. Owner dan HRD dapat menyimpan. Manager dapat membuka kedua tab dalam mode baca saja. Kedua RPC memeriksa peran di server. Tabel tarif privat dan memakai RLS. Pengaturan mengambil karyawan dengan Outlet selain Head Office yang belum keluar sebelum awal bulan kerja WIB, termasuk karyawan yang disembunyikan dari Team Outlet. Tanggal keluar pada atau setelah awal bulan masih masuk daftar dan dapat disimpan sesuai keputusan Owner 129. Pembacaan tarif untuk periode tertentu tetap menyertakan riwayat tarif. P54 menentukan keanggotaan masing-masing rekap gaji.
 
 ## Pola layar
 
 - Tab garis bawah dan tabel mengikuti Atur rute. Tab Per karyawan memakai pencarian dan filter di atas tab seperti Kategori per supplier pada Pengaturan Wallet. Tarif umum menyembunyikan bilah filter.
 - Kedua tab memakai `TabelCK` untuk kolom pertama beku, gulir mendatar, dan pagination bersyarat. Keduanya memakai `InputAngka` untuk nominal. Tab Per karyawan mengikuti batas tinggi area gulir dari Harga Produk agar pagination muat bersama bilah simpan. Komponen bersama tetap dipakai apa adanya.
 - Bilah Simpan/Batal dan dialog **Buang perubahan?** mengikuti Data Karyawan. Batal memulihkan isian tersimpan dan perpindahan tab meminta konfirmasi jika ada draf. Pencarian, filter, dan pindah halaman dalam tab Per karyawan mempertahankan perubahan yang belum disimpan. Saat Simpan ditolak, Batal lalu Buang memuat ulang tarif dari server. Pola bilah menempel mengikuti CheckPoint.
+
+- Bilah Tarif umum menampilkan “Berlaku mulai bulan <nama bulan>” dalam bahasa Indonesia sesuai keputusan Owner 130. Nama bulan berasal dari periode kerja WIB yang dikirim server. Bilah Per karyawan menampilkan jumlah karyawan dan jumlah isian khusus. [Keputusan 130](referensi-review-m4/keputusan-review-m4.md#ronde-19-owner-11-des-pertanyaan-draf-brief)
 
 ## Penyimpanan dan kompatibilitas
 
@@ -24,12 +26,6 @@ Pengaturan gaji ada di Head Office › Gaji. Owner dan HRD dapat menyimpan. Mana
 - P53 memasukkan identitas Outlet dan jabatan yang sesuai dengan periode hitung ke `tarifGajiBerlaku`. Nilai kosong berarti pakai standar bila ada. Rp0 menggantikan standar. Label bebas ikut ke rincian dan payslip saat karyawan mendapat tunjangan standar atau memakai nominal tunjangan khusus, termasuk override Rp0. Loyalitas dan Setor tunai masing-masing jatuh ke Rp0 jika kosong. Uang makan dan denda atribut untuk CK ditandai `null`. CK tidak mendapat tunjangan jabatan standar.
 - Pakai `nominalLemburGaji` untuk kolom Z. Hari lembur disetujui memakai tarif harian di kedua kelompok. CK juga mendapat bagian menit lembur × tarif per jam ÷ 60, dibulatkan ke Rupiah sebelum dijumlahkan. P47/P50 memasok aturan jam dan denda telat.
 - **Pembekuan P54/P57.** Saat menetapkan hasil beku, simpan nilai tarif yang benar-benar dipakai beserta nomor revisi tarif umum dan tarif karyawan jika ada. Rincian beku, pembayaran, dan payslip membaca data beku itu. Bacaan aktif bulan yang sama dapat berubah setelah Simpan berikutnya.
-
-## Perlu keputusan Owner
-
-- Keputusan Owner 129 mengukuhkan cakupan tab Per karyawan. Karyawan yang keluar sebelum awal bulan kerja WIB dikeluarkan dari daftar, jumlah karyawan, dan penyimpanan. Karyawan yang keluar pada bulan itu tetap dapat diatur. Pembacaan tarif untuk periode tertentu tetap menyertakan riwayat tarif.
-
-- Keputusan Owner 130 menetapkan teks “Berlaku mulai bulan <nama bulan>”. Sesuai arahan PM untuk revisi ini, layar masih memakai teks mockup “Dipakai mulai periode berjalan”. Aturan yang berlaku tetap keputusan 128, sehingga periode lama yang masih terbuka mempertahankan tarifnya.
 
 ## Sisa untuk PM
 

@@ -8,6 +8,8 @@ import { bacaNominalGaji, type DataGaji, type SimpanTarif } from "./data";
 import { NominalGaji } from "./isian";
 import { TabelPengaturan, type PropertiPengaturan } from "./tabel-pengaturan";
 
+const formatBulan = new Intl.DateTimeFormat("id-ID", { month: "long", timeZone: "Asia/Jakarta" });
+
 const komponen: {
   outlet: keyof TarifOutlet; ck?: keyof TarifCK; nama: string; keterangan: string;
   satuanOutlet?: string; satuanCK?: string;
@@ -26,6 +28,7 @@ export function TarifUmum({ data, ...properti }: PropertiPengaturan & { data: Da
   const [draf, aturDraf] = useState<{ awal: DataGaji["umum"]; nilai: Record<string, string> }>();
   const umum = draf ? draf.awal : data.umum;
   const isian = draf?.nilai ?? {};
+  const bulanKerja = formatBulan.format(new Date(data.periode + "T00:00:00+07:00"));
 
   function nominal<K extends keyof TarifUmumGaji>(grup: K, kolom: keyof TarifUmumGaji[K]) {
     const awal = umum?.[grup][kolom];
@@ -65,7 +68,7 @@ export function TarifUmum({ data, ...properti }: PropertiPengaturan & { data: Da
   }
 
   return <TabelPengaturan {...properti} berubah={!!draf} buang={() => aturDraf(undefined)}
-    siapkanSimpan={siapkanSimpan} ringkasan="Dipakai mulai periode berjalan" tabel={(sibuk) => ({
+    siapkanSimpan={siapkanSimpan} ringkasan={"Berlaku mulai bulan " + bulanKerja} tabel={(sibuk) => ({
       judul: "Tarif umum", kolom: ["Komponen", "Team Outlet", "CK", "Keterangan"], kolomAngka: ["Team Outlet", "CK"],
       toolbar: null, page: 1, setPage: () => {},
       rows: komponen.map((r) => ({ id: r.outlet, sel: [
