@@ -312,3 +312,31 @@ test("P46 · alasan Sakit dan lokasi luar radius pada absen sendiri", async ({ b
       and perlu_dicek and lokasi='luar_radius' and sebab_cepat='Sakit' and alasan_cepat is null`)).toBe("1");
   } finally { await context.close(); }
 });
+
+test("P46 · RPC putus saat online, kirim ulang memakai jam tombol ditekan", async ({ browser }, info) => {
+  const uji = await fixture();
+  const context = await browser.newContext({ ...opsiContext(info), storageState: uji.storageState });
+  try {
+    const page = await context.newPage();
+    await tiruanHP(page);
+    await page.goto(alamat);
+    await page.getByRole("button", { name: "Absen masuk", exact: true }).click();
+    await selfie(page, info);
+    await page.route("**/rpc/hrd_catat_absen", (route) => route.abort("connectionfailed"));
+    const sebelumKirim = Date.now();
+    await page.getByRole("button", { name: "Kirim", exact: true }).click();
+    await expect(page.getByText("Absen tertunda sampai server menerima kiriman.")).toBeVisible();
+    const setelahTertunda = Date.now();
+    expect(await page.evaluate(() => navigator.onLine)).toBe(true);
+    expect(sql(`select count(*) from hrd.absen_kejadian where subjek_id='${uji.crew}'`)).toBe("0");
+
+    await page.unroute("**/rpc/hrd_catat_absen");
+    await page.getByRole("button", { name: "Coba kirim ulang" }).click();
+    await expect(page.getByRole("heading", { name: /^Tercatat / })).toBeVisible();
+    const [waktu, diterima] = sql(`select extract(epoch from waktu)*1000, extract(epoch from diterima_pada)*1000
+      from hrd.absen_kejadian where subjek_id='${uji.crew}' and offline and waktu_hp=waktu`).split("|").map(Number);
+    expect(waktu).toBeGreaterThanOrEqual(sebelumKirim);
+    expect(waktu).toBeLessThanOrEqual(setelahTertunda);
+    expect(diterima).toBeGreaterThan(waktu);
+  } finally { await context.close(); }
+});

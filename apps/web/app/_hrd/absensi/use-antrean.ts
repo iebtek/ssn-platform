@@ -36,7 +36,7 @@ export function useAntreanAbsen(akun: string, pengumuman: number, selesai: (hasi
         if (!navigator.onLine) break;
         if (item.ditolak || (item.jenis === "pulang" && pengumuman)) continue;
         try {
-          const tercatat = await kirimAbsen(akun, item);
+          const tercatat = await kirimAbsen(akun, { ...item, offline: true });
           await hapusAntreanAbsen(akun, item.id);
           hasil(tercatat);
           setGalat("");
@@ -79,7 +79,8 @@ export function useAntreanAbsen(akun: string, pengumuman: number, selesai: (hasi
     setGalat("");
     mengirim.current = true;
     try {
-      await antreAbsen(akun, kiriman);
+      // Salinan untuk kirim ulang memakai jam tombol ditekan, termasuk bila halaman tertutup sebelum ada respons.
+      await antreAbsen(akun, { ...kiriman, offline: true });
       if (!navigator.onLine) return "tertunda";
       try {
         const diterima = await kirimAbsen(akun, kiriman);
