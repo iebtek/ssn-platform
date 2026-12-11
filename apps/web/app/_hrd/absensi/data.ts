@@ -1,0 +1,89 @@
+import { db } from "@ssn/db";
+import type { AlasanCepat, JenisAbsen, StatusLokasi } from "../../../../../packages/domain/src/hrd/absensi";
+
+export type PosisiAbsen = { lintang: number; bujur: number; akurasi: number };
+export type TemanAbsen = { id: string; nama: string; jabatan: string; jenis: JenisAbsen };
+export type JamKerja = { jam_masuk: string; jam_pulang: string; batas_pulang_cepat_menit: number };
+export type HariAbsen = {
+  sekarang: string;
+  tanggal: string;
+  id: string;
+  nama: string;
+  outlet: string;
+  outlet_id: string;
+  jam_kerja: JamKerja | null;
+  titik: { lintang: number; bujur: number; radius_meter: number } | null;
+  pengumuman: number;
+  masuk: string | null;
+  pulang: string | null;
+  teman: TemanAbsen[];
+};
+export type HasilAbsen = {
+  id: string; jenis: JenisAbsen; subjek_id: string; tanggal: string; waktu: string;
+  nama_subjek?: string | null;
+  diterima_pada: string; offline: boolean; lokasi: StatusLokasi; masuk: string | null;
+};
+export type KirimanAbsen = {
+  id: string; jenis: JenisAbsen; subjek_id: string; foto: Blob;
+  waktuHP: number; offline: boolean; gps: PosisiAbsen | null;
+  alasan_lokasi: string; alasan_wakil: string; sebab_cepat: AlasanCepat | null; alasan_cepat: string;
+  ditolak?: string;
+};
+
+export class GalatAbsen extends Error {
+  constructor(message: string, readonly kode: string) { super(message); }
+}
+
+export class GalatLayananAbsen extends Error {}
+
+function galatKiriman(status: number | undefined, pesan: string) {
+  if (status && status >= 400 && status < 500 && ![408, 425, 429].includes(status)) {
+    return new GalatAbsen(pesan, "KIRIMAN_DITOLAK");
+  }
+  return status ? new GalatLayananAbsen(pesan) : new Error(pesan);
+}
+
+export async function bacaHariAbsen(): Promise<HariAbsen> {
+  const { data, error } = await db().rpc("hrd_absen_hari");
+  if (error) throw new GalatAbsen("Data absen belum bisa dibuka.", error.code);
+  return data as unknown as HariAbsen;
+}
+
+export async function kirimAbsen(akun: string, kiriman: KirimanAbsen): Promise<HasilAbsen> {
+  const jalur = akun + "/" + kiriman.id + ".jpg";
+  const { error: unggah } = await db().storage.from("hrd-absensi").upload(jalur, kiriman.foto, {
+    contentType: "image/jpeg", upsert: false,
+  });
+  if (unggah && !/already exists|duplicate/i.test(unggah.message) &&
+    !("statusCode" in unggah && String(unggah.statusCode) === "409")) {
+    throw galatKiriman(unggah.status, "Selfie belum bisa diunggah.");
+  }
+  const { error, data, status } = await db().rpc("hrd_catat_absen", { data: {
+    id: kiriman.id, jenis: kiriman.jenis, subjek_id: kiriman.subjek_id, offline: kiriman.offline,
+    waktu_hp: kiriman.offline ? new Date(kiriman.waktuHP).toISOString() : undefined,
+    lintang: kiriman.gps?.lintang, bujur: kiriman.gps?.bujur, akurasi: kiriman.gps?.akurasi,
+    alasan_lokasi: kiriman.alasan_lokasi, alasan_wakil: kiriman.alasan_wakil,
+    sebab_cepat: kiriman.sebab_cepat, alasan_cepat: kiriman.alasan_cepat,
+  } });
+  if (error) {
+    if (error.code === "42501") throw new GalatAbsen("Aksi absen ini tidak tersedia untuk akunmu.", error.code);
+    if (error.code === "P0001" || error.code.startsWith("P46")) throw new GalatAbsen(error.message, error.code);
+    throw galatKiriman(status, "Kiriman absen belum diterima server.");
+  }
+  return data as unknown as HasilAbsen;
+}
+
+export const tanggalWibAbsen = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" });
+export const jamWibAbsen = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+export const jamTampil = (waktu: string | number) => jamWibAbsen.format(new Date(waktu));
+export const jamJadwal = (jam: string) => jam.slice(0, 5).replace(":", ".");
+export const labelAbsen = (jenis: JenisAbsen) => jenis === "masuk" ? "Absen masuk" : "Absen pulang";
+export const namaOutletAbsen = (data: HariAbsen) => data.outlet_id + "-" + data.outlet;
+export const labelLokasi = {
+  dalam_radius: "Dalam radius",
+  luar_radius: "Di luar radius",
+  gps_gagal: "Lokasi tidak terbaca",
+  titik_belum_ada: "Titik Outlet belum tersedia",
+} as const;

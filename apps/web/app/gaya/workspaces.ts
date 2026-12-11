@@ -22,6 +22,7 @@ export const outlet: Workspace = {
   subtitle: "Absen & data diri",
   home: "Beranda Team Outlet",
   groups: [
+    { name: "Absensi", children: ["Absen"] },
     { name: "Panduan" },
     { name: "Pengajuan", children: ["Pengajuan saya", "Perizinan", "Banding", "Kompensasi"] },
     { name: "Lapor kerusakan" },
@@ -95,7 +96,7 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
   const pengelola = peran && ["owner", "manager", "hrd"].includes(peran);
   const team = pengelola || teamOutlet || crew ? {
     ...outlet,
-    groups: outlet.groups.filter((g) => crew || !["Pengajuan", "Lapor kerusakan"].includes(g.name))
+    groups: outlet.groups.filter((g) => crew || !["Absensi", "Pengajuan", "Lapor kerusakan"].includes(g.name))
       .map((g) => g.name === "Pengajuan" && !bolehKompensasi
         ? { ...g, children: g.children?.filter((nama) => nama !== "Kompensasi") } : g),
   } : { ...outlet, groups: [{ name: "Data diri" }] };
