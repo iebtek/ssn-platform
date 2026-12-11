@@ -9,7 +9,7 @@ Terakhir diperbarui: 10 Des 2026 (orchestrator#1).
 |---|---|---|---|
 | C#1 | P44: temuan peninjau kedua + konflik P45 selesai, push `f39452a6`, CI #48705682218 berjalan. PM belum meninjau diff perbaikan. | `codex/p44` | orchestrator#1 |
 | C#2 | Siaga. P45 digabung `0027b16f` (OK Owner 1 A), menunggu uji Owner di Staging. | — | — |
-| C#3 | P63 alat pantau: sesi Codex baru per brief (Owner 2 A), berjalan. | `codex/p63` | orchestrator#1 |
+| C#3 | P63 selesai, push `4c53154e`, CI #48707802151. Uji sesi dengan model nyata belum dilakukan (ditolak pemeriksa izin); terbukti saat brief berikutnya. | `codex/p63` | orchestrator#1 |
 
 P36, P37, P38, P39 sudah di `main`. Staging pulih setelah P41: **P37, P38, P42 menunggu uji Owner di Staging** (P38 CheckPoint kini memakai titik GPS asli P43, radius 100 m). Review mockup M4/M5 sampai ronde 16 (keputusan 76–115; v15 **disetujui Owner** dan sudah di `main`); penugasan P44/P45 dikonfirmasi Owner, lihat tabel; BUG-18 batas banding tgl 2 menunggu "selesai tes" P37. Review berjalan (`docs/modul/hrd/referensi-review-m4/keputusan-review-m4.md`); Seluruh 11 paket M4–M6 menunggu aba-aba Owner tersendiri; jangan otomatis dijalankan setelah P44/P45.
 Antrean M4–M6: **15 paket urut** di [antrean-m4-m6.md](modul/hrd/antrean-m4-m6.md) (Owner 1 A, 11 Des). Belum brief; mulai hanya setelah aba-aba Owner.
