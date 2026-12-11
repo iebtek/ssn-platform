@@ -45,7 +45,7 @@ Data bersama yang dipakai dua paket di gelombang sama:
 1. Daftar data = `TabelCK`/`DaftarInduk`; pagination bersyarat; satu hasil aksi = satu pesan; **di HP tabel digeser ke samping** (kolom pertama beku, Status ke-2, Aksi kanan), termasuk di dalam kartu ringkasan. Pengecualian hanya tabel isian formulir.
 2. Aksi baris: ikon ghost 32 px + tooltip dari `ikonAksi`; satu tabel yang punya baris dengan lebih dari 2 aksi = **semua baris** memakai menu ⋯ (keputusan 105). Dua tabel atau lebih di satu halaman = tab garis bawah, bilah filter di atas tab (101, 106); tabel di dalam kartu ringkasan, dokumen, dialog, atau formulir dikecualikan (110). Aktif/nonaktif = saklar (103). Kotak geser hanya untuk pilihan di formulir (102).
 3. Istilah: **Outlet**, bukan "unit" (113). Sebut peran, bukan nama orang.
-4. Aturan bisnis di `packages/domain` + tes unit; **server menegakkan** (RPC + RLS), diuji per peran. Jam kejadian dari server.
+4. Aturan bisnis di `packages/domain` + tes unit; **server menegakkan** (RPC + RLS), diuji per peran. Jam kejadian dari server, kecuali absen offline (keputusan 123: jam HP, maks 3 hari, ditandai offline).
 5. Foto: bucket privat Supabase Storage, tautan bertanda waktu, dikompres di peramban (pola yang ada).
 6. Pemberitahuan: lonceng di aplikasi (fungsi yang ada). WA hanya membuka WhatsApp dengan pesan terisi (pola `dialog-kirim-wa.tsx`), tidak mengirim otomatis.
 7. Wallet: hanya lewat `wallet-kirim` dan pengaturan dari P44; uji dengan Wallet tiruan, tanpa token asli.

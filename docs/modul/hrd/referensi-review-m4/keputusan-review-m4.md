@@ -264,3 +264,9 @@ Langsung diterapkan (perintah Owner): halaman dengan tab tabel → bilah filter 
 120. A — Riwayat perubahan akses: Owner melihat semua, HRD hanya baris Crew. (P59)
 121. B — Payslip yang sudah terbit lalu angkanya berubah karena penyesuaian: terbit ulang sebagai versi baru bertanda Revisi; versi lama tetap tersimpan. (P58)
 122. B — Unggah bukti dan Ganti bukti di Transfer karyawan boleh Finance dan Owner. (P57)
+
+## Ronde 19 (Owner 11 Des, pertanyaan draf brief)
+
+123. A — Absen saat tanpa sinyal memakai jam HP saat tombol ditekan, berlaku maksimal 3 hari, ditandai "offline" supaya HRD bisa memeriksa (sama dengan sistem sekarang). Lewat 3 hari ditolak, HRD mengisi manual.
+124. A — Tarif gaji (Pengaturan gaji): HRD dan Owner mengubah, Manager hanya melihat.
+125. A — Tanggal merah lebih dari 10 sebulan: tambahan manual HRD didahulukan, sisanya diisi dari kalender Google; perubahan manual tidak tertimpa saat sinkron.
