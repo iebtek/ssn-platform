@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(14);
+select plan(15);
 
 -- Suntik peran khusus transaksi tes untuk menguji kebijakan tanpa membuat alamat akun.
 create or replace function public.peran_saya() returns public.peran
@@ -41,6 +41,27 @@ select throws_ok('select * from public.hrd_riwayat_akses','42501',null,'Anon tid
 reset role;
 set local role service_role;
 select throws_ok('delete from public.hrd_riwayat_akses','42501',null,'API service role tidak bisa menghapus audit');
+
+reset role;
+
+-- Jalankan pemicu asli pada tabel sementara dengan bentuk baris undangan.
+-- Isian alamat di sini hanya penanda, karena uji ini memeriksa peristiwa.
+create temporary table undangan_uji (like public.undangan including defaults);
+create trigger audit_baru after insert on undangan_uji
+  for each row execute function privat.catat_riwayat_undangan();
+create trigger audit_ubah before update on undangan_uji
+  for each row execute function privat.catat_riwayat_undangan();
+set local p59.peran='owner';
+insert into undangan_uji(id,alamat,peran)
+  values ('00000000-0000-4000-8000-000000000594','Pengelola Uji','inventory');
+update undangan_uji set aktif=false;
+update undangan_uji set aktif=true;
+update undangan_uji set aktif=true;
+select results_eq($$
+  select aksi,peran_pelaku::text,aktif_lama,aktif_baru
+  from public.hrd_riwayat_akses where undangan_id='00000000-0000-4000-8000-000000000594' order by id
+$$, $$values ('diundang','owner',null::boolean,true),('dicabut','owner',true,false),('diaktifkan','owner',false,true)$$,
+  'setiap perubahan akses pengelola menghasilkan satu peristiwa dan simpan ulang dilewati');
 
 select * from finish();
 rollback;
