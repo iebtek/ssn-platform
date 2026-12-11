@@ -286,7 +286,7 @@ ujiOwner("Owner menyimpan draf, mengaktifkan revisi, dan memeriksa versi lama", 
     await cekKartuBarangHP(bahanHP);
     await cekKartuBarangHP(kemasanHP);
     const bahan = bahanHP.getByRole("row").filter({ has: page.getByRole("textbox", { name: /^Takaran / }) }).first();
-    await cekTabKartu(bahan.getByRole("textbox"), bahan.getByRole("checkbox"), bahan.getByRole("button", { name: /^Hapus / }));
+    await cekTabKartu(bahan.getByRole("textbox"), bahan.getByRole("switch", { name: /^Menyusut / }), bahan.getByRole("button", { name: /^Hapus / }));
     const kemasan = kemasanHP.getByRole("row").filter({ has: page.getByRole("textbox", { name: /^Isi / }) }).first();
     await cekTabKartu(kemasan.getByRole("textbox"), kemasan.getByRole("button", { name: /^Hapus / }));
   }

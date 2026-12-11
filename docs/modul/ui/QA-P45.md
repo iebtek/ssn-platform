@@ -42,3 +42,7 @@ Supabase direset di jalur C#2. Data uji fiktif. Pengujian browser memakai Chromi
 5. Buka form Broadcast, Bahan Baku, dan Acuan Produksi dengan data fiktif. Uji masing-masing toggle dan cek nilai setelah simpan/buka ulang pada data uji. Pastikan kotak centang untuk pilihan baris, hari, serta penerima tetap dipakai.
 
 HP fisik, login Google Staging, dan CI cabang menunggu verifikasi.
+
+## Uji ulang CI 48675400624
+
+Sebelas tes terkait lulus tanpa retry di Chromium 360, Chromium 1280, dan WebKit 360. Tes keseragaman daftar lulus di kedua profil Chromium dan tetap khusus Chromium. Uji revisi Acuan lulus di ketiga profil, termasuk pemeriksaan posisi Menyusut di HP dan urutan fokus di Chromium. Typecheck, lint, unit, dan build lulus.

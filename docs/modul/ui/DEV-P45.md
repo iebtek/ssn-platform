@@ -22,3 +22,8 @@
 
 - Sebagian tabel kartu ringkasan dan tabel isian memakai judul Aksi yang hanya terdengar oleh pembaca layar. Contoh di `_bersama/kartu-ringkas-bertab.tsx` dan `bahan-baku/form.tsx`. P45 mempertahankan pola tersebut.
 - Area Wallet, Laporan Pembayaran, dan Kompensasi Finance ada di P44. Tinjau CI cabang dan uji Owner menggunakan daftar cek di QA P45.
+
+## Perbaikan CI 48675400624
+
+- Penjaga keseragaman masih mewajibkan ikon Lihat langsung untuk semua baris Void. Untuk daftar yang memakai aturan P45, tes sekarang memeriksa satu ⋯ per baris saat mode menu aktif dan memastikan **Lihat** tersedia di dalam menu baris Void. Daftar bermode ikon tetap diperiksa seperti sebelumnya.
+- Tes urutan visual dan fokus Acuan Produksi masih menunggu checkbox Menyusut sampai batas 120 detik. Locator sekarang menunjuk Switch Menyusut dan tetap memeriksa urutan Takaran → Menyusut → Hapus.
