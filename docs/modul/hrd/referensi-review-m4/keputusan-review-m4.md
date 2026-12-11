@@ -276,3 +276,4 @@ Langsung diterapkan (perintah Owner): halaman dengan tab tabel → bilah filter 
 129. A — Daftar tarif per karyawan menyembunyikan karyawan yang keluar sebelum awal bulan berjalan; yang keluar di bulan berjalan tetap tampil. (P52, Owner 11 Des)
 130. A — Teks bilah simpan Pengaturan gaji menjadi "Berlaku mulai bulan <nama bulan>", menggantikan "Dipakai mulai periode berjalan" di mockup. (P52, Owner 11 Des)
 131. A — Alamat akun pengelola di Data Karyawan tetap tampil utuh untuk Owner, di daftar maupun dialog pengelola; dialog akun karyawan tetap tersamar. (P59, Owner 11 Des)
+132. A — Konfirmasi absen yang dicatatkan teman (absen wakil) menampilkan nama orang yang diabsenkan; absen sendiri tanpa nama. Menjawab "Perlu keputusan Owner" di DEV-P46. (P46, Owner 11 Des)
