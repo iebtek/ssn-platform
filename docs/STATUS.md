@@ -7,9 +7,9 @@ Terakhir diperbarui: 11 Des 2026 (orchestrator#1).
 ## Sedang berjalan
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
-| C#1 | Siaga. **P46 Absen** digabung ke `main` (`5347a0b2`, Owner 4 A, CI cabang 48815678798 hijau); CI `main` + migrasi Staging berjalan, lalu **menunggu uji Owner**. P44 menunggu uji tampilan Owner. | — | Siaga |
-| C#2 | **P50 Pengaturan jadwal** di `codex/p50` (diluncurkan 11 Des malam): tab selain Jam kerja dulu; tab Jam kerja dipadukan setelah P46 masuk `main`. Denda telat satu aturan untuk semua Outlet (Owner 2 A). P52 Pengaturan gaji di `main` (`4dfa8c10`), **menunggu uji Owner**. | `codex/p50` | tunggu-tugas |
-| C#3 | **P67 CI cabang ringan + saklar runner GitHub** (teknis, Owner: urgent) di `codex/p67`, diluncurkan 22:55 lewat `siapkan-tugas.sh` (pemakaian pertama, berhasil). P59 digabung ke `main` (`0574ff37`): CI `main` dan migrasi Staging hijau, **menunggu uji Owner**. P67 sudah push, CI cabang antre. | `codex/p67` | tunggu-tugas |
+| C#1 | **P47 Riwayat absen + Banding (+BUG-18)** selesai, push `d78bfdbe`, CI cabang hijau; menunggu peninjau kedua dan OK Owner (mengubah `apps/`). **P46 sudah di `main` tetapi CI `main` dan migrasi Staging merah** (lihat P69). | `codex/p47` | selesai |
+| C#2 | **P50 Pengaturan jadwal** di `codex/p50`, CI cabang merah 2x, percobaan berikut berjalan. Tab Jam kerja dipadukan setelah `main` hijau. | `codex/p50` | tunggu-tugas |
+| C#3 | **P69 perbaiki `main` merah** (nomor migrasi P46 lebih kecil dari P52/P59 + cakupan tes domain 89,24% < 90%), urgent, tugas teknis. P67 digabung (`0170fc4c`). | `codex/p69` | tunggu-tugas |
 
 P36, P37, P38, P39 sudah di `main`. Staging pulih setelah P41: **P37, P38, P42 menunggu uji Owner di Staging** (P38 CheckPoint kini memakai titik GPS asli P43, radius 100 m). Review mockup M4/M5 sampai ronde 16 (keputusan 76–115; v15 **disetujui Owner** dan sudah di `main`); penugasan P44/P45 dikonfirmasi Owner, lihat tabel; BUG-18 batas banding tgl 2 menunggu "selesai tes" P37. Review berjalan (`docs/modul/hrd/referensi-review-m4/keputusan-review-m4.md`); Seluruh 11 paket M4–M6 menunggu aba-aba Owner tersendiri; jangan otomatis dijalankan setelah P44/P45.
 Antrean M4–M6: **15 paket urut** di [antrean-m4-m6.md](modul/hrd/antrean-m4-m6.md) (Owner 1 A, 11 Des). Belum brief; mulai hanya setelah aba-aba Owner.
@@ -51,3 +51,7 @@ v1.2 Finance → migrasi HRD dari Apps Script (M0/M1 → M2 → M4 → M5 live b
 
 ## Keputusan pokok
 Peran final Owner, Manager, HRD, Logistik, Inventory (26 Nov). Dasar stack `docs/kajian-stack.md` bagian 0 dan 10.12. Aturan kerja PM di `CLAUDE.md`.
+
+**Repo public (Owner 12 Des, 1 A, 2 A):** P49, P51, P68 ditahan. Urutan: P69, P50, P47 selesai dan digabung → semua agent berhenti → cadangan mirror → `git filter-repo` 81 gambar → force-push → Pull Requests dimatikan → konfirmasi Owner → public → runner GitHub (P67), 1 laptop cadangan. P47 boleh digabung PM setelah peninjau kedua, `main` hijau, temuan penting beres (Owner 2 A). Banding atas penolakan HRD sebelum tenggat tgl 2 tetap harfiah (keputusan 51, Owner 12 Des 1 A).
+
+**Rencana 6 agent tanpa runner laptop (Owner 12 Des, Q1–Q5 ya):** (1) setelah repo public semua CI di komputer GitHub; layanan runner laptop dimatikan (bukan dihapus), dihapus setelah 2 minggu aman; syarat: WebKit terbukti jalan di Linux GitHub. (2) Agent di laptop hanya menjalankan tes terkait perubahan, tes penuh di CI GitHub; aturan ditulis di `AGENTS.md`; ukur RAM saat 4 agent sebelum 6. (3) Naik bertahap 3 → 4 → 6, tiap tahap diamati sehari; berhenti bila agent sering kena batas Codex. (4) Tetap **satu orchestrator** (`orchestrator#1`) memegang semua agent, tanpa chat PM kedua (Owner 12 Des, Q4 diubah); merge ke `main` satu per satu. Beban PM naik, jadi jawaban agent dan merge dipadatkan lewat skrip. (5) Agent baru dibuat **setelah** repo public. Peta tugas yang bisa jalan serentak setelah P47+P50 masuk: P49 (butuh P50), P51 dan P56 (butuh P46, ada), P48 dan P53 (butuh P47; P53 juga P50 dan P52), P68 panel runner; P48/P53/P56 masih ⏸ menunggu aba-aba G3 Owner. Tanpa aba-aba G3, hanya P49, P51, P68 yang terisi (3 tugas).

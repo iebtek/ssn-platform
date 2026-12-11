@@ -7,6 +7,10 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      runner_laptop:
+        description: "Pakai runner laptop untuk run ini"
+        type: boolean
+        default: false
       uji_ubuntu_p17:
         description: "Uji penuh di Ubuntu (khusus cabang codex/p17)"
         type: boolean
@@ -22,7 +26,7 @@ permissions:
 jobs:
   pilih-runner:
     if: >-
-      vars.CI_RUNNER != 'github' &&
+      !inputs.runner_laptop && vars.CI_RUNNER != 'github' && vars.CI_RUNNER != 'laptop' &&
       (vars.CI_LIMPAH == 'on' || (github.ref == 'refs/heads/codex/p17' && inputs.uji_ubuntu_p17))
     runs-on: ubuntu-24.04
     # Cek API biasanya beberapa detik; batasi waktu tunggu checkout dan API.
@@ -49,16 +53,16 @@ jobs:
     if: ${{ !cancelled() }}
     # Runner laptop menjalankan Chromium di sini dan WebKit di job sendiri.
     # Batas hosted tetap 35 menit.
-    timeout-minutes: ${{ (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && 35 || 55 }}
+    timeout-minutes: ${{ !inputs.runner_laptop && (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && 35 || 55 }}
     outputs:
       backup: ${{ steps.scope.outputs.backup }}
       web: ${{ steps.scope.outputs.web }}
     env:
       NEXT_PUBLIC_APLIKASI_LAMA_URL: https://example.org/
       PW_CI_REPORT: chromium-360
-      PW_CI_PART: ${{ (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && 'chromium-360' || 'chromium-laptop' }}
-    # Output kosong memilih laptop selama CI_RUNNER tidak memaksa Ubuntu.
-    runs-on: ${{ fromJSON((vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
+      PW_CI_PART: ${{ !inputs.runner_laptop && (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && 'chromium-360' || 'chromium-laptop' }}
+    # Pilihan manual laptop berlaku untuk seluruh run, termasuk uji cadangan.
+    runs-on: ${{ fromJSON(!inputs.runner_laptop && (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
     steps:
       - &checkout
         uses: actions/checkout@v7
@@ -230,7 +234,7 @@ jobs:
 
   browser-webkit-laptop:
     needs: pilih-runner
-    if: ${{ !cancelled() && vars.CI_RUNNER != 'github' && needs.pilih-runner.outputs.runner != 'github' }}
+    if: ${{ !cancelled() && (inputs.runner_laptop || !(vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github')) }}
     name: WebKit (laptop)
     runs-on: [self-hosted, macOS, ARM64, ssn]
     # Anggaran suite 36 menit, dengan 14 menit untuk setup, alamat kosong, dan cleanup.
@@ -255,7 +259,7 @@ jobs:
 
   browser-chromium:
     needs: pilih-runner
-    if: ${{ !cancelled() && (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') }}
+    if: ${{ !cancelled() && !inputs.runner_laptop && (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') }}
     name: Chromium (1280)
     runs-on: ubuntu-24.04
     outputs:
@@ -284,7 +288,7 @@ jobs:
 
   browser-webkit:
     needs: pilih-runner
-    if: ${{ !cancelled() && (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') }}
+    if: ${{ !cancelled() && !inputs.runner_laptop && (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') }}
     runs-on: ubuntu-24.04
     name: WebKit (${{ matrix.shard }}/3)
     # Batas suite 18 menit menyisakan waktu untuk setup, laporan, dan cleanup.
@@ -374,3 +378,4 @@ jobs:
     uses: ./.github/workflows/cadangan.yml
     with:
       uji: true
+      runner_uji: ${{ (inputs.runner_laptop || vars.CI_RUNNER == 'laptop') && 'laptop' || (vars.CI_RUNNER == 'github' && 'github' || '') }}
