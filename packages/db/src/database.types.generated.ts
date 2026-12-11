@@ -661,7 +661,7 @@ isOneToOne: false
                            },
 "hrd_terakhir_masuk":
 { Args: Record<PropertyKey, never>; Returns: {
-              "alamat_samar": string,"karyawan_id": string,"terakhir_masuk": string,"undangan_id": string
+              "alamat_samar": string,"karyawan_id": string,"peran": Database["public"]['Enums']["peran"],"terakhir_masuk": string,"undangan_id": string
             }[]
                            },
 "hrd_team_outlet":

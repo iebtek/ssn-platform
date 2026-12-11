@@ -32,3 +32,13 @@ Login Google sungguhan, Staging, dan perangkat HP asli. Playwright memakai sesi 
 - P15a menunggu respons pengiriman formulir setelah unggahan foto. P15b menunggu semua kategori selesai disinkronkan sebelum memeriksa pesan sukses.
 - Uji lokal jalur 3 mencakup 51 skenario di Chromium 360, Chromium 1280, dan WebKit 360. Setelah perbaikan waktu tunggu unggahan dan sinkron, kedua alur lulus ulang di ketiga profil. Typecheck, lint, tes unit, dan build lulus.
 - Alur dokumen P15b juga lulus di Chromium 1280 dengan layanan Edge lokal dalam mode contoh sesuai CI.
+
+## Tinjauan kedua
+
+- Playwright P59 dan P28 lulus 21 tes pada tiga profil. Cek mencakup menu seragam, tinggi tombol 32 px, peran akun tertaut, hak baca HRD, dan pesan galat ganti peran. Empat tangkapan daftar diperbarui.
+- Mockup memakai alamat tersamar untuk daftar dan dialog. Keputusan yang masih dibutuhkan Owner tercatat di DEV.
+- Pemeriksaan tipe, lint, unit, dan build lulus. Lint masih melaporkan dua peringatan lama di mockup HRD.
+- Pada database lokal bersih, 929 pemeriksaan SQL lulus. Volume uji lama disalin sebelum rangkaian penuh dimulai.
+- Rangkaian e2e penuh dengan alamat aplikasi lama terisi menjalankan 1.537 skenario. Hasil awal 1.397 lulus langsung, 5 lulus setelah percobaan ulang, 124 dilewati, dan 11 gagal. Sembilan kegagalan berasal dari pemilih tes yang perlu membedakan baris pengajuan dan karyawan bernama sama. Dua kegagalan lainnya ada di tes stok WebKit.
+- Build tanpa alamat aplikasi lama lulus di tiga profil untuk skenario tombol Absen.
+- Uji ulang setelah memperjelas pemilih baris lulus 15 skenario HRD pada tiga profil, termasuk sembilan kegagalan awal. Kedua tes stok yang gagal juga lulus saat dijalankan terpisah di WebKit. Rangkaian penuh dijalankan sebelum perubahan pemilih tes ini. Versi akhir pemilih diuji melalui uji ulang terarah.

@@ -85,6 +85,19 @@ select results_eq($$
   from public.hrd_riwayat_akses r join public.hrd_terakhir_masuk() m on m.undangan_id=r.undangan_id
   where m.karyawan_id='P21B-finance' and r.aksi='ganti_peran' order by r.id
 $$,$$values ('finance','crew','owner'),('crew','finance','owner')$$,'P59: RPC ganti peran menulis satu peristiwa per perubahan');
+savepoint p59_akun_tertaut;
+reset role;
+update hrd.karyawan set email=(select email from auth.users where id=pg_temp.uid('manager')) where id='P21B-finance';
+set local role authenticated;
+select is((select peran from public.hrd_terakhir_masuk() where karyawan_id='P21B-finance'),
+  'finance'::public.peran,'P59: peran dibaca dari profil tertaut saat Gmail karyawan berbeda');
+select lives_ok($$select hrd_ganti_peran_karyawan('{"id":"P21B-finance","peran":"inventory"}')$$,
+  'P59: perubahan peran memakai undangan yang tertaut');
+select is((select peran from public.hrd_terakhir_masuk() where karyawan_id='P21B-finance'),
+  'inventory'::public.peran,'P59: peran baru terlihat pada profil tertaut');
+select pg_temp.aktor('manager');
+select is(public.peran_saya(),'manager'::public.peran,'P59: undangan milik akun lain tetap Manager');
+rollback to savepoint p59_akun_tertaut;
 select throws_ok($$update public.undangan set aktif=false
   where alamat='p21b-finance'||chr(64)||'example.test'$$,'P0001',
   'Gunakan Resign / dikeluarkan untuk menutup akses karyawan.','Owner tidak mencabut akses karyawan lewat undangan');

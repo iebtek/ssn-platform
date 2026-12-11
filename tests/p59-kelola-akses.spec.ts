@@ -4,7 +4,7 @@ import { storagePeran } from "./local-auth.mjs";
 
 const outlet = { id: "01", nama: "Outlet Uji" };
 const masuk = "2026-12-11T02:00:00Z";
-const crew = { id: "P59-CREW", nama_lengkap: "Crew Uji", outlet_id: outlet.id, jabatan: "Staff", akun: "Aktif", peran: "crew" };
+const crew = { id: "P59-CREW", nama_lengkap: "Crew Uji", outlet_id: outlet.id, jabatan: "Staff", akun: "Aktif", peran: null };
 const idCrew = "00000000-0000-4000-8000-000000000591";
 const idPengelola = "00000000-0000-4000-8000-000000000592";
 const samar = "p59•••";
@@ -15,8 +15,8 @@ async function siapkan(page: Page, owner: boolean) {
     pengajuan: [],
     pengelola: owner ? [{ id: idPengelola, alamat: samar, peran: "manager", aktif: true }] : [],
   };
-  const akunCrew = { undangan_id: idCrew, karyawan_id: crew.id, alamat_samar: samar, terakhir_masuk: masuk };
-  const akunPengelola = { undangan_id: idPengelola, karyawan_id: null, alamat_samar: samar, terakhir_masuk: null };
+  const akunCrew = { undangan_id: idCrew, karyawan_id: crew.id, alamat_samar: samar, terakhir_masuk: masuk, peran: "crew" };
+  const akunPengelola = { undangan_id: idPengelola, karyawan_id: null, alamat_samar: samar, terakhir_masuk: null, peran: "manager" };
   const rpc = {
     hrd_daftar_karyawan: daftar, hrd_outlet: [outlet], hrd_ringkasan_onboarding: { berjalan: [], kelompok_tanpa_sop: [] },
     hrd_perlu_pengganti: [], hrd_terakhir_masuk: owner ? [akunCrew, akunPengelola] : [akunCrew],
@@ -56,6 +56,7 @@ for (const peran of ["owner", "hrd"] as const) {
       await siapkan(page, owner);
       const tabel = page.getByRole("table", { name: "Data Karyawan", exact: true });
       const row = tabel.getByRole("row").filter({ hasText: crew.nama_lengkap });
+      await expect(row).toContainText("Team Outlet");
       await expect(row).toContainText(/11 Des 2026.*09\.00 WIB/);
       await expect(page.getByRole("textbox", { name: "Cari nama atau ID" })).toBeVisible();
       const tanpaAkun = tabel.getByRole("row").filter({ hasText: "Inventory Uji" });

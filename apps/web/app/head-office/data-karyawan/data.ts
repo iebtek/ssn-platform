@@ -18,7 +18,7 @@ export type Karyawan = {
   rahasia?: Isi; riwayat?: Riwayat[];
 } & Record<string, unknown>;
 export type WaktuAkun = {
-  undangan_id: string; karyawan_id: string | null; alamat_samar: string; terakhir_masuk: string | null;
+  undangan_id: string; karyawan_id: string | null; alamat_samar: string; terakhir_masuk: string | null; peran: PeranKaryawan;
 };
 export type Pengajuan = {
   id: string; jenis: "hubungkan_akun" | "daftar_baru" | "perubahan"; nama_lengkap: string; outlet_id: string;

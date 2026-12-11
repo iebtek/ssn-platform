@@ -59,7 +59,7 @@ export default function DataKaryawan() {
   const kolom = ["Nama", "Status", "ID", "Outlet", "Jabatan", "Peran", "Akun", "Onboarding",
     ...(bolehLihatAkun ? ["Terakhir masuk"] : [])];
   const undanganPengelola = peran === "owner" ? daftar?.pengelola ?? [] : [];
-  const pakaiMenu = undanganPengelola.length > 0 || (daftar?.karyawan ?? []).some((k) => k.peran && akunKaryawan.has(k.id));
+  const pakaiMenu = undanganPengelola.length > 0 || (daftar?.karyawan ?? []).some((k) => akunKaryawan.has(k.id));
   const jumlahMaks = pakaiMenu ? 3 : 1;
   const aksiBaris = (nama: string, tindakan: TindakanBaris[]) =>
     <div className="[&>button]:size-8"><AksiBaris nama={nama} jumlahMaks={jumlahMaks} tindakan={tindakan} /></div>;
@@ -72,16 +72,16 @@ export default function DataKaryawan() {
   const karyawan = (daftar?.karyawan ?? []).map((k) => {
     const status = statusKaryawan(k.tanggal_keluar);
     const infoAkun = akunKaryawan.get(k.id);
-    const peranAkun = k.peran;
-    const bukaAkses = infoAkun && peranAkun ? () => setKelola({
-      aksi: "Akses akun", id: k.id, peran: peranAkun, akun: infoAkun,
+    const peranAkun = infoAkun?.peran ?? k.peran;
+    const bukaAkses = infoAkun ? () => setKelola({
+      aksi: "Akses akun", id: k.id, peran: infoAkun.peran, akun: infoAkun,
       bisaUbah: peran === "owner" && status !== "Nonaktif" && k.akun !== "Undangan siap",
     }) : undefined;
     const onboarding = k.onboarding_jumlah == null ? "—"
       : (k.onboarding_selesai ? "Selesai" : "Berjalan") + " · " + k.onboarding_jumlah + "/" + (k.onboarding_total ?? 7);
-    return { id: k.id, nama: k.nama_lengkap, outlet: lokasi(k.outlet_id), jabatan: k.jabatan, status, akun: k.akun, jenis: "Karyawan", peran: namaPeran(k.peran),
+    return { id: k.id, nama: k.nama_lengkap, outlet: lokasi(k.outlet_id), jabatan: k.jabatan, status, akun: k.akun, jenis: "Karyawan", peran: namaPeran(peranAkun),
       sel: [<Nama key="nama" nama={k.nama_lengkap} />, <Status key="status" nilai={status} />,
-        k.id, <TeksSel key="outlet" bukaSaatDiketuk>{lokasi(k.outlet_id)}</TeksSel>, k.jabatan, namaPeran(k.peran), <Status key="akun" nilai={k.akun} />, onboarding, waktuAkun(akunKaryawan.get(k.id)?.terakhir_masuk)],
+        k.id, <TeksSel key="outlet" bukaSaatDiketuk>{lokasi(k.outlet_id)}</TeksSel>, k.jabatan, namaPeran(peranAkun), <Status key="akun" nilai={k.akun} />, onboarding, waktuAkun(akunKaryawan.get(k.id)?.terakhir_masuk)],
       aksi: aksi("karyawan", k.id, k.nama_lengkap, bukaAkses) };
   });
   const pengajuan = (daftar?.pengajuan ?? []).map((p) => ({
@@ -116,7 +116,7 @@ export default function DataKaryawan() {
       .every(([f,v]) => !filter[f]?.length || filter[f]?.includes(v)));
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     {pilih?.jenis === "karyawan" ? <DetailKaryawan key={pilih.id} id={pilih.id} lokasi={daftar?.outlet ?? []}
-      owner={peran === "owner"} infoAkun={akunKaryawan.get(pilih.id)} ubahAkses={peran === "owner" || peran === "hrd"} kembali={kembali} /> :
+      owner={peran === "owner"} infoAkun={akunKaryawan.get(pilih.id)} segarkanAkun={akun.segarkan} ubahAkses={peran === "owner" || peran === "hrd"} kembali={kembali} /> :
       <>
         <header className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-bold tracking-tight">Data Karyawan</h1>

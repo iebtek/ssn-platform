@@ -123,8 +123,8 @@ function RingkasResign({ jenis, bergabung, keluar }: { jenis: JenisResign; berga
   </>;
 }
 
-export function DetailKaryawan({ id, lokasi, owner, ubahAkses, infoAkun, kembali }: {
-  id: string; lokasi: Outlet[]; owner: boolean; ubahAkses: boolean; infoAkun?: WaktuAkun; kembali: () => void;
+export function DetailKaryawan({ id, lokasi, owner, ubahAkses, infoAkun, segarkanAkun, kembali }: {
+  id: string; lokasi: Outlet[]; owner: boolean; ubahAkses: boolean; infoAkun?: WaktuAkun; segarkanAkun: () => void; kembali: () => void;
 }) {
   const ambil = useCallback(() => hrd("hrd_detail_karyawan", { id }), [id]);
   const hasil = useMuatDaftar(ambil);
@@ -150,6 +150,7 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, infoAkun, kembali
   const status = statusKaryawan(k.tanggal_keluar);
   const resignEfektif = status === "Nonaktif";
   const belumTertaut = k.akun === "Undangan siap";
+  const peranAkun = infoAkun?.peran ?? k.peran;
   const ubah = (kode: string, nilai: Isi[string]) => setEdit((v) => ({ ...v, [kode]: nilai }));
   const isian = { ...k, ...edit } as Isi;
   async function jalankan(aksi: "simpan" | "resign" | "kirim_ulang" | "rahasia" | "foto_ktp" | "aktifkan_kembali") {
@@ -202,10 +203,10 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, infoAkun, kembali
         {k.tanggal_keluar && !resignEfektif && <p className="text-sm text-muted-foreground">
           Resign efektif {formatTanggal(k.tanggal_keluar)}. Akses ditutup setelah tanggal itu.
         </p>}
-        <Rincian daftar={ubahAkses ? [["Gmail", samarkanGmail(k.email)], ["Peran", namaPeran(k.peran)]]
-          : [["Peran", namaPeran(k.peran)]]} />
+        <Rincian daftar={ubahAkses ? [["Gmail", infoAkun?.alamat_samar ?? samarkanGmail(k.email)], ["Peran", namaPeran(peranAkun)]]
+          : [["Peran", namaPeran(peranAkun)]]} />
         {ubahAkses && <>
-          {owner && <TombolAksi aksi="ubah" disabled={sibuk || resignEfektif || belumTertaut || !k.peran} onClick={() => setDialog("peran")}>Ganti peran</TombolAksi>}
+          {owner && <TombolAksi aksi="ubah" disabled={sibuk || resignEfektif || belumTertaut || !peranAkun} onClick={() => setDialog("peran")}>Ganti peran</TombolAksi>}
           {owner && belumTertaut && !resignEfektif && <p className="text-sm text-muted-foreground">Peran bisa diganti setelah akun tertaut.</p>}
           {!owner && <p className="text-sm text-muted-foreground">Hanya Owner yang bisa mengganti peran. HRD hanya melihat.</p>}
           <div className="flex flex-wrap gap-2">
@@ -247,9 +248,9 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, infoAkun, kembali
         utama={<TombolAksi aksi="simpan" utama disabled={sibuk || !Object.keys(edit).length} onClick={() => void jalankan("simpan")}>Simpan</TombolAksi>} />
     </>}
     {batalUbah.dialog}
-    {dialog === "peran" && owner && k.peran && <KelolaAkun
-      edit={{ aksi: "Akses akun", id, peran: k.peran, alamat: k.email, akun: infoAkun, bisaUbah: true }} tutup={() => setDialog(undefined)}
-      selesai={() => { setDialog(undefined); setPesan("Peran karyawan tersimpan."); hasil.segarkan(); }} />}
+    {dialog === "peran" && owner && peranAkun && <KelolaAkun
+      edit={{ aksi: "Akses akun", id, peran: peranAkun, alamat: k.email, akun: infoAkun, bisaUbah: true }} tutup={() => setDialog(undefined)}
+      selesai={() => { setDialog(undefined); setPesan("Peran karyawan tersimpan."); hasil.segarkan(); segarkanAkun(); }} />}
     <Dialog open={dialog === "resign" || dialog === "banding" || dialog === "aktifkan_kembali"}
       onOpenChange={(buka) => { if (!buka && !sibuk) { setDialog(undefined); setGalat(""); } }}>
       <DialogContent showCloseButton={false} className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
