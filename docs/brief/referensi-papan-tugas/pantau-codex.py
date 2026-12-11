@@ -1175,12 +1175,36 @@ def antrean_agent(todo, aktif, ok):
         if sejak.tzinfo is None:
             sejak = sejak.replace(tzinfo=WIB)
         antre.append((t, sejak.timestamp()))
-    return sorted(antre, key=lambda x: (x[0].get("urgent") is not True, x[1]))
+    return sorted(antre, key=lambda x: (
+        x[0].get("tunggu_aba") is True, x[0].get("urgent") is not True, x[1],
+    ))
 
 
 def umur_antre(sejak, kini):
     menit = int(max(0, kini.timestamp() - sejak)) // 60
     return durasi(menit * 60) if menit >= 60 else f"{menit} mnt"
+
+
+def isi_antrean_agent(antre, kini, W):
+    tertahan = sum(t.get("tunggu_aba") is True for t, _ in antre)
+    siap = len(antre) - tertahan
+    judul_kanan = f" {siap} waiting" + (f" · {tertahan} paused" if tertahan else "") + " "
+    baris = []
+    for i, (t, sejak) in enumerate(antre[:4], 1):
+        tunggu = t.get("tunggu_aba") is True
+        label = kecil_penuh("tunggu aba-aba Owner" if tunggu else umur_antre(sejak, kini))
+        chat = label_chat(t.get("chat"), 18)
+        ekor = (chat + "  " if chat else "") + label
+        tanda = f"{ORANYE}!{R}" if not tunggu and t.get("urgent") is True else " "
+        baris.append(pasangan(f"{i}{tanda} {pas(teks_panel(t['kode']), 11)} {teks_panel(t.get('judul'))}", ekor, W))
+    if len(antre) > 4:
+        baris.append(kecil_penuh(f"+{len(antre) - 4} more"))
+    if antre:
+        pesan = "Nomor 1 jalan begitu ada agent kosong." if siap else "Menunggu aba-aba Owner."
+        baris += ["", kecil_penuh(pesan)]
+    else:
+        baris.append(kecil_penuh("Empty"))
+    return baris, judul_kanan
 
 
 def kotak_agent(nama, tugas, a, keadaan_agent, agen, kerja, biasa, ok, prod, W):
@@ -1395,19 +1419,10 @@ def render_penuh(W, kini, papan, n_todo, n_blok, agen, keadaan_agent, brief, ok,
     out += berdampingan(*kotak_atas) + [""]
     kiri, kanan = lebar_kolom(W, 2)
     antre = antrean_agent(daftar_papan(papan, "todo"), {k.lower() for k, a in agen.items() if not a.get("awal")} | set(mulai), ok | prod.keys())
-    baris = []
-    for i, (t, sejak) in enumerate(antre[:4], 1):
-        umur = kecil_penuh(umur_antre(sejak, kini))
-        chat = label_chat(t.get("chat"), 18)
-        ekor = (chat + "  " if chat else "") + umur
-        tanda = f"{ORANYE}!{R}" if t.get("urgent") is True else " "
-        baris.append(pasangan(f"{i}{tanda} {pas(teks_panel(t['kode']), 11)} {teks_panel(t.get('judul'))}", ekor, kiri - 4))
-    if len(antre) > 4:
-        baris.append(kecil_penuh(f"+{len(antre) - 4} more"))
-    baris += ["", kecil_penuh("Nomor 1 jalan begitu ada agent kosong.")] if antre else [kecil_penuh("Empty")]
+    baris, judul_kanan = isi_antrean_agent(antre, kini, kiri - 4)
     ci = ci_penuh(kanan - 4, snapshot, biasa, kini)
     tinggi = max(len(baris), len(ci))
-    out += berdampingan(kotak("AGENT QUEUE", baris, kiri, tinggi, f" {len(antre)} waiting "),
+    out += berdampingan(kotak("AGENT QUEUE", baris, kiri, tinggi, judul_kanan),
                         kotak("CI (automated tests)", ci, kanan, tinggi)) + [""]
 
     sedang = {t["kode"]: dict(agent="—", cabang="codex/" + t["kode"].lower())
