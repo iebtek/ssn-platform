@@ -1,7 +1,12 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(14);
+select plan(16);
+
+select is((select schedule from cron.job where jobname='hrd-minta-tanggal-merah' and active and database=current_database()),
+  '0 22 * * *','Jadwal pengambilan kalender aktif di database postgres');
+select is((select schedule from cron.job where jobname='hrd-terima-tanggal-merah' and active and database=current_database()),
+  '5 22 * * *','Jadwal penerimaan respons aktif di database postgres');
 
 create or replace function public.peran_saya() returns public.peran
 language sql stable security definer set search_path='' as $$

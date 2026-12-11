@@ -1,6 +1,3 @@
-create extension if not exists pg_cron;
-create extension if not exists pg_net;
-
 create table hrd.jadwal_sinkron_merah (
   id boolean primary key default true check (id),
   bulan date not null,
@@ -106,6 +103,14 @@ end $$;
 revoke all on function hrd.baca_kalender_merah(text),hrd.simpan_sinkron_merah(date,text),
   hrd.minta_sinkron_merah(),hrd.terima_sinkron_merah() from public,anon,authenticated;
 
+-- pg_cron hanya tersedia di postgres. Klon uji tetap menerima skema dan fungsi di atas.
 -- 05.00 WIB: sekali berhasil per bulan; coba lagi besok jika sumber belum tersedia.
-select cron.schedule('hrd-minta-tanggal-merah','0 22 * * *','select hrd.minta_sinkron_merah()');
-select cron.schedule('hrd-terima-tanggal-merah','5 22 * * *','select hrd.terima_sinkron_merah()');
+do $$
+begin
+  if current_database()='postgres' then
+    create extension if not exists pg_cron;
+    create extension if not exists pg_net;
+    perform cron.schedule('hrd-minta-tanggal-merah','0 22 * * *','select hrd.minta_sinkron_merah()');
+    perform cron.schedule('hrd-terima-tanggal-merah','5 22 * * *','select hrd.terima_sinkron_merah()');
+  end if;
+end $$;

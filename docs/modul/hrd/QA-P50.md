@@ -5,7 +5,7 @@
 | Kriteria | Hasil dan bukti |
 |---|---|
 | Ambang, bulan kosong, dan pergantian tahun | Lulus. Tes domain menguji semua ambang termasuk Rp5,9 juta, acuan Desember untuk Januari, tanggal yang dikeluarkan, faktor sebelum tangga, dan CK. |
-| Pengaturan disimpan sebagai satu kelompok dengan audit dan akses peran | Lulus. Dua berkas pgTAP memberi 35 cek. SQL memeriksa versi tanggal lampau, penolakan revisi usang, validasi batas, perlindungan tabel, dan akses RPC. Playwright juga membuka data nyata jalur lokal sebagai Manager baca saja. |
+| Pengaturan disimpan sebagai satu kelompok dengan audit dan akses peran | Lulus. Dua berkas pgTAP memberi 37 cek, termasuk dua jadwal Google yang aktif di database `postgres`. SQL memeriksa versi tanggal lampau, penolakan revisi usang, validasi batas, perlindungan tabel, dan akses RPC. Playwright juga membuka data nyata jalur lokal sebagai Manager baca saja. |
 | Berkas Majoo dengan transaksi berulang, selisih, dan impor ulang | Lulus. Tes domain dan alur Excel fiktif menguji nomor transaksi berulang, selisih ringkasan dan format rusak. SQL menguji impor yang sama dua kali serta pembatalan satu kelompok saat satu berkas gagal. Abaikan tetap berlaku pada semua Outlet untuk tanggal yang sama. |
 | Tidak ada data acuan | Lulus. Hari tanpa sampel tampil sebagai garis panjang. Outlet tanpa sampel mendapat status Belum ada data omzet dan CK di luar daftar. |
 | Sinkron dan perubahan HRD | Lulus lokal. Umpan Google merespons HTTP 200 dan 26 tanggal tersimpan pada rentang uji. Pemicu dan penerima dijalankan manual dan dua jadwal tercatat. Tes SQL mengecek tambahan HRD mendapat kuota lebih dulu, tanggal yang dihapus tetap hilang saat sinkron ulang, dan sumber gagal menjaga hasil terakhir. |
@@ -24,6 +24,10 @@
 2. Pada **Kebutuhan orang**, buka Ubah, masukkan ambang yang sama dengan baris sebelumnya, lalu pilih **Simpan**. Periksa pesan validasi. Coba ubah saklar dan simpan dengan ambang yang sah.
 3. Pada **Omzet Majoo**, pilih dua berkas Excel fiktif untuk dua Outlet. Cocokkan kolom hitung dan file, simpan, lalu unggah berkas yang sama. Pastikan rincian tanggal tidak ganda dan tanda **Abaikan** masih berlaku.
 4. Di HP, buka **Butuh per hari** dan geser tabel ke kanan. Nama Outlet tetap di tempat. Buka **Tanggal merah**, pilih bulan, tambahkan tanggal uji, periksa sumber **HRD**, lalu hapus melalui ikon tempat sampah.
+
+## Perbaikan CI 48830755097
+
+Klon uji transaksi menolak pemasangan `pg_cron`. Migrasi penjadwal sekarang mendaftarkan dua tugas hanya di `postgres`. `node scripts/ck/uji-bersamaan.mjs supabase_db_ssn-ck-jalur-2` lulus dengan status keluar 0, termasuk transaksi Faktur bersamaan dan antrean Wallet tiruan. Kedua jadwal dibuat ulang di dalam transaksi lokal yang kemudian dibatalkan. Seluruh 37 cek SQL P50 dan pemeriksaan repo lulus sesudah perbaikan.
 
 ## Belum terbukti
 
