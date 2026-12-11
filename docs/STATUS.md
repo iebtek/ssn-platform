@@ -7,7 +7,7 @@ Terakhir diperbarui: 10 Des 2026 (PM#1).
 ## Sedang berjalan
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
-| C#1 | P44 Wallet: berjalan (diluncurkan Owner lewat `!` karena pemeriksa auto mode menolak; Wallet tiruan, tanpa token asli). Pemantau aktif. | `codex/p44` | PM#1 |
+| C#1 | P44 Wallet: push `ab4a28b2`, CI antre. Peninjau kedua (Sonnet 5.5): 0 penghalang, 1 sedang + 7 kecil; PM cek ke kode, C#1 memperbaiki (11 Des 08.15). | `codex/p44` | PM#1 |
 | C#2 | P45: CI #48680843851 hijau; merapikan 3 temuan peninjau kedua (dicek PM), lalu CI ulang dan minta OK gabung Owner. | `codex/p45` | PM#1 |
 | C#3 | Siaga. P61 panel antrean ⏸ digabung (`384c51b6`), CI cabang #48684588150 hijau. | - | - |
 
