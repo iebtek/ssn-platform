@@ -5,7 +5,21 @@ export type Database = {
 
   "public": {
           Tables: {
-            "profil": {
+            "hrd_riwayat_akses": {
+                  Row: {
+                    "aksi": string,"aktif_baru": boolean | null,"aktif_lama": boolean | null,"alamat_samar": string,"id": number,"pelaku_id": string | null,"peran_baru": Database["public"]['Enums']["peran"] | null,"peran_lama": Database["public"]['Enums']["peran"] | null,"peran_pelaku": Database["public"]['Enums']["peran"] | null,"transaksi": unknown,"undangan_id": string,"waktu": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aksi": string,"aktif_baru"?: boolean | null,"aktif_lama"?: boolean | null,"alamat_samar": string,"id"?: never,"pelaku_id"?: string | null,"peran_baru"?: Database["public"]['Enums']["peran"] | null,"peran_lama"?: Database["public"]['Enums']["peran"] | null,"peran_pelaku"?: Database["public"]['Enums']["peran"] | null,"transaksi"?: unknown,"undangan_id": string,"waktu"?: string
+                  }
+                  Update: {
+                    "aksi"?: string,"aktif_baru"?: boolean | null,"aktif_lama"?: boolean | null,"alamat_samar"?: string,"id"?: never,"pelaku_id"?: string | null,"peran_baru"?: Database["public"]['Enums']["peran"] | null,"peran_lama"?: Database["public"]['Enums']["peran"] | null,"peran_pelaku"?: Database["public"]['Enums']["peran"] | null,"transaksi"?: unknown,"undangan_id"?: string,"waktu"?: string
+                  }
+                  Relationships: [
+
+                  ]
+                },"profil": {
                   Row: {
                     "id": string,"nama": string,"undangan_id": string
                   }
@@ -644,6 +658,11 @@ isOneToOne: false
                            },
 "hrd_tandai_tidak_perlu_pengganti":
 { Args: { "data": Json }; Returns: undefined
+                           },
+"hrd_terakhir_masuk":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "alamat_samar": string,"karyawan_id": string,"terakhir_masuk": string,"undangan_id": string
+            }[]
                            },
 "hrd_team_outlet":
 { Args: Record<PropertyKey, never>; Returns: boolean
