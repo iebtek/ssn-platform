@@ -271,18 +271,22 @@ test("P5 · alur stok", async ({ page }) => {
     masuk: 0,
     saldo_akhir: 26995,
   });
-  await page.getByRole("link", { name: "Kembali ke Stok Terbuang" }).click();
-  await page.getByLabel("Cari nomor atau barang", { exact: true }).fill(nomorVoid);
-  const aksiVoid = tombol("Aksi " + nomorVoid);
-  const lihatVoid = tombol("Lihat detail " + nomorVoid);
-  await expect(aksiVoid.or(lihatVoid)).toBeVisible();
-  if (await aksiVoid.isVisible()) {
-    await aksiVoid.click();
-    await expect(page.getByRole("menuitem")).toHaveText(["Lihat detail"]);
-    await page.keyboard.press("Escape");
-  } else {
+  // Batasi daftar uji ke dokumen ini agar draf pengujian lain tidak mengubah bentuk aksi.
+  const daftarTerbuang = "**/rest/v1/ck_stok_terbuang?*";
+  await page.route(daftarTerbuang, async (rute) => {
+    const url = new URL(rute.request().url());
+    url.searchParams.set("nomor", "eq." + nomorVoid);
+    await rute.fulfill({ response: await rute.fetch({ url: url.toString() }) });
+  });
+  try {
+    await page.getByRole("link", { name: "Kembali ke Stok Terbuang" }).click();
+    await page.reload();
+    await page.getByLabel("Cari nomor atau barang", { exact: true }).fill(nomorVoid);
     const barisVoid = page.getByRole("row").filter({ hasText: nomorVoid });
+    await expect(tombol("Lihat detail " + nomorVoid)).toBeVisible();
     await expect(barisVoid.getByRole("button")).toHaveCount(1);
+  } finally {
+    await page.unrouteAll({ behavior: "wait" });
   }
   await page.clock.setFixedTime(new Date("2026-11-27T05:00:00Z"));
   await page.goto("/central-kitchen/inventori-stok/");

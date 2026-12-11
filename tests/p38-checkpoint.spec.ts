@@ -166,6 +166,13 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     await expect(log.getByRole("heading",{name:/Antrean offline/})).toHaveCount(0);
     await expect(log.getByText("1 CheckPoint terkirim.",{exact:true})).toBeVisible();
 
+    // Daftar hanya berisi CheckPoint skenario ini, walau satu DB dipakai bersama.
+    await page.route("**/rest/v1/rpc/hrd_laporan_checkpoint", async (rute) => {
+      const response = await rute.fetch();
+      if (!response.ok()) return rute.fulfill({ response });
+      const data = await response.json() as Hasil;
+      await rute.fulfill({ response, json: { ...data, baris: data.baris.filter((r) => ids.includes(r.id)) } });
+    });
     await page.goto(laporan);
     const tabel = page.getByRole("table",{name:"Laporan CheckPoint",exact:true});
     const tiba = tabel.getByRole("row").filter({hasText:nama});
@@ -241,14 +248,8 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     await expect(page.getByText("2 CheckPoint disetujui.",{exact:true})).toBeVisible();
     await expect(tiba.getByRole("checkbox")).toBeDisabled();
 
-    const aksiTiba = tiba.getByRole("button",{name:/^Aksi Tiba/});
-    const lihatTiba = tiba.getByRole("button",{name:/^Lihat Tiba/});
-    await expect(aksiTiba.or(lihatTiba)).toBeVisible();
-    if (await aksiTiba.isVisible()) {
-      await aksiTiba.click();
-      await expect(page.getByRole("menuitem")).toHaveText(["Lihat"]);
-      await page.getByRole("menuitem",{name:"Lihat",exact:true}).click();
-    } else await lihatTiba.click();
+    await expect(tiba.getByRole("button",{name:/^Aksi Tiba/})).toHaveCount(0);
+    await tiba.getByRole("button",{name:/^Lihat Tiba/}).click();
     const detail = page.getByRole("dialog",{name:/^Tiba ·/});
     await expect(detail.getByText("Jam HP (offline)",{exact:true})).toBeVisible();
     await expect(detail.getByText("Jam server",{exact:true})).toBeVisible();
@@ -312,6 +313,7 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     await buktiP45(page,"atur-rute-pengecualian");
   } finally {
     try {
+      await page.unrouteAll({ behavior: "wait" });
       sql(`delete from hrd.log_checkpoint c using fixture where c.pelaku=(d->>'pelaku')::uuid`,kepemilikan);
       if (perluBersihkanRute) {
         const hapus = await admin.permintaan("rpc/hrd_simpan_rute",{ mode:"pengecualian",tanggal:pengecualian,aksi:"hapus" });
