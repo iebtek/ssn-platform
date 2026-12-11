@@ -188,7 +188,9 @@ test("P14c-2 · Laporan menampilkan metode aktual, filter dan bukti", async ({ p
   const tunai = page.getByRole("row").filter({ hasText: "BYR-CONTOH-02" });
   await expect(qris).toContainText("QRIS");
   await expect(tunai).toContainText("Tunai");
-  await expect(qris.getByRole("button", { name: "Coba lagi" })).toBeEnabled();
+  await qris.getByRole("button", { name: "Aksi BYR-CONTOH-01" }).click();
+  await expect(page.getByRole("menuitem", { name: "Coba lagi", exact: true })).toBeEnabled();
+  await page.keyboard.press("Escape");
   await bandingTema(page, info, 11);
   await tombol(page, "Filter Metode").click();
   await page.getByRole("option", { name: "QRIS", exact: true }).click();
@@ -197,7 +199,8 @@ test("P14c-2 · Laporan menampilkan metode aktual, filter dan bukti", async ({ p
   await expect(tunai).toHaveCount(0);
   expect(asetPdf.size).toBe(0);
   const muatBukti = page.waitForResponse((r) => r.url().endsWith("bukti-contoh.pdf?uji=1") && r.ok());
-  await qris.getByRole("button", { name: "Lihat bukti" }).click();
+  await qris.getByRole("button", { name: "Aksi BYR-CONTOH-01" }).click();
+  await page.getByRole("menuitem", { name: "Lihat bukti", exact: true }).click();
   const bukti = page.getByRole("dialog", { name: "Bukti pembayaran" });
   await expect(bukti.getByText("BYR-CONTOH-01 · Supplier contoh · Rp42.000")).toBeVisible();
   await expect(bukti.getByRole("link")).toHaveCount(0);
@@ -265,7 +268,8 @@ test("P14c-2 · Purchasing melihat Laporan tanpa aksi kirim ulang", async ({ bro
     await page.goto(laporan);
     const row = page.getByRole("row").filter({ hasText: "BYR-CONTOH-01" });
     await expect(row).toContainText("Gagal");
-    await expect(row.getByRole("button", { name: "Lihat bukti" })).toBeVisible();
-    await expect(row.getByRole("button", { name: "Coba lagi" })).toHaveCount(0);
+    await row.getByRole("button", { name: "Aksi BYR-CONTOH-01" }).click();
+    await expect(page.getByRole("menuitem", { name: "Lihat bukti" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Coba lagi" })).toHaveCount(0);
   } finally { await context.close(); }
 });

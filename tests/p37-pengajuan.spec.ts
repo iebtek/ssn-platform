@@ -140,12 +140,18 @@ test("P37 Finance wajib menyiapkan bukti transfer", async ({ browser },info) => 
     await rpc(page,"hrd_m2_wallet_status",{ [kp.id]:{ akun_wallet:"Wallet Outlet Contoh" } });
     await page.goto("/head-office/kompensasi/");
     await expect(page.getByRole("table",{ name:"Kompensasi" })).toBeVisible();
+    if (process.env.P44_GAMBAR && info.project.name.startsWith("chromium"))
+      await page.screenshot({ path: `${process.env.P44_GAMBAR}/komp-${page.viewportSize()?.width}.png`, animations: "disabled" });
     await foto(page,"kompensasi-finance");
-    await page.getByRole("button",{ name:"Transfer " + kp.nomor }).click();
+    await page.getByRole("button",{ name:"Aksi " + kp.nomor }).click();
+    await page.getByRole("menuitem",{ name:"Transfer",exact:true }).click();
     const transfer = page.getByRole("dialog",{ name:"Transfer kompensasi" });
     await expect(transfer.getByRole("button",{ name:"Tandai Sudah dibayar" })).toBeDisabled();
     await expect(transfer.getByLabel("Bukti transfer")).toBeVisible();
     await expect(transfer.getByText("Wallet · Wallet Outlet Contoh",{ exact:true })).toBeVisible();
+    await expect(transfer.getByLabel("Biaya admin", { exact: true })).toHaveValue("0");
+    if (process.env.P44_GAMBAR && info.project.name.startsWith("chromium"))
+      await page.screenshot({ path: `${process.env.P44_GAMBAR}/komp-transfer-${page.viewportSize()?.width}.png`, animations: "disabled" });
     await foto(page,"transfer");
   } finally { await browserKonteks.close(); }
 });

@@ -38,12 +38,13 @@ type PengaturanKategori = {
   transfer: ({ jenis: string } & KategoriTersimpan)[];
 };
 async function muat() {
-  const [wallet,outlet,kategori] = await Promise.all([
+  const [wallet,outlet,kategori,ringkasan] = await Promise.all([
     rpcPembayaran<Pengaturan>("fin_pengaturan_wallet"),
     rpcPembayaran<OutletWallet[]>("hrd_m2_wallet_pengaturan",{}),
     rpcPembayaran<PengaturanKategori>("fin_kategori_wallet_pengaturan"),
+    rpcPembayaran<{ menunggu: number }>("fin_ringkasan_wallet"),
   ]);
-  return { ...wallet, outlet, kategori };
+  return { ...wallet, outlet, kategori, menunggu: ringkasan.menunggu };
 }
 const status = { belum: "Belum tersambung", terputus: "Terputus", tersambung: "Tersambung" };
 const tanggalWIB = new Intl.DateTimeFormat("id-ID", { dateStyle: "short", timeZone: "Asia/Jakarta" });
@@ -268,7 +269,7 @@ function WalletOwner() {
   }, []);
   return <section className="grid gap-4">
     <header><h1 className="text-2xl font-bold">Pengaturan Wallet</h1><p className="text-muted-foreground">BudgetBakers · hanya Owner</p></header>
-    {hasil.data?.status === "terputus" && hasil.data.terputus_pada && <WalletTerputus sejak={hasil.data.terputus_pada} />}
+    {hasil.data?.status === "terputus" && hasil.data.terputus_pada && <WalletTerputus sejak={hasil.data.terputus_pada} menunggu={hasil.data.menunggu} />}
     {hasil.galat && <GalatMuat galat="Pengaturan Wallet belum bisa dimuat." coba={hasil.segarkan} ulangGalatBiasa />}
     {hasil.data ? <><FormWallet data={hasil.data} segarkan={hasil.segarkan} />
       <PengaturanTabel data={hasil.data} segarkan={hasil.segarkan} /></> : !hasil.galat && <GarisMemuat />}

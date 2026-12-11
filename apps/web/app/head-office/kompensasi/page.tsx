@@ -5,6 +5,7 @@ import { parseNonNegativeNumber } from "@ssn/domain";
 import { InputAngka } from "../../central-kitchen/_bersama/input-angka";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "@ssn/ui/components/input";
+import { aksiUntukWallet, DialogTindakanWallet, labelAksiWallet, type AksiWallet, type SasaranWallet } from "../../_finance/dialog-tindakan-wallet";
 import { AksesKomunikasi } from "../../_hrd/komunikasi-ui";
 import { Isian, PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
@@ -49,20 +50,40 @@ function DialogTransfer({ pilihan, tutup, selesai }: { pilihan: Transfer; tutup:
 
 function Finance() {
   const akses = useAkses();
-  const bolehTransfer = akses.status === "aktif" && akses.peran === "finance";
+  const peran = akses.status === "aktif" ? akses.peran : undefined;
+  const bolehTransfer = peran === "finance";
+  const bolehUlang = peran === "finance" || peran === "owner";
+  const bolehBatal = peran === "owner" || peran === "manager";
   const [pilihan,setPilihan] = useState<Transfer>();
+  const [tindakan,setTindakan] = useState<{ aksi: AksiWallet; sasaran: SasaranWallet; segarkan: () => void }>();
   const [pesan,setPesan] = useState("");
+  function aksi(ajuan: Pengajuan, segarkan: () => void) {
+    const daftar = [];
+    const dibayar = ajuan.status === "Ditransfer";
+    const tindakanWallet = aksiUntukWallet(ajuan.wallet_status, !dibayar, bolehUlang, bolehBatal);
+    const ikon = { ulang: ikonAksi.kirim, manual: ikonAksi.setujui, batal: ikonAksi.batal,
+      ulang_hapus: ikonAksi.kirim, hapus_manual: ikonAksi.setujui, ulang_semua: ikonAksi.kirim };
+    const sasaran: SasaranWallet = { ...ajuan, total: ajuan.nominal ?? 0, nama: ajuan.nama_penerima ?? undefined,
+      status_wallet: ajuan.wallet_status, pesan_wallet: ajuan.wallet_galat };
+    if (bolehTransfer && ajuan.status === "Disetujui") daftar.push({ nama:"Transfer",ikon:ikonAksi.bayar,
+      jalankan:() => { setPesan(""); setPilihan({ ajuan,segarkan }); } });
+    for (const nama of tindakanWallet) daftar.push({ nama: labelAksiWallet[nama], ikon: ikon[nama],
+      jalankan: () => { setPesan(""); setTindakan({ aksi:nama, sasaran, segarkan }); } });
+    if (bolehBatal) for (const lama of ajuan.wallet_hapus_lama ?? []) {
+      for (const nama of aksiUntukWallet(lama.status, true, false, true)) {
+        daftar.push({ nama: labelAksiWallet[nama] + " · " + lama.nomor, ikon: ikon[nama],
+          jalankan: () => setTindakan({ aksi:nama, sasaran:{ ...sasaran, nomor:lama.nomor, wallet_bayar:lama.id }, segarkan }) });
+      }
+    }
+    return daftar;
+  }
   return <>
     {pesan && <PesanInduk>{pesan}</PesanInduk>}
-    <DaftarM2 judul="Kompensasi" mode="finance" aksi={(ajuan,segarkan) => !bolehTransfer ? [] : ajuan.status === "Disetujui" ?
-      [{ nama:"Transfer",ikon:ikonAksi.bayar,jalankan:() => { setPesan(""); setPilihan({ ajuan,segarkan }); } }] :
-      ajuan.wallet_status === "gagal" ? [{ nama:"Coba lagi",ikon:ikonAksi.kirim,jalankan:async () => {
-        setPesan("");
-        try { await rpcPengajuan("hrd_m2_wallet_ulang",{ id:ajuan.id }); segarkan(); }
-        catch { setPesan("Pencatatan Wallet belum bisa dicoba lagi."); }
-      } }] : []} />
+    <DaftarM2 judul="Kompensasi" mode="finance" aksi={aksi} />
     {pilihan && <DialogTransfer pilihan={pilihan} tutup={() => setPilihan(undefined)}
       selesai={() => { setPilihan(undefined); setPesan("Transfer ditandai."); }} />}
+    {tindakan && <DialogTindakanWallet {...tindakan} jenis="kompensasi" tutup={() => setTindakan(undefined)}
+      selesai={(teks) => { tindakan.segarkan(); setTindakan(undefined); setPesan(teks); }} />}
   </>;
 }
 export default function Page() {

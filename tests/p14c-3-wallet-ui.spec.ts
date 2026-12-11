@@ -32,8 +32,8 @@ for (const peran of ["owner", "manager", "purchasing"] as const) {
         status_wallet: status, pesan_wallet: status === "gagal" ? tidakPasti : null,
       }] }));
       let antre = 0;
-      await page.route("**/rpc/fin_coba_lagi_wallet", async (route) => {
-        expect(route.request().postDataJSON()).toEqual({ data: { id } });
+      await page.route("**/rpc/fin_wallet_p44_tindakan", async (route) => {
+        expect(route.request().postDataJSON()).toEqual({ data: { id, jenis: "supplier", aksi: "ulang" } });
         status = "belum_tercatat";
         antre++;
         await route.fulfill({ status: 204 });
@@ -41,7 +41,9 @@ for (const peran of ["owner", "manager", "purchasing"] as const) {
       await page.goto(laporan + "?nomor=BYR-UJI-1");
       const baris = page.getByRole("row").filter({ hasText: "BYR-UJI-1" });
       await expect(baris).toContainText(tidakPasti);
-      const ulang = baris.getByRole("button", { name: "Coba lagi", exact: true });
+      const menu = baris.getByRole("button", { name: "Aksi BYR-UJI-1" });
+      await menu.click();
+      const ulang = page.getByRole("menuitem", { name: "Coba lagi", exact: true });
       if (peran === "purchasing") {
         await expect(ulang).toHaveCount(0);
         expect(antre).toBe(0);
@@ -50,7 +52,8 @@ for (const peran of ["owner", "manager", "purchasing"] as const) {
       await expect(ulang).toBeEnabled();
       await ulang.scrollIntoViewIfNeeded();
       if (peran === "owner") {
-        if (page.viewportSize()!.width === 360) await ulang.evaluate((elemen) => {
+        await page.keyboard.press("Escape");
+        if (page.viewportSize()!.width === 360) await menu.evaluate((elemen) => {
           const sel = elemen.closest("td");
           const pertama = sel?.parentElement?.firstElementChild;
           const pembungkus = sel?.closest("[data-slot=table-container]");
@@ -59,10 +62,12 @@ for (const peran of ["owner", "manager", "purchasing"] as const) {
           }
         });
         await gambar(page, info, "11-laporan");
+        await menu.click();
       }
       await ulang.click();
+      await page.getByRole("dialog", { name: /^Coba lagi/ }).getByRole("button", { name: "Kirim ulang", exact: true }).click();
       await expect(page.getByText("Pembayaran masuk antrean Wallet.", { exact: true })).toBeVisible();
-      await expect(baris).toContainText("Belum tercatat");
+      await expect(baris).toContainText("Menunggu Wallet");
       expect(antre).toBe(1);
     });
   });
@@ -116,7 +121,7 @@ test("Detail Faktur Lunas mengikuti status kiriman Wallet", async ({ page }, inf
   await page.clock.install();
   await page.goto("/central-kitchen/faktur-pembelian/?id=" + fp.id);
   const kartu = page.getByRole("region", { name: "Informasi pembayaran" });
-  await expect(kartu.getByText("Belum tercatat", { exact: true })).toBeVisible();
+  await expect(kartu.getByText("Menunggu Wallet", { exact: true })).toBeVisible();
   status = "tercatat";
   await page.clock.runFor(10_100);
   await expect(kartu.getByText("Tercatat", { exact: true })).toBeVisible();

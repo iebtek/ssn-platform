@@ -5,14 +5,16 @@ test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner"))
 
 test("P44 · pengaturan Wallet menampilkan satu tabel dan menyimpan ID kategori", async ({ page }, info) => {
   const simpan: unknown[] = [];
+  let status = "tersambung";
   async function gambar(nama: string) {
     if (!process.env.P44_GAMBAR || !info.project.name.startsWith("chromium")) return;
     await page.screenshot({ path: `${process.env.P44_GAMBAR}/${nama}-${page.viewportSize()?.width}.png`, animations: "disabled" });
   }
   await page.route("**/rpc/fin_pengaturan_wallet", (route) => route.fulfill({ json: {
-    status: "tersambung", ada_token: true, terputus_pada: null,
+    status, ada_token: true, terputus_pada: status === "terputus" ? "2026-12-11T01:00:00Z" : null,
     akun: [{ id: "akun-supplier", nama: "Akun Supplier Uji", diizinkan: true }],
   } }));
+  await page.route("**/rpc/fin_ringkasan_wallet", (route) => route.fulfill({ json: { menunggu: 3 } }));
   await page.route("**/rpc/hrd_m2_wallet_pengaturan", (route) => route.fulfill({ json: [
     { outlet: "00", nama: "Central Kitchen", akun: null }, { outlet: "HO", nama: "Head Office", akun: null },
   ] }));
@@ -37,6 +39,10 @@ test("P44 · pengaturan Wallet menampilkan satu tabel dan menyimpan ID kategori"
   await expect(page.getByText("Tidak ada di Wallet", { exact: true })).toBeVisible();
   await page.getByRole("table", { name: "Kategori per supplier" }).scrollIntoViewIfNeeded();
   await gambar("wallet-kategori-supplier");
+  await page.getByRole("button", { name: /^Filter Kategori/ }).click();
+  await page.getByRole("option", { name: "Tidak ada di Wallet", exact: true }).click();
+  await gambar("wallet-saring");
+  await page.keyboard.press("Escape");
   await page.getByRole("combobox", { name: "Kategori Wallet Supplier Uji", exact: true }).click();
   await page.getByRole("option", { name: "Kategori Uji", exact: true }).click();
   await page.getByRole("button", { name: "Simpan", exact: true }).last().click();
@@ -51,4 +57,8 @@ test("P44 · pengaturan Wallet menampilkan satu tabel dan menyimpan ID kategori"
   await page.getByRole("tab", { name: "Kategori transfer karyawan", exact: true }).click();
   await expect(page.getByRole("cell", { name: "Biaya admin" })).toBeVisible();
   await gambar("wallet-kategori-transfer");
+  status = "terputus";
+  await page.reload();
+  await expect(page.getByText("3 kiriman tertahan.", { exact: true })).toBeVisible();
+  await gambar("wallet-putus");
 });

@@ -11,7 +11,10 @@ export type Pengajuan = {
   masuk: string | null; pulang: string | null; absen_kosong: string | null;
   diperiksa: string | null; ditransfer: string | null; bukti: string[]; bukti_tf: string | null;
   nominal: number | null; nama_absen: string | null; nama_penerima: string | null; cek_sistem: string;
-  wallet_status?: "belum" | "gagal" | "tercatat"; wallet_galat?: string; akun_wallet?: string;
+  wallet_status?: "belum" | import("../../_finance/status-wallet").NilaiStatusWallet;
+  wallet_galat?: string; akun_wallet?: string; akun_id?: string; kategori_id?: string;
+  wallet_bayar?: string; biaya_admin?: number; dibayar_pada?: string | null;
+  wallet_hapus_lama?: { id: string; nomor: string; status: "gagal_hapus" | "hapus_manual" }[];
 };
 
 export type Konteks = {

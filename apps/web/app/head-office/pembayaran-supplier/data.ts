@@ -19,7 +19,7 @@ export type InfoBayar = {
   pelaku: string;
   total: number;
   jumlah: number;
-  status_wallet: "belum_tercatat" | "tercatat" | "gagal";
+  status_wallet: import("../../_finance/status-wallet").NilaiStatusWallet;
   bukti: string;
   pesan_wallet?: string | null;
 };
