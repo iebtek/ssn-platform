@@ -28,7 +28,7 @@ Mockup Wallet, M0–M3 dan M4–M6 lokal untuk review visual Owner. 10 Des: bagi
 - **Rilis v1.0 Prod**: terkunci `PROD_AKTIF=false` sampai v1.2 dicek; buka kunci sebelum impor data; sisa langkah di arsip baris "Rilis v1.0".
 - **P21j** runner VPS: blocked, mesin tambahan menunggu (backlog).
 - **BUG-9** popup Atur dokumen: dihapus Owner 9 Des (modul Dokumen akan di-revamp).
-- **Repo public** (Owner 1 A, 11 Des): masih privat. Urutan: bersihkan data orang (audit gambar berjalan; hapus/tulis ulang riwayat perlu izin khusus), matikan Pull Request, baru public. Pilihan runner setelah public belum diputuskan.
+- **Repo public** (Owner 1 A, 11 Des): masih privat. Urutan: bersihkan data orang (audit gambar berjalan; hapus/tulis ulang riwayat perlu izin khusus), matikan Pull Request, baru public. Runner setelah public (Owner 2, 11 Des): CI pindah ke runner GitHub, **1 runner laptop tetap sebagai cadangan**, runner laptop kedua dilepas. Audit gambar lanjut dengan Codex Sol.
 - **Graphify**: batal (Owner 9 Des 3 A), diganti P25. **codebase-memory-mcp** 0.13.0 diuji di folder asli 11 Des: 3 soal tetap benar, tetapi token di luar cache naik 69.525 → 137.071 (+97%) dan waktu 68 → 116 dtk; 17 migrasi SQL gagal diurai. Dicopot sesuai patokan 4 A, pengaturan kembali sama dengan cadangan `../alat-pm/cadangan-cbm-20261211/`.
 
 ## Tindak lanjut terbuka
