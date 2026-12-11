@@ -57,7 +57,7 @@ returns jsonb language sql stable set search_path='' as $$
     select min(a.waktu) filter (where a.jenis='masuk') at time zone 'Asia/Jakarta' as masuk,
       min(a.waktu) filter (where a.jenis='pulang') at time zone 'Asia/Jakarta' as pulang,
       coalesce(max(a.outlet_id) filter (where a.jenis='masuk'),max(a.outlet_id),p_outlet) as outlet_id,
-      bool_or(a.perlu_dicek) as perlu_dicek,
+      bool_or(a.lokasi in ('luar_radius','gps_gagal')) as perlu_dicek,
       max(a.sebab_cepat) as sebab_cepat
     from hrd.absen_kejadian a where a.subjek_id=p_karyawan and a.tanggal=p_tanggal
   ), izin as (
@@ -72,7 +72,7 @@ returns jsonb language sql stable set search_path='' as $$
       kasus.izin_hari, kasus.sebagian, kasus.lembur,
       case when p.status in ('foto_ditolak','ditolak_hrd') and p.ditolak_pada<=p_sekarang then p.status end as penolakan,
       case when p.status in ('foto_ditolak','ditolak_hrd') and p.ditolak_pada<=p_sekarang then p.ditolak_pada end as ditolak_pada,
-      case when p.status='sah' then false else coalesce(p.status='perlu_dicek',false)
+      case when p.status='sah' or k.masuk is null or k.pulang is null then false else coalesce(p.status='perlu_dicek',false)
         or coalesce(k.perlu_dicek,false) or coalesce(k.masuk::time>=time '20:00',false)
         or coalesce(k.pulang-k.masuk>interval '12 hours',false)
         or (hrd.riwayat_jadwal(p_karyawan,p_tanggal)='libur' and k.masuk is not null and not kasus.lembur)
@@ -96,7 +96,8 @@ returns jsonb language sql stable set search_path='' as $$
         hrd.riwayat_periode_tertutup(date_trunc('month',p_tanggal::timestamp)::date)) as fase,
       case when asal.penolakan is null then
         case
-          when asal.masuk is null and asal.pulang is null and asal.jadwal='masuk' and asal.izin_hari is null then 'keduanya'
+          when asal.masuk is null and asal.pulang is null and asal.jadwal='masuk' and asal.izin_hari is null
+            and p_tanggal<(p_sekarang at time zone 'Asia/Jakarta')::date then 'keduanya'
           when asal.masuk is null and asal.pulang is not null then 'masuk'
           when asal.masuk is not null and asal.pulang is null then 'pulang'
         end

@@ -16,6 +16,7 @@ type HitunganAbsen = {
   izinSebagian?: { masuk: string; pulang: string };
   lemburDisetujui?: boolean;
   banding?: "lupa_absen" | "telat" | "penolakan" | null;
+  bandingTelat?: boolean;
   periksaTertunda?: boolean;
   ditolak?: boolean;
   ambangTelatBerat?: number;
@@ -32,27 +33,28 @@ export function jamKerjaPadaTanggal<T extends JamKerjaAbsen>(versi: readonly T[]
 
 function detik(jam: string | null) {
   if (!jam) return null;
-  const bagian = /^(\d{2}:\d{2})(?::([0-5]\d)(?:\.\d+)?)?$/.exec(jam);
+  const bagian = /^(\d{2}:\d{2})(?::([0-5]\d(?:\.\d+)?))?$/.exec(jam);
   const menit = bagian ? jamKeMenit(bagian[1]) : null;
   return menit === null ? null : menit * 60 + Number(bagian?.[2] ?? 0);
 }
 
 export function hitungJamAbsen({
-  jam, masuk, pulang, izinSebagian, lemburDisetujui = false, banding,
+  jam, masuk, pulang, izinSebagian, lemburDisetujui = false, banding, bandingTelat = banding === "telat",
   periksaTertunda = false, ditolak = false, ambangTelatBerat = 20,
   batasJam = 12, ambangBulatJam = 11.5, dasarJam = "aktual",
 }: HitunganAbsen) {
   const awal = detik(masuk);
   const akhir = detik(pulang);
   const awalNormal = detik(izinSebagian?.masuk ?? jam.jam_masuk);
-  const akhirNormal = detik(izinSebagian?.pulang ?? jam.jam_pulang);
+  const akhirNormal = detik(jam.jam_pulang);
+  const akhirUntukStatus = detik(izinSebagian?.pulang ?? jam.jam_pulang);
   const aktual = awal !== null && akhir !== null && akhir > awal ? akhir - awal : null;
   const telatTampilan = awal === null || awalNormal === null ? 0 : Math.max(0, Math.round((awal - awalNormal) / 60));
-  const pulangCepat = akhir !== null && akhirNormal !== null
-    && Math.floor(akhir / 60) < Math.floor(akhirNormal / 60) - jam.batas_pulang_cepat_menit;
+  const pulangCepat = akhir !== null && akhirUntukStatus !== null
+    && Math.floor(akhir / 60) < Math.floor(akhirUntukStatus / 60) - jam.batas_pulang_cepat_menit;
   const koreksiKosong = banding === "lupa_absen";
   const hadir = (!periksaTertunda && (!ditolak || banding === "penolakan") && (aktual !== null || koreksiKosong));
-  const telatGaji = hadir && !koreksiKosong && banding !== "telat" && telatTampilan > jam.toleransi_telat_menit
+  const telatGaji = hadir && !koreksiKosong && !bandingTelat && telatTampilan > jam.toleransi_telat_menit
     ? telatTampilan : 0;
   const hasil = {
     hadir,

@@ -11,6 +11,7 @@ import "../fixtures/impor/cek.mjs";
 import "../src/impor/resep.test.mjs";
 import "./logistik-cases.mjs";
 import "./nota-cases.mjs";
+import "./p47-cases.mjs";
 import "../../../supabase/functions/dokumen-sinkron/google.test.ts";
 
 

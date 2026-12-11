@@ -234,6 +234,7 @@ declare
   penerima_baru text := nullif(data->>'penerima','');
   a hrd.pengajuan;
   absen_id text;
+  periode_tertutup boolean;
 begin
   perform hrd.periksa(array['owner','manager','hrd']::public.peran[]);
   if status_baru not in ('Disetujui','Ditolak') or status_baru is null or
@@ -242,8 +243,12 @@ begin
   end if;
   select * into a from hrd.pengajuan where id=(data->>'id')::uuid for update;
   if a.id is null or a.status<>'Menunggu HRD' then raise exception 'Pengajuan sudah diputuskan atau tidak tersedia.'; end if;
-  if a.jenis='banding' and hrd.riwayat_periode_tertutup(date_trunc('month',a.tanggal::timestamp)::date) is true then
-    raise exception 'Periode gaji sudah ditutup.';
+  if a.jenis='banding' then
+    periode_tertutup:=hrd.riwayat_periode_tertutup(date_trunc('month',a.tanggal::timestamp)::date);
+    if periode_tertutup is true then raise exception 'Periode gaji sudah ditutup.'; end if;
+    if a.banding_tf2 and periode_tertutup is not false then
+      raise exception 'Status periode gaji belum tersedia.';
+    end if;
   end if;
   if penerima_baru is not null then
     select absen into absen_id from hrd.pengajuan_kompensasi where id=a.id;

@@ -22,7 +22,7 @@ export const outlet: Workspace = {
   subtitle: "Absen & data diri",
   home: "Beranda Team Outlet",
   groups: [
-    { name: "Absensi", children: ["Absen"] },
+    { name: "Absensi", children: ["Absen", "Riwayat absen"] },
     { name: "Panduan" },
     { name: "Pengajuan", children: ["Pengajuan saya", "Perizinan", "Banding", "Kompensasi"] },
     { name: "Lapor kerusakan" },

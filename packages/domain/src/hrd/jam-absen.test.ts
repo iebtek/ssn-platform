@@ -51,6 +51,12 @@ describe("jam absensi", () => {
     expect(hitung("09:45", "22:30").hariLembur).toBe(0);
   });
 
+  it("menilai pulang awal sesuai izin tanpa memulai lembur CK sebelum jam normal", () => {
+    expect(hitungJamAbsen({
+      jam: ck, masuk: "08:00", pulang: "14:00", izinSebagian: { masuk: "08:00", pulang: "13:00" },
+    })).toMatchObject({ jamDihitung: 6, menitLembur: 0, pulangCepat: false });
+  });
+
   it("memakai versi efektif CK, menguji batas 0, dan menghitung lembur setelah tambahan telat", () => {
     expect(jamKerjaPadaTanggal([ck, ckLama], "2026-11-16")).toBe(ckLama);
     expect(jamKerjaPadaTanggal([ckLama, ck], "2026-11-17")).toBe(ck);

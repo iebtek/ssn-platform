@@ -21,6 +21,11 @@ describe("Pengajuan M2", () => {
     expect(aturanIzin({ ...izin, sebab: "pribadi", hariIni: "2026-12-07" })).toMatchObject({ mendadak: false });
     expect(aturanIzin({ ...izin, sebab: "pribadi", hariIni: "2026-12-12" }).galat).toBeTruthy();
   });
+  it("memeriksa urutan jam izin Masuk sebagian", () => {
+    expect(jamMasukSebagianSah("12:00", "15:30")).toBe(true);
+    expect(jamMasukSebagianSah("15:30", "12:00")).toBe(false);
+    expect(jamMasukSebagianSah("12:00", "24:00")).toBe(false);
+  });
   it("memilih Banding dari status server dan mencegah pengajuan kedua yang masih aktif", () => {
     const hari = {
       tanggal: "2026-11-01", fase_banding: "normal", batas_banding: "2026-12-02T16:59:00Z",

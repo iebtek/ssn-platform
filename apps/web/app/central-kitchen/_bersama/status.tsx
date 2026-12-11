@@ -4,6 +4,7 @@ const netral = "bg-muted text-muted-foreground";
 const hijau = "bg-success text-success-foreground";
 const kuning = "bg-warning text-warning-foreground";
 const biru = "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200";
+const ungu = "bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-200";
 const merah = "bg-destructive/10 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]";
 
 const status = {
@@ -15,6 +16,7 @@ const status = {
   Menunggu: [Clock, kuning],
   "Lewat 5 hari": [TriangleAlert, merah],
   "Menunggu HRD": [Clock, kuning],
+  "Perlu dicek": [TriangleAlert, ungu],
   "Menunggu karyawan": [Clock, biru],
   "Segera keluar": [Clock, kuning],
   "Sudah keluar": [Ban, netral],

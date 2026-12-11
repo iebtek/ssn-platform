@@ -1,0 +1,129 @@
+import { expect, test, type Page } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { mkdir } from "node:fs/promises";
+import { portJalur } from "../scripts/lokal/port.mjs";
+import { sesiUji, storageUji } from "./local-auth.mjs";
+import type { BarisAbsen, KalenderAbsen } from "../apps/web/app/outlet/riwayat-absen/data";
+
+const idCrew = "P47-UJI";
+const tanggal = "2026-12-28";
+const nomor = "BD-20261228-001";
+const jam = {
+  berlaku_mulai: "1900-01-01", jam_masuk: "09:45", jam_pulang: "21:45",
+  toleransi_telat_menit: 5, batas_pulang_cepat_menit: 30, mode_lembur: "per_hari",
+} as const;
+const dasar: BarisAbsen = {
+  tanggal, masuk: null, pulang: null, jadwal: null, perlu_dicek: false, jam,
+  atribut: [], izin_hari: null, izin_sebagian: null, sebab_cepat: null, lembur: false,
+  fase_banding: "normal", batas_banding: "2027-01-02T16:59:00Z", bagian_kosong: null,
+  penolakan: null, bisa_banding_telat: false, banding: [],
+};
+const kosongPulang: BarisAbsen = { ...dasar, masuk: "09:45", bagian_kosong: "pulang" };
+
+async function akunCrew() {
+  const jalur = portJalur();
+  if (!jalur.id || process.env.NEXT_PUBLIC_SUPABASE_URL !== "http://127.0.0.1:" + jalur.api) {
+    throw new Error("Fixture P47 hanya memakai Supabase lokal.");
+  }
+  const kode = randomUUID();
+  const sesi = await sesiUji("qa-p47-" + kode, "inventory", true);
+  const id = String(sesi.user.id);
+  if (!/^[a-f\d-]{36}$/.test(id)) throw new Error("Akun uji P47 tidak valid.");
+  execFileSync("docker", ["exec", "-i", "supabase_db_" + jalur.id, "psql", "-Xq", "-v", "ON_ERROR_STOP=1", "-U", "postgres"], {
+    input: `begin;
+      update public.undangan u set peran='crew' from public.profil p where p.id='${id}' and p.undangan_id=u.id;
+      insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web,akun_id)
+      values ('P47-${kode}','01','Crew Contoh P47','Staff',true,'${id}');
+      commit;`,
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  return storageUji(sesi);
+}
+
+const rpc = (page: Page, nama: string, hasil: unknown) =>
+  page.route("**/rest/v1/rpc/" + nama, (route) => route.fulfill({ json: hasil }));
+
+async function foto(page: Page, nama: string) {
+  const folder = process.env.P47_BUKTI;
+  if (!folder || page.context().browser()?.browserType().name() !== "chromium") return;
+  await mkdir(folder, { recursive: true });
+  await page.screenshot({ path: `${folder}/${nama}-${page.viewportSize()?.width}.png`, animations: "disabled", fullPage: true });
+}
+
+test("P47 Crew meninjau riwayat dan mengajukan Banding dengan tanggal terikat", async ({ browser }, info) => {
+  const konteks = await browser.newContext({ ...info.project.use, storageState: await akunCrew() });
+  try {
+    const page = await konteks.newPage();
+    await rpc(page, "hrd_pengumuman", []);
+    await rpc(page, "hrd_pemberitahuan", { pesan: [], belum: 0 });
+    let terkirim = false;
+    await page.route("**/rest/v1/rpc/hrd_riwayat_absen", (route) => {
+      const bulanLalu = route.request().postDataJSON()?.bulan === "2026-11";
+      const kalender: KalenderAbsen = {
+        bulan: bulanLalu ? "2026-11" : "2026-12", hari_ini: tanggal, pilihan_bulan: ["2026-12", "2026-11"],
+        baris: bulanLalu ? [
+          { ...kosongPulang, tanggal: "2026-11-30", fase_banding: "lewat", batas_banding: "2026-12-02T16:59:00Z" },
+          { ...dasar, tanggal: "2026-11-29", jadwal: "libur" },
+        ] : [
+          { ...kosongPulang, banding: terkirim ? [{ id: "uji-p47", nomor, status: "Menunggu HRD", rincian: "lupa_absen", tf2: false }] : [] },
+          { ...dasar, tanggal: "2026-12-27", masuk: "09:45", pulang: "21:45", perlu_dicek: true },
+          { ...dasar, tanggal: "2026-12-26", masuk: "09:51", pulang: "21:45", atribut: ["Apron"] },
+          ...Array.from({ length: 25 }, (_, i) => ({ ...dasar, tanggal: "2026-12-" + String(25 - i).padStart(2, "0") })),
+        ],
+      };
+      return route.fulfill({ json: kalender });
+    });
+    await rpc(page, "hrd_m2_konteks", {
+      id: idCrew, nama: "Crew Contoh P47", outlet_id: "01", jabatan: "Staff", hari_ini: tanggal,
+      batas_sesudah: 1, batas_mendadak: 3, kuota_sakit: 2, nominal_kompensasi: 40000, sakit: {}, rekan: [], banding: kosongPulang,
+    });
+    await page.route("**/rest/v1/rpc/hrd_m2_ajukan", (route) => {
+      expect(route.request().postDataJSON().data).toMatchObject({
+        jenis: "banding", rincian: "lupa_absen", tanggal, subjek_id: idCrew, absen_kosong: "pulang", alasan: "Perlu melengkapi jam pulang",
+      });
+      terkirim = true;
+      return route.fulfill({ json: [{ nomor }] });
+    });
+
+    await page.goto("/outlet/riwayat-absen/");
+    const tabel = page.getByRole("table", { name: "Riwayat absen" });
+    const navigasi = page.getByRole("navigation", { name: "Pagination tabel" });
+    await expect(tabel.getByRole("columnheader").nth(1)).toHaveText("Status");
+    await expect(tabel.getByText("Perlu dicek", { exact: true })).toHaveClass(/bg-violet/);
+    await expect(tabel.getByText("Belum dicatat").first()).toBeVisible();
+    await expect(tabel.getByText("Alpa", { exact: true })).toHaveCount(0);
+    await expect(tabel.getByText("Apron")).toBeVisible();
+    await expect(navigasi).toBeVisible();
+    await expect(page.getByRole("region", { name: "Hadir" })).toContainText("1 hari");
+    await expect(page.getByRole("region", { name: "Total jam" })).toContainText("12 j 0 m");
+    const ukuran = await tabel.locator("..").evaluate((el) => ({ luar: el.clientWidth, isi: el.scrollWidth }));
+    if (page.viewportSize()!.width === 360) expect(ukuran.isi).toBeGreaterThan(ukuran.luar);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
+    await foto(page, "riwayat");
+
+    await page.getByRole("combobox", { name: "Periode" }).click();
+    await page.getByRole("option", { name: "November 2026" }).click();
+    await expect(tabel.getByText("Libur", { exact: true })).toBeVisible();
+    await expect(tabel.getByLabel("Lewat batas banding")).toBeVisible();
+    await expect(navigasi).toHaveCount(0);
+    await expect(tabel.getByRole("link", { name: /Banding/ })).toHaveCount(0);
+    await foto(page, "riwayat-lewat-batas");
+
+    await page.getByRole("combobox", { name: "Periode" }).click();
+    await page.getByRole("option", { name: "Desember 2026" }).click();
+    await tabel.getByRole("link", { name: /Banding.*28 Des/ }).click();
+    await expect(page).toHaveURL(/banding\/\?tanggal=2026-12-28/);
+    await expect(page.getByRole("heading", { name: "Banding absensi" })).toBeVisible();
+    await expect(page.getByText("Yang kosong · Jam pulang")).toBeVisible();
+    await expect(page.getByText("Pengaju · Crew Contoh P47")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Kembali ke Riwayat absen" })).toBeVisible();
+    await foto(page, "form-banding");
+    await page.getByLabel("Alasan").fill("Perlu melengkapi jam pulang");
+    await page.getByRole("button", { name: "Kirim banding" }).click();
+    await expect(page.getByText("Banding terkirim · " + nomor)).toHaveCount(1);
+    await expect(tabel.getByText("Menunggu banding", { exact: true })).toBeVisible();
+  } finally {
+    await konteks.close();
+  }
+});
