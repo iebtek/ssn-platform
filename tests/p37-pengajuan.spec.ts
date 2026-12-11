@@ -143,7 +143,7 @@ test("P37 Finance wajib menyiapkan bukti transfer", async ({ browser },info) => 
     await foto(page,"kompensasi-finance");
     await page.getByRole("button",{ name:"Transfer " + kp.nomor }).click();
     const transfer = page.getByRole("dialog",{ name:"Transfer kompensasi" });
-    await expect(transfer.getByRole("button",{ name:"Tandai Sudah TF" })).toBeDisabled();
+    await expect(transfer.getByRole("button",{ name:"Tandai Sudah dibayar" })).toBeDisabled();
     await expect(transfer.getByLabel("Bukti transfer")).toBeVisible();
     await expect(transfer.getByText("Wallet · Wallet Outlet Contoh",{ exact:true })).toBeVisible();
     await foto(page,"transfer");

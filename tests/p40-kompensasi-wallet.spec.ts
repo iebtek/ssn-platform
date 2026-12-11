@@ -67,7 +67,7 @@ async function siapkanKompensasi(browser: Browser, info: TestInfo) {
     await barisPengajuan(kasir, nomor).getByRole("button", { name: "Transfer " + nomor }).click();
     const dialog = kasir.getByRole("dialog", { name: "Transfer kompensasi" });
     await dialog.locator('input[type="file"]').setInputFiles({ name: "bukti-uji.png", mimeType: "image/png", buffer: pngUji });
-    await dialog.getByRole("button", { name: "Tandai Sudah TF" }).click();
+    await dialog.getByRole("button", { name: "Tandai Sudah dibayar" }).click();
     await expect(kasir.getByText("Transfer ditandai.", { exact: true })).toBeVisible();
     await expect(barisPengajuan(kasir, nomor)).toContainText("Ditransfer");
     await expect(barisPengajuan(kasir, nomor).getByRole("cell", { name: "Belum tercatat", exact: true })).toBeVisible();
