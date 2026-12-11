@@ -30,6 +30,7 @@ insert into storage.objects(bucket_id,name) values
 set local role authenticated;
 select pg_temp.aktor('manager');
 select is(hrd_daftar_karyawan()->'pengelola','[]'::jsonb,'Manager tidak mendapat daftar pengelola');
+select is_empty('select alamat from public.undangan','131: Manager tidak membaca alamat lengkap lewat RLS');
 select throws_ok($$select hrd_ganti_peran_karyawan('{"id":"P21B-finance","peran":"crew"}')$$,'42501','AKSES_DITOLAK','Manager tidak mengganti peran');
 select throws_ok($$insert into public.undangan(alamat,peran) values('tes-p21b'||chr(64)||'example.test','hrd')$$,'42501',null,'Manager tidak mengundang');
 select throws_ok($$select hrd_akses_karyawan('{"id":"P21B-finance","aksi":"aktifkan_kembali","alasan":"Uji"}')$$,'42501','AKSES_DITOLAK','Manager tidak mengaktifkan kembali');
@@ -37,6 +38,7 @@ select throws_ok($$select hrd_buka_foto_ktp('{"id":"P21B-finance"}')$$,'42501','
 
 select pg_temp.aktor('hrd');
 select is(hrd_daftar_karyawan()->'pengelola','[]'::jsonb,'HRD tidak mendapat daftar pengelola');
+select is_empty('select alamat from public.undangan','131: HRD tidak membaca alamat lengkap lewat RLS');
 select throws_ok($$select hrd_ganti_peran_karyawan('{"id":"P21B-finance","peran":"crew"}')$$,'42501','AKSES_DITOLAK','HRD tidak mengganti peran');
 select throws_ok($$insert into public.undangan(alamat,peran) values('tes-p21b'||chr(64)||'example.test','hrd')$$,'42501',null,'HRD tidak mengundang');
 select is((select count(*) from public.hrd_terakhir_masuk() where karyawan_id='P21B-finance'),0::bigint,

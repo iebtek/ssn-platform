@@ -1,25 +1,31 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
-import { storagePeran } from "./local-auth.mjs";
+import { alamatUji, storagePeran } from "./local-auth.mjs";
 
 const outlet = { id: "01", nama: "Outlet Uji" };
 const masuk = "2026-12-11T02:00:00Z";
 const crew = { id: "P59-CREW", nama_lengkap: "Crew Uji", outlet_id: outlet.id, jabatan: "Staff", akun: "Aktif", peran: null };
 const idCrew = "00000000-0000-4000-8000-000000000591";
 const idPengelola = "00000000-0000-4000-8000-000000000592";
+const idPengelolaLain = "00000000-0000-4000-8000-000000000593";
 const samar = "p59•••";
+const alamatPengelola = alamatUji("qa-p59-pengelola");
+const alamatPengelolaLain = alamatUji("qa-p59-pengelola-lain");
 
 async function siapkan(page: Page, owner: boolean) {
   const daftar = {
     karyawan: [crew, { ...crew, id: "P59-INV", nama_lengkap: "Inventory Uji", peran: "inventory" }],
     pengajuan: [],
-    pengelola: owner ? [{ id: idPengelola, alamat: samar, peran: "manager", aktif: true }] : [],
+    pengelola: owner ? [
+      { id: idPengelola, alamat: alamatPengelola, peran: "manager", aktif: true },
+      { id: idPengelolaLain, alamat: alamatPengelolaLain, peran: "manager", aktif: true },
+    ] : [],
   };
   const akunCrew = { undangan_id: idCrew, karyawan_id: crew.id, alamat_samar: samar, terakhir_masuk: masuk, peran: "crew" };
-  const akunPengelola = { undangan_id: idPengelola, karyawan_id: null, alamat_samar: samar, terakhir_masuk: null, peran: "manager" };
+  const akunPengelola = { undangan_id: idPengelola, karyawan_id: null, alamat_samar: "qa-•••", terakhir_masuk: null, peran: "manager" };
   const rpc = {
     hrd_daftar_karyawan: daftar, hrd_outlet: [outlet], hrd_ringkasan_onboarding: { berjalan: [], kelompok_tanpa_sop: [] },
-    hrd_perlu_pengganti: [], hrd_terakhir_masuk: owner ? [akunCrew, akunPengelola] : [akunCrew],
+    hrd_perlu_pengganti: [], hrd_terakhir_masuk: owner ? [akunCrew, akunPengelola, { ...akunPengelola, undangan_id: idPengelolaLain }] : [akunCrew],
   };
   for (const [nama, json] of Object.entries(rpc))
     await page.route("**/rest/v1/rpc/" + nama, (route) => route.fulfill({ json }));
@@ -56,6 +62,8 @@ for (const peran of ["owner", "hrd"] as const) {
       await siapkan(page, owner);
       const tabel = page.getByRole("table", { name: "Data Karyawan", exact: true });
       const row = tabel.getByRole("row").filter({ hasText: crew.nama_lengkap });
+      const pengelola = tabel.getByRole("row").filter({ hasText: "Akun pengelola" });
+      await expect(pengelola).toHaveCount(owner ? 2 : 0);
       await expect(row).toContainText("Team Outlet");
       await expect(row).toContainText(/11 Des 2026.*09\.00 WIB/);
       await expect(page.getByRole("textbox", { name: "Cari nama atau ID" })).toBeVisible();
@@ -104,9 +112,15 @@ for (const peran of ["owner", "hrd"] as const) {
 
     if (peran === "owner") test("workspace mengikuti peran dan konfirmasi cabut diperlukan", async ({ page }, info) => {
       await siapkan(page, true);
-      await page.getByRole("button", { name: "Aksi " + samar }).click();
+      const pertama = page.getByRole("button", { name: "Aksi " + alamatPengelola, exact: true });
+      await expect(page.getByText(alamatPengelola, { exact: true })).toBeVisible();
+      await expect(page.getByText(alamatPengelolaLain, { exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Aksi " + alamatPengelolaLain, exact: true })).toBeVisible();
+      await pertama.click();
       await page.getByRole("menuitem", { name: "Akses akun" }).click();
       const dialog = page.getByRole("dialog", { name: "Akses akun" });
+      await expect(dialog.getByText(alamatPengelola, { exact: true })).toBeVisible();
+      await expect(dialog.getByText(alamatPengelolaLain, { exact: true })).toHaveCount(0);
       await expect(dialog.getByText("Team Outlet, Central Kitchen, Head Office", { exact: true })).toBeVisible();
       await expect(dialog.getByText("Inventory → Manager")).toBeVisible();
       await bukti(page, info, "akses-pengelola-owner");

@@ -36,9 +36,15 @@ Login Google sungguhan, Staging, dan perangkat HP asli. Playwright memakai sesi 
 ## Tinjauan kedua
 
 - Playwright P59 dan P28 lulus 21 tes pada tiga profil. Cek mencakup menu seragam, tinggi tombol 32 px, peran akun tertaut, hak baca HRD, dan pesan galat ganti peran. Empat tangkapan daftar diperbarui.
-- Mockup memakai alamat tersamar untuk daftar dan dialog. Keputusan yang masih dibutuhkan Owner tercatat di DEV.
+- Saat tinjauan kedua, daftar dan dialog pengelola mengikuti samaran pada mockup. Keputusan 131 di bawah mengganti perilaku itu.
 - Pemeriksaan tipe, lint, unit, dan build lulus. Lint masih melaporkan dua peringatan lama di mockup HRD.
 - Pada database lokal bersih, 929 pemeriksaan SQL lulus. Volume uji lama disalin sebelum rangkaian penuh dimulai.
 - Rangkaian e2e penuh dengan alamat aplikasi lama terisi menjalankan 1.537 skenario. Hasil awal 1.397 lulus langsung, 5 lulus setelah percobaan ulang, 124 dilewati, dan 11 gagal. Sembilan kegagalan berasal dari pemilih tes yang perlu membedakan baris pengajuan dan karyawan bernama sama. Dua kegagalan lainnya ada di tes stok WebKit.
 - Build tanpa alamat aplikasi lama lulus di tiga profil untuk skenario tombol Absen.
 - Uji ulang setelah memperjelas pemilih baris lulus 15 skenario HRD pada tiga profil, termasuk sembilan kegagalan awal. Kedua tes stok yang gagal juga lulus saat dijalankan terpisah di WebKit. Rangkaian penuh dijalankan sebelum perubahan pemilih tes ini. Versi akhir pemilih diuji melalui uji ulang terarah.
+
+## Keputusan Owner 131
+
+- Daftar dan dialog akun pengelola mandiri menampilkan alamat lengkap hanya untuk Owner. Tes memakai dua alamat fiktif yang memiliki samaran sama, lalu membuka dialog yang sesuai lewat label tombol ⋯. Dialog karyawan tetap menampilkan samaran.
+- SQL P21b lulus 100 pemeriksaan, termasuk hak baca Owner dan penolakan baca alamat pengelola melalui RPC daftar dan RLS undangan untuk HRD serta Manager.
+- Playwright lulus 85 tes Chromium 360 untuk P59 dan alur Data Karyawan. Chromium 1280 dan WebKit 360 lulus 18 tes tambahan. Pemeriksaan tipe, lint, unit, dan build lulus. Tangkapan daftar Owner dan dialog pengelola diperbarui dengan data fiktif.

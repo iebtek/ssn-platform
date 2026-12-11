@@ -70,7 +70,7 @@ export function KelolaAkun({ edit, tutup, selesai }: { edit: AksiPengelola; tutu
   const [cabut, setCabut] = useState(false);
   const batalUbah = useBatalUbah();
   const bisaUbah = !akses || !!pengelola || !!karyawan?.bisaUbah;
-  const alamatSamar = akses?.akun?.alamat_samar ?? samarkanGmail(pengelola?.alamat ?? karyawan?.alamat);
+  const alamatTampil = pengelola?.alamat ?? akses?.akun?.alamat_samar ?? samarkanGmail(karyawan?.alamat);
   const tutupForm = () => batalUbah.batal(peran !== awal || !!alamat, tutup);
 
   async function simpan(aksi: "simpan" | "cabut" | "aktifkan") {
@@ -100,7 +100,7 @@ export function KelolaAkun({ edit, tutup, selesai }: { edit: AksiPengelola; tutu
     <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk && !cabut) tutupForm(); }}>
       <DialogContent showCloseButton={false} className="max-h-[85dvh] grid-cols-1 overflow-y-auto sm:max-w-lg">
         <DialogTitle>{akses ? "Akses akun" : edit.aksi}</DialogTitle>
-        <DialogDescription className="wrap-anywhere">{akses ? alamatSamar : "Gunakan alamat akun Google pribadi atau kantor."}</DialogDescription>
+        <DialogDescription className="wrap-anywhere">{akses ? alamatTampil : "Gunakan alamat akun Google pribadi atau kantor."}</DialogDescription>
         <form onSubmit={kirim} className="flex min-w-0 flex-col gap-4">
           {!akses && <label className="grid gap-2 text-sm">Alamat akun Google
             <Input type="email" autoComplete="off" required value={alamat} onChange={(e) => setAlamat(e.target.value)} />

@@ -13,7 +13,7 @@ import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { Status } from "../../central-kitchen/_bersama/status";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
-import { daftarJabatan, hrd, labelPengajuan, namaOutlet, namaPeran, samarkanGmail, statusKaryawan, waktuAkun } from "./data";
+import { daftarJabatan, hrd, labelPengajuan, namaOutlet, namaPeran, statusKaryawan, waktuAkun } from "./data";
 import { perluPengganti, ringkasanOnboarding } from "../../_hrd/onboarding-data";
 import { RingkasanKaryawan } from "./ringkasan-onboarding";
 import { DetailKaryawan } from "./detail";
@@ -94,11 +94,10 @@ export default function DataKaryawan() {
   const pengelola = undanganPengelola.map((u) => {
     const status = u.aktif ? "Aktif" : "Nonaktif";
     const infoAkun = akunUndangan.get(u.id);
-    const alamatSamar = infoAkun?.alamat_samar ?? samarkanGmail(u.alamat);
-    return { id: "akun-" + u.id, nama: alamatSamar, outlet: "—", jabatan: "—", jenis: "Akun pengelola", status, akun: status, peran: namaPeran(u.peran),
-      sel: [<Nama key="nama" nama={alamatSamar} jenis="Akun pengelola" />, <Status key="status" nilai={status} />,
+    return { id: "akun-" + u.id, nama: u.alamat, outlet: "—", jabatan: "—", jenis: "Akun pengelola", status, akun: status, peran: namaPeran(u.peran),
+      sel: [<Nama key="nama" nama={u.alamat} jenis="Akun pengelola" />, <Status key="status" nilai={status} />,
         "—", "—", "—", namaPeran(u.peran), <Status key="akun" nilai={status} />, "—", waktuAkun(akunUndangan.get(u.id)?.terakhir_masuk)],
-      aksi: aksiBaris(alamatSamar, [
+      aksi: aksiBaris(u.alamat, [
         { nama: "Akses akun", ikon: ikonAksi.ubah, jalankan: () => setKelola({ aksi: "Akses akun", row: u, akun: infoAkun }) },
       ]),
     };
@@ -110,10 +109,10 @@ export default function DataKaryawan() {
     Peran: [namaPeran("crew"), ...Object.values(labelPeran)],
   };
   const kata = cari.trim().toLowerCase();
-  const alamatPencarian = new Map(undanganPengelola.map((u) => ["akun-" + u.id, u.alamat]));
-  const tersaring = [...pengajuan,...karyawan,...pengelola].filter((k) => [k.nama,k.id,alamatPencarian.get(k.id)].some((v) => v?.toLowerCase().includes(kata)) &&
+  const tersaring = [...pengajuan,...karyawan,...pengelola].filter((k) => [k.nama,k.id].some((v) => v?.toLowerCase().includes(kata)) &&
     ([[ "Outlet", k.outlet ],[ "Jabatan", k.jabatan ],[ "Status", k.status ],[ "Akun", k.akun ],[ "Jenis", k.jenis ],[ "Peran", k.peran ]] as const)
       .every(([f,v]) => !filter[f]?.length || filter[f]?.includes(v)));
+  const tampilkanKelola = kelola && (peran === "owner" || (peran === "hrd" && "id" in kelola && kelola.peran === "crew"));
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     {pilih?.jenis === "karyawan" ? <DetailKaryawan key={pilih.id} id={pilih.id} lokasi={daftar?.outlet ?? []}
       owner={peran === "owner"} infoAkun={akunKaryawan.get(pilih.id)} segarkanAkun={akun.segarkan} ubahAkses={peran === "owner" || peran === "hrd"} kembali={kembali} /> :
@@ -134,7 +133,7 @@ export default function DataKaryawan() {
           toolbar={(Object.keys(opsi) as KolomFilter[]).map((label) =>
             <ProductFilter key={label} label={label} values={opsi[label]} selected={filter[label] ?? []}
               onChange={(nilai) => { setFilter((f) => ({ ...f, [label]: nilai })); setPage(1); }} />)} />
-        {kelola && bolehLihatAkun && <KelolaAkun edit={kelola} tutup={() => setKelola(undefined)} selesai={() => { setKelola(undefined); hasil.segarkan(); akun.segarkan(); }} />}
+        {tampilkanKelola && <KelolaAkun edit={kelola} tutup={() => setKelola(undefined)} selesai={() => { setKelola(undefined); hasil.segarkan(); akun.segarkan(); }} />}
         {pilih?.jenis === "pengajuan" && <Persetujuan id={pilih.id} outlet={daftar?.outlet ?? []} kembali={kembali} />}
       </>}
   </section>;

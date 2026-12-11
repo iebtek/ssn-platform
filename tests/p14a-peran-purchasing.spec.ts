@@ -187,8 +187,8 @@ test.describe("Owner", () => {
       const akunBaru = tabel.getByRole("row").filter({ hasText: "Akun pengelola" });
       await expect(akunBaru).toHaveCount(1);
       await expect(akunBaru).toContainText("Purchasing");
-      await expect(akunBaru).toContainText("qa-•••");
-      await expect(akunBaru).not.toContainText(alamat);
+      await expect(akunBaru.getByText(alamat, { exact: true })).toBeVisible();
+      await expect(akunBaru.getByRole("button", { name: "Aksi " + alamat, exact: true })).toBeVisible();
       const akun = await sesiUji(alias, "purchasing");
       const context = await browser.newContext({ ...info.project.use, storageState: storageUji(akun) });
       try {

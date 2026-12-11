@@ -111,12 +111,12 @@ test(
     await page.getByRole("option", { name: "Inventory", exact: true }).click();
     await dialog.getByRole("button", { name: "Undang pengelola", exact: true }).click();
     await page.getByRole("textbox", { name: "Cari nama atau ID" }).fill(alamat);
-    const row = page.getByRole("row").filter({ hasText: /^qa-•••/ });
-    await expect(row).not.toContainText(alamat);
+    const row = page.getByRole("row").filter({ hasText: alamat });
     await expect(row).toContainText("Inventory");
     async function tindakan(aksi: string, konfirmasi: string) {
-      await row.getByRole("button", { name: /^Aksi / }).click();
+      await row.getByRole("button", { name: "Aksi " + alamat, exact: true }).click();
       await page.getByRole("menuitem", { name: "Akses akun" }).click();
+      await expect(dialog.getByText(alamat, { exact: true })).toBeVisible();
       if (aksi === "Ganti peran") {
         await dialog.getByRole("combobox", { name: "Peran" }).click();
         await page.getByRole("option", { name: "HRD", exact: true }).click();
