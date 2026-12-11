@@ -186,7 +186,6 @@ test(
       await expect(riwayat.getByText("Akses dicabut")).toBeVisible();
       await expect(riwayat.getByText("Inventory → HRD")).toBeVisible();
       await expect(riwayat.getByText("Diundang sebagai Inventory")).toBeVisible();
-      await expect(riwayat.getByText("Masuk terakhir")).toBeVisible();
       await dialog.getByRole("button", { name: "Batal", exact: true }).click();
       const refresh = await context.request.post(
         process.env.NEXT_PUBLIC_SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token",

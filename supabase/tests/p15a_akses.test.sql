@@ -148,6 +148,11 @@ select throws_ok($$select public.hrd_periksa_pengajuan(jsonb_build_object('id',c
   'P0001','Pilih karyawan dari outlet pengajuan.','HRD tidak bisa mengganti target pendaftar');
 select is(public.hrd_periksa_pengajuan(jsonb_build_object('id',current_setting('p15a.hubung'),'setuju',true,'karyawan_id','UJI-P15A-01')),
   'UJI-P15A-01','HRD bisa menghubungkan akun yang benar');
+select results_eq($$
+  select r.aksi,r.peran_pelaku::text
+    from public.hrd_riwayat_akses r join public.hrd_terakhir_masuk() m on m.undangan_id=r.undangan_id
+    where m.karyawan_id='UJI-P15A-01' order by r.id
+$$,$$values ('diundang','hrd')$$,'P59: satu riwayat Crew untuk undangan dan tautan yang dibuat bersamaan');
 select is(public.hrd_detail_karyawan('{"id":"UJI-P15A-01"}')->>'email',
   pg_temp.alamat_hrd('penghubung'),'Gmail baru menggantikan Gmail lama');
 select lives_ok($$select public.hrd_periksa_pengajuan(jsonb_build_object('id',current_setting('p15a.baru'),'setuju',true))$$,

@@ -74,6 +74,18 @@ async function simpanBanding(page: Page, info: TestInfo, id: string, sempit = fa
   } finally { await banding.close(); }
 }
 
+async function lihatKaryawan(page: Page, nama: string) {
+  const langsung = page.getByRole("button", { name: "Lihat detail " + nama, exact: true });
+  const menu = page.getByRole("button", { name: "Aksi " + nama, exact: true });
+  await expect(langsung.or(menu)).toBeVisible();
+  if (await menu.isVisible()) {
+    await menu.click();
+    await page.getByRole("menuitem", { name: "Lihat detail", exact: true }).click();
+  } else {
+    await langsung.click();
+  }
+}
+
 test("P15a · Masuk memberi jalur Daftar karyawan baru", async ({ page, baseURL }) => {
   await page.goto("/masuk/");
   await expect(page.getByRole("heading", { name: "Selamat datang" })).toBeVisible();
@@ -226,12 +238,7 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await hrd.getByRole("button", { name: "Setujui", exact: true }).click();
     expect((await tersimpan).ok()).toBe(true);
     await daftarSegar;
-    const langsung = hrd.getByRole("button", { name: "Lihat detail " + nama });
-    const menu = hrd.getByRole("button", { name: "Aksi " + nama });
-    await expect(langsung.or(menu)).toBeVisible();
-    await langsung.or(menu).click();
-    if (await hrd.getByRole("menuitem", { name: "Lihat detail" }).isVisible())
-      await hrd.getByRole("menuitem", { name: "Lihat detail" }).click();
+    await lihatKaryawan(hrd, nama);
     await expect(hrd.getByRole("heading", { name: "Data kerja" })).toBeVisible();
     await opsi(hrd,"Outlet","04-Pare");
     await hrd.getByRole("button", { name: "Simpan", exact: true }).click();
@@ -287,7 +294,7 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     sql(`update hrd.karyawan set tanggal_keluar=(now() at time zone 'Asia/Jakarta')::date-1 where nama_lengkap='${nama}';`);
     await hrd.goto(karyawan);
     await hrd.getByRole("textbox", { name: "Cari nama atau ID" }).fill(nama);
-    await lihat.click();
+    await lihatKaryawan(hrd, nama);
     await expect(hrd.getByText("Karyawan sudah resign. Akses login dicabut. Aktifkan kembali untuk mengembalikannya.", { exact: true })).toBeVisible();
     await expect(hrd.getByText("Resign tersimpan.", { exact: true })).toHaveCount(0);
     await akun.goto(outlet);
@@ -312,11 +319,7 @@ test("P15a · Manager bisa membaca detail kerja tanpa NIK atau rekening", async 
     await page.goto(karyawan);
     await page.getByRole("textbox", { name: "Cari nama atau ID" }).fill(nama);
     const baca = page.waitForResponse("**/rest/v1/rpc/hrd_detail_karyawan");
-    const langsung = page.getByRole("button", { name: "Lihat detail " + nama });
-    const menu = page.getByRole("button", { name: "Aksi " + nama });
-    await langsung.or(menu).click();
-    if (await page.getByRole("menuitem", { name: "Lihat detail" }).isVisible())
-      await page.getByRole("menuitem", { name: "Lihat detail" }).click();
+    await lihatKaryawan(page, nama);
     const respons = await baca;
     expect(respons.ok()).toBe(true);
     const data = await respons.json();

@@ -1,0 +1,25 @@
+# QA P59 · Kelola akses
+
+| Kriteria | Hasil dan bukti |
+| --- | --- |
+| Riwayat perubahan akses | Lulus. SQL menguji hak baca per peran serta penolakan tulis lewat API. Regresi P15a, P21b, BUG-12, dan Undangan menguji penautan, perubahan peran, resign, pemulihan dan aturan Owner terakhir. Alur Playwright Akses mengundang, mengganti peran, mencabut, memeriksa tiga baris audit, lalu mengaktifkan akun kembali. |
+| Terakhir masuk | Lulus. SQL memakai waktu uji di Auth untuk Owner dan HRD, serta memastikan HRD tidak menerima akun pengelola. Playwright memeriksa format WIB dan menyembunyikan kolom lewat Kolom. |
+| Dialog akses | Lulus. Playwright memeriksa Owner dan HRD, urutan terbaru, workspace yang mengikuti peran, alamat tersamar, lebar dialog HP, dan konfirmasi cabut. |
+| Filter Peran | Lulus. Playwright memeriksa filter Team Outlet dan memastikan kotak cari tetap bertuliskan Cari nama atau ID. |
+| Keseragaman daftar | Lulus di Chromium 360 dan 1280. Tes memakai Supplier sebagai acuan posisi pencarian, tabel, dan pagination di daftar CK. Data Karyawan memakai komponen tabel dan filter yang sama. |
+
+- Playwright Chromium 360 lulus 20 tes. Chromium 1280 dan WebKit 360 lulus 23 tes, dengan 1 tes keseragaman dilewati di WebKit sesuai konfigurasi tes.
+- SQL lokal jalur 3 menjalankan 923 pemeriksaan di 6 berkas, semuanya lulus.
+- Pemeriksaan tipe, lint, tes unit, dan build lulus. Lint menampilkan 2 peringatan lama di berkas mockup HRD.
+- Tangkapan tema terang 360 dan 1280 tersedia di [folder P59](qa-screenshot/p59/). Data tampilan di tes P59 fiktif dan alamat sudah tersamar.
+
+## Uji Owner di HP
+
+1. Buka Data Karyawan, undang akun uji sebagai Inventory, lalu buka **⋯ → Akses akun**.
+2. Ganti peran ke Purchasing dan simpan. Buka dialog lagi, pilih **Cabut akses**, lalu setujui konfirmasi.
+3. Buka dialog lagi dan cek tiga peristiwa terbaru dengan label Owner dan jam dalam WIB.
+4. Masuk dengan akun Google Crew uji, lalu cek kolom **Terakhir masuk** dan dialog akun Crew. Coba menu **Kolom** serta filter **Peran**. Ulangi sebagai HRD untuk memastikan riwayat pengelola tidak tampil.
+
+## Belum diuji
+
+Login Google sungguhan, Staging, dan perangkat HP asli. Playwright memakai sesi lokal. Perubahan akses sebelum migrasi tidak memiliki riwayat P59.

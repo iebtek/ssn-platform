@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { Plus } from "lucide-react";
+import { labelPeran } from "@ssn/domain/peran";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "@ssn/ui/components/input";
 import { useAkses } from "../../masuk/sesi";
@@ -28,7 +29,7 @@ const muatRingkasan = async () => {
   return { onboarding, pengganti };
 };
 type Dipilih = { jenis: "karyawan" | "pengajuan"; id: string };
-type KolomFilter = "Outlet" | "Jabatan" | "Status" | "Akun" | "Jenis";
+type KolomFilter = "Outlet" | "Jabatan" | "Status" | "Akun" | "Jenis" | "Peran";
 
 function Nama({ nama, jenis }: { nama: string; jenis?: string }) {
   return <div>
@@ -72,7 +73,7 @@ export default function DataKaryawan() {
     }) : undefined;
     const onboarding = k.onboarding_jumlah == null ? "—"
       : (k.onboarding_selesai ? "Selesai" : "Berjalan") + " · " + k.onboarding_jumlah + "/" + (k.onboarding_total ?? 7);
-    return { id: k.id, nama: k.nama_lengkap, outlet: lokasi(k.outlet_id), jabatan: k.jabatan, status, akun: k.akun, jenis: "Karyawan",
+    return { id: k.id, nama: k.nama_lengkap, outlet: lokasi(k.outlet_id), jabatan: k.jabatan, status, akun: k.akun, jenis: "Karyawan", peran: namaPeran(k.peran),
       sel: [<Nama key="nama" nama={k.nama_lengkap} />, <Status key="status" nilai={status} />,
         k.id, <TeksSel key="outlet" bukaSaatDiketuk>{lokasi(k.outlet_id)}</TeksSel>, k.jabatan, namaPeran(k.peran), <Status key="akun" nilai={k.akun} />, onboarding, waktuAkun(akunKaryawan.get(k.id)?.terakhir_masuk)],
       aksi: bukaAkses ? <AksiBaris nama={k.nama_lengkap} jumlahMaks={3} judulMenu="Aksi akun" tindakan={[
@@ -82,7 +83,7 @@ export default function DataKaryawan() {
   });
   const pengajuan = (daftar?.pengajuan ?? []).map((p) => ({
     id: p.id, nama: p.nama_lengkap, outlet: lokasi(p.outlet_id), jabatan: p.jabatan ?? "—",
-    status: "Menunggu persetujuan", akun: "—", jenis: "Pengajuan",
+    status: "Menunggu persetujuan", akun: "—", jenis: "Pengajuan", peran: "—",
     sel: [<Nama key="nama" nama={p.nama_lengkap} jenis={labelPengajuan[p.jenis]} />,
       <Status key="status" nilai="Menunggu" />, "—", <TeksSel key="outlet" bukaSaatDiketuk>{lokasi(p.outlet_id)}</TeksSel>, p.jabatan ?? "—", "—", "—", "—", "—"],
     aksi: aksi("pengajuan", p.id, p.nama_lengkap), berubah: true,
@@ -91,7 +92,7 @@ export default function DataKaryawan() {
     const status = u.aktif ? "Aktif" : "Nonaktif";
     const infoAkun = akunUndangan.get(u.id);
     const alamatSamar = infoAkun?.alamat_samar ?? samarkanGmail(u.alamat);
-    return { id: "akun-" + u.id, nama: alamatSamar, outlet: "—", jabatan: "—", jenis: "Akun pengelola", status, akun: status,
+    return { id: "akun-" + u.id, nama: alamatSamar, outlet: "—", jabatan: "—", jenis: "Akun pengelola", status, akun: status, peran: namaPeran(u.peran),
       sel: [<Nama key="nama" nama={alamatSamar} jenis="Akun pengelola" />, <Status key="status" nilai={status} />,
         "—", "—", "—", namaPeran(u.peran), <Status key="akun" nilai={status} />, "—", waktuAkun(akunUndangan.get(u.id)?.terakhir_masuk)],
       aksi: <AksiBaris nama={alamatSamar} jumlahMaks={3} judulMenu="Aksi akun" tindakan={[
@@ -103,11 +104,12 @@ export default function DataKaryawan() {
     Jenis: ["Karyawan", ...(peran === "manager" ? [] : ["Pengajuan"]), ...(peran === "owner" ? ["Akun pengelola"] : [])],
     Outlet: (daftar?.outlet ?? []).map(namaOutlet), Jabatan: daftarJabatan,
     Status: ["Aktif","Nonaktif","Menunggu persetujuan"], Akun: ["Aktif","Undangan siap","Perlu dicek HRD","Nonaktif"],
+    Peran: [namaPeran("crew"), ...Object.values(labelPeran)],
   };
   const kata = cari.trim().toLowerCase();
   const alamatPencarian = new Map((peran === "owner" ? daftar?.pengelola ?? [] : []).map((u) => ["akun-" + u.id, u.alamat]));
   const tersaring = [...pengajuan,...karyawan,...pengelola].filter((k) => [k.nama,k.id,alamatPencarian.get(k.id)].some((v) => v?.toLowerCase().includes(kata)) &&
-    ([[ "Outlet", k.outlet ],[ "Jabatan", k.jabatan ],[ "Status", k.status ],[ "Akun", k.akun ],[ "Jenis", k.jenis ]] as const)
+    ([[ "Outlet", k.outlet ],[ "Jabatan", k.jabatan ],[ "Status", k.status ],[ "Akun", k.akun ],[ "Jenis", k.jenis ],[ "Peran", k.peran ]] as const)
       .every(([f,v]) => !filter[f]?.length || filter[f]?.includes(v)));
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     {pilih?.jenis === "karyawan" ? <DetailKaryawan key={pilih.id} id={pilih.id} lokasi={daftar?.outlet ?? []}
