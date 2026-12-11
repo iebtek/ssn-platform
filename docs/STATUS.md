@@ -51,3 +51,5 @@ v1.2 Finance → migrasi HRD dari Apps Script (M0/M1 → M2 → M4 → M5 live b
 
 ## Keputusan pokok
 Peran final Owner, Manager, HRD, Logistik, Inventory (26 Nov). Dasar stack `docs/kajian-stack.md` bagian 0 dan 10.12. Aturan kerja PM di `CLAUDE.md`.
+
+**Repo public (Owner 12 Des, 1 A, 2 A):** P49, P51, P68 ditahan. Urutan: P69, P50, P47 selesai dan digabung → semua agent berhenti → cadangan mirror → `git filter-repo` 81 gambar → force-push → Pull Requests dimatikan → konfirmasi Owner → public → runner GitHub (P67), 1 laptop cadangan. P47 boleh digabung PM setelah peninjau kedua, `main` hijau, temuan penting beres (Owner 2 A).
