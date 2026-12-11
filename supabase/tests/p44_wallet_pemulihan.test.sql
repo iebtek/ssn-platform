@@ -155,6 +155,22 @@ select lives_ok($$select hrd_m2_transfer(jsonb_build_object('id',md5('p44-kp')::
 reset role;
 select is((select nomor from fin.wallet_bayar where kompensasi=md5('p44-kp')::uuid and batal_pada is null),
   'PJ-UJI-P44.2','Pembayaran ulang memakai nomor Wallet unik dan tetap punya riwayat');
+insert into hrd.pengajuan(id,nomor,jenis,rincian,pengaju,outlet_id,tanggal,kelompok,alasan,status)
+values(md5('p44-kp-lama')::uuid,'PJ-LAMA-P44','kompensasi','tidak_hadir','p44-spv','01',current_date,
+  gen_random_uuid(),'Transfer lama','Ditransfer');
+insert into hrd.pengajuan_kompensasi(id,absen,penerima,nominal,ditransfer,biaya_admin)
+values(md5('p44-kp-lama')::uuid,'p44-staff','p44-spv',40000,now()-interval '1 year',1500);
+-- Pembayaran baru tetap bisa diklaim. Transfer lama tak menghasilkan klaim kedua.
+set local role service_role;
+update uji_p44 set hasil=fin_wallet_p44_ambil('{}')-'token' where nama='klaim';
+select is(hasil->'bayar'->>'catatan','Kompensasi HRD · PJ-UJI-P44.2','Pekerja hanya mengambil Kompensasi yang punya antrean')
+from uji_p44 where nama='klaim';
+select pg_temp.selesai_p44('{"hasil":"tercatat","id_wallet":"p44-kp-baru"}');
+select is(fin_wallet_p44_ambil('{}'),null,'Transfer lama dan adminnya tidak pernah diklaim');
+reset role;
+select is((select count(*) from fin.wallet_catatan c join fin.wallet_bayar b on b.id=c.bayar
+  where b.kompensasi=md5('p44-kp-lama')::uuid and c.status='manual'),2::bigint,'Transfer lama dan adminnya ditandai manual');
+
 insert into fin.wallet_tes_staging(pembayaran_tes) select id from uji_p44 where nama='baru';
 set local role service_role;
 select is(fin_wallet_p44_ambil('{}'),null,'Mode tes Staging memblokir kiriman pada akun Kompensasi');
