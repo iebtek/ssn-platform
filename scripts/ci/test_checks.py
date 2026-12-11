@@ -174,3 +174,16 @@ class BranchChecksTest(unittest.TestCase):
             "checks.Path.glob", return_value=[Path(nama) for nama in BERSAMA],
         ):
             self.assertEqual(select("refs/heads/codex/p46"), (True, True, True, False, []))
+
+    def test_main_dengan_push_before_tetap_penuh(self):
+        sebelum = "a" * 40
+        paths = [
+            "apps/web/app/outlet/absen/page.tsx",
+            "supabase/migrations/20261211004600_hrd_absensi.sql",
+            "tests/p46-absen.spec.ts",
+            "docs/QA.md",
+        ]
+        with patch("checks.subprocess.run") as git, patch("checks.diff", return_value=paths) as diff:
+            git.return_value.returncode = 0
+            self.assertEqual(select("refs/heads/main", before=sebelum), (True, True, True, True, []))
+            diff.assert_called_once_with(sebelum + "..HEAD")
