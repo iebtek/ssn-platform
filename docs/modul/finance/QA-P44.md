@@ -23,6 +23,13 @@
 - Playwright **71 skenario lulus** di Chromium 360, Chromium 1280, dan WebKit 360. Empat varian tes pekerja P40 dilewati sesuai cakupan tes yang hanya memakai Chromium 360. Satu uji filter WebKit sempat gagal membuka pilihan setelah menu aksi ditutup. Setelah tes menunggu menu tertutup dan fokus kembali, kasus itu serta regresi aksi P28 lulus ulang di ketiga profil.
 - Tangkapan Laporan Pembayaran dan Kompensasi diperbarui pada 360 dan 1280 px.
 
+## Uji gabungan P45
+
+- Galat CI impor `walletTiruan` bisa diulang lokal saat Playwright memuat tes `node:test` P44 bersama spec P40. Setelah tiga cek adaptor dipindah ke spec Playwright, `--list` dengan profil CI mendaftarkan 1.022 skenario Chromium dan 503 skenario WebKit tanpa galat. Tiga cek adaptor tetap terdaftar.
+- Reset dan seluruh SQL lulus, **2.569 asersi** dalam 69 berkas. Uji bersamaan juga lulus untuk stok Faktur dan klaim Wallet tiruan. Typecheck, lint, unit, dan build statis Webpack lulus.
+- **74 skenario browser** lulus di tiga profil, ditambah **15 skenario adaptor Wallet tiruan** di Chromium 360. Empat skenario Chromium 360 sempat melampaui batas waktu pada putaran gabungan dan lulus saat diulang tanpa mengubah tes. Empat varian tes P40 dilewati sesuai pembatasan profil yang sudah ada.
+- Verifikasi pengajuan mempertahankan pola P45: baris dengan satu aksi tetap memakai menu saat tabel masih memuat baris dengan tiga aksi. Setelah maksimum turun ke dua atau kurang, ikon langsung kembali tampil. Laporan untuk Purchasing dan tabel Kompensasi dengan satu atau dua aksi juga memakai ikon langsung.
+
 ## Uji Owner di Staging setelah P44 siap
 
 Sesi ini memerlukan izin Owner karena mengaktifkan Wallet asli di Staging. Gunakan fixture sintetis dan akun tes Kasir. PM menjalankan workflow resmi [Wallet ssn-staging](../../../.github/workflows/wallet-staging.yml) pada main sesuai [prosedur P14c-3](DEV-P14c-3.md).
