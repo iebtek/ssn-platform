@@ -2,13 +2,13 @@
 
 > Berkas ini hanya **kondisi sekarang** (maks ±60 baris). Riwayat lengkap s.d. 9 Des ada di [arsip](status-arsip/STATUS-sd-2026-12-09.md). Aturan menulis: entri baru ganti yang lama di bagian yang sama; yang sudah selesai pindah ke arsip bulan berjalan (`status-arsip/2026-12.md`), bukan ditumpuk di atas.
 
-Terakhir diperbarui: 10 Des 2026 (orchestrator-hrd).
+Terakhir diperbarui: 10 Des 2026 (orchestrator#1).
 
 ## Sedang berjalan
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
-| C#1 | P44 Wallet: push `ab4a28b2`, CI antre. Peninjau kedua (Sonnet 5.5): 0 penghalang, 1 sedang + 7 kecil; PM cek ke kode, C#1 memperbaiki (11 Des 08.15). | `codex/p44` | orchestrator-hrd |
-| C#2 | P45: CI #48680843851 hijau; merapikan 3 temuan peninjau kedua (dicek PM), lalu CI ulang dan minta OK gabung Owner. | `codex/p45` | orchestrator-hrd |
+| C#1 | P44 Wallet: push `ab4a28b2`, CI antre. Peninjau kedua (Sonnet 5.5): 0 penghalang, 1 sedang + 7 kecil; PM cek ke kode, C#1 memperbaiki (11 Des 08.15). | `codex/p44` | orchestrator#1 |
+| C#2 | P45: CI #48680843851 hijau; merapikan 3 temuan peninjau kedua (dicek PM), lalu CI ulang dan minta OK gabung Owner. | `codex/p45` | orchestrator#1 |
 | C#3 | Siaga. P62 (alat pantau effort high) digabung `3dde78be` setelah CI hijau. | — | — |
 
 P36, P37, P38, P39 sudah di `main`. Staging pulih setelah P41: **P37, P38, P42 menunggu uji Owner di Staging** (P38 CheckPoint kini memakai titik GPS asli P43, radius 100 m). Review mockup M4/M5 sampai ronde 16 (keputusan 76–115; v15 **disetujui Owner** dan sudah di `main`); penugasan P44/P45 dikonfirmasi Owner, lihat tabel; BUG-18 batas banding tgl 2 menunggu "selesai tes" P37. Review berjalan (`docs/modul/hrd/referensi-review-m4/keputusan-review-m4.md`); Seluruh 11 paket M4–M6 menunggu aba-aba Owner tersendiri; jangan otomatis dijalankan setelah P44/P45.
@@ -19,7 +19,7 @@ Mockup Wallet, M0–M3 dan M4–M6 lokal untuk review visual Owner. 10 Des: bagi
 
 ## Menunggu Owner
 - **P21k, P22, P22b** OK Owner 9 Des. Wajib sebelum Prod (P21k): cek baca-saja pengelola/Owner tak tertaut tidak ikut tertutup loginnya.
-- **P24** Sumber Dokumen (orchestrator-broadcast): digabung ke `main` (`96f132cc`, OK Owner 9 Des). CI main `48173685618` hijau, Migrasi ssn-staging `48173685550` hijau. **Menunggu uji Owner di Staging.** Akun robot Google (proyek Google Cloud `ssn-platform`, kunci di Secrets ssn-staging) terbukti: Uji link folder Drive nyata berhasil 9 Des. Staging masih `DOKUMEN_MODE=contoh` (Sinkron memakai data contoh). Sinkron Drive nyata dan Template SPK terbukti jalan di Staging (9 Des). SPK asli Owner (10 kolom isian) menunggu dipasang di Sumber Template SPK. Belum terbukti: jadwal sinkron di Staging, printer, iPhone. Owner perlu dokumen template SPK di Drive; kolom baru SPK jangan dipakai di dokumen asli sebelum P24 naik Prod. Catatan rilis: bersihkan riwayat cron (±1.440 baris/hari), folder lama kini dibaca sampai 4 tingkat subfolder, pengecualian NIK penuh di salinan SPK (Owner/HRD/Manager, tercatat).
+- **P24** Sumber Dokumen (orchestrator#2): digabung ke `main` (`96f132cc`, OK Owner 9 Des). CI main `48173685618` hijau, Migrasi ssn-staging `48173685550` hijau. **Menunggu uji Owner di Staging.** Akun robot Google (proyek Google Cloud `ssn-platform`, kunci di Secrets ssn-staging) terbukti: Uji link folder Drive nyata berhasil 9 Des. Staging masih `DOKUMEN_MODE=contoh` (Sinkron memakai data contoh). Sinkron Drive nyata dan Template SPK terbukti jalan di Staging (9 Des). SPK asli Owner (10 kolom isian) menunggu dipasang di Sumber Template SPK. Belum terbukti: jadwal sinkron di Staging, printer, iPhone. Owner perlu dokumen template SPK di Drive; kolom baru SPK jangan dipakai di dokumen asli sebelum P24 naik Prod. Catatan rilis: bersihkan riwayat cron (±1.440 baris/hari), folder lama kini dibaca sampai 4 tingkat subfolder, pengecualian NIK penuh di salinan SPK (Owner/HRD/Manager, tercatat).
 - Uji fisik printer XP-420B + bagikan PDF di HP asli.
 
 ## Ditahan / ditunda

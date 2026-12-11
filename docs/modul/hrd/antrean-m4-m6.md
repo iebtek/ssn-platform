@@ -1,6 +1,6 @@
 # Antrean paket HRD M4–M6
 
-> Disusun orchestrator-hrd, 11 Des 2026. Owner memilih **1 A**: 15 paket, urut seperti di bawah.
+> Disusun orchestrator#1, 11 Des 2026. Owner memilih **1 A**: 15 paket, urut seperti di bawah.
 > Ini **antrean kerja, bukan brief dan bukan izin mulai**. Setiap paket baru dibuat brief dan dijalankan setelah Owner memberi aba-aba (lihat memori "HRD M4+ tunggu Owner").
 
 **Tujuan:** Owner tahu seberapa banyak pekerjaan di balik mockup M4–M6 yang sudah final, dan urutan yang aman, supaya antrean agent bisa direncanakan.
