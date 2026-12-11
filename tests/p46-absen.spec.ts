@@ -267,6 +267,7 @@ test("P46 · daftar teman, foto wakil, GPS gagal dan pulang cepat Izin", async (
     await bukti(page, info, "teman2");
     await kirim.click();
     await expect(page.getByRole("heading", { name: /^Tercatat / })).toBeVisible();
+    await expect(page.getByText("Teman Uji 02", { exact: true })).toBeVisible();
     expect(sql(`select count(*) from hrd.absen_kejadian where pelaku_id='${uji.crew}' and subjek_id='${uji.crew}-2' and jenis='pulang'
       and perlu_dicek and lokasi='gps_gagal' and sebab_cepat='Izin'`)).toBe("1");
   } finally { await context.close(); }
@@ -400,6 +401,7 @@ test("P46 · penolakan unggah satu foto tidak menahan kiriman berikutnya", async
     });
     await context.setOffline(false);
     await expect(page.getByRole("heading", { name: /^Tercatat / })).toBeVisible();
+    await expect(page.getByText("Teman Uji 01", { exact: true })).toBeVisible();
     expect(unggahan).toBe(2);
     await page.getByRole("link", { name: "Kembali ke Absen" }).click();
     await expect(page.getByText("Absen masuk gagal. Selfie belum bisa diunggah.")).toBeVisible();

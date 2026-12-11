@@ -116,6 +116,7 @@ export function AbsenTercatat({ data, kembali }: { data: HasilAbsen; kembali: ()
         </div>
       </div>
       <RincianAbsen baris={[
+        ...(data.nama_subjek ? [["Untuk", data.nama_subjek]] as [string, string][] : []),
         ...(data.masuk ? [["Masuk", jamTampil(data.masuk)], ["Pulang", jamTampil(data.waktu)]] as [string, string][] : []),
         ["Lokasi", labelLokasi[data.lokasi]], ...(data.offline ? [["Sumber waktu", "Offline"]] as [string, string][] : []),
       ]} />

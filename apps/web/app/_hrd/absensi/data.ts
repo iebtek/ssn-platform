@@ -20,6 +20,7 @@ export type HariAbsen = {
 };
 export type HasilAbsen = {
   id: string; jenis: JenisAbsen; subjek_id: string; tanggal: string; waktu: string;
+  nama_subjek?: string | null;
   diterima_pada: string; offline: boolean; lokasi: StatusLokasi; masuk: string | null;
 };
 export type KirimanAbsen = {

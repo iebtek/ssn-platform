@@ -23,3 +23,7 @@
 ## Sisa untuk PM
 
 - P47 menghitung jam/status dari kejadian mentah. P48 membuat pemeriksaan HRD. P49 dan P51 menambah Jadwal dan Freelance. P54 menangani retensi foto, termasuk menetapkan kebijakan untuk unggahan yang belum tertaut ke kejadian. P60 mengganti pintasan Beranda saat peralihan.
+
+## Perlu keputusan Owner
+
+Mockup v15 `pulang2` menampilkan satu konfirmasi tanpa nama. Konfirmasi sekarang tetap satu panel dan menampilkan nama hanya untuk absen wakil, termasuk setelah sinkron otomatis. Mohon Owner menilai apakah baris **Untuk** dipertahankan pada absen wakil.
