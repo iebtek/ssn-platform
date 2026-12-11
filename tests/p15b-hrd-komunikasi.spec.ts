@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { portJalur } from "../scripts/lokal/port.mjs";
+import { lihatKaryawanDariMenu } from "./p59-aksi-karyawan";
 import { bandingP22 } from "./p22-banding";
 import { sesiUji, storageUji } from "./local-auth.mjs";
 
@@ -237,8 +238,10 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     }
     await hrd.getByRole("button", { name: "Sinkron sekarang" }).click();
     const hasilSinkron = hrd.getByRole("dialog", { name: "Hasil sinkron" });
+    const tutupSinkron = hasilSinkron.getByRole("button", { name: "Tutup" });
+    await expect(tutupSinkron).toBeEnabled({ timeout: 30_000 });
     await expect(hasilSinkron.getByText(/dokumen tersinkron/)).toBeVisible();
-    await hasilSinkron.getByRole("button", { name: "Tutup" }).click();
+    await tutupSinkron.click();
     await hrd.goto(dokumen);
     if (process.env.P15B_EDGE) {
       await hrd.getByRole("searchbox", { name: "Cari judul" }).fill("Template SPK");
@@ -404,7 +407,7 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     await hrd.reload();
     await expect(lipat).toHaveAttribute("aria-expanded", "true");
     await hrd.getByRole("textbox", { name: "Cari nama atau ID" }).fill(baru.nama);
-    await hrd.getByRole("button", { name: "Lihat detail " + baru.nama, exact: true }).click();
+    await lihatKaryawanDariMenu(hrd, baru.nama);
     await expect(hrd.getByRole("heading", { name: "Dikerjakan karyawan" })).toBeVisible();
     for (const langkah of ["Terima seragam", "Meeting onboarding", "Masuk grup WA"]) {
       await hrd.getByRole("button", { name: "Centang " + langkah, exact: true }).click();
@@ -438,7 +441,7 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     await bandingP22(karyawan, info, "b-selesai");
     await hrd.reload();
     await hrd.getByRole("textbox", { name: "Cari nama atau ID" }).fill(baru.nama);
-    await hrd.getByRole("button", { name: "Lihat detail " + baru.nama, exact: true }).click();
+    await lihatKaryawanDariMenu(hrd, baru.nama);
     await expect(hrd.getByRole("heading", { name: /Onboarding selesai.*7 dari 7 langkah/i })).toBeVisible();
     await hrd.getByRole("button", { name: "Lihat langkah" }).click();
     await hrd.getByRole("button", { name: "Batalkan centang Terima seragam", exact: true }).click();

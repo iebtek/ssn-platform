@@ -23,3 +23,12 @@
 ## Belum diuji
 
 Login Google sungguhan, Staging, dan perangkat HP asli. Playwright memakai sesi lokal. Perubahan akses sebelum migrasi tidak memiliki riwayat P59.
+
+## Perbaikan setelah CI 48738263723
+
+- P14a mencari undangan baru lewat kotak cari sebelum memastikan Purchasing tampil dengan alamat tersamar.
+- P15b dan P21b membuka detail akun dari menu ⋯. P21b juga memeriksa konfirmasi saat membuang perubahan peran.
+- P15a menyiapkan satu karyawan keluar fiktif dan memilih Bukan pengganti saat menyetujui pendaftar. Kasus ini bisa diuji walaupun daftar pengganti berisi data dari tes lain. Data sementara dibersihkan di akhir tes.
+- P15a menunggu respons pengiriman formulir setelah unggahan foto. P15b menunggu semua kategori selesai disinkronkan sebelum memeriksa pesan sukses.
+- Uji lokal jalur 3 mencakup 51 skenario di Chromium 360, Chromium 1280, dan WebKit 360. Setelah perbaikan waktu tunggu unggahan dan sinkron, kedua alur lulus ulang di ketiga profil. Typecheck, lint, tes unit, dan build lulus.
+- Alur dokumen P15b juga lulus di Chromium 1280 dengan layanan Edge lokal dalam mode contoh sesuai CI.
