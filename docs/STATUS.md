@@ -8,7 +8,7 @@ Terakhir diperbarui: 10 Des 2026 (orchestrator#1).
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
 | C#1 | Siaga. P44 digabung `3d51f876`, sudah di Staging. Owner uji tampilan dulu; uji Wallet asli ditunda (Owner 11 Des 1 B, dicatat di backlog). | — | — |
-| C#2 | Siaga. P45 digabung `0027b16f` (OK Owner 1 A), menunggu uji Owner di Staging. | — | — |
+| C#2 | P64 pemantau gabungan (tugas teknis, OK Owner 1 A) berjalan di sesi baru `01a263cb…` (P63 terbukti). | `codex/p64` | orchestrator#1 |
 | C#3 | Siaga. P63 digabung `95e303bc`, alat pantau sudah terpasang. Pembuatan sesi dengan model nyata terbukti saat brief berikutnya. | — | — |
 
 P36, P37, P38, P39 sudah di `main`. Staging pulih setelah P41: **P37, P38, P42 menunggu uji Owner di Staging** (P38 CheckPoint kini memakai titik GPS asli P43, radius 100 m). Review mockup M4/M5 sampai ronde 16 (keputusan 76–115; v15 **disetujui Owner** dan sudah di `main`); penugasan P44/P45 dikonfirmasi Owner, lihat tabel; BUG-18 batas banding tgl 2 menunggu "selesai tes" P37. Review berjalan (`docs/modul/hrd/referensi-review-m4/keputusan-review-m4.md`); Seluruh 11 paket M4–M6 menunggu aba-aba Owner tersendiri; jangan otomatis dijalankan setelah P44/P45.
