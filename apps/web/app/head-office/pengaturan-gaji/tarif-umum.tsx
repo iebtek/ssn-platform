@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { formatNumber } from "@ssn/domain";
 import type { TarifCK, TarifOutlet, TarifUmumGaji } from "../../../../../packages/domain/src/hrd/tarif-gaji";
+import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { bacaNominalGaji, type DataGaji, type SimpanTarif } from "./data";
 import { NominalGaji } from "./isian";
 import { TabelPengaturan, type PropertiPengaturan } from "./tabel-pengaturan";
@@ -15,15 +16,16 @@ const komponen: {
   { outlet: "transport_harian", ck: "transport_harian", nama: "Transport per hari", keterangan: "Per hari hadir" },
   { outlet: "uang_makan_harian", nama: "Uang makan per hari", keterangan: "Per hari hadir" },
   { outlet: "lembur_harian", ck: "lembur_jam", nama: "Lembur", satuanOutlet: "/hari", satuanCK: "/jam",
-    keterangan: "Per hari (nominal tetap) atau per jam (dihitung per menit). CK juga mendapat tarif harian untuk lembur yang disetujui." },
+    keterangan: "Per hari (nominal tetap). CK per menit, ditambah tarif harian jika lembur disetujui." },
   { outlet: "tunjangan_spv", nama: "Tunjangan jabatan SPV", keterangan: "Per bulan, dapat diganti per karyawan" },
   { outlet: "tunjangan_wakil_spv", nama: "Tunjangan jabatan Wakil SPV", keterangan: "Per bulan, dapat diganti per karyawan" },
   { outlet: "denda_atribut", nama: "Denda atribut", keterangan: "Per pelanggaran dari Periksa foto" },
 ];
 
 export function TarifUmum({ data, ...properti }: PropertiPengaturan & { data: DataGaji }) {
-  const [isian, aturIsian] = useState<Record<string, string>>({});
-  const umum = data.umum;
+  const [draf, aturDraf] = useState<{ awal: DataGaji["umum"]; nilai: Record<string, string> }>();
+  const umum = draf ? draf.awal : data.umum;
+  const isian = draf?.nilai ?? {};
 
   function nominal<K extends keyof TarifUmumGaji>(grup: K, kolom: keyof TarifUmumGaji[K]) {
     const awal = umum?.[grup][kolom];
@@ -33,18 +35,18 @@ export function TarifUmum({ data, ...properti }: PropertiPengaturan & { data: Da
   function input<K extends keyof TarifUmumGaji>(grup: K, kolom: keyof TarifUmumGaji[K], nama: string, sibuk: boolean, satuan?: string) {
     const kunci = grup + "." + String(kolom);
     const awal = nominal(grup, kolom);
-    return <NominalGaji label={nama + (grup === "ck" ? " CK" : " Team Outlet")} nilai={isian[kunci] ?? awal}
+    return <NominalGaji key={kunci} label={nama + (grup === "ck" ? " CK" : " Team Outlet")} nilai={isian[kunci] ?? awal}
       bacaSaja={!properti.bolehUbah} sibuk={sibuk} satuan={satuan} ubah={(teks) => {
         setIsian(kunci, teks, awal);
       }} />;
   }
 
   function setIsian(kunci: string, teks: string, awal: string) {
-    aturIsian((lama) => {
-      const lanjut = { ...lama };
-      if (teks === awal) delete lanjut[kunci];
-      else lanjut[kunci] = teks;
-      return lanjut;
+    aturDraf((lama) => {
+      const nilai = { ...lama?.nilai };
+      if (teks === awal) delete nilai[kunci];
+      else nilai[kunci] = teks;
+      return Object.keys(nilai).length ? { awal: umum, nilai } : undefined;
     });
   }
 
@@ -62,15 +64,15 @@ export function TarifUmum({ data, ...properti }: PropertiPengaturan & { data: Da
     return { tab: "umum", periode: data.periode, revisi: umum?.revisi ?? null, outlet, ck };
   }
 
-  return <TabelPengaturan {...properti} berubah={Object.keys(isian).length > 0} buang={() => aturIsian({})}
+  return <TabelPengaturan {...properti} berubah={!!draf} buang={() => aturDraf(undefined)}
     siapkanSimpan={siapkanSimpan} ringkasan="Dipakai mulai periode berjalan" tabel={(sibuk) => ({
       judul: "Tarif umum", kolom: ["Komponen", "Team Outlet", "CK", "Keterangan"], kolomAngka: ["Team Outlet", "CK"],
       toolbar: null, page: 1, setPage: () => {},
       rows: komponen.map((r) => ({ id: r.outlet, sel: [
-        r.nama,
+        <TeksSel key="komponen" className="max-w-none">{r.nama}</TeksSel>,
         input("outlet", r.outlet, r.nama, sibuk, r.satuanOutlet),
-        r.ck ? input("ck", r.ck, r.nama, sibuk, r.satuanCK) : <span className="text-muted-foreground">Tidak berlaku</span>,
-        <span>{r.keterangan}</span>,
+        r.ck ? input("ck", r.ck, r.nama, sibuk, r.satuanCK) : <span key="ck" className="text-muted-foreground">Tidak berlaku</span>,
+        <span key="keterangan">{r.keterangan}</span>,
       ] })),
     })} />;
 }

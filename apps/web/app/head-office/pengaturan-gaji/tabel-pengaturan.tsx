@@ -43,13 +43,14 @@ export function TabelPengaturan({
 
   return <>
     {pesan && <PesanInduk gagal={pesan.gagal}>{pesan.teks}</PesanInduk>}
-    <Tabs value={tab} onValueChange={(nilai) => {
+    <Tabs value={tab} activationMode="manual" onValueChange={(nilai) => {
       if (nilai !== tab && !blokir) konfirmasi.batal(berubah, () => pilihTab(nilai as TabGaji));
-    }} className={"min-h-0 min-w-0 flex-1 " + (tab === "umum" ? "[&_[role=toolbar]]:hidden" : "")}>
+    }} className={"min-h-0 min-w-0 flex-1 " + (tab === "umum" ? "[&_[role=toolbar]]:hidden" : "[&_[data-slot=table-container]]:max-h-[47dvh]!")}>
       <TabelCK {...tabel(blokir)} menyegarkan={menyegarkan} tab={{ aktif: tab, navigasi:
         <div className="border-b">
           <TabsList variant="line" aria-label="Pengaturan gaji">
-            <TabsTrigger value="umum">Tarif umum</TabsTrigger>
+            <TabsTrigger value="umum" disabled={blokir}>Tarif umum</TabsTrigger>
+            <TabsTrigger value="karyawan" disabled={blokir}>Per karyawan</TabsTrigger>
           </TabsList>
         </div>,
       }} />

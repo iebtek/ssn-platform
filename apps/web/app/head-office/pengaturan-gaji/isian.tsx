@@ -9,7 +9,7 @@ export function NominalGaji({ label, nilai, umum, satuan, bacaSaja, sibuk, ubah 
   const asal = umum === undefined ? "—" : formatRupiah(umum) + " umum";
   if (bacaSaja) return <span className="tabular-nums">{nilai ? "Rp" + nilai : asal}{nilai && satuan}</span>;
   return <div className="inline-flex items-center gap-1">
-    <InputAngka aria-label={label} className={latarIsian + " w-32 text-right tabular-nums"}
+    <InputAngka aria-label={label} className={latarIsian + " w-32 px-2 text-right tabular-nums"}
       uang desimal={3} disabled={sibuk} value={nilai ? "Rp" + nilai : ""}
       ubah={ubah} placeholder={asal} />
     {satuan && <span className="text-sm text-muted-foreground">{satuan}</span>}
