@@ -1,16 +1,28 @@
 # DEV P44 · Pemulihan kiriman Wallet
 
-## Pekerjaan lokal
+## Implementasi
 
 - `20261211000100_fin_wallet_kategori_outlet.sql` menambah ID kategori di Supplier dan pembayaran. Nama lama tetap disimpan untuk riwayat. Nama lama dipetakan hanya ketika tepat satu ID cocok. Pengaturan kategori supplier dan form Supplier membaca sumber kategori yang sama. Akun transfer memakai kunci Outlet 00–05 dan HO.
 - Pengaturan Wallet memakai saklar akun supplier, dialog Putuskan, dan tiga tab bergaris bawah. Filter kategori hanya tampil di tab supplier. Simpan tab akun tidak menyentuh sambungan atau saklar supplier.
 - `20261211000200_fin_biaya_admin.sql` dan kedua dialog pembayaran menyiapkan biaya admin bulat nonnegatif, bawaan nol. Penyimpanan nominal terpisah dari nilai faktur dan kompensasi.
 - Adaptor DELETE memeriksa referensi per ID melalui `GET /v1/api/records/references`, memakai badan `{"ids":[...]}` untuk `DELETE /v1/api/records`, dan hanya menerima hasil sukses yang cocok. ID yang tidak ditemukan memerlukan peninjauan. Tiruan HTTP dipakai untuk tes. [OpenAPI Wallet 2.1.1](https://rest.budgetbakers.com/wallet/openapi/ui)
 
-## Pertanyaan untuk PM
+- `20261211000300_fin_wallet_antrean.sql` memisahkan status, klaim, jadwal ulang, dan ID transaksi utama serta admin. Pekerja mencocokkan nomor tepat di akun sumber. Catatan lama masih bisa dicocokkan berdasarkan catatan, nominal, dan waktu. Pembanding lama hanya dipakai untuk pengakuan kiriman, sementara penghapusan memerlukan ID tersimpan atau nomor unik yang cocok.
+- `20261211000400_fin_wallet_pemulihan.sql` menambahkan pemulihan per pembayaran, coba lagi massal supplier, pencatatan manual, dan pembatalan oleh Owner atau Manager. Riwayat batal menyimpan pelaku, waktu, dan alasan. Faktur kembali Siap dibayar dan kompensasi kembali Disetujui. Jika respons kirim tiba saat pembayaran sudah dibatalkan, ID yang dikonfirmasi masuk antrean hapus. Bayar ulang kompensasi menambahkan akhiran pada nomor catatan Wallet.
+- `20261211000500_fin_wallet_laporan.sql` menghubungkan laporan, detail Faktur, daftar Kompensasi, dan peringatan pengaturan ke status antrean. Total admin mengabaikan pembayaran yang dibatalkan. Laporan memakai TabelCK dan AksiBaris. Pemilih akun dan kategori memakai pola dialog Bayar. Status baru dicatat di hub design system.
 
-1. Keputusan 93 menyebut **Ganti bukti** juga dapat mengubah biaya admin dan memperbarui Wallet. Enam butir lingkup serta daftar aksi mockup `laporan-menu` dan `komp` tidak menyertakan aksi ini, dan aplikasi sekarang belum punya alurnya. **A (rekomendasi)** ikuti menu mockup untuk P44 dan tangani Ganti bukti dalam brief terpisah. **B** tambahkan aksi Ganti bukti untuk kedua jenis pembayaran dalam P44, termasuk pembaruan catatan admin yang sudah tercatat.
+## Pemulihan dan pemeriksaan Owner
 
-## Pekerjaan berikutnya
+- Hasil POST yang ambigu dicari kembali dengan nomor yang sama dan jeda bertambah sampai 24 jam. Selama belum ada kepastian, pekerja menahan POST berikutnya untuk mencegah transaksi ganda. Setelah Gagal, Finance dapat menelusuri nomor di Wallet sebelum memakai Coba lagi untuk pencocokan ulang atau menandai pencatatan manual yang sudah diverifikasi.
+- Hasil DELETE yang tidak pasti tetap memerlukan pemeriksaan. Owner atau Manager dapat membuka Wallet, memeriksa nomor pembayaran, lalu memakai **Tandai sudah dihapus di Wallet** setelah memastikan catatan sudah hilang.
+- Sebelum uji Owner, PM menyiapkan batas `fin.wallet_tes_staging` pada pembayaran sintetis dan akun Kasir tes. Batas itu berlaku untuk kirim utama, admin, dan hapus. Langkah uji ada di QA.
+- PM memilih menu sesuai mockup P44. Ganti bukti mengikuti P57.
 
-Sambungkan antrean transaksi pembayaran dan biaya admin ke ID masing-masing. Pemulihan, pencocokan, pembatalan dan penghapusan perlu mempertahankan riwayat tiap pembayaran, termasuk saat kompensasi yang sama dibayar ulang. Adaptor DELETE belum menerima klaim dari basis data. Laporan dan seluruh uji penerimaan P44 masih dalam pengerjaan.
+## Regresi
+
+- P14c dan P28 mengikuti menu AksiBaris di Laporan Pembayaran sambil tetap memeriksa peran, bukti, status, dan kirim ulang.
+- P37 mempertahankan cek bukti transfer wajib. P40 menjalankan pekerja P44 pada antrean terisolasi, memeriksa lencana dan sebab galat secara terpisah, lalu membuktikan kirim ulang tidak membuat POST kedua.
+
+## Sisa untuk PM
+
+- Verifikasi integrasi Staging dan respons DELETE Wallet sebenarnya pada akun tes. CI dan pemasangan fungsi ditangani PM.
