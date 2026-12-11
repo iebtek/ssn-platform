@@ -28,7 +28,7 @@ export type VersiTarifKaryawan = TarifKaryawan & { berlaku_mulai: string; revisi
 
 export type TarifGajiPeriode = {
   periode: string;
-  umum: TarifUmumGaji & { berlaku_mulai: string; revisi: number };
+  umum: (TarifUmumGaji & { berlaku_mulai: string; revisi: number }) | null;
   per_karyawan: Record<string, VersiTarifKaryawan>;
 };
 

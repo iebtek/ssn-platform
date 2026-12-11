@@ -501,6 +501,9 @@ isOneToOne: false
 "hrd_baca_pemberitahuan":
 { Args: { "id": string }; Returns: undefined
                            },
+"hrd_baca_tarif_gaji":
+{ Args: { "periode"?: string }; Returns: Json
+                           },
 "hrd_boleh_ajukan_kompensasi":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -637,6 +640,9 @@ isOneToOne: false
 { Args: { "data": Json }; Returns: Json
                            },
 "hrd_simpan_rute":
+{ Args: { "data": Json }; Returns: undefined
+                           },
+"hrd_simpan_tarif_gaji":
 { Args: { "data": Json }; Returns: undefined
                            },
 "hrd_spk_karyawan":
