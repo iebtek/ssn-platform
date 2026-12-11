@@ -7,9 +7,9 @@ Terakhir diperbarui: 11 Des 2026 (orchestrator#1).
 ## Sedang berjalan
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
-| C#1 | Siaga. **P46 Absen** digabung ke `main` (`5347a0b2`, Owner 4 A, CI cabang 48815678798 hijau); CI `main` + migrasi Staging berjalan, lalu **menunggu uji Owner**. P44 menunggu uji tampilan Owner. | — | Siaga |
-| C#2 | **P50 Pengaturan jadwal** di `codex/p50` (diluncurkan 11 Des malam): tab selain Jam kerja dulu; tab Jam kerja dipadukan setelah P46 masuk `main`. Denda telat satu aturan untuk semua Outlet (Owner 2 A). P52 Pengaturan gaji di `main` (`4dfa8c10`), **menunggu uji Owner**. | `codex/p50` | tunggu-tugas |
-| C#3 | **P67 CI cabang ringan + saklar runner GitHub** (teknis, Owner: urgent) di `codex/p67`, diluncurkan 22:55 lewat `siapkan-tugas.sh` (pemakaian pertama, berhasil). P59 digabung ke `main` (`0574ff37`): CI `main` dan migrasi Staging hijau, **menunggu uji Owner**. P67 sudah push, CI cabang antre. | `codex/p67` | tunggu-tugas |
+| C#1 | **P47 Riwayat absen + Banding (+BUG-18)** selesai, push `d78bfdbe`, CI cabang hijau; menunggu peninjau kedua dan OK Owner (mengubah `apps/`). **P46 sudah di `main` tetapi CI `main` dan migrasi Staging merah** (lihat P69). | `codex/p47` | selesai |
+| C#2 | **P50 Pengaturan jadwal** di `codex/p50`, CI cabang merah 2x, percobaan berikut berjalan. Tab Jam kerja dipadukan setelah `main` hijau. | `codex/p50` | tunggu-tugas |
+| C#3 | **P69 perbaiki `main` merah** (nomor migrasi P46 lebih kecil dari P52/P59 + cakupan tes domain 89,24% < 90%), urgent, tugas teknis. P67 digabung (`0170fc4c`). | `codex/p69` | tunggu-tugas |
 
 P36, P37, P38, P39 sudah di `main`. Staging pulih setelah P41: **P37, P38, P42 menunggu uji Owner di Staging** (P38 CheckPoint kini memakai titik GPS asli P43, radius 100 m). Review mockup M4/M5 sampai ronde 16 (keputusan 76–115; v15 **disetujui Owner** dan sudah di `main`); penugasan P44/P45 dikonfirmasi Owner, lihat tabel; BUG-18 batas banding tgl 2 menunggu "selesai tes" P37. Review berjalan (`docs/modul/hrd/referensi-review-m4/keputusan-review-m4.md`); Seluruh 11 paket M4–M6 menunggu aba-aba Owner tersendiri; jangan otomatis dijalankan setelah P44/P45.
 Antrean M4–M6: **15 paket urut** di [antrean-m4-m6.md](modul/hrd/antrean-m4-m6.md) (Owner 1 A, 11 Des). Belum brief; mulai hanya setelah aba-aba Owner.
