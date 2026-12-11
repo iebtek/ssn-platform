@@ -12,6 +12,8 @@ import type { PengaturanJadwal } from "./data";
 const TAB = [
   ["denda", "Denda telat"],
   ["kebutuhan", "Kebutuhan orang"],
+  ["omzet", "Omzet Majoo"],
+  ["butuh", "Butuh per hari"],
 ] as const;
 export type TabJadwal = typeof TAB[number][0];
 

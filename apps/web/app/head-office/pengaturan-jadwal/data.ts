@@ -22,6 +22,7 @@ export type PengaturanJadwal = {
   hari_ini: string;
   boleh_ubah: boolean;
   outlet: Outlet[];
+  bulan_omzet: string[];
   denda: Versi<DendaJadwal>;
   kebutuhan: Versi<AturanKebutuhan>;
 };

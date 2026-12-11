@@ -25,7 +25,7 @@ insert into hrd.jadwal_kebutuhan (berlaku_mulai, aturan) values (date '1900-01-0
 create table hrd.jadwal_omzet (
   tanggal date not null,
   outlet_id text not null references hrd.outlet(id) check (outlet_id not in ('00','HO')),
-  omzet numeric(16,2) not null check (omzet between 0 and 9999999999999.99),
+  omzet numeric(16,2) not null check (abs(omzet) <= 9999999999999.99),
   transaksi integer not null check (transaksi > 0),
   diubah_pada timestamptz not null default clock_timestamp(),
   pelaku uuid default auth.uid(),
@@ -107,6 +107,9 @@ begin
     'boleh_ubah',public.peran_saya() in ('owner','hrd'),
     'denda',(select to_jsonb(d)-array['pelaku','dibuat_pada'] from hrd.denda_jadwal_efektif(tgl) d),
     'kebutuhan',(select to_jsonb(k)-array['pelaku','dibuat_pada'] from hrd.kebutuhan_jadwal_efektif(tgl) k),
+    'bulan_omzet',coalesce((select jsonb_agg(bulan order by bulan desc) from (
+      select distinct date_trunc('month',o.tanggal::timestamp)::date as bulan from hrd.jadwal_omzet o
+    ) riwayat),'[]'::jsonb),
     'outlet',coalesce((select jsonb_agg(jsonb_build_object('id',o.id,'nama',o.nama) order by o.id)
       from hrd.outlet o where o.id not in ('00','HO') and o.aktif),'[]'::jsonb)
   );
@@ -260,7 +263,7 @@ begin
         raise exception 'Gunakan tanggal omzet yang sudah lengkap dan tidak berulang.';
       end if;
       tanggal_terpakai := array_append(tanggal_terpakai,tanggal_baris);
-      omzet_baris := hrd.jadwal_angka(baris->'omzet',0,9999999999999.99,2);
+      omzet_baris := hrd.jadwal_angka(baris->'omzet',-9999999999999.99,9999999999999.99,2);
       transaksi_baris := hrd.jadwal_angka(baris->'transaksi',1,2147483647);
       total_omzet := total_omzet + omzet_baris;
       total_transaksi := total_transaksi + transaksi_baris;
@@ -270,7 +273,7 @@ begin
         diubah_pada=excluded.diubah_pada,pelaku=excluded.pelaku
       where (o.omzet,o.transaksi) is distinct from (excluded.omzet,excluded.transaksi);
     end loop;
-    if total_omzet <> hrd.jadwal_angka(berkas->'omzet',0,9999999999999999.99,2)
+    if total_omzet <> hrd.jadwal_angka(berkas->'omzet',-9999999999999999.99,9999999999999999.99,2)
       or total_transaksi <> hrd.jadwal_angka(berkas->'transaksi',1,9007199254740991) then
       raise exception 'Total impor tidak cocok dengan rincian harian.';
     end if;
