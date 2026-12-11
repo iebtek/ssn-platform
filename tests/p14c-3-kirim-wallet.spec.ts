@@ -126,14 +126,12 @@ test("P14c-3 · respons Edge hanya berisi hasil ringkas dan akses pemicu diverif
     const url = new URL(String(input));
     expect(url.hostname).toBe("db-uji.invalid");
     switch (url.pathname) {
-      case "/rest/v1/rpc/fin_wallet_ambil":
-        expect(JSON.parse(String(init?.body))).toEqual({ data: { versi_catatan: 2 } });
-        return Response.json(klaimBaca++ === 0 ? klaim : null);
-      case "/rest/v1/rpc/hrd_m2_wallet_ambil":
-        return Response.json(null);
+      case "/rest/v1/rpc/fin_wallet_p44_ambil":
+        expect(JSON.parse(String(init?.body))).toEqual({ data: {} });
+        return Response.json(klaimBaca++ === 0 ? { ...klaim, p44: true } : null);
       case "/rest/v1/rpc/fin_wallet_kuota":
         return Response.json(true);
-      case "/rest/v1/rpc/fin_wallet_selesai":
+      case "/rest/v1/rpc/fin_wallet_p44_selesai":
         selesai = JSON.parse(String(init?.body));
         return new Response(null, { status: 204 });
       default:

@@ -36,6 +36,12 @@
 - P14c dan P28 mengikuti menu AksiBaris di Laporan Pembayaran sambil tetap memeriksa peran, bukti, status, dan kirim ulang.
 - P37 mempertahankan cek bukti transfer wajib. P40 menjalankan pekerja P44 pada antrean terisolasi, memeriksa lencana dan sebab galat secara terpisah, lalu membuktikan kirim ulang tidak membuat POST kedua.
 
+## Integrasi P45 dan penemuan tes CI
+
+- Merge P45 memakai `TabelCK` dan `AksiBaris` yang sama. Setiap tabel menghitung satu nilai `jumlahMaks` dari aksi nyata semua baris yang dimuat sebelum filter dan pagination. P37 menguji baris satu aksi dalam tabel yang masih punya tiga aksi, lalu ikon langsung sesudah tidak ada baris dengan lebih dari dua aksi.
+- Run CI `48687016486` berhenti sebelum menjalankan skenario karena penemuan tes Playwright juga mengambil `tests/p44-wallet-hapus.test.mjs` milik `node:test`. Di Node 26, memilih file itu bersama `p40-kompensasi-wallet.spec.ts` saja sudah memunculkan kegagalan impor `walletTiruan`. Ekspor ada di berkas checkout. Pemindahan sementara file `node:test` dari cakupan Playwright membuat daftar tes kembali terbaca.
+- Ketiga cek adaptor dipindah ke `p44-wallet-hapus.spec.ts` dan didaftarkan dengan runner Playwright, satu kali di Chromium 360 sebagaimana tes HTTP Wallet yang lain. Asersi tetap sama. Tes kontrak Edge P14c-3 sekarang memeriksa klaim dan penyelesaian RPC P44.
+
 ## Sisa untuk PM
 
 - Verifikasi integrasi Staging dan respons DELETE Wallet sebenarnya pada akun tes. CI dan pemasangan fungsi ditangani PM.

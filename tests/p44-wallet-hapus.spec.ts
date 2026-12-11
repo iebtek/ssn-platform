@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "@playwright/test";
 import { walletTiruan } from "../scripts/finance/wallet-tiruan.mjs";
-import { kerjakanWallet } from "../supabase/functions/wallet-kirim/kirim.ts";
+import { kerjakanWallet } from "../supabase/functions/wallet-kirim/kirim";
+
+test.beforeEach(({}, info) => {
+  test.skip(info.project.name !== "chromium-360", "Tes HTTP Wallet cukup satu profil.");
+});
 
 test("P44 menghapus hanya ID yang diklaim setelah cek referensi", async () => {
   const wallet = await walletTiruan();
@@ -36,7 +40,7 @@ test("P44 mencocokkan nomor tepat setelah respons POST putus, termasuk admin", a
   const wallet = await walletTiruan();
   try {
     const bayar = {
-      akun: "contoh-b", metode: "transfer", kategori: "kategori-bahan", kategori_ambigu: false,
+      akun: "contoh-b", metode: "transfer" as const, kategori: "kategori-bahan", kategori_ambigu: false,
       total: 2500, waktu: "2026-12-11T00:00:00Z", catatan: "Biaya admin · BYR-UJI-1",
       penanda: "Biaya admin · BYR-UJI-1", admin: true, cocokkan: false, boleh_post: true,
     };
