@@ -371,3 +371,38 @@ test("P46 · satu hari tanpa sinyal tetap bisa merekam masuk dan pulang", async 
       where subjek_id='${uji.crew}' and offline and waktu_hp=waktu`)).toBe("masuk,pulang");
   } finally { await context.close(); }
 });
+
+test("P46 · penolakan unggah satu foto tidak menahan kiriman berikutnya", async ({ browser }, info) => {
+  const uji = await fixture(1);
+  const context = await browser.newContext({ ...opsiContext(info), storageState: uji.storageState });
+  try {
+    const page = await context.newPage();
+    await tiruanHP(page);
+    await page.goto(alamat);
+    const masuk = page.getByRole("button", { name: "Absen masuk", exact: true });
+    await expect(masuk).toBeEnabled();
+    await context.setOffline(true);
+    await masuk.click();
+    await selfie(page, info);
+    await page.getByRole("button", { name: "Kirim", exact: true }).click();
+    await expect(page.getByText("Masuk tertunda", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Absenkan teman" }).click();
+    await page.getByRole("button", { name: "Absen masuk Teman Uji 01" }).click();
+    await selfie(page, info);
+    await page.getByLabel("Alasan absenkan teman").fill("Kamera teman rusak");
+    await page.getByRole("button", { name: "Kirim absen" }).click();
+
+    let unggahan = 0;
+    await page.route("**/storage/v1/object/hrd-absensi/**", (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      if (++unggahan !== 1) return route.continue();
+      return route.fulfill({ status: 403, json: { statusCode: "403", message: "Ditolak untuk tes" } });
+    });
+    await context.setOffline(false);
+    await expect(page.getByRole("heading", { name: /^Tercatat / })).toBeVisible();
+    expect(unggahan).toBe(2);
+    await page.getByRole("link", { name: "Kembali ke Absen" }).click();
+    await expect(page.getByText("Absen masuk gagal. Selfie belum bisa diunggah.")).toBeVisible();
+    expect(sql(`select subjek_id from hrd.absen_kejadian where pelaku_id='${uji.crew}'`)).toBe(uji.crew + "-1");
+  } finally { await context.close(); }
+});

@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { antreAbsen, bacaAntreanAbsen, hapusAntreanAbsen } from "./antrean";
-import { GalatAbsen, kirimAbsen, tanggalWibAbsen, type HasilAbsen, type KirimanAbsen } from "./data";
+import { GalatAbsen, GalatLayananAbsen, kirimAbsen, tanggalWibAbsen, type HasilAbsen, type KirimanAbsen } from "./data";
+
+function kunciSubjekHari(item: KirimanAbsen) {
+  return item.subjek_id + ":" + tanggalWibAbsen.format(item.waktuHP);
+}
 
 export function useAntreanAbsen(akun: string, pengumuman: number, selesai: (hasil: HasilAbsen) => void) {
   const [online, setOnline] = useState(true);
@@ -32,9 +36,11 @@ export function useAntreanAbsen(akun: string, pengumuman: number, selesai: (hasi
     try {
       const daftar = await bacaAntreanAbsen(akun);
       setAntrean(daftar);
+      const masukMenunggu = new Set<string>();
       for (const item of daftar) {
         if (!navigator.onLine) break;
-        if (item.ditolak || (item.jenis === "pulang" && pengumuman)) continue;
+        const kunci = kunciSubjekHari(item);
+        if (item.ditolak || (item.jenis === "pulang" && (pengumuman || masukMenunggu.has(kunci)))) continue;
         try {
           const tercatat = await kirimAbsen(akun, { ...item, offline: true });
           await hapusAntreanAbsen(akun, item.id);
@@ -47,6 +53,10 @@ export function useAntreanAbsen(akun: string, pengumuman: number, selesai: (hasi
           }
           if (e instanceof GalatAbsen) {
             await antreAbsen(akun, { ...item, foto: new Blob(), ditolak: e.message });
+            continue;
+          }
+          if (e instanceof GalatLayananAbsen) {
+            if (item.jenis === "masuk") masukMenunggu.add(kunci);
             continue;
           }
           break;
@@ -82,8 +92,7 @@ export function useAntreanAbsen(akun: string, pengumuman: number, selesai: (hasi
       // Salinan untuk kirim ulang memakai jam tombol ditekan, termasuk bila halaman tertutup sebelum ada respons.
       await antreAbsen(akun, { ...kiriman, offline: true });
       const menungguMasuk = kiriman.jenis === "pulang" && antrean.some((item) =>
-        item.jenis === "masuk" && item.subjek_id === kiriman.subjek_id && !item.ditolak &&
-        tanggalWibAbsen.format(item.waktuHP) === tanggalWibAbsen.format(kiriman.waktuHP));
+        item.jenis === "masuk" && !item.ditolak && kunciSubjekHari(item) === kunciSubjekHari(kiriman));
       if (!navigator.onLine || menungguMasuk) return "tertunda";
       try {
         const diterima = await kirimAbsen(akun, kiriman);
