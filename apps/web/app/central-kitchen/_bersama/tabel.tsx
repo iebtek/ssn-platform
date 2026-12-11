@@ -11,6 +11,7 @@ import { JudulKelompok, type KelompokTabel } from "./kelompok-tabel";
 import { BilahPilihanTabel, CentangTabel, type PilihanBanyakTabel } from "./tabel-pilihan";
 import { statusPilihSemua } from "./tabel-status-pilihan";
 import { potongKelompok } from "./paging-kelompok";
+import { siapkanKolomTab } from "./kolom-per-tab";
 
 export { tombolUtamaHP, judulHalaman, formHalaman } from "./kelas-tabel";
 export { Status } from "./status";
@@ -49,12 +50,14 @@ export function TabelCK({
   pilihan?: PilihanBanyakTabel;
   tab?: { aktif: string; navigasi: ReactNode };
 }) {
-  const [kolomPerTab, sembunyikan] = useState<Record<string, string[]>>(() => ({ [tab?.aktif ?? ""]: kolomTersembunyiAwal ?? [] })),
-    [ukuranPerTab, aturUkuran] = useState<Record<string, number>>({});
   const kodeTab = tab?.aktif ?? "";
-  const disembunyikan = kolomPerTab[kodeTab] ?? [];
-  const ukuran = ukuranPerTab[kodeTab] ?? 25;
+  const [kolomPerTab, sembunyikan] = useState(() => siapkanKolomTab(new Map(), kodeTab, kolomTersembunyiAwal));
+  const [ukuranPerTab, aturUkuran] = useState<Record<string, number>>({});
   const [tergulir, setTergulir] = useState(false);
+  const kolomTabAktif = siapkanKolomTab(kolomPerTab, kodeTab, kolomTersembunyiAwal);
+  if (kolomTabAktif !== kolomPerTab) sembunyikan(kolomTabAktif);
+  const disembunyikan = kolomTabAktif.get(kodeTab) ?? [];
+  const ukuran = ukuranPerTab[kodeTab] ?? 25;
   const beku =
     "sticky left-0 z-[1] " +
     (tergulir
@@ -74,7 +77,7 @@ export function TabelCK({
       label="Kolom"
       values={kolom.slice(1)}
       selected={tampil.slice(1)}
-      onChange={(v) => sembunyikan((lama) => ({ ...lama, [kodeTab]: kolom.slice(1).filter((k) => !v.includes(k)) }))}
+      onChange={(v) => sembunyikan((lama) => new Map(lama).set(kodeTab, kolom.slice(1).filter((k) => !v.includes(k))))}
     />
   );
   const isi = <>

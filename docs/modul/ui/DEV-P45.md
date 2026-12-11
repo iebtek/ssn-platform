@@ -27,3 +27,9 @@
 
 - Penjaga keseragaman masih mewajibkan ikon Lihat langsung untuk semua baris Void. Untuk daftar yang memakai aturan P45, tes sekarang memeriksa satu ⋯ per baris saat mode menu aktif dan memastikan **Lihat** tersedia di dalam menu baris Void. Daftar bermode ikon tetap diperiksa seperti sebelumnya.
 - Tes urutan visual dan fokus Acuan Produksi masih menunggu checkbox Menyusut sampai batas 120 detik. Locator sekarang menunjuk Switch Menyusut dan tetap memeriksa urutan Takaran → Menyusut → Hapus.
+
+## Tinjauan kedua
+
+1. P5 menguji ikon **Lihat detail** pada daftar yang dimuat ulang dengan satu dokumen Void. P36 membatasi daftar Manager ke laporan skenarionya. P38 membatasi daftar CheckPoint ke catatan skenarionya. Kedua tes memeriksa ikon langsung setelah semua baris di daftar uji memiliki maksimal dua aksi, dan tetap memeriksa ⋯ pada status yang memiliki tiga aksi.
+2. Menu Stok Opname dan Stok Terbuang kembali memakai atribut `title` **Aksi + nomor dokumen** serta `aria-label` sesuai nama tautan menu. Tautan tetap membuka dokumen yang sama.
+3. `TabelCK` menyimpan kolom yang disembunyikan per tab. Tab yang belum pernah dibuka dimulai dari `kolomTersembunyiAwal` dan tab yang pernah dibuka memakai pilihannya sendiri, termasuk pilihan menampilkan semua kolom.

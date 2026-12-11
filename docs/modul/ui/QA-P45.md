@@ -46,3 +46,10 @@ HP fisik, login Google Staging, dan CI cabang menunggu verifikasi.
 ## Uji ulang CI 48675400624
 
 Sebelas tes terkait lulus tanpa retry di Chromium 360, Chromium 1280, dan WebKit 360. Tes keseragaman daftar lulus di kedua profil Chromium dan tetap khusus Chromium. Uji revisi Acuan lulus di ketiga profil, termasuk pemeriksaan posisi Menyusut di HP dan urutan fokus di Chromium. Typecheck, lint, unit, dan build lulus.
+
+## Tinjauan kedua
+
+- P5, P36, dan P38 lulus di Chromium 360, Chromium 1280, dan WebKit 360 dengan satu bentuk aksi yang diharapkan pada setiap kondisi. Percobaan awal P5 masih membaca daftar dari cache. Ketiga profil lulus setelah daftar terkendali dimuat ulang.
+- P5 UI memeriksa `title` tombol ⋯, `aria-label` tautan menu, dan tujuan tautan di Stok Opname serta Stok Terbuang.
+- Tes kecil P45 memeriksa bawaan ketika tab kedua dikunjungi dan pilihan tab pertama saat dibuka kembali. P38 tetap menguji perpindahan tab Atur Rute. P9z menjaga bawaan kolom pada daftar tanpa tab.
+- Hasil akhir 18 kasus lulus di tiga profil tanpa retry. Typecheck, lint, unit, dan build juga lulus.
