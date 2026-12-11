@@ -7,7 +7,7 @@ Terakhir diperbarui: 10 Des 2026 (orchestrator#1).
 ## Sedang berjalan
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
-| C#1 | P44 Wallet: push `ab4a28b2`, CI antre. Peninjau kedua (Sonnet 5.5): 0 penghalang, 1 sedang + 7 kecil; PM cek ke kode, C#1 memperbaiki (11 Des 08.15). | `codex/p44` | orchestrator#1 |
+| C#1 | P44: 7 temuan peninjau kedua diperbaiki (lokal `d2d40f70`, tes lulus); sedang memadukan main (konflik aturan ⋯ dengan P45, PM jawab 1 A) + perbaiki error CI `walletTiruan`, lalu push. | `codex/p44` | orchestrator#1 |
 | C#2 | Siaga. P45 digabung `0027b16f` (OK Owner 1 A), menunggu uji Owner di Staging. | — | — |
 | C#3 | Siaga. P62 (alat pantau effort high) digabung `3dde78be` setelah CI hijau. | — | — |
 
