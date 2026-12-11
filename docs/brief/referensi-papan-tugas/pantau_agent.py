@@ -9,6 +9,7 @@ from pathlib import Path
 import plistlib
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -21,6 +22,8 @@ REPO = ALAT.parent / "ssn-platform"
 PROGRES = Path("/tmp/ssn-pantau")
 LABEL = "id.sngroup.ssn-pantau"
 BASI = 2 * 60 * 60
+BATAS_AGENT = 90 * 60
+BATAS_CI = 120 * 60
 AGEN = {"1": "C#1", "2": "C#2", "3": "C#3"}
 ARGUMEN_MODEL_AGEN = ("-m", "gpt-6.2-sol", "-c", "model_reasoning_effort=high")
 CABANG = re.compile(r"codex/[a-z0-9][a-z0-9-]*")
@@ -293,25 +296,41 @@ def status_agent(a, daftar_proses):
     return ("PERLU CEK PM" if laporan else "MENUNGGU"), None
 
 
-def tunggu_agent(args):
-    batas = time.monotonic() + 5400
+def baris_status_agent(a, status, sha):
+    return f"{a['agent']} {status}" + (f" {sha[:7]}" if sha else "")
+
+
+def tunggu_status_agent(agens, keadaan=None):
+    batas = time.monotonic() + BATAS_AGENT
     while time.monotonic() < batas:
         data = daftar()
         daftar_proses = proses()
-        for nama in args.agent:
+        for nama in agens:
             a = cari(data, nama)
             status, sha = status_agent(a, daftar_proses)
+            if keadaan is not None:
+                keadaan[nama] = baris_status_agent(a, status, sha)
             if status in {"SELESAI", "TANYA", "LIMIT", "GALAT", "PERLU CEK PM", "BELUM TERCATAT", "SIAGA"}:
-                print(f"{nama} {status}" + (f" {sha[:7]}" if sha else ""), flush=True)
-                if status == "LIMIT":
-                    magpie = Path("/Applications/magpie.app/Contents/MacOS/magpie")
-                    if os.access(magpie, os.X_OK):
-                        hasil = subprocess.run([magpie, "quota", "wait", "codex", "--timeout", "6h", "--quiet"])
-                        print("Kuota Codex tersedia." if hasil.returncode == 0 else "Kuota belum kembali.")
-                if a.get("mulai"):
-                    print(laporan_baru(a)[-1500:])
-                return 0 if status in {"SELESAI", "TANYA"} else 2
+                return a, status, sha
         time.sleep(30)
+
+
+def cetak_hasil_agent(a, status, sha):
+    print(baris_status_agent(a, status, sha), flush=True)
+    if status == "LIMIT":
+        magpie = Path("/Applications/magpie.app/Contents/MacOS/magpie")
+        if os.access(magpie, os.X_OK):
+            hasil = subprocess.run([magpie, "quota", "wait", "codex", "--timeout", "6h", "--quiet"])
+            print("Kuota Codex tersedia." if hasil.returncode == 0 else "Kuota belum kembali.")
+    if a.get("mulai"):
+        print(laporan_baru(a)[-1500:])
+
+
+def tunggu_agent(args):
+    if hasil := tunggu_status_agent(args.agent):
+        a, status, sha = hasil
+        cetak_hasil_agent(a, status, sha)
+        return 0 if status in {"SELESAI", "TANYA"} else 2
     print("Batas 90 menit tercapai.")
     return 2
 
@@ -437,7 +456,7 @@ def ci_setelah_push(a, sha):
     with kunci(ALAT / ".agents.lock"):
         terbaru = cari(daftar(), a["agent"])
         giliran = ("chat", "mulai", "sesi", "cabang")
-        if any(terbaru.get(k) != a[k] for k in giliran) or terbaru.get("judul") == "Siaga":
+        if any(terbaru.get(k) != a.get(k) for k in giliran) or terbaru.get("judul") == "Siaga":
             raise RuntimeError("Giliran agent berubah. Periksa cabang sebelum menjalankan CI.")
         if (PROGRES / "ci-resume-off").exists():
             raise RuntimeError("Penerusan otomatis dimatikan.")
@@ -492,8 +511,8 @@ def tunggu_perbaikan(a, anak):
     return ci_setelah_push(a, sha), sha
 
 
-def tunggu_ci(args):
-    runs = dict.fromkeys(args.run, (0, None, None))
+def pantau_ci(runs, *, cetak, keadaan=None, laporan_perbaikan=None):
+    gabungan = keadaan is not None
     gagal = False
     while runs:
         for run, (ulang_baca, cabang, sha) in list(runs.items()):
@@ -501,36 +520,134 @@ def tunggu_ci(args):
                 ci = info_ci(run)
             except (RuntimeError, OSError, subprocess.TimeoutExpired):
                 ulang_baca += 1
+                if gabungan:
+                    keadaan["CI"] = f"CI {run} {cabang} gagal dibaca ({ulang_baca}/3)"
                 if ulang_baca == 3:
-                    print(f"GALAT CI {run}: gagal membaca status tiga kali.", flush=True)
+                    cetak(f"GALAT CI {run}: gagal membaca status tiga kali.")
                     gagal = True
                     del runs[run]
                 else:
                     runs[run] = (ulang_baca, cabang, sha)
                 continue
+            if gabungan:
+                keadaan["CI"] = f"{run} CI {cabang} {ci['status']}"
             if ci["status"] != "completed":
                 runs[run] = (0, cabang, sha)
                 continue
             del runs[run]
+            baris = None
             try:
                 if sha and (ci["name"], ci["head_branch"], ci["head_sha"]) != ("CI", cabang, sha):
-                    raise RuntimeError("Run susulan tidak cocok dengan cabang dan commit perbaikan.")
+                    pesan = ("Run CI tidak cocok dengan cabang dan commit yang dipush." if gabungan
+                             else "Run susulan tidak cocok dengan cabang dan commit perbaikan.")
+                    raise RuntimeError(pesan)
+                baris = f"{run} {ci['name']} {ci['head_branch']} completed {ci['conclusion']}"
+                if gabungan:
+                    keadaan["CI"] = baris
                 if diteruskan := penerusan(ci):
                     a, anak = diteruskan
+                    if gabungan:
+                        keadaan["CI"] = f"{baris}. {a['agent']} sedang memperbaiki."
                     run_baru, hasil = tunggu_perbaikan(a, anak)
+                    if laporan_perbaikan and (run_baru or hasil == "menunggu jawaban PM"):
+                        laporan_perbaikan(a, "SELESAI" if run_baru else "TANYA", hasil if run_baru else None)
                     if run_baru:
                         runs[run_baru] = (0, a["cabang"], hasil)
+                        if gabungan:
+                            keadaan["CI"] = f"Menunggu CI {run_baru} {a['cabang']}"
                         continue
-                    print(f"TANYA {a['agent']} {a['cabang']}: {hasil}.", flush=True)
+                    cetak(f"TANYA {a['agent']} {a['cabang']}: {hasil}.")
                     gagal = True
-                    continue
-                print(f"{run} {ci['name']} {ci['head_branch']} completed {ci['conclusion']}", flush=True)
+                    if not gabungan:
+                        continue
+                cetak(baris)
+                if gabungan and ci["conclusion"] != "success":
+                    gagal = True
             except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as galat:
-                print(f"GALAT CI {run}: {galat}", flush=True)
+                cetak(f"GALAT CI {run}: {galat}")
                 gagal = True
+                if gabungan and baris:
+                    cetak(baris)
         if runs:
             time.sleep(60)
     return 1 if gagal else 0
+
+
+def tunggu_ci(args):
+    return pantau_ci(dict.fromkeys(args.run, (0, None, None)),
+                     cetak=lambda pesan: print(pesan, flush=True))
+
+
+class BatasPantauan(Exception):
+    pass
+
+
+@contextmanager
+def batas_pantauan(detik):
+    # Batas fase juga berlaku saat menunggu Git, GitHub, kunci, atau proses perbaikan.
+    def habis(_sinyal, _frame):
+        raise BatasPantauan
+
+    handler = signal.signal(signal.SIGALRM, habis)
+    try:
+        signal.setitimer(signal.ITIMER_REAL, detik)
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, handler)
+
+
+def pesan_batas(menit, keadaan):
+    terakhir = ", ".join(keadaan.values()) or "status belum terbaca"
+    return f"Batas {menit} menit tercapai. Keadaan terakhir: {terakhir}."
+
+
+def tunggu_tugas(args):
+    keadaan = {}
+    try:
+        with batas_pantauan(BATAS_AGENT):
+            hasil = tunggu_status_agent(args.agent, keadaan)
+    except BatasPantauan:
+        hasil = None
+    if hasil is None:
+        print(pesan_batas(90, keadaan))
+        return 2
+
+    a, status, sha = hasil
+    if status != "SELESAI":
+        cetak_hasil_agent(a, status, sha)
+        return 2
+
+    # Simpan laporan sebelum penerusan CI mengganti patokan giliran.
+    ringkasan = [baris_status_agent(a, status, sha), laporan_baru(a)[-1500:]]
+
+    def laporan_perbaikan(agent, status_perbaikan, commit):
+        ringkasan[:2] = [baris_status_agent(agent, status_perbaikan, commit), laporan_baru(agent)[-1500:]]
+
+    cabang = a["cabang"]
+    keadaan = {"CI": f"Memeriksa push {cabang} {sha[:7]}"}
+    kode = 2
+    try:
+        with batas_pantauan(BATAS_CI):
+            origin = kepala_origin(a)
+            if not origin or origin == a["awal"]:
+                ringkasan.append(f"{cabang}: belum ada push baru. Commit lokal belum dipush.")
+            elif origin != sha or kepala(a) != sha:
+                ringkasan.append(f"{cabang}: commit lokal tidak cocok dengan origin.")
+            else:
+                keadaan["CI"] = f"Menyiapkan CI {cabang} {sha[:7]}"
+                run = ci_setelah_push(a, sha)
+                keadaan["CI"] = f"Menunggu CI {run} {cabang}"
+                gagal = pantau_ci({run: (0, cabang, sha)}, cetak=ringkasan.append,
+                                  keadaan=keadaan, laporan_perbaikan=laporan_perbaikan)
+                if not gagal:
+                    kode = 0
+    except BatasPantauan:
+        ringkasan.append(pesan_batas(120, keadaan))
+    except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as galat:
+        ringkasan.append(f"GALAT CI {cabang}: {galat}")
+    print("\n".join(ringkasan), flush=True)
+    return kode
 
 
 def daftar_ci(*filter):
@@ -631,6 +748,7 @@ def main():
     p.add_argument("--paksa", action="store_true")
     sub.add_parser("lepas").add_argument("agent", type=nama_agen)
     sub.add_parser("tunggu-agent").add_argument("agent", nargs="+", type=nama_agen)
+    sub.add_parser("tunggu-tugas").add_argument("agent", nargs="+", type=nama_agen)
     sub.add_parser("tunggu-ci").add_argument("run", nargs="+", type=int)
     for perintah in ("ringkas", "pasang", "lepas-rutinitas"):
         sub.add_parser(perintah)
@@ -638,11 +756,11 @@ def main():
     try:
         PROGRES.mkdir(parents=True, exist_ok=True)
         aksi = {"ambil": ambil, "lepas": lepas, "tunggu-agent": tunggu_agent, "tunggu-ci": tunggu_ci,
-                "ringkas": ringkas, "pasang": atur_launchd, "lepas-rutinitas": atur_launchd}
+                "tunggu-tugas": tunggu_tugas, "ringkas": ringkas, "pasang": atur_launchd, "lepas-rutinitas": atur_launchd}
         return aksi[args.perintah](args)
     except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as galat:
         print(f"Pantau agent: {galat}", file=sys.stderr)
-        return 1
+        return 2 if args.perintah == "tunggu-tugas" else 1
 
 
 if __name__ == "__main__":
