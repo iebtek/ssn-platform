@@ -208,19 +208,28 @@ def buat_sesi(a):
     return sesi
 
 
+def cek_siaga(a, daftar_proses, *, paksa=False):
+    aktif = a.get("sesi") and berjalan(a, daftar_proses)
+    if aktif or a.get("chat") or a.get("judul") != "Siaga":
+        pesan = f"{a['agent']} sudah diambil chat {a.get('chat') or '(belum dicatat)'}"
+        basi = a.get("chat") and not aktif and time.time() - aktivitas(a) > BASI
+        if not basi or not paksa:
+            raise RuntimeError(pesan + (" (kunci basi, gunakan --paksa)." if basi else "."))
+        print(f"Peringatan: {pesan}; mengambil alih kunci basi.", file=sys.stderr)
+
+
+def cek_penugasan(args):
+    if (not CABANG.fullmatch(args.cabang) or not args.chat.strip()
+            or not args.judul.strip() or args.judul.strip() == "Siaga"):
+        raise RuntimeError("Isi cabang codex/*, judul tugas, dan nama chat.")
+
+
 def ambil_terkunci(args):
     data = daftar()
     a = cari(data, args.agent)
     daftar_proses = proses()
-    aktif = a.get("sesi") and berjalan(a, daftar_proses)
-    if aktif or a.get("chat") or a.get("judul") != "Siaga":
-        pesan = f"{args.agent} sudah diambil chat {a.get('chat') or '(belum dicatat)'}"
-        basi = a.get("chat") and not aktif and time.time() - aktivitas(a) > BASI
-        if not basi or not args.paksa:
-            raise RuntimeError(pesan + (" (kunci basi, gunakan --paksa)." if basi else "."))
-        print(f"Peringatan: {pesan}; mengambil alih kunci basi.", file=sys.stderr)
-    if not CABANG.fullmatch(args.cabang) or not args.chat.strip() or args.judul == "Siaga":
-        raise RuntimeError("Isi cabang codex/*, judul tugas, dan nama chat.")
+    cek_siaga(a, daftar_proses, paksa=args.paksa)
+    cek_penugasan(args)
     awal = kepala(dict(a, cabang=args.cabang))
     peta = sesi_per_cabang(a)
     sesi = peta.get(args.cabang)
@@ -258,11 +267,45 @@ def kartu_todo(kode):
     return papan, cocok[0]
 
 
-def bersihkan_antrian(kartu):
+def bersihkan_antrian(kode):
+    papan, kartu = kartu_todo(kode)
+    semula = kartu.copy()
     for kolom in ("antre_sejak", "tunggu_aba"):
         kartu.pop(kolom, None)
     if isinstance(kartu.get("judul"), str):
         kartu["judul"] = kartu["judul"].removeprefix("⏸ ")
+    if kartu != semula:
+        simpan_json(ALAT / "papan.json", papan)
+    return semula, kartu
+
+
+def pulihkan_antrian(kode, semula, hasil):
+    papan, kartu = kartu_todo(kode)
+    sebelum = kartu.copy()
+    for kolom in ("antre_sejak", "tunggu_aba", "judul"):
+        if kartu.get(kolom) == hasil.get(kolom) and (kolom in kartu) == (kolom in hasil):
+            if kolom in semula:
+                kartu[kolom] = semula[kolom]
+            else:
+                kartu.pop(kolom, None)
+    if kartu != sebelum:
+        simpan_json(ALAT / "papan.json", papan)
+
+
+def cek_brief(lokasi, jalur):
+    brief = Path(lokasi)
+    if brief.is_absolute() or ".." in brief.parts or not brief.name:
+        raise RuntimeError("Isi jalur brief relatif terhadap repo.")
+    info = jalankan("git", "ls-tree", "origin/main", "--", f":(literal){brief.as_posix()}", cwd=jalur)
+    if not info.startswith("100"):
+        raise RuntimeError(f"Berkas brief {lokasi} tidak ada di origin/main.")
+
+
+def cek_cabang_baru(cabang, jalur):
+    ref = f"refs/heads/{cabang}"
+    lokal = jalankan("git", "for-each-ref", "--format=%(refname)", ref, cwd=jalur)
+    if ref in lokal.splitlines() or jalankan("git", "ls-remote", "--heads", "origin", ref, cwd=jalur):
+        raise RuntimeError(f"Cabang {cabang} sudah ada. Lanjutkan sesi lama (siapkan-tugas.sh --lanjut).")
 
 
 def mulai_resume(a, prompt):
@@ -295,15 +338,37 @@ def siapkan_tugas(args):
     if args.catatan:
         prompt += f"\n\n{args.catatan}"
 
+    cek_penugasan(args)
     with kunci(ALAT / ".agents.lock"):
-        jalur = worktree(cari(daftar(), args.agent))
+        data_awal = daftar()
+        agen_awal = cari(data_awal, args.agent)
+        cek_siaga(agen_awal, proses())
+        jalur = worktree(agen_awal)
+        if jalankan("git", "status", "--porcelain=v1", "--untracked-files=all", cwd=jalur):
+            raise RuntimeError(f"Worktree {args.agent} kotor. Periksa perubahan sebelum menyiapkan tugas.")
+        cek_brief(args.brief, jalur)
+        kartu_todo(args.kode)
+        cek_cabang_baru(args.cabang, jalur)
+
         jalankan("git", "fetch", "origin", cwd=jalur)
+        cek_brief(args.brief, jalur)
+        ref_origin = f"refs/remotes/origin/{args.cabang}"
+        refs = jalankan("git", "for-each-ref", "--format=%(refname)", ref_origin, cwd=jalur)
+        if ref_origin in refs.splitlines():
+            raise RuntimeError(f"Cabang {args.cabang} sudah ada. Lanjutkan sesi lama (siapkan-tugas.sh --lanjut).")
         jalankan("git", "switch", "--no-track", "-c", args.cabang, "origin/main", cwd=jalur)
         a = ambil_terkunci(args)
-        papan, kartu = kartu_todo(args.kode)
-        bersihkan_antrian(kartu)
-        simpan_json(ALAT / "papan.json", papan)
-        anak = mulai_resume(a, prompt)
+        perubahan = None
+        try:
+            perubahan = bersihkan_antrian(args.kode)
+            anak = mulai_resume(a, prompt)
+        except (OSError, RuntimeError, ValueError, KeyboardInterrupt):
+            try:
+                if perubahan and perubahan[0] != perubahan[1]:
+                    pulihkan_antrian(args.kode, *perubahan)
+            finally:
+                simpan_json(DAFTAR, data_awal)
+            raise
 
     cetak_pengambilan(a)
     return tunggu_resume(anak, args.agent)
