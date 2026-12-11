@@ -20,7 +20,7 @@ Status mode disimpan di `/Users/iebtek/Documents/claude-project/alat-pm/mode-mal
 
 **Boleh tanpa Owner** (catat tiap tindakan ke `catatan-malam.md`):
 - **Gabung ke `main` (naik Staging)** cabang tugas yang sudah Owner ACC (ada di `todo`/antrian papan), termasuk yang mengubah `apps/`, setelah **CI hijau + peninjau kedua** selesai dan temuannya yang penting sudah diperbaiki agent. Gabung bergiliran, satu cabang per CI `main`. CI `main` merah sesudah gabung → lanjutkan agent pemilik cabang. (Owner 2 B, hanya saat mode malam.)
-- Agent selesai → luncurkan tugas berikutnya **hanya dari antrian yang sudah di-ACC** (urut `antre_sejak`, urgent duluan). Usulan tugas baru dari Backlog tidak diluncurkan; simpan untuk pagi. (1 A)
+- Agent selesai → luncurkan tugas berikutnya **hanya dari antrian yang sudah di-ACC** (urut `antre_sejak`, urgent duluan). Usulan tugas baru dari Backlog tidak diluncurkan; simpan untuk pagi. (1 A) Butir antrean bertanda `"tunggu_aba": true` (judul diawali ⏸, mis. paket HRD M4–M6) **tidak diluncurkan** siang maupun malam sampai Owner memberi aba-aba gelombangnya; saat aba-aba datang, PM menghapus tanda itu (Owner 11 Des).
 - **Tugas teknis** (lihat bagian di bawah) boleh diluncurkan saat agent longgar.
 - Agent menganggur tanpa tugas ACC/teknis → PM menyiapkan draf brief dan usulan untuk pagi (dokumen saja). (3 A)
 - Pertanyaan bisnis/tampilan dari agent → agent memilih opsi paling sesuai mockup dan PRD, catat di DEV.md "Perlu keputusan Owner"; PM salin ke `catatan-malam.md`. Pekerjaan tidak berhenti. (6 A)
