@@ -15,8 +15,21 @@
 
 - Hasil POST yang ambigu dicari kembali dengan nomor yang sama dan jeda bertambah sampai 24 jam. Selama belum ada kepastian, pekerja menahan POST berikutnya untuk mencegah transaksi ganda. Setelah Gagal, Finance dapat menelusuri nomor di Wallet sebelum memakai Coba lagi untuk pencocokan ulang atau menandai pencatatan manual yang sudah diverifikasi.
 - Hasil DELETE yang tidak pasti tetap memerlukan pemeriksaan. Owner atau Manager dapat membuka Wallet, memeriksa nomor pembayaran, lalu memakai **Tandai sudah dihapus di Wallet** setelah memastikan catatan sudah hilang.
-- Sebelum uji Owner, PM menyiapkan batas `fin.wallet_tes_staging` pada pembayaran sintetis dan akun Kasir tes. Batas itu berlaku untuk kirim utama, admin, dan hapus. Langkah uji ada di QA.
+- Uji Owner memakai workflow resmi **Wallet ssn-staging**. Batas sesi berlaku untuk kirim utama, admin, dan hapus. Langkah uji ada di QA.
 - PM memilih menu sesuai mockup P44. Ganti bukti mengikuti P57.
+
+## Tindak lanjut tinjauan
+
+- `20261211000600`–`20261211000900` menambah perbaikan berurutan tanpa mengubah migrasi sebelumnya, supaya tetap berlaku bila versi awal sudah terpasang di Staging. Status pemasangan di Staging tidak diperiksa.
+- Transfer lama tanpa antrean ditempatkan sebagai manual dengan catatan pemeriksaan. Salinan yang belum diklaim ikut diperbaiki. Jika respons kirim sebelumnya masih belum pasti, pencocokan tetap dipertahankan.
+- Laporan Pembayaran dan Kompensasi mengikuti jumlah aksi tertinggi dari seluruh baris yang dimuat. Hanya tabel yang punya baris dengan lebih dari dua aksi memakai menu titik tiga.
+- Alasan Gagal membedakan nama kategori ganda, nominal nol, hierarki kategori yang belum diketahui, dan ID hapus yang tidak valid. Ringkasan dan jadwal pekerja mengabaikan kiriman di luar sesi tes.
+- Coba lagi menolak perubahan akun atau kategori jika salah satu catatan pasangan telah tercatat. Akun sumber diperiksa terhadap akun kirim catatan tersebut.
+
+## Batas pemulihan
+
+- Catatan lama tanpa nomor BYR masih dapat dicocokkan untuk mengakui kiriman. Jika ID Wallet belum tersimpan dan nomor unik tidak bisa dicocokkan, aplikasi tidak menghapus berdasar kemiripan. Setelah status **Gagal hapus**, Owner memeriksa Wallet dan menandai penghapusan secara manual.
+- Selama `protokol_p44=false`, pembatalan menunggu jika pekerja lama masih memegang klaim. Setelah klaim lama lepas tetapi sebelum pekerja P44 pertama aktif, pembatalan bisa menyiapkan antrean hapus yang belum dapat diproses pekerja lama. PM perlu memastikan pekerja P44 sudah aktif sebelum uji Owner.
 
 ## Regresi
 
