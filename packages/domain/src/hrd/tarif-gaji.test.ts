@@ -28,6 +28,17 @@ describe("tarif gaji yang berlaku", () => {
     expect([kosong.tarif_jam, kosong.tunjangan_jabatan]).toEqual([4100, 252000]);
   });
 
+  it.each([["SPV", 252000], ["Wakil SPV", 152000]])(
+    "membawa label bebas %s saat tunjangan memakai standar", (jabatan, nominal) => {
+      const profil = { outlet_id: "01", jabatan };
+      const khusus = { ...tarifKaryawanKosong, label_tunjangan: "Pimpinan uji" };
+      const tarif = tarifGajiBerlaku(umum, khusus, profil);
+      expect(tarif).toMatchObject({ tunjangan_jabatan: nominal, label_tunjangan: "Pimpinan uji" });
+      const overrideNol = tarifGajiBerlaku(umum, { ...khusus, tunjangan_khusus: 0 }, profil);
+      expect(overrideNol).toMatchObject({ tunjangan_jabatan: 0, label_tunjangan: "Pimpinan uji" });
+    },
+  );
+
   it("membawa label bebas CK serta mengecualikan tarif standar yang tidak berlaku", () => {
     const orang = { outlet_id: "00", jabatan: "SPV" };
     const tarif = tarifGajiBerlaku(umum, {

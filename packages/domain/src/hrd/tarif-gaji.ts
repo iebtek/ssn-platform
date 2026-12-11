@@ -56,7 +56,7 @@ export function tarifGajiBerlaku(
     transport_harian: dasar.transport_harian,
     uang_makan_harian: ck ? null : umum.outlet.uang_makan_harian,
     tunjangan_jabatan: khusus.tunjangan_khusus ?? tunjanganStandar,
-    label_tunjangan: khusus.tunjangan_khusus !== null ? khusus.label_tunjangan : null,
+    label_tunjangan: khusus.tunjangan_khusus !== null || tunjanganStandar > 0 ? khusus.label_tunjangan : null,
     loyalitas: khusus.loyalitas ?? 0,
     setor_tunai: khusus.setor_tunai_tetap ?? 0,
     denda_atribut: ck ? null : umum.outlet.denda_atribut,
