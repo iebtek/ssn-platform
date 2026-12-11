@@ -24,7 +24,7 @@
 | P59 | 14 | Kelola akses | 1 | — | `005900`–`005999` |
 | P60 | 15 | Pindah data dan go-live | 5 | P46–P58 | `006000`–`006099` |
 
-Nomor migrasi berawalan `20261211`. Sebelum cabang digabung, nomor tiap migrasi baru harus lebih besar dari migrasi terakhir di `main`; bila tidak, nomori ulang (pola P41).
+**Nomor migrasi (12 Des, pelajaran P46/P69):** rentang di tabel hanya panduan awal. Migrasi baru wajib bernomor **lebih besar dari migrasi terbaru di `main` dan di semua cabang aktif** (cek `git ls-tree origin/main supabase/migrations` dan `origin/codex/*` sebelum menamai). Nomor lebih kecil dari yang sudah naik ke Staging ditolak `db push` dan membuat `main` merah. P47 memakai `20261213004700`+; paket berikutnya mulai dari angka di atasnya.
 
 Data bersama yang dipakai dua paket di gelombang sama:
 - **Jam kerja per outlet** (jam masuk/pulang, toleransi telat 5 mnt, batas pulang cepat; CK 0 mnt): tabel dan nilai awal dibuat **P46**; layarnya di **P50**.
