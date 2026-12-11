@@ -7,9 +7,9 @@ Terakhir diperbarui: 11 Des 2026 (orchestrator#1).
 ## Sedang berjalan
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
-| C#1 | **P46 Absen** (G1) di `codex/p46`; temuan dan keputusan 132 sudah dikerjakan, menunggu CI (`816c780c`). Owner OK gabung ke Staging setelah CI hijau (11 Des). P44 menunggu uji tampilan Owner. | `codex/p46` | CI antre |
-| C#2 | Siaga. P50 menunggu P46 masuk `main`; brief P67 (CI lebih ringan) menunggu keputusan Owner soal runner. P52 Pengaturan gaji **digabung ke main** (`4dfa8c10`, 11 Des), migrasi Staging masih antre, lalu uji Owner. | — | Siaga |
-| C#3 | **P59 Kelola akses** (G1) di `codex/p59`; selesai, menunggu CI (`502f63a7`). Owner OK gabung ke Staging setelah CI hijau (11 Des). | `codex/p59` | CI jalan |
+| C#1 | **P46 Absen** (G1) di `codex/p46`; CI `816c780c` merah (job check), sudah diteruskan otomatis ke C#1. Owner OK gabung ke Staging setelah CI hijau (11 Des). P44 menunggu uji tampilan Owner. | `codex/p46` | tunggu-tugas |
+| C#2 | Siaga. P50 menunggu P46 masuk `main`; brief P67 (CI lebih ringan) menunggu keputusan Owner soal runner. P52 Pengaturan gaji **digabung ke main** (`4dfa8c10`, 11 Des), migrasi Staging hijau, **menunggu uji Owner**. | — | Siaga |
+| C#3 | Siaga. **P59 Kelola akses digabung ke `main`** (`0574ff37`, 11 Des, Owner OK 4 A); CI `main` + migrasi Staging berjalan, lalu uji Owner. | — | Siaga |
 
 P36, P37, P38, P39 sudah di `main`. Staging pulih setelah P41: **P37, P38, P42 menunggu uji Owner di Staging** (P38 CheckPoint kini memakai titik GPS asli P43, radius 100 m). Review mockup M4/M5 sampai ronde 16 (keputusan 76–115; v15 **disetujui Owner** dan sudah di `main`); penugasan P44/P45 dikonfirmasi Owner, lihat tabel; BUG-18 batas banding tgl 2 menunggu "selesai tes" P37. Review berjalan (`docs/modul/hrd/referensi-review-m4/keputusan-review-m4.md`); Seluruh 11 paket M4–M6 menunggu aba-aba Owner tersendiri; jangan otomatis dijalankan setelah P44/P45.
 Antrean M4–M6: **15 paket urut** di [antrean-m4-m6.md](modul/hrd/antrean-m4-m6.md) (Owner 1 A, 11 Des). Belum brief; mulai hanya setelah aba-aba Owner.
