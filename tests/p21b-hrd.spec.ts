@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { lihatKaryawanDariMenu } from "./p59-aksi-karyawan";
+import { bukaPengajuanKaryawan, lihatKaryawanDariMenu } from "./p59-aksi-karyawan";
 import { portJalur } from "../scripts/lokal/port.mjs";
 import { alamatUji, sesiUji, storageUji } from "./local-auth.mjs";
 
@@ -177,13 +177,13 @@ test("P21b · HRD membandingkan Gmail dan membuka KTP pengajuan", async ({ brows
     await page.goto(daftar);
     await page.getByRole("textbox", { name: "Cari nama atau ID" }).fill(nama);
     await expect(tombol(page, "Undang pengelola")).toHaveCount(0);
-    await tombol(page, "Periksa pengajuan " + nama).click();
+    await bukaPengajuanKaryawan(page, nama);
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText(pemohon, { exact: true })).toBeVisible();
     await expect(dialog.getByText("qa-•••" + String.fromCharCode(64) + "example.test", { exact: true })).toBeVisible();
     await tombol(dialog, "Batal").click();
     await page.getByRole("textbox", { name: "Cari nama atau ID" }).fill(namaFoto);
-    await tombol(page, "Periksa pengajuan " + namaFoto).click();
+    await bukaPengajuanKaryawan(page, namaFoto);
     await expect(tombol(dialog, "Perbesar foto karyawan")).toBeVisible();
     await expect(tombol(dialog, "Perbesar foto ktp")).toHaveCount(0);
     await ambilGambar(dialog, page, "persetujuan");

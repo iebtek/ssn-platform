@@ -58,11 +58,15 @@ export default function DataKaryawan() {
   const akunUndangan = new Map(akun.data?.map((u) => [u.undangan_id, u]));
   const kolom = ["Nama", "Status", "ID", "Outlet", "Jabatan", "Peran", "Akun", "Onboarding",
     ...(bolehLihatAkun ? ["Terakhir masuk"] : [])];
-  const aksi = (jenis: "karyawan" | "pengajuan", id: string, nama: string) =>
-    <AksiBaris nama={nama} jumlahMaks={1} tindakan={[{
-      nama: jenis === "pengajuan" ? "Periksa pengajuan" : "Lihat detail", ikon: ikonAksi.lihat,
-      jalankan: () => setPilih({ jenis, id }),
-    }]} />;
+  const undanganPengelola = peran === "owner" ? daftar?.pengelola ?? [] : [];
+  const pakaiMenu = undanganPengelola.length > 0 || (daftar?.karyawan ?? []).some((k) => k.peran && akunKaryawan.has(k.id));
+  const jumlahMaks = pakaiMenu ? 3 : 1;
+  const aksi = (jenis: Dipilih["jenis"], id: string, nama: string, bukaAkses?: () => void) =>
+    <AksiBaris nama={nama} jumlahMaks={jumlahMaks} tindakan={[
+      { nama: jenis === "pengajuan" ? "Periksa pengajuan" : "Lihat detail", ikon: ikonAksi.lihat,
+        jalankan: () => setPilih({ jenis, id }) },
+      ...(bukaAkses ? [{ nama: "Akses akun", ikon: ikonAksi.ubah, jalankan: bukaAkses }] : []),
+    ]} />;
   const karyawan = (daftar?.karyawan ?? []).map((k) => {
     const status = statusKaryawan(k.tanggal_keluar);
     const infoAkun = akunKaryawan.get(k.id);
@@ -76,10 +80,7 @@ export default function DataKaryawan() {
     return { id: k.id, nama: k.nama_lengkap, outlet: lokasi(k.outlet_id), jabatan: k.jabatan, status, akun: k.akun, jenis: "Karyawan", peran: namaPeran(k.peran),
       sel: [<Nama key="nama" nama={k.nama_lengkap} />, <Status key="status" nilai={status} />,
         k.id, <TeksSel key="outlet" bukaSaatDiketuk>{lokasi(k.outlet_id)}</TeksSel>, k.jabatan, namaPeran(k.peran), <Status key="akun" nilai={k.akun} />, onboarding, waktuAkun(akunKaryawan.get(k.id)?.terakhir_masuk)],
-      aksi: bukaAkses ? <AksiBaris nama={k.nama_lengkap} jumlahMaks={3} judulMenu="Aksi akun" tindakan={[
-        { nama: "Lihat detail", ikon: ikonAksi.lihat, jalankan: () => setPilih({ jenis: "karyawan", id: k.id }) },
-        { nama: "Akses akun", ikon: ikonAksi.ubah, jalankan: bukaAkses },
-      ]} /> : aksi("karyawan", k.id, k.nama_lengkap) };
+      aksi: aksi("karyawan", k.id, k.nama_lengkap, bukaAkses) };
   });
   const pengajuan = (daftar?.pengajuan ?? []).map((p) => ({
     id: p.id, nama: p.nama_lengkap, outlet: lokasi(p.outlet_id), jabatan: p.jabatan ?? "—",
@@ -88,14 +89,14 @@ export default function DataKaryawan() {
       <Status key="status" nilai="Menunggu" />, "—", <TeksSel key="outlet" bukaSaatDiketuk>{lokasi(p.outlet_id)}</TeksSel>, p.jabatan ?? "—", "—", "—", "—", "—"],
     aksi: aksi("pengajuan", p.id, p.nama_lengkap), berubah: true,
   }));
-  const pengelola = (peran === "owner" ? daftar?.pengelola ?? [] : []).map((u) => {
+  const pengelola = undanganPengelola.map((u) => {
     const status = u.aktif ? "Aktif" : "Nonaktif";
     const infoAkun = akunUndangan.get(u.id);
     const alamatSamar = infoAkun?.alamat_samar ?? samarkanGmail(u.alamat);
     return { id: "akun-" + u.id, nama: alamatSamar, outlet: "—", jabatan: "—", jenis: "Akun pengelola", status, akun: status, peran: namaPeran(u.peran),
       sel: [<Nama key="nama" nama={alamatSamar} jenis="Akun pengelola" />, <Status key="status" nilai={status} />,
         "—", "—", "—", namaPeran(u.peran), <Status key="akun" nilai={status} />, "—", waktuAkun(akunUndangan.get(u.id)?.terakhir_masuk)],
-      aksi: <AksiBaris nama={alamatSamar} jumlahMaks={3} judulMenu="Aksi akun" tindakan={[
+      aksi: <AksiBaris nama={alamatSamar} jumlahMaks={jumlahMaks} judulMenu="Aksi akun" tindakan={[
         { nama: "Akses akun", ikon: ikonAksi.ubah, jalankan: () => setKelola({ aksi: "Akses akun", row: u, akun: infoAkun }) },
       ]} />,
     };
@@ -107,7 +108,7 @@ export default function DataKaryawan() {
     Peran: [namaPeran("crew"), ...Object.values(labelPeran)],
   };
   const kata = cari.trim().toLowerCase();
-  const alamatPencarian = new Map((peran === "owner" ? daftar?.pengelola ?? [] : []).map((u) => ["akun-" + u.id, u.alamat]));
+  const alamatPencarian = new Map(undanganPengelola.map((u) => ["akun-" + u.id, u.alamat]));
   const tersaring = [...pengajuan,...karyawan,...pengelola].filter((k) => [k.nama,k.id,alamatPencarian.get(k.id)].some((v) => v?.toLowerCase().includes(kata)) &&
     ([[ "Outlet", k.outlet ],[ "Jabatan", k.jabatan ],[ "Status", k.status ],[ "Akun", k.akun ],[ "Jenis", k.jenis ],[ "Peran", k.peran ]] as const)
       .every(([f,v]) => !filter[f]?.length || filter[f]?.includes(v)));

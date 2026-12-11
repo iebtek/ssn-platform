@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { sesiUji, storageUji } from "./local-auth.mjs";
-import { lihatKaryawanDariMenu } from "./p59-aksi-karyawan";
+import { bukaPengajuanKaryawan, lihatKaryawanDariMenu } from "./p59-aksi-karyawan";
 import { portJalur } from "../scripts/lokal/port.mjs";
 
 const jalur = portJalur();
@@ -226,8 +226,7 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await hrd.goto(karyawan);
     await expect(hrd.getByRole("heading", { name: "Data Karyawan", exact: true })).toBeVisible();
     await hrd.getByRole("textbox", { name: "Cari nama atau ID" }).fill(nama);
-    await expect(hrd.getByRole("button", { name: "Periksa pengajuan " + nama })).toBeVisible();
-    await hrd.getByRole("button", { name: "Periksa pengajuan " + nama }).click();
+    await bukaPengajuanKaryawan(hrd, nama);
     await expect(hrd.getByRole("dialog").getByText(nama, { exact: true })).toBeVisible();
     await opsi(hrd, "Menggantikan *", "Bukan pengganti");
     await expect(hrd.getByRole("button", { name: "Setujui", exact: true })).toBeEnabled();
@@ -397,7 +396,7 @@ test("P15a · pendaftar memilih nama di outlet dan HRD menyetujui pilihan", asyn
     }
     await hrd.goto(karyawan);
     await hrd.getByRole("textbox", { name: "Cari nama atau ID" }).fill(nama);
-    await hrd.getByRole("button", { name: "Periksa pengajuan " + nama }).click();
+    await bukaPengajuanKaryawan(hrd, nama);
     await expect(hrd.getByRole("dialog").getByText("Karyawan pilihan pendaftar")).toBeVisible();
     await expect(hrd.getByRole("dialog").getByText("Contoh Luar " + tanda)).toHaveCount(0);
     await hrd.getByRole("button", { name: "Setujui", exact: true }).click();

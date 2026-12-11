@@ -1,3 +1,4 @@
+import { bukaPengajuanKaryawan } from "./p59-aksi-karyawan";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { sesiUji, storageUji } from "./local-auth.mjs";
@@ -46,7 +47,7 @@ test("P28 · HRD menolak pendaftaran dengan alasan, pendaftar membuka Kirim ulan
     await r.fulfill({ json: null });
   });
   await page.goto("/head-office/data-karyawan/");
-  await page.getByRole("button", { name: "Periksa pengajuan " + pengajuan.nama_lengkap }).click();
+  await bukaPengajuanKaryawan(page, pengajuan.nama_lengkap);
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText(/Karyawan Keluar Uji/)).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Setujui", exact: true })).toBeDisabled();

@@ -58,6 +58,11 @@ for (const peran of ["owner", "hrd"] as const) {
       const row = tabel.getByRole("row").filter({ hasText: crew.nama_lengkap });
       await expect(row).toContainText(/11 Des 2026.*09\.00 WIB/);
       await expect(page.getByRole("textbox", { name: "Cari nama atau ID" })).toBeVisible();
+      const tanpaAkun = tabel.getByRole("row").filter({ hasText: "Inventory Uji" });
+      await tanpaAkun.getByRole("button", { name: "Aksi Inventory Uji" }).click();
+      await expect(page.getByRole("menuitem", { name: "Lihat detail" })).toBeVisible();
+      await expect(page.getByRole("menuitem", { name: "Akses akun" })).toHaveCount(0);
+      await page.keyboard.press("Escape");
       await bukti(page, info, "daftar-" + peran);
 
       await page.getByRole("button", { name: "Filter Peran", exact: true }).click();
