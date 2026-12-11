@@ -27,3 +27,9 @@
 ## Perlu keputusan Owner
 
 Mockup v15 `pulang2` menampilkan satu konfirmasi tanpa nama. Konfirmasi sekarang tetap satu panel dan menampilkan nama hanya untuk absen wakil, termasuk setelah sinkron otomatis. Mohon Owner menilai apakah baris **Untuk** dipertahankan pada absen wakil.
+
+## Temuan peninjau kedua
+
+- Kiriman yang tertunda memakai jam tombol ditekan. Kiriman dapat tertunda meski HP masih menampilkan koneksi online. Masuk yang sudah diantrekan membuka aksi pulang pada hari yang sama.
+- Percobaan ulang melewati item yang mendapat penolakan dari layanan dan mempertahankan urutan kiriman. Saat mengambil ulang foto, GPS yang gagal dibaca dicoba lagi.
+- Dugaan P4602/P4603 terkonfirmasi. Saat sinkron otomatis, kedua penolakan ditandai gagal dan byte selfie di perangkat diganti Blob kosong. Alasan pada item tersebut kemudian tidak dapat dilengkapi dari antrean. Unggahan privat bisa sudah ada di Storage tanpa tautan ke absensi. Jika server memberi penolakan yang sama ketika formulir masih terbuka saat kirim langsung, selfie tetap ada di formulir. Mekanisme melengkapi alasan pada item offline perlu keputusan bisnis tersendiri.

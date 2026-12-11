@@ -33,8 +33,8 @@ async function potretSelfie(video: HTMLVideoElement) {
   return kecilkanFoto(new File([gambar], "selfie.png", { type: "image/png" }));
 }
 
-export function KameraAbsen({ label, batal, gagal, pakai }: {
-  label: string; batal: () => void; gagal: () => void; pakai: (foto: Blob) => void;
+export function KameraAbsen({ label, batal, gagal, ambilUlang, pakai }: {
+  label: string; batal: () => void; gagal: () => void; ambilUlang: () => void; pakai: (foto: Blob) => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const [siap, setSiap] = useState(false);
@@ -104,7 +104,7 @@ export function KameraAbsen({ label, batal, gagal, pakai }: {
         {foto ? <>
           <p className="rounded-lg bg-card px-3 py-2 text-foreground">Pastikan wajah terlihat jelas.</p>
           <div className="flex flex-wrap justify-center gap-2">
-            <Button variant="secondary" onClick={() => { setFoto(undefined); setGalat(""); }}><RotateCcw aria-hidden />Ambil ulang</Button>
+            <Button variant="secondary" onClick={() => { setFoto(undefined); setGalat(""); ambilUlang(); }}><RotateCcw aria-hidden />Ambil ulang</Button>
             <Button onClick={() => pakai(foto.berkas)}><Check aria-hidden />Pakai foto</Button>
           </div>
         </> : <>

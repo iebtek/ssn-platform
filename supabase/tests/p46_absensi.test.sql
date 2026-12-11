@@ -8,7 +8,7 @@ select 'qa-p46-'||kode||chr(64)||'example.test',peran::public.peran
 from (values ('crew','crew'),('teman','crew'),('lain','crew'),('ck','crew'),
   ('manager','manager'),('hrd','hrd'),('inventory','inventory')) as akun(kode,peran);
 insert into auth.users(id,email,raw_app_meta_data)
-select md5(alamat)::uuid,alamat,'{"provider":"google"}' from public.undangan where alamat like 'qa-p46-%';
+select md5(alamat)::uuid,alamat,'{"provider":"google"}' from public.undangan where alamat like 'qa-p46-%'||chr(64)||'example.test';
 
 create function pg_temp.uid(kode text) returns uuid language sql immutable as $$
   select md5('qa-p46-'||kode||chr(64)||'example.test')::uuid

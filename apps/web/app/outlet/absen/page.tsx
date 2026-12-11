@@ -82,15 +82,25 @@ function LayarAbsen() {
     setGalat({ pesan: "", kode: "" });
     setTahap(tujuan);
   }
-  function mulaiAbsen(pilihan: SubjekAbsen) {
-    setSubjek(pilihan);
-    setFoto(undefined);
+  function bacaGps() {
     setGps(undefined);
-    setGalat({ pesan: "", kode: "" });
     const nomor = ++permintaanGps.current;
     void bacaPosisiAbsen().catch(() => null).then((posisi) => {
       if (nomor === permintaanGps.current) setGps(posisi);
     });
+  }
+  function bacaUlangGpsJikaGagal() {
+    if (gps === null) bacaGps();
+  }
+  function mulaiAbsen(pilihan: SubjekAbsen) {
+    setSubjek(pilihan);
+    setFoto(undefined);
+    setGalat({ pesan: "", kode: "" });
+    bacaGps();
+    setTahap("kamera");
+  }
+  function ulangFoto() {
+    bacaUlangGpsJikaGagal();
     setTahap("kamera");
   }
   function batalKamera() {
@@ -124,10 +134,10 @@ function LayarAbsen() {
   if (tahap === "kamera" || tahap === "ringkasan") return <>
     {subjek && foto && <RingkasanAbsen data={data} subjek={subjek} foto={foto} lokasi={lokasi}
       waktu={jam} online={antre.online} sibuk={antre.sibuk} galat={galat.pesan} kode={galat.kode}
-      kembali={() => tinggalkanForm(untukTeman ? "teman" : "depan")} bukaKamera={() => setTahap("kamera")} kirim={kirim}
+      kembali={() => tinggalkanForm(untukTeman ? "teman" : "depan")} bukaKamera={ulangFoto} kirim={kirim}
       stepper={untukTeman && <LangkahTeman aktif={2} />} />}
     {tahap === "kamera" && subjek && <KameraAbsen label={labelAbsen(subjek.jenis) + (untukTeman ? " · " + subjek.nama : "")}
-      batal={batalKamera} gagal={() => setTahap("izin")} pakai={(gambar) => { setFoto(gambar); setTahap("ringkasan"); }} />}
+      batal={batalKamera} gagal={() => setTahap("izin")} ambilUlang={bacaUlangGpsJikaGagal} pakai={(gambar) => { setFoto(gambar); setTahap("ringkasan"); }} />}
   </>;
   if (tahap === "izin") return <IzinKameraAbsen kembali={batalKamera} coba={() => setTahap("kamera")} />;
   if (tahap === "teman") return <DaftarTemanAbsen data={data} antrean={antre.antrean}

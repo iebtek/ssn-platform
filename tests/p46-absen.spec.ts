@@ -4,6 +4,7 @@ import { mkdir } from "node:fs/promises";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { storageUji, storagePeran } from "./local-auth.mjs";
 import { portJalur } from "../scripts/lokal/port.mjs";
+import { ukurBilah } from "./p14z-bilah";
 
 const alamat = "/outlet/absen/";
 const jalur = portJalur();
@@ -60,8 +61,8 @@ async function fixture(teman = 0, pulangCepat = false) {
   return { crew, session, storageState: storageUji(session) };
 }
 
-async function tiruanHP(page: Page, { tolakKamera = false, gpsGagal = false, gpsLuar = false } = {}) {
-  await page.addInitScript(({ tolakKamera, gpsGagal, gpsLuar }) => {
+async function tiruanHP(page: Page, { tolakKamera = false, gpsGagal = false, gpsLuar = false, gpsGagalAwal = 0 } = {}) {
+  await page.addInitScript(({ tolakKamera, gpsGagal, gpsLuar, gpsGagalAwal }) => {
     Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: {
       async getUserMedia() {
         if (tolakKamera && !sessionStorage.getItem("p46-kamera-uji")) {
@@ -93,19 +94,20 @@ async function tiruanHP(page: Page, { tolakKamera = false, gpsGagal = false, gps
         return gerak;
       },
     } });
+    let panggilanGps = 0;
     Object.defineProperty(navigator, "geolocation", { configurable: true, value: {
       getCurrentPosition(ok: PositionCallback, gagal: PositionErrorCallback) {
-        if (gpsGagal) gagal({ code: 2 } as GeolocationPositionError);
+        if (gpsGagal || ++panggilanGps <= gpsGagalAwal) gagal({ code: 2 } as GeolocationPositionError);
         else ok({ coords: { latitude: 0, longitude: gpsLuar ? 0.01 : 0, accuracy: 5 } } as GeolocationPosition);
       },
     } });
-  }, { tolakKamera, gpsGagal, gpsLuar });
+  }, { tolakKamera, gpsGagal, gpsLuar, gpsGagalAwal });
 }
 
-async function bukti(page: Page, info: TestInfo, layar: string) {
+async function bukti(page: Page, info: TestInfo, layar: string, tinjauan = false) {
   const lebar = page.viewportSize()!.width;
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
-  if (!process.env.P46_BUKTI || !info.project.name.startsWith("chromium")) return;
+  if (!(tinjauan ? process.env.P46_BUKTI_TINJAU : process.env.P46_BUKTI) || !info.project.name.startsWith("chromium")) return;
   const folder = "docs/modul/hrd/qa-screenshot/p46";
   await mkdir(folder, { recursive: true });
   await page.screenshot({ path: folder + "/" + layar + "-" + lebar + ".png", animations: "disabled" });
@@ -143,6 +145,9 @@ test("P46 · masuk, izin kamera, pengumuman wajib, pulang dan durasi", async ({ 
     await bukti(page, info, "absen-izin");
     await page.getByRole("button", { name: "Coba lagi" }).click();
     await selfie(page, info, true);
+    await ukurBilah(page.locator("[data-bilah-aksi]").filter({
+      has: page.getByRole("button", { name: "Kirim", exact: true }),
+    }));
     await expect(page.getByText("Dalam radius", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Alasan lokasi")).toHaveCount(0);
     const ringkasan = await page.getByRole("heading", { name: "Ringkasan" }).boundingBox();
@@ -359,11 +364,13 @@ test("P46 · satu hari tanpa sinyal tetap bisa merekam masuk dan pulang", async 
     await kirim.click();
     await expect(page.getByText("Masuk tertunda", { exact: true })).toBeVisible();
     await expect(pulang).toBeEnabled();
+    await bukti(page, info, "tinjau-masuk-tertunda", true);
     await pulang.click();
     await selfie(page, info);
     await kirim.click();
     await expect(page.getByText("Pulang tertunda", { exact: true })).toBeVisible();
     await expect(masuk.or(pulang)).toHaveCount(0);
+    await bukti(page, info, "tinjau-pulang-tertunda", true);
     expect(sql(`select count(*) from hrd.absen_kejadian where subjek_id='${uji.crew}'`)).toBe("0");
 
     await context.setOffline(false);
@@ -392,6 +399,7 @@ test("P46 · penolakan unggah satu foto tidak menahan kiriman berikutnya", async
     await selfie(page, info);
     await page.getByLabel("Alasan absenkan teman").fill("Kamera teman rusak");
     await page.getByRole("button", { name: "Kirim absen" }).click();
+    await expect(page.getByRole("heading", { name: "Absen", exact: true })).toBeVisible();
 
     let unggahan = 0;
     await page.route("**/storage/v1/object/hrd-absensi/**", (route) => {
@@ -402,9 +410,32 @@ test("P46 · penolakan unggah satu foto tidak menahan kiriman berikutnya", async
     await context.setOffline(false);
     await expect(page.getByRole("heading", { name: /^Tercatat / })).toBeVisible();
     await expect(page.getByText("Teman Uji 01", { exact: true })).toBeVisible();
+    await bukti(page, info, "tinjau-wakil-tercatat", true);
     expect(unggahan).toBe(2);
     await page.getByRole("link", { name: "Kembali ke Absen" }).click();
     await expect(page.getByText("Absen masuk gagal. Selfie belum bisa diunggah.")).toBeVisible();
     expect(sql(`select subjek_id from hrd.absen_kejadian where pelaku_id='${uji.crew}'`)).toBe(uji.crew + "-1");
+  } finally { await context.close(); }
+});
+
+test("P46 · ambil ulang dari foto diam dan ringkasan mencoba GPS yang gagal", async ({ browser }, info) => {
+  const uji = await fixture();
+  const context = await browser.newContext({ ...opsiContext(info), storageState: uji.storageState });
+  try {
+    const page = await context.newPage();
+    await tiruanHP(page, { gpsGagalAwal: 2 });
+    await page.goto(alamat);
+    await page.getByRole("button", { name: "Absen masuk", exact: true }).click();
+    const kamera = page.getByRole("dialog");
+    await kamera.getByRole("button", { name: "Potret" }).click();
+    await kamera.getByRole("button", { name: "Ambil ulang" }).click();
+    await selfie(page, info);
+    await expect(page.getByLabel("Alasan lokasi")).toBeVisible();
+
+    await page.getByRole("button", { name: "Ambil ulang" }).click();
+    await selfie(page, info);
+    await expect(page.getByText("Dalam radius", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Alasan lokasi")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Kirim", exact: true })).toBeEnabled();
   } finally { await context.close(); }
 });
