@@ -1,64 +1,138 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "@ssn/ui/components/input";
-import { undang, ubahUndangan, type Peran, type Undangan } from "@ssn/db";
+import { db, undang, ubahUndangan, type Peran, type Undangan } from "@ssn/db";
 import { labelPeran, normalisasiAlamat } from "@ssn/domain/peran";
+import { areaPeran } from "../../gaya/workspaces";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "../../gaya/b/_ui/dialog";
+import { DialogHapus, useBatalUbah } from "../../central-kitchen/_bersama/dialog-konfirmasi";
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
-import { hrd, namaPeran, samarkanGmail, type PeranKaryawan } from "../data-karyawan/data";
+import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
+import { TabelCK } from "../../central-kitchen/_bersama/tabel";
+import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
+import { hrd, namaPeran, samarkanGmail, waktuAkun, type PeranKaryawan, type WaktuAkun } from "../data-karyawan/data";
 
+type AksesKaryawan = { id: string; peran: PeranKaryawan; alamat?: string | null; bisaUbah: boolean };
 export type AksiPengelola = { aksi: "Undang pengelola" }
-  | { aksi: "Ganti peran" | "Cabut" | "Aktifkan"; row: Undangan }
-  | { aksi: "Ganti peran"; id: string; peran: PeranKaryawan; alamat?: string | null };
+  | ({ aksi: "Akses akun"; akun?: WaktuAkun } & ({ row: Undangan } | AksesKaryawan));
+
+const opsiPengelola = Object.entries(labelPeran).map(([value, label]) => ({ value, label }));
+const opsiKaryawan = [{ value: "crew", label: namaPeran("crew") }, ...opsiPengelola];
+
+function RiwayatAkses({ akun }: { akun?: WaktuAkun }) {
+  const [page, setPage] = useState(1);
+  const muat = useCallback(async () => {
+    if (!akun) return [];
+    const { data, error } = await db().from("hrd_riwayat_akses")
+      .select("id,waktu,aksi,peran_pelaku,peran_lama,peran_baru")
+      .eq("undangan_id", akun.undangan_id).order("waktu", { ascending: false }).order("id", { ascending: false });
+    if (error) throw error;
+    return data;
+  }, [akun]);
+  const hasil = useMuatDaftar(muat);
+  const labelAksi = (r: NonNullable<typeof hasil.data>[number]) => {
+    switch (r.aksi) {
+      case "diundang": return "Diundang sebagai " + namaPeran(r.peran_baru);
+      case "ganti_peran": return namaPeran(r.peran_lama) + " → " + namaPeran(r.peran_baru);
+      case "dicabut": return "Akses dicabut";
+      case "diaktifkan": return "Akses diaktifkan";
+      case "resign": return "Resign";
+      case "aktif_kembali": return "Aktif kembali";
+      default: return r.aksi;
+    }
+  };
+  const rows = (hasil.data ?? []).map((r) => ({ id: String(r.id), waktu: r.waktu,
+    sel: [labelAksi(r), r.peran_pelaku ? namaPeran(r.peran_pelaku) : "Sistem", waktuAkun(r.waktu)] }));
+  if (akun?.terakhir_masuk) rows.push({ id: "masuk", waktu: akun.terakhir_masuk, sel: ["Masuk terakhir", "—", waktuAkun(akun.terakhir_masuk)] });
+  rows.sort((a, b) => Date.parse(b.waktu) - Date.parse(a.waktu));
+
+  return <section className="grid min-w-0 gap-2">
+    <h3 className="font-semibold">Riwayat</h3>
+    {hasil.galat && <GalatMuat galat="Riwayat akses belum bisa dimuat." coba={hasil.segarkan} />}
+    <TabelCK judul="Riwayat akses" kolom={["Perubahan", "Oleh", "Waktu"]} rows={rows}
+      toolbar={null} memuat={hasil.menyegarkan} page={page} setPage={setPage} />
+  </section>;
+}
 
 export function KelolaAkun({ edit, tutup, selesai }: { edit: AksiPengelola; tutup: () => void; selesai: () => void }) {
+  const akses = edit.aksi === "Akses akun" ? edit : undefined;
+  const pengelola = akses && "row" in akses ? akses.row : undefined;
+  const karyawan = akses && "id" in akses ? akses : undefined;
+  const awal = pengelola?.peran ?? karyawan?.peran ?? "hrd";
   const [alamat, setAlamat] = useState("");
-  const [peran, setPeran] = useState<PeranKaryawan>("row" in edit ? edit.row.peran : "id" in edit ? edit.peran : "hrd");
+  const [peran, setPeran] = useState<PeranKaryawan>(awal);
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState("");
-  const pilihan: { value: string; label: string }[] = Object.entries(labelPeran).map(([value, label]) => ({ value, label }));
-  if ("id" in edit) pilihan.unshift({ value: "crew", label: namaPeran("crew") });
-  async function simpan(event: FormEvent) {
-    event.preventDefault();
+  const [cabut, setCabut] = useState(false);
+  const batalUbah = useBatalUbah();
+  const bisaUbah = !akses || !!pengelola || !!karyawan?.bisaUbah;
+  const alamatSamar = akses?.akun?.alamat_samar ?? samarkanGmail(pengelola?.alamat ?? karyawan?.alamat);
+  const tutupForm = () => batalUbah.batal(peran !== awal || !!alamat, tutup);
+
+  async function simpan(aksi: "simpan" | "cabut" | "aktifkan") {
     if (sibuk) return;
     setSibuk(true);
     setGalat("");
     try {
-      if ("id" in edit) await hrd("hrd_ganti_peran_karyawan", { id: edit.id, peran });
-      else if ("row" in edit) await ubahUndangan(edit.row, edit.aksi === "Ganti peran" ? { peran: peran as Peran } : { aktif: edit.aksi === "Aktifkan" });
+      if (pengelola) await ubahUndangan(pengelola, aksi === "simpan" ? { peran: peran as Peran } : { aktif: aksi === "aktifkan" });
+      else if (karyawan) await hrd("hrd_ganti_peran_karyawan", { id: karyawan.id, peran });
       else await undang(normalisasiAlamat(alamat), peran as Peran);
       selesai();
     } catch (e) {
       const sebab = e as { code?: string; message?: string } | null;
       setGalat(sebab?.code === "23505" ? "Alamat ini sudah ada di daftar undangan."
-        : sebab?.message === "OWNER_TERAKHIR" ? "Satu Owner aktif harus tetap ada."
-        : "id" in edit && e instanceof Error ? e.message : "Perubahan gagal. Muat ulang daftar dan coba lagi.");
+        : ["OWNER_TERAKHIR", "Satu Owner aktif harus tetap ada."].includes(sebab?.message ?? "") ? "Satu Owner aktif harus tetap ada."
+        : "Perubahan gagal. Muat ulang daftar dan coba lagi.");
     } finally { setSibuk(false); }
   }
-  return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-    <DialogContent>
-      <DialogTitle>{edit.aksi}</DialogTitle>
-      <DialogDescription className="wrap-anywhere">{"id" in edit ? samarkanGmail(edit.alamat) : "row" in edit ? edit.row.alamat
-        : "Gunakan alamat akun Google pribadi atau kantor."}</DialogDescription>
-      <form onSubmit={simpan} className="grid gap-4">
-        {edit.aksi === "Undang pengelola" && <label className="grid gap-2 text-sm">Alamat akun Google
-          <Input type="email" autoComplete="off" required value={alamat} onChange={(e) => setAlamat(e.target.value)} />
-        </label>}
-        {(edit.aksi === "Undang pengelola" || edit.aksi === "Ganti peran") && <div className="grid gap-2 text-sm">
-          <span>Peran</span>
-          <Pilihan label="Peran" value={peran} ubah={(nilai) => setPeran(nilai as PeranKaryawan)} opsi={pilihan} />
-        </div>}
-        {edit.aksi === "Cabut" && <p>Akun akan langsung kehilangan akses.</p>}
-        {edit.aksi === "Aktifkan" && <p>Akun dapat masuk kembali.</p>}
-        {galat && <PesanInduk gagal>{galat}</PesanInduk>}
-        <DialogFooter>
-          <Button type="button" variant="outline" disabled={sibuk} onClick={tutup}>Batal</Button>
-          <Button type="submit" disabled={sibuk}>{edit.aksi === "Ganti peran" ? "Simpan" : edit.aksi}</Button>
-        </DialogFooter>
-      </form>
-    </DialogContent>
-  </Dialog>;
+
+  function kirim(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (bisaUbah && (!akses || peran !== awal)) void simpan("simpan");
+  }
+
+  return <>
+    <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk && !cabut) tutupForm(); }}>
+      <DialogContent showCloseButton={false} className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+        <DialogTitle>{akses ? "Akses akun" : edit.aksi}</DialogTitle>
+        <DialogDescription className="wrap-anywhere">{akses ? alamatSamar : "Gunakan alamat akun Google pribadi atau kantor."}</DialogDescription>
+        <form onSubmit={kirim} className="grid min-w-0 gap-4">
+          {!akses && <label className="grid gap-2 text-sm">Alamat akun Google
+            <Input type="email" autoComplete="off" required value={alamat} onChange={(e) => setAlamat(e.target.value)} />
+          </label>}
+          <div className="grid gap-2 text-sm">
+            <span>Peran</span>
+            {bisaUbah ? <Pilihan label="Peran" value={peran} ubah={(nilai) => setPeran(nilai as PeranKaryawan)}
+              opsi={karyawan ? opsiKaryawan : opsiPengelola} /> : <span>{namaPeran(peran)}</span>}
+          </div>
+          {akses && <>
+            <div className="grid gap-2 text-sm">
+              <span>Workspace</span>
+              <p>{areaPeran(peran).map((ruang) => ruang.name).join(", ")}</p>
+              <span>Terakhir masuk</span>
+              <p>{waktuAkun(akses.akun?.terakhir_masuk)}</p>
+            </div>
+            <RiwayatAkses akun={akses.akun} />
+          </>}
+          {galat && !cabut && <PesanInduk gagal>{galat}</PesanInduk>}
+          <DialogFooter className="max-sm:grid max-sm:grid-cols-2">
+            {pengelola?.aktif && <TombolAksi type="button" aksi="void" disabled={sibuk}
+              onClick={() => { setGalat(""); setCabut(true); }}>Cabut akses</TombolAksi>}
+            {pengelola && !pengelola.aktif && <TombolAksi type="button" aksi="setujui" disabled={sibuk}
+              onClick={() => void simpan("aktifkan")}>Aktifkan</TombolAksi>}
+            <Button type="button" variant="outline" disabled={sibuk} onClick={tutupForm}>{bisaUbah ? "Batal" : "Kembali"}</Button>
+            {bisaUbah && <Button type="submit" disabled={sibuk || (!!akses && peran === awal)}>{akses ? "Simpan" : edit.aksi}</Button>}
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+    {cabut && <DialogHapus open nama="akses akun" labelAksi="Cabut akses" deskripsi="Akun akan langsung kehilangan akses."
+      sibuk={sibuk} tutup={() => { setCabut(false); setGalat(""); }} konfirmasi={() => simpan("cabut")}>
+      {galat && <PesanInduk gagal>{galat}</PesanInduk>}
+    </DialogHapus>}
+    {batalUbah.dialog}
+  </>;
 }

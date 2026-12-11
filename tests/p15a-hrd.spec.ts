@@ -226,9 +226,12 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await hrd.getByRole("button", { name: "Setujui", exact: true }).click();
     expect((await tersimpan).ok()).toBe(true);
     await daftarSegar;
-    const lihat = hrd.getByRole("button", { name: "Lihat detail " + nama });
-    await expect(lihat).toBeVisible();
-    await lihat.click();
+    const langsung = hrd.getByRole("button", { name: "Lihat detail " + nama });
+    const menu = hrd.getByRole("button", { name: "Aksi " + nama });
+    await expect(langsung.or(menu)).toBeVisible();
+    await langsung.or(menu).click();
+    if (await hrd.getByRole("menuitem", { name: "Lihat detail" }).isVisible())
+      await hrd.getByRole("menuitem", { name: "Lihat detail" }).click();
     await expect(hrd.getByRole("heading", { name: "Data kerja" })).toBeVisible();
     await opsi(hrd,"Outlet","04-Pare");
     await hrd.getByRole("button", { name: "Simpan", exact: true }).click();
@@ -309,7 +312,11 @@ test("P15a · Manager bisa membaca detail kerja tanpa NIK atau rekening", async 
     await page.goto(karyawan);
     await page.getByRole("textbox", { name: "Cari nama atau ID" }).fill(nama);
     const baca = page.waitForResponse("**/rest/v1/rpc/hrd_detail_karyawan");
-    await page.getByRole("button", { name: "Lihat detail " + nama }).click();
+    const langsung = page.getByRole("button", { name: "Lihat detail " + nama });
+    const menu = page.getByRole("button", { name: "Aksi " + nama });
+    await langsung.or(menu).click();
+    if (await page.getByRole("menuitem", { name: "Lihat detail" }).isVisible())
+      await page.getByRole("menuitem", { name: "Lihat detail" }).click();
     const respons = await baca;
     expect(respons.ok()).toBe(true);
     const data = await respons.json();

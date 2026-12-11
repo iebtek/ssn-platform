@@ -191,11 +191,10 @@ test("P28 · aksi tabel berikon dan pola kembali CK", async ({ page }, info) => 
   await rpc(page, "hrd_ringkasan_onboarding", { berjalan: [], kelompok_tanpa_sop: [] });
   await rpc(page, "hrd_perlu_pengganti", []);
   await page.goto("/head-office/data-karyawan/");
-  const ubah = page.getByRole("button", { name: "Ganti peran Akun Contoh" });
-  const aktifkan = page.getByRole("button", { name: "Aktifkan Akun Contoh" });
-  await expect(ubah).toBeVisible();
-  await expect(aktifkan).toBeVisible();
-  expect((await aktifkan.boundingBox())?.height).toBe(32);
+  const aksiAkun = page.getByRole("button", { name: "Aksi •••" });
+  await expect(aksiAkun).toBeVisible();
+  await aksiAkun.click();
+  await expect(page.getByRole("menuitem", { name: "Akses akun" })).toBeVisible();
   await bukti(page, info, "aksi-data-karyawan");
 
   await rpc(page, "peran_saya", "crew");

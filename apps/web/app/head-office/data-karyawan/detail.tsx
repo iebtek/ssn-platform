@@ -20,7 +20,7 @@ import { Status } from "../../central-kitchen/_bersama/status";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { useJejakDetail } from "../../_kerangka/workspace-shell";
-import { hrd, namaOutlet, namaPeran, samarkanGmail, statusKaryawan, type Isi, type Karyawan, type Outlet } from "./data";
+import { hrd, namaOutlet, namaPeran, samarkanGmail, statusKaryawan, type Isi, type Karyawan, type Outlet, type WaktuAkun } from "./data";
 import { detailOnboarding, namaLangkah } from "../../_hrd/onboarding-data";
 import { LangkahOnboarding } from "./langkah-onboarding";
 import { Bagian, bidang, GridIsian, IsianBidang, IsianHrd, Nilai, rekening, type Kunci, tampilkan } from "./isian";
@@ -123,8 +123,8 @@ function RingkasResign({ jenis, bergabung, keluar }: { jenis: JenisResign; berga
   </>;
 }
 
-export function DetailKaryawan({ id, lokasi, owner, ubahAkses, kembali }: {
-  id: string; lokasi: Outlet[]; owner: boolean; ubahAkses: boolean; kembali: () => void;
+export function DetailKaryawan({ id, lokasi, owner, ubahAkses, infoAkun, kembali }: {
+  id: string; lokasi: Outlet[]; owner: boolean; ubahAkses: boolean; infoAkun?: WaktuAkun; kembali: () => void;
 }) {
   const ambil = useCallback(() => hrd("hrd_detail_karyawan", { id }), [id]);
   const hasil = useMuatDaftar(ambil);
@@ -248,7 +248,7 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, kembali }: {
     </>}
     {batalUbah.dialog}
     {dialog === "peran" && owner && k.peran && <KelolaAkun
-      edit={{ aksi: "Ganti peran", id, peran: k.peran, alamat: k.email }} tutup={() => setDialog(undefined)}
+      edit={{ aksi: "Akses akun", id, peran: k.peran, alamat: k.email, akun: infoAkun, bisaUbah: true }} tutup={() => setDialog(undefined)}
       selesai={() => { setDialog(undefined); setPesan("Peran karyawan tersimpan."); hasil.segarkan(); }} />}
     <Dialog open={dialog === "resign" || dialog === "banding" || dialog === "aktifkan_kembali"}
       onOpenChange={(buka) => { if (!buka && !sibuk) { setDialog(undefined); setGalat(""); } }}>
