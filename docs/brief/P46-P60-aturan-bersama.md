@@ -46,7 +46,7 @@ Data bersama yang dipakai dua paket di gelombang sama:
 2. Aksi baris: ikon ghost 32 px + tooltip dari `ikonAksi`; satu tabel yang punya baris dengan lebih dari 2 aksi = **semua baris** memakai menu ⋯ (keputusan 105). Dua tabel atau lebih di satu halaman = tab garis bawah, bilah filter di atas tab (101, 106); tabel di dalam kartu ringkasan, dokumen, dialog, atau formulir dikecualikan (110). Aktif/nonaktif = saklar (103). Kotak geser hanya untuk pilihan di formulir (102).
 3. Istilah: **Outlet**, bukan "unit" (113). Sebut peran, bukan nama orang.
 4. Aturan bisnis di `packages/domain` + tes unit; **server menegakkan** (RPC + RLS), diuji per peran. Jam kejadian dari server, kecuali absen offline (keputusan 123: jam HP, maks 3 hari, ditandai offline).
-5. Foto: bucket privat Supabase Storage, tautan bertanda waktu, dikompres di peramban (pola yang ada).
+5. Foto: bucket privat Supabase Storage, tautan bertanda waktu, dikompres di peramban (pola yang ada); hapus otomatis 3 bulan setelah periode gaji ditutup; pindah ke R2 bila terpakai ±700 MB (keputusan 127, menggantikan tempat simpan di K8).
 6. Pemberitahuan: lonceng di aplikasi (fungsi yang ada). WA hanya membuka WhatsApp dengan pesan terisi (pola `dialog-kirim-wa.tsx`), tidak mengirim otomatis.
 7. Wallet: hanya lewat `wallet-kirim` dan pengaturan dari P44; uji dengan Wallet tiruan, tanpa token asli.
 8. Data contoh fiktif. Tidak ada nama asli, rekening, nomor HP, email, atau koordinat asli di repo. Data asli (`data-sumber/`) tidak pernah di-commit.

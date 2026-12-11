@@ -270,3 +270,6 @@ Langsung diterapkan (perintah Owner): halaman dengan tab tabel → bilah filter 
 123. A — Absen saat tanpa sinyal memakai jam HP saat tombol ditekan, berlaku maksimal 3 hari, ditandai "offline" supaya HRD bisa memeriksa (sama dengan sistem sekarang). Lewat 3 hari ditolak, HRD mengisi manual.
 124. A — Tarif gaji (Pengaturan gaji): HRD dan Owner mengubah, Manager hanya melihat.
 125. A — Tanggal merah lebih dari 10 sebulan: tambahan manual HRD didahulukan, sisanya diisi dari kalender Google; perubahan manual tidak tertimpa saat sinkron.
+126. A — Absen Crew CK ikut aplikasi baru (K6, mockup v15: Team Outlet = karyawan outlet + CK); catatan lama "absen CK tetap di Apps Script" tidak berlaku lagi. (P46, Owner 11 Des)
+127. A — Foto selfie disimpan di bucket privat Supabase, dihapus otomatis 3 bulan setelah periode gajinya ditutup (retensi K8 tetap); pindah ke Cloudflare R2 bila penyimpanan terpakai ±700 MB dari kuota 1 GB. (P46/P54, Owner 11 Des)
+128. A — Tarif gaji yang disimpan berlaku mulai bulan kerja saat disimpan (WIB); periode gaji yang masih terbuka tidak ikut berubah, angka yang sudah dibekukan tetap tarif asal. (P52, Owner 11 Des)

@@ -114,7 +114,7 @@ Tujuan: 3 agent tetap terisi. Agent menganggur tanpa usulan = pelanggaran.
 
 ## Hubungan dengan SN-Sistem
 - HRD (absensi, gaji, pengajuan, logistik, maintenance, KPI) tetap di Apps Script `SN-Sistem`; chat untuk itu dibuka di folder `SN-Sistem`.
-- Kelak kartu Central Kitchen di Beranda SSN menautkan ke aplikasi ini. Absen tim CK tetap di Apps Script.
+- Kelak kartu Central Kitchen di Beranda SSN menautkan ke aplikasi ini. Absen tim CK ikut pindah ke aplikasi ini bersama M4 (keputusan 126, Owner 11 Des).
 
 
 **Pemantauan (Owner 7 Des, grill):** (1) pemantau agent/CI hanya lewat `run_in_background` langsung, tanpa `&`/`nohup`; (2) selain itu pasang pemeriksa mandiri CronCreate tiap 30 mnt (tidak bergantung notifikasi; Owner 7 Des memilih 30 mnt untuk hemat token), lapor bila ada perubahan, bila tidak ada cukup satu baris 'masih menunggu', dihapus saat semua selesai dan Owner sudah dilapori; (3) tiap laporan diakhiri tabel C#1/C#2/C#3, CI berjalan, langkah berikutnya, yang ditunggu dari Owner; (4) tulis jam cek ke /tmp/ssn-pantau/pm-cek.txt untuk panel. Cron hanya hidup selama sesi terbuka.
