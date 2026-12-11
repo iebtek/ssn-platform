@@ -61,6 +61,7 @@ test("P37 Crew mengirim izin dan membuka Banding serta Kompensasi", async ({ bro
     await page.goto("/outlet/pengajuan-saya/");
     const daftar = page.getByRole("table",{ name:"Pengajuan saya" });
     await expect(daftar).toBeVisible();
+    await expect(daftar).not.toHaveAttribute("aria-busy", "true");
     await expect(page.getByText(ajuan.nomor,{ exact:true })).toBeVisible();
     await expect(daftar.getByRole("columnheader").nth(1)).toHaveText("Status");
     await expect(page.getByRole("navigation",{ name:"Pagination tabel" })).toHaveCount(0);
@@ -178,7 +179,12 @@ test("P37 Crew ditolak dari Head Office dan membaca hasil pengajuan lewat loncen
     }
     await page.goto("/outlet/perizinan/");
     await page.getByLabel("Keterangan").fill("Keterangan fiktif untuk uji lonceng");
-    await page.getByRole("button",{ name:"Kirim pengajuan" }).click();
+    const [hasilKirim] = await Promise.all([
+      page.waitForResponse((respons) => respons.url().endsWith("/rpc/hrd_m2_ajukan")
+        && respons.request().method() === "POST"),
+      page.getByRole("button", { name: "Kirim pengajuan" }).click(),
+    ]);
+    expect(hasilKirim.ok()).toBe(true);
     const pesanKirim = page.getByText(/Pengajuan terkirim · IZ-/);
     await expect(pesanKirim).toBeVisible();
     const nomor = (await pesanKirim.textContent())?.match(/IZ-\d{8}-\d{3,}/)?.[0];

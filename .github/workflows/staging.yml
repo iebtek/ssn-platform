@@ -2,6 +2,12 @@ name: Migrasi ssn-staging
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      runner_laptop:
+        description: "Pakai runner laptop untuk migrasi Staging ini (main)"
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -12,7 +18,7 @@ jobs:
     # Normal 14–34 detik; 2 menit memberi ruang untuk checkout.
     timeout-minutes: 2
     if: github.ref == 'refs/heads/main'
-    runs-on: ${{ fromJSON(vars.CI_RUNNER == 'github' && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
+    runs-on: &runner-staging ${{ fromJSON(!inputs.runner_laptop && vars.CI_RUNNER == 'github' && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
     outputs:
       siap: ${{ steps.tujuan.outputs.siap }}
     env:
@@ -53,7 +59,7 @@ jobs:
     timeout-minutes: 7
     needs: periksa
     if: needs.periksa.outputs.siap == 'true'
-    runs-on: ${{ fromJSON(vars.CI_RUNNER == 'github' && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
+    runs-on: *runner-staging
     steps:
       - uses: actions/checkout@v7
         with:
@@ -66,8 +72,8 @@ jobs:
         with:
           node-version: "26"
           # Runner laptop: tanpa cache GitHub (unduh 512 MB lambat; store pnpm lokal sudah ada).
-          cache: ${{ vars.CI_RUNNER == 'github' && 'pnpm' || '' }}
-          package-manager-cache: ${{ vars.CI_RUNNER == 'github' }}
+          cache: ${{ runner.os == 'Linux' && 'pnpm' || '' }}
+          package-manager-cache: ${{ runner.os == 'Linux' }}
       - run: pnpm install --frozen-lockfile
       - name: Terapkan migrasi ke ssn-staging
         env:
@@ -122,7 +128,7 @@ jobs:
     # Normal sekitar 1–2 menit untuk dependensi dan verifikasi Auth.
     timeout-minutes: 4
     needs: migrasi
-    runs-on: ${{ fromJSON(vars.CI_RUNNER == 'github' && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
+    runs-on: *runner-staging
     steps:
       - uses: actions/checkout@v7
         with:
@@ -135,8 +141,8 @@ jobs:
         with:
           node-version: "26"
           # Runner laptop: tanpa cache GitHub (unduh 512 MB lambat; store pnpm lokal sudah ada).
-          cache: ${{ vars.CI_RUNNER == 'github' && 'pnpm' || '' }}
-          package-manager-cache: ${{ vars.CI_RUNNER == 'github' }}
+          cache: ${{ runner.os == 'Linux' && 'pnpm' || '' }}
+          package-manager-cache: ${{ runner.os == 'Linux' }}
       - run: pnpm install --frozen-lockfile
       - name: Pasang dan verifikasi Auth ssn-staging
         env:

@@ -226,6 +226,10 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await hrd.goto(karyawan);
     await expect(hrd.getByRole("heading", { name: "Data Karyawan", exact: true })).toBeVisible();
     await hrd.getByRole("textbox", { name: "Cari nama atau ID" }).fill(nama);
+    const daftarKaryawan = hrd.getByRole("table", { name: "Data Karyawan", exact: true });
+    const barisPemohon = daftarKaryawan.getByRole("row").filter({ hasText: nama });
+    await expect(barisPemohon.getByRole("cell", { name: "Menunggu", exact: true })).toBeVisible();
+    await expect(daftarKaryawan).not.toHaveAttribute("aria-busy", "true");
     await bukaPengajuanKaryawan(hrd, nama);
     await expect(hrd.getByRole("dialog").getByText(nama, { exact: true })).toBeVisible();
     await opsi(hrd, "Menggantikan *", "Bukan pengganti");
@@ -235,6 +239,7 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await hrd.getByRole("button", { name: "Setujui", exact: true }).click();
     expect((await tersimpan).ok()).toBe(true);
     await daftarSegar;
+    await expect(daftarKaryawan).not.toHaveAttribute("aria-busy", "true");
     await lihatKaryawanDariMenu(hrd, nama);
     await expect(hrd.getByRole("heading", { name: "Data kerja" })).toBeVisible();
     await opsi(hrd,"Outlet","04-Pare");
