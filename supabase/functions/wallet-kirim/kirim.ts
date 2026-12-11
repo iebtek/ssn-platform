@@ -18,11 +18,12 @@ export type Klaim = {
   generasi: string;
   token: string;
   bayar?: Bayar;
+  hapus_id?: string;
 };
 
 type Pilihan = { id: string; nama: string };
 type Hasil = {
-  hasil: "daftar" | "tercatat" | "ulang" | "terputus" | "gagal";
+  hasil: "daftar" | "tercatat" | "dihapus" | "ulang" | "terputus" | "gagal";
   kode?: string;
   id_wallet?: string;
   cocokkan?: boolean;
@@ -110,10 +111,10 @@ export async function kerjakanWallet(
 ): Promise<Hasil> {
   let tunggu = 0;
   const hasil = (isi: Hasil): Hasil => ({ ...isi, ...(tunggu ? { tunggu } : {}) });
-  async function panggil(jalur: string, query: URLSearchParams, body?: object) {
+  async function panggil(jalur: string, query: URLSearchParams, body?: object, method = body === undefined ? "GET" : "POST") {
     if (tunggu || !await kuota()) throw new MasalahWallet(429);
     const respons = await ambil(dasar + "/v1/api/" + jalur + "?" + query, {
-      method: body === undefined ? "GET" : "POST",
+      method,
       headers: { authorization: "Bearer " + tugas.token, "content-type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(timeout),
@@ -121,6 +122,35 @@ export async function kerjakanWallet(
     });
     tunggu = jedaPembatas(respons);
     return respons;
+  }
+
+  if (tugas.hapus_id !== undefined) {
+    const id = tugas.hapus_id;
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(id)) return hasil({ hasil: "gagal", kode: "id_hapus_tidak_valid" });
+    try {
+      const cek = await panggil("records/references", new URLSearchParams({ id }));
+      if (!cek.ok) throw new MasalahWallet(cek.status);
+      if (cek.headers.get("x-sync-in-progress")?.toLowerCase() === "true") return hasil({ hasil: "ulang" });
+      const referensi: unknown = await cek.json();
+      const record = benarObjek(referensi) && Object.hasOwn(referensi, id) ? referensi[id] : undefined;
+      if (!benarObjek(record) || record.error !== undefined) return hasil({ hasil: "gagal", kode: "hapus_tidak_pasti" });
+      if (Object.values(record).some((item) => !benarObjek(item) || item.total !== 0 || item.hasMore !== false))
+        return hasil({ hasil: "gagal", kode: "masih_dirujuk" });
+      const respons = await panggil("records", new URLSearchParams(), { ids: [id] }, "DELETE");
+      if (!respons.ok) throw new MasalahWallet(respons.status);
+      const data = await respons.json();
+      const baris = data?.results?.length === 1 ? data.results[0] : null;
+      if (baris?.inputIndex === 0 && baris.success === true && (baris.id === undefined || baris.id === id))
+        return hasil({ hasil: "dihapus" });
+      if (baris?.errorType === "client_error") return hasil({ hasil: "gagal", kode: "hapus_tidak_pasti" });
+      return hasil({ hasil: "ulang" });
+    } catch (error) {
+      const status = kodeGalat(error);
+      if (status === 401 || status === 403) return hasil({ hasil: "terputus" });
+      if (status && status < 500 && status !== 408 && status !== 429 && status !== 409)
+        return hasil({ hasil: "gagal", kode: "hapus_tidak_pasti" });
+      return hasil({ hasil: "ulang" });
+    }
   }
 
   const bayar = tugas.bayar;
