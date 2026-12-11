@@ -1,3 +1,4 @@
+import { bukaPengajuanKaryawan } from "./p59-aksi-karyawan";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { sesiUji, storageUji } from "./local-auth.mjs";
@@ -46,7 +47,7 @@ test("P28 · HRD menolak pendaftaran dengan alasan, pendaftar membuka Kirim ulan
     await r.fulfill({ json: null });
   });
   await page.goto("/head-office/data-karyawan/");
-  await page.getByRole("button", { name: "Periksa pengajuan " + pengajuan.nama_lengkap }).click();
+  await bukaPengajuanKaryawan(page, pengajuan.nama_lengkap);
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText(/Karyawan Keluar Uji/)).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Setujui", exact: true })).toBeDisabled();
@@ -191,11 +192,11 @@ test("P28 · aksi tabel berikon dan pola kembali CK", async ({ page }, info) => 
   await rpc(page, "hrd_ringkasan_onboarding", { berjalan: [], kelompok_tanpa_sop: [] });
   await rpc(page, "hrd_perlu_pengganti", []);
   await page.goto("/head-office/data-karyawan/");
-  const ubah = page.getByRole("button", { name: "Ganti peran Akun Contoh" });
-  const aktifkan = page.getByRole("button", { name: "Aktifkan Akun Contoh" });
-  await expect(ubah).toBeVisible();
-  await expect(aktifkan).toBeVisible();
-  expect((await aktifkan.boundingBox())?.height).toBe(32);
+  const aksiAkun = page.getByRole("button", { name: "Aksi Akun Contoh" });
+  await expect(aksiAkun).toBeVisible();
+  expect((await aksiAkun.boundingBox())?.height).toBe(32);
+  await aksiAkun.click();
+  await expect(page.getByRole("menuitem", { name: "Akses akun" })).toBeVisible();
   await bukti(page, info, "aksi-data-karyawan");
 
   await rpc(page, "peran_saya", "crew");

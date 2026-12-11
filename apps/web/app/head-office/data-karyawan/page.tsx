@@ -1,18 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Plus } from "lucide-react";
+import { labelPeran } from "@ssn/domain/peran";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "@ssn/ui/components/input";
 import { useAkses } from "../../masuk/sesi";
-import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
+import { AksiBaris, type TindakanBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { Status } from "../../central-kitchen/_bersama/status";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
-import { daftarJabatan, hrd, labelPengajuan, namaOutlet, namaPeran, statusKaryawan } from "./data";
+import { daftarJabatan, hrd, labelPengajuan, namaOutlet, namaPeran, statusKaryawan, waktuAkun } from "./data";
 import { perluPengganti, ringkasanOnboarding } from "../../_hrd/onboarding-data";
 import { RingkasanKaryawan } from "./ringkasan-onboarding";
 import { DetailKaryawan } from "./detail";
@@ -28,7 +29,7 @@ const muatRingkasan = async () => {
   return { onboarding, pengganti };
 };
 type Dipilih = { jenis: "karyawan" | "pengajuan"; id: string };
-type KolomFilter = "Outlet" | "Jabatan" | "Status" | "Akun" | "Jenis";
+type KolomFilter = "Outlet" | "Jabatan" | "Status" | "Akun" | "Jenis" | "Peran";
 
 function Nama({ nama, jenis }: { nama: string; jenis?: string }) {
   return <div>
@@ -40,6 +41,9 @@ function Nama({ nama, jenis }: { nama: string; jenis?: string }) {
 export default function DataKaryawan() {
   const akses = useAkses();
   const peran = akses.status === "aktif" ? akses.peran : undefined;
+  const bolehLihatAkun = peran === "owner" || peran === "hrd";
+  const ambilWaktuAkun = useCallback(() => bolehLihatAkun ? hrd("hrd_terakhir_masuk") : Promise.resolve([]), [bolehLihatAkun]);
+  const akun = useMuatDaftar(ambilWaktuAkun);
   const hasil = useMuatDaftar(muatDaftar);
   const ringkasan = useMuatDaftar(muatRingkasan);
   const [pilih, setPilih] = useState<Dipilih>();
@@ -47,72 +51,91 @@ export default function DataKaryawan() {
   const [cari, setCari] = useState("");
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState<Partial<Record<KolomFilter, string[]>>>({});
-  const kembali = () => { setPilih(undefined); hasil.segarkan(); ringkasan.segarkan(); };
+  const kembali = () => { setPilih(undefined); hasil.segarkan(); ringkasan.segarkan(); akun.segarkan(); };
   const daftar = hasil.data;
   const lokasi = (id: string) => namaOutlet(daftar?.outlet.find((l) => l.id === id));
-  const kolom = ["Nama", "Status", "ID", "Outlet", "Jabatan", "Peran", "Akun", "Onboarding"];
-  const aksi = (jenis: "karyawan" | "pengajuan", id: string, nama: string) =>
-    <AksiBaris nama={nama} jumlahMaks={1} tindakan={[{
-      nama: jenis === "pengajuan" ? "Periksa pengajuan" : "Lihat detail", ikon: ikonAksi.lihat,
-      jalankan: () => setPilih({ jenis, id }),
-    }]} />;
+  const akunKaryawan = new Map(akun.data?.flatMap((u) => u.karyawan_id ? [[u.karyawan_id, u] as const] : []));
+  const akunUndangan = new Map(akun.data?.map((u) => [u.undangan_id, u]));
+  const kolom = ["Nama", "Status", "ID", "Outlet", "Jabatan", "Peran", "Akun", "Onboarding",
+    ...(bolehLihatAkun ? ["Terakhir masuk"] : [])];
+  const undanganPengelola = peran === "owner" ? daftar?.pengelola ?? [] : [];
+  const pakaiMenu = undanganPengelola.length > 0 || (daftar?.karyawan ?? []).some((k) => akunKaryawan.has(k.id));
+  const jumlahMaks = pakaiMenu ? 3 : 1;
+  // Bentuk tombol baru bisa ditentukan setelah daftar akun selesai dimuat.
+  const menyiapkanAksi = bolehLihatAkun && akun.menyegarkan && !akun.data;
+  const aksiBaris = (nama: string, tindakan: TindakanBaris[]) => menyiapkanAksi ? null :
+    <div className="[&>button]:size-8"><AksiBaris nama={nama} jumlahMaks={jumlahMaks} tindakan={tindakan} /></div>;
+  const aksi = (jenis: Dipilih["jenis"], id: string, nama: string, bukaAkses?: () => void) =>
+    aksiBaris(nama, [
+      { nama: jenis === "pengajuan" ? "Periksa pengajuan" : "Lihat detail", ikon: ikonAksi.lihat,
+        jalankan: () => setPilih({ jenis, id }) },
+      ...(bukaAkses ? [{ nama: "Akses akun", ikon: ikonAksi.ubah, jalankan: bukaAkses }] : []),
+    ]);
   const karyawan = (daftar?.karyawan ?? []).map((k) => {
     const status = statusKaryawan(k.tanggal_keluar);
+    const infoAkun = akunKaryawan.get(k.id);
+    const peranAkun = infoAkun?.peran ?? k.peran;
+    const bukaAkses = infoAkun ? () => setKelola({
+      aksi: "Akses akun", id: k.id, peran: infoAkun.peran, akun: infoAkun,
+      bisaUbah: peran === "owner" && status !== "Nonaktif" && k.akun !== "Undangan siap",
+    }) : undefined;
     const onboarding = k.onboarding_jumlah == null ? "—"
       : (k.onboarding_selesai ? "Selesai" : "Berjalan") + " · " + k.onboarding_jumlah + "/" + (k.onboarding_total ?? 7);
-    return { id: k.id, nama: k.nama_lengkap, outlet: lokasi(k.outlet_id), jabatan: k.jabatan, status, akun: k.akun, jenis: "Karyawan",
+    return { id: k.id, nama: k.nama_lengkap, outlet: lokasi(k.outlet_id), jabatan: k.jabatan, status, akun: k.akun, jenis: "Karyawan", peran: namaPeran(peranAkun),
       sel: [<Nama key="nama" nama={k.nama_lengkap} />, <Status key="status" nilai={status} />,
-        k.id, <TeksSel key="outlet" bukaSaatDiketuk>{lokasi(k.outlet_id)}</TeksSel>, k.jabatan, namaPeran(k.peran), <Status key="akun" nilai={k.akun} />, onboarding],
-      aksi: aksi("karyawan", k.id, k.nama_lengkap) };
+        k.id, <TeksSel key="outlet" bukaSaatDiketuk>{lokasi(k.outlet_id)}</TeksSel>, k.jabatan, namaPeran(peranAkun), <Status key="akun" nilai={k.akun} />, onboarding, waktuAkun(akunKaryawan.get(k.id)?.terakhir_masuk)],
+      aksi: aksi("karyawan", k.id, k.nama_lengkap, bukaAkses) };
   });
   const pengajuan = (daftar?.pengajuan ?? []).map((p) => ({
     id: p.id, nama: p.nama_lengkap, outlet: lokasi(p.outlet_id), jabatan: p.jabatan ?? "—",
-    status: "Menunggu persetujuan", akun: "—", jenis: "Pengajuan",
+    status: "Menunggu persetujuan", akun: "—", jenis: "Pengajuan", peran: "—",
     sel: [<Nama key="nama" nama={p.nama_lengkap} jenis={labelPengajuan[p.jenis]} />,
-      <Status key="status" nilai="Menunggu" />, "—", <TeksSel key="outlet" bukaSaatDiketuk>{lokasi(p.outlet_id)}</TeksSel>, p.jabatan ?? "—", "—", "—", "—"],
+      <Status key="status" nilai="Menunggu" />, "—", <TeksSel key="outlet" bukaSaatDiketuk>{lokasi(p.outlet_id)}</TeksSel>, p.jabatan ?? "—", "—", "—", "—", "—"],
     aksi: aksi("pengajuan", p.id, p.nama_lengkap), berubah: true,
   }));
-  const pengelola = (peran === "owner" ? daftar?.pengelola ?? [] : []).map((u) => {
+  const pengelola = undanganPengelola.map((u) => {
     const status = u.aktif ? "Aktif" : "Nonaktif";
-    return { id: "akun-" + u.id, nama: u.alamat, outlet: "—", jabatan: "—", jenis: "Akun pengelola", status, akun: status,
+    const infoAkun = akunUndangan.get(u.id);
+    return { id: "akun-" + u.id, nama: u.alamat, outlet: "—", jabatan: "—", jenis: "Akun pengelola", status, akun: status, peran: namaPeran(u.peran),
       sel: [<Nama key="nama" nama={u.alamat} jenis="Akun pengelola" />, <Status key="status" nilai={status} />,
-        "—", "—", "—", namaPeran(u.peran), <Status key="akun" nilai={status} />, "—"],
-      aksi: <AksiBaris nama={u.alamat} jumlahMaks={2} tindakan={[
-        { nama: "Ganti peran", ikon: ikonAksi.ubah, jalankan: () => setKelola({ aksi: "Ganti peran", row: u }) },
-        { nama: u.aktif ? "Cabut" : "Aktifkan", ikon: u.aktif ? ikonAksi.void : ikonAksi.setujui,
-          jalankan: () => setKelola({ aksi: u.aktif ? "Cabut" : "Aktifkan", row: u }) },
-      ]} />,
+        "—", "—", "—", namaPeran(u.peran), <Status key="akun" nilai={status} />, "—", waktuAkun(akunUndangan.get(u.id)?.terakhir_masuk)],
+      aksi: aksiBaris(u.alamat, [
+        { nama: "Akses akun", ikon: ikonAksi.ubah, jalankan: () => setKelola({ aksi: "Akses akun", row: u, akun: infoAkun }) },
+      ]),
     };
   });
   const opsi: Record<KolomFilter, string[]> = {
     Jenis: ["Karyawan", ...(peran === "manager" ? [] : ["Pengajuan"]), ...(peran === "owner" ? ["Akun pengelola"] : [])],
     Outlet: (daftar?.outlet ?? []).map(namaOutlet), Jabatan: daftarJabatan,
     Status: ["Aktif","Nonaktif","Menunggu persetujuan"], Akun: ["Aktif","Undangan siap","Perlu dicek HRD","Nonaktif"],
+    Peran: [namaPeran("crew"), ...Object.values(labelPeran)],
   };
   const kata = cari.trim().toLowerCase();
   const tersaring = [...pengajuan,...karyawan,...pengelola].filter((k) => [k.nama,k.id].some((v) => v?.toLowerCase().includes(kata)) &&
-    ([[ "Outlet", k.outlet ],[ "Jabatan", k.jabatan ],[ "Status", k.status ],[ "Akun", k.akun ],[ "Jenis", k.jenis ]] as const)
+    ([[ "Outlet", k.outlet ],[ "Jabatan", k.jabatan ],[ "Status", k.status ],[ "Akun", k.akun ],[ "Jenis", k.jenis ],[ "Peran", k.peran ]] as const)
       .every(([f,v]) => !filter[f]?.length || filter[f]?.includes(v)));
+  const tampilkanKelola = kelola && (peran === "owner" || (peran === "hrd" && "id" in kelola && kelola.peran === "crew"));
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     {pilih?.jenis === "karyawan" ? <DetailKaryawan key={pilih.id} id={pilih.id} lokasi={daftar?.outlet ?? []}
-      owner={peran === "owner"} ubahAkses={peran === "owner" || peran === "hrd"} kembali={kembali} /> :
+      owner={peran === "owner"} infoAkun={akunKaryawan.get(pilih.id)} segarkanAkun={akun.segarkan} ubahAkses={peran === "owner" || peran === "hrd"} kembali={kembali} /> :
       <>
         <header className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-bold tracking-tight">Data Karyawan</h1>
           {peran === "owner" && <Button className="max-sm:w-full" onClick={() => setKelola({ aksi: "Undang pengelola" })}><Plus />Undang pengelola</Button>}
         </header>
         {hasil.galat && <GalatMuat galat="Data karyawan belum bisa dimuat." coba={hasil.segarkan} />}
+        {akun.galat && <GalatMuat galat="Waktu masuk terakhir belum bisa dimuat." coba={akun.segarkan} />}
         {ringkasan.galat && <GalatMuat galat={ringkasan.galat} coba={ringkasan.segarkan} />}
         {(ringkasan.data || !ringkasan.galat) && <RingkasanKaryawan {...ringkasan.data} jabatan={new Map(daftar?.karyawan.map((k) => [k.id, k.jabatan]))} segarkan={ringkasan.segarkan}
           buka={(id) => setPilih({ jenis: "karyawan", id })} />}
         <TabelCK judul="Data Karyawan" kolom={kolom} rows={tersaring} aksi
-          memuat={!daftar && !hasil.galat} menyegarkan={hasil.menyegarkan} page={page} setPage={setPage}
+          memuat={!daftar && !hasil.galat} menyegarkan={hasil.menyegarkan || menyiapkanAksi} page={page} setPage={setPage}
           cari={<Input aria-label="Cari nama atau ID" placeholder="Cari nama atau ID" value={cari}
             onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
           toolbar={(Object.keys(opsi) as KolomFilter[]).map((label) =>
             <ProductFilter key={label} label={label} values={opsi[label]} selected={filter[label] ?? []}
               onChange={(nilai) => { setFilter((f) => ({ ...f, [label]: nilai })); setPage(1); }} />)} />
-        {kelola && peran === "owner" && <KelolaAkun edit={kelola} tutup={() => setKelola(undefined)} selesai={() => { setKelola(undefined); hasil.segarkan(); }} />}
+        {tampilkanKelola && <KelolaAkun edit={kelola} tutup={() => setKelola(undefined)} selesai={() => { setKelola(undefined); hasil.segarkan(); akun.segarkan(); }} />}
         {pilih?.jenis === "pengajuan" && <Persetujuan id={pilih.id} outlet={daftar?.outlet ?? []} kembali={kembali} />}
       </>}
   </section>;

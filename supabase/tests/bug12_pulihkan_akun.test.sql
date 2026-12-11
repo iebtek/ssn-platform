@@ -41,6 +41,12 @@ select lives_ok($$select hrd_akses_karyawan(jsonb_build_object('id',id,'aksi','r
 select lives_ok($$select hrd_akses_karyawan(jsonb_build_object('id',id,'aksi','aktifkan_kembali','alasan','Kembali bekerja'))
   from unnest(array['BUG12-manager','BUG12-finance','BUG12-hrd','BUG12-owner','BUG12-crew']) id$$,
   'Aktifkan kembali memproses cabut lama tanpa kunci peran dan dengan peran riwayat berbeda');
+select results_eq($$
+  select r.aksi,r.peran_pelaku::text
+    from public.hrd_riwayat_akses r join public.hrd_terakhir_masuk() m on m.undangan_id=r.undangan_id
+    where m.karyawan_id='BUG12-manager' and r.aksi in ('resign','aktif_kembali','diaktifkan') order by r.id
+$$,$$values ('resign','owner'),('aktif_kembali','owner')$$,
+  'P59: pulihkan cabut lama dicatat sekali sebagai aktif kembali');
 select results_eq($$select id,hrd_detail_karyawan(jsonb_build_object('id',id))->>'akun'
   from unnest(array['BUG12-manager','BUG12-finance','BUG12-hrd','BUG12-owner','BUG12-crew']) id$$,
   $$values ('BUG12-manager','Aktif'),('BUG12-finance','Aktif'),('BUG12-hrd','Aktif'),('BUG12-owner','Aktif'),('BUG12-crew','Aktif')$$,

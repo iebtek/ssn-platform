@@ -30,6 +30,7 @@ insert into storage.objects(bucket_id,name) values
 set local role authenticated;
 select pg_temp.aktor('manager');
 select is(hrd_daftar_karyawan()->'pengelola','[]'::jsonb,'Manager tidak mendapat daftar pengelola');
+select is_empty('select alamat from public.undangan','131: Manager tidak membaca alamat lengkap lewat RLS');
 select throws_ok($$select hrd_ganti_peran_karyawan('{"id":"P21B-finance","peran":"crew"}')$$,'42501','AKSES_DITOLAK','Manager tidak mengganti peran');
 select throws_ok($$insert into public.undangan(alamat,peran) values('tes-p21b'||chr(64)||'example.test','hrd')$$,'42501',null,'Manager tidak mengundang');
 select throws_ok($$select hrd_akses_karyawan('{"id":"P21B-finance","aksi":"aktifkan_kembali","alasan":"Uji"}')$$,'42501','AKSES_DITOLAK','Manager tidak mengaktifkan kembali');
@@ -37,8 +38,11 @@ select throws_ok($$select hrd_buka_foto_ktp('{"id":"P21B-finance"}')$$,'42501','
 
 select pg_temp.aktor('hrd');
 select is(hrd_daftar_karyawan()->'pengelola','[]'::jsonb,'HRD tidak mendapat daftar pengelola');
+select is_empty('select alamat from public.undangan','131: HRD tidak membaca alamat lengkap lewat RLS');
 select throws_ok($$select hrd_ganti_peran_karyawan('{"id":"P21B-finance","peran":"crew"}')$$,'42501','AKSES_DITOLAK','HRD tidak mengganti peran');
 select throws_ok($$insert into public.undangan(alamat,peran) values('tes-p21b'||chr(64)||'example.test','hrd')$$,'42501',null,'HRD tidak mengundang');
+select is((select count(*) from public.hrd_terakhir_masuk() where karyawan_id='P21B-finance'),0::bigint,
+  'P59: waktu masuk pengelola dikecualikan dari HRD');
 select is(hrd_detail_karyawan('{"id":"P21B-finance"}')->>'akun','Aktif','Peran Finance terhubung tampil Aktif');
 select is(hrd_detail_karyawan('{"id":"P21B-finance"}')->>'telepon','•••• 1234','No. HP tersamar saat detail dibuka');
 select ok(not (hrd_buka_rahasia('{"id":"P21B-finance"}') ? 'foto_ktp'),'Buka data rahasia tidak membuka KTP');
@@ -63,14 +67,39 @@ select ok((select nama_lengkap='Nama Uji Baru' and tarif_jam_khusus=12000 and se
   'Kolom tersembunyi tetap utuh');
 select is((select count(*) from hrd.karyawan_riwayat where karyawan_id='P21B-finance' and aksi='Buka foto KTP'),1::bigint,'Buka KTP masuk Riwayat');
 
+update auth.users set last_sign_in_at='2026-12-11T02:00:00Z' where id=pg_temp.uid('finance');
 set local role authenticated;
 select pg_temp.aktor('owner');
 select ok(exists(select from jsonb_array_elements(hrd_daftar_karyawan()->'pengelola') u
   where u->>'alamat'='p21b-hrd'||chr(64)||'example.test'),'Owner membaca akun pengelola tanpa karyawan');
 select ok(not exists(select from jsonb_array_elements(hrd_daftar_karyawan()->'pengelola') u
   where u->>'alamat'='p21b-finance'||chr(64)||'example.test'),'Akun terhubung tidak diduplikasi');
+select is((select terakhir_masuk from public.hrd_terakhir_masuk() where karyawan_id='P21B-finance'),
+  '2026-12-11T02:00:00Z'::timestamptz,'P59: Owner menerima jam masuk dari Supabase Auth');
 select lives_ok($$select hrd_ganti_peran_karyawan('{"id":"P21B-finance","peran":"crew"}')$$,'Owner bisa menjadikan Team Outlet');
+select pg_temp.aktor('hrd');
+select is((select terakhir_masuk from public.hrd_terakhir_masuk() where karyawan_id='P21B-finance'),
+  '2026-12-11T02:00:00Z'::timestamptz,'P59: HRD menerima jam masuk Crew dari Supabase Auth');
+select pg_temp.aktor('owner');
 select lives_ok($$select hrd_ganti_peran_karyawan('{"id":"P21B-finance","peran":"finance"}')$$,'Owner bisa mengembalikan peran Finance');
+select results_eq($$
+  select r.peran_lama::text,r.peran_baru::text,r.peran_pelaku::text
+  from public.hrd_riwayat_akses r join public.hrd_terakhir_masuk() m on m.undangan_id=r.undangan_id
+  where m.karyawan_id='P21B-finance' and r.aksi='ganti_peran' order by r.id
+$$,$$values ('finance','crew','owner'),('crew','finance','owner')$$,'P59: RPC ganti peran menulis satu peristiwa per perubahan');
+savepoint p59_akun_tertaut;
+reset role;
+update hrd.karyawan set email=(select email from auth.users where id=pg_temp.uid('manager')) where id='P21B-finance';
+set local role authenticated;
+select is((select peran from public.hrd_terakhir_masuk() where karyawan_id='P21B-finance'),
+  'finance'::public.peran,'P59: peran dibaca dari profil tertaut saat Gmail karyawan berbeda');
+select lives_ok($$select hrd_ganti_peran_karyawan('{"id":"P21B-finance","peran":"inventory"}')$$,
+  'P59: perubahan peran memakai undangan yang tertaut');
+select is((select peran from public.hrd_terakhir_masuk() where karyawan_id='P21B-finance'),
+  'inventory'::public.peran,'P59: peran baru terlihat pada profil tertaut');
+select pg_temp.aktor('manager');
+select is(public.peran_saya(),'manager'::public.peran,'P59: undangan milik akun lain tetap Manager');
+rollback to savepoint p59_akun_tertaut;
 select throws_ok($$update public.undangan set aktif=false
   where alamat='p21b-finance'||chr(64)||'example.test'$$,'P0001',
   'Gunakan Resign / dikeluarkan untuk menutup akses karyawan.','Owner tidak mencabut akses karyawan lewat undangan');

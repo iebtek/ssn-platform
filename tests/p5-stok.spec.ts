@@ -98,6 +98,18 @@ test("P5 · alur stok", async ({ page }) => {
     await dialog.getByRole("checkbox", { name: new RegExp(kode) }).check();
     await tombol("Terapkan").click();
   }
+  async function muatDetailOpname(id: string, navigasi: () => Promise<unknown>) {
+    const [baris] = await Promise.all([
+      page.waitForResponse((respons) => {
+        const url = new URL(respons.url());
+        return url.pathname === "/rest/v1/ck_stok_opname_baris" && url.searchParams.get("opname_id") === "eq." + id;
+      }, { timeout: 20_000 }),
+      navigasi(),
+    ]);
+    expect(baris.ok()).toBe(true);
+    const barangTampil = page.locator("[data-opname-barang]").filter({ hasText: nama, visible: true });
+    await expect(barangTampil).toBeVisible({ timeout: 20_000 });
+  }
   async function final() {
     await tombol("Simpan Final").click();
     await tombol("Ya, simpan").click();
@@ -148,7 +160,9 @@ test("P5 · alur stok", async ({ page }) => {
   await expect(
     page.getByLabel("Catatan", { exact: true }),
   ).toHaveValue("Hitung ulang rak uji");
-  await page.reload();
+  const idDraf = new URL(page.url()).searchParams.get("id");
+  if (!idDraf) throw new Error("Draf Stok Opname tidak memiliki ID setelah disimpan.");
+  await muatDetailOpname(idDraf, () => page.reload());
   await expect(page.getByLabel("Tanggal", { exact: true })).toBeDisabled();
   await expect(page.getByLabel("Nomor dokumen")).toBeDisabled();
   await expect(page.getByLabel("Catatan", { exact: true })).toBeDisabled();
@@ -174,7 +188,7 @@ test("P5 · alur stok", async ({ page }) => {
     supplier_id: supplier,
     baris: [{ bahan_id: bahan, satuan: "g", qty: 20, harga_satuan: 12 }],
   });
-  await page.goto("/central-kitchen/stok-opname/?id=" + kedua.id);
+  await muatDetailOpname(kedua.id, () => page.goto("/central-kitchen/stok-opname/?id=" + kedua.id));
   const row = page.locator("[data-opname-barang]").filter({ hasText: nama });
   for (const v of ["−10 g", "−20 g", "−30 g"])
     await expect(

@@ -114,12 +114,17 @@ test(
     const row = page.getByRole("row").filter({ hasText: alamat });
     await expect(row).toContainText("Inventory");
     async function tindakan(aksi: string, konfirmasi: string) {
-      await row.getByRole("button", { name: aksi + " " + alamat, exact: true }).click();
+      await row.getByRole("button", { name: "Aksi " + alamat, exact: true }).click();
+      await page.getByRole("menuitem", { name: "Akses akun" }).click();
+      await expect(dialog.getByText(alamat, { exact: true })).toBeVisible();
       if (aksi === "Ganti peran") {
         await dialog.getByRole("combobox", { name: "Peran" }).click();
         await page.getByRole("option", { name: "HRD", exact: true }).click();
       }
-      await dialog.getByRole("button", { name: konfirmasi, exact: true }).click();
+      if (aksi === "Cabut") {
+        await dialog.getByRole("button", { name: "Cabut akses", exact: true }).click();
+        await page.getByRole("alertdialog").getByRole("button", { name: "Cabut akses", exact: true }).click();
+      } else await dialog.getByRole("button", { name: konfirmasi, exact: true }).click();
       await expect(dialog).toBeHidden();
     }
     await tindakan("Ganti peran", "Simpan");
@@ -173,8 +178,15 @@ test(
           });
       }
       await page.bringToFront();
-      await tindakan("Cabut", "Cabut");
+      await tindakan("Cabut", "Cabut akses");
       await expect(row).toContainText("Nonaktif");
+      await row.getByRole("button", { name: /^Aksi / }).click();
+      await page.getByRole("menuitem", { name: "Akses akun" }).click();
+      const riwayat = dialog.getByRole("table", { name: "Riwayat akses" });
+      await expect(riwayat.getByText("Akses dicabut")).toBeVisible();
+      await expect(riwayat.getByText("Inventory → HRD")).toBeVisible();
+      await expect(riwayat.getByText("Diundang sebagai Inventory")).toBeVisible();
+      await dialog.getByRole("button", { name: "Batal", exact: true }).click();
       const refresh = await context.request.post(
         process.env.NEXT_PUBLIC_SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token",
         {

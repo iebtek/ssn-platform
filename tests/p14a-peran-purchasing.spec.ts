@@ -183,7 +183,12 @@ test.describe("Owner", () => {
       await page.getByRole("option", { name: "Purchasing", exact: true }).click();
       await dialog.getByRole("button", { name: "Undang pengelola", exact: true }).click();
       await page.getByRole("textbox", { name: "Cari nama atau ID" }).fill(alamat);
-      await expect(page.getByRole("row").filter({ hasText: alamat })).toContainText("Purchasing");
+      const tabel = page.getByRole("table", { name: "Data Karyawan", exact: true });
+      const akunBaru = tabel.getByRole("row").filter({ hasText: "Akun pengelola" });
+      await expect(akunBaru).toHaveCount(1);
+      await expect(akunBaru).toContainText("Purchasing");
+      await expect(akunBaru.getByText(alamat, { exact: true })).toBeVisible();
+      await expect(akunBaru.getByRole("button", { name: "Aksi " + alamat, exact: true })).toBeVisible();
       const akun = await sesiUji(alias, "purchasing");
       const context = await browser.newContext({ ...info.project.use, storageState: storageUji(akun) });
       try {

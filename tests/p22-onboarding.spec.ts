@@ -1,3 +1,4 @@
+import { bukaPengajuanKaryawan } from "./p59-aksi-karyawan";
 import { periksaTabelKartuHP } from "./p35-tabel-kartu";
 import { buktiKartu, cekTabelKartu } from "./p22c-bukti";
 import { expect, test, type Page } from "@playwright/test";
@@ -159,7 +160,7 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     await expect(tabPengganti.locator("span").last()).toHaveText("2");
     expect(keputusan).toEqual({ id: keluar[0].id, alasan: "Posisi digabung" });
 
-    await page.getByRole("button", { name: "Periksa pengajuan " + pengajuan.nama_lengkap }).click();
+    await bukaPengajuanKaryawan(page, pengajuan.nama_lengkap);
     const setuju = page.getByRole("button", { name: "Setujui", exact: true });
     const pilihan = page.getByRole("combobox", { name: "Menggantikan *" });
     await expect(pilihan).toBeVisible();

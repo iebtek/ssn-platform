@@ -17,6 +17,9 @@ export type Karyawan = {
   email?: string | null; peran?: PeranKaryawan | null; jenis_resign?: string | null;
   rahasia?: Isi; riwayat?: Riwayat[];
 } & Record<string, unknown>;
+export type WaktuAkun = {
+  undangan_id: string; karyawan_id: string | null; alamat_samar: string; terakhir_masuk: string | null; peran: PeranKaryawan;
+};
 export type Pengajuan = {
   id: string; jenis: "hubungkan_akun" | "daftar_baru" | "perubahan"; nama_lengkap: string; outlet_id: string;
   jabatan?: string | null; dibuat_pada: string;
@@ -28,6 +31,7 @@ export type StatusPengajuan = { id: string; jenis: Pengajuan["jenis"]; status: "
 type Kontrak = {
   hrd_status_pendaftar: [undefined, boolean];
   hrd_outlet: [undefined, Outlet[]];
+  hrd_terakhir_masuk: [undefined, WaktuAkun[]];
   hrd_daftar_karyawan: [undefined, { karyawan: Karyawan[]; pengajuan: Pengajuan[]; pengelola?: Undangan[]; sudah_impor: boolean }];
   hrd_nama_pendaftar: [{ outlet_id: string }, { id: string; nama: string }[]];
   hrd_gmail_pendaftar: [undefined, string | null];
@@ -80,11 +84,20 @@ export async function unduhFotoKaryawan(jalur: string) {
   return data;
 }
 
+const formatWaktuAkun = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short",
+});
+export const waktuAkun = (waktu?: string | null) => waktu ? formatWaktuAkun.format(new Date(waktu)) + " WIB" : "—";
+
 export const daftarJabatan = ["Staff", "SPV", "Wakil SPV", "Kasir"];
 export const namaPeran = (peran?: PeranKaryawan | null) => peran === "crew" ? "Team Outlet" : peran ? labelPeran[peran] : "—";
 export const statusKaryawan = (keluar?: string | null) => keluar && keluar <
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta", dateStyle: "short" }).format(new Date()) ? "Nonaktif" : "Aktif";
-export const samarkanGmail = (alamat?: string | null) => alamat ? alamat.replace(/(^.{1,3}).*(@.*$)/, "$1•••$2") : "—";
+export function samarkanGmail(alamat?: string | null) {
+  if (!alamat) return "—";
+  const [nama, domain] = alamat.split("@");
+  return nama && domain ? nama.slice(0, Math.min(3, nama.length - 1)) + "•••@" + domain : "•••";
+}
 export const labelPengajuan = {
   daftar_baru: "Daftar karyawan baru", perubahan: "Perubahan data", hubungkan_akun: "Hubungkan akun",
 };

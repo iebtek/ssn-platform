@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { bukaPengajuanKaryawan, lihatKaryawanDariMenu } from "./p59-aksi-karyawan";
 import { portJalur } from "../scripts/lokal/port.mjs";
 import { alamatUji, sesiUji, storageUji } from "./local-auth.mjs";
 
@@ -55,7 +56,7 @@ test("P21b · daftar, detail, privasi, dan aktifkan kembali", async ({ browser }
     await page.getByRole("textbox", { name: "Cari nama atau ID" }).fill(nama);
     await expect(page.getByRole("row").filter({ hasText: nama })).toContainText("Finance");
     await ambilGambar(page, page, "daftar");
-    await tombol(page, "Lihat detail " + nama).click();
+    await lihatKaryawanDariMenu(page, nama);
     await expect(page.getByRole("heading", { name: nama, exact: true })).toBeVisible();
     await expect(page.getByLabel("Tarif/jam khusus")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Perbesar foto karyawan" })).toBeVisible();
@@ -71,12 +72,13 @@ test("P21b · daftar, detail, privasi, dan aktifkan kembali", async ({ browser }
     await expect(pagerRiwayat).toHaveCount(0);
     await ambilGambar(page, page, "detail");
     await tombol(page, "Ganti peran").click();
-    const peran = page.getByRole("dialog", { name: "Ganti peran" });
+    const peran = page.getByRole("dialog", { name: "Akses akun" });
     await peran.getByRole("combobox", { name: "Peran" }).click();
     await expect(page.getByRole("option", { name: "Team Outlet", exact: true })).toBeVisible();
-    await page.getByRole("option", { name: "Finance", exact: true }).click();
+    await page.getByRole("option", { name: "Inventory", exact: true }).click();
     await ambilGambar(peran, page, "peran");
     await tombol(peran, "Batal").click();
+    await tombol(page.getByRole("alertdialog", { name: "Buang perubahan?" }), "Buang").click();
     await tombol(page, "Buka data rahasia").click();
     await expect(page.getByText(repeatNik(), { exact: true })).toBeVisible();
     await tombol(page, "Samarkan data rahasia").click();
@@ -116,7 +118,7 @@ test("P21b · daftar, detail, privasi, dan aktifkan kembali", async ({ browser }
     sql(`update hrd.karyawan set tanggal_keluar=(now() at time zone 'Asia/Jakarta')::date+1,jenis_resign='mendadak' where id='${id}';`);
     await page.goto(daftar);
     await page.getByRole("textbox", { name: "Cari nama atau ID" }).fill(nama);
-    await tombol(page, "Lihat detail " + nama).click();
+    await lihatKaryawanDariMenu(page, nama);
     const keterangan = page.getByText(/^Resign efektif .+\. Akses ditutup setelah tanggal itu\.$/);
     await expect(keterangan).toBeVisible();
     await expect(tombol(page, "Ganti peran")).toBeEnabled();
@@ -127,7 +129,7 @@ test("P21b · daftar, detail, privasi, dan aktifkan kembali", async ({ browser }
     sql(`update hrd.karyawan set tanggal_keluar=(now() at time zone 'Asia/Jakarta')::date-1,jenis_resign='mendadak' where id='${id}';`);
     await page.goto(daftar);
     await page.getByRole("textbox", { name: "Cari nama atau ID" }).fill(nama);
-    await tombol(page, "Lihat detail " + nama).click();
+    await lihatKaryawanDariMenu(page, nama);
     await expect(tombol(page, "Ganti peran")).toBeDisabled();
     await expect(tombol(page, "Kirim ulang")).toBeDisabled();
     await expect(tombol(page, "Cabut akses")).toHaveCount(0);
@@ -175,13 +177,13 @@ test("P21b · HRD membandingkan Gmail dan membuka KTP pengajuan", async ({ brows
     await page.goto(daftar);
     await page.getByRole("textbox", { name: "Cari nama atau ID" }).fill(nama);
     await expect(tombol(page, "Undang pengelola")).toHaveCount(0);
-    await tombol(page, "Periksa pengajuan " + nama).click();
+    await bukaPengajuanKaryawan(page, nama);
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText(pemohon, { exact: true })).toBeVisible();
     await expect(dialog.getByText("qa-•••" + String.fromCharCode(64) + "example.test", { exact: true })).toBeVisible();
     await tombol(dialog, "Batal").click();
     await page.getByRole("textbox", { name: "Cari nama atau ID" }).fill(namaFoto);
-    await tombol(page, "Periksa pengajuan " + namaFoto).click();
+    await bukaPengajuanKaryawan(page, namaFoto);
     await expect(tombol(dialog, "Perbesar foto karyawan")).toBeVisible();
     await expect(tombol(dialog, "Perbesar foto ktp")).toHaveCount(0);
     await ambilGambar(dialog, page, "persetujuan");
@@ -212,7 +214,7 @@ test("BUG-12 · Aktifkan kembali memulihkan label akun Manager lama", async ({ b
     const page = await context.newPage();
     await page.goto(daftar);
     await page.getByRole("textbox", { name: "Cari nama atau ID" }).fill(nama);
-    await tombol(page, "Lihat detail " + nama).click();
+    await lihatKaryawanDariMenu(page, nama);
     const akses = page.locator('[data-slot="card"]').filter({ has: page.getByRole("heading", { name: "Akun & akses" }) });
     await expect(akses.getByText("Nonaktif", { exact: true })).toBeVisible();
     await tombol(page.locator("[data-bilah-aksi]"), "Aktifkan kembali").click();

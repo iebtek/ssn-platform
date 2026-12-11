@@ -51,6 +51,18 @@ select pg_temp.pengguna(r::text) from unnest(enum_range(null::public.peran)) r;
 select throws_ok($$update public.undangan set aktif=false where peran='owner'$$,'P0001','OWNER_TERAKHIR','Owner terakhir tidak bisa dicabut');
 select throws_ok($$update public.undangan set peran='hrd' where peran='owner'$$,'P0001','OWNER_TERAKHIR','Owner terakhir tidak bisa diturunkan');
 set local role authenticated;
+-- Jalur Owner yang dipakai API, memakai pembuat data contoh yang sudah ada.
+savepoint p59_riwayat;
+select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);
+insert into public.undangan(alamat,peran) values (pg_temp.alamat('p59-pengelola'),'inventory');
+update public.undangan set aktif=false where alamat=pg_temp.alamat('p59-pengelola');
+update public.undangan set aktif=true where alamat=pg_temp.alamat('p59-pengelola');
+select results_eq($$
+  select r.aksi from public.hrd_riwayat_akses r
+  join public.undangan u on u.id=r.undangan_id
+  where u.alamat=pg_temp.alamat('p59-pengelola') order by r.id
+$$, $$values ('diundang'),('dicabut'),('diaktifkan')$$, 'P59: satu peristiwa audit per aksi undang, cabut dan aktifkan via API Owner');
+rollback to savepoint p59_riwayat;
 create function pg_temp.cek_peran(r public.peran) returns setof text language plpgsql as $$
 begin
   perform set_config('request.jwt.claim.sub',pg_temp.uid(r::text)::text,true);
