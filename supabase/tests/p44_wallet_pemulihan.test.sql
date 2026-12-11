@@ -85,12 +85,16 @@ select is(hasil->'bayar'->>'total','2500','Biaya admin punya klaim dan nominal s
 select pg_temp.selesai_p44('{"hasil":"gagal","kode":"kategori_hilang"}');
 reset role;
 set local role authenticated;
-select is(pg_temp.aksi_p44('ulang','baru','{"akun":"p44-b","kategori":"p44-b"}'),1,'Pemulihan menerima akun dan kategori baru');
+select throws_ok($$select pg_temp.aksi_p44('ulang','baru','{"akun":"p44-b"}')$$,'P0001',
+  'Gunakan akun dan kategori catatan yang sudah tercatat di Wallet.','Akun admin tidak boleh berbeda dari catatan utama yang sudah tercatat');
+select throws_ok($$select pg_temp.aksi_p44('ulang','baru','{"kategori":"p44-b"}')$$,'P0001',
+  'Gunakan akun dan kategori catatan yang sudah tercatat di Wallet.','Kategori admin tetap mengikuti catatan utama');
+select is(pg_temp.aksi_p44('ulang','baru'),1,'Pemulihan dengan akun dan kategori yang sama diterima');
 reset role;
 set local role service_role;
 update uji_p44 set hasil=fin_wallet_p44_ambil('{}')-'token' where nama='klaim';
-select ok((hasil->'bayar'->>'admin')::boolean and hasil->'bayar'->>'akun'='p44-b'
-  and hasil->'bayar'->>'kategori'='p44-b','Coba lagi hanya mengirim admin yang gagal dengan pilihan baru')
+select ok((hasil->'bayar'->>'admin')::boolean and hasil->'bayar'->>'akun'='p44-kasir'
+  and hasil->'bayar'->>'kategori'='p44-a','Coba lagi hanya mengirim admin yang gagal ke akun dan kategori semula')
 from uji_p44 where nama='klaim';
 select pg_temp.selesai_p44('{"hasil":"ulang","cocokkan":true}');
 reset role;
@@ -209,6 +213,25 @@ select is(pg_temp.galat_p44('hierarki_kategori','menunggu'),'Wallet tidak member
   'Hierarki kategori tidak diketahui punya alasan sendiri');
 select is(pg_temp.galat_p44('id_hapus_tidak_valid','hapus'),'ID catatan Wallet tidak valid untuk penghapusan.',
   'ID hapus tidak valid punya alasan sendiri');
+
+update fin.wallet_bayar set kategori_id='p44-a' where pembayaran=(select id from uji_p44 where nama='pembayaran');
+update fin.wallet_catatan c set status='gagal'
+from fin.wallet_bayar b where b.id=c.bayar and b.pembayaran=(select id from uji_p44 where nama='pembayaran');
+insert into fin.wallet_catatan(bayar,admin,jumlah,catatan,status,wallet_id,akun_kirim)
+select id,true,100,'Admin uji','tercatat','p44-admin-tercatat','p44-kasir'
+from fin.wallet_bayar where pembayaran=(select id from uji_p44 where nama='pembayaran');
+set local role authenticated;
+select throws_ok($$select pg_temp.aksi_p44('ulang','pembayaran','{"akun":"p44-b"}')$$,'P0001',
+  'Gunakan akun dan kategori catatan yang sudah tercatat di Wallet.','Akun catatan utama tidak boleh berbeda dari admin yang sudah tercatat');
+select is(pg_temp.aksi_p44('ulang','pembayaran'),1,'Catatan utama dapat dicoba ulang dengan akun semula');
+reset role;
+set local role service_role;
+update uji_p44 set hasil=fin_wallet_p44_ambil('{}')-'token' where nama='klaim';
+select ok(not (hasil->'bayar'->>'admin')::boolean and hasil->'bayar'->>'akun'='p44-kasir'
+  and hasil->'bayar'->>'kategori'='p44-a','Pekerja hanya mengklaim catatan utama untuk akun dan kategori yang sama')
+from uji_p44 where nama='klaim';
+select pg_temp.selesai_p44('{"hasil":"gagal","kode":"ditolak"}');
+reset role;
 
 -- Pembayaran di luar sesi tersedia di dua bentuk, sebelum dan sesudah disalin.
 insert into fin.pembayaran(nomor,supplier_id,tanggal,total,metode,akun_wallet,kategori_wallet,catatan,bukti,dibuat_oleh)
