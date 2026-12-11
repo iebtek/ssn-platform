@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 
 ALAT = Path(__file__).resolve().parent
 DAFTAR = ALAT / "agents.json"
@@ -156,11 +157,57 @@ def aktivitas(a):
     return max([patokan, *(p.stat().st_mtime for p in berkas if p.exists())])
 
 
+def sesi_per_cabang(a):
+    peta = a.get("sesi_cabang", {})
+    if not isinstance(peta, dict):
+        raise RuntimeError("Format sesi_cabang tidak valid.")
+    peta = peta.copy()
+    if a.get("judul") != "Siaga" and a.get("cabang") and a.get("sesi"):
+        peta[a["cabang"]] = a["sesi"]
+    return peta
+
+
+def buat_sesi(a):
+    try:
+        hasil = subprocess.run(
+            ["codex", "exec", "--json", "--sandbox", "read-only", *ARGUMEN_MODEL_AGEN,
+             "Jangan bekerja atau memakai alat. Jawab hanya: siap."],
+            cwd=worktree(a), stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120,
+        )
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("Pembuatan sesi Codex melewati batas 120 detik.") from None
+    except OSError:
+        raise RuntimeError("Pembuatan sesi gagal: Codex CLI tidak bisa dijalankan.") from None
+    if hasil.returncode:
+        raise RuntimeError(f"Pembuatan sesi Codex gagal (kode keluar {hasil.returncode}).")
+
+    sesi = None
+    selesai = False
+    for baris in hasil.stdout.splitlines():
+        if not baris.strip():
+            continue
+        try:
+            event = json.loads(baris)
+            jenis = event["type"]
+            if jenis == "thread.started":
+                sesi = str(uuid.UUID(event["thread_id"]))
+        except (ValueError, TypeError, AttributeError, KeyError):
+            raise RuntimeError("Format keluaran JSON sesi Codex tidak valid.") from None
+        if jenis == "turn.failed":
+            raise RuntimeError("Pembuatan sesi Codex gagal sebelum jawaban selesai.")
+        if jenis == "turn.completed":
+            selesai = True
+    if not sesi or not selesai:
+        raise RuntimeError("Codex tidak mengembalikan nomor sesi dan jawaban yang selesai.")
+    return sesi
+
+
 def ambil(args):
     with kunci(ALAT / ".agents.lock"):
         data = daftar()
         a = cari(data, args.agent)
-        aktif = berjalan(a, proses())
+        daftar_proses = proses()
+        aktif = a.get("sesi") and berjalan(a, daftar_proses)
         if aktif or a.get("chat") or a.get("judul") != "Siaga":
             pesan = f"{args.agent} sudah diambil chat {a.get('chat') or '(belum dicatat)'}"
             basi = a.get("chat") and not aktif and time.time() - aktivitas(a) > BASI
@@ -170,19 +217,27 @@ def ambil(args):
         if not CABANG.fullmatch(args.cabang) or not args.chat.strip() or args.judul == "Siaga":
             raise RuntimeError("Isi cabang codex/*, judul tugas, dan nama chat.")
         awal = kepala(dict(a, cabang=args.cabang))
+        peta = sesi_per_cabang(a)
+        sesi = peta.get(args.cabang)
+        if sesi and berjalan(dict(a, sesi=sesi), daftar_proses):
+            raise RuntimeError(f"Sesi {args.cabang} masih berjalan.")
+        if not sesi:
+            sesi = buat_sesi(a)
+        peta[args.cabang] = sesi
         a.update(brief=args.brief, judul=args.judul, cabang=args.cabang, chat=args.chat,
-                 awal=awal, mulai=time.time())
+                 awal=awal, mulai=time.time(), sesi=sesi, sesi_cabang=peta)
         simpan_json(DAFTAR, data)
     print(f"{args.agent} diambil chat {args.chat}.")
+    print(f"Sesi: {sesi}")
 
 
 def lepas(args):
     with kunci(ALAT / ".agents.lock"):
         data = daftar()
         a = cari(data, args.agent)
-        if berjalan(a, proses()):
+        if a.get("sesi") and berjalan(a, proses()):
             raise RuntimeError(f"{args.agent} masih berjalan.")
-        a.update(judul="Siaga", brief="", cabang="")
+        a.update(judul="Siaga", brief="", cabang="", sesi_cabang=sesi_per_cabang(a))
         for kolom in ("chat", "awal", "mulai"):
             a.pop(kolom, None)
         simpan_json(DAFTAR, data)
