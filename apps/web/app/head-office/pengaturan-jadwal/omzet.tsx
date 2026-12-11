@@ -106,11 +106,11 @@ export function Omzet(layar: LayarTab) {
     const jumlah = (nilai?: number) => nilai === undefined ? "—" : angkaLokal(nilai);
     return {
       id: String(i), sel: [
-        <div className="grid">
+        <div key="outlet" className="grid">
           <span>{hasil ? namaOutlet.get(hasil.outlet_id) : "Berkas " + (i + 1)}</span>
           <span className="max-w-40 truncate text-xs text-muted-foreground" title={item.nama}>{item.nama}</span>
         </div>,
-        <Status nilai={masalah ? "Format tidak cocok" : duplikat ? "Outlet berulang" : cocok ? "Cocok" : "Beda"}
+        <Status key="status" nilai={masalah ? "Format tidak cocok" : duplikat ? "Outlet berulang" : cocok ? "Cocok" : "Beda"}
           varian={cocok ? "Selesai" : "Gagal"} />,
         jumlah(hasil?.hitung.transaksi), jumlah(hasil?.ringkasan.transaksi), jumlah(hasil?.beda.transaksi),
         uang(hasil?.hitung.omzet), uang(hasil?.ringkasan.omzet), uang(hasil?.beda.omzet),
@@ -132,7 +132,7 @@ export function Omzet(layar: LayarTab) {
       ? ["Hitung transaksi", "Transaksi file", "Beda transaksi", ...kolomUang] : ["Transaksi", "Omzet"],
     rows: lihatImpor || omzet.map(({ tanggal, outlet_id, transaksi, omzet }) => ({
       id: tanggal + "-" + outlet_id,
-      sel: [formatTanggal(tanggal), <Switch aria-label={"Abaikan " + formatTanggal(tanggal) + " untuk semua Outlet"}
+      sel: [formatTanggal(tanggal), <Switch key="abaikan" aria-label={"Abaikan " + formatTanggal(tanggal) + " untuk semua Outlet"}
         checked={abaikan.has(tanggal)} disabled={sibuk || !boleh_ubah || hasilBulan.menyegarkan}
         onCheckedChange={(aktif) => void aturAbaikan(tanggal, aktif)} />,
       namaOutlet.get(outlet_id) ?? outlet_id, angkaLokal(transaksi), formatRupiah(omzet, true)],

@@ -63,7 +63,7 @@ export function Denda(layar: LayarTab) {
     }
   }
 
-  const aksiUbah = (nama: string) => <AksiBaris nama={nama} jumlahMaks={2}
+  const aksiUbah = (nama: string) => <AksiBaris nama={nama} jumlahMaks={2} disabled={blokir}
     tindakan={[{ nama: "Ubah", ikon: ikonAksi.ubah, jalankan: mulai }]} />;
   const rows = tampil.jenjang.map(({ id, menit, nominal }, i) => {
     const nama = i === 0 ? "Telat ringan" : i === tampil.jenjang.length - 1 ? "Telat berat" : "Telat tingkat " + (i + 1);
@@ -71,9 +71,9 @@ export function Denda(layar: LayarTab) {
     const batas = berikut ? menit + "–" + (berikut - 1) + " mnt" : "Mulai " + menit + " mnt";
     return {
       id: String(id), sel: [nama,
-        draf ? <InputAngka aria-label={"Mulai menit " + (i + 1)} value={menit} disabled={blokir} desimal={0}
+        draf ? <InputAngka className="w-16" aria-label={"Mulai menit " + (i + 1)} value={menit} disabled={blokir} desimal={0}
           ubah={(nilai) => ubahJenjang(id, "menit", nilai)} /> : batas,
-        draf ? <InputAngka aria-label={"Denda tingkat " + (i + 1)} value={nominal} disabled={blokir} desimal={0}
+        draf ? <InputAngka className="w-20 text-right" aria-label={"Denda tingkat " + (i + 1)} value={nominal} disabled={blokir} desimal={0}
           ubah={(nilai) => ubahJenjang(id, "nominal", nilai)} /> : formatRupiah(denda.aturan.jenjang[i].nominal),
       ],
       aksi: draf ? <AksiBaris nama={nama} jumlahMaks={2} tindakan={draf.jenjang.length < 2 || blokir ? [] : [{
@@ -84,9 +84,9 @@ export function Denda(layar: LayarTab) {
   });
   rows.push({
     id: "sering", sel: ["Telat sering",
-      draf ? <InputAngka aria-label="Lebih dari berapa kali sebulan" value={draf.lebihDari} disabled={blokir} desimal={0}
+      draf ? <InputAngka className="w-16" aria-label="Lebih dari berapa kali sebulan" value={draf.lebihDari} disabled={blokir} desimal={0}
         ubah={(lebihDari) => setDraf({ ...draf, lebihDari })} /> : "Lebih dari " + tampil.lebihDari + " kali/bulan",
-      draf ? <InputAngka aria-label="Pengali seluruh denda sebulan" value={draf.pengali} disabled={blokir} desimal={2}
+      draf ? <InputAngka className="w-20 text-right" aria-label="Pengali seluruh denda sebulan" value={draf.pengali} disabled={blokir} desimal={2}
         ubah={(pengali) => setDraf({ ...draf, pengali })} /> : "Semua denda × " + tampil.pengali,
     ], aksi: draf ? <></> : aksiUbah("Telat sering"),
   });
@@ -96,7 +96,7 @@ export function Denda(layar: LayarTab) {
     buang: () => { setDraf(undefined); setPesan(undefined); },
     simpan: () => void simpan(),
   }} tabel={{
-    judul: "Denda telat", kolom: ["Aturan", draf ? "Batas mulai" : "Batas", "Denda"], kolomAngka: ["Denda"],
+    judul: "Denda telat", kolom: ["Aturan", "Batas", "Denda"], kolomAngka: ["Denda"],
     rows, aksi: boleh_ubah,
     toolbar: draf && <TombolAksi aksi="tambah" disabled={blokir || draf.jenjang.length >= 10} onClick={() =>
       setDraf({ ...draf, jenjang: [...draf.jenjang, { id: Math.max(...draf.jenjang.map((item) => item.id)) + 1, menit: "", nominal: "" }] })

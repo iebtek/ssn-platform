@@ -8,12 +8,13 @@ import { Denda } from "./denda";
 import { Butuh } from "./butuh";
 import { Omzet } from "./omzet";
 import { Kebutuhan } from "./kebutuhan";
+import { TanggalMerahJadwal } from "./tanggal-merah";
 import type { TabJadwal } from "./tabel-jadwal";
 
 export default function PengaturanJadwalPage() {
   const hasil = useMuatDaftar(bacaPengaturan);
   const [tab, pilihTab] = useState<TabJadwal>("denda");
-  const Layar = { denda: Denda, kebutuhan: Kebutuhan, omzet: Omzet, butuh: Butuh }[tab];
+  const Layar = { denda: Denda, kebutuhan: Kebutuhan, omzet: Omzet, butuh: Butuh, merah: TanggalMerahJadwal }[tab];
   return <section className={formHalaman + " min-h-0 min-w-0"}>
     <h1 className={judulHalaman}>Pengaturan jadwal</h1>
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.segarkan} ulangGalatBiasa />}

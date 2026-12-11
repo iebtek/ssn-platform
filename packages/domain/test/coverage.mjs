@@ -10,6 +10,7 @@ import { registerFixtures } from "./fixture-cases.mjs";
 import "../fixtures/impor/cek.mjs";
 import "../src/impor/resep.test.mjs";
 import "./logistik-cases.mjs";
+import { registerJadwalCases } from "./jadwal-cases.mjs";
 import "./nota-cases.mjs";
 import "../../../supabase/functions/dokumen-sinkron/google.test.ts";
 
@@ -19,6 +20,7 @@ for (const sumber of globSync("src/**/*.ts", { exclude: ["**/*.test.ts", "**/*.d
   await import(pathToFileURL(sumber).href);
 
 registerFixtures(test, test.skip);
+registerJadwalCases(test);
 ujiAcuan(test);
 registerLogFixtures(test);
 kasusP9a3(test, assert.deepEqual);

@@ -1,0 +1,244 @@
+import { createRequire } from "node:module";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import type { DataBulan, PengaturanJadwal, SimpanJadwal, TanggalMerah } from "../apps/web/app/head-office/pengaturan-jadwal/data";
+import { TANGGA_AWAL } from "../packages/domain/src/hrd/kebutuhan-jadwal";
+import { contohPagination } from "./p21f-fixture-pagination";
+import { storagePeran } from "./local-auth.mjs";
+
+const alamat = "/head-office/pengaturan-jadwal/";
+const tanggalOmzet = "2026-11-02";
+const tabel = (page: Page) => page.getByRole("main").getByRole("table");
+const pagination = (page: Page) => page.getByRole("navigation", { name: "Pagination tabel" });
+const simpan = (page: Page) => page.getByRole("button", { name: "Simpan", exact: true });
+
+async function bukaTab(page: Page, nama: string) {
+  await page.getByRole("tab", { name: nama, exact: true }).click();
+  await expect(page.getByRole("tab", { name: nama, exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(tabel(page)).toHaveCount(1);
+}
+
+async function gambar(page: Page, info: TestInfo, nama: string) {
+  if (!process.env.P50_GAMBAR || !info.project.name.startsWith("chromium")) return;
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.screenshot({ path: process.env.P50_GAMBAR + "/" + nama + "-" + page.viewportSize()?.width + ".png" });
+}
+
+async function fixture(page: Page) {
+  const data: PengaturanJadwal = {
+    hari_ini: "2026-12-11", boleh_ubah: true, bulan_omzet: [],
+    outlet: [{ id: "01", nama: "Outlet Uji A" }, { id: "02", nama: "Outlet Uji B" }, { id: "03", nama: "Outlet Uji C" }],
+    denda: { berlaku_mulai: "2026-12-01", revisi: 1, aturan: {
+      jenjang: [{ menit: 6, nominal: 5000 }, { menit: 21, nominal: 25000 }], lebih_dari: 5, pengali: 2,
+    } },
+    kebutuhan: { berlaku_mulai: "2026-12-01", revisi: 1, aturan: {
+      tangga: [...TANGGA_AWAL], pengali_merah: 1.3, libur_berurutan: true, cek_kasir: false,
+    } },
+  };
+  const bulan: DataBulan = {
+    bulan: "2026-12-01", omzet: [], abaikan: [],
+    tanggal_merah: [{ tanggal: "2026-12-25", keterangan: "Libur Kalender Uji", sumber: "google" }],
+  };
+  const berkas: unknown[] = [];
+  await page.route("**/rest/v1/rpc/hrd_baca_pengaturan_jadwal", (route) => route.fulfill({ json: data }));
+  await page.route("**/rest/v1/rpc/hrd_baca_bulan_jadwal", (route) => route.fulfill({ json: bulan }));
+  await page.route("**/rest/v1/rpc/hrd_simpan_pengaturan_jadwal", (route) => {
+    const kiriman = route.request().postDataJSON().data as SimpanJadwal;
+    if (kiriman.tab === "denda") data.denda.aturan = kiriman.aturan;
+    else data.kebutuhan.aturan = kiriman.aturan;
+    return route.fulfill({ status: 204 });
+  });
+  await page.route("**/rest/v1/rpc/hrd_impor_omzet_jadwal", (route) => {
+    const kiriman = route.request().postDataJSON().data as {
+      outlet_id: string; hari: { tanggal: string; omzet: number; transaksi: number }[];
+    }[];
+    berkas.push(kiriman);
+    for (const { outlet_id, hari } of kiriman) {
+      for (const r of hari) {
+        bulan.omzet = bulan.omzet.filter((o) => o.tanggal !== r.tanggal || o.outlet_id !== outlet_id);
+        bulan.omzet.push({ ...r, outlet_id, diubah_pada: "2026-12-05" });
+      }
+    }
+    data.bulan_omzet = ["2026-11-01"];
+    return route.fulfill({ json: bulan.omzet.length });
+  });
+  await page.route("**/rest/v1/rpc/hrd_abaikan_omzet_jadwal", (route) => {
+    const { p_tanggal, p_abaikan } = route.request().postDataJSON();
+    bulan.abaikan = p_abaikan ? [p_tanggal] : [];
+    return route.fulfill({ status: 204 });
+  });
+  await page.route("**/rest/v1/rpc/hrd_ubah_tanggal_merah_jadwal", (route) => {
+    const { p_tanggal, p_keterangan } = route.request().postDataJSON();
+    bulan.tanggal_merah = bulan.tanggal_merah.filter((r) => r.tanggal !== p_tanggal);
+    if (p_keterangan) bulan.tanggal_merah.push({
+      tanggal: p_tanggal, keterangan: p_keterangan, sumber: "hrd",
+    } satisfies TanggalMerah);
+    return route.fulfill({ status: 204 });
+  });
+  return { data, bulan, berkas };
+}
+
+function fileMajoo(nama: string, omzet: number, totalFile = omzet) {
+  const excel = createRequire(process.cwd() + "/apps/web/package.json")("xlsx") as typeof import("../apps/web/node_modules/xlsx");
+  const buku = excel.utils.book_new();
+  excel.utils.book_append_sheet(buku, excel.utils.aoa_to_sheet([
+    ["Total Transaksi", 1], ["Total Penjualan", totalFile],
+    ["No Transaksi", "Waktu Bayar", "Outlet", "Total Penjualan (Rp)"],
+    ["uji-01", tanggalOmzet, nama, omzet],
+    ["uji-01", tanggalOmzet, nama, omzet],
+  ]), "Detail Penjualan");
+  return { name: "p50-" + nama.slice(-1) + ".xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: excel.write(buku, { type: "buffer", bookType: "xlsx" }) as Buffer };
+}
+
+test.describe("HRD · Pengaturan jadwal", () => {
+  test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("hrd")) });
+
+  test("Denda batal dan simpan, tangga menolak ambang ganda, saklar dapat disimpan", async ({ page }, info) => {
+    await fixture(page);
+    await page.goto(alamat);
+    await expect(tabel(page).getByText("Rp25.000", { exact: true })).toBeVisible();
+    await expect(pagination(page)).toHaveCount(0);
+    await gambar(page, info, "denda");
+    await page.getByRole("button", { name: "Ubah Telat ringan" }).click();
+    const dendaRingan = page.getByRole("textbox", { name: "Denda tingkat 1" });
+    await expect(dendaRingan).toHaveValue("5.000");
+    const kotakDenda = (await dendaRingan.boundingBox())!;
+    const kotakAksi = (await tabel(page).getByRole("columnheader", { name: "Aksi", exact: true }).boundingBox())!;
+    expect(kotakDenda.width).toBeGreaterThanOrEqual(79);
+    expect(kotakDenda.x + kotakDenda.width).toBeLessThanOrEqual(kotakAksi.x);
+    await gambar(page, info, "denda-ubah");
+    await page.getByRole("textbox", { name: "Denda tingkat 1" }).fill("7000");
+    await page.getByRole("button", { name: "Batal", exact: true }).click();
+    await expect(page.getByRole("alertdialog")).toHaveAccessibleName("Buang perubahan?");
+    await page.getByRole("button", { name: "Buang", exact: true }).click();
+    await expect(tabel(page).getByText("Rp5.000", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Ubah Telat ringan" }).click();
+    await page.getByRole("textbox", { name: "Denda tingkat 1" }).fill("7000");
+    await simpan(page).click();
+    await expect(page.getByText("Denda telat tersimpan.", { exact: true })).toHaveCount(1);
+    await expect(tabel(page).getByText("Rp7.000", { exact: true })).toBeVisible();
+
+    await bukaTab(page, "Kebutuhan orang");
+    const kasir = page.getByRole("switch", { name: "Hari tanpa Kasir" });
+    await expect(kasir).not.toBeChecked();
+    await gambar(page, info, "tangga");
+    await page.getByRole("button", { name: "Ubah tangga 1" }).click();
+    await gambar(page, info, "tangga-ubah");
+    await page.getByRole("textbox", { name: "Ambang omzet 3" }).fill("1700000");
+    await simpan(page).click();
+    await expect(page.getByText(/Ambang omzet harus/)).toBeVisible();
+    await page.getByRole("textbox", { name: "Ambang omzet 3" }).fill("2400000");
+    await kasir.click();
+    await simpan(page).click();
+    await expect(kasir).toBeChecked();
+    await expect(page.getByText("Kebutuhan orang tersimpan.", { exact: true })).toHaveCount(1);
+  });
+
+  test("dua Majoo direkonsiliasi, diimpor ulang, lalu Abaikan berlaku di semua Outlet", async ({ page }, info) => {
+    const { berkas } = await fixture(page);
+    await page.goto(alamat);
+    await bukaTab(page, "Omzet Majoo");
+    await expect(tabel(page).getByText("Belum ada data omzet pada periode ini.")).toBeVisible();
+    const pilihBerkas = page.locator('input[type="file"][aria-label="Berkas Majoo"]');
+    await pilihBerkas.setInputFiles(fileMajoo("Outlet Uji A", 2000000, 1000000));
+    await expect(tabel(page).getByText("Beda", { exact: true })).toBeVisible();
+    await expect(simpan(page)).toHaveCount(0);
+    await pilihBerkas.setInputFiles({ name: "format-salah.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from("Uji") });
+    await expect(tabel(page).getByText("Format tidak cocok", { exact: true })).toBeVisible();
+    await expect(page.getByText(/Berkas ini bukan Excel/)).toBeVisible();
+    const file = [fileMajoo("Outlet Uji A", 2000000), fileMajoo("Outlet Uji B", 3800000)];
+    await pilihBerkas.setInputFiles(file);
+    await expect(tabel(page).getByText("Cocok", { exact: true })).toHaveCount(2);
+    await gambar(page, info, "omzet-pratinjau");
+    await simpan(page).click();
+    await expect(tabel(page).getByRole("row")).toHaveCount(3);
+    const abaikan = page.getByRole("switch", { name: /^Abaikan/ });
+    await abaikan.first().click();
+    await expect(abaikan.nth(1)).toBeChecked();
+    await pilihBerkas.setInputFiles(file);
+    await simpan(page).click();
+    await expect(tabel(page).getByRole("row")).toHaveCount(3);
+    await expect(abaikan.nth(1)).toBeChecked();
+    expect(berkas).toHaveLength(2);
+    expect(berkas[0]).toEqual(berkas[1]);
+    await gambar(page, info, "omzet-harian");
+
+    await bukaTab(page, "Butuh per hari");
+    await expect(tabel(page).getByText("Belum ada data omzet", { exact: true })).toHaveCount(3);
+    await bukaTab(page, "Omzet Majoo");
+    await page.getByRole("switch", { name: /^Abaikan/ }).first().click();
+    await expect(page.getByRole("switch", { name: /^Abaikan/ }).nth(1)).not.toBeChecked();
+    await bukaTab(page, "Butuh per hari");
+    await expect(tabel(page).getByText("Belum ada data omzet", { exact: true })).toHaveCount(1);
+    await expect(tabel(page).getByText("Central Kitchen")).toHaveCount(0);
+    await expect(tabel(page).getByRole("row").filter({ hasText: "Outlet Uji A" }).getByRole("cell").nth(2)).toHaveText("4");
+    await gambar(page, info, "butuh-per-hari");
+    if (page.viewportSize()?.width === 360) {
+      const wadah = tabel(page).locator("..");
+      const kepala = tabel(page).getByRole("columnheader", { name: "Outlet" });
+      const awal = (await kepala.boundingBox())!.x;
+      await wadah.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
+      await expect.poll(() => wadah.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+      expect(Math.abs((await kepala.boundingBox())!.x - awal)).toBeLessThan(2);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    }
+  });
+
+  test("bulan hanya muncul di tab Tanggal merah dan HRD dapat menambah serta menghapus", async ({ page }, info) => {
+    await fixture(page);
+    await page.goto(alamat);
+    await expect(page.getByRole("combobox", { name: "Bulan tanggal merah" })).toHaveCount(0);
+    await bukaTab(page, "Tanggal merah");
+    await expect(tabel(page).getByText("Google", { exact: true })).toBeVisible();
+    await gambar(page, info, "tanggal-merah");
+    await page.getByRole("combobox", { name: "Bulan tanggal merah" }).click();
+    await page.getByRole("option", { name: "Januari 2027", exact: true }).click();
+    await expect(tabel(page).getByText("Belum ada tanggal merah.")).toBeVisible();
+    await page.getByRole("button", { name: "Tambah tanggal" }).click();
+    const dialog = page.getByRole("dialog", { name: "Tambah tanggal merah" });
+    await dialog.getByRole("textbox", { name: "Keterangan" }).fill("Libur Khusus Uji");
+    await gambar(page, info, "tanggal-merah-tambah");
+    await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
+    const baris = tabel(page).getByRole("row").filter({ hasText: "Libur Khusus Uji" });
+    await expect(baris.getByText("HRD", { exact: true })).toBeVisible();
+    await baris.getByRole("button", { name: /^Hapus/ }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Ya, hapus" }).click();
+    await expect(baris).toHaveCount(0);
+    await expect(page.getByText("Tanggal merah dihapus.", { exact: true })).toHaveCount(1);
+  });
+});
+
+test.describe("Manager · Pengaturan jadwal", () => {
+  test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("manager")) });
+
+  test("membaca aturan dari database lokal tanpa aksi edit", async ({ page, context }, info) => {
+    await page.goto(alamat);
+    await expect(tabel(page).getByText("Rp5.000", { exact: true })).toBeVisible();
+    await expect(tabel(page).getByRole("button", { name: /^Ubah/ })).toHaveCount(0);
+    await bukaTab(page, "Tanggal merah");
+    await expect(page.getByRole("button", { name: "Tambah tanggal" })).toHaveCount(0);
+
+    if (!info.project.name.startsWith("chromium")) return;
+    const supplier = await context.newPage();
+    const lepas = await contohPagination(supplier, "supplier");
+    try {
+      await supplier.goto("/central-kitchen/supplier/");
+      await expect(pagination(supplier)).toBeVisible();
+      const posisi = async (layar: Page) => Promise.all([
+        layar.getByRole("heading", { level: 1 }).boundingBox(),
+        layar.getByRole("main").getByRole("toolbar", { name: /Pencarian dan filter/ }).boundingBox(),
+        tabel(layar).locator("..").boundingBox(),
+        pagination(layar).count().then((ada) => ada ? pagination(layar).boundingBox() : null),
+      ]);
+      const [jadwal, acuan] = await Promise.all([posisi(page), posisi(supplier)]);
+      await info.attach("Posisi Pengaturan jadwal dan Supplier", {
+        body: JSON.stringify({ jadwal, supplier: acuan }), contentType: "application/json",
+      });
+      for (const i of [0, 1, 2]) expect(Math.abs(jadwal[i]!.x - acuan[i]!.x)).toBeLessThanOrEqual(2);
+      expect(jadwal[3]).toBeNull();
+    } finally {
+      await lepas();
+      await supplier.close();
+    }
+  });
+});

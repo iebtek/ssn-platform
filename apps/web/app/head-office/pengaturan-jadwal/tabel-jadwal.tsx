@@ -14,6 +14,7 @@ const TAB = [
   ["kebutuhan", "Kebutuhan orang"],
   ["omzet", "Omzet Majoo"],
   ["butuh", "Butuh per hari"],
+  ["merah", "Tanggal merah"],
 ] as const;
 export type TabJadwal = typeof TAB[number][0];
 
