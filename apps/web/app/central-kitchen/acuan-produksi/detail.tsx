@@ -1,5 +1,6 @@
 "use client";
 
+import { Switch } from "@ssn/ui/components/switch";
 import { LabelBarangHP } from "../_bersama/kartu-barang-hp";
 import { useState, type ReactNode } from "react";
 import { Button } from "@ssn/ui/components/button";
@@ -177,8 +178,8 @@ export function DetailResep({ produk, versi, semua, packing, kategori, bahanMast
               : <TeksSel>{formatNumber(baris.takaran)}</TeksSel>}</TableCell>
             <TableCell><LabelBarangHP>Satuan</LabelBarangHP><TeksSel>{sumber.satuan}</TeksSel></TableCell>
             <TableCell><LabelBarangHP>Menyusut</LabelBarangHP>{edit
-              ? <input type="checkbox" className="size-4 accent-primary" aria-label={"Menyusut " + sumber.nama}
-                checked={!!baris.menyusut} onChange={(e) => ubahBahan(baris.id, { menyusut: e.target.checked })} />
+              ? <Switch aria-label={"Menyusut " + sumber.nama} checked={!!baris.menyusut}
+                onCheckedChange={(menyusut) => ubahBahan(baris.id, { menyusut })} />
               : baris.menyusut ? "Ya" : "—"}</TableCell>
             <TableCell angka><LabelBarangHP>Subtotal</LabelBarangHP><TeksSel>{rupiah(angkaModal(subtotal ?? subtotalTerisi(baris.takaran, harga)))}</TeksSel></TableCell>
             {edit && <TableCell className="max-sm:col-start-2 max-sm:text-right"><HapusBaris nama={sumber.nama} hapus={() => ubahVersi({ baris: versi.baris.filter((b) => b.id !== baris.id) })} /></TableCell>}

@@ -11,7 +11,7 @@ Status mode disimpan di `/Users/iebtek/Documents/claude-project/alat-pm/mode-mal
 
 ## `/mode-malam on`
 
-1. Tulis `mode-malam.json` → `{"aktif": true, "sejak": "<tanggal jam>", "chat": "<PM#n>"}`. Kosongkan `catatan-malam.md` lalu isi judul tanggal.
+1. Tulis `mode-malam.json` → `{"aktif": true, "sejak": "<tanggal jam>", "chat": "<orchestrator#1|orchestrator#2>"}`. Kosongkan `catatan-malam.md` lalu isi judul tanggal.
 2. Penjaga layar dan Mac: bila belum ada, jalankan `caffeinate -dims` dengan `run_in_background` (tanpa `&`/`nohup`).
 3. Pemantau: pastikan `tunggu-agent.sh` untuk agent yang jalan dan pemeriksa CronCreate 30 menit ada (CronList). Prompt cron menyebut "mode malam aktif: ikuti skill mode-malam".
 4. Balas Owner singkat: tugas apa saja yang boleh dijalankan/digabung malam ini (tugas ACC di `todo` papan beserta antriannya) dan tabel C#1/C#2/C#3. Tanpa pertanyaan.

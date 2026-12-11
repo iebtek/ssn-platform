@@ -1,3 +1,4 @@
+import { buktiP45 } from "./p45-bukti";
 import { tungguFormBahan } from "./siap-form-bahan";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
@@ -12,7 +13,7 @@ const harga = ck + "harga-produk/";
 const penjualan = ck + "penjualan-ke-outlet/";
 const label = "Bisa dijual ke Outlet";
 const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-const tanda = (page: Page) => page.getByRole("checkbox", { name: label, exact: true });
+const tanda = (page: Page) => page.getByRole("switch", { name: label, exact: true });
 
 async function bukti(page: Page, info: TestInfo, nama: string) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
@@ -67,7 +68,9 @@ test("P9z · tanda tersimpan dan bahan aktif muncul di dua katalog Outlet", asyn
   await page.getByLabel("SKU bahan", { exact: true }).fill("P9Z-" + kode);
   await page.getByLabel("Nama satuan", { exact: true }).fill("pcs");
   await expect(tanda(page)).not.toBeChecked();
-  await tanda(page).check();
+  await tanda(page).click();
+  await expect(tanda(page)).toBeChecked();
+  await buktiP45(page, "bahan-baku", tanda(page));
   await simpan(page);
   await bukaUbah(page, nama);
   await expect(tanda(page)).toBeChecked();
@@ -120,7 +123,8 @@ test("P9z · tanda tersimpan dan bahan aktif muncul di dua katalog Outlet", asyn
   await bukaUbah(page, nama);
   await expect(tanda(page)).toBeChecked();
   await page.getByRole("switch", { name: "Status", exact: true }).click();
-  await tanda(page).uncheck();
+  await tanda(page).click();
+  await expect(tanda(page)).not.toBeChecked();
   await simpan(page);
   await bukaKatalog(page, harga);
   await expect(tabel).not.toHaveAttribute("aria-busy", "true");

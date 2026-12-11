@@ -172,7 +172,7 @@ class PantauAgentTest(unittest.TestCase):
             self.assertEqual(len(panggilan), 2)
             argv = panggilan[0].args[0]
             self.assertEqual(argv[1:7], ["exec", "resume", "-m", "gpt-6.2-sol", "-c",
-                                          "model_reasoning_effort=medium"])
+                                          "model_reasoning_effort=high"])
             self.assertEqual(panggilan[0].kwargs["cwd"], self.wt.resolve())
             self.assertEqual(argv[8], str(self.progres / "laporan-C2.txt"))
             self.assertIn("tests/uji.spec.ts:9", argv[-1])

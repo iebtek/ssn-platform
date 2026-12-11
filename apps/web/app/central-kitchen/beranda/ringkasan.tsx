@@ -4,9 +4,9 @@ import { formatRupiah as rupiah } from "../_bersama/format-rupiah";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { formatNumber } from "@ssn/domain";
-import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { Badge } from "../../gaya/b/_ui/badge";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "../../gaya/b/_ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../gaya/b/_ui/card";
 import { Empty, EmptyDescription, EmptyHeader } from "../../gaya/b/_ui/empty";
 import { bulan, setelah, tanggal } from "../_bersama/tanggal-ck";
 import { produksiKosong, ringkasMingguan, seriPenjualan, tanggalPendek, type DataBeranda, type ProduksiBeranda } from "./data";
@@ -43,42 +43,43 @@ export function GrafikPenjualan({ seri }: { seri: ReturnType<typeof seriPenjuala
   const titik = seri.slice(-Number(rentang));
   const jual = titik.reduce((sum, t) => sum + t.penjualan, 0);
   const beli = titik.reduce((sum, t) => sum + t.pembelian, 0);
-  const pilihan = (kelas: string) => (
-    <ToggleGroup type="single" variant="outline" size="sm" aria-label="Rentang grafik"
-      className={kelas} value={rentang} onValueChange={(value) => { if (value) setRentang(value); }}>
-      <ToggleGroupItem value="7">7 hari</ToggleGroupItem>
-      <ToggleGroupItem value="30">30 hari</ToggleGroupItem>
-      <ToggleGroupItem value="90">3 bulan</ToggleGroupItem>
-    </ToggleGroup>
-  );
   return (
     <Card className="min-w-0 lg:col-span-4" data-grafik-penjualan>
       <CardHeader>
         <CardTitle>Penjualan vs pembelian</CardTitle>
         <CardDescription>Penjualan Final dan Faktur Pembelian harian</CardDescription>
-        <CardAction className="hidden xl:block">{pilihan("")}</CardAction>
       </CardHeader>
       <CardContent className="min-w-0 space-y-3">
-        {pilihan("xl:hidden")}
-        <div className="-mx-4 grid grid-cols-3 divide-x border-y">
-          {([
-            ["Total penjualan", jual, "bg-chart-1"],
-            ["Total pembelian", beli, "bg-chart-2"],
-            ["Selisih", jual - beli, ""],
-          ] as const).map(([label, nilai, warna]) => (
-            <div className="min-w-0 px-3 py-2.5 lg:px-4" key={label}>
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                {warna && <span aria-hidden="true" className={"size-2.5 shrink-0 rounded-xs " + warna} />}{label}
-              </p>
-              <p title={rupiah(nilai)} className="truncate text-base font-semibold tabular-nums lg:text-lg">{rupiah(nilai)}</p>
+        <Tabs value={rentang} onValueChange={setRentang}>
+          <div className="border-b">
+            <TabsList variant="line" aria-label="Rentang grafik">
+              <TabsTrigger value="7">7 hari</TabsTrigger>
+              <TabsTrigger value="30">30 hari</TabsTrigger>
+              <TabsTrigger value="90">3 bulan</TabsTrigger>
+            </TabsList>
+          </div>
+          <TabsContent value={rentang} className="space-y-3">
+            <div className="-mx-4 grid grid-cols-3 divide-x border-y">
+              {([
+                ["Total penjualan", jual, "bg-chart-1"],
+                ["Total pembelian", beli, "bg-chart-2"],
+                ["Selisih", jual - beli, ""],
+              ] as const).map(([label, nilai, warna]) => (
+                <div className="min-w-0 px-3 py-2.5 lg:px-4" key={label}>
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    {warna && <span aria-hidden="true" className={"size-2.5 shrink-0 rounded-xs " + warna} />}{label}
+                  </p>
+                  <p title={rupiah(nilai)} className="truncate text-base font-semibold tabular-nums lg:text-lg">{rupiah(nilai)}</p>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-        {siap ? <Suspense fallback={<KerangkaGrafik />}><Grafik data={rentang === "90" ? ringkasMingguan(titik) : titik} /></Suspense> : <KerangkaGrafik />}
-        <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-xs bg-chart-1" />Penjualan</span>
-          <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-xs bg-chart-2" />Pembelian</span>
-        </div>
+            {siap ? <Suspense fallback={<KerangkaGrafik />}><Grafik data={rentang === "90" ? ringkasMingguan(titik) : titik} /></Suspense> : <KerangkaGrafik />}
+            <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-xs bg-chart-1" />Penjualan</span>
+              <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-xs bg-chart-2" />Pembelian</span>
+            </div>
+          </TabsContent>
+        </Tabs>
       </CardContent>
     </Card>
   );

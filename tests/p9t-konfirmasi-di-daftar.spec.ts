@@ -1,3 +1,4 @@
+import { buktiP45 } from "./p45-bukti";
 import { dataFotoNotaUji } from "./p14b-nota-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Locator, type Page, type Route, type TestInfo } from "@playwright/test";
@@ -131,21 +132,18 @@ for (const { jenis, jalur, judul, status, baris } of menu) {
     await voidDialog.getByLabel("Alasan Void").fill("Dibatalkan untuk uji daftar");
     await konfirmasiVoid.click();
     await expect(row(tersimpan.nomor)).toContainText("Void");
-    await expect(row(tersimpan.nomor).getByRole("button", { name: "Lihat detail " + tersimpan.nomor, exact: true })).toBeVisible();
-    const menuVoid = row(tersimpan.nomor).getByRole("button", { name: "Aksi " + tersimpan.nomor, exact: true });
-    if (jenis === "po") {
-      await menuVoid.click();
-      await expect(page.getByRole("menuitem")).toHaveText(["Cetak", "Kirim ke WA"]);
-      await page.keyboard.press("Escape");
-    } else {
-      await expect(menuVoid).toHaveCount(0);
-    }
+    const aksiVoid = row(tersimpan.nomor).getByRole("button", { name: "Aksi " + tersimpan.nomor, exact: true });
+    await expect(row(tersimpan.nomor).getByRole("button")).toHaveCount(1);
+    await aksiVoid.click();
+    await expect(page.getByRole("menuitem")).toHaveText(jenis === "po"
+      ? ["Lihat detail", "Cetak", "Kirim ke WA"] : ["Lihat detail", "Cetak"]);
+    await buktiP45(page, jalur);
+    await page.keyboard.press("Escape");
     await expect(page.getByRole("status").filter({ hasText: "Dokumen berhasil di-Void." })).toBeVisible();
     await expect(page).toHaveURL(urlDaftar);
     expect(bacaBaris).toHaveLength(0);
     if (process.env.P10B_GAMBAR_VOID) {
-      const lihat = row(tersimpan.nomor).getByRole("button", { name: "Lihat detail " + tersimpan.nomor, exact: true });
-      await lihat.scrollIntoViewIfNeeded();
+      await aksiVoid.scrollIntoViewIfNeeded();
       await page.screenshot({
         path: "docs/modul/produksi-ck/qa-screenshot/p10b/void-" + jalur + "-" + page.viewportSize()!.width + ".png",
         animations: "disabled", scale: "css",

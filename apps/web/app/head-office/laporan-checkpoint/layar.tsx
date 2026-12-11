@@ -89,6 +89,7 @@ export default function LayarLaporanCheckPoint() {
   const rows = riwayat.filter((c) => lokasi(c).toLowerCase().includes(cari.trim().toLowerCase()) &&
     (!jenis.length || jenis.includes(c.jenis)) && (!outlet.length || outlet.includes(lokasi(c))) &&
     (!statusFilter.length || statusFilter.includes(c.status)) && (!offline.length || offline.includes(c.offline ? "Ya" : "Tidak")));
+  const jumlahMaks = riwayat.some(perluDicek) ? 3 : 2;
   const buka: Buka = (item) => { setPesan(""); setDetail(item); };
   const putuskan: Putuskan = (putusan,items) => { setPesan(""); setPutus({putusan,items}); };
   const selesai = (isi: string) => {
@@ -126,14 +127,14 @@ export default function LayarLaporanCheckPoint() {
       rows={rows.map((r) => ({
         id:r.id, pilihan:{ label:identitas(r), alasan:perluDicek(r) ? undefined : "Hanya CheckPoint yang perlu dicek" },
         sel:[
-          perluDicek(r) ? <button key="tanggal" type="button" aria-label={"Lihat "+identitas(r)}
-            className="text-sm font-medium hover:underline" onClick={() => buka(r)}>{tanggalRingkas(r.tanggal)}</button> : tanggalRingkas(r.tanggal),
+          tanggalRingkas(r.tanggal),
           status(r),<TeksSel key="offline" bukaSaatDiketuk>{catatanWaktu(r) || "—"}</TeksSel>,
           r.jenis,<TeksSel key="outlet" bukaSaatDiketuk>{lokasi(r)}</TeksSel>,
           jam.format(new Date(r.waktu)),jamBatas(r),jarak(r),
           r.jenis === "Berangkat" ? "—" : r.barang_lengkap === null ? "Belum dicek" : r.barang_lengkap ? "Ya" : "Tidak",
         ],
-        aksi:<AksiBaris nama={identitas(r)} jumlahMaks={2} tindakan={perluDicek(r) ? [
+        aksi:<AksiBaris nama={identitas(r)} jumlahMaks={jumlahMaks} tindakan={perluDicek(r) ? [
+          {nama:"Lihat",ikon:ikonAksi.lihat,jalankan:() => buka(r)},
           {nama:"Tolak",ikon:ikonAksi.batal,jalankan:() => putuskan("Tolak",[r])},
           {nama:"Setujui",ikon:ikonAksi.setujui,jalankan:() => putuskan("Setujui",[r])},
         ] : [{nama:"Lihat",ikon:ikonAksi.lihat,jalankan:() => buka(r)}]} />,

@@ -1,3 +1,4 @@
+import { buktiP45 } from "./p45-bukti";
 import { fixtureRencana } from "./fixture-produksi-db";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -103,7 +104,10 @@ for (const jenis of ["opname", "terbuang"] as const) {
     await expect(baris.getByText("Void", { exact: true })).toBeVisible();
     await cari.blur();
     await buktiCari(page, sel.nth(2).locator("mark"), tabel.getByRole("columnheader", { name: "Total barang" }), "stok-" + jenis);
-    const lihat = baris.getByRole("button", { name: "Lihat detail " + dokumen.nomor, exact: true });
+    await baris.getByRole("button", { name: "Aksi " + dokumen.nomor, exact: true }).click();
+    await expect(page.getByRole("menuitem")).toHaveText(["Lihat detail"]);
+    const lihat = page.getByRole("menuitem", { name: "Lihat detail", exact: true });
+    await buktiP45(page, "stok-" + jenis);
     await expect(lihat.locator("svg.lucide-eye")).toBeVisible();
     await lihat.click();
     await expect(page).toHaveURL(new RegExp("id=" + dokumen.id));

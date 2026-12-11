@@ -1,3 +1,4 @@
+import { buktiP45 } from "./p45-bukti";
 import { expect, test, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -101,7 +102,8 @@ test("P37 HRD wajib isi catatan penolakan", async ({ browser }, info) => {
     const page = await browserKonteks.newPage();
     let ditolak = false;
     await page.route("**/rest/v1/rpc/hrd_m2_daftar", (r) => r.fulfill({ json:[{ ...ajuan,
-      status: ditolak ? "Ditolak" : "Menunggu HRD" }] }));
+      status: ditolak ? "Ditolak" : "Menunggu HRD" },
+      { ...ajuan, id: "uji-ditolak", nomor: "IZ-UJI-DITOLAK", status: "Ditolak" }] }));
     await page.route("**/rest/v1/rpc/hrd_m2_putuskan", (r) => {
       expect(r.request().postDataJSON().data).toMatchObject({ id:ajuan.id,putusan:"Ditolak",catatan:"Catatan uji" });
       ditolak = true;
@@ -109,7 +111,12 @@ test("P37 HRD wajib isi catatan penolakan", async ({ browser }, info) => {
     });
     await page.goto("/head-office/verifikasi-pengajuan/");
     await expect(page.getByRole("table",{ name:"Verifikasi pengajuan" })).toBeVisible();
-    await expect(page.getByText("Tidak masuk · Sakit",{ exact:true })).toBeVisible();
+    await expect(page.getByRole("row").filter({ hasText: ajuan.nomor })).toContainText("Tidak masuk · Sakit");
+    const aksiDitolak = page.getByRole("button",{ name:"Aksi IZ-UJI-DITOLAK", exact:true });
+    await aksiDitolak.click();
+    await expect(page.getByRole("menuitem")).toHaveText(["Lihat"]);
+    await page.keyboard.press("Escape");
+    await expect(aksiDitolak).toBeFocused();
     await foto(page,"verifikasi");
     await page.getByRole("button",{ name:"Filter Jenis" }).click();
     await expect(page.getByRole("option",{ name:"Perizinan" })).toBeVisible();
@@ -123,7 +130,9 @@ test("P37 HRD wajib isi catatan penolakan", async ({ browser }, info) => {
     await dialog.getByLabel("Catatan penolakan (wajib)").fill("Catatan uji");
     await dialog.getByRole("button",{ name:"Tolak",exact:true }).click();
     await expect(page.getByText("Pengajuan ditolak.",{ exact:true })).toBeVisible();
-    await expect(page.getByText("Ditolak",{ exact:true })).toBeVisible();
+    const baris = page.getByRole("row").filter({ hasText: ajuan.nomor });
+    await expect(baris.getByText("Ditolak",{ exact:true })).toBeVisible();
+    await expect(baris.getByRole("button",{ name:"Lihat " + ajuan.nomor, exact:true })).toBeVisible();
   } finally { await browserKonteks.close(); }
 });
 
@@ -186,6 +195,8 @@ test("P37 Crew ditolak dari Head Office dan membaca hasil pengajuan lewat loncen
     await expect(pemeriksa.getByRole("table",{ name:"Verifikasi pengajuan" })).toBeVisible();
     await pemeriksa.getByRole("searchbox",{ name:"Cari nama atau nomor" }).fill(nomor!);
     await pemeriksa.getByRole("button",{ name:"Aksi " + nomor }).click();
+    await expect(pemeriksa.getByRole("menuitem")).toHaveText(["Lihat", "Tolak", "Setujui"]);
+    await buktiP45(pemeriksa,"verifikasi-pengajuan");
     await pemeriksa.getByRole("menuitem",{ name:"Tolak" }).click();
     const tolak = pemeriksa.getByRole("dialog",{ name:"Tolak pengajuan" });
     await tolak.getByLabel("Catatan penolakan (wajib)").fill("Catatan uji lonceng");

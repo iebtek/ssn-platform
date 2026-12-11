@@ -163,7 +163,7 @@ export function DaftarM2({ mode, judul, kepala, aksi }: {
             a.nama_penerima,a.outlet,tanggal,a.nominal === null ? "—" : formatRupiah(a.nominal),
             a.status === "Ditransfer" ? formatRupiah(a.biaya_admin ?? 0) : "—"]
           : [tipe,<div key="karyawan" className="grid"><strong>{a.nama}</strong><span className="text-xs text-muted-foreground">{a.outlet}</span></div>,
-            tanggal,a.info ?? a.cek_sistem])], aksi: <AksiBaris nama={a.nomor} tindakan={tindakan} jumlahMaks={finance ? jumlahMaks : tindakan.length} /> };
+            tanggal,a.info ?? a.cek_sistem])], aksi: <AksiBaris nama={a.nomor} tindakan={tindakan} jumlahMaks={jumlahMaks} /> };
       })} />
     {lihat && <DetailPengajuan ajuan={lihat} judul={judul} tutup={() => setLihat(undefined)} />}
   </section>;

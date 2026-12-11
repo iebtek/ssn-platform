@@ -58,6 +58,7 @@ function LayarMaintenance() {
     if (r.status === "Perlu validasi") return [{ nama: "Validasi", ikon: ikonAksi.ubah, jalankan: () => buka(r.id) }];
     return [{ nama: "Lihat", ikon: ikonAksi.lihat, jalankan: () => buka(r.id) }];
   }
+  const jumlahMaks = laporan.some((r) => r.status === "Perlu verifikasi") ? 3 : 2;
   function kartu(judul: typeof tab[number]) {
     const baris = laporan.filter((r) => r.status === judul);
     const perluVerif = judul === "Perlu verifikasi";
@@ -105,7 +106,7 @@ function LayarMaintenance() {
               jumlah: memuat ? undefined : laporan.filter((r) => r.status === tab[1]).length },
           ]} />
         <DaftarLaporan judul="Maintenance" laporan={laporan} memuat={memuat} sekarang={daftar.data?.sekarang}
-          aksi={(r) => <AksiBaris nama={r.nomor} jumlahMaks={r.status === "Perlu verifikasi" ? 3 : 2} tindakan={[
+          aksi={(r) => <AksiBaris nama={r.nomor} jumlahMaks={jumlahMaks} tindakan={[
             ...tindakan(r), ...(["Perlu verifikasi", "Perlu validasi"].includes(r.status)
               ? [{ nama: "Lihat", ikon: ikonAksi.lihat, jalankan: () => buka(r.id) }] : []),
           ]} />}
