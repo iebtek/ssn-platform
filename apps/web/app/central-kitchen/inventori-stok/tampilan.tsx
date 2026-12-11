@@ -84,7 +84,7 @@ export function Aksi({ nama, jumlahMaks, pilihan }: {
   jumlahMaks: number;
   pilihan: ({ label: string; ikon: JenisTombolAksi; href: string } | { label: string; ikon: JenisTombolAksi; buka: () => void })[];
 }) {
-  return <AksiBaris nama={nama} jumlahMaks={jumlahMaks} tindakan={pilihan.map((aksi) => ({
+  return <AksiBaris nama={nama} jumlahMaks={jumlahMaks} judulMenu={"Aksi " + nama} tindakan={pilihan.map((aksi) => ({
     nama: aksi.label, ikon: ikonAksi[aksi.ikon], ...("href" in aksi ? { href: aksi.href } : { jalankan: aksi.buka }),
   }))} />;
 }

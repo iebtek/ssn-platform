@@ -16,18 +16,20 @@ export function AksiBaris({
   tindakan,
   jumlahMaks,
   disabled,
+  judulMenu,
 }: {
   nama: string;
   tindakan: (TindakanBaris | TautanBaris)[];
   jumlahMaks: number;
   disabled?: boolean;
+  judulMenu?: string;
 }) {
   if (!tindakan.length) return null;
   if (jumlahMaks > 2) {
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="ghost" size="icon" aria-label={"Aksi " + nama} disabled={disabled}>
+          <Button type="button" variant="ghost" size="icon" aria-label={"Aksi " + nama} title={judulMenu} disabled={disabled}>
             <Ellipsis />
           </Button>
         </DropdownMenuTrigger>
@@ -36,7 +38,7 @@ export function AksiBaris({
             const { nama: label, ikon: Ikon, disabled: mati } = aksi;
             const isi = <><Ikon aria-hidden="true" />{label}</>;
             return "href" in aksi && !mati
-              ? <DropdownMenuItem key={label} asChild><a href={aksi.href}>{isi}</a></DropdownMenuItem>
+              ? <DropdownMenuItem key={label} asChild><a href={aksi.href} aria-label={label}>{isi}</a></DropdownMenuItem>
               : <DropdownMenuItem key={label} disabled={mati} onSelect={"jalankan" in aksi ? aksi.jalankan : undefined}>
                   {isi}
                 </DropdownMenuItem>;
