@@ -258,3 +258,9 @@ Langsung diterapkan (perintah Owner): halaman dengan tab tabel → bilah filter 
 116. Owner — Mockup v15 **OK**. Mockup + design system hub di-commit; brief P44 (C#1) dan P45 (C#2) ditulis dan dijalankan. M4/M5 tetap menunggu aba-aba Owner.
 117. B — Teks petunjuk kotak cari di aplikasi dibiarkan dulu (tidak masuk P45).
 118. A — Di HP, tombol Banding di tabel Riwayat absen cukup ikon.
+
+### Ronde 18: pertanyaan brief P57–P59 (11 Des)
+119. Owner — Satu akun hanya satu peran; tidak ada peran ganda atau akses beberapa workspace. Bila butuh akses lebih, perannya dinaikkan (mis. Manager). (P59)
+120. A — Riwayat perubahan akses: Owner melihat semua, HRD hanya baris Crew. (P59)
+121. B — Payslip yang sudah terbit lalu angkanya berubah karena penyesuaian: terbit ulang sebagai versi baru bertanda Revisi; versi lama tetap tersimpan. (P58)
+122. B — Unggah bukti dan Ganti bukti di Transfer karyawan boleh Finance dan Owner. (P57)
