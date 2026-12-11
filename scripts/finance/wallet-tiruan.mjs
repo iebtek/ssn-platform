@@ -36,10 +36,13 @@ export async function walletTiruan({ port = 0, awalanRecord = "record-", kategor
       }
       if (jalur === "records") {
         if (galatBaca) return jawab(galatBaca, {});
+        const note = url.searchParams.get("note");
+        const akun = url.searchParams.get("accountId");
+        const amount = url.searchParams.get("amount");
         const cocok = records.filter((r) =>
-          r.accountId === url.searchParams.get("accountId") &&
-          "eq." + r.amount.value === url.searchParams.get("amount") &&
-          "eq." + r.note === url.searchParams.get("note") &&
+          (!akun || r.accountId === akun) &&
+          (!amount || "eq." + r.amount.value === amount) &&
+          (!note || (note.startsWith("contains.") ? r.note.includes(note.slice(9)) : "eq." + r.note === note)) &&
           url.searchParams.getAll("recordDate").every((f) => f.startsWith("gte.")
             ? Date.parse(r.recordDate) >= Date.parse(f.slice(4)) : Date.parse(r.recordDate) <= Date.parse(f.slice(4))));
         return jawab(200, { records: cocok });

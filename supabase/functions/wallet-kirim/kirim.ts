@@ -11,6 +11,9 @@ export type Bayar = {
   catatan_lama?: string | null;
   cocokkan: boolean;
   boleh_post: boolean;
+  penanda?: string;
+  admin?: boolean;
+  hapus?: boolean;
 };
 
 export type Klaim = {
@@ -19,6 +22,7 @@ export type Klaim = {
   token: string;
   bayar?: Bayar;
   hapus_id?: string;
+  p44?: boolean;
 };
 
 type Pilihan = { id: string; nama: string };
@@ -124,8 +128,7 @@ export async function kerjakanWallet(
     return respons;
   }
 
-  if (tugas.hapus_id !== undefined) {
-    const id = tugas.hapus_id;
+  async function hapusRecord(id: string): Promise<Hasil> {
     if (!/^[a-zA-Z0-9_-]{1,128}$/.test(id)) return hasil({ hasil: "gagal", kode: "id_hapus_tidak_valid" });
     try {
       const cek = await panggil("records/references", new URLSearchParams({ id }));
@@ -153,6 +156,8 @@ export async function kerjakanWallet(
     }
   }
 
+  if (tugas.hapus_id !== undefined) return hapusRecord(tugas.hapus_id);
+
   const bayar = tugas.bayar;
   if (!bayar) {
     try {
@@ -170,9 +175,22 @@ export async function kerjakanWallet(
     const waktu = Date.parse(bayar.waktu);
     try {
       const cocok = new Set<string>();
+      if (bayar.penanda) {
+        const penanda = bayar.penanda;
+        const daftar = await bacaDaftar((q) => panggil("records", q), "records",
+          new URLSearchParams({ accountId: bayar.akun, note: (bayar.admin ? "eq." : "contains.") + penanda }));
+        if (daftar.sinkron) throw new MasalahWallet();
+        for (const row of daftar.hasil) {
+          if (!teks(row.id) || typeof row.note !== "string" || !teks(row.accountId)) throw new MasalahWallet();
+          if (row.accountId === bayar.akun && (bayar.admin ? row.note === penanda
+            : !row.note.startsWith("Biaya admin · ") && row.note.endsWith(penanda))) cocok.add(row.id);
+        }
+      }
       const catatan = bayar.catatan_lama && bayar.catatan_lama !== bayar.catatan
         ? [bayar.catatan_lama, bayar.catatan] : [bayar.catatan];
-      for (const note of catatan) {
+      const catatanPencarian = bayar.hapus ? []
+        : bayar.penanda ? (bayar.catatan_lama ? [bayar.catatan_lama] : []) : catatan;
+      for (const note of catatanPencarian) {
         const params = new URLSearchParams({ accountId: bayar.akun, amount: "eq." + -bayar.total, note: "eq." + note });
         params.append("recordDate", "gte." + new Date(waktu - rentang).toISOString());
         params.append("recordDate", "lte." + new Date(waktu + rentang).toISOString());
@@ -187,11 +205,17 @@ export async function kerjakanWallet(
         }
         if (cocok.size > 1) throw new MasalahWallet();
       }
-      if (cocok.size === 1) return hasil({ hasil: "tercatat", id_wallet: [...cocok][0] });
+      if (cocok.size === 1) {
+        const id = [...cocok][0];
+        if (bayar.hapus) return { ...await hapusRecord(id), cocokkan: true };
+        return hasil({ hasil: "tercatat", id_wallet: id });
+      }
+      if (bayar.penanda && !bayar.boleh_post) return hasil({ hasil: "ulang", cocokkan: true });
     } catch (error) {
       const status = kodeGalat(error);
       if (status === 401 || status === 403) return hasil({ hasil: "terputus", cocokkan: true });
-      return hasil({ hasil: "gagal", kode: "tidak_pasti", cocokkan: true });
+      return hasil({ hasil: bayar.penanda ? "ulang" : "gagal", kode: "tidak_pasti",
+        cocokkan: !bayar.penanda || bayar.cocokkan || !!bayar.hapus });
     }
   }
 

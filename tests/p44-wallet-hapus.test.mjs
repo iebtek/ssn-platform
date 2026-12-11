@@ -31,3 +31,28 @@ test("P44 menahan penghapusan saat referensi aktif atau kuota habis", async () =
     assert.equal(wallet.records.length, 1);
   } finally { await wallet.tutup(); }
 });
+
+test("P44 mencocokkan nomor tepat setelah respons POST putus, termasuk admin", async () => {
+  const wallet = await walletTiruan();
+  try {
+    const bayar = {
+      akun: "contoh-b", metode: "transfer", kategori: "kategori-bahan", kategori_ambigu: false,
+      total: 2500, waktu: "2026-12-11T00:00:00Z", catatan: "Biaya admin · BYR-UJI-1",
+      penanda: "Biaya admin · BYR-UJI-1", admin: true, cocokkan: false, boleh_post: true,
+    };
+    const tugas = { klaim: "uji", generasi: "uji", token: ["wallet", "uji"].join("-"), bayar };
+    wallet.records.push({ id: "serupa", accountId: "contoh-b", note: "Biaya admin · BYR-UJI-10" });
+    wallet.skenario.push("tersimpan-putus");
+    assert.deepEqual(await kerjakanWallet(tugas, wallet.alamat, async () => true), { hasil: "ulang", cocokkan: true });
+    const ulang = { ...tugas, bayar: { ...bayar, cocokkan: true, boleh_post: false } };
+    const pulih = await kerjakanWallet(ulang, wallet.alamat, async () => true);
+    assert.equal(pulih.hasil, "tercatat");
+    assert.equal(wallet.kiriman.length, 1);
+    assert.equal(wallet.kiriman[0][0].amount.value, -2500);
+    assert.deepEqual(wallet.kiriman[0][0].labelIds, ["label-transfer"]);
+    assert.deepEqual(await kerjakanWallet({ ...ulang, bayar: { ...ulang.bayar, hapus: true } },
+      wallet.alamat, async () => true), { hasil: "dihapus", cocokkan: true });
+    assert.deepEqual(wallet.records.map(({ id }) => id), ["serupa"]);
+    assert.equal(wallet.kiriman.length, 1);
+  } finally { await wallet.tutup(); }
+});
