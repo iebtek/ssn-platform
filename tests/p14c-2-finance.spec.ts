@@ -188,9 +188,13 @@ test("P14c-2 · Laporan menampilkan metode aktual, filter dan bukti", async ({ p
   const tunai = page.getByRole("row").filter({ hasText: "BYR-CONTOH-02" });
   await expect(qris).toContainText("QRIS");
   await expect(tunai).toContainText("Tunai");
-  await qris.getByRole("button", { name: "Aksi BYR-CONTOH-01" }).click();
+  const menu = qris.getByRole("button", { name: "Aksi BYR-CONTOH-01" });
+  await menu.click();
   await expect(page.getByRole("menuitem", { name: "Coba lagi", exact: true })).toBeEnabled();
   await page.keyboard.press("Escape");
+  // Tunggu menu selesai ditutup dan mengembalikan fokus sebelum membuka filter.
+  await expect(page.getByRole("menu")).toBeHidden();
+  await expect(menu).toBeFocused();
   await bandingTema(page, info, 11);
   await tombol(page, "Filter Metode").click();
   await page.getByRole("option", { name: "QRIS", exact: true }).click();
@@ -268,8 +272,8 @@ test("P14c-2 · Purchasing melihat Laporan tanpa aksi kirim ulang", async ({ bro
     await page.goto(laporan);
     const row = page.getByRole("row").filter({ hasText: "BYR-CONTOH-01" });
     await expect(row).toContainText("Gagal");
-    await row.getByRole("button", { name: "Aksi BYR-CONTOH-01" }).click();
-    await expect(page.getByRole("menuitem", { name: "Lihat bukti" })).toBeVisible();
-    await expect(page.getByRole("menuitem", { name: "Coba lagi" })).toHaveCount(0);
+    await expect(row.getByRole("button", { name: "Aksi BYR-CONTOH-01" })).toHaveCount(0);
+    await expect(row.getByRole("button", { name: "Lihat bukti BYR-CONTOH-01" })).toBeVisible();
+    await expect(row.getByRole("button", { name: /^Coba lagi/ })).toHaveCount(0);
   } finally { await context.close(); }
 });

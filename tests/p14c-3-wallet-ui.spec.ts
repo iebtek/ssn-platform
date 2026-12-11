@@ -42,13 +42,15 @@ for (const peran of ["owner", "manager", "purchasing"] as const) {
       const baris = page.getByRole("row").filter({ hasText: "BYR-UJI-1" });
       await expect(baris).toContainText(tidakPasti);
       const menu = baris.getByRole("button", { name: "Aksi BYR-UJI-1" });
-      await menu.click();
-      const ulang = page.getByRole("menuitem", { name: "Coba lagi", exact: true });
       if (peran === "purchasing") {
-        await expect(ulang).toHaveCount(0);
+        await expect(menu).toHaveCount(0);
+        await expect(baris.getByRole("button", { name: "Lihat bukti BYR-UJI-1" })).toBeVisible();
+        await expect(baris.getByRole("button", { name: /^Coba lagi/ })).toHaveCount(0);
         expect(antre).toBe(0);
         return;
       }
+      await menu.click();
+      const ulang = page.getByRole("menuitem", { name: "Coba lagi", exact: true });
       await expect(ulang).toBeEnabled();
       await ulang.scrollIntoViewIfNeeded();
       if (peran === "owner") {

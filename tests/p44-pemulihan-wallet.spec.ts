@@ -37,9 +37,14 @@ test("P44 · laporan mencoba ulang, menandai manual, lalu membatalkan dengan ala
   await page.goto("/head-office/laporan-pembayaran/?nomor=BYR-P44-UJI");
   const baris = page.getByRole("row").filter({ hasText: utama.nomor });
   const menu = baris.getByRole("button", { name: "Aksi " + utama.nomor });
-  async function buka(nama: string) {
-    await menu.click();
-    await page.getByRole("menuitem", { name: nama, exact: true }).click();
+  async function buka(nama: string, langsung = false) {
+    if (langsung) {
+      await expect(menu).toHaveCount(0);
+      await baris.getByRole("button", { name: nama + " " + utama.nomor, exact: true }).click();
+    } else {
+      await menu.click();
+      await page.getByRole("menuitem", { name: nama, exact: true }).click();
+    }
     return page.getByRole("dialog");
   }
   await expect(baris).toContainText("Kategori tidak ada di Wallet.");
@@ -69,7 +74,7 @@ test("P44 · laporan mencoba ulang, menandai manual, lalu membatalkan dengan ala
   await gambar(page, info, "laporan-manual");
   await manual.getByRole("button", { name: "Tandai sudah dicatat", exact: true }).click();
   await expect(baris).toContainText("Tercatat · manual");
-  const batal = await buka("Batalkan pembayaran");
+  const batal = await buka("Batalkan pembayaran", true);
   await expect(batal).toContainText("2 Faktur kembali Siap dibayar.");
   await expect(batal.getByRole("button", { name: "Batalkan", exact: true })).toBeDisabled();
   await batal.getByRole("textbox", { name: "Alasan pembatalan" }).fill("Rekening uji keliru");
@@ -78,7 +83,7 @@ test("P44 · laporan mencoba ulang, menandai manual, lalu membatalkan dengan ala
   await expect(baris).toContainText("Hapus manual di Wallet");
   await expect(page.getByText("Total biaya admin periode ini")).toContainText("Rp0");
   expect(tindakan[2]).toMatchObject({ aksi: "batal", alasan: "Rekening uji keliru" });
-  const hapus = await buka("Tandai sudah dihapus di Wallet");
+  const hapus = await buka("Tandai sudah dihapus di Wallet", true);
   await hapus.getByRole("button", { name: "Tandai sudah dihapus di Wallet" }).click();
   await expect(baris).toContainText("Dibatalkan");
 });

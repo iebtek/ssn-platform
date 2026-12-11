@@ -143,8 +143,8 @@ test("P37 Finance wajib menyiapkan bukti transfer", async ({ browser },info) => 
     if (process.env.P44_GAMBAR && info.project.name.startsWith("chromium"))
       await page.screenshot({ path: `${process.env.P44_GAMBAR}/komp-${page.viewportSize()?.width}.png`, animations: "disabled" });
     await foto(page,"kompensasi-finance");
-    await page.getByRole("button",{ name:"Aksi " + kp.nomor }).click();
-    await page.getByRole("menuitem",{ name:"Transfer",exact:true }).click();
+    await expect(page.getByRole("button",{ name:"Aksi " + kp.nomor })).toHaveCount(0);
+    await page.getByRole("button",{ name:"Transfer " + kp.nomor,exact:true }).click();
     const transfer = page.getByRole("dialog",{ name:"Transfer kompensasi" });
     await expect(transfer.getByRole("button",{ name:"Tandai Sudah dibayar" })).toBeDisabled();
     await expect(transfer.getByLabel("Bukti transfer")).toBeVisible();

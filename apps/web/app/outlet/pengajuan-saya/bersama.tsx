@@ -117,6 +117,10 @@ export function DaftarM2({ mode, judul, kepala, aksi }: {
     && (!wallet.length || (a.wallet_status && wallet.includes(labelStatusWallet[statusWallet(a)!])))
     && (!outlet.length || outlet.includes(a.outlet))
     && (!bulan || a.tanggal.startsWith(bulan)));
+  const aksiPerBaris = new Map(semua.map((a) => [a.id, [
+    { nama: "Lihat", ikon: ikonAksi.lihat, jalankan: () => setLihat(a) }, ...(aksi?.(a, data.segarkan) ?? []),
+  ]]));
+  const jumlahMaks = [...aksiPerBaris.values()].reduce((maks, tindakan) => Math.max(maks, tindakan.length), 0);
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <header className="flex flex-wrap items-end justify-between gap-3"><h1 className={judulHalaman}>{judul}</h1>{kepala}</header>
     {finance && <p className="text-sm text-muted-foreground">Total biaya admin {bulan || "bulan ini"} <strong>{formatRupiah(totalAdmin)}</strong></p>}
@@ -145,7 +149,7 @@ export function DaftarM2({ mode, judul, kepala, aksi }: {
             { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(value + "-01T00:00:00Z")) }))]} />
       </>}
       rows={rows.map((a) => {
-        const tindakan = [{ nama: "Lihat", ikon: ikonAksi.lihat, jalankan: () => setLihat(a) }, ...(aksi?.(a, data.segarkan) ?? [])];
+        const tindakan = aksiPerBaris.get(a.id) ?? [];
         const tipe = <div className="grid"><strong>{labelJenisPengajuan[a.jenis]}</strong>
           <span className="text-xs text-muted-foreground">{namaRincian(a)}</span></div>;
         const dasar = [a.nomor,finance
@@ -159,7 +163,7 @@ export function DaftarM2({ mode, judul, kepala, aksi }: {
             a.nama_penerima,a.outlet,tanggal,a.nominal === null ? "—" : formatRupiah(a.nominal),
             a.status === "Ditransfer" ? formatRupiah(a.biaya_admin ?? 0) : "—"]
           : [tipe,<div key="karyawan" className="grid"><strong>{a.nama}</strong><span className="text-xs text-muted-foreground">{a.outlet}</span></div>,
-            tanggal,a.info ?? a.cek_sistem])], aksi: <AksiBaris nama={a.nomor} tindakan={tindakan} jumlahMaks={finance ? 3 : tindakan.length} /> };
+            tanggal,a.info ?? a.cek_sistem])], aksi: <AksiBaris nama={a.nomor} tindakan={tindakan} jumlahMaks={finance ? jumlahMaks : tindakan.length} /> };
       })} />
     {lihat && <DetailPengajuan ajuan={lihat} judul={judul} tutup={() => setLihat(undefined)} />}
   </section>;

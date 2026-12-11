@@ -70,6 +70,14 @@ function Laporan({ bolehUlang, bolehBatal }: { bolehUlang: boolean; bolehBatal: 
   const target = tindakan?.sasaran;
   const ikonStatus = { ulang: ikonAksi.kirim, manual: ikonAksi.setujui, batal: ikonAksi.batal,
     ulang_hapus: ikonAksi.kirim, hapus_manual: ikonAksi.setujui, ulang_semua: ikonAksi.kirim };
+  const aksiPerBaris = new Map(semua.map((r) => [r.id, [
+    { nama: "Lihat bukti", ikon: ikonAksi.lihat, jalankan: () => aturBukti(r) },
+    ...aksiUntukWallet(r.status_wallet, !!r.batal_pada, bolehUlang, bolehBatal).map((aksi) => ({
+      nama: labelAksiWallet[aksi], ikon: ikonStatus[aksi],
+      jalankan: () => { aturPesanUlang(undefined); aturTindakan({ aksi, sasaran: r }); },
+    })),
+  ]]));
+  const jumlahMaks = [...aksiPerBaris.values()].reduce((maks, aksi) => Math.max(maks, aksi.length), 0);
   return <section className="flex min-h-0 flex-1 flex-col gap-4">
     <header><h1 className={judulHalaman}>Laporan Pembayaran</h1>
       <p className="text-muted-foreground">Pembayaran supplier yang sudah disimpan</p>
@@ -116,13 +124,7 @@ function Laporan({ bolehUlang, bolehBatal }: { bolehUlang: boolean; bolehBatal: 
           formatRupiah(r.total), formatRupiah(r.biaya_admin ?? 0),
           [r.nama_pembayar, r.peran && (labelPeran[r.peran] ?? r.peran)].filter(Boolean).join(" · ") || "—",
         ],
-        aksi: <AksiBaris nama={r.nomor} jumlahMaks={3} tindakan={[
-          { nama: "Lihat bukti", ikon: ikonAksi.lihat, jalankan: () => aturBukti(r) },
-          ...aksiUntukWallet(r.status_wallet, !!r.batal_pada, bolehUlang, bolehBatal).map((aksi) => ({
-            nama: labelAksiWallet[aksi], ikon: ikonStatus[aksi],
-            jalankan: () => { aturPesanUlang(undefined); aturTindakan({ aksi, sasaran: r }); },
-          })),
-        ]} />,
+        aksi: <AksiBaris nama={r.nomor} jumlahMaks={jumlahMaks} tindakan={aksiPerBaris.get(r.id) ?? []} />,
       }))} />
   </section>;
 }

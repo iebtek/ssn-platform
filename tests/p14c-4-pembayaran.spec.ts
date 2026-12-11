@@ -126,8 +126,7 @@ test("Foto bukti terlihat di dialog dengan ringkasan pembayaran", async ({ page 
     path: "tests/fixtures/p14z-foto-barang.jpg", contentType: "image/jpeg",
   }));
   await page.goto("/head-office/laporan-pembayaran/");
-  await tombol(page, "Aksi BYR-UJI").click();
-  await page.getByRole("menuitem", { name: "Lihat bukti", exact: true }).click();
+  await tombol(page, "Lihat bukti BYR-UJI").click();
   const dialog = page.getByRole("dialog", { name: "Bukti pembayaran" });
   await expect(dialog.getByText("BYR-UJI · Supplier Uji · Rp50.400", { exact: true })).toBeVisible();
   await expect(dialog.getByRole("img", { name: "Foto bukti pembayaran" })).not.toHaveJSProperty("naturalWidth", 0);

@@ -176,12 +176,11 @@ test("P28 · aksi tabel berikon dan pola kembali CK", async ({ page }, info) => 
     path: "tests/fixtures/p14z-foto-barang.jpg", contentType: "image/jpeg",
   }));
   await page.goto("/head-office/laporan-pembayaran/?nomor=BYR-UJI-01");
-  const lihat = page.getByRole("button", { name: "Aksi BYR-UJI-01" });
+  const lihat = page.getByRole("button", { name: "Lihat bukti BYR-UJI-01" });
   await lihat.scrollIntoViewIfNeeded();
-  expect((await lihat.boundingBox())?.height).toBe(36);
+  expect((await lihat.boundingBox())?.height).toBe(32);
   await bukti(page, info, "aksi-laporan-pembayaran");
   await lihat.click();
-  await page.getByRole("menuitem", { name: "Lihat bukti", exact: true }).click();
   const dialogBukti = page.getByRole("dialog", { name: "Bukti pembayaran" });
   await expect(dialogBukti.getByRole("img", { name: "Foto bukti pembayaran" })).toBeVisible();
   await dialogBukti.getByRole("button", { name: "Tutup bukti" }).click();

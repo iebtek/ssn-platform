@@ -64,8 +64,16 @@ async function siapkanKompensasi(browser: Browser, info: TestInfo) {
 
     await kasir.goto(halamanFinance);
     await kasir.getByRole("searchbox", { name: "Cari nama atau nomor" }).fill(nomor);
-    await barisPengajuan(kasir, nomor).getByRole("button", { name: "Aksi " + nomor }).click();
-    await kasir.getByRole("menuitem", { name: "Transfer", exact: true }).click();
+    const baris = barisPengajuan(kasir, nomor);
+    const menu = baris.getByRole("button", { name: "Aksi " + nomor, exact: true });
+    const transfer = baris.getByRole("button", { name: "Transfer " + nomor, exact: true });
+    await expect(menu.or(transfer)).toBeVisible();
+    if (await menu.isVisible()) {
+      await menu.click();
+      await kasir.getByRole("menuitem", { name: "Transfer", exact: true }).click();
+    } else {
+      await transfer.click();
+    }
     const dialog = kasir.getByRole("dialog", { name: "Transfer kompensasi" });
     await dialog.locator('input[type="file"]').setInputFiles({ name: "bukti-uji.png", mimeType: "image/png", buffer: pngUji });
     await dialog.getByRole("button", { name: "Tandai Sudah dibayar" }).click();
