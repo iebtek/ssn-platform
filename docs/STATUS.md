@@ -7,7 +7,7 @@ Terakhir diperbarui: 11 Des 2026 (orchestrator#1).
 ## Sedang berjalan
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
-| C#1 | **P46 Absen** (G1) di `codex/p46`; CI `816c780c` merah (job check), sudah diteruskan otomatis ke C#1. Owner OK gabung ke Staging setelah CI hijau (11 Des). P44 menunggu uji tampilan Owner. | `codex/p46` | tunggu-tugas |
+| C#1 | Siaga. **P46 Absen** digabung ke `main` (`5347a0b2`, Owner 4 A, CI cabang 48815678798 hijau); CI `main` + migrasi Staging berjalan, lalu **menunggu uji Owner**. P44 menunggu uji tampilan Owner. | — | Siaga |
 | C#2 | **P50 Pengaturan jadwal** di `codex/p50` (diluncurkan 11 Des malam): tab selain Jam kerja dulu; tab Jam kerja dipadukan setelah P46 masuk `main`. Denda telat satu aturan untuk semua Outlet (Owner 2 A). P52 Pengaturan gaji di `main` (`4dfa8c10`), **menunggu uji Owner**. | `codex/p50` | tunggu-tugas |
 | C#3 | **P67 CI cabang ringan + saklar runner GitHub** (teknis, Owner: urgent) di `codex/p67`, diluncurkan 22:55 lewat `siapkan-tugas.sh` (pemakaian pertama, berhasil). P59 digabung ke `main` (`0574ff37`): CI `main` dan migrasi Staging hijau, **menunggu uji Owner**. P67 sudah push, CI cabang antre. | `codex/p67` | tunggu-tugas |
 
