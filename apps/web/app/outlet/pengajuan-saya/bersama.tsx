@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { db } from "@ssn/db";
 import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@ssn/ui/components/dialog";
@@ -65,6 +66,33 @@ export function DetailPengajuan({ ajuan, tutup, judul, children, kaki }: {
       <DialogFooter className="border-t pt-4">{kaki ?? <Button variant="outline" onClick={tutup}>Tutup</Button>}</DialogFooter>
     </DialogContent>
   </Dialog>;
+}
+
+function BandingDariLonceng({ semua, judul, tindakan }: {
+  semua: Pengajuan[];
+  judul: string;
+  tindakan: (a: Pengajuan) => TindakanBaris[];
+}) {
+  const query = useSearchParams();
+  const router = useRouter();
+  const jalur = usePathname();
+  const id = query.get("banding");
+  const ajuan = semua.find((a) => a.jenis === "banding" && a.id === id);
+  if (!ajuan) return null;
+  const aksi = tindakan(ajuan);
+  function tutup() {
+    const params = new URLSearchParams(query);
+    params.delete("banding");
+    router.replace(jalur + (params.size ? "?" + params : ""), { scroll: false });
+  }
+  return <DetailPengajuan ajuan={ajuan} judul={judul} tutup={tutup}
+    kaki={aksi.length ? <>
+      <Button variant="outline" onClick={tutup}>Tutup</Button>
+      {aksi.map((item) => <Button key={item.nama} variant="outline" disabled={item.disabled} onClick={() => {
+        tutup();
+        item.jalankan();
+      }}><item.ikon aria-hidden />{item.nama}</Button>)}
+    </> : undefined} />;
 }
 
 async function daftarFinance() {
@@ -165,6 +193,7 @@ export function DaftarM2({ mode, judul, kepala, aksi }: {
           : [tipe,<div key="karyawan" className="grid"><strong>{a.nama}</strong><span className="text-xs text-muted-foreground">{a.outlet}</span></div>,
             tanggal,a.info ?? a.cek_sistem])], aksi: <AksiBaris nama={a.nomor} tindakan={tindakan} jumlahMaks={jumlahMaks} /> };
       })} />
+    {!finance && <Suspense><BandingDariLonceng semua={semua} judul={judul} tindakan={(a) => aksi?.(a, data.segarkan) ?? []} /></Suspense>}
     {lihat && <DetailPengajuan ajuan={lihat} judul={judul} tutup={() => setLihat(undefined)} />}
   </section>;
 }

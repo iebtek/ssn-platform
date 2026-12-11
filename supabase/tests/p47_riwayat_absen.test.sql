@@ -101,6 +101,15 @@ select lives_ok($$select hrd_m2_ajukan(pg_temp.kirim(pg_temp.lama(),'penolakan_a
 select lives_ok($$select hrd_m2_ajukan(pg_temp.kirim(pg_temp.hari()-1,kosong=>'keduanya'))$$,
   'jadwal Masuk yang sah mendukung Banding ketika tanggal tanpa kejadian');
 select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
+select set_config('p47.uji_periode','true',true);
+select throws_ok($$select hrd_m2_putuskan(jsonb_build_object('id',
+  (select r->>'id' from jsonb_array_elements(hrd_m2_daftar('{}')) r where r->>'rincian'='penolakan_absen'),
+  'putusan','Disetujui'))$$,'P0001','Periode gaji sudah ditutup.','HRD tidak dapat memutuskan setelah periode ditutup');
+select set_config('p47.uji_periode','',true);
+select throws_ok($$select hrd_m2_putuskan(jsonb_build_object('id',
+  (select r->>'id' from jsonb_array_elements(hrd_m2_daftar('{}')) r where r->>'rincian'='penolakan_absen'),
+  'putusan','Disetujui'))$$,'P0001','Status periode gaji belum tersedia.','HRD menunggu kepastian periode untuk koreksi TF 2');
+select set_config('p47.uji_periode','false',true);
 select lives_ok($$select hrd_m2_putuskan(jsonb_build_object('id',
   (select r->>'id' from jsonb_array_elements(hrd_m2_daftar('{}')) r where r->>'rincian'='penolakan_absen'),
   'putusan','Disetujui'))$$,'HRD dapat menyetujui koreksi penolakan');
@@ -111,5 +120,23 @@ select lives_ok($$select hrd_m2_putuskan(jsonb_build_object('id',
   'putusan','Disetujui'))$$,'HRD dapat menyetujui pengajuan jam kosong');
 reset role;
 select is((select count(*) from hrd.absen_kejadian where subjek_id='P47-crew'),1::bigint,'keputusan mempertahankan bukti mentah dan tidak membuat kejadian baru');
+select is((select count(*) from hrd.pemberitahuan p join hrd.pengajuan a
+   on p.alamat='/head-office/verifikasi-pengajuan/?banding='||a.id
+   where p.penerima=pg_temp.uid('hrd') and a.pengaju='P47-crew' and a.absen_kosong='pulang'),
+  1::bigint,'tepat satu pemberitahuan baru kepada HRD dengan tautan Banding terkait');
+select is((select count(*) from hrd.pemberitahuan p join hrd.pengajuan a
+   on p.alamat='/outlet/pengajuan-saya/?banding='||a.id
+   where p.penerima=pg_temp.uid('crew') and a.pengaju='P47-crew' and a.absen_kosong='pulang'),
+  1::bigint,'tepat satu pemberitahuan hasil kepada Crew dengan tautan Banding terkait');
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
+select throws_ok($$select hrd_m2_putuskan(jsonb_build_object('id',
+  (select r->>'id' from jsonb_array_elements(hrd_m2_daftar('{}')) r where r->>'absen_kosong'='pulang'),
+  'putusan','Disetujui'))$$,'P0001','Pengajuan sudah diputuskan atau tidak tersedia.','putusan ulang ditolak');
+reset role;
+select is((select count(*) from hrd.pemberitahuan p join hrd.pengajuan a
+   on p.alamat='/outlet/pengajuan-saya/?banding='||a.id
+   where p.penerima=pg_temp.uid('crew') and a.pengaju='P47-crew' and a.absen_kosong='pulang'),
+  1::bigint,'putusan ulang tidak menggandakan lonceng');
 select * from finish();
 rollback;

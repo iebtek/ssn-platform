@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { portJalur } from "../scripts/lokal/port.mjs";
-import { sesiUji, storageUji } from "./local-auth.mjs";
+import { sesiUji, storagePeran, storageUji } from "./local-auth.mjs";
 import type { BarisAbsen, KalenderAbsen } from "../apps/web/app/outlet/riwayat-absen/data";
 
 const idCrew = "P47-UJI";
@@ -127,3 +127,92 @@ test("P47 Crew meninjau riwayat dan mengajukan Banding dengan tanggal terikat", 
     await konteks.close();
   }
 });
+
+test("P47 tepi daftar Riwayat absen mengikuti Supplier", async ({ browser }, info) => {
+  const crew = await browser.newContext({ ...info.project.use, storageState: await akunCrew() });
+  const inventory = await browser.newContext({ ...info.project.use, storageState: await storagePeran("inventory") });
+  try {
+    const riwayat = await crew.newPage();
+    const supplier = await inventory.newPage();
+    await rpc(riwayat, "hrd_riwayat_absen", {
+      bulan: "2026-12", hari_ini: tanggal, pilihan_bulan: ["2026-12"], baris: [kosongPulang],
+    });
+    await Promise.all([riwayat.goto("/outlet/riwayat-absen/"), supplier.goto("/central-kitchen/supplier/")]);
+    async function posisi(page: Page, nama: string) {
+      const tabel = page.getByRole("table", { name: nama });
+      const heading = page.getByRole("heading", { level: 1, name: nama });
+      const filter = page.getByRole("toolbar", { name: /Pencarian dan filter/ });
+      await expect(tabel).toBeVisible();
+      await expect(filter).toBeVisible();
+      const [t, h, f] = await Promise.all([tabel.boundingBox(), heading.boundingBox(), filter.boundingBox()]);
+      return { tabel: t!.x - h!.x, filter: f!.x - h!.x };
+    }
+    const [layarRiwayat, layarSupplier] = await Promise.all([posisi(riwayat, "Riwayat absen"), posisi(supplier, "Supplier")]);
+    expect(Math.abs(layarRiwayat.tabel - layarSupplier.tabel)).toBeLessThanOrEqual(2);
+    expect(Math.abs(layarRiwayat.filter - layarSupplier.filter)).toBeLessThanOrEqual(2);
+  } finally {
+    await Promise.all([crew.close(), inventory.close()]);
+  }
+});
+
+const tautanBanding = "590332b1-79a8-4030-b339-16697f03f149";
+const pemberitahuan = "8c845e5f-39cd-481c-a994-236ec40220b6";
+const ajuanP47 = {
+  id: tautanBanding, nomor, jenis: "banding", rincian: "lupa_absen", status: "Menunggu HRD",
+  tanggal, nama: "Crew Contoh P47", outlet: "Outlet Contoh", alasan: "Perlu melengkapi jam pulang",
+  absen_kosong: "pulang", nominal: null, bukti: [], cek_sistem: "Menunggu data absen",
+};
+
+for (const peran of ["crew", "hrd"] as const) {
+  test("P47 lonceng membuka Banding yang tepat untuk " + peran, async ({ browser }, info) => {
+    const crew = peran === "crew";
+    const storage = crew ? await akunCrew() : storageUji(await sesiUji("qa-p47-hrd-" + randomUUID(), "hrd", true));
+    const konteks = await browser.newContext({ ...info.project.use, storageState: storage });
+    try {
+      const page = await konteks.newPage();
+      const jalur = crew ? "/outlet/pengajuan-saya/" : "/head-office/verifikasi-pengajuan/";
+      const judul = crew ? "Pengajuan saya" : "Verifikasi pengajuan";
+      const kabar = crew ? "Hasil banding" : "Banding baru";
+      const ajuan = crew ? { ...ajuanP47, status: "Disetujui" } : ajuanP47;
+      await rpc(page, "hrd_pengumuman", []);
+      await rpc(page, "hrd_m2_daftar", [
+        { ...ajuan, id: "Banding-lain", nomor: "BD-20261228-002", alasan: "Catatan dari baris yang berbeda" },
+        ajuan,
+      ]);
+      await rpc(page, "hrd_pemberitahuan", { belum: 1, pesan: [{
+        id: pemberitahuan, judul: kabar, teks: "Pengajuan " + nomor,
+        alamat: jalur + "?banding=" + tautanBanding, dikirim: "2026-12-28T14:00:00Z", dibaca: null,
+      }] });
+      let baca = 0;
+      await page.route("**/rest/v1/rpc/hrd_baca_pemberitahuan", (route) => {
+        expect(route.request().postDataJSON()).toMatchObject({ id: pemberitahuan });
+        baca++;
+        return route.fulfill({ json: null });
+      });
+      await page.goto(jalur);
+      await expect(page.getByRole("table", { name: judul })).toBeVisible();
+      await page.getByRole("button", { name: "Pengumuman, 1 belum dibaca" }).click();
+      await page.getByRole("link", { name: new RegExp(kabar) }).click();
+      await expect(page).toHaveURL(new RegExp("banding=" + tautanBanding));
+      const detail = page.getByRole("dialog", { name: judul });
+      await expect(detail.getByText("Perlu melengkapi jam pulang")).toBeVisible();
+      await expect(detail.getByText("Catatan dari baris yang berbeda")).toHaveCount(0);
+      expect(baca).toBe(1);
+      await foto(page, "lonceng-" + peran);
+      if (!crew) {
+        await detail.getByRole("button", { name: "Setujui" }).click();
+        await expect(page.getByRole("dialog", { name: "Setujui pengajuan" }).getByText(ajuan.alasan)).toBeVisible();
+        await page.getByRole("button", { name: "Batal", exact: true }).click();
+      } else {
+        await detail.getByRole("button", { name: "Tutup" }).click();
+      }
+      await expect(page).not.toHaveURL(/banding=/);
+      if (crew) {
+        await page.getByRole("button", { name: "Lihat " + nomor }).click();
+        await expect(detail.getByText(ajuan.alasan)).toBeVisible();
+      }
+    } finally {
+      await konteks.close();
+    }
+  });
+}
