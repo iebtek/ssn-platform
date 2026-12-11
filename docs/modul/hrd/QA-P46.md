@@ -58,3 +58,9 @@ Kamera dan GPS pada perangkat fisik Android/iPhone, mode pesawat HP sungguhan, l
 - Kasus `Bilah menempel · /outlet/absen/` lulus 3/3 di Chromium 360, Chromium 1280, dan WebKit 360. Ukuran dan ambang pengujian tetap sama. Cakupan WebKit diperluas untuk Absen.
 - Suite `p14z-bilah-penjaga.spec.ts` dan `p46-absen.spec.ts` lulus 96 kasus, dengan 30 kasus rute lain dilewati sesuai cakupan WebKit. P46 juga mengukur posisi bilah saat Coba lagi, Absen masuk, dan Absen pulang serta membuktikan alur pulih setelah kegagalan muat.
 - Typecheck, lint, tes paket, dan build Webpack lulus. Bukti visual `bilah-depan` dan `bilah-muat-ulang` masing-masing tersedia pada 360 dan 1280 px.
+
+## Pemeriksaan CI 48798934263
+
+- Pada `816c780c`, GitHub mencatat runner mandiri kehilangan koneksi ke server. Langkah Chromium dihentikan sebelum ringkasan akhir. Log merekam enam skenario CK yang melewati batas waktu pada P8a Acuan, P8b Produksi dan P8e3 Beranda. SQL, pemeriksaan paket, build, dan job WebKit lulus. [Job check](https://github.com/iebtek/ssn-platform/actions/runs/48798934263/job/150032150564)
+- Keenam skenario CK lulus saat diulang di Chromium 360 pada Supabase lokal jalur 1. Tes Absen dan kasus penjaga bilah `/outlet/absen/` lulus 30 dari 30 pada Chromium 360, Chromium 1280, dan WebKit 360. Typecheck, lint, tes paket, dan build Webpack juga lulus.
+- Putaran Chromium lengkap di CI dan penyebab runner kehilangan koneksi masih perlu diverifikasi.
