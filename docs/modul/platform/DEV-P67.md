@@ -48,11 +48,13 @@ Log gagal job `check` pada 48798934263 kosong ketika dibaca. Catatan P36/P37 di 
 
 | Pembanding dari brief PM | Sebelum | Sesudah |
 | --- | ---: | --- |
-| P46 | 67 menit | menunggu CI cabang |
-| P52 | 42–85 menit | menunggu CI cabang |
-| P59 | 87 menit | menunggu CI cabang |
-| P66 | 63 menit | menunggu CI cabang |
-| main | 106 menit | menunggu CI cabang |
-| P67 | Cabang baru | menunggu CI cabang |
+| P46 | 67 menit | Belum diukur ulang |
+| P52 | 42–85 menit | Belum diukur ulang |
+| P59 | 87 menit | Belum diukur ulang |
+| P66 | 63 menit | Belum diukur ulang |
+| main | 106 menit | Belum diukur ulang |
+| P67 | Cabang baru | 61 menit 37 detik · suite penuh · run 48824197273 hijau |
 
-CI P67 menguji suite browser penuh karena mengubah workflow. Penghematan untuk cabang satu modul diukur lewat pilihan spec historis di atas. Nomor run dan durasi P67 dicatat setelah PM menerima hasil pemantau.
+[Run 48824197273](https://github.com/iebtek/ssn-platform/actions/runs/48824197273) pada `895a4e94` hijau dalam 61 menit 37 detik sejak dibuat sampai selesai (16:22:25–17:24:02 UTC). Total mencakup antre awal sekitar 3 menit dan antre tambahan job `check` sekitar 5 menit. Job `check` berjalan 41 menit 32 detik, WebKit (laptop) 19 menit 29 detik, dan `uji-cadangan / bukti` sekitar 1 menit.
+
+Run ini menjalankan suite browser penuh karena P67 mengubah `.github/workflows/` dan `scripts/ci/`. Bukti pengurangan cakupan berasal dari replay `checks.py`: P46 dan P52 masing-masing 7 dari 130 berkas spec, dan P59 13 dari 131. Penghematan waktu CI per modul belum diukur.
