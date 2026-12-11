@@ -7,7 +7,7 @@ Terakhir diperbarui: 10 Des 2026 (orchestrator#1).
 ## Sedang berjalan
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
-| C#1 | P44: perbaikan tinjauan + konflik P45 selesai (`f39452a6`), CI #48705682218 hijau, perbaikan sudah ditinjau PM. Menunggu OK Owner untuk gabung. Wallet asli dan Staging belum diuji. | `codex/p44` | orchestrator#1 |
+| C#1 | Siaga. P44 digabung `3d51f876` (OK Owner 3 A). Uji Wallet asli di Staging belum, perlu izin terpisah. | — | — |
 | C#2 | Siaga. P45 digabung `0027b16f` (OK Owner 1 A), menunggu uji Owner di Staging. | — | — |
 | C#3 | Siaga. P63 digabung `95e303bc`, alat pantau sudah terpasang. Pembuatan sesi dengan model nyata terbukti saat brief berikutnya. | — | — |
 
