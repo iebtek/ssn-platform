@@ -33,7 +33,7 @@ Mockup Wallet, M0–M3 dan M4–M6 lokal untuk review visual Owner. 10 Des: bagi
 ## Tindak lanjut terbuka
 | Asal | Butir | Status |
 |---|---|---|
-| Owner 11 Des (hemat token magpie) | **Percobaan RTK** dinyalakan 11 Des 13:53 untuk Claude Code saja (`brew install rtk`, `magpie library rtk on claude`), selesai **12 Des 13:53**. Saat itu: kartu `UJI-RTK` di papan diganti `giliran: Owner`, PM menulis evaluasi (token Claude per jam kerja & per permintaan dari `magpie usage --csv` vs 24 jam sebelumnya, `rtk gain`), Owner memutuskan. Bila cron chat hilang, chat PM berikutnya yang menjalankannya. Sesudahnya tahap 2: `conciseOutput` 24 jam (berlaku juga C#1–C#3). `redactPersonal` dikeluarkan (Owner). Matikan: `magpie library rtk off claude`. | berjalan |
+| Owner 11 Des (hemat token magpie) | **Percobaan RTK** dinyalakan 11 Des 13:53 untuk Claude Code saja (`brew install rtk`, `magpie library rtk on claude`), selesai **12 Des 13:53**. Saat itu: kartu `P65` di papan diganti `giliran: Owner`, PM menulis evaluasi (token Claude per jam kerja & per permintaan dari `magpie usage --csv` vs 24 jam sebelumnya, `rtk gain`), Owner memutuskan. Bila cron chat hilang, chat PM berikutnya yang menjalankannya. Sesudahnya tahap 2: `conciseOutput` 24 jam (berlaku juga C#1–C#3). `redactPersonal` dikeluarkan (Owner). Matikan: `magpie library rtk off claude`. | berjalan |
 | DEV-P9m C | 19 butir butuh keputusan, 27 butir butuh DB fase 2 | ikut skema fase 2 |
 | DEV-P11a/c | Angka modal Bumbu Kencur belum terbukti (fixture belum lengkap) | tunggu fixture Owner |
 | DEV-P11h | Persiapan resep impor hari-H (master produk, sub produk, kemasan, tinjau 25 Draf) | daftar hari-H (Owner/Manager) |
