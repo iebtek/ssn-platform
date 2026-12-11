@@ -210,9 +210,28 @@ select is(pg_temp.galat_p44('hierarki_kategori','menunggu'),'Wallet tidak member
 select is(pg_temp.galat_p44('id_hapus_tidak_valid','hapus'),'ID catatan Wallet tidak valid untuk penghapusan.',
   'ID hapus tidak valid punya alasan sendiri');
 
+-- Pembayaran di luar sesi tersedia di dua bentuk, sebelum dan sesudah disalin.
+insert into fin.pembayaran(nomor,supplier_id,tanggal,total,metode,akun_wallet,kategori_wallet,catatan,bukti,dibuat_oleh)
+values ('BYR-LAMA-P44',(select id from uji_p44 where nama='supplier'),current_date,20000,'transfer','p44-kasir',
+  'Bahan Pasar dan Bahan','Pembayaran lama','bukti-p44-lama',auth.uid());
+update fin.wallet_catatan c set status='menunggu',coba_pada=now()
+from fin.wallet_bayar b where b.id=c.bayar and b.pembayaran=(select id from uji_p44 where nama='pembayaran');
+update fin.wallet_catatan c set status='menunggu',mulai=now()-interval '25 hours',coba_pada=now()
+from fin.wallet_bayar b where b.id=c.bayar and b.kompensasi=md5('p44-kp')::uuid and b.batal_pada is null;
+update fin.wallet_akun_diizinkan set tersedia=false where lower(btrim(nama))='kasir' and id_akun<>'p44-kasir';
+update fin.wallet_akun_diizinkan set nama='Kasir' where id_akun='p44-kasir';
+select is(fin.akun_kasir_tes(),'p44-kasir','Sesi tes memiliki satu akun Kasir yang tersedia');
 insert into fin.wallet_tes_staging(pembayaran_tes) select id from uji_p44 where nama='baru';
+select is(fin_ringkasan_wallet()->>'menunggu','0','Sesi tes tidak menghitung antrean lama di ringkasan');
+select ok(not fin.wallet_perlu_bangun(w),'Cron tidak terpicu karena kiriman di luar sesi tes')
+from fin.pengaturan_wallet w where tunggal;
 set local role service_role;
 select is(fin_wallet_p44_ambil('{}'),null,'Mode tes Staging memblokir kiriman pada akun Kompensasi');
 reset role;
+update fin.wallet_catatan c set status='hapus',mulai=now(),coba_pada=now(),akun_kirim='p44-kasir'
+from fin.wallet_bayar b where b.id=c.bayar and b.pembayaran=(select id from uji_p44 where nama='baru') and not c.admin;
+select is(fin_ringkasan_wallet()->>'menunggu','1','Penghapusan pembayaran tes masuk hitungan');
+select ok(fin.wallet_perlu_bangun(w),'Cron tetap bangun untuk penghapusan pada pembayaran tes')
+from fin.pengaturan_wallet w where tunggal;
 select * from finish();
 rollback;
