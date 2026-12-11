@@ -173,6 +173,41 @@ test.describe("P52 · Owner", () => {
     expect(kosongkan).toMatchObject({ tab: "karyawan", perubahan: { ck: { tarif_jam_khusus: null } } });
   });
 
+  for (const skenario of [
+    { nama: "revisi usang", baru: periode, pesan: "Tarif umum sudah diubah. Muat ulang sebelum menyimpan." },
+    { nama: "bulan berganti", baru: "2027-01-01", pesan: "Bulan gaji sudah berganti. Muat ulang sebelum menyimpan." },
+  ]) {
+    test("Batal memulihkan editor setelah " + skenario.nama, async ({ page }) => {
+      let data: DataGaji = { periode, umum, boleh_ubah: true, karyawan: [], per_karyawan: {} };
+      const permintaan: SimpanTarif[] = [];
+      await page.route("**/rest/v1/rpc/hrd_baca_tarif_gaji", (route) => route.fulfill({ json: data }));
+      await page.route("**/rest/v1/rpc/hrd_simpan_tarif_gaji", (route) => {
+        permintaan.push(route.request().postDataJSON().data as SimpanTarif);
+        if (permintaan.length > 1) return route.fulfill({ status: 204 });
+        data = { ...data, periode: skenario.baru, umum: {
+          ...umum, berlaku_mulai: skenario.baru, revisi: 2, ck: { ...umum.ck, tarif_jam: 5500 },
+        } };
+        return route.fulfill({ status: 400, json: { code: "P0001", message: skenario.pesan } });
+      });
+
+      await page.goto(alamat);
+      const tarif = isian(page, "Tarif per jam CK");
+      await tarif.fill("5300");
+      await simpan(page).click();
+      const galat = page.getByRole("alert").filter({ hasText: skenario.pesan });
+      await expect(galat).toBeVisible();
+      await expect(tarif).toHaveValue("Rp5.300");
+      await page.getByRole("button", { name: "Batal", exact: true }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Buang", exact: true }).click();
+      await expect(galat).toHaveCount(0);
+      await expect(tarif).toHaveValue("Rp5.500");
+      await tarif.fill("5600");
+      await simpan(page).click();
+      await expect(page.getByText("Pengaturan gaji tersimpan.", { exact: true })).toBeVisible();
+      expect(permintaan[1]).toMatchObject({ periode: skenario.baru, revisi: 2, ck: { tarif_jam: 5600 } });
+    });
+  }
+
   test("RPC lokal menyimpan label dan Rp0 lalu menerima pengosongan", async ({ page }) => {
     const kode = randomUUID().slice(0, 8);
     const id = "p52-uji-" + kode;

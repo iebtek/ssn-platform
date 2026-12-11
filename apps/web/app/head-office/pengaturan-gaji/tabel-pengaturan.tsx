@@ -41,6 +41,14 @@ export function TabelPengaturan({
     }
   }
 
+  function batal() {
+    konfirmasi.batal(berubah, () => {
+      buang();
+      if (pesan?.gagal) segarkan();
+      setPesan(undefined);
+    });
+  }
+
   return <>
     {pesan && <PesanInduk gagal={pesan.gagal}>{pesan.teks}</PesanInduk>}
     <Tabs value={tab} activationMode="manual" onValueChange={(nilai) => {
@@ -56,8 +64,7 @@ export function TabelPengaturan({
       }} />
     </Tabs>
     {bolehUbah && <BilahAksi ringkasan={<p className="text-sm text-muted-foreground">{ringkasan}</p>}
-      sekunder={[{ aksi: "batal", label: "Batal", disabled: blokir || !berubah, jalankan: () =>
-        konfirmasi.batal(berubah, () => { buang(); setPesan(undefined); }) }]}
+      sekunder={[{ aksi: "batal", label: "Batal", disabled: blokir || !berubah, jalankan: batal }]}
       utama={<TombolAksi aksi="simpan" utama disabled={blokir || !berubah} onClick={() => void simpan()}>Simpan</TombolAksi>} />}
     {konfirmasi.dialog}
   </>;
