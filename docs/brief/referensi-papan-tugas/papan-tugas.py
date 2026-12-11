@@ -33,7 +33,7 @@ TAHAP = {"Agent": "Agt", "Push": "Psh", "CI": "CI", "Main": "Main", "Stg": "Stg"
 KOLOM = ("BACKLOG", "TO DO · minggu ini", "WIP", "BLOCKED", "STAG", "PROD/DONE")
 FILTER = ("Semua", "CK", "Finance", "HRD", "Platform/Alat PM")
 BULAN = "Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des".split()
-KODE = re.compile(r"^(?:P[0-9][A-Za-z0-9]*|BUG)(?:-[A-Za-z0-9]+)*$", re.I)
+KODE = panel.pantau_agent.KODE
 CABANG = re.compile(r"^codex/[A-Za-z0-9][A-Za-z0-9._/-]*$")
 MODUL = {
     "produksi-ck": "CK", "ck": "CK", "finance": "Finance", "hrd": "HRD",
