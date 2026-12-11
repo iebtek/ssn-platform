@@ -9,7 +9,7 @@ Brief P46–P60 berstatus **draf**: belum dipakai agent sebelum pertanyaan paket
 | P49 | Nasib versi jadwal masa depan saat versi baru disisipkan (cara lama membuangnya). | belum |
 | P51 | Contoh mockup Rp44.000 keliru, rumus Sheet Rp44.500 (dipakai rumus). Perlu lonceng ke Finance saat siap bayar? | rumus Sheet baris 118-119 cocok |
 | P54 | Keputusan 64 (tanpa absen satu periode → Tidak tampil): kecualikan yang tidak wajib absen dan yang belum mulai kerja? Sistem lama memasukkan keduanya ke daftar gaji. | `SN-Sistem/src/core/Code.js:961-967` |
-| P54 | Foto: K8 menyebut Cloudflare R2, aplikasi sekarang dan aturan bersama memakai bucket privat Supabase. Siapa yang menghapus foto lama? | migrasi sudah memakai `storage.buckets` |
+| P54 | ~~Foto: K8 menyebut Cloudflare R2, aplikasi sekarang dan aturan bersama memakai bucket privat Supabase. Siapa yang menghapus foto lama? | migrasi sudah memakai `storage.buckets` | **Terjawab 127.**
 | P54 | Format dan cakupan tombol Export. | belum |
 | P55 | Sumber nominal Reward Checkpoint otomatis (keputusan 71); kode lama mengisi manual. Pembagian sisa rupiah. | keputusan 71 cocok |
 | P55 | Tunjangan KPI/maintenance/logistik manual (K7) masuk kolom mana. Koreksi setelah periode ditutup boleh memicu Revisi payslip? | belum |
