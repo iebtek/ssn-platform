@@ -130,7 +130,7 @@ test("P14c-2 · Owner melihat status Wallet dan menyimpan izin akun", async ({ p
     { outlet: "01", nama: "Outlet Contoh", akun: null },
   ] }));
   await page.route("**/rpc/hrd_m2_wallet_simpan", async (route) => {
-    expect(route.request().postDataJSON().data).toEqual({ aksi: "simpan", akun: ["contoh-b", "contoh-c"], outlet: { "01": "" } });
+    expect(route.request().postDataJSON().data).toEqual({ aksi: "simpan", akun: ["contoh-b", "contoh-c"] });
     pengaturan.akun = pengaturan.akun.map((a) => ({ ...a, diizinkan: a.id !== "contoh-kasir" }));
     await route.fulfill({ json: null });
   });
@@ -138,11 +138,11 @@ test("P14c-2 · Owner melihat status Wallet dan menyimpan izin akun", async ({ p
   await expect(page.getByRole("heading", { name: "Pengaturan Wallet" })).toBeVisible();
   await expect(page.getByText("Pembayaran dicatat sebagai Pengeluaran dengan label sesuai metode bayar.", { exact: false })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Belum tersambung" })).toBeVisible();
-  const akun = page.getByRole("checkbox", { name: "Kasir" });
+  const akun = page.getByRole("switch", { name: "Kasir" });
   await expect(akun).toBeChecked();
   await bandingTema(page, info, 13);
-  await akun.uncheck();
-  await tombol(page, "Simpan").click();
+  await akun.click();
+  await page.getByRole("form", { name: "Sambungan" }).getByRole("button", { name: "Simpan" }).click();
   await expect(page.getByText("Pengaturan Wallet tersimpan.")).toBeVisible();
   pengaturan = { ...pengaturan, status: "tersambung", ada_token: true };
   await page.reload();

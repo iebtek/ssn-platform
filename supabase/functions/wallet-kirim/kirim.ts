@@ -4,6 +4,7 @@ export type Bayar = {
   metode: "qris" | "transfer" | "tunai";
   kategori: string | null;
   kategori_ambigu: boolean;
+  kategori_diatur?: boolean;
   total: number;
   waktu: string;
   catatan: string;
@@ -171,7 +172,7 @@ export async function kerjakanWallet(
   let kategori = bayar.kategori;
   let labelId: string | undefined;
   try {
-    if (bayar.kompensasi) {
+    if (bayar.kompensasi && !bayar.kategori_diatur) {
       const daftar = await bacaDaftar((q) => panggil("categories", q), "categories");
       if (daftar.sinkron) return hasil({ hasil: "ulang" });
       const kandidat = daftar.hasil.filter((item) => {
@@ -186,7 +187,7 @@ export async function kerjakanWallet(
       const induk = daftarNama(kandidat.filter((item) => item.customCategory !== true && item.parentId == null), true);
       if (induk.length > 1) return hasil({ hasil: "gagal", kode: "kategori_ambigu" });
       kategori = induk[0]?.id ?? null;
-    } else if (kategori) {
+    } else if (!bayar.kompensasi && kategori) {
       const daftar = await bacaDaftar((q) => panggil("labels", q), "labels");
       if (daftar.sinkron) return hasil({ hasil: "ulang" });
       const metode = bayar.metode.toLowerCase();

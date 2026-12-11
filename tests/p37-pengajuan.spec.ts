@@ -213,13 +213,13 @@ test("P37 Pengaturan Wallet memisahkan pilihan akun outlet dari supplier", async
     await rpc(page,"fin_pengaturan_wallet",{ status:"tersambung",ada_token:true,terputus_pada:null,akun:[
       { id:"ck",nama:"Wallet Supplier Contoh",diizinkan:true },{ id:"outlet",nama:"Wallet Outlet Contoh",diizinkan:false },
     ] });
-    await rpc(page,"hrd_m2_wallet_pengaturan",Array.from({ length:5 },(_,i) =>
-      ({ outlet:"0" + (i+1),nama:"Outlet Contoh " + (i+1),akun:i===0 ? "outlet" : null })));
+    await rpc(page,"hrd_m2_wallet_pengaturan",["00","01","02","03","04","05","HO"].map((outlet) =>
+      ({ outlet,nama:"Outlet Contoh " + outlet,akun:outlet==="01" ? "outlet" : null })));
     await page.goto("/head-office/pengaturan-wallet/");
-    await expect(page.getByRole("heading",{ name:"Wallet outlet untuk Kompensasi HRD" })).toBeVisible();
-    await expect(page.getByRole("checkbox",{ name:"Wallet Supplier Contoh" })).toBeChecked();
-    await expect(page.getByRole("checkbox",{ name:"Wallet Outlet Contoh" })).toHaveCount(0);
-    await expect(page.getByRole("combobox",{ name:/Wallet outlet/ })).toHaveCount(5);
+    await expect(page.getByRole("switch",{ name:"Wallet Supplier Contoh" })).toBeChecked();
+    await expect(page.getByRole("switch",{ name:"Wallet Outlet Contoh" })).toHaveCount(0);
+    await page.getByRole("tab",{ name:"Akun transfer karyawan" }).click();
+    await expect(page.getByRole("combobox",{ name:/Wallet outlet/ })).toHaveCount(7);
     await page.getByRole("combobox",{ name:"Wallet outlet 05" }).scrollIntoViewIfNeeded();
     await foto(page,"pengaturan-wallet");
     await page.getByRole("combobox",{ name:"Wallet outlet 02" }).click();

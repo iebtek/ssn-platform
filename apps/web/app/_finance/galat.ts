@@ -22,6 +22,11 @@ const aturan = new Set([
   "Token Wallet belum valid.",
   "Sambungkan Wallet untuk mencoba lagi.",
   "Pembayaran ini tidak perlu dikirim ulang.",
+  "Pilih kategori yang masih tersedia di Wallet.",
+  "Supplier sudah tidak aktif.",
+  "Pilih akun outlet yang tersedia dan terpisah dari akun supplier.",
+  "Tiap outlet harus memakai akun Wallet yang berbeda.",
+  "Biaya admin tidak valid.",
 ]);
 const kodeCK = new Set(["AKSES_DITOLAK", "TELEPON_WAJIB", "SUPPLIER_KEMBAR", "TIDAK_DITEMUKAN"]);
 
