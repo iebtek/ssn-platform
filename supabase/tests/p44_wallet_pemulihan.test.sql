@@ -119,6 +119,8 @@ insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan)
 values ('p44-spv','01','Penyelia Uji P44','SPV'),('p44-staff','01','Karyawan Uji P44','Staff');
 insert into fin.wallet_akun_diizinkan(id_akun,nama,diizinkan) values ('p44-outlet','Akun Outlet Uji',false);
 insert into hrd.wallet_outlet(outlet_id,akun) values ('01','p44-outlet');
+-- Kompensasi lama masih boleh memakai pencarian induk di sisi Wallet.
+insert into fin.wallet_kategori(id,nama) values ('p44-induk','Beban Karyawan'),('p44-anak','Beban Karyawan');
 insert into hrd.pengajuan(id,nomor,jenis,rincian,pengaju,outlet_id,tanggal,kelompok,alasan,status)
 values(md5('p44-kp')::uuid,'PJ-UJI-P44','kompensasi','tidak_hadir','p44-spv','01',current_date,
   gen_random_uuid(),'Uji','Disetujui');
@@ -136,6 +138,8 @@ set local role service_role;
 update uji_p44 set hasil=fin_wallet_p44_ambil('{}')-'token' where nama='klaim';
 select ok((hasil->'bayar'->>'kompensasi')::boolean and hasil->'bayar'->>'akun'='p44-outlet'
   and hasil->'bayar'->>'catatan'='Kompensasi HRD · PJ-UJI-P44','Klaim Kompensasi memakai akun Outlet dan nomor transfer')
+from uji_p44 where nama='klaim';
+select is(hasil->'bayar'->>'kategori_ambigu','false','Kompensasi masih menyelesaikan kategori induk lewat Wallet')
 from uji_p44 where nama='klaim';
 select pg_temp.selesai_p44('{"hasil":"gagal","kode":"ditolak"}');
 reset role;
@@ -170,6 +174,41 @@ select is(fin_wallet_p44_ambil('{}'),null,'Transfer lama dan adminnya tidak pern
 reset role;
 select is((select count(*) from fin.wallet_catatan c join fin.wallet_bayar b on b.id=c.bayar
   where b.kompensasi=md5('p44-kp-lama')::uuid and c.status='manual'),2::bigint,'Transfer lama dan adminnya ditandai manual');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub',md5('p44-aksi-owner')::uuid::text,true);
+update uji_p44 set id=(pg_temp.bayar_p44('p44-bukti-ketiga',0)->>'id')::uuid where nama='pembayaran';
+reset role;
+select fin.wallet_salin_bayar(p) from fin.pembayaran p where p.id=(select id from uji_p44 where nama='pembayaran');
+update fin.wallet_bayar set kategori_id=null,kategori_nama='Kategori uji ganda'
+where pembayaran=(select id from uji_p44 where nama='pembayaran');
+insert into fin.wallet_kategori(id,nama) values ('p44-ganda-1','Kategori uji ganda'),('p44-ganda-2','Kategori uji ganda');
+set local role service_role;
+update uji_p44 set hasil=fin_wallet_p44_ambil('{}')-'token' where nama='klaim';
+select ok((hasil->'bayar'->>'kategori_ambigu')::boolean and hasil->'bayar'->>'kategori' is null,
+  'Dua kategori bernama sama dilaporkan sebagai kategori ganda') from uji_p44 where nama='klaim';
+select pg_temp.selesai_p44('{"hasil":"gagal","kode":"kategori_ambigu"}');
+reset role;
+select is((select wallet_pesan from fin.pembayaran where id=(select id from uji_p44 where nama='pembayaran')),
+  'Nama kategori ganda di Wallet. Pilih kategori yang tepat.','Laporan membedakan kategori ganda dari kategori hilang');
+
+create function pg_temp.galat_p44(kode text, sebelum text) returns text language plpgsql as $$
+declare
+  id_uji uuid:=(select b.id from fin.wallet_bayar b join uji_p44 u on u.id=b.pembayaran where u.nama='pembayaran');
+  klaim jsonb;
+begin
+  update fin.wallet_catatan set status=sebelum,coba_pada=statement_timestamp() where bayar=id_uji;
+  klaim:=fin_wallet_p44_ambil('{}')-'token';
+  perform fin_wallet_p44_selesai(klaim||jsonb_build_object('hasil','gagal','kode',kode));
+  return (select galat from fin.wallet_catatan where bayar=id_uji);
+end $$;
+
+select is(pg_temp.galat_p44('jumlah_nol','menunggu'),'Nominal transaksi Wallet harus lebih dari nol.',
+  'Nominal nol punya alasan sendiri');
+select is(pg_temp.galat_p44('hierarki_kategori','menunggu'),'Wallet tidak memberi informasi induk kategori Beban Karyawan.',
+  'Hierarki kategori tidak diketahui punya alasan sendiri');
+select is(pg_temp.galat_p44('id_hapus_tidak_valid','hapus'),'ID catatan Wallet tidak valid untuk penghapusan.',
+  'ID hapus tidak valid punya alasan sendiri');
 
 insert into fin.wallet_tes_staging(pembayaran_tes) select id from uji_p44 where nama='baru';
 set local role service_role;
