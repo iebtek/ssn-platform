@@ -13,3 +13,8 @@
 - Data Karyawan memakai TabelCK dan ProductFilter yang sudah ada, dengan tabel bergulir di HP dan kolom Nama serta Aksi tetap terlihat saat digeser. Menu baris akun memakai AksiBaris seperti Purchase Order.
 - Dialog memakai pola Ganti peran di Data Karyawan untuk pemilih peran, kategori Dokumen untuk susunan aksi merusak, dan Atur rute untuk DialogHapus. Riwayat memakai TabelCK. Tombol Batal membuka dialog Buang perubahan ketika ada isian yang berubah.
 - Tipe P59 dihasilkan dari Supabase lokal setelah sinkron dengan main. Hanya bagian hasil generator untuk tabel dan RPC P59 yang disalin agar pembaruan tipe paket paralel dapat digabung terpisah.
+
+
+## Perlu keputusan Owner
+
+Acuan isi `pengguna` menampilkan alamat tersamar di daftar pengelola dan `ubahperan` menampilkan alamat tersamar di dialognya. P59 mengikuti keduanya. Kode sebelumnya menampilkan alamat utuh kepada Owner. Bila dua akun menghasilkan samaran yang sama, pencarian dengan alamat lengkap tetap dapat menyaring akun yang tepat. Owner perlu menentukan apakah perlu penanda tambahan yang membedakan kedua akun sebelum akses dicabut.
