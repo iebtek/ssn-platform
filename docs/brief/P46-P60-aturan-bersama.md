@@ -1,6 +1,6 @@
 # P46–P60 · Aturan bersama HRD M4–M6 (baca bersama brief-mu)
 
-> PM#1, 11 Des 2026. Antrean dan urutan: [`docs/modul/hrd/antrean-m4-m6.md`](../modul/hrd/antrean-m4-m6.md) (Owner 1 A).
+> orchestrator-hrd, 11 Des 2026. Antrean dan urutan: [`docs/modul/hrd/antrean-m4-m6.md`](../modul/hrd/antrean-m4-m6.md) (Owner 1 A).
 > **Brief ini bukan izin mulai.** Setiap brief dijalankan setelah Owner memberi aba-aba gelombangnya.
 
 **Tujuan:** absensi, jadwal, gaji, payslip, dan kelola akses pindah dari Apps Script ke aplikasi ini sekali jalan (K20), dengan hasil hitung yang sama persis dengan Sheet.
