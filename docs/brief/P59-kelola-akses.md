@@ -15,7 +15,9 @@ Baca: `docs/brief/P46-P60-aturan-bersama.md`, `docs/modul/hrd/PRD-M0-M1.md`, `pe
 3. **Dialog akses** (isi `ubahperan`): dari menu ⋯ baris akun: Peran, Workspace (hanya tampil, turunan peran), bagian **Riwayat** (perubahan + masuk terakhir, terbaru di atas), Cabut akses memakai pola tombol Void/Hapus CK. Alamat Google disamarkan seperti sekarang (`samarkanGmail`).
 4. **Filter** di bilah filter Data Karyawan: tambah Peran (filter Jenis, Akun, Status yang ada tetap). Teks kotak cari tidak diubah (117).
 
-**Tidak dikerjakan sampai Owner memutuskan:** peran ganda atau akses lebih dari satu workspace per orang (keterangan `ubahperan`, peta M6). Itu mengubah `public.undangan` dan `peran_saya()` yang dipakai RLS di semua modul.
+**Keputusan Owner 11 Des (119):** satu akun = satu peran, tidak ada peran ganda atau akses lebih dari satu workspace per orang. Bila seseorang butuh akses lebih luas, perannya dinaikkan (mis. menjadi Manager). `public.undangan` dan `peran_saya()` tidak diubah; keterangan `ubahperan` soal "lebih dari satu workspace" tidak berlaku.
+
+**Hak baca riwayat (120 A):** Owner melihat semua baris; HRD hanya baris akun Crew.
 
 ## Bergantung
 Tidak ada (gelombang 1). Sentuh `data-karyawan/page.tsx` seminimal mungkin; paket M4–M5 lain tidak mengubah berkas itu.
