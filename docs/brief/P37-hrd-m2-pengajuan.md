@@ -23,3 +23,17 @@ Panel "Absen tanggal ini" di Banding dan "Cek jadwal" di Kompensasi tidak ditamp
 - Kriteria `PRD-M2.md` bagian 9 lulus di tes server.
 - Satu kompensasi tidak bisa tercatat dua kali di Wallet; tes pembayaran supplier tetap lulus.
 - `docs/modul/hrd/DEV-P37.md`, `QA-P37.md`.
+
+## Mockup
+
+Tangkapan dari mockup desain asli dengan data contoh atau disamarkan. Klik gambar untuk memperbesar.
+
+### Pengajuan saya — Team Outlet
+
+[![Mockup Pengajuan saya — Team Outlet](../modul/hrd/referensi-mockup/p37/ajuansaya.png)](../modul/hrd/referensi-mockup/p37/ajuansaya.png)
+
+### Verifikasi pengajuan — HRD
+
+[![Mockup Verifikasi pengajuan — HRD](../modul/hrd/referensi-mockup/p37/verif.png)](../modul/hrd/referensi-mockup/p37/verif.png)
+
+[File sumber HTML](../modul/hrd/referensi-mockup/mockup-hrd-v3-m0-m3.html) — GitHub menampilkan kode sumbernya.

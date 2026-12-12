@@ -21,3 +21,17 @@ Baca: `docs/brief/P35-P38-aturan-bersama.md`, `docs/modul/hrd/PRD-M3.md` bagian 
 - Alur berangkat → tiba → perlu dicek → setujui/tolak lulus tes per peran; offline tidak menggandakan catatan.
 - Faktur → Ambil barang → Tidak bisa diambil → konfirmasi lulus; tes Faktur yang ada tetap lulus.
 - `docs/modul/hrd/DEV-P38.md`, `QA-P38.md`.
+
+## Mockup
+
+Tangkapan dari mockup desain asli dengan data contoh atau disamarkan. Klik gambar untuk memperbesar.
+
+### Laporan CheckPoint — Head Office
+
+[![Mockup Laporan CheckPoint — Head Office](../modul/hrd/referensi-mockup/p38/cpLaporan.png)](../modul/hrd/referensi-mockup/p38/cpLaporan.png)
+
+### Faktur pembelian dan pengambilan barang
+
+[![Mockup Faktur pembelian dan pengambilan barang](../modul/hrd/referensi-mockup/p38/fakturAmbil.png)](../modul/hrd/referensi-mockup/p38/fakturAmbil.png)
+
+[File sumber HTML](../modul/hrd/referensi-mockup/mockup-hrd-v3-m0-m3.html) — GitHub menampilkan kode sumbernya.
