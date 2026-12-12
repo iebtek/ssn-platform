@@ -27,17 +27,17 @@ before(async () => {
 after(() => server?.kill());
 
 function ukurJudul(title) {
-  return title.evaluate(link => {
+  return title.evaluate(node => {
     const scroll = document.querySelector('#task-scroll');
-    const row = link.closest('tr');
+    const row = node.closest('tr');
     return {
       scrollLeft: scroll.scrollLeft,
-      width: link.clientWidth,
-      height: link.offsetHeight,
-      lines: Math.round(link.offsetHeight / parseFloat(getComputedStyle(link).lineHeight)),
+      width: node.clientWidth,
+      height: node.offsetHeight,
+      lines: Math.round(node.offsetHeight / parseFloat(getComputedStyle(node).lineHeight)),
       row: row.offsetHeight,
       codeX: row.cells[0].getBoundingClientRect().x,
-      titleX: link.getBoundingClientRect().x,
+      titleX: node.getBoundingClientRect().x,
     };
   });
 }
@@ -54,13 +54,14 @@ for (const engine of [chromium, webkit]) {
         route.fulfill({ body: '<h1>Dokumen fiktif</h1>', contentType: 'text/html' }));
       const scroll = panel.locator('#task-scroll');
       const row = panel.locator('#task-rows tr').first();
-      const title = row.locator('.document-title');
+      const title = row.locator('.task-table-title');
 
       async function bukaTugas() {
         await panel.goto(origin);
         await panel.locator('#agent-cards article').first().waitFor();
         await panel.locator('#tab-tasks').evaluate(tab => tab.click());
         await expect(title).toBeVisible();
+        assert.equal(await title.evaluate(el => el.closest('a')), null);
         await scroll.evaluate(el => {
           el.closest('.lanes-panel').scrollIntoView();
           el.scrollLeft = 0;
@@ -99,7 +100,6 @@ for (const engine of [chromium, webkit]) {
       const brief = /\/P47-hrd-m4-riwayat-banding\.md$/;
       const codeLink = row.getByRole('link', { name: 'P47', exact: true });
       await bukaDokumen(codeLink, brief);
-      await bukaDokumen(title, brief);
       await bukaDokumen(row.getByRole('link', { name: 'Catatan pengerjaan' }), /\/DEV-P47\.md$/);
       await bukaDokumen(row.getByRole('link', { name: 'Hasil uji' }), /\/QA-P47\.md$/);
 
@@ -113,7 +113,6 @@ for (const engine of [chromium, webkit]) {
       await title.tap();
       await expect(panel.getByRole('tooltip')).toHaveText(judulPanjang);
       assert.equal(context.pages().length, 1);
-      await bukaDokumen(title, brief);
     } finally {
       await browser.close();
     }

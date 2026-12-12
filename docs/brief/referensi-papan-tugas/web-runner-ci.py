@@ -83,14 +83,18 @@ class Panel(BaseHTTPRequestHandler):
             self.kirim(200, "application/json; charset=utf-8", data)
         elif rute == "/status":
             self.kirim(200, "text/plain; charset=utf-8", f"ssn-web-runner-ci {os.getpid()}".encode())
-        elif rute in ("/", "/panel.js"):
-            nama, tipe = ("panel.html", "text/html") if rute == "/" else ("panel.js", "text/javascript")
+        elif rute in ("/", "/panel.js", "/geist.woff2"):
+            nama, tipe = {
+                "/": ("panel.html", "text/html; charset=utf-8"),
+                "/panel.js": ("panel.js", "text/javascript; charset=utf-8"),
+                "/geist.woff2": ("geist.woff2", "font/woff2"),
+            }[rute]
             try:
                 isi = (ASET / nama).read_bytes()
             except OSError:
                 self.kirim(503, "text/plain; charset=utf-8", b"Aset panel belum tersedia.")
                 return
-            self.kirim(200, tipe + "; charset=utf-8", isi)
+            self.kirim(200, tipe, isi)
         else:
             self.kirim(404, "text/plain; charset=utf-8", b"Halaman tidak ditemukan.")
 
@@ -103,7 +107,7 @@ class Panel(BaseHTTPRequestHandler):
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Content-Security-Policy",
                              "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-                             "connect-src 'self'; frame-ancestors 'none'")
+                             "font-src 'self'; connect-src 'self'; frame-ancestors 'none'")
             self.end_headers()
             self.wfile.write(isi)
         except (BrokenPipeError, ConnectionResetError):
@@ -126,7 +130,7 @@ KODE = re.compile(r"(?<![\w/-])(?:P\d+[A-Za-z0-9]*(?:-[0-9]+)?|BUG-\d+)(?![\w/-]
 KODE_PAPAN = re.compile(r"(?:P[0-9][A-Za-z0-9]*|BUG)(?:-[A-Za-z0-9]+)*", re.I)
 CABANG = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,179}")
 PERAN = {"owner": "Owner", "pm": "Orchestrator", "orchestrator": "Orchestrator", "agent": "Agent", "ci": "Tes CI"}
-URUTAN = ("active", "urgent", "pm", "owner", "todo", "held", "backlog", "blocked", "done")
+URUTAN = ("active", "urgent", "pm", "owner", "todo", "waiting", "held", "backlog", "blocked", "done")
 SUREL = re.compile(r"[\w.!#$%&'*+/=?^`{|}~-]+@[\w.-]+\.[a-z]{2,}", re.I)
 PRIBADI = re.compile(
     r"https?://\S+|(?<!\w)@[\w-]+|(?<!\w)\+?\d(?:[ .()-]*\d){7,}(?!\w)"
@@ -478,10 +482,14 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
                  "branch": cabang if kode else None, "status": status,
                  "progress": None, "stale": False,
                  "ci": {k: ci[k] for k in ("status", "run", "duration")} if ci else None}
+        if a:
+            agent["model"] = model_agent(a)
+        if a.get("prioritas") == "Alat PM":
+            agent["priority"] = "Alat PM"
         if kode:
             item = cards.get(kode.lower(), (None, {}))[1]
             tahap, pesan = tahap_kartu(kode, a, agent, bukti, ci, ok, prod)
-            agent.update(model=model_agent(a), modul=teks(item.get("modul")),
+            agent.update(modul=teks(item.get("modul")),
                          epic=epics.get(kode.lower(), ""), stages=tahap, notice=pesan)
             if tahap["agent"] == "pass" and status == "stopped":
                 agent["status"] = status = "done"
@@ -527,20 +535,21 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
         giliran = PERAN.get(str(item.get("giliran", "")).lower())
         ditahan = judul.startswith("⏸") or item.get("tunggu_aba") is True or item.get("tahan_public") is True
         perhatian = None
-        if belum_gabung[key]:
-            status, tunggu = "blocked", pesan_dependensi(belum_gabung[key])
-        elif jenis == "prod":
+        bug_backlog = item.get("jenis") == "bug" and not a and not item.get("antre_sejak") and item.get("urgent") is not True
+        if jenis == "prod":
             status = "done" if item.get("dites") is True else "owner"
             tunggu = "Owner · Uji Prod" if status == "owner" else None
-        elif ditahan:
-            status, tunggu = "held", "Owner · Aba-aba" if item.get("tunggu_aba") else "Owner · ACC"
         elif jenis == "blocked":
             status, tunggu = "blocked", giliran or "Orchestrator"
+        elif ditahan:
+            status, tunggu = "held", "Menunggu LOCK Owner"
         elif a and a["status"] in ("working", "waitingCI"):
             status = "active"
             tunggu = "CI cabang" if a["status"] == "waitingCI" else giliran or "Agent"
         elif a and a.get("notice") == "review":
             status, tunggu = "pm", "Orchestrator · Tinjau dan gabungkan"
+        elif belum_gabung[key] and not bug_backlog:
+            status, tunggu = "waiting", pesan_dependensi(belum_gabung[key])
         elif item.get("urgent") is True:
             status, tunggu = "urgent", giliran or "Orchestrator"
         elif key in nomor_antre:
@@ -550,13 +559,19 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
             tunggu = "Owner · Uji Staging" if perhatian == "staging" else "CI · main hijau"
         elif giliran == "Owner":
             status, tunggu, perhatian = "owner", "Owner · Uji Staging", "staging"
-        elif item.get("jenis") == "bug" and not a and not item.get("antre_sejak"):
+        elif bug_backlog:
             status, tunggu = "backlog", None
         else:
             status = "todo"
             tunggu = "Orchestrator · Jawab pertanyaan" if a and a["status"] == "asking" else giliran or "Orchestrator"
+        antre = {}
+        if jenis == "todo" and not a and key not in ok and status in STATUS_ANTRE:
+            sejak = tanggal_antre(item.get("antre_sejak"))
+            lock = tanggal_antre(item.get("lock_sejak")) or sejak
+            antre = {"queueStatus": STATUS_ANTRE[status], "queueSince": waktu_json(sejak),
+                     "lockedSince": waktu_json(lock) if status != "held" else None}
         tanggal = item.get("tanggal")
-        tugas.append({"code": kode, "title": judul.removeprefix("⏸").strip(), "status": status,
+        tugas.append({**antre, "code": kode, "title": judul.removeprefix("⏸").strip(), "status": status,
                       "wait": tunggu, "attention": perhatian,
                       "modul": teks(item.get("modul")), "epic": epics.get(key, ""),
                       "urgent": item.get("urgent") is True,
@@ -580,8 +595,25 @@ def urut_tugas(tugas):
     return belum + done[:5]
 
 
+STATUS_ANTRE = {"todo": "ready", "urgent": "ready", "waiting": "waiting", "held": "draft"}
+URUTAN_ANTRE = ("ready", "waiting", "draft")
+
+
+def tanggal_antre(nilai):
+    if not isinstance(nilai, str):
+        return None
+    try:
+        hasil = terminal.waktu(nilai)
+    except ValueError:
+        return None
+    return hasil if hasil.tzinfo else hasil.replace(tzinfo=WIB)
+
+
 def antrean(tugas):
-    return sorted((t for t in tugas if t.get("queueRank")), key=lambda t: t["queueRank"])
+    return sorted((t for t in tugas if t.get("queueStatus")), key=lambda t: (
+        URUTAN_ANTRE.index(t["queueStatus"]), not t.get("urgent"),
+        (waktu(t.get("queueSince")) or datetime.max.replace(tzinfo=timezone.utc)),
+    ))
 
 
 def perhatikan(tugas, agents):

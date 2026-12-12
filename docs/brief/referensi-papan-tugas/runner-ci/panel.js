@@ -9,7 +9,6 @@ const fmt = value => typeof value === 'number' ? number.format(value) : '–';
 const durasi = value => typeof value === 'number' ? `${fmt(value)} menit` : '–';
 const sumDuration = list => list.reduce((total, job) => total + job.duration, 0);
 const failures = list => list.filter(job => job.status === 'fail');
-const joinTasks = new Intl.ListFormat('id-ID', { type: 'conjunction' });
 let snapshot;
 let tasks = [];
 let tasksByCode = new Map();
@@ -76,6 +75,9 @@ function taskIdentity(slotId, job, showJob) {
 }
 
 const icons = {
+  moon: '<path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/><path d="M15 3h3l-3 3.5h3M19 9h2.2l-2.2 2.5h2.2" stroke-width="1.4"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  pencil: '<path d="M12 20h9m-4.5-16.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   play: '<path d="m9 5 11 7-11 7V5Z"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   question: '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4m.1 3h.01"/>',
@@ -95,7 +97,7 @@ const agentStatuses = {
   done: ['Selesai', 'pass', 'check'],
   asking: ['Bertanya ke Orchestrator', 'wait', 'question'],
   stopped: ['Berhenti', 'fail', 'stop'],
-  idle: ['Siaga', 'neutral', 'minus'],
+  idle: ['Idle', 'neutral', 'moon'],
 };
 const taskStatuses = {
   active: ['Berjalan', 'running', 'play'],
@@ -103,7 +105,8 @@ const taskStatuses = {
   pm: ['Menunggu Orchestrator', 'wait', 'clock'],
   owner: ['Menunggu Owner', 'wait', 'clock'],
   todo: ['To Do', 'wait', 'clock'],
-  held: ['Menunggu aba-aba', 'neutral', 'pause'],
+  waiting: ['Menunggu', 'running', 'clock'],
+  held: ['Draf', 'neutral', 'pause'],
   backlog: ['Backlog', 'neutral', 'list'],
   blocked: ['Terhambat', 'fail', 'blocked'],
   done: ['Selesai', 'pass', 'check'],
@@ -167,12 +170,25 @@ function agentCard(agent) {
   const status = statusPill(agentStatuses[agent.status]);
   status.classList.add('agent-status');
   head.append(element('h2', '', `Agent ${agent.code}`));
-  if (agent.model) head.append(element('span', 'agent-model', agent.model));
+  if (agent.model || agent.priority === 'Alat PM') {
+    const model = element('span', 'agent-model', agent.model);
+    if (agent.priority === 'Alat PM') model.append(priorityTag());
+    head.append(model);
+  }
   head.append(status);
   const top = element('div', 'agent-top');
   const detail = element('div', 'agent-detail');
   top.append(head);
   card.append(top);
+  if (agent.status === 'idle') {
+    card.classList.add('agent-idle');
+    const body = element('div', 'agent-idle-body');
+    const moon = element('span', 'agent-idle-icon');
+    moon.append(icon('moon'));
+    body.append(moon, element('strong', '', 'Idle'), element('span', 'small', 'Siap menerima tugas berikutnya'));
+    card.append(body);
+    return card;
+  }
   const task = tasksByCode.get(agent.task?.toLowerCase());
   if (agent.task) {
     top.append(element('p', 'agent-task', task ? `${task.code} ${task.title}` : [agent.task, agent.title].filter(Boolean).join(" ")),
@@ -259,23 +275,44 @@ function renderModel() {
 byId('sim-model').addEventListener('change', renderModel);
 
 function renderAttention() {
-  const { tasks: owner, staging, main, review, questions } = snapshot.attention;
-  const attention = byId('attention-text');
-  attention.replaceChildren();
-  if (staging.length) attention.append(element('strong', '', 'Owner'), ` · Uji ${joinTasks.format(staging)} di Staging. `);
+  const { tasks: owner, staging, main, review } = snapshot.attention;
+  const drafts = snapshot.queue.filter(task => task.queueStatus === 'draft').map(task => task.code);
   const other = owner.filter(code => !staging.includes(code) && !main.includes(code));
-  if (other.length && !snapshot.example) attention.append(element('strong', '', 'Owner'), ` · Cek ${joinTasks.format(other)}. `);
-  if (main.length) attention.append(`${joinTasks.format(main)} menunggu Main hijau. `);
-  if (review.length) attention.append(element('strong', '', 'Orchestrator'), ` · Tinjau dan gabungkan ${joinTasks.format(review)}. `);
-  if (questions) attention.append(`${questions} pertanyaan agent.`);
-  if (!attention.hasChildNodes()) attention.textContent = 'Tidak ada yang menunggu Anda.';
+  const questions = snapshot.agents.filter(agent => agent.status === 'asking')
+    .map(agent => [agent.code, agent.task].filter(Boolean).join(' · '));
+  const groups = [
+    ['Owner', 'Uji di Staging', staging],
+    ['Owner', 'Lock requirement', drafts, true],
+    ['Owner', 'Cek temuan', other],
+    ['Orchestrator', 'Tinjau dan gabungkan', review],
+    ['Orchestrator', 'Pantau CI main', main],
+    ['Agent', 'Pertanyaan agent', questions],
+  ].filter(([, , codes]) => codes.length);
+  const roles = ['Owner', 'Orchestrator', 'Agent'];
+  byId('attention-count').textContent = groups.length;
+  byId('attention-summary').textContent = roles.map(role =>
+    role + ' ' + groups.filter(([group]) => group === role).length).join(' · ');
+  const attention = byId('attention-rows');
+  attention.replaceChildren();
+  for (const [role, action, codes, locked] of groups) {
+    const row = element('div', 'attention-row');
+    const chips = element('span', 'attention-chips');
+    for (const code of codes) {
+      const chip = element('span', locked ? 'attention-chip attention-chip-lock' : 'attention-chip');
+      if (locked) chip.append(icon('lock'));
+      chip.append(code);
+      chips.append(chip);
+    }
+    row.append(element('span', 'attention-role attention-' + role.toLowerCase(), role),
+      element('strong', '', action), chips);
+    attention.append(row);
+  }
+  if (!groups.length) attention.append(element('p', 'small attention-message', 'Tidak ada yang menunggu Anda.'));
 }
 
 const tooltip = byId('chart-tooltip');
 let activeMark;
-let previewedLink;
 function showTooltip(mark, job) {
-  previewedLink = undefined;
   activeMark?.classList.remove('mark-active');
   activeMark = mark;
   mark.classList.add('mark-active');
@@ -297,7 +334,6 @@ function positionTooltip(target) {
 function hideTooltip() {
   activeMark?.classList.remove('mark-active');
   activeMark = undefined;
-  previewedLink = undefined;
   delete tooltip.dataset.job;
   tooltip.hidden = true;
 }
@@ -469,21 +505,8 @@ function enableTextTooltip(node) {
   });
   node.addEventListener('focus', () => revealText(node));
   node.addEventListener('blur', hideTooltip);
-  node.addEventListener('click', event => {
-    if (!node.hasAttribute('tabindex')) return;
-    if (node.tagName !== 'A') {
-      revealText(node);
-      return;
-    }
-    const touch = event.pointerType ? event.pointerType === 'touch' : matchMedia('(pointer: coarse)').matches;
-    if (!touch || !event.detail || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (previewedLink === node) {
-      hideTooltip();
-      return;
-    }
-    event.preventDefault();
-    revealText(node);
-    previewedLink = node;
+  node.addEventListener('click', () => {
+    if (node.hasAttribute('tabindex')) revealText(node);
   });
 }
 function refreshTextTooltips(container) {
@@ -498,46 +521,130 @@ function taskCellText(value, tagClass) {
   enableTextTooltip(text);
   return text;
 }
-const urgentTag = () => element('span', 'meta-tag tag-urgent', 'Mendesak');
 const queueDay = task => tanggal.format(new Date(task.queuedSince));
+const urgentTag = () => element('span', 'meta-tag tag-urgent', 'Mendesak');
 function refreshQueueHint() {
   const scroll = byId('agent-queue-table');
   byId('agent-queue-hint').hidden = scroll.hidden || scroll.scrollWidth <= scroll.clientWidth;
 }
-function taskDocument(task, kind, label, className = '') {
+function taskDocument(task, kind, label) {
   const url = snapshot.documents?.[task.code?.toLowerCase()]?.[kind];
   if (!url) return null;
-  const link = element('a', `task-document ${className}`, label);
+  const link = element('a', 'task-document', label);
   link.href = url;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
   link.title = `${label} · Buka dokumen di tab baru`;
   return link;
 }
-function taskTitle(task) {
-  const link = taskDocument(task, 'brief', task.title, 'cell-text document-title');
-  if (!link) return taskCellText(task.title);
-  enableTextTooltip(link);
-  return link;
+const queueRequirements = {
+  locked: ['Locked', 'lock'],
+  draft: ['Draf', 'pencil'],
+};
+const queueStatuses = {
+  ready: ['Siap jalan', 'ready', 'Tidak ada syarat yang ditunggu.'],
+  waiting: ['Menunggu', 'waiting', 'Sudah Locked. Jalan begitu tugas yang jadi syarat digabung.'],
+  draft: ['Belum antre', 'unlisted', 'Menunggu LOCK Owner.'],
+};
+function queuePill(label, style, symbol) {
+  const pill = element('span', 'queue-pill queue-' + style);
+  if (symbol) pill.append(icon(symbol));
+  pill.append(label);
+  return pill;
 }
-function renderQueue(queue) {
-  byId('agent-queue-title').textContent = `Antrean agent (${queue.length})`;
+function queueRequirement(key) {
+  const [label, symbol] = queueRequirements[key];
+  return queuePill(label, key, symbol);
+}
+function renderQueueLegend() {
+  const requirements = byId('queue-guide-requirements');
+  for (const [key, text] of [
+    ['locked', 'Sudah di-lock Owner = izin jalan.'],
+    ['draft', 'Jalan setelah Owner membalas “LOCK <kode>”.'],
+  ]) {
+    const item = element('p');
+    item.append(queueRequirement(key), element('span', '', text));
+    requirements.append(item);
+  }
+  const statuses = byId('queue-guide-statuses');
+  for (const [label, style, text] of Object.values(queueStatuses)) {
+    const item = element('p');
+    item.append(queuePill(label, style), element('span', '', text));
+    statuses.append(item);
+  }
+  const priority = element('p');
+  priority.append(priorityTag(), element('span', '', 'C#6 diutamakan untuk tugas alat PM dan boleh mengerjakan tugas lain. Tugas alat PM menunggu jika agent ini sedang sibuk.'));
+  byId('queue-guide-priority').append(priority);
+}
+renderQueueLegend();
+
+function priorityTag() {
+  return element('span', 'meta-tag tag-epic agent-priority', 'Prioritas alat PM');
+}
+function renderAgentNext(queue, slots, preferred) {
+  const note = byId('agent-next');
+  const idle = slots.filter(agent => agent.status === 'idle');
+  const ready = queue.filter(task => task.queueStatus === 'ready');
+  const pm = preferred && ready.find(task => task.modul === 'Alat PM');
+  const regular = ready.find(task => !(preferred && task.modul === 'Alat PM'));
+  const available = idle.find(agent => !pm || agent !== preferred);
+  const messages = [];
+  if (pm) {
+    messages.push(pm.code + ' siap jalan dan ' + (preferred.status === 'idle' ?
+      'otomatis diambil ' + preferred.code + '.' : 'diambil ' + preferred.code + ' begitu tugasnya selesai.'));
+  }
+  if (regular) {
+    messages.push(regular.code + ' siap jalan' + (available ?
+      ' dan dapat diambil ' + available.code + '.' : ', menunggu agent Idle.'));
+  }
+  if (!ready.length) {
+    const waiting = queue.find(task => task.queueStatus === 'waiting');
+    if (waiting) messages.push(waiting.code + ' sudah Locked. ' + waiting.wait + '.');
+    messages.push('Tidak ada tugas siap jalan.');
+  }
+  note.textContent = messages.join(' ');
+  note.hidden = false;
+}
+
+function renderQueue(queue, preferred) {
+  byId('agent-queue-title').textContent = 'Antrean agent (' + queue.length + ')';
   byId('agent-queue-empty').hidden = queue.length > 0;
   byId('agent-queue-table').hidden = !queue.length;
   const rows = byId('agent-queue-rows');
   rows.replaceChildren();
-  for (const task of queue) {
+  for (const [index, task] of queue.entries()) {
     const row = rows.insertRow();
-    const title = rowTitle(row);
-    title.className = 'queue-code';
-    title.append(element('code', 'queue-rank', `#${task.queueRank}`), ' ', taskDocument(task, 'brief', task.code) ?? element('code', '', task.code));
-    cell(row).append(taskTitle(task));
-    for (const [key, tagClass] of Object.entries(taskTagClasses)) cell(row).append(taskCellText(task[key], tagClass));
-    const priority = cell(row);
-    if (task.urgent) priority.append(urgentTag());
-    const since = element('time', 'small', `sejak ${queueDay(task)}`);
-    since.dateTime = task.queuedSince;
-    cell(row).append(since);
+    cell(row, '#' + (index + 1), 'queue-rank');
+    const code = rowTitle(row);
+    code.className = 'queue-code';
+    code.append(taskDocument(task, 'brief', task.code) ?? element('code', '', task.code));
+    cell(row).append(taskCellText(task.title));
+    cell(row).append(taskCellText(task.modul, 'tag-module'));
+    const isDraft = task.queueStatus === 'draft';
+    const requirement = queueRequirement(isDraft ? 'draft' : 'locked');
+    if (!isDraft && task.lockedSince) {
+      const since = element('time', '', tanggal.format(new Date(task.lockedSince)));
+      since.dateTime = task.lockedSince;
+      requirement.append(' ', since);
+    }
+    cell(row, undefined, 'queue-requirement').append(requirement);
+    const status = element('span', 'queue-inline');
+    const [label, style] = queueStatuses[task.queueStatus];
+    status.append(queuePill(label, style));
+    let explanation = task.wait;
+    if (task.queueStatus === 'ready') {
+      explanation = 'Siap diambil agent';
+      if (preferred && task.modul === 'Alat PM') {
+        explanation = (preferred.status === 'idle' ? 'Otomatis ke ' : 'Menunggu ') + preferred.code +
+          (preferred.status === 'idle' ? '' : ' selesai');
+      }
+    }
+    if (explanation) {
+      const text = taskCellText(explanation);
+      text.classList.add('small');
+      status.append(text);
+    }
+    cell(row).append(status);
   }
   refreshTextTooltips(rows);
   refreshQueueHint();
@@ -569,7 +676,9 @@ function paintTaskTable(visible) {
           item.append(pill);
         }
       } else if (key === 'title') {
-        item.append(taskTitle(task));
+        const title = taskCellText(task.title);
+        title.classList.add('task-table-title');
+        item.append(title);
         if (task.note) {
           const note = taskCellText(task.note);
           note.classList.add('small');
@@ -711,10 +820,13 @@ doneFold.addEventListener('click', () => {
 taskQuery.addEventListener('change', () => {
   if (!taskPanel.hidden) renderTasks();
 });
-window.addEventListener('resize', () => {
+function refreshVisibleText() {
   const panel = document.querySelector('[role="tabpanel"]:not([hidden])');
   refreshTextTooltips(panel);
-});
+  refreshTextTooltips(byId('agent-queue-rows'));
+}
+window.addEventListener('resize', refreshVisibleText);
+document.fonts.ready.then(refreshVisibleText);
 renderTasks();
 
 const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -726,7 +838,6 @@ function activateTab(active) {
     byId(tab.getAttribute('aria-controls')).hidden = !selected;
   }
   byId('task-filter').hidden = active.id !== 'tab-tasks';
-  byId('ci-guide').hidden = active.id === 'tab-tasks';
   if (active.id === 'tab-tasks') renderTasks();
   else refreshTextTooltips(byId(active.getAttribute('aria-controls')));
   hideTooltip();
@@ -774,8 +885,16 @@ function render(data) {
   renderCheckpoint(data.checkpoint);
   renderAttention();
   renderModel();
-  byId('agent-cards').replaceChildren(...data.agents.map(agentCard));
-  renderQueue(data.queue);
+  const agentSlots = new Map(data.agents.map(agent => [agent.code, agent]));
+  const slots = Array.from({ length: 6 }, (_, index) => {
+    const code = 'C#' + (index + 1);
+    return agentSlots.get(code) ?? { code, status: 'idle' };
+  });
+  byId('agent-count').textContent = slots.filter(agent => agent.status !== 'idle').length + '/6 aktif';
+  byId('agent-cards').replaceChildren(...slots.map(agentCard));
+  const preferred = slots.find(agent => agent.code === 'C#6' && agent.priority === 'Alat PM');
+  renderAgentNext(data.queue, slots, preferred);
+  renderQueue(data.queue, preferred);
   renderCi();
   renderTasks();
   const panel = document.querySelector('[role="tabpanel"]:not([hidden])');
@@ -783,6 +902,8 @@ function render(data) {
 }
 
 byId('attention-title').prepend(icon('alert'));
+byId('attention-chevron').append(icon('chevron'));
+byId('guide-chevron').append(icon('chevron'));
 const status = byId('data-status');
 status.textContent = 'Memuat data panel…';
 status.hidden = false;
