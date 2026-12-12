@@ -1,7 +1,8 @@
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { expect, test as dasar, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { hitungBayarFreelance } from "../packages/domain/src/hrd/freelance";
 import { portJalur } from "../scripts/lokal/port.mjs";
 import { alamatUji, storagePeran, storageUji } from "./local-auth.mjs";
 import { contohPagination } from "./p21f-fixture-pagination";
@@ -13,15 +14,38 @@ const opsiContext = (info: TestInfo) => ({
   hasTouch: info.project.use.hasTouch, reducedMotion: "reduce" as const, colorScheme: "light" as const,
 });
 
-function sql(query: string) {
+function argumenPsql() {
   if (!jalur.id || process.env.NEXT_PUBLIC_SUPABASE_URL !== "http://127.0.0.1:" + jalur.api) {
     throw new Error("Tes P51 memerlukan Supabase lokal.");
   }
-  return execFileSync("docker", ["exec", "-i", "supabase_db_" + jalur.id, "psql", "-XqAt", "-v", "ON_ERROR_STOP=1", "-U", "postgres"],
-    { input: query, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }).trim();
+  return ["exec", "-i", "supabase_db_" + jalur.id, "psql", "-XqAt", "-v", "ON_ERROR_STOP=1", "-U", "postgres"];
+}
+
+function sql(query: string) {
+  return execFileSync("docker", argumenPsql(), { input: query, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }).trim();
+}
+
+function prosesPsql() {
+  const proses = spawn("docker", argumenPsql(), { stdio: ["pipe", "pipe", "pipe"] });
+  let keluaran = "", galat = "";
+  proses.stdout.setEncoding("utf8").on("data", (bagian: string) => { keluaran += bagian; });
+  proses.stderr.setEncoding("utf8").on("data", (bagian: string) => { galat += bagian; });
+  const selesai = new Promise<{ kode: number | null; galat: string }>((resolve, reject) => {
+    proses.once("error", reject);
+    proses.once("close", (kode) => resolve({ kode, galat }));
+  });
+  return {
+    kirim: (query: string) => proses.stdin.write(query + "\n"),
+    akhiri: (query = "") => proses.stdin.end(query + "\n"),
+    tutup: () => { if (!proses.stdin.writableEnded) proses.stdin.end("rollback;\n"); },
+    keluaran: () => keluaran,
+    selesai,
+  };
 }
 
 type RegistriUji = {
+  akunId: string;
+  outletId: string;
   penyaring: string;
   namaPertama: string;
   namaBaru: string;
@@ -82,6 +106,7 @@ const test = dasar.extend<{ registri: RegistriUji }>({
       const session = await respons.json();
       session.expires_at = Math.floor(Date.now() / 1000) + session.expires_in;
       await pakai({
+        akunId: uid, outletId: outlet,
         penyaring, namaPertama: "Pekerja A " + penyaring, namaBaru: "Pendaftar Uji " + huruf, namaOutlet,
         wa: wa + "01", waBaru: wa + "27", rekening: rekening + "01", rekeningBaru: rekening + "27",
         storageState: storageUji(session),
@@ -448,4 +473,67 @@ test("HRD mengisi pulang manual dan menolak shift terbuka dengan alasan", async 
   } finally {
     await context.close();
   }
+});
+
+test("SQL shift terbuka menahan dua kiriman bersamaan dan indeks menolak penyisipan kedua", async ({ registri }, info) => {
+  test.skip(info.project.name !== "chromium-360", "Tes memakai koneksi PostgreSQL langsung, tanpa browser.");
+  const subjek = sql(`select id from hrd.freelance where nama='${registri.namaPertama}';`);
+  expect(subjek).toMatch(/^[0-9a-f-]{36}$/);
+  const idPertama = randomUUID(), idKedua = randomUUID(), idLangsung = randomUUID();
+  const alias = "p51-race-" + idPertama.slice(0, 8);
+  sql(`insert into storage.objects(bucket_id,name)
+    select 'hrd-absensi','${registri.akunId}/freelance/'||id||'.jpg'
+    from (values('${idPertama}'),('${idKedua}')) x(id);`);
+  const pertama = prosesPsql(), kedua = prosesPsql(), langsung = prosesPsql();
+  function kirim(id: string) {
+    const data = JSON.stringify({ id, shift_id: id, freelance_id: subjek, jenis: "masuk", alasan_lokasi: "Lokasi fiktif" });
+    return `set local role authenticated;
+      set local request.jwt.claim.sub to '${registri.akunId}';
+      select hrd_catat_freelance('${data}'::jsonb)->>'status';`;
+  }
+  try {
+    pertama.kirim("begin;" + kirim(idPertama));
+    await expect.poll(pertama.keluaran, { timeout: 10_000 }).toContain("berjalan");
+
+    kedua.akhiri(`set application_name='${alias}-rpc'; set lock_timeout='15s'; begin;` + kirim(idKedua) + "commit;");
+    langsung.akhiri(`set application_name='${alias}-indeks'; set lock_timeout='15s'; begin;
+      insert into hrd.freelance_shift(id,freelance_id,outlet_id,masuk)
+      values('${idLangsung}','${subjek}','${registri.outletId}',statement_timestamp());
+      commit;`);
+    await expect.poll(() => sql(`select count(*) from pg_stat_activity
+      where application_name in ('${alias}-rpc','${alias}-indeks') and wait_event_type='Lock';`),
+    { timeout: 10_000 }).toBe("2");
+
+    pertama.akhiri("commit;");
+    const [masuk, ulang, indeks] = await Promise.all([pertama.selesai, kedua.selesai, langsung.selesai]);
+    expect(masuk.kode).toBe(0);
+    expect(ulang.kode).not.toBe(0);
+    expect(ulang.galat).toContain("Masih ada shift berjalan untuk freelance ini.");
+    expect(indeks.kode).not.toBe(0);
+    expect(indeks.galat).toContain("freelance_shift_terbuka");
+    expect(sql(`select count(*) from hrd.freelance_shift where freelance_id='${subjek}' and pulang is null;`)).toBe("1");
+  } finally {
+    pertama.tutup();
+    kedua.tutup();
+    langsung.tutup();
+    await Promise.allSettled([pertama.selesai, kedua.selesai, langsung.selesai]);
+    sql(`begin;
+      set local storage.allow_delete_query=true;
+      delete from storage.objects where bucket_id='hrd-absensi'
+      and name in ('${registri.akunId}/freelance/${idPertama}.jpg','${registri.akunId}/freelance/${idKedua}.jpg');
+      commit;`);
+  }
+});
+
+test("Nominal dan peringatan SQL sama dengan domain pada batas pembulatan dan 12 jam", async ({}, info) => {
+  test.skip(info.project.name !== "chromium-360", "Tes memakai koneksi PostgreSQL langsung, tanpa browser.");
+  const durasi = [1_799, 1_800, 43_200, 43_201, (16 * 60 - (7 * 60 + 55)) * 60];
+  const hasil = JSON.parse(sql(`select jsonb_agg(jsonb_build_object(
+    'detikDibayar',h.detik_dibayar,'nominal',h.nominal,'peringatan',h.peringatan
+  ) order by i) from (values ${durasi.map((detik, i) => "(" + i + "," + detik + ")").join(",")}) uji(i,detik)
+  cross join lateral hrd.hitung_shift_freelance(
+    timestamptz '2026-12-05 07:55+07',timestamptz '2026-12-05 07:55+07'+make_interval(secs=>uji.detik)
+  ) h;`));
+  expect(hasil).toEqual(durasi.map(hitungBayarFreelance));
+  expect(hasil.map(({ nominal }: { nominal: number }) => nominal)).toEqual([2500, 3000, 66000, 66000, 44500]);
 });
