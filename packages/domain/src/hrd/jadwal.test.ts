@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hitungJadwal, periksaJadwal, tanggalPolaJadwal, versiJadwalPada, type AnggotaJadwal } from "./jadwal";
+import { hitungJadwal, periksaJadwal, pekanDrafJadwal, versiJadwalPada, type AnggotaJadwal } from "./jadwal";
 
 const anggota: AnggotaJadwal = {
   id: "UJI-01", nama: "Karyawan Uji", jabatan: "Staff", outlet_asal: "01",
@@ -20,6 +20,17 @@ describe("jadwal Outlet P49", () => {
     expect(versiJadwalPada(versi, "2026-12-21")?.id).toBe(4);
   });
 
+  it("menandai hari sebelum dan sesudah draf pada pekan Senin–Minggu yang memuat dua versi", () => {
+    const pekan = pekanDrafJadwal("2026-12-30", "2027-01-02");
+    expect(pekan.map(({ tanggal }) => tanggal)).toEqual([
+      "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03",
+    ]);
+    expect(pekan.map(({ diLuarDraf }) => diLuarDraf)).toEqual([
+      "Sebelum mulai", "Sebelum mulai", null, null, null, "Versi berikutnya", "Versi berikutnya",
+    ]);
+    expect(pekanDrafJadwal("2026-12-28", null).every(({ diLuarDraf }) => diLuarDraf === null)).toBe(true);
+  });
+
   it("menghitung hari aktif, mengecualikan freelance dan Tidak tampil, serta membulatkan ideal", () => {
     const orang = [anggota, { ...anggota, id: "2", tampil: false }, { ...anggota, id: "3", freelance: true }];
     expect(hitungJadwal(orang, [4, 4, 4, 4, 4, 5, 6])).toEqual({
@@ -29,8 +40,6 @@ describe("jadwal Outlet P49", () => {
   });
 
   it("membedakan peringatan dan info serta mencocokkan tanggal penugasan lintas Outlet", () => {
-    const tanggal = tanggalPolaJadwal("2026-12-18");
-    expect(tanggal).toEqual(["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-18", "2026-12-19", "2026-12-20"]);
     const hasil = periksaJadwal({
       anggota: [anggota, { ...anggota, id: "2", jabatan: "SPV", tampil: false, outlet_asal: "05", jenis_kelamin: null, pola: "1111110" }],
       outlet: "01", berlaku: "2026-12-18", liburBerurutan: true, butuh: [0, 0, 0, 0, 2, 0, 0],

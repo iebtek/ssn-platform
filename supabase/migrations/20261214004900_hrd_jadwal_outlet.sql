@@ -37,6 +37,12 @@ language sql stable set search_path='' as $$
   order by v.berlaku_mulai desc, v.id desc limit 1
 $$;
 
+create function hrd.jadwal_tanggal_berikutnya(p_outlet text, p_mulai date) returns date
+language sql stable set search_path='' as $$
+  select min(v.berlaku_mulai) from hrd.jadwal_outlet_versi v
+  where v.outlet_id=p_outlet and v.berlaku_mulai>p_mulai
+$$;
+
 -- Pembaca internal untuk kejadian yang memiliki Outlet. Null berarti belum ada penugasan yang diketahui.
 create function hrd.jadwal_efektif_karyawan(p_karyawan text, p_outlet text, p_tanggal date) returns text
 language sql stable set search_path='' as $$
@@ -116,6 +122,7 @@ begin
       from hrd.outlet o where o.aktif and o.id<>'HO'),
     'versi', (select jsonb_build_object('id',v.id,'berlaku_mulai',v.berlaku_mulai)
       from hrd.jadwal_outlet_versi v where v.id=versi),
+    'versi_berikutnya', hrd.jadwal_tanggal_berikutnya(outlet,tanggal_draf),
     'revisi', (select max(v.id) from hrd.jadwal_outlet_versi v where v.outlet_id=outlet),
     'jam', hrd.jadwal_jam(outlet,tanggal_draf),
     'anggota', (select coalesce(jsonb_agg(jsonb_build_object(
@@ -169,8 +176,7 @@ begin
     select r.*,lead(r.berlaku_mulai) over (partition by r.outlet_id order by r.berlaku_mulai) as akhir
     from revisi r
   ), akhir_draf as (
-    select min(v.berlaku_mulai) as tanggal from hrd.jadwal_outlet_versi v
-    where v.outlet_id=p_outlet and v.berlaku_mulai>p_mulai
+    select hrd.jadwal_tanggal_berikutnya(p_outlet,p_mulai) as tanggal
   ), masukan as (
     select a.karyawan_id,r.outlet_id,h.tanggal,extract(isodow from h.tanggal)::integer as hari
     from rentang r join hrd.jadwal_outlet_anggota a on a.versi_id=r.id
@@ -275,7 +281,7 @@ begin
 end $$;
 
 revoke all on function hrd.jadwal_versi_pada(text,date), hrd.jadwal_efektif_karyawan(text,text,date),
-  hrd.jadwal_snapshot(bigint), hrd.jadwal_jam(text,date), hrd.jadwal_karyawan_aktif(hrd.karyawan,date)
+  hrd.jadwal_tanggal_berikutnya(text,date), hrd.jadwal_snapshot(bigint), hrd.jadwal_jam(text,date), hrd.jadwal_karyawan_aktif(hrd.karyawan,date)
   from public, anon, authenticated;
 revoke all on function public.hrd_jadwal_pengelola(text,date), public.hrd_jadwal_crew(text),
   public.hrd_jadwal_lintas(text,date), public.hrd_jadwal_riwayat(text,bigint), public.hrd_jadwal_simpan(jsonb)

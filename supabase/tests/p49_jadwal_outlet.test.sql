@@ -69,6 +69,13 @@ select lives_ok($$select hrd_jadwal_simpan(pg_temp.kiriman('03',1,
   'Keputusan 133: HRD dapat menyisipkan versi sebelum versi mendatang');
 select is(hrd_jadwal_riwayat('03')#>>'{0,alasan}','Jadwal uji','Versi mendatang tetap berada di riwayat');
 select is(hrd_jadwal_riwayat('03')#>>'{0,diganti}','false','Versi mendatang tidak ditandai diganti');
+select is(hrd_jadwal_pengelola('03')->>'versi_berikutnya',
+  ((hrd_jadwal_pengelola()->>'hari_ini')::date+1)::text,'Rentang Analisa hari ini berakhir saat versi sisipan mulai');
+select is(hrd_jadwal_pengelola('03',(hrd_jadwal_pengelola()->>'hari_ini')::date+1)->>'versi_berikutnya',
+  ((hrd_jadwal_pengelola()->>'hari_ini')::date+2)::text,'Versi dengan tanggal sama bukan batas draf');
+select is(hrd_jadwal_pengelola('03',(hrd_jadwal_pengelola()->>'hari_ini')::date+2)->>'versi_berikutnya',
+  null::text,'Versi terakhir tidak memiliki tanggal akhir');
+
 
 
 select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);

@@ -28,14 +28,14 @@ export function indeksHariJadwal(tanggal: string) {
   return (new Date(tanggal + "T00:00:00Z").getUTCDay() + 6) % HARI_JADWAL.length;
 }
 
-export function tanggalPolaJadwal(berlaku: string) {
-  const mulai = Date.parse(berlaku + "T00:00:00Z");
-  const tanggal: string[] = [];
-  for (let selisih = 0; selisih < HARI_JADWAL.length; selisih++) {
-    const hari = new Date(mulai + selisih * 86_400_000).toISOString().slice(0, 10);
-    tanggal[indeksHariJadwal(hari)] = hari;
-  }
-  return tanggal;
+export function pekanDrafJadwal(mulai: string, versiBerikutnya: string | null) {
+  const senin = Date.parse(mulai + "T00:00:00Z") - indeksHariJadwal(mulai) * 86_400_000;
+  return HARI_JADWAL.map((hari, indeks) => {
+    const tanggal = new Date(senin + indeks * 86_400_000).toISOString().slice(0, 10);
+    const diLuarDraf = tanggal < mulai ? "Sebelum mulai"
+      : versiBerikutnya && tanggal >= versiBerikutnya ? "Versi berikutnya" : null;
+    return { hari, tanggal, diLuarDraf };
+  });
 }
 
 export function jumlahHariMasuk(pola: string) {
