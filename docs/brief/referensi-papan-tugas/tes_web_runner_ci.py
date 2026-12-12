@@ -31,6 +31,19 @@ class DataTest(unittest.TestCase):
     def tulis(self, nama, data):
         (self.root / nama).write_text(json.dumps(data), encoding="utf-8")
 
+    def git(self, *args):
+        return subprocess.check_output(["git", "-C", str(self.root), *args], text=True).strip()
+
+    def commit_uji(self, judul):
+        self.git("-c", "user.name=QA", "-c", "user.email=", "commit", "-qm", judul, "--allow-empty")
+        return self.git("rev-parse", "HEAD")
+
+    def mulai_git(self):
+        self.git("init", "-qb", "main")
+        kepala = self.commit_uji("Awal")
+        self.git("update-ref", "refs/remotes/origin/main", kepala)
+        return kepala
+
     def test_checkpoint_memakai_waktu_ubah_bukan_isi(self):
         path = self.root / "pm-cek.txt"
         self.assertIsNone(panel.checkpoint(self.root, KINI))
@@ -267,6 +280,89 @@ class DataTest(unittest.TestCase):
         ], [(t["code"], t["status"], t["queueRank"]) for t in tasks])
         self.assertEqual(["Owner · ACC", "Owner · Aba-aba", "Owner · ACC"],
                          [t["wait"] for t in tasks if t["status"] == "held"])
+
+    def test_status_dan_antrean_pulih_saat_dependensi_jadi_leluhur_origin_main(self):
+        self.mulai_git()
+        self.git("checkout", "-qb", "codex/p49")
+        self.commit_uji("P49 contoh")
+        self.git("checkout", "-q", "main")
+        self.git("merge", "--ff-only", "codex/p49")
+        sejak = "2026-12-10T09:00:00+07:00"
+        self.tulis("agents.json", [])
+        self.tulis("papan.json", {"todo": [
+            dict(kode="P50", judul="⏸ Uji", tunggu_aba=True, menunggu_tugas=["P49"]),
+            dict(kode="P51", antre_sejak=sejak, menunggu_tugas="p49"),
+            dict(kode="P52", antre_sejak=sejak),
+            dict(kode="BUG-1", jenis="bug"),
+        ], "prod": [dict(kode="P10", dites=True)]})
+
+        tasks, _, hilang, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
+        self.assertFalse(hilang)
+        self.assertEqual(["todo", "backlog", "blocked", "blocked", "done"], [t["status"] for t in tasks])
+        self.assertEqual([("P50", "Menunggu P49 digabung"), ("P51", "Menunggu P49 digabung")],
+                         [(t["code"], t["wait"]) for t in tasks if t["status"] == "blocked"])
+        self.assertEqual([("P52", 1)], [(t["code"], t["queueRank"]) for t in panel.antrean(tasks)])
+
+        self.git("update-ref", "refs/remotes/origin/main", "main")
+        tasks, _, hilang, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
+        self.assertFalse(hilang)
+        self.assertEqual(["todo", "todo", "held", "backlog", "done"], [t["status"] for t in tasks])
+        self.assertEqual([("P51", 1), ("P52", 2)], [(t["code"], t["queueRank"]) for t in panel.antrean(tasks)])
+        self.assertEqual("Owner · Aba-aba", next(t["wait"] for t in tasks if t["code"] == "P50"))
+
+    def test_dependensi_memakai_riwayat_cabang_agent_dan_ref_remote_bug(self):
+        self.mulai_git()
+        self.git("branch", "codex/p49-review")
+        self.git("update-ref", "refs/remotes/origin/codex/bug-9", "HEAD")
+        (self.root / "docs/brief").mkdir()
+        (self.root / "docs/brief/P49-uji.md").touch()
+        self.tulis("agents.json", [dict(agent="C#1", judul="Siaga", sesi_cabang={"codex/p49-review": "sesi fiktif"})])
+        self.tulis("papan.json", {"todo": [dict(kode="P50", judul="⏸ Tunggu", menunggu_tugas=["P49", "BUG-9"])]})
+        tasks, _, hilang, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
+        self.assertFalse(hilang)
+        self.assertEqual([("held", "Owner · ACC")], [(t["status"], t["wait"]) for t in tasks])
+
+    def test_dependensi_prod_dan_done_terpenuhi_kode_asing_tetap_tampil_maksimal_tiga(self):
+        self.mulai_git()
+        self.tulis("agents.json", [])
+        self.tulis("papan.json", {"todo": [
+            dict(kode="P50", menunggu_tugas=["P9", "P98", "P10", " P99 ", "p98", "P100", "P101", "P102"]),
+            dict(kode="P51", menunggu_tugas="P9"),
+        ], "prod": [dict(kode="P9"), dict(kode="P10", dites=True)]})
+        tasks, _, hilang, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
+        self.assertFalse(hilang)
+        self.assertEqual([("P9", "owner"), ("P51", "todo"), ("P50", "blocked"), ("P10", "done")],
+                         [(t["code"], t["status"]) for t in tasks])
+        self.assertEqual("Menunggu P98, P99, P100 +2 digabung", tasks[2]["wait"])
+
+    def test_snapshot_dependensi_gagal_git_menampilkan_peringatan_tanpa_jatuh(self):
+        self.tulis("agents.json", [])
+        self.tulis("papan.json", {"todo": [dict(kode="P50", tunggu_aba=True, menunggu_tugas="P49"), dict(kode="P49")]})
+        sumber = panel.Sumber(self.root, self.root, self.root)
+
+        def periksa():
+            data = sumber.snapshot()
+            self.assertIn("referensi Git dependensi tugas", data["error"])
+            self.assertEqual([("P49", "todo"), ("P50", "blocked")], [(t["code"], t["status"]) for t in data["tasks"]])
+            self.assertEqual("Menunggu P49 digabung", data["tasks"][1]["wait"])
+
+        with patch.object(sumber.gh, "ambil", return_value=([], {}, [])):
+            periksa()
+            self.mulai_git()
+            periksa()
+            self.git("branch", "codex/p49")
+            run = subprocess.run
+
+            def git_gagal(args, **kwargs):
+                if args[3:5] == ["merge-base", "--is-ancestor"]:
+                    return subprocess.CompletedProcess(args, 128, "", "Git gagal")
+                return run(args, **kwargs)
+
+            with patch.object(panel.subprocess, "run", side_effect=git_gagal):
+                periksa()
+            data = sumber.snapshot()
+            self.assertFalse(data["error"])
+            self.assertEqual("held", data["tasks"][1]["status"])
 
     def test_snapshot_backlog_memuat_modul_catatan_tanpa_kode_dan_tautan(self):
         self.backlog.write_text(HEADER_BACKLOG +
