@@ -11,7 +11,7 @@ import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
-import { judulHalaman, TabelCK } from "../../central-kitchen/_bersama/tabel";
+import { formHalaman, judulHalaman, TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { Input } from "../../gaya/b/_ui/input";
 import { bolehKelolaSeblakBerkah } from "../../gaya/workspaces";
@@ -129,7 +129,9 @@ export default function SeblakBerkah() {
     if (data && periode < data.aktif) setAtur(false);
   }
 
-  return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+  const kelas = tampilAtur && data?.pengaturan && !muat.galat
+    ? formHalaman + " min-h-0 min-w-0" : "flex min-h-0 min-w-0 flex-1 flex-col gap-4";
+  return <section className={kelas}>
     {muat.galat ? <GalatMuat galat={muat.galat} coba={muat.muat} ulangGalatBiasa />
       : data && tampilAtur && data.pengaturan ? <PengaturanBerkah key={periode}
         data={data} pengaturan={data.pengaturan} pilihBulan={pilih}

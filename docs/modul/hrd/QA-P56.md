@@ -20,6 +20,12 @@ Pengujian memakai data fiktif di Supabase lokal jalur 3. Tes layar memasang bala
 - `tests/keseragaman-daftar.spec.ts` lulus 2 dari 2 di Chromium 360 dan 1280 setelah Storage lokal dinyalakan untuk contoh foto nota.
 - Tangkapan mode terang di [qa-screenshot/p56](qa-screenshot/p56/) berisi enam layar acuan dan daftar Finance, masing-masing 360 dan 1280 px.
 
+## Tindak lanjut CI 48997415163
+
+- CI lulus migrasi, tes SQL, typecheck, lint, tes unit, dan build. Pemeriksaan browser gagal karena daftar Finance yang diharapkan tes masih memakai menu sebelum P56 dan tes bilah aksi Seblak Berkah masih memakai tombol bawaan Buat dokumen.
+- Tes area memeriksa Seblak Berkah pada kartu Finance Owner, Manager, dan HRD. Kartu HRD berisi Seblak Berkah saja. Tes bilah membuka Pengaturan terlebih dahulu dan mengukur posisi bilah seperti rute lain. Pengujian lokal menemukan jarak sekitar 14 px di 1280 px. Pengaturan sekarang memakai wadah formulir bersama seperti Pengaturan gaji.
+- Uji ulang lokal mencatat 33 lulus dan 1 dilewati sesuai cakupan tes. Ini mencakup area di Chromium 360 dan 1280 serta WebKit 360, bilah Pengaturan di kedua ukuran Chromium, dan regresi P56. Kasus Void Rencana Produksi lulus saat CI mencoba ulang dan pada pengujian lokal terarah.
+
 ## Belum terbukti
 
 - Penguncian di waktu nyata dan perilaku Staging. Pengujian tanggal voucher memakai waktu terkontrol.

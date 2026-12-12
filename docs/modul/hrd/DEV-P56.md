@@ -28,7 +28,7 @@
 ## Acuan layar
 
 - Daftar meniru Freelance untuk tabel bersama, status, filter, dan ikon aksi.
-- Pengaturan meniru Pengaturan gaji untuk bilah Simpan dan konfirmasi Buang perubahan, serta pola saklar Pengaturan jadwal dan pilihan bersegmen dari dialog pola Jadwal.
+- Pengaturan meniru wadah formulir Pengaturan gaji agar bilah menempel di dasar kartu, beserta bilah Simpan dan konfirmasi Buang perubahan, serta pola saklar Pengaturan jadwal dan pilihan bersegmen dari dialog pola Jadwal.
 - Riwayat memakai tab garis bawah dan filter di atas tab seperti Pengaturan gaji. Dialog koreksi mengikuti dialog keputusan Freelance.
 - Bukti 360 px dan 1280 px ada di `qa-screenshot/p56/`.
 
