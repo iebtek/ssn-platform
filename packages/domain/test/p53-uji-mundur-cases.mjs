@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ujiMundurGaji } from "../src/hrd/uji-mundur-gaji.ts";
-import { hariOutlet, masukanOutlet, periodeUjiGajiFiktif } from "./p53-fixture.mjs";
+import { hariCK, hariOutlet, masukanCK, masukanOutlet, periodeUjiGajiFiktif } from "./p53-fixture.mjs";
 
 const periodeUji = () => periodeUjiGajiFiktif()[0];
 
@@ -10,8 +10,8 @@ test("P53 uji mundur: cocok untuk Outlet dan CK, termasuk saat batch yang sama d
   const harapan = {
     lulus: true,
     periode: [
-      { bulan: "2026-11-01", barisSheet: 2, barisHitung: 2, tertunda: 0, selisih: [] },
-      { bulan: "2026-12-01", barisSheet: 1, barisHitung: 1, tertunda: 0, selisih: [] },
+      { bulan: "2026-11-01", barisSheet: 2, barisHitung: 2, selisih: [] },
+      { bulan: "2026-12-01", barisSheet: 1, barisHitung: 1, selisih: [] },
     ],
   };
   assert.deepEqual(ujiMundurGaji(input), harapan);
@@ -70,6 +70,25 @@ test("Keputusan 137: selisih historis Outlet tanpa jam pulang tetap dilaporkan p
     });
     assert.equal(selisih.find(hasil => hasil.jenis === "agregat" && hasil.komponen === komponen)?.selisih, beda);
   }
+});
+
+test("Keputusan 138: uji mundur CK cocok dengan Sheet untuk 8 jam reguler dan 30 menit lembur", () => {
+  const data = periodeUji();
+  data.masukan = [masukanCK({ hari: [hariCK("2026-11-17", "07:00", "15:30", { bandingLupaAbsen: true })] })];
+  data.acuan = [{
+    id: "UJI-CK-01",
+    komponen: {
+      hadir: 1, jamReguler: 8, hariLembur: 0, menitLemburCK: 30,
+      gajiBruto: 40000, kejadianTelat: 0, dendaTelat: 0, kejadianAtribut: 0, dendaAtribut: 0,
+      totalDenda: 0, gajiPokokBersih: 40000, fraksiTf1: 1, tf1: 40000, berhakTunjangan: 1,
+      transport: 7500, makan: 0, tunjanganJabatan: 0, tunjanganLembur: 3250, setorTunai: 0,
+      rewardCheckpoint: 0, loyalitas: 0, bonus: 0, sisaGajiPokok: 0, selisihStok: 0, potonganLain: 0,
+      tf2: 10750, total: 50750,
+    },
+  }];
+  assert.deepEqual(ujiMundurGaji([data]), {
+    lulus: true, periode: [{ bulan: data.bulan, barisSheet: 1, barisHitung: 1, selisih: [] }],
+  });
 });
 
 test("P53 uji mundur: kelompok bulan dan komponen kosong atau ID ganda ditolak", () => {

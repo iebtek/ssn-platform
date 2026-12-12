@@ -1,5 +1,4 @@
 import { hitungGajiUntukRekap, type KomponenGajiBulanan, type MasukanGajiBulanan } from "#domain/hrd/kontrak-gaji";
-import { KasusGajiTertunda } from "#domain/hrd/rumus-gaji";
 
 export const kolomKomponenGaji: Record<keyof KomponenGajiBulanan, string> = {
   hadir: "J", jamReguler: "K", hariLembur: "L", menitLemburCK: "SUM(Absensi_Bersih!AN)",
@@ -17,8 +16,7 @@ type NilaiBerbeda = { komponen: Komponen; kolom: string; sheet: number; hitung: 
 type Selisih =
   | ({ jenis: "komponen"; id: string } & NilaiBerbeda)
   | ({ jenis: "agregat" } & NilaiBerbeda)
-  | { jenis: "baris_hilang" | "baris_lebih"; id: string }
-  | { jenis: "keputusan_tertunda"; id: string; kasus: KasusGajiTertunda["kasus"] };
+  | { jenis: "baris_hilang" | "baris_lebih"; id: string };
 
 const semuaKomponen = Object.keys(kolomKomponenGaji) as Komponen[];
 
@@ -55,17 +53,9 @@ function ujiPeriode({ bulan, masukan, acuan }: PeriodeUji) {
   const komponenAcuan = new Map([...daftarAcuan].map(([id, baris]) => [id, baris.komponen]));
   const hasilHitung = new Map<string, KomponenGajiBulanan>();
   const selisih: Selisih[] = [];
-  let tertunda = 0;
 
   for (const [id, baris] of daftarMasukan) {
-    try {
-      hasilHitung.set(id, hitungGajiUntukRekap(baris).komponen);
-    } catch (error) {
-      if (!(error instanceof KasusGajiTertunda)) throw error;
-      tertunda++;
-      selisih.push({ jenis: "keputusan_tertunda", id, kasus: error.kasus });
-    }
-
+    hasilHitung.set(id, hitungGajiUntukRekap(baris).komponen);
     if (!daftarAcuan.has(id)) selisih.push({ jenis: "baris_lebih", id });
   }
 
@@ -82,15 +72,13 @@ function ujiPeriode({ bulan, masukan, acuan }: PeriodeUji) {
     }
   }
 
-  if (tertunda === 0) {
-    for (const komponen of semuaKomponen) {
-      if (komponen === "fraksiTf1") continue;
-      const beda = bandingNilai(komponen, agregat(komponenAcuan, komponen), agregat(hasilHitung, komponen));
-      if (beda) selisih.push({ jenis: "agregat", ...beda });
-    }
+  for (const komponen of semuaKomponen) {
+    if (komponen === "fraksiTf1") continue;
+    const beda = bandingNilai(komponen, agregat(komponenAcuan, komponen), agregat(hasilHitung, komponen));
+    if (beda) selisih.push({ jenis: "agregat", ...beda });
   }
 
-  return { bulan, barisSheet: acuan.length, barisHitung: hasilHitung.size, tertunda, selisih };
+  return { bulan, barisSheet: acuan.length, barisHitung: hasilHitung.size, selisih };
 }
 
 /** Pembandingan di luar aplikasi. Setiap pemanggilan menghitung ulang dari awal. */

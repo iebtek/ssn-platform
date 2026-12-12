@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hitungJamAbsen } from "../src/hrd/jam-absen.ts";
-import { hitungGajiCK, KasusGajiTertunda } from "../src/hrd/rumus-gaji.ts";
-import { acuanCKNormal, ckNormal, hariCK, jamCKBaru, masukanCK } from "./p53-fixture.mjs";
+import { hitungGajiCK } from "../src/hrd/rumus-gaji.ts";
+import { acuanCKNormal, ckNormal, hariCK, masukanCK } from "./p53-fixture.mjs";
 
 test("P53 CK: riwayat jam, tarif khusus, tunjangan tetap dan pembulatan cocok per komponen", () => {
   const hasil = hitungGajiCK(ckNormal());
@@ -33,13 +32,20 @@ test("P53 CK: banding lupa absen tanpa catatan hadir menambah satu hari, dengan 
   assert.equal(hasil.gajiBruto, 40000);
 });
 
-test("P53 pembanding CK terpisah: banding lupa absen dengan jam lengkap membedakan lembur Sheet dan P47", () => {
-  const hari = hariCK("2026-11-17", "07:00", "15:30", { bandingLupaAbsen: true });
-  // Pada Sheet, V tetap 8 jam dan AN tetap menghitung 30 menit setelah pukul 15:00.
-  const sheet = { jamReguler: 8, menitLemburCK: 30 };
-  const p47 = hitungJamAbsen({ jam: jamCKBaru, masuk: hari.masuk, pulang: hari.pulang, banding: "lupa_absen" });
-  assert.deepEqual({ jamReguler: p47.jamDihitung, menitLemburCK: p47.menitLembur }, { jamReguler: 8, menitLemburCK: 0 });
-  assert.notDeepEqual(sheet, { jamReguler: p47.jamDihitung, menitLemburCK: p47.menitLembur });
-  assert.throws(() => hitungGajiCK(masukanCK({ hari: [hari] })), error =>
-    error instanceof KasusGajiTertunda && error.kasus === "ck_lembur_banding");
+test("Keputusan 138: CK dengan banding lupa absen yang disetujui tetap membayar lembur dari jam lengkap", () => {
+  const kasus = [
+    ["2026-11-16", "07:30", "16:00", 30, 3250],
+    ["2026-11-17", "07:00", "15:30", 30, 3250],
+    ["2026-11-17", "07:16", "15:30", 14, 1517],
+    ["2026-11-18", "07:00", "22:00", 240, 26000],
+  ];
+  for (const [tanggal, masuk, pulang, menitLembur, tunjanganLembur] of kasus) {
+    const hari = hariCK(tanggal, masuk, pulang, { bandingLupaAbsen: true });
+    const hasil = hitungGajiCK(masukanCK({ hari: [hari] })).komponen;
+    assert.equal(hasil.hadir, 1);
+    assert.equal(hasil.jamReguler, 8);
+    assert.equal(hasil.menitLemburCK, menitLembur);
+    assert.equal(hasil.tunjanganLembur, tunjanganLembur);
+    assert.equal(hasil.tf2, 7500 + tunjanganLembur);
+  }
 });

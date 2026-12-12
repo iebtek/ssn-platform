@@ -48,15 +48,6 @@ export type MasukanGajiBulanan = {
   };
 };
 
-export class KasusGajiTertunda extends Error {
-  readonly kasus: "ck_lembur_banding";
-
-  constructor(kasus: KasusGajiTertunda["kasus"], pesan: string) {
-    super(pesan);
-    this.kasus = kasus;
-  }
-}
-
 function bulatRupiah(nilai: number) {
   const bulat = Math.round(Math.abs(nilai));
   return nilai < 0 && bulat !== 0 ? -bulat : bulat;
@@ -81,9 +72,9 @@ function hitungHarian(hari: HariGaji, jam: JamKerjaAbsen, parameter: MasukanGaji
   const hasil = hitungJamAbsen({
     ...absen, banding: hari.bandingLupaAbsen ? "lupa_absen" : hari.bandingPenolakan ? "penolakan" : null,
   });
-  if (hasil.hadir && jam.mode_lembur === "per_jam" && hari.bandingLupaAbsen && hari.masuk && hari.pulang
-    && hitungJamAbsen(absen).menitLembur > 0) {
-    throw new KasusGajiTertunda("ck_lembur_banding", "P53: kasus lembur CK dengan banding lupa absen menunggu keputusan gaji.");
+  if (hasil.hadir && jam.mode_lembur === "per_jam" && hari.bandingLupaAbsen && hari.masuk && hari.pulang) {
+    // Keputusan 138: banding menentukan jam reguler, lembur tetap dihitung dari pasangan jam absen.
+    hasil.menitLembur = hitungJamAbsen(absen).menitLembur;
   }
   return hasil;
 }

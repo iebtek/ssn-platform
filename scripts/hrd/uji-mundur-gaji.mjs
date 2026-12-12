@@ -20,7 +20,7 @@ if ((contoh && masukanPath) || (!contoh && !dariBerkas)) {
     if (rincianPath) writeFileSync(rincianPath, JSON.stringify(hasil, null, 2) + "\n", { flag: "wx", mode: 0o600 });
     for (const bulan of hasil.periode) {
       const status = bulan.selisih.length === 0 ? "Rp0 selisih" : `${bulan.selisih.length} temuan`;
-      console.log(`${bulan.bulan} | Sheet ${bulan.barisSheet} | dihitung ${bulan.barisHitung} | tertunda ${bulan.tertunda} | ${status}`);
+      console.log(`${bulan.bulan} | Sheet ${bulan.barisSheet} | dihitung ${bulan.barisHitung} | ${status}`);
       if (contoh) for (const temuan of bulan.selisih) console.log(JSON.stringify(temuan));
     }
     process.exitCode = hasil.lulus ? 0 : 1;
