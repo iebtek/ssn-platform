@@ -3,12 +3,15 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+import fcntl
 from functools import lru_cache
+from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -565,9 +568,79 @@ def lokasi_bawaan():
 
 
 
+def pid_panel(port):
+    try:
+        conn = HTTPConnection(ALAMAT, port, timeout=.2)
+        conn.request("GET", "/status")
+        with conn.getresponse() as respons:
+            m = re.fullmatch(rb"ssn-web-runner-ci ([0-9]+)", respons.read(64))
+            return int(m[1]) if respons.status == 200 and m else None
+    except OSError:
+        return None
+    finally:
+        conn.close()
+
+
+def kelola(args):
+    args.progres.mkdir(parents=True, exist_ok=True)
+    catatan = args.progres / "web-runner-ci.json"
+    with (args.progres / "web-runner-ci.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        data = json_lokal(catatan, {})
+        port = data.get("port") if isinstance(data, dict) else None
+        pid = data.get("pid") if isinstance(data, dict) else None
+        hidup = type(port) is int and type(pid) is int and pid_panel(port) == pid
+        if hidup:
+            alamat = f"http://{ALAMAT}:{port}"
+            if args.aksi == "berhenti":
+                try:
+                    os.killpg(pid, signal.SIGTERM)
+                except ProcessLookupError:
+                    pass
+                for _ in range(50):
+                    if pid_panel(port) != pid:
+                        break
+                    time.sleep(.1)
+                else:
+                    print(f"Panel masih berjalan di {alamat}.")
+                    return 1
+                catatan.unlink(missing_ok=True)
+                print(f"Panel berhenti di {alamat}.")
+            else:
+                print(alamat)
+            return 0
+        if args.aksi != "mulai":
+            catatan.unlink(missing_ok=True)
+            print("Panel lokal sedang berhenti.")
+            return int(args.aksi == "status")
+        anak = subprocess.Popen(
+            [sys.executable, "-B", str(Path(__file__).resolve()), "serve",
+             "--port", str(args.port), "--repo", str(args.repo.resolve()),
+             "--alat", str(args.alat.resolve()), "--progres", str(args.progres.resolve())],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        for _ in range(50):
+            if pid_panel(args.port) == anak.pid:
+                sementara = catatan.with_suffix(".tmp")
+                sementara.write_text(json.dumps({"port": args.port, "pid": anak.pid}), encoding="utf-8")
+                sementara.replace(catatan)
+                print(f"http://{ALAMAT}:{args.port}")
+                return 0
+            if anak.poll() is not None:
+                break
+            time.sleep(.1)
+        if anak.poll() is None:
+            os.killpg(anak.pid, signal.SIGTERM)
+            anak.wait(timeout=5)
+        print("Panel lokal gagal dimulai. Periksa port dan aset panel.")
+        return 1
+
+
 def main():
     repo, alat = lokasi_bawaan()
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("aksi", choices=("serve", "mulai", "berhenti", "status"), nargs="?", default="serve")
     parser.add_argument("--port", type=int, default=PORT)
     parser.add_argument("--repo", type=Path, default=repo)
     parser.add_argument("--alat", type=Path, default=alat)
@@ -575,6 +648,8 @@ def main():
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
         parser.error("Port harus antara 1 dan 65535.")
+    if args.aksi != "serve":
+        return kelola(args)
     sumber = Sumber(args.repo, args.alat, args.progres)
     try:
         with server_panel(args.port, sumber.snapshot) as server:
