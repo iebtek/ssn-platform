@@ -43,6 +43,22 @@ describe("jam absensi", () => {
     expect(hitungJamAbsen({ jam: ck, masuk: "07:00", pulang: "15:00", ditolak: true, banding: "penolakan" }).jamDihitung).toBe(8);
   });
 
+  it("mempertahankan denda telat berat ketika banding lupa absen menutup jam pulang yang kosong", () => {
+    expect(hitungJamAbsen({ jam: outlet, masuk: "10:06", pulang: null, banding: "lupa_absen" }))
+      .toMatchObject({ hadir: true, jamDihitung: 12, menitTelat: 21, menitTelatGaji: 21, telatBerat: true });
+  });
+
+  it("menghitung nol menit telat ketika jam masuk kosong dan banding lupa absen disetujui", () => {
+    expect(hitungJamAbsen({ jam: outlet, masuk: null, pulang: "21:45", banding: "lupa_absen" }))
+      .toMatchObject({ hadir: true, jamDihitung: 12, menitTelat: 0, menitTelatGaji: 0, telatBerat: false });
+  });
+
+  it("menghapus dasar denda ketika banding Telat juga disetujui", () => {
+    expect(hitungJamAbsen({
+      jam: outlet, masuk: "10:06", pulang: null, banding: "lupa_absen", bandingTelat: true,
+    })).toMatchObject({ hadir: true, jamDihitung: 12, menitTelat: 21, menitTelatGaji: 0, telatBerat: false });
+  });
+
   it("memakai izin Masuk sebagian dan mencatat lembur Outlet sekali per hari", () => {
     expect(hitungJamAbsen({
       jam: outlet, masuk: "11:00", pulang: "20:00", izinSebagian: { masuk: "11:00", pulang: "20:00" },
