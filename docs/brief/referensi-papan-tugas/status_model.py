@@ -99,8 +99,10 @@ def simpulkan(baris, daftar_kuota, sesi, kini):
     if bukti[jam] == {"astra"}:
         hasil.update(state="pending" if kuota == "available" else "backup", confirmedAt=jam.isoformat())
     elif bukti[jam] == {"sonnet"}:
-        kembali = any(models == {"astra"} and t < jam for t, models in bukti.items())
-        hasil.update(state="recovered" if kembali else "claude", confirmedAt=jam.isoformat())
+        fallback = max((t for t, models in bukti.items() if models == {"astra"} and t < jam), default=None)
+        if fallback:
+            jam = min(t for t, models in bukti.items() if t > fallback and models == {"sonnet"})
+        hasil.update(state="recovered" if fallback else "claude", confirmedAt=jam.isoformat())
     return hasil
 
 

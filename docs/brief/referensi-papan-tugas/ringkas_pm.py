@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 import pantau_agent as pantau
+import status_model as model_orchestrator
 
 WIB = timezone(timedelta(hours=7))
 KELOMPOK = ("apps", "supabase", "packages", "tests", "docs", "lainnya")
@@ -189,11 +190,15 @@ def cek_pm():
         for cab in sorted(aktif):
             selesai = kini["ci_selesai"].get(cab)
             baris.append("CI terakhir · " + (teks_run(selesai) if selesai else f"{pendek(cab, 65)} —"))
+        model = model_orchestrator.status_model(pantau.ALAT)
+        status_model = (model["state"], model["quota"] if model["state"] == "unknown" else None,
+                        model.get("confirmedAt") if model["state"] == "recovered" else None)
         keadaan = dict(baris=baris, laporan=laporan, ci=kini["ci"], ci_selesai=kini["ci_selesai"],
-                       berjalan=jalan)
+                       berjalan=jalan, model=list(status_model))
         perubahan = keadaan != lama
         pantau.simpan_json(path, keadaan)
         pantau.simpan(pantau.PROGRES / "pm-cek.txt", (datetime.now(WIB).strftime("%H:%M") + "\n").encode())
+    baris[4] += " | " + " · ".join(model_orchestrator.pesan(model))
     return [*baris[:9], "BERUBAH" if perubahan else "TETAP"]
 
 

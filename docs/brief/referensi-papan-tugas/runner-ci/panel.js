@@ -233,6 +233,21 @@ function agentCard(agent) {
   return card;
 }
 
+function renderModel() {
+  const select = byId('sim-model');
+  const examples = snapshot.example ? snapshot.modelExamples : null;
+  byId('model-example-switch').hidden = !examples;
+  const model = examples?.[select.value] ?? snapshot.model;
+  const line = byId('model-event');
+  const text = model ? `${model.title} · ${model.body}` : '';
+  if (line.textContent !== text) {
+    line.replaceChildren();
+    if (model) line.append(element('strong', '', model.title), ` · ${model.body}`);
+  }
+  line.hidden = !model;
+}
+byId('sim-model').addEventListener('change', renderModel);
+
 function renderAttention() {
   const { tasks: owner, staging, main, review, questions } = snapshot.attention;
   const attention = byId('attention-text');
@@ -696,6 +711,7 @@ function render(data) {
   hideTooltip();
   renderCheckpoint(data.checkpoint);
   renderAttention();
+  renderModel();
   byId('agent-cards').replaceChildren(...data.agents.map(agentCard));
   renderQueue(data.queue);
   renderCi();

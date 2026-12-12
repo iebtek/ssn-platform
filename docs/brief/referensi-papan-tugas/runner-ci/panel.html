@@ -66,6 +66,9 @@
   .attention { display: flex; align-items: baseline; gap: 4px 12px; margin-bottom: 12px; padding: 9px 12px; border-left: 3px solid var(--yellow); font-size: 13px; }
   .attention h2 { display: flex; align-items: center; gap: 5px; flex: none; font-size: 13px; }
   .attention h2 svg { color: var(--yellow); }
+  .fallback-line { margin-top: 4px; }
+  .example-switch { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 11px; color: var(--dim); }
+  .example-switch select { color: var(--strong); background: var(--panel); border: 1px solid var(--rule); border-radius: 5px; padding: 3px; }
   .agents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
   .agent { min-width: 0; padding: 11px 13px; background: linear-gradient(to top, color-mix(in srgb, var(--primary) 7%, var(--panel)), var(--panel)); }
   .agent-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; gap: 3px 8px; }
@@ -297,6 +300,13 @@
     <h1>Runner CI</h1>
     <div class="head-meta">
       <p class="small" id="page-interval"></p>
+      <label class="example-switch" id="model-example-switch" hidden>Simulasi model
+        <select id="sim-model">
+          <option value="backup">Cadangan aktif</option>
+          <option value="pending">Kuota pulih</option>
+          <option value="recovered">Claude kembali</option>
+        </select>
+      </label>
       <p class="small checkpoint" id="checkpoint" title="Kapan Orchestrator terakhir memeriksa agent dan CI"></p>
     </div>
   </header>
@@ -305,7 +315,7 @@
 
   <section class="surface attention" aria-labelledby="attention-title">
     <h2 id="attention-title">Perlu Anda</h2>
-    <p id="attention-text"></p>
+    <div><p id="attention-text"></p><p class="fallback-line" id="model-event" role="status"></p></div>
   </section>
 
   <section class="agents" aria-label="Agent" id="agent-cards"></section>

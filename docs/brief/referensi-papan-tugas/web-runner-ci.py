@@ -19,6 +19,7 @@ import sys
 import threading
 import time
 
+import status_model as model_orchestrator
 from pantau_agent import AGEN, EFFORT_LAMA, MODEL_AGEN, PILIHAN_EFFORT, hasil_bertanya
 
 ALAMAT = "127.0.0.1"
@@ -660,6 +661,23 @@ def lajur(jobs, kini, tugas, agents):
     return hasil, ringkasan
 
 
+def ringkasan_model(status):
+    judul, isi = model_orchestrator.pesan(status)
+    return {"state": status["state"], "title": judul, "body": isi}
+
+
+def simulasi_model(kini):
+    fallback = (kini - timedelta(minutes=12)).isoformat()
+    pulih = (kini + timedelta(minutes=32)).isoformat()
+    kembali = (kini - timedelta(minutes=2)).isoformat()
+    return {state: ringkasan_model({"state": state, **waktu_model})
+            for state, waktu_model in (
+                ("backup", {"confirmedAt": fallback, "quotaResetAt": pulih}),
+                ("pending", {"confirmedAt": fallback}),
+                ("recovered", {"confirmedAt": kembali}),
+            )}
+
+
 class Sumber:
     def __init__(self, repo, alat, progres):
         self.repo = repo
@@ -671,6 +689,7 @@ class Sumber:
         self.jobs, self.ci, self.utama = [], {}, []
         self.pembaruan = None
         self.galat = None
+        self.model = ringkasan_model({"state": "unknown"})
 
     def snapshot(self):
         with self.lock:
@@ -684,6 +703,7 @@ class Sumber:
                     self.pembaruan, self.galat = kini, None
                 except GitHubGagal as exc:
                     self.galat = PESAN_GH[exc.args[0]]
+                self.model = ringkasan_model(model_orchestrator.status_model(self.alat))
                 self.kedaluwarsa = time.monotonic() + 45
             tugas, agents, hilang, judul_tugas = lokal(
                 self.repo, self.alat, self.progres, kini, self.ci, self.utama, browser=self.gh.bukti_browser,
@@ -697,7 +717,7 @@ class Sumber:
                     "checkpoint": checkpoint(self.progres, kini),
                     "example": False, "error": " ".join(pesan), "slotCount": SLOT,
                     "tasks": tugas, "queue": antrean(tugas), "agents": agents, "jobs": jobs, "stats": stats,
-                    "attention": perhatikan(tugas, agents)}
+                    "attention": perhatikan(tugas, agents), "model": self.model}
 
 
 
@@ -710,7 +730,7 @@ def snapshot_contoh():
     jobs, stats = lajur(mentah, kini, {t["code"].lower(): t["title"] for t in tasks}, agents)
     return {"asOf": data["asOf"], "updatedAt": None, "checkpoint": data["checkpoint"],
             "example": True, "error": "", "slotCount": SLOT,
-            "tasks": tasks, "queue": antrean(tasks), "agents": agents, "jobs": jobs, "stats": stats, "attention": perhatikan(tasks, agents)}
+            "tasks": tasks, "queue": antrean(tasks), "agents": agents, "jobs": jobs, "stats": stats, "attention": perhatikan(tasks, agents), "modelExamples": simulasi_model(kini)}
 
 
 def lokasi_bawaan():
