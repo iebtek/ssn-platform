@@ -277,3 +277,7 @@ Langsung diterapkan (perintah Owner): halaman dengan tab tabel → bilah filter 
 130. A — Teks bilah simpan Pengaturan gaji menjadi "Berlaku mulai bulan <nama bulan>", menggantikan "Dipakai mulai periode berjalan" di mockup. (P52, Owner 11 Des)
 131. A — Alamat akun pengelola di Data Karyawan tetap tampil utuh untuk Owner, di daftar maupun dialog pengelola; dialog akun karyawan tetap tersamar. (P59, Owner 11 Des)
 132. A — Konfirmasi absen yang dicatatkan teman (absen wakil) menampilkan nama orang yang diabsenkan; absen sendiri tanpa nama. Menjawab "Perlu keputusan Owner" di DEV-P46. (P46, Owner 11 Des)
+133. A — Jadwal: versi baru yang tanggal berlakunya mendahului versi yang sudah dijadwalkan tidak membatalkannya; versi mendatang tetap berlaku pada tanggalnya (berbeda dari Sheet lama, yang menggantinya). (P49, Owner 12 Des)
+134. A — Jadwal lintas Outlet: status absen dicek ke jadwal Outlet tempat absen tercatat; tanpa absen dianggap terjadwal bila ada Masuk di salah satu Outlet. (P49, Owner 12 Des)
+135. A — Orang yang ditambahkan ke jadwal Outlet (selain CK) mulai dari semua hari Libur, lalu HRD memilih hari Masuk. (P49, Owner 12 Des)
+136. A — Jadwal: Owner, HRD, dan Manager boleh menyimpan versi, sama seperti tab Jam kerja. (P49, Owner 12 Des)

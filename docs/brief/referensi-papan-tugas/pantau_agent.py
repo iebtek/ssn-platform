@@ -484,6 +484,10 @@ def laporan_baru(a):
     return ""
 
 
+def hasil_bertanya(laporan):
+    return bool(re.search(r"(?im)^[ \t]*Hasil:[ \t]*bertanya\b", laporan))
+
+
 def bertanya(teks):
     return bool(teks and (teks.endswith("?") or re.search(
         r"(?:^|\n)\s*\d+[.)]?\s*[A-C](?:\s*,\s*\d+[.)]?\s*[A-C])*\s*$",
@@ -501,7 +505,7 @@ def status_agent(a, daftar_proses):
     laporan = laporan_baru(a)
     if re.search(r"(?im)^\s*Hasil:\s*gagal\s*$", laporan):
         return "GALAT", None
-    if re.search(r"(?im)^\s*Hasil:\s*bertanya\s*$", laporan):
+    if hasil_bertanya(laporan):
         return "TANYA", None
     try:
         hasil = kepala(a)
