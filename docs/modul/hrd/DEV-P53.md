@@ -1,5 +1,7 @@
 # DEV P53 · Rumus gaji dan uji mundur
 
+**Status sebagian.** P53 menyediakan fungsi domain, kontrak, dan alat uji mundur lokal. Integrasi perhitungan otoritatif di server, pembatasan akses per peran, dan impor fiktif di Staging menjadi syarat P54/P55 sebelum alur gaji siap dipakai. Semua contoh P53 fiktif.
+
 ## Kontrak untuk P54 dan P55
 
 `packages/domain/src/hrd/kontrak-gaji.ts` mengekspor `MasukanGajiBulanan`, `HasilGajiBulanan` dan `hitungGajiUntukRekap`. Pemanggil memilih skema gaji yang sudah ditetapkan untuk periode, mengambil versi tarif P52, dan menyatukan hasil absen, banding serta izin yang efektif per orang dan tanggal. Fungsi menolak tanggal ganda agar satu banding tidak menambah hari hadir kedua kali. Parameter historis disertakan langsung dalam masukan. Kontrak TypeScript ini dijalankan juga oleh skrip Node.
@@ -21,7 +23,7 @@ Keputusan 138 mempertahankan menit lembur CK dari jam masuk/pulang yang lengkap 
 
 ### Beberapa segmen dalam satu hari Outlet
 
-Untuk arsip, pemanggil memilih baris pertama yang lolos K dan menyertakan jam masuk/pulang baris tersebut. Isi `durasiMajooMenit` dengan jumlah menit segmen yang lolos I, yaitu setiap catatan dengan jam pulang dan durasi 60–960 menit. Jika tidak ada yang lolos, catatan lengkap pembentuk hari memicu pengganti jam maksimal V. Jeda antarsegmen tidak ikut dijumlahkan. Satu tanggal tetap satu baris agar denda, banding, transport, makan, dan lembur harian dihitung sekali. CK mengikuti pasangan jam pada baris K karena V/AN CK memakai F/G/Q dan tidak memakai jumlah L.
+Untuk arsip, pemanggil memilih baris pertama yang lolos K dan menyertakan jam masuk/pulang baris tersebut. Isi `durasiMajooMenit` dengan jumlah menit segmen yang lolos I, yaitu setiap catatan dengan jam pulang dan durasi 60–960 menit. Jika tidak ada yang lolos karena catatan lengkap berdurasi di bawah 60 menit, P53 memakai pengganti jam maksimal V. Jeda antarsegmen tidak ikut dijumlahkan. Satu tanggal tetap satu baris agar denda, banding, transport, makan, dan lembur harian dihitung sekali. CK mengikuti pasangan jam pada baris K karena V/AN CK memakai F/G/Q dan tidak memakai jumlah L.
 
 ## Pembandingan K20
 
@@ -45,7 +47,9 @@ Untuk arsip, pemanggil memilih baris pertama yang lolos K dan menyertakan jam ma
 
 8. **Berkas pribadi di luar Git.** Direktori data-sumber dan keluaran *.uji-mundur-gaji.json diabaikan Git. Skrip menolak tujuan rincian di dalam repo, termasuk worktree dan tautan simbolik menuju repo. Berkas dibuat baru dengan izin lokal 0600. Butir ini mencatat pengaman repo publik untuk Owner.
 
+9. **Serah terima sebagian.** Perhitungan otoritatif di server, pembatasan akses per peran, serta impor uji fiktif di Staging masih menjadi syarat P54/P55. Hasil arsip asli masih perlu diverifikasi lokal oleh PM/Owner sebelum pindah sesuai K20.
+
 ## Sisa untuk PM
 
 - Titik panggil server P54/P55 masih perlu pemeriksaan peran dan pengambilan data otoritatif. Simulasi sekarang berjalan di proses Node lokal, tanpa penyimpanan batch atau migrasi.
-- Jalankan alur fiktif di Staging setelah titik panggil berizin tersedia. PM/Owner melakukan verifikasi arsip asli hanya di lingkungan lokal setara Staging. P60 masih menunggu hasilnya.
+- Jalankan alur fiktif di Staging setelah titik panggil berizin tersedia. PM/Owner melakukan verifikasi arsip asli hanya di lingkungan lokal setara Staging. K20 bagi P60 masih menunggu bukti selisih Rp0 per komponen dan periode.
