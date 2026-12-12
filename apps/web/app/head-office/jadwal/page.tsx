@@ -190,7 +190,7 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
         </PesanInduk>}
       </TabsContent>
     </Tabs>
-    {edit && <BilahAksi label="Simpan jadwal" ringkasan={<div className="grid min-w-0 gap-2 sm:grid-cols-2">
+    {edit && <BilahAksi label="Simpan jadwal" sejajarBawah ringkasan={<div className="grid min-w-0 gap-2 sm:grid-cols-2">
       <Field><FieldLabel htmlFor="jadwal-berlaku">Berlaku mulai</FieldLabel>
         <PilihTanggal id="jadwal-berlaku" nilai={berlaku} ubah={pilihTanggal} disabled={sibuk} pilihTahun />
       </Field>

@@ -51,6 +51,30 @@ test.describe("P76 Jadwal Head Office", () => {
     await ubahUkuranDialog(page, dialog, tabel);
   });
 
+  test("butir 4 · dasar tombol dan isian sejajar di laptop", async ({ page }) => {
+    await jadwal(page);
+    const bilah = page.getByRole("region", { name: "Simpan jadwal" });
+    const elemen = [
+      bilah.getByLabel("Berlaku mulai"), bilah.getByRole("textbox", { name: "Alasan" }),
+      bilah.getByRole("button", { name: "Batal", exact: true }), bilah.getByRole("button", { name: "Simpan versi" }),
+    ];
+    const kotak = await Promise.all(elemen.map(async (item) => {
+      await expect(item).toBeVisible();
+      return (await item.boundingBox())!;
+    }));
+    const lebar = page.viewportSize()!.width;
+    const [tanggal, alasan, batal, simpan] = kotak;
+    if (lebar >= 768) {
+      const dasar = kotak.map(({ y, height }) => y + height);
+      expect(Math.max(...dasar) - Math.min(...dasar)).toBeLessThanOrEqual(1);
+    } else {
+      expect(batal.y).toBeGreaterThanOrEqual(Math.max(tanggal.y + tanggal.height, alasan.y + alasan.height));
+      expect(simpan.y).toBe(batal.y);
+      expect(Math.min(batal.x, simpan.x)).toBeGreaterThanOrEqual(0);
+      expect(Math.max(batal.x + batal.width, simpan.x + simpan.width)).toBeLessThanOrEqual(lebar);
+    }
+  });
+
   test("butir 2 · Snapshot versi memakai pagination yang sama", async ({ page }) => {
     const versi = { id: 1, berlaku_mulai: hariIni, peran_penyimpan: "hrd", alasan: "Pola uji",
       disimpan_pada: hariIni + "T00:00:00Z", perubahan: [], diganti: false };
