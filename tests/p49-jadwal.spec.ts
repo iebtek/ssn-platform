@@ -132,12 +132,15 @@ test.describe("P49 Jadwal Head Office", () => {
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("searchbox", { name: "Cari karyawan" }).fill("kasir");
     await expect(dialog.getByRole("row", { name: /SPV Contoh/ })).toHaveCount(0);
+    expect(await dialog.evaluate((elemen) => elemen.scrollWidth - elemen.clientWidth)).toBeLessThanOrEqual(1);
     await gambar(page, "jadwal-tambah");
     await dialog.getByRole("button", { name: "Tambah Kasir Contoh" }).click();
     await expect(dialog).toContainText("terdaftar di Outlet Uji 3");
     await gambar(page, "jadwal-tambah-cek");
     await dialog.getByRole("button", { name: "Tetap tambahkan" }).click();
-    await expect(tabel.getByRole("button", { name: "Kasir Contoh, Sen, Pilih" })).toBeVisible();
+    for (const hari of ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"]) {
+      await expect(tabel.getByRole("button", { name: "Kasir Contoh, " + hari + ", Libur" })).toBeVisible();
+    }
 
     await page.getByRole("button", { name: "Pakai pola contoh" }).click();
     await dialog.getByRole("radio", { name: "3 orang" }).or(dialog.getByRole("button", { name: "3 orang" })).click();

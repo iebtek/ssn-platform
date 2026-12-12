@@ -39,7 +39,7 @@ export function TambahOrangJadwal({ calon, outlet, outletDaftar, tambah, sibuk }
   return <div>
     <Dialog open={buka} onOpenChange={bukaDialog}>
       <DialogTrigger asChild><TombolAksi type="button" aksi="tambah" disabled={sibuk}>Tambah orang</TombolAksi></DialogTrigger>
-      <DialogContent className="max-h-[85dvh] min-w-0 overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[85dvh] min-w-0 grid-cols-1 overflow-y-auto sm:max-w-2xl">
         {konfirmasi ? <>
           <DialogHeader>
             <DialogTitle>Tambah orang dari Outlet lain?</DialogTitle>
@@ -54,7 +54,7 @@ export function TambahOrangJadwal({ calon, outlet, outletDaftar, tambah, sibuk }
           <DialogHeader>
             <DialogTitle>Tambah orang</DialogTitle>
             <DialogDescription>Pilih karyawan aktif untuk jadwal {namaOutlet(outlet)}.
-              {outlet !== "00" && " Setelah ditambahkan, pilih Masuk atau Libur untuk setiap hari."}</DialogDescription>
+              {outlet !== "00" && " Anggota baru mulai dengan semua hari Libur. Ketuk hari yang perlu diubah menjadi Masuk."}</DialogDescription>
           </DialogHeader>
           <TabelCK judul="Karyawan aktif" kolom={["Nama", "Jabatan", "Outlet asal"]} aksi
             page={halaman} setPage={aturHalaman} toolbar={null}

@@ -75,7 +75,7 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
 
   function tambah(orang: KaryawanJadwal) {
     aturPesan(undefined);
-    const pola = outlet === "00" ? POLA_AWAL_CK : "-------";
+    const pola = outlet === "00" ? POLA_AWAL_CK : "0000000";
     aturAnggota((lama) => [...lama, { ...orang, pola }]);
   }
 

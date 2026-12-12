@@ -12,7 +12,7 @@ import { jumlahHariMasuk, type AnggotaJadwal, type periksaJadwal } from "../../.
 import { HARI_JADWAL } from "../../../../../packages/domain/src/hrd/kebutuhan-jadwal";
 
 export function labelPola(nilai: string) {
-  return nilai === "1" ? "Masuk" : nilai === "0" ? "Libur" : "Pilih";
+  return nilai === "1" ? "Masuk" : "Libur";
 }
 
 function gayaPola(nilai: string) {
@@ -91,7 +91,7 @@ export function TabelPola({ anggota, cari, jumlah, catatan, butuh, ubah, keluark
               const pola = orang.pola[h];
               return <TableCell key={hari} className="text-center">
                 {ubah ? <Button type="button" size="sm" variant="outline" disabled={sibuk}
-                  aria-label={nama + ", " + hari + ", " + labelPola(pola)} aria-pressed={pola === "-" ? "mixed" : pola === "1"}
+                  aria-label={nama + ", " + hari + ", " + labelPola(pola)} aria-pressed={pola === "1"}
                   className={"w-full justify-center " + gayaPola(pola)} onClick={() => ubah(index, h)}>{labelPola(pola)}</Button>
                   : <TandaHari nilai={pola} />}
               </TableCell>;
