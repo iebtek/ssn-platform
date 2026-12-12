@@ -1,4 +1,3 @@
-import { aksiAbsen } from "#domain/hrd/absensi";
 import { normalisasiHp } from "#domain/karyawan-validasi";
 
 export const tarifFreelancePerJam = 5_500;
@@ -25,13 +24,12 @@ export function normalisasiRekeningFreelance(nomor: string): string | null {
 }
 
 export function aksiShiftFreelance(status: StatusFreelance | null, diOutletKerja: boolean) {
-  if (status === null) return aksiAbsen(false, false);
-  if (status === "berjalan" && diOutletKerja) return aksiAbsen(true, false);
-  return null;
+  if (status === "berjalan") return diOutletKerja ? "pulang" : null;
+  return "masuk";
 }
 
 /** Padanan rumus J, K, dan peringatan durasi R untuk durasi aktual dalam detik utuh. */
-export function simulasiBayarFreelance(detikAktual: number | null) {
+export function hitungBayarFreelance(detikAktual: number | null) {
   if (detikAktual === null) {
     return { detikDibayar: null, nominal: null, peringatan: "jam_pulang_kosong" } as const;
   }

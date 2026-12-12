@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  aksiShiftFreelance, normalisasiRekeningFreelance, normalisasiWhatsAppFreelance, simulasiBayarFreelance,
+  aksiShiftFreelance, normalisasiRekeningFreelance, normalisasiWhatsAppFreelance, hitungBayarFreelance,
 } from "./freelance";
 
 describe("Freelance", () => {
@@ -26,35 +26,35 @@ describe("Freelance", () => {
     expect(aksiShiftFreelance(null, false)).toBe("masuk");
     expect(aksiShiftFreelance("berjalan", true)).toBe("pulang");
     expect(aksiShiftFreelance("berjalan", false)).toBeNull();
-    expect(aksiShiftFreelance("menunggu_hrd", true)).toBeNull();
-    expect(aksiShiftFreelance("menunggu_pembayaran", true)).toBeNull();
-    expect(aksiShiftFreelance("sudah_dibayar", true)).toBeNull();
-    expect(aksiShiftFreelance("ditolak_hrd", true)).toBeNull();
+    expect(aksiShiftFreelance("menunggu_hrd", true)).toBe("masuk");
+    expect(aksiShiftFreelance("menunggu_pembayaran", true)).toBe("masuk");
+    expect(aksiShiftFreelance("sudah_dibayar", true)).toBe("masuk");
+    expect(aksiShiftFreelance("ditolak_hrd", true)).toBe("masuk");
   });
 
-  it("menggunakan menit parsial sesuai hasil simulasi Sheet", () => {
-    expect(simulasiBayarFreelance(8 * 3_600 + 5 * 60)).toEqual({
+  it("menggunakan menit parsial sesuai hasil Sheet yang disetujui Owner", () => {
+    expect(hitungBayarFreelance(8 * 3_600 + 5 * 60)).toEqual({
       detikDibayar: 29_100, nominal: 44_500, peringatan: null,
     });
-    expect(simulasiBayarFreelance(8 * 3_600 + 50 * 60).nominal).toBe(48_500);
+    expect(hitungBayarFreelance(8 * 3_600 + 50 * 60).nominal).toBe(48_500);
   });
 
   it("membulatkan ke Rp500 terdekat dengan titik tengah dibulatkan ke atas", () => {
-    expect(simulasiBayarFreelance(1_799).nominal).toBe(2_500);
-    expect(simulasiBayarFreelance(1_800).nominal).toBe(3_000);
-    expect(simulasiBayarFreelance(1_801).nominal).toBe(3_000);
-    expect(simulasiBayarFreelance(1_800).peringatan).toBe("kurang_dari_1_jam");
-    expect(simulasiBayarFreelance(3_600).peringatan).toBeNull();
+    expect(hitungBayarFreelance(1_799).nominal).toBe(2_500);
+    expect(hitungBayarFreelance(1_800).nominal).toBe(3_000);
+    expect(hitungBayarFreelance(1_801).nominal).toBe(3_000);
+    expect(hitungBayarFreelance(1_800).peringatan).toBe("kurang_dari_1_jam");
+    expect(hitungBayarFreelance(3_600).peringatan).toBeNull();
   });
 
   it("membedakan jam pulang kosong, waktu tidak valid, dan durasi yang dibatasi", () => {
-    expect(simulasiBayarFreelance(null)).toEqual({
+    expect(hitungBayarFreelance(null)).toEqual({
       detikDibayar: null, nominal: null, peringatan: "jam_pulang_kosong",
     });
-    expect(() => simulasiBayarFreelance(0)).toThrow(RangeError);
-    expect(() => simulasiBayarFreelance(-1)).toThrow(RangeError);
-    expect(simulasiBayarFreelance(43_200).peringatan).toBeNull();
-    expect(simulasiBayarFreelance(43_201)).toEqual({
+    expect(() => hitungBayarFreelance(0)).toThrow(RangeError);
+    expect(() => hitungBayarFreelance(-1)).toThrow(RangeError);
+    expect(hitungBayarFreelance(43_200).peringatan).toBeNull();
+    expect(hitungBayarFreelance(43_201)).toEqual({
       detikDibayar: 43_200, nominal: 66_000, peringatan: "lebih_dari_12_jam",
     });
   });
