@@ -172,7 +172,7 @@ select pg_temp.id(51),pg_temp.id(50),'04',masuk,masuk+interval '2 hours'
 from (select (pg_temp.kirim(51,51,'masuk','10:00')->>'waktu_hp')::timestamptz masuk) uji;
 insert into storage.objects(bucket_id,name)
 select 'hrd-absensi',pg_temp.uid('crew')||'/freelance/'||pg_temp.id(i)||'.jpg'
-from generate_series(52,56) i;
+from generate_series(52,57) i;
 create function pg_temp.irisan(n integer,s integer,jenis text,jam time) returns jsonb language sql stable as $$
   select pg_temp.kirim(n,s,jenis,jam)||jsonb_build_object('freelance_id',pg_temp.id(50))
 $$;
@@ -200,6 +200,20 @@ select is(hrd_catat_freelance(pg_temp.irisan(55,55,'masuk','12:00'))->>'status',
 reset role;
 select ok((select count(*)=3 from hrd.freelance_shift where freelance_id=pg_temp.id(50)),
   'Kiriman dengan waktu beririsan tidak membuat baris tambahan');
+
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
+select lives_ok($$select hrd_putus_shift_freelance(pg_temp.id(51),false,'Shift fiktif tidak sah')$$,
+  'HRD dapat menolak shift yang sudah punya jam masuk dan pulang');
+select set_config('request.jwt.claim.sub',pg_temp.uid('crew')::text,true);
+select is(hrd_catat_freelance(pg_temp.irisan(56,55,'pulang','13:00'))->>'status','menunggu_hrd',
+  'Shift lain ditutup sebelum mengirim shift pengganti');
+select is(hrd_catat_freelance(pg_temp.irisan(52,52,'masuk','11:00'))->>'status','berjalan',
+  'Shift ditolak tidak memblokir jam masuk offline yang sah');
+select is(hrd_catat_freelance(pg_temp.irisan(57,52,'pulang','12:00'))->>'status','menunggu_hrd',
+  'Shift ditolak tidak memblokir rentang shift pengganti');
+reset role;
 
 select * from finish();
 rollback;

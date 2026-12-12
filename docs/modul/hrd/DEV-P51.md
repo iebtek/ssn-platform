@@ -31,6 +31,10 @@
 - Formulir memakai Stepper P46, isian Data Karyawan, pilihan penyedia dari saran Apps Script, dan bilah aksi P46. Duplikat ditandai pada isian terkait. Setelah pendaftaran, kamera langsung dibuka dengan nama subjek.
 - Kamera dan ringkasan mengikuti P46. Bukti dikompres di browser. Setelah kirim, satu hasil Tercatat menunjukkan status dan Outlet kerja. Tombol Ke daftar freelance memakai bilah bersama. Antrean perangkat mengikuti pola P46 dengan penyimpanan terpisah per akun.
 
+## Perlu keputusan Owner
+
+- Konfirmasi bahwa shift **Ditolak HRD** yang sudah memiliki jam pulang tidak menghalangi pencatatan ulang untuk waktu yang sama. Pada mode malam, P51 mengecualikan shift ditolak dari cek irisan. Penolakan final dan daftar siap bayar hanya menerima shift yang disetujui.
+
 ## Sisa untuk PM
 
 - Koreksi rekening salah ketik dicatat untuk P57.
