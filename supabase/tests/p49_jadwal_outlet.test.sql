@@ -1,0 +1,97 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path=public,extensions;
+select no_plan();
+
+insert into public.undangan(alamat,peran)
+select 'qa-p49-db-'||kode||chr(64)||'example.test',peran::public.peran
+from (values ('crew','crew'),('hrd','hrd'),('owner','owner'),('manager','manager'),('inventory','inventory')) as u(kode,peran);
+insert into auth.users(id,email,raw_app_meta_data)
+select md5(alamat)::uuid,alamat,'{"provider":"google"}' from public.undangan
+where alamat like 'qa-p49-db-%'||chr(64)||'example.test';
+
+create function pg_temp.uid(kode text) returns uuid language sql immutable as $$
+  select md5('qa-p49-db-'||kode||chr(64)||'example.test')::uuid
+$$;
+create function pg_temp.kiriman(outlet text, pindah integer default 0, tambahan jsonb default '{}') returns jsonb
+language sql stable as $$
+  select jsonb_build_object('outlet_id',outlet,
+    'berlaku_mulai',(statement_timestamp() at time zone 'Asia/Jakarta')::date+pindah,
+    'revisi',hrd_jadwal_pengelola(outlet)->'revisi','alasan','Jadwal uji',
+    'anggota',jsonb_build_array(jsonb_build_object('id','P49-crew','pola','1111111'))) || tambahan
+$$;
+
+insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web)
+values ('P49-crew',pg_temp.uid('crew'),'03','Crew Uji P49','Staff',true),
+  ('P49-cadangan',null,'03','Crew Cadangan P49','Staff',true);
+
+select ok((select relrowsecurity from pg_class where oid='hrd.jadwal_outlet_versi'::regclass)
+  and (select relrowsecurity from pg_class where oid='hrd.jadwal_outlet_anggota'::regclass), 'Kedua tabel dilindungi RLS');
+select ok(not has_function_privilege('anon','public.hrd_jadwal_crew(text)','execute')
+  and not has_function_privilege('anon','public.hrd_jadwal_simpan(jsonb)','execute'), 'Anon tanpa akses jadwal');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
+select ok(hrd_jadwal_pengelola('03')->'versi'='null'::jsonb,'Outlet tanpa versi tidak memiliki jadwal aktif');
+select throws_ok($$select hrd_jadwal_simpan(pg_temp.kiriman('03',-1))$$,
+  'P0001','Tanggal berlaku paling awal adalah hari ini.','Tanggal mundur ditolak');
+select throws_ok($$select hrd_jadwal_simpan(pg_temp.kiriman('03',0,'{"alasan":" "}'))$$,
+  'P0001','Isi alasan perubahan hingga 480 karakter.','Alasan wajib');
+select throws_ok($$select hrd_jadwal_simpan(pg_temp.kiriman('03',0,'{"anggota":[{"id":"P49-crew","pola":"111111-"}]}'))$$,
+  'P0001','Isi Masuk atau Libur untuk ketujuh hari setiap anggota.','Draf belum lengkap ditolak');
+select is(jsonb_array_length(hrd_jadwal_riwayat('03')),0,'Simpan yang gagal tidak membuat riwayat');
+
+select lives_ok($$select hrd_jadwal_simpan(pg_temp.kiriman('03',0,
+  '{"anggota":[{"id":"P49-crew","pola":"1111111"},{"id":"P49-cadangan","pola":"1100011"}]}'))$$,
+  'HRD dapat menyimpan jadwal dengan peringatan 7 hari');
+select is(hrd_jadwal_pengelola('03')#>>'{anggota,1,id}','P49-cadangan','Roster awal tersimpan sesuai urutan');
+select lives_ok($$select hrd_jadwal_simpan(pg_temp.kiriman('03',0,'{"anggota":[{"id":"P49-crew","pola":"0000000"}]}'))$$,
+  'HRD dapat menerbitkan revisi untuk tanggal yang sama');
+select is(hrd_jadwal_pengelola('03')#>>'{anggota,0,pola}','0000000','Revisi terbaru pada tanggal yang sama aktif');
+select is(hrd_jadwal_riwayat('03')#>>'{1,diganti}','true','Revisi lama tetap ada dan ditandai');
+select is(hrd_jadwal_riwayat('03',(hrd_jadwal_riwayat('03')#>>'{1,id}')::bigint)#>>'{anggota,0,pola}',
+  '1111111','Snapshot lama tidak berubah');
+select is(hrd_jadwal_riwayat('03')#>>'{0,perubahan,0,sesudah,pola}','0000000','Riwayat mencatat pola yang berubah');
+select ok(hrd_jadwal_riwayat('03')->0->'perubahan' @> '[{"id":"P49-cadangan","sesudah":null}]',
+  'Riwayat mencatat anggota yang dikeluarkan sesuai ID');
+select is(hrd_jadwal_riwayat('04',(hrd_jadwal_riwayat('03')#>>'{1,id}')::bigint),null::jsonb,
+  'Snapshot harus diminta lewat Outlet versinya');
+select throws_ok($$select hrd_jadwal_simpan(pg_temp.kiriman('03',0,'{"revisi":null}'))$$,
+  'P0001','Jadwal sudah diubah. Muat ulang sebelum menyimpan.','Draf usang tidak menimpa jadwal');
+select lives_ok($$select hrd_jadwal_simpan(pg_temp.kiriman('03',2))$$,'Versi mendatang dapat disimpan');
+select is(hrd_jadwal_pengelola('03')#>>'{anggota,0,pola}','0000000','Versi mendatang belum aktif');
+
+select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);
+select lives_ok($$select hrd_jadwal_simpan(pg_temp.kiriman('04'))$$,'Owner menyimpan penugasan ke Outlet lain');
+select ok(hrd_jadwal_lintas('03',(statement_timestamp() at time zone 'Asia/Jakarta')::date)
+  @> '[{"id":"P49-crew","outlet_id":"04"}]','Pembaca peringatan mencakup jadwal lintas Outlet');
+select lives_ok($$select hrd_jadwal_simpan(pg_temp.kiriman('05',14))$$,'Owner menjadwalkan Outlet ketiga dua minggu lagi');
+select ok(hrd_jadwal_lintas('03',(statement_timestamp() at time zone 'Asia/Jakarta')::date)
+  @> '[{"id":"P49-crew","outlet_id":"05"}]','Peringatan lintas Outlet juga melihat versi yang mulai setelah pekan pertama');
+
+select set_config('request.jwt.claim.sub',pg_temp.uid('manager')::text,true);
+select is(hrd_jadwal_pengelola('03')->>'outlet_id','03','Manager dapat membaca jadwal pengelola');
+select set_config('request.jwt.claim.sub',pg_temp.uid('inventory')::text,true);
+select throws_ok($$select hrd_jadwal_pengelola('03')$$,'42501','AKSES_DITOLAK','Inventory tidak mengakses jadwal pengelola');
+
+select set_config('request.jwt.claim.sub',pg_temp.uid('crew')::text,true);
+select is(hrd_jadwal_crew()->>'outlet_id','03','Crew tetap mendapat Outlet asal');
+select is(hrd_jadwal_crew()#>>'{anggota,0,pola}','0000000','Crew membaca versi aktif saja');
+select ok(not (hrd_jadwal_crew()->'anggota'->0 ? 'jenis_kelamin' or hrd_jadwal_crew() ? 'alasan'),
+  'Respons Crew hanya berisi data untuk menampilkan jadwal');
+select throws_ok($$select hrd_jadwal_crew('04')$$,'42501','AKSES_DITOLAK','Crew tidak dapat meminta Outlet lain');
+select throws_ok($$select hrd_jadwal_riwayat('03')$$,'42501','AKSES_DITOLAK','Crew tidak melihat riwayat');
+select throws_ok($$select hrd_jadwal_simpan('{}')$$,'42501','AKSES_DITOLAK','Crew tidak menyimpan jadwal');
+select throws_ok($$select * from hrd.jadwal_outlet_anggota$$,'42501',null,'Crew tidak membaca tabel privat langsung');
+
+reset role;
+select is(hrd.jadwal_efektif_karyawan('P49-crew','03',hrd.hari_pengaturan_jadwal()),'libur','Pembaca kejadian memakai Outlet dan tanggal');
+select is(hrd.jadwal_efektif_karyawan('P49-crew','04',hrd.hari_pengaturan_jadwal()),'masuk','Penugasan Outlet lain terpisah');
+select is(hrd.jadwal_efektif_karyawan('P49-crew','03',hrd.hari_pengaturan_jadwal()+2),'masuk','Versi mendatang berlaku tepat pada tanggal');
+select is(hrd.jadwal_efektif_karyawan('P49-crew','03',hrd.hari_pengaturan_jadwal()-1),null::text,'Belum ada jadwal menghasilkan null');
+select is((select outlet_id from hrd.karyawan where id='P49-crew'),'03','Data Karyawan tidak berubah');
+select is((select v.disimpan_oleh from hrd.jadwal_outlet_versi v where v.outlet_id='04' order by v.id desc limit 1),
+  pg_temp.uid('owner'),'Audit menyimpan akun pelaku');
+
+select * from finish();
+rollback;
