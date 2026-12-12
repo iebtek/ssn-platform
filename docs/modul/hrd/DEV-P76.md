@@ -17,3 +17,7 @@ Kolom di Tambah orang dan Info pada tabel Jadwal memakai format kode-nama sepert
 ## 4 · Bilah simpan
 
 Jadwal mengaktifkan pilihan sejajar bawah pada BilahAksi. Perataan dasar mengikuti isian Jumlah dan Satuan di formulir CK. Di HP tombol tetap di bawah isian sesuai pola BilahAksi.
+
+## 5 · Tanggal berlaku
+
+Hanya Jadwal mengisi `min` pada pemilih tanggal. Pilihan tanggal sebelum hari ini WIB dinonaktifkan sejak kalender dibuka. RPC simpan sudah menolak tanggal lampau dan tes SQL P49 membuktikannya.

@@ -53,6 +53,7 @@ export function PemilihKalender({
   semuaTanggal = false,
   satuTanggal = false,
   pilihTahun = false,
+  min,
   id,
   disabled,
 }: {
@@ -61,6 +62,7 @@ export function PemilihKalender({
   semuaTanggal?: boolean;
   satuTanggal?: boolean;
   pilihTahun?: boolean;
+  min?: string;
   id?: string;
   disabled?: boolean;
 }) {
@@ -127,7 +129,7 @@ export function PemilihKalender({
           </Button>
           <Suspense fallback={<p>Memuat kalender…</p>}>
             {(hp || satuTanggal ? [bulanAwal] : [bulanAwal, bulan(bulanAwal, 1)]).map((m) => (
-              <Kalender key={m} awal={m} rentang={draft} pilih={(hari) => {
+              <Kalender key={m} awal={m} rentang={draft} min={min} pilih={(hari) => {
                 if (satuTanggal) terapkan([hari, hari]);
                 else if (!draft[0] || draft[1]) aturDraft([hari, ""]);
                 else aturDraft(hari < draft[0] ? [hari, draft[0]] : [draft[0], hari]);

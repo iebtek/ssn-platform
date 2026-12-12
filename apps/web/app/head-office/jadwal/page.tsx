@@ -192,7 +192,7 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
     </Tabs>
     {edit && <BilahAksi label="Simpan jadwal" sejajarBawah ringkasan={<div className="grid min-w-0 gap-2 sm:grid-cols-2">
       <Field><FieldLabel htmlFor="jadwal-berlaku">Berlaku mulai</FieldLabel>
-        <PilihTanggal id="jadwal-berlaku" nilai={berlaku} ubah={pilihTanggal} disabled={sibuk} pilihTahun />
+        <PilihTanggal id="jadwal-berlaku" nilai={berlaku} ubah={pilihTanggal} disabled={sibuk} min={data.hari_ini} pilihTahun />
       </Field>
       <Field><FieldLabel htmlFor="jadwal-alasan">Alasan</FieldLabel>
         <Input id="jadwal-alasan" value={alasan} maxLength={480} onChange={(e) => aturAlasan(e.target.value)} disabled={sibuk} />

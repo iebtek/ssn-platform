@@ -75,6 +75,16 @@ test.describe("P76 Jadwal Head Office", () => {
     }
   });
 
+  test("butir 5 · kalender menonaktifkan tanggal sebelum hari ini WIB", async ({ page }) => {
+    await jadwal(page);
+    const berlaku = page.getByLabel("Berlaku mulai");
+    await berlaku.click();
+    await expect(page.getByRole("button", { name: "20 Desember 2026", exact: true })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "21 Desember 2026", exact: true })).toBeEnabled();
+    await page.getByRole("button", { name: "22 Desember 2026", exact: true }).click();
+    await expect(berlaku).toHaveText("22 Des 2026");
+  });
+
   test("butir 2 · Snapshot versi memakai pagination yang sama", async ({ page }) => {
     const versi = { id: 1, berlaku_mulai: hariIni, peran_penyimpan: "hrd", alasan: "Pola uji",
       disimpan_pada: hariIni + "T00:00:00Z", perubahan: [], diganti: false };
