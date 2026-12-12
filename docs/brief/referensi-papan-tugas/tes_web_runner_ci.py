@@ -41,6 +41,31 @@ class DataTest(unittest.TestCase):
                     panel.checkpoint(self.root, KINI),
                 )
 
+    def test_eta_agent_hanya_saat_aktif_dan_progres_baru(self):
+        mulai = (KINI - timedelta(minutes=30)).timestamp()
+        progress = dict(percent=60, updatedAt=(KINI - timedelta(minutes=2)).isoformat())
+        agent = dict(status="working", progress=progress)
+        hasil = panel.perkiraan_agent(agent, mulai, KINI, None)
+        self.assertEqual("agent", hasil["kind"])
+        self.assertEqual(KINI + timedelta(minutes=16, seconds=40), panel.waktu(hasil["at"]))
+        self.assertIsNone(panel.perkiraan_agent(dict(agent, status="asking"), mulai, KINI, None))
+        progress["updatedAt"] = (KINI - timedelta(minutes=16)).isoformat()
+        self.assertIsNone(panel.perkiraan_agent(agent, mulai, KINI, None))
+
+    def test_eta_ci_perlu_riwayat_dan_run_yang_sedang_berjalan(self):
+        selesai = KINI - timedelta(minutes=20)
+        sample = dict(workflowName="CI", attempt=1, conclusion="success", headBranch="codex/uji",
+                      startedAt=(selesai - timedelta(minutes=15)).isoformat(), updatedAt=selesai.isoformat())
+        aktif = dict(status="in_progress", attempt=1, startedAt=(KINI - timedelta(minutes=5)).isoformat())
+        at = panel.perkiraan_ci(aktif, [dict(sample) for _ in range(5)], KINI)
+        self.assertEqual(KINI + timedelta(minutes=10), panel.waktu(at))
+        self.assertIsNone(panel.perkiraan_ci(aktif, [sample]*4 + [dict(sample, headBranch="main")], KINI))
+        self.assertIsNone(panel.perkiraan_ci(dict(aktif, attempt=2), [sample]*5, KINI))
+        ci = dict(status="running", estimateAt=at)
+        agent = dict(status="waitingCI", stages={"ci": "running"}, progress=None)
+        self.assertEqual({"kind":"ci", "at":at}, panel.perkiraan_agent(agent, None, KINI, ci))
+        self.assertIsNone(panel.perkiraan_agent(dict(agent, stages={"ci":"pending"}), None, KINI, ci))
+
     def test_lajur_pertama_dan_statistik_contoh(self):
         data = panel.snapshot_contoh()
         self.assertEqual(20, data["slotCount"])
@@ -49,6 +74,17 @@ class DataTest(unittest.TestCase):
         self.assertEqual({"peak": 8, "occupied": 1, "minutes": 1091, "failed": 3}, data["stats"])
         self.assertEqual(["01", "02", "01"], [j["slot"] for j in data["jobs"][:3]])
         self.assertEqual("01", data["jobs"][-1]["slot"])
+
+    def test_simulasi_memakai_cadangan_sol(self):
+        contoh = panel.snapshot_contoh()["modelExamples"]
+        self.assertIn("GPT-6.2-Sol", contoh["backup"]["body"])
+        self.assertIn("GPT-6.2-Sol", contoh["pending"]["body"])
+        self.assertEqual("Kembali ke Claude Sonnet", contoh["recovered"]["title"])
+
+    def test_label_status_tes_yang_tidak_dijalankan(self):
+        self.assertEqual("cancelled", panel.hasil_ci("completed", "cancelled"))
+        self.assertEqual("skipped", panel.hasil_ci("completed", "skipped"))
+        self.assertEqual("queued", panel.hasil_ci("queued", None))
 
     def test_potong_jendela_dan_batasi_lajur(self):
         jobs = [{
@@ -61,6 +97,28 @@ class DataTest(unittest.TestCase):
         self.assertEqual(20, stats["occupied"])
         self.assertEqual(21 * 1440, stats["minutes"])
         self.assertEqual(1450, rows[0]["duration"])
+
+    def test_dokumen_dari_git_hanya_markdown_reguler_dengan_kode_tepat(self):
+        rev = "a" * 40
+        paths = [
+            "100644 blob x\tdocs/brief/P1-uji.md",
+            "120000 blob x\tdocs/brief/P2-symlink.md",
+            "100644 blob x\tdocs/brief/bug/BUG-1-uji.md",
+            "100644 blob x\tdocs/modul/uji/DEV-P1.md",
+            "100644 blob x\tdocs/modul/uji/QA-P10.md",
+            "100644 blob x\tdocs/modul/uji/QA-P1.md",
+            "100644 blob x\tdocs/modul/lain/QA-P1.md",
+            "100644 blob x\tdocs/brief/referensi-papan-tugas/P9-cadangan.md",
+            "100644 blob x\tdocs/brief/P46-P60-aturan-bersama.md",
+            "100644 blob x\tdocs/brief/P46-P60-pertanyaan-terbuka.md",
+        ]
+        index = panel.indeks_dokumen(rev, "\0".join(paths))
+        self.assertEqual({"brief", "dev"}, index["p1"].keys())
+        self.assertTrue(index["p1"]["brief"].endswith(rev + "/docs/brief/P1-uji.md"))
+        self.assertTrue(index["bug-1"]["brief"].endswith("/docs/brief/bug/BUG-1-uji.md"))
+        self.assertTrue(index["p46"]["brief"].endswith("/P46-P60-aturan-bersama.md"))
+        self.assertNotIn("p2", index)
+        self.assertNotIn("p9", index)
 
     def test_urutan_tugas_status_agen_basi_dan_banner(self):
         todo = [

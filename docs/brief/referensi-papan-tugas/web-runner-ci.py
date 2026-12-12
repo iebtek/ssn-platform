@@ -14,11 +14,13 @@ import os
 from pathlib import Path
 import re
 import signal
+from statistics import median
 import subprocess
 import sys
 import threading
 import time
 
+import status_model as model_orchestrator
 from pantau_agent import AGEN, EFFORT_LAMA, MODEL_AGEN, PILIHAN_EFFORT, hasil_bertanya
 
 ALAMAT = "127.0.0.1"
@@ -279,6 +281,27 @@ def tahap_kartu(kode, penugasan, agent, bukti, ci, ok, prod):
     return tahap, detail["pemberitahuan"]
 
 
+def perkiraan_agent(agent, mulai, kini, ci):
+    if agent["status"] == "waitingCI" and ci and agent["stages"].get("ci") == "running" and ci["status"] == "running":
+        selesai = waktu(ci.get("estimateAt"))
+        if selesai and selesai > kini:
+            return {"kind": "ci", "at": waktu_json(selesai)}
+    progress = agent["progress"]
+    if agent["status"] != "working" or not progress or type(mulai) not in (int, float):
+        return None
+    dicatat = waktu(progress.get("updatedAt"))
+    if not dicatat or not timedelta(0) <= kini - dicatat <= timedelta(minutes=15):
+        return None
+    detik = dicatat.timestamp() - mulai
+    persen = progress.get("percent")
+    if detik < 600 or type(persen) is not int or not 20 <= persen <= 90:
+        return None
+    selesai = dicatat + timedelta(seconds=detik * (100 - persen) / persen)
+    if selesai > kini:
+        return {"kind": "agent", "at": waktu_json(selesai)}
+    return None
+
+
 def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
     papan = json_lokal(alat / "papan.json", None)
     agen = json_lokal(alat / "agents.json", None)
@@ -361,6 +384,7 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
                     "updatedAt": waktu_json(update),
                 }
                 agent["stale"] = status != "working" and kini - update > timedelta(minutes=30)
+            agent["estimate"] = perkiraan_agent(agent, a.get("mulai"), kini, ci)
         agents.append(agent)
 
     # Kartu yang sudah digabung dapat menunggu Owner walau penugasannya sudah dilepas.
@@ -490,16 +514,41 @@ def hasil_ci(status, kesimpulan):
         return "queued"
     if kesimpulan == "success":
         return "pass"
+    if kesimpulan in ("cancelled", "skipped"):
+        return kesimpulan
     return "fail" if kesimpulan in ("failure", "timed_out", "action_required", "startup_failure") else "neutral"
 
 
-def info_run(run, kini):
+def perkiraan_ci(run, runs, kini):
+    mulai = waktu(run.get("startedAt"))
+    if run.get("status") != "in_progress" or run.get("attempt") != 1 or not mulai or mulai > kini:
+        return None
+    durasi = []
+    for lama in runs:
+        cabang = lama.get("headBranch") or ""
+        if (lama.get("workflowName") != "CI" or not cabang.startswith("codex/") or
+                lama.get("conclusion") != "success" or lama.get("attempt") != 1):
+            continue
+        awal, akhir = waktu(lama.get("startedAt")), waktu(lama.get("updatedAt"))
+        if awal and akhir and kini - JENDELA <= akhir < mulai and awal < akhir:
+            durasi.append(akhir - awal)
+        if len(durasi) == 15:
+            break
+    if len(durasi) >= 5:
+        selesai = mulai + median(durasi)
+        if selesai > kini:
+            return waktu_json(selesai)
+    return None
+
+
+def info_run(run, kini, sejarah=()):
     mulai = waktu(run.get("startedAt"))
     status = hasil_ci(run.get("status"), run.get("conclusion"))
     akhir = waktu(run.get("updatedAt")) if status not in ("running", "queued") else kini
     return {"status": status, "run": run["databaseId"],
             "duration": menit(akhir - mulai) if mulai and akhir and status != "queued" else None,
-            "headSha": run.get("headSha"), "simbol": terminal.simbol_run(run)}
+            "headSha": run.get("headSha"), "simbol": terminal.simbol_run(run),
+            "estimateAt": perkiraan_ci(run, sejarah, kini)}
 
 
 def menit(selisih):
@@ -528,10 +577,13 @@ class SumberGitHub:
                 runs[r["databaseId"]] = r
         selesai, jobs, ci = {}, [], {}
         hilang = []
-        for rid, r in sorted(runs.items(), key=lambda item: item[1].get("createdAt") or "", reverse=True):
+        urut = sorted(runs.items(), key=lambda item: item[1].get("createdAt") or "", reverse=True)
+        sejarah = [r for _, r in urut]
+        for rid, r in urut:
             cabang = cabang_aman(r.get("headBranch"))
             if r.get("workflowName") == "CI":
-                ci.setdefault(cabang, info_run(r, kini))
+                if cabang not in ci:
+                    ci[cabang] = info_run(r, kini, sejarah)
             if r.get("status") == "completed" and (waktu(r.get("updatedAt")) or cutoff) < cutoff:
                 continue
             kunci = rid, r.get("attempt"), r.get("updatedAt")
@@ -564,7 +616,7 @@ class SumberGitHub:
             cadangan = github(*perintah, "--limit", "1", "--branch", nama, "--workflow", "CI")
             for run in entri(cadangan):
                 if type(run.get("databaseId")) is int:
-                    ci[nama] = info_run(run, kini)
+                    ci[nama] = info_run(run, kini, sejarah)
         self.selesai = selesai
         return jobs, ci, [r for r in sorted(runs.values(), key=lambda r: r.get("createdAt") or "", reverse=True)
                           if r.get("headBranch") == "main"]
@@ -660,6 +712,70 @@ def lajur(jobs, kini, tugas, agents):
     return hasil, ringkasan
 
 
+DOKUMEN_GITHUB = "https://github.com/iebtek/ssn-platform/blob/"
+BRIEF_BERSAMA = {
+    "P35": "docs/brief/P35-P38-aturan-bersama.md",
+    "P37": "docs/brief/P35-P38-aturan-bersama.md",
+    "P38": "docs/brief/P35-P38-aturan-bersama.md",
+    "P46": "docs/brief/P46-P60-aturan-bersama.md",
+}
+
+
+def indeks_dokumen(revisi, pohon):
+    hasil = {}
+    for entri_git in pohon.split("\0"):
+        metadata, _, path = entri_git.partition("\t")
+        if not metadata.startswith(("100644 blob ", "100755 blob ")):
+            continue
+        laporan = re.fullmatch(r"docs/modul/[a-z0-9-]+/(DEV|QA)-((?:P[0-9][a-z0-9]*(?:-\d+)?|BUG-\d+))\.md", path, re.I)
+        if laporan:
+            jenis, kode = laporan.groups()
+            hasil.setdefault(kode.upper(), {}).setdefault(jenis.lower(), []).append(path)
+            continue
+        if not re.fullmatch(r"docs/brief/(?:P[0-9][A-Za-z0-9-]+|bug/BUG-[0-9][A-Za-z0-9-]*)\.md", path):
+            continue
+        kode = kode_tugas(path, {})
+        if kode and kode not in BRIEF_BERSAMA:
+            hasil.setdefault(kode, {}).setdefault("brief", []).append(path)
+        for kode, brief in BRIEF_BERSAMA.items():
+            if path == brief:
+                hasil.setdefault(kode, {})["brief"] = [path]
+    return {kode.lower(): {jenis: DOKUMEN_GITHUB + revisi + "/" + path[0]
+                           for jenis, path in doks.items() if len(path) == 1}
+            for kode, doks in hasil.items()}
+
+
+def dokumen_terverifikasi(repo):
+    def git(*args):
+        return subprocess.run(["git", "-C", str(repo), *args], capture_output=True,
+                              check=True, text=True, timeout=3, stdin=subprocess.DEVNULL).stdout
+    try:
+        revisi = git("rev-parse", "--verify", "refs/remotes/origin/main^{commit}").strip()
+        if re.fullmatch(r"[0-9a-f]{40}", revisi):
+            pohon = git("ls-tree", "-rz", revisi, "--", "docs/brief", "docs/modul")
+            return indeks_dokumen(revisi, pohon)
+    except (OSError, subprocess.SubprocessError, UnicodeError):
+        pass
+    return {}
+
+
+def ringkasan_model(status):
+    judul, isi = model_orchestrator.pesan(status)
+    return {"state": status["state"], "title": judul, "body": isi}
+
+
+def simulasi_model(kini):
+    fallback = (kini - timedelta(minutes=12)).isoformat()
+    pulih = (kini + timedelta(minutes=32)).isoformat()
+    kembali = (kini - timedelta(minutes=2)).isoformat()
+    return {state: ringkasan_model({"state": state, **waktu_model})
+            for state, waktu_model in (
+                ("backup", {"confirmedAt": fallback, "quotaResetAt": pulih, "fallbackModel": "sol"}),
+                ("pending", {"confirmedAt": fallback, "fallbackModel": "sol"}),
+                ("recovered", {"confirmedAt": kembali}),
+            )}
+
+
 class Sumber:
     def __init__(self, repo, alat, progres):
         self.repo = repo
@@ -671,6 +787,8 @@ class Sumber:
         self.jobs, self.ci, self.utama = [], {}, []
         self.pembaruan = None
         self.galat = None
+        self.model = ringkasan_model({"state": "unknown"})
+        self.documents = {}
 
     def snapshot(self):
         with self.lock:
@@ -684,10 +802,16 @@ class Sumber:
                     self.pembaruan, self.galat = kini, None
                 except GitHubGagal as exc:
                     self.galat = PESAN_GH[exc.args[0]]
+                self.model = ringkasan_model(model_orchestrator.status_model(self.alat))
+                self.documents = dokumen_terverifikasi(self.repo)
                 self.kedaluwarsa = time.monotonic() + 45
             tugas, agents, hilang, judul_tugas = lokal(
                 self.repo, self.alat, self.progres, kini, self.ci, self.utama, browser=self.gh.bukti_browser,
             )
+            if self.galat:
+                for agent in agents:
+                    if (agent.get("estimate") or {}).get("kind") == "ci":
+                        agent["estimate"] = None
             akhir_ci = self.pembaruan if self.galat and self.pembaruan else kini
             jobs, stats = lajur(self.jobs, akhir_ci, judul_tugas, agents)
             pesan = [self.galat] if self.galat else []
@@ -697,7 +821,9 @@ class Sumber:
                     "checkpoint": checkpoint(self.progres, kini),
                     "example": False, "error": " ".join(pesan), "slotCount": SLOT,
                     "tasks": tugas, "queue": antrean(tugas), "agents": agents, "jobs": jobs, "stats": stats,
-                    "attention": perhatikan(tugas, agents)}
+                    "attention": perhatikan(tugas, agents), "model": self.model,
+                    "documents": {t["code"].lower(): self.documents[t["code"].lower()]
+                                  for t in tugas if t["code"].lower() in self.documents}}
 
 
 
@@ -710,7 +836,8 @@ def snapshot_contoh():
     jobs, stats = lajur(mentah, kini, {t["code"].lower(): t["title"] for t in tasks}, agents)
     return {"asOf": data["asOf"], "updatedAt": None, "checkpoint": data["checkpoint"],
             "example": True, "error": "", "slotCount": SLOT,
-            "tasks": tasks, "queue": antrean(tasks), "agents": agents, "jobs": jobs, "stats": stats, "attention": perhatikan(tasks, agents)}
+            "tasks": tasks, "queue": antrean(tasks), "agents": agents, "jobs": jobs, "stats": stats, "attention": perhatikan(tasks, agents),
+            "modelExamples": simulasi_model(kini), "documents": dokumen_terverifikasi(lokasi_bawaan()[0])}
 
 
 def lokasi_bawaan():

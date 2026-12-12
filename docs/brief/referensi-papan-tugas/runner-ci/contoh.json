@@ -3,16 +3,16 @@
     {
       "code": "P47",
       "title": "Riwayat absen + Banding",
-      "status": "pm",
-      "wait": "Orchestrator · Tinjau dan gabungkan",
+      "status": "active",
+      "wait": "Agent",
       "modul": "HRD",
       "epic": "HRD M4–M6"
     },
     {
       "code": "P50",
       "title": "Pengaturan jadwal",
-      "status": "pm",
-      "wait": "Orchestrator · Tinjau dan gabungkan",
+      "status": "active",
+      "wait": "Tes CI",
       "modul": "HRD",
       "epic": "HRD M4–M6"
     },
@@ -487,20 +487,21 @@
       "task": "P47",
       "model": "GPT 6.2 Sol · High",
       "branch": "codex/p47",
-      "status": "done",
+      "status": "working",
       "stages": {
-        "agent": "pass",
-        "push": "pass",
-        "ci": "pass"
+        "agent": "running"
       },
       "modul": "HRD",
       "epic": "HRD M4–M6",
-      "notice": "review",
       "progress": {
-        "percent": 100,
-        "step": "5/5",
-        "now": "",
-        "updatedAt": "2026-12-12T06:36:00+00:00"
+        "percent": 60,
+        "step": "3/5",
+        "now": "Memeriksa riwayat absen dan keputusan banding.",
+        "updatedAt": "2026-12-12T06:59:00+00:00"
+      },
+      "estimate": {
+        "kind": "agent",
+        "at": "2026-12-12T07:20:00+00:00"
       },
       "ci": {
         "status": "pass",
@@ -513,25 +514,28 @@
       "task": "P50",
       "model": "GPT 6.2 Sol · High",
       "branch": "codex/p50",
-      "status": "done",
+      "status": "waitingCI",
       "stages": {
         "agent": "pass",
         "push": "pass",
-        "ci": "pass"
+        "ci": "running"
       },
       "modul": "HRD",
       "epic": "HRD M4–M6",
-      "notice": "review",
       "progress": {
         "percent": 100,
         "step": "6/6",
         "now": "",
-        "updatedAt": "2026-12-12T06:41:00+00:00"
+        "updatedAt": "2026-12-12T06:57:00+00:00"
       },
       "ci": {
-        "status": "pass",
-        "duration": 40,
+        "status": "running",
+        "duration": 11,
         "run": null
+      },
+      "estimate": {
+        "kind": "ci",
+        "at": "2026-12-12T07:08:00+00:00"
       }
     },
     {
