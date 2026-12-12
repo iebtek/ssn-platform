@@ -46,6 +46,7 @@ export type DataBerkah = {
   aktif: string;
   hari: string;
   bulan_tersedia: string[];
+  outlet_diatur: boolean;
   pengaturan: PengaturanBerkah | null;
   outlet: OutletBerkah[];
   voucher: Voucher[];

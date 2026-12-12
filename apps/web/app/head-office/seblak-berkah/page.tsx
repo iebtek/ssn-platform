@@ -64,7 +64,7 @@ function DaftarBerkah({ data, bulan, pilihBulan, menyegarkan, bukaPengaturan, bo
       </div>
     </div>
     {pesan && <PesanInduk>{pesan}</PesanInduk>}
-    {!data.pengaturan && <PesanInduk>Pengaturan voucher untuk bulan ini belum disiapkan.</PesanInduk>}
+    {!data.outlet_diatur && <PesanInduk menunggu>Outlet untuk Seblak Berkah bulan ini belum diatur.</PesanInduk>}
     <TabelCK judul="Seblak Berkah" kolom={["Nama", "Status", "Outlet", "Alpa", "E-wallet"]}
       kolomAngka={["Alpa"]} aksi={bolehKoreksi || bolehReview} page={halaman} setPage={setHalaman} menyegarkan={menyegarkan}
       rows={baris.map((h) => ({

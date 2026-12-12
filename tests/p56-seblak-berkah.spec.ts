@@ -20,7 +20,7 @@ function contoh() {
     dibayar_pada: null, tujuan_lengkap: true, review: null,
   };
   const aktif: DataBerkah = {
-    aktif: bulan, hari: "2026-12-11", bulan_tersedia: [bulan, lewat], pengaturan, outlet,
+    aktif: bulan, hari: "2026-12-11", bulan_tersedia: [bulan, lewat], pengaturan, outlet, outlet_diatur: true,
     voucher: [
       { voucher: 1, tanggal: "2026-12-11", mulai: "2026-11-27", nominal: 20_000 },
       { voucher: 2, tanggal: "2026-12-25", mulai: "2026-12-11", nominal: 20_000 },
@@ -58,7 +58,7 @@ async function pasangData(page: Page) {
   await page.route("**/rest/v1/rpc/hrd_berkah_baca", (route) => {
     const minta = route.request().postDataJSON().p_bulan;
     if (minta === lewat) return route.fulfill({ json: riwayat });
-    if (minta === depan) return route.fulfill({ json: salinan ?? { ...aktif, pengaturan: null, voucher: [], hasil: [] } });
+    if (minta === depan) return route.fulfill({ json: salinan ?? { ...aktif, pengaturan: null, voucher: [], hasil: [], outlet_diatur: false } });
     return route.fulfill({ json: aktif });
   });
   await page.route("**/rest/v1/rpc/hrd_berkah_siapkan", (route) => {
@@ -185,6 +185,34 @@ test.describe("HRD", () => {
     await pilihBulan(page, "Januari 2027");
     await expect(nominal).toHaveValue("Rp25.000");
     await expect(page.getByText("Jumat ke-2", { exact: true })).toBeVisible();
+  });
+
+  test("bulan pertama menunggu pengaturan Outlet meski dua tanggal voucher lewat", async ({ page }, info) => {
+    const { aktif } = contoh();
+    const kosong: DataBerkah = {
+      ...aktif, hari: "2026-12-30", outlet_diatur: false, hasil: [],
+      outlet: aktif.outlet.map((o) => ({ ...o, dapat: false, bonus: false, aplikasi: null })),
+    };
+    await page.route("**/rest/v1/rpc/hrd_berkah_baca", (r) => r.fulfill({ json: kosong }));
+    const simpan: { p_outlet: OutletBerkah[] }[] = [];
+    await page.route("**/rest/v1/rpc/hrd_berkah_simpan_kuota", (r) => {
+      simpan.push(r.request().postDataJSON());
+      kosong.outlet_diatur = true;
+      return r.fulfill({ status: 204 });
+    });
+    await page.goto(alamat);
+    await expect(page.getByText("Outlet untuk Seblak Berkah bulan ini belum diatur.")).toBeVisible();
+    await expect(page.getByRole("table").getByText("Karyawan Uji A", { exact: true })).toHaveCount(0);
+    await bukti(page, info, "berkah-belum-diatur");
+    await page.getByRole("button", { name: "Pengaturan", exact: true }).click();
+    await expect(page.getByText("Simpan pengaturan Outlet untuk mulai menghitung kelayakan voucher.")).toBeVisible();
+    await expect(page.getByRole("switch", { name: "Dapat Seblak Berkah 01-Outlet Uji" })).toBeEnabled();
+    await bukti(page, info, "berkah-pengaturan-pertama");
+    await page.getByRole("button", { name: "Simpan", exact: true }).click();
+    await expect(page.getByText("Pengaturan Seblak Berkah tersimpan.", { exact: true })).toHaveCount(1);
+    expect(simpan[0].p_outlet.map((o) => o.dapat)).toEqual([false, false]);
+    await page.getByRole("link", { name: "Kembali ke Seblak Berkah", exact: true }).click();
+    await expect(page.getByText("Outlet untuk Seblak Berkah bulan ini belum diatur.")).toHaveCount(0);
   });
 
   test("riwayat memajang audit dan mengunci saklar Outlet", async ({ page }, info) => {

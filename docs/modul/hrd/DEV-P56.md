@@ -10,7 +10,7 @@
 
 - `packages/domain/src/hrd/seblak-berkah.ts` memuat rumus tanggal, jendela, masa kerja, review, dan kelayakan. Migrasi `20261215005600` menerapkan aturan pada server. Keduanya mempunyai tes.
 - Alpa memakai jadwal terbit P49 sesuai Outlet dan tanggal, kejadian P46, serta pengecualian izin M2 dan banding efektif P47. Keluar dinilai pada tanggal voucher. Kejadian di tanggal keluar masih termasuk saat membaca jadwal. CK memakai jadwal terbit. Pengganti Outlet menghitung karyawan yang hadir di luar jadwal dan shift freelance P51 yang sudah disetujui.
-- Server mengunci nominal, tanggal dan hasil saat voucher jatuh tempo. Jadwal basis data mencoba setiap jam mulai pukul 00.00 WIB. Perubahan pengaturan menggunakan nomor revisi untuk mencegah tab lain menimpa edit. Koreksi HRD membukukan alasan, tanggal, pelaku dan waktu. Hasil belum dibayar dihitung dari kejadian tersimpan dan syarat kelayakan yang sudah dinilai. Riwayat dan absen sumber hanya baca melalui Seblak Berkah.
+- Migrasi `20261217005603` memastikan server mengunci nominal, tanggal, dan hasil voucher yang jatuh tempo setelah pengaturan Outlet tersedia. Jadwal basis data berjalan setiap jam untuk menyiapkan bulan berjalan dari bulan sebelumnya yang sudah diatur, lalu mengunci voucher yang jatuh tempo. Bulan pertama menunggu penyimpanan Outlet. Pengelola bisa menyimpan semua saklar mati sebagai pilihan yang sah. Simpan pertama pada bulan berjalan juga memproses voucher yang tanggalnya sudah lewat. Hasil yang sudah terkunci tetap tersimpan. Perubahan pengaturan menggunakan nomor revisi untuk mencegah tab lain menimpa edit. Koreksi HRD membukukan alasan, tanggal, pelaku dan waktu. Hasil belum dibayar dihitung dari kejadian tersimpan dan syarat kelayakan yang sudah dinilai. Riwayat dan absen sumber hanya baca melalui Seblak Berkah.
 - P55 membaca `hrd.berkah_bonus_checkpoint(outlet, bulan)`. P57 membaca `hrd.berkah_siap_bayar` di server. ID hasil tetap sama untuk voucher tersebut. P57 perlu mengunci baris `hrd.berkah_hasil`, memeriksa ulang syarat bayar, lalu mencatat `dibayar_pada` dalam transaksi pembayaran. Tujuan dipilih dari kolom e-wallet terkait di data privat. Layar hanya menerima nama e-wallet dan kelengkapan tujuan. Pelaksanaan transfer dan Wallet ada di P57.
 
 ## Keputusan Owner 12 Des
@@ -24,6 +24,11 @@
 - Kuota maksimal dua voucher per bulan dengan jadwal tetap Jumat ke-2 dan Jumat ke-4. Isian pengaturan hanya memilih jumlah voucher.
 - Jika jumlahnya satu, voucher jatuh pada Jumat ke-2 sesuai anggapan PM.
 - Migrasi `20261215005602` membawa jumlah voucher dari konfigurasi sebelumnya. Tanggal yang sudah dikunci tetap tersimpan. Server menolak kuota selain satu atau dua serta permintaan dari versi lama yang memilih Jumat lain.
+
+## Perlu keputusan Owner
+
+1. Boleh sampai kapan pengelola mencatat review voucher kedua setelah berganti bulan. Saat ini pencatatan hanya tersedia untuk voucher yang sudah dibayar di bulan berjalan.
+2. Cara memperlakukan karyawan yang hadir tetapi absennya Perlu dicek. SQL menahan kandidat yang terpengaruh. Fungsi domain saat ini menganggap hadir sebagai pengecualian alpa sebelum memeriksa penanda Perlu dicek.
 
 ## Acuan layar
 

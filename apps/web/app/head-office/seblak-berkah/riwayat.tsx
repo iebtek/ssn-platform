@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { formatRupiah } from "@ssn/domain";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
+import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import { judulHalaman, Status, TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
@@ -76,11 +77,12 @@ export function RiwayatBerkah({ data, bulan, pilihBulan, menyegarkan }: {
         <PilihanBulan data={data} bulan={bulan} pilih={pilihBulan} disabled={menyegarkan} />
       </div>
     </div>
+    {!data.outlet_diatur && <PesanInduk menunggu>Outlet untuk Seblak Berkah pada bulan ini belum diatur.</PesanInduk>}
     <Tabs value={tab} activationMode="manual" onValueChange={(nilai) => { setTab(nilai); setHalaman(1); }}
       className="min-h-0 min-w-0 flex-1">
       <TabelCK judul={penerima ? "Riwayat penerima" : "Status Outlet"} page={halaman} setPage={setHalaman}
         kolom={penerima ? ["Nama", ...voucher, "Outlet", "Audit alpa"] : kolomOutlet}
-        rows={penerima ? barisPenerima : data.pengaturan
+        rows={penerima ? barisPenerima : data.outlet_diatur
           ? data.outlet.filter((o) => termasukOutlet(o.id)).map((o) => ({ id: o.id, sel: selOutlet(o, true) })) : []}
         menyegarkan={menyegarkan}
         cari={penerima && <Input type="search" aria-label="Cari nama" placeholder="Cari nama" value={kata}

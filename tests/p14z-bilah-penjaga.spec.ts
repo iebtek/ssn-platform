@@ -188,7 +188,7 @@ async function buka(page: Page, path: string) {
   if (path === "/head-office/seblak-berkah/") {
     const bulan = "2026-12-01";
     const data: DataBerkah = {
-      aktif: bulan, hari: "2026-12-05", bulan_tersedia: [bulan],
+      aktif: bulan, hari: "2026-12-05", bulan_tersedia: [bulan], outlet_diatur: true,
       pengaturan: { bulan, nominal: 20_000, jumlah_voucher: 1, salin_dari: null, revisi: 0 },
       outlet: [], hasil: [], audit: [],
       voucher: [{ voucher: 1, tanggal: "2026-12-11", mulai: "2026-11-27", nominal: 20_000 }],

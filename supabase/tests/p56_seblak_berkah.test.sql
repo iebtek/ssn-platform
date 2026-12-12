@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=extensions,public,pg_catalog;
-select plan(63);
+select plan(79);
 
 create or replace function hrd.berkah_hari() returns date
 language sql stable set search_path='' as $$ select current_setting('p56.hari')::date $$;
@@ -197,6 +197,56 @@ select public.hrd_berkah_siapkan('2027-03-01');
 reset role;
 select is((select mulai from hrd.berkah_jendela('2027-03-01') where voucher=1),date '2027-02-12',
   'Batas awal alpa berikutnya memakai voucher tunggal bulan lalu');
+reset role;
+
+-- Bulan pertama dapat disiapkan saat kedua voucher sudah lewat.
+set local p56.hari='2094-01-31';
+set local role authenticated;
+select lives_ok($$select public.hrd_berkah_siapkan('2094-01-01')$$,'Bulan pertama dapat dibuka sesudah kedua tanggal voucher');
+select is(public.hrd_berkah_baca('2094-01-01')#>>'{outlet_diatur}','false','Bulan kosong ditandai belum diatur');
+select is(public.hrd_berkah_baca('2094-01-01')->'hasil','[]'::jsonb,'Bulan kosong tidak menampilkan kelayakan');
+set local p56.hari='2094-01-07';
+select is(public.hrd_berkah_baca('2094-01-01')->'hasil','[]'::jsonb,
+  'Bulan belum diatur juga tidak memberi pratinjau Tidak layak sebelum tanggal voucher');
+set local p56.hari='2094-01-31';
+select throws_ok($$select public.hrd_berkah_simpan_kuota('2094-01-01',0,20000,2,'[]')$$,
+  'P0001','Isi pengaturan Outlet terlebih dahulu.','Penyimpanan pertama membutuhkan isian Outlet');
+reset role;
+
+do $$begin perform hrd.berkah_jalankan_bulanan(); end$$;
+select is((select count(*) from hrd.berkah_voucher where bulan='2094-01-01'),0::bigint,
+  'Job otomatis juga menunggu Outlet pada bulan pertama');
+
+set local role authenticated;
+select lives_ok($$select public.hrd_berkah_simpan_kuota('2094-01-01',0,22000,2,
+  '[{"id":"P56","dapat":true,"bonus":false,"aplikasi":"GoFood"}]')$$,'Pengaturan pertama dapat disimpan setelah kedua tanggal');
+select is(public.hrd_berkah_baca('2094-01-01')#>>'{outlet_diatur}','true','Bulan pertama ditandai sudah diatur setelah penyimpanan');
+reset role;
+select is((select count(*) from hrd.berkah_voucher where bulan='2094-01-01' and nominal=22000),2::bigint,
+  'Voucher yang lewat baru dikunci setelah simpan dengan nominal yang dipilih');
+select is((select status from hrd.berkah_hasil where bulan='2094-01-01' and voucher=1 and karyawan_id='P56-B'),
+  'layak','Outlet yang diaktifkan tidak terkunci Tidak layak saat penyimpanan pertama');
+
+set local p56.hari='2094-02-28';
+do $$begin perform hrd.berkah_jalankan_bulanan(); end$$;
+select is((select salin_dari from hrd.berkah_bulan where bulan='2094-02-01'),date '2094-01-01',
+  'Job menyiapkan bulan berjalan yang belum pernah dibuka');
+select is((select count(*) from hrd.berkah_voucher where bulan='2094-02-01' and nominal=22000),2::bigint,
+  'Job mengunci voucher bulan yang belum dibuka dengan pengaturan salinan');
+do $$begin perform hrd.berkah_jalankan_bulanan(); end$$;
+select is((select count(*) from hrd.berkah_voucher where bulan='2094-02-01'),2::bigint,
+  'Pengulangan job tidak menambah voucher duplikat');
+
+set local p56.hari='2095-02-28';
+insert into hrd.berkah_bulan(bulan) values('2095-01-01');
+do $$begin perform hrd.berkah_jalankan_bulanan(); end$$;
+select ok(exists(select from hrd.berkah_bulan where bulan='2095-02-01' and salin_dari is null)
+  and not exists(select from hrd.berkah_voucher where bulan='2095-02-01'),
+  'Bulan sebelumnya yang kosong tidak dianggap salinan pengaturan');
+set local role authenticated;
+select lives_ok($$select public.hrd_berkah_simpan_kuota('2095-02-01',0,20000,1,
+  '[{"id":"P56","dapat":false,"bonus":false}]')$$,'Pengaturan Outlet boleh disimpan dengan semua saklar mati');
+select is(public.hrd_berkah_baca('2095-02-01')#>>'{outlet_diatur}','true','Outlet yang sengaja dimatikan tetap tercatat sebagai sudah diatur');
 reset role;
 select * from finish();
 rollback;
