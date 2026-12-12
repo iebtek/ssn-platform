@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Kunci agent, pemantauan giliran, dan penerusan hasil CI untuk PM."""
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 import fcntl
 import json
 import os
@@ -478,17 +478,95 @@ def lanjut_tugas(args):
         raise
 
 
+@contextmanager
+def buka_direktori(nama, induk=None):
+    fd = os.open(nama, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=induk)
+    try:
+        yield fd
+    finally:
+        os.close(fd)
+
+
+def ukuran_cache(fd_cache):
+    total = 0
+    for _, _, berkas, fd in os.fwalk(".", follow_symlinks=False, dir_fd=fd_cache):
+        for nama in berkas:
+            info = os.stat(nama, dir_fd=fd, follow_symlinks=False)
+            if info.st_nlink == 1:
+                total += info.st_blocks * 512
+    return total
+
+
+def hapus_cache(a):
+    repo = REPO.resolve()
+    akar = repo / ".worktrees"
+    lokasi = repo / lokasi_worktree(a)
+    nyata = lokasi.resolve()
+    if nyata == akar or not nyata.is_relative_to(akar) or lokasi != nyata:
+        raise RuntimeError("Worktree agent harus di bawah .worktrees tanpa symlink.")
+    with ExitStack() as stack:
+        fd = stack.enter_context(buka_direktori(repo))
+        for bagian in lokasi.relative_to(repo).parts:
+            fd = stack.enter_context(buka_direktori(bagian, fd))
+
+        total = 0
+        galat = []
+        for jalur in ((".turbo",), ("apps", "web", ".next")):
+            try:
+                with ExitStack() as tujuan:
+                    induk = fd
+                    try:
+                        for bagian in jalur[:-1]:
+                            induk = tujuan.enter_context(buka_direktori(bagian, induk))
+                        cache = tujuan.enter_context(buka_direktori(jalur[-1], induk))
+                    except FileNotFoundError:
+                        continue
+                    ukuran = ukuran_cache(cache)
+                    shutil.rmtree(jalur[-1], dir_fd=induk)
+                    total += ukuran
+            except OSError as e:
+                galat.append(f"{'/'.join(jalur)} ({e.strerror or type(e).__name__})")
+        return total, galat
+
+
+def lapor_cache(a):
+    try:
+        total, galat = hapus_cache(a)
+    except (OSError, RuntimeError, ValueError) as e:
+        total = 0
+        sebab = (e.strerror or type(e).__name__) if isinstance(e, OSError) else str(e)
+        galat = [sebab]
+    print(f"{a['agent']} membebaskan sekitar {total} byte cache.")
+    if galat:
+        print(f"Peringatan {a['agent']}: cache tidak bersih seluruhnya ({', '.join(galat)}).", file=sys.stderr)
+    return 1 if galat else 0
+
+
+def pastikan_tidak_berjalan(a):
+    if a.get("sesi") and berjalan(a, proses()):
+        raise RuntimeError(f"{a['agent']} masih berjalan.")
+
+
+def bersih_cache(args):
+    with kunci(ALAT / ".agents.lock"):
+        a = cari(daftar(), args.agent)
+        if a.get("judul") != "Siaga":
+            raise RuntimeError(f"{args.agent} harus Siaga sebelum cache dibersihkan.")
+        pastikan_tidak_berjalan(a)
+        return lapor_cache(a)
+
+
 def lepas(args):
     with kunci(ALAT / ".agents.lock"):
         data = daftar()
         a = cari(data, args.agent)
-        if a.get("sesi") and berjalan(a, proses()):
-            raise RuntimeError(f"{args.agent} masih berjalan.")
+        pastikan_tidak_berjalan(a)
         a.update(judul="Siaga", brief="", cabang="", sesi_cabang=sesi_per_cabang(a))
         for kolom in ("chat", "awal", "mulai", "effort"):
             a.pop(kolom, None)
         simpan_json(DAFTAR, data)
-    print(f"{args.agent} Siaga.")
+        print(f"{args.agent} Siaga.")
+        lapor_cache(a)
 
 
 def laporan_baru(a):
@@ -996,6 +1074,7 @@ def main():
         p.add_argument(kolom)
     p.add_argument("--paksa", action="store_true")
     sub.add_parser("lepas").add_argument("agent", type=nama_agen)
+    sub.add_parser("bersih-cache").add_argument("agent", type=nama_agen)
     p = sub.add_parser("siapkan-tugas")
     p.add_argument("agent", type=nama_agen)
     for kolom in ("kode", "brief", "judul", "chat"):
@@ -1017,7 +1096,7 @@ def main():
     try:
         if args.perintah not in {"siapkan-tugas", "lanjut-tugas"}:
             PROGRES.mkdir(parents=True, exist_ok=True)
-        aksi = {"ambil": ambil, "lepas": lepas, "siapkan-tugas": siapkan_tugas,
+        aksi = {"ambil": ambil, "lepas": lepas, "bersih-cache": bersih_cache, "siapkan-tugas": siapkan_tugas,
                 "lanjut-tugas": lanjut_tugas, "tunggu-agent": tunggu_agent, "tunggu-ci": tunggu_ci,
                 "tunggu-tugas": tunggu_tugas, "ringkas": ringkas, "pasang": atur_launchd, "lepas-rutinitas": atur_launchd}
         return aksi[args.perintah](args)
