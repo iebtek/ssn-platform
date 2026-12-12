@@ -578,6 +578,9 @@ isOneToOne: false
 "hrd_boleh_baca_foto_absen":
 { Args: { "jalur": string }; Returns: boolean
                            },
+"hrd_cari_freelance":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "hrd_catat_absen":
 { Args: { "data": Json }; Returns: Json
                            },
@@ -594,6 +597,9 @@ isOneToOne: false
 { Args: { "data"?: Json }; Returns: Json
                            },
 "hrd_daftar_dokumen":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"hrd_daftar_freelance":
 { Args: { "data": Json }; Returns: Json
                            },
 "hrd_detail_onboarding":
