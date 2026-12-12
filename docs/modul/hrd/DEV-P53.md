@@ -15,12 +15,14 @@
 
 P47 menghitung jam harian dan P52 memilih tarif khusus serta membulatkan bagian lembur CK. Denda telat memakai jenjang dan batas frekuensi P50. Denda atribut mempunyai ambang sendiri seperti kolom Q. CK memakai setor dan loyalitas tetap, dengan komponen makan dan denda atribut Rp0 untuk perbandingan Sheet. TF 2 minus ditampilkan apa adanya. P54 tetap perlu menetapkan kelayakan masuk daftar gaji dan aturan periode yang sudah dibekukan.
 
+Keputusan 137 mengikuti aturan hadir P47. Hari Outlet tanpa jam pulang dan tanpa banding lupa absen yang disetujui menyumbang nol hari hadir, jam, dan pembayaran berbasis hari itu. Jika arsip Sheet membayar hari tersebut, pembanding melaporkan selisih per komponen, per karyawan, dan pada agregat periode.
+
 ## Pembandingan K20
 
 `scripts/hrd/uji-mundur-gaji.mjs` menerima satu atau dua periode JSON yang sudah dipetakan. Angka acuan fiktif dihitung terpisah dari fungsi domain. Proses menghitung ulang setiap kali perintah dijalankan. Ringkasan berkas hanya memuat bulan, jumlah baris dan jumlah temuan. Opsi rincian menulis ke berkas lokal baru dengan hak baca/tulis akun pelaksana. K20 menggantikan pembandingan live K10. Hasilnya merupakan bahan QA di luar layar sesuai r12-229.
 
 ## Sisa untuk PM
 
-- Konfirmasi kebijakan pembandingan historis untuk dua skenario di QA. Keduanya menghasilkan temuan keputusan tertunda dan menyisakan baris lain untuk diperiksa.
+- Konfirmasi kebijakan pembandingan historis untuk skenario CK di QA. Skenario ini menghasilkan temuan keputusan tertunda dan menyisakan baris lain untuk diperiksa.
 - Titik panggil server P54/P55 masih perlu pemeriksaan peran dan pengambilan data otoritatif. Simulasi sekarang berjalan di proses Node lokal, tanpa penyimpanan batch atau migrasi.
 - Jalankan alur fiktif di Staging setelah titik panggil berizin tersedia. PM/Owner melakukan verifikasi arsip asli hanya di lingkungan lokal setara Staging. P60 masih menunggu hasilnya.

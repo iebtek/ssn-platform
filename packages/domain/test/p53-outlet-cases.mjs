@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hitungJamAbsen } from "../src/hrd/jam-absen.ts";
 import { hitungGajiOutlet } from "../src/hrd/rumus-gaji.ts";
-import { acuanOutletNormal, hariOutlet, jamOutlet, masukanOutlet, outletNormal } from "./p53-fixture.mjs";
+import { acuanOutletNormal, hariOutlet, masukanOutlet, outletNormal } from "./p53-fixture.mjs";
 
 test("P53 Outlet: gaji normal cocok per komponen dengan angka pembanding Sheet", () => {
   assert.deepEqual(hitungGajiOutlet(outletNormal()).komponen, acuanOutletNormal);
@@ -84,12 +83,17 @@ test("P53 Outlet: tanpa absensi dan TF 2 minus tidak dibulatkan menjadi nol", ()
   assert.equal(hasil.total, -1500);
 });
 
-test("P53 pembanding Outlet terpisah: jam pulang kosong membedakan Sheet dan P47", () => {
-  const hari = hariOutlet("2026-11-01", "09:45", null);
-  // K/V Sheet untuk baris yang dianggap sah dan durasi bersih kosong.
-  const sheet = { hadir: 1, jamReguler: 12 };
-  const p47 = hitungJamAbsen({ jam: jamOutlet, masuk: hari.masuk, pulang: hari.pulang });
-  assert.deepEqual({ hadir: Number(p47.hadir), jamReguler: p47.jamDihitung }, { hadir: 0, jamReguler: 0 });
-  assert.notDeepEqual(sheet, { hadir: Number(p47.hadir), jamReguler: p47.jamDihitung });
-  assert.throws(() => hitungGajiOutlet(masukanOutlet({ hari: [hari] })), /menunggu keputusan gaji/);
+test("Keputusan 137: Outlet tanpa jam pulang baru dihitung setelah banding lupa absen disetujui", () => {
+  const hari = hariOutlet("2026-11-01", "09:45", null, { lemburDisetujui: true });
+  const masukan = masukanOutlet({ hari: [hari] });
+  const hasil = hitungGajiOutlet(masukan).komponen;
+  for (const komponen of ["hadir", "jamReguler", "gajiBruto", "hariLembur", "transport", "makan", "tf1", "tf2", "total"]) {
+    assert.equal(hasil[komponen], 0, komponen);
+  }
+
+  hari.bandingLupaAbsen = true;
+  const disetujui = hitungGajiOutlet(masukan).komponen;
+  assert.equal(disetujui.hadir, 1);
+  assert.equal(disetujui.jamReguler, 12);
+  assert.equal(disetujui.gajiBruto, 48000);
 });

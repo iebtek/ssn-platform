@@ -49,7 +49,7 @@ export type MasukanGajiBulanan = {
 };
 
 export class KasusGajiTertunda extends Error {
-  readonly kasus: "outlet_pulang_kosong" | "ck_lembur_banding";
+  readonly kasus: "ck_lembur_banding";
 
   constructor(kasus: KasusGajiTertunda["kasus"], pesan: string) {
     super(pesan);
@@ -69,11 +69,6 @@ function jenjangTelat(menit: number, jenjang: MasukanGajiBulanan["dendaTelat"]["
 }
 
 function hitungHarian(hari: HariGaji, jam: JamKerjaAbsen, parameter: MasukanGajiBulanan["parameter"]) {
-  const masukSah = hari.status === "sah" || (hari.status === "ditolak" && hari.bandingPenolakan);
-  if (masukSah && jam.mode_lembur === "per_hari" && hari.masuk && !hari.pulang && !hari.bandingLupaAbsen) {
-    throw new KasusGajiTertunda("outlet_pulang_kosong", "P53: kasus Outlet tanpa absen pulang menunggu keputusan gaji.");
-  }
-
   const absen = {
     jam, masuk: hari.masuk, pulang: hari.pulang,
     izinSebagian: hari.izinSebagian, lemburDisetujui: hari.lemburDisetujui,

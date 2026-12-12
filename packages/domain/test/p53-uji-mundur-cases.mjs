@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ujiMundurGaji } from "../src/hrd/uji-mundur-gaji.ts";
-import { hariOutlet, periodeUjiGajiFiktif } from "./p53-fixture.mjs";
+import { hariOutlet, masukanOutlet, periodeUjiGajiFiktif } from "./p53-fixture.mjs";
 
 const periodeUji = () => periodeUjiGajiFiktif()[0];
 
@@ -40,14 +40,36 @@ test("P53 uji mundur: deteksi hilang dan lebih meskipun total periode sama", () 
   ]);
 });
 
-test("P53 uji mundur: keputusan tertunda dilaporkan tanpa menutup pemeriksaan baris lain", () => {
+test("Keputusan 137: selisih historis Outlet tanpa jam pulang tetap dilaporkan per orang dan agregat", () => {
   const data = periodeUji();
-  data.masukan[0].hari = [hariOutlet("2026-11-10", "09:45", null)];
-  data.acuan[1].komponen.bonus++;
+  data.masukan[0] = masukanOutlet({ hari: [
+    hariOutlet("2026-11-10", "09:45", null),
+    hariOutlet("2026-11-11"),
+  ] });
+  // Sheet lama menghitung baris tanpa pulang dan hari lengkap, masing-masing 12 jam.
+  data.acuan[0].komponen = {
+    ...data.acuan[0].komponen,
+    hadir: 2, jamReguler: 24, hariLembur: 0, gajiBruto: 96000,
+    kejadianTelat: 0, dendaTelat: 0, kejadianAtribut: 0, dendaAtribut: 0, totalDenda: 0,
+    gajiPokokBersih: 96000, tf1: 96000, transport: 8000, makan: 20000, tunjanganLembur: 0,
+    setorTunai: 0, rewardCheckpoint: 0, loyalitas: 0, bonus: 0, selisihStok: 0, potonganLain: 0,
+    tf2: 28000, total: 124000,
+  };
   const laporan = ujiMundurGaji([data]);
   assert.equal(laporan.lulus, false);
-  assert.equal(laporan.periode[0].tertunda, 1);
-  assert.deepEqual(laporan.periode[0].selisih.map(hasil => hasil.jenis), ["keputusan_tertunda", "komponen"]);
+  assert.equal(laporan.periode[0].barisHitung, 2);
+  const selisih = laporan.periode[0].selisih;
+  assert.ok(selisih.every(hasil => hasil.jenis === "agregat" || hasil.id === "UJI-OUT-01"));
+  for (const [komponen, kolom, sheet, hitung] of [
+    ["hadir", "J", 2, 1], ["jamReguler", "K", 24, 12],
+    ["tf1", "U", 96000, 48000], ["tf2", "AH", 28000, 14000], ["total", "AI", 124000, 62000],
+  ]) {
+    const beda = hitung - sheet;
+    assert.deepEqual(selisih.find(hasil => hasil.jenis === "komponen" && hasil.komponen === komponen), {
+      jenis: "komponen", id: "UJI-OUT-01", komponen, kolom, sheet, hitung, selisih: beda,
+    });
+    assert.equal(selisih.find(hasil => hasil.jenis === "agregat" && hasil.komponen === komponen)?.selisih, beda);
+  }
 });
 
 test("P53 uji mundur: kelompok bulan dan komponen kosong atau ID ganda ditolak", () => {

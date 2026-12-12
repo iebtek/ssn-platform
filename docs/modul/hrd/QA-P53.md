@@ -2,17 +2,16 @@
 
 | Bagian brief | Status | Bukti |
 |---|---|---|
-| Outlet | Lulus untuk kasus yang disepakati | 8 tes. Cakupan per komponen meliputi toleransi 5 menit dan batas denda berat 20/21 menit, penggandaan denda setelah kejadian kelima, banding sekali per hari, tarif kosong/Rp0, hari tanpa absen, pilihan jam, skema resign/probation, dan TF 2 minus. |
+| Outlet | Lulus untuk kasus yang disepakati | 8 tes. Cakupan per komponen meliputi toleransi 5 menit dan batas denda berat 20/21 menit, penggandaan denda setelah kejadian kelima, banding sekali per hari, tarif kosong/Rp0, hari tanpa absen, pilihan jam, skema resign/probation, dan TF 2 minus. Keputusan 137 diuji dengan jam pulang kosong sebelum dan sesudah persetujuan banding. |
 | CK | Lulus untuk kasus yang disepakati | 4 tes. Contoh memakai dua aturan jam dalam satu bulan. Tes mencakup batas 240 menit lembur, awal lembur bergeser saat telat, pembulatan rupiah, banding, dan label tunjangan. |
 | Kontrak hitung | Lulus lokal | 2 tes memanggil kontrak yang sama untuk kedua jenis gaji dan menolak periode tarif keliru. Otorisasi server bersama belum diuji. |
-| Uji mundur K20 | Lulus lokal dengan data fiktif | 5 tes. Dua periode cocok per komponen dan total saat diulang. Simulasi Rp1 beda memberi kode keluar 1, perbedaan `TF 2`/kolom `AH` tercatat per orang dan periode. Tes juga mendeteksi baris hilang/lebih, data acuan kosong, dan kasus tertunda. Uji impor via JSON memeriksa keluaran ringkas serta hak akses berkas rincian lokal. |
+| Uji mundur K20 | Lulus lokal dengan data fiktif | 5 tes. Dua periode cocok per komponen dan total saat diulang. Simulasi Rp1 beda memberi kode keluar 1, perbedaan `TF 2`/kolom `AH` tercatat per orang dan periode. Tes juga mendeteksi baris hilang/lebih, data acuan kosong, dan selisih historis Outlet tanpa jam pulang per orang serta agregat. Uji impor via JSON memeriksa keluaran ringkas serta hak akses berkas rincian lokal. |
 | Serah terima | Tersedia | Pemetaan di [DEV P53](DEV-P53.md). Pembandingan hanya memakai alat lokal. |
 
-## Dua skenario fiktif yang masih menunggu keputusan
+## Skenario CK yang masih menunggu keputusan
 
 | Skenario | Sheet | P47 | Status P53 |
 |---|---|---|---|
-| Outlet, jam masuk ada, jam pulang kosong dan belum ada banding | Kolom `K/V` memberi 1 hari dan 12 jam jika baris dianggap sah oleh Sheet | 0 hari dan 0 jam, sesuai keputusan 8 | Tercatat terpisah. Pembanding menandai kasus tertunda ketika masukan historis menandai baris sebagai sah. |
 | CK, banding lupa absen disetujui, absen lengkap 07.00–15.30, jam normal 07.00–15.00 | 8 jam reguler dan 30 menit lembur | 8 jam reguler dan 0 menit lembur | Tercatat terpisah sebagai keputusan tertunda. |
 
 ## Menjalankan pembanding
@@ -47,4 +46,4 @@ Kode keluar 0 berarti cocok, 1 berarti ada temuan atau keputusan tertunda, 2 ber
 ## Belum terbukti
 
 - Alur impor/hitung di Staging dan akses per peran pada titik panggil server.
-- Pencocokan dengan angka dari arsip asli. PM/Owner menjalankannya bersama setelah aturan untuk dua skenario tertunda dipastikan.
+- Pencocokan dengan angka dari arsip asli. PM/Owner menjalankannya bersama setelah aturan untuk skenario CK dipastikan.
