@@ -1107,15 +1107,15 @@ def tanda_cek_pm(kini):
             jam = f.read(32).strip()
             diubah = os.fstat(f.fileno()).st_mtime
         if not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", jam):
-            return "PM cek —"
+            return "Orchestrator Checkpoint —"
     except (OSError, UnicodeError):
-        return "PM cek —"
+        return "Orchestrator Checkpoint —"
 
     detik = max(0, kini.timestamp() - diubah)
     if detik <= 35 * 60:
-        return f"PM cek {jam} {HIJAU}✓{R}"
+        return f"Orchestrator Checkpoint {jam} {HIJAU}✓{R}"
     warna = MERAH if detik > 60 * 60 else KUNING
-    return f"{warna}PM cek {jam} ⚠ sudah {math.ceil(detik / 60)} mnt{R}"
+    return f"{warna}Orchestrator Checkpoint {jam} ⚠ sudah {math.ceil(detik / 60)} mnt{R}"
 
 
 LEBAR_PENUH = 150
