@@ -103,7 +103,7 @@
       "title": "G2 · Jadwal outlet dan CK",
       "modul": "HRD",
       "epic": "HRD M4–M6",
-      "status": "queued",
+      "status": "todo",
       "queueRank": 1,
       "queuedSince": "2026-12-11T07:45:00+07:00"
     },
@@ -112,7 +112,7 @@
       "title": "G2 · Freelance",
       "modul": "HRD",
       "epic": "HRD M4–M6",
-      "status": "queued",
+      "status": "todo",
       "queueRank": 2,
       "queuedSince": "2026-12-11T07:46:00+07:00"
     },
@@ -121,7 +121,7 @@
       "title": "Effort agent per tugas",
       "modul": "Alat Orchestrator",
       "epic": "Alat Orchestrator & CI",
-      "status": "queued",
+      "status": "todo",
       "queueRank": 3,
       "queuedSince": "2026-12-12T11:30:00+07:00"
     },
@@ -148,6 +148,20 @@
       "wait": "Owner · Aba-aba G3",
       "modul": "HRD",
       "epic": "HRD M4–M6"
+    },
+    {
+      "code": null,
+      "title": "Penyaring riwayat contoh",
+      "status": "backlog",
+      "modul": "Alat Orchestrator",
+      "note": "Dibahas setelah uji panel."
+    },
+    {
+      "code": "P98",
+      "title": "Uji jadwal gelombang berikutnya",
+      "status": "blocked",
+      "modul": "HRD",
+      "wait": "Menunggu P49 digabung"
     },
     {
       "code": "P21j",
