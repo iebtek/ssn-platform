@@ -22,6 +22,17 @@ SESI_UJI = "01990000-0000-7000-8000-000000000001"
 SESI_BARU_UJI = "01990000-0000-7000-8000-000000000002"
 
 
+class NamaAgenTest(unittest.TestCase):
+    def test_agent_keempat_memakai_berkas_dan_worktree_sendiri(self):
+        for nama in ("4", "C4", "C#4"):
+            with self.subTest(nama=nama):
+                self.assertEqual(alat.nama_agen(nama), "C#4")
+        self.assertEqual(alat.WORKTREE_BAWAAN["C#4"], ".worktrees/p6")
+        agen = {"agent": "C#4"}
+        self.assertEqual(alat.berkas_agen(agen, "", "json").name, "C4.json")
+        self.assertEqual(alat.berkas_agen(agen, "laporan-", "txt").name, "laporan-C4.txt")
+
+
 class PantauAgentTest(unittest.TestCase):
     def setUp(self):
         stack = ExitStack()

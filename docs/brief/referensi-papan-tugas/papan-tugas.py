@@ -221,7 +221,8 @@ class Sumber:
         }
         self.agents = []
         for a in baca_json(self.alat / "agents.json", list, self.pesan):
-            if not isinstance(a, dict) or a.get("judul") == "Siaga" or not re.fullmatch(r"C#[1-3]", teks(a.get("agent"))):
+            if (not isinstance(a, dict) or a.get("judul") == "Siaga"
+                    or teks(a.get("agent")) not in panel.pantau_agent.AGEN.values()):
                 continue
             cabang = git(self.repo / teks(a.get("worktree")), "branch", "--show-current")
             if CABANG.fullmatch(cabang):

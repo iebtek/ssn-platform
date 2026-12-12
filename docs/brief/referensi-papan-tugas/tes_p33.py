@@ -103,6 +103,19 @@ class BriefAgentTest(unittest.TestCase):
                 hasil, _ = ringkas_pm.main_per_tugas([AGENT])
             self.assertEqual(hasil, {"C#3": "✓"})
 
+    def test_papan_membaca_tugas_agent_keempat_dan_label_epic(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            agen = dict(AGENT, agent="C#4")
+            (root / "agents.json").write_text(json.dumps([agen]))
+            (root / "papan.json").write_text(json.dumps(dict(todo=[dict(kode="P32")], epic={"Uji": ["P32"]})))
+            (root / "tugas-ok.json").write_text("[]")
+            sumber = papan.Sumber(root, root)
+            with patch.object(papan, "git", return_value="codex/p30"):
+                sumber.baca()
+            self.assertEqual([("C#4", "P32")], [(a["agent"], a["brief"]) for a in sumber.agents])
+            self.assertEqual("Uji", sumber.info("P32")["epic"])
+
 
 if __name__ == "__main__":
     unittest.main()

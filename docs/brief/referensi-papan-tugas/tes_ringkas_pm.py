@@ -84,7 +84,8 @@ class CekPMTest(unittest.TestCase):
                 self.assertIn("○ Stopped", ulang[2])
                 self.assertTrue(ulang[0].endswith("6.2sol·M"))
                 self.assertTrue(ulang[1].endswith("6.2sol·H"))
-                self.assertIn("main in_progress #22/1", ulang[3])
+                self.assertTrue(ulang[3].startswith("C#4 Siaga"))
+                self.assertIn("main in_progress #22/1", ulang[4])
                 self.assertIn("CI terakhir · codex/uji2 success", "\n".join(ulang))
                 origin.return_value = {"codex/uji2": "b" * 12}
                 self.assertEqual(ringkas.cek_pm()[-1], "BERUBAH")
