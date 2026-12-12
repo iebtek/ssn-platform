@@ -22,3 +22,14 @@ Setiap pembukaan membuat kanvas dan stream baru. Penutupan dialog menghentikan t
 ## Bukti verifikasi
 
 Dengan versi baru, `webkit-360 --repeat-each 20 --workers 1 --retries 0` lulus 20 putaran berurutan. Total 120 pemeriksaan lulus dan 0 gagal. Chromium 360 lulus 10 tes, termasuk empat tes khusus proyek itu, dan Chromium 1280 lulus 6 tes. Rincian perintah dan hasil ada di [QA P78](QA-P78.md).
+
+## Perbaikan dan pencegahan
+
+- P51 langsung menggambar pada setiap kanvas baru, lalu `captureStream()` mengambil perubahan gambar dari lukisan yang mengikuti `requestAnimationFrame`. Warna berganti supaya tiap lukisan menghasilkan gambar baru. Siklus berhenti ketika komponen menghentikan track. Pola siklus animasi dan pembersihan mengikuti `tiruanHP` di `tests/p46-absen.spec.ts`. [Perilaku captureStream pada WebKit](https://github.com/WebKit/WebKit/blob/main/Source/WebCore/Modules/mediastream/CanvasCaptureMediaStreamTrack.cpp)
+- Aplikasi menyalakan Potret saat video benar-benar memicu `playing`. Helper tes tetap memeriksa Potret aktif dalam batas 5 detik, memotret, memakai foto, dan memeriksa Ringkasan. Bila pemeriksaan Potret gagal, lampiran `status-video-kamera` menyimpan kesiapan, dimensi, status putar video, dan keadaan track. Data itu membantu membedakan video yang belum punya gambar dari video yang sudah mendapat gambar tetapi belum mulai diputar.
+- Tes yang membuka kamera, seperti Absensi P46, sebaiknya menguji dua pembukaan dalam satu halaman dan menunggu kesiapan dari video atau tombol Potret. Pastikan setiap track baru mendapat gambar sejak awal dan pembersihan hanya menghentikan siklus milik track itu. Untuk pemeriksaan foto P48 yang hanya membaca bukti, siapkan foto fiktif di Storage privat dan uji akses serta tampilan gambar. Pakai kamera tiruan saat skenario benar-benar merekam absen.
+
+## Sisa untuk PM
+
+- Periksa CI `codex/p78` termasuk WebKit (3/3) setelah push. Periksa P56 lagi setelah perubahan P78 masuk. Jika Potret kembali gagal, lihat lampiran status video pada laporan browser dan bandingkan pembukaan yang gagal.
+- Kegagalan fokus formulir dengan enam worker tercatat sebagai temuan lokal terpisah. Pemeriksaan fokus tetap dipertahankan pada pengujian serial.
