@@ -123,5 +123,14 @@ select throws_ok($$select hrd_p48_putus_hari(jsonb_build_array(pg_temp.temuan('P
 reset role;
 select is((select status from hrd.riwayat_periksa('P48-crew',pg_temp.hari())),'sah','Riwayat menerima kelayakan hari setelah Sah');
 
+select is((select count(*) from hrd.pemberitahuan where penerima=pg_temp.uid('crew')
+  and judul='Foto absen ditolak' and teks='Alasan foto uji'
+  and alamat='/outlet/riwayat-absen/?bulan='||to_char(pg_temp.hari(),'YYYY-MM')),1::bigint,
+  'Pasangan foto ditolak mengirim satu alasan ke akun Crew subjek');
+select is((select count(*) from hrd.pemberitahuan where penerima=pg_temp.uid('lain')
+  and judul='Foto absen ditolak'),0::bigint,'Crew lain tidak menerima alasan');
+select is((select count(*) from hrd.pemberitahuan where judul='Absen ditolak HRD'),0::bigint,
+  'Putusan Sah tidak menambah alasan penolakan');
+
 select * from finish();
 rollback;

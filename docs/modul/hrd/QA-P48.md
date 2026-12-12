@@ -1,0 +1,38 @@
+# QA P48 · Pemeriksaan dan rekap absen HRD
+
+| Kriteria | Hasil dan bukti |
+|---|---|
+| Jam P47, bulan kalender, beberapa sebab pada hari yang sama | Lulus. Empat tes domain memeriksa jam yang dibayar, Banding jam kosong dan Telat, tanggal ganda, serta batas periode. SQL memeriksa semua sebab, ambang 20.00 dan 12 jam, lembur disetujui, serta jam kosong. |
+| Foto privat dan hak putus | Lulus. SQL membuktikan Manager bisa membaca dan gagal memutuskan, Finance gagal membaca foto, dan Crew hanya mendapat bukti yang terkait sesinya. Browser membuka gambar privat dari antrean sebagai HRD dan memeriksa daftar baca saja sebagai Manager. |
+| Foto belum diperiksa, Tolak, dan atribut | Lulus. Foto menunggu berbeda dari foto ditolak. Di browser, HRD memperbesar bukti, pindah Masuk/Pulang, menyimpan Apron, lalu menolak pasangan lain dengan alasan. SQL memeriksa alasan wajib, revisi basi, dan pembatalan seluruh batch saat satu bukti gagal. |
+| Banding dan temuan independen | Lulus. SQL membuktikan Banding foto hanya membatalkan penolakan yang dirujuk. Riwayat Crew masih Perlu dicek sampai hari itu disahkan. Hasil yang diperiksa P54 tetap satu baris per hari. |
+| Dashboard, Rekap, rincian, dan audit | Lulus. Browser memeriksa tabel Dashboard dan tautan Perlu pengganti. Di Rekap, filter Outlet dan tab Perlu dicek menampilkan sebab dekat Nama, Status kolom kedua, Sah terpilih dan Tolak dengan alasan. Rincian menampilkan 2 jam dari hari sah serta jejak keputusan HRD. |
+| Ringkasan, tabel geser HP, dan pagination | Lulus. Browser memeriksa lebar dokumen 360 dan 1280 px, tabel temuan bergeser ke samping, serta total 312 jam dari 26 hari tetap sama ketika halaman tabel atau tab diganti. Pagination hilang pada tab yang kosong. |
+| Alasan di lonceng Crew | Lulus. Browser melihat masing-masing satu alasan Tolak foto dan Tolak hari, membuka bulan terkait lewat tautan lonceng, lalu menemukan Banding. SQL memeriksa hanya akun Crew subjek yang mendapat pesan. |
+
+## Hasil perintah
+
+- `pnpm typecheck` lulus 4 tugas. `pnpm lint` lulus, dengan 2 peringatan lama pada JavaScript mockup. `pnpm test` lulus 3 tugas, termasuk 391 tes Vitest lulus dan 2 dilewati.
+- `pnpm test:e2e:cepat tests/p48-pemeriksaan-absen.spec.ts` lulus 3 skenario pada jalur C#1. Matriks Playwright lulus 10 skenario dan melewati 2 pemeriksaan ukuran khusus Chromium di WebKit. Alur pemeriksaan dan pagination lulus di Chromium 360/1280 serta WebKit 360.
+- Rekap dan Periksa foto dibuka berdampingan dengan Supplier pada 360 dan 1280 px. Tepi judul, cari dan tabel, lebar cari, posisi Kolom pada bilah atas, serta jarak pagination dari dasar kartu sesuai acuan. `tests/keseragaman-daftar.spec.ts` lulus di kedua lebar Chromium.
+- 278 pemeriksaan pgTAP lulus pada enam berkas P46, P47, P48, P49, dan P51. Kedua migrasi P48 terpasang di database uji bersih pada port jalur C#1.
+- `pnpm build` gagal membuka port proses internal Turbopack pada sandbox laptop. `pnpm build -- --webpack` lulus dan hasil ekspor itu dipakai untuk Playwright.
+
+## Tangkapan layar tema terang
+
+| Layar | 360 px | 1280 px |
+|---|---|---|
+| Dashboard HRD | [HP](qa-screenshot/p48/dashhrd-360.png) | [Laptop](qa-screenshot/p48/dashhrd-1280.png) |
+| Periksa foto | [HP](qa-screenshot/p48/foto-360.png) | [Laptop](qa-screenshot/p48/foto-1280.png) |
+| Perbesar foto dan atribut | [HP](qa-screenshot/p48/foto-besar-360.png) | [Laptop](qa-screenshot/p48/foto-besar-1280.png) |
+| Tolak foto | [HP](qa-screenshot/p48/foto-tolak-360.png) | [Laptop](qa-screenshot/p48/foto-tolak-1280.png) |
+| Rekap per orang | [HP](qa-screenshot/p48/rekapabsen-360.png) | [Laptop](qa-screenshot/p48/rekapabsen-1280.png) |
+| Perlu dicek | [HP](qa-screenshot/p48/rekapabsen-cek-360.png) | [Laptop](qa-screenshot/p48/rekapabsen-cek-1280.png) |
+| Tolak hari | [HP](qa-screenshot/p48/rekapabsen-tolak-360.png) | [Laptop](qa-screenshot/p48/rekapabsen-tolak-1280.png) |
+| Rincian | [HP](qa-screenshot/p48/rekapabsen-rinci-360.png) | [Laptop](qa-screenshot/p48/rekapabsen-rinci-1280.png) |
+
+## Belum diuji
+
+- iPhone asli, kamera/GPS/offline HP asli, login Google sungguhan, data arsip Sheet, dan pengiriman Wallet nyata. Playwright memakai akun lokal dan foto contoh buatan.
+- Regresi P51 lulus. Alur pemeriksaan foto Freelance P48 sampai persetujuan shift P51 belum diuji sebagai satu alur. Pemeriksa otomatis menolak penambahan data uji registri yang membutuhkan isian kontak dan pembayaran, sesuai larangan AGENTS.md.
+- Pembekuan hasil, retensi foto, dan pengecualian Banding setelah tenggat pada periode resmi terbuka menunggu P54. CI dan pratinjau Staging mengikuti push serta urutan migrasi PM.
