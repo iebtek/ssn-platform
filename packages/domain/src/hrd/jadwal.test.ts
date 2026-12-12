@@ -20,13 +20,13 @@ describe("jadwal Outlet P49", () => {
     expect(versiJadwalPada(versi, "2026-12-21")?.id).toBe(4);
   });
 
-  it("menandai hari sebelum dan sesudah draf pada pekan Senin–Minggu yang memuat dua versi", () => {
+  it("memakai kemunculan hari pertama sejak draf mulai dan mengecualikan versi berikutnya", () => {
     const pekan = pekanDrafJadwal("2026-12-30", "2027-01-02");
     expect(pekan.map(({ tanggal }) => tanggal)).toEqual([
-      "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03",
+      "2027-01-04", "2027-01-05", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03",
     ]);
     expect(pekan.map(({ diLuarDraf }) => diLuarDraf)).toEqual([
-      "Sebelum mulai", "Sebelum mulai", null, null, null, "Versi berikutnya", "Versi berikutnya",
+      "Versi berikutnya", "Versi berikutnya", null, null, null, "Versi berikutnya", "Versi berikutnya",
     ]);
     expect(pekanDrafJadwal("2026-12-28", null).every(({ diLuarDraf }) => diLuarDraf === null)).toBe(true);
   });
