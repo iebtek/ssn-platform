@@ -22,7 +22,7 @@ Fungsi baca internal di skema `hrd` dipakai kalender pribadi dan pemeriksaan Ban
 ### Pemakai lain
 
 - P50 tetap memakai versi dari `hrd.jam_kerja_efektif`. Tanggal merah dan nominal denda global berasal dari pengaturan P50.
-- P53 memakai `hitungJamAbsen` dan status Banding efektif sekali per orang dan tanggal. `menitTelatGaji` terpisah dari menit tampilan. Kolom `banding_tf2` menandai koreksi yang disetujui untuk TF 2.
+- P53 memakai `hitungJamAbsen` dan status Banding efektif sekali per orang dan tanggal. `menitTelatGaji` terpisah dari menit tampilan. Sejak [P75](DEV-P75.md), persetujuan banding lupa absen memberi jam penuh dan tetap memperhitungkan telat jika jam masuk tercatat. Jam masuk kosong atau persetujuan banding Telat menghasilkan dasar denda nol. Kolom `banding_tf2` menandai koreksi yang disetujui untuk TF 2.
 
 ## Sisa untuk PM
 

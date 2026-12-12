@@ -31,7 +31,7 @@ Untuk arsip, pemanggil memilih baris pertama yang lolos K dan menyertakan jam ma
 
 ## Perlu keputusan Owner
 
-1. **Denda telat.** Sheet S/T/U mengenakan denda dari menit telat dan persetujuan banding Telat (P). Banding lupa absen (N) hanya memengaruhi jam pada V. P53 mengikuti Sheet dan menjumlahkan kejadian itu untuk ambang denda bulanan. P47 tetap mengembalikan nol pada `menitTelatGaji` saat banding lupa absen, dan tes P47 tetap lulus. Owner perlu memastikan apakah tampilan P47 perlu penyesuaian lanjutan.
+1. **Denda telat (diputuskan Owner 12 Des 2026).** P47 dan P53 memakai dasar denda yang sama sejak [P75](DEV-P75.md), mengikuti Sheet S/T/U. Persetujuan banding lupa absen (N) memberi jam penuh dan tetap memperhitungkan keterlambatan dari jam masuk yang tercatat. Persetujuan banding Telat (P) membuat dasar denda nol. P53 menjumlahkan kejadian berdenda untuk ambang bulanan.
 
 2. **Banding lupa absen pada baris ditolak.** Sheet K mengeluarkan baris Tolak. Banding!O dan Rekap_Gaji J/K menambahkan satu hari penuh dari banding lupa absen yang disetujui. P53 mengikuti hari pengganti dan mengabaikan jam catatan yang ditolak untuk denda serta lembur CK. CK memakai jam kerja efektif pada tanggal tersebut; rumus arsip untuk banding tanpa baris K memakai durasi dari parameter CK baru.
 

@@ -59,7 +59,7 @@ export function hitungJamAbsen({
     && Math.floor(akhir / 60) < Math.floor(akhirUntukStatus / 60) - jam.batas_pulang_cepat_menit;
   const koreksiKosong = banding === "lupa_absen";
   const hadir = (!periksaTertunda && (!ditolak || banding === "penolakan") && (aktual !== null || koreksiKosong));
-  const telatGaji = hadir && !koreksiKosong && !bandingTelat && telatTampilan > jam.toleransi_telat_menit
+  const telatGaji = hadir && !bandingTelat && telatTampilan > jam.toleransi_telat_menit
     ? telatTampilan : 0;
   const hasil = {
     hadir,
