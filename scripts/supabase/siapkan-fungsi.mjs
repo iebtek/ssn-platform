@@ -1,5 +1,5 @@
-import { copyFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repo = fileURLToPath(new URL("../../", import.meta.url));
@@ -14,4 +14,13 @@ for (const [nama, berkas] of Object.entries(modul)) {
   for (const sumber of berkas) {
     copyFileSync(join(repo, "packages/domain/src", sumber), join(fungsi, nama, sumber.split("/").at(-1)));
   }
+}
+
+// Perhitungan periode memakai modul P53 yang sama dengan paket domain.
+const periode = join(fungsi, "periode-gaji");
+for (const sumber of ["logistik.ts", "karyawan-resign.ts", ...["kontrak-gaji", "rumus-gaji", "rekap-gaji", "periode-gaji",
+  "rekap-absen", "pengajuan", "jam-absen", "tarif-gaji"].map(nama => "hrd/" + nama + ".ts")]) {
+  const tujuan = join(periode, "domain", sumber);
+  mkdirSync(dirname(tujuan), { recursive: true });
+  copyFileSync(join(repo, "packages/domain/src", sumber), tujuan);
 }

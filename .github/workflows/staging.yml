@@ -104,6 +104,7 @@ jobs:
           pnpm exec supabase secrets set "WALLET_MODE=$WALLET_MODE" --remote="$STAGING_PROJECT_REF" --yes
           node scripts/supabase/siapkan-fungsi.mjs
           pnpm exec supabase functions deploy nota-baca --remote="$STAGING_PROJECT_REF" --yes
+          pnpm exec supabase functions deploy periode-gaji --remote="$STAGING_PROJECT_REF" --yes
           # Fungsi memeriksa sesi pengguna atau rahasia Vault untuk jadwal mingguan.
           pnpm exec supabase functions deploy dokumen-sinkron --remote="$STAGING_PROJECT_REF" --no-verify-jwt --yes
           if [[ "$NOTA_AI_MODE" == contoh ]]; then

@@ -61,7 +61,7 @@ function jenjangTelat(menit: number, jenjang: MasukanGajiBulanan["dendaTelat"]["
     ?.nominal ?? 0;
 }
 
-function hitungHarian(hari: HariGaji, jam: JamKerjaAbsen, parameter: MasukanGajiBulanan["parameter"]) {
+export function hitungHarianGaji(hari: HariGaji, jam: JamKerjaAbsen, parameter: MasukanGajiBulanan["parameter"]) {
   // Sheet mengeluarkan baris Tolak dari K, lalu Banding!O menambah satu hari pengganti.
   const gantiAbsenDitolak = hari.status === "ditolak" && hari.bandingLupaAbsen === true;
   const absen = {
@@ -111,7 +111,7 @@ function hitungBulanan(masukan: MasukanGajiBulanan) {
     tanggalDihitung.add(baris.tanggal);
     const jam = jamKerjaPadaTanggal(jamKerja, baris.tanggal);
     if (!jam) throw new Error("P53: jam kerja efektif belum tersedia.");
-    const hasil = hitungHarian(baris, jam, parameter);
+    const hasil = hitungHarianGaji(baris, jam, parameter);
     if (!hasil.hadir) continue;
     hadir++;
     jamReguler += hasil.jamDihitung;

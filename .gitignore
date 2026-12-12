@@ -16,6 +16,7 @@ test-results/
 
 # Salinan sementara untuk bundel Edge dari packages/domain.
 /supabase/functions/nota-baca/nota.ts
+/supabase/functions/periode-gaji/domain/
 /supabase/functions/dokumen-sinkron/blok-docs.ts
 /supabase/functions/dokumen-sinkron/komunikasi.ts
 

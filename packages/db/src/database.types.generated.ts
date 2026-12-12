@@ -740,6 +740,17 @@ isOneToOne: false
 "hrd_p48_rekap":
 { Args: { "p_bulan": string,"p_karyawan"?: string,"p_outlet"?: string }; Returns: Json
                            },
+"hrd_p54_foto_kedaluwarsa":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "bucket": string,"jalur": string
+            }[]
+                           },
+"hrd_p54_sumber":
+{ Args: { "p_aktor": string,"p_bulan": string }; Returns: Json
+                           },
+"hrd_p54_tutup":
+{ Args: { "p_aktor": string,"p_bulan": string,"p_snapshot": Json,"p_tanda": string }; Returns: string
+                           },
 "hrd_pemberitahuan":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
