@@ -26,3 +26,15 @@ Baca: `docs/brief/P46-P60-aturan-bersama.md`, antrean paket 4, mockup M4 final, 
 
 ## Cara uji Owner
 Di laptop sebagai HRD, buka Jadwal, pindah Outlet, buka Analisa, pakai pola contoh, tambah satu karyawan lintas Outlet dan simpan versi dengan alasan. Buka Riwayat versi. Di HP sebagai Crew, buka Absensi → Jadwal, geser ke hari terakhir dan cek hanya jadwal Outlet sendiri yang tampil.
+
+## Mockup
+
+[File HTML mockup Jadwal P49](../modul/hrd/referensi-mockup/mockup-hrd-v4-m4.html) — acuan desain untuk dibandingkan dengan hasil uji, bukan aplikasi Staging.
+
+GitHub menampilkan kode sumbernya. Untuk melihat tampilannya, pilih **Download raw file**, buka file HTML di browser, lalu tambahkan penanda layar ini di ujung alamat:
+
+| Layar | Penanda |
+| --- | --- |
+| Jadwal Outlet — HRD | `#jadwal` |
+| Jadwal Central Kitchen — HRD | `#jadwal-ck` |
+| Jadwal Outlet — Crew | `#jadwal-to` |
