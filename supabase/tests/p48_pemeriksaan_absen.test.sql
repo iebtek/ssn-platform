@@ -21,17 +21,19 @@ create function pg_temp.temuan(id text,sebab text[]) returns jsonb language sql 
   select jsonb_build_object('subjek',id,'tanggal',pg_temp.hari(),'sebab',sebab)
 $$;
 
-insert into public.undangan(alamat,peran)
-select 'qa-p48-'||kode||chr(64)||'example.test',peran::public.peran
-from (values ('crew','crew'),('lain','crew'),('hrd','hrd'),('manager','manager'),('finance','finance')) a(kode,peran);
+with akun_uji as (
+  insert into public.undangan(alamat,peran)
+  select 'qa-p48-'||kode||chr(64)||'example.test',peran::public.peran
+  from (values ('crew','crew'),('lain','crew'),('hrd','hrd'),('manager','manager'),('finance','finance')) a(kode,peran)
+  returning alamat
+)
 insert into auth.users(id,email,raw_app_meta_data)
-select md5(alamat)::uuid,alamat,'{"provider":"google"}' from public.undangan
-where alamat like 'qa-p48-%'||chr(64)||'example.test';
+select md5(alamat)::uuid,alamat,'{"provider":"google"}' from akun_uji;
 
 insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web,wajib_absen,tanggal_tercatat)
 select 'P48-'||kode, case when kode in ('crew','lain') then pg_temp.uid(kode) end,'00',
   'Crew Uji '||kode,'Staff',true,true,pg_temp.hari()-30
-from (values ('crew'),('lain'),('kedua'),('kosong'),('lembur')) a(kode);
+from (values ('crew'),('lain'),('kedua'),('kosong'),('lembur'),('alpa')) a(kode);
 
 with versi as (
   insert into hrd.jadwal_outlet_versi(outlet_id,berlaku_mulai,alasan,peran_penyimpan)
@@ -40,7 +42,7 @@ with versi as (
 insert into hrd.jadwal_outlet_anggota(versi_id,posisi,karyawan_id,nama,jabatan,outlet_asal,tampil,pola)
 select id,urutan,'P48-'||kode,'Crew Uji '||kode,'Staff','00',true,pola from versi
 cross join (values (1,'crew','0000000'),(2,'lain','1111111'),(3,'kedua','1111111'),
-  (4,'kosong','1111111'),(5,'lembur','0000000')) a(urutan,kode,pola);
+  (4,'kosong','1111111'),(5,'lembur','0000000'),(6,'alpa','1111111')) a(urutan,kode,pola);
 
 insert into hrd.absen_kejadian(id,jenis,pelaku_id,subjek_id,outlet_id,tanggal,waktu,diterima_pada,offline,lokasi,foto,perlu_dicek)
 select pg_temp.bukti(kode||jenis),jenis,'P48-'||kode,'P48-'||kode,'00',pg_temp.hari(),
@@ -131,6 +133,25 @@ select is((select count(*) from hrd.pemberitahuan where penerima=pg_temp.uid('la
   and judul='Foto absen ditolak'),0::bigint,'Crew lain tidak menerima alasan');
 select is((select count(*) from hrd.pemberitahuan where judul='Absen ditolak HRD'),0::bigint,
   'Putusan Sah tidak menambah alasan penolakan');
+
+-- Outlet masuk menjadi acuan hari walaupun Outlet induk karyawan berbeda.
+update hrd.absen_kejadian set outlet_id='01'
+where subjek_id='P48-lain' and tanggal=pg_temp.hari() and jenis='masuk';
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
+select is((select o->'hari'->0->>'outlet_id'
+  from jsonb_array_elements(hrd_p48_rekap(date_trunc('month',pg_temp.hari()::timestamp)::date,'01')->'orang') o
+  where o->>'id'='P48-lain'),'01','Filter server mempertahankan Crew yang absen di Outlet lain');
+select is((select count(*) from jsonb_array_elements(
+    hrd_p48_rekap(date_trunc('month',pg_temp.hari()::timestamp)::date,'01')->'orang') o where o->>'id'='P48-crew'),
+  0::bigint,'Filter server menyisihkan Crew dari Outlet lain tanpa absensi terkait');
+select is((select h->>'bagian_kosong'
+  from jsonb_array_elements(hrd_p48_rekap(date_trunc('month',pg_temp.hari()::timestamp)::date,'00')->'orang') o
+  cross join lateral jsonb_array_elements(o->'hari') h
+  where o->>'id'='P48-alpa' and h->>'tanggal'=pg_temp.hari()::text),
+  'keduanya','Hari terjadwal tanpa absensi maupun pengajuan tetap terhitung sebagai Alpa');
+
+reset role;
 
 select * from finish();
 rollback;

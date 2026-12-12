@@ -132,7 +132,11 @@ test("P48 HRD meninjau foto dan kelayakan, Crew menerima alasan", async ({ brows
     await tolakFoto.getByRole("button",{ name:"Tolak absen" }).click();
     await expect(tabelFoto.getByRole("row").filter({ hasText:nama.tolak })).toHaveCount(0);
 
-    await page.goto(rekap + "?outlet=" + outlet);
+    const [permintaanRekap] = await Promise.all([
+      page.waitForRequest((r) => r.url().endsWith("/rpc/hrd_p48_rekap")),
+      page.goto(rekap + "?outlet=" + outlet),
+    ]);
+    expect(permintaanRekap.postDataJSON()).toMatchObject({ p_outlet:outlet });
     const tabelOrang = page.getByRole("table",{ name:"Rekap per orang" });
     const orang = tabelOrang.getByRole("row").filter({ hasText:nama.sah });
     await expect(orang).toBeVisible();
@@ -151,6 +155,7 @@ test("P48 HRD meninjau foto dan kelayakan, Crew menerima alasan", async ({ brows
     await cek.getByRole("checkbox",{ name:new RegExp("Pilih " + nama.sah) }).check();
     await tangkap(page,info,"rekapabsen-cek");
     await page.getByRole("button",{ name:"Sah terpilih" }).click();
+    await expect(page.getByText("1 hari disahkan.",{ exact:true })).toBeVisible();
     await expect(cek.getByRole("row").filter({ hasText:nama.sah })).toHaveCount(0);
     await cek.getByRole("button",{ name:new RegExp("^Tolak " + nama.tolak) }).click();
     const tolakHari = page.getByRole("dialog",{ name:/Tolak absen/ });

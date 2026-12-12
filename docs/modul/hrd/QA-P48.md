@@ -36,3 +36,9 @@
 - iPhone asli, kamera/GPS/offline HP asli, login Google sungguhan, data arsip Sheet, dan pengiriman Wallet nyata. Playwright memakai akun lokal dan foto contoh buatan.
 - Regresi P51 lulus. Alur pemeriksaan foto Freelance P48 sampai persetujuan shift P51 belum diuji sebagai satu alur. Pemeriksa otomatis menolak penambahan data uji registri yang membutuhkan isian kontak dan pembayaran, sesuai larangan AGENTS.md.
 - Pembekuan hasil, retensi foto, dan pengecualian Banding setelah tenggat pada periode resmi terbuka menunggu P54. CI dan pratinjau Staging mengikuti push serta urutan migrasi PM.
+
+## Perbaikan CI 48996431672
+
+- Artefak Chromium dan WebKit menunjukkan Rekap masih memuat saat baris yang dicari melewati batas lima detik. Sekarang filter Outlet diteruskan ke database sebelum kalender disusun. Hari tanpa kejadian atau pengajuan tetap membaca jadwal efektif dan lebih ringan dihitung. Uji lokal dengan 903 Crew fiktif mencatat Semua Outlet turun dari berhenti pada batas 40 detik menjadi 2,4 detik. Filter satu Outlet yang memuat tiga Crew selesai sekitar 9 ms.
+- Regresi lokal P47/P48 lulus 79 pemeriksaan SQL, termasuk Crew yang absen lintas Outlet dan Alpa tanpa kejadian. Playwright P48 lulus 8 skenario pada tiga proyek dan melewati 1 cek ukuran khusus Chromium di WebKit. Typecheck, lint, tes unit, dan build Webpack lulus.
+- Tiga kasus Potret P46 yang gagal pada WebKit CI lulus saat diulang di WebKit lokal. Hasil WebKit runner GitHub dan CI commit perbaikan masih menunggu pemantau.

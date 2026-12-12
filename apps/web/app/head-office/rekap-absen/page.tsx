@@ -17,7 +17,7 @@ import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { hariIni } from "../../central-kitchen/_bersama/tanggal-ck";
 import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { labelHari, labelMenit, labelOutlet } from "../periksa-foto/data";
-import { bacaRekapAbsen, bulanValid, jamAbsen, labelBulan, labelSebab, menjadiTemuan, rekapPath, type BarisTemuan } from "./data";
+import { bacaRekapAbsen, bulanValid, jamAbsen, labelBulan, labelSebab, menjadiTemuan, rekapPath, type BarisTemuan, type RekapAbsen } from "./data";
 import { StatusHariAbsen } from "./status-hari";
 import { usePutusanHari } from "./tindakan";
 import Rincian from "./rincian/layar";
@@ -39,14 +39,16 @@ function Rekap() {
   const [cari, setCari] = useState("");
   const [page, setPage] = useState(1);
   const [ids, setIds] = useState<string[]>([]);
-  const ambil = useCallback(() => bacaRekapAbsen(bulan), [bulan]);
+  const ambil = useCallback(() => bacaRekapAbsen(bulan, outlet), [bulan,outlet]);
   const hasil = useMuatDaftar(ambil);
   const data = hasil.data;
+  const [opsiOutlet, setOpsiOutlet] = useState<RekapAbsen["outlet"]>([]);
+  if (data?.outlet && data.outlet !== opsiOutlet) setOpsiOutlet(data.outlet);
   const bolehPutus = akses.status === "aktif" && akses.peran === "hrd" && !data?.tertutup;
   const putusan = usePutusanHari(hasil.segarkan, () => setIds([]));
   const cek = tab === "cek";
-  const orang = (data?.orang ?? []).filter((o) => o.nama.toLocaleLowerCase("id").includes(cari.trim().toLocaleLowerCase("id")))
-    .map((o) => outlet ? { ...o, hari: o.hari.filter((h) => h.outlet_id === outlet) } : o).filter((o) => o.hari.length);
+  const kata = cari.trim().toLocaleLowerCase("id");
+  const orang = (data?.orang ?? []).filter((o) => o.nama.toLocaleLowerCase("id").includes(kata));
   const ringkasan = belum ? orang.filter((o) => o.hari.some((h) => h.tanggal === hariIni() && h.jadwal === "masuk" &&
     !h.masuk && !h.izin_hari)) : orang;
   const temuan = orang.flatMap((o) => o.hari.filter((h) => h.perlu_dicek).map((h) => menjadiTemuan(o,h)))
@@ -91,7 +93,7 @@ function Rekap() {
           <Pilihan label="Tahun" className="w-auto" value={tahun} opsi={opsiTahun.map((value) => ({ value,label:value }))}
             ubah={(t) => { const b = t + bulan.slice(4); pindah(b<=sekarang ? b : sekarang); }} />
           <Pilihan label="Outlet" className="w-auto" value={outlet} ubah={(o) => { setOutlet(o); reset(); }}
-            opsi={[{ value:"", label:"Semua Outlet" },...(data?.outlet ?? []).map((o) => ({ value:o.id, label:labelOutlet(o.id,o.nama) }))]} />
+            opsi={[{ value:"", label:"Semua Outlet" },...opsiOutlet.map((o) => ({ value:o.id, label:labelOutlet(o.id,o.nama) }))]} />
           {belum && !cek && <Button type="button" size="sm" variant="outline" onClick={() => setBelum(false)}>Belum absen · Hapus filter</Button>}
         </>}
         tab={{ aktif:tab, navigasi:<div className="border-b">

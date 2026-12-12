@@ -277,7 +277,7 @@ begin
 end $$;
 
 create function public.hrd_p48_rekap(p_bulan date,p_outlet text default null,p_karyawan text default null)
-returns jsonb language plpgsql stable security definer set search_path='' as $$
+returns jsonb language plpgsql stable security definer set search_path='' set jit=off as $$
 declare
   sekarang timestamptz := statement_timestamp();
   hari date := (sekarang at time zone 'Asia/Jakarta')::date;
@@ -296,7 +296,7 @@ begin
       'outlet_id',k.outlet_id,'outlet',o.nama,'hari',data.hari) order by k.nama_lengkap,k.id)
       from hrd.karyawan k join hrd.outlet o on o.id=k.outlet_id
       cross join lateral (
-        select jsonb_agg(b.isi || jsonb_build_object('sebab',h.sebab,'perlu_dicek',h.perlu_dicek,
+        select jsonb_agg(b.isi || jsonb_build_object('sebab',coalesce(h.sebab,'{}'),'perlu_dicek',coalesce(h.perlu_dicek,false),
           'revisi',h.revisi,'outlet',coalesce(ol.nama,o.nama),
           'jejak',case when p_karyawan is not null then coalesce((
             select jsonb_agg(jsonb_build_object('jenis',a.jenis,'putusan',a.putusan,'alasan',a.alasan,
@@ -305,12 +305,35 @@ begin
           ),'[]') else '[]'::jsonb end) order by d.tanggal desc) hari
         from (select g::date tanggal from generate_series(greatest(p_bulan,k.tanggal_tercatat)::timestamp,
           least(akhir,k.tanggal_keluar)::timestamp,interval '1 day') g) d
-        cross join lateral (select hrd.riwayat_absen_hari(k.id,k.outlet_id,d.tanggal,sekarang) isi) b
-        cross join lateral hrd.p48_hari(k.id,d.tanggal) h
+        -- Hari tanpa kejadian atau pengajuan hanya memerlukan jadwal efektif.
+        -- Jalur P47 tetap dipakai bila catatan atau koreksi bisa mengubah hitungan.
+        cross join lateral (
+          select case when exists (
+            select from hrd.absen_kejadian a where a.subjek_id=k.id and a.tanggal=d.tanggal
+          ) or exists (
+            select from hrd.pengajuan p where p.pengaju=k.id and p.tanggal=d.tanggal and p.jenis in ('izin','banding')
+          ) then hrd.riwayat_absen_hari(k.id,k.outlet_id,d.tanggal,sekarang)
+          else (select jsonb_build_object('tanggal',d.tanggal,'outlet_id',k.outlet_id,
+            'masuk',null,'pulang',null,'jadwal',j.jadwal,'penolakan',null,'banding','[]'::jsonb,
+            'jam',null,'izin_hari',null,'izin_sebagian',null,'lembur',false,
+            'bagian_kosong',case when j.jadwal='masuk' and d.tanggal<hari then 'keduanya' end)
+            from hrd.riwayat_jadwal(k.id,d.tanggal) j(jadwal))
+          end isi offset 0
+        ) b
+        left join lateral (
+          select hasil.* from hrd.p48_hari(k.id,d.tanggal) hasil
+          where b.isi->>'masuk' is not null and b.isi->>'pulang' is not null
+          offset 0
+        ) h on true
         left join hrd.outlet ol on ol.id=b.isi->>'outlet_id'
         where p_outlet is null or b.isi->>'outlet_id'=p_outlet
       ) data
       where (p_karyawan is null or k.id=p_karyawan) and k.outlet_id<>'HO' and data.hari is not null
+        -- Crew dari Outlet lain tetap perlu dipertimbangkan jika absen di Outlet yang dipilih.
+        and (p_outlet is null or k.outlet_id=p_outlet or exists (
+          select from hrd.absen_kejadian a
+          where a.subjek_id=k.id and a.outlet_id=p_outlet and a.tanggal between p_bulan and akhir
+        ))
         and (k.tampil_di_web or k.wajib_absen or exists (select from hrd.absen_kejadian a
           where a.subjek_id=k.id and a.tanggal between p_bulan and akhir))
     ),'[]'));
