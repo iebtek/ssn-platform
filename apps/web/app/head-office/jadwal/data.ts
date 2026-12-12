@@ -1,7 +1,6 @@
 import { db } from "@ssn/db";
 import type { AnggotaJadwal, JadwalLintasOutlet, KaryawanJadwal, VersiJadwal } from "../../../../../packages/domain/src/hrd/jadwal";
 import { bacaBulan, type PengaturanJadwal } from "../pengaturan-jadwal/data";
-import { tanggalPolaJadwal } from "../../../../../packages/domain/src/hrd/jadwal";
 
 export type JamJadwal = { jam_masuk: string; jam_pulang: string };
 export type OutletJadwal = { id: string; nama: string };
@@ -11,6 +10,7 @@ export type DataJadwal = {
   outlet_id: string | null;
   outlet: OutletJadwal[];
   versi: VersiJadwal | null;
+  versi_berikutnya: string | null;
   revisi: number | null;
   jam: JamJadwal | null;
   anggota: AnggotaJadwal[];
@@ -40,22 +40,26 @@ export async function simpanJadwal(data: KirimanJadwal) {
   periksaRPCJadwal(hasil.error);
 }
 
-export async function bacaDukunganJadwal(outlet: string, tanggal: string) {
-  const pekan = tanggalPolaJadwal(tanggal);
-  const bulan = [...new Set(pekan.map((hari) => hari.slice(0, 7) + "-01"))].sort();
-  const [pengaturan, lintas, acuan] = await Promise.all([
-    db().rpc("hrd_baca_pengaturan_jadwal", { p_tanggal: tanggal }),
-    db().rpc("hrd_jadwal_lintas", { p_outlet: outlet, p_mulai: tanggal }),
-    outlet === "00" ? [] : Promise.all(bulan.map(bacaBulan)),
-  ]);
-  periksaRPCJadwal(pengaturan.error);
-  periksaRPCJadwal(lintas.error);
-  return {
-    pekan,
-    acuan,
-    aturan: (pengaturan.data as PengaturanJadwal).kebutuhan.aturan,
-    lintas: lintas.data as JadwalLintasOutlet[],
-  };
+export async function bacaAturanDraf(tanggal: string) {
+  const hasil = await db().rpc("hrd_baca_pengaturan_jadwal", { p_tanggal: tanggal });
+  periksaRPCJadwal(hasil.error);
+  const aturan = (hasil.data as PengaturanJadwal | null)?.kebutuhan?.aturan;
+  if (!aturan) throw new Error("Aturan kebutuhan jadwal belum tersedia.");
+  return aturan;
+}
+
+export async function bacaLintasOutlet(outlet: string, tanggal: string) {
+  const hasil = await db().rpc("hrd_jadwal_lintas", { p_outlet: outlet, p_mulai: tanggal });
+  periksaRPCJadwal(hasil.error);
+  if (!Array.isArray(hasil.data)) throw new Error("Pemeriksaan lintas Outlet belum tersedia.");
+  return hasil.data as JadwalLintasOutlet[];
+}
+
+export async function bacaOmzetDraf(bulan: readonly string[]) {
+  const hasil = await Promise.allSettled(bulan.map(bacaBulan));
+  return hasil.map((baris, indeks) => ({
+    bulan: bulan[indeks], data: baris.status === "fulfilled" ? baris.value : null,
+  }));
 }
 
 export function tanggalJadwal(tanggal: string) {

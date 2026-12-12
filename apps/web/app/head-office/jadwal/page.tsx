@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Clock3, History, Settings2 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
@@ -15,9 +15,9 @@ import { galat, PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { PilihTanggal } from "../../central-kitchen/_bersama/pilih-tanggal";
 import { formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
-import { POLA_AWAL_CK, hitungJadwal, periksaJadwal, type KaryawanJadwal } from "../../../../../packages/domain/src/hrd/jadwal";
-import { AnalisaJadwal, bandingkanJadwal } from "./analisa";
-import { bacaDukunganJadwal, bacaJadwal, jamJadwal, simpanJadwal, tanggalJadwal, type DataJadwal } from "./data";
+import { POLA_AWAL_CK, hitungJadwal, pekanDrafJadwal, periksaJadwal, type KaryawanJadwal } from "../../../../../packages/domain/src/hrd/jadwal";
+import { AnalisaJadwal, bandingkanJadwal, labelBulanJadwal } from "./analisa";
+import { bacaAturanDraf, bacaJadwal, bacaLintasOutlet, bacaOmzetDraf, jamJadwal, simpanJadwal, tanggalJadwal, type DataJadwal } from "./data";
 import { TabelPola } from "./tabel-pola";
 import { TambahOrangJadwal } from "./tambah-orang";
 import { DialogPolaJadwal } from "./dialog-pola";
@@ -40,15 +40,23 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
   const [pesan, aturPesan] = useState<{ teks: string; gagal?: boolean; menunggu?: boolean }>();
   const { batal, dialog } = useBatalUbah();
   const { outlet_id: outlet, boleh_ubah: edit } = data;
-  const hari = berlaku;
-  const ambilDukungan = useCallback(() => outlet ? bacaDukunganJadwal(outlet, hari) : Promise.resolve(undefined), [outlet, hari]);
-  const dukungan = useMuatDaftar(ambilDukungan);
-  const analisa = bandingkanJadwal(dukungan.data, outlet ?? "");
-  const butuh = analisa?.butuh ?? [];
+  const pekan = useMemo(() => pekanDrafJadwal(berlaku, data.versi_berikutnya), [berlaku, data.versi_berikutnya]);
+  const ambilAturan = useCallback(() => outlet ? bacaAturanDraf(berlaku) : Promise.resolve(undefined), [outlet, berlaku]);
+  const ambilLintas = useCallback(() => outlet ? bacaLintasOutlet(outlet, berlaku) : Promise.resolve(undefined), [outlet, berlaku]);
+  const ambilOmzet = useCallback(() => {
+    const bulanDraf = new Set(pekan.filter((hari) => !hari.diLuarDraf).map((hari) => hari.tanggal.slice(0, 7) + "-01"));
+    return !outlet || outlet === "00" ? Promise.resolve([]) : bacaOmzetDraf([...bulanDraf]);
+  }, [outlet, pekan]);
+  const aturan = useMuatDaftar(ambilAturan);
+  const lintas = useMuatDaftar(ambilLintas);
+  const omzet = useMuatDaftar(ambilOmzet);
+  const bulanGagal = omzet.data?.filter((bulan) => !bulan.data).map(({ bulan }) => labelBulanJadwal(bulan)) ?? [];
+  const analisa = bandingkanJadwal(pekan, omzet.data ?? [], aturan.data, outlet ?? "");
+  const { butuh } = analisa;
   const { terjadwal } = hitungJadwal(anggota, butuh);
   const catatan = periksaJadwal({
-    anggota, outlet: outlet ?? "", butuh, berlaku: hari, lintas: dukungan.data?.lintas ?? [],
-    liburBerurutan: dukungan.data?.aturan.libur_berurutan ?? false,
+    anggota, outlet: outlet ?? "", butuh, berlaku, lintas: lintas.data ?? [],
+    liburBerurutan: aturan.data?.libur_berurutan ?? false,
   });
   const dasar = anggotaAwal(data);
   const berubah = alasan !== "" || anggota.length !== dasar.length
@@ -145,8 +153,14 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
         </TabsList>
       </div>
       <TabsContent value={outlet} className="flex min-w-0 flex-col gap-4">
-        {dukungan.galat && <GalatMuat galat={dukungan.galat} coba={dukungan.segarkan} ulangGalatBiasa />}
-        {outlet !== "00" && <AnalisaJadwal outlet={outlet} anggota={anggota} analisa={analisa} memuat={dukungan.menyegarkan} />}
+        {aturan.galat && <GalatMuat galat="Aturan jadwal belum berhasil dimuat." coba={aturan.segarkan} ulangGalatBiasa />}
+        {bulanGagal.length > 0 && <GalatMuat galat={"Omzet untuk jadwal " + bulanGagal.join(" dan ") + " belum berhasil dimuat."}
+          coba={omzet.segarkan} ulangGalatBiasa />}
+        {lintas.menyegarkan && <PesanInduk menunggu>Memeriksa jadwal lintas Outlet…</PesanInduk>}
+        {lintas.galat && <GalatMuat galat="Pemeriksaan lintas Outlet belum tersedia."
+          coba={lintas.segarkan} ulangGalatBiasa />}
+        {outlet !== "00" && <AnalisaJadwal outlet={outlet} anggota={anggota} analisa={analisa}
+          memuat={aturan.menyegarkan || omzet.menyegarkan} aturanGagal={!!aturan.galat} bulanGagal={bulanGagal.length > 0} />}
         {data.jam && <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <Clock3 className="size-4" aria-hidden /> Jam Outlet <strong className="text-foreground">{jamJadwal(data.jam)}</strong>
         </p>}
@@ -158,7 +172,7 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
             pakai={(baru) => { aturPesan(undefined); aturAnggota(baru); }} />}
         </div>}
         <TabelPola anggota={anggota} cari={cari} catatan={catatan.perOrang} jumlah={terjadwal}
-          butuh={outlet !== "00" ? (analisa?.butuh ?? Array<null>(7).fill(null)) : undefined}
+          diLuarDraf={pekan.map((hari) => hari.diLuarDraf)} butuh={outlet !== "00" ? butuh : undefined}
           sibuk={sibuk} ubah={edit ? (i, h) => {
             aturPesan(undefined);
             aturAnggota((lama) => lama.map((orang, indeks) => indeks === i

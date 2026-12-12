@@ -49,10 +49,11 @@ function CatatanOrang({ nama, catatan }: {
   </Popover>;
 }
 
-export function TabelPola({ anggota, cari, jumlah, catatan, butuh, ubah, keluarkan, sibuk }: {
+export function TabelPola({ anggota, cari, jumlah, diLuarDraf, catatan, butuh, ubah, keluarkan, sibuk }: {
   anggota: AnggotaJadwal[];
   cari: string;
   jumlah: number[];
+  diLuarDraf: readonly (string | null)[];
   catatan: ReturnType<typeof periksaJadwal>["perOrang"];
   butuh?: readonly (number | null)[];
   ubah?: (index: number, hari: number) => void;
@@ -109,7 +110,7 @@ export function TabelPola({ anggota, cari, jumlah, catatan, butuh, ubah, keluark
         <TableRow>
           <TableHead scope="row" className="sticky left-0 z-[1] bg-muted font-medium">Terjadwal</TableHead>
           <TableCell />
-          {HARI_JADWAL.map((hari, h) => <TableCell key={hari} className="text-center tabular-nums">{formatNumber(jumlah[h])}</TableCell>)}
+          {HARI_JADWAL.map((hari, h) => <TableCell key={hari} className="text-center tabular-nums">{diLuarDraf[h] ?? formatNumber(jumlah[h])}</TableCell>)}
           <TableCell colSpan={keluarkan ? 2 : 1} />
         </TableRow>
         {butuh && <TableRow>

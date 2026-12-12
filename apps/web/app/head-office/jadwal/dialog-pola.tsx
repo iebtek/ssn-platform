@@ -40,7 +40,7 @@ export function DialogPolaJadwal({ anggota, pakai, sibuk }: {
         rows={contoh.map(([peran, pola], index) => ({ id: String(index), sel: [
           peran, ...[...pola].map((hari, indeks) => <TandaHari key={HARI_JADWAL[indeks]} nilai={hari} />),
         ] }))} />
-      <PesanInduk menunggu>Periksa kotak yang berubah dan isi Berlaku mulai serta Alasan sebelum menyimpan versi.</PesanInduk>
+      <PesanInduk menunggu>Pastikan Berlaku mulai sudah dipilih. Setelah menerapkan pola, periksa perubahan dan isi Alasan sebelum menyimpan versi.</PesanInduk>
       <DialogFooter>
         <Button variant="outline" onClick={() => aturBuka(false)}>Batal</Button>
         <TombolAksi aksi="simpan" utama onClick={() => { pakai(hasil); aturBuka(false); }}>Pakai pola {ukuran} orang</TombolAksi>
