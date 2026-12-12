@@ -46,7 +46,7 @@ select throws_ok($$select hrd_catat_freelance(pg_temp.kirim(8,8,'masuk','07:55')
   'P0001','Selfie wajib diunggah.','Absen tanpa selfie ditolak');
 select throws_ok($$select hrd_catat_freelance(pg_temp.kirim(1,1,'masuk','07:55')||
   jsonb_build_object('waktu_hp',statement_timestamp()-interval '72 hours 1 second'))$$,
-  'P0001','Absen offline sudah lewat 3 hari. Hubungi HRD untuk mengisi manual.','Waktu offline lama ditolak');
+  'P0001','Absen masuk offline sudah lewat 3 hari. Hubungi HRD untuk memeriksa catatan.','Waktu offline lama ditolak');
 select is(hrd_catat_freelance(pg_temp.kirim(1,1,'masuk','07:55')||'{"outlet_id":"04"}')->>'outlet_id','03','Outlet kerja berasal dari sesi Crew');
 select is(hrd_catat_freelance(pg_temp.kirim(1,1,'masuk','07:55'))->>'id',pg_temp.id(1)::text,'Ulang kirim UUID mengembalikan peristiwa sama');
 select throws_ok($$select hrd_catat_freelance(pg_temp.kirim(3,3,'masuk','08:05'))$$,
@@ -70,6 +70,9 @@ select ok(hrd_boleh_baca_foto_freelance(pg_temp.uid('crew')||'/freelance/'||pg_t
   'HRD boleh membuka bukti privat yang tertaut');
 
 select set_config('request.jwt.claim.sub',pg_temp.uid('crew')::text,true);
+select throws_ok($$select hrd_catat_freelance(pg_temp.kirim(2,1,'pulang','16:00')||
+  jsonb_build_object('waktu_hp',statement_timestamp()-interval '72 hours 1 second'))$$,
+  'P0001','Absen pulang offline sudah lewat 3 hari. Hubungi HRD untuk mengisi jam pulang manual.','Pesan pulang kedaluwarsa sesuai fitur HRD');
 select is(hrd_catat_freelance(pg_temp.kirim(2,1,'pulang','16:00'))->>'status','menunggu_hrd','Pulang mengubah status menjadi Menunggu HRD');
 select is(hrd_catat_freelance(pg_temp.kirim(5,5,'masuk','17:00'))->>'status','berjalan','Setelah pulang, pencatatan bisa membuka shift baru');
 select is(hrd_catat_freelance(pg_temp.kirim(6,5,'pulang','17:30'))->>'status','menunggu_hrd','Shift baru dapat ditutup secara mandiri');
@@ -117,6 +120,49 @@ select ok((select f->>'outlet_id'='03' and (f->>'nominal')::integer=44500 and no
 reset role;
 select ok((select diputus_oleh=pg_temp.uid('hrd') and diputus_pada is not null and catatan_hrd='Bukti uji tidak sesuai'
   from hrd.freelance_shift where id=pg_temp.id(5)),'Penolakan menyimpan pelaku, waktu dan catatan');
+
+
+insert into hrd.freelance(id,nama,outlet_daftar_id,pelaku_daftar_id,nomor_whatsapp,bank,nomor_rekening,atas_nama)
+select pg_temp.id(i),'Subjek Uji '||i,'03','P51-S-crew','08'||repeat('0',7)||i,'Bank Uji',repeat('0',7)||i,'Pemilik Uji'
+from (values (30),(31)) x(i);
+insert into hrd.freelance_shift(id,freelance_id,outlet_id,masuk)
+select pg_temp.id(i+10),pg_temp.id(i),'03',statement_timestamp()-interval '14 hours' from (values (30),(31)) x(i);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('crew')::text,true);
+select throws_ok($$select hrd_isi_pulang_freelance(pg_temp.id(40),now(),'Uji peran')$$,'42501',null,'Crew tidak mengisi pulang manual');
+select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
+select throws_ok($$select hrd_isi_pulang_freelance(pg_temp.id(40),now(),' ')$$,'P0001',
+  'Isi alasan pulang manual (maksimal 500 karakter).','Pulang manual wajib alasan');
+select throws_ok($$select hrd_isi_pulang_freelance(pg_temp.id(40),now(),repeat('a',501))$$,'P0001',
+  'Isi alasan pulang manual (maksimal 500 karakter).','Alasan pulang manual maksimal 500 karakter');
+select throws_ok($$select hrd_isi_pulang_freelance(pg_temp.id(40),now()-interval '15 hours','Uji waktu awal')$$,'P0001',
+  'Jam pulang harus setelah jam masuk dan tidak melewati jam sekarang.','Pulang sebelum masuk ditolak');
+select throws_ok($$select hrd_isi_pulang_freelance(pg_temp.id(40),now()+interval '1 hour','Uji waktu depan')$$,'P0001',
+  'Jam pulang harus setelah jam masuk dan tidak melewati jam sekarang.','Waktu masa depan ditolak');
+select lives_ok($$select hrd_isi_pulang_freelance(pg_temp.id(40),now()-interval '1 hour','Crew lupa merekam')$$,'HRD mengisi waktu pulang');
+select ok((select f->>'status'='menunggu_hrd' and (f->>'nominal')::integer=66000 and
+  f->>'alasan_pulang_manual'='Crew lupa merekam'
+  from jsonb_array_elements(hrd_baca_shift_freelance()) f where f->>'id'=pg_temp.id(40)::text),
+  'Pulang manual tampil dan nominal tetap dibatasi');
+select throws_ok($$select hrd_putus_shift_freelance(pg_temp.id(40),true,'')$$,'P0001',
+  'Foto masuk dan pulang harus sudah diperiksa dan berstatus OK.','Pulang manual tidak menggantikan bukti foto');
+select throws_ok($$select hrd_isi_pulang_freelance(pg_temp.id(40),now(),'Uji isi ulang')$$,'P0001',
+  'Shift sudah ditutup atau tidak ditemukan.','Jam pulang yang sudah diisi tidak tertimpa');
+select throws_ok($$select hrd_putus_shift_freelance(pg_temp.id(41),false,'')$$,'P0001',
+  'Isi putusan dan alasan penolakan yang valid.','Penolakan shift terbuka wajib alasan');
+select lives_ok($$select hrd_putus_shift_freelance(pg_temp.id(41),false,'Bukti tidak tersedia')$$,'HRD boleh menolak shift tanpa jam pulang');
+select set_config('request.jwt.claim.sub',pg_temp.uid('crew')::text,true);
+select is((select f->>'aksi' from jsonb_array_elements(hrd_cari_freelance()) f where f->>'id'=pg_temp.id(31)::text),
+  'masuk','Shift ditolak tidak menghalangi aksi masuk');
+select is(hrd_catat_freelance(pg_temp.kirim(7,7,'masuk','19:00') ||
+  jsonb_build_object('freelance_id',pg_temp.id(31),'offline',false))->>'status',
+  'berjalan','Pencatatan baru tidak tertahan indeks shift terbuka');
+reset role;
+select ok((select pulang_manual_oleh=pg_temp.uid('hrd') and pulang_manual_pada is not null and pulang is not null
+  from hrd.freelance_shift where id=pg_temp.id(40)),'Audit pulang manual menyimpan akun dan waktu');
+select ok((select pulang is null and keputusan='ditolak' and catatan_hrd='Bukti tidak tersedia'
+  from hrd.freelance_shift where id=pg_temp.id(41)),'Penolakan tetap menyimpan jam pulang kosong dan alasan');
 
 select * from finish();
 rollback;

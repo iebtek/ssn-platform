@@ -403,3 +403,49 @@ async function selfie(page: Page, nama: string) {
   await kamera.getByRole("button", { name: "Pakai foto" }).click();
   await expect(page.getByRole("heading", { name: "Ringkasan" })).toBeVisible();
 }
+
+test("HRD mengisi pulang manual dan menolak shift terbuka dengan alasan", async ({ browser, registri }, info) => {
+  const context = await browser.newContext({ ...opsiContext(info), storageState: await storagePeran("hrd") });
+  try {
+    const namaTolak = "Pekerja B " + registri.penyaring;
+    sql(`insert into hrd.freelance_shift(id,freelance_id,outlet_id,masuk)
+      select gen_random_uuid(),f.id,f.outlet_daftar_id,
+        (((now() at time zone 'Asia/Jakarta')::date-1)+time '07:55') at time zone 'Asia/Jakarta'
+      from hrd.freelance f where f.nama in ('${registri.namaPertama}','Pekerja B ${registri.penyaring}');`);
+    const page = await context.newPage();
+    await page.goto("/head-office/freelance/");
+    const tabel = page.getByRole("table", { name: "Freelance" });
+    const barisManual = tabel.getByRole("row").filter({ hasText: registri.namaPertama });
+    const barisTolak = tabel.getByRole("row").filter({ hasText: namaTolak });
+    await barisManual.getByRole("button", { name: "Isi jam pulang " + registri.namaPertama }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("heading", { name: "Isi jam pulang manual" })).toBeVisible();
+    const simpan = dialog.getByRole("button", { name: "Simpan", exact: true });
+    await expect(simpan).toBeDisabled();
+    await dialog.getByLabel("Jam pulang (WIB)").fill("07:50");
+    await dialog.getByRole("textbox", { name: "Alasan pulang manual" }).fill("Crew lupa absen pulang");
+    await simpan.click();
+    await expect(dialog.getByRole("alert")).toContainText("Jam pulang harus setelah jam masuk");
+    await dialog.getByLabel("Jam pulang (WIB)").fill("16:00");
+    await simpan.click();
+    await expect(dialog).toHaveCount(0);
+    await expect(barisManual).toContainText("16.00 · Manual");
+    await expect(barisManual).toContainText("Rp44.500");
+    await expect(barisManual).toContainText("Pulang manual · Crew lupa absen pulang");
+    if (page.viewportSize()!.width === 360)
+      await expect(barisManual.getByText("Pulang manual", { exact: true })).toBeVisible();
+    await expect(barisManual).toContainText("Menunggu HRD");
+    await bukti(page, info, "freelance-manual");
+
+    await barisTolak.getByRole("button", { name: "Tolak " + namaTolak, exact: true }).click();
+    const tolak = dialog.getByRole("button", { name: "Tolak", exact: true });
+    await expect(tolak).toBeDisabled();
+    await dialog.getByRole("textbox", { name: "Alasan penolakan" }).fill("Shift fiktif tidak sah");
+    await tolak.click();
+    await expect(dialog).toHaveCount(0);
+    await expect(barisTolak).toContainText("Ditolak HRD");
+    await expect(barisTolak).toContainText("Shift fiktif tidak sah");
+  } finally {
+    await context.close();
+  }
+});

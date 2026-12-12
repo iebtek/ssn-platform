@@ -587,6 +587,9 @@ isOneToOne: false
 "hrd_catat_freelance":
 { Args: { "data": Json }; Returns: Json
                            },
+"hrd_isi_pulang_freelance":
+{ Args: { "p_alasan": string,"p_pulang": string,"p_shift": string }; Returns: undefined
+                           },
 "hrd_putus_shift_freelance":
 { Args: { "p_catatan": string,"p_setuju": boolean,"p_shift": string }; Returns: undefined
                            },

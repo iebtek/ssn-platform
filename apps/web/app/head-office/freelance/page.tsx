@@ -6,6 +6,7 @@ import { formatRupiah } from "@ssn/domain";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { Isian, PesanInduk } from "../../central-kitchen/_bersama/induk";
+import { PilihTanggal } from "../../central-kitchen/_bersama/pilih-tanggal";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { judulHalaman, TabelCK } from "../../central-kitchen/_bersama/tabel";
@@ -17,7 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } f
 import { useAkses } from "../../masuk/sesi";
 import { jamTampil, tanggalWibAbsen } from "../../_hrd/absensi/data";
 import { LabelShiftFreelance, statusFreelance } from "../../outlet/freelance/status";
-import { bacaShiftHrd, putusShiftHrd, type ShiftHrd } from "./data";
+import { bacaShiftHrd, isiPulangHrd, putusShiftHrd, type ShiftHrd } from "./data";
 
 const statusDaftar = Object.values(statusFreelance).map(([label]) => label);
 const peringatan = {
@@ -25,7 +26,8 @@ const peringatan = {
   kurang_dari_1_jam: "Kurang dari 1 jam",
   lebih_dari_12_jam: "Lebih dari 12 jam · dibayar 12 jam",
 };
-type Putusan = { shift: ShiftHrd; setuju: boolean };
+type Tindakan = "setuju" | "tolak" | "manual";
+type Putusan = { shift: ShiftHrd; tindakan: Tindakan };
 
 function jamDibayar(detik: number | null) {
   if (detik === null) return "—";
@@ -39,6 +41,7 @@ function temuanShift(shift: ShiftHrd) {
   if (shift.foto_masuk === "ditolak" || shift.foto_pulang === "ditolak") temuan.push("Foto ditolak");
   else if (shift.foto_masuk !== "ok" || (shift.pulang && shift.foto_pulang !== "ok")) temuan.push("Foto belum diperiksa");
   if (!shift.rekening_lengkap) temuan.push("Rekening belum lengkap");
+  if (shift.alasan_pulang_manual) temuan.unshift("Pulang manual · " + shift.alasan_pulang_manual);
   if (shift.catatan_hrd) temuan.push(shift.catatan_hrd);
   return temuan.join(" · ") || "—";
 }
@@ -47,14 +50,20 @@ function DialogPutusan({ putusan, tutup, selesai }: { putusan: Putusan; tutup: (
   const [catatan, setCatatan] = useState("");
   const [galat, setGalat] = useState("");
   const [sibuk, setSibuk] = useState(false);
-  const label = putusan.setuju ? "Setujui" : "Tolak";
+  const [tanggal, setTanggal] = useState(tanggalWibAbsen.format(new Date(putusan.shift.masuk)));
+  const [jam, setJam] = useState("");
+  const { tindakan } = putusan;
+  const manual = tindakan === "manual";
+  const alasanWajib = tindakan !== "setuju";
+  const label = tindakan === "setuju" ? "Setujui" : tindakan === "tolak" ? "Tolak" : "Simpan";
   async function simpan(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (sibuk) return;
     setSibuk(true);
     setGalat("");
     try {
-      await putusShiftHrd(putusan.shift.id, putusan.setuju, catatan);
+      if (manual) await isiPulangHrd(putusan.shift.id, tanggal + "T" + jam + ":00+07:00", catatan);
+      else await putusShiftHrd(putusan.shift.id, tindakan === "setuju", catatan);
       selesai();
     } catch (e) {
       setGalat(e instanceof Error ? e.message : "Keputusan belum tersimpan.");
@@ -64,18 +73,25 @@ function DialogPutusan({ putusan, tutup, selesai }: { putusan: Putusan; tutup: (
   }
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
     <DialogContent showCloseButton={false}>
-      <DialogTitle>{label} shift freelance</DialogTitle>
-      <DialogDescription>{putusan.shift.nama} · {putusan.shift.outlet}</DialogDescription>
+      <DialogTitle>{manual ? "Isi jam pulang manual" : label + " shift freelance"}</DialogTitle>
+      <DialogDescription>{putusan.shift.nama} · {putusan.shift.outlet}
+        {manual && (" · Masuk " + formatTanggal(tanggalWibAbsen.format(new Date(putusan.shift.masuk))) + " " + jamTampil(putusan.shift.masuk) + " WIB")}
+      </DialogDescription>
       <form className="grid gap-4" onSubmit={simpan}>
-        <Isian label={putusan.setuju ? "Catatan" : "Alasan penolakan"}>
-          <Textarea maxLength={500} required={!putusan.setuju} value={catatan}
+        {manual && <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+          <Isian label="Tanggal pulang"><PilihTanggal nilai={tanggal} ubah={setTanggal} disabled={sibuk} /></Isian>
+          <Isian label="Jam pulang (WIB)"><Input type="time" value={jam} required
+            onChange={(e) => setJam(e.target.value)} disabled={sibuk} /></Isian>
+        </div>}
+        <Isian label={manual ? "Alasan pulang manual" : alasanWajib ? "Alasan penolakan" : "Catatan"}>
+          <Textarea maxLength={500} required={alasanWajib} value={catatan}
             disabled={sibuk} onChange={(e) => setCatatan(e.target.value)} />
         </Isian>
         {galat && <PesanInduk gagal>{galat}</PesanInduk>}
         <DialogFooter>
           <Button type="button" variant="outline" disabled={sibuk} onClick={tutup}>Batal</Button>
-          <TombolAksi aksi={putusan.setuju ? "setujui" : "batal"} utama type="submit"
-            disabled={sibuk || (!putusan.setuju && !catatan.trim())}>{label}</TombolAksi>
+          <TombolAksi aksi={manual ? "simpan" : alasanWajib ? "batal" : "setujui"} utama type="submit"
+            disabled={sibuk || (alasanWajib && !catatan.trim()) || (manual && (!tanggal || !jam))}>{label}</TombolAksi>
         </DialogFooter>
       </form>
     </DialogContent>
@@ -98,17 +114,24 @@ function DaftarShiftHrd({ bolehPutus }: { bolehPutus: boolean }) {
     (!status.length || status.includes(statusFreelance[shift.status][0]))).map((shift) => ({
     id: shift.id,
     sel: [
-      <TeksSel key="nama" bukaSaatDiketuk className="font-medium max-sm:max-w-24">{shift.nama}</TeksSel>,
+      <div key="nama">
+        <TeksSel bukaSaatDiketuk className="font-medium max-sm:max-w-24">{shift.nama}</TeksSel>
+        {shift.pulang_manual_pada && <p className="text-xs text-muted-foreground sm:hidden">Pulang manual</p>}
+      </div>,
       <LabelShiftFreelance key="status" status={shift.status} />,
       namaOutlet(shift), formatTanggal(tanggalWibAbsen.format(new Date(shift.masuk))),
-      jamTampil(shift.masuk), shift.pulang ? jamTampil(shift.pulang) : "—",
+      jamTampil(shift.masuk), shift.pulang
+        ? jamTampil(shift.pulang) + (shift.pulang_manual_pada ? " · Manual" : "") : "—",
       jamDibayar(shift.detik_dibayar), shift.nominal === null ? "—" : formatRupiah(shift.nominal),
       <TeksSel key="peringatan" bukaSaatDiketuk>{temuanShift(shift)}</TeksSel>,
     ],
-    aksi: bolehPutus && shift.status === "menunggu_hrd" ? <AksiBaris nama={shift.nama} jumlahMaks={2} tindakan={[
-      { nama: "Setujui", ikon: ikonAksi.setujui, jalankan: () => setPutusan({ shift, setuju: true }) },
-      { nama: "Tolak", ikon: ikonAksi.batal, jalankan: () => setPutusan({ shift, setuju: false }) },
-    ]} /> : undefined,
+    aksi: bolehPutus && (shift.status === "menunggu_hrd" || shift.status === "berjalan")
+      ? <AksiBaris nama={shift.nama} jumlahMaks={2} tindakan={[
+        shift.status === "berjalan"
+          ? { nama: "Isi jam pulang", ikon: ikonAksi.ubah, jalankan: () => setPutusan({ shift, tindakan: "manual" }) }
+          : { nama: "Setujui", ikon: ikonAksi.setujui, jalankan: () => setPutusan({ shift, tindakan: "setuju" }) },
+        { nama: "Tolak", ikon: ikonAksi.batal, jalankan: () => setPutusan({ shift, tindakan: "tolak" }) },
+      ]} /> : undefined,
   }));
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <h1 className={judulHalaman}>Freelance</h1>

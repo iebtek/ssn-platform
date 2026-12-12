@@ -7,6 +7,7 @@ export type ShiftHrd = {
   peringatan: "jam_pulang_kosong" | "kurang_dari_1_jam" | "lebih_dari_12_jam" | null;
   foto_masuk: "ok" | "ditolak" | null; foto_pulang: "ok" | "ditolak" | null;
   rekening_lengkap: boolean; catatan_hrd: string | null;
+  pulang_manual_pada: string | null; alasan_pulang_manual: string | null;
 };
 
 export async function bacaShiftHrd(): Promise<ShiftHrd[]> {
@@ -21,4 +22,12 @@ export async function putusShiftHrd(shift: string, setuju: boolean, catatan: str
   });
   if (error?.code === "P0001") throw new Error(error.message);
   if (error) throw new Error("Keputusan belum berhasil disimpan.");
+}
+
+export async function isiPulangHrd(shift: string, pulang: string, alasan: string) {
+  const { error } = await db().rpc("hrd_isi_pulang_freelance", {
+    p_shift: shift, p_pulang: pulang, p_alasan: alasan,
+  });
+  if (error?.code === "P0001") throw new Error(error.message);
+  if (error) throw new Error("Jam pulang belum berhasil disimpan.");
 }
