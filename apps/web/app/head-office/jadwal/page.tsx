@@ -13,14 +13,21 @@ import { galat, PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { PilihTanggal } from "../../central-kitchen/_bersama/pilih-tanggal";
 import { formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
-import { hitungJadwal, periksaJadwal } from "../../../../../packages/domain/src/hrd/jadwal";
+import { POLA_AWAL_CK, hitungJadwal, periksaJadwal, type KaryawanJadwal } from "../../../../../packages/domain/src/hrd/jadwal";
 import { AnalisaJadwal, bandingkanJadwal } from "./analisa";
 import { bacaDukunganJadwal, bacaJadwal, jamJadwal, simpanJadwal, tanggalJadwal, type DataJadwal } from "./data";
 import { TabelPola } from "./tabel-pola";
+import { TambahOrangJadwal } from "./tambah-orang";
+
+function anggotaAwal(data: DataJadwal) {
+  return data.outlet_id === "00" && !data.versi
+    ? data.calon.filter((orang) => orang.outlet_asal === "00").map((orang) => ({ ...orang, pola: POLA_AWAL_CK }))
+    : data.anggota;
+}
 
 function JadwalPengelola({ awal }: { awal: DataJadwal }) {
   const [data, setData] = useState(awal);
-  const [anggota, aturAnggota] = useState(awal.anggota);
+  const [anggota, aturAnggota] = useState(() => anggotaAwal(awal));
   const [berlaku, aturBerlaku] = useState(awal.hari_ini);
   const [alasan, aturAlasan] = useState("");
   const [cari, aturCari] = useState("");
@@ -38,12 +45,13 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
     anggota, outlet: outlet ?? "", butuh, berlaku: hari, lintas: dukungan.data?.lintas ?? [],
     liburBerurutan: dukungan.data?.aturan.libur_berurutan ?? false,
   });
-  const berubah = alasan !== "" || berlaku !== data.hari_ini || anggota.length !== data.anggota.length
-    || anggota.some((orang, i) => orang.id !== data.anggota[i]?.id || orang.pola !== data.anggota[i]?.pola);
+  const dasar = anggotaAwal(data);
+  const berubah = alasan !== "" || berlaku !== data.hari_ini || anggota.length !== dasar.length
+    || anggota.some((orang, i) => orang.id !== dasar[i]?.id || orang.pola !== dasar[i]?.pola);
 
   function kosongkan(terbaru: DataJadwal) {
     setData(terbaru);
-    aturAnggota(terbaru.anggota);
+    aturAnggota(anggotaAwal(terbaru));
     aturBerlaku(terbaru.hari_ini);
     aturAlasan("");
   }
@@ -58,6 +66,12 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
     } finally {
       aturSibuk(false);
     }
+  }
+
+  function tambah(orang: KaryawanJadwal) {
+    aturPesan(undefined);
+    const pola = outlet === "00" ? POLA_AWAL_CK : "-------";
+    aturAnggota((lama) => [...lama, { ...orang, pola }]);
   }
 
   async function simpan() {
@@ -106,6 +120,9 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
         {data.jam && <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <Clock3 className="size-4" aria-hidden /> Jam Outlet <strong className="text-foreground">{jamJadwal(data.jam)}</strong>
         </p>}
+        {edit && <TambahOrangJadwal outlet={outlet} outletDaftar={data.outlet}
+          calon={data.calon.filter((orang) => !anggota.some((anggota) => anggota.id === orang.id))}
+          tambah={tambah} sibuk={sibuk} />}
         <TabelPola anggota={anggota} cari={cari} catatan={catatan.perOrang} jumlah={terjadwal}
           butuh={outlet !== "00" ? (analisa?.butuh ?? Array<null>(7).fill(null)) : undefined}
           sibuk={sibuk} ubah={edit ? (i, h) => {
