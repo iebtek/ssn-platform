@@ -176,6 +176,8 @@ def cek_pm():
                     status = "○ Stopped"
             tahap = main.get(nama)
             tambahan = f" · {tahap}Main" if tahap else ""
+            if model := pantau.label_model_agen(a):
+                tambahan += f" · {model}"
             baris.append(f"{nama} {judul} · {pendek(cab, 65) or '—'} · {status} · origin {sha} · laporan {'baru' if baru else '—'}{tambahan}")
         jalan = kini["berjalan"]
         jumlah = ", +" + str(len(jalan) - 5) if len(jalan) > 5 else ""

@@ -184,6 +184,14 @@ def effort_agen(a):
     return a.get("effort", EFFORT_LAMA)
 
 
+def label_model_agen(a):
+    if a.get("judul") == "Siaga" or not a.get("cabang"):
+        return ""
+    effort = effort_agen(a)
+    tingkat = effort[0].upper() if effort in PILIHAN_EFFORT else "?"
+    return f"6.2sol·{tingkat}"
+
+
 def buat_sesi(a, effort):
     try:
         hasil = subprocess.run(
