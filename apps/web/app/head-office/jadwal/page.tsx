@@ -160,7 +160,7 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
         {lintas.galat && <GalatMuat galat="Pemeriksaan lintas Outlet belum tersedia."
           coba={lintas.segarkan} ulangGalatBiasa />}
         {outlet !== "00" && <AnalisaJadwal outlet={outlet} anggota={anggota} analisa={analisa}
-          memuat={aturan.menyegarkan || omzet.menyegarkan} aturanGagal={!!aturan.galat} bulanGagal={bulanGagal.length > 0} />}
+          memuat={aturan.menyegarkan || omzet.menyegarkan} aturanGagal={!!aturan.galat} bulanGagal={bulanGagal.length > 0} bolehBukaOmzet={edit} />}
         {data.jam && <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <Clock3 className="size-4" aria-hidden /> Jam Outlet <strong className="text-foreground">{jamJadwal(data.jam)}</strong>
         </p>}

@@ -1,6 +1,8 @@
 "use client";
 
-import { Users } from "lucide-react";
+import Link from "next/link";
+import { Settings2, Users } from "lucide-react";
+import { Button } from "@ssn/ui/components/button";
 import { formatNumber } from "@ssn/domain";
 import { Status } from "../../central-kitchen/_bersama/status";
 import { KartuRingkasHariIni } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
@@ -48,13 +50,14 @@ export function bandingkanJadwal(
   return { hari, butuh: hari.map((baris) => baris.butuh), bulanAcuan };
 }
 
-export function AnalisaJadwal({ outlet, anggota, analisa, memuat, aturanGagal, bulanGagal }: {
+export function AnalisaJadwal({ outlet, anggota, analisa, memuat, aturanGagal, bulanGagal, bolehBukaOmzet }: {
   outlet: string;
   anggota: AnggotaJadwal[];
   analisa: ReturnType<typeof bandingkanJadwal>;
   memuat: boolean;
   aturanGagal: boolean;
   bulanGagal: boolean;
+  bolehBukaOmzet: boolean;
 }) {
   const { aktif, terjadwal, ideal } = hitungJadwal(anggota, analisa.butuh);
   const hari = analisa.hari.map((baris, i) => {
@@ -75,9 +78,14 @@ export function AnalisaJadwal({ outlet, anggota, analisa, memuat, aturanGagal, b
     ? "Acuan omzet " + bulanAcuan.map(labelBulanJadwal).join(" dan ")
     : memuat ? undefined : bulanGagal ? "Omzet acuan belum berhasil dimuat" : "Belum ada data omzet";
 
+  const bukaOmzet = !memuat && !bulanGagal && !bulanAcuan.length && bolehBukaOmzet;
+
   return <KartuRingkasHariIni kunci={"p49-analisa-" + outlet} judul="Analisa kebutuhan tim"
     ikon={<Users aria-hidden />} keterangan={keterangan} keteranganBolehTurun={bulanAcuan.length > 1}
     memuat={memuat} nilai={aktif} satuan="orang aktif"
+    aksi={bukaOmzet && <Button asChild size="sm" className="w-full lg:w-auto">
+      <Link href="/head-office/pengaturan-jadwal/?tab=omzet"><Settings2 aria-hidden />Buka Omzet Majoo</Link>
+    </Button>}
     tambahanLegenda={ideal !== null ? <span>Ideal {formatNumber(ideal)} orang · 5 hari kerja</span>
       : <span>{dibandingkan} dari {hariDraf} hari draf dibandingkan</span>}
     segmen={dibandingkan ? [
