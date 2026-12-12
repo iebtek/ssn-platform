@@ -1,0 +1,785 @@
+{
+  "tasks": [
+    {
+      "code": "P69",
+      "title": "Perbaiki main merah setelah P46",
+      "status": "active",
+      "wait": "CI cabang"
+    },
+    {
+      "code": "P47",
+      "title": "Riwayat absen + Banding",
+      "status": "urgent",
+      "wait": "P69 · Perbaikan CI"
+    },
+    {
+      "code": "P50",
+      "title": "Pengaturan jadwal",
+      "status": "urgent",
+      "wait": "P69 · Perbaikan CI"
+    },
+    {
+      "code": "P52",
+      "title": "Atur shift dan penugasan tim outlet",
+      "status": "owner",
+      "wait": "Owner · Uji Staging",
+      "attention": "staging"
+    },
+    {
+      "code": "P59",
+      "title": "Rekap jam kerja dan lembur",
+      "status": "owner",
+      "wait": "Owner · Uji Staging",
+      "attention": "staging"
+    },
+    {
+      "code": "P46",
+      "title": "Riwayat koreksi absensi",
+      "status": "owner",
+      "wait": "CI · main hijau",
+      "attention": "main"
+    },
+    {
+      "code": "P44",
+      "title": "Validasi penempatan tim",
+      "status": "owner",
+      "wait": "Owner"
+    },
+    {
+      "code": "P45",
+      "title": "Pengaturan periode kerja",
+      "status": "owner",
+      "wait": "Owner"
+    },
+    {
+      "code": "P35",
+      "title": "Ringkasan pembayaran",
+      "status": "owner",
+      "wait": "Owner · Uji Staging"
+    },
+    {
+      "code": "P37",
+      "title": "Rekap absen outlet",
+      "status": "owner",
+      "wait": "Owner · Uji Staging"
+    },
+    {
+      "code": "P38",
+      "title": "CheckPoint absensi",
+      "status": "owner",
+      "wait": "Owner · Uji Staging"
+    },
+    {
+      "code": "P42",
+      "title": "Revisi alur periksa absen",
+      "status": "owner",
+      "wait": "Owner · Uji Staging"
+    },
+    {
+      "code": "P24",
+      "title": "Sumber Dokumen",
+      "status": "owner",
+      "wait": "Owner · Uji Staging"
+    },
+    {
+      "code": "P49",
+      "title": "Rincian jadwal tim",
+      "status": "held",
+      "wait": "Owner · ACC"
+    },
+    {
+      "code": "P51",
+      "title": "Penyesuaian jadwal outlet",
+      "status": "held",
+      "wait": "Owner · ACC"
+    },
+    {
+      "code": "P68",
+      "title": "Panel Runner CI",
+      "status": "held",
+      "wait": "Owner · ACC"
+    },
+    {
+      "code": "P48",
+      "title": "Ringkasan kehadiran",
+      "status": "held",
+      "wait": "Owner · Aba-aba G3"
+    },
+    {
+      "code": "P53",
+      "title": "Pemeriksaan jadwal dan kehadiran",
+      "status": "held",
+      "wait": "Owner · Aba-aba G3"
+    },
+    {
+      "code": "P56",
+      "title": "Persetujuan penyesuaian jam",
+      "status": "held",
+      "wait": "Owner · Aba-aba G3"
+    },
+    {
+      "code": "P21j",
+      "title": "CI runner Linux (VPS)",
+      "status": "blocked",
+      "wait": "Ditunda · Menunggu mesin tambahan"
+    },
+    {
+      "code": "BUG-17",
+      "title": "Kartu ringkasan bertumpuk di HP",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-18",
+      "title": "Batas tanggal banding kurang jelas",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-19",
+      "title": "Label outlet pada filter terpotong",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-20",
+      "title": "Urutan tab saat dibuka ulang",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-21",
+      "title": "Judul kolom total stok",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-22",
+      "title": "Area ketuk pemilih periode",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-23",
+      "title": "Baris kosong pada riwayat pembayaran",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-24",
+      "title": "Status cetak saat belum ada dokumen",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-25",
+      "title": "Jarak legenda ringkasan produksi",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-26",
+      "title": "Ikon tanggal pada detail opname",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-27",
+      "title": "Judul dialog pemilihan shift",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-28",
+      "title": "Keterangan pengiriman luar jadwal",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-29",
+      "title": "Rata kanan angka di rincian stok",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-30",
+      "title": "Urutan status pada rekap jadwal",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-31",
+      "title": "Penempatan tombol kembali",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-32",
+      "title": "Ruang kosong pada tabel arsip",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-33",
+      "title": "Rincian durasi pada rekap kerja",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-34",
+      "title": "Petunjuk filter periode gaji",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-35",
+      "title": "Label kolom catatan produksi",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-36",
+      "title": "Pemotongan judul dokumen di HP",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-37",
+      "title": "Penanda tanggal berjalan di jadwal",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-38",
+      "title": "Tinggi baris tabel pembayaran",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-39",
+      "title": "Status saat stok belum dihitung",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-40",
+      "title": "Jarak ikon pada riwayat absen",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-41",
+      "title": "Keterangan waktu pada arsip job",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-42",
+      "title": "Format angka total produksi",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-43",
+      "title": "Judul filter kategori bahan",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-44",
+      "title": "Lebar kolom kode barang",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-45",
+      "title": "Garis pemisah pada daftar shift",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-46",
+      "title": "Fokus awal ketika filter dibuka",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-47",
+      "title": "Tampilan daftar tanpa hasil",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-48",
+      "title": "Posisi legenda diagram produksi",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-49",
+      "title": "Format jam pada rekap outlet",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-50",
+      "title": "Posisi catatan di faktur pembelian",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-51",
+      "title": "Urutan barang pada daftar opname",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-52",
+      "title": "Judul kolom status transfer",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-53",
+      "title": "Keterangan total jam pada slip",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-54",
+      "title": "Satuan berat pada rincian bahan",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-55",
+      "title": "Area gulir tabel jadwal",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-56",
+      "title": "Jarak paragraf di pratinjau panduan",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-57",
+      "title": "Label kategori pada ringkasan stok",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-58",
+      "title": "Kontras teks pada label nonaktif",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-59",
+      "title": "Tampilan cabang panjang pada riwayat",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-60",
+      "title": "Posisi label periode di halaman gaji",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-61",
+      "title": "Batas lebar judul kartu stok",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-62",
+      "title": "Garis penanda hari aktif",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-63",
+      "title": "Ukuran ikon pada daftar dokumen",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "BUG-64",
+      "title": "Keterangan kosong pada arsip jadwal",
+      "status": "todo",
+      "wait": "PM · Antrean"
+    },
+    {
+      "code": "P67",
+      "title": "CI cabang ringan",
+      "status": "done"
+    },
+    {
+      "code": "P66",
+      "title": "Alat agent",
+      "status": "done"
+    },
+    {
+      "code": "P64",
+      "title": "Pemantau tugas dan CI",
+      "status": "done"
+    },
+    {
+      "code": "P63",
+      "title": "Sesi agent per brief",
+      "status": "done"
+    },
+    {
+      "code": "P62",
+      "title": "Penyederhanaan ringkasan CI",
+      "status": "done"
+    }
+  ],
+  "jobs": [
+    {
+      "start": "2026-12-10T09:00:00+00:00",
+      "end": "2026-12-10T09:42:00+00:00",
+      "wait": 3,
+      "task": "P69",
+      "name": "check",
+      "status": "pass",
+      "branch": "codex/p69",
+      "id": 1,
+      "run": null
+    },
+    {
+      "start": "2026-12-10T09:41:00+00:00",
+      "end": "2026-12-10T10:12:00+00:00",
+      "wait": 8,
+      "task": "P50",
+      "name": "check",
+      "status": "pass",
+      "branch": "codex/p50",
+      "id": 2,
+      "run": null
+    },
+    {
+      "start": "2026-12-10T09:54:00+00:00",
+      "end": "2026-12-10T10:41:00+00:00",
+      "wait": 6,
+      "task": "P47",
+      "name": "WebKit",
+      "status": "pass",
+      "branch": "codex/p47",
+      "id": 3,
+      "run": null
+    },
+    {
+      "start": "2026-12-10T11:11:00+00:00",
+      "end": "2026-12-10T11:23:00+00:00",
+      "wait": 4,
+      "task": "P69",
+      "name": "Migrasi ssn-staging",
+      "status": "pass",
+      "branch": "main",
+      "id": 4,
+      "run": null
+    },
+    {
+      "start": "2026-12-10T13:30:00+00:00",
+      "end": "2026-12-10T14:10:00+00:00",
+      "wait": 9,
+      "task": "P69",
+      "name": "check",
+      "status": "pass",
+      "branch": "main",
+      "id": 5,
+      "run": null
+    },
+    {
+      "start": "2026-12-10T13:56:00+00:00",
+      "end": "2026-12-10T14:33:00+00:00",
+      "wait": 7,
+      "task": "P50",
+      "name": "WebKit",
+      "status": "pass",
+      "branch": "codex/p50",
+      "id": 6,
+      "run": null
+    },
+    {
+      "start": "2026-12-10T17:08:00+00:00",
+      "end": "2026-12-10T17:44:00+00:00",
+      "wait": 6,
+      "task": "P69",
+      "name": "check",
+      "status": "pass",
+      "branch": "codex/p69",
+      "id": 7,
+      "run": null
+    },
+    {
+      "start": "2026-12-10T18:56:00+00:00",
+      "end": "2026-12-10T19:40:00+00:00",
+      "wait": 15,
+      "task": "P50",
+      "name": "check",
+      "status": "pass",
+      "branch": "codex/p50",
+      "id": 8,
+      "run": null
+    },
+    {
+      "start": "2026-12-10T21:59:00+00:00",
+      "end": "2026-12-10T23:00:00+00:00",
+      "wait": 9,
+      "task": "P50",
+      "name": "WebKit",
+      "status": "fail",
+      "run": "48861796016",
+      "branch": "codex/p50",
+      "id": 9
+    },
+    {
+      "start": "2026-12-10T22:46:00+00:00",
+      "end": "2026-12-10T23:28:00+00:00",
+      "wait": 4,
+      "task": "P69",
+      "name": "check",
+      "status": "pass",
+      "branch": "main",
+      "id": 10,
+      "run": null
+    },
+    {
+      "start": "2026-12-10T22:58:00+00:00",
+      "end": "2026-12-10T23:33:00+00:00",
+      "wait": 8,
+      "task": "P69",
+      "name": "WebKit",
+      "status": "pass",
+      "branch": "main",
+      "id": 11,
+      "run": null
+    },
+    {
+      "start": "2026-12-10T23:09:00+00:00",
+      "end": "2026-12-11T00:00:00+00:00",
+      "wait": 8,
+      "task": "P47",
+      "name": "WebKit",
+      "status": "fail",
+      "run": "48861788745",
+      "branch": "codex/p47",
+      "id": 12
+    },
+    {
+      "start": "2026-12-11T01:38:00+00:00",
+      "end": "2026-12-11T02:43:00+00:00",
+      "wait": 4,
+      "task": "P69",
+      "name": "check",
+      "status": "pass",
+      "branch": "codex/p69",
+      "id": 13,
+      "run": null
+    },
+    {
+      "start": "2026-12-11T01:58:00+00:00",
+      "end": "2026-12-11T02:41:00+00:00",
+      "wait": 8,
+      "task": "P69",
+      "name": "check",
+      "status": "pass",
+      "branch": "codex/p69",
+      "id": 14,
+      "run": null
+    },
+    {
+      "start": "2026-12-11T02:02:00+00:00",
+      "end": "2026-12-11T02:40:00+00:00",
+      "wait": 9,
+      "task": "P69",
+      "name": "WebKit",
+      "status": "pass",
+      "branch": "codex/p69",
+      "id": 15,
+      "run": null
+    },
+    {
+      "start": "2026-12-11T02:05:00+00:00",
+      "end": "2026-12-11T02:46:00+00:00",
+      "wait": 7,
+      "task": "P69",
+      "name": "check",
+      "status": "pass",
+      "branch": "main",
+      "id": 16,
+      "run": null
+    },
+    {
+      "start": "2026-12-11T02:08:00+00:00",
+      "end": "2026-12-11T02:32:00+00:00",
+      "wait": 4,
+      "task": "P69",
+      "name": "Migrasi ssn-staging",
+      "status": "pass",
+      "branch": "main",
+      "id": 17,
+      "run": null
+    },
+    {
+      "start": "2026-12-11T02:12:00+00:00",
+      "end": "2026-12-11T02:58:00+00:00",
+      "wait": 6,
+      "task": "P69",
+      "name": "check",
+      "status": "pass",
+      "branch": "codex/p69",
+      "id": 18,
+      "run": null
+    },
+    {
+      "start": "2026-12-11T02:15:00+00:00",
+      "end": "2026-12-11T02:58:00+00:00",
+      "wait": 9,
+      "task": "P69",
+      "name": "WebKit",
+      "status": "pass",
+      "branch": "codex/p69",
+      "id": 19,
+      "run": null
+    },
+    {
+      "start": "2026-12-11T02:20:00+00:00",
+      "end": "2026-12-11T02:56:00+00:00",
+      "wait": 8,
+      "task": "P69",
+      "name": "check",
+      "status": "pass",
+      "branch": "codex/p69",
+      "id": 20,
+      "run": null
+    },
+    {
+      "start": "2026-12-11T03:22:00+00:00",
+      "end": "2026-12-11T03:58:00+00:00",
+      "wait": 12,
+      "task": "P69",
+      "name": "check",
+      "status": "fail",
+      "branch": "main",
+      "id": 21,
+      "run": null
+    },
+    {
+      "start": "2026-12-11T04:10:00+00:00",
+      "end": "2026-12-11T04:45:00+00:00",
+      "wait": 11,
+      "task": "P69",
+      "name": "check",
+      "status": "pass",
+      "branch": "codex/p69",
+      "id": 22,
+      "run": null
+    },
+    {
+      "start": "2026-12-11T04:45:00+00:00",
+      "end": "2026-12-11T05:02:00+00:00",
+      "wait": 2,
+      "task": "P69",
+      "name": "Migrasi ssn-staging",
+      "status": "pass",
+      "branch": "main",
+      "id": 23,
+      "run": null
+    },
+    {
+      "start": "2026-12-11T04:46:00+00:00",
+      "end": "2026-12-11T05:26:00+00:00",
+      "wait": 6,
+      "task": "P69",
+      "name": "WebKit",
+      "status": "pass",
+      "branch": "main",
+      "id": 24,
+      "run": null
+    },
+    {
+      "start": "2026-12-11T05:20:00+00:00",
+      "end": "2026-12-11T05:57:00+00:00",
+      "wait": 8,
+      "task": "P69",
+      "name": "check",
+      "status": "pass",
+      "branch": "main",
+      "id": 25,
+      "run": null
+    },
+    {
+      "start": "2026-12-11T06:48:00+00:00",
+      "end": null,
+      "wait": 5,
+      "task": "P69",
+      "name": "check",
+      "status": "running",
+      "run": "48923894762",
+      "branch": "codex/p69",
+      "id": 26
+    }
+  ],
+  "agents": [
+    {
+      "code": "C#1",
+      "task": "P47",
+      "branch": "codex/p47",
+      "status": "stopped",
+      "ci": {
+        "status": "fail",
+        "duration": 51,
+        "run": 48861788745
+      },
+      "stale": true,
+      "progress": {
+        "percent": 80,
+        "step": "4/5",
+        "now": "Diagnosis CI selesai, menunggu main berisi perbaikan P69",
+        "updatedAt": "2026-12-11T00:00:00+00:00"
+      }
+    },
+    {
+      "code": "C#2",
+      "task": "P50",
+      "branch": "codex/p50",
+      "status": "stopped",
+      "ci": {
+        "status": "fail",
+        "duration": 61,
+        "run": 48861796016
+      },
+      "stale": true,
+      "progress": {
+        "percent": 98,
+        "step": "6/6",
+        "now": "Enam tab selesai, CI merah di tiga tes bersama",
+        "updatedAt": "2026-12-10T23:00:00+00:00"
+      }
+    },
+    {
+      "code": "C#3",
+      "task": "P69",
+      "branch": "codex/p69",
+      "status": "waitingCI",
+      "ci": {
+        "status": "running",
+        "duration": 12,
+        "run": 48923894762
+      },
+      "stale": false,
+      "progress": {
+        "percent": 100,
+        "step": "5/5",
+        "now": "Perbaikan tiga tes WebKit sudah dipush",
+        "updatedAt": "2026-12-11T06:54:00+00:00"
+      }
+    }
+  ],
+  "asOf": "2026-12-11T07:00:00+00:00"
+}

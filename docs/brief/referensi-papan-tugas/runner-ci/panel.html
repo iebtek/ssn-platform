@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runner CI</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0d1017;
+    --panel: #13161f;
+    --inset: #101216;
+    --muted: #1b202b;
+    --slot: #202531;
+    --rule: #2a2f3b;
+    --text: #d6dae3;
+    --strong: #eef0f6;
+    --dim: #a3a7af;
+    --yellow: #e0b84e;
+    --red: #ff9292;
+    --blue: #9cbdff;
+    --primary: #ff6e78;
+    --tooltip: #a22232;
+    --pass: #57b46b;
+    --fail: #d64556;
+    --running: #6596ee;
+    --progress: #a4b3d3;
+    --mono: Menlo, "SF Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 -apple-system, system-ui, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 26px 20px 30px; }
+  h1, h2, p, dl, dd { margin: 0; }
+  h1, h2, strong, th[scope="row"] { color: var(--strong); }
+  h1 { font-size: 24px; line-height: 1.25; }
+  h2 { font-size: 15px; line-height: 1.4; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+  .small, small { color: var(--dim); font-size: 12px; }
+  code, .mono { font-family: var(--mono); font-size: .94em; }
+  .page-head { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+  .overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .surface, .metric { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; }
+  .metric { padding: 10px 13px; }
+  .metric dt { color: var(--dim); font-size: 12px; }
+  .metric dd { font-size: 25px; line-height: 1.2; color: var(--strong); font-weight: 650; margin-top: 4px; }
+  .metric dd small { font-weight: 500; }
+  .metric .wait-high { color: var(--yellow); }
+  .metric .slash { color: var(--dim); font-weight: 400; font-size: 18px; }
+  .warning { display: flex; align-items: baseline; gap: 8px; margin: 12px 0; padding: 8px 12px; background: var(--inset); border: 1px solid var(--rule); border-radius: 8px; font-size: 12px; }
+  .warning-sign { color: var(--yellow); font: bold 13px var(--mono); }
+  .attention { display: flex; align-items: baseline; gap: 4px 12px; margin-bottom: 12px; padding: 9px 12px; border-left: 3px solid var(--yellow); font-size: 13px; }
+  .attention h2 { display: flex; align-items: center; gap: 5px; flex: none; font-size: 13px; }
+  .attention h2 svg { color: var(--yellow); }
+  .agents { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .agent { min-width: 0; padding: 11px 13px; background: linear-gradient(to top, color-mix(in srgb, var(--primary) 7%, var(--panel)), var(--panel)); }
+  .agent-head, .agent-update { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; }
+  .agent-head h2 { font-size: 13px; }
+  .agent-task { margin-top: 5px; color: var(--strong); font-weight: 650; overflow-wrap: anywhere; }
+  .agent-branch { display: block; font-size: 11px; color: var(--dim); }
+  .agent-progress { margin-top: 8px; }
+  .agent-progress .meter-label { margin-top: 5px; color: var(--dim); }
+  .agent-progress .meter-label strong { font-variant-numeric: tabular-nums; }
+  progress { appearance: none; display: block; width: 100%; height: 5px; border: 0; border-radius: 4px; background: var(--slot); }
+  progress::-webkit-progress-bar { border-radius: 4px; background: var(--slot); }
+  progress::-webkit-progress-value { border-radius: 4px; background: var(--progress); }
+  progress::-moz-progress-bar { border-radius: 4px; background: var(--progress); }
+  .stale progress::-webkit-progress-value { background: repeating-linear-gradient(135deg, #a3a7af 0 3px, #525767 3px 5px); }
+  .stale progress::-moz-progress-bar { background: repeating-linear-gradient(135deg, #a3a7af 0 3px, #525767 3px 5px); }
+  .agent-now { margin-top: 7px; min-height: 2.9em; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+  .agent-update { margin-top: 4px; min-height: 20px; justify-content: flex-start; }
+  .stale-label { color: var(--yellow); font-size: 11px; font-weight: 600; }
+  .agent-ci { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--rule); font-size: 11px; }
+  .agent-ci .status { font-size: 11px; }
+  .agent-ci code { white-space: nowrap; }
+  .icon { display: inline-block; width: 12px; height: 12px; flex: none; vertical-align: middle; }
+  .lanes-panel { padding: 12px; }
+  .section-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; justify-content: space-between; margin-bottom: 8px; }
+  .capacity { margin: 0 0 8px; padding: 7px 9px 8px; border: 1px solid var(--rule); border-radius: 6px; background: var(--inset); }
+  .meter-label { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; font-size: 12px; }
+  meter { appearance: none; display: block; width: 100%; height: 5px; margin-top: 5px; border: 0; background: var(--slot); border-radius: 2px; }
+  meter::-webkit-meter-bar { background: var(--slot); border: 0; border-radius: 2px; }
+  meter::-webkit-meter-optimum-value { background: var(--running); border-radius: 2px; }
+  meter::-moz-meter-bar { background: var(--running); }
+  .tabs { display: flex; gap: 12px; border-bottom: 1px solid var(--rule); margin-bottom: 8px; }
+  .panel-head:has(#task-filter:not([hidden])) { margin-bottom: 8px; }
+  .tabs button { white-space: nowrap; background: none; border: 0; border-bottom: 2px solid transparent; padding: 0 3px; min-height: 36px; color: var(--dim); font-size: 12px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { border-bottom-color: var(--primary); color: var(--strong); font-weight: 650; }
+  .tab-count { display: inline-block; padding: 0 5px; margin-left: 4px; border-radius: 999px; background: var(--muted); font-variant-numeric: tabular-nums; }
+  .ci-overview { margin-bottom: 9px; }
+  .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 13px; margin-bottom: 7px; color: var(--dim); font-size: 11px; }
+  .legend > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .scroll-hint { display: none; }
+  .table-scroll { position: relative; overflow-x: auto; border: 1px solid var(--rule); border-radius: 6px; scrollbar-width: thin; scrollbar-color: #596479 var(--inset); }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+  th, td { padding: 6px; text-align: left; vertical-align: middle; }
+  tr > :first-child { padding-left: 12px; }
+  tr > :last-child { padding-right: 12px; }
+  thead th { height: 40px; color: var(--text); background: var(--muted); font-weight: 500; font-size: 11px; }
+  tbody tr > * { height: 36px; border-top: 1px solid var(--rule); font-size: 12px; }
+  tbody tr:hover > * { background: var(--muted); }
+  th[scope="row"] { font-weight: 600; }
+  .numeric { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td.numeric { font-family: var(--mono); }
+  .has-fails { color: var(--red); }
+  .lane-table { min-width: 870px; }
+  .lane-identity { width: 250px; }
+  .lane-status { width: 95px; }
+  .lane-number { width: 64px; }
+  .lane-wait { width: 82px; }
+  .identity { display: grid; grid-template-columns: 19px minmax(0, 1fr); gap: 7px; align-items: baseline; }
+  .slot-id { color: var(--dim); font: 11px var(--mono); }
+  .task-title, .job-meta { display: block; white-space: nowrap; }
+  .identity > :last-child { min-width: 0; }
+  .task-title { font-weight: 650; }
+  .task-title, .job-meta { overflow: hidden; text-overflow: ellipsis; }
+  .job-meta, .empty-label { color: var(--dim); font-weight: 400; }
+  .job-meta { font-size: 11px; }
+  .job-meta strong { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .status { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .status .swatch { width: 10px; height: 8px; }
+  .status-running { color: #c8dbff; background: #182c4b; }
+  .status-pass { color: #bcecc6; background: #1a3525; }
+  .status-fail { color: #ffc2c2; background: #3d202b; }
+  .status-neutral { color: #d6dae3; background: #2a2f3b; }
+  .status-wait { color: #ffe0a0; background: #3a2e18; }
+  .task-filter { display: flex; }
+  .task-filter summary { display: flex; align-items: center; gap: 6px; width: max-content; padding: 5px 8px; border: 1px dashed #596479; border-radius: 6px; cursor: pointer; font-size: 12px; }
+  .task-filter summary::-webkit-details-marker { display: none; }
+  .task-filter details { position: relative; }
+  .filter-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 4; width: 224px; margin: 0; padding: 5px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); box-shadow: 0 8px 24px #0006; }
+  .filter-menu label { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 4px; font-size: 12px; white-space: nowrap; cursor: pointer; }
+  .filter-menu label:hover { background: var(--muted); }
+  .filter-menu input[type="checkbox"] { accent-color: var(--primary); }
+  .filter-search { width: 100%; margin-bottom: 3px; padding: 5px 7px; border: 1px solid var(--rule); border-radius: 5px; background: var(--inset); color: var(--text); font: inherit; font-size: 12px; }
+  .filter-footer { margin-top: 3px; padding: 3px 6px; border: 0; background: transparent; color: var(--text); cursor: pointer; font-size: 12px; }
+  .filter-footer:hover { text-decoration: underline; }
+  .filter-count { padding-inline: 5px; border-radius: 999px; background: var(--muted); }
+  .tasks-table { min-width: 730px; }
+  .tasks-table .task-code-col { width: 92px; }
+  .tasks-table .task-status-col { width: 150px; }
+  .tasks-table .task-agent-col { width: 80px; }
+  .tasks-table .task-wait-col { width: 248px; }
+  .tasks-table th { white-space: nowrap; }
+  .tasks-table th[scope="row"] { font-weight: 500; }
+  .tasks-table tr > :first-child { padding-left: 16px; }
+  .tasks-table tr > :last-child { padding-right: 16px; }
+  .cell-text { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cell-text[tabindex="0"] { cursor: help; }
+  .task-folds { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 5px; }
+  .fold { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 3px 5px; border: 0; background: transparent; cursor: pointer; font-size: 12px; text-align: left; }
+  .fold[aria-expanded="true"] .icon { transform: rotate(90deg); }
+  .fold:hover { color: var(--strong); text-decoration: underline; }
+  .pagination { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--rule); font-size: 12px; }
+  .pagination label, .page-controls { display: flex; align-items: center; gap: 5px; }
+  .pagination select, .page-controls button { min-height: 32px; padding: 2px 5px; border: 1px solid var(--rule); border-radius: 5px; background: var(--panel); color: var(--text); font: inherit; }
+  .page-controls button { min-width: 32px; cursor: pointer; }
+  .page-controls button:disabled { opacity: .45; cursor: default; }
+  .paginated .table-scroll { max-height: min(64vh, 560px); }
+  .tasks-table thead { position: sticky; top: 0; z-index: 2; }
+  .axis { position: relative; height: 1.4em; margin-top: 2px; font: 10px/1.4 var(--mono); color: var(--dim); }
+  .axis span { position: absolute; }
+  .axis span:nth-child(2) { left: 25%; transform: translateX(-50%); }
+  .axis span:nth-child(3) { left: 50%; transform: translateX(-50%); }
+  .axis span:nth-child(4) { left: 75%; transform: translateX(-50%); }
+  .axis span:last-child { right: 0; }
+  .track { position: relative; height: 24px; border-radius: 2px; }
+  .track::before { content: ""; position: absolute; inset: 5px 0; border-radius: 2px; background: repeating-linear-gradient(to right, transparent 0 calc(25% - 1px), var(--rule) calc(25% - 1px) 25%) var(--inset); box-shadow: inset 1px 0 var(--rule); }
+  .job-mark { position: absolute; inset-block: 0; left: calc(var(--start) / 1440 * 100%); width: calc(var(--duration) / 1440 * 100%); border: 0; padding: 0; background: none; }
+  .job-mark::before { content: ""; position: absolute; inset: 8px 1px; min-width: 2px; border-radius: 2px; }
+  .job-mark:is(:focus-visible, .mark-active)::before { filter: brightness(1.3); outline: 1px solid var(--strong); }
+  .swatch { display: inline-block; width: 12px; height: 8px; border-radius: 2px; }
+  .swatch.idle { background: var(--inset); outline: 1px solid #606c82; }
+  .swatch.pass, .job-mark.pass::before { background: var(--pass); }
+  .swatch.fail, .job-mark.fail::before { background: repeating-linear-gradient(135deg, var(--fail) 0 3px, #792f42 3px 5px); }
+  .swatch.running, .job-mark.running::before { background: linear-gradient(to bottom, var(--running) 0 3px, var(--inset) 3px 4px, var(--running) 4px 100%); }
+  .chart-tooltip { position: fixed; z-index: 5; width: max-content; max-width: min(280px, calc(100vw - 16px)); padding: 6px 9px; border-radius: 5px; background: var(--tooltip); color: white; font-size: 12px; line-height: 1.45; pointer-events: none; }
+  .chart-tooltip strong { display: block; color: white; }
+  .detail-table { min-width: 890px; }
+  .detail-identity { width: 225px; }
+  .detail-table .time-span { width: 205px; }
+  .detail-table .detail-number { width: 74px; }
+  .job-table { min-width: 580px; }
+  .job-type { width: 148px; }
+  .job-time { width: 115px; }
+  .job-fails { width: 65px; }
+  .guide { margin: 11px 1px 0; }
+  .guide h2 { margin-bottom: 3px; font-size: 13px; }
+  .guide dl { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; color: var(--dim); font-size: 11px; }
+  .guide dl > div { padding: 3px 0; border-top: 1px solid var(--rule); }
+  .guide dt, .guide dd { display: inline; }
+  .guide dt { color: var(--text); font-weight: 650; margin-right: 4px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  @media (max-width: 920px) {
+    .scroll-hint { display: block; margin-bottom: 6px; }
+    tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); box-shadow: 1px 0 var(--rule); }
+    thead tr > :first-child { background: var(--muted); }
+    .lane-identity { width: 224px; }
+    .lane-status { width: 84px; }
+    .status { padding-inline: 6px; }
+    .tasks-table { min-width: 676px; }
+    .tasks-table .task-code-col { width: 76px; }
+    .tasks-table .task-status-col { width: 146px; }
+    .tasks-table .task-wait-col { width: 178px; }
+    .tasks-table tr > :first-child { padding-left: 10px; }
+    .tasks-table .cell-text { max-width: 176px; }
+    .tasks-table tbody tr:hover > :first-child { background: var(--muted); }
+    .page-size-label, .page-controls .outer { display: none; }
+  }
+  @media (max-width: 660px) {
+    main { padding: 16px 16px 20px; }
+    h1 { font-size: 21px; }
+    .page-head { margin-bottom: 9px; }
+    .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .attention { flex-wrap: wrap; gap: 2px; margin-bottom: 8px; padding: 7px 9px; }
+    .attention h2 { flex-basis: 100%; }
+    .agents { grid-template-columns: minmax(0, 1fr); gap: 6px; margin-bottom: 8px; }
+    .agent { padding: 8px 10px; }
+    .agent-now { min-height: 0; }
+    .tabs { justify-content: space-between; gap: 4px; }
+    .metric { padding: 6px 9px; }
+    .metric dd { font-size: 22px; margin-top: 1px; }
+    .warning { margin: 8px 0; padding: 5px 8px; }
+    .lanes-panel { padding: 8px; }
+    .section-head { margin-bottom: 5px; }
+    .capacity { padding: 5px 7px 6px; }
+    .legend { gap: 2px 9px; }
+    tr > :first-child { padding-left: 8px; }
+    .guide dl { grid-template-columns: 1fr; }
+  }
+  @media (forced-colors: active) {
+    .job-mark::before, .swatch, .chart-tooltip { forced-color-adjust: none; }
+    .track::before { outline: 1px solid CanvasText; }
+    .tabs button[aria-selected="true"] { border-bottom-color: Highlight; }
+  }
+  @media print {
+    .job-mark::before, .swatch, .agent-progress { print-color-adjust: exact; }
+  }
+  #data-status { margin: 0 0 12px; }
+  .agent-update [tabindex] { cursor: help; }
+  .swatch.queued, .swatch.neutral, .job-mark.neutral { background: var(--dim); }
+  .status-queued { color: var(--yellow); }
+</style>
+</head>
+<body>
+<main>
+  <header class="page-head">
+    <h1>Runner CI</h1>
+    <p class="small" id="page-interval"></p>
+  </header>
+
+  <p class="warning" id="data-status" role="status" hidden></p>
+
+  <section class="surface attention" aria-labelledby="attention-title">
+    <h2 id="attention-title">Perlu Anda</h2>
+    <p id="attention-text"></p>
+  </section>
+
+  <section class="agents" aria-label="Agent" id="agent-cards"></section>
+
+  <section class="surface lanes-panel" aria-label="Tampilan Runner CI">
+    <div class="panel-head">
+      <div class="task-filter" id="task-filter" hidden>
+        <details id="status-filter">
+          <summary id="status-trigger"><span>Status</span><span class="filter-count" id="filter-count" hidden></span></summary>
+          <fieldset class="filter-menu">
+            <legend class="sr-only">Filter status tugas</legend>
+            <input type="search" class="filter-search" id="status-search" aria-label="Cari status" placeholder="Cari status…" autocomplete="off">
+            <div id="status-options"></div>
+            <p class="small" id="status-empty" hidden>Tidak ditemukan.</p>
+            <button type="button" class="filter-footer" id="status-clear" hidden>Hapus filter</button>
+          </fieldset>
+        </details>
+      </div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Tampilan Runner CI">
+      <button type="button" id="tab-slots" role="tab" aria-selected="true" aria-controls="panel-slots">Slot GitHub</button>
+      <button type="button" id="tab-history" role="tab" aria-selected="false" aria-controls="panel-history" tabindex="-1">Riwayat job</button>
+      <button type="button" id="tab-types" role="tab" aria-selected="false" aria-controls="panel-types" tabindex="-1">Per jenis job</button>
+      <button type="button" id="tab-tasks" role="tab" aria-selected="false" aria-controls="panel-tasks" tabindex="-1">Tugas<span class="tab-count" id="task-count"></span></button>
+    </div>
+
+    <div id="panel-slots" role="tabpanel" aria-labelledby="tab-slots">
+      <div class="section-head">
+        <h2>GitHub</h2>
+        <p class="small"><span id="slot-count"></span> slot logis · Mesin Linux sementara per job</p>
+      </div>
+      <section class="ci-overview" aria-label="Ringkasan 24 jam">
+        <dl class="overview">
+          <div class="metric"><dt>Job sekaligus · puncak</dt><dd><span id="peak-jobs"></span> <small>job</small></dd></div>
+          <div class="metric"><dt>Lama antre · P50 / P90</dt><dd><span id="wait-p50"></span> <span class="slash">/</span> <span id="wait-p90"></span> <small>mnt</small></dd></div>
+          <div class="metric"><dt>Job gagal</dt><dd><span id="failed-jobs"></span> <small>dari <span id="total-jobs"></span> job</small></dd></div>
+          <div class="metric"><dt>Total menit</dt><dd><span id="total-minutes"></span> <small>mnt jalan</small></dd></div>
+        </dl>
+      </section>
+      <p class="warning" id="queue-warning" hidden><span class="warning-sign" aria-hidden="true">!</span><span><strong>Antre melewati batas 5 menit.</strong> P50 saat ini <span id="warning-p50"></span> menit.</span></p>
+      <div class="capacity">
+        <div class="meter-label"><span>Terpakai sekarang <strong class="mono" id="used-slots"></strong></span><span class="small">Puncak 24 jam <strong class="mono" id="capacity-peak"></strong></span></div>
+        <meter id="capacity-meter" min="0" value="0" aria-label="Slot GitHub terpakai sekarang"></meter>
+      </div>
+      <div class="legend" aria-label="Keterangan garis waktu">
+        <span><i class="swatch idle" aria-hidden="true"></i> Kosong</span>
+        <span><i class="swatch pass" aria-hidden="true"></i> Lulus</span>
+        <span><i class="swatch fail" aria-hidden="true"></i> Gagal</span>
+        <span><i class="swatch running" aria-hidden="true"></i> Berjalan</span>
+      </div>
+      <p class="small scroll-hint">Geser tabel ke samping untuk garis waktu dan angka 24 jam.</p>
+      <div class="table-scroll" role="region" aria-label="Slot GitHub dan garis waktu" tabindex="0">
+        <table class="lane-table" id="slot-table" aria-label="Slot GitHub">
+          <colgroup><col class="lane-identity"><col class="lane-status"><col><col class="lane-number"><col class="lane-number"><col class="lane-number"><col class="lane-wait"></colgroup>
+          <thead><tr>
+            <th scope="col">Slot · Job sekarang</th>
+            <th scope="col">Status</th>
+            <th scope="col">Garis waktu 24 jam (WIB)<div class="axis" id="axis"></div></th>
+            <th scope="col" class="numeric">Sibuk %</th>
+            <th scope="col" class="numeric">Job</th>
+            <th scope="col" class="numeric">Gagal</th>
+            <th scope="col" class="numeric">Antre P50<span class="sr-only"> (menit)</span></th>
+          </tr></thead>
+          <tbody id="slot-rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="panel-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+      <p class="small scroll-hint">Geser tabel ke samping untuk rincian job.</p>
+      <div class="table-scroll" role="region" aria-label="Riwayat job 24 jam" tabindex="0">
+        <table class="detail-table" aria-label="Riwayat job 24 jam">
+          <colgroup><col class="detail-identity"><col class="lane-status"><col><col><col class="time-span"><col class="detail-number"><col class="detail-number"></colgroup>
+          <thead><tr>
+            <th scope="col">Slot · Tugas</th><th scope="col">Status</th><th scope="col">Job</th><th scope="col">Cabang</th>
+            <th scope="col">Waktu (WIB)</th><th scope="col" class="numeric">Durasi</th><th scope="col" class="numeric">Antre</th>
+          </tr></thead>
+          <tbody id="history-rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="panel-types" role="tabpanel" aria-labelledby="tab-types" hidden>
+      <p class="small scroll-hint">Geser tabel ke samping untuk angka dan cabang.</p>
+      <div class="table-scroll" role="region" aria-label="Ringkasan per jenis job" tabindex="0">
+        <table class="job-table" aria-label="Per jenis job dalam 24 jam">
+          <colgroup><col class="job-type"><col class="job-time"><col class="job-time"><col class="job-fails"><col></colgroup>
+          <thead><tr>
+            <th scope="col">Job</th><th scope="col" class="numeric">Rata-rata durasi</th><th scope="col" class="numeric">Antre P50</th>
+            <th scope="col" class="numeric">Gagal</th><th scope="col">Cabang gagal terakhir</th>
+          </tr></thead>
+          <tbody id="type-rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden>
+      <p class="small scroll-hint">Geser tabel ke samping. Ketuk teks yang dipotong untuk membaca lengkap.</p>
+      <div class="table-scroll" id="task-scroll" role="region" aria-label="Daftar tugas" tabindex="0">
+        <table class="tasks-table" aria-label="Daftar tugas">
+          <colgroup id="task-columns"></colgroup>
+          <thead><tr id="task-head"></tr></thead>
+          <tbody id="task-rows"></tbody>
+        </table>
+      </div>
+      <div class="task-folds" id="task-folds" hidden>
+        <button type="button" class="fold" id="todo-fold" aria-controls="task-rows" aria-expanded="false"></button>
+        <button type="button" class="fold" id="done-fold" aria-controls="task-rows" aria-expanded="false"></button>
+      </div>
+      <nav class="pagination" id="task-pagination" aria-label="Pagination tabel tugas" hidden>
+        <label><span class="page-size-label">Baris per halaman</span><select id="task-page-size" aria-label="Baris per halaman"></select></label>
+        <div class="page-controls">
+          <span id="task-range" aria-live="polite"></span>
+          <button type="button" class="outer" id="first-page" aria-label="Halaman pertama">«</button>
+          <button type="button" id="prev-page" aria-label="Halaman sebelumnya">‹</button>
+          <button type="button" id="next-page" aria-label="Halaman berikutnya">›</button>
+          <button type="button" class="outer" id="last-page" aria-label="Halaman terakhir">»</button>
+        </div>
+      </nav>
+    </div>
+  </section>
+
+  <section class="guide" id="ci-guide" aria-labelledby="guide-title">
+    <h2 id="guide-title">Cara baca angka</h2>
+    <dl>
+      <div><dt>Puncak.</dt> <dd>Jumlah terbanyak job yang berjalan bersamaan.</dd></div>
+      <div><dt>Antre P50 / P90.</dt> <dd>Separuh job menunggu hingga P50 sebelum mulai. Sembilan dari sepuluh menunggu hingga P90.</dd></div>
+      <div><dt>Sibuk %.</dt> <dd>Bagian dari 24 jam ketika slot menjalankan job.</dd></div>
+      <div><dt>Job / Gagal.</dt> <dd>Jumlah percobaan yang mulai / yang berakhir gagal. Ulangan dihitung sendiri.</dd></div>
+      <div><dt>Total menit.</dt> <dd>Jumlah menit jalan semua job, termasuk yang masih berjalan.</dd></div>
+      <div><dt>Rata-rata durasi.</dt> <dd>Lama jalan job yang sudah selesai.</dd></div>
+    </dl>
+  </section>
+</main>
+<div class="chart-tooltip" id="chart-tooltip" role="tooltip" hidden><strong></strong><span></span></div>
+<script src="/panel.js" defer></script>
+</body>
+</html>
