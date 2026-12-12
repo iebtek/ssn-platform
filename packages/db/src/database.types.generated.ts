@@ -551,6 +551,21 @@ isOneToOne: false
 "hrd_impor_omzet_jadwal":
 { Args: { "data": Json }; Returns: number
                            },
+"hrd_jadwal_crew":
+{ Args: { "p_outlet"?: string }; Returns: Json
+                           },
+"hrd_jadwal_lintas":
+{ Args: { "p_mulai": string,"p_outlet": string }; Returns: Json
+                           },
+"hrd_jadwal_pengelola":
+{ Args: { "p_outlet"?: string,"p_tanggal"?: string }; Returns: Json
+                           },
+"hrd_jadwal_riwayat":
+{ Args: { "p_outlet": string,"p_versi"?: number }; Returns: Json
+                           },
+"hrd_jadwal_simpan":
+{ Args: { "data": Json }; Returns: number
+                           },
 "hrd_lapor_kerusakan":
 { Args: { "data": Json }; Returns: string
                            },
