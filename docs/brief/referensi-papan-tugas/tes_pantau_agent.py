@@ -258,7 +258,8 @@ class PantauAgentTest(unittest.TestCase):
         spec.loader.exec_module(panel)
         state = {"tanya_pm": True}
         self.assertEqual(panel.status_agent(state)[1], "tanya")
-        self.assertIn("menunggu jawaban PM", panel.baris_agent("C#2", state, "uji", 55))
+        self.assertIn("menunggu jawaban PM", "\n".join(
+            panel.kotak_agent("C#2", None, {}, {"C#2": state}, {}, {}, 0, set(), {}, 55)))
 
     def test_ci_maks_dua_per_cabang_dengan_deduplikasi_dan_tombol_mati(self):
         self.simpan(self.aktif())
