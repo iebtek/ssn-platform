@@ -44,6 +44,9 @@ class DataTest(unittest.TestCase):
         self.git("update-ref", "refs/remotes/origin/main", kepala)
         return kepala
 
+    def gabung_cabang_uji(self, cabang):
+        self.git("-c", "user.name=QA", "-c", "user.email=", "merge", "--no-ff", "-qm", "Gabung tugas uji", cabang)
+
     def test_checkpoint_memakai_waktu_ubah_bukan_isi(self):
         path = self.root / "pm-cek.txt"
         self.assertIsNone(panel.checkpoint(self.root, KINI))
@@ -281,12 +284,27 @@ class DataTest(unittest.TestCase):
         self.assertEqual(["Owner · ACC", "Owner · Aba-aba", "Owner · ACC"],
                          [t["wait"] for t in tasks if t["status"] == "held"])
 
-    def test_status_dan_antrean_pulih_saat_dependensi_jadi_leluhur_origin_main(self):
+    def test_cabang_tanpa_commit_tetap_terhambat_di_kepala_main_dan_setelah_main_maju(self):
+        self.mulai_git()
+        self.git("branch", "codex/p49")
+        self.tulis("agents.json", [])
+        self.tulis("papan.json", {"todo": [dict(kode="P50", tunggu_aba=True, menunggu_tugas="P49")]})
+
+        for posisi in ("kepala main", "main sudah maju"):
+            with self.subTest(posisi=posisi):
+                if posisi == "main sudah maju":
+                    self.commit_uji("Kemajuan main")
+                    self.git("update-ref", "refs/remotes/origin/main", "main")
+                tasks, _, hilang, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
+                self.assertFalse(hilang)
+                self.assertEqual([("blocked", "Menunggu P49 digabung")], [(t["status"], t["wait"]) for t in tasks])
+
+    def test_status_dan_antrean_pulih_saat_cabang_dependensi_digabung_no_ff(self):
         self.mulai_git()
         self.git("checkout", "-qb", "codex/p49")
         self.commit_uji("P49 contoh")
         self.git("checkout", "-q", "main")
-        self.git("merge", "--ff-only", "codex/p49")
+        self.gabung_cabang_uji("codex/p49")
         sejak = "2026-12-10T09:00:00+07:00"
         self.tulis("agents.json", [])
         self.tulis("papan.json", {"todo": [
@@ -312,8 +330,16 @@ class DataTest(unittest.TestCase):
 
     def test_dependensi_memakai_riwayat_cabang_agent_dan_ref_remote_bug(self):
         self.mulai_git()
-        self.git("branch", "codex/p49-review")
-        self.git("update-ref", "refs/remotes/origin/codex/bug-9", "HEAD")
+        self.git("checkout", "-qb", "codex/p49-review")
+        self.commit_uji("P49 contoh")
+        self.git("checkout", "-q", "main")
+        self.gabung_cabang_uji("codex/p49-review")
+        self.git("checkout", "-qb", "codex/bug-9")
+        self.git("update-ref", "refs/remotes/origin/codex/bug-9", self.commit_uji("Bug contoh"))
+        self.git("checkout", "-q", "main")
+        self.gabung_cabang_uji("refs/remotes/origin/codex/bug-9")
+        self.git("branch", "-d", "codex/bug-9")
+        self.git("update-ref", "refs/remotes/origin/main", "main")
         (self.root / "docs/brief").mkdir()
         (self.root / "docs/brief/P49-uji.md").touch()
         self.tulis("agents.json", [dict(agent="C#1", judul="Siaga", sesi_cabang={"codex/p49-review": "sesi fiktif"})])
@@ -350,16 +376,21 @@ class DataTest(unittest.TestCase):
             periksa()
             self.mulai_git()
             periksa()
-            self.git("branch", "codex/p49")
+            self.git("checkout", "-qb", "codex/p49")
+            self.commit_uji("P49 contoh")
+            self.git("checkout", "-q", "main")
+            self.gabung_cabang_uji("codex/p49")
+            self.git("update-ref", "refs/remotes/origin/main", "main")
             run = subprocess.run
+            for perintah in ("rev-list", "merge-base"):
+                with self.subTest(perintah=perintah):
+                    def git_gagal(args, **kwargs):
+                        if args[3:4] == [perintah]:
+                            return subprocess.CompletedProcess(args, 128, "", "Git gagal")
+                        return run(args, **kwargs)
 
-            def git_gagal(args, **kwargs):
-                if args[3:5] == ["merge-base", "--is-ancestor"]:
-                    return subprocess.CompletedProcess(args, 128, "", "Git gagal")
-                return run(args, **kwargs)
-
-            with patch.object(panel.subprocess, "run", side_effect=git_gagal):
-                periksa()
+                    with patch.object(panel.subprocess, "run", side_effect=git_gagal):
+                        periksa()
             data = sumber.snapshot()
             self.assertFalse(data["error"])
             self.assertEqual("held", data["tasks"][1]["status"])

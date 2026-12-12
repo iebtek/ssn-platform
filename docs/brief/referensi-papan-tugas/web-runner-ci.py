@@ -247,6 +247,9 @@ def dependensi_tergabung(repo, diperlukan, dikenal, prod, alat_agen, agents, sum
         hasil.check_returncode()
         refs = dict(baris.split() for baris in hasil.stdout.splitlines())
         main = refs["refs/remotes/origin/main"]
+        garis_main = git("rev-list", "--first-parent", main)
+        garis_main.check_returncode()
+        komit_main = set(garis_main.stdout.splitlines())
     except (KeyError, OSError, ValueError, subprocess.SubprocessError):
         sumber_hilang.append(nama_sumber)
         return gabung
@@ -261,6 +264,9 @@ def dependensi_tergabung(repo, diperlukan, dikenal, prod, alat_agen, agents, sum
         if not kepala:
             if kode in dikenal or kode in aktif or kode in riwayat:
                 galat = True
+            continue
+        # Cabang baru dipotong dari main. Merge --no-ff membawa kepala cabang lewat parent kedua.
+        if kepala in komit_main:
             continue
         try:
             hasil = git("merge-base", "--is-ancestor", kepala, main)

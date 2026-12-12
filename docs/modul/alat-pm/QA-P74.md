@@ -23,6 +23,10 @@ Uji ulang setelah tambahan P74 mencakup **132 tes Python**, **2 tes Chrome P74**
 
 [Dependensi Chrome 1280 px](qa-screenshot/p74/tugas-dependensi-1280.png) · [Dependensi Chrome 360 px](qa-screenshot/p74/tugas-dependensi-360.png)
 
+## Regresi bukti Git P74.5
+
+Repo sementara mereproduksi dua kegagalan awal. Cabang tanpa commit sendiri keliru dianggap sudah beres saat berada tepat di kepala `origin/main` maupun saat `origin/main` maju. Setelah perbaikan, kedua keadaan tetap **Terhambat**, dan cabang berisi commit yang sudah digabung dengan `--no-ff` membuka dependensi. Kegagalan membaca jalur induk pertama atau memeriksa leluhur tetap menghasilkan peringatan dan snapshot yang bisa dibuka. Daftar `prod` tetap menjadi bukti langsung. Seluruh **133 tes Python** alat PM lulus.
+
 ## Belum terbukti
 
 Data papan live, pemasangan pada salinan alat PM, HP fisik, dan hasil CI cabang. CI cabang dijalankan PM setelah push.
