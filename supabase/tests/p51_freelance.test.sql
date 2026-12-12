@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(20);
+select plan(22);
 
 create function pg_temp.akun(kode text) returns text language sql immutable as $$
   select 'qa-p51-'||kode||chr(64)||'example.test'
@@ -82,6 +82,13 @@ values('Dompet Lama','03','P51-crew','08'||repeat('7',9),'DANA','628'||repeat('7
 set local role authenticated;
 select is(hrd_daftar_freelance(pg_temp.formulir('Dompet Pengganti','08'||repeat('8',9),'08'||repeat('7',9))
   ||'{"bank":"OVO"}')->'duplikat','["nomor_rekening"]'::jsonb,'Nomor lama berawalan 62 tetap terdeteksi tanpa diubah');
+
+
+select ok(hrd_daftar_freelance(pg_temp.formulir('Dompet Ejaan','08'||repeat('8',9),'628'||repeat('8',9))
+  ||'{"bank":"Go-Pay"}') ? 'id','Ejaan Go-Pay diterima sebagai e-wallet');
+select is(hrd_daftar_freelance(pg_temp.formulir('Dompet Spasi','08'||repeat('9',9),'628'||repeat('8',9))
+  ||'{"bank":"Shopee Pay"}')->'duplikat','["nomor_rekening"]'::jsonb,
+  'Ejaan Shopee Pay juga menormalkan nomor untuk deteksi ganda');
 
 select * from finish();
 rollback;

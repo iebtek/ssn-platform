@@ -12,7 +12,7 @@ import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { IsianHrd } from "../../head-office/data-karyawan/isian";
 import { Stepper } from "../../_hrd/absensi/stepper";
 import {
-  normalisasiRekeningFreelance, normalisasiWhatsAppFreelance, penyediaDompetFreelance,
+  adalahDompetFreelance, normalisasiRekeningFreelance, normalisasiWhatsAppFreelance, penyediaDompetFreelance,
 } from "../../../../../packages/domain/src/hrd/freelance";
 import { daftarFreelance, type IsianFreelance, type KolomNomor } from "./data";
 
@@ -39,7 +39,7 @@ export function FormulirFreelance({ kembali, selesai }: {
   const [galat, setGalat] = useState("");
   const [sibuk, setSibuk] = useState(false);
   const penyediaKustom = pilihanBank === bankLain || pilihanBank === dompetLain;
-  const dompet = pilihanBank === dompetLain || penyediaDompetFreelance.some((nama) => nama.toLowerCase() === data.bank.trim().toLowerCase());
+  const dompet = pilihanBank === dompetLain || adalahDompetFreelance(data.bank);
 
   function ubah(kolom: keyof IsianFreelance, nilai: string) {
     setData((lama) => ({ ...lama, [kolom]: nilai }));

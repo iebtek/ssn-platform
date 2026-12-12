@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  aksiShiftFreelance, normalisasiRekeningFreelance, normalisasiWhatsAppFreelance, hitungBayarFreelance,
+  adalahDompetFreelance, aksiShiftFreelance, normalisasiRekeningFreelance, normalisasiWhatsAppFreelance, hitungBayarFreelance,
 } from "./freelance";
 
 describe("Freelance", () => {
@@ -66,4 +66,11 @@ it("menyamakan awalan e-wallet tanpa menormalkan rekening bank", () => {
   expect(normalisasiRekeningFreelance("62 8." + sisa, true)).toBe("08" + sisa);
   expect(normalisasiRekeningFreelance("08" + sisa, true)).toBe("08" + sisa);
   expect(normalisasiRekeningFreelance("628" + sisa)).toBe("628" + sisa);
+});
+
+it("mengenali ejaan penyedia e-wallet dengan spasi dan tanda hubung", () => {
+  expect(adalahDompetFreelance(" GO-pay ")).toBe(true);
+  expect(adalahDompetFreelance("Shopee Pay")).toBe(true);
+  expect(adalahDompetFreelance("Link Aja")).toBe(true);
+  expect(adalahDompetFreelance("Bank Contoh")).toBe(false);
 });

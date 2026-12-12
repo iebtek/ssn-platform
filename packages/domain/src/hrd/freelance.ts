@@ -20,6 +20,11 @@ export function normalisasiWhatsAppFreelance(nomor: string): string | null {
 
 export const penyediaDompetFreelance = ["DANA", "OVO", "GoPay", "ShopeePay", "LinkAja"] as const;
 
+export function adalahDompetFreelance(nama: string) {
+  const baku = nama.toLowerCase().replace(/[\s-]+/g, "");
+  return penyediaDompetFreelance.some((penyedia) => penyedia.toLowerCase() === baku);
+}
+
 export function normalisasiRekeningFreelance(nomor: string, dompet = false): string | null {
   const rapi = nomor.replace(/[\s.-]/g, "");
   const digit = dompet && /^\+?628[0-9]{7,12}$/.test(rapi) ? normalisasiHp(rapi) : rapi;
