@@ -69,3 +69,7 @@ Menu samping dan hasil Cari menu menawarkan Jadwal. Pengaturan jadwal tetap terd
 ## 11 · Kebutuhan orang
 
 Kontainer tab Kebutuhan orang mengikuti tinggi tabel dan isi di bawahnya. Bilah pilihan menggunakan baris yang dapat membungkus, seperti bilah pengaturan lain. Jarak di bawah tab mengikuti jarak standar antarbagiannya.
+
+## 12 · Panduan berkas Majoo
+
+Kedua tombol Pilih berkas Majoo membuka popup bersama. Fokus awal di Batal dan kembali ke pemicu saat popup ditutup. Pilih berkas menutup popup dan membuka jendela berkas dalam klik yang sama. Catatan pemeriksaan angka tetap tampil saat pratinjau. Tata letak dialog mengikuti formulir Tanggal merah.

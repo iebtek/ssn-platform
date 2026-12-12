@@ -1,3 +1,4 @@
+import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import type { DataBulan, PengaturanJadwal, SimpanJadwal, TanggalMerah } from "../apps/web/app/head-office/pengaturan-jadwal/data";
@@ -92,6 +93,41 @@ function fileMajoo(nama: string, omzet: number, totalFile = omzet) {
 
 test.describe("HRD · Pengaturan jadwal", () => {
   test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("hrd")) });
+
+  test("P76 · popup Majoo membuka pemilih berkas hanya setelah dikonfirmasi", async ({ page }, info) => {
+    await fixture(page);
+    await page.goto(alamat + "?tab=omzet");
+    const pemicu = page.getByRole("toolbar", { name: "Pencarian dan filter Omzet harian" })
+      .getByRole("button", { name: "Pilih berkas Majoo" });
+    let pilih = 0;
+    page.on("filechooser", () => { pilih += 1; });
+    await pemicu.click();
+    const dialog = page.getByRole("dialog", { name: "Sebelum pilih berkas Majoo" });
+    const batal = dialog.getByRole("button", { name: "Batal", exact: true });
+    await expect(batal).toBeFocused();
+    await expect(dialog).toContainText("Pilih berkas Detail Penjualan (.xlsx) dari Majoo, satu berkas untuk satu Outlet.");
+    await expect(dialog).toContainText("Tanda pada satu tanggal berlaku untuk semua Outlet.");
+    expect(pilih).toBe(0);
+    const folder = process.env.P76_GAMBAR;
+    if (folder && info.project.name.startsWith("chromium-")) {
+      await mkdir(folder, { recursive: true });
+      await page.emulateMedia({ colorScheme: "light" });
+      await page.screenshot({ path: folder + "/popup-majoo-" + page.viewportSize()!.width + "-terang.png",
+        animations: "disabled", fullPage: true });
+    }
+    await batal.click();
+    await expect(dialog).toHaveCount(0);
+    await expect(pemicu).toBeFocused();
+    expect(pilih).toBe(0);
+    await tabel(page).getByRole("button", { name: "Pilih berkas Majoo" }).click();
+    const janjiBerkas = page.waitForEvent("filechooser");
+    await dialog.getByRole("button", { name: "Pilih berkas", exact: true }).click();
+    const berkas = await janjiBerkas;
+    await expect(dialog).toHaveCount(0);
+    expect(pilih).toBe(1);
+    await berkas.setFiles(fileMajoo("Outlet Uji A", 2000000));
+    await expect(page.getByRole("table", { name: "Pratinjau Majoo" })).toBeVisible();
+  });
 
   test("Denda batal dan simpan, tangga menolak ambang ganda, saklar dapat disimpan", async ({ page }, info) => {
     await fixture(page);
