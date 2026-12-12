@@ -25,7 +25,7 @@ Untuk arsip, pemanggil memilih baris pertama yang lolos K dan menyertakan jam ma
 
 ## Pembandingan K20
 
-`scripts/hrd/uji-mundur-gaji.mjs` menerima satu atau dua periode JSON yang sudah dipetakan. Angka acuan fiktif dihitung terpisah dari fungsi domain. Proses menghitung ulang setiap kali perintah dijalankan. Ringkasan berkas hanya memuat bulan, jumlah baris dan jumlah temuan. Opsi rincian menulis ke berkas lokal baru dengan hak baca/tulis akun pelaksana. K20 menggantikan pembandingan live K10. Hasilnya merupakan bahan QA di luar layar sesuai r12-229.
+`scripts/hrd/uji-mundur-gaji.mjs` menerima satu atau dua periode JSON yang sudah dipetakan. Angka acuan fiktif dihitung terpisah dari fungsi domain. Proses menghitung ulang setiap kali perintah dijalankan. Ringkasan berkas hanya memuat bulan, jumlah baris dan jumlah temuan. Opsi rincian menulis ke berkas lokal baru di luar repo Git dengan hak baca/tulis akun pelaksana. Gunakan nama berakhiran `*.uji-mundur-gaji.json`. K20 menggantikan pembandingan live K10. Hasilnya merupakan bahan QA di luar layar sesuai r12-229.
 
 ## Perlu keputusan Owner
 
@@ -42,6 +42,8 @@ Untuk arsip, pemanggil memilih baris pertama yang lolos K dan menyertakan jam ma
 6. **CK tanpa jam pulang.** P53 tetap mencatat nol hadir, jam dan pembayaran hari untuk catatan tanpa pulang dan tanpa banding lupa absen disetujui. Jika K memilih baris tersebut, Sheet V memberi jam reguler penuh dan AN memberi nol lembur. Owner perlu memutuskan apakah CK mengikuti aturan hadir aplikasi pada selisih arsip ini.
 
 7. **Status Menunggu di acuan Sheet.** K Sheet mengecualikan Tolak dan masih bisa menghitung Menunggu. P53 tetap menahan status Menunggu sampai sah sesuai kontrak P47. Contoh normal kini hanya memuat status yang sepakat di kedua acuan. Tes K20 terpisah membuktikan bahwa status Menunggu yang dibayar Sheet tetap memunculkan selisih. Owner perlu menetapkan perlakuan status ini saat arsip dibandingkan.
+
+8. **Berkas pribadi di luar Git.** Direktori data-sumber dan keluaran *.uji-mundur-gaji.json diabaikan Git. Skrip menolak tujuan rincian di dalam repo, termasuk worktree dan tautan simbolik menuju repo. Berkas dibuat baru dengan izin lokal 0600. Butir ini mencatat pengaman repo publik untuk Owner.
 
 ## Sisa untuk PM
 

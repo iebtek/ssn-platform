@@ -22,3 +22,7 @@ test-results/
 # Master karyawan dan SQL hasil impor berisi data pribadi.
 *.xlsx
 *.impor-karyawan.sql
+
+# Arsip dan rincian uji mundur gaji disimpan lokal.
+data-sumber/
+*.uji-mundur-gaji.json
