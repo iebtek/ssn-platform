@@ -11,6 +11,18 @@
 
 [Chrome 1280 px](qa-screenshot/p74/tugas-status-1280.png) · [Chrome 360 px](qa-screenshot/p74/tugas-status-360.png)
 
+## Tambahan (Owner 12 Des)
+
+| Butir | Hasil dan bukti |
+| --- | --- |
+| 5. Logika dependensi | Lolos. Kartu bertanda ⏸ dan kartu siap antre tetap Terhambat ketika cabang dependensi baru masuk `main` lokal. Setelah `origin/main` maju, kartu pertama menjadi Menunggu aba-aba dan kartu kedua masuk antrean To Do. Urutan status terjaga. |
+| 6. Tes | Lolos. Repo Git sementara membuktikan pemeriksaan leluhur, cabang riwayat agent, dan rujukan remote `codex/bug-n`. Teruji juga bukti dari `prod` dan Selesai, daftar dengan kode tak dikenal dan duplikat, batas tiga kode dengan `+n`, dan snapshot tetap tersedia saat Git atau rujukan gagal. |
+| 7. Tampilan dan bukti | Lolos. Chrome 1280 dan 360 px memeriksa filter Terhambat dan teks `Menunggu P49 digabung` dari data contoh. Tabel HP digeser sampai kolom Menunggu siapa. Kode tetap beku. |
+
+Uji ulang setelah tambahan P74 mencakup **132 tes Python**, **2 tes Chrome P74**, dan **2 tes regresi judul P73**. Keempat pemeriksaan pnpm lulus.
+
+[Dependensi Chrome 1280 px](qa-screenshot/p74/tugas-dependensi-1280.png) · [Dependensi Chrome 360 px](qa-screenshot/p74/tugas-dependensi-360.png)
+
 ## Belum terbukti
 
 Data papan live, pemasangan pada salinan alat PM, HP fisik, dan hasil CI cabang. CI cabang dijalankan PM setelah push.

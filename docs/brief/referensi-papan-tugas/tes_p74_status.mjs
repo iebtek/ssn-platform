@@ -6,7 +6,9 @@ import { chromium, expect } from '@playwright/test';
 
 const origin = 'http://panel-p74.test';
 const screenshots = process.env.P74_QA_DIR;
+const screenshotsDependensi = process.env.P74_DEPENDENSI_QA_DIR;
 const assets = new URL('./runner-ci/', import.meta.url);
+const contoh = JSON.parse(await readFile(new URL('contoh.json', assets), 'utf-8'));
 const asOf = '2026-12-12T05:00:00Z';
 const tasks = [
   { code: 'P91', title: 'Uji panel', status: 'active' },
@@ -18,6 +20,7 @@ const tasks = [
   { code: 'P96', title: 'Cek pencarian contoh', status: 'todo' },
   { code: 'P97', title: 'Uji gelombang berikutnya', status: 'held', wait: 'Owner · Aba-aba' },
   { code: null, title: 'Penyaring riwayat contoh', modul: 'Alat Orchestrator', note: 'Dibahas setelah uji panel.', status: 'backlog' },
+  contoh.tasks.find(task => task.code === 'P98'),
 ];
 const data = {
   asOf, example: true, slotCount: 20, tasks, queue: tasks.filter(task => task.queueRank),
@@ -44,7 +47,7 @@ for (const width of [1280, 360]) {
       await expect(page.locator('#data-status')).toBeHidden();
       await page.getByRole('tab', { name: /Tugas/ }).click();
       const count = page.locator('#task-count');
-      await expect(count).toHaveText('9');
+      await expect(count).toHaveText('10');
       await expect(page.locator('#agent-queue-title')).toHaveText('Antrean agent (2)');
       const table = page.locator('#task-rows');
       const row = code => table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: code, exact: true }) });
@@ -53,7 +56,8 @@ for (const width of [1280, 360]) {
       await expect(row('P93').locator('.status')).toHaveText('To Do');
       await expect(row('P96')).toHaveCount(0);
       await expect(row('P97').locator('.status')).toHaveText('Menunggu aba-aba');
-      await expect(table.locator('.status')).toHaveText(['Berjalan', 'Mendesak', 'To Do', 'To Do', 'To Do', 'To Do', 'Menunggu aba-aba', 'Backlog']);
+      await expect(table.locator('.status')).toHaveText(['Berjalan', 'Mendesak', 'To Do', 'To Do', 'To Do', 'To Do',
+        'Menunggu aba-aba', 'Backlog', 'Terhambat']);
 
       await page.locator('#status-trigger').click();
       const options = page.locator('#status-options label');
@@ -80,8 +84,26 @@ for (const width of [1280, 360]) {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await expect(page.locator('#data-status')).toBeHidden();
       assert.deepEqual(errors, []);
+
+      await page.locator('#status-clear').click();
+      await page.getByRole('checkbox', { name: 'Terhambat', exact: true }).check();
+      await expect(count).toHaveText('1');
+      await expect(row('P98').locator('.status')).toHaveText('Terhambat');
+      await expect(row('P98').locator('.queue-rank')).toHaveCount(0);
+      await page.locator('#status-trigger').click();
+      if (width === 360) {
+        await page.locator('#task-scroll').evaluate(scroll => scroll.scrollLeft = scroll.scrollWidth);
+      }
+      const wait = row('P98').getByText('Menunggu P49 digabung', { exact: true });
+      await expect(wait).toBeInViewport();
+      if (screenshotsDependensi) {
+        await page.locator('.lanes-panel').evaluate(panel => panel.scrollIntoView({ block: 'center' }));
+        await mkdir(screenshotsDependensi, { recursive: true });
+        await page.screenshot({ path: join(screenshotsDependensi, `tugas-dependensi-${width}.png`) });
+      }
       if (screenshots) {
-        await backlog.uncheck();
+        await page.locator('#status-trigger').click();
+        await page.locator('#status-clear').click();
         await todo.check();
         await page.getByRole('checkbox', { name: 'Mendesak', exact: true }).check();
         await page.getByRole('checkbox', { name: 'Menunggu aba-aba', exact: true }).check();

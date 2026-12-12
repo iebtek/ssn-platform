@@ -157,6 +157,13 @@
       "note": "Dibahas setelah uji panel."
     },
     {
+      "code": "P98",
+      "title": "Uji jadwal gelombang berikutnya",
+      "status": "blocked",
+      "modul": "HRD",
+      "wait": "Menunggu P49 digabung"
+    },
+    {
       "code": "P21j",
       "title": "CI runner Linux (VPS)",
       "status": "blocked",
