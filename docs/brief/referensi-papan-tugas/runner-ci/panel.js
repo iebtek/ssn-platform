@@ -9,7 +9,6 @@ const fmt = value => typeof value === 'number' ? number.format(value) : '–';
 const durasi = value => typeof value === 'number' ? `${fmt(value)} menit` : '–';
 const sumDuration = list => list.reduce((total, job) => total + job.duration, 0);
 const failures = list => list.filter(job => job.status === 'fail');
-const joinTasks = new Intl.ListFormat('id-ID', { type: 'conjunction' });
 let snapshot;
 let tasks = [];
 let tasksByCode = new Map();
@@ -105,7 +104,8 @@ const taskStatuses = {
   pm: ['Menunggu Orchestrator', 'wait', 'clock'],
   owner: ['Menunggu Owner', 'wait', 'clock'],
   todo: ['To Do', 'wait', 'clock'],
-  held: ['Menunggu aba-aba', 'neutral', 'pause'],
+  waiting: ['Menunggu', 'running', 'clock'],
+  held: ['Draf', 'neutral', 'pause'],
   backlog: ['Backlog', 'neutral', 'list'],
   blocked: ['Terhambat', 'fail', 'blocked'],
   done: ['Selesai', 'pass', 'check'],
@@ -271,7 +271,7 @@ byId('sim-model').addEventListener('change', renderModel);
 
 function renderAttention() {
   const { tasks: owner, staging, main, review } = snapshot.attention;
-  const drafts = snapshot.tasks.filter(task => task.status === 'held').map(task => task.code);
+  const drafts = snapshot.queue.filter(task => task.queueStatus === 'draft').map(task => task.code);
   const other = owner.filter(code => !staging.includes(code) && !main.includes(code));
   const questions = snapshot.agents.filter(agent => agent.status === 'asking')
     .map(agent => [agent.code, agent.task].filter(Boolean).join(' · '));
@@ -280,6 +280,7 @@ function renderAttention() {
     ['Owner', 'Lock requirement', drafts, true],
     ['Owner', 'Cek temuan', other],
     ['Orchestrator', 'Tinjau dan gabungkan', review],
+    ['Orchestrator', 'Pantau CI main', main],
     ['Agent', 'Pertanyaan agent', questions],
   ].filter(([, , codes]) => codes.length);
   const roles = ['Owner', 'Orchestrator', 'Agent'];
