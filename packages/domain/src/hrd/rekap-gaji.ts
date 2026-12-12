@@ -35,7 +35,11 @@ export type OverlayGaji = {
   slip: Record<string, { versi: number; terbit_pada: string; isi: HasilPegawai }>;
   seblak: { voucher: number; selesai: number } | null;
 };
-export type PegawaiTersaji = HasilPegawai & { nominal: { tf1: number; tf2: number; total: number } | null };
+export type PegawaiTersaji = HasilPegawai & {
+  nominal: { tf1: number; tf2: number; total: number } | null;
+  ringkasanHadir: number | null;
+  bolehRinci: boolean;
+};
 export type PeriodeGajiTersaji = Omit<SnapshotGaji, "orang"> & OverlayGaji & {
   orang: PegawaiTersaji[]; ditutup: string | null; tanda: string | null;
 };
@@ -104,12 +108,13 @@ export function tampilkanRekap(snapshot: SnapshotGaji, overlay: OverlayGaji, dit
   });
   return { ...snapshot, ...overlay, ditutup, tanda, orang: orang.map((o) => {
     const nominal = o.hasil?.komponen;
-    return { ...o, nominal: nominal ? { tf1: nominal.tf1, tf2: nominal.tf2, total: nominal.total } : null };
+    return { ...o, nominal: nominal ? { tf1: nominal.tf1, tf2: nominal.tf2, total: nominal.total } : null,
+      ringkasanHadir: nominal?.hadir ?? null, bolehRinci: true };
   }) };
 }
 
 export function batasiRincian(data: PeriodeGajiTersaji, peran: string): PeriodeGajiTersaji {
   if (peran !== "manager") return data;
-  return { ...data, orang: data.orang.map((o) => ({ ...o, hasil: null, terlambat: [] })) };
+  return { ...data, orang: data.orang.map((o) => ({ ...o, hasil: null, terlambat: [], bolehRinci: false })) };
 }
 

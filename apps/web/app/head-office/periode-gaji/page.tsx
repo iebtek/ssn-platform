@@ -8,6 +8,7 @@ import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_be
 import { hariIni } from "../../central-kitchen/_bersama/tanggal-ck";
 import { bulanValid } from "../rekap-absen/data";
 import { Periode } from "./periode";
+import { Rekap } from "./rekap";
 
 function LayarGaji() {
   const query = useSearchParams();
@@ -19,7 +20,8 @@ function LayarGaji() {
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} />}
     {hasil.menyegarkan && !hasil.data && <GarisMemuat />}
-    <Periode key={bulan} bulan={bulan} data={hasil.data} />
+    {query.get("layar") === "rekap" ? <Rekap key={bulan} bulan={bulan} data={hasil.data} memuat={hasil.menyegarkan} />
+      : <Periode key={bulan} bulan={bulan} data={hasil.data} />}
   </section>;
 }
 
