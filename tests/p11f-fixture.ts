@@ -5,7 +5,7 @@ import { sesiUji } from "./local-auth.mjs";
 
 export async function katalogStokUji() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!url || !/^http:\/\/127\.0\.0\.1:(54321|60[1-5]01)$/.test(url)) throw Error("Fixture stok memakai Supabase lokal.");
+  if (!url || !/^http:\/\/127\.0\.0\.1:(54321|60[1-5]01|60601)$/.test(url)) throw Error("Fixture stok memakai Supabase lokal.");
   const kode = randomUUID().slice(0, 7);
   const sesi = await sesiUji("qa-p11f-" + kode, "owner", true);
   const auth = { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, Authorization: "Bearer " + sesi.access_token };

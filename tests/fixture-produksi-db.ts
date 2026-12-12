@@ -9,7 +9,7 @@ export const hariProduksi = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/J
 
 export function aksesProduksi(token: string) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!url || !/^http:\/\/127\.0\.0\.1:(54321|60101|60201|60301|60401|60501)$/.test(url)) throw Error("P11d memakai Supabase lokal.");
+  if (!url || !/^http:\/\/127\.0\.0\.1:(54321|60101|60201|60301|60401|60501|60601)$/.test(url)) throw Error("P11d memakai Supabase lokal.");
   const permintaan = (path: string, data?: object) => fetch(url + "/rest/v1/" + path, {
     method: data ? "POST" : "GET",
     headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, Authorization: "Bearer " + token, "Content-Type": "application/json" },

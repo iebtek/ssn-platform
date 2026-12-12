@@ -14,7 +14,7 @@ const dokumen = [
 
 async function siapkanPembelian(jenis: string) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!url || !/^http:\/\/127\.0\.0\.1:(54321|60101|60201|60301|60401|60501)$/.test(url)) {
+  if (!url || !/^http:\/\/127\.0\.0\.1:(54321|60101|60201|60301|60401|60501|60601)$/.test(url)) {
     throw new Error("P10b memakai Supabase lokal.");
   }
   const kode = randomUUID().slice(0, 6);
