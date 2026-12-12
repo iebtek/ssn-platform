@@ -412,15 +412,26 @@ async function kameraTiruan(page: Page) {
         kanvas.width = 160;
         kanvas.height = 240;
         const gambar = kanvas.getContext("2d")!;
-        const aliran = kanvas.captureStream(8);
-        const jam = window.setInterval(() => {
-          gambar.fillStyle = "tan";
-          gambar.fillRect(0, 0, 160, 240);
-        }, 100);
-        aliran.getTracks().forEach((t) => {
-          const stop = t.stop.bind(t);
-          t.stop = () => { window.clearInterval(jam); stop(); };
-        });
+        let selangWarna = false;
+        function lukis() {
+          gambar.fillStyle = selangWarna ? "wheat" : "tan";
+          gambar.fillRect(0, 0, kanvas.width, kanvas.height);
+          selangWarna = !selangWarna;
+        }
+        // Isi kanvas sejak pembukaan pertama, lalu tangkap setiap perubahan lukisan.
+        lukis();
+        const aliran = kanvas.captureStream();
+        function kirimFrame() {
+          lukis();
+          frame = requestAnimationFrame(kirimFrame);
+        }
+        let frame = requestAnimationFrame(kirimFrame);
+        const [track] = aliran.getVideoTracks();
+        const stop = track.stop.bind(track);
+        track.stop = () => {
+          cancelAnimationFrame(frame);
+          stop();
+        };
         return aliran;
       },
     } });
@@ -431,7 +442,25 @@ async function selfie(page: Page, nama: string) {
   const kamera = page.getByRole("dialog");
   await expect(kamera.getByRole("heading", { name: new RegExp(nama, "i") })).toBeVisible();
   const potret = kamera.getByRole("button", { name: "Potret" });
-  await expect(potret).toBeEnabled();
+  try {
+    await expect(potret).toBeEnabled();
+  } catch (error) {
+    const keadaan = await kamera.locator("video").evaluate((video: HTMLVideoElement) => {
+      const aliran = video.srcObject;
+      const track = aliran instanceof MediaStream ? aliran.getVideoTracks()[0] : undefined;
+      return {
+        readyState: video.readyState,
+        paused: video.paused,
+        ukuran: [video.videoWidth, video.videoHeight],
+        track: track && { readyState: track.readyState, muted: track.muted },
+      };
+    }, undefined, { timeout: 1000 }).catch(() => null);
+    await test.info().attach("status-video-kamera", {
+      body: JSON.stringify(keadaan),
+      contentType: "application/json",
+    });
+    throw error;
+  }
   await potret.click();
   await kamera.getByRole("button", { name: "Pakai foto" }).click();
   await expect(page.getByRole("heading", { name: "Ringkasan" })).toBeVisible();
