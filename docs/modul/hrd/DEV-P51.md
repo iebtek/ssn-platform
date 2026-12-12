@@ -15,15 +15,15 @@
 - `hrd_putus_shift_freelance(p_shift,p_setuju,p_catatan)` khusus HRD. Persetujuan memerlukan jam pulang, dua hasil foto OK dengan jejak pemeriksa, dan data bayar lengkap. Putusan menyimpan akun, waktu, catatan, serta nominal yang disetujui. Owner dan Manager dapat membaca daftar HRD.
 
 - `hrd_isi_pulang_freelance(p_shift,p_pulang,p_alasan)` khusus HRD dan hanya berlaku pada shift terbuka. Jam pulang harus sesudah masuk dan paling lambat jam server saat ini. Alasan wajib, maks. 500 karakter. Audit menyimpan akun HRD, waktu pengisian, dan alasan. Jam pulang manual ditandai di daftar. Perhitungan tetap dibatasi 12 jam. Status menjadi Menunggu HRD dan persetujuan tetap mensyaratkan bukti foto masuk serta pulang yang telah diperiksa.
-- Penyimpanan jam shift memeriksa irisan terhadap shift lain yang memiliki jam lengkap, lintas Outlet. Saat masuk, cek apakah jam masuk jatuh di dalam shift yang telah ditutup. Saat pulang, termasuk pulang manual, cek seluruh rentangnya. Waktu akhir satu shift boleh sama dengan waktu awal shift berikutnya. Pencatatan dan perubahan waktu diserialkan per subjek.
-- Registri memakai kunci pencarian nomor e-wallet agar bentuk 62 dan 08 setara. Daftar penyedia dikenal dari registri. Crew dapat memilih **E-wallet lainnya** untuk penyedia yang belum tercantum. Nomor lama tersimpan apa adanya. Nomor bank tetap dibandingkan dengan digit yang disimpan.
+- Penyimpanan jam shift memeriksa irisan terhadap shift lain yang memiliki jam lengkap dan belum ditolak HRD, lintas Outlet. Saat masuk, cek apakah jam masuk jatuh di dalam shift yang telah ditutup. Saat pulang, termasuk pulang manual, cek seluruh rentangnya. Waktu akhir satu shift boleh sama dengan waktu awal shift berikutnya. Pencatatan dan perubahan waktu diserialkan per subjek. Jika pulang Crew beririsan, shift tetap terbuka dan pesan mengarahkan Crew ke HRD.
+- Registri memakai kunci pencarian nomor e-wallet agar bentuk 62 dan 08 setara. Ejaan penyedia mengabaikan spasi dan tanda hubung. Crew dapat memilih **E-wallet lainnya** untuk penyedia yang belum tercantum. Formulir dan RPC memakai awalan lokal untuk nomor e-wallet baru. Nomor lama tetap bisa ditemukan untuk deteksi ganda. Nomor bank tetap dibandingkan dengan digit yang disimpan.
 
 ## Kontrak P48 dan P57
 
 - P48 membaca `hrd.foto_shift_freelance` di server. Satu baris per bukti, dipasangkan dengan `shift_id` dan `jenis`. Objek berada di bucket privat `hrd-absensi` dengan jalur `<akun>/freelance/<id-kiriman>.jpg`. Sesi HRD dapat meminta tautan sementara ke foto yang tertaut.
 - RPC Periksa foto milik P48 menulis `hrd.freelance_absen.status_foto` (`ok` atau `ditolak`), `diperiksa_oleh`, `diperiksa_pada`, dan `catatan_foto`. Dalam transaksi, kunci `hrd.freelance_shift` lebih dulu dan periksa putusan HRD sebelum mengubah foto, supaya hasil review dan persetujuan konsisten. P54 memakai tanggal shift dan jalur foto untuk retensi.
 - P57 membaca `hrd.freelance_siap_bayar` di server. `id` adalah identitas tagihan per shift. `outlet_id` adalah Outlet kerja untuk Wallet. Nominal sudah disetujui HRD. RPC `hrd_freelance_siap_bayar()` untuk Owner/Finance menampilkan empat digit akhir saja. P57 menetapkan `dibayar_pada` dalam transaksi pembayaran dan dapat mengosongkannya melalui alur pembatalan miliknya. Status **Sudah dibayar** dan daftar siap bayar membaca kolom itu.
-- Migrasi P51 memakai `20261214005100` sampai `20261214005105`, setelah P49 `20261214004900`. P53 belum menambah migrasi saat diperiksa. Tanda tangan RPC dihasilkan dari Supabase lokal. Hanya entri P51 yang disalin karena cadangan lokal menyimpan perbedaan skema modul lain.
+- Migrasi P51 memakai `20261214005100` sampai `20261214005109`, setelah P49 `20261214004900`. P53 belum menambah migrasi saat diperiksa. Tanda tangan RPC dihasilkan dari Supabase lokal. Hanya entri P51 yang disalin karena cadangan lokal menyimpan perbedaan skema modul lain.
 
 ## Acuan layar
 
@@ -38,4 +38,5 @@
 ## Sisa untuk PM
 
 - Koreksi rekening salah ketik dicatat untuk P57.
+- Percobaan menyusul `origin/main` dibatalkan karena konflik menu P49 dan P51 di `apps/web/app/gaya/workspaces.ts`. PM perlu menangani konflik navigasi saat integrasi.
 - Uji persetujuan dari layar Periksa foto setelah P48 tersambung. P57 menyambungkan bukti transfer dan Wallet serta menetapkan status dibayar. Uji retensi foto mengikuti P54.

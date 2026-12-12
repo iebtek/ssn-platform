@@ -19,6 +19,13 @@
 - SQL dan tes domain membuktikan awalan 62 dan 08 menghasilkan kunci duplikat yang sama untuk e-wallet. Tes rekening bank membuktikan nomor berawalan berbeda tetap dibedakan.
 - Tes paralel membuka tiga koneksi PostgreSQL lokal. Dua koneksi terpantau menunggu transaksi pertama. Sesudah transaksi pertama selesai, RPC kedua ditolak dan penyisipan langsung ditolak indeks. Hasilnya tetap satu shift terbuka. Tes pembanding SQL dan TypeScript memeriksa 1.799, 1.800, 43.200, dan 43.201 detik serta shift 07.55–16.00.
 
+## Tinjauan kedua
+
+- pgTAP membuktikan shift Ditolak HRD yang memiliki jam masuk dan pulang tidak menghalangi pencatatan shift pengganti. Cek irisan tetap aktif untuk shift lain. Jika jam pulang Crew beririsan, RPC menyuruh Crew menghubungi HRD dan shift tetap terbuka.
+- pgTAP memeriksa nomor e-wallet baru tersimpan dengan awalan lokal. Nomor lama berawalan 62 tetap terdeteksi sebagai duplikat. Browser memeriksa nilai yang dikirim formulir dan nilai yang tersimpan. Tes domain dan SQL mencakup ejaan Go-Pay dan Shopee Pay.
+- pgTAP menolak Owner, Manager, dan Crew untuk pengisian manual. Kiriman pulang offline yang baru diterima setelah HRD mengisi manual atau menolak tidak menambah bukti.
+- Tes PostgreSQL lintas koneksi mencakup tiga urutan. HRD mengisi manual lebih dulu, Crew pulang lebih dulu, dan HRD menolak lebih dulu. Koneksi kedua terpantau menunggu transaksi pertama. Hasil akhir hanya memuat putusan dan bukti dari aksi yang sah.
+
 ## Bukti layar
 
 - Daftar Crew `fl1` [360 px](qa-screenshot/p51/fl1-360.png) · [1280 px](qa-screenshot/p51/fl1-1280.png)
@@ -30,9 +37,9 @@
 
 ## Tes lokal
 
-- 18 tes SQL registri dan 58 tes SQL shift lulus. Migrasi baru diterapkan langsung ke Supabase lokal jalur 2. Cadangan lokal menyimpan nomor migrasi P46 lama, sehingga rangkaian migrasi dari database kosong belum diuji lokal.
-- Regresi 97 lulus di Chromium 360, Chromium 1280, dan WebKit 360, termasuk penjaga bilah dan keseragaman tabel. Sebanyak 38 cek dilewati sesuai profil. Lima cek terarah lulus ulang setelah penanda pulang manual ditambahkan di kolom Nama pada HP. Tes PostgreSQL lintas koneksi dan perbandingan nominal dijalankan sekali dari profil Chromium 360.
-- Typecheck, lint, tes repo, dan build lulus. Vitest 376 lulus dan 2 dilewati. Lint memberi dua peringatan lama pada skrip mockup.
+- 22 tes SQL registri dan 68 tes SQL shift lulus, lalu diulang di jalur 3 sesuai slot P51 terkini. Pengujian awal memakai jalur 2 dari sesi sebelumnya. Cadangan jalur 3 menyimpan versi riwayat migrasi lama yang bentrok ketika seluruh migrasi dijalankan. Prasyarat P46 dan rangkaian P51 diterapkan secara terisolasi di jalur 3. Migrasi penuh dari database kosong belum diuji.
+- Regresi 98 lulus di jalur 2, termasuk penjaga bilah dan tabel. Di jalur 3, 21 tes P51 lulus dari Chromium 360, Chromium 1280, dan WebKit 360. Tes lintas koneksi dan perbandingan nominal berjalan sekali pada profil Chromium 360.
+- Typecheck, lint, tes repo, dan build lulus. Vitest 377 lulus dan 2 dilewati. Lint memberi dua peringatan lama pada skrip mockup.
 - Koreksi rekening lama dan penelusuran irisan pada data lama belum dikerjakan.
 - Persetujuan dari awal melalui layar Periksa foto menunggu P48. Bukti transfer, status dibayar lewat transaksi, dan Wallet menunggu P57. Retensi menunggu P54. Kamera, GPS dan mode offline di HP fisik, data Sheet asli, serta Staging belum diuji.
 

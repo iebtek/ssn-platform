@@ -542,3 +542,75 @@ test("Nominal dan peringatan SQL sama dengan domain pada batas pembulatan dan 12
   expect(hasil).toEqual(durasi.map(hitungBayarFreelance));
   expect(hasil.map(({ nominal }: { nominal: number }) => nominal)).toEqual([2500, 3000, 66000, 66000, 44500]);
 });
+
+test("SQL aksi HRD dan pulang Crew bersamaan hanya menutup shift sekali", async ({ registri }, info) => {
+  test.skip(info.project.name !== "chromium-360", "Tes memakai koneksi PostgreSQL langsung, tanpa browser.");
+  await storagePeran("hrd");
+  const akunHrd = sql(`select md5('${alamatUji("qa-p3a-hrd")}')::uuid;`);
+  const subjek = sql(`select id from hrd.freelance where right(nama,${registri.penyaring.length})='${registri.penyaring}'
+    order by nama limit 3;`).split("\n");
+  expect(subjek).toHaveLength(3);
+  const skenario = [
+    { dulu: "hrd", putusan: "manual", hasil: { manual: true, pulang: true, keputusan: null, bukti: 0 } },
+    { dulu: "crew", putusan: "manual", hasil: { manual: false, pulang: true, keputusan: null, bukti: 1 } },
+    { dulu: "hrd", putusan: "tolak", hasil: { manual: false, pulang: false, keputusan: "ditolak", bukti: 0 } },
+  ] as const;
+
+  for (const [indeks, kasus] of skenario.entries()) {
+    await test.step(kasus.dulu + " lebih dulu · " + kasus.putusan, async () => {
+      const shift = randomUUID(), kiriman = randomUUID();
+      const alias = "p51-tutup-" + shift.slice(0, 8);
+      const foto = registri.akunId + "/freelance/" + kiriman + ".jpg";
+      sql(`begin;
+        insert into hrd.freelance_shift(id,freelance_id,outlet_id,masuk)
+        values('${shift}','${subjek[indeks]}','${registri.outletId}',statement_timestamp()-interval '2 hours');
+        insert into storage.objects(bucket_id,name) values ('hrd-absensi','${foto}');
+        commit;`);
+
+      const isiCrew = JSON.stringify({
+        id: kiriman, shift_id: shift, freelance_id: subjek[indeks], jenis: "pulang", alasan_lokasi: "Lokasi fiktif",
+      });
+      const tindakan = {
+        crew: `select hrd_catat_freelance('${isiCrew}'::jsonb);`,
+        hrd: kasus.putusan === "manual"
+          ? `select hrd_isi_pulang_freelance('${shift}',statement_timestamp()-interval '30 minutes','Waktu fiktif');`
+          : `select hrd_putus_shift_freelance('${shift}',false,'Bukti fiktif ditolak');`,
+      };
+      const akun = { crew: registri.akunId, hrd: akunHrd };
+      const belakangan = kasus.dulu === "crew" ? "hrd" : "crew";
+      function query(peran: "crew" | "hrd") {
+        return `set application_name='${alias}-${peran}'; set lock_timeout='15s';
+          begin; set local role authenticated;
+          set local request.jwt.claim.sub to '${akun[peran]}';
+          ${tindakan[peran]}`;
+      }
+
+      const pertama = prosesPsql(), kedua = prosesPsql();
+      try {
+        pertama.kirim(query(kasus.dulu) + "select 'aksi-selesai';");
+        await expect.poll(pertama.keluaran, { timeout: 10_000 }).toContain("aksi-selesai");
+        kedua.akhiri(query(belakangan) + "commit;");
+        await expect.poll(() => sql(`select count(*) from pg_stat_activity
+          where application_name='${alias}-${belakangan}' and wait_event_type='Lock';`),
+        { timeout: 10_000 }).toBe("1");
+        pertama.akhiri("commit;");
+        const [hasilPertama, hasilKedua] = await Promise.all([pertama.selesai, kedua.selesai]);
+        expect(hasilPertama.kode).toBe(0);
+        expect(hasilKedua.kode).not.toBe(0);
+        expect(hasilKedua.galat).toContain(belakangan === "crew"
+          ? "Shift berjalan tidak ditemukan di Outlet ini." : "Shift sudah ditutup atau tidak ditemukan.");
+        expect(JSON.parse(sql(`select jsonb_build_object(
+          'manual',pulang_manual_pada is not null,'pulang',pulang is not null,'keputusan',keputusan,
+          'bukti',(select count(*) from hrd.freelance_absen where shift_id=s.id and jenis='pulang'))
+          from hrd.freelance_shift s where id='${shift}';`))).toEqual(kasus.hasil);
+      } finally {
+        pertama.tutup();
+        kedua.tutup();
+        await Promise.allSettled([pertama.selesai, kedua.selesai]);
+        sql(`begin; set local storage.allow_delete_query=true;
+          delete from storage.objects where bucket_id='hrd-absensi' and name='${foto}';
+          commit;`);
+      }
+    });
+  }
+});
