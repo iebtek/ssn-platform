@@ -7,6 +7,14 @@ function label(nilai: Sel) {
   return String(nilai ?? "").trim().toLowerCase().replace(/\s+/g, " ");
 }
 
+function nilaiRingkasan(baris: readonly (readonly Sel[])[], pola: RegExp): Sel {
+  for (const row of baris) {
+    const kolom = row.findIndex((sel) => pola.test(label(sel)));
+    if (kolom !== -1) return row[kolom + 1];
+  }
+  return undefined;
+}
+
 function rupiahDalamSen(nilai: Sel) {
   if (typeof nilai !== "number" && typeof nilai !== "string") return null;
   let teks = String(nilai).trim().replace(/^rp\s*/i, "");
@@ -53,8 +61,8 @@ export function bacaMajooOmzet(
   }
 
   const ringkasanFile = baris.slice(0, awal);
-  const nilaiTotal = rupiahDalamSen(ringkasanFile.find((row) => /^total penjualan( \(rp\))?$/.test(label(row[0])))?.[1]);
-  const jumlahFile = rupiahDalamSen(ringkasanFile.find((row) => label(row[0]) === "total transaksi")?.[1]);
+  const nilaiTotal = rupiahDalamSen(nilaiRingkasan(ringkasanFile, /^total penjualan( \(rp\))?$/));
+  const jumlahFile = rupiahDalamSen(nilaiRingkasan(ringkasanFile, /^total transaksi$/));
   if (nilaiTotal === null || jumlahFile === null || jumlahFile <= 0 || jumlahFile % 100 !== 0) {
     throw new Error("Ringkasan Total Penjualan dan Total Transaksi tidak ditemukan atau tidak valid.");
   }
