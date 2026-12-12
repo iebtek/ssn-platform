@@ -3,7 +3,7 @@ const windowMinutes = 1440;
 const number = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
 const tanggal = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short' });
 const jamWib = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-const statusLabels = { pass: 'Lulus', fail: 'Gagal', running: 'Berjalan', queued: 'Antre', neutral: 'Selesai' };
+const statusLabels = { pass: 'Lulus', fail: 'Gagal', running: 'Berjalan', queued: 'Antre', cancelled: 'Dibatalkan', skipped: 'Dilewati', neutral: 'Selesai' };
 const byId = id => document.getElementById(id);
 const fmt = value => typeof value === 'number' ? number.format(value) : '–';
 const durasi = value => typeof value === 'number' ? `${fmt(value)} menit` : '–';
@@ -132,7 +132,7 @@ function elapsed(minutes) {
   const whole = Math.floor(minutes);
   return whole >= 60 && whole % 60 === 0 ? `${whole / 60} jam` : `${whole} menit`;
 }
-const agentStages = { agent: 'Agent', push: 'Push', ci: 'Tes CI', main: 'Main', staging: 'Staging', owner: 'OK Owner', production: 'Produksi' };
+const agentStages = { agent: 'Agent', push: 'Push', ci: 'Tes CI', main: 'Main', staging: 'Staging', owner: 'OK Owner', production: 'Production' };
 const stageStatus = { pass: ['✓', 'Selesai'], fail: ['×', 'Gagal'], running: ['◐', 'Berjalan'], pending: ['○', 'Belum'] };
 const taskTagClasses = { modul: 'tag-module', epic: 'tag-epic' };
 const agentNotices = {
@@ -169,16 +169,19 @@ function agentCard(agent) {
   head.append(element('h2', '', `Agent ${agent.code}`));
   if (agent.model) head.append(element('span', 'agent-model', agent.model));
   head.append(status);
-  card.append(head);
+  const top = element('div', 'agent-top');
+  const detail = element('div', 'agent-detail');
+  top.append(head);
+  card.append(top);
   const task = tasksByCode.get(agent.task?.toLowerCase());
   if (agent.task) {
-    card.append(element('p', 'agent-task', task ? `${task.code} ${task.title}` : [agent.task, agent.title].filter(Boolean).join(" ")),
+    top.append(element('p', 'agent-task', task ? `${task.code} ${task.title}` : [agent.task, agent.title].filter(Boolean).join(" ")),
       element('code', 'agent-branch', agent.branch));
     const tags = element('p', 'agent-tags');
     for (const [key, tagClass] of Object.entries(taskTagClasses)) {
       if (agent[key]) tags.append(element('span', `meta-tag ${tagClass}`, agent[key]));
     }
-    if (tags.childElementCount) card.append(tags);
+    if (tags.childElementCount) top.append(tags);
   }
   if (agent.progress) {
     const p = agent.progress;
@@ -191,16 +194,23 @@ function agentCard(agent) {
       const meterLabel = element('div', 'meter-label');
       meterLabel.append(element('strong', '', `${p.percent}%`), p.step ? `Langkah ${p.step}` : '');
       progress.append(bar, meterLabel);
-      card.append(progress);
+      top.append(progress);
     }
   } else if (agent.status === 'working') {
-    card.append(element('p', 'agent-update small', 'Menunggu progres baru'));
+    top.append(element('p', 'small', 'Menunggu progres baru'));
+  }
+  if (agent.estimate) {
+    const label = agent.estimate.kind === 'ci' ? 'Tes CI' : 'Pekerjaan agent';
+    const reference = snapshot.example ? Date.parse(snapshot.asOf) : Date.now();
+    const minutes = (Date.parse(agent.estimate.at) - reference) / 60000;
+    if (minutes > 0) top.append(element('p', 'agent-eta',
+      `Perkiraan · ${label} sekitar ${jam(new Date(agent.estimate.at))} WIB · ±${fmt(Math.ceil(minutes))} menit lagi`));
   }
   if (agent.task) {
-    card.append(stageLine(agent.stages));
+    card.append(stageLine(agent.stages), detail);
     if (agentNotices[agent.notice]) {
       const tone = agent.notice === 'done' ? ' stage-pass' : agent.notice.endsWith('_failed') ? ' stage-fail' : '';
-      card.append(element('p', `agent-wait${tone}`, `▸ ${agentNotices[agent.notice]}`));
+      detail.append(element('p', `agent-wait${tone}`, `▸ ${agentNotices[agent.notice]}`));
     }
   }
   if (agent.progress) {
@@ -208,7 +218,7 @@ function agentCard(agent) {
     if (p.now) {
       const now = element('p', 'agent-now');
       now.append(element('strong', '', agent.stale ? 'Terakhir' : 'Sekarang'), ` · ${p.now}`);
-      card.append(now);
+      detail.append(now);
     }
     const reference = snapshot.example ? Date.parse(snapshot.asOf) : Date.now();
     const minutes = Math.max(0, (reference - Date.parse(p.updatedAt)) / 60000);
@@ -233,6 +243,21 @@ function agentCard(agent) {
   return card;
 }
 
+function renderModel() {
+  const select = byId('sim-model');
+  const examples = snapshot.example ? snapshot.modelExamples : null;
+  byId('model-example-switch').hidden = !examples;
+  const model = examples?.[select.value] ?? snapshot.model;
+  const line = byId('model-event');
+  const text = model ? `${model.title} · ${model.body}` : '';
+  if (line.textContent !== text) {
+    line.replaceChildren();
+    if (model) line.append(element('strong', '', model.title), ` · ${model.body}`);
+  }
+  line.hidden = !model;
+}
+byId('sim-model').addEventListener('change', renderModel);
+
 function renderAttention() {
   const { tasks: owner, staging, main, review, questions } = snapshot.attention;
   const attention = byId('attention-text');
@@ -248,10 +273,13 @@ function renderAttention() {
 
 const tooltip = byId('chart-tooltip');
 let activeMark;
+let previewedLink;
 function showTooltip(mark, job) {
+  previewedLink = undefined;
   activeMark?.classList.remove('mark-active');
   activeMark = mark;
   mark.classList.add('mark-active');
+  tooltip.dataset.job = job.status;
   tooltip.firstElementChild.textContent = `${job.name} · ${statusLabels[job.status]} · ${durasi(job.duration)}`;
   tooltip.lastElementChild.textContent = `Slot ${job.slot} · ${job.taskTitle} · ${job.branch} · ${timeSpan(job)} WIB · Antre ${durasi(job.wait)}${job.run ? ` · Run #${job.run}` : ''}`;
   positionTooltip(mark);
@@ -269,6 +297,8 @@ function positionTooltip(target) {
 function hideTooltip() {
   activeMark?.classList.remove('mark-active');
   activeMark = undefined;
+  previewedLink = undefined;
+  delete tooltip.dataset.job;
   tooltip.hidden = true;
 }
 function timeline(slot) {
@@ -279,6 +309,9 @@ function timeline(slot) {
     mark.style.setProperty('--start', job.startMinute);
     mark.style.setProperty('--duration', Math.max(job.windowDuration, .2));
     mark.setAttribute('aria-label', `${job.name}, ${job.taskTitle}, ${job.branch}, ${statusLabels[job.status]}, ${timeSpan(job)} WIB, ${durasi(job.duration)}, antre ${durasi(job.wait)}`);
+    mark.addEventListener('pointerenter', event => {
+      if (event.pointerType !== 'touch') showTooltip(mark, job);
+    });
     mark.addEventListener('focus', () => showTooltip(mark, job));
     mark.addEventListener('blur', hideTooltip);
     mark.addEventListener('click', () => showTooltip(mark, job));
@@ -431,13 +464,26 @@ function enableTextTooltip(node) {
   node.addEventListener('pointerenter', event => {
     if (event.pointerType !== 'touch' && node.hasAttribute('tabindex')) revealText(node);
   });
-  node.addEventListener('pointerleave', () => {
-    if (document.activeElement !== node) hideTooltip();
+  node.addEventListener('pointerleave', event => {
+    if (event.pointerType !== 'touch' && document.activeElement !== node) hideTooltip();
   });
   node.addEventListener('focus', () => revealText(node));
   node.addEventListener('blur', hideTooltip);
-  node.addEventListener('click', () => {
-    if (node.hasAttribute('tabindex')) revealText(node);
+  node.addEventListener('click', event => {
+    if (!node.hasAttribute('tabindex')) return;
+    if (node.tagName !== 'A') {
+      revealText(node);
+      return;
+    }
+    const touch = event.pointerType ? event.pointerType === 'touch' : matchMedia('(pointer: coarse)').matches;
+    if (!touch || !event.detail || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (previewedLink === node) {
+      hideTooltip();
+      return;
+    }
+    event.preventDefault();
+    revealText(node);
+    previewedLink = node;
   });
 }
 function refreshTextTooltips(container) {
@@ -458,6 +504,22 @@ function refreshQueueHint() {
   const scroll = byId('agent-queue-table');
   byId('agent-queue-hint').hidden = scroll.hidden || scroll.scrollWidth <= scroll.clientWidth;
 }
+function taskDocument(task, kind, label, className = '') {
+  const url = snapshot.documents?.[task.code.toLowerCase()]?.[kind];
+  if (!url) return null;
+  const link = element('a', `task-document ${className}`, label);
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.title = `${label} · Buka dokumen di tab baru`;
+  return link;
+}
+function taskTitle(task) {
+  const link = taskDocument(task, 'brief', task.title, 'cell-text document-title');
+  if (!link) return taskCellText(task.title);
+  enableTextTooltip(link);
+  return link;
+}
 function renderQueue(queue) {
   byId('agent-queue-title').textContent = `Antrean agent (${queue.length})`;
   byId('agent-queue-empty').hidden = queue.length > 0;
@@ -468,8 +530,8 @@ function renderQueue(queue) {
     const row = rows.insertRow();
     const title = rowTitle(row);
     title.className = 'queue-code';
-    title.append(element('code', 'queue-rank', `#${task.queueRank}`), ' ', element('code', '', task.code));
-    cell(row).append(taskCellText(task.title));
+    title.append(element('code', 'queue-rank', `#${task.queueRank}`), ' ', taskDocument(task, 'brief', task.code) ?? element('code', '', task.code));
+    cell(row).append(taskTitle(task));
     for (const [key, tagClass] of Object.entries(taskTagClasses)) cell(row).append(taskCellText(task[key], tagClass));
     const priority = cell(row);
     if (task.urgent) priority.append(urgentTag());
@@ -494,7 +556,7 @@ function paintTaskTable(visible) {
   for (const task of visible) {
     const row = taskBody.insertRow();
     const identity = rowTitle(row);
-    identity.append(element('code', '', task.code));
+    identity.append(taskDocument(task, 'brief', task.code) ?? element('code', '', task.code));
     for (const key of columns.slice(1)) {
       const item = cell(row);
       if (key === 'status') {
@@ -506,6 +568,17 @@ function paintTaskTable(visible) {
           item.append(status);
         } else {
           item.append(pill);
+        }
+      } else if (key === 'title') {
+        item.append(taskTitle(task));
+        const links = [
+          taskDocument(task, 'dev', 'Catatan pengerjaan'),
+          taskDocument(task, 'qa', 'Hasil uji'),
+        ].filter(Boolean);
+        if (links.length) {
+          const list = element('div', 'document-list');
+          list.append(...links);
+          item.append(list);
         }
       } else if (key === 'agent') {
         item.append(element('code', '', agentsByTask.get(task.code.toLowerCase())?.code ?? '–'));
@@ -696,6 +769,7 @@ function render(data) {
   hideTooltip();
   renderCheckpoint(data.checkpoint);
   renderAttention();
+  renderModel();
   byId('agent-cards').replaceChildren(...data.agents.map(agentCard));
   renderQueue(data.queue);
   renderCi();
