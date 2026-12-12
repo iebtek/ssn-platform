@@ -29,12 +29,18 @@ Di laptop sebagai HRD, buka Jadwal, pindah Outlet, buka Analisa, pakai pola cont
 
 ## Mockup
 
-[File HTML mockup Jadwal P49](../modul/hrd/referensi-mockup/mockup-hrd-v4-m4.html) — acuan desain untuk dibandingkan dengan hasil uji, bukan aplikasi Staging.
+Tangkapan dari mockup desain asli dengan data contoh, bukan dari Staging. Klik gambar untuk memperbesar.
 
-GitHub menampilkan kode sumbernya. Untuk melihat tampilannya, pilih **Download raw file**, buka file HTML di browser, lalu tambahkan penanda layar ini di ujung alamat:
+### Jadwal Outlet — HRD
 
-| Layar | Penanda |
-| --- | --- |
-| Jadwal Outlet — HRD | `#jadwal` |
-| Jadwal Central Kitchen — HRD | `#jadwal-ck` |
-| Jadwal Outlet — Crew | `#jadwal-to` |
+[![Mockup Jadwal Outlet di laptop: analisa kebutuhan tim, tabel mingguan, dan simpan versi](../modul/hrd/referensi-mockup/p49/jadwal.png)](../modul/hrd/referensi-mockup/p49/jadwal.png)
+
+### Jadwal Central Kitchen — HRD
+
+[![Mockup Jadwal Central Kitchen di laptop: pola Masuk Senin–Sabtu tanpa analisa omzet](../modul/hrd/referensi-mockup/p49/jadwal-ck.png)](../modul/hrd/referensi-mockup/p49/jadwal-ck.png)
+
+### Jadwal Outlet — Crew
+
+[![Mockup Jadwal Outlet di HP: jadwal outlet sendiri, hanya baca](../modul/hrd/referensi-mockup/p49/jadwal-to.png)](../modul/hrd/referensi-mockup/p49/jadwal-to.png)
+
+[File sumber HTML](../modul/hrd/referensi-mockup/mockup-hrd-v4-m4.html) — GitHub menampilkan kode sumbernya.
