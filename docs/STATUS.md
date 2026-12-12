@@ -2,14 +2,14 @@
 
 > Berkas ini hanya **kondisi sekarang** (maks ±60 baris). Riwayat lengkap s.d. 9 Des ada di [arsip](status-arsip/STATUS-sd-2026-12-09.md). Aturan menulis: entri baru ganti yang lama di bagian yang sama; yang sudah selesai pindah ke arsip bulan berjalan (`status-arsip/2026-12.md`), bukan ditumpuk di atas.
 
-Terakhir diperbarui: 11 Des 2026 (orchestrator#1).
+Terakhir diperbarui: 12 Des 2026 (orchestrator#1).
 
 ## Sedang berjalan
 | Agent | Tugas | Cabang | Chat |
 |---|---|---|---|
-| C#1 | **P47 Riwayat absen + Banding (+BUG-18)** selesai, push `d78bfdbe`, CI cabang hijau; menunggu peninjau kedua dan OK Owner (mengubah `apps/`). **P46 sudah di `main` tetapi CI `main` dan migrasi Staging merah** (lihat P69). | `codex/p47` | selesai |
-| C#2 | **P50 Pengaturan jadwal** di `codex/p50`, CI cabang merah 2x, percobaan berikut berjalan. Tab Jam kerja dipadukan setelah `main` hijau. | `codex/p50` | tunggu-tugas |
-| C#3 | **P69 perbaiki `main` merah** (nomor migrasi P46 lebih kecil dari P52/P59 + cakupan tes domain 89,24% < 90%), urgent, tugas teknis. P67 digabung (`0170fc4c`). | `codex/p69` | tunggu-tugas |
+| C#1 | **P47 Riwayat absen + Banding (+BUG-18)** · `af579684`. CI GitHub merah pada WebKit 2/3 dan 3/3. Tidak mengulang perbaikan bersama yang ditangani C#3; review layar 360/1280 masih wajib. | `codex/p47` | orchestrator#1 |
+| C#2 | **P50 Pengaturan jadwal** · `a6d0e580`. CI GitHub merah pada tiga tes yang sama; dua penerusan otomatis terdahulu sudah terpakai. Menunggu perbaikan bersama, bukan mengulang terpisah. | `codex/p50` | orchestrator#1 |
+| C#3 | **P69 pemulihan main** · `83a426a3`. CI GitHub merah; diagnosis bersama di P69 terblokir: sesi Codex berhenti sebelum bekerja (401, perlu login ulang). Tidak mengurangi cakupan tes. P46 belum siap diuji. | `codex/p69` | orchestrator#1 |
 
 P36, P37, P38, P39 sudah di `main`. Staging pulih setelah P41: **P37, P38, P42 menunggu uji Owner di Staging** (P38 CheckPoint kini memakai titik GPS asli P43, radius 100 m). Review mockup M4/M5 sampai ronde 16 (keputusan 76–115; v15 **disetujui Owner** dan sudah di `main`); penugasan P44/P45 dikonfirmasi Owner, lihat tabel; BUG-18 batas banding tgl 2 menunggu "selesai tes" P37. Review berjalan (`docs/modul/hrd/referensi-review-m4/keputusan-review-m4.md`); Seluruh 11 paket M4–M6 menunggu aba-aba Owner tersendiri; jangan otomatis dijalankan setelah P44/P45.
 Antrean M4–M6: **15 paket urut** di [antrean-m4-m6.md](modul/hrd/antrean-m4-m6.md) (Owner 1 A, 11 Des). Belum brief; mulai hanya setelah aba-aba Owner.
@@ -52,7 +52,7 @@ v1.2 Finance → migrasi HRD dari Apps Script (M0/M1 → M2 → M4 → M5 live b
 ## Keputusan pokok
 Peran final Owner, Manager, HRD, Logistik, Inventory (26 Nov). Dasar stack `docs/kajian-stack.md` bagian 0 dan 10.12. Aturan kerja PM di `CLAUDE.md`.
 
-**PM berpindah ke Codex Astra (12 Des, kuota Claude habis):** serah terima lengkap di `docs/serah-terima-pm-codex-astra-20261212.md`. Kondisi: repo public, `main` `b53b5fbf` (hash baru), CI GitHub P69/P47/P50 jalan (run 48861780754, 48861788745, 48861796016), runner laptop mati, WebKit di Linux belum terbukti. Gabung P69 → cek `main` + Staging → P46 siap uji → P47 → P50.
+**Serah terima PM (12 Des):** lihat `docs/serah-terima-pm-codex-astra-20261212.md` untuk konteks. Ketiga run GitHub P69/P47/P50 (48861780754, 48861788745, 48861796016) selesai merah di tiga tes WebKit yang sama. Runner laptop tetap mati. Urutan setelah perbaikan: P69 → verifikasi `main` + migrasi Staging → P46 siap uji → P47 → P50.
 
 **Repo public (Owner 12 Des, 1 A, 2 A) [SELESAI, catatan rencana]:** P49, P51, P68 ditahan. Urutan: P69, P50, P47 selesai dan digabung → semua agent berhenti → cadangan mirror → `git filter-repo` 81 gambar → force-push → Pull Requests dimatikan → konfirmasi Owner → public → runner GitHub (P67), 1 laptop cadangan. P47 boleh digabung PM setelah peninjau kedua, `main` hijau, temuan penting beres (Owner 2 A). Banding atas penolakan HRD sebelum tenggat tgl 2 tetap harfiah (keputusan 51, Owner 12 Des 1 A).
 
