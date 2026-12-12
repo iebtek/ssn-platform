@@ -1,0 +1,24 @@
+# DEV P73 · Panel Monitoring
+
+Dasar kerja `8f46ce35`, yang sudah memuat P72. Tata letak mengikuti mockup revisi 3 dan meneruskan tabel P72. Judul tugas bertaut dapat membungkus teks panjang. Urutan Status di kolom kedua tetap mengikuti ukuran layar P72, hingga 920 px.
+
+- Web, terminal, dan `cek-pm.sh` memakai pembacaan Magpie yang sama. Bukti adalah balasan sukses dalam sesi Orchestrator dengan model Sonnet yang diminta dan model penjawab yang tercatat. Riwayat diperiksa hingga 24 jam. Bukti terakhir harus berumur maksimal 2 jam. Kuota dinilai dari pembacaan maksimal 15 menit. Jam konfirmasi kembali diambil dari balasan Sonnet pertama setelah cadangan terakhir. Perubahan keadaan ikut memicu keluaran `BERUBAH`.
+- Perkiraan pekerjaan memakai minimal 10 menit sejak penugasan dengan progres 20–90% yang diperbarui dalam 15 menit terakhir. Perkiraan CI memakai durasi tengah dari 5–15 run CI cabang yang lulus dalam 24 jam. Run harus sedang berjalan pada percobaan pertama dan cocok dengan commit cabang. Perkiraan yang terlewati hilang.
+- Bagian kartu mengambil susunan grid dari mockup revisi 3. Rincian batang memakai status batang terpilih untuk seluruh kotak dan label. Batang Antre dicoba dengan data fiktif. Pekerjaan antre yang belum punya slot GitHub tetap di luar perhitungan pemakaian slot.
+- Tautan membuka tampilan Markdown di GitHub pada revisi `origin/main` yang sudah diverifikasi. Daftar menerima brief dari folder proyek dan catatan DEV/QA dengan kode tugas persis. P35, P37, P38 dan P46 memakai brief bersama sesuai mockup. Dua catatan sejenis dengan kode yang sama membuat tautan jenis itu disembunyikan sampai pilihannya jelas.
+
+## Pemasangan oleh PM setelah gabung
+
+Salin bersama aset panel P72 dan perubahan P73 dari akar repo utama.
+
+```sh
+sumber=docs/brief/referensi-papan-tugas
+cp "$sumber"/{pantau_agent.py,pantau-codex.py,ringkas_pm.py,status_model.py,web-runner-ci.py} ../alat-pm/
+cp "$sumber"/runner-ci/{panel.html,panel.js,contoh.json} ../alat-pm/runner-ci/
+```
+
+Buka ulang panel terminal dan mulai ulang panel web lokal. Untuk mengaktifkan atribusi, simpan pengenal sesi percakapan Orchestrator yang sudah diverifikasi sebagai satu baris di `../alat-pm/orchestrator-session.txt`. Gunakan pengenal sesi yang sama dengan kolom `session` Magpie dan perbarui berkas saat sesi berganti. Simpan berkas ini di folder lokal. Selama sesi belum diketahui, panel tetap menampilkan informasi kuota yang dapat dibuktikan dan status balasan belum terkonfirmasi.
+
+## Sisa untuk PM
+
+Pasang setelah gabung, ikat sesi Orchestrator, lalu periksa satu siklus cadangan dan kembali ke Claude saat terjadi secara alami.

@@ -1,3 +1,7 @@
+import csv
+import io
+import json
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 import tempfile
 import unittest
@@ -53,6 +57,23 @@ class ModelTest(unittest.TestCase):
         self.assertEqual("claude", model.simpulkan([sonnet, lain], [], SESI, KINI)["state"])
         tabrakan = row(-5, "gpt-6.2-astra")
         self.assertEqual("unknown", model.simpulkan([sonnet, tabrakan], [], SESI, KINI)["state"])
+
+    def test_cli_csv_dicocokkan_ke_sesi_yang_ditetapkan(self):
+        benar = row(-1, "claude-sonnet-5-5", provider_account="akun-fiktif")
+        salah = row(-0.5, "gpt-6.2-astra", session=str(UUID(int=2)), provider_account="akun-lain")
+        csv_uji = io.StringIO()
+        tulis = csv.DictWriter(csv_uji, fieldnames=list(benar))
+        tulis.writeheader()
+        tulis.writerows([benar, salah])
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "orchestrator-session.txt").write_text(str(SESI))
+            jawaban = ["ok", csv_uji.getvalue(), json.dumps([kuota(90)])]
+            with patch.object(model, "perintah", side_effect=jawaban) as cli:
+                hasil = model.status_model(folder, KINI)
+                self.assertEqual("claude", hasil["state"])
+                self.assertNotIn("akun-fiktif", str(hasil))
+                self.assertNotIn(str(SESI), str(hasil))
+                self.assertEqual(("usage", "--csv", "--last", "24h"), cli.call_args_list[1].args)
 
     def test_magpie_putus(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(model, "perintah", side_effect=OSError):

@@ -78,7 +78,7 @@
   .agent-status { grid-area: 1 / 2; justify-self: end; white-space: normal; }
   .agent-task { margin-top: 5px; color: var(--strong); font-weight: 650; overflow-wrap: anywhere; }
   .agent-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
-  .agent-stages { display: grid; grid-template-columns: repeat(4, max-content); gap: 5px 8px; margin: 9px 0; padding: 7px 0; border-block: 1px solid var(--rule); font-size: 11px; align-content: center; }
+  .agent-stages { display: grid; grid-template-columns: repeat(4, minmax(max-content, 1fr)); gap: 5px 8px; margin: 9px 0; padding: 7px 0; border-block: 1px solid var(--rule); font-size: 11px; align-content: center; }
   .agent-stage:nth-child(4) { grid-column: 1; }
   .agent-stage { color: var(--dim); overflow-wrap: anywhere; }
   .agent-eta { margin-top: 5px; color: var(--strong); font-size: 12px; }
@@ -196,6 +196,10 @@
   .tasks-table tr > :last-child { padding-right: 16px; }
   .cell-text { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cell-text.meta-tag { display: inline-block; }
+  .task-document { color: #a8ceff; text-decoration: underline; text-underline-offset: 3px; }
+  .task-document:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+  .document-title { display: block; overflow-wrap: anywhere; }
+  .document-list { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 11px; }
   .cell-text[tabindex="0"] { cursor: help; }
   .task-folds { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 5px; }
   .fold { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 3px 5px; border: 0; background: transparent; cursor: pointer; font-size: 12px; text-align: left; }
@@ -356,7 +360,7 @@
     </div>
   </section>
 
-  <section class="surface lanes-panel" aria-label="Tampilan Runner CI">
+  <section class="surface lanes-panel" aria-label="Tampilan Panel Monitoring">
     <div class="panel-head">
       <div class="task-filter" id="task-filter" hidden>
         <details id="status-filter">
@@ -371,7 +375,7 @@
         </details>
       </div>
     </div>
-    <div class="tabs" role="tablist" aria-label="Tampilan Runner CI">
+    <div class="tabs" role="tablist" aria-label="Tampilan Panel Monitoring">
       <button type="button" id="tab-slots" role="tab" aria-selected="true" aria-controls="panel-slots">Slot GitHub</button>
       <button type="button" id="tab-history" role="tab" aria-selected="false" aria-controls="panel-history" tabindex="-1">Riwayat job</button>
       <button type="button" id="tab-types" role="tab" aria-selected="false" aria-controls="panel-types" tabindex="-1">Per jenis job</button>

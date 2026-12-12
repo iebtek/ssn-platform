@@ -3,16 +3,16 @@
     {
       "code": "P47",
       "title": "Riwayat absen + Banding",
-      "status": "pm",
-      "wait": "Orchestrator · Tinjau dan gabungkan",
+      "status": "active",
+      "wait": "Agent",
       "modul": "HRD",
       "epic": "HRD M4–M6"
     },
     {
       "code": "P50",
       "title": "Pengaturan jadwal",
-      "status": "pm",
-      "wait": "Orchestrator · Tinjau dan gabungkan",
+      "status": "active",
+      "wait": "Tes CI",
       "modul": "HRD",
       "epic": "HRD M4–M6"
     },
@@ -502,6 +502,11 @@
       "estimate": {
         "kind": "agent",
         "at": "2026-12-12T07:20:00+00:00"
+      },
+      "ci": {
+        "status": "pass",
+        "duration": 42,
+        "run": null
       }
     },
     {
@@ -521,11 +526,11 @@
         "percent": 100,
         "step": "6/6",
         "now": "",
-        "updatedAt": "2026-12-12T06:41:00+00:00"
+        "updatedAt": "2026-12-12T06:57:00+00:00"
       },
       "ci": {
         "status": "running",
-        "duration": 40,
+        "duration": 11,
         "run": null
       },
       "estimate": {

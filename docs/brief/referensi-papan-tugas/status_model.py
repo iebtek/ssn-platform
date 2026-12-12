@@ -41,7 +41,7 @@ def bukti_permintaan(baris, sesi, kini):
             continue
         if not re.fullmatch(r"2\d\d", row.get("status") or "") or not SONNET.fullmatch(row.get("requested_model") or ""):
             continue
-        if row.get("rejected", "").lower() in {"true", "1"} or row.get("error"):
+        if (row.get("rejected") or "").lower() in {"true", "1"} or row.get("error"):
             continue
         jam = waktu(row.get("time"))
         if not jam or not kini - RIWAYAT <= jam <= kini:
@@ -131,7 +131,6 @@ def perintah(*args):
 
 
 def status_model(alat, kini=None):
-    kini = kini or datetime.now(timezone.utc)
     try:
         sesi = sesi_uuid((Path(alat) / "orchestrator-session.txt").read_text(encoding="utf-8").strip())
     except (OSError, UnicodeError):
@@ -140,6 +139,6 @@ def status_model(alat, kini=None):
         perintah("healthcheck")
         mentah = perintah("usage", "--csv", "--last", "24h") if sesi else ""
         kuota = json.loads(perintah("quota", "claude", "--json"))
-        return simpulkan(csv.DictReader(io.StringIO(mentah)), kuota, sesi, kini)
+        return simpulkan(csv.DictReader(io.StringIO(mentah)), kuota, sesi, kini or datetime.now(timezone.utc))
     except (OSError, subprocess.SubprocessError, ValueError, csv.Error):
         return {"state": "unknown", "quota": None}

@@ -92,6 +92,28 @@ class DataTest(unittest.TestCase):
         self.assertEqual(21 * 1440, stats["minutes"])
         self.assertEqual(1450, rows[0]["duration"])
 
+    def test_dokumen_dari_git_hanya_markdown_reguler_dengan_kode_tepat(self):
+        rev = "a" * 40
+        paths = [
+            "100644 blob x\tdocs/brief/P1-uji.md",
+            "120000 blob x\tdocs/brief/P2-symlink.md",
+            "100644 blob x\tdocs/brief/bug/BUG-1-uji.md",
+            "100644 blob x\tdocs/modul/uji/DEV-P1.md",
+            "100644 blob x\tdocs/modul/uji/QA-P10.md",
+            "100644 blob x\tdocs/modul/uji/QA-P1.md",
+            "100644 blob x\tdocs/modul/lain/QA-P1.md",
+            "100644 blob x\tdocs/brief/referensi-papan-tugas/P9-cadangan.md",
+            "100644 blob x\tdocs/brief/P46-P60-aturan-bersama.md",
+            "100644 blob x\tdocs/brief/P46-P60-pertanyaan-terbuka.md",
+        ]
+        index = panel.indeks_dokumen(rev, "\0".join(paths))
+        self.assertEqual({"brief", "dev"}, index["p1"].keys())
+        self.assertTrue(index["p1"]["brief"].endswith(rev + "/docs/brief/P1-uji.md"))
+        self.assertTrue(index["bug-1"]["brief"].endswith("/docs/brief/bug/BUG-1-uji.md"))
+        self.assertTrue(index["p46"]["brief"].endswith("/P46-P60-aturan-bersama.md"))
+        self.assertNotIn("p2", index)
+        self.assertNotIn("p9", index)
+
     def test_urutan_tugas_status_agen_basi_dan_banner(self):
         todo = [
             dict(kode="P1", judul="To Do"),

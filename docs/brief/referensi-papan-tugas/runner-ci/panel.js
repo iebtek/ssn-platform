@@ -204,7 +204,7 @@ function agentCard(agent) {
     const reference = snapshot.example ? Date.parse(snapshot.asOf) : Date.now();
     const minutes = (Date.parse(agent.estimate.at) - reference) / 60000;
     if (minutes > 0) top.append(element('p', 'agent-eta',
-      `Perkiraan · ${label} sekitar ${time(agent.estimate.at)} WIB · ±${fmt(Math.ceil(minutes))} menit lagi`));
+      `Perkiraan · ${label} sekitar ${jam(new Date(agent.estimate.at))} WIB · ±${fmt(Math.ceil(minutes))} menit lagi`));
   }
   if (agent.task) {
     card.append(stageLine(agent.stages), detail);
@@ -306,6 +306,9 @@ function timeline(slot) {
     mark.style.setProperty('--start', job.startMinute);
     mark.style.setProperty('--duration', Math.max(job.windowDuration, .2));
     mark.setAttribute('aria-label', `${job.name}, ${job.taskTitle}, ${job.branch}, ${statusLabels[job.status]}, ${timeSpan(job)} WIB, ${durasi(job.duration)}, antre ${durasi(job.wait)}`);
+    mark.addEventListener('pointerenter', event => {
+      if (event.pointerType !== 'touch') showTooltip(mark, job);
+    });
     mark.addEventListener('focus', () => showTooltip(mark, job));
     mark.addEventListener('blur', hideTooltip);
     mark.addEventListener('click', () => showTooltip(mark, job));
@@ -485,6 +488,16 @@ function refreshQueueHint() {
   const scroll = byId('agent-queue-table');
   byId('agent-queue-hint').hidden = scroll.hidden || scroll.scrollWidth <= scroll.clientWidth;
 }
+function taskDocument(task, kind, label, className = '') {
+  const url = snapshot.documents?.[task.code.toLowerCase()]?.[kind];
+  if (!url) return null;
+  const link = element('a', `task-document ${className}`, label);
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.title = `${label} · Buka dokumen di tab baru`;
+  return link;
+}
 function renderQueue(queue) {
   byId('agent-queue-title').textContent = `Antrean agent (${queue.length})`;
   byId('agent-queue-empty').hidden = queue.length > 0;
@@ -495,8 +508,8 @@ function renderQueue(queue) {
     const row = rows.insertRow();
     const title = rowTitle(row);
     title.className = 'queue-code';
-    title.append(element('code', 'queue-rank', `#${task.queueRank}`), ' ', element('code', '', task.code));
-    cell(row).append(taskCellText(task.title));
+    title.append(element('code', 'queue-rank', `#${task.queueRank}`), ' ', taskDocument(task, 'brief', task.code) ?? element('code', '', task.code));
+    cell(row).append(taskDocument(task, 'brief', task.title, 'document-title') ?? taskCellText(task.title));
     for (const [key, tagClass] of Object.entries(taskTagClasses)) cell(row).append(taskCellText(task[key], tagClass));
     const priority = cell(row);
     if (task.urgent) priority.append(urgentTag());
@@ -521,7 +534,7 @@ function paintTaskTable(visible) {
   for (const task of visible) {
     const row = taskBody.insertRow();
     const identity = rowTitle(row);
-    identity.append(element('code', '', task.code));
+    identity.append(taskDocument(task, 'brief', task.code) ?? element('code', '', task.code));
     for (const key of columns.slice(1)) {
       const item = cell(row);
       if (key === 'status') {
@@ -533,6 +546,17 @@ function paintTaskTable(visible) {
           item.append(status);
         } else {
           item.append(pill);
+        }
+      } else if (key === 'title') {
+        item.append(taskDocument(task, 'brief', task.title, 'document-title') ?? taskCellText(task.title));
+        const links = [
+          taskDocument(task, 'dev', 'Catatan pengerjaan'),
+          taskDocument(task, 'qa', 'Hasil uji'),
+        ].filter(Boolean);
+        if (links.length) {
+          const list = element('div', 'document-list');
+          list.append(...links);
+          item.append(list);
         }
       } else if (key === 'agent') {
         item.append(element('code', '', agentsByTask.get(task.code.toLowerCase())?.code ?? '–'));
