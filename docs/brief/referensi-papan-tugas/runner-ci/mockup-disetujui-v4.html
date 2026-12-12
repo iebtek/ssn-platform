@@ -1,0 +1,1182 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runner CI</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0d1017;
+    --panel: #13161f;
+    --inset: #101216;
+    --muted: #1b202b;
+    --slot: #202531;
+    --rule: #2a2f3b;
+    --text: #d6dae3;
+    --strong: #eef0f6;
+    --dim: #a3a7af;
+    --yellow: #e0b84e;
+    --red: #ff9292;
+    --blue: #9cbdff;
+    --tag-blue: #dbeafe;
+    --tag-blue-bg: #27496d;
+    --tag-purple: #eadcff;
+    --tag-purple-bg: #4c3769;
+    --primary: #ff6e78;
+    --tooltip: #a22232;
+    --pass: #57b46b;
+    --fail: #d64556;
+    --running: #6596ee;
+    --progress: #a4b3d3;
+    --font: -apple-system, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--font); }
+  main { max-width: 1600px; margin: 0 auto; padding: 26px 20px 30px; }
+  h1, h2, p, dl, dd { margin: 0; }
+  h1, h2, strong, th[scope="row"] { color: var(--strong); }
+  h1 { font-size: 24px; line-height: 1.25; }
+  h2 { font-size: 15px; line-height: 1.4; }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+  .small, small { color: var(--dim); font-size: 12px; }
+  code { font-family: inherit; font-size: .94em; }
+  .tabular { font-variant-numeric: tabular-nums; }
+  .head-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .head-meta p { margin: 0; }
+  .checkpoint .cp-label { color: var(--dim); }
+  .checkpoint .cp-time { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+  .checkpoint .cp-ok { color: #6fcf97; font-weight: 600; }
+  .checkpoint.cp-lama .cp-state { color: var(--yellow); font-weight: 600; }
+  .checkpoint.cp-sangat-lama .cp-state { color: var(--red); font-weight: 600; }
+  @media (max-width: 640px) { .head-meta { align-items: flex-start; } }
+  .page-head { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+  .overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .surface, .metric { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; }
+  .metric { padding: 10px 13px; }
+  .metric dt { color: var(--dim); font-size: 12px; }
+  .metric dd { font-size: 25px; line-height: 1.2; color: var(--strong); font-weight: 650; margin-top: 4px; }
+  .metric dd small { font-weight: 500; }
+  .metric .wait-high { color: var(--yellow); }
+  .metric .slash { color: var(--dim); font-weight: 400; font-size: 18px; }
+  .warning { display: flex; align-items: baseline; gap: 8px; margin: 12px 0; padding: 8px 12px; background: var(--inset); border: 1px solid var(--rule); border-radius: 8px; font-size: 12px; }
+  .warning-sign { color: var(--yellow); font-size: 13px; font-weight: 700; }
+  .attention { display: flex; align-items: baseline; gap: 4px 12px; margin-bottom: 12px; padding: 9px 12px; border-left: 3px solid var(--yellow); font-size: 13px; }
+  .attention h2 { display: flex; align-items: center; gap: 5px; flex: none; font-size: 13px; }
+  .attention h2 svg { color: var(--yellow); }
+  .agents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .agent { min-width: 0; padding: 11px 13px; background: linear-gradient(to top, color-mix(in srgb, var(--primary) 7%, var(--panel)), var(--panel)); }
+  .agent-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; gap: 3px 8px; }
+  .agent-head h2 { font-size: 13px; }
+  .agent-model { justify-self: end; color: var(--dim); text-align: right; font-size: 11px; }
+  .agent-status { grid-column: 1 / -1; }
+  .agent-task { margin-top: 5px; color: var(--strong); font-weight: 650; overflow-wrap: anywhere; }
+  .agent-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .agent-stages { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 7px; font-size: 11px; }
+  .agent-stage { color: var(--dim); white-space: nowrap; }
+  .stage-pass { color: #8fdda0; }
+  .stage-fail { color: var(--red); }
+  .agent-wait { margin-top: 2px; color: var(--yellow); font-size: 11px; }
+  .agent-branch { display: block; font-size: 11px; color: var(--dim); }
+  .agent-progress { margin-top: 8px; }
+  .agent-progress .meter-label { margin-top: 5px; color: var(--dim); }
+  .agent-progress .meter-label strong { font-variant-numeric: tabular-nums; }
+  progress { appearance: none; display: block; width: 100%; height: 5px; border: 0; border-radius: 4px; background: var(--slot); }
+  progress::-webkit-progress-bar { border-radius: 4px; background: var(--slot); }
+  progress::-webkit-progress-value { border-radius: 4px; background: var(--progress); }
+  progress::-moz-progress-bar { border-radius: 4px; background: var(--progress); }
+  .stale progress::-webkit-progress-value { background: repeating-linear-gradient(135deg, #a3a7af 0 3px, #525767 3px 5px); }
+  .stale progress::-moz-progress-bar { background: repeating-linear-gradient(135deg, #a3a7af 0 3px, #525767 3px 5px); }
+  .agent-now { margin-top: 7px; min-height: 2.9em; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+  .agent-update { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; min-height: 20px; }
+  .stale-label { color: var(--yellow); font-size: 11px; font-weight: 600; }
+  .agent-ci { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--rule); font-size: 11px; }
+  .agent-ci .status { font-size: 11px; }
+  .agent-ci code { white-space: nowrap; }
+  .icon { display: inline-block; width: 12px; height: 12px; flex: none; vertical-align: middle; }
+  .lanes-panel { padding: 12px; }
+  .section-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; justify-content: space-between; margin-bottom: 8px; }
+  .capacity { margin: 0 0 8px; padding: 7px 9px 8px; border: 1px solid var(--rule); border-radius: 6px; background: var(--inset); }
+  .meter-label { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; font-size: 12px; }
+  meter { appearance: none; display: block; width: 100%; height: 5px; margin-top: 5px; border: 0; background: var(--slot); border-radius: 2px; }
+  meter::-webkit-meter-bar { background: var(--slot); border: 0; border-radius: 2px; }
+  meter::-webkit-meter-optimum-value { background: var(--running); border-radius: 2px; }
+  meter::-moz-meter-bar { background: var(--running); }
+  .tabs { display: flex; gap: 12px; border-bottom: 1px solid var(--rule); margin-bottom: 8px; }
+  .panel-head:has(#task-filter:not([hidden])) { margin-bottom: 8px; }
+  .tabs button { white-space: nowrap; background: none; border: 0; border-bottom: 2px solid transparent; padding: 0 3px; min-height: 36px; color: var(--dim); font-size: 12px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { border-bottom-color: var(--primary); color: var(--strong); font-weight: 650; }
+  .tab-count { display: inline-block; padding: 0 5px; margin-left: 4px; border-radius: 999px; background: var(--muted); font-variant-numeric: tabular-nums; }
+  .ci-overview { margin-bottom: 9px; }
+  .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 13px; margin-bottom: 7px; color: var(--dim); font-size: 11px; }
+  .legend > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .scroll-hint { display: none; }
+  .table-scroll { position: relative; overflow-x: auto; border: 1px solid var(--rule); border-radius: 6px; scrollbar-width: thin; scrollbar-color: #596479 var(--inset); }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+  th, td { padding: 6px; text-align: left; vertical-align: middle; }
+  tr > :first-child { padding-left: 12px; }
+  tr > :last-child { padding-right: 12px; }
+  thead th { height: 40px; color: var(--text); background: var(--muted); font-weight: 500; font-size: 11px; }
+  tbody tr > * { height: 36px; border-top: 1px solid var(--rule); font-size: 12px; }
+  tbody tr:hover > * { background: var(--muted); }
+  th[scope="row"] { font-weight: 600; }
+  .numeric { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .has-fails { color: var(--red); }
+  .lane-table { min-width: 870px; }
+  .lane-identity { width: 250px; }
+  .lane-status { width: 95px; }
+  .lane-number { width: 64px; }
+  .lane-wait { width: 82px; }
+  .identity { display: grid; grid-template-columns: 19px minmax(0, 1fr); gap: 7px; align-items: baseline; }
+  .slot-id { color: var(--dim); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .task-title, .job-meta { display: block; white-space: nowrap; }
+  .identity > :last-child { min-width: 0; }
+  .task-title { font-weight: 650; }
+  .task-title, .job-meta { overflow: hidden; text-overflow: ellipsis; }
+  .job-meta, .empty-label { color: var(--dim); font-weight: 400; }
+  .job-meta { font-size: 11px; }
+  .job-meta strong { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .status { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .status .swatch { width: 10px; height: 8px; }
+  .status-running { color: #c8dbff; background: #182c4b; }
+  .status-pass { color: #bcecc6; background: #1a3525; }
+  .status-fail { color: #ffc2c2; background: #3d202b; }
+  .status-neutral { color: #d6dae3; background: #2a2f3b; }
+  .status-wait { color: #ffe0a0; background: #3a2e18; }
+  .meta-tag { display: inline-block; max-width: 100%; padding: 1px 6px; border-radius: 3px; font-size: 11px; font-weight: 600; line-height: 1.5; vertical-align: middle; }
+  .tag-module { color: var(--tag-blue); background: var(--tag-blue-bg); }
+  .tag-epic { color: var(--tag-purple); background: var(--tag-purple-bg); }
+  .tag-urgent { color: #ffc2c2; background: #3d202b; }
+  .agent-queue { margin-bottom: 12px; padding: 8px 12px; }
+  .agent-queue .section-head { margin-bottom: 4px; }
+  .queue-table { min-width: 690px; }
+  .queue-table tbody tr > * { height: 32px; }
+  .queue-table tbody tr:first-child > * { border-top: 0; }
+  .queue-code-col { width: 87px; }
+  .queue-modul-col { width: 126px; }
+  .queue-epic-col { width: 165px; }
+  .queue-urgent-col { width: 83px; }
+  .queue-date-col { width: 100px; }
+  .queue-code { white-space: nowrap; }
+  .queue-rank { color: var(--dim); font-variant-numeric: tabular-nums; }
+  .task-filter { display: flex; }
+  .task-filter summary { display: flex; align-items: center; gap: 6px; width: max-content; padding: 5px 8px; border: 1px dashed #596479; border-radius: 6px; cursor: pointer; font-size: 12px; }
+  .task-filter summary::-webkit-details-marker { display: none; }
+  .task-filter details { position: relative; }
+  .filter-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 4; width: 224px; margin: 0; padding: 5px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); box-shadow: 0 8px 24px #0006; }
+  .filter-menu label { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 4px; font-size: 12px; white-space: nowrap; cursor: pointer; }
+  .filter-menu label:hover { background: var(--muted); }
+  .filter-menu input[type="checkbox"] { accent-color: var(--primary); }
+  .filter-search { width: 100%; margin-bottom: 3px; padding: 5px 7px; border: 1px solid var(--rule); border-radius: 5px; background: var(--inset); color: var(--text); font: inherit; font-size: 12px; }
+  .filter-footer { margin-top: 3px; padding: 3px 6px; border: 0; background: transparent; color: var(--text); cursor: pointer; font-size: 12px; }
+  .filter-footer:hover { text-decoration: underline; }
+  .filter-count { padding-inline: 5px; border-radius: 999px; background: var(--muted); }
+  .tasks-table { min-width: 960px; }
+  .tasks-table .task-code-col { width: 93px; }
+  .tasks-table .task-status-col { width: 214px; }
+  .tasks-table .task-modul-col { width: 126px; }
+  .tasks-table .task-epic-col { width: 164px; }
+  .tasks-table .task-agent-col { width: 59px; }
+  .tasks-table .task-wait-col { width: 265px; }
+  .tasks-table .task-queue-status { display: flex; align-items: center; gap: 4px; }
+  .tasks-table th { white-space: nowrap; }
+  .tasks-table th[scope="row"] { font-weight: 500; }
+  .tasks-table tr > :first-child { padding-left: 16px; }
+  .tasks-table tr > :last-child { padding-right: 16px; }
+  .cell-text { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cell-text.meta-tag { display: inline-block; }
+  .cell-text[tabindex="0"] { cursor: help; }
+  .task-folds { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 5px; }
+  .fold { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 3px 5px; border: 0; background: transparent; cursor: pointer; font-size: 12px; text-align: left; }
+  .fold[aria-expanded="true"] .icon { transform: rotate(90deg); }
+  .fold:hover { color: var(--strong); text-decoration: underline; }
+  .pagination { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--rule); font-size: 12px; }
+  .pagination label, .page-controls { display: flex; align-items: center; gap: 5px; }
+  .pagination select, .page-controls button { min-height: 32px; padding: 2px 5px; border: 1px solid var(--rule); border-radius: 5px; background: var(--panel); color: var(--text); font: inherit; }
+  .page-controls button { min-width: 32px; cursor: pointer; }
+  .page-controls button:disabled { opacity: .45; cursor: default; }
+  .paginated .table-scroll { max-height: min(64vh, 560px); }
+  .tasks-table thead { position: sticky; top: 0; z-index: 2; }
+  .axis { position: relative; height: 1.4em; margin-top: 2px; font-size: 10px; line-height: 1.4; font-variant-numeric: tabular-nums; color: var(--dim); }
+  .axis span { position: absolute; }
+  .axis span:nth-child(2) { left: 25%; transform: translateX(-50%); }
+  .axis span:nth-child(3) { left: 50%; transform: translateX(-50%); }
+  .axis span:nth-child(4) { left: 75%; transform: translateX(-50%); }
+  .axis span:last-child { right: 0; }
+  .track { position: relative; height: 24px; border-radius: 2px; }
+  .track::before { content: ""; position: absolute; inset: 5px 0; border-radius: 2px; background: repeating-linear-gradient(to right, transparent 0 calc(25% - 1px), var(--rule) calc(25% - 1px) 25%) var(--inset); box-shadow: inset 1px 0 var(--rule); }
+  .job-mark { position: absolute; inset-block: 0; left: calc(var(--start) / 1440 * 100%); width: calc(var(--duration) / 1440 * 100%); border: 0; padding: 0; background: none; }
+  .job-mark::before { content: ""; position: absolute; inset: 8px 1px; min-width: 2px; border-radius: 2px; }
+  .job-mark:is(:focus-visible, .mark-active)::before { filter: brightness(1.3); outline: 1px solid var(--strong); }
+  .swatch { display: inline-block; width: 12px; height: 8px; border-radius: 2px; }
+  .swatch.idle { background: var(--inset); outline: 1px solid #606c82; }
+  .swatch.pass, .job-mark.pass::before { background: var(--pass); }
+  .swatch.fail, .job-mark.fail::before { background: repeating-linear-gradient(135deg, var(--fail) 0 3px, #792f42 3px 5px); }
+  .swatch.running, .job-mark.running::before { background: linear-gradient(to bottom, var(--running) 0 3px, var(--inset) 3px 4px, var(--running) 4px 100%); }
+  .chart-tooltip { position: fixed; z-index: 5; width: max-content; max-width: min(280px, calc(100vw - 16px)); padding: 6px 9px; border-radius: 5px; background: var(--tooltip); color: white; font-size: 12px; line-height: 1.45; pointer-events: none; }
+  .chart-tooltip strong { display: block; color: white; }
+  .detail-table { min-width: 890px; }
+  .detail-identity { width: 225px; }
+  .detail-table .time-span { width: 205px; }
+  .detail-table .detail-number { width: 74px; }
+  .job-table { min-width: 580px; }
+  .job-type { width: 148px; }
+  .job-time { width: 115px; }
+  .job-fails { width: 65px; }
+  .guide { margin: 11px 1px 0; }
+  .guide h2 { margin-bottom: 3px; font-size: 13px; }
+  .guide dl { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; color: var(--dim); font-size: 11px; }
+  .guide dl > div { padding: 3px 0; border-top: 1px solid var(--rule); }
+  .guide dt, .guide dd { display: inline; }
+  .guide dt { color: var(--text); font-weight: 650; margin-right: 4px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  @media (min-width: 1280px) {
+    .agents { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (max-width: 920px) {
+    .scroll-hint { display: block; margin-bottom: 6px; }
+    tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); box-shadow: 1px 0 var(--rule); }
+    thead tr > :first-child { background: var(--muted); }
+    .lane-identity { width: 224px; }
+    .lane-status { width: 84px; }
+    .status { padding-inline: 6px; }
+    .tasks-table { min-width: 873px; }
+    .tasks-table .task-code-col { width: 76px; }
+    .tasks-table .task-wait-col { width: 178px; }
+    .tasks-table tr > :first-child { padding-left: 10px; }
+    :is(.tasks-table, .queue-table) tbody tr:hover > :first-child { background: var(--muted); }
+    .page-size-label, .page-controls .outer { display: none; }
+  }
+  @media (max-width: 660px) {
+    main { padding: 16px 16px 20px; }
+    h1 { font-size: 21px; }
+    .page-head { margin-bottom: 9px; }
+    .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .attention { flex-wrap: wrap; gap: 2px; margin-bottom: 8px; padding: 7px 9px; }
+    .attention h2 { flex-basis: 100%; }
+    .agents { grid-template-columns: minmax(0, 1fr); gap: 6px; margin-bottom: 8px; }
+    .agent { padding: 8px 10px; }
+    .agent-now { min-height: 0; }
+    .agent-queue { margin-bottom: 8px; padding: 7px 8px; }
+    .agent-queue .scroll-hint { margin: 0; }
+    .queue-code-col { width: 75px; }
+    .queue-table { min-width: 665px; }
+    .tabs { justify-content: space-between; gap: 4px; }
+    .metric { padding: 6px 9px; }
+    .metric dd { font-size: 22px; margin-top: 1px; }
+    .warning { margin: 8px 0; padding: 5px 8px; }
+    .lanes-panel { padding: 8px; }
+    .section-head { margin-bottom: 5px; }
+    .capacity { padding: 5px 7px 6px; }
+    .legend { gap: 2px 9px; }
+    tr > :first-child { padding-left: 8px; }
+    .guide dl { grid-template-columns: 1fr; }
+  }
+  @media (forced-colors: active) {
+    .job-mark::before, .swatch, .chart-tooltip { forced-color-adjust: none; }
+    .track::before { outline: 1px solid CanvasText; }
+    .tabs button[aria-selected="true"] { border-bottom-color: Highlight; }
+  }
+  @media print {
+    .job-mark::before, .swatch, .agent-progress { print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="page-head">
+    <h1>Runner CI</h1>
+    <div class="head-meta">
+      <p class="small">11 Des 14.00 – 12 Des 14.00 WIB · Data contoh</p>
+      <p class="small checkpoint" id="checkpoint" title="Kapan orchestrator terakhir memeriksa agent dan CI"></p>
+    </div>
+  </header>
+
+  <section class="surface attention" aria-labelledby="attention-title">
+    <h2 id="attention-title">Perlu Anda</h2>
+    <p id="attention-text"></p>
+  </section>
+
+  <section class="agents" aria-label="Agent" id="agent-cards"></section>
+
+  <section class="surface agent-queue" aria-labelledby="agent-queue-title">
+    <div class="section-head">
+      <h2 id="agent-queue-title"></h2>
+      <p class="small scroll-hint" id="agent-queue-hint">Geser untuk rincian.</p>
+    </div>
+    <p class="small" id="agent-queue-empty" hidden>Tidak ada antrean: semua tugas ACC sudah punya agent.</p>
+    <div class="table-scroll" id="agent-queue-table" role="region" aria-labelledby="agent-queue-title" tabindex="0">
+      <table class="queue-table" aria-labelledby="agent-queue-title">
+        <colgroup><col class="queue-code-col"><col><col class="queue-modul-col"><col class="queue-epic-col"><col class="queue-urgent-col"><col class="queue-date-col"></colgroup>
+        <thead class="sr-only"><tr>
+          <th scope="col">Urutan · Kode</th><th scope="col">Judul</th><th scope="col">Modul</th>
+          <th scope="col">Epic</th><th scope="col">Prioritas</th><th scope="col">Sejak</th>
+        </tr></thead>
+        <tbody id="agent-queue-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="surface lanes-panel" aria-label="Tampilan Runner CI">
+    <div class="panel-head">
+      <div class="task-filter" id="task-filter" hidden>
+        <details id="status-filter">
+          <summary id="status-trigger"><span>Status</span><span class="filter-count" id="filter-count" hidden></span></summary>
+          <fieldset class="filter-menu">
+            <legend class="sr-only">Filter status tugas</legend>
+            <input type="search" class="filter-search" id="status-search" aria-label="Cari status" placeholder="Cari status…" autocomplete="off">
+            <div id="status-options"></div>
+            <p class="small" id="status-empty" hidden>Tidak ditemukan.</p>
+            <button type="button" class="filter-footer" id="status-clear" hidden>Hapus filter</button>
+          </fieldset>
+        </details>
+      </div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Tampilan Runner CI">
+      <button type="button" id="tab-slots" role="tab" aria-selected="true" aria-controls="panel-slots">Slot GitHub</button>
+      <button type="button" id="tab-history" role="tab" aria-selected="false" aria-controls="panel-history" tabindex="-1">Riwayat job</button>
+      <button type="button" id="tab-types" role="tab" aria-selected="false" aria-controls="panel-types" tabindex="-1">Per jenis job</button>
+      <button type="button" id="tab-tasks" role="tab" aria-selected="false" aria-controls="panel-tasks" tabindex="-1">Tugas<span class="tab-count" id="task-count"></span></button>
+    </div>
+
+    <div id="panel-slots" role="tabpanel" aria-labelledby="tab-slots">
+      <div class="section-head">
+        <h2>GitHub</h2>
+        <p class="small"><span id="slot-count"></span> slot logis · Mesin Linux sementara per job</p>
+      </div>
+      <section class="ci-overview" aria-label="Ringkasan 24 jam">
+        <dl class="overview">
+          <div class="metric"><dt>Job sekaligus · puncak</dt><dd><span id="peak-jobs"></span> <small>job</small></dd></div>
+          <div class="metric"><dt>Lama antre · tengah / 9 dari 10</dt><dd><span id="wait-p50"></span> <span class="slash">/</span> <span id="wait-p90"></span> <small>menit</small></dd></div>
+          <div class="metric"><dt>Job gagal</dt><dd><span id="failed-jobs"></span> <small>dari <span id="total-jobs"></span> job</small></dd></div>
+          <div class="metric"><dt>Total menit</dt><dd><span id="total-minutes"></span> <small>menit</small></dd></div>
+        </dl>
+      </section>
+      <p class="warning" id="queue-warning" hidden><span class="warning-sign" aria-hidden="true">!</span><span><strong>Antre melewati batas 5 menit.</strong> Antre tengah saat ini <span id="warning-p50"></span> menit.</span></p>
+      <div class="capacity">
+        <div class="meter-label"><span>Terpakai sekarang <strong class="tabular" id="used-slots"></strong></span><span class="small">Puncak 24 jam <strong class="tabular" id="capacity-peak"></strong></span></div>
+        <meter id="capacity-meter" min="0" value="0" aria-label="Slot GitHub terpakai sekarang"></meter>
+      </div>
+      <div class="legend" aria-label="Keterangan garis waktu">
+        <span><i class="swatch idle" aria-hidden="true"></i> Kosong</span>
+        <span><i class="swatch pass" aria-hidden="true"></i> Lulus</span>
+        <span><i class="swatch fail" aria-hidden="true"></i> Gagal</span>
+        <span><i class="swatch running" aria-hidden="true"></i> Berjalan</span>
+      </div>
+      <p class="small scroll-hint">Geser tabel ke samping untuk garis waktu dan angka 24 jam.</p>
+      <div class="table-scroll" role="region" aria-label="Slot GitHub dan garis waktu" tabindex="0">
+        <table class="lane-table" id="slot-table" aria-label="Slot GitHub">
+          <colgroup><col class="lane-identity"><col class="lane-status"><col><col class="lane-number"><col class="lane-number"><col class="lane-number"><col class="lane-wait"></colgroup>
+          <thead><tr>
+            <th scope="col">Slot · Job sekarang</th>
+            <th scope="col">Status</th>
+            <th scope="col">Garis waktu 24 jam (WIB)<div class="axis"><span>14.00</span><span>20.00</span><span>02.00</span><span>08.00</span><span>14.00</span></div></th>
+            <th scope="col" class="numeric">Sibuk %</th>
+            <th scope="col" class="numeric">Job</th>
+            <th scope="col" class="numeric">Gagal</th>
+            <th scope="col" class="numeric">Antre tengah<span class="sr-only"> (menit)</span></th>
+          </tr></thead>
+          <tbody id="slot-rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="panel-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+      <p class="small scroll-hint">Geser tabel ke samping untuk rincian job.</p>
+      <div class="table-scroll" role="region" aria-label="Riwayat job 24 jam" tabindex="0">
+        <table class="detail-table" aria-label="Riwayat job 24 jam">
+          <colgroup><col class="detail-identity"><col class="lane-status"><col><col><col class="time-span"><col class="detail-number"><col class="detail-number"></colgroup>
+          <thead><tr>
+            <th scope="col">Slot · Tugas</th><th scope="col">Status</th><th scope="col">Job</th><th scope="col">Cabang</th>
+            <th scope="col">Waktu (WIB)</th><th scope="col" class="numeric">Durasi</th><th scope="col" class="numeric">Antre</th>
+          </tr></thead>
+          <tbody id="history-rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="panel-types" role="tabpanel" aria-labelledby="tab-types" hidden>
+      <p class="small scroll-hint">Geser tabel ke samping untuk angka dan cabang.</p>
+      <div class="table-scroll" role="region" aria-label="Ringkasan per jenis job" tabindex="0">
+        <table class="job-table" aria-label="Per jenis job dalam 24 jam">
+          <colgroup><col class="job-type"><col class="job-time"><col class="job-time"><col class="job-fails"><col></colgroup>
+          <thead><tr>
+            <th scope="col">Job</th><th scope="col" class="numeric">Rata-rata durasi</th><th scope="col" class="numeric">Antre tengah</th>
+            <th scope="col" class="numeric">Gagal</th><th scope="col">Cabang gagal terakhir</th>
+          </tr></thead>
+          <tbody id="type-rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden>
+      <p class="small scroll-hint">Geser tabel ke samping. Ketuk teks yang dipotong untuk membaca lengkap.</p>
+      <div class="table-scroll" id="task-scroll" role="region" aria-label="Daftar tugas" tabindex="0">
+        <table class="tasks-table" aria-label="Daftar tugas">
+          <colgroup id="task-columns"></colgroup>
+          <thead><tr id="task-head"></tr></thead>
+          <tbody id="task-rows"></tbody>
+        </table>
+      </div>
+      <div class="task-folds" id="task-folds" hidden>
+        <button type="button" class="fold" id="todo-fold" aria-controls="task-rows" aria-expanded="false"></button>
+        <button type="button" class="fold" id="done-fold" aria-controls="task-rows" aria-expanded="false"></button>
+      </div>
+      <nav class="pagination" id="task-pagination" aria-label="Pagination tabel tugas" hidden>
+        <label><span class="page-size-label">Baris per halaman</span><select id="task-page-size" aria-label="Baris per halaman"></select></label>
+        <div class="page-controls">
+          <span id="task-range" aria-live="polite"></span>
+          <button type="button" class="outer" id="first-page" aria-label="Halaman pertama">«</button>
+          <button type="button" id="prev-page" aria-label="Halaman sebelumnya">‹</button>
+          <button type="button" id="next-page" aria-label="Halaman berikutnya">›</button>
+          <button type="button" class="outer" id="last-page" aria-label="Halaman terakhir">»</button>
+        </div>
+      </nav>
+    </div>
+  </section>
+
+  <section class="guide" id="ci-guide" aria-labelledby="guide-title">
+    <h2 id="guide-title">Cara baca angka</h2>
+    <dl>
+      <div><dt>Puncak.</dt> <dd>Jumlah terbanyak job yang berjalan bersamaan.</dd></div>
+      <div><dt>Antre tengah / 9 dari 10.</dt> <dd>Separuh job menunggu hingga P50 sebelum mulai. Sembilan dari sepuluh menunggu hingga angka kedua.</dd></div>
+      <div><dt>Sibuk %.</dt> <dd>Bagian dari 24 jam ketika slot menjalankan job.</dd></div>
+      <div><dt>Job / Gagal.</dt> <dd>Jumlah percobaan yang mulai / yang berakhir gagal. Ulangan dihitung sendiri.</dd></div>
+      <div><dt>Total menit.</dt> <dd>Jumlah menit jalan semua job, termasuk yang masih berjalan.</dd></div>
+      <div><dt>Rata-rata durasi.</dt> <dd>Lama jalan job yang sudah selesai.</dd></div>
+    </dl>
+  </section>
+</main>
+<div class="chart-tooltip" id="chart-tooltip" role="tooltip" hidden><strong></strong><span></span></div>
+<script>
+  const windowMinutes = 1440;
+  const slotCount = 20;
+  // Seluruh tampilan memakai data contoh yang sama. Status agent dan status tugas adalah dua hal terpisah.
+  const tasks = [
+    { code: 'P47', title: 'Riwayat absen + Banding', modul: 'HRD', epic: 'HRD M4–M6', status: 'pm', wait: 'Orchestrator · Tinjau dan gabungkan' },
+    { code: 'P50', title: 'Pengaturan jadwal', modul: 'HRD', epic: 'HRD M4–M6', status: 'pm', wait: 'Orchestrator · Tinjau dan gabungkan' },
+    { code: 'P68', title: 'Panel web Runner CI', modul: 'Alat Orchestrator', status: 'pm', wait: 'Orchestrator · Tinjau dan gabungkan' },
+    { code: 'P46', title: 'G1 · Absen masuk/pulang, absenkan teman', modul: 'HRD', epic: 'HRD M4–M6', status: 'owner', wait: 'Owner · Uji Staging', attention: 'staging' },
+    { code: 'P52', title: 'G1 · Pengaturan gaji', modul: 'HRD', epic: 'HRD M4–M6', status: 'owner', wait: 'Owner · Uji Staging', attention: 'staging' },
+    { code: 'P59', title: 'G1 · Kelola akses', modul: 'HRD', epic: 'HRD M4–M6', status: 'owner', wait: 'Owner · Uji Staging', attention: 'staging' },
+    { code: 'P44', title: 'Wallet: kategori per supplier, pemulihan, pembatalan, akun CK/HO', modul: 'Finance', status: 'owner', wait: 'Owner' },
+    { code: 'P45', title: 'Rapikan tabel aplikasi: aturan ⋯, tab tabel, kotak geser, toggle', modul: 'UI', status: 'owner', wait: 'Owner' },
+    { code: 'P35', title: 'Fondasi M2+M3 dan BUG-17', modul: 'HRD', status: 'owner', wait: 'Owner · Uji Staging' },
+    { code: 'P37', title: 'M2 Pengajuan', modul: 'HRD', status: 'owner', wait: 'Owner · Uji Staging' },
+    { code: 'P38', title: 'M3 Logistik dan Ambil barang', modul: 'HRD', status: 'owner', wait: 'Owner · Uji Staging' },
+    { code: 'P42', title: 'CheckPoint kirim ulang bukan Offline', status: 'owner', wait: 'Owner · Uji Staging' },
+    { code: 'P24', title: 'Sumber Dokumen', modul: 'HRD', status: 'owner', wait: 'Owner · Uji Staging' },
+    { code: 'P49', title: 'G2 · Jadwal outlet dan CK', modul: 'HRD', epic: 'HRD M4–M6', status: 'queued', queuedSince: '2026-12-11T07:45:00+07:00' },
+    { code: 'P51', title: 'G2 · Freelance', modul: 'HRD', epic: 'HRD M4–M6', status: 'queued', queuedSince: '2026-12-11T07:46:00+07:00' },
+    { code: 'P70', title: 'Effort agent per tugas', modul: 'Alat Orchestrator', epic: 'Alat Orchestrator & CI', status: 'queued', queuedSince: '2026-12-12T11:30:00+07:00' },
+    { code: 'P48', title: 'G3 · Dashboard HRD, Periksa foto, Rekap absen', modul: 'HRD', epic: 'HRD M4–M6', status: 'held', wait: 'Owner · Aba-aba G3' },
+    { code: 'P53', title: 'G3 · Rumus gaji + uji mundur', modul: 'HRD', epic: 'HRD M4–M6', status: 'held', wait: 'Owner · Aba-aba G3' },
+    { code: 'P56', title: 'G3 · Seblak Berkah', modul: 'HRD', epic: 'HRD M4–M6', status: 'held', wait: 'Owner · Aba-aba G3' },
+    { code: 'P21j', title: 'CI runner Linux (VPS)', modul: 'Platform', status: 'blocked', wait: 'Ditunda · Menunggu mesin tambahan' },
+    ...[
+      'Kartu ringkasan bertumpuk di HP', 'Batas tanggal banding kurang jelas', 'Label outlet pada filter terpotong',
+      'Urutan tab saat dibuka ulang', 'Judul kolom total stok', 'Area ketuk pemilih periode',
+      'Baris kosong pada riwayat pembayaran', 'Status cetak saat belum ada dokumen', 'Jarak legenda ringkasan produksi',
+      'Ikon tanggal pada detail opname', 'Judul dialog pemilihan shift', 'Keterangan pengiriman luar jadwal',
+      'Rata kanan angka di rincian stok', 'Urutan status pada rekap jadwal', 'Penempatan tombol kembali',
+      'Ruang kosong pada tabel arsip', 'Rincian durasi pada rekap kerja', 'Petunjuk filter periode gaji',
+      'Label kolom catatan produksi', 'Pemotongan judul dokumen di HP', 'Penanda tanggal berjalan di jadwal',
+      'Tinggi baris tabel pembayaran', 'Status saat stok belum dihitung', 'Jarak ikon pada riwayat absen',
+      'Keterangan waktu pada arsip job', 'Format angka total produksi', 'Judul filter kategori bahan',
+      'Lebar kolom kode barang', 'Garis pemisah pada daftar shift', 'Fokus awal ketika filter dibuka',
+      'Tampilan daftar tanpa hasil', 'Posisi legenda diagram produksi', 'Format jam pada rekap outlet',
+      'Posisi catatan di faktur pembelian', 'Urutan barang pada daftar opname', 'Judul kolom status transfer',
+      'Keterangan total jam pada slip', 'Satuan berat pada rincian bahan', 'Area gulir tabel jadwal',
+      'Jarak paragraf di pratinjau panduan', 'Label kategori pada ringkasan stok', 'Kontras teks pada label nonaktif',
+      'Tampilan cabang panjang pada riwayat', 'Posisi label periode di halaman gaji', 'Batas lebar judul kartu stok',
+      'Garis penanda hari aktif', 'Ukuran ikon pada daftar dokumen', 'Keterangan kosong pada arsip jadwal',
+    ].map((title, index) => ({ code: `BUG-${index + 17}`, title, status: 'todo', wait: 'Orchestrator' })),
+    { code: 'P69', title: 'Perbaiki main merah setelah P46', status: 'done' },
+    { code: 'P67', title: 'CI cabang lebih ringan + saklar runner GitHub', status: 'done' },
+    { code: 'P66', title: 'Alat agent', status: 'done' },
+    { code: 'P64', title: 'Pemantau tugas dan CI', status: 'done' },
+    { code: 'P63', title: 'Sesi agent per brief', status: 'done' },
+    { code: 'P62', title: 'Alat pantau meneruskan agent dengan effort high', status: 'done' },
+  ];
+  const agentData = [
+    { code: 'C#1', task: 'P47', branch: 'codex/p47', model: 'GPT 6.2 Sol · High',
+      status: 'done', percent: 100, step: 5, steps: 5, stages: { agent: 'pass', push: 'pass', ci: 'pass' }, updatedMinutes: 24 },
+    { code: 'C#2', task: 'P50', branch: 'codex/p50', model: 'GPT 6.2 Sol · High',
+      status: 'done', percent: 100, step: 6, steps: 6, stages: { agent: 'pass', push: 'pass', ci: 'pass' }, updatedMinutes: 19 },
+    { code: 'C#3', task: 'P68', branch: 'codex/p68', model: 'GPT 6.2 Sol · Medium',
+      status: 'done', percent: 100, step: 5, steps: 5, stages: { agent: 'pass', push: 'pass', ci: 'pass' }, updatedMinutes: 6 },
+    { code: 'C#4', status: 'idle' },
+  ];
+  const agentQueue = tasks.filter(task => task.status === 'queued').sort((a, b) =>
+    Number(Boolean(b.urgent)) - Number(Boolean(a.urgent)) || Date.parse(a.queuedSince) - Date.parse(b.queuedSince)
+  );
+  const queuePositions = new Map(agentQueue.map((task, index) => [task.code, `#${index + 1}`]));
+  const queueDayFormat = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' });
+  const queueDay = task => queueDayFormat.format(new Date(task.queuedSince));
+  const tasksByCode = new Map(tasks.map(task => [task.code, task]));
+  const agentsByTask = new Map(agentData.map(agent => [agent.task, agent]));
+  const taskName = code => `${code} ${tasksByCode.get(code).title}`;
+  const statusLabels = { pass: 'Lulus', fail: 'Gagal', running: 'Berjalan' };
+  const jobNames = ['check', 'WebKit', 'Migrasi ssn-staging'];
+  // Simulasi 24 jam. Waktu mulai dalam menit sejak 11 Des pukul 14.00 WIB.
+  const jobs = [
+    // Mulai, durasi, antre, kode tugas, jenis job, status, cabang khusus, nomor run.
+    [120, 42, 3, 'P69', 'check'],
+    [161, 31, 8, 'P50', 'check'],
+    [174, 47, 6, 'P47', 'WebKit'],
+    [251, 12, 4, 'P69', 'Migrasi ssn-staging', 'pass', 'main'],
+    [390, 40, 9, 'P69', 'check', 'pass', 'main'],
+    [416, 37, 7, 'P50', 'WebKit'],
+    [608, 36, 6, 'P69', 'check'],
+    [716, 44, 15, 'P50', 'check'],
+    [899, 61, 9, 'P50', 'WebKit', 'fail', null, '48861796016'],
+    [946, 42, 4, 'P69', 'check', 'pass', 'main'],
+    [958, 35, 8, 'P69', 'WebKit', 'pass', 'main'],
+    [969, 51, 8, 'P47', 'WebKit', 'fail', null, '48861788745'],
+    [1118, 65, 4, 'P69', 'check'],
+    [1138, 43, 8, 'P69', 'check'],
+    [1142, 38, 9, 'P69', 'WebKit'],
+    [1145, 41, 7, 'P69', 'check', 'pass', 'main'],
+    [1148, 24, 4, 'P69', 'Migrasi ssn-staging', 'pass', 'main'],
+    [1152, 46, 6, 'P69', 'check'],
+    [1155, 43, 9, 'P69', 'WebKit'],
+    [1160, 36, 8, 'P69', 'check'],
+    [1222, 36, 12, 'P69', 'check', 'fail', 'main'],
+    [1270, 35, 11, 'P69', 'check'],
+    [1305, 17, 2, 'P69', 'Migrasi ssn-staging', 'pass', 'main'],
+    [1306, 40, 6, 'P69', 'WebKit', 'pass', 'main'],
+    [1340, 37, 8, 'P69', 'check', 'pass', 'main'],
+    [1374, 42, 5, 'P47', 'WebKit'],
+    [1381, 40, 5, 'P50', 'WebKit'],
+    [1416, 18, 4, 'P68', 'check'],
+    [1428, 12, 5, 'P69', 'check', 'running', 'main'],
+  ].map(([start, duration, wait, task, name, status = 'pass', branch, run]) => ({
+    start, end: start + duration, duration, wait, task, name, status, run,
+    branch: branch ?? `codex/${task.toLowerCase()}`,
+  }));
+  const slots = Array.from({ length: slotCount }, () => []);
+  for (const job of jobs) {
+    const index = slots.findIndex(slot => !slot.length || slot.at(-1).end <= job.start);
+    slots[index].push(job);
+    job.slot = String(index + 1).padStart(2, '0');
+  }
+
+  const number = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
+  const byId = id => document.getElementById(id);
+  const fmt = value => number.format(value);
+  const sumDuration = list => list.reduce((total, job) => total + job.duration, 0);
+  const failures = list => list.filter(job => job.status === 'fail');
+  function percentile(items, fraction) {
+    if (!items.length) return '–';
+    const sorted = items.map(job => job.wait).sort((a, b) => a - b);
+    const index = (sorted.length - 1) * fraction;
+    const low = Math.floor(index);
+    return sorted[low] + (sorted[Math.ceil(index)] - sorted[low]) * (index - low);
+  }
+  function time(minute) {
+    const total = minute + 14 * 60;
+    const day = 11 + Math.floor(total / windowMinutes);
+    const hour = String(Math.floor(total / 60) % 24).padStart(2, '0');
+    const min = String(total % 60).padStart(2, '0');
+    return `${day} Des ${hour}.${min}`;
+  }
+  function timeSpan(job) {
+    const end = time(job.end);
+    const endLabel = Math.floor((job.start + 840) / windowMinutes) === Math.floor((job.end + 840) / windowMinutes) ? end.slice(-5) : end;
+    return `${time(job.start)} – ${endLabel}`;
+  }
+
+  const peak = Math.max(...jobs.map(({ start }) => slots.filter(slot => slot.some(job => job.start <= start && start < job.end)).length));
+  const occupied = jobs.filter(job => job.status === 'running').length;
+  const p50 = percentile(jobs, .5);
+  const summary = {
+    'peak-jobs': peak, 'wait-p50': fmt(p50), 'wait-p90': fmt(percentile(jobs, .9)),
+    'failed-jobs': failures(jobs).length, 'total-jobs': jobs.length, 'total-minutes': fmt(sumDuration(jobs)),
+    'used-slots': `${occupied}/${slotCount}`, 'capacity-peak': peak, 'warning-p50': fmt(p50), 'slot-count': slotCount,
+  };
+  for (const [id, value] of Object.entries(summary)) byId(id).textContent = value;
+  byId('capacity-meter').max = slotCount;
+  byId('capacity-meter').value = occupied;
+  byId('slot-table').setAttribute('aria-label', `${slotCount} slot GitHub`);
+  byId('queue-warning').hidden = p50 <= 5;
+  byId('wait-p50').classList.toggle('wait-high', p50 > 5);
+
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  function cell(row, text, className) {
+    const node = element('td', className, text);
+    row.append(node);
+    return node;
+  }
+  function rowTitle(row) {
+    const node = element('th');
+    node.scope = 'row';
+    row.append(node);
+    return node;
+  }
+  function badge(job) {
+    const label = element('span', `status status-${job.status}`);
+    const mark = element('i', `swatch ${job.status}`);
+    mark.setAttribute('aria-hidden', 'true');
+    label.append(mark, statusLabels[job.status]);
+    return label;
+  }
+  function taskIdentity(slotId, job, showJob) {
+    const identity = element('div', 'identity');
+    const slot = element('span', 'slot-id', slotId);
+    const body = element('span');
+    if (job) {
+      body.append(element('span', 'task-title', `${taskName(job.task)}`));
+      if (showJob) {
+        const meta = element('span', 'job-meta');
+        meta.append(`${job.name} · `, element('code', '', job.branch), ' · ', element('strong', '', `${job.duration} menit`));
+        body.append(meta);
+      }
+    } else {
+      body.append(element('span', 'empty-label', 'Tidak ada job'));
+    }
+    identity.append(slot, body);
+    return identity;
+  }
+
+  const icons = {
+    play: '<path d="m9 5 11 7-11 7V5Z"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    question: '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4m.1 3h.01"/>',
+    stop: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
+    pause: '<path d="M9 5v14m6-14v14" stroke-width="3"/>',
+    minus: '<circle cx="12" cy="12" r="9"/><path d="M9 12h6"/>',
+    alert: '<path d="M10.3 4.9 3 17.6a2 2 0 0 0 1.7 3h14.6a2 2 0 0 0 1.7-3L13.7 4.9a2 2 0 0 0-3.4 0ZM12 9v4m0 4h.01"/>',
+    blocked: '<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',
+    check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+    list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+    chevron: '<path d="m9 6 6 6-6 6"/>',
+    filter: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8m-4-4v8"/>',
+  };
+  const agentStatuses = {
+    working: ['Sedang bekerja', 'running', 'play'],
+    waitingCI: ['Menunggu tes CI', 'wait', 'clock'],
+    done: ['Selesai', 'pass', 'check'],
+    asking: ['Bertanya ke Orchestrator', 'wait', 'question'],
+    stopped: ['Berhenti', 'fail', 'stop'],
+    idle: ['Siaga', 'neutral', 'minus'],
+  };
+  const taskStatuses = {
+    active: ['Berjalan', 'running', 'play'],
+    urgent: ['Mendesak', 'fail', 'alert'],
+    pm: ['Menunggu Orchestrator', 'wait', 'clock'],
+    owner: ['Menunggu Owner', 'wait', 'clock'],
+    queued: ['Antre', 'wait', 'clock'],
+    held: ['Ditahan', 'neutral', 'pause'],
+    blocked: ['Terhambat', 'fail', 'blocked'],
+    todo: ['Belum dikerjakan', 'neutral', 'list'],
+    done: ['Selesai', 'pass', 'check'],
+  };
+  function icon(name) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = icons[name];
+    return svg;
+  }
+  function statusPill([label, tone, symbol]) {
+    const pill = element('span', `status status-${tone}`);
+    pill.append(icon(symbol), label);
+    return pill;
+  }
+  function elapsed(minutes) {
+    return minutes >= 60 && minutes % 60 === 0 ? `${minutes / 60} jam` : `${minutes} menit`;
+  }
+  const agentStages = { agent: 'Agent', push: 'Push', ci: 'Tes CI', main: 'Main', staging: 'Staging', owner: 'OK Owner', production: 'Produksi' };
+  const stageStatus = { pass: ['✓', 'Selesai'], fail: ['×', 'Gagal'], pending: ['○', 'Belum'] };
+  function stageLine(states) {
+    const line = element('p', 'agent-stages');
+    for (const [key, name] of Object.entries(agentStages)) {
+      const state = states?.[key] ?? 'pending';
+      const [symbol, label] = stageStatus[state];
+      const stage = element('span', `agent-stage stage-${state}`);
+      const visible = element('span', '', `${symbol} ${name}`);
+      visible.setAttribute('aria-hidden', 'true');
+      stage.append(visible, element('span', 'sr-only', `${name}: ${label}. `));
+      line.append(stage);
+    }
+    return line;
+  }
+  const taskTagClasses = { modul: 'tag-module', epic: 'tag-epic' };
+  function agentCard(agent) {
+    const stale = agent.status === 'stopped';
+    const task = tasksByCode.get(agent.task);
+    const card = element('article', stale ? 'surface agent stale' : 'surface agent');
+    const head = element('header', 'agent-head');
+    const status = statusPill(agentStatuses[agent.status]);
+    status.classList.add('agent-status');
+    head.append(element('h2', '', `Agent ${agent.code}`));
+    if (agent.model) head.append(element('span', 'agent-model', agent.model));
+    head.append(status);
+    card.append(head);
+    if (task) {
+      const progress = element('div', 'agent-progress');
+      const bar = element('progress');
+      bar.max = 100;
+      bar.value = agent.percent;
+      bar.setAttribute('aria-label', stale ? 'Progres terakhir, data lama' : 'Progres agent');
+      const meterLabel = element('div', 'meter-label');
+      meterLabel.append(element('strong', '', `${agent.percent}%`), `Langkah ${agent.step}/${agent.steps}`);
+      progress.append(bar, meterLabel);
+      card.append(element('p', 'agent-task', taskName(task.code)), element('code', 'agent-branch', agent.branch));
+      const tags = element('p', 'agent-tags');
+      for (const [key, tagClass] of Object.entries(taskTagClasses)) {
+        if (task[key]) tags.append(element('span', `meta-tag ${tagClass}`, task[key]));
+      }
+      if (tags.childElementCount) card.append(tags);
+      card.append(progress, stageLine(agent.stages));
+      const wait = { pm: 'Menunggu Orchestrator meninjau dan menggabungkan', owner: 'Menunggu uji Owner' }[task.status];
+      if (wait) card.append(element('p', 'agent-wait', `▸ ${wait}`));
+      if (agent.now) {
+        const now = element('p', 'agent-now');
+        now.append(element('strong', '', stale ? 'Terakhir' : 'Sekarang'), ` · ${agent.now}`);
+        card.append(now);
+      }
+    }
+    if (agent.updatedMinutes !== undefined) {
+      const update = element('p', 'agent-update small', `Diperbarui ${elapsed(agent.updatedMinutes)} lalu`);
+      if (stale) update.append(element('span', 'stale-label', '· Data lama'));
+      card.append(update);
+    }
+    const lastJob = agent.branch && jobs.findLast(job => job.branch === agent.branch);
+    if (lastJob) {
+      const ci = element('p', 'agent-ci');
+      ci.append(element('span', 'small', 'Tes CI terakhir'), badge(lastJob), element('span', 'small', elapsed(lastJob.duration)));
+      if (lastJob.run) ci.append(element('code', '', `#${lastJob.run}`));
+      card.append(ci);
+    }
+    return card;
+  }
+  const stagingCodes = tasks.filter(task => task.status === 'owner' && task.attention === 'staging').map(task => task.code);
+  const pmCodes = tasks.filter(task => task.status === 'pm').map(task => task.code);
+  const joinTasks = new Intl.ListFormat('id-ID', { type: 'conjunction' });
+  const questions = agentData.filter(agent => agent.status === 'asking').length;
+  byId('attention-title').prepend(icon('alert'));
+  const attention = byId('attention-text');
+  if (stagingCodes.length) attention.append(element('strong', '', 'Owner'), ` · Uji ${joinTasks.format(stagingCodes)} di Staging. `);
+  if (pmCodes.length) attention.append(element('strong', '', 'Orchestrator'), ` · Tinjau dan gabungkan ${joinTasks.format(pmCodes)}. `);
+  if (questions) attention.append(`${questions} pertanyaan agent.`);
+  byId('agent-cards').append(...agentData.map(agentCard));
+
+  const tooltip = byId('chart-tooltip');
+  let activeMark;
+  function showTooltip(mark, job) {
+    activeMark?.classList.remove('mark-active');
+    activeMark = mark;
+    mark.classList.add('mark-active');
+    tooltip.firstElementChild.textContent = `${job.name} · ${statusLabels[job.status]} · ${job.duration} menit`;
+    tooltip.lastElementChild.textContent = `Slot ${job.slot} · ${taskName(job.task)} · ${job.branch} · ${timeSpan(job)} WIB · Antre ${job.wait} menit${job.run ? ` · Percobaan #${job.run}` : ''}`;
+    positionTooltip(mark);
+  }
+  function positionTooltip(target) {
+    tooltip.hidden = false;
+    const anchor = target.getBoundingClientRect();
+    const width = tooltip.offsetWidth;
+    const height = tooltip.offsetHeight;
+    const left = Math.max(8, Math.min(anchor.left + anchor.width / 2 - width / 2, innerWidth - width - 8));
+    const preferredTop = anchor.top - height - 4 >= 8 ? anchor.top - height - 4 : anchor.bottom + 4;
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${Math.max(8, Math.min(preferredTop, innerHeight - height - 8))}px`;
+  }
+  function hideTooltip() {
+    activeMark?.classList.remove('mark-active');
+    activeMark = undefined;
+    tooltip.hidden = true;
+  }
+  function timeline(slot) {
+    const track = element('div', 'track');
+    const marks = slot.map(job => {
+      const mark = element('button', `job-mark ${job.status}`);
+      mark.type = 'button';
+      mark.style.setProperty('--start', job.start);
+      mark.style.setProperty('--duration', job.duration);
+      mark.setAttribute('aria-label', `${job.name}, ${taskName(job.task)}, ${job.branch}, ${statusLabels[job.status]}, ${timeSpan(job)} WIB, ${job.duration} menit, antre ${job.wait} menit`);
+      mark.addEventListener('focus', () => showTooltip(mark, job));
+      mark.addEventListener('blur', hideTooltip);
+      mark.addEventListener('click', () => showTooltip(mark, job));
+      track.append(mark);
+      return { mark, job };
+    });
+    if (marks.length) {
+      const showNearest = event => {
+        if (event.target.closest('.job-mark')) {
+          const match = marks.find(({ mark }) => mark === event.target);
+          if (match) showTooltip(match.mark, match.job);
+          return;
+        }
+        let nearest;
+        let distance = 12;
+        for (const entry of marks) {
+          const { left, right } = entry.mark.getBoundingClientRect();
+          const gap = Math.max(left - event.clientX, event.clientX - right, 0);
+          if (gap < distance) {
+            nearest = entry;
+            distance = gap;
+          }
+        }
+        if (nearest) showTooltip(nearest.mark, nearest.job);
+        else hideTooltip();
+      };
+      track.addEventListener('pointermove', event => {
+        if (event.pointerType !== 'touch') showNearest(event);
+      });
+      track.addEventListener('pointerleave', () => {
+        if (!track.contains(document.activeElement)) hideTooltip();
+      });
+      track.addEventListener('click', event => {
+        if (event.target === track) showNearest(event);
+      });
+    }
+    return track;
+  }
+  document.addEventListener('pointerdown', event => {
+    if (!event.target.closest('.track, .cell-text[tabindex], .identity [tabindex]')) hideTooltip();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') hideTooltip();
+  });
+  document.addEventListener('scroll', hideTooltip, true);
+  window.addEventListener('resize', hideTooltip);
+
+  slots.forEach((slot, index) => {
+    const row = byId('slot-rows').insertRow();
+    const slotId = String(index + 1).padStart(2, '0');
+    const current = slot.find(job => job.status === 'running');
+    rowTitle(row).append(taskIdentity(slotId, current, true));
+    const status = cell(row);
+    if (current) status.append(badge(current));
+    cell(row).append(timeline(slot));
+    cell(row, `${fmt(sumDuration(slot) / windowMinutes * 100)}%`, 'numeric');
+    cell(row, slot.length, 'numeric');
+    const count = failures(slot).length;
+    cell(row, count, count ? 'numeric has-fails' : 'numeric');
+    const wait = percentile(slot, .5);
+    cell(row, slot.length ? fmt(wait) : wait, 'numeric');
+  });
+
+  for (const job of [...jobs].reverse()) {
+    const row = byId('history-rows').insertRow();
+    rowTitle(row).append(taskIdentity(job.slot, job, false));
+    cell(row).append(badge(job));
+    cell(row, job.name);
+    cell(row).append(element('code', '', job.branch));
+    cell(row, timeSpan(job));
+    cell(row, `${job.duration} menit`, 'numeric');
+    cell(row, `${job.wait} menit`, 'numeric');
+  }
+  for (const name of jobNames) {
+    const group = jobs.filter(job => job.name === name);
+    const finished = group.filter(job => job.status !== 'running');
+    const failed = failures(group);
+    const lastFailure = failed.reduce((latest, job) => !latest || job.end > latest.end ? job : latest, null);
+    const row = byId('type-rows').insertRow();
+    rowTitle(row).textContent = name;
+    cell(row, `${fmt(Math.round(sumDuration(finished) / finished.length))} menit`, 'numeric');
+    cell(row, `${fmt(percentile(group, .5))} menit`, 'numeric');
+    cell(row, failed.length, failed.length ? 'numeric has-fails' : 'numeric');
+    cell(row).append(element('code', '', lastFailure?.branch ?? '–'));
+  }
+
+  const taskQuery = matchMedia('(max-width: 920px)');
+  const pageSizes = [25, 50, 75, 100];
+  const todoPreview = 3;
+  const doneLimit = 5;
+  const filters = new Set();
+  const doneRows = tasks.filter(task => task.status === 'done').slice(0, doneLimit);
+  const taskRows = [
+    ...tasks.filter(task => ['active', 'urgent', 'pm', 'owner'].includes(task.status)),
+    ...agentQueue,
+    ...tasks.filter(task => ['held', 'blocked', 'todo'].includes(task.status)),
+    ...doneRows,
+  ];
+  const statusFilter = byId('status-filter');
+  const taskPanel = byId('panel-tasks');
+  const taskScroll = byId('task-scroll');
+  const taskBody = byId('task-rows');
+  const todoFold = byId('todo-fold');
+  const doneFold = byId('done-fold');
+  const pageSize = byId('task-page-size');
+  let page = 1;
+  let pageCount = 1;
+  let todoOpen = false;
+  let doneOpen = false;
+
+  function revealText(node) {
+    hideTooltip();
+    tooltip.firstElementChild.textContent = '';
+    tooltip.lastElementChild.textContent = node.textContent;
+    positionTooltip(node);
+  }
+  function enableTextTooltip(node) {
+    node.addEventListener('pointerenter', event => {
+      if (event.pointerType !== 'touch' && node.hasAttribute('tabindex')) revealText(node);
+    });
+    node.addEventListener('pointerleave', () => {
+      if (document.activeElement !== node) hideTooltip();
+    });
+    node.addEventListener('focus', () => revealText(node));
+    node.addEventListener('blur', hideTooltip);
+    node.addEventListener('click', () => {
+      if (node.hasAttribute('tabindex')) revealText(node);
+    });
+  }
+  function refreshTextTooltips(container) {
+    for (const node of container.querySelectorAll('.cell-text, .identity .task-title, .identity .job-meta')) {
+      node.toggleAttribute('tabindex', node.scrollWidth > node.clientWidth);
+      if (node.hasAttribute('tabindex')) node.tabIndex = 0;
+    }
+  }
+  for (const node of document.querySelectorAll('.identity .task-title, .identity .job-meta')) enableTextTooltip(node);
+
+  function taskCellText(value, tagClass) {
+    const text = element('span', value && tagClass ? `cell-text meta-tag ${tagClass}` : 'cell-text', value ?? '–');
+    enableTextTooltip(text);
+    return text;
+  }
+  const urgentTag = () => element('span', 'meta-tag tag-urgent', 'Mendesak');
+  function refreshQueueHint() {
+    const queueScroll = byId('agent-queue-table');
+    byId('agent-queue-hint').hidden = queueScroll.hidden || queueScroll.scrollWidth <= queueScroll.clientWidth;
+  }
+  function paintAgentQueue() {
+    byId('agent-queue-title').textContent = `Antrean agent (${agentQueue.length})`;
+    byId('agent-queue-empty').hidden = Boolean(agentQueue.length);
+    byId('agent-queue-table').hidden = !agentQueue.length;
+    const rows = byId('agent-queue-rows');
+    for (const task of agentQueue) {
+      const row = rows.insertRow();
+      const title = rowTitle(row);
+      title.className = 'queue-code';
+      title.append(element('code', 'queue-rank', queuePositions.get(task.code)), ' ', element('code', '', task.code));
+      cell(row).append(taskCellText(task.title));
+      for (const [key, tagClass] of Object.entries(taskTagClasses)) cell(row).append(taskCellText(task[key], tagClass));
+      const priority = cell(row);
+      if (task.urgent) priority.append(urgentTag());
+      const since = element('time', 'small', `sejak ${queueDay(task)}`);
+      since.dateTime = task.queuedSince;
+      cell(row).append(since);
+    }
+    refreshTextTooltips(rows);
+    refreshQueueHint();
+  }
+
+  const columnLabels = { code: 'Kode', title: 'Judul', status: 'Status', modul: 'Modul', epic: 'Epic', agent: 'Agent', wait: 'Menunggu siapa' };
+  function paintTaskTable(visible) {
+    const columns = taskQuery.matches ? ['code', 'status', 'title', 'modul', 'epic', 'agent', 'wait'] : Object.keys(columnLabels);
+    byId('task-columns').replaceChildren(...columns.map(key => element('col', `task-${key}-col`)));
+    byId('task-head').replaceChildren(...columns.map(key => {
+      const head = element('th', '', columnLabels[key]);
+      head.scope = 'col';
+      return head;
+    }));
+    taskBody.replaceChildren();
+    for (const task of visible) {
+      const row = taskBody.insertRow();
+      const identity = rowTitle(row);
+      identity.append(element('code', '', task.code));
+      for (const key of columns.slice(1)) {
+        const item = cell(row);
+        if (key === 'status') {
+          const pill = statusPill(taskStatuses[task.status]);
+          if (task.status === 'queued') {
+            const status = element('span', 'task-queue-status');
+            status.append(pill, element('code', 'queue-rank', queuePositions.get(task.code)));
+            if (task.urgent) status.append(urgentTag());
+            item.append(status);
+          } else {
+            item.append(pill);
+          }
+        } else if (key === 'agent') {
+          item.append(element('code', '', agentsByTask.get(task.code)?.code ?? '–'));
+        } else {
+          const value = key === 'wait' && task.status === 'queued' ? `Menunggu agent kosong · sejak ${queueDay(task)}` : task[key];
+          item.append(taskCellText(value, taskTagClasses[key]));
+        }
+      }
+    }
+    if (!visible.length) {
+      const empty = cell(taskBody.insertRow(), 'Tidak ada tugas untuk status ini.', 'small');
+      empty.colSpan = columns.length;
+    }
+    refreshTextTooltips(taskBody);
+  }
+  function foldLabel(button, open, label) {
+    button.setAttribute('aria-expanded', open);
+    button.replaceChildren(icon('chevron'), label);
+  }
+  function renderTasks() {
+    hideTooltip();
+    const filtered = taskRows.filter(task => !filters.size || filters.has(task.status));
+    const todoCount = filtered.filter(task => task.status === 'todo').length;
+    const hasDone = filtered.some(task => task.status === 'done');
+    const showTodo = todoOpen || filters.has('todo');
+    const showDone = doneOpen || filters.has('done');
+    let todosShown = 0;
+    const visible = filtered.filter(task => {
+      if (task.status === 'done') return showDone;
+      if (task.status === 'todo') return showTodo || todosShown++ < todoPreview;
+      return true;
+    });
+    const needsPagination = visible.length > pageSizes[0];
+    const size = Number(pageSize.value);
+    pageCount = needsPagination ? Math.ceil(visible.length / size) : 1;
+    page = Math.min(page, pageCount);
+    // Lima tugas selesai terbaru tetap bersama ketika batas halaman jatuh di tengah kelompok.
+    const lastPageStart = Math.min((pageCount - 1) * size, showDone && hasDone ? visible.length - doneRows.length : visible.length);
+    const start = page === pageCount ? lastPageStart : (page - 1) * size;
+    const end = page === pageCount ? visible.length : Math.min(start + size, lastPageStart);
+    paintTaskTable(visible.slice(start, end));
+    byId('task-count').textContent = filtered.length;
+    byId('filter-count').hidden = !filters.size;
+    const filterCount = byId('filter-count');
+    const [onlySelected] = filters;
+    filterCount.classList.toggle('filter-count', filters.size !== 1);
+    filterCount.replaceChildren(filters.size === 1 ? statusPill(taskStatuses[onlySelected]) : `${filters.size} dipilih`);
+    byId('status-clear').hidden = !filters.size;
+    todoFold.hidden = todoCount <= todoPreview || filters.has('todo');
+    doneFold.hidden = !hasDone || filters.has('done');
+    byId('task-folds').hidden = todoFold.hidden && doneFold.hidden;
+    foldLabel(todoFold, todoOpen, todoOpen ? 'Belum dikerjakan · Ringkas' : `Belum dikerjakan · Tampilkan ${todoCount - todoPreview} lagi`);
+    foldLabel(doneFold, doneOpen, doneOpen ? 'Selesai · Lipat' : `Selesai · ${doneRows.length} terbaru`);
+    taskPanel.classList.toggle('paginated', needsPagination);
+    byId('task-pagination').hidden = !needsPagination;
+    byId('task-range').textContent = `${start + 1}–${end} dari ${visible.length}`;
+    byId('first-page').disabled = byId('prev-page').disabled = page === 1;
+    byId('last-page').disabled = byId('next-page').disabled = page === pageCount;
+  }
+  byId('status-trigger').prepend(icon('filter'));
+  for (const [key, status] of Object.entries(taskStatuses)) {
+    const check = element('input');
+    check.type = 'checkbox';
+    const label = element('label');
+    label.append(check, statusPill(status));
+    check.addEventListener('change', () => {
+      if (check.checked) filters.add(key);
+      else filters.delete(key);
+      page = 1;
+      taskScroll.scrollTop = 0;
+      renderTasks();
+    });
+    byId('status-options').append(label);
+  }
+  const statusSearch = byId('status-search');
+  function searchStatuses() {
+    const query = statusSearch.value.trim().toLocaleLowerCase('id-ID');
+    const options = [...byId('status-options').children];
+    for (const option of options) option.hidden = !option.textContent.toLocaleLowerCase('id-ID').includes(query);
+    byId('status-empty').hidden = options.some(option => !option.hidden);
+  }
+  statusSearch.addEventListener('input', searchStatuses);
+  statusFilter.addEventListener('toggle', () => {
+    if (statusFilter.open) statusSearch.focus();
+    else {
+      statusSearch.value = '';
+      searchStatuses();
+    }
+  });
+  byId('status-clear').addEventListener('click', () => {
+    filters.clear();
+    for (const check of byId('status-options').querySelectorAll('input')) check.checked = false;
+    statusSearch.value = '';
+    searchStatuses();
+    statusSearch.focus();
+    goToPage(1);
+  });
+  document.addEventListener('pointerdown', event => {
+    if (!statusFilter.contains(event.target)) statusFilter.open = false;
+  });
+  statusFilter.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    statusFilter.open = false;
+    byId('status-trigger').focus();
+  });
+  pageSize.append(...pageSizes.map(size => element('option', '', size)));
+  pageSize.addEventListener('change', () => goToPage(1));
+  function goToPage(next) {
+    page = next;
+    taskScroll.scrollTop = 0;
+    renderTasks();
+  }
+  byId('first-page').addEventListener('click', () => goToPage(1));
+  byId('prev-page').addEventListener('click', () => goToPage(page - 1));
+  byId('next-page').addEventListener('click', () => goToPage(page + 1));
+  byId('last-page').addEventListener('click', () => goToPage(pageCount));
+  todoFold.addEventListener('click', () => {
+    todoOpen = !todoOpen;
+    goToPage(1);
+  });
+  doneFold.addEventListener('click', () => {
+    doneOpen = !doneOpen;
+    renderTasks();
+    if (doneOpen) goToPage(pageCount);
+  });
+  taskQuery.addEventListener('change', () => {
+    if (!taskPanel.hidden) renderTasks();
+  });
+  window.addEventListener('resize', () => {
+    const panel = document.querySelector('[role="tabpanel"]:not([hidden])');
+    refreshTextTooltips(panel);
+    refreshTextTooltips(byId('agent-queue-rows'));
+    refreshQueueHint();
+  });
+  paintAgentQueue();
+  renderTasks();
+
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  function activateTab(active) {
+    for (const tab of tabs) {
+      const selected = tab === active;
+      tab.setAttribute('aria-selected', selected);
+      tab.tabIndex = selected ? 0 : -1;
+      byId(tab.getAttribute('aria-controls')).hidden = !selected;
+    }
+    byId('task-filter').hidden = active.id !== 'tab-tasks';
+    byId('ci-guide').hidden = active.id === 'tab-tasks';
+    if (active.id === 'tab-tasks') renderTasks();
+    else refreshTextTooltips(byId(active.getAttribute('aria-controls')));
+    hideTooltip();
+  }
+  activateTab(byId('tab-slots'));
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => activateTab(tab));
+    tab.addEventListener('keydown', event => {
+      const next = { ArrowLeft: (index + tabs.length - 1) % tabs.length, ArrowRight: (index + 1) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      activateTab(tabs[next]);
+      tabs[next].focus();
+    });
+  });
+
+  (function renderCheckpoint() {
+    const el = document.getElementById('checkpoint');
+    const mode = new URLSearchParams(location.search).get('cp') || 'segar';
+    const kontras = {
+      segar: { jam: '03.05', kelas: '', state: '<span class="cp-ok">✓</span> 6 menit lalu' },
+      lama: { jam: '03.05', kelas: 'cp-lama', state: '⚠ sudah 48 menit' },
+      'sangat-lama': { jam: '03.05', kelas: 'cp-sangat-lama', state: '⚠ sudah 95 menit' },
+      kosong: { jam: '—', kelas: '', state: '' }
+    }[mode] || { jam: '—', kelas: '', state: '' };
+    el.className = 'small checkpoint ' + kontras.kelas;
+    el.innerHTML = '<span class="cp-label">Orchestrator Checkpoint</span> <span class="cp-time">' + kontras.jam + '</span> <span class="cp-state">' + kontras.state + '</span>';
+  })();
+</script>
+</body>
+</html>
