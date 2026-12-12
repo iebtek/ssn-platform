@@ -770,8 +770,8 @@ def simulasi_model(kini):
     kembali = (kini - timedelta(minutes=2)).isoformat()
     return {state: ringkasan_model({"state": state, **waktu_model})
             for state, waktu_model in (
-                ("backup", {"confirmedAt": fallback, "quotaResetAt": pulih}),
-                ("pending", {"confirmedAt": fallback}),
+                ("backup", {"confirmedAt": fallback, "quotaResetAt": pulih, "fallbackModel": "sol"}),
+                ("pending", {"confirmedAt": fallback, "fallbackModel": "sol"}),
                 ("recovered", {"confirmedAt": kembali}),
             )}
 

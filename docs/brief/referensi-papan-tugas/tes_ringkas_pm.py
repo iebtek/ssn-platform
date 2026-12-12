@@ -89,11 +89,14 @@ class CekPMTest(unittest.TestCase):
                 self.assertTrue(ulang[3].startswith("C#4 Siaga"))
                 self.assertIn("main in_progress #22/1", ulang[4])
                 self.assertIn("CI terakhir · codex/uji2 success", "\n".join(ulang))
-                for state, label in (("backup", "Cadangan Codex aktif"), ("pending", "Kuota Claude tersedia"),
-                                     ("recovered", "Kembali ke Claude Sonnet"),
-                                     ("unconfirmedRoute", "Rute model belum terkonfirmasi")):
-                    cap = "observedAt" if state == "unconfirmedRoute" else "confirmedAt"
-                    model.return_value = {"state": state, "quota": None, cap: "2026-12-12T08:02:00+00:00"}
+                for state, cadangan, label in (
+                    ("backup", "astra", "GPT-6.2-Astra"),
+                    ("backup", "sol", "GPT-6.2-Sol"),
+                    ("pending", "sol", "Kuota Claude tersedia"),
+                    ("recovered", "sol", "Kembali ke Claude Sonnet"),
+                ):
+                    model.return_value = dict(state=state, quota=None, confirmedAt="2026-12-12T08:02:00+00:00",
+                                              fallbackModel=cadangan)
                     perubahan = ringkas.cek_pm()
                     self.assertIn(label, perubahan[4])
                     self.assertEqual(perubahan[-1], "BERUBAH")

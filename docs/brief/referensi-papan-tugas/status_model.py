@@ -17,6 +17,7 @@ SONNET = re.compile(r"(?:claude/)?claude-sonnet-[0-9]+(?:-[0-9]+)*", re.I)
 ASTRA = re.compile(r"(?:codex/)?gpt-6\.2-astra", re.I)
 SOL = re.compile(r"(?:codex/)?gpt-6\.2-sol", re.I)
 MODEL_TERCATAT = ((SONNET, "sonnet"), (ASTRA, "astra"), (SOL, "sol"))
+NAMA_CADANGAN = {"astra": "GPT-6.2-Astra", "sol": "GPT-6.2-Sol"}
 
 
 def waktu(nilai):
@@ -103,19 +104,23 @@ def simpulkan(baris, daftar_kuota, sesi, kini):
     jam = max(bukti)
     if kini - jam > BUKTI_MAKS:
         return hasil
-    if bukti[jam] == {"astra"}:
-        hasil.update(state="pending" if kuota == "available" else "backup", confirmedAt=jam.isoformat())
-    elif bukti[jam] == {"sol"}:
-        hasil.update(state="unconfirmedRoute", observedAt=jam.isoformat())
-    elif bukti[jam] == {"sonnet"}:
+    terakhir = bukti[jam]
+    if len(terakhir) != 1:
+        return hasil
+    model_terakhir = next(iter(terakhir))
+    if model_terakhir in NAMA_CADANGAN:
+        hasil.update(state="pending" if kuota == "available" else "backup",
+                     confirmedAt=jam.isoformat(), fallbackModel=model_terakhir)
+    elif model_terakhir == "sonnet":
         sonnet_pertama = jam
         for t in sorted(bukti, reverse=True)[1:]:
             model = bukti[t]
             if model == {"sonnet"}:
                 sonnet_pertama = t
                 continue
-            if model == {"astra"}:
-                hasil.update(state="recovered", confirmedAt=sonnet_pertama.isoformat())
+            cadangan = next(iter(model)) if len(model) == 1 else None
+            if cadangan in NAMA_CADANGAN:
+                hasil.update(state="recovered", confirmedAt=sonnet_pertama.isoformat(), fallbackModel=cadangan)
                 return hasil
             break
         hasil.update(state="claude", confirmedAt=jam.isoformat())
@@ -124,18 +129,17 @@ def simpulkan(baris, daftar_kuota, sesi, kini):
 
 def pesan(status):
     state = status.get("state")
-    jam = waktu(status.get("confirmedAt") or status.get("observedAt"))
+    jam = waktu(status.get("confirmedAt"))
     cap = f"{jam.astimezone(WIB):%H.%M} WIB" if jam else ""
     pulih = waktu(status.get("quotaResetAt"))
     perkiraan = f" Perkiraan kuota Claude pulih pukul {pulih.astimezone(WIB):%H.%M} WIB." if pulih else ""
+    penjawab = NAMA_CADANGAN.get(status.get("fallbackModel"), "Codex")
     if state == "backup":
-        return "Cadangan Codex aktif", f"Balasan Orchestrator dilayani GPT-6.2-Astra pukul {cap}." + perkiraan
+        return "Cadangan Codex aktif", f"Balasan Orchestrator dilayani {penjawab} pukul {cap}." + perkiraan
     if state == "pending":
-        return "Kuota Claude tersedia", f"Balasan terakhir memakai cadangan pukul {cap}. Menunggu konfirmasi model pada permintaan berikutnya."
+        return "Kuota Claude tersedia", f"Balasan terakhir memakai cadangan {penjawab} pukul {cap}. Menunggu konfirmasi model pada permintaan berikutnya."
     if state == "recovered":
         return "Kembali ke Claude Sonnet", f"Balasan Orchestrator terkonfirmasi pukul {cap}."
-    if state == "unconfirmedRoute":
-        return "Rute model belum terkonfirmasi", f"Balasan Orchestrator tercatat memakai GPT-6.2-Sol pukul {cap}."
     if state == "claude":
         return "Claude Sonnet aktif", f"Balasan Orchestrator terkonfirmasi pukul {cap}."
     if status.get("quota") == "exhausted":

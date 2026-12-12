@@ -75,6 +75,12 @@ class DataTest(unittest.TestCase):
         self.assertEqual(["01", "02", "01"], [j["slot"] for j in data["jobs"][:3]])
         self.assertEqual("01", data["jobs"][-1]["slot"])
 
+    def test_simulasi_memakai_cadangan_sol(self):
+        contoh = panel.snapshot_contoh()["modelExamples"]
+        self.assertIn("GPT-6.2-Sol", contoh["backup"]["body"])
+        self.assertIn("GPT-6.2-Sol", contoh["pending"]["body"])
+        self.assertEqual("Kembali ke Claude Sonnet", contoh["recovered"]["title"])
+
     def test_label_status_tes_yang_tidak_dijalankan(self):
         self.assertEqual("cancelled", panel.hasil_ci("completed", "cancelled"))
         self.assertEqual("skipped", panel.hasil_ci("completed", "skipped"))

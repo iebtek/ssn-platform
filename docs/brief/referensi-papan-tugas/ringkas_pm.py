@@ -192,7 +192,8 @@ def cek_pm():
             baris.append("CI terakhir · " + (teks_run(selesai) if selesai else f"{pendek(cab, 65)} —"))
         model = model_orchestrator.status_model(pantau.ALAT)
         status_model = (model["state"], model["quota"] if model["state"] == "unknown" else None,
-                        model.get("confirmedAt") if model["state"] == "recovered" else None)
+                        model.get("confirmedAt") if model["state"] == "recovered" else None,
+                        model.get("fallbackModel"))
         keadaan = dict(baris=baris, laporan=laporan, ci=kini["ci"], ci_selesai=kini["ci_selesai"],
                        berjalan=jalan, model=list(status_model))
         perubahan = keadaan != lama

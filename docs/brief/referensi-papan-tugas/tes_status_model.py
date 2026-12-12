@@ -25,15 +25,17 @@ def kuota(used, **lain):
 
 
 class ModelTest(unittest.TestCase):
-    def test_transisi(self):
-        backup = row(-10, "gpt-6.2-astra")
+    def test_transisi_riwayat_astra(self):
+        backup = row(-10, "codex/gpt-6.2-astra")
         hasil = model.simpulkan([backup], [kuota(100)], SESI, KINI)
         self.assertEqual("backup", hasil["state"])
-        self.assertIn("14.50 WIB", model.pesan(hasil)[1])
+        self.assertIn("GPT-6.2-Astra pukul 14.50 WIB", model.pesan(hasil)[1])
         hasil = model.simpulkan([backup], [kuota(90)], SESI, KINI)
         self.assertEqual("pending", hasil["state"])
+        self.assertIn("GPT-6.2-Astra", model.pesan(hasil)[1])
         hasil = model.simpulkan([row(-1, "claude-sonnet-5-5"), backup], [kuota(90)], SESI, KINI)
         self.assertEqual("recovered", hasil["state"])
+        self.assertEqual("astra", hasil["fallbackModel"])
         self.assertIn("14.59 WIB", model.pesan(hasil)[1])
 
     def test_bukti_tidak_relevan_dan_basi(self):
@@ -76,7 +78,7 @@ class ModelTest(unittest.TestCase):
                 self.assertEqual(("usage", "--csv", "--last", "24h"), cli.call_args_list[1].args)
 
     def test_cli_csv_flag_dan_konfirmasi_setelah_fallback(self):
-        fallback = row(-12, "gpt-6.2-astra", error="false", rejected="false")
+        fallback = row(-12, "gpt-6.2-sol", error="false", rejected="false")
         tidak_sah = [
             row(-11, "claude-sonnet-5-5", error="true", rejected="false"),
             row(-10, "claude-sonnet-5-5", error="false", rejected="true"),
@@ -109,11 +111,14 @@ class ModelTest(unittest.TestCase):
             hasil = baca(sebelum_pulih, 100)
             self.assertEqual("backup", hasil["state"])
             self.assertEqual(fallback["time"], hasil["confirmedAt"])
+            self.assertIn("GPT-6.2-Sol", model.pesan(hasil)[1])
             hasil = baca(sebelum_pulih, 90)
             self.assertEqual("pending", hasil["state"])
             self.assertEqual(fallback["time"], hasil["confirmedAt"])
+            self.assertIn("GPT-6.2-Sol", model.pesan(hasil)[1])
             hasil = baca([*sebelum_pulih, pulih, sonnet_lagi, sesi_lain], 90)
             self.assertEqual("recovered", hasil["state"])
+            self.assertEqual("sol", hasil["fallbackModel"])
             self.assertEqual(pulih["time"], hasil["confirmedAt"])
             self.assertIn("14.54 WIB", model.pesan(hasil)[1])
 
@@ -138,26 +143,31 @@ class ModelTest(unittest.TestCase):
         hasil = model.simpulkan([tanpa_kind, baru], [], SESI, KINI)
         self.assertEqual("unknown", hasil["state"])
 
-    def test_sol_tercatat_tanpa_menyimpulkan_rute_fallback(self):
+    def test_sol_terbaru_menggantikan_astra_dan_konfirmasi_lama(self):
         fallback = row(-30, "gpt-6.2-astra")
         pulih_lama = row(-25, "claude-sonnet-5-5")
-        sol = row(-10, "gpt-6.2-sol", provider="codex", sent_model="", handed_on="false", route_id="rute-fiktif")
+        sol = row(-10, "gpt-6.2-sol")
         cek_izin = row(-8, "claude-sonnet-5-5", kind="auto_mode_check_inferred")
         sesi_lain = row(-7, "claude-sonnet-5-5", session=str(UUID(int=2)))
         data = [fallback, pulih_lama, sol, cek_izin, sesi_lain]
-        hasil = model.simpulkan(data, [kuota(90)], SESI, KINI)
-        self.assertEqual("unconfirmedRoute", hasil["state"])
-        self.assertEqual(sol["time"], hasil["observedAt"])
-        self.assertNotIn("confirmedAt", hasil)
-        judul, isi = model.pesan(hasil)
-        self.assertEqual("Rute model belum terkonfirmasi", judul)
-        self.assertIn("GPT-6.2-Sol", isi)
-        self.assertIn("14.50 WIB", isi)
-        self.assertNotIn("rute-fiktif", isi)
-        self.assertNotIn("Astra", isi)
+        hasil = model.simpulkan(data, [kuota(100)], SESI, KINI)
+        self.assertEqual(("backup", "sol", sol["time"]),
+                         (hasil["state"], hasil["fallbackModel"], hasil["confirmedAt"]))
+        self.assertIn("GPT-6.2-Sol pukul 14.50 WIB", model.pesan(hasil)[1])
+        self.assertNotIn("Astra", model.pesan(hasil)[1])
         sonnet = row(-4, "claude-sonnet-5-5")
         hasil = model.simpulkan([*data, sonnet], [kuota(90)], SESI, KINI)
-        self.assertEqual(("claude", sonnet["time"]), (hasil["state"], hasil["confirmedAt"]))
+        self.assertEqual(("recovered", "sol", sonnet["time"]),
+                         (hasil["state"], hasil["fallbackModel"], hasil["confirmedAt"]))
+
+    def test_sol_basi_atau_ambigu_tidak_membuktikan_cadangan(self):
+        lama = row(-121, "gpt-6.2-sol")
+        bentrok = [row(-4, "gpt-6.2-sol"), row(-4, "gpt-6.2-astra")]
+        for data in ([lama], bentrok):
+            hasil = model.simpulkan(data, [kuota(100)], SESI, KINI)
+            self.assertEqual(("unknown", "exhausted"), (hasil["state"], hasil["quota"]))
+            self.assertNotIn("fallbackModel", hasil)
+            self.assertNotIn("confirmedAt", hasil)
 
     def test_magpie_putus(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(model, "perintah", side_effect=OSError):
