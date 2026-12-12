@@ -160,10 +160,10 @@ else:
                 self.git("status", "--porcelain=v1", cwd=self.wt),
                 self.git("for-each-ref"))
 
-    def cek_tolak(self, pesan, *args):
+    def cek_tolak(self, pesan, *args, kode_keluar=1):
         sebelum = self.agents.read_bytes(), self.papan.read_bytes(), self.status_git(), self.rekaman("codex")
         hasil = self.jalan(*args)
-        self.assertEqual(hasil.returncode, 1, hasil)
+        self.assertEqual(hasil.returncode, kode_keluar, hasil)
         self.assertIn(pesan, hasil.stderr)
         self.assertEqual((self.agents.read_bytes(), self.papan.read_bytes(), self.status_git(),
                           self.rekaman("codex")), sebelum)
@@ -199,7 +199,9 @@ else:
                          todo=[dict(kode="P66", judul="Tugas uji", chat="PM A"), self.papan_awal["todo"][1]]))
         buat, lanjut = self.rekaman("codex")
         self.assertEqual(buat[0], str(self.wt))
-        self.assertEqual(buat[1][:2], ["exec", "--json"])
+        self.assertEqual(buat[1][:8], ["exec", "--json", "--sandbox", "read-only", "-m", "gpt-6.2-sol",
+                                      "-c", "model_reasoning_effort=medium"])
+        self.assertEqual(a["effort"], "medium")
         self.assertEqual(lanjut[0], str(self.wt))
         self.assertEqual(lanjut[1][:-1], ["exec", "resume", "-m", "gpt-6.2-sol", "-c",
                          "model_reasoning_effort=medium", "-o", str(self.progres / "laporan-C2.txt"), "--", SESI])
@@ -213,6 +215,21 @@ else:
         log = (self.progres / "log-C2.txt").read_text()
         self.assertIn("log keluaran", log)
         self.assertIn("log galat", log)
+
+    def test_tugas_baru_effort_high_dipakai_untuk_sesi_dan_peluncuran(self):
+        self.mode_codex.write_text("tanya")
+        hasil = self.jalan(*self.argumen(), "--effort", "high")
+        self.assertEqual(hasil.returncode, 2, hasil)
+        buat, lanjut = self.rekaman("codex")
+        self.assertEqual((buat[1][7], lanjut[1][5]), ("model_reasoning_effort=high",) * 2)
+        self.assertEqual(json.loads(self.agents.read_text())[0]["effort"], "high")
+
+    def test_tolak_effort_cli_tanpa_mengubah_state(self):
+        for args in ((*self.argumen(), "--effort", "low"),
+                     ("--lanjut", "C#2", "Jawaban PM", "--effort=low")):
+            with self.subTest(args=args):
+                self.cek_tolak("choose from 'medium', 'high'", *args, kode_keluar=2)
+        self.cek_tolak("expected one argument", *self.argumen(), "--effort", kode_keluar=2)
 
     def test_tolak_agent_sibuk(self):
         self.simpan_agent(dict(self.agent, judul="Tugas lain", chat="PM B"))
@@ -301,6 +318,33 @@ else:
         self.assertEqual(panggilan[1][1][:-1], panggilan[2][1][:-1])
         self.assertEqual(panggilan[2][1][-2:], [SESI, pesan])
         self.assertEqual(self.rekaman("gh"), [])
+
+    def test_lanjut_sesi_lama_memakai_high_dan_menerima_override(self):
+        self.mode_codex.write_text("tanya")
+        hasil = self.jalan(*self.argumen())
+        self.assertEqual(hasil.returncode, 2, hasil)
+        agent = json.loads(self.agents.read_text())[0]
+        del agent["effort"]
+        self.simpan_agent(agent)
+        for pilihan, effort in (((), "high"), (("--effort=medium",), "medium"), ((), "medium")):
+            with self.subTest(pilihan=pilihan, effort=effort):
+                hasil = self.jalan("--lanjut", *pilihan, "C#2", "--pesan uji")
+                self.assertEqual(hasil.returncode, 2, hasil)
+                argv = self.rekaman("codex")[-1][1]
+                self.assertEqual(argv[5], f"model_reasoning_effort={effort}")
+                self.assertEqual(argv[-2:], [SESI, "--pesan uji"])
+                self.assertEqual(json.loads(self.agents.read_text())[0]["effort"], effort)
+
+    def test_lanjut_gagal_mengembalikan_effort_sebelumnya(self):
+        self.mode_codex.write_text("tanya")
+        awal = self.jalan(*self.argumen())
+        self.assertEqual(awal.returncode, 2, awal)
+        sebelum = self.agents.read_bytes()
+        self.mode_codex.write_text("resume berhenti")
+        hasil = self.jalan("--lanjut", "C#2", "Jawaban PM", "--effort", "high")
+        self.assertEqual(hasil.returncode, 1, hasil)
+        self.assertEqual(self.rekaman("codex")[-1][1][5], "model_reasoning_effort=high")
+        self.assertEqual(self.agents.read_bytes(), sebelum)
 
     def test_tolak_lanjut_agent_siaga(self):
         self.cek_tolak("tidak memegang tugas", "--lanjut", "C#2", "Jawaban PM")

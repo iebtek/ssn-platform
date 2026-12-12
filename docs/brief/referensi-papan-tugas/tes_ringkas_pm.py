@@ -58,6 +58,7 @@ class CekPMTest(unittest.TestCase):
             path = Path(dir_uji)
             agents = [dict(agent=f"C#{n}", judul=f"Judul {n}", cabang=f"codex/uji{n}",
                            sesi=f"sesi-{n}", mulai=1) for n in range(1, 4)]
+            agents[0]["effort"] = "medium"
             pantau.simpan_json(path / "agents.json", agents)
             (path / "laporan-C2.txt").write_text("Hasil: bertanya")
             asli = {f: (path / f).read_bytes() for f in ("agents.json", "laporan-C2.txt")}
@@ -81,6 +82,8 @@ class CekPMTest(unittest.TestCase):
                 self.assertLessEqual(len(ulang), 10)
                 self.assertIn("TANYA · origin aaaaaaaaaaaa · laporan baru", ulang[1])
                 self.assertIn("○ Stopped", ulang[2])
+                self.assertTrue(ulang[0].endswith("6.2sol·M"))
+                self.assertTrue(ulang[1].endswith("6.2sol·H"))
                 self.assertIn("main in_progress #22/1", ulang[3])
                 self.assertIn("CI terakhir · codex/uji2 success", "\n".join(ulang))
                 origin.return_value = {"codex/uji2": "b" * 12}
