@@ -1418,8 +1418,12 @@ def kotak_ongoing(W, kini, papan, agen, brief, ok, prod, kerja, biasa):
 def kotak_para_agent(W, agen, keadaan_agent, brief, ok, prod, kerja, biasa, nama_agen=None):
     per_agent = {a["agent"]: (kode, a) for kode, a in agen.items()}
     tugas = {t["kode"]: t for t in brief}
-    nama_agen = nama_agen or pantau_agent.nama_slot_panel(per_agent, 4)
-    jumlah = 4 if W >= LEBAR_PENUH - 1 else 2
+    nama_agen = nama_agen or pantau_agent.nama_slot_panel(per_agent, 6)
+    jumlah = 1
+    if W >= LEBAR_PENUH - 1:
+        jumlah = 3
+    elif W >= 60:
+        jumlah = 2
     ukuran = lebar_kolom(W, jumlah)
     layar = []
     for awal in range(0, len(nama_agen), jumlah):
@@ -1429,7 +1433,7 @@ def kotak_para_agent(W, agen, keadaan_agent, brief, ok, prod, kerja, biasa, nama
             t = tugas.get(kode) or (dict(kode=kode, judul=teks_panel(a.get("judul"))) if kode else None)
             kotak_baris.append(kotak_agent(nama, t, a, keadaan_agent, agen, kerja, biasa,
                                           ok, prod, lebar_agent))
-        layar.extend(berdampingan(*kotak_baris))
+        layar.extend(baris + " " * (W - lebar(baris)) for baris in berdampingan(*kotak_baris))
     return layar
 
 
@@ -1471,7 +1475,7 @@ def tampil():
         isinstance(a.get(k, ""), str) for k in ("agent", "brief", "cabang")
     )] if isinstance(daftar, list) else []
     daftar = list(pantau_agent.agen_terdaftar(daftar).values())
-    nama_agen = pantau_agent.nama_slot_panel((a["agent"] for a in daftar), 4)
+    nama_agen = pantau_agent.nama_slot_panel((a["agent"] for a in daftar), 6)
     lebar_terminal = shutil.get_terminal_size((80, 24)).columns
     W = max(24, min(100, lebar_terminal - 1))
     garis = D + "─" * W + R
