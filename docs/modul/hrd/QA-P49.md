@@ -4,20 +4,21 @@
 
 | Kriteria | Hasil dan bukti |
 |---|---|
-| Versi efektif pada tanggal yang dipilih | Lulus. SQL memeriksa tanggal mundur, alasan kosong, pola belum lengkap, versi mendatang, dan tanggal berlakunya. Pembaca per orang, Outlet dan tanggal mengembalikan null bila belum ada jadwal. |
+| Versi efektif pada tanggal yang dipilih | Lulus. SQL memeriksa tanggal mundur, alasan kosong, pola belum lengkap, versi mendatang, dan tanggal berlakunya. Versi sisipan hanya berlaku sampai tanggal versi mendatang (133). Pembaca per orang, Outlet dan tanggal mengembalikan null bila belum ada jadwal. |
+| Riwayat absen lintas Outlet | Lulus. Tanpa kejadian, Masuk di salah satu Outlet diakui. Bila kejadian tercatat di Outlet yang polanya Libur, Riwayat memakai Libur dan menandai perlu diperiksa. Kasus pulang saja, seluruh penugasan Libur, dan jadwal belum tersedia juga diuji (134). |
 | Revisi tanggal sama dan riwayat lama | Lulus. SQL membuktikan revisi baru efektif, audit perubahan dan pengeluaran anggota tercatat, serta snapshot lama tetap utuh. Browser membuka riwayat dua versi dan snapshot lewat ikon mata. |
 | Simpan tetap berjalan saat ada peringatan | Lulus. SQL menyimpan tujuh hari Masuk. Browser menyimpan pola yang menimbulkan peringatan lintas Outlet dengan tanggal dan alasan. |
-| Tambah lintas Outlet | Lulus untuk cari, konfirmasi, tambah ke draf, dan peringatan. SQL membuktikan Outlet asal tidak berubah dan peringatan dapat membaca versi Outlet lain yang mulai lebih dari sepekan kemudian. Pola awal otomatis Outlet biasa menunggu keputusan Owner. |
-| Akses per peran | Lulus untuk anon, Inventory, Crew, Owner, dan HRD. SQL juga membuktikan Manager bisa membaca. Izin simpan Manager menunggu keputusan. |
+| Tambah lintas Outlet | Lulus untuk cari, konfirmasi, tambah ke draf, dan peringatan. SQL membuktikan Outlet asal tidak berubah dan peringatan dapat membaca versi Outlet lain yang mulai lebih dari sepekan kemudian. Di browser, anggota baru Outlet biasa langsung menampilkan Libur pada ketujuh hari (135). |
+| Akses per peran | Lulus untuk anon, Inventory, Crew, Owner, dan HRD. SQL juga membuktikan Manager bisa membaca, memilih calon, dan menyimpan. Riwayat mencatat peran penyimpan Manager (136). |
 | Crew hanya melihat jadwal Outlet sendiri | Lulus. SQL menolak Outlet lain, simpan, riwayat, dan baca tabel langsung. Browser memakai login Crew lokal dan membuka Jadwal dari Absensi. |
 | CK dan Analisa | Lulus. Browser memeriksa pola CK Sen–Sab, Batal mengembalikan Minggu menjadi Libur, CK tanpa Analisa/Butuh, kebutuhan tanggal merah dari acuan P50, pembaruan Terjadwal saat draf berubah, dan pesan Belum ada data omzet. |
-| UI HP dan laptop | Lulus untuk layar yang diuji. Nama tetap terlihat ketika tabel utama, Analisa, dan tabel Crew digeser di 360 px. Browser memeriksa pagination tersembunyi untuk riwayat dan roster pendek, cari di atas tab, dan satu pesan sukses saat simpan. |
+| UI HP dan laptop | Lulus untuk layar yang diuji. Nama tetap terlihat ketika tabel utama, Analisa, dan tabel Crew digeser di 360 px. Browser memeriksa pagination tersembunyi untuk riwayat dan roster pendek, cari di atas tab, satu pesan sukses saat simpan, dan isi dialog Tambah orang tetap di dalam lebar dialog. |
 
 ## Rangkaian tes
 
 - `pnpm typecheck` lulus untuk empat paket. `pnpm lint` lulus dengan dua peringatan lama di skrip mockup. `pnpm test` lulus untuk tiga paket. Vitest domain melaporkan 375 lulus dan 2 dilewati, termasuk 6 tes P49 yang lulus.
 - `SSN_JALUR=1 pnpm jalur build -- --webpack` lulus. Turbopack pada build standar berhenti saat port internal dibatasi oleh lingkungan. Build Webpack dipakai untuk tes browser.
-- `supabase/tests/p49_jadwal_outlet.test.sql` lulus 38 cek dengan pgTAP di Supabase lokal, dijalankan lewat psql. Jalur lokal memiliki riwayat migrasi lama P46/P47. Migrasi P50 dan P49 yang belum ada diterapkan langsung pada jalur itu untuk QA.
+- `supabase/tests/p49_jadwal_outlet.test.sql` lulus 57 cek dengan pgTAP di Supabase lokal, dijalankan lewat psql. Jalur lokal memiliki riwayat migrasi lama P46/P47. Migrasi P50 dan P49 yang belum ada diterapkan langsung pada jalur itu untuk QA. Regresi SQL P47 Riwayat/Banding lulus 43 cek.
 - `tests/p49-jadwal.spec.ts` lulus 3 skenario per profil di Chromium 360, Chromium 1280, dan WebKit 360. Browser memakai respons jadwal fiktif dan login lokal. SQL menguji akses sungguhan ke RPC.
 - `tests/keseragaman-daftar.spec.ts` lulus di Chromium 360 dan Chromium 1280. Percobaan awal tertahan karena Storage lokal belum aktif untuk unggahan nota uji. Pengulangan dengan Storage aktif lulus.
 
@@ -25,7 +26,7 @@
 
 - Penjaga BilahAksi mendeteksi rute Jadwal, lalu menunggu tombol Buat dokumen yang tidak ada di layar itu. Tes kini langsung membuka Jadwal, memeriksa tombol Batal dan Simpan versi, lalu mengukur posisi bilah.
 - Uji ulang lokal lulus 11 kasus. Penjaga bilah lulus di Chromium 360 dan 1280. Tiga alur Jadwal lulus di masing-masing profil, termasuk WebKit 360. Sesuai cakupan penjaga, pengukuran bilah Jadwal hanya berjalan di Chromium.
-- WebKit (1/3) pada run tersebut berhenti sebelum tes karena repositori paket Microsoft untuk Ubuntu mengembalikan HTTP 403. Hasil CI setelah push masih menunggu pemantau.
+- WebKit (1/3) pada run tersebut berhenti sebelum tes karena repositori paket Microsoft untuk Ubuntu mengembalikan HTTP 403. Uji ulang CI pada commit perbaikan lulus ([48941085311](https://github.com/iebtek/ssn-platform/actions/runs/48941085311)).
 
 ## Pembanding Supplier
 
@@ -51,5 +52,4 @@ Riwayat versi dan Supplier dibuka pada ukuran yang sama dengan 26 baris uji. Pos
 
 ## Masih perlu verifikasi
 
-- Empat keputusan Owner di [DEV P49](DEV-P49.md#sisa-untuk-pm), khususnya sumber jadwal lintas Outlet untuk klasifikasi Riwayat absen.
 - Penerapan migrasi lewat CI pada database bersih, Staging, login Google sungguhan, perangkat HP asli, omzet Sheet asli, dan uji mundur K20.
