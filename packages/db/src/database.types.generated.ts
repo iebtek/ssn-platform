@@ -578,6 +578,18 @@ isOneToOne: false
 "hrd_boleh_baca_foto_absen":
 { Args: { "jalur": string }; Returns: boolean
                            },
+"hrd_baca_shift_freelance":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"hrd_boleh_baca_foto_freelance":
+{ Args: { "jalur": string }; Returns: boolean
+                           },
+"hrd_catat_freelance":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"hrd_putus_shift_freelance":
+{ Args: { "p_catatan": string,"p_setuju": boolean,"p_shift": string }; Returns: undefined
+                           },
 "hrd_cari_freelance":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
