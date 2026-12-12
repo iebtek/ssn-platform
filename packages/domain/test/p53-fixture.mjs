@@ -118,3 +118,24 @@ export function ckNormal() {
   };
   return masukan;
 }
+
+export function periodeUjiGajiFiktif() {
+  const periodeKedua = masukanOutlet({ bulan: "2026-12-01" });
+  periodeKedua.penyesuaian.potonganLain = 1500;
+  const acuanTanpaAbsen = {
+    ...Object.fromEntries(Object.keys(acuanOutletNormal).map(komponen => [komponen, 0])),
+    fraksiTf1: 1, berhakTunjangan: 1, potonganLain: 1500, tf2: -1500, total: -1500,
+  };
+  return [{
+    bulan: "2026-11-01",
+    masukan: [outletNormal(), ckNormal()],
+    acuan: [
+      { id: "UJI-OUT-01", komponen: { ...acuanOutletNormal } },
+      { id: "UJI-CK-01", komponen: { ...acuanCKNormal } },
+    ],
+  }, {
+    bulan: periodeKedua.bulan,
+    masukan: [periodeKedua],
+    acuan: [{ id: periodeKedua.karyawan.id, komponen: acuanTanpaAbsen }],
+  }];
+}

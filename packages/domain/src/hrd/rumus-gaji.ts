@@ -1,5 +1,5 @@
-import { hitungJamAbsen, jamKerjaPadaTanggal, type JamKerjaAbsen } from "./jam-absen.ts";
-import { nominalLemburGaji, tarifGajiBerlaku, tarifKaryawanKosong, type TarifGajiPeriode } from "./tarif-gaji.ts";
+import { hitungJamAbsen, jamKerjaPadaTanggal, type JamKerjaAbsen } from "#domain/hrd/jam-absen";
+import { nominalLemburGaji, tarifGajiBerlaku, tarifKaryawanKosong, type TarifGajiPeriode } from "#domain/hrd/tarif-gaji";
 
 export type SkemaGaji =
   | "normal" | "probation" | "resign_baik_baik" | "dikeluarkan"
