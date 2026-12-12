@@ -1,6 +1,6 @@
 import { db } from "@ssn/db";
 import type { Database, Json } from "../../../../../packages/db/src/database.types.generated";
-import { labelJenisPengajuan, rincianPengajuan, type JenisPengajuan } from "../../../../../packages/domain/src/hrd/pengajuan";
+import { labelJenisPengajuan, rincianPengajuan, type HariBanding, type JenisPengajuan } from "../../../../../packages/domain/src/hrd/pengajuan";
 import { kecilkanFoto } from "../../central-kitchen/stok-terbuang/kompres-foto";
 
 export type Pengajuan = {
@@ -19,7 +19,7 @@ export type Pengajuan = {
 
 export type Konteks = {
   id: string; nama: string; outlet_id: string; jabatan: string; hari_ini: string; batas_sesudah: number;
-  batas_mendadak: number; kuota_sakit: number; nominal_kompensasi: number; tenggat_banding: string | null;
+  batas_mendadak: number; kuota_sakit: number; nominal_kompensasi: number; banding?: HariBanding;
   sakit: Record<string, number>; rekan: { id: string; nama: string }[];
 };
 
