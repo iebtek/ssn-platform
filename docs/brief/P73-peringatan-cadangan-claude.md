@@ -1,22 +1,16 @@
-# P73 · Peringatan "Claude habis, pakai cadangan" (cabang `codex/p73`)
+# P73 · Panel Monitoring: status model, progres agent, dan dokumen tugas
 
-**Tujuan:** Owner dan PM tahu kapan orchestrator sedang dijawab model cadangan (Codex), karena model tidak bisa mengetahuinya sendiri.
+**Tujuan:** Owner dapat melihat kapan Orchestrator memakai cadangan atau kembali ke Claude, memperkirakan tahap yang sedang berjalan, dan membuka dokumen tugas langsung dari panel.
 
-Keputusan Owner 12 Des 2026 (grill Q1–Q5): magpie meneruskan permintaan Claude ke `codex/gpt-6.2-astra` saat semua akun Claude habis. Jalankan setelah P72 digabung (berkas sama).
+**Acuan visual:** mockup lokal `pratinjau-p73-revisi-3.html` di folder `alat-pm` yang berdampingan dengan repo utama (bukan dengan worktree). Owner menyetujui **revisi 3** pada 12 Des 2026. Data, jam, dan pemilih “Simulasi model” hanya untuk pratinjau; panel live baca saja, tidak mengubah pengaturan Magpie. Jalankan **setelah P72 masuk `main`**, karena menyentuh berkas yang sama.
 
-## Butir (satu commit per butir)
-1. **Pembaca kuota:** satu fungsi yang membaca kuota dari magpie (`magpie quota --json` atau `GET /v1/magpie/quotas` di `127.0.0.1:3425`; CLI di `/Applications/magpie.app/Contents/MacOS/magpie`). Cadangan dianggap dipakai bila **semua** akun Claude tidak punya sisa (jendela 5 jam atau mingguan habis; batas pool per akun ikut dihitung). Hasil tiga keadaan: tersedia, habis, tidak diketahui (magpie tidak menjawab). Sertakan jam pulih paling awal.
-2. **`cek-pm.sh`** (`ringkas_pm.py`): saat habis, tampilkan satu baris `Claude habis · pakai cadangan Codex · pulih HH:MM`, dan hitung sebagai perubahan saat keadaan berganti. Saat tersedia, tidak menampilkan baris tambahan.
-3. **Panel terminal dan panel web:** peringatan yang sama. Di web pakai bilah `.attention` yang sudah ada di `runner-ci/panel.html`; jangan membuat komponen baru.
-4. **Tes:** kasus tersedia, sebagian habis, semua habis, dan magpie tidak menjawab, dengan data buatan.
+## Butir dan cara uji
+1. **Status model.** Bedakan kuota dari bukti pemakaian. Kuota habis saja tidak membuktikan Codex sedang menjawab. Gunakan permintaan berhasil yang relevan (model diminta dan yang menjawab, jam, dan atribusi ke Orchestrator). Jangan menisbatkan lalu lintas proyek/agent lain ke sesi ini. Bila atribusi tidak dapat dibuktikan, jangan klaim sesi ini berpindah. Bedakan cadangan terkonfirmasi, kuota pulih tetapi masih menunggu permintaan baru, dan kembali ke Claude setelah balasan Sonnet terkonfirmasi. Jam pulih adalah perkiraan; jam konfirmasi berasal dari kejadian sebenarnya. Magpie tidak menjawab → keadaan tidak diketahui, panel tetap tampil. Uji transisi dan data basi dengan data buatan.
+2. **Notifikasi.** Gunakan bilah “Perlu Anda” di web, serta informasi yang konsisten di terminal dan `cek-pm.sh`; perubahan keadaan terhitung sebagai perubahan pada pemeriksaan rutin. Pemberitahuan kembali hanya berdasarkan bukti baru setelah fallback, bukan sekadar waktu reset terlewati. Panel lokal tetap baca saja; jangan simpan/tampilkan nama atau ID akun, alamat email, kunci, atau log mentah Magpie. Jangan mengubah routing model.
+3. **Kartu dan ETA.** Judul halaman dan tab browser **Panel Monitoring**. Header kartu: nama agent kiri dan status kanan pada satu baris; model pada baris berikutnya. Perkiraan dibedakan: selesai kerja agent dari progres penugasan saat ini, atau selesai tes dari riwayat yang memadai. Jangan mengarang ETA bila data belum cukup, saat Siaga, atau saat menunggu keputusan/tinjauan. Gunakan dua baris tetap: `Agent · Push · Tes CI`, lalu `Main · Staging · OK Owner · Production`. Selain `Production`, wording tahap tetap. Pada kartu berdampingan, tepi atas dan bawah bagian tahap serta bagian “Tes CI terakhir” sejajar meski panjang teks, keberadaan ETA, dan status berbeda. Di HP, satu kartu per baris tanpa teks terpotong.
+4. **Kotak rincian tes.** Arahkan penunjuk, fokuskan, atau ketuk sebuah batang: warna seluruh kotak dan label mengikuti **status batang tersebut**, bukan status slot saat ini. Lulus hijau, gagal merah, berjalan biru, antre kuning, dibatalkan/dilewati abu-abu. Label tetap terbaca tanpa warna.
+5. **Dokumen tugas.** Kode dan judul di Antrean serta tab Tugas membuka brief Markdown yang sudah ada dalam tab baru dengan tampilan terbaca. Pada tab Tugas tambahkan “Catatan pengerjaan” dan “Hasil uji” hanya jika dokumen cocok dan tersedia. Tidak membuat dokumen saat diklik. Gunakan daftar dokumen proyek yang terverifikasi; jangan membuka jalur lokal sembarang atau menjadikan panel penjelajah berkas. Pertahankan tabel P72: Kode beku di HP, Status kedua di tab Tugas, geser ke samping, pagination bersyarat, satu hasil aksi satu pesan.
 
-## Wilayah berkas
-`docs/brief/referensi-papan-tugas/**`, `docs/modul/alat-pm/{DEV,QA}-P73.md` dan tangkapannya.
-
-## Aturan data
-Nama akun, alamat email, ID akun, dan kunci dari keluaran magpie **tidak boleh** ditulis ke berkas, log, panel, tes, atau tangkapan layar. Yang boleh tampil hanya keadaan dan jam pulih. Repo ini public.
-
-## Selesai bila
-- Tiga keadaan tampil benar di `cek-pm.sh`, panel terminal, dan panel web (1280 dan 360 px).
-- Panel tetap tampil bila magpie mati.
-- Semua tes Python lulus.
+## Wilayah dan kriteria selesai
+- Wilayah: `docs/brief/referensi-papan-tugas/**` (bukan berkas mockup acuan); laporan `docs/modul/alat-pm/{DEV,QA}-P73.md` dan tangkapan. Jangan mengubah aplikasi, memasang ke `alat-pm`, atau menyalin tangkapan Owner ke repo publik.
+- Tes alat Python lulus. Cek Chrome/WebKit pada laptop dan HP termasuk judul panjang, ETA kosong, tautan tanpa dokumen, warna mengikuti batang yang dipilih, dan pemberitahuan pemulihan. Bandingkan hasil dengan mockup revisi 3 pada 1440 dan 360 px, serta uji kartu berdampingan pada 900 dan 1280 px. Pisahkan pengujian contoh dari bukti penggunaan nyata.
