@@ -27,7 +27,10 @@ BATAS_CI = 120 * 60
 AGEN = {"1": "C#1", "2": "C#2", "3": "C#3"}
 WORKTREE_BAWAAN = {"C#1": ".worktrees/p3", "C#2": ".worktrees/p4", "C#3": ".worktrees/p5"}
 KODE = re.compile(r"^(?:P[0-9][A-Za-z0-9]*|BUG)(?:-[A-Za-z0-9]+)*$", re.I)
-ARGUMEN_MODEL_AGEN = ("-m", "gpt-6.2-sol", "-c", "model_reasoning_effort=high")
+MODEL_AGEN = "gpt-6.2-sol"
+EFFORT_BARU = "medium"
+EFFORT_LAMA = "high"
+PILIHAN_EFFORT = (EFFORT_BARU, EFFORT_LAMA)
 CABANG = re.compile(r"codex/[a-z0-9][a-z0-9-]*")
 SHA = re.compile(r"[0-9a-f]{40}")
 LIMIT = re.compile(r"out of credits|usage limit|rate limit", re.I)
@@ -173,10 +176,14 @@ def sesi_per_cabang(a):
     return peta
 
 
-def buat_sesi(a):
+def argumen_model_agen(effort):
+    return "-m", MODEL_AGEN, "-c", f"model_reasoning_effort={effort}"
+
+
+def buat_sesi(a, effort):
     try:
         hasil = subprocess.run(
-            ["codex", "exec", "--json", "--sandbox", "read-only", *ARGUMEN_MODEL_AGEN,
+            ["codex", "exec", "--json", "--sandbox", "read-only", *argumen_model_agen(effort),
              "Jangan bekerja atau memakai alat. Jawab hanya: siap."],
             cwd=worktree(a), stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120,
         )
@@ -224,7 +231,7 @@ def cek_penugasan(args):
         raise RuntimeError("Isi cabang codex/*, judul tugas, dan nama chat.")
 
 
-def ambil_terkunci(args):
+def ambil_terkunci(args, effort=EFFORT_LAMA):
     data = daftar()
     a = cari(data, args.agent)
     daftar_proses = proses()
@@ -236,7 +243,7 @@ def ambil_terkunci(args):
     if sesi and berjalan(dict(a, sesi=sesi), daftar_proses):
         raise RuntimeError(f"Sesi {args.cabang} masih berjalan.")
     if not sesi:
-        sesi = buat_sesi(a)
+        sesi = buat_sesi(a, effort)
     peta[args.cabang] = sesi
     a.update(brief=args.brief, judul=args.judul, cabang=args.cabang, chat=args.chat,
              awal=awal, mulai=time.time(), sesi=sesi, sesi_cabang=peta)
@@ -317,12 +324,12 @@ def cek_cabang_baru(cabang, jalur):
     return refs[main]
 
 
-def mulai_resume(a, prompt):
+def mulai_resume(a, prompt, effort):
     PROGRES.mkdir(parents=True, exist_ok=True)
     laporan = berkas_agen(a, "laporan-", "txt")
     with berkas_agen(a, "log-", "txt").open("w") as log:
         return subprocess.Popen(
-            ["codex", "exec", "resume", *ARGUMEN_MODEL_AGEN, "-o", str(laporan),
+            ["codex", "exec", "resume", *argumen_model_agen(effort), "-o", str(laporan),
              "--", a["sesi"], prompt],
             cwd=worktree(a), stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
         )
@@ -386,11 +393,11 @@ def siapkan_tugas(args):
         if jalankan("git", "rev-parse", "origin/main", cwd=jalur) != commit:
             raise RuntimeError("Cabang main di origin berubah saat persiapan. Ulangi perintah.")
         jalankan("git", "switch", "--no-track", "-c", args.cabang, commit, cwd=jalur)
-        a = ambil_terkunci(args)
+        a = ambil_terkunci(args, args.effort)
         perubahan = None
         try:
             perubahan = bersihkan_antrian(args.kode)
-            anak = mulai_resume(a, prompt)
+            anak = mulai_resume(a, prompt, args.effort)
         except (OSError, RuntimeError, ValueError, KeyboardInterrupt):
             pulihkan_penugasan(agen_awal, a, args.kode, perubahan)
             raise
@@ -416,10 +423,11 @@ def lanjut_tugas(args):
         if berjalan(a, proses()):
             raise RuntimeError(f"Sesi {a['cabang']} masih berjalan.")
         kepala(a)
+        effort = args.effort if args.effort is not None else a.get("effort", EFFORT_LAMA)
         diteruskan = dict(a, mulai=time.time())
         simpan_json(DAFTAR, [diteruskan if agen is a else agen for agen in data])
         try:
-            anak = mulai_resume(diteruskan, args.pesan)
+            anak = mulai_resume(diteruskan, args.pesan, effort)
         except (OSError, RuntimeError, ValueError, KeyboardInterrupt):
             simpan_json(DAFTAR, data)
             raise
@@ -629,7 +637,7 @@ def penerusan(ci):
         try:
             with berkas_agen(a, "log-", "txt").open("w") as log:
                 anak = subprocess.Popen(
-                    ["codex", "exec", "resume", *ARGUMEN_MODEL_AGEN,
+                    ["codex", "exec", "resume", *argumen_model_agen(EFFORT_LAMA),
                      "-o", str(laporan), a["sesi"], prompt],
                     cwd=worktree(a), stdout=log, stderr=subprocess.STDOUT,
                     stdin=subprocess.DEVNULL, start_new_session=True,
@@ -949,9 +957,11 @@ def main():
     for kolom in ("kode", "brief", "judul", "chat"):
         p.add_argument(kolom)
     p.add_argument("--catatan")
+    p.add_argument("--effort", choices=PILIHAN_EFFORT, default=EFFORT_BARU)
     p = sub.add_parser("lanjut-tugas")
     p.add_argument("agent", type=nama_agen)
     p.add_argument("pesan")
+    p.add_argument("--effort", choices=PILIHAN_EFFORT)
     sub.add_parser("tunggu-agent").add_argument("agent", nargs="+", type=nama_agen)
     sub.add_parser("tunggu-tugas").add_argument("agent", nargs="+", type=nama_agen)
     sub.add_parser("tunggu-ci").add_argument("run", nargs="+", type=int)

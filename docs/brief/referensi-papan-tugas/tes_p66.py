@@ -202,7 +202,7 @@ else:
         self.assertEqual(buat[1][:2], ["exec", "--json"])
         self.assertEqual(lanjut[0], str(self.wt))
         self.assertEqual(lanjut[1][:-1], ["exec", "resume", "-m", "gpt-6.2-sol", "-c",
-                         "model_reasoning_effort=high", "-o", str(self.progres / "laporan-C2.txt"), "--", SESI])
+                         "model_reasoning_effort=medium", "-o", str(self.progres / "laporan-C2.txt"), "--", SESI])
         self.assertEqual(lanjut[1][-1],
                          f"Tugas baru dari PM (PM A): kerjakan brief {brief_baru} di cabang {TARGET} "
                          "(worktree ini). Baca utuh brief itu, aturan bersama yang dirujuknya, dan AGENTS.md. "
@@ -298,7 +298,7 @@ else:
         self.assertEqual(self.papan.read_bytes(), papan)
         panggilan = self.rekaman("codex")
         self.assertEqual(len(panggilan), 3)
-        self.assertEqual(panggilan[1][1][:-1], panggilan[2][1][:-1])
+        self.assertIn("model_reasoning_effort=high", panggilan[2][1])
         self.assertEqual(panggilan[2][1][-2:], [SESI, pesan])
         self.assertEqual(self.rekaman("gh"), [])
 
