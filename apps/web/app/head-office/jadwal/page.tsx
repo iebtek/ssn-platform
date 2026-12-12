@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Clock3 } from "lucide-react";
+import { Clock3, History } from "lucide-react";
+import { Button } from "@ssn/ui/components/button";
 import { Input } from "@ssn/ui/components/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
@@ -18,6 +19,8 @@ import { AnalisaJadwal, bandingkanJadwal } from "./analisa";
 import { bacaDukunganJadwal, bacaJadwal, jamJadwal, simpanJadwal, tanggalJadwal, type DataJadwal } from "./data";
 import { TabelPola } from "./tabel-pola";
 import { TambahOrangJadwal } from "./tambah-orang";
+import { DialogPolaJadwal } from "./dialog-pola";
+import { RiwayatJadwal } from "./riwayat";
 
 function anggotaAwal(data: DataJadwal) {
   return data.outlet_id === "00" && !data.versi
@@ -27,6 +30,7 @@ function anggotaAwal(data: DataJadwal) {
 
 function JadwalPengelola({ awal }: { awal: DataJadwal }) {
   const [data, setData] = useState(awal);
+  const [riwayat, bukaRiwayat] = useState(false);
   const [anggota, aturAnggota] = useState(() => anggotaAwal(awal));
   const [berlaku, aturBerlaku] = useState(awal.hari_ini);
   const [alasan, aturAlasan] = useState("");
@@ -96,9 +100,21 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
     }
   }
 
-  if (!outlet) return <PesanInduk menunggu>Belum ada Outlet yang aktif.</PesanInduk>;
+  if (!outlet) return <>
+    <h1 className={judulHalaman}>Jadwal</h1>
+    <PesanInduk menunggu>Belum ada Outlet yang aktif.</PesanInduk>
+  </>;
   const nama = data.outlet.find((baris) => baris.id === outlet)?.nama ?? outlet;
+  if (riwayat) return <RiwayatJadwal outlet={outlet} nama={nama} hariIni={data.hari_ini} kembali={() => bukaRiwayat(false)} />;
   return <>
+    <div className="flex flex-wrap items-start justify-between gap-2">
+      <h1 className={judulHalaman}>Jadwal</h1>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" onClick={() => bukaRiwayat(true)} disabled={sibuk}>
+          <History aria-hidden />Riwayat versi
+        </Button>
+      </div>
+    </div>
     <p className="text-sm text-muted-foreground">{outlet} · {nama} · {
       data.versi ? "Berlaku mulai " + tanggalJadwal(data.versi.berlaku_mulai) : "Belum ada jadwal terbit"
     }</p>
@@ -120,9 +136,13 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
         {data.jam && <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <Clock3 className="size-4" aria-hidden /> Jam Outlet <strong className="text-foreground">{jamJadwal(data.jam)}</strong>
         </p>}
-        {edit && <TambahOrangJadwal outlet={outlet} outletDaftar={data.outlet}
+        {edit && <div className="flex flex-wrap gap-2">
+          <TambahOrangJadwal outlet={outlet} outletDaftar={data.outlet}
           calon={data.calon.filter((orang) => !anggota.some((anggota) => anggota.id === orang.id))}
-          tambah={tambah} sibuk={sibuk} />}
+            tambah={tambah} sibuk={sibuk} />
+          {outlet !== "00" && <DialogPolaJadwal anggota={anggota} sibuk={sibuk}
+            pakai={(baru) => { aturPesan(undefined); aturAnggota(baru); }} />}
+        </div>}
         <TabelPola anggota={anggota} cari={cari} catatan={catatan.perOrang} jumlah={terjadwal}
           butuh={outlet !== "00" ? (analisa?.butuh ?? Array<null>(7).fill(null)) : undefined}
           sibuk={sibuk} ubah={edit ? (i, h) => {
@@ -160,7 +180,7 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
 export default function JadwalPage() {
   const hasil = useMuatDaftar(bacaJadwal);
   return <section className={formHalaman + " min-h-0 min-w-0"}>
-    <h1 className={judulHalaman}>Jadwal</h1>
+    {!hasil.data && <h1 className={judulHalaman}>Jadwal</h1>}
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.segarkan} ulangGalatBiasa />}
     {hasil.menyegarkan && <GarisMemuat />}
     {hasil.data && <JadwalPengelola awal={hasil.data} />}
