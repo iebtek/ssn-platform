@@ -26,11 +26,11 @@ Hanya Jadwal mengisi `min` pada pemilih tanggal. Pilihan tanggal sebelum hari in
 
 Ganti tanggal pada Outlet yang sama memperbarui data acuan dan batas versi. Isian Alasan serta roster yang sudah diubah dipertahankan, dan status anggota mengikuti tanggal baru. Draf yang diubah tetap memakai nomor revisi awal agar versi simpanan pengguna lain tidak tertimpa. Data yang belum diubah mengikuti versi efektif tanggal baru. Dialog Buang perubahan tetap dipakai ketika pindah Outlet atau memilih Batal.
 
-### Keputusan Owner · konfirmasi timpa jadwal
+### Keputusan Owner · konfirmasi ganti jadwal
 
-Saat tanggal draf berubah, `muatDraf` memuat versi di tanggal tujuan dan membawa susunan anggota yang sudah diubah. RPC `hrd_jadwal_simpan` membuat versi dari daftar anggota yang dikirim. Untuk tanggal mulai yang sama, `hrd.jadwal_versi_pada` memilih versi dengan ID lebih baru. Anggota versi tujuan yang tidak ikut dikirim hilang dari jadwal aktif pada rentang versi itu. Versi sebelumnya masih ada di Riwayat versi.
+Saat tanggal draf berubah, `muatDraf` membaca versi efektif pada tanggal tujuan sambil membawa susunan anggota yang sudah diubah. `hrd_jadwal_simpan` menyimpan susunan draf sebagai versi baru. `hrd.jadwal_versi_pada` memilih tanggal mulai terbaru yang sudah berlaku, lalu ID tertinggi pada tanggal yang sama. Menyimpan di tengah masa berlaku versi lain membuat draf berlaku sejak tanggal tujuan hingga versi berikutnya. Versi lama masih ada di Riwayat versi.
 
-Draf menyimpan ID versi asal susunan anggotanya. Simpan versi membuka **Timpa jadwal?** bila tanggal tujuan punya versi tersendiri yang berbeda dari versi asal draf. Dialog menampilkan tanggal dan nama anggota yang akan keluar. Batal mempertahankan tanggal, alasan, dan susunan anggota. Tombol Timpa jadwal meneruskan nomor revisi awal agar server tetap menolak simpan bila ada perubahan bersamaan.
+Pada commit 86164382, syarat tanggal tujuan sama dengan tanggal mulai versi efektif melewatkan konfirmasi bila draf disimpan sehari sesudah versi lain mulai. Simpan versi sekarang membandingkan ID versi efektif pada tanggal tujuan dengan ID versi asal susunan draf. Bila berbeda, dialog **Ganti jadwal mulai [tanggal]?** menunjukkan tanggal mulai draf dan anggota yang keluar sejak tanggal itu. Penyimpanan dalam versi asal tetap langsung. Batal menjaga tanggal, alasan, dan susunan anggota tanpa memanggil RPC. Ganti jadwal mengirim nomor revisi awal agar server menolak draf bila ada perubahan bersamaan.
 
 Tata letak mengikuti DialogHapus (mis. Hapus Supplier) di komponen konfirmasi bersama. Fokus awal di Batal dan kembali ke Simpan versi setelah Batal. Dialog bisa digulir bila daftar nama panjang.
 

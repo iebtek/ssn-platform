@@ -121,7 +121,7 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
   }
 
   function mintaSimpan() {
-    if (data.versi?.berlaku_mulai === berlaku && data.versi.id !== versiAsalDraf) {
+    if (data.versi && data.versi.id !== versiAsalDraf) {
       aturKonfirmasiTimpa(true);
       return;
     }
@@ -154,6 +154,7 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
     <h1 className={judulHalaman}>Jadwal</h1>
     <PesanInduk menunggu>Belum ada Outlet yang aktif.</PesanInduk>
   </section>;
+  const tanggalMulai = tanggalJadwal(berlaku);
   const idAnggotaDraf = new Set(anggota.map((orang) => orang.id));
   const anggotaHilang = data.anggota.filter((orang) => !idAnggotaDraf.has(orang.id));
   const nama = data.outlet.find((baris) => baris.id === outlet)?.nama ?? outlet;
@@ -240,9 +241,9 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
       Simpan versi
     </TombolAksi>} />}
     {dialog}
-    <DialogKonfirmasi open={konfirmasiTimpa} judul="Timpa jadwal?" labelAksi="Timpa jadwal"
-      deskripsi={`Jadwal yang berlaku mulai ${tanggalJadwal(berlaku)} akan diganti dengan draf ini.${anggotaHilang.length
-        ? " Orang berikut akan keluar dari jadwal tersebut." : " Semua anggota jadwal tersebut tetap terdaftar."}`}
+    <DialogKonfirmasi open={konfirmasiTimpa} judul={`Ganti jadwal mulai ${tanggalMulai}?`} labelAksi="Ganti jadwal"
+      deskripsi={`Draf ini akan menjadi jadwal yang berlaku mulai ${tanggalMulai}.${anggotaHilang.length
+        ? " Orang berikut akan keluar dari jadwal mulai tanggal itu." : " Semua anggota jadwal tersebut tetap terdaftar."}`}
       fokusKembali={() => pemicuSimpan.current?.focus()}
       tutup={() => aturKonfirmasiTimpa(false)} konfirmasi={() => { aturKonfirmasiTimpa(false); void simpan(); }}>
       {anggotaHilang.length > 0 && <ul className="list-disc space-y-1 pl-4 text-sm wrap-break-word">

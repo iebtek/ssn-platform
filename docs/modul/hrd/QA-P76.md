@@ -62,16 +62,17 @@ Ilustrasi, posisi aksi, tab Crew, dan teks popup dibandingkan dengan mockup. Tab
 | Verifikasi pengajuan | [Lihat](qa-screenshot/p76/banding-filter-kosong-1280-terang.png) | [Lihat](qa-screenshot/p76/banding-filter-kosong-360-terang.png) |
 | Kompensasi | [Lihat](qa-screenshot/p76/kompensasi-filter-kosong-1280-terang.png) | [Lihat](qa-screenshot/p76/kompensasi-filter-kosong-360-terang.png) |
 
-## Keputusan Owner · konfirmasi timpa jadwal
+## Keputusan Owner · konfirmasi ganti jadwal
 
-- Typecheck, lint, tes unit, dan build lulus. Lint melaporkan tiga peringatan pada berkas acuan. Regresi P49/P76 lulus 66 tes Playwright di Chromium 360, Chromium 1280, dan WebKit 360. Dua tes pengambilan tangkapan juga lulus.
-- SQL P49 membuktikan bahwa simpan pada tanggal yang sama mengaktifkan revisi terbaru dan mencatat anggota yang keluar di riwayat. Lulus 78 kasus setelah migrasi P56 diterapkan di jalur 4 dan data sisa P48 dikecualikan dalam transaksi uji.
-- Tes browser memindahkan draf melewati dua tanggal, lalu memeriksa bahwa dialog baru muncul saat Simpan versi. Dialog memuat tanggal dan dua nama yang akan keluar. Batal mempertahankan perubahan, mengembalikan fokus ke Simpan versi, dan tidak memanggil RPC. Timpa jadwal mengirim draf dan nomor revisi tepat sekali.
-- Untuk uji Owner di HP, pakai Outlet uji dengan dua versi dan anggota tambahan pada versi tujuan. Ubah pola versi awal, isi Alasan, pindah ke tanggal versi kedua, lalu ketuk Simpan versi. Cocokkan tanggal dan nama yang akan keluar. Ketuk Batal dan cek perubahan draf masih ada.
+- Regresi P49/P76 lulus 72 tes di Chromium 360, Chromium 1280, dan WebKit 360. Typecheck, lint, tes unit, dan build lulus. Lint melaporkan tiga peringatan lama pada berkas acuan.
+- Pada build 86164382, draf yang dipindah ke 24 Des 2026 langsung tersimpan tanpa dialog, walaupun versi lain berlaku sejak 23 Des 2026.
+- Regresi browser mencakup 23 Des saat versi lain mulai, 24 Des saat versi lain masih berlaku, dan 22 Des saat versi asal masih berlaku. Kedua tujuan versi lain menampilkan tanggal mulai draf dan dua nama yang keluar. Batal mempertahankan tanggal, alasan, dan pola, mengembalikan fokus ke Simpan versi, serta tidak mengirim permintaan simpan. Ganti jadwal mengirim draf dan nomor revisi tepat sekali. Simpan pada tanggal dalam versi asal langsung berhasil. Ketiga skenario berpindah tanggal tanpa dialog.
+- SQL P49 lulus 78 kasus, termasuk penolakan draf dengan nomor revisi usang. Data sisa P48 dikecualikan dalam transaksi uji jalur 4.
+- Untuk uji Owner di HP, pakai Outlet uji dengan dua versi dan anggota tambahan pada versi kedua. Ubah pola versi awal, isi Alasan, pilih satu hari sesudah versi kedua berlaku, lalu ketuk Simpan versi. Cocokkan tanggal mulai draf dan nama yang akan keluar. Ketuk Batal dan cek perubahan draf masih ada.
 
 | Layar | Laptop 1280 | HP 360 |
 | --- | --- | --- |
-| Timpa jadwal | [Lihat](qa-screenshot/p76/timpa-jadwal-1280-terang.png) | [Lihat](qa-screenshot/p76/timpa-jadwal-360-terang.png) |
+| Ganti jadwal mulai 24 Des 2026 | [Lihat](qa-screenshot/p76/timpa-jadwal-1280-terang.png) | [Lihat](qa-screenshot/p76/timpa-jadwal-360-terang.png) |
 
 ## Belum terbukti
 
