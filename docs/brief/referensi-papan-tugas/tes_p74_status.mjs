@@ -18,12 +18,13 @@ const tasks = [
   { code: 'P94', title: 'Cek tombol contoh', status: 'todo' },
   { code: 'P95', title: 'Cek dialog contoh', status: 'todo' },
   { code: 'P96', title: 'Cek pencarian contoh', status: 'todo' },
-  { code: 'P97', title: 'Uji gelombang berikutnya', status: 'held', wait: 'Owner · Aba-aba' },
-  { code: null, title: 'Penyaring riwayat contoh', modul: 'Alat Orchestrator', note: 'Dibahas setelah uji panel.', status: 'backlog' },
   contoh.tasks.find(task => task.code === 'P98'),
+  { code: 'P97', title: 'Uji gelombang berikutnya', status: 'held', wait: 'Menunggu LOCK Owner' },
+  { code: null, title: 'Penyaring riwayat contoh', modul: 'Alat Orchestrator', note: 'Dibahas setelah uji panel.', status: 'backlog' },
+  contoh.tasks.find(task => task.code === 'P21j'),
 ];
 const data = {
-  asOf, example: true, slotCount: 20, tasks, queue: tasks.filter(task => task.queueRank),
+  asOf, example: true, slotCount: 20, tasks, queue: tasks.filter(task => task.queueRank).map(task => ({ ...task, queueStatus: 'ready' })),
   agents: [], jobs: [], stats: { peak: 0, occupied: 0, minutes: 0, failed: 0 },
   attention: { tasks: [], review: [], staging: [], main: [], questions: 0 },
 };
@@ -40,6 +41,7 @@ for (const width of [1280, 360]) {
         if (url.origin !== origin) return route.abort();
         if (url.pathname === '/api/data') return route.fulfill({ json: data });
         if (url.pathname === '/') return route.fulfill({ body: await readFile(new URL('panel.html', assets)), contentType: 'text/html' });
+        if (url.pathname === '/geist.woff2') return route.fulfill({ body: await readFile(new URL('geist.woff2', assets)), contentType: 'font/woff2' });
         if (url.pathname === '/panel.js') return route.fulfill({ body: await readFile(new URL('panel.js', assets)), contentType: 'text/javascript' });
         return route.abort();
       });
@@ -47,7 +49,7 @@ for (const width of [1280, 360]) {
       await expect(page.locator('#data-status')).toBeHidden();
       await page.getByRole('tab', { name: /Tugas/ }).click();
       const count = page.locator('#task-count');
-      await expect(count).toHaveText('10');
+      await expect(count).toHaveText('11');
       await expect(page.locator('#agent-queue-title')).toHaveText('Antrean agent (2)');
       const table = page.locator('#task-rows');
       const row = code => table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: code, exact: true }) });
@@ -55,14 +57,14 @@ for (const width of [1280, 360]) {
       await expect(row('P92').locator('.task-queue-status')).toHaveText('To Do#2');
       await expect(row('P93').locator('.status')).toHaveText('To Do');
       await expect(row('P96')).toHaveCount(0);
-      await expect(row('P97').locator('.status')).toHaveText('Menunggu aba-aba');
+      await expect(row('P97').locator('.status')).toHaveText('Draf');
       await expect(table.locator('.status')).toHaveText(['Berjalan', 'Mendesak', 'To Do', 'To Do', 'To Do', 'To Do',
-        'Menunggu aba-aba', 'Backlog', 'Terhambat']);
+        'Menunggu', 'Draf', 'Backlog', 'Terhambat']);
 
       await page.locator('#status-trigger').click();
       const options = page.locator('#status-options label');
       await expect(options).toHaveText(['Berjalan', 'Mendesak', 'Menunggu Orchestrator', 'Menunggu Owner',
-        'To Do', 'Menunggu aba-aba', 'Backlog', 'Terhambat', 'Selesai']);
+        'To Do', 'Menunggu', 'Draf', 'Backlog', 'Terhambat', 'Selesai']);
       await expect(options.filter({ hasText: /^To Do$/ }).locator('.status-wait svg')).toHaveCount(1);
       await expect(options.filter({ hasText: /^Backlog$/ }).locator('.status-neutral svg')).toHaveCount(1);
       const todo = page.getByRole('checkbox', { name: 'To Do', exact: true });
@@ -88,7 +90,11 @@ for (const width of [1280, 360]) {
       await page.locator('#status-clear').click();
       await page.getByRole('checkbox', { name: 'Terhambat', exact: true }).check();
       await expect(count).toHaveText('1');
-      await expect(row('P98').locator('.status')).toHaveText('Terhambat');
+      await expect(row('P21j').locator('.status')).toHaveText('Terhambat');
+      await page.getByRole('checkbox', { name: 'Terhambat', exact: true }).uncheck();
+      await page.getByRole('checkbox', { name: 'Menunggu', exact: true }).check();
+      await expect(count).toHaveText('1');
+      await expect(row('P98').locator('.status')).toHaveText('Menunggu');
       await expect(row('P98').locator('.queue-rank')).toHaveCount(0);
       await page.locator('#status-trigger').click();
       if (width === 360) {
@@ -106,7 +112,7 @@ for (const width of [1280, 360]) {
         await page.locator('#status-clear').click();
         await todo.check();
         await page.getByRole('checkbox', { name: 'Mendesak', exact: true }).check();
-        await page.getByRole('checkbox', { name: 'Menunggu aba-aba', exact: true }).check();
+        await page.getByRole('checkbox', { name: 'Draf', exact: true }).check();
         await backlog.check();
         await page.locator('.lanes-panel').evaluate(panel => panel.scrollIntoView({ block: 'start' }));
         await mkdir(screenshots, { recursive: true });

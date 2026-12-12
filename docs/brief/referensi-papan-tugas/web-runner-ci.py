@@ -107,7 +107,7 @@ class Panel(BaseHTTPRequestHandler):
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Content-Security-Policy",
                              "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-                             "connect-src 'self'; frame-ancestors 'none'")
+                             "font-src 'self'; connect-src 'self'; frame-ancestors 'none'")
             self.end_headers()
             self.wfile.write(isi)
         except (BrokenPipeError, ConnectionResetError):

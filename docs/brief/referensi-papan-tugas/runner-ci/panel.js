@@ -537,6 +537,7 @@ function taskCellText(value, tagClass) {
   enableTextTooltip(text);
   return text;
 }
+const queueDay = task => tanggal.format(new Date(task.queuedSince));
 const urgentTag = () => element('span', 'meta-tag tag-urgent', 'Mendesak');
 function refreshQueueHint() {
   const scroll = byId('agent-queue-table');
@@ -626,9 +627,11 @@ function renderAgentNext(queue, slots, preferred) {
   const legend = byId('queue-legend');
   legend.querySelector('.queue-priority-legend')?.remove();
   if (preferred) {
-    const item = element('p', 'queue-priority-legend');
-    item.append(priorityTag(), element('span', '', preferred.code + ' diutamakan untuk tugas alat PM dan boleh mengerjakan tugas lain.'));
-    legend.append(item);
+    const section = element('div', 'queue-priority-legend');
+    const item = element('p');
+    item.append(priorityTag(), element('span', '', preferred.code + ' diutamakan untuk tugas alat PM dan boleh mengerjakan tugas lain. Tugas alat PM menunggu jika agent ini sedang sibuk.'));
+    section.append(element('h3', '', 'Agent prioritas'), item);
+    legend.append(section);
   }
 }
 
@@ -640,21 +643,20 @@ function renderQueue(queue, preferred) {
   rows.replaceChildren();
   for (const [index, task] of queue.entries()) {
     const row = rows.insertRow();
-    cell(row, index + 1, 'queue-rank');
+    cell(row, '#' + (index + 1), 'queue-rank');
     const code = rowTitle(row);
     code.className = 'queue-code';
     code.append(taskDocument(task, 'brief', task.code) ?? element('code', '', task.code));
     cell(row).append(taskCellText(task.title));
-    cell(row).append(taskCellText(task.modul));
-    const requirement = element('span', 'queue-inline');
+    cell(row).append(taskCellText(task.modul, 'tag-module'));
     const isDraft = task.queueStatus === 'draft';
-    requirement.append(queueRequirement(isDraft ? 'draft' : 'locked'));
+    const requirement = queueRequirement(isDraft ? 'draft' : 'locked');
     if (!isDraft && task.lockedSince) {
-      const since = element('time', 'small', 'Locked ' + tanggal.format(new Date(task.lockedSince)));
+      const since = element('time', '', tanggal.format(new Date(task.lockedSince)));
       since.dateTime = task.lockedSince;
-      requirement.append(since);
+      requirement.append(' ', since);
     }
-    cell(row).append(requirement);
+    cell(row, undefined, 'queue-requirement').append(requirement);
     const status = element('span', 'queue-inline');
     const [label, style] = queueStatuses[task.queueStatus];
     status.append(queuePill(label, style));
@@ -845,10 +847,13 @@ doneFold.addEventListener('click', () => {
 taskQuery.addEventListener('change', () => {
   if (!taskPanel.hidden) renderTasks();
 });
-window.addEventListener('resize', () => {
+function refreshVisibleText() {
   const panel = document.querySelector('[role="tabpanel"]:not([hidden])');
   refreshTextTooltips(panel);
-});
+  refreshTextTooltips(byId('agent-queue-rows'));
+}
+window.addEventListener('resize', refreshVisibleText);
+document.fonts.ready.then(refreshVisibleText);
 renderTasks();
 
 const tabs = [...document.querySelectorAll('[role="tab"]')];
