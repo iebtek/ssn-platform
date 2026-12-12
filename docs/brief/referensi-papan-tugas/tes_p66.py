@@ -298,7 +298,7 @@ else:
         self.assertEqual(self.papan.read_bytes(), papan)
         panggilan = self.rekaman("codex")
         self.assertEqual(len(panggilan), 3)
-        self.assertIn("model_reasoning_effort=high", panggilan[2][1])
+        self.assertEqual(panggilan[1][1][:-1], panggilan[2][1][:-1])
         self.assertEqual(panggilan[2][1][-2:], [SESI, pesan])
         self.assertEqual(self.rekaman("gh"), [])
 
