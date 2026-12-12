@@ -25,3 +25,17 @@ Baca: `docs/brief/P46-P60-aturan-bersama.md`, antrean paket 6, mockup M4 final, 
 
 ## Cara uji Owner
 Di HP sebagai Crew, buka Absen → Freelance, coba nomor fiktif duplikat, cari orang yang sudah ada lalu rekam masuk/pulang dengan selfie. Di laptop sebagai HRD, filter Menunggu HRD, coba Setujui sebelum syarat terpenuhi, lalu periksa data uji yang lengkap dan cek hasil Menunggu pembayaran beserta nominalnya.
+
+## Mockup
+
+Tangkapan dari mockup desain asli dengan data contoh atau disamarkan. Klik gambar untuk memperbesar.
+
+### Daftar freelance — Team Outlet
+
+[![Mockup Daftar freelance — Team Outlet](../modul/hrd/referensi-mockup/p51/fl1.png)](../modul/hrd/referensi-mockup/p51/fl1.png)
+
+### Pemeriksaan freelance — HRD
+
+[![Mockup Pemeriksaan freelance — HRD](../modul/hrd/referensi-mockup/p51/freelance.png)](../modul/hrd/referensi-mockup/p51/freelance.png)
+
+[File sumber HTML](../modul/hrd/referensi-mockup/mockup-hrd-v4-m4.html) — GitHub menampilkan kode sumbernya.

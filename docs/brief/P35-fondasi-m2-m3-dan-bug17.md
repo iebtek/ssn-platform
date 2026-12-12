@@ -21,3 +21,17 @@ Baca dulu: `docs/brief/P35-P38-aturan-bersama.md`. Kerjakan secepat mungkin: P36
 - Menu tampil per peran sesuai butir 3, dites; Crew tidak melihat menu Head Office.
 - Satu pemberitahuan uji muncul di lonceng penerima yang benar saja (tes database).
 - Catatan di `docs/modul/hrd/DEV-P35.md` dan `QA-P35.md`.
+
+## Mockup
+
+Tangkapan dari mockup desain asli dengan data contoh atau disamarkan. Klik gambar untuk memperbesar.
+
+### Centang banyak baris — Maintenance
+
+[![Mockup Centang banyak baris — Maintenance](../modul/hrd/referensi-mockup/p36/mtValidasi.png)](../modul/hrd/referensi-mockup/p36/mtValidasi.png)
+
+### Centang banyak baris — Laporan CheckPoint
+
+[![Mockup Centang banyak baris — Laporan CheckPoint](../modul/hrd/referensi-mockup/p38/cpLaporan.png)](../modul/hrd/referensi-mockup/p38/cpLaporan.png)
+
+[File sumber HTML](../modul/hrd/referensi-mockup/mockup-hrd-v3-m0-m3.html) — GitHub menampilkan kode sumbernya.

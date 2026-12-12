@@ -20,3 +20,17 @@ Baca: `docs/brief/P35-P38-aturan-bersama.md`, `docs/modul/hrd/PRD-M3.md` bagian 
 - Alur lapor → validasi → draf → selesai → belum sesuai → selesai → sesuai lulus tes per peran; Crew hanya melihat laporan outletnya.
 - Tunjangan Rp0 bila selesai lewat jatuh tempo; contoh tiap tingkat dan pelaksana dites.
 - Layar sama dengan mockup di 360 dan 1280 px. `docs/modul/hrd/DEV-P36.md`, `QA-P36.md`.
+
+## Mockup
+
+Tangkapan dari mockup desain asli dengan data contoh atau disamarkan. Klik gambar untuk memperbesar.
+
+### Lapor kerusakan — Team Outlet
+
+[![Mockup Lapor kerusakan — Team Outlet](../modul/hrd/referensi-mockup/p36/lapor.png)](../modul/hrd/referensi-mockup/p36/lapor.png)
+
+### Maintenance dan validasi — Head Office
+
+[![Mockup Maintenance dan validasi — Head Office](../modul/hrd/referensi-mockup/p36/mtValidasi.png)](../modul/hrd/referensi-mockup/p36/mtValidasi.png)
+
+[File sumber HTML](../modul/hrd/referensi-mockup/mockup-hrd-v3-m0-m3.html) — GitHub menampilkan kode sumbernya.

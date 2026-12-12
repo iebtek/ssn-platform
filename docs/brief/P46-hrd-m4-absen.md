@@ -26,3 +26,17 @@ Baca: `docs/brief/P46-P60-aturan-bersama.md`, antrean paket 1, mockup M4 final, 
 
 ## Cara uji Owner
 Di HP, buka Team Outlet → Absensi → Absen. Coba tolak izin kamera lalu aktifkan, absen masuk, konfirmasi pengumuman wajib lalu pulang. Coba juga mode pesawat lalu nyalakan internet dan cek satu kiriman. Buka Absenkan teman dan cek kedua ikon aksi; ulangi buka Ringkasan di laptop untuk melihat dua kolom.
+
+## Mockup
+
+Tangkapan dari mockup desain asli dengan data contoh atau disamarkan. Klik gambar untuk memperbesar.
+
+### Absen masuk — Team Outlet
+
+[![Mockup Absen masuk — Team Outlet](../modul/hrd/referensi-mockup/p46/absen.png)](../modul/hrd/referensi-mockup/p46/absen.png)
+
+### Pilih orang — Absenkan teman
+
+[![Mockup Pilih orang — Absenkan teman](../modul/hrd/referensi-mockup/p46/teman1.png)](../modul/hrd/referensi-mockup/p46/teman1.png)
+
+[File sumber HTML](../modul/hrd/referensi-mockup/mockup-hrd-v4-m4.html) — GitHub menampilkan kode sumbernya.
