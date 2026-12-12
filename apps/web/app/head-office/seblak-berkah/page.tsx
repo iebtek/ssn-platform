@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { Button } from "@ssn/ui/components/button";
+import { Settings } from "lucide-react";
 import { formatRupiah } from "@ssn/domain";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
@@ -11,13 +13,14 @@ import { judulHalaman, TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { Input } from "../../gaya/b/_ui/input";
 import { useAkses } from "../../masuk/sesi";
-import { bacaBerkah, type DataBerkah } from "./data";
+import { bacaBerkah, siapkanBerkah, type DataBerkah } from "./data";
+import { PengaturanBerkah } from "./pengaturan";
 import { LabelBerkah, labelKelayakan, namaOutlet, PilihanBulan } from "./tampilan";
 
 const filterStatus = ["Layak", "Hangus", "Tidak layak", "Perlu dicek"];
 
-function DaftarBerkah({ data, bulan, pilihBulan, menyegarkan }: {
-  data: DataBerkah; bulan: string; pilihBulan: (bulan: string) => void; menyegarkan: boolean;
+function DaftarBerkah({ data, bulan, pilihBulan, menyegarkan, bukaPengaturan }: {
+  data: DataBerkah; bulan: string; pilihBulan: (bulan: string) => void; menyegarkan: boolean; bukaPengaturan?: () => void;
 }) {
   const [voucher, setVoucher] = useState<number>();
   const [kata, setKata] = useState("");
@@ -43,6 +46,7 @@ function DaftarBerkah({ data, bulan, pilihBulan, menyegarkan }: {
       </div>
       <div className="flex min-w-0 flex-wrap gap-2">
         <PilihanBulan data={data} bulan={bulan} pilih={pilihBulan} disabled={menyegarkan} />
+        {bukaPengaturan && <Button variant="outline" onClick={bukaPengaturan}><Settings />Pengaturan</Button>}
       </div>
     </div>
     {!data.pengaturan && <PesanInduk>Pengaturan voucher untuk bulan ini belum disiapkan.</PesanInduk>}
@@ -75,14 +79,36 @@ function DaftarBerkah({ data, bulan, pilihBulan, menyegarkan }: {
 export default function SeblakBerkah() {
   const akses = useAkses();
   const [bulan, pilihBulan] = useState<string>();
-  const ambil = useCallback(() => bacaBerkah(bulan), [bulan]);
+  const [atur, setAtur] = useState(false);
+  const bolehUbah = akses.status === "aktif" && akses.peran === "hrd";
+  const ambil = useCallback(async () => {
+    const data = await bacaBerkah(bulan);
+    const periode = bulan ?? data.aktif;
+    if ((atur || periode > data.aktif) && bolehUbah && periode >= data.aktif && !data.pengaturan) {
+      await siapkanBerkah(periode);
+      return bacaBerkah(periode);
+    }
+    return data;
+  }, [atur, bulan, bolehUbah]);
   const muat = useMuatDaftar(ambil);
   const data = muat.data;
+  const periode = bulan ?? data?.aktif ?? "";
+  const tampilAtur = !!data && bolehUbah && periode >= data.aktif && (atur || periode > data.aktif);
   if (akses.status !== "aktif" || !["owner", "manager", "hrd", "finance"].includes(akses.peran)) return null;
+
+  function pilih(periode: string) {
+    pilihBulan(periode);
+    if (data && periode < data.aktif) setAtur(false);
+  }
+
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     {muat.galat ? <GalatMuat galat={muat.galat} coba={muat.muat} ulangGalatBiasa />
-      : data ? <DaftarBerkah key={bulan ?? data.aktif} data={data} bulan={bulan ?? data.aktif}
-        pilihBulan={pilihBulan} menyegarkan={muat.menyegarkan} />
+      : data && tampilAtur && data.pengaturan ? <PengaturanBerkah key={periode}
+        data={data} pengaturan={data.pengaturan} pilihBulan={pilih}
+        kembali={() => { pilihBulan(data.aktif); setAtur(false); }}
+        segarkan={muat.segarkan} menyegarkan={muat.menyegarkan} />
+      : data ? <DaftarBerkah key={periode} data={data} bulan={periode} pilihBulan={pilih}
+        menyegarkan={muat.menyegarkan} bukaPengaturan={bolehUbah && periode === data.aktif ? () => setAtur(true) : undefined} />
       : <PesanInduk menunggu>Memuat Seblak Berkah…</PesanInduk>}
   </section>;
 }
