@@ -1,0 +1,194 @@
+import { randomBytes, randomInt, randomUUID } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { mkdir } from "node:fs/promises";
+import { expect, test as dasar, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { portJalur } from "../scripts/lokal/port.mjs";
+import { alamatUji, storagePeran, storageUji } from "./local-auth.mjs";
+import { contohPagination } from "./p21f-fixture-pagination";
+
+const alamat = "/outlet/freelance/";
+const jalur = portJalur();
+const opsiContext = (info: TestInfo) => ({
+  baseURL: info.project.use.baseURL, viewport: info.project.use.viewport, isMobile: info.project.use.isMobile,
+  hasTouch: info.project.use.hasTouch, reducedMotion: "reduce" as const, colorScheme: "light" as const,
+});
+
+function sql(query: string) {
+  if (!jalur.id || process.env.NEXT_PUBLIC_SUPABASE_URL !== "http://127.0.0.1:" + jalur.api) {
+    throw new Error("Tes P51 memerlukan Supabase lokal.");
+  }
+  return execFileSync("docker", ["exec", "-i", "supabase_db_" + jalur.id, "psql", "-XqAt", "-v", "ON_ERROR_STOP=1", "-U", "postgres"],
+    { input: query, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }).trim();
+}
+
+type RegistriUji = {
+  penyaring: string;
+  namaPertama: string;
+  namaOutlet: string;
+  wa: string;
+  rekening: string;
+  storageState: ReturnType<typeof storageUji>;
+};
+
+const test = dasar.extend<{ registri: RegistriUji }>({
+  registri: async ({}, pakai) => {
+    const kode = randomUUID().slice(0, 8);
+    const huruf = kode.replace(/[0-9]/g, (digit) => String.fromCharCode(71 + Number(digit)));
+    const emailUji = alamatUji("qa-p51-" + kode);
+    const crew = "P51-" + kode;
+    const pelakuLain = crew + "-li";
+    const outlet = "F" + kode.slice(0, 5);
+    const outletLain = outlet + "X";
+    const namaOutlet = "Outlet Lain untuk Pendaftaran Uji";
+    const penyaring = huruf;
+    const uid = randomUUID(), sesi = randomUUID();
+    const token = randomBytes(6).toString("hex");
+    const angka = randomInt(10_000, 100_000);
+    const wa = "08" + "0".repeat(5) + angka;
+    const rekening = "0".repeat(8) + angka;
+
+    sql(`begin;
+      insert into hrd.outlet(id,nama) values('${outlet}','Outlet Crew ${kode}'),('${outletLain}','${namaOutlet} ${kode}');
+      insert into hrd.jam_kerja_outlet(outlet_id,berlaku_mulai,jam_masuk,jam_pulang,toleransi_telat_menit,
+        batas_pulang_cepat_menit,mode_lembur,nominal_lembur)
+      values('${outlet}','1900-01-01','09:45','22:00',5,30,'per_hari',0);
+      insert into public.undangan(alamat,peran) values('${emailUji}','crew');
+      insert into auth.users(id,email,instance_id,aud,role,email_confirmed_at,created_at,updated_at,raw_app_meta_data,raw_user_meta_data,
+        confirmation_token,recovery_token,email_change,email_change_token_new)
+      values('${uid}','${emailUji}','00000000-0000-0000-0000-000000000000','authenticated','authenticated',now(),now(),now(),
+        '{"provider":"google","providers":["google"]}','{"full_name":"Crew Uji P51"}','','','','');
+      insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web)
+      values('${crew}','${uid}','${outlet}','Crew Uji P51','Staff',true),
+        ('${pelakuLain}',null,'${outletLain}','Crew Outlet Lain','Staff',true);
+      insert into hrd.freelance(nama,outlet_daftar_id,pelaku_daftar_id,nomor_whatsapp,bank,nomor_rekening,atas_nama)
+      select 'Pekerja '||chr(64+i)||' ${penyaring}','${outletLain}','${pelakuLain}','${wa}'||lpad(i::text,2,'0'),
+        'Bank Fiktif','${rekening}'||lpad(i::text,2,'0'),'Pemilik Fiktif' from generate_series(1,26) i;
+      insert into auth.sessions(id,user_id,aal,created_at,updated_at) values('${sesi}','${uid}','aal1',now(),now());
+      insert into auth.refresh_tokens(instance_id,token,user_id,session_id,revoked,created_at,updated_at)
+      values('00000000-0000-0000-0000-000000000000','${token}','${uid}','${sesi}',false,now(),now());
+      commit;`);
+    try {
+      const respons = await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token", {
+        method: "POST", headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: token }),
+      });
+      if (!respons.ok) {
+        const galat = await respons.json();
+        throw new Error("Sesi Crew P51 lokal gagal dibuat (" + respons.status + ", " + galat.error_code + ").");
+      }
+      const session = await respons.json();
+      session.expires_at = Math.floor(Date.now() / 1000) + session.expires_in;
+      await pakai({
+        penyaring, namaPertama: "Pekerja A " + penyaring, namaOutlet,
+        wa: wa + "01", rekening: rekening + "01",
+        storageState: storageUji(session),
+      });
+    } finally {
+      sql(`begin;
+        delete from hrd.freelance where pelaku_daftar_id in ('${crew}','${pelakuLain}');
+        delete from hrd.karyawan where id in ('${crew}','${pelakuLain}');
+        delete from auth.users where id='${uid}';
+        delete from public.undangan where alamat='${emailUji}';
+        delete from hrd.jam_kerja_outlet where outlet_id='${outlet}';
+        delete from hrd.outlet where id in ('${outlet}','${outletLain}');
+        commit;`);
+    }
+  },
+});
+
+async function bukti(page: Page, info: TestInfo, layar: string) {
+  const lebar = page.viewportSize()!.width;
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
+  if (!process.env.P51_BUKTI || !info.project.name.startsWith("chromium")) return;
+  const folder = "docs/modul/hrd/qa-screenshot/p51";
+  await mkdir(folder, { recursive: true });
+  await page.screenshot({ path: folder + "/" + layar + "-" + lebar + ".png", animations: "disabled" });
+}
+
+async function ukuranDaftar(judul: Locator, cari: Locator, tabel: Locator, pagination: Locator) {
+  await expect(judul).toBeVisible();
+  await expect(pagination).toBeVisible();
+  const dasar = await pagination.evaluate((nav) => {
+    let kartu = nav.parentElement;
+    while (kartu && getComputedStyle(kartu).overflowY !== "auto") kartu = kartu.parentElement;
+    if (!kartu) throw new Error("Wadah gulir halaman tidak ditemukan.");
+    return kartu.getBoundingClientRect().top + kartu.scrollHeight - kartu.scrollTop - nav.getBoundingClientRect().bottom;
+  });
+  return {
+    judul: (await judul.boundingBox())!.x, cari: (await cari.boundingBox())!.x,
+    tabel: (await tabel.boundingBox())!.x, lebarCari: (await cari.boundingBox())!.width, dasar,
+  };
+}
+
+test("Crew membuka pintasan, mencari lintas Outlet, dan menggulir tabel", async ({ browser, registri }, info) => {
+  const context = await browser.newContext({
+    ...opsiContext(info), storageState: registri.storageState,
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto("/outlet/absen/");
+    await page.getByRole("link", { name: "Freelance", exact: true }).click();
+    await expect(page).toHaveURL(/\/outlet\/freelance\/$/);
+    const tabel = page.getByRole("table", { name: "Freelance" });
+    const cari = page.getByRole("searchbox", { name: "Cari nama freelance" });
+    await expect(tabel.getByRole("cell", { name: registri.namaPertama, exact: true })).toBeVisible();
+    await cari.fill(registri.penyaring.toUpperCase());
+    const halaman = page.getByRole("navigation", { name: "Pagination tabel" });
+    await expect(halaman).toBeVisible();
+    await expect(tabel.getByRole("row")).toHaveCount(26);
+    await expect(tabel).toContainText(registri.namaOutlet);
+    await expect(tabel).not.toContainText(registri.wa);
+    await expect(tabel).not.toContainText(registri.rekening);
+    await expect(tabel).not.toContainText("Pemilik Fiktif");
+    await cari.blur();
+    await bukti(page, info, "fl1");
+    if (info.project.name.startsWith("chromium")) {
+      const ukuran = await ukuranDaftar(page.getByRole("heading", { name: "Freelance", exact: true }), cari, tabel, halaman);
+      const konteksSupplier = await browser.newContext({ ...opsiContext(info), storageState: await storagePeran("inventory") });
+      try {
+        const supplier = await konteksSupplier.newPage();
+        await contohPagination(supplier, "supplier");
+        await supplier.goto("/central-kitchen/supplier/");
+        const acuan = await ukuranDaftar(supplier.getByRole("heading", { name: "Supplier", exact: true }),
+          supplier.getByRole("searchbox", { name: "Cari", exact: true }),
+          supplier.getByRole("table", { name: "Supplier" }), supplier.getByRole("navigation", { name: "Pagination tabel" }));
+        for (const kunci of Object.keys(ukuran) as (keyof typeof ukuran)[]) {
+          expect(Math.abs(ukuran[kunci] - acuan[kunci]), kunci + " setara Supplier").toBeLessThanOrEqual(2);
+        }
+      } finally {
+        await konteksSupplier.close();
+      }
+    }
+    if (page.viewportSize()!.width === 360) {
+      const gulir = tabel.locator("..");
+      const beku = tabel.getByRole("columnheader", { name: "Nama", exact: true });
+      const x = (await beku.boundingBox())!.x;
+      await gulir.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
+      await expect.poll(() => gulir.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+      await expect.poll(async () => (await beku.boundingBox())!.x).toBe(x);
+    }
+    await halaman.getByRole("button", { name: "Halaman berikutnya" }).click();
+    await expect(tabel.getByRole("row")).toHaveCount(2);
+    await cari.fill(registri.namaPertama);
+    await expect(tabel.getByRole("row")).toHaveCount(2);
+    await expect(halaman).toHaveCount(0);
+    await cari.fill("P51 tanpa kecocokan");
+    await expect(tabel).toContainText("Belum ada data yang sesuai.");
+  } finally {
+    await context.close();
+  }
+});
+
+test("HRD tidak membuka halaman registri Crew", async ({ browser }, info) => {
+  const context = await browser.newContext({ ...opsiContext(info), storageState: await storagePeran("hrd") });
+  try {
+    const page = await context.newPage();
+    const rpc: string[] = [];
+    page.on("request", (req) => { if (req.url().includes("/rpc/hrd_cari_freelance")) rpc.push(req.url()); });
+    await page.goto(alamat);
+    await expect(page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
+    expect(rpc).toHaveLength(0);
+  } finally {
+    await context.close();
+  }
+});

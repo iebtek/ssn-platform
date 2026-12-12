@@ -147,7 +147,7 @@ test("P46 · masuk, izin kamera, pengumuman wajib, pulang dan durasi", async ({ 
     await expect(bilah.getByRole("button", { name: "Absen masuk", exact: true })).toBeEnabled();
     await ukurBilah(bilah);
     await bukti(page, info, "bilah-depan", true);
-    await expect(page.getByRole("button", { name: /Freelance/ })).toBeDisabled();
+    await expect(page.getByRole("link", { name: "Freelance", exact: true })).toHaveAttribute("href", "/outlet/freelance/");
     await expect(page.getByText("Sinyal hilang.")).toHaveCount(0);
     await bukti(page, info, "absen");
     await masuk.click();

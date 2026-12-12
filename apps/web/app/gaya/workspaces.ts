@@ -73,6 +73,10 @@ export function menuItems(space: Workspace, sertakanAcuan = true) {
     );
   }
   // Rute detail dan pengalihan tetap memakai penjaga akses, tanpa masuk menu pencarian.
+  const grupAbsen = space.slug === outlet.slug && space.groups.find((group) => group.name === "Absensi");
+  if (sertakanAcuan && grupAbsen) {
+    items.push({ name: "Freelance", path: "/outlet/freelance/", group: grupAbsen });
+  }
   if (sertakanAcuan && space.slug === outlet.slug && space.groups.some((group) => group.name === "Panduan")) {
     const group = { name: "Panduan" };
     items.push(

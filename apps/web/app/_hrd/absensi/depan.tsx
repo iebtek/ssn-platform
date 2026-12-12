@@ -61,7 +61,7 @@ export function AbsenDepan({ data, online, antrean, waktu, sibuk, mulai, daftar,
     </section>
     <div className="grid gap-2 sm:grid-cols-2">
       <Button variant="outline" className="min-h-11" disabled={!jadwal} onClick={daftar}><Users aria-hidden />Absenkan teman</Button>
-      <Button variant="outline" className="min-h-11" disabled><UserPlus aria-hidden />Freelance · Segera hadir</Button>
+      <Button variant="outline" className="min-h-11" asChild><Link href="/outlet/freelance/"><UserPlus aria-hidden />Freelance</Link></Button>
     </div>
     {jenis && <BilahAksi label="Aksi absen" ringkasan={jamSekarang}
       utama={<Button data-utama size="lg" className="min-h-11" onClick={() => mulai(jenis)}
