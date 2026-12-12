@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(13);
+select plan(18);
 
 create function pg_temp.akun(kode text) returns text language sql immutable as $$
   select 'qa-p51-'||kode||chr(64)||'example.test'
@@ -58,6 +58,20 @@ select throws_ok($$select hrd_daftar_freelance(pg_temp.formulir_utama())$$,
   '42501','AKSES_DITOLAK','HRD tidak bertindak sebagai Crew');
 select set_config('request.jwt.claim.sub',pg_temp.uid('finance')::text,true);
 select throws_ok($$select hrd_cari_freelance()$$,'42501','AKSES_DITOLAK','Finance tidak membaca daftar pencarian Crew');
+
+
+select set_config('request.jwt.claim.sub',pg_temp.uid('crew')::text,true);
+select ok(hrd_daftar_freelance(pg_temp.formulir('Dompet Pertama','08'||repeat('2',9),'+62 8-'||repeat('3',9))
+  ||'{"bank":"DANA"}') ? 'id','E-wallet menerima format internasional');
+select is(hrd_daftar_freelance(pg_temp.formulir('Dompet Kedua','08'||repeat('3',9),'08'||repeat('3',9))
+  ||'{"bank":"OVO"}')->'duplikat','["nomor_rekening"]'::jsonb,'Format lokal e-wallet dikenali sebagai rekening duplikat');
+select ok(hrd_daftar_freelance(pg_temp.formulir('Bank Pertama','08'||repeat('4',9),'628'||repeat('4',9))) ? 'id',
+  'Rekening bank dengan awalan angka disimpan apa adanya');
+select ok(hrd_daftar_freelance(pg_temp.formulir('Bank Kedua','08'||repeat('5',9),'08'||repeat('4',9))) ? 'id',
+  'Awalan rekening bank yang berbeda tidak dianggap setara');
+select is(hrd_daftar_freelance(pg_temp.formulir('Dompet Ketiga','08'||repeat('6',9),'08'||repeat('3',9))
+  ||'{"bank":"Dompet Fiktif","e_wallet":true}')->'duplikat','["nomor_rekening"]'::jsonb,
+  'Penyedia e-wallet lain juga memakai aturan duplikat');
 
 select * from finish();
 rollback;

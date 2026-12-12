@@ -32,10 +32,10 @@ export type IsianFreelance = {
 
 export type KolomNomor = "nomor_whatsapp" | "nomor_rekening";
 
-export async function daftarFreelance(isian: IsianFreelance): Promise<
+export async function daftarFreelance(isian: IsianFreelance, dompet: boolean): Promise<
   { id: string; nama: string } | { duplikat: KolomNomor[] }
 > {
-  const { data, error } = await db().rpc("hrd_daftar_freelance", { data: isian });
+  const { data, error } = await db().rpc("hrd_daftar_freelance", { data: { ...isian, e_wallet: dompet } });
   if (error?.code === "42501") throw new Error("Pendaftaran hanya tersedia untuk Crew Team Outlet.");
   if (error?.code === "P0001") throw new Error(error.message);
   if (!error && data && typeof data === "object" && !Array.isArray(data)) {

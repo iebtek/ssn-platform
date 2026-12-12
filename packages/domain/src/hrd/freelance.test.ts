@@ -59,3 +59,11 @@ describe("Freelance", () => {
     });
   });
 });
+
+it("menyamakan awalan e-wallet tanpa menormalkan rekening bank", () => {
+  const sisa = "0".repeat(9);
+  expect(normalisasiRekeningFreelance("+62 8-" + sisa, true)).toBe("08" + sisa);
+  expect(normalisasiRekeningFreelance("62 8." + sisa, true)).toBe("08" + sisa);
+  expect(normalisasiRekeningFreelance("08" + sisa, true)).toBe("08" + sisa);
+  expect(normalisasiRekeningFreelance("628" + sisa)).toBe("628" + sisa);
+});

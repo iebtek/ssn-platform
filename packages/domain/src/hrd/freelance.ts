@@ -18,8 +18,11 @@ export function normalisasiWhatsAppFreelance(nomor: string): string | null {
   return /^08[0-9]{7,12}$/.test(lokal) ? lokal : null;
 }
 
-export function normalisasiRekeningFreelance(nomor: string): string | null {
-  const digit = nomor.replace(/[\s.-]/g, "");
+export const penyediaDompetFreelance = ["DANA", "OVO", "GoPay", "ShopeePay", "LinkAja"] as const;
+
+export function normalisasiRekeningFreelance(nomor: string, dompet = false): string | null {
+  const rapi = nomor.replace(/[\s.-]/g, "");
+  const digit = dompet && /^\+?628[0-9]{7,12}$/.test(rapi) ? normalisasiHp(rapi) : rapi;
   return /^[0-9]{5,20}$/.test(digit) ? digit : null;
 }
 

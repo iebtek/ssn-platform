@@ -12,7 +12,7 @@ import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { IsianHrd } from "../../head-office/data-karyawan/isian";
 import { Stepper } from "../../_hrd/absensi/stepper";
 import {
-  normalisasiRekeningFreelance, normalisasiWhatsAppFreelance,
+  normalisasiRekeningFreelance, normalisasiWhatsAppFreelance, penyediaDompetFreelance,
 } from "../../../../../packages/domain/src/hrd/freelance";
 import { daftarFreelance, type IsianFreelance, type KolomNomor } from "./data";
 
@@ -22,8 +22,9 @@ export function LangkahFreelance({ aktif }: { aktif: number }) {
   return <Stepper langkah={langkah} aktif={aktif} />;
 }
 const bankLain = "lainnya";
-const bank = ["BCA", "BRI", "BNI", "Mandiri", "BSI", "CIMB Niaga", "SeaBank", "Jago", "DANA", "OVO", "GoPay", "ShopeePay"]
-  .map((label) => ({ label, value: label })).concat({ label: "Lainnya", value: bankLain });
+const dompetLain = "e-wallet-lainnya";
+const bank = ["BCA", "BRI", "BNI", "Mandiri", "BSI", "CIMB Niaga", "SeaBank", "Jago", ...penyediaDompetFreelance]
+  .map((label) => ({ label, value: label })).concat({ label: "Lainnya", value: bankLain }, { label: "E-wallet lainnya", value: dompetLain });
 const kosong: IsianFreelance = { nama: "", nomor_whatsapp: "", bank: "", nomor_rekening: "", atas_nama: "" };
 type GalatIsian = Partial<Record<keyof IsianFreelance, string>>;
 
@@ -37,6 +38,8 @@ export function FormulirFreelance({ kembali, selesai }: {
   const [galatIsian, setGalatIsian] = useState<GalatIsian>({});
   const [galat, setGalat] = useState("");
   const [sibuk, setSibuk] = useState(false);
+  const penyediaKustom = pilihanBank === bankLain || pilihanBank === dompetLain;
+  const dompet = pilihanBank === dompetLain || penyediaDompetFreelance.some((nama) => nama.toLowerCase() === data.bank.trim().toLowerCase());
 
   function ubah(kolom: keyof IsianFreelance, nilai: string) {
     setData((lama) => ({ ...lama, [kolom]: nilai }));
@@ -57,7 +60,7 @@ export function FormulirFreelance({ kembali, selesai }: {
     if (sibuk) return;
     setGalat("");
     const wa = normalisasiWhatsAppFreelance(data.nomor_whatsapp);
-    const rekening = normalisasiRekeningFreelance(data.nomor_rekening);
+    const rekening = normalisasiRekeningFreelance(data.nomor_rekening, dompet);
     const penyedia = data.bank.trim();
     if (!wa || !rekening || penyedia.length < 2) {
       tandai({
@@ -70,7 +73,7 @@ export function FormulirFreelance({ kembali, selesai }: {
     setGalatIsian({});
     setSibuk(true);
     try {
-      const hasil = await daftarFreelance({ ...data, bank: penyedia, nomor_whatsapp: wa, nomor_rekening: rekening });
+      const hasil = await daftarFreelance({ ...data, bank: penyedia, nomor_whatsapp: wa }, dompet);
       if ("duplikat" in hasil) {
         tandai(Object.fromEntries(hasil.duplikat.map((k) => [k, "Nomor sudah terdaftar"])), hasil.duplikat[0]);
       } else {
@@ -101,15 +104,15 @@ export function FormulirFreelance({ kembali, selesai }: {
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
         {isian("nama", "Nama lengkap", 40)}
         {isian("nomor_whatsapp", "No. WhatsApp", 32, "tel")}
-        <IsianHrd nama="Bank / e-wallet" wajib galat={pilihanBank === bankLain ? undefined : galatIsian.bank} anak={(id) =>
+        <IsianHrd nama="Bank / e-wallet" wajib galat={penyediaKustom ? undefined : galatIsian.bank} anak={(id) =>
           <Pilihan id={id} label="Bank / e-wallet" value={pilihanBank} opsi={bank} disabled={sibuk}
             placeholder="Pilih bank atau e-wallet" ubah={(nilai) => {
               setPilihanBank(nilai);
-              ubah("bank", nilai === bankLain ? "" : nilai);
+              ubah("bank", nilai === bankLain || nilai === dompetLain ? "" : nilai);
             }} />
         } />
         {isian("nomor_rekening", "No. rekening / e-wallet", 40, "tel")}
-        {pilihanBank === bankLain && isian("bank", "Nama bank atau e-wallet", 30)}
+        {penyediaKustom && isian("bank", "Nama bank atau e-wallet", 30)}
         {isian("atas_nama", "Atas nama", 40)}
       </div>
     </Card>
