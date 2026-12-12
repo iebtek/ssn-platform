@@ -1,0 +1,127 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path=public,extensions;
+select no_plan();
+
+create function pg_temp.uid(kode text) returns uuid language sql immutable as $$
+  select md5('qa-p48-'||kode||chr(64)||'example.test')::uuid
+$$;
+create function pg_temp.hari() returns date language sql stable as $$
+  select (statement_timestamp() at time zone 'Asia/Jakarta')::date-1
+$$;
+create function pg_temp.bukti(kode text) returns uuid language sql immutable as $$
+  select md5('p48-bukti-'||kode)::uuid
+$$;
+create function pg_temp.foto(id text) returns jsonb language sql as $$
+  select jsonb_build_object('sumber',f->>'sumber','subjek',f->>'subjek','tanggal',f->>'tanggal',
+    'revisi',f->>'revisi','bukti',(select jsonb_agg(b->>'id' order by b->>'jenis') from jsonb_array_elements(f->'bukti') b))
+  from jsonb_array_elements(hrd_p48_foto(pg_temp.hari(),pg_temp.hari())) f where f->>'subjek'=id
+$$;
+create function pg_temp.temuan(id text,sebab text[]) returns jsonb language sql as $$
+  select jsonb_build_object('subjek',id,'tanggal',pg_temp.hari(),'sebab',sebab)
+$$;
+
+insert into public.undangan(alamat,peran)
+select 'qa-p48-'||kode||chr(64)||'example.test',peran::public.peran
+from (values ('crew','crew'),('lain','crew'),('hrd','hrd'),('manager','manager'),('finance','finance')) a(kode,peran);
+insert into auth.users(id,email,raw_app_meta_data)
+select md5(alamat)::uuid,alamat,'{"provider":"google"}' from public.undangan
+where alamat like 'qa-p48-%'||chr(64)||'example.test';
+
+insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web,wajib_absen,tanggal_tercatat)
+select 'P48-'||kode, case when kode in ('crew','lain') then pg_temp.uid(kode) end,'00',
+  'Crew Uji '||kode,'Staff',true,true,pg_temp.hari()-30
+from (values ('crew'),('lain'),('kedua'),('kosong'),('lembur')) a(kode);
+
+with versi as (
+  insert into hrd.jadwal_outlet_versi(outlet_id,berlaku_mulai,alasan,peran_penyimpan)
+  values ('00',pg_temp.hari(),'Jadwal uji P48','hrd') returning id
+)
+insert into hrd.jadwal_outlet_anggota(versi_id,posisi,karyawan_id,nama,jabatan,outlet_asal,tampil,pola)
+select id,urutan,'P48-'||kode,'Crew Uji '||kode,'Staff','00',true,pola from versi
+cross join (values (1,'crew','0000000'),(2,'lain','1111111'),(3,'kedua','1111111'),
+  (4,'kosong','1111111'),(5,'lembur','0000000')) a(urutan,kode,pola);
+
+insert into hrd.absen_kejadian(id,jenis,pelaku_id,subjek_id,outlet_id,tanggal,waktu,diterima_pada,offline,lokasi,foto,perlu_dicek)
+select pg_temp.bukti(kode||jenis),jenis,'P48-'||kode,'P48-'||kode,'00',pg_temp.hari(),
+  (pg_temp.hari()+pukul) at time zone 'Asia/Jakarta',statement_timestamp(),false,lokasi,
+  pg_temp.uid('crew')||'/'||pg_temp.bukti(kode||jenis)||'.jpg',lokasi<>'dalam_radius'
+from (values
+  ('crew','masuk',time '20:00','luar_radius'),('crew','pulang',time '22:00','gps_gagal'),
+  ('lain','masuk',time '07:00','dalam_radius'),('lain','pulang',time '19:00','dalam_radius'),
+  ('kedua','masuk',time '07:00','dalam_radius'),('kedua','pulang',time '19:00:01','dalam_radius'),
+  ('kosong','masuk',time '21:00','luar_radius'),
+  ('lembur','masuk',time '08:00','dalam_radius'),('lembur','pulang',time '15:00','dalam_radius')
+) a(kode,jenis,pukul,lokasi);
+insert into storage.objects(bucket_id,name)
+select 'hrd-absensi',foto from hrd.absen_kejadian where subjek_id like 'P48-%';
+
+insert into hrd.pengajuan(nomor,jenis,rincian,pengaju,outlet_id,tanggal,kelompok,alasan,status)
+values ('P48-LEMBUR','izin','lembur','P48-lembur','00',pg_temp.hari(),gen_random_uuid(),'Lembur uji','Disetujui');
+
+select is(hrd.p48_sebab('P48-crew',pg_temp.hari()),array['di_luar_jadwal','luar_radius','gps_gagal','jam_tidak_wajar'],
+  'Satu hari menyimpan seluruh sebab, termasuk ambang masuk 20.00');
+select is(hrd.p48_sebab('P48-lain',pg_temp.hari()),'{}'::text[],'Durasi tepat 12 jam masih wajar');
+select is(hrd.p48_sebab('P48-kedua',pg_temp.hari()),array['jam_tidak_wajar'],'Durasi lebih dari 12 jam perlu dicek');
+select is(hrd.p48_sebab('P48-kosong',pg_temp.hari()),'{}'::text[],'Jam kosong lewat Banding');
+select is(hrd.p48_sebab('P48-lembur',pg_temp.hari()),'{}'::text[],'Lembur disetujui mengecualikan temuan Di luar jadwal');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('crew')::text,true);
+select throws_ok($$select hrd_p48_foto(pg_temp.hari(),pg_temp.hari())$$,'42501','AKSES_DITOLAK','Crew tidak membuka antrean foto');
+select is((select count(*) from storage.objects where name like pg_temp.uid('crew')||'/%'),2::bigint,'Crew hanya mendapat foto terkait dirinya');
+select throws_ok($$select hrd_p48_putus_hari('[]','sah')$$,'42501','AKSES_DITOLAK','Crew tidak memutuskan');
+select set_config('request.jwt.claim.sub',pg_temp.uid('finance')::text,true);
+select is((select count(*) from storage.objects where name like pg_temp.uid('crew')||'/%'),0::bigint,'Finance tidak membaca foto privat');
+select throws_ok($$select hrd_p48_dashboard()$$,'42501','AKSES_DITOLAK','Finance tidak membaca Dashboard HRD');
+select set_config('request.jwt.claim.sub',pg_temp.uid('manager')::text,true);
+select ok(pg_temp.foto('P48-crew') is not null,'Manager dapat membuka bukti dari antrean');
+select throws_ok($$select hrd_p48_putus_foto('[]','ok')$$,'42501','AKSES_DITOLAK','Manager hanya membaca');
+select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
+select ok(hrd_p48_dashboard() ? 'outlet','Dashboard memuat data Outlet');
+select is((select f->>'status' from jsonb_array_elements(hrd_p48_foto(pg_temp.hari(),pg_temp.hari())) f
+  where f->>'subjek'='P48-lain'),'belum','Foto tanpa putusan dibaca sebagai Belum');
+select throws_ok($$select hrd_p48_putus_foto(jsonb_build_array(pg_temp.foto('P48-crew')),'tolak',' ')$$,
+  'P0001','Alasan wajib, 3 sampai 320 karakter.','Tolak foto membutuhkan alasan');
+select throws_ok($$select hrd_p48_putus_foto(jsonb_build_array(
+  pg_temp.foto('P48-crew'),jsonb_build_object('sumber','crew','subjek','ZZZ','tanggal',pg_temp.hari())),'tolak','Alasan foto uji')$$,
+  'P0001','Bukti sudah berubah atau terkunci. Muat ulang daftar.','Satu bukti invalid membatalkan batch');
+select is(pg_temp.foto('P48-crew')->>'revisi',null,'Batch gagal tidak menyimpan putusan parsial');
+select is(hrd_p48_putus_foto(jsonb_build_array(pg_temp.foto('P48-crew')||'{"atribut":["Topi"]}'),'tolak','Alasan foto uji'),1,
+  'HRD dapat menolak pasangan dan menyimpan atribut');
+select throws_ok($$select hrd_p48_putus_foto(jsonb_build_array(pg_temp.foto('P48-crew')||'{"revisi":null}'),'ok')$$,
+  'P0001','Bukti sudah berubah atau terkunci. Muat ulang daftar.','Putusan foto menolak revisi basi');
+select ok(hrd_p48_rekap(date_trunc('month',pg_temp.hari()::timestamp)::date) ? 'orang','Rekap bulanan tersedia');
+
+reset role;
+select is((select status from hrd.riwayat_periksa('P48-crew',pg_temp.hari())),'foto_ditolak','Penolakan foto muncul di kontrak Riwayat');
+select is((select atribut from hrd.riwayat_periksa('P48-crew',pg_temp.hari())),array['Topi'],'Riwayat menerima atribut');
+select ok((select akun=pg_temp.uid('hrd') and alasan='Alasan foto uji' from hrd.p48_putusan
+  where subjek='P48-crew' and jenis='foto'),'Jejak menyimpan akun, waktu, dan alasan');
+insert into hrd.pengajuan(nomor,jenis,rincian,pengaju,outlet_id,tanggal,kelompok,alasan,status,banding_ditolak_pada)
+select 'P48-BANDING','banding','penolakan_absen','P48-crew','00',pg_temp.hari(),gen_random_uuid(),
+  'Banding uji','Disetujui',p.dibuat from hrd.p48_putusan p where p.subjek='P48-crew' and p.jenis='foto';
+select is((select status from hrd.riwayat_periksa('P48-crew',pg_temp.hari())),'perlu_dicek',
+  'Banding foto tidak mengesahkan temuan lain');
+select is((select count(*) from hrd.p48_temuan_periode(date_trunc('month',pg_temp.hari()::timestamp)::date,pg_temp.hari())
+  where karyawan='P48-crew' and perlu_dicek),1::bigint,'P54 menerima satu hari meskipun terdapat beberapa sebab');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('crew')::text,true);
+select ok((select (b->>'perlu_dicek')::boolean and b->>'penolakan' is null from jsonb_array_elements(
+    hrd_riwayat_absen(to_char(pg_temp.hari(),'YYYY-MM'))->'baris') b where b->>'tanggal'=pg_temp.hari()::text),
+  'Kalender Crew menampilkan Perlu dicek setelah Banding foto berhasil');
+select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
+select throws_ok($$select hrd_p48_putus_hari(jsonb_build_array(pg_temp.temuan('P48-kedua',array['jam_tidak_wajar'])),'tolak','')$$,
+  'P0001','Alasan wajib, 3 sampai 320 karakter.','Tolak hari membutuhkan alasan');
+select is(hrd_p48_putus_hari(jsonb_build_array(
+  pg_temp.temuan('P48-kedua',array['jam_tidak_wajar']),
+  pg_temp.temuan('P48-crew',array['di_luar_jadwal','luar_radius','gps_gagal','jam_tidak_wajar'])
+),'sah'),2,'Sah massal menyelesaikan dua hari sekaligus');
+select throws_ok($$select hrd_p48_putus_hari(jsonb_build_array(pg_temp.temuan('P48-kedua',array['jam_tidak_wajar'])),'sah')$$,
+  'P0001','Temuan sudah berubah atau diperiksa. Muat ulang daftar.','Sah ulang tidak mencatat audit ganda');
+reset role;
+select is((select status from hrd.riwayat_periksa('P48-crew',pg_temp.hari())),'sah','Riwayat menerima kelayakan hari setelah Sah');
+
+select * from finish();
+rollback;
