@@ -183,18 +183,36 @@
   .tag-module { color: var(--tag-blue); background: var(--tag-blue-bg); }
   .tag-epic { color: var(--tag-purple); background: var(--tag-purple-bg); }
   .tag-urgent { color: #ffc2c2; background: #3d202b; }
-  .agent-queue { margin-bottom: 12px; padding: 8px 12px; }
-  .agent-queue .section-head { margin-bottom: 4px; }
-  .queue-table { min-width: 690px; }
-  .queue-table tbody tr > * { height: 32px; }
-  .queue-table tbody tr:first-child > * { border-top: 0; }
-  .queue-code-col { width: 87px; }
-  .queue-modul-col { width: 126px; }
-  .queue-epic-col { width: 165px; }
-  .queue-urgent-col { width: 83px; }
-  .queue-date-col { width: 100px; }
-  .queue-code { white-space: nowrap; }
+  .agent-queue { min-width: 0; margin-bottom: 12px; padding: 10px 12px; }
+  .queue-table { min-width: 940px; }
+  .queue-table thead th { height: 38px; }
+  .queue-table tbody tr > * { height: 46px; font-size: 13px; }
+  .queue-table th, .queue-table td { padding-inline: 6px; }
+  .queue-table tr > :first-child { padding-left: 14px; }
+  .queue-table tr > :last-child { padding-right: 14px; }
+  .queue-no-col { width: 58px; }
+  .queue-code-col { width: 76px; }
+  .queue-modul-col { width: 90px; }
+  .queue-requirement-col { width: 172px; }
+  .queue-status-col { width: 326px; }
+  .queue-code .task-document { color: var(--strong); font-weight: 700; }
+  .queue-code, .queue-rank { white-space: nowrap; }
   .queue-rank { color: var(--dim); font-variant-numeric: tabular-nums; }
+  .queue-inline, .queue-legend p { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .queue-table .cell-text { min-width: 0; }
+  .queue-pill { display: inline-flex; align-items: center; gap: 5px; padding: 0 9px; min-height: 24px; border-radius: 999px; flex: none; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .queue-ready, .queue-locked { background: #173324; color: #8fdda0; }
+  .queue-waiting { background: #1b2c4e; color: #9cbdff; }
+  .queue-unlisted { background: #232734; color: #b5b9c2; }
+  .queue-draft { background: #3c3115; color: #f0cd6a; }
+  .queue-legend { display: grid; gap: 6px; margin: 10px 2px 0; }
+  .queue-legend h3 { margin: 4px 0 0; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .queue-legend .queue-pill { min-width: 64px; justify-content: center; }
+  @media (max-width: 920px) {
+    .agent-queue[data-mobile-layout="pinned-code"] .queue-code { position: sticky; left: 0; z-index: 1; background: var(--panel); box-shadow: 1px 0 var(--rule); }
+    .agent-queue[data-mobile-layout="pinned-code"] thead .queue-code,
+    .agent-queue[data-mobile-layout="pinned-code"] tbody tr:hover .queue-code { background: var(--muted); }
+  }
   .task-filter { display: flex; }
   .task-filter summary { display: flex; align-items: center; gap: 6px; width: max-content; padding: 5px 8px; border: 1px dashed #596479; border-radius: 6px; cursor: pointer; font-size: 12px; }
   .task-filter summary::-webkit-details-marker { display: none; }
@@ -291,7 +309,7 @@
   }
   @media (max-width: 920px) {
     .scroll-hint { display: block; margin-bottom: 6px; }
-    tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); box-shadow: 1px 0 var(--rule); }
+    table:not(.queue-table) tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); box-shadow: 1px 0 var(--rule); }
     thead tr > :first-child { background: var(--muted); }
     .lane-identity { width: 224px; }
     .lane-status { width: 84px; }
@@ -300,7 +318,6 @@
     .tasks-table .task-code-col { width: 76px; }
     .tasks-table .task-wait-col { width: 178px; }
     .tasks-table tr > :first-child { padding-left: 10px; }
-    .queue-table tbody tr:hover > :first-child { background: var(--muted); }
     .page-size-label, .page-controls .outer { display: none; }
   }
   @media (max-width: 660px) {
@@ -312,10 +329,6 @@
     .agent { padding: 8px 10px; }
     .agent-now { min-height: 0; }
     .agent-ci { margin-top: 7px; }
-    .agent-queue { margin-bottom: 8px; padding: 7px 8px; }
-    .agent-queue .scroll-hint { margin: 0; }
-    .queue-code-col { width: 75px; }
-    .queue-table { min-width: 665px; }
     .tabs { justify-content: space-between; gap: 4px; }
     .metric { padding: 6px 9px; }
     .metric dd { font-size: 22px; margin-top: 1px; }
@@ -375,22 +388,23 @@
   <div class="agent-section-title"><h2>Agent</h2><span id="agent-count" class="small"></span></div>
   <section class="agents" aria-label="Agent" id="agent-cards"></section>
 
-  <section class="surface agent-queue" aria-labelledby="agent-queue-title">
+  <section class="surface agent-queue" data-mobile-layout="scroll" aria-labelledby="agent-queue-title">
     <div class="section-head">
       <h2 id="agent-queue-title"></h2>
-      <p class="small scroll-hint" id="agent-queue-hint">Geser untuk rincian. Ketuk judul terpotong untuk membacanya, lalu ketuk lagi untuk membuka brief.</p>
+      <p class="small scroll-hint" id="agent-queue-hint">Geser untuk rincian. Ketuk teks terpotong untuk membacanya.</p>
     </div>
-    <p class="small" id="agent-queue-empty" hidden>Tidak ada antrean: semua tugas ACC sudah punya agent.</p>
+    <p class="small" id="agent-queue-empty" hidden>Tidak ada tugas di antrean.</p>
     <div class="table-scroll" id="agent-queue-table" role="region" aria-labelledby="agent-queue-title" tabindex="0">
       <table class="queue-table" aria-labelledby="agent-queue-title">
-        <colgroup><col class="queue-code-col"><col><col class="queue-modul-col"><col class="queue-epic-col"><col class="queue-urgent-col"><col class="queue-date-col"></colgroup>
-        <thead class="sr-only"><tr>
-          <th scope="col">Urutan · Kode</th><th scope="col">Judul</th><th scope="col">Modul</th>
-          <th scope="col">Epic</th><th scope="col">Prioritas</th><th scope="col">Sejak</th>
+        <colgroup><col class="queue-no-col"><col class="queue-code-col"><col><col class="queue-modul-col"><col class="queue-requirement-col"><col class="queue-status-col"></colgroup>
+        <thead><tr>
+          <th scope="col">No</th><th scope="col" class="queue-code">Kode</th><th scope="col">Tugas</th>
+          <th scope="col">Modul</th><th scope="col">Requirement</th><th scope="col">Status antrean</th>
         </tr></thead>
         <tbody id="agent-queue-rows"></tbody>
       </table>
     </div>
+    <div class="queue-legend small" id="queue-legend"></div>
   </section>
 
   <section class="surface lanes-panel" aria-label="Tampilan Monitoring Dashboard">

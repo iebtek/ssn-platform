@@ -77,6 +77,7 @@ function taskIdentity(slotId, job, showJob) {
 const icons = {
   moon: '<path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/><path d="M15 3h3l-3 3.5h3M19 9h2.2l-2.2 2.5h2.2" stroke-width="1.4"/>',
   lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  pencil: '<path d="M12 20h9m-4.5-16.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   play: '<path d="m9 5 11 7-11 7V5Z"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   question: '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4m.1 3h.01"/>',
@@ -533,7 +534,6 @@ function taskCellText(value, tagClass) {
   return text;
 }
 const urgentTag = () => element('span', 'meta-tag tag-urgent', 'Mendesak');
-const queueDay = task => tanggal.format(new Date(task.queuedSince));
 function refreshQueueHint() {
   const scroll = byId('agent-queue-table');
   byId('agent-queue-hint').hidden = scroll.hidden || scroll.scrollWidth <= scroll.clientWidth;
@@ -554,24 +554,78 @@ function taskTitle(task) {
   enableTextTooltip(link);
   return link;
 }
+const queueRequirements = {
+  locked: ['Locked', 'lock'],
+  draft: ['Draf', 'pencil'],
+};
+const queueStatuses = {
+  ready: ['Siap jalan', 'ready', 'Tidak ada syarat yang ditunggu.'],
+  waiting: ['Menunggu', 'waiting', 'Sudah Locked. Jalan begitu tugas yang jadi syarat digabung.'],
+  draft: ['Belum antre', 'unlisted', 'Menunggu LOCK Owner'],
+};
+function queuePill(label, style, symbol) {
+  const pill = element('span', 'queue-pill queue-' + style);
+  if (symbol) pill.append(icon(symbol));
+  pill.append(label);
+  return pill;
+}
+function queueRequirement(key) {
+  const [label, symbol] = queueRequirements[key];
+  return queuePill(label, key, symbol);
+}
+function renderQueueLegend() {
+  const legend = byId('queue-legend');
+  legend.append(element('h3', '', 'Requirement'));
+  for (const [key, text] of [
+    ['locked', 'Sudah di-lock Owner = izin jalan.'],
+    ['draft', 'Jalan setelah Owner membalas “LOCK <kode>”.'],
+  ]) {
+    const item = element('p');
+    item.append(queueRequirement(key), element('span', '', text));
+    legend.append(item);
+  }
+  legend.append(element('h3', '', 'Status antrean'));
+  for (const [label, style, text] of Object.values(queueStatuses)) {
+    const item = element('p');
+    item.append(queuePill(label, style), element('span', '', text));
+    legend.append(item);
+  }
+}
+renderQueueLegend();
+
 function renderQueue(queue) {
-  byId('agent-queue-title').textContent = `Antrean agent (${queue.length})`;
+  byId('agent-queue-title').textContent = 'Antrean agent (' + queue.length + ')';
   byId('agent-queue-empty').hidden = queue.length > 0;
   byId('agent-queue-table').hidden = !queue.length;
   const rows = byId('agent-queue-rows');
   rows.replaceChildren();
-  for (const task of queue) {
+  for (const [index, task] of queue.entries()) {
     const row = rows.insertRow();
-    const title = rowTitle(row);
-    title.className = 'queue-code';
-    title.append(element('code', 'queue-rank', `#${task.queueRank}`), ' ', taskDocument(task, 'brief', task.code) ?? element('code', '', task.code));
-    cell(row).append(taskTitle(task));
-    for (const [key, tagClass] of Object.entries(taskTagClasses)) cell(row).append(taskCellText(task[key], tagClass));
-    const priority = cell(row);
-    if (task.urgent) priority.append(urgentTag());
-    const since = element('time', 'small', `sejak ${queueDay(task)}`);
-    since.dateTime = task.queuedSince;
-    cell(row).append(since);
+    cell(row, index + 1, 'queue-rank');
+    const code = rowTitle(row);
+    code.className = 'queue-code';
+    code.append(taskDocument(task, 'brief', task.code) ?? element('code', '', task.code));
+    cell(row).append(taskCellText(task.title));
+    cell(row).append(taskCellText(task.modul));
+    const requirement = element('span', 'queue-inline');
+    const isDraft = task.queueStatus === 'draft';
+    requirement.append(queueRequirement(isDraft ? 'draft' : 'locked'));
+    if (!isDraft && task.lockedSince) {
+      const since = element('time', 'small', 'Locked ' + tanggal.format(new Date(task.lockedSince)));
+      since.dateTime = task.lockedSince;
+      requirement.append(since);
+    }
+    cell(row).append(requirement);
+    const status = element('span', 'queue-inline');
+    const [label, style] = queueStatuses[task.queueStatus];
+    status.append(queuePill(label, style));
+    const explanation = task.queueStatus === 'ready' ? 'Siap diambil agent' : task.wait;
+    if (explanation) {
+      const text = taskCellText(explanation);
+      text.classList.add('small');
+      status.append(text);
+    }
+    cell(row).append(status);
   }
   refreshTextTooltips(rows);
   refreshQueueHint();
