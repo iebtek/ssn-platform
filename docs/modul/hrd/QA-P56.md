@@ -39,6 +39,13 @@ Pengujian memakai data fiktif di Supabase lokal jalur 3. Tes layar memasang bala
 - Foto ditolak, absen ditolak HRD, absen tanpa masuk atau pulang, dan cakupan pengganti lulus dengan hasil sebelumnya. Server tetap menolak review voucher bulan lewat.
 - Tiga tes domain baru lulus untuk kehadiran lengkap yang bertanda Perlu dicek. Paket browser P56 lulus 24 skenario di Chromium 360, Chromium 1280, dan WebKit 360.
 
+## Uji urutan migrasi setelah reset
+
+- Dua migrasi P56 memakai nomor `20261215005603` dan `20261215005604`, keduanya sebelum P76 `20261216007600` sesuai urutan gabung P56, P76, lalu P54. Pemeriksaan berkas mengonfirmasi isi SQL sama persis.
+- Database Supabase jalur 3 dibuat ulang dari kosong. Kedua nomor baru tercatat sebagai migrasi terpasang. Seluruh 3.095 pemeriksaan SQL dalam 82 berkas lulus, termasuk 94 pemeriksaan P56.
+
+- Typecheck, lint, tes unit, build, dan 24 tes browser P56 lulus setelah reset.
+
 ## Belum terbukti
 
 - Penguncian di waktu nyata dan perilaku Staging. Pengujian tanggal voucher memakai waktu terkontrol.
