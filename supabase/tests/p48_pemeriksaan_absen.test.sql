@@ -226,5 +226,17 @@ select is((select f->>'status' from jsonb_array_elements(hrd_p48_foto(pg_temp.ha
   where f->>'subjek'='P48-crew'),'belum','Foto lebih lama masih bisa dibuka melalui filter Periksa foto');
 reset role;
 
+with periode as (select (date_trunc('month',pg_temp.hari()::timestamp)-interval '2 months')::date awal)
+insert into hrd.absen_kejadian(id,jenis,pelaku_id,subjek_id,outlet_id,tanggal,waktu,diterima_pada,offline,lokasi,foto,perlu_dicek)
+select pg_temp.bukti('temuan-'||bulan||jenis),jenis,'P48-kedua','P48-kedua','00',b.tanggal,
+  (b.tanggal+pukul) at time zone 'Asia/Jakarta',statement_timestamp(),false,lokasi,'p48/temuan-'||bulan||jenis,lokasi='gps_gagal'
+from periode cross join (values ('masuk',time '07:00','gps_gagal'),('pulang',time '15:00','dalam_radius')) e(jenis,pukul,lokasi)
+cross join lateral (values ('acuan',awal),('berikutnya',(awal+interval '1 month')::date)) b(bulan,tanggal);
+
+with periode as (select (date_trunc('month',pg_temp.hari()::timestamp)-interval '2 months')::date awal)
+select is((select array_agg(t.tanggal order by t.tanggal) from periode
+  cross join lateral hrd.p48_temuan_periode(awal+14,(awal+interval '1 month')::date) t where t.karyawan='P48-kedua'),
+  (select array[awal] from periode),'Temuan P54 mencakup tanggal 1 dan berhenti sebelum bulan berikutnya');
+
 select * from finish();
 rollback;

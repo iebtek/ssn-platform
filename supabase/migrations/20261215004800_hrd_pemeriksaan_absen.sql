@@ -94,9 +94,12 @@ $$;
 create function hrd.p48_temuan_periode(p_bulan date,p_sampai date)
 returns table(karyawan text,tanggal date,sebab text[],perlu_dicek boolean,status text,ditolak_pada timestamptz,atribut text[])
 language sql stable set search_path='' as $$
+  with periode as (
+    select date_trunc('month',p_bulan::timestamp)::date awal
+  )
   select a.subjek_id,a.tanggal,h.sebab,h.perlu_dicek,h.status,h.ditolak_pada,h.atribut
-  from (select distinct subjek_id,tanggal from hrd.absen_kejadian
-    where tanggal between p_bulan and least(p_sampai,(p_bulan+interval '1 month - 1 day')::date)) a
+  from (select distinct subjek_id,tanggal from hrd.absen_kejadian cross join periode
+    where tanggal between awal and least(p_sampai,(awal+interval '1 month - 1 day')::date)) a
   cross join lateral hrd.p48_hari(a.subjek_id,a.tanggal) h
   where cardinality(h.sebab)>0 or h.status is not null or cardinality(h.atribut)>0
 $$;
