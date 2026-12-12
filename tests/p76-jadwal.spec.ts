@@ -1,0 +1,66 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { storagePeran } from "./local-auth.mjs";
+import type { DataJadwal } from "../apps/web/app/head-office/jadwal/data";
+
+const hariIni = "2026-12-21";
+const alamat = "/head-office/jadwal/";
+const outlet = [
+  { id: "00", nama: "Central Kitchen" }, { id: "01", nama: "Outlet Uji A" }, { id: "02", nama: "Outlet Uji B" },
+];
+const calon = Array.from({ length: 32 }, (_, i) => ({
+  id: "UJI-" + (i + 1), nama: "Crew Contoh " + (i + 1), jabatan: "Staff",
+  outlet_asal: i === 0 ? "00" : "01", jenis_kelamin: null, tampil: true,
+}));
+
+const rpc = (page: Page, nama: string, hasil: unknown) =>
+  page.route("**/rest/v1/rpc/" + nama, (route) => route.fulfill({ json: hasil }));
+
+async function jadwal(page: Page) {
+  await page.route("**/rest/v1/rpc/hrd_jadwal_pengelola", (route) => route.fulfill({ json: {
+    hari_ini: hariIni, boleh_ubah: true, outlet_id: route.request().postDataJSON()?.p_outlet ?? "01",
+    outlet, versi: null, versi_berikutnya: null, revisi: null, anggota: [], calon, jam: null,
+  } satisfies DataJadwal }));
+  await rpc(page, "hrd_baca_pengaturan_jadwal", {
+    kebutuhan: { aturan: { tangga: [], pengali_merah: 1, libur_berurutan: false, cek_kasir: false } },
+  });
+  await rpc(page, "hrd_baca_bulan_jadwal", { bulan: "2026-12-01", omzet: [], abaikan: [], tanggal_merah: [] });
+  await rpc(page, "hrd_jadwal_lintas", []);
+  await page.goto(alamat);
+}
+
+async function ubahUkuranDialog(page: Page, dialog: Locator, tabel: Locator) {
+  const baris = tabel.locator("tbody tr");
+  const ukuran = dialog.getByRole("combobox", { name: "Baris per halaman" });
+  await expect(baris).toHaveCount(25);
+  await expect(dialog.getByText("1 dari 2")).toBeVisible();
+  await ukuran.click();
+  await page.getByRole("option", { name: "50", exact: true }).click({ timeout: 4000 });
+  await expect(ukuran.locator("[data-slot=select-value]")).toHaveText("50");
+  await expect(baris).toHaveCount(32);
+  await expect(dialog.getByText("1 dari 1")).toBeVisible();
+}
+
+test.describe("P76 Jadwal Head Office", () => {
+  test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("hrd")) });
+
+  test("butir 2 · pilihan baris per halaman berlaku di dalam dialog Tambah orang", async ({ page }) => {
+    await jadwal(page);
+    await page.getByRole("button", { name: "Tambah orang", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Tambah orang", exact: true });
+    const tabel = dialog.getByRole("table", { name: "Karyawan aktif" });
+    await ubahUkuranDialog(page, dialog, tabel);
+  });
+
+  test("butir 2 · Snapshot versi memakai pagination yang sama", async ({ page }) => {
+    const versi = { id: 1, berlaku_mulai: hariIni, peran_penyimpan: "hrd", alasan: "Pola uji",
+      disimpan_pada: hariIni + "T00:00:00Z", perubahan: [], diganti: false };
+    await page.route("**/rest/v1/rpc/hrd_jadwal_riwayat", (route) => route.fulfill({ json:
+      route.request().postDataJSON()?.p_versi ? { ...versi, anggota: calon.map((orang) => ({ ...orang, pola: "1111100" })) } : [versi],
+    }));
+    await jadwal(page);
+    await page.getByRole("button", { name: "Riwayat versi" }).click();
+    await page.getByRole("button", { name: /Lihat versi/ }).click();
+    const dialog = page.getByRole("dialog", { name: /Versi 21 Des/ });
+    await ubahUkuranDialog(page, dialog, dialog.getByRole("table", { name: "Snapshot versi jadwal" }));
+  });
+});

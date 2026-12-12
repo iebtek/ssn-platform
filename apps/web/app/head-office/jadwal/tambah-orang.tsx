@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@ssn/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@ssn/ui/components/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../../gaya/b/_ui/dialog";
 import { Input } from "../../gaya/b/_ui/input";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { TabelCK } from "../../central-kitchen/_bersama/tabel";
@@ -38,7 +38,7 @@ export function TambahOrangJadwal({ calon, outlet, outletDaftar, tambah, sibuk }
 
   return <div>
     <Dialog open={buka} onOpenChange={bukaDialog}>
-      <DialogTrigger asChild><TombolAksi type="button" aksi="tambah" disabled={sibuk}>Tambah orang</TombolAksi></DialogTrigger>
+      <DialogTrigger render={<TombolAksi type="button" aksi="tambah" disabled={sibuk}>Tambah orang</TombolAksi>} />
       <DialogContent className="max-h-[85dvh] min-w-0 grid-cols-1 overflow-y-auto sm:max-w-2xl">
         {konfirmasi ? <>
           <DialogHeader>

@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { db } from "@ssn/db";
 import { formatNumber } from "@ssn/domain";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@ssn/ui/components/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { Input } from "../../gaya/b/_ui/input";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { KembaliInduk } from "../../central-kitchen/_bersama/induk";
