@@ -1,0 +1,59 @@
+from datetime import datetime, timedelta, timezone
+import tempfile
+import unittest
+from unittest.mock import patch
+from uuid import UUID
+
+import status_model as model
+
+KINI = datetime(2026, 12, 12, 8, tzinfo=timezone.utc)
+SESI = UUID(int=1)
+
+
+def row(menit, served, **lain):
+    return dict(agent="claude", session=str(SESI), requested_model="claude-sonnet-5-5",
+                served_model=served, status="200", time=(KINI + timedelta(minutes=menit)).isoformat()) | lain
+
+
+def kuota(used, **lain):
+    return dict(kind="subscription", provider="claude", readAt=KINI.isoformat(),
+                windows=[dict(used=used, resetsAt=(KINI + timedelta(hours=1)).isoformat())]) | lain
+
+
+class ModelTest(unittest.TestCase):
+    def test_transisi(self):
+        backup = row(-10, "gpt-6.2-astra")
+        hasil = model.simpulkan([backup], [kuota(100)], SESI, KINI)
+        self.assertEqual("backup", hasil["state"])
+        self.assertIn("14.50 WIB", model.pesan(hasil)[1])
+        hasil = model.simpulkan([backup], [kuota(90)], SESI, KINI)
+        self.assertEqual("pending", hasil["state"])
+        hasil = model.simpulkan([row(-1, "claude-sonnet-5-5"), backup], [kuota(90)], SESI, KINI)
+        self.assertEqual("recovered", hasil["state"])
+        self.assertIn("14.59 WIB", model.pesan(hasil)[1])
+
+    def test_bukti_tidak_relevan_dan_basi(self):
+        data = [row(-1, "gpt-6.2-astra", session=str(UUID(int=2))),
+                row(-2, "gpt-6.2-astra", status="429"),
+                row(-3, "gpt-6.2-astra", requested_model="claude-haiku-4-5"),
+                row(-121, "gpt-6.2-astra"), row(1, "gpt-6.2-astra")]
+        hasil = model.simpulkan(data, [kuota(100)], SESI, KINI)
+        self.assertEqual("unknown", hasil["state"])
+        self.assertEqual("exhausted", hasil["quota"])
+
+    def test_reset_lewat_tanpa_pembacaan_baru(self):
+        k = kuota(100, windows=[dict(used=100, resetsAt=KINI.isoformat())])
+        hasil = model.simpulkan([row(-10, "gpt-6.2-astra")], [k], SESI, KINI)
+        self.assertEqual("backup", hasil["state"])
+        self.assertIsNone(hasil["quota"])
+
+    def test_sonnet_tanpa_fallback_dan_data_silang(self):
+        sonnet = row(-5, "claude-sonnet-5-5")
+        lain = row(-8, "gpt-6.2-astra", session=str(UUID(int=2)))
+        self.assertEqual("claude", model.simpulkan([sonnet, lain], [], SESI, KINI)["state"])
+        tabrakan = row(-5, "gpt-6.2-astra")
+        self.assertEqual("unknown", model.simpulkan([sonnet, tabrakan], [], SESI, KINI)["state"])
+
+    def test_magpie_putus(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(model, "perintah", side_effect=OSError):
+            self.assertEqual({"state": "unknown", "quota": None}, model.status_model(folder, KINI))
