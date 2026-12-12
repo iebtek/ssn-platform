@@ -1,0 +1,141 @@
+"use client";
+
+import { Suspense, useCallback, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Button } from "@ssn/ui/components/button";
+import { Input } from "@ssn/ui/components/input";
+import { formatNumber } from "@ssn/domain";
+import { AksesKomunikasi } from "../../_hrd/komunikasi-ui";
+import { useAkses } from "../../masuk/sesi";
+import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
+import { ProductFilter } from "../../central-kitchen/_bersama/filter";
+import { PesanInduk } from "../../central-kitchen/_bersama/induk";
+import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
+import { PemilihKalender, type Periode } from "../../central-kitchen/_bersama/rentang-tanggal";
+import { Status, TabelCK, judulHalaman } from "../../central-kitchen/_bersama/tabel";
+import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
+import { bulan, hariIni, setelah } from "../../central-kitchen/_bersama/tanggal-ck";
+import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
+import { bacaFotoAbsen, batasFoto, idFotoAbsen, labelHari, labelJamWIB, labelMenit, labelOutlet,
+  labelStatusFoto, penandaFoto, putusFotoAbsen, type BuktiAbsen, type FotoAbsen } from "./data";
+import { DialogFotoAbsen, FotoPrivat, labelJenisFoto } from "./dialog-foto";
+import { DialogTolakAbsen } from "./dialog-alasan";
+
+const judul = "Periksa foto";
+
+function FotoKecil({ row, jenis, buka }: { row: FotoAbsen; jenis: BuktiAbsen["jenis"]; buka: () => void }) {
+  const bukti = row.bukti.find((b) => b.jenis === jenis);
+  if (!bukti) return labelJamWIB(row[jenis]);
+  return <Button type="button" size="sm" variant="ghost" aria-label={"Perbesar foto " + labelJenisFoto[jenis] + " " + row.nama}
+    onClick={buka} className="h-9 gap-2 px-1"><FotoPrivat bukti={bukti} />{labelJamWIB(row[jenis])}</Button>;
+}
+
+function DaftarFoto() {
+  const akses = useAkses();
+  const bolehPutus = akses.status === "aktif" && akses.peran === "hrd";
+  const query = useSearchParams();
+  const hari = hariIni();
+  const sejak = query.get("sejak");
+  const [periode, setPeriode] = useState<Periode>(() => [
+    sejak && /^\d{4}-\d{2}-\d{2}$/.test(sejak) && sejak <= hari ? (sejak < setelah(hari,-30) ? setelah(hari,-30) : sejak) : bulan(hari,0),
+    hari,
+  ]);
+  const [awal, akhir] = periode;
+  const ambil = useCallback(() => bacaFotoAbsen(awal, akhir), [awal,akhir]);
+  const hasil = useMuatDaftar(ambil);
+  const [status, setStatus] = useState<string[]>([labelStatusFoto.belum]);
+  const [outlet, setOutlet] = useState<string[]>([]);
+  const [cari, setCari] = useState("");
+  const [page, setPage] = useState(1);
+  const [centang, setCentang] = useState<string[]>([]);
+  const [lihat, setLihat] = useState<{ row: FotoAbsen; jenis: BuktiAbsen["jenis"] }>();
+  const [tolak, setTolak] = useState<FotoAbsen[]>([]);
+  const [sibuk, setSibuk] = useState(false);
+  const [umpanBalik, setUmpanBalik] = useState<{ teks: string; gagal: boolean }>();
+  const semua = hasil.data ?? [];
+  const namaTempat = (row: FotoAbsen) => labelOutlet(row.outlet_id,row.outlet);
+  const baris = semua.filter((r) => r.nama.toLocaleLowerCase("id").includes(cari.trim().toLocaleLowerCase("id"))
+    && (!status.length || status.includes(labelStatusFoto[r.status])) && (!outlet.length || outlet.includes(namaTempat(r))));
+  const masih = baris.filter((r) => r.status === "belum" && !r.terkunci);
+  function bersihkan() { setPage(1); setCentang([]); }
+  async function simpan(rows: readonly FotoAbsen[], putusan: "ok" | "tolak", alasan?: string) {
+    setUmpanBalik(undefined);
+    const jumlah = await putusFotoAbsen(rows,putusan,alasan);
+    setLihat(undefined);
+    setTolak([]);
+    setCentang([]);
+    hasil.segarkan();
+    setUmpanBalik({ teks: formatNumber(jumlah) + " pemeriksaan foto tersimpan.", gagal: false });
+  }
+  async function ok(rows: FotoAbsen[]) {
+    setSibuk(true);
+    try { await simpan(rows,"ok"); }
+    catch (e) { setUmpanBalik({ teks: e instanceof Error ? e.message : "Putusan foto belum bisa disimpan.", gagal: true }); }
+    finally { setSibuk(false); }
+  }
+  const buka = (row: FotoAbsen, jenis: BuktiAbsen["jenis"]) => setLihat({ row,jenis });
+  const mintaTolak = (rows: FotoAbsen[]) => { setUmpanBalik(undefined); setTolak(rows); };
+  return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+    <h1 className={judulHalaman}>{judul}</h1>
+    {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} />}
+    {umpanBalik && <PesanInduk gagal={umpanBalik.gagal}>{umpanBalik.teks}</PesanInduk>}
+    <TabelCK judul={judul} kolom={["Nama","Status","Tanggal","Masuk","Pulang","Total jam","Penanda","Atribut tidak dipakai","Catatan"]}
+      kolomAngka={["Total jam"]} page={page} setPage={setPage} aksi={bolehPutus}
+      memuat={!hasil.data && hasil.menyegarkan} menyegarkan={hasil.menyegarkan && !!hasil.data}
+      cari={<Input aria-label="Cari nama" placeholder="Cari nama" value={cari} onChange={(e) => { setCari(e.target.value); bersihkan(); }} />}
+      toolbar={<>
+        <PemilihKalender nilai={periode} pilihTahun ubah={(a,z) => {
+          const sampai = z > hari ? hari : z;
+          const mulai = a > sampai ? sampai : a;
+          setPeriode([mulai,sampai]); bersihkan();
+        }} />
+        <ProductFilter label="Outlet" values={[...new Set(semua.map(namaTempat))].sort()} selected={outlet}
+          onChange={(v) => { setOutlet(v); bersihkan(); }} />
+        <ProductFilter label="Status" values={Object.values(labelStatusFoto)} selected={status} onChange={(v) => { setStatus(v); bersihkan(); }} />
+      </>}
+      pilihan={bolehPutus ? { ids: centang, onChange: setCentang, syarat: "bisa diperiksa", aksi: (ids) => {
+        const rows = masih.filter((r) => ids.includes(idFotoAbsen(r)));
+        const terlaluBanyak = rows.reduce((n,r) => n + r.bukti.length, 0) > batasFoto;
+        return <>
+          {terlaluBanyak && <span role="status" className="text-sm text-warning-foreground">Maksimal 60 foto sekali simpan.</span>}
+          <TombolAksi aksi="batal" disabled={sibuk || terlaluBanyak} onClick={() => mintaTolak(rows)}>Tolak terpilih</TombolAksi>
+          <TombolAksi aksi="setujui" utama disabled={sibuk || terlaluBanyak} onClick={() => void ok(rows)}>OK terpilih</TombolAksi>
+        </>;
+      } } : undefined}
+      rows={baris.map((r) => {
+        const lama = r.masuk && r.pulang ? Math.floor((+new Date(r.pulang) - +new Date(r.masuk))/60_000) : null;
+        const jenis = r.bukti[0]?.jenis ?? "masuk";
+        return { id: idFotoAbsen(r), pilihan: { label: r.nama + " " + labelHari(r.tanggal),
+          alasan: r.terkunci ? "Pemeriksaan terkunci" : r.status !== "belum" ? "Sudah diperiksa" : undefined },
+          sel: [
+            <div key="nama" className="min-w-0"><TeksSel bukaSaatDiketuk className="max-w-24 sm:max-w-52">{r.nama}</TeksSel>
+              <TeksSel className="block max-w-24 text-xs text-muted-foreground sm:max-w-52">{namaTempat(r)}</TeksSel></div>,
+            <Status key="status" nilai={labelStatusFoto[r.status]} varian={{ belum: "Menunggu", ok: "Selesai", ditolak: "Void" }[r.status] as "Menunggu" | "Selesai" | "Void"} />,
+            labelHari(r.tanggal),
+            <FotoKecil key="masuk" row={r} jenis="masuk" buka={() => buka(r,"masuk")} />,
+            <FotoKecil key="pulang" row={r} jenis="pulang" buka={() => buka(r,"pulang")} />,
+            lama === null || lama < 0 ? "—" : labelMenit(lama),
+            <TeksSel key="penanda" bukaSaatDiketuk className="max-w-44">{penandaFoto(r) || "—"}</TeksSel>,
+            <TeksSel key="atribut" bukaSaatDiketuk className="max-w-36">{r.atribut.join(", ") || "Lengkap"}</TeksSel>,
+            <TeksSel key="alasan" bukaSaatDiketuk className="max-w-48">{r.alasan || "—"}</TeksSel>,
+          ],
+          aksi: bolehPutus && !r.terkunci && <AksiBaris nama={r.nama} jumlahMaks={2} disabled={sibuk || hasil.menyegarkan}
+            tindakan={r.status === "belum" ? [
+              { nama:"Tolak", ikon:ikonAksi.batal, jalankan:() => mintaTolak([r]) },
+              { nama:"OK", ikon:ikonAksi.setujui, jalankan:() => void ok([r]) },
+            ] : [{ nama:"Ubah keputusan", ikon:ikonAksi.ubah, jalankan:() => buka(r,jenis) }]} />,
+        };
+      })} />
+    {lihat && !tolak.length && <DialogFotoAbsen row={lihat.row} jenisAwal={lihat.jenis} bolehPutus={bolehPutus}
+      tutup={() => setLihat(undefined)} simpan={(r) => simpan([r],"ok")} mintaTolak={(r) => mintaTolak([r])} />}
+    {tolak.length > 0 && <DialogTolakAbsen
+      judul={tolak.length === 1 ? "Tolak absen " + tolak[0].nama + "?" : "Tolak " + formatNumber(tolak.length) + " absen terpilih?"}
+      deskripsi="Foto ditandai ditolak. Crew yang terkait bisa melihat alasan melalui lonceng dan membuka Riwayat absen."
+      panjangAwal={tolak.length === 1 ? tolak[0].alasan ?? "" : ""} tutup={() => setTolak([])}
+      simpan={(alasan) => simpan(tolak,"tolak",alasan)} />}
+  </section>;
+}
+
+export default function Page() {
+  return <AksesKomunikasi peran={["hrd","owner","manager"]}><Suspense><DaftarFoto /></Suspense></AksesKomunikasi>;
+}

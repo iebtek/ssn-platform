@@ -707,6 +707,21 @@ isOneToOne: false
 "hrd_panduan":
 { Args: { "data": Json }; Returns: Json
                            },
+"hrd_p48_dashboard":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"hrd_p48_foto":
+{ Args: { "p_akhir": string,"p_awal": string }; Returns: Json
+                           },
+"hrd_p48_putus_foto":
+{ Args: { "p_alasan"?: string,"p_items": Json,"p_putusan": string }; Returns: number
+                           },
+"hrd_p48_putus_hari":
+{ Args: { "p_alasan"?: string,"p_items": Json,"p_putusan": string }; Returns: number
+                           },
+"hrd_p48_rekap":
+{ Args: { "p_bulan": string,"p_karyawan"?: string,"p_outlet"?: string }; Returns: Json
+                           },
 "hrd_pemberitahuan":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
