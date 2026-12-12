@@ -124,7 +124,7 @@ def server_panel(port, snapshot):
 KODE = re.compile(r"(?<![\w/-])(?:P\d+[A-Za-z0-9]*(?:-[0-9]+)?|BUG-\d+)(?![\w/-])", re.I)
 CABANG = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,179}")
 PERAN = {"owner": "Owner", "pm": "Orchestrator", "orchestrator": "Orchestrator", "agent": "Agent", "ci": "Tes CI"}
-URUTAN = ("active", "urgent", "pm", "owner", "queued", "held", "blocked", "todo", "done")
+URUTAN = ("active", "urgent", "pm", "owner", "todo", "held", "backlog", "blocked", "done")
 SUREL = re.compile(r"[\w.!#$%&'*+/=?^`{|}~-]+@[\w.-]+\.[a-z]{2,}", re.I)
 PRIBADI = re.compile(
     r"https?://\S+|(?<!\w)@[\w-]+|(?<!\w)\+?\d(?:[ .()-]*\d){7,}(?!\w)"
@@ -164,6 +164,38 @@ def json_lokal(path, default):
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return default
+
+
+def baca_backlog(path, sumber_hilang):
+    try:
+        baris = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, ValueError):
+        sumber_hilang.append(path.name)
+        return []
+
+    hasil = []
+    tabel = False
+    rusak = False
+    for baris_tabel in baris:
+        baris_tabel = baris_tabel.strip()
+        if not baris_tabel.startswith("|"):
+            continue
+        sel = [kolom.strip().replace(r"\|", "|")
+               for kolom in re.split(r"(?<!\\)\|", baris_tabel[1:-1])]
+        if not tabel:
+            tabel = sel == ["Judul", "Modul", "Jenis", "Tanggal", "Catatan"]
+            continue
+        if all(re.fullmatch(r":?-+:?", kolom) for kolom in sel):
+            continue
+        if not baris_tabel.endswith("|") or len(sel) != 5 or not sel[0] or sel[2].lower() not in ("ide", "bug", "tugas"):
+            rusak = True
+            continue
+        judul, modul, _, _, catatan = sel
+        hasil.append({"code": None, "title": teks(judul), "status": "backlog", "wait": None,
+                      "modul": teks(modul), "note": teks(catatan)})
+    if not tabel or rusak:
+        sumber_hilang.append(path.name)
+    return hasil
 
 
 def kode_tugas(nilai, dikenal):
@@ -421,15 +453,17 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
             tunggu = "CI cabang" if a["status"] == "waitingCI" else giliran or "Agent"
         elif a and a.get("notice") == "review":
             status, tunggu = "pm", "Orchestrator · Tinjau dan gabungkan"
-        elif key in nomor_antre:
-            status, tunggu = "queued", None
         elif item.get("urgent") is True:
             status, tunggu = "urgent", giliran or "Orchestrator"
+        elif key in nomor_antre:
+            status, tunggu = "todo", None
         elif perhatian_ci := status_utama.get(key):
             status, perhatian = "owner", perhatian_ci
             tunggu = "Owner · Uji Staging" if perhatian == "staging" else "CI · main hijau"
         elif giliran == "Owner":
             status, tunggu, perhatian = "owner", "Owner · Uji Staging", "staging"
+        elif item.get("jenis") == "bug" and not a and not item.get("antre_sejak"):
+            status, tunggu = "backlog", None
         else:
             status = "todo"
             tunggu = "Orchestrator · Jawab pertanyaan" if a and a["status"] == "asking" else giliran or "Orchestrator"
@@ -442,7 +476,7 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
                       "queuedSince": nomor_antre[key][1] if key in nomor_antre else None,
                       "doneAt": tanggal if isinstance(tanggal, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", tanggal) else ""})
 
-    tugas = urut_tugas(tugas)
+    tugas = urut_tugas(tugas + baca_backlog(repo / "docs/backlog.md", sumber_hilang))
     judul_tugas = {k: teks(card.get("judul"), card["kode"]).removeprefix("⏸").strip()
                    for k, (_, card) in cards.items()}
     for a in agents:
@@ -452,7 +486,8 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
 
 
 def urut_tugas(tugas):
-    belum = sorted((t for t in tugas if t["status"] != "done"), key=lambda t: (URUTAN.index(t["status"]), t.get("queueRank") or 0))
+    belum = sorted((t for t in tugas if t["status"] != "done"),
+                   key=lambda t: (URUTAN.index(t["status"]), t.get("queueRank") or math.inf))
     done = sorted((t for t in tugas if t["status"] == "done"), key=lambda t: t.get("doneAt", ""), reverse=True)
     return belum + done[:5]
 
@@ -823,17 +858,17 @@ class Sumber:
                     "tasks": tugas, "queue": antrean(tugas), "agents": agents, "jobs": jobs, "stats": stats,
                     "attention": perhatikan(tugas, agents), "model": self.model,
                     "documents": {t["code"].lower(): self.documents[t["code"].lower()]
-                                  for t in tugas if t["code"].lower() in self.documents}}
+                                  for t in tugas if t["code"] and t["code"].lower() in self.documents}}
 
 
 
 def snapshot_contoh():
     data = json.loads((ASET / "contoh.json").read_text(encoding="utf-8"))
     kini = waktu(data["asOf"])
-    tasks = urut_tugas(data["tasks"])
+    tasks = urut_tugas([t | {"status": "todo"} if t["status"] == "queued" else t for t in data["tasks"]])
     agents = data["agents"]
     mentah = [j | {"start": waktu(j["start"]), "end": waktu(j["end"])} for j in data["jobs"]]
-    jobs, stats = lajur(mentah, kini, {t["code"].lower(): t["title"] for t in tasks}, agents)
+    jobs, stats = lajur(mentah, kini, {t["code"].lower(): t["title"] for t in tasks if t["code"]}, agents)
     return {"asOf": data["asOf"], "updatedAt": None, "checkpoint": data["checkpoint"],
             "example": True, "error": "", "slotCount": SLOT,
             "tasks": tasks, "queue": antrean(tasks), "agents": agents, "jobs": jobs, "stats": stats, "attention": perhatikan(tasks, agents),
