@@ -19,7 +19,7 @@ begin
   perform hrd.periksa(array['owner','hrd','manager']::public.peran[]);
   return jsonb_build_object(
     'hari_ini',hari,
-    'boleh_ubah',public.peran_saya() in ('owner','hrd'),
+    'boleh_ubah',public.peran_saya() in ('owner','hrd','manager'),
     'outlet',coalesce((
       select jsonb_agg(jsonb_build_object(
         'id',o.id,
@@ -50,7 +50,7 @@ declare baru hrd.jam_kerja_outlet;
 declare sebelum jsonb;
 declare waktu timestamptz;
 begin
-  perform hrd.periksa(array['owner','hrd']::public.peran[]);
+  perform hrd.periksa(array['owner','hrd','manager']::public.peran[]);
   if not exists (select from hrd.outlet o where o.id=outlet and o.aktif and o.id<>'HO') then
     raise exception 'Pilih Outlet aktif.';
   end if;
@@ -89,7 +89,8 @@ begin
     is not distinct from (masuk::time,pulang::time,toleransi,batas,mode,nominal) then
     return; -- Muat ulang setelah respons terputus tidak membuat duplikat audit.
   end if;
-  if not coalesce(data ? 'revisi',false) or data->>'revisi' is distinct from (to_jsonb(lama.diubah_pada)#>>'{}') then
+  -- Kunci revisi yang absen dibaca sebagai null ketika belum ada versi untuk tanggal ini.
+  if data->>'revisi' is distinct from (to_jsonb(lama.diubah_pada)#>>'{}') then
     raise exception 'Jam kerja pada tanggal ini sudah diubah. Muat ulang sebelum menyimpan.';
   end if;
   select to_jsonb(j)-array['diubah_oleh','diubah_pada'] into sebelum

@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(22);
+select plan(26);
 
 create or replace function public.peran_saya() returns public.peran
 language sql stable security definer set search_path='' as $$
@@ -22,6 +22,9 @@ $$;
 select ok(not has_table_privilege('authenticated','hrd.jam_kerja_outlet_audit','select')
   and (select relrowsecurity from pg_class where oid='hrd.jam_kerja_outlet_audit'::regclass),
   'Audit jam privat dengan RLS');
+select ok(not has_table_privilege('authenticated','hrd.jam_kerja_outlet','insert,update')
+  and (select relrowsecurity from pg_class where oid='hrd.jam_kerja_outlet'::regclass),
+  'Tabel jam tetap privat dengan RLS dan tanpa izin tulis langsung');
 select ok(not has_function_privilege('anon','public.hrd_baca_jam_kerja_jadwal()','execute')
   and not has_function_privilege('anon','public.hrd_simpan_jam_kerja_jadwal(jsonb)','execute'),
   'Anon tidak dapat membaca atau mengubah');
@@ -67,9 +70,20 @@ select lives_ok($$
       'berlaku_mulai',hrd_baca_jam_kerja_jadwal()->>'hari_ini')))
   $$,'Owner mengatur Outlet baru mulai hari ini dengan nominal nol');
 set local p50.peran='manager';
-select ok((hrd_baca_jam_kerja_jadwal()->>'boleh_ubah')::boolean is false,'Manager dapat membaca');
-select throws_ok($$select hrd_simpan_jam_kerja_jadwal(pg_temp.p50_jam())$$,
-  '42501','AKSES_DITOLAK','Manager tidak dapat mengubah');
+select is(hrd_baca_jam_kerja_jadwal()->>'boleh_ubah','true','Manager mendapat akses ubah Jam Kerja');
+select lives_ok($$
+  select hrd_simpan_jam_kerja_jadwal(pg_temp.p50_jam('{"outlet_id":"01","nominal_lembur":7100}')-'revisi')
+  $$,'Manager bisa menyimpan versi baru tanpa kunci revisi');
+select is(hrd_jam_kerja_efektif('01',(pg_temp.p50_jam()->>'berlaku_mulai')::date)->>'nominal_lembur',
+  '7100','Jam kerja yang disimpan Manager terbaca');
+select throws_ok($$
+  select hrd_simpan_jam_kerja_jadwal(pg_temp.p50_jam('{"outlet_id":"01","nominal_lembur":7200}')-'revisi')
+  $$,'P0001','Jam kerja pada tanggal ini sudah diubah. Muat ulang sebelum menyimpan.','Versi yang sudah ada tidak bisa ditimpa tanpa revisi');
+select lives_ok($$
+  select hrd_simpan_jam_kerja_jadwal(pg_temp.p50_jam(
+    jsonb_build_object('outlet_id','01','nominal_lembur',7200,'revisi',o#>'{mendatang,0,diubah_pada}')))
+  from jsonb_array_elements(hrd_baca_jam_kerja_jadwal()->'outlet') o where o->>'id'='01'
+  $$,'Manager bisa mengubah versi dengan kunci revisi terbaru');
 set local p50.peran='crew';
 select throws_ok($$select hrd_baca_jam_kerja_jadwal()$$,'42501','AKSES_DITOLAK','Crew tidak dapat membuka semua Outlet');
 

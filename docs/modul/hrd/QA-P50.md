@@ -5,11 +5,11 @@
 | Kriteria | Hasil dan bukti |
 |---|---|
 | Ambang, bulan kosong, dan pergantian tahun | Lulus. Tes domain menguji semua ambang termasuk Rp5,9 juta, acuan Desember untuk Januari, tanggal yang dikeluarkan, faktor sebelum tangga, dan CK. |
-| Pengaturan disimpan sebagai satu kelompok dengan audit dan akses peran | Lulus. Dua berkas pgTAP memberi 37 cek, termasuk dua jadwal Google yang aktif di database `postgres`. SQL memeriksa versi tanggal lampau, penolakan revisi usang, validasi batas, perlindungan tabel, dan akses RPC. Playwright juga membuka data nyata jalur lokal sebagai Manager baca saja. |
+| Pengaturan disimpan sebagai satu kelompok dengan audit dan akses peran | Lulus. Dua berkas pgTAP memberi 41 cek, termasuk dua jadwal Google yang aktif di database `postgres`. SQL memeriksa versi tanggal lampau, penolakan revisi usang, validasi batas, perlindungan tabel, dan akses RPC. Playwright juga membuka data nyata jalur lokal sebagai Manager baca saja pada tab selain Jam Kerja. |
 | Berkas Majoo dengan transaksi berulang, selisih, dan impor ulang | Lulus. Tes domain dan alur Excel fiktif menguji nomor transaksi berulang, selisih ringkasan dan format rusak. SQL menguji impor yang sama dua kali serta pembatalan satu kelompok saat satu berkas gagal. Abaikan tetap berlaku pada semua Outlet untuk tanggal yang sama. |
 | Tidak ada data acuan | Lulus. Hari tanpa sampel tampil sebagai garis panjang. Outlet tanpa sampel mendapat status Belum ada data omzet dan CK di luar daftar. |
 | Sinkron dan perubahan HRD | Lulus lokal. Umpan Google merespons HTTP 200 dan 26 tanggal tersimpan pada rentang uji. Pemicu dan penerima dijalankan manual dan dua jadwal tercatat. Tes SQL mengecek tambahan HRD mendapat kuota lebih dulu, tanggal yang dihapus tetap hilang saat sinkron ulang, dan sumber gagal menjaga hasil terakhir. |
-| Jam Kerja dan perubahan satuan CK | SQL lulus 22 cek. Nilai awal CK Rp6.500/jam dan batas pulang cepat 0 berasal dari P46. HRD dapat menyimpan hari mendatang, Owner dapat mengatur Outlet baru hari ini, Manager membaca, dan Crew ditolak dari layar pengaturan. Pembaca Absensi mempertahankan aturan lama sebelum tanggal berlaku, lalu membaca versi yang baru. Audit merekam perubahan tanggal yang sama dan pengulangan simpan tanpa duplikat. |
+| Jam Kerja dan perubahan satuan CK | SQL lulus 26 cek. Nilai awal CK Rp6.500/jam dan batas pulang cepat 0 berasal dari P46. HRD dapat menyimpan hari mendatang, Owner dapat mengatur Outlet baru hari ini, Manager dapat membuat dan merevisi versi, dan Crew ditolak dari layar pengaturan. Pembaca Absensi mempertahankan aturan lama sebelum tanggal berlaku, lalu membaca versi yang baru. Audit merekam perubahan tanggal yang sama dan pengulangan simpan tanpa duplikat. |
 
 ## Hasil perintah dan tangkapan
 
@@ -23,6 +23,14 @@
 - Tiga berkas pgTAP P50 dan regresi Absensi P46 lulus 97 cek. Tes Faktur bersamaan dan Wallet tiruan lulus pada klon database yang memutar ulang migrasi P50 dengan nomor baru.
 - Chromium 360 lulus 6 tes cepat. Chromium 360, Chromium 1280, dan WebKit 360 lulus 18 skenario P50. Tes memeriksa formulir CK, perubahan satuan dan tanggal, penolakan tanggal mundur, pembatalan perubahan, dan pembacaan data lokal oleh Manager.
 - Tangkapan baru **jam-kerja**, **jam-kerja-outlet**, dan **jam-kerja-ck** disimpan dalam tema terang pada 360 dan 1280 px.
+
+## Keputusan akses Owner 12 Des
+
+Uji khusus perubahan ini lulus di jalur 2. Ada 67 cek SQL, 6 tes unit, dan 18 skenario Playwright di Chromium 360, Chromium 1280, serta WebKit 360.
+
+- Owner, HRD, dan Manager boleh mengubah Jam Kerja. Tes Playwright dengan sesi Manager membuka editor CK, mengubah nominal, dan melihat tombol Simpan aktif. Tes SQL membuktikan penyimpanan dan revisi oleh Manager serta RLS pada tabel jam dan audit.
+- Manager tetap baca saja pada tab lain. Tes SQL menolak simpan denda, tangga dan saklar, impor Majoo, perubahan Abaikan, dan perubahan tanggal merah. Playwright memeriksa kontrol ubah, saklar, impor, dan tambah tanggal.
+- Versi baru dapat disimpan tanpa kunci revisi. Perubahan pada versi yang sudah ada tetap memerlukan revisi yang cocok.
 
 ## Cara uji sebagai HRD
 

@@ -212,11 +212,16 @@ test.describe("HRD · Pengaturan jadwal", () => {
 test.describe("Manager · Pengaturan jadwal", () => {
   test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("manager")) });
 
-  test("membaca aturan dari database lokal tanpa aksi edit", async ({ page, context }, info) => {
+  test("tetap baca saja pada tab selain Jam Kerja", async ({ page, context }, info) => {
     await page.goto(alamat);
     await bukaTab(page, "Denda telat");
     await expect(tabel(page).getByText("Rp5.000", { exact: true })).toBeVisible();
     await expect(tabel(page).getByRole("button", { name: /^Ubah/ })).toHaveCount(0);
+    await bukaTab(page, "Kebutuhan orang");
+    await expect(tabel(page).getByRole("button", { name: /^Ubah/ })).toHaveCount(0);
+    await expect(page.getByRole("switch", { name: "Hari tanpa Kasir" })).toBeDisabled();
+    await bukaTab(page, "Omzet Majoo");
+    await expect(page.getByRole("button", { name: "Pilih berkas Majoo" })).toHaveCount(0);
     await bukaTab(page, "Tanggal merah");
     await expect(page.getByRole("button", { name: "Tambah tanggal" })).toHaveCount(0);
 

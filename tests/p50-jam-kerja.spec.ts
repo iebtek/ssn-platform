@@ -99,11 +99,20 @@ test.describe("HRD · Jam kerja", () => {
 test.describe("Manager · Jam kerja", () => {
   test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("manager")) });
 
-  test("membaca jam awal CK dari P46 melalui database lokal", async ({ page }) => {
+  test("dapat membuka editor Jam Kerja dan mengubah isian CK", async ({ page }) => {
     await page.goto(alamat);
     const ck = tabel(page).getByRole("row").filter({ hasText: "00 · Central Kitchen" });
     await expect(ck.getByText("Rp6.500/jam", { exact: true })).toBeVisible();
     await expect(ck.getByText("0 mnt", { exact: true })).toBeVisible();
-    await expect(tabel(page).getByRole("columnheader", { name: "Aksi", exact: true })).toHaveCount(0);
+    await ck.getByRole("button", { name: "Ubah 00 · Central Kitchen", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: /Ubah jam kerja/ });
+    const nominal = dialog.getByLabel("Nominal lembur per jam", { exact: true });
+    await expect(nominal).toBeEditable();
+    await nominal.fill("7000");
+    await expect(nominal).toHaveValue("Rp7.000");
+    await dialog.getByLabel("Alasan perubahan", { exact: true }).fill("Uji izin Manager");
+    await expect(dialog.getByRole("button", { name: "Simpan", exact: true })).toBeEnabled();
+    await dialog.getByRole("button", { name: "Batal", exact: true }).click();
+    await page.getByRole("alertdialog", { name: "Buang perubahan?" }).getByRole("button", { name: "Buang", exact: true }).click();
   });
 });

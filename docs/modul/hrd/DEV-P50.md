@@ -15,8 +15,8 @@
 
 - PM menetapkan tanggal berlaku mengikuti keputusan review M4 no. 2. Dialog memakai tanggal hari ini WIB sebagai bawaan untuk perubahan dari baris aktif atau aturan pertama. Saat membuka versi terjadwal, dialog memakai tanggal versi itu. Server menolak tanggal mundur. Alasan perubahan wajib.
 - `hrd_baca_jam_kerja_jadwal()` menampilkan versi aktif dan versi mendatang per Outlet. `hrd_simpan_jam_kerja_jadwal(data)` memperbarui tabel `hrd.jam_kerja_outlet` milik P46. Absensi tetap membaca `hrd.jam_kerja_efektif` atau RPC publik P46 sesuai tanggal absen. Ubah dari Rp6.500/jam untuk CK tetap memakai satuan per jam. P47 dan P53 menerapkan satuan lembur pada perhitungan.
-- Saat menyimpan tanggal yang sama, server memeriksa versi baris sebelum memperbarui. Audit privat mencatat pelaku, waktu server, alasan, dan aturan sebelum serta sesudah perubahan. Mengirim ulang nilai yang sama cukup mendapat respons sukses.
-- Asumsi untuk konfirmasi Owner sesuai arahan PM dan pola keputusan 124. Owner dan HRD boleh mengubah Jam Kerja. Manager hanya membaca.
+- Versi baru untuk pasangan Outlet dan tanggal efektif menerima kunci `revisi` yang kosong atau tidak dikirim. Untuk mengubah versi yang sudah ada, server mencocokkan revisinya sebelum memperbarui. Audit privat mencatat pelaku, waktu server, alasan, dan aturan sebelum serta sesudah perubahan. Mengirim ulang nilai yang sama cukup mendapat respons sukses.
+- Keputusan Owner 12 Des. Owner, HRD, dan Manager boleh mengubah Jam Kerja. Manager hanya membaca denda, tangga dan saklar, omzet Majoo, Abaikan, serta tanggal merah. Izin editor Jam Kerja mengikuti tanda dari pembaca khusus tab itu.
 
 ## Kontrak pembaca
 
@@ -32,4 +32,4 @@
 
 ## Sisa untuk PM
 
-- Konfirmasi asumsi izin Jam Kerja ke Owner. Uji mundur K20 dan rekonsiliasi berkas Majoo yang disamarkan masih diperlukan sebelum peralihan.
+- Uji mundur K20 dan rekonsiliasi berkas Majoo yang disamarkan masih diperlukan sebelum peralihan.

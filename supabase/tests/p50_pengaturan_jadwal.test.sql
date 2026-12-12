@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(21);
+select plan(25);
 
 -- Suntik peran sesudah batas autentikasi. E2E memakai sesi aplikasi biasa.
 -- Penggantian fungsi dan seluruh data uji dibatalkan di akhir transaksi ini.
@@ -57,7 +57,15 @@ select throws_ok($$
 select is(jsonb_array_length(hrd_baca_bulan_jadwal('2026-02-01')->'omzet'),1,'Tidak ada data parsial');
 
 set local p50.peran='manager';
-select is(hrd_baca_pengaturan_jadwal()->>'boleh_ubah','false','Manager hanya membaca');
+select is(hrd_baca_pengaturan_jadwal()->>'boleh_ubah','false','Manager hanya membaca pengaturan selain Jam Kerja');
+select throws_ok($$select hrd_simpan_pengaturan_jadwal(pg_temp.p50_simpan('denda','{"lebih_dari":7}'))$$,
+  '42501','AKSES_DITOLAK','Manager tidak dapat mengubah denda');
+select throws_ok($$select hrd_simpan_pengaturan_jadwal(pg_temp.p50_simpan('kebutuhan','{"pengali_merah":1.5,"cek_kasir":false}'))$$,
+  '42501','AKSES_DITOLAK','Manager tidak dapat mengubah kebutuhan orang dan saklar');
+select throws_ok($$select hrd_abaikan_omzet_jadwal('2026-01-05',false)$$,
+  '42501','AKSES_DITOLAK','Manager tidak dapat mengubah Abaikan');
+select throws_ok($$select hrd_ubah_tanggal_merah_jadwal('2026-01-04','Uji')$$,
+  '42501','AKSES_DITOLAK','Manager tidak dapat mengubah tanggal merah');
 select throws_ok($$select hrd_impor_omzet_jadwal(pg_temp.p50_impor())$$,'42501','AKSES_DITOLAK','Manager tidak dapat mengimpor');
 set local p50.peran='crew';
 select throws_ok($$select hrd_baca_bulan_jadwal('2026-02-01')$$,'42501','AKSES_DITOLAK','Crew tidak dapat membaca omzet');
