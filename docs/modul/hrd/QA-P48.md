@@ -34,7 +34,7 @@
 ## Belum diuji
 
 - iPhone asli, kamera/GPS/offline HP asli, login Google sungguhan, data arsip Sheet, dan pengiriman Wallet nyata. Playwright memakai akun lokal dan foto contoh buatan.
-- Regresi P51 lulus. Alur pemeriksaan foto Freelance P48 sampai persetujuan shift P51 belum diuji sebagai satu alur. Pemeriksa otomatis menolak penambahan data uji registri yang membutuhkan isian kontak dan pembayaran, sesuai larangan AGENTS.md.
+- Alur Freelance sampai persetujuan shift sudah diuji di SQL. Alur tersebut di layar dan HP asli belum diuji.
 - Pembekuan hasil, retensi foto, dan pengecualian Banding setelah tenggat pada periode resmi terbuka menunggu P54. CI dan pratinjau Staging mengikuti push serta urutan migrasi PM.
 
 ## Perbaikan CI 48996431672
@@ -42,3 +42,9 @@
 - Artefak Chromium dan WebKit menunjukkan Rekap masih memuat saat baris yang dicari melewati batas lima detik. Sekarang filter Outlet diteruskan ke database sebelum kalender disusun. Hari tanpa kejadian atau pengajuan tetap membaca jadwal efektif dan lebih ringan dihitung. Uji lokal dengan 903 Crew fiktif mencatat Semua Outlet turun dari berhenti pada batas 40 detik menjadi 2,4 detik. Filter satu Outlet yang memuat tiga Crew selesai sekitar 9 ms.
 - Regresi lokal P47/P48 lulus 79 pemeriksaan SQL, termasuk Crew yang absen lintas Outlet dan Alpa tanpa kejadian. Playwright P48 lulus 8 skenario pada tiga proyek dan melewati 1 cek ukuran khusus Chromium di WebKit. Typecheck, lint, tes unit, dan build Webpack lulus.
 - Tiga kasus Potret P46 yang gagal pada WebKit CI lulus saat diulang di WebKit lokal. Hasil WebKit runner GitHub dan CI commit perbaikan masih menunggu pemantau.
+
+## Revisi peninjau kedua
+
+- 157 pemeriksaan pgTAP P47, P48, dan P51 lulus. Tes Freelance membuktikan kedua foto menerima status OK beserta pemeriksa dan waktu. P51 kemudian menyetujui shift, dan upaya mengubah foto ditolak. Tes ini menemukan benturan nama variabel waktu yang sudah diperbaiki di migrasi P48.
+- SQL juga membuktikan hitungan Belum absen sesuai dengan Rekap untuk jadwal lintas Outlet dan izin sakit. Foto pada tanggal ke-90 masuk kartu Dashboard. Foto sehari sebelumnya tetap tersedia lewat Periksa foto. Pembaca P54 menerima tanggal pertengahan bulan dan tetap mengambil temuan sejak tanggal 1 sampai akhir bulan.
+- Tiga profil Playwright P48 menghasilkan 8 lulus dan 1 dilewati karena pengukuran Supplier khusus Chromium. Tautan Belum absen membuka daftar Crew terjadwal yang belum masuk. Dua tangkapan Dashboard diperbarui. Typecheck, lint berkas terkait, serta build Webpack lulus.
