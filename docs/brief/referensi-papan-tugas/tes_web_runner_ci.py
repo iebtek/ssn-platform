@@ -89,7 +89,9 @@ class DataTest(unittest.TestCase):
     def test_lajur_pertama_dan_statistik_contoh(self):
         data = panel.snapshot_contoh()
         self.assertEqual(20, data["slotCount"])
-        self.assertEqual(("C#4", "idle"), (data["agents"][-1]["code"], data["agents"][-1]["status"]))
+        self.assertEqual(6, len(data["agents"]))
+        self.assertEqual([("C#4", "idle"), ("C#5", "idle"), ("C#6", "idle")],
+                         [(a["code"], a["status"]) for a in data["agents"][3:]])
         self.assertEqual(29, len(data["jobs"]))
         self.assertEqual({"peak": 8, "occupied": 1, "minutes": 1091, "failed": 3}, data["stats"])
         self.assertEqual(["01", "02", "01"], [j["slot"] for j in data["jobs"][:3]])
@@ -166,31 +168,32 @@ class DataTest(unittest.TestCase):
         self.assertFalse(hilang)
         self.assertEqual(["active", "urgent", "owner", "todo", "held", "blocked"], [t["status"] for t in tasks[:6]])
         self.assertEqual(["P17", "P16", "P15", "P14", "P13"], [t["code"] for t in tasks[6:]])
-        self.assertEqual(["waitingCI", "asking", "idle", "idle"], [a["status"] for a in agents])
-        self.assertEqual([False, True, False, False], [a["stale"] for a in agents])
+        self.assertEqual(["waitingCI", "asking", "idle", "idle", "idle", "idle"], [a["status"] for a in agents])
+        self.assertEqual([False, True, False, False, False, False], [a["stale"] for a in agents])
         self.assertEqual(99, agents[0]["ci"]["run"])
         self.assertEqual({"tasks": ["P3"], "main": [], "staging": ["P3"], "review": [], "questions": 1},
                          panel.perhatikan(tasks, agents))
 
-    def test_agent_keempat_tetap_ada_tanpa_entri_dan_memakai_laporan_sendiri(self):
+    def test_enam_slot_tetap_ada_dan_agent_baru_memakai_laporan_sendiri(self):
         self.tulis("papan.json", {})
         agen_1 = dict(agent="C#1", judul="Siaga")
         self.tulis("agents.json", [agen_1])
         _, agents, hilang, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
-        self.assertEqual(["C#1", "C#2", "C#3", "C#4"], [a["code"] for a in agents])
+        self.assertEqual([f"C#{n}" for n in range(1, 7)], [a["code"] for a in agents])
         self.assertFalse(hilang)
         self.assertEqual("idle", agents[-1]["status"])
         self.assertIsNone(agents[-1]["task"])
 
         mulai = (KINI - timedelta(minutes=5)).timestamp()
-        agen_4 = dict(agent="C#4", judul="Tugas uji", brief="P71", cabang="codex/p71", mulai=mulai)
-        self.tulis("agents.json", [agen_1, agen_4])
-        self.tulis("C4.json", dict(persen=42, langkah="2/5"))
-        laporan = self.root / "laporan-C4.txt"
+        agen_7 = dict(agent="C#7", judul="Tugas uji", brief="P71", cabang="codex/p71", mulai=mulai)
+        self.tulis("agents.json", [agen_1, agen_7])
+        self.tulis("C7.json", dict(persen=42, langkah="2/5"))
+        laporan = self.root / "laporan-C7.txt"
         laporan.write_text("Hasil: bertanya\n", encoding="utf-8")
-        for path in (laporan, self.root / "C4.json"):
+        for path in (laporan, self.root / "C7.json"):
             os.utime(path, (KINI.timestamp(), KINI.timestamp()))
         _, agents, _, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
+        self.assertEqual("C#7", agents[-1]["code"])
         self.assertEqual("asking", agents[-1]["status"])
         self.assertEqual("P71", agents[-1]["task"])
         self.assertEqual(42, agents[-1]["progress"]["percent"])

@@ -183,9 +183,9 @@ function agentCard(agent) {
     }
     if (tags.childElementCount) top.append(tags);
   }
+  const progress = element('div', 'agent-progress');
   if (agent.progress) {
     const p = agent.progress;
-    const progress = element('div', 'agent-progress');
     if (p.percent !== null) {
       const bar = element('progress');
       bar.max = 100;
@@ -194,18 +194,18 @@ function agentCard(agent) {
       const meterLabel = element('div', 'meter-label');
       meterLabel.append(element('strong', '', `${p.percent}%`), p.step ? `Langkah ${p.step}` : '');
       progress.append(bar, meterLabel);
-      top.append(progress);
     }
   } else if (agent.status === 'working') {
-    top.append(element('p', 'small', 'Menunggu progres baru'));
+    progress.append(element('p', 'small', 'Menunggu progres baru'));
   }
   if (agent.estimate) {
     const label = agent.estimate.kind === 'ci' ? 'Tes CI' : 'Pekerjaan agent';
     const reference = snapshot.example ? Date.parse(snapshot.asOf) : Date.now();
     const minutes = (Date.parse(agent.estimate.at) - reference) / 60000;
-    if (minutes > 0) top.append(element('p', 'agent-eta',
+    if (minutes > 0) progress.append(element('p', 'agent-eta',
       `Perkiraan · ${label} sekitar ${jam(new Date(agent.estimate.at))} WIB · ±${fmt(Math.ceil(minutes))} menit lagi`));
   }
+  card.append(progress);
   if (agent.task) {
     card.append(stageLine(agent.stages), detail);
     if (agentNotices[agent.notice]) {

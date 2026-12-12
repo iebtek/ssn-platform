@@ -86,8 +86,8 @@ class CekPMTest(unittest.TestCase):
                 self.assertIn("○ Stopped", ulang[2])
                 self.assertTrue(ulang[0].endswith("6.2sol·M"))
                 self.assertTrue(ulang[1].endswith("6.2sol·H"))
-                self.assertTrue(ulang[3].startswith("C#4 Siaga"))
-                self.assertIn("main in_progress #22/1", ulang[4])
+                self.assertFalse(any(baris.startswith("C#4 ") for baris in ulang))
+                self.assertIn("main in_progress #22/1", ulang[3])
                 self.assertIn("CI terakhir · codex/uji2 success", "\n".join(ulang))
                 for state, cadangan, label in (
                     ("backup", "astra", "GPT-6.2-Astra"),
@@ -98,7 +98,7 @@ class CekPMTest(unittest.TestCase):
                     model.return_value = dict(state=state, quota=None, confirmedAt="2026-12-12T08:02:00+00:00",
                                               fallbackModel=cadangan)
                     perubahan = ringkas.cek_pm()
-                    self.assertIn(label, perubahan[4])
+                    self.assertIn(label, next(b for b in perubahan if b.startswith("CI berjalan ")))
                     self.assertEqual(perubahan[-1], "BERUBAH")
                     self.assertEqual(ringkas.cek_pm()[-1], "TETAP")
                 origin.return_value = {"codex/uji2": "b" * 12}

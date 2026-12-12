@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { Suspense, useCallback, useEffect, useState, type ComponentProps } from "react";
+import { useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
 import { labelPeran } from "@ssn/domain/peran";
 import { Button } from "@ssn/ui/components/button";
@@ -36,6 +37,18 @@ function Nama({ nama, jenis }: { nama: string; jenis?: string }) {
     <TeksSel bukaSaatDiketuk className="font-medium max-sm:max-w-20">{nama}</TeksSel>
     {jenis && <span className="block text-xs text-muted-foreground">{jenis}</span>}
   </div>;
+}
+
+function RingkasanDariTautan(props: ComponentProps<typeof RingkasanKaryawan>) {
+  const dariDashboard = useSearchParams().get("tab") === "pengganti";
+  const [terapkan, setTerapkan] = useState(false);
+  useEffect(() => {
+    if (!dariDashboard) return;
+    try { localStorage.setItem("ssn:hrd:tab-ringkasan-karyawan", "pengganti"); } catch {}
+    const timer = window.setTimeout(() => setTerapkan(true), 0);
+    return () => window.clearTimeout(timer);
+  }, [dariDashboard]);
+  return !dariDashboard || terapkan ? <RingkasanKaryawan {...props} /> : null;
 }
 
 export default function DataKaryawan() {
@@ -126,8 +139,10 @@ export default function DataKaryawan() {
         {hasil.galat && <GalatMuat galat="Data karyawan belum bisa dimuat." coba={hasil.segarkan} />}
         {akun.galat && <GalatMuat galat="Waktu masuk terakhir belum bisa dimuat." coba={akun.segarkan} />}
         {ringkasan.galat && <GalatMuat galat={ringkasan.galat} coba={ringkasan.segarkan} />}
-        {(ringkasan.data || !ringkasan.galat) && <RingkasanKaryawan {...ringkasan.data} jabatan={new Map(daftar?.karyawan.map((k) => [k.id, k.jabatan]))} segarkan={ringkasan.segarkan}
-          buka={(id) => setPilih({ jenis: "karyawan", id })} />}
+        {(ringkasan.data || !ringkasan.galat) && <Suspense>
+          <RingkasanDariTautan {...ringkasan.data} jabatan={new Map(daftar?.karyawan.map((k) => [k.id, k.jabatan]))}
+            segarkan={ringkasan.segarkan} buka={(id) => setPilih({ jenis: "karyawan", id })} />
+        </Suspense>}
         <TabelCK judul="Data Karyawan" kolom={kolom} rows={tersaring} aksi
           memuat={!daftar && !hasil.galat} menyegarkan={hasil.menyegarkan || menyiapkanAksi} page={page} setPage={setPage}
           cari={<Input aria-label="Cari nama atau ID" placeholder="Cari nama atau ID" value={cari}
