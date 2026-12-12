@@ -110,7 +110,7 @@ export function TabelPola({ anggota, cari, jumlah, diLuarDraf, catatan, butuh, u
         <TableRow>
           <TableHead scope="row" className="sticky left-0 z-[1] bg-muted font-medium">Terjadwal</TableHead>
           <TableCell />
-          {HARI_JADWAL.map((hari, h) => <TableCell key={hari} className="text-center tabular-nums">{diLuarDraf[h] ?? formatNumber(jumlah[h])}</TableCell>)}
+          {HARI_JADWAL.map((hari, h) => <TableCell key={hari} className="text-center tabular-nums">{diLuarDraf[h] ? "-" : formatNumber(jumlah[h])}</TableCell>)}
           <TableCell colSpan={keluarkan ? 2 : 1} />
         </TableRow>
         {butuh && <TableRow>
@@ -120,7 +120,7 @@ export function TabelPola({ anggota, cari, jumlah, diLuarDraf, catatan, butuh, u
             const nilai = butuh[h];
             return <TableCell key={hari} className={"text-center tabular-nums " + (nilai == null ? ""
               : nilai > jumlah[h] ? "bg-destructive/10 text-destructive" : nilai < jumlah[h] ? "bg-warning text-warning-foreground" : "")}>
-              {nilai == null ? "—" : formatNumber(nilai)}
+              {diLuarDraf[h] ? "-" : nilai == null ? "—" : formatNumber(nilai)}
             </TableCell>;
           })}
           <TableCell colSpan={keluarkan ? 2 : 1} />

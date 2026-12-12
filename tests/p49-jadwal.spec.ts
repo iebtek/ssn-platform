@@ -277,6 +277,13 @@ test.describe("P49 Jadwal Head Office", () => {
     await expect(jumat).toContainText("Versi berikutnya");
     await expect(jumat.getByRole("cell").nth(3)).toHaveText("—");
     await expect(jumat.getByRole("cell").nth(4)).toHaveText("—");
+    const matriks = page.getByRole("table", { name: "Pola kerja mingguan" });
+    for (const label of ["Terjadwal", "Butuh"]) {
+      const baris = matriks.getByRole("row", { name: new RegExp("^" + label) });
+      await expect(baris.getByRole("cell").nth(5)).toHaveText("-");
+      await expect(baris).not.toContainText("Versi berikutnya");
+    }
+    await expect(page.getByText("Tanda - menandai hari yang sudah masuk versi mulai 25 Des 2026.")).toHaveCount(1);
     await gambar(page, "jadwal-rentang-draf");
 
     await page.locator("#jadwal-berlaku").click();

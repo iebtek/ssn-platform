@@ -179,6 +179,9 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
               ? { ...orang, pola: orang.pola.slice(0, h) + (orang.pola[h] === "1" ? "0" : "1") + orang.pola.slice(h + 1) } : orang));
           } : undefined}
           keluarkan={edit ? (i) => aturAnggota((lama) => lama.filter((_, indeks) => indeks !== i)) : undefined} />
+        {data.versi_berikutnya && pekan.some((hari) => hari.diLuarDraf) && <p className="text-sm text-muted-foreground">
+          Tanda - menandai hari yang sudah masuk versi mulai {tanggalJadwal(data.versi_berikutnya)}.
+        </p>}
         {catatan.perOutlet.length > 0 && <PesanInduk menunggu>
           <div>
             <strong>Peringatan Outlet</strong>
