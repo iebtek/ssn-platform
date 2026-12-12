@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { db } from "@ssn/db";
 import { formatNumber } from "@ssn/domain";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@ssn/ui/components/dialog";
-import { Input } from "@ssn/ui/components/input";
+import { Input } from "../../gaya/b/_ui/input";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { KembaliInduk } from "../../central-kitchen/_bersama/induk";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
@@ -79,14 +79,14 @@ export function RiwayatJadwal({ outlet, nama, hariIni, kembali }: {
   const [versi, lihat] = useState<Riwayat>();
   const daftar = hasil.data ?? [];
   const aktif = versiJadwalPada(daftar, hariIni);
-  return <>
+  return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <KembaliInduk judul="Jadwal" href="/head-office/jadwal/" kembali={kembali} />
     <h1 className={judulHalaman}>Riwayat versi jadwal</h1>
     <p className="text-sm text-muted-foreground">{outlet} · {nama}</p>
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.segarkan} ulangGalatBiasa />}
     <TabelCK judul="Riwayat versi" kolom={["Berlaku mulai", "Status", "Disimpan oleh", "Pada", "Perubahan", "Alasan"]}
       aksi memuat={hasil.menyegarkan} toolbar={null} page={halaman} setPage={aturHalaman}
-      cari={<Input aria-label="Cari perubahan" placeholder="Cari perubahan" value={cari}
+      cari={<Input type="search" aria-label="Cari perubahan" placeholder="Cari perubahan" value={cari}
         onChange={(e) => { aturCari(e.target.value); aturHalaman(1); }} />}
       rows={daftar.filter((baris) => [baris.alasan, peran[baris.peran_penyimpan], ...baris.perubahan.map(rincian)]
         .some((teks) => teks?.toLowerCase().includes(cari.trim().toLowerCase())))
@@ -113,5 +113,5 @@ export function RiwayatJadwal({ outlet, nama, hariIni, kembali }: {
         <VersiJadwalBaca outlet={outlet} versi={versi} />
       </DialogContent>
     </Dialog>}
-  </>;
+  </section>;
 }

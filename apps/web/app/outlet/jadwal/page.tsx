@@ -5,7 +5,7 @@ import { Clock3 } from "lucide-react";
 import { db } from "@ssn/db";
 import { formatNumber } from "@ssn/domain";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
-import { formHalaman, judulHalaman, TabelCK } from "../../central-kitchen/_bersama/tabel";
+import { judulHalaman, TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { HARI_JADWAL } from "../../../../../packages/domain/src/hrd/kebutuhan-jadwal";
 import { jumlahHariMasuk } from "../../../../../packages/domain/src/hrd/jadwal";
@@ -30,7 +30,7 @@ export default function JadwalCrewPage() {
   const jadwal = useMuatDaftar(jadwalCrew);
   const [halaman, setHalaman] = useState(1);
   const data = jadwal.data;
-  return <section className={formHalaman + " min-h-0 min-w-0"}>
+  return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <h1 className={judulHalaman}>Jadwal</h1>
     {jadwal.galat && <GalatMuat galat={jadwal.galat} coba={jadwal.segarkan} ulangGalatBiasa />}
     {data && <p className="text-sm text-muted-foreground">{data.outlet_id} · {data.outlet}{data.berlaku_mulai

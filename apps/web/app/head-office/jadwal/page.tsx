@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useState } from "react";
-import { Clock3, History } from "lucide-react";
+import { Clock3, History, Settings2 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
-import { Input } from "@ssn/ui/components/input";
+import { Input } from "../../gaya/b/_ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { BilahFilter } from "../../central-kitchen/_bersama/bilah-filter";
@@ -100,18 +101,21 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
     }
   }
 
-  if (!outlet) return <>
+  if (!outlet) return <section className={formHalaman + " min-h-0 min-w-0"}>
     <h1 className={judulHalaman}>Jadwal</h1>
     <PesanInduk menunggu>Belum ada Outlet yang aktif.</PesanInduk>
-  </>;
+  </section>;
   const nama = data.outlet.find((baris) => baris.id === outlet)?.nama ?? outlet;
   if (riwayat) return <RiwayatJadwal outlet={outlet} nama={nama} hariIni={data.hari_ini} kembali={() => bukaRiwayat(false)} />;
-  return <>
+  return <section className={formHalaman + " min-h-0 min-w-0"}>
     <div className="flex flex-wrap items-start justify-between gap-2">
       <h1 className={judulHalaman}>Jadwal</h1>
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" onClick={() => bukaRiwayat(true)} disabled={sibuk}>
           <History aria-hidden />Riwayat versi
+        </Button>
+        <Button asChild variant="outline">
+          <Link href="/head-office/pengaturan-jadwal/"><Settings2 aria-hidden />Pengaturan jadwal</Link>
         </Button>
       </div>
     </div>
@@ -119,7 +123,7 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
       data.versi ? "Berlaku mulai " + tanggalJadwal(data.versi.berlaku_mulai) : "Belum ada jadwal terbit"
     }</p>
     {pesan && <PesanInduk gagal={pesan.gagal} menunggu={pesan.menunggu}>{pesan.teks}</PesanInduk>}
-    <BilahFilter label="Pencarian jadwal" cari={<Input placeholder="Cari nama" aria-label="Cari nama"
+    <BilahFilter label="Pencarian jadwal" cari={<Input type="search" placeholder="Cari nama" aria-label="Cari nama"
       value={cari} onChange={(e) => aturCari(e.target.value)} />} filter={null} kolom={null} />
     <Tabs value={outlet} activationMode="manual" className="min-w-0"
       onValueChange={(tujuan) => batal(berubah, () => void pindahOutlet(tujuan))}>
@@ -174,15 +178,15 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
       Simpan versi
     </TombolAksi>} />}
     {dialog}
-  </>;
+  </section>;
 }
 
 export default function JadwalPage() {
   const hasil = useMuatDaftar(bacaJadwal);
+  if (hasil.data) return <JadwalPengelola awal={hasil.data} />;
   return <section className={formHalaman + " min-h-0 min-w-0"}>
-    {!hasil.data && <h1 className={judulHalaman}>Jadwal</h1>}
+    <h1 className={judulHalaman}>Jadwal</h1>
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.segarkan} ulangGalatBiasa />}
     {hasil.menyegarkan && <GarisMemuat />}
-    {hasil.data && <JadwalPengelola awal={hasil.data} />}
   </section>;
 }

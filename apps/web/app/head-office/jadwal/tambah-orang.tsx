@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@ssn/ui/components/dialog";
-import { Input } from "@ssn/ui/components/input";
+import { Input } from "../../gaya/b/_ui/input";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
@@ -58,7 +58,7 @@ export function TambahOrangJadwal({ calon, outlet, outletDaftar, tambah, sibuk }
           </DialogHeader>
           <TabelCK judul="Karyawan aktif" kolom={["Nama", "Jabatan", "Outlet asal"]} aksi
             page={halaman} setPage={aturHalaman} toolbar={null}
-            cari={<Input aria-label="Cari karyawan" placeholder="Cari karyawan" value={cari}
+            cari={<Input type="search" aria-label="Cari karyawan" placeholder="Cari karyawan" value={cari}
               onChange={(e) => { aturCari(e.target.value); aturHalaman(1); }} />}
             rows={calon.filter((orang) => orang.nama.toLowerCase().includes(kata) || orang.id.toLowerCase().includes(kata))
               .map((orang) => ({ id: orang.id, sel: [orang.nama, orang.jabatan, namaOutlet(orang.outlet_asal)],
