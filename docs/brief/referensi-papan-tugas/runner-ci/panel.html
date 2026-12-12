@@ -19,26 +19,39 @@
     --yellow: #e0b84e;
     --red: #ff9292;
     --blue: #9cbdff;
+    --tag-blue: #dbeafe;
+    --tag-blue-bg: #27496d;
+    --tag-purple: #eadcff;
+    --tag-purple-bg: #4c3769;
     --primary: #ff6e78;
     --tooltip: #a22232;
     --pass: #57b46b;
     --fail: #d64556;
     --running: #6596ee;
     --progress: #a4b3d3;
-    --mono: Menlo, "SF Mono", ui-monospace, monospace;
+    --font: -apple-system, system-ui, sans-serif;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 -apple-system, system-ui, sans-serif; }
-  main { max-width: 1120px; margin: 0 auto; padding: 26px 20px 30px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--font); }
+  main { max-width: 1600px; margin: 0 auto; padding: 26px 20px 30px; }
   h1, h2, p, dl, dd { margin: 0; }
   h1, h2, strong, th[scope="row"] { color: var(--strong); }
   h1 { font-size: 24px; line-height: 1.25; }
   h2 { font-size: 15px; line-height: 1.4; }
-  button { font: inherit; color: inherit; }
+  button, input, select { font: inherit; color: inherit; }
   :focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
   .small, small { color: var(--dim); font-size: 12px; }
-  code, .mono { font-family: var(--mono); font-size: .94em; }
+  code { font-family: inherit; font-size: .94em; }
+  .tabular { font-variant-numeric: tabular-nums; }
+  .head-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .head-meta p { margin: 0; }
+  .checkpoint .cp-label { color: var(--dim); }
+  .checkpoint .cp-time { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+  .checkpoint .cp-ok { color: #6fcf97; font-weight: 600; }
+  .checkpoint.cp-lama .cp-state { color: var(--yellow); font-weight: 600; }
+  .checkpoint.cp-sangat-lama .cp-state { color: var(--red); font-weight: 600; }
+  @media (max-width: 640px) { .head-meta { align-items: flex-start; } }
   .page-head { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
   .overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
   .surface, .metric { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; }
@@ -49,14 +62,26 @@
   .metric .wait-high { color: var(--yellow); }
   .metric .slash { color: var(--dim); font-weight: 400; font-size: 18px; }
   .warning { display: flex; align-items: baseline; gap: 8px; margin: 12px 0; padding: 8px 12px; background: var(--inset); border: 1px solid var(--rule); border-radius: 8px; font-size: 12px; }
-  .warning-sign { color: var(--yellow); font: bold 13px var(--mono); }
+  .warning-sign { color: var(--yellow); font-size: 13px; font-weight: 700; }
   .attention { display: flex; align-items: baseline; gap: 4px 12px; margin-bottom: 12px; padding: 9px 12px; border-left: 3px solid var(--yellow); font-size: 13px; }
   .attention h2 { display: flex; align-items: center; gap: 5px; flex: none; font-size: 13px; }
   .attention h2 svg { color: var(--yellow); }
   .agents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
   .agent { min-width: 0; padding: 11px 13px; background: linear-gradient(to top, color-mix(in srgb, var(--primary) 7%, var(--panel)), var(--panel)); }
-  .agent-head, .agent-update { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; }
+  .agent-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; gap: 3px 8px; }
+  .agent-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; gap: 3px 8px; }
   .agent-head h2 { font-size: 13px; }
+  .agent-model { justify-self: end; color: var(--dim); text-align: right; font-size: 11px; }
+  .agent-status { grid-column: 1 / -1; }
+  .agent-task { margin-top: 5px; color: var(--strong); font-weight: 650; overflow-wrap: anywhere; }
+  .agent-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .agent-stages { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 7px; font-size: 11px; }
+  .agent-stage { color: var(--dim); white-space: nowrap; }
+  .stage-pass { color: #8fdda0; }
+  .stage-fail { color: var(--red); }
+  .agent-wait { margin-top: 2px; font-size: 11px; }
+  .agent-wait:not(.stage-pass, .stage-fail) { color: var(--yellow); }
+  .stage-running { color: var(--yellow); }
   .agent-task { margin-top: 5px; color: var(--strong); font-weight: 650; overflow-wrap: anywhere; }
   .agent-branch { display: block; font-size: 11px; color: var(--dim); }
   .agent-progress { margin-top: 8px; }
@@ -69,7 +94,7 @@
   .stale progress::-webkit-progress-value { background: repeating-linear-gradient(135deg, #a3a7af 0 3px, #525767 3px 5px); }
   .stale progress::-moz-progress-bar { background: repeating-linear-gradient(135deg, #a3a7af 0 3px, #525767 3px 5px); }
   .agent-now { margin-top: 7px; min-height: 2.9em; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
-  .agent-update { margin-top: 4px; min-height: 20px; justify-content: flex-start; }
+  .agent-update { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; min-height: 20px; }
   .stale-label { color: var(--yellow); font-size: 11px; font-weight: 600; }
   .agent-ci { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--rule); font-size: 11px; }
   .agent-ci .status { font-size: 11px; }
@@ -102,7 +127,6 @@
   tbody tr:hover > * { background: var(--muted); }
   th[scope="row"] { font-weight: 600; }
   .numeric { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  td.numeric { font-family: var(--mono); }
   .has-fails { color: var(--red); }
   .lane-table { min-width: 870px; }
   .lane-identity { width: 250px; }
@@ -110,7 +134,7 @@
   .lane-number { width: 64px; }
   .lane-wait { width: 82px; }
   .identity { display: grid; grid-template-columns: 19px minmax(0, 1fr); gap: 7px; align-items: baseline; }
-  .slot-id { color: var(--dim); font: 11px var(--mono); }
+  .slot-id { color: var(--dim); font-size: 11px; font-variant-numeric: tabular-nums; }
   .task-title, .job-meta { display: block; white-space: nowrap; }
   .identity > :last-child { min-width: 0; }
   .task-title { font-weight: 650; }
@@ -125,6 +149,22 @@
   .status-fail { color: #ffc2c2; background: #3d202b; }
   .status-neutral { color: #d6dae3; background: #2a2f3b; }
   .status-wait { color: #ffe0a0; background: #3a2e18; }
+  .meta-tag { display: inline-block; max-width: 100%; padding: 1px 6px; border-radius: 3px; font-size: 11px; font-weight: 600; line-height: 1.5; vertical-align: middle; }
+  .tag-module { color: var(--tag-blue); background: var(--tag-blue-bg); }
+  .tag-epic { color: var(--tag-purple); background: var(--tag-purple-bg); }
+  .tag-urgent { color: #ffc2c2; background: #3d202b; }
+  .agent-queue { margin-bottom: 12px; padding: 8px 12px; }
+  .agent-queue .section-head { margin-bottom: 4px; }
+  .queue-table { min-width: 690px; }
+  .queue-table tbody tr > * { height: 32px; }
+  .queue-table tbody tr:first-child > * { border-top: 0; }
+  .queue-code-col { width: 87px; }
+  .queue-modul-col { width: 126px; }
+  .queue-epic-col { width: 165px; }
+  .queue-urgent-col { width: 83px; }
+  .queue-date-col { width: 100px; }
+  .queue-code { white-space: nowrap; }
+  .queue-rank { color: var(--dim); font-variant-numeric: tabular-nums; }
   .task-filter { display: flex; }
   .task-filter summary { display: flex; align-items: center; gap: 6px; width: max-content; padding: 5px 8px; border: 1px dashed #596479; border-radius: 6px; cursor: pointer; font-size: 12px; }
   .task-filter summary::-webkit-details-marker { display: none; }
@@ -137,16 +177,20 @@
   .filter-footer { margin-top: 3px; padding: 3px 6px; border: 0; background: transparent; color: var(--text); cursor: pointer; font-size: 12px; }
   .filter-footer:hover { text-decoration: underline; }
   .filter-count { padding-inline: 5px; border-radius: 999px; background: var(--muted); }
-  .tasks-table { min-width: 730px; }
-  .tasks-table .task-code-col { width: 92px; }
-  .tasks-table .task-status-col { width: 150px; }
-  .tasks-table .task-agent-col { width: 80px; }
-  .tasks-table .task-wait-col { width: 248px; }
+  .tasks-table { min-width: 960px; }
+  .tasks-table .task-code-col { width: 93px; }
+  .tasks-table .task-status-col { width: 214px; }
+  .tasks-table .task-modul-col { width: 126px; }
+  .tasks-table .task-epic-col { width: 164px; }
+  .tasks-table .task-agent-col { width: 59px; }
+  .tasks-table .task-wait-col { width: 265px; }
+  .tasks-table .task-queue-status { display: flex; align-items: center; gap: 4px; }
   .tasks-table th { white-space: nowrap; }
   .tasks-table th[scope="row"] { font-weight: 500; }
   .tasks-table tr > :first-child { padding-left: 16px; }
   .tasks-table tr > :last-child { padding-right: 16px; }
   .cell-text { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cell-text.meta-tag { display: inline-block; }
   .cell-text[tabindex="0"] { cursor: help; }
   .task-folds { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 5px; }
   .fold { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 3px 5px; border: 0; background: transparent; cursor: pointer; font-size: 12px; text-align: left; }
@@ -159,7 +203,7 @@
   .page-controls button:disabled { opacity: .45; cursor: default; }
   .paginated .table-scroll { max-height: min(64vh, 560px); }
   .tasks-table thead { position: sticky; top: 0; z-index: 2; }
-  .axis { position: relative; height: 1.4em; margin-top: 2px; font: 10px/1.4 var(--mono); color: var(--dim); }
+  .axis { position: relative; height: 1.4em; margin-top: 2px; font-size: 10px; line-height: 1.4; font-variant-numeric: tabular-nums; color: var(--dim); }
   .axis span { position: absolute; }
   .axis span:nth-child(2) { left: 25%; transform: translateX(-50%); }
   .axis span:nth-child(3) { left: 50%; transform: translateX(-50%); }
@@ -202,13 +246,11 @@
     .lane-identity { width: 224px; }
     .lane-status { width: 84px; }
     .status { padding-inline: 6px; }
-    .tasks-table { min-width: 676px; }
+    .tasks-table { min-width: 873px; }
     .tasks-table .task-code-col { width: 76px; }
-    .tasks-table .task-status-col { width: 146px; }
     .tasks-table .task-wait-col { width: 178px; }
     .tasks-table tr > :first-child { padding-left: 10px; }
-    .tasks-table .cell-text { max-width: 176px; }
-    .tasks-table tbody tr:hover > :first-child { background: var(--muted); }
+    .queue-table tbody tr:hover > :first-child { background: var(--muted); }
     .page-size-label, .page-controls .outer { display: none; }
   }
   @media (max-width: 660px) {
@@ -221,6 +263,10 @@
     .agents { grid-template-columns: minmax(0, 1fr); gap: 6px; margin-bottom: 8px; }
     .agent { padding: 8px 10px; }
     .agent-now { min-height: 0; }
+    .agent-queue { margin-bottom: 8px; padding: 7px 8px; }
+    .agent-queue .scroll-hint { margin: 0; }
+    .queue-code-col { width: 75px; }
+    .queue-table { min-width: 665px; }
     .tabs { justify-content: space-between; gap: 4px; }
     .metric { padding: 6px 9px; }
     .metric dd { font-size: 22px; margin-top: 1px; }
@@ -240,8 +286,7 @@
   @media print {
     .job-mark::before, .swatch, .agent-progress { print-color-adjust: exact; }
   }
-  #data-status { margin: 0 0 12px; }
-  .agent-update [tabindex] { cursor: help; }
+
   .swatch.queued, .swatch.neutral, .job-mark.neutral { background: var(--dim); }
   .status-queued { color: var(--yellow); }
 </style>
@@ -250,7 +295,10 @@
 <main>
   <header class="page-head">
     <h1>Runner CI</h1>
-    <p class="small" id="page-interval"></p>
+    <div class="head-meta">
+      <p class="small" id="page-interval"></p>
+      <p class="small checkpoint" id="checkpoint" title="Kapan Orchestrator terakhir memeriksa agent dan CI"></p>
+    </div>
   </header>
 
   <p class="warning" id="data-status" role="status" hidden></p>
@@ -261,6 +309,24 @@
   </section>
 
   <section class="agents" aria-label="Agent" id="agent-cards"></section>
+
+  <section class="surface agent-queue" aria-labelledby="agent-queue-title">
+    <div class="section-head">
+      <h2 id="agent-queue-title"></h2>
+      <p class="small scroll-hint" id="agent-queue-hint">Geser untuk rincian.</p>
+    </div>
+    <p class="small" id="agent-queue-empty" hidden>Tidak ada antrean: semua tugas ACC sudah punya agent.</p>
+    <div class="table-scroll" id="agent-queue-table" role="region" aria-labelledby="agent-queue-title" tabindex="0">
+      <table class="queue-table" aria-labelledby="agent-queue-title">
+        <colgroup><col class="queue-code-col"><col><col class="queue-modul-col"><col class="queue-epic-col"><col class="queue-urgent-col"><col class="queue-date-col"></colgroup>
+        <thead class="sr-only"><tr>
+          <th scope="col">Urutan · Kode</th><th scope="col">Judul</th><th scope="col">Modul</th>
+          <th scope="col">Epic</th><th scope="col">Prioritas</th><th scope="col">Sejak</th>
+        </tr></thead>
+        <tbody id="agent-queue-rows"></tbody>
+      </table>
+    </div>
+  </section>
 
   <section class="surface lanes-panel" aria-label="Tampilan Runner CI">
     <div class="panel-head">
@@ -292,14 +358,14 @@
       <section class="ci-overview" aria-label="Ringkasan 24 jam">
         <dl class="overview">
           <div class="metric"><dt>Job sekaligus · puncak</dt><dd><span id="peak-jobs"></span> <small>job</small></dd></div>
-          <div class="metric"><dt>Lama antre · P50 / P90</dt><dd><span id="wait-p50"></span> <span class="slash">/</span> <span id="wait-p90"></span> <small>mnt</small></dd></div>
+          <div class="metric"><dt>Lama antre · tengah / 9 dari 10</dt><dd><span id="wait-p50"></span> <span class="slash">/</span> <span id="wait-p90"></span> <small>menit</small></dd></div>
           <div class="metric"><dt>Job gagal</dt><dd><span id="failed-jobs"></span> <small>dari <span id="total-jobs"></span> job</small></dd></div>
-          <div class="metric"><dt>Total menit</dt><dd><span id="total-minutes"></span> <small>mnt jalan</small></dd></div>
+          <div class="metric"><dt>Total menit</dt><dd><span id="total-minutes"></span> <small>menit</small></dd></div>
         </dl>
       </section>
-      <p class="warning" id="queue-warning" hidden><span class="warning-sign" aria-hidden="true">!</span><span><strong>Antre melewati batas 5 menit.</strong> P50 saat ini <span id="warning-p50"></span> menit.</span></p>
+      <p class="warning" id="queue-warning" hidden><span class="warning-sign" aria-hidden="true">!</span><span><strong>Antre melewati batas 5 menit.</strong> Antre tengah saat ini <span id="warning-p50"></span> menit.</span></p>
       <div class="capacity">
-        <div class="meter-label"><span>Terpakai sekarang <strong class="mono" id="used-slots"></strong></span><span class="small">Puncak 24 jam <strong class="mono" id="capacity-peak"></strong></span></div>
+        <div class="meter-label"><span>Terpakai sekarang <strong class="tabular" id="used-slots"></strong></span><span class="small">Puncak 24 jam <strong class="tabular" id="capacity-peak"></strong></span></div>
         <meter id="capacity-meter" min="0" value="0" aria-label="Slot GitHub terpakai sekarang"></meter>
       </div>
       <div class="legend" aria-label="Keterangan garis waktu">
@@ -319,7 +385,7 @@
             <th scope="col" class="numeric">Sibuk %</th>
             <th scope="col" class="numeric">Job</th>
             <th scope="col" class="numeric">Gagal</th>
-            <th scope="col" class="numeric">Antre P50<span class="sr-only"> (menit)</span></th>
+            <th scope="col" class="numeric">Antre tengah<span class="sr-only"> (menit)</span></th>
           </tr></thead>
           <tbody id="slot-rows"></tbody>
         </table>
@@ -346,7 +412,7 @@
         <table class="job-table" aria-label="Per jenis job dalam 24 jam">
           <colgroup><col class="job-type"><col class="job-time"><col class="job-time"><col class="job-fails"><col></colgroup>
           <thead><tr>
-            <th scope="col">Job</th><th scope="col" class="numeric">Rata-rata durasi</th><th scope="col" class="numeric">Antre P50</th>
+            <th scope="col">Job</th><th scope="col" class="numeric">Rata-rata durasi</th><th scope="col" class="numeric">Antre tengah</th>
             <th scope="col" class="numeric">Gagal</th><th scope="col">Cabang gagal terakhir</th>
           </tr></thead>
           <tbody id="type-rows"></tbody>
@@ -384,7 +450,7 @@
     <h2 id="guide-title">Cara baca angka</h2>
     <dl>
       <div><dt>Puncak.</dt> <dd>Jumlah terbanyak job yang berjalan bersamaan.</dd></div>
-      <div><dt>Antre P50 / P90.</dt> <dd>Separuh job menunggu hingga P50 sebelum mulai. Sembilan dari sepuluh menunggu hingga P90.</dd></div>
+      <div><dt>Antre tengah / 9 dari 10.</dt> <dd>Separuh job mulai setelah menunggu paling lama angka pertama. Sembilan dari sepuluh mulai setelah menunggu paling lama angka kedua.</dd></div>
       <div><dt>Sibuk %.</dt> <dd>Bagian dari 24 jam ketika slot menjalankan job.</dd></div>
       <div><dt>Job / Gagal.</dt> <dd>Jumlah percobaan yang mulai / yang berakhir gagal. Ulangan dihitung sendiri.</dd></div>
       <div><dt>Total menit.</dt> <dd>Jumlah menit jalan semua job, termasuk yang masih berjalan.</dd></div>

@@ -174,7 +174,7 @@ class PanelTest(unittest.TestCase):
                                 tugas_ok=lambda: set(), tugas_prod=lambda: {},
                                 ci_laptop=lambda: ([], {}, [], []), cabang_agent=lambda a: a["cabang"],
                                 berkas_sesi=baca_sesi, simpan_status_agent_papan=lambda _: None,
-                                bagian_ci=lambda *a, **kw: [], tanda_cek_pm=lambda _: "PM cek —"), \
+                                bagian_ci=lambda *a, **kw: [], tanda_cek_pm=lambda _: "Orchestrator Checkpoint —"), \
                     patch.object(panel.shutil, "get_terminal_size", return_value=os.terminal_size((100, 40))), \
                     patch.object(alat, "status_agent", return_value=("TANYA", None)):
                 hasil = panel.tampil()
