@@ -65,15 +65,15 @@
   .warning { display: flex; align-items: baseline; gap: 8px; margin: 12px 0; padding: 8px 12px; background: var(--inset); border: 1px solid var(--rule); border-radius: 8px; font-size: 12px; }
   .warning-sign { color: var(--yellow); font-size: 13px; font-weight: 700; }
   .attention { min-width: 0; margin-bottom: 12px; border-left: 3px solid var(--yellow); border-radius: 10px; overflow: hidden; }
-  .attention summary { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 14px; list-style: none; cursor: pointer; }
-  .attention summary::-webkit-details-marker { display: none; }
+  :is(.attention, .guide) summary { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 14px; list-style: none; cursor: pointer; }
+  :is(.attention, .guide) summary::-webkit-details-marker { display: none; }
   .attention h2 { display: flex; align-items: center; gap: 6px; flex: none; font-size: 14px; }
   .attention h2 svg { color: var(--yellow); }
   .attention-count { padding: 0 8px; border-radius: 999px; background: #3c3115; color: #f0cd6a; font-size: 12px; font-weight: 700; }
   .attention[open] .attention-summary { display: none; }
   .attention-chevron { margin-left: auto; flex: none; }
   .attention-chevron svg { width: 20px; height: 20px; transform: rotate(90deg); }
-  .attention[open] .attention-chevron svg { transform: rotate(-90deg); }
+  details[open] > summary .attention-chevron svg { transform: rotate(-90deg); }
   .attention-row { display: grid; grid-template-columns: 112px 210px minmax(0, 1fr); gap: 6px 14px; align-items: center; height: 46px; padding: 0 14px; border-top: 1px solid var(--rule); font-size: 13px; }
   .attention-role { border-radius: 6px; padding: 2px 10px; width: max-content; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
   .attention-owner { background: #3c3115; color: #f0cd6a; }
@@ -200,16 +200,13 @@
   .queue-code, .queue-rank { white-space: nowrap; }
   .queue-requirement { white-space: nowrap; }
   .queue-rank { color: var(--dim); font-variant-numeric: tabular-nums; }
-  .queue-inline, .queue-legend p { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .queue-inline { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .queue-table .cell-text { min-width: 0; }
   .queue-pill { display: inline-flex; align-items: center; gap: 5px; padding: 0 9px; min-height: 24px; border-radius: 999px; flex: none; font-size: 12px; font-weight: 600; white-space: nowrap; }
   .queue-ready, .queue-locked { background: #173324; color: #8fdda0; }
   .queue-waiting { background: #1b2c4e; color: #9cbdff; }
   .queue-unlisted { background: #232734; color: #b5b9c2; }
   .queue-draft { background: #3c3115; color: #f0cd6a; }
-  .queue-legend { display: grid; gap: 6px; margin: 10px 2px 0; }
-  .queue-legend h3 { margin: 4px 0 0; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
-  .queue-legend .queue-pill { min-width: 64px; justify-content: center; }
   @media (max-width: 920px) {
     .agent-queue .queue-code { position: sticky; left: 0; z-index: 1; background: var(--panel); box-shadow: 1px 0 var(--rule); }
     .agent-queue thead .queue-code,
@@ -288,12 +285,23 @@
   .job-type { width: 148px; }
   .job-time { width: 115px; }
   .job-fails { width: 65px; }
-  .guide { margin: 11px 1px 0; }
-  .guide h2 { margin-bottom: 3px; font-size: 13px; }
-  .guide dl { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; color: var(--dim); font-size: 11px; }
-  .guide dl > div { padding: 3px 0; border-top: 1px solid var(--rule); }
-  .guide dt, .guide dd { display: inline; }
-  .guide dt { color: var(--text); font-weight: 650; margin-right: 4px; }
+  .guide { margin-top: 12px; }
+  .guide section { padding: 16px 18px 20px; border-top: 1px solid var(--rule); font-size: 13px; }
+  .guide h2 { margin-bottom: 12px; font-size: 14px; }
+  .guide summary { padding-inline: 18px; color: var(--strong); font-weight: 700; }
+  .queue-legend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .queue-legend > div { padding: 12px 14px; border: 1px solid var(--rule); border-radius: 8px; }
+  .queue-legend h3 { margin: 0 0 6px; color: var(--dim); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+  .queue-legend p, .guide dl > div { display: grid; align-items: center; gap: 4px 12px; padding: 6px 0; }
+  .queue-legend p { grid-template-columns: minmax(max-content, 1fr) minmax(0, 2fr); justify-items: start; overflow-wrap: anywhere; }
+  .guide dl > div { grid-template-columns: minmax(0, 224px) minmax(0, 1fr); padding: 9px 0; }
+  .guide dl > div + div { border-top: 1px solid var(--rule); }
+  .guide dt { color: var(--strong); font-weight: 650; }
+  @media (max-width: 640px) {
+    .guide section { padding-inline: 12px; }
+    .queue-legend, .queue-legend p, .guide dl > div { grid-template-columns: minmax(0, 1fr); }
+    .queue-legend p + p { border-top: 1px solid var(--rule); }
+  }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
   @media (min-width: 661px) {
     .agents > .agent { display: grid; grid-row: span 6; grid-template-rows: subgrid; row-gap: 0; }
@@ -341,7 +349,6 @@
     .capacity { padding: 5px 7px 6px; }
     .legend { gap: 2px 9px; }
     tr > :first-child { padding-left: 8px; }
-    .guide dl { grid-template-columns: 1fr; }
   }
   @media (forced-colors: active) {
     .job-mark::before, .swatch, .chart-tooltip { forced-color-adjust: none; }
@@ -408,7 +415,6 @@
         <tbody id="agent-queue-rows"></tbody>
       </table>
     </div>
-    <div class="queue-legend small" id="queue-legend"></div>
   </section>
 
   <section class="surface lanes-panel" aria-label="Tampilan Monitoring Dashboard">
@@ -529,17 +535,28 @@
     </div>
   </section>
 
-  <section class="guide" id="ci-guide" aria-labelledby="guide-title">
-    <h2 id="guide-title">Cara baca angka</h2>
-    <dl>
-      <div><dt>Puncak.</dt> <dd>Jumlah terbanyak job yang berjalan bersamaan.</dd></div>
-      <div><dt>Antre tengah / 9 dari 10.</dt> <dd>Separuh job mulai setelah menunggu paling lama angka pertama. Sembilan dari sepuluh mulai setelah menunggu paling lama angka kedua.</dd></div>
-      <div><dt>Sibuk %.</dt> <dd>Bagian dari 24 jam ketika slot menjalankan job.</dd></div>
-      <div><dt>Job / Gagal.</dt> <dd>Jumlah percobaan yang mulai / yang berakhir gagal. Ulangan dihitung sendiri.</dd></div>
-      <div><dt>Total menit.</dt> <dd>Jumlah menit jalan semua job, termasuk yang masih berjalan.</dd></div>
-      <div><dt>Rata-rata durasi.</dt> <dd>Lama jalan job yang sudah selesai.</dd></div>
-    </dl>
-  </section>
+  <details class="surface guide" id="ci-guide">
+    <summary>Keterangan antrean dan cara baca angka<span class="attention-chevron" id="guide-chevron" aria-hidden="true"></span></summary>
+    <section aria-labelledby="queue-guide-title">
+      <h2 id="queue-guide-title">Antrean agent</h2>
+      <div class="queue-legend" id="queue-legend">
+        <div id="queue-guide-requirements"><h3>Requirement</h3></div>
+        <div id="queue-guide-statuses"><h3>Status antrean</h3></div>
+        <div id="queue-guide-priority"><h3>Agent prioritas</h3></div>
+      </div>
+    </section>
+    <section aria-labelledby="guide-title">
+      <h2 id="guide-title">Cara baca angka</h2>
+      <dl>
+        <div><dt>Puncak.</dt> <dd>Jumlah terbanyak job yang berjalan bersamaan.</dd></div>
+        <div><dt>Antre tengah / 9 dari 10.</dt> <dd>Separuh job mulai setelah menunggu paling lama angka pertama. Sembilan dari sepuluh mulai setelah menunggu paling lama angka kedua.</dd></div>
+        <div><dt>Sibuk %.</dt> <dd>Bagian dari 24 jam ketika slot menjalankan job.</dd></div>
+        <div><dt>Job / Gagal.</dt> <dd>Jumlah percobaan yang mulai / yang berakhir gagal. Ulangan dihitung sendiri.</dd></div>
+        <div><dt>Total menit.</dt> <dd>Jumlah menit jalan semua job, termasuk yang masih berjalan.</dd></div>
+        <div><dt>Rata-rata durasi.</dt> <dd>Lama jalan job yang sudah selesai.</dd></div>
+      </dl>
+    </section>
+  </details>
 </main>
 <div class="chart-tooltip" id="chart-tooltip" role="tooltip" hidden><strong></strong><span></span></div>
 <script src="/panel.js" defer></script>
