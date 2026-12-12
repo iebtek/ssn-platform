@@ -223,6 +223,8 @@ function PengaturanTabel({ data, segarkan }: { data: Awaited<ReturnType<typeof m
       </div>
       <TabsContent value="supplier">
         <TabelCK judul="Kategori per supplier" kolom={["Supplier", "Kategori Wallet"]} toolbar={null}
+          kosong={{ judul: "Belum ada supplier", catatan: "Kategori Wallet bisa diatur setelah supplier tercatat.",
+            reset: !!(cari.trim() || filter.length) && (() => { aturCari(""); aturFilter([]); aturHalaman(1); }) }}
           page={halaman} setPage={aturHalaman} rows={supplier.map((r) => ({ id: r.id, sel: [
             r.nama, pilihanKategori("Kategori Wallet " + r.nama, r, ubahSupplier[r.id],
               (id) => aturSupplier({ ...ubahSupplier, [r.id]: id })),
@@ -230,6 +232,7 @@ function PengaturanTabel({ data, segarkan }: { data: Awaited<ReturnType<typeof m
       </TabsContent>
       <TabsContent value="outlet">
         <TabelCK judul="Akun transfer karyawan" kolom={["Outlet", "Dicatat keluar dari akun Wallet"]}
+          kosong={{ judul: "Belum ada Outlet", catatan: "Akun transfer bisa diatur setelah Outlet tercatat." }}
           toolbar={null} page={1} setPage={() => {}} rows={data.outlet.map(({ outlet, nama }) => ({ id: outlet, sel: [
             outlet + " · " + nama,
             <Pilihan key={outlet} label={"Wallet outlet " + outlet} value={pemetaan[outlet]} disabled={sibuk}

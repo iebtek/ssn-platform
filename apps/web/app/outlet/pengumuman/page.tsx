@@ -112,7 +112,9 @@ function KotakMasuk({ penerima }: { penerima: boolean }) {
       {penerima && <p className="text-muted-foreground">{semua.filter((p) => !p.dibaca).length} belum dibaca</p>}</header>
     <TabelCK judul="Pengumuman" kolom={["Judul", "Status", "Pengirim", "Dikirim"]}
       rows={rows} page={page} setPage={setPage} aksi menyegarkan={data.menyegarkan}
-      pesan={data.galat ? <GalatMuat galat={data.galat} coba={data.muat} /> : "Belum ada pengumuman yang sesuai."}
+      pesan={data.galat && <GalatMuat galat={data.galat} coba={data.muat} />}
+      kosong={{ judul: "Belum ada pengumuman", catatan: "Pengumuman dari tim akan muncul di sini.",
+        reset: !!(cari.trim() || filter.length || periode[0] || periode[1]) && (() => { aturCari(""); aturFilter([]); aturPeriode(["", ""]); setPage(1); }) }}
       cari={<Input type="search" aria-label="Cari pengumuman" placeholder="Cari judul…" value={cari} onChange={(e) => { aturCari(e.target.value); setPage(1); }} />}
       toolbar={<>
         {penerima && <ProductFilter label="Status" values={["Terkirim","Belum konfirmasi","Sudah konfirmasi"]} selected={filter}

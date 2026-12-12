@@ -124,12 +124,12 @@ test.describe("P49 Jadwal Head Office", () => {
     await gambar(page, "jadwal-analisa");
 
     await cari.fill("tidak ada");
-    await expect(tabel.getByText("Nama yang dicari tidak ditemukan.")).toBeVisible();
+    await expect(tabel.getByText("Tidak ada hasil yang cocok")).toBeVisible();
     await cari.clear();
     await tabel.getByRole("button", { name: "SPV Contoh, Jum, Masuk" }).click();
     await expect(jumat.getByRole("cell").nth(4)).toHaveText("1");
 
-    await page.getByRole("button", { name: "Tambah orang", exact: true }).click();
+    await page.getByRole("button", { name: "Tambah orang", exact: true }).first().click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("searchbox", { name: "Cari karyawan" }).fill("kasir");
     await expect(dialog.getByRole("row", { name: /SPV Contoh/ })).toHaveCount(0);
@@ -417,8 +417,8 @@ test.describe("P49 Jadwal Head Office", () => {
     await page.goto(alamat);
     await page.getByRole("tab", { name: /02 · Outlet Uji 2/ }).click();
     const tabel = page.getByRole("table", { name: "Pola kerja mingguan" });
-    await expect(tabel.getByText("Belum ada orang di jadwal.")).toBeVisible();
-    await page.getByRole("button", { name: "Tambah orang", exact: true }).click();
+    await expect(tabel.getByText("Belum ada orang di jadwal", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Tambah orang", exact: true }).first().click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("searchbox", { name: "Cari karyawan" }).fill("kasir");
     await dialog.getByRole("button", { name: "Tambah Kasir Contoh" }).click();

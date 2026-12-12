@@ -85,6 +85,7 @@ export default function Page() {
   if (edit === undefined)
     return (
       <DaftarInduk
+        kosong={{ judul: "Belum ada pembeli", catatan: "Buat pembeli pertama untuk mencatat penjualan.", tombolBuat: true }}
         judul="Pembeli"
         {...daftar}
         rows={daftar.data}

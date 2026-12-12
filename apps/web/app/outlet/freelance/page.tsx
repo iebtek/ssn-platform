@@ -107,12 +107,13 @@ function DaftarFreelance() {
   }
   if (hasil) return <FreelanceTercatat hasil={hasil} kembali={() => setHasil(undefined)} />;
 
+  const tombolDaftar = <TombolAksi aksi="tambah" utama disabled={!muat.data || !!muat.galat}
+        onClick={() => setFormulir(true)}>Daftar freelance baru</TombolAksi>;
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <KembaliInduk judul="Absen" href="/outlet/absen/" kembali={() => router.push("/outlet/absen/")} />
     <header className="flex flex-wrap items-center justify-between gap-2">
       <h1 className={judulHalaman}>Freelance</h1>
-      <TombolAksi aksi="tambah" utama disabled={!muat.data || !!muat.galat}
-        onClick={() => setFormulir(true)}>Daftar freelance baru</TombolAksi>
+      {tombolDaftar}
     </header>
     {antre.galat && <PesanInduk gagal>{antre.galat}</PesanInduk>}
     {antre.antrean.some((a) => !a.ditolak) && <PesanInduk menunggu>Absen tertunda sampai kiriman diterima server.</PesanInduk>}
@@ -121,6 +122,8 @@ function DaftarFreelance() {
       <TombolAksi aksi="batal" size="sm" onClick={() => void antre.tutup(a.id)}>Tutup pemberitahuan</TombolAksi>
     </PesanInduk>)}
     <TabelCK judul="Freelance" kolom={["Nama", "Status", "Outlet terdaftar", "Masuk", "Pulang", "Tanggal daftar"]}
+      kosong={{ judul: "Belum ada freelance", catatan: "Daftarkan freelance yang bekerja di Outlet ini.", aksi: tombolDaftar,
+        reset: !!(cari.trim() || status.length) && (() => { setCari(""); setStatus([]); setPage(1); }) }}
       rows={rows} aksi page={page} setPage={setPage} memuat={!muat.data && !muat.galat}
       menyegarkan={!!muat.data && muat.menyegarkan}
       pesan={muat.galat ? <GalatMuat galat={muat.galat} coba={muat.muat} ulangGalatBiasa /> : undefined}

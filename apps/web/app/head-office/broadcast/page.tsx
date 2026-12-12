@@ -151,15 +151,20 @@ function Daftar() {
   }} />;
 
   const semua = data.data ?? [];
+  const tombolBuat = <TombolAksi aksi="tambah" utama onClick={() => { aturPesan(""); aturBuat(true); }}>Buat broadcast</TombolAksi>;
   const nilaiStatus = semua.map((r) => statusBroadcast(r.wajib,r.konfirmasi,r.total));
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <header className="flex flex-wrap items-end justify-between gap-3">
       <h1 className={judulHalaman}>Broadcast</h1>
-      <TombolAksi aksi="tambah" utama onClick={() => { aturPesan(""); aturBuat(true); }}>Buat broadcast</TombolAksi>
+      {tombolBuat}
     </header>
     {pesan && <p role="status" className="rounded-lg border bg-success p-3 text-success-foreground">{pesan}</p>}
     {galat && <p role="alert" className="rounded-lg border bg-warning p-3 text-warning-foreground">{galat}</p>}
     <TabelCK judul="Broadcast" page={page} setPage={setPage} aksi kolom={["Judul", "Status", "Penerima", "Dikirim", "Konfirmasi"]}
+      kosong={{ judul: "Belum ada broadcast", catatan: "Buat broadcast pertama untuk tim.", aksi: tombolBuat,
+        reset: !!(cari.trim() || penerima.length || status.length || periode[0] || periode[1]) && (() => {
+          aturCari(""); aturPenerima([]); aturStatus([]); aturPeriode(["", ""]); setPage(1);
+        }) }}
       kolomAngka={["Konfirmasi"]} memuat={!data.data && data.menyegarkan} menyegarkan={!!data.data && data.menyegarkan}
       pesan={data.galat && <GalatMuat galat={data.galat} coba={data.muat} />}
       cari={<Input type="search" aria-label="Cari judul" placeholder="Cari judul…" value={cari} onChange={(e) => { aturCari(e.target.value); setPage(1); }} />}

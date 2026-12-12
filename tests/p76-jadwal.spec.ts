@@ -45,7 +45,7 @@ test.describe("P76 Jadwal Head Office", () => {
 
   test("butir 2 · pilihan baris per halaman berlaku di dalam dialog Tambah orang", async ({ page }) => {
     await jadwal(page);
-    await page.getByRole("button", { name: "Tambah orang", exact: true }).click();
+    await page.getByRole("button", { name: "Tambah orang", exact: true }).first().click();
     const dialog = page.getByRole("dialog", { name: "Tambah orang", exact: true });
     const tabel = dialog.getByRole("table", { name: "Karyawan aktif" });
     await ubahUkuranDialog(page, dialog, tabel);
@@ -87,7 +87,7 @@ test.describe("P76 Jadwal Head Office", () => {
 
   test("butir 6 · pindah tanggal mempertahankan draf, pindah Outlet dan Batal tetap meminta konfirmasi", async ({ page }) => {
     await jadwal(page);
-    await page.getByRole("button", { name: "Tambah orang", exact: true }).click();
+    await page.getByRole("button", { name: "Tambah orang", exact: true }).first().click();
     await page.getByRole("button", { name: "Tambah Crew Contoh 2", exact: true }).click();
     const seninMasuk = page.getByRole("button", { name: "Crew Contoh 2, Sen, Masuk" });
     await page.getByRole("button", { name: "Crew Contoh 2, Sen, Libur" }).click();

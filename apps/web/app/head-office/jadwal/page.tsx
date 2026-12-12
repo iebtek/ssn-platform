@@ -37,6 +37,7 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
   const [berlaku, aturBerlaku] = useState(awal.hari_ini);
   const [alasan, aturAlasan] = useState("");
   const [cari, aturCari] = useState("");
+  const [tambahOrang, aturTambahOrang] = useState(false);
   const [sibuk, aturSibuk] = useState(false);
   const [pesan, aturPesan] = useState<{ teks: string; gagal?: boolean; menunggu?: boolean }>();
   const { batal, dialog } = useBatalUbah();
@@ -183,13 +184,15 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
           <Clock3 className="size-4" aria-hidden /> Jam Outlet <strong className="text-foreground">{jamJadwal(data.jam)}</strong>
         </p>}
         {edit && <div className="flex flex-wrap gap-2">
-          <TambahOrangJadwal outlet={outlet} outletDaftar={data.outlet}
+          <TambahOrangJadwal buka={tambahOrang} aturBuka={aturTambahOrang} outlet={outlet} outletDaftar={data.outlet}
           calon={data.calon.filter((orang) => !anggota.some((anggota) => anggota.id === orang.id))}
             tambah={tambah} sibuk={sibuk} />
           {outlet !== "00" && <DialogPolaJadwal anggota={anggota} sibuk={sibuk}
             pakai={(baru) => { aturPesan(undefined); aturAnggota(baru); }} />}
         </div>}
-        <TabelPola anggota={anggota} cari={cari} catatan={catatan.perOrang} jumlah={terjadwal}
+        <TabelPola anggota={anggota} cari={cari} hapusCari={() => aturCari("")}
+          aksiKosong={edit && <TombolAksi type="button" aksi="tambah" utama disabled={sibuk}
+            onClick={() => aturTambahOrang(true)}>Tambah orang</TombolAksi>} catatan={catatan.perOrang} jumlah={terjadwal}
           diLuarDraf={pekan.map((hari) => hari.diLuarDraf)} butuh={outlet !== "00" ? butuh : undefined}
           sibuk={sibuk} ubah={edit ? (i, h) => {
             aturPesan(undefined);

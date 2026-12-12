@@ -61,6 +61,8 @@ export function DaftarTemanAbsen({ data, antrean, kembali, pilih }: {
       <Link href="/outlet/pengumuman/" className="font-semibold underline">Konfirmasi pengumuman wajib</Link> untuk membuka aksi pulang.
     </p>}
     <TabelCK judul="Pilih teman" kolom={["Nama", "Status", "Jam Outlet"]} rows={rows} aksi page={page} setPage={setPage} toolbar={null}
+      kosong={{ judul: "Belum ada teman yang bisa dipilih", catatan: "Teman yang bisa diabsenkan akan muncul di sini.",
+        reset: !!cari.trim() && (() => { setCari(""); setPage(1); }) }}
       cari={<Input type="search" aria-label="Cari nama" placeholder="Cari nama" value={cari} onChange={(e) => {
         setCari(e.target.value); setPage(1);
       }} />} />

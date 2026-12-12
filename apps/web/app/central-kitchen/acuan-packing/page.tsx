@@ -158,18 +158,21 @@ export default function AcuanPacking() {
 
   const kembali = <Kembali href={alamat} tujuan={judul} aksi={() => buka()} />;
   const bisaCetak = tersimpan && !edit;
+  const tombolBuat = bolehUbah && <TombolAksi aksi="tambah" utama disabled={sibuk || !katalogData.data || !satuanData.data} onClick={() => buka({
+    id: crypto.randomUUID(), kode: "",
+    nama: "", satuanId: "", aktif: true, baris: [],
+  }, true)}>Tambah Acuan Packing</TombolAksi>;
 
   return <div className="flex min-w-0 flex-1 flex-col gap-4">
     {!item ? <section className="flex min-w-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="grid gap-1"><h1 className={judulHalaman}>{judul}</h1></div>
-        {bolehUbah && <TombolAksi aksi="tambah" utama disabled={sibuk || !katalogData.data || !satuanData.data} onClick={() => buka({
-          id: crypto.randomUUID(), kode: "",
-          nama: "", satuanId: "", aktif: true, baris: [],
-        }, true)}>Tambah Acuan Packing</TombolAksi>}
+        {tombolBuat}
       </div>
       {umpan}
       <TabelCK judul={judul} kolom={kolomDaftar} kolomAngka={["Jumlah bahan", "Modal packing"]}
+        kosong={{ judul: "Belum ada acuan packing", catatan: "Tambah acuan packing pertama.", aksi: tombolBuat,
+          reset: !!(cari.trim() || status.length) && (() => { setCari(""); setStatus([]); setHalaman(1); }) }}
         memuat={!daftarData.data && daftarData.menyegarkan} menyegarkan={!!daftarData.data && daftarData.menyegarkan}
         toolbar={<ProductFilter label="Status" values={["Aktif", "Nonaktif"]} selected={status}
           statusBaris={tampil.map(statusPacking)} onChange={(nilai) => { setStatus(nilai); setHalaman(1); }} />}

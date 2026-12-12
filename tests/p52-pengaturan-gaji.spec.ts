@@ -136,7 +136,7 @@ test.describe("P52 · Owner", () => {
     await page.getByRole("button", { name: /^Filter Jabatan/ }).click();
     await page.getByRole("option", { name: "SPV", exact: true }).click();
     await page.keyboard.press("Escape");
-    await expect(tabel(page).getByText("Belum ada data yang sesuai.")).toBeVisible();
+    await expect(tabel(page).getByText("Tidak ada hasil yang cocok")).toBeVisible();
 
     await page.getByRole("tab", { name: "Tarif umum" }).click();
     await perKaryawan(page).click();

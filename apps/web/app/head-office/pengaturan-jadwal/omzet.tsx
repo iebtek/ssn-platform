@@ -139,7 +139,12 @@ export function Omzet(layar: LayarTab) {
     })),
     memuat: !sedangPratinjau && hasilBulan.menyegarkan && !hasilBulan.data,
     pesan: !sedangPratinjau && (hasilBulan.galat
-      ? <GalatMuat galat={hasilBulan.galat} coba={hasilBulan.muat} ulangGalatBiasa /> : "Belum ada data omzet pada periode ini."),
+      ? <GalatMuat galat={hasilBulan.galat} coba={hasilBulan.muat} ulangGalatBiasa /> : undefined),
+    kosong: !sedangPratinjau ? {
+      judul: "Belum ada data omzet pada periode ini", catatan: "Pilih berkas Majoo untuk mengisi omzet.",
+      aksi: boleh_ubah && <TombolAksi aksi="import" utama disabled={sibuk}
+        onClick={() => input.current?.click()}>Pilih berkas Majoo</TombolAksi>,
+    } : undefined,
     toolbar: <>
       {!sedangPratinjau && <Pilihan label="Periode omzet" value={bulan} ubah={pilihBulan} opsi={opsi} className="w-auto" />}
       {boleh_ubah && <TombolAksi aksi="import" disabled={sibuk} onClick={() => input.current?.click()}>Pilih berkas Majoo</TombolAksi>}

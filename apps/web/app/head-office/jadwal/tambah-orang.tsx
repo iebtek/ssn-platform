@@ -10,14 +10,15 @@ import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi
 import { labelOutletJadwal, type KaryawanJadwal } from "../../../../../packages/domain/src/hrd/jadwal";
 import type { OutletJadwal } from "./data";
 
-export function TambahOrangJadwal({ calon, outlet, outletDaftar, tambah, sibuk }: {
+export function TambahOrangJadwal({ calon, outlet, outletDaftar, tambah, sibuk, buka, aturBuka }: {
   calon: KaryawanJadwal[];
   outlet: string;
   outletDaftar: OutletJadwal[];
   tambah: (orang: KaryawanJadwal) => void;
   sibuk: boolean;
+  buka: boolean;
+  aturBuka: (nilai: boolean) => void;
 }) {
-  const [buka, aturBuka] = useState(false);
   const [cari, aturCari] = useState("");
   const [halaman, aturHalaman] = useState(1);
   const [konfirmasi, aturKonfirmasi] = useState<KaryawanJadwal>();
@@ -57,6 +58,8 @@ export function TambahOrangJadwal({ calon, outlet, outletDaftar, tambah, sibuk }
               {outlet !== "00" && " Anggota baru mulai dengan semua hari Libur. Ketuk hari yang perlu diubah menjadi Masuk."}</DialogDescription>
           </DialogHeader>
           <TabelCK judul="Karyawan aktif" kolom={["Nama", "Jabatan", "Outlet asal"]} aksi
+            kosong={{ judul: "Belum ada karyawan yang bisa ditambah", catatan: "Karyawan aktif yang belum dijadwalkan akan muncul di sini.",
+              reset: !!kata && (() => { aturCari(""); aturHalaman(1); }) }}
             page={halaman} setPage={aturHalaman} toolbar={null}
             cari={<Input type="search" aria-label="Cari karyawan" placeholder="Cari karyawan" value={cari}
               onChange={(e) => { aturCari(e.target.value); aturHalaman(1); }} />}

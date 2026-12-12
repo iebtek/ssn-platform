@@ -64,18 +64,23 @@ export default function RencanaProduksi() {
   const baris = dasar.filter((r) => !status.length || status.includes(r.tahap))
     .sort((a, b) => b.tanggal.localeCompare(a.tanggal));
 
-  return <section className={"relative flex min-w-0 flex-1 flex-col gap-4 " + tabelLatar}>
-    {galat && <GalatMuat galat={galat} coba={() => { daftar.muat(); logs.muat(); master.muat(); }} ulangGalatBiasa />}
-    <header className="flex flex-wrap items-center justify-between gap-2">
-      <h1 className="text-2xl font-bold tracking-tight">Rencana Produksi</h1>
-      {!finance && <Button className={tombolUtamaHP} disabled={!daftar.data || !master.data || !!galat} onClick={() => {
+  const tombolBuat = !finance && <Button className={tombolUtamaHP} disabled={!daftar.data || !master.data || !!galat} onClick={() => {
         let tanggal = hariIni();
         while (daftar.data?.some((r) => r.tanggal === tanggal)) tanggal = setelah(tanggal, 1);
         master.segarkan();
         setBuka({ tanggal });
-      }}><ikonAksi.tambah aria-hidden="true" /> Buat Rencana</Button>}
+      }}><ikonAksi.tambah aria-hidden="true" /> Buat Rencana</Button>;
+  return <section className={"relative flex min-w-0 flex-1 flex-col gap-4 " + tabelLatar}>
+    {galat && <GalatMuat galat={galat} coba={() => { daftar.muat(); logs.muat(); master.muat(); }} ulangGalatBiasa />}
+    <header className="flex flex-wrap items-center justify-between gap-2">
+      <h1 className="text-2xl font-bold tracking-tight">Rencana Produksi</h1>
+      {tombolBuat}
     </header>
     <TabelCK judul="Rencana Produksi" kolom={["Tanggal produksi", "Produk", "Total produk", "Total batch", "Sudah dimasak", "Status"]}
+      kosong={{ judul: "Belum ada rencana produksi", catatan: "Buat rencana untuk mulai menjadwalkan produksi.", aksi: tombolBuat,
+        reset: !!(cari.trim() || status.length || periode[0] || periode[1]) && (() => {
+          setCari(""); setStatus([]); setPeriode(["", ""]); setHalaman(1);
+        }) }}
       kolomAngka={["Total produk", "Total batch", "Sudah dimasak"]} aksi page={halaman} setPage={setHalaman}
       cari={<Input aria-label="Cari tanggal atau produk" placeholder="Cari tanggal atau produk…" value={cari}
         onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />}

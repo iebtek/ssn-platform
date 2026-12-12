@@ -209,7 +209,7 @@ test("Crew membuka pintasan, mencari lintas Outlet, dan menggulir tabel", async 
     await expect(tabel.getByRole("row")).toHaveCount(2);
     await expect(halaman).toHaveCount(0);
     await cari.fill("P51 tanpa kecocokan");
-    await expect(tabel).toContainText("Belum ada data yang sesuai.");
+    await expect(tabel).toContainText("Tidak ada hasil yang cocok");
   } finally {
     await context.close();
   }

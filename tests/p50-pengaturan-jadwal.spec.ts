@@ -139,7 +139,7 @@ test.describe("HRD · Pengaturan jadwal", () => {
     const { berkas } = await fixture(page);
     await page.goto(alamat);
     await bukaTab(page, "Omzet Majoo");
-    await expect(tabel(page).getByText("Belum ada data omzet pada periode ini.")).toBeVisible();
+    await expect(tabel(page).getByText("Belum ada data omzet pada periode ini")).toBeVisible();
     const pilihBerkas = page.locator('input[type="file"][aria-label="Berkas Majoo"]');
     await pilihBerkas.setInputFiles(fileMajoo("Outlet Uji A", 2000000, 1000000));
     await expect(tabel(page).getByText("Beda", { exact: true })).toBeVisible();

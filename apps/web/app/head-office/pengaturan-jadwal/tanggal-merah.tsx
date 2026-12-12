@@ -64,7 +64,8 @@ export function TanggalMerahJadwal(layar: LayarTab) {
     <TabelJadwal layar={layar} sibuk={sibuk} pesan={pesan} tabel={{
       judul: "Tanggal merah", kolom: ["Tanggal", "Keterangan", "Sumber"], aksi: bolehUbah,
       memuat: hasil.menyegarkan && !hasil.data,
-      pesan: hasil.galat ? <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa /> : "Belum ada tanggal merah.",
+      pesan: hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />,
+      kosong: { judul: "Belum ada tanggal merah", catatan: "Tanggal libur akan muncul setelah disinkronkan atau ditambahkan." },
       toolbar: <>
         <Pilihan label="Bulan tanggal merah" value={bulan} opsi={opsiBulan(layar.data.hari_ini)} className="w-auto"
           ubah={(nilai) => { pilihBulan(nilai); setPesan(undefined); }} disabled={sibuk} />

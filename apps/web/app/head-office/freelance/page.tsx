@@ -136,6 +136,10 @@ function DaftarShiftHrd({ bolehPutus }: { bolehPutus: boolean }) {
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <h1 className={judulHalaman}>Freelance</h1>
     <TabelCK judul="Freelance" kolom={["Nama", "Status", "Outlet", "Tanggal", "Masuk", "Pulang", "Jam dibayar", "Nominal", "Peringatan"]}
+      kosong={{ judul: "Belum ada shift freelance", catatan: "Shift akan muncul setelah freelance absen di Outlet.",
+        reset: !!(cari.trim() || outlet.length || status.length) && (() => {
+          setCari(""); setOutlet([]); setStatus([]); setPage(1);
+        }) }}
       kolomAngka={["Jam dibayar", "Nominal"]} rows={rows} aksi={bolehPutus}
       page={page} setPage={setPage} memuat={!muat.data && !muat.galat} menyegarkan={!!muat.data && muat.menyegarkan}
       pesan={muat.galat ? <GalatMuat galat={muat.galat} coba={muat.muat} ulangGalatBiasa /> : undefined}

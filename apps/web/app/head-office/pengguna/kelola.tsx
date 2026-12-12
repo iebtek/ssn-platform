@@ -54,6 +54,7 @@ function RiwayatAkses({ id, masuk }: { id?: string; masuk?: string | null }) {
     <h3 className="font-semibold">Riwayat</h3>
     {hasil.galat && <GalatMuat galat="Riwayat akses belum bisa dimuat." coba={hasil.segarkan} />}
     <TabelCK judul="Riwayat akses" kolom={["Perubahan", "Oleh", "Waktu"]} rows={rows}
+      kosong={{ judul: "Belum ada riwayat akses", catatan: "Perubahan akses pengguna akan tercatat di sini." }}
       toolbar={null} memuat={hasil.menyegarkan} page={page} setPage={setPage} />
   </section>;
 }

@@ -110,6 +110,10 @@ export default function LayarAturRute() {
     { nama:"Ubah", ikon:ikonAksi.ubah, jalankan: () => buka(setEdit,item) },
     { nama:"Hapus", ikon:ikonAksi.hapus, jalankan: () => buka(setHapus,item) },
   ]} />;
+  const tombolTambah = <TombolAksi aksi="tambah" disabled={!data || rutin && data.rutin.length === 7}
+    onClick={() => buka(setEdit,{mode:rutin ? "rutin" : "pengecualian"})}>
+    {rutin ? "Tambah hari" : "Tambah pengecualian"}
+  </TombolAksi>;
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <h1 className={judulHalaman}>Atur rute</h1>
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />}
@@ -117,6 +121,8 @@ export default function LayarAturRute() {
     {galat && !hapus && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galat}</p>}
     <Tabs value={tab} onValueChange={setTab} className="min-h-0 flex-1">
       <TabelCK judul={rutin ? "Hari rute" : "Pengecualian rute"}
+        kosong={{ judul: rutin ? "Belum ada hari rute" : "Belum ada pengecualian rute",
+          catatan: rutin ? "Tambah hari untuk menjadwalkan rute." : "Tambah pengecualian untuk tanggal tertentu.", aksi: tombolTambah }}
         kolom={rutin ? ["Hari","Outlet","Batas berangkat","Tiba 1","Tiba 2","Tiba 3","Tiba 4","Tiba 5"] : ["Tanggal","Jenis","Keterangan"]}
         rows={rutin
           ? (data?.rutin ?? []).map((r) => ({ id:String(r.hari), sel:[hari[r.hari-1],r.outlet.join(", "),jam(r.berangkat),
@@ -126,10 +132,7 @@ export default function LayarAturRute() {
               .filter(Boolean).join(" · ") || "—"], aksi:tindakan(formatTanggal(r.tanggal),{mode:"pengecualian",asal:r}) }))}
         aksi page={rutin ? halamanRutin : halamanKecuali} setPage={rutin ? setHalamanRutin : setHalamanKecuali}
         memuat={!data && hasil.menyegarkan}
-        toolbar={<TombolAksi aksi="tambah" disabled={!data || rutin && data.rutin.length === 7}
-          onClick={() => buka(setEdit,{mode:rutin ? "rutin" : "pengecualian"})}>
-          {rutin ? "Tambah hari" : "Tambah pengecualian"}
-        </TombolAksi>}
+        toolbar={tombolTambah}
         tab={{ aktif: tab, navigasi:
           <div className="border-b">
             <TabsList variant="line" aria-label="Daftar rute">

@@ -155,6 +155,10 @@ export default function LayarAmbilBarang() {
     <h1 className={judulHalaman}>Ambil barang</h1>
     {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}
     <TabelCK judul="Ambil barang" page={page} setPage={setPage} aksi
+      kosong={{ judul: "Belum ada pengambilan barang", catatan: "Jadwal pengambilan barang dari Supplier akan muncul di sini.",
+        reset: !!(cari.trim() || tujuan.length || status.length || periode[0] || periode[1]) && (() => {
+          setCari(""); setTujuan([]); setStatus([]); setPeriode(["", ""]); setPage(1);
+        }) }}
       kolom={["Faktur","Status","Supplier","Barang","Ambil kapan","Antar ke"]}
       memuat={!hasil.data && hasil.menyegarkan} menyegarkan={!!hasil.data && hasil.menyegarkan}
       pesan={hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />}

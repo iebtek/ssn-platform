@@ -120,6 +120,8 @@ export default function Page() {
   if (edit === undefined)
     return (
       <DaftarInduk
+        kosong={{ judul: "Belum ada supplier", catatan: "Buat supplier pertama untuk mencatat pembelian.", tombolBuat: true }}
+        resetFilterTambahan={metodeKosong && (() => aturMetodeKosong(false))}
         judul="Supplier"
         {...daftar}
         rows={(daftar.data as Supplier[] | undefined)?.filter((r) => !metodeKosong || !r.ada_metode_bayar)}

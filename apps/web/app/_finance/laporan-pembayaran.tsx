@@ -97,6 +97,10 @@ function Laporan({ bolehUlang, bolehBatal }: { bolehUlang: boolean; bolehBatal: 
       }} />}
     {bukti && <DialogBukti pembayaran={bukti} tutup={() => aturBukti(undefined)} />}
     <TabelCK judul="Laporan Pembayaran" kolom={kolom} aksi kolomAngka={["Total bayar", "Biaya admin"]} page={halaman} setPage={aturHalaman}
+      kosong={{ judul: "Belum ada pembayaran", catatan: "Pembayaran yang dicatat akan muncul di sini.",
+        reset: !!(cari.trim() || periode[0] || periode[1] || supplier.length || pilihMetode.length || pilihStatus.length) && (() => {
+          aturCari(""); aturPeriode(["", ""]); aturSupplier([]); aturMetode([]); aturStatus([]); aturHalaman(1);
+        }) }}
       memuat={!hasil.data && !hasil.galat} menyegarkan={hasil.menyegarkan && !!hasil.data}
       pesan={hasil.galat ? <GalatMuat galat="Laporan Pembayaran belum bisa dimuat." coba={hasil.segarkan} ulangGalatBiasa /> : undefined}
       cari={<Input type="search" aria-label="Cari nomor, supplier, atau Faktur" placeholder="Cari nomor, supplier, atau Faktur…"

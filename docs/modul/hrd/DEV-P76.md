@@ -25,3 +25,27 @@ Hanya Jadwal mengisi `min` pada pemilih tanggal. Pilihan tanggal sebelum hari in
 ## 6 · Mengganti tanggal draf
 
 Ganti tanggal pada Outlet yang sama memperbarui data acuan dan batas versi. Isian Alasan serta roster yang sudah diubah dipertahankan, dan status anggota mengikuti tanggal baru. Draf yang diubah tetap memakai nomor revisi awal agar versi simpanan pengguna lain tidak tertimpa. Data yang belum diubah mengikuti versi efektif tanggal baru. Dialog Buang perubahan tetap dipakai ketika pindah Outlet atau memilih Batal.
+
+## 7 · Tabel kosong
+
+TabelCK merender ilustrasi berkas untuk data kosong dan kaca pembesar ketika cari atau filter aktif. Galat tetap memakai GalatMuat. Lebar pesan mengikuti area yang terlihat saat kolom tabel bergulir. DaftarInduk meneruskan konfigurasi dan izin Finance baca saja.
+
+| Layar | Judul | Kalimat dan aksi |
+| --- | --- | --- |
+| Broadcast | Belum ada broadcast | Buat broadcast pertama untuk tim. · Buat broadcast |
+| Jadwal Head Office | Belum ada orang di jadwal | Tambah orang untuk mulai menyusun jadwal. · Tambah orang |
+| Jadwal Crew | Belum ada jadwal terbit | Jadwal akan muncul setelah HRD menerbitkannya. |
+| Omzet Majoo | Belum ada data omzet pada periode ini | Pilih berkas Majoo untuk mengisi omzet. · Pilih berkas Majoo |
+| Dokumen | Belum ada dokumen | Dokumen muncul setelah folder Drive disinkronkan. |
+| Kelola kategori | Belum ada kategori | Tambah kategori pertama. · Tambah kategori |
+| Freelance Outlet | Belum ada freelance | Daftarkan freelance yang bekerja di Outlet ini. · Daftar freelance baru |
+| Lapor kerusakan | Belum ada laporan | Laporan kerusakan Outlet ini akan muncul di sini. Formulir Lapor kerusakan sudah tampil di halaman, dengan aksi Simpan khusus formulir. |
+| Atur rute | Belum ada hari rute / Belum ada pengecualian rute | Tambah hari untuk menjadwalkan rute. / Tambah pengecualian untuk tanggal tertentu. · Tambah hari / Tambah pengecualian |
+| Penjualan ke Outlet | Belum ada dokumen penjualan | Buat dokumen penjualan pertama. · Buat dokumen |
+| Acuan Produksi | Belum ada resep | Impor resep untuk mulai. · Import resep |
+| Bahan Baku | Belum ada bahan baku | Impor data awal untuk mulai. · Import data awal |
+| Acuan Packing | Belum ada acuan packing | Tambah acuan packing pertama. · Tambah Acuan Packing |
+
+Teks pada daftar baca-saja menjelaskan dari mana data muncul, seperti shift Freelance Head Office, perubahan data karyawan, riwayat akses, laporan Maintenance, Ambil barang, CheckPoint, Pengajuan saya, Riwayat absen, Pengumuman, Panduan, Harga Produk, Log Produksi, Laporan Pembayaran, dan Pengaturan Wallet. Dialog Tambah orang, snapshot dan Riwayat versi juga punya teks khusus. Pratinjau Pakai pola selalu berisi pola 3–9 orang.
+
+Pola kerja mingguan di Head Office adalah tabel isian dengan tombol Masuk/Libur dan baris total. Tabel itu memakai panel kosong yang sama. Purchase Order dan Faktur Pembelian memakai daftar khusus di `purchase-order/daftar.tsx` untuk kolom, filter, dan aksi dokumen yang berubah menurut jenisnya. Kartu ringkasan memakai TabelKartuRingkas. Saat rinciannya kosong, kartu memakai keadaan kosong sesuai panduan kartu. Rute Kelola pengguna mengarah ke Data Karyawan dan riwayat akses memakai TabelCK.

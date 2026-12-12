@@ -518,6 +518,10 @@ export default function Penjualan() {
     </AlertDialog>
   </>);
 
+  const tombolBuat = !finance && <TombolAksi aksi="tambah" utama disabled={sibuk || bahan.menyegarkan} onClick={() => buka({
+    nomor: "", pembeli: "", tanggal: hari, pencatat: akses.status === "aktif" ? labelPeran[akses.peran] : "Central Kitchen", baris: [], catatan: "", status: "Draf", riwayat: [],
+  }, true)}>Buat dokumen</TombolAksi>;
+
   return nota ? (
     <section className={formHalaman}>
       <KepalaDetail judul={judul} status={nota.status} identitas={nota.nomor ? nota.nomor + " · " + nota.pembeli : nomorOtomatis} kembali={
@@ -587,13 +591,15 @@ export default function Penjualan() {
     <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="grid gap-1"><h1 className={judulHalaman}>{judul}</h1></div>
-        {!finance && <TombolAksi aksi="tambah" utama disabled={sibuk || bahan.menyegarkan} onClick={() => buka({
-          nomor: "", pembeli: "", tanggal: hari, pencatat: akses.status === "aktif" ? labelPeran[akses.peran] : "Central Kitchen", baris: [], catatan: "", status: "Draf", riwayat: [],
-        }, true)}>Buat dokumen</TombolAksi>}
+        {tombolBuat}
       </header>
       {umpan}
       {dataNota.galat && <GalatMuat galat="Nota Penjualan belum bisa dimuat." coba={dataNota.segarkan} ulangGalatBiasa />}
       <TabelCK judul={judul} aksi memuat={!dataNota.data && dataNota.menyegarkan} page={page} setPage={setPage} kolom={["Nomor", "Tanggal", "Pembeli", "Barang", "Total", "Status"]} kolomAngka={["Barang", "Total"]}
+        kosong={{ judul: "Belum ada dokumen penjualan", catatan: "Buat dokumen penjualan pertama.", aksi: tombolBuat,
+          reset: !!(cari.trim() || filterPembeli.length || filter.length || periode[0] || periode[1]) && (() => {
+            setCari(""); setFilterPembeli([]); setFilter([]); setPeriode(["", ""]); setPage(1);
+          }) }}
         cari={<Input type="search" aria-label="Cari penjualan" placeholder="Cari nomor atau pembeli…" value={cari} onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
         toolbar={<>
           <RentangTanggal nilai={periode} semuaTanggal ubah={(awal, akhir) => { setPeriode([awal, akhir]); setPage(1); }} />

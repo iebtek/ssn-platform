@@ -177,6 +177,10 @@ function Daftar({ catatPercobaan }: { catatPercobaan: (galat: PercobaanSinkron) 
       </p>
     </div>}
     <TabelCK judul="Dokumen" page={page} setPage={setPage} aksi
+      kosong={{ judul: "Belum ada dokumen", catatan: "Dokumen muncul setelah folder Drive disinkronkan.",
+        reset: !!(cari.trim() || filter.length || berlaku.length || status.length) && (() => {
+          aturCari(""); aturFilter([]); aturBerlaku([]); aturStatus([]); setPage(1);
+        }) }}
       kolom={["Judul","Status","Kategori","Berlaku untuk","Wajib","Onboarding","Diperbarui"]}
       memuat={!data.data && data.menyegarkan} menyegarkan={!!data.data && data.menyegarkan}
       pesan={data.galat && <GalatMuat galat={data.galat} coba={data.muat} />}

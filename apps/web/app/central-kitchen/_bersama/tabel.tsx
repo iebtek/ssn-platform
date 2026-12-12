@@ -10,11 +10,42 @@ import { ProductFilter } from "./filter";
 import { JudulKelompok, type KelompokTabel } from "./kelompok-tabel";
 import { BilahPilihanTabel, CentangTabel, type PilihanBanyakTabel } from "./tabel-pilihan";
 import { statusPilihSemua } from "./tabel-status-pilihan";
+import { TombolAksi } from "./tombol-aksi";
 import { potongKelompok } from "./paging-kelompok";
 import { siapkanKolomTab } from "./kolom-per-tab";
 
 export { tombolUtamaHP, judulHalaman, formHalaman } from "./kelas-tabel";
 export { Status } from "./status";
+export type KosongTabel = {
+  judul?: string;
+  catatan?: string;
+  aksi?: ReactNode;
+  reset?: false | (() => void);
+};
+
+export function IsiTabelKosong({ judul = "Belum ada data", catatan, aksi, reset }: KosongTabel) {
+  return <div className="sticky left-0 grid w-[calc(100cqw_-_var(--spacing)*8)] min-w-0 justify-items-center gap-2 py-6 text-center whitespace-normal wrap-break-word">
+    <svg aria-hidden viewBox="0 0 104 64" className="h-16 w-26 text-primary">
+      <ellipse cx="52" cy="35" rx="43" ry="24" className="fill-primary/10" />
+      <path d="M25 17h-6m3-3v6m61 21h8m-4-4v8" fill="none" stroke="currentColor" strokeOpacity=".45" strokeWidth="1.5" strokeLinecap="round" />
+      <rect x="32" y="16" width="36" height="34" rx="5" className="fill-card" stroke="currentColor" strokeOpacity=".36" transform="rotate(-11 50 33)" />
+      <rect x="40" y="12" width="34" height="39" rx="5" className="fill-card" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M48 23h18m-18 7h18m-18 7h11" fill="none" stroke="currentColor" strokeOpacity=".55" strokeWidth="1.5" strokeLinecap="round" />
+      {reset && <>
+        <circle cx="73" cy="43" r="9" className="fill-card" stroke="currentColor" strokeWidth="2" />
+        <path d="m80 50 5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </>}
+    </svg>
+    <div role="status">
+      <p className="font-semibold">{reset ? "Tidak ada hasil yang cocok" : judul}</p>
+      {(reset || catatan) && <p className="text-sm text-muted-foreground">
+        {reset ? "Ubah kata kunci atau filter untuk melihat hasil." : catatan}
+      </p>}
+    </div>
+    {reset ? <TombolAksi type="button" aksi="batal" onClick={reset}>Hapus pencarian dan filter</TombolAksi> : aksi}
+  </div>;
+}
+
 export function TabelCK({
   judul,
   kolom,
@@ -24,6 +55,7 @@ export function TabelCK({
   toolbar,
   cari,
   pesan,
+  kosong,
   memuat,
   menyegarkan,
   aksi,
@@ -41,6 +73,7 @@ export function TabelCK({
   toolbar: ReactNode;
   cari?: ReactNode;
   pesan?: ReactNode;
+  kosong?: KosongTabel;
   memuat?: boolean;
   menyegarkan?: boolean;
   aksi?: boolean;
@@ -84,7 +117,7 @@ export function TabelCK({
       {pilihan && <BilahPilihanTabel pilihan={pilihan} ids={dipilih} tersedia={tersedia.length} />}
       <div
         onScrollCapture={(e) => setTergulir((e.target as HTMLElement).scrollLeft > 0)}
-        className="relative min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]"
+        className="relative @container min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]"
       >
         {(memuat || menyegarkan) && <GarisMemuat />}
         <Table aria-busy={memuat || menyegarkan || undefined} aria-label={judul}
@@ -144,8 +177,9 @@ export function TabelCK({
             ))}
             {memuat ? <BarisKerangka kolom={[...tampil, ...(aksi ? ["Aksi"] : [])]} /> : !rows.length && (
               <TableRow>
-                <TableCell className="h-24 text-center" colSpan={tampil.length + Number(!!aksi)}>
-                  {pesan || <span role="status">Belum ada data yang sesuai.</span>}
+                <TableCell className="h-24 text-center whitespace-normal" colSpan={tampil.length + Number(!!aksi)}>
+                  {pesan && typeof pesan !== "string" ? pesan
+                    : <IsiTabelKosong judul={typeof pesan === "string" ? pesan : undefined} {...kosong} />}
                 </TableCell>
               </TableRow>
             )}
