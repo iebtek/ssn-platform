@@ -56,7 +56,6 @@ export function outletNormal() {
         izinSebagian: { masuk: "11:00", pulang: "20:00" }, lemburDisetujui: true,
       }),
       hariOutlet("2026-11-04", "09:45", "21:45", { bandingLupaAbsen: true }),
-      hariOutlet("2026-11-05", "09:45", "21:45", { status: "menunggu" }),
       hariOutlet("2026-11-06", "09:45", "21:45", { status: "ditolak" }),
       hariOutlet("2026-12-01"),
     ],

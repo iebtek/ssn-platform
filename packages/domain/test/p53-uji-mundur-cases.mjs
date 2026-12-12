@@ -101,3 +101,22 @@ test("P53 uji mundur: kelompok bulan dan komponen kosong atau ID ganda ditolak",
   delete data.acuan[0].komponen.tf2;
   assert.throws(() => ujiMundurGaji([data]), /komponen acuan/i);
 });
+
+test("P53: status Menunggu ditahan di aplikasi dan terlihat sebagai selisih jika Sheet menghitungnya", () => {
+  const data = periodeUji();
+  data.masukan[0].hari.push(hariOutlet("2026-11-05", "09:45", "21:45", { status: "menunggu" }));
+  // K memberi 1 untuk catatan ini. V, transport dan makan bertambah seperti satu hari penuh di Sheet.
+  const sheet = data.acuan[0].komponen;
+  for (const [komponen, tambahan] of [
+    ["hadir", 1], ["jamReguler", 12], ["gajiBruto", 48000], ["gajiPokokBersih", 48000],
+    ["tf1", 48000], ["transport", 4000], ["makan", 10000], ["tf2", 14000], ["total", 62000],
+  ]) sheet[komponen] += tambahan;
+
+  const laporan = ujiMundurGaji([data]);
+  assert.equal(laporan.lulus, false);
+  const selisih = laporan.periode[0].selisih;
+  assert.deepEqual(selisih.find(hasil => hasil.jenis === "komponen" && hasil.komponen === "hadir"), {
+    jenis: "komponen", id: "UJI-OUT-01", komponen: "hadir", kolom: "J", sheet: 5, hitung: 4, selisih: -1,
+  });
+  assert.equal(selisih.find(hasil => hasil.jenis === "agregat" && hasil.komponen === "total")?.selisih, -62000);
+});

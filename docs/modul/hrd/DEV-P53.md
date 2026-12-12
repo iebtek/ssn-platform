@@ -41,6 +41,8 @@ Untuk arsip, pemanggil memilih baris pertama yang lolos K dan menyertakan jam ma
 
 6. **CK tanpa jam pulang.** P53 tetap mencatat nol hadir, jam dan pembayaran hari untuk catatan tanpa pulang dan tanpa banding lupa absen disetujui. Jika K memilih baris tersebut, Sheet V memberi jam reguler penuh dan AN memberi nol lembur. Owner perlu memutuskan apakah CK mengikuti aturan hadir aplikasi pada selisih arsip ini.
 
+7. **Status Menunggu di acuan Sheet.** K Sheet mengecualikan Tolak dan masih bisa menghitung Menunggu. P53 tetap menahan status Menunggu sampai sah sesuai kontrak P47. Contoh normal kini hanya memuat status yang sepakat di kedua acuan. Tes K20 terpisah membuktikan bahwa status Menunggu yang dibayar Sheet tetap memunculkan selisih. Owner perlu menetapkan perlakuan status ini saat arsip dibandingkan.
+
 ## Sisa untuk PM
 
 - Titik panggil server P54/P55 masih perlu pemeriksaan peran dan pengambilan data otoritatif. Simulasi sekarang berjalan di proses Node lokal, tanpa penyimpanan batch atau migrasi.
