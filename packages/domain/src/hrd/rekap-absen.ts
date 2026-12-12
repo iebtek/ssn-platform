@@ -33,6 +33,8 @@ export function nilaiHariAbsen(hari: HariRekapAbsen) {
   return {
     hadir,
     telat: hadir ? hitungan?.menitTelatGaji ?? 0 : 0,
+    pulangCepat: hadir && Boolean(hitungan?.pulangCepat),
+    lembur: hadir && (hari.lembur || Boolean(hitungan?.menitLembur)),
     menit: hadir ? Math.round((hitungan?.jamDihitung ?? 0) * 60) : 0,
     alpa: !hadir && hari.bagian_kosong === "keduanya",
     izin: !hadir && hari.izin_hari === "pribadi",

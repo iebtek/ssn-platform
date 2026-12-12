@@ -20,6 +20,7 @@ import { labelHari, labelMenit, labelOutlet } from "../periksa-foto/data";
 import { bacaRekapAbsen, bulanValid, jamAbsen, labelBulan, labelSebab, menjadiTemuan, rekapPath, type BarisTemuan } from "./data";
 import { StatusHariAbsen } from "./status-hari";
 import { usePutusanHari } from "./tindakan";
+import Rincian from "./rincian/layar";
 
 const judul = "Rekap absen";
 const kolomAngka = ["Hadir","Telat","Alpa","Izin","Sakit","Libur","Total jam","Perlu dicek"];
@@ -57,7 +58,7 @@ function Rekap() {
   function reset() { setPage(1); setIds([]); }
   function pindah(b: string) { setBulan(b); setBelum(false); reset(); }
   const url = new URLSearchParams({ bulan, ...(outlet ? { outlet } : {}) });
-  const bukaRinci = (id: string) => rekapPath + "rincian/?" + new URLSearchParams({ ...Object.fromEntries(url), karyawan:id });
+  const bukaRinci = (id: string) => rekapPath + "?" + new URLSearchParams({ ...Object.fromEntries(url), karyawan:id });
   const barisTemuan = (r: BarisTemuan) => ({
     id: r.id, pilihan: { label: r.nama + " " + labelHari(r.tanggal) },
     sel: [
@@ -65,7 +66,7 @@ function Rekap() {
         <TeksSel bukaSaatDiketuk className="block max-w-24 sm:max-w-52">{r.nama}</TeksSel>
         <TeksSel bukaSaatDiketuk className="block max-w-24 text-xs text-muted-foreground sm:max-w-52">{labelSebab(r.sebab)}</TeksSel>
       </div>,
-      <StatusHariAbsen key="status" hari={r} tampilTemuan />,
+      <StatusHariAbsen key="status" hari={r} />,
       labelHari(r.tanggal),labelOutlet(r.outlet_id,r.outlet),jamAbsen(r.masuk),jamAbsen(r.pulang),
     ],
     aksi: bolehPutus && <AksiBaris nama={r.nama + " " + labelHari(r.tanggal)} jumlahMaks={2}
@@ -114,6 +115,10 @@ function Rekap() {
   </section>;
 }
 
+function HalamanRekap() {
+  return useSearchParams().has("karyawan") ? <Rincian /> : <Rekap />;
+}
+
 export default function Page() {
-  return <AksesKomunikasi peran={["hrd","owner","manager"]}><Suspense><Rekap /></Suspense></AksesKomunikasi>;
+  return <AksesKomunikasi peran={["hrd","owner","manager"]}><Suspense><HalamanRekap /></Suspense></AksesKomunikasi>;
 }
