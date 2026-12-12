@@ -865,7 +865,7 @@ class Sumber:
 def snapshot_contoh():
     data = json.loads((ASET / "contoh.json").read_text(encoding="utf-8"))
     kini = waktu(data["asOf"])
-    tasks = urut_tugas([t | {"status": "todo"} if t["status"] == "queued" else t for t in data["tasks"]])
+    tasks = urut_tugas(data["tasks"])
     agents = data["agents"]
     mentah = [j | {"start": waktu(j["start"]), "end": waktu(j["end"])} for j in data["jobs"]]
     jobs, stats = lajur(mentah, kini, {t["code"].lower(): t["title"] for t in tasks if t["code"]}, agents)

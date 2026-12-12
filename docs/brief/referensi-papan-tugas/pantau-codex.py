@@ -1197,7 +1197,7 @@ def umur_antre(sejak, kini):
 def isi_antrean_agent(antre, kini, W):
     tertahan = sum(t.get("tunggu_aba") is True for t, _ in antre)
     siap = len(antre) - tertahan
-    judul_kanan = f" {siap} waiting" + (f" · {tertahan} paused" if tertahan else "") + " "
+    judul_kanan = f" {siap} To Do" + (f" · {tertahan} Menunggu aba-aba" if tertahan else "") + " "
     baris = []
     for i, (t, sejak) in enumerate(antre[:4], 1):
         tunggu = t.get("tunggu_aba") is True
