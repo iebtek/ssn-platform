@@ -102,10 +102,10 @@ const taskStatuses = {
   urgent: ['Mendesak', 'fail', 'alert'],
   pm: ['Menunggu Orchestrator', 'wait', 'clock'],
   owner: ['Menunggu Owner', 'wait', 'clock'],
-  queued: ['Antre', 'wait', 'clock'],
-  held: ['Ditahan', 'neutral', 'pause'],
+  todo: ['To Do', 'wait', 'clock'],
+  held: ['Menunggu aba-aba', 'neutral', 'pause'],
+  backlog: ['Backlog', 'neutral', 'list'],
   blocked: ['Terhambat', 'fail', 'blocked'],
-  todo: ['Belum dikerjakan', 'neutral', 'list'],
   done: ['Selesai', 'pass', 'check'],
 };
 function icon(name) {
@@ -505,7 +505,7 @@ function refreshQueueHint() {
   byId('agent-queue-hint').hidden = scroll.hidden || scroll.scrollWidth <= scroll.clientWidth;
 }
 function taskDocument(task, kind, label, className = '') {
-  const url = snapshot.documents?.[task.code.toLowerCase()]?.[kind];
+  const url = snapshot.documents?.[task.code?.toLowerCase()]?.[kind];
   if (!url) return null;
   const link = element('a', `task-document ${className}`, label);
   link.href = url;
@@ -556,21 +556,25 @@ function paintTaskTable(visible) {
   for (const task of visible) {
     const row = taskBody.insertRow();
     const identity = rowTitle(row);
-    identity.append(taskDocument(task, 'brief', task.code) ?? element('code', '', task.code));
+    identity.append(taskDocument(task, 'brief', task.code) ?? element('code', '', task.code ?? '–'));
     for (const key of columns.slice(1)) {
       const item = cell(row);
       if (key === 'status') {
         const pill = statusPill(taskStatuses[task.status]);
-        if (task.status === 'queued') {
+        if (task.queueRank) {
           const status = element('span', 'task-queue-status');
           status.append(pill, element('span', 'queue-rank', `#${task.queueRank}`));
-          if (task.urgent) status.append(urgentTag());
           item.append(status);
         } else {
           item.append(pill);
         }
       } else if (key === 'title') {
         item.append(taskTitle(task));
+        if (task.note) {
+          const note = taskCellText(task.note);
+          note.classList.add('small');
+          item.append(note);
+        }
         const links = [
           taskDocument(task, 'dev', 'Catatan pengerjaan'),
           taskDocument(task, 'qa', 'Hasil uji'),
@@ -581,9 +585,9 @@ function paintTaskTable(visible) {
           item.append(list);
         }
       } else if (key === 'agent') {
-        item.append(element('code', '', agentsByTask.get(task.code.toLowerCase())?.code ?? '–'));
+        item.append(element('code', '', (task.code && agentsByTask.get(task.code.toLowerCase())?.code) || '–'));
       } else {
-        const value = key === 'wait' && task.status === 'queued'
+        const value = key === 'wait' && task.queueRank
           ? `Menunggu agent kosong · sejak ${queueDay(task)}` : task[key];
         item.append(taskCellText(value, taskTagClasses[key]));
       }
@@ -603,14 +607,14 @@ function renderTasks() {
   hideTooltip();
   const doneRows = tasks.filter(task => task.status === 'done');
   const filtered = tasks.filter(task => !filters.size || filters.has(task.status));
-  const todoCount = filtered.filter(task => task.status === 'todo').length;
+  const todoCount = filtered.filter(task => task.status === 'todo' && !task.queueRank).length;
   const hasDone = filtered.some(task => task.status === 'done');
   const showTodo = todoOpen || filters.has('todo');
   const showDone = doneOpen || filters.has('done');
   let todosShown = 0;
   const visible = filtered.filter(task => {
     if (task.status === 'done') return showDone;
-    if (task.status === 'todo') return showTodo || todosShown++ < todoPreview;
+    if (task.status === 'todo' && !task.queueRank) return showTodo || todosShown++ < todoPreview;
     return true;
   });
   const needsPagination = visible.length > pageSizes[0];
@@ -630,7 +634,7 @@ function renderTasks() {
   todoFold.hidden = todoCount <= todoPreview || filters.has('todo');
   doneFold.hidden = !hasDone || filters.has('done');
   byId('task-folds').hidden = todoFold.hidden && doneFold.hidden;
-  foldLabel(todoFold, todoOpen, todoOpen ? 'Belum dikerjakan · Ringkas' : `Belum dikerjakan · Tampilkan ${todoCount - todoPreview} lagi`);
+  foldLabel(todoFold, todoOpen, todoOpen ? 'To Do · Ringkas' : `To Do · Tampilkan ${todoCount - todoPreview} lagi`);
   foldLabel(doneFold, doneOpen, doneOpen ? 'Selesai · Lipat' : `Selesai · ${doneRows.length} terbaru`);
   taskPanel.classList.toggle('paginated', needsPagination);
   byId('task-pagination').hidden = !needsPagination;
@@ -759,7 +763,7 @@ function renderCheckpoint(data) {
 function render(data) {
   snapshot = data;
   tasks = data.tasks;
-  tasksByCode = new Map(tasks.map(task => [task.code.toLowerCase(), task]));
+  tasksByCode = new Map(tasks.filter(task => task.code).map(task => [task.code.toLowerCase(), task]));
   agentsByTask = new Map(data.agents.map(agent => [agent.task?.toLowerCase(), agent]));
   const start = new Date(Date.parse(data.asOf) - windowMinutes * 60000);
   byId('page-interval').textContent = `${time(start)} – ${time(data.asOf)} WIB${data.example ? ' · Data contoh' : ''}`;
