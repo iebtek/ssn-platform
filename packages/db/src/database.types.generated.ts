@@ -558,7 +558,7 @@ isOneToOne: false
 { Args: { "p_mulai": string,"p_outlet": string }; Returns: Json
                            },
 "hrd_jadwal_pengelola":
-{ Args: { "p_outlet"?: string }; Returns: Json
+{ Args: { "p_outlet"?: string,"p_tanggal"?: string }; Returns: Json
                            },
 "hrd_jadwal_riwayat":
 { Args: { "p_outlet": string,"p_versi"?: number }; Returns: Json

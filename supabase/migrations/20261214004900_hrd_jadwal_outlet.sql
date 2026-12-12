@@ -84,11 +84,19 @@ language sql stable set search_path='' as $$
   from hrd.jam_kerja_efektif(p_outlet,p_tanggal) j where j.outlet_id is not null
 $$;
 
-create function public.hrd_jadwal_pengelola(p_outlet text default null) returns jsonb
+create function hrd.jadwal_karyawan_aktif(k hrd.karyawan, p_tanggal date) returns boolean
+language sql immutable set search_path='' as $$
+  select coalesce(k.tampil_di_web
+    and (k.tanggal_tercatat is null or k.tanggal_tercatat<=p_tanggal)
+    and (k.tanggal_keluar is null or k.tanggal_keluar>=p_tanggal),false)
+$$;
+
+create function public.hrd_jadwal_pengelola(p_outlet text default null, p_tanggal date default null) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 declare
   peran text := public.peran_saya()::text;
   hari date := hrd.hari_pengaturan_jadwal();
+  tanggal_draf date := coalesce(p_tanggal,hari);
   outlet text := p_outlet;
   versi bigint;
 begin
@@ -101,7 +109,7 @@ begin
   elsif not exists (select from hrd.outlet o where o.id=outlet and o.aktif and o.id<>'HO') then
     raise exception 'Outlet jadwal tidak tersedia.';
   end if;
-  versi := hrd.jadwal_versi_pada(outlet,hari);
+  versi := hrd.jadwal_versi_pada(outlet,tanggal_draf);
   return jsonb_build_object(
     'hari_ini',hari, 'boleh_ubah',peran in ('owner','manager','hrd'), 'outlet_id',outlet,
     'outlet', (select coalesce(jsonb_agg(jsonb_build_object('id',o.id,'nama',o.nama) order by o.id),'[]'::jsonb)
@@ -109,19 +117,18 @@ begin
     'versi', (select jsonb_build_object('id',v.id,'berlaku_mulai',v.berlaku_mulai)
       from hrd.jadwal_outlet_versi v where v.id=versi),
     'revisi', (select max(v.id) from hrd.jadwal_outlet_versi v where v.outlet_id=outlet),
-    'jam', hrd.jadwal_jam(outlet,hari),
+    'jam', hrd.jadwal_jam(outlet,tanggal_draf),
     'anggota', (select coalesce(jsonb_agg(jsonb_build_object(
       'id',a.karyawan_id,'nama',coalesce(k.nama_lengkap,''),'jabatan',coalesce(k.jabatan,a.jabatan),
       'outlet_asal',coalesce(k.outlet_id,a.outlet_asal),'jenis_kelamin',k.jenis_kelamin,'pola',a.pola,
-      'tampil',coalesce(k.tampil_di_web and (k.tanggal_keluar is null or k.tanggal_keluar>=hari),false)
+      'tampil',hrd.jadwal_karyawan_aktif(k,tanggal_draf)
     ) order by a.posisi),'[]'::jsonb) from hrd.jadwal_outlet_anggota a
       left join hrd.karyawan k on k.id=a.karyawan_id where a.versi_id=versi),
     'calon', (select coalesce(jsonb_agg(jsonb_build_object(
       'id',k.id,'nama',k.nama_lengkap,'jabatan',k.jabatan,'outlet_asal',k.outlet_id,
       'jenis_kelamin',k.jenis_kelamin,'tampil',true
     ) order by k.nama_lengkap,k.id),'[]'::jsonb) from hrd.karyawan k
-      where peran in ('owner','manager','hrd') and k.tampil_di_web and k.outlet_id<>'HO'
-        and (k.tanggal_keluar is null or k.tanggal_keluar>=hari))
+      where k.outlet_id<>'HO' and hrd.jadwal_karyawan_aktif(k,tanggal_draf))
   );
 end $$;
 
@@ -161,12 +168,17 @@ begin
   ), rentang as (
     select r.*,lead(r.berlaku_mulai) over (partition by r.outlet_id order by r.berlaku_mulai) as akhir
     from revisi r
+  ), akhir_draf as (
+    select min(v.berlaku_mulai) as tanggal from hrd.jadwal_outlet_versi v
+    where v.outlet_id=p_outlet and v.berlaku_mulai>p_mulai
   ), masukan as (
     select a.karyawan_id,r.outlet_id,h.tanggal,extract(isodow from h.tanggal)::integer as hari
     from rentang r join hrd.jadwal_outlet_anggota a on a.versi_id=r.id
     cross join generate_series(0,6) d(offset_hari)
     cross join lateral (select greatest(r.berlaku_mulai,p_mulai)+d.offset_hari as tanggal) h
+    cross join akhir_draf batas
     where (r.akhir is null or h.tanggal<r.akhir)
+      and (batas.tanggal is null or h.tanggal<batas.tanggal)
       and substring(a.pola,extract(isodow from h.tanggal)::integer,1)='1'
   ), bentrok as (
     select distinct on (karyawan_id,outlet_id,hari) karyawan_id,outlet_id,tanggal
@@ -238,7 +250,7 @@ begin
   insert into hrd.jadwal_outlet_anggota(versi_id,posisi,karyawan_id,nama,jabatan,outlet_asal,jenis_kelamin,tampil,pola)
     select baru,a.urutan::int,btrim(a.data->>'id'),coalesce(k.nama_lengkap,''),coalesce(k.jabatan,''),
       coalesce(k.outlet_id,outlet),k.jenis_kelamin,
-      coalesce(k.tampil_di_web and (k.tanggal_keluar is null or k.tanggal_keluar>=berlaku),false),a.data->>'pola'
+      hrd.jadwal_karyawan_aktif(k,berlaku),a.data->>'pola'
     from jsonb_array_elements(anggota) with ordinality a(data,urutan)
     left join hrd.karyawan k on k.id=btrim(a.data->>'id');
 
@@ -263,11 +275,11 @@ begin
 end $$;
 
 revoke all on function hrd.jadwal_versi_pada(text,date), hrd.jadwal_efektif_karyawan(text,text,date),
-  hrd.jadwal_snapshot(bigint), hrd.jadwal_jam(text,date)
+  hrd.jadwal_snapshot(bigint), hrd.jadwal_jam(text,date), hrd.jadwal_karyawan_aktif(hrd.karyawan,date)
   from public, anon, authenticated;
-revoke all on function public.hrd_jadwal_pengelola(text), public.hrd_jadwal_crew(text),
+revoke all on function public.hrd_jadwal_pengelola(text,date), public.hrd_jadwal_crew(text),
   public.hrd_jadwal_lintas(text,date), public.hrd_jadwal_riwayat(text,bigint), public.hrd_jadwal_simpan(jsonb)
   from public, anon, authenticated;
-grant execute on function public.hrd_jadwal_pengelola(text), public.hrd_jadwal_crew(text),
+grant execute on function public.hrd_jadwal_pengelola(text,date), public.hrd_jadwal_crew(text),
   public.hrd_jadwal_lintas(text,date), public.hrd_jadwal_riwayat(text,bigint), public.hrd_jadwal_simpan(jsonb)
   to authenticated;

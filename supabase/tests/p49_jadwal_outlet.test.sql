@@ -24,6 +24,10 @@ $$;
 insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web)
 values ('P49-crew',pg_temp.uid('crew'),'03','Crew Uji P49','Staff',true),
   ('P49-cadangan',null,'03','Crew Cadangan P49','Staff',true);
+update hrd.karyawan set tanggal_keluar=hrd.hari_pengaturan_jadwal()+3 where id='P49-cadangan';
+insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web,tanggal_tercatat)
+values ('P49-mulai','03','Crew Baru P49','Staff',true,hrd.hari_pengaturan_jadwal()+4);
+
 
 select ok((select relrowsecurity from pg_class where oid='hrd.jadwal_outlet_versi'::regclass)
   and (select relrowsecurity from pg_class where oid='hrd.jadwal_outlet_anggota'::regclass), 'Kedua tabel dilindungi RLS');
@@ -69,11 +73,41 @@ select is(hrd_jadwal_riwayat('03')#>>'{0,diganti}','false','Versi mendatang tida
 
 select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);
 select lives_ok($$select hrd_jadwal_simpan(pg_temp.kiriman('04'))$$,'Owner menyimpan penugasan ke Outlet lain');
-select ok(hrd_jadwal_lintas('03',(statement_timestamp() at time zone 'Asia/Jakarta')::date)
-  @> '[{"id":"P49-crew","outlet_id":"04"}]','Pembaca peringatan mencakup jadwal lintas Outlet');
+select is(hrd_jadwal_lintas('03',(hrd_jadwal_pengelola()->>'hari_ini')::date),
+  jsonb_build_array(jsonb_build_object('id','P49-crew','outlet_id','04',
+    'tanggal',hrd_jadwal_pengelola()->>'hari_ini')),
+  'Konflik hanya berlaku pada hari sebelum versi Outlet tujuan berikutnya');
+select ok(hrd_jadwal_lintas('01',(hrd_jadwal_pengelola()->>'hari_ini')::date)
+  @> '[{"id":"P49-crew","outlet_id":"04"}]',
+  'Peringatan lintas Outlet tersedia saat roster dasar Outlet tujuan kosong');
 select lives_ok($$select hrd_jadwal_simpan(pg_temp.kiriman('05',14))$$,'Owner menjadwalkan Outlet ketiga dua minggu lagi');
-select ok(hrd_jadwal_lintas('03',(statement_timestamp() at time zone 'Asia/Jakarta')::date)
-  @> '[{"id":"P49-crew","outlet_id":"05"}]','Peringatan lintas Outlet juga melihat versi yang mulai setelah pekan pertama');
+select ok(hrd_jadwal_lintas('05',(hrd_jadwal_pengelola()->>'hari_ini')::date)
+  @> '[{"id":"P49-crew","outlet_id":"04"}]','Outlet dengan versi pertama mendatang tetap bisa memeriksa konflik draf kosong');
+select ok(hrd_jadwal_lintas('03',(hrd_jadwal_pengelola()->>'hari_ini')::date+2)
+  @> '[{"id":"P49-crew","outlet_id":"05"}]','Draf tanpa versi sesudahnya melihat konflik lebih dari sepekan kemudian');
+select lives_ok($$select hrd_jadwal_simpan(pg_temp.kiriman('01',2,
+  '{"anggota":[{"id":"P49-cadangan","pola":"0000000"},{"id":"P49-mulai","pola":"1111111"}]}'))$$,
+  'Versi mendatang punya susunan anggota tersendiri');
+select is(jsonb_array_length(hrd_jadwal_pengelola('01')->'anggota'),0,'Roster hari ini masih kosong');
+select is(hrd_jadwal_pengelola('01',(hrd_jadwal_pengelola()->>'hari_ini')::date+2)#>>'{anggota,0,id}',
+  'P49-cadangan','Draf mendatang memuat roster versi efektif pada tanggalnya');
+select is(hrd_jadwal_pengelola('01',(hrd_jadwal_pengelola()->>'hari_ini')::date+3)#>>'{anggota,0,tampil}',
+  'true','Anggota masih aktif pada tanggal keluar');
+select is(hrd_jadwal_pengelola('01',(hrd_jadwal_pengelola()->>'hari_ini')::date+3)#>>'{anggota,1,tampil}',
+  'false','Anggota belum aktif sebelum tanggal tercatat');
+select is(hrd_jadwal_pengelola('01',(hrd_jadwal_pengelola()->>'hari_ini')::date+4)#>>'{anggota,0,tampil}',
+  'false','Anggota sudah tidak aktif setelah tanggal keluar');
+select is(hrd_jadwal_pengelola('01',(hrd_jadwal_pengelola()->>'hari_ini')::date+4)#>>'{anggota,1,tampil}',
+  'true','Anggota mulai aktif pada tanggal tercatat');
+select ok(not (hrd_jadwal_pengelola('01',(hrd_jadwal_pengelola()->>'hari_ini')::date+4)->'calon'
+  @> '[{"id":"P49-cadangan"}]'),'Daftar calon memakai status pada tanggal draf');
+select lives_ok($$select hrd_jadwal_simpan(pg_temp.kiriman('01',4,
+  '{"anggota":[{"id":"P49-cadangan","pola":"0000000"},{"id":"P49-mulai","pola":"1111111"}]}'))$$,
+  'Status roster disimpan pada tanggal yang sedang diedit');
+select is(
+  (select jsonb_agg(a->'tampil') from jsonb_array_elements(hrd_jadwal_riwayat('01',
+    (hrd_jadwal_riwayat('01')#>>'{0,id}')::bigint)->'anggota') a),
+  '[false,true]'::jsonb,'Status snapshot sama dengan pembaca pada tanggal berlaku');
 
 select set_config('request.jwt.claim.sub',pg_temp.uid('manager')::text,true);
 select is(hrd_jadwal_pengelola('03')->>'outlet_id','03','Manager dapat membaca jadwal pengelola');
