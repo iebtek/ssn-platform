@@ -34,18 +34,20 @@ test("P53 CK: banding lupa absen tanpa catatan hadir menambah satu hari, dengan 
 
 test("Keputusan 138: CK dengan banding lupa absen yang disetujui tetap membayar lembur dari jam lengkap", () => {
   const kasus = [
-    ["2026-11-16", "07:30", "16:00", 30, 3250],
-    ["2026-11-17", "07:00", "15:30", 30, 3250],
-    ["2026-11-17", "07:16", "15:30", 14, 1517],
-    ["2026-11-18", "07:00", "22:00", 240, 26000],
+    ["2026-11-16", "07:30", "16:00", 30, 3250, 0],
+    ["2026-11-17", "07:00", "15:30", 30, 3250, 0],
+    ["2026-11-17", "07:16", "15:30", 14, 1517, 5000],
+    ["2026-11-18", "07:00", "22:00", 240, 26000, 0],
   ];
-  for (const [tanggal, masuk, pulang, menitLembur, tunjanganLembur] of kasus) {
+  for (const [tanggal, masuk, pulang, menitLembur, tunjanganLembur, dendaTelat] of kasus) {
     const hari = hariCK(tanggal, masuk, pulang, { bandingLupaAbsen: true });
     const hasil = hitungGajiCK(masukanCK({ hari: [hari] })).komponen;
     assert.equal(hasil.hadir, 1);
     assert.equal(hasil.jamReguler, 8);
     assert.equal(hasil.menitLemburCK, menitLembur);
     assert.equal(hasil.tunjanganLembur, tunjanganLembur);
+    assert.equal(hasil.dendaTelat, dendaTelat);
+    assert.equal(hasil.tf1, 40000 - dendaTelat);
     assert.equal(hasil.tf2, 7500 + tunjanganLembur);
   }
 });

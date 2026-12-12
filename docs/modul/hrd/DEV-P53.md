@@ -23,6 +23,10 @@ Keputusan 138 mempertahankan menit lembur CK dari jam masuk/pulang yang lengkap 
 
 `scripts/hrd/uji-mundur-gaji.mjs` menerima satu atau dua periode JSON yang sudah dipetakan. Angka acuan fiktif dihitung terpisah dari fungsi domain. Proses menghitung ulang setiap kali perintah dijalankan. Ringkasan berkas hanya memuat bulan, jumlah baris dan jumlah temuan. Opsi rincian menulis ke berkas lokal baru dengan hak baca/tulis akun pelaksana. K20 menggantikan pembandingan live K10. Hasilnya merupakan bahan QA di luar layar sesuai r12-229.
 
+## Perlu keputusan Owner
+
+1. **Denda telat.** Sheet S/T/U mengenakan denda dari menit telat dan persetujuan banding Telat (P). Banding lupa absen (N) hanya memengaruhi jam pada V. P53 mengikuti Sheet dan menjumlahkan kejadian itu untuk ambang denda bulanan. P47 tetap mengembalikan nol pada `menitTelatGaji` saat banding lupa absen, dan tes P47 tetap lulus. Owner perlu memastikan apakah tampilan P47 perlu penyesuaian lanjutan.
+
 ## Sisa untuk PM
 
 - Titik panggil server P54/P55 masih perlu pemeriksaan peran dan pengambilan data otoritatif. Simulasi sekarang berjalan di proses Node lokal, tanpa penyimpanan batch atau migrasi.

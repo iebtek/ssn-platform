@@ -76,7 +76,8 @@ function hitungHarian(hari: HariGaji, jam: JamKerjaAbsen, parameter: MasukanGaji
     // Keputusan 138: banding menentukan jam reguler, lembur tetap dihitung dari pasangan jam absen.
     hasil.menitLembur = hitungJamAbsen(absen).menitLembur;
   }
-  return hasil;
+  // Absensi_Bersih T/U memakai banding Telat (P), terpisah dari banding lupa absen (N) di V.
+  return { ...hasil, menitTelatGaji: absen.bandingTelat ? 0 : hasil.menitTelat };
 }
 
 function hitungBulanan(masukan: MasukanGajiBulanan) {

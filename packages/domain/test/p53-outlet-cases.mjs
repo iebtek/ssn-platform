@@ -10,13 +10,22 @@ test("P53 Outlet: gaji normal cocok per komponen dengan angka pembanding Sheet",
 test("P53 Outlet: 20 menit masih ringan, 21 menit berat, dan denda ganda setelah kejadian kelima", () => {
   for (const jumlah of [5, 6]) {
     const hari = Array.from({ length: jumlah }, (_, i) =>
-      hariOutlet(`2026-11-0${i + 1}`, i === 0 ? "10:06" : "10:05"));
+      hariOutlet(`2026-11-0${i + 1}`, i === 0 ? "10:06" : "10:05", "21:45", {
+        bandingLupaAbsen: i === 5,
+      }));
     const masukan = masukanOutlet({ hari });
     masukan.penyesuaian.tanggalAtribut = hari.map(baris => baris.tanggal);
     const hasil = hitungGajiOutlet(masukan).komponen;
     assert.equal(hasil.kejadianTelat, jumlah);
     assert.equal(hasil.dendaTelat, jumlah === 5 ? 45000 : 100000);
     assert.equal(hasil.dendaAtribut, jumlah === 5 ? 25000 : 60000);
+    if (jumlah === 6) {
+      hari[5].bandingTelat = true;
+      const disetujui = hitungGajiOutlet(masukan).komponen;
+      assert.equal(disetujui.kejadianTelat, 5);
+      assert.equal(disetujui.dendaTelat, 45000);
+      assert.equal(disetujui.hadir, 6);
+    }
   }
 });
 
