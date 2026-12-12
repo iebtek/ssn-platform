@@ -164,5 +164,42 @@ select ok((select pulang_manual_oleh=pg_temp.uid('hrd') and pulang_manual_pada i
 select ok((select pulang is null and keputusan='ditolak' and catatan_hrd='Bukti tidak tersedia'
   from hrd.freelance_shift where id=pg_temp.id(41)),'Penolakan tetap menyimpan jam pulang kosong dan alasan');
 
+
+insert into hrd.freelance(id,nama,outlet_daftar_id,pelaku_daftar_id,nomor_whatsapp,bank,nomor_rekening,atas_nama)
+values (pg_temp.id(50),'Subjek Irisan Uji','04','P51-S-lain','08'||repeat('0',7)||'50','Bank Uji',repeat('0',7)||'50','Pemilik Uji');
+insert into hrd.freelance_shift(id,freelance_id,outlet_id,masuk,pulang)
+select pg_temp.id(51),pg_temp.id(50),'04',masuk,masuk+interval '2 hours'
+from (select (pg_temp.kirim(51,51,'masuk','10:00')->>'waktu_hp')::timestamptz masuk) uji;
+insert into storage.objects(bucket_id,name)
+select 'hrd-absensi',pg_temp.uid('crew')||'/freelance/'||pg_temp.id(i)||'.jpg'
+from generate_series(52,56) i;
+create function pg_temp.irisan(n integer,s integer,jenis text,jam time) returns jsonb language sql stable as $$
+  select pg_temp.kirim(n,s,jenis,jam)||jsonb_build_object('freelance_id',pg_temp.id(50))
+$$;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('crew')::text,true);
+select throws_ok($$select hrd_catat_freelance(pg_temp.irisan(52,52,'masuk','11:00'))$$,'P0001',
+  'Jam shift freelance beririsan dengan shift lain untuk orang ini. Periksa kembali jam absen.',
+  'Masuk offline di dalam shift selesai di Outlet lain ditolak');
+select is(hrd_catat_freelance(pg_temp.irisan(53,53,'masuk','09:00'))->>'status','berjalan',
+  'Masuk offline sebelum shift lain boleh disimpan');
+select throws_ok($$select hrd_catat_freelance(pg_temp.irisan(54,53,'pulang','12:30'))$$,'P0001',
+  'Jam shift freelance beririsan dengan shift lain untuk orang ini. Periksa kembali jam absen.',
+  'Pulang offline yang mencakup shift selesai ditolak');
+select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
+select throws_ok($$select hrd_isi_pulang_freelance(pg_temp.id(53),
+  (pg_temp.irisan(54,53,'pulang','10:30')->>'waktu_hp')::timestamptz,'Uji irisan')$$,'P0001',
+  'Jam shift freelance beririsan dengan shift lain untuk orang ini. Periksa kembali jam absen.',
+  'Pulang manual juga tidak dapat membuat irisan');
+select set_config('request.jwt.claim.sub',pg_temp.uid('crew')::text,true);
+select is(hrd_catat_freelance(pg_temp.irisan(54,53,'pulang','10:00'))->>'status','menunggu_hrd',
+  'Pulang tepat waktu masuk shift berikutnya tidak beririsan');
+select is(hrd_catat_freelance(pg_temp.irisan(55,55,'masuk','12:00'))->>'status','berjalan',
+  'Masuk tepat waktu pulang shift sebelumnya tidak beririsan');
+reset role;
+select ok((select count(*)=3 from hrd.freelance_shift where freelance_id=pg_temp.id(50)),
+  'Kiriman dengan waktu beririsan tidak membuat baris tambahan');
+
 select * from finish();
 rollback;
