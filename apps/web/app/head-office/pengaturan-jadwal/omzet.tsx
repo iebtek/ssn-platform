@@ -151,6 +151,7 @@ export function Omzet(layar: LayarTab) {
       ? <GalatMuat galat={hasilBulan.galat} coba={hasilBulan.muat} ulangGalatBiasa /> : undefined),
     kosong: !sedangPratinjau ? {
       judul: "Belum ada data omzet pada periode ini", catatan: "Pilih berkas Majoo untuk mengisi omzet.",
+      reset: bulan !== acuan && (() => pilihBulan(acuan)),
       aksi: boleh_ubah && <TombolAksi aksi="import" utama disabled={sibuk}
         onClick={(e) => bukaPanduan(e.currentTarget)}>Pilih berkas Majoo</TombolAksi>,
     } : undefined,

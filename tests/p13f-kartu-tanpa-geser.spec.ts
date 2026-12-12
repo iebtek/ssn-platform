@@ -168,7 +168,7 @@ test("Daftar Log tetap menunggu Rencana meski ringkasan kartu sudah siap", async
     const tabel = page.getByRole("table", { name: layar.tabel, exact: true });
     await expect(page.getByRole("region", { name: layar.judul, exact: true }).getByRole("img")).toBeVisible();
     await expect(tabel).toHaveAttribute("aria-busy", "true");
-    await expect(tabel.getByText("Belum ada data")).toHaveCount(0);
+    await expect(tabel.getByText(/^Belum ada/)).toHaveCount(0);
     lepas();
     await expect(tabel).not.toHaveAttribute("aria-busy", "true");
     await expect(tabel.getByRole("row").filter({ hasText: contoh[0] })).toContainText("Belum dicatat");

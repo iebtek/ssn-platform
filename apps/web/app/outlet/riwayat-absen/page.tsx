@@ -140,7 +140,8 @@ function Riwayat() {
     {nomor && /^BD-\d{8}-\d{3,}$/.test(nomor) && <PesanInduk>Banding terkirim · {nomor}</PesanInduk>}
     <Ringkasan daftar={daftar} kalender={kalender} memuat={data.menyegarkan && !kalender} />
     <TabelCK judul={judul} kolom={["Tanggal", "Status", "Masuk", "Pulang", "Jam aktual", "Atribut"]} kolomAngka={["Jam aktual"]}
-      kosong={{ judul: "Belum ada riwayat absen", catatan: "Riwayat absen pada periode ini akan muncul di sini." }}
+      kosong={{ judul: "Belum ada riwayat absen", catatan: "Riwayat absen pada periode ini akan muncul di sini.",
+        reset: !!bulan && bulan !== bulanTersedia[0] && (() => { setBulan(""); setPage(1); }) }}
       aksi page={page} setPage={setPage} memuat={data.menyegarkan}
       toolbar={<Pilihan label="Periode" value={bulan || kalender?.bulan || bulanTersedia[0] || ""} className="w-auto"
         disabled={!bulanTersedia.length} ubah={(pilihan) => {

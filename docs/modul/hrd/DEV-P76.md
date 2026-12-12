@@ -80,6 +80,13 @@ Kedua tombol Pilih berkas Majoo membuka popup bersama. Fokus awal di Batal dan k
 
 Judul kosong Omzet, tabel pola, dan Jadwal Crew memakai panel yang mengikuti lebar area terlihat ketika kolomnya digeser. Keterangan Analisa menggunakan teks sesuai mockup dan dapat turun baris. Informasi versi di atas tabel Head Office dan Crew juga dapat membungkus.
 
+## Tindak lanjut peninjau kedua
+
+- Jadwal Crew memakai pesan tabel **Jadwal tidak tersedia** saat RPC gagal. GalatMuat tetap menyediakan aksi Coba lagi. Setelah pemuatan berhasil dengan roster kosong, tabel menampilkan **Belum ada jadwal terbit**.
+- Periksa foto, kedua tab Rekap absen, Verifikasi pengajuan, dan Kompensasi membersihkan kata kunci dan semua pilihan filter tabel. Periksa foto juga membersihkan pilihan massal. Pilihan periode wajib kembali ke bulan bawaan layar. Galat Periksa foto dan Rekap tampil lewat GalatMuat, termasuk saat hasil sebelumnya masih tersedia.
+- Audit pemakai TabelCK dan DaftarInduk menemukan pemilih periode di Riwayat absen, Omzet Majoo, dan Tanggal merah. Ketiganya sekarang menawarkan reset saat periode yang dipilih berbeda dari periode bawaan dan tidak berisi data. Supplier, Bahan Baku, dan Pembeli sudah memakai reset DaftarInduk. Tab navigasi tanpa filter data serta tabel yang tidak memiliki kontrol cari atau filter tidak memiliki tombol reset. Contoh DaftarDokumen pada halaman demonstrasi komponen berada di luar layar operasional P76.
+- Tes Log Produksi memeriksa awalan judul kosong agar dapat mendeteksi pesan yang muncul terlalu dini selama daftar masih dimuat.
+
 ## Sisa untuk PM
 
 - Tipe database dari skema lokal sudah dibandingkan sebelum dan sesudah P76. Regenerasi penuh terhadap tipe lama di repo menghasilkan perubahan lintas modul dan memerlukan penyesuaian pemakai di `packages/db/src/client.ts`.

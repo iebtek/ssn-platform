@@ -35,9 +35,10 @@ function DaftarFoto() {
   const bolehPutus = akses.status === "aktif" && akses.peran === "hrd";
   const query = useSearchParams();
   const hari = hariIni();
+  const awalBulan = bulan(hari, 0);
   const sejak = query.get("sejak");
   const [periode, setPeriode] = useState<Periode>(() => [
-    sejak && /^\d{4}-\d{2}-\d{2}$/.test(sejak) && sejak <= hari ? (sejak < setelah(hari,-30) ? setelah(hari,-30) : sejak) : bulan(hari,0),
+    sejak && /^\d{4}-\d{2}-\d{2}$/.test(sejak) && sejak <= hari ? (sejak < setelah(hari,-30) ? setelah(hari,-30) : sejak) : awalBulan,
     hari,
   ]);
   const [awal, akhir] = periode;
@@ -75,12 +76,18 @@ function DaftarFoto() {
   }
   const buka = (row: FotoAbsen, jenis: BuktiAbsen["jenis"]) => setLihat({ row,jenis });
   const mintaTolak = (rows: FotoAbsen[]) => { setUmpanBalik(undefined); setTolak(rows); };
+  const galatMuat = hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} />;
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <h1 className={judulHalaman}>{judul}</h1>
-    {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} />}
+    {baris.length > 0 && galatMuat}
     {umpanBalik && <PesanInduk gagal={umpanBalik.gagal}>{umpanBalik.teks}</PesanInduk>}
     <TabelCK judul={judul} kolom={["Nama","Status","Tanggal","Masuk","Pulang","Total jam","Penanda","Atribut tidak dipakai","Catatan"]}
       kolomAngka={["Total jam"]} page={page} setPage={setPage} aksi={bolehPutus}
+      kosong={{ judul: "Belum ada foto absen", catatan: "Foto absen pada periode ini akan muncul di sini.",
+        reset: !!(cari.trim() || (semua.length && status.length) || outlet.length || awal !== awalBulan || akhir !== hari) && (() => {
+          setCari(""); setStatus([]); setOutlet([]); setPeriode([awalBulan, hari]); bersihkan();
+        }) }}
+      pesan={galatMuat}
       memuat={!hasil.data && hasil.menyegarkan} menyegarkan={hasil.menyegarkan && !!hasil.data}
       cari={<Input aria-label="Cari nama" placeholder="Cari nama" value={cari} onChange={(e) => { setCari(e.target.value); bersihkan(); }} />}
       toolbar={<>

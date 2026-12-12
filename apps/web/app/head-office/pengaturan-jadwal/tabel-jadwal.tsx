@@ -44,6 +44,7 @@ export function TabelJadwal({
   const navigasi = useRef<HTMLDivElement>(null);
   const { batal, dialog } = useBatalUbah();
   const blokir = sibuk || layar.menyegarkan;
+  const reset = tabel.kosong?.reset;
 
   useEffect(() => {
     const wadah = navigasi.current;
@@ -60,7 +61,8 @@ export function TabelJadwal({
       onValueChange={(nilai) => {
         if (!blokir) batal(edit?.berubah ?? false, () => layar.pilihTab(nilai as TabJadwal));
       }}>
-      <TabelCK {...tabel} page={halaman} setPage={setHalaman} menyegarkan={layar.menyegarkan}
+      <TabelCK {...tabel} kosong={reset ? { ...tabel.kosong, reset: () => { reset(); setHalaman(1); } } : tabel.kosong}
+        page={halaman} setPage={setHalaman} menyegarkan={layar.menyegarkan}
         tab={{ aktif: layar.tab, navigasi: <div ref={navigasi} className="overflow-x-auto border-b">
           <TabsList variant="line" aria-label="Pengaturan jadwal">
             {TAB.map(([id, label]) => <TabsTrigger key={id} value={id} disabled={blokir}>{label}</TabsTrigger>)}
