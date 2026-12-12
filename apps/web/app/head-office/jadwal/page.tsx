@@ -1,0 +1,151 @@
+"use client";
+
+import { useCallback, useState } from "react";
+import { Clock3 } from "lucide-react";
+import { Input } from "@ssn/ui/components/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
+import { Field, FieldLabel } from "../../gaya/b/_ui/field";
+import { BilahFilter } from "../../central-kitchen/_bersama/bilah-filter";
+import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
+import { useBatalUbah } from "../../central-kitchen/_bersama/dialog-konfirmasi";
+import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
+import { galat, PesanInduk } from "../../central-kitchen/_bersama/induk";
+import { PilihTanggal } from "../../central-kitchen/_bersama/pilih-tanggal";
+import { formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel";
+import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
+import { hitungJadwal, periksaJadwal } from "../../../../../packages/domain/src/hrd/jadwal";
+import { AnalisaJadwal, bandingkanJadwal } from "./analisa";
+import { bacaDukunganJadwal, bacaJadwal, jamJadwal, simpanJadwal, tanggalJadwal, type DataJadwal } from "./data";
+import { TabelPola } from "./tabel-pola";
+
+function JadwalPengelola({ awal }: { awal: DataJadwal }) {
+  const [data, setData] = useState(awal);
+  const [anggota, aturAnggota] = useState(awal.anggota);
+  const [berlaku, aturBerlaku] = useState(awal.hari_ini);
+  const [alasan, aturAlasan] = useState("");
+  const [cari, aturCari] = useState("");
+  const [sibuk, aturSibuk] = useState(false);
+  const [pesan, aturPesan] = useState<{ teks: string; gagal?: boolean; menunggu?: boolean }>();
+  const { batal, dialog } = useBatalUbah();
+  const { outlet_id: outlet, boleh_ubah: edit } = data;
+  const hari = berlaku || data.hari_ini;
+  const ambilDukungan = useCallback(() => outlet ? bacaDukunganJadwal(outlet, hari) : Promise.resolve(undefined), [outlet, hari]);
+  const dukungan = useMuatDaftar(ambilDukungan);
+  const analisa = bandingkanJadwal(dukungan.data, outlet ?? "");
+  const butuh = analisa?.butuh ?? [];
+  const { terjadwal } = hitungJadwal(anggota, butuh);
+  const catatan = periksaJadwal({
+    anggota, outlet: outlet ?? "", butuh, berlaku: hari, lintas: dukungan.data?.lintas ?? [],
+    liburBerurutan: dukungan.data?.aturan.libur_berurutan ?? false,
+  });
+  const berubah = alasan !== "" || berlaku !== data.hari_ini || anggota.length !== data.anggota.length
+    || anggota.some((orang, i) => orang.id !== data.anggota[i]?.id || orang.pola !== data.anggota[i]?.pola);
+
+  function kosongkan(terbaru: DataJadwal) {
+    setData(terbaru);
+    aturAnggota(terbaru.anggota);
+    aturBerlaku(terbaru.hari_ini);
+    aturAlasan("");
+  }
+
+  async function pindahOutlet(tujuan: string) {
+    aturSibuk(true);
+    aturPesan(undefined);
+    try {
+      kosongkan(await bacaJadwal(tujuan));
+    } catch (e) {
+      aturPesan({ teks: galat(e), gagal: true });
+    } finally {
+      aturSibuk(false);
+    }
+  }
+
+  async function simpan() {
+    if (sibuk || !outlet || !edit || !berlaku || berlaku < data.hari_ini || !alasan.trim()) return;
+    let tersimpan = false;
+    aturSibuk(true);
+    aturPesan(undefined);
+    try {
+      await simpanJadwal({
+        outlet_id: outlet, berlaku_mulai: berlaku, alasan, revisi: data.revisi,
+        anggota: anggota.map(({ id, pola }) => ({ id, pola })),
+      });
+      tersimpan = true;
+      kosongkan(await bacaJadwal(outlet));
+      aturPesan({ teks: "Versi jadwal disimpan. Berlaku mulai " + tanggalJadwal(berlaku) + "." });
+    } catch (e) {
+      aturPesan(tersimpan
+        ? { teks: "Versi jadwal disimpan. Muat ulang halaman untuk melihat jadwal terbaru.", menunggu: true }
+        : { teks: galat(e), gagal: true });
+    } finally {
+      aturSibuk(false);
+    }
+  }
+
+  if (!outlet) return <PesanInduk menunggu>Belum ada Outlet yang aktif.</PesanInduk>;
+  const nama = data.outlet.find((baris) => baris.id === outlet)?.nama ?? outlet;
+  return <>
+    <p className="text-sm text-muted-foreground">{outlet} · {nama} · {
+      data.versi ? "Berlaku mulai " + tanggalJadwal(data.versi.berlaku_mulai) : "Belum ada jadwal terbit"
+    }</p>
+    {pesan && <PesanInduk gagal={pesan.gagal} menunggu={pesan.menunggu}>{pesan.teks}</PesanInduk>}
+    <BilahFilter label="Pencarian jadwal" cari={<Input placeholder="Cari nama" aria-label="Cari nama"
+      value={cari} onChange={(e) => aturCari(e.target.value)} />} filter={null} kolom={null} />
+    <Tabs value={outlet} activationMode="manual" className="min-w-0"
+      onValueChange={(tujuan) => batal(berubah, () => void pindahOutlet(tujuan))}>
+      <div className="min-w-0 overflow-x-auto border-b">
+        <TabsList variant="line" aria-label="Outlet">
+          {data.outlet.map((baris) => <TabsTrigger value={baris.id} key={baris.id} disabled={sibuk}>
+            {baris.id} · {baris.nama}
+          </TabsTrigger>)}
+        </TabsList>
+      </div>
+      <TabsContent value={outlet} className="flex min-w-0 flex-col gap-4">
+        {dukungan.galat && <GalatMuat galat={dukungan.galat} coba={dukungan.segarkan} ulangGalatBiasa />}
+        {outlet !== "00" && <AnalisaJadwal outlet={outlet} anggota={anggota} analisa={analisa} memuat={dukungan.menyegarkan} />}
+        {data.jam && <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Clock3 className="size-4" aria-hidden /> Jam Outlet <strong className="text-foreground">{jamJadwal(data.jam)}</strong>
+        </p>}
+        <TabelPola anggota={anggota} cari={cari} catatan={catatan.perOrang} jumlah={terjadwal}
+          butuh={outlet !== "00" ? (analisa?.butuh ?? Array<null>(7).fill(null)) : undefined}
+          sibuk={sibuk} ubah={edit ? (i, h) => {
+            aturPesan(undefined);
+            aturAnggota((lama) => lama.map((orang, indeks) => indeks === i
+              ? { ...orang, pola: orang.pola.slice(0, h) + (orang.pola[h] === "1" ? "0" : "1") + orang.pola.slice(h + 1) } : orang));
+          } : undefined}
+          keluarkan={edit ? (i) => aturAnggota((lama) => lama.filter((_, indeks) => indeks !== i)) : undefined} />
+        {catatan.perOutlet.length > 0 && <PesanInduk menunggu>
+          <div>
+            <strong>Peringatan Outlet</strong>
+            <ul className="list-disc space-y-1 pl-4">{catatan.perOutlet.map((item) => <li key={item}>{item}</li>)}</ul>
+          </div>
+        </PesanInduk>}
+      </TabsContent>
+    </Tabs>
+    {edit && <BilahAksi label="Simpan jadwal" ringkasan={<div className="grid min-w-0 gap-2 sm:grid-cols-2">
+      <Field><FieldLabel htmlFor="jadwal-berlaku">Berlaku mulai</FieldLabel>
+        <PilihTanggal id="jadwal-berlaku" nilai={berlaku} ubah={aturBerlaku} disabled={sibuk} pilihTahun />
+      </Field>
+      <Field><FieldLabel htmlFor="jadwal-alasan">Alasan</FieldLabel>
+        <Input id="jadwal-alasan" value={alasan} maxLength={480} onChange={(e) => aturAlasan(e.target.value)} disabled={sibuk} />
+      </Field>
+      {berlaku && berlaku < data.hari_ini && <p className="text-sm text-destructive">Pilih hari ini atau tanggal mendatang.</p>}
+    </div>} sekunder={[{
+      aksi: "batal", label: "Batal", disabled: sibuk, jalankan: () => batal(berubah, () => { kosongkan(data); aturPesan(undefined); }),
+    }]} utama={<TombolAksi aksi="simpan" utama onClick={() => void simpan()}
+      disabled={sibuk || !berlaku || berlaku < data.hari_ini || !alasan.trim() || anggota.some((orang) => !/^[01]{7}$/.test(orang.pola))}>
+      Simpan versi
+    </TombolAksi>} />}
+    {dialog}
+  </>;
+}
+
+export default function JadwalPage() {
+  const hasil = useMuatDaftar(bacaJadwal);
+  return <section className={formHalaman + " min-h-0 min-w-0"}>
+    <h1 className={judulHalaman}>Jadwal</h1>
+    {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.segarkan} ulangGalatBiasa />}
+    {hasil.menyegarkan && <GarisMemuat />}
+    {hasil.data && <JadwalPengelola awal={hasil.data} />}
+  </section>;
+}
