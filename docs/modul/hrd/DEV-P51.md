@@ -31,6 +31,11 @@
 - Formulir memakai Stepper P46, isian Data Karyawan, pilihan penyedia dari saran Apps Script, dan bilah aksi P46. Duplikat ditandai pada isian terkait. Setelah pendaftaran, kamera langsung dibuka dengan nama subjek.
 - Kamera dan ringkasan mengikuti P46. Bukti dikompres di browser. Setelah kirim, satu hasil Tercatat menunjukkan status dan Outlet kerja. Tombol Ke daftar freelance memakai bilah bersama. Antrean perangkat mengikuti pola P46 dengan penyimpanan terpisah per akun.
 
+## Integrasi P49 dan P53
+
+- Merge biasa dari `origin/main` pada `cc38012c` menyatukan menu **Jadwal** dan **Freelance** di grup HRD Head Office. Jadwal Crew tetap di menu **Absensi**, dan Freelance Crew tetap lewat pintasan **Absen → Freelance**. Aturan peran, akses halaman, dan RPC tetap sama seperti pada paket asal.
+- Seluruh 157 versi migrasi pada cabang gabungan terpasang pada proyek lokal kosong di port jalur 3. Hasil generate dibandingkan dengan tipe gabungan untuk 22 RPC terkait Jadwal/Freelance. Semua cocok.
+
 ## Perlu keputusan Owner
 
 - Konfirmasi bahwa shift **Ditolak HRD** yang sudah memiliki jam pulang tidak menghalangi pencatatan ulang untuk waktu yang sama. Pada mode malam, P51 mengecualikan shift ditolak dari cek irisan. Penolakan final dan daftar siap bayar hanya menerima shift yang disetujui.
@@ -38,5 +43,4 @@
 ## Sisa untuk PM
 
 - Koreksi rekening salah ketik dicatat untuk P57.
-- Percobaan menyusul `origin/main` dibatalkan karena konflik menu P49 dan P51 di `apps/web/app/gaya/workspaces.ts`. PM perlu menangani konflik navigasi saat integrasi.
 - Uji persetujuan dari layar Periksa foto setelah P48 tersambung. P57 menyambungkan bukti transfer dan Wallet serta menetapkan status dibayar. Uji retensi foto mengikuti P54.

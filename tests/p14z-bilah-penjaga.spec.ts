@@ -156,6 +156,20 @@ async function buka(page: Page, path: string) {
       .getByLabel("Harga Jual " + nama, { exact: true }).fill("25000");
     return;
   }
+  if (path === "/head-office/jadwal/") {
+    const outlet = { id: "00", nama: "Central Kitchen" };
+    await rpc(page, "hrd_jadwal_pengelola", {
+      hari_ini: "2026-12-05", boleh_ubah: true, outlet_id: outlet.id, outlet: [outlet],
+      versi: null, revisi: null, jam: null, anggota: [], calon: [],
+    });
+    await rpc(page, "hrd_baca_pengaturan_jadwal", { kebutuhan: { aturan: { libur_berurutan: false } } });
+    await rpc(page, "hrd_jadwal_lintas", []);
+    await page.goto(path);
+    const bilah = utama(page);
+    await expect(bilah.getByRole("button", { name: "Batal", exact: true })).toBeVisible();
+    await expect(bilah.getByRole("button", { name: "Simpan versi", exact: true })).toBeDisabled();
+    return;
+  }
   if (path === "/head-office/pengaturan-jadwal/") {
     await page.goto(path);
     await page.getByRole("tab", { name: "Denda telat", exact: true }).click();

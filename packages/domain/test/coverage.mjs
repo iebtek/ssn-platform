@@ -14,6 +14,10 @@ import "./logistik-cases.mjs";
 import { registerJadwalCases } from "./jadwal-cases.mjs";
 import "./nota-cases.mjs";
 import "./p47-cases.mjs";
+import "./p53-outlet-cases.mjs";
+import "./p53-ck-cases.mjs";
+import "./p53-kontrak-cases.mjs";
+import "./p53-uji-mundur-cases.mjs";
 import "../../../supabase/functions/dokumen-sinkron/google.test.ts";
 
 

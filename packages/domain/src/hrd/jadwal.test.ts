@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+import { hitungJadwal, periksaJadwal, pekanDrafJadwal, versiJadwalPada, type AnggotaJadwal } from "./jadwal";
+
+const anggota: AnggotaJadwal = {
+  id: "UJI-01", nama: "Karyawan Uji", jabatan: "Staff", outlet_asal: "01",
+  jenis_kelamin: "Perempuan", tampil: true, pola: "1111001",
+};
+
+describe("jadwal Outlet P49", () => {
+  it("memilih tanggal terdekat, lalu revisi terbaru pada tanggal sama", () => {
+    const versi = [
+      { id: 4, berlaku_mulai: "2026-12-21" },
+      { id: 3, berlaku_mulai: "2026-12-18" },
+      { id: 1, berlaku_mulai: "2026-12-14" },
+      { id: 2, berlaku_mulai: "2026-12-18" },
+    ];
+    expect(versiJadwalPada(versi, "2026-12-13")).toBeUndefined();
+    expect(versiJadwalPada(versi, "2026-12-17")?.id).toBe(1);
+    expect(versiJadwalPada(versi, "2026-12-20")?.id).toBe(3);
+    expect(versiJadwalPada(versi, "2026-12-21")?.id).toBe(4);
+  });
+
+  it("memakai kemunculan hari pertama sejak draf mulai dan mengecualikan versi berikutnya", () => {
+    const pekan = pekanDrafJadwal("2026-12-30", "2027-01-02");
+    expect(pekan.map(({ tanggal }) => tanggal)).toEqual([
+      "2027-01-04", "2027-01-05", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03",
+    ]);
+    expect(pekan.map(({ diLuarDraf }) => diLuarDraf)).toEqual([
+      "Versi berikutnya", "Versi berikutnya", null, null, null, "Versi berikutnya", "Versi berikutnya",
+    ]);
+    expect(pekanDrafJadwal("2026-12-28", null).every(({ diLuarDraf }) => diLuarDraf === null)).toBe(true);
+  });
+
+  it("menghitung hari aktif, mengecualikan freelance dan Tidak tampil, serta membulatkan ideal", () => {
+    const orang = [anggota, { ...anggota, id: "2", tampil: false }, { ...anggota, id: "3", freelance: true }];
+    expect(hitungJadwal(orang, [4, 4, 4, 4, 4, 5, 6])).toEqual({
+      aktif: 1, terjadwal: [1, 1, 1, 1, 0, 0, 1], ideal: 7,
+    });
+    expect(hitungJadwal(orang, [4, 4, 4, 4, 4, 5, null]).ideal).toBeNull();
+  });
+
+  it("membedakan peringatan dan info serta mencocokkan tanggal penugasan lintas Outlet", () => {
+    const hasil = periksaJadwal({
+      anggota: [anggota, { ...anggota, id: "2", jabatan: "SPV", tampil: false, outlet_asal: "05", jenis_kelamin: null, pola: "1111110" }],
+      outlet: "01", berlaku: "2026-12-18", liburBerurutan: true, butuh: [0, 0, 0, 0, 2, 0, 0],
+      lintas: [
+        { id: anggota.id, outlet_id: "03", tanggal: "2026-12-21" },
+        { id: anggota.id, outlet_id: "02", tanggal: "2026-12-14" },
+        { id: anggota.id, outlet_id: "04", tanggal: "2027-01-04" },
+      ],
+    });
+    expect(hasil.perOrang).toEqual([
+      { peringatan: ["Masuk juga di Outlet 03 pada 2026-12-21", "Masuk juga di Outlet 04 pada 2027-01-04"], info: [] },
+      { peringatan: ["SPV/Wakil SPV perlu masuk Jumat–Minggu"], info: ["Tidak tampil", "Jenis kelamin belum diisi", "Outlet asal 05", "6 hari/minggu"] },
+    ]);
+    expect(hasil.perOutlet).toContain("Jumat tanpa karyawan perempuan");
+    expect(hasil.perOutlet).toContain("Kurang orang: Jum");
+  });
+
+  it("mengecek libur berurutan lintas Minggu, ID bermasalah, dan tujuh hari kerja", () => {
+    const periksa = (orang: AnggotaJadwal[]) => periksaJadwal({
+      anggota: orang, outlet: "00", berlaku: "2026-12-18", lintas: [], liburBerurutan: true, butuh: [],
+    });
+    expect(periksa([{ ...anggota, pola: "0111110" }]).perOrang[0].peringatan).toEqual([]);
+    expect(periksa([{ ...anggota, pola: "0101111" }]).perOrang[0].peringatan).toEqual(["Dua hari libur tidak berurutan"]);
+    expect(periksa([anggota, { ...anggota, nama: "", pola: "1111111" }]).perOrang[1].peringatan)
+      .toEqual(["ID tidak ditemukan di Data Karyawan", "ID ganda di jadwal Outlet", "Lebih dari 6 hari/minggu"]);
+    expect(periksa([anggota]).perOutlet).toEqual([]);
+  });
+});

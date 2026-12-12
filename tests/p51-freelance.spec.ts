@@ -2,6 +2,7 @@ import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { expect, test as dasar, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { areaPeran, menuItems } from "../apps/web/app/gaya/workspaces";
 import { hitungBayarFreelance } from "../packages/domain/src/hrd/freelance";
 import { portJalur } from "../scripts/lokal/port.mjs";
 import { alamatUji, storagePeran, storageUji } from "./local-auth.mjs";
@@ -268,8 +269,10 @@ test("Formulir menandai tiap duplikat dan membuka selfie untuk pendaftar baru", 
     await simpan.click();
     await expect(rekening).toHaveAccessibleDescription(duplikat);
     await expect(wa).not.toHaveAttribute("aria-invalid", "true");
+    await expect(rekening).toBeFocused();
 
     await wa.fill(waInternasional);
+    await expect(wa).toHaveValue(waInternasional);
     await simpan.click();
     await expect(wa).toHaveAccessibleDescription(duplikat);
     await expect(rekening).toHaveAccessibleDescription(duplikat);
@@ -612,5 +615,27 @@ test("SQL aksi HRD dan pulang Crew bersamaan hanya menutup shift sekali", async 
           commit;`);
       }
     });
+  }
+});
+
+test("Menu gabungan menjaga akses Jadwal P49 dan Freelance P51 per peran", ({}, info) => {
+  test.skip(info.project.name !== "chromium-360", "Menguji daftar rute yang dipakai semua browser.");
+  const kasus = [
+    ["crew", ["/outlet/jadwal/"], ["/outlet/freelance/"]],
+    ["owner", ["/head-office/freelance/", "/head-office/jadwal/"], []],
+    ["manager", ["/head-office/freelance/", "/head-office/jadwal/"], []],
+    ["hrd", ["/head-office/freelance/", "/head-office/jadwal/"], []],
+    ["finance", [], []],
+    ["inventory", [], []],
+    ["logistik", [], []],
+    ["purchasing", [], []],
+  ] as const;
+  for (const [peran, menu, pintasan] of kasus) {
+    const area = areaPeran(peran, true);
+    const rute = (sertakanPintasan: boolean) => area
+      .flatMap((ruang) => menuItems(ruang, sertakanPintasan).map(({ path }) => path))
+      .filter((path) => /\/(jadwal|freelance)\/$/.test(path)).sort();
+    expect(rute(false), peran + " · menu").toEqual([...menu]);
+    expect(rute(true), peran + " · rute yang diizinkan").toEqual([...menu, ...pintasan].sort());
   }
 });

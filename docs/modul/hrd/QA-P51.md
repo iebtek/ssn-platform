@@ -37,11 +37,20 @@
 
 ## Tes lokal
 
-- 22 tes SQL registri dan 68 tes SQL shift lulus, lalu diulang di jalur 3 sesuai slot P51 terkini. Pengujian awal memakai jalur 2 dari sesi sebelumnya. Cadangan jalur 3 menyimpan versi riwayat migrasi lama yang bentrok ketika seluruh migrasi dijalankan. Prasyarat P46 dan rangkaian P51 diterapkan secara terisolasi di jalur 3. Migrasi penuh dari database kosong belum diuji.
+- 22 tes SQL registri dan 68 tes SQL shift lulus, lalu diulang di jalur 3 sesuai slot P51 terkini. Pengujian awal memakai jalur 2 dari sesi sebelumnya. Cadangan jalur 3 menyimpan versi riwayat migrasi lama yang bentrok ketika seluruh migrasi dijalankan. Prasyarat P46 dan rangkaian P51 diterapkan secara terisolasi di jalur 3. Uji migrasi penuh untuk hasil merge tercatat di bagian Integrasi.
 - Regresi 98 lulus di jalur 2, termasuk penjaga bilah dan tabel. Di jalur 3, 21 tes P51 lulus dari Chromium 360, Chromium 1280, dan WebKit 360. Tes lintas koneksi dan perbandingan nominal berjalan sekali pada profil Chromium 360.
 - Typecheck, lint, tes repo, dan build lulus. Vitest 377 lulus dan 2 dilewati. Lint memberi dua peringatan lama pada skrip mockup.
 - Koreksi rekening lama dan penelusuran irisan pada data lama belum dikerjakan.
 - Persetujuan dari awal melalui layar Periksa foto menunggu P48. Bukti transfer, status dibayar lewat transaksi, dan Wallet menunggu P57. Retensi menunggu P54. Kamera, GPS dan mode offline di HP fisik, data Sheet asli, serta Staging belum diuji.
+
+## Integrasi P49 dan P53
+
+- Proyek Supabase sementara dibuat dari database kosong di port jalur 3. Daftar versi di database sama persis dengan 157 berkas migrasi repo. Seluruh pgTAP lulus (2.954 cek di 80 berkas), termasuk P49 serta keduanya untuk P51.
+- Tipe database dibuat ulang untuk pemeriksaan. Semua 22 RPC terkait Jadwal/Freelance cocok dengan hasil merge.
+- Typecheck, lint, tes repo, build, dan tes skrip uji mundur P53 lulus. Uji mundur P53 dengan data asli masih di luar pengujian ini.
+- Playwright P49 dan P51 lulus 55 skenario di Chromium 360, Chromium 1280, dan WebKit 360. Delapan skenario akses dan SQL hanya dijalankan sekali sesuai profil. Termasuk membuka Jadwal Crew dari Absensi dan memeriksa menu serta rute Jadwal/Freelance untuk delapan peran.
+- Penjaga bilah dan keseragaman daftar lulus 79 skenario pada putaran pertama. Di putaran itu, satu tes formulir P51 di Chromium 360 gagal saat fokus isian duplikat masih berpindah. Setelah tes menunggu fokus, skenario itu lulus lima kali berturut-turut dan lulus kembali dalam regresi P49/P51.
+- CI hasil merge dan pratinjau Staging belum diverifikasi.
 
 ## Cara uji Owner
 
