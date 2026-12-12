@@ -312,9 +312,7 @@ function renderAttention() {
 
 const tooltip = byId('chart-tooltip');
 let activeMark;
-let previewedLink;
 function showTooltip(mark, job) {
-  previewedLink = undefined;
   activeMark?.classList.remove('mark-active');
   activeMark = mark;
   mark.classList.add('mark-active');
@@ -336,7 +334,6 @@ function positionTooltip(target) {
 function hideTooltip() {
   activeMark?.classList.remove('mark-active');
   activeMark = undefined;
-  previewedLink = undefined;
   delete tooltip.dataset.job;
   tooltip.hidden = true;
 }
@@ -508,21 +505,8 @@ function enableTextTooltip(node) {
   });
   node.addEventListener('focus', () => revealText(node));
   node.addEventListener('blur', hideTooltip);
-  node.addEventListener('click', event => {
-    if (!node.hasAttribute('tabindex')) return;
-    if (node.tagName !== 'A') {
-      revealText(node);
-      return;
-    }
-    const touch = event.pointerType ? event.pointerType === 'touch' : matchMedia('(pointer: coarse)').matches;
-    if (!touch || !event.detail || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (previewedLink === node) {
-      hideTooltip();
-      return;
-    }
-    event.preventDefault();
-    revealText(node);
-    previewedLink = node;
+  node.addEventListener('click', () => {
+    if (node.hasAttribute('tabindex')) revealText(node);
   });
 }
 function refreshTextTooltips(container) {
@@ -543,20 +527,14 @@ function refreshQueueHint() {
   const scroll = byId('agent-queue-table');
   byId('agent-queue-hint').hidden = scroll.hidden || scroll.scrollWidth <= scroll.clientWidth;
 }
-function taskDocument(task, kind, label, className = '') {
+function taskDocument(task, kind, label) {
   const url = snapshot.documents?.[task.code?.toLowerCase()]?.[kind];
   if (!url) return null;
-  const link = element('a', `task-document ${className}`, label);
+  const link = element('a', 'task-document', label);
   link.href = url;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
   link.title = `${label} · Buka dokumen di tab baru`;
-  return link;
-}
-function taskTitle(task) {
-  const link = taskDocument(task, 'brief', task.title, 'cell-text document-title');
-  if (!link) return taskCellText(task.title);
-  enableTextTooltip(link);
   return link;
 }
 const queueRequirements = {
@@ -566,7 +544,7 @@ const queueRequirements = {
 const queueStatuses = {
   ready: ['Siap jalan', 'ready', 'Tidak ada syarat yang ditunggu.'],
   waiting: ['Menunggu', 'waiting', 'Sudah Locked. Jalan begitu tugas yang jadi syarat digabung.'],
-  draft: ['Belum antre', 'unlisted', 'Menunggu LOCK Owner'],
+  draft: ['Belum antre', 'unlisted', 'Menunggu LOCK Owner.'],
 };
 function queuePill(label, style, symbol) {
   const pill = element('span', 'queue-pill queue-' + style);
@@ -579,22 +557,24 @@ function queueRequirement(key) {
   return queuePill(label, key, symbol);
 }
 function renderQueueLegend() {
-  const legend = byId('queue-legend');
-  legend.append(element('h3', '', 'Requirement'));
+  const requirements = byId('queue-guide-requirements');
   for (const [key, text] of [
     ['locked', 'Sudah di-lock Owner = izin jalan.'],
     ['draft', 'Jalan setelah Owner membalas “LOCK <kode>”.'],
   ]) {
     const item = element('p');
     item.append(queueRequirement(key), element('span', '', text));
-    legend.append(item);
+    requirements.append(item);
   }
-  legend.append(element('h3', '', 'Status antrean'));
+  const statuses = byId('queue-guide-statuses');
   for (const [label, style, text] of Object.values(queueStatuses)) {
     const item = element('p');
     item.append(queuePill(label, style), element('span', '', text));
-    legend.append(item);
+    statuses.append(item);
   }
+  const priority = element('p');
+  priority.append(priorityTag(), element('span', '', 'C#6 diutamakan untuk tugas alat PM dan boleh mengerjakan tugas lain. Tugas alat PM menunggu jika agent ini sedang sibuk.'));
+  byId('queue-guide-priority').append(priority);
 }
 renderQueueLegend();
 
@@ -624,15 +604,6 @@ function renderAgentNext(queue, slots, preferred) {
   }
   note.textContent = messages.join(' ');
   note.hidden = false;
-  const legend = byId('queue-legend');
-  legend.querySelector('.queue-priority-legend')?.remove();
-  if (preferred) {
-    const section = element('div', 'queue-priority-legend');
-    const item = element('p');
-    item.append(priorityTag(), element('span', '', preferred.code + ' diutamakan untuk tugas alat PM dan boleh mengerjakan tugas lain. Tugas alat PM menunggu jika agent ini sedang sibuk.'));
-    section.append(element('h3', '', 'Agent prioritas'), item);
-    legend.append(section);
-  }
 }
 
 function renderQueue(queue, preferred) {
@@ -705,7 +676,9 @@ function paintTaskTable(visible) {
           item.append(pill);
         }
       } else if (key === 'title') {
-        item.append(taskTitle(task));
+        const title = taskCellText(task.title);
+        title.classList.add('task-table-title');
+        item.append(title);
         if (task.note) {
           const note = taskCellText(task.note);
           note.classList.add('small');
@@ -865,7 +838,6 @@ function activateTab(active) {
     byId(tab.getAttribute('aria-controls')).hidden = !selected;
   }
   byId('task-filter').hidden = active.id !== 'tab-tasks';
-  byId('ci-guide').hidden = active.id === 'tab-tasks';
   if (active.id === 'tab-tasks') renderTasks();
   else refreshTextTooltips(byId(active.getAttribute('aria-controls')));
   hideTooltip();
@@ -931,6 +903,7 @@ function render(data) {
 
 byId('attention-title').prepend(icon('alert'));
 byId('attention-chevron').append(icon('chevron'));
+byId('guide-chevron').append(icon('chevron'));
 const status = byId('data-status');
 status.textContent = 'Memuat data panel…';
 status.hidden = false;

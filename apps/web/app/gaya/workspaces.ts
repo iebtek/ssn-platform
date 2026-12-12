@@ -29,6 +29,12 @@ export const outlet: Workspace = {
     { name: "Data diri" },
   ],
 };
+const menuSeblakBerkah = "Seblak Berkah";
+
+export function bolehKelolaSeblakBerkah(peran: Peran | "crew") {
+  return ["owner", "manager", "hrd", "finance"].includes(peran);
+}
+
 export const headOffice: Workspace = {
   slug: "head-office",
   name: "Head Office",
@@ -41,7 +47,7 @@ export const headOffice: Workspace = {
     { name: "Gaji", children: ["Periode gaji", "Pengaturan gaji"] },
     { name: "Maintenance", children: ["Maintenance", "Tugas maintenance"] },
     { name: "Logistik", children: ["CheckPoint", "Ambil barang", "Laporan CheckPoint", "Atur rute"] },
-    { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Pengaturan Wallet", "Kompensasi"] },
+    { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Pengaturan Wallet", "Kompensasi", menuSeblakBerkah] },
   ],
 };
 export const workspaces = [outlet, centralKitchen, headOffice];
@@ -116,11 +122,15 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
       if (g.name === "Gaji" && peran === "finance") return { ...g, children: ["Periode gaji"] };
       if (g.name === "Maintenance") return { ...g, children: [semua ? "Maintenance" : "Tugas maintenance"] };
       if (g.name === "Logistik" && !semua) return { ...g, children: ["CheckPoint", "Ambil barang"] };
-      if (g.name === "Finance" && peran !== "owner")
-        return { ...g, children: g.children?.filter((nama) => nama !== "Pengaturan Wallet") };
+      if (g.name === "Finance")
+        return { ...g, children: g.children?.filter((nama) => {
+          if (nama === menuSeblakBerkah) return bolehKelolaSeblakBerkah(peran);
+          return peran === "owner" || nama !== "Pengaturan Wallet";
+        }) };
       return g;
     });
   if (peran === "hrd") groups.push(headOffice.groups.find((g) => g.name === "Komunikasi")!);
+  if (peran === "hrd") groups.push({ name: "Finance", children: [menuSeblakBerkah] });
   if (peran === "purchasing") groups.push({ name: "Finance", children: ["Laporan Pembayaran"] });
   return [team, ...(semua || peran === "inventory" || peran === "purchasing" || peran === "finance" ? [centralKitchen] : []), { ...headOffice, groups }];
 }
