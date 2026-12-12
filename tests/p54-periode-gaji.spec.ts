@@ -25,7 +25,7 @@ function contoh(): PeriodeGajiTersaji {
   return {
     bulan, tanda: "0".repeat(32), ditutup: null, orang, tidakTampil: ["P54-tanpa-absen"],
     temuan: { perluDicek: 2, fotoBelum: 3, absenKosong: 1, izinMenunggu: 0, bandingMenunggu: 1 },
-    bayar: orang.flatMap((o, i) => [{ karyawan_id: o.id, tahap: 1, status: "dibayar" },
+    bayar: orang.flatMap((o, i) => [{ karyawan_id: o.id, tahap: 1, status: "dibayar", nominal: komponen.tf1 },
       { karyawan_id: o.id, tahap: 2, status: i === 27 ? "belum_dibayar" : "menunggu",
         sebab: i % 2 ? "Perlu verifikasi" : "Rekening kosong" }]),
     tf1Beku: {}, slip: {}, seblak: { voucher: 2, selesai: 1 },
@@ -177,6 +177,47 @@ test.describe("P54 · pembatasan Finance", () => {
     await expect(page.getByRole("link", { name: "Buka Rekap gaji" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Tutup periode", exact: true })).toHaveCount(0);
   });
+  test("Finance melihat nominal resmi setelah tutup tanpa mengubah angka hitung atau slip terbit", async ({ page }, info) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    const tanpaAbsen: PegawaiTersaji = { ...orang[0], hasil: null, ringkasanHadir: null, riwayatTransfer: true,
+      alasan: "Tercatat karena ada TF 1 beku", nominal: { tf1: 251000, tf2: null, total: null },
+      nominalTercatat: { tf1: 251000, tf2: null, total: null }, terlambat: [] };
+    const terbit = { ...orang[1], nominalTercatat: { tf1: 251000, tf2: 122000, total: 373000 } };
+    const data: PeriodeGajiTersaji = {
+      ...contoh(), tanda: null, ditutup: "2026-12-13T00:00:00Z", orang: [tanpaAbsen, terbit],
+      slip: { [terbit.id]: { versi: 1, terbit_pada: "2026-12-13T00:00:00Z", isi: terbit } },
+      bayar: [
+        { karyawan_id: tanpaAbsen.id, tahap: 2, status: "menunggu" },
+        { karyawan_id: terbit.id, tahap: 2, status: "dibayar", nominal: 124500 },
+      ],
+    };
+    await page.route("**/functions/v1/periode-gaji", (route) => route.fulfill({ json: data }));
+    const rinci = awal + "&layar=rekap&karyawan=";
+    const transfer = page.getByRole("region", { name: "Transfer", exact: true });
+    const slip = page.getByRole("region", { name: "Format gaji" });
+
+    await page.goto(rinci + tanpaAbsen.id);
+    await expect(transfer.getByText("Menunggu", { exact: true })).toBeVisible();
+    await expect(transfer.getByText("Nominal resmi")).toHaveCount(0);
+    await expect(slip).toContainText("Rp251.000");
+
+    data.bayar[0] = { karyawan_id: tanpaAbsen.id, tahap: 2, status: "dibayar", nominal: 123500 };
+    await page.reload();
+    await expect(transfer.getByText("Sudah dibayar", { exact: true })).toBeVisible();
+    await expect(transfer.getByText("Rp123.500", { exact: true })).toBeVisible();
+    await expect(slip).toContainText("Rp251.000");
+    await expect(slip).not.toContainText("Rp123.500");
+    await transfer.scrollIntoViewIfNeeded();
+    await expect(transfer.getByText("Rp123.500", { exact: true })).toBeInViewport();
+    await gambar(page, info, "rinci-transfer");
+
+    await page.goto(rinci + terbit.id);
+    await expect(transfer.getByText("Rp124.500", { exact: true })).toBeVisible();
+    await expect(slip.getByText("SLIP GAJI KARYAWAN")).toBeVisible();
+    await expect(slip).toContainText("Rp122.000");
+    await expect(slip).not.toContainText("Rp124.500");
+  });
+
 });
 
 test.describe("P54 · Edge lokal", () => {

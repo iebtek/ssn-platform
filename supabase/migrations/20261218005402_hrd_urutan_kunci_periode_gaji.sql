@@ -36,14 +36,19 @@ language plpgsql security definer set search_path='' as $$
 declare
   awal date;
   akhir date;
+  bulan date;
 begin
   perform hrd.periksa(array['crew']::public.peran[]);
   awal:=(data->>'tanggal')::date;
   akhir:=coalesce((data->>'sampai')::date,awal);
   if awal between date '0001-01-01' and date '9999-12-31' and akhir between awal and date '9999-12-31'
     and akhir-awal<31 then
-    perform hrd.p48_kunci_periode(awal);
-    if hrd.p54_bulan(awal)<>hrd.p54_bulan(akhir) then perform hrd.p48_kunci_periode(akhir); end if;
+    for bulan in
+      select g::date from generate_series(hrd.p54_bulan(awal)::timestamp,hrd.p54_bulan(akhir)::timestamp,interval '1 month') g
+      order by g
+    loop
+      perform hrd.p48_kunci_periode(bulan);
+    end loop;
   end if;
   return hrd.p54_ajukan_m2(data);
 end $$;

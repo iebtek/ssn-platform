@@ -28,7 +28,8 @@ create table hrd.p54_transfer_resmi (
   pada timestamptz,
   nominal bigint,
   primary key (bulan,karyawan_id,tahap),
-  check ((status='dibayar')=(pada is not null))
+  check ((status='dibayar')=(pada is not null)),
+  constraint p54_transfer_dibayar_punya_nominal check (status<>'dibayar' or nominal is not null)
 );
 
 -- P57 membekukan nominal TF 1 per orang; P58 menunjuk versi slip resmi yang sudah terbit.

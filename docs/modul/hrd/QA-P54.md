@@ -46,3 +46,11 @@ Migrasi `20261218005400` dan `20261218005401` diterapkan berurutan pada database
 | Dialog Tutup dan Temuan | Playwright memeriksa daftar status TF belum lengkap, filter Banding/Izin menunggu, dan detail lonceng. Tombol Tutup tetap terlihat saat isi dialog bergulir. |
 
 Suite SQL pada database lokal baru lulus 3.120 pemeriksaan dari 84 berkas, termasuk 25 untuk P54. Tes dua transaksi juga lulus. Playwright lulus 12 pemeriksaan P54 di Chromium 360, Chromium 1280, dan WebKit 360 serta 4 pemeriksaan P47 pada Chromium 360. Tiga tes handler Edge, typecheck, lint, unit test, dan build Webpack lulus. Simulasi gabung berkas DaftarM2 dengan P76 lulus dan kedua perubahan ada di hasilnya. CI, Staging, dan uji aplikasi gabungan P76 masih menunggu.
+
+## Regresi peninjauan 3b84aadd
+
+- Dua koneksi lokal menguji izin lembur 31 Januari–1 Maret pada tahun nonkabisat. Saat M2 menunggu Februari, batch P48 dapat mengambil Maret dan selesai. M2 lalu mencatat 30 hari di tiga bulan. Skenario konkurensi P46/P48 dan tutup periode sebelumnya juga lulus.
+- SQL menolak pembuatan dan perubahan status Dibayar bila nominal resmi kosong. SQL membuktikan pembayaran setelah tutup tetap terlihat untuk penerima tanpa absen sah, sementara snapshot dan slip terbit tetap utuh.
+- Suite SQL lulus 3.126 pemeriksaan dalam 84 berkas, termasuk 31 untuk P54. Typecheck, lint, unit test, dan tiga tes handler Edge juga lulus. Integrasi P57 penuh, CI, dan Staging belum diverifikasi.
+
+- Build Webpack dan 15 pemeriksaan Playwright P54 lulus di Chromium 360, Chromium 1280, dan WebKit 360. Tiga profil juga lulus saat diulang dengan pemeriksaan nominal benar-benar terlihat di layar. Finance melihat nominal resmi terbaru pada kartu Transfer, sedangkan angka snapshot dan slip terbit tetap memakai data masing-masing. [HP 360](qa-screenshot/p54/rinci-transfer-360.png) · [Laptop 1280](qa-screenshot/p54/rinci-transfer-1280.png)

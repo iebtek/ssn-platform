@@ -147,6 +147,10 @@ export function tampilkanRekap(snapshot: SnapshotGaji, overlay: OverlayGaji, dit
 
 export function batasiRincian(data: PeriodeGajiTersaji, peran: string): PeriodeGajiTersaji {
   if (peran !== "manager") return data;
-  return { ...data, orang: data.orang.map((o) => ({ ...o, hasil: null, terlambat: [], koreksiTf2: undefined, bolehRinci: false })) };
+  return {
+    ...data,
+    bayar: data.bayar.map((t) => ({ ...t, nominal: undefined })),
+    orang: data.orang.map((o) => ({ ...o, hasil: null, terlambat: [], koreksiTf2: undefined, bolehRinci: false })),
+  };
 }
 

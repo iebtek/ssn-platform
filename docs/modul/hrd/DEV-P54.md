@@ -17,7 +17,7 @@ Atas arahan PM, rentang migrasi P54 menjadi `20261218005400`–`20261218005499`.
 |---|---|
 | P55 | `hrd.p54_penyesuaian` menyimpan hasil penyesuaian bulanan per ID dan dikunci saat periode ditutup. Penulis P55 memeriksa peran dan mengaudit perubahan. |
 | P56 | Jumlah voucher dan status penyelesaian membaca `hrd.berkah_voucher` dan `hrd.berkah_hasil`. Siklus voucher tetap berjalan sendiri. |
-| P57 | Isi `hrd.p54_transfer_resmi` setelah transaksi resmi dan simpan nominal TF 1 di `hrd.p54_tf1_beku`. Nominal TF 1 dalam riwayat dikunci dengan snapshot, status pembayaran tetap dapat diperbarui. Tautan Transfer karyawan aktif setelah tujuan P57 muncul di menu. |
+| P57 | Saat mencatat pembayaran resmi di `hrd.p54_transfer_resmi`, tulis `status='dibayar'`, `pada`, dan `nominal` dari transaksi yang sama. Simpan nominal TF 1 beku di `hrd.p54_tf1_beku`. Nominal TF 1 dalam riwayat dikunci dengan snapshot, status pembayaran tetap dapat diperbarui. Tautan Transfer karyawan aktif setelah tujuan P57 muncul di menu. |
 | P58 | `hrd.p54_slip_resmi` menyimpan versi, jam terbit, dan isi `HasilPegawai`. Format web bersama ada di `FormatPayslip`. P58 memasok PDF serta penerbitan dan pengiriman. |
 
 Retensi per jam mengambil maksimal 100 selfie Crew/Freelance dan foto awal pengajuan yang melewati tiga bulan kalender sejak ditutup. Untuk foto pengajuan yang dipakai lintas bulan, semua periode yang merujuknya harus melewati retensi. Edge menghapus lewat Storage API dan meninggalkan metadata transaksi. Jadwal perlu nilai Vault `p54_project_url`, `p54_retensi_anon_jwt`, dan `p54_retensi_scheduler`. Nilai jadwal terakhir perlu cocok dengan konfigurasi Edge `P54_RETENSI_SCHEDULER`. PM mengaktifkannya di Staging. Pembersihan unggahan yatim dan pemindahan R2 perlu jadwal terpisah.
@@ -32,9 +32,15 @@ Retensi per jam mengambil maksimal 100 selfie Crew/Freelance dan foto awal penga
 - Penutupan baru dapat dijalankan mulai tanggal 3 pukul 00.00 WIB menurut `hrd.batas_banding`. Tanggal 16 tetap anjuran. Penutupan ulang mengembalikan waktu penutupan sebelumnya.
 - P46 dan M2 mengambil kunci bulan terlebih dahulu. Pengajuan rentang tanggal dan batch P48 mengunci bulan dari yang tertua. P48 dan penutupan mengambil kunci Crew setelah bulan. Penguncian P51 tetap di subjek Freelance dan shift. Pemeriksaan foto P48 mengambil kunci shift tanpa mengambil kunci subjek Freelance sesudahnya. Kejadian masuk bulan lebih baru ikut tanda sumber dan diperiksa ulang di bawah kunci Crew sebelum perubahan Data Karyawan.
 - Kelayakan, atribut, dan nominal memakai evaluasi harian P53 yang sama. Durasi pasangan Outlet yang sah ikut evaluasi, termasuk lintas tengah malam.
-- P57 dapat memasok `nominal` pada `hrd.p54_transfer_resmi`. TF 1 beku dan pembayaran resmi tetap terbaca setelah koreksi absen. Baris yang bertahan hanya karena catatan pembayaran memiliki `riwayatTransfer` dan `hasil: null`. Gunakan informasi ini untuk mencegah tagihan baru. Angka tahap yang belum tersedia tetap kosong di layar dan CSV. Snapshot menyimpan angka saat penutupan dan status pembayaran resmi tetap bisa berubah.
+- P57 wajib memasok `nominal` untuk status Dibayar pada `hrd.p54_transfer_resmi`. TF 1 beku dan pembayaran resmi tetap terbaca setelah koreksi absen. Baris yang bertahan hanya karena catatan pembayaran memiliki `riwayatTransfer` dan `hasil: null`. Gunakan informasi ini untuk mencegah tagihan baru. Angka tahap yang belum tersedia tetap kosong di layar dan CSV. Snapshot menyimpan angka saat penutupan dan status pembayaran resmi tetap bisa berubah.
 - Dialog Tutup menampilkan daftar terpisah untuk status TF belum lengkap dan status resmi yang menunjukkan pembayaran tertunda. Pada layar Verifikasi, nilai awal filter dibaca dari URL. Tautan lonceng tetap mencari detail dari seluruh daftar.
 - P54 menyentuh pengisian awal filter di `apps/web/app/outlet/pengajuan-saya/bersama.tsx`. P76 menyentuh tampilan daftar kosong pada komponen yang sama. Gabungkan P76 sebelum P54 dan cek ulang daftar Verifikasi, termasuk saat dikosongkan dan saat dibuka dari lonceng.
+
+## Tindak lanjut peninjauan 3b84aadd
+
+- M2 mengambil kunci setiap bulan dalam rentang izin yang valid sebelum membuat pengajuan. Rentang 31 Januari–1 Maret mengambil Januari, Februari, lalu Maret, sejalan dengan batch P48. Validasi tanggal, durasi, dan peran tetap dijalankan oleh M2.
+- Kartu Transfer membaca status dan nominal pembayaran resmi terbaru untuk Owner, HRD, dan Finance. Nilainya berasal dari catatan transfer, sehingga tetap tersedia setelah tutup untuk penerima yang tidak lagi punya absen sah. Angka hitung/CSV tetap mengikuti snapshot dan slip terbit tetap memakai versinya. Manager tetap bisa membaca status sesuai akses yang sudah ada.
+- Kontrak nominal wajib berlaku untuk TF 1 dan TF 2. Proses P57 tetap mengambil nominal aktual dari sumber transaksi sesuai briefnya. P54 tidak menulis transaksi pembayaran.
 
 ## Perlu keputusan Owner
 

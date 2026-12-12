@@ -169,3 +169,23 @@ test("P54: absen bulan lebih baru mengeluarkan Crew dari calon Tidak tampil", ()
   const hasil = siapkanRekapGaji(bulan, { ...sumber, orang: [sah, nonaktif, sudahMasuk] });
   assert.deepEqual(hasil.tidakTampil, ["P54-idle"]);
 });
+
+test("P54: pembayaran resmi setelah tutup tersedia terpisah dari snapshot dan slip", () => {
+  const k = { ...calon, hasil: null, alasan: null, terlambat: [], riwayatTransfer: true,
+    nominalTercatat: { tf1: 12000, tf2: null, total: null } };
+  const snapshot = { bulan, orang: [k], temuan: { ...sumber.temuan, absenKosong: 0 }, tidakTampil: [] };
+  const slip = { versi: 1, terbit_pada: "2026-12-10", isi: { ...k, nominalTercatat: { tf1: 12000, tf2: 5000, total: 17000 } } };
+  const overlay = {
+    bayar: [{ karyawan_id: k.id, tahap: 2, status: "dibayar", nominal: 7500 }],
+    tf1Beku: { [k.id]: 12000 }, slip: { [k.id]: slip }, seblak: null,
+  };
+  const data = tampilkanRekap(snapshot, overlay, "ditutup", null);
+  assert.deepEqual(data.orang[0].nominal, { tf1: 12000, tf2: null, total: null });
+  assert.equal(data.bayar[0].nominal, 7500);
+  assert.deepEqual(data.slip[k.id].isi.nominalTercatat, { tf1: 12000, tf2: 5000, total: 17000 });
+  for (const peran of ["owner", "hrd", "finance"]) assert.equal(batasiRincian(data, peran).bayar[0].nominal, 7500);
+  const manager = batasiRincian(data, "manager");
+  assert.equal(manager.bayar[0].status, "dibayar");
+  assert.equal(manager.bayar[0].nominal, undefined);
+  assert.deepEqual(manager.slip[k.id], slip);
+});
