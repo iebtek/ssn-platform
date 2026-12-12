@@ -24,6 +24,7 @@
 - `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan build jalur 2 lulus. Lint memberi dua peringatan lama di skrip mockup HRD. Vitest 375 lulus dan 2 dilewati. Cakupan baris domain 92,65%.
 - Penjaga tabel `tests/keseragaman-daftar.spec.ts` lulus 2 dari 2 di Chromium pada 360 px dan 1280 px. Skenario penjaga khusus Chromium dilewati di WebKit. Tes P51 memakai RPC lokal dan membersihkan fixture fiktifnya.
 - Regresi pintasan dan absen P46 lulus 27 dari 27 di tiga profil Playwright.
+- CI 48946511040 gagal di penjaga bilah Chromium 360 dan 1280 karena tes masih berada di daftar Freelance. Penjaga sekarang membuka formulir dan mengukur posisi bilah. Uji ulang lokal lulus 78 dari 78 (72 penjaga bilah dan 6 regresi P51).
 - Kamera, GPS, dan mode offline di HP fisik, data Sheet asli, Staging, dan Wallet nyata belum diuji.
 
 ## Cara uji Owner

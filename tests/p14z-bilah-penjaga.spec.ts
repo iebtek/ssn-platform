@@ -80,6 +80,16 @@ async function buka(page: Page, path: string) {
     }] : []);
     await rpc(page, "hrd_data_diri", { id: kode, nama_lengkap: "Karyawan Uji", jabatan: "Crew", outlet_id: "03", outlet: "Outlet Uji" });
     await rpc(page, "hrd_status_pengajuan", null);
+    if (path === "/outlet/freelance/") {
+      await rpc(page, "hrd_cari_freelance", []);
+      await page.goto(path);
+      await expect(page.getByRole("table", { name: "Freelance", exact: true })).toBeVisible();
+      await expect(utama(page)).toHaveCount(0);
+      await tombol(page, "Daftar freelance baru").click();
+      const bilah = page.getByRole("region", { name: "Aksi pendaftaran", exact: true });
+      await expect(bilah.getByRole("button", { name: "Daftarkan", exact: true })).toBeVisible();
+      return;
+    }
     await rpc(page, "hrd_spk_saya", null);
     await rpc(page, "hrd_pratinjau_spk", { versi_id: kode, isi, kolom: { nama: "Karyawan Uji", jabatan: "Crew", outlet: "Outlet Uji", tgl_mulai: "2026-12-05" } });
     if (path === "/outlet/lapor-kerusakan/") {
