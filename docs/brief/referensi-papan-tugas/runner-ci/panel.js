@@ -77,6 +77,7 @@ function taskIdentity(slotId, job, showJob) {
 
 const icons = {
   moon: '<path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/><path d="M15 3h3l-3 3.5h3M19 9h2.2l-2.2 2.5h2.2" stroke-width="1.4"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   play: '<path d="m9 5 11 7-11 7V5Z"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   question: '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4m.1 3h.01"/>',
@@ -269,16 +270,38 @@ function renderModel() {
 byId('sim-model').addEventListener('change', renderModel);
 
 function renderAttention() {
-  const { tasks: owner, staging, main, review, questions } = snapshot.attention;
-  const attention = byId('attention-text');
-  attention.replaceChildren();
-  if (staging.length) attention.append(element('strong', '', 'Owner'), ` · Uji ${joinTasks.format(staging)} di Staging. `);
+  const { tasks: owner, staging, main, review } = snapshot.attention;
+  const drafts = snapshot.tasks.filter(task => task.status === 'held').map(task => task.code);
   const other = owner.filter(code => !staging.includes(code) && !main.includes(code));
-  if (other.length && !snapshot.example) attention.append(element('strong', '', 'Owner'), ` · Cek ${joinTasks.format(other)}. `);
-  if (main.length) attention.append(`${joinTasks.format(main)} menunggu Main hijau. `);
-  if (review.length) attention.append(element('strong', '', 'Orchestrator'), ` · Tinjau dan gabungkan ${joinTasks.format(review)}. `);
-  if (questions) attention.append(`${questions} pertanyaan agent.`);
-  if (!attention.hasChildNodes()) attention.textContent = 'Tidak ada yang menunggu Anda.';
+  const questions = snapshot.agents.filter(agent => agent.status === 'asking')
+    .map(agent => [agent.code, agent.task].filter(Boolean).join(' · '));
+  const groups = [
+    ['Owner', 'Uji di Staging', staging],
+    ['Owner', 'Lock requirement', drafts, true],
+    ['Owner', 'Cek temuan', other],
+    ['Orchestrator', 'Tinjau dan gabungkan', review],
+    ['Agent', 'Pertanyaan agent', questions],
+  ].filter(([, , codes]) => codes.length);
+  const roles = ['Owner', 'Orchestrator', 'Agent'];
+  byId('attention-count').textContent = groups.length;
+  byId('attention-summary').textContent = roles.map(role =>
+    role + ' ' + groups.filter(([group]) => group === role).length).join(' · ');
+  const attention = byId('attention-rows');
+  attention.replaceChildren();
+  for (const [role, action, codes, locked] of groups) {
+    const row = element('div', 'attention-row');
+    const chips = element('span', 'attention-chips');
+    for (const code of codes) {
+      const chip = element('span', locked ? 'attention-chip attention-chip-lock' : 'attention-chip');
+      if (locked) chip.append(icon('lock'));
+      chip.append(code);
+      chips.append(chip);
+    }
+    row.append(element('span', 'attention-role attention-' + role.toLowerCase(), role),
+      element('strong', '', action), chips);
+    attention.append(row);
+  }
+  if (!groups.length) attention.append(element('p', 'small attention-message', 'Tidak ada yang menunggu Anda.'));
 }
 
 const tooltip = byId('chart-tooltip');
@@ -799,6 +822,7 @@ function render(data) {
 }
 
 byId('attention-title').prepend(icon('alert'));
+byId('attention-chevron').append(icon('chevron'));
 const status = byId('data-status');
 status.textContent = 'Memuat data panel…';
 status.hidden = false;

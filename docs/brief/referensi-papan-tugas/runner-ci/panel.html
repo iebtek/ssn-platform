@@ -64,10 +64,30 @@
   .metric .slash { color: var(--dim); font-weight: 400; font-size: 18px; }
   .warning { display: flex; align-items: baseline; gap: 8px; margin: 12px 0; padding: 8px 12px; background: var(--inset); border: 1px solid var(--rule); border-radius: 8px; font-size: 12px; }
   .warning-sign { color: var(--yellow); font-size: 13px; font-weight: 700; }
-  .attention { display: flex; align-items: baseline; gap: 4px 12px; margin-bottom: 12px; padding: 9px 12px; border-left: 3px solid var(--yellow); font-size: 13px; }
-  .attention h2 { display: flex; align-items: center; gap: 5px; flex: none; font-size: 13px; }
+  .attention { min-width: 0; margin-bottom: 12px; border-left: 3px solid var(--yellow); border-radius: 10px; overflow: hidden; }
+  .attention summary { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 14px; list-style: none; cursor: pointer; }
+  .attention summary::-webkit-details-marker { display: none; }
+  .attention h2 { display: flex; align-items: center; gap: 6px; flex: none; font-size: 14px; }
   .attention h2 svg { color: var(--yellow); }
-  .fallback-line { margin-top: 4px; }
+  .attention-count { padding: 0 8px; border-radius: 999px; background: #3c3115; color: #f0cd6a; font-size: 12px; font-weight: 700; }
+  .attention[open] .attention-summary { display: none; }
+  .attention-chevron { margin-left: auto; flex: none; }
+  .attention-chevron svg { width: 20px; height: 20px; transform: rotate(90deg); }
+  .attention[open] .attention-chevron svg { transform: rotate(-90deg); }
+  .attention-row { display: grid; grid-template-columns: 112px 210px minmax(0, 1fr); gap: 6px 14px; align-items: center; height: 46px; padding: 0 14px; border-top: 1px solid var(--rule); font-size: 13px; }
+  .attention-role { border-radius: 6px; padding: 2px 10px; width: max-content; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+  .attention-owner { background: #3c3115; color: #f0cd6a; }
+  .attention-orchestrator { background: #1b2c4e; color: #9cbdff; }
+  .attention-agent { background: #232734; color: #c4c8d2; }
+  .attention-chips { display: flex; gap: 5px; min-width: 0; overflow-x: auto; }
+  .attention-chip { display: inline-flex; align-items: center; gap: 4px; flex: none; height: 24px; padding: 0 8px; border: 1px solid var(--rule); border-radius: 5px; background: var(--muted); color: var(--strong); font-size: 12px; font-weight: 600; }
+  .attention-chip-lock { background: #1a2d22; border-color: #2b5a3d; color: #8fdda0; }
+  .attention-message, .fallback-line { padding: 6px 14px; border-top: 1px solid var(--rule); }
+  .fallback-line { background: var(--inset); }
+  @media (max-width: 820px) {
+    .attention-row { grid-template-columns: minmax(0, 1fr); gap: 4px; height: auto; padding: 8px 14px; }
+    .attention-chips { flex-wrap: wrap; }
+  }
   .example-switch { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 11px; color: var(--dim); }
   .example-switch select { color: var(--strong); background: var(--panel); border: 1px solid var(--rule); border-radius: 5px; padding: 3px; }
   .agents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
@@ -288,8 +308,6 @@
     h1 { font-size: 21px; }
     .page-head { margin-bottom: 9px; }
     .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-    .attention { flex-wrap: wrap; gap: 2px; margin-bottom: 8px; padding: 7px 9px; }
-    .attention h2 { flex-basis: 100%; }
     .agents { grid-template-columns: minmax(0, 1fr); gap: 6px; margin-bottom: 8px; }
     .agent { padding: 8px 10px; }
     .agent-now { min-height: 0; }
@@ -343,10 +361,16 @@
 
   <p class="warning" id="data-status" role="status" hidden></p>
 
-  <section class="surface attention" aria-labelledby="attention-title">
-    <h2 id="attention-title">Perlu Anda</h2>
-    <div><p id="attention-text"></p><p class="fallback-line" id="model-event" role="status"></p></div>
-  </section>
+  <details class="surface attention" aria-labelledby="attention-title" open>
+    <summary>
+      <h2 id="attention-title">Perlu Anda</h2>
+      <span class="attention-count" id="attention-count"></span>
+      <span class="attention-summary small" id="attention-summary"></span>
+      <span class="attention-chevron" id="attention-chevron"></span>
+    </summary>
+    <div id="attention-rows"></div>
+    <p class="fallback-line small" id="model-event" role="status"></p>
+  </details>
 
   <div class="agent-section-title"><h2>Agent</h2><span id="agent-count" class="small"></span></div>
   <section class="agents" aria-label="Agent" id="agent-cards"></section>
