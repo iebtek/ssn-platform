@@ -155,7 +155,7 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
         </Button>
       </div>
     </div>
-    <p className="text-sm text-muted-foreground">{outlet} · {nama} · {
+    <p className="min-w-0 text-sm text-muted-foreground wrap-break-word">{outlet} · {nama} · {
       data.versi ? "Berlaku mulai " + tanggalJadwal(data.versi.berlaku_mulai) : "Belum ada jadwal terbit"
     }</p>
     {sibuk && <GarisMemuat />}

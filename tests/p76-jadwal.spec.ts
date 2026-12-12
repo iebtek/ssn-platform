@@ -1,3 +1,4 @@
+import { mkdir } from "node:fs/promises";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 import type { DataJadwal } from "../apps/web/app/head-office/jadwal/data";
@@ -112,6 +113,47 @@ test.describe("P76 Jadwal Head Office", () => {
     await expect(alasan).toHaveValue("");
   });
 
+  test("butir 13 · pesan Analisa dan Omzet Majoo terbaca utuh", async ({ page }, info) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await jadwal(page);
+    const folder = process.env.P76_GAMBAR;
+    async function periksaUtuh(teks: Locator, nama: string) {
+      await expect(teks).toBeVisible();
+      expect(await teks.evaluate((el) => {
+        const rentang = document.createRange();
+        rentang.selectNodeContents(el);
+        return [...rentang.getClientRects()].every((kotak) => kotak.left >= 0 && kotak.right <= window.innerWidth + 1);
+      })).toBe(true);
+      if (folder && info.project.name.startsWith("chromium-")) {
+        await mkdir(folder, { recursive: true });
+        await page.screenshot({ path: folder + "/" + nama + "-" + page.viewportSize()!.width + "-terang.png",
+          animations: "disabled", fullPage: true });
+      }
+    }
+    const analisa = page.getByRole("region", { name: "Analisa kebutuhan tim" });
+    await periksaUtuh(analisa.getByText("Belum ada data omzet pada periode ini.", { exact: true }), "analisa");
+    await analisa.getByRole("link", { name: "Buka Omzet Majoo" }).click();
+    const omzet = page.getByRole("table", { name: "Omzet harian" });
+    await periksaUtuh(omzet.getByText("Belum ada data omzet pada periode ini", { exact: true }), "tab-omzet-majoo");
+  });
+
+  test("butir 11 · tangga mengikuti isi dan posisi saklar sesuai lebar layar", async ({ page }) => {
+    await jadwal(page);
+    await page.goto("/head-office/pengaturan-jadwal/");
+    await page.getByRole("tab", { name: "Kebutuhan orang", exact: true }).click();
+    const tabel = page.getByRole("table", { name: "Tangga kebutuhan orang" });
+    const pengali = page.getByText("Pengali tanggal merah", { exact: true });
+    await expect(pengali).toBeVisible();
+    const pertama = page.getByRole("switch", { name: "Libur berurutan untuk 5 hari kerja" });
+    const kedua = page.getByRole("switch", { name: "Hari tanpa Kasir" });
+    const [isi, pengaliKotak, a, b] = await Promise.all([tabel, pengali, pertama, kedua].map((el) => el.boundingBox()));
+    expect(pengaliKotak!.y - isi!.y - isi!.height).toBeLessThanOrEqual(32);
+    const lebar = page.viewportSize()!.width;
+    expect(b!.x + b!.width).toBeLessThanOrEqual(lebar);
+    if (lebar >= 768) expect(Math.abs(a!.y - b!.y)).toBeLessThanOrEqual(1);
+    else expect(b!.y).toBeGreaterThanOrEqual(a!.y);
+  });
+
   test("butir 1 dan 10 · pencarian menuju Jadwal dan pengaturan dibuka dari tombol", async ({ page }) => {
     const alamatAtur = "/head-office/pengaturan-jadwal/";
     await jadwal(page);
@@ -146,5 +188,14 @@ test.describe("P76 Jadwal Head Office", () => {
     await page.getByRole("button", { name: /Lihat versi/ }).click();
     const dialog = page.getByRole("dialog", { name: /Versi 21 Des/ });
     await ubahUkuranDialog(page, dialog, dialog.getByRole("table", { name: "Snapshot versi jadwal" }));
+  });
+});
+
+test.describe("P76 akses pengaturan", () => {
+  test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
+  test("butir 10 · tautan langsung menolak peran di luar HRD", async ({ page }) => {
+    await page.goto("/head-office/pengaturan-jadwal/?tab=omzet");
+    await expect(page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Omzet Majoo" })).toHaveCount(0);
   });
 });

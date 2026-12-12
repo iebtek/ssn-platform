@@ -105,7 +105,7 @@ test("Daftar sidebar CK mengikuti kaki kartu dan tepi kiri Supplier", async ({ p
       for (const keadaan of ["awal", "kosong"]) {
         if (keadaan === "kosong") {
           await cari.fill("p9n-pencarian-tanpa-hasil");
-          await expect(tabel.locator("tbody")).toHaveText(/Belum ada|tidak ditemukan|Data kosong/i);
+          await expect(tabel.locator("tbody")).toHaveText(/Belum ada|tidak ditemukan|Data kosong|Tidak ada hasil yang cocok/i);
         }
         // Baca seluruh posisi dalam satu snapshot, agar pergeseran gulir antar panggilan tidak mengubah selisih y.
         const elemen = await Promise.all([judul, cari, tabel, filterPertama, kolom].map((bagian) => bagian.elementHandle()));

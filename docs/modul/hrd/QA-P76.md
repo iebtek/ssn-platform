@@ -1,14 +1,49 @@
 # QA P76 · Revisi hasil uji Jadwal
 
-| Butir | Hasil sementara | Bukti |
+Pengujian memakai Supabase lokal jalur C#4, akun uji per peran, serta data dan kamera tiruan. Ukuran visual adalah Chromium 360 dan 1280 px dalam mode terang.
+
+| Butir | Hasil | Bukti |
 | --- | --- | --- |
-| 1 | Terpasang | Build lokal dan regresi P49 lulus. Klik tautan kosong sampai tab Omzet Majoo masih perlu diuji. |
-| 2 | Lolos | Playwright Chromium 360 mengulang klik 50 yang tertahan sebelum perbaikan. Setelah perbaikan, Tambah orang dan snapshot masing-masing menampilkan 32 baris dari 25 pada Chromium 360 dan 1280. |
-| 3 | Lolos tes domain | Enam tes Jadwal lulus. Kasus baru memeriksa `Outlet asal 00-Central Kitchen` dan kode saat nama tidak tersedia. |
-| 4 | Lolos | Chromium 1280 mengukur selisih dasar tombol dan isian maksimal 1 px. Chromium 360 memeriksa posisi tombol di bawah isian dan di dalam layar. |
-| 5 | Server lolos, kalender tertunda | 74 tes SQL P49 lulus di Supabase lokal C#4, termasuk penolakan tanggal lampau. Pilihan tanggal di kalender belum diuji. |
-| 6–13 | Belum diuji | Menunggu kelanjutan implementasi. |
+| 1 | Lolos | Analisa tanpa omzet menampilkan tautan yang membuka tab Omzet Majoo. Analisa berisi data tetap menampilkan perbandingan. |
+| 2 | Lolos | Sebelum perbaikan, klik 50 diambil tombol dialog di bawah opsi. Setelah perbaikan, Tambah orang dan snapshot versi menampilkan 32 baris dari 25 serta berpindah dari 1 dari 2 ke 1 dari 1. |
+| 3 | Lolos tes domain | Enam kasus domain lulus. Tes baru memeriksa `Outlet asal 00-Central Kitchen` dan cadangan kode saat nama tidak ada. |
+| 4 | Lolos | Selisih dasar tombol dan isian maksimal 1 px di laptop. Di HP tombol berada di bawah isian dan muat di layar. |
+| 5 | Lolos | Kalender menonaktifkan tanggal kemarin dan menerima besok. Tes Jam Kerja dan Rentang tanggal lulus. Server menolak tanggal mundur pada SQL P49. |
+| 6 | Lolos | Jadwal draf dan Alasan bertahan saat tanggal diganti. Pindah Outlet dan Batal tetap meminta konfirmasi. Memilih tanggal pada draf bersih tetap membaca roster efektif. |
+| 7 | Lolos pada alur yang diuji | Broadcast kosong, hasil pencarian kosong, tombol buat, reset, dan galat pemuatan diuji. Keseragaman daftar CK diuji berdampingan dengan Supplier di 360 dan 1280 px. Daftar HRD, Freelance, dan pengaturan per karyawan ikut tes regresi. |
+| 8 | Lolos | Foto dan kartu Alasan sejajar hingga selisih 1 px di laptop. Di HP kartu tersusun ke bawah. Absen dan Freelance diuji dengan GPS gagal serta di luar radius. |
+| 9 | Lolos | Playwright memeriksa satu Outlet tanpa tab dan dua Outlet dengan jam serta roster berbeda. SQL menguji Outlet asal, penugasan aktif, versi mendatang, dan penolakan Outlet tanpa penugasan. |
+| 10 | Lolos | Pencarian menemukan Jadwal. Pengaturan dibuka lewat tombol, URL langsung dapat dimuat ulang, ada jejak HRD dan Kembali ke Jadwal. Manager tetap bisa membuka rute. Inventory ditolak pada tautan langsung. |
+| 11 | Lolos | Tinggi tangga diukur sampai pengali tanggal merah. Saklar berada satu baris di laptop dan membungkus dalam lebar HP. |
+| 12 | Lolos | Batal mendapat fokus dan menutup popup. Pilih berkas baru membuka pemilih berkas, lalu berkas XLSX tiruan masuk pratinjau. |
+| 13 | Lolos pada layar yang diuji | Teks Analisa dan Omzet diukur agar seluruh rentang teks berada dalam layar. Tangkapan kedua ukuran memperlihatkan judul kosong utuh. |
 
-Regresi Playwright P49 Chromium 360 lulus 11 tes. Playwright P76 Chromium 360 dan 1280 lulus enam tes. Build lokal P76 dan pemeriksaan tipe lulus.
+Typecheck, lint, tes unit, dan build lulus. Lint melaporkan dua peringatan di mockup lama. Playwright pada tiga proyek lulus 204 kasus, dengan 9 dilewati sesuai penanda tes. Putaran terpisah lulus enam pemeriksaan Jadwal Crew dan akses langsung Inventory, termasuk tiga kasus yang mengulang skenario Crew. SQL P49/P76 lulus 78 kasus.
 
-Tangkapan layar P76, uji HP asli, alur pilih berkas Majoo, dan pratinjau cabang belum diperiksa.
+## Tangkapan dibandingkan dengan mockup
+
+| Layar | Laptop 1280 | HP 360 | Acuan |
+| --- | --- | --- | --- |
+| Analisa tanpa omzet | [Lihat](qa-screenshot/p76/analisa-1280-terang.png) | [Lihat](qa-screenshot/p76/analisa-360-terang.png) | [Mockup Analisa](referensi-mockup/p76/analisa-laptop.png) |
+| Broadcast tanpa data | [Lihat](qa-screenshot/p76/tabel-belum-ada-1280-terang.png) | [Lihat](qa-screenshot/p76/tabel-belum-ada-360-terang.png) | [Mockup kosong](referensi-mockup/p76/tabel-belum-ada-laptop.png) |
+| Hasil pencarian Broadcast kosong | [Lihat](qa-screenshot/p76/tabel-hasil-kosong-1280-terang.png) | [Lihat](qa-screenshot/p76/tabel-hasil-kosong-360-terang.png) | [Mockup pencarian](referensi-mockup/p76/tabel-hasil-kosong-laptop.png) |
+| Absen masuk | [Lihat](qa-screenshot/p76/absen-masuk-1280-terang.png) | [Lihat](qa-screenshot/p76/absen-masuk-360-terang.png) | [Temuan Owner](referensi-kumpulan-bug/revisi-uji-p49/b08-absen-masuk-tidak-rata.png) |
+| Jadwal Crew satu Outlet | [Lihat](qa-screenshot/p76/crew-satu-outlet-1280-terang.png) | [Lihat](qa-screenshot/p76/crew-satu-outlet-360-terang.png) | [Mockup Crew satu Outlet](referensi-mockup/p76/crew-satu-outlet-laptop.png) |
+| Jadwal Crew dua Outlet | [Lihat](qa-screenshot/p76/crew-dua-outlet-1280-terang.png) | [Lihat](qa-screenshot/p76/crew-dua-outlet-360-terang.png) | [Mockup Crew](referensi-mockup/p76/crew-dua-outlet-laptop.png) |
+| Jadwal Crew Outlet kedua | [Lihat](qa-screenshot/p76/crew-outlet-b-1280-terang.png) | [Lihat](qa-screenshot/p76/crew-outlet-b-360-terang.png) | [Mockup Outlet kedua](referensi-mockup/p76/crew-outlet-b-laptop.png) |
+| Omzet Majoo kosong | [Lihat](qa-screenshot/p76/tab-omzet-majoo-1280-terang.png) | [Lihat](qa-screenshot/p76/tab-omzet-majoo-360-terang.png) | [Mockup Omzet](referensi-mockup/p76/tab-omzet-majoo-laptop.png) |
+| Popup Majoo | [Lihat](qa-screenshot/p76/popup-majoo-1280-terang.png) | [Lihat](qa-screenshot/p76/popup-majoo-360-terang.png) | [Mockup popup](referensi-mockup/p76/popup-majoo-laptop.png) |
+
+Ilustrasi, posisi aksi, tab Crew, dan teks popup dibandingkan dengan mockup. Tabel Broadcast mengikuti kartu daftar aplikasi yang mengisi tinggi halaman. Tombol buat di atas daftar tetap tersedia. Omzet memiliki kalimat dan tombol khusus sesuai rincian butir 7. Popup memakai judul, isi, dan dua aksi komponen dialog aplikasi.
+
+## Cara uji Owner di HP
+
+1. Buka Jadwal sebagai HRD, lalu pilih Outlet non-CK tanpa omzet. Ketuk Buka Omzet Majoo, lalu Kembali ke Jadwal.
+2. Tambah orang dan pilih 50 baris bila calon lebih dari 25. Ubah satu pola, isi Alasan, dan ganti Berlaku mulai. Kemarin harus nonaktif dan draf tetap ada. Ketuk Batal atau pindah Outlet untuk melihat konfirmasi.
+3. Buka Kebutuhan orang dan Omzet Majoo. Ketuk Pilih berkas Majoo, periksa teks, coba Batal, lalu ulangi dengan Pilih berkas.
+4. Sebagai Crew, buka Jadwal dengan satu penugasan dan dengan penugasan di dua Outlet. Buka Absen masuk, lanjut ke ringkasan, dan cek alasan yang sesuai dengan status lokasi.
+5. Buka Broadcast kosong atau cari judul yang tidak ada. Coba aksi buat dan reset sesuai keadaan.
+
+## Belum terbukti
+
+Kamera dan GPS HP fisik, login Google, file Majoo asli, serta pratinjau Staging. Pemeriksaan visual semua kombinasi filter dan peran di tiap layar belum dilakukan. Daftar khusus Purchase Order dan Faktur Pembelian serta tabel rincian kartu menggunakan pola yang dicatat di DEV.

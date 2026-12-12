@@ -230,7 +230,7 @@ test.describe("HRD · Pengaturan jadwal", () => {
     await gambar(page, info, "tanggal-merah");
     await page.getByRole("combobox", { name: "Bulan tanggal merah" }).click();
     await page.getByRole("option", { name: "Januari 2027", exact: true }).click();
-    await expect(tabel(page).getByText("Belum ada tanggal merah.")).toBeVisible();
+    await expect(tabel(page).getByText("Belum ada tanggal merah", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Tambah tanggal" }).click();
     const dialog = page.getByRole("dialog", { name: "Tambah tanggal merah" });
     await dialog.getByRole("textbox", { name: "Keterangan" }).fill("Libur Khusus Uji");

@@ -73,3 +73,13 @@ Kontainer tab Kebutuhan orang mengikuti tinggi tabel dan isi di bawahnya. Bilah 
 ## 12 · Panduan berkas Majoo
 
 Kedua tombol Pilih berkas Majoo membuka popup bersama. Fokus awal di Batal dan kembali ke pemicu saat popup ditutup. Pilih berkas menutup popup dan membuka jendela berkas dalam klik yang sama. Catatan pemeriksaan angka tetap tampil saat pratinjau. Tata letak dialog mengikuti formulir Tanggal merah.
+
+## 13 · Pesan kosong utuh
+
+Judul kosong Omzet, tabel pola, dan Jadwal Crew memakai panel yang mengikuti lebar area terlihat ketika kolomnya digeser. Keterangan Analisa menggunakan teks sesuai mockup dan dapat turun baris. Informasi versi di atas tabel Head Office dan Crew juga dapat membungkus.
+
+## Sisa untuk PM
+
+- Tipe database dari skema lokal sudah dibandingkan sebelum dan sesudah P76. Regenerasi penuh terhadap tipe lama di repo menghasilkan perubahan lintas modul dan memerlukan penyesuaian pemakai di `packages/db/src/client.ts`.
+- Galat dan tata letak daftar khusus Purchase Order serta Faktur Pembelian tetap mengikuti `apps/web/app/central-kitchen/purchase-order/daftar.tsx`. Contoh DaftarDokumen di `central-kitchen/contoh-komponen/page.tsx` memakai pesan kosong dari `_bersama/dokumen.tsx`. Kartu ringkasan memakai aturan kosong khusus di `_bersama/kartu-ringkas-bertab.tsx`.
+- Uji Owner di Staging dan HP fisik setelah CI cabang.

@@ -35,7 +35,7 @@ export default function JadwalCrewPage() {
   const daftar = asal ? [asal, ...asal.outlet_lain ?? []] : [];
   const data = daftar.find((item) => item.outlet_id === pilihan) ?? asal;
   const tabel = <>
-    {data && <p className="text-sm text-muted-foreground">{data.outlet_id} · {data.outlet}{data.berlaku_mulai
+    {data && <p className="min-w-0 text-sm text-muted-foreground wrap-break-word">{data.outlet_id} · {data.outlet}{data.berlaku_mulai
       ? " · Berlaku mulai " + tanggalJadwal(data.berlaku_mulai) : ""}</p>}
     <TabelCK key={data?.outlet_id} judul="Jadwal Outlet" kolom={["Nama", ...HARI_JADWAL, "Hari"]} kolomAngka={["Hari"]}
       page={halaman} setPage={setHalaman} memuat={jadwal.menyegarkan && !data}

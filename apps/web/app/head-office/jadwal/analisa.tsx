@@ -76,12 +76,14 @@ export function AnalisaJadwal({ outlet, anggota, analisa, memuat, aturanGagal, b
   const { bulanAcuan } = analisa;
   const keterangan = bulanAcuan.length
     ? "Acuan omzet " + bulanAcuan.map(labelBulanJadwal).join(" dan ")
-    : memuat ? undefined : bulanGagal ? "Omzet acuan belum berhasil dimuat" : "Belum ada data omzet";
+    : memuat ? undefined : bulanGagal ? "Omzet acuan belum berhasil dimuat" : "Belum ada data omzet pada periode ini.";
 
   const bukaOmzet = !memuat && !bulanGagal && !bulanAcuan.length && bolehBukaOmzet;
 
   return <KartuRingkasHariIni kunci={"p49-analisa-" + outlet} judul="Analisa kebutuhan tim"
-    ikon={<Users aria-hidden />} keterangan={keterangan} keteranganBolehTurun={bulanAcuan.length > 1}
+    ikon={<Users aria-hidden />}
+    keterangan={keterangan && <span className="whitespace-normal">{keterangan}</span>}
+    keteranganBolehTurun={bulanAcuan.length !== 1}
     memuat={memuat} nilai={aktif} satuan="orang aktif"
     aksi={bukaOmzet && <Button asChild size="sm" className="w-full lg:w-auto">
       <Link href="/head-office/pengaturan-jadwal/?tab=omzet"><Settings2 aria-hidden />Buka Omzet Majoo</Link>

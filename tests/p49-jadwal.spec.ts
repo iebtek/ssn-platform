@@ -387,7 +387,7 @@ test.describe("P49 Jadwal Head Office", () => {
       try {
         await pindah();
         await expect(sedangMemeriksa).toHaveText("Memeriksa jadwal lintas Outlet…");
-        await expect(analisa.getByText("Belum ada data omzet", { exact: true })).toBeVisible();
+        await expect(analisa.getByText("Belum ada data omzet pada periode ini.", { exact: true })).toBeVisible();
         saatMenunggu = await jarakMatriks();
       } finally {
         lanjutkan();
@@ -446,7 +446,7 @@ test.describe("P49 Jadwal Head Office", () => {
     await dialog.getByRole("button", { name: "Buang", exact: true }).click();
     await expect(tabel.getByRole("button", { name: ck.nama + ", Min, Libur" })).toBeVisible();
     await page.getByRole("tab", { name: /02 · Outlet Uji 2/ }).click();
-    await expect(page.getByText("Belum ada data omzet", { exact: true })).toBeVisible();
+    await expect(page.getByText("Belum ada data omzet pada periode ini.", { exact: true })).toBeVisible();
   });
 });
 
@@ -513,6 +513,7 @@ test("P49 Crew membuka Jadwal dari Absensi dan hanya melihat Outlet miliknya", a
     if (page.viewportSize()!.width === 360) await namaTetapBeku(tabel);
     expect(pembacaCrew).toBe(true);
     await gambar(page, "jadwal-to");
+    await gambarP76(page, "crew-satu-outlet");
     lintasOutlet = true;
     await page.reload();
     const tab = page.getByRole("tablist", { name: "Outlet" });
