@@ -47,15 +47,15 @@ async function namaTetapBeku(tabel: Locator) {
 const rpc = (page: Page, nama: string, hasil: unknown) =>
   page.route("**/rest/v1/rpc/" + nama, (route) => route.fulfill({ json: hasil }));
 
-async function dataP49(page: Page) {
+async function dataP49(page: Page, tanggalHariIni = hariIni) {
   let kiriman: KirimanJadwal | undefined;
   await page.route("**/rest/v1/rpc/hrd_jadwal_pengelola", (route) => {
     const outlet = route.request().postDataJSON()?.p_outlet ?? "01";
     const isian = kiriman?.outlet_id === outlet ? kiriman : undefined;
     const calon = [spv, wakil, kasir, ck];
     const data: DataJadwal = {
-      hari_ini: hariIni, boleh_ubah: true, outlet_id: outlet, outlet: daftarOutlet,
-      versi: outlet === "01" ? (isian ? { ...aktif, id: 2 } : aktif) : null,
+      hari_ini: tanggalHariIni, boleh_ubah: true, outlet_id: outlet, outlet: daftarOutlet,
+      versi: outlet === "01" ? { id: isian ? 2 : 1, berlaku_mulai: tanggalHariIni } : null,
       versi_berikutnya: null,
       revisi: outlet === "01" ? (isian ? 2 : 1) : null,
       anggota: isian ? isian.anggota.map(({ id, pola }) => ({ ...calon.find((orang) => orang.id === id)!, pola }))
@@ -243,6 +243,43 @@ test.describe("P49 Jadwal Head Office", () => {
     });
     await expect(tabel.getByRole("button", { name: "Kasir Contoh, Sen, Masuk" })).toBeVisible();
   });
+
+  for (const { nama, tanggal, sabtu } of [
+    { nama: "Sabtu", tanggal: "2026-12-26", sabtu: "26 Des 2026" },
+    { nama: "Minggu", tanggal: "2026-12-27", sabtu: "2 Jan 2027" },
+  ]) {
+    test("P49 menghitung tujuh hari saat hari ini dan Berlaku mulai jatuh pada " + nama, async ({ page }) => {
+      await dataP49(page, tanggal);
+      await page.route("**/rest/v1/rpc/hrd_baca_bulan_jadwal", (route) => {
+        if (route.request().postDataJSON()?.p_bulan !== "2027-01-01") return route.fallback();
+        return route.fulfill({ json: {
+          bulan: "2027-01-01", abaikan: [], tanggal_merah: [],
+          omzet: Array.from({ length: 7 }, (_, i) => ({
+            tanggal: "2026-12-" + String(i + 14), omzet: 2_350_000, outlet_id: "01",
+          })),
+        } });
+      });
+      await page.goto(alamat);
+      await expect(page.locator("#jadwal-berlaku")).toHaveText(tanggal.slice(-2) + " Des 2026");
+      const analisa = page.getByRole("region", { name: "Analisa kebutuhan tim" });
+      await expect(analisa.getByText(/Ideal 6 orang/)).toBeVisible();
+      await expect(analisa.getByRole("img", { name: "7 Kurang, 0 Pas, 0 Lebih" })).toBeVisible();
+      await expect(page.getByText("Kurang orang: Sen, Sel, Rab, Kam, Jum, Sab, Min", { exact: true })).toBeVisible();
+      await analisa.getByRole("button", { name: "Analisa kebutuhan tim", exact: true }).click();
+      const rincian = analisa.getByRole("table", { name: "Kebutuhan tim" });
+      await expect(rincian.getByRole("row", { name: /^Sen / })).toContainText("28 Des 2026");
+      await expect(rincian.getByRole("row", { name: /^Sab / })).toContainText(sabtu);
+      for (const baris of await rincian.getByRole("row").filter({ has: page.getByRole("cell") }).all()) {
+        await expect(baris.getByRole("cell").nth(3)).toHaveText("4");
+        await expect(baris.getByRole("cell").nth(4)).toHaveText("2");
+      }
+      await page.getByRole("tab", { name: /00 · Central Kitchen/ }).click();
+      const jumlah = page.getByRole("row", { name: /^Terjadwal/ }).getByRole("cell");
+      await expect(jumlah.nth(1)).toHaveText("1");
+      await expect(jumlah.nth(6)).toHaveText("1");
+      await expect(jumlah.nth(7)).toHaveText("0");
+    });
+  }
 
   test("P49 membatasi Analisa saat dua versi berlaku dalam satu pekan", async ({ page }) => {
     await dataP49(page);

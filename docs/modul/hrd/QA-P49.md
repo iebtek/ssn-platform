@@ -8,7 +8,8 @@
 | Riwayat absen lintas Outlet | Lulus. Tanpa kejadian, Masuk di salah satu Outlet diakui. Bila kejadian tercatat di Outlet yang polanya Libur, Riwayat memakai Libur dan menandai perlu diperiksa. Kasus pulang saja, seluruh penugasan Libur, dan jadwal belum tersedia juga diuji (134). |
 | Roster versi yang akan berlaku | Lulus. Tes membuka tanggal mendatang, membatalkan lalu menerima konfirmasi Buang perubahan, dan memastikan simpan mengirim anggota serta revisi dari versi pada tanggal tersebut. |
 | Status aktif pada tanggal berlaku | Lulus. SQL membandingkan daftar calon, data pengelola, dan snapshot saat simpan di sekitar tanggal tercatat dan tanggal keluar. Browser memastikan anggota yang sudah keluar tidak ikut Terjadwal. |
-| Dua versi dalam satu pekan | Lulus. Browser memilih draf Rabu sebelum versi Jumat. Senin–Selasa bertanda Sebelum mulai dan Jumat–Minggu bertanda Versi berikutnya. Hanya Rabu–Kamis masuk statistik. Beralih ke versi Jumat menampilkan roster dan hitungan versi itu. |
+| Dua versi dalam satu pekan | Lulus. Browser memilih draf Rabu sebelum versi Jumat. Rabu–Kamis memakai tanggal mulai draf. Jumat–Selasa berada pada atau setelah tanggal versi berikutnya dan dikecualikan. Hanya Rabu–Kamis masuk statistik. Beralih ke versi Jumat menampilkan roster dan hitungan versi itu. |
+| Jadwal mulai Sabtu atau Minggu | Browser menguji hari ini sekaligus Berlaku mulai pada Sabtu dan Minggu. Ketujuh hari memiliki angka, ideal mingguan muncul, peringatan Kurang orang mencakup hari yang tepat, dan Terjadwal CK tetap berupa angka. |
 | Omzet atau aturan gagal dimuat | Lulus. Saat acuan Januari gagal, hari Desember tetap dihitung dan hari Januari diberi status Omzet belum tersedia. Saat aturan gagal, kebutuhan ditandai Aturan belum tersedia. Peringatan lintas Outlet tetap terlihat pada kedua skenario. |
 | Konflik gagal dimuat | Lulus. Pesan Pemeriksaan lintas Outlet belum tersedia muncul sementara Analisa tetap tampil. Coba lagi menghapus pesan setelah pemeriksaan berhasil. |
 | Pekan lintas bulan | Lulus. Browser memakai omzet November untuk hari Desember, omzet Desember untuk hari Januari, dan pengali tanggal merah untuk 1 Januari. |
@@ -72,7 +73,7 @@ Gunakan Outlet biasa dengan roster kosong dan akun Crew uji yang terdaftar di Ou
 ### Terbitkan dua versi mendatang
 
 1. Masuk kembali sebagai HRD di Outlet yang sama. Pilih **Jumat pekan depan** pada **Berlaku mulai** sebelum mengubah draf. Ubah satu kotak hari kerja, isi alasan uji, dan simpan.
-2. Pilih **Rabu pada pekan yang sama** sebelum mengubah draf lagi. Ubah kotak yang berbeda, isi alasan lain, dan simpan. Buka **Analisa kebutuhan tim**. Senin–Selasa bertanda **Sebelum mulai**, Jumat–Minggu bertanda **Versi berikutnya**. Terjadwal dan Butuh hanya dibandingkan untuk Rabu–Kamis yang punya data omzet.
+2. Pilih **Rabu pada pekan yang sama** sebelum mengubah draf lagi. Ubah kotak yang berbeda, isi alasan lain, dan simpan. Buka **Analisa kebutuhan tim**. Rabu–Kamis masuk draf. Jumat sampai Selasa berikutnya bertanda **Versi berikutnya** di Analisa. Di matriks, selnya berisi tanda minus dengan satu keterangan di bawah tabel. Terjadwal dan Butuh hanya dibandingkan untuk Rabu–Kamis yang punya data omzet.
 3. Pilih kembali Jumat dan periksa roster serta pola versi Jumat. Buka Riwayat versi dan periksa kedua versi tetap tercatat. Masuk sebagai Crew untuk memastikan jadwal hari ini masih sama seperti skenario pertama.
 
 ## Masih perlu verifikasi
