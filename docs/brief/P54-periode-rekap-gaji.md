@@ -19,7 +19,7 @@ Baca: `docs/brief/P46-P60-aturan-bersama.md`, antrean paket 9, mockup final `doc
 
 ## Wilayah berkas
 
-- Halaman baru Periode/Rekap/Rincian di `apps/web/app/head-office/`, komponen bersama `apps/web/app/_hrd/`, menu `apps/web/app/gaya/workspaces.ts`, hub, `packages/domain/src/hrd/`, migrasi P54 `20261211005400`–`20261211005499`, tipe DB, tes dan DEV/QA P54.
+- Halaman baru Periode/Rekap/Rincian di `apps/web/app/head-office/`, komponen bersama `apps/web/app/_hrd/`, menu `apps/web/app/gaya/workspaces.ts`, hub, `packages/domain/src/hrd/`, migrasi P54 `20261218005400`–`20261218005499`, tipe DB, tes dan DEV/QA P54.
 
 ## Selesai bila
 
