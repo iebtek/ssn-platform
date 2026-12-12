@@ -32,7 +32,7 @@ async function siapkanEdgeContoh(cli, dir, url) {
   let galat;
   runtime.on("error", (error) => { galat = error; });
   try {
-    const belumSiap = new Set(["nota-baca", "dokumen-sinkron"]);
+    const belumSiap = new Set(["nota-baca", "dokumen-sinkron", "periode-gaji"]);
     for (let i = 0; i < 180 && runtime.exitCode === null && !galat; i++) {
       await Promise.all([...belumSiap].map(async (nama) => {
         const respons = await fetch(url + "/functions/v1/" + nama, {

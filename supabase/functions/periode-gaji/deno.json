@@ -1,0 +1,13 @@
+{
+  "imports": {
+    "#domain/hrd/kontrak-gaji": "./domain/hrd/kontrak-gaji.ts",
+    "#domain/hrd/rumus-gaji": "./domain/hrd/rumus-gaji.ts",
+    "#domain/hrd/rekap-gaji": "./domain/hrd/rekap-gaji.ts",
+    "#domain/hrd/periode-gaji": "./domain/hrd/periode-gaji.ts",
+    "#domain/hrd/rekap-absen": "./domain/hrd/rekap-absen.ts",
+    "#domain/hrd/pengajuan": "./domain/hrd/pengajuan.ts",
+    "#domain/hrd/jam-absen": "./domain/hrd/jam-absen.ts",
+    "#domain/hrd/tarif-gaji": "./domain/hrd/tarif-gaji.ts",
+    "#domain/logistik": "./domain/logistik.ts"
+  }
+}

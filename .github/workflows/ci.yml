@@ -181,6 +181,9 @@ jobs:
           cp -R supabase/functions/dokumen-sinkron "$fungsi/dokumen-sinkron"
           node scripts/supabase/siapkan-fungsi.mjs "$fungsi"
           node --test "$fungsi/dokumen-sinkron/index.test.ts"
+      - name: Uji otorisasi Edge Periode gaji
+        if: steps.scope.outputs.code == 'true'
+        run: node --test supabase/functions/periode-gaji/handler.test.ts
       - &build
         run: pnpm jalur build
         if: steps.scope.outputs.web == 'true'
