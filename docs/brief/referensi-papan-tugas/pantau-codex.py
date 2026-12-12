@@ -268,16 +268,28 @@ def tahap(k, kode):
     return "Thinking / planning"
 
 
+def baca_progres(path, awal):
+    """Baca progres hanya dari berkas yang diperbarui pada giliran kerja ini."""
+    if type(awal) not in (int, float):
+        return None, None
+    try:
+        with open(path, encoding="utf-8") as f:
+            dicatat = os.fstat(f.fileno()).st_mtime
+            if not 0 < awal <= dicatat:
+                return None, None
+            progres = json.load(f)
+    except (OSError, ValueError):
+        return None, None
+    return (progres, dicatat) if isinstance(progres, dict) else (None, None)
+
+
 def progres_agent(agent, mulai):
     """Gunakan laporan terbaru dari giliran kerja ini saja."""
     awal = waktu(mulai).timestamp()
-    try:
-        with open(os.path.join(PROGRES, agent.replace("#", "") + ".json")) as f:
-            dicatat = os.fstat(f.fileno()).st_mtime
-            persen = json.load(f)["persen"]
-    except (OSError, ValueError, TypeError, KeyError):
-        return None, None
-    if dicatat < awal or type(persen) not in (int, float) or not 0 <= persen <= 100:
+    path = os.path.join(PROGRES, agent.replace("#", "") + ".json")
+    progres, dicatat = baca_progres(path, awal)
+    persen = progres.get("persen") if progres is not None else None
+    if type(persen) not in (int, float) or not 0 <= persen <= 100:
         return None, None
     akhir = awal + (dicatat - awal) * 100 / persen if 0 < persen < 100 and dicatat > awal else None
     return persen, akhir

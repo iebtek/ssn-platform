@@ -4,6 +4,7 @@ Tampilan mengikuti mockup v4 untuk kepala halaman, kartu agent, antrean, dan tab
 
 - Web memakai waktu ubah `/tmp/ssn-pantau/pm-cek.txt` untuk jam dan umur checkpoint dalam WIB. Terminal mempertahankan sumber jam dan ambang warna yang sudah dipakai.
 - Web memakai perhitungan tahap terminal untuk Agent sampai Produksi. Bukti tes CI cabang dicocokkan dengan commit cabang. Bukti uji browser untuk Main diperiksa pada percobaan run yang sesuai. Model dan tingkat berpikir berasal dari `agents.json`, dengan High sebagai nilai bawaan sesi lama.
+- Web dan terminal memakai waktu mulai giliran sebagai batas umur berkas progres. Web menampilkan “Menunggu progres baru” pada agent yang sedang bekerja sampai ada pembaruan. Penanda hasil pertanyaan mendukung uraian di baris yang sama.
 - Modul diambil dari item `papan.json`. Epic mengikuti pemetaan daftar anggota pada bagian `epic`. Nomor antre diambil dari urutan prioritas, lalu waktu mulai antre, dan dipakai oleh kartu Antrean maupun tab Tugas.
 
 ## Pemasangan oleh PM setelah gabung
@@ -12,7 +13,7 @@ Dari akar repo utama setelah `main` memuat P72, salin skrip dan aset berikut ber
 
 ```sh
 sumber=docs/brief/referensi-papan-tugas
-cp "$sumber"/{pantau-codex.py,web-runner-ci.py} ../alat-pm/
+cp "$sumber"/{pantau_agent.py,pantau-codex.py,web-runner-ci.py} ../alat-pm/
 cp "$sumber"/runner-ci/{panel.html,panel.js,contoh.json} ../alat-pm/runner-ci/
 ```
 
@@ -20,4 +21,4 @@ Buka ulang panel terminal. Untuk panel web, jalankan `bash ../alat-pm/web-runner
 
 ## Sisa untuk PM
 
-Pasang kedua skrip dan ketiga aset setelah gabung, lalu cek panel lokal dengan data yang dipakai Orchestrator.
+Pasang ketiga skrip dan ketiga aset setelah gabung, lalu cek panel lokal dengan data yang dipakai Orchestrator.

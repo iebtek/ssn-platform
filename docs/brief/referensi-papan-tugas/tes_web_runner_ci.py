@@ -73,7 +73,8 @@ class DataTest(unittest.TestCase):
         prod = [dict(kode=f"P{10+n}", judul="Selesai", dites=True, tanggal=f"2026-12-{n+1:02}")
                 for n in range(8)]
         self.tulis("papan.json", dict(todo=todo, blocked=[dict(kode="P6", judul="Blokir")], prod=prod))
-        self.tulis("agents.json", [dict(agent="C#1", brief="P5", cabang="codex/p5", judul="Pekerjaan"),
+        self.tulis("agents.json", [dict(agent="C#1", brief="P5", cabang="codex/p5", judul="Pekerjaan",
+                                       mulai=(KINI - timedelta(hours=1)).timestamp()),
                                   dict(agent="C#2", brief="P4", cabang="codex/p4", judul="Darurat",
                                        mulai=(KINI - timedelta(hours=1)).timestamp())])
         self.tulis("C1.json", dict(persen=82, langkah="3/4", sekarang="Menguji alur"))
@@ -115,6 +116,53 @@ class DataTest(unittest.TestCase):
         self.assertEqual("asking", agents[-1]["status"])
         self.assertEqual("P71", agents[-1]["task"])
         self.assertEqual(42, agents[-1]["progress"]["percent"])
+
+    def test_pergantian_tugas_menolak_progres_dan_pertanyaan_lama(self):
+        self.tulis("papan.json", {"todo": [{"kode": "P50"}, {"kode": "P72"}]})
+        lama = (KINI - timedelta(minutes=2)).timestamp()
+        baru = KINI.timestamp()
+        agen = dict(agent="C#2", judul="Tugas awal", brief="P50", cabang="codex/p50", mulai=lama - 1)
+        self.tulis("agents.json", [agen])
+        self.tulis("C2.json", dict(persen=100, langkah="6/6", sekarang="Progres tugas awal"))
+        progres = self.root / "C2.json"
+        laporan = self.root / "laporan-C2.txt"
+        laporan.write_text("Hasil: bertanya — Perlu keputusan PM.\n", encoding="utf-8")
+        for path in (progres, laporan):
+            os.utime(path, (lama, lama))
+
+        def baca_agent():
+            tasks, agents, _, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
+            return agents[1], panel.perhatikan(tasks, agents)["questions"]
+
+        lama_agent, pertanyaan = baca_agent()
+        self.assertEqual(("P50", "asking", 100, 1),
+                         (lama_agent["task"], lama_agent["status"], lama_agent["progress"]["percent"], pertanyaan))
+
+        self.tulis("agents.json", [dict(agen, judul="Tugas baru", brief="P72", cabang="codex/p72", mulai=baru)])
+        agent, pertanyaan = baca_agent()
+        self.assertEqual("P72", agent["task"])
+        self.assertIsNone(agent["progress"])
+        self.assertFalse(agent["stale"])
+        self.assertEqual(0, pertanyaan)
+
+        self.tulis("C2.json", dict(persen=20, langkah="1/5", sekarang="Menguji panel baru"))
+        os.utime(progres, (baru, baru))
+        agent, pertanyaan = baca_agent()
+        self.assertEqual((20, "1/5", "Menguji panel baru"),
+                         tuple(agent["progress"][k] for k in ("percent", "step", "now")))
+        self.assertEqual(0, pertanyaan)
+
+        laporan.write_text("Hasil: bertanya. Perlu konfirmasi jadwal.\n", encoding="utf-8")
+        os.utime(laporan, (baru, baru))
+        agent, pertanyaan = baca_agent()
+        self.assertEqual(("asking", 1), (agent["status"], pertanyaan))
+
+        laporan.write_text("Hasil: selesai.\nCatatan: agent bertanya saat uji.\n", encoding="utf-8")
+        os.utime(laporan, (baru, baru))
+        self.assertEqual(0, baca_agent()[1])
+
+        self.tulis("agents.json", [dict(agen, mulai=None)])
+        self.assertIsNone(baca_agent()[0]["progress"])
 
     def test_antrean_urut_mendesak_dan_mengecualikan_tugas_ditahan_atau_terisi(self):
         self.tulis("papan.json", {"todo": [
@@ -162,7 +210,8 @@ class DataTest(unittest.TestCase):
 
     def test_agent_aktif_tidak_basi(self):
         sesi = "00000000-0000-4000-8000-000000000001"
-        self.tulis("agents.json", [dict(agent="C#1", brief="P5", cabang="codex/p5", sesi=sesi, judul="Fiktif")])
+        self.tulis("agents.json", [dict(agent="C#1", brief="P5", cabang="codex/p5", sesi=sesi, judul="Fiktif",
+                                             mulai=(KINI - timedelta(hours=2)).timestamp())])
         self.tulis("papan.json", {})
         self.tulis("C1.json", {"persen": 5, "langkah": "1/2"})
         cap = (KINI - timedelta(hours=1)).timestamp()
@@ -171,6 +220,7 @@ class DataTest(unittest.TestCase):
         with patch.object(panel.subprocess, "run", return_value=proses):
             _, agents, _, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
         self.assertEqual("working", agents[0]["status"])
+        self.assertEqual(5, agents[0]["progress"]["percent"])
         self.assertFalse(agents[0]["stale"])
 
     def test_sumber_git_github_menyaring_actor_runner_dan_email(self):

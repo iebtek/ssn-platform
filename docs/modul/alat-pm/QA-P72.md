@@ -17,7 +17,13 @@ Mockup v4 di kiri dan panel P72 di kanan. Teks “P50” pada panduan mockup tet
 - 900 px · [Slot GitHub](qa-screenshot/p72/banding-slot-900.png) · [Tugas](qa-screenshot/p72/banding-tugas-900.png)
 - 1440 px · [Slot GitHub](qa-screenshot/p72/banding-slot-1440.png) · [Tugas](qa-screenshot/p72/banding-tugas-1440.png)
 
-`python3 -m unittest discover -s docs/brief/referensi-papan-tugas -p 'tes_*.py'` lulus dengan 108 tes alat Python. `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan `pnpm build` lolos. Lint mencatat dua peringatan pada mockup HRD lama.
+`python3 -m unittest discover -s docs/brief/referensi-papan-tugas -p 'tes_*.py'` lulus dengan 109 tes alat Python. `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan `pnpm build` lolos. Lint mencatat dua peringatan pada mockup HRD lama.
+
+## Regresi pergantian tugas
+
+- Tes Python mengganti penugasan C#2 dari P50 ke P72. Progres 100% dan laporan pertanyaan P50 tersaring. Progres P72 dengan waktu ubah tepat pada waktu mulai langsung diterima. Progres tanpa waktu mulai juga tersaring.
+- Laporan baru dengan format “Hasil: bertanya — uraian” atau “Hasil: bertanya. Uraian” menaikkan hitungan pertanyaan. Kata “bertanya” dalam catatan laporan selesai tidak menaikkan hitungan. Satu laporan lokal aktual dengan uraian di baris yang sama juga dikenali.
+- Playwright di Chrome dan WebKit pada 360 dan 1280 px memakai server lokal dan berkas uji. Setelah pergantian tugas, kartu menampilkan “Menunggu progres baru”. Pembaruan berkala menampilkan 20%, langkah 1/5, dan teks progres baru. Saat laporan pertanyaan baru masuk, kartu dan banner ikut diperbarui.
 
 ## Belum diuji
 

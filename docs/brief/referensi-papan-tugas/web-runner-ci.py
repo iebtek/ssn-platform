@@ -19,7 +19,7 @@ import sys
 import threading
 import time
 
-from pantau_agent import AGEN, EFFORT_LAMA, MODEL_AGEN, PILIHAN_EFFORT
+from pantau_agent import AGEN, EFFORT_LAMA, MODEL_AGEN, PILIHAN_EFFORT, hasil_bertanya
 
 ALAMAT = "127.0.0.1"
 PORT = 6868
@@ -330,11 +330,10 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
                 laporan = progres / f"laporan-C{n}.txt"
                 try:
                     mulai = a.get("mulai")
-                    if type(mulai) in (int, float) and laporan.stat().st_mtime >= mulai:
+                    if type(mulai) in (int, float):
                         with laporan.open(encoding="utf-8", errors="replace") as berkas:
-                            hasil = berkas.read(8192)
-                        if re.search(r"(?im)^\s*Hasil:\s*bertanya\s*$", hasil):
-                            status = "asking"
+                            if 0 < mulai <= os.fstat(berkas.fileno()).st_mtime and hasil_bertanya(berkas.read(8192)):
+                                status = "asking"
                 except OSError:
                     pass
                 if status == "stopped" and ci and ci["status"] in ("running", "queued"):
@@ -350,15 +349,9 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
                          epic=epics.get(kode.lower(), ""), stages=tahap, notice=pesan)
             if tahap["agent"] == "pass" and status == "stopped":
                 agent["status"] = status = "done"
-        if kode:
-            path = progres / f"C{n}.json"
-            try:
-                with path.open(encoding="utf-8") as file:
-                    update = datetime.fromtimestamp(os.fstat(file.fileno()).st_mtime, timezone.utc)
-                    p = json.load(file)
-            except (OSError, ValueError):
-                p = None
-            if isinstance(p, dict):
+            p, dicatat = terminal.baca_progres(progres / f"C{n}.json", a.get("mulai"))
+            if p is not None:
+                update = datetime.fromtimestamp(dicatat, timezone.utc)
                 persen = p.get("persen")
                 langkah = p.get("langkah")
                 agent["progress"] = {

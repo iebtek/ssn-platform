@@ -193,6 +193,8 @@ function agentCard(agent) {
       progress.append(bar, meterLabel);
       card.append(progress);
     }
+  } else if (agent.status === 'working') {
+    card.append(element('p', 'agent-update small', 'Menunggu progres baru'));
   }
   if (agent.task) {
     card.append(stageLine(agent.stages));
