@@ -185,8 +185,10 @@ select throws_ok($$select hrd_catat_freelance(pg_temp.irisan(52,52,'masuk','11:0
 select is(hrd_catat_freelance(pg_temp.irisan(53,53,'masuk','09:00'))->>'status','berjalan',
   'Masuk offline sebelum shift lain boleh disimpan');
 select throws_ok($$select hrd_catat_freelance(pg_temp.irisan(54,53,'pulang','12:30'))$$,'P0001',
-  'Jam shift freelance beririsan dengan shift lain untuk orang ini. Periksa kembali jam absen.',
-  'Pulang offline yang mencakup shift selesai ditolak');
+  'Jam pulang beririsan dengan shift lain untuk orang ini. Hubungi HRD untuk menyelesaikan shift.',
+  'Pulang yang beririsan ditolak dengan petunjuk untuk Crew');
+select is((select f->>'aksi' from jsonb_array_elements(hrd_cari_freelance()) f where f->>'id'=pg_temp.id(50)::text),
+  'pulang','Pulang yang beririsan meninggalkan shift tetap terbuka');
 select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
 select throws_ok($$select hrd_isi_pulang_freelance(pg_temp.id(53),
   (pg_temp.irisan(54,53,'pulang','10:30')->>'waktu_hp')::timestamptz,'Uji irisan')$$,'P0001',
