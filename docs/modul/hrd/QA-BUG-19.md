@@ -4,7 +4,7 @@
 |---|---|
 | Ringkasan A–B terbaca | Lulus. Tes P50 yang sudah ada menghasilkan selisih omzet dan transaksi nol. |
 | Ringkasan K–L terbaca | Lulus. Tes BUG-19 mengulang penolakan sebelum perbaikan. Sesudah perbaikan, selisih omzet dan transaksi nol serta hasil omzet harian sesuai data fiktif. |
-| Alur baca Excel | Lulus. Pembaca aplikasi memproses dua berkas XLSX fiktif yang dibuat di memori, masing-masing dengan ringkasan A–B dan K–L. Kedua hasil cocok dengan transaksi. |
+| Alur baca Excel | Lulus untuk XLSX fiktif A–B di `tests/p50-pengaturan-jadwal.spec.ts`. Cakupan otomatis K–L terbatas pada tes unit `packages/domain/test/jadwal-cases.mjs`, yang memasok isi lembar sebagai baris dan kolom. |
 | Pemeriksaan lain | Lulus. Tujuh tes Jadwal mencakup antara lain Outlet campur, tanggal tidak valid, duplikat berbeda, serta ringkasan kosong. |
 | Browser lokal | Lulus 2/2 di Chromium 360 dan 1280 px. Tes P50 mencakup unggah XLSX fiktif A–B, pratinjau Cocok/Beda, penolakan berkas rusak, simpan ke respons database tiruan, dan impor ulang. Uji awal dihentikan saat tab belum muncul. Ulang dengan build yang memakai konfigurasi Supabase lokal lulus. |
 | Tampilan | Diff hanya memuat pembaca, tes, dan catatan BUG-19. |
