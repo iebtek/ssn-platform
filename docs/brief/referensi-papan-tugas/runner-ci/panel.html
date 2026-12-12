@@ -71,8 +71,12 @@
   .example-switch { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 11px; color: var(--dim); }
   .example-switch select { color: var(--strong); background: var(--panel); border: 1px solid var(--rule); border-radius: 5px; padding: 3px; }
   .agents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
-  .agent { min-width: 0; padding: 11px 13px; background: linear-gradient(to top, color-mix(in srgb, var(--primary) 7%, var(--panel)), var(--panel)); }
-  .agent-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; gap: 3px 8px; }
+  .agent-section-title { display: flex; align-items: baseline; gap: 8px; margin: 14px 2px 8px; }
+  .agent { display: flex; flex-direction: column; min-height: 352px; min-width: 0; padding: 11px 13px; background: linear-gradient(to top, color-mix(in srgb, var(--primary) 7%, var(--panel)), var(--panel)); }
+  .agent-idle { border-style: dashed; border-color: #3a4152; background: var(--inset); }
+  .agent-idle-body { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+  .agent-idle-icon { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: var(--slot); border: 1px solid var(--rule); color: #8d93a1; }
+  .agent-idle-icon svg { width: 34px; height: 34px; }
   .agent-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; gap: 3px 8px; }
   .agent-head h2 { grid-area: 1 / 1; font-size: 13px; white-space: nowrap; }
   .agent-model { grid-area: 2 / 1 / 3 / 3; color: var(--dim); font-size: 11px; overflow-wrap: anywhere; }
@@ -253,6 +257,7 @@
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
   @media (min-width: 661px) {
     .agents > .agent { display: grid; grid-row: span 6; grid-template-rows: subgrid; row-gap: 0; }
+    .agent-idle-body { grid-row: 2 / -1; }
     .agent-top { grid-row: 1; min-width: 0; }
     .agent-progress { grid-row: 2; min-width: 0; }
     .agent-progress:empty { min-height: calc(18px + 1lh); }
@@ -261,7 +266,7 @@
     .agent-update { grid-row: 5; align-self: end; }
     .agent-ci { grid-row: 6; }
   }
-  @media (min-width: 1280px) {
+  @media (min-width: 1100px) {
     .agents { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   @media (max-width: 920px) {
@@ -343,6 +348,7 @@
     <div><p id="attention-text"></p><p class="fallback-line" id="model-event" role="status"></p></div>
   </section>
 
+  <div class="agent-section-title"><h2>Agent</h2><span id="agent-count" class="small"></span></div>
   <section class="agents" aria-label="Agent" id="agent-cards"></section>
 
   <section class="surface agent-queue" aria-labelledby="agent-queue-title">

@@ -76,6 +76,7 @@ function taskIdentity(slotId, job, showJob) {
 }
 
 const icons = {
+  moon: '<path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/><path d="M15 3h3l-3 3.5h3M19 9h2.2l-2.2 2.5h2.2" stroke-width="1.4"/>',
   play: '<path d="m9 5 11 7-11 7V5Z"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   question: '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4m.1 3h.01"/>',
@@ -95,7 +96,7 @@ const agentStatuses = {
   done: ['Selesai', 'pass', 'check'],
   asking: ['Bertanya ke Orchestrator', 'wait', 'question'],
   stopped: ['Berhenti', 'fail', 'stop'],
-  idle: ['Siaga', 'neutral', 'minus'],
+  idle: ['Idle', 'neutral', 'moon'],
 };
 const taskStatuses = {
   active: ['Berjalan', 'running', 'play'],
@@ -173,6 +174,15 @@ function agentCard(agent) {
   const detail = element('div', 'agent-detail');
   top.append(head);
   card.append(top);
+  if (agent.status === 'idle') {
+    card.classList.add('agent-idle');
+    const body = element('div', 'agent-idle-body');
+    const moon = element('span', 'agent-idle-icon');
+    moon.append(icon('moon'));
+    body.append(moon, element('strong', '', 'Idle'), element('span', 'small', 'Siap menerima tugas berikutnya'));
+    card.append(body);
+    return card;
+  }
   const task = tasksByCode.get(agent.task?.toLowerCase());
   if (agent.task) {
     top.append(element('p', 'agent-task', task ? `${task.code} ${task.title}` : [agent.task, agent.title].filter(Boolean).join(" ")),
@@ -774,7 +784,13 @@ function render(data) {
   renderCheckpoint(data.checkpoint);
   renderAttention();
   renderModel();
-  byId('agent-cards').replaceChildren(...data.agents.map(agentCard));
+  const agentSlots = new Map(data.agents.map(agent => [agent.code, agent]));
+  const slots = Array.from({ length: 6 }, (_, index) => {
+    const code = 'C#' + (index + 1);
+    return agentSlots.get(code) ?? { code, status: 'idle' };
+  });
+  byId('agent-count').textContent = slots.filter(agent => agent.status !== 'idle').length + '/6 aktif';
+  byId('agent-cards').replaceChildren(...slots.map(agentCard));
   renderQueue(data.queue);
   renderCi();
   renderTasks();
