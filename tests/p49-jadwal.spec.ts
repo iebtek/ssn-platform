@@ -144,7 +144,11 @@ test.describe("P49 Jadwal Head Office", () => {
 
     await page.getByRole("button", { name: "Pakai pola contoh" }).click();
     await dialog.getByRole("radio", { name: "3 orang" }).or(dialog.getByRole("button", { name: "3 orang" })).click();
-    await expect(dialog.getByRole("table", { name: "Pratinjau pola contoh" }).getByRole("row")).toHaveCount(4);
+    const pratinjau = dialog.getByRole("table", { name: "Pratinjau pola contoh" });
+    await expect(pratinjau.getByRole("row")).toHaveCount(4);
+    await expect(dialog.getByRole("button", { name: "Kolom", exact: true })).toBeVisible();
+    await expect(dialog.getByRole("navigation", { name: "Pagination tabel" })).toHaveCount(0);
+    if (page.viewportSize()!.width === 360) await namaTetapBeku(pratinjau);
     await gambar(page, "jadwal-pola");
     await dialog.getByRole("button", { name: "Pakai pola 3 orang" }).click();
     await expect(tabel.getByRole("button", { name: "Kasir Contoh, Jum, Masuk" })).toBeVisible();
@@ -174,6 +178,84 @@ test.describe("P49 Jadwal Head Office", () => {
     await expect(snapshot.getByText(kasir.nama, { exact: true })).toHaveCount(0);
     await expect(snapshot.getByRole("button", { name: /Masuk|Libur/ })).toHaveCount(0);
     await gambar(page, "jadwal-versi-snapshot");
+  });
+
+  test("P49 memuat roster mendatang dan memakai acuan omzet masing-masing bulan", async ({ page }) => {
+    const data = await dataP49(page);
+    await page.emulateMedia({ colorScheme: "light" });
+    const tanggalDraf = "2026-12-29";
+    const baru = { ...kasir, pola: "0111110" };
+    const keluar = { ...spv, pola: "1111111", tampil: false };
+    await page.route("**/rest/v1/rpc/hrd_jadwal_pengelola", (route) => {
+      if (route.request().postDataJSON()?.p_tanggal !== tanggalDraf) return route.fallback();
+      const kiriman = data.kiriman();
+      return route.fulfill({ json: {
+        hari_ini: hariIni, boleh_ubah: true, outlet_id: "01", outlet: daftarOutlet,
+        versi: { id: kiriman ? 3 : 2, berlaku_mulai: tanggalDraf }, revisi: kiriman ? 3 : 2,
+        anggota: [keluar, { ...baru, pola: kiriman?.anggota[1].pola ?? baru.pola }], calon: [baru, wakil], jam: null,
+      } satisfies DataJadwal });
+    });
+    await page.route("**/rest/v1/rpc/hrd_baca_bulan_jadwal", (route) => {
+      if (route.request().postDataJSON()?.p_bulan !== "2027-01-01") return route.fallback();
+      return route.fulfill({ json: {
+        bulan: "2027-01-01", abaikan: [], tanggal_merah: [{ tanggal: "2027-01-01" }],
+        omzet: Array.from({ length: 7 }, (_, i) => ({
+          tanggal: "2026-12-" + String(i + 14), omzet: 3_300_000, outlet_id: "01",
+        })),
+      } });
+    });
+
+    await page.goto(alamat);
+    const tabel = page.getByRole("table", { name: "Pola kerja mingguan" });
+    await tabel.getByRole("button", { name: "SPV Contoh, Sen, Masuk" }).click();
+    await page.locator("#jadwal-berlaku").click();
+    await page.getByRole("button", { name: "29 Desember 2026", exact: true }).click();
+    const konfirmasi = page.getByRole("alertdialog", { name: "Buang perubahan?" });
+    await konfirmasi.getByRole("button", { name: "Lanjut mengubah" }).click();
+    await expect(tabel.getByRole("button", { name: "SPV Contoh, Sen, Libur" })).toBeVisible();
+    await page.locator("#jadwal-berlaku").click();
+    await page.getByRole("button", { name: "29 Desember 2026", exact: true }).click();
+    await konfirmasi.getByRole("button", { name: "Buang", exact: true }).click();
+
+    await expect(tabel.getByText(wakil.nama, { exact: true })).toHaveCount(0);
+    await expect(tabel.getByRole("button", { name: "Kasir Contoh, Sen, Libur" })).toBeVisible();
+    await expect(tabel.getByRole("row", { name: /^Terjadwal/ }).getByRole("cell").nth(1)).toHaveText("0");
+    const analisa = page.getByRole("region", { name: "Analisa kebutuhan tim" });
+    await expect(analisa).toContainText("November 2026 dan Desember 2026");
+    await analisa.getByRole("button", { name: "Analisa kebutuhan tim", exact: true }).click();
+    const rincian = analisa.getByRole("table", { name: "Kebutuhan tim" });
+    await expect(rincian.getByRole("row", { name: /^Sel / }).getByRole("cell").nth(3)).toHaveText("4");
+    const jumat = rincian.getByRole("row", { name: /^Jum / });
+    await expect(jumat).toContainText("Tanggal merah");
+    await expect(jumat.getByRole("cell").nth(3)).toHaveText("7");
+    await expect(rincian.getByRole("row", { name: /^Sab / }).getByRole("cell").nth(3)).toHaveText("6");
+    await gambar(page, "jadwal-pekan-lintas");
+
+    await tabel.getByRole("button", { name: "Kasir Contoh, Sen, Libur" }).click();
+    await page.getByRole("textbox", { name: "Alasan", exact: true }).fill("Rotasi mendatang");
+    await page.getByRole("button", { name: "Simpan versi", exact: true }).click();
+    await expect(page.getByText(/Versi jadwal disimpan/)).toBeVisible();
+    expect(data.kiriman()).toMatchObject({
+      berlaku_mulai: tanggalDraf, revisi: 2,
+      anggota: [{ id: keluar.id, pola: keluar.pola }, { id: baru.id, pola: "1111110" }],
+    });
+    await expect(tabel.getByRole("button", { name: "Kasir Contoh, Sen, Masuk" })).toBeVisible();
+  });
+
+  test("P49 memeriksa konflik setelah anggota pertama ditambahkan ke roster kosong", async ({ page }) => {
+    await dataP49(page);
+    await page.goto(alamat);
+    await page.getByRole("tab", { name: /02 · Outlet Uji 2/ }).click();
+    const tabel = page.getByRole("table", { name: "Pola kerja mingguan" });
+    await expect(tabel.getByText("Belum ada orang di jadwal.")).toBeVisible();
+    await page.getByRole("button", { name: "Tambah orang", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("searchbox", { name: "Cari karyawan" }).fill("kasir");
+    await dialog.getByRole("button", { name: "Tambah Kasir Contoh" }).click();
+    await dialog.getByRole("button", { name: "Tetap tambahkan" }).click();
+    await tabel.getByRole("button", { name: "Kasir Contoh, Jum, Libur" }).click();
+    await tabel.getByRole("button", { name: /peringatan Kasir Contoh/ }).click();
+    await expect(page.getByText("Masuk juga di Outlet 03 pada " + tanggalMerah)).toBeVisible();
   });
 
   test("CK memakai pola awal, perubahan bisa dibatalkan, dan Outlet tanpa omzet tidak mendapat hitungan", async ({ page }) => {

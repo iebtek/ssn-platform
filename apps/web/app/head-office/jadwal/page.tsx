@@ -40,7 +40,7 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
   const [pesan, aturPesan] = useState<{ teks: string; gagal?: boolean; menunggu?: boolean }>();
   const { batal, dialog } = useBatalUbah();
   const { outlet_id: outlet, boleh_ubah: edit } = data;
-  const hari = berlaku || data.hari_ini;
+  const hari = berlaku;
   const ambilDukungan = useCallback(() => outlet ? bacaDukunganJadwal(outlet, hari) : Promise.resolve(undefined), [outlet, hari]);
   const dukungan = useMuatDaftar(ambilDukungan);
   const analisa = bandingkanJadwal(dukungan.data, outlet ?? "");
@@ -51,26 +51,35 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
     liburBerurutan: dukungan.data?.aturan.libur_berurutan ?? false,
   });
   const dasar = anggotaAwal(data);
-  const berubah = alasan !== "" || berlaku !== data.hari_ini || anggota.length !== dasar.length
+  const berubah = alasan !== "" || anggota.length !== dasar.length
     || anggota.some((orang, i) => orang.id !== dasar[i]?.id || orang.pola !== dasar[i]?.pola);
 
-  function kosongkan(terbaru: DataJadwal) {
+  function kosongkan(terbaru: DataJadwal, tanggal = terbaru.hari_ini) {
     setData(terbaru);
     aturAnggota(anggotaAwal(terbaru));
-    aturBerlaku(terbaru.hari_ini);
+    aturBerlaku(tanggal);
     aturAlasan("");
   }
 
-  async function pindahOutlet(tujuan: string) {
+  async function muatDraf(tujuan: string, tanggal?: string) {
     aturSibuk(true);
     aturPesan(undefined);
     try {
-      kosongkan(await bacaJadwal(tujuan));
+      kosongkan(await bacaJadwal(tujuan, tanggal), tanggal);
     } catch (e) {
       aturPesan({ teks: galat(e), gagal: true });
     } finally {
       aturSibuk(false);
     }
+  }
+
+  function pilihTanggal(tanggal: string) {
+    if (!outlet || tanggal === berlaku || sibuk) return;
+    if (!tanggal || tanggal < data.hari_ini) {
+      aturPesan({ teks: "Pilih hari ini atau tanggal mendatang.", gagal: true });
+      return;
+    }
+    batal(berubah, () => void muatDraf(outlet, tanggal));
   }
 
   function tambah(orang: KaryawanJadwal) {
@@ -90,7 +99,7 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
         anggota: anggota.map(({ id, pola }) => ({ id, pola })),
       });
       tersimpan = true;
-      kosongkan(await bacaJadwal(outlet));
+      kosongkan(await bacaJadwal(outlet, berlaku), berlaku);
       aturPesan({ teks: "Versi jadwal disimpan. Berlaku mulai " + tanggalJadwal(berlaku) + "." });
     } catch (e) {
       aturPesan(tersimpan
@@ -122,11 +131,12 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
     <p className="text-sm text-muted-foreground">{outlet} · {nama} · {
       data.versi ? "Berlaku mulai " + tanggalJadwal(data.versi.berlaku_mulai) : "Belum ada jadwal terbit"
     }</p>
+    {sibuk && <GarisMemuat />}
     {pesan && <PesanInduk gagal={pesan.gagal} menunggu={pesan.menunggu}>{pesan.teks}</PesanInduk>}
     <BilahFilter label="Pencarian jadwal" cari={<Input type="search" placeholder="Cari nama" aria-label="Cari nama"
       value={cari} onChange={(e) => aturCari(e.target.value)} />} filter={null} kolom={null} />
     <Tabs value={outlet} activationMode="manual" className="min-w-0"
-      onValueChange={(tujuan) => batal(berubah, () => void pindahOutlet(tujuan))}>
+      onValueChange={(tujuan) => batal(berubah, () => void muatDraf(tujuan, berlaku))}>
       <div className="min-w-0 overflow-x-auto border-b">
         <TabsList variant="line" aria-label="Outlet">
           {data.outlet.map((baris) => <TabsTrigger value={baris.id} key={baris.id} disabled={sibuk}>
@@ -165,14 +175,13 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
     </Tabs>
     {edit && <BilahAksi label="Simpan jadwal" ringkasan={<div className="grid min-w-0 gap-2 sm:grid-cols-2">
       <Field><FieldLabel htmlFor="jadwal-berlaku">Berlaku mulai</FieldLabel>
-        <PilihTanggal id="jadwal-berlaku" nilai={berlaku} ubah={aturBerlaku} disabled={sibuk} pilihTahun />
+        <PilihTanggal id="jadwal-berlaku" nilai={berlaku} ubah={pilihTanggal} disabled={sibuk} pilihTahun />
       </Field>
       <Field><FieldLabel htmlFor="jadwal-alasan">Alasan</FieldLabel>
         <Input id="jadwal-alasan" value={alasan} maxLength={480} onChange={(e) => aturAlasan(e.target.value)} disabled={sibuk} />
       </Field>
-      {berlaku && berlaku < data.hari_ini && <p className="text-sm text-destructive">Pilih hari ini atau tanggal mendatang.</p>}
     </div>} sekunder={[{
-      aksi: "batal", label: "Batal", disabled: sibuk, jalankan: () => batal(berubah, () => { kosongkan(data); aturPesan(undefined); }),
+      aksi: "batal", label: "Batal", disabled: sibuk, jalankan: () => batal(berubah, () => { kosongkan(data, berlaku); aturPesan(undefined); }),
     }]} utama={<TombolAksi aksi="simpan" utama onClick={() => void simpan()}
       disabled={sibuk || !berlaku || berlaku < data.hari_ini || !alasan.trim() || anggota.some((orang) => !/^[01]{7}$/.test(orang.pola))}>
       Simpan versi

@@ -29,8 +29,8 @@ export function periksaRPCJadwal(error: { code: string; message: string } | null
     : error.code === "P0001" ? error.message : "Jadwal belum bisa diproses. Coba lagi.");
 }
 
-export async function bacaJadwal(outlet?: string) {
-  const hasil = await db().rpc("hrd_jadwal_pengelola", outlet ? { p_outlet: outlet } : {});
+export async function bacaJadwal(outlet?: string, tanggal?: string) {
+  const hasil = await db().rpc("hrd_jadwal_pengelola", { p_outlet: outlet, p_tanggal: tanggal });
   periksaRPCJadwal(hasil.error);
   return hasil.data as DataJadwal;
 }
@@ -41,22 +41,18 @@ export async function simpanJadwal(data: KirimanJadwal) {
 }
 
 export async function bacaDukunganJadwal(outlet: string, tanggal: string) {
-  const bulan = tanggal.slice(0, 7) + "-01";
   const pekan = tanggalPolaJadwal(tanggal);
-  const bulanBerikut = pekan.find((hari) => hari.slice(0, 7) !== bulan.slice(0, 7))?.slice(0, 7);
-  const [pengaturan, lintas, acuan, berikut] = await Promise.all([
+  const bulan = [...new Set(pekan.map((hari) => hari.slice(0, 7) + "-01"))].sort();
+  const [pengaturan, lintas, acuan] = await Promise.all([
     db().rpc("hrd_baca_pengaturan_jadwal", { p_tanggal: tanggal }),
     db().rpc("hrd_jadwal_lintas", { p_outlet: outlet, p_mulai: tanggal }),
-    outlet === "00" ? null : bacaBulan(bulan),
-    outlet === "00" || !bulanBerikut ? null : bacaBulan(bulanBerikut + "-01"),
+    outlet === "00" ? [] : Promise.all(bulan.map(bacaBulan)),
   ]);
   periksaRPCJadwal(pengaturan.error);
   periksaRPCJadwal(lintas.error);
   return {
-    bulan,
     pekan,
     acuan,
-    tanggalMerah: [...(acuan?.tanggal_merah ?? []), ...(berikut?.tanggal_merah ?? [])],
     aturan: (pengaturan.data as PengaturanJadwal).kebutuhan.aturan,
     lintas: lintas.data as JadwalLintasOutlet[],
   };
