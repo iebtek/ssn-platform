@@ -45,8 +45,8 @@ class DataTest(unittest.TestCase):
         data = panel.snapshot_contoh()
         self.assertEqual(20, data["slotCount"])
         self.assertEqual(("C#4", "idle"), (data["agents"][-1]["code"], data["agents"][-1]["status"]))
-        self.assertEqual(26, len(data["jobs"]))
-        self.assertEqual({"peak": 8, "occupied": 1, "minutes": 991, "failed": 3}, data["stats"])
+        self.assertEqual(29, len(data["jobs"]))
+        self.assertEqual({"peak": 8, "occupied": 1, "minutes": 1091, "failed": 3}, data["stats"])
         self.assertEqual(["01", "02", "01"], [j["slot"] for j in data["jobs"][:3]])
         self.assertEqual("01", data["jobs"][-1]["slot"])
 
@@ -90,7 +90,7 @@ class DataTest(unittest.TestCase):
         self.assertEqual(["waitingCI", "asking", "idle", "idle"], [a["status"] for a in agents])
         self.assertEqual([False, True, False, False], [a["stale"] for a in agents])
         self.assertEqual(99, agents[0]["ci"]["run"])
-        self.assertEqual({"tasks": ["P3"], "main": [], "staging": ["P3"], "questions": 1},
+        self.assertEqual({"tasks": ["P3"], "main": [], "staging": ["P3"], "review": [], "questions": 1},
                          panel.perhatikan(tasks, agents))
 
     def test_agent_keempat_tetap_ada_tanpa_entri_dan_memakai_laporan_sendiri(self):
@@ -115,6 +115,30 @@ class DataTest(unittest.TestCase):
         self.assertEqual("asking", agents[-1]["status"])
         self.assertEqual("P71", agents[-1]["task"])
         self.assertEqual(42, agents[-1]["progress"]["percent"])
+
+    def test_metadata_agent_dan_bukti_ci_cocok_dengan_head(self):
+        self.tulis("papan.json", {"todo": [
+            {"kode": "P1", "judul": "Tugas uji", "modul": "HRD"},
+            {"kode": "P2", "judul": "Tugas lain", "modul": "Platform"},
+        ], "epic": {"M4–M6": ["p1"]}})
+        self.tulis("agents.json", [
+            {"agent": "C#1", "brief": "P1", "judul": "Tugas uji", "cabang": "codex/p1", "effort": ""},
+            {"agent": "C#2", "brief": "P2", "judul": "Tugas lain", "cabang": "codex/p2", "effort": "medium"},
+        ])
+        bukti = dict(git=lambda *args: "kepala", kepala_cabang=lambda *_: "kepala", log=[])
+        ci = {"status": "pass", "run": 1, "duration": 5, "headSha": "lama", "simbol": "✅"}
+        with patch.object(panel, "bukti_kartu", return_value=bukti):
+            _, agents, _, _ = panel.lokal(self.root, self.root, self.root, KINI, {"codex/p1": ci})
+            self.assertEqual(("GPT 6.2 Sol · High", "HRD", "M4–M6"),
+                             tuple(agents[0][k] for k in ("model", "modul", "epic")))
+            self.assertEqual("GPT 6.2 Sol · Medium", agents[1]["model"])
+            self.assertEqual("pending", agents[0]["stages"]["ci"])
+            ci = dict(ci, headSha="kepala")
+            tasks, agents, _, _ = panel.lokal(self.root, self.root, self.root, KINI, {"codex/p1": ci})
+            self.assertEqual("pass", agents[0]["stages"]["ci"])
+            self.assertEqual("review", agents[0]["notice"])
+            self.assertEqual("done", agents[0]["status"])
+            self.assertEqual("pm", tasks[0]["status"])
 
     def test_agent_aktif_tidak_basi(self):
         sesi = "00000000-0000-4000-8000-000000000001"
@@ -157,6 +181,18 @@ class DataTest(unittest.TestCase):
         self.assertNotIn(identitas, keluar)
         self.assertNotIn(surel, keluar)
         self.assertIn("[disamarkan]", keluar)
+
+    def test_bukti_browser_memakai_percobaan_run_yang_tepat(self):
+        sumber = panel.SumberGitHub(self.root)
+        run = dict(databaseId=7, attempt=2, status="completed")
+        data = {"jobs": [{"steps": [{"name": "Uji browser", "conclusion": "success"}]}]}
+        with patch.object(panel, "repo_github", return_value="contoh/panel"), patch.object(
+            panel, "github", return_value=data
+        ) as gh:
+            self.assertTrue(sumber.bukti_browser(run))
+            self.assertTrue(sumber.bukti_browser(run))
+            gh.assert_called_once_with("run", "view", "7", "-R", "contoh/panel",
+                                       "--attempt", "2", "--json", "jobs")
 
     def test_snapshot_cache_dan_pulih_dari_galat(self):
         self.tulis("agents.json", [])

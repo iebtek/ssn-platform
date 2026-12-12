@@ -19,6 +19,10 @@
     --yellow: #e0b84e;
     --red: #ff9292;
     --blue: #9cbdff;
+    --tag-blue: #dbeafe;
+    --tag-blue-bg: #27496d;
+    --tag-purple: #eadcff;
+    --tag-purple-bg: #4c3769;
     --primary: #ff6e78;
     --tooltip: #a22232;
     --pass: #57b46b;
@@ -65,7 +69,19 @@
   .agents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
   .agent { min-width: 0; padding: 11px 13px; background: linear-gradient(to top, color-mix(in srgb, var(--primary) 7%, var(--panel)), var(--panel)); }
   .agent-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; gap: 3px 8px; }
+  .agent-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; gap: 3px 8px; }
   .agent-head h2 { font-size: 13px; }
+  .agent-model { justify-self: end; color: var(--dim); text-align: right; font-size: 11px; }
+  .agent-status { grid-column: 1 / -1; }
+  .agent-task { margin-top: 5px; color: var(--strong); font-weight: 650; overflow-wrap: anywhere; }
+  .agent-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .agent-stages { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 7px; font-size: 11px; }
+  .agent-stage { color: var(--dim); white-space: nowrap; }
+  .stage-pass { color: #8fdda0; }
+  .stage-fail { color: var(--red); }
+  .agent-wait { margin-top: 2px; font-size: 11px; }
+  .agent-wait:not(.stage-pass, .stage-fail) { color: var(--yellow); }
+  .stage-running { color: var(--yellow); }
   .agent-task { margin-top: 5px; color: var(--strong); font-weight: 650; overflow-wrap: anywhere; }
   .agent-branch { display: block; font-size: 11px; color: var(--dim); }
   .agent-progress { margin-top: 8px; }
@@ -133,6 +149,9 @@
   .status-fail { color: #ffc2c2; background: #3d202b; }
   .status-neutral { color: #d6dae3; background: #2a2f3b; }
   .status-wait { color: #ffe0a0; background: #3a2e18; }
+  .meta-tag { display: inline-block; max-width: 100%; padding: 1px 6px; border-radius: 3px; font-size: 11px; font-weight: 600; line-height: 1.5; vertical-align: middle; }
+  .tag-module { color: var(--tag-blue); background: var(--tag-blue-bg); }
+  .tag-epic { color: var(--tag-purple); background: var(--tag-purple-bg); }
   .task-filter { display: flex; }
   .task-filter summary { display: flex; align-items: center; gap: 6px; width: max-content; padding: 5px 8px; border: 1px dashed #596479; border-radius: 6px; cursor: pointer; font-size: 12px; }
   .task-filter summary::-webkit-details-marker { display: none; }
@@ -246,7 +265,6 @@
     .job-mark::before, .swatch, .agent-progress { print-color-adjust: exact; }
   }
 
-  .agent-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; }
   .swatch.queued, .swatch.neutral, .job-mark.neutral { background: var(--dim); }
   .status-queued { color: var(--yellow); }
 </style>

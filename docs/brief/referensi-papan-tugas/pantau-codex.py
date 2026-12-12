@@ -792,23 +792,25 @@ def ci_main_teruji(riwayat):
     return None
 
 
-def ci_main_gabungan(gabung, riwayat):
+def ci_main_gabungan(gabung, riwayat, *, perubahan=None, termasuk=None, browser=None):
     """Pilih bukti sukses historis, atau keadaan terkini yang relevan."""
-    berkas = perubahan_gabungan(gabung)
+    berkas = (perubahan or perubahan_gabungan)(gabung)
+    termasuk = termasuk or leluhur
+    browser = browser or bukti_browser
     perlu_uji = not berkas or any(p.startswith(("apps/", "tests/", "supabase/", "packages/"))
                                   for p in berkas.split("\0"))
     terbaru = None
     for run in riwayat:
         hasil = run["conclusion"]
         kepala = run["headSha"]
-        if hasil in ("cancelled", "skipped") or not leluhur(gabung, kepala):
+        if hasil in ("cancelled", "skipped") or not termasuk(gabung, kepala):
             continue
         if run["status"] == "completed":
             if hasil == "success":
-                if (kepala == gabung and not perlu_uji) or bukti_browser(run) is True:
+                if (kepala == gabung and not perlu_uji) or browser(run) is True:
                     return run
                 continue
-            if kepala != gabung and bukti_browser(run) is not True:
+            if kepala != gabung and browser(run) is not True:
                 continue
         if terbaru is None:
             terbaru = run
@@ -951,12 +953,23 @@ def status_tugas(t, agen, runner_kerja, biasa, W=80, *, ok=(), prod=None, lokal=
     cab = a.get("cabang") if a else None
     cab = cab or "codex/" + t["kode"].lower()
     jeda = 5 if lokal is not None else 30
-    kepala = bukti_push or sekali("rev:" + cab, jeda, lambda: sh("git", "-C", REPO, "rev-parse", "-q", "--verify", "origin/" + cab))
+    git = lokal.get("git") if lokal is not None else None
+    git = git or git_lokal
+    ref = lokal.get("kepala_cabang", kepala_cabang) if lokal is not None else kepala_cabang
+    termasuk = lokal.get("leluhur", leluhur) if lokal is not None else leluhur
+    pilih_main = lokal.get("pilih_main", ci_main_gabungan) if lokal is not None else ci_main_gabungan
+    if bukti_push:
+        kepala = bukti_push
+    elif lokal is not None and "git" in lokal:
+        kepala = git("rev-parse", "-q", "--verify", "origin/" + cab)
+    else:
+        kepala = sekali("rev:" + cab, jeda, lambda: sh("git", "-C", REPO, "rev-parse", "-q", "--verify", "origin/" + cab))
     log = lokal["log"] if lokal is not None else log_main()
     gabung = commit_gabung(t["kode"], log)
     nama_a = a["agent"] if a else "–"
     st = {}
     ket = None
+    pemberitahuan = None
     # Agent
     kode_a, k = None, None
     mulai = None
@@ -996,10 +1009,10 @@ def status_tugas(t, agen, runner_kerja, biasa, W=80, *, ok=(), prod=None, lokal=
     if gabung:
         st["Push"] = ("✓", HIJAU)
     elif a and kepala:
-        lokal_sha = kepala_cabang(cab, a.get("worktree", ""))
-        belum = sekali("unpush:" + cab + ":" + lokal_sha, jeda, lambda: git_lokal(
+        lokal_sha = ref(cab, a.get("worktree", ""))
+        belum = sekali("unpush:" + cab + ":" + lokal_sha, jeda, lambda: git(
             "rev-list", "--count", f"{kepala}..{lokal_sha}")) if lokal_sha and lokal_sha != kepala else "0"
-        st["Push"] = ("◐", KUNING) if belum not in (None, "", "0") else ("✓", HIJAU) if kode_a != "kerja" or sh("git", "-C", REPO, "rev-list", "--count", f"origin/main..origin/{cab}") not in ("", "0") else ("○", D)
+        st["Push"] = ("◐", KUNING) if belum not in (None, "", "0") else ("✓", HIJAU) if kode_a != "kerja" or git("rev-list", "--count", f"origin/main..origin/{cab}") not in ("", "0") else ("○", D)
     else:
         st["Push"] = ("✓", HIJAU) if kepala and st["Agent"][0] == "✓" else ("○", D)
     # CI
@@ -1009,6 +1022,7 @@ def status_tugas(t, agen, runner_kerja, biasa, W=80, *, ok=(), prod=None, lokal=
         simbol, jalan = lokal["ci"](cab, kepala) if lokal is not None else ci_info(cab)
         st["CI"] = {"✅": ("✓", HIJAU), "❌": ("✗", MERAH), "⏳": ("◐", KUNING)}.get(simbol, ("○", D))
         if ket is None and simbol == "⏳":
+            pemberitahuan = "ci_pending"
             j = next((j for j in runner_kerja.values() if j["cabang"] == cab and j["alur"] == "CI"), None)
             if j:
                 ket = "\n".join(progres_tugas_ci("CI", j, biasa, W))
@@ -1016,30 +1030,35 @@ def status_tugas(t, agen, runner_kerja, biasa, W=80, *, ok=(), prod=None, lokal=
                 ket = f"{KUNING}▸ CI queued{R}"
         elif ket is None and simbol == "❌":
             ket = f"{MERAH}▸ CI failed{R}"
+            pemberitahuan = "ci_failed"
         elif ket is None and simbol == "–":
             ket = f"{KUNING}▸ waiting PM: run CI{R}"
+            pemberitahuan = "ci_start"
     else:
         st["CI"] = ("○", D)
     # Main
     st["Main"] = ("○", D)
     if gabung:
-        run = ci_main_gabungan(gabung, lokal.get("main", []) if lokal is not None else ci_main())
+        run = pilih_main(gabung, lokal.get("main", []) if lokal is not None else ci_main())
         simbol = simbol_run(run) if run else "⏳"
         st["Main"] = {"✅": ("✓", HIJAU), "❌": ("✗", MERAH), "⏳": ("◐", KUNING)}[simbol]
         if simbol == "❌":
             ket = f"{MERAH}▸ CI main failed{R}"
+            pemberitahuan = "main_failed"
         elif simbol == "⏳":
+            pemberitahuan = "main_pending"
             job = next((j for j in sorted(runner_kerja.values(), key=lambda j: j["job"] != "check")
                         if run and j.get("run") == run["databaseId"] and j["job"] != "pilih-runner"), None)
             ket = ("\n".join(progres_tugas_ci("CI main", job, biasa, W))
                    if job else f"{KUNING}▸ CI main queued{R}")
     if ket is None and not gabung and st["CI"][0] == "✓":
         ket = f"{KUNING}▸ waiting PM review + merge{R}"
+        pemberitahuan = "review"
     # Staging
     rilis = (prod or {}).get(t["kode"].lower())
     if st["Main"][0] == "✓" and not (rilis and rilis.get("otomatis")):
         migrasi = lokal["migrasi"] if lokal is not None else migrasi_staging()
-        runs = [r for r in migrasi if leluhur(gabung, r["headSha"])]
+        runs = [r for r in migrasi if termasuk(gabung, r["headSha"])]
         if any(r["status"] == "completed" and r["conclusion"] == "success" for r in runs):
             st["Stg"] = ("✓", HIJAU)
         elif runs and runs[0]["status"] == "completed":
@@ -1060,10 +1079,13 @@ def status_tugas(t, agen, runner_kerja, biasa, W=80, *, ok=(), prod=None, lokal=
     if t["kode"].lower() in ok and st["Main"][0] == "✓":
         st["OK"] = ("✓", HIJAU)
         giliran, ket = "PM", f"{KUNING}▸ OK on Staging, waiting Prod release{R}"
+        pemberitahuan = "release"
     elif st["Stg"][0] == "✓":
         st["OK"] = ("◐", ORANYE)
         giliran, ket = "Owner", f"{ORANYE}▸ waiting owner test on Staging{R}"
+        pemberitahuan = "staging"
     if rilis is not None:
+        pemberitahuan = "done" if rilis.get("dites") is True else "production"
         if rilis.get("dites") is True:
             st["Prod"] = ("✓", HIJAU)
             ket = f"{HIJAU}▸ Done otomatis{R}" if rilis.get("otomatis") else f"{HIJAU}▸ Done{R}"
@@ -1076,7 +1098,7 @@ def status_tugas(t, agen, runner_kerja, biasa, W=80, *, ok=(), prod=None, lokal=
         ket = f"{D}▸ not started{R}"
     pendek = {"Agent": "Agt", "Push": "Psh"} if W < 46 else {}
     tanda = " ".join(cap(simbol, warna, pendek.get(n, n)) for n, (simbol, warna) in st.items())
-    return tanda, ket, nama_a, dict(tahap=st, giliran=giliran, agent=kode_a, mulai=mulai)
+    return tanda, ket, nama_a, dict(tahap=st, giliran=giliran, agent=kode_a, mulai=mulai, pemberitahuan=pemberitahuan)
 
 
 def tanda_cek_pm(kini):

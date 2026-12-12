@@ -92,6 +92,7 @@ const icons = {
 const agentStatuses = {
   working: ['Sedang bekerja', 'running', 'play'],
   waitingCI: ['Menunggu tes CI', 'wait', 'clock'],
+  done: ['Selesai', 'pass', 'check'],
   asking: ['Bertanya ke Orchestrator', 'wait', 'question'],
   stopped: ['Berhenti', 'fail', 'stop'],
   idle: ['Siaga', 'neutral', 'minus'],
@@ -99,6 +100,7 @@ const agentStatuses = {
 const taskStatuses = {
   active: ['Berjalan', 'running', 'play'],
   urgent: ['Mendesak', 'fail', 'alert'],
+  pm: ['Menunggu Orchestrator', 'wait', 'clock'],
   owner: ['Menunggu Owner', 'wait', 'clock'],
   held: ['Ditahan', 'neutral', 'pause'],
   blocked: ['Terhambat', 'fail', 'blocked'],
@@ -129,15 +131,53 @@ function elapsed(minutes) {
   const whole = Math.floor(minutes);
   return whole >= 60 && whole % 60 === 0 ? `${whole / 60} jam` : `${whole} menit`;
 }
+const agentStages = { agent: 'Agent', push: 'Push', ci: 'Tes CI', main: 'Main', staging: 'Staging', owner: 'OK Owner', production: 'Produksi' };
+const stageStatus = { pass: ['✓', 'Selesai'], fail: ['×', 'Gagal'], running: ['◐', 'Berjalan'], pending: ['○', 'Belum'] };
+const taskTagClasses = { modul: 'tag-module', epic: 'tag-epic' };
+const agentNotices = {
+  review: 'Menunggu Orchestrator meninjau dan menggabungkan',
+  release: 'Menunggu rilis Produksi',
+  staging: 'Menunggu uji Owner',
+  production: 'Menunggu uji Owner di Produksi',
+  done: 'Selesai',
+  ci_pending: 'Menunggu tes CI',
+  ci_failed: 'Tes CI gagal',
+  ci_start: 'Menunggu Orchestrator menjalankan tes CI',
+  main_pending: 'Menunggu tes CI Main',
+  main_failed: 'Tes CI Main gagal',
+};
+function stageLine(states) {
+  const line = element('p', 'agent-stages');
+  for (const [key, name] of Object.entries(agentStages)) {
+    const state = states?.[key] ?? 'pending';
+    const [symbol, label] = stageStatus[state];
+    const stage = element('span', `agent-stage stage-${state}`);
+    const visible = element('span', '', `${symbol} ${name}`);
+    visible.setAttribute('aria-hidden', 'true');
+    stage.append(visible, element('span', 'sr-only', `${name} ${label}. `));
+    line.append(stage);
+  }
+  return line;
+}
+
 function agentCard(agent) {
   const card = element('article', agent.stale ? 'surface agent stale' : 'surface agent');
   const head = element('header', 'agent-head');
-  head.append(element('h2', '', `Agent ${agent.code}`), statusPill(agentStatuses[agent.status]));
+  const status = statusPill(agentStatuses[agent.status]);
+  status.classList.add('agent-status');
+  head.append(element('h2', '', `Agent ${agent.code}`));
+  if (agent.model) head.append(element('span', 'agent-model', agent.model));
+  head.append(status);
   card.append(head);
   const task = tasksByCode.get(agent.task?.toLowerCase());
   if (agent.task) {
     card.append(element('p', 'agent-task', task ? `${task.code} ${task.title}` : [agent.task, agent.title].filter(Boolean).join(" ")),
       element('code', 'agent-branch', agent.branch));
+    const tags = element('p', 'agent-tags');
+    for (const [key, tagClass] of Object.entries(taskTagClasses)) {
+      if (agent[key]) tags.append(element('span', `meta-tag ${tagClass}`, agent[key]));
+    }
+    if (tags.childElementCount) card.append(tags);
   }
   if (agent.progress) {
     const p = agent.progress;
@@ -152,6 +192,16 @@ function agentCard(agent) {
       progress.append(bar, meterLabel);
       card.append(progress);
     }
+  }
+  if (agent.task) {
+    card.append(stageLine(agent.stages));
+    if (agentNotices[agent.notice]) {
+      const tone = agent.notice === 'done' ? ' stage-pass' : agent.notice.endsWith('_failed') ? ' stage-fail' : '';
+      card.append(element('p', `agent-wait${tone}`, `▸ ${agentNotices[agent.notice]}`));
+    }
+  }
+  if (agent.progress) {
+    const p = agent.progress;
     if (p.now) {
       const now = element('p', 'agent-now');
       now.append(element('strong', '', agent.stale ? 'Terakhir' : 'Sekarang'), ` · ${p.now}`);
@@ -174,23 +224,23 @@ function agentCard(agent) {
     const duration = agent.ci.duration;
     ci.append(element('span', 'small', 'Tes CI terakhir'), badge(agent.ci));
     if (typeof duration === 'number') ci.append(element('span', 'small', elapsed(duration)));
-    ci.append(element('code', '', `#${agent.ci.run}`));
+    if (agent.ci.run) ci.append(element('code', '', `#${agent.ci.run}`));
     card.append(ci);
   }
   return card;
 }
 
 function renderAttention() {
-  const { tasks: owner, staging, main, questions } = snapshot.attention;
-  const parts = [];
-  if (staging.length) parts.push(`uji ${joinTasks.format(staging)} di Staging`);
-  if (main.length) parts.push(`${joinTasks.format(main)} menunggu main hijau`);
-  const other = owner.filter(code => !staging.includes(code) && !main.includes(code));
-  if (other.length && !snapshot.example) parts.push(`cek ${joinTasks.format(other)}`);
+  const { tasks: owner, staging, main, review, questions } = snapshot.attention;
   const attention = byId('attention-text');
   attention.replaceChildren();
-  if (parts.length) attention.append(element('strong', '', 'Menunggu Anda: '), `${parts.join(', ')}. `);
-  attention.append(!parts.length && !questions ? 'Tidak ada yang menunggu Anda.' : `${questions} pertanyaan agent.`);
+  if (staging.length) attention.append(element('strong', '', 'Owner'), ` · Uji ${joinTasks.format(staging)} di Staging. `);
+  const other = owner.filter(code => !staging.includes(code) && !main.includes(code));
+  if (other.length && !snapshot.example) attention.append(element('strong', '', 'Owner'), ` · Cek ${joinTasks.format(other)}. `);
+  if (main.length) attention.append(`${joinTasks.format(main)} menunggu Main hijau. `);
+  if (review.length) attention.append(element('strong', '', 'Orchestrator'), ` · Tinjau dan gabungkan ${joinTasks.format(review)}. `);
+  if (questions) attention.append(`${questions} pertanyaan agent.`);
+  if (!attention.hasChildNodes()) attention.textContent = 'Tidak ada yang menunggu Anda.';
 }
 
 const tooltip = byId('chart-tooltip');
