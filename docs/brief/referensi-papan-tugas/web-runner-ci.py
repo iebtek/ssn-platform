@@ -83,14 +83,18 @@ class Panel(BaseHTTPRequestHandler):
             self.kirim(200, "application/json; charset=utf-8", data)
         elif rute == "/status":
             self.kirim(200, "text/plain; charset=utf-8", f"ssn-web-runner-ci {os.getpid()}".encode())
-        elif rute in ("/", "/panel.js"):
-            nama, tipe = ("panel.html", "text/html") if rute == "/" else ("panel.js", "text/javascript")
+        elif rute in ("/", "/panel.js", "/geist.woff2"):
+            nama, tipe = {
+                "/": ("panel.html", "text/html; charset=utf-8"),
+                "/panel.js": ("panel.js", "text/javascript; charset=utf-8"),
+                "/geist.woff2": ("geist.woff2", "font/woff2"),
+            }[rute]
             try:
                 isi = (ASET / nama).read_bytes()
             except OSError:
                 self.kirim(503, "text/plain; charset=utf-8", b"Aset panel belum tersedia.")
                 return
-            self.kirim(200, tipe + "; charset=utf-8", isi)
+            self.kirim(200, tipe, isi)
         else:
             self.kirim(404, "text/plain; charset=utf-8", b"Halaman tidak ditemukan.")
 
