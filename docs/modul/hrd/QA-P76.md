@@ -62,6 +62,17 @@ Ilustrasi, posisi aksi, tab Crew, dan teks popup dibandingkan dengan mockup. Tab
 | Verifikasi pengajuan | [Lihat](qa-screenshot/p76/banding-filter-kosong-1280-terang.png) | [Lihat](qa-screenshot/p76/banding-filter-kosong-360-terang.png) |
 | Kompensasi | [Lihat](qa-screenshot/p76/kompensasi-filter-kosong-1280-terang.png) | [Lihat](qa-screenshot/p76/kompensasi-filter-kosong-360-terang.png) |
 
+## Keputusan Owner · konfirmasi timpa jadwal
+
+- Typecheck, lint, tes unit, dan build lulus. Lint melaporkan tiga peringatan pada berkas acuan. Regresi P49/P76 lulus 66 tes Playwright di Chromium 360, Chromium 1280, dan WebKit 360. Dua tes pengambilan tangkapan juga lulus.
+- SQL P49 membuktikan bahwa simpan pada tanggal yang sama mengaktifkan revisi terbaru dan mencatat anggota yang keluar di riwayat. Lulus 78 kasus setelah migrasi P56 diterapkan di jalur 4 dan data sisa P48 dikecualikan dalam transaksi uji.
+- Tes browser memindahkan draf melewati dua tanggal, lalu memeriksa bahwa dialog baru muncul saat Simpan versi. Dialog memuat tanggal dan dua nama yang akan keluar. Batal mempertahankan perubahan, mengembalikan fokus ke Simpan versi, dan tidak memanggil RPC. Timpa jadwal mengirim draf dan nomor revisi tepat sekali.
+- Untuk uji Owner di HP, pakai Outlet uji dengan dua versi dan anggota tambahan pada versi tujuan. Ubah pola versi awal, isi Alasan, pindah ke tanggal versi kedua, lalu ketuk Simpan versi. Cocokkan tanggal dan nama yang akan keluar. Ketuk Batal dan cek perubahan draf masih ada.
+
+| Layar | Laptop 1280 | HP 360 |
+| --- | --- | --- |
+| Timpa jadwal | [Lihat](qa-screenshot/p76/timpa-jadwal-1280-terang.png) | [Lihat](qa-screenshot/p76/timpa-jadwal-360-terang.png) |
+
 ## Belum terbukti
 
 Kamera dan GPS HP fisik, login Google, file Majoo asli, serta pratinjau Staging. Pemeriksaan visual semua kombinasi filter dan peran di tiap layar belum dilakukan. Daftar khusus Purchase Order dan Faktur Pembelian serta tabel rincian kartu menggunakan pola yang dicatat di DEV.

@@ -42,6 +42,34 @@ type Konfirmasi = {
   labelAksi?: string;
 };
 
+export function DialogKonfirmasi({ open, judul, deskripsi, labelAksi, tutup, konfirmasi, fokusKembali, children }: {
+  open: boolean;
+  judul: string;
+  deskripsi: string;
+  labelAksi: string;
+  tutup: () => void;
+  konfirmasi: () => void;
+  fokusKembali: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <AlertDialog open={open} onOpenChange={(buka) => { if (!buka) tutup(); }}>
+      <AlertDialogContent className="max-h-[85dvh] overflow-y-auto"
+        onCloseAutoFocus={(e) => { e.preventDefault(); fokusKembali(); }}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{judul}</AlertDialogTitle>
+          <AlertDialogDescription>{deskripsi}</AlertDialogDescription>
+        </AlertDialogHeader>
+        {children}
+        <AlertDialogFooter>
+          <AlertDialogCancel>Batal</AlertDialogCancel>
+          <Button type="button" variant="destructive" className={tombolMerah} onClick={konfirmasi}>{labelAksi}</Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
 export function DialogVoid({ open, nama, deskripsi, sibuk, tutup, konfirmasi, labelAksi = "Void", alasan, isiAlasan }: Konfirmasi & {
   alasan: string;
   isiAlasan: (nilai: string) => void;

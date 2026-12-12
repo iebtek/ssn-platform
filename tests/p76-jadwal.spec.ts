@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
-import type { DataJadwal } from "../apps/web/app/head-office/jadwal/data";
+import type { DataJadwal, KirimanJadwal } from "../apps/web/app/head-office/jadwal/data";
 
 const hariIni = "2026-12-21";
 const alamat = "/head-office/jadwal/";
@@ -16,10 +16,11 @@ const calon = Array.from({ length: 32 }, (_, i) => ({
 const rpc = (page: Page, nama: string, hasil: unknown) =>
   page.route("**/rest/v1/rpc/" + nama, (route) => route.fulfill({ json: hasil }));
 
-async function jadwal(page: Page) {
+async function jadwal(page: Page, dataPada?: (tanggal: string) => Partial<DataJadwal>) {
   await page.route("**/rest/v1/rpc/hrd_jadwal_pengelola", (route) => route.fulfill({ json: {
     hari_ini: hariIni, boleh_ubah: true, outlet_id: route.request().postDataJSON()?.p_outlet ?? "01",
     outlet, versi: null, versi_berikutnya: null, revisi: null, anggota: [], calon, jam: null,
+    ...dataPada?.(route.request().postDataJSON()?.p_tanggal ?? hariIni),
   } satisfies DataJadwal }));
   await rpc(page, "hrd_baca_pengaturan_jadwal", {
     hari_ini: hariIni, boleh_ubah: true, outlet, bulan_omzet: [],
@@ -111,6 +112,75 @@ test.describe("P76 Jadwal Head Office", () => {
     await dialog.getByRole("button", { name: "Buang", exact: true }).click();
     await expect(seninMasuk).toHaveCount(0);
     await expect(alasan).toHaveValue("");
+  });
+
+  test("keputusan Owner · konfirmasi timpa jadwal saat simpan dan Batal menjaga draf", async ({ page }, info) => {
+    const tujuan = "2026-12-23";
+    const anggotaAwal = { ...calon[1], pola: "0000000" };
+    const anggotaTujuan = [anggotaAwal, { ...calon[2], pola: "1111111" }, { ...calon[3], pola: "1111100" }];
+    const kiriman: KirimanJadwal[] = [];
+    await page.route("**/rest/v1/rpc/hrd_jadwal_simpan", (route) => {
+      kiriman.push(route.request().postDataJSON().data);
+      return route.fulfill({ json: 3 });
+    });
+    await page.emulateMedia({ colorScheme: "light" });
+    await jadwal(page, (tanggal) => tanggal === tujuan ? {
+      versi: { id: kiriman.length ? 3 : 2, berlaku_mulai: tujuan },
+      revisi: kiriman.length ? 3 : 2,
+      anggota: kiriman.length ? [{ ...anggotaAwal, pola: "1000000" }] : anggotaTujuan,
+    } : {
+      versi: { id: 1, berlaku_mulai: hariIni }, versi_berikutnya: tujuan, revisi: 2, anggota: [anggotaAwal],
+    });
+
+    const seninMasuk = page.getByRole("button", { name: "Crew Contoh 2, Sen, Masuk" });
+    await page.getByRole("button", { name: "Crew Contoh 2, Sen, Libur" }).click();
+    const alasan = page.getByRole("textbox", { name: "Alasan" });
+    await alasan.fill("Rotasi contoh");
+    const berlaku = page.getByLabel("Berlaku mulai");
+    for (const tanggal of ["22", "23"]) {
+      await berlaku.click();
+      await page.getByRole("button", { name: tanggal + " Desember 2026", exact: true }).click();
+      await expect(berlaku).toHaveText(tanggal + " Des 2026");
+      await expect(page.getByRole("alertdialog")).toHaveCount(0);
+      await expect(seninMasuk).toBeVisible();
+      await expect(alasan).toHaveValue("Rotasi contoh");
+    }
+
+    const simpan = page.getByRole("button", { name: "Simpan versi" });
+    await simpan.click();
+    const dialog = page.getByRole("alertdialog", { name: "Timpa jadwal?" });
+    const batal = dialog.getByRole("button", { name: "Batal", exact: true });
+    await expect(dialog.getByText(/Jadwal yang berlaku mulai 23 Des 2026/)).toBeVisible();
+    await expect(dialog.getByRole("listitem")).toHaveText(["Crew Contoh 3", "Crew Contoh 4"]);
+    await expect(batal).toBeFocused();
+    expect(kiriman).toHaveLength(0);
+
+    const kotak = (await dialog.boundingBox())!;
+    const lebar = page.viewportSize()!.width;
+    expect(kotak.x).toBeGreaterThanOrEqual(0);
+    expect(kotak.x + kotak.width).toBeLessThanOrEqual(lebar);
+    const folder = process.env.P76_GAMBAR;
+    if (folder && info.project.name.startsWith("chromium-")) {
+      await mkdir(folder, { recursive: true });
+      await page.screenshot({ path: folder + "/timpa-jadwal-" + lebar + "-terang.png", animations: "disabled" });
+    }
+
+    await batal.click();
+    await expect(dialog).toHaveCount(0);
+    await expect(simpan).toBeFocused();
+    await expect(berlaku).toHaveText("23 Des 2026");
+    await expect(alasan).toHaveValue("Rotasi contoh");
+    await expect(seninMasuk).toBeVisible();
+    expect(kiriman).toHaveLength(0);
+
+    await simpan.click();
+    await dialog.getByRole("button", { name: "Timpa jadwal" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText("Versi jadwal disimpan. Berlaku mulai 23 Des 2026.")).toBeVisible();
+    expect(kiriman).toEqual([{
+      outlet_id: "01", berlaku_mulai: tujuan, alasan: "Rotasi contoh", revisi: 2,
+      anggota: [{ id: anggotaAwal.id, pola: "1000000" }],
+    }]);
   });
 
   test("butir 13 · pesan Analisa dan Omzet Majoo terbaca utuh", async ({ page }, info) => {

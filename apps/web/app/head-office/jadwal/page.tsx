@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Clock3, History, Settings2 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ssn/ui/components/tab
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { BilahFilter } from "../../central-kitchen/_bersama/bilah-filter";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
-import { useBatalUbah } from "../../central-kitchen/_bersama/dialog-konfirmasi";
+import { DialogKonfirmasi, useBatalUbah } from "../../central-kitchen/_bersama/dialog-konfirmasi";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { galat, PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { PilihTanggal } from "../../central-kitchen/_bersama/pilih-tanggal";
@@ -32,6 +32,9 @@ function anggotaAwal(data: DataJadwal) {
 function JadwalPengelola({ awal }: { awal: DataJadwal }) {
   const [data, setData] = useState(awal);
   const [revisiDraf, aturRevisiDraf] = useState(awal.revisi);
+  const [versiAsalDraf, aturVersiAsalDraf] = useState(awal.versi?.id ?? null);
+  const [konfirmasiTimpa, aturKonfirmasiTimpa] = useState(false);
+  const pemicuSimpan = useRef<HTMLButtonElement>(null);
   const [riwayat, bukaRiwayat] = useState(false);
   const [anggota, aturAnggota] = useState(() => anggotaAwal(awal));
   const [berlaku, aturBerlaku] = useState(awal.hari_ini);
@@ -68,6 +71,7 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
   function kosongkan(terbaru: DataJadwal, tanggal = terbaru.hari_ini) {
     setData(terbaru);
     aturRevisiDraf(terbaru.revisi);
+    aturVersiAsalDraf(terbaru.versi?.id ?? null);
     aturAnggota(anggotaAwal(terbaru));
     aturBerlaku(tanggal);
     aturAlasan("");
@@ -91,6 +95,7 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
           tampil: statusTerbaru.get(orang.id)?.tampil ?? false,
         })));
       } else {
+        aturVersiAsalDraf(terbaru.versi?.id ?? null);
         aturAnggota(anggotaAwal(terbaru));
       }
     } catch (e) {
@@ -113,6 +118,14 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
     aturPesan(undefined);
     const pola = outlet === "00" ? POLA_AWAL_CK : "0000000";
     aturAnggota((lama) => [...lama, { ...orang, pola }]);
+  }
+
+  function mintaSimpan() {
+    if (data.versi?.berlaku_mulai === berlaku && data.versi.id !== versiAsalDraf) {
+      aturKonfirmasiTimpa(true);
+      return;
+    }
+    void simpan();
   }
 
   async function simpan() {
@@ -141,6 +154,8 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
     <h1 className={judulHalaman}>Jadwal</h1>
     <PesanInduk menunggu>Belum ada Outlet yang aktif.</PesanInduk>
   </section>;
+  const idAnggotaDraf = new Set(anggota.map((orang) => orang.id));
+  const anggotaHilang = data.anggota.filter((orang) => !idAnggotaDraf.has(orang.id));
   const nama = data.outlet.find((baris) => baris.id === outlet)?.nama ?? outlet;
   if (riwayat) return <RiwayatJadwal outlet={outlet} nama={nama} hariIni={data.hari_ini} kembali={() => bukaRiwayat(false)} />;
   return <section className={formHalaman + " min-h-0 min-w-0"}>
@@ -220,11 +235,20 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
       </Field>
     </div>} sekunder={[{
       aksi: "batal", label: "Batal", disabled: sibuk, jalankan: () => batal(berubah, () => { kosongkan(data, berlaku); aturPesan(undefined); }),
-    }]} utama={<TombolAksi aksi="simpan" utama onClick={() => void simpan()}
+    }]} utama={<TombolAksi aksi="simpan" utama ref={pemicuSimpan} onClick={mintaSimpan}
       disabled={sibuk || !berlaku || berlaku < data.hari_ini || !alasan.trim() || anggota.some((orang) => !/^[01]{7}$/.test(orang.pola))}>
       Simpan versi
     </TombolAksi>} />}
     {dialog}
+    <DialogKonfirmasi open={konfirmasiTimpa} judul="Timpa jadwal?" labelAksi="Timpa jadwal"
+      deskripsi={`Jadwal yang berlaku mulai ${tanggalJadwal(berlaku)} akan diganti dengan draf ini.${anggotaHilang.length
+        ? " Orang berikut akan keluar dari jadwal tersebut." : " Semua anggota jadwal tersebut tetap terdaftar."}`}
+      fokusKembali={() => pemicuSimpan.current?.focus()}
+      tutup={() => aturKonfirmasiTimpa(false)} konfirmasi={() => { aturKonfirmasiTimpa(false); void simpan(); }}>
+      {anggotaHilang.length > 0 && <ul className="list-disc space-y-1 pl-4 text-sm wrap-break-word">
+        {anggotaHilang.map((orang) => <li key={orang.id}>{orang.nama || orang.id}</li>)}
+      </ul>}
+    </DialogKonfirmasi>
   </section>;
 }
 

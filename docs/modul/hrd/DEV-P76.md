@@ -26,6 +26,14 @@ Hanya Jadwal mengisi `min` pada pemilih tanggal. Pilihan tanggal sebelum hari in
 
 Ganti tanggal pada Outlet yang sama memperbarui data acuan dan batas versi. Isian Alasan serta roster yang sudah diubah dipertahankan, dan status anggota mengikuti tanggal baru. Draf yang diubah tetap memakai nomor revisi awal agar versi simpanan pengguna lain tidak tertimpa. Data yang belum diubah mengikuti versi efektif tanggal baru. Dialog Buang perubahan tetap dipakai ketika pindah Outlet atau memilih Batal.
 
+### Keputusan Owner · konfirmasi timpa jadwal
+
+Saat tanggal draf berubah, `muatDraf` memuat versi di tanggal tujuan dan membawa susunan anggota yang sudah diubah. RPC `hrd_jadwal_simpan` membuat versi dari daftar anggota yang dikirim. Untuk tanggal mulai yang sama, `hrd.jadwal_versi_pada` memilih versi dengan ID lebih baru. Anggota versi tujuan yang tidak ikut dikirim hilang dari jadwal aktif pada rentang versi itu. Versi sebelumnya masih ada di Riwayat versi.
+
+Draf menyimpan ID versi asal susunan anggotanya. Simpan versi membuka **Timpa jadwal?** bila tanggal tujuan punya versi tersendiri yang berbeda dari versi asal draf. Dialog menampilkan tanggal dan nama anggota yang akan keluar. Batal mempertahankan tanggal, alasan, dan susunan anggota. Tombol Timpa jadwal meneruskan nomor revisi awal agar server tetap menolak simpan bila ada perubahan bersamaan.
+
+Tata letak mengikuti DialogHapus (mis. Hapus Supplier) di komponen konfirmasi bersama. Fokus awal di Batal dan kembali ke Simpan versi setelah Batal. Dialog bisa digulir bila daftar nama panjang.
+
 ## 7 · Tabel kosong
 
 TabelCK merender ilustrasi berkas untuk data kosong dan kaca pembesar ketika cari atau filter aktif. Galat tetap memakai GalatMuat. Lebar pesan mengikuti area yang terlihat saat kolom tabel bergulir. DaftarInduk meneruskan konfigurasi dan izin Finance baca saja.
