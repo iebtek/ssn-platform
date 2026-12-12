@@ -24,9 +24,12 @@ function sql(query: string) {
 type RegistriUji = {
   penyaring: string;
   namaPertama: string;
+  namaBaru: string;
   namaOutlet: string;
   wa: string;
+  waBaru: string;
   rekening: string;
+  rekeningBaru: string;
   storageState: ReturnType<typeof storageUji>;
 };
 
@@ -79,8 +82,8 @@ const test = dasar.extend<{ registri: RegistriUji }>({
       const session = await respons.json();
       session.expires_at = Math.floor(Date.now() / 1000) + session.expires_in;
       await pakai({
-        penyaring, namaPertama: "Pekerja A " + penyaring, namaOutlet,
-        wa: wa + "01", rekening: rekening + "01",
+        penyaring, namaPertama: "Pekerja A " + penyaring, namaBaru: "Pendaftar Uji " + huruf, namaOutlet,
+        wa: wa + "01", waBaru: wa + "27", rekening: rekening + "01", rekeningBaru: rekening + "27",
         storageState: storageUji(session),
       });
     } finally {
@@ -188,6 +191,77 @@ test("HRD tidak membuka halaman registri Crew", async ({ browser }, info) => {
     await page.goto(alamat);
     await expect(page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
     expect(rpc).toHaveLength(0);
+  } finally {
+    await context.close();
+  }
+});
+
+test("Formulir menandai masing-masing nomor duplikat dan menampilkan satu hasil pendaftaran", async ({ browser, registri }, info) => {
+  const context = await browser.newContext({ ...opsiContext(info), storageState: registri.storageState });
+  try {
+    const page = await context.newPage();
+    await page.goto(alamat);
+    const daftarBaru = page.getByRole("button", { name: "Daftar freelance baru" });
+    await daftarBaru.click();
+    await expect(page.getByRole("heading", { name: "Daftar freelance baru" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Langkah" }).locator('[aria-current="step"]')).toContainText("Data diri");
+    await bukti(page, info, "fl1b");
+
+    const nama = page.getByRole("textbox", { name: "Nama lengkap", exact: true });
+    const wa = page.getByRole("textbox", { name: "No. WhatsApp", exact: true });
+    const rekening = page.getByRole("textbox", { name: "No. rekening / e-wallet", exact: true });
+    const simpan = page.getByRole("button", { name: "Daftarkan" });
+    const duplikat = "Nomor sudah terdaftar";
+    const waInternasional = "+62 " + registri.wa.slice(1, 6) + "-" + registri.wa.slice(6);
+    const rekeningBerformat = registri.rekening.slice(0, 5) + "." + registri.rekening.slice(5);
+    await nama.fill(registri.namaBaru);
+    await page.getByRole("textbox", { name: "Atas nama", exact: true }).fill("Pemilik Uji");
+    await page.getByRole("combobox", { name: "Bank / e-wallet", exact: true }).click();
+    await page.getByRole("option", { name: "Lainnya", exact: true }).click();
+    await page.getByRole("textbox", { name: "Nama bank atau e-wallet", exact: true }).fill("Bank Uji");
+    await rekening.fill(registri.rekeningBaru);
+    await wa.fill("Bukan nomor");
+    await simpan.click();
+    await expect(wa).toHaveAccessibleDescription("Isi nomor WhatsApp yang valid.");
+
+    await wa.fill(waInternasional);
+    await simpan.click();
+    await expect(wa).toHaveAccessibleDescription(duplikat);
+    await expect(rekening).not.toHaveAttribute("aria-invalid", "true");
+    await expect(wa).toBeFocused();
+
+    await wa.fill(registri.waBaru);
+    await rekening.fill(rekeningBerformat);
+    await simpan.click();
+    await expect(rekening).toHaveAccessibleDescription(duplikat);
+    await expect(wa).not.toHaveAttribute("aria-invalid", "true");
+
+    await wa.fill(waInternasional);
+    await simpan.click();
+    await expect(wa).toHaveAccessibleDescription(duplikat);
+    await expect(rekening).toHaveAccessibleDescription(duplikat);
+    await expect(page.getByRole("alert").filter({ hasText: duplikat })).toHaveCount(2);
+    await expect(nama).toHaveValue(registri.namaBaru);
+
+    await page.getByRole("link", { name: "Kembali ke Freelance" }).click();
+    const cari = page.getByRole("searchbox", { name: "Cari nama freelance" });
+    await cari.fill(registri.namaPertama);
+    const tabel = page.getByRole("table", { name: "Freelance" });
+    await expect(tabel.getByRole("cell", { name: registri.namaPertama, exact: true })).toBeVisible();
+
+    await daftarBaru.click();
+    await nama.fill(registri.namaBaru);
+    await wa.fill(registri.waBaru);
+    await rekening.fill(registri.rekeningBaru);
+    await page.getByRole("textbox", { name: "Atas nama", exact: true }).fill("Pemilik Uji");
+    await page.getByRole("combobox", { name: "Bank / e-wallet", exact: true }).click();
+    await page.getByRole("option", { name: "BCA", exact: true }).click();
+    await simpan.click();
+    await expect(page.getByText("Freelance terdaftar.", { exact: true })).toHaveCount(1);
+    await expect(cari).toHaveValue(registri.namaBaru);
+    await expect(tabel.getByRole("cell", { name: registri.namaBaru, exact: true })).toHaveCount(1);
+    await expect(tabel).not.toContainText(registri.waBaru);
+    await expect(tabel).not.toContainText(registri.rekeningBaru);
   } finally {
     await context.close();
   }
