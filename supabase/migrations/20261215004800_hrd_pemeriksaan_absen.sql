@@ -16,6 +16,7 @@ create table hrd.p48_putusan (
   check ((jenis='foto')=(cardinality(bukti)>0)),
   check (atribut <@ array['Topi','Apron','Sarung tangan','Sepatu']::text[])
 );
+-- Mempercepat pencarian putusan terakhir. Waktu putusan per jenis juga menjadi rujukan Banding.
 create unique index p48_putusan_terakhir
   on hrd.p48_putusan(sumber,subjek,tanggal,jenis,dibuat desc);
 alter table hrd.p48_putusan enable row level security;
@@ -396,7 +397,8 @@ begin
     'foto',(select jsonb_build_object('jumlah',count(*),'sejak',min(f.tanggal),
       'lokasi',count(*) filter (where b->>'lokasi' in ('luar_radius','gps_gagal')),
       'freelance',count(distinct f.subjek) filter (where f.sumber='freelance'))
-      from hrd.p48_foto_data(hari-89,hari) f cross join lateral jsonb_array_elements(f.bukti) b
+      -- Samakan dengan rentang maksimum Periksa foto agar kartu dan daftar mencakup bukti yang sama.
+      from hrd.p48_foto_data(hari-30,hari) f cross join lateral jsonb_array_elements(f.bukti) b
       where b->>'status'='belum' and not f.terkunci),
     'pengajuan',(select coalesce(jsonb_object_agg(p.jenis,p.jumlah),'{}')
       from (select a.jenis,count(*) jumlah from hrd.pengajuan a where a.status='Menunggu HRD' group by a.jenis) p)));

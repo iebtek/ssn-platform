@@ -46,5 +46,10 @@
 ## Revisi peninjau kedua
 
 - 157 pemeriksaan pgTAP P47, P48, dan P51 lulus. Tes Freelance membuktikan kedua foto menerima status OK beserta pemeriksa dan waktu. P51 kemudian menyetujui shift, dan upaya mengubah foto ditolak. Tes ini menemukan benturan nama variabel waktu yang sudah diperbaiki di migrasi P48.
-- SQL juga membuktikan hitungan Belum absen sesuai dengan Rekap untuk jadwal lintas Outlet dan izin sakit. Foto pada tanggal ke-90 masuk kartu Dashboard. Foto sehari sebelumnya tetap tersedia lewat Periksa foto. Pembaca P54 menerima tanggal pertengahan bulan dan tetap mengambil temuan sejak tanggal 1 sampai akhir bulan.
+- SQL juga membuktikan hitungan Belum absen sesuai dengan Rekap untuk jadwal lintas Outlet dan izin sakit. Pembaca P54 menerima tanggal pertengahan bulan dan tetap mengambil temuan sejak tanggal 1 sampai akhir bulan.
 - Tiga profil Playwright P48 menghasilkan 8 lulus dan 1 dilewati karena pengukuran Supplier khusus Chromium. Tautan Belum absen membuka daftar Crew terjadwal yang belum masuk. Dua tangkapan Dashboard diperbarui. Typecheck, lint berkas terkait, serta build Webpack lulus.
+
+## Penyelarasan rentang foto Dashboard dan Periksa foto
+
+- 47 pemeriksaan pgTAP P48 lulus pada database uji bersih. Kartu memasukkan foto umur 30 hari, mengecualikan foto umur 31 dan 45 hari, serta cocok dengan jumlah bukti menunggu dalam rentang daftar yang sama. Foto umur 45 hari tetap bisa dibuka dengan memilih tanggalnya.
+- Playwright P48 lulus 8 skenario pada Chromium 360/1280 dan WebKit 360. Satu pengukuran khusus Chromium dilewati di WebKit. Tes memeriksa label 31 hari pada kartu. Tangkapan Dashboard 360 dan 1280 px diperbarui. Typecheck, lint berkas terkait, dan build Webpack lulus.

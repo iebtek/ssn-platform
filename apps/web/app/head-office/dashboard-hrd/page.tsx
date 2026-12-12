@@ -73,7 +73,7 @@ function DashboardHRD() {
         judul="Foto belum diperiksa" nilai={data ? formatNumber(data.foto.jumlah) : "—"} unit="foto"
         badge={data?.foto.sejak && <Badge variant="outline">Sejak {tanggalPendek.format(tanggal(data.foto.sejak))}</Badge>}
         baris1={data?.foto.lokasi ? formatNumber(data.foto.lokasi) + " kendala lokasi" : ""}
-        baris2={"90 hari terakhir" + (data?.foto.freelance ? " · " + formatNumber(data.foto.freelance) + " shift Freelance" : "")} />
+        baris2={"31 hari terakhir" + (data?.foto.freelance ? " · " + formatNumber(data.foto.freelance) + " shift Freelance" : "")} />
       <TautanAngka href="/head-office/verifikasi-pengajuan/" judul="Pengajuan menunggu"
         nilai={data ? formatNumber(pengajuan.reduce((jumlah, [, n]) => jumlah + n, 0)) : "—"} unit="pengajuan"
         badge={null} baris1={pengajuan.map(([jenis,n]) => formatNumber(n) + " " + labelPengajuan[jenis]).join(" · ")}

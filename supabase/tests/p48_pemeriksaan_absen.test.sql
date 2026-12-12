@@ -216,14 +216,19 @@ insert into hrd.absen_kejadian(id,jenis,pelaku_id,subjek_id,outlet_id,tanggal,wa
 select pg_temp.bukti('foto-lama-'||selisih),'masuk','P48-crew','P48-crew','00',pg_temp.hari()+1-selisih,
   ((pg_temp.hari()+1-selisih)+time '08:00') at time zone 'Asia/Jakarta',
   statement_timestamp(),false,'dalam_radius','p48/foto-lama-'||selisih,false
-from (values (89),(90)) f(selisih);
+from (values (30),(31),(45)) f(selisih);
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
-select is(hrd_p48_dashboard()->'foto'->>'sejak',(pg_temp.hari()+1-89)::text,
-  'Dashboard membaca 90 tanggal WIB termasuk hari ini');
-select is((select f->>'status' from jsonb_array_elements(hrd_p48_foto(pg_temp.hari()+1-90,pg_temp.hari()+1-90)) f
-  where f->>'subjek'='P48-crew'),'belum','Foto lebih lama masih bisa dibuka melalui filter Periksa foto');
+select is(hrd_p48_dashboard()->'foto'->>'sejak',(pg_temp.hari()+1-30)::text,
+  'Kartu menghitung foto umur 30 hari dan mengecualikan foto umur 31 serta 45 hari');
+select is((hrd_p48_dashboard()->'foto'->>'jumlah')::bigint,(select count(*)
+  from jsonb_array_elements(hrd_p48_foto(pg_temp.hari()+1-30,pg_temp.hari()+1)) f
+  cross join lateral jsonb_array_elements(f->'bukti') b
+  where b->>'status'='belum' and not (f->>'terkunci')::boolean),
+  'Kartu menghitung jumlah foto menunggu yang tersedia di rentang maksimum Periksa foto');
+select is((select f->>'status' from jsonb_array_elements(hrd_p48_foto(pg_temp.hari()+1-45,pg_temp.hari()+1-45)) f
+  where f->>'subjek'='P48-crew'),'belum','Foto umur 45 hari masih bisa dibuka dengan memilih tanggalnya');
 reset role;
 
 with periode as (select (date_trunc('month',pg_temp.hari()::timestamp)-interval '2 months')::date awal)

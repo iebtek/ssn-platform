@@ -105,6 +105,7 @@ test("P48 HRD meninjau foto dan kelayakan, Crew menerima alasan", async ({ brows
     await expect(page.getByRole("heading",{ name:"Dashboard HRD",exact:true })).toBeVisible();
     await expect(page.getByRole("table",{ name:"Absen hari ini per Outlet" }).getByText("Outlet QA " + kode,{ exact:false })).toBeVisible();
     await expect(page.getByRole("link",{ name:"Pengajuan menunggu" })).toHaveAttribute("href","/head-office/verifikasi-pengajuan/");
+    await expect(page.getByRole("link",{ name:"Foto belum diperiksa" })).toContainText("31 hari terakhir");
     await tangkap(page,info,"dashhrd",1310);
     await page.getByRole("link",{ name:"Belum absen",exact:true }).click();
     await page.getByRole("textbox",{ name:"Cari nama" }).fill(kode);
