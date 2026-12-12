@@ -37,3 +37,17 @@ test("P53: banding lupa absen atas baris ditolak memberi satu hari penuh tanpa t
     assert.equal(hasil.menitLemburCK, 0);
   }
 });
+
+test("P53: pemanggil memasukkan jumlah menit segmen pada satu tanggal tanpa membayar jeda antarsegmen", () => {
+  const pertama = hariOutlet("2026-11-01", "09:45", "11:45");
+  const kedua = hariOutlet("2026-11-01", "17:00", "20:00");
+  const masukan = masukanOutlet({ hari: [pertama, kedua] });
+  assert.throws(() => hitungGajiUntukRekap(masukan), /gabungkan absensi/);
+  masukan.hari = [{ ...pertama, durasiMajooMenit: 120 + 180 }];
+  const hasil = hitungGajiUntukRekap(masukan).komponen;
+  assert.equal(hasil.hadir, 1);
+  assert.equal(hasil.jamReguler, 5);
+  assert.equal(hasil.gajiBruto, 20000);
+  assert.equal(hasil.transport, 4000);
+  assert.equal(hasil.dendaTelat, 0);
+});

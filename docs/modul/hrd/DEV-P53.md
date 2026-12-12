@@ -19,6 +19,10 @@ Keputusan 137 mengikuti aturan hadir P47. Hari Outlet tanpa jam pulang dan tanpa
 
 Keputusan 138 mempertahankan menit lembur CK dari jam masuk/pulang yang lengkap saat banding lupa absen disetujui. Untuk jadwal sampai 15.00, absen 07.00–15.30 menghasilkan 8 jam reguler dan 30 menit lembur. Awal lembur tetap bergeser sesuai menit telat dan mengikuti batas jam dibayar. Banding tanpa pasangan jam absen hanya menambah jam reguler.
 
+### Beberapa segmen dalam satu hari Outlet
+
+Untuk arsip, pemanggil memilih baris pertama yang lolos K dan menyertakan jam masuk/pulang baris tersebut. Isi `durasiMajooMenit` dengan jumlah menit segmen yang lolos I, yaitu setiap catatan dengan jam pulang dan durasi 60–960 menit. Jika tidak ada yang lolos, catatan lengkap pembentuk hari memicu pengganti jam maksimal V. Jeda antarsegmen tidak ikut dijumlahkan. Satu tanggal tetap satu baris agar denda, banding, transport, makan, dan lembur harian dihitung sekali. CK mengikuti pasangan jam pada baris K karena V/AN CK memakai F/G/Q dan tidak memakai jumlah L.
+
 ## Pembandingan K20
 
 `scripts/hrd/uji-mundur-gaji.mjs` menerima satu atau dua periode JSON yang sudah dipetakan. Angka acuan fiktif dihitung terpisah dari fungsi domain. Proses menghitung ulang setiap kali perintah dijalankan. Ringkasan berkas hanya memuat bulan, jumlah baris dan jumlah temuan. Opsi rincian menulis ke berkas lokal baru dengan hak baca/tulis akun pelaksana. K20 menggantikan pembandingan live K10. Hasilnya merupakan bahan QA di luar layar sesuai r12-229.
@@ -32,6 +36,8 @@ Keputusan 138 mempertahankan menit lembur CK dari jam masuk/pulang yang lengkap 
 3. **Shift lintas tengah malam.** Import Majoo lama menyalin durasi ke Data_Absen F. Sheet H/I/L/V membayar 10 jam untuk Outlet dalam dasar Aktual bila catatan 21.00–07.00 berisi durasi 10 jam dan lolos K. AH/AJ menandai jam tidak wajar untuk diperiksa, sementara R meniadakan denda pada jam shift malam. P53 memakai durasi yang tersedia untuk baris sah dan tidak menyimpulkan hari berikutnya dari jam saja. Konfirmasi cara P54 mencatat tanggal kerja dan durasi sah untuk shift malam dari aplikasi.
 
 4. **Durasi Outlet di bawah satu jam.** Untuk pasangan jam lengkap pada hari sah, Sheet I/L tidak memasukkan durasi di bawah 60 menit dan V membayar batas jam bila tidak ada durasi lain yang lolos. P53 mengikuti hasil ini. Jam pulang kosong tetap mengikuti keputusan 137. Owner perlu memastikan apakah pembayaran penuh untuk durasi pendek yang sudah dinyatakan sah memang dimaksudkan.
+
+5. **Beberapa segmen pada tanggal yang sama.** P53 menerima satu baris efektif per orang per tanggal. Untuk menyamai L, pemanggil menjumlahkan segmen valid ke `durasiMajooMenit` dan mengirim jam dari baris acuan K. Menentukan baris K, menggabungkan status foto/izin/banding, dan memetakan data mentah ke kontrak tetap pekerjaan pengimpor atau P54. Owner perlu memastikan perlakuan beberapa segmen pada aplikasi, khususnya jika status pemeriksaannya berbeda.
 
 ## Sisa untuk PM
 

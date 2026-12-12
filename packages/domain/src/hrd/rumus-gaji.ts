@@ -9,7 +9,7 @@ export type HariGaji = {
   tanggal: string;
   masuk: string | null;
   pulang: string | null;
-  /** Durasi Outlet dari arsip, dalam menit. */
+  /** Durasi Outlet satu baris atau total menit segmen yang lolos validasi Sheet I. */
   durasiMajooMenit?: number;
   status: "sah" | "menunggu" | "ditolak";
   bandingLupaAbsen?: boolean;
