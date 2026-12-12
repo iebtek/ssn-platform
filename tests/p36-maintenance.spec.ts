@@ -8,7 +8,7 @@ import { sesiUji, storageUji } from "./local-auth.mjs";
 
 test.use({ actionTimeout: 10_000 });
 
-const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2CYAAAAASUVORK5CYII=", "base64");
+const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNoWHAAAAOEAeE2qCkcAAAAAElFTkSuQmCC", "base64");
 
 async function crew(outlet: string) {
   const lane = portJalur();

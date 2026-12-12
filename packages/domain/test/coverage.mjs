@@ -9,6 +9,7 @@ import { kasusP9a3 } from "../src/penjualan-kasus.mjs";
 import { registerFixtures } from "./fixture-cases.mjs";
 import "../fixtures/impor/cek.mjs";
 import "../src/impor/resep.test.mjs";
+import "./hrd-cases.mjs";
 import "./logistik-cases.mjs";
 import "./nota-cases.mjs";
 import "./p47-cases.mjs";

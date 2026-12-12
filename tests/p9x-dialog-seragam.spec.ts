@@ -105,7 +105,11 @@ test("P9x · alasan Void tiga baris dan lebar dialog seragam", async ({ page }, 
 
   await page.goto(ck + "stok-opname/");
   await page.getByLabel("Cari nomor atau barang", { exact: true }).fill(op.nomor);
-  await voidDaftar(page, op.nomor);
+  // Opname final punya tombol Void langsung jika daftar tidak memerlukan menu Aksi.
+  const aksiOpname = tombol(page, "Aksi " + op.nomor).or(tombol(page, "Void " + op.nomor));
+  const lewatMenu = (await aksiOpname.getAttribute("aria-haspopup")) === "menu";
+  await aksiOpname.click();
+  if (lewatMenu) await page.getByRole("menuitem", { name: "Void", exact: true }).click();
   await periksa("Stok Opname", "void-opname");
 
   expect(Math.max(...lebar) - Math.min(...lebar), lebar.join(", ") + " px").toBeLessThanOrEqual(1);
