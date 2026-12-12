@@ -49,3 +49,7 @@ TabelCK merender ilustrasi berkas untuk data kosong dan kaca pembesar ketika car
 Teks pada daftar baca-saja menjelaskan dari mana data muncul, seperti shift Freelance Head Office, perubahan data karyawan, riwayat akses, laporan Maintenance, Ambil barang, CheckPoint, Pengajuan saya, Riwayat absen, Pengumuman, Panduan, Harga Produk, Log Produksi, Laporan Pembayaran, dan Pengaturan Wallet. Dialog Tambah orang, snapshot dan Riwayat versi juga punya teks khusus. Pratinjau Pakai pola selalu berisi pola 3–9 orang.
 
 Pola kerja mingguan di Head Office adalah tabel isian dengan tombol Masuk/Libur dan baris total. Tabel itu memakai panel kosong yang sama. Purchase Order dan Faktur Pembelian memakai daftar khusus di `purchase-order/daftar.tsx` untuk kolom, filter, dan aksi dokumen yang berubah menurut jenisnya. Kartu ringkasan memakai TabelKartuRingkas. Saat rinciannya kosong, kartu memakai keadaan kosong sesuai panduan kartu. Rute Kelola pengguna mengarah ke Data Karyawan dan riwayat akses memakai TabelCK.
+
+## 8 · Ringkasan absen
+
+Ringkasan Absen masuk dan shift Freelance memakai kisi dua kolom yang meregang setinggi kolom tertinggi, seperti Data diri. Kartu terakhir di kolom kanan mengisi sisa tinggi pada laptop. Di HP tinggi kartu mengikuti isinya. Judul alasan memakai label lokasi yang sama dengan Ringkasan.

@@ -11,7 +11,7 @@ import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { formHalaman, judulHalaman, Status } from "../../central-kitchen/_bersama/tabel";
 import { Card } from "../../gaya/b/_ui/card";
 import { bacaPosisiAbsen, IzinKameraAbsen, KameraAbsen } from "../../_hrd/absensi/kamera";
-import { jamTampil, labelAbsen, labelLokasi, namaOutletAbsen, type HariAbsen, type PosisiAbsen } from "../../_hrd/absensi/data";
+import { jamTampil, labelAbsen, judulAlasanLokasi, labelLokasi, namaOutletAbsen, type HariAbsen, type PosisiAbsen } from "../../_hrd/absensi/data";
 import { LabelShiftFreelance } from "./status";
 import type { HasilFreelance, KirimanFreelance, SubjekFreelance } from "./data";
 
@@ -72,7 +72,7 @@ export function ShiftFreelance({ subjek, hari, sibuk, kembali, kirim, stepper }:
       {stepper?.(tahap === "ringkasan" ? 2 : 1)}
       {foto && <>
         {galat && <PesanInduk gagal>{galat}</PesanInduk>}
-        <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+        <div className="grid min-w-0 gap-4 lg:grid-cols-2">
           <Card className={kartuIsian}>
             <div className="flex min-w-0 items-center gap-3 lg:flex-col lg:items-start">
               {url && /* eslint-disable-next-line @next/next/no-img-element */
@@ -84,7 +84,7 @@ export function ShiftFreelance({ subjek, hari, sibuk, kembali, kirim, stepper }:
               </div>
             </div>
           </Card>
-          <div className="grid min-w-0 gap-4">
+          <div className="grid min-w-0 gap-4 lg:flex lg:flex-col lg:[&>*:last-child]:flex-1">
             <Card className={kartuIsian}>
               <h2 className="font-semibold">Ringkasan</h2>
               <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2 text-base">
@@ -96,7 +96,7 @@ export function ShiftFreelance({ subjek, hari, sibuk, kembali, kirim, stepper }:
                   : "Memeriksa lokasi…"}</dd>
               </dl>
             </Card>
-            {wajibAlasan && <KartuCatatan judul="Alasan lokasi" aria-required="true" maxLength={500}
+            {wajibAlasan && <KartuCatatan judul={judulAlasanLokasi(lokasi)} aria-required="true" maxLength={500}
               value={alasan} onChange={(e) => setAlasan(e.target.value)} />}
           </div>
         </div>

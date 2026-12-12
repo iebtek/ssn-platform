@@ -87,3 +87,7 @@ export const labelLokasi = {
   gps_gagal: "Lokasi tidak terbaca",
   titik_belum_ada: "Titik Outlet belum tersedia",
 } as const;
+
+export function judulAlasanLokasi(lokasi: keyof typeof labelLokasi | undefined) {
+  return lokasi ? "Alasan: " + labelLokasi[lokasi].toLowerCase() : "Alasan lokasi";
+}
