@@ -105,7 +105,10 @@
       "epic": "HRD M4–M6",
       "status": "todo",
       "queueRank": 1,
-      "queuedSince": "2026-12-11T07:45:00+07:00"
+      "queuedSince": "2026-12-11T07:45:00+07:00",
+      "queueStatus": "ready",
+      "queueSince": "2026-12-11T07:45:00+07:00",
+      "lockedSince": "2026-12-11T07:45:00+07:00"
     },
     {
       "code": "P51",
@@ -114,7 +117,10 @@
       "epic": "HRD M4–M6",
       "status": "todo",
       "queueRank": 2,
-      "queuedSince": "2026-12-11T07:46:00+07:00"
+      "queuedSince": "2026-12-11T07:46:00+07:00",
+      "queueStatus": "ready",
+      "queueSince": "2026-12-11T07:46:00+07:00",
+      "lockedSince": "2026-12-11T07:46:00+07:00"
     },
     {
       "code": "P70",
@@ -123,31 +129,37 @@
       "epic": "Alat Orchestrator & CI",
       "status": "todo",
       "queueRank": 3,
-      "queuedSince": "2026-12-12T11:30:00+07:00"
+      "queuedSince": "2026-12-12T11:30:00+07:00",
+      "queueStatus": "ready",
+      "queueSince": "2026-12-12T11:30:00+07:00",
+      "lockedSince": "2026-12-12T11:30:00+07:00"
     },
     {
       "code": "P48",
       "title": "G3 · Dashboard HRD, Periksa foto, Rekap absen",
       "status": "held",
-      "wait": "Owner · Aba-aba G3",
+      "wait": "Menunggu LOCK Owner",
       "modul": "HRD",
-      "epic": "HRD M4–M6"
+      "epic": "HRD M4–M6",
+      "queueStatus": "draft"
     },
     {
       "code": "P53",
       "title": "G3 · Rumus gaji + uji mundur",
       "status": "held",
-      "wait": "Owner · Aba-aba G3",
+      "wait": "Menunggu LOCK Owner",
       "modul": "HRD",
-      "epic": "HRD M4–M6"
+      "epic": "HRD M4–M6",
+      "queueStatus": "draft"
     },
     {
       "code": "P56",
       "title": "G3 · Seblak Berkah",
       "status": "held",
-      "wait": "Owner · Aba-aba G3",
+      "wait": "Menunggu LOCK Owner",
       "modul": "HRD",
-      "epic": "HRD M4–M6"
+      "epic": "HRD M4–M6",
+      "queueStatus": "draft"
     },
     {
       "code": null,
@@ -159,9 +171,11 @@
     {
       "code": "P98",
       "title": "Uji jadwal gelombang berikutnya",
-      "status": "blocked",
+      "status": "waiting",
       "modul": "HRD",
-      "wait": "Menunggu P49 digabung"
+      "wait": "Menunggu P49 digabung",
+      "queueStatus": "waiting",
+      "lockedSince": "2026-12-11T07:45:00+07:00"
     },
     {
       "code": "P21j",
@@ -589,7 +603,8 @@
     {
       "code": "C#6",
       "status": "idle",
-      "task": null
+      "task": null,
+      "priority": "Alat PM"
     }
   ],
   "jobs": [
