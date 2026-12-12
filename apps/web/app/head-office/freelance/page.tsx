@@ -1,0 +1,136 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { Button } from "@ssn/ui/components/button";
+import { formatRupiah } from "@ssn/domain";
+import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
+import { ProductFilter } from "../../central-kitchen/_bersama/filter";
+import { Isian, PesanInduk } from "../../central-kitchen/_bersama/induk";
+import { formatTanggal } from "../../central-kitchen/_bersama/isian";
+import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
+import { judulHalaman, TabelCK } from "../../central-kitchen/_bersama/tabel";
+import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
+import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
+import { Input } from "../../gaya/b/_ui/input";
+import { Textarea } from "../../gaya/b/_ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "../../gaya/b/_ui/dialog";
+import { useAkses } from "../../masuk/sesi";
+import { jamTampil, tanggalWibAbsen } from "../../_hrd/absensi/data";
+import { LabelShiftFreelance, statusFreelance } from "../../outlet/freelance/status";
+import { bacaShiftHrd, putusShiftHrd, type ShiftHrd } from "./data";
+
+const statusDaftar = Object.values(statusFreelance).map(([label]) => label);
+const peringatan = {
+  jam_pulang_kosong: "Jam pulang belum tercatat",
+  kurang_dari_1_jam: "Kurang dari 1 jam",
+  lebih_dari_12_jam: "Lebih dari 12 jam · dibayar 12 jam",
+};
+type Putusan = { shift: ShiftHrd; setuju: boolean };
+
+function jamDibayar(detik: number | null) {
+  if (detik === null) return "—";
+  const jam = Math.floor(detik / 3600);
+  const menit = Math.floor(detik % 3600 / 60);
+  return jam ? jam + " j" + (menit ? " " + menit + " m" : "") : menit ? menit + " m" : detik + " dtk";
+}
+
+function temuanShift(shift: ShiftHrd) {
+  const temuan = shift.peringatan ? [peringatan[shift.peringatan]] : [];
+  if (shift.foto_masuk === "ditolak" || shift.foto_pulang === "ditolak") temuan.push("Foto ditolak");
+  else if (shift.foto_masuk !== "ok" || (shift.pulang && shift.foto_pulang !== "ok")) temuan.push("Foto belum diperiksa");
+  if (!shift.rekening_lengkap) temuan.push("Rekening belum lengkap");
+  if (shift.catatan_hrd) temuan.push(shift.catatan_hrd);
+  return temuan.join(" · ") || "—";
+}
+
+function DialogPutusan({ putusan, tutup, selesai }: { putusan: Putusan; tutup: () => void; selesai: () => void }) {
+  const [catatan, setCatatan] = useState("");
+  const [galat, setGalat] = useState("");
+  const [sibuk, setSibuk] = useState(false);
+  const label = putusan.setuju ? "Setujui" : "Tolak";
+  async function simpan(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (sibuk) return;
+    setSibuk(true);
+    setGalat("");
+    try {
+      await putusShiftHrd(putusan.shift.id, putusan.setuju, catatan);
+      selesai();
+    } catch (e) {
+      setGalat(e instanceof Error ? e.message : "Keputusan belum tersimpan.");
+    } finally {
+      setSibuk(false);
+    }
+  }
+  return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
+    <DialogContent showCloseButton={false}>
+      <DialogTitle>{label} shift freelance</DialogTitle>
+      <DialogDescription>{putusan.shift.nama} · {putusan.shift.outlet}</DialogDescription>
+      <form className="grid gap-4" onSubmit={simpan}>
+        <Isian label={putusan.setuju ? "Catatan" : "Alasan penolakan"}>
+          <Textarea maxLength={500} required={!putusan.setuju} value={catatan}
+            disabled={sibuk} onChange={(e) => setCatatan(e.target.value)} />
+        </Isian>
+        {galat && <PesanInduk gagal>{galat}</PesanInduk>}
+        <DialogFooter>
+          <Button type="button" variant="outline" disabled={sibuk} onClick={tutup}>Batal</Button>
+          <TombolAksi aksi={putusan.setuju ? "setujui" : "batal"} utama type="submit"
+            disabled={sibuk || (!putusan.setuju && !catatan.trim())}>{label}</TombolAksi>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  </Dialog>;
+}
+
+function DaftarShiftHrd({ bolehPutus }: { bolehPutus: boolean }) {
+  const muat = useMuatDaftar(bacaShiftHrd);
+  const [cari, setCari] = useState("");
+  const [outlet, setOutlet] = useState<string[]>([]);
+  const [status, setStatus] = useState<string[]>([]);
+  const [page, setPage] = useState(1);
+  const [putusan, setPutusan] = useState<Putusan>();
+  const semua = muat.data ?? [];
+  const namaOutlet = (shift: ShiftHrd) => shift.outlet_id + "-" + shift.outlet;
+  const outletDaftar = [...new Set(semua.map(namaOutlet))].sort();
+  const kata = cari.trim().toLowerCase();
+  const rows = semua.filter((shift) => shift.nama.toLowerCase().includes(kata) &&
+    (!outlet.length || outlet.includes(namaOutlet(shift))) &&
+    (!status.length || status.includes(statusFreelance[shift.status][0]))).map((shift) => ({
+    id: shift.id,
+    sel: [
+      <TeksSel key="nama" bukaSaatDiketuk className="font-medium max-sm:max-w-24">{shift.nama}</TeksSel>,
+      <LabelShiftFreelance key="status" status={shift.status} />,
+      namaOutlet(shift), formatTanggal(tanggalWibAbsen.format(new Date(shift.masuk))),
+      jamTampil(shift.masuk), shift.pulang ? jamTampil(shift.pulang) : "—",
+      jamDibayar(shift.detik_dibayar), shift.nominal === null ? "—" : formatRupiah(shift.nominal),
+      <TeksSel key="peringatan" bukaSaatDiketuk>{temuanShift(shift)}</TeksSel>,
+    ],
+    aksi: bolehPutus && shift.status === "menunggu_hrd" ? <AksiBaris nama={shift.nama} jumlahMaks={2} tindakan={[
+      { nama: "Setujui", ikon: ikonAksi.setujui, jalankan: () => setPutusan({ shift, setuju: true }) },
+      { nama: "Tolak", ikon: ikonAksi.batal, jalankan: () => setPutusan({ shift, setuju: false }) },
+    ]} /> : undefined,
+  }));
+  return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+    <h1 className={judulHalaman}>Freelance</h1>
+    <TabelCK judul="Freelance" kolom={["Nama", "Status", "Outlet", "Tanggal", "Masuk", "Pulang", "Jam dibayar", "Nominal", "Peringatan"]}
+      kolomAngka={["Jam dibayar", "Nominal"]} rows={rows} aksi={bolehPutus}
+      page={page} setPage={setPage} memuat={!muat.data && !muat.galat} menyegarkan={!!muat.data && muat.menyegarkan}
+      pesan={muat.galat ? <GalatMuat galat={muat.galat} coba={muat.muat} ulangGalatBiasa /> : undefined}
+      cari={<Input type="search" aria-label="Cari nama freelance" placeholder="Cari nama freelance" value={cari}
+        onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
+      toolbar={<>
+        <ProductFilter label="Outlet" values={outletDaftar} selected={outlet} onChange={(v) => { setOutlet(v); setPage(1); }} />
+        <ProductFilter label="Status" values={statusDaftar} selected={status} onChange={(v) => { setStatus(v); setPage(1); }} />
+      </>} />
+    {putusan && <DialogPutusan putusan={putusan} tutup={() => setPutusan(undefined)} selesai={() => {
+      setPutusan(undefined);
+      muat.segarkan();
+    }} />}
+  </section>;
+}
+
+export default function FreelanceHrd() {
+  const akses = useAkses();
+  if (akses.status !== "aktif" || !["owner","manager","hrd"].includes(akses.peran)) return null;
+  return <DaftarShiftHrd bolehPutus={akses.peran === "hrd"} />;
+}

@@ -321,6 +321,53 @@ test("Crew menyimpan selfie offline dan menyinkronkan shift setelah tersambung",
   }
 });
 
+test("HRD menyaring shift, tertahan sebelum foto OK, dan menyimpan alasan penolakan", async ({ browser, registri }, info) => {
+  const context = await browser.newContext({ ...opsiContext(info), storageState: await storagePeran("hrd") });
+  try {
+    sql(`insert into hrd.freelance_shift(id,freelance_id,outlet_id,masuk,pulang)
+      select gen_random_uuid(),f.id,f.outlet_daftar_id,now()-interval '8 hours 5 minutes',now()
+      from hrd.freelance f where f.nama='${registri.namaPertama}';`);
+    const page = await context.newPage();
+    await page.goto("/head-office/freelance/");
+    const tabel = page.getByRole("table", { name: "Freelance" });
+    const baris = tabel.getByRole("row").filter({ hasText: registri.namaPertama });
+    await expect(baris).toContainText("Rp44.500");
+    await expect(tabel.getByRole("columnheader").nth(1)).toHaveText("Status");
+    await expect(tabel.getByRole("columnheader").last()).toHaveText("Aksi");
+    const filter = page.getByRole("button", { name: /^Filter Status/ });
+    await filter.click();
+    await page.getByRole("option", { name: "Berjalan", exact: true }).click();
+    await page.keyboard.press("Escape");
+    await expect(baris).toHaveCount(0);
+    await filter.click();
+    await page.getByRole("option", { name: "Berjalan", exact: true }).click();
+    await page.getByRole("option", { name: "Menunggu HRD", exact: true }).click();
+    await page.keyboard.press("Escape");
+    await expect(baris).toContainText("Menunggu HRD");
+    await bukti(page, info, "freelance");
+
+    await baris.getByRole("button", { name: "Setujui " + registri.namaPertama, exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Setujui", exact: true }).click();
+    await expect(dialog.getByRole("alert")).toContainText("Foto masuk dan pulang harus sudah diperiksa");
+    await dialog.getByRole("button", { name: "Batal", exact: true }).click();
+
+    await baris.getByRole("button", { name: "Tolak " + registri.namaPertama, exact: true }).click();
+    await expect(dialog.getByRole("button", { name: "Tolak", exact: true })).toBeDisabled();
+    await dialog.getByRole("textbox", { name: "Alasan penolakan" }).fill("Bukti fiktif tidak sesuai");
+    await dialog.getByRole("button", { name: "Tolak", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(baris).toHaveCount(0);
+    await filter.click();
+    await page.getByRole("option", { name: "Ditolak HRD", exact: true }).click();
+    await page.keyboard.press("Escape");
+    await expect(baris).toContainText("Ditolak HRD");
+    await expect(baris).toContainText("Bukti fiktif tidak sesuai");
+  } finally {
+    await context.close();
+  }
+});
+
 async function kameraTiruan(page: Page) {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "geolocation", { configurable: true, value: {

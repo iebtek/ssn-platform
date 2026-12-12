@@ -35,7 +35,7 @@ export const headOffice: Workspace = {
   subtitle: "HRD & Logistik",
   home: "Dashboard Head Office",
   groups: [
-    { name: "HRD", children: ["Data Karyawan", "Verifikasi pengajuan", "Pengaturan jadwal"] },
+    { name: "HRD", children: ["Data Karyawan", "Freelance", "Verifikasi pengajuan", "Pengaturan jadwal"] },
     { name: "Komunikasi", children: ["Broadcast", "Dokumen"] },
     { name: "Absensi HRD", children: ["Dashboard HRD", "Rekap absen"], legacy: true },
     { name: "Gaji", children: ["Pengaturan gaji"] },
